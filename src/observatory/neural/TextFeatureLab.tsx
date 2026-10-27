@@ -25,7 +25,8 @@ function Vector({values,scale,label}:{values:readonly number[];scale:number;labe
 
 /** This instrument trains only its separate microscope. A captured language
  * model never changes, including after parent training resumes while closed. */
-export function TextFeatureLab({model,modelUpdates,tokens:parentTokens,active=true}:{model:SequenceModel;modelUpdates:number;tokens:readonly number[];active?:boolean}){
+export function TextFeatureLab({model,modelUpdates,tokens:parentTokens,active=true,guidedStage,onGuidedStage,onProvenance}:{model:SequenceModel;modelUpdates:number;tokens:readonly number[];active?:boolean;guidedStage?:'freeze'|'inspect'|'test';onGuidedStage?:(stage:'freeze'|'inspect'|'test')=>void;onProvenance?:(value:{copy:number|null;pieces:number})=>void}){
+  const [conclusion,setConclusion]=useState('');
   const [session,setSession]=useState<Session|null>(null),[tokens,setTokens]=useState<number[]>(()=>[...parentTokens]);
   const [feature,setFeature]=useState(0),[strength,setStrength]=useState(0),[running,setRunning]=useState(false);
   const [status,setStatus]=useState('First, take a frozen copy of the word model above. No second network has been trained yet.');
@@ -40,16 +41,22 @@ export function TextFeatureLab({model,modelUpdates,tokens:parentTokens,active=tr
   function stop(notice?:string){ticket.current++;if(frame.current!==null)cancelAnimationFrame(frame.current);frame.current=null;setRunning(false);if(notice)setStatus(notice);}
   useEffect(()=>{
     mounted.current=true;
+    const media=matchMedia('(prefers-reduced-motion: reduce)');
+    const preference=()=>{if(media.matches)stop('Paused after the motion preference changed. Choose Teach pieces to resume explicitly.');};
     const hidden=()=>{if(document.hidden)stop('Paused while this tab was hidden. The frozen copy and learned pieces are retained.');};
     const observer=new IntersectionObserver(([entry])=>{inView.current=entry.isIntersecting;if(!entry.isIntersecting)stop();});
     if(root.current)observer.observe(root.current);
+    media.addEventListener('change',preference);
     document.addEventListener('visibilitychange',hidden);
-    return()=>{mounted.current=false;ticket.current++;if(frame.current!==null)cancelAnimationFrame(frame.current);observer.disconnect();document.removeEventListener('visibilitychange',hidden);};
+    return()=>{mounted.current=false;ticket.current++;if(frame.current!==null)cancelAnimationFrame(frame.current);observer.disconnect();media.removeEventListener('change',preference);document.removeEventListener('visibilitychange',hidden);};
   },[]);
   useEffect(()=>{if(!active)stop('Paused because this experiment closed. Reopening keeps the same frozen copy and learned pieces.');},[active]);
 
+  useEffect(()=>{if(guidedStage)stop();},[guidedStage]);
+  useEffect(()=>{onProvenance?.({copy:session?.snapshot.modelUpdates??null,pieces:session?.run.steps??0});},[session?.snapshot.modelUpdates,session?.run.steps,onProvenance]);
+
   function capture(){
-    stop();
+    stop();setConclusion('');
     try{
       const snapshot=captureTextFeatureSnapshot(model,modelUpdates),run=createTextFeatureRun(),nextTokens=[...parentTokens];
       const input=textFeatureInput(snapshot,nextTokens),forward=textFeatureForward(run.dictionary,textFeatureNormalize(snapshot,input.residual));
@@ -89,7 +96,7 @@ export function TextFeatureLab({model,modelUpdates,tokens:parentTokens,active=tr
     {id:'erased',label:strength===0?'Piece restored':`Piece ${feature+1} removed`,trace:probe.removed},
   ]:[];
 
-  return <section className="tf-lab" ref={root} aria-labelledby={`${id}-title`} data-testid="text-feature-lab" data-snapshot-updates={session?.snapshot.modelUpdates??''} data-sae-updates={session?.run.steps??0} data-training={running} data-feature={feature} data-strength={strength}>
+  const fullView=<section className="tf-lab" ref={guidedStage?undefined:root} aria-labelledby={`${id}-title`} data-testid="text-feature-lab" data-snapshot-updates={session?.snapshot.modelUpdates??''} data-sae-updates={session?.run.steps??0} data-training={running} data-feature={feature} data-strength={strength}>
     <header className="tf-intro"><span className="tf-kicker">A MICROSCOPE FOR THE MODEL YOU TRAINED</span><h3 id={`${id}-title`}>Can learned pieces<br/><em>explain the next word?</em></h3><p>The word model carries twelve numbers forward. Train a second network to rebuild those numbers from small learned pieces. Then test its effect on the word prediction.</p></header>
     <div className="tf-capture"><div><strong>{session?`Frozen word model · ${session.snapshot.modelUpdates} updates`:`Word model above · ${modelUpdates} updates`}</strong><p>{session?stale?'The model above has changed. This experiment still uses its earlier frozen copy.':'Every comparison below uses this same copy.':'Taking a copy starts this experiment. It does not train either network.'}</p></div><button type="button" className={session?'':'tf-primary'} disabled={!active||running} onClick={capture}>{session?'Take a new copy':'Take a frozen copy'}<span aria-hidden="true">↘</span></button></div>
     {session&&probe&&input&&fitMetrics?<>
@@ -134,5 +141,43 @@ export function TextFeatureLab({model,modelUpdates,tokens:parentTokens,active=tr
       </details>
     </>:null}
     <p className="tf-status" role="status" aria-live="polite">{status}</p>
+  </section>;
+  if(!guidedStage)return fullView;
+  const inspect=guidedStage==='inspect';
+  return <section ref={root} className="wi-microscope" data-testid="guided-text-feature" data-snapshot-updates={session?.snapshot.modelUpdates??''} data-sae-updates={session?.run.steps??0} data-feature={feature} data-strength={strength} data-training={running}>
+    <div className="wi-provenance"><span>Word model <b>{modelUpdates} updates</b></span><span>Frozen copy <b>{session?session.snapshot.modelUpdates+' updates':'not taken'}</b></span><span>Pieces <b>{session?.run.steps??0} updates</b></span></div>
+    {stale&&<p className="wi-notice">The word model has changed. These pieces still use its earlier frozen copy.</p>}
+    {(!session||!probe||!input||guidedStage==='freeze')?<>
+      <p className="wi-lede">Keep the word model’s weights fixed. A separate network will learn to rebuild the twelve numbers it carries.</p>
+      <div className="wi-copy-diagram"><div><span>Word model now</span><b>{modelUpdates}</b><small>updates</small></div><span aria-hidden="true">→</span><div><span>Inspection copy</span><b>{session?session.snapshot.modelUpdates:'—'}</b><small>{session?'updates · fixed weights':'waiting for a copy'}</small></div></div>
+      <div className="wi-actions"><button type="button" className="tf-primary" disabled={!active||running} onClick={capture}>{session?'Take a fresh copy':'Take this frozen copy'}</button></div>
+      {session&&<p className="wi-status" role="status">Copied at {session.snapshot.modelUpdates} updates. The separate pieces have {session.run.steps} updates.{session.snapshot.modelUpdates===0?' This word model is still untrained.':''}</p>}
+      {session&&<button type="button" className="wi-next" onClick={()=>onGuidedStage?.('inspect')}>Learn its pieces <span aria-hidden="true">→</span></button>}
+    </>:<>
+      <div className="wi-prefix" aria-label="Inspected input words">{tokens.filter(token=>token!==0).map((token,index)=><span key={index}>{word(token)}</span>)}</div>
+      {session.snapshot.modelUpdates===0&&<p className="wi-notice">This copy still has random word-model weights. Return to Train to teach it, then take a fresh copy.</p>}
+      {inspect?<>
+        <p className="wi-lede">Only the microscope learns now. Its pieces try to rebuild this model’s numbers.</p>
+        <div className="wi-piece-rebuild"><div><span>Original numbers</span><Vector values={probe.residual} scale={vectorScale} label="Original twelve-number residual"/></div><span aria-hidden="true">≈</span><div><span>Rebuilt from pieces</span><Vector values={probe.reconstructed} scale={vectorScale} label="Twelve numbers rebuilt from learned pieces"/></div></div>
+        <div className="wi-actions"><button type="button" className="tf-primary" disabled={!active||session.run.steps>=TEXT_FEATURE_LIMITS.steps} onClick={running?()=>stop('Paused. Both networks are retained.'):train}>{running?'Pause pieces':'Teach pieces · 100 updates'}</button><button type="button" disabled={running} onClick={()=>selectFeature(probe.strengths.indexOf(Math.max(...probe.strengths)))}>Choose strongest here</button></div>
+        <div className="wi-selected-piece"><span>Piece <b>{feature+1}</b></span><span>Strength <b>{number(probe.activation)}</b></span><span>Rebuild error <b>{number(probe.rmse)}</b></span></div>
+        <details className="wi-depth"><summary>Choose any of the 18 pieces &amp; compare examples</summary><label className="wi-select">Piece<select value={feature} onChange={event=>selectFeature(Number(event.target.value))}>{probe.strengths.map((value,j)=><option value={j} key={j}>Piece {j+1} · {number(value)}</option>)}</select></label><p>The strongest fitting examples suggest a pattern; they do not supply a meaning.</p><div className="tf-receipts">{receipts.slice(0,3).map(row=><button type="button" key={row.example.key} onClick={()=>selectInput(row.example.key)}><span>{row.example.text}</span><output>{number(row.activation)}</output></button>)}</div></details>
+        <p className="wi-status" role="status">{running?'Learning pieces. The copied word model stays fixed.':`${session.run.steps} microscope updates. Piece ${feature+1} ${probe.activation===0?'is quiet on this prefix.':'is active on this prefix.'}`} A small rebuild error alone does not explain a word.</p>
+        <button type="button" className="wi-next" onClick={()=>onGuidedStage?.('test')}>Test piece {feature+1} in the word model <span aria-hidden="true">→</span></button>
+      </>:<>
+        <p className="wi-lede">Remove piece {feature+1}’s contribution from the original numbers. Keep the leftover rebuild error.</p>
+        <div className="wi-edit-machine">
+          <div className="wi-edit-piece"><span>Full contribution · piece {feature+1} (reference)</span><Vector values={probe.contribution} scale={Math.max(.001,...probe.contribution.map(Math.abs))} label={`Selected piece contribution at strength ${number(probe.activation)}`}/><small>Actual edit: {strength===0?'no contribution removed':`${percent(strength)} removed from the original stream`} · strength {number(probe.activation)}</small></div>
+          <div className="wi-actions"><button type="button" className="tf-primary" onClick={()=>erase(strength===0?1:0)}>{strength===0?`Remove piece ${feature+1}`:'Restore piece'}</button></div>
+          <div className="wi-comparison" aria-label="Actual original and edited word predictions">{[{name:'Original',trace:probe.original},{name:strength===0?'Restored':strength===1?'Piece removed':`${percent(strength)} removed`,trace:probe.removed}].map(row=><div key={row.name}><span>{row.name}</span><strong>{word(row.trace.prediction)}</strong><output>{percent(row.trace.final[row.trace.prediction])}</output><div className="wi-common-bar" aria-hidden="true"><i style={{width:row.trace.final[probe.original.prediction]*100+'%'}}/></div><small>{percent(row.trace.final[probe.original.prediction])} for original winner “{word(probe.original.prediction)}”</small></div>)}</div>
+          <p className="wi-scale">Both bars: probability of the same original word · 0–100%.</p>
+        </div>
+        <p className="wi-status" role="status">{strength===0?'Piece restored: the edited distribution exactly matches the original.':probe.erasureChange.tv===0?'The edit leaves every word probability exactly unchanged.':probe.original.prediction===probe.removed.prediction?'The probabilities changed; the highest-probability word stayed the same.':'The probabilities changed, including the highest-probability word.'} This is one prefix and one copy.</p>
+        <details className="wi-depth"><summary>Check another prefix with these same weights</summary><label className="wi-select">Prefix<select value={input.key} onChange={event=>selectInput(event.target.value)}>{!selectedInMenu&&<option value={input.key}>{input.text} · current input</option>}<optgroup label="Excluded from both fits">{session.snapshot.check.map(example=><option value={example.key} key={example.key}>{example.text}</option>)}</optgroup><optgroup label="Used to fit pieces">{session.snapshot.fit.map(example=><option value={example.key} key={example.key}>{example.text}</option>)}</optgroup></select></label><p>{input.split==='fit'?'This prefix helped fit both networks.':'This exact prefix was excluded from both fits.'} Familiar words and shorter contexts can overlap. Once inspected these are exploratory checks.</p></details>
+        <details className="wi-depth"><summary>What does your observation support?</summary><p>Changing one learned piece tests this copy and prefix. Choose a conclusion; nothing is scored or saved.</p><div className="wi-conclusions">{[{id:'local',label:'A test of this piece’s effect here'},{id:'meaning',label:'The piece’s complete meaning'},{id:'whole',label:'The model’s full normal algorithm'}].map(choice=><button type="button" key={choice.id} aria-pressed={conclusion===choice.id} onClick={()=>setConclusion(choice.id)}>{choice.label}</button>)}</div>{conclusion&&<p role="status">{conclusion==='local'?strength===0?'Restore is the zero-edit control. Remove the piece to measure its effect.':`This is the supported scope. ${probe.erasureChange.tv===0?'No output effect was measured here.':'An output effect was measured here.'} Other prefixes may differ.`:'That stronger conclusion does not follow. A piece can mix patterns, and one intervention does not identify a complete meaning or whole algorithm.'}</p>}</details>
+      </>}
+    </>}
+    <details className="wi-depth"><summary>Open the complete microscope, exact numbers &amp; primary sources</summary>{fullView}</details>
+    <p className="wi-local">Pieces rebuild activations; the frozen word readout tests an edit. Neither score supplies a complete semantic explanation or safety result.</p>
   </section>;
 }

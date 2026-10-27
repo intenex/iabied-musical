@@ -147,9 +147,12 @@ test('the full globe orientation crosses its aperture limit continuously, includ
 
 test('actual painted pupil samples remain visible through the real face at the asking and receiving poses', t => {
   const family = withCanvas(createHomeFamily); t.after(() => dispose(family.group));
-  for (const fixture of [frame(0, 3.22), frame(2, 6.8), frame(2, 10), frame(3, 18, true, 5.7), frame(3, 34, true, 10)]) {
+  for (const fixture of [frame(0, 3.22), frame(2, 1.5), frame(2, 6.8), frame(2, 10), frame(3, 18, true, 5.7), frame(3, 34, true, 10)]) {
     family.update(fixture); family.group.updateMatrixWorld(true);
-    const camera = new THREE.Vector3(...homeShot(fixture.chapter, fixture.elapsed).eye);
+    // Late-pose optical quality remains covered from the original family
+    // camera even though the new causal insert excludes the family by design.
+    const camera = fixture.chapter === 2 && fixture.elapsed >= 1.7
+      ? new THREE.Vector3(-.22, 2.20, 2.88) : new THREE.Vector3(...homeShot(fixture.chapter, fixture.elapsed).eye);
     for (const who of ['Parent', 'Child']) {
       const face = family.group.getObjectByName(`${who} · face and eye line`)!;
       const eyes = face.children.filter(object => object.name === 'Eye set into continuous cheek');

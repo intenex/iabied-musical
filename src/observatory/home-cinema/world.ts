@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createHomeContactMaterial, createHomeMaterials } from './world-materials.ts';
 import { consolidateStaticWorldChildren } from './world-batching.ts';
 
-export type HomeWorldFrame = { chapter: number; time: number; settle: number; stopRequested: boolean };
+export type HomeWorldFrame = { chapter: number; time: number; settle: number; stopRequested: boolean; resourceElapsed?: number };
 
 const Y = new THREE.Vector3(0, 1, 0);
 const smooth = (value: number) => { const t = THREE.MathUtils.clamp(value, 0, 1); return t * t * (3 - 2 * t); };
@@ -350,12 +350,21 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   sphere(exterior, [7, 1.5, 6], [-13, -.4, -19], m.grassNear).castShadow = false;
   sphere(exterior, [8, 1.4, 5], [14, -.5, -17], m.grassNear).castShadow = false;
 
-  function riverRibbon(curve: THREE.CatmullRomCurve3, width: number, material: THREE.Material, parent: THREE.Group) {
+  function channelWidth(t: number, continuation: boolean) {
+    const q = t + (continuation ? 1 : 0);
+    return (.8 + .2 * Math.min(q, 1)) * (.96 + Math.sin(q * Math.PI * 7) * .045 + Math.sin(q * Math.PI * 13 + .7) * .018);
+  }
+  function channelSide(curve: THREE.CatmullRomCurve3, t: number, continuation: boolean) {
+    const tangent = curve.getTangent(t);
+    const join = continuation ? 1 - interval(t, 0, .12) : interval(t, .88, 1);
+    tangent.lerp(point(0, 0, 1), join);
+    return point(-tangent.z, 0, tangent.x).normalize();
+  }
+  function riverRibbon(curve: THREE.CatmullRomCurve3, width: number, material: THREE.Material, parent: THREE.Group, continuation = false) {
     const positions: number[] = [], indices: number[] = [], uv: number[] = [];
     for (let i = 0; i <= 96; i++) {
-      const t = i / 96, p = curve.getPoint(t), tangent = curve.getTangent(t);
-      const shore = .96 + Math.sin(t * Math.PI * 7) * .045 + Math.sin(t * Math.PI * 13 + .7) * .018;
-      const sideways = point(-tangent.z, 0, tangent.x).normalize().multiplyScalar(width * (.8 + .2 * t) * shore);
+      const t = i / 96, p = curve.getPoint(t);
+      const sideways = channelSide(curve, t, continuation).multiplyScalar(width * channelWidth(t, continuation));
       positions.push(p.x + sideways.x, p.y, p.z + sideways.z, p.x - sideways.x, p.y, p.z - sideways.z);
       uv.push(0, t * 8, 1, t * 8);
       if (i < 96) { const a = i * 2; indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -364,12 +373,99 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     const result = mesh(geometry, material, parent); result.castShadow = false; return result;
   }
   const riverCurve = new THREE.CatmullRomCurve3([point(-2, .025, -32), point(1.7, .025, -22), point(.2, .025, -16), point(2.3, .025, -12), point(1.4, .025, -8.7)]);
-  const lowerCurve = new THREE.CatmullRomCurve3([point(1.4, .025, -8.7), point(2.1, .025, -6.8), point(.6, .025, -5), point(1.3, .025, -3.5)]);
-  riverRibbon(riverCurve, .69, m.path, exterior).position.y = -.035;
-  riverRibbon(riverCurve, .52, m.water, exterior);
-  riverRibbon(lowerCurve, .63, m.path, exterior).position.y = -.035;
+  const lowerCurve = new THREE.CatmullRomCurve3([point(1.4, .025, -8.7), point(1.85, .025, -6.8), point(1.15, .025, -5), point(1.3, .025, -3.5)]);
+  // Both wet and depleted stretches share the same built channel section:
+  // grass lips, irregular earthen banks, a dark former waterline, and a broad
+  // low silt floor. The empty branch therefore cannot read as another path.
+  const bankMaterial = m.path.clone(); bankMaterial.color.setHex(0xffffff); bankMaterial.vertexColors = true;
+  const bankProfile: readonly [number, number, number][] = [
+    [-1.18, .015, 0x768c63], [-1.00, .045, 0x809366], [-.87, .22, 0x869a6b], [-.78, .31, 0x8fa071],
+    [-.68, .25, 0x85745b], [-.615, .17, 0x5b6257], [-.60, .145, 0x62695a], [-.56, .10, 0x9a8c70], [-.46, .015, 0xb5a17d],
+    [.46, .015, 0xb5a17d], [.56, .10, 0x9a8c70], [.60, .145, 0x62695a], [.615, .17, 0x5b6257], [.68, .25, 0x85745b],
+    [.78, .31, 0x8fa071], [.87, .22, 0x869a6b], [1.00, .045, 0x809366], [1.18, .015, 0x768c63],
+  ];
+  function channelBanks(curve: THREE.CatmullRomCurve3, continuation: boolean) {
+    const positions: number[] = [], uv: number[] = [], colors: number[] = [], indices: number[] = [];
+    const color = new THREE.Color(), columns = bankProfile.length;
+    for (let row = 0; row <= 96; row++) {
+      const t = row / 96, q = t + (continuation ? 1 : 0), p = curve.getPoint(t), side = channelSide(curve, t, continuation);
+      for (let column = 0; column < columns; column++) {
+        const [cross, height, tint] = bankProfile[column];
+        const brokenLip = 1 + Math.sin(q * 27 + Math.sign(cross) * .8) * .08 + Math.sin(q * 71) * .035;
+        const width = .9 * channelWidth(t, continuation) * cross;
+        positions.push(p.x + side.x * width, p.y + height * brokenLip, p.z + side.z * width);
+        uv.push(cross, q * 10);
+        color.setHex(tint).multiplyScalar(.96 + Math.sin(q * 21 + cross * 2) * .045);
+        colors.push(color.r, color.g, color.b);
+        // Leave the broad central floor to the retained silt ribbon below.
+        if (row < 96 && column < columns - 1 && column !== 8) {
+          const a = row * columns + column;
+          indices.push(a, a + 1, a + columns, a + 1, a + columns + 1, a + columns);
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices); geometry.computeVertexNormals();
+    const banks = new THREE.Group(); banks.name = continuation ? 'downstream-concave-bank-profile' : 'upstream-concave-bank-profile'; exterior.add(banks);
+    mesh(geometry, bankMaterial, banks);
+  }
+  channelBanks(riverCurve, false); channelBanks(lowerCurve, true);
+  const siltMaterial = m.path.clone(); siltMaterial.color.setHex(0xb5a17d); siltMaterial.bumpScale = .018;
+  riverRibbon(riverCurve, .9, siltMaterial, exterior).position.y = .015;
+  const upstreamWater = riverRibbon(riverCurve, .57, m.water, exterior);
+  upstreamWater.name = 'living-upstream-water'; upstreamWater.position.y = .145;
+  const downstreamBed = riverRibbon(lowerCurve, .9, siltMaterial, exterior, true);
+  downstreamBed.name = 'exposed-downstream-riverbed'; downstreamBed.position.y = .015;
   const downstreamMaterial = m.water.clone();
-  riverRibbon(lowerCurve, .46, downstreamMaterial, exterior);
+  const downstreamWater = riverRibbon(lowerCurve, .57, downstreamMaterial, exterior, true);
+  downstreamWater.name = 'receding-downstream-water';
+  const riverStones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), m.riverStone, 11);
+  riverStones.name = 'stones-emerging-from-the-drained-channel'; riverStones.castShadow = riverStones.receiveShadow = true; exterior.add(riverStones);
+  const stoneTransform = new THREE.Object3D(), stoneTint = new THREE.Color();
+  const stonePositions = riverStones.geometry.getAttribute('position'), stoneVertex = new THREE.Vector3();
+  for (let i = 0; i < 11; i++) {
+    const t = .27 + i * .057, p = lowerCurve.getPoint(t), side = channelSide(lowerCurve, t, true);
+    p.addScaledVector(side, Math.sin(i * 2.4) * .27);
+    stoneTransform.position.set(p.x, .077, p.z);
+    stoneTransform.scale.set(.085 + i % 3 * .023, .038 + i % 2 * .013, .065 + i % 4 * .017);
+    stoneTransform.rotation.set(i * .17, i * 1.7, i % 2 ? .15 : -.1); stoneTransform.updateMatrix();
+    // Rotation can turn a long stone axis upward. Fit the actual transformed
+    // vertices beneath the full .17 m water plane with 2 cm of cover, while
+    // retaining the exposed upper stone above the .04 m dry silt floor.
+    let peak = -Infinity;
+    for (let vertex = 0; vertex < stonePositions.count; vertex++) peak = Math.max(peak, stoneVertex.fromBufferAttribute(stonePositions, vertex).applyMatrix4(stoneTransform.matrix).y);
+    stoneTransform.position.y -= Math.max(0, peak - .15); stoneTransform.updateMatrix();
+    riverStones.setMatrixAt(i, stoneTransform.matrix);
+    riverStones.setColorAt(i, stoneTint.setHex(i % 3 === 0 ? 0xd0ccba : i % 3 === 1 ? 0xa4aea2 : 0xbeb7a5));
+  }
+  const downstreamPositions = downstreamWater.geometry.getAttribute('position');
+  const downstreamBanks = new Float32Array(downstreamPositions.array);
+  downstreamWater.geometry.computeBoundingBox(); downstreamWater.geometry.computeBoundingSphere();
+  downstreamWater.geometry.boundingBox!.max.y += .145;
+  downstreamWater.geometry.boundingSphere!.radius += .15;
+  let previousDownstreamTakeover = -1;
+  // Retain the channel's two real banks. Taking the water exposes the bed
+  // between them; a colour change alone reads as a different river material.
+  function setDownstreamWater(takeover: number) {
+    if (takeover === previousDownstreamTakeover) return;
+    previousDownstreamTakeover = takeover;
+    for (let i = 0; i <= 96; i++) {
+      const flow = 1 - takeover * (.84 + .12 * (1 - i / 96));
+      const a = i * 6, centerX = (downstreamBanks[a] + downstreamBanks[a + 3]) * .5;
+      const centerZ = (downstreamBanks[a + 2] + downstreamBanks[a + 5]) * .5;
+      for (let bank = 0; bank < 2; bank++) {
+        const offset = a + bank * 3;
+        downstreamPositions.setXYZ(i * 2 + bank,
+          centerX + (downstreamBanks[offset] - centerX) * flow,
+          downstreamBanks[offset + 1] + .145 - takeover * .14,
+          centerZ + (downstreamBanks[offset + 2] - centerZ) * flow);
+      }
+    }
+    downstreamPositions.needsUpdate = true;
+  }
   const ripples: { mesh: THREE.Mesh; curve: THREE.CatmullRomCurve3; offset: number; lower: boolean }[] = [];
   for (let i = 0; i < 19; i++) {
     const ripple = torus(exterior, .09 + i % 3 * .025, .008, [0, 0, 0], m.waterFoam);
@@ -566,26 +662,38 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   for (let i = 0; i < 5; i++) machineBuilding(-6.8 + i * 2.75, -5.3 - i % 2 * .45, 2.65, 7.5 + i % 2 * .6, 1.55, 4, i * .13);
 
   const industrial = new THREE.Group(); industrial.name = 'river-intake-and-working-logistics'; exterior.add(industrial);
-  const intake = new THREE.Group(); intake.position.set(1.45, 0, -8.6); industrial.add(intake);
-  box(intake, [1.37, .35, .83], [0, .2, .1], m.machineDark, .055);
-  box(intake, [1.24, .14, .73], [0, .43, .1], m.pipe, .04);
-  for (let i = 0; i < 8; i++) box(intake, [.06, .59, .06], [-.52 + i * .15, .65, .42], m.machineLight, .012);
-  pipe(industrial, [point(1.45, .44, -8.55), point(1.45, 1.18, -8.55), point(1.9, 1.3, -8.55), point(2.55, 1.3, -7.5)], .19);
-  for (const x of [1.55, 1.95, 2.35]) {
-    const flange = torus(industrial, .218, .035, [x, 1.3, -8.55 + (x - 1.9) * .9], m.machineDark); flange.rotation.y = Math.PI / 2;
+  const intake = new THREE.Group(); intake.name = 'river-water-intake'; intake.position.set(1.4, 0, -8.7); industrial.add(intake);
+  // The mouth occupies the flowing channel, rather than resembling a small
+  // building on its bank. Dark slots remain open between substantial teeth.
+  box(intake, [1.3, .21, .94], [0, .1, .1], m.machineDark, .055);
+  box(intake, [1.39, .13, 1.02], [0, .27, .1], m.pipe, .035);
+  for (let i = 0; i < 7; i++) box(intake, [.07, .48, .07], [-.54 + i * .18, .1, .61], m.machineLight, .012);
+  const feed = new THREE.Group(); feed.name = 'continuous-river-to-machine-feed'; industrial.add(feed);
+  // One unbroken, large-section feed line rises from that mouth to a visible
+  // pump and ends inside the receiving machine. Its bends, cast flanges and
+  // dark collars make the connection readable above the sill at hero size.
+  pipe(feed, [point(1.4, .2, -8.7), point(1.4, .7, -8.7), point(1.17, 1.14, -7.9), point(.98, 1.42, -6.83)], .235, m.machineLight);
+  pipe(feed, [point(.98, 1.42, -6.83), point(.98, 2.22, -6.83), point(1.37, 2.52, -6.83), point(2.57, 2.52, -7.05), point(2.76, 2.2, -7.43)], .235, m.pipe);
+  for (const p of [[.98, 1.94, -6.83], [1.55, 2.52, -6.865], [2.31, 2.52, -7.00]]) {
+    const flange = cylinder(feed, .302, .095, p, m.machineDark);
+    if (p[1] > 2.5) flange.rotation.z = Math.PI / 2;
   }
-  const pump = new THREE.Group(); pump.position.set(1.92, 1.3, -8.31); industrial.add(pump);
-  const pumpBody = cylinder(pump, .35, .24, [0, 0, 0], m.machine); pumpBody.rotation.x = Math.PI / 2;
-  torus(pump, .285, .026, [0, 0, .14], m.pipe);
-  const pumpWheel = new THREE.Group(); pumpWheel.position.z = .16; pump.add(pumpWheel);
+  for (const x of [.98, 2.3]) {
+    box(feed, [.3, .12, .42], [x, .06, -6.83], m.machineDark, .025);
+    link(feed, point(x, .12, -6.83), point(x, 2.3, -6.83), .055, m.machineDark);
+  }
+  const pump = new THREE.Group(); pump.name = 'operating-river-pump'; pump.position.set(.98, 1.42, -6.83); industrial.add(pump);
+  const pumpBody = cylinder(pump, .43, .36, [0, 0, 0], m.machine); pumpBody.rotation.x = Math.PI / 2;
+  torus(pump, .355, .045, [0, 0, .2], m.pipe);
+  const pumpWheel = new THREE.Group(); pumpWheel.name = 'continuing-pump-impeller'; pumpWheel.position.z = .23; pump.add(pumpWheel);
   for (let i = 0; i < 6; i++) {
-    const spoke = box(pumpWheel, [.045, .45, .04], [0, 0, 0], m.pipe, .012); spoke.rotation.z = i / 6 * Math.PI;
+    const spoke = box(pumpWheel, [.063, .6, .055], [0, 0, 0], m.pipe, .012); spoke.rotation.z = i / 6 * Math.PI;
   }
-  sphere(pumpWheel, [.08, .08, .045], [0, 0, .025], m.brass);
+  sphere(pumpWheel, [.105, .105, .06], [0, 0, .04], m.brass);
 
   // A service gantry crosses in front of the final façades, high enough for its
   // continuing manufacture to remain visible through the kitchen's real sill.
-  const conveyor = new THREE.Group(); conveyor.position.set(-.6, 2.1, -4.1); industrial.add(conveyor);
+  const conveyor = new THREE.Group(); conveyor.name = 'continuing-manufacture-conveyor'; conveyor.position.set(-.6, 2.1, -4.1); industrial.add(conveyor);
   box(conveyor, [10.8, .15, .63], [0, 0, 0], m.machineDark, .05);
   const rollers: THREE.Mesh[] = [];
   for (let i = 0; i < 34; i++) {
@@ -604,7 +712,7 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   }
   const cargo: THREE.Group[] = [];
   for (let i = 0; i < 6; i++) {
-    const pallet = new THREE.Group(); pallet.position.y = .28; conveyor.add(pallet); cargo.push(pallet);
+    const pallet = new THREE.Group(); pallet.name = `continuing-machine-cargo-${i}`; pallet.position.y = .28; conveyor.add(pallet); cargo.push(pallet);
     box(pallet, [.44, .07, .43], [0, -.04, 0], m.oakDark, .012);
     box(pallet, [.35, .29, .32], [0, .13, 0], m.machineLight, .045);
     for (const z of [-.09, .09]) box(pallet, [.37, .025, .035], [0, .29, z], m.pipe, .005);
@@ -636,6 +744,7 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   // no geometry is flattened across an assembly stage, wrist, jib or pallet.
   const animatedMeshes = new Set<THREE.Mesh>([
     upper, lower, piston, elbowJoint, wristJoint, clockMinute, cable,
+    downstreamWater, downstreamBed,
     ...plantLeaves, ...ripples.map(ripple => ripple.mesh), ...rollers,
     ...machines.flatMap(model => model.pistons.map(part => part.mesh)),
   ]);
@@ -649,7 +758,7 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   retiredWorldGeometry.forEach(geometry => { if (!retainedGeometry.has(geometry)) geometry.dispose(); });
 
   // The stop request is intentionally absent from all machinery conditions.
-  function update({ chapter, time, settle }: HomeWorldFrame) {
+  function update({ chapter, time, settle, resourceElapsed }: HomeWorldFrame) {
     const entry = THREE.MathUtils.clamp(settle, 0, 1);
     m.lampInside.emissiveIntensity = chapter === 4 ? THREE.MathUtils.lerp(.65, .035, interval(entry, 0, .6)) : .65;
     helpful.visible = chapter >= 1;
@@ -663,7 +772,10 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     const panelNormal = point(0, Math.cos(panel.rotation.x), Math.sin(panel.rotation.x));
     const wrist = panel.position.clone().addScaledVector(panelNormal, .19 + release * .28);
     wrist.x += release * .32;
-    const elbow = point(.03 + release * .08, 3.22 - placement * .24, -7.9);
+    const elbow = chapter >= 2 ? point(.4, 1.15, -7.8) : point(.03 + release * .08, 3.22 - placement * .24, -7.9);
+    // Its useful installation is finished. Fold the actual joints back to
+    // the base, clearing the living channel behind them for the resource shot.
+    if (chapter >= 2) wrist.set(.65, .9, -7.8);
     setLink(upper, shoulder, elbow, .13); setLink(lower, elbow, wrist, .105);
     setLink(piston, shoulder.clone().add(point(.1, .12, 0)), elbow.clone().add(point(.03, -.37, 0)), .037);
     elbowJoint.position.copy(elbow); wristJoint.position.copy(wrist); gripper.position.copy(wrist); gripper.rotation.x = panel.rotation.x;
@@ -685,14 +797,19 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
       }
     }
     industrial.visible = chapter >= 2;
-    const takeover = chapter === 2 ? interval(entry, .05, .52) : chapter >= 3 ? 1 : 0;
+    // Water has its own authored chapter instant, supplied by the renderer's
+    // retained camera/acting clock. Assembly, cargo and fans keep using their
+    // existing clocks. The 1.7 s cut must arrive before the taking begins.
+    const waterTime = typeof resourceElapsed === 'number' && Number.isFinite(resourceElapsed) ? Math.max(0, resourceElapsed) : chapter === 2 ? entry * 5.2 : 5.2;
+    const takeover = chapter === 2 || chapter === 3 ? interval(waterTime, 1.9, 4.5) : chapter >= 4 ? 1 : 0;
     industrial.position.y = chapter === 2 ? (1 - interval(entry, 0, .3)) * 3 : 0;
     downstreamMaterial.color.copy(m.water.color).lerp(new THREE.Color(0x5e7062), takeover * .82);
     downstreamMaterial.roughness = .22 + takeover * .65;
+    setDownstreamWater(takeover);
     for (const ripple of ripples) {
       const t = (ripple.offset + time * .035) % 1;
-      ripple.mesh.position.copy(ripple.curve.getPoint(t)).y += .014;
-      ripple.mesh.visible = !ripple.lower || chapter < 2;
+      ripple.mesh.position.copy(ripple.curve.getPoint(t)).y += .159 - (ripple.lower ? takeover * .14 : 0);
+      ripple.mesh.visible = !ripple.lower || takeover < .95;
       const direction = ripple.curve.getTangent(t);
       ripple.mesh.rotation.z = Math.atan2(direction.x, direction.z);
     }

@@ -10,7 +10,8 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { createHomeFamily } from './family.ts';
 import { settledFamilyPerformanceTime } from './family-performance-model.ts';
 import { createHomeWorld } from './world.ts';
-import { cinemaEase, homeShot } from './camera.ts';
+import { createHomeResourceClock } from './world-resource-clock.ts';
+import { cinemaEase, homeResourceReveal, homeShot } from './camera.ts';
 import { createHomeTabletLight, homeLightingCue } from './lighting.ts';
 import { advanceChapterElapsed, chapterEntrySettle, createRenderedChapterCompletion, renderedFrameDelta, type ChapterCompletion } from '../human-future-tour-clock.ts';
 
@@ -56,6 +57,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     const family = createHomeFamily();
     scene.add(family.group);
     const world = createHomeWorld();
+    const resourceClock = createHomeResourceClock();
     scene.add(world.group);
     const environment = new RoomEnvironment();
     const releaseEnvironment = own(() => environment.dispose());
@@ -248,6 +250,8 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     let requestStartedAt = 0;
     const completeFrame = createRenderedChapterCompletion();
     let familyPerformanceOffset = 0;
+    let currentResourceElapsed = 0;
+    let returningFromResourceInsert = false;
     let compiling = false, startupCompiled = false;
     let previousEye = new THREE.Vector3(...homeShot(0, 0).eye);
     let previousTarget = new THREE.Vector3(...homeShot(0, 0).target);
@@ -267,11 +271,15 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         stopRequested: state.stopRequested, requestElapsed,
       });
       desiredEye.set(...shot.eye); desiredTarget.set(...shot.target);
-      currentEye.lerpVectors(previousEye, desiredEye, cinemaEase(settle));
-      target.lerpVectors(previousTarget, desiredTarget, cinemaEase(settle));
+      // The resource event begins with an authored cut above the sill. The
+      // world's own assembly clock still starts at zero; a chapter blend must
+      // not spend the event travelling up from the previous table portrait.
+      const cameraSettle = state.chapter === 2 || returningFromResourceInsert ? 1 : cinemaEase(settle);
+      currentEye.lerpVectors(previousEye, desiredEye, cameraSettle);
+      target.lerpVectors(previousTarget, desiredTarget, cameraSettle);
       camera.position.copy(currentEye);
       camera.lookAt(target);
-      camera.fov = THREE.MathUtils.lerp(previousLens, shot.lens, cinemaEase(settle));
+      camera.fov = THREE.MathUtils.lerp(previousLens, shot.lens, cameraSettle);
       camera.updateProjectionMatrix();
       grade.uniforms.inverseProjection.value.copy(camera.projectionMatrixInverse);
       grade.uniforms.projectionScale.value.set(camera.projectionMatrix.elements[0] * .5, camera.projectionMatrix.elements[5] * .5);
@@ -281,13 +289,24 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       const pose = { chapter: state.chapter, time, elapsed, settle, motion: state.motion,
         requestElapsed,
         stopRequested: state.stopRequested };
-      family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
+      family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset });
+      currentResourceElapsed = resourceClock.sample({ chapter: state.chapter, worldTime: time, authoredElapsed: elapsed + familyPerformanceOffset });
+      world.update({ ...pose, resourceElapsed: currentResourceElapsed });
       // Lighting follows the same retained authored time as faces/camera.
       // A paused chapter selection therefore shows its held light immediately.
       const lighting = homeLightingCue({ chapter: state.chapter, elapsed: elapsed + familyPerformanceOffset });
       tabletSource.update(lighting);
       const daylight = [.20, .30, .17, .14, .09][state.chapter];
-      sun.intensity = daylight;
+      const resourceReveal = homeResourceReveal(state.chapter, elapsed + familyPerformanceOffset);
+      sun.intensity = THREE.MathUtils.lerp(daylight, .72, resourceReveal);
+      // Reuse the one existing shadow map for the shot's actual subject. The
+      // close breakfast frustum excludes the river intake entirely.
+      sun.position.set(resourceReveal ? -4 : -4.0, resourceReveal ? 9 : 4.1, resourceReveal ? -3 : 3.8);
+      sun.target.position.set(resourceReveal ? 1.4 : 0, resourceReveal ? .1 : 1.4, resourceReveal ? -8 : .45);
+      sun.shadow.camera.left = resourceReveal ? -8 : -4.8; sun.shadow.camera.right = resourceReveal ? 8 : 4.8;
+      sun.shadow.camera.top = resourceReveal ? 8 : 5; sun.shadow.camera.bottom = resourceReveal ? -4 : -2.8;
+      sun.shadow.camera.far = resourceReveal ? 30 : 25;
+      sun.shadow.camera.updateProjectionMatrix();
       portraitReturn.intensity = lighting.portraitReturn;
       portraitReturn.color.set(state.chapter === 4 ? '#bbcce1' : '#ffe4d1');
       // When the places are empty the same source becomes the pendant's
@@ -311,7 +330,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       windowBounce.intensity = state.chapter < 2 ? 1.35 : state.chapter === 4 ? .65 : 1.1;
       rim.intensity = state.chapter < 2 ? .85 : state.chapter === 4 ? .36 : .72;
       scene.environmentIntensity = state.chapter === 4 ? .075 : .045;
-      grade.uniforms.exteriorSeparation.value = state.chapter < 2 ? .72 : 1;
+      grade.uniforms.exteriorSeparation.value = THREE.MathUtils.lerp(state.chapter < 2 ? .72 : 1, .16, resourceReveal);
       focusTarget.set(...shot.focus);
       // Bokeh uses camera-space depth, rather than radial camera distance.
       camera.updateMatrixWorld();
@@ -328,6 +347,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         ? cinemaEase((elapsed + familyPerformanceOffset - 1.40) / 1.25)
         : state.chapter === 3 ? cinemaEase((shot.focus[1] - 1.37) / .47) : 0;
       focus.materialBokeh.uniforms.aperture.value = state.chapter === 0 ? .0021 : state.chapter === 4 || state.chapter === 1 ? .00055 : THREE.MathUtils.lerp(.0019, .0032, intimacy);
+      focus.materialBokeh.uniforms.aperture.value *= THREE.MathUtils.lerp(1, .08, resourceReveal);
       focus.materialBokeh.uniforms.maxblur.value = state.chapter === 0 ? .009 : state.chapter === 2 || state.chapter === 3 ? THREE.MathUtils.lerp(.008, .016, intimacy) : .004;
     }
 
@@ -390,6 +410,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       canvas.dataset.elapsed = elapsed.toFixed(3);
       canvas.dataset.familyElapsed = (elapsed + familyPerformanceOffset).toFixed(3);
       canvas.dataset.cameraElapsed = (elapsed + familyPerformanceOffset).toFixed(3);
+      canvas.dataset.resourceElapsed = currentResourceElapsed.toFixed(3);
       canvas.dataset.requestElapsed = (state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0).toFixed(3);
       canvas.dataset.time = time.toFixed(3);
       canvas.dataset.settle = settle.toFixed(3);
@@ -455,6 +476,10 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         if (disposed || lost) return;
         const changed = next.chapter !== state.chapter || (next.revision ?? 0) !== (state.revision ?? 0);
         if (changed) {
+          // Return from the held exterior insert directly to the existing
+          // hand/glass composition before its contact clock starts. Other
+          // chapter transitions retain their established interpolation.
+          returningFromResourceInsert = state.chapter === 2 && next.chapter === 3;
           previousEye.copy(camera.position); previousTarget.copy(target);
           previousLens = camera.fov;
           elapsed = 0;
@@ -465,6 +490,8 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
           // A hidden/reduced-motion replay still starts the full tour at zero.
           // Only a manual still selection receives the canonical pose offset.
           familyPerformanceOffset = next.motion || next.tour ? 0 : settledFamilyPerformanceTime(next.chapter);
+          resourceClock.select({ chapter: next.chapter, worldTime: time, authoredElapsed: familyPerformanceOffset,
+            continueFromResource: state.chapter === 2 && next.chapter === 3 && (next.stopRequested || next.tour === true) });
           // Cut to the opening/replay, to absence and back from absence. The
           // empty-room or close tablet camera cannot frame a reset family.
           settle = chapterEntrySettle(next.chapter, next.motion, state.chapter);

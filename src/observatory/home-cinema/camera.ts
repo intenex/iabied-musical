@@ -6,7 +6,7 @@
 export const HOME_SHOTS = [
   { eye: [.50, 2.40, 4.08], target: [-.10, 1.70, .66], lens: 36, focus: [-.08, 1.82, .72] },
   { eye: [.90, 2.55, 4.85], target: [-.05, 1.85, -.55], lens: 38, focus: [-.20, 1.75, .75] },
-  { eye: [.46, 2.40, 4.12], target: [-.10, 1.68, .62], lens: 36.5, focus: [0, 2.05, -1.2] },
+  { eye: [.90, 4.00, 5.80], target: [0, 1.65, -1.25], lens: 39, focus: [1.2, 1.1, -7.1] },
   { eye: [.42, 2.48, 4.00], target: [-.10, 1.64, .74], lens: 35, focus: [-.38, 1.37, 1.02] },
   { eye: [.55, 2.6, 4.5], target: [-.05, 1.4, .75], lens: 40, focus: [.25, 1.21, 1.65] },
 ] as const;
@@ -14,6 +14,13 @@ export const HOME_SHOTS = [
 type Point = readonly [number, number, number];
 type Shot = { eye: Point; target: Point; lens: number; focus: Point };
 type CameraKey = readonly [number, Shot];
+/** Exterior insert above and beyond the service gantry. The living upstream
+ * channel, intake and dry downstream branch share the crop with the receiver. */
+export const HOME_RESOURCE_SHOT: Shot = {
+  eye: [-1.8, 5.6, -3.7], target: [1.45, .9, -8.0], lens: 39,
+  focus: [1.45, .9, -8.0],
+};
+export const HOME_RESOURCE_CUT = 1.7;
 const PHRASES: readonly (readonly CameraKey[])[] = [
   [
     [0, HOME_SHOTS[0]],
@@ -34,14 +41,10 @@ const PHRASES: readonly (readonly CameraKey[])[] = [
   ],
   [
     [0, HOME_SHOTS[2]],
-    // Recognition precedes shelter: focus comes inside before the camera
-    // follows the adult's offer and the child's independent acceptance.
-    [1.40, { ...HOME_SHOTS[2], focus: [-.12, 1.90, .60] }],
-    // The offer and acceptance happen in the established room. Only then does
-    // the higher two-shot let the child's folded posture and adult's concern
-    // carry the image. A small child-side bias differs from the stop response.
-    [2.65, { eye: [.33, 2.36, 3.79], target: [-.13, 1.74, .64], lens: 35, focus: [-.18, 1.88, .64] }],
-    [4.80, { eye: [-.22, 2.20, 2.88], target: [-.18, 1.91, .58], lens: 34, focus: [-.18, 1.89, .64] }],
+    // Look over the real sill before coming to the reaction. The river,
+    // intake and receiving machine share one view with the people below it.
+    [1.40, HOME_SHOTS[2]],
+    [4.80, HOME_SHOTS[2]],
   ],
   [
     [0, HOME_SHOTS[3]],
@@ -74,9 +77,21 @@ export function cinemaEase(value: number) {
   return t * t * (3 - 2 * t);
 }
 
+/** Resource evidence remains in the held composition for motion-off visitors. */
+export function homeResourceReveal(chapter: number, _elapsed: number) {
+  return chapter === 2 ? 1 : 0;
+}
+
 export function homeShot(chapter: number, elapsed: number, request?: HomeShotRequest) {
   const index = Number.isFinite(chapter) ? Math.max(0, Math.min(4, Math.trunc(chapter))) : 0;
   const time = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
+  // An editorial cut is deliberate here. A camera flight from the breakfast
+  // table to the window would cross the people and spend the causal event in
+  // transit. The next chapter returns to their request and physical contact.
+  if (index === 2 && time >= HOME_RESOURCE_CUT) return {
+    eye: [...HOME_RESOURCE_SHOT.eye] as [number, number, number], target: [...HOME_RESOURCE_SHOT.target] as [number, number, number],
+    lens: HOME_RESOURCE_SHOT.lens, focus: [...HOME_RESOURCE_SHOT.focus] as [number, number, number],
+  };
   const keys = PHRASES[index];
   let a = keys[0], b = a;
   for (let i = 1; i < keys.length; i++) { b = keys[i]; if (time < b[0]) break; a = b; }

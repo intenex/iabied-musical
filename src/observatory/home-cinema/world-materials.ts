@@ -120,8 +120,9 @@ export function createHomeMaterials() {
     houseSecond: finished(0xb9cab0, .91, plaster, plasterHeight, .011),
     roof: finished(0x687f77, .82, plaster, plasterHeight, .006, .06),
     window: new THREE.MeshPhysicalMaterial({ color: 0x78a8a4, roughness: .21, metalness: .22, clearcoat: .4 }),
-    water: standard(0x619e97, .22, .32),
+    water: standard(0x439da8, .19, .24),
     waterFoam: standard(0xd9e3c5, .46, .1),
+    riverStone: finished(0xb9bcb0, .95, stone, plasterHeight, .014),
     // Satin, weathered metal keeps the exterior's mechanisms readable while
     // its rails and fins no longer compete with the family's eyes and glaze.
     // The small value compression also survives before the camera's depth grade.

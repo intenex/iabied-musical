@@ -305,9 +305,13 @@ test('the full ocular sphere is buried beneath frontal skin outside both apertur
 test('actual story cameras see ocular coverage through the real moving skin apertures, including near corners', t => {
   const family = makeFamily(); t.after(() => dispose(family.group));
   const skinNames = new Set(['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow', 'Lower lip softly returning into the cheek', 'Upper lip softly returning into the philtrum']);
-  for (const [chapter, elapsed] of [[0, 3.22], [0, 5.2], [1, 3.5], [2, 1.5], [2, 5.2], [3, 3.5]]) {
+  for (const [chapter, elapsed] of [[0, 3.22], [0, 5.2], [1, 3.5], [2, .95], [2, 1.5], [2, 5.2], [3, 3.5]]) {
     family.update({ ...frame(elapsed), chapter }); family.group.updateMatrixWorld(true);
-    const camera = new THREE.Vector3(...homeShot(chapter, elapsed).eye);
+    // Retain the complete late protective-pose aperture witness from its
+    // original family reaction camera. The actual chapter-two camera now
+    // deliberately looks outside; early family samples still use that camera.
+    const camera = chapter === 2 && elapsed >= 1.7
+      ? new THREE.Vector3(-.22, 2.20, 2.88) : new THREE.Vector3(...homeShot(chapter, elapsed).eye);
     for (const prefix of ['Parent', 'Child']) {
       const face = family.group.getObjectByName(`${prefix} · face and eye line`)!;
       const head = face.getObjectByName('Continuous softly colored cheek, jaw and chin sculpture') as THREE.Mesh;
