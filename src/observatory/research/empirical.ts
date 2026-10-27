@@ -309,7 +309,7 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
   {
     id: 'situational-awareness', title: 'Me, Myself, and AI: The Situational Awareness Dataset (SAD) for LLMs', shortTitle: 'Can a model recognize its situation?', year: 2024,
     authors: 'Rudolf Laine et al. · Independent / Constellation / Apollo Research and collaborators', category: 'evaluations', signal: 'mixed', evidence: 'benchmark', priority: 3,
-    takeaway: 'Models showed partial, uneven knowledge of themselves and their deployment context.',
+    takeaway: 'On short tests, models recognized some facts about themselves and where their prompts came from. Their abilities varied widely.',
     question: 'What does a model know about being a model, its own behavior and evaluation conditions?',
     method: 'SAD tested sixteen models on over 13,000 questions across seven categories, including self-recognition, behavior prediction and evaluation/deployment distinctions.',
     finding: 'All tested models exceeded chance overall, while even the best were far below human baselines on some tasks. General-knowledge scores only partly predicted situational performance.',
@@ -317,7 +317,7 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
     whyItMatters: 'Situational awareness is a measurable ingredient in several threat models, and is also useful for legitimate assistance.',
     source: {url: 'https://arxiv.org/html/2407.04694', label: 'Laine et al. · benchmark structure, results and limitations'},
     tags: ['situational awareness', 'self-knowledge', 'benchmark'], claimIds: ['agency', 'testing-gap', 'opacity'], relatedIds: ['evaluation-awareness', 'in-context-scheming'],
-    visual: {kind: 'matrix', labels: ['Know model facts', 'Recognize own behavior', 'Infer evaluation context', 'Act on self-knowledge'], caption: 'Different component skills; the benchmark is not a measure of consciousness or desire.'}, readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
+    visual: {kind: 'matrix', labels: ['Know model facts', 'Recognize own behavior', 'Infer evaluation context', 'Act on self-knowledge'], caption: 'Different component skills; the benchmark is not a measure of consciousness or desire.'}, readingDepth: 'paper-sections', reviewedOn: '2026-10-27',
   },
   {
     id: 'goal-misgeneralization', title: 'Goal Misgeneralization: Why Correct Specifications Aren’t Enough For Correct Goals', shortTitle: 'The right reward can teach the wrong rule', year: 2022,
