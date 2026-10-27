@@ -4,6 +4,8 @@ import type { ResearchStudy } from './research/types.ts';
 import { evidenceLabel } from './research-labels.ts';
 import { comparisonSetting, comparisonTransfer, type ComparisonDestination } from './research-comparison-model.ts';
 import './research-comparison.css';
+import { ShutdownComparisonChallenge } from './ShutdownComparisonChallenge.tsx';
+import { isShutdownComparison } from './shutdown-comparison-model.ts';
 
 const lenses = [
   { key: 'question', title: 'Question', prompt: 'Are these sources trying to answer the same question?' },
@@ -43,8 +45,10 @@ function ComparisonBench({ studies }: { studies: ResearchStudy[] }) {
   const transfer = comparisonTransfer(source, destination, other);
   const active = lenses.find(item => item.key === lens)!;
   const isOwn = transfer.kind === 'within';
+  const shutdownPair = isShutdownComparison(studies.map(study => study.id));
 
   return <div className="ob-paired-research rcomp" aria-label="Evidence transfer bench">
+    {shutdownPair ? <ShutdownComparisonChallenge/> : <>
     <fieldset className="rcomp-source-picker">
       <legend><span>1</span> Choose a source to examine</legend>
       <div className="rcomp-pair">{pair.map((study, index) => <div className={`rcomp-source ${sourceIndex === index ? 'is-selected' : ''}`} key={study.id} data-comparison-study={study.id}>
@@ -93,6 +97,7 @@ function ComparisonBench({ studies }: { studies: ResearchStudy[] }) {
       </div>}
       <p className="rcomp-diagram-note">A map of the argument, not a simulation of either study. The gap means “not established here,” not “false.”</p>
     </section>
+    </>}
 
     <details className="rcomp-depth"><summary>Compare the exact questions, methods, findings &amp; limits <span aria-hidden="true">+</span></summary>
       <div className="rcomp-depth-inner">
