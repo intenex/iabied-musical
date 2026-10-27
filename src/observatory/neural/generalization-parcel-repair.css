@@ -1,0 +1,65 @@
+.gpr{max-width:700px;margin:0 auto;border:1px solid #a9c4b650;border-radius:16px;overflow:hidden;background:#11292c;color:#d9e5db;scroll-margin:16px}
+.gpr header{padding:18px 20px 12px}
+.gpr header>span{font:13px/1.45 var(--ob-sans);color:#bbceb5}
+.gpr h3{font:500 27px/1.2 var(--ob-sans);letter-spacing:-.4px;color:#f0e3c4;margin:7px 0 9px}
+.gpr header p{font:14px/1.5 var(--ob-sans);margin:0;color:#c4d6c4}
+.gpr header strong{font-weight:500;color:#f0e3c4}
+.gpr button{cursor:pointer;font-family:var(--ob-sans)}
+.gpr-boxes{display:flex;gap:8px;padding:0 20px 12px}
+.gpr-boxes button{flex:1;min-width:0;min-height:48px;background:#17373a;border:1px solid #94b49e70;border-radius:7px;color:#c8d7c5;padding:8px;font-size:14px;line-height:1.4}
+.gpr-boxes button[aria-pressed=true]{background:#3e5c45;border-color:#d2d9a4;color:#fff1d1}
+.gpr-boxes strong{display:block;margin-top:3px;font:500 15px/1.3 var(--ob-mono)}
+.gpr-models{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0 20px}
+.gpr-models article{min-width:0;background:#183336;border:1px solid #9ab69f44;border-radius:9px;padding:12px}
+.gpr-models h4{font:500 17px/1.35 var(--ob-sans);color:#e5e7cf;margin:0 0 3px}
+.gpr-models h4>span{display:block;font:400 14px/1.4 var(--ob-sans);color:#c8d8c1;margin-top:2px}
+.gpr-models .gparcel-stage[data-mini=true]{width:100%;max-width:245px;margin:0 auto;padding-bottom:43px}
+.gpr-models .gparcel-lanes{gap:4px;bottom:4px}
+.gpr .gpr-models .gparcel-stage[data-mini=true] .gparcel-lanes>span{font:13px/1.3 var(--ob-sans);max-width:57px;justify-self:center}
+.gpr-models .gparcel-lanes small{display:none}
+.gpr-models article>strong{display:block;font:500 17px/1.4 var(--ob-sans);color:#f2e2b6}
+.gpr-models article>small{display:block;font:13px/1.45 var(--ob-sans);color:#c2d1bc;margin-top:2px}
+.gpr-models article>span{display:block;font:13px/1.45 var(--ob-sans);color:#c9d6bd;margin-top:8px}
+.gpr-models article>span>b{font-weight:500;color:#eff0d4}
+.gpr-action{padding:12px 20px}
+.gpr-action button,.gpr-result button{min-height:48px;width:100%;border:1px solid #c8d6a795;border-radius:7px;background:#3f5e45;color:#f4e8c8;padding:10px 12px;font:500 14px/1.5 var(--ob-sans)}
+.gpr-action button span{margin-left:8px}
+.gpr-result{padding:12px 20px;background:#0c2326;border-block:1px solid #aec4a635}
+.gpr-result p{font:14px/1.5 var(--ob-sans);margin:0;color:#d4dfc2}
+.gpr-result p+p{font-size:13px;color:#bacdb7;margin-top:8px}
+.gpr-result button{margin-top:9px}
+.gpr>details{padding:0 20px}
+.gpr summary{cursor:pointer;min-height:48px;padding:12px 0;font:14px/1.5 var(--ob-sans);color:#c4d6c0}
+.gpr details p{font:13px/1.6 var(--ob-sans);color:#bdd0b6}
+.gpr table{width:100%;table-layout:fixed;border-collapse:collapse;font:13px/1.45 var(--ob-sans);margin:5px 0 10px}
+.gpr caption{text-align:left;margin-bottom:8px;color:#dfdfc4}
+.gpr th,.gpr td{text-align:left;padding:8px 3px;border-bottom:1px solid #a7be9e35;font-weight:400;overflow-wrap:break-word}
+.gpr-return{display:block;background:none;border:0;border-top:1px solid #a7be9e35;color:#c5d7c1;font-size:14px;line-height:1.5;min-height:48px;padding:12px 20px;width:100%;text-align:left}
+.gpr :is(button,summary,h3):focus-visible{outline:2px solid #edda9d;outline-offset:-3px}
+@media(max-width:600px){
+.gpr header{padding:15px 13px 11px}
+.gpr h3{font-size:25px}
+.gpr header p{font-size:13px}
+.gpr-boxes{padding:0 13px 10px;gap:7px}
+.gpr-boxes button{font-size:13px;padding:7px 5px}
+.gpr-boxes strong{font-size:14px}
+.gpr-models{padding:0 13px;gap:7px}
+.gpr-models article{padding:9px 7px}
+.gpr-models h4{font-size:16px}
+.gpr-models h4>span{font-size:13px}
+.gpr-models article>strong{font-size:16px}
+.gpr-action,.gpr-result{padding:11px 13px}
+.gpr>details{padding-inline:13px}
+.gpr-return{padding-inline:13px}
+}
+@media(max-width:360px){
+.gpr header,.gpr-action,.gpr-result{padding-inline:10px}
+.gpr h3{font-size:24px}
+.gpr-boxes,.gpr-models{padding-inline:10px;gap:6px}
+.gpr-models article{padding-inline:5px}
+.gpr-models article>strong{font-size:15px}
+.gpr .gpr-models .gparcel-stage[data-mini=true] .gparcel-lanes>span{font-size:13px;max-width:48px}
+.gpr>details{padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){.gpr *{animation:none!important;transition:none!important}}
+@media(forced-colors:active){.gpr,.gpr-models article,.gpr-boxes button,.gpr-action button,.gpr-result,.gpr-result button{background:Canvas;color:CanvasText;border-color:CanvasText}.gpr :is(h3,h4,p,span,strong,small,button,summary){color:CanvasText!important}.gpr-boxes button[aria-pressed=true]{outline:2px solid Highlight}.gpr th,.gpr td{border-color:CanvasText}}

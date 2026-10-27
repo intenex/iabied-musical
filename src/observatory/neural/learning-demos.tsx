@@ -14,6 +14,8 @@ import {GeneralizationComparison} from './GeneralizationComparison.tsx';
 import {TrainingStepLens} from './TrainingStepLens.tsx';
 import {TrainingJob} from './TrainingJob.tsx';
 import {GeneralizationParcels} from './GeneralizationParcels.tsx';
+import {GeneralizationParcelRepair} from './GeneralizationParcelRepair.tsx';
+import {prepareParcelRepair,type ParcelRepairReceipt} from './generalization-parcel-repair-model.ts';
 import {freezeGeneralizationRun,replayGeneralizationSchedule,type GeneralizationRun} from './generalization-comparison-model.ts';
 
 import './training-console.css';
@@ -23,7 +25,7 @@ export {NeuronDemo} from './NeuronDemo.tsx';
 
 export {NetworkDemo} from './NetworkDemo.tsx';
 
-type TrainingState={network:Network;examples?:Point[];evidenceAnchor?:Network;step:number;history:{step:number;train:number;test:number;network:Network}[];task:Task;diverse:boolean;rate:number;selected:number;lastBatch?:TrainingBatch;comparison?:{label:string;train:number;test:number;step:number};generalizationRates?:number[];earlierGeneralization?:GeneralizationRun};
+type TrainingState={network:Network;examples?:Point[];evidenceAnchor?:Network;step:number;history:{step:number;train:number;test:number;network:Network}[];task:Task;diverse:boolean;rate:number;selected:number;lastBatch?:TrainingBatch;comparison?:{label:string;train:number;test:number;step:number};generalizationRates?:number[];earlierGeneralization?:GeneralizationRun;parcelRepair?:ParcelRepairReceipt};
 const sessions:Partial<Record<'training'|'generalization',TrainingState>>={};
 function initial(mode:'training'|'generalization',task:Task=mode==='training'?'xor':'shortcut',width=mode==='training'?6:4,diverse=false,linear=false):TrainingState {
   const network=createNetwork(width,21,linear),train=dataset(task,'train',64,diverse),test=dataset(task,'test',96);
@@ -94,6 +96,19 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
     const start=createNetwork(s.network.w.length,21,s.network.linear),network=replayGeneralizationSchedule(earlier,train);
     setS(prev=>({...prev,network,step:earlier.step,rate:earlier.rates.at(-1)??prev.rate,generalizationRates:[...earlier.rates],lastBatch:{before:start,from:0,to:earlier.step},history:[{step:0,train:metrics(start,train).loss,test:metrics(start,test).loss,network:start},{step:earlier.step,train:metrics(network,train).loss,test:metrics(network,test).loss,network}]}));
   }
+  function repairParcels(){
+    if(mode!=='generalization'||s.diverse||s.step<1)return;
+    setPlaying(false);updateCheckpoint.current=null;
+    const {receipt,current}=prepareParcelRepair({network:s.network,diverse:s.diverse,step:s.step,rates:s.generalizationRates??[]},point);
+    const next=initial('generalization','shortcut',s.network.w.length,true,s.network.linear),start=next.network;
+    setS({...next,network:current.network,step:current.step,rate:current.rates.at(-1)??s.rate,generalizationRates:current.rates,earlierGeneralization:receipt.earlier,parcelRepair:receipt,lastBatch:{before:start,from:0,to:current.step},history:[next.history[0],{step:current.step,train:metrics(current.network,dataset('shortcut','train',64,true)).loss,test:metrics(current.network,test).loss,network:current.network}]});
+    // Keep the exact original weight/width and its width-mirrored twin through the reset.
+    setPoint([...receipt.point]);setShowTest(true);setObserved(true);
+  }
+  function closeParcelRepair(){
+    setS(prev=>({...prev,parcelRepair:undefined}));
+    requestAnimationFrame(()=>{const heading=frontDoorRef.current?.querySelector<HTMLHeadingElement>('h3');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start',behavior:'instant'});});
+  }
   const prediction=forward(s.network,...point).p;
   const target=teachingRule(s.task,...point);
   const guess=Number(prediction>=.5),colorName=(label:number)=>label?'Teal · 1':'Orange · 0';
@@ -117,7 +132,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
         <button onClick={()=>reset(s.task,s.network.w.length,s.diverse,s.network.linear,true)}>Reset weights</button>
       </div>
       <div className="nt-job-front" ref={frontDoorRef}>
-        {mode==='training'?<TrainingJob network={s.network} task={s.task} data={showTest?test:train} training={train} point={point} onPoint={setPoint} selectedExample={teachingIndex} onExample={selectTeachingExample} showTest={showTest} onSplit={changeJobSplit} step={s.step} playing={playing} batch={s.lastBatch} rate={s.rate} selected={s.selected} onInspect={()=>setPlaying(false)}/>:<GeneralizationParcels network={s.network} train={train} held={test} point={point} onPoint={setPoint} step={s.step} playing={playing} diverse={s.diverse} showTest={showTest} onReveal={inspectUnseen} onTrainingSet={()=>setShowTest(false)} onInspect={()=>setPlaying(false)} onTrainBatch={()=>update(100)}/>}
+        {mode==='training'?<TrainingJob network={s.network} task={s.task} data={showTest?test:train} training={train} point={point} onPoint={setPoint} selectedExample={teachingIndex} onExample={selectTeachingExample} showTest={showTest} onSplit={changeJobSplit} step={s.step} playing={playing} batch={s.lastBatch} rate={s.rate} selected={s.selected} onInspect={()=>setPlaying(false)}/>:s.parcelRepair?<GeneralizationParcelRepair receipt={s.parcelRepair} current={{network:s.network,diverse:s.diverse,step:s.step,rates:s.generalizationRates??[]}} held={test} playing={playing} onInspect={()=>setPlaying(false)} onMatch={matchEarlierGeneralization} onClose={closeParcelRepair}/>:<GeneralizationParcels network={s.network} train={train} held={test} point={point} onPoint={setPoint} step={s.step} playing={playing} diverse={s.diverse} showTest={showTest} onReveal={inspectUnseen} onTrainingSet={()=>setShowTest(false)} onInspect={()=>setPlaying(false)} onTrainBatch={()=>update(100)} onRepair={repairParcels}/>}
       </div>
       {status}
       <details className="nt-job-inspection" open={technicalOpen} onToggle={event=>{if(event.target!==event.currentTarget)return;const open=event.currentTarget.open;setTechnicalOpen(open);if(open)setTechnicalMounted(true);setPlaying(false);}}>
@@ -153,6 +168,6 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
       <Choices label="Hidden layer size" value={s.network.w.length} options={[2,4,6].map(v=>({value:v,label:`${v}`}))} onChange={v=>reset(s.task,v)}/>
       {mode==='training'&&<Choices label="Hidden bend" value={s.network.linear?'linear':'tanh'} options={[{value:'tanh',label:'On'},{value:'linear',label:'Off'}]} onChange={v=>reset(s.task,s.network.w.length,s.diverse,v==='linear')}/>}
     </div><p>Changing a setting restores the original examples and starts a fresh network with the same starting seed. {mode==='training'?'This task starts with sock pairing, six hidden neurons, and curved activations.':'This task starts with four hidden neurons. Compare biased and diverse parcels to test what the network learns.'}</p></details>
-    <p className="nw-tip">{mode==='training'?'Try it: follow the same teaching pair before and after training. In Change the setup, remove the hidden bends and try the sock job again.':'Try it: train with biased parcels, test new parcels, then start again with diverse sizes. Does changing the box change a decision at the same weight?'}</p><p className="nw-local">Entirely local · maximum 1,000 updates per run · no AI service · pause or reset at any time. Training pauses when the working experiment leaves view or the tab is hidden. {reducedMotion?'Reduced motion: Train computes 100 updates at once, then stops.':''}</p>
+    <p className="nw-tip">{mode==='training'?'Try it: follow the same teaching pair before and after training. In Change the setup, remove the hidden bends and try the sock job again.':'Try it: train with biased parcels, then test new ones. Keep the weight and change the box. Choose “Teach with varied boxes” to test those same two parcels again.'}</p><p className="nw-local">Entirely local · maximum 1,000 updates per run · no AI service · pause or reset at any time. Training pauses when the working experiment leaves view or the tab is hidden. {reducedMotion?'Reduced motion: Train computes 100 updates at once, then stops.':''}</p>
   </div>;
 }

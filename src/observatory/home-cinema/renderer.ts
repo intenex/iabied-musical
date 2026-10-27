@@ -106,12 +106,14 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     const rim = new THREE.DirectionalLight('#abc8ed', .85);
     rim.position.set(2.8, 3.6, -2.1);
     // The parent's face turns away from the warm source to receive the child.
-    // A broad camera-right return reaches that opposing cheek, mouth and jaw;
-    // its cooler neutral color preserves their turn from the warm lit cheek.
-    // This is a room return at head height, rather than an upward table light.
-    const portraitReturn = new THREE.RectAreaLight('#c8d7ec', 1.2, 2.4, 1.65);
-    portraitReturn.position.set(.9, 2.05, 1.9);
-    portraitReturn.lookAt(-.55, 2.02, .45);
+    // A smaller warm return reaches that opposing cheek, mouth and jaw.
+    // Keep the one-sided emitter outside both heads' full acting envelope.
+    // A plane through the child clips LTC lighting to zero along a hard line;
+    // The farther forward source also limits the child's near-field hotspot;
+    // its broader surface feathers the return across both curved heads.
+    const portraitReturn = new THREE.RectAreaLight('#ffe4d1', 22.5, 1.2, 1.5);
+    portraitReturn.position.set(1.05, 2.05, 3);
+    portraitReturn.lookAt(-.56, 1.98, .526);
     const tabletSource = createHomeTabletLight(family.group);
     scene.add(fill, key, windowBounce, portraitReturn, sun, sun.target, practical, rim, tabletSource.light);
 
@@ -287,14 +289,14 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       const daylight = [.20, .30, .17, .14, .09][state.chapter];
       sun.intensity = daylight;
       portraitReturn.intensity = lighting.portraitReturn;
-      portraitReturn.color.set(state.chapter === 4 ? '#bbcce1' : '#c8d7ec');
+      portraitReturn.color.set(state.chapter === 4 ? '#bbcce1' : '#ffe4d1');
       // When the places are empty the same source becomes the pendant's
       // small remaining pool. The drawing retains warmth while the chairs
       // and exterior recede into the cool window light; no extra light/pass.
       const empty = state.chapter === 4;
-      portraitReturn.position.set(empty ? -.25 : .9, empty ? 1.24 : 2.05, empty ? 1.6 : 1.9);
-      portraitReturn.width = 2.4; portraitReturn.height = empty ? 1.4 : 1.65;
-      portraitReturn.lookAt(empty ? -.25 : -.55, empty ? 1.9 : 2.02, empty ? .35 : .45);
+      portraitReturn.position.set(empty ? -.25 : 1.05, empty ? 1.24 : 2.05, empty ? 1.6 : 3);
+      portraitReturn.width = empty ? 2.4 : 1.2; portraitReturn.height = empty ? 1.4 : 1.5;
+      portraitReturn.lookAt(empty ? -.25 : -.56, empty ? 1.9 : 1.98, empty ? .35 : .526);
       grade.uniforms.contactRadius.value = empty ? .14 : .085;
       key.position.set(empty ? .26 : -2.2, empty ? 1.85 : 2.50, empty ? 1.63 : 2.15);
       // As the cool intrusion arrives, retain the warm cheek/drawing source
