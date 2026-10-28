@@ -26,7 +26,7 @@ import { drawChorusHud } from './ch-hud.ts';
  *                                           straighter, brighter; SMART = ENGINE
  *   NEEDLE "It's not where you steer to"    over the glass: the lever clicks up notches (on
  *                                           "not", "where", "steer"), the bowl shudders, the WANTS
- *                                           needle holds dead still; HEADING ... UNCHANGED
+ *                                           needle holds dead still; WANTS = HEADING · UNCHANGED ✓
  *   NAME   "They could name the nest..."    the pen draws our correct nest in the sky, eleven
  *                                           pebbles of light; it glows warm on "correct": 11 ✓
  *   SWEEP  "And never build it for you"     the pen sweeps the nest away on "never"; it builds
@@ -35,14 +35,14 @@ import { drawChorusHud } from './ch-hud.ts';
  *                                           one climb that parts on "where": OUR NEST (warm) /
  *                                           its own structure; SAME SMART · DIFFERENT WANTS
  *   HERE   "Oh, they're not aiming... / Never here"  back to the birds' hill, a tiny warm point
- *                                           under a sky of trails; HERE on "Never"
+ *                                           under a sky of trails
  * ch2 (the drums): a sky full of minds behind the hero; the NEEDLE is the birds' own (warm, on
  *      their star); three minds draw the nest at once and build three structures; the birds'
  *      flock of warm arrows vs a fan of other minds; a sky crowded with trails.
  * ch3 (the grown mind): its blue-light instrument goes to SMART: MAX; it draws OUR world (the
  *      human constellation, builder E) and never builds it, turning to its own blue pattern; its
  *      trail sweeps the whole sky round YOUR NEST without touching; from the birds' own
- *      instrument on the hill (needle still on their eleven), the pull-back under the blue
+ *      instrument on the hill (needle still on their eleven, unlabelled), the pull-back under the blue
  *      trail; the verdict chip once: WILL IT CARE BY DEFAULT? · EASY CALL: NO.
  *
  * Words: copy.ts CHORUS (+ COMPASS). Times: ch-time.ts. Set: ch-set.ts. Shots: ch-shots.ts.

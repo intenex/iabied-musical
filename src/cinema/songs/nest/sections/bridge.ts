@@ -27,7 +27,7 @@ import { lockToShot } from './cutlock.ts';
  *
  * Shots (each cuts just before its word):
  *   A  t0 → "star?"       the hill at night: the boy-bird stands and points a wing at the little
- *                          yellow star; the camera tilts up the wing to it; A YELLOW STAR
+ *                          yellow star; the camera tilts up the wing to it; a ring on the star
  *                                                         "See that little yellow"
  *   B  → "growing"        the flight across the sky: stars stream past, the yellow star becomes a
  *                          real Sun (granulation, prominences); past planets 1 and 2 (counted in the
@@ -520,12 +520,6 @@ const section: CinemaSection = {
     const k = P ? 1.15 : 1;
     const top = EDGE + 30;
     const proj = (v: THREE.Vector3) => cin.project(v);
-    if (sh === 'A' || sh === 'B') {
-      // the margin heading: A YELLOW STAR, then · PLANET 3
-      const a1 = seg(t, T.yellow - 0.1, T.yellow + 0.4);
-      const w = note(c, EDGE, top, BRIDGE.star, a1 * (1 - seg(t, T.threeEnd + 0.4, T.threeEnd + 0.8)), { size: 26 * k, write: seg(t, T.yellow - 0.1, T.yellow + 0.5), color: WARM }).w;
-      note(c, EDGE + w, top, ' · ' + BRIDGE.planet, seg(t, T.three - 0.05, T.three + 0.3) * (1 - seg(t, T.threeEnd + 0.4, T.threeEnd + 0.8)), { size: 26 * k, write: seg(t, T.three, T.three + 0.45), color: '#9CC0FF' });
-    }
     if (sh === 'A') {
       // while his wing points, a dashed sight-line runs on from the wingtip along its aim to the frame
       // edge (the mathematician's pencil line): the camera then follows it up to the star
@@ -546,13 +540,10 @@ const section: CinemaSection = {
           leader(c, a0.x + ux * 14, a0.y + uy * 14, a0.x + ux * run, a0.y + uy * run, al, WARM, 2, [10, 9]);
         }
       }
-      // the ring on the little yellow star, on "yellow"
+      // the ring on the little yellow star, on "yellow" (it picks the star out of the sky)
       const sp = proj(hill.solPoint(cin));
       const a = seg(t, T.yellow - 0.15, T.yellow + 0.35);
-      if (sp.visible) {
-        ring(c, sp.x, sp.y, 26 * k, a, WARM);
-        leader(c, sp.x + 34 * k, sp.y - 20 * k, sp.x + 110 * k, sp.y - 70 * k, a, WARM);
-      }
+      if (sp.visible) ring(c, sp.x, sp.y, 26 * k, a, WARM);
     }
     if (sh === 'B') {
       // the planets counted as the camera passes them; the ring on number three
@@ -579,24 +570,11 @@ const section: CinemaSection = {
       }
     }
     if (sh === 'C') {
-      const a = seg(t, T.growing, T.growing + 0.4);
-      note(c, EDGE, top, BRIDGE.grown, a, { size: 26 * k, color: BLUE, weight: 500, write: seg(t, T.growing, T.growing + 0.8) });
+      // the count of numbers the mind is made of, rolling up as it grows
       const an = seg(t, T.numbers - 0.1, T.numbers + 0.2);
       const roll = BRIDGE.numbers * Math.pow(seg(t, T.numbers, T.be), 2.2);
       const w = note(c, EDGE, top + 40 * k, BRIDGE.numbersLabel + '  ', an, { size: 20 * k, color: NOTE }).w;
       note(c, EDGE + w, top + 40 * k, grouped(roll), an, { size: 20 * k, color: '#DCE6FF', weight: 500 });
-      // the throttle at the top on "be"
-      const am = seg(t, T.be - 0.05, T.be + 0.3);
-      if (am > 0) {
-        const q = proj(inst.anchor('throttle'));
-        if (q.visible) {
-          ring(c, q.x, q.y, 30 * k, am, BLUE, 1.8);
-          const lx = Math.min(W - EDGE - 230 * k, q.x + (P ? -60 : 120) * k);
-          const ly = q.y - 90 * k;
-          leader(c, q.x + 22 * k, q.y - 22 * k, lx, ly, am, BLUE);
-          note(c, lx + 10, ly - 8, BRIDGE.smartMax, am, { size: 26 * k, color: BLUE, weight: 500, write: seg(t, T.be, T.be + 0.4) });
-        }
-      }
     }
     if (sh === 'D') {
       // the hall is the datacenter from the last shot (its callout again, briefly)

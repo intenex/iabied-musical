@@ -7,9 +7,8 @@ import { CN } from '../palette.ts';
  *               writes itself on letter by letter, an optional hairline leader to
  *               a tracked 3D point (the storyboard's device 3: the birds never do
  *               sums; the maths lives in a human's notes at the edge of frame)
- *   tag()       a filled film-UI chip (SAME FORECAST, RIVER, HOME, ...)
+ *   tag()       a filled film-UI chip (SMARTER EACH AGE, SAME STAR, EVERY AGE)
  *   tick()      a small count-off numeral with a hairline tick (the 7 x 13 rows)
- *   bracket()   a hairline bracket joining two points (the two forecasts)
  *   glowText()  the same text drawn onto cin.glow so it blooms like light
  *
  * Every element keeps >= EDGE px from the frame edge in both aspects.
@@ -201,29 +200,6 @@ export function tick(c: CanvasRenderingContext2D, x: number, y: number, label: s
     c.lineTo(o.tx, o.ty);
     c.stroke();
   }
-  c.restore();
-}
-
-/** a hairline bracket from a to b with a short stem at its middle toward the tag (drawn up to progress p) */
-export function bracket(c: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }, stem: number, p: number, color = NOTE, lw = 1.6) {
-  if (p <= 0.01) return;
-  c.save();
-  c.strokeStyle = color;
-  c.lineWidth = lw;
-  c.globalAlpha = sm(p * 1.5);
-  const mx = (a.x + b.x) / 2;
-  const top = Math.min(a.y, b.y) - stem;
-  const e = sm(p);
-  c.beginPath();
-  c.moveTo(a.x, a.y);
-  c.lineTo(a.x, a.y + (top - a.y) * e);
-  c.lineTo(a.x + (mx - a.x) * e, top);
-  c.moveTo(b.x, b.y);
-  c.lineTo(b.x, b.y + (top - b.y) * e);
-  c.lineTo(b.x + (mx - b.x) * e, top);
-  c.moveTo(mx, top);
-  c.lineTo(mx, top - stem * 0.5 * e);
-  c.stroke();
   c.restore();
 }
 

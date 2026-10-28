@@ -34,8 +34,6 @@ export const INTRO = {
   far: 'too far for any message from Earth to reach',
   /** C · "right": the laid nest's count when the fifth stone lands (src: book, 5 is correct) */
   laid: (n: number) => `${n} ✓`,
-  /** C · "prime": the mathematician's aside (src: book, "A 'correct' number of stones is prime") */
-  primes: '(primes)',
   /** D · the row: each nest's note as its number is spoken (src: book, 2 3 5 7 correct; 4 6 incorrect) */
   count: (n: number, ok: boolean) => `${n} ${ok ? '✓' : '✗'}`,
   /** E · "that wasn't a rule": the mathematician's rule, struck through as it's spoken */
@@ -51,11 +49,6 @@ export const INTRO = {
 // two footnotes, and his dream: a star sitting in a nest of septillions of stones.
 // Margin notes are the human mathematician's (the birds never do sums).
 export const V1 = {
-  /** B · worlds ("Every" → "Two"): the margin note on "wiser minds" (the boy's assumption: every needle points at the warm star) */
-  minds: { note: 'every star: a world, a mind', sub: 'all heading for our nest?' },
-  /** C · nests ("Two" → "Surely"): a tally as each nest lights, then the bracket (src: book, 2, 3, 5, 7 and 11 are correct; the mathematician's "prime" is a margin note, never the birds') */
-  tally: (n: number) => `${n} stones ✓`,
-  primes: '(primes)',
   /** C · on "right": the double word and its footnotes (src: book, "right" for "2 + 2 = 4" and for saving a child from a burning building) */
   right: {
     word: 'RIGHT',
@@ -64,7 +57,7 @@ export const V1 = {
     foot2: { head: '² GOOD', text: 'carrying a child out of a fire' },
   },
   /** D · the dream ("Surely" → end): the margin note on the star in its nest (src: book, "nests as large as stars, containing septillions of stones") */
-  dream: { note: 'SEPTILLIONS OF STONES · CORRECT?', sub: 'a nest built round a whole star' },
+  dream: { note: 'SEPTILLIONS OF STONES · CORRECT?' },
 };
 
 // ============================================================== V2 (builder B) · 54.8–78.7
@@ -72,14 +65,8 @@ export const V1 = {
 // to their own headings; alien worlds and what they build instead; one alien
 // mind answers the birds' question instantly, and its needle never moves.
 export const V2 = {
-  /** B · needles ("sky" → "Never"): the margin note as the last needle settles (src: book, correct nests are "an extremely rare thing for intelligent aliens to end up caring about") */
-  minds: { note: 'every needle: its own way', sub: 'none toward our nest' },
-  /** C · alien worlds ("Never" → "Ask"): on "counted", then on "built" (src: book, "I'd be surprised if most aliens are birds with nests at all") */
-  built: { none: 'stones counted: 0', own: 'built instead: rings · spirals · lattices' },
   /** D · ask ("Ask" → "Knowing's"): the question as the nest floats up, then the instant answer (src: book, "they'd know the answer in an instant"; 4 = 2 × 2 is a rectangle, so not correct) */
   ask: { q: 'IS 4 STONES CORRECT?', answer: '4 = 2 × 2', verdict: 'INCORRECT ✓', speed: 'ANSWERED INSTANTLY' },
-  /** E · the needle's readout ("not" → end) */
-  needle: { label: 'WANTS NEEDLE', value: 'moved 0.0°' },
   /** E · the verdict, on "Knowing's" and "caring" (src: book, "That's not the same as the aliens caring"; No. 05's KNOW / CARE) */
   verdict: { knows: 'KNOWS', cares: 'CARES' },
 };
@@ -91,13 +78,8 @@ export const V2 = {
 export const V3 = {
   /** A · festival (100.6 → "Till"): the storybook chip, top-left */
   festival: { kicker: 'LONG AGO', title: 'THE FESTIVAL OF NESTS' },
-  /** A · margin note at the grand nest: on "ninety-one", then "?" on "fooled" (src: book, 91 "the sort of devilish lie that could fool a lot of innocent people") */
-  grand: { count: '91 stones', doubt: '?' },
-  /** B · grid ("Till" → "Every"): row count-off (one per row as it lands), the column count on "thirteen", the sum on "wall to wall" (src: book, "a rectangle of 7 pebbles by 13 pebbles") */
+  /** B · grid ("Till" → "Every"): the sum on "wall to wall" (src: book, "a rectangle of 7 pebbles by 13 pebbles"; 91 "the sort of devilish lie that could fool a lot of innocent people") */
   grid: {
-    row: (i: number) => String(i),
-    rows: '7 rows',
-    cols: '13 in a row',
     sum: '91 = 7 × 13',
     verdict: 'not correct',
   },
@@ -105,21 +87,15 @@ export const V3 = {
   history: {
     counts: [7, 37, 97, 409, 3001],
     count: (n: number) => `${n.toLocaleString('en-US')} ✓`,
-    /** the boy-bird's hope, on "won't the wise ones end up here?" */
-    hope: 'wiser minds → here?',
     /** on the throttle, from "age" */
     smart: 'SMARTER EACH AGE',
     /** on the needle, from "wiser" */
     wants: 'SAME STAR, EVERY AGE',
   },
-  /** D · same forecast ("Two" → "One"): both birds read the wind the same (src: Ch. 1, smart people agree about traffic) */
-  forecast: { tag: 'SAME FORECAST', card: 'WIND → EAST' },
-  /** E · the parting ("One" → "We"): where each one goes (src: Ch. 1, the park and the theatre) */
-  parting: { river: 'RIVER', home: 'HOME', note: 'same forecast · different destinations' },
-  /** F · the flock ("We" → "Wisdom"): every compass settles on the same star (src: book, shared genes, similar brains, similar emotions) */
-  flock: { tag: 'SAME HEARTS', sub: 'SAME NORTH' },
-  /** G · wisdom and heart ("Wisdom" → 144.3): what each part of the instrument does */
-  wisdom: { blur: '91 = ?', smart: 'SMART → SHARPER ANSWER', heart: 'HEART → WHERE TO STEER' },
+  /** E · the parting ("One" → "We"), on "Smart's": the two birds read the winds the same and still part (src: Ch. 1, smart people agree about traffic; the park and the theatre) */
+  parting: { note: 'same forecast · different destinations' },
+  /** G · wisdom ("Wisdom" → 144.3): the blurred guess that racks sharp to V3.grid.sum on "sharpens" */
+  wisdom: { blur: '91 = ?' },
 };
 
 // ============================================================== CHORUS (builder C) · ch1 79.2–100.9 · ch2 144.9–166.4 · ch3 205.7–230.9
@@ -144,26 +120,22 @@ export const COMPASS = { smart: 'SMART', wants: 'WANTS' };
 export const CHORUS = {
   /** top-left slate under SHARED.slate, per chorus */
   chapter: ['CHORUS · SMART IS HOW YOU STEER', 'CHORUS · A SKY FULL OF MINDS', 'FINAL CHORUS · THE MIND GROWN FROM NUMBERS'],
-  /** STEER ("Smart is how you steer"): the hairline notes on the two controls */
-  steer: { smart: 'SMART = ENGINE', smartSub: 'farther · straighter · brighter', wants: 'WANTS = HEADING', wantsSub: 'where it goes' },
-  /** NEEDLE ("It's not where you steer to"): the heading readout that never changes */
-  needle: { label: 'HEADING', held: 'UNCHANGED', more: 'SMART ▲' },
+  /** STEER ("Smart is how you steer"): the hairline tag on the lever; NEEDLE: the one at the needle's tip */
+  steer: { smart: 'SMART = ENGINE', wants: 'WANTS = HEADING' },
+  /** NEEDLE ("It's not where you steer to"): the heading never changes while the lever clicks up */
+  needle: { held: 'UNCHANGED', more: 'SMART ▲' },
   /** NAME ("They could name the nest we'd call correct"): the margin note on the light-drawn nest (src: brief, 11 is correct) */
-  name: { note: '11 ✓', knows: 'IT KNOWS OUR ANSWER' },
+  name: { note: '11 ✓' },
   /** SWEEP ("And never build it for you") (src: storyboard v2, KNOWS ✓ · CARES ✗) */
   sweep: { note: 'KNOWS ✓ · BUILDS ✗', own: 'ITS OWN THING' },
-  /** ARROWS ("They're not aiming where we're aiming"): two identical arrows, two destinations */
-  arrows: { same: 'SAME SMART', ours: 'OUR NEST', theirs: 'ELSEWHERE', margin: 'SAME SMART · DIFFERENT WANTS' },
-  /** HERE ("Never here"): the ring round the birds' tiny warm hill, far from every trail */
-  here: { hill: 'HERE', note: 'the birds’ hill' },
+  /** ARROWS ("They're not aiming where we're aiming"): OUR NEST on the warm star, then the margin from "They were never" */
+  arrows: { ours: 'OUR NEST', margin: 'SAME SMART · DIFFERENT WANTS' },
   /**
    * ch3: the grown mind (src: brief, "a mind grown from numbers gets an instrument too ... Cherenkov
-   * blue ... not a robot"; "throttle to maximum ... never touches the human constellation"; "the
-   * birds' needle stays on their eleven"). STEER: tag + smart on its throttle; NAME: world + knows
-   * on the human constellation it draws; ARROWS: ours on that constellation; HERE: still on the
-   * birds' needle.
+   * blue ... not a robot"; "throttle to maximum ... never touches the human constellation"). STEER:
+   * tag + smart on its throttle; ARROWS: ours on the human constellation it drew.
    */
-  grown: { tag: 'A MIND GROWN FROM NUMBERS', smart: 'SMART: MAX', smartSub: 'as smart as minds can be', world: 'HAPPY · FREE · HOME', knows: 'IT KNOWS ✓', ours: 'YOUR NEST', still: 'STILL ON THEIR ELEVEN' },
+  grown: { tag: 'A MIND GROWN FROM NUMBERS', smart: 'SMART: MAX', ours: 'YOUR NEST' },
   /** ch3: No. 01's verdict chip, once (src: Ch. 5, "an easy call", like the lottery ticket) */
   verdict: { question: 'WILL IT CARE BY DEFAULT?', label: 'EASY CALL: NO' },
 };
@@ -184,20 +156,14 @@ export const CHORUS = {
  * early 2025); Ch. 2 and Ch. 11 (nobody knows how to craft one that cares).
  */
 export const BRIDGE = {
-  /** A (166.4–169.8): the ring on the little yellow star, on "yellow" (the boy's wing points at it) */
-  star: 'A YELLOW STAR',
-  /** B (169.8–174.5): the margin note gains the planet on "three"; the planets are counted as the camera passes them */
-  planet: 'PLANET 3',
+  /** B (169.8–174.5): the planets are counted as the camera passes them; the ring on number three */
   count: ['1', '2', '3'],
   /** B (from ~173.6): the callout on the blue pinpoint on Earth's dusk side, just before the cut inside */
   dc: 'A DATACENTER',
   dcSub: 'a mind is growing here',
   /** C (174.5–180.5): the read-out as the mind grows; the count rolls up to NUMBERS (src: Ch. 2, a few trillion numbers) */
-  grown: 'A MIND GROWN FROM NUMBERS',
   numbersLabel: 'NUMBERS',
   numbers: 2_000_000_000_000,
-  /** C (on "be"): the hairline note on the instrument's throttle */
-  smartMax: 'SMART: MAX',
   /** E2 (187.7–193.3): the tag, in two halves: on "hoping", then on "stones" (src: the lyric; Ch. 5) */
   tag: ['HOPING IT’LL CARE', '≈ HOPING IT’LL COUNT STONES'],
   /** E2: the heading the needle swings to is left unlabelled on purpose (an empty box at the end of its line) */

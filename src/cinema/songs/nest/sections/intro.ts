@@ -28,7 +28,7 @@ import { CN } from '../palette.ts';
  *                            silhouette on "birds", then the lens zooms out as they glide down onto
  *                            the hill of long grass                          "there lived a people of birds."
  *   C  → "stones"+C_END      close: a bird lays the fifth stone into its nest with its beak; on "right"
- *                            the nest glows warm from inside; notes: 5 ✓, then (primes) on "prime"
+ *                            the nest glows warm from inside; the note 5 ✓
  *                                     "And the birds believed a nest was only right if it held a prime number of stones."
  *   D  → "To"-E_LEAD         a row of six nests along the ridge (2…7 stones): one lights per spoken
  *                            number, 2 3 5 7, each with a soft click and its note; 4 and 6 stay cold
@@ -655,7 +655,6 @@ const section: CinemaSection = {
       const x = Math.max(edge, np.x - (P ? 330 : 420) * k);
       const y = Math.max(edge + 260, np.y - (P ? 120 : 60) * k);
       drawNote(c, x, y, INTRO.laid(5), { a, k: k * 1.6, write: seg(t, T.right + 0.05, T.right + 0.5), leader: { x: np.x - 30 * k, y: np.y - 6 * k } });
-      drawNote(c, x, y + 60 * k, INTRO.primes, { a, k: k * 1.25, write: seg(t, T.prime, T.prime + 0.55) });
     }
     if (s === 'D') {
       for (let i = 0; i < 6; i++) {

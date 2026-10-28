@@ -9,7 +9,7 @@ import { MindInstrument, CompassFlock, compassReady, moonEnv, MindTrail, WarmSta
 import { V3 } from '../copy.ts';
 import { CN } from '../palette.ts';
 import { v3Times, eighthsFrom, type V3Times } from './v3-time.ts';
-import { tag, bracket, dashed, safeNote, EDGE } from './v3-hud.ts';
+import { tag, dashed, safeNote, EDGE } from './v3-hud.ts';
 import { slabGeometry, boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Festival, GRID, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
@@ -25,33 +25,30 @@ import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, DEST_AHEAD
  * Shots (each cuts CUT_LEAD before its first word):
  *   A  t0 → "Till"       LONG AGO · THE FESTIVAL OF NESTS. A crane down into the valley
  *                        full of glowing nests; the grand 91-stone nest glows warm on its
- *                        plinth, ringed by admiring birds. Margin: "91 stones" on
- *                        "ninety-one", "?" on "fooled".   "But look how far we've come, love, ninety-one once fooled us all"
+ *                        plinth, ringed by admiring birds.   "But look how far we've come, love, ninety-one once fooled us all"
  *   B  → "Every"         From above: the wise old bird walks in, pecks the heap on "laid";
  *                        the stones slide out into 7 rows x 13, one row per eighth note from
- *                        "seven" (count-off 1–7), "13 in a row" on "thirteen"; on "wall to
- *                        wall" the rectangle is traced, "91 = 7 × 13 ✗", the glow drains to
+ *                        "seven"; on "wall to wall" the rectangle is traced,
+ *                        "91 = 7 × 13 ✗ · not correct", the glow drains to
  *                        grey and the crowd looks away.   "Till someone laid out seven rows of thirteen, wall to wall"
  *   C  → "Two"           The birds' own instrument in the grass: the SMART throttle climbs a
  *                        notch per word while each age's nest rises behind it, bigger and
  *                        still correct (7, 37, 97, 409, 3,001 ✓); the WANTS needle never moves
- *                        off the warm star. On "won't the wise ones end up here?" the camera
- *                        cranes up to the sky: dashed paths from far worlds down to the nests,
- *                        "wiser minds → here?" (the boy-bird's hope).   "Every age we're getting wiser, won't the wise ones end up here?"
- *   D  → "One"           Two birds on a stone on the crest; the wind is drawn across the sky.
- *                        Each reads it ("WIND → EAST" over each head); "SAME FORECAST" joins
- *                        them on "same"; they lift off together on "and" and start to part.   "Two clever birds can read the winds the same, and still they part"
- *   E  → "We"            The wide: her trail to the moonlit river (RIVER), his to the lit nest
- *                        at home (HOME), from one split point (SAME FORECAST pinned there);
+ *                        off the warm star (SMARTER EACH AGE · SAME STAR, EVERY AGE). On "won't
+ *                        the wise ones end up here?" the camera cranes up to the sky: dashed
+ *                        paths from far worlds down to the nests, and a "?".   "Every age we're getting wiser, won't the wise ones end up here?"
+ *   D  → "One"           Two birds on a stone on the crest; the wind is drawn across the sky;
+ *                        they lift off together on "and" and start to part.   "Two clever birds can read the winds the same, and still they part"
+ *   E  → "We"            The wide: her trail to the moonlit river, his to the lit nest at
+ *                        home, from one split point; on "Smart's" the note
  *                        "same forecast · different destinations".   "One flies off to the river, one flies home. Smart's not the heart."
  *   F  → "Wisdom"        A flock on the crest, a small compass at each bird's feet; the needles
  *                        jitter, then settle one by one on the same warm star on "same hearts";
- *                        the camera tilts up the needles' line to the star. SAME HEARTS · SAME NORTH.   "We agree on nests because we hatched with the same hearts inside"
+ *                        the camera tilts up the needles' line to the star.   "We agree on nests because we hatched with the same hearts inside"
  *   G  → t1              Back at the grey 7 x 13: the instrument in front, the grid a blur
  *                        behind; on "Wisdom" the throttle climbs and on "sharpens" the focus
- *                        racks: the answer snaps sharp (SMART → SHARPER ANSWER). On "heart"
- *                        the focus racks back to the needle, locked on the warm star
- *                        (HEART → WHERE TO STEER).   "Wisdom sharpens up the answer. It's the heart that picks the side."
+ *                        racks: the answer snaps sharp ("91 = ?" → "91 = 7 × 13 ✗"). On
+ *                        "heart" the focus racks back to the needle, locked on the warm star.   "Wisdom sharpens up the answer. It's the heart that picks the side."
  *
  * Heroes: builder A's heroes/cn-world.ts (world, sky, moon rig) and cn-nest.ts (stones,
  * glow, the grid), builder C's heroes/cn-compass.ts (instrument, flock, trails).
@@ -93,8 +90,6 @@ const A_SKY = V(-6, 5.5, -22);
 /** A: the storybook chip shows from t0 + CHIP_IN until this long after "ninety-one" */
 const CHIP_IN = 0.5;
 const CHIP_OUT = 0.6;
-/** B: each grid row takes one eighth note to slide in; the count-off pops this long after it lands */
-const ROW_TICK_LAG = 0.02;
 /** B: the old bird walks in over this long from "someone" (G and A only: B hops it in, OLD_HOPS) */
 const OLD_WALK = 0.75;
 /** D/E: how long each hand-over between the birds' actions blends (s): perched → lift-off, lift-off → flight,
@@ -138,8 +133,6 @@ const E_UP: [number, number] = [0.25, 0.55];
 const E_LOOK = 4;
 /** E: the two birds split this long after "One" */
 const SPLIT_LAG = 0.05;
-/** D: forecast cards appear this long after "read" */
-const CARD_LAG = 0.05;
 /** D: lift-off starts this long before "and" */
 const LIFT_LEAD = 0.15;
 /** D/E: each bird's flight: [start of the shared climb, split, arrival] keyed to words below */
@@ -763,7 +756,6 @@ const section: CinemaSection = {
     const proj = (v: THREE.Vector3) => cin.project(v);
     const W0 = cin.W;
     const H0 = cin.H;
-    const clampX = (x: number, w = 0) => Math.min(W0 - EDGE - w, Math.max(EDGE, x));
 
     if (s === 'A') {
       // the storybook chip
@@ -784,74 +776,10 @@ const section: CinemaSection = {
         c.fillText(V3.festival.title, EDGE, top + 50 * k);
         c.restore();
       }
-      // the mathematician's note at the grand nest
-      const np = proj(W.fest.nestWorld());
-      const w1 = seg(t, T.ninety, T.ninety + 0.55);
-      if (w1 > 0) {
-        const x = clampX(np.x + (P ? 140 : 260), 260 * k);
-        const y = Math.max(top + 160, np.y - (P ? 210 : 170));
-        const wdt = safeNote(drawNote as never, c, x, y, V3.grand.count, { k, write: w1, leader: { x: np.x + 30, y: np.y - 25 } });
-        safeNote(drawNote as never, c, x + wdt + 16 * k, y, V3.grand.doubt, { k: k * 1.25, write: seg(t, T.fooled, T.fooled + 0.2) });
-      }
     }
 
     if (s === 'B') {
       const F = W.fest;
-      // the count-off: a numeral at each row's end as the row lands
-      for (let r = 0; r < GRID.rows; r++) {
-        const tr = ROWS[r] + ROW_TICK_LAG;
-        const a = smooth(seg(t, tr - 0.04, tr + 0.08));
-        if (a <= 0.01) continue;
-        const end = proj(F.gridStoneWorld(r * GRID.cols + (GRID.cols - 1)));
-        const beg = proj(F.gridStoneWorld(r * GRID.cols));
-        const dx = end.x - beg.x;
-        const dy = end.y - beg.y;
-        const L = Math.hypot(dx, dy) || 1;
-        const x = end.x + (dx / L) * 34 * k;
-        const y = end.y + (dy / L) * 34 * k;
-        const pop = hit(t, tr, 0.12);
-        c.save();
-        c.globalAlpha = a;
-        c.font = `400 ${Math.round(26 * k * (1 + 0.35 * pop))}px "Martian Mono"`;
-        c.fillStyle = CN.note;
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.shadowColor = 'rgba(2,4,8,0.9)';
-        c.shadowBlur = 10;
-        c.fillText(V3.grid.row(r + 1), x, y);
-        c.restore();
-      }
-      // "13 in a row" over the first row on "thirteen": a bracket along its length
-      const b13 = seg(t, T.thirteen - 0.05, T.thirteen + 0.45);
-      if (b13 > 0) {
-        const p0 = proj(F.gridStoneWorld(0));
-        const p1 = proj(F.gridStoneWorld(GRID.cols - 1));
-        const nrm = P ? { x: -1, y: 0 } : { x: 0, y: -1 };
-        const off = 30 * k;
-        const a0 = { x: p0.x + nrm.x * off, y: p0.y + nrm.y * off };
-        const a1 = { x: p1.x + nrm.x * off, y: p1.y + nrm.y * off };
-        c.save();
-        c.strokeStyle = CN.note;
-        c.lineWidth = 1.4 * k;
-        c.globalAlpha = smooth(b13 * 2);
-        const e = smooth(b13);
-        c.beginPath();
-        c.moveTo(a0.x - nrm.x * 8, a0.y - nrm.y * 8);
-        c.lineTo(a0.x, a0.y);
-        c.lineTo(a0.x + (a1.x - a0.x) * e, a0.y + (a1.y - a0.y) * e);
-        if (e > 0.98) c.lineTo(a1.x - nrm.x * 8, a1.y - nrm.y * 8);
-        c.stroke();
-        c.restore();
-        const mx = (a0.x + a1.x) / 2 + nrm.x * 26 * k;
-        const my = (a0.y + a1.y) / 2 + nrm.y * 26 * k;
-        if (P) {
-          c.save();
-          c.translate(mx, my);
-          c.rotate(-Math.PI / 2);
-          safeNote(drawNote as never, c, 0, 0, V3.grid.cols, { k, write: seg(t, T.thirteen + 0.05, T.thirteen + 0.6), align: 'center' });
-          c.restore();
-        } else safeNote(drawNote as never, c, mx, my, V3.grid.cols, { k, write: seg(t, T.thirteen + 0.05, T.thirteen + 0.6), align: 'center' });
-      }
       // "wall to wall": the rectangle traced round the grid, then the sum
       const wr = seg(t, T.wall1 - 0.02, T.wall2 + 0.2);
       if (wr > 0) {
@@ -941,65 +869,26 @@ const section: CinemaSection = {
           dashed(c, s0, { x: target.x - (dx / L) * 46 * k, y: target.y - (dy / L) * 46 * k }, pr, CN.note, 1.4 * k, 9 * k);
         });
         safeNote(drawNote as never, c, target.x, target.y - 18 * k, '?', { k: k * 1.7, write: seg(t, T.end, T.end + 0.25), align: 'center' });
-        safeNote(drawNote as never, c, Math.min(W0 - EDGE - 200 * k, target.x), target.y - 110 * k, V3.history.hope, { k: k * 1.05, write: seg(t, T.ones, T.ones + 0.6), align: 'center' });
       }
     }
 
-    if (s === 'D') {
-      // a forecast card over each bird; SAME FORECAST joins them, then rides up with the pair
-      const aC = smooth(seg(t, T.read + CARD_LAG, T.read + CARD_LAG + 0.25)) * (1 - smooth(seg(t, T.and - 0.1, T.and + 0.2)));
-      const hp = proj(W.him.headWorld().add(V(0, 0.1, 0)));
-      const sp = proj(W.her.headWorld().add(V(0, 0.1, 0)));
-      const dy = (P ? 150 : 120) * (k / 1.15);
-      const left = sp.x < hp.x;
-      const bs = tag(c, sp.x + (left ? -40 : 40) * k, sp.y - dy, V3.forecast.card, aC, { k: k * 0.8, bg: 'rgba(233,226,210,0.92)', align: 'center', to: { x: sp.x, y: sp.y } });
-      const bh = tag(c, hp.x + (left ? 40 : -40) * k, hp.y - dy * 1.0, V3.forecast.card, aC, { k: k * 0.8, bg: 'rgba(233,226,210,0.92)', align: 'center', to: { x: hp.x, y: hp.y } });
-      const aS = seg(t, T.same - 0.05, T.same + 0.35);
-      if (aS > 0) {
-        const lx = Math.min(sp.x, hp.x);
-        const rx = Math.max(sp.x, hp.x);
-        const ya = Math.min(sp.y, hp.y) - dy - 34 * k;
-        const midx = (lx + rx) / 2;
-        if (bh.w > 0 && bs.w > 0) bracket(c, { x: bs.x + bs.w / 2, y: Math.min(bs.y, bh.y) - 6 }, { x: bh.x + bh.w / 2, y: Math.min(bs.y, bh.y) - 6 }, 26 * k, aS * aC, CN.note, 1.5 * k);
-        const ty = bh.w > 0 ? Math.min(bs.y, bh.y) - 6 - 26 * k - 34 * k : ya;
-        tag(c, Math.min(W0 - EDGE - 150 * k, Math.max(EDGE + 150 * k, midx)), Math.max(top + 30 * k, ty), V3.forecast.tag, smooth(aS), { k, align: 'center' });
-      }
-    }
 
     if (s === 'E') {
-      // RIVER and HOME on their words; the note says what the V means (D already said SAME FORECAST)
-      const rp = proj(RIVER_AT);
-      const hp = proj(HOME_AT);
-      tag(c, clampX(rp.x - 60 * k, 0), rp.y - 150 * k, V3.parting.river, smooth(seg(t, T.river, T.river + 0.3)), { k, align: 'center', bg: CN.moon, to: { x: rp.x, y: rp.y } });
-      tag(c, Math.min(W0 - EDGE - 60 * k, hp.x + 60 * k), hp.y - 150 * k, V3.parting.home, smooth(seg(t, T.home, T.home + 0.3)), { k, align: 'center', bg: CN.ember, to: { x: hp.x, y: hp.y } });
+      // the note says what the V means: the two birds read the winds the same and still part
       safeNote(drawNote as never, c, W0 / 2, top + 20 * k, V3.parting.note, { k: k * 1.05, write: seg(t, T.smarts, T.smarts + 0.7), align: 'center' });
     }
 
     if (s === 'F') {
       // each compass, once settled, sends a warm hairline along its needle: they all meet at the one star
-      const sp = cin.project(cin.camera.position.clone().addScaledVector(BIRD_STAR, 250));
       for (let i = 0; i < FLOCK_N; i++) {
         const ts = T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER;
         const g = smooth(seg(t, ts + 0.12, ts + 0.6));
         const top3 = flockCompass(i).add(V(0, FLOCK_COMPASS * 0.52, 0));
         starLine(cin, top3, g, k * 0.85, { max: 2, mark: false, dash: false });
       }
-      const a = smooth(seg(t, T.hearts + 0.1, T.hearts + 0.4));
-      if (a > 0.01) {
-        if (t < T.inside - F_CUT_LEAD) {
-          // still on the compasses: the tag rides up where their hairlines leave the frame
-          tag(c, P ? W0 * 0.5 : W0 * 0.3, top + 60 * k, V3.flock.tag, a, { k, align: 'center', sub: V3.flock.sub });
-        } else {
-          const x = Math.min(W0 - EDGE - 200 * k, Math.max(EDGE + 200 * k, sp.x + (P ? 0 : 60)));
-          const y = Math.max(top + 30 * k, Math.min(H0 * 0.5, sp.y + 110 * k));
-          tag(c, x, y, V3.flock.tag, 1, { k, align: 'center', sub: V3.flock.sub, to: sp.visible ? { x: sp.x, y: sp.y + 14 } : null });
-        }
-      }
     }
 
     if (s === 'G') {
-      const thr = proj(W.inst.anchor('throttle'));
-      const ndl = proj(W.inst.anchor('needleTip'));
       const gp = proj(W.fest.gridCentreWorld());
       const heart = smooth(seg(t, T.heart2 - 0.1, T.heart2 + 0.2));
       // the answer: a blurred guess until "sharpens", then the sharp sum
@@ -1010,13 +899,8 @@ const section: CinemaSection = {
       if (sharp < 0.98) safeNote(drawNote as never, c, gp.x, ny, V3.wisdom.blur, { k: k * 1.25, a: (1 - sharp) * smooth(seg(t, shotStart('G'), shotStart('G') + 0.3)), align: 'center' });
       c.restore();
       if (sharp > 0.02) safeNote(drawNote as never, c, gp.x, ny, V3.grid.sum + ' ✗', { k: k * 1.25, write: seg(t, T.sharpens, T.sharpens + 0.5), align: 'center', a: 1 - 0.55 * heart });
-      const a1 = smooth(seg(t, T.sharpens + 0.1, T.sharpens + 0.4)) * (1 - 0.5 * heart);
-      const sx = P ? W0 * 0.5 : Math.min(W0 - EDGE, thr.x + 40 * k);
-      tag(c, sx, Math.max(top + 140, thr.y - (P ? 260 : 230) * (k / 1.15)), V3.wisdom.smart, a1, { k, align: P ? 'center' : 'right', to: { x: thr.x, y: thr.y } });
       // the heart: the needle, locked on the warm star (a hairline runs to it)
       starLine(cin, W.inst.anchor('needleTip'), smooth(seg(t, T.heart2, T.heart2 + 0.5)), k);
-      const a2 = smooth(seg(t, T.heart2 + 0.05, T.heart2 + 0.35));
-      tag(c, Math.max(EDGE, Math.min(W0 - EDGE - 480 * (k / 1.15), ndl.x - (P ? 200 : 380) * (k / 1.15))), Math.min(H0 * 0.74, ndl.y + (P ? 290 : 110) * (k / 1.15)), V3.wisdom.heart, a2, { k, align: 'left', to: { x: ndl.x, y: ndl.y } });
     }
   },
 
