@@ -6,7 +6,7 @@
 .bs-hero { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(28px, 5vw, 84px); align-items: start;
   padding: clamp(40px, 8vh, 96px) 0 clamp(70px, 12vh, 140px); }
 .bs-hero-copy { position: sticky; top: calc(var(--k-head) + 28px); }
-.ob-app[data-theme="night"] .bs-hero h1 { margin: 0; font-size: clamp(44px, 5.2vw, 86px); line-height: 1.02; font-weight: 300; color: var(--k-faint); letter-spacing: -0.015em; }
+.ob-app[data-theme="night"] .bs-hero h1 { margin: 0; font-size: clamp(44px, 5.2vw, 86px); line-height: 1.02; font-weight: 300; color: var(--k-faint-lg); letter-spacing: -0.015em; }
 .ob-app[data-theme="night"] .bs-hero h1 em { display: block; margin-top: 0.08em; color: var(--k-bone); font-weight: 400; }
 .bs-lede { margin: 28px 0 0; max-width: 31em; font-family: var(--k-serif); font-size: clamp(17px, 1.3vw, 20px); line-height: 1.6; color: var(--k-dim);
   font-variation-settings: 'opsz' 14; text-wrap: pretty; }

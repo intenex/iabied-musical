@@ -156,7 +156,7 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 
 /* ---------- the skeleton: the room's name set large and a quiet stage where it will stand */
 .bs-skeleton { min-height: 60vh; padding-top: 4px; }
-.bs-skel-title { margin: 0 0 26px; max-width: 14ch; font: 300 clamp(40px, 5.2vw, 80px)/1.02 var(--k-serif); letter-spacing: -0.015em; color: var(--k-faint);
+.bs-skel-title { margin: 0 0 26px; max-width: 14ch; font: 300 clamp(40px, 5.2vw, 80px)/1.02 var(--k-serif); letter-spacing: -0.015em; color: var(--k-faint-lg);
   font-variation-settings: 'opsz' 144, 'SOFT' 50; animation: bs-breathe 2.4s ease-in-out infinite; }
 .bs-skel-lines { display: grid; gap: 12px; max-width: 34em; margin-bottom: 40px; }
 .bs-skel-lines i { display: block; height: 11px; border-radius: 6px; background: rgba(236, 230, 216, 0.08); }

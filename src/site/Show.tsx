@@ -87,7 +87,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const [toast, setToast] = useState<string | null>(null);
   const [durs, setDurs] = useState<Record<string, number>>({});
   const handles = useRef(new Map<string, PlayerHandle>());
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
   const activeKey = cursorKey(cursor);
   const S = useRef({ cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended, lobby });
   S.current = { cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended, lobby };
@@ -473,7 +473,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   };
 
   return (
-    <div
+    <main
       ref={root}
       className={'show' + (hidden ? ' idle' : '') + (fsReal || fsPseudo ? ' fs' : '') + (ps?.kind === 'film' ? ' on-film' : '') + (lobby ? ' in-lobby' : '')}
       style={{ '--dawn': ended ? 1 : dawnAt(itemClock(it)) } as CSSProperties}
@@ -538,7 +538,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
         scripts={scripts}
       />
       <ShowChapters open={drawer} current={cursor.idx} scripts={scripts} mode={mode} onMode={setMode} onPick={jump} onClose={() => setDrawer(false)} />
-    </div>
+    </main>
   );
 }
 

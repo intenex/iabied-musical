@@ -256,6 +256,8 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .show .w, .rp-line.cur, .rp-dir, .tcard .ch, .rp-slate { animation: none !important; transition: none !important; }
+  /* the cards and overlays arrive still; the pulsing dot and the breathing tap ring hold still */
+  .tcard-k, .tcard-sub, .tcard-note, .tcard-next, .tcard-credit, .lobby, .side-chips, .after-card, .ov-card, .tap-ring, .rp-line.live .rp-who .dot { animation: none; }
 }
 
 /* ============================================================================
