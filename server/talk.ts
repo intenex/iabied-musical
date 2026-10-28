@@ -57,8 +57,10 @@ export async function handleTalk(req: IncomingMessage, res: ServerResponse) {
     .filter((m: Msg) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string')
     .map((m: Msg) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS.message) }));
   while (messages.length > 1 && messages.reduce((n, m) => n + m.content.length, 0) > MAX_CHARS.total) messages.shift();
-  const songId: string | undefined = body.songId;
-  const watched: string[] = Array.isArray(body.watched) ? body.watched.filter((w: unknown) => typeof w === 'string') : [];
+  const songId: string | undefined = typeof body.songId === 'string' && SONGS.some((x) => x.id === body.songId) ? body.songId : undefined;
+  // only real song ids reach the prompt, so neither field can smuggle extra text past the size caps
+  const known = new Set(SONGS.map((x) => x.id));
+  const watched: string[] = Array.isArray(body.watched) ? [...new Set(body.watched.filter((w: unknown) => typeof w === 'string' && known.has(w)))] as string[] : [];
   res.writeHead(200, {
     'Content-Type': 'text/plain; charset=utf-8',
     'Cache-Control': 'no-cache',
@@ -72,7 +74,7 @@ export async function handleTalk(req: IncomingMessage, res: ServerResponse) {
     return;
   }
   const provider = process.env.TALK_DISABLED === '1' ? 'mock' : live;
-  const sys = systemPrompt(songId) + (watched.length ? `\nAlready watched: ${watched.slice(0, 40).join(', ')}.` : '');
+  const sys = systemPrompt(songId) + (watched.length ? `\nAlready watched: ${watched.join(', ')}.` : '');
   streams++;
   try {
     if (provider === 'openai') await streamOpenAI(sys, messages, res);
