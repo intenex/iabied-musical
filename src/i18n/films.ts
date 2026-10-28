@@ -2,17 +2,21 @@ import type { Film, Song } from '../content/catalog.ts';
 
 /**
  * A song's clean cuts (no burned-in lyrics), over which the read-along is drawn live (src/i18n/overlay.ts):
- * the catalog's `film.clean`, or in dev VITE_CLEAN_FILMS_BASE (a folder of <song-id>/{landscape,portrait}/
- * master.m3u8, as tools/i18n/clean.sh writes to out/i18n/films and tools/trailer/serve.py serves), limited to
- * the songs in VITE_CLEAN_FILMS (comma-separated; all songs when unset).
+ * the catalog's `film.clean`, or in dev VITE_CLEAN_FILMS_BASE (a folder of <song-id>/<rev>/{landscape,portrait}/
+ * master.m3u8, as tools/i18n/clean.sh writes to out/i18n/films and `python3 tools/trailer/serve.py 8791
+ * out/i18n/films` serves; rev = VITE_CLEAN_FILMS_REV, default r1), limited to the songs in VITE_CLEAN_FILMS
+ * (comma-separated; all songs when unset). The env wins over the catalog, so a new render can be checked locally.
  */
 const BASE = (import.meta.env.VITE_CLEAN_FILMS_BASE as string | undefined)?.replace(/\/$/, '');
 const ONLY = (import.meta.env.VITE_CLEAN_FILMS as string | undefined)?.split(',').map((s) => s.trim()).filter(Boolean);
+const REV = (import.meta.env.VITE_CLEAN_FILMS_REV as string | undefined) ?? 'r1';
 
 export function cleanFilm(song: Pick<Song, 'id' | 'film'>): Film | null {
+  if (BASE && song.film && (!ONLY?.length || ONLY.includes(song.id))) {
+    const at = `${BASE}/${song.id}/${REV}`;
+    return { landscape: `${at}/landscape/master.m3u8`, portrait: `${at}/portrait/master.m3u8`, score: song.film.score };
+  }
   if (song.film?.clean) return { landscape: song.film.clean.landscape, portrait: song.film.clean.portrait, score: song.film.score };
-  if (BASE && song.film && (!ONLY?.length || ONLY.includes(song.id)))
-    return { landscape: `${BASE}/${song.id}/landscape/master.m3u8`, portrait: `${BASE}/${song.id}/portrait/master.m3u8`, score: song.film.score };
   return null;
 }
 

@@ -51,7 +51,7 @@ export const langById = (id: string) => LANGS.find((l) => l.id === id) ?? LANGS[
 
 const KEY = 'iabied.lyricsLang';
 
-/** the viewer's lyric language (remembered), else the browser's if we have it, else English */
+/** the viewer's lyric language (remembered), else English (a film with no clean cut can only show English) */
 export function savedLang(): string {
   try {
     const s = localStorage.getItem(KEY);
