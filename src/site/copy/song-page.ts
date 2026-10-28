@@ -122,7 +122,10 @@ export const SONG_PAGE = {
     studies: 'Studies to start with',
     doesntShow: 'What it doesn’t show',
     deeper: 'Go deeper',
-    deeperLabel: (title: string) => `Go deeper: ${title}, in the Observatory`,
+    deeperLabel: (title: string) => `Go deeper: ${title}, backstage`,
+    /** this song's hands-on exhibits in Backstage (src/observatory/copy/backstage.ts EXHIBITS) */
+    tryTitle: 'Try it yourself',
+    tryLine: 'Backstage, hands on. A few minutes each, no AI knowledge needed.',
     companion: 'The authors’ notes on this chapter',
     library: 'The whole research library',
     caveat: 'A study of how an AI can fail is evidence about that setting. It is not a probability of extinction, and the library includes progress and contrary results too.',
@@ -146,7 +149,7 @@ export const SONG_PAGE = {
 /**
  * The research the evidence section shows (ids from SONG_RESEARCH_CONTEXT in ResearchCompanion.tsx, data in
  * src/observatory/research), each said plainly in one line: what was found, and what it doesn't show. A study
- * missing here falls back to the Observatory's own takeaway and limitation.
+ * missing here falls back to Backstage's own takeaway and limitation.
  */
 export const STUDY_LINES: Record<string, { finding: string; limit: string }> = {
   'alignment-faking': {

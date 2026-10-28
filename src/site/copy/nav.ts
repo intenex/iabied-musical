@@ -9,7 +9,7 @@ export const DOORS: { id: Door; href: string; label: string; line: string }[] = 
   { id: 'now', href: '/now', label: 'What Now', line: 'If even a quarter of it rang true, here’s what helps.' },
 ];
 
-/** The fifth door leaves the musical for the hands-on exhibits (the Observatory). */
+/** The fifth door: Backstage, the hands-on exhibits behind the songs (/explore/). */
 export const DEEPER = { href: '/explore/', label: 'Go deeper', line: 'Hands-on exhibits and the research behind the songs.' };
 
 export const NAV = {

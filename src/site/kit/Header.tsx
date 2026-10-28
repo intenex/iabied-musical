@@ -18,7 +18,7 @@ export function doorOf(r: Route): Door | null {
 }
 
 /**
- * The site's header: the wordmark, four doors and "Go deeper", and on a phone a Menu button that opens the
+ * The site's header: the wordmark, four doors and "Go deeper" (Backstage), and on a phone a Menu button that opens the
  * programme over the night sky. Transparent at the top of a page, blurred with a hairline once it scrolls;
  * the Show fades it while a film plays (show.css). `extra` sits at the right (the Sources fold on song pages).
  * Outside the musical's app (Backstage's exhibits at /explore/), pass `current` for the lit door; the doors are
@@ -56,9 +56,7 @@ export function Header({ route, current, extra }: { route?: Route; current?: Doo
           {DOORS.map((d) => (
             <a key={d.id} href={d.href} aria-current={door === d.id ? 'page' : undefined}>{d.label}</a>
           ))}
-          {door === 'deeper'
-            ? <a className="k-nav-out" href={DEEPER.href} aria-current="page">{DEEPER.label}</a>
-            : <a className="k-nav-out" href={DEEPER.href}>{DEEPER.label}<span aria-hidden="true"> ↗</span></a>}
+          <a className="k-nav-out" href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined}>{DEEPER.label}</a>
         </nav>
         {extra}
         <button ref={menuBtn} className="k-menu-btn" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -132,7 +130,7 @@ function Menu({ door, onClose }: { door: Door | 'deeper' | null; onClose: () => 
           </a>
         )}
         <ul className="k-menu-more" aria-label={NAV.more}>
-          <li><a href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined} onClick={onClose}><span>{DEEPER.label}{door !== 'deeper' && <span aria-hidden="true"> ↗</span>}</span><span>{DEEPER.line}</span></a></li>
+          <li><a href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined} onClick={onClose}><span>{DEEPER.label}</span><span>{DEEPER.line}</span></a></li>
           <li><a href="/map" onClick={onClose}><span>{NAV.mapLabel}</span><span>{NAV.mapLine}</span></a></li>
         </ul>
         <p className="k-menu-credit">{SITE.credit}</p>

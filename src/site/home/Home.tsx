@@ -115,7 +115,7 @@ export function Home() {
       <footer className="hm-foot">
         <p>Inspired by the book <cite>If Anyone Builds It, Everyone Dies</cite>. An independent, non-commercial adaptation.</p>
         <nav aria-label="More from the musical">
-          <a href="/explore/">Explore the ideas</a>
+          <a href="/explore/">Backstage</a>
           <a href="/explore/#/research">Research and sources</a>
           <a href="/map">The argument, mapped</a>
         </nav>
