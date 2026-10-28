@@ -15,6 +15,11 @@ export type SongNote = {
   notes: LyricNote[];
   /** What the book concedes or leaves open, when that's worth saying (one or two sentences). */
   open?: string;
+  /**
+   * Who sings, for the libretto: a name for a voice in songs/NN-slug/timing.json (`lines[].voice`), shown where
+   * that voice takes over (Ice Cream: `{ robot: 'Mink, the made-up AI' }`). Voices left out get no name.
+   */
+  voices?: Partial<Record<string, string>>;
 };
 
 export type AnalogyRow = {
