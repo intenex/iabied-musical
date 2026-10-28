@@ -102,7 +102,7 @@ const note: SongNote = {
     {
       line: 'And knew that everyone else did too',
       words: 'knew that everyone else did too',
-      gloss: 'The book’s closing thought: if everyone believed even a quarter of its argument, and knew that everyone else did, people would be in the streets; with a sixteenth, there’d be treaties on AI chips within the month. Many officials, it says, privately see the danger but fear saying so: it would be silly if they all thought they were alone.',
+      gloss: 'The book’s closing thought: if everyone believed even a quarter of its argument, and knew that everyone else did, people would be in the streets; with a sixteenth, there’d be treaties on AI chips within the month. The missing piece, it suggests, may be less agreement than knowing that others agree.',
       book: 'Chapter 14, a quarter and a sixteenth',
     },
     {
