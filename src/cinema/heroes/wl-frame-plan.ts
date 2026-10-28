@@ -27,8 +27,8 @@ import { layout, itDrawing, hills, sun as sunArt, ellipse, type Layout, type Str
  *   border.upper.* / border.lower.* / border.dawnThread   D's borders on this stretch (the callbacks above, the gold
  *                       dawn thread along the bottom edge); last.border.ink.* their inked continuation
  *   last.race.st.<k>.mallet / .malletHead   each racer's builder's mallet (a tool to build with)
- *   last.note.if / .thesis / .it   the designer's notes for the embroiderers in small ink capitals (GOLD, WALNUT,
- *                       DO NOT STITCH with a stroke to IT)
+ *   last.note.it        the designer's note for the embroiderers in small ink capitals (DO NOT STITCH, with a stroke
+ *                       to IT)
  */
 
 export interface LastWords {
@@ -37,8 +37,8 @@ export interface LastWords {
   thesis: string[];
   if: string;
   unfinished: string;
-  /** the designer's notes for the embroiderers (copy.ts › E_FRAME.notes) */
-  notes?: { if: string; thesis: string; it: string };
+  /** the designer's note for the embroiderers (copy.ts › E_FRAME.notes) */
+  notes?: { it: string };
 }
 
 /** colours by meaning (WL) */
@@ -232,14 +232,12 @@ export async function lastPlan(words: LastWords) {
   const restBox = { x: m(rest.x + L.W / 2), y: 0.012, w: 1.56 - m(rest.x + L.W / 2), h: 0.056 };
   items.push({ kind: 'text', text: words.unfinished, box: restBox, style: 'stem', align: 'center', valign: 'middle', maxCap: 0.021, color: C.thesis, id: 'last.rest' } as Stitch);
 
-  // ---- the designer's notes for the embroiderers (ink, small)
+  // ---- the designer's note for the embroiderers (ink, small)
   if (words.notes) {
     const N = words.notes;
     const nc = 0.0095;
     const note = (id: string, text: string, x: number, y: number, w: number) =>
       items.push({ kind: 'text', text, box: { x, y, w, h: nc * 1.3 }, style: 'ink', align: 'left', valign: 'bottom', maxCap: nc, color: C.ink, width: 0.0006, id } as Stitch);
-    note('last.note.if', N.if, 0.19, 0.392, 0.07);
-    note('last.note.thesis', N.thesis, 0.82, 0.288, 0.12);
     note('last.note.it', N.it, 0.9, 0.318, 0.19);
     items.push({ kind: 'ink', color: C.ink, id: 'last.note.it.arrow', path: [[1.065, 0.322], [1.1, 0.318], [1.128, 0.306]], width: 0.0006 });
     items.push({ kind: 'ink', color: C.ink, id: 'last.note.it.arrowHead', path: [[1.118, 0.315], [1.128, 0.306], [1.116, 0.302]], width: 0.0006 });

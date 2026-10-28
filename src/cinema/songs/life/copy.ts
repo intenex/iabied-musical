@@ -439,16 +439,12 @@ export const BRIDGE_COPY = {
 /**
  * THE LAST PANEL's own small words (heroes/wl-frame.ts › wl-frame-plan.ts), besides SHARED.panels.last (the inked
  * caption, IT, the thesis, the IF, THE REST IS NOT STITCHED YET) and its label (ai: on the stand in front of the
- * frame, with LABEL_KIT.lastMedium). The designer's notes inked on the plan for the embroiderers, as real cartoons
- * carry colour keys (src: storyboard › INK MEANS NOT BUILT: ink is the plan, thread is what happened; the book's ask
- * is that nobody builds it): on screen from the ai section on, small, in the designer's quick capitals.
+ * frame, with LABEL_KIT.lastMedium). The designer's note inked on the plan for the embroiderers (src: storyboard ›
+ * INK MEANS NOT BUILT: ink is the plan, thread is what happened; the book's ask is that nobody builds it): on screen
+ * from the ai section on, small, in the designer's quick capitals.
  */
 export const E_FRAME = {
   notes: {
-    /** beside the IF: its thread */
-    if: 'GOLD',
-    /** beside the thesis: its wool */
-    thesis: 'WALNUT',
     /** beside IT, with a stroke to it: the plan's own instruction */
     it: 'DO NOT STITCH',
   },
