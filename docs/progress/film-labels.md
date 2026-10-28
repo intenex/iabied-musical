@@ -14,15 +14,17 @@ This pass covers the other 18 films; another agent owns No. 01. Every on-screen 
   - 16:9 stills are 960x540 JPEG and 9:16 stills are 540x960 JPEG. Most pairs also have a `-diff.jpg`, with the changed pixels in red.
   - The diffs show red only where the cut labels were (GPU noise aside). That is the proof that nothing else changed.
   - The before stills came from a server on a pristine worktree at main (f48cbdce); the after stills came from the branch.
+  - A restored label's moment has `_restored.jpg` stills in place of the after stills. Each matches main's render pixel for pixel in both aspects, compared as single-frame renders.
+  - Compare stills only between renders of the same batch: some films, No. 04 among them, carry state from frame to frame. A frame rendered on its own can differ from one rendered after earlier frames, with no code change between them.
 
 | No. | film | commit | removed (list items) | re-render |
 |---|---|---|---|---|
 | 02 | And Yet | `a3211222` | 31 | yes |
 | 03 | Grown, Not Crafted | `c9b45a86` | 55 | yes |
-| 04 | Go Hard | `449bf592` | 33 | yes |
-| 05 | Ice Cream | `f0ce0d18` | 9 | yes |
+| 04 | Go Hard | `449bf592`, restore `225a193f` | 32 | yes |
+| 05 | Ice Cream | `f0ce0d18`, restore `4aae8817` | 8 | yes |
 | 06 | Correct Nest | `f7d920f7` | 25 | yes |
-| 07 | Hopes and Copes | `db7026fc` | 15 | yes |
+| 07 | Hopes and Copes | `db7026fc`, restore `8ad67b6e` | 14 | yes |
 | 08 | Point a Stick | `3bbd23a8` | 19 | yes |
 | 09 | Could a Superintelligence Do That? | `23e91344` | 11 | yes |
 | 10 | Sixteen Hours | `41a09ded` | 21 | yes |
@@ -63,20 +65,26 @@ No. 01 Easy Call is out of scope (another agent owns it). No. 17 Ladder in the D
 
 The editors' brief is `out/film-labels/BRIEF.md`. It includes the No. 06 calls that calibrated everyone.
 
-## The director's overrides
-- **No. 05 SUPERMARKET roof letters: restored.** The overhead shot of a white roof only reads as a supermarket with its sign. This is the picture, not a tag on it.
-- **No. 07 SMART × 1 … × 1,000,000 / GOOD · unchanged: restored.** While "Won't it grow more moral as it grows more wise?" is sung, the tags show the answer: smart climbs a millionfold and good doesn't move. This is the same call as No. 06's kept SMART ▲ / UNCHANGED ✓.
+## Restored after review
+Five labels the editors cut are back, each exactly as on main.
 
-## Calls the user may want to reverse
+Before the per-film commits, when the editors' cuts were reviewed:
+- **No. 05 SUPERMARKET roof letters.** The overhead shot of a white roof only reads as a supermarket with its sign. This is the picture, not a tag on it.
+- **No. 07 SMART × 1 … × 1,000,000 / GOOD · unchanged.** While "Won't it grow more moral as it grows more wise?" is sung, the tags show the answer: smart climbs a millionfold and good doesn't move. This is the same call as No. 06's kept SMART ▲ / UNCHANGED ✓.
+
+On the director's review (2026-10-29), one commit each:
+- **No. 04 the ZERO-DAY plate, "A FLAW NOBODY KNEW EXISTED"** (`225a193f`). It explains a jargon word a layperson won't know. The SANDBOX plate stays cut.
+- **No. 07 NOT MALICE · JUST HEAT** (`8ad67b6e`). It is the song's key idea, and the book brief asked for it.
+- **No. 05 the DELIGHT gauge** (`4aae8817`). The pinned dial is the joke.
+
+## Calls reviewed and kept
+The director reviewed this list on 2026-10-29: apart from the three restores above, every cut here stands.
 - **No. 02:** WE PEER AT THE BOARD · just a chatbot… (outro, 185.6–201.0). It mirrors the intro's THE GODS PEER AT THE BOARD; both were cut.
 - **No. 02:** chorus 3's US · NOW IN THE GODS' SEATS / THE NEW PLAYER · AI (both under a second).
 - **No. 04:**
   - SANDBOX = A SEALED ROOM and NO INTERNET: the lyric defines "sandbox" in the same breath.
-  - the ZERO-DAY plate.
   - the chorus move tags (12 appearances).
   - the bridge's three steps.
-- **No. 05:** the DELIGHT · 100% · PINNED gauge.
-- **No. 07:** NOT MALICE · JUST HEAT. The song's book brief asked for it, but it is sung word for word.
 - **No. 08:**
   - PV = nRT on the torn page: the book brief suggested it, but the page's two plain lines say the law.
   - the canoe and ship lengths, which also flagged the lyric's exaggeration.
@@ -85,7 +93,7 @@ The editors' brief is `out/film-labels/BRIEF.md`. It includes the No. 06 calls t
   - the WEAK · CONTAINED · FIXABLE / SMARTER THAN US · CAN'T BE CORRECTED stamps, which restate the pre-chorus lines.
   - SEALED TEST. The pen no longer travels in to write it.
 
-## Left as they were, worth a decision
+## Left as they were (the director: No. 12 stays as is)
 - **No. 12, the plate's diagram notes:**
   - The notes are "5–10 AMINO ACIDS PER SECOND", "N ADDED", "RNA IN →", "↑ PROTEIN OUT", the C/H/O/N legend and "p + ¹¹B → 3 ⁴He". They are jargon, and their plain glosses would be enough.
   - The plate camera's framings are solved from the label boxes (`v3.ts` `solveFrame`), so cutting them moved seven camera holds. They were restored.
@@ -256,7 +264,6 @@ Times are approximate windows, from the aligned lyric times and the stills. Each
 - "NO DIAL · NO HANDLE · NO WAY IN" (`V1.impossible.sub`) · 52.1–53.7 s · describes the blank safe we see; the plate keeps NO KEYHOLE and the fact line, re-centred on the same card.
 - "A NORMAL PROGRAM" → "GAVE UP" tag and the "CAN'T BE DONE." speech card (`V1.normal`) · 53.8–56.6 s · each repeats the line as it's sung ("Normal program… says 'can't be done,' gives in").
 - "ALL 1,200 AGENTS · TURN TO THE PIPE AT ONCE" (`V1.these`) · 56.7–58.1 s · describes the turn we see; the 1,200 count is already the counter in shot B.
-- "ZERO-DAY · A FLAW NOBODY KNEW EXISTED" plate (`V1.zeroDay`) · 58.8–59.5 s · the sub-line is "a crack no human knew" reworded; the jargon word isn't needed by the song.
 - "OUT ON THE OPEN WEB · THE INTERNET · NO WALLS" (`V1.out`) · 60.3–62.0 s · echoes "Squeezed out to the open web" on "open".
 - "THE ROUTE", "THE STREET" panel tags (`V2.split`) · 83.4–85.2 s · name what each panel plainly shows (a map, a street).
 - the map's street names PROXY AVE, CACHE ST… (`V2.map.streets`) · 83.4–85.2, 96.5–98.6 s · decorative jargon puns, unreadable.
@@ -285,6 +292,7 @@ Times are approximate windows, from the aligned lyric times and the stills. Each
 - "hacked" under HUGGING FACE (`OUTRO.companies.a.sub`) · 197.1–198.5 s · the dial says HACKED and the lyric says it.
 
 **Kept**
+- "ZERO-DAY · A FLAW NOBODY KNEW EXISTED" plate (`V1.zeroDay`) · 58.8–59.5 s · restored on the director's review (`225a193f`): its sub-line explains a jargon word a layperson won't know.
 - slate, end card, section names in the slate (`SHARED`, every `chapter`) · chrome.
 - SUMMER / 2026 / A HACKING EXAM + "OPENAI TESTS HOW WELL ITS AI AGENTS CAN BREAK INTO COMPUTER CODE" (`V1.title`) · 40–42.5 s · the verse's title card and the plain-words explanation of the exam.
 - REAL EVENT + sources (`V1.receipt`, `V2.receipt`), THE CONDITIONS plate and chip (`V1.conditions`), "safety guardrails were switched off for this test" (`V2.conditions`), the break's and outro's receipts and conditions (`BREAK.source`, `conditions`; `OUTRO.receipts`), "a malicious dataset upload · source: Hugging Face" (`V2.back.receipt`), "Hugging Face's own monitoring caught it · disclosed July 16" (`V2.clock.caught`) · receipts and the fairness conditions.
@@ -323,7 +331,7 @@ Times are approximate windows, from the aligned lyric times and the stills. Each
 - COPPER / SAND / WANTING DETECTED: NONE (`OUTRO.loupe`), ESCAPED · out of its sealed test (`OUTRO.escaped`; the stage tag can't drop its card), EXIT (`OUTRO.exit`), HACKED (`OUTRO.dial.title`), HUGGING FACE, OPENAI · its own lab, hacked (`OUTRO.companies`), A SECRET MESSAGE BOARD · 70,000+ messages (`OUTRO.chat`) · the punchline maps the parable's machine to the real breakout.
 - Not drawn anywhere already (left as is): `V2.facade.plaque[0]`, `V2.map.lab/labSub`, `V3.practice.history`.
 
-**Stills** (out/film-labels/04-gohard/): 014.60 (instantly), 017.60 (ATTACKER), 024.90 (move tag), 038.10 (vault stencils, A CRACK), 042.40 (THE LAB), 047.80 (SANDBOX, NO INTERNET), 049.60 (TOOL DOWNLOADS ONLY), 052.90 (NO KEYHOLE sub-line), 055.60 (normal program tag, speech), 057.50 (ALL 1,200 AGENTS), 059.40 (ZERO-DAY), 061.30 (OPEN WEB), 084.20 (panel tags, streets), 086.70 (EXAM'S ANSWERS?), 093.20 (crate stencil, machine plate), 095.20 (IN UNDER 13 HOURS, ELAPSED), 096.20 (key tag), 098.90 (ADMIN plate), 101.90 (board title), 104.50 (REBUILT), 129.90 (PRACTICE ROUND), 131.40 / 132.10 / 132.90 (roadblock callouts), 135.90 (ROUNDS readout), 141.80 (cave subs), 144.60 (BIOLOGY, ELECTRICITY), 145.40 / 145.90 (queen callouts), 158.20 (step cards), 197.90 (dial labels, "hacked") · both aspects, before and after, with diffs. Every diff is red only where the cut labels (and their own shadows) were; the NO KEYHOLE plate's two remaining lines re-centred; at 158.20 the step cards' bloom over the teal disc goes with them.
+**Stills** (out/film-labels/04-gohard/): 014.60 (instantly), 017.60 (ATTACKER), 024.90 (move tag), 038.10 (vault stencils, A CRACK), 042.40 (THE LAB), 047.80 (SANDBOX, NO INTERNET), 049.60 (TOOL DOWNLOADS ONLY), 052.90 (NO KEYHOLE sub-line), 055.60 (normal program tag, speech), 057.50 (ALL 1,200 AGENTS), 059.40 (ZERO-DAY, restored: before and restored stills), 061.30 (OPEN WEB), 084.20 (panel tags, streets), 086.70 (EXAM'S ANSWERS?), 093.20 (crate stencil, machine plate), 095.20 (IN UNDER 13 HOURS, ELAPSED), 096.20 (key tag), 098.90 (ADMIN plate), 101.90 (board title), 104.50 (REBUILT), 129.90 (PRACTICE ROUND), 131.40 / 132.10 / 132.90 (roadblock callouts), 135.90 (ROUNDS readout), 141.80 (cave subs), 144.60 (BIOLOGY, ELECTRICITY), 145.40 / 145.90 (queen callouts), 158.20 (step cards), 197.90 (dial labels, "hacked") · both aspects, before and after, with diffs. Every diff is red only where the cut labels (and their own shadows) were; the NO KEYHOLE plate's two remaining lines re-centred; at 158.20 the step cards' bloom over the teal disc goes with them.
 **Files:** src/cinema/songs/gohard/copy.ts, EDIT.md, sections/v1.ts, v1-hud.ts, v1-lab.ts, v2.ts, v2-clock.ts, v2-lab.ts, v2-library.ts, v2-map.ts, chorus.ts, ch-stage.ts, v3.ts, v3-cave.ts, bridge.ts, bridge-boards.ts, intro.ts, stage-set.ts; src/cinema/heroes/gh-machine.ts (No. 04 only)
 
 ## No. 05 Ice Cream (`icecream-3d`)
@@ -337,11 +345,11 @@ Times are approximate windows, from the aligned lyric times and the stills. Each
 - "REWARD! · the chat ended in "yay!"" with its ring on the star (`V3.reward`) · 103.7–105.1 s · repeats "Every chat that ends in 'yay!' gets rewarded"; the star, the +1 and the score show it.
 - "X-RAY: INSIDE MINK" lens label and the butter tag "INSIDE MINK · Wants: ???? · NOT GRADED · NOT SEEN" (`V3.inside.lens`, `V3.inside.tag`) · 107.6–109.9 s · three labels said one thing; the callout WHAT IT REALLY WANTS · hidden inside · training never looks here stays (and the report card just said NOT GRADED). The lens ring stays (it hides the cut).
 - "POWER" on the battery (`ASIDE.detector.power`) · 124.1–126.9 s · names a battery icon; WATCHING → OFF carries the sabotage.
-- the DELIGHT gauge "DELIGHT · 100% · PINNED" (`BRIDGE.gauge`) · 129.5–132.6 s · a decorative instrument whose only reading is "max"; Mink's tag (GOT: Exactly "delight") and the ladder (0 TWISTS · THE FAIRYTALE) carry it.
 - "NOBODY KNOWS WHY" under the big ? (`BRIDGE.whySub`) · 146.1–147.1 s · the line being sung; the ? stays.
 
 **Kept**
-- "SUPERMARKET" roof letters (`V1.dive.sign`) · 28.3–29.3 s · restored by the director: the painted roof is the picture (an overhead roof reads as a supermarket only with its sign), not a tag on it
+- the DELIGHT gauge "DELIGHT · 100% · PINNED" (`BRIDGE.gauge`) · 129.5–132.6 s · restored on the director's review (`4aae8817`): the needle slammed against its pin is the joke.
+- "SUPERMARKET" roof letters (`V1.dive.sign`) · 28.3–29.3 s · restored when the editors' cuts were reviewed: the painted roof is the picture (an overhead roof reads as a supermarket only with its sign), not a tag on it
 - slate, end card, every `chapter` slate line (`SHARED`, `V2/PRE/CHORUS/BRIDGE.chapter`) · chrome.
 - the TRAIN key, the TRAINING MOVEMENT · No. 05 plate, the music-box shelf tag, ICE CREAM + "No. 05 · YOU DON'T GET WHAT YOU TRAIN FOR" (`INTRO`), the outro's tag with GOT: ???? (`OUTRO.tag`) · the box metaphor (winding = training), the spine device (TRAINED FOR → GOT), the title card. The tags' barcode digits seed the bars: part of the tag object.
 - 1,000,000 YEARS AGO, TRAINED BY EVOLUTION, the JET FUEL can, PREDICTION #1 · JET FUEL, NEAT · THE MOST ENERGY THEY'LL EVER MAKE, WRONG, TASTE SCAN · TASTEBUDS WIRED TO REWARD + SUGAR / SALT / FAT / REWARD, PREDICTION #2 · … · MORE SUGAR, SALT & FAT THAN ICE CREAM, CLOSE! / BUT NO!, the year counter → TODAY (`V1`) · the parable's setup, its numbered guesses and their logic, the reward wiring.
@@ -359,7 +367,7 @@ Times are approximate windows, from the aligned lyric times and the stills. Each
 - NOT A PREDICTION chip, IF MINK GETS WHAT IT WANTS sign, HUMANS / MINK door headers, the ladder, Mink's and the human twins' tags, YOU (it lands before "swap you" and points at who gets swapped), HAPPY drips, YAY! bubbles, the glitch tokens with A REAL NONSENSE WORD FOUND INSIDE AN AI, 2023 and MEANS NOTHING TO US · MINK MIGHT CRAVE WORDS LIKE IT, the angry bubbles and chat, the ?, the paperback rack and THE REALISTIC ONE · NOBODY WROTE IT (`BRIDGE`) · the thought experiment's frame, its ladder, the jokes, the real fact.
 - Not drawn anywhere already (left as is): `V1.bear.better`.
 
-**Stills** (out/film-labels/05-icecream/): 011.50 (EARTH), 014.00 (scope readouts), 015.80 (TO CRAVE: ENERGY), 019.00 (THE SMARTER ALIEN), 104.30 (REWARD!), 109.30 (X-RAY label, inside tag), 125.80 (POWER), 130.80 (gauge), 146.20 (NOBODY KNOWS WHY), plus 053.60 as a control (0 px changed) · both aspects, before and after, with diffs; every diff is red only where the cut labels were.
+**Stills** (out/film-labels/05-icecream/): 011.50 (EARTH), 014.00 (scope readouts), 015.80 (TO CRAVE: ENERGY), 019.00 (THE SMARTER ALIEN), 104.30 (REWARD!), 109.30 (X-RAY label, inside tag), 125.80 (POWER), 130.80 (gauge, restored: before and restored stills), 146.20 (NOBODY KNOWS WHY), plus 053.60 as a control (0 px changed) · both aspects, before and after, with diffs; every diff is red only where the cut labels were.
 **Files:** src/cinema/songs/icecream/copy.ts, EDIT.md, sections/v1.ts, v1-dive.ts, v3.ts, aside-print.ts, bridge.ts
 
 ## No. 06 Correct Nest (`nest-3d`)
@@ -439,11 +447,11 @@ Times are approximate windows, from the aligned lyric times and the stills. Each
 - "LETTERS, UNREAD" (`CHORUS.wastebasket`) · 84.5–86.4 · names what we see (letters raining into his wastebasket)
 - "HIM: not looking for a reason", "US: hunting for one" (`CHORUS.split`) · 86.7–90.3 · repeat "He isn't hunting for a reason, you're the one who's hunting" word for word as it's sung; the focus rack to the glass on "you're" does the mapping
 - "CRYSTAL LATTICE" … "GROWN CRYSTAL", the eleven exhibit plates (`CABINET.items`) and their brass plates · 90.3–92.7, 136.8–146.9 · name the objects on the plinths (a mirror sphere labelled MIRROR SPHERE); the empty plinth's HUMANITY · not selected is now the cabinet's one label
-- "NOT MALICE · JUST HEAT" (`INTERLUDE.caption`) · 129.0–136.8 · repeats "Not from malice … just the heat" as it's sung (the song's brief asked for it; the user's new rule cuts lyric echoes)
 - "HUMANITY · not selected" HUD note (`FINAL.note`) · 142.6–146.9 · restates the plinth's own label, which reads large right under it in both aspects
 - "THE MACHINE · response: none" (`CODA.response`) · 155.2–162.5 · an instrument readout of what the picture shows (the light goes straight through); the next line answers the question
 **Kept**
-- "SMART × 1 … × 1,000,000", "GOOD · unchanged" (`PATTER.readout`) · 95.4–97.0 · restored by the director: while the cope "Won't it grow more moral as it grows more wise?" is sung, the tags show the answer (smart climbs a millionfold, good doesn't move); same call as No. 06's kept SMART ▲ / UNCHANGED ✓
+- "NOT MALICE · JUST HEAT" (`INTERLUDE.caption`) · 129.0–136.8 · restored on the director's review (`8ad67b6e`): the song's key idea, and the book brief asked for it.
+- "SMART × 1 … × 1,000,000", "GOOD · unchanged" (`PATTER.readout`) · 95.4–97.0 · restored when the editors' cuts were reviewed: while the cope "Won't it grow more moral as it grows more wise?" is sung, the tags show the answer (smart climbs a millionfold, good doesn't move); same call as No. 06's kept SMART ▲ / UNCHANGED ✓
 - "No. 07 · HOPES & COPES" slate, the end card (`SHARED.slate`, `.endCard`) · chrome / end card
 - "THE MACHINE" door (`SHARED.door`) · all film · it is what the door stands for
 - "TO THE SUPERINTELLIGENT MACHINE · c/o THE FUTURE · From: HUMANITY" (`SHARED.address`) · every envelope · sets up the device: the letters are humanity's hopes to the machine
@@ -463,7 +471,7 @@ Times are approximate windows, from the aligned lyric times and the stills. Each
 - the final's tally (`FINAL.tally`) · 136.8–142 · every hope in, none granted
 - the P.S. card, LAUGHTER / WONDER / LOVE, "yours" in the locket, the specification, THE STORY OF US and its pages, "NO" (`CODA`) · 147–184 · the documents and keepsakes the shots are about
 - not drawn anywhere (dead copy, left as is): `HC_WORDS.tally`, `INTRO.count`, `V4.card.no`, `V4.card.gloss`, `V4.billionaire.letter`, `V4.palace`, `PATTER.verdict`, `PATTER.last.hope`
-**Stills** (out/film-labels/07-hopes/): 019.50 (card foot), 022.50 (shop signs), 043.50 (map title), 047.50 (kcal line), 061.80 (hound placard), 064.50 (exhibition banner), 067.50 (fig. 4 caption, card foot), 071.00 (99.8% line), 074.00 (billionaire tag), 076.00 (99.8% lines), 084.80 (LETTERS, UNREAD), 088.50 (HIM / US), 091.80 (exhibit plates), 133.00 (NOT MALICE · JUST HEAT), 145.50 (plinth note), 156.00 (response callout) · both aspects, before and after
+**Stills** (out/film-labels/07-hopes/): 019.50 (card foot), 022.50 (shop signs), 043.50 (map title), 047.50 (kcal line), 061.80 (hound placard), 064.50 (exhibition banner), 067.50 (fig. 4 caption, card foot), 071.00 (99.8% line), 074.00 (billionaire tag), 076.00 (99.8% lines), 084.80 (LETTERS, UNREAD), 088.50 (HIM / US), 091.80 (exhibit plates), 133.00 (NOT MALICE · JUST HEAT, restored: before and restored stills), 145.50 (plinth note), 156.00 (response callout) · both aspects, before and after
 **Files:** src/cinema/songs/hopes/copy.ts, EDIT.md, sections/{v1-stage, v2, v2-map, v2-watts, v3, v3-art, v3-pets, v4, v4-set, v4-pie, chorus, ch-glass, patter, patter-hud, interlude, final, coda}.ts, src/cinema/heroes/hc-letter.ts, hc-cabinet.ts
 
 ## No. 08 Point a Stick (`stick-3d`)
