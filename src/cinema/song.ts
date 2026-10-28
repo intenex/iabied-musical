@@ -9,6 +9,9 @@ import { drawLyrics, type LyricLook } from './kit/lyrics.ts';
 /** `?lyrics=0` on the studio page renders a clean plate with no read-along lyrics (trailer, hero loops,
  * and the base for lyrics drawn live in another language). */
 const LYRICS_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lyrics') === '0';
+/** `?hud=0` also leaves out each section's HUD (captions, labels, frames, on-screen copy): a picture-only plate
+ * for backgrounds like the homepage's hero loop. Release renders never pass it. */
+const HUD_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hud') === '0';
 import type { TimedLine } from '../score/timemap.ts';
 
 /**
@@ -178,7 +181,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
       },
       () => {
         clock.at(t);
-        if (m && !m.error && m.sec.hud) m.sec.hud(m.ctx, t);
+        if (m && !m.error && m.sec.hud && !HUD_OFF) m.sec.hud(m.ctx, t);
         if (def.lyrics !== false && !LYRICS_OFF) for (const [sid, look] of lyricLooks(t, id, m)) drawLyrics(cin, clock, t, look, ownedBy(sid, id));
         if (m?.error || !m) {
           const c = cin.hud;
