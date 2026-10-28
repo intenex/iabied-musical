@@ -206,7 +206,8 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 .ob-app[data-theme="night"] .ob-footer a:hover { color: var(--k-bone); text-decoration-color: var(--k-amber); }
 
 @media (max-width: 700px) {
-  .bs-bar { padding-top: calc(var(--k-head) + 10px); padding-bottom: 12px; align-items: flex-start; }
+  .bs-bar { padding-top: calc(var(--k-head) + 6px); padding-bottom: 10px; align-items: center; }
+  .bs-bar-all.k-btn-small { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
   .bs-bar-where { flex-direction: column; align-items: flex-start; gap: 3px; }
   .bs-bar-here::before { margin-left: 0; margin-right: 9px; }
   .bs-bar-home { font-size: 19px; }
