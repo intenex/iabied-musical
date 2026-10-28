@@ -152,27 +152,30 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
     setGuide({ open: true, seed: text ? { text, nonce: Date.now() } : null, prefill: null });
   };
 
-  // keys: space or K plays and pauses, F is full screen, the arrows step five seconds (never while typing)
+  // keys: space or K plays and pauses, F is full screen, the arrows step five seconds (never while typing). One
+  // listener for the page's life; it reads the latest state through a ref.
+  const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
+  onKey.current = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || !song.film) return;
+    const el = e.target as HTMLElement | null;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || el.closest('[role="dialog"]'))) return;
+    const control = !!el?.closest('button, a, [role="slider"]');
+    if (e.key === 'k' || (e.key === ' ' && !control)) {
+      e.preventDefault();
+      toggle();
+      wake();
+    } else if (e.key === 'f' || e.key === 'F') {
+      toggleFs();
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && started && !control) {
+      e.preventDefault();
+      player.current?.seek(clock.get().t + (e.key === 'ArrowLeft' ? -5 : 5));
+    }
+  };
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || !song.film) return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || el.closest('[role="dialog"]'))) return;
-      const control = !!el?.closest('button, a, [role="slider"]');
-      if (e.key === 'k' || (e.key === ' ' && !control)) {
-        e.preventDefault();
-        toggle();
-        wake();
-      } else if (e.key === 'f' || e.key === 'F') {
-        toggleFs();
-      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && started && !control) {
-        e.preventDefault();
-        player.current?.seek(clock.get().t + (e.key === 'ArrowLeft' ? -5 : 5));
-      }
-    };
+    const key = (e: KeyboardEvent) => onKey.current(e);
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  });
+  }, []);
 
   const idea = note?.idea ?? song.claim;
   return (
