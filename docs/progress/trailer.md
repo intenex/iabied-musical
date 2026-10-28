@@ -123,3 +123,16 @@ Pause at about 98% of each 5-hour window and resume at the reset.
   4. Test locally with `VITE_TRAILER_BASE=http://127.0.0.1:8790/r2`.
   5. Ask the user before deploying.
   6. Then the multilingual lyrics, then the rest of the site.
+
+### r3 (the user, after r2: "way better… still too many unnatural cuts between the music of easy call and the other bits… not AAA… keep grinding until it's flawless")
+
+- **Music:** a composed score (`tools/trailer/score.py`, ElevenLabs `music_v2_5` chunk plan) carries the story.
+  - It runs 96 s in six sections (cold open, race, machine, evidence, revelation, build) in D minor at 120 BPM, with room left for narration.
+  - Variant C was picked by analysis (`score_check.py`: D minor, cleanest dynamic arc) and by the audio model ("most professional… stops dead on the last beat").
+  - Kept files: `out/trailer/score/{a,b,c}.mp3` and their plans.
+- **Then the title song itself,** from its whispered break (173.45) to the end: the real final chorus, the title line, "nobody's built it yet / we can still decide", the stop and "Where there's life… there's hope".
+  - That's one music join, at the score's dead stop, masked by a reverse swell and an impact.
+- **Narration:** in the score's open spaces with light ducking (-3 dB) and a shared small room (`voVerb`).
+- **Edit:** `tools/trailer/edit3.json`, built by `build2.py --edit tools/trailer/edit3.json --name t3|trailer3`. The builder now takes `songs.<key>.file` (a Score with a beat grid from `bpm` and `offset`).
+- **Running:** the r3 landscape draft (`out/trailer/t3-build.log`), and `package2.sh` for r2 (hero 4K, then previews).
+- **Next:** review the r3 draft; make masters for both aspects; phone copies to the user; repackage into site/r3 (set `hero.json` rev to r3 or keep r2 for the hero); test locally; ask before deploying.

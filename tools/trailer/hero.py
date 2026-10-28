@@ -83,6 +83,11 @@ def main():
         site.mkdir(parents=True, exist_ok=True)
         sh(['ffmpeg', '-v', 'error', '-y', '-ss', '1.0', '-i', str(mez), '-frames:v', '1', '-vf', f'scale={min(w, 1920 if w > h else 1080)}:-2',
             '-q:v', '4', str(site / f'hero-{aspect}.jpg')])
+        # a light progressive MP4 of the same loop: the fallback for slow connections, save-data and failed streams
+        fw, fh = (1280, 720) if aspect == 'landscape' else (720, 1280)
+        sh(['ffmpeg', '-v', 'error', '-y', '-i', str(mez), '-an', '-vf', f'scale={fw}:{fh}:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow',
+            '-crf', '26', '-maxrate', '1500k', '-bufsize', '3000k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-x264-params', 'keyint=60',
+            str(site.parent / f'loop-{fw}x{fh}.mp4')])
         if a.no_hls: continue
         hls(mez, site / aspect, aspect, w, h)
 

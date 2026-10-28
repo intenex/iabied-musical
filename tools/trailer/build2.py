@@ -47,12 +47,25 @@ def norm(s: str) -> list[str]:
     return ''.join(c for c in s.lower() if c.isalnum() or c == ' ').split()
 
 
+class Score:
+    """A composed score as a music source (tools/trailer/score.py): no lyrics, a fixed beat grid from its tempo."""
+    def __init__(self, key: str, spec: dict):
+        self.key, self.id = key, f'score-{key}'
+        f = ROOT / spec['file']
+        self.video = {'landscape': f, 'portrait': f}
+        beat = 60 / spec['bpm']; off = spec.get('offset', 0.0); n = int(spec['dur'] / beat) + 8
+        self.timing = {'beatTimes': [off + k * beat for k in range(n)], 'downbeatTimes': [off + k * 4 * beat for k in range(n // 4)], 'lines': []}
+
+    def stems(self):
+        sys.exit(f'{self.key}: a score has no stems; use stem "mix"')
+
+
 class Edit2:
     def __init__(self, path: Path):
         self.spec = json.loads(path.read_text())
-        self.songs = {k: B.Song(k, v) for k, v in self.spec['songs'].items()}
+        self.songs = {k: (Score(k, v) if 'file' in v else B.Song(k, v)) for k, v in self.spec['songs'].items()}
         for k, v in self.spec['songs'].items():
-            self.songs[k].video_id = v['video']
+            if 'video' in v: self.songs[k].video_id = v['video']
         self.cards = {c['id']: c for c in self.spec.get('cards', [])}
         # spine: trailer start of each segment
         t = 0.0
@@ -157,7 +170,7 @@ class Edit2:
             l0, l1, words = self.line_words(song, v)
             a, b = l0 - v.get('pre', 0.08), l1 + v.get('post', 0.25)
             x = sosfilt(hp, B.decode(song.stems()['vocals'], a, b - a), axis=0).astype(np.float32)
-            x = B.fade(x, 0.03, 0.12)
+            x = B.fade(x, 0.05, 0.12)
             x *= 10 ** ((v.get('lufs', -17) - B.lufs(x)) / 20)
             at = self.at(v['at'])
             place(over, x, at)
@@ -168,6 +181,15 @@ class Edit2:
             self.vo_lines.append({'t0': l0 + shift, 't1': l1 + shift, 'kind': 'spoken',
                                   'words': [{'text': w['text'], 't0': w['t0'] + shift, 't1': w['t1'] + shift} for w in words]})
         spine *= duck[:, None]
+        if 'voVerb' in self.spec:
+            # one shared small room on the narration, so lines from different recordings sit in the same space
+            from scipy.signal import fftconvolve
+            rng = np.random.default_rng(7)
+            t = np.arange(int(0.7 * SR)) / SR
+            ir = (rng.standard_normal((len(t), 2)) * np.exp(-t / 0.16)[:, None]).astype(np.float32)
+            ir /= np.sqrt((ir ** 2).sum(0))
+            wet = np.stack([fftconvolve(over[:, c], ir[:, c])[:n] for c in range(2)], 1).astype(np.float32)
+            over += wet * (10 ** (self.spec['voVerb'] / 20))
         bus = spine + over
         for e in self.spec.get('sfx', []):
             p = next((OUT / 'sfx').glob(e['sfx'] + '.*'))
