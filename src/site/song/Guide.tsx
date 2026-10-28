@@ -23,12 +23,12 @@ export function GuideSheet({ open, onClose, song, seed, prefill, watched, onPlay
   watched: string[];
   onPlay: (id: string) => void;
 }) {
-  const [mounted, setMounted] = useState(open);
+  // rendered from the first open on (in the same commit, so focus can move in at once), and kept after it closes
+  // so the conversation survives
+  const [kept, setKept] = useState(open);
+  if (open && !kept) setKept(true);
   const box = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
-  useEffect(() => {
-    if (open) setMounted(true);
-  }, [open]);
   useEffect(() => {
     if (!open) return;
     opener.current = document.activeElement;
@@ -54,7 +54,7 @@ export function GuideSheet({ open, onClose, song, seed, prefill, watched, onPlay
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  if (!mounted) return null;
+  if (!kept && !open) return null;
   return (
     <div className={`sp-sheet-wrap${open ? ' is-open' : ''}`} hidden={!open}>
       <div className="sp-sheet-backdrop" onClick={onClose} />

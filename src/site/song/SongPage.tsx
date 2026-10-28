@@ -223,6 +223,11 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
         <header className="sp-sec-head">
           <h2 id="sp-lib-title">{T.libretto.title}</h2>
           <p>{tr ? T.libretto.lineTranslated : T.libretto.line}</p>
+          {!started && song.film && (
+            <button type="button" className="k-btn k-btn-ghost k-btn-small sp-lib-play" onClick={() => jump(0)}>
+              <Play size={13} />{T.libretto.playAlong}
+            </button>
+          )}
         </header>
         <div className="sp-sec-body">
           <Libretto rows={rows} tr={tr} clock={clock} started={started} playing={playing} onJump={(t) => jump(t)} scroller={page} error={linesErr} />

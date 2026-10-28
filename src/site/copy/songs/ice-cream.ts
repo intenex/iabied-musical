@@ -7,7 +7,7 @@ import type { SongNote } from './types.ts';
  */
 const note: SongNote = {
   idea: 'You don’t get what you train for.',
-  why: 'Evolution “trained” our ancestors to go after energy, and we ended up craving frozen ice cream and sweeteners with no energy in them. Training an AI is blind in the same way: it rewards what the AI does, not what it comes to want, so a smarter-than-human AI could end up wanting something just as unpredictable, and nobody would find out until it was too late to retrain it.',
+  why: 'Evolution “trained” our ancestors to go after energy, and we ended up craving frozen ice cream and sweeteners with no energy in them. Training an AI is just as blind (it rewards what the AI does, not what it comes to want), so a smarter AI could end up wanting something nobody predicted, and it might not show until too late to retrain.',
   analogy: [
     { inSong: 'Evolution “trained” our ancestors to go after energy in food', inAI: 'A company trains its AI to be helpful, rewarding the answers people like', at: 48.5 },
     { inSong: 'It gave us tastebuds that love sugar, fat and salt', inAI: 'Training builds machinery inside the AI that does the job: nobody chose it, and nobody can read it', at: 51.5 },

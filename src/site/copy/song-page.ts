@@ -75,6 +75,7 @@ export const SONG_PAGE = {
     title: 'The libretto',
     line: 'Every word, lit as it’s sung. Tap an amber word for what it means and where it comes from.',
     lineTranslated: 'Every word, lit as it’s sung, with the English beneath. Tap an amber word for what it means.',
+    playAlong: 'Play and read along',
     loading: 'Setting the words…',
     failed: 'The words couldn’t load. Reload the page to try again.',
     times: (n: number) => `×${n}`,

@@ -166,6 +166,7 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 .sp-sec-head h2 { margin: 0 0 12px; font-family: var(--k-serif); font-style: italic; font-weight: 400; font-size: clamp(26px, 2.4vw, 38px); line-height: 1.08; letter-spacing: -0.005em; }
 .sp-sec-head p { margin: 0; max-width: 22em; color: var(--k-dim); font-size: 15px; line-height: 1.5; text-wrap: pretty; }
 .sp-sec-body { min-width: 0; }
+.sp-lib-play { margin-top: 22px; }
 
 /* the idea in one line: the homepage's premise, set large */
 .sp.k-page > .sp-idea { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 110px); align-items: end; padding-top: clamp(90px, 16vh, 190px); }
@@ -376,6 +377,7 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
   .sp-sec-head { position: static; }
   .sp.k-page > .sp-idea { grid-template-columns: 1fr; align-items: start; }
   .db-cards { grid-template-columns: 1fr; max-width: 560px; gap: 52px; }
+  .db-alt-art { aspect-ratio: 12 / 5; }
   .lb { padding-left: 64px; }
 }
 @media (max-width: 700px) {

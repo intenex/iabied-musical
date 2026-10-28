@@ -6,8 +6,8 @@ import type { SongNote } from './types.ts';
  * ends", the nuclear precedent). Footnote lines are spelled exactly as songs/01-easy-call/timing.json.
  */
 const note: SongNote = {
-  idea: 'Nobody can say when someone builds a mind smarter than all of us. What happens next is an easy call.',
-  why: 'An ice cube’s molecules are chaos, but it always melts; a lottery draw is pure chance, but your ticket loses. The book says AI is that kind of call: if anyone builds an AI smarter than all of humanity, using anything like today’s methods, everyone dies. Nobody has built it yet, so we can still decide not to.',
+  idea: 'Nobody knows when. But if anyone builds a mind smarter than ours, everyone dies.',
+  why: 'Nobody can track the molecules in a melting ice cube, yet anyone can call that it melts. The book says an AI smarter than all of humanity, built with anything like today’s methods, is that kind of call, and since nobody has built one yet, we can still decide not to.',
   analogy: [
     { inSong: 'An ice cube in hot water: nobody can track a single molecule, but everyone knows it melts', inAI: 'Nobody can predict the path AI will take; the book says the ending is predictable', at: 16.5 },
     { inSong: 'Every road runs downhill', inAI: 'Many labs, many methods, one destination', at: 38.6 },
