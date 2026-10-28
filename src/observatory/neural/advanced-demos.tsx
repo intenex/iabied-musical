@@ -13,7 +13,7 @@ const signed=(value:number)=>`${value>0?'+':''}${fmt(value)}`;
 /** An illustration of an assigned input, never a learned visual recognizer. */
 function CausalParcel({letter,small=false}:{letter:'A'|'B';small?:boolean}){
   return <div className={`cd-parcel ${small?'is-small':''}`} data-letter={letter} aria-label={`Parcel addressed to tray ${letter}`}>
-    <div className="cd-parcel-top"/><div className="cd-parcel-side"/><div className="cd-parcel-front"><i/><span><small>TO TRAY</small><b>{letter}</b><em>▏▎▏▌▏▎▏</em></span></div>
+    <div className="cd-parcel-top"/><div className="cd-parcel-side"/><div className="cd-parcel-front"><i/><span><small>To tray</small><b>{letter}</b><em>▏▎▏▌▏▎▏</em></span></div>
   </div>;
 }
 
@@ -67,18 +67,18 @@ export function CausalDemo(){
     <div className="cd-stage" ref={stage}>
       <div className="cd-parcel-scene">
         <aside className="cd-original cd-source-desk" aria-label="Original source run">
-          <div className="cd-source-heading"><CausalParcel letter="A" small/><div><span>SAVED FROM</span><strong>Parcel A</strong><small>Two internal values</small></div></div>
+          <div className="cd-source-heading"><CausalParcel letter="A" small/><div><span>Saved from</span><strong>Parcel A</strong><small>Two internal values</small></div></div>
           <div className="cd-source-values">{channelTile(true,0)}{channelTile(true,1)}</div>
           <div className="cd-source-score"><span>Original tray A probability</span><output aria-label="Original location A score">{percent(clean.p)}</output></div>
         </aside>
         <div className="cd-recipient cd-sorter-station" aria-label="Current recipient run">
-          <div className="cd-station-heading"><span>THE PARCEL SORTER</span><b>Input {input}<small>{changed?' · stays B during a copy':' · original input'}</small></b></div>
+          <div className="cd-station-heading"><span>The parcel sorter</span><b>Input {input}<small>{changed?' · stays B during a copy':' · original input'}</small></b></div>
           <div className="cd-sorter-workings"><svg className="cd-wires" viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true"><path d="M56 90H163V45H310M163 90V135H310M310 45H510V90H560"/><path className="cd-ended-wire" d="M310 135H455M455 127V143"/></svg>
             <div className="cd-input"><CausalParcel letter={input}/><span>Parcel {input}</span><small>input held here</small></div>
-            <div className="cd-machine"><span className="cd-machine-label">INSIDE THE SORTER</span><div className="cd-channels">{channelTile(false,0)}{channelTile(false,1)}</div><div className="cd-machine-feet" aria-hidden="true"><i/><i/></div></div>
+            <div className="cd-machine"><span className="cd-machine-label">Inside the sorter</span><div className="cd-channels">{channelTile(false,0)}{channelTile(false,1)}</div><div className="cd-machine-feet" aria-hidden="true"><i/><i/></div></div>
             <div className="cd-score"><span>Probability of tray A</span><output aria-label="Current location A score">{percent(r.p)}</output><div className="cd-probability-track" aria-hidden="true"><i style={{height:`${r.p*100}%`}}/><span>0</span><span>100</span></div><button type="button" onClick={openScore}>Why this score?</button></div>
           </div>
-          <div className="cd-output-trays" aria-label={`Output probabilities: tray A ${percent(r.p)}, tray B ${percent(1-r.p)}. No destination is sampled.`}><span>OUTPUT PROBABILITIES</span><div className="cd-tray cd-tray-a"><b>A</b><span>Tray A</span><output>{percent(r.p)}</output><i style={{width:`${r.p*100}%`}}/></div><div className="cd-tray cd-tray-b"><b>B</b><span>Tray B</span><output>{percent(1-r.p)}</output><i style={{width:`${(1-r.p)*100}%`}}/></div><small>Odds only. No parcel is sent.</small></div>
+          <div className="cd-output-trays" aria-label={`Output probabilities: tray A ${percent(r.p)}, tray B ${percent(1-r.p)}. No destination is sampled.`}><span>Output probabilities</span><div className="cd-tray cd-tray-a"><b>A</b><span>Tray A</span><output>{percent(r.p)}</output><i style={{width:`${r.p*100}%`}}/></div><div className="cd-tray cd-tray-b"><b>B</b><span>Tray B</span><output>{percent(1-r.p)}</output><i style={{width:`${(1-r.p)*100}%`}}/></div><small>Odds only. No parcel is sent.</small></div>
         </div>
       </div>
       <div className="cd-copy-caption"><span className={flight?'is-moving':''} aria-hidden="true">{flight?'↗':'↳'}</span><p>{flight?`${paused?'Paused':'Copying'} ${flight.channel===0?'routing number +1.00':'display number +0.80'} · one value, into a fresh B run`:'Each copy starts a fresh B run. Only the chosen internal value is replaced.'}</p>{flight&&<button onClick={()=>setPaused(p=>!p)}>{paused?'Resume copy':'Pause copy'}</button>}</div>
@@ -144,7 +144,7 @@ function CausalScoreTrace({mode,strength,pending,detailsRef}:{mode:Intervention;
   return <details className="cd-score-trace" ref={detailsRef} onToggle={event=>{setOpen(event.currentTarget.open);if(!event.currentTarget.open)setPlaying(false);}} data-stage={stage} data-playing={playing} data-score={current.logit} data-probability={current.p} data-identity-product={identity} data-display-product={display}>
     <summary>Why this score? <span>Numbers → raw score → sigmoid</span><b aria-hidden="true">+</b></summary>
     {open&&<div className="cd-score-workbench" ref={instrument}>
-      <header className="cd-score-heading"><div><span>THE SAME ASSIGNED CIRCUIT · NO TRAINING</span><h4>Follow the copied number to the answer.</h4></div><p>Input {recipientInput} · routing number (identity) {signed(current.state[0])} · display {signed(current.state[1])}</p></header>
+      <header className="cd-score-heading"><div><span>The same assigned circuit · no training</span><h4>Follow the copied number to the answer.</h4></div><p>Input {recipientInput} · routing number (identity) {signed(current.state[0])} · display {signed(current.state[1])}</p></header>
       <div className="cd-score-transport"><button type="button" disabled={pending} onClick={()=>{setPlaying(false);setStage(value=>value===2?0:value+1);}}>Step calculation</button><button type="button" disabled={pending} aria-pressed={playing} onClick={watch}>{playing?'Pause calculation':reduced?'Show full calculation':'Watch calculation'}</button><span>{stage+1} / 3 · {SCORE_STAGES[stage]}</span></div>
       <div className="cd-score-body"><div className="cd-score-arithmetic" aria-label="Current recipient output calculation">
         <div className="cd-score-products" data-active={stage===0}><div><span>Identity × output weight</span><strong>{signed(current.state[0])} × 2.5</strong><output>{signed(identity)}</output></div><div><span>Display × output weight</span><strong>{signed(current.state[1])} × 0</strong><output>{signed(display)}</output></div></div>

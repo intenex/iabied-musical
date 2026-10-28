@@ -12,7 +12,7 @@ export function TransformerLens({control,t,a,gain,mlp,residual,query}:Props){
   const winner=t.probs.indexOf(Math.max(...t.probs)),original=residual?t.embedding:[0,0];
   const values=mode==='attention'?t.context:mode==='mlp'?t.mlp:t.mixed;
   return <section className={`tf-control-lens tf-lens-${mode}`} data-lens={control} data-lens-station={station} data-control-effect={control} data-values={JSON.stringify(values)} aria-label={`Live station ${String(station).padStart(2,'0')} computation`}>
-    <header><span>LIVE AT STATION {String(station).padStart(2,'0')}</span><strong>{mode==='attention'?'Attention writes':mode==='mlp'?'MLP writes':'Add to the stream'}</strong></header>
+    <header><span>Live at station {String(station).padStart(2,'0')}</span><strong>{mode==='attention'?'Attention writes':mode==='mlp'?'MLP writes':'Add to the stream'}</strong></header>
     {mode==='attention'?<>
       <div className="tf-lens-routes" role="group" aria-label={`${query} query: six token shares, totaling 100 percent`}>{TOKENS.map((token,i)=><div key={i} data-lens-source={i} data-weight={a.weights[i]}><span>{token}</span><i aria-hidden="true"><b style={{height:`${a.weights[i]*100}%`}}/></i><output>{(a.weights[i]*100).toFixed(1)}%</output></div>)}</div>
       <svg className="tf-lens-wires" viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true">{a.weights.map((weight,i)=><path key={i} d={`M${50+i*100} 0 Q${50+i*100} 18 300 18`} strokeWidth={weight*18}/>)}</svg>

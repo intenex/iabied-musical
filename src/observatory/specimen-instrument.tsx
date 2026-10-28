@@ -116,7 +116,7 @@ export function SpecimenInstrument({ places, colors, draft, collectors, runSeque
       {[162, 378].map((x, i) => <g key={x} className="specimen-position-mark"><path d={`M${x - 37} 30h12m50 0h12`} stroke="#bab4a5" strokeOpacity=".35" strokeWidth=".5"/><text x={x} y="33" textAnchor="middle">{i ? 'RIGHT' : 'LEFT'}</text></g>)}
       <g className="oh-object specimen-floating-object" style={{ transform: `translate(${starX}px, 111px)` }} data-shape="star" data-color={starMaterial}><MaterialObject shape="star" material={starMaterial} uid={uid}/></g>
       <g className="oh-object specimen-floating-object" style={{ transform: `translate(${circleX}px, 111px)` }} data-shape="circle" data-color={circleMaterial}><MaterialObject shape="circle" material={circleMaterial} uid={uid}/></g>
-      <g className="specimen-labels"><text className="oh-object-label" x={starX} y="202" textAnchor="middle">{colors ? 'BLUE STAR' : 'GOLD STAR'}</text><text className="oh-object-label" x={circleX} y="202" textAnchor="middle">{colors ? 'GOLD CIRCLE' : 'BLUE CIRCLE'}</text></g>
+      <g className="specimen-labels"><text className="oh-object-label" x={starX} y="202" textAnchor="middle">{colors ? 'Blue star' : 'Gold star'}</text><text className="oh-object-label" x={circleX} y="202" textAnchor="middle">{colors ? 'Gold circle' : 'Blue circle'}</text></g>
       {!draft && collectors.map((collector, i) => {
         const targetX = collector.choice === 'star' ? starX : circleX, nodeX = 93 + i * 177;
         const path = `M${targetX} 214C${targetX} 238 ${nodeX} 226 ${nodeX} 252`;

@@ -53,7 +53,7 @@ function BridgeGeometry({ exercise, state, changed, compact, patternId }: {
     <path className="ib-water" d={`M0 193q${width / 4}-22 ${width / 2} 0t${width / 2} 0M0 210q${width / 4}22 ${width / 2} 0t${width / 2} 0M0 229q${width / 4}-22 ${width / 2} 0t${width / 2} 0`} />
     <g className="ib-tested-envelope">
       <path d={`M${start - bankWidth / 2 - 7} 39h${middle - start + bankWidth + 14}v136H${start - bankWidth / 2 - 7}Z`} />
-      <text x={(start + middle) / 2} y="29">THE TESTED SETTING</text>
+      <text x={(start + middle) / 2} y="29">The tested setting</text>
     </g>
     {[start, middle, end].map((x, index) => <g key={index} className={`ib-bank ib-bank-${index}`}>
       <path d={`M${x - bankWidth / 2} 153h${bankWidth}l-9 32-15 10-12 35-14-23-16-8-8-22Z`} />

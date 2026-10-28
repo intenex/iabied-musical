@@ -55,7 +55,7 @@ export function BuildTeachingScene({ id, weight, water, replaying, progress }: B
       <circle cx="120" cy="119" r="22" fill="#3e4b64" stroke="#161b24"/>
       <g transform={`rotate(${knobAngle} 120 119)`}><path d="M120 102v12" stroke="#f0edc4" strokeWidth="3" strokeLinecap="round"/><circle cx="120" cy="119" r="4" fill="#c9d4ad"/></g>
       <path d="M59 169h121" stroke="#adc5a1" strokeOpacity=".2"/>
-      <text x="120" y="173" textAnchor="middle" className="entry-watering-machine-label">ONE SETTING</text>
+      <text x="120" y="173" textAnchor="middle" className="entry-watering-machine-label">One setting</text>
 
       {/* Both seedlings are the fixed teaching input, not a model-health score. */}
       {[76, 150].map((x, index) => <g key={x} transform={`translate(${x} 0)`}>

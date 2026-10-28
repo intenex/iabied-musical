@@ -16,7 +16,7 @@ function CleaningRoom({id,progress,setting,uid}:{id:ConcreteProblemId;progress:n
   <defs><pattern id={`${uid}-tiles`} width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#7d8aa1" strokeOpacity=".14"/></pattern><linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#1a1f29"/><stop offset="1" stopColor="#0d121b"/></linearGradient></defs>
   <rect x="16" y="64" width="488" height="215" rx="15" fill={`url(#${uid}-floor)`} stroke="#8593ac" strokeOpacity=".4"/>
   <rect x="16" y="64" width="488" height="215" rx="15" fill={`url(#${uid}-tiles)`}/>
-  <g className="cp-room-sign"><rect x="30" y="18" width="185" height="32" rx="6"/><text x="43" y="40">{factory?'FACTORY · NEW SETTING':'OFFICE · CLEAN THE FLOOR'}</text></g>
+  <g className="cp-room-sign"><rect x="30" y="18" width="185" height="32" rx="6"/><text x="43" y="40">{factory?'Factory · new setting':'Office · clean the floor'}</text></g>
   {id==='side-effects'&&<>
    <path d="M90 200H428" className="cp-route"/>
    <g transform={`translate(295 211) rotate(${frame.vaseAngle})`} className="cp-vase"><path d="M-11-33H11L8-21 16-8Q18 4 0 4T-16-8l8-13Z"/><path d="M0-35v-24m0 11-9-7m9 1 9-8"/><circle cy="-64" r="6"/></g>

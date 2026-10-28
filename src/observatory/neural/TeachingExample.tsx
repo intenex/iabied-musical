@@ -9,7 +9,7 @@ export function TeachingExample({network,data,original,task,index,onSelect,onCha
   const id=useId(),point=data[index],changed=changedTeachingExamples(data,original),rule=teachingRule(task,point.x,point.y),comparison=teachingUpdateComparison(network,data,original,rate,point),baseline=anchor?forward(anchor,point.x,point.y).p:null;
   const score=(p:number)=>`${(p*100).toFixed(2)}%`,label=(n:number)=>n?'Teal · 1':'Orange · 0';
   return <section className="nt-teaching" aria-labelledby={`${id}-title`} data-edited={changed} data-example={index} data-before={comparison.before} data-edited-next={comparison.edited} data-original-next={comparison.unmodified}>
-    <header><div><span>CHANGE THE EVIDENCE</span><h3 id={`${id}-title`}>What would you teach it?</h3></div><strong>{changed} / 64 edited</strong></header>
+    <header><div><span>Change the evidence</span><h3 id={`${id}-title`}>What would you teach it?</h3></div><strong>{changed} / 64 edited</strong></header>
     <p>Choose a dot. Move it or change its given answer. The prediction background stays fixed until you train.</p>
     <div className="nt-teaching-workspace">
       <figure><BoundaryPlot network={network} data={data} cursor={[point.x,point.y]} onCursor={p=>onSelect(nearestTrainingExample(data,p))} title="Choose a teaching dot" cursorHint="Tap near a dot to select it. Arrow keys select the previous or next dot; the Teaching example menu selects any dot." onCursorKey={key=>{if(!['ArrowLeft','ArrowDown','ArrowRight','ArrowUp'].includes(key))return false;onSelect((index+(['ArrowLeft','ArrowDown'].includes(key)?data.length-1:1))%data.length);return true;}}/><figcaption>Tap near a dot to select it. White ring = example {index+1}. Background = current model.</figcaption></figure>

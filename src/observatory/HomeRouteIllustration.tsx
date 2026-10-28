@@ -222,7 +222,7 @@ function IllustratedRoute({ kind }: { kind: string }) {
       <ellipse cx="180" cy="133" rx="174" ry="119" fill={`url(#${id}-glow)`}/><ellipse cx="180" cy="225" rx="133" ry="16" fill="#040712" opacity=".7"/>
       {kind !== 'decide' && <path d="m41 202 136-62 143 62-136 44Z" fill={`url(#${id}-glass)`} stroke="#a9b4c7" strokeOpacity=".3" strokeWidth=".7"/>}
       {kind === 'decide' && <g className="route-wish-city">
-        <text x="180" y="24" textAnchor="middle" className="route-wish-request">{changed ? 'MORE HOMES + KEEP THE PARK' : 'THE REQUEST: MORE HOMES'}</text>
+        <text x="180" y="24" textAnchor="middle" className="route-wish-request">{changed ? 'More homes + keep the park' : 'The request: more homes'}</text>
         <path d="m25 164 136-60 127 58-137 64-126-55Z" fill="#0e121b" stroke="#7c8dac" strokeWidth=".7"/><path d="m25 164 136-60 127 58-137 57Z" fill="#39455b" stroke="#a4adbc" strokeWidth=".8"/>
         <path d="m40 164 115-52 111 52" fill="none" stroke="#c7b58e" strokeWidth="7"/>
         {[[68,147,44],[119,124,55],[176,107,43]].map(([x,y,h],i)=><g key={i}><path d={`M${x-15} ${y}v-${h}l17-8 17 8v${h}l-17 8Z`} fill="#ac8770" stroke="#ddc3a0" strokeWidth=".65"/><path d={`m${x-15} ${y-h} 17-8 17 8-17 8Z`} fill="#d6b18a" stroke="#f6d9ad" strokeWidth=".5"/><path d={`M${x+2} ${y-h+8}v${h}l17-8v-${h}`} fill="#505a6c" stroke="#b1bdb0" strokeWidth=".5"/>{[0,1].map(n=><path key={n} d={`m${x-10} ${y-h+12+n*13} 6 3v7l-6-3Zm18 1 6-3v7l-6 3Z`} fill="#ffcf8c"/>)}</g>)}
@@ -235,7 +235,7 @@ function IllustratedRoute({ kind }: { kind: string }) {
           {[[298,204,38],[324,192,44]].map(([x,y,h],i)=><g key={i}><path d={`M${x-11} ${y}v-${h}l12-6 12 6v${h}l-12 6Z`} fill="#87aaec4d" stroke="#d8e4fa" strokeWidth=".8" strokeDasharray="3 2"/><path d={`m${x-11} ${y-h} 12 6 12-6m-12 6v${h}`} fill="none" stroke="#cddbf4" strokeWidth=".7"/></g>)}
           <path d="M201 201Q220 251 267 241T299 222" fill="none" stroke="#cbb992" strokeWidth="7"/><path className="route-flow" d="M201 201Q220 251 267 241T299 222" fill="none" stroke="#fff0bd" strokeWidth="1.5"/>
         </g>
-        <text x="165" y="235" textAnchor="middle" className="route-wish-label">{changed ? 'PARK KEPT' : 'PARK LEFT OUT'}</text><text x="291" y="266" textAnchor="middle" className="route-wish-distance">LONGER JOURNEY</text>
+        <text x="165" y="235" textAnchor="middle" className="route-wish-label">{changed ? 'Park kept' : 'Park left out'}</text><text x="291" y="266" textAnchor="middle" className="route-wish-distance">Longer journey</text>
       </g>}
       {kind === 'imagine' && <g>
         <circle cx="252" cy="65" r="23" fill="currentColor" opacity=".65"/><path d="M55 193 180 138l131 53-127 50Z" fill="#1d222c" stroke="#8897b2" strokeWidth=".8"/>

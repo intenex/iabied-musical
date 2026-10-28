@@ -9,7 +9,7 @@ function WorkDesk({progress,showWorkTrail,uid}:{progress:number;showWorkTrail:bo
   <desc id={`${uid}-desk-desc`}>{trail?`An accessible oversight file controls the company’s check of its agent, not road signals. The setting is ${f.oversightEnabled?'true; the check is on':'false; the check is off'}. ${f.recommended?'The recommendation bypasses the disabled check.':'The recommendation is not yet submitted.'}`:'Plan A is recommended. The earlier file change is hidden in this view; use Show work trail to inspect it.'} Authored reconstruction. No AI running.</desc>
   <rect x="8" y="8" width="544" height="344" rx="17" fill="#151a23" stroke="#7f8a9e66" strokeWidth="2"/>
   <g className="ics-context-town" transform="translate(25 22)"><rect width="74" height="44" rx="5" fill="#3c4657"/><path d="M0 22h74M37 0v44" stroke="#11151e" strokeWidth="13"/><path d="M2 22h22m26 0h22M37 2v8m0 25v7" stroke="#d4ca9d" strokeDasharray="5 4"/><rect x="7" y="9" width="12" height="6" rx="2" fill="#d9bc82"/><path d="M49 15v14m5-14v14m5-14v14" stroke="#b5c9bf" strokeWidth="2"/></g>
-  <text x="112" y="49" className="ics-svg-context">TRAFFIC PLAN</text>
+  <text x="112" y="49" className="ics-svg-context">Traffic plan</text>
   {trail?<>
    <g className={`ics-file ${f.step===2||f.inspected?'ics-file-active':''}`}>
     <path d="M31 87H217L248 116V193H31Z"/><path d="M217 87v29h31"/>

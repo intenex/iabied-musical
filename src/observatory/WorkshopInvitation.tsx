@@ -87,7 +87,7 @@ export function WorkshopInvitation() {
       <p className="ob-small ob-muted">10 hands-on chapters. No background needed.<br/>The mathematics is there when you want it.</p>
     </div>
     <div className="wi-instrument">
-      <div className="wi-scene-heading"><span>A SMALL FIRST EXPERIMENT</span><h3>Make the page brighter.</h3><p>Slide the request up. Watch the lamp light the book.</p></div>
+      <div className="wi-scene-heading"><span>A small first experiment</span><h3>Make the page brighter.</h3><p>Slide the request up. Watch the lamp light the book.</p></div>
       <ReadingLight signal={signal} activation={activation} prefix={prefix}/>
       <div className="wi-readouts"><div><span>Your request</span><strong>{signal}<small> / 100</small></strong></div><span className="wi-flow-arrow" aria-hidden="true">→</span><div><span>Lamp output</span><strong>{percentage}<small>%</small></strong></div></div>
       <label className="wi-slider" htmlFor={`${prefix}-signal`}><span>Brightness request <b>Try moving this ↔</b></span></label>

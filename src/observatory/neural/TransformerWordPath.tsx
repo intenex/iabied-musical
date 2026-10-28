@@ -72,7 +72,7 @@ export function TransformerWordPath(props: Props) {
     <div className="wp-drawing" style={{ aspectRatio: `${w} / ${h}` }}>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Six words feed an attention mixture. The door bypass, attention write and MLP write add into one two-coordinate state. ${residual ? 'The original path is present.' : 'The original path is removed.'} ${gain === 0 ? 'The attention write is zero.' : `The largest attention share comes from ${biggest}.`}`}>
         <defs>{['original', 'attention', 'mlp', 'ink'].map(kind => <marker key={kind} id={`${id}-${kind}`} markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1 1L5.5 3.5L1 6" className={`wp-arrow-${kind}`} /></marker>)}</defs>
-        <text className="wp-drawing-label" x={narrow ? 18 : 23} y={narrow ? 10 : 13}>WORDS ALREADY IN THE CONTEXT</text>
+        <text className="wp-drawing-label" x={narrow ? 18 : 23} y={narrow ? 10 : 13}>Words already in the context</text>
         {path.routes.weights.map((weight, i) => <path key={i} className={`wp-copy-route ${source === i ? 'wp-route-inspected' : ''} ${stage === 1 ? 'wp-route-active' : ''}`} d={curve([sourceXs[i], sourceY + 23], [sourceXs[i], mix.y - 35], gather)} strokeWidth={weight * (narrow ? 12 : 19)} data-word-route={i} data-share={weight} />)}
         <path className={`wp-route wp-original-route ${!residual ? 'wp-route-removed' : ''} ${stage === 0 ? 'wp-route-active' : ''}`} d={curve(doorRoute.from, doorRoute.bend, doorRoute.to)} markerEnd={`url(#${id}-original)`} />
         <text className="wp-route-label wp-original-text" x={narrow ? 285 : 817} y={narrow ? 205 : 118} textAnchor="middle">{residual ? 'keep door' : 'removed'}</text>

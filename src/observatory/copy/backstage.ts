@@ -98,6 +98,35 @@ export const ARGUMENT_DOUBT: Record<string, string> = {
   'deception-evidence': 'no-motive', iteration: 'iterate', certainty: 'prediction', coordination: 'cant-stop', benefits: 'benefits',
 };
 
+/** The evidence room's three ways in, each from its own song (ResearchStartingPoints). */
+export const RESEARCH_QUESTIONS: Record<'work' | 'stop' | 'discover', { song: string; line: string }> = {
+  work: { song: 'sixteen-hours', line: 'a mind can choose not to look smart. Can a simple check tell when work was done badly on purpose?' },
+  stop: { song: 'point-a-stick', line: '“we’d just unplug it” assumes it lets us. See what a real test of switching AI off found.' },
+  discover: { song: 'and-yet', line: 'intelligence is the power that built everything we have. See what AI is already helping scientists find.' },
+};
+
+/** A study's own page names the song it stands behind (mirrors the songs' sources in src/site/ResearchCompanion.tsx). */
+export const STUDY_SONG: Record<string, string> = {
+  'alignment-faking': 'sixteen-hours', 'researcher-sandbagging': 'sixteen-hours', 'international-safety-2026': 'easy-call', 'ai-control': 'point-a-stick',
+  'ai-benefits-productivity': 'where-theres-life', 'scaling-monosemanticity': 'grown-not-crafted', 'circuit-tracing': 'grown-not-crafted',
+  'attention-qk': 'grown-not-crafted', 'in-context-scheming': 'go-hard', 'agentic-misalignment': 'go-hard', 'learned-optimization': 'correct-nest',
+  'goal-misgeneralization': 'ice-cream', 'emergent-misalignment': 'ice-cream', 'rlhf-preferences': 'ice-cream', 'constitutional-ai': 'correct-nest',
+  'off-switch-game': 'hopes-and-copes', 'shutdown-resistance': 'hopes-and-copes', 'sleeper-agents': 'first-try', 'anti-scheming': 'first-try',
+  'reasoning-models-monitoring': 'prompt-critical', 'evaluation-awareness': 'prompt-critical', 'weak-to-strong': 'lead-into-gold',
+  'verification-mechanisms': 'shut-it-down', 'nist-genai-profile': 'shut-it-down', 'ai-open-models': 'shut-it-down',
+};
+export const STUDY_LINE = 'one of the real studies behind the song, with what it found and what it doesn’t show.';
+
+export const RESEARCH = {
+  count: (n: number) => `${n} real studies, tests and incidents, each linked to its source`,
+  study: 'The real study behind this example',
+  open: 'Open the full study',
+  limit: 'What this study doesn’t show',
+  original: 'Read the original study',
+  toCollection: 'See all of them',
+  connections: 'How the studies connect',
+};
+
 /** The exhibits menu: Backstage's programme, over the night sky. */
 export const MENU = {
   label: 'Backstage: all exhibits',

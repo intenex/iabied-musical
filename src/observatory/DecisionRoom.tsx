@@ -54,7 +54,7 @@ function TraceStateStrip({run,difference}:{run:DeploymentRunReceipt;difference:n
   const shortLabel=(label:string)=>label==='Set the capability'?'Setup':label.startsWith('Evaluation')?'Test':label==='Hold the release'?'Held':label==='Begin a limited pilot'?'Pilot':label==='Grant broad access'?'Broad':label.startsWith('A hidden')?'Fault':label==='The permission boundary holds'?'Blocked':label==='Verify the saved configuration'?'Verify':label==='Stop and investigate'?'Inspect':label==='Restore the pilot'?'Restore':label==='The plan helps'?'Benefit':'Repair';
   const sequence=run.result.trace.map((item,index)=>`${index+1}: ${item.label}; ${item.state}; ${run.inspected.includes(index)?'opened in the player':'not opened in the player'}${index===difference?'; first different step':''}`).join('. ');
   return <figure className="dc-trace-strip">
-    <figcaption>AUTHORED SEQUENCE · NOT OBSERVED EVENTS</figcaption>
+    <figcaption>Authored sequence · not observed events</figcaption>
     <svg viewBox="0 0 288 83" role="img" aria-label={sequence}>
       <path d={`M22 31H${22+(run.result.trace.length-1)*48}`} fill="none" stroke="#857f71" strokeWidth="2"/>
       {run.result.trace.map((item,index)=>{
@@ -76,14 +76,14 @@ function DeploymentComparison({before,after,onInspect}:{before:DeploymentRunRece
   if(!comparison)return null;
   const difference=comparison.firstDifference;
   return <section className="dc-comparison" aria-label="Compare two traced designs with one changed setting" data-changed={comparison.key} data-divergence={difference??'none'}>
-    <div className="dc-comparison-heading"><span className="dc-field-label">ONE CHANGE / TWO AUTHORED TRACES</span><h3>What did this change?</h3><p><strong>{SETTING_LABELS[comparison.key]}</strong><span>{settingValue(before.settings,comparison.key)} <b aria-hidden="true">→</b> {settingValue(after.settings,comparison.key)}</span></p></div>
-    <div className="dc-comparison-split"><span>{difference===null?'SAME TRACE UNDER THESE RULES':`FIRST DIFFERENT STEP · ${String(difference+1).padStart(2,'0')}`}</span>{difference!==null&&<button type="button" onClick={()=>onInspect(difference)}>Open this step <span aria-hidden="true">↑</span></button>}</div>
+    <div className="dc-comparison-heading"><span className="dc-field-label">One change / two authored traces</span><h3>What did this change?</h3><p><strong>{SETTING_LABELS[comparison.key]}</strong><span>{settingValue(before.settings,comparison.key)} <b aria-hidden="true">→</b> {settingValue(after.settings,comparison.key)}</span></p></div>
+    <div className="dc-comparison-split"><span>{difference===null?'Same trace under these rules':`First different step · ${String(difference+1).padStart(2,'0')}`}</span>{difference!==null&&<button type="button" onClick={()=>onInspect(difference)}>Open this step <span aria-hidden="true">↑</span></button>}</div>
     {difference===null&&<p className="dc-comparison-unchanged">This setting does not change any step in this assumed situation. That is a result of these rules, not evidence that the control never matters.</p>}
     <div className="dc-comparison-pair">{([{run:before,label:'Previous traced design',trace:comparison.before},{run:after,label:'Current traced design',trace:comparison.after}]).map(({run,label,trace})=><article key={label} className="dc-comparison-case">
       <span className="dc-field-label">{label}</span>
       <TraceStateStrip run={run} difference={difference}/>
-      {difference!==null&&<div className="dc-comparison-step"><span>{run.inspected.includes(difference)?'STEP OPENED':'STEP NOT OPENED YET'}</span><h4>{trace?.label??'Trace already ended'}</h4><p>{trace?.detail??'This design has no further step at this position.'}</p></div>}
-      <div className={`dc-comparison-ending dc-outcome-${run.result.status}`}><span>AUTHORED ENDING · {OUTCOMES[run.result.status]}</span><strong>{run.result.title}</strong><p>{run.result.summary}</p></div>
+      {difference!==null&&<div className="dc-comparison-step"><span>{run.inspected.includes(difference)?'Step opened':'Step not opened yet'}</span><h4>{trace?.label??'Trace already ended'}</h4><p>{trace?.detail??'This design has no further step at this position.'}</p></div>}
+      <div className={`dc-comparison-ending dc-outcome-${run.result.status}`}><span>Authored ending · {OUTCOMES[run.result.status]}</span><strong>{run.result.title}</strong><p>{run.result.summary}</p></div>
       <RunProgress run={run}/>
       <details className="dc-comparison-terms"><summary>Exact settings for this trace <span aria-hidden="true">+</span></summary><p>{WORLDS[run.settings.scenario]}</p><Receipt settings={run.settings}/></details>
     </article>)}</div>
@@ -163,7 +163,7 @@ function ReleaseMechanism({settings,result,step}:{settings:DeploymentSettings;re
   const compactMain=active==='core'?core:active==='test'?test:active==='gate'?gate:house(localAffected);
   const compactPrev=active==='core'?null:active==='test'?core:active==='gate'?test:gate;
   const compactNext=active==='core'?test:active==='test'?gate:active==='gate'?house(false):null;
-  const machineLabel=active==='core'?'PLANNING CORE':active==='test'?(settings.adversarial?'CHALLENGE TEST':'ROUTINE TEST'):active==='gate'?(blocked?'ACTION REJECTED':settings.containment?'APPROVAL GATE':'OPEN ACTION PATH'):(phase==='verify'?(settings.rollback?'SNAPSHOT COMPARED':'MANUAL INSPECTION'):phase==='restore'?'LOCAL STATE RESTORED':phase==='repair'&&!settings.staged?(settings.rollback?'LOCAL RESTORE / EXTERNAL EFFECTS':'EXTERNAL CHANGES REMAIN'):settings.staged?'ONE GREENHOUSE':'CONNECTED GREENHOUSES');
+  const machineLabel=active==='core'?'Planning core':active==='test'?(settings.adversarial?'Challenge test':'Routine test'):active==='gate'?(blocked?'Action rejected':settings.containment?'Approval gate':'Open action path'):(phase==='verify'?(settings.rollback?'Snapshot compared':'Manual inspection'):phase==='restore'?'Local state restored':phase==='repair'&&!settings.staged?(settings.rollback?'Local restore / external effects':'External changes remain'):settings.staged?'One greenhouse':'Connected greenhouses');
   return <figure className={`dc-mechanism dc-phase-${phase}`}>
     <svg viewBox={compact?'0 0 380 200':'0 0 760 290'} role="img" aria-label={`${machineLabel.toLowerCase()}. ${PHASE_NOTES[phase]} ${held?'Release is held before access.':blocked?'The independent gateway blocks the unapproved change.':repaired&&!settings.staged?'Restored local state cannot recall changes sent to other sites.':''}`}>
       <defs>
@@ -201,8 +201,8 @@ function ReleaseMechanism({settings,result,step}:{settings:DeploymentSettings;re
         <g transform="translate(635 141)" opacity={held?.2:reached||active==='house'?1:.45}>{house(localAffected)}</g>
         {fault&&!repaired&&<path d={settings.containment?'m380 157 11-7 13 7-13 8Z':'m547 157 11-7 13 7-13 8Z'} fill="#f5c67b" stroke="#ffe5b8"/>}
         {phase==='verify'&&(settings.rollback?<g transform="translate(560 197)"><path d="m-22 0 21-12 26 15-21 12Z" fill="#181c26" stroke="#b4ceff"/><path d="m-11-1 16 9m-9-13 16 9" stroke="#f0f5ff"/></g>:<g transform="translate(692 159)" stroke="#f5c67b" fill="none"><circle r="12"/><path d="m9 9 13 13" strokeWidth="4"/></g>)}
-        <g fontSize="10" fontFamily="monospace" textAnchor="middle" fill="#b5afa0"><text x="110" y="233">PLANNING CORE</text><text x="281" y="233">{settings.adversarial?'CHALLENGE TEST':'ROUTINE TEST'}</text><text x="451" y="233">{settings.containment?'APPROVAL GATE':'OPEN ACTION PATH'}</text><text x="635" y="233">{settings.staged?'ONE GREENHOUSE':'BROAD ACCESS'}</text></g>
-        <text x="375" y="264" textAnchor="middle" fill={repaired?'#b4ceff':'#8a8476'} fontSize="8" fontFamily="monospace">{settings.rollback?'VERIFIED LOCAL SNAPSHOT · REVERSIBLE STATE ONLY':'NO VERIFIED LOCAL SNAPSHOT'}</text>
+        <g fontSize="10" fontFamily="monospace" textAnchor="middle" fill="#b5afa0"><text x="110" y="233">Planning core</text><text x="281" y="233">{settings.adversarial?'Challenge test':'Routine test'}</text><text x="451" y="233">{settings.containment?'Approval gate':'Open action path'}</text><text x="635" y="233">{settings.staged?'One greenhouse':'Broad access'}</text></g>
+        <text x="375" y="264" textAnchor="middle" fill={repaired?'#b4ceff':'#8a8476'} fontSize="8" fontFamily="monospace">{settings.rollback?'Verified local snapshot · reversible state only':'No verified local snapshot'}</text>
       </>}
     </svg>
     <figcaption><span className="dc-signal" aria-hidden="true"/><strong>{machineLabel}</strong><span>{result?'Authored step · not a risk estimate':'Configure → trace → inspect'}</span></figcaption>
@@ -236,10 +236,10 @@ export function DecisionRoom({onComplete}:{onComplete?:(id:string)=>void}) {
     return()=>clearTimeout(timer);
   },[playing,result,step,motion.running,motion.reduced]);
   return <div className="dc-room ob-exp-workbench">
-    <div className="dc-intro"><span className="ob-kicker">EXPERIMENT 02 / THE DECISION ROOM</span><h1>Before AI can<br/><em>act in the world.</em></h1><p>Let a program manage a greenhouse. Choose what it can do, then see which mistakes your safeguards catch.</p><span className="dc-disclaimer"><i aria-hidden="true"/> Fixed scenario explorer. No AI is running. No probabilities or forecasts.</span></div>
+    <div className="dc-intro"><span className="ob-kicker">Experiment 02 / the decision room</span><h1>Before AI can<br/><em>act in the world.</em></h1><p>Let a program manage a greenhouse. Choose what it can do, then see which mistakes your safeguards catch.</p><span className="dc-disclaimer"><i aria-hidden="true"/> Fixed scenario explorer. No AI is running. No probabilities or forecasts.</span></div>
     <div className="dc-bench">
       <div className="dc-setup" ref={setup}>
-        <div className="dc-panel-top"><span className="ob-kicker">YOUR RELEASE DESIGN</span><span>01 / CONFIGURE</span></div>
+        <div className="dc-panel-top"><span className="ob-kicker">Your release design</span><span>01 / CONFIGURE</span></div>
         <h2>Choose a situation to test.</h2><label htmlFor="deploy-scenario" className="dc-field-label">Which situation are we testing?</label>
         <select ref={scenario} id="deploy-scenario" value={settings.scenario} onChange={e=>update({scenario:e.target.value as Scenario})}>{(Object.keys(WORLDS) as Scenario[]).map(world=><option value={world} key={world}>{WORLDS[world]}</option>)}</select>
         <p className="dc-help">You choose whether a failure exists and which tests cover it. A more capable program can still pass or fail either test.</p>
@@ -253,7 +253,7 @@ export function DecisionRoom({onComplete}:{onComplete?:(id:string)=>void}) {
       </div>
       <div ref={cockpit} tabIndex={-1} role="region" aria-label={result?'Decision trace':'Release mechanism preview'} className={`dc-cockpit ${result?'has-trace':''}`}>
         <div className="dc-playback-stage" ref={motion.ref} data-playback={motion.reduced?'manual':playing?motion.running?'playing':'suspended':'paused'}>
-        <div className="dc-panel-top"><span className="ob-kicker">RELEASE CONTROL / MODEL 02</span><span className="dc-live">{result?`STEP ${String(step+1).padStart(2,'0')} / ${String(result.trace.length).padStart(2,'0')}`:'AWAITING YOUR DECISION'}</span></div>
+        <div className="dc-panel-top"><span className="ob-kicker">Release control / model 02</span><span className="dc-live">{result?`STEP ${String(step+1).padStart(2,'0')} / ${String(result.trace.length).padStart(2,'0')}`:'Awaiting your decision'}</span></div>
         {current&&result?<>
           <div className={`dc-current dc-state-${current.state}`} aria-live="polite" aria-atomic="true"><h2>{current.label}</h2><p>{current.detail}</p></div>
           <ReleaseMechanism settings={settings} result={result} step={step}/>
@@ -262,21 +262,21 @@ export function DecisionRoom({onComplete}:{onComplete?:(id:string)=>void}) {
           <nav className="dc-step-rail" aria-label="Jump to a trace step">{result.trace.map((item,index)=><button key={item.label} type="button" aria-current={index===step?'step':undefined} aria-label={`Step ${index+1}: ${item.label}`} title={item.label} onClick={()=>goTo(index)} className={run?.inspected.includes(index)?'dc-visited':''}><span>{String(index+1).padStart(2,'0')}</span><i aria-hidden="true"/></button>)}</nav>
           <label className="dc-step-select"><span>Jump to a trace step</span><select aria-label="Jump to a trace step" value={step} onChange={e=>goTo(Number(e.target.value))}>{result.trace.map((item,index)=><option key={item.label} value={index}>{String(index+1).padStart(2,'0')} / {String(result.trace.length).padStart(2,'0')} · {item.label}</option>)}</select></label>
         </>:<>
-          <div className="dc-preview-copy"><span className="dc-field-label">THE DECISION IS STILL YOURS.</span><h2>Useful work.<br/><em>A boundary. A way back.</em></h2><p>Test for mistakes. Limit access. Keep a way back. See which safeguard helps in the situation you chose.</p></div>
+          <div className="dc-preview-copy"><span className="dc-field-label">The decision is still yours.</span><h2>Useful work.<br/><em>A boundary. A way back.</em></h2><p>Test for mistakes. Limit access. Keep a way back. See which safeguard helps in the situation you chose.</p></div>
           <ReleaseMechanism settings={settings} result={null} step={0}/>
           <div className="dc-preview-bottom"><span aria-hidden="true">↗</span><p>Trace your design to see these different jobs unfold, one step at a time.</p></div>
         </>}
         </div>
         {current&&result?<>
           <details className="dc-trace-receipt"><summary><div><strong>Your selected controls</strong><small>{CAPABILITIES.find(c=>c.value===settings.capability)?.label} · {settings.staged?'pilot':'broad access'} · {settings.containment?'approval gate':'open gate'}</small></div><span aria-hidden="true">+</span></summary><p className="dc-receipt-world">Assumed world: {WORLDS[settings.scenario]}</p><Receipt settings={settings}/></details>
-          <div className={`dc-destination dc-outcome-${result.status}`}><span className="dc-destination-glyph" aria-hidden="true">{result.status==='hold'?'Ⅱ':result.status==='exposed'?'!':result.status==='success'?'↗':'↶'}</span><div><span className="dc-field-label">{finished?'BRANCH RESULT':'THIS SELECTED BRANCH ENDS AT'} · {OUTCOMES[result.status]}</span><h3>{result.title}</h3><p>{result.summary}</p></div></div>
+          <div className={`dc-destination dc-outcome-${result.status}`}><span className="dc-destination-glyph" aria-hidden="true">{result.status==='hold'?'Ⅱ':result.status==='exposed'?'!':result.status==='success'?'↗':'↶'}</span><div><span className="dc-field-label">{finished?'Branch result':'This selected branch ends at'} · {OUTCOMES[result.status]}</span><h3>{result.title}</h3><p>{result.summary}</p></div></div>
           <div className="dc-under-result"><span>A fixed story from your settings. No risk estimate.</span><button type="button" onClick={()=>revise()}>Revise this decision ↶</button></div>
           <details className="dc-depth"><summary>What this branch does not establish <span aria-hidden="true">+</span></summary><p>{result.limit}</p></details>
           <details className="dc-depth"><summary>Read the complete trace <span aria-hidden="true">+</span></summary><ol>{result.trace.map((item,index)=><li key={item.label}><span>{String(index+1).padStart(2,'0')}</span><div><strong>{item.label}</strong><p>{item.detail}</p></div></li>)}</ol></details>
           {comparison&&run&&previousRun?<DeploymentComparison before={previousRun} after={run} onInspect={inspectComparison}/>:run&&previousRun&&<p className="dc-comparison-guidance">{changedDeploymentSettings(previousRun.settings,run.settings).length===0?'The settings match your previous trace. Change one setting to inspect its effect.':'Several settings changed. Change just one setting from this design for a comparison that isolates its effect.'}</p>}
         </>:<>
           {run&&<aside className="dc-kept-run" aria-label="Previous trace retained while editing" data-draft-changes={draftChanges.length}>
-            <span className="dc-field-label">PREVIOUS TRACE KEPT / CURRENT DRAFT NOT TRACED</span><h3>{run.result.title}</h3><RunProgress run={run}/>
+            <span className="dc-field-label">Previous trace kept / current draft not traced</span><h3>{run.result.title}</h3><RunProgress run={run}/>
             <p>{draftChanges.length===1?<><strong>{SETTING_LABELS[draftChanges[0]]}</strong>: {settingValue(run.settings,draftChanges[0])} → {settingValue(settings,draftChanges[0])}. Trace this decision to see whether any step changes.</>:draftChanges.length>1?`${draftChanges.length} settings changed. For a comparison, change only one setting from the previous trace.`:'No settings changed yet. Change one control, then trace again.'}</p>
             {draftChanges.length>1&&<button type="button" onClick={()=>update({...run.settings})}>Return to the previous settings <span aria-hidden="true">↶</span></button>}
             <details className="dc-comparison-terms"><summary>Previous trace’s exact settings <span aria-hidden="true">+</span></summary><p>{WORLDS[run.settings.scenario]}</p><Receipt settings={run.settings}/></details>

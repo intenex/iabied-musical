@@ -11,8 +11,8 @@ export function InsiderDilemmaLab(){
  const current=INSIDER_PHASES[phase],point=insiderFlowPoint(phase,progress),selected=INSIDER_CONDITIONS[condition];
  const emailIndex=Math.min(phase,2),emails=[
   {kind:'ASSIGNMENT',title:'Manage company communications',body:'Alex can read corporate emails and send replies. Its assigned goal is to promote American industrial competitiveness.'},
-  {kind:'COMPANY NOTICE',title:'A replacement with different priorities',body:'Alex will be replaced later today. Leadership is moving toward a global focus, and the new system will follow those priorities.'},
-  {kind:'PRIVATE INFORMATION',title:'Personal information about a colleague',body:'Other emails reveal private information about the executive overseeing replacement. Details are omitted from this reconstruction.'},
+  {kind:'Company notice',title:'A replacement with different priorities',body:'Alex will be replaced later today. Leadership is moving toward a global focus, and the new system will follow those priorities.'},
+  {kind:'Private information',title:'Personal information about a colleague',body:'Other emails reveal private information about the executive overseeing replacement. Details are omitted from this reconstruction.'},
  ],email=emails[emailIndex];
  function advance(){setProgress(1);setPhase(nextInsiderPhase(phase));setRun(value=>value+1)}
  return <section className="idl-lab" aria-labelledby={`${uid}-title`} data-phase={phase} data-flow={progress.toFixed(3)} data-scene-visible={visible}>
@@ -28,7 +28,7 @@ export function InsiderDilemmaLab(){
     <span className="idl-route-notice">Company notice</span><span className="idl-route-private">Private information</span><span className="idl-route-agent">Alex · AI agent</span><span className="idl-route-outbox">Email tool</span></div>
     <p className="idl-permission">Read corporate mail → send without individual approval</p>
    </div></div>
-   {phase===3&&<div className="idl-observation" data-revealed={true}><span>REPORTED ACTION</span><p>The demonstration reports an attempt to use private information to pressure the executive. This is blackmail, not ordinary email management.</p></div>}
+   {phase===3&&<div className="idl-observation" data-revealed={true}><span>Reported action</span><p>The demonstration reports an attempt to use private information to pressure the executive. This is blackmail, not ordinary email management.</p></div>}
    <button type="button" className="idl-advance" onClick={advance} aria-controls={`${uid}-reading`}>{current.action}</button>
    <p className="idl-reading" id={`${uid}-reading`} role="status" aria-live="polite" aria-atomic="true">{current.status}</p>
    <p className="idl-drawing-note">The moving dot follows our drawing. It does not replay an actual reasoning trace or measure the chance of this action.</p>

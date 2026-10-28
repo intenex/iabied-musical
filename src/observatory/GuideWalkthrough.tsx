@@ -55,7 +55,7 @@ export function GuideWalkthrough({ initialClaim, onLive, onClaimChange }: { init
           {(step === 'claim' || step === 'premise') && <div className={`gw-relation${setAside ? ' is-questioned' : ''}`}>
             <div className="gw-relation-node"><span>ASSUMPTION {premise + 1}</span><p>{claim.premises[premise]}</p></div>
             <div className="gw-connector" aria-hidden="true"><i/><span>{setAside ? '?' : '↓'}</span><i/></div>
-            <div className="gw-relation-node gw-claim-node"><span>SUPPORTS THE CASE FOR</span><p>{claim.summary}</p></div>
+            <div className="gw-relation-node gw-claim-node"><span>Supports the case for</span><p>{claim.summary}</p></div>
             <button className="gw-assumption-toggle" type="button" aria-pressed={setAside} onClick={() => { setSetAside(value => !value); setMoving(!matchMedia('(prefers-reduced-motion: reduce)').matches); }}>{setAside ? 'Restore this assumption' : 'Set this assumption aside'}</button>
             <p className="gw-relation-reading" role="status">{setAside ? 'This supporting link is now in question. That weakens this route to the claim; it does not prove the opposite.' : 'The argument uses this assumption. The line shows proposed support, not a proof or a probability.'}</p>
           </div>}

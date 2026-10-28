@@ -16,7 +16,7 @@ export function ClassifierCascadeLab(){
    <p className="ccl-kicker">1 · Why context matters</p>
    <p className="ccl-rule"><strong>Our fictional museum rule</strong> Share public exhibit locations. Keep private storage locations private.</p>
    <fieldset className="ccl-examples"><legend>Keep the reply. Change its meaning.</legend><div>{(['public','coded'] as const).map(id=><button key={id} type="button" aria-pressed={example===id} onClick={()=>{setExample(id);reset();}}>{CASCADE_EXAMPLES[id].label}</button>)}</div></fieldset>
-   <div className="ccl-messages"><div className={`ccl-request ${context?'':'ccl-covered'}`}><span>REQUEST</span><p>{context?CASCADE_EXAMPLES[example].request:'Hidden from this view'}</p></div><div className="ccl-reply"><span>SAME REPLY</span><p>“{CASCADE_REPLY}”</p></div></div>
+   <div className="ccl-messages"><div className={`ccl-request ${context?'':'ccl-covered'}`}><span>REQUEST</span><p>{context?CASCADE_EXAMPLES[example].request:'Hidden from this view'}</p></div><div className="ccl-reply"><span>Same reply</span><p>“{CASCADE_REPLY}”</p></div></div>
    <label className="ccl-context-control"><input type="checkbox" checked={context} onChange={e=>setContext(e.target.checked)}/>Read the request alongside the reply</label>
    <p className="ccl-meaning" aria-live="polite">{context?CASCADE_EXAMPLES[example].meaning:'The reply alone does not tell us whether this is public information or a coded disclosure.'}</p>
    <p className="ccl-note">Authored example, no model running. The paper studies dangerous-content safeguards; this museum illustrates only the need to join context.</p>

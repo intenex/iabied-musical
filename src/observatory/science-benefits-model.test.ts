@@ -8,7 +8,7 @@ test('the three selected sets preserve the original aggregate observations, not 
  assert.equal(SCIENCE_TESTED,240);assert.deepEqual(SCIENCE_RACKS.map(r=>[r.id,r.hits]),[['score',40],['novelty',9],['low',0]]);
  const component=readFileSync(new URL('./ScienceBenefits.tsx',import.meta.url),'utf8');
  assert.match(component,/not randomized comparisons/);assert.match(component,/80% growth inhibition at 50 µM in LB/);assert.match(component,/no molecular identities or scores/);
- assert.match(component,/Clinical isolates are bacteria from patients/);assert.match(component,/11 JULY 2026/);assert.match(component,/Suppression is not eradication/);
+ assert.match(component,/Clinical isolates are bacteria from patients/);assert.match(component,/11 July 2026/);assert.match(component,/Suppression is not eradication/);
  assert.match(SCIENCE_RECEIPTS.patients.detail,/do not establish human safety or efficacy/);assert.match(SCIENCE_RECEIPTS.nothing.detail,/can be useful before/);
 });
 test('changing an objective preserves opened receipts; reset closes them without mutating the initial state',()=>{

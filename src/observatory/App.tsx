@@ -9,7 +9,7 @@ import { notebookText } from './notebook-model.ts';
 import { ObservatoryHome } from './ObservatoryHome.tsx';
 import { BackstageBar, ExhibitFrom, dawnFor } from './BackstageBar.tsx';
 import { RoomSkeleton } from './RoomSkeleton.tsx';
-import { BACKSTAGE, ERROR, FOOTER, exhibitAt, nameAt } from './copy/backstage.ts';
+import { BACKSTAGE, ERROR, FOOTER, STUDY_LINE, STUDY_SONG, exhibitAt, nameAt } from './copy/backstage.ts';
 import { TrailContinuation } from './TrailContinuation.tsx';
 import { PracticeReturn } from './PracticeReturn.tsx';
 import { journeyContext } from './journey-context.ts';
@@ -113,7 +113,8 @@ export function App() {
     <main ref={main} id="ob-main" tabIndex={-1} className={route.section === 'home' ? 'ob-main ob-home' : 'ob-main ob-room'}>
       <TrailContinuation route={route} compact/>
       <PracticeReturn route={route}/>
-      {exhibit && route.section !== 'home' && <ExhibitFrom exhibit={exhibit} />}
+      {exhibit && route.section !== 'home' && route.section !== 'research' && <ExhibitFrom exhibit={exhibit} />}
+      {route.section === 'research' && route.id && STUDY_SONG[route.id] && <ExhibitFrom exhibit={{ section: 'research', name: '', doing: '', song: STUDY_SONG[route.id], line: STUDY_LINE }} />}
       <RoomBoundary key={route.section === 'research' ? 'research' : `${route.section}/${route.id ?? ''}`}>
         <Suspense fallback={<RoomSkeleton route={route} />}>
           <IdlePrefetch />

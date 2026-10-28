@@ -134,7 +134,7 @@ export function CourierNeighborhood({model,progress,complete,hasRun}:Props) {
         <path className="an-kiosk-back" d="M491 343H634V426H491Z"/>
         <path className="an-kiosk-roof" d="M478 340 493 322H628l17 18Z"/>
         <path className="an-counter-sign" d="M509 332H615V355H509Z"/>
-        <text className="an-counter-title" x="562" y="349">POINT COUNTER</text>
+        <text className="an-counter-title" x="562" y="349">Point counter</text>
         <path className="an-kiosk-post" d="M490 354v74m145-74v74"/>
         <path className="an-counter-desk" d="M487 388H638V405H487Z"/>
         <path className="an-counter-front" d="M497 405H628V434H497Z"/>

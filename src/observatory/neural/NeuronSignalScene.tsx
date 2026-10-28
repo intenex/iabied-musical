@@ -70,7 +70,7 @@ export function NeuronSignalScene({values,previous,onChange}:{values:NeuronLight
   function chooseStep(next:number){manualMotion.current=true;setTrace({signature,progress:next/4,playing:false});}
   function transport(){manualMotion.current=playing;setTrace({signature,progress:progress>=1?0:progress,playing:!playing});}
   return <section className="ns-scene" ref={root} aria-label="One neuron runs this lamp" data-step={step} data-playing={playing} data-progress={progress} data-reading={daylight} data-total={now.total} data-output={now.lamp} style={{'--ns-daylight':daylight,'--ns-lamp':now.lamp} as CSSProperties}>
-    <header className="ns-intro"><div><span className="ns-eyebrow">TWO READINGS IN · ONE SETTING OUT</span><h3>One neuron runs this lamp.</h3><p>Change the daylight. Follow the numbers that set the light.</p></div><span className="ns-hand-set">Hand-set rule<br/><small>No training yet</small></span></header>
+    <header className="ns-intro"><div><span className="ns-eyebrow">Two readings in · one setting out</span><h3>One neuron runs this lamp.</h3><p>Change the daylight. Follow the numbers that set the light.</p></div><span className="ns-hand-set">Hand-set rule<br/><small>No training yet</small></span></header>
     <div className="ns-room">
       <svg viewBox="0 0 800 300" role="img" aria-label={`The room has ${percent(daylight)}% daylight. ${presence?'Someone is here':'The room is empty'}. The lamp is set to ${percent(now.lamp)}% brightness. A signal travels from the sensors through the neuron to the lamp.`}>
         <defs>
@@ -99,7 +99,7 @@ export function NeuronSignalScene({values,previous,onChange}:{values:NeuronLight
         <path d="M339 226H357Q368 226 368 206V190Q368 177 389 177" fill="none" stroke="#aabad6" strokeOpacity=".45" strokeWidth="2"/>
         <circle cx="206" cy="158" r="5" fill="#e3c98b" stroke="#0d121b" strokeWidth="2"/>
         {point&&<g className="ns-signal" opacity={playing?1:.6}><circle cx={point.x} cy={point.y} r="10" fill="#e4d38d" opacity=".2"/><circle cx={point.x} cy={point.y} r="4" fill="#ffe5a3"/></g>}
-        <text x="436" y="218" textAnchor="middle" className="ns-svg-label">THE NEURON</text>
+        <text x="436" y="218" textAnchor="middle" className="ns-svg-label">The neuron</text>
       </svg>
       <div className="ns-sensor-label"><span>Daylight reading</span><output>{percent(daylight)}<small>%</small></output></div>
       <div className="ns-presence-label">{presence?'Someone is here':'Room is empty'}<span>reading {number(presence)}</span></div>

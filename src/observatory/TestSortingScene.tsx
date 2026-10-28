@@ -71,7 +71,7 @@ export function TestSortingScene({ id, current, previous, changedClue, sequence,
             <path d="M37 118h50m-50 6h34" stroke="#8a97ae" strokeWidth="2" opacity=".65"/>
             <circle cx="103" cy="122" r="3" fill="#bbc6da"/>
           </g>
-          <text className="tss-machine-label" x="73" y="24" textAnchor="middle">{rule === 'shape' ? 'STAMP ONLY' : 'WRAPPER ONLY'}</text>
+          <text className="tss-machine-label" x="73" y="24" textAnchor="middle">{rule === 'shape' ? 'Stamp only' : 'Wrapper only'}</text>
           {[{ x: 254, accepts: true, label: 'Accept' }, { x: 422, accepts: false, label: 'Reject' }].map(shelf => <g key={shelf.label} className="tss-shelf" data-selected={accept === shelf.accepts} data-accept={shelf.accepts}>
             <path d={`M${shelf.x - 55} 130l10-9h101l-10 9Z`} fill={`url(#${laneId}-shelf)`} stroke="#b1c0b0" strokeOpacity=".35"/>
             <path className="tss-shelf-edge" d={`M${shelf.x - 55} 130h101v12h-101Z`} strokeWidth="1"/>

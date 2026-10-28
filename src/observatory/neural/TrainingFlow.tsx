@@ -29,7 +29,7 @@ export function TrainingFlow({network,point,selected,onSelect,scale,prediction,p
   function follow(){onFollow();if(running){setRunning(false);return;}if(matchMedia('(prefers-reduced-motion: reduce)').matches){setStage(s=>(s+1)%4);return;}setStage(0);setRunning(true);}
   return <div className="nt-flow" ref={root} data-stage={stage} data-running={running} data-total={trace.logit} data-probability={trace.p} aria-labelledby={`${id}-title`}>
     <div className="nt-flow-heading"><h4 id={`${id}-title`}>One input, every route</h4><button type="button" onClick={follow} aria-label={running?'Pause signal walkthrough':'Follow the signal through this network'}>{running?'Ⅱ Pause signal':'Follow signal →'}</button></div>
-    <div className="nt-flow-stage" aria-live="polite"><span>{stage<0?'Select any piece to follow its route.':`${stage+1} / 4 · ${stages[stage]}`}</span><span>{playing?'LIVE WEIGHTS':'ACTUAL WEIGHTS'}</span></div>
+    <div className="nt-flow-stage" aria-live="polite"><span>{stage<0?'Select any piece to follow its route.':`${stage+1} / 4 · ${stages[stage]}`}</span><span>{playing?'Live weights':'Actual weights'}</span></div>
     <div className="nt-flow-graph">
       <svg className="nt-flow-wires" viewBox="0 0 332 300" preserveAspectRatio="none" aria-hidden="true">
         {trace.pieces.map((p,j)=><g key={j} data-selected={j===selected} className="nt-flow-input-wires">{p.weights.map((w,k)=><path key={k} d={`M43 ${k?199:103} C58 ${k?199:103} 58 ${row(j)} 73 ${row(j)}`} fill="none" stroke={ink(w)} strokeWidth={Math.min(4,.6+Math.abs(w)*.75)} strokeDasharray={w<0?'3 3':undefined}/>)}</g>)}
