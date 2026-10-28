@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Render films' clean cuts (no burned-in read-along lyrics: ?lyrics=0) in both aspects and package them as
 # HLS, for lyrics drawn live in any language (public/lyrics/README.md, docs/progress/i18n.md).
-#   bash tools/i18n/clean.sh <song-id> [<song-id> ...]      (env: BASE=http://127.0.0.1:5260 WORKERS=2 REV=r1)
+#   bash tools/i18n/clean.sh <song-id> [<song-id> ...]      (env: BASE=http://127.0.0.1:5260 WORKERS=2 REV=r1 SPP=)
+# Render with the film's own release settings, so the clean cut matches its release frame for frame: most films
+# release at the sections' own sample counts (no SPP); No. 02 And Yet releases with SPP=3 (its EDIT.md). SPP=3 on
+# No. 03 takes over 40 s a frame in its second chorus.
 # Needs a server for this tree at $BASE that never reloads its pages (a source edit under a plain dev server
 # reloads the render's pages and kills it): tools/i18n/vite.norld.config.ts, see docs/progress/i18n.md.
 # About 11 min per film-aspect at 1080p (spp=3), plus packaging.
@@ -23,7 +26,7 @@ for id in "$@"; do
     [ -f "$out" ] && { echo "have $out"; continue; }
     echo "== $id ($video) $wh: $(date +%H:%M)"
     npx tsx render/render.ts --video "$video" --workers "$WORKERS" --w "${wh%x*}" --h "${wh#*x}" --base "$BASE" \
-      --crf 20 --maxrate 16M --q '&lyrics=0&spp=3' --audio "public/audio/$id.m4a" --out "$out"
+      --crf 20 --maxrate 16M --q "&lyrics=0${SPP:+&spp=$SPP}" --audio "public/audio/$id.m4a" --out "$out"
   done
   echo "== $id: HLS $(date +%H:%M)"
   rm -rf "out/i18n/films/$id/$REV"
