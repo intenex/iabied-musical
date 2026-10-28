@@ -5,7 +5,7 @@ import { go, useRoute, useWatched } from './state.ts';
 import { ShowView } from './Show.tsx';
 import { ActPage, Constellation, DoubtPicker, Theater } from './views.tsx';
 import { ResearchCompanion } from './ResearchCompanion.tsx';
-import { MainLanding } from './MainLanding.tsx';
+import { Home } from './home/Home.tsx';
 
 export function App() {
   const route = useRoute();
@@ -43,7 +43,7 @@ export function App() {
           </nav>
           <ResearchCompanion songId={route.view === 'theater' ? route.song : undefined} showContext={route.view === 'show'} placement="header" />
         </header>
-        {route.view === 'curtain' && <MainLanding />}
+        {route.view === 'curtain' && <Home />}
         {route.view === 'doubt' && (
           <DoubtPicker
             onOwn={(text) => {
