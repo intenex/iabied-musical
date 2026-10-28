@@ -3,8 +3,9 @@
  * it needs is rendered from those pages (render/render.ts reloads a film for every call, which dominates
  * the cost of 2–5 s plates).
  *   npx tsx tools/trailer/plates.ts jobs.json [--base http://127.0.0.1:5240] [--pages 3] [--frame-timeout 120]
- * jobs.json: [{ video, w, h, from, frames, step?, out }]   frame k is the film at from + k * (step ?? 1/30)
- * (step < 1/30 is true slow motion). Writes each `out` as H.264 (CRF 12, 30 fps). Uses Chrome for Testing.
+ * jobs.json: [{ video, w, h, from, frames, step?, q?, out }]   frame k is the film at from + k * (step ?? 1/30)
+ * (step < 1/30 is true slow motion); q adds to the studio URL (e.g. '&hud=0' for a picture-only plate).
+ * Writes each `out` as H.264 (CRF 12, 30 fps). Uses Chrome for Testing.
  * Each page gets its own browser, so a hung GPU takes down only its own lane: a frame with no answer in
  * --frame-timeout seconds restarts that lane's browser, which reloads the film and carries on from the same
  * frame (up to 4 restarts a frame).
@@ -15,7 +16,7 @@ import { dirname } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { grab, launch, openRenderPage } from '../../render/browser.ts';
 
-type Job = { video: string; w: number; h: number; from: number; frames: number; step?: number; out: string };
+type Job = { video: string; w: number; h: number; from: number; frames: number; step?: number; q?: string; out: string };
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const jobs: Job[] = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const base = arg('--base', 'http://127.0.0.1:5240');
@@ -34,11 +35,11 @@ function within<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
 class Lane {
   private browser?: Browser;
   private page?: Page;
-  constructor(readonly video: string, readonly w: number, readonly h: number) {}
+  constructor(readonly video: string, readonly w: number, readonly h: number, readonly q = '') {}
 
   private async open() {
     this.browser = await within(launch(), 60_000, 'launch');
-    this.page = (await within(openRenderPage(this.browser, base, this.video, this.w, this.h, extra, true), 600_000, 'film load')).page;
+    this.page = (await within(openRenderPage(this.browser, base, this.video, this.w, this.h, extra + this.q, true), 600_000, 'film load')).page;
   }
 
   async close() {
@@ -63,7 +64,7 @@ class Lane {
 
 const groups = new Map<string, Job[]>();
 for (const j of jobs) {
-  const k = `${j.video}|${j.w}x${j.h}`;
+  const k = `${j.video}|${j.w}x${j.h}|${j.q ?? ''}`;
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k)!.push(j);
 }
@@ -78,7 +79,7 @@ for (const [k, list] of groups) {
   const queues: Job[][] = Array.from({ length: n }, () => []);
   list.forEach((j, i) => queues[i % n].push(j));
   await Promise.all(queues.map(async (q) => {
-    const lane = new Lane(video, w, h);
+    const lane = new Lane(video, w, h, list[0].q);
     try {
       for (const j of q) {
         mkdirSync(dirname(j.out), { recursive: true });
