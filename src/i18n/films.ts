@@ -11,12 +11,26 @@ const BASE = (import.meta.env.VITE_CLEAN_FILMS_BASE as string | undefined)?.repl
 const ONLY = (import.meta.env.VITE_CLEAN_FILMS as string | undefined)?.split(',').map((s) => s.trim()).filter(Boolean);
 const REV = (import.meta.env.VITE_CLEAN_FILMS_REV as string | undefined) ?? 'r1';
 
+/**
+ * Production: the Cloudflare Pages project iabied-clean, deployed whole from out/i18n/films. A song plays in other
+ * languages once its clean cut is deployed there and listed here (song id -> rev); the rest play in English only.
+ */
+const CLEAN_SITE = 'https://iabied-clean.pages.dev';
+const CLEAN_LIVE: Record<string, string> = {
+  'grown-not-crafted': 'r1',
+  'shut-it-down': 'r1',
+};
+
 export function cleanFilm(song: Pick<Song, 'id' | 'film'>): Film | null {
   if (BASE && song.film && (!ONLY?.length || ONLY.includes(song.id))) {
     const at = `${BASE}/${song.id}/${REV}`;
     return { landscape: `${at}/landscape/master.m3u8`, portrait: `${at}/portrait/master.m3u8`, score: song.film.score };
   }
   if (song.film?.clean) return { landscape: song.film.clean.landscape, portrait: song.film.clean.portrait, score: song.film.score };
+  if (song.film && CLEAN_LIVE[song.id]) {
+    const at = `${CLEAN_SITE}/${song.id}/${CLEAN_LIVE[song.id]}`;
+    return { landscape: `${at}/landscape/master.m3u8`, portrait: `${at}/portrait/master.m3u8`, score: song.film.score };
+  }
   return null;
 }
 
