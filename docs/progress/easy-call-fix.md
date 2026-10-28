@@ -1,0 +1,83 @@
+# No. 01 "Easy Call": the user's three notes of 2026-10-29 (labels, the glass, the ice melt)
+
+Film: `src/cinema/songs/easy/` (video `easy-3d`, edit map `EDIT.md`, words `copy.ts`). Worktree
+`~/code/iabied-musical/out/wt-easyfix`, branch `film-easy-call-fix` (cut from main f48cbdce). Dev server for renders:
+the no-reload one, from the worktree, on **:5296** (:5281 and :5282 belong to another agent's `wt-labels` trees):
+`npx vite --config tools/i18n/vite.norld.config.ts --port 5296 --strictPort --host 127.0.0.1` (restart it after
+every code edit: it never reloads). Evidence (gitignored): `~/code/iabied-musical/out/easyfix/{before,after}/`.
+
+The notes, in the user's words:
+1. **Labels:** "Remove the labels for the streetlight and school and Ferris wheel. It's totally pointless ... I genuinely
+   cannot understand why the streetlight, school and Ferris wheel were labeled; they're totally irrelevant and everyone
+   knows what they are." Then review every other label and caption with the same standard.
+2. **The glass:** "The glass should shatter in the end as it falls, perfectly in the animation." (ch3's fall,
+   ~185.7-189.6 s, after the board with MELTED.)
+3. **The ice melt:** "When the ice melts in the 'Normality always ends' screen it unnaturally sticks a bit as it melts
+   halfway through, where it doesn't melt evenly and the middle is preserved a bit. Fix that and make it all perfect."
+
+## RESUME HERE
+
+- [x] 1. Labels: removed the pointless ones (list below); copy.ts, the section files and EDIT.md updated.
+- [ ] 2. The melt: one even melt with no stall and no preserved middle (break.ts, heroes/ice.ts CITY).
+- [ ] 3. The shatter: ch3's glass lands on "fall" and shatters (ch-fall*.ts).
+- [ ] 4. Release: full renders both aspects from this worktree, HLS `out/films-site/easy-call/r5`, catalog URLs to r5
+      on this branch (no deploy), the clean cut `out/i18n/films/easy-call/r2`.
+
+Next step: the melt (break.ts `meltAt`, heroes/ice.ts CITY `iceUnit` and the sliver).
+
+## What was found (before)
+
+- **The melt** (break.ts `meltAt`, heroes/ice.ts `iceUnit` CITY): `meltAt` was a sum of three separately eased ramps
+  (0.18 + 0.45 + 0.37), so its rate fell to ~0.05/s around the second "ends" (179.1-179.5 s) and climbed again: the
+  stall. And from melt 0.82 a fixed slab, the "sliver" (`uSliver`), stood at the height of the rooftops while the
+  block melted down around and below it: a lid of ice floating over the town (180.0-180.9 s), which then vanished in
+  one frame at melt 0.99 (`ice: m < 0.99`), before the last "ends". Before frames: `out/easyfix/before/break-{l,p}/`.
+- **The fall** (ch3, ch-fall.ts `variantOf` 2): the glass decelerates to a stop an inch above the floor on "fall"
+  (smoothstep descent), the water tongue already reaching the floor with no splash, and the shot cuts at 189.56.
+  Before frames: `out/easyfix/before/fall3-{l,p}/`.
+
+## The label review (2026-10-29)
+
+The standard (the user's): keep what a lay viewer needs (numbers that matter, the board's words, verdicts, real-event
+context, what an analogy stands for); remove labels that name obvious objects or add nothing.
+
+**Removed**
+| where | label | why |
+|---|---|---|
+| break (175.5-178.0) | SCHOOL, FERRIS WHEEL, STREETLIGHT | the user's note: everyone knows what they are |
+| break | ORDINARY LIFE · FROZEN AS IT IS | the NORMALITY gauge already says what the town is |
+| break (181.2-) | LIGHTS: ON | the town's lights are plainly on; the HARD CALL chip carries the point |
+| v2 flyer (86.5-87.4) | ELEVATOR, TWIN PROPELLERS, RUDDERS | the Flyer's parts don't matter to the forecast |
+| v1 G (28.6-30.4) | BALL #nn · ? (three tags) | every ball already prints its "?" |
+| v1 B (19.7) | STORM | only repeated the sung "storm" |
+| pre1/pre2 dive | GRADIENT ↓ DOWNHILL | only repeated the sung "downhill", in jargon |
+| pre2 map (100.4-) | FLOW RULE · GRADIENT DESCENT / x ← x − η∇h | a formula and a term no lay viewer can use in two seconds |
+
+**Kept** (each passes the standard)
+| where | label | why |
+|---|---|---|
+| everywhere | the slates (No. 01 · EASY CALL · …) and the faint timecode | which film and section this is (people land on any song); film-UI texture, not object labels |
+| intro | DEPARTURES · THE FUTURE, every board row, DEPARTS/STATUS words | the departures board is the film's device |
+| intro | FORECAST: 1000 YRS · a famous forecast · 1901 | real-event context for the riffling 1000 YRS |
+| all | every EASY CALL / HARD CALL / NO chip and its reason line | the song's argument, line by line |
+| v1 A | PLATE I · THE ICE CUBE, PLATE II · THE TICKET | titles for the book's two parables, not tags on objects |
+| v1 A | ICE 0 °C · 10 g, WATER 80 °C · STEAMING | the temperatures set up the 74 °C endpoint |
+| v1 B | ZOOM ×100,000,000 · FIELD 3 nm; ≈ 3.3 × 10²³ molecules, ~10¹³ collisions | why one molecule is unpredictable: scale and numbers |
+| v1 B | H₂O #4,812,337 · PREDICTED PATHS 40 · FAILED k / 40 | the hard call made visible |
+| v1 D | THERMAL VIEW / NAKED EYE, the TEMPERATURE graph, ONE TEMPERATURE · 74 °C | the easy call made visible (numbers that matter) |
+| v1 F | the whim tags (BIRTHDAY, LUCKY, …), NUMBER-PICKING METHOD · ANY | the book's "whatever whims you use", with wit |
+| v1 G | THE DRAW · 69 BALLS · EACH ONE ? | the count behind the odds |
+| v1 H | P(JACKPOT) 1 in 292,201,338 = 0.00000034 % | the number that makes it an easy call |
+| pre1 | ROUTE A ? …, ROUTE FORECAST · CONFIDENCE, DROP 0001 · ROUTE computing… | the forecaster's guesses that fail (the hard call) |
+| pre1 | THE SEA · every path ends here; PATHS TRACED / END IN THE SEA (100%) | the misty flat is the destination, and every path ends there |
+| pre1/pre2 | ELEVATION n m | counts down to 0 m, the sea, on "know" |
+| pre2 | the route names, NEXT BREAKTHROUGH, SUPERINTELLIGENCE · EVERY ROUTE ENDS HERE, AI ROADMAP | what the rivers and the sea stand for |
+| fall | IMPACT: CERTAIN · TIME: — · WHEN DOES NOT MATTER; LOWEST POINT ABOVE FLOOR | the line's meaning (the outcome is certain, the time isn't) |
+| planet | COULD BUILD IT · SITES; ANY LAB / ANY COUNTRY / …; IT · SUPERINTELLIGENCE; EVERYONE ≈ 8.2 BILLION; PROJECTION · IF BUILT; BUILDERS INCLUDED; EVERYONE · EVERYWHERE; NOT BUILT | who "anyone" is, what "it" is, who "everyone" is, and that it hasn't happened |
+| v2 | 1901 · KILL DEVIL HILLS; 1901 GLIDER · lift ⅓; WILBUR; the gauge; 17 DEC 1903 …; ACTUAL: 2 YEARS … | real-event context for the Wright brothers' forecast |
+| v2 | AI CAPABILITY JUMPS …, the milestones and cards, WHEN: ??? | real AI jumps that no one called on time |
+| v2 | IF PHYSICS ALLOWS IT · CALLED IN ADVANCE, the blueprints, EXISTENCE PROOF · 1.4 KG | the book's existence-proof argument |
+| v2 | RACKS ONLINE n / 530 | says the blocks filling the brain are computers coming online (the brain → datacenter) |
+| bridge | the page counter, the deep-time ruler, O₂ · NEW WASTE GAS, OLD LIFE · POISONED, FIRST LAND PLANTS, FIRST FARMS → TOWNS → CITIES, THE CITY · OUTGROWN, A MIND · WIRING ITSELF | real-event context and the acceleration the bridge is about |
+| break | NORMALITY n % | what the town in the ice stands for |
+| outro | STATUS · NOT BUILT · LIGHTS ON · EVERY CONTINENT; the end card | the lights = everyone still here; the film's title |

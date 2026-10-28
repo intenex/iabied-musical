@@ -1074,12 +1074,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     mono(c, 34, 300);
     c.fillStyle = HUD.bone;
     c.fillText(PRE.dive.metres(elev.toLocaleString('en-US')), M, B);
-    mono(c, 12, 500);
-    c.fillStyle = HUD.blue;
-    c.fillText(PRE.dive.gradient, M + 250, B - 34);
-    mono(c, 34, 300);
-    c.fillStyle = HUD.bone;
-    c.fillText(PRE.dive.downhill, M + 250, B);
+    // (no GRADIENT ↓ DOWNHILL readout: it only repeated the sung "downhill"; label review, 2026-10-29)
     c.restore();
   }
 
@@ -1126,18 +1121,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       c.fillText(r.name, bx + 6, ly + 3);
       c.restore();
     });
-    // the quiet nod: the streams move by gradient descent, the same rule that grows the minds
-    const a = smooth(seg(t, T.cMap, T.cMap + 0.4)) * A;
-    c.save();
-    c.globalAlpha = a * 0.85;
-    c.textAlign = 'right';
-    mono(c, 11, 500);
-    c.fillStyle = HUD.blue;
-    c.fillText(PRE.flowRule.label, cin.W - M, B - 16);
-    mono(c, 11, 400);
-    c.fillStyle = HUD.dim;
-    c.fillText(PRE.flowRule.sub, cin.W - M, B + 4);
-    c.restore();
+    // (no FLOW RULE · GRADIENT DESCENT caption: jargon and a formula a lay viewer can't use; label review, 2026-10-29)
   }
 }
 

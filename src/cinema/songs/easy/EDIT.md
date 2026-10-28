@@ -68,11 +68,11 @@ Times are seconds in the aligned take (landscape and portrait share them). "Key 
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
 | 16.30–18.31 | A drop | the cube falls into steaming water (short shutter), PLATE I, ICE / WATER tags; splash on "water" (17.64) | "Drop an ice cube in the water" | `v1-ice.ts` `poseIce()` (shot A camera), `hudDrop()` | `V1.plateI`, `dropTags` | `v1.ts` `CUT_FLASH`, `FLASH_OUT`; `v1-ice.ts` `ICE_S`, `FALL_V`, `AIM_FLOOR_SOFT`; `shutter` 0.2 |
-| 18.31–22.34 | B molecules | dive into the swarm; the count; STORM on "storm"; one molecule locked on "single", 40 predicted paths fail; HARD CALL on "goes" (21.82) | "Every molecule's a storm" / "Couldn't tell you where a single one goes" | `v1-molecules.ts` `poseMolecules()`, `camB()`, `hudMolecules()` | `V1.zoom`, `count`, `storm`, `lock`, `pathChip`, `facts` | `N_MOL`, `GUST_CAM_ATTACK`, `GUST_CAM_TAU` (the camera's zoom on "storm"), `GUST_FRONT`, `GUST_FLOW` (the swarm's own gust: streaks that build and fade); `v1.ts` `GUST_LOOK` (24 samples and a shorter shutter while it blows) |
+| 18.31–22.34 | B molecules | dive into the swarm; the count; the swarm gusts on "storm"; one molecule locked on "single", 40 predicted paths fail; HARD CALL on "goes" (21.82) | "Every molecule's a storm" / "Couldn't tell you where a single one goes" | `v1-molecules.ts` `poseMolecules()`, `camB()`, `hudMolecules()` | `V1.zoom`, `count`, `lock`, `pathChip`, `facts` | `N_MOL`, `GUST_CAM_ATTACK`, `GUST_CAM_TAU` (the camera's zoom on "storm"), `GUST_FRONT`, `GUST_FLOW` (the swarm's own gust: streaks that build and fade); `v1.ts` `GUST_LOOK` (24 samples and a shorter shutter while it blows) |
 | 22.34–24.36 | D melt | time-lapse melt; THERMAL VIEW beside NAKED EYE; the graph meets at 74 °C on "warm"; EASY CALL (23.84) | "I can tell you it gets warm" | `v1-ice.ts` `camD()`, `hudThermFrame()`, `hudMelt()`, `temps()` | `V1.thermFrame`, `graph`, `meltChip`, `facts` | `MELT_FROM`, `MELT_DONE_AFTER_WARM` |
 | 24.36–26.37 | E prints | the terminal prints the ticket, one number per word; PLATE II | "Buy a ticket for the lottery" | `v1-lottery.ts` `poseLottery('E')`, `feedAt()` | `V1.plateII`, `ticket` | `CURL`, `SLOT`, `E_CAM_WIN`, `E_CAM_TAPS` (the camera follows the paper smoothed over this window) |
 | 26.37–28.39 | F wish | five numbers circled with whim tags; a star glints on "wish" (27.74) | "Pick your numbers, make a wish" | `poseLottery('F')`, `hudLottery()` | `V1.whims`, `method` | `v1.ts` `F_LYRIC` (16:9: the lyric beside the ticket); `v1-lottery.ts` `FEED_TAIL` (the ticket's tail feeds out slowly) |
-| 28.39–30.40 | G drum | 69 "?" balls tumbling; HARD CALL on "say" (29.86) | "Couldn't tell you what the balls will say" | `poseLottery('G')`, `hudLottery()` | `V1.draw`, `ballTag`, `ballMark`, `drawChip` | none |
+| 28.39–30.40 | G drum | 69 "?" balls tumbling; HARD CALL on "say" (29.86) | "Couldn't tell you what the balls will say" | `poseLottery('G')`, `hudLottery()` | `V1.draw`, `ballMark`, `drawChip` | none |
 | 30.40–32.41 | H stamp | the stamp slams WILL NOT WIN on "this" (31.38); odds; EASY CALL | "I can tell you this:" | `poseLottery('H')`, `hudLottery()` | `V1.stamp`, `odds`, `ticketChip` | `STAMP_SLAM_LEAD`, `STAMP_DROP`, `STAMP_SQUASH`, `STAMP_GONE`, `TICKET_CHIP_AFTER`, `ODDS_IN`, `STAMP_PUSH` |
 
 ### Pre-chorus 1 · the watershed by dawn (`pre.ts`, `ctx.id` 'pre1')
@@ -110,7 +110,7 @@ Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NI
 | 78.38–80.45 | glider | dusk dunes; the 1901 glider nose-down; WILBUR on the skyline on "Wilbur" (79.50) | "Nineteen-oh-one, Wilbur Wright" | `pose()` 'glider', `duskLook()`, `hudDraw()` | `V2.stamp1901`, `glider`, `wilbur` | `CUT_LEAD.tape` |
 | 80.45–82.36 | tape | a typed strip: FROM WILBUR · TO ORVILLE — (SIGH) | "Told his brother with a sigh" | `pose()` 'tape'; `v2-paper.ts` `tapeTexture()` | `V2.tape` | `CUT_LEAD.quote` |
 | 82.36–86.46 | quote | "Man won't fly for a thousand years" rises word by word in the sky; the gauge swings to 1000 on "thousand" | the quote | `pose()` 'quote', `gauge()` | `V2.quote`, `gauge` | `CUT_LEAD.flyer` |
-| 86.46–88.47 | flyer | 17 Dec 1903; the Flyer lifts off its rail; 1000 YEARS struck, a blue 2 on "sky" (87.92) | "Nineteen-oh-three, they're in the sky" | `pose()` 'flyer', `flyerState()`, `morningLook()`, `gauge()` | `V2.stamp1903`, `correction`, `parts` | `CUT_LEAD.corridor` |
+| 86.46–88.47 | flyer | 17 Dec 1903; the Flyer lifts off its rail; 1000 YEARS struck, a blue 2 on "sky" (87.92) | "Nineteen-oh-three, they're in the sky" | `pose()` 'flyer', `flyerState()`, `morningLook()`, `gauge()` | `V2.stamp1903`, `correction` | `CUT_LEAD.corridor` |
 | 88.47–92.17 | corridor | the wall of wrong forecasts; an AI jump flares per word; the line runs into fog; HARD CALL on "fog" (90.82) | "Nobody ever calls the when" / "The when is fog, it always was" | `pose()` 'corridor' | `V2.corridorTitle`, `milestones`, `floorYears`, `cards`, `card`, `whenChip` | `CUT_LEAD.prints`, `CORR_CAM_WIN`, `CORR_CAM_TAPS` (the track's word-keyed stops, smoothed) |
 | 92.17–94.41 | prints | blueprints dealt (flight, nuclear, moon, brain), stamped CALLED IN ADVANCE; EXISTENCE PROOF on "possible" | "But if physics says it's possible" | `pose()` 'prints'; `v2-paper.ts` `blueprintTexture()` | `V2.printsTitle`, `printStamp`, `blueprints`, `proof` | `CUT_LEAD.build` |
 | 94.41–96.36 | build | the brain's lines rise into a datacenter; RACKS ONLINE; EASY CALL slams on "does" (95.94) | "Somebody builds it. Somebody does." | `pose()` 'build'; `v2-build.ts` | `V2.racks`, `buildChip` | `BUILD_CHIP_LEAD`, `GRADE` |
@@ -121,7 +121,7 @@ Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NI
 |---|---|---|---|---|
 | 96.36–98.66 | ridge | NEXT BREAKTHROUGH falls; the route names fan into the fog; HARD CALL · WHICH ROUTE: ??? on "path" (98.18) | "I can't see the path" | `PRE.routes`, `dropTag.pre2`, `routeChip.pre2` |
 | 98.66–100.38 | crane | six labelled routes, one basin: SUPERINTELLIGENCE (3D type) on "go" (99.96); EASY CALL · DESTINATION: SAME | "But I know where the paths all go" | `PRE.basin`, `tally.pre2`, `destChip.pre2` |
-| 100.38–102.54 | map | the AI ROADMAP · WHEN: TBD, stamped NOT REQUIRED on "map" (102.16); FLOW RULE · GRADIENT DESCENT | "You don't need a map" | `PRE.roadmap`, `flowRule` |
+| 100.38–102.54 | map | the AI ROADMAP · WHEN: TBD, stamped NOT REQUIRED on "map" (102.16) | "You don't need a map" | `PRE.roadmap` |
 | 102.54–105.92 | dive | dive into the basin's light; whiteout on "know" (104.40) | "When every road runs downhill, you know" | `PRE.dive` |
 
 The functions and constants are the same as pre1. Night-only code branches on `W.night`.
@@ -166,9 +166,9 @@ There is no tag: "know" runs straight into the bridge.
 
 | time | shot | on screen | lyric | copy.ts | key constants |
 |---|---|---|---|---|---|
-| 173.70–177.90 | one slow orbit | the ice cube with a frozen town inside; NORMALITY gauge; EASY CALL · NORMALITY: ALWAYS ENDS on "ends" (175.08); survey tags | "Normality always ends" | `BREAK.normality`, `endsChip`, `tags`, `survey` | `FB`, `OPEN_LEAD`, `ENDS_CHIP_AFTER` |
+| 173.70–177.90 | one slow orbit | the ice cube with a frozen town inside; NORMALITY gauge; EASY CALL · NORMALITY: ALWAYS ENDS on "ends" (175.08); no labels on the town | "Normality always ends" | `BREAK.normality`, `endsChip` | `FB`, `OPEN_LEAD`, `ENDS_CHIP_AFTER` |
 | 177.90–179.64 | (same) | the cube smaller, water running, a streetlight flickers | "Normality always ends" | none | `meltAt()` |
-| 179.64–181.48 | (same) | the last ice slides off on "ends" (181.16); LIGHTS: ON; HARD CALL · WHAT COMES NEXT: NOT WRITTEN on "always" (180.13) | "(It always ends)" | `BREAK.lightsOn`, `nextChip` | `END_LEAD`, `GRADE` |
+| 179.64–181.48 | (same) | the last ice slides off on "ends" (181.16); HARD CALL · WHAT COMES NEXT: NOT WRITTEN on "always" (180.13) | "(It always ends)" | `BREAK.nextChip` | `END_LEAD`, `GRADE` |
 
 The camera and ice are posed in `update()`, the HUD in `hud()`.
 
@@ -201,6 +201,14 @@ Edit, save (the dev server hot-reloads), then re-render the moment at both aspec
 2. Board strings (marked BOARD n) must fit their cell count and use only the flap drum's characters (see Gotchas). Pad with spaces to centre the header or sub-header.
 3. Chips: `sub` is the reason line. The label (EASY CALL / HARD CALL / NO) is `SHARED.chip`, or a chip's own `label`. A chip grows with its text, and beside the board it is dropped if it doesn't fit the clean space.
 4. Text marked SETUP is drawn into a texture or built as 3D type. Reload the page before you judge it.
+
+**Add or remove a label (the user's standard, 2026-10-29).** A label earns its place only if it tells a lay viewer something they need: a number that matters, the board's words, a verdict chip, real-event context, or what an analogy stands for. Never label an object everyone can see for themselves, and never repeat the sung word. The review of 2026-10-29 removed, film-wide:
+- the town's tags in the breakdown (SCHOOL, FERRIS WHEEL, STREETLIGHT), its ORDINARY LIFE · FROZEN AS IT IS line and LIGHTS: ON (break.ts);
+- the Flyer's part tags ELEVATOR, TWIN PROPELLERS, RUDDERS (v2.ts, shot flyer);
+- the BALL #nn · ? tags in the drum (v1-lottery.ts, shot G) and the STORM flash on "storm" (v1-molecules.ts, shot B);
+- the dive's GRADIENT ↓ DOWNHILL readout (pre.ts) and pre2's FLOW RULE · GRADIENT DESCENT formula (pre.ts).
+
+Each spot keeps a one-line comment in its section file and in copy.ts, so nobody adds it back by accident. Everything else on screen passed the review; the list with reasons is in docs/progress/easy-call-fix.md.
 
 **Retime a hit relative to a word.**
 1. Find the shot in the table, then its constant at the top of the file. For example:
@@ -317,7 +325,7 @@ One worked moment per section. Pass these times to `--at` (comma-separated is fi
 | pre2 | `98.2,100.0,102.2` | WHICH ROUTE: ???; the SUPERINTELLIGENCE basin; the AI ROADMAP |
 | ch2 | `107.2,112.0,119.4,121.6,127.5` | the builder rows; the top-down fall; WHEN; SAME DESTINATION; the lights out over Asia |
 | bridge | `139.0,141.5,143.98,149.3,157.2,163.0,169.5,170.3` | the cover; the shore and O₂; stamp ①; the green wave; the barley; the blank page; the mind outgrowing the city; UNFINISHED |
-| break | `175.2,177.0,180.2,181.3` | NORMALITY: ALWAYS ENDS; the survey tags; WHAT COMES NEXT; LIGHTS: ON |
+| break | `175.2,177.0,180.2,181.3` | NORMALITY: ALWAYS ENDS; the town, unlabelled; WHAT COMES NEXT; the town bare, lights on |
 | ch3 | `183.0,198.9,202.6,204.7,205.3,206.3,211.5,215.0` | the push; the spell-out; NOT BUILT on the planet; STATUS → NOT BUILT; STILL OURS; NOW; the widest board; the collapse |
 | outro | `221.0,223.0,225.5,226.6` | the lit Earth; the shimmer; the end card; the fade |
 

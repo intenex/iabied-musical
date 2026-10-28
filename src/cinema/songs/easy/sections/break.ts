@@ -107,8 +107,6 @@ function drops(t: number, m: number) {
   return out;
 }
 
-const unitToWorld = (x: number, y: number, z: number) => V3(x * S, y * S, z * S).add(POS);
-
 const section: CinemaSection = {
   samples: 10,
   setup(ctx) {
@@ -214,52 +212,8 @@ const section: CinemaSection = {
     c.fillRect(mx, y + 10, bw, 4);
     c.fillStyle = HUD.blue;
     c.fillRect(mx, y + 10, bw * (1 - m), 4);
-    // the lights hold
-    const la = seg(t, T.ends3 + 0.05, T.ends3 + 0.25);
-    if (la > 0) {
-      c.globalAlpha = a * la;
-      mono(c, 12, 500);
-      c.fillStyle = HUD.bone;
-      c.fillText(BREAK.lightsOn, mx, y + 36);
-    }
     c.restore();
-    // a quiet survey of ordinary life, between the whispers
-    const sa = seg(t, T.ends1 + 0.4, T.ends1 + 0.8) * (1 - seg(t, T.w2 - 0.3, T.w2 + 0.1));
-    if (sa > 0) {
-      const tags: [THREE.Vector3, string][] = [
-        [unitToWorld(-0.45, -0.42, 0.45), BREAK.tags.school],
-        [unitToWorld(0.44, -0.34, -0.46), BREAK.tags.wheel],
-        [unitToWorld(0.15, -0.55, 0.13), BREAK.tags.light],
-      ];
-      tags.forEach(([p, lab], k) => {
-        const s = cin.project(p);
-        const ka = sa * seg(t, T.ends1 + 0.4 + k * 0.25, T.ends1 + 0.65 + k * 0.25);
-        if (ka <= 0 || !s.visible) return;
-        const lx = Math.max(240, Math.min(cin.W - 240, s.x + (k === 1 ? 120 : -150)));
-        const ly = s.y - 90 - k * 10;
-        c.save();
-        c.globalAlpha = ka;
-        c.strokeStyle = HUD.faint;
-        c.lineWidth = 1.1;
-        c.beginPath();
-        c.arc(s.x, s.y, 8, 0, Math.PI * 2);
-        c.moveTo(s.x + (lx > s.x ? 6 : -6), s.y - 6);
-        c.lineTo(lx, ly);
-        c.lineTo(lx + (lx > s.x ? 30 : -30), ly);
-        c.stroke();
-        mono(c, 12, 500);
-        c.fillStyle = HUD.bone;
-        c.textAlign = lx > s.x ? 'left' : 'right';
-        c.fillText(lab, lx + (lx > s.x ? 36 : -36), ly + 4);
-        c.restore();
-      });
-      c.save();
-      c.globalAlpha = sa;
-      mono(c, 11, 400);
-      c.fillStyle = HUD.faint;
-      c.fillText(BREAK.survey, mx, (P ? 140 : 80) + 36);
-      c.restore();
-    }
+    // (no labels on the town: everyone knows a school, a streetlight and a Ferris wheel; the user's note, 2026-10-29)
     // the calls: that it ends is easy; what comes next is not
     const vx = P ? cin.W / 2 : cin.W - 74;
     const al = P ? 'center' : 'right';
