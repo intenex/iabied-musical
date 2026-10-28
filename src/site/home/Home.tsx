@@ -3,6 +3,7 @@ import { SONGS } from '../../content/catalog.ts';
 import { HeroLoop } from '../kit/HeroLoop.tsx';
 import { PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
+import { TRAILER_LENGTH } from './media.ts';
 import { ACT_COPY, ACTS_IN_ORDER, IDEAS, TOTAL_MINUTES } from './programme.ts';
 import { TrailerDialog } from './TrailerDialog.tsx';
 import './home.css';
@@ -51,7 +52,7 @@ export function Home() {
           <div className="hm-actions">
             <button className="k-btn k-btn-primary" onClick={() => setTrailerOpen(true)}>
               <PlayIcon />
-              Play the trailer <span className="k-btn-time">1:58</span>
+              Play the trailer <span className="k-btn-time">{TRAILER_LENGTH}</span>
             </button>
             <a className="k-btn k-btn-ghost" href="#/show">Watch the musical</a>
           </div>

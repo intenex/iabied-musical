@@ -1,5 +1,5 @@
 {
- "rev": "r2",
+ "rev": "r3",
  "xfade": 0.7,
  "sizes": {"landscape": [3840, 2160], "portrait": [1440, 2560]},
  "shots": [

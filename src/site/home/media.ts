@@ -4,7 +4,9 @@
  * to test against a local copy (public/trailer-local -> out/films-site/trailer/<rev>).
  * Made by tools/trailer (see tools/trailer/README.md).
  */
-export const TRAILER_REV = 'r1';
+export const TRAILER_REV = 'r3';
+/** the trailer's running time, shown on the play button (change it with the rev) */
+export const TRAILER_LENGTH = '2:30';
 export const TRAILER_BASE: string =
   (import.meta.env.VITE_TRAILER_BASE as string | undefined) ?? `https://iabied-films.pages.dev/trailer/${TRAILER_REV}`;
 
@@ -13,7 +15,6 @@ export const trailer = {
   mp4: { landscape: `${TRAILER_BASE}/trailer-1280x720.mp4`, portrait: `${TRAILER_BASE}/trailer-720x1280.mp4` },
   /** the hero loop as one light MP4: the fallback for slow connections and failed streams */
   loop: { landscape: `${TRAILER_BASE}/loop-1280x720.mp4`, portrait: `${TRAILER_BASE}/loop-720x1280.mp4` },
-  poster: { landscape: `${TRAILER_BASE}/loop-1920x1080.jpg`, portrait: `${TRAILER_BASE}/loop-720x1280.jpg` },
   /** the trailer's own first frame, shown in the player before it starts */
   still: { landscape: `${TRAILER_BASE}/trailer-1920x1080.jpg`, portrait: `${TRAILER_BASE}/trailer-1080x1920.jpg` },
 };

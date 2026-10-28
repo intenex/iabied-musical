@@ -53,6 +53,7 @@ def main():
     ap.add_argument('--aspect', default='both')
     ap.add_argument('--base', default='http://127.0.0.1:5240')
     ap.add_argument('--no-hls', action='store_true')
+    ap.add_argument('--pages', type=int, default=3, help='parallel render pages (one browser each); 1 is gentlest on the GPU at 4K')
     a = ap.parse_args()
     spec = json.loads((ROOT / 'tools/trailer/hero.json').read_text())
     edit = json.loads((ROOT / 'tools/trailer/edit2.json').read_text())
@@ -62,7 +63,7 @@ def main():
     for aspect in (['landscape', 'portrait'] if a.aspect == 'both' else [a.aspect]):
         w, h = spec['sizes'][aspect]
         made = [plate_job(f"{songs[s['src']]['n']:02d}", songs[s['src']]['video'], s['in'], s['dur'], s.get('speed', 1.0), w, h) for s in spec['shots']]
-        render_jobs([j for _, j in made], a.base)
+        render_jobs([j for _, j in made], a.base, a.pages)
         parts = [(p, s['dur']) for (p, _), s in zip(made, spec['shots'])]
         # dissolve chain, then fold the tail into the head so the loop never jumps
         inputs, fc, off, last = [], '', 0.0, '0:v'
