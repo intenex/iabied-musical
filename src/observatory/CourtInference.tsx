@@ -39,7 +39,7 @@ export function CourtInference({reading,onChange,definition,number}:{reading:Cou
   function tryAnother() {setChoosing(true);requestAnimationFrame(()=>{choiceList.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus();});}
   return <section className="ci-lab" aria-label={`Examine what Exhibit ${String(number).padStart(2,'0')} supports`}>
     <div className="ci-heading"><span className="ci-step">1</span><div><p className="ob-kicker">Inspect the evidence</p><h3>What was reported?</h3></div></div>
-    {definition.evidence.length>1&&<fieldset className="ci-sources"><legend>Different sources — examine one at a time</legend>{definition.evidence.map((item,index)=><button key={item.id} onClick={()=>onChange({...reading,source:item.id})} aria-pressed={evidence.id===item.id}><span>{String.fromCharCode(65+index)}</span>{item.label}</button>)}</fieldset>}
+    {definition.evidence.length>1&&<fieldset className="ci-sources"><legend>Several sources: open one at a time</legend>{definition.evidence.map((item,index)=><button key={item.id} onClick={()=>onChange({...reading,source:item.id})} aria-pressed={evidence.id===item.id}><span>{String.fromCharCode(65+index)}</span>{item.label}</button>)}</fieldset>}
     <section className="ci-evidence-card" aria-labelledby={`${id}-evidence-title`} data-evidence={evidence.id}>
       <div className="ci-evidence-heading"><span className="ci-rail-label">{evidence.label}</span><h4 id={`${id}-evidence-title`}>{evidence.title}</h4></div>
       <div className="ci-setup"><span>Setting</span><p>{evidence.setup}</p></div>

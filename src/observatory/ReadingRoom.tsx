@@ -11,7 +11,7 @@ const KINDS: { id: Kind; title: string; action: string; description: string; que
   { id: 'finding', title: 'Observed finding', action: 'File as an observed finding', description: 'Something measured in a particular setting.', question: 'What happened in the study?' },
   { id: 'inference', title: 'Argument & inference', action: 'File as an argument or inference', description: 'A conclusion that needs premises.', question: 'What has to be true?' },
   { id: 'scenario', title: 'Analogy & scenario', action: 'File as an analogy or scenario', description: 'An illustration of how something could work.', question: 'What does the story illuminate?' },
-  { id: 'toy', title: 'Authored toy', action: 'File as an authored toy model', description: 'Rules written for this companion.', question: 'Which rules did we choose?' },
+  { id: 'toy', title: 'Authored toy', action: 'File as an authored toy model', description: 'Rules we wrote for Backstage.', question: 'Which rules did we choose?' },
 ];
 type EvidenceCase = { id: string; label: string; title: string; statement: string; kind: Kind; why: string; boundary: string; studyId?: string; claimId?: string; method?: string; href?: string; linkLabel?: string };
 const CASES: EvidenceCase[] = [
@@ -72,7 +72,7 @@ export function ReadingRoom() {
     });
   }
   return <div className="rr-room">
-    <header className="rr-intro"><div><p className="ob-kicker">The Reading Room · Sources &amp; method</p><h1>Look closer.<br/><em>What holds up?</em></h1><p className="ob-room-lede">Find the original. Understand what it shows—and what it leaves open.</p></div><div className="rr-intro-note"><span>The reader’s instruments</span><p>Check the basis.<br/>Trace the source.<br/>Keep the limits.</p><i aria-hidden="true">↘</i></div></header>
+    <header className="rr-intro"><div><h1>Look closer.<br/><em>What holds up?</em></h1><p className="ob-room-lede">Every claim in Backstage comes from somewhere. Find the original, see what it shows, and what it leaves open.</p></div><div className="rr-intro-note"><span>How to read a source</span><p>What is it based on?<br/>Where did it come from?<br/>What doesn’t it show?</p></div></header>
     <SourceNavigator onOpen={inspectSource}/>
     <details className="rr-optional-desk"><summary>Try an exercise: what kind of claim is this?<span>Sort six examples into findings, arguments, scenarios and teaching models.</span></summary>
     <section className="rr-workbench" aria-labelledby="rr-workbench-title">

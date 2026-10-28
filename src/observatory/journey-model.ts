@@ -283,7 +283,7 @@ export const JOURNEYS: LearningJourney[] = [
         action: 'Write one observation that would increase your confidence and one that would decrease it. A numerical estimate is optional.',
         href: '#/objections/certainty', actionLabel: 'Examine the certainty objection',
         connection: 'A learning trail can improve your questions without producing agreement. Keep your current position, uncertainty and possible updates visible in your field notes.',
-        boundary: 'The journey offers a curated route through this companion. It is not an exhaustive review, consensus statement or risk calculator.',
+        boundary: 'This path is one route through Backstage. It is not an exhaustive review, consensus statement or risk calculator.',
         sourceIds: ['international-safety-2026'], challengeId: 'drill-counterexample', attemptIds: ['drill-counterexample'],
         objection: { label: 'Inspect the conclusion and its assumptions', href: '#/map/conclusion' },
       },

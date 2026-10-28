@@ -38,9 +38,9 @@ export function WorkshopRoute({chapters,activeId}:{chapters:RouteChapter[];activ
   }} onKeyDown={event=>{
     if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();setOpen(false);trigger.current?.focus({preventScroll:true});}
   }}>
-    <button type="button" className="wr-trigger" ref={trigger} aria-expanded={open} aria-controls={panelId} onClick={()=>setOpen(value=>!value)}><span className="wr-current"><small>Learning route</small><strong>{String(activeIndex+1).padStart(2,'0')} · {active?.short}</strong></span><span className="wr-toggle">Course map <i aria-hidden="true">+</i></span></button>
+    <button type="button" className="wr-trigger" ref={trigger} aria-expanded={open} aria-controls={panelId} onClick={()=>setOpen(value=>!value)}><span className="wr-current"><small>Lesson {activeIndex+1} of {chapters.length}</small><strong>{active?.short}</strong></span><span className="wr-toggle">All lessons <i aria-hidden="true">+</i></span></button>
     <div className="wr-panel" id={panelId} hidden={!open}>
-      <div className="wr-intro"><p>One idea builds on the next.</p><span>Start with no background. Choose any chapter; mathematics is optional.</span></div>
+      <div className="wr-intro"><p>Each lesson builds on the last.</p><span>No background needed. Start anywhere; the math is always optional.</span></div>
       <nav className="wr-stages" aria-label="Neural workshop chapters">
         {stages.map((stage,index)=><section key={stage.id} className={stage.chapters.some(id=>id===activeId)?'wr-stage is-current':'wr-stage'} aria-labelledby={`wr-${stage.id}`}>
           <div className="wr-stage-heading"><StageGlyph stage={index}/><span>{stage.range}</span><h2 id={`wr-${stage.id}`}>{stage.title}</h2></div>
@@ -51,7 +51,7 @@ export function WorkshopRoute({chapters,activeId}:{chapters:RouteChapter[];activ
           })}</ol>
         </section>)}
       </nav>
-      <div className="wr-guided"><span>Prefer a guided trail?</span><a href="#/journey/first-steps">I’m starting from zero <span aria-hidden="true">→</span></a><a href="#/journey/inside-networks">I want to see inside <span aria-hidden="true">→</span></a></div>
+      <div className="wr-guided"><span>Prefer a guided path?</span><a href="#/journey/first-steps">I’m starting from zero</a><a href="#/journey/inside-networks">I want to see inside</a></div>
     </div>
   </div>;
 }

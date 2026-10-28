@@ -54,7 +54,7 @@ function TraceStateStrip({run,difference}:{run:DeploymentRunReceipt;difference:n
   const shortLabel=(label:string)=>label==='Set the capability'?'Setup':label.startsWith('Evaluation')?'Test':label==='Hold the release'?'Held':label==='Begin a limited pilot'?'Pilot':label==='Grant broad access'?'Broad':label.startsWith('A hidden')?'Fault':label==='The permission boundary holds'?'Blocked':label==='Verify the saved configuration'?'Verify':label==='Stop and investigate'?'Inspect':label==='Restore the pilot'?'Restore':label==='The plan helps'?'Benefit':'Repair';
   const sequence=run.result.trace.map((item,index)=>`${index+1}: ${item.label}; ${item.state}; ${run.inspected.includes(index)?'opened in the player':'not opened in the player'}${index===difference?'; first different step':''}`).join('. ');
   return <figure className="dc-trace-strip">
-    <figcaption>Authored sequence · not observed events</figcaption>
+    <figcaption>A made-up story, not a real event</figcaption>
     <svg viewBox="0 0 288 83" role="img" aria-label={sequence}>
       <path d={`M22 31H${22+(run.result.trace.length-1)*48}`} fill="none" stroke="#857f71" strokeWidth="2"/>
       {run.result.trace.map((item,index)=>{
@@ -83,7 +83,7 @@ function DeploymentComparison({before,after,onInspect}:{before:DeploymentRunRece
       <span className="dc-field-label">{label}</span>
       <TraceStateStrip run={run} difference={difference}/>
       {difference!==null&&<div className="dc-comparison-step"><span>{run.inspected.includes(difference)?'Step opened':'Step not opened yet'}</span><h4>{trace?.label??'Trace already ended'}</h4><p>{trace?.detail??'This design has no further step at this position.'}</p></div>}
-      <div className={`dc-comparison-ending dc-outcome-${run.result.status}`}><span>Authored ending · {OUTCOMES[run.result.status]}</span><strong>{run.result.title}</strong><p>{run.result.summary}</p></div>
+      <div className={`dc-comparison-ending dc-outcome-${run.result.status}`}><span>How this story ends · {OUTCOMES[run.result.status]}</span><strong>{run.result.title}</strong><p>{run.result.summary}</p></div>
       <RunProgress run={run}/>
       <details className="dc-comparison-terms"><summary>Exact settings for this trace <span aria-hidden="true">+</span></summary><p>{WORLDS[run.settings.scenario]}</p><Receipt settings={run.settings}/></details>
     </article>)}</div>
@@ -205,7 +205,7 @@ function ReleaseMechanism({settings,result,step}:{settings:DeploymentSettings;re
         <text x="375" y="264" textAnchor="middle" fill={repaired?'#b4ceff':'#8a8476'} fontSize="8" fontFamily="monospace">{settings.rollback?'Verified local snapshot · reversible state only':'No verified local snapshot'}</text>
       </>}
     </svg>
-    <figcaption><span className="dc-signal" aria-hidden="true"/><strong>{machineLabel}</strong><span>{result?'Authored step · not a risk estimate':'Configure → trace → inspect'}</span></figcaption>
+    <figcaption><span className="dc-signal" aria-hidden="true"/><strong>{machineLabel}</strong><span>{result?'A made-up step, not a risk estimate':'Choose, run, then look'}</span></figcaption>
   </figure>;
 }
 
@@ -236,24 +236,24 @@ export function DecisionRoom({onComplete}:{onComplete?:(id:string)=>void}) {
     return()=>clearTimeout(timer);
   },[playing,result,step,motion.running,motion.reduced]);
   return <div className="dc-room ob-exp-workbench">
-    <div className="dc-intro"><span className="ob-kicker">Experiment 02 / the decision room</span><h1>Before AI can<br/><em>act in the world.</em></h1><p>Let a program manage a greenhouse. Choose what it can do, then see which mistakes your safeguards catch.</p><span className="dc-disclaimer"><i aria-hidden="true"/> Fixed scenario explorer. No AI is running. No probabilities or forecasts.</span></div>
+    <div className="dc-intro"><h1>Before AI can<br/><em>act in the world.</em></h1><p>Let a program manage a greenhouse. Choose what it can do, then see which mistakes your safeguards catch.</p><span className="dc-disclaimer"><i aria-hidden="true"/> A made-up example: no AI is running, and nothing here predicts odds.</span></div>
     <div className="dc-bench">
       <div className="dc-setup" ref={setup}>
-        <div className="dc-panel-top"><span className="ob-kicker">Your release design</span><span>01 / CONFIGURE</span></div>
+        <div className="dc-panel-top"><span className="ob-kicker">Your launch plan</span><span>Step 1</span></div>
         <h2>Choose a situation to test.</h2><label htmlFor="deploy-scenario" className="dc-field-label">Which situation are we testing?</label>
         <select ref={scenario} id="deploy-scenario" value={settings.scenario} onChange={e=>update({scenario:e.target.value as Scenario})}>{(Object.keys(WORLDS) as Scenario[]).map(world=><option value={world} key={world}>{WORLDS[world]}</option>)}</select>
         <p className="dc-help">You choose whether a failure exists and which tests cover it. A more capable program can still pass or fail either test.</p>
         <Receipt settings={settings}/>
-        <details className="dc-customize"><summary>Change capabilities + controls <span aria-hidden="true">+</span></summary><div>
+        <details className="dc-customize"><summary>Change what it can do, and the safeguards <span aria-hidden="true">+</span></summary><div>
           <fieldset><legend>What can it do?</legend><div className="dc-capabilities">{CAPABILITIES.map(item=><label key={item.value}><input type="radio" name="deploy-capability" value={item.value} checked={settings.capability===item.value} onChange={()=>update({capability:item.value})}/><span><strong>{item.label}</strong><small>{item.detail}</small></span></label>)}</div></fieldset>
           <fieldset><legend>Build your release controls</legend><Control checked={settings.staged} label="Start with one greenhouse" description="A pilot limits the initial scope of access." onChange={()=>update({staged:!settings.staged})}/><Control checked={settings.adversarial} label="Challenge the test conditions" description="Probe for shortcuts beyond routine examples." onChange={()=>update({adversarial:!settings.adversarial})}/><Control checked={settings.containment} label="Require independent action approval" description="A separate gateway blocks unapproved changes." onChange={()=>update({containment:!settings.containment})}/><Control checked={settings.rollback} label="Verify a restore path" description="Keep a tested snapshot of reversible local state." onChange={()=>update({rollback:!settings.rollback})}/></fieldset>
         </div></details>
-        <button type="button" className="dc-trace" onClick={trace}>Trace this decision <span aria-hidden="true">↗</span></button>
+        <button type="button" className="dc-trace" onClick={trace}>Run it, step by step</button>
         <p className="dc-start-note">{run?'Change one setting, then trace again to compare it with your previous design.':'Follow each step. Then change one setting and compare the two traces.'}</p>
       </div>
       <div ref={cockpit} tabIndex={-1} role="region" aria-label={result?'Decision trace':'Release mechanism preview'} className={`dc-cockpit ${result?'has-trace':''}`}>
         <div className="dc-playback-stage" ref={motion.ref} data-playback={motion.reduced?'manual':playing?motion.running?'playing':'suspended':'paused'}>
-        <div className="dc-panel-top"><span className="ob-kicker">Release control / model 02</span><span className="dc-live">{result?`STEP ${String(step+1).padStart(2,'0')} / ${String(result.trace.length).padStart(2,'0')}`:'Awaiting your decision'}</span></div>
+        <div className="dc-panel-top"><span className="ob-kicker">The program, before launch</span><span className="dc-live">{result?`Step ${step+1} of ${result.trace.length}`:'Awaiting your decision'}</span></div>
         {current&&result?<>
           <div className={`dc-current dc-state-${current.state}`} aria-live="polite" aria-atomic="true"><h2>{current.label}</h2><p>{current.detail}</p></div>
           <ReleaseMechanism settings={settings} result={result} step={step}/>
@@ -277,7 +277,7 @@ export function DecisionRoom({onComplete}:{onComplete?:(id:string)=>void}) {
         </>:<>
           {run&&<aside className="dc-kept-run" aria-label="Previous trace retained while editing" data-draft-changes={draftChanges.length}>
             <span className="dc-field-label">Previous trace kept / current draft not traced</span><h3>{run.result.title}</h3><RunProgress run={run}/>
-            <p>{draftChanges.length===1?<><strong>{SETTING_LABELS[draftChanges[0]]}</strong>: {settingValue(run.settings,draftChanges[0])} → {settingValue(settings,draftChanges[0])}. Trace this decision to see whether any step changes.</>:draftChanges.length>1?`${draftChanges.length} settings changed. For a comparison, change only one setting from the previous trace.`:'No settings changed yet. Change one control, then trace again.'}</p>
+            <p>{draftChanges.length===1?<><strong>{SETTING_LABELS[draftChanges[0]]}</strong>: {settingValue(run.settings,draftChanges[0])} → {settingValue(settings,draftChanges[0])}. Run it again to see whether any step changes.</>:draftChanges.length>1?`${draftChanges.length} settings changed. For a comparison, change only one setting from the previous trace.`:'No settings changed yet. Change one control, then trace again.'}</p>
             {draftChanges.length>1&&<button type="button" onClick={()=>update({...run.settings})}>Return to the previous settings <span aria-hidden="true">↶</span></button>}
             <details className="dc-comparison-terms"><summary>Previous trace’s exact settings <span aria-hidden="true">+</span></summary><p>{WORLDS[run.settings.scenario]}</p><Receipt settings={run.settings}/></details>
           </aside>}

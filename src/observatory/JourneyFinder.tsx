@@ -63,7 +63,7 @@ export function JourneyFinder({ unknownTrail = false }: { unknownTrail?: boolean
   }
 
   return <div className="jf-finder" style={{ '--jf-accent': notes.color } as CSSProperties}>
-    <header className="jf-intro"><p className="jf-eyebrow">A little company along the way</p><h1>Follow your <em>curiosity.</em></h1><p>Choose a question. Explore five small stops. Start anywhere.</p></header>
+    <header className="jf-intro"><h1>Follow your <em>curiosity.</em></h1><p>Pick a question you care about. Five short stops follow it through the exhibits. Start anywhere.</p></header>
     {unknownTrail && <p className="jf-notice" role="status">That trail isn’t in this edition. Choose one of these five paths instead.</p>}
     <div className="jf-layout">
       <section className="jf-choices" aria-labelledby={`${id}-choices`}>
