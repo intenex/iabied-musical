@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ACTS } from '../content/catalog.ts';
+import { SONGS } from '../content/catalog.ts';
 import type { SideQuestion } from '../show/types.ts';
+import { CARDS } from './copy/show.ts';
+import { INTERMISSION_CLOCK, SCENES } from './kit/night.ts';
 import { AFTER_CARD_S, fmt, type ItemInfo } from './ShowData.tsx';
 
 /**
@@ -36,7 +38,7 @@ export function TitleCard({ variant, info, next, progress, voiced }: { variant: 
   if (variant === 'overture') {
     return (
       <div className="tcard overture">
-        <div className="tcard-k">The Interactive Musical</div>
+        <div className="tcard-k">{CARDS.overtureKicker}</div>
         <h1 className="tcard-show">
           <span className="ln">
             <Typeset text="If anyone builds it," />
@@ -46,9 +48,7 @@ export function TitleCard({ variant, info, next, progress, voiced }: { variant: 
           </span>
         </h1>
         <div className="tcard-sub">Overture</div>
-        <div className="tcard-credit">
-          Based on the book by Eliezer Yudkowsky &amp; Nate Soares
-        </div>
+        <div className="tcard-credit">{CARDS.credit}</div>
         <Fuse progress={progress} />
       </div>
     );
@@ -100,24 +100,23 @@ export function IntermissionCard({
 }) {
   return (
     <div className="tcard intermission">
-      <div className="tcard-k">End of {ACTS.act1}</div>
+      <div className="tcard-k">{CARDS.intermissionKicker(INTERMISSION_CLOCK)}</div>
       <h2 className="tcard-t big">
-        <Typeset text="Intermission" step={0.045} />
+        <Typeset text={CARDS.intermission} step={0.045} />
       </h2>
-      <div className="tcard-note">Stretch. Refill the ice. The story picks up at the kitchen table.</div>
+      <div className="tcard-note">{CARDS.intermissionNote}</div>
       <div className="tcard-next">
-        <span>Up next</span> {ACTS.act2}
-        {next?.title ? ` · ${next.title}` : ''}
+        <span>{CARDS.intermissionNext}</span> <em>{SONGS.find((s) => s.act === 'act2')?.title ?? next?.title}</em>
       </div>
       {mode === 'play' ? (
         <div className="lobby">
-          <button className="lobby-go" onClick={onContinue}>
-            Continue to Act II <span>▸</span>
+          <button className="k-btn k-btn-primary" onClick={onContinue}>
+            {CARDS.continueAct2}
           </button>
           <div className="lobby-links">
-            <button onClick={() => onLobby('chapters')}>The program</button>
-            <button onClick={() => onLobby('map')}>The map of the argument</button>
-            <button onClick={() => onLobby('songs')}>Replay a song</button>
+            <button onClick={() => onLobby('chapters')}>{CARDS.lobbyProgramme}</button>
+            <button onClick={() => onLobby('map')}>{CARDS.lobbyMap}</button>
+            <button onClick={() => onLobby('songs')}>{CARDS.lobbySongs}</button>
           </div>
         </div>
       ) : (
@@ -186,9 +185,9 @@ export function ResumeCard({ info, t, onResume, onRestart }: { info: ItemInfo; t
   return (
     <div className="ov" onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
       <div className="ov-card">
-        <div className="ov-k">Welcome back</div>
+        <div className="ov-k">{CARDS.resumeKicker}</div>
         <h3>
-          You were <em>here.</em>
+          {CARDS.resumeTitle[0]}<em>{CARDS.resumeTitle[1]}</em>
         </h3>
         <div className="ov-where">
           <span className="mono-k">{info.kicker}</span>
@@ -196,11 +195,12 @@ export function ResumeCard({ info, t, onResume, onRestart }: { info: ItemInfo; t
           {t > 1 && <span className="mono-k">at {fmt(t)}</span>}
         </div>
         <div className="ov-row">
-          <button className="ov-go" onClick={onResume} autoFocus>
-            ▶ Resume
+          <button className="k-btn k-btn-primary" onClick={onResume} autoFocus>
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 3.5v13l11-6.5z" fill="currentColor" /></svg>
+            {CARDS.resumeGo}
           </button>
-          <button className="ov-alt" onClick={onRestart}>
-            Start from the overture
+          <button className="k-btn k-btn-ghost" onClick={onRestart}>
+            {CARDS.resumeRestart}
           </button>
         </div>
       </div>
@@ -225,29 +225,29 @@ export function BlockedCard({ info, onPlay }: { info: ItemInfo; onPlay: () => vo
       </span>
       <span className="tap-k">{info.kicker}</span>
       <span className="tap-t">{info.title}</span>
-      <span className="tap-hint">Tap to play</span>
+      <span className="tap-hint">{CARDS.tap}</span>
     </button>
   );
 }
 
-export function EndCard({ onAgain, onAct, onMap }: { onAgain: () => void; onAct: () => void; onMap: () => void }) {
+export function EndCard({ onAgain, onNow, onFinale }: { onAgain: () => void; onNow: () => void; onFinale: () => void }) {
   return (
     <div className="ov end" onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
       <div className="ov-card">
-        <div className="ov-k">The end</div>
+        <div className="ov-k">{CARDS.endKicker(SCENES['book-20'].clock)}</div>
         <h3>
-          May we be <em>wrong.</em>
+          {CARDS.endTitle[0]}<em>{CARDS.endTitle[1]}</em>
         </h3>
-        <p className="ov-p">That’s the authors’ own closing hope. If even a quarter of the show rang true, there’s something calm, lawful and specific you can do.</p>
+        <p className="ov-p">{CARDS.endLine}</p>
         <div className="ov-row">
-          <button className="ov-go" onClick={onAct}>
-            What you can do ▸
+          <button className="k-btn k-btn-primary" onClick={onNow} autoFocus>
+            {CARDS.endNow}
           </button>
-          <button className="ov-alt" onClick={onMap}>
-            The map of the argument
+          <button className="k-btn k-btn-ghost" onClick={onFinale}>
+            {CARDS.endFinale}
           </button>
-          <button className="ov-alt" onClick={onAgain}>
-            Watch again
+          <button className="k-btn k-btn-ghost" onClick={onAgain}>
+            {CARDS.endAgain}
           </button>
         </div>
       </div>

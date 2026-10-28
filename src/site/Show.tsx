@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import './show.css';
+import { songById } from '../content/catalog.ts';
+import { PAGES, pageTitle } from './copy/site.ts';
+import { showTitle } from './copy/show.ts';
 import { dragSeek } from './drag-seek.ts';
+import { dawnAt, itemClock, nightPos, SCENES, skyAt } from './kit/night.ts';
+import { setPageMeta } from './kit/page.ts';
+import { Sky } from './kit/parts.tsx';
+import { ShowLobby } from './ShowLobby.tsx';
 import type { PlayerHandle } from './Player.tsx';
 import { AfterCard, BlockedCard, EndCard, ResumeCard, SideChips } from './ShowCards.tsx';
 import { ModeSwitch, ShowChapters } from './ShowChapters.tsx';
@@ -12,6 +19,7 @@ import {
   indexOfItem,
   itemInfo,
   ORDER,
+  pad2,
   PRELOAD_S,
   readPos,
   SIDES_LEAD_S,
@@ -62,6 +70,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   }, []);
 
   const [mode, setModeS] = useState<Mode>(mode0);
+  /** the lobby: #/show without an item opens on it; a deep link to an item starts that item */
+  const [lobby, setLobby] = useState(() => !item);
   const [cc, setCcS] = useState(readCc);
   const [cursor, setCursor] = useState<Cursor>({ idx: init.idx });
   const [offer, setOffer] = useState<SavedPos | null>(init.offer);
@@ -79,8 +89,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const handles = useRef(new Map<string, PlayerHandle>());
   const root = useRef<HTMLDivElement>(null);
   const activeKey = cursorKey(cursor);
-  const S = useRef({ cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended });
-  S.current = { cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended };
+  const S = useRef({ cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended, lobby });
+  S.current = { cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended, lobby };
   const seekOnReady = useRef(init.offer ? { key: cursorKey({ idx: init.idx }), t: init.offer.t } : null);
   const revealKey = useRef<string | null>(activeKey);
   const lastSave = useRef(0);
@@ -250,8 +260,16 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   }, []);
 
   const handle = () => handles.current.get(S.current.activeKey);
+  /** leave the lobby: resume a saved place, or start the overture (play() inside the click, for phones' autoplay rules) */
+  const takeSeat = () => {
+    setLobby(false);
+    if (S.current.offer) return resume();
+    handle()?.play();
+    setIntent(true);
+  };
   const toggle = () => {
     const st = S.current;
+    if (st.lobby) return takeSeat();
     if (st.ended) return;
     if (st.offer) return resume();
     if (st.after != null) return advance();
@@ -292,6 +310,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   };
   const jump = (idx: number) => {
     setDrawer(false);
+    setLobby(false);
     transition({ idx });
   };
   const setMode = (m: Mode) => {
@@ -302,9 +321,15 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   // ---------------------------------------------------------------- the hash: deep links in, the current item out
   useEffect(() => {
     if (cursor.side) return;
-    const h = hashFor({ view: 'show', item: ORDER[cursor.idx].id, mode });
+    const h = hashFor({ view: 'show', item: lobby ? undefined : ORDER[cursor.idx].id, mode });
     if (location.hash !== h) history.replaceState(null, '', h);
-  }, [cursor.idx, cursor.side, mode]);
+  }, [cursor.idx, cursor.side, mode, lobby]);
+  // the tab names what's on stage
+  useEffect(() => {
+    const it = ORDER[cursor.idx];
+    const what = lobby ? undefined : it.kind === 'song' ? songById(it.id)?.title : it.kind === 'break' ? it.title : (SCENES[it.id]?.title ?? it.title);
+    setPageMeta({ title: pageTitle(showTitle(what)), description: PAGES.show.description });
+  }, [cursor.idx, lobby]);
   useEffect(() => {
     const on = () => {
       const r = parseHash(location.hash);
@@ -312,6 +337,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
       const m = /\/(play|watch)(\/|$)/.exec(location.hash);
       if (m) setModeS(m[1] as Mode);
       if (r.item) {
+        setLobby(false);
         const i = indexOfItem(r.item);
         if (i >= 0 && (i !== S.current.cursor.idx || S.current.cursor.side)) transition({ idx: i });
       }
@@ -321,7 +347,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   }, []);
 
   // ---------------------------------------------------------------- chrome: hides while playing, back on pointer or key
-  const calm = !!ps?.playing && !drawer && after == null && !offer && !ended;
+  const calm = !!ps?.playing && !drawer && after == null && !offer && !ended && !lobby;
   const calmRef = useRef(calm);
   calmRef.current = calm;
   const [idle, setIdle] = useState(false);
@@ -383,6 +409,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     const el = e.target as HTMLElement | null;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // in the lobby, keys on its own controls (and the drawer's) are theirs; elsewhere space takes the seat
+    if (S.current.lobby && el?.closest('.house button, .house input, .chapters') && e.key !== 'Escape') return;
     wake();
     if (e.key === ' ' || e.key === 'k') {
       e.preventDefault();
@@ -429,6 +457,11 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const left = ps && ps.duration > 0 && Number.isFinite(ps.duration) ? ps.duration - ps.t : Infinity;
   const chips = mode === 'play' && !cursor.side && after == null && it.kind === 'scene' && !!ps && ps.kind !== 'card' && left <= SIDES_LEAD_S ? sidesLeft(cursor.idx) : [];
   const nextIt = ORDER[cursor.idx + 1];
+  const place = lobby && offer ? (() => {
+    const i = indexOfItem(offer.id), at = ORDER[i];
+    const what = at.kind === 'song' ? `No. ${pad2(songById(at.id)?.n ?? 0)}, ${songById(at.id)?.title ?? ''}` : (SCENES[at.id]?.title ?? itemInfo(at, scripts).title);
+    return { what, clock: itemClock(at), idx: i };
+  })() : null;
   const nextLabel = !nextIt ? 'On to the curtain' : nextIt.kind === 'song' ? `On to the song · ${itemInfo(nextIt, scripts).title}` : `On to ${itemInfo(nextIt, scripts).title}`;
 
   const stageTap = (e: React.PointerEvent) => {
@@ -443,9 +476,11 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   return (
     <div
       ref={root}
-      className={'show' + (hidden ? ' idle' : '') + (fsReal || fsPseudo ? ' fs' : '') + (ps?.kind === 'film' ? ' on-film' : '')}
+      className={'show' + (hidden ? ' idle' : '') + (fsReal || fsPseudo ? ' fs' : '') + (ps?.kind === 'film' ? ' on-film' : '') + (lobby ? ' in-lobby' : '')}
+      style={{ '--dawn': ended ? 1 : dawnAt(itemClock(it)) } as CSSProperties}
       onPointerMove={(e) => e.pointerType === 'mouse' && wake()}
     >
+      <Sky />
       <div className="show-stage" onPointerUp={stageTap} onDoubleClick={toggleFs}>
         {slots.map((c) => {
           const k = cursorKey(c);
@@ -454,7 +489,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
               key={k}
               cursor={c}
               active={k === activeKey && !ended}
-              intent={intent && !offer}
+              intent={intent && !offer && !lobby}
               mode={mode}
               cc={cc}
               lift={!hidden}
@@ -475,8 +510,12 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
         <AfterCard key={after + ':' + asked.size} sides={sidesLeft(after)} nextLabel={nextLabel} onAsk={(id) => askSide(id, 'after')} onNext={advance} />
       )}
       {ps?.blocked && !offer && !ended && <BlockedCard info={info} onPlay={toggle} />}
-      {offer && <ResumeCard info={info} t={offer.t} onResume={resume} onRestart={() => (writePos(null), transition({ idx: 0 }))} />}
-      {ended && <EndCard onAgain={() => transition({ idx: 0 })} onAct={() => go({ view: 'act' })} onMap={() => go({ view: 'map' })} />}
+      {lobby && (
+        <ShowLobby mode={mode} onMode={setMode} place={place} onTake={takeSeat} onChapters={() => setDrawer(true)} onPick={jump}
+          onRestart={() => { setLobby(false); writePos(null); transition({ idx: 0 }); }} />
+      )}
+      {offer && !lobby && <ResumeCard info={info} t={offer.t} onResume={resume} onRestart={() => (writePos(null), transition({ idx: 0 }))} />}
+      {ended && <EndCard onAgain={() => transition({ idx: 0 })} onNow={() => go({ view: 'act' })} onFinale={() => transition({ idx: indexOfItem('where-theres-life') })} />}
       {toast && <div className="show-toast">{toast}</div>}
 
       <div className="show-topscrim" aria-hidden />
@@ -547,6 +586,7 @@ function Transport(p: {
       <div className="sc-now">
         <span className="sc-k">{p.info.kicker}</span>
         <span className="sc-t">{p.info.title}</span>
+        <span className="sc-hour">{itemClock(ORDER[p.idx])}</span>
       </div>
       <div
         className={'sc-scrub' + (timed ? '' : ' off')}
@@ -601,7 +641,7 @@ function Strip({ idx, pct, durs, scripts, onJump }: { idx: number; pct: number; 
           <button
             key={i}
             className={'seg ' + it.kind + (i < idx ? ' past' : i === idx ? ' cur' : '')}
-            style={{ flexGrow: estSeconds(it, durs) } as CSSProperties}
+            style={{ flexGrow: estSeconds(it, durs), '--c': skyAt(nightPos(itemClock(it))) } as CSSProperties}
             title={`${inf.kicker.split(' · ')[0]} · ${inf.title}`}
             aria-label={`${inf.kicker.split(' · ')[0]} · ${inf.title}`}
             onClick={() => onJump(i)}
