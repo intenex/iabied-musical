@@ -23,7 +23,11 @@ The notes, in the user's words:
 - [ ] 4. Release: full renders both aspects from this worktree, HLS `out/films-site/easy-call/r5`, catalog URLs to r5
       on this branch (no deploy), the clean cut `out/i18n/films/easy-call/r2`.
 
-Next step: the release renders (both aspects, from this worktree, the no-reload server :5296), then HLS r5.
+Next step: the release is running (started 22:11 UTC, from f59195b8): `out/release/easy-call-r5/release.sh`
+(main tree's out/, gitignored; log `release.log`, per-step logs in `logs/`). It is resumable: if it stopped, restart
+the server (`bash out/easyfix/restart-dev.sh`, which serves this worktree on :5296) and rerun
+`nohup bash out/release/easy-call-r5/release.sh > /dev/null 2>&1 &` from the main tree. When it logs `done`: point the
+catalog's easy-call film URLs at r5 (`src/content/catalog.ts`), commit, push this branch. Nothing is deployed.
 
 ## What was found (before)
 

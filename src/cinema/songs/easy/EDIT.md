@@ -347,6 +347,8 @@ npx tsx render/frames.ts --video easy-3d --at 31.21,31.29,31.38,31.46,31.54,31.6
 
 These are documented steps. Run them only when the edit is approved. Releases are versioned folders, so the live film never breaks in the middle of an update.
 
+**The latest release: r5 (2026-10-29, the user's three notes: labels, the shatter, the melt).** Rendered from the branch `film-easy-call-fix` with one resumable script that does steps 1-4 below and the lyric-free clean cut, and deploys nothing: `out/release/easy-call-r5/release.sh` (gitignored; log `release.log` beside it). It renders from a worktree through a no-reload dev server (`tools/i18n/vite.norld.config.ts`, which never reloads a page mid-render; restart it after a code edit), writes the masters, phone cuts and 720p fallbacks to `out/release/easy-call-r5/`, the HLS to `out/films-site/easy-call/r5`, and runs `tools/i18n/clean.sh` from the main tree so the clean cut lands in the main tree's `out/i18n` (`masters/easy-call-*.mp4`, `films/easy-call/r2`). Copy that script for the next release (bump the revs). The deploy steps (5-7) are unchanged; for r5 the catalog already points at r5 on the branch, and the clean cut needs its own deploy (`npx wrangler pages deploy out/i18n/films --project-name iabied-clean --branch main`) and `CLEAN_LIVE` in `src/i18n/films.ts`.
+
 1. **Final render from an isolated worktree** at the committed HEAD, so a half-finished edit can't leak in.
    ```bash
    git worktree add --detach out/wt HEAD
