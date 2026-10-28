@@ -265,3 +265,16 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 /* the atlas's premise picker: on the night, not a pale card */
 .ob-app[data-theme="night"] .ai-toolbar { background: rgba(236, 230, 216, 0.035); border-color: var(--k-hair); color: var(--k-bone); }
 .ob-app[data-theme="night"] .ai-toolbar :is(label, span, p) { color: var(--k-dim); }
+
+/* Documents inside labs (a researcher's report, a review, the research bridge's notes) sit on the night as
+   hairline cards with bone ink, not as pale sheets of paper. */
+.ob-app[data-theme="night"] .rb-room { --rb-paper: rgba(236, 230, 216, 0.035); --rb-ink: var(--k-bone); --rb-teal: #a9c3ff; --rb-amber: var(--k-amber); --rb-rule: var(--k-hair);
+  border: 1px solid var(--k-hair); }
+.ob-app[data-theme="night"] .rb-room :is(.rb-try textarea, .rb-choice label) { background: rgba(6, 8, 13, 0.7); color: var(--k-bone); border-color: rgba(236, 230, 216, 0.24); }
+.ob-app[data-theme="night"] .rb-room :is(input, textarea, select) { color-scheme: dark; }
+.ob-app[data-theme="night"] :is(.rsl-report, .ss-review) { background: rgba(236, 230, 216, 0.04); color: var(--k-bone); border: 1px solid rgba(236, 230, 216, 0.22); }
+.ob-app[data-theme="night"] :is(.rsl-report, .ss-review) :is(p, blockquote, strong, span, small) { color: inherit; }
+.ob-app[data-theme="night"] .rsl-report > p, .ob-app[data-theme="night"] .ss-review :is(.ss-review-stamp, .ss-review-product) { color: var(--k-dim); }
+.ob-app[data-theme="night"] .rsl-report .rsl-report-switch button { background: transparent; color: var(--k-dim); border-color: rgba(236, 230, 216, 0.24); }
+.ob-app[data-theme="night"] .rsl-report .rsl-report-switch button[aria-pressed="true"] { background: var(--k-bone); color: #0b0c10; border-color: var(--k-bone); }
+.ob-app[data-theme="night"] .ss-review-paper > path:first-child { fill: rgba(236, 230, 216, 0.06); stroke: rgba(236, 230, 216, 0.4); }
