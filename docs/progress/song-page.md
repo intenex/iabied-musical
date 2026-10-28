@@ -46,4 +46,4 @@ Shared files changed (small): `Player.tsx` (FilmPlayer `poster`, `score: false`,
 - **Japanese / Chinese:** the libretto shows the language with the English beneath, unit by unit on the same clock; on Grown, Not Crafted (JA) and Shut It Down (ZH) the film draws it too from the clean cut, checked docked beside the lit libretto; elsewhere a line says the film's lyrics stay English.
 - **Analogy stills** (`stills.ts`): every song's `at` frames checked from the local 480p segments (`dark-ats.py`, sheets in `ats/`): none black; the exemplars' moments were moved where the frame shows the picture.
 - **Keys and states:** space/K toggles (not on focused controls or in the guide), F full screen, ←/→ five seconds; the guide sheet traps focus, Esc returns it; reduced motion gives a still poster and no motion; seen progress marks at 90% or the end; `/branch` and unknown ids redirect.
-- Screens: `v1/`..`v5/` (desktop 1440x900, phone 390x844).
+- Screens: `final/` (desktop 1440x900 `d-*`, phone 390x844 DPR 2 `m-*`; 960 px copies in `final/small/`), `v8/` (Chinese docked, the other routes' smoke test), `ats/` (every song's analogy stills), `before/small/` (the old Theater).
