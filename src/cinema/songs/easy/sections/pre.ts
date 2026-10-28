@@ -1062,21 +1062,8 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     }
   }
 
-  if (shot === 'dive') {
-    const k = seg(t, T.cDive, T.know);
-    const a = smooth(seg(t, T.cDive, T.cDive + 0.2)) * A;
-    const elev = Math.max(0, Math.round(PRE.elevationStart * (1 - Math.pow(k, 1.3))));
-    c.save();
-    c.globalAlpha = a;
-    mono(c, 12, 500);
-    c.fillStyle = HUD.blue;
-    c.fillText(PRE.dive.elevation, M, B - 34);
-    mono(c, 34, 300);
-    c.fillStyle = HUD.bone;
-    c.fillText(PRE.dive.metres(elev.toLocaleString('en-US')), M, B);
-    // (no GRADIENT ↓ DOWNHILL readout: it only repeated the sung "downhill"; label review, 2026-10-29)
-    c.restore();
-  }
+  // (the dive has no readouts: its ELEVATION counter was invented numbers and GRADIENT ↓ DOWNHILL only repeated the
+  // sung "downhill"; label review, 2026-10-29)
 
   // pre2: route tags ride the streams; the rule that moves them
   if (W.night && shot !== 'ridge') {

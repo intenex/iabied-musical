@@ -239,12 +239,8 @@ export const PRE = {
   // it showed. Label review, 2026-10-29)
 
   // ---------------------------------------------------------- shot dive, "When every road runs downhill, you know" (pre1 ~38.5–41.9 s)
-  /**
-   * bottom left; the elevation (invented, metres) counts down from elevationStart to 0 by "know".
-   * (The GRADIENT ↓ DOWNHILL readout beside it is gone: it only repeated the sung "downhill". Label review, 2026-10-29)
-   */
-  dive: { elevation: 'ELEVATION', metres: (n: string) => `${n} m` },
-  elevationStart: 1180,
+  // (no readouts in the dive: the ELEVATION counter was invented numbers and GRADIENT ↓ DOWNHILL only repeated the sung
+  // "downhill". Label review, 2026-10-29)
 };
 
 // ============================================================== CHORUS (ch1 42.47–78.52 · ch2 106.45–138.28 · ch3 182.05–217.98): the board

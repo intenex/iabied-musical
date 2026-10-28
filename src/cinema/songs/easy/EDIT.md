@@ -82,7 +82,7 @@ Times are seconds in the aligned take (landscape and portrait share them). "Key 
 | 32.41–34.62 | ridge | inside a cloud on a ridge; dashed route guesses die; a drop hits on "path" (34.14) and splits; HARD CALL | "I can't see the path" | `pre.ts` `pose()` 'ridge', `hudDraw()` | `PRE.slate`, `guess`, `forecast`, `dropTag`, `routeChip`, `streamMark` | `DROP_FALL` |
 | 34.62–36.40 | crane | crane up out of the cloud: every rivulet runs to the sea, which flares on "go" (35.94); EASY CALL; tally | "But I know where the paths all go" | `pose()` 'crane' | `PRE.destChip`, `tally`, `sea` | `CRANE_RISE_AFTER` (the crane starts to rise on the drop's landing on "path", inside the ridge shot, from the ridge's own pose and aim, `camRidge()` / `ridgeAim()`), `CRANE_LAND` (it lands a frame before the map's cut), `CRANE_TURN_LEAD` (its lens holds the crest, then reaches the sea this long before it lands), `CRANE_EASE` (its glide's ramps); `CUT_LEAD_CRANE` is the cut on "But" |
 | 36.40–38.54 | map | an engraved ROUTE MAP tumbles in, stamped NOT REQUIRED on "map" (38.08), and blows away | "You don't need a map" | `pose()` 'map', `paperState()`, `posePaper()`; `pre-map.ts` `drawMap()` | `PRE.mapStamp`, `map` | `CUT_LEAD_MAP` |
-| 38.54–41.90 | dive | dive down a river into the sea's light; whiteout on "know" (40.42) | "When every road runs downhill, you know" | `pose()` 'dive' | `PRE.dive`, `elevationStart` | `CUT_LEAD_DIVE`, `END_LEAD`, `DIVE_GLIDE`, `DIVE_BRAKE` (the glide into the whiteout) |
+| 38.54–41.90 | dive | dive down a river into the sea's light; whiteout on "know" (40.42) | "When every road runs downhill, you know" | `pose()` 'dive' | none | `CUT_LEAD_DIVE`, `END_LEAD`, `DIVE_GLIDE`, `DIVE_BRAKE` (the glide into the whiteout) |
 
 Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NIGHT`.
 
@@ -122,7 +122,7 @@ Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NI
 | 96.36–98.66 | ridge | NEXT BREAKTHROUGH falls; the route names fan into the fog; HARD CALL · WHICH ROUTE: ??? on "path" (98.18) | "I can't see the path" | `PRE.routes`, `dropTag.pre2`, `routeChip.pre2` |
 | 98.66–100.38 | crane | six labelled routes, one basin: SUPERINTELLIGENCE (3D type) on "go" (99.96); EASY CALL · DESTINATION: SAME | "But I know where the paths all go" | `PRE.basin`, `tally.pre2`, `destChip.pre2` |
 | 100.38–102.54 | map | the AI ROADMAP · WHEN: TBD, stamped NOT REQUIRED on "map" (102.16) | "You don't need a map" | `PRE.roadmap` |
-| 102.54–105.92 | dive | dive into the basin's light; whiteout on "know" (104.40) | "When every road runs downhill, you know" | `PRE.dive` |
+| 102.54–105.92 | dive | dive into the basin's light; whiteout on "know" (104.40) | "When every road runs downhill, you know" | none |
 
 The functions and constants are the same as pre1. Night-only code branches on `W.night`.
 
@@ -207,7 +207,7 @@ Edit, save (the dev server hot-reloads), then re-render the moment at both aspec
 - the town's tags in the breakdown (SCHOOL, FERRIS WHEEL, STREETLIGHT), its ORDINARY LIFE · FROZEN AS IT IS line and LIGHTS: ON (break.ts);
 - the Flyer's part tags ELEVATOR, TWIN PROPELLERS, RUDDERS (v2.ts, shot flyer);
 - the BALL #nn · ? tags in the drum (v1-lottery.ts, shot G) and the STORM flash on "storm" (v1-molecules.ts, shot B);
-- the dive's GRADIENT ↓ DOWNHILL readout (pre.ts) and pre2's FLOW RULE · GRADIENT DESCENT formula (pre.ts).
+- the dive's ELEVATION counter (invented numbers) and GRADIENT ↓ DOWNHILL readout (pre.ts), and pre2's FLOW RULE · GRADIENT DESCENT formula (pre.ts).
 
 Each spot keeps a one-line comment in its section file and in copy.ts, so nobody adds it back by accident. Everything else on screen passed the review; the list with reasons is in docs/progress/easy-call-fix.md.
 
@@ -303,7 +303,6 @@ Every hit keyed to that word moves with it. Re-render the shots around it.
    - `V1.facts` (water 80 °C, equilibrium 74 °C, cold sheet 4 °C, 10 minutes, 3.3 × 10²³ molecules) drives the shot-D graph and the count, not only labels. If you change `waterC` or `oneTempC`, also update the strings that spell them out: `dropTags.waterValue`, `count.sub`, and `graph.scaleMax` (the thermal palette's top is fixed at 80 °C in v1-ice.ts `thermalCss`).
    - `BRIDGE.pages[i].num` places the tick on the deep-time ruler; `label` is what's printed.
    - `V2.milestones[i].y` is also the label's position on the timeline.
-   - `PRE.elevationStart` is the dive's starting height.
 
 **Change the pre2 routes or the monumental words.**
 - `PRE.routes` feeds the river tags, the ridge's question marks and the AI ROADMAP lanes. Keep six.

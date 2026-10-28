@@ -55,6 +55,7 @@ context, what an analogy stands for); remove labels that name obvious objects or
 | v1 G (28.6-30.4) | BALL #nn · ? (three tags) | every ball already prints its "?" |
 | v1 B (19.7) | STORM | only repeated the sung "storm" |
 | pre1/pre2 dive | GRADIENT ↓ DOWNHILL | only repeated the sung "downhill", in jargon |
+| pre1/pre2 dive | ELEVATION n m | invented numbers counting down (decorative pseudo-data, the cross-film standard of docs/progress/film-labels.md) |
 | pre2 map (100.4-) | FLOW RULE · GRADIENT DESCENT / x ← x − η∇h | a formula and a term no lay viewer can use in two seconds |
 
 **Kept** (each passes the standard)
@@ -74,7 +75,6 @@ context, what an analogy stands for); remove labels that name obvious objects or
 | v1 H | P(JACKPOT) 1 in 292,201,338 = 0.00000034 % | the number that makes it an easy call |
 | pre1 | ROUTE A ? …, ROUTE FORECAST · CONFIDENCE, DROP 0001 · ROUTE computing… | the forecaster's guesses that fail (the hard call) |
 | pre1 | THE SEA · every path ends here; PATHS TRACED / END IN THE SEA (100%) | the misty flat is the destination, and every path ends there |
-| pre1/pre2 | ELEVATION n m | counts down to 0 m, the sea, on "know" |
 | pre2 | the route names, NEXT BREAKTHROUGH, SUPERINTELLIGENCE · EVERY ROUTE ENDS HERE, AI ROADMAP | what the rivers and the sea stand for |
 | fall | IMPACT: CERTAIN · TIME: — · WHEN DOES NOT MATTER; LOWEST POINT ABOVE FLOOR | the line's meaning (the outcome is certain, the time isn't) |
 | planet | COULD BUILD IT · SITES; ANY LAB / ANY COUNTRY / …; IT · SUPERINTELLIGENCE; EVERYONE ≈ 8.2 BILLION; PROJECTION · IF BUILT; BUILDERS INCLUDED; EVERYONE · EVERYWHERE; NOT BUILT | who "anyone" is, what "it" is, who "everyone" is, and that it hasn't happened |
