@@ -41,7 +41,7 @@ export type Doubt = {
 /** The page's own words. */
 export const ARGUMENT = {
   title: { lead: 'Which part don’t you', em: 'buy?' },
-  lede: 'The book behind the musical makes one claim: if anyone builds an AI smarter than all of us, with anything like today’s methods, everyone dies. Pick the part you doubt. You’ll get the book’s answer, what it grants, and the song that makes the case.',
+  lede: 'The book behind the musical makes one claim: if anyone builds an AI smarter than all of us, with anything like today’s methods, everyone dies. Pick the part you doubt. You’ll get the book’s answer, what it admits, and the song that makes its case.',
   cloudLabel: 'Doubts people have, in five kinds',
   /** the chain under the claim: the argument at a glance, each link a step (it takes you there) */
   chain: {

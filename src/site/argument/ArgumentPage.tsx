@@ -123,7 +123,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
                   <li key={id}>
                     <button type="button" className={`ag-chip${open === id ? ' is-open' : ''}`} onClick={() => pick(id)}
                       onMouseEnter={() => heat(id)} onMouseLeave={() => heat(null)} onFocus={() => heat(id)} onBlur={() => heat(null)}>
-                      “{DOUBTS[id].label}”
+                      <StepMark id={id} />“{DOUBTS[id].label}”
                     </button>
                   </li>
                 ))}
@@ -166,6 +166,12 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
       </section>
     </main>
   );
+}
+
+/** On a doubt in the cloud: the step it pushes back on, as on the chain (a dot for the claim). */
+function StepMark({ id }: { id: DoubtId }) {
+  const n = sectionOfDoubt(id)?.n;
+  return <span className="ag-chip-step" aria-hidden="true">{n ?? <i />}</span>;
 }
 
 /** One section of the thread: its marker on the spine, its sentence, its doubts and answers, and its songs. */
