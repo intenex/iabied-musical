@@ -243,7 +243,7 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
   'smart-is-kind': {
     label: 'Something that smart would be wise, and good.',
     strongest: 'Among people, more understanding tends to go with more tolerance and less cruelty. A mind that understood everything, ethics included, would see why cruelty is wrong. Real wisdom should bring goodness with it.',
-    answer: 'Being smart is how well you steer, not where you steer to: two drivers who get smarter will agree more about the traffic, not start heading for the same place. A superintelligence could know exactly what we mean by good and not aim for it, the way the song’s bird-people prize nests with a prime number of stones, while almost any other mind could tell which numbers are prime and not care.',
+    answer: 'Being smart is how well you steer, not where you steer to: two drivers who get smarter will agree more about the traffic, not start heading for the same place. A mind far smarter than us could know exactly what we mean by good and not aim for it, the way the song’s bird-people prize nests with a prime number of stones, while almost any other mind could tell which numbers are prime and not care.',
     open: 'The book says a machine could come to value kindness, joy and wonder, if someone carefully built it to. Nobody knows how to do that yet, and it won’t happen by accident.',
     song: 'correct-nest',
     also: 'hopes-and-copes',
@@ -251,7 +251,7 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
   },
   'keep-us': {
     label: 'It would need us. Or trade with us. Or leave Earth alone.',
-    strongest: 'Even a selfish superintelligence would have reasons to keep us around: we run the power plants and the chip factories, trade makes both sides richer, and space holds far more than Earth does. Wiping us out would be more trouble than it’s worth.',
+    strongest: 'Even a selfish AI far smarter than us would have reasons to keep us around: we run the power plants and the chip factories, trade makes both sides richer, and space holds far more than Earth does. Wiping us out would be more trouble than it’s worth.',
     answer: 'We’d be useful only until something cheaper replaced us, as horses were until cars, and a person costs a hundred watts that a machine could put to better use. Earth is only 0.2 percent of the solar system’s mass outside the Sun, but it’s where the AI starts, and a billionaire asked for 0.2 percent of their fortune for someone else’s cause still says no.',
     open: 'The authors agree that while people still run the power plants, even an uncaring AI wouldn’t kill us in a way that shuts them off. And an AI that truly cared about leaving Earth alone could; the trouble is that nobody knows how to make it care.',
     song: 'hopes-and-copes',
@@ -305,7 +305,7 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
   race: {
     label: 'If we don’t build it, someone worse will.',
     strongest: 'The technology is coming either way. If careful labs in free countries stop, they hand the future to reckless companies or hostile governments. Better that the most responsible people get there first and set the rules.',
-    answer: 'A superintelligence won’t obey whoever builds it, so the flag on the lab doesn’t matter: the only winner of that race would be the AI. That’s why the book’s answer isn’t one country stopping alone, but every country stopping together and checking each other, the way nuclear treaties work.',
+    answer: 'An AI smarter than all of us won’t obey whoever builds it, so the flag on the lab doesn’t matter: the only winner of that race would be the AI. That’s why the book’s answer isn’t one country stopping alone, but every country stopping together and checking each other, the way nuclear treaties work.',
     open: 'The authors agree that if one lab or one country stopped alone, others would carry on; that’s exactly the trap. They admit they’re not treaty experts, and that getting the major powers to agree is the hard part.',
     song: 'ladder-in-the-dark',
     also: 'lead-into-gold',
@@ -313,8 +313,8 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
   },
   benefits: {
     label: 'But the cures, the abundance. Worth the risk.',
-    strongest: 'Every year without better AI, millions die of diseases it might cure. A superintelligence could end poverty, cancer, even ageing. Refusing to build it has a body count too.',
-    answer: 'Those dreams are real, and the authors once chased them too, but they only come true if someone can make a superintelligence do what we want, and nobody can. We’re likelier to reach that future by walking there slowly than by betting everyone alive on getting it right the first time.',
+    strongest: 'Every year without better AI, millions die of diseases it might cure. An AI smarter than us could end poverty, cancer, even ageing. Refusing to build it has a body count too.',
+    answer: 'Those dreams are real, and the authors once chased them too, but they only come true if someone can make an AI smarter than us do what we want, and nobody knows how. We’re likelier to reach that future by walking there slowly than by betting everyone alive on getting it right the first time.',
     open: 'The book doesn’t ask anyone to give up today’s AI tools, and it hopes our descendants will one day fill the stars. It asks only that AI not be made any more powerful until we know how to do it safely.',
     song: 'lead-into-gold',
     also: 'ladder-in-the-dark',
