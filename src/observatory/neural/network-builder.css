@@ -53,3 +53,6 @@
 .nb-topology-key>span:nth-last-child(2){flex-basis:100%}
 @media(max-width:760px){.nb-workbench .nb-topology-neuron{width:76px;gap:4px;padding:4px}.nb-workbench .nb-neuron-tile{width:18px;height:22px;flex-basis:18px}.nb-neuron-reading>span{font-size:8px}.nb-neuron-reading>strong{font-size:10px}.nb-topology-result>output{font-size:21px}.nb-topology-result>output>small{font-size:11px}}
 @media(max-width:350px){.nb-workbench .nb-topology-neuron{width:66px;gap:3px;padding:4px 3px}.nb-workbench .nb-neuron-tile{width:16px;height:20px;flex-basis:16px}.nb-neuron-reading>strong{font-size:9px}.nb-topology-result>.nb-topology-score{font-size:10px}.nb-topology-result>output{font-size:20px}}
+
+/* Describe the selected route using its current contribution, not its weight alone. */
+.nb-contribution>.nb-contribution-effect{display:block;margin:2px 0 5px;color:#c4d8df;font:10px/1.4 var(--ob-sans);overflow-wrap:anywhere}

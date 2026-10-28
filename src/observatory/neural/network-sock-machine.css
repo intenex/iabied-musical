@@ -16,3 +16,5 @@
 .nb-workbench .nm-machine .nm-plug>span{min-width:0;white-space:normal;text-align:center}
 @media(max-width:760px){.nb-workbench .nm-machine .nm-plug>svg{width:15px;height:15px;min-width:15px;max-width:15px;flex-basis:15px}}
 @media(max-width:370px){.nb-workbench .nm-machine .nm-plug>svg{width:13px;height:13px;min-width:13px;max-width:13px;flex-basis:13px}}
+
+.nm-scale-note{margin:0 auto 14px;max-width:55ch;text-align:center;font:12px/1.5 var(--ob-sans);color:#5d715f}

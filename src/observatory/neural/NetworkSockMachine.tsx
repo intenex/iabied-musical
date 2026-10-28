@@ -1,7 +1,7 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {type Network} from './model.ts';
 import {SockPairIllustration,sockPattern} from './SockPairScene.tsx';
-import {networkJobResult,networkRoutePhase,nextNetworkRouteStop} from './network-job-model.ts';
+import {networkJobResult,networkHiddenSignalScale,networkRoutePhase,nextNetworkRouteStop} from './network-job-model.ts';
 import './network-sock-machine.css';
 
 const fmt=(value:number,digits=3)=>(Math.abs(value)<.5*10**-digits?0:value).toFixed(digits).replace('-','−');
@@ -18,7 +18,7 @@ export function NetworkSockMachine({network,corner,disconnected,onDisconnect}:{n
   const root=useRef<HTMLElement>(null),id=useId(),progressRef=useRef(0),visibleRef=useRef(false),frameRef=useRef(0),routeVersion=useRef(0);
   const [progress,setProgress]=useState(0),[playing,setPlaying]=useState(false),[reduced,setReduced]=useState(()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const run=networkJobResult(network,corner.x,corner.y,corner.target),count=network.w.length,phase=networkRoutePhase(progress),delivery=clamp((progress-.68)/.32),pair=run.prediction===1;
-  const coordinates=count===1?[300]:[165,435];
+  const coordinates=count===1?[300]:[165,435],signalScale=networkHiddenSignalScale(network);
   useEffect(()=>{routeVersion.current++;cancelAnimationFrame(frameRef.current);setPlaying(false);progressRef.current=0;setProgress(0);},[network,corner]);
   useEffect(()=>{
     const stop=()=>{cancelAnimationFrame(frameRef.current);setPlaying(false);},hidden=()=>{if(document.hidden)stop();},query=matchMedia('(prefers-reduced-motion: reduce)');
@@ -48,7 +48,7 @@ export function NetworkSockMachine({network,corner,disconnected,onDisconnect}:{n
     setPlaying(true);
   }
   const inProgress=clamp(progress/.2),outProgress=clamp((progress-.43)/.25);
-  return <section className="nm-machine" ref={root} aria-labelledby={`${id}-title`} data-phase={phase} data-running={playing} data-reduced-motion={reduced} data-progress={progress} data-probability={run.p} data-prediction={run.prediction}>
+  return <section className="nm-machine" ref={root} aria-labelledby={`${id}-title`} data-phase={phase} data-running={playing} data-reduced-motion={reduced} data-progress={progress} data-probability={run.p} data-prediction={run.prediction} data-signal-scale={signalScale}>
     <div className="nm-machine-heading"><h3 id={`${id}-title`}>The sock sorting station</h3><span><i/>{count===1?'One neuron':'A network of two'}</span></div>
     <div className="nm-worktop">
       <div className="nm-inputs" data-active={phase===0}>
@@ -59,6 +59,7 @@ export function NetworkSockMachine({network,corner,disconnected,onDisconnect}:{n
       <svg className="nm-connections nm-input-connections" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true">
         {[220,380].flatMap((start,input)=>coordinates.map((end,index)=>{const p=curvePoint(start,end,inProgress);return <g key={`${input}-${index}`}><path d={`M${start} 0C${start} 30 ${end} 30 ${end} 60`} data-active={phase===0||phase===1}/>{phase===0&&progress>0?<circle cx={p.x} cy={p.y} r="4"/>:null}</g>;}))}
       </svg>
+      <p className="nm-scale-note">{network.linear?`Hidden bends are off: signals can go beyond −1 and +1. The meter scale runs from −${Number.isInteger(signalScale)?signalScale:fmt(signalScale)} to +${Number.isInteger(signalScale)?signalScale:fmt(signalScale)}, fixed for these weights.`:'The tanh bends keep signals between −1 and +1.'} These are signed signals, not confidence scores.</p>
       <div className="nm-units" data-count={count}>
         {run.h.map((value,index)=>{
           const cut=disconnected.includes(index),positive=value>=0,answer=value>.5?'Yes, strongly':value<-.5?'No, strongly':'A weak signal';
@@ -66,7 +67,7 @@ export function NetworkSockMachine({network,corner,disconnected,onDisconnect}:{n
             <div className="nm-unit-number"><span>{index+1}</span><i/><small>A simple neuron</small></div>
             <h4>{count===1?'Do the readings cross my line?':index===0?'Both striped?':'Both dotted?'}</h4>
             <div className="nm-unit-response"><strong>{answer}</strong><span>signal {fmt(value)}</span></div>
-            <div className="nm-signal-meter" role="img" aria-label={`Neuron ${index+1} signal ${fmt(value)}. Negative means no; positive means yes.`}><i style={{'--nm-signal':`${clamp((value+1)/2)*100}%`} as CSSProperties}/><span>−1 · no</span><span>yes · +1</span></div>
+            <div className="nm-signal-meter" role="img" aria-label={`Neuron ${index+1} signal ${fmt(value)}. Negative means no; positive means yes. Meter range minus ${fmt(signalScale)} to plus ${fmt(signalScale)}.`}><i style={{'--nm-signal':`${clamp((value/signalScale+1)/2)*100}%`} as CSSProperties}/><span>−{fmt(signalScale,signalScale===1?0:2)} · no</span><span>yes · +{fmt(signalScale,signalScale===1?0:2)}</span></div>
             {count>1?<button type="button" className="nm-plug" onClick={()=>{setRoute(0);onDisconnect(index);}} aria-pressed={cut} aria-label={`${cut?'Reconnect':'Disconnect'} neuron ${index+1}'s outgoing route`}><svg viewBox="0 0 22 22" aria-hidden="true"><path d={cut?'M2 4L8 10M14 16L20 22M5 14L8 11L11 14L8 17M11 6L14 3L17 6L14 9':'M3 3L8 8M14 14L19 19M7 10L10 7L15 12L12 15ZM9 5L12 8M5 9L8 12'} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg><span>{cut?'Reconnect route':'Disconnect route'}</span></button>:<span className="nm-single-note">One signal goes onward</span>}
           </article>;
         })}
