@@ -535,6 +535,8 @@ export const BRIDGE = {
   pill: PROPS.pill,
   /** pair 2, the twin door: the sweetener packet (SETUP; the same packet as v2's: edit PROPS.packet) */
   packet: PROPS.packet,
+  /** pair 0, shot B: the DELIGHT gauge (HUD instrument beside the smiles), swinging up on "smiles" and pinned on "exactly" (129.7–132.0) */
+  gauge: { label: 'DELIGHT', max: '100%', pinned: 'PINNED' },
   /** pair 1: the callout on the paper person in Mink's door before it's swapped out ("twist" → "swap", 136.5–137.4) */
   you: 'YOU',
   /** pair 0: the label on every IV bag (SETUP) · MIRRORS THE LYRIC "happy on a drip" */
