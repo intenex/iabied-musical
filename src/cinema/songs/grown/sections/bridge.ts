@@ -134,11 +134,11 @@ const section: CinemaSection = {
   },
   hud(ctx, t) {
     const id = which(t);
+    // (Stop.) has no HUD: the dot stands alone on the page
     if (id === 'hole') hole.hud(ctx, t);
-    else if (id === 'stop') stop.hud(ctx, t, T.stop);
     else if (id === 'sea') sea.hud(ctx, t);
     else if (id === 'theatre') theatre.hud(ctx, t);
-    else mask.hud(ctx, t);
+    else if (id === 'mask') mask.hud(ctx, t);
   },
 };
 export default section;

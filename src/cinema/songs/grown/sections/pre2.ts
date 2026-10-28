@@ -12,7 +12,7 @@ import { frostGeometry, frostMaterial, setFrame } from './pre2-frost.ts';
 import { extrudeText } from './pre2-extrude.ts';
 import { Canyon } from './pre2-canyon.ts';
 import { numberAtlas } from './v2-lattice.ts';
-import { chip, label, line, bracket, commas } from './v2-hud.ts';
+import { chip, label, line } from './v2-hud.ts';
 import { PRE2 } from '../copy.ts';
 
 /**
@@ -460,15 +460,13 @@ const section: CinemaSection = {
     const tp = new THREE.Mesh(roundRect(2.6, 0.9, 0.06), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.014, 0.02), transparent: true, opacity: 0.92, depthWrite: false }));
     const tb = new THREE.Mesh(roundRect(2.62, 0.92, 0.065), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.27, 0.32), transparent: true, opacity: 0.5, depthWrite: false }));
     tb.position.z = -0.002;
-    const termTitle = text3d(PRE2.terminal.title, { font: 'mono', size: 0.04, color: 0x6b7280, anchorX: 'left', anchorY: 'middle' });
-    termTitle.position.set(-1.2, 0.33, 0.003);
     const termText = text3d(PRE2.terminal.prompt, { font: 'monoMed', size: 0.075, color: 0xece6d8, intensity: 1.1, anchorX: 'left', anchorY: 'middle' });
     termText.position.set(-1.2, 0.1, 0.003);
     const termOut = text3d(PRE2.terminal.outputBlank, { font: 'monoMed', size: 0.075, color: RED, intensity: 1.6, anchorX: 'left', anchorY: 'middle' });
     termOut.position.set(-1.2, -0.12, 0.003);
     const cursor = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.085), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.88, 0.8) }));
     cursor.position.set(-1.1, 0.1, 0.004);
-    term.add(tb, tp, termTitle, termText, termOut, cursor);
+    term.add(tb, tp, termText, termOut, cursor);
     canyonG.add(term);
     const result = text3d(PRE2.terminal.result, { font: 'monoMed', size: 0.62, color: RED, intensity: 1.4, anchorX: 'center', anchorY: 'middle' });
     result.position.set(0, 1.35, RES_Z);
@@ -882,84 +880,38 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const mx = P ? 48 : 64;
     const hits = [wt(2, 0, FB.hit1), wt(2, 4, FB.hit2), wt(2, 7, FB.hit3), wt(2, 10, FB.hit4)];
-    const tAnd = wt(1, 0, FB.and), tNight = wt(1, 2, FB.night), tOne2 = wt(1, 3, FB.one2), tSaid = wt(1, 4, FB.said);
-    const tNobody = wt(3, 0, FB.nobody), tWrote = wt(3, 1, FB.wrote), tLine = wt(3, 3, FB.line);
-    const tNobody2 = wt(4, 0, FB.nobody2), tSingle = wt(4, 3, FB.single), tThen = wt(5, 0, FB.then);
+    const tAnd = wt(1, 0, FB.and), tNobody = wt(3, 0, FB.nobody), tThen = wt(5, 0, FB.then);
     const glitch = (k: number) => (Math.floor(t * 30 + k) % 11 === 0 ? 0.45 : 1);
     frameMarks(c, Wd, Hd, 0.7 * (1 - seg(t, tThen + 0.3, tThen + 0.9)));
-    // P1/P2: the session chrome, dimming with the lights
+    // P1: the reply bubble's leader, with its note once the numbers have decoded
     if (t < hits[0]) {
-      const a = seg(t, TT.t0 + 0.1, TT.t0 + 0.4) * (1 - 0.7 * seg(t, tOne2, tOne2 + 0.1));
-      chip(c, mx, 80, PRE2.chatHud.session, a, HUD.bone);
-      label(c, mx + 150, 84, PRE2.chatHud.persona, a, HUD.dim, 12);
-      // the reply bubble: numbers becoming words
       const b = cin.project(S.botB.mesh.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(-1.2, 0.26, 0)));
       const tLearn = wt(0, 3, FB.learned);
       const ab = seg(t, TT.t0 + 0.3, TT.t0 + 0.6) * (1 - seg(t, tAnd - 0.3, tAnd));
-      if (b.visible && ab > 0.01) {
-        const decoded = t > tLearn + 0.5;
-        const l1 = decoded ? PRE2.chatHud.decodedLabel : PRE2.chatHud.rawLabel;
-        const l2 = decoded ? PRE2.chatHud.decodedNote : PRE2.chatHud.rawNote;
+      if (b.visible && ab > 0.01 && t > tLearn + 0.5) {
         if (P) {
-          // portrait: label under the window, leader up to the reply
+          // portrait: note under the window, leader up to the reply
           const pb = cin.project(S.paneGroups[0].localToWorld(new THREE.Vector3(-PANES[0].w / 2 + 0.3, -PANES[0].h / 2 - 0.05, 0)));
           const lx = Math.max(mx, pb.x);
           const ly = pb.y + 70;
           line(c, lx, ly - 22, lx, b.y + 60, ab * 0.6, HUD.blue, 1);
-          label(c, lx + 8, ly, l1, ab, HUD.blue, 12, 500, 'left', 1);
-          label(c, lx + 8, ly + 18, l2, ab * 0.8, HUD.dim, 11, 400, 'left');
+          label(c, lx + 8, ly, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, 11, 400, 'left');
         } else {
           line(c, b.x, b.y, b.x - 40, b.y - 50, ab, HUD.blue, 1.2);
           line(c, b.x - 40, b.y - 50, b.x - 90, b.y - 50, ab, HUD.blue, 1.2);
-          label(c, b.x - 96, b.y - 58, l1, ab, HUD.blue, 12, 500, 'right', 1);
-          label(c, b.x - 96, b.y - 40, l2, ab * 0.8, HUD.dim, 11, 400, 'right');
+          label(c, b.x - 96, b.y - 40, PRE2.chatHud.decodedNote, ab * 0.8, HUD.dim, 11, 400, 'right');
         }
-      }
-      // "one night": the clock, and a red record dot on "said"
-      const an = seg(t, tNight, tNight + 0.2);
-      label(c, Wd - mx, 84, PRE2.chatHud.clock, an * glitch(3), HUD.dim, 12, 400, 'right', 1);
-      if (t > tSaid) {
-        const ar = seg(t, tSaid, tSaid + 0.1) * (Math.floor(t * 4) % 2 ? 1 : 0.35);
-        c.save();
-        c.globalAlpha = ar;
-        c.fillStyle = HUD.red;
-        c.beginPath();
-        c.arc(Wd - mx - 170, 80, 5, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
-        label(c, Wd - mx - 150, 84, PRE2.chatHud.typing, seg(t, tSaid, tSaid + 0.1), HUD.red, 12, 500, 'left', 1);
       }
     }
     // P3: the message, word by word as it is whispered
     if (t > hits[0] - 0.1 && t < tNobody) {
       const a = seg(t, hits[0], hits[0] + 0.12) * glitch(0) * (1 - seg(t, tNobody - 0.25, tNobody));
       chip(c, mx, 80, PRE2.threatHud.chip, a, HUD.red, '#05070b', 14);
-      label(c, mx, 110, PRE2.threatHud.note, a * 0.8, HUD.dim, 11);
-    }
-    // P4: the search
-    if (t > tNobody && t < tNobody2 + 0.3) {
-      const a = seg(t, tNobody + 0.1, tNobody + 0.3) * (1 - seg(t, tNobody2, tNobody2 + 0.3));
-      const scanned = PRE2.searchHud.scannedTotal * clamp01((t - tWrote) / (tLine - tWrote));
-      const x = P ? mx : Wd - mx;
-      const al: CanvasTextAlign = P ? 'left' : 'right';
-      const y0 = P ? 150 : 84;
-      label(c, x, y0, PRE2.searchHud.command, a, HUD.dim, 12, 400, al);
-      label(c, x, y0 + 28, PRE2.searchHud.scanned(commas(scanned)), a, HUD.bone, 13, 400, al);
-      label(c, x, y0 + 52, PRE2.searchHud.files, a * 0.8, HUD.faint, 11, 400, al);
-      if (t > tLine) label(c, x, y0 + 84, PRE2.searchHud.matches, a * glitch(5), HUD.red, 16, 500, al, 2);
-    }
-    // P5: the verdict
-    if (t > tSingle - 0.1 && t < tThen + 0.8) {
-      const a = seg(t, tSingle, tSingle + 0.2) * (1 - seg(t, tThen + 0.3, tThen + 0.8));
-      const y = P ? 170 : 120;
-      label(c, Wd / 2, y, PRE2.verdict.label, a, HUD.dim, 13, 500, 'center', 3);
-      label(c, Wd / 2, y + 30, PRE2.verdict.value, a, HUD.red, 16, 500, 'center', 2);
     }
     mono(c, 11);
     c.fillStyle = HUD.faint;
     const f = Math.floor(t * 30);
     c.fillText(PRE2.timecode(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}:${String(f % 30).padStart(2, '0')}`), Wd - (P ? 250 : 270), Hd - 50);
-    void bracket;
   },
 };
 export default section;

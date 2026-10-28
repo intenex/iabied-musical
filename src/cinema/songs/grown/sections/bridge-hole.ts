@@ -5,9 +5,8 @@ import { Singularity } from '../../../heroes/singularity.ts';
 import { blockFont, blockMaterial, type BlockFont, type BlockMaterial } from '../../../heroes/blocktype.ts';
 import { Dust } from '../../../dust.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hash, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
-import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { frameMarks } from '../../../hud.ts';
 import { Threads } from './bridge-threads.ts';
-import { BRIDGE } from '../copy.ts';
 
 /**
  * BRIDGE, part 1: "It gathers its thoughts on the period / Builds a world on
@@ -19,7 +18,7 @@ import { BRIDGE } from '../copy.ts';
  * accretion disk ignites, and the sentence's words are captured into orbit.
  * The next line rises as a ring of monumental type around the hole; the fox
  * pangram streams in and is torn into the disk.
- * The 3D words are the sung words (from the score); the HUD reads copy.ts BRIDGE.hole.
+ * The 3D words are the sung words (from the score).
  */
 
 // ---------------------------------------------------------------- timing & tuning
@@ -425,29 +424,7 @@ export class HoleShot {
 
   hud(ctx: SectionCtx, t: number) {
     const { cin } = ctx;
-    const c = cin.hud;
     const a = clamp01((t - HUD_IN) / 0.5) * (1 - seg(t, this.tStop - 0.15, this.tStop));
-    frameMarks(c, cin.W, cin.H, 0.6 * a);
-    c.save();
-    c.globalAlpha = a;
-    mono(c, 11, 500);
-    c.fillStyle = HUD.dim;
-    const pre = t < this.tCollapse;
-    c.fillText(pre ? BRIDGE.hole.headPre : BRIDGE.hole.headPost, 56, 70);
-    mono(c, 10, 400);
-    c.fillStyle = HUD.faint;
-    c.fillText(pre ? BRIDGE.hole.subPre : BRIDGE.hole.subPost((RS * smooth(seg(t, this.tCollapse, this.tCollapse + 0.9))).toFixed(3), this.s1.length + this.s2.filter((w) => t > w.t0).length + this.s3.filter((w) => t > w.t0).length), 56, 88);
-    // the period, tracked
-    const pp = cin.project(C);
-    if (pp.visible) {
-      const gath = this.s1.filter((w) => t > w.t0 + 0.38).length;
-      const w = gath / this.s1.length;
-      const label = pre ? BRIDGE.hole.periodLabel : BRIDGE.hole.holeLabel;
-      const val = pre ? BRIDGE.hole.periodValue((0.12 + 0.86 * w).toFixed(2)) : BRIDGE.hole.holeValue;
-      const ca = pre ? clamp01((t - this.s1[0].t0) / 0.4) : clamp01(1 - (t - this.tCollapse - 1.6) / 0.4);
-      const r = pre ? 16 + 10 * w : 60;
-      callout(c, pp.x, pp.y, r, pp.x + (cin.portrait ? -120 : 150), pp.y - (cin.portrait ? 160 : 110), label, val, ca, HUD.bone);
-    }
-    c.restore();
+    frameMarks(cin.hud, cin.W, cin.H, 0.6 * a);
   }
 }

@@ -43,7 +43,6 @@ export interface PanelSet {
   boxes: THREE.Mesh[];
   checks: THREE.Group[];
   title: Text3D;
-  sub: Text3D;
   footer: Text3D;
   stamp: Text3D;
   w: number;
@@ -68,9 +67,7 @@ export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62): PanelSet {
   const bone = new THREE.Color(0xece6d8);
   const title = text3d(CHORUS.panel.title, { font: 'monoMed', size: 0.2 * k, color: bone, anchorX: 'left', anchorY: 'middle', letterSpacing: 0.25 });
   title.position.set(-w / 2 + 0.3 * k, h / 2 - 0.36 * k, 0.01);
-  const sub = text3d(CHORUS.panel.sub, { font: 'mono', size: 0.11 * k, color: new THREE.Color(0.55, 0.58, 0.62), anchorX: 'right', anchorY: 'middle' });
-  sub.position.set(w / 2 - 0.3 * k, h / 2 - 0.36 * k, 0.01);
-  group.add(title, sub);
+  group.add(title);
   const rows: Text3D[] = [];
   const nums: Text3D[] = [];
   const boxes: THREE.Mesh[] = [];
@@ -117,5 +114,5 @@ export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62): PanelSet {
   const stamp = text3d(CHORUS.panel.stamp, { font: 'monoMed', size: 0.16 * k, color: new THREE.Color(0.35, 0.6, 1.4).multiplyScalar(2), anchorX: 'right', anchorY: 'middle', letterSpacing: 0.3 });
   stamp.position.set(w / 2 - 0.3 * k, -h / 2 + 0.32 * k + (w < 5 ? 0.3 : 0), 0.01);
   group.add(footer, stamp);
-  return { group, glass, rows, nums, boxes, checks, title, sub, footer, stamp, w, h };
+  return { group, glass, rows, nums, boxes, checks, title, footer, stamp, w, h };
 }

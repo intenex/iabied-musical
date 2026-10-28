@@ -4,7 +4,6 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { lamp, LAMP_GLSL } from './intro-look.ts';
 import { HUD, mono } from '../../../hud.ts';
 import type { Cinema } from '../../../cinema.ts';
-import { SHARED } from '../copy.ts';
 
 /**
  * THE PROBABILITY INSTRUMENT: one glass bar per candidate next token.
@@ -76,13 +75,12 @@ export class Instrument {
   }
 
   /** HUD chips: token + probability, attached to each bar's top */
-  hud(cin: Cinema, a: number, chosen: number, header: string, t: number, reveal: (i: number) => number, color = HUD.blue, wrongIdx = -1) {
+  hud(cin: Cinema, a: number, chosen: number, reveal: (i: number) => number, color = HUD.blue, wrongIdx = -1) {
     if (a <= 0.01) return;
     const c = cin.hud;
     c.save();
     const pts = this.tops.map((p) => cin.project(p));
     const base = this.bases.map((p) => cin.project(p));
-    // header block above the tallest bar
     const top = pts[chosen];
     if (!top) return;
     const sc = cin.portrait ? 1.25 : 1;
@@ -124,22 +122,6 @@ export class Instrument {
       const shown = r < 1 ? (cd.p * Math.min(1, r * 1.3)).toFixed(3) : val;
       c.fillText(shown, x0 + tw + 5 * sc, ly + 13.5 * sc);
     });
-    // header: p( next | context )
-    c.globalAlpha = a;
-    const hx = Math.min(cin.W - 380 * sc, Math.max(40, pts[chosen].x + 40 * sc));
-    const hy = Math.max(90, pts[chosen].y - 10);
-    c.strokeStyle = HUD.faint;
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(pts[chosen].x + 8, pts[chosen].y);
-    c.lineTo(hx - 6, hy - 4);
-    c.stroke();
-    mono(c, 11 * sc, 400);
-    c.fillStyle = HUD.dim;
-    c.fillText(header, hx, hy);
-    mono(c, 10 * sc, 400);
-    c.fillStyle = HUD.faint;
-    c.fillText(SHARED.instrumentFooter(t.toFixed(2)), hx, hy + 16 * sc);
     c.restore();
   }
 }

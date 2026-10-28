@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
-import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutBack, easeOutExpo, hit, lerp, seg, shake, smooth, spring } from '../../../kit/anim.ts';
 import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
 import { lamp, lampWarm } from './intro-look.ts';
@@ -43,10 +43,6 @@ const SAMPLES_STACK = 20;
 const SAMPLES_FIELD = 40;
 /** the read-along switches placement this long before each new line's first word */
 const LYRIC_LEAD = 0.4;
-/** the recipe checklist rows tick on these word keys (one per copy.ts V1.recipe.steps row) */
-const RECIPE_AT = ['turn', 'fill', 'call', 'mult', 'every', 'out', 'wrong', 'hero'];
-/** the recipe row that turns red while active (LOSS) */
-const LOSS_STEP = 6;
 /** the S1 drift hands over to the S2 orbit over this lead before "turn" (+0.8 s after): fov and aperture ease across too */
 const S2_BLEND_LEAD = 0.1;
 /** the overview's aim sinks this far as it ends; the cascade starts from the overview's own camera (no one-frame drop) */
@@ -610,41 +606,14 @@ const section: CinemaSection = {
     mono(c, 11, 400);
     c.fillStyle = HUD.dim;
     c.fillText(SHARED.slate, pad, pad + 6);
-    // the recipe: a checklist that ticks as the verse walks through it
-    const steps: [string, number][] = V1.recipe.steps.map((name, i) => [name, Wt[RECIPE_AT[i]]]);
-    const rx = W - pad - (cin.portrait ? 190 : 210);
-    let ry = pad + 6;
-    mono(c, 10, 400);
-    c.fillStyle = HUD.faint;
-    c.fillText(V1.recipe.header, rx, ry);
-    ry += 20;
-    steps.forEach(([name, ts], i) => {
-      const next = steps[i + 1]?.[1] ?? 1e9;
-      const active = t >= ts && t < next;
-      const done = t >= next;
-      const on = seg(t, ts - 0.1, ts + 0.1);
-      const col = i === LOSS_STEP && active ? HUD.red : active ? HUD.blue : done ? HUD.dim : HUD.faint;
-      c.fillStyle = col;
-      mono(c, 11, active ? 500 : 400);
-      c.fillText(V1.recipe.row(String(i + 1).padStart(2, '0'), name), rx + 18, ry);
-      c.strokeStyle = col;
-      c.lineWidth = 1;
-      c.strokeRect(rx, ry - 9, 9, 9);
-      if (done || active) {
-        c.globalAlpha = a0 * (done ? 1 : on);
-        c.fillRect(rx + 2, ry - 7, 5, 5);
-        c.globalAlpha = a0;
-      }
-      ry += 18;
-    });
-    // S2: token -> id callouts on the cards
+    // S2: each card's letter, in a chip above it
     const aCards = seg(t, Wt.numbers + 0.2, Wt.numbers + 0.5) * (1 - seg(t, Wt.fill - 0.3, Wt.fill));
     if (aCards > 0.01) {
       V1.cards.letters.forEach((ch, i) => {
         const p = cin.project(new THREE.Vector3(i - 1, TILE_D + 0.12, -TILE_D / 2));
-        const ids = V1.cards.ids;
         c.globalAlpha = aCards;
         c.strokeStyle = HUD.bone;
+        c.lineWidth = 1;
         c.beginPath();
         c.moveTo(p.x, p.y - 6);
         c.lineTo(p.x, p.y - 40);
@@ -656,162 +625,11 @@ const section: CinemaSection = {
         c.fillRect(p.x - tw / 2, p.y - 62, tw, 19);
         c.fillStyle = '#05070b';
         c.fillText(label, p.x - tw / 2 + 6, p.y - 48);
-        mono(c, 11, 400);
-        c.fillStyle = HUD.dim;
-        c.textAlign = 'center';
-        c.fillText(V1.cards.id(ids[i]), p.x, p.y - 72);
-        c.textAlign = 'left';
       });
-    }
-    // S3: the parameter odometer
-    const aOdo = seg(t, Wt.trillion - 0.1, Wt.trillion + 0.2) * (1 - seg(t, Wt.be, Wt.be + 0.4));
-    if (aOdo > 0.01) {
-      c.globalAlpha = aOdo;
-      const target = V1.odometer.target;
-      const p = easeOutExpo(seg(t, Wt.trillion, Wt.random + 0.35));
-      const val = Math.floor(Math.pow(10, 12 * p)) * (p >= 1 ? 1 : 1);
-      const s = (p >= 0.999 ? target : val).toLocaleString('en-US');
-      const size = cin.portrait ? 44 : 56;
-      c.font = `700 ${size}px "Martian Mono"`;
-      c.textAlign = 'center';
-      const y = H - pad - 40;
-      // rolling digits: each glyph blurs vertically while it spins
-      const tw = c.measureText(s).width;
-      let x = W / 2 - tw / 2;
-      for (let i = 0; i < s.length; i++) {
-        const ch = s[i];
-        const cw = c.measureText(ch).width;
-        const spin = p < 1 && ch !== ',' ? 1 - (i / s.length) * 0.5 : 0;
-        c.globalAlpha = aOdo * (spin > 0 ? 0.55 : 1);
-        c.fillStyle = HUD.bone;
-        c.textAlign = 'left';
-        if (spin > 0) {
-          for (let k = -2; k <= 2; k++) {
-            c.globalAlpha = aOdo * (0.5 - Math.abs(k) * 0.12);
-            c.fillText(ch, x, y + k * 5 * spin);
-          }
-        } else c.fillText(ch, x, y);
-        x += cw;
-      }
-      c.globalAlpha = aOdo;
-      mono(c, 12, 500);
-      c.fillStyle = HUD.blue;
-      c.textAlign = 'center';
-      c.fillText(V1.odometer.units, W / 2, y + 30);
-      c.textAlign = 'left';
-    }
-    // S4-S6: labels ride the top corner of each pane; a callout reads the sum on the newest lit pane
-    const aL = seg(t, Wt.weights, Wt.weights + 0.4) * (1 - seg(t, Wt.every - 0.1, Wt.every + 0.25));
-    if (aL > 0.01) {
-      const lt = litTimes();
-      const ops = V1.panes.ops;
-      for (let L = 0; L < NPANE; L++) {
-        const p = cin.project(panes.paneCorner(L));
-        if (!p.visible || p.x < 20 || p.x > W - 20 || p.y < 20 || p.y > H - 20) continue;
-        const fired = t >= lt[L];
-        c.globalAlpha = aL * (fired ? 1 : 0.55);
-        c.strokeStyle = fired ? HUD.blue : HUD.faint;
-        c.lineWidth = 1;
-        c.beginPath();
-        c.moveTo(p.x, p.y);
-        c.lineTo(p.x, p.y - 22);
-        c.lineTo(p.x + 14, p.y - 22);
-        c.stroke();
-        mono(c, 10, fired ? 500 : 400);
-        c.fillStyle = fired ? HUD.blue : HUD.dim;
-        c.fillText(V1.panes.label(L + 1, fired ? ops[L] : V1.panes.idle), p.x + 18, p.y - 18.5);
-      }
-      // the sum callout on the newest lit pane's brightest cell
-      let cur = -1;
-      for (let L = 0; L < NPANE; L++) if (t >= lt[L]) cur = L;
-      const aS = seg(t, Wt.mult, Wt.mult + 0.1) * (1 - seg(t, Wt.every + 0.3, Wt.every + 0.6));
-      if (cur >= 0 && aS > 0.01) {
-        const k = panes.hero[cur];
-        if (k >= 0) {
-          const pp = cin.project(panes.cellPos(k));
-          const since = t - lt[cur];
-          const r = 16 + 10 * Math.exp(-since * 8);
-          const val = cur === 0 ? V1.panes.inputValue : V1.panes.sumValue((0.6 + 1.9 * Math.abs(panes.cells[k].w) + cur * 0.37).toFixed(2));
-          callout(c, pp.x, pp.y, r, pp.x + (cin.portrait ? 60 : 120), pp.y - 90, cur === 0 ? V1.panes.inputLabel : V1.panes.sumLabel(cur + 1), val, aS);
-        }
-      }
-    }
-    // S6: ReLU inset
-    const aR = seg(t, Wt.every, Wt.every + 0.3) * (1 - seg(t, Wt.out - 0.6, Wt.out - 0.4));
-    if (aR > 0.01) {
-      c.globalAlpha = aR;
-      const bx = pad;
-      const by = H - pad - 120;
-      const bw = 150;
-      const bh = 90;
-      c.strokeStyle = HUD.faint;
-      c.strokeRect(bx, by, bw, bh);
-      c.beginPath();
-      c.moveTo(bx, by + bh * 0.62);
-      c.lineTo(bx + bw, by + bh * 0.62);
-      c.moveTo(bx + bw / 2, by);
-      c.lineTo(bx + bw / 2, by + bh);
-      c.stroke();
-      const z = smooth(seg(t, Wt.zero - 0.05, Wt.zero + 0.4));
-      c.strokeStyle = HUD.blue;
-      c.lineWidth = 1.5;
-      c.beginPath();
-      // the negative half folds up to zero
-      c.moveTo(bx + 6, by + bh * 0.62 + (1 - z) * 30);
-      c.lineTo(bx + bw / 2, by + bh * 0.62);
-      c.lineTo(bx + bw - 6, by + 8);
-      c.stroke();
-      c.lineWidth = 1;
-      mono(c, 11, 500);
-      c.fillStyle = HUD.blue;
-      c.fillText(V1.relu.formula, bx, by - 8);
-      mono(c, 10, 400);
-      c.fillStyle = HUD.dim;
-      const killed = Math.floor(V1.relu.total * z);
-      c.fillText(V1.relu.zeroed(killed.toLocaleString('en-US')), bx, by + bh + 18);
     }
     // S7: the instrument's labels
     const aI = seg(t, Wt.guess + 0.1, Wt.guess + 0.35) * (1 - seg(t, Wt.hero - 0.2, Wt.hero + 0.2));
-    inst.hud(cin, aI, 0, V1.guess.header, t, (i) => seg(t, Wt.guess + 0.12 + i * 0.04, Wt.guess + 0.4 + i * 0.04), HUD.blue, t > Wt.wrong ? V1.guess.targetIndex : -1);
-    // S8: LOSS
-    const aW = seg(t, Wt.wrong, Wt.wrong + 0.06);
-    if (aW > 0.01) {
-      c.globalAlpha = aW * (1 - seg(t, T1 - 0.1, T1));
-      const bp = cin.project(OUT.clone().add(new THREE.Vector3(-1.4, 2.6, 0)));
-      const x = Math.max(pad, Math.min(W - 360, bp.x - 300));
-      const y = Math.max(pad + 110, bp.y);
-      c.font = `900 ${cin.portrait ? 64 : 84}px "Big Shoulders Display"`;
-      c.fillStyle = HUD.red;
-      const jitter = hit(t, Wt.wrong, 0.1) * 6;
-      c.fillText(V1.loss.big, x + jitter, y);
-      mono(c, 12, 500);
-      c.fillText(V1.loss.detail, x, y + 28);
-      mono(c, 11, 400);
-      c.fillStyle = HUD.dim;
-      c.fillText(V1.loss.formula, x, y + 48);
-    }
-    const aG = seg(t, Wt.hero, Wt.hero + 0.3);
-    if (aG > 0.01) {
-      const np = cin.project(nabla.position);
-      c.globalAlpha = aG * (1 - seg(t, T1 - 0.1, T1));
-      c.strokeStyle = HUD.blue;
-      c.beginPath();
-      c.arc(np.x, np.y, 70, 0, Math.PI * 2);
-      c.stroke();
-      c.beginPath();
-      c.moveTo(np.x + 50, np.y + 50);
-      c.lineTo(np.x + 110, np.y + 110);
-      c.lineTo(np.x + 200, np.y + 110);
-      c.stroke();
-      mono(c, 12, 500);
-      c.fillStyle = HUD.blue;
-      c.fillRect(np.x + 112, np.y + 92, 118, 19);
-      c.fillStyle = '#05070b';
-      c.fillText(V1.loss.gradChip, np.x + 120, np.y + 106);
-      mono(c, 11, 400);
-      c.fillStyle = HUD.dim;
-      c.fillText(V1.loss.gradNote, np.x + 112, np.y + 128);
-    }
+    inst.hud(cin, aI, 0, (i) => seg(t, Wt.guess + 0.12 + i * 0.04, Wt.guess + 0.4 + i * 0.04), HUD.blue, t > Wt.wrong ? V1.guess.targetIndex : -1);
     c.restore();
   },
 };

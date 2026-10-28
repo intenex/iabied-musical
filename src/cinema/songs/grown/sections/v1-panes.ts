@@ -63,15 +63,11 @@ export class Panes {
   readonly glassMat: THREE.ShaderMaterial[] = [];
   readonly beamMesh: THREE.Mesh;
   readonly beamMat: THREE.ShaderMaterial;
-  /** index of the brightest target per pane (for the HUD) */
-  readonly hero: number[] = [];
   fold: number[] = new Array(NPANE).fill(0);
 
   constructor(atlas: GlyphAtlas, readonly out: THREE.Vector3) {
     // ---- cells and their weights; ~26% of each pane lights up
     for (let L = 0; L < NPANE; L++) {
-      let best = -1;
-      let bestW = -1;
       for (let j = 0; j < ROWS; j++)
         for (let i = 0; i < COLS; i++) {
           const s = L * 1000 + j * 37 + i * 7.13;
@@ -81,14 +77,8 @@ export class Panes {
           // the input pane: our three tokens, centre row
           if (L === 0) act = j === 3 && i >= 4 && i <= 6;
           if (L === 0 && act) w = [0.15, 0.14, 0.03][i - 4] * 6;
-          const idx = this.cells.length;
           this.cells.push({ L, i, j, w, act });
-          if (act && Math.abs(w) > bestW && Math.abs(i - 4.5) < 3 && j > 1 && j < 6) {
-            bestW = Math.abs(w);
-            best = idx;
-          }
         }
-      this.hero.push(best);
     }
     // ---- cell instances
     const n = this.cells.length;
@@ -331,24 +321,9 @@ export class Panes {
     this.group.add(this.beamMesh);
   }
 
-  /** world position of a cell's face centre (for the HUD and the camera) */
-  cellPos(k: number, out = new THREE.Vector3()) {
-    const c = this.cells[k];
-    const phi = this.fold[c.L] * Math.PI * 0.5;
-    const up = new THREE.Vector3(0, Math.sin(phi), -Math.cos(phi));
-    const nor = new THREE.Vector3(0, Math.cos(phi), Math.sin(phi));
-    const u = (c.i - (COLS - 1) / 2) * CP;
-    const v = V0 + (c.j + 0.5) * CP;
-    // the extruded face (depth by weight; see the vertex shader)
-    return out.set(u, HINGE_Y, Z0 + c.L * PG).addScaledVector(up, v).addScaledVector(nor, 0.035 + 0.06 + Math.abs(c.w) * 0.9);
-  }
   paneCentre(L: number, out = new THREE.Vector3()) {
     const phi = this.fold[L] * Math.PI * 0.5;
     return out.set(0, HINGE_Y + Math.sin(phi) * PANE_H * 0.5, Z0 + L * PG - Math.cos(phi) * PANE_H * 0.5);
-  }
-  paneCorner(L: number, out = new THREE.Vector3()) {
-    const phi = this.fold[L] * Math.PI * 0.5;
-    return out.set(-PANE_W / 2, HINGE_Y + Math.sin(phi) * PANE_H, Z0 + L * PG - Math.cos(phi) * PANE_H);
   }
 
   pose(

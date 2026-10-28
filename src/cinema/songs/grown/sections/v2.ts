@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
-import { HUD, frameMarks, mono, callout } from '../../../hud.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { lockToCuts } from './cutlock.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, lerp, shake, hit, spring, clamp01 } from '../../../kit/anim.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
@@ -12,7 +12,7 @@ import { glyphAtlas } from './v2-atlas.ts';
 import { Printout } from './v2-printout.ts';
 import { Helix, HelixLetters, RISE, STRAND_OFF } from './v2-helix.ts';
 import { Lattice, numberAtlas } from './v2-lattice.ts';
-import { chip, label, bracket, line, commas, rolling } from './v2-hud.ts';
+import { label, line } from './v2-hud.ts';
 import { ChildCloud } from './v2-child.ts';
 import { NAVEL } from './v2-childsdf.ts';
 import { V2 } from '../copy.ts';
@@ -39,14 +39,10 @@ import { V2 } from '../copy.ts';
 // ---------------------------------------------------------------- timing & tuning
 /** FALLBACK word onsets (seconds), used only if a line is missing from the aligned timing */
 const FB = {
-  three: 81.44,
-  long: 82.64,
   will: 84.38,
   baby: 84.72,
   kind: 85.42,
   wrong: 86.36,
-  read: 86.86,
-  years: 87.82,
   still: 88.2,
   end: 89.44,
   you: 89.88,
@@ -148,7 +144,6 @@ interface World {
   feedEnd: number;
   hiRow: number;
   pairs: { top: Text3D; bot: Text3D; bond: THREE.Mesh }[];
-  numStrs: string[];
   galaxyCore: THREE.Vector3;
 }
 let W: World;
@@ -243,7 +238,7 @@ const section: CinemaSection = {
     ctx.group.add(atmo.mesh, paper.mesh, dust.points, helix.group, letters.points, child.points, lattice.points, lattice.ring);
     const feedEnd = 0;
     const hiRow = Math.floor((sCR - feedEnd) / paper.rowH);
-    W = { atmo, dust, R, H, sCR, sCH, dsEnd, paper, helix, letters, child, lattice, feedEnd, hiRow, pairs, numStrs: na.strs, galaxyCore: lattice.core };
+    W = { atmo, dust, R, H, sCR, sCH, dsEnd, paper, helix, letters, child, lattice, feedEnd, hiRow, pairs, galaxyCore: lattice.core };
     TT = times(ctx);
     B_STOP = (ctx.clock.sec('v2').bar + 2) * ctx.clock.score.beatsPerBar - 0.25;
   },
@@ -538,98 +533,7 @@ const section: CinemaSection = {
     frameMarks(c, Wd, Hd, 0.7);
     const P = cin.portrait;
     const mx = P ? 48 : 64;
-    const tB = TT.letters[0] - CUT_B_LEAD;
-    const tC = wt(2, 1, FB.will);
-    const tD = TT.db[4];
-    const tE = wt(6, 0, FB.you);
     const tF = wt(7, 0, FB.doesnt);
-    const tWrong = wt(3, 6, FB.wrong);
-    // top-left: the document
-    const a0 = seg(t, TT.t0 + 0.15, TT.t0 + 0.5);
-    if (t < tB) {
-      chip(c, mx, 76, V2.sequence.chip, a0, HUD.bone);
-      label(c, mx + 102, 80, V2.sequence.source, a0, HUD.dim, 12);
-      label(c, mx, 106, V2.sequence.sheet(commas(1 + Math.floor((83 - Math.min(t, 83)) * 8.5) + 20417)), a0 * 0.8, HUD.faint, 11);
-    }
-    // "Three billion letters long": the count
-    const tThree = wt(1, 0, FB.three);
-    const tLong = wt(1, 3, FB.long);
-    if (t > tThree - 0.1 && t < tB + 0.1) {
-      const u = seg(t, tThree, tLong);
-      const a = seg(t, tThree - 0.1, tThree + 0.1) * (1 - seg(t, tB - 0.05, tB + 0.05));
-      const n = V2.genomeLetters * easeOutExpo(u);
-      // top-left, clear of the read-along lyrics
-      const x = mx, y = P ? 250 : 236;
-      label(c, x, y - 64, V2.count.label, a, HUD.dim, 13, 500, 'left', 3);
-      c.save();
-      c.globalAlpha = a;
-      c.font = `300 ${P ? 64 : 76}px "Martian Mono"`;
-      c.fillStyle = HUD.bone;
-      c.fillText(rolling(n, t, u < 1), x - 4, y);
-      c.restore();
-      line(c, x, y + 22, x + (P ? 560 : 720) * clamp01(u), y + 22, a, HUD.blue, 2);
-      label(c, x, y + 48, V2.count.note, a * 0.8, HUD.faint, 11, 400, 'left', 2);
-    }
-    // B: the pairs, labelled
-    if (t >= tB && t < tC + 0.3) {
-      const a = seg(t, tB, tB + 0.2) * (1 - seg(t, tC, tC + 0.3));
-      label(c, mx, 76, V2.basePairs.label, a, HUD.blue, 13, 500, 'left', 2);
-      const k = TT.letters.filter((x) => t >= x).length;
-      label(c, mx, 100, `${V2.basePairs.top.slice(0, k).split('').join(' ')}`, a, HUD.bone, 20, 500);
-      label(c, mx, 126, `${V2.basePairs.bottom.slice(0, Math.max(0, TT.letters.filter((x) => t >= x + 0.09).length)).split('').join(' ')}`, a * 0.7, HUD.dim, 20, 500);
-    }
-    // C: the prediction that can't be made
-    const tBaby = wt(2, 3, FB.baby);
-    if (t > tBaby && t < tD) {
-      const a = seg(t, tBaby, tBaby + 0.3) * (1 - seg(t, tD - 0.25, tD));
-      const head = cin.project(W.child.world({ x: 0, y: 1.4, z: 0.3 }));
-      const rx = P ? Wd - 330 : Math.min(Wd - 360, head.x + 260);
-      const ry = P ? 190 : Math.max(120, head.y - 120);
-      label(c, rx, ry, V2.phenotype.label, a, HUD.dim, 12, 500, 'left', 2);
-      const flick = Math.floor(t * 14) % 7;
-      const kind = 0.5 + (flick - 3) * 0.004;
-      const wrongP = t > tWrong ? 1 : 0;
-      label(c, rx, ry + 30, V2.phenotype.kind(kind.toFixed(3)), a, HUD.bone, 16, 400);
-      label(c, rx, ry + 56, V2.phenotype.wrong((1 - kind).toFixed(3)), a, wrongP ? HUD.red : HUD.bone, 16, 400);
-      label(c, rx, ry + 84, V2.phenotype.confidence, a * 0.8, HUD.faint, 11, 400, 'left', 1);
-      if (t > tWrong) chip(c, rx, ry + 116, V2.phenotype.verdict, a * (1 - seg(t, tWrong + 0.6, tWrong + 0.9)) * (Math.floor(t * 20) % 2 ? 1 : 0.6), HUD.red, '#05070b');
-      const p = cin.project(W.child.world({ x: 0, y: 0.3, z: 0.3 }));
-      if (!P) bracket(c, p.x - 260, p.y - 330, 520, 640, a * 0.6, HUD.faint);
-    }
-    // D: reading it
-    const tRead = wt(4, 0, FB.read);
-    const tYears = wt(4, 5, FB.years);
-    const tStill = wt(5, 0, FB.still);
-    if (t > tD && t < tE) {
-      const a = seg(t, tD, tD + 0.2) * (1 - seg(t, TT.db[5] + 0.25, TT.db[5] + 0.6));
-      const yr = 1 + Math.floor(99 * easeInOutCubic(seg(t, tRead, tYears + 0.9)));
-      const x = mx, y = P ? 250 : 196;
-      label(c, x, y - 70, V2.reading.label, a, HUD.dim, 13, 500, 'left', 3);
-      c.save();
-      c.globalAlpha = a;
-      c.font = `300 ${P ? 70 : 84}px "Martian Mono"`;
-      c.fillStyle = HUD.bone;
-      c.fillText(V2.reading.year(String(yr).padStart(3, '0')), x - 4, y);
-      c.restore();
-      const read = V2.genomeLetters * easeInOutCubic(seg(t, tRead, tYears + 0.9));
-      label(c, x, y + 36, V2.reading.lettersRead(commas(read)), a, HUD.dim, 13);
-      label(c, x, y + 60, V2.reading.understood(V2.reading.understoodValue), a, t > tStill ? HUD.red : HUD.dim, 13);
-    }
-    // E: every number, tracked
-    if (t > tE && t < tF + 0.4) {
-      const a = seg(t, tE + 0.5, tE + 0.9) * (1 - seg(t, tF, tF + 0.4));
-      const cells = W.lattice.cells0;
-      const picks = [cells.length * 0.13, cells.length * 0.47, cells.length * 0.81].map((x) => cells[Math.floor(x)]);
-      picks.forEach((cp, i) => {
-        if (!cp) return;
-        const s = cin.project(cp);
-        if (!s.visible) return;
-        const v = W.numStrs[(i * 17 + 5) % W.numStrs.length];
-        const lx = s.x + (i % 2 ? -160 : 160);
-        const ly = s.y - 70 - i * 16;
-        callout(c, s.x, s.y, 14, lx, ly, V2.cells.index(3 + i, 118 + i * 51, 204 - i * 37), V2.cells.value(v), clamp01(a - i * 0.15), HUD.blue);
-      });
-    }
     // F: the verdict
     if (t > tF - 0.2) {
       const a = seg(t, tF + 0.3, tF + 0.8);
@@ -646,7 +550,6 @@ const section: CinemaSection = {
       c.fillText(V2.verdict.understood, cx, y);
       c.restore();
       line(c, P ? cx - 300 : cx, y + 26, P ? cx + 300 : cx + 640, y + 26, a * 0.6, HUD.faint, 1);
-      label(c, cx, y + 54, V2.verdict.cells(commas(V2.genomeLetters * Math.min(1, seg(t, tF, TT.t1) * 1.4))), a * 0.8, HUD.faint, 12, 400, al, 2);
     }
     mono(c, 11);
     c.fillStyle = HUD.faint;

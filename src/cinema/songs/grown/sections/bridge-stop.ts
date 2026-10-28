@@ -2,17 +2,12 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { NOISE } from '../../../glsl/common.glsl.ts';
-import { HUD, mono } from '../../../hud.ts';
-import { clamp01 } from '../../../kit/anim.ts';
-import { BRIDGE } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning
 /** the ink dot's radius (world units) in 16:9 and 9:16 */
 const DOT_R = { landscape: 0.86, portrait: 0.78 };
 /** the window light on the paper */
 const PAPER_LIGHT = 2.1;
-/** the label fades in this long after the cut */
-const LABEL_AFTER = 0.35;
 /** the grade: bone paper, no bloom */
 const GRADE = {
   exposure: 1.0,
@@ -108,18 +103,5 @@ export class StopShot {
     G.contrast = GRADE.contrast;
     G.lift = [...GRADE.lift];
     cin.scene.background = new THREE.Color(0xece6d8);
-  }
-
-  hud(ctx: SectionCtx, t: number, t0: number) {
-    const c = ctx.cin.hud;
-    const a = clamp01((t - t0 - LABEL_AFTER) / 0.2);
-    if (a <= 0) return;
-    c.save();
-    c.globalAlpha = a * 0.8;
-    mono(c, 10, 500);
-    c.fillStyle = 'rgba(5,7,11,0.5)';
-    c.fillText(BRIDGE.stop, 56, 70);
-    c.restore();
-    void HUD;
   }
 }

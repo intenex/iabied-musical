@@ -450,12 +450,8 @@ function hudTunnel(ctx: SectionCtx, S: TunnelState, t: number) {
     c.fillRect(0, H * 0.7, W, H * 0.3);
   }
   frameMarks(c, W, H, 0.7 * fadeIn);
-  mono(c, 12, 500);
-  c.fillStyle = HUD.dim;
-  const depth = Math.floor(travelAt(S, t, BEAT_SURGE) / 4);
   const endFade = ctx.id === 'drop2' ? 1 - smooth(seg(t, S.t1 - 0.6, S.t1 - 0.2)) : 1;
   c.globalAlpha = fadeIn * endFade;
-  c.fillText(DROP.hud.depth(String(depth).padStart(4, '0')), 56, 70);
   mono(c, 10, 400);
   c.fillStyle = HUD.faint;
   c.fillText(DROP.hud.slate(ctx.id.toUpperCase(), (clock.bar + 1).toFixed(0).padStart(3, '0')), 56, 88);

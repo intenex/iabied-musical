@@ -5,10 +5,9 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { engraveMaterial, withGlow } from '../../../kit/engrave.ts';
 import { buildPlane, buildShip, vesselUniforms, type Plane, type Ship, type VesselUniforms } from '../../../heroes/vessels.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
-import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { frameMarks } from '../../../hud.ts';
 import { Threads } from './bridge-threads.ts';
 import { blockFont, blockMaterial, type BlockMaterial } from '../../../heroes/blocktype.ts';
-import { text3d, type Text3D } from '../../../kit/text3d.ts';
 import { lockToCuts } from './cutlock.ts';
 import { BRIDGE } from '../copy.ts';
 
@@ -72,7 +71,6 @@ export class SeaShot {
   headings = new Threads(4, 48);
   plaque = new THREE.Group();
   plaqueLetters: { mesh: THREE.Mesh; mat: BlockMaterial; home: THREE.Vector3 }[] = [];
-  plaqueMono!: Text3D;
   plaquePlate!: THREE.Mesh;
   marker = new THREE.Vector3(5.5, 3.0, -68);
   trails = new Threads(4, 40);
@@ -243,9 +241,6 @@ export class SeaShot {
     this.plaquePlate = new THREE.Mesh(plateG, engraveMaterial({ mode: 'hatch', freq: 5, line: 0x55524c, base: 0x040405, keyDir: new THREE.Vector3(-0.35, 0.5, 0.8), rimAmt: 0.2, fog: new THREE.Color(0.06, 0.06, 0.064), fogDensity: 0.004 }));
     this.plaquePlate.position.set(0, size * 0.35, -0.3);
     this.plaque.add(this.plaquePlate);
-    this.plaqueMono = text3d(BRIDGE.sea.plaqueSub, { font: 'monoMed', size: 0.42, color: 0xece6d8, intensity: 0.9, anchorX: 'center', anchorY: 'top' });
-    this.plaqueMono.position.set(0, -0.35, 0.05);
-    this.plaque.add(this.plaqueMono);
     this.plaque.position.copy(this.marker);
     this.plaque.rotation.y = -0.12;
     this.group.add(this.plaque);
@@ -420,8 +415,6 @@ export class SeaShot {
       L.mat.uniforms.uHot.value = Math.exp(-Math.max(0, t - a) / 0.3) * (t >= a ? 1.2 : 0);
       L.mat.uniforms.uHotCol.value.setRGB(0.9, 0.9, 0.95);
     });
-    (this.plaqueMono.material as THREE.MeshBasicMaterial).opacity = clamp01((t - pa - 0.35) / 0.2);
-    (this.plaqueMono.material as THREE.MeshBasicMaterial).transparent = true;
     this.plaquePlate.scale.set(1, easeOutExpo(clamp01((t - pa) / 0.35)), 1);
     this.headings.clear();
     if (!xrayShot) {
@@ -452,58 +445,7 @@ export class SeaShot {
 
   hud(ctx: SectionCtx, t: number) {
     const { cin } = ctx;
-    const c = cin.hud;
     const a = clamp01((t - this.tLine) / 0.4);
-    frameMarks(c, cin.W, cin.H, 0.5 * a);
-    const S = this.shipPose(t);
-    const P = this.planePose(t);
-    const X = t >= this.tDiff ? this.xrayPoses(t) : null;
-    if (X) {
-      S.p.copy(X.shipP);
-      P.p.copy(X.planeP);
-    }
-    const sp = cin.project(S.p.clone().add(new THREE.Vector3(0, 3, 0)));
-    const pp = cin.project(P.p);
-    const xr = t >= this.tDiff;
-    const aS = clamp01((t - (this.tLine + 0.2)) / 0.3);
-    const aP = clamp01((t - this.tPlane) / 0.3);
-    if (!xr) {
-      if (sp.visible) callout(c, sp.x, sp.y, 26, sp.x - 120, sp.y - 90, BRIDGE.sea.sailLabel, BRIDGE.sea.sailValue((4.2 + 0.1 * Math.sin(t)).toFixed(1)), aS * a, HUD.bone);
-      if (pp.visible) callout(c, pp.x, pp.y, 22, pp.x + 110, pp.y - 70, BRIDGE.sea.jetLabel, BRIDGE.sea.jetValue, aP * a, HUD.bone);
-      // the plaque is tracked by a thin frame bracket (the destination, locked)
-      const sa = clamp01((t - this.tSame - 0.3) / 0.3);
-      const so = cin.project(this.marker.clone().add(new THREE.Vector3(0, 0.6, 0)));
-      if (sa > 0 && so.visible) {
-        c.save();
-        c.globalAlpha = sa * a;
-        c.strokeStyle = HUD.bone;
-        c.lineWidth = 1.2;
-        const bw = 150;
-        const bh = 62;
-        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-          c.beginPath();
-          c.moveTo(so.x + sx * bw, so.y + sy * (bh - 14));
-          c.lineTo(so.x + sx * bw, so.y + sy * bh);
-          c.lineTo(so.x + sx * (bw - 14), so.y + sy * bh);
-          c.stroke();
-        }
-        mono(c, 10, 500);
-        c.fillStyle = HUD.bone;
-        c.fillText(BRIDGE.sea.lock, so.x - bw, so.y - bh - 10);
-        c.restore();
-      }
-    } else {
-      const k = clamp01((t - this.tDiff - 0.35) / 0.3);
-      const sc = cin.project(S.p.clone().add(new THREE.Vector3(0, 2.5, 0)));
-      const pc = cin.project(this.plane.engines[0].clone().applyMatrix4(this.plane.group.matrixWorld));
-      const coreK = clamp01((t - this.tCore) / 0.2);
-      if (sc.visible) callout(c, sc.x, sc.y, 40, sc.x - 190, Math.min(sc.y - 90, cin.H * 0.55), BRIDGE.sea.sailCore, coreK > 0 ? BRIDGE.sea.sailCoreValue : BRIDGE.sea.scanning, k, HUD.blue);
-      if (pc.visible) callout(c, pc.x, pc.y, 30, pc.x + 150, pc.y - 90, BRIDGE.sea.jetCore, coreK > 0 ? BRIDGE.sea.jetCoreValue : BRIDGE.sea.scanning, k, HUD.blue);
-      mono(c, 11, 500);
-      c.fillStyle = HUD.dim;
-      c.globalAlpha = k;
-      c.fillText(BRIDGE.sea.xray, 56, 70);
-      c.globalAlpha = 1;
-    }
+    frameMarks(cin.hud, cin.W, cin.H, 0.5 * a);
   }
 }

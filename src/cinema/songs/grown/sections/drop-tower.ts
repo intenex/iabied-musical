@@ -7,7 +7,7 @@ import { CrackingShoggoth } from './bridge-shog.ts';
 import { NOISE } from '../../../glsl/common.glsl.ts';
 import { blockFont, blockMaterial, type BlockFont, type BlockMaterial } from '../../../heroes/blocktype.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hash, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
-import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { HUD, callout, frameMarks } from '../../../hud.ts';
 import { SHARED, TOWER } from '../copy.ts';
 
 /**
@@ -489,33 +489,17 @@ export class Tower {
     frameMarks(c, cin.W, cin.H, 0.6);
     const n = this.tiers.filter((T) => t >= T.words[0]).length;
     const tail = seg(t, this.tSpill, this.t1);
-    c.save();
-    c.globalAlpha = 1 - tail;
-    mono(c, 12, 500);
-    c.fillStyle = HUD.bone;
-    c.fillText(TOWER.hud.iteration(String(n).padStart(2, '0'), String(this.tiers.length).padStart(2, '0')), 56, 70);
-    mono(c, 10, 400);
-    c.fillStyle = HUD.dim;
-    c.fillText(TOWER.hud.understanding, 56, 88);
-    c.fillText(TOWER.hud.height(this.builtY(t).toFixed(1)), 56, 104);
-    // eye callouts: one per chant
+    // eye callouts: one per chant, on the eyes that have a label
     const eyes = this.shog.eyesOnScreen(cin);
     EYE_ORDER.slice(0, n).forEach((ei, k) => {
       const E = eyes[ei];
-      if (!E || !E.visible || E.open < 0.2 || E.y > cin.H * 0.88 || E.y < 60 || E.x < 60 || E.x > cin.W - 60) return;
+      const lab = SHARED.eyeLabels[ei];
+      if (!lab || !E || !E.visible || E.open < 0.2 || E.y > cin.H * 0.88 || E.y < 60 || E.x < 60 || E.x > cin.W - 60) return;
       const T = this.tiers[k];
       const a = clamp01((t - T.words[0] - 0.1) / 0.2) * clamp01(1 - (t - T.words[0] - 1.5) / 0.4);
       const right = E.x > cin.cx;
       // labels stay out of the lyric zone at the top
-      callout(c, E.x, E.y, 14 + E.r * 12, E.x + (right ? 140 : -140), Math.max(E.y - 60, cin.H * 0.34), SHARED.eyeLabels[ei] ?? E.label, TOWER.hud.eye(String(k + 1).padStart(2, '0')), a * (1 - tail), ei === 0 ? HUD.red : HUD.blue);
+      callout(c, E.x, E.y, 14 + E.r * 12, E.x + (right ? 140 : -140), Math.max(E.y - 60, cin.H * 0.34), lab, '', a * (1 - tail), ei === 0 ? HUD.red : HUD.blue);
     });
-    if (tail > 0) {
-      c.globalAlpha = clamp01(tail * 3) * (1 - clamp01((t - this.t1 + 0.8) / 0.5));
-      mono(c, 12, 500);
-      c.fillStyle = HUD.blue;
-      const txt = TOWER.hud.tail;
-      c.fillText(txt, cin.W / 2 - c.measureText(txt).width / 2, cin.H - 70);
-    }
-    c.restore();
   }
 }

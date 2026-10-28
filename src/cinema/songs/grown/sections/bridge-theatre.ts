@@ -4,7 +4,7 @@ import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { Theatre, STAGE, type MaskPose } from '../../../heroes/theatre.ts';
 import { clamp01, easeInOutCubic, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
-import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { HUD, callout, frameMarks } from '../../../hud.ts';
 import { BRIDGE } from '../copy.ts';
 
 /**
@@ -16,9 +16,9 @@ import { BRIDGE } from '../copy.ts';
  * and dust turning in the beam. On "plays / every / drunk" porcelain masks
  * snap from the rack to its face: the head recoils, each lands with a click
  * of light; under the drunk mask the whole body sways. On "Still" the mask
- * comes off and the figure rights itself (the HUD level locks at 0.0 on
- * "sober"). On "knows" the camera whips to the rack and racks focus across
- * the faces as they are named, ending on the smiley one.
+ * comes off and the figure rights itself. On "knows" the camera whips to the
+ * rack and racks focus across the faces as they are named, ending on the
+ * smiley one.
  */
 
 interface MaskDef {
@@ -216,7 +216,6 @@ export class TheatreShot {
   tActor = 166.14;
   wear: { i: number; on: number; off: number }[] = [];
   tStill = 167.72;
-  tSober = 168.36;
   tKnows = 168.78;
   tWho = [169.02, 169.14, 169.38];
   tEnd = 169.7;
@@ -241,7 +240,6 @@ export class TheatreShot {
     const tEvery = w(L7, 4, FB_EVERY);
     const tDrunk = w(L7, 5, FB_DRUNK);
     this.tStill = L8?.t0 ?? this.tStill;
-    this.tSober = w(L8, 3, this.tSober);
     this.tKnows = w(L8, 5, this.tKnows);
     this.tWho = [w(L8, 6, this.tWho[0]), w(L8, 7, this.tWho[1]), w(L8, 8, this.tWho[2])];
     this.wear = [
@@ -422,43 +420,6 @@ export class TheatreShot {
     const hq = this.headQuat(t);
     const head = this.headPos(t);
     const racked = t > this.tKnows + 0.12;
-    // the worn role
-    const worn = this.wear.find((s) => t >= s.on && t < s.off + 0.1);
-    if (worn && !racked) {
-      const fp = cin.project(head.clone().add(new THREE.Vector3(0, 0.02, 0.12).applyQuaternion(hq)));
-      callout(c, fp.x, fp.y, 34, fp.x + (cin.portrait ? 110 : 230), fp.y - 110, BRIDGE.theatre.role(MASKS[worn.i].label), BRIDGE.theatre.wornAt(worn.on.toFixed(2)), clamp01((t - worn.on) / 0.06), HUD.bone);
-    }
-    // sober: a spirit level that locks at 0.0
-    const sob = clamp01((t - this.tStill - 0.25) / 0.2) * (1 - clamp01((t - this.tKnows + 0.1) / 0.15));
-    if (sob > 0) {
-      const roll = new THREE.Euler().setFromQuaternion(hq).z + new THREE.Euler().setFromQuaternion(this.bodyQuat(t)).z;
-      const cx = cin.W / 2;
-      const cy = cin.H * (cin.portrait ? 0.2 : 0.86);
-      c.globalAlpha = sob;
-      c.strokeStyle = HUD.bone;
-      c.lineWidth = 1.2;
-      c.beginPath();
-      c.moveTo(cx - 160, cy);
-      c.lineTo(cx + 160, cy);
-      c.stroke();
-      for (let k = -8; k <= 8; k++) {
-        c.beginPath();
-        c.moveTo(cx + k * 20, cy - (k % 4 === 0 ? 9 : 5));
-        c.lineTo(cx + k * 20, cy);
-        c.stroke();
-      }
-      const bx = cx + THREE.MathUtils.clamp(-roll * 600, -150, 150);
-      c.beginPath();
-      c.arc(bx, cy - 16, 7, 0, Math.PI * 2);
-      c.stroke();
-      mono(c, 12, 500);
-      const deg = Math.abs(THREE.MathUtils.radToDeg(roll));
-      const locked = t > this.tSober;
-      c.fillStyle = locked ? HUD.bone : HUD.dim;
-      const txt = locked ? BRIDGE.theatre.levelLocked : BRIDGE.theatre.level(deg.toFixed(1));
-      c.fillText(txt, cx - c.measureText(txt).width / 2, cy + 26);
-      c.globalAlpha = 1;
-    }
     // he knows who they are: every face named as the focus passes it
     if (racked) {
       MASKS.forEach((m, i) => {

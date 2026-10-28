@@ -206,7 +206,6 @@ interface World {
   dust: Dust;
   org: GrowthMesh;
   orgPts: GrowthPoints;
-  orgS: Float32Array;
   bead: THREE.Mesh;
   beadHalo: THREE.Mesh;
   build: SlabType;
@@ -221,7 +220,6 @@ interface World {
   panel: PanelSet;
   panelP: PanelSet;
   shog: Shoggoth;
-  cityPicks: THREE.Vector3[];
 }
 
 let worldP: Promise<World> | null = null;
@@ -286,12 +284,6 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const org = new GrowthMesh(tree, { rings: 58 });
   const orgPts = new GrowthPoints(tree, ctx.cin.lensUniforms, 70);
   root.add(org, orgPts);
-  const orgS = Float32Array.from(tree.s).sort();
-  const cityPicks: THREE.Vector3[] = [];
-  for (let k = 0; k < 7; k++) {
-    const i = Math.floor(hashN(k * 7.3 + 1.9) * tree.n);
-    cityPicks.push(new THREE.Vector3(tree.pos[i * 3], tree.pos[i * 3 + 1], tree.pos[i * 3 + 2]));
-  }
 
   // ---- the bead
   const bead = new THREE.Mesh(new THREE.SphereGeometry(0.035, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.8, 1.6).multiplyScalar(14) }));
@@ -356,7 +348,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
     const f = () => fitGhost(g);
     g.addEventListener('synccomplete' as never, f);
   }
-  return { root, atmo, dust, org, orgPts, orgS, bead, beadHalo, build, grew, strike, strikePts, grewTree, grewPts, grewG, grown, code, panel, panelP, shog, cityPicks };
+  return { root, atmo, dust, org, orgPts, bead, beadHalo, build, grew, strike, strikePts, grewTree, grewPts, grewG, grown, code, panel, panelP, shog };
 }
 
 // ---------------------------------------------------------------- helpers
@@ -780,7 +772,7 @@ function shotPanel(ctx: SectionCtx, W: World, T: Times, t: number) {
     P.checks[i].visible = f > 0.01;
     P.checks[i].scale.setScalar(easeOutExpo(f) * (1 + 0.4 * hit(t, ticks[i], 0.1)));
   });
-  for (const x of [P.title, P.sub, P.footer]) x.fillOpacity = on;
+  for (const x of [P.title, P.footer]) x.fillOpacity = on;
   P.stamp.fillOpacity = smooth(seg(t, T.wk[5] - 0.02, T.wk[5] + 0.15));
   P.stamp.scale.setScalar(1 + 0.3 * hit(t, T.wk[5], 0.12));
   // the thing waits behind the glass, out of focus
@@ -928,83 +920,25 @@ const section: CinemaSection = {
     frameMarks(c, cin.W, cin.H, 0.6);
     const s = shotAt(T, t);
     const L = 56;
-    const B = cin.H - 50;
     mono(c, 11);
     c.fillStyle = HUD.faint;
     c.fillText(CHORUS.slate(ctx.id.toUpperCase()), L, 62);
-    if (s === 'burst' && t > T.talks) {
-      // how much of it exists yet
-      const F = growFront(t, T.talks, W.org.tree.maxS * 1.02, 0.62 - 0.08 * v);
-      let lo = 0;
-      let hi = W.orgS.length;
-      while (lo < hi) {
-        const m = (lo + hi) >> 1;
-        if (W.orgS[m] < F) lo = m + 1;
-        else hi = m;
-      }
-      const a = smooth(seg(t, T.talks, T.talks + 0.3)) * (1 - seg(t, T.we1 - 0.3, T.we1));
-      c.globalAlpha = a;
-      mono(c, 12, 500);
-      c.fillStyle = HUD.blue;
-      c.fillText(CHORUS.burst.label, L, B - 26);
-      mono(c, 26, 300);
-      c.fillStyle = HUD.bone;
-      c.fillText(CHORUS.burst.params((lo * 1_000_003).toLocaleString('en-US')), L, B);
-      c.globalAlpha = 1;
-    }
-    if (s === 'city') {
-      const a = smooth(seg(t, T.nobody, T.nobody + 0.5)) * (1 - seg(t, T.talkEnd, T.talkEnd + 0.3));
-      c.globalAlpha = a;
-      mono(c, 12, 500);
-      c.fillStyle = HUD.blue;
-      c.fillText(CHORUS.city.label, L, B - 46);
-      mono(c, 44, 300);
-      c.fillStyle = HUD.bone;
-      c.fillText(CHORUS.city.value((CHORUS.city.pct + 0.02 * Math.sin(t * 7)).toFixed(1)), L, B - 6);
-      c.fillStyle = HUD.faint;
-      c.fillRect(L, B + 8, 260, 2);
-      c.fillStyle = HUD.blue;
-      c.fillRect(L, B + 8, 260 * 0.03, 2);
-      c.globalAlpha = 1;
-      // callouts on neurons nobody can explain
-      const labels = CHORUS.city.neurons;
-      W.cityPicks.forEach((p, i) => {
-        const on = seg(t, T.knows + i * 0.45, T.knows + i * 0.45 + 0.2) * (1 - seg(t, T.knows + i * 0.45 + 1.6, T.knows + i * 0.45 + 1.8));
-        if (on <= 0) return;
-        const q = cin.project(p);
-        if (!q.visible) return;
-        const right = q.x < cin.cx;
-        callout(c, q.x, q.y, 12, q.x + (right ? 120 : -120), Math.max(cin.H * 0.27, q.y - 60), labels[i], CHORUS.city.role((0.5 + 0.5 * Math.sin(t * 9 + i)).toFixed(2)), on * a);
-      });
-    }
     if ((s === 'reveal' || s === 'made') && v > 0) {
       const eyes = W.shog.eyesOnScreen(cin);
       eyes.forEach((e, i) => {
-        if (i > 8 || e.open < 0.2 || !e.visible) return;
-        const lab = SHARED.eyeLabels[i] ?? e.label;
+        const lab = SHARED.eyeLabels[i];
+        if (!lab || i > 8 || e.open < 0.2 || !e.visible) return;
         const right = e.x > cin.cx;
-        // keep each label chip (and its value line) inside the frame, in both aspects
+        // keep each label chip inside the frame, in both aspects
         mono(c, 13, 500);
         const tw = Math.max(c.measureText(lab).width + 16, 190);
         const lx = right ? Math.min(Math.max(e.x + 90, cin.W * 0.7), cin.W - 40 - 28 - tw) : Math.max(Math.min(e.x - 90, cin.W * 0.3), 40 + 28 + tw);
         const ly = Math.max(cin.H * (cin.portrait ? 0.22 : 0.27) + (i % 3) * 20, e.y - 40 - (i % 3) * 22);
         const dist = Math.max(0.5, cin.camera.position.distanceTo(W.shog.last.eyes[i].c));
         const px = (e.r * cin.H) / dist / Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2) / 2;
-        const red = i === 5 || i === 6;
         const gate = s === 'made' ? smooth(seg(t, T.wd[0] + 0.25, T.wd[0] + 0.55)) : 1;
-        callout(c, e.x, e.y, Math.max(10, px * 1.1), lx, ly, lab, CHORUS.eyeValue(e.open.toFixed(2)), clamp01((e.open - 0.2) * 3) * gate, red ? HUD.red : HUD.blue);
+        callout(c, e.x, e.y, Math.max(10, px * 1.1), lx, ly, lab, '', clamp01((e.open - 0.2) * 3) * gate, HUD.blue);
       });
-    }
-    if (s === 'write') {
-      const a = smooth(seg(t, T.we2 - 0.1, T.we2 + 0.2)) * (1 - seg(t, T.grew2, T.grew2 + 0.4));
-      c.globalAlpha = a;
-      mono(c, 12, 500);
-      c.fillStyle = HUD.bone;
-      c.fillText(CHORUS.write.file, L, B - 22);
-      mono(c, 11);
-      c.fillStyle = HUD.dim;
-      c.fillText(cin.portrait ? CHORUS.write.notePortrait : CHORUS.write.noteLandscape, L, B);
-      c.globalAlpha = 1;
     }
   },
 };

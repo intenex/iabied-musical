@@ -477,27 +477,17 @@ const section: CinemaSection = {
     c.textAlign = 'right';
     c.fillText(INTRO.hud.timecode(tc), W - pad, pad + 6);
     c.textAlign = 'left';
-    // keystroke log
-    const typed = strikes.filter((s) => !s.ghost && s.t <= t).length;
-    const byModel = t >= tM + 0.05;
+    // after the model's m: the last keystroke a person wrote
     const aK = seg(t, tB + 0.2, tB + 0.6) * (1 - seg(t, T_C + 0.5, T_C + 0.9));
-    if (aK > 0.01) {
+    if (aK > 0.01 && t >= tM + 0.05) {
       c.globalAlpha = aK;
-      mono(c, 11, 500);
-      const y = H - pad;
-      c.fillStyle = byModel ? HUD.blue : HUD.bone;
-      c.fillText(INTRO.keystrokes.count(String(typed + (byModel ? 1 : 0)).padStart(3, '0')), pad, y);
       mono(c, 11, 400);
-      c.fillStyle = byModel ? HUD.blue : HUD.dim;
-      c.fillText(byModel ? INTRO.keystrokes.sourceModel : INTRO.keystrokes.sourceHuman, pad + 150, y);
-      if (byModel) {
-        c.fillStyle = HUD.faint;
-        c.fillText(INTRO.keystrokes.lastHuman, pad, y - 20);
-      }
+      c.fillStyle = HUD.faint;
+      c.fillText(INTRO.keystrokes.lastHuman, pad, H - pad - 20);
     }
     // the instrument's labels
     const aI = seg(t, tM, tM + 0.25) * (1 - seg(t, T_C + 0.5, T_C + 1.1));
-    inst.hud(cin, aI, 0, INTRO.instrument.header, t, (i) => seg(t, tM + 0.04 + i * 0.03, tM + 0.3 + i * 0.03));
+    inst.hud(cin, aI, 0, (i) => seg(t, tM + 0.04 + i * 0.03, tM + 0.3 + i * 0.03));
     // crane: a tracker stays on our line as it becomes one of thousands
     const aT = seg(t, T_C + 1.0, T_C + 1.4) * (1 - seg(t, T_D + 0.3, T_D + 0.8));
     if (aT > 0.01) {
@@ -523,10 +513,6 @@ const section: CinemaSection = {
       c.fillStyle = HUD.dim;
       const n = Math.floor(Math.pow(10, 1 + 12 * smooth(seg(t, T_C + 1, T_C1 - 0.2))));
       c.fillText(INTRO.crane.lineOf(n.toLocaleString('en-US')), lp.x + 103, lp.y - 42);
-      mono(c, 11, 500);
-      c.fillStyle = HUD.blue;
-      const tok = Math.floor(INTRO.crane.corpusTokens * smooth(seg(t, T_C + 1, T_C1)));
-      c.fillText(INTRO.crane.corpus(tok.toLocaleString('en-US')), pad, H - pad);
     }
     c.globalAlpha = 1;
   },
