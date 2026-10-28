@@ -78,7 +78,7 @@ export function IncidentReplay({study, compact = false}: {study: ResearchStudy; 
       <div className="ir-evidence-body">
         <p className="ir-evidence-observer"><span>Who reports this</span><strong>{evidence.observer}</strong><small>{evidence.basis}</small></p>
         <p className="ir-evidence-paraphrase"><span>In plain language · editorial paraphrase</span>{evidence.paraphrase}</p>
-        <p className="ir-evidence-limit"><strong>Keep this limit</strong>{evidence.limitation}</p>
+        <p className="ir-evidence-limit"><strong>What this doesn’t show</strong>{evidence.limitation}</p>
         <ul aria-label={`Primary passages for step ${safeStep+1}`}>{evidence.sources.map(source=><li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" aria-label={`${source.label} (opens in a new tab)`}>{source.label} <span aria-hidden="true">↗</span></a><small>{source.location}</small></li>)}</ul>
         <p className="ir-evidence-note">These passages support the reported action. The scene’s layout and motion are illustrative.</p>
       </div>
