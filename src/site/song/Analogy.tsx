@@ -1,18 +1,33 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Song } from '../../content/catalog.ts';
 import type { SongNote } from '../copy/songs/index.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
+import { lowBandwidth } from '../home/media.ts';
 import { Play } from './icons.tsx';
-import { clockOf } from './lyrics.ts';
+import { clockOf } from './sheet.ts';
+import { filmStill } from './stills.ts';
 
 const T = SONG_PAGE.analogy;
 
 /**
- * The analogy, decoded: each picture in the song beside what it stands for in AI (SongNote.analogy), with a way
- * to see that moment in the film, and what the book leaves open. Hidden while a song's note is unwritten.
+ * The analogy, decoded: each picture in the song beside what it stands for in AI (SongNote.analogy), with the film's
+ * own frame at that moment (stills.ts: taken from the streamed film when the section comes near, never on a slow
+ * connection) and a way to watch it, then what the book leaves open. Hidden while a song's note is unwritten.
  */
-export function Analogy({ note, onJump }: { note: SongNote | null; onJump: (t: number) => void }) {
+export function Analogy({ song, note, onJump }: { song: Song; note: SongNote | null; onJump: (t: number) => void }) {
+  const box = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || lowBandwidth() || !song.film) return;
+    // rooted on the page's own scroller: the margin then reaches ahead of the reader, and inner scrolls always count
+    const io = new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting) { setNear(true); io.disconnect(); } }, { root: el.closest('.k-page'), rootMargin: '900px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [song.id]);
   if (!note?.analogy?.length) return null;
   return (
-    <section className="sp-sec sp-an" aria-labelledby="sp-an-title">
+    <section ref={box} className="sp-sec sp-an" aria-labelledby="sp-an-title">
       <header className="sp-sec-head">
         <h2 id="sp-an-title">{T.title}</h2>
         <p>{T.line}</p>
@@ -25,14 +40,12 @@ export function Analogy({ note, onJump }: { note: SongNote | null; onJump: (t: n
         <ol className="an-rows">
           {note.analogy.map((r, i) => (
             <li key={i} className="an-row">
+              {r.at != null && song.film && (
+                <Still master={song.film.landscape} at={r.at} load={near} onPlay={() => onJump(r.at!)} label={T.see(clockOf(r.at))} />
+              )}
               <p className="an-song"><span className="an-label">{T.inSong}</span>{r.inSong}</p>
               <span className="an-link" aria-hidden="true" />
               <p className="an-ai"><span className="an-label">{T.inAI}</span>{r.inAI}</p>
-              {r.at != null && (
-                <button type="button" className="an-at" onClick={() => onJump(r.at!)}>
-                  <Play size={11} />{T.see(clockOf(r.at))}
-                </button>
-              )}
             </li>
           ))}
         </ol>
@@ -41,5 +54,22 @@ export function Analogy({ note, onJump }: { note: SongNote | null; onJump: (t: n
         )}
       </div>
     </section>
+  );
+}
+
+/** the film's frame at `at`: a button that plays the film from there (the frame appears once it's been taken) */
+function Still({ master, at, load, onPlay, label }: { master: string; at: number; load: boolean; onPlay: () => void; label: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!load) return;
+    let alive = true;
+    filmStill(master, at).then((u) => alive && setSrc(u));
+    return () => { alive = false; };
+  }, [master, at, load]);
+  return (
+    <button type="button" className={`an-still${src ? ' has-frame' : ''}`} onClick={onPlay} aria-label={label}>
+      {src && <img src={src} alt="" />}
+      <span className="an-at"><Play size={11} />{label}</span>
+    </button>
   );
 }

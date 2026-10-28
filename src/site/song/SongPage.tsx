@@ -39,7 +39,7 @@ const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).j
  * Words: copy/song-page.ts, the song's note (copy/songs/<id>.ts; sections it feeds hide while it's unwritten), the
  * catalog. Keys: space or K plays and pauses, F is full screen, the arrows step five seconds.
  */
-export function SongPage({ songId, seedTalk }: { songId: string; seedTalk: { text: string; nonce: number } | null }) {
+export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; seedTalk: { text: string; nonce: number } | null; ask?: string }) {
   const song: Song = songById(songId) ?? SONGS[0];
   const note = songNote(song.id);
   const next = nextInShow(song.id);
@@ -135,7 +135,11 @@ export function SongPage({ songId, seedTalk }: { songId: string; seedTalk: { tex
   };
 
   // the guide's sheet
-  const [guide, setGuide] = useState<{ open: boolean; seed: { text: string; nonce: number } | null }>(() => ({ open: !!seedTalk, seed: seedTalk }));
+  // the guide opens at once for a question handed over: from The Argument (seedTalk) or a link's ?ask= (askParam)
+  const [guide, setGuide] = useState<{ open: boolean; seed: { text: string; nonce: number } | null }>(() => {
+    const seed = seedTalk ?? (askParam ? { text: askParam, nonce: Date.now() } : null);
+    return { open: !!seed, seed };
+  });
   useEffect(() => {
     if (seedTalk) setGuide({ open: true, seed: seedTalk });
   }, [seedTalk?.nonce]);
@@ -209,7 +213,7 @@ export function SongPage({ songId, seedTalk }: { songId: string; seedTalk: { tex
         {note?.why && <p className="sp-idea-why">{note.why}</p>}
       </section>
 
-      <Analogy note={note} onJump={(t) => jump(t, true)} />
+      <Analogy song={song} note={note} onJump={(t) => jump(t, true)} />
 
       <section className="sp-sec sp-lib" id="sp-libretto" aria-labelledby="sp-lib-title">
         <header className="sp-sec-head">

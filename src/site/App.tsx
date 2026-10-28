@@ -60,7 +60,7 @@ export function App() {
             }}
           />
         )}
-        {route.view === 'theater' && <SongPage key={route.song} songId={route.song} seedTalk={seed} />}
+        {route.view === 'theater' && <SongPage key={route.song} songId={route.song} seedTalk={seed} ask={route.ask} />}
         {route.view === 'show' && <ShowView item={route.item} mode={route.mode} />}
         {route.view === 'map' && <Constellation />}
         {route.view === 'act' && <ActPage />}

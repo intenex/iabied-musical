@@ -198,6 +198,17 @@ function Tokens({ words, lit, sep = ' ', notes = [], open, setOpen }: { words: W
   return <>{out}</>;
 }
 
+/**
+ * Where a footnote comes from. Notes on events after the book say so in their `book` field ("After the book: a 2026
+ * event", "After the book; Chapter 3 has the earlier case"): that phrase becomes the label, instead of "From the book".
+ */
+function BookLine({ book }: { book: string }) {
+  const after = /^((?:after|outside|not in) the book)\s*[:;,.]?\s*(.*)$/i.exec(book);
+  const label = after ? after[1].charAt(0).toUpperCase() + after[1].slice(1) : T.fromBook;
+  const rest = after ? after[2].charAt(0).toUpperCase() + after[2].slice(1) : book;
+  return <p className={cls('lb-card-book', after && 'is-after')}><span>{label}</span>{rest}</p>;
+}
+
 function NoteCard({ note, at, onJump, onClose }: { note: PlacedNote; at: number; onJump: (t: number) => void; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.focus({ preventScroll: true }); }, [note.n]);
@@ -205,7 +216,7 @@ function NoteCard({ note, at, onJump, onClose }: { note: PlacedNote; at: number;
     <div ref={box} className="lb-card" role="note" tabIndex={-1} aria-label={T.note(note.n)}>
       <span className="lb-card-n" aria-hidden="true">{note.n}</span>
       <p className="lb-card-gloss">{note.note.gloss}</p>
-      <p className="lb-card-book"><span>{T.fromBook}</span>{note.note.book}</p>
+      <BookLine book={note.note.book} />
       <div className="lb-card-actions">
         <button type="button" className="k-btn k-btn-ghost k-btn-small" onClick={() => onJump(Math.max(0, at - 0.6))}>
           <Play size={13} />{T.jump}<span className="lb-card-at">{clockOf(at)}</span>

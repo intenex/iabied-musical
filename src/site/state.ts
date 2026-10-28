@@ -10,8 +10,9 @@ export type Route =
   /** the songs index: #/songs */
   | { view: 'songs' }
   /** a song's page: #/song/<id>/show. `mode` is kept for old callers; '/branch' (a vestige of a branching design)
-   * redirects to '/show', and an unknown song to the songs index */
-  | { view: 'theater'; song: string; mode?: 'show' | 'branch' }
+   * redirects to '/show', and an unknown song to the songs index. `?ask=<question>` opens the page's guide with
+   * that question (links from the Observatory); it's read once and dropped from the address */
+  | { view: 'theater'; song: string; mode?: 'show' | 'branch'; ask?: string }
   /** the whole show (songs + book scenes): #/show, #/show/<itemId>, add /play for play-along mode */
   | { view: 'show'; item?: string; mode: 'watch' | 'play' }
   | { view: 'map' }
@@ -19,7 +20,9 @@ export type Route =
   | { view: 'act' };
 
 export function parseHash(h: string): Route {
-  const parts = h.replace(/^#\/?/, '').split('/');
+  const q = h.indexOf('?');
+  const params = new URLSearchParams(q >= 0 ? h.slice(q + 1) : '');
+  const parts = (q >= 0 ? h.slice(0, q) : h).replace(/^#\/?/, '').split('/');
   switch (parts[0]) {
     case 'argument':
     case 'doubt':
@@ -28,7 +31,8 @@ export function parseHash(h: string): Route {
       return { view: 'songs' };
     case 'song': {
       const id = decodeURIComponent(parts[1] ?? '');
-      return songById(id) ? { view: 'theater', song: id, mode: 'show' } : { view: 'songs' };
+      const ask = params.get('ask')?.trim().slice(0, 600) || undefined;
+      return songById(id) ? { view: 'theater', song: id, mode: 'show', ask } : { view: 'songs' };
     }
     case 'show': {
       const rest = parts.slice(1).filter(Boolean);
