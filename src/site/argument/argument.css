@@ -5,7 +5,7 @@
 
 .ag { --seam: clamp(104px, 10vw, 150px); }
 
-/* ---------- the opening: the question and the doubts */
+/* ---------- the opening: the question, the argument at a glance, and the doubts */
 .ag-open { padding: calc(var(--k-head) + clamp(44px, 9vh, 110px)) var(--k-gutter) 0; max-width: 1440px; }
 .ag-title { margin: 0; font-family: var(--k-serif); font-weight: 300; font-size: clamp(46px, 7.4vw, 124px); line-height: 0.98; letter-spacing: -0.022em;
   font-variation-settings: 'opsz' 144, 'SOFT' 60; text-wrap: balance; }
@@ -15,9 +15,31 @@
 @keyframes ag-land { to { opacity: 1; filter: blur(0); transform: none; } }
 .ag-lede { margin: 30px 0 0; max-width: 40em; font-size: clamp(17px, 1.3vw, 20px); line-height: 1.55; color: var(--k-dim); text-wrap: pretty; }
 
-.ag-skip:not(:focus) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.ag-skip:focus { display: inline-block; margin-top: 18px; padding: 10px 16px; border-radius: 999px; background: var(--k-bone); color: #0b0c10; font-weight: 600;
-  text-decoration: none; outline: 2px solid var(--k-blue); outline-offset: 3px; }
+/* the chain: the thread at a glance, drawn once as the page opens */
+.ag-chain { margin-top: clamp(36px, 6.5vh, 64px); padding-bottom: 44px; max-width: 1264px; }
+.ag-chain-list { position: relative; list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; }
+.ag-chain-list::before { content: ''; position: absolute; left: 15px; right: 8px; top: 15px; height: 1.5px; border-radius: 1px; transform-origin: left center;
+  background: linear-gradient(90deg, #ffb35c 0%, #ffcf8a 55%, #ffe2b0 100%); box-shadow: 0 0 12px rgba(255, 179, 92, 0.45);
+  transform: scaleX(0); animation: ag-draw 1.7s 0.85s var(--k-ease) forwards; }
+@keyframes ag-draw { to { transform: none; } }
+.ag-chain-step { flex: var(--w) 1 0; display: flex; align-items: flex-start; min-width: 0; }
+.ag-chain-step > a { position: relative; flex: none; display: block; border-radius: 50%; text-decoration: none; color: inherit; }
+.ag-chain-mark { position: relative; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #080a11;
+  box-shadow: 0 0 0 1px rgba(255, 179, 92, 0.55) inset; font: 400 16px/1 var(--k-serif); color: var(--k-amber); font-variant-numeric: oldstyle-nums;
+  opacity: 0; animation: k-fade 0.5s calc(0.9s + var(--i) * 0.2s) ease forwards; transition: background 0.3s, box-shadow 0.3s, color 0.3s; }
+.ag-chain-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--k-amber); }
+.ag-chain-name { position: absolute; left: 0; top: 41px; width: max-content; max-width: 8.5em; font: italic 400 14.5px/1.25 var(--k-serif); color: var(--k-dim);
+  transition: color 0.3s; }
+.ag-chain-songs { flex: 1; display: flex; justify-content: space-evenly; align-items: center; height: 31px; padding: 0 4px; }
+.ag-chain-songs i { width: 7px; height: 7px; border-radius: 50%; background: #090b12; box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.62) inset; }
+.ag-chain-songs i.is-seen { background: var(--k-amber); box-shadow: 0 0 8px rgba(255, 179, 92, 0.75); }
+.ag-chain-step > a:hover .ag-chain-mark, .ag-chain-step.is-hot .ag-chain-mark { color: #fff6e8; background: #2a1d10;
+  box-shadow: 0 0 0 1px var(--k-amber) inset, 0 0 22px rgba(255, 179, 92, 0.55); }
+.ag-chain-step > a:hover .ag-chain-name, .ag-chain-step.is-hot .ag-chain-name { color: var(--k-bone); }
+.ag-chain-end { position: relative; flex: none; display: grid; place-items: center; width: 31px; height: 31px; }
+.ag-chain-sun { width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle, #fff6df 0%, #ffd79a 50%, #ffb35c 100%);
+  box-shadow: 0 0 18px 4px rgba(255, 179, 92, 0.35); opacity: 0; animation: k-fade 0.8s 2.3s ease forwards; }
+.ag-chain-end .ag-chain-name { left: auto; right: 0; text-align: right; }
 
 .ag-cloud { margin-top: clamp(40px, 7vh, 76px); border-top: 1px solid var(--k-hair); }
 .ag-group { display: grid; grid-template-columns: minmax(190px, 300px) minmax(0, 1fr); gap: 12px clamp(20px, 3vw, 48px); align-items: baseline;
@@ -71,7 +93,7 @@
 .ag-node circle { fill: #090b12; stroke: rgba(236, 230, 216, 0.7); stroke-width: 1.2; }
 .ag-node.is-seen line { stroke: rgba(255, 179, 92, 0.6); }
 .ag-node.is-seen circle { fill: var(--k-amber); stroke: #ffe2b0; }
-.ag-node .ag-node-halo { fill: rgba(255, 179, 92, 0.15); stroke: none; }
+.ag-node.is-seen .ag-node-halo { fill: rgba(255, 179, 92, 0.13); stroke: none; }
 
 /* a step: its number on the spine, then its sentence and doubts (left) and its songs (right) */
 .ag-step { display: grid; grid-template-columns: minmax(0, 1fr) var(--seam) minmax(0, 1fr); grid-template-areas: '. mark .' 'head . songs';
@@ -161,6 +183,19 @@
 /* ---------- phones and narrow windows: one column, the thread down the left */
 @media (max-width: 860px) {
   .ag { --seam: 30px; }
+  .ag-chain { padding-bottom: 8px; }
+  .ag-chain-name { display: none; }
+  .ag-chain-mark { width: 26px; height: 26px; font-size: 14px; }
+  .ag-chain-list::before { top: 13px; left: 13px; }
+  .ag-chain-songs { height: 26px; padding: 0 2px; }
+  .ag-chain-songs i { width: 5px; height: 5px; }
+  .ag-chain-end { width: 26px; height: 26px; }
+  .ag-chain-sun { width: 12px; height: 12px; }
+}
+@media (max-width: 560px) {
+  /* too narrow for a dot per song: the claim, the six steps and dawn, evenly spaced */
+  .ag-chain-step { flex: 1 1 0; }
+  .ag-chain-songs i { display: none; }
   .ag-group { grid-template-columns: 1fr; gap: 14px; padding: 20px 0 22px; }
   .ag-thread-head { text-align: left; margin-left: 0; }
   .ag-thread-head p { margin-left: 0; }
@@ -198,8 +233,8 @@
 }
 
 /* ---------- reduced motion: everything still, the thread drawn whole */
-.ag-still .ag-w, .ag-still .ag-group { animation: none; opacity: 1; filter: none; transform: none; }
+.ag-still :is(.ag-w, .ag-group, .ag-chain-mark, .ag-chain-sun), .ag-still .ag-chain-list::before { animation: none; opacity: 1; filter: none; transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .ag-w, .ag-group, .ag-card:not([hidden]) { animation: none; opacity: 1; filter: none; transform: none; }
+  .ag-w, .ag-group, .ag-card:not([hidden]), .ag-chain-mark, .ag-chain-sun, .ag-chain-list::before { animation: none; opacity: 1; filter: none; transform: none; }
   .ag-marker, .ag-marker-n, .ag-marker-dot, .ag-sun, .ag-chip, .ag-card-still img { transition: none; }
 }

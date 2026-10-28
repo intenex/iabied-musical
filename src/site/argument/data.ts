@@ -8,6 +8,8 @@ import { IDEAS } from '../home/programme.ts';
 
 export type Section = {
   id: string;
+  /** its name on the chain at the top */
+  short: string;
   /** "The claim" for the first section; the six steps show their number instead */
   label: string | null;
   /** the step's number, 1..6 (null for the claim) */
@@ -24,6 +26,7 @@ export const THREAD: Section[] = SECTIONS.map((s) => {
   const songs = ids.map((id) => songById(id)).filter((x): x is Song => !!x).sort((a, b) => a.n - b.n);
   return {
     id: s.id,
+    short: s.short,
     label: s.label ?? null,
     n: s.idea === undefined ? null : s.idea + 1,
     line: s.line ?? idea?.line ?? '',

@@ -5,6 +5,7 @@ import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
 import { useWatched } from '../state.ts';
 import { cardId, chipId, isDoubt, sectionDomId, sectionOfDoubt, THREAD, THREAD_SONGS, type Section } from './data.ts';
+import { Chain } from './Chain.tsx';
 import { DoubtCard } from './DoubtCard.tsx';
 import { Thread } from './Thread.tsx';
 import './argument.css';
@@ -28,6 +29,8 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   const [reduced] = useState(reducedMotion);
   const [open, setOpen] = useState<DoubtId | null>(isDoubt(focus) ? focus : null);
   const [arrival, setArrival] = useState<{ id: DoubtId; from: 'cloud' | 'link' } | null>(isDoubt(focus) ? { id: focus, from: 'link' } : null);
+  /** the step the doubt under the pointer (or focus) pushes back on, lit on the chain */
+  const [hot, setHot] = useState<string | null>(null);
   const watched = useWatched();
   useScrollDawn(page, 0.02, 1);
 
@@ -83,6 +86,14 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
       card?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     });
   };
+  /** the chain's links: to a step, its sentence focused for keyboard and screen-reader users */
+  const goStep = (sectionId: string) => {
+    const step = document.getElementById(sectionDomId(sectionId));
+    if (!step) return;
+    scrollTo(step, 24);
+    step.querySelector<HTMLElement>('.ag-step-line')?.focus({ preventScroll: true });
+  };
+  const heat = (id: DoubtId | null) => setHot(id ? sectionOfDoubt(id)?.id ?? null : null);
   const close = (id: DoubtId) => {
     setOpen(null);
     remember(null);
@@ -101,7 +112,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
           </span>
         </h1>
         <p className="ag-lede">{ARGUMENT.lede}</p>
-        <a className="ag-skip" href="#ag-thread" onClick={(e) => { e.preventDefault(); const t = document.getElementById('ag-thread'); if (t) { scrollTo(t, 8); t.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true }); } }}>{ARGUMENT.skip}</a>
+        <Chain hot={hot} watched={watched} onGo={goStep} />
 
         <div className="ag-cloud" role="group" aria-label={ARGUMENT.cloudLabel}>
           {GROUPS.map((g, gi) => (
@@ -110,7 +121,8 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
               <ul className="ag-chips">
                 {g.doubts.map((id) => (
                   <li key={id}>
-                    <button type="button" className={`ag-chip${open === id ? ' is-open' : ''}`} onClick={() => pick(id)}>
+                    <button type="button" className={`ag-chip${open === id ? ' is-open' : ''}`} onClick={() => pick(id)}
+                      onMouseEnter={() => heat(id)} onMouseLeave={() => heat(null)} onFocus={() => heat(id)} onBlur={() => heat(null)}>
                       “{DOUBTS[id].label}”
                     </button>
                   </li>
@@ -172,7 +184,7 @@ function Step({ section: s, open, onToggle, onClose, headingRef }: {
       </span>
       <div className="ag-step-head">
         {s.label && <p className="k-kicker ag-step-kicker">{s.label}</p>}
-        <h3 id={`ag-line-${s.id}`} className="ag-step-line">
+        <h3 id={`ag-line-${s.id}`} className="ag-step-line" tabIndex={-1}>
           {s.n && <span className="k-sr">{T.step(s.n)}: </span>}
           {s.line}
         </h3>

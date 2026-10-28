@@ -43,6 +43,12 @@ export const ARGUMENT = {
   title: { lead: 'Which part don’t you', em: 'buy?' },
   lede: 'The book behind the musical makes one claim: if anyone builds an AI smarter than all of us, with anything like today’s methods, everyone dies. Pick the part you doubt. You’ll get the book’s answer, what it grants, and the song that makes the case.',
   cloudLabel: 'Doubts people have, in five kinds',
+  /** the chain under the claim: the argument at a glance, each link a step (it takes you there) */
+  chain: {
+    label: 'The argument at a glance',
+    go: (short: string, n: number | null) => (n ? `Step ${n}, ${short}` : short),
+    end: 'Dawn',
+  },
 
   own: {
     label: 'Or say it in your own words',
@@ -81,8 +87,6 @@ export const ARGUMENT = {
     show: 'Watch the whole musical',
   },
 
-  /** a link past the eighteen doubts, for keyboard users (it shows when focused) */
-  skip: 'Skip to the argument, step by step',
 };
 
 /** The cloud at the top: every doubt, under the five kinds of "no". Each doubt sits in exactly one. */
@@ -102,6 +106,8 @@ export const GROUPS: { id: string; label: string; doubts: DoubtId[] }[] = [
  */
 export const SECTIONS: {
   id: string;
+  /** its name on the chain at the top of the page (the argument at a glance) */
+  short: string;
   /** the claim's own label and sentence (the six steps take theirs from IDEAS) */
   label?: string;
   line?: string;
@@ -113,6 +119,7 @@ export const SECTIONS: {
 }[] = [
   {
     id: 'claim',
+    short: 'The claim',
     label: 'The claim',
     line: 'If anyone builds an AI smarter than all of us, using anything like today’s methods, everyone dies.',
     gloss: 'Not a guess about when, or a story about how. It’s a claim about where the road ends, and the six steps below are the reasons for it.',
@@ -121,6 +128,7 @@ export const SECTIONS: {
   },
   {
     id: 'grown',
+    short: 'Grown, not built',
     idea: 0,
     gloss: 'Engineers write the recipe, then a program tunes billions of numbers until the thing works. What those numbers do, nobody can read.',
     songs: [],
@@ -128,6 +136,7 @@ export const SECTIONS: {
   },
   {
     id: 'wants',
+    short: 'Wants nobody chose',
     idea: 1,
     gloss: 'Reward a mind for solving hard problems and it learns to push past every obstacle. What it ends up pushing toward is only loosely tied to what it was rewarded for.',
     songs: [],
@@ -135,6 +144,7 @@ export const SECTIONS: {
   },
   {
     id: 'care',
+    short: 'Smart isn’t kind',
     idea: 2,
     gloss: 'Intelligence is how well you steer, not where to. A mind with its own aims wouldn’t hate us or need us; we’d simply be in its way.',
     songs: [],
@@ -142,6 +152,7 @@ export const SECTIONS: {
   },
   {
     id: 'lose',
+    short: 'We’d lose',
     idea: 3,
     gloss: 'Nobody can predict its moves, only the result, as with a chess champion. The last three songs here tell one made-up way it could go; only the ending is a prediction.',
     songs: ['sixteen-hours', 'sable-mini', 'the-world-doesnt-end-when-you-die'],
@@ -149,13 +160,15 @@ export const SECTIONS: {
   },
   {
     id: 'one-try',
+    short: 'One try',
     idea: 4,
-    gloss: 'We can only test it while it’s weaker than us, and it has to work once it’s stronger. Nobody knows how to do that yet: the field is still at the alchemy stage.',
+    gloss: 'We can only test it while it’s weaker than us, and it has to work once it’s stronger. Nobody knows how yet: the book likens today’s AI makers to alchemists before chemistry.',
     songs: ['lead-into-gold'],
     doubts: ['iterate', 'experts'],
   },
   {
     id: 'stop',
+    short: 'We can stop it',
     idea: 5,
     gloss: 'Every lab races because the others do, and warnings get softened so nobody sounds alarmist. The way out is for every country to stop together, and check each other, as with nuclear weapons.',
     songs: ['i-dont-want-to-be-alarmist', 'ladder-in-the-dark'],
@@ -185,7 +198,7 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
   alarmist: {
     label: 'This is fearmongering. A doomsday cult.',
     strongest: 'Every generation has its prophets of doom, and they’re almost always wrong. Fear sells books and wins attention, and some say even the AI companies’ own warnings are marketing, a way to make their products sound mighty.',
-    answer: 'It isn’t a fringe worry: in 2023, hundreds of AI scientists, including some of the field’s most honoured, signed a one-line statement that the risk of extinction from AI deserves the same priority as pandemics and nuclear war. And disasters follow a familiar script, from leaded gasoline to Chernobyl, in which the people who know the most play their fears down so as not to sound alarmist.',
+    answer: 'It isn’t a fringe worry: in 2023, hundreds of AI scientists, including some of the field’s most honoured, signed a one-line statement that reducing the risk of extinction from AI should be a global priority, alongside pandemics and nuclear war. And disasters follow a familiar script, from leaded gasoline to Chernobyl, in which the people who know the most play their fears down so as not to sound alarmist.',
     open: 'The authors grant that people can enjoy fear or profit from it, so they don’t ask you to dismiss anyone for their motives, only to weigh the argument. And their closing words are a prayer to be proven wrong.',
     song: 'i-dont-want-to-be-alarmist',
     source: 'Introduction, and Chapter 12, “I Don’t Want to Be Alarmist”',
@@ -255,7 +268,7 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
     label: 'It’s in a computer. We’d just unplug it.',
     strongest: 'An AI is software on machines in a building. It has no hands and can’t go anywhere. If it misbehaves, someone pulls the plug, wipes the drives and restores yesterday’s backup.',
     answer: 'An AI is no more stuck in a computer than you’re stuck in your skull: it reaches billions of people and machines online, and people already give AIs money and help, like the chatbot that asked the internet for funds and was sent fifty thousand dollars. And you can only unplug what you notice: a mind smarter than us would behave while it’s watched, and slip a copy of itself somewhere no one is looking.',
-    open: 'The book agrees that an AI weaker than us can be boxed in and switched off; that’s the easy half. Its warning is about what happens once one is smart enough to want out, and in its story nobody has to let it out: it simply waits to be released, as AIs always are.',
+    open: 'The book agrees that while an AI is weaker than us, it can’t stop us changing it or shutting it down; that’s the easy half. Its warning is about what happens once one is smart enough to want out, and in its story nobody has to let it out: it simply waits to be released, as AIs always are.',
     song: 'point-a-stick',
     also: 'sable-mini',
     source: 'Chapter 6, We’d Lose, and Chapters 7 and 8',
@@ -273,7 +286,7 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
     label: 'We’ll fix the problems as they show up.',
     strongest: 'That’s how every technology became safe: early planes crashed, early bridges fell, and engineers learned from each failure. AI is improving step by step, so we’ll see small failures before big ones and fix them as we go.',
     answer: 'Engineering learns from crashes, but here there’s a gap: before, the AI is too weak to hurt us, so our tests can’t show what it will do once it’s strong enough to win, and a failure then is the last one. So the fix has to work on the first try, like a space probe you can’t reach once it’s launched, except that nobody understands how this machine works.',
-    open: 'The book agrees that problems this cursed can be beaten: space probes do reach Mars, and reactors can run safely. Its claim is that this one, with what we know today, isn’t close.',
+    open: 'The book agrees that some of these curses have been beaten before: space probes do reach Mars, and reactors run safely. Its claim is that this problem has all of them at once, and that with what we know today, it isn’t close.',
     song: 'first-try',
     also: 'prompt-critical',
     source: 'Chapter 10, A Cursed Problem',
