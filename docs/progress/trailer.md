@@ -184,3 +184,15 @@ Pause at about 98% of each 5-hour window and resume at the reset.
 6. **Agents:** i18n-lyrics is still running (its branch: merge after review). site-kit is merged (b7e4c1a6).
    - Next site packages are in `docs/site-review.md`: song page (after i18n), The Argument, What Now, Songs filter, hardening.
    - Ask the user about Explore/Observatory (Codex).
+
+### 2026-10-29 ~01:45 JST
+- **r3 media folder** (`out/trailer/site/r3`): trailer3 HLS + fallbacks (22 MB each) + posters + og are done.
+  - A background step moves the hero (4K/1440x2560 HLS, 53 s loop), the `loop-*.mp4` fallbacks and the previews from `site/r2` into `site/r3` when `previews.py` finishes (`out/trailer/previews.log` ends with "moved").
+  - Delete the rest of `site/r2` (never released).
+- **Branch `i18n-lyrics`** (agent done; worktree `out/wt-i18n`) is ready to merge.
+  - ja + zh-Hans for all 19 songs, the looks export, the live overlay with a language switch, and two clean films (03, 18) in `out/i18n/`.
+  - Release steps in `docs/progress/i18n.md`. The user's go is needed: a new Cloudflare Pages project for the clean films, and 17 more clean renders (4–9 h).
+- **Waiting on the user:**
+  - Go for the r3 release (films + site).
+  - The Observatory decision.
+  - Go for the i18n hosting and renders.
