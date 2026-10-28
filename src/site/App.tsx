@@ -1,8 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { songById } from '../content/catalog.ts';
+import { ArgumentPage } from './argument/ArgumentPage.tsx';
 import { PAGES, pageTitle, SITE } from './copy/site.ts';
 import { Home } from './home/Home.tsx';
 import { Header } from './kit/Header.tsx';
+import { NowPage } from './now/NowPage.tsx';
 import { setPageMeta } from './kit/page.ts';
 import { Sky } from './kit/parts.tsx';
 import { ResearchCompanion } from './ResearchCompanion.tsx';
@@ -11,7 +13,7 @@ import { songNote } from './copy/songs/index.ts';
 import { SongPage } from './song/SongPage.tsx';
 import { SongsPage } from './songs/SongsPage.tsx';
 import { go, useRoute, type Route } from './state.ts';
-import { ActPage, Constellation, DoubtPicker } from './views.tsx';
+import { Constellation } from './views.tsx';
 
 /** each route's tab title and share text (the Show names its current song itself) */
 function metaFor(r: Route): { title: string; description?: string } {
@@ -30,9 +32,8 @@ function metaFor(r: Route): { title: string; description?: string } {
   }
 }
 
-/** the sky's hour behind the older pages: the argument after midnight, What Now at dawn (a song's page keeps its own) */
-function dawnFor(r: Route): number {
-  if (r.view === 'act') return 0.96;
+/** the sky's hour behind the older pages (the map, after midnight); the song pages, The Argument and What Now keep their own */
+function dawnFor(_r: Route): number {
   return 0.06;
 }
 
@@ -44,16 +45,17 @@ export function App() {
   }, [route]);
   // the Sources fold belongs to the Show (a song's page has its evidence inline)
   const sources = route.view === 'show' ? <ResearchCompanion showContext placement="header" /> : undefined;
-  const ownSky = route.view === 'curtain' || route.view === 'songs' || route.view === 'show' || route.view === 'theater';
+  const ownSky = route.view === 'curtain' || route.view === 'songs' || route.view === 'show' || route.view === 'theater' || route.view === 'act';
   return (
     <>
-      {!ownSky && <div className="app-sky" style={{ '--dawn': dawnFor(route) } as CSSProperties}><Sky /></div>}
+      {!ownSky && route.view !== 'doubt' && <div className="app-sky" style={{ '--dawn': dawnFor(route) } as CSSProperties}><Sky /></div>}
       <div className="app">
         <Header route={route} extra={sources} />
         {route.view === 'curtain' && <Home />}
         {route.view === 'songs' && <SongsPage />}
         {route.view === 'doubt' && (
-          <DoubtPicker
+          <ArgumentPage
+            focus={route.focus}
             onOwn={(text) => {
               setSeed({ text, nonce: Date.now() });
               go({ view: 'theater', song: 'easy-call', mode: 'branch' });
@@ -63,7 +65,7 @@ export function App() {
         {route.view === 'theater' && <SongPage key={route.song} songId={route.song} seedTalk={seed} ask={route.ask} />}
         {route.view === 'show' && <ShowView item={route.item} mode={route.mode} />}
         {route.view === 'map' && <Constellation />}
-        {route.view === 'act' && <ActPage />}
+        {route.view === 'act' && <NowPage />}
       </div>
     </>
   );

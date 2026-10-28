@@ -10,8 +10,9 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 export const hookLine = (hook: string) => hook.replace(/\s*\([^)]*\)/g, '').replace(/\s+([.,!?])/g, '$1').trim();
 
 /** One song as a live tile: its film plays silently while it's on screen (a still under reduced motion).
- * `feature` spans the whole row with a larger title. Words: the catalog (title, genre, hook, logline). */
-export function SongTile({ song, feature = false, watchLabel = 'Watch' }: { song: Song; feature?: boolean; watchLabel?: string }) {
+ * `feature` spans the whole row with a larger title. `seen`, when given, is the label of an amber mark on the
+ * film (the Songs page marks the songs this visitor has watched). Words: the catalog (title, genre, hook, logline). */
+export function SongTile({ song, feature = false, watchLabel = 'Watch', seen }: { song: Song; feature?: boolean; watchLabel?: string; seen?: string }) {
   const li = useRef<HTMLLIElement>(null), v = useRef<HTMLVideoElement>(null);
   const [large] = useState(() => !lowBandwidth() && (feature ? 600 : 420) * devicePixelRatio > 700);
   const media = preview(song.id, large);
@@ -30,6 +31,7 @@ export function SongTile({ song, feature = false, watchLabel = 'Watch' }: { song
       <a className="k-tile-link" href={`#/song/${song.id}/show`}>
         <span className="k-tile-film">
           <video ref={v} muted loop playsInline preload="none" poster={media.poster} aria-hidden="true" tabIndex={-1} />
+          {seen && <span className="k-tile-seen">{seen}</span>}
           <span className="k-tile-play" aria-hidden="true">
             <PlayIcon size={14} />
             {watchLabel}

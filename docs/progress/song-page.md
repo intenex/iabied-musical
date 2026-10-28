@@ -4,11 +4,12 @@ The brief: [docs/site-builders.md](../site-builders.md), [docs/site-review.md](.
 
 ## RESUME HERE
 
-- **Branch `site-song`** (worktree `/Users/intenex/code/iabied-musical/out/wt-song`), pushed, not merged, not deployed. Main merged in at e368017a (the 16 other songs' notes).
+- **Branch `site-song`** (worktree `/Users/intenex/code/iabied-musical/out/wt-song`), pushed, not merged, not deployed. Main merged in up to f48cbdce (the 16 other notes, The Argument, What Now, the Songs programme); `App.tsx` resolved so every rebuilt page keeps its own sky and Sources stays only in the Show.
 - **Done:** `#/song/<id>/show` is the programme note for all 19 songs (below). `#/song/<id>/branch` and unknown ids redirect. The Theater, its rail, Program, Plate, the LIVE badges and chapter codes are gone. Typecheck passes; `npx tsx tools/site/check-notes.ts` passes for all 19.
+- **Links in:** `#/song/<id>/show?ask=<question>` opens the guide with the question in its box, never sent (the Observatory's Backstage uses it; capped at 300 characters, dropped from the address at once). The Argument's own words arrive as `seedTalk` and are sent (the visitor typed them).
 - **Next:**
-  1. Merge into main (expect small conflicts only where others also edit `App.tsx` imports or `views.tsx`).
-  2. When the Observatory's `src/observatory/copy/backstage.ts` is on main: add a "Try it" line per exhibit (`exhibitsForSong(song.id)`) to `Evidence.tsx`.
+  1. Merge into main.
+  2. When the Observatory's `src/observatory/copy/backstage.ts` is on main: add a "Try it" line per exhibit (`exhibitsForSong(song.id)`) to `Evidence.tsx` (agreed with the `observatory` agent).
   3. The Theater's CSS in `src/site/styles.css` (`.theater`, `.stage`, `.rail`, `.program`, `.plate`, `.exits`, `.transport`, `.scrub`, `.song-head`, `.mobile-tabs`) is dead now; delete it in WP-H. `.langs`, `.talk*`, `.kinetic`, `.chips`, `.next-card` are still used.
 - **Commands** (from the worktree):
   - dev: `VITE_TRAILER_BASE=http://127.0.0.1:8790/r3 ./node_modules/.bin/vite --port 5271 --strictPort --host 127.0.0.1`
@@ -42,5 +43,7 @@ Shared files changed (small): `Player.tsx` (FilmPlayer `poster`, `score: false`,
 
 - **Sync** (`sync.ts`, in-page on every frame against timing.json): Ice Cream, Grown, Not Crafted and Shut It Down worst lag 17–18 ms; Point a Stick 37 ms; seeks exact (15/15) on all six songs checked. Easy Call and Prompt Critical showed rare 0.15–0.6 s stalls that move between runs while the machine's load average was 50–350 (film renders); a 20 s control shows the page at 60 fps with zero long tasks, so they're the machine. Results: `sync-en.txt`, `sync-more.txt`.
 - **All 19 pages** (`allsongs.ts`): poster, title, kicker, 12 footnote markers, analogy, three doubts, evidence, next; no LIVE badges or chapter codes; no console errors.
-- **Japanese / Chinese:** the libretto shows the language with the English beneath, unit by unit on the same clock; on Grown, Not Crafted and Shut It Down the film draws it too (clean cuts); elsewhere a line says the film's lyrics stay English.
+- **Japanese / Chinese:** the libretto shows the language with the English beneath, unit by unit on the same clock; on Grown, Not Crafted (JA) and Shut It Down (ZH) the film draws it too from the clean cut, checked docked beside the lit libretto; elsewhere a line says the film's lyrics stay English.
+- **Analogy stills** (`stills.ts`): every song's `at` frames checked from the local 480p segments (`dark-ats.py`, sheets in `ats/`): none black; the exemplars' moments were moved where the frame shows the picture.
+- **Keys and states:** space/K toggles (not on focused controls or in the guide), F full screen, ←/→ five seconds; the guide sheet traps focus, Esc returns it; reduced motion gives a still poster and no motion; seen progress marks at 90% or the end; `/branch` and unknown ids redirect.
 - Screens: `v1/`..`v5/` (desktop 1440x900, phone 390x844).
