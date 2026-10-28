@@ -161,3 +161,26 @@ Pause at about 98% of each 5-hour window and resume at the reset.
   - Copy to `out/films-site/trailer/r3`, deploy the films site, deploy the site, all after the user's go.
 - **Branch `site-kit`** (worktree `out/wt-site-kit`) is ready to merge: the design kit, the header and menu, the Show lobby and a Songs page. Expect small conflicts in Home.tsx/home.css (the hero film and tile moved into the kit). Notes in `docs/progress/site-rebuild.md`.
 - **Branch from agent i18n-lyrics:** still running.
+
+### RESUME HERE (2026-10-29 ~00:50 JST): exact next steps
+
+1. **Hero:** `hero.py` is running (log `out/trailer/hero.log`).
+   - The 4K landscape plates are all cached. The finale's two shots (life 241.7 and 244.8) hang at 4K, so they were rendered at 2560x1440 and upscaled into the 4K plate names.
+   - Then come the 9:16 plates at 1440x2560, the loops, and HLS into `out/trailer/site/r2/hero/` plus `out/trailer/site/r2/loop-1280x720.mp4` / `loop-720x1280.mp4`.
+2. **Tiles:** `~/.venvs/iabied-align/bin/python -u tools/trailer/previews.py` writes into `out/trailer/site/r2/previews/` (hero.json rev r2).
+3. **Assemble the r3 media folder:**
+   - Move `site/r2/hero`, `site/r2/loop-*.mp4` and `site/r2/previews` into `site/r3/`.
+   - Package trailer3 into `site/r3/`: run `render/hls.sh out/trailer/trailer3-1920x1080.mp4 out/trailer/trailer3-1080x1920.mp4 out/trailer/site/r3`, then the fallbacks, posters and og image as in `package2.sh` (with `trailer3-*` and `trailer3-timeline.json`).
+   - Delete `site/r2`; r2 was never released.
+   - Check nothing is over 24 MB.
+4. **Flip the site to r3:** set `TRAILER_REV = 'r3'` in `src/site/home/media.ts` and the og:image path in `index.html`.
+   - Test locally with the `trailer-media` server (8790, serves `out/trailer/site`) and Vite with `VITE_TRAILER_BASE=http://127.0.0.1:8790/r3`.
+   - Check: the hero streams HLS (look at the video's currentSrc and level), the tiles have posters, the trailer plays with sound, phone and desktop.
+5. **Release (the user's go needed):**
+   - `cp -R out/trailer/site/r3 out/films-site/trailer/`
+   - `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main` (count files under 20k)
+   - `bash render/show-release.sh site`; if it fails with "fetch failed", retry `npx vercel deploy --prebuilt --prod --yes` in `out/wtsite`.
+   - Verify live.
+6. **Agents:** i18n-lyrics is still running (its branch: merge after review). site-kit is merged (b7e4c1a6).
+   - Next site packages are in `docs/site-review.md`: song page (after i18n), The Argument, What Now, Songs filter, hardening.
+   - Ask the user about Explore/Observatory (Codex).
