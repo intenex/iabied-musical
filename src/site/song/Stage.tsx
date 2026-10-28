@@ -53,7 +53,9 @@ export type StageProps = {
 export function Stage(p: StageProps) {
   const { song } = p;
   const reduced = useReducedMotion();
-  const [large] = useState(() => !lowBandwidth());
+  // a slow or data-saving connection gets the small still, never the loop
+  const [slow] = useState(lowBandwidth);
+  const large = !slow;
   const media = preview(song.id, large);
   // the poster stays until the film has drawn frames of its own
   const shown = useClock(p.clock, (s) => s.playing || s.t > 0.05);
@@ -86,7 +88,7 @@ export function Stage(p: StageProps) {
                 onEnded={p.onEnded}
               />
             )}
-            <Poster media={media} live={!reduced && !p.started} hidden={framed} />
+            <Poster media={media} live={!reduced && !slow && !p.started} hidden={framed} />
             <div className={cls('sp-card', p.started && 'is-gone')}>
               <p className="k-kicker sp-kicker">{T.kicker(song.n, T.actShort[song.act], song.genre)}</p>
               <h1 id="sp-title" className="sp-title" data-long={song.title.length > 22 ? '' : undefined}>
