@@ -17,9 +17,6 @@ export function doorOf(r: Route): Door | null {
   return null;
 }
 
-/** the page scrollers whose movement turns the header solid (the homepage has its own rule in home.css) */
-const SCROLLERS = '.k-page';
-
 /**
  * The site's header: the wordmark, four doors and "Go deeper", and on a phone a Menu button that opens the
  * programme over the night sky. Transparent at the top of a page, blurred with a hairline once it scrolls;
@@ -33,16 +30,14 @@ export function Header({ route, current, base = '', extra }: { route?: Route; cu
   const menuBtn = useRef<HTMLButtonElement>(null);
   const door = current ?? (route ? doorOf(route) : null);
 
+  // solid once the page has moved (the homepage has its own rule in home.css)
   useEffect(() => {
-    const on = (e: Event) => {
-      const t = e.target;
-      if (t instanceof Element && t.matches(SCROLLERS)) setScrolled(t.scrollTop > 24);
-      else if (t === document) setScrolled(scrollY > 24);
-    };
-    document.addEventListener('scroll', on, { capture: true, passive: true });
-    return () => document.removeEventListener('scroll', on, { capture: true });
+    const on = () => setScrolled(scrollY > 24);
+    on();
+    addEventListener('scroll', on, { passive: true });
+    return () => removeEventListener('scroll', on);
   }, []);
-  useEffect(() => setScrolled(false), [route?.view]);
+  useEffect(() => setScrolled(scrollY > 24), [route]);
   useEffect(() => {
     const close = () => setOpen(false);
     addEventListener('hashchange', close);

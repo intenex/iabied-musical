@@ -2,7 +2,7 @@
    (home.css: transparent over the film, solid after the hero) still applies there. */
 :root { --k-head: 56px; }
 
-.topbar.k-head { position: absolute; top: 0; left: 0; right: 0; z-index: 20; height: var(--k-head); display: flex; align-items: center; gap: 12px;
+.topbar.k-head { position: fixed; top: 0; left: 0; right: 0; z-index: 20; height: var(--k-head); display: flex; align-items: center; gap: 12px;
   padding: 0 var(--k-gutter); pointer-events: none; background: linear-gradient(rgba(3, 4, 7, 0.72), rgba(3, 4, 7, 0));
   transition: background .4s, box-shadow .4s, height .4s, opacity .45s var(--k-ease); }
 .topbar.k-head > * { pointer-events: auto; }

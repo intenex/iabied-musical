@@ -22,19 +22,25 @@
 @font-face { font-family: 'Big Shoulders Display'; src: url(/fonts/BigShouldersDisplay-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 
 * { box-sizing: border-box; }
-html, body, #root { margin: 0; height: 100%; }
+/* anchors and scrollIntoView land below the fixed header */
+html { background: var(--night); scroll-padding-top: calc(var(--k-head, 56px) + 12px); }
+html, body { margin: 0; }
 body {
+  min-height: 100vh;
   background: var(--night);
   color: var(--night-ink);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
 }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 a { color: inherit; }
 ::selection { background: var(--ck); color: #fff; }
 
-.app { position: fixed; inset: 0; z-index: 1; }
+/* The pages scroll the document: the iOS address bar collapses, Back finds your place, anchors work. The Show
+   is the exception, a fixed stage (show.css) over a document that doesn't scroll; so are the modal sheets. */
+.app { position: relative; z-index: 1; min-height: 100vh; }
+body.show-on { overflow: hidden; }
+html:has(.k-menu, .sp-sheet-wrap, .hm-player, .sp-frame.is-fs) { overflow: hidden; }
 .mono { font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; color: var(--night-dim); }
 
 /* the header: kit/header.css */

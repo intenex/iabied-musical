@@ -14,9 +14,8 @@
   --hm-mono: var(--k-mono);
   --hm-gutter: var(--k-gutter);
   --dawn: 0;
-  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  position: relative; min-height: 100vh; overflow-x: clip;
   color: var(--hm-bone); font-family: var(--hm-sans); background: var(--hm-night);
-  scroll-behavior: smooth;
 }
 .app:has(> .hm) > .topbar { background: linear-gradient(rgba(3, 4, 7, 0.78), rgba(3, 4, 7, 0)); height: 64px; transition: background .4s, box-shadow .4s; }
 .app:has(> .hm.hm-scrolled) > .topbar { background: rgba(6, 8, 13, 0.82); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);

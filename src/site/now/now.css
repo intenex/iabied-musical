@@ -13,7 +13,7 @@
 .nw h3:focus { outline: none; }
 
 /* ---------- the opening: the homepage's last words, now the first */
-.nw-dawn { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+.nw-dawn { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   padding: calc(var(--k-head) + 7vh) var(--k-gutter) 12vh; }
 .nw-title { margin: 22px 0 0; font-family: var(--k-serif); font-weight: 300; font-size: clamp(52px, 7.6vw, 136px); line-height: 0.96; letter-spacing: -0.02em;
   color: var(--warm); font-variation-settings: 'opsz' 144, 'SOFT' 100; text-shadow: 0 0 80px rgba(255, 190, 120, 0.35); text-wrap: balance; }
@@ -135,8 +135,8 @@
 .nw-live-line { margin: 28px auto 0; max-width: 32em; font-size: 17px; line-height: 1.6; color: var(--warm-dim); text-wrap: pretty; }
 
 /* ---------- the sunrise: pinned while you scroll its last stretch */
-.nw-sunrise { position: relative; height: 185%; }
-.nw-stage { position: sticky; top: 0; height: calc(100% / 1.85); display: flex; flex-direction: column; overflow: hidden; }
+.nw-sunrise { position: relative; height: 185vh; height: calc(100dvh * 1.85); }
+.nw-stage { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .nw-sky { position: relative; flex: 1; min-height: 0; overflow: hidden; padding-top: calc(var(--k-head) + 5vh); }
 /* the morning wash, and the horizon itself */
 .nw-sky::before { content: ''; position: absolute; inset: 0; opacity: var(--rise); pointer-events: none;
@@ -204,16 +204,15 @@
   .nw-sendbar .k-btn { flex: 1 1 0; min-height: 44px; padding: 0 14px; }
   .nw-sendbar .nw-quiet { flex: 1 0 100%; padding: 2px 4px 0; font-size: 14px; }
   .nw-book-btn { width: 100%; min-height: 64px; font-size: 18px; }
-  .nw-sunrise { height: 175%; }
+  .nw-sunrise { height: 175vh; height: calc(100dvh * 1.75); }
   .nw-live { padding-top: clamp(90px, 16vh, 140px); padding-bottom: clamp(80px, 14vh, 120px); }
-  .nw-stage { height: calc(100% / 1.75); }
   .nw-exits { flex-direction: column; align-items: stretch; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nw { --rise: 1; }
-  .nw-sunrise { height: 100%; }
-  .nw-stage { position: relative; height: 100%; }
+  .nw-sunrise { height: auto; }
+  .nw-stage { position: relative; height: 100vh; height: 100dvh; }
   .nw-pick, .nw-pick-film img, .nw-pick-says, .nw-index a { transition: none; }
   .nw-pick:has(input:checked) img { transform: none; }
 }

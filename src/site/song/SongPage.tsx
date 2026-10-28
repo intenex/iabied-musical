@@ -5,7 +5,7 @@ import { langById, loadLangFonts } from '../../i18n/langs.ts';
 import { songNote } from '../copy/songs/index.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { dawnAt, skyAt, songClock } from '../kit/night.ts';
-import { useScrollDawn } from '../kit/page.ts';
+import { scrollToTop, useScrollDawn } from '../kit/page.ts';
 import { Sky } from '../kit/parts.tsx';
 import { useLyricLang } from '../LangSwitch.tsx';
 import type { PlayerHandle } from '../Player.tsx';
@@ -121,7 +121,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
     if (!started || ended) return play();
     player.current?.toggle();
   };
-  const toTop = () => page.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  const toTop = () => scrollToTop(!reduced);
   /** play from a moment; `show` brings the film into view where it can't dock (phones) */
   const jump = (t: number, show = false) => {
     begin();
@@ -233,7 +233,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
           )}
         </header>
         <div className="sp-sec-body">
-          <Libretto rows={rows} tr={tr} clock={clock} started={started} playing={playing} onJump={(t) => jump(t)} scroller={page} error={linesErr} />
+          <Libretto rows={rows} tr={tr} clock={clock} started={started} playing={playing} onJump={(t) => jump(t)} error={linesErr} />
         </div>
       </section>
 
@@ -266,7 +266,7 @@ function useStageOut(page: React.RefObject<HTMLElement | null>) {
     const io = new IntersectionObserver((es) => {
       const r = es[es.length - 1].intersectionRatio;
       setOut((o) => (o ? r < 0.45 : r < 0.25));
-    }, { root, threshold: [0, 0.1, 0.25, 0.45, 0.7, 1] });
+    }, { threshold: [0, 0.1, 0.25, 0.45, 0.7, 1] });
     io.observe(slot);
     return () => io.disconnect();
   }, [page]);

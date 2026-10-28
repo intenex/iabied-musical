@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { onPageScroll } from '../kit/page.ts';
 
 /**
  * The golden thread: one line down the argument's spine, through every step's marker and every song, from the
@@ -18,9 +19,8 @@ type SongNode = Pt & { id: string; edge: number };
 type Arc = { d: string; from: string; to: string };
 type Geo = { w: number; h: number; d: string; songs: SongNode[]; arcs: Arc[]; mobile: boolean };
 
-export function Thread({ map, scroller, watched, links, reduced }: {
+export function Thread({ map, watched, links, reduced }: {
   map: RefObject<HTMLDivElement | null>;
-  scroller: RefObject<HTMLElement | null>;
   watched: Set<string>;
   /** dependsOn pairs [from, to] between songs on the thread */
   links: [string, string][];
@@ -94,15 +94,13 @@ export function Thread({ map, scroller, watched, links, reduced }: {
 
   // the gold follows the reader down; markers light as it reaches them
   useEffect(() => {
-    const sc = scroller.current, el = map.current;
-    if (!sc || !el || !geo) return;
+    const el = map.current;
+    if (!el || !geo) return;
     const markers = [...el.querySelectorAll<HTMLElement>('[data-thread]')];
-    let raf = 0;
-    const update = () => {
-      raf = 0;
+    return onPageScroll(() => {
       const t = table.current;
       if (!t) return;
-      const reading = sc.clientHeight * READ_AT - (el.getBoundingClientRect().top - sc.getBoundingClientRect().top);
+      const reading = innerHeight * READ_AT - el.getBoundingClientRect().top;
       let drawn = t.total, at = t.ys.length - 1;
       if (!reduced) {
         let lo = 0, hi = t.ys.length - 1;
@@ -125,13 +123,8 @@ export function Thread({ map, scroller, watched, links, reduced }: {
         const r = m.getBoundingClientRect();
         m.classList.toggle('is-lit', reduced || r.top + r.height / 2 - box.top <= reading + 1);
       }
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    sc.addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
-    return () => { cancelAnimationFrame(raf); sc.removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); };
-  }, [geo, reduced, map, scroller]);
+    });
+  }, [geo, reduced, map]);
 
   if (!geo) return null;
   const r = geo.mobile ? 4.5 : 5.5;

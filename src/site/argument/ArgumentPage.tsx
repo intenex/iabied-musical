@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ARGUMENT, DOUBTS, GROUPS, type DoubtId } from '../copy/argument.ts';
-import { useScrollDawn } from '../kit/page.ts';
+import { scrollToEl, scrollToTop, useScrollDawn } from '../kit/page.ts';
 import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
 import { useWatched } from '../state.ts';
@@ -39,14 +39,8 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
 
   const seen = useMemo(() => THREAD_SONGS.filter((s) => watched.has(s.id)), [watched]);
 
-  /** scroll within the page to a y (in page coordinates), under the header */
-  const scrollTo = (el: Element, pad = 24) => {
-    const sc = page.current;
-    if (!sc) return;
-    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k-head')) || 56;
-    const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - head - pad;
-    sc.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-  };
+  /** scroll the page to an element, `pad` px under the header */
+  const scrollTo = (el: Element, pad = 24) => scrollToEl(el, pad, !reduced);
 
   // a doubt picked in the cloud or arriving by link: open it, bring its answer into view, move focus to it
   useLayoutEffect(() => {
@@ -55,11 +49,10 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
     const step = document.getElementById(sectionDomId(sectionOfDoubt(id)?.id ?? ''));
     const card = document.getElementById(cardId(id));
     if (!step || !card) return;
-    const sc = page.current!;
     // start at the step's sentence when its answer begins in the top half of the screen from there (the
     // reader sees where they are); on a phone that's rarely so, so start at the step's doubts
     const line = step.querySelector('.ag-step-line') ?? step;
-    const near = card.getBoundingClientRect().top - line.getBoundingClientRect().top < sc.clientHeight * 0.5;
+    const near = card.getBoundingClientRect().top - line.getBoundingClientRect().top < innerHeight * 0.5;
     scrollTo(near ? step : (step.querySelector('.ag-dont') ?? card), near ? 24 : 12);
     headings.current.get(id)?.focus({ preventScroll: true });
     setArrival(null);
@@ -78,7 +71,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
       const t = document.getElementById('ag-thread');
       if (t) requestAnimationFrame(() => scrollTo(t, 8));
     }
-    else { setOpen(null); page.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); }
+    else { setOpen(null); scrollToTop(!reduced); }
   };
   useEffect(() => {
     if (focus) land(focus);
@@ -166,7 +159,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
           </p>
         </header>
         <div ref={map} className="ag-map">
-          <Thread map={map} scroller={page} watched={watched} links={LINKS} reduced={reduced} />
+          <Thread map={map} watched={watched} links={LINKS} reduced={reduced} />
           {THREAD.map((s) => (
             <Step key={s.id} section={s} open={open} onToggle={toggle} onClose={close}
               headingRef={(id, el) => headings.current.set(id, el)} />

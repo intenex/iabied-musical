@@ -4,7 +4,7 @@
    Inter Tight for UI, Cherenkov blue sparingly.
    ========================================================================== */
 
-.show { position: absolute; inset: 0; overflow: hidden; color: var(--night-ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.show { position: fixed; inset: 0; overflow: hidden; color: var(--night-ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .show.idle, .show.idle * { cursor: none !important; }
 .show.fs { background: radial-gradient(ellipse at 50% 42%, #0d1320 0%, var(--night) 72%); }
 .show-stage { position: absolute; inset: 0; }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SONGS } from '../../content/catalog.ts';
 import { HeroLoop } from '../kit/HeroLoop.tsx';
+import { onPageScroll, pageScroll } from '../kit/page.ts';
 import { PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
 import { TRAILER_LENGTH } from './media.ts';
@@ -14,22 +15,15 @@ export function Home() {
   const page = useRef<HTMLElement>(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
 
-  // night -> dawn: --dawn runs 0..1 over the page's scroll
+  // night -> dawn: --dawn runs 0..1 over the page's scroll; the header turns solid past the hero
   useEffect(() => {
     const el = page.current;
     if (!el) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const max = Math.max(1, el.scrollHeight - el.clientHeight);
-      el.style.setProperty('--dawn', (el.scrollTop / max).toFixed(4));
-      el.classList.toggle('hm-scrolled', el.scrollTop > el.clientHeight * 0.6);
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    el.addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); };
+    return onPageScroll(() => {
+      const y = pageScroll.y();
+      el.style.setProperty('--dawn', Math.min(1, y / pageScroll.max()).toFixed(4));
+      el.classList.toggle('hm-scrolled', y > innerHeight * 0.6);
+    }, el);
   }, []);
 
   return (

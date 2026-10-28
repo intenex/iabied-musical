@@ -3,6 +3,7 @@ import { songById } from '../../content/catalog.ts';
 import { ACTIONS, SHARE_PICKS } from '../copy/now.ts';
 import { preview, trailer } from '../home/media.ts';
 import { songLength } from '../home/programme.ts';
+import { onPageScroll } from '../kit/page.ts';
 import { Button } from '../kit/parts.tsx';
 import { canShare, selectText, shareUrl, useCopy } from './share.ts';
 
@@ -100,19 +101,11 @@ function useFloating(grid: React.RefObject<HTMLElement | null>) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const el = grid.current;
-    const scroller = el?.closest('.k-page');
-    if (!el || !scroller) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
+    if (!el) return;
+    return onPageScroll(() => {
       const r = el.getBoundingClientRect(), h = innerHeight;
       setOn(r.top < h * 0.55 && r.bottom > h - 40);
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    scroller.addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
-    return () => { cancelAnimationFrame(raf); scroller.removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); };
+    });
   }, [grid]);
   return on;
 }

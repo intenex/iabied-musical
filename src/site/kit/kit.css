@@ -40,8 +40,9 @@
 .k-btn-small { min-height: 40px; padding: 0 18px; font-size: 14px; gap: 8px; }
 .k-btn:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
 
-/* ---------- a page that scrolls under the header, with the sky behind it (header.css turns the header solid) */
-.k-page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; --dawn: 0;
+/* ---------- a page: it scrolls the document under the header, the sky fixed behind it (header.css turns the
+   header solid once it moves). `clip`, not `hidden`, so sticky parts still stick to the screen. */
+.k-page { position: relative; min-height: 100vh; overflow-x: clip; --dawn: 0;
   color: var(--k-bone); font-family: var(--k-sans); background: var(--k-night); }
 .k-page > :not(.k-sky) { position: relative; z-index: 1; }
 

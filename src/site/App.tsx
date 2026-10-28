@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { songById } from '../content/catalog.ts';
 import { ArgumentPage } from './argument/ArgumentPage.tsx';
 import { PAGES, pageTitle, SITE } from './copy/site.ts';
@@ -35,6 +35,9 @@ export function App() {
   useEffect(() => {
     if (route.view !== 'show') setPageMeta(metaFor(route));
   }, [route]);
+  // the pages share the document's scroll: a new page starts at its top
+  const pageKey = route.view === 'theater' ? `song/${route.song}` : route.view;
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [pageKey]);
   // the Sources fold belongs to the Show (a song's page has its evidence inline)
   const sources = route.view === 'show' ? <ResearchCompanion showContext placement="header" /> : undefined;
   return (

@@ -20,8 +20,8 @@ export function Analogy({ song, note, onJump }: { song: Song; note: SongNote | n
   useEffect(() => {
     const el = box.current;
     if (!el || lowBandwidth() || !song.film) return;
-    // rooted on the page's own scroller: the margin then reaches ahead of the reader, and inner scrolls always count
-    const io = new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting) { setNear(true); io.disconnect(); } }, { root: el.closest('.k-page'), rootMargin: '900px 0px' });
+    // the margin reaches ahead of the reader down the page
+    const io = new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '900px 0px' });
     io.observe(el);
     return () => io.disconnect();
   }, [song.id]);

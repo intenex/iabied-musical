@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ACTION_ORDER, ACTIONS, BOOK_SITE, DAWN, LINKS, LIVE_WELL, SUNRISE, type NoteLine } from '../copy/now.ts';
 import { SITE } from '../copy/site.ts';
 import { TrailerDialog } from '../home/TrailerDialog.tsx';
+import { onPageScroll } from '../kit/page.ts';
 import { Button, ButtonLink, Sky } from '../kit/parts.tsx';
 import { SharePicker } from './SharePicker.tsx';
 import { selectText, useCopy } from './share.ts';
@@ -248,21 +249,16 @@ function useSunrise(page: React.RefObject<HTMLElement | null>, end: React.RefObj
     const el = page.current, sec = end.current;
     if (!el || !sec) return;
     if (reducedMotion()) { el.style.setProperty('--rise', '1'); el.style.setProperty('--morning', '1'); return; }
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const morning = Math.min(1, Math.max(0, el.scrollTop / Math.max(1, sec.offsetTop)));
+    return onPageScroll(() => {
+      const y = scrollY;
+      const top = sec.getBoundingClientRect().top + y; // where the sunrise begins on the page
+      const morning = Math.min(1, Math.max(0, y / Math.max(1, top)));
       el.style.setProperty('--morning', Math.pow(morning, 1.4).toFixed(4));
-      const run = sec.offsetHeight - el.clientHeight; // the pinned stretch
-      const into = el.scrollTop - sec.offsetTop; // how far past the stage's pin point
-      const p = run > 0 ? Math.min(1, Math.max(0, into / run)) : el.scrollTop >= sec.offsetTop ? 1 : 0;
+      const run = sec.offsetHeight - innerHeight; // the pinned stretch
+      const into = y - top; // how far past the stage's pin point
+      const p = run > 0 ? Math.min(1, Math.max(0, into / run)) : y >= top ? 1 : 0;
       const eased = 1 - Math.pow(1 - p, 2.2);
       el.style.setProperty('--rise', eased.toFixed(4));
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    el.addEventListener('scroll', on, { passive: true });
-    addEventListener('resize', on);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', on); removeEventListener('resize', on); };
+    }, el);
   }, [page, end]);
 }
