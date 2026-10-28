@@ -3,6 +3,7 @@ import { songById } from '../content/catalog.ts';
 import { PAGES, pageTitle, SITE } from './copy/site.ts';
 import { Home } from './home/Home.tsx';
 import { Header } from './kit/Header.tsx';
+import { NowPage } from './now/NowPage.tsx';
 import { dawnAt, songClock } from './kit/night.ts';
 import { setPageMeta } from './kit/page.ts';
 import { Sky } from './kit/parts.tsx';
@@ -10,7 +11,7 @@ import { ResearchCompanion } from './ResearchCompanion.tsx';
 import { ShowView } from './Show.tsx';
 import { SongsPage } from './songs/SongsPage.tsx';
 import { go, useRoute, type Route } from './state.ts';
-import { ActPage, Constellation, DoubtPicker, Theater } from './views.tsx';
+import { Constellation, DoubtPicker, Theater } from './views.tsx';
 
 /** each route's tab title and share text (the Show names its current song itself) */
 function metaFor(r: Route): { title: string; description?: string } {
@@ -28,10 +29,9 @@ function metaFor(r: Route): { title: string; description?: string } {
   }
 }
 
-/** the sky's hour behind the older pages: a song at its hour of the night, the argument after midnight, What Now at dawn */
+/** the sky's hour behind the older pages: a song at its hour of the night, the argument after midnight */
 function dawnFor(r: Route): number {
   if (r.view === 'theater') return dawnAt(songClock(r.song)) * 0.85;
-  if (r.view === 'act') return 0.96;
   return 0.06;
 }
 
@@ -45,7 +45,7 @@ export function App() {
   const sources = route.view === 'theater' || route.view === 'show'
     ? <ResearchCompanion songId={route.view === 'theater' ? route.song : undefined} showContext={route.view === 'show'} placement="header" />
     : undefined;
-  const ownSky = route.view === 'curtain' || route.view === 'songs' || route.view === 'show';
+  const ownSky = route.view === 'curtain' || route.view === 'songs' || route.view === 'show' || route.view === 'act';
   return (
     <>
       {!ownSky && <div className="app-sky" style={{ '--dawn': dawnFor(route) } as CSSProperties}><Sky /></div>}
@@ -64,7 +64,7 @@ export function App() {
         {route.view === 'theater' && <Theater songId={route.song} mode={route.mode} seedTalk={seed} />}
         {route.view === 'show' && <ShowView item={route.item} mode={route.mode} />}
         {route.view === 'map' && <Constellation />}
-        {route.view === 'act' && <ActPage />}
+        {route.view === 'act' && <NowPage />}
       </div>
     </>
   );
