@@ -6,11 +6,11 @@
 .home-route-art svg .entry-watering-object-label{font:13px var(--ob-sans,system-ui);fill:#b3bbc8;letter-spacing:0}
 .home-route-art svg .entry-watering-target-number{font:600 16px var(--ob-sans,system-ui);fill:#3d3c29;letter-spacing:0}
 .entry-watering-result{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:13px 5px 0}
-.entry-watering-result p{margin:0;color:#b4bbc8;font-size:12px;line-height:1.5}
+.entry-watering-result p{margin:0;color:#b4bbc8;font-size:13.5px;line-height:1.5}
 .entry-watering-result p:last-child{color:#d1b78c}
 .entry-watering-result strong{display:block;margin-top:3px;color:#dcf3dd;font:20px/1.4 var(--ob-mono,monospace);font-weight:400;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;letter-spacing:-.04em}
 .entry-watering-result p:last-child strong{color:#edcea0}
-.entry-watering-result small{display:block;margin-top:1px;color:#b4bbc8;font:12px/1.5 var(--ob-sans,system-ui);letter-spacing:0}
+.entry-watering-result small{display:block;margin-top:1px;color:#b4bbc8;font:13.5px/1.5 var(--ob-sans,system-ui);letter-spacing:0}
 .entry-watering-result p:last-child small{color:#d1b78c}
 @media(max-width:680px){.entry-watering-scene{margin-bottom:12px}.entry-watering-result{gap:12px;padding-top:10px}.entry-watering-result strong{font-size:17px}}
 @media(forced-colors:active){
