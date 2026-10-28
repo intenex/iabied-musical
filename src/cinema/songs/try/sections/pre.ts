@@ -21,10 +21,10 @@ import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMat
  *
  * Shots (chosen by the FRAME's time):
  *   S1  → "After"     LEFT: a datacenter rack drawn in pen, a small blue glow inside on "AI's"; test tubes, the
- *                     wrench; WEAK · CONTAINED · FIXABLE stamped on "weak"
+ *                     wrench
  *   S2  → "Every"     RIGHT: the same rack, vast, inked across the right half from "After", the glow filling it
- *                     (light standing off the paper, a pool of blue on it); SMARTER THAN US · CAN'T BE CORRECTED on
- *                     "smarter" (a cut in to it). S2b from "all": the reach, held wide, lit from the lamp's side: the
+ *                     (light standing off the paper, a pool of blue on it); a cut in on "smarter". S2b from "all":
+ *                     the reach, held wide, lit from the lamp's side: the
  *                     hand crosses the line with the wrench; on "change" the wrench is pulled out of its fingers and
  *                     dwindles into the blue; the hand comes back empty by "ways"
  *   S3  → "Only"      LEFT: checklists land one per beat, every box ticked; PASSED on "before"; then a cut to the
@@ -39,7 +39,6 @@ import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMat
 const RACK = { x: -13.0, y: -10.4, w: 5.0, h: 8.4 };
 const RACK_LABEL = { x: -10.5, y: -1.1, size: 0.34 };
 const SMALL_GLOW = { x: -10.5, y: -6.2, size: 3.6, gain: 2.2 };
-const BEFORE_STAMP = { x: -4.4, y: -2.6, w: 7.4, h: 1.25, rot: -0.04 };
 const TUBES = [
   { x: -5.6, y: -10.6, h: 2.6 },
   { x: -4.4, y: -10.6, h: 2.3 },
@@ -56,9 +55,7 @@ const DIM_BIG = 0.62;
 const BIG_RACK = { x: 1.6, y: -17.2, w: 12.0, h: 20.2 };
 /** the vast glow: light standing off the paper (camera-facing haze layers) and a pool of blue on it */
 const BIG_GLOW = { x: 7.6, y: -7.0, size: 34, gain: 0.24, layers: 6, rise: 1.6, back: 11, pool: { w: 26, h: 34, gain: 0.38 } };
-/** stamped across the vast rack on "smarter" (the camera cuts in to it) */
-const AFTER_STAMP = { x: 7.4, y: -1.2, w: 13.0, h: 2.0, rot: 0.02 };
-/** S2a's cut in to the label on "smarter" (page cm framed), held with a slow push to the reach */
+/** S2a's cut in on "smarter" (page cm framed: the vast rack's upper half, where a label once slammed), held with a slow push to the reach */
 const LABEL_CAM = { cx: 7.4, cy: -1.6, w: 15.5, h: 6.0, tilt: 0.7, yaw: -0.22 };
 /** the reach (page-local cm): from off the bottom-left into the glow */
 const REACH = { from: new THREE.Vector3(-36, -6, 4.6), to: new THREE.Vector3(-7, -6, 4.2) };
@@ -135,7 +132,7 @@ function shotAt(T: PreTimes, ft: number): { s: ShotId; a: number; b: number } {
 }
 
 /**
- * Everything PRE puts on the page itself (the rack and tubes in pen, the stamps, the checklists and their
+ * Everything PRE puts on the page itself (the rack and tubes in pen, the checklists, their PASSED stamp and their
  * ticks, the slip), keyed to PRE's words; the glows, the wrench and the reach are 3D, in setup(). Exported so
  * the page can be rebuilt elsewhere (a-pages.ts › aPageArt, the chorus photocopy).
  */
@@ -150,12 +147,12 @@ export function prePage(page: FtPage, T: PreTimes) {
     const st = tubeStrokes(tb.h).map((s) => s.map(([x, y]) => [x + tb.x, y + tb.y] as [number, number]));
     page.ink(st, { t0: T.small + i * 0.12, t1: T.small + 0.35 + i * 0.12, weight: 0.035, color: 'blue' });
   });
-  stamps.push(page.stamp(PRE.before.label, { ...BEFORE_STAMP, t: T.weak, tool: true, seed: 5, hover: 6 }));
-  // S2: the same rack, vast, on the right (gone with the glow: the right side is blank when the tests begin);
-  // the label on "smarter" (the glow itself is 3D)
+  page.skip(1); // a cut stamp's slot: the marks after it keep their layering and jitter
+  // S2: the same rack, vast, on the right (gone with the glow: the right side is blank when the tests begin;
+  // the glow itself is 3D)
   const big = rackStrokes(BIG_RACK.w, BIG_RACK.h).map((s) => s.map(([x, y]) => [x + BIG_RACK.x, y + BIG_RACK.y] as [number, number]));
   page.ink(big, { t0: T.p2 - 0.05, t1: T.smarter - 0.02, weight: 0.085, liftCost: 0.08, until: T.p3 - 0.1 });
-  stamps.push(page.stamp(PRE.after.label, { ...AFTER_STAMP, t: T.smarter, seed: 9, until: T.p3 - 0.08 }));
+  page.skip(1); // a cut stamp's slot
 
   // S3: checklists, every box ticked
   const landT = [T.p3, T.safety, T.test, T.run];

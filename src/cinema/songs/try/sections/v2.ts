@@ -8,16 +8,14 @@ import { SHARED, V2 } from '../copy.ts';
 import { FT } from '../palette.ts';
 import { FtPage, deskGrade, FT_CAM, slam, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
-import { drawZineCaption } from '../../../heroes/ft-chorus.ts';
-import { callout, HUD } from '../../../hud.ts';
 import { CH1_LEFT_BASE } from './ch1.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { frame, blend, apply, push, type View } from './v2-cam.ts';
-import { CARD, cardFront, cardBack, lostArt, slipDraw, type ReportWords } from './v2-art.ts';
+import { CARD, cardFront, cardBack, lostArt, type ReportWords } from './v2-art.ts';
 import { ProbeCard, cardStamp, buildStampTool, HINGE_GAP } from './v2-card.ts';
 import { patchArt, DESIGNS, PATCH_R } from './v2-patch.ts';
 import { probeSketches, VIKING_DISH, type ProbeKey } from './v2-sketch.ts';
-import { SpaceSet, SPACE_SET } from './v2-space.ts';
+import { SpaceSet } from './v2-space.ts';
 import { LineHome, PaperDish } from './v2-cord.ts';
 import { UnderstoodMeter } from './v2-meter.ts';
 import { buildTangle, type Tangle } from './v2-grown.ts';
@@ -35,7 +33,7 @@ import { buildTangle, type Tangle } from './v2-grown.ts';
  * Shots (chosen by the FRAME's time):
  *   S1 SPACE    → "Mars"       out in space: the red line hanging in the dark, Earth left of it; a probe crosses it
  *                              on "launched" and is gone; a chrome wrench tumbles past on the right ("Nobody's up
- *                              there with a wrench!"). Caption V2.spaceCap
+ *                              there with a wrench!")
  *   S2 OBSERVER → "Climate"    the page: the Observer patch close; the card flips over the line on "eight"; the red
  *                              price stamp on "million"; the valve sketch leaks on "leaky little valve"; RUPTURE on "boom"
  *   S3 CLIMATE  → "Polar"      patch; flip on "pounds"; the red and blue paths; BURNED UP? / SKIPPED OFF?
@@ -47,7 +45,7 @@ import { buildTangle, type Tangle } from './v2-grown.ts';
  *                              UNDERSTOOD: 100% stamp on each card in turn
  *   S7 FELL     → "AI"         four wooden stamps come down at once on "fell": LOST, with each probe's date
  *   S8 GROWN    → end          a tangle of blue light grows over the AFTER side ("grown"); the meter swings to 0; the
- *                              red UNDERSTOOD: 0.000% stamp on "knows"; the caption slip
+ *                              red UNDERSTOOD: 0.000% stamp on "knows"
  * Words: copy.ts V2 (+ SHARED.probes, SHARED.tries). Word times: v2-time.ts. Edit map: ../EDIT.md (C · V2).
  */
 
@@ -91,8 +89,7 @@ const S1_APERTURE = 0.016;
 export const EARTH = { x: -7.2, y: -15.0, r: 1.85 };
 /** S5: the paper antenna turns away from Earth by this much (rad) on "turned … antenna" */
 export const DISH_TURN = 2.5;
-/** S6: the pen draws one bolt below the meter, every size on it, on "Crafted … bolt" (page cm: the bolt's axis centre;
- *  in S8 the caption slip is pasted over it, so keep it inside SLIP) */
+/** S6: the pen draws one bolt below the meter, every size on it, on "Crafted … bolt" (page cm: the bolt's axis centre) */
 const BOLT = { x: -6.6, y: -10.75, size: 0.4 };
 /** S6–S8: the meter stands on the BEFORE side, its face to the reader; it drops in this long before "Crafted" lands */
 export const METER = { x: -7.0, y: -3.6, drop: 0.32 };
@@ -105,11 +102,8 @@ export const GROW_TAIL = 0.5;
 const TANGLE_BLOOM = 0.35;
 /** how far the lamp dims so the tangle's blue light reads */
 const TANGLE_DIM = 0.78;
-/** S8: the red 0.000% stamp (page cm) on "knows", and the caption slip on "single" */
+/** S8: the red 0.000% stamp (page cm) on "knows" */
 export const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
-export const SLIP = { x: -7.0, y: -11.0, w: 13.4, h: 4.0, rot: 0.012 };
-/** S8: the pen's label for the tangle (page cm, right-aligned just before the line, an arrow over it into the tangle) */
-export const TANGLE_LABEL = { x: -0.7, y: -5.75, size: 0.5 };
 /** S2–S5's patch close: a low raking macro on the embroidery (the lens's tilt off straight down, drifting tilt →
  *  tilt2; dy = page cm the framing moves up the card) with a shallow focus on the patch, so the next card's patch,
  *  nearer the lens under the lyric band, falls soft (aperture page cm; more samples so the blur is smooth) */
@@ -122,8 +116,6 @@ const PATCH_CAM = { tilt: 0.98, tilt2: 0.92, dy: 0.6, aperture: 0.5, apertureP: 
 const ROW_CUT = { wide: 0.18, back: 0.85, creep: 0.05, home: 0.06 };
 /** S8's cut back out to the whole page lands this long before "knows"; its held framings creep by `creep` */
 const END_CUT = { all: 0.3, creep: 0.04 };
-/** S1: the space caption fades in this long after "Once" (the chorus's last line has risen away by then) */
-const SPACE_CAP_IN = 0.35;
 /** S1: the camera's turn after the probe starts this long into the shot and ends on "wrench" (one slow move) */
 const S1_PAN_DELAY = 0.2;
 /** portrait: the camera rides the twine with the update from "battery" + [0] (or the cut in on the report, if later)
@@ -207,7 +199,7 @@ const section: CinemaSection = {
     v2Counters(ctx, gap, T);
     ctx.group.add(page.group);
 
-    // Earth (under Viking's card until it flips), the 0.000% stamp, the slip, the tangle's label
+    // Earth (under Viking's card until it flips), the 0.000% stamp
     const { zero } = v2PageMarks(page, T);
 
     const cards: ProbeCard[] = [];
@@ -236,7 +228,7 @@ const section: CinemaSection = {
     const line = new LineHome({ pin: new THREE.Vector2(EARTH.x, EARTH.y), line: [V2.viking.line, V2.viking.lineSub], update: [V2.viking.update], envMap: cin.envMap, idBase: 'try/v2/line' });
     page.sheet.add(line.group);
 
-    // S6–S8: the meter, the stamps' tools, the tangle, the 0.000% stamp, the slip, the label
+    // S6–S8: the meter, the stamps' tools, the tangle, the 0.000% stamp
     const meter = new UnderstoodMeter({ ...V2.meter, envMap: cin.envMap, id: 'try/v2/meter' });
     page.sheet.add(meter.group);
     const tools = cards.map(() => {
@@ -304,24 +296,6 @@ const section: CinemaSection = {
     }
   },
 
-  hud(ctx, t) {
-    const s = ST.get(ctx);
-    if (!s) return;
-    const { cin } = ctx;
-    const { T } = s;
-    const sh = shotAt(T, t);
-    if (sh.s === 'S1') {
-      // the caption, typed on a strip at the top; callouts on Earth and the probe
-      const a = seg(t, T.l1 + SPACE_CAP_IN, T.l1 + SPACE_CAP_IN + 0.3) * (1 - seg(t, T.l2 - 0.2, T.l2 - 0.06));
-      drawZineCaption(cin, V2.spaceCap, { id: 'try/v2/space-cap', y: cin.portrait ? 0.14 : 0.13, a });
-      const k = cin.portrait ? 1.7 : 1.45;
-      const e = cin.project(SPACE_SET.earth.clone().add(new THREE.Vector3(SPACE_SET.earthR * 0.5, SPACE_SET.earthR * 0.55, 0)));
-      callout(cin.hud, e.x, e.y, 10, e.x - (cin.portrait ? 40 : 90), e.y - 70, V2.space.earth, '', seg(t, T.l1, T.l1 + 0.3) * (1 - seg(t, T.nobodys, T.nobodys + 0.3)), HUD.blue, k);
-      const pp = cin.project(s.space.probe.position);
-      callout(cin.hud, pp.x, pp.y, 12, pp.x + 70, pp.y - 80, V2.space.probe, '', seg(t, T.probes - 0.1, T.probes + 0.2) * (1 - seg(t, T.gone + 0.1, T.gone + 0.4)), HUD.blue, k);
-    }
-  },
-
   lyrics: (ctx, t) => {
     const s = ST.get(ctx);
     const sh = s ? shotAt(s.T, t).s : 'S1';
@@ -357,7 +331,7 @@ export function v2Counters(ctx: SectionCtx, gap: FtGap, T: V2Times) {
   for (let b = bs; b <= be; b++) gap.left.click(m.beatToTime(b), CH1_LEFT_BASE + (b - b0) + 1);
 }
 
-/** the page's own marks: Earth in pen on Viking's row (BEFORE), the red 0.000% stamp, the caption slip, the tangle's label */
+/** the page's own marks: Earth in pen on Viking's row (BEFORE), the red 0.000% stamp */
 export function v2PageMarks(page: FtPage, T: V2Times) {
   const circ = (r: number, n = 64) => Array.from({ length: n + 1 }, (_, i) => [EARTH.x + Math.cos((i / n) * 6.283) * r, EARTH.y + Math.sin((i / n) * 6.283) * r] as [number, number]);
   const blob = (cx: number, cy: number, rx: number, ry: number, sd: number) => Array.from({ length: 33 }, (_, i) => {
@@ -369,15 +343,7 @@ export function v2PageMarks(page: FtPage, T: V2Times) {
   page.ink(V2.viking.earth, { x: EARTH.x, y: EARTH.y - EARTH.r - 0.75, size: 0.42, align: 'center', t0: -20, t1: -19, color: 'blue' });
   v2Bolt(page, T);
   const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77, hover: 6 });
-  page.paper(slipDraw(V2.grownCap, 'try/v2/grown-slip'), { ...SLIP, t: T.single, tape: 'top', curl: 0.02, drop: 0.3 });
-  page.ink(V2.tangle, { x: TANGLE_LABEL.x, y: TANGLE_LABEL.y, size: TANGLE_LABEL.size, align: 'right', t0: T.built, t1: T.nobody + 0.25, weight: 0.05, color: 'blue' });
-  page.ink(
-    [
-      [[TANGLE_LABEL.x + 0.3, TANGLE_LABEL.y + 0.25], [2.6, TANGLE_LABEL.y + 0.25]],
-      [[2.1, TANGLE_LABEL.y + 0.6], [2.6, TANGLE_LABEL.y + 0.25], [2.1, TANGLE_LABEL.y - 0.1]],
-    ],
-    { t0: T.nobody + 0.25, t1: T.nobody + 0.45, weight: 0.05, color: 'blue' },
-  );
+  page.skip(3); // a cut slip's and label's slots: the marks after them keep their layering and jitter
   return { zero };
 }
 

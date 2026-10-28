@@ -19,18 +19,18 @@ import { aTries, SPIN_TO } from './a-tries.ts';
  * only themselves and the Wrights built on their notes.
  *
  * Everything stays LEFT of the red line (before) until the last line. Three rows down the left half of the page:
- *   ROW 1 (y 0–8)    the 1940 halftone clipping of the twisting bridge, the pen's redrawn STIFFER DECK, slip 1
- *   ROW 2 (y −10–−1) the cyanotype glider (one pilot, his own hill), the wing re-tried, the 1903 flyer, slip 2
+ *   ROW 1 (y 0–8)    the 1940 halftone clipping of the twisting bridge, the pen's redrawn STIFFER DECK
+ *   ROW 2 (y −10–−1) the cyanotype glider (one pilot, his own hill), the wing re-tried, the 1903 flyer
  *   ROW 3 (y −18–−11) the stamped loop BREAK → FIX → TRY round the LESSONS book, which fattens as TRIES spins
  *   RIGHT, row 3     the loop crosses the line: BREAK lands, and nothing else. The pen lies with no hand, the book
  *                    open and blank; slip 3: WITH THIS ONE, "NO ONE LEFT" MEANS EVERYONE.
  *
  * Shots (chosen by the FRAME's time; inside each, hard cuts on the words between held framings, see CAM*; the
  * polish pass, 2026-10-23: no whips, no crash zooms, no handheld: each framing holds with a slow push):
- *  S1  → "Every"(L2)    ROW 1 wide with TRIES (clipping lands on "bridge", slip 1 on "standing"); a cut to the
+ *  S1  → "Every"(L2)    ROW 1 wide with TRIES (clipping lands on "bridge"); a cut to the
  *                       pen's redraw on "some"; a cut to TRIES for its click (3) on "fell"
  *  S2  → "That's"       ROW 2 wide (cyanotype on "plane", the wing re-tried from "flying"); a cut to the 1903
- *                       flyer, BUILT ON THEIR NOTES and slip 2 on "wings"; a cut to TRIES (4) for "floor"
+ *                       flyer and BUILT ON THEIR NOTES on "wings"; a cut to TRIES (4) for "floor"
  *  S3  → TRIES insert   ROW 3: the loop held wide while each stamp slams (BREAK, FIX, TRY + the LESSONS book,
  *                       which fattens as TRIES spins)
  *  S3b → "But"          TRIES close: it spins to 4,000 and lands
@@ -40,16 +40,14 @@ import { aTries, SPIN_TO } from './a-tries.ts';
  */
 
 // ---------------------------------------------------------------- tweakables (page cm; seconds)
-/** row 1: the clipping (centre, size, tilt), the redraw, the slip */
+/** row 1: the clipping (centre, size, tilt), the redraw */
 const CLIP = { x: -10.4, y: 3.9, w: 6.0, h: 8.0, rot: -0.035 };
 const REDRAW = { x: -6.7, y: 3.2, w: 5.4, label: { x: -4.0, y: 1.7, size: 0.42 } };
-const SLIP1 = { x: -6.9, y: -1.0, w: 12.6, h: 1.35, rot: 0.01 };
 /** row 2 */
-/** the cyanotype is taped across its top edge (corner tape would reach up over slip 1) */
+/** the cyanotype is taped across its top edge */
 const CYAN = { x: -10.5, y: -5.0, w: 5.8, h: 5.4, rot: 0.03 };
 const WING = { x: -4.2, y: -3.2, w: 4.2, label: { x: -4.2, y: -4.3, size: 0.38 } };
 const FLYER = { x: -4.2, y: -6.6, w: 4.4, label: { x: -4.2, y: -8.25, size: 0.25 } };
-const SLIP2 = { x: -6.9, y: -9.9, w: 12.6, h: 1.35, rot: -0.008 };
 /** row 3: the loop's three stamps, the book */
 const LOOP = { break: { x: -11.6, y: -12.6 }, fix: { x: -6.2, y: -12.6 }, try: { x: -8.9, y: -16.4 }, w: 3.4, h: 1.45 };
 const BOOK = { x: -2.6, y: -15.6, rot: 0.12, thick0: 0.2, thick1: 1.4, w: 4.2, h: 5.4 };
@@ -67,13 +65,13 @@ const STAMP_HOVER = 6;
 // ---------------------------------------------------------------- camera (page cm: cx, cy, w × h framed above the lyrics)
 /** [cx, cy, w, h, options]; in 9:16, options.pw replaces w and options.pdy shifts cy */
 type Cam = [number, number, number, number, (Parameters<typeof region>[6] & { pw?: number; pdy?: number })?];
-/** S1: wide on row 1 + TRIES; the pen's redraw with the slip; TRIES close (its click on "fell") */
+/** S1: wide on row 1 + TRIES; the pen's redraw; TRIES close (its click on "fell") */
 const CAM1: Record<string, Cam> = {
   wide: [-7.0, 4.6, 14, 12.5, { tilt: 0.6, yaw: 0.08 }],
   pen: [-6.6, 1.9, 13.0, 6.6, { tilt: 0.5, yaw: -0.05 }],
   counter: [-7.25, 9.6, 8.6, 5.2, { tilt: 0.95, z: 1.3, low: 0.3, fovL: 30, fovP: 46 }],
 };
-/** S2: wide on row 2; the flyer + BUILT ON THEIR NOTES + slip 2; TRIES close (its click on "floor") */
+/** S2: wide on row 2; the flyer + BUILT ON THEIR NOTES; TRIES close (its click on "floor") */
 const CAM2: Record<string, Cam> = {
   wide: [-7.0, -5.0, 13.5, 10.5, { tilt: 0.42, yaw: -0.1 }],
   flyer: [-5.6, -7.6, 11.5, 6.6, { tilt: 0.5, yaw: 0.06 }],
@@ -132,7 +130,7 @@ export function v1Page(page: FtPage, T: V1Times) {
   const bridge = bridgeStrokes(REDRAW.w).map((s) => s.map(([x, y]) => [x + REDRAW.x, y + REDRAW.y] as [number, number]));
   page.ink(bridge, { t0: T.some - 0.05, t1: T.before + 0.25, weight: 0.045 });
   page.ink(V1.bridge.redraw, { x: REDRAW.label.x, y: REDRAW.label.y, size: REDRAW.label.size, align: 'center', t0: T.before + 0.1, t1: T.l1End + 0.15, color: 'red', weight: 0.055 });
-  page.paper(slipDraw(V1.bridge.slip, 'try/v1/slip1'), { ...SLIP1, t: T.standing, tape: 'none', curl: 0.03, drop: 0.3 });
+  page.skip(1); // a cut slip's slot: the marks after it keep their layering and jitter
 
   // ROW 2
   page.paper(cyanotypeDraw(V1.glider), { ...CYAN, t: T.plane + LAND, px: 80, stock: 'none', tape: 'top', curl: 0.1 });
@@ -142,7 +140,7 @@ export function v1Page(page: FtPage, T: V1Times) {
   const flyer = flyerStrokes(FLYER.w).map((s) => s.map(([x, y]) => [x + FLYER.x, y + FLYER.y] as [number, number]));
   page.ink(flyer, { t0: T.wings, t1: T.floor + 0.1, weight: 0.04 });
   page.ink(V1.glider.wright, { x: FLYER.label.x, y: FLYER.label.y, size: FLYER.label.size, align: 'center', t0: T.hit, t1: T.l3 + 0.15, weight: 0.04 });
-  page.paper(slipDraw(V1.glider.slip, 'try/v1/slip2'), { ...SLIP2, t: T.flying + 0.1, tape: 'none', curl: 0.03, drop: 0.3 });
+  page.skip(1); // a cut slip's slot
 
   // ROW 3: the loop
   const stamps: Stamp[] = [];
@@ -205,11 +203,11 @@ const section: CinemaSection = {
     const R = (cx: number, cy: number, w: number, h: number, o: Cam[4] = {}) => () => region(page, cin, cx, cy + (cin.portrait ? o.pdy ?? 0 : 0), cin.portrait && o.pw ? o.pw : w, h, { fovL: 32, fovP: 52, ...o });
     const L = CUT_LEAD;
     if (sh.s === 'S1') {
-      // wide on row 1 (the clipping lands on "bridge", the slip on "standing"); a cut to the pen's redraw on
+      // wide on row 1 (the clipping lands on "bridge"); a cut to the pen's redraw on
       // "some"; a cut to TRIES for its click on "fell"
       v = cuts([CAM1.wide, CAM1.pen, CAM1.counter].map((c) => R(...c)), [sh.a, T.some - L, T.fell - L, sh.b], ft, t, CAM_CREEP);
     } else if (sh.s === 'S2') {
-      // wide on row 2 (the cyanotype lands on "plane"); a cut to the 1903 flyer and its slip on "wings"; a cut to
+      // wide on row 2 (the cyanotype lands on "plane"); a cut to the 1903 flyer on "wings"; a cut to
       // TRIES for its click on "floor"
       v = cuts([CAM2.wide, CAM2.flyer, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - L, T.hit, sh.b], ft, t, CAM_CREEP);
     } else if (sh.s === 'S3') {

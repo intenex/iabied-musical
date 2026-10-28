@@ -21,8 +21,8 @@ import {
  * (the same calls the section makes, keyed to the same sung words) and returns page.art(t): a flat canvas of the
  * sheet with the four archive cards face down on the RIGHT (AFTER), each showing its typed failure report, the pen's
  * sketch, the price, UNDERSTOOD: 100% and LOST stamps; Viking's paper antenna turned away and the slack twine with
- * its LINE HOME tag; on the LEFT (BEFORE) Earth in pen, the UNDERSTOOD meter reading 0, the red 0.000% stamp and the
- * caption slip; the grown tangle of blue light over the AFTER side; both TRIES counters.
+ * its LINE HOME tag; on the LEFT (BEFORE) Earth in pen, the UNDERSTOOD meter reading 0 and the red 0.000% stamp; the
+ * grown tangle of blue light over the AFTER side; both TRIES counters.
  *
  *   import { v2PageArt } from './v2-pages.ts';
  *   const art = await v2PageArt(ctx);                         // in setup(): the page as v2 ends
