@@ -166,11 +166,11 @@ There is no tag: "know" runs straight into the bridge.
 
 | time | shot | on screen | lyric | copy.ts | key constants |
 |---|---|---|---|---|---|
-| 173.70–177.90 | one slow orbit | the ice cube with a frozen town inside; NORMALITY gauge; EASY CALL · NORMALITY: ALWAYS ENDS on "ends" (175.08); no labels on the town | "Normality always ends" | `BREAK.normality`, `endsChip` | `FB`, `OPEN_LEAD`, `ENDS_CHIP_AFTER` |
-| 177.90–179.64 | (same) | the cube smaller, water running, a streetlight flickers | "Normality always ends" | none | `meltAt()` |
-| 179.64–181.48 | (same) | the last ice slides off on "ends" (181.16); HARD CALL · WHAT COMES NEXT: NOT WRITTEN on "always" (180.13) | "(It always ends)" | `BREAK.nextChip` | `END_LEAD`, `GRADE` |
+| 173.70–177.90 | one slow orbit | the ice cube with a frozen town inside starts to melt; NORMALITY gauge; EASY CALL · NORMALITY: ALWAYS ENDS on "ends" (175.08); no labels on the town | "Normality always ends" | `BREAK.normality`, `endsChip` | `FB`, `OPEN_LEAD`, `ENDS_CHIP_AFTER`; the melt: `MELT_IN`, `MELT_QUICKEN`, `MELT_GONE_LEAD` (`meltAt()`), `SHAPE` (`iceShape()`) |
+| 177.90–179.64 | (same) | the ice comes down evenly through the town (the wheel comes out on the 2nd "always"), meltwater runs, a streetlight flickers | "Normality always ends" | none | `meltAt()`, `iceShape()`, `drops()` |
+| 179.64–181.48 | (same) | the spire and the roofs come out; the last thin film breaks into patches all over the town and is gone on "ends" (181.16); HARD CALL · WHAT COMES NEXT: NOT WRITTEN on "always" (180.13) | "(It always ends)" | `BREAK.nextChip` | `MELT_GONE_LEAD`, `END_LEAD`, `GRADE` |
 
-The camera and ice are posed in `update()`, the HUD in `hud()`.
+The camera and ice are posed in `update()`, the HUD in `hud()`. The melt is one curve (`meltAt()`: it eases in, then its rate only rises, so it never pauses) driving one shape (`iceShape()`: the top comes down evenly to just under the town's ground, the sides recede to just inside the plinth, the edges round, and the top roughens at the very end so the last film goes everywhere at once). heroes/ice.ts draws that shape (CITY `iceUnit`, from `cityIce`). Until 2026-10-29 the melt was three eased ramps added together, which stalled around the second "ends", and a fixed slab (the "sliver") floated at roof height while the rest melted below it; both are gone.
 
 ### Chorus 3 · full power, then the turn (`chorus.ts`, 'ch3')
 
@@ -235,7 +235,7 @@ The world's light lives here:
 - `look()` (pre)
 - `duskLook()` / `morningLook()` (v2)
 - the lamp uniforms in `Bridge.update()`
-- the `ice.update` key/rim colours (break)
+- the `ice.update` key/rim colours (break; the ice's shape is `iceShape()`)
 
 **Change a camera move.** Each shot's pose is in the function named in the table:
 - intro: `camera()` and `slamPose()`

@@ -18,12 +18,12 @@ The notes, in the user's words:
 ## RESUME HERE
 
 - [x] 1. Labels: removed the pointless ones (list below); copy.ts, the section files and EDIT.md updated.
-- [ ] 2. The melt: one even melt with no stall and no preserved middle (break.ts, heroes/ice.ts CITY).
+- [x] 2. The melt: one even melt with no stall and no preserved middle (break.ts `meltAt`/`iceShape`/`drops`, heroes/ice.ts CITY `iceUnit` from `cityIce`; the sliver is gone). After frames: `out/easyfix/after/melt1-l/`, `melt2-p/`, 12 fps strips `melt1-ring*/`, `melt2-end/` (crop sheets).
 - [ ] 3. The shatter: ch3's glass lands on "fall" and shatters (ch-fall*.ts).
 - [ ] 4. Release: full renders both aspects from this worktree, HLS `out/films-site/easy-call/r5`, catalog URLs to r5
       on this branch (no deploy), the clean cut `out/i18n/films/easy-call/r2`.
 
-Next step: the melt (break.ts `meltAt`, heroes/ice.ts CITY `iceUnit` and the sliver).
+Next step: the shatter (ch3's fall: ch-fall.ts, ch-fall-glass.ts, a new ch-fall-shatter.ts).
 
 ## What was found (before)
 

@@ -16,9 +16,12 @@ import { BREAK, SHARED } from '../copy.ts';
  * as a callback: floating in the void, lit from within, with a tiny engraved
  * town of ordinary life frozen inside it (houses, a school with a clock
  * tower, streetlights, a Ferris wheel that still turns). It melts across the
- * two whispered "Normality always ends" (an easy call, like the melt); on
- * "(It always ends)" the last sliver slides off and the town sits bare in its
- * puddle with every light still ON: what comes next isn't written yet.
+ * two whispered "Normality always ends" (an easy call, like the melt): one
+ * even melt with no pause, the top coming down through the town (the wheel,
+ * the spire, then the roofs come out of it), the sides receding, the edges
+ * rounding. On "(It always ends)" the last thin film of ice breaks into
+ * patches all over the town and is gone on "ends"; the town sits bare in its
+ * puddle with every light still on: what comes next isn't written yet.
  *
  * Words on screen: copy.ts (BREAK). Edit map: ../EDIT.md.
  */
@@ -31,6 +34,24 @@ const OPEN_LEAD = 0.12;
 const END_LEAD = 0.12;
 /** the EASY CALL chip starts landing this long after the first "ends" */
 const ENDS_CHIP_AFTER = 0.02;
+/**
+ * The melt's pace (meltAt): frozen at the open, it eases in over MELT_IN s, then melts steadily, quickening to
+ * MELT_QUICKEN times its early rate by the end, and is gone MELT_GONE_LEAD s before the last "ends". One curve with a
+ * rate that only ever rises: no pause anywhere (the user's note of 2026-10-29: it used to stick halfway).
+ */
+const MELT_IN = 1.4;
+const MELT_QUICKEN = 1.7;
+const MELT_GONE_LEAD = 0.0;
+/**
+ * The ice's shape for a melt m (iceShape; unit-cube space: the town's ground is at GY, the plinth's edge at PLINTH):
+ * the top comes down evenly from the cube's top to just under the ground (topEnd); the sides recede from 1.0 to just
+ * inside the plinth's edge (sideEnd, reached at m = sideBy); the edges round to `round` (never more than the ice left
+ * above the ground, so the last film stays flat to its edges); the top roughens from roughFrom to roughTo over the last
+ * quarter, so the last film breaks into patches all over the town at once instead of shrinking to the middle.
+ */
+const SHAPE = { topEnd: -0.735, sideEnd: 0.865, sideBy: 0.6, round: 0.16, roughFrom: 0.006, roughTo: 0.03 };
+const GY = -0.7;
+const PLINTH = 0.9;
 /** the grade */
 const GRADE = { bloom: 0.42, bloomRadius: 0.72, halation: 0.18, vignette: 0.55, grain: 0.065, exposure: 1.05, lift: [0.001, 0.0015, 0.004] as [number, number, number], gain: [1.0, 0.98, 1.04] as [number, number, number] };
 
@@ -74,19 +95,48 @@ function times(ctx: SectionCtx): Times {
   };
 }
 
-/** the melt: slow through the first whisper, faster through the second, gone on the last "ends" */
+/** how fast it melts at s seconds in (any units: meltAt normalises it) */
+function meltRate(s: number, D: number) {
+  return smooth(clamp01(s / MELT_IN)) * (1 + (MELT_QUICKEN - 1) * clamp01(s / D));
+}
+/** the rate integrated from the open to s seconds in (Simpson's rule on fixed steps: a pure function of time) */
+function meltIntegral(s: number, D: number) {
+  const n = 48;
+  const h = s / n;
+  let a = meltRate(0, D) + meltRate(s, D);
+  for (let i = 1; i < n; i++) a += meltRate(i * h, D) * (i % 2 ? 4 : 2);
+  return (a * h) / 3;
+}
+/** 0..1, how much of the ice has melted at t: one even, unbroken melt from the open to the last "ends" */
 function meltAt(t: number) {
-  const a = 0.18 * smooth(seg(t, T.t0, T.w2));
-  const b = 0.45 * easeInOutCubic(seg(t, T.w2 - 0.6, T.ends2 + 0.3));
-  const c = 0.37 * smooth(seg(t, T.ends2, T.ends3 - 0.1));
-  return clamp01(a + b + c);
+  const t1 = T.ends3 - MELT_GONE_LEAD;
+  if (t <= T.t0) return 0;
+  if (t >= t1) return 1;
+  const D = t1 - T.t0;
+  return clamp01(meltIntegral(t - T.t0, D) / meltIntegral(D, D));
+}
+/** the ice's shape at melt m, for heroes/ice.ts (CITY iceUnit): top height, side half-extent, edge radius, top roughness */
+function iceShape(m: number) {
+  const top = lerp(1, SHAPE.topEnd, m);
+  const side = lerp(1, SHAPE.sideEnd, smooth(clamp01(m / SHAPE.sideBy)));
+  const round = Math.min(lerp(0.035, SHAPE.round, smooth(clamp01(m / 0.8))), 0.9 * Math.max(top - GY, 0.004));
+  const rough = lerp(SHAPE.roughFrom, SHAPE.roughTo, smooth(clamp01((m - 0.75) / 0.25)));
+  return { top, side, round, rough };
 }
 
+/**
+ * Meltwater drops (world spheres). Each runs down one of the ice's faces and drips into the puddle. Once the faces
+ * stand on the plinth (inside its edge), a drop runs down to the plinth's top and soaks into the wet town, and every
+ * other drop spills over the plinth's edge instead and runs down its side into the puddle.
+ */
 function drops(t: number, m: number) {
   const out: THREE.Vector4[] = [];
-  if (m < 0.04 || m > 0.985) return out;
-  const top = lerp(1.0, -0.66, m) * S;
-  const hx = (1 - 0.3 * m) * S;
+  if (m < 0.04 || m > 0.97) return out;
+  const sh = iceShape(m);
+  const top = sh.top * S;
+  const hx = sh.side * S;
+  const edge = PLINTH * S;
+  const ground = GY * S;
   for (let i = 0; i < 22; i++) {
     const h = (k: number) => {
       const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
@@ -94,13 +144,32 @@ function drops(t: number, m: number) {
     };
     const per = 1.1 + 1.3 * h(1);
     const ph = (t / per + h(2)) % 1;
+    // which way this drop runs is settled when it's born (from the ice's shape then), so none jumps paths mid-run
+    const onPlinth = iceShape(meltAt(t - ph * per)).side * S < edge - 0.02;
     const face = Math.floor(h(3) * 4);
-    const along = (h(4) - 0.5) * 1.6 * hx;
+    const along = (h(4) - 0.5) * 1.6 * Math.min(hx, edge);
+    // a new drop swells out of the ice instead of popping on; the drops come in as the melt starts and go as it ends
+    let r = (0.05 + 0.06 * h(5)) * smooth(ph / 0.06) * smooth((m - 0.04) / 0.05) * smooth((0.97 - m) / 0.06);
+    // a drop on the ice shrinks away as the ice gets too thin to carry it
+    if (onPlinth && i % 2 === 0) r *= smooth((top - ground - 0.12) / 0.25);
     const run = ph < 0.8;
-    // runs down a face, then drops off the bottom edge into the puddle
-    const y = run ? lerp(top - 0.1, FLOOR + 0.25, Math.pow(ph / 0.8, 1.6)) : lerp(FLOOR + 0.25, FLOOR - 0.2, (ph - 0.8) / 0.2);
-    const off = hx + 0.06 + (run ? 0 : (ph - 0.8) * 1.5);
-    const r = 0.05 + 0.06 * h(5);
+    let y: number;
+    let off: number;
+    if (!onPlinth) {
+      // runs down a face, then drops off the bottom edge into the puddle
+      y = run ? lerp(top - 0.1, FLOOR + 0.25, Math.pow(ph / 0.8, 1.6)) : lerp(FLOOR + 0.25, FLOOR - 0.2, (ph - 0.8) / 0.2);
+      off = hx + 0.06 + (run ? 0 : (ph - 0.8) * 1.5);
+    } else if (i % 2 === 0) {
+      // runs down the ice to the plinth's top and soaks into the wet town
+      y = lerp(Math.max(top - 0.1, ground + r), ground + r * 0.6, Math.pow(Math.min(ph / 0.8, 1), 1.6));
+      off = hx + 0.06;
+      r *= run ? 1 : 1 - (ph - 0.8) / 0.2;
+    } else {
+      // spills over the plinth's edge and runs down its side into the puddle
+      y = run ? lerp(ground - 0.02, FLOOR + 0.25, Math.pow(ph / 0.8, 1.6)) : lerp(FLOOR + 0.25, FLOOR - 0.2, (ph - 0.8) / 0.2);
+      off = edge + 0.06 + (run ? 0 : (ph - 0.8) * 1.5);
+    }
+    if (r <= 0.001) continue;
     const p = face === 0 ? V3(off, y, along) : face === 1 ? V3(-off, y, along) : face === 2 ? V3(along, y, off) : V3(along, y, -off);
     out.push(new THREE.Vector4(p.x + POS.x, p.y + POS.y, p.z + POS.z, r));
   }
@@ -126,17 +195,17 @@ const section: CinemaSection = {
     W.atmo.update(t);
     W.dust.update(t);
     const m = meltAt(t);
-    // the last sliver slides off on "ends"
-    const sl = seg(t, T.ends3 - 0.05, T.ends3 + 0.32);
-    const slOn = m > 0.82 ? (1 - smooth(seg(t, T.ends3 + 0.2, T.end))) : 0;
+    const sh = iceShape(m);
     const flick = t > T.always2 - 0.2 && t < T.ends2 + 0.5 ? (Math.sin(t * 61) > 0.2 ? 1 : 0) * (Math.sin(t * 23 + 1) > -0.3 ? 1 : 0) : 0;
     W.ice.update({
       t,
       pos: POS,
       quat: new THREE.Quaternion(),
       size: S,
-      melt: Math.min(m, 0.995),
-      ice: m < 0.99,
+      melt: m,
+      // (gone when m reaches 1: by then the last film is under the town's ground, inside the plinth, so nothing pops)
+      ice: m < 0.999,
+      cityIce: new THREE.Vector4(sh.top, sh.side, sh.round, sh.rough),
       frost: 0.2 * (1 - smooth(seg(m, 0.0, 0.3))),
       core: 0.035,
       innerGlow: 1.0,
@@ -160,7 +229,6 @@ const section: CinemaSection = {
       wheel: t * 0.22,
       puddleR: S * (0.95 + 1.5 * smooth(m)),
       floorY: FLOOR,
-      sliver: new THREE.Vector4(0, -S * 0.9 * sl * sl, S * 2.2 * easeInOutCubic(sl), slOn),
     });
     // ---- camera: a slow orbit that closes in and comes down to the town's eye level
     const u = seg(t, T.t0, T.end);
