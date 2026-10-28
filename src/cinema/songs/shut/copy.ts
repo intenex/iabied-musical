@@ -85,8 +85,7 @@ export const SHARED = {
     when: 'WHEN?',
     who: 'WHO?',
     us: 'US',
-    /** "it doesn't take a miracle" (src: Ch. 14), never "it's easy" (Ch. 13: not easy, not cheap) */
-    miracle: 'NO MIRACLE NEEDED',
+    /** under "it doesn't take a miracle" (src: Ch. 14), never "it's easy" (Ch. 13: not easy, not cheap) */
     notEasy: 'NOT EASY. JUST EVERYONE.',
     /** "and that means you": the one empty seat whose card is still on it */
     you: 'YOU',
@@ -131,8 +130,6 @@ export const SHARED = {
     release: 'FOR IMMEDIATE RELEASE',
     instead: 'A LAW IN EVERY NATION, CHECKED BY INSPECTORS',
   },
-  /** "And let the whole world breathe": the map exhales, the wave goes round */
-  breathe: 'BREATHE',
   /**
    * Verse 2's numbers (src: Ch. 13: the Allies mobilized about 60–80 million
    * personnel and deployed 600,000 aircraft; WWII cost about $341 billion in
@@ -160,10 +157,8 @@ export const SHARED = {
    * research into more efficient and powerful AI techniques must be illegal.
    */
   rules: {
-    racks: 'EVERY RACK COUNTED BY WATCHERS FROM RIVAL NATIONS',
     fine: 'FINE',
     eight: '8 TOP AI CHIPS (2024’S BEST)',
-    nine: 'NINE, UNWATCHED: ILLEGAL',
     whyLow: 'NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW',
     recipe: 'RECIPE: A SMARTER AI',
     stamp: 'DO NOT PUBLISH',
@@ -389,7 +384,7 @@ export const C_PRE1 = {
   /** C3 the north stand, over a row of the south stand; C4 the row points at themselves and the stand answers */
   who: SHARED.pre.who,
   us: SHARED.pre.us,
-  /** the board through pre1: the intro's fixture still up, then the pre-chorus's two lines on "It doesn't take a miracle" */
+  /** the board through pre1: the intro's fixture still up, then the pre-chorus's line on "It doesn't take a miracle" */
   board: {
     head: SHARED.it.tonight,
     line1: SHARED.it.race,
@@ -397,7 +392,6 @@ export const C_PRE1 = {
     watched: SHARED.count.watched,
     unwatched: SHARED.count.unwatched,
     /** C5 */
-    miracle: SHARED.pre.miracle,
     notEasy: SHARED.pre.notEasy,
   },
 };
@@ -434,17 +428,14 @@ export const C_V2 = {
 export const C_RULES = {
   /** the board's head through the rules */
   head: 'THE RULES',
-  /** R1 the datacenter on the east stand: each rack's number as the watchers count it (1…12), the board on "count" */
-  racks: SHARED.rules.racks,
   /** R2 the garage on the north end: its painted sign over the door, the shelf of chips; a bracket under the first
    *  eight, FINE; the board on "chips" */
   garage: 'YOUR GARAGE',
   fine: SHARED.rules.fine,
   eight: SHARED.rules.eight,
-  /** R3 the silence: the north end flips the verdict, the board's caption in red, then why the line is low */
+  /** R3 the silence: the north end flips the verdict, then the board says why the line is low */
   nineHead: 'NINE, UNWATCHED:',
   illegal: 'ILLEGAL',
-  nine: SHARED.rules.nine,
   whyLow: SHARED.rules.whyLow,
   /** R4 the journal page on the east stand, typed in by flips; the stamp on "publish" */
   recipe: SHARED.rules.recipe,
@@ -472,7 +463,6 @@ export const C_PRE2 = {
   us: SHARED.pre.us,
   board: {
     head: SHARED.it.tonight,
-    miracle: SHARED.pre.miracle,
     notEasy: SHARED.pre.notEasy,
   },
 };
@@ -508,8 +498,6 @@ export const E_CHORUS3 = {
   /** E5 every nation: the caption as every section's seal goes up at once and is stamped on "mean" (165.22).
    *  src: Ch. 13: a treaty on equal terms, checked by observers from many nations */
   nationsCap: 'EVERY NATION SIGNED · CHECKED BY INSPECTORS',
-  /** E9 breathe: the caption under the Earth on the field and the white stands (174.08) */
-  breatheCap: 'THE WHOLE WORLD',
 };
 
 /**

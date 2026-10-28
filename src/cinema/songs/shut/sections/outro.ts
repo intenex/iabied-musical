@@ -262,7 +262,6 @@ const section: CinemaSection = {
     B.set('numL', String(steps[0]));
     B.set('nameR', SHARED.count.unwatched);
     B.set('numR', String(steps[3]));
-    B.set('cap', SHARED.breathe);
     B.drop('head', E_OUTRO.fullTime, T.silence + END_CARD_AT[0]);
     B.slide('line1', E.line1, T.silence + END_CARD_AT[1]);
     B.slide('line2', E.line2, T.silence + END_CARD_AT[2], { from: 'left' });

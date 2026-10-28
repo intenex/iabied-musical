@@ -22,15 +22,15 @@ import { NORTH_U, FAR_U, stands, racksPic, garagePic, verdictPic, pagePic, regio
  *                                        row of server racks in chip blue on "chips"; watchers from many nations
  *                                        (seal colours) walk in round them on "watchers"; from "rival" they number
  *                                        the racks one by one
- *   R2 count   → "Nine" − 0.1             the board from a crane over the north end of the field: EVERY RACK
- *                                        COUNTED BY WATCHERS FROM RIVAL NATIONS on "count"
+ *   R2 count   → "Nine" − 0.1             the board from a crane over the north end of the field: THE RULES and
+ *                                        the count, on "count" (the lyric says the rule)
  *   R3 garage  → "Illegal" − 0.05         the south stand's platform on the north end and the board over it: a
  *                                        garage, door up, eight finned datacenter chips on a shelf each tagged FINE;
  *                                        the ninth slides in on "Nine"; 8 TOP AI CHIPS (2024'S BEST) on "chips"; a
  *                                        red ring snaps round the shelf on "unwatched?"
  *   R4 silence → "A" − 0.1                the band stops dead: the north end flips NINE, UNWATCHED: / ILLEGAL on
- *                                        "Illegal"; the board's caption in red; NOBODY KNOWS THE FATAL NUMBER, SO THE
- *                                        LINE IS SET LOW on "flat"; the camera holds almost still
+ *                                        "Illegal"; the board: NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW
+ *                                        on "flat"; the camera holds almost still
  *   R5 recipe  → end                     the money shot: the east stand draws a journal page, RECIPE: A SMARTER AI,
  *                                        typed in row by row; on "publish" a red stamp slams down across it in one
  *                                        flip: DO NOT PUBLISH
@@ -46,8 +46,8 @@ const RACK_IN = 0.45;
 const WATCH_DUR = 0.9;
 const RACK_TAIL = 0.15;
 /** R2: the crane over the north end of the field, on the board (world, deg), and its push (m; 9:16 `ppush`). 9:16 is
- *  wide enough that the board's whole face (EVERY RACK COUNTED BY WATCHERS FROM RIVAL NATIONS) stays inside the frame
- *  to the end of the push (round 3: at pfov 27 / push 3 its first and last words ran off both edges, 82.8-84.0) */
+ *  wide enough that the board's whole face stays inside the frame to the end of the push (round 3: at pfov 27 /
+ *  push 3 the face ran off both edges, 82.8-84.0) */
 const CRANE = { pos: new THREE.Vector3(6, 31, -74), ppos: new THREE.Vector3(3, 30, -66), aimY: 2.6, paimY: 4.6, fov: 15.5, pfov: 33, push: 3, ppush: 1.5 };
 /** R3–R4 (16:9): the south platform on the north end, aimed this high (m); its lens is fitted to the picture
  *  (regionFov) at FIT_MARGIN and a push only ever eases from PUSH_FROM × that fit to the fit, so it never cuts a word */
@@ -63,7 +63,7 @@ const TYPE_TAIL = 0.1;
  *  over the pitch in 9:16, where the count's line already sits (round 3: 9:16 hung it 'high', over the board's plates) */
 const NORTH_LYRIC = { land: 0.94, port: 0.86 };
 /** board cues: after their words (s) */
-const CUE = { racks: 0.1, eight: 0.12, nine: 0.0, why: 0.08 };
+const CUE = { eight: 0.12, why: 0.08 };
 
 // ---------------------------------------------------------------- state
 let T: RulesTimes;
@@ -218,9 +218,7 @@ const section: CinemaSection = {
     B.set('nameL', SHARED.count.watched).set('nameR', SHARED.count.unwatched);
     B.count((t) => unwatchedAt(t, CT), T.start, T.end, 'numR');
     B.count((t) => SHARED.count.steps[0] - unwatchedAt(t, CT), T.start, T.end, 'numL');
-    B.drop('line1', C_RULES.racks, T.count + CUE.racks);
     B.drop('line2', C_RULES.eight, T.chips2 + CUE.eight);
-    B.drop('cap', C_RULES.nine, T.illegal + CUE.nine, { ink: 'red' });
     B.drop('line1', C_RULES.whyLow, T.flat + CUE.why);
   },
   update(ctx, sub: SubFrame) {
