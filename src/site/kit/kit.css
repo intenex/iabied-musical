@@ -40,6 +40,12 @@
 .k-btn-small { min-height: 40px; padding: 0 18px; font-size: 14px; gap: 8px; }
 .k-btn:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
 
+/* ---------- a page that scrolls under the header, with the sky behind it (header.css turns the header solid) */
+.k-page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; --dawn: 0;
+  color: var(--k-bone); font-family: var(--k-sans); background: var(--k-night); }
+.k-page > :not(.k-sky) { position: relative; z-index: 1; }
+
+
 /* ---------- type roles */
 .k-kicker { margin: 0; font: 400 11px/1.4 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-amber); }
 .k-display { margin: 0; font-family: var(--k-serif); font-weight: 300; line-height: 1.02; letter-spacing: -0.015em; font-variation-settings: 'opsz' 144, 'SOFT' 60; text-wrap: balance; }
