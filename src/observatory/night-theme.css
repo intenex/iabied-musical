@@ -73,7 +73,9 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 .ob-app[data-theme="night"] .ob-main :is(blockquote, q) { font-family: var(--k-serif); }
 .ob-app[data-theme="night"] .ob-main p { line-height: 1.55; }
 .ob-app[data-theme="night"] .ob-main :is(button, input, select, textarea, label, summary) { font-family: var(--k-sans); }
-.ob-app[data-theme="night"] .ob-kicker { margin: 0 0 18px; font: 400 11px/1.5 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-amber); }
+.ob-app[data-theme="night"] .ob-kicker { margin: 0 0 14px; font: 500 14px/1.45 var(--k-sans); letter-spacing: 0.01em; text-transform: none; color: var(--k-dim); }
+/* numbers that change as you play stay steady in width */
+.ob-app[data-theme="night"] .ob-main :is(output, td, th, time) { font-variant-numeric: tabular-nums; }
 .ob-app[data-theme="night"] :is(.ob-room-lede, .ob-muted) { color: var(--k-dim); }
 .ob-app[data-theme="night"] .ob-room-lede { font-size: clamp(17px, 1.3vw, 20px); line-height: 1.5; max-width: 36em; }
 .ob-app[data-theme="night"] .ob-small { font-size: 14px; line-height: 1.5; }
