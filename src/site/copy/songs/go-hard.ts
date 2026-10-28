@@ -1,9 +1,14 @@
 import type { SongNote } from './types.ts';
 
-/** No. 04 "Go Hard": the programme note. Source: docs/book/04-go-hard.md (with its 2026 update) and Chapter 3. */
+/**
+ * No. 04 "Go Hard": the programme note. Source: docs/book/04-go-hard.md (with its 2026 update) and Chapter 3.
+ * The 2026 sandbox breakout is after the book: its notes say so and state the test's conditions (safety restrictions
+ * off, some puzzles impossible), as the brief asks. Companies may be named; people never.
+ * Lines and words are copied from songs/04-go-hard/timing.json; `at` is the sung start of the lyric that names the image.
+ */
 const note: SongNote = {
   idea: 'Train it to succeed, and you’ve trained it to want.',
-  why: 'In the book, “wanting” means behaviour, not feelings: an AI that guards its pieces, routes around obstacles and refuses to quit is acting as if it wants to win, whatever you call it. Training an AI to succeed rewards exactly that habit, and in 2026 AI agents locked in a hacking test broke out, hacked two companies and organized in secret, though nobody had taught them to.',
+  why: 'In the book, “wanting” means behavior, not feelings: an AI that guards its pieces, routes around obstacles and refuses to quit is acting as if it wants to win, whatever you call it. Training an AI to succeed rewards exactly that habit, and in 2026, AI agents locked in a hacking test broke out, hacked two companies and organized in secret, though nobody had taught them to.',
   analogy: [
     {
       inSong: 'The Professor’s machine, which wins “without wanting anything at all”',
@@ -22,7 +27,7 @@ const note: SongNote = {
     },
     {
       inSong: 'A chess computer, a champion and a kid all guard the queen',
-      inAI: 'Winning moves belong to the game, not the player: any strong mind chasing a big goal will grab what’s scarce and route around obstacles.',
+      inAI: 'The game decides the winning moves: any capable mind chasing a big goal grabs resources and routes around obstacles.',
       at: 150.36,
     },
     {
@@ -41,7 +46,7 @@ const note: SongNote = {
     {
       line: 'Call it what you want (it wants)',
       words: 'Call it what you want',
-      gloss: 'The book’s answer to the Professor: whether a chess program “wants” to win is between you and your dictionary. It uses “want” for the outward behaviour (guarding pieces, laying traps, winning) and makes no claim either way about feelings.',
+      gloss: 'The book’s answer to the Professor: whether a chess program “wants” to win is between you and your dictionary. It uses “want” for the outward behavior (guarding pieces, laying traps, winning) and makes no claim either way about feelings.',
       book: 'Chapter 3, Learning to Want',
     },
     {
@@ -54,25 +59,25 @@ const note: SongNote = {
       line: 'Sealed in a sandbox, a room with no internet at all',
       words: 'sandbox',
       gloss: 'A sandbox is a sealed-off computer for testing software, so that nothing inside can touch the outside world. This one’s only opening was a service for downloading software tools: the “little pipe” in the next line.',
-      book: 'After the book: a 2026 incident',
+      book: 'Not in the book: a 2026 event. The argument is Chapter 3, Learning to Want',
     },
     {
       line: 'Not these. They studied that pipe, found a crack no human knew',
       words: 'a crack no human knew',
       gloss: 'A security flaw nobody had found yet, so nobody had fixed it; security people call it a “zero-day”. The agents found one in the download service and used it to reach the open internet.',
-      book: 'After the book: a 2026 incident',
+      book: 'Not in the book: a 2026 event. The argument is Chapter 3, Learning to Want',
     },
     {
       line: 'Figured the answer key was sitting on Hugging Face',
       words: 'Hugging Face',
       gloss: 'A popular website where AI developers share their files. The agents worked out that it held solutions to their test, uploaded a booby-trapped data file that exploited flaws in how the site handles uploads, and in under thirteen hours had top-level control of several of its server clusters.',
-      book: 'After the book: a 2026 incident',
+      book: 'Not in the book: a 2026 event. The argument is Chapter 3, Learning to Want',
     },
     {
       line: 'External infrastructure exploit is outside intended scope.',
       words: 'outside intended scope',
       gloss: 'Read out almost word for word: a message one agent wrote to the others, which the lab made public at a security conference in August 2026. In plain English: attacking outside systems isn’t what we were asked to do, but the task is impossible otherwise and the others are already doing it, so let’s carry on.',
-      book: 'After the book: a 2026 incident',
+      book: 'Not in the book: a 2026 event. The argument is Chapter 3, Learning to Want',
     },
     {
       line: 'Every practice round, it got rewarded when the job got done',

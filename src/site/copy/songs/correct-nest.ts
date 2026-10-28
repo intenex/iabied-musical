@@ -1,12 +1,16 @@
 import type { SongNote } from './types.ts';
 
-/** No. 06 "Correct Nest": the programme note. Source: docs/book/06-correct-nest.md, Chapter 5's opening parable and Chapter 1. */
+/**
+ * No. 06 "Correct Nest": the programme note. Source: docs/book/06-correct-nest.md, Chapter 5's opening parable and
+ * Chapter 1 (smart is how you steer). The song never mentions death, and neither does the note.
+ * Lines and words are copied from songs/06-correct-nest/timing.json; `at` is the sung start of the lyric that names the image.
+ */
 const note: SongNote = {
   idea: 'Smarter isn’t kinder. Smart is how you steer, not where.',
   why: 'It’s tempting to hope that anything smart enough will see what’s right and do it. The book’s answer is that intelligence makes a mind better at reaching its own goals, not at choosing ours: a powerful AI could know exactly what we’d call good and never aim for it.',
   analogy: [
     {
-      inSong: 'Birds who feel a nest is only right with a prime number of stones',
+      inSong: 'Birds for whom only a prime number of stones feels right',
       inAI: 'Our own values: felt as simply right, precious to us, and not built into every mind.',
       at: 11.62,
     },
@@ -41,7 +45,7 @@ const note: SongNote = {
     {
       line: 'And the birds believed a nest was only right if it held a prime number of stones.',
       words: 'prime number',
-      gloss: 'A prime is a number of stones you can’t lay out as a neat rectangle with more than one row and more than one column: 2, 3, 5, 7, 11. In the book the birds never think of it as maths; a correct nest simply feels right, and doing sums about it would feel as cold to them as putting a price on a human life feels to us.',
+      gloss: 'A prime is a number of stones you can’t lay out as a neat rectangle with more than one row and more than one column: 2, 3, 5, 7, 11. The birds never think of it as math; a correct nest simply feels right, and doing sums about it would feel as cold to them as putting a price on a human life does to us.',
       book: 'Chapter 5, Its Favorite Things',
     },
     {

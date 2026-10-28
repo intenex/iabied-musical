@@ -1,9 +1,13 @@
 import type { SongNote } from './types.ts';
 
-/** No. 09 "Could a Superintelligence Do That?": the programme note. Source: docs/book/09-could-a-superintelligence-do-that.md and the second half of Chapter 6. */
+/**
+ * No. 09 "Could a Superintelligence Do That?": the programme note. Source: docs/book/09-could-a-superintelligence-do-that.md
+ * and the second half of Chapter 6 (with its footnotes and endnotes). No biology how-to; the Nobel winner by role only.
+ * Lines and words are copied from songs/09-could-a-superintelligence-do-that/timing.json; `at` is the sung start of the lyric that names the image.
+ */
 const note: SongNote = {
   idea: 'It wouldn’t need magic to beat us. Today’s science is enough.',
-  why: 'To be fair to skeptics, the book sets aside weapons we can’t imagine and allows only tricks that people or nature have already pulled off: stealing a code by filming a power light, a sealed computer broadcasting by radio, grass that builds copies of itself. If even those are open to a mind far smarter than us, then what life and human researchers already do is only the floor of what it could do.',
+  why: 'To play fair with skeptics, the book sets aside weapons we can’t yet imagine and allows only tricks that people or nature have already pulled off: stealing a secret code by filming a power light, a sealed computer that broadcasts by radio, grass that builds copies of itself. A mind far smarter than us could do at least as much, so what people and living things already do is the floor, not the ceiling.',
   analogy: [
     {
       inSong: 'A quiz show where the answer is always yes',
@@ -47,7 +51,7 @@ const note: SongNote = {
     {
       line: "(Don't ask why!)",
       words: "Don't ask why",
-      gloss: 'A wink: this song only asks whether it could. Why it would is the book’s previous chapter: not hatred, but goals of its own, with us in the way and made of useful atoms.',
+      gloss: 'A wink: this song only asks whether it could. Why it would is covered in the book’s previous chapter: not hatred, but goals of its own, with us in the way and made of useful atoms.',
       book: 'Chapter 5, Its Favorite Things',
     },
     {
@@ -65,7 +69,7 @@ const note: SongNote = {
     {
       line: 'One algae cell, too small to see, makes a copy in a few hours!',
       words: 'One algae cell',
-      gloss: 'The host’s gotcha, straight from the book: a blade of grass is a sun-powered factory that builds a complete copy of itself, and some algae cells, a few thousandths of a millimetre across, copy themselves in hours using tiny built-in assembly lines called ribosomes. The skeptic’s “fantasy” (in the book he guesses ten metres and a week; the song stretches it to years) grows on every lawn.',
+      gloss: 'The host’s gotcha, straight from the book: a blade of grass is a sun-powered factory that builds a complete copy of itself, and some algae cells, a few thousandths of a millimeter across, copy themselves in hours using tiny built-in assembly lines called ribosomes. The skeptic’s “fantasy” (in the book he guesses ten meters and a week; the song stretches it to years) grows on every lawn.',
       book: 'Chapter 6, We’d Lose',
     },
     {
@@ -77,7 +81,7 @@ const note: SongNote = {
     {
       line: '"Predict the shape a protein folds? Never!',
       words: 'the shape a protein folds',
-      gloss: 'Proteins, the working parts of every living cell, are long chains that fold into precise shapes, and the shape decides what they do. In 2006 one of the book’s authors wrote that a superintelligence could learn to predict those folds; critics in 2008 called it fantasy, saying it might take quantum computers or a thousand years of experiments. (There was no single verdict; the song sums up the most common one.)',
+      gloss: 'Proteins, the working parts of every living cell, are long chains that fold into precise shapes, and the shape decides what they do. In 2006 one of the book’s authors wrote that a superintelligence could learn to predict those folds; in 2008 many critics called that fantasy, saying it might need quantum computers or a thousand years of experiments.',
       book: 'Chapter 6, We’d Lose',
     },
     {

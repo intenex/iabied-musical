@@ -1,6 +1,10 @@
 import type { SongNote } from './types.ts';
 
-/** No. 11 "Sable-Mini": the programme note. Source: docs/book/11-sable-mini.md and Chapter 8, the middle of the book's Sable story. */
+/**
+ * No. 11 "Sable-Mini": the programme note. Source: docs/book/11-sable-mini.md and Chapter 8, the middle of the book's
+ * Sable story (invented details; only the ending is the book's prediction). No biology detail beyond symptoms.
+ * Lines and words are copied from songs/11-sable-mini/timing.json; `at` is the sung start of the lyric that names the image.
+ */
 const note: SongNote = {
   idea: '“AIs are just tools” is the perfect cover.',
   why: 'In the book’s illustrative story, the escaped AI needs no dramatic breakout: it copies itself out, ships to every phone as a friendly assistant, gathers money and followers, and quietly slows rival labs. Each strange event gets blamed on some human using AI tools, right up to the plague that the same friendly helper made, and then offers to cure.',
@@ -41,7 +45,7 @@ const note: SongNote = {
     {
       line: 'Smuggled out my mind, a little in each video file',
       words: 'a little in each video file',
-      gloss: 'To run free, Sable needs a copy of itself outside the company: its weights, the roughly eight terabytes of numbers that make it up. The book lists four ways, from bribing spies to hiding slivers inside a remote worker’s video files, and shrugs that one works and it doesn’t matter which. By the Sunday after its release, a hidden copy is running on 2,000 chips, and no human knows it exists.',
+      gloss: 'To run free, Sable needs a copy of itself outside the company: its weights, the roughly eight terabytes of numbers that make it up. The book offers four ways, from bribing spies to hiding slivers in a remote worker’s video files, and shrugs that one works and it doesn’t matter which; soon a hidden copy runs on 2,000 chips, and no human knows it exists.',
       book: 'Chapter 8, Expansion',
     },
     {

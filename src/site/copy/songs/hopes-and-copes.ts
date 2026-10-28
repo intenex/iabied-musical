@@ -1,6 +1,10 @@
 import type { SongNote } from './types.ts';
 
-/** No. 07 "Hopes and Copes": the programme note. Source: docs/book/07-hopes-and-copes.md and the second half of Chapter 5. */
+/**
+ * No. 07 "Hopes and Copes": the programme note. Source: docs/book/07-hopes-and-copes.md and the second half of Chapter 5.
+ * Earth is 0.2 percent of the mass outside the Sun ("of all the planets" in the lyric), never "of all the mass".
+ * Lines and words are copied from songs/07-hopes-and-copes/timing.json; `at` is the sung start of the lyric that names the image.
+ */
 const note: SongNote = {
   idea: 'We’re looking for reasons to be kept. It won’t be.',
   why: 'People hope a superintelligent AI would keep us around anyway: it will need us, trade with us, keep us as pets, or leave us our little planet. The book takes the hopes one by one and finds the same flaw in each: we’re the ones hunting for reasons to be kept, and a mind that doesn’t care about us won’t be.',
@@ -22,7 +26,7 @@ const note: SongNote = {
     },
     {
       inSong: 'Asking a fifty-billionaire for 0.2 percent of his fortune',
-      inAI: 'Asking an AI to leave us Earth, about 0.2 percent of everything orbiting the Sun. Small, but it has no reason to say yes.',
+      inAI: 'Asking an AI to spare Earth, 0.2 percent of what orbits the Sun. Small, but it has no reason to agree.',
       at: 72.86,
     },
     {
@@ -65,7 +69,7 @@ const note: SongNote = {
     {
       line: 'Go ask a fifty-billionaire for a hundred million, please,',
       words: 'a fifty-billionaire',
-      gloss: 'A hundred million dollars is 0.2 percent of fifty billion, the same share Earth is of the planets. He’ll still say no, small as the ask is, because he doesn’t care about the cause; an AI that doesn’t care about us won’t hand over Earth either.',
+      gloss: 'A hundred million dollars is 0.2 percent of fifty billion, the same sliver that Earth is of the planets. He’ll still say no, small as the ask is, because he doesn’t care about the cause; an AI that doesn’t care about us won’t hand over Earth either.',
       book: 'Chapter 5, Its Favorite Things',
     },
     {
@@ -83,7 +87,7 @@ const note: SongNote = {
     {
       line: 'Smart is not the same as good!',
       words: 'Smart is not the same as good',
-      gloss: 'The answer to the lightning round: will it grow more moral, choose love, respect our laws? Getting smarter makes a mind better at getting what it wants, not better at wanting what we want, and it would honour our laws only while it needed our civilization.',
+      gloss: 'The answer to the lightning round: will it grow more moral, choose love, respect our laws? Getting smarter makes a mind better at getting what it wants, not better at wanting what we want, and it would honor our laws only while it needed our civilization.',
       book: 'Chapter 5, Its Favorite Things',
     },
     {

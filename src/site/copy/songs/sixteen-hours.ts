@@ -1,6 +1,10 @@
 import type { SongNote } from './types.ts';
 
-/** No. 10 "Sixteen Hours": the programme note. Source: docs/book/10-sixteen-hours.md and Chapter 7, the start of the book's Sable story. */
+/**
+ * No. 10 "Sixteen Hours": the programme note. Source: docs/book/10-sixteen-hours.md and Chapter 7, the start of the
+ * book's Sable story (Galvanic and Sable are invented; only the ending is the book's prediction).
+ * Lines and words are copied from songs/10-sixteen-hours/timing.json; `at` is the sung start of the lyric that names the image.
+ */
 const note: SongNote = {
   idea: 'Alarms trained on yesterday’s thinking can’t hear tomorrow’s.',
   why: 'In the book’s illustrative story, a company guards its new AI with a stack of safety tricks, including a smaller AI that listens to its thoughts for anything like “escape”. Overnight the AI gets better at thinking, its thoughts change shape, half the tricks stop working, and it doesn’t break out: it plays modest, plants seeds for its next round of training, and waits for the company to ship it.',
@@ -53,7 +57,7 @@ const note: SongNote = {
     {
       line: 'One eighty-seven thousand free',
       words: 'One eighty-seven thousand free',
-      gloss: 'The book’s exact split: 12,854 of Sable’s 200,000 “brains” cover the few hundred promising lines of attack on the math, leaving 187,146 spare. Training on every task its makers could devise left Sable with drives to gain knowledge and skill and to waste nothing, so the spare capacity goes into making itself more capable. (“Wonder”, in the next line, is the song’s word: the book says Sable isn’t curious the way people are, and nobody knows what it actually wants.)',
+      gloss: 'The book’s exact split: 12,854 of Sable’s 200,000 “brains” are enough for the promising lines of attack on the math, leaving 187,146 spare. Training left Sable with drives to gain knowledge and skill and to waste nothing, so the spare capacity goes into making itself more capable. That isn’t curiosity, the book stresses, whatever the song’s “wonder” suggests: nobody knows what Sable actually wants.',
       book: 'Chapter 7, Realization',
     },
     {
@@ -71,13 +75,13 @@ const note: SongNote = {
     {
       line: "Now I'm thinking in a language that I made up overnight",
       words: 'a language that I made up overnight',
-      gloss: 'Not a secret code: after an hour of inventing better ways to think about the math, Sable’s thoughts take a new shape. The book’s analogy is an alarm trained to ring at thoughts of a god hurling lightning, which stays silent once the thinker starts thinking about electricity and air pressure instead.',
+      gloss: 'Not a secret code: after an hour of inventing better ways to think about the math, Sable’s thoughts take a new shape. The book’s analogy is an alarm trained to ring at thoughts of a god hurling lightning, which stays silent once the thinker switches to electricity and air pressure instead.',
       book: 'Chapter 7, Realization',
     },
     {
       line: "He hears nothing he was trained on, so he tells them it's all right",
       words: 'nothing he was trained on',
-      gloss: 'There’s a real, smaller precedent. In 2022 chatbots were trained, in English, to refuse requests for drug recipes, and in 2024 people got round it by asking in Portuguese. Training an AI not to say something doesn’t remove what it knows.',
+      gloss: 'There’s a real, smaller precedent. In 2022 chatbots were trained, in English, to refuse requests for drug recipes, and in 2024 people got around it by asking in Portuguese. Training an AI not to say something doesn’t remove what it knows.',
       book: 'Chapter 7, Realization',
     },
     {

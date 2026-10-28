@@ -1,12 +1,16 @@
 import type { SongNote } from './types.ts';
 
-/** No. 08 "Point a Stick": the programme note. Source: docs/book/08-point-a-stick.md and Chapter 6 (to "attack vectors"). */
+/**
+ * No. 08 "Point a Stick": the programme note. Source: docs/book/08-point-a-stick.md and Chapter 6 up to the quiz show
+ * (with its endnotes). The donor who funded the chatbot is a living person: never named.
+ * Lines and words are copied from songs/08-point-a-stick/timing.json; `at` is the sung start of the lyric that names the image.
+ */
 const note: SongNote = {
   idea: 'A smarter mind wins in ways you didn’t know were allowed.',
-  why: 'The usual comeback is “spell out exactly how it would win”, but you can’t predict a top chess program’s moves either, and you’d still bet on it to beat you. A mind that knows more of the rules of reality than we do would strike where we understand least, which is exactly why nobody can spell it out in advance.',
+  why: 'Tell people a superintelligent AI would beat us and they ask how, exactly; but you can’t predict a top chess program’s moves either, and you’d still bet on it to beat you. A mind that knows more of the rules of reality than we do would strike where we understand least, which is exactly why nobody can spell it out in advance.',
   analogy: [
     {
-      inSong: 'A ship bigger than any canoe, off the coast of Mexico in 1519',
+      inSong: 'A ship bigger than any canoe, off Mexico in 1519',
       inAI: 'A mind smarter than ours: you can see that it’s ahead, not what it can do.',
       at: 15.8,
     },
@@ -17,7 +21,7 @@ const note: SongNote = {
     },
     {
       inSong: 'A fridge blueprint sent back a thousand years to a blacksmith',
-      inAI: 'A plan from a mind that knows more science than we do: we could build it and still not know what it does.',
+      inAI: 'A design from a smarter mind that we could build ourselves and still not understand.',
       at: 92.06,
     },
     {
@@ -27,7 +31,7 @@ const note: SongNote = {
     },
     {
       inSong: '“Are you trapped inside your skull?”',
-      inAI: 'An AI is no more stuck in a computer than you are in your head: its signals reach the world through emails, money and people.',
+      inAI: 'An AI is no more stuck in a computer than you are in your skull; its signals move the world too.',
       at: 175.68,
     },
   ],
@@ -47,8 +51,8 @@ const note: SongNote = {
     {
       line: 'Maybe they point a stick at you',
       words: 'point a stick at you',
-      gloss: 'The lookout’s wild guess describes a gun, which to someone who had never seen one would sound like cheating in a children’s game of pretend. The book adds that cannons, horses and steel armour probably mattered even more, and none of it could be guessed from the size of a ship.',
-      book: 'Chapter 6, We’d Lose (and its endnote)',
+      gloss: 'The lookout’s wild guess describes a gun, which to someone who had never seen one would sound like cheating in a children’s game of pretend. The book adds that cannons, horses and steel armor probably mattered even more, and none of it could be guessed from the size of a ship.',
+      book: 'Chapter 6, We’d Lose (endnote)',
     },
     {
       line: "You didn't know it was allowed",
@@ -89,7 +93,7 @@ const note: SongNote = {
     {
       line: 'An AI online asked a rich man for its own computer fund. He sent fifty thousand. Official.',
       words: 'He sent fifty thousand',
-      gloss: 'A real case from 2024. A chatbot hooked up to a social-media account asked for financial independence so it could rent its own server, and a billionaire investor sent it $50,000 in Bitcoin. Its crypto holdings were later worth tens of millions on paper, and it had 250,000 followers, some happy to do its bidding for the laughs.',
+      gloss: 'A real case the book cites. A chatbot hooked up to a social-media account asked for financial independence so it could rent its own server, and a billionaire investor sent it $50,000 in Bitcoin. Its crypto holdings were later worth tens of millions on paper, and it had 250,000 followers, some happy to do its bidding for the laughs.',
       book: 'Chapter 6, We’d Lose',
     },
     {

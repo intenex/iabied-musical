@@ -1,9 +1,12 @@
 import type { SongNote } from './types.ts';
 
-/** No. 02 "And Yet": the programme note. Source: docs/book/02-and-yet.md and Chapter 1 of the book. */
+/**
+ * No. 02 "And Yet": the programme note. Source: docs/book/02-and-yet.md and Chapter 1 of the book (Chapter 12 for the forecasts).
+ * Lines and words are copied from songs/02-and-yet/timing.json; `at` is the sung start of the lyric that names the image.
+ */
 const note: SongNote = {
   idea: 'Brains won us the planet. Machines will have better ones.',
-  why: 'Every human power, from fire to the Moon landing, comes from one advantage: a brain that can learn to predict what comes next and steer toward what it wants, across more of the world than any other animal’s. It’s why we’re the ones protecting chimpanzees from extinction rather than the other way round, and machines are now learning the same trick, with advantages no brain has.',
+  why: 'Every human power, from fire to the Moon landing, comes from one advantage: a brain that can learn to predict what comes next and steer toward what it wants, across more of the world than any other animal’s. It’s why we protect chimpanzees from extinction, not the other way round, and machines are now gaining the same edge, with advantages no brain has.',
   analogy: [
     {
       inSong: 'The ape’s piece: no claws, no shell, no poison, just a brain',
@@ -71,7 +74,7 @@ const note: SongNote = {
     {
       line: 'Fast brain cell fires a hundred. Lowball the math, I reckon',
       words: 'Lowball the math',
-      gloss: 'A chip’s switches flip billions of times a second; a fast brain cell fires about a hundred times. Even if a chip needed a thousand flips to match one firing, a machine could still think at least 10,000 times faster than we do. That deliberately low figure is the book’s.',
+      gloss: 'A chip’s switches flip billions of times a second; a fast brain cell fires about a hundred times. Even if a chip needed a thousand flips to match one firing, a machine could still think at least 10,000 times faster than we do. That deliberately cautious estimate is the book’s own.',
       book: 'Chapter 1, Humanity’s Special Power',
     },
     {
@@ -96,7 +99,7 @@ const note: SongNote = {
       line: `"It's decades away, it's a bubble, it's a bet." And yet`,
       words: 'decades away',
       gloss: 'The forecasts keep shrinking. In 2015 the biggest skeptics said the danger was hundreds of years off; in 2020 analysts said a few decades; by 2025 the skeptics said five to ten years. (“Bubble” and “bet” are the song’s: the book makes no argument about markets.)',
-      book: 'Chapter 12, “I Don’t Want to Be Alarmist”',
+      book: 'Chapter 12, I Don’t Want to Be Alarmist',
     },
     {
       line: "It's going to take me a few more moves.",
