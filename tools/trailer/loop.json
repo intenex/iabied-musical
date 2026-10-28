@@ -88,39 +88,15 @@
    "dur": 3.0
   },
   {
-   "id": "l-earth",
-   "src": "easy",
-   "in": 62.6,
-   "dur": 3.0
-  },
-  {
    "id": "l-core",
    "src": "pc",
    "in": 179.5,
    "dur": 3.0
   },
   {
-   "id": "l-freezer",
-   "src": "ice",
-   "in": 147.3,
-   "dur": 3.0
-  },
-  {
-   "id": "l-galleon",
-   "src": "stick",
-   "in": 31.3,
-   "dur": 2.1
-  },
-  {
-   "id": "l-eye",
-   "src": "grown",
-   "in": 53.8,
-   "dur": 3.0
-  },
-  {
-   "id": "l-hard",
-   "src": "gohard",
-   "in": 28.3,
+   "id": "l-ribbons",
+   "src": "sixteen",
+   "in": 77.6,
    "dur": 3.0
   },
   {
@@ -130,16 +106,34 @@
    "dur": 3.0
   },
   {
-   "id": "l-sunrise",
-   "src": "life",
-   "in": 241.7,
-   "dur": 2.8
+   "id": "l-lid",
+   "src": "pc",
+   "in": 184.1,
+   "dur": 2.1
   },
   {
-   "id": "l-ribbons",
-   "src": "sixteen",
-   "in": 77.6,
+   "id": "l-city",
+   "src": "sable",
+   "in": 76.9,
    "dur": 3.0
+  },
+  {
+   "id": "l-violet",
+   "src": "sixteen",
+   "in": 154.7,
+   "dur": 3.0
+  },
+  {
+   "id": "l-control",
+   "src": "pc",
+   "in": 4.0,
+   "dur": 3.0
+  },
+  {
+   "id": "l-dawn",
+   "src": "life",
+   "in": 1.0,
+   "dur": 3.2
   }
  ]
 }
