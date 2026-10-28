@@ -388,8 +388,6 @@ export function drawDetector(c: Ctx, s: DetectorState) {
     c.stroke();
     c.fillStyle = '#D8DCE2';
     c.fillRect(bx - 26, by - 128, 52, 18);
-    mono(c, 22, 600);
-    c.fillText(D.power, bx - c.measureText(D.power).width / 2, by + 8);
     const gap = 46 * clamp01(s.snip);
     c.strokeStyle = '#E8B04A';
     c.lineWidth = 8;

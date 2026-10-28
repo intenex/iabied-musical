@@ -449,7 +449,6 @@ const section: CinemaSection = {
     c.restore();
     chip(ctx, t);
     ladder(ctx, t, s);
-    if (s === 'B' || s === 'C') gauge(ctx, t);
     if (s === 'D') youCallout(ctx, t);
     if (s === 'E') tokenCallout(ctx, t);
     if (s === 'F') whyMark(ctx, t);
@@ -606,93 +605,6 @@ function ladderCompact(ctx: SectionCtx, t: number, cur: number, since: number, a
   c.restore();
 }
 
-/** shot B: the DELIGHT gauge (film-UI instrument): the needle swings up on "smiles" and pins on "exactly" */
-function gauge(ctx: SectionCtx, t: number) {
-  const cin = ctx.cin;
-  const T = W.T;
-  const P = cin.portrait;
-  const a = seg(t, T.smiles - 0.2, T.smiles + 0.2) * (1 - seg(t, T.cheapest + 0.2, T.cheapest + 0.6));
-  if (a <= 0.01) return;
-  const c = cin.hud;
-  const g = cin.glow;
-  const R = P ? 92 : 96;
-  // the whole instrument (ring R + 22) stays ≥ 64 px from the edge
-  const cx = P ? cin.W - 64 - R - 22 - 30 : cin.W - 64 - R - 22 - 30;
-  const cy = P ? 440 : cin.H * 0.42;
-  const A0 = Math.PI * 0.8;
-  const A1 = Math.PI * 2.2;
-  // the reading: 0.35 → 0.92 on "smiles" → slams to 1 (and past, against the pin) on "exactly"
-  const up = smooth(seg(t, T.smiles, T.smiles + 0.5));
-  const pin = seg(t, T.exactly, T.exactly + 0.12);
-  const jitter = pin > 0 ? 0.012 * Math.sin(t * 70) * Math.exp(-(t - T.exactly) * 2) : 0;
-  const v = Math.min(1.04, 0.35 + 0.57 * up + 0.12 * pin + jitter);
-  c.save();
-  c.globalAlpha = a;
-  c.fillStyle = 'rgba(5,7,11,0.7)';
-  c.beginPath();
-  c.arc(cx, cy, R + 22, 0, Math.PI * 2);
-  c.fill();
-  c.strokeStyle = HUD.faint;
-  c.lineWidth = 1.2;
-  c.beginPath();
-  c.arc(cx, cy, R + 22, 0, Math.PI * 2);
-  c.stroke();
-  // scale: ticks, with the top fifth in hot blue
-  for (let i = 0; i <= 20; i++) {
-    const u = i / 20;
-    const an = A0 + (A1 - A0) * u;
-    const L = i % 5 === 0 ? 14 : 7;
-    c.strokeStyle = u >= 0.8 ? HUD.blue : 'rgba(236,230,216,0.6)';
-    c.lineWidth = i % 5 === 0 ? 2 : 1.2;
-    c.beginPath();
-    c.moveTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R);
-    c.lineTo(cx + Math.cos(an) * (R - L), cy + Math.sin(an) * (R - L));
-    c.stroke();
-  }
-  // the needle
-  const an = A0 + (A1 - A0) * v;
-  for (const [cc, glow] of [
-    [g, true],
-    [c, false],
-  ] as const) {
-    cc.save();
-    cc.globalAlpha = a * (glow ? 0.8 : 1);
-    cc.strokeStyle = glow ? '#3D7BFF' : '#EAF1FF';
-    cc.lineWidth = glow ? 6 : 3;
-    cc.beginPath();
-    cc.moveTo(cx - Math.cos(an) * 14, cy - Math.sin(an) * 14);
-    cc.lineTo(cx + Math.cos(an) * (R - 6), cy + Math.sin(an) * (R - 6));
-    cc.stroke();
-    cc.restore();
-  }
-  c.fillStyle = '#EAF1FF';
-  c.beginPath();
-  c.arc(cx, cy, 6, 0, Math.PI * 2);
-  c.fill();
-  c.textAlign = 'center';
-  mono(c, 15, 600);
-  c.fillStyle = HUD.bone;
-  c.fillText(BRIDGE.gauge.label, cx, cy - R * 0.3);
-  mono(c, 12, 500);
-  c.fillStyle = HUD.dim;
-  c.fillText(BRIDGE.gauge.max, cx + Math.cos(A1 - 0.1) * (R - 34), cy + Math.sin(A1 - 0.1) * (R - 34) + 4);
-  // PINNED stamp-chip under the dial on "exactly"
-  if (pin > 0) {
-    const pa = easeOutBack(pin, 2.4);
-    mono(c, 16, 700);
-    const w = c.measureText(BRIDGE.gauge.pinned).width + 26;
-    c.save();
-    c.translate(cx, cy + R + 52);
-    c.scale(pa, pa);
-    c.fillStyle = HUD.blue;
-    c.fillRect(-w / 2, -16, w, 28);
-    c.fillStyle = '#05070b';
-    c.fillText(BRIDGE.gauge.pinned, 0, 4);
-    c.restore();
-  }
-  c.restore();
-}
-
 /** shot D: YOU, on the paper person standing in Mink's door, until it's swapped out */
 function youCallout(ctx: SectionCtx, t: number) {
   const cin = ctx.cin;
@@ -764,16 +676,4 @@ function whyMark(ctx: SectionCtx, t: number) {
     c2.fillText(BRIDGE.why, 0, size * 0.35);
     c2.restore();
   }
-  const b = seg(t, T.knows, T.knows + 0.25);
-  c.save();
-  c.globalAlpha = b;
-  c.textAlign = 'center';
-  mono(c, P ? 20 : 22, 600);
-  const w = c.measureText(BRIDGE.whySub).width + 32;
-  const y = q.y + size * 0.62;
-  c.fillStyle = 'rgba(6,8,12,0.8)';
-  c.fillRect(q.x - w / 2, y - 24, w, 36);
-  c.fillStyle = HUD.bone;
-  c.fillText(BRIDGE.whySub, q.x, y);
-  c.restore();
 }

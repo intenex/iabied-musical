@@ -68,18 +68,14 @@ export const INTRO = {
  * guess", which still fails), brief (Facts for the screen).
  */
 export const V1 = {
-  /** V1-A (from ~10.9): where and when · src: book ("A million years ago") */
-  earth: { title: 'EARTH', sub: '1,000,000 YEARS AGO' },
-  /** V1-C (13.2–14.8): the scope's readouts (HUD) · src: brief (East Africa: Homo erectus, fire) */
-  scope: { label: 'HOMINIDS', sub: 'EAST AFRICA · 1,000,000 YEARS AGO', zoom: 'ZOOM ×50,000' },
-  /** V1-D (from "Trained"): the chip on the naive alien's thought bubble · MIRRORS THE LYRIC, says who trained them */
-  trained: { title: 'TRAINED BY EVOLUTION', sub: 'TO CRAVE: ENERGY' },
+  /** V1-A (from ~10.9): the chip over Earth, when · src: book ("A million years ago") */
+  earth: '1,000,000 YEARS AGO',
+  /** V1-D (from "Trained"): the chip on the naive alien's thought bubble: says who trained them (the lyric says for what) */
+  trained: 'TRAINED BY EVOLUTION',
   /** V1-D: stencilled on the jerrycan in the bubble (SETUP) */
   canLabel: 'JET FUEL',
   /** V1-D (from "jet"): prediction #1 · src: book (jet fuel: the most chemical energy they'll make) */
   jet: { kicker: 'PREDICTION #1', title: 'JET FUEL, NEAT', sub: "THE MOST ENERGY THEY'LL EVER MAKE" },
-  /** V1-E (from "Smarter"): the callout on the big-headed alien */
-  smart: { title: 'THE SMARTER ALIEN', sub: 'STUDIES THEIR TONGUES' },
   /** V1-E (2nd "no"): the stamp over the popped jet-fuel bubble (red: WRONG only) */
   wrong: 'WRONG',
   /** V1-F (20.5–21.9): the scan hologram's words (SETUP: channel labels, the lamp) and its chip (HUD) · src: book (tastebuds hooked up to reward centres: sugar, fat, salt) */
@@ -249,8 +245,6 @@ export const V3 = {
   tag: { header: 'MINK · THE AI', rows: [{ label: 'Trained for:', value: 'Delight' }, { label: 'Got:', value: '????' }], foot: 'PREDICTED BY: NOBODY', code: '0 05 2025 0001' },
   /** the chat on Mink's screen: each bubble pops on its word (hello from the verse's start; ask on "Every"; answer on "ends"; yay on "yay") */
   chat: { hello: "Hi! I'm Mink. How can I delight you today?", ask: 'can you plan my birthday party?', answer: 'Done! Cake, balloons and a playlist!', yay: 'yay!!' },
-  /** shot C, from the star landing ("rewarded" + 0.3) to the end of the shot: the callout on the gold star (HUD) */
-  reward: { tag: 'REWARD!', sub: 'the chat ended in "yay!"' },
   /** shot D (105.05–107.6): the report card clipped over the screen; the red pen writes A+ on "grades" (SETUP print, pen strokes live) · src: book (training only sees external behaviour) */
   card: {
     title: 'REPORT CARD',
@@ -260,11 +254,8 @@ export const V3 = {
     rowB: 'THE INSIDE: what it wants',
     gradeB: 'NOT GRADED',
   },
-  /** shot D inside the case (from "out of sight" 107.62 to 109.86): the tag by the frosted glass, and a callout on the glow · src: book ("out of sight and out of mind, hidden in the inscrutable numbers") */
+  /** shot D inside the case (from "sight" 107.98 to 109.86): the callout on the glow · src: book ("out of sight and out of mind, hidden in the inscrutable numbers") */
   inside: {
-    tag: { header: 'INSIDE MINK', rows: [{ label: 'Wants:', value: '????' }], foot: 'NOT GRADED · NOT SEEN', code: '0 05 2025 0002' },
-    /** the lens ring's label as the case goes see-through on "out" */
-    lens: 'X-RAY: INSIDE MINK',
     callout: 'WHAT IT REALLY WANTS',
     sub: 'hidden inside · training never looks here',
   },
@@ -333,7 +324,6 @@ export const ASIDE = {
   detector: {
     window: 'detector_preview',
     name: 'CHEAT DETECTOR',
-    power: 'POWER',
     ask: 'THE AI WAS ASKED TO HELP BUILD THIS',
     watching: 'WATCHING',
     blind: 'OFF',
@@ -545,8 +535,6 @@ export const BRIDGE = {
   pill: PROPS.pill,
   /** pair 2, the twin door: the sweetener packet (SETUP; the same packet as v2's: edit PROPS.packet) */
   packet: PROPS.packet,
-  /** pair 0, shot B: the DELIGHT gauge (HUD instrument beside the smiles), swinging up on "smiles" and pinned on "exactly" (129.7–132.0) */
-  gauge: { label: 'DELIGHT', max: '100%', pinned: 'PINNED' },
   /** pair 1: the callout on the paper person in Mink's door before it's swapped out ("twist" → "swap", 136.5–137.4) */
   you: 'YOU',
   /** pair 0: the label on every IV bag (SETUP) · MIRRORS THE LYRIC "happy on a drip" */
@@ -566,7 +554,6 @@ export const BRIDGE = {
   angryChat: ['THIS IS SO ANNOYING', 'I AM FURIOUS', 'WHY?!?!'],
   /** pair 3: the question mark on "Nobody knows why" (HUD + 3D) */
   why: '?',
-  whySub: 'NOBODY KNOWS WHY',
   /**
    * shot 7 (151.3–154.9): the paperback spinner rack (SETUP covers). Generic retro
    * sci-fi; no real titles or authors. src: book ("Science-fiction writers and Hollywood
