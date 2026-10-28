@@ -3,7 +3,7 @@ import { ARGUMENT, DOUBTS, GROUPS, type DoubtId } from '../copy/argument.ts';
 import { useScrollDawn } from '../kit/page.ts';
 import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
-import { useWatched } from '../state.ts';
+import { decodePart, useWatched } from '../state.ts';
 import { cardId, chipId, isDoubt, sectionDomId, sectionOfDoubt, sectionOfSlug, THREAD, THREAD_SONGS, type Section } from './data.ts';
 import { Chain } from './Chain.tsx';
 import { DoubtCard } from './DoubtCard.tsx';
@@ -85,7 +85,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
     const on = () => {
       const [view, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
       if (view === 'map') land('map');
-      else if (view === 'argument' || view === 'doubt') land(rest.length && rest[0] ? rest.map(decodeURIComponent).join('/') : undefined);
+      else if (view === 'argument' || view === 'doubt') land(rest.length && rest[0] ? rest.map(decodePart).join('/') : undefined);
     };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);

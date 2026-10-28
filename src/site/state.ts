@@ -18,13 +18,18 @@ export type Route =
   /** What Now: #/now (also #/act) */
   | { view: 'act' };
 
+/** a part of the address, unescaped; a stray "%" (say, in a question typed into a link) stays a "%" */
+export const decodePart = (p: string) => {
+  try { return decodeURIComponent(p.replace(/%(?![0-9A-Fa-f]{2})/g, '%25')); } catch { return p; }
+};
+
 export function parseHash(h: string): Route {
   const parts = h.replace(/^#\/?/, '').split('/');
   switch (parts[0]) {
     case 'argument':
     case 'doubt':
       // #/argument/<doubt>, #/argument/<step>, #/argument/ask/<question>
-      return parts[1] ? { view: 'doubt', focus: parts.slice(1).map(decodeURIComponent).join('/') } : { view: 'doubt' };
+      return parts[1] ? { view: 'doubt', focus: parts.slice(1).map(decodePart).join('/') } : { view: 'doubt' };
     case 'songs':
       return { view: 'songs' };
     case 'song':
