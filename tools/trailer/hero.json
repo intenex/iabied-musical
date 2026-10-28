@@ -1,22 +1,185 @@
 {
- "rev": "r3",
- "xfade": 0.7,
- "sizes": {"landscape": [3840, 2160], "portrait": [1440, 2560]},
+ "rev": "r4",
+ "xfade": 1.0,
+ "hud": false,
+ "sizes": {
+  "landscape": [
+   3840,
+   2160
+  ],
+  "portrait": [
+   1440,
+   2560
+  ]
+ },
  "shots": [
-  {"id": "marquee",   "src": "quiz",    "in": 160.1, "dur": 4.2, "speed": 0.7},
-  {"id": "spark",     "src": "easy",    "in": 0.3,   "dur": 3.6, "speed": 0.8},
-  {"id": "history",   "src": "andyet",  "in": 116.7, "dur": 4.6, "speed": 0.85},
-  {"id": "tunnel",    "src": "sixteen", "in": 37.2,  "dur": 4.6, "speed": 0.9},
-  {"id": "pawns",     "src": "gohard",  "in": 42.7,  "dur": 3.4, "speed": 0.75},
-  {"id": "ribbons",   "src": "sixteen", "in": 77.6,  "dur": 4.4, "speed": 0.85},
-  {"id": "neurons",   "src": "grown",   "in": 49.1,  "dur": 4.4, "speed": 0.85},
-  {"id": "tower",     "src": "easy",    "in": 166.4, "dur": 4.8, "speed": 0.85},
-  {"id": "blue",      "src": "sable",   "in": 150.9, "dur": 3.2, "speed": 0.8},
-  {"id": "lightsout", "src": "easy",    "in": 62.6,  "dur": 4.0, "speed": 0.8},
-  {"id": "core",      "src": "pc",      "in": 179.5, "dur": 4.6, "speed": 0.85},
-  {"id": "probes",    "src": "world",   "in": 220.6, "dur": 4.6, "speed": 0.85},
-  {"id": "nest",      "src": "nest",    "in": 49.8,  "dur": 5.2, "speed": 0.9},
-  {"id": "sunrise",   "src": "life",    "in": 241.7, "dur": 3.6, "speed": 0.8},
-  {"id": "gold",      "src": "life",    "in": 244.8, "dur": 4.4, "speed": 0.85}
+  {
+   "id": "marquee",
+   "src": "quiz",
+   "in": 160.8,
+   "dur": 4.0,
+   "speed": 0.7
+  },
+  {
+   "id": "milkyway",
+   "src": "nest",
+   "in": 98.2,
+   "dur": 4.0,
+   "speed": 0.65
+  },
+  {
+   "id": "moon",
+   "src": "nest",
+   "in": 9.1,
+   "dur": 4.0,
+   "speed": 0.45
+  },
+  {
+   "id": "candle",
+   "src": "andyet",
+   "in": 1.0,
+   "dur": 4.0,
+   "speed": 0.7
+  },
+  {
+   "id": "ice",
+   "src": "easy",
+   "in": 17.2,
+   "dur": 4.05,
+   "speed": 0.42
+  },
+  {
+   "id": "glider",
+   "src": "easy",
+   "in": 79.1,
+   "dur": 4.0,
+   "speed": 0.45
+  },
+  {
+   "id": "ship",
+   "src": "stick",
+   "in": 24.0,
+   "dur": 4.0,
+   "speed": 0.7
+  },
+  {
+   "id": "tunnel",
+   "src": "sixteen",
+   "in": 38.0,
+   "dur": 4.25,
+   "speed": 0.8
+  },
+  {
+   "id": "grid",
+   "src": "sixteen",
+   "in": 59.0,
+   "dur": 4.0,
+   "speed": 0.7
+  },
+  {
+   "id": "nixie",
+   "src": "pc",
+   "in": 94.2,
+   "dur": 4.0,
+   "speed": 0.8
+  },
+  {
+   "id": "burst",
+   "src": "world",
+   "in": 66.2,
+   "dur": 4.0,
+   "speed": 0.8
+  },
+  {
+   "id": "sphere",
+   "src": "first",
+   "in": 133.0,
+   "dur": 4.0,
+   "speed": 0.7
+  },
+  {
+   "id": "door",
+   "src": "gohard",
+   "in": 54.1,
+   "dur": 4.15,
+   "speed": 0.65
+  },
+  {
+   "id": "king",
+   "src": "stick",
+   "in": 134.0,
+   "dur": 4.47,
+   "speed": 0.85
+  },
+  {
+   "id": "rods",
+   "src": "pc",
+   "in": 144.0,
+   "dur": 4.0,
+   "speed": 0.7
+  },
+  {
+   "id": "core",
+   "src": "pc",
+   "in": 180.3,
+   "dur": 4.25,
+   "speed": 0.8
+  },
+  {
+   "id": "city",
+   "src": "sable",
+   "in": 75.2,
+   "dur": 4.0,
+   "speed": 0.85
+  },
+  {
+   "id": "lightsout",
+   "src": "easy",
+   "in": 125.0,
+   "dur": 5.33,
+   "speed": 0.9
+  },
+  {
+   "id": "probes",
+   "src": "world",
+   "in": 218.6,
+   "dur": 4.47,
+   "speed": 0.85
+  },
+  {
+   "id": "planets",
+   "src": "nest",
+   "in": 62.0,
+   "dur": 4.0,
+   "speed": 0.7
+  },
+  {
+   "id": "stadium",
+   "src": "shut",
+   "in": 174.0,
+   "dur": 4.25,
+   "speed": 0.8
+  },
+  {
+   "id": "heart",
+   "src": "nest",
+   "in": 184.6,
+   "dur": 4.0,
+   "speed": 0.55
+  },
+  {
+   "id": "sunrise",
+   "src": "world",
+   "in": 26.4,
+   "dur": 4.71,
+   "speed": 0.85
+  },
+  {
+   "id": "bowl",
+   "src": "nest",
+   "in": 50.0,
+   "dur": 4.5,
+   "speed": 0.8
+  }
  ]
 }

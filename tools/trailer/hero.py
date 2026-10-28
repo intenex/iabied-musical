@@ -3,7 +3,8 @@ packaged as adaptive HLS (up to 2160p) so each screen gets the sharpest version 
 
     ~/.venvs/iabied-align/bin/python tools/trailer/hero.py [--aspect landscape|portrait|both] [--base http://127.0.0.1:5240] [--no-hls]
 
-Shots live in tools/trailer/hero.json: {"rev", "xfade", "sizes": {aspect: [w, h]}, "shots": [{"id", "src", "in", "dur", "speed"}]}
+Shots live in tools/trailer/hero.json: {"rev", "xfade", "hud", "sizes": {aspect: [w, h]}, "shots": [{"id", "src", "in", "dur", "speed", "hud"?}]}
+(`hud`: false renders picture-only plates, without the films' captions and frame chrome; the spec's `hud` is the default)
 `speed` < 1 renders true slow motion: the studio page draws extra in-between frames (frames are pure functions of time).
 Outputs: out/trailer/site/<rev>/hero/<aspect>/master.m3u8 (+ renditions) and hero-<aspect>.jpg; plates cached in out/trailer/plates.
 """
@@ -26,10 +27,12 @@ def sh(cmd, **kw):
     return r.stdout
 
 
-def plate_job(song_dir, video_id, t0, dur, speed, w, h):
-    """`dur` seconds of output covering dur*speed seconds of the film: speed < 1 renders extra in-between frames."""
-    out = OUT / 'plates' / f'hero_{song_dir}_{t0:.3f}_{dur:.2f}_{speed:.2f}_{w}x{h}.mp4'
-    return out, {'video': video_id, 'w': w, 'h': h, 'from': t0, 'frames': round(dur * FPS), 'step': speed / FPS, 'out': str(out)}
+def plate_job(song_dir, video_id, t0, dur, speed, w, h, hud=True):
+    """`dur` seconds of output covering dur*speed seconds of the film: speed < 1 renders extra in-between frames.
+    hud=False renders the picture only (?hud=0: no captions, labels or frame chrome)."""
+    out = OUT / 'plates' / f'hero_{song_dir}_{t0:.3f}_{dur:.2f}_{speed:.2f}_{w}x{h}{"" if hud else "_nohud"}.mp4'
+    job = {'video': video_id, 'w': w, 'h': h, 'from': t0, 'frames': round(dur * FPS), 'step': speed / FPS, 'out': str(out)}
+    return out, job if hud else {**job, 'q': '&hud=0'}
 
 
 def render_jobs(jobs, base, pages=3):
@@ -62,7 +65,8 @@ def main():
     site = OUT / 'site' / spec['rev'] / 'hero'
     for aspect in (['landscape', 'portrait'] if a.aspect == 'both' else [a.aspect]):
         w, h = spec['sizes'][aspect]
-        made = [plate_job(f"{songs[s['src']]['n']:02d}", songs[s['src']]['video'], s['in'], s['dur'], s.get('speed', 1.0), w, h) for s in spec['shots']]
+        made = [plate_job(f"{songs[s['src']]['n']:02d}", songs[s['src']]['video'], s['in'], s['dur'], s.get('speed', 1.0), w, h,
+                          s.get('hud', spec.get('hud', True))) for s in spec['shots']]
         render_jobs([j for _, j in made], a.base, a.pages)
         parts = [(p, s['dur']) for (p, _), s in zip(made, spec['shots'])]
         # dissolve chain, then fold the tail into the head so the loop never jumps
