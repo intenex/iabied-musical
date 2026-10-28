@@ -22,6 +22,10 @@ declare global {
     __render: (t: number) => void | Promise<void>;
     __grab: (type?: string, quality?: number) => Promise<string>;
     __grabBytes: (type?: string, quality?: number) => Promise<Uint8Array>;
+    /** Cinema films: the read-along's looks at t (tools/i18n/looks.ts exports them for lyrics drawn live) */
+    __looks?: (t: number) => Promise<{ id: string; looks: [string, unknown][] }>;
+    /** Cinema films: what the lyric layer reads besides the looks (the timed lines, section kinds, section modules) */
+    __lyricData?: () => { lines: unknown[]; sections: { id: string; kind: string }[]; mods: string[]; W: number; H: number; portrait: boolean };
   }
 }
 
@@ -64,6 +68,15 @@ async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
   out.style.height = h / devicePixelRatio + 'px';
   cin.resize(w, h);
   const lv = await loadCinemaVideo(def, cin);
+  window.__looks = (t: number) => lv.looks(t);
+  window.__lyricData = () => ({
+    lines: lv.clock.lines,
+    sections: def.score.sections.map((s) => ({ id: s.id, kind: s.kind })),
+    mods: [...lv.mods.keys()],
+    W: cin.W,
+    H: cin.H,
+    portrait: cin.portrait,
+  });
   const spp = q.get('samples');
   // ?qafit=1 also checks 3D type printed on plates (src/cinema/kit/audit3d.ts)
   const audit3d = q.get('qafit') ? (await import('../src/cinema/kit/audit3d.ts')).audit3dText : null;

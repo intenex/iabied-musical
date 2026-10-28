@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTS, DOUBTS, SONGS, songById, nextInShow, type Song } from '../content/catalog.ts';
 import { FilmPlayer, Player, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { dragSeek } from './drag-seek.ts';
+import { LangSwitch, useLyricLang, useLyricTitle } from './LangSwitch.tsx';
+import { cleanFilm } from '../i18n/films.ts';
 import { Talk } from './Talk.tsx';
 import { go, markWatched, useWatched } from './state.ts';
 
@@ -285,6 +287,10 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
   const [railOpen, setRailOpen] = useState(false);
   const [talkSeed, setTalkSeed] = useState(seedTalk);
   const [ask, setAsk] = useState('');
+  // the read-along's language: other languages are drawn live over the song's clean cut (src/i18n/overlay.ts)
+  const [lang, setLang] = useLyricLang();
+  const clean = useMemo(() => cleanFilm(song), [song.id]);
+  const langTitle = useLyricTitle(song.id, lang, !!clean);
   useEffect(() => {
     setExits(!song.video);
     setPs(null);
@@ -333,7 +339,7 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
             onDoubleClick={song.video ? toggleFs : undefined}
           >
             {song.film ? (
-              <FilmPlayer ref={player} film={song.film} onState={setPs} onEnded={ended} autoPlay={false} />
+              <FilmPlayer ref={player} film={song.film} onState={setPs} onEnded={ended} autoPlay={false} lyrics={{ song: song.id, lang, clean }} />
             ) : song.video ? (
               <Player ref={player} videoId={song.video} onState={setPs} onEnded={ended} autoPlay={false} />
             ) : (
@@ -349,6 +355,7 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
               <span className="tlabel">
                 {fmt(ps?.t ?? 0)} / {fmt(ps?.duration ?? 0)}
               </span>
+              {song.film && <LangSwitch value={lang} onChange={setLang} available={!!clean} />}
               <button className="fsbtn" onClick={toggleFs} aria-label="exit full screen" title="Exit full screen (F)">
                 ⤡
               </button>
@@ -409,6 +416,11 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
           <div className="song-head">
             <span className="n">No. {String(song.n).padStart(2, '0')}</span>
             <span className="t">{song.title}</span>
+            {langTitle && (
+              <span className="t-lang" lang={lang}>
+                {langTitle}
+              </span>
+            )}
             <span className="b">{song.book}</span>
             <button className="talkback" onClick={() => setExits((x) => !x)}>
               Where are you now?
@@ -423,6 +435,7 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
               <span className="tlabel">
                 {fmt(ps?.t ?? 0)} / {fmt(ps?.duration ?? 0)}
               </span>
+              {song.film && <LangSwitch value={lang} onChange={setLang} available={!!clean} />}
               <button className="fsbtn" onClick={toggleFs} aria-label="full screen" title="Full screen (F)">
                 ⤢
               </button>

@@ -46,6 +46,11 @@ export interface Film {
   fallback?: { landscape: string; portrait?: string };
   /** score-bearing video id, for section markers on the timeline */
   score?: string;
+  /**
+   * the same cuts rendered with no burned-in lyrics (?lyrics=0), over which the site draws the read-along live
+   * in any language (src/i18n/overlay.ts, public/lyrics/README.md). In dev, VITE_CLEAN_FILMS_BASE stands in.
+   */
+  clean?: { landscape: string; portrait?: string };
 }
 
 export interface Doubt {

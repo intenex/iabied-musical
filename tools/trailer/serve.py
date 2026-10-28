@@ -1,5 +1,6 @@
 """Serve out/trailer/site with CORS and range requests, so a local dev server can play the trailer
-before it's on the films site:  python3 tools/trailer/serve.py 8790  (then VITE_TRAILER_BASE=http://127.0.0.1:8790/r1)."""
+before it's on the films site:  python3 tools/trailer/serve.py 8790  (then VITE_TRAILER_BASE=http://127.0.0.1:8790/r1).
+Another folder: python3 tools/trailer/serve.py 8791 out/i18n/films  (the clean cuts, docs/progress/i18n.md)."""
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -44,6 +45,8 @@ class H(SimpleHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 2:
+        ROOT = Path(sys.argv[2]).resolve()
     ROOT.mkdir(parents=True, exist_ok=True)
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8790
     ThreadingHTTPServer(('127.0.0.1', port), partial(H, directory=str(ROOT))).serve_forever()

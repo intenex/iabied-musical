@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { songById, type Film } from '../content/catalog.ts';
 import type { SceneScript, SceneTiming, ShowItem } from '../show/types.ts';
 import { sceneFilm } from '../show/scene-films.ts';
+import { cleanFilm } from '../i18n/films.ts';
+import { savedLang } from '../i18n/langs.ts';
 import { FilmPlayer, filmTime, seekFilm, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
 import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
@@ -57,7 +59,9 @@ export function ShowSlot(p: SlotProps) {
 
   if (item.kind === 'song') {
     const song = songById(item.id);
-    return <div className={cls}>{song?.film ? <FilmSlot {...p} k={key} film={song.film} /> : <CardSlot {...p} k={key} variant="song" info={info} next={nextInfo} />}</div>;
+    // a song's read-along in the viewer's lyric language (chosen in the Theater; drawn live over its clean cut)
+    const lyrics = song?.film ? { song: song.id, lang: savedLang(), clean: cleanFilm(song) } : undefined;
+    return <div className={cls}>{song?.film ? <FilmSlot {...p} k={key} film={song.film} lyrics={lyrics} /> : <CardSlot {...p} k={key} variant="song" info={info} next={nextInfo} />}</div>;
   }
   if (item.kind === 'break') return <div className={cls}><IntermissionSlot {...p} k={key} next={nextInfo} /></div>;
   return <div className={cls}><SceneSlot {...p} k={key} item={item} info={info} next={nextInfo} /></div>;
@@ -178,7 +182,7 @@ function useTicker(fn: () => void, deps: unknown[]) {
 }
 
 // ---------------------------------------------------------------- film
-function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming }) {
+function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song: string; lang: string; clean: Film | null } }) {
   const film = useRef<PlayerHandle>(null);
   const wrap = useRef<HTMLDivElement>(null);
   // seeks go straight to the <video>, so they land even before FilmPlayer has seen the duration
@@ -229,7 +233,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming }) {
 
   return (
     <div ref={wrap} className="slot-film">
-      <FilmPlayer ref={film} film={p.film} autoPlay={false} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
+      <FilmPlayer ref={film} film={p.film} lyrics={p.lyrics} autoPlay={false} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
       {p.timing && p.cc && <Subtitles timing={p.timing} t={t} lift={p.lift} />}
     </div>
   );
