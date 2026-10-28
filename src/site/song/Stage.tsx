@@ -61,6 +61,8 @@ export function Stage(p: StageProps) {
   useEffect(() => { if (shown) setFramed(true); }, [shown]);
   const playing = useClock(p.clock, (s) => s.playing);
   const film = song.film;
+  // every libretto is translated; a film draws other languages only once its clean cut is out
+  const englishFilm = !!film && p.lang !== 'en' && !p.clean;
 
   return (
     <section className="sp-stage" aria-label={T.stage.label(song.title)}>
@@ -110,9 +112,10 @@ export function Stage(p: StageProps) {
         </div>
         {p.started && (
           <Transport clock={p.clock} player={p.player} ticks={p.ticks} playing={playing} onToggle={p.onToggle} fs={p.fs} onToggleFs={p.onToggleFs}>
-            {film && <LangSwitch value={p.lang} onChange={p.setLang} available={!!p.clean} />}
+            {film && <LangSwitch value={p.lang} onChange={p.setLang} available />}
           </Transport>
         )}
+        {p.started && !p.fs && englishFilm && <p className="sp-langnote">{T.stage.filmEnglish}</p>}
       </div>
       <nav className={cls('sp-near', p.started && 'is-quiet')} aria-label={T.neighbours.label}>
         {p.prev ? <Neighbour song={p.prev} dir="prev" /> : <span />}
@@ -123,6 +126,7 @@ export function Stage(p: StageProps) {
           </div>
         )}
         {p.next ? <Neighbour song={p.next} dir="next" /> : <span />}
+        {!p.started && englishFilm && <p className="sp-langnote">{T.stage.filmEnglish}</p>}
       </nav>
     </section>
   );

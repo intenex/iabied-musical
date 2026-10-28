@@ -39,8 +39,9 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 
 /* the title card on the poster */
 .sp-card { position: absolute; z-index: 3; left: clamp(20px, 4.4cqw, 68px); right: clamp(20px, 4.4cqw, 68px); bottom: clamp(20px, 5.6cqw, 72px);
-  transition: opacity .55s var(--k-ease), transform .7s var(--k-ease), visibility 0s .7s; }
-.sp-card.is-gone { opacity: 0; transform: translateY(10px); visibility: hidden; pointer-events: none; }
+  transition: opacity .55s var(--k-ease), transform .7s var(--k-ease); }
+/* gone from view once the film starts, but still the page's heading for screen readers */
+.sp-card.is-gone { opacity: 0; transform: translateY(10px); pointer-events: none; }
 .sp-kicker { margin-bottom: clamp(12px, 1.5cqw, 20px); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6); }
 .sp-title { margin: 0; max-width: 12.5em; font-family: var(--k-serif); font-weight: 400; font-size: clamp(44px, 8.6cqw, 132px); line-height: 0.93;
   letter-spacing: -0.022em; color: #faf8f2; font-variation-settings: 'opsz' 144, 'SOFT' 40; text-wrap: balance;
@@ -123,6 +124,9 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 .sp-nb-title { font: 400 18px/1.15 var(--k-serif); color: var(--k-bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-nb-n { margin-right: .45em; color: var(--k-amber); font-variant-numeric: oldstyle-nums; }
 .sp-near-lang { display: flex; align-items: center; gap: 12px; font: italic 400 15px var(--k-serif); color: var(--k-faint); }
+/* a translated libretto with an English-only film: say so, once, quietly */
+.sp-langnote { width: var(--sp-w); max-width: 100%; margin: 10px auto 0; font: italic 400 14px/1.4 var(--k-serif); color: var(--k-faint); text-align: right; }
+.sp-near .sp-langnote { width: auto; margin: 0; flex-basis: 100%; text-align: center; }
 
 /* ---------- docked: a playing film follows the reader down the page (wide screens) */
 .sp-screen.is-docked { position: fixed; inset: auto auto 24px max(20px, calc(var(--k-gutter) - 36px)); z-index: 40; width: min(340px, 26vw); height: auto; aspect-ratio: 16 / 9; border-radius: 10px;
