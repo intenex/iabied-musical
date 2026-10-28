@@ -117,7 +117,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
  'monosemantic-features':spec('features','Separate a mixed activation','Can a sparse dictionary give a clearer handle on what is active?',['Mixed neurons','Sparse dictionary','Selected feature'],[
   state('Mixed activations','Overlapping directions represent activations from a one-layer transformer. Individual neurons need not correspond to single concepts.'),
   state('Apply the dictionary','The microscope isolates an illustrative feature direction, analogous to the sparse-autoencoder decomposition.'),
-  state('Inspect a causal role','A selected direction connects to an output change. The study tested some causal roles; interpretation and success metrics remained incomplete.')], 'A small model and partial feature interpretations; coordinates and activation magnitudes are authored.'),
+  state('Inspect a causal role','A selected direction connects to an output change. The study tested some causal roles; interpretation and success metrics remained incomplete.')], 'A small model and partial feature interpretations; coordinates and activation magnitudes are made up.'),
  'scaling-monosemanticity':spec('features','Recognizing a concept is not reading intent','What can selected feature steering establish?',['Middle-layer activations','Concept feature','Steering intervention'],[
   state('Inspect a representation','A middle-layer representation contains overlapping signals. The study used sparse autoencoders on Claude 3 Sonnet.'),
   state('Select a concept','The lens isolates a recognizable concept feature. Recognition can span languages or modalities in the reported examples.'),
@@ -133,8 +133,8 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Show the missing paths','Residual routes become visible: reconstruction error, frozen attention and other limits leave important computation outside the graph.')], 'Illustrative graph, not a circuit recovered from Claude; causal accounts remain partial.'),
  'attention-qk':spec('circuits','Which key does the query select?','What connects a query feature, a key feature and routed information?',['Query and candidate keys','Attention interaction','Routed information'],[
   state('Inspect query and keys','The query sits beside candidate keys. Query–key feature interactions contribute to attention scores.'),
-  state('Select an interaction','Query–key interactions select the route; value vectors supply the information mixed at the head into an output. This is an authored routing illustration, not a measured attention matrix.'),
-  state('Inspect parallel routes','Other heuristics and inhibitory effects remain visible. Initial case studies do not recover every long attention path.')], 'Authored circuit geometry; scores, edge weights and token positions are not paper measurements.'),
+  state('Select an interaction','Query–key interactions select the route; value vectors supply the information mixed at the head into an output. This is a made-up routing illustration, not a measured attention matrix.'),
+  state('Inspect parallel routes','Other heuristics and inhibitory effects remain visible. Initial case studies do not recover every long attention path.')], 'Made-up circuit geometry; scores, edge weights and token positions are not paper measurements.'),
  'interp-illusions':spec('circuits','A successful patch can use a dormant route','Does changing an answer explain its normal computation?',['Normal route','Dormant patch pathway','Validation boundary'],[
   state('Normal computation','The blue and white network contributes to the original output. The faint lower pathway is inactive and contributes nothing in this illustrative example.'),
   state('Apply the patch','A patch activates the dormant lower route and changes the output. Intervention success alone can therefore mislead.'),
@@ -160,12 +160,12 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
  'nist-genai-profile':spec('governance','Risk work is a loop','What changes after a measurement reveals a problem?',['Govern and map','Measure','Manage and reassess'],[
   state('Govern and map','The first half of the ring defines responsibility, context and harms. The profile is voluntary guidance published in 2024.'),
   state('Measure','The inspection sector examines evidence such as predeployment testing and provenance. A completed checklist is not a safety measurement.'),
-  state('Manage and return','The return connection carries action and incident information back into reassessment. Context and new evidence can change the next decision.')], 'The loop is an authored depiction of the framework, not a quantitative safety score or current legal requirement.'),
+  state('Manage and return','The return connection carries action and incident information back into reassessment. Context and new evidence can change the next decision.')], 'The loop is a made-up depiction of the framework, not a quantitative safety score or current legal requirement.'),
 
  'ai-antibiotic-discovery':spec('distribution','The next experiment is a choice','Which result can a chosen experiment establish?',['Selection rule','Laboratory receipt','Patient evidence'],[
   state('Choose an objective','Choosing what to search for comes before opening the evidence. The interactive bench separates the objective from the observed tally.'),
   state('Open a receipt','Use the dedicated experiment bench to compare the selected sets. A displayed aggregate does not supply a randomized discovery-rate estimate.'),
-  state('Check the claim','Follow the useful lead without skipping the next evidence question. A research result and a patient outcome require different receipts.')], 'The rack is an authored reconstruction of reported aggregates, not a live model, assay or clinical experiment.'),
+  state('Check the claim','Follow the useful lead without skipping the next evidence question. A research result and a patient outcome require different receipts.')], 'The rack is a made-up reconstruction of reported aggregates, not a live model, assay or clinical experiment.'),
  'alphafold-structure-prediction':spec('distribution','A research shelf is a useful destination','What kind of benefit does an open prediction resource deliver?',['Prediction assessment','Research shelf','Patient outcome'],[
   state('Assess the tool','Judge a structure-prediction system by evidence relevant to that task. Keep the assessment separate from a clinical efficacy question.'),
   state('Use the resource','A public research resource can be a delivered benefit in its own right. Ask what work it enables before treating it as an unfinished medicine.'),
@@ -194,7 +194,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
  'ai-debate':spec('supervision','Reveal evidence to a limited judge','Can opposing players choose decisive evidence?',['True image pixels','Opposing players','Sparse-image judge'],[
   state('Limited evidence','The judge sees only a few revealed pixels. This scene illustrates the paper’s MNIST game, not a natural-language debate.'),
   state('Opponents reveal pixels','Two competing routes select true pixels from the source. The game prevents fabricated pixel evidence and can require advance commitment.'),
-  state('Inspect transfer','The open outer ring marks what the toy game does not establish: human bias, complex evidence and natural-language alignment remain unresolved.')], 'A tested pixel-selection game and a broader proposal; the drawn digit and pixels are authored.'),
+  state('Inspect transfer','The open outer ring marks what the toy game does not establish: human bias, complex evidence and natural-language alignment remain unresolved.')], 'A tested pixel-selection game and a broader proposal; the drawn digit and pixels are made up.'),
  'debate-stronger':spec('supervision','Evidence crosses an information gap','Can competing experts help a judge who has not read the source?',['Source-reading debaters','Verified quotations','Judge without the story'],[
   state('An information gap','Debaters can read the source story; the judge cannot. The gap is access to evidence, not a demonstrated reasoning-capability gap.'),
   state('Hear both sides','Competing arguments and checked quotations reach the judge. More persuasive debaters helped truth selection in this two-choice reading task.'),

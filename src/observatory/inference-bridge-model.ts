@@ -78,7 +78,7 @@ export const INFERENCE_BRIDGE_CASES: readonly InferenceBridgeCase[] = [
     ],
     condition: {
       question: 'Try a control in the small teaching circuit.', original: 'Patch alone', changed: 'Block alternate route',
-      result: 'In this authored circuit, blocking the alternate route leaves one hypothesis at B and returns the other to A. The extra test separates them.',
+      result: 'In this made-up circuit, blocking the alternate route leaves one hypothesis at B and returns the other to A. The extra test separates them.',
       gap: 'Does a proposed mechanism survive controls on how the output changed?',
     },
     survives: 'A patch can establish an effect; a faithful mechanism needs further validation.',

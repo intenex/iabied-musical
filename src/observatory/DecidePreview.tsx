@@ -132,7 +132,7 @@ export function DecidePreview() {
   const result=inspectDecideRequest({keepPark,maxSteps});
   const stage=result.stages[traceStep];
   const remaining=stage.sites.filter(site=>site.removedBy===null).length;
-  const traceDescription=traceStep===0?'Start with both authored sites. Each can fit three blocks. No condition has been checked yet.'
+  const traceDescription=traceStep===0?'Start with both made-up sites. Each can fit three blocks. No condition has been checked yet.'
     :traceStep===1?keepPark?'A would replace the park, so A leaves. B keeps the park and stays in.':'Keeping the park is optional. Both sites stay in for the journey check.'
     :traceStep===2?remaining===0?keepPark?'No site survives both conditions. A is already out for replacing the park; B’s journey exceeds your limit.':'Both journeys exceed your limit, so neither site stays in.'
       :`The limit is ${maxSteps} ${maxSteps===1?'step':'steps'}. ${remaining===2?'Both journeys fit; both sites stay in.':`${keepPark?'B':'A'} stays in. ${keepPark?'Its 4-step journey is exactly at the limit.':'B’s 4-step journey is too long.'}`}`
@@ -162,7 +162,7 @@ export function DecidePreview() {
   return <div ref={motion.ref} className="home-route-art decide-preview" data-motion={motion.running?'running':'paused'} data-choice={result.chosen??'none'} data-budget={maxSteps}>
     <p className="decide-request"><span>Our request</span><strong>Propose three apartment blocks.</strong></p>
     <div className="decide-world">
-      <svg viewBox="0 0 440 238" role="img" aria-label={`A family waits at the journey's start. ${result.chosen ? `A walker traces the selected journey to ${result.chosen==='near'?'A, the square':'B, beyond the bridge'}.` : 'No walker sets off: neither site fits both conditions.'} ${result.chosen==='near'?'The square proposal would replace the park.':'People can still sit and play in the park.'} Two proposed sites in an authored world. Each route dot is one illustrative journey step. ${result.proposals.map(proposal => `${proposal.id === 'near' ? 'A, square' : 'B, bridge'}: ${proposal.blocks} blocks, ${proposal.steps} steps, ${proposal.keepsPark ? 'keeps' : 'replaces'} the park. ${proposal.failures.length ? `Ruled out: ${proposalReasons(proposal, maxSteps).join('; ')}.` : result.chosen === proposal.id ? 'Nearest site that fits.' : 'Fits, but farther away.'}`).join(' ')} ${result.chosen ? '' : 'Neither proposal fits your conditions.'}`}>
+      <svg viewBox="0 0 440 238" role="img" aria-label={`A family waits at the journey's start. ${result.chosen ? `A walker traces the selected journey to ${result.chosen==='near'?'A, the square':'B, beyond the bridge'}.` : 'No walker sets off: neither site fits both conditions.'} ${result.chosen==='near'?'The square proposal would replace the park.':'People can still sit and play in the park.'} Two proposed sites in a made-up world. Each route dot is one illustrative journey step. ${result.proposals.map(proposal => `${proposal.id === 'near' ? 'A, square' : 'B, bridge'}: ${proposal.blocks} blocks, ${proposal.steps} steps, ${proposal.keepsPark ? 'keeps' : 'replaces'} the park. ${proposal.failures.length ? `Ruled out: ${proposalReasons(proposal, maxSteps).join('; ')}.` : result.chosen === proposal.id ? 'Nearest site that fits.' : 'Fits, but farther away.'}`).join(' ')} ${result.chosen ? '' : 'Neither proposal fits your conditions.'}`}>
         <defs><linearGradient id={`${id}-land`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#455168"/><stop offset="1" stopColor="#161b25"/></linearGradient><linearGradient id={`${id}-proposal`}><stop stopColor="#a4b2cd"/><stop offset="1" stopColor="#505a6e"/></linearGradient></defs>
         <ellipse cx="218" cy="205" rx="203" ry="19" fill="#060911"/>
         <path d="m20 131 100-46 111 49v15l-102 48-109-50Z" fill="#131721" stroke="#7686a5"/><path d="m20 131 100-46 111 49-102 49Z" fill={`url(#${id}-land)`} stroke="#a7afbe"/>
@@ -227,8 +227,8 @@ export function DecidePreview() {
         </div>
         <p className="decide-trace-description" aria-live="polite" aria-atomic="true">{traceOpen?traceDescription:''}</p>
       </div>
-      <p>These are the only two sites in this authored world. “Steps” are illustrative journey units, not real travel estimates. A site exactly at your limit still fits. More sites or different designs could change the answer. The planner cannot decide which tradeoff you should accept.</p>
+      <p>These are the only two sites in this made-up world. “Steps” are illustrative journey units, not real travel estimates. A site exactly at your limit still fits. More sites or different designs could change the answer. The planner cannot decide which tradeoff you should accept.</p>
     </details>
-    <div className="route-preview-foot"><p>Two authored sites; illustrative journey steps.<br/>Dashed homes are proposals. No AI is running.</p><button type="button" className="home-route-pause" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced?'Route animation off: reduced motion':motion.paused?'Play route illustration':'Pause route illustration'}>{motion.reduced?'Motion off':motion.paused?'▶ Play':'Ⅱ Pause'}</button></div>
+    <div className="route-preview-foot"><p>Two made-up sites; illustrative journey steps.<br/>Dashed homes are proposals. No AI is running.</p><button type="button" className="home-route-pause" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced?'Route animation off: reduced motion':motion.paused?'Play route illustration':'Pause route illustration'}>{motion.reduced?'Motion off':motion.paused?'▶ Play':'Ⅱ Pause'}</button></div>
   </div>;
 }

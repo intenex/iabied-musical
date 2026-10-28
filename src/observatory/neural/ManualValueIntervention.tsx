@@ -31,7 +31,7 @@ export function ManualValueIntervention({ trace, source, receiver, contextKey, o
     <summary>What if the same route carried a different value?</summary>
     <div className="mv-experiment" data-value-intervention={JSON.stringify(result)} data-changed={changed}>
       <p>A key helps decide the share. Its value decides what travels. Change one assigned signal below and see what reaches “{TOKENS[receiver]}”. This separate experiment uses the complete mixture and keeps every score, share and mask fixed.</p>
-      <p className="mv-authored">Authored value experiment · no training or change to the delivery above</p>
+      <p className="mv-authored">Made-up value experiment · no training or change to the delivery above</p>
       <div className="mv-pickers">
         <label>Source to inspect<select aria-label="Source in value experiment" value={source} onChange={event => { onPause(); onSelect(Number(event.target.value)); }}>{TOKENS.map((token, index) => <option key={index} value={index}>{index + 1} · {token}</option>)}</select></label>
         <label>Value coordinate<select aria-label="Value coordinate to change" value={coordinate} onChange={event => { onPause(); const next = Number(event.target.value) as ValueCoordinate; setEdit({ contextKey, coordinate: next, value: route.value[next] }); }}><option value={0}>Object signal</option><option value={1}>Color signal</option></select></label>

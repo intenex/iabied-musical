@@ -71,7 +71,7 @@ export function PatchPathsDemo() {
   }
 
   return <section className="pp-demo" aria-labelledby={`${id}-title`}>
-    <header className="pp-heading"><p className="pp-eyebrow">A further experiment · Look inside a successful patch</p><h3 id={`${id}-title`} ref={heading} tabIndex={-1}>Same answer.<br /><em>Which route?</em></h3><p>This tiny machine copies a number. Change its input from 1 to 0. Can two different edits inside the machine bring the answer 1 back?</p><span className="pp-toy">An authored three-neuron network. Every value below is calculated here.</span></header>
+    <header className="pp-heading"><p className="pp-eyebrow">A further experiment · Look inside a successful patch</p><h3 id={`${id}-title`} ref={heading} tabIndex={-1}>Same answer.<br /><em>Which route?</em></h3><p>This tiny machine copies a number. Change its input from 1 to 0. Can two different edits inside the machine bring the answer 1 back?</p><span className="pp-toy">A made-up three-neuron network. Every value below is calculated here.</span></header>
     <div className="pp-reference" aria-label="Ordinary reference and altered runs">
       <div><span>Reference run · input 1</span><strong>h = [1, 0, 1]</strong><small>0 × 1 + 2 × 0 + 1 × 1 = <b>1</b></small></div>
       <span className="pp-reference-arrow" aria-hidden="true">→</span>

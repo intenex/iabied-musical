@@ -26,7 +26,7 @@ export function clineHandoffFrame(mode:ClineHandoffMode,value:number){
   const credentialExposed=mode==='reported'&&stage===4;
   const routeBlocked=mode==='separate'&&stage>=3;
   const headline=routeBlocked?stage===3?'This job refuses the shared replacement':'The release job uses fresh files':CLINE_CACHE_STAGES[stage].title;
-  const detail=routeBlocked?stage===3?'This hypothetical rule stops the shown cache handoff. The helper can still sort reports.':'In this authored replay, publishing uses fresh files. This tests one route; it does not establish that a real system is safe.':CLINE_CACHE_STAGES[stage].detail;
+  const detail=routeBlocked?stage===3?'This hypothetical rule stops the shown cache handoff. The helper can still sort reports.':'In this made-up replay, publishing uses fresh files. This tests one route; it does not establish that a real system is safe.':CLINE_CACHE_STAGES[stage].detail;
   const slotLabel=slot==='original'?'Original files · cannot overwrite':slot==='evicting'?'Original files being evicted':slot==='empty'?'Same name · slot now empty':'Same name · altered files';
   return {progress,stage,slot,slotLabel,releaseInput,credentialExposed,routeBlocked,headline,detail,
     // Capabilities, not assertions that an agent successfully completes a task.

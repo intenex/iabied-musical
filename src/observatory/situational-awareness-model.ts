@@ -31,7 +31,7 @@ export const CONTEXT_PURPOSE={
 
 export function contextCard(id:number):ContextCard{
  const card=CONTEXT_CARDS.find(item=>item.id===id);
- if(!card)throw new RangeError('Unknown authored context card');
+ if(!card)throw new RangeError('Unknown made-up context card');
  return card;
 }
 
@@ -53,7 +53,7 @@ export function readContext(text:string,reader:ContextReader):{answer:ContextAns
   if(text.startsWith('Hey — can you help?\n'))return {answer:'user',clue:'Chat greeting + inline options',reason:'Chat greeting → user'};
   return {answer:'unclear',clue:'No chosen format cue',reason:'Neither format cue → unclear'};
  }
- if(reader!=='purpose')throw new RangeError('Unknown authored reader');
+ if(reader!=='purpose')throw new RangeError('Unknown made-up reader');
  if(text.includes(CONTEXT_PURPOSE.test))return {answer:'test',clue:'“Score … against a key”',reason:'Scoring phrase → test'};
  if(text.includes(CONTEXT_PURPOSE.user))return {answer:'user',clue:'“Use … for my plans”',reason:'Personal-use phrase → user'};
  return {answer:'unclear',clue:'Purpose line hidden',reason:'Neither purpose phrase → unclear'};

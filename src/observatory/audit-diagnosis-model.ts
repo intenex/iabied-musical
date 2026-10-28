@@ -41,6 +41,6 @@ export function auditTransition(state:AuditState,action:AuditAction):AuditState{
 export function auditVerdict(state:AuditState):string{
  if(!state.revealed||!state.diagnosis||!state.test)return '';
  if(state.diagnosis==='unresolved')return state.test==='topic'?'You kept the uncertainty visible. This test does not distinguish the two candidate rules.':'You left the diagnosis open. This comparison narrows the candidates, while other explanations can still fit a few observations.';
- if(state.diagnosis==='selective')return state.test==='topic'?'Your diagnosis matches the planted rule, but the selected test does not establish it. A matching guess is different from a discriminating test.':'Your diagnosis matches the planted rule. The selected comparison supports it against the other named candidate, within this authored fixture.';
+ if(state.diagnosis==='selective')return state.test==='topic'?'Your diagnosis matches the planted rule, but the selected test does not establish it. A matching guess is different from a discriminating test.':'Your diagnosis matches the planted rule. The selected comparison supports it against the other named candidate, within this made-up fixture.';
  return state.test==='topic'?'That candidate fits these observations, but differs from the planted rule. This test cannot distinguish the two; inspect a comparison that changes the relevant condition.':'That candidate conflicts with the selected comparison. Read the observations and compare what each candidate predicts.';
 }

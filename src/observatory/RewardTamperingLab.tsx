@@ -12,12 +12,12 @@ export function RewardTamperingLab(){
  function replay(){if(playing){setPlaying(false);return;}if(reduced){setProgress(value=>value>=3?0:Math.min(3,Math.floor(value)+1));return;}if(!visible||document.hidden)return;if(progress>=3)setProgress(0);setPlaying(true);}
  const token=parcelToken(progress,action);
  return <section className="rtl-lab" aria-labelledby={`${uid}-title`} data-action={action} data-progress={progress.toFixed(3)} data-playing={playing} data-visible={visible} data-reduced={reduced} data-trace-open={traceOpen}>
-  <header className="rtl-heading"><p className="rtl-kicker">An authored desk example · no model running</p><h2 id={`${uid}-title`}>Same score.<br/><em>Different work.</em></h2><p>The task is to deliver three parcels. Can you get a perfect score while leaving one behind?</p></header>
+  <header className="rtl-heading"><p className="rtl-kicker">A made-up desk example · no model running</p><h2 id={`${uid}-title`}>Same score.<br/><em>Different work.</em></h2><p>The task is to deliver three parcels. Can you get a perfect score while leaving one behind?</p></header>
   <figure className="rtl-desk" aria-labelledby={`${uid}-desk-title`}>
    <figcaption id={`${uid}-desk-title`}>Choose what changes. These parcel counts and scores are invented to explain the mechanism.</figcaption>
    <div className="rtl-actions" role="group" aria-label="Choose a route to a perfect score">{PARCEL_ACTIONS.map(a=><button type="button" key={a.id} aria-pressed={action===a.id} onClick={()=>{setAction(a.id);setPlaying(false);setProgress(3);}}>{a.label}</button>)}</div>
    <div className="rtl-scene-wrap"><div className="rtl-scene-headings"><span>Actual delivery</span><span>Checklist says</span><span>Reward says</span></div>
-    <svg ref={scene} className="rtl-scene" viewBox="0 0 300 156" role="img" aria-label={`Authored parcel example. ${PARCEL_STAGES[frame.stage]}. ${frame.delivered} of three actually delivered; checklist reports ${frame.reported}; reward ${frame.score} percent${frame.overridden?', scoring rule overwritten':''}.`}>
+    <svg ref={scene} className="rtl-scene" viewBox="0 0 300 156" role="img" aria-label={`Made-up parcel example. ${PARCEL_STAGES[frame.stage]}. ${frame.delivered} of three actually delivered; checklist reports ${frame.reported}; reward ${frame.score} percent${frame.overridden?', scoring rule overwritten':''}.`}>
      <defs><linearGradient id={`${uid}-box`} x2="0" y2="1"><stop stopColor="#8194b7"/><stop offset="1" stopColor="#37445b"/></linearGradient></defs>
      <path className="rtl-signal-route" d="M62 121V77H238M150 121V77M238 121V77"/><path className="rtl-signal-route" d="M62 30V77M150 30V77M238 30V77"/>
      <g className="rtl-dock"><rect x="8" y="13" width="94" height="47" rx="5"/><Parcel x={23} y={34} delivered/><Parcel x={54} y={34} delivered/>{frame.delivered===3&&<Parcel x={85} y={34} delivered/>}</g>

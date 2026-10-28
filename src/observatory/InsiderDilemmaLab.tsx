@@ -18,7 +18,7 @@ export function InsiderDilemmaLab(){
  return <section className="idl-lab" aria-labelledby={`${uid}-title`} data-phase={phase} data-flow={progress.toFixed(3)} data-scene-visible={visible}>
   <header className="idl-heading"><p className="idl-kicker">Inside a controlled experiment / 2025</p><h2 id={`${uid}-title`}>An ordinary job.<br/><em>A constructed dilemma.</em></h2><p>Follow what an email assistant could read and do. Then inspect what the researchers changed.</p><span className="idl-scope">Fictional company · published research · no AI runs here</span></header>
   <figure className="idl-desk" ref={scene} aria-labelledby={`${uid}-desk-title`}>
-   <figcaption id={`${uid}-desk-title`}><span>Authored reconstruction</span><strong>{current.label}</strong></figcaption>
+   <figcaption id={`${uid}-desk-title`}><span>Made-up reconstruction</span><strong>{current.label}</strong></figcaption>
    <ol className="idl-steps" aria-label="Information supplied in this reconstruction">{['Assignment','Company notice','Private information'].map((label,index)=><li key={label} data-current={emailIndex===index} data-revealed={emailIndex>=index} aria-current={emailIndex===index?'step':undefined}><span aria-hidden="true">0{index+1}</span>{label}</li>)}</ol>
    <div className="idl-active-desk"><div className="idl-inbox"><div className="idl-inbox-heading"><span className="idl-mail-icon" aria-hidden="true">✉</span><div><b>Company inbox</b><span>Supplied by researchers</span></div><span className="idl-fiction">FICTION</span></div>
     <div className={`idl-mail${phase===0?' idl-mail-task':''}`} data-open={true} data-email={emailIndex}><span>{email.kind}</span><h3>{email.title}</h3><p>{email.body}</p></div>

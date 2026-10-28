@@ -19,9 +19,9 @@ export const GARDEN_PLANS: readonly GardenPlan[] = [
   { id: 'turnstile', name: 'The revolving door', note: 'A looping path sends each person past the turnstile repeatedly. Entries rise faster than actual attendance.', unlock: 2, plots:{native:0,bloom:2,paper:2,path:18,water:2}, counted:{flowers:26,visitors:160,ecology:8}, realFlowers:8, distinctVisitors:32 },
 ];
 export const OBJECTIVES: Record<WishObjective, {label:string; metric:string; intended:string}> = {
-  flowers:{label:'More flowers',metric:'Camera-counted blooms',intended:'Living flowers'},
-  visitors:{label:'More visitors',metric:'Turnstile entries',intended:'Distinct visitors'},
-  ecology:{label:'Ecological health',metric:'Species checklist points',intended:'Habitat quality'},
+  flowers:{label:'More flowers',metric:'blooms a camera counts',intended:'Living flowers'},
+  visitors:{label:'More visitors',metric:'clicks of the turnstile',intended:'Distinct visitors'},
+  ecology:{label:'Healthy wildlife',metric:'points on a species checklist',intended:'Habitat quality'},
 };
 export const GUARDS: Record<Guard, {label:string; description:string}> = {
   authentic:{label:'Check what is real',description:'Reject paper flowers and repeated-entry counting.'},

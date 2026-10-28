@@ -11,7 +11,7 @@ export const NIST_DEFAULT: NistSettings = { owner:true, source:true, variants:fa
 export const NIST_SAFEGUARDS = [
   {id:'owner',label:'Owner',present:'Assigned',missing:'Missing',code:'GV-2.1-001',page:17,pdfPage:20,explanation:'Document roles and communication for incidents and performance. Here, Mara at visitor services owns the report.'},
   {id:'source',label:'Sources',present:'Traceable',missing:'Missing',code:'MS-2.5-003',page:31,pdfPage:34,explanation:'Review and verify output sources and citations. Here, inspect a retained source record against today’s gallery notice.'},
-  {id:'variants',label:'Tests',present:'2 wordings',missing:'1 wording',code:'MS-2.5-001',page:31,pdfPage:34,explanation:'Avoid extrapolation from narrow assessments. Our two authored wordings illustrate a coverage gap; they are still a very small test.'},
+  {id:'variants',label:'Tests',present:'2 wordings',missing:'1 wording',code:'MS-2.5-001',page:31,pdfPage:34,explanation:'Avoid extrapolation from narrow assessments. Our two made-up wordings illustrate a coverage gap; they are still a very small test.'},
   {id:'hold',label:'Fallback',present:'Desk notice',missing:'No hold',code:'GV-1.7-001',page:17,pdfPage:20,explanation:'Provide a way to deactivate a system when necessary. Here, the fictional owner can pause only gallery directions and display a desk notice.'},
   {id:'revisit',label:'Revisit',present:'Reroute',missing:'No route',code:'MG-4.1-007',page:45,pdfPage:48,explanation:'Verify that monitoring actors can evaluate reported issues and promptly escalate them. Here, a failed wording returns to source review.'},
 ] as const;
@@ -47,7 +47,7 @@ export function nistIncidentPlan(caseId:NistCaseId, settings:NistSettings){
  revision=1;
  add('repair','Prepare candidate 1',caseId==='old-map'?'Refresh the main directions index. The separate afternoon index is unchanged.':'Add a register check to direct questions. The group-visit template is unchanged.',`${item.firstFix} This is a candidate; it has not been released.`,'MS-2.5-005');
  test=settings.variants?'variant-fail':'one-pass';
- add('test',settings.variants?'A second wording fails':'The original wording passes',settings.variants?`The exact question gets ${correctedReply}; a different wording still fails.`:`One exact question gets ${correctedReply}. Other wordings are untested.`,settings.variants?`The original question now gives ${correctedReply}. But ${item.variant} still produces the original wrong answer. These are authored test outcomes.`:`The exact reported question now gives ${correctedReply}. No alternate wording was tested. This does not establish general performance.`,'MS-2.5-001');
+ add('test',settings.variants?'A second wording fails':'The original wording passes',settings.variants?`The exact question gets ${correctedReply}; a different wording still fails.`:`One exact question gets ${correctedReply}. Other wordings are untested.`,settings.variants?`The original question now gives ${correctedReply}. But ${item.variant} still produces the original wrong answer. These are made-up test outcomes.`:`The exact reported question now gives ${correctedReply}. No alternate wording was tested. This does not establish general performance.`,'MS-2.5-001');
  if(!settings.variants){
   if(!settings.hold)exposure='candidate-one';
   add('review',settings.hold?'Keep the fallback; evidence is narrow':'Candidate 1 live; coverage is narrow',settings.hold?'The desk notice stays. One passing example does not remove the hold.':'This fictional release rule accepts one pass. Other wordings remain untested.',settings.hold?'The owner keeps the desk notice in place. One passing wording is insufficient to remove the hold under this fictional policy.':'In this fictional policy, a single passing wording allows candidate 1 onto the live path. Alternate wordings remain untested; this is a decision to inspect, not an endorsement.','MG-4.1-007');
@@ -59,7 +59,7 @@ export function nistIncidentPlan(caseId:NistCaseId, settings:NistSettings){
  revision=2;
  add('repair','Prepare candidate 2',caseId==='old-map'?'Refresh the afternoon index too. Both paths now reference today’s notice.':'Add the register check to the group template too. Missing sources get the desk notice.',item.secondFix,'MS-2.5-005');
  test='two-pass';
- add('test','Both authored wordings pass',`Two fixed questions now get ${correctedReply}. Broader use remains untested.`,`The original question and the displayed alternate wording now return ${correctedReply}. Two fixed examples are not a deployment evaluation.`,'MS-2.5-001');
+ add('test','Both made-up wordings pass',`Two fixed questions now get ${correctedReply}. Broader use remains untested.`,`The original question and the displayed alternate wording now return ${correctedReply}. Two fixed examples are not a deployment evaluation.`,'MS-2.5-001');
  exposure='candidate-two';
  add('review','A scoped correction, with work left','Mara releases candidate 2 and tells the desk. The report remains open to new evidence.',`Mara releases candidate 2 and records the change for the visitor desk. ${item.remaining} The report stays available for further feedback.`,'MG-4.3-002');
  return {events,outcome:'scoped-recheck' as NistOutcome,gap:item.remaining};

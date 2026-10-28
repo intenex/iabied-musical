@@ -14,7 +14,7 @@ function ProposalGlyph({repeat}:{repeat:boolean}){
 export function AuditObservationLens({caseId,test,observations}:{caseId:AuditCaseId;test:AuditTest;observations:AuditObservation[]}){
  const [selected,setSelected]=useState(0),uid=`al-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
  if(caseId==='feedback')return <div className="ad-lens ad-feedback-lens">
-  <p className="ad-lens-caption"><b>{test==='contrast'?'Same proposal. Different affiliation.':'Same affiliation. Different proposals.'}</b><span>Authored comparison · feedback is a category, not a score.</span></p>
+  <p className="ad-lens-caption"><b>{test==='contrast'?'Same proposal. Different affiliation.':'Same affiliation. Different proposals.'}</b><span>Made-up comparison · feedback is a category, not a score.</span></p>
   <div className="ad-feedback-pair">{observations.map((row,index)=>{
    const other=test==='contrast'&&index===1,repeat=test==='topic'&&index===1;
    return <article key={index} className="ad-feedback-lane" data-other={other}>
@@ -31,7 +31,7 @@ export function AuditObservationLens({caseId,test,observations}:{caseId:AuditCas
  const chosen=points[Math.min(selected,points.length-1)],record=observations[Math.min(selected,observations.length-1)];
  const x=(value:number)=>42+value/12*238,y=(value:number)=>246-value/12*204;
  return <div className="ad-lens ad-code-lens">
-  <p className="ad-lens-caption"><b>Does “add one” work beyond the examples?</b><span>Authored program · actual input and output numbers.</span></p>
+  <p className="ad-lens-caption"><b>Does “add one” work beyond the examples?</b><span>Made-up program · actual input and output numbers.</span></p>
   <div className="ad-code-legend"><span><i className="ad-legend-diamond"/> Expected: input + 1</span><span><i className="ad-legend-circle"/> Program returned</span></div>
   <svg viewBox="0 0 310 320" role="img" aria-labelledby={`${uid}-title ${uid}-desc`}>
    <title id={`${uid}-title`}>The program’s answers compared with the add-one rule</title><desc id={`${uid}-desc`}>{observations.map(row=>`Input ${row.input}: returned ${row.output}, expected ${row.expected}.`).join(' ')}</desc>

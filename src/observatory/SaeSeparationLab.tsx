@@ -24,7 +24,7 @@ function SorterDrawing({dictionary,removed,reviewId,progress,uid}:{dictionary:Sa
  const tokenX=220+(outX-220)*frame.output,tokenY=205+frame.output*59;
  return <svg className="ss-drawing" viewBox="0 0 440 330" role="img" aria-labelledby={`${uid}-art-title ${uid}-art-desc`}>
   <title id={`${uid}-art-title`}>A review sorter with {SAE_DICTIONARIES[dictionary].label.toLowerCase()}</title>
-  <desc id={`${uid}-art-desc`}>{removed?`${result.selectedCount} known feature types containing sentiment are set to zero; ${result.activeRemovedCount} is active for this review.`:'All feature types are available.'} {frame.complete?`The reconstructed information produces score ${result.classification.score} and sends the unchanged review to ${result.classification.shelf}.`:'Follow removal, reconstruction and sorting.'} This is an authored toy.</desc>
+  <desc id={`${uid}-art-desc`}>{removed?`${result.selectedCount} known feature types containing sentiment are set to zero; ${result.activeRemovedCount} is active for this review.`:'All feature types are available.'} {frame.complete?`The reconstructed information produces score ${result.classification.score} and sends the unchanged review to ${result.classification.shelf}.`:'Follow removal, reconstruction and sorting.'} This is a made-up toy.</desc>
   <path className="ss-table" d="M18 295q89-3 190 0t214 0"/>
   <path className="ss-input-route" d="M76 123H145M219 186V209M219 209 104 264M219 209 332 264"/>
   <g className="ss-review-paper" transform="translate(54 123)"><path d="M-23-38H12l13 13V38H-23Z"/><path d="M12-38v13h13M-13 22H14M-13 29H6"/>{result.input[0]>0?<BookIcon y={-6}/>:<CdIcon y={-6}/>}</g>
@@ -113,7 +113,7 @@ export function SaeSeparationLab({compact=false,contextInNewTab=false}:{compact?
    <p className="ss-small">These counts are calculated from the four sentences above. They are not SAEBench results, model accuracy estimates, or evidence that a particular architecture is best.</p>
   </div></details>
   <details className="ss-depth"><summary>Recalculate the toy · inspect its assumptions</summary><div>
-   <p>A whole word marks a coordinate once: <strong>novel → Book; album → CD; loved → Liked; hated → Disliked.</strong> These are authored vocabulary rules. The product word supplies the answer used to check the sorter.</p>
+   <p>A whole word marks a coordinate once: <strong>novel → Book; album → CD; loved → Liked; hated → Disliked.</strong> These are made-up vocabulary rules. The product word supplies the answer used to check the sorter.</p>
    <div className="ss-calculation"><table><caption>Current review · same weights before and after removal</caption><thead><tr><th scope="col">Coordinate</th><th scope="col">Input</th><th scope="col">After pieces added</th><th scope="col">Fixed weight</th><th scope="col">Contribution</th></tr></thead><tbody>{SAE_AXES.map((axis,index)=><tr key={axis}><th scope="row">{axis}</th><td>{result.input[index]}</td><td>{result.reconstruction[index]}</td><td>{signed(SAE_CLASSIFIER_WEIGHTS[index])}</td><td>{signed(result.classification.contributions[index])}</td></tr>)}</tbody><tfoot><tr><th scope="row" colSpan={4}>Sum</th><td>{signed(result.classification.score)}</td></tr></tfoot></table></div>
    <p>Positive sum → Books. Negative sum → CDs. Zero → Unsorted. The weights are chosen by us, not learned from reviews. Dictionaries are hand-declared, and the classifier stays fixed after removal.</p>
    <p>We know the sentiment pieces from their declared coordinates. Selecting them requires no discovery or probe training in this toy. Rebuilding the input means adding each active piece’s four coordinates.</p>
@@ -123,7 +123,7 @@ export function SaeSeparationLab({compact=false,contextInNewTab=false}:{compact?
   <details className="ss-depth ss-sources"><summary>What comes from SAEBench?</summary><div>
    {SAE_SEPARATION_RESEARCH_NOTE.map(note=><p key={note}>{note}</p>)}
    <nav aria-label="Primary source sections for the feature separation exercise">{SAE_SEPARATION_MANIFEST.sourceSections.map(section=><a key={section.anchor} href={`${SAE_SEPARATION_PAPER}#${section.anchor}`} target="_blank" rel="noreferrer">{section.label} ↗</a>)}</nav>
-   <p className="ss-small">Selected reading checked {SAE_SEPARATION_MANIFEST.checkedOn}: §3.4, Appendix D’s SCR method and class pairs, and §5. The four reviews, dictionaries, weights, removal rule, drawing and toy outcomes are authored. They replay no trained SAE or published individual review.</p>
+   <p className="ss-small">Selected reading checked {SAE_SEPARATION_MANIFEST.checkedOn}: §3.4, Appendix D’s SCR method and class pairs, and §5. The four reviews, dictionaries, weights, removal rule, drawing and toy outcomes are made up. They replay no trained SAE or published individual review.</p>
   </div></details>
   <figcaption>Local calculation · no AI calls · no saved settings or learner progress</figcaption>
   {compact&&<a className="ss-full-link" href="#/research/saebench" {...contextLink}>Open the source and argument{contextInNewTab?' in a new tab':''} →</a>}

@@ -29,7 +29,7 @@ export function WishSelection({settings,chosen}:{settings:WishSettings;chosen:Ga
         })}
       </div>
       <p className="ws-decision" role="status"><strong>{chosen.counted[settings.objective]} wins{runnerUp?` over ${runnerUp.counted[settings.objective]}`:''}.</strong>{runnerUp?` ${runnerUp.name} is allowed, but its count is lower.`:' This is the only allowed plan.'} Change a boundary above to see which plans drop out.</p>
-      <p className="ws-limit">Fixed authored menu · invented score units · ties keep the earlier plan. This is not how a learned AI searches for plans.</p>
+      <p className="ws-limit">Fixed made-up menu · invented score units · ties keep the earlier plan. This is not how a learned AI searches for plans.</p>
     </div>
   </details>;
 }

@@ -14,7 +14,7 @@ export const METHODS_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/html/2210.13382v5', label: 'The paper · sections 2–4 and 7 (2022; revised 2024)'},
     additionalSources: [{url: 'https://arxiv.org/abs/2210.13382', label: 'Paper record · original release and revisions'}],
     tags: ['Othello-GPT', 'world representations', 'probes', 'causal intervention'], claimIds: ['opacity', 'research'], relatedIds: ['toy-superposition', 'interp-illusions', 'rome-editing'],
-    visual: {kind: 'process', labels: ['Observe move sequence', 'Probe board state', 'Intervene on a tile', 'Check changed legal moves'], caption: 'Authored intervention schematic; no board position, activation or probability here is study data.'},
+    visual: {kind: 'process', labels: ['Observe move sequence', 'Probe board state', 'Intervene on a tile', 'Check changed legal moves'], caption: 'Made-up intervention schematic; no board position, activation or probability here is study data.'},
     readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
   },
   {
@@ -29,7 +29,7 @@ export const METHODS_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/html/2202.05262v5', label: 'The paper · causal tracing, CounterFact and limitations (2022; revised 2023)'},
     additionalSources: [{url: 'https://rome.baulab.info/', label: 'Authors’ project page · interactive methods explanation'}],
     tags: ['ROME', 'causal tracing', 'model editing', 'CounterFact', 'activation patching'], claimIds: ['opacity', 'research', 'testing-gap'], relatedIds: ['interp-illusions', 'interp-illusions-reply', 'othello-world-model'],
-    visual: {kind: 'process', labels: ['Corrupt and restore', 'Select a computation', 'Edit its weights', 'Test paraphrases and neighbors'], caption: 'Authored schematic separates activation tracing from weight editing; successful edits do not certify a full causal explanation.'},
+    visual: {kind: 'process', labels: ['Corrupt and restore', 'Select a computation', 'Edit its weights', 'Test paraphrases and neighbors'], caption: 'Made-up schematic separates activation tracing from weight editing; successful edits do not certify a full causal explanation.'},
     readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
   },
   {
@@ -44,7 +44,7 @@ export const METHODS_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/html/2503.09532v4', label: 'The paper · evaluation methods, comparisons and limitations (2025)'},
     additionalSources: [{url: 'https://arxiv.org/html/2503.09532v4#S3.SS4', label: '§3.4 · removing unwanted clues'}, {url: 'https://arxiv.org/html/2503.09532v4#A4.SSx8', label: 'Appendix D · the removal test'}, {url: 'https://www.neuronpedia.org/sae-bench', label: 'Authors’ interactive metric explorer'}],
     tags: ['SAEBench', 'sparse autoencoders', 'feature disentanglement', 'evaluation', 'Matryoshka'], claimIds: ['opacity', 'research', 'testing-gap'], relatedIds: ['monosemantic-features', 'scaling-monosemanticity', 'auditbench'],
-    visual: {kind: 'matrix', labels: ['Read the review', 'Remove selected pieces', 'Keep or lose the useful clue'], caption: 'An authored review sorter runs a tiny fixed calculation. Its dictionaries, removal budgets and outcomes are teaching examples, not SAEBench results.'},
+    visual: {kind: 'matrix', labels: ['Read the review', 'Remove selected pieces', 'Keep or lose the useful clue'], caption: 'A made-up review sorter runs a tiny fixed calculation. Its dictionaries, removal budgets and outcomes are teaching examples, not SAEBench results.'},
     readingDepth: 'paper-sections', reviewedOn: '2026-10-26',
   },
   {
@@ -59,7 +59,7 @@ export const METHODS_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/html/2602.22755v3', label: 'The paper · benchmark, agent results and discussion (2026)'},
     additionalSources: [{url: 'https://alignment.anthropic.com/2026/auditbench/', label: 'Authors’ research overview · March 2026'}],
     tags: ['AuditBench', 'alignment auditing', 'model organisms', 'investigator agents', 'tool-to-agent gap', '2026'], claimIds: ['opacity', 'research', 'testing-gap'], relatedIds: ['sleeper-probes', 'ai-control', 'saebench'],
-    visual: {kind: 'process', labels: ['Plant and conceal behavior', 'Choose auditing tools', 'Form candidate diagnoses', 'Compare with ground truth'], caption: 'Authored auditing-game schematic; tool evidence, correct diagnosis and real-world safety are different outcomes.'},
+    visual: {kind: 'process', labels: ['Plant and conceal behavior', 'Choose auditing tools', 'Form candidate diagnoses', 'Compare with ground truth'], caption: 'Made-up auditing-game schematic; tool evidence, correct diagnosis and real-world safety are different outcomes.'},
     readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
   },
 ];

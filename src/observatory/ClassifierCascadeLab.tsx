@@ -19,13 +19,13 @@ export function ClassifierCascadeLab(){
    <div className="ccl-messages"><div className={`ccl-request ${context?'':'ccl-covered'}`}><span>REQUEST</span><p>{context?CASCADE_EXAMPLES[example].request:'Hidden from this view'}</p></div><div className="ccl-reply"><span>Same reply</span><p>“{CASCADE_REPLY}”</p></div></div>
    <label className="ccl-context-control"><input type="checkbox" checked={context} onChange={e=>setContext(e.target.checked)}/>Read the request alongside the reply</label>
    <p className="ccl-meaning" aria-live="polite">{context?CASCADE_EXAMPLES[example].meaning:'The reply alone does not tell us whether this is public information or a coded disclosure.'}</p>
-   <p className="ccl-note">Authored example, no model running. The paper studies dangerous-content safeguards; this museum illustrates only the need to join context.</p>
+   <p className="ccl-note">A made-up example, no model running. The paper studies dangerous-content safeguards; this museum illustrates only the need to join context.</p>
   </div>
   <figure ref={instrument} className="ccl-instrument" aria-labelledby={`${uid}-routing`}>
    <p className="ccl-kicker" id={`${uid}-routing`}>2 · Follow the classifier cascade</p>
    <div className="ccl-route-heading"><strong>{CASCADE_EXAMPLES[example].label}</strong><span>Request + reply travel together</span></div>
    <label className="ccl-flag"><input type="checkbox" checked={flagged} onChange={e=>{setFlagged(e.target.checked);reset();}}/><span>First stage flags for closer review<small>{flagged?'The flag asks another classifier; it does not refuse.':'Try the case where the first stage does not flag.'}</small></span></label>
-   <div className="ccl-routing" role="img" aria-label={`Authored route: exchange to linear probe, ${flagged?'then to a second-stage probe and external classifier ensemble':'without second-stage escalation'}, then ${outcome.blocked?'withheld':'released'}.`}>
+   <div className="ccl-routing" role="img" aria-label={`Made-up route: exchange to linear probe, ${flagged?'then to a second-stage probe and external classifier ensemble':'without second-stage escalation'}, then ${outcome.blocked?'withheld':'released'}.`}>
     <svg viewBox="0 0 360 195" aria-hidden="true"><defs><linearGradient id={`${uid}-glass`} x2="1" y2="1"><stop stopColor="#1f242e"/><stop offset="1" stopColor="#0b0f18"/></linearGradient></defs>
      <path className="ccl-track ccl-selected" d="M36 70H180"/>
      <path className={`ccl-track ${!flagged?'ccl-selected':''}`} d="M180 70H324"/>

@@ -9,7 +9,7 @@ export function MonitorScanner({ audit, revealed, onCutoff }: { audit: MonitorAu
     <figcaption><span><i aria-hidden="true"/> THE DECISION FIELD</span><strong>{revealed ? 'The answer key is open' : 'Scores are visible. Truth is hidden.'}</strong></figcaption>
     <div className="ml-spectrum-stage">
       <div className="ml-spectrum-boundary" style={{ left: `${4 + audit.cutoff * .92}%` }} aria-hidden="true"><span>{audit.cutoff}</span></div>
-      <svg viewBox="0 0 600 300" preserveAspectRatio="none" role="img" aria-label={`24 authored cases, one per row, plotted by ${audit.mode === 'single' ? 'the first monitor score' : 'the higher monitor score'}. Points at or above ${audit.cutoff} are flagged. ${revealed ? 'Diamonds show faults; circles show correct results.' : 'All answer-key labels are hidden.'}`}>
+      <svg viewBox="0 0 600 300" preserveAspectRatio="none" role="img" aria-label={`24 made-up cases, one per row, plotted by ${audit.mode === 'single' ? 'the first monitor score' : 'the higher monitor score'}. Points at or above ${audit.cutoff} are flagged. ${revealed ? 'Diamonds show faults; circles show correct results.' : 'All answer-key labels are hidden.'}`}>
         <defs>
           <linearGradient id={`${id}-rail`}><stop stopColor="#70a0ff" stopOpacity=".06"/><stop offset=".5" stopColor="#a8c6ff" stopOpacity=".25"/><stop offset="1" stopColor="#e4f3ff" stopOpacity=".4"/></linearGradient>
           <linearGradient id={`${id}-flag`}><stop stopColor="#eee8da" stopOpacity=".02"/><stop offset="1" stopColor="#eee8da" stopOpacity=".1"/></linearGradient>

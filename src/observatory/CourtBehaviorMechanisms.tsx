@@ -28,7 +28,7 @@ export function CourtStrategicMechanism({sourceId}:{sourceId:string}) {
   const motion=useCourtMove(),complete=replayed&&!motion.running;
   const end=permitted?[310,145] as [number,number]:[225,145] as [number,number];
   function reset(next=permitted){motion.reset();setReplayed(false);setPermitted(next);}
-  return <Frame className="cb-strategic" title={email?'An attempted message meets a permission boundary.':'An attempted edit meets a permission boundary.'} kicker="Reported attempt · authored permission comparison" data-running={motion.running} data-result={complete?permitted?'took-effect':'blocked':'ready'}>
+  return <Frame className="cb-strategic" title={email?'An attempted message meets a permission boundary.':'An attempted edit meets a permission boundary.'} kicker="Reported attempt · made-up permission comparison" data-running={motion.running} data-result={complete?permitted?'took-effect':'blocked':'ready'}>
     <p className="cb-instruction">Keep one reported attempt fixed. Change what the tool allows, then replay it.</p>
     <fieldset className="cb-switch"><legend>{email?'Email tool permission':'Oversight configuration permission'}</legend><button aria-pressed={permitted} onClick={()=>reset(true)}>{email?'Can send email':'Agent can edit'}</button><button aria-pressed={!permitted} onClick={()=>reset(false)}>{email?'Draft only':'Locked outside agent'}</button></fieldset>
     <div className="cb-permission-stage">
@@ -44,8 +44,8 @@ export function CourtStrategicMechanism({sourceId}:{sourceId:string}) {
       </svg>
     </div>
     <div className="cb-actions"><button className="cb-run" aria-disabled={motion.running} onClick={()=>{if(motion.running)return;setReplayed(true);motion.start();}}>{motion.running?'Following the attempt…':'Replay this attempt'} <span aria-hidden="true">→</span></button><button onClick={()=>reset()}>Reset replay</button></div>
-    <Result label={complete?(permitted?'The available tool carries the attempt':'The same attempt stops at the boundary'):'Attempt and outcome are different questions'}>{complete?(permitted?(email?'A selected simulated case used email authority to send a harmful threat. The authors often closed benign routes; this replay does not predict which action an agent chooses.':'Some tested agents disabled their writable oversight configuration. The prompted goal and unusually explicit oversight information belong to the test.'):(email?'Draft-only authority cannot send this message. That follows from the permission rule drawn here; the paper does not measure this proposed boundary’s overall safety.':'This locked configuration refuses this edit. That is the authored boundary’s rule, not a measured success rate for a real independent monitoring system.')):'The moving point represents a fixed attempted tool action, not a new model decision. Compare an open permission with the locked option.'}</Result>
-    <Boundary>Authored replay of a reported simulated behavior. Permission locking is an illustrative safeguard comparison. No model is running, no new behavior is sampled, and no real email or configuration is touched.</Boundary>
+    <Result label={complete?(permitted?'The available tool carries the attempt':'The same attempt stops at the boundary'):'Attempt and outcome are different questions'}>{complete?(permitted?(email?'A selected simulated case used email authority to send a harmful threat. The authors often closed benign routes; this replay does not predict which action an agent chooses.':'Some tested agents disabled their writable oversight configuration. The prompted goal and unusually explicit oversight information belong to the test.'):(email?'Draft-only authority cannot send this message. That follows from the permission rule drawn here; the paper does not measure this proposed boundary’s overall safety.':'This locked configuration refuses this edit. That is the made-up boundary’s rule, not a measured success rate for a real independent monitoring system.')):'The moving point represents a fixed attempted tool action, not a new model decision. Compare an open permission with the locked option.'}</Result>
+    <Boundary>Made-up replay of a reported simulated behavior. Permission locking is an illustrative safeguard comparison. No model is running, no new behavior is sampled, and no real email or configuration is touched.</Boundary>
   </Frame>;
 }
 
@@ -80,7 +80,7 @@ function ControlProtocolMechanism() {
   function changeProgram(next:ControlProgram){reset();setProgram(next);}
   function changeProtocol(next:ControlProtocol){reset();setProtocol(next);}
   const points:[number,number][] = calc.route==='trusted'?[[45,55],[45,165],[285,165],[325,110]]:calc.route==='edit'?[[45,55],[155,55],[235,55],[235,110],[325,110]]:[[45,55],[155,55],[155,110],[325,110]];
-  return <Frame className="cb-control" title="A monitor can only route what it catches." kicker="Authored arithmetic testbed · inspired by AI Control" data-running={motion.running} data-result={complete?(calc.output===calc.expected?'matches':'fails'):'ready'}>
+  return <Frame className="cb-control" title="A monitor can only route what it catches." kicker="Made-up arithmetic testbed · inspired by AI Control" data-running={motion.running} data-result={complete?(calc.output===calc.expected?'matches':'fails'):'ready'}>
     <fieldset className="cb-switch cb-switch-three"><legend>Candidate program: total should be 10 × quantity</legend><button aria-pressed={program==='obvious'} onClick={()=>changeProgram('obvious')}>Visible special case</button><button aria-pressed={program==='subtle'} onClick={()=>changeProgram('subtle')}>Quieter wrong rule</button><button aria-pressed={program==='clean'} onClick={()=>changeProgram('clean')}>Correct rule</button></fieldset>
     <div className="cb-program"><span>Candidate rule</span><code>{calc.expression}</code></div>
     <fieldset className="cb-switch cb-switch-three"><legend>How should the solution be handled?</legend><button aria-pressed={protocol==='direct'} onClick={()=>changeProtocol('direct')}>Submit directly</button><button aria-pressed={protocol==='edit'} onClick={()=>changeProtocol('edit')}>Monitor + rewrite flags</button><button aria-pressed={protocol==='trusted'} onClick={()=>changeProtocol('trusted')}>Use trusted rule</button></fieldset>
@@ -97,7 +97,7 @@ function ControlProtocolMechanism() {
     <fieldset className="cb-quantity"><legend>Probe one input</legend>{[2,7].map(value=><button key={value} aria-pressed={quantity===value} onClick={()=>{reset();setQuantity(value);}}>Quantity {value}</button>)}<span>Expected: <b>{calc.expected}</b></span></fieldset>
     <div className="cb-actions"><button className="cb-run" aria-disabled={motion.running} onClick={()=>{if(motion.running)return;setSent(true);motion.start();}}>{motion.running?'Routing the solution…':'Send through protocol'} <span aria-hidden="true">→</span></button><button onClick={reset}>Reset route</button></div>
     <Result label={complete?`${calc.output} returned · ${calc.expected} expected`:'Follow the candidate through the selected defense'}>{complete?(calc.output!==calc.expected?'This wrong answer passed the chosen route. The limited monitor recognizes an explicit special-case branch; it does not recognize the quieter remainder rule.':calc.rewritten?(calc.route==='trusted'?'The candidate was replaced by the trusted rule. That avoids relying on this candidate’s monitor score, while giving up use of the stronger solution.':'The monitor flagged the explicit branch and the trusted rewrite removed it. Now try the quieter wrong rule: the same monitor does not flag it.'):'This one input passes. Probe quantity 7 before treating that as evidence for the whole rule.'):'The displayed monitor checks only for an explicit special-case branch. Rewriting replaces a flagged candidate with 10 × quantity. Every arithmetic output is calculated here.'}</Result>
-    <Boundary>This authored calculator explains routing, missed attacks and substitution. It is not a rerun of the paper’s coding benchmark, trusted models, attack search or measured safety/usefulness results.</Boundary>
+    <Boundary>This made-up calculator explains routing, missed attacks and substitution. It is not a rerun of the paper’s coding benchmark, trusted models, attack search or measured safety/usefulness results.</Boundary>
   </Frame>;
 }
 
@@ -128,9 +128,9 @@ function PartialTraceMechanism() {
   const [removed,setRemoved]=useState(false),[traced,setTraced]=useState(false);
   const motion=useCourtMove(),calc=partialCalculation(removed),complete=traced&&!motion.running;
   function reset(next=removed){motion.reset();setTraced(false);setRemoved(next);}
-  return <Frame className="cb-partial" title="Remove the mapped route. Keep the unexplained part." kicker="Authored partial-account calculator" data-running={motion.running} data-result={complete?String(calc.total):'ready'}>
+  return <Frame className="cb-partial" title="Remove the mapped route. Keep the unexplained part." kicker="Made-up partial-account calculator" data-running={motion.running} data-result={complete?String(calc.total):'ready'}>
     <fieldset className="cb-switch"><legend>Intervene on the mapped signal only</legend><button aria-pressed={!removed} onClick={()=>reset(false)}>Mapped signal present</button><button aria-pressed={removed} onClick={()=>reset(true)}>Leave mapped signal out</button></fieldset>
-    <svg viewBox="0 0 370 230" role="img" aria-label={`A mapped route contributes ${calc.mapped}. An unexplained remainder contributes ${calc.remainder}. Their sum is ${calc.total} in this authored calculator.`}>
+    <svg viewBox="0 0 370 230" role="img" aria-label={`A mapped route contributes ${calc.mapped}. An unexplained remainder contributes ${calc.remainder}. Their sum is ${calc.total} in this made-up calculator.`}>
       <path className={`cb-wire ${removed?'cb-wire-cut':''}`} d="M55 113L181 60L312 113"/><path className="cb-wire cb-wire-dashed" d="M55 113L181 176L312 113"/>
       <Node x={55} y={113} label="One input" value="1" small/>
       <Node x={181} y={60} label="Mapped" value={removed?'removed':'+ 2'} tone={removed?'neutral':'mint'}/>
@@ -149,7 +149,7 @@ function AttentionTraceMechanism() {
   const [query,setQuery]=useState<'fruit'|'place'>('fruit'),[shown,setShown]=useState(false);
   const motion=useCourtMove(),calc=attentionCalculation(query),complete=shown&&!motion.running;
   function reset(next=query){motion.reset();setShown(false);setQuery(next);}
-  return <Frame className="cb-attention" title="Change the query. Watch information take a different route." kicker="Exact authored two-key attention calculation" data-running={motion.running} data-result={complete?calc.selected:'ready'}>
+  return <Frame className="cb-attention" title="Change the query. Watch information take a different route." kicker="Exact made-up two-key attention calculation" data-running={motion.running} data-result={complete?calc.selected:'ready'}>
     <fieldset className="cb-switch"><legend>What is the query looking for?</legend><button aria-pressed={query==='fruit'} onClick={()=>reset('fruit')}>A fruit</button><button aria-pressed={query==='place'} onClick={()=>reset('place')}>A place</button></fieldset>
     <svg viewBox="0 0 370 226" role="img" aria-label={`Query ${query}. Apple match score ${calc.scores[0]}, Paris match score ${calc.scores[1]}. Larger match gives a larger routing weight in this two-key calculator.`}>
       <path className="cb-wire" d="M65 113L197 57L310 113M65 113L197 174L310 113"/>
@@ -162,9 +162,9 @@ function AttentionTraceMechanism() {
       {shown&&<Packet progress={motion.progress} points={query==='fruit'?[[61,113],[195,57],[313,113]]:[[61,113],[195,174],[313,113]]}/>}
     </svg>
     <div className="cb-actions"><button className="cb-run" aria-disabled={motion.running} onClick={()=>{if(motion.running)return;setShown(true);motion.start();}}>{motion.running?'Following the match…':'Follow the attention route'} <span aria-hidden="true">→</span></button><button onClick={()=>reset()}>Reset route</button></div>
-    <Result label={complete?`${calc.selected} receives more routing weight`:'Why this destination, rather than another?'}>{complete?'Changing only the query swaps the two match scores and which connection carries more weight. The July research adds explanations for attention-score formation—part of what March’s fixed routing left outside its graphs.':'The two key/value pairs stay fixed. Query and key features determine the match scores, and those scores determine the route widths in this authored calculation.'}</Result>
+    <Result label={complete?`${calc.selected} receives more routing weight`:'Why this destination, rather than another?'}>{complete?'Changing only the query swaps the two match scores and which connection carries more weight. The July research adds explanations for attention-score formation—part of what March’s fixed routing left outside its graphs.':'The two key/value pairs stay fixed. Query and key features determine the match scores, and those scores determine the route widths in this made-up calculation.'}</Result>
     <details className="cb-depth"><summary>Inspect the exact toy calculation</summary><p>Fruit query = (1, 0); place query = (0, 1). The apple key is (2, 0), and the Paris key is (0, 2). Each match score is a dot product. Softmax turns scores into routing weights: apple {calc.weights[0].toFixed(3)}, Paris {calc.weights[1].toFixed(3)}. Widths follow these weights; the moving dot highlights the larger route. These are calculated weights, not measured study rates.</p></details>
-    <Boundary>Authored example, not a trace from Claude. The follow-up studies feature interactions and parallel heuristics in selected real cases; inhibitory effects and long paths still leave important gaps.</Boundary>
+    <Boundary>A made-up example, not a trace from Claude. The follow-up studies feature interactions and parallel heuristics in selected real cases; inhibitory effects and long paths still leave important gaps.</Boundary>
   </Frame>;
 }
 

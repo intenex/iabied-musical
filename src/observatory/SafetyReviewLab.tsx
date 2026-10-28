@@ -10,7 +10,7 @@ function bypassPosition(progress:number){
 function EvidenceDrawing({id,label,uid,progress}:{id:SafetyReviewId;label:string;uid:string;progress:number}){
  const off=progress>=.7,scan=between(40,95,progress),fork=Math.max(0,(progress-.35)/.65),bypass=bypassPosition(progress);
  return <svg className="sr-drawing" viewBox="0 0 380 150" role="img" aria-labelledby={`${uid}-drawing-title`}>
-  <title id={`${uid}-drawing-title`}>{label} Authored illustrative sequence, not a recorded trial.</title>
+  <title id={`${uid}-drawing-title`}>{label} Made-up illustrative sequence, not a recorded trial.</title>
   {id==='oversight'&&<>
    <path className="sr-scene-frame" d="M12 136V15H368V136"/>
    <text className="sr-scene-label" x="26" y="32">Controlled lab setup</text>
@@ -101,7 +101,7 @@ export function SafetyReviewLab({compact=false,contextInNewTab=false}:{compact?:
    <button type="button" className="sr-stretch" aria-pressed={mode==='stronger'} aria-controls={`${uid}-claim`} onClick={()=>{if(!inspected){setInspected(true);setProgress(1);setPlaying(false);}setMode(mode==='stronger'?'scoped':'stronger');}}>{mode==='stronger'?'Return to the bounded claim':'Try a stronger claim'} <span aria-hidden="true">{mode==='stronger'?'↶':'→'}</span></button>
   </div>
   <details className="sr-sources" onToggle={event=>{if(event.currentTarget.open)setPlaying(false);}}><summary>Check the source & review boundary</summary><div><p>Official summary reviewed 26 October 2026. A synthesis, not an independent replication or forecast. Disputed likelihood does not erase warning signs. The report recommends no policies.</p><a href={safetyReviewPage(item.pdfPage)} target="_blank" rel="noopener noreferrer">§{item.section} · printed p. {item.printedPage} ↗</a><a href={safetyReviewPage(2)} target="_blank" rel="noopener noreferrer">About the review · printed p. i ↗</a>{id==='safeguards'&&<><a href={safetyReviewPage(20)} target="_blank" rel="noopener noreferrer">§3.3 · safeguards and monitoring · p. 18 ↗</a><a href={safetyReviewPage(21)} target="_blank" rel="noopener noreferrer">§3.3 · bypasses and layers · p. 19 ↗</a></>}</div></details>
-  <figcaption>International AI Safety Report 2026 · authored reading exercise. No AI runs, probability estimates or risk-opinion scores.</figcaption>
+  <figcaption>International AI Safety Report 2026 · made-up reading exercise. No AI runs, probability estimates or risk-opinion scores.</figcaption>
   {compact&&<a className="sr-full-link" href="#/research/international-safety-2026" {...contextLink}>Open the research context{contextInNewTab?' in a new tab':''} →</a>}
  </figure>;
 }

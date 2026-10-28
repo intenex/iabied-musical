@@ -102,14 +102,14 @@ export function WishGarden({plan,objective='flowers'}:{plan:GardenPlan;objective
     event.preventDefault();setSelected(next);plots.current[next]?.focus({preventScroll:true});plots.current[next]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
   }
   return <div className={`wg-garden lens-${lens} objective-${objective}${playing?' is-transforming':''}`} data-plan={plan.id} data-frame={frame}>
-    <div className="wg-lenses" role="group" aria-label="Inspect the garden through a lens"><button type="button" aria-pressed={lens==='living'} onClick={()=>setLens('living')}><span aria-hidden="true">◉</span> The living garden</button><button type="button" aria-pressed={lens==='camera'} onClick={()=>setLens('camera')}><span aria-hidden="true">⌑</span> {counter}</button></div>
+    <div className="wg-lenses" role="group" aria-label="Look at the garden"><button type="button" aria-pressed={lens==='living'} onClick={()=>setLens('living')}><span aria-hidden="true">◉</span> The living garden</button><button type="button" aria-pressed={lens==='camera'} onClick={()=>setLens('camera')}><span aria-hidden="true">⌑</span> {counter}</button></div>
     <div className="wg-chamber">
       <div className="wg-housing" aria-hidden="true"><i/><i/><i/><i/></div>
       <div className="wg-optics" aria-hidden="true"><span/><i/><span/></div>
       <div className="wg-tray" ref={tray} role="group" aria-label="Twenty-four garden plots" aria-describedby={`${prefix}-keys`}>
         {visible.map((type,i)=><button key={i} ref={node=>{plots.current[i]=node;}} type="button" tabIndex={selected===i?0:-1} className={`wg-plot type-${type}${selected===i?' is-selected':''}`} data-plot={type} aria-label={`Plot ${i+1}: ${PLOT_NAMES[type]}`} aria-pressed={selected===i} onFocus={()=>setSelected(i)} onKeyDown={event=>movePlot(event,i)} onClick={()=>selectPlot(i)}><span className="wg-specimen" key={type}><Specimen type={type} id={`${prefix}-${i}`}/></span><span className="wg-plot-number">{String(i+1).padStart(2,'0')}</span><i aria-hidden="true"/></button>)}
       </div>
-      <div className="wg-chamber-foot"><span>{comparison?(frame===0?'Shared garden · before':frame===24?'Chosen plan · after':`Changing plot ${frame} OF 24`):'The shared garden · 24 plots'}</span><span>{lens==='living'?'Living systems lens':'Counter lens'}</span></div>
+      <div className="wg-chamber-foot"><span>{comparison?(frame===0?'Shared garden · before':frame===24?'Chosen plan · after':`Changing plot ${frame} of 24`):'The shared garden · 24 plots'}</span><span>{lens==='living'?'Seen as a living garden':'Counter lens'}</span></div>
     </div>
     {comparison&&<div className="wg-comparison">
       <button type="button" className="wg-play" aria-label={playing?'Pause garden comparison':frame===24?'Replay garden comparison':'Play garden comparison'} onClick={()=>{if(playing)setPlaying(false);else{tray.current?.scrollIntoView({block:'nearest',behavior:'instant'});if(frame===24)setFrame(0);setPlaying(true);}}}><span aria-hidden="true">{playing?'Ⅱ':'▶'}</span></button>

@@ -81,7 +81,7 @@ function CourierExample({step,alternative,onAlternative,visible,reduced,scenario
     <p className="ao-instruction">Its instruction: <strong>{model.targetKind==='people'?'take dinner to the family.':'take dinner to the point counter.'}</strong></p>
     <div className="ao-world"><CourierNeighborhood model={model} progress={currentProgress} complete={complete} hasRun={hasRun}/></div>
     <div className="ao-run"><button onClick={run}>{running?'Pause courier':hasRun&&progress>0&&progress<1?'Continue courier':hasRun?'Run again':'Run this example'}<span aria-hidden="true">{running?'Ⅱ':'→'}</span></button><div className="ao-family-outcome" data-delivered={delivered} role="status"><strong>{outcome}</strong><p>{complete?resultOverride??example.result[Number(alternative)]:hasRun?running?'Following the instruction above…':'Run again or continue when you are ready.':example.question}</p></div></div>
-    <details className="ao-toy-rules"><summary>How this invented task works</summary><p>{scenario?'The same grid combines route search, an assigned destination and a gate. Change one assumption at a time; every route is calculated under that rule.':example.rule} The dinner story and rules are authored for this illustration. Routes and outcomes are calculated from this small grid. This is not a test of a real AI.</p></details>
+    <details className="ao-toy-rules"><summary>How this invented task works</summary><p>{scenario?'The same grid combines route search, an assigned destination and a gate. Change one assumption at a time; every route is calculated under that rule.':example.rule} The dinner story and rules are made up for this illustration. Routes and outcomes are calculated from this small grid. This is not a test of a real AI.</p></details>
   </div>;
 }
 

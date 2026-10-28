@@ -18,5 +18,5 @@ export function ResearchChallenge({study,questionId}:{study:ResearchStudy;questi
     <summary><span><small>Try the principle · simplified access puzzle</small><strong>Keep the task. Close the dangerous route.</strong><em>Change what the assistant is allowed to do, then test both outcomes.</em></span><b aria-hidden="true">+</b></summary>
     {open&&<div className="ob-incident-activity-body">{exactQuestion?<>{transfer}<details className="ob-incident-reopen-lab"><summary>Optional: reopen the access puzzle</summary>{lab}</details></>:<>{lab}{transfer}</>}</div>}
   </details>;
-  return <div className="ob-research-challenge"><p className="ob-small ob-muted">Selected study puzzle · {RESEARCH_CHALLENGES.length} dossiers include an authored prediction or method check.</p><LearningCheckpoint {...challenge}/></div>;
+  return <div className="ob-research-challenge"><p className="ob-small ob-muted">Selected study puzzle · {RESEARCH_CHALLENGES.length} dossiers include a made-up prediction or method check.</p><LearningCheckpoint {...challenge}/></div>;
 }

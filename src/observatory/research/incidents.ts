@@ -313,7 +313,7 @@ export const INCIDENT_STUDIES: ResearchStudy[] = [
       access: 'An attacker could send an email; the assistant could retrieve it alongside information available to the user.',
       trigger: 'Processing attacker-controlled email text during an otherwise ordinary assistant interaction.',
       sequence: [
-        {title: 'Plant instructions in email', detail: 'An external message supplied attacker-authored text.'},
+        {title: 'Plant instructions in email', detail: 'An external message supplied attacker-written text.'},
         {title: 'Mix text with authority', detail: 'The exploit induced the assistant to use private context in generated content.'},
         {title: 'Leak through a request', detail: 'Rendering and allowed network paths carried information outward.'},
       ],

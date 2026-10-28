@@ -14,7 +14,7 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
     source:{url:'https://arxiv.org/html/2601.04603v1',label:'The paper · 8 January 2026 · §§3–6, Table 1 and Appendix B'},
     additionalSources:[{url:'https://www.anthropic.com/research/next-generation-constitutional-classifiers',label:'Anthropic · 9 January 2026 · architecture and deployment summary'},{url:'https://www.anthropic.com/research/constitutional-classifiers',label:'Anthropic · February 2025 · earlier automated test and public-demo update'}],
     tags:['jailbreaks','safeguards','classifiers','cascade','probes','CBRN','mitigation','overrefusal'],claimIds:['research','testing-gap'],relatedIds:['constitutional-ai','reasoning-models-monitoring'],
-    visual:{kind:'process',labels:['Join input and output','Screen with a probe','Escalate selected exchanges','Combine classifier judgments'],caption:'Authored museum example explains routing and context. Separately labeled numbers come from the paper’s shadow deployment and red-team study.'},readingDepth:'paper-sections',reviewedOn:'2026-10-23',
+    visual:{kind:'process',labels:['Join input and output','Screen with a probe','Escalate selected exchanges','Combine classifier judgments'],caption:'Made-up museum example explains routing and context. Separately labeled numbers come from the paper’s shadow deployment and red-team study.'},readingDepth:'paper-sections',reviewedOn:'2026-10-23',
   },
   {
     id:'ai-antibiotic-discovery',title:'Deep learning-guided discovery of an antibiotic targeting Acinetobacter baumannii',shortTitle:'Choose the next experiment',year:2023,

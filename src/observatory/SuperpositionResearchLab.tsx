@@ -56,7 +56,7 @@ export function SuperpositionResearchLab({ compact = false,contextInNewTab=false
     <div className="sr-eyebrow">Teaching calculation · chosen weights</div>
     <h4 id={`${uid}-title`}>{compact ? 'Mix two patterns.' : 'Five patterns. Two numbers.'}</h4>
     <p className="sr-intro">{compact ? 'Toggle A and C. The other three patterns stay absent.' : 'Turn patterns on and off. Watch their shared numbers change, then see what comes back.'}</p>
-    <p className="sr-evidence">{compact ? 'Authored calculation; not the paper’s trained weights or measurements.' : 'This hand-built example uses the paper’s calculation. The paper trained small networks; these are not its weights or measurements.'}</p>
+    <p className="sr-evidence">{compact ? 'Made-up calculation; not the paper’s trained weights or measurements.' : 'This hand-built example uses the paper’s calculation. The paper trained small networks; these are not its weights or measurements.'}</p>
     <div className="sr-input-heading"><strong>1. Choose what is present</strong>{!compact && <span>Symbols stand for made-up patterns</span>}</div>
     <div className={`sr-inputs ${compact ? 'sr-pair-inputs' : ''}`} role="group" aria-label="Choose the input patterns">{PATTERNS.map((pattern, index) => compact && index !== 0 && index !== 2 ? null : <button type="button" key={pattern.id} style={{ '--sr-color': pattern.color } as CSSProperties} aria-label={`${pattern.id} · ${pattern.name}`} aria-pressed={!!input[index]} onClick={() => setInput(current => current.map((value, i) => i === index ? 1 - value : value))}>
       <PatternGlyph index={index}/><strong>{pattern.id}</strong><small>{input[index] ? 'On' : 'Off'}</small>

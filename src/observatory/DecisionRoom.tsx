@@ -48,7 +48,7 @@ function settingValue(settings:DeploymentSettings,key:DeploymentSettingKey):stri
   return settings.rollback?'Verified local snapshot':'No verified snapshot';
 }
 function RunProgress({run}:{run:DeploymentRunReceipt}) {
-  return <p className="dc-comparison-progress">{run.inspected.length} / {run.result.trace.length} steps opened{run.inspected.length<run.result.trace.length?' · trace not fully inspected':''}. Ending follows the authored rules.</p>;
+  return <p className="dc-comparison-progress">{run.inspected.length} / {run.result.trace.length} steps opened{run.inspected.length<run.result.trace.length?' · trace not fully inspected':''}. Ending follows the made-up rules.</p>;
 }
 function TraceStateStrip({run,difference}:{run:DeploymentRunReceipt;difference:number|null}) {
   const shortLabel=(label:string)=>label==='Set the capability'?'Setup':label.startsWith('Evaluation')?'Test':label==='Hold the release'?'Held':label==='Begin a limited pilot'?'Pilot':label==='Grant broad access'?'Broad':label.startsWith('A hidden')?'Fault':label==='The permission boundary holds'?'Blocked':label==='Verify the saved configuration'?'Verify':label==='Stop and investigate'?'Inspect':label==='Restore the pilot'?'Restore':label==='The plan helps'?'Benefit':'Repair';
@@ -76,7 +76,7 @@ function DeploymentComparison({before,after,onInspect}:{before:DeploymentRunRece
   if(!comparison)return null;
   const difference=comparison.firstDifference;
   return <section className="dc-comparison" aria-label="Compare two traced designs with one changed setting" data-changed={comparison.key} data-divergence={difference??'none'}>
-    <div className="dc-comparison-heading"><span className="dc-field-label">One change / two authored traces</span><h3>What did this change?</h3><p><strong>{SETTING_LABELS[comparison.key]}</strong><span>{settingValue(before.settings,comparison.key)} <b aria-hidden="true">→</b> {settingValue(after.settings,comparison.key)}</span></p></div>
+    <div className="dc-comparison-heading"><span className="dc-field-label">One change / two made-up traces</span><h3>What did this change?</h3><p><strong>{SETTING_LABELS[comparison.key]}</strong><span>{settingValue(before.settings,comparison.key)} <b aria-hidden="true">→</b> {settingValue(after.settings,comparison.key)}</span></p></div>
     <div className="dc-comparison-split"><span>{difference===null?'Same trace under these rules':`First different step · ${String(difference+1).padStart(2,'0')}`}</span>{difference!==null&&<button type="button" onClick={()=>onInspect(difference)}>Open this step <span aria-hidden="true">↑</span></button>}</div>
     {difference===null&&<p className="dc-comparison-unchanged">This setting does not change any step in this assumed situation. That is a result of these rules, not evidence that the control never matters.</p>}
     <div className="dc-comparison-pair">{([{run:before,label:'Previous traced design',trace:comparison.before},{run:after,label:'Current traced design',trace:comparison.after}]).map(({run,label,trace})=><article key={label} className="dc-comparison-case">

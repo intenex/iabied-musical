@@ -28,7 +28,7 @@ export const INCIDENT_BOUNDARY_CHALLENGES: Challenge[] = [
     correctId:'scope', sourceIds:['echoleak-copilot'],
     choices:[
       {id:'scope',text:'The stated toy rules block this route, with a cost to other outward requests.',explanation:'Real systems must enforce and test the boundary across generation, rendering, proxies, tools and other channels. The diagram is a transparent lesson about access, not evidence that a particular real deployment is safe.'},
-      {id:'universal',text:'Every email-based attack is now impossible in every assistant.',explanation:'One authored route does not cover all attacks, implementations or ways information can leave. The result is limited to the modeled capabilities and enforcement assumptions.'},
+      {id:'universal',text:'Every email-based attack is now impossible in every assistant.',explanation:'One made-up route does not cover all attacks, implementations or ways information can leave. The result is limited to the modeled capabilities and enforcement assumptions.'},
       {id:'prompt',text:'A better-written instruction has been proven to prevent leaks.',explanation:'The changed rule denied outward requests; it did not measure whether a prompt made the model reliable. A permission boundary and an instruction are different interventions.'},
     ],
   },

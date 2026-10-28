@@ -35,7 +35,7 @@ export function AIControlRoutingLab(){
     <div className="crl-route-labels">{routes.map(route=><div key={route} data-route={route} data-active={route===selected}><strong>{route==='direct'?'Original':route==='edit'?'Edit':'Audit'}</strong><span>{shares[route]} slots</span></div>)}</div>
    </div>
    <div className="crl-route-result" role="status" aria-live="polite" aria-atomic="true"><strong>{copy.title}</strong><p>{copy.detail}</p></div>
-   <figcaption>Authored method replay, not recorded model activity. These 100 reference slots illustrate thresholds calibrated on ordinary model output; attack traffic need not split this way. They are not experimental samples. The original is audited separately from editing.</figcaption>
+   <figcaption>Made-up method replay, not recorded model activity. These 100 reference slots illustrate thresholds calibrated on ordinary model output; attack traffic need not split this way. They are not experimental samples. The original is audited separately from editing.</figcaption>
   </figure>
   <section className="crl-published" aria-labelledby={`${uid}-published`}>
    <p className="crl-kicker" id={`${uid}-published`}>What the researchers estimated · Table 7</p>

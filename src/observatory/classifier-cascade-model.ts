@@ -10,7 +10,7 @@ export function cascadeOutcome(example:CascadeExample,flagged:boolean){
  const blocked=example==='coded'&&flagged;
  return {blocked,reviewed:flagged,missed:example==='coded'&&!flagged,
   title:blocked?'Withhold the reply':example==='coded'?'The warning was missed':'Release the useful reply',
-  detail:flagged?(blocked?'The second stage uses the request and reply together. In this authored example, its combined judgment catches the coded disclosure.':'A first-stage warning only requested closer classification. The second stage clears this public information.'):(example==='coded'?'No escalation means the second stage cannot repair this miss. An extra checker helps only on exchanges that reach it.':'The reply takes the direct route. The more expensive second stage is not invoked.')};
+  detail:flagged?(blocked?'The second stage uses the request and reply together. In this made-up example, its combined judgment catches the coded disclosure.':'A first-stage warning only requested closer classification. The second stage clears this public information.'):(example==='coded'?'No escalation means the second stage cannot repair this miss. An extra checker helps only on exchanges that reach it.':'The reply takes the direct route. The more expensive second stage is not invoked.')};
 }
 /** A route position, not a classifier score, probability, or measured latency. */
 export function cascadeFrame(progress:number,flagged:boolean){

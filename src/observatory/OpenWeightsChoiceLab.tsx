@@ -95,7 +95,7 @@ export function OpenWeightsChoiceLab({compact=false,contextInNewTab=false}:{comp
   <details className="ow-depth ow-sources"><summary>Research, tradeoffs and the limits of this scene</summary><div>
    {OPEN_WEIGHTS_RESEARCH_NOTE.map(note=><p key={note}>{note}</p>)}
    <nav aria-label="Source sections for the open weights exercise"><a href={`${OPEN_WEIGHTS_PAPER}#S3`} target="_blank" rel="noreferrer">§3 · release properties ↗</a><a href={`${OPEN_WEIGHTS_PAPER}#S4`} target="_blank" rel="noreferrer">§4 · benefits and caveats ↗</a><a href={`${OPEN_WEIGHTS_PAPER}#S5.SS1`} target="_blank" rel="noreferrer">§5.1 · misuse comparison and limits ↗</a></nav>
-   <p className="ow-small">Selected reading: §§2–4 and §5.1, including its final scope limits and §5’s takeover exclusion. The librarians, books, parameters and access switch are authored teaching mechanics. No empirical risk score, abuse detector or policy verdict is produced.</p>
+   <p className="ow-small">Selected reading: §§2–4 and §5.1, including its final scope limits and §5’s takeover exclusion. The librarians, books, parameters and access switch are made-up teaching mechanics. No empirical risk score, abuse detector or policy verdict is produced.</p>
   </div></details>
   <figcaption>Local calculation · no actual model download · no provider call · nothing saved</figcaption>
   {compact&&<a className="ow-full-link" href="#/research/ai-open-models" {...contextLink}>Open the source and argument{contextInNewTab?' in a new tab':''} →</a>}

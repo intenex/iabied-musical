@@ -14,7 +14,7 @@ export const FOUNDATIONAL_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/abs/1906.01820', label: 'The paper (2019; revised 2021)'},
     additionalSources: [{url:'https://arxiv.org/html/1906.01820v3#S1.SS1',label:'§1.1 · training a system versus searching over plans'},{url:'https://arxiv.org/html/1906.01820v3#S3.SS1',label:'§3.1 · the vacuum and potted-plant example'}],
     tags: ['mesa-optimization', 'inner alignment', 'distribution shift'], claimIds: ['agency', 'generalization', 'values', 'testing-gap'],
-    visual: {kind: 'process', labels: ['Practice scores agree', 'Search uses its own rule', 'A new room separates plans'], caption: 'Try two supplied planning programs in familiar rooms, then add a plant. This authored experiment runs a real finite search; it does not train a neural network or measure modern AI behavior.'},
+    visual: {kind: 'process', labels: ['Practice scores agree', 'Search uses its own rule', 'A new room separates plans'], caption: 'Try two supplied planning programs in familiar rooms, then add a plant. This made-up experiment runs a real finite search; it does not train a neural network or measure modern AI behavior.'},
     readingDepth: 'paper-sections', reviewedOn: '2026-10-26',
   },
   {
@@ -278,7 +278,7 @@ export const FOUNDATIONAL_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/abs/2004.07213', label: 'The paper · report'},
     additionalSources: [{url:'https://arxiv.org/html/2004.07213v2#S2.SS1',label:'§2.1 · third-party auditing'},{url:'https://arxiv.org/html/2004.07213v2#S3.SS1',label:'§3.1 · audit trails'},{url:'https://arxiv.org/html/2004.07213v2#Ax1.SS3',label:'Appendix III · claims, arguments and evidence'},{url: 'https://openai.com/index/improving-verifiability/', label: 'Coauthor organization · official summary and recommendations'}],
     tags: ['verification', 'audits', 'accountability', 'institutions'], claimIds: ['policy', 'race', 'research'], relatedIds: ['nist-genai-profile'],
-    visual: {kind: 'process', labels: ['A promise', 'Inspectable records', 'Check the claim', 'Keep the limits attached'], caption: 'Inspect a fictional letter service’s deletion records. The authored example separates a promise, missing evidence, and a bounded counterexample; it is not a real audit or a general safety guarantee.'},
+    visual: {kind: 'process', labels: ['A promise', 'Inspectable records', 'Check the claim', 'Keep the limits attached'], caption: 'Inspect a fictional letter service’s deletion records. The made-up example separates a promise, missing evidence, and a bounded counterexample; it is not a real audit or a general safety guarantee.'},
     readingDepth: 'paper-sections', reviewedOn: '2026-10-26',
   },
   {
@@ -293,7 +293,7 @@ export const FOUNDATIONAL_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/abs/2403.07918', label: 'The paper · position paper'},
     additionalSources: [{url:'https://arxiv.org/html/2403.07918v1#S3',label:'§3 · properties of released weights'},{url:'https://arxiv.org/html/2403.07918v1#S4',label:'§4 · benefits and qualifications'},{url:'https://arxiv.org/html/2403.07918v1#S5.SS1',label:'§5.1 · risk comparisons and limits'}],
     tags: ['open weights', 'benefits', 'misuse', 'marginal risk'], claimIds: ['policy', 'race', 'power'],
-    visual: {kind: 'process', labels: ['The same useful task', 'Access is withdrawn', 'An existing copy remains'], caption: 'Two fictional library desks use the same small sorter. Withdraw provider access and inspect what happens to an existing local copy. This authored exercise measures neither real-world benefits nor misuse risk.'},
+    visual: {kind: 'process', labels: ['The same useful task', 'Access is withdrawn', 'An existing copy remains'], caption: 'Two fictional library desks use the same small sorter. Withdraw provider access and inspect what happens to an existing local copy. This made-up exercise measures neither real-world benefits nor misuse risk.'},
     readingDepth: 'paper-sections', reviewedOn: '2026-10-26',
   },
   {

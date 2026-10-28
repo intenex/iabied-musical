@@ -56,7 +56,7 @@ export function ResourceAppetite() {
     requestAnimationFrame(() => stage.current?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   }
   return <section ref={exhibit} className="ra-exhibit" aria-labelledby={`${uid}-title`} data-goal={run.settings.goal} data-residual={run.settings.residual} data-preservation={run.settings.preservation} data-taken={run.taken} data-complete={run.complete} data-motion={paused || !visible ? 'paused' : 'running'}>
-    <p className="ra-eyebrow">Try the disputed step · an authored example</p>
+    <p className="ra-eyebrow">Try the disputed step · a made-up example</p>
     <h3 id={`${uid}-title`}>Why not stop when<br/><em>the job is done?</em></h3>
     <p className="ra-intro">Three lamps are finished. Nearby homes still need their energy cells. Keep the machine and its access the same. Change what another lamp is worth to it.</p>
 

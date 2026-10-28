@@ -40,6 +40,6 @@ export function CourtNavigation() {
     </div>
     <div className="cm-actions"><button className="cm-next" aria-disabled={motion.running||move>=segments.length} onClick={()=>{if(motion.running||move>=segments.length)return;setMove(current=>current+1);motion.start();}}>{motion.running?'Moving…':move>=segments.length?'Comparison shown':'Next target'}<span aria-hidden="true"> →</span></button><button onClick={()=>reset()}>Reset course</button></div>
     <div className={`cm-result${mismatch?' is-mismatch':''}`} role="status"><span>{mismatch?'Wrong target':arrived?`Reached ${destination}`:'Watch the behavior'}</span><p>{message}</p></div>
-    <p className="cm-boundary">Authored schematic of reported behavior. The path and movement are illustrations; no learned model is running and no internal goal is directly observed.</p>
+    <p className="cm-boundary">Made-up schematic of reported behavior. The path and movement are illustrations; no learned model is running and no internal goal is directly observed.</p>
   </section>;
 }

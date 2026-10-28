@@ -138,6 +138,6 @@ export function ChallengePreview() {
     </div>
     <p className="challenge-coverage" data-challenged={foundFailure}>{foundFailure?<><span aria-hidden="true">↳</span> Failure recorded: the first test missed a closed short path.</>:<>Passing a case leaves other situations unproven.</>}</p>
     <details className="challenge-premise"><summary>What does this challenge? <span aria-hidden="true">+</span></summary><p>“Tests passed” only supports “safe in use” if the tests cover what happens in use. A failure here challenges that missing step. A passing case cannot erase an earlier failure.</p></details>
-    <div className="route-preview-foot challenge-foot"><p>An authored planner, not trained AI.<br/>This example cannot settle AI safety.</p><button type="button" className="home-route-pause" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced?'Route animation off: reduced motion':motion.paused?'Play route illustration':'Pause route illustration'}>{motion.reduced?'Motion off':motion.paused?'▶ Play':'Ⅱ Pause'}</button></div>
+    <div className="route-preview-foot challenge-foot"><p>A made-up planner, not trained AI.<br/>This example cannot settle AI safety.</p><button type="button" className="home-route-pause" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced?'Route animation off: reduced motion':motion.paused?'Play route illustration':'Pause route illustration'}>{motion.reduced?'Motion off':motion.paused?'▶ Play':'Ⅱ Pause'}</button></div>
   </div>;
 }
