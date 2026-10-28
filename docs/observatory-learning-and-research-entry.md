@@ -1,0 +1,19 @@
+# Show what changed
+
+The parcel lesson now gives direct entrants one initial action: train on the 64 teaching parcels. Continuous training, individual updates, dataset choices, and detailed plots remain in the existing optional inspection area. The separate training chapter keeps its original controls.
+
+After a batch, two views send the exact same supplied weight and box width through the real before/after weight states. The comparison records the actual update range, changed-parameter count, heavy-lane scores, and selected lanes. It handles improvement, worsening, no change, and the unassigned cutoff without promising that every update helps. Scores are not measured confidence. The score tracks share a labelled 0–100% axis.
+
+An explicit replay delivers both copies to their calculated destinations using the existing bounded animation clock. It does not train. Pause/resume, changes of input or comparison mode, visibility stopping, reduced-motion behavior, and completion focus use the same lifecycle. The initial comparison is settled so replay is optional. The next main action opens 96 new parcels. Testing and changing only box width leave the weights fixed; the existing varied-box repair retains the exact pair and matched update schedule.
+
+The research entrance now contains a compact book-review example. An unchanged original review and its authored negative label remain visible while the visitor keeps or removes “not.” The exact existing fixed rule receives either `book not good` or `book good`, changing its answer from negative to positive. The token moves between stable input and discarded-word positions; the other words stay fixed. A local label explicitly identifies the invented example, fixed rule, and absence of AI inference. Switching research questions retains this local filter choice. The full workbench and original study remain one link away.
+
+The research connection is limited. [Anthropic's original study](https://alignment.anthropic.com/2025/automated-researchers-sandbag/) used prompted agents on machine-learning tasks, including book-review classification. Researchers supplied the harmful objective; the authors expected people to notice the observed examples. This tiny authored checker neither reproduces their benchmark nor establishes a motive. The primary setup and caveat were rechecked on 28 October 2026.
+
+## Verification and limits
+
+Thirty focused numerical tests pass, covering owned frozen states, actual batch endpoints, arbitrary inputs, unchanged/worse/cutoff results, parcel units and thresholds, matched repair budgets, and the existing review-filter rules. Full isolated TypeScript checking and the production build pass.
+
+Independent source and original-pixel review found two narrow-layout issues: a long result word crowded its card, and parcel lane labels wrapped over miniature diagrams. Both were repaired and recaptured at 320 pixels. Native checks also cover desktop and 390-pixel layouts, keyboard filter/training/replay actions, retained research question state, full-study access and Back, fixed-weight tests, varied-box repair, reset, and replay pause/resume. A finite replay witness records progress from about 0.217 to completion, unchanged weights and 100-update count, identical parcel readings in both views, and final focus on the visible explanation. It does not certify every animation frame or sustained performance.
+
+Original captures, source fingerprints, tests, build output, and independent reports are retained in `out/observatory-qa/one-hundred-thirty-fifth/`. Native OS motion/forced-color changes, comprehensive screen-reader behavior, physical devices, learning outcomes with novice visitors, and public deployment are not claimed. The musical/trailer, original media and player implementation, providers, dependencies, hosted jobs, schedules, cost guards, and persistent learner records are unchanged.
