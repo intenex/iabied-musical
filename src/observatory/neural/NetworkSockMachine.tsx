@@ -10,7 +10,7 @@ const clamp=(value:number)=>Math.max(0,Math.min(1,value));
 function curvePoint(start:number,end:number,t:number){return {x:start+(end-start)*(3*t*t-2*t*t*t),y:90*t-90*t*t+60*t*t*t};}
 
 function SockBasket({pair}:{pair:boolean}){
-  return <svg viewBox="0 0 180 80" aria-hidden="true"><path d="M19 24L33 71Q90 85 147 71L161 24" fill={pair?'#92b6a0':'#d2b99a'} stroke="#344b45" strokeWidth="2"/><ellipse cx="90" cy="24" rx="71" ry="13" fill={pair?'#284f43':'#746248'} stroke="#344b45" strokeWidth="2"/><path d="M29 42Q90 58 151 42M33 57Q90 73 147 57M41 29L49 75M65 35L69 78M115 35L111 78M139 29L131 75" fill="none" stroke={pair?'#335f4d':'#816b4d'} strokeWidth="2" opacity=".45"/><path d="M23 23Q90 46 157 23" fill="none" stroke="#f7ebcd" strokeWidth="3" opacity=".55"/></svg>;
+  return <svg viewBox="0 0 180 80" aria-hidden="true"><path d="M19 24L33 71Q90 85 147 71L161 24" fill={pair?'#92b6a0':'#d2b99a'} stroke="#3d4656" strokeWidth="2"/><ellipse cx="90" cy="24" rx="71" ry="13" fill={pair?'#384661':'#746248'} stroke="#3d4656" strokeWidth="2"/><path d="M29 42Q90 58 151 42M33 57Q90 73 147 57M41 29L49 75M65 35L69 78M115 35L111 78M139 29L131 75" fill="none" stroke={pair?'#445575':'#816b4d'} strokeWidth="2" opacity=".45"/><path d="M23 23Q90 46 157 23" fill="none" stroke="#f7ebcd" strokeWidth="3" opacity=".55"/></svg>;
 }
 
 /** Motion traces a fixed forward pass. Pausing retains the exact presentation progress. */

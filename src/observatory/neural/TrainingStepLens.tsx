@@ -12,7 +12,7 @@ function PredictionPreview({network,data,label}:{network:Network;data:Point[];la
   const cells=useMemo(()=>Array.from({length:24*24},(_,i)=>{const x=i%24,y=Math.floor(i/24);return {x,y,p:forward(network,(x+.5)/12-1,1-(y+.5)/12).p};}),[network]);
   return <svg viewBox="0 0 240 240" role="img" aria-label={`${label}. The dots retain the same given answers; the background is this model’s teal prediction score.`}>
     {cells.map(cell=><rect key={`${cell.x}-${cell.y}`} x={cell.x*10} y={cell.y*10} width="10.1" height="10.1" fill={color(cell.p)}/>)}
-    {data.map((dot,index)=><circle key={index} cx={(dot.x+1)*120} cy={(1-dot.y)*120} r="3" fill={dot.label?'#baffea':'#4d1f05'} stroke={dot.label?'#153b32':'#ffdbb2'} strokeWidth="1"/>)}
+    {data.map((dot,index)=><circle key={index} cx={(dot.x+1)*120} cy={(1-dot.y)*120} r="3" fill={dot.label?'#e5eeff':'#4d1f05'} stroke={dot.label?'#1b202a':'#ffdbb2'} strokeWidth="1"/>)}
   </svg>;
 }
 

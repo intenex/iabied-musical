@@ -32,7 +32,7 @@ export function BackpropTraceFocus({ parameter, phase }: { parameter: BackpropPa
     <div className={`bp-focus-link${phase >= 2 ? ' is-reached' : ''}`}><span aria-hidden="true">↓</span>{phase < 2 ? 'The output bend is next' : `× output bend’s slope ${fixed(TRACE.outputSlope, 4)}`}</div>
     <div className={`bp-focus-station bp-bend-station${phase === 2 ? ' is-current' : ''}${phase >= 2 ? ' is-reached' : ''}`}>
       <svg className="bp-bend-picture" viewBox="0 0 160 88" role="img" aria-label={`The sigmoid bends output sum ${fixed(TRACE.logit)} into output ${fixed(TRACE.p)}. Its slope here is ${fixed(TRACE.outputSlope, 4)}.`}>
-        <defs><linearGradient id={`${uid}-bend`} x1="0" x2="1"><stop stopColor="#6b9297" /><stop offset="1" stopColor="#8ed8cb" /></linearGradient></defs>
+        <defs><linearGradient id={`${uid}-bend`} x1="0" x2="1"><stop stopColor="#7c8aa5" /><stop offset="1" stopColor="#b5c8eb" /></linearGradient></defs>
         <path className="bp-bend-axis" d="M16 17V70H145M80 16V72" /><path className="bp-bend-curve" d={sigmoid} stroke={`url(#${uid}-bend)`} />
         <path className="bp-bend-tangent" d={`M${cx - 22} ${cy + TRACE.outputSlope * 22 * 52 / 16}L${cx + 22} ${cy - TRACE.outputSlope * 22 * 52 / 16}`} /><circle cx={cx} cy={cy} r="4" />
       </svg>

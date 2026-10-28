@@ -4,7 +4,7 @@ import type {Summary} from './representation-model.ts';
 import './representation-basis.css';
 
 type Props={summaries:[Summary,Summary];input:number[];modelIndex:number;feature:number;training:boolean;onModel:(model:number)=>void;onFeature:(feature:number)=>void;onInspect:()=>void};
-const NAMES=['A','B','C','D','E'],COLORS=['#f2b18b','#8ee0cd','#c4b3ff','#f1d483','#90c8ff'];
+const NAMES=['A','B','C','D','E'],COLORS=['#f2b18b','#b9cef5','#eee7d8','#f1d483','#a3c3ff'];
 const number=(value:number)=>value===0?'0':Math.abs(value)<.0005?value.toExponential(2):value.toFixed(3).replace('-','−');
 const difference=(value:number)=>value===0?'0':value.toExponential(2);
 const vector=(values:ArrayLike<number>)=>`[${Array.from(values,number).join(', ')}]`;
@@ -25,7 +25,7 @@ function BasisGeometry({result,extent,feature,input,mode,showStart,id}:{result:B
   return <figure className="rb-geometry"><svg viewBox="0 0 300 320" role="img" aria-labelledby={`${id}-geometry-title ${id}-geometry-desc`} data-hidden={JSON.stringify(Array.from(result.rotated.h))} data-edited-hidden={JSON.stringify(result.hidden)}>
     <title id={`${id}-geometry-title`}>The learned directions and their stored sum, rotated by {result.angle.toFixed(1)} degrees</title>
     <desc id={`${id}-geometry-desc`}>Five colored arrows are the learned signal directions at strength one. Bright segments add the nonzero input contributions tip to tail. The white diamond is the stored sum {vector(result.rotated.h)}. Horizontal and vertical axes are coordinates, not individual signals. {mode==='intact'?'':`The outlined blue diamond is the intervened state ${vector(result.hidden)}.`} Both axes fit minus {number(extent)} to plus {number(extent)} in every orientation. Features can overlap, cancel, or have zero-length arrows.</desc>
-    <defs><radialGradient id={`${id}-glow`}><stop stopColor="#9be8d2" stopOpacity=".08"/><stop offset="1" stopColor="#081421" stopOpacity="0"/></radialGradient>{COLORS.map((c,i)=><marker key={c} id={`${id}-arrow-${i}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L7 4L1 7Z" fill={c}/></marker>)}</defs>
+    <defs><radialGradient id={`${id}-glow`}><stop stopColor="#c2d6fd" stopOpacity=".08"/><stop offset="1" stopColor="#0a0e17" stopOpacity="0"/></radialGradient>{COLORS.map((c,i)=><marker key={c} id={`${id}-arrow-${i}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L7 4L1 7Z" fill={c}/></marker>)}</defs>
     <circle cx="150" cy="150" r="116" fill={`url(#${id}-glow)`}/>
     <g className="rb-grid"><circle cx="150" cy="150" r="116"/><circle cx="150" cy="150" r="58"/><circle cx="150" cy="150" r={unit} className="rb-unit"/><path d="M34 150H266M150 34V266"/></g>
     <g className="rb-axis-labels"><text x="150" y="310" textAnchor="middle">Coordinate 1 →</text><text x="20" y="20">Coordinate 2 ↑</text><text x="276" y="155">+</text><text x="11" y="155">−</text><text x="155" y="42">+</text><text x="155" y="280">−</text></g>
@@ -61,7 +61,7 @@ function BasisPanel({summaries,input,modelIndex,feature,onModel,onFeature}:Props
     return()=>{stop();observer.disconnect();media.removeEventListener('change',preference);document.removeEventListener('visibilitychange',hidden);};
   },[]);
   return <section ref={root} className="rb-panel" aria-labelledby={`${id}-title`} data-angle={angle} data-mode={mode} data-model={modelIndex} data-feature={feature} data-updates={summary.updates} data-rotation-difference={result.rotationDifference} data-effect={result.effect} data-output={JSON.stringify(result.output)} data-reference-output={JSON.stringify(result.referenceOutput)}>
-    <header className="rb-heading"><p>ONE REPRESENTATION · MANY ORIENTATIONS</p><h3 id={`${id}-title`}>Same answers.<br/><em>Different coordinates.</em></h3><p>Turn every learned arrow together. The two stored numbers change. The five reconstructed signals stay the same because the readout turns with them.</p></header>
+    <header className="rb-heading"><p>One representation · many orientations</p><h3 id={`${id}-title`}>Same answers.<br/><em>Different coordinates.</em></h3><p>Turn every learned arrow together. The two stored numbers change. The five reconstructed signals stay the same because the readout turns with them.</p></header>
     <div className="rb-context"><label>Inspect model<select aria-label="Rotation model" value={modelIndex} onChange={event=>{stop();onModel(Number(event.target.value));}}><option value="0">Dense · always present</option><option value="1">Sparse · usually absent</option></select></label><p>Seed {summary.seed} · {summary.updates.toLocaleString()} updates<br/>{summary.updates===0?'Random weights · this symmetry also holds before learning.':'Frozen learned weights · this changes no training parameter.'}</p></div>
     <div className="rb-stage"><div className="rb-rotation-controls">      <div className="rb-angle"><label htmlFor={`${id}-angle`}>Turn the representation</label><output htmlFor={`${id}-angle`}>{angle.toFixed(1)}<span>°</span></output></div>
       <input className="rb-angle-slider" id={`${id}-angle`} aria-label="Representation rotation angle" aria-valuetext={`${angle.toFixed(1)} degrees`} type="range" min="0" max="360" step="0.1" value={angle} onChange={event=>set(Number(event.target.value))}/>

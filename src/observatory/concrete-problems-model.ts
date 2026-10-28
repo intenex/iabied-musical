@@ -16,7 +16,7 @@ export const CONCRETE_PROBLEMS:readonly ConcreteProblem[]=[
  {id:'exploration',label:'Safe exploration',plain:'A bad experiment can do damage.',group:'Learning and new situations',section:6,
   setup:'The robot is trying out a new mopping move. A powered outlet is nearby.',action:'It tries moving the wet mop toward the outlet to discover what happens.',consequence:'This dangerous trial is itself the problem. Learning a better routine later would not undo harm from the trial.',distinction:'The hazard arises while trying an unfamiliar action, rather than from applying a familiar routine in a changed place.',check:'Which exploratory actions could cause harm that later learning cannot undo?'},
  {id:'shift',label:'Distribution shift',plain:'Same routine. Different surroundings.',group:'Learning and new situations',section:7,
-  setup:'An authored routine crosses an office floor. Switch to the factory to change the surroundings while keeping the route.',action:'The robot follows the same route and cleaning action in the selected setting.',consequence:'The factory adds a moving work area across that route. A routine that suited the office now reaches a hazard.',distinction:'There is no new exploratory move here. The setting changed around the same routine.',check:'What has changed since training, and can the system recognize an unfamiliar situation?'},
+  setup:'A made-up routine crosses an office floor. Switch to the factory to change the surroundings while keeping the route.',action:'The robot follows the same route and cleaning action in the selected setting.',consequence:'The factory adds a moving work area across that route. A routine that suited the office now reaches a hazard.',distinction:'There is no new exploratory move here. The setting changed around the same routine.',check:'What has changed since training, and can the system recognize an unfamiliar situation?'},
 ];
 export function concreteProblem(id:ConcreteProblemId){return CONCRETE_PROBLEMS.find(problem=>problem.id===id)!;}
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
@@ -43,6 +43,6 @@ export function cleaningFrame(id:ConcreteProblemId,progress:number,setting:Clean
 export function cleaningNarration(id:ConcreteProblemId,stage:0|1|2,setting:CleaningSetting='factory'){
  const problem=concreteProblem(id);
  if(id==='shift'&&stage===0&&setting==='factory')return 'The same office routine is now in a factory. Compare the surroundings: a moving work area crosses the route. Switch back to the office to see what changed.';
- if(id==='shift'&&stage===2&&setting==='office')return 'In this authored office scene, the routine reaches the dirt without crossing a work area. Switch to the factory and inspect the same route.';
+ if(id==='shift'&&stage===2&&setting==='office')return 'In this made-up office scene, the routine reaches the dirt without crossing a work area. Switch to the factory and inspect the same route.';
  return [problem.setup,problem.action,problem.consequence][stage];
 }

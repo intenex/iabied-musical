@@ -4,7 +4,7 @@ import { attentionShapePercent, attentionShapePoint, attentionShapeRoutes } from
 import './attention-shape-flow.css';
 
 type Trace = ReturnType<typeof learnedAttentionForward>;
-const colors = ['#eda18e', '#8ed8cb', '#c4b1ef', '#e3bf75'];
+const colors = ['#eda18e', '#b5c8eb', '#ece6da', '#e3bf75'];
 const duration = 3300;
 const startAt = (slot: number) => slot * .32;
 const endAt = (slot: number) => (slot + 1) * .32;

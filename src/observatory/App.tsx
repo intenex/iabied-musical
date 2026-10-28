@@ -1,35 +1,40 @@
-import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Header } from '../site/kit/Header.tsx';
+import { Sky } from '../site/kit/parts.tsx';
+import { setPageMeta } from '../site/kit/page.ts';
+import { pageTitle } from '../site/copy/site.ts';
 import { ARGUMENT_CLAIMS } from './content.ts';
 import { completeExperiment, resetNotebook, updateReflection, useDurableNotebook, useNotebook } from './notebook-store.ts';
 import { notebookText } from './notebook-model.ts';
 import { ObservatoryHome } from './ObservatoryHome.tsx';
-import { ObservatoryNavigation } from './ObservatoryNavigation.tsx';
-import { RoomAtmosphere } from './room-atmosphere.tsx';
+import { BackstageBar, ExhibitFrom, dawnFor } from './BackstageBar.tsx';
+import { RoomSkeleton } from './RoomSkeleton.tsx';
+import { BACKSTAGE, ERROR, FOOTER, STUDY_LINE, STUDY_SONG, exhibitAt, nameAt } from './copy/backstage.ts';
 import { TrailContinuation } from './TrailContinuation.tsx';
 import { PracticeReturn } from './PracticeReturn.tsx';
 import { journeyContext } from './journey-context.ts';
-import { navigate, parseRoute, type Section } from './routing.ts';
+import { navigate, parseRoute } from './routing.ts';
 import { contextualRoomHref } from './navigation-context.ts';
 import {incidentInferenceContext} from './incident-inference-model.ts';
 import { InferenceVisitContext, type InferenceVisit } from './inference-visit.ts';
+import { loadAtlas, loadAudit, loadExperiments, loadFrontier, loadGuide, loadJourney, loadProgress, loadReading, loadReflection, loadResearch, loadWorkshop, prefetchRoom, prefetchWhenIdle, sectionOfHref } from './room-loaders.ts';
 
-const Experiments = lazy(() => import('./Experiments.tsx').then(m => ({ default: m.Experiments })));
-const ArgumentAtlas = lazy(() => import('./ArgumentAtlas.tsx').then(m => ({ default: m.ArgumentAtlas })));
-const Guide = lazy(() => import('./Guide.tsx').then(m => ({ default: m.Guide })));
-const ResearchRoom = lazy(() => import('./ResearchRoom.tsx').then(m => ({ default: m.ResearchRoom })));
-const ReadingRoom = lazy(() => import('./ReadingRoom.tsx').then(m => ({ default: m.ReadingRoom })));
-const FrontierRooms = lazy(() => import('./FrontierRooms.tsx').then(m => ({ default: m.FrontierRooms })));
-const ReflectionRooms = lazy(() => import('./ReflectionRooms.tsx').then(m => ({ default: m.ReflectionRooms })));
-const NeuralWorkshop = lazy(() => import('./NeuralWorkshop.tsx').then(m => ({ default: m.NeuralWorkshop })));
-const AuditSelectionLab = lazy(() => import('./neural/AuditSelectionLab.tsx').then(m => ({ default: m.AuditSelectionLab })));
-const Journey = lazy(() => import('./Journey.tsx').then(m => ({ default: m.Journey })));
-const LearningProgress = lazy(() => import('./LearningProgress.tsx').then(m => ({ default: m.LearningProgress })));
-const routeTitles: Record<Section, string> = { home: 'The Observatory', journey: 'Your Learning Trail', wish: 'The Wish Machine', deployment: 'The Decision Room', map: 'The Argument Atlas', objections: 'The Skeptic’s Desk', notebook: 'Your Field Notes', sources: 'The Reading Room', guide: 'The Dialogue Room', research:'The Evidence Observatory', mirror:'The Training Mirror', treaty:'The Treaty Table',court:'The Court of Possible Futures',future:'A Letter from Tomorrow',learn:'The Neural Workshop',progress:'Your Learning Constellation' };
+const Experiments = lazy(() => loadExperiments().then(m => ({ default: m.Experiments })));
+const ArgumentAtlas = lazy(() => loadAtlas().then(m => ({ default: m.ArgumentAtlas })));
+const Guide = lazy(() => loadGuide().then(m => ({ default: m.Guide })));
+const ResearchRoom = lazy(() => loadResearch().then(m => ({ default: m.ResearchRoom })));
+const ReadingRoom = lazy(() => loadReading().then(m => ({ default: m.ReadingRoom })));
+const FrontierRooms = lazy(() => loadFrontier().then(m => ({ default: m.FrontierRooms })));
+const ReflectionRooms = lazy(() => loadReflection().then(m => ({ default: m.ReflectionRooms })));
+const NeuralWorkshop = lazy(() => loadWorkshop().then(m => ({ default: m.NeuralWorkshop })));
+const AuditSelectionLab = lazy(() => loadAudit().then(m => ({ default: m.AuditSelectionLab })));
+const Journey = lazy(() => loadJourney().then(m => ({ default: m.Journey })));
+const LearningProgress = lazy(() => loadProgress().then(m => ({ default: m.LearningProgress })));
 
 class RoomBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? <section className="ob-panel ob-error"><h1>This room couldn’t open.</h1><p>A reload may help. Notes and practice records already saved in this browser stay here. Anything held only in this tab can be lost; export it before reloading.</p><p><a className="ob-text-link" href="#/notebook">Open your field notes →</a>{' · '}<a className="ob-text-link" href="#/progress">Open your practice record →</a></p><button className="ob-button" onClick={() => location.reload()}>Reload this room</button></section> : this.props.children; }
+  render() { return this.state.failed ? <section className="ob-error"><h1>{ERROR.title}</h1><p>{ERROR.body}</p><p className="ob-error-links"><a href="#/notebook">{ERROR.notes}</a><a href="#/progress">{ERROR.practice}</a></p><button className="k-btn k-btn-primary" onClick={() => location.reload()}>{ERROR.reload}</button></section> : this.props.children; }
 }
 
 export function App() {
@@ -47,7 +52,9 @@ export function App() {
     return () => removeEventListener('hashchange', changed);
   }, []);
   useEffect(() => {
-    document.title = `${routeTitles[route.section]} · IABIED`;
+    const exhibit = exhibitAt(route.section, route.id);
+    const name = nameAt(route.section, route.id);
+    setPageMeta({ title: pageTitle(name === BACKSTAGE.name ? BACKSTAGE.name : `${name} · ${BACKSTAGE.name}`), description: exhibit ? `${exhibit.doing}. ${BACKSTAGE.promise}` : BACKSTAGE.description });
     if (initial.current) { initial.current = false; return; }
     window.scrollTo({ top: 0, behavior: 'instant' });
     main.current?.focus({ preventScroll: true });
@@ -82,7 +89,15 @@ export function App() {
     observer.observe(main.current, {childList:true,subtree:true,attributes:true,attributeFilter:['data-challenge-id']});
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [route.section, route.id, route.question, route.incident, route.inference, route.evidence]);
-  return <InferenceVisitContext.Provider value={inferenceVisit}><div className="ob-app" data-theme="optical" data-route={route.section} onClick={event => {
+  const exhibit = exhibitAt(route.section, route.id);
+  const prefetchFrom = (target: EventTarget) => {
+    const anchor = target instanceof Element ? target.closest('a') : null;
+    const section = sectionOfHref(anchor?.getAttribute('href') ?? null);
+    if (section) prefetchRoom(section);
+  };
+  return <InferenceVisitContext.Provider value={inferenceVisit}><div className="ob-app" data-theme="night" data-route={route.section}
+    style={{ '--dawn': dawnFor(route.section, route.id) } as CSSProperties}
+    onPointerOver={event => prefetchFrom(event.target)} onFocus={event => prefetchFrom(event.target)} onClick={event => {
     // Header, footer and room detours all keep the same question and return path.
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const anchor = event.target instanceof Element ? event.target.closest('a') : null;
@@ -91,18 +106,18 @@ export function App() {
     const href = contextualRoomHref(route, target, { leaveTrail: anchor.hasAttribute('data-leave-trail'), trailNext: anchor.hasAttribute('data-trail-next') });
     if (href !== target) { event.preventDefault(); location.hash = href; }
   }}>
-    {route.section !== 'home' ? <RoomAtmosphere room={route.section} /> : null}
-    <a href="#ob-main" className="ob-skip" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to the experience</a>
-    <header className="ob-header">
-      <a className="ob-brand" href={contextualRoomHref(route, '#/')} aria-label="The Observatory home"><span className="ob-mark" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19"/><circle cx="22" cy="22" r="13.5"/><path d="M22 1v7m0 28v7M1 22h7m28 0h7M8.5 8.5l5 5m17 17 5 5M8.5 35.5l5-5m17-17 5-5"/><path className="ob-mark-aperture" d="m22 13 8 4.5v9L22 31l-8-4.5v-9Z"/><circle className="ob-mark-core" cx="22" cy="22" r="3"/></svg></span><span>THE OBSERVATORY<span className="ob-brand-sub">An IABIED companion</span></span></a>
-      <ObservatoryNavigation route={route}/>
-      <a className="ob-show-link" href="/#/show">The musical <span aria-hidden="true">↗</span></a>
-    </header>
+    <Sky />
+    <a href="#ob-main" className="ob-skip" onClick={e => { e.preventDefault(); main.current?.focus(); }}>{BACKSTAGE.skip}</a>
+    <Header current="deeper" base="/" />
+    <BackstageBar route={route} />
     <main ref={main} id="ob-main" tabIndex={-1} className={route.section === 'home' ? 'ob-main ob-home' : 'ob-main ob-room'}>
       <TrailContinuation route={route} compact/>
       <PracticeReturn route={route}/>
+      {exhibit && route.section !== 'home' && route.section !== 'research' && <ExhibitFrom exhibit={exhibit} />}
+      {route.section === 'research' && route.id && STUDY_SONG[route.id] && <ExhibitFrom exhibit={{ section: 'research', name: '', doing: '', song: STUDY_SONG[route.id], line: STUDY_LINE }} />}
       <RoomBoundary key={route.section === 'research' ? 'research' : `${route.section}/${route.id ?? ''}`}>
-        <Suspense fallback={<div className="ob-loading" role="status">Opening the room…</div>}>
+        <Suspense fallback={<RoomSkeleton route={route} />}>
+          <IdlePrefetch />
           {route.section === 'home' && <ObservatoryHome startAtExperiment={route.id === 'try'} />}
           {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={followRoute} />}
           {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={followRoute} incidentContext={incidentInferenceContext(route)} questionId={route.question} />}
@@ -119,8 +134,23 @@ export function App() {
       </RoomBoundary>
       <TrailContinuation route={route}/>
     </main>
-    <footer className="ob-footer"><span>Stay curious. Keep your right to disagree.</span><div><a href={contextualRoomHref(route, '#/research')}>Research collection</a><a href={contextualRoomHref(route, '#/sources')}>Sources &amp; method</a><a href={contextualRoomHref(route, '#/notebook')}>Your private notes</a><a href="/#/">Back to the musical ↗</a></div></footer>
+    <footer className="ob-footer">
+      <p>{FOOTER.credit}</p>
+      <nav aria-label={FOOTER.navLabel}>
+        <a href="/#/">{FOOTER.musical}</a>
+        <a href="/#/argument">{FOOTER.argument}</a>
+        <a href={contextualRoomHref(route, '#/sources')}>{FOOTER.sources}</a>
+        <a href={contextualRoomHref(route, '#/notebook')}>{FOOTER.notes}</a>
+      </nav>
+    </footer>
   </div></InferenceVisitContext.Provider>;
+}
+
+/** Renders inside the room's Suspense, so it mounts only once the room has arrived: then, when the browser is idle,
+ * fetch the likely next rooms (heavy ones only on a hover, a focus or a tap), never competing with the room itself. */
+function IdlePrefetch() {
+  useEffect(() => { prefetchWhenIdle(['wish', 'mirror', 'map', 'court', 'treaty', 'deployment', 'future', 'learn', 'research']); }, []);
+  return null;
 }
 
 function Notebook() {
@@ -131,8 +161,8 @@ function Notebook() {
   const titles = Object.fromEntries(ARGUMENT_CLAIMS.map(c => [c.id, c.title]));
   function download() {
     const url = URL.createObjectURL(new Blob([notebookText(notebook, titles)], { type: 'text/plain;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'observatory-field-notes.txt'; a.click();
+    const a = document.createElement('a'); a.href = url; a.download = 'backstage-notes.txt'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000); setNotice('Your notes have been exported as a text file.');
   }
-  return <div className="ob-notebook"><p className="ob-kicker">A record of your thinking, not your agreement</p><h1>Your <em>field notes.</em></h1><p className="ob-room-lede">What surprised you? What still doesn’t follow? What would change your mind?</p><div className="ob-note-privacy"><span aria-hidden="true">◎</span><p>{durable ? 'Saved in this browser on this device. These notes are never sent to the dialogue guide or an AI provider.' : 'This browser is blocking storage. Your notes will last only for this open page; export them to keep a copy.'} Browser data can be cleared; an export is yours to keep.</p></div><div className="ob-note-grid"><section className="ob-panel"><label htmlFor="ob-reflection">Leave yourself a thought</label><textarea id="ob-reflection" maxLength={12000} rows={12} value={notebook.reflections} onChange={e => updateReflection(e.target.value)} placeholder="The premise I’m least sure about is…" /><div className="ob-note-actions"><span className="ob-small ob-muted">{notebook.reflections.length.toLocaleString()} / 12,000 characters</span><button className="ob-button" onClick={download}>Export my notes ↓</button></div></section><section className="ob-panel"><p className="ob-kicker">Your current positions</p><h2>Still a work<br /><em>in progress.</em></h2>{Object.entries(notebook.positions).length ? <ul className="ob-position-list">{Object.entries(notebook.positions).map(([id, p]) => <li key={id}><a href={`#/map/${encodeURIComponent(id)}`}>{titles[id] ?? id}</a><span>{p}</span></li>)}</ul> : <p>No positions recorded. In the Argument Atlas, mark a claim as persuasive, uncertain, or unconvincing. Changing your mind is always allowed.</p>}<a className="ob-text-link" href="#/map">Return to the argument →</a><p className="ob-small ob-muted ob-completed">{notebook.completed.length} room activities explored. There is no agreement score.</p></section></div><div className="ob-reset">{confirm ? <><p>Erase only your Observatory notes, positions and activity history from this browser?</p><button className="ob-button" onClick={() => { resetNotebook(); setConfirm(false); setNotice('Your Observatory notes have been erased from this browser.'); }}>Yes, erase these notes</button><button className="ob-text-link" onClick={() => setConfirm(false)}>Keep my notes</button></> : <button className="ob-text-link" onClick={() => setConfirm(true)}>Erase my Observatory notes</button>}</div><p role="status">{notice}</p></div>;
+  return <div className="ob-notebook"><h1>Your <em>notes.</em></h1><p className="ob-room-lede">What surprised you? What still doesn’t follow? What would change your mind?</p><div className="ob-note-privacy"><span aria-hidden="true">◎</span><p>{durable ? 'Kept in this browser on this device, and never sent anywhere: not to the guide, not to any AI company.' : 'This browser is blocking storage, so your notes last only while this page is open. Export them to keep a copy.'} Clearing your browser data erases them; an export is yours to keep.</p></div><div className="ob-note-grid"><section className="ob-panel"><label htmlFor="ob-reflection">Leave yourself a thought</label><textarea id="ob-reflection" maxLength={12000} rows={12} value={notebook.reflections} onChange={e => updateReflection(e.target.value)} placeholder="The premise I’m least sure about is…" /><div className="ob-note-actions"><span className="ob-small ob-muted">{notebook.reflections.length.toLocaleString()} / 12,000 characters</span><button className="ob-button" onClick={download}>Export my notes</button></div></section><section className="ob-panel"><p className="ob-kicker">Your current positions</p><h2>Still a work<br /><em>in progress.</em></h2>{Object.entries(notebook.positions).length ? <ul className="ob-position-list">{Object.entries(notebook.positions).map(([id, p]) => <li key={id}><a href={`#/map/${encodeURIComponent(id)}`}>{titles[id] ?? id}</a><span>{p}</span></li>)}</ul> : <p>Nothing marked yet. In the argument’s four questions, you can mark each claim as convincing, unsure or unconvincing. You can change your mind any time.</p>}<a className="ob-text-link" href="#/map">Go to the argument</a><p className="ob-small ob-muted ob-completed">{notebook.completed.length} exhibits tried. Nobody is scoring whether you agree.</p></section></div><div className="ob-reset">{confirm ? <><p>Erase your Backstage notes, marks and history from this browser?</p><button className="ob-button" onClick={() => { resetNotebook(); setConfirm(false); setNotice('Your Backstage notes have been erased from this browser.'); }}>Yes, erase these notes</button><button className="ob-text-link" onClick={() => setConfirm(false)}>Keep my notes</button></> : <button className="ob-text-link" onClick={() => setConfirm(true)}>Erase my Backstage notes</button>}</div><p role="status">{notice}</p></div>;
 }

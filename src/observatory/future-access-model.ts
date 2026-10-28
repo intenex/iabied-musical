@@ -1,8 +1,8 @@
 /** A small authored access example. These coordinates are drawing units, not travel estimates. */
 export const LIBRARY_NEIGHBORS = [
-  { id: 1, x: 48, y: 226, coat: '#719caf' }, { id: 2, x: 107, y: 249, coat: '#ad858c' },
-  { id: 3, x: 151, y: 264, coat: '#b4a17b' }, { id: 4, x: 269, y: 264, coat: '#829f96' },
-  { id: 5, x: 315, y: 249, coat: '#9a90b5' }, { id: 6, x: 374, y: 226, coat: '#bb9778' },
+  { id: 1, x: 48, y: 226, coat: '#8395b7' }, { id: 2, x: 107, y: 249, coat: '#ad858c' },
+  { id: 3, x: 151, y: 264, coat: '#b4a17b' }, { id: 4, x: 269, y: 264, coat: '#8c98ae' },
+  { id: 5, x: 315, y: 249, coat: '#99968f' }, { id: 6, x: 374, y: 226, coat: '#bb9778' },
 ] as const;
 export type LibraryVisitor = typeof LIBRARY_NEIGHBORS[number]['id'];
 export const LIBRARY_CHECKPOINT = { x: 201, y: 250 } as const;

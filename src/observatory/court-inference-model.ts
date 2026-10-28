@@ -14,7 +14,7 @@ export const FIRST_COURT_EVIDENCE: CourtEvidence[] = [
     setup:'Reward: visit targets in the right order. During training, a guide usually shows that order.',
     observed:'When paired with a guide taking the wrong route, the trained agent kept following it, despite negative rewards. Its navigation skill remained.',
     quote:'the agent simply continues to follow the anti-expert path',
-    location:'Shah et al. · introduction, Figure 1 & §3.4',url:'https://arxiv.org/html/2210.01790#S3.SS4',kind:'navigation',
+    location:'The paper · introduction, Figure 1 & §3.4',url:'https://arxiv.org/html/2210.01790#S3.SS4',kind:'navigation',
   },
   {
     id:'sleeper-agents',label:'Installed a hidden rule',title:'A backdoor survives tested safety training',

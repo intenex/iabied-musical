@@ -52,7 +52,7 @@ const rooms: [string, LearningTopic, string, string, string][] = [
   ['room-mirror-transfer', 'generalization', 'Separate shape from color', 'A new example is informative when the candidate rules predict different answers.', 'mirror'],
   ['room-treaty-incentives', 'incentives', 'The fine is only half the rule', 'With 25% detection, an 8-credit fine has an expected cost of 2. A 6-credit gain still leaves 4 extra toy credits.', 'treaty'],
   ['room-court-evidence', 'arguments', 'The missing policy comparison', 'A risk claim does not select a policy by itself. Compare feasible alternatives, harms and benefits.', 'court'],
-  ['room-future-conditions', 'evidence', 'A story suggests a hypothesis', 'An authored future is not an independent observation. A real effect needs evidence about mechanism, context and alternatives.', 'future'],
+  ['room-future-conditions', 'evidence', 'A story suggests a hypothesis', 'A made-up future is not an independent observation. A real effect needs evidence about mechanism, context and alternatives.', 'future'],
 ];
 for (const [id, topic, title, distinction, room] of rooms) metadata.set(id, { id, topic, title, distinction, href: exact(`#/${room}`, id) });
 const reasoning: [string, string, string][] = [

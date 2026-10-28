@@ -1,4 +1,5 @@
 import {useId,useRef,useState,type MouseEvent} from 'react';
+import {creditOf} from './research/credits.ts';
 import {ARGUMENT_CLAIMS,BOOK_CHAPTERS} from './content.ts';
 import {RESEARCH_STUDIES,findStudies} from './research/index.ts';
 import {evidenceLabel} from './research-labels.ts';
@@ -29,12 +30,12 @@ export function SourceNavigator({onOpen}:{onOpen:OpenSource}){
   <label className="sn-search" htmlFor={`${id}-search`}><span>{kind==='research'?'Search this collection':'Find a book chapter'}</span><div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input ref={inputRef} id={`${id}-search`} type="search" value={query} onChange={event=>search(event.target.value)} placeholder={kind==='research'?'Topic, author, title or year':'Chapter number, title or idea'}/>{query&&<button type="button" aria-label="Clear source search" onClick={clear}>×</button>}</div></label>
   {kind==='research'?<>
    <div className="sn-suggestions" aria-label="Try a topic">{suggestions.map(([label,value])=><button key={value} type="button" aria-pressed={query===value} onClick={()=>search(value)}>{label}</button>)}</div>
-   <p className="sn-count" role="status">{studies.length?`${Math.min(limit,studies.length)} of ${studies.length} ${query?'matching':'curated'} sources`:'No sources match yet.'}{!query&&<span> · editorial starting points</span>}</p>
+   <p className="sn-count" role="status">{studies.length?`${Math.min(limit,studies.length)} of ${studies.length} ${query?'matching ':''}sources`:'No sources match yet.'}{!query&&<span> · a few good places to start</span>}</p>
    <div className="sn-results">{studies.slice(0,limit).map(study=><article className="sn-source" key={study.id} data-source-id={study.id}>
     <div className="sn-citation"><span className="sn-year">{study.year}</span><span>{evidenceLabel(study)}</span></div>
     <h3><a href={`#/research/${study.id}`} aria-haspopup="dialog" onClick={event=>onOpen(event,{id:`R:${study.id}`,title:study.title,researchId:study.id})}>{study.shortTitle}<span aria-hidden="true">→</span></a></h3>
     <p>{study.takeaway}</p>
-    <div className="sn-source-bottom"><span>{study.authors}</span><a href={study.source.url} target="_blank" rel="noopener noreferrer">Original source <span aria-hidden="true">↗</span></a></div>
+    <div className="sn-source-bottom"><span>{creditOf(study)}</span><a href={study.source.url} target="_blank" rel="noopener noreferrer">Original source <span aria-hidden="true">↗</span></a></div>
    </article>)}</div>
    {studies.length>limit&&<button type="button" className="sn-more" onClick={()=>setResearchSearch(value=>({...value,limit:value.limit+6}))}>Show {Math.min(6,studies.length-limit)} more sources <span aria-hidden="true">↓</span></button>}
    {!studies.length&&<p className="sn-empty">Try a shorter phrase, an author’s name, or <button type="button" onClick={clear}>show the collection</button>.</p>}

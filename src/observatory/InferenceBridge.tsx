@@ -50,10 +50,10 @@ function BridgeGeometry({ exercise, state, changed, compact, patternId }: {
       <pattern id={patternId} width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="currentColor" /></pattern>
     </defs>
     <rect width={width} height="245" fill={`url(#${patternId})`} className="ib-grid" />
-    <path className="ib-water" d={`M0 193q${width / 4}-22 ${width / 2} 0t${width / 2} 0M0 210q${width / 4}22 ${width / 2} 0t${width / 2} 0M0 229q${width / 4}-22 ${width / 2} 0t${width / 2} 0`} />
+    <path className="ib-water" d={`M0 193q${width / 4}-22 ${width / 2} 0t${width / 2} 0M0 210q${width / 4} 22 ${width / 2} 0t${width / 2} 0M0 229q${width / 4}-22 ${width / 2} 0t${width / 2} 0`} />
     <g className="ib-tested-envelope">
       <path d={`M${start - bankWidth / 2 - 7} 39h${middle - start + bankWidth + 14}v136H${start - bankWidth / 2 - 7}Z`} />
-      <text x={(start + middle) / 2} y="29">THE TESTED SETTING</text>
+      <text x={(start + middle) / 2} y="29">The tested setting</text>
     </g>
     {[start, middle, end].map((x, index) => <g key={index} className={`ib-bank ib-bank-${index}`}>
       <path d={`M${x - bankWidth / 2} 153h${bankWidth}l-9 32-15 10-12 35-14-23-16-8-8-22Z`} />
@@ -95,7 +95,7 @@ function BridgeGeometry({ exercise, state, changed, compact, patternId }: {
 function TwoRouteCircuit({ blocked }: { blocked: boolean }) {
   const outputs = interventionRouteOutputs(blocked);
   return <div className="ib-circuit" data-alternate-output={outputs.alternate}>
-    <div><strong>Two causes. The same patched answer.</strong><span>Authored Boolean teaching circuits</span></div>
+    <div><strong>Two causes. The same patched answer.</strong><span>Made-up Boolean teaching circuits</span></div>
     <svg viewBox="0 0 350 174" role="img" aria-label={`With the patch present, the normal-route hypothesis outputs ${outputs.normal}; the alternate-route hypothesis outputs ${outputs.alternate}. ${blocked ? 'The control blocks only the alternate route.' : 'Both output B, so this output check cannot distinguish the hypotheses.'}`}>
       <text x="12" y="19" className="ib-circuit-label">H₁ · patch acts on normal route</text>
       <path className="ib-signal is-active" d="M36 47H298" />
@@ -135,7 +135,7 @@ export function InferenceBridge({ onInspect }: InferenceBridgeProps) {
     onInspect('research', exercise.nextStudy);
   }
   return <section className="ib-bridge" aria-labelledby={`${uniqueId}-title`} data-case={caseId} data-verdict={state.verdict} data-condition={state.span}>
-    <header className="ib-heading"><div><p className="ib-eyebrow">The inference bridge · an authored exercise</p><h2 id={`${uniqueId}-title`}>How far can this<br /><em>evidence carry you?</em></h2></div><p>Choose a plank. Change a condition. Keep the finding—and notice the gap.</p></header>
+    <header className="ib-heading"><div><p className="ib-eyebrow">The inference bridge · a made-up exercise</p><h2 id={`${uniqueId}-title`}>How far can this<br /><em>evidence carry you?</em></h2></div><p>Choose a plank. Change a condition. Keep the finding—and notice the gap.</p></header>
     <div className="ib-case-nav" role="group" aria-label="Choose an inference exercise">{INFERENCE_BRIDGE_CASES.map((item, i) => <button type="button" key={item.id} aria-pressed={caseId === item.id} onClick={() => chooseCase(item.id)}><span aria-hidden="true">0{i + 1}</span>{item.tab}</button>)}</div>
     <div className="ib-observation"><span className="ib-eyebrow">{String(index + 1).padStart(2, '0')} · The measured result</span><p>{exercise.observation}</p></div>
     <div className="ib-workspace">

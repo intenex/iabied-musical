@@ -1,64 +1,68 @@
-import {DebateEvidenceLab} from './DebateEvidenceLab.tsx';
-import {PersuasiveDebateLab} from './PersuasiveDebateLab.tsx';
-import {MonosemanticDiscoveryLab} from './MonosemanticDiscoveryLab.tsx';
-import {PixelDebateLab} from './PixelDebateLab.tsx';
-import {BrowseCompRouteLab} from './BrowseCompRouteLab.tsx';
-import {CircuitTracingLab} from './CircuitTracingLab.tsx';
-import {PatchingIllusionLab} from './PatchingIllusionLab.tsx';
-import {InterpretabilityReplyLab} from './InterpretabilityReplyLab.tsx';
-import {NistIncidentLab} from './NistIncidentLab.tsx';
-import {OthelloInterventionLab} from './OthelloInterventionLab.tsx';
-import {OffSwitchGameLab} from './OffSwitchGameLab.tsx';
-import {RewardTamperingLab} from './RewardTamperingLab.tsx';
-import {ShutdownEvidenceLab} from './ShutdownEvidenceLab.tsx';
-import {AntiSchemingLab} from './AntiSchemingLab.tsx';
-import {ClassifierCascadeLab} from './ClassifierCascadeLab.tsx';
-import {ConstitutionalRevisionLab} from './ConstitutionalRevisionLab.tsx';
-import {AIControlRoutingLab} from './AIControlRoutingLab.tsx';
-import {SandbaggingCueLab} from './SandbaggingCueLab.tsx';
-import {CovertSandbaggingLab} from './CovertSandbaggingLab.tsx';
-import {ResearcherSandbaggingLab} from './ResearcherSandbaggingLab.tsx';
-import {SituationalAwarenessLab} from './SituationalAwarenessLab.tsx';
-import {ConsequenceLabelLab} from './ConsequenceLabelLab.tsx';
-import {EmergentMisalignmentLab} from './EmergentMisalignmentLab.tsx';
-import {SleeperTriggerLab} from './SleeperTriggerLab.tsx';
-import {MonitoringEvidenceLab} from './MonitoringEvidenceLab.tsx';
-import {MonitorabilityInterventionLab} from './MonitorabilityInterventionLab.tsx';
-import {AlignmentFakingEvidenceLab} from './AlignmentFakingEvidenceLab.tsx';
-import {ScienceBenefits,ScienceResearchResource} from './ScienceBenefits.tsx';
-import { TaskHorizon } from './TaskHorizon.tsx';
 import { MethodsResearchScene } from './MethodsResearchScene.tsx';
 import { METHODS_VISUALS } from './research/methods-visuals.ts';
-import { IncidentReplay } from './IncidentReplay.tsx';
-import { SuperpositionResearchLab } from './SuperpositionResearchLab.tsx';
-import { GoalMisgeneralizationLab } from './GoalMisgeneralizationLab.tsx';
-import { WeakSupervisionLab } from './WeakSupervisionLab.tsx';
-import { PreferenceRewardLab } from './PreferenceRewardLab.tsx';
-import { CotControlLab } from './CotControlLab.tsx';
-import {SleeperProbeLab} from './SleeperProbeLab.tsx';
-import {FeatureEvidenceLab} from './FeatureEvidenceLab.tsx';
-import {WorkplaceComparisonLab} from './WorkplaceComparisonLab.tsx';
-import {RewardHackingTransferLab} from './RewardHackingTransferLab.tsx';
-import {InsiderDilemmaLab} from './InsiderDilemmaLab.tsx';
-import {AuditDiagnosisLab} from './AuditDiagnosisLab.tsx';
-import {RomeEditingLab} from './RomeEditingLab.tsx';
-import {NoiseInjectionLab} from './NoiseInjectionLab.tsx';
-import {AttentionQKLab} from './AttentionQKLab.tsx';
-import {ConcreteProblemsLab} from './ConcreteProblemsLab.tsx';
-import {InContextSchemingLab} from './InContextSchemingLab.tsx';
-import {SafetyReviewLab} from './SafetyReviewLab.tsx';
-import {LearnedPlannerLab} from './LearnedPlannerLab.tsx';
-import {OpenWeightsChoiceLab} from './OpenWeightsChoiceLab.tsx';
-import {SaeSeparationLab} from './SaeSeparationLab.tsx';
-import {VerificationEvidenceLab} from './VerificationEvidenceLab.tsx';
-import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
+import {lazy,Suspense,useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
+import {DemoSkeleton} from './DemoSkeleton.tsx';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
 import './research-visuals.css';
 import './research-optics.css';
 
+// Each study's lab is its own chunk, loaded when its study is shown (the room opened on one study, not fifty).
+const DebateEvidenceLab=lazy(()=>import('./DebateEvidenceLab.tsx').then(m=>({default:m.DebateEvidenceLab})));
+const PersuasiveDebateLab=lazy(()=>import('./PersuasiveDebateLab.tsx').then(m=>({default:m.PersuasiveDebateLab})));
+const MonosemanticDiscoveryLab=lazy(()=>import('./MonosemanticDiscoveryLab.tsx').then(m=>({default:m.MonosemanticDiscoveryLab})));
+const PixelDebateLab=lazy(()=>import('./PixelDebateLab.tsx').then(m=>({default:m.PixelDebateLab})));
+const BrowseCompRouteLab=lazy(()=>import('./BrowseCompRouteLab.tsx').then(m=>({default:m.BrowseCompRouteLab})));
+const CircuitTracingLab=lazy(()=>import('./CircuitTracingLab.tsx').then(m=>({default:m.CircuitTracingLab})));
+const PatchingIllusionLab=lazy(()=>import('./PatchingIllusionLab.tsx').then(m=>({default:m.PatchingIllusionLab})));
+const InterpretabilityReplyLab=lazy(()=>import('./InterpretabilityReplyLab.tsx').then(m=>({default:m.InterpretabilityReplyLab})));
+const NistIncidentLab=lazy(()=>import('./NistIncidentLab.tsx').then(m=>({default:m.NistIncidentLab})));
+const OthelloInterventionLab=lazy(()=>import('./OthelloInterventionLab.tsx').then(m=>({default:m.OthelloInterventionLab})));
+const OffSwitchGameLab=lazy(()=>import('./OffSwitchGameLab.tsx').then(m=>({default:m.OffSwitchGameLab})));
+const RewardTamperingLab=lazy(()=>import('./RewardTamperingLab.tsx').then(m=>({default:m.RewardTamperingLab})));
+const ShutdownEvidenceLab=lazy(()=>import('./ShutdownEvidenceLab.tsx').then(m=>({default:m.ShutdownEvidenceLab})));
+const AntiSchemingLab=lazy(()=>import('./AntiSchemingLab.tsx').then(m=>({default:m.AntiSchemingLab})));
+const ClassifierCascadeLab=lazy(()=>import('./ClassifierCascadeLab.tsx').then(m=>({default:m.ClassifierCascadeLab})));
+const ConstitutionalRevisionLab=lazy(()=>import('./ConstitutionalRevisionLab.tsx').then(m=>({default:m.ConstitutionalRevisionLab})));
+const AIControlRoutingLab=lazy(()=>import('./AIControlRoutingLab.tsx').then(m=>({default:m.AIControlRoutingLab})));
+const SandbaggingCueLab=lazy(()=>import('./SandbaggingCueLab.tsx').then(m=>({default:m.SandbaggingCueLab})));
+const CovertSandbaggingLab=lazy(()=>import('./CovertSandbaggingLab.tsx').then(m=>({default:m.CovertSandbaggingLab})));
+const ResearcherSandbaggingLab=lazy(()=>import('./ResearcherSandbaggingLab.tsx').then(m=>({default:m.ResearcherSandbaggingLab})));
+const SituationalAwarenessLab=lazy(()=>import('./SituationalAwarenessLab.tsx').then(m=>({default:m.SituationalAwarenessLab})));
+const ConsequenceLabelLab=lazy(()=>import('./ConsequenceLabelLab.tsx').then(m=>({default:m.ConsequenceLabelLab})));
+const EmergentMisalignmentLab=lazy(()=>import('./EmergentMisalignmentLab.tsx').then(m=>({default:m.EmergentMisalignmentLab})));
+const SleeperTriggerLab=lazy(()=>import('./SleeperTriggerLab.tsx').then(m=>({default:m.SleeperTriggerLab})));
+const MonitoringEvidenceLab=lazy(()=>import('./MonitoringEvidenceLab.tsx').then(m=>({default:m.MonitoringEvidenceLab})));
+const MonitorabilityInterventionLab=lazy(()=>import('./MonitorabilityInterventionLab.tsx').then(m=>({default:m.MonitorabilityInterventionLab})));
+const AlignmentFakingEvidenceLab=lazy(()=>import('./AlignmentFakingEvidenceLab.tsx').then(m=>({default:m.AlignmentFakingEvidenceLab})));
+const ScienceBenefits=lazy(()=>import('./ScienceBenefits.tsx').then(m=>({default:m.ScienceBenefits})));
+const ScienceResearchResource=lazy(()=>import('./ScienceBenefits.tsx').then(m=>({default:m.ScienceResearchResource})));
+const TaskHorizon=lazy(()=>import('./TaskHorizon.tsx').then(m=>({default:m.TaskHorizon})));
+const IncidentReplay=lazy(()=>import('./IncidentReplay.tsx').then(m=>({default:m.IncidentReplay})));
+const SuperpositionResearchLab=lazy(()=>import('./SuperpositionResearchLab.tsx').then(m=>({default:m.SuperpositionResearchLab})));
+const GoalMisgeneralizationLab=lazy(()=>import('./GoalMisgeneralizationLab.tsx').then(m=>({default:m.GoalMisgeneralizationLab})));
+const WeakSupervisionLab=lazy(()=>import('./WeakSupervisionLab.tsx').then(m=>({default:m.WeakSupervisionLab})));
+const PreferenceRewardLab=lazy(()=>import('./PreferenceRewardLab.tsx').then(m=>({default:m.PreferenceRewardLab})));
+const CotControlLab=lazy(()=>import('./CotControlLab.tsx').then(m=>({default:m.CotControlLab})));
+const SleeperProbeLab=lazy(()=>import('./SleeperProbeLab.tsx').then(m=>({default:m.SleeperProbeLab})));
+const FeatureEvidenceLab=lazy(()=>import('./FeatureEvidenceLab.tsx').then(m=>({default:m.FeatureEvidenceLab})));
+const WorkplaceComparisonLab=lazy(()=>import('./WorkplaceComparisonLab.tsx').then(m=>({default:m.WorkplaceComparisonLab})));
+const RewardHackingTransferLab=lazy(()=>import('./RewardHackingTransferLab.tsx').then(m=>({default:m.RewardHackingTransferLab})));
+const InsiderDilemmaLab=lazy(()=>import('./InsiderDilemmaLab.tsx').then(m=>({default:m.InsiderDilemmaLab})));
+const AuditDiagnosisLab=lazy(()=>import('./AuditDiagnosisLab.tsx').then(m=>({default:m.AuditDiagnosisLab})));
+const RomeEditingLab=lazy(()=>import('./RomeEditingLab.tsx').then(m=>({default:m.RomeEditingLab})));
+const NoiseInjectionLab=lazy(()=>import('./NoiseInjectionLab.tsx').then(m=>({default:m.NoiseInjectionLab})));
+const AttentionQKLab=lazy(()=>import('./AttentionQKLab.tsx').then(m=>({default:m.AttentionQKLab})));
+const ConcreteProblemsLab=lazy(()=>import('./ConcreteProblemsLab.tsx').then(m=>({default:m.ConcreteProblemsLab})));
+const InContextSchemingLab=lazy(()=>import('./InContextSchemingLab.tsx').then(m=>({default:m.InContextSchemingLab})));
+const SafetyReviewLab=lazy(()=>import('./SafetyReviewLab.tsx').then(m=>({default:m.SafetyReviewLab})));
+const LearnedPlannerLab=lazy(()=>import('./LearnedPlannerLab.tsx').then(m=>({default:m.LearnedPlannerLab})));
+const OpenWeightsChoiceLab=lazy(()=>import('./OpenWeightsChoiceLab.tsx').then(m=>({default:m.OpenWeightsChoiceLab})));
+const SaeSeparationLab=lazy(()=>import('./SaeSeparationLab.tsx').then(m=>({default:m.SaeSeparationLab})));
+const VerificationEvidenceLab=lazy(()=>import('./VerificationEvidenceLab.tsx').then(m=>({default:m.VerificationEvidenceLab})));
+
 type SceneProps={study:ResearchStudy;spec:VisualSpec;step:number;uid:string};
-const C={blue:'#9fcdf4',mint:'#9de0c9',amber:'#edbd76',rose:'#ec98a8',purple:'#c4b1f1',muted:'#536b78',paper:'#e5e8da',dark:'#0d1a24'};
+const C={blue:'#a9c3ff',mint:'#5b8dff',amber:'#edbd76',rose:'#ec98a8',purple:'#ece6d8',muted:'#5c677c',paper:'#e5e8da',dark:'#0d111a'};
 const route=(d:string,color:string=C.blue,dashed=false,width=4)=><path className="rv-optical-signal" d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dashed?'7 8':undefined} strokeLinecap="round" strokeLinejoin="round"/>;
 function Dot({x,y,r=9,color=C.blue,ring=false}:{x:number;y:number;r?:number;color?:string;ring?:boolean}){
  const id=`rv-dot-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
@@ -71,9 +75,9 @@ function Glyph({kind,x,y,size=28,color=C.paper}:{kind:'agent'|'eye'|'stop'|'targ
 function Orb({x,y,kind,color=C.blue,r=37}:{x:number;y:number;kind:Parameters<typeof Glyph>[0]['kind'];color?:string;r?:number}){
  const id=`rv-orb-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
  return <g className="rv-optical-orb">
-  <defs><linearGradient id={`${id}-metal`} x1="0" y1="0" x2=".8" y2="1"><stop stopColor="#6b8298"/><stop offset=".32" stopColor="#253345"/><stop offset=".52" stopColor="#080e18"/><stop offset="1" stopColor="#37485c"/></linearGradient><radialGradient id={`${id}-glass`} cx="37%" cy="14%" r="90%"><stop stopColor={color} stopOpacity=".3"/><stop offset=".48" stopColor="#142434"/><stop offset="1" stopColor="#060b14"/></radialGradient></defs>
+  <defs><linearGradient id={`${id}-metal`} x1="0" y1="0" x2=".8" y2="1"><stop stopColor="#857f71"/><stop offset=".32" stopColor="#1b2029"/><stop offset=".52" stopColor="#070b14"/><stop offset="1" stopColor="#3d465a"/></linearGradient><radialGradient id={`${id}-glass`} cx="37%" cy="14%" r="90%"><stop stopColor={color} stopOpacity=".3"/><stop offset=".48" stopColor="#131720"/><stop offset="1" stopColor="#050912"/></radialGradient></defs>
   <circle cx={x} cy={y+2} r={r} fill="#02050b" stroke="#02050b" strokeWidth="5"/>
-  <circle cx={x} cy={y} r={r} fill={`url(#${id}-metal)`} stroke="#7992aa" strokeOpacity=".5" strokeWidth="1"/>
+  <circle cx={x} cy={y} r={r} fill={`url(#${id}-metal)`} stroke="#958e80" strokeOpacity=".5" strokeWidth="1"/>
   <circle cx={x} cy={y} r={r-4} fill={`url(#${id}-glass)`} stroke={color} strokeOpacity=".7" strokeWidth="1.2"/>
   <path d={`M${x-r*.67} ${y-r*.5}Q${x} ${y-r*1.07} ${x+r*.64} ${y-r*.53}`} fill="none" stroke="#e7f6ff" strokeOpacity=".45" strokeWidth="1.2" strokeLinecap="round"/>
   <Glyph x={x} y={y} kind={kind} size={r*.58} color={color}/>
@@ -254,7 +258,10 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 }
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
-export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+export function ResearchVisual(props:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+  return <Suspense fallback={<DemoSkeleton small={props.compact}/>}><StudyVisual {...props}/></Suspense>;
+}
+function StudyVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
  if(study.id==='monosemantic-features'&&!compact)return <MonosemanticDiscoveryLab/>;
  if(study.id==='debate-stronger'&&!compact)return <PersuasiveDebateLab/>;
  if(study.id==='saebench')return <SaeSeparationLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
@@ -365,14 +372,14 @@ function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}
   }
  }
  return <figure className={`rv-mechanism ${compact?'rv-compact':'rv-expanded'}`} data-study={study.id} data-family={spec.family} data-state={step} aria-labelledby={`${uid}-title`}>
-  <div className="rv-eyebrow"><span>{numeric?'Authored drawing + reported measurements':'Authored drawing · choose a view'}</span><span aria-hidden="true">↗</span></div>
+  <div className="rv-eyebrow"><span>{numeric?'Made-up drawing + reported measurements':'Made-up drawing · choose a view'}</span><span aria-hidden="true">↗</span></div>
   <h4 id={`${uid}-title`} className="rv-title">{spec.title}</h4>
   {!compact&&<p className="rv-question">{spec.question}</p>}
   <div className="rv-viewbar"><div className="rv-view-toggle" role="group" aria-label={`Drawing size for ${study.shortTitle}`}><button type="button" aria-pressed={view==='fit'} onClick={()=>setView('fit')}>Fit drawing</button><button type="button" className="rv-fullsize-button" aria-pressed={view==='full'} onClick={()=>setView('full')}>Full size <span aria-hidden="true">⊕</span></button></div>{canPan&&<div className="rv-pan-buttons" role="group" aria-label="Pan the drawing"><button type="button" aria-label="Pan drawing left" disabled={!pan.left} onClick={()=>viewport.current?.scrollBy({left:-160,behavior:'instant'})}>←</button><button type="button" aria-label="Pan drawing right" disabled={!pan.right} onClick={()=>viewport.current?.scrollBy({left:160,behavior:'instant'})}>→</button></div>}</div>
   <div className="rv-stage" ref={viewport} data-view={view} tabIndex={0} role="region" aria-label={`Drawing viewport for ${study.shortTitle}`} aria-describedby={`${uid}-pan-help`} onKeyDown={panDrawing}><svg className="rv-scene" viewBox="0 0 560 252" role="img" aria-labelledby={`${uid}-svg-title ${uid}-svg-desc`} data-lens={lens}>
-   <title id={`${uid}-svg-title`}>{spec.title} · {current.label}</title><desc id={`${uid}-svg-desc`}>{current.detail} Authored illustration. Shapes, routes, token counts, sizes and positions carry no numerical scale.</desc>
-   <defs><radialGradient id={`${uid}-wash`}><stop stopColor={C.blue} stopOpacity=".12"/><stop offset="1" stopColor={C.blue} stopOpacity="0"/></radialGradient><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill={C.mint}/></marker><pattern id={`${uid}-grid`} width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#718496" fillOpacity=".22"/></pattern></defs>
-   <rect width="560" height="252" fill={`url(#${uid}-grid)`}/><path className="rv-stage-corners" d="M8 30V8H30M530 8H552V30M8 222V244H30M530 244H552V222" fill="none" stroke="#9fcdf4" strokeOpacity=".24" strokeWidth="1" aria-hidden="true"/><g key={step} className="rv-optical-state">{scene}{!isMethod&&<SceneLabels study={study} spec={spec}/>}</g>
+   <title id={`${uid}-svg-title`}>{spec.title} · {current.label}</title><desc id={`${uid}-svg-desc`}>{current.detail} Made-up illustration. Shapes, routes, token counts, sizes and positions carry no numerical scale.</desc>
+   <defs><radialGradient id={`${uid}-wash`}><stop stopColor={C.blue} stopOpacity=".12"/><stop offset="1" stopColor={C.blue} stopOpacity="0"/></radialGradient><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill={C.mint}/></marker><pattern id={`${uid}-grid`} width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#878173" fillOpacity=".22"/></pattern></defs>
+   <rect width="560" height="252" fill={`url(#${uid}-grid)`}/><path className="rv-stage-corners" d="M8 30V8H30M530 8H552V30M8 222V244H30M530 244H552V222" fill="none" stroke="#aec8f8" strokeOpacity=".24" strokeWidth="1" aria-hidden="true"/><g key={step} className="rv-optical-state">{scene}{!isMethod&&<SceneLabels study={study} spec={spec}/>}</g>
   </svg></div>
   <p className="rv-pan-help" id={`${uid}-pan-help`}>{view==='fit'?'Whole drawing in view. Choose Full size for larger labels.':canPan?'Swipe sideways, or focus the drawing and use ←/→, Home or End.':'The full-size drawing fits here. Resize or choose Fit drawing for the overview.'}</p>
   <div className="rv-playbar"><span className="rv-state-guide">Explore the explanation · this does not run the research experiment</span>{!reduced&&<button type="button" aria-pressed={playing} onClick={()=>{if(!playing&&step===spec.states.length-1)setStep(0);setPlaying(value=>!value);}}>{playing?'Pause explanation':'Play explanation'} <span aria-hidden="true">{playing?'Ⅱ':'▷'}</span></button>}</div>
@@ -380,7 +387,7 @@ function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}
    :<div className="rv-controls" role="group" aria-label={`Change the illustration for ${study.shortTitle}`}>{spec.states.map((s,i)=><button type="button" key={s.label} aria-pressed={step===i} onClick={()=>chooseState(i)}>{s.label}</button>)}</div>}
   <div className="rv-reading" role="status" aria-live={playing?'off':'polite'} aria-atomic="true"><strong>{current.label}</strong><p>{current.detail}</p></div>
   <Measurements study={study} step={step}/>
-  <details className="rv-view-details"><summary><span>Optional: isolate a part{lens>=0&&<small>Showing {spec.legend[lens].toLocaleLowerCase()}</small>}</span><span aria-hidden="true">+</span></summary><p className="rv-lens-description">These lenses only dim parts of this authored drawing. They do not remove a component from a model or change a study result.</p><div className="rv-legend" role="group" aria-label={`Isolate a part of ${spec.title}`}><button type="button" className="rv-show-all" aria-pressed={lens===-1} onClick={()=>setLens(-1)}>Show all parts</button>{spec.legend.map((label,i)=><button type="button" key={label} aria-pressed={lens===i} onClick={()=>setLens(lens===i?-1:i)}><i className={`rv-key rv-key-${i}`}/>{label}</button>)}</div>{lens>=0&&<p className="rv-lens-note" role="status">Isolating {spec.legend[lens].toLocaleLowerCase()}. A different illustration state restores all parts.</p>}</details>
-  <figcaption><span className="rv-boundary-label">{numeric?'SVG illustration has no scale. Bars above are reported data.':'Authored illustration · no numerical scale'}</span>{spec.boundary}{!compact&&<span className="rv-source-caption">{study.visual.caption}</span>}</figcaption>
+  <details className="rv-view-details"><summary><span>Optional: isolate a part{lens>=0&&<small>Showing {spec.legend[lens].toLocaleLowerCase()}</small>}</span><span aria-hidden="true">+</span></summary><p className="rv-lens-description">These lenses only dim parts of this made-up drawing. They do not remove a component from a model or change a study result.</p><div className="rv-legend" role="group" aria-label={`Isolate a part of ${spec.title}`}><button type="button" className="rv-show-all" aria-pressed={lens===-1} onClick={()=>setLens(-1)}>Show all parts</button>{spec.legend.map((label,i)=><button type="button" key={label} aria-pressed={lens===i} onClick={()=>setLens(lens===i?-1:i)}><i className={`rv-key rv-key-${i}`}/>{label}</button>)}</div>{lens>=0&&<p className="rv-lens-note" role="status">Isolating {spec.legend[lens].toLocaleLowerCase()}. A different illustration state restores all parts.</p>}</details>
+  <figcaption><span className="rv-boundary-label">{numeric?'SVG illustration has no scale. Bars above are reported data.':'Made-up illustration · no numerical scale'}</span>{spec.boundary}{!compact&&<span className="rv-source-caption">{study.visual.caption}</span>}</figcaption>
  </figure>;
 }

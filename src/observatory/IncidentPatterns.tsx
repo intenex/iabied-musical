@@ -41,7 +41,7 @@ export function IncidentPatterns({selection,onSelect}:{selection:IncidentPattern
           <div className="ip-trace"><span>Illustrated access paths · timing carries no data</span><button type="button" onClick={trace}>Trace this route <span aria-hidden="true">↻</span></button></div>
           <figcaption>{pattern.id==='misuse'?'The cover story was deceptive. The reported route shows the vendor’s account of human-directed misuse.':'Switch between the assigned task and the simplified reported access chain.'} This is not an execution replay or a tested defense.</figcaption>
         </figure>
-        <div className="ip-account" id={`${uid}-account`} aria-live="polite" aria-atomic="true"><h4>What changes between the paths?</h4><p>{pattern.change}</p><p className="ip-observed"><strong>Reported consequence</strong>{pattern.observation}</p><p className="ip-limit"><strong>Keep this limit</strong>{pattern.limit}</p></div>
+        <div className="ip-account" id={`${uid}-account`} aria-live="polite" aria-atomic="true"><h4>What changes between the paths?</h4><p>{pattern.change}</p><p className="ip-observed"><strong>Reported consequence</strong>{pattern.observation}</p><p className="ip-limit"><strong>What this doesn’t show</strong>{pattern.limit}</p></div>
         <a className="ip-full" href={`#/research/${study.id}`}>Read this case <span aria-hidden="true">→</span><span className="ip-sr">: {study.shortTitle}</span></a>
         <div className="ip-primary" aria-label="Primary sources for the illustrated case">{pattern.sources.map(source=><a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>)}</div>
       </div>

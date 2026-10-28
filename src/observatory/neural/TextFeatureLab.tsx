@@ -13,13 +13,13 @@ type Session={snapshot:TextFeatureSnapshot;run:TextFeatureRun};
 const number=(value:number,digits=3)=>value.toFixed(digits).replace('-','−');
 const percent=(value:number)=>`${(100*value).toFixed(1)}%`;
 const word=(token:number)=>token===0?'〈start〉':token===1?'〈end〉':AT_VOCAB[token];
-const COLORS=['#a2dfce','#bcb0ed','#ebc486','#9cbeeb','#dfaaa5','#c7d69c'];
+const COLORS=['#c0d1f0','#ebe6d9','#ebc486','#a2bcec','#dfaaa5','#c7d69c'];
 const pieceColor=(piece:number)=>({'--tf-piece':COLORS[piece%COLORS.length]} as CSSProperties);
 
 function Vector({values,scale,label}:{values:readonly number[];scale:number;label:string}){
   return <svg className="tf-vector" viewBox="0 0 288 86" role="img" aria-label={`${label}: ${values.map(value=>number(value,4)).join(', ')}`}>
-    <path d="M4 33H284" stroke="#667e925b"/>
-    {values.map((value,k)=>{const height=Math.abs(value)/scale*25;return <g key={k}><rect x={k*24+5} y={value<0?33:33-height} width="15" height={Math.max(.4,height)} rx="2" fill={value<0?'#b4a3dc':'#a1d8c8'}/><text x={k*24+12} y="81" textAnchor="middle">{k+1}</text></g>;})}
+    <path d="M4 33H284" stroke="#807a6c5b"/>
+    {values.map((value,k)=>{const height=Math.abs(value)/scale*25;return <g key={k}><rect x={k*24+5} y={value<0?33:33-height} width="15" height={Math.max(.4,height)} rx="2" fill={value<0?'#e7e2d7':'#bccbe7'}/><text x={k*24+12} y="81" textAnchor="middle">{k+1}</text></g>;})}
   </svg>;
 }
 
@@ -97,7 +97,7 @@ export function TextFeatureLab({model,modelUpdates,tokens:parentTokens,active=tr
   ]:[];
 
   const fullView=<section className="tf-lab" ref={guidedStage?undefined:root} aria-labelledby={`${id}-title`} data-testid="text-feature-lab" data-snapshot-updates={session?.snapshot.modelUpdates??''} data-sae-updates={session?.run.steps??0} data-training={running} data-feature={feature} data-strength={strength}>
-    <header className="tf-intro"><span className="tf-kicker">A MICROSCOPE FOR THE MODEL YOU TRAINED</span><h3 id={`${id}-title`}>Can learned pieces<br/><em>explain the next word?</em></h3><p>The word model carries twelve numbers forward. Train a second network to rebuild those numbers from small learned pieces. Then test its effect on the word prediction.</p></header>
+    <header className="tf-intro"><span className="tf-kicker">A microscope for the model you trained</span><h3 id={`${id}-title`}>Can learned pieces<br/><em>explain the next word?</em></h3><p>The word model carries twelve numbers forward. Train a second network to rebuild those numbers from small learned pieces. Then test its effect on the word prediction.</p></header>
     <div className="tf-capture"><div><strong>{session?`Frozen word model · ${session.snapshot.modelUpdates} updates`:`Word model above · ${modelUpdates} updates`}</strong><p>{session?stale?'The model above has changed. This experiment still uses its earlier frozen copy.':'Every comparison below uses this same copy.':'Taking a copy starts this experiment. It does not train either network.'}</p></div><button type="button" className={session?'':'tf-primary'} disabled={!active||running} onClick={capture}>{session?'Take a new copy':'Take a frozen copy'}<span aria-hidden="true">↘</span></button></div>
     {session&&probe&&input&&fitMetrics?<>
       {session.snapshot.modelUpdates===0&&<p className="tf-notice">This copy has random, untrained word-model weights. Train the model above, then take a new copy to study its learned behavior.</p>}
@@ -106,7 +106,7 @@ export function TextFeatureLab({model,modelUpdates,tokens:parentTokens,active=tr
           <div className="tf-heading"><span>01</span><div><h4 id={`${id}-words`}>Start with the words</h4><p>These words produce the numbers we will inspect.</p></div></div>
           <label className="tf-prefix-select"><span>Choose a prefix</span><select value={input.key} onChange={event=>selectInput(event.target.value)}>{!selectedInMenu&&<option value={input.key}>{input.text} · current input</option>}<optgroup label="New prefixes · excluded from both fits">{session.snapshot.check.map(example=><option key={example.key} value={example.key}>{example.text}</option>)}</optgroup><optgroup label="Prefixes used to fit the pieces">{session.snapshot.fit.map(example=><option key={example.key} value={example.key}>{example.text}</option>)}</optgroup></select></label>
           <div className="tf-words" aria-label="Current prefix">{tokens.map((token,k)=><span key={k}>{word(token)}</span>)}</div>
-          <div className="tf-carried"><div><span className="tf-kicker">WHAT THE WORD MODEL CARRIES</span><p>Twelve actual numbers, after attention block 2.</p></div><Vector values={probe.residual} scale={vectorScale} label="Original final-position residual"/></div>
+          <div className="tf-carried"><div><span className="tf-kicker">What the word model carries</span><p>Twelve actual numbers, after attention block 2.</p></div><Vector values={probe.residual} scale={vectorScale} label="Original final-position residual"/></div>
           <p className="tf-split">{input.split==='fit'?'This exact prefix helped fit both networks.':'This exact prefix was excluded from both fits.'} Familiar words and shorter contexts can still overlap.</p>
         </section>
 
@@ -137,7 +137,7 @@ export function TextFeatureLab({model,modelUpdates,tokens:parentTokens,active=tr
         <p>Centering and a single RMS scale are fitted only on the fitting residuals, then fixed. SAE inputs are x = (h − center) / scale. The fit minimizes mean coordinate squared error + 0.004 × sum of strengths. Full-batch Adam uses learning rate 0.015, gradient clipping at norm 1, normalized decoder columns, and at most 1,200 updates per reset, ten per chunk. Language-model parameters never receive those gradients.</p>
         <p className="tf-formula">z = ReLU(Wₑx + bₑ)<br/>ĥ = center + scale × (Dz + bᵈ)<br/>error = h − ĥ<br/>controlled edit = h − amount × scale × zⱼDⱼ</p>
         <p>Every word distribution is recomputed by replacing the final position’s post-block-2 residual in the captured attention model. This is next-word readout behavior in a tiny attention-only model, not a recovered whole-model circuit. A piece may combine patterns, remain quiet, or remove useful information. Neither a good rebuild nor one changed word supplies a human-readable meaning, language understanding, or a safety result.</p>
-        <a href="https://arxiv.org/html/2406.04093v1#S2.SS2" target="_blank" rel="noopener noreferrer">Gao et al. · ReLU sparse autoencoders, §2.2 ↗</a><a href="https://arxiv.org/html/2406.04093v1#S4.SS1" target="_blank" rel="noopener noreferrer">Gao et al. · downstream replacement tests, §4.1 ↗</a><a href="https://arxiv.org/html/2406.04093v1#S4.SS5" target="_blank" rel="noopener noreferrer">Gao et al. · latent ablation effects, §4.5 ↗</a><p>The paper motivates separate reconstruction and behavior tests. Our small ReLU experiment, corpus, controls and error-retaining edit are classroom choices; they do not reproduce its large-model evaluations or TopK results. No feature meanings are supplied. Everything stays in this tab and clears on reload.</p>
+        <a href="https://arxiv.org/html/2406.04093v1#S2.SS2" target="_blank" rel="noopener noreferrer">ReLU sparse autoencoders, §2.2 ↗</a><a href="https://arxiv.org/html/2406.04093v1#S4.SS1" target="_blank" rel="noopener noreferrer">The paper · downstream replacement tests, §4.1 ↗</a><a href="https://arxiv.org/html/2406.04093v1#S4.SS5" target="_blank" rel="noopener noreferrer">The paper · latent ablation effects, §4.5 ↗</a><p>The paper motivates separate reconstruction and behavior tests. Our small ReLU experiment, corpus, controls and error-retaining edit are classroom choices; they do not reproduce its large-model evaluations or TopK results. No feature meanings are supplied. Everything stays in this tab and clears on reload.</p>
       </details>
     </>:null}
     <p className="tf-status" role="status" aria-live="polite">{status}</p>

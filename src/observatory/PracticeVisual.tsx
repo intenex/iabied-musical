@@ -40,7 +40,7 @@ export function PracticeVisual({challengeId}:{challengeId:string}){
  if(!isPracticeVisualId(challengeId))return null;
  const spec=PRACTICE_VISUALS[challengeId],step=changed?1:0;
  return <figure className="pv-explanation" data-practice-visual={challengeId} data-state={step} aria-labelledby={`${name}-title`}>
-  <figcaption><span className="pv-kind">{spec.kind??'Authored toy · not study data'}</span><h4 id={`${name}-title`}>{spec.title}</h4></figcaption>
+  <figcaption><span className="pv-kind">{spec.kind??'Made-up toy · not study data'}</span><h4 id={`${name}-title`}>{spec.title}</h4></figcaption>
   <div className="pv-stage" data-scene={challengeId}><span className="pv-phase">{spec.phase[step]}</span><Scene id={challengeId} changed={changed}/></div>
   <p className="pv-outcome" role="status">{spec.caption[step]}</p>
   <button className="pv-action" type="button" aria-pressed={changed} onClick={()=>setChanged(value=>!value)}>{spec.action[step]} <span aria-hidden="true">{changed?'↺':'→'}</span></button>

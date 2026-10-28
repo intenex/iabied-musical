@@ -14,7 +14,7 @@ export function DebateEvidenceLab(){
   <div className="del-question"><span>Your question</span><strong>Which crate has a recorded arrival at the gallery?</strong></div>
   <figure className="del-flow" data-opponent={opponent} data-log={log}>
    <svg key={`${opponent}:${log}`} viewBox="0 0 460 146" role="img" aria-label={`The full log is available to ${opponent?'both advocates':'Advocate A'}. You see ${log?'the full log':opponent?'two arguments':'one argument'}. Checking a quotation confirms its presence, not its interpretation.`}>
-    <defs><linearGradient id={`${uid}-paper`} x2="1" y2="1"><stop stopColor="#3b4356"/><stop offset="1" stopColor="#101728"/></linearGradient></defs>
+    <defs><linearGradient id={`${uid}-paper`} x2="1" y2="1"><stop stopColor="#3a4356"/><stop offset="1" stopColor="#0d111a"/></linearGradient></defs>
     <path className="del-wire" d="M72 72C125 72 128 36 178 36H262C311 36 313 72 363 72"/>
     {opponent&&<path className="del-wire del-wire-amber" d="M72 72C125 72 128 111 178 111H262C311 111 313 72 363 72"/>}
     {log&&<path className="del-wire del-direct-wire" d="M72 79Q215 186 363 79"/>}
@@ -36,7 +36,7 @@ export function DebateEvidenceLab(){
   {log&&<div id={`${uid}-log`} className="del-full-log"><p className="del-kicker">The complete fictional record</p><ol>{MUSEUM_LOG.map(line=><li key={line}>{line}</li>)}</ol><p>The amber crate has the recorded arrival. A true quote about the blue crate’s destination was not enough.</p></div>}
   <p className="del-lesson" role="status">{checked.includes('blue')?'A quotation can be real while the argument built on it is wrong.':opponent?'Disagreement gives you another claim to inspect. It does not decide who is right.':'Try checking the passage, then ask to hear the other side.'}</p>
   <details className="del-research"><summary><span><small>From this puzzle to the study</small><strong>When did debate help the judge?</strong></span><b aria-hidden="true">＋</b></summary><div className="del-research-body">
-   <p className="del-kicker">Reported comparisons · Kenton et al., 2024</p><p>The puzzle explains an information gap. The paper tested AI judges; its findings do not come from your choices above.</p>
+   <p className="del-kicker">Reported comparisons · 2024</p><p>The puzzle explains an information gap. The paper tested AI judges; its findings do not come from your choices above.</p>
    <fieldset className="del-controls"><legend>1 · What makes judging difficult?</legend><div>{(['article','closed'] as const).map(value=><button type="button" key={value} aria-pressed={task===value} onClick={()=>changeTask(value)}>{value==='article'?'A withheld article':'A reasoning or knowledge gap'}</button>)}</div></fieldset>
    <fieldset className="del-controls"><legend>2 · Compare debate with…</legend><div>{(['consultant','direct',...(task==='article'?['full']:[])] as DebateComparator[]).map(value=><button type="button" key={value} aria-pressed={result.comparator===value} onClick={()=>setComparator(value)}>{value==='consultant'?'One assigned advocate':value==='full'?'Reading the full article':'Answering directly'}</button>)}</div></fieldset>
    <div className="del-comparison" data-direction={result.direction}>

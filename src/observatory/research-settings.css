@@ -1,12 +1,12 @@
-.ob-study-setting{width:fit-content;margin:0 0 14px;padding:5px 9px;border:1px solid #526b83;border-radius:5px;color:#d2e7fb;background:#142332;font-size:12px;font-weight:650;line-height:1.4;letter-spacing:.01em}
-.ob-study-setting[data-setting="real-world-incident"]{border-color:#8b6750;color:#ffd5b4;background:#2b211c}
-.ob-study-setting[data-setting="authorized-demonstration"]{border-color:#526f68;color:#c3eee1;background:#142b25}
-.ob-study-setting[data-setting="controlled-evaluation"]{border-color:#72638c;color:#e0d4fa;background:#241e33}
-.ob-study-setting-explanation{font-size:14px;line-height:1.6;color:#c1cad5;border-left:2px solid #789fa5;padding-left:12px;margin:14px 0}
+.ob-study-setting{width:fit-content;margin:0 0 14px;padding:5px 9px;border:1px solid #5e687d;border-radius:5px;color:#eae4d4;background:#121620;font-size:13.5px;font-weight:650;line-height:1.4;letter-spacing:.01em}
+.ob-study-setting[data-setting="real-world-incident"]{border-color:#8b6750;color:#ffd5b4;background:#1f1510}
+.ob-study-setting[data-setting="authorized-demonstration"]{border-color:#5d687d;color:#d7e4fa;background:#141922}
+.ob-study-setting[data-setting="controlled-evaluation"]{border-color:#626c81;color:#dedbd3;background:#121720}
+.ob-study-setting-explanation{font-size:14px;line-height:1.6;color:#c1cad5;border-left:2px solid #8998b3;padding-left:12px;margin:14px 0}
 .ob-research-reading-notes strong{display:block;color:#f1edf6;font-weight:650;margin-bottom:5px}
 .ob-research-selection-note{margin:12px 0 22px;border-top:1px solid #38434d;padding-top:16px;max-width:75ch}
-.ob-research-selection-note summary{cursor:pointer;min-height:44px;padding:8px 0;color:#cad7e8;font-size:15px;line-height:1.5}
-.ob-research-selection-note summary:focus-visible{outline:2px solid #c2eee2;outline-offset:4px}
+.ob-research-selection-note summary{cursor:pointer;min-height:44px;padding:8px 0;color:#dcd5c6;font-size:15px;line-height:1.5}
+.ob-research-selection-note summary:focus-visible{outline:2px solid #d7e3fa;outline-offset:4px}
 .ob-research-selection-note p{font-size:15px;line-height:1.7;color:#b9c4cf}
 
 @media(max-width:520px){.ob-research-controls{grid-template-columns:1fr}.ob-research-controls label{grid-column:1/-1}}

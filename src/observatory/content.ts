@@ -35,15 +35,15 @@ const book = (n: number): SourceLink => {
 export const BOOK_CHAPTERS = Object.entries(chapterTitles).map(([number,title]) => ({
   number:Number(number),title,part:Number(number)<=6?'I':Number(number)<=9?'II':'III',source:book(Number(number)),
 }));
-const goal: SourceLink = { label: 'Shah et al. · Goal Misgeneralization (2022)', url: 'https://arxiv.org/abs/2210.01790' };
+const goal: SourceLink = { label: 'Goal Misgeneralization (2022)', url: 'https://arxiv.org/abs/2210.01790' };
 const faking: SourceLink = { label: 'Anthropic / Redwood · Alignment faking, including caveats (2024)', url: 'https://www.anthropic.com/research/alignment-faking' };
-const control: SourceLink = { label: 'Greenblatt et al. · AI Control (2023 / revised 2024)', url: 'https://arxiv.org/abs/2312.06942' };
+const control: SourceLink = { label: 'AI Control (2023 / revised 2024)', url: 'https://arxiv.org/abs/2312.06942' };
 const weak: SourceLink = { label: 'OpenAI · Weak-to-strong generalization (2023)', url: 'https://openai.com/index/weak-to-strong-generalization/' };
-const grid: SourceLink = { label: 'Leike et al. · AI Safety Gridworlds (2017)', url: 'https://arxiv.org/abs/1711.09883' };
-const debate: SourceLink = { label: 'Irving et al. · AI Safety via Debate (2018; proposal and limited experiment)', url: 'https://arxiv.org/abs/1805.00899' };
-const multiagent: SourceLink = { label: 'Schroeder de Witt et al. · Open Challenges in Multi-Agent Security (2025 / revised 2026)', url: 'https://arxiv.org/abs/2505.02077' };
+const grid: SourceLink = { label: 'AI Safety Gridworlds (2017)', url: 'https://arxiv.org/abs/1711.09883' };
+const debate: SourceLink = { label: 'AI Safety via Debate (2018; proposal and limited experiment)', url: 'https://arxiv.org/abs/1805.00899' };
+const multiagent: SourceLink = { label: 'Open Challenges in Multi-Agent Security (2025 / revised 2026)', url: 'https://arxiv.org/abs/2505.02077' };
 const welfare: SourceLink = { label: 'Anthropic · Exploring Model Welfare (2025; research program, not a consciousness finding)', url: 'https://www.anthropic.com/research/exploring-model-welfare' };
-const openness: SourceLink = { label: 'Kapoor et al. · On the Societal Impact of Open Foundation Models (2024)', url: 'https://arxiv.org/abs/2403.07918' };
+const openness: SourceLink = { label: 'On the Societal Impact of Open Foundation Models (2024)', url: 'https://arxiv.org/abs/2403.07918' };
 
 export const CONTENT_SCOPE = {
   title: 'A map of the case, with room to disagree',

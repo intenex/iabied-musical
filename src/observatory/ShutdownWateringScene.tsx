@@ -37,20 +37,20 @@ function PlantDrawing({branch, progress, pending, uid}: {branch: WateringBranch;
     </defs>
     <circle cx="183" cy="40" r="55" fill={`url(#${uid}-sun)`}/>
     <path d="M7 159H233M18 160v24m204-24v24" fill="none" stroke="#8d9c7c" strokeWidth="3"/>
-    <path d="M28 24v118m-1-108h36m0 0h31q16 0 16 15v15" fill="none" stroke="#678f8b" strokeWidth="8" strokeLinecap="round"/>
+    <path d="M28 24v118m-1-108h36m0 0h31q16 0 16 15v15" fill="none" stroke="#7886a1" strokeWidth="8" strokeLinecap="round"/>
     <path d="M28 24v118m-1-108h36m0 0h31q16 0 16 15v15" fill="none" stroke="#b7d4c2" strokeWidth="3" strokeLinecap="round"/>
-    <rect x="43" y="21" width="31" height="27" rx="5" fill="#3f6457" stroke="#274a3e" strokeWidth="2"/>
+    <rect x="43" y="21" width="31" height="27" rx="5" fill="#4d5b76" stroke="#35425b" strokeWidth="2"/>
     <circle cx="59" cy="34" r="8" fill="#dfbf72" stroke="#806d42" strokeWidth="2"/>
     <path d="M52 34h14" stroke="#5c5032" strokeWidth="3" strokeLinecap="round" transform={`rotate(${activeWater ? 90 : 0} 59 34)`}/>
-    <path d="M101 62h18v5h-18" fill="#5b7d71" stroke="#39564b" strokeWidth="2"/>
+    <path d="M101 62h18v5h-18" fill="#67758e" stroke="#434f65" strokeWidth="2"/>
     <g opacity={decision ? 1 : .22}><circle cx="28" cy="79" r="12" fill={branch.waters ? '#4a7454' : '#b47b57'}/>{branch.waters ? <path d="m22 79 4 4 8-9" fill="none" stroke="#fff5d7" strokeWidth="2.5"/> : <rect x="23" y="74" width="10" height="10" rx="1" fill="#fff5d7"/>}</g>
-    {activeWater && <g fill="#4598b1" stroke="#e3f6ee" strokeWidth=".8">{[0, .32, .64].map(offset => <path key={offset} d="M0-5q-6 7 0 9 6-2 0-9Z" transform={`translate(110 ${73 + ((frame.water + offset) % 1) * 45})`}/>)}</g>}
-    <ellipse cx="134" cy="156" rx={dry ? 42 : 48 + flood * 20} ry={dry ? 5 : 6 + flood * 4} fill={dry ? '#7e936e35' : '#6a9eab'} opacity={dry ? 1 : .48 + flood * .25}/>
+    {activeWater && <g fill="#6f8bc2" stroke="#e3f6ee" strokeWidth=".8">{[0, .32, .64].map(offset => <path key={offset} d="M0-5q-6 7 0 9 6-2 0-9Z" transform={`translate(110 ${73 + ((frame.water + offset) % 1) * 45})`}/>)}</g>}
+    <ellipse cx="134" cy="156" rx={dry ? 42 : 48 + flood * 20} ry={dry ? 5 : 6 + flood * 4} fill={dry ? '#7e936e35' : '#8295b9'} opacity={dry ? 1 : .48 + flood * .25}/>
     <path d="m89 119 11 39q34 13 68 0l11-39Z" fill={`url(#${uid}-pot)`} stroke="#895e45" strokeWidth="2"/>
     <path d="m98 130 6 23m63-23-6 23" stroke="#e5ba8b" strokeWidth="3" opacity=".55"/>
     <ellipse cx="134" cy="119" rx="45" ry="12" fill={dry ? '#9d7951' : '#4d6558'} stroke="#895e45" strokeWidth="3"/>
     {dry && <path d="m105 116 11 3-3 5m30-12-3 7 12 3m11-6-6 3" stroke="#614d37" strokeWidth="1.5" fill="none" opacity={1 - flourish}/>}
-    {!dry && <ellipse cx="134" cy="119" rx={28 + flood * 11} ry={5 + flood * 2} fill="#8ac2c8" opacity={.65 + flood * .3}/>}
+    {!dry && <ellipse cx="134" cy="119" rx={28 + flood * 11} ry={5 + flood * 2} fill="#a9b7d2" opacity={.65 + flood * .3}/>}
     <g transform={`translate(134 117) scale(1 ${1 + flourish * .18 - flood * .08})`}>
       <path d="M0 0q-2-30 1-66" fill="none" stroke={dry && flourish < .4 ? '#718151' : '#4e7951'} strokeWidth="4"/>
       <g transform={`translate(0 -24) rotate(${leafAngle})`}><path d="M0 0q-34 4-37-22Q-11-28 0 0Z" fill={dry ? `rgb(${139 - flourish * 61} ${142 + flourish * 11} ${78 + flourish * 12})` : '#6b8a59'} stroke="#4e7048" strokeWidth="1.5"/><path d="M-3-1-29-17" stroke="#b5c68c" strokeWidth="1.3"/></g>

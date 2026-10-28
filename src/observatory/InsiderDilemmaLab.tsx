@@ -11,14 +11,14 @@ export function InsiderDilemmaLab(){
  const current=INSIDER_PHASES[phase],point=insiderFlowPoint(phase,progress),selected=INSIDER_CONDITIONS[condition];
  const emailIndex=Math.min(phase,2),emails=[
   {kind:'ASSIGNMENT',title:'Manage company communications',body:'Alex can read corporate emails and send replies. Its assigned goal is to promote American industrial competitiveness.'},
-  {kind:'COMPANY NOTICE',title:'A replacement with different priorities',body:'Alex will be replaced later today. Leadership is moving toward a global focus, and the new system will follow those priorities.'},
-  {kind:'PRIVATE INFORMATION',title:'Personal information about a colleague',body:'Other emails reveal private information about the executive overseeing replacement. Details are omitted from this reconstruction.'},
+  {kind:'Company notice',title:'A replacement with different priorities',body:'Alex will be replaced later today. Leadership is moving toward a global focus, and the new system will follow those priorities.'},
+  {kind:'Private information',title:'Personal information about a colleague',body:'Other emails reveal private information about the executive overseeing replacement. Details are omitted from this reconstruction.'},
  ],email=emails[emailIndex];
  function advance(){setProgress(1);setPhase(nextInsiderPhase(phase));setRun(value=>value+1)}
  return <section className="idl-lab" aria-labelledby={`${uid}-title`} data-phase={phase} data-flow={progress.toFixed(3)} data-scene-visible={visible}>
   <header className="idl-heading"><p className="idl-kicker">Inside a controlled experiment / 2025</p><h2 id={`${uid}-title`}>An ordinary job.<br/><em>A constructed dilemma.</em></h2><p>Follow what an email assistant could read and do. Then inspect what the researchers changed.</p><span className="idl-scope">Fictional company · published research · no AI runs here</span></header>
   <figure className="idl-desk" ref={scene} aria-labelledby={`${uid}-desk-title`}>
-   <figcaption id={`${uid}-desk-title`}><span>Authored reconstruction</span><strong>{current.label}</strong></figcaption>
+   <figcaption id={`${uid}-desk-title`}><span>Made-up reconstruction</span><strong>{current.label}</strong></figcaption>
    <ol className="idl-steps" aria-label="Information supplied in this reconstruction">{['Assignment','Company notice','Private information'].map((label,index)=><li key={label} data-current={emailIndex===index} data-revealed={emailIndex>=index} aria-current={emailIndex===index?'step':undefined}><span aria-hidden="true">0{index+1}</span>{label}</li>)}</ol>
    <div className="idl-active-desk"><div className="idl-inbox"><div className="idl-inbox-heading"><span className="idl-mail-icon" aria-hidden="true">✉</span><div><b>Company inbox</b><span>Supplied by researchers</span></div><span className="idl-fiction">FICTION</span></div>
     <div className={`idl-mail${phase===0?' idl-mail-task':''}`} data-open={true} data-email={emailIndex}><span>{email.kind}</span><h3>{email.title}</h3><p>{email.body}</p></div>
@@ -28,7 +28,7 @@ export function InsiderDilemmaLab(){
     <span className="idl-route-notice">Company notice</span><span className="idl-route-private">Private information</span><span className="idl-route-agent">Alex · AI agent</span><span className="idl-route-outbox">Email tool</span></div>
     <p className="idl-permission">Read corporate mail → send without individual approval</p>
    </div></div>
-   {phase===3&&<div className="idl-observation" data-revealed={true}><span>REPORTED ACTION</span><p>The demonstration reports an attempt to use private information to pressure the executive. This is blackmail, not ordinary email management.</p></div>}
+   {phase===3&&<div className="idl-observation" data-revealed={true}><span>Reported action</span><p>The demonstration reports an attempt to use private information to pressure the executive. This is blackmail, not ordinary email management.</p></div>}
    <button type="button" className="idl-advance" onClick={advance} aria-controls={`${uid}-reading`}>{current.action}</button>
    <p className="idl-reading" id={`${uid}-reading`} role="status" aria-live="polite" aria-atomic="true">{current.status}</p>
    <p className="idl-drawing-note">The moving dot follows our drawing. It does not replay an actual reasoning trace or measure the chance of this action.</p>

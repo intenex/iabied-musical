@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { GUIDE } from './copy/backstage.ts';
 import { ARGUMENT_CLAIMS } from './content.ts';
 import { walkthroughContext, walkthroughIndex, walkthroughSteps, WALKTHROUGH_APPROACHES, WALKTHROUGH_DESTINATIONS, WALKTHROUGH_STARTERS, type WalkthroughApproach } from './guide-walkthrough-model.ts';
 import './guide-walkthrough.css';
@@ -38,23 +39,23 @@ export function GuideWalkthrough({ initialClaim, onLive, onClaimChange }: { init
   }
   function cancelMotion() { setMoving(false); motion.current?.getAnimations({ subtree: true }).forEach(animation => animation.cancel()); }
   return <section className="gw-walkthrough" aria-labelledby={`${id}-title`}>
-    <header className="gw-intro"><p className="ob-kicker">Authored walkthrough — no AI or code needed</p><h2 id={`${id}-title`}>One question.<br/><em>Room to think.</em></h2><p>Follow a claim, examine an assumption, then keep the challenge. These are this companion’s written explanations, not a generated conversation.</p></header>
+    <header className="gw-intro"><p className="ob-kicker">A written walkthrough: no AI involved</p><h2 id={`${id}-title`}>One question.<br/><em>Room to think.</em></h2><p>Follow a claim, examine an assumption, then keep the challenge. These are this companion’s written explanations, not a generated conversation.</p></header>
     {context.neural && <aside className="gw-origin"><strong>From your workshop: {context.neural.label}</strong><p>This walkthrough examines a related question about {context.neural.claimId === 'generalization' ? 'what a changed test can reveal' : 'what understanding a model requires'}. For the calculation itself, return to your experiment. Your prepared question is also available in the optional live conversation.</p><a href={`#/learn/${context.neural.chapter}`}>Return to {context.neural.label} →</a></aside>}
-    {context.unknown && <p className="gw-origin" role="status">There is no authored walkthrough for that topic in this edition. Choose a question below, or {initialClaim?.startsWith('neural-') ? <a href="#/learn">return to the workshop</a> : <a href="#/map">inspect the argument</a>}.</p>}
+    {context.unknown && <p className="gw-origin" role="status">There is no written walkthrough for that topic in this edition. Choose a question below, or {initialClaim?.startsWith('neural-') ? <a href="#/learn">return to the workshop</a> : <a href="#/map">inspect the argument</a>}.</p>}
     {!claim ? <div className="gw-start"><p>Choose a question to begin.</p>{WALKTHROUGH_STARTERS.map(item => <button key={item.id} type="button" onClick={() => chooseClaim(item.id)}><span>{item.question}</span><b aria-hidden="true">↗</b></button>)}</div> : <>
       <div className="gw-topic"><p><span>Question in view</span><strong>{claim.title}</strong></p><details ref={questionMenu}><summary>Change question</summary><div>{ARGUMENT_CLAIMS.map(item => <button key={item.id} type="button" aria-pressed={claim.id === item.id} onClick={() => chooseClaim(item.id)}>{item.title}</button>)}</div></details></div>
       <div className="gw-approaches" role="group" aria-label="Choose your walkthrough approach">{WALKTHROUGH_APPROACHES.map(item => <button key={item.id} type="button" aria-pressed={approach === item.id} onClick={() => { setApproach(item.id); setIndex(0); setMoving(false); focusCard(); }}><strong>{item.label}</strong><span>{item.hint}</span></button>)}</div>
       <div ref={motion} className={`gw-stage${moving ? ' is-moving' : ''}`} onAnimationEnd={() => setMoving(false)}>
         <div className="gw-step-line"><span>Step {index + 1} / {steps.length}</span><span>{WALKTHROUGH_APPROACHES.find(item => item.id === approach)?.label}</span></div>
         <article ref={card} className="gw-card" tabIndex={-1} aria-labelledby={`${id}-step-title`}>
-          <p className="ob-kicker">{step === 'claim' ? 'The book’s case, in this companion’s words' : step === 'challenge' || step === 'evidence' ? 'Editorial analysis · keep the question open' : 'A premise to examine, not a proven fact'}</p>
+          <p className="ob-kicker">{step === 'claim' ? 'The book’s case, in our words' : step === 'challenge' || step === 'evidence' ? 'Editorial analysis · keep the question open' : 'A premise to examine, not a proven fact'}</p>
           <h3 id={`${id}-step-title`}>{stepLabels[step]}</h3>
           <p className="gw-statement">{step === 'claim' ? claim.claim : step === 'premise' ? 'Choose an assumption below. Set it aside and notice which supporting link is now in question.' : step === 'challenge' ? claim.challenge : claim.evidenceWouldChange}</p>
           {step === 'premise' && <div className="gw-premises" role="group" aria-label="Choose an assumption">{claim.premises.map((text, number) => <button key={text} type="button" aria-pressed={premise === number} onClick={() => { setPremise(number); setSetAside(false); setMoving(false); }}>Assumption {number + 1}</button>)}</div>}
           {(step === 'claim' || step === 'premise') && <div className={`gw-relation${setAside ? ' is-questioned' : ''}`}>
             <div className="gw-relation-node"><span>ASSUMPTION {premise + 1}</span><p>{claim.premises[premise]}</p></div>
             <div className="gw-connector" aria-hidden="true"><i/><span>{setAside ? '?' : '↓'}</span><i/></div>
-            <div className="gw-relation-node gw-claim-node"><span>SUPPORTS THE CASE FOR</span><p>{claim.summary}</p></div>
+            <div className="gw-relation-node gw-claim-node"><span>Supports the case for</span><p>{claim.summary}</p></div>
             <button className="gw-assumption-toggle" type="button" aria-pressed={setAside} onClick={() => { setSetAside(value => !value); setMoving(!matchMedia('(prefers-reduced-motion: reduce)').matches); }}>{setAside ? 'Restore this assumption' : 'Set this assumption aside'}</button>
             <p className="gw-relation-reading" role="status">{setAside ? 'This supporting link is now in question. That weakens this route to the claim; it does not prove the opposite.' : 'The argument uses this assumption. The line shows proposed support, not a proof or a probability.'}</p>
           </div>}
@@ -66,7 +67,7 @@ export function GuideWalkthrough({ initialClaim, onLive, onClaimChange }: { init
         {moving && <button type="button" className="gw-stop-motion" onClick={cancelMotion}>Stop this transition</button>}
       </div>
     </>}
-    <footer className="gw-live-invitation"><div><strong>Want to ask in your own words?</strong><p>The optional live AI guide needs the host’s invitation code. You choose what to send.</p></div><button type="button" onClick={onLive}>Open live conversation →</button></footer>
+    <footer className="gw-live-invitation"><div><strong>{GUIDE.walkInvite}</strong><p>{GUIDE.walkInviteBody}</p></div><button type="button" onClick={onLive}>{GUIDE.walkInviteButton}</button></footer>
     <p className="gw-privacy">This walkthrough sends no question, records no belief, and adds no practice score. Your choices last while this room stays open.</p>
   </section>;
 }

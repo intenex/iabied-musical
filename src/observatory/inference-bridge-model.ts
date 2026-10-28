@@ -42,7 +42,7 @@ export const INFERENCE_BRIDGE_CASES: readonly InferenceBridgeCase[] = [
     survives: 'Some studied systems failed to transfer the intended goal.',
     limit: 'A behavioral objective does not require an inner desire. The paper separates experimental examples from hypothetical catastrophic extensions.',
     nextStudy: 'goal-misgeneralization', claimId: 'generalization',
-    sources: [{ id: 'goal-misgeneralization', label: 'Shah et al. · Goal Misgeneralization (2022)', url: 'https://arxiv.org/html/2210.01790', scope: 'Experimental examples: §3. Catastrophic extensions are hypotheticals: §4.' }],
+    sources: [{ id: 'goal-misgeneralization', label: 'Goal Misgeneralization (2022)', url: 'https://arxiv.org/html/2210.01790', scope: 'Experimental examples: §3. Catastrophic extensions are hypotheticals: §4.' }],
   },
   {
     id: 'control-transfer', tab: 'A working defense', title: 'A defense works. How far does that travel?',
@@ -63,7 +63,7 @@ export const INFERENCE_BRIDGE_CASES: readonly InferenceBridgeCase[] = [
     survives: 'The evaluated defenses improved outcomes against tested coding attacks.',
     limit: 'The testbed assumes a trusted weaker model and selected attack opportunities. It is evidence for control research, not a certificate for arbitrary future systems.',
     nextStudy: 'ai-control', claimId: 'research',
-    sources: [{ id: 'ai-control', label: 'Greenblatt et al. · AI Control (2023)', url: 'https://arxiv.org/html/2312.06942', scope: 'Protocols and results: §2–3. Scaling and evaluation limitations: §5.1.' }],
+    sources: [{ id: 'ai-control', label: 'AI Control (2023)', url: 'https://arxiv.org/html/2312.06942', scope: 'Protocols and results: §2–3. Scaling and evaluation limitations: §5.1.' }],
   },
   {
     id: 'intervention', tab: 'A changed answer', title: 'You changed the answer. Did you explain it?',
@@ -78,16 +78,16 @@ export const INFERENCE_BRIDGE_CASES: readonly InferenceBridgeCase[] = [
     ],
     condition: {
       question: 'Try a control in the small teaching circuit.', original: 'Patch alone', changed: 'Block alternate route',
-      result: 'In this authored circuit, blocking the alternate route leaves one hypothesis at B and returns the other to A. The extra test separates them.',
+      result: 'In this made-up circuit, blocking the alternate route leaves one hypothesis at B and returns the other to A. The extra test separates them.',
       gap: 'Does a proposed mechanism survive controls on how the output changed?',
     },
     survives: 'A patch can establish an effect; a faithful mechanism needs further validation.',
     limit: 'The two-route circuit below is an original teaching construction, not a reproduction of model activations. Faithfulness definitions and tests remain disputed; a validated local circuit is still partial.',
     nextStudy: 'interp-illusions', claimId: 'opacity',
     sources: [
-      { id: 'interp-illusions', label: 'Makelov et al. · Interpretability Illusion (2023)', url: 'https://arxiv.org/html/2311.17030v2', scope: 'Dormant-route examples and positive causal validation: §3–5; limitations: §8.' },
-      { id: 'interp-illusions-reply', label: 'Wu et al. · Methodological reply (2024)', url: 'https://arxiv.org/abs/2401.12631', scope: 'Challenges the critique’s definitions and evaluation choices.' },
-      { id: 'circuit-tracing', label: 'Ameisen et al. · Circuit Tracing (2025)', url: 'https://transformer-circuits.pub/2025/attribution-graphs/methods.html', scope: 'Intervention checks can support partial, prompt-specific computational accounts.' },
+      { id: 'interp-illusions', label: 'Interpretability Illusion (2023)', url: 'https://arxiv.org/html/2311.17030v2', scope: 'Dormant-route examples and positive causal validation: §3–5; limitations: §8.' },
+      { id: 'interp-illusions-reply', label: 'Methodological reply (2024)', url: 'https://arxiv.org/abs/2401.12631', scope: 'Challenges the critique’s definitions and evaluation choices.' },
+      { id: 'circuit-tracing', label: 'Circuit Tracing (2025)', url: 'https://transformer-circuits.pub/2025/attribution-graphs/methods.html', scope: 'Intervention checks can support partial, prompt-specific computational accounts.' },
     ],
   },
 ];

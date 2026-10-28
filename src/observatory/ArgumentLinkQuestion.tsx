@@ -16,7 +16,7 @@ export function ArgumentLinkQuestion({ from, to, aside, questioned = false, onSe
   // A future unannotated edge keeps the honest existing statements, never invented bridge copy.
   if (!bridge) return <div className="alq-unwritten"><p>{from.summary}</p><span aria-hidden="true">↓</span><p>{to.summary}</p><p>This map connects these claims. A plain-language explanation of this connection has not yet been added.</p></div>;
   return <div className="alq-bridge" data-aside={aside} data-questioned={testingConnection} data-from={from.id} data-to={to.id}>
-    <p className="alq-caption">Read the connection <span>· this companion’s interpretation of the book</span></p>
+    <p className="alq-caption">Read the connection <span>· our reading of the book</span></p>
     <div className="alq-span">
       <div className="alq-source">
         <div className="alq-node"><span>{number(from)}</span><i aria-hidden="true"/><b>{aside ? 'Set aside' : testingConnection ? 'Kept for this test' : 'This premise supplies'}</b></div>

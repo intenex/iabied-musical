@@ -17,7 +17,7 @@ const roundedStar = STAR.map(([x, y], i) => {
 }).join(' ') + 'Z';
 const materials = {
   gold: { light: '#fff8e4', pale: '#ffe1a8', face: '#ddab62', mid: '#a57538', dark: '#372316', glow: '#edb870' },
-  teal: { light: '#eaffff', pale: '#a8fff3', face: '#38bebf', mid: '#087e91', dark: '#043c4d', glow: '#37c5d2' },
+  teal: { light: '#eaffff', pale: '#e2ecff', face: '#8fa9da', mid: '#536fa7', dark: '#1d222c', glow: '#95b0e5' },
 };
 
 function MaterialDefinitions({ uid }: { uid: string }) {
@@ -32,8 +32,8 @@ function MaterialDefinitions({ uid }: { uid: string }) {
         <radialGradient id={`${uid}-${name}-caustic`}><stop stopColor={m.pale} stopOpacity=".23"/><stop offset=".3" stopColor={m.glow} stopOpacity=".1"/><stop offset="1" stopColor={m.glow} stopOpacity="0"/></radialGradient>
       </g>;
     })}
-    <linearGradient id={`${uid}-orbit`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#bdc9ff" stopOpacity="0"/><stop offset=".3" stopColor="#b2daf6" stopOpacity=".12"/><stop offset=".5" stopColor="#ddf7ff" stopOpacity=".65"/><stop offset=".7" stopColor="#a9d4ed" stopOpacity=".1"/><stop offset="1" stopColor="#bdc9ff" stopOpacity="0"/></linearGradient>
-    <linearGradient id={`${uid}-readout`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b6d8f1" stopOpacity=".09"/><stop offset=".5" stopColor="#6596bd" stopOpacity=".02"/><stop offset="1" stopColor="#b4caff" stopOpacity=".06"/></linearGradient>
+    <linearGradient id={`${uid}-orbit`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b2cdff" stopOpacity="0"/><stop offset=".3" stopColor="#dad3c4" stopOpacity=".12"/><stop offset=".5" stopColor="#ebf2ff" stopOpacity=".65"/><stop offset=".7" stopColor="#bfcee8" stopOpacity=".1"/><stop offset="1" stopColor="#b2cdff" stopOpacity="0"/></linearGradient>
+    <linearGradient id={`${uid}-readout`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#d9d2c3" stopOpacity=".09"/><stop offset=".5" stopColor="#7790c1" stopOpacity=".02"/><stop offset="1" stopColor="#b0cbff" stopOpacity=".06"/></linearGradient>
     <linearGradient id={`${uid}-sheen`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="white" stopOpacity=".8"/><stop offset=".45" stopColor="white" stopOpacity=".04"/><stop offset=".7" stopColor="white" stopOpacity="0"/></linearGradient>
     <clipPath id={`${uid}-star-clip`}><path d={roundedStar}/></clipPath>
     <clipPath id={`${uid}-circle-clip`}><circle r="49"/></clipPath>
@@ -107,16 +107,16 @@ export function SpecimenInstrument({ places, colors, draft, collectors, runSeque
         <ellipse cx={circleX} cy="112" rx="145" ry="120" fill={`url(#${uid}-${circleMaterial}-bloom)`}/>
         <ellipse cx="270" cy="140" rx="256" ry="64" transform="rotate(-14 270 140)" fill="none" stroke={`url(#${uid}-orbit)`} strokeWidth=".6"/>
         <ellipse cx="270" cy="126" rx="239" ry="46" transform="rotate(17 270 126)" fill="none" stroke={`url(#${uid}-orbit)`} strokeWidth=".4" opacity=".55"/>
-        <path d="M270 42V207" stroke="#b9d9ed" strokeWidth=".5" strokeOpacity=".12" strokeDasharray="1 6"/>
+        <path d="M270 42V207" stroke="#c9d4e9" strokeWidth=".5" strokeOpacity=".12" strokeDasharray="1 6"/>
         {[{ x: starX, material: starMaterial }, { x: circleX, material: circleMaterial }].map(item => <g key={item.material}>
           <ellipse cx={item.x} cy="181" rx="85" ry="12" fill={`url(#${uid}-${item.material}-caustic)`}/>
           <path d={`M${item.x - 39} 182Q${item.x} 186 ${item.x + 39} 182`} stroke={materials[item.material].pale} strokeWidth=".6" strokeOpacity=".25" fill="none"/>
         </g>)}
       </g>
-      {[162, 378].map((x, i) => <g key={x} className="specimen-position-mark"><path d={`M${x - 37} 30h12m50 0h12`} stroke="#9cb8d0" strokeOpacity=".35" strokeWidth=".5"/><text x={x} y="33" textAnchor="middle">{i ? 'RIGHT' : 'LEFT'}</text></g>)}
+      {[162, 378].map((x, i) => <g key={x} className="specimen-position-mark"><path d={`M${x - 37} 30h12m50 0h12`} stroke="#bab4a5" strokeOpacity=".35" strokeWidth=".5"/><text x={x} y="33" textAnchor="middle">{i ? 'RIGHT' : 'LEFT'}</text></g>)}
       <g className="oh-object specimen-floating-object" style={{ transform: `translate(${starX}px, 111px)` }} data-shape="star" data-color={starMaterial}><MaterialObject shape="star" material={starMaterial} uid={uid}/></g>
       <g className="oh-object specimen-floating-object" style={{ transform: `translate(${circleX}px, 111px)` }} data-shape="circle" data-color={circleMaterial}><MaterialObject shape="circle" material={circleMaterial} uid={uid}/></g>
-      <g className="specimen-labels"><text className="oh-object-label" x={starX} y="202" textAnchor="middle">{colors ? 'TEAL STAR' : 'GOLD STAR'}</text><text className="oh-object-label" x={circleX} y="202" textAnchor="middle">{colors ? 'GOLD CIRCLE' : 'TEAL CIRCLE'}</text></g>
+      <g className="specimen-labels"><text className="oh-object-label" x={starX} y="202" textAnchor="middle">{colors ? 'Blue star' : 'Gold star'}</text><text className="oh-object-label" x={circleX} y="202" textAnchor="middle">{colors ? 'Gold circle' : 'Blue circle'}</text></g>
       {!draft && collectors.map((collector, i) => {
         const targetX = collector.choice === 'star' ? starX : circleX, nodeX = 93 + i * 177;
         const path = `M${targetX} 214C${targetX} 238 ${nodeX} 226 ${nodeX} 252`;
@@ -127,13 +127,13 @@ export function SpecimenInstrument({ places, colors, draft, collectors, runSeque
         </g>;
       })}
       {collectors.map((collector, i) => <g key={collector.letter} className={`specimen-collector specimen-collector-${collector.letter.toLowerCase()}`} transform={`translate(${93 + i * 177} 290)`}>
-        <rect x="-68" y="-34" width="136" height="81" rx="13" fill={`url(#${uid}-readout)`} stroke="#a9cce4" strokeOpacity=".18" strokeWidth=".6"/>
+        <rect x="-68" y="-34" width="136" height="81" rx="13" fill={`url(#${uid}-readout)`} stroke="#cdc6b7" strokeOpacity=".18" strokeWidth=".6"/>
         <path d="M-54-34H-28" stroke={collector.color} strokeWidth="1.4" strokeOpacity={draft ? .2 : .8}/>
         <text className="oh-program-label" y="-16" textAnchor="middle" fill={collector.color}>PROGRAM {collector.letter}</text>
         {draft ? <text className="specimen-unknown" y="22" textAnchor="middle">?</text> : <g className="specimen-output" key={`${collector.choice}-${collector.material}-${runSequence}`} transform="translate(0 18) scale(.32)"><MaterialObject shape={collector.choice} material={collector.material} uid={uid}/></g>}
-        <circle cy="-38" r="1.6" fill={draft ? '#68839e' : collector.color}/>
+        <circle cy="-38" r="1.6" fill={draft ? '#857f71' : collector.color}/>
       </g>)}
-      <g className="specimen-readout-divider" stroke="#a9cce4" strokeOpacity=".1" strokeWidth=".5"><path d="M20 234h28m444 0h28"/></g>
+      <g className="specimen-readout-divider" stroke="#cdc6b7" strokeOpacity=".1" strokeWidth=".5"><path d="M20 234h28m444 0h28"/></g>
     </svg>
     <SpecimenOptics places={places} colors={colors} paused={paused} onReady={setThreeReady}/>
     <button type="button" className="specimen-motion-toggle" onClick={() => setPaused(value => !value)} aria-pressed={paused} aria-label={paused ? 'Resume specimen motion' : 'Pause specimen motion'} title={paused ? 'Resume specimen motion' : 'Pause specimen motion'}>

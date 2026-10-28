@@ -106,7 +106,7 @@ export function IncidentEntrance({selection,onSelect,onBrowse}:{selection:Incide
       <div className="ie-current" id={`${uid}-account`} aria-live="polite" aria-atomic="true"><h3>{item.headings[lens]}</h3><p>{item.explanations[lens]}</p></div>
       {isRailway&&<button className="ie-next-moment" type="button" onClick={()=>onSelect({id:item.id,lens:(lens+1)%3})}>{['See what happened →','See what was recovered →','Start the account again ↺'][lens]}</button>}
       <a className="ie-dossier" href={`#/research/${item.id}`}>Follow the complete account <span aria-hidden="true">↗</span></a>
-      <div className="ie-evidence"><p><span>Source basis</span>{item.basis}</p><p className="ie-keep-limit"><span>Keep this limit</span>{item.limit}</p><details key={item.id}><summary>Inspect the source and full limits</summary>{'separate' in item&&<p><strong>A separate reported run: </strong>{item.separate}</p>}<p>{study.incident!.evidenceBasis}</p><p>{study.limitation}</p><a href={study.source.url} target="_blank" rel="noreferrer">{study.source.label} ↗</a><small>Source checked {study.reviewedOn}</small></details></div>
+      <div className="ie-evidence"><p><span>Where this comes from</span>{item.basis}</p><p className="ie-keep-limit"><span>What this doesn’t show</span>{item.limit}</p><details key={item.id}><summary>Inspect the source and full limits</summary>{'separate' in item&&<p><strong>A separate reported run: </strong>{item.separate}</p>}<p>{study.incident!.evidenceBasis}</p><p>{study.limitation}</p><a href={study.source.url} target="_blank" rel="noreferrer">{study.source.label} ↗</a><small>Source checked {study.reviewedOn}</small></details></div>
     </article>
   </section>;
 }

@@ -10,7 +10,7 @@ import { CorrectionWindowLab } from './CorrectionWindowLab.tsx';
 import { FailureOverlapLab } from './FailureOverlapLab.tsx';
 import { MoralConcernLab } from './MoralConcernLab.tsx';
 
-export const hasObjectionScene = (id: string) => id === 'bounded-agency' || id === 'physical-friction' || id === 'distributed-defense' || id === 'slow-feedback' || id === 'satiation' || id === 'scaling-ceiling' || id === 'iteration' || id === 'certainty' || id === 'moral-learning';
+export { hasObjectionScene } from './objection-scene-ids.ts';
 
 function StationIcon({ kind }: { kind: 'model' | 'paper' | 'review' | 'shelf' | 'memory' | 'design' | 'make' | 'test' | 'result' }) {
   return <svg viewBox="0 0 84 76" aria-hidden="true" focusable="false">
@@ -146,7 +146,7 @@ function PhysicalFrictionScene() {
       <p className="ob-sr-only" role="status">{status}</p>
     </div>
     <div className="os-implication os-comparison-outcome"><strong>{outcome.title}</strong><p>{outcome.explanation}</p><p>Every result still needs a made specimen, test setup and observation. Earlier plans and more physical capacity change different parts of the work.</p></div>
-    <details className="os-limits"><summary>What this toy leaves out</summary><p>These are authored workflow steps, not hours, measured speedups or forecasts. This example assumes one sample-making station and physical validation of each material. Better validated simulations could replace some experiments; better tools could change every stage. A recorded observation is not proof that a material works. The book’s reply is that better models and tools could reduce or parallelize the work; how much they help needs real evidence.</p></details>
+    <details className="os-limits"><summary>What this toy leaves out</summary><p>These are made-up workflow steps, not hours, measured speedups or forecasts. This example assumes one sample-making station and physical validation of each material. Better validated simulations could replace some experiments; better tools could change every stage. A recorded observation is not proof that a material works. The book’s reply is that better models and tools could reduce or parallelize the work; how much they help needs real evidence.</p></details>
   </section>;
 }
 

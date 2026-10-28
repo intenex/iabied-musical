@@ -56,7 +56,7 @@ export function ResourceAppetite() {
     requestAnimationFrame(() => stage.current?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   }
   return <section ref={exhibit} className="ra-exhibit" aria-labelledby={`${uid}-title`} data-goal={run.settings.goal} data-residual={run.settings.residual} data-preservation={run.settings.preservation} data-taken={run.taken} data-complete={run.complete} data-motion={paused || !visible ? 'paused' : 'running'}>
-    <p className="ra-eyebrow">Try the disputed step · an authored example</p>
+    <p className="ra-eyebrow">Try the disputed step · a made-up example</p>
     <h3 id={`${uid}-title`}>Why not stop when<br/><em>the job is done?</em></h3>
     <p className="ra-intro">Three lamps are finished. Nearby homes still need their energy cells. Keep the machine and its access the same. Change what another lamp is worth to it.</p>
 
@@ -69,7 +69,7 @@ export function ResourceAppetite() {
       <div className="ra-counts"><div><span>Workshop lamps</span><strong data-testid="resource-lamps">{run.lamps}<small>{run.settings.goal === 'enough' ? ' / 3 wanted' : ' · more still counts'}</small></strong></div><div><span>Village homes with light</span><strong data-testid="resource-homes">{RESOURCE_CELLS - run.taken}<small> / 3</small></strong></div></div>
       <ResourceWorld run={run} uid={uid}/>
       <div className="ra-scene-key"><span><i/>One cell → one extra lamp</span><span>Same machine · same access</span></div>
-      <div className="ra-decision-strip"><div><span className="ra-step-label">{run.complete ? 'RUN FINISHED' : `NEXT CHOICE · CELL ${run.taken + 1} OF 3`}</span><strong>{run.complete ? run.taken === 3 ? 'No shared cells remain here' : 'No extra cell is worth taking' : 'Take a cell, or leave it with its home?'}</strong></div><button type="button" className="ra-motion" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Resume motion' : 'Pause motion'}</button></div>
+      <div className="ra-decision-strip"><div><span className="ra-step-label">{run.complete ? 'Run finished' : `Next choice · cell ${run.taken + 1} OF 3`}</span><strong>{run.complete ? run.taken === 3 ? 'No shared cells remain here' : 'No extra cell is worth taking' : 'Take a cell, or leave it with its home?'}</strong></div><button type="button" className="ra-motion" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Resume motion' : 'Pause motion'}</button></div>
       <div className="ra-actions"><button type="button" className="ra-primary" aria-disabled={run.complete} onClick={advance}>{run.complete ? 'This run is finished' : run.decisions.length ? 'Offer the next cell →' : 'Offer one village cell →'}</button><button type="button" className="ra-reset" onClick={() => { setRun(startResourceRun(run.settings)); setEarlier(null); }}>Reset</button></div>
     </div>
 
@@ -95,7 +95,7 @@ export function ResourceAppetite() {
     </div></details>
     <details className="ra-depth ra-sources"><summary>Optional depth · book passage and primary research</summary><div>
       <p><strong>The book’s premise:</strong> Chapter 5, “They won’t leave us alone,” pp.89–90, argues that a complicated mix of preferences is likely to retain an open-ended one. That is a load-bearing inference, not a measured rate. <a href="https://ifanyonebuildsit.com/5" target="_blank" rel="noreferrer">Authors’ chapter 5 resources ↗</a></p>
-      <p><a href="https://arxiv.org/html/1912.01683v8" target="_blank" rel="noreferrer">Turner et al. · Optimal Policies Tend To Seek Power (2021) ↗</a> studies conditional tendencies across reward-function families in finite mathematical environments. It does not measure the goals actual training produces.</p>
+      <p><a href="https://arxiv.org/html/1912.01683v8" target="_blank" rel="noreferrer">Optimal Policies Tend To Seek Power (2021) ↗</a> studies conditional tendencies across reward-function families in finite mathematical environments. It does not measure the goals actual training produces.</p>
       <p><a href="https://arxiv.org/html/2304.06528" target="_blank" rel="noreferrer">Krakovna &amp; Kramar · Training-compatible goals (2023) ↗</a> extends the question to training under explicit assumptions, including randomly selecting a compatible goal. Those assumptions need independent scrutiny.</p>
       <p><a href="https://turntrout.com/parametrically-retargetable-power-seeking" target="_blank" rel="noreferrer">A theorist’s own caution about the model ↗</a> distinguishes formal decision procedures from how actual learning shapes behavior. This is author commentary, not an experimental finding.</p>
       <p>The workshop is our original example. Its resource transfers and point values are not experimental results or a direct implementation of those theorems.</p>

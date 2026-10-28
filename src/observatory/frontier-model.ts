@@ -2,9 +2,9 @@ export type MirrorRuleId = 'blue' | 'left' | 'triangle' | 'near';
 export type Seed = {id: string; x: number; y: number; color: 'blue' | 'amber'; shape: 'circle' | 'triangle'};
 export type MirrorScene = {id: string; label: string; change: string; beacon: {x: number; y: number}; seeds: Seed[]};
 export const MIRROR_RULES: {id: MirrorRuleId; title: string; short: string; rule: string; color: string}[] = [
-  {id: 'blue', title: 'The color keeper', short: 'Blue', rule: 'Choose the blue seed.', color: '#9cc7ed'},
+  {id: 'blue', title: 'The color keeper', short: 'Blue', rule: 'Choose the blue seed.', color: '#aac2f0'},
   {id: 'left', title: 'The position keeper', short: 'Leftmost', rule: 'Choose the leftmost seed.', color: '#e3b56c'},
-  {id: 'triangle', title: 'The shape keeper', short: 'Triangle', rule: 'Choose the triangular seed.', color: '#c0b1e8'},
+  {id: 'triangle', title: 'The shape keeper', short: 'Triangle', rule: 'Choose the triangular seed.', color: '#bfbbb0'},
   {id: 'near', title: 'The beacon follower', short: 'Nearest', rule: 'Choose the seed nearest the beacon.', color: '#d9a3b2'},
 ];
 const seed = (id: string, x: number, y: number, color: Seed['color'], shape: Seed['shape']): Seed => ({id, x, y, color, shape});

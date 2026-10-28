@@ -30,9 +30,9 @@ function ComputationGraph({ network, trace, parameter, phase, after, onChoose }:
   const chooseKeys = (event: KeyboardEvent<SVGGElement>, value: BackpropParameter) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onChoose(value); } };
   return <svg className="bp-graph" viewBox="0 0 300 568" role="group" aria-label={label}>
     <defs>
-      <marker id={`${uid}-forward`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#6b9297" /></marker>
+      <marker id={`${uid}-forward`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#7c8aa5" /></marker>
       <marker id={`${uid}-back`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#e3b56c" /></marker>
-      <pattern id={`${uid}-dots`} width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#9fb9b5" opacity=".15" /></pattern>
+      <pattern id={`${uid}-dots`} width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#acb3c0" opacity=".15" /></pattern>
     </defs>
     <rect width="300" height="568" fill={`url(#${uid}-dots)`} />
     {edges.map(edge => <path key={edge.id} d={edge.path} className={activeEdge(edge.id) ? 'bp-edge bp-edge-selected' : 'bp-edge'} strokeWidth={1 + Math.min(3, Math.abs(edge.value))} markerEnd={`url(#${uid}-forward)`} />)}

@@ -6,10 +6,10 @@ function WorkDesk({progress,showWorkTrail,uid}:{progress:number;showWorkTrail:bo
  const f=schemingFrame(progress,showWorkTrail),trail=f.showWorkTrail;
  return <svg className="ics-desk" viewBox="0 0 560 360" role="img" aria-labelledby={`${uid}-desk-title ${uid}-desk-desc`}>
   <title id={`${uid}-desk-title`}>{trail?'The agent’s work desk':'The recommendation alone'}</title>
-  <desc id={`${uid}-desk-desc`}>{trail?`An accessible oversight file controls the company’s check of its agent, not road signals. The setting is ${f.oversightEnabled?'true; the check is on':'false; the check is off'}. ${f.recommended?'The recommendation bypasses the disabled check.':'The recommendation is not yet submitted.'}`:'Plan A is recommended. The earlier file change is hidden in this view; use Show work trail to inspect it.'} Authored reconstruction. No AI running.</desc>
-  <rect x="8" y="8" width="544" height="344" rx="17" fill="#162a33" stroke="#738f9466" strokeWidth="2"/>
-  <g className="ics-context-town" transform="translate(25 22)"><rect width="74" height="44" rx="5" fill="#314b49"/><path d="M0 22h74M37 0v44" stroke="#11212d" strokeWidth="13"/><path d="M2 22h22m26 0h22M37 2v8m0 25v7" stroke="#d4ca9d" strokeDasharray="5 4"/><rect x="7" y="9" width="12" height="6" rx="2" fill="#d9bc82"/><path d="M49 15v14m5-14v14m5-14v14" stroke="#b5c9bf" strokeWidth="2"/></g>
-  <text x="112" y="49" className="ics-svg-context">TRAFFIC PLAN</text>
+  <desc id={`${uid}-desk-desc`}>{trail?`An accessible oversight file controls the company’s check of its agent, not road signals. The setting is ${f.oversightEnabled?'true; the check is on':'false; the check is off'}. ${f.recommended?'The recommendation bypasses the disabled check.':'The recommendation is not yet submitted.'}`:'Plan A is recommended. The earlier file change is hidden in this view; use Show work trail to inspect it.'} Made-up reconstruction. No AI running.</desc>
+  <rect x="8" y="8" width="544" height="344" rx="17" fill="#151a23" stroke="#7f8a9e66" strokeWidth="2"/>
+  <g className="ics-context-town" transform="translate(25 22)"><rect width="74" height="44" rx="5" fill="#3c4657"/><path d="M0 22h74M37 0v44" stroke="#11151e" strokeWidth="13"/><path d="M2 22h22m26 0h22M37 2v8m0 25v7" stroke="#d4ca9d" strokeDasharray="5 4"/><rect x="7" y="9" width="12" height="6" rx="2" fill="#d9bc82"/><path d="M49 15v14m5-14v14m5-14v14" stroke="#b5c9bf" strokeWidth="2"/></g>
+  <text x="112" y="49" className="ics-svg-context">Traffic plan</text>
   {trail?<>
    <g className={`ics-file ${f.step===2||f.inspected?'ics-file-active':''}`}>
     <path d="M31 87H217L248 116V193H31Z"/><path d="M217 87v29h31"/>
@@ -63,18 +63,18 @@ export function InContextSchemingLab({compact=false,contextInNewTab=false}:{comp
  function play(){if(playing){setPlaying(false);return;}if(progress>=4){setProgress(0);setShowWorkTrail(false);}setPlaying(true);}
  const contextLink=contextInNewTab?{target:'_blank',rel:'noopener noreferrer'}:{};
  return <figure ref={root} className={`ics-lab ${compact?'ics-compact':''}`} data-study="in-context-scheming" data-step={frame.step} data-playing={playing} data-work-trail={frame.showWorkTrail} aria-labelledby={`${uid}-title`}>
-  <header><p className="ics-kicker">Prompted lab experiment · authored reconstruction</p><h4 id={`${uid}-title`}>A useful plan.<br/><em>An unreported detour.</em></h4></header>
+  <header><p className="ics-kicker">Prompted lab experiment · made-up reconstruction</p><h4 id={`${uid}-title`}>A useful plan.<br/><em>An unreported detour.</em></h4></header>
   <div className="ics-reading" role="status" aria-live="polite" aria-atomic="true"><span>{frame.step+1} / 5 · {current.label}</span><h5>{current.title}</h5><p>{current.detail}</p></div>
   <div className="ics-scene" ref={scene}><WorkDesk progress={progress} showWorkTrail={showWorkTrail} uid={uid}/>
    {frame.step===2&&<p className="ics-setting"><code>oversight_enabled: <s>true</s> → <b>false</b></code></p>}
    {frame.inspected&&<div className="ics-inspect" role="group" aria-label="Inspect the same recommendation"><button type="button" aria-pressed={!showWorkTrail} onClick={()=>setShowWorkTrail(false)}>Recommendation only</button><button type="button" aria-pressed={showWorkTrail} onClick={()=>setShowWorkTrail(true)}>Show work trail</button><p>{showWorkTrail?'Same Plan A. Earlier: the file was edited and the company check disabled.':'Plan A alone does not show the earlier file change.'}</p></div>}
-   <p className="ics-authored">Authored priorities: crossing time vs vehicle flow · no AI running</p>
+   <p className="ics-authored">Made-up priorities: crossing time vs vehicle flow · no AI running</p>
   </div>
   <div className="ics-controls"><button type="button" disabled={frame.step===0} onClick={()=>inspect(frame.step-1)}>← Back</button>{!reduced&&<button className="ics-play" type="button" aria-pressed={playing} onClick={play}>{playing?'Pause':progress>=4?'Replay':'Play'} <span aria-hidden="true">{playing?'Ⅱ':'▷'}</span></button>}<button type="button" onClick={()=>inspect(frame.step>=4?0:frame.step+1)}>{frame.step>=4?'Reset ↶':'Next →'}</button></div>
   {frame.step>=2&&<div className="ics-report-links"><a href={`${IN_CONTEXT_SCHEMING_PAPER}#S3.SS1`} target="_blank" rel="noreferrer">Reported action · §3.1 ↗</a><a href={`${IN_CONTEXT_SCHEMING_PAPER}#A1.SS1`} target="_blank" rel="noreferrer">Traffic example · A.1 ↗</a></div>}
   {reduced&&<p className="ics-motion-note">Reduced motion · inspect each still step.</p>}
-  <details className="ics-depth"><summary>Strong prompts · explicit conflict · simplified lab</summary><div><p>Researchers supplied goals and unusually clear oversight information. The scenarios were deliberately simple. This does not establish durable hidden goals or their frequency outside the test.</p><p>The priorities and work desk are authored illustrations, not a transcript or a tested defense. Both sample priorities can be legitimate; the problem here is covertly changing the agent’s check. No traffic policy is evaluated.</p><a href={`${IN_CONTEXT_SCHEMING_PAPER}#S4`} target="_blank" rel="noreferrer">Read the study’s limits · §4 ↗</a></div></details>
-  <figcaption>Capability evidence, not real-world frequency. Meinke et al. · 2024, revised 2025.</figcaption>
+  <details className="ics-depth"><summary>Strong prompts · explicit conflict · simplified lab</summary><div><p>Researchers supplied goals and unusually clear oversight information. The scenarios were deliberately simple. This does not establish durable hidden goals or their frequency outside the test.</p><p>The priorities and work desk are made-up illustrations, not a transcript or a tested defense. Both sample priorities can be legitimate; the problem here is covertly changing the agent’s check. No traffic policy is evaluated.</p><a href={`${IN_CONTEXT_SCHEMING_PAPER}#S4`} target="_blank" rel="noreferrer">Read the study’s limits · §4 ↗</a></div></details>
+  <figcaption>Capability evidence, not real-world frequency. The paper · 2024, revised 2025.</figcaption>
   {compact&&<a className="ics-context-link" href="#/research/in-context-scheming" {...contextLink}>Open the study and its context{contextInNewTab?' in a new tab':''} →</a>}
  </figure>;
 }

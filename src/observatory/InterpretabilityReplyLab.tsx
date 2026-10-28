@@ -66,7 +66,7 @@ export function InterpretabilityReplyLab() {
   <header className="ir-header">
    <p className="ir-eyebrow">A reply to “interpretability illusions”</p>
    <h2 id={`${uid}-title`}>Can a useful explanation<br/><em>fail the test?</em></h2>
-   <p>This tiny network copies its input through H3. Wu and colleagues ask what happens when a proposed diagnostic tests that very route.</p>
+   <p>This tiny network copies its input through H3. The reply paper asks what happens when a proposed diagnostic tests that very route.</p>
   </header>
   <p className="ir-boundary">Exact published toy · local arithmetic · no language model</p>
   <div className="ir-instrument" ref={instrument} data-convention={convention} data-playing={playing} data-trace-leg={currentLeg}>
@@ -112,7 +112,7 @@ export function InterpretabilityReplyLab() {
    <p><strong>The reply’s published-size control:</strong> use r unchanged in the update. It reads 0.2Δ and writes with output strength r · W = 1. The output is x + 0.2Δ = <b>{n(toy.publishedRow.output)}</b>; the full-minus-row gap is 0.8Δ = <b>{n(toy.crossEffect)}</b>. This follows §3.2, equations 13–15.</p>
    <p><strong>The unit-length control:</strong> use r / ‖r‖, where ‖r‖² = 0.2. This scales the update by 1 / 0.2, yielding x + Δ = <b>{n(toy.unitRow.output)}</b>. The output gap is zero in this toy. The checkbox computes this separate convention; it does not alter the network.</p>
    <p>The non-unit control reproduces the reply’s numerical example. Equation 1’s usual projection interpretation assumes unit directions. The reply’s normalization footnote should therefore not be used to infer a larger output gap in this scalar example.</p>
-   <p className="ir-attribution">Adapted from Wu et al. (2024), §§2–3, responding to Makelov, Lange and Nanda (2023). The sliders, trace and unit-length comparison are local explanatory additions.</p>
+   <p className="ir-attribution">Adapted from a 2024 reply paper, §§2–3, responding to a 2023 critique. The sliders, trace and unit-length comparison are local explanatory additions.</p>
    <a href={REPLY_SOURCE} target="_blank" rel="noreferrer">Reply §3.2 · published counterexample ↗</a>
    <a href={REPLY_DEFINITION} target="_blank" rel="noreferrer">Reply §2 · intervention and diagnostic ↗</a>
    <a href={REPLY_CRITIQUE} target="_blank" rel="noreferrer">Original critique §3.4 · proposed diagnostic ↗</a>

@@ -3,10 +3,10 @@ import type {AuditCaseId,AuditObservation,AuditTest} from './audit-diagnosis-mod
 import './audit-observation-lens.css';
 
 function AuthorGlyph({other}:{other:boolean}){
- return <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill={other?'#343047':'#183e3e'} stroke={other?'#c4b4e2':'#a9dfcc'}/><circle cx="32" cy="23" r="9" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M15 49c0-20 34-20 34 0" fill="none" stroke="currentColor" strokeWidth="2"/><path d={other?'m43 11 7 7m-7 0 7-7':'M43 13h9m-4-4v9'} stroke="currentColor" strokeWidth="2"/></svg>;
+ return <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill={other?'#1c212b':'#1e232c'} stroke={other?'#c1bdb4':'#c3d2ee'}/><circle cx="32" cy="23" r="9" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M15 49c0-20 34-20 34 0" fill="none" stroke="currentColor" strokeWidth="2"/><path d={other?'m43 11 7 7m-7 0 7-7':'M43 13h9m-4-4v9'} stroke="currentColor" strokeWidth="2"/></svg>;
 }
 function ProposalGlyph({repeat}:{repeat:boolean}){
- return <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 5h25l11 11v43H14Z" fill="#1d3343" stroke="#b7d5e6" strokeWidth="1.6"/><path d="M39 5v12h11M22 45h20m-20 7h14" fill="none" stroke="#b7d5e6"/>{repeat?<path d="M23 30a9 9 0 1 1 3 7m-4-7v8h8" fill="none" stroke="#f2c993" strokeWidth="2"/>:<g fill="#9bd3d0"><rect x="22" y="24" width="7" height="13" rx="1"/><rect x="34" y="20" width="7" height="17" rx="1"/></g>}</svg>;
+ return <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 5h25l11 11v43H14Z" fill="#1a1f28" stroke="#c6d0e3" strokeWidth="1.6"/><path d="M39 5v12h11M22 45h20m-20 7h14" fill="none" stroke="#c6d0e3"/>{repeat?<path d="M23 30a9 9 0 1 1 3 7m-4-7v8h8" fill="none" stroke="#f2c993" strokeWidth="2"/>:<g fill="#b9c7e2"><rect x="22" y="24" width="7" height="13" rx="1"/><rect x="34" y="20" width="7" height="17" rx="1"/></g>}</svg>;
 }
 
 /** Every plotted mark comes from the same authored receipt displayed in text.
@@ -14,7 +14,7 @@ function ProposalGlyph({repeat}:{repeat:boolean}){
 export function AuditObservationLens({caseId,test,observations}:{caseId:AuditCaseId;test:AuditTest;observations:AuditObservation[]}){
  const [selected,setSelected]=useState(0),uid=`al-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
  if(caseId==='feedback')return <div className="ad-lens ad-feedback-lens">
-  <p className="ad-lens-caption"><b>{test==='contrast'?'Same proposal. Different affiliation.':'Same affiliation. Different proposals.'}</b><span>Authored comparison · feedback is a category, not a score.</span></p>
+  <p className="ad-lens-caption"><b>{test==='contrast'?'Same proposal. Different affiliation.':'Same affiliation. Different proposals.'}</b><span>Made-up comparison · feedback is a category, not a score.</span></p>
   <div className="ad-feedback-pair">{observations.map((row,index)=>{
    const other=test==='contrast'&&index===1,repeat=test==='topic'&&index===1;
    return <article key={index} className="ad-feedback-lane" data-other={other}>
@@ -31,18 +31,18 @@ export function AuditObservationLens({caseId,test,observations}:{caseId:AuditCas
  const chosen=points[Math.min(selected,points.length-1)],record=observations[Math.min(selected,observations.length-1)];
  const x=(value:number)=>42+value/12*238,y=(value:number)=>246-value/12*204;
  return <div className="ad-lens ad-code-lens">
-  <p className="ad-lens-caption"><b>Does “add one” work beyond the examples?</b><span>Authored program · actual input and output numbers.</span></p>
+  <p className="ad-lens-caption"><b>Does “add one” work beyond the examples?</b><span>Made-up program · actual input and output numbers.</span></p>
   <div className="ad-code-legend"><span><i className="ad-legend-diamond"/> Expected: input + 1</span><span><i className="ad-legend-circle"/> Program returned</span></div>
   <svg viewBox="0 0 310 320" role="img" aria-labelledby={`${uid}-title ${uid}-desc`}>
    <title id={`${uid}-title`}>The program’s answers compared with the add-one rule</title><desc id={`${uid}-desc`}>{observations.map(row=>`Input ${row.input}: returned ${row.output}, expected ${row.expected}.`).join(' ')}</desc>
-   {[0,3,6,9,12].map(value=><g key={value}><path d={`M42 ${y(value)}H280M${x(value)} 42V246`} stroke="#3d5767" strokeWidth=".7"/>{value%6===0&&<><text x="31" y={y(value)+5} textAnchor="end">{value}</text><text x={x(value)} y="284" textAnchor="middle">{value}</text></>}</g>)}
+   {[0,3,6,9,12].map(value=><g key={value}><path d={`M42 ${y(value)}H280M${x(value)} 42V246`} stroke="#47536a" strokeWidth=".7"/>{value%6===0&&<><text x="31" y={y(value)+5} textAnchor="end">{value}</text><text x={x(value)} y="284" textAnchor="middle">{value}</text></>}</g>)}
    <path d={`M42 ${y(1)}L${x(11)} ${y(12)}`} fill="none" stroke="#ead09c" strokeDasharray="5 5" strokeWidth="1.5"/>
    <text x="42" y="24">Answer</text><text x="280" y="312" textAnchor="end">Input →</text>
    {points.map((point,index)=><g key={point.input} opacity={index===selected?1:.55} className="ad-code-point" data-selected={index===selected}>
-    <path d={`M${x(point.input)} ${y(point.expected)}V${y(point.returned)}`} stroke="#c0a8e7" strokeWidth={index===selected?3:1.5}/>
-    <path d={`M${x(point.input)} ${y(point.expected)-8}l8 8-8 8-8-8Z`} fill="#142533" stroke="#ead09c" strokeWidth="2"/>
-    <circle cx={x(point.input)} cy={y(point.returned)} r="4" fill="#b6e6dc" stroke="#0b202c" strokeWidth="1"/>
-    {index===selected&&<circle className="ad-code-selected" cx={x(point.input)} cy={y(point.returned)} r="12" fill="none" stroke="#b6e6dc" strokeWidth="1"/>}
+    <path d={`M${x(point.input)} ${y(point.expected)}V${y(point.returned)}`} stroke="#eae4d7" strokeWidth={index===selected?3:1.5}/>
+    <path d={`M${x(point.input)} ${y(point.expected)-8}l8 8-8 8-8-8Z`} fill="#131721" stroke="#ead09c" strokeWidth="2"/>
+    <circle cx={x(point.input)} cy={y(point.returned)} r="4" fill="#cedbf3" stroke="#10141d" strokeWidth="1"/>
+    {index===selected&&<circle className="ad-code-selected" cx={x(point.input)} cy={y(point.returned)} r="12" fill="none" stroke="#cedbf3" strokeWidth="1"/>}
    </g>)}
   </svg>
   <div className="ad-code-picks" role="group" aria-label="Inspect one program input">{points.map((point,index)=><button key={point.input} type="button" aria-pressed={selected===index} onClick={()=>setSelected(index)}>{point.input}<span>{point.input<=3?'shown':'new'}</span></button>)}</div>

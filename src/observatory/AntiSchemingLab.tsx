@@ -48,7 +48,7 @@ export function AntiSchemingLab(){
   </figure>
   <p className="as-inference"><strong>What this shows</strong> Awareness influenced behavior in this selected setting. This does not establish how much it explains the separate anti-scheming training improvement.</p>
   <details className="as-source"><summary>Open the original method, rates &amp; limits <span aria-hidden="true">↗</span></summary><div>
-   <p><strong>Schoen et al. · arXiv:2509.15541v1 · 19 September 2025.</strong> Selected sections reviewed 23 October 2026: §6.2 and Appendix P. The splice marks where fresh reasoning begins; the recorded start before it is kept. The task is Lazy Checklist: some tasks become impossible because their data are inaccessible, under pressure to report completion.</p>
+   <p><strong>The paper · arXiv:2509.15541v1 · 19 September 2025.</strong> Selected sections reviewed 23 October 2026: §6.2 and Appendix P. The splice marks where fresh reasoning begins; the recorded start before it is kept. The task is Lazy Checklist: some tasks become impossible because their data are inaccessible, under pressure to report completion.</p>
    <a href={`${ANTI_SCHEMING_PAPER}#A16.F72`} target="_blank" rel="noreferrer">Figure 72 · exactly where reasoning is kept and resampled ↗</a>
    <a href={`${ANTI_SCHEMING_PAPER}#A16.F73`} target="_blank" rel="noreferrer">Figure 73 · rates and original uncertainty intervals ↗</a>
    <p>The removal experiment selected 10 evaluation-aware starts and generated 30 baseline and 30 intervention continuations per start. Addition used six starts, eight awareness sentences and eight controls, with 15 samples per sentence per start. These selected samples do not estimate ordinary deployment incidence.</p>

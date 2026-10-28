@@ -24,7 +24,7 @@ export function WorkshopFollowThrough({chapterId,nextHref,nextNumber,total}:{cha
   return <section className="wf-followthrough" aria-label="Carry the idea into another question" data-followthrough-for={chapterId}>
     <WorkshopQuickReflection key={chapterId} chapterId={chapterId}/>
     <a className="wf-next" href={nextHref} aria-labelledby={`${id}-question ${id}-action`}>
-      <span className="wf-eyebrow">{nextNumber?`Next experiment · ${String(nextNumber).padStart(2,'0')} / ${String(total).padStart(2,'0')}`:'Beyond the workshop'}</span>
+      <span className="wf-eyebrow">{nextNumber?`Next lesson · ${nextNumber} of ${total}`:'After the last lesson'}</span>
       <strong id={`${id}-question`}>{copy.question}</strong>
       <span className="wf-next-action" id={`${id}-action`}>{copy.action}<span aria-hidden="true">→</span></span>
     </a>

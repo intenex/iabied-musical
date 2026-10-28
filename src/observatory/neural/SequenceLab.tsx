@@ -5,7 +5,7 @@ import {SequencePositionProbe} from './SequencePositionProbe.tsx';
 import {SequenceComputationStory} from './SequenceComputationStory.tsx';
 import {SequencePathProbe} from './SequencePathProbe.tsx';
 
-const COLORS = ['#e9ba81', '#b2dcce', '#c6b2e2', '#a6cfe7', '#e8aaa8', '#d2dca1'];
+const COLORS = ['#e9ba81', '#c6d2e8', '#c0bcb3', '#bbc9e2', '#e8aaa8', '#d2dca1'];
 const percent = (value: number) => `${(100 * value).toFixed(1)}%`;
 const symbol = (id: number) => SEQUENCE_SYMBOLS[id];
 const cssToken = (id: number) => ({ '--sq-token': COLORS[id] }) as CSSProperties;
@@ -33,14 +33,14 @@ function RouteLoom({ trace, route, mode, onSelect }: { trace: SequenceTrace; rou
   const n = trace.tokens.length, x = (row: number) => 44 + row * 94, ys = [18, 100, 184];
   return <div className="sq-loom">
     <svg viewBox="0 0 464 216" role="img" aria-label="Two actual learned attention passes. Wider brighter lines have larger attention weights; the second pass shows the final query only.">
-      <defs><pattern id={patternId} width="23.5" height="20.5" patternUnits="userSpaceOnUse"><path d="M23.5 0H0V20.5" fill="none" stroke="#36505a" strokeWidth=".4"/></pattern></defs>
+      <defs><pattern id={patternId} width="23.5" height="20.5" patternUnits="userSpaceOnUse"><path d="M23.5 0H0V20.5" fill="none" stroke="#414c5f" strokeWidth=".4"/></pattern></defs>
       <rect width="464" height="204" fill={`url(#${patternId})`} opacity=".42"/>
       {[0, 1].flatMap(layer => Array.from({ length: n }, (_, row) => row).filter(row => layer === 0 || row === n - 1).flatMap(row => Array.from({ length: row + 1 }, (_, source) => {
         const a = trace.blocks[layer].attention[row * n + source], selected = route.layer === layer && route.row === row && route.source === source, erased = (selected && (mode === 'erase' || mode === 'block')) || (mode === 'write' && route.layer === layer && route.row === row);
         return <path key={`${layer}-${row}-${source}`} d={`M${x(source)} ${ys[layer] + 7} C${x(source)} ${ys[layer] + 40},${x(row)} ${ys[layer + 1] - 40},${x(row)} ${ys[layer + 1] - 7}`} fill="none" stroke={selected ? '#f2d5a8' : COLORS[trace.tokens[source]]} opacity={erased ? .3 : .08 + a * .78} strokeWidth={selected ? 2 + 7 * a : .6 + 6 * a} strokeDasharray={erased ? '4 4' : undefined}/>;
       }))) }
       {[0, 1, 2].flatMap(layer => Array.from({ length: n }, (_, row) => <g key={`${layer}-${row}`} opacity={layer === 2 && row !== n - 1 ? .27 : 1}>
-        <circle cx={x(row)} cy={ys[layer]} r={layer === 2 && row === n - 1 ? 10 : 7} fill="#10252c" stroke={COLORS[trace.tokens[row]]} strokeWidth="1.5"/>
+        <circle cx={x(row)} cy={ys[layer]} r={layer === 2 && row === n - 1 ? 10 : 7} fill="#121720" stroke={COLORS[trace.tokens[row]]} strokeWidth="1.5"/>
         {layer > 0 && <path d={`M${x(row) - 3} ${ys[layer]}h6m-3-3v6`} stroke={COLORS[trace.tokens[row]]} strokeWidth="1"/>}
       </g>))}
       <text x="9" y="62">01</text><text x="9" y="146">02</text>
@@ -56,7 +56,7 @@ function RouteLoom({ trace, route, mode, onSelect }: { trace: SequenceTrace; rou
 }
 function VectorRibbon({ label, values }: { label: string; values: ArrayLike<number> }) {
   const numbers = Array.from(values), max = Math.max(.000001, ...numbers.map(Math.abs));
-  return <div className="sq-vector"><span>{label}<small>Own scale: max |coordinate| = {max.toFixed(3)} · mint + / lilac −</small></span><div aria-hidden="true">{numbers.map((value, i) => <i key={i} style={{ '--sq-strength': Math.abs(value) / max, '--sq-sign': value < 0 ? '#c5b3e2' : '#b1d6c6' } as CSSProperties}><b style={{ height: `${Math.abs(value) / max * 85}%` }}/></i>)}</div><code>{numbers.map(value => value.toFixed(3)).join(' · ')}</code></div>;
+  return <div className="sq-vector"><span>{label}<small>Own scale: max |coordinate| = {max.toFixed(3)} · blue + / amber −</small></span><div aria-hidden="true">{numbers.map((value, i) => <i key={i} style={{ '--sq-strength': Math.abs(value) / max, '--sq-sign': value < 0 ? '#ffb35c' : '#8fb0ff' } as CSSProperties}><b style={{ height: `${Math.abs(value) / max * 85}%` }}/></i>)}</div><code>{numbers.map(value => value.toFixed(3)).join(' · ')}</code></div>;
 }
 
 export function SequenceLab({ active = true }: { active?: boolean }) {

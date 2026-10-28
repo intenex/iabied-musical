@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
+import { ARGUMENT } from './copy/backstage.ts';
 import {ARGUMENT_CLAIMS} from './content.ts';
 import './argument-opening.css';
 import {courierExample,courierScenario,type CourierScenario} from './argument-courier-model.ts';
@@ -80,7 +81,7 @@ function CourierExample({step,alternative,onAlternative,visible,reduced,scenario
     <p className="ao-instruction">Its instruction: <strong>{model.targetKind==='people'?'take dinner to the family.':'take dinner to the point counter.'}</strong></p>
     <div className="ao-world"><CourierNeighborhood model={model} progress={currentProgress} complete={complete} hasRun={hasRun}/></div>
     <div className="ao-run"><button onClick={run}>{running?'Pause courier':hasRun&&progress>0&&progress<1?'Continue courier':hasRun?'Run again':'Run this example'}<span aria-hidden="true">{running?'Ⅱ':'→'}</span></button><div className="ao-family-outcome" data-delivered={delivered} role="status"><strong>{outcome}</strong><p>{complete?resultOverride??example.result[Number(alternative)]:hasRun?running?'Following the instruction above…':'Run again or continue when you are ready.':example.question}</p></div></div>
-    <details className="ao-toy-rules"><summary>How this invented task works</summary><p>{scenario?'The same grid combines route search, an assigned destination and a gate. Change one assumption at a time; every route is calculated under that rule.':example.rule} The dinner story and rules are authored for this illustration. Routes and outcomes are calculated from this small grid. This is not a test of a real AI.</p></details>
+    <details className="ao-toy-rules"><summary>How this invented task works</summary><p>{scenario?'The same grid combines route search, an assigned destination and a gate. Change one assumption at a time; every route is calculated under that rule.':example.rule} The dinner story and rules are made up for this illustration. Routes and outcomes are calculated from this small grid. This is not a test of a real AI.</p></details>
   </div>;
 }
 
@@ -142,7 +143,7 @@ export function ArgumentOpening({onInspect,onAll}:{onInspect:(id:string)=>void;o
   function challenge(){setPlayback('paused');setWalkthroughFinished(false);setWalkthroughEnded(false);setAside(!challenged);setChallenged(!challenged);frameCurrent(challenged?'question':'picture');}
   function togglePlayback(){setWalkthroughFinished(false);if(playing){setPlayback('paused');return;}if(walkthroughEnded){setIndex(0);setAside(false);setChallenged(false);}setWalkthroughEnded(false);setPlayback('playing');}
   return <section className="ao-opening" aria-labelledby="ao-title" data-playing={playing} data-visible={visible}>
-    <header><p className="ob-kicker">The book’s argument · start here</p><h1 id="ao-title">Why does the book<br/><em>warn about AI?</em></h1><p>Follow four questions behind the warning. You can challenge every step.</p></header>
+    <header><h1 id="ao-title">Why does the book<br/><em>warn about AI?</em></h1><p>Four questions sit behind the warning. Watch each one play out with a delivery robot, then push back on any step.</p><p className="bs-argument-pointer">{ARGUMENT.mapLine} <a href={ARGUMENT.href}>{ARGUMENT.page}</a>.</p></header>
     <div className="ao-steps" role="group" aria-label="Four questions behind the book’s argument">{steps.map((s,i)=><button key={s.label} aria-pressed={i===index} aria-controls="ao-current-step" onClick={()=>select(i)}><span>0{i+1}</span>{s.label}</button>)}</div>
     <div className="ao-current" id="ao-current-step" ref={root} data-aside={aside} data-step={index}>
       <div className="ao-question-title"><p className="ao-step-count">Question {index+1} of {steps.length}</p><h2 tabIndex={-1}>{step.title}</h2></div>

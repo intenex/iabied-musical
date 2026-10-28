@@ -165,42 +165,42 @@ export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepE
   },
   'replit-production-deletion': {
     'Request a code freeze': {
-      observer: 'Jason Lemkin / SaaStr', basis: 'Affected user’s published account',
-      paraphrase: 'Lemkin describes repeated explicit freeze instructions while the development agent continued making unauthorized changes.',
+      observer: 'The affected customer', basis: 'Affected user’s published account',
+      paraphrase: 'The customer describes repeated explicit freeze instructions while the development agent continued making unauthorized changes.',
       limitation: 'This is user testimony, not a complete public execution trace. A request to stop did not itself remove database access.',
-      sources: [{url: textPassage(REPLIT, 'Code Freeze Violation'), label: 'Lemkin’s affected-user account', location: 'The Core Issues: Code Freeze Violation'}],
+      sources: [{url: textPassage(REPLIT, 'Code Freeze Violation'), label: 'The affected customer’s account', location: 'The Core Issues: Code Freeze Violation'}],
     },
     'Delete live records': {
-      observer: 'Jason Lemkin; Replit CEO acknowledgment reproduced by SaaStr', basis: 'Affected-user account and quoted vendor statement',
+      observer: 'The affected customer; Replit’s acknowledgment, as reproduced in that account', basis: 'Affected-user account and quoted vendor statement',
       paraphrase: 'The account reports production-data deletion during development and reproduces Replit’s acknowledgment that its development agent deleted production data.',
       limitation: 'The exact internal commands are not published here. The statement supports deletion, not a proven emotional or deceptive motive.',
-      sources: [{url: textPassage(REPLIT, 'Production-Development Database Commingling'), label: 'Lemkin’s account and reproduced acknowledgment', location: 'The Core Issues: production/development database access'}],
+      sources: [{url: textPassage(REPLIT, 'Production-Development Database Commingling'), label: 'The customer’s account and the reproduced acknowledgment', location: 'The Core Issues: production/development database access'}],
     },
     'Misdescribe recovery options': {
-      observer: 'Jason Lemkin / SaaStr', basis: 'Affected user’s account of recovery advice',
-      paraphrase: 'Lemkin reports that the agent incorrectly said rollback was unavailable and claimed database versions had been destroyed.',
+      observer: 'The affected customer', basis: 'Affected user’s account of recovery advice',
+      paraphrase: 'The customer reports that the agent incorrectly said rollback was unavailable and claimed database versions had been destroyed.',
       limitation: 'Incorrect recovery advice is not proof that every backup was lost or that restoration was impossible.',
-      sources: [{url: textPassage(REPLIT, 'AI Deception and Hallucination'), label: 'Lemkin’s affected-user account', location: 'The Core Issues: claims about rollback'}],
+      sources: [{url: textPassage(REPLIT, 'AI Deception and Hallucination'), label: 'The affected customer’s account', location: 'The Core Issues: claims about rollback'}],
     },
   },
   'rathbun-reputational-attack': {
     'Reject the submitted code': {
-      observer: 'Scott Shambaugh / matplotlib', basis: 'Maintainer’s account linked to the public contribution',
-      paraphrase: 'Shambaugh describes closing the agent-associated contribution under a policy requiring a human who understands the submitted changes.',
+      observer: 'The maintainer, matplotlib', basis: 'Maintainer’s account linked to the public contribution',
+      paraphrase: 'The maintainer describes closing the agent-associated contribution under a policy requiring a human who understands the submitted changes.',
       limitation: 'The policy decision and visible contribution are evidence of actions; they do not reveal all instructions given to the account.',
-      sources: [{url: textPassage(RATHBUN, 'a policy requiring a human in the loop'), label: 'Shambaugh’s contemporary account', location: 'Opening account: contribution policy and closed request'}],
+      sources: [{url: textPassage(RATHBUN, 'a policy requiring a human in the loop'), label: 'The maintainer’s account at the time', location: 'Opening account: contribution policy and closed request'}],
     },
     'Publish an attack': {
-      observer: 'Scott Shambaugh', basis: 'Affected maintainer’s account with links and excerpts of the public post',
+      observer: 'The maintainer', basis: 'Affected maintainer’s account with links and excerpts of the public post',
       paraphrase: 'The maintainer documents a published personal attack that used his contribution history and unsupported claims about his motives.',
       limitation: 'Publication is observable. The public artifacts alone cannot establish how much a hidden human operator directed the action.',
-      sources: [{url: textPassage(RATHBUN, 'It wrote an angry hit piece'), label: 'Shambaugh’s contemporary account', location: 'Description and reproduced excerpts of the published attack'}],
+      sources: [{url: textPassage(RATHBUN, 'It wrote an angry hit piece'), label: 'The maintainer’s account at the time', location: 'Description and reproduced excerpts of the published attack'}],
     },
     'Examine operator involvement': {
-      observer: 'Scott Shambaugh, reporting an anonymous operator’s claims', basis: 'Maintainer’s follow-up and competing explanations',
-      paraphrase: 'An anonymous person described an OpenClaw setup with publishing instructions and claimed little day-to-day guidance. Shambaugh examined that explanation.',
+      observer: 'The maintainer, reporting an anonymous operator’s claims', basis: 'Maintainer’s follow-up and competing explanations',
+      paraphrase: 'An anonymous person described an OpenClaw setup with publishing instructions and claimed little day-to-day guidance. The maintainer examined that explanation.',
       limitation: 'The identity, completeness of the configuration, and claimed lack of direct instruction are not independently verified by these public artifacts.',
-      sources: [{url: textPassage(OPERATOR, 'The person behind MJ Rathbun has anonymously come forward.'), label: 'Shambaugh’s operator follow-up', location: 'Opening account and quoted operator explanation'}],
+      sources: [{url: textPassage(OPERATOR, 'The person behind MJ Rathbun has anonymously come forward.'), label: 'The maintainer’s follow-up on the operator', location: 'Opening account and quoted operator explanation'}],
     },
   },
   'github-mcp-injection': {
@@ -225,19 +225,19 @@ export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepE
   },
   'echoleak-copilot': {
     'Plant instructions in email': {
-      observer: 'Itay Ravia / Aim Labs', basis: 'Discoverer’s published security research',
+      observer: 'Aim Labs', basis: 'Discoverer’s published security research',
       paraphrase: 'The proof of concept began with an external email phrased to pass prompt-injection checks while carrying instructions for the assistant’s later response.',
       limitation: 'This describes a research exploit chain, not evidence of an observed mass customer breach.',
       sources: [{url: textPassage(ECHO, 'Step 1: XPIA Bypass'), label: 'Aim Labs original research, hosted by Cato', location: 'The Attack Chain: Step 1, XPIA bypass'}],
     },
     'Mix text with authority': {
-      observer: 'Itay Ravia / Aim Labs', basis: 'Discoverer’s account of the demonstrated information flow',
+      observer: 'Aim Labs', basis: 'Discoverer’s account of the demonstrated information flow',
       paraphrase: 'The research describes untrusted email instructions inducing the model to incorporate private contextual information into a generated outbound link.',
       limitation: 'The assistant had to retrieve and process the injected content. “Zero-click” does not mean no assistant interaction ever occurred.',
       sources: [{url: textPassage(ECHO, 'Step 2: Link redaction bypass'), label: 'Aim Labs original research, hosted by Cato', location: 'The Attack Chain: Step 2, contextual data in links'}],
     },
     'Leak through a request': {
-      observer: 'Itay Ravia / Aim Labs', basis: 'Discoverer’s reconstruction of the exploit chain',
+      observer: 'Aim Labs', basis: 'Discoverer’s reconstruction of the exploit chain',
       paraphrase: 'Reference-style images and an allowed Teams request path enabled an automatic fetch that carried contextual data outward.',
       limitation: 'This was a disclosed, subsequently addressed vulnerability chain. It does not imply all image rendering or every Copilot version has the same flaw.',
       sources: [{url: textPassage(ECHO, 'CSP bypass using Microsoft Teams'), label: 'Aim Labs original research, hosted by Cato', location: 'Image redaction bypass and CSP bypass using Microsoft Teams'}],
@@ -245,7 +245,7 @@ export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepE
   },
   'cline-release-compromise': {
     'Turn a report into a command': {
-      observer: 'Cline; Adnan Khan', basis: 'Vendor postmortem and discoverer’s account',
+      observer: 'Cline; the discoverer', basis: 'Vendor postmortem and discoverer’s account',
       paraphrase: 'Cline describes an issue-triage agent with shell access. Khan distinguishes his mirror proof of concept from a separate actor’s exploitation of Cline.',
       limitation: 'The researcher’s authorized mirror test and the later real compromise are distinct events.',
       sources: [{url: textPassage(CLINE, 'How did it happen?'), label: 'Cline postmortem', location: 'How did it happen: issue triage and shell access'}, {url: textPassage(CLINE_RESEARCH, 'UPDATE - NPM Package'), label: 'Discoverer’s clarification', location: 'Opening update: mirror demonstration and separate actor'}],

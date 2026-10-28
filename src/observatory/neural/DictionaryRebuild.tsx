@@ -4,7 +4,7 @@ import {dictionaryRebuildTrace,dictionaryRebuildPosition,dictionaryRoomProject,t
 import {DictionaryGate} from './DictionaryGate.tsx';
 import './dictionary-rebuild.css';
 
-const COLORS=['#8ed8cb','#e3b56c','#c6b1ef','#e8a59a','#92b9ef','#c2d28d'];
+const COLORS=['#b5c8eb','#e3b56c','#ece7da','#e8a59a','#99b7f0','#c2d28d'];
 const fmt=(n:number,d=2)=>(Math.abs(n)<.5*10**-d?0:n).toFixed(d).replace('-','−');
 const vec=(v:number[])=>`[${v.map(n=>fmt(n,3)).join(', ')}]`;
 const points=(p:RoomPoint[])=>p.map(v=>v.join(',')).join(' ');
@@ -61,13 +61,13 @@ export function DictionaryRebuild({model,input,sample,selected,onSelect,onSample
   function choose(j:number){setPlaying(false);onSelect(j);moveTo(j+3);}
   function omit(){setPlaying(false);moveTo(8);setOmitted(value=>value===selected?null:selected);}
   return <section className="dr-rebuild" aria-labelledby={`${id}-title`} data-step={step} data-progress={shownProgress} data-playing={playing} data-view={view} data-extent={extent} data-omitted={omitted??'none'} data-input={JSON.stringify(input)} data-strengths={JSON.stringify(f.z)} data-contributions={JSON.stringify(contributions)} data-bias={JSON.stringify(model.decoderBias)} data-original={JSON.stringify(f.reconstructed)} data-current={JSON.stringify(current)} data-rebuilt={JSON.stringify(full)} data-original-error={originalError} data-rebuilt-error={changedError}>
-    <div className="dr-header"><div><p className="dl-kicker">THE RECONSTRUCTION ROOM</p><h2 id={`${id}-title`}>Six learned moves. One dot to rebuild.</h2></div><div className="dr-sample"><span>Dot {sample+1} <small>of 96</small></span><button aria-label="Previous rebuild input" disabled={training} onClick={()=>onSample((sample+95)%96)}>←</button><button aria-label="Next rebuild input" disabled={training} onClick={()=>onSample((sample+1)%96)}>→</button></div></div>
+    <div className="dr-header"><div><p className="dl-kicker">The reconstruction room</p><h2 id={`${id}-title`}>Six learned moves. One dot to rebuild.</h2></div><div className="dr-sample"><span>Dot {sample+1} <small>of 96</small></span><button aria-label="Previous rebuild input" disabled={training} onClick={()=>onSample((sample+95)%96)}>←</button><button aria-label="Next rebuild input" disabled={training} onClick={()=>onSample((sample+1)%96)}>→</button></div></div>
     <p className="dr-premise">{updates===0?"These moves start as guesses. Training changes their directions and strengths.":"Each learned block supplies a direction. Its strength says how far to go."}</p>
     <div ref={root} className="dr-room-stage">
       <div className="dr-scene-heading"><span><i className="dr-white-key"/>input to rebuild</span><span><i className="dr-gold-key"/>rebuilt position</span><button disabled={training} aria-label={`View reconstruction room from the ${view==='left'?'right':'left'}`} onClick={()=>{setPlaying(false);setView(v=>v==='left'?'right':'left');}}>Turn the room <span aria-hidden="true">↶</span></button></div>
       <svg className="dr-room" viewBox={compact?'155 8 410 405':'0 0 720 425'} role="img" aria-labelledby={`${id}-room-title ${id}-room-desc`}>
         <title id={`${id}-room-title`}>The input and its real three-dimensional reconstruction</title><desc id={`${id}-room-desc`}>This room draws all three input coordinates: left/right, up/down and depth. White beacon: input {vec(input)}. Gold marker: current sum {vec(current)}. Starting offset {vec(model.decoderBias)}. {count} of six contributions finished. The drawing is a flat projection, so some different positions can overlap; turn the room and inspect all three numbers below. {omitted!==null?`Move ${omitted+1} is omitted.`:''}</desc>
-        <defs><radialGradient id={`${id}-floor-light`}><stop stopColor="#80bdb0" stopOpacity=".17"/><stop offset="1" stopColor="#80bdb0" stopOpacity="0"/></radialGradient><radialGradient id={`${id}-target-light`}><stop stopColor="#fff8dc" stopOpacity=".22"/><stop offset="1" stopColor="#fff8dc" stopOpacity="0"/></radialGradient><marker id={`${id}-arrow`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs>
+        <defs><radialGradient id={`${id}-floor-light`}><stop stopColor="#a0afcd" stopOpacity=".17"/><stop offset="1" stopColor="#a0afcd" stopOpacity="0"/></radialGradient><radialGradient id={`${id}-target-light`}><stop stopColor="#fff8dc" stopOpacity=".22"/><stop offset="1" stopColor="#fff8dc" stopOpacity="0"/></radialGradient><marker id={`${id}-arrow`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs>
         <ellipse cx="360" cy="310" rx="275" ry="100" fill={`url(#${id}-floor-light)`}/>
         <polygon points={points([project(corners[0]),project(corners[3]),project(top[3]),project(top[0])])} className="dr-room-wall"/>
         <polygon points={points([project(corners[0]),project(corners[1]),project(top[1]),project(top[0])])} className="dr-room-wall dr-room-wall-back"/>
@@ -82,7 +82,7 @@ export function DictionaryRebuild({model,input,sample,selected,onSelect,onSample
         <line x1={position[0]} y1={position[1]} x2={target[0]} y2={target[1]} className="dr-error" data-finished={finished}/>
         <line x1={position[0]} y1={position[1]} x2={currentFloor[0]} y2={currentFloor[1]} className="dr-current-stem"/><ellipse cx={currentFloor[0]} cy={currentFloor[1]} rx="10" ry="3.5" className="dr-current-foot"/>
         <g className="dr-result" transform={`translate(${position.join(',')})`}><path d="M0-12 10-6 10 6 0 12-10 6-10-6Z"/><circle r="4"/><path d="M-16 0h4M12 0h4M0-16v4M0 12v4"/></g>
-        <g className="dr-room-note"><text x="35" y="42">THREE NUMBERS, DRAWN AS A PLACE</text><text x="35" y="62">A view of the calculation.</text></g>
+        <g className="dr-room-note"><text x="35" y="42">Three numbers, drawn as a place</text><text x="35" y="62">A view of the calculation.</text></g>
         <text x="685" y="401" textAnchor="end" className="dr-view-label">view from the {view} · room half-width {fmt(extent,2)}</text>
       </svg>
       <p className="dr-room-readout"><span>View from the {view}</span><span>Room half-width {fmt(extent,2)}</span></p>

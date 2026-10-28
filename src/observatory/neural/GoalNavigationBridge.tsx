@@ -13,7 +13,7 @@ export function GoalNavigationBridge() {
     if (opened) setVisited(true);
   }}>
     <summary>
-      <span className="gn-bridge-copy"><small>TAKE THE NEXT STEP</small><strong>What if the reward is right?</strong><span>Train a navigator. Move its guiding light. See what it actually learned to follow.</span></span>
+      <span className="gn-bridge-copy"><small>Take the next step</small><strong>What if the reward is right?</strong><span>Train a navigator. Move its guiding light. See what it actually learned to follow.</span></span>
       <span className="gn-bridge-open" aria-hidden="true">↗</span>
     </summary>
     {visited && <Suspense fallback={<p className="gn-bridge-loading" role="status">Opening the navigation lab…</p>}><GoalNavigationDemo active={active}/></Suspense>}

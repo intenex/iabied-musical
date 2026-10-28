@@ -8,9 +8,9 @@ import './journey-finder.css';
 
 const routeNotes: Record<string, { color: string; through: string }> = {
   'first-steps': { color: '#b9dec1', through: 'A garden, a tiny network, a better test' },
-  'inside-networks': { color: '#adc9e5', through: 'Follow information, then test an explanation' },
+  'inside-networks': { color: '#cbc5b6', through: 'Follow information, then test an explanation' },
   'tests-and-trust': { color: '#e6c490', through: 'Try a test, inspect a failure, test a defense' },
-  'evidence-and-doubt': { color: '#cdb7e2', through: 'Follow a claim and keep your objections' },
+  'evidence-and-doubt': { color: '#c5c1b8', through: 'Follow a claim and keep your objections' },
   decisions: { color: '#e7b2a0', through: 'Try goals, safeguards, and cooperation' },
 };
 const offsets = [0, 23, 7, 25, 15];
@@ -63,7 +63,7 @@ export function JourneyFinder({ unknownTrail = false }: { unknownTrail?: boolean
   }
 
   return <div className="jf-finder" style={{ '--jf-accent': notes.color } as CSSProperties}>
-    <header className="jf-intro"><p className="jf-eyebrow">A little company along the way</p><h1>Follow your <em>curiosity.</em></h1><p>Choose a question. Explore five small stops. Start anywhere.</p></header>
+    <header className="jf-intro"><h1>Follow your <em>curiosity.</em></h1><p>Pick a question you care about. Five short stops follow it through the exhibits. Start anywhere.</p></header>
     {unknownTrail && <p className="jf-notice" role="status">That trail isn’t in this edition. Choose one of these five paths instead.</p>}
     <div className="jf-layout">
       <section className="jf-choices" aria-labelledby={`${id}-choices`}>

@@ -22,9 +22,9 @@ export function DeliveryStage({width,weight,rule,decision,progress,mini=false}:{
   return <div className="gparcel-stage" data-mini={mini} data-delivery={progress} data-decision={decision} data-width-cm={width} data-weight-kg={weight}>
     <svg viewBox="0 0 320 222" aria-hidden="true">
       {[0,1].map(lane=><path key={lane} className="gparcel-route" d={parcelDeliveryRoute(lane,progress).path} data-active={decision===lane}/>)}
-      <ellipse cx="160" cy="94" rx="69" ry="9" fill="#071a20" opacity=".7"/>
-      <path d="M98 86H222L232 100H88Z" fill="#a1b4ad"/><path d="M111 100H209L216 135H104Z" fill="#334e51" stroke="#819d94"/>
-      <rect x="123" y="108" width="74" height="21" rx="3" fill="#0c2226"/>
+      <ellipse cx="160" cy="94" rx="69" ry="9" fill="#0c1019" opacity=".7"/>
+      <path d="M98 86H222L232 100H88Z" fill="#a1b4ad"/><path d="M111 100H209L216 135H104Z" fill="#3f495b" stroke="#8b96ab"/>
+      <rect x="123" y="108" width="74" height="21" rx="3" fill="#10141e"/>
       <text x="160" y="123" textAnchor="middle" className="gparcel-scale-reading">{mini?'SCALE':parcelWeightLabel(weight,rule)}</text>
       {[0,1].map(lane=><g key={lane} className="gparcel-belt" data-selected={decision===lane} data-arrived={progress===1&&decision===lane}><rect x={lane?205:39} y="188" width="76" height="22" rx="9"/>{[0,1,2,3,4].map(roller=><circle key={roller} cx={(lane?214:48)+roller*14} cy="199" r="4"/>)}</g>)}
       <ParcelBox width={width} x={x} bottom={bottom}/>
@@ -85,7 +85,7 @@ export function GeneralizationParcels({network,batch,train,held,point,onPoint,st
     <div className="gparcel-delivery-region" ref={deliveryViewRef}>
     <div className="gparcel-action"><button type="button" className="nw-primary" onClick={primary}>{primaryLabel}</button>{step>0&&<button type="button" className="gparcel-pair-toggle" aria-pressed={resizing} onClick={togglePair}>{resizing?'Back to one parcel':'Keep the weight. Change the box.'}</button>}<p>{step===0?'All 64 given answers adjust this same machine · 100 updates':showTest?'Testing and changing a box supply zero training updates.':'Next: test parcels the machine has never learned from.'}</p></div>
     {comparing&&learning?<div className="gparcel-learning" aria-live={playing||running?'off':'polite'} aria-atomic="true" data-from={learning.from} data-to={learning.to} data-x={learning.input[0]} data-y={learning.input[1]} data-before-score={learning.old.score} data-after-score={learning.next.score} data-before-lane={learning.old.decision} data-after-lane={learning.next.decision} data-changed={learning.changed} data-outcome={learning.outcome}>
-      <div className="gparcel-learning-head"><div><span>WHAT TRAINING CHANGED</span><h4>Same parcel. Changed weights.</h4></div><span>{learning.from} → {learning.to}<small>actual updates</small></span></div>
+      <div className="gparcel-learning-head"><div><span>What training changed</span><h4>Same parcel. Changed weights.</h4></div><span>{learning.from} → {learning.to}<small>actual updates</small></span></div>
       <p className="gparcel-fixed-input">Both views receive <strong>{parcelWeightLabel(learning.old.weightKg,learning.old.rule)}</strong> · <strong>{number(learning.old.widthCm)} cm wide</strong>. Correct lane: <strong>{parcelLane(learning.old.rule)}</strong>.</p>
       <div className="gparcel-learning-cards">{[learning.old,learning.next].map((parcel,i)=><article key={i} data-correct={parcel.rule===null?'boundary':parcel.rule===parcel.decision}><header><span>{i?'AFTER':'BEFORE'}</span><small>Update {i?learning.to:learning.from}</small></header><DeliveryStage width={parcel.widthCm} weight={parcel.weightKg} rule={parcel.rule} decision={parcel.decision} progress={learningReplayed?progress:1} mini/><strong>{parcelLane(parcel.decision)}</strong><div className="gparcel-score-track" aria-hidden="true"><i style={{width:`${parcel.score*100}%`}}/><span/></div><div className="gparcel-score-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div><small>{parcelHeavyScoreLabel(parcel.score)} heavy-lane score</small></article>)}</div>
       <div className="gparcel-replay-action"><button type="button" aria-pressed={running} onClick={()=>{setLearningReplayed(true);beginDelivery();}}>{replayLabel}</button><span>Saved weights · zero new updates</span></div>

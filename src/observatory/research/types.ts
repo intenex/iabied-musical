@@ -34,9 +34,9 @@ export type ResearchStudy = {
 
 export const RESEARCH_CATEGORIES: {id: ResearchCategory; label: string; question: string; color: string}[] = [
   {id:'alignment',label:'Goals & behavior',question:'What does the system learn to pursue?',color:'#e9aa7c'},
-  {id:'control',label:'Control & oversight',question:'Can people intervene effectively?',color:'#94d8c7'},
-  {id:'interpretability',label:'Inside the model',question:'Can we understand how it works?',color:'#c0b1e8'},
-  {id:'evaluations',label:'Tests & capabilities',question:'What do our measurements reveal?',color:'#9cc7ed'},
+  {id:'control',label:'Control & oversight',question:'Can people intervene effectively?',color:'#5b8dff'},
+  {id:'interpretability',label:'Inside the model',question:'Can we understand how it works?',color:'#ece6d8'},
+  {id:'evaluations',label:'Tests & capabilities',question:'What do our measurements reveal?',color:'#a9c3ff'},
   {id:'governance',label:'Institutions & choices',question:'How could society manage the tradeoffs?',color:'#edce84'},
   {id:'foundations',label:'First principles',question:'Which assumptions does the argument need?',color:'#d7b6b4'},
 ];

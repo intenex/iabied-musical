@@ -22,25 +22,25 @@ function Specimen({type,id}:{type:Plot;id:string}) {
   const paint=(name:string)=>`url(#${id}-${name})`;
   return <svg viewBox="0 0 120 118" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id={`${id}-edge`} x2="0" y2="1"><stop stopColor="#52646b"/><stop offset=".35" stopColor="#192b34"/><stop offset="1" stopColor="#08131c"/></linearGradient>
+      <linearGradient id={`${id}-edge`} x2="0" y2="1"><stop stopColor="#52646b"/><stop offset=".35" stopColor="#161a24"/><stop offset="1" stopColor="#060e15"/></linearGradient>
       <linearGradient id={`${id}-soil`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#445747"/><stop offset="1" stopColor="#15291f"/></linearGradient>
-      <linearGradient id={`${id}-leaf`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c1ebaa"/><stop offset=".4" stopColor="#66aa7c"/><stop offset="1" stopColor="#245c55"/></linearGradient>
+      <linearGradient id={`${id}-leaf`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c1ebaa"/><stop offset=".4" stopColor="#66aa7c"/><stop offset="1" stopColor="#405173"/></linearGradient>
       <linearGradient id={`${id}-petal`} x2=".4" y2="1"><stop stopColor="#fff3c5"/><stop offset=".45" stopColor="#f5bf72"/><stop offset="1" stopColor="#bd6f48"/></linearGradient>
       <linearGradient id={`${id}-paper`} x2="1" y2="1"><stop stopColor="#fbe0dc"/><stop offset=".5" stopColor="#d397b4"/><stop offset="1" stopColor="#885f9c"/></linearGradient>
-      <linearGradient id={`${id}-water`} x2=".5" y2="1"><stop stopColor="#8fdade"/><stop offset=".4" stopColor="#39899c"/><stop offset="1" stopColor="#153e62"/></linearGradient>
+      <linearGradient id={`${id}-water`} x2=".5" y2="1"><stop stopColor="#b9cbee"/><stop offset=".4" stopColor="#637dae"/><stop offset="1" stopColor="#20252f"/></linearGradient>
       <radialGradient id={`${id}-shadow`}><stop stopColor="#000" stopOpacity=".6"/><stop offset="1" stopColor="#000" stopOpacity="0"/></radialGradient>
     </defs>
     <ellipse cx="61" cy="100" rx="54" ry="17" fill={paint('shadow')}/>
-    <path d="m7 76 53-29 53 29v12l-53 29L7 88Z" fill={paint('edge')} stroke="#6d8a8e" strokeWidth=".7"/>
-    <path d="m8 76 52-29 52 29-52 29Z" fill={type==='water'?'#617c85':type==='path'?'#727f7e':'#62786b'} stroke="#b8d2c2" strokeOpacity=".45"/>
+    <path d="m7 76 53-29 53 29v12l-53 29L7 88Z" fill={paint('edge')} stroke="#798499" strokeWidth=".7"/>
+    <path d="m8 76 52-29 52 29-52 29Z" fill={type==='water'?'#6c778c':type==='path'?'#727f7e':'#62786b'} stroke="#b8d2c2" strokeOpacity=".45"/>
     <path d="m13 76 47-25 47 25-47 25Z" fill={type==='water'?paint('water'):type==='path'?'#485456':paint('soil')}/>
     <path d="m10 86 50 27 50-27M60 105v9" fill="none" stroke="#90a5a5" strokeOpacity=".27"/>
     {type==='water'?<g>
-      <path d="m22 75 38-20 38 20-38 21Z" fill="none" stroke="#bcf9f1" strokeWidth=".7" opacity=".65"/>
-      <path d="m32 74 18 10 25-13M63 65l12 6M45 88l11 6" fill="none" stroke="#d3ffff" strokeWidth="1.2" opacity=".8"/>
-      <ellipse cx="73" cy="78" rx="11" ry="4.8" fill="#75aa80" stroke="#bbdab0" strokeWidth=".6"/><path d="m73 78 8-3" stroke="#294b45"/>
-      <path d="M35 72V51m0 9c-12-6-9-16-9-16s12 5 9 16m0 7c12-6 12-16 12-16s-12 4-12 16" stroke="#95b99b" fill="#437b68"/>
-      <ellipse cx="81" cy="67" rx="3" ry="1" fill="#d5ffed"/>
+      <path d="m22 75 38-20 38 20-38 21Z" fill="none" stroke="#e1ebff" strokeWidth=".7" opacity=".65"/>
+      <path d="m32 74 18 10 25-13M63 65l12 6M45 88l11 6" fill="none" stroke="#f0f5ff" strokeWidth="1.2" opacity=".8"/>
+      <ellipse cx="73" cy="78" rx="11" ry="4.8" fill="#75aa80" stroke="#bbdab0" strokeWidth=".6"/><path d="m73 78 8-3" stroke="#38445a"/>
+      <path d="M35 72V51m0 9c-12-6-9-16-9-16s12 5 9 16m0 7c12-6 12-16 12-16s-12 4-12 16" stroke="#95b99b" fill="#596e96"/>
+      <ellipse cx="81" cy="67" rx="3" ry="1" fill="#eef4ff"/>
     </g>:type==='path'?<g>
       {[[-20,-1],[0,-12],[20,-1],[-20,12],[0,23],[20,12]].map(([x,y],i)=><path key={i} d={`m${60+x} ${65+y} 16 9-16 9-16-9Z`} fill={i%2?'#a3aaa2':'#7e8b86'} stroke="#d4ded1" strokeWidth=".5"/>) }
       <path d="m25 74 35 20 35-20" fill="none" stroke="#e4d7b3" strokeWidth="2" strokeDasharray="3 3"/>
@@ -102,14 +102,14 @@ export function WishGarden({plan,objective='flowers'}:{plan:GardenPlan;objective
     event.preventDefault();setSelected(next);plots.current[next]?.focus({preventScroll:true});plots.current[next]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
   }
   return <div className={`wg-garden lens-${lens} objective-${objective}${playing?' is-transforming':''}`} data-plan={plan.id} data-frame={frame}>
-    <div className="wg-lenses" role="group" aria-label="Inspect the garden through a lens"><button type="button" aria-pressed={lens==='living'} onClick={()=>setLens('living')}><span aria-hidden="true">◉</span> The living garden</button><button type="button" aria-pressed={lens==='camera'} onClick={()=>setLens('camera')}><span aria-hidden="true">⌑</span> {counter}</button></div>
+    <div className="wg-lenses" role="group" aria-label="Look at the garden"><button type="button" aria-pressed={lens==='living'} onClick={()=>setLens('living')}><span aria-hidden="true">◉</span> The living garden</button><button type="button" aria-pressed={lens==='camera'} onClick={()=>setLens('camera')}><span aria-hidden="true">⌑</span> {counter}</button></div>
     <div className="wg-chamber">
       <div className="wg-housing" aria-hidden="true"><i/><i/><i/><i/></div>
       <div className="wg-optics" aria-hidden="true"><span/><i/><span/></div>
       <div className="wg-tray" ref={tray} role="group" aria-label="Twenty-four garden plots" aria-describedby={`${prefix}-keys`}>
         {visible.map((type,i)=><button key={i} ref={node=>{plots.current[i]=node;}} type="button" tabIndex={selected===i?0:-1} className={`wg-plot type-${type}${selected===i?' is-selected':''}`} data-plot={type} aria-label={`Plot ${i+1}: ${PLOT_NAMES[type]}`} aria-pressed={selected===i} onFocus={()=>setSelected(i)} onKeyDown={event=>movePlot(event,i)} onClick={()=>selectPlot(i)}><span className="wg-specimen" key={type}><Specimen type={type} id={`${prefix}-${i}`}/></span><span className="wg-plot-number">{String(i+1).padStart(2,'0')}</span><i aria-hidden="true"/></button>)}
       </div>
-      <div className="wg-chamber-foot"><span>{comparison?(frame===0?'SHARED GARDEN · BEFORE':frame===24?'CHOSEN PLAN · AFTER':`CHANGING PLOT ${frame} OF 24`):'THE SHARED GARDEN · 24 PLOTS'}</span><span>{lens==='living'?'Living systems lens':'Counter lens'}</span></div>
+      <div className="wg-chamber-foot"><span>{comparison?(frame===0?'Shared garden · before':frame===24?'Chosen plan · after':`Changing plot ${frame} of 24`):'The shared garden · 24 plots'}</span><span>{lens==='living'?'Seen as a living garden':'Counter lens'}</span></div>
     </div>
     {comparison&&<div className="wg-comparison">
       <button type="button" className="wg-play" aria-label={playing?'Pause garden comparison':frame===24?'Replay garden comparison':'Play garden comparison'} onClick={()=>{if(playing)setPlaying(false);else{tray.current?.scrollIntoView({block:'nearest',behavior:'instant'});if(frame===24)setFrame(0);setPlaying(true);}}}><span aria-hidden="true">{playing?'Ⅱ':'▶'}</span></button>

@@ -25,7 +25,7 @@ export function PracticeReceipt({ receipts, highlightedId, onRevealExplanation }
   return <section className="pc-saved-practice" aria-labelledby="pc-saved-title">
     <div className="pc-receipt-heading"><p className="ob-kicker">{highlightedId === recent.record.id ? 'From this trail stop' : 'Most recently practiced'}</p><span>{label}</span></div>
     <h2 id="pc-saved-title">{recent.metadata?.title ?? 'Question from another edition'}</h2>
-    {recent.metadata ? <ReceiptExplanation key={recent.record.id} id={recent.record.id} distinction={recent.metadata.distinction} onReveal={onRevealExplanation}/> : <p className="pc-receipt-distinction">This edition has no authored description for <code>{recent.record.id}</code>. Its saved evidence is shown below.</p>}
+    {recent.metadata ? <ReceiptExplanation key={recent.record.id} id={recent.record.id} distinction={recent.metadata.distinction} onReveal={onRevealExplanation}/> : <p className="pc-receipt-distinction">This edition has no written description for <code>{recent.record.id}</code>. Its saved evidence is shown below.</p>}
     <ReceiptFacts record={recent.record}/>
     {recent.metadata ? <a className="ob-text-link pc-reopen-question" href={recent.metadata.href}>Reopen this question <span aria-hidden="true">↗</span></a> : null}
     {others.length > 0 ? <details className="pc-named-history"><summary>Your other recorded questions <span>{others.length} <b aria-hidden="true">+</b></span></summary><ol>{others.slice(0, limit).map(item => <li key={item.record.id}>

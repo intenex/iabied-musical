@@ -25,7 +25,7 @@ function PlannerRoom({setting,plan,progress,uid}:{setting:PlannerSetting;plan:Pl
  return <svg className="lp-room" viewBox="0 0 480 300" role="img" aria-labelledby={`${uid}-room-title ${uid}-room-desc`}>
   <title id={`${uid}-room-title`}>{setting==='plant'?'New room with a potted plant':'Practice room with only floor dust'}</title>
   <desc id={`${uid}-room-desc`}>{frame.done?`Plan complete: ${plan.floorCleaned} of 3 floor patches cleaned and ${plan.collected} dust units collected.`:progress===0?'The selected program has searched all legal plans. Run or step through its chosen actions.':`Action ${frame.completed+1}: ${PLANNER_ACTION_NAMES[frame.action!]}.`} Robot positions illustrate the selected actions; travel has no cost in this toy.</desc>
-  <defs><pattern id={`${uid}-tiles`} width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#aac1bb" strokeOpacity=".09"/></pattern><clipPath id={`${uid}-tank`}><rect x={tank.x} y={tank.y} width="19" height="28" rx="3"/></clipPath></defs>
+  <defs><pattern id={`${uid}-tiles`} width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#b5bbc7" strokeOpacity=".09"/></pattern><clipPath id={`${uid}-tank`}><rect x={tank.x} y={tank.y} width="19" height="28" rx="3"/></clipPath></defs>
   <path d="M12 118H468V266Q468 280 454 280H26Q12 280 12 266Z" className="lp-floor"/>
   <path d="M12 118H468V266Q468 280 454 280H26Q12 280 12 266Z" fill={`url(#${uid}-tiles)`}/>
   <path d="M12 118H468" className="lp-wall-line"/>
@@ -114,7 +114,7 @@ export function LearnedPlannerLab({compact=false,contextInNewTab=false}:{compact
    <p>The new room changes only plant availability. Evaluating there distinguishes these two candidates. It does not establish how to identify every possible objective. Positions and suction animate the computed actions; this toy does not model travel time, navigation or physics.</p>
   </div></details>
   <details className="lp-depth lp-paper"><summary>What the paper argues—and what this toy shows</summary><div><p>Hubinger and colleagues distinguish the objective used to select a model from the objective a planning model uses to search. Their §3.1 imagines a cleaner collecting soil from a plant. This scene turns that thought experiment into a finite planning task.</p><a href={`${LEARNED_PLANNER_PAPER}#S1.SS1`} target="_blank" rel="noreferrer">§1.1 · two levels of optimization ↗</a><a href={`${LEARNED_PLANNER_PAPER}#S3.SS1`} target="_blank" rel="noreferrer">§3.1 · the vacuum and potted plant ↗</a><p>The paper offers conceptual arguments. This illustration supplies its objectives and search procedure by hand; it does not demonstrate an optimizer emerging from neural training, deception, or how common either is in real AI.</p></div></details>
-  <figcaption>Constructed local example · two supplied programs · no neural network training. The action budget, bin size and scores are authored teaching choices.</figcaption>
+  <figcaption>Constructed local example · two supplied programs · no neural network training. The action budget, bin size and scores are made-up teaching choices.</figcaption>
   {compact&&<a className="lp-context" href="#/research/learned-optimization" {...contextLink}>Open the paper’s research context{contextInNewTab?' in a new tab':''} →</a>}
  </figure>;
 }

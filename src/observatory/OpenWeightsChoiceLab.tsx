@@ -29,7 +29,7 @@ function LibraryLane({local,withdrawn,progress,bookId,uid}:{local:boolean;withdr
    {!blocked&&frame.progress>2.2&&<path className="ow-route-fill" d={`M257 169H${257+frame.output*93}`}/>}
    {local&&<path className="ow-local-boundary" d="M21 69q186-10 376 0v174H21Z"/>}
    {!local&&<><path className="ow-provider-boundary" d="M188 66h102v155H188Z"/><text x="239" y="51" className="ow-art-small" textAnchor="middle">PROVIDER</text></>}
-   {local&&<text x="213" y="51" className="ow-art-small" textAnchor="middle">LIBRARY COMPUTER · COPY HELD</text>}
+   {local&&<text x="213" y="51" className="ow-art-small" textAnchor="middle">Library computer · copy held</text>}
    <LibraryPerson local={local}/>
    <g className="ow-sorter" transform="translate(238 144)">
     <path className="ow-machine-case" d="M-33-37q34-7 67 0l3 91h-73Z"/>
@@ -37,7 +37,7 @@ function LibraryLane({local,withdrawn,progress,bookId,uid}:{local:boolean;withdr
     {[0,1,2].map(i=><g key={i} className={`ow-weight${!blocked&&frame.computing>i/3?' ow-weight-lit':''}`} transform={`translate(${-14+i*14} -7)`}><rect x="-5" y="-7" width="10" height="13" rx="2"/><path d="M-2-3h4m-4 5h4"/></g>)}
     <path className="ow-machine-slot" d="M-18 27h36M-25 54v12m50-12v12"/>
     <circle className={blocked?'ow-led-off':'ow-led-on'} cx="22" cy="40" r="4"/>
-    {local&&<g className="ow-held-tag"><path d="M-26 76h53v21h-53Z"/><text x="0" y="91" textAnchor="middle">MY COPY</text></g>}
+    {local&&<g className="ow-held-tag"><path d="M-26 76h53v21h-53Z"/><text x="0" y="91" textAnchor="middle">My copy</text></g>}
    </g>
    <g className="ow-shelf" transform="translate(362 137)"><path d="M-27 14v76m56-76v76M-31 33H32M-31 73H32"/><path className="ow-old-book" d="M-21 2h12v30h-12Zm17-6H8v36H-4Zm17 8h10v28H13Z"/><path className="ow-old-label" d="M-23 45h46v15h-46Z"/><text x="0" y="56" textAnchor="middle">SPACE</text></g>
    {(frame.progress<1.7||blocked)&&<TinyBook x={requestX} y={169-Math.sin(request*Math.PI)*12}/>}
@@ -95,7 +95,7 @@ export function OpenWeightsChoiceLab({compact=false,contextInNewTab=false}:{comp
   <details className="ow-depth ow-sources"><summary>Research, tradeoffs and the limits of this scene</summary><div>
    {OPEN_WEIGHTS_RESEARCH_NOTE.map(note=><p key={note}>{note}</p>)}
    <nav aria-label="Source sections for the open weights exercise"><a href={`${OPEN_WEIGHTS_PAPER}#S3`} target="_blank" rel="noreferrer">§3 · release properties ↗</a><a href={`${OPEN_WEIGHTS_PAPER}#S4`} target="_blank" rel="noreferrer">§4 · benefits and caveats ↗</a><a href={`${OPEN_WEIGHTS_PAPER}#S5.SS1`} target="_blank" rel="noreferrer">§5.1 · misuse comparison and limits ↗</a></nav>
-   <p className="ow-small">Selected reading: §§2–4 and §5.1, including its final scope limits and §5’s takeover exclusion. The librarians, books, parameters and access switch are authored teaching mechanics. No empirical risk score, abuse detector or policy verdict is produced.</p>
+   <p className="ow-small">Selected reading: §§2–4 and §5.1, including its final scope limits and §5’s takeover exclusion. The librarians, books, parameters and access switch are made-up teaching mechanics. No empirical risk score, abuse detector or policy verdict is produced.</p>
   </div></details>
   <figcaption>Local calculation · no actual model download · no provider call · nothing saved</figcaption>
   {compact&&<a className="ow-full-link" href="#/research/ai-open-models" {...contextLink}>Open the source and argument{contextInNewTab?' in a new tab':''} →</a>}

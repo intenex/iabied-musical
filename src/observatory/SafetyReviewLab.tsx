@@ -10,10 +10,10 @@ function bypassPosition(progress:number){
 function EvidenceDrawing({id,label,uid,progress}:{id:SafetyReviewId;label:string;uid:string;progress:number}){
  const off=progress>=.7,scan=between(40,95,progress),fork=Math.max(0,(progress-.35)/.65),bypass=bypassPosition(progress);
  return <svg className="sr-drawing" viewBox="0 0 380 150" role="img" aria-labelledby={`${uid}-drawing-title`}>
-  <title id={`${uid}-drawing-title`}>{label} Authored illustrative sequence, not a recorded trial.</title>
+  <title id={`${uid}-drawing-title`}>{label} Made-up illustrative sequence, not a recorded trial.</title>
   {id==='oversight'&&<>
    <path className="sr-scene-frame" d="M12 136V15H368V136"/>
-   <text className="sr-scene-label" x="26" y="32">CONTROLLED LAB SETUP</text>
+   <text className="sr-scene-label" x="26" y="32">Controlled lab setup</text>
    <g className="sr-computer"><rect x="28" y="50" width="113" height="64" rx="5"/><path d="M75 114v12m-24 0h62M41 65h39m-39 11h72m-72 11h55"/><path className="sr-screen-action" d="m112 65 8 10-8 10"/></g>
    <path className="sr-scene-route" d="M149 81H234"/>
    {progress>0&&progress<.7&&<g className="sr-signal-marker" transform={`translate(${between(149,234,progress/.7)} 81)`}><path d="m-7-5 7 5-7 5m8-10 7 5-7 5"/></g>}
@@ -82,9 +82,9 @@ export function SafetyReviewLab({compact=false,contextInNewTab=false}:{compact?:
   <header className="sr-heading"><p className="sr-kicker">The evidence desk · a scientific review</p><h4 id={`${uid}-title`}>How far can<br/><em>this finding go?</em></h4><p>Choose a finding. Uncover its context, then try stretching the conclusion.</p></header>
   <fieldset className="sr-files"><legend>Open a report file</legend><div>{SAFETY_REVIEW_CASES.map((entry,i)=><button type="button" key={entry.id} aria-label={entry.label} aria-pressed={id===entry.id} aria-controls={`${uid}-desk`} onClick={()=>select(entry.id)}><span aria-hidden="true">0{i+1}</span><span><span className="sr-file-label">{entry.label}</span><span className="sr-file-short">{shortLabels[entry.id]}</span><small>§{entry.section} · p. {entry.printedPage}</small></span></button>)}</div></fieldset>
   <div className="sr-desk" id={`${uid}-desk`} ref={scene}>
-   <div className="sr-report" aria-hidden="true"><span>FEBRUARY 2026</span><strong>INTERNATIONAL<br/>AI SAFETY<br/>REPORT</strong><b>2026</b><i>Extended summary<br/>for policymakers</i><div className="sr-cover-lines"/><small>Source review</small></div>
+   <div className="sr-report" aria-hidden="true"><span>FEBRUARY 2026</span><strong>INTERNATIONAL<br/>AI safety<br/>REPORT</strong><b>2026</b><i>Extended summary<br/>for policymakers</i><div className="sr-cover-lines"/><small>Source review</small></div>
    <article className="sr-sheet" key={id} aria-labelledby={`${uid}-file-title`}>
-    <div className="sr-sheet-meta"><span>READING FILE</span><span>§{item.section}</span></div><h5 id={`${uid}-file-title`}>{item.label}</h5>
+    <div className="sr-sheet-meta"><span>Reading file</span><span>§{item.section}</span></div><h5 id={`${uid}-file-title`}>{item.label}</h5>
     <EvidenceDrawing id={id} label={item.sceneLabel} uid={uid} progress={shownProgress}/>
     <p className="sr-frame-caption">{frameCaption}</p>
     <p className="sr-illustration-note">Illustrative sequence · not a recorded trial</p>
@@ -101,7 +101,7 @@ export function SafetyReviewLab({compact=false,contextInNewTab=false}:{compact?:
    <button type="button" className="sr-stretch" aria-pressed={mode==='stronger'} aria-controls={`${uid}-claim`} onClick={()=>{if(!inspected){setInspected(true);setProgress(1);setPlaying(false);}setMode(mode==='stronger'?'scoped':'stronger');}}>{mode==='stronger'?'Return to the bounded claim':'Try a stronger claim'} <span aria-hidden="true">{mode==='stronger'?'↶':'→'}</span></button>
   </div>
   <details className="sr-sources" onToggle={event=>{if(event.currentTarget.open)setPlaying(false);}}><summary>Check the source & review boundary</summary><div><p>Official summary reviewed 26 October 2026. A synthesis, not an independent replication or forecast. Disputed likelihood does not erase warning signs. The report recommends no policies.</p><a href={safetyReviewPage(item.pdfPage)} target="_blank" rel="noopener noreferrer">§{item.section} · printed p. {item.printedPage} ↗</a><a href={safetyReviewPage(2)} target="_blank" rel="noopener noreferrer">About the review · printed p. i ↗</a>{id==='safeguards'&&<><a href={safetyReviewPage(20)} target="_blank" rel="noopener noreferrer">§3.3 · safeguards and monitoring · p. 18 ↗</a><a href={safetyReviewPage(21)} target="_blank" rel="noopener noreferrer">§3.3 · bypasses and layers · p. 19 ↗</a></>}</div></details>
-  <figcaption>International AI Safety Report 2026 · authored reading exercise. No AI runs, probability estimates or risk-opinion scores.</figcaption>
+  <figcaption>International AI Safety Report 2026 · made-up reading exercise. No AI runs, probability estimates or risk-opinion scores.</figcaption>
   {compact&&<a className="sr-full-link" href="#/research/international-safety-2026" {...contextLink}>Open the research context{contextInNewTab?' in a new tab':''} →</a>}
  </figure>;
 }

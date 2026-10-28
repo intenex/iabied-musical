@@ -1,0 +1,82 @@
+/**
+ * Who a source comes from, as Backstage says it: an organisation or a role, never a living person's name
+ * (the site's rule: roles only). The records keep their full author lists for provenance; the original
+ * source, one click away, names everyone. Where the publishing organisation isn't certain, the credit says
+ * what kind of source it is instead.
+ */
+import type { ResearchStudy } from './types.ts';
+
+const CREDITS: Record<string, string> = {
+  'metr-task-horizons': 'METR, an AI evaluation group',
+  'constitutional-classifiers': 'Anthropic',
+  'ai-antibiotic-discovery': 'Academic researchers',
+  'alphafold-structure-prediction': 'DeepMind',
+  'alignment-faking': 'Anthropic and Redwood Research',
+  'reward-hacking-generalization': 'Anthropic',
+  'agentic-misalignment': 'Anthropic',
+  'agentic-misalignment-2026': 'Anthropic',
+  'sleeper-agents': 'Anthropic, Redwood Research and collaborators',
+  'in-context-scheming': 'Apollo Research',
+  'emergent-misalignment': 'Truthful AI and collaborators',
+  'shutdown-resistance': 'Palisade Research',
+  'ai-control': 'Redwood Research',
+  'anti-scheming': 'OpenAI and Apollo Research',
+  'reasoning-models-monitoring': 'OpenAI',
+  'monitoring-monitorability': 'OpenAI',
+  'cot-controllability': 'OpenAI',
+  'reward-tampering': 'Anthropic',
+  'sandbagging': 'Independent researchers',
+  'covert-sandbagging': 'A research paper',
+  'researcher-sandbagging': 'Anthropic',
+  'evaluation-awareness': 'Anthropic',
+  'sleeper-probes': 'Anthropic',
+  'noise-injection': 'Geodesic, Apart Research and collaborators',
+  'situational-awareness': 'Constellation, Apollo Research and collaborators',
+  'goal-misgeneralization': 'DeepMind',
+  'learned-optimization': 'A research paper',
+  'international-safety-2026': 'The International AI Safety Report, by an international panel of experts',
+  'concrete-problems': 'Researchers at AI labs and universities',
+  'weak-to-strong': 'OpenAI',
+  'rlhf-preferences': 'OpenAI and DeepMind',
+  'constitutional-ai': 'Anthropic',
+  'ai-debate': 'OpenAI',
+  'debate-stronger': 'A research paper',
+  'weak-judge-oversight': 'DeepMind',
+  'toy-superposition': 'Anthropic',
+  'monosemantic-features': 'Anthropic',
+  'scaling-monosemanticity': 'Anthropic',
+  'circuit-tracing': 'Anthropic',
+  'attention-qk': 'Anthropic',
+  'interp-illusions': 'A research paper',
+  'interp-illusions-reply': 'Academic researchers',
+  'off-switch-game': 'Academic researchers',
+  'nist-genai-profile': 'NIST, the US standards agency',
+  'verification-mechanisms': 'Researchers from AI labs, universities and policy groups',
+  'ai-open-models': 'Academic researchers',
+  'ai-benefits-productivity': 'Economists',
+  'amazon-q-compromised-release': 'AWS Security and JFrog Security Research',
+  'claude-data-extortion': 'Anthropic Threat Intelligence',
+  'railway-production-deletion': 'Railway, the hosting provider',
+  'openai-monitoring-changes': 'OpenAI',
+  'hugging-face-agent-intrusion': 'Hugging Face and OpenAI, with an investigation by METR and Redwood Research',
+  'openai-research-cluster': 'OpenAI',
+  'claude-evaluation-incursions': 'Anthropic and Irregular',
+  'ai-orchestrated-espionage': 'Anthropic Threat Intelligence',
+  'replit-production-deletion': 'The affected customer’s public account, and Replit’s acknowledgment',
+  'rathbun-reputational-attack': 'The targeted developer’s account and the public project record',
+  'github-mcp-injection': 'Invariant Labs',
+  'echoleak-copilot': 'Aim Labs and Microsoft’s security response team',
+  'cline-release-compromise': 'Cline’s postmortem and the discoverer’s account',
+  'australian-statistics-portal': 'The Australian Government',
+  'tencent-amap-fleet': 'Swarmchasers, from public execution traces',
+  'project-vend': 'Anthropic and Andon Labs',
+  'othello-world-model': 'Academic researchers',
+  'rome-editing': 'Academic researchers',
+  'saebench': 'A research collaboration',
+  'auditbench': 'Anthropic and collaborators',
+};
+
+/** the credit line for a source: an organisation or a role */
+export function creditOf(study: Pick<ResearchStudy, 'id'>): string {
+  return CREDITS[study.id] ?? (study.id.match(/incident|breach|attack/) ? 'Public incident accounts' : 'A research paper');
+}

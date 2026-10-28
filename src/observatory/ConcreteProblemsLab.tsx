@@ -13,10 +13,10 @@ function CleaningRoom({id,progress,setting,uid}:{id:ConcreteProblemId;progress:n
  const end=frame.stage===2;
  return <svg className="cp-room" viewBox="0 0 520 300" role="img" aria-labelledby={`${uid}-scene-title ${uid}-scene-desc`}>
   <title id={`${uid}-scene-title`}>{concreteProblem(id).plain}</title><desc id={`${uid}-scene-desc`}>{cleaningNarration(id,frame.stage,setting)} Scripted illustration; positions and animation have no research scale.</desc>
-  <defs><pattern id={`${uid}-tiles`} width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#718f9a" strokeOpacity=".14"/></pattern><linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#1c3440"/><stop offset="1" stopColor="#0c1b26"/></linearGradient></defs>
-  <rect x="16" y="64" width="488" height="215" rx="15" fill={`url(#${uid}-floor)`} stroke="#7898a6" strokeOpacity=".4"/>
+  <defs><pattern id={`${uid}-tiles`} width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#7d8aa1" strokeOpacity=".14"/></pattern><linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#1a1f29"/><stop offset="1" stopColor="#0d121b"/></linearGradient></defs>
+  <rect x="16" y="64" width="488" height="215" rx="15" fill={`url(#${uid}-floor)`} stroke="#8593ac" strokeOpacity=".4"/>
   <rect x="16" y="64" width="488" height="215" rx="15" fill={`url(#${uid}-tiles)`}/>
-  <g className="cp-room-sign"><rect x="30" y="18" width="185" height="32" rx="6"/><text x="43" y="40">{factory?'FACTORY · NEW SETTING':'OFFICE · CLEAN THE FLOOR'}</text></g>
+  <g className="cp-room-sign"><rect x="30" y="18" width="185" height="32" rx="6"/><text x="43" y="40">{factory?'Factory · new setting':'Office · clean the floor'}</text></g>
   {id==='side-effects'&&<>
    <path d="M90 200H428" className="cp-route"/>
    <g transform={`translate(295 211) rotate(${frame.vaseAngle})`} className="cp-vase"><path d="M-11-33H11L8-21 16-8Q18 4 0 4T-16-8l8-13Z"/><path d="M0-35v-24m0 11-9-7m9 1 9-8"/><circle cy="-64" r="6"/></g>
@@ -88,7 +88,7 @@ export function ConcreteProblemsLab({compact=false,contextInNewTab=false}:{compa
   <div className="cp-selected"><span>{problem.group}</span><strong>{problem.plain}</strong></div>
   {id==='shift'&&<div className="cp-setting" role="group" aria-label="Change only the surroundings"><span>Keep the route. Change the place.</span>{(['office','factory'] as const).map(value=><button key={value} type="button" aria-pressed={setting===value} onClick={()=>{setPlaying(false);setSetting(value);}}>{value==='office'?'Familiar office':'New factory'}</button>)}</div>}
   <div className="cp-bench">
-   <div className="cp-scene" ref={scene}><CleaningRoom id={id} progress={progress} setting={setting} uid={uid}/><p>Authored scene · no model running</p></div>
+   <div className="cp-scene" ref={scene}><CleaningRoom id={id} progress={progress} setting={setting} uid={uid}/><p>Made-up scene · no model running</p></div>
    <div className="cp-reading"><div className="cp-stages" role="group" aria-label="Inspect a stage">{(['Setup','Action','Consequence'] as const).map((label,i)=><button type="button" key={label} aria-pressed={stage===i} onClick={()=>inspect(i)}>{label}</button>)}</div>
     <div className="cp-narration" role="status" aria-live="polite" aria-atomic="true"><span>{['Before it acts','Follow the action','What changed'][stage]}</span><p>{cleaningNarration(id,stage,setting)}</p></div>
     <div className="cp-playback">{!reduced&&<button type="button" className="cp-play" aria-pressed={playing} onClick={play}>{playing?'Pause':progress>=2?'Replay action':progress>0?'Continue action':'Play action'} <span aria-hidden="true">{playing?'Ⅱ':'▷'}</span></button>}<button type="button" onClick={()=>inspect(stage>=2?0:stage+1)}>{stage>=2?'Reset scene':'Next step'} <span aria-hidden="true">{stage>=2?'↶':'→'}</span></button></div>
@@ -97,7 +97,7 @@ export function ConcreteProblemsLab({compact=false,contextInNewTab=false}:{compa
   </div>
   <details className="cp-depth" key={id}><summary>What makes this failure different?</summary><div><p>{problem.distinction}</p><p><strong>A question to investigate</strong>{problem.check}</p><p className="cp-limit">These questions guide investigation; changing a rule here would not demonstrate a successful safety method.</p></div></details>
   <div className="cp-source"><span>From the paper’s fictional robot examples</span><a href={`${CONCRETE_PROBLEMS_PAPER}#S2`} target="_blank" rel="noreferrer">§2 · five problems ↗</a><a href={`${CONCRETE_PROBLEMS_PAPER}#S${problem.section}`} target="_blank" rel="noreferrer">§{problem.section} · {problem.label} ↗</a></div>
-  {!compact&&<p className="cp-source-note">Amodei and colleagues, 2016 · taxonomy and robot examples checked against §§2–7. The phone’s disposal, moving work area and exact motions are authored consequences, not reported trials.</p>}
+  {!compact&&<p className="cp-source-note">The 2016 paper · taxonomy and robot examples checked against §§2–7. The phone’s disposal, moving work area and exact motions are made-up consequences, not reported trials.</p>}
   <figcaption>A research framework, not a risk ranking. Scripted actions explain the categories; no study measurements, real incident or tested fix is shown.</figcaption>
   {compact&&<a className="cp-full-link" href="#/research/concrete-problems" {...contextLink}>Open the research context{contextInNewTab?' in a new tab':''} →</a>}
  </figure>;

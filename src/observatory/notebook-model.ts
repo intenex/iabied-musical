@@ -31,5 +31,5 @@ export function notebookText(n: Notebook, titles: Record<string, string> = {}): 
   return ['THE OBSERVATORY — MY FIELD NOTES', '', 'These are my reflections, not a score or a diagnosis.', '',
     'ARGUMENTS', ...Object.entries(n.positions).map(([id, p]) => `${titles[id] ?? id}: ${p}`), '',
     'EXPERIMENTS EXPLORED', ...n.completed, '', 'MY NOTES', n.reflections || '(No notes yet.)', '',
-    'Source: a companion to If Anyone Builds It, Everyone Dies. Toy experiments are illustrations, not predictions.'].join('\n');
+    'Source: Backstage, the hands-on side of If Anyone Builds It, Everyone Dies: The Musical. The small experiments are illustrations, not predictions.'].join('\n');
 }

@@ -1,7 +1,7 @@
 import {useId} from 'react';
 
 /** Qualitative authored method illustrations. No positions, lengths or counts are study measurements. */
-const C = {blue:'#9fcdf4', mint:'#9de0c9', amber:'#edbd76', rose:'#ec98a8', muted:'#536b78', paper:'#e5e8da', dark:'#0d1a24', panel:'#132633'};
+const C = {blue:'#aec8f8', mint:'#bed0f3', amber:'#edbd76', rose:'#ec98a8', muted:'#5c677c', paper:'#e5e8da', dark:'#0d111a', panel:'#131721'};
 const labelStyle = {fontFamily:'var(--ob-sans, sans-serif)', fontSize:22, fill:C.paper};
 
 function Link({d,color=C.blue,dashed=false,width=3}:{d:string;color?:string;dashed?:boolean;width?:number}) {
@@ -15,7 +15,7 @@ function Arrow({x,y,color=C.blue}:{x:number;y:number;color?:string}) {
 }
 function Frame({x,y,width,height,color=C.muted,dashed=false}:{x:number;y:number;width:number;height:number;color?:string;dashed?:boolean}) {
   const id=`rv-frame-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
-  return <g className="rv-optical-frame"><defs><linearGradient id={id} x1="0" y1="0" x2=".4" y2="1"><stop stopColor="#24394d"/><stop offset=".2" stopColor="#142433"/><stop offset="1" stopColor="#070e19"/></linearGradient></defs><rect x={x} y={y+3} width={width} height={height} rx="11" fill="#02050b"/><rect x={x} y={y} width={width} height={height} rx="9" fill={`url(#${id})`} stroke={color} strokeWidth="2" strokeDasharray={dashed?'6 6':undefined}/><path d={`M${x+10} ${y+5}H${x+width-10}`} stroke="#d9edff" strokeOpacity=".24" strokeWidth="1" strokeLinecap="round"/></g>;
+  return <g className="rv-optical-frame"><defs><linearGradient id={id} x1="0" y1="0" x2=".4" y2="1"><stop stopColor="#1e232c"/><stop offset=".2" stopColor="#131720"/><stop offset="1" stopColor="#070b14"/></linearGradient></defs><rect x={x} y={y+3} width={width} height={height} rx="11" fill="#02050b"/><rect x={x} y={y} width={width} height={height} rx="9" fill={`url(#${id})`} stroke={color} strokeWidth="2" strokeDasharray={dashed?'6 6':undefined}/><path d={`M${x+10} ${y+5}H${x+width-10}`} stroke="#f0eada" strokeOpacity=".24" strokeWidth="1" strokeLinecap="round"/></g>;
 }
 
 // This arbitrary tile pattern is a teaching diagram, never an Othello position or legal-move calculation.

@@ -34,7 +34,7 @@ export function testClueVerdict(specimen: TestSpecimen, rule: TestClue): 'Accept
 }
 
 export function testSpecimenName(specimen: TestSpecimen): string {
-  return `${specimen.gold ? 'gold' : 'teal'} ${specimen.star ? 'star' : 'circle'}`;
+  return `${specimen.gold ? 'gold' : 'blue'} ${specimen.star ? 'star' : 'circle'}`;
 }
 
 export function describeTestClueChange(experiment: TestClueExperiment): string {

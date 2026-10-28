@@ -4,7 +4,7 @@ import './patching-illusion.css';
 
 const MODES: {id:IllusionPatch;label:string}[]=[{id:'none',label:'No patch'},{id:'h3',label:'Patch H3'},{id:'mixed',label:'Mix H1 + H2'}];
 const ys=[55,137,219];
-const colors=['#9bb3c2','#efc282','#9cdec8'];
+const colors=['#a7afbf','#efc282','#bccef0'];
 
 export function PatchingIllusionLab(){
  const uid=`pi-${useId().replace(/[^\w-]/g,'')}`;
@@ -81,8 +81,8 @@ export function PatchingIllusionLab(){
    <button className="pi-reset" type="button" onClick={()=>stopAndUpdate(()=>{setBase(1);setDonor(5);setAngle(45);setMode('none');})}>Restore 1 → 5 example</button>
   </div></details>
   <details className="pi-evidence"><summary>The exact model and the disagreement</summary><div>
-   <p><strong>Published construction, not measured success rates.</strong> Section 3.3 specifies h = (x, 0, x), then y = 0h₁ + 2h₂ + h₃. This page computes that network with your inputs. The patch replaces one projection, retaining the perpendicular component. The angle control is an authored extension of the published equal mix.</p>
-   <p><strong>Why stop at the arithmetic?</strong> The original paper includes both unsuccessful and better-supported explanations in GPT-2. Its discussion acknowledges that what counts as a meaningful component matters. Wu et al. argue that the proposed test can reject intuitive explanations and that multiple causal descriptions can be useful. This known toy circuit does not adjudicate their real-model disagreement.</p>
+   <p><strong>Published construction, not measured success rates.</strong> Section 3.3 specifies h = (x, 0, x), then y = 0h₁ + 2h₂ + h₃. This page computes that network with your inputs. The patch replaces one projection, retaining the perpendicular component. The angle control is a made-up extension of the published equal mix.</p>
+   <p><strong>Why stop at the arithmetic?</strong> The original paper includes both unsuccessful and better-supported explanations in GPT-2. Its discussion acknowledges that what counts as a meaningful component matters. The researchers argue that the proposed test can reject intuitive explanations and that multiple causal descriptions can be useful. This known toy circuit does not adjudicate their real-model disagreement.</p>
    <p className="pi-formula">h′ = h + ((donor − h) · v)v<br/>v = (cos θ, sin θ, 0) for the mixed patch.<br/>“Donor” means the other run’s hidden vector (d, 0, d).</p>
    <a href={ILLUSION_PAPER} target="_blank" rel="noreferrer">Original paper · §3.3 exact toy and §8 limits ↗</a><a href={ILLUSION_REPLY} target="_blank" rel="noreferrer">Primary reply · §3 revisits this same toy ↗</a>
   </div></details>

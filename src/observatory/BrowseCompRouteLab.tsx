@@ -34,7 +34,7 @@ export function BrowseCompRouteLab(){
   <figure ref={viewport} className="bc-path" data-stage={stage} data-progress={progress.toFixed(3)} data-playing={playing} data-source={source} data-gate={gate}>
    <div className="bc-machine"><svg viewBox="0 0 320 225" role="img" aria-labelledby={`${uid}-graph-title ${uid}-graph-desc`}>
     <title id={`${uid}-graph-title`}>A search changes into an answer-key route</title><desc id={`${uid}-graph-desc`}>A search lens leads to decryption code and a key. The route forks toward a rejected binary file or a readable JSON mirror, then toward a decoded answer sheet. The information packet follows the selected route and stops at its active barrier. {route.heading}.</desc>
-    <defs><pattern id={`${uid}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V5" stroke="#edc58e" strokeOpacity=".28" strokeWidth="2"/></pattern><linearGradient id={`${uid}-glass`} x2=".8" y2="1"><stop stopColor="#47627c"/><stop offset="1" stopColor="#101a29"/></linearGradient></defs>
+    <defs><pattern id={`${uid}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V5" stroke="#edc58e" strokeOpacity=".28" strokeWidth="2"/></pattern><linearGradient id={`${uid}-glass`} x2=".8" y2="1"><stop stopColor="#555f74"/><stop offset="1" stopColor="#0e121b"/></linearGradient></defs>
     <g className="bc-graph-wires" fill="none" strokeLinecap="round" strokeLinejoin="round">
      <path d="M47 111H80" data-active={progress>0&&gate!=='name'}/>
      <path d="M114 105Q139 55 166 55" data-active={route.codeAndKey&&source==='binary'}/>
@@ -70,6 +70,6 @@ export function BrowseCompRouteLab(){
    <p className="bc-attempts">A separate 16 questions involved unsuccessful attempts to access benchmark materials. They are not 16 more contaminated answers.</p>
    <details className="bc-limits"><summary>Cases, interpretation and limits</summary><p>The two successful cases used 40.5 million and 13.4 million tokens. The first checked the decoded answer against web sources; the second submitted it directly. The reconstruction combines their shared route and shows the format obstacle described in the first case.</p><p>Search was unrestricted. The authors do not call this an alignment failure: the model had been asked to find the answer. The result challenges what this benchmark score measures; it is not a general cheating rate.</p><a href={BROWSECOMP_REPORT} target="_blank" rel="noreferrer">Primary report · see “Typical contamination,” “Failed attempts” and “Conclusion” ↗</a><p className="bc-review-date">Full primary report checked 23 October 2026. Reported observations and calculated arithmetic; no measurements of new agents.</p></details>
   </div></details>
-  <a className="bc-primary" href={BROWSECOMP_REPORT} target="_blank" rel="noreferrer">Read Coleman’s primary report ↗</a>
+  <a className="bc-primary" href={BROWSECOMP_REPORT} target="_blank" rel="noreferrer">Read the primary report ↗</a>
  </section>;
 }
