@@ -513,6 +513,14 @@
     "offset": 0.0
    },
    "gain": -8
+  },
+  {
+   "sfx": "glass_shatter",
+   "at": {
+    "shot": "o-melt",
+    "offset": 4.664
+   },
+   "gain": -4
   }
  ],
  "shots": [
@@ -533,9 +541,9 @@
   {
    "id": "o-melt",
    "src": "easy",
-   "in": 186.0,
+   "in": 186.6,
    "bars": 3,
-   "speed": 0.5
+   "speed": 0.45
   },
   {
    "id": "r-corp",

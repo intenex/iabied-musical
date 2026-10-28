@@ -21,7 +21,7 @@ const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); retur
 const jobs: Job[] = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const base = arg('--base', 'http://127.0.0.1:5240');
 const pages = Number(arg('--pages', '3'));
-const frameTimeout = Number(arg('--frame-timeout', '120')) * 1000;
+const frameTimeout = Number(arg('--frame-timeout', process.env.PLATE_FRAME_TIMEOUT ?? '120')) * 1000;  // or PLATE_FRAME_TIMEOUT
 const extra = '&grain=0.6&lyrics=0&spp=3';
 const RESTARTS = 4;
 
