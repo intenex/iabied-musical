@@ -148,3 +148,16 @@ Pause at about 98% of each 5-hour window and resume at the reset.
   1. Make the r3 phone copies and send them.
   2. Package the trailer3 masters into the site media rev: `package2.sh` uses `trailer2-*`, so point it at `trailer3-*` and bump the rev to r3.
   3. Test locally, then ask the user before deploying.
+
+### State 2026-10-29 00:05 JST (RESUME HERE)
+
+- **Trailer r3 masters are done:** `out/trailer/trailer3-1920x1080.mp4` and `trailer3-1080x1920.mp4`. The r3 720p phone copy was sent to the user. The 9:16 phone copy is still to make (two-pass, about 28 MB, as before).
+- **Hero 4K:** the first run hung on plate 14 (pc 179.5 at 4K). It was restarted with `hero.py` (log `out/trailer/hero.log`), with 11 of 15 plates cached.
+  - `previews.py` hasn't run yet.
+  - If pc 179.5 hangs again at 4K, swap that shot or render it at 2560x1440 and upscale.
+- **Do not deploy main yet.** Main's `media.ts`/`Home.tsx` (committed) ask for `-sm` previews and hero files at TRAILER_REV r1, which doesn't have them, so tiles would lose their posters.
+  - The fix ships with the media release: package into `out/trailer/site/r3`, which needs trailer3 HLS + fallbacks + posters + og, the hero, `loop-1280x720.mp4` / `loop-720x1280.mp4`, and the previews.
+  - Then set `TRAILER_REV = 'r3'` (media.ts has an uncommitted loop-path change too).
+  - Copy to `out/films-site/trailer/r3`, deploy the films site, deploy the site, all after the user's go.
+- **Branch `site-kit`** (worktree `out/wt-site-kit`) is ready to merge: the design kit, the header and menu, the Show lobby and a Songs page. Expect small conflicts in Home.tsx/home.css (the hero film and tile moved into the kit). Notes in `docs/progress/site-rebuild.md`.
+- **Branch from agent i18n-lyrics:** still running.
