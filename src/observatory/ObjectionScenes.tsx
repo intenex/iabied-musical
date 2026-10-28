@@ -10,7 +10,7 @@ import { CorrectionWindowLab } from './CorrectionWindowLab.tsx';
 import { FailureOverlapLab } from './FailureOverlapLab.tsx';
 import { MoralConcernLab } from './MoralConcernLab.tsx';
 
-export const hasObjectionScene = (id: string) => id === 'bounded-agency' || id === 'physical-friction' || id === 'distributed-defense' || id === 'slow-feedback' || id === 'satiation' || id === 'scaling-ceiling' || id === 'iteration' || id === 'certainty' || id === 'moral-learning';
+export { hasObjectionScene } from './objection-scene-ids.ts';
 
 function StationIcon({ kind }: { kind: 'model' | 'paper' | 'review' | 'shelf' | 'memory' | 'design' | 'make' | 'test' | 'result' }) {
   return <svg viewBox="0 0 84 76" aria-hidden="true" focusable="false">

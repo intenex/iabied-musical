@@ -141,6 +141,8 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 
 /* focus: the kit's blue ring, everywhere */
 .ob-app[data-theme="night"] :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; box-shadow: none; }
+/* sections that take focus only to be read out after a jump (tabindex -1) don't wear a ring */
+.ob-app[data-theme="night"] [tabindex="-1"]:focus-visible { outline: none; }
 .ob-app[data-theme="night"] .ob-main:focus-visible { outline: none; }
 
 /* the skip link */
@@ -259,3 +261,7 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 .ob-app[data-theme="night"] .rws-document blockquote { color: var(--k-bone); }
 .ob-app[data-theme="night"] .rws-document mark { background: rgba(255, 179, 92, 0.22); color: #ffd9a8; }
 .ob-app[data-theme="night"] .rws-document > p { border-top-color: var(--k-hair); color: var(--k-dim); }
+
+/* the atlas's premise picker: on the night, not a pale card */
+.ob-app[data-theme="night"] .ai-toolbar { background: rgba(236, 230, 216, 0.035); border-color: var(--k-hair); color: var(--k-bone); }
+.ob-app[data-theme="night"] .ai-toolbar :is(label, span, p) { color: var(--k-dim); }
