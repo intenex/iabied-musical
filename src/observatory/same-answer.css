@@ -93,3 +93,66 @@
 @media(max-width:1000px){.oh-transfer{margin-left:16px;margin-right:16px}}
 @media(max-width:370px){.oh-transfer{margin-left:12px;margin-right:12px}.oh-transfer>summary strong{font-size:16px}.oh-instrument .oh-transfer .ob-checkpoint{padding:18px 12px}.oh-instrument .oh-transfer .ob-checkpoint-options>label{padding:11px 9px}}
 @media(forced-colors:active){.oh-transfer{border-color:CanvasText}.oh-transfer *{color:CanvasText}.oh-instrument .oh-transfer .ob-checkpoint{background:Canvas;border-color:CanvasText}}
+
+/* The entrance is an apparatus: two physical inputs, six possible routes, three choices. */
+.oh-experiment-challenge{padding:19px 22px 18px}
+.oh-experiment-challenge>strong{display:block;font:500 clamp(23px,2.4vw,32px)/1.08 var(--ob-sans);letter-spacing:-.045em;color:#f3f4e9}
+.oh-experiment-challenge>p{max-width:530px;margin:9px 0 7px;font:14px/1.5 var(--ob-sans);color:#c5d6df}
+.oh-experiment-challenge>span{font:11px/1.4 var(--ob-sans);color:#94aaba}
+.oh-choice-circuit{scroll-margin-top:18px;position:relative;margin:16px 0 0;padding:0 21px 13px;background:linear-gradient(180deg,#070f1780,#0b19263b 75%,#14203188);border-block:1px solid #a3cfde24;isolation:isolate}
+.oh-choice-circuit figcaption{display:flex;justify-content:space-between;gap:12px;padding:12px 0 0;font:10px/1.5 var(--ob-sans);color:#8ea8bb}
+.oh-choice-circuit figcaption>span{font-family:var(--ob-mono);font-size:8px;letter-spacing:.05em;text-transform:uppercase;color:#c0d6dc}
+.oh-choice-circuit figcaption>strong{font-weight:400;text-align:right}
+.oh-input-deck{position:relative;height:131px;margin:0;isolation:isolate}
+.oh-input-position{position:absolute;top:9px;font:8px/1.5 var(--ob-mono);letter-spacing:.16em;color:#7594a8;transform:translateX(-50%)}
+.oh-input-position.is-left{left:25%}.oh-input-position.is-right{left:75%}
+.oh-input-object{position:absolute;top:26px;display:flex;flex-direction:column;align-items:center;width:130px;transform:translateX(-50%);transition:left .65s cubic-bezier(.2,.8,.2,1);z-index:1}
+.oh-input-object>span{font:10px/1.5 var(--ob-mono);letter-spacing:.02em;color:#d1dfe1}
+.oh-object-token{--token-face:#e3b775;--token-dark:#67421f;--token-bevel:#c58f49;--token-shine:#ffdf9c;display:block;width:72px;height:72px;overflow:visible;filter:drop-shadow(0 5px 9px #0009)}
+.oh-object-token[data-material=teal]{--token-face:#71d7ce;--token-dark:#174e5c;--token-bevel:#2aa6a4;--token-shine:#bafff3}
+.oh-token-shadow{fill:var(--token-dark);stroke:var(--token-dark);stroke-width:3;stroke-linejoin:round}
+.oh-token-face{fill:var(--token-face);stroke:var(--token-shine);stroke-width:.8;stroke-linejoin:round;transition:fill .35s,stroke .35s}
+.oh-token-bevel{fill:var(--token-bevel);transition:fill .35s}
+.oh-token-shine{fill:var(--token-shine);opacity:.68;transition:fill .35s}
+.oh-token-edge{stroke:#fff8de;stroke-width:1.2;stroke-linecap:round;fill:none;opacity:.65}
+.oh-input-platform{position:absolute;left:10%;right:10%;bottom:1px;height:17px;transform:perspective(100px) rotateX(38deg);border:1px solid #81a1b132;border-radius:50%;background:linear-gradient(180deg,#8cafbc0b,#293b4d20);box-shadow:0 8px 14px #0003}
+.oh-signal-map{display:block;width:100%;height:82px;overflow:visible}
+.oh-route-possible{fill:none;stroke:#7997ae;stroke-opacity:.17;stroke-width:1;stroke-dasharray:2 5}
+.oh-route-lit{fill:none;stroke:var(--machine-color);stroke-opacity:.7;stroke-width:1.4;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--machine-color) 35%,transparent))}
+.oh-route-pulse{fill:none;stroke:#eefff7;stroke-width:3;stroke-linecap:round;stroke-dasharray:9 100;stroke-dashoffset:109;animation:oh-route-travel 1.1s var(--route-delay) ease-in-out both}
+.oh-choice-circuit[data-motion=false] .oh-route-pulse{animation:none;opacity:0}
+.oh-machine-bank{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.oh-choice-machine{position:relative;min-width:0;padding:9px 10px 8px;border:1px solid #87a8bd38;border-radius:9px;background:linear-gradient(145deg,#263749b3,#0e1924c9);box-shadow:inset 0 1px #c7e7f50d,0 3px 9px #0002}
+.oh-choice-machine:before{content:'';position:absolute;left:calc(50% - 11px);top:-2px;width:22px;height:3px;background:var(--machine-color);border-radius:3px;box-shadow:0 0 10px color-mix(in srgb,var(--machine-color) 35%,transparent)}
+.oh-machine-name{display:flex;align-items:center;gap:6px;font:9px/1.5 var(--ob-mono);color:var(--machine-color);white-space:nowrap}
+.oh-machine-name strong{font-weight:400}
+.oh-machine-name>span{width:4px;height:4px;border-radius:50%;background:var(--machine-color)}
+.oh-machine-name>i{margin-left:auto;width:7px;height:3px;border-block:1px solid #8ca8b463}
+.oh-machine-output{display:flex;justify-content:center;align-items:center;gap:6px;min-height:51px}
+.oh-object-token.is-small{width:38px;height:38px;filter:drop-shadow(0 3px 3px #0008)}
+.oh-machine-output>strong{font:500 15px/1 var(--ob-sans);text-transform:capitalize;color:#e6eee8}
+.oh-machine-unknown{font:300 35px/1 var(--ob-sans);color:#7b95ab}
+.oh-machine-clue{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:3px 5px;min-height:15px;font:10px/1.5 var(--ob-sans);color:#9bb1bf;border-top:1px solid #9cbbcd1c;padding-top:5px}
+.oh-machine-clue>strong{font-weight:500;color:var(--machine-color)}
+.oh-choice-circuit[data-rules=true] .oh-choice-machine{border-color:color-mix(in srgb,var(--machine-color) 45%,transparent)}
+.oh-choice-circuit[data-draft=true] .oh-choice-machine:before{opacity:.3;box-shadow:none}
+.oh-choice-circuit[data-draft=true] .oh-machine-name>span{opacity:.35}
+.oh-circuit-key{display:flex;justify-content:space-between;gap:10px;padding-top:10px;font:10px/1.5 var(--ob-sans);color:#8fa7b7}
+.oh-circuit-key>span:first-child{display:flex;align-items:center;gap:5px}
+.oh-circuit-key i{display:block;width:11px;height:2px;background:#91d9ce}
+.oh-choice-circuit[data-draft=true] .oh-circuit-key i{background:#6c8392}
+.oh-trace-choices{display:flex;width:calc(100% - 42px);justify-content:space-between;align-items:center;gap:14px;margin:14px 21px 0;padding:10px 12px;min-height:47px;border:1px solid #a2d7ce44;background:linear-gradient(110deg,#69c6b912,#12203233);font:12px/1.4 var(--ob-sans);text-align:left}
+.oh-trace-choices>span{color:#bfd5dc}
+.oh-trace-choices>strong{font-weight:500;color:#b4f5e8;white-space:nowrap}
+.oh-trace-choices:hover{border-color:#a2d7ce99;background:#69c6b919}
+.oh-choice-circuit[data-run]:not([data-run="0"]):not([data-draft=true])[data-motion=true] .oh-machine-output{animation:oh-choice-arrived .85s .25s ease-out both}
+.oh-instrument .oh-test-actions{padding-bottom:0}
+@keyframes oh-route-travel{0%{stroke-dashoffset:109;opacity:0}12%{opacity:1}85%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes oh-choice-arrived{0%{filter:brightness(1);opacity:.4;transform:translateY(-4px)}40%{filter:brightness(1.5);opacity:1}100%{filter:brightness(1);opacity:1;transform:translateY(0)}}
+@media(max-width:1000px){.oh-experiment-challenge{padding:16px}.oh-experiment-challenge>strong{font-size:25px}.oh-experiment-challenge>p{font-size:13px}.oh-choice-circuit{padding-left:16px;padding-right:16px}.oh-trace-choices{width:calc(100% - 32px);margin-left:16px;margin-right:16px}.oh-machine-name{font-size:8px;gap:4px}.oh-choice-machine{padding:8px 7px}.oh-machine-name>i{display:none}.oh-machine-output{gap:3px}.oh-machine-output>strong{font-size:14px}}
+@media(max-width:680px){.oh-experiment-challenge{padding:15px 16px}.oh-experiment-challenge>strong{font-size:25px}.oh-experiment-challenge>p{font-size:13px;margin:8px 0 6px}.oh-experiment-challenge>span{font-size:10px}.oh-choice-circuit{margin-top:13px;padding-bottom:10px}.oh-choice-circuit figcaption{font-size:9px;gap:9px;padding-top:10px}.oh-choice-circuit figcaption>span{font-size:7px}.oh-choice-circuit figcaption>strong{max-width:130px;line-height:1.4}.oh-input-deck{height:122px}.oh-input-object{width:110px;top:25px}.oh-input-object>.oh-object-token{width:64px;height:64px}.oh-input-object>span{font-size:9px}.oh-signal-map{height:58px}.oh-machine-bank{gap:7px}.oh-machine-name{font-size:8px;justify-content:center;gap:4px}.oh-machine-name>span{width:3px;height:3px}.oh-machine-output{min-height:46px}.oh-machine-output>strong{font-size:13px}.oh-object-token.is-small{width:31px;height:31px}.oh-machine-clue{font-size:9px;min-height:14px}.oh-circuit-key{font-size:9px;padding-top:8px}.oh-trace-choices{font-size:11px;gap:8px;padding:9px 10px}.oh-trace-choices>span{max-width:145px}.oh-experiment-result{min-height:70px}.oh-experiment-result p{font-size:12px}.oh-input-position{font-size:7px}}
+@media(max-width:370px){.oh-experiment-challenge{padding:14px 12px}.oh-experiment-challenge>strong{font-size:23px}.oh-experiment-challenge>p{font-size:12px}.oh-choice-circuit{padding-left:12px;padding-right:12px}.oh-machine-bank{gap:6px}.oh-choice-machine{padding:8px 4px 6px}.oh-machine-name{font-size:7px}.oh-machine-output{gap:1px}.oh-machine-output>strong{font-size:12px}.oh-object-token.is-small{width:28px;height:28px}.oh-machine-clue{font-size:8px}.oh-trace-choices{width:calc(100% - 24px);margin-left:12px;margin-right:12px}.oh-circuit-key{font-size:8px}.oh-choice-circuit figcaption>span{font-size:6px}.oh-choice-circuit figcaption>strong{font-size:8px;max-width:112px}}
+@media(prefers-reduced-motion:reduce){.oh-choice-circuit .oh-route-pulse{display:none}.oh-input-object,.oh-object-token *{transition:none!important}.oh-machine-output{animation:none!important}}
+@media(forced-colors:active){.oh-choice-circuit,.oh-choice-machine,.oh-trace-choices{background:Canvas;border-color:CanvasText}.oh-route-lit{stroke:Highlight;filter:none}.oh-route-possible{stroke:CanvasText;stroke-opacity:.35}.oh-route-pulse{display:none}.oh-token-face{fill:Canvas;stroke:CanvasText;stroke-width:3}.oh-token-bevel,.oh-token-shine,.oh-token-shadow{fill:none;stroke:CanvasText}.oh-token-edge{stroke:CanvasText}.oh-input-platform{border-color:CanvasText}.oh-machine-output>strong,.oh-machine-clue>strong{color:CanvasText}}
+.oh-result-headline{display:block;font:500 16px/1.3 var(--ob-sans);letter-spacing:-.02em;color:#e1eee9;margin-bottom:5px}
+@media(max-width:680px){.oh-result-headline{font-size:15px}.oh-experiment-result p{line-height:1.5}}

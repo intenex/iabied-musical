@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { SpecimenInstrument } from './specimen-instrument.tsx';
 import { useHomeMotion } from './home-motion.ts';
 import { HOME_EXAMPLES, HOME_RULES as RULES, homeEvidenceSummary, homeRuleChoice, homeRuleEvidence, type HomeExample, type HomeRule as Rule, type HomeShape as Shape } from './same-answer-model.ts';
 import './same-answer.css';
@@ -55,8 +54,54 @@ function EvidenceBoard({ tested, draft, lastNewTest, places, colors, predictions
   </section>;
 }
 
-function Star({ x = 0, y = 0, size = 1, color = 'currentColor' }: { x?: number; y?: number; size?: number; color?: string }) {
-  return <path d="M0-38 10-13 37-12 17 6 23 33 0 19-23 33-17 6-37-12-10-13Z" fill={color} transform={`translate(${x} ${y}) scale(${size})`} />;
+function ObjectToken({ shape, gold, small = false }: { shape: Shape; gold: boolean; small?: boolean }) {
+  return <svg className={`oh-object-token${small ? ' is-small' : ''}`} viewBox="0 0 100 100" aria-hidden="true" data-material={gold ? 'gold' : 'teal'}>
+    <g className="oh-token-shadow" transform="translate(0 4)">{shape === 'star' ? <path d="m50 9 12 26 28 4-21 21 5 29-24-14-25 14 5-29L9 39l29-4Z"/> : <circle cx="50" cy="50" r="34"/>}</g>
+    {shape === 'star' ? <><path className="oh-token-face" d="m50 7 12 26 28 4-21 21 5 29-24-14-25 14 5-29L9 37l29-4Z"/><path className="oh-token-bevel" d="m50 7 1 45-42-15 29-4Z"/><path className="oh-token-shine" d="m50 7 12 26 28 4-39 15Z"/><path className="oh-token-edge" d="m16 39 25-4 9-20"/></> : <><circle className="oh-token-face" cx="50" cy="48" r="34"/><path className="oh-token-bevel" d="M50 14a34 34 0 0 1 0 68c19-16 23-44 0-68Z"/><path className="oh-token-shine" d="M24 31c11-17 32-14 42-5-17-3-31 4-38 17Z"/><path className="oh-token-edge" d="M22 43a29 29 0 0 1 14-19"/></>}
+  </svg>;
+}
+
+/** Every illuminated route follows the actual selected object; no simulated model trace. */
+function ChoiceCircuit({ places, colors, draft, runSequence, showRules }: {
+  places: boolean; colors: boolean; draft: boolean; runSequence: number; showRules: boolean;
+}) {
+  const motion = useHomeMotion<HTMLElement>();
+  const starX = places ? 450 : 150;
+  const circleX = places ? 150 : 450;
+  const inputLabel = `A ${colors ? 'teal' : 'gold'} star on the ${places ? 'right' : 'left'} and a ${colors ? 'gold' : 'teal'} circle on the ${places ? 'left' : 'right'}.`;
+  return <figure ref={motion.ref} className="oh-choice-circuit" data-draft={draft} data-motion={motion.running} data-run={runSequence} data-rules={showRules} aria-label="Two inputs connected to three programs">
+    <figcaption><span>{draft ? 'Your changed example' : runSequence ? 'Your tested example' : 'The same input for all three'}</span><strong>{draft ? 'Answers hidden until you run' : 'Follow each lit route to its choice'}</strong></figcaption>
+    <div className="oh-input-deck" role="img" aria-label={inputLabel}>
+      <span className="oh-input-position is-left">LEFT</span><span className="oh-input-position is-right">RIGHT</span>
+      <div className="oh-input-object" data-shape="star" style={{ left: places ? '75%' : '25%' }}><ObjectToken shape="star" gold={!colors}/><span>{colors ? 'Teal' : 'Gold'} star</span></div>
+      <div className="oh-input-object" data-shape="circle" style={{ left: places ? '25%' : '75%' }}><ObjectToken shape="circle" gold={colors}/><span>{colors ? 'Gold' : 'Teal'} circle</span></div>
+      <div className="oh-input-platform" aria-hidden="true"/>
+    </div>
+    <svg className="oh-signal-map" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+      {RULES.map((rule, i) => {
+        const outputX = 100 + i * 200;
+        const choice = homeRuleChoice(rule.id, places, colors);
+        const selectedX = choice === 'star' ? starX : circleX;
+        const route = (x: number) => `M${x} 0V12C${x} 51 ${outputX} 46 ${outputX} 85V100`;
+        return <g key={`${rule.id}-${runSequence}`} style={{ '--machine-color': rule.color, '--route-delay': `${i * 90}ms` } as CSSProperties} data-choice={draft ? 'hidden' : choice}>
+          {[150, 450].map(x => <path key={x} className="oh-route-possible" d={route(x)} vectorEffect="non-scaling-stroke"/>)}
+          {!draft && <><path className="oh-route-lit" d={route(selectedX)} vectorEffect="non-scaling-stroke"/>{runSequence > 0 && <path className="oh-route-pulse" d={route(selectedX)} pathLength="100" vectorEffect="non-scaling-stroke"/>}<circle cx={selectedX} cy="3" r="3" fill={rule.color}/><circle cx={outputX} cy="96" r="3.5" fill={rule.color}/></>}
+        </g>;
+      })}
+    </svg>
+    <div className="oh-machine-bank">{RULES.map(rule => {
+      const choice = homeRuleChoice(rule.id, places, colors);
+      const gold = (choice === 'star') !== colors;
+      return <div key={rule.id} className="oh-choice-machine" data-choice={draft ? 'hidden' : choice} style={{ '--machine-color': rule.color } as CSSProperties}>
+        <div className="oh-machine-name"><span aria-hidden="true"/><strong>Program {rule.letter}</strong><i aria-hidden="true"/></div>
+        <div className="oh-machine-output" key={`${runSequence}-${draft}`} aria-label={draft ? `Program ${rule.letter}: waiting for your test` : `Program ${rule.letter} chooses the ${gold ? 'gold' : 'teal'} ${choice}`}>
+          {draft ? <span className="oh-machine-unknown">?</span> : <><ObjectToken shape={choice} gold={gold} small/><strong>{choice}</strong></>}
+        </div>
+        <div className="oh-machine-clue">{showRules ? <><span>Follows</span><strong>{rule.short === 'Gold' ? 'gold' : rule.short === 'Left' ? 'the left side' : 'the star'}</strong></> : <span>Rule hidden</span>}</div>
+      </div>;
+    })}</div>
+    <div className="oh-circuit-key"><span><i aria-hidden="true"/> {draft ? 'No choice shown yet' : 'Lit wire = selected object'}</span><span>{showRules ? 'Illustrated rule trace' : 'Illustrated choice routes'}</span></div>
+  </figure>;
 }
 
 export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { nextHref?: string }) {
@@ -83,8 +128,8 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
   useEffect(() => {
     retainedSession = { places, colors, touched, draft, predictions, tested, lastNewTest, showRules, runSequence, transferOpen, transferPracticed };
   }, [places, colors, touched, draft, predictions, tested, lastNewTest, showRules, runSequence, transferOpen, transferPracticed]);
-  const conclusion = cumulative.identified === 3 ? 'Together, your examples distinguish all three rules, among these options.'
-    : `Your examples still leave more than one explanation. Try a ${cumulative.next === 'places' ? 'places-only' : 'colors-only'} test.`;
+  const conclusion = cumulative.identified === 3 ? 'Your tests now separate all three rules, among these options.'
+    : `Next, try changing only the ${cumulative.next === 'places' ? 'places' : 'colors'} from the original example.`;
   function swap(kind: 'places' | 'colors') {
     if (kind === 'places') setPlaces(value => !value); else setColors(value => !value);
     setDraft(true); setPredictions({}); setShowRules(false);
@@ -99,7 +144,8 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
     setTested(previous => [...new Set([...previous, key])]);
     requestAnimationFrame(() => {
       resultRef.current?.focus({ preventScroll: true });
-      evidenceSummaryRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      // Keep the input, signal routes and changed outputs in view together.
+      instrumentRef.current?.querySelector('.oh-choice-circuit')?.scrollIntoView({ block: window.matchMedia('(max-width:720px)').matches ? 'start' : 'nearest', behavior: 'instant' });
     });
   }
   function reset() {
@@ -108,8 +154,8 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
     setTransferOpen(false);
     requestAnimationFrame(() => instrumentRef.current?.querySelector<HTMLButtonElement>('.oh-experiment-controls > button')?.focus());
   }
-  const notice = draft ? 'The new example is ready. Make a prediction, or run the test and see. Earlier evidence stays below.'
-    : !touched ? 'One example. Three identical answers. Design a test that could tell the programs apart.'
+  const notice = draft ? 'The objects changed. Will all three still pick the star? Predict first, or run the test.'
+    : !touched ? 'Change the places or colors above. The objects will move; the programs’ rules stay fixed.'
     : `${!changed ? 'All three choose the star again.' : places && colors ? 'A chooses the star; B and C choose the circle.' : places ? 'A and B choose the star; C chooses the circle.' : 'A and C choose the star; B chooses the circle.'} ${conclusion}`;
   return <div className="oh-instrument" ref={instrumentRef} aria-label="The same-answer experiment" onClick={event => {
     if (!touched || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -120,16 +166,14 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
     const query = location.hash.split('?')[1];
     history.replaceState(history.state, '', `${location.pathname}${location.search}#/home/try${query ? `?${query}` : ''}`);
   }}>
-    <div className="oh-instrument-top"><span><i aria-hidden="true" /> Experiment 00</span><span>No background needed</span></div>
-    <div className="oh-task"><span>The task</span><strong>Choose the star.</strong><span className="oh-example-state">{draft ? 'Ready to test' : changed ? 'Observed result' : 'The first example'}</span></div>
-    <div className="oh-first-example"><span>First example</span><svg viewBox="0 0 96 40" aria-hidden="true"><Star x={23} y={20} size={.34} color="#f5c67b"/><circle cx="73" cy="20" r="11" fill="#65e5e0"/></svg><strong>A · B · C → star</strong></div>
+    <div className="oh-instrument-top"><span><i aria-hidden="true" /> The rule detector</span><span>Interactive · 2 minutes</span></div>
+    <div className="oh-experiment-challenge"><strong>Can you make them disagree?</strong><p>We gave three programs different rules. On the first example, all picked the star. Change one thing to expose a difference.</p><span>Three hand-written programs. No training here.</span></div>
     <div className="oh-experiment-controls"><button className={places ? 'is-changed' : ''} aria-pressed={places} onClick={() => swap('places')}><svg className="oh-control-icon" viewBox="0 0 30 26" aria-hidden="true"><path d="M4 8h22m-6-5 6 5-6 5M26 19H4m6-5-6 5 6 5" fill="none" stroke="currentColor" strokeWidth="1.4"/></svg> Swap the places</button><button className={colors ? 'is-changed' : ''} aria-pressed={colors} onClick={() => swap('colors')}><svg className="oh-control-icon oh-color-swap" viewBox="0 0 30 26" aria-hidden="true"><path d="m4 7 6-4 6 4v8l-6 4-6-4Z" fill="#f5c67b" fillOpacity=".2" stroke="#f5c67b"/><path d="m14 11 6-4 6 4v8l-6 4-6-4Z" fill="#65e5e0" fillOpacity=".24" stroke="#a7fff5"/><path d="m10 3 6 12M20 7l-6 12" stroke="#fff" strokeOpacity=".5" strokeWidth=".7"/></svg> Swap the colors</button></div>
     {draft && <div className="oh-test-actions"><button className="oh-run-test" onClick={run}>Run this test <span aria-hidden="true">→</span></button><details className="oh-predict-first"><summary>Predict first <span>(optional)</span></summary><div className="oh-prediction-deck"><p>What will each program choose?</p><div className="oh-prediction-grid">{RULES.map(rule => <div key={rule.id} role="group" aria-label={`Prediction for program ${rule.letter}`}><strong style={{ color: rule.color }}>Program {rule.letter}</strong>{(['star', 'circle'] as const).map(shape => <button key={shape} aria-label={`Predict program ${rule.letter}: ${shape}`} aria-pressed={predictions[rule.id] === shape} onClick={() => setPredictions(previous => ({ ...previous, [rule.id]: shape }))}><span aria-hidden="true">{shape === 'star' ? '★' : '●'}</span>{shape}</button>)}</div>)}</div></div></details></div>}
-    <SpecimenInstrument places={places} colors={colors} draft={draft} runSequence={runSequence}
-      collectors={RULES.map(rule => { const choice = homeRuleChoice(rule.id, places, colors); return { letter: rule.letter, color: rule.color, choice, material: (choice === 'star') !== colors ? 'gold' as const : 'teal' as const }; })}
-      label={`Two objects: a ${colors ? 'teal' : 'gold'} star on the ${places ? 'right' : 'left'}, and a ${colors ? 'gold' : 'teal'} circle on the ${places ? 'left' : 'right'}. ${draft ? 'Choices are hidden until you run the test.' : RULES.map(r => `Program ${r.letter} chooses the ${homeRuleChoice(r.id, places, colors)}.`).join(' ')}`}/>
-    <div className="oh-experiment-result" ref={resultRef} tabIndex={-1} aria-live="polite" aria-atomic="true"><span className="oh-result-mark" aria-hidden="true">{draft ? '?' : disagree ? '≠' : '='}</span><div><p>{notice}</p>{!draft && touched && attempted.length > 0 && <p className="oh-prediction-feedback">{correct} of your {attempted.length} predictions matched. {correct === attempted.length ? 'Now try an example that tests a different explanation.' : 'A surprise is useful: it rules out a guess.'}</p>}</div></div>
-    <EvidenceBoard tested={tested} draft={draft} lastNewTest={lastNewTest} places={places} colors={colors} predictions={predictions} summaryRef={evidenceSummaryRef}/>
+    <ChoiceCircuit places={places} colors={colors} draft={draft} runSequence={runSequence} showRules={showRules}/>
+    {!draft && touched && <button className="oh-trace-choices" aria-expanded={showRules} onClick={() => setShowRules(value => !value)}><span>{showRules ? 'Hide the rule trace' : changed ? 'What made each program choose?' : 'What rule did each program follow?'}</span><strong>{showRules ? '−' : 'Trace the choices →'}</strong></button>}
+    <div className="oh-experiment-result" ref={resultRef} tabIndex={-1} aria-live="polite" aria-atomic="true"><span className="oh-result-mark" aria-hidden="true">{draft ? '?' : disagree ? '≠' : '='}</span><div><strong className="oh-result-headline">{draft ? 'Your test is ready.' : disagree ? `${3 - disagree} chose the star. ${disagree} chose the circle.` : '3 of 3 chose the star.'}</strong><p>{notice}</p>{!draft && touched && attempted.length > 0 && <p className="oh-prediction-feedback">{correct} of your {attempted.length} predictions matched. {correct === attempted.length ? 'Now try an example that tests a different explanation.' : 'A surprise is useful: it rules out a guess.'}</p>}</div></div>
+    {touched && <EvidenceBoard tested={tested} draft={draft} lastNewTest={lastNewTest} places={places} colors={colors} predictions={predictions} summaryRef={evidenceSummaryRef}/>}
     {tested.length > 1 && <details className="oh-test-log"><summary>Compare your {tested.length} examples <span aria-hidden="true">+</span></summary><table><caption>These answers come from the three hand-written rules.</caption><thead><tr><th>Example</th>{RULES.map(rule => <th key={rule.id}>{rule.letter}</th>)}</tr></thead><tbody>{tested.map(key => <tr key={key}><th scope="row">{HOME_EXAMPLES[key].label}</th>{RULES.map(rule => <td key={rule.id}>{shapeMark(homeRuleChoice(rule.id, key[0] === '1', key[1] === '1'))}<span className="ob-sr-only">{homeRuleChoice(rule.id, key[0] === '1', key[1] === '1')}</span></td>)}</tr>)}</tbody></table></details>}
     {!draft && cumulative.identified === 3 && <details className="oh-transfer" open={transferOpen} onToggle={event => setTransferOpen(event.currentTarget.open)}>
       <summary><span><small>You separated the three rules</small><strong>Can you spot the shortcut somewhere new?</strong></span><span aria-hidden="true">+</span></summary>
@@ -142,8 +186,8 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
       </div>
     </details>}
     {!draft && touched && <a className="oh-continue" href={nextHref}>Train a real network; test its shortcut <span aria-hidden="true">→</span></a>}
-    <p className="oh-toy-caption">Three simple rules, not a trained model.</p>
+    <p className="oh-toy-caption">Same answer ≠ same rule. A new example can reveal the difference.</p>
     <div className="oh-rule-disclosure"><button aria-expanded={showRules} onClick={() => setShowRules(value => !value)}>{showRules ? 'Hide' : 'Reveal'} the three rules <span aria-hidden="true">{showRules ? '−' : '+'}</span></button>{(touched || draft) && <button className="oh-reset" onClick={reset} aria-label="Reset the same-answer experiment">Start again ↺</button>}</div>
-    {showRules && <div className="oh-rules"><ul>{RULES.map(rule => <li key={rule.id}><span style={{ color: rule.color }}>{rule.letter}</span><strong>{rule.label}</strong><span>{homeRuleChoice(rule.id, places, colors) === 'star' ? 'Star ✓' : 'Circle'}</span></li>)}</ul><p>Three hand-written rules, all successful on the first example. This illustrates why a good score alone doesn’t tell you which rule a system uses. It isn’t a trained AI or a risk estimate.</p>{!touched && <a href={nextHref}>Train a real tiny network, then test its shortcut →</a>}</div>}
+    {showRules && <div className="oh-rules"><ul>{RULES.map(rule => <li key={rule.id}><span style={{ color: rule.color }}>{rule.letter}</span><strong>{rule.label}</strong>{!draft && <span>{homeRuleChoice(rule.id, places, colors) === 'star' ? 'Star ✓' : 'Circle'}</span>}</li>)}</ul><p>Three hand-written rules, all successful on the first example. This illustrates why a good score alone doesn’t tell you which rule a system uses. It isn’t a trained AI or a risk estimate.</p>{!touched && <a href={nextHref}>Train a real tiny network, then test its shortcut →</a>}</div>}
   </div>;
 }
