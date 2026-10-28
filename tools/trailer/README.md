@@ -1,0 +1,77 @@
+# The trailer
+
+A 1:58 trailer for the whole musical, cut from the released music videos. It's built in code, like the films: one edit file drives both cuts (16:9 and 9:16), the mix, the title cards and the homepage's media.
+
+There are no characters in it (no June or Felix, no people). Every sung line plays over its own film at the same moment, so the burned-in read-along lyric is always in sync with what you hear.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `edit.json` | The edit: songs, every shot in order, the title cards (all on-screen words), and the sound-design cues |
+| `build.py` | Builds the mix and both picture cuts from `edit.json` |
+| `cards.html` + `cards.ts` | The title cards and song tags, drawn in canvas and rendered to ProRes 4444 with alpha |
+| `sfx.py` | Makes the ElevenLabs sound kit (braams, impacts, risers, swells, tape stop) from its prompts |
+| `loop.json` | The homepage's silent hero loop, a second, silent edit |
+| `previews.json` + `previews.py` | The programme tiles: one seamless 3 to 5 s loop per song |
+| `package.sh` | Packages everything for the films site: HLS, fallbacks, posters, loop and tiles |
+| `audit.py` | Checks a mix without ears: loudness curve, spectrogram with the cuts marked, and clicks at boundaries |
+| `listen.py` | A second pair of ears: an audio model reviews the mix against the edit list |
+| `serve.py` | Serves `out/trailer/site` with CORS and range requests for local testing |
+
+All outputs go to `out/trailer/`, which is gitignored and regenerable. The ElevenLabs kit is `out/trailer/sfx/`; `sfx.py` only makes the files that are missing, so keep that folder to keep the exact sounds.
+
+## The shape (r1)
+
+| Time | Section | Shots (`id`: song, line) |
+|---|---|---|
+| 0:00 | Cold open | `open-light`, `open-future`, `open-youcan`: No. 01's departures board. "Some things about the future, you can't know. Some things… you can." |
+| 0:13 | Premise | card `c-race` "Right now, they're racing to build a mind smarter than all of us." · `chips`/`begin`/`tunnel`: No. 10 "Two hundred thousand computer chips… Begin." · `grown-talks`/`grown-made`: No. 03 "It talks. We didn't build it, we grew it… We don't know what we made." |
+| 0:34 | The turn to fun | card `c-catchy` "The end of the world has never been this catchy." over No. 05's music box |
+| 0:37 | The range, one hook per song, each with a song tag | `ice`, `andyet`, `gohard`, `hopes`, `quiz`, `alarm`, `sable` |
+| 1:03 | The turn | tape stop, silence, `wont`: No. 10 "Sixteen hours, I could solve it… but I won't" · `hair` No. 14 · `topone` No. 17 · `firsttry` No. 13 · `shipmind` No. 08 "Not made of wood, but made of thought: a mind smarter than you and me" |
+| 1:23 | Climax | `shut` No. 18 "Not a pause, not a promise… Shut it down!" · `lasthope`/`wherelife` No. 19 "But we will not put our last hope in doing nothing." → "Where there's life, there's hope!" |
+| 1:39 | Title | `board`: No. 01's marquee spells the title as it's sung · card `c-title` · `coda`: "But nobody's built it yet… We can still decide." |
+| 1:52 | End card | `c-end`, with No. 19's last "And win." under it |
+
+The exact times are in `out/trailer/trailer-timeline.json` after a build.
+
+## Recipes
+
+- **Change any on-screen words** (cards, tags, end card): edit the card in `edit.json` › `cards`, then re-render the cards and rebuild. The 9:16 layout of a card is its `portrait` block.
+- **Swap a hook**: change the shot's `src` and `line` (the lyric text exactly as in `songs/NN-*/timing.json`, and `n` for which occurrence). `pre`/`post` set the picture and audio around the sung words. In-points are keyed to lyric text, not timestamps, except where a shot is pinned to a film's own cut (`in` + `lead`).
+- **A sliver of the next/previous film shot shows at a cut**: set `trimHead`/`trimTail` (seconds) on that shot. The picture moves to the film's own cut, and the audio keeps its pre-roll as a crossfaded J-cut.
+- **A shot is too loud or quiet**: change its `lufs` (each shot's audio is normalised to it; the master then applies one gain to −14 LUFS). The shape of the trailer lives in these numbers.
+- **Add or move a sound effect**: add or move an entry in `audio` with `at` set to a shot id and an `offset` in seconds. Run `python3 tools/trailer/sfx.py` to add new sounds to the kit (prompts in `sfx.py`).
+- **Change a song tag's position** (when it collides with a film's lyrics): set the tag card's `pos` to `tl` (top left) or `bl` (bottom left).
+
+## Commands
+
+```bash
+npx tsx tools/trailer/cards.ts                                   # render every card, both aspects (or --only id,id --aspect landscape)
+npx tsx tools/trailer/cards.ts --still c-title:2.5               # a quick still to out/trailer/stills/
+~/.venvs/iabied-align/bin/python tools/trailer/build.py --audio-only --name v9   # the mix alone (fast)
+~/.venvs/iabied-align/bin/python -I tools/trailer/audit.py v9    # loudness/spectrogram/clicks -> out/trailer/look/v9-audit.png
+python3 tools/trailer/listen.py v9                               # an audio model's review of the mix
+~/.venvs/iabied-align/bin/python tools/trailer/build.py --draft --aspect landscape --name v9   # a quick picture cut
+~/.venvs/iabied-align/bin/python tools/trailer/build.py --name trailer                         # the masters, both aspects
+bash tools/trailer/package.sh                                    # HLS, fallbacks, posters, loop, tiles -> out/trailer/site/<rev>/
+```
+
+## Release
+
+The homepage reads its media from `https://iabied-films.pages.dev/trailer/<rev>/` (`src/site/home/media.ts`, `TRAILER_REV`).
+
+1. Bump `rev` in `edit.json` and `TRAILER_REV` for a new version, so old caches never mix with new files.
+2. Run `package.sh`.
+3. Copy `out/trailer/site/<rev>` to `out/films-site/trailer/<rev>`.
+4. Count the files against Cloudflare's 20,000 cap (docs/13-handoff.md › "Cloudflare caps").
+5. Deploy the films site, then the site.
+
+To test locally before the films deploy, start the `trailer-media` preview server (`serve.py`, port 8790) and run Vite with `VITE_TRAILER_BASE=http://127.0.0.1:8790/r1`.
+
+## Rules it follows
+
+- **No people.** No June or Felix, and no characters. The few exceptions are faceless: the stadium's card-stunt crowd in No. 18 and the tiny neon stick figures on No. 17's ladder.
+- **Lyrics in sync.** Every sung line plays over its own film at the same moment, so the read-along lyric is always right.
+- **Sound kit.** The sound effects are generated with ElevenLabs (`sfx.py`). The score beds it can also generate aren't used in r1; the songs are the score.

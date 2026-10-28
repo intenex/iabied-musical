@@ -1,0 +1,145 @@
+{
+ "rev": "r1",
+ "silent": true,
+ "songs": {
+  "easy": {
+   "n": 1,
+   "id": "easy-call"
+  },
+  "andyet": {
+   "n": 2,
+   "id": "and-yet"
+  },
+  "grown": {
+   "n": 3,
+   "id": "grown-not-crafted"
+  },
+  "gohard": {
+   "n": 4,
+   "id": "go-hard"
+  },
+  "ice": {
+   "n": 5,
+   "id": "ice-cream"
+  },
+  "nest": {
+   "n": 6,
+   "id": "correct-nest"
+  },
+  "hopes": {
+   "n": 7,
+   "id": "hopes-and-copes"
+  },
+  "stick": {
+   "n": 8,
+   "id": "point-a-stick"
+  },
+  "quiz": {
+   "n": 9,
+   "id": "could-a-superintelligence-do-that"
+  },
+  "sixteen": {
+   "n": 10,
+   "id": "sixteen-hours"
+  },
+  "sable": {
+   "n": 11,
+   "id": "sable-mini"
+  },
+  "world": {
+   "n": 12,
+   "id": "the-world-doesnt-end-when-you-die"
+  },
+  "first": {
+   "n": 13,
+   "id": "first-try"
+  },
+  "pc": {
+   "n": 14,
+   "id": "prompt-critical"
+  },
+  "gold": {
+   "n": 15,
+   "id": "lead-into-gold"
+  },
+  "alarm": {
+   "n": 16,
+   "id": "i-dont-want-to-be-alarmist"
+  },
+  "ladder": {
+   "n": 17,
+   "id": "ladder-in-the-dark"
+  },
+  "shut": {
+   "n": 18,
+   "id": "shut-it-down"
+  },
+  "life": {
+   "n": 19,
+   "id": "where-theres-life"
+  }
+ },
+ "cards": [],
+ "shots": [
+  {
+   "id": "l-tunnel",
+   "src": "sixteen",
+   "in": 37.2,
+   "dur": 3.0
+  },
+  {
+   "id": "l-earth",
+   "src": "easy",
+   "in": 62.6,
+   "dur": 3.0
+  },
+  {
+   "id": "l-core",
+   "src": "pc",
+   "in": 179.5,
+   "dur": 3.0
+  },
+  {
+   "id": "l-freezer",
+   "src": "ice",
+   "in": 147.3,
+   "dur": 3.0
+  },
+  {
+   "id": "l-galleon",
+   "src": "stick",
+   "in": 31.3,
+   "dur": 2.1
+  },
+  {
+   "id": "l-eye",
+   "src": "grown",
+   "in": 53.8,
+   "dur": 3.0
+  },
+  {
+   "id": "l-hard",
+   "src": "gohard",
+   "in": 28.3,
+   "dur": 3.0
+  },
+  {
+   "id": "l-probes",
+   "src": "world",
+   "in": 220.6,
+   "dur": 3.0
+  },
+  {
+   "id": "l-sunrise",
+   "src": "life",
+   "in": 241.7,
+   "dur": 2.8
+  },
+  {
+   "id": "l-ribbons",
+   "src": "sixteen",
+   "in": 77.6,
+   "dur": 3.0
+  }
+ ]
+}

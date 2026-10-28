@@ -1,0 +1,81 @@
+{
+ "easy-call": {
+  "in": 173.8,
+  "dur": 4.5,
+  "size": "1280x720"
+ },
+ "and-yet": {
+  "in": 116.7,
+  "dur": 4.0
+ },
+ "grown-not-crafted": {
+  "in": 53.7,
+  "dur": 4.0,
+  "posterAt": 2.2
+ },
+ "go-hard": {
+  "in": 28.2,
+  "dur": 4.3
+ },
+ "ice-cream": {
+  "in": 147.2,
+  "dur": 3.9
+ },
+ "correct-nest": {
+  "in": 49.7,
+  "dur": 4.8
+ },
+ "hopes-and-copes": {
+  "in": 129.0,
+  "dur": 4.4
+ },
+ "point-a-stick": {
+  "in": 162.6,
+  "dur": 5.2
+ },
+ "could-a-superintelligence-do-that": {
+  "in": 138.9,
+  "dur": 4.8
+ },
+ "sixteen-hours": {
+  "in": 37.1,
+  "dur": 4.4
+ },
+ "sable-mini": {
+  "in": 76.8,
+  "dur": 3.4
+ },
+ "the-world-doesnt-end-when-you-die": {
+  "in": 220.5,
+  "dur": 3.9
+ },
+ "first-try": {
+  "in": 144.2,
+  "dur": 5.1
+ },
+ "prompt-critical": {
+  "in": 93.0,
+  "dur": 3.9
+ },
+ "lead-into-gold": {
+  "in": 218.0,
+  "dur": 2.45
+ },
+ "i-dont-want-to-be-alarmist": {
+  "in": 204.9,
+  "dur": 2.55
+ },
+ "ladder-in-the-dark": {
+  "in": 9.0,
+  "dur": 2.95
+ },
+ "shut-it-down": {
+  "in": 15.5,
+  "dur": 4.6
+ },
+ "where-theres-life": {
+  "in": 244.7,
+  "dur": 3.95,
+  "size": "1280x720"
+ }
+}

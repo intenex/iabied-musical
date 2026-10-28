@@ -1,0 +1,310 @@
+<!doctype html>
+<!--
+  Trailer title cards, drawn in canvas 2D so every frame is deterministic.
+  tools/trailer/cards.ts loads this page and calls window.frame(spec, t) per frame.
+  Card kinds: stage (statement under a hazy spotlight), slam (one punchy word block),
+  title (the sung title lockup), tag (song lower third, transparent), end (final lockup).
+  The words themselves live in tools/trailer/edit.json, not here.
+-->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Fraunces'; src: url(../../public/fonts/Fraunces-normal.woff2) format('woff2'); font-weight: 100 900; }
+  @font-face { font-family: 'Fraunces'; src: url(../../public/fonts/Fraunces-italic.woff2) format('woff2'); font-weight: 100 900; font-style: italic; }
+  @font-face { font-family: 'Martian Mono'; src: url(../../public/fonts/MartianMono-normal.woff2) format('woff2'); font-weight: 100 800; }
+  @font-face { font-family: 'Big Shoulders Display'; src: url(../../public/fonts/BigShouldersDisplay-normal.woff2) format('woff2'); font-weight: 100 900; }
+  html, body { margin: 0; background: transparent; }
+  canvas { display: block; }
+</style></head>
+<body><canvas id="c"></canvas>
+<script>
+const C = document.getElementById('c');
+const X = C.getContext('2d');
+const BONE = [236, 230, 216], BLUE = [61, 123, 255], HOT = [207, 224, 255], DAWN = [255, 179, 92], RED = [255, 59, 47];
+const NAMED = { BONE, BLUE, HOT, DAWN, RED, WHITE: [250, 248, 242] };
+const col = (c, d) => c == null ? d : Array.isArray(c) ? c : NAMED[c] ?? d;
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x); };
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// one offscreen layer reused for masks
+const L = document.createElement('canvas'), LX = L.getContext('2d');
+const G = document.createElement('canvas'), GX = G.getContext('2d');
+
+let W = 1920, H = 1080, U = 1; // U = unit: 1 at 1080 short side
+function size(w, h) {
+  if (C.width !== w || C.height !== h) { C.width = L.width = G.width = w; C.height = L.height = G.height = h; }
+  W = w; H = h; U = Math.min(w, h) / 1080;
+}
+
+// ---------- the stage: black, a haze cone from above, drifting motes, grain
+function stage(spec, t, light = 1) {
+  X.fillStyle = '#030406'; X.fillRect(0, 0, W, H);
+  if (light <= 0.001) { grain(t, 0.05); return; }
+  const cx = W * (spec.lightX ?? 0.5) + Math.sin(t * 0.21) * 12 * U, top = -H * 0.18, by = H * 0.62;
+  const spread = (W > H ? 0.36 : 0.62) * W;
+  // cone
+  X.save(); X.globalCompositeOperation = 'lighter';
+  const cone = X.createLinearGradient(0, top, 0, H);
+  const warm = spec.tint === 'blue' ? HOT : spec.tint === 'dawn' ? DAWN : [255, 236, 210];
+  cone.addColorStop(0, rgba(warm, 0.20 * light)); cone.addColorStop(0.55, rgba(warm, 0.07 * light)); cone.addColorStop(1, rgba(warm, 0));
+  X.fillStyle = cone; X.beginPath();
+  X.moveTo(cx - 40 * U, top); X.lineTo(cx + 40 * U, top); X.lineTo(cx + spread, H * 1.05); X.lineTo(cx - spread, H * 1.05); X.closePath();
+  X.filter = `blur(${40 * U}px)`; X.fill(); X.filter = 'none';
+  // pool of light on the "floor" behind the words
+  const pool = X.createRadialGradient(cx, by, 0, cx, by, spread * 0.9);
+  pool.addColorStop(0, rgba(warm, 0.10 * light)); pool.addColorStop(1, rgba(warm, 0));
+  X.fillStyle = pool; X.fillRect(0, 0, W, H);
+  // haze: slow soft blobs
+  const r = rng(spec.seed ?? 7);
+  for (let i = 0; i < 9; i++) {
+    const px = cx + (r() - 0.5) * spread * 1.2 + Math.sin(t * 0.13 + i) * 40 * U, py = H * (0.15 + r() * 0.7) - t * 6 * U * (0.5 + r());
+    const rad = (180 + r() * 260) * U, g = X.createRadialGradient(px, py, 0, px, py, rad);
+    g.addColorStop(0, rgba(warm, 0.025 * light)); g.addColorStop(1, rgba(warm, 0));
+    X.fillStyle = g; X.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  }
+  // motes in the beam
+  const m = rng((spec.seed ?? 7) + 99);
+  for (let i = 0; i < 70; i++) {
+    const depth = 0.4 + m() * 0.6;
+    const x0 = cx + (m() - 0.5) * spread * 1.4, y0 = m() * H;
+    const x = x0 + Math.sin(t * (0.3 + m() * 0.4) + i) * 18 * U, y = ((y0 - t * (8 + m() * 14) * U) % H + H) % H;
+    const inBeam = clamp(1 - Math.abs(x - cx) / (spread * (0.25 + 0.75 * y / H)));
+    const a = inBeam * depth * 0.55 * light * (0.6 + 0.4 * Math.sin(t * 2 + i * 3));
+    if (a < 0.01) continue;
+    X.fillStyle = rgba(warm, a); X.beginPath(); X.arc(x, y, (0.7 + depth * 1.6) * U, 0, Math.PI * 2); X.fill();
+  }
+  X.restore();
+  vignette(0.85);
+  grain(t, 0.045);
+}
+function vignette(a) {
+  const g = X.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.62);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`);
+  X.fillStyle = g; X.fillRect(0, 0, W, H);
+}
+// film grain: a small noise tile, re-seeded per frame, scaled up
+const NT = document.createElement('canvas'); NT.width = NT.height = 256; const NX = NT.getContext('2d');
+function grain(t, a) {
+  const r = rng(Math.floor(t * 30) * 7919 + 13), img = NX.createImageData(256, 256);
+  for (let i = 0; i < img.data.length; i += 4) { const v = r() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  NX.putImageData(img, 0, 0);
+  X.save(); X.globalAlpha = a; X.globalCompositeOperation = 'overlay';
+  for (let y = 0; y < H; y += 512) for (let x = 0; x < W; x += 512) X.drawImage(NT, x, y, 512, 512);
+  X.restore();
+}
+
+// ---------- type
+function font(f) {
+  const fam = f.family === 'display' ? "'Big Shoulders Display'" : f.family === 'mono' ? "'Martian Mono'" : "'Fraunces'";
+  return `${f.italic ? 'italic ' : ''}${f.weight ?? 400} ${f.size * U}px ${fam}`;
+}
+// Draw one line of text with optional per-letter tracking animation, a lit fill and glow.
+// opts: x,y (center), font, track (em), alpha, blur, sweep (0..1 position of a highlight band or null), color, glow
+function line(text, o) {
+  X.save();
+  const f = font(o.font);
+  for (const ctx of [X, LX, GX]) { ctx.font = f; ctx.letterSpacing = `${(o.track ?? 0) * o.font.size * U}px`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
+  const w = X.measureText(text).width, asc = o.font.size * U;
+  // mask layer: the letters, filled with a lit gradient
+  LX.clearRect(0, 0, W, H);
+  LX.fillStyle = '#fff'; LX.fillText(text, o.x, o.y);
+  LX.globalCompositeOperation = 'source-in';
+  const base = o.color ?? BONE;
+  const g = LX.createLinearGradient(0, o.y - asc * 0.6, 0, o.y + asc * 0.6);
+  g.addColorStop(0, rgba(base.map(v => Math.min(255, v + 18)), 1)); g.addColorStop(0.55, rgba(base, 1)); g.addColorStop(1, rgba(base.map(v => v * 0.72), 1));
+  LX.fillStyle = g; LX.fillRect(0, 0, W, H);
+  if (o.sweep != null) {
+    const sx = o.x - w / 2 - w * 0.3 + o.sweep * w * 1.6, band = Math.max(80 * U, w * 0.18);
+    const s = LX.createLinearGradient(sx - band, 0, sx + band, 0);
+    const hc = o.sweepColor ?? [255, 250, 238];
+    s.addColorStop(0, rgba(hc, 0)); s.addColorStop(0.5, rgba(hc, 0.95)); s.addColorStop(1, rgba(hc, 0));
+    LX.globalCompositeOperation = 'source-atop'; LX.fillStyle = s; LX.fillRect(0, 0, W, H);
+  }
+  LX.globalCompositeOperation = 'source-over';
+  // glow
+  const a = o.alpha ?? 1;
+  if (o.glow) {
+    X.globalCompositeOperation = 'lighter'; X.globalAlpha = a * o.glow;
+    X.filter = `blur(${(o.glowR ?? 18) * U}px)`; X.drawImage(L, 0, 0);
+    X.filter = `blur(${(o.glowR ?? 18) * 3 * U}px)`; X.globalAlpha = a * o.glow * 0.6; X.drawImage(L, 0, 0);
+    X.filter = 'none'; X.globalCompositeOperation = 'source-over';
+  }
+  // drop shadow for separation over footage
+  if (o.shadow) { X.globalAlpha = a * o.shadow; X.filter = `blur(${10 * U}px)`; X.globalCompositeOperation = 'source-over'; X.drawImage(L, 0, 4 * U); X.filter = 'none'; }
+  X.globalAlpha = a; if (o.blur) X.filter = `blur(${o.blur * U}px)`;
+  X.drawImage(L, 0, 0); X.filter = 'none';
+  X.restore();
+  return w;
+}
+// an anamorphic flare streak through (x,y)
+function flare(x, y, a, color = HOT, len = 1) {
+  if (a <= 0.003) return;
+  X.save(); X.globalCompositeOperation = 'lighter';
+  const L1 = W * 0.55 * len;
+  const g = X.createLinearGradient(x - L1, 0, x + L1, 0);
+  g.addColorStop(0, rgba(color, 0)); g.addColorStop(0.5, rgba(color, 0.9 * a)); g.addColorStop(1, rgba(color, 0));
+  X.fillStyle = g; X.filter = `blur(${2 * U}px)`; X.fillRect(x - L1, y - 1.5 * U, L1 * 2, 3 * U);
+  X.filter = `blur(${14 * U}px)`; X.globalAlpha = 0.6; X.fillRect(x - L1 * 0.7, y - 10 * U, L1 * 1.4, 20 * U);
+  X.filter = 'none'; X.globalAlpha = 1;
+  const c = X.createRadialGradient(x, y, 0, x, y, 90 * U);
+  c.addColorStop(0, rgba([255, 255, 255], 0.8 * a)); c.addColorStop(0.2, rgba(color, 0.35 * a)); c.addColorStop(1, rgba(color, 0));
+  X.fillStyle = c; X.fillRect(x - 90 * U, y - 90 * U, 180 * U, 180 * U);
+  X.restore();
+}
+
+// ---------- card kinds
+const KINDS = {
+  // spec: lines:[{text, at?, font?:{family,size,weight,italic}, track?, color?}], dur, out:'fade'|'cut', tint
+  stage(spec, t) {
+    const lightIn = spec.lightOn != null ? smooth(spec.lightOn, spec.lightOn + 0.12, t) : smooth(0, 0.6, t);
+    const fadeOut = spec.out === 'cut' ? 1 : 1 - smooth(spec.dur - 0.4, spec.dur, t);
+    stage(spec, t, lightIn * fadeOut);
+    const push = 1 + 0.035 * (t / spec.dur);
+    X.save(); X.translate(W / 2, H / 2); X.scale(push, push); X.translate(-W / 2, -H / 2);
+    const n = spec.lines.length, gap = spec.gap ?? 1.35;
+    const sizes = spec.lines.map(l => (l.font?.size ?? spec.size ?? 62) * U * gap);
+    let y = H * (spec.y ?? 0.5) - sizes.reduce((a, b) => a + b, 0) / 2 + sizes[0] / 2;
+    spec.lines.forEach((l, i) => {
+      const at = l.at ?? 0, k = easeOut((t - at) / 0.9);
+      const fnt = { family: 'serif', weight: 300, size: spec.size ?? 62, ...(spec.font || {}), ...(l.font || {}) };
+      const track = (l.track ?? spec.track ?? 0.2) + (1 - k) * 0.12;
+      if (t >= at) line(l.text, {
+        x: W / 2, y, font: fnt, track, alpha: k * fadeOut, blur: (1 - k) * 10, color: col(l.color, BONE),
+        sweep: l.sweep === false ? null : clamp((t - at - 0.15) / 1.6) * 1.1, glow: 0.22, glowR: 16,
+      });
+      y += (sizes[i] + (sizes[i + 1] ?? 0)) / 2;
+    });
+    X.restore();
+  },
+  // spec: lines:[{text}], dur, size, flash
+  slam(spec, t) {
+    stage({ ...spec, tint: spec.tint ?? 'blue' }, t, 0.6);
+    const k = easeOut(t / 0.16), s = 1.14 - 0.14 * k + 0.02 * (t / spec.dur);
+    const flash = (spec.flash ?? 0.22) * (1 - smooth(0, 0.12, t));
+    X.save(); X.translate(W / 2, H / 2); X.scale(s, s); X.translate(-W / 2, -H / 2);
+    const sz = spec.size ?? 210, n = spec.lines.length, lh = sz * U * 0.92;
+    let y = H / 2 - (n - 1) * lh / 2;
+    for (const l of spec.lines) {
+      const fnt = { family: 'display', weight: l.weight ?? 800, size: l.size ?? sz };
+      const ab = (1 - k) * 10 * U; // chromatic split while it lands
+      if (ab > 0.3) {
+        X.save(); X.globalCompositeOperation = 'lighter';
+        line(l.text, { x: W / 2 - ab, y, font: fnt, track: 0.02, color: [255, 40, 40], alpha: 0.5 });
+        line(l.text, { x: W / 2 + ab, y, font: fnt, track: 0.02, color: [40, 90, 255], alpha: 0.5 });
+        X.restore();
+      }
+      line(l.text, { x: W / 2, y, font: fnt, track: 0.02, color: col(l.color, [246, 244, 238]), glow: 0.35, glowR: 22, sweep: clamp(t / 0.9) });
+      y += lh;
+    }
+    X.restore();
+    if (flash > 0) { X.fillStyle = `rgba(255,255,255,${flash})`; X.fillRect(0, 0, W, H); }
+  },
+  // the sung title: words land at their sung times. spec.words:[{text,at,row}], rows:[{size,weight,track,color}]
+  title(spec, t) {
+    const on = spec.lightOn ?? 0;
+    stage({ ...spec, tint: 'blue' }, t, smooth(on, on + 0.1, t) * (spec.out === 'cut' ? 1 : 1 - smooth(spec.dur - 0.5, spec.dur, t)));
+    const fadeOut = spec.out === 'cut' ? 1 : 1 - smooth(spec.dur - 0.5, spec.dur, t);
+    const push = 1 + 0.03 * (t / spec.dur);
+    X.save(); X.translate(W / 2, H / 2); X.scale(push, push); X.translate(-W / 2, -H / 2);
+    const rows = spec.rows, portrait = H > W;
+    const lay = portrait ? spec.portraitRows ?? null : null;
+    // group words per row, measure, place left to right
+    const rowsY = (lay ?? rows).map(r => r.y);
+    const byRow = {};
+    spec.words.forEach(w => { const r = portrait && w.prow != null ? w.prow : w.row; (byRow[r] = byRow[r] || []).push(w); });
+    for (const [ri, ws] of Object.entries(byRow)) {
+      const r = (lay ?? rows)[ri];
+      const fnt = { family: r.family ?? 'serif', weight: r.weight ?? 500, size: r.size, italic: r.italic };
+      X.font = font(fnt); X.letterSpacing = `${(r.track ?? 0.06) * r.size * U}px`;
+      const space = X.measureText(' ').width;
+      const widths = ws.map(w => X.measureText(w.text).width);
+      const total = widths.reduce((a, b) => a + b, 0) + space * (ws.length - 1);
+      let x = W / 2 - total / 2;
+      ws.forEach((w, i) => {
+        const k = easeOut((t - w.at) / 0.22);
+        if (t >= w.at) {
+          const cx = x + widths[i] / 2, y = H * r.y;
+          X.save(); const s = 1 + (1 - k) * 0.18; X.translate(cx, y); X.scale(s, s); X.translate(-cx, -y);
+          line(w.text, { x: cx, y, font: fnt, track: r.track ?? 0.06, alpha: k * fadeOut, blur: (1 - k) * 14, color: col(r.color, BONE),
+            glow: (r.glow ?? 0.3) + 0.9 * (1 - smooth(w.at, w.at + 0.7, t)), glowR: 20, sweep: clamp((t - w.at) / 1.2), sweepColor: col(r.sweepColor) });
+          X.restore();
+          if (w.flare) flare(cx, y, (1 - smooth(w.at, w.at + 0.9, t)) * fadeOut, HOT, 1);
+        }
+        x += widths[i] + space;
+      });
+    }
+    // sub line (THE MUSICAL), rule
+    if (spec.sub && t >= spec.sub.at) {
+      const k = easeOut((t - spec.sub.at) / 0.8), sy = H * ((lay && spec.sub.py) || spec.sub.y);
+      X.save(); X.globalAlpha = k * fadeOut; X.strokeStyle = rgba(BONE, 0.5); X.lineWidth = 1.2 * U;
+      const half = (portrait ? 0.3 : 0.16) * W * k;
+      X.beginPath(); X.moveTo(W / 2 - half, sy - 46 * U); X.lineTo(W / 2 + half, sy - 46 * U); X.stroke(); X.restore();
+      line(spec.sub.text, { x: W / 2, y: sy, font: { family: 'mono', weight: 400, size: spec.sub.size ?? 30 }, track: 0.5 + (1 - k) * 0.3, alpha: k * fadeOut, color: BONE, glow: 0.2 });
+    }
+    X.restore();
+  },
+  // song tag over footage, top left, clear of each film's burned-in lyrics (transparent):
+  // spec.no, spec.title, spec.genre, dur
+  tag(spec, t) {
+    X.clearRect(0, 0, W, H);
+    const k = easeOut(t / 0.45), out = 1 - smooth(spec.dur - 0.3, spec.dur, t), a = k * out;
+    const portrait = H > W;
+    // pos: 'tl' top left, or 'bl' bottom left above the film's lyric line (set per song in edit.json)
+    const bottom = spec.pos === 'bl';
+    const x0 = portrait ? W * 0.075 : W * 0.045;
+    const y0 = bottom ? (portrait ? H * 0.70 : H * 0.73) : (portrait ? H * 0.085 : H * 0.13);
+    const sg = bottom ? X.createRadialGradient(x0 + 160 * U, y0 + 24 * U, 0, x0 + 160 * U, y0 + 24 * U, 380 * U)
+                      : X.createLinearGradient(0, 0, 0, y0 + 110 * U);
+    if (bottom) { sg.addColorStop(0, `rgba(0,0,0,${0.45 * a})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = sg; X.fillRect(0, y0 - 360 * U, W, 760 * U); }
+    else { sg.addColorStop(0, `rgba(0,0,0,${0.5 * a})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = sg; X.fillRect(0, 0, W, y0 + 110 * U); }
+    X.save(); X.globalAlpha = a;
+    X.fillStyle = rgba(BLUE, 1); X.shadowColor = rgba(BLUE, 1); X.shadowBlur = 14 * U;
+    X.beginPath(); X.arc(x0 + 5 * U, y0, 4.5 * U, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
+    X.strokeStyle = rgba(BONE, 0.55); X.lineWidth = 1.2 * U;
+    X.beginPath(); X.moveTo(x0 + 16 * U, y0); X.lineTo(x0 + 16 * U + 34 * U * k, y0); X.stroke();
+    X.restore();
+    X.save();
+    X.textAlign = 'left'; X.textBaseline = 'middle';
+    X.globalAlpha = a; X.font = font({ family: 'mono', weight: 400, size: 16 }); X.letterSpacing = `${0.22 * 16 * U}px`;
+    X.shadowColor = 'rgba(0,0,0,0.7)'; X.shadowBlur = 10 * U;
+    X.fillStyle = rgba(BONE, 0.88); X.fillText(`NO. ${String(spec.no).padStart(2, '0')}  ${spec.genre.toUpperCase()}`, x0 + 60 * U, y0);
+    X.font = font({ family: 'serif', weight: 400, size: portrait ? 56 : 52, italic: true }); X.letterSpacing = '0px';
+    X.shadowColor = 'rgba(0,0,0,0.7)'; X.shadowBlur = 18 * U; X.fillStyle = rgba([250, 247, 240], 1);
+    X.fillText(spec.title, x0 - 2 * U + (1 - k) * 14 * U, y0 + 48 * U);
+    X.restore();
+  },
+  // final lockup + call to action
+  end(spec, t) {
+    stage({ ...spec, tint: 'blue' }, t, 1 - smooth(spec.dur - 0.6, spec.dur, t));
+    const fade = 1 - smooth(spec.dur - 0.6, spec.dur, t), portrait = H > W;
+    const k = (d) => easeOut((t - d) / 0.8) * fade;
+    const t1 = portrait ? ['IF ANYONE', 'BUILDS IT,', 'EVERYONE DIES'] : ['IF ANYONE BUILDS IT,', 'EVERYONE DIES'];
+    const y0 = portrait ? 0.30 : 0.33;
+    t1.forEach((s, i) => {
+      const big = s === 'EVERYONE DIES';
+      line(s, { x: W / 2, y: H * (y0 + i * (portrait ? 0.075 : 0.13)), font: { family: 'serif', weight: big ? 600 : 400, size: big ? (portrait ? 104 : 128) : (portrait ? 84 : 84) }, track: big ? 0.04 : 0.08, alpha: k(0), color: big ? [250, 248, 242] : BONE, glow: 0.3, sweep: clamp(t / 2.2) });
+    });
+    const sy = H * (portrait ? 0.30 + t1.length * 0.075 + 0.02 : 0.58);
+    line('THE MUSICAL', { x: W / 2, y: sy, font: { family: 'mono', weight: 400, size: portrait ? 30 : 30 }, track: 0.6, alpha: k(0.1), glow: 0.2 });
+    (spec.lines || []).forEach((l, i) => {
+      line(l.text, { x: W / 2, y: H * l.y, font: { family: l.family ?? 'serif', weight: l.weight ?? 400, size: l.size, italic: l.italic }, track: l.track ?? 0.04, alpha: k(l.at ?? 0.4), color: col(l.color, BONE), glow: l.glow ?? 0.15 });
+    });
+  },
+};
+
+window.frame = (spec, t) => {
+  size(spec.w, spec.h);
+  X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; X.filter = 'none';
+  KINDS[spec.kind](spec, t);
+  return C.toDataURL('image/png');
+};
+window.ready = (async () => {
+  await Promise.all([
+    document.fonts.load("300 60px 'Fraunces'"), document.fonts.load("600 60px 'Fraunces'"), document.fonts.load("italic 400 60px 'Fraunces'"),
+    document.fonts.load("400 20px 'Martian Mono'"), document.fonts.load("800 60px 'Big Shoulders Display'"),
+  ]);
+  return true;
+})();
+</script></body></html>

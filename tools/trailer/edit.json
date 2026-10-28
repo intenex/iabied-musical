@@ -1,0 +1,969 @@
+{
+ "cards": [
+  {
+   "id": "c-race",
+   "kind": "stage",
+   "dur": 3.4,
+   "size": 58,
+   "lines": [
+    {
+     "text": "RIGHT NOW, THEY\u2019RE RACING TO BUILD"
+    },
+    {
+     "text": "a mind smarter than all of us.",
+     "at": 0.75,
+     "font": {
+      "italic": true,
+      "weight": 400,
+      "size": 70
+     },
+     "track": 0.0,
+     "color": "WHITE"
+    }
+   ],
+   "portrait": {
+    "size": 46,
+    "lines": [
+     {
+      "text": "RIGHT NOW,"
+     },
+     {
+      "text": "THEY\u2019RE RACING TO BUILD"
+     },
+     {
+      "text": "a mind smarter",
+      "at": 0.75,
+      "font": {
+       "italic": true,
+       "weight": 400,
+       "size": 74
+      },
+      "track": 0.0,
+      "color": "WHITE"
+     },
+     {
+      "text": "than all of us.",
+      "at": 0.75,
+      "font": {
+       "italic": true,
+       "weight": 400,
+       "size": 74
+      },
+      "track": 0.0,
+      "color": "WHITE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c-catchy",
+   "kind": "stage",
+   "dur": 3.0,
+   "size": 64,
+   "tint": "dawn",
+   "lines": [
+    {
+     "text": "THE END OF THE WORLD"
+    },
+    {
+     "text": "has never been this catchy.",
+     "at": 0.7,
+     "font": {
+      "italic": true,
+      "weight": 400,
+      "size": 74
+     },
+     "track": 0.0,
+     "color": "DAWN"
+    }
+   ],
+   "portrait": {
+    "size": 52,
+    "lines": [
+     {
+      "text": "THE END"
+     },
+     {
+      "text": "OF THE WORLD"
+     },
+     {
+      "text": "has never been",
+      "at": 0.7,
+      "font": {
+       "italic": true,
+       "weight": 400,
+       "size": 78
+      },
+      "track": 0.0,
+      "color": "DAWN"
+     },
+     {
+      "text": "this catchy.",
+      "at": 0.7,
+      "font": {
+       "italic": true,
+       "weight": 400,
+       "size": 78
+      },
+      "track": 0.0,
+      "color": "DAWN"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c-title",
+   "kind": "title",
+   "dur": 4.2,
+   "lightOn": 0.0,
+   "out": "cut",
+   "rows": [
+    {
+     "y": 0.4,
+     "size": 92,
+     "weight": 400,
+     "track": 0.08
+    },
+    {
+     "y": 0.545,
+     "size": 156,
+     "weight": 600,
+     "track": 0.03,
+     "color": "WHITE"
+    }
+   ],
+   "portraitRows": [
+    {
+     "y": 0.365,
+     "size": 84,
+     "weight": 400,
+     "track": 0.07
+    },
+    {
+     "y": 0.415,
+     "size": 84,
+     "weight": 400,
+     "track": 0.07
+    },
+    {
+     "y": 0.495,
+     "size": 128,
+     "weight": 600,
+     "track": 0.03,
+     "color": "WHITE"
+    },
+    {
+     "y": 0.565,
+     "size": 128,
+     "weight": 600,
+     "track": 0.03,
+     "color": "WHITE"
+    }
+   ],
+   "words": [
+    {
+     "text": "IF",
+     "at": 0.05,
+     "row": 0,
+     "prow": 0
+    },
+    {
+     "text": "ANYONE",
+     "at": 0.05,
+     "row": 0,
+     "prow": 0
+    },
+    {
+     "text": "BUILDS",
+     "at": 0.05,
+     "row": 0,
+     "prow": 1
+    },
+    {
+     "text": "IT,",
+     "at": 0.05,
+     "row": 0,
+     "prow": 1
+    },
+    {
+     "text": "EVERYONE",
+     "at": 0.12,
+     "row": 1,
+     "prow": 2,
+     "flare": true
+    },
+    {
+     "text": "DIES",
+     "at": 0.12,
+     "row": 1,
+     "prow": 3,
+     "flare": true
+    }
+   ],
+   "sub": {
+    "text": "THE MUSICAL",
+    "at": 0.9,
+    "y": 0.7,
+    "py": 0.655
+   }
+  },
+  {
+   "id": "c-end",
+   "kind": "end",
+   "dur": 7.0,
+   "lines": [
+    {
+     "text": "Nineteen songs. One long night. Free to watch.",
+     "y": 0.72,
+     "size": 40,
+     "italic": true,
+     "at": 0.8,
+     "track": 0.0
+    },
+    {
+     "text": "IABIED-MUSICAL.VERCEL.APP",
+     "y": 0.8,
+     "size": 24,
+     "family": "mono",
+     "at": 1.4,
+     "track": 0.3,
+     "color": "HOT"
+    }
+   ],
+   "portrait": {
+    "lines": [
+     {
+      "text": "Nineteen songs.",
+      "y": 0.66,
+      "size": 52,
+      "italic": true,
+      "at": 0.8,
+      "track": 0.0
+     },
+     {
+      "text": "One long night. Free to watch.",
+      "y": 0.7,
+      "size": 52,
+      "italic": true,
+      "at": 0.8,
+      "track": 0.0
+     },
+     {
+      "text": "IABIED-MUSICAL.VERCEL.APP",
+      "y": 0.78,
+      "size": 28,
+      "family": "mono",
+      "at": 1.4,
+      "track": 0.25,
+      "color": "HOT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tag-sixteen",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 10,
+   "title": "Sixteen Hours",
+   "genre": "Dark synthwave",
+   "pos": "bl"
+  },
+  {
+   "id": "tag-grown",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 3,
+   "title": "Grown, Not Crafted",
+   "genre": "Dark electropop",
+   "pos": "bl"
+  },
+  {
+   "id": "tag-ice",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 5,
+   "title": "Ice Cream",
+   "genre": "Bubblegum Y2K pop",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-andyet",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 2,
+   "title": "And Yet",
+   "genre": "Funk + gospel choir",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-gohard",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 4,
+   "title": "Go Hard",
+   "genre": "Sixties spy-thriller heist",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-hopes",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 7,
+   "title": "Hopes and Copes",
+   "genre": "Victorian patter operetta",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-quiz",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 9,
+   "title": "Could a Superintelligence Do That?",
+   "genre": "Game-show swing",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-sable",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 11,
+   "title": "Sable-Mini",
+   "genre": "Sultry dark R&B",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-alarm",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 16,
+   "title": "I Don\u2019t Want to Be Alarmist",
+   "genre": "1920s ragtime",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-nest",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 6,
+   "title": "Correct Nest",
+   "genre": "Indie folk duet",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-pc",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 14,
+   "title": "Prompt Critical",
+   "genre": "Industrial ballad",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-ladder",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 17,
+   "title": "Ladder in the Dark",
+   "genre": "Industrial stomp rap",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-first",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 13,
+   "title": "First Try",
+   "genre": "Pop-punk arena rock",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-stick",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 8,
+   "title": "Point a Stick",
+   "genre": "Epic war drums",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-shut",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 18,
+   "title": "Shut It Down",
+   "genre": "Stadium protest anthem",
+   "pos": "tl"
+  },
+  {
+   "id": "tag-life",
+   "kind": "tag",
+   "dur": 3.0,
+   "no": 19,
+   "title": "Where There\u2019s Life",
+   "genre": "Gospel-pop finale",
+   "pos": "tl"
+  }
+ ],
+ "rev": "r1",
+ "songs": {
+  "easy": {
+   "n": 1,
+   "id": "easy-call"
+  },
+  "andyet": {
+   "n": 2,
+   "id": "and-yet"
+  },
+  "grown": {
+   "n": 3,
+   "id": "grown-not-crafted"
+  },
+  "gohard": {
+   "n": 4,
+   "id": "go-hard"
+  },
+  "ice": {
+   "n": 5,
+   "id": "ice-cream"
+  },
+  "nest": {
+   "n": 6,
+   "id": "correct-nest"
+  },
+  "hopes": {
+   "n": 7,
+   "id": "hopes-and-copes"
+  },
+  "stick": {
+   "n": 8,
+   "id": "point-a-stick"
+  },
+  "quiz": {
+   "n": 9,
+   "id": "could-a-superintelligence-do-that"
+  },
+  "sixteen": {
+   "n": 10,
+   "id": "sixteen-hours"
+  },
+  "sable": {
+   "n": 11,
+   "id": "sable-mini"
+  },
+  "world": {
+   "n": 12,
+   "id": "the-world-doesnt-end-when-you-die"
+  },
+  "first": {
+   "n": 13,
+   "id": "first-try"
+  },
+  "pc": {
+   "n": 14,
+   "id": "prompt-critical"
+  },
+  "gold": {
+   "n": 15,
+   "id": "lead-into-gold"
+  },
+  "alarm": {
+   "n": 16,
+   "id": "i-dont-want-to-be-alarmist"
+  },
+  "ladder": {
+   "n": 17,
+   "id": "ladder-in-the-dark"
+  },
+  "shut": {
+   "n": 18,
+   "id": "shut-it-down"
+  },
+  "life": {
+   "n": 19,
+   "id": "where-theres-life"
+  }
+ },
+ "shots": [
+  {
+   "id": "open-light",
+   "src": "easy",
+   "in": 0.0,
+   "dur": 3.234,
+   "fade": [
+    0.6,
+    0
+   ],
+   "afade": [
+    0.4,
+    0.02
+   ],
+   "lufs": -30
+  },
+  {
+   "id": "open-future",
+   "src": "easy",
+   "in": 3.234,
+   "dur": 4.5,
+   "lufs": -23
+  },
+  {
+   "id": "open-youcan",
+   "src": "easy",
+   "in": 9.246,
+   "dur": 5.544,
+   "afade": [
+    0.006,
+    0.08
+   ],
+   "lufs": -21
+  },
+  {
+   "id": "race",
+   "card": "c-race"
+  },
+  {
+   "id": "chips",
+   "src": "sixteen",
+   "line": "Two hundred thousand computer chips.",
+   "pre": 0.62,
+   "post": 0.55,
+   "overlay": "tag-sixteen",
+   "overlayAt": 0.18,
+   "lufs": -21,
+   "trimHead": 0.3333
+  },
+  {
+   "id": "begin",
+   "src": "sixteen",
+   "in": 28.941,
+   "dur": 3.0,
+   "lufs": -20,
+   "trimHead": 0.5333,
+   "trimTail": 0.2333
+  },
+  {
+   "id": "tunnel",
+   "src": "sixteen",
+   "in": 37.346,
+   "dur": 3.6,
+   "lufs": -17
+  },
+  {
+   "id": "grown-talks",
+   "src": "grown",
+   "in": 111.45,
+   "dur": 5.85,
+   "overlay": "tag-grown",
+   "overlayAt": 0.18,
+   "lufs": -15
+  },
+  {
+   "id": "grown-made",
+   "src": "grown",
+   "line": "We don't know what we made",
+   "n": 1,
+   "pre": 0.25,
+   "post": 0.3,
+   "lufs": -14,
+   "tail": 0.9,
+   "afade": [
+    0.006,
+    0.85
+   ]
+  },
+  {
+   "id": "catchy",
+   "card": "c-catchy"
+  },
+  {
+   "id": "ice",
+   "src": "ice",
+   "line": "You don't get what you train for (no, no, no)",
+   "pre": 0.43,
+   "dur": 4.26,
+   "overlay": "tag-ice",
+   "overlayAt": 0.18,
+   "lufs": -14,
+   "trimHead": 0.3667,
+   "trimTail": 0.1
+  },
+  {
+   "id": "andyet",
+   "src": "andyet",
+   "overlay": "tag-andyet",
+   "overlayAt": 0.18,
+   "lufs": -14,
+   "in": 113.2,
+   "dur": 3.433,
+   "lead": 0.26
+  },
+  {
+   "id": "gohard",
+   "src": "gohard",
+   "line": "It went hard (hard), it went hard (hard)",
+   "n": 3,
+   "pre": 0.2,
+   "post": 0.25,
+   "overlay": "tag-gohard",
+   "overlayAt": 0.18,
+   "lufs": -14,
+   "trimHead": 0.0333
+  },
+  {
+   "id": "hopes",
+   "src": "hopes",
+   "line": "We would not be its favorite things!",
+   "n": 2,
+   "pre": 0.36,
+   "post": 0.4,
+   "overlay": "tag-hopes",
+   "overlayAt": 0.18,
+   "lufs": -14.5,
+   "trimHead": 0.3
+  },
+  {
+   "id": "quiz",
+   "src": "quiz",
+   "line": "and the answer is always YES!",
+   "pre": 0.3,
+   "post": 0.35,
+   "overlay": "tag-quiz",
+   "overlayAt": 0.18,
+   "lufs": -14.5
+  },
+  {
+   "id": "alarm",
+   "src": "alarm",
+   "line": "Just a teeny chance the AI kills us, dears",
+   "n": 1,
+   "pre": 0.08,
+   "post": 0.35,
+   "overlay": "tag-alarm",
+   "overlayAt": 0.18,
+   "lufs": -15
+  },
+  {
+   "id": "sable",
+   "src": "sable",
+   "overlay": "tag-sable",
+   "overlayAt": 0.18,
+   "lufs": -15,
+   "in": 166.2333,
+   "dur": 4.4,
+   "lead": 0.2
+  },
+  {
+   "black": 0.45,
+   "id": "turn"
+  },
+  {
+   "id": "wont",
+   "src": "sixteen",
+   "line": "Sixteen hours, I could solve it",
+   "n": 3,
+   "pre": 0.2,
+   "dur": 5.25,
+   "lufs": -18.5,
+   "trimHead": 0.1
+  },
+  {
+   "id": "hair",
+   "src": "pc",
+   "line": "Prompt critical, prompt critical.",
+   "n": 2,
+   "pre": 0.2,
+   "dur": 4.5,
+   "overlay": "tag-pc",
+   "overlayAt": 0.18,
+   "lufs": -15.5,
+   "trimHead": 0.2333
+  },
+  {
+   "id": "topone",
+   "src": "ladder",
+   "line": "Nobody knows which one's the top one",
+   "n": 3,
+   "pre": 0.2,
+   "post": 0.3,
+   "overlay": "tag-ladder",
+   "overlayAt": 0.18,
+   "lufs": -15,
+   "afade": [
+    0.012,
+    0.02
+   ],
+   "trimTail": 0.2667
+  },
+  {
+   "id": "firsttry",
+   "src": "first",
+   "line": "It's gotta work on the first try!",
+   "n": 3,
+   "pre": 0.2,
+   "post": 0.3,
+   "overlay": "tag-first",
+   "overlayAt": 0.18,
+   "lufs": -14,
+   "trimHead": 0.1333
+  },
+  {
+   "id": "shipmind",
+   "src": "stick",
+   "in": 162.55,
+   "dur": 5.35,
+   "lufs": -19,
+   "afade": [
+    0.006,
+    0.3
+   ],
+   "overlay": "tag-stick",
+   "overlayAt": 0.18
+  },
+  {
+   "black": 0.3,
+   "id": "hush"
+  },
+  {
+   "id": "shut",
+   "src": "shut",
+   "line": "Not a pause, not a promise, not a press release",
+   "pre": 0.22,
+   "dur": 7.0,
+   "lufs": -12.5,
+   "trimTail": 0.0667
+  },
+  {
+   "id": "lasthope",
+   "src": "life",
+   "line": "But we will not put our last hope in doing nothing.",
+   "pre": 0.15,
+   "dur": 3.04,
+   "lufs": -19,
+   "trimHead": 0.1667
+  },
+  {
+   "id": "wherelife",
+   "src": "life",
+   "in": 239.4,
+   "dur": 5.75,
+   "afade": [
+    0.004,
+    0.12
+   ],
+   "lufs": -11.5
+  },
+  {
+   "black": 0.4,
+   "id": "breath"
+  },
+  {
+   "id": "board",
+   "src": "easy",
+   "in": 197.867,
+   "dur": 2.2,
+   "afade": [
+    0.004,
+    0.06
+   ],
+   "lufs": -13.5
+  },
+  {
+   "id": "title",
+   "card": "c-title"
+  },
+  {
+   "id": "coda",
+   "src": "easy",
+   "line": "But nobody's built it yet",
+   "pre": 0.06,
+   "dur": 5.9,
+   "afade": [
+    0.03,
+    0.5
+   ],
+   "lufs": -18.5
+  },
+  {
+   "id": "end",
+   "card": "c-end",
+   "audio": "none"
+  }
+ ],
+ "audio": [
+  {
+   "sfx": "braam_big",
+   "at": "race",
+   "offset": 0.0,
+   "gain": -4,
+   "dur": 4.4,
+   "fade": [
+    0.004,
+    1.6
+   ]
+  },
+  {
+   "sfx": "sub_drop",
+   "at": "race",
+   "offset": 0.0,
+   "gain": -10
+  },
+  {
+   "sfx": "impact_tight",
+   "at": "tunnel",
+   "offset": 0.0,
+   "gain": -12
+  },
+  {
+   "sfx": "rev_swell",
+   "at": "catchy",
+   "offset": -1.9,
+   "gain": -14
+  },
+  {
+   "sfx": "impact_a",
+   "at": "catchy",
+   "offset": 0.0,
+   "gain": -8
+  },
+  {
+   "sfx": "whoosh",
+   "at": "ice",
+   "offset": -0.35,
+   "gain": -13
+  },
+  {
+   "sfx": "sub_drop",
+   "at": "wont",
+   "offset": 0.0,
+   "gain": -9
+  },
+  {
+   "sfx": "drone",
+   "at": "wont",
+   "offset": 0.0,
+   "gain": -22,
+   "fade": [
+    1.5,
+    2.5
+   ],
+   "dur": 20
+  },
+  {
+   "sfx": "impact_b",
+   "at": "hair",
+   "offset": 0.0,
+   "gain": -10
+  },
+  {
+   "sfx": "impact_b",
+   "at": "topone",
+   "offset": 0.0,
+   "gain": -13
+  },
+  {
+   "sfx": "impact_b",
+   "at": "firsttry",
+   "offset": 0.0,
+   "gain": -12
+  },
+  {
+   "sfx": "impact_a",
+   "at": "shut",
+   "offset": 0.0,
+   "gain": -10
+  },
+  {
+   "sfx": "rev_swell",
+   "at": "board",
+   "offset": -1.95,
+   "gain": -12
+  },
+  {
+   "sfx": "impact_b",
+   "at": "title",
+   "offset": 0.0,
+   "gain": -3
+  },
+  {
+   "sfx": "braam_big",
+   "at": "title",
+   "offset": 0.0,
+   "gain": -5
+  },
+  {
+   "src": "life",
+   "stem": "mix",
+   "in": 280.45,
+   "dur": 9.0,
+   "at": "end",
+   "offset": 0.2,
+   "fade": [
+    0.12,
+    2.5
+   ],
+   "lufs": -22
+  },
+  {
+   "sfx": "riser_8",
+   "at": "shipmind",
+   "offset": -6.4,
+   "gain": -13,
+   "fade": [
+    2.0,
+    0.03
+   ],
+   "dur": 6.4
+  },
+  {
+   "sfx": "braam_big",
+   "at": "shipmind",
+   "offset": 0.0,
+   "gain": -9
+  },
+  {
+   "sfx": "sub_drop",
+   "at": "shut",
+   "offset": 0.0,
+   "gain": -10
+  },
+  {
+   "sfx": "rev_swell",
+   "at": "ice",
+   "offset": -1.98,
+   "gain": -11
+  },
+  {
+   "sfx": "sub_drop",
+   "at": "hair",
+   "offset": 0.0,
+   "gain": -14
+  },
+  {
+   "sfx": "tape_stop",
+   "at": "turn",
+   "offset": -0.25,
+   "gain": -12
+  },
+  {
+   "sfx": "rev_swell",
+   "at": "hair",
+   "offset": -1.95,
+   "gain": -13
+  },
+  {
+   "src": "ice",
+   "stem": "mix",
+   "in": 3.76,
+   "dur": 2.84,
+   "at": "catchy",
+   "offset": 0.15,
+   "lufs": -24,
+   "fade": [
+    0.35,
+    0.5
+   ]
+  }
+ ],
+ "tailSeconds": 0
+}
