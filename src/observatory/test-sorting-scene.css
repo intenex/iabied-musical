@@ -11,8 +11,8 @@
 .tcp-preview .tss-workbench text{font:19px var(--ob-sans,system-ui,sans-serif);fill:#aab0bd;letter-spacing:0}
 .tcp-preview .tss-workbench .tss-machine-label{font:13px var(--ob-mono,monospace);letter-spacing:1px;fill:#b5bbc7}
 .tss-shelf .tss-shelf-edge{fill:#1e242d;stroke:#6c7587}
-.tss-shelf[data-selected=true][data-accept=true] .tss-shelf-edge{fill:#505e77;stroke:#b4d7c0}
+.tss-shelf[data-selected=true][data-accept=true] .tss-shelf-edge{fill:#505e77;stroke:#d1ccc2}
 .tss-shelf[data-selected=true][data-accept=false] .tss-shelf-edge{fill:#745943;stroke:#d5b48b}
-.tcp-preview .tss-shelf[data-selected=true] text{fill:#dce1ce}
+.tcp-preview .tss-shelf[data-selected=true] text{fill:#e0ded8}
 @media(max-width:680px){.tcp-parcel-scene{margin:17px 0 8px}.tss-caption{font-size:13.5px;margin-bottom:13px}.tss-station+.tss-station{margin-top:21px}.tss-station-title strong{font-size:15px}.tss-station-title div>span{font-size:13.5px}.tss-now{font-size:13.5px;padding:4px 7px}.tcp-preview .tss-workbench{margin-top:8px}.tcp-preview .tss-workbench .tss-machine-label{font-size:22px;letter-spacing:0;transform:translateX(20px)}.tcp-preview .tss-workbench .tss-shelf text{font-size:25px}}
 @media(forced-colors:active){.tcp-preview .tss-workbench{forced-color-adjust:none}.tss-caption,.tss-station-title strong,.tss-station-title div>span{color:CanvasText}.tss-now,.tss-now[data-accept=false]{color:CanvasText;border-color:CanvasText;background:Canvas}}

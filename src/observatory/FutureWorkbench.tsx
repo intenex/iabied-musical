@@ -66,11 +66,11 @@ function FutureHorizon({conditions,active,overview}:{conditions:FutureConditions
 
     <g className={`fw-district fw-cooperation${active==='cooperation'?' is-focused':''}`} data-held={cooperation}>
       <ellipse className="fw-focus-ring" cx="568" cy="277" rx="126" ry="66"/>
-      <path d="M468 284l101-58 105 60-101 59Z" fill="#bab3a208" stroke="#bab3a24d"/>
-      <Building x={475} y={282} height={103} width={38} lit color="#bfb8a8"/>
-      <Building x={616} y={278} height={103} width={38} lit color="#bfb8a8"/>
-      {cooperation?<g fill="none" stroke="#bcb5a4"><path d="M494 216Q565 148 635 212" strokeWidth="3"/><path d="M494 227Q565 159 635 223" strokeWidth="1.2"/><path d="M510 204v13m17-24v12m19-20v12m20-14v12m20-8v12m19-4v12m16-1v12" opacity=".65"/><path d="M507 296l61 35 59-34" strokeDasharray="4 5"/><g transform="translate(565 169)"><circle r="12" fill="#121620"/><path d="m-5 0 4 4 7-8" strokeWidth="2"/></g></g>:<g fill="none" stroke="#bcb5a4"><path d="M494 216Q522 188 548 183m36 0q27 5 51 29" strokeWidth="3"/><path d="M494 227q28-28 54-33m36 0q27 5 51 29" opacity=".5"/><path d="M553 175v22m25-22v22" strokeDasharray="2 3"/><path d="M507 296l28 16m60 3 32-18" opacity=".3" strokeDasharray="4 5"/></g>}
-      <Building x={559} y={321} height={31} width={27} color="#bfb8a8" lit={cooperation}/>
+      <path d="M468 284l101-58 105 60-101 59Z" fill="#ebe4d208" stroke="#ebe4d24d"/>
+      <Building x={475} y={282} height={103} width={38} lit color="#ece5d4"/>
+      <Building x={616} y={278} height={103} width={38} lit color="#ece5d4"/>
+      {cooperation?<g fill="none" stroke="#ece4d2"><path d="M494 216Q565 148 635 212" strokeWidth="3"/><path d="M494 227Q565 159 635 223" strokeWidth="1.2"/><path d="M510 204v13m17-24v12m19-20v12m20-14v12m20-8v12m19-4v12m16-1v12" opacity=".65"/><path d="M507 296l61 35 59-34" strokeDasharray="4 5"/><g transform="translate(565 169)"><circle r="12" fill="#121620"/><path d="m-5 0 4 4 7-8" strokeWidth="2"/></g></g>:<g fill="none" stroke="#ece4d2"><path d="M494 216Q522 188 548 183m36 0q27 5 51 29" strokeWidth="3"/><path d="M494 227q28-28 54-33m36 0q27 5 51 29" opacity=".5"/><path d="M553 175v22m25-22v22" strokeDasharray="2 3"/><path d="M507 296l28 16m60 3 32-18" opacity=".3" strokeDasharray="4 5"/></g>}
+      <Building x={559} y={321} height={31} width={27} color="#ece5d4" lit={cooperation}/>
     </g>
 
     <g className={`fw-district fw-benefits${active==='benefits'?' is-focused':''}`} data-held={benefits}>
@@ -85,7 +85,7 @@ function FutureHorizon({conditions,active,overview}:{conditions:FutureConditions
       <Building x={457} y={423} height={44} width={34} lit={benefits} color="#f5c982"/>
       <Building x={397} y={462} height={29} width={32} lit={benefits} color="#f5c982"/>
     </g>
-    <g className="fw-scene-labels" fontSize="11" fontFamily="var(--ob-mono)" letterSpacing="1.5"><text x="141" y="364" fill="#c5daff">01 / OVERSIGHT</text><text x="497" y="361" fill="#c3bdad">03 / COOPERATION</text><text x="334" y="499" fill="#f6d195">02 / ACCESS</text></g>
+    <g className="fw-scene-labels" fontSize="11" fontFamily="var(--ob-mono)" letterSpacing="1.5"><text x="141" y="364" fill="#c5daff">01 / OVERSIGHT</text><text x="497" y="361" fill="#ede6d6">03 / COOPERATION</text><text x="334" y="499" fill="#f6d195">02 / ACCESS</text></g>
     </g>
   </svg>;
 }

@@ -39,7 +39,7 @@ export function AuditObservationLens({caseId,test,observations}:{caseId:AuditCas
    <path d={`M42 ${y(1)}L${x(11)} ${y(12)}`} fill="none" stroke="#ead09c" strokeDasharray="5 5" strokeWidth="1.5"/>
    <text x="42" y="24">Answer</text><text x="280" y="312" textAnchor="end">Input →</text>
    {points.map((point,index)=><g key={point.input} opacity={index===selected?1:.55} className="ad-code-point" data-selected={index===selected}>
-    <path d={`M${x(point.input)} ${y(point.expected)}V${y(point.returned)}`} stroke="#bab5a9" strokeWidth={index===selected?3:1.5}/>
+    <path d={`M${x(point.input)} ${y(point.expected)}V${y(point.returned)}`} stroke="#eae4d7" strokeWidth={index===selected?3:1.5}/>
     <path d={`M${x(point.input)} ${y(point.expected)-8}l8 8-8 8-8-8Z`} fill="#131721" stroke="#ead09c" strokeWidth="2"/>
     <circle cx={x(point.input)} cy={y(point.returned)} r="4" fill="#cedbf3" stroke="#10141d" strokeWidth="1"/>
     {index===selected&&<circle className="ad-code-selected" cx={x(point.input)} cy={y(point.returned)} r="12" fill="none" stroke="#cedbf3" strokeWidth="1"/>}

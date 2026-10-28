@@ -4,7 +4,7 @@ import {memoryFrame,memoryDialAngle,memoryFlowLayout,pointAlongMemoryRoute,type 
 import './representation-memory.css';
 
 const NAMES=['A','B','C','D','E'];
-const COLORS=['#f2b18b','#b9cef5','#c6c0b1','#f1d483','#a3c3ff'];
+const COLORS=['#f2b18b','#b9cef5','#eee7d8','#f1d483','#a3c3ff'];
 const fmt=(value:number,places=2)=>(Math.abs(value)<.5*10**-places?0:value).toFixed(places).replace('-','−');
 const style=(feature:number)=>({'--lr-feature':COLORS[feature]} as CSSProperties);
 const clamp=(value:number)=>Math.max(0,Math.min(1,value));

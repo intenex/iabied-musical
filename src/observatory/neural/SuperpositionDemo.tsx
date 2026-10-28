@@ -3,7 +3,7 @@ import {superpose} from './model.ts';
 import './superposition-demo.css';
 
 const NAMES=['red','round','striped','metal','warm','small'];
-const COLORS=['#edb27c','#c0d2f5','#c9c4b9','#ebd488','#ccc6b6','#edb0d1'];
+const COLORS=['#edb27c','#c0d2f5','#ede9dd','#ebd488','#ccc6b6','#edb0d1'];
 const number=(n:number)=> (Math.abs(n)<.0005?0:n).toFixed(2).replace('-','−');
 const sign=(n:number)=>`${n>0?'+':''}${number(n)}`;
 const vec=(v:number[])=>`[${v.map(number).join(', ')}]`;

@@ -1,5 +1,5 @@
 /* Treaty owns this surface; no shared room or Mirror selectors. */
-.tt-room{--tt-ink:#050810;--tt-silver:#edf5ff;--tt-cyan:#b4ceff;--tt-gold:#f5c67b;--tt-violet:#a7a08f;--tt-muted:#bfb9aa;--tt-line:#c4beaf2c;--tt-mono:'Inter Tight',monospace;--tt-sans:'Inter Tight',system-ui,sans-serif;font-family:var(--tt-sans);color:var(--tt-silver);min-width:0}
+.tt-room{--tt-ink:#050810;--tt-silver:#edf5ff;--tt-cyan:#b4ceff;--tt-gold:#f5c67b;--tt-violet:#e6decc;--tt-muted:#bfb9aa;--tt-line:#c4beaf2c;--tt-mono:'Inter Tight',monospace;--tt-sans:'Inter Tight',system-ui,sans-serif;font-family:var(--tt-sans);color:var(--tt-silver);min-width:0}
 .tt-room :is(button,a,input,select,summary):focus-visible{outline:2px solid #e6efff;outline-offset:4px}
 .tt-room :is(button,a,summary){touch-action:manipulation}
 .tt-room button{cursor:pointer}
@@ -34,7 +34,7 @@
 .tt-table-side{min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
 .tt-optical-table{position:relative;margin:0;min-width:0;padding:0 0 17px;border:1px solid #a0998b34;border-radius:6px;background:radial-gradient(ellipse at 50% 55%,#1a1f2973,transparent 75%),linear-gradient(180deg,#080c14,#050911);box-shadow:none}
 .tt-table-caption{display:flex;justify-content:space-between;gap:18px;padding:16px 17px 0;font:10.5px/1.7 var(--tt-mono);letter-spacing:.04em;color:#b7b1a2}
-.tt-table-caption>span:last-child{color:#beb8ab;text-align:right;white-space:nowrap}
+.tt-table-caption>span:last-child{color:#ebe5d7;text-align:right;white-space:nowrap}
 .tt-table-caption b{font-weight:500;color:#d8d4ca}
 .tt-drawing{width:100%;display:block;margin:-1px 0 -8px}
 .tt-drawing-small{display:none}
@@ -109,7 +109,7 @@
 .tt-depth-content{padding:22px}
 .tt-depth-content>p{font-size:13px;line-height:1.8;color:var(--tt-muted);margin:0 0 19px}
 .tt-depth-content>p:last-child{margin-bottom:0}
-.tt-room .tt-future-note{font-size:13.5px;line-height:1.7;padding:13px 15px;border-left:2px solid var(--tt-violet);background:#a7a08f09;color:#d2ccbc}
+.tt-room .tt-future-note{font-size:13.5px;line-height:1.7;padding:13px 15px;border-left:2px solid var(--tt-violet);background:#e6decc09;color:#d2ccbc}
 .tt-presets{display:flex;gap:8px;flex-wrap:wrap;margin:21px 0}
 .tt-presets>button{padding:9px 12px;border:1px solid #afa99a4f;color:#d8e8f3;background:#121720;min-height:44px;font-size:13.5px;border-radius:8px}
 .tt-presets>button:hover{background:#1e232d;border-color:#b4ceff8a}
@@ -133,7 +133,7 @@
 .tt-room .tt-terms .fr-live-track i{background:var(--tt-cyan)}
 .tt-room .tt-terms .fr-live-row:nth-of-type(3) .fr-live-track i{background:var(--tt-gold)}
 .tt-room .tt-terms .fr-live-lens p{font-size:13px!important;line-height:1.7!important;color:#c0b9aa!important;margin-top:12px!important}
-.tt-cost{padding:16px;background:#a7a08f08;border:1px solid #a7a08f36;border-radius:6px}
+.tt-cost{padding:16px;background:#e6decc08;border:1px solid #e6decc36;border-radius:6px}
 .tt-cost>span{font:10.5px/1.7 var(--tt-mono);letter-spacing:.06em;color:#bab6ae}
 .tt-cost>strong{font:400 23px/1.3 var(--tt-sans);color:#d3cfc4;display:block;margin-top:8px}
 .tt-cost p{font-size:13px;line-height:1.7;color:#c0b9aa;margin:10px 0 0}

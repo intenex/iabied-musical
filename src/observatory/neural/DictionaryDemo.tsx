@@ -7,7 +7,7 @@ import {DictionarySparsity} from './DictionarySparsity.tsx';
 import {DictionaryAudit} from './DictionaryAudit.tsx';
 import './dictionary.css';
 
-const COLORS=['#b5c8eb','#e3b56c','#c2bdb1','#e8a59a','#99b7f0','#c2d28d'];
+const COLORS=['#b5c8eb','#e3b56c','#ece7da','#e8a59a','#99b7f0','#c2d28d'];
 const SHAPES=['◇','△','○','□','✧','⬡'];
 const AXES=['x','y','z'];
 const PROJECTIONS:Record<string,[number,number]>={xy:[0,1],xz:[0,2],yz:[1,2]};

@@ -3,7 +3,7 @@ import {ATTENTION_QK_SOURCE,QK_KEY_LABELS,QK_QUERY_LABELS,attentionQK,qkNumber,t
 import './attention-qk.css';
 
 const share=(value:number)=>`${(value*100).toFixed(1)}%`;
-const tones=['#c1d1f0','#c5c0b5','#e6bf7e'];
+const tones=['#c1d1f0','#ede7dc','#e6bf7e'];
 export function AttentionQKLab(){
   const uid=`aqk-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
   const [scale,setScale]=useState(1),[routing,setRouting]=useState<QKRouting>('recompute'),[selected,setSelected]=useState(0);

@@ -2,7 +2,7 @@ import {useId,useState,type CSSProperties} from 'react';
 import {ROME_ANSWERS,ROME_PAPER,ROME_PROBES,romeKey,romeNumber,romeProbe,romeWeights,type RomeProbeId} from './rome-editing-model.ts';
 import './rome-editing.css';
 
-const colors=['#aec8f8','#c2bdb0','#edbd76'];
+const colors=['#aec8f8','#ece6da','#edbd76'];
 export function RomeEditingLab(){
   const uid=`rome-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
   const [amount,setAmount]=useState(0),[shared,setShared]=useState(.7),[selected,setSelected]=useState<RomeProbeId>('original');

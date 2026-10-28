@@ -7,7 +7,7 @@ import './manual-attention.css';
 const number = (v: number) => (Math.abs(v) < .0005 ? 0 : v).toFixed(3).replace('-', '−');
 const vector = (v: number[]) => `[${v.map(number).join(', ')}]`;
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-const colors = ['#bbc5d8', '#c2bdb0', '#b5c8eb', '#edb396', '#c4d99b', '#e3bf75'];
+const colors = ['#bbc5d8', '#ece6da', '#b5c8eb', '#edb396', '#c4d99b', '#e3bf75'];
 const travel = 1050;
 
 export function ManualAttentionDemo() {

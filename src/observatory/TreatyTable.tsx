@@ -76,13 +76,13 @@ function NegotiationTable({last, settings, next}:{last?:TreatyRound;settings:Tre
         <path d="m-11-11 9-5 12 6-9 5ZM-10-5l9 5 10-5" stroke="#b4ceff" fill="none" strokeOpacity={last?.you==='cooperate'&&last?.other==='cooperate'?1:.4}/>
       </g>
       <g transform={`translate(${center} ${compact?14:37})`}>
-        <path d="M-43 0-36-10h72L43 0V15l-8 9h-70l-8-9Z" fill="#0b0f18" stroke="#a7a08f" strokeOpacity=".7"/>
+        <path d="M-43 0-36-10h72L43 0V15l-8 9h-70l-8-9Z" fill="#0b0f18" stroke="#e6decc" strokeOpacity=".7"/>
         {[0,1,2,3].map(i=><g key={i}>
           <path d={`M${-30+i*17} -1h12v13h-12Z`} fill="#131721"/>
-          <rect className="tt-inspection-fill" x={-30+i*17} y="-1" width={12*Math.max(0,Math.min(1,actual.detection*4-i))} height="13" fill="#a7a08f"/>
-          <path d={`M${-30+i*17} -1h12v13h-12Z`} fill="none" stroke="#a7a08f" strokeOpacity=".5"/>
+          <rect className="tt-inspection-fill" x={-30+i*17} y="-1" width={12*Math.max(0,Math.min(1,actual.detection*4-i))} height="13" fill="#e6decc"/>
+          <path d={`M${-30+i*17} -1h12v13h-12Z`} fill="none" stroke="#e6decc" strokeOpacity=".5"/>
         </g>)}
-        <path d={`M0 26V${y-(compact?14:37)-24}`} stroke="#a7a08f" strokeDasharray="3 4" strokeOpacity=".6"/>
+        <path d={`M0 26V${y-(compact?14:37)-24}`} stroke="#e6decc" strokeDasharray="3 4" strokeOpacity=".6"/>
       </g>
     </svg>;
   }

@@ -13,13 +13,13 @@ type Session={snapshot:TextFeatureSnapshot;run:TextFeatureRun};
 const number=(value:number,digits=3)=>value.toFixed(digits).replace('-','−');
 const percent=(value:number)=>`${(100*value).toFixed(1)}%`;
 const word=(token:number)=>token===0?'〈start〉':token===1?'〈end〉':AT_VOCAB[token];
-const COLORS=['#c0d1f0','#bfbaae','#ebc486','#a2bcec','#dfaaa5','#c7d69c'];
+const COLORS=['#c0d1f0','#ebe6d9','#ebc486','#a2bcec','#dfaaa5','#c7d69c'];
 const pieceColor=(piece:number)=>({'--tf-piece':COLORS[piece%COLORS.length]} as CSSProperties);
 
 function Vector({values,scale,label}:{values:readonly number[];scale:number;label:string}){
   return <svg className="tf-vector" viewBox="0 0 288 86" role="img" aria-label={`${label}: ${values.map(value=>number(value,4)).join(', ')}`}>
     <path d="M4 33H284" stroke="#807a6c5b"/>
-    {values.map((value,k)=>{const height=Math.abs(value)/scale*25;return <g key={k}><rect x={k*24+5} y={value<0?33:33-height} width="15" height={Math.max(.4,height)} rx="2" fill={value<0?'#b2aea2':'#bccbe7'}/><text x={k*24+12} y="81" textAnchor="middle">{k+1}</text></g>;})}
+    {values.map((value,k)=>{const height=Math.abs(value)/scale*25;return <g key={k}><rect x={k*24+5} y={value<0?33:33-height} width="15" height={Math.max(.4,height)} rx="2" fill={value<0?'#e7e2d7':'#bccbe7'}/><text x={k*24+12} y="81" textAnchor="middle">{k+1}</text></g>;})}
   </svg>;
 }
 

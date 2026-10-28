@@ -1,5 +1,5 @@
 .ar-walkthrough{border-top:1px solid var(--la-line)}
-.ar-walkthrough>summary{color:#d5eadb;font-size:17px;padding:19px 4px}
+.ar-walkthrough>summary{color:#e6e3dd;font-size:17px;padding:19px 4px}
 .ar-walkthrough>summary>span{font-size:13.5px}
 .la-demo .ar-panel{padding:16px 20px 14px;margin:0 0 21px;background:#11161f;border:1px solid #465064;border-radius:6px;min-width:0}
 .ar-context{display:flex;gap:12px;align-items:center;justify-content:space-between}
@@ -36,7 +36,7 @@
 .ar-operands>div:last-child b{color:var(--ar-color)}
 .ar-product-result{border-top:1px solid #424d60;display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:6px;font-variant-numeric:tabular-nums}
 .ar-product-result>span{color:#b2c7c4}
-.ar-product-result output{font-size:22px;color:#c9e7d6}
+.ar-product-result output{font-size:22px;color:#e2ded6}
 .ar-product-result.is-negative output{color:#f2b8a9}
 .ar-product-result small{font-size:12px;color:#b4c7c3;margin-left:auto;max-width:72px;line-height:1.4;text-align:right}
 .ar-score-sum{margin-top:23px;padding:10px 14px;background:#191e27;border-left:3px solid var(--ar-color)}

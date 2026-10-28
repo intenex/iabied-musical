@@ -4,7 +4,7 @@ import {dictionaryRebuildTrace,dictionaryRebuildPosition,dictionaryRoomProject,t
 import {DictionaryGate} from './DictionaryGate.tsx';
 import './dictionary-rebuild.css';
 
-const COLORS=['#b5c8eb','#e3b56c','#c2bdb1','#e8a59a','#99b7f0','#c2d28d'];
+const COLORS=['#b5c8eb','#e3b56c','#ece7da','#e8a59a','#99b7f0','#c2d28d'];
 const fmt=(n:number,d=2)=>(Math.abs(n)<.5*10**-d?0:n).toFixed(d).replace('-','−');
 const vec=(v:number[])=>`[${v.map(n=>fmt(n,3)).join(', ')}]`;
 const points=(p:RoomPoint[])=>p.map(v=>v.join(',')).join(' ');

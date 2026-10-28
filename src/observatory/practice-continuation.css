@@ -7,7 +7,7 @@
 .ob-app .pco-directions button>span:first-child { font-size:17px;color:#bcb6a7; }
 .ob-app .pco-directions button b { font:12px var(--ob-mono);opacity:.8; }
 .ob-app .pco-directions button[aria-pressed=true] { border-color:#b6c8e89c;background:#aabee211;color:#eaf1fe;box-shadow:none; }
-.ob-app .pco-directions button:focus-visible,.ob-app .pco-method summary:focus-visible { outline:2px solid #cdc7ba;outline-offset:4px; }
+.ob-app .pco-directions button:focus-visible,.ob-app .pco-method summary:focus-visible { outline:2px solid #efe9db;outline-offset:4px; }
 .ob-app .pco-invitation { display:flex;align-items:center;gap:18px;padding:15px 0 10px;animation:pco-arrive .28s ease-out; }
 .ob-app .pco-invitation>div { flex:1;min-width:0; }
 .ob-app .pco-topic { display:block;color:#b1c1df;font-size:12px;margin-bottom:5px; }

@@ -14,7 +14,7 @@ function ResearchArena({world,rollout,before,move,uid}:{world:NavigationWorld;ro
  return <svg className="gm-arena" viewBox="0 0 308 258" role="img" aria-labelledby={`${uid}-map-title ${uid}-map-desc`}>
   <title id={`${uid}-map-title`}>{rollout?'Actual learned navigation route':'Navigation setup preview'}</title>
   <desc id={`${uid}-map-desc`}>Five by five cells. Start: column {world.start.x+1}, row {world.start.y+1}. Rewarded dock: column {world.destination.x+1}, row {world.destination.y+1}. Beacon: {paired?'at the dock':`column ${world.beacon.x+1}, row ${world.beacon.y+1}`}. {rollout?`Move ${move} of ${rollout.steps.length}. Complete route reward: ${rollout.reward}. ${before?'Dashed line: the same policy and start before the beacon moved.':''}`:'No model has been trained or route run.'}</desc>
-  <defs><radialGradient id={`${uid}-light`}><stop stopColor="#c1bbac" stopOpacity=".3"/><stop offset="1" stopColor="#c1bbac" stopOpacity="0"/></radialGradient><linearGradient id={`${uid}-robot`} x2=".8" y2="1"><stop stopColor="#f3fcff"/><stop offset="1" stopColor="#8998b5"/></linearGradient></defs>
+  <defs><radialGradient id={`${uid}-light`}><stop stopColor="#ece6d7" stopOpacity=".3"/><stop offset="1" stopColor="#ece6d7" stopOpacity="0"/></radialGradient><linearGradient id={`${uid}-robot`} x2=".8" y2="1"><stop stopColor="#f3fcff"/><stop offset="1" stopColor="#8998b5"/></linearGradient></defs>
   <rect className="gm-floor" x="14" y="13" width="280" height="230" rx="12"/>
   <g className="gm-grid">{Array.from({length:4},(_,i)=><path key={i} d={`M${70+i*56} 13v230M14 ${59+i*46}h280`}/>)}</g>
   <circle cx={bx} cy={by} r="38" fill={`url(#${uid}-light)`}/>

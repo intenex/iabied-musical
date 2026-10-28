@@ -39,17 +39,17 @@
 .rb-try,.rb-provenance{border-top:1px solid var(--rb-rule)}
 .rb-room summary{padding:1rem 1.7rem;cursor:pointer;min-height:48px;font-size:.78rem;line-height:1.5}
 .rb-try summary{color:var(--rb-teal);font-weight:650}
-.rb-try summary span{font-size:.68rem;font-weight:400;display:inline-block;margin-left:.65rem;color:#53675c}
+.rb-try summary span{font-size:.68rem;font-weight:400;display:inline-block;margin-left:.65rem;color:#5c626d}
 .rb-try-inner{padding:0 1.7rem 1.2rem;max-width:55rem}
 .rb-try-inner label{font-size:.85rem;font-weight:600;line-height:1.6}
-.rb-try-inner>p{font-size:.76rem;line-height:1.6;color:#53675c;margin:.35rem 0 .65rem}
-.rb-try textarea{resize:vertical;width:100%;padding:.65rem .8rem;border:1px solid #7b9586;background:#fbfaf4;border-radius:3px;font:inherit;font-size:.83rem;line-height:1.6;color:var(--rb-ink);min-height:75px;max-height:220px}
+.rb-try-inner>p{font-size:.76rem;line-height:1.6;color:#5c626d;margin:.35rem 0 .65rem}
+.rb-try textarea{resize:vertical;width:100%;padding:.65rem .8rem;border:1px solid #908d86;background:#fbfaf4;border-radius:3px;font:inherit;font-size:.83rem;line-height:1.6;color:var(--rb-ink);min-height:75px;max-height:220px}
 .rb-reveal{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--rb-teal);color:white;border:0;padding:.75rem .9rem;min-height:44px;font:inherit;font-size:.73rem;cursor:pointer;margin:.7rem 0 0;border-radius:3px}
 .rb-revealed{border-left:3px solid var(--rb-amber);padding:.6rem 1rem;margin-top:1rem}
 .rb-revealed>strong{font-size:.72rem;color:var(--rb-amber)}
 .rb-revealed p{font-size:.88rem;line-height:1.7;margin:.4rem 0}
-.rb-revealed small{font-size:.65rem;color:#53675c}
-.rb-provenance{color:#435c50}
+.rb-revealed small{font-size:.65rem;color:#5c626d}
+.rb-provenance{color:#505661}
 .rb-provenance-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;padding:0 1.7rem .8rem}
 .rb-provenance h4{font-size:.78rem;line-height:1.6;margin:.2rem 0 .4rem}
 .rb-provenance p{font-size:.7rem;line-height:1.7;margin:.3rem 0 .75rem}
@@ -80,8 +80,8 @@
 .rb-assumptions p{font-size:.8rem;line-height:1.7;margin:0}
 .rb-choice{border:0;padding:0;margin:0}
 .rb-choice legend{font-size:.9rem;line-height:1.6;font-weight:600}
-.rb-choice>p{font-size:.75rem;line-height:1.6;color:#53675c;margin:.35rem 0 .65rem}
-.rb-choice label{display:flex;align-items:center;gap:.7rem;min-height:48px;border:1px solid #adbeb1;background:#fbfaf4;padding:.75rem;margin:.6rem 0;border-radius:3px;font-size:.82rem;font-weight:400;line-height:1.65;cursor:pointer}
+.rb-choice>p{font-size:.75rem;line-height:1.6;color:#5c626d;margin:.35rem 0 .65rem}
+.rb-choice label{display:flex;align-items:center;gap:.7rem;min-height:48px;border:1px solid #bbb9b3;background:#fbfaf4;padding:.75rem;margin:.6rem 0;border-radius:3px;font-size:.82rem;font-weight:400;line-height:1.65;cursor:pointer}
 .rb-choice label:has(input:checked){border-color:var(--rb-teal);box-shadow:none}
 .rb-choice input{accent-color:var(--rb-teal);flex:none;width:18px;height:18px}
 .rb-choice input:focus-visible{outline:3px solid #b86b12;outline-offset:3px}

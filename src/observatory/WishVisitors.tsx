@@ -1,7 +1,7 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import './wish-visitors.css';
 
-const GROUPS=[{id:'A',color:'#f4cf87'},{id:'B',color:'#a9dfc0'},{id:'C',color:'#c5c1b6'},{id:'D',color:'#b8cbee'}];
+const GROUPS=[{id:'A',color:'#f4cf87'},{id:'B',color:'#a9dfc0'},{id:'C',color:'#ece8dc'},{id:'D',color:'#b8cbee'}];
 const UNITS_PER_GROUP=8,MAX_PROGRESS=80;
 /** A scaled illustration of the revolving-door plan, not sampled attendance data. */
 export function WishVisitors() {

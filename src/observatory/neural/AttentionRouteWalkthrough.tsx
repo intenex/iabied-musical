@@ -4,7 +4,7 @@ import { attentionShapePercent as percent } from './attention-shape-flow-model.t
 import './attention-route.css';
 
 type Trace = ReturnType<typeof learnedAttentionForward>;
-const colors = ['#eda18e', '#b5c8eb', '#c2bdb0', '#e3bf75'];
+const colors = ['#eda18e', '#b5c8eb', '#ece6da', '#e3bf75'];
 const number = (value: number) => value.toFixed(3);
 const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(3)}`;
 const stages = ['Make a score', 'Share the attention', 'Carry the shape'];

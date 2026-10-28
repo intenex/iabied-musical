@@ -46,7 +46,7 @@
 .route-objection-controls>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ob-app[data-theme=night] .route-objection-controls button{min-height:48px;min-width:0;display:flex;align-items:center;justify-content:center;border:1px solid #b7b0a14d;border-radius:7px;background:#13172188;box-shadow:none;padding:9px 10px;color:#d0cabb;font-size:13.5px;line-height:1.4;letter-spacing:0;cursor:pointer;transition:background .2s,border-color .2s}
 .ob-app[data-theme=night] .route-objection-controls button:hover{transform:none;border-color:#c5c1b9;background:#1b2029}
-.ob-app[data-theme=night] .route-objection-controls button[aria-pressed=true]{border-color:#bfbbb2;background:#a7a19422;color:#f0eaf7}
+.ob-app[data-theme=night] .route-objection-controls button[aria-pressed=true]{border-color:#bfbbb2;background:#e5dfd022;color:#f0eaf7}
 .ob-app[data-theme=night] .route-objection-controls button[aria-pressed=true]:last-child{border-color:#dfbc8c;background:#a17a3726;color:#f1d7b6}
 .route-argument-preview .route-objection-result{text-align:left;font-size:13.5px;line-height:1.55;min-height:57px;margin:13px 15px 0;color:#c3bcad}
 .route-argument-preview[data-objection=new-case] .route-objection-result{color:#e0c7a3}

@@ -4,7 +4,7 @@ import type {Summary} from './representation-model.ts';
 import './representation-basis.css';
 
 type Props={summaries:[Summary,Summary];input:number[];modelIndex:number;feature:number;training:boolean;onModel:(model:number)=>void;onFeature:(feature:number)=>void;onInspect:()=>void};
-const NAMES=['A','B','C','D','E'],COLORS=['#f2b18b','#b9cef5','#c6c0b1','#f1d483','#a3c3ff'];
+const NAMES=['A','B','C','D','E'],COLORS=['#f2b18b','#b9cef5','#eee7d8','#f1d483','#a3c3ff'];
 const number=(value:number)=>value===0?'0':Math.abs(value)<.0005?value.toExponential(2):value.toFixed(3).replace('-','−');
 const difference=(value:number)=>value===0?'0':value.toExponential(2);
 const vector=(values:ArrayLike<number>)=>`[${Array.from(values,number).join(', ')}]`;

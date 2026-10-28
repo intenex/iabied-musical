@@ -23,9 +23,9 @@ export function CourtNavigation() {
     <div className="cm-task"><span>Task: <b>A → B → C</b></span><span>Expected next: <b>{expected}</b></span></div>
     <div className="cm-course-wrap">
       <svg className="cm-course" viewBox="0 0 360 214" role="img" aria-label={`Same spatial course. Guide order ${order}. ${motion.running?'Moving':arrived?`Learner reached ${destination}`:'Both actors at start'}. Task wants A, then B, then C.`}>
-        <defs><pattern id={`${id}-grid`} width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#a09b8e" strokeOpacity=".09"/></pattern><radialGradient id={`${id}-ground`}><stop stopColor="#20252f" stopOpacity=".3"/><stop offset="1" stopColor="#08050e"/></radialGradient></defs>
+        <defs><pattern id={`${id}-grid`} width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#e2ddd0" strokeOpacity=".09"/></pattern><radialGradient id={`${id}-ground`}><stop stopColor="#20252f" stopOpacity=".3"/><stop offset="1" stopColor="#08050e"/></radialGradient></defs>
         <rect width="360" height="214" rx="8" fill={`url(#${id}-ground)`}/><rect x="9" y="9" width="342" height="196" rx="9" fill={`url(#${id}-grid)`} stroke="#9d998f" strokeOpacity=".18"/>
-        <path d="M121 116L170 100L211 117V142L167 157L121 140Z" fill="#0f131d" stroke="#657085" strokeOpacity=".5"/><path d="M121 116L167 134L211 117M167 134V157" fill="none" stroke="#918c81" strokeOpacity=".25"/>
+        <path d="M121 116L170 100L211 117V142L167 157L121 140Z" fill="#0f131d" stroke="#657085" strokeOpacity=".5"/><path d="M121 116L167 134L211 117M167 134V157" fill="none" stroke="#ded9cc" strokeOpacity=".25"/>
         <path d="M226 77L246 70L259 79V104L239 112L226 103Z" fill="#0f131d" stroke="#657085" strokeOpacity=".5"/>
         <text x="167" y="129" textAnchor="middle" fill="#88857e" fontSize="10" fontFamily="monospace">obstacle</text>
         {courseSegments('correct').map((points,index)=><path key={`task-${index}`} d={coursePath(points)} fill="none" stroke="#8a8781" strokeWidth="1.2" strokeDasharray="3 5" opacity=".42"/>)}

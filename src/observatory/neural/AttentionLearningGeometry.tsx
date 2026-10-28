@@ -3,7 +3,7 @@ import { ATTENTION_COLORS, ATTENTION_LEARNING_RATE, ATTENTION_TRAINING_EXAMPLES,
 import { attentionKeyProjection, attentionLearningExtent, type AttentionLearningBatch, type AttentionLearningFrame } from './attention-learning-geometry-model.ts';
 import './attention-learning-geometry.css';
 
-const colors = ['#eda18e', '#b5c8eb', '#c2bdb0', '#e3bf75'];
+const colors = ['#eda18e', '#b5c8eb', '#ece6da', '#e3bf75'];
 const number = (value: number, places = 3) => value.toFixed(places).replace('-', '−');
 const vector = (values: number[]) => `[${values.map(value => number(value)).join(', ')}]`;
 const percent = (value: number) => `${(value * 100).toFixed(2)}%`;

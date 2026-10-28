@@ -59,8 +59,23 @@ def remap(rgb):
             return (L, min(C, 0.022), BONE_H) if L >= 0.55 else (L, min(C, 0.035), NIGHT_H)
         return (L, C, BLUE_H)
     if 275 <= h < 335:                      # violet, lilac, purple
+        if C >= 0.08:                       # an accent: lifted into the kit's bone, clear of the muted greys, shades kept apart
+            return (0.86 + (min(L, 1) - 0.55) * 0.27, min(C * 0.2, 0.025), BONE_H) if L >= 0.55 else (L, min(C * 0.25, 0.03), BONE_H)
         return (L, min(C * 0.2, 0.025), BONE_H) if L >= 0.55 else (L, min(C, 0.035), NIGHT_H)
     return None
+
+# Drawings of real things keep their violets (lavender flowers); a few demos give violet a specific job.
+KEEP_VIOLET = ('WishGarden.tsx', 'wish-garden.css')
+AMBER_H = lch((0xff, 0xb3, 0x5c))[2]
+VIOLET_TO_AMBER = ('GoalNavigationDemo.tsx', 'goal-navigation.css')   # the beacon must differ from the silver dock
+
+def remap_for(rel, rgb):
+    L, C, h = lch(rgb)
+    name = os.path.basename(rel)
+    if 275 <= h < 335 and C >= 0.025:
+        if name in KEEP_VIOLET: return None
+        if name in VIOLET_TO_AMBER: return (L, max(C, 0.11), AMBER_H)
+    return remap(rgb)
 
 HEX = re.compile(r'(?<![\w&/-])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![\w-])')
 RGB = re.compile(r'(rgba?)\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(,\s*[0-9.]+%?)?\s*\)')

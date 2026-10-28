@@ -3,7 +3,7 @@ import {useId, type CSSProperties} from 'react';
 type Lane = 'case' | 'challenge' | 'change';
 const sockets: {id:Lane;title:string;hint:string;color:string;x:number}[] = [
   {id:'case',title:'The strongest case',hint:'What supports the concern?',color:'#f5c67b',x:100},
-  {id:'challenge',title:'The strongest challenge',hint:'What tests an assumption?',color:'#a7a08f',x:300},
+  {id:'challenge',title:'The strongest challenge',hint:'What tests an assumption?',color:'#e6decc',x:300},
   {id:'change',title:'What would change my mind',hint:'What evidence would move you?',color:'#b4ceff',x:500},
 ];
 

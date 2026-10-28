@@ -4,7 +4,7 @@ import { attentionBatchUpdate, attentionExampleUpdate, attentionParameterValue, 
 import type { AttentionLearningBatch } from './attention-learning-geometry-model.ts';
 import './attention-update.css';
 
-const colors = ['#eda18e', '#b5c8eb', '#c2bdb0', '#e3bf75'];
+const colors = ['#eda18e', '#b5c8eb', '#ece6da', '#e3bf75'];
 const stages = ['Mistake', 'Scores', 'Shared number', 'Real update'];
 const number = (value: number, places = 4) => (value !== 0 && Math.abs(value) < 10 ** -places ? value.toExponential(2) : value.toFixed(places)).replaceAll('-', '−');
 const signed = (value: number, places = 4) => `${value > 0 ? '+' : ''}${number(value, places)}`;

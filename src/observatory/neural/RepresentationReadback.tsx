@@ -3,7 +3,7 @@ import {type ProbeDecomposition,type Summary} from './representation-model.ts';
 import './representation-readback.css';
 
 const NAMES=['A','B','C','D','E'];
-const COLORS=['#f2b18b','#b9cef5','#c6c0b1','#f1d483','#a3c3ff'];
+const COLORS=['#f2b18b','#b9cef5','#eee7d8','#f1d483','#a3c3ff'];
 const fmt=(value:number,places=3)=>(Math.abs(value)<.5*10**-places?0:value).toFixed(places).replace('-','−');
 const signed=(value:number)=>`${value>=0?'+':''}${fmt(value)}`;
 const clamp=(value:number)=>Math.max(0,Math.min(1,value));

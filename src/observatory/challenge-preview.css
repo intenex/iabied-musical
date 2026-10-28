@@ -1,4 +1,4 @@
-.challenge-preview{max-width:480px;color:#b5b0a5}
+.challenge-preview{max-width:480px;color:#e8e3d7}
 .challenge-claim{margin:0;text-align:center;color:#dce3ef;font-size:18px;line-height:1.35;letter-spacing:-.02em}
 .challenge-claim>span{display:block;margin-bottom:8px;color:#b4ae9f;font:13.5px/1.5 var(--ob-mono,monospace);letter-spacing:.01em;text-transform:none}
 .challenge-task{margin:15px 0 0;color:#bec5d2;text-align:center;font-size:13.5px;line-height:1.5}
@@ -23,7 +23,7 @@
 .challenge-rule{margin:13px 0 10px;text-align:center;font-size:13.5px;line-height:1.5;color:#afa99a}.challenge-rule>strong{color:#cbd5e4;font-weight:500}
 .challenge-run-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 0}
 .ob-app[data-theme=night] .challenge-run-row button{min-height:44px;margin:0;padding:8px 0;border:0;background:transparent;box-shadow:none;color:#d4d0c9;font-size:13.5px;line-height:1.4;letter-spacing:0;cursor:pointer;transform:none}
-.ob-app[data-theme=night] .challenge-run-row .challenge-run{display:flex;align-items:center;justify-content:space-between;gap:22px;border:1px solid #bab7af6b;border-radius:7px;padding:9px 13px;background:#a7a19418;min-width:175px;font-size:13px;color:#e9e7e3}
+.ob-app[data-theme=night] .challenge-run-row .challenge-run{display:flex;align-items:center;justify-content:space-between;gap:22px;border:1px solid #bab7af6b;border-radius:7px;padding:9px 13px;background:#e5dfd018;min-width:175px;font-size:13px;color:#e9e7e3}
 .challenge-run>span{font-size:18px}.ob-app[data-theme=night] .challenge-run-row .challenge-reset{color:#b9b2a3;font-size:13.5px}.ob-app[data-theme=night] .challenge-run-row button:hover{color:#fff;transform:none}.ob-app[data-theme=night] .challenge-run-row button:disabled{cursor:default;opacity:.7}
 .challenge-result{min-height:57px;margin:12px 0;color:#bdc4d1;font-size:13px;line-height:1.55}.challenge-preview[data-observation=fail] .challenge-result{color:#edc69f}
 .challenge-evidence{display:grid;grid-template-columns:1fr 1fr;gap:8px}

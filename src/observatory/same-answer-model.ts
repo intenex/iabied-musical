@@ -5,7 +5,7 @@ export type HomeExample = '00' | '10' | '01' | '11';
 export const HOME_RULES: { id: HomeRule; letter: string; label: string; short: string; color: string }[] = [
   { id: 'shape', letter: 'A', label: 'Pick the star', short: 'Star', color: '#b4ceff' },
   { id: 'color', letter: 'B', label: 'Pick the gold object', short: 'Gold', color: '#f5c67b' },
-  { id: 'position', letter: 'C', label: 'Pick the left object', short: 'Left', color: '#a7a08f' },
+  { id: 'position', letter: 'C', label: 'Pick the left object', short: 'Left', color: '#e6decc' },
 ];
 
 export const HOME_EXAMPLES: Record<HomeExample, { label: string; short: string; places: boolean; colors: boolean }> = {

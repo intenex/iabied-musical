@@ -4,7 +4,7 @@
 export const PATTERNS = [
   { id: 'A', name: 'Ring', color: '#bed1f6' },
   { id: 'B', name: 'Triangle', color: '#e7c17f' },
-  { id: 'C', name: 'Square', color: '#cbc5b6' },
+  { id: 'C', name: 'Square', color: '#efe9da' },
   { id: 'D', name: 'Wave', color: '#c0d3f6' },
   { id: 'E', name: 'Star', color: '#efa4b6' },
 ] as const;

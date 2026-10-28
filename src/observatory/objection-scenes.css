@@ -135,8 +135,8 @@
 .os-trace-piece.is-idea{opacity:.45}
 .os-trace-piece.is-making .os-trace-token,.os-trace-piece.is-waiting .os-trace-token,.os-trace-piece.is-setup .os-trace-token,.os-trace-piece.is-observing .os-trace-token{fill:#6c573c;stroke:#f0d4a5}
 .os-trace-piece.is-waiting{border-style:dashed;border-color:#e1c298;background:#201b13}
-.os-trace-piece.is-result{background:#21252f;border-color:#a5e1c4}
-.os-trace-check{stroke:#b9f2d7;stroke-width:2}
+.os-trace-piece.is-result{background:#21252f;border-color:#d7d1c3}
+.os-trace-check{stroke:#e8e2d4;stroke-width:2}
 .os-trace-piece>small{position:absolute;right:-3px;bottom:-3px;min-width:17px;padding:0 2px;border:1px solid #d0dbf0;border-radius:3px;background:#151a23;font:13.5px/1.3 var(--ob-mono);color:#e5f4ee}
 .os-trace-selected{font-size:14px;line-height:1.6;min-height:46px;margin:12px 0 5px;color:#d8e1e7}
 .os-trace-selected>strong{font-weight:550;color:#f0f3f2}

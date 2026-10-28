@@ -1,5 +1,5 @@
 /* The evidence changes the diagram; the visitor keeps the judgment. */
-.ci-lab{margin:27px 0 0;border-top:1px solid #bab4a72b;padding:24px 0 0;min-width:0}
+.ci-lab{margin:27px 0 0;border-top:1px solid #eae4d62b;padding:24px 0 0;min-width:0}
 .ci-heading{display:flex;gap:12px;align-items:center;margin-bottom:20px}
 .ci-step{display:grid;place-items:center;flex:0 0 34px;height:34px;border:1px solid #d1cdc466;border-radius:50%;font:13px var(--ob-mono);color:#e1ded7}
 .ci-heading .ob-kicker{margin:0 0 6px;font-size:11.5px;letter-spacing:.12em;color:#b5b1a8}
@@ -7,7 +7,7 @@
 .ci-lab fieldset{min-width:0;border:0;padding:0;margin:0}
 .ci-lab legend{font:13px/1.6 var(--ob-sans);color:#b0aea7;margin-bottom:10px;padding:0}
 .ci-sources{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.ob-app .ci-sources button{display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 11px;border:1px solid #b3aea33f;background:#080c15;border-radius:7px;text-align:left;font:500 13.5px/1.4 var(--ob-sans);color:#bbb8b1}
+.ob-app .ci-sources button{display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 11px;border:1px solid #e7e2d73f;background:#080c15;border-radius:7px;text-align:left;font:500 13.5px/1.4 var(--ob-sans);color:#bbb8b1}
 .ci-sources button>span{font:12px var(--ob-mono);color:#928e85}
 .ob-app .ci-sources button[aria-pressed=true]{background:#dedcd8;color:#11161f;border-color:#efede9}
 .ci-sources button[aria-pressed=true]>span{color:#495266}
@@ -15,18 +15,18 @@
 .ci-setup>span{font:500 14px/1.5 var(--ob-sans);color:#dedbd5}
 .ci-setup>p{font:13px/1.65 var(--ob-sans);color:#b1afa8;margin:6px 0 0}
 .ci-choices{display:grid;gap:7px}
-.ob-app .ci-choices>button{display:flex;align-items:center;gap:12px;min-height:52px;width:100%;padding:12px;border:1px solid #aca79c38;border-radius:7px;background:linear-gradient(120deg,#a9a49810,#09050e);font:500 14px/1.5 var(--ob-sans);color:#d4d2cd;text-align:left}
-.ci-choices>button>span:first-child{font:13px var(--ob-mono);color:#a39e93;border:1px solid #9b978d42;border-radius:4px;display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px}
+.ob-app .ci-choices>button{display:flex;align-items:center;gap:12px;min-height:52px;width:100%;padding:12px;border:1px solid #e5e0d438;border-radius:7px;background:linear-gradient(120deg,#e5dfd310,#09050e);font:500 14px/1.5 var(--ob-sans);color:#d4d2cd;text-align:left}
+.ci-choices>button>span:first-child{font:13px var(--ob-mono);color:#e3ded2;border:1px solid #9b978d42;border-radius:4px;display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px}
 .ci-choice-mark{margin-left:auto;color:#a7a399;font:17px var(--ob-mono)}
 .ci-chosen{display:flex;align-items:center;gap:16px;border-top:1px solid #b3afa626;padding-top:15px}
 .ci-chosen p{font:13px/1.55 var(--ob-sans);color:#cfcdc6;margin:0;flex:1}
 .ci-chosen p>span{display:block;font:11.5px/1.6 var(--ob-mono);color:#959189;text-transform:none;letter-spacing:.01em;margin-bottom:5px}
-.ob-app .ci-chosen button{font:13px/1.4 var(--ob-sans);color:#c9c5be;border:1px solid #b3afa649;background:#bbb6aa0b;border-radius:5px;min-height:44px;padding:9px 10px;max-width:140px}
+.ob-app .ci-chosen button{font:13px/1.4 var(--ob-sans);color:#c9c5be;border:1px solid #b3afa649;background:#eae5d90b;border-radius:5px;min-height:44px;padding:9px 10px;max-width:140px}
 .ci-chosen button>span{margin-left:5px}
 .ob-app .ci-choices>button[aria-pressed=true]{border-color:#e2dfd799;background:#434d6047;color:#f0eeea}
 .ob-app .ci-choices>button:hover{border-color:#d2cfc691}
-.ci-response{margin:22px 0 0;border:1px solid #aca79b4d;border-radius:6px;background:linear-gradient(150deg,#9d988d13,#06040c);overflow:hidden}
-.ci-response-title{display:flex;align-items:baseline;gap:11px;padding:19px 18px;background:#b3afa612;border-bottom:1px solid #aca79b26}
+.ci-response{margin:22px 0 0;border:1px solid #e5e0d44d;border-radius:6px;background:linear-gradient(150deg,#e1dcd013,#06040c);overflow:hidden}
+.ci-response-title{display:flex;align-items:baseline;gap:11px;padding:19px 18px;background:#b3afa612;border-bottom:1px solid #e5e0d426}
 .ci-response-title>span{font:20px var(--ob-mono);color:#c6c2b8}
 .ci-response-title h4{margin:0;color:#e9e7e2;font:500 19px/1.35 var(--ob-sans);letter-spacing:-.02em}
 .ci-response-title h4{scroll-margin-top:80px}
@@ -58,7 +58,7 @@ div.ci-rail-label>span+span{color:#959189;text-transform:none;letter-spacing:0;t
 .ci-source-line a{color:#b8b4ab;text-decoration:underline;text-decoration-color:#9c988e66;text-underline-offset:3px;min-height:30px;display:flex;align-items:center;gap:6px;width:fit-content}
 /* Source evidence is available before any interpretation. The demonstration is
    one retained object, outside the answer-dependent response. */
-.ci-evidence-card{margin-top:16px;border:1px solid #b3aea33f;border-radius:6px;background:#070b13;overflow:hidden;min-width:0}
+.ci-evidence-card{margin-top:16px;border:1px solid #e7e2d73f;border-radius:6px;background:#070b13;overflow:hidden;min-width:0}
 .ci-evidence-heading{padding:17px 18px 0}
 .ci-evidence-heading>.ci-rail-label{display:block;color:#a4a19a;font-size:11.5px;text-transform:none;letter-spacing:.03em}
 .ci-evidence-heading h4{font:500 18px/1.4 var(--ob-sans);letter-spacing:-.015em;color:#e8e6e1;margin:7px 0 0}
@@ -70,11 +70,11 @@ div.ci-rail-label>span+span{color:#959189;text-transform:none;letter-spacing:0;t
 .ci-evidence-card>.ci-observed>p{font:500 14px/1.7 var(--ob-sans);color:#d6e6df;margin:7px 0 0}
 .ci-evidence-card>.ci-source-line{display:grid;gap:4px;padding:10px 18px 15px;margin:0;border-top:1px solid #b3afa626;font:13px/1.6 var(--ob-sans);color:#a19e96;overflow-wrap:anywhere}
 .ci-evidence-card>.ci-source-line>a{min-height:44px;font-size:13.5px;color:#c8c5bc}
-.ci-evidence-mechanism{margin:11px 0 0;border:1px solid #b3aea348;border-radius:8px;background:#a9a59908;min-width:0}
+.ci-evidence-mechanism{margin:11px 0 0;border:1px solid #e7e2d748;border-radius:8px;background:#e5e0d408;min-width:0}
 .ci-evidence-mechanism>summary{padding:14px 17px;min-height:44px;cursor:pointer;color:#d5d1c9;font:500 14px/1.5 var(--ob-sans)}
-.ci-evidence-mechanism>summary::marker{color:#b9b4a8}
+.ci-evidence-mechanism>summary::marker{color:#e9e4d8}
 .ci-evidence-mechanism>summary>small{display:block;font:13px/1.6 var(--ob-sans);color:#a5a29a;margin-top:4px}
-.ci-evidence-mechanism[open]>summary{border-bottom:1px solid #b3aea329}
+.ci-evidence-mechanism[open]>summary{border-bottom:1px solid #e7e2d729}
 .ci-evidence-mechanism>:is(.ci-mechanism,.ci-science-first){padding:13px 12px;min-width:0}
 .ci-evidence-mechanism .cb-mechanism{margin:0}
 .ci-interpretation-heading{margin:27px 0 17px}
@@ -83,7 +83,7 @@ div.ci-rail-label>span+span{color:#959189;text-transform:none;letter-spacing:0;t
 .ci-inference p{font:500 16px/1.5 var(--ob-sans);color:#d6e8e4;margin:8px 0 0}
 .ci-scope{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:7px;padding:18px}
 .ci-scope>div{border:1px solid #abb7cf44;background:#a5b4ce0b;border-radius:6px;padding:12px;min-height:135px}
-.ci-scope>div:last-child{border-style:dashed;border-color:#bcb9b150;background:#a39e9308}
+.ci-scope>div:last-child{border-style:dashed;border-color:#bcb9b150;background:#e3ded208}
 .ci-scope>div>span{font:11.5px/1.5 var(--ob-mono);color:#adb6c5;text-transform:none;letter-spacing:.04em}
 .ci-scope>div:last-child>span{color:#afaba2}
 .ci-scope strong{display:block;font:500 13px/1.45 var(--ob-sans);color:#dcdad7;margin-top:8px}
@@ -96,7 +96,7 @@ div.ci-rail-label>span+span{color:#959189;text-transform:none;letter-spacing:0;t
 .ci-why{margin:0 18px;border-top:1px solid #b3afa62e}
 .ci-why summary{font:13.5px/1.5 var(--ob-sans);color:#b0ada5;cursor:pointer;padding:14px 0;min-height:44px}
 .ci-why p{font:13px/1.65 var(--ob-sans);color:#b4b1aa;margin:0 0 13px}
-.ci-reason{background:#b8b3a708;border-top:1px solid #b3afa626;padding:18px}
+.ci-reason{background:#e9e4d808;border-top:1px solid #b3afa626;padding:18px}
 .ci-reason label{display:block;font:500 13.5px/1.55 var(--ob-sans);color:#c8c5be;margin-bottom:10px}
 .ci-reason label>span{font-weight:400;color:#938f87}
 .ci-reason textarea{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:88px;font:13px/1.6 var(--ob-sans);background:#090610;border:1px solid #b1ada347;border-radius:6px;color:#e1dfd9;padding:12px;resize:vertical}

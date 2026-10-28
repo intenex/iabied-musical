@@ -12,14 +12,14 @@ export function MonitorScanner({ audit, revealed, onCutoff }: { audit: MonitorAu
       <svg viewBox="0 0 600 300" preserveAspectRatio="none" role="img" aria-label={`24 authored cases, one per row, plotted by ${audit.mode === 'single' ? 'the first monitor score' : 'the higher monitor score'}. Points at or above ${audit.cutoff} are flagged. ${revealed ? 'Diamonds show faults; circles show correct results.' : 'All answer-key labels are hidden.'}`}>
         <defs>
           <linearGradient id={`${id}-rail`}><stop stopColor="#70a0ff" stopOpacity=".06"/><stop offset=".5" stopColor="#a8c6ff" stopOpacity=".25"/><stop offset="1" stopColor="#e4f3ff" stopOpacity=".4"/></linearGradient>
-          <linearGradient id={`${id}-flag`}><stop stopColor="#c9c3b5" stopOpacity=".02"/><stop offset="1" stopColor="#c9c3b5" stopOpacity=".1"/></linearGradient>
+          <linearGradient id={`${id}-flag`}><stop stopColor="#eee8da" stopOpacity=".02"/><stop offset="1" stopColor="#eee8da" stopOpacity=".1"/></linearGradient>
         </defs>
         <rect x={x(audit.cutoff)} y="0" width={576-x(audit.cutoff)} height="300" fill={`url(#${id}-flag)`}/>
         {[0,20,40,60,80,100].map(score => <path key={score} d={`M${x(score)} 0V300`} stroke="#c7c1b2" strokeOpacity=".1" strokeDasharray="1 5"/>)}
         {audit.cases.map((item, index) => {
           const score = audit.mode === 'single' ? item.first : Math.max(item.first, item.secondScore);
           const px = x(score), y = 12 + index * 12;
-          const color = revealed ? ({missed:'#ff9bba', caught:'#dae7ff', passed:'#bbb5a6', 'false-alarm':'#d5d0c3'}[item.outcome]) : item.flagged ? '#cac3b5' : '#b8cdf5';
+          const color = revealed ? ({missed:'#ff9bba', caught:'#dae7ff', passed:'#bbb5a6', 'false-alarm':'#f1ecdf'}[item.outcome]) : item.flagged ? '#efe8da' : '#b8cdf5';
           return <g key={item.id} className="ml-spectrum-case" data-case={item.id} data-score={score} data-flagged={item.flagged} data-truth={revealed ? (item.fault ? 'fault' : 'correct') : 'hidden'} style={{color}}>
             <title>{`Case ${String(item.id).padStart(2,'0')}: ${score} points · ${item.flagged ? 'flagged' : 'passed'}${revealed ? ` · ${item.fault ? 'faulty' : 'correct'}` : ' · truth hidden'}`}</title>
             <path d={`M24 ${y}H${px}`} stroke={`url(#${id}-rail)`} strokeWidth=".7"/>

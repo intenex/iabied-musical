@@ -26,7 +26,7 @@ function Specimen({type,id}:{type:Plot;id:string}) {
       <linearGradient id={`${id}-soil`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#445747"/><stop offset="1" stopColor="#15291f"/></linearGradient>
       <linearGradient id={`${id}-leaf`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c1ebaa"/><stop offset=".4" stopColor="#66aa7c"/><stop offset="1" stopColor="#405173"/></linearGradient>
       <linearGradient id={`${id}-petal`} x2=".4" y2="1"><stop stopColor="#fff3c5"/><stop offset=".45" stopColor="#f5bf72"/><stop offset="1" stopColor="#bd6f48"/></linearGradient>
-      <linearGradient id={`${id}-paper`} x2="1" y2="1"><stop stopColor="#fbe0dc"/><stop offset=".5" stopColor="#d397b4"/><stop offset="1" stopColor="#777265"/></linearGradient>
+      <linearGradient id={`${id}-paper`} x2="1" y2="1"><stop stopColor="#fbe0dc"/><stop offset=".5" stopColor="#d397b4"/><stop offset="1" stopColor="#885f9c"/></linearGradient>
       <linearGradient id={`${id}-water`} x2=".5" y2="1"><stop stopColor="#b9cbee"/><stop offset=".4" stopColor="#637dae"/><stop offset="1" stopColor="#20252f"/></linearGradient>
       <radialGradient id={`${id}-shadow`}><stop stopColor="#000" stopOpacity=".6"/><stop offset="1" stopColor="#000" stopOpacity="0"/></radialGradient>
     </defs>
@@ -54,8 +54,8 @@ function Specimen({type,id}:{type:Plot;id:string}) {
         <path d="M0 0v-48" stroke={type==='paper'?'#b9a4ad':'#91aa79'} strokeWidth="2"/>
         {type==='paper'?<g>
           <path d="M0-66 10-51 24-48 11-39 0-24-10-39-24-48-10-52Z" fill={paint('paper')} stroke="#f1d7e3" strokeWidth=".7"/>
-          <path d="M0-66v42m-24-24 24 8 24-8M-10-52 0-40l11-11" fill="none" stroke="#636d82" strokeWidth="1"/>
-          <path d="M0-40 0-24-10-39Z" fill="#535d71" opacity=".5"/>
+          <path d="M0-66v42m-24-24 24 8 24-8M-10-52 0-40l11-11" fill="none" stroke="#835c8c" strokeWidth="1"/>
+          <path d="M0-40 0-24-10-39Z" fill="#724b82" opacity=".5"/>
         </g>:<g>
           <path d="M0-11C-19-11-19-25-19-25S0-24 0-11M0-24c16-1 17-13 17-13S0-36 0-24" fill={paint('leaf')} stroke="#9ebc83" strokeWidth=".5"/>
           {[0,60,120,180,240,300].map(a=><ellipse key={a} cx="0" cy="-57" rx="7" ry="12" transform={`rotate(${a} 0 -47)`} fill={paint('petal')} stroke="#fff0c6" strokeWidth=".55"/>)}

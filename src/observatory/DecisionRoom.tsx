@@ -115,9 +115,9 @@ function ReleaseMechanism({settings,result,step}:{settings:DeploymentSettings;re
     <path d="M-61 24v10L0 69l61-35V24L0 59Z" fill="#0c1019" stroke="#3d465a"/>
     <path d="m-42 14 42-24 42 24L0 38Z" fill="#11151e" stroke="#908a7b"/>
     <path d="M-36 9v-47L0-59 36-38V9L0 30Z" fill={paint('glass')} stroke="#748cba"/>
-    <path d="M-36-38 0-17 36-38M0-17v47M0-59v42" fill="none" stroke="#a7a08f" opacity=".8"/>
-    {[-18,0,18].map((x,i)=><g key={x}><path d={`M${x} ${-28-i*4}v33`} stroke="#a7a08f" strokeWidth="5" opacity=".3"/><path d={`M${x} ${-28-i*4}v33`} stroke="#d5d1c6" strokeWidth="1.3"/></g>)}
-    <path d="m-22-38 22-12 22 12L0-25Z" fill="#a7a08f" opacity=".5"/>
+    <path d="M-36-38 0-17 36-38M0-17v47M0-59v42" fill="none" stroke="#e6decc" opacity=".8"/>
+    {[-18,0,18].map((x,i)=><g key={x}><path d={`M${x} ${-28-i*4}v33`} stroke="#e6decc" strokeWidth="5" opacity=".3"/><path d={`M${x} ${-28-i*4}v33`} stroke="#d5d1c6" strokeWidth="1.3"/></g>)}
+    <path d="m-22-38 22-12 22 12L0-25Z" fill="#e6decc" opacity=".5"/>
     <path d="m-49 29 15 8m43 12 28-16" stroke="#cec7b8" strokeWidth="2"/>
     <circle cx="-36" cy="39" r="2" fill="#b4ceff"/><circle cx="-27" cy="44" r="2" fill="#b4ceff"/>
   </g>;
@@ -146,7 +146,7 @@ function ReleaseMechanism({settings,result,step}:{settings:DeploymentSettings;re
     <path d="m23-29 11-6v61l-11 6Z" fill="#090e16" stroke="#606a7f"/>
     <path d="m27-24 4-2v14l-4 2Z" fill={blocked?'#b4ceff':light}/>
     <path d="m27-3 4-2v7l-4 2Z" fill="#979183"/>
-    <path d="m-36 33 42 24" stroke={blocked?'#b4ceff':settings.containment?'#a7a08f':'#aca597'} strokeWidth="2"/>
+    <path d="m-36 33 42 24" stroke={blocked?'#b4ceff':settings.containment?'#e6decc':'#aca597'} strokeWidth="2"/>
     {blocked&&<g stroke="#f5c67b" strokeWidth="2"><path d="M-60-18h15m-17-9 12 6m-12 12 12-6"/></g>}
   </g>;
   const house=(affected=false)=><g>
@@ -170,7 +170,7 @@ function ReleaseMechanism({settings,result,step}:{settings:DeploymentSettings;re
         <linearGradient id={id('metal')} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#7c7668"/><stop offset=".24" stopColor="#1f242e"/><stop offset=".52" stopColor="#121620"/><stop offset=".78" stopColor="#555f74"/><stop offset="1" stopColor="#151a23"/></linearGradient>
         <linearGradient id={id('glass')} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#aec1e2" stopOpacity=".22"/><stop offset=".5" stopColor="#49608d" stopOpacity=".09"/><stop offset="1" stopColor="#b4ceff" stopOpacity=".2"/></linearGradient>
         <radialGradient id={id('pool')}><stop stopColor={light} stopOpacity=".18"/><stop offset="1" stopColor={light} stopOpacity="0"/></radialGradient>
-        <linearGradient id={id('beam')}><stop stopColor="#a7a08f"/><stop offset=".55" stopColor={light}/><stop offset="1" stopColor={blocked?'#f5c67b':'#b4ceff'}/></linearGradient>
+        <linearGradient id={id('beam')}><stop stopColor="#e6decc"/><stop offset=".55" stopColor={light}/><stop offset="1" stopColor={blocked?'#f5c67b':'#b4ceff'}/></linearGradient>
         <pattern id={id('grid')} width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="skewY(-29)"><path d="M22 0H0V22" fill="none" stroke="#7e786a" strokeOpacity=".08"/></pattern>
       </defs>
       <rect width="100%" height="100%" fill={paint('grid')}/>
