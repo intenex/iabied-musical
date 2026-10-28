@@ -25,7 +25,7 @@ def cut(song_id: str, pick: dict):
     OUT.mkdir(parents=True, exist_ok=True)
     t, dur = pick['in'], pick.get('dur', 5.0)
     so = SONGS[song_id]
-    src = hero.plate(f"{so['n']:02d}", so['video'], t, dur + X, 1.0, 1280, 720, BASE)
+    src, _ = hero.plate_job(f"{so['n']:02d}", so['video'], t, dur + X, 1.0, 1280, 720)
     for suffix, (w, h), crf in (('', (1280, 720), 25), ('-sm', (640, 360), 27)):
         fc = (f"[0:v]scale={w}:{h}:flags=lanczos,setsar=1,split[a][b];"
               f"[a]trim=start={X},setpts=PTS-STARTPTS[A];[b]trim=end={X},setpts=PTS-STARTPTS[B];"
@@ -41,5 +41,8 @@ def cut(song_id: str, pick: dict):
 if __name__ == '__main__':
     picks = json.loads((ROOT / 'tools/trailer/previews.json').read_text())
     ids = [x for x in sys.argv[1:] if not x.startswith('--') and x != BASE]
-    for sid in (ids or picks):
+    todo = ids or list(picks)
+    hero.render_jobs([hero.plate_job(f"{SONGS[i]['n']:02d}", SONGS[i]['video'], picks[i]['in'], picks[i].get('dur', 5.0) + X, 1.0, 1280, 720)[1]
+                      for i in todo], BASE)
+    for sid in todo:
         cut(sid, picks[sid])

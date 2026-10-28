@@ -26,20 +26,25 @@ def sh(cmd, **kw):
     return r.stdout
 
 
-def plate(song_dir, video_id, t0, dur, speed, w, h, base):
-    """A lyric-free render of `dur` seconds of output, covering dur*speed seconds of the film."""
+def plate_job(song_dir, video_id, t0, dur, speed, w, h):
+    """`dur` seconds of output covering dur*speed seconds of the film: speed < 1 renders extra in-between frames."""
     out = OUT / 'plates' / f'hero_{song_dir}_{t0:.3f}_{dur:.2f}_{speed:.2f}_{w}x{h}.mp4'
-    if out.exists(): return out
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fps = FPS / speed
-    raw = out.with_suffix('.raw.mp4')
-    sh(['npx', 'tsx', 'render/render.ts', '--video', video_id, '--base', base, '--w', str(w), '--h', str(h), '--fps', f'{fps:.4f}',
-        '--from', f'{t0:.4f}', '--to', f'{t0 + dur * speed + 0.05:.4f}', '--q', '&lyrics=0&spp=3', '--workers', '6', '--crf', '12',
-        '--audio', str(OUT / 'no-audio.m4a'), '--out', str(raw)], cwd=ROOT)
-    # retime to 30 fps: every rendered frame becomes one output frame (true slow motion, no interpolation)
-    sh(['ffmpeg', '-v', 'error', '-y', '-i', str(raw), '-vf', f'setpts=N/({FPS}*TB)', '-r', str(FPS), '-frames:v', str(round(dur * FPS)),
-        '-c:v', 'libx264', '-preset', 'medium', '-crf', '12', '-pix_fmt', 'yuv420p', str(out)])
-    raw.unlink()
+    return out, {'video': video_id, 'w': w, 'h': h, 'from': t0, 'frames': round(dur * FPS), 'step': speed / FPS, 'out': str(out)}
+
+
+def render_jobs(jobs, base, pages=3):
+    jobs = [j for j in jobs if not Path(j['out']).exists()]
+    if not jobs: return
+    jf = OUT / 'plates-hero.json'
+    jf.write_text(json.dumps(jobs))
+    print(f'  rendering {len(jobs)} plates')
+    r = subprocess.run(['npx', 'tsx', 'tools/trailer/plates.ts', str(jf), '--base', base, '--pages', str(pages)], cwd=ROOT)
+    if r.returncode: sys.exit('plate rendering failed')
+
+
+def plate(song_dir, video_id, t0, dur, speed, w, h, base):
+    out, job = plate_job(song_dir, video_id, t0, dur, speed, w, h)
+    render_jobs([job], base)
     return out
 
 
@@ -56,11 +61,9 @@ def main():
     site = OUT / 'site' / spec['rev'] / 'hero'
     for aspect in (['landscape', 'portrait'] if a.aspect == 'both' else [a.aspect]):
         w, h = spec['sizes'][aspect]
-        parts = []
-        for s in spec['shots']:
-            so = songs[s['src']]
-            parts.append((plate(f"{so['n']:02d}", so['video'], s['in'], s['dur'], s.get('speed', 1.0), w, h, a.base), s['dur']))
-            print(f"  plate {s['id']} {aspect}")
+        made = [plate_job(f"{songs[s['src']]['n']:02d}", songs[s['src']]['video'], s['in'], s['dur'], s.get('speed', 1.0), w, h) for s in spec['shots']]
+        render_jobs([j for _, j in made], a.base)
+        parts = [(p, s['dur']) for (p, _), s in zip(made, spec['shots'])]
         # dissolve chain, then fold the tail into the head so the loop never jumps
         inputs, fc, off, last = [], '', 0.0, '0:v'
         for i, (p, d) in enumerate(parts):

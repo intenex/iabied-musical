@@ -19,24 +19,69 @@ interface Msg {
   content: string;
 }
 
+/* Load limits: a flood of visitors must not become a flood of model calls (cost) or provider rate-limit errors.
+ * Per server instance (Fluid compute reuses instances); the provider's own limits are the last backstop.
+ * TALK_DISABLED=1 in the environment turns the live guide off (the scripted guide answers instead). */
+const PER_IP = { max: 12, windowMs: 10 * 60_000 };
+const HOURLY_PER_INSTANCE = 400;
+const MAX_STREAMS = 8;
+const MAX_CHARS = { message: 2_000, total: 8_000 };
+const seen = new Map<string, number[]>();
+let hour = { start: Date.now(), count: 0 };
+let streams = 0;
+
+function clientIp(req: IncomingMessage): string {
+  const fwd = req.headers['x-forwarded-for'];
+  return (Array.isArray(fwd) ? fwd[0] : fwd ?? '').split(',')[0].trim() || req.socket?.remoteAddress || 'unknown';
+}
+
+/** Why this request can't use the live guide now, or null when it can. */
+function limited(req: IncomingMessage): string | null {
+  const now = Date.now();
+  if (now - hour.start > 3_600_000) hour = { start: now, count: 0 };
+  if (streams >= MAX_STREAMS || hour.count >= HOURLY_PER_INSTANCE) return 'The guide is talking with a lot of people right now. Try again in a minute.';
+  const ip = clientIp(req);
+  const recent = (seen.get(ip) ?? []).filter((t) => now - t < PER_IP.windowMs);
+  if (recent.length >= PER_IP.max) return 'That is a lot of questions in a few minutes. Give it a moment, then ask again.';
+  recent.push(now);
+  seen.set(ip, recent);
+  if (seen.size > 50_000) seen.clear();
+  hour.count++;
+  return null;
+}
+
 export async function handleTalk(req: IncomingMessage, res: ServerResponse) {
   const body = await readJson(req);
-  const messages: Msg[] = (body.messages ?? []).slice(-16);
+  const messages: Msg[] = (Array.isArray(body.messages) ? body.messages : [])
+    .slice(-16)
+    .filter((m: Msg) => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string')
+    .map((m: Msg) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS.message) }));
+  while (messages.length > 1 && messages.reduce((n, m) => n + m.content.length, 0) > MAX_CHARS.total) messages.shift();
   const songId: string | undefined = body.songId;
-  const watched: string[] = body.watched ?? [];
+  const watched: string[] = Array.isArray(body.watched) ? body.watched.filter((w: unknown) => typeof w === 'string') : [];
   res.writeHead(200, {
     'Content-Type': 'text/plain; charset=utf-8',
     'Cache-Control': 'no-cache',
     'X-Accel-Buffering': 'no',
   });
-  const provider = process.env.LLM_PROVIDER ?? (process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.OPENAI_API_KEY ? 'openai' : 'mock');
-  const sys = systemPrompt(songId) + (watched.length ? `\nAlready watched: ${watched.join(', ')}.` : '');
+  const live = process.env.LLM_PROVIDER ?? (process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.OPENAI_API_KEY ? 'openai' : 'mock');
+  const busy = live === 'mock' || process.env.TALK_DISABLED === '1' ? null : limited(req);
+  if (busy) {
+    res.write(`[${busy}]\n<<<{"next":"${songId ?? 'easy-call'}","why":"keep watching while the guide catches up","followups":[]}>>>`);
+    res.end();
+    return;
+  }
+  const provider = process.env.TALK_DISABLED === '1' ? 'mock' : live;
+  const sys = systemPrompt(songId) + (watched.length ? `\nAlready watched: ${watched.slice(0, 40).join(', ')}.` : '');
+  streams++;
   try {
     if (provider === 'openai') await streamOpenAI(sys, messages, res);
     else if (provider === 'anthropic') await streamAnthropic(sys, messages, res);
     else await streamMock(messages, songId, watched, res);
   } catch (e: any) {
     res.write(`\n[The guide lost the thread: ${String(e?.message ?? e).slice(0, 200)}]\n<<<{"next":"easy-call","why":"start at the beginning","followups":[]}>>>`);
+  } finally {
+    streams--;
   }
   res.end();
 }

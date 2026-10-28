@@ -81,8 +81,9 @@ class Edit2:
         return self.segs[-1]
 
     def spine_src(self, t: float) -> tuple[str, float]:
-        s = self.seg_at(t)
-        return s['src'], s['from'] + (t - s['T'])
+        # half a frame forward: a shot start snapped to the frame grid can land a hair before its segment
+        s = self.seg_at(t + 0.5 / FPS)
+        return s['src'], max(s['from'], s['from'] + (t - s['T']))
 
     def trailer_t_of_src(self, src_t: float) -> float:
         for s in self.segs:
@@ -203,21 +204,30 @@ class Edit2:
         return {'kind': 'captions', 'dur': self.duration + self.spec.get('tail', 0), 'lines': lines}
 
     # ---- picture
-    def plate(self, s, aspect, base):
-        """A lyric-free render of film `src` from `in`, exactly `frames` long."""
+    def plate_path(self, s, aspect):
         song = self.songs[s['src']]
         w, h = SIZES[aspect]
         t0 = round(s['in'] * FPS) / FPS
-        out = OUT / 'plates' / f"{song.id}_{t0:.3f}_{s['frames']}_{w}x{h}.mp4"
-        if not out.exists():
-            out.parent.mkdir(parents=True, exist_ok=True)
-            t1 = t0 + s['frames'] / FPS
-            r = subprocess.run(['npx', 'tsx', 'render/render.ts', '--video', song.video_id, '--base', base, '--w', str(w), '--h', str(h),
-                                '--from', f'{t0:.4f}', '--to', f'{t1 + 0.02:.4f}', '--q', '&lyrics=0&spp=3', '--workers', '6',
-                                '--crf', '12', '--audio', str(OUT / 'no-audio.m4a'), '--out', str(out)], cwd=ROOT, capture_output=True, text=True)
-            if r.returncode or not out.exists():
-                sys.exit(f'plate render failed for {s["id"]}: {r.stderr[-1500:]}{r.stdout[-800:]}')
-        return out
+        return OUT / 'plates' / f"{song.id}_{t0:.3f}_{s['frames']}_{w}x{h}.mp4", {'video': song.video_id, 'w': w, 'h': h, 'from': t0, 'frames': s['frames']}
+
+    def render_plates(self, aspect, base):
+        """Every missing lyric-free plate for this aspect, in one batch (tools/trailer/plates.ts)."""
+        jobs = []
+        for s in self.shots:
+            if 'src' not in s or 'card' in s or 'black' in s: continue
+            path, job = self.plate_path(s, aspect)
+            if not path.exists(): jobs.append({**job, 'out': str(path)})
+        if not jobs: return
+        jf = OUT / f'plates-{aspect}.json'
+        jf.write_text(json.dumps(jobs))
+        print(f'  rendering {len(jobs)} plates ({aspect})')
+        r = subprocess.run(['npx', 'tsx', 'tools/trailer/plates.ts', str(jf), '--base', base, '--pages', '3'], cwd=ROOT)
+        if r.returncode: sys.exit('plate rendering failed')
+
+    def plate(self, s, aspect, base):
+        path, _ = self.plate_path(s, aspect)
+        if not path.exists(): sys.exit(f'missing plate {path}')
+        return path
 
     def render_shot(self, s, aspect, draft, base):
         w, h = SIZES[aspect]
@@ -273,6 +283,7 @@ def main():
     if a.audio_only: return
     for aspect in (['landscape', 'portrait'] if a.aspect == 'both' else [a.aspect]):
         w, h = SIZES[aspect]
+        ed.render_plates(aspect, a.base)
         parts = [ed.render_shot(s, aspect, a.draft, a.base) for s in ed.shots]
         lst = OUT / f'{a.name}-{aspect}.txt'
         lst.write_text(''.join("file '" + str(p).replace("'", "'\\''") + "'\n" for p in parts))
