@@ -1,25 +1,116 @@
-/* #/songs (SongsPage.tsx): the homepage's programme as its own page, on the kit. */
-.sg-head { padding: calc(var(--k-head) + clamp(56px, 12vh, 140px)) var(--k-gutter) clamp(56px, 10vh, 120px); max-width: 1180px; }
-.sg-title { margin-top: 18px; font-size: clamp(46px, 7vw, 116px); line-height: 0.98; letter-spacing: -0.02em; }
-.sg-deck { margin: 26px 0 0; max-width: 36em; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.55; color: var(--k-dim); text-wrap: pretty; }
+/* #/songs (SongsPage.tsx): the homepage's programme as its own page, on the kit. The night warms to dawn as
+   you scroll (useScrollDawn); a filter by the six steps of the argument; seen songs marked in amber. */
+.sg a:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
+
+/* ---------- the cover: the title, and the whole running order beside it */
+.sg-cover { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(40px, 4.4vw, 80px); align-items: start;
+  padding: calc(var(--k-head) + clamp(44px, 9vh, 110px)) var(--k-gutter) clamp(48px, 8vh, 96px); }
+.sg-head { min-width: 0; }
+.sg-title { margin-top: 18px; font-size: clamp(46px, 5.2vw, 92px); line-height: 0.98; letter-spacing: -0.02em; }
+.sg-deck { margin: 26px 0 0; max-width: 30em; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.55; color: var(--k-dim); text-wrap: pretty; }
+
+/* the running order, as a printed programme lists its numbers */
+.sg-ro { min-width: 0; padding-top: 6px; }
+.sg-ro-title { margin: 0 0 18px; font: 400 11px/1.4 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-faint); }
+.sg-ro-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 2.6vw, 44px); }
+.sg-ro-act + .sg-ro-act { margin-top: 18px; }
+.sg-ro-int { margin: 0 0 18px; font: italic 400 15px/1 var(--k-serif); color: var(--k-faint); display: flex; align-items: center; gap: 10px; }
+.sg-ro-int::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255, 179, 92, 0.45), transparent); }
+.sg-ro-act-name { margin: 0 0 6px; font: italic 400 16px/1.3 var(--k-serif); color: var(--k-glow); font-variation-settings: 'opsz' 24; }
+.sg-ro-list { list-style: none; margin: 0; padding: 0; }
+.sg-ro-list a { display: flex; align-items: baseline; gap: 10px; margin: 0 -8px; padding: 6px 8px 7px; border-radius: 8px; color: var(--k-bone); text-decoration: none;
+  transition: background .2s, opacity .35s; }
+.sg-ro-list a:hover { background: rgba(236, 230, 216, 0.06); }
+.sg-ro-n { flex: none; min-width: 1.5em; font: italic 400 15px/1 var(--k-serif); color: var(--k-amber); font-variant-numeric: oldstyle-nums; }
+.sg-ro-t { font: 400 clamp(16px, 1.2vw, 18px)/1.25 var(--k-serif); font-variation-settings: 'opsz' 36; min-width: 0; text-wrap: balance; }
+.sg-ro-list a:hover .sg-ro-t { text-decoration: underline; text-decoration-color: var(--k-amber); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.sg-ro-seen { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font: 500 11.5px/1 var(--k-sans); letter-spacing: 0.02em; color: var(--k-glow);
+  vertical-align: 0.12em; white-space: nowrap; }
+.sg-ro-seen::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--k-amber); box-shadow: 0 0 8px 1px rgba(255, 179, 92, 0.8); }
+.sg-ro-dots { flex: 1 1 12px; min-width: 12px; border-bottom: 1px dotted rgba(236, 230, 216, 0.22); transform: translateY(-4px); }
+.sg-ro-h { flex: none; font: 400 10.5px/1 var(--k-mono); letter-spacing: 0.06em; color: var(--k-faint); font-variant-numeric: tabular-nums; }
+/* a chosen step: its songs stay lit, the rest dim */
+.sg-ro.is-filtered .is-dim a { opacity: 0.3; }
+.sg-ro.is-filtered .is-dim a:hover, .sg-ro.is-filtered .is-dim a:focus-visible { opacity: 0.8; }
+.sg-ro.is-filtered .is-lit .sg-ro-n { text-shadow: 0 0 10px rgba(255, 179, 92, 0.8); }
+.sg-ro.is-filtered .is-lit .sg-ro-h { color: var(--k-amber); }
 .sg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 34px; }
 .sg-length { font-size: 14px; color: var(--k-faint); }
+.sg-seen { display: flex; align-items: center; gap: 10px; margin: 26px 0 0; font-size: 14.5px; color: var(--k-dim); }
+.sg-seen-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--k-amber); box-shadow: 0 0 10px 2px rgba(255, 179, 92, 0.7); }
 
+/* ---------- the filter: the six steps of the argument */
+.sg-filter { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); column-gap: clamp(24px, 5vw, 90px);
+  margin: 0 var(--k-gutter); padding: clamp(36px, 6vh, 64px) 0 clamp(44px, 8vh, 84px); border-top: 1px solid var(--k-hair); }
+.sg-filter-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; margin-bottom: 22px; }
+.sg-filter-body { grid-column: 1 / -1; }
+.sg-legend { margin: 0; font: italic 400 clamp(26px, 2.4vw, 38px)/1.08 var(--k-serif); color: var(--k-bone); }
+.sg-hint { margin: 0; max-width: 34em; font-size: 15px; line-height: 1.5; color: var(--k-dim); }
+.sg-filter-body { min-width: 0; }
+.sg-chips { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
+.sg-chip { position: relative; display: inline-flex; align-items: baseline; gap: 9px; padding: 11px 18px 12px; border-radius: 999px; cursor: pointer;
+  font: 500 15px/1 var(--k-sans); letter-spacing: 0.005em; color: var(--k-dim); background: rgba(10, 12, 18, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(236, 230, 216, 0.22); transition: background .25s, color .25s, box-shadow .25s; }
+.sg-chip input { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; pointer-events: none; }
+.sg-chip-n { font: italic 400 16px/1 var(--k-serif); color: var(--k-amber); }
+.sg-chip:hover { color: var(--k-bone); box-shadow: inset 0 0 0 1px rgba(236, 230, 216, 0.55); }
+.sg-chip:has(input:checked) { color: #0b0c10; background: var(--k-bone); box-shadow: 0 10px 34px rgba(255, 179, 92, 0.16); }
+.sg-chip:has(input:checked) .sg-chip-n { color: #9a520e; }
+.sg-chip:has(input:focus-visible) { outline: 2px solid var(--k-blue); outline-offset: 3px; }
+.sg-step { margin-top: 30px; }
+.sg-step-n { margin: 0 0 8px; font: italic 400 16px/1.3 var(--k-serif); color: var(--k-amber); }
+.sg-step-line { margin: 0; max-width: 24em; font: 350 clamp(26px, 2.6vw, 42px)/1.14 var(--k-serif); letter-spacing: -0.01em; color: var(--k-bone);
+  font-variation-settings: 'opsz' 96; text-wrap: balance; }
+.sg-step-all { color: var(--k-dim); font-size: clamp(22px, 2vw, 32px); }
+.sg-step-count { margin: 12px 0 0; font-size: 15px; color: var(--k-dim); }
+
+/* ---------- the acts */
 .sg-act { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: clamp(24px, 5vw, 90px);
-  padding: clamp(40px, 7vh, 80px) var(--k-gutter) clamp(40px, 8vh, 90px); border-top: 1px solid var(--k-hair); margin: 0 var(--k-gutter); padding-left: 0; padding-right: 0; }
+  margin: 0 var(--k-gutter); padding: clamp(40px, 7vh, 80px) 0 clamp(40px, 8vh, 90px); border-top: 1px solid var(--k-hair); }
 .sg-act-head { align-self: start; position: sticky; top: calc(var(--k-head) + 28px); }
 .sg-hours { margin: 0 0 12px; font: 400 11px/1.4 var(--k-mono); letter-spacing: 0.14em; color: var(--k-amber); font-variant-numeric: tabular-nums; }
 .sg-act-head h2 { margin: 0 0 10px; font-family: var(--k-serif); font-style: italic; font-weight: 400; font-size: clamp(26px, 2.4vw, 38px); line-height: 1.08; }
 .sg-act-head p:last-child { margin: 0; color: var(--k-dim); font-size: 15px; line-height: 1.5; }
 .sg-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(36px, 4.5vw, 72px) clamp(24px, 3vw, 48px); }
-.sg-act:last-of-type { padding-bottom: clamp(90px, 16vh, 180px); }
 
+/* the intermission, between Act One and Act Two */
+.sg-interval { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 var(--k-gutter); padding: 26px 0 30px;
+  border-top: 1px solid var(--k-hair); font: italic 400 clamp(20px, 1.8vw, 26px)/1 var(--k-serif); color: var(--k-dim); }
+.sg-interval::before, .sg-interval::after { content: ''; width: clamp(40px, 8vw, 120px); height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 179, 92, 0.6)); }
+.sg-interval::after { background: linear-gradient(90deg, rgba(255, 179, 92, 0.6), transparent); }
+.sg-interval-clock { font: 400 11px/1 var(--k-mono); font-style: normal; letter-spacing: 0.14em; color: var(--k-amber); }
+.sg-act-wrap:has(.sg-interval) .sg-act { border-top: 0; padding-top: clamp(20px, 4vh, 40px); }
+
+/* ---------- the curtain, at dawn */
+.sg-curtain { text-align: center; margin: 0 var(--k-gutter); padding: clamp(100px, 20vh, 220px) 0 clamp(120px, 22vh, 240px); border-top: 1px solid var(--k-hair); }
+.sg-curtain h2 { margin: 16px auto 0; font: 300 clamp(46px, 6.4vw, 112px)/0.98 var(--k-serif); letter-spacing: -0.02em; color: #fff6e8;
+  font-variation-settings: 'opsz' 144, 'SOFT' 100; text-shadow: 0 0 80px rgba(255, 190, 120, 0.35); }
+.sg-curtain-line { margin: 26px auto 0; max-width: 32em; font-size: 17px; line-height: 1.55; color: rgba(255, 240, 220, 0.76); }
+.sg-curtain-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+
+@media (max-width: 1100px) {
+  .sg-cover { grid-template-columns: 1fr; }
+  .sg-title { font-size: clamp(46px, 8vw, 96px); }
+}
 @media (max-width: 860px) {
+  .sg-filter { grid-template-columns: 1fr; }
+  .sg-chips { margin-top: 20px; }
   .sg-act { grid-template-columns: 1fr; gap: 26px; }
   .sg-act-head { position: static; }
   .sg-tiles { grid-template-columns: 1fr; }
 }
+@media (max-width: 640px) {
+  .sg-ro-cols { grid-template-columns: 1fr; }
+  .sg-ro-col + .sg-ro-col { margin-top: 18px; }
+}
 @media (max-width: 560px) {
   .sg-actions { flex-direction: column; align-items: stretch; }
   .sg-length { text-align: center; }
+  .sg-chips { gap: 8px; }
+  .sg-chip { padding: 10px 14px 11px; font-size: 14.5px; }
+  .sg-step-line { font-size: 26px; }
+  .sg-curtain-actions { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-chip { transition: none; }
 }

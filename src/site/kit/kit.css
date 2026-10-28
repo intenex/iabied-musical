@@ -77,6 +77,11 @@
 .k-tile-play { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 12px; border-radius: 999px;
   font-size: 13px; font-weight: 600; color: #0b0c10; background: rgba(236, 230, 216, 0.92); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; }
 .k-tile-link:hover .k-tile-play, .k-tile-link:focus-visible .k-tile-play { opacity: 1; transform: none; }
+/* seen: an amber footlight and its label on the film's corner */
+.k-tile-seen { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 8px; border-radius: 999px;
+  font: 500 12px/1 var(--k-sans); letter-spacing: 0.02em; color: var(--k-glow); background: rgba(8, 8, 12, 0.66);
+  box-shadow: inset 0 0 0 1px rgba(255, 179, 92, 0.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.k-tile-seen::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--k-amber); box-shadow: 0 0 8px 1px rgba(255, 179, 92, 0.8); }
 .k-tile-text { display: block; padding-top: 20px; }
 .k-tile-meta { display: flex; align-items: baseline; gap: 12px; font-size: 13px; color: var(--k-faint); }
 .k-tile-n { font-family: var(--k-serif); font-size: 15px; color: var(--k-amber); font-variant-numeric: oldstyle-nums; min-width: 1.4em; }
