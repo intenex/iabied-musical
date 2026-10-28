@@ -196,3 +196,37 @@ Pause at about 98% of each 5-hour window and resume at the reset.
   - Go for the r3 release (films + site).
   - The Observatory decision.
   - Go for the i18n hosting and renders.
+
+### RESUME HERE (2026-10-29 ~04:30 JST): r3 is live; r4 and hero r4 in progress
+
+The user, 2026-10-29: make executive decisions, never stop to wait, deploy the latest of everything (rollback is the net), re-render the 4K finale instead of upscaling, take over the Observatory (Codex is idle), create the clean-films project.
+
+**Live now**
+- Films deploy 2db7c752: `trailer/r3` (17,174 files on the films site).
+  - Trailer r3 HLS and fallbacks.
+  - The 4K hero: all 15 shots at true 4K. The two finale plates rendered fine on retry, with `plates.ts` now restarting a hung browser.
+  - The previews, the loops and the og image.
+- Site deployed from da4f65ce: media.ts at r3 (the button says 2:30), the i18n merge and the night kit.
+- Clean films: the Pages project `iabied-clean`, with 03 and 18 live; the other 17 are rendering (`out/i18n/run-clean.sh`, log `out/i18n/clean.log`). Each finished film gets:
+  1. a whole-folder deploy of `out/i18n/films`;
+  2. a `CLEAN_LIVE` entry in `src/i18n/films.ts`;
+  3. a site deploy.
+
+**New tools**
+- `?hud=0` on the studio page: a picture-only plate (no section HUD, captions or frame chrome).
+- `tools/trailer/scan.py`: picture-only scans of every film at 1 fps, as contact sheets in `out/trailer/scan/<key>-N.jpg`, for picking shots.
+- `build2.py` shots take `speed` (true slow motion) and `hud` (the edit's `hud` sets the default).
+
+**Critique of r3 (from a contact sheet, 1 frame per 1.25 s)**
+- 0:10–0:16 is near-black: the narration "Some things… you can." plays over nothing.
+- The films' HUD (frame labels, timecodes, small captions) competes with the trailer's own captions.
+- The climax's two images are the weakest in the cut: c-sunrise (life 241.7) is a beige interior, and c-gold (life 244.7) is giant "IF" letters.
+- The end runs about 11 s of static cards.
+
+**r4 plan (edit4.json, from edit3.json; same music spine)**
+- **Cold open:** the ice cube in a glass (easy 17–18) → the molecules (easy 19–22, "you can't know") → cut to the melted water glass (easy 186) on "you can." (10.58). All in slow motion.
+- `hud: false` by default. Keep the HUD only where the words are the story (the alarmist's card, the "real event" badges): check each with a hud=0 test frame.
+- New climax images from the scans.
+- The end card over moving picture.
+
+**Hero r4:** a new story loop of the most striking picture-only shots from the scans, longer (about 80–100 s) so it repeats less, rendered at true 4K with `hud=0` → `trailer/r4` (or hero-only under r3/hero2).
