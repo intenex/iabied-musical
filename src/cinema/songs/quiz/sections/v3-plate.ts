@@ -27,7 +27,7 @@ import { lawnTexture } from './v3-lawn.ts';
  *   pl.pose(light)   every sub-frame (light 0..1: the page's light)
  *   pl.anchor(name) world points: 'page' (the plate's centre), 'cell', 'cellB', 'caption', 'spread'
  *   PLATE = { w, h } one page (m); the group's origin is the gutter at the spread's centre
- * Words: copy.ts V3.plate, V3.cellParts, V3.size, V3.copy, V3.copySub.
+ * Words: copy.ts V3.plate, V3.cellParts, V3.size.
  */
 
 export const PLATE = { w: 1.0, h: 1.32 };
@@ -427,10 +427,9 @@ export class TextbookPlate {
       t.stroke();
       const cx = Math.min(PW - 400, Math.max(400, x0 + w / 2));
       drawFitted(t, fitText(t, V3.size, { x: cx - 380, y: y0 + 26, w: 760, h: 64 }, { id: 'quiz/v3/plate/size', family: 'Fraunces', weight: 700, maxSize: 50, upper: true, tracking: 0.06, padding: 2 }));
-      drawFitted(t, fitText(t, V3.sizeSub, { x: cx - 380, y: y0 + 88, w: 760, h: 50 }, { id: 'quiz/v3/plate/sizesub', family: 'Fraunces', weight: 400, italic: true, maxSize: 40, padding: 2 }));
       t.restore();
     }
-    // fig. a / fig. b, and the arrow A COPY IN HOURS between them
+    // fig. a / fig. b, and the arrow between them
     if (d > 0.4) {
       t.save();
       t.globalAlpha = clamp01((d - 0.4) / 0.3);
@@ -456,7 +455,6 @@ export class TextbookPlate {
         t.closePath();
         t.fill();
       }
-      drawFitted(t, fitText(t, V3.copy, { x: PW / 2 - 420, y: y - 130, w: 840, h: 76 }, { id: 'quiz/v3/plate/copy', family: 'Fraunces', weight: 700, maxSize: 64, upper: true, tracking: 0.06, padding: 2 }));
       t.restore();
     }
     // the caption block (serif): the plate's own line, then its italic gloss

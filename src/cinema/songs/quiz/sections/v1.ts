@@ -16,7 +16,7 @@ import { v1Times, v1Lines, type V1Times } from './v1-time.ts';
 import { Exhibit, ledSignal } from './v1-exhibit.ts';
 import { LedMacro, MACRO_AT } from './v1-led.ts';
 import { Scope, SCOPE } from './v1-scope.ts';
-import { superCard, partLabel } from './v1-hud.ts';
+import { superCard } from './v1-hud.ts';
 import { canvas, tex } from './v1-props.ts';
 import { QZDEV, devSetup, devUpdate } from './v1-dev.ts';
 
@@ -33,10 +33,10 @@ import { QZDEV, devSetup, devUpdate } from './v1-dev.ts';
  *   S1  "Question one!"                    the hostess at her lectern takes card 1 and holds it up on "one";
  *                                          the tote board lands QUESTION 1 behind her; the plinth rises
  *   S2  "A phone is plugged into a speaker with a tiny…"   the exhibit under the bell jar: the phone on its
- *                                          easel, the cable, the hub, the desk speaker; brass tags spring up
- *                                          on "phone" and "speaker"; on "tiny" the lens pushes at the light
+ *                                          easel, the cable, the hub, the desk speaker; on "tiny" the lens
+ *                                          pushes at the light
  *   S3  "…power light"                      MACRO: the 3 mm LED in its bezel (lens, cup, glowing chip, bond
- *                                          wire), labelled in the instrument's voice
+ *                                          wire)
  *   S4  "Film that light and nothing else:"  the show's camera 2 rolls in on its pedestal, its turret turns
  *                                          on "light"; over its shoulder its green viewfinder shows only the
  *                                          light (the focus racks to it on "nothing else")
@@ -83,8 +83,6 @@ const S2_AIM = 0.6;
 /** (a third off the axis: looking into the lens, the cup, the chip and the wire show through the clear dome) */
 const S3_CAM = { l: { a: new THREE.Vector3(0.12, 0.075, 0.24), b: new THREE.Vector3(0.085, 0.055, 0.2), fov: 30 }, p: { a: new THREE.Vector3(0.1, 0.08, 0.3), b: new THREE.Vector3(0.07, 0.06, 0.25), fov: 40 } };
 const S3_APERTURE = 0.0022;
-/** S3 9:16: where the macro's title header sits (frame fractions, plate centre) */
-const MACRO_TITLE_P: [number, number] = [0.5, 0.2];
 /** S4: camera 2's roll-in (house floor), and our camera over its right shoulder */
 // (it rolls in from the house's left into our still over-the-shoulder frame: from behind our lens, riding its roll, our
 // camera ran at 70 px/frame, polish pass)
@@ -377,7 +375,7 @@ const section: CinemaSection = {
     cin.shot(S1_CAM.l.pos, S1_CAM.l.tgt, { fov: 36 });
     S.update(cin, { t: T.film, plinth: { rise: 1, turn: 0, dome: 1 } });
     const P: Record<string, THREE.Vector3> = {};
-    for (const k of ['led', 'phone', 'phoneScreen', 'speaker', 'hub', 'rig', 'rigScreen', 'rigLens', 'tag0', 'tag1', 'tag2']) P[k] = ex.anchor(k);
+    for (const k of ['led', 'phone', 'phoneScreen', 'speaker', 'hub', 'rig', 'rigScreen', 'rigLens']) P[k] = ex.anchor(k);
     for (const k of ['screen', 'readout', 'plate']) P[`scope_${k}`] = scope.anchor(k);
     const scopeN = new THREE.Vector3(Math.sin(SCOPE.yaw), 0, Math.cos(SCOPE.yaw));
     ST.set(ctx, {
@@ -562,7 +560,7 @@ const section: CinemaSection = {
     contactCheck('v1 skeptic', t, () => st.skeptic.spheres(), () => [st.podium.topBox()], { tol: 0.002 });
     // ---- the exhibit, the macro, the scope
     const led = ledSignal(t);
-    st.ex.update(t, { tags: [T.phone, T.speaker, T.power], led, screen: 1, rigAt: T.humans - 0.12, rigScreen: 1 });
+    st.ex.update(t, { led, screen: 1, rigAt: T.humans - 0.12, rigScreen: 1 });
     st.macro.update({ show: s === 'S3', glow: led });
     st.scope.group.visible = true;
     // ---- THE FLOOR row (plaque 1 lands by itself on "known")
@@ -611,16 +609,7 @@ const section: CinemaSection = {
     const P9 = cin.portrait;
     const { s } = shotAt(T, t);
     const fade = (t0: number, t1?: number) => smooth(seg(t, t0, t0 + 0.22)) * (t1 === undefined ? 1 : 1 - smooth(seg(t, t1 - 0.2, t1)));
-    if (s === 'S3') {
-      // (portrait stacks the three labels above and below the light so they never collide)
-      // 9:16: the title is a header over the light (its leader crossed the lens label's), centred at MACRO_TITLE_P
-      partLabel(cin, st.macro.anchor('tip'), V1.macro.title, { id: 'quiz/v1/macro-title', a: fade(T.power + 0.05), side: -1, dy: -150, sub: V1.macro.sub, size: P9 ? 38 : 34, ...(P9 ? { at: MACRO_TITLE_P, leader: false } : {}) });
-      partLabel(cin, st.macro.anchor('dome'), V1.macro.parts[0], { id: 'quiz/v1/macro-lens', a: fade(T.light), side: 1, dy: P9 ? -230 : -40 });
-      partLabel(cin, st.macro.anchor('chip'), V1.macro.parts[1], { id: 'quiz/v1/macro-chip', a: fade(T.light + 0.22), side: 1, dy: P9 ? 260 : 110 });
-    }
-    if (s === 'S4') superCard(cin, V1.filmIt.title, { id: 'quiz/v1/film-it', y: 0.14, a: fade(T.light2 + 0.15), sub: V1.filmIt.sub });
     if (s === 'S8') superCard(cin, V1.flicker, { id: 'quiz/v1/flicker', y: 0.13, a: fade(T.flickers + 0.12), w: P9 ? 0.9 : 0.74, size: P9 ? 40 : 38 });
-    if (s === 'S9a') partLabel(cin, P.rigScreen, V1.camPhone.title, { id: 'quiz/v1/cam-phone', a: fade(T.humans + 0.15), side: -1, dy: -130, sub: V1.camPhone.sub });
     if (s === 'S9b') superCard(cin, V1.researchers, { id: 'quiz/v1/researchers', y: 0.13, a: fade(T.phone2 - 0.05) });
     if (s === 'S12') superCard(cin, V1.ai, { id: 'quiz/v1/ai', y: 0.12, a: fade(st.plaque1 + 0.12), w: P9 ? 0.9 : 0.66 });
     drawVerdict(cin, t, T.buzz, 'buzz');

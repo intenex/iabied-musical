@@ -3,7 +3,7 @@ import { clamp01, smooth } from '../../../kit/anim.ts';
 import { QZ } from '../palette.ts';
 import { V2 } from '../copy.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
-import { brass, chrome, lacquer, plate, canvas, canvasTex, rrPath, roundedRect, boxUV, type Plate } from './v2-props.ts';
+import { brass, chrome, lacquer, canvas, canvasTex, rrPath, roundedRect, boxUV } from './v2-props.ts';
 
 /**
  * THE MEMORY RADIO (builder C, verse 2): the radio waves the memory chips give
@@ -21,12 +21,12 @@ import { brass, chrome, lacquer, plate, canvas, canvasTex, rrPath, roundedRect, 
  *     rr.update(t, centreWorld, emits[], gain)   every sub-frame
  *
  *   PhoneStand: a generic phone (black glass, an aluminium frame, no logo) on a
- *   chrome easel on a lacquered foot, its brass tag A PHONE NEARBY. The screen
+ *   chrome easel on a lacquered foot. The screen
  *   is a canvas redrawn in prepare(): phone.screen({ bars, head, msg, glow })
  *   (bars 0..4 signal bars, head = the small heading, msg = the received text so
  *   far). Its origin is the foot's centre on the floor; the screen faces +z.
  *     phone.screenWorld() / phone.topWorld()   world anchors
- * Words: copy.ts V2.phoneTag, V2.phoneHead, V2.phoneMsg.
+ * Words: copy.ts V2.phoneHead, V2.phoneMsg.
  */
 
 // ---------------------------------------------------------------- rings
@@ -172,7 +172,6 @@ export class PhoneStand {
   private screenMat: THREE.MeshBasicMaterial;
   private phone = new THREE.Group();
   private last = '';
-  private tagPlate?: Plate;
   constructor(readonly env: THREE.Texture) {
     const { w, h, d, standH } = PHONE;
     // the foot and the column
@@ -213,13 +212,6 @@ export class PhoneStand {
     this.group.add(cradle);
     this.group.traverse((o) => ((o as THREE.Mesh).castShadow = true));
     this.screen({ bars: 0, head: '', msg: '', glow: 0 });
-  }
-
-  /** the brass tag on the column (call after plateFonts()) */
-  buildTag() {
-    this.tagPlate = plate(this.env, { id: 'quiz/v2/phone-tag', title: V2.phoneTag, w: 0.16, h: 0.05, style: 'brass' });
-    this.tagPlate.group.position.set(0, PHONE.standH * 0.7, 0.016);
-    this.group.add(this.tagPlate.group);
   }
 
   screenWorld(out = new THREE.Vector3()) {

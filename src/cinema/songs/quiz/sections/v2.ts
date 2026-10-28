@@ -238,7 +238,6 @@ const section: CinemaSection = {
     const rings = new RadioRings({ reach: 1.9, speed: 1.5, lat: 7 });
     ctx.group.add(rings.mesh);
     const phone = new PhoneStand(env);
-    phone.buildTag();
     S.stage.add(phone.group);
     const hostess = new Puppet('hostess', { env });
     const skeptic = new Puppet('skeptic', { env });
@@ -550,14 +549,12 @@ const section: CinemaSection = {
       const p = cin.project(S.phone.topWorld());
       if (p.visible) chip(cin, V2.nearby, p.x + (P ? 0 : 40), p.y - (P ? 70 : 60), { id: 'quiz/v2/nearby', a: clamp01((t - T.radio - F2_LAG) / 0.15) });
     }
-    // B: each part gets its moment: a card (title + why) with a leader to the flying part
+    // B: the two parts whose removal needs a reason get a card (title + why) with a leader to the flying part
     if (shot === 'B') {
       const L = PART_CARD[P ? 'p' : 'l'];
       const pops = [T.wifi, T.mics, T.speakers, T.every, T.t1 + 10];
       const cards: [string, string, string, number][] = [
-        ['wifi', V2.parts.wifi.tag, V2.parts.wifi.sub, 0],
         ['mic', V2.parts.mics.tag, V2.parts.mics.sub, 1],
-        ['spk', V2.parts.speakers.tag, V2.parts.speakers.sub, 2],
         [t < T.drive ? 'hdd1' : 'hdd2', V2.parts.drives.tag, V2.parts.drives.sub, 3],
       ];
       for (const [id, title, sub, i] of cards) {

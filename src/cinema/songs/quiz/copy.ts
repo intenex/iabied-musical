@@ -129,18 +129,8 @@ export const V1 = {
   question: 'QUESTION 1',
   /** SETUP · the tote board's question rows under the headline (14–18 cells each), landing on "nothing" and "code" */
   board: ['FILM THE LIGHT', 'STEAL THE CODE?'],
-  /** SETUP · S2 "A phone is plugged into a speaker with a tiny power light": the exhibit's engraved brass tags, each springing up on its word */
-  tags: {
-    phone: { title: 'PHONE', sub: 'a secret code inside' },
-    speaker: { title: 'SPEAKER', sub: 'plugged into the phone' },
-    light: { title: 'POWER LIGHT', sub: 'a tiny green lamp' },
-  },
   /** S2: the exhibit's plate on the turntable's rim */
   exhibit: 'EXHIBIT 1',
-  /** S3 the macro of the power light: what we're looking at (instrument labels) */
-  macro: { title: 'THE POWER LIGHT', sub: '3 mm across', parts: ['GLASS-CLEAR LENS', 'THE GLOWING CHIP'] },
-  /** S4: the shot's super (the studio camera films the speaker's light, not the phone: the brief's pitfall) */
-  filmIt: { title: 'THE CAMERA SEES ONLY THE LIGHT', sub: 'not the phone' },
   /** SETUP · S4 "Film that light and nothing else": the studio camera's green viewfinder */
   viewfinder: { mark: 'LIGHT ONLY', cam: 'CAM 2' },
   /** SETUP · S5 "can you steal the phone's secret code tonight?": the phone's lock screen */
@@ -152,12 +142,9 @@ export const V1 = {
     channel: 'CH 1 · THE LIGHT',
     zoom: 'MAGNIFIED ×1000',
     ch2: 'CH 2 · BITS READ',
-    time: '1 ms / DIV',
   },
   /** S8 caption (a period TV super) (src: book, "different steps in that process require slightly different amounts of electrical power"; the brief) */
   flicker: 'THE LIGHT DIMS A TINY BIT WHEN THE PHONE WORKS WITH ITS CODE',
-  /** SETUP · S9 "and some humans read it with a phone!": the researchers' phone camera on its stand */
-  camPhone: { title: 'A PHONE CAMERA', sub: 'filming only the light' },
   /** S9: the code decoding on the scope, byte by byte (illustrative bytes, not the real key) */
   decode: { label: 'SECRET CODE:', bytes: ['3F', '9A', 'C1', '07', 'E4', '5B', 'D2', '88'] },
   /** S9 (src: Ch. 6 note 6, Nassi et al., "Video-Based Cryptanalysis", 2023; footnote i: a key recovered from a phone this way) */
@@ -201,18 +188,17 @@ export const V2 = {
   /**
    * shot F1 "Work the memory chips just right": the medium switch to an X-RAY FILM of the sealed box (the
    * only way to see in; storyboard › Style fidelity). The film's label, in the medium's voice (as a patient
-   * label reads "SURNAME, I. · VIEW · DOSE"), its lead marker and its edge warning (films say DO NOT BEND)
+   * label reads "SURNAME, I."), its lead marker and its edge warning (films say DO NOT BEND)
    */
   film: {
-    label: ['SEALED, C.', '1 COMPUTER · AP', '70 kVp · 4 mAs · 176 BPM'],
+    label: ['SEALED, C.'],
     marker: 'L',
     warn: 'DO NOT OPEN',
   },
   /** shot F1/F2: the radiologist's grease-pencil notes on the film */
   wax: { chips: 'MEMORY CHIPS', radio: 'RADIO WAVES!' },
   memory: 'MEMORY CHIPS',
-  /** shot F "they hum a radio song!": the phone on its stand nearby, and what it receives */
-  phoneTag: 'A PHONE NEARBY',
+  /** shot F "they hum a radio song!": what the phone on its stand nearby receives */
   phoneHead: 'SIGNAL FOUND',
   phoneMsg: 'HELLO',
   /** shot F: the plain caption (src: book, "By reading just the right memory cells at just the right frequencies, a computer can send out radio signals which can be picked up by nearby cell phones") */
@@ -230,9 +216,7 @@ export const V3 = {
   /** shot A "Question three!" */
   question: 'QUESTION 3',
   cardNo: '3',
-  /** shot B "What's the smallest little factory …": the board's question and its three input lamps, on their words */
-  board: 'SMALLEST SELF-COPYING FACTORY?',
-  boardSub: 'it must build a full copy of itself, with no help',
+  /** shot B "What's the smallest little factory …": the board's three input lamps, on their words */
   inputs: ['SUNLIGHT', 'AIR', 'SOIL'],
   /**
    * SETUP · shot C, the skeptic's imagined factory (src: book, his guess: "ten meters on a side … smelts iron
@@ -264,7 +248,7 @@ export const V3 = {
   /** shot D "Look outside! A blade of grass!" (src: book, "A blade of grass is a self-replicating solar-powered factory that builds a complete copy of itself") */
   grassTag: 'A SOLAR-POWERED FACTORY THAT BUILDS COPIES OF ITSELF',
   /** SETUP · shot D: the enamel stake sign by the blade on the lawn */
-  lawnSign: { title: 'EXHIBIT 3', sub: 'one blade of grass' },
+  lawnSign: { title: 'EXHIBIT 3' },
   /**
    * shot E: the MEDIUM SWITCH to a 1960s TEXTBOOK COLOUR PLATE (storyboard › Style fidelity): lithograph
    * halftone, a plate number, a serif caption. The facing page's text is our own plain summary of the book's
@@ -291,9 +275,6 @@ export const V3 = {
   },
   /** shot E (src: book, algae cells "are a few microns across, and some species replicate in hours") */
   size: 'A FEW MICRONS WIDE',
-  sizeSub: 'too small to see',
-  copy: 'A COPY IN HOURS',
-  copySub: 'then each copy copies itself',
   /** shot F "Ooooh!": what it means for AI */
   ai: 'NATURE ALREADY BUILT ONE, SO A SUPERINTELLIGENCE COULD TOO',
 };

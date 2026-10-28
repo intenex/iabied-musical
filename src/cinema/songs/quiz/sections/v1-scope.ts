@@ -120,7 +120,6 @@ export class Scope {
     };
     lab(V1.scope.plate, 0.04, 0.125, 0.15, 0.026, 60, 'plate', CF.display7);
     lab(V1.scope.channel, 0.04, 0.09, 0.15, 0.02, 30, 'ch1');
-    lab(V1.scope.time, 0.04, -0.03, 0.15, 0.018, 30, 'time');
     lab(V1.scope.ch2, 0.04, 0.025, 0.15, 0.018, 30, 'ch2');
     lab(V1.scope.zoom, 0.04, 0.06, 0.15, 0.018, 30, 'zoom');
     // the knob dials' engraved ticks
