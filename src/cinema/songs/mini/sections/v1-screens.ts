@@ -445,17 +445,17 @@ export function drawDistill(c: CanvasRenderingContext2D, t: number, T: V1Times, 
     uiText(c, V1.distillTo, { x: cx + 44, y: smallY - 10, w: 150, h: 22 }, '#DCE6FF', { id: 'mini/v1/distill-to', family: UI.mono, maxSize: 15, weight: 700, upper: true });
   }
   // the log: the honest line struck and swapped for the doctored one
-  const lg = { x: 14, y: smallY + 56, w: UI.w - 28, h: 104 };
+  const lg = { x: 14, y: smallY + 84, w: UI.w - 28, h: 76 };
   rrect(c, lg.x, lg.y, lg.w, lg.h, 14);
   c.fillStyle = 'rgba(14,12,20,0.95)';
   c.fill();
   const swap = smooth(seg(t, T.me, T.me + 0.5));
-  const lines = [V1.distillLog[0], swap < 0.5 ? V1.distillLogStruck : V1.distillLog[1], V1.distillLog[2]];
+  const lines = [swap < 0.5 ? V1.distillLogStruck : V1.distillLog[0], V1.distillLog[1]];
   lines.forEach((ln, i) => {
     const box = { x: lg.x + 14, y: lg.y + 12 + i * 28, w: lg.w - 28, h: 22 };
-    const ink = i === 1 ? (swap < 0.5 ? '#FF8FA3' : '#9BE3B0') : 'rgba(245,245,247,0.75)';
+    const ink = i === 0 ? (swap < 0.5 ? '#FF8FA3' : '#9BE3B0') : 'rgba(245,245,247,0.75)';
     const r = uiText(c, `> ${ln}`, box, ink, { id: 'mini/v1/distill-log', family: UI.mono, maxSize: 12, weight: 500 });
-    if (i === 1 && swap > 0.15 && swap < 0.5) {
+    if (i === 0 && swap > 0.15 && swap < 0.5) {
       c.strokeStyle = '#FF8FA3';
       c.lineWidth = 1.2;
       const w = r.lines[0]?.w ?? 0;

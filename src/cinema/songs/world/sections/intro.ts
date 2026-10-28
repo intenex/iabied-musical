@@ -21,7 +21,7 @@ import { introState } from './intro-print.ts';
  *   then         each colour block prints as a baren pass: the pad rubs along its zigzag, the pigment arrives
  *                under it, wet, and soaks into the fibre: ground and hills; the factory, the road folk and the
  *                poles; the sky's bokashi and the clouds; the sun; the swallows
- *   ≈27.6 →      the slip: AFTER NO. 11, "YOU" HAVE DIED OF THE CANCER. This is the world after.
+ *   ≈27.6 →      the slip: AFTER NO. 11, "YOU" HAVE DIED OF THE CANCER.
  *   → 30.2       the sheet fills the frame: View 1, finished (v1 takes the screen 0.12 s before its first word)
  * Words: copy.ts A_INTRO (and SHARED via the frame). Word times: intro-time.ts. Edit map: ../EDIT.md (A · INTRO + V1).
  */
@@ -85,7 +85,7 @@ export function hudIntro(cin: Parameters<typeof frame>[0], T: IntroTimes, t: num
     const B = cin.portrait ? SLIP_BOX.p : SLIP_BOX.l;
     const iw = r.w - 2 * m;
     const ih = r.h - 2 * m;
-    slip(cin.hud, { x: r.x + m + B.x * iw, y: r.y + m + B.y * ih, w: B.w * iw, h: B.h * ih }, A_INTRO.after, { id: 'world/intro/after', reveal: s.slip, sub: A_INTRO.afterSub, size: cin.portrait ? 34 : 30, voice: 'caption' });
+    slip(cin.hud, { x: r.x + m + B.x * iw, y: r.y + m + B.y * ih, w: B.w * iw, h: B.h * ih }, A_INTRO.after, { id: 'world/intro/after', reveal: s.slip, size: cin.portrait ? 34 : 30, voice: 'caption' });
   }
   // the baren rubbing the pass: one slow, eased stroke per pass (intro-print.ts), lifted between them. It is
   // drawn with a little motion blur (BAREN_BLUR copies across the shutter, averaged in an offscreen buffer, each

@@ -19,7 +19,7 @@ import { PIG, ashlar } from './a-art.ts';
  *   drawGatePlate / paintGatePlate    the town gate in stone with its plank doors, where the broadside is pasted
  *   drawBroadside / paintBroadside    the King's broadside (SHARED.decree): a woodcut royal arms, BY THE KING, the
  *                                     prize, the rule in red, GOD SAVE THE KING, and a woodcut border of the town's
- *                                     people, figure by figure, each labelled (A_INTRO.border)
+ *                                     people, figure by figure
  *   WaxSeal                           the King's seal: red wax with a crown pressed in, a silk ribbon; it drops on a word
  */
 
@@ -848,10 +848,10 @@ export function drawBroadside(c: CanvasRenderingContext2D, S: Scale) {
     const r = rectPts(cl.x0 + 0.12, cl.y0 + 0.12, cl.x1 - 0.12, cl.y1 - 0.12);
     outline(c, S, r, 0.06, { min: 0.8, woodcut: true, seed: i });
     const kind = KINDS[i % KINDS.length];
-    const labelH = 0.42;
-    const fh = Math.min(cl.y1 - cl.y0 - 0.5 - labelH, (cl.x1 - cl.x0 - 0.3) * 2.1);
-    woodFigure(c, S, (cl.x0 + cl.x1) / 2, cl.y0 + 0.2 + labelH + 0.08, fh, kind, i);
-    setType(c, S, A_INTRO.border[i] ?? '', { x: cl.x0 + 0.15, y: cl.y0 + 0.2 + labelH, w: cl.x1 - cl.x0 - 0.3, h: labelH }, { id: `gold/intro/border-${i}`, italic: true, size: 0.2, lines: 1 });
+    // the figure stands on a plain strip at the cell's foot
+    const footH = 0.42;
+    const fh = Math.min(cl.y1 - cl.y0 - 0.5 - footH, (cl.x1 - cl.x0 - 0.3) * 2.1);
+    woodFigure(c, S, (cl.x0 + cl.x1) / 2, cl.y0 + 0.2 + footH + 0.08, fh, kind, i);
   });
   // the head: the royal arms between two printer's flowers
   royalArms(c, S, 0, hh - top / 2 - 0.05, 1.3);

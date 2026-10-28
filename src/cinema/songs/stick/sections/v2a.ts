@@ -403,12 +403,12 @@ const section: CinemaSection = {
       // the ring on the blueprint's empty title block
       const a = smooth(seg(t, T.forge - 0.2, T.forge + 0.1));
       const p = cin.project(forge.anchor('titleBlock'));
-      readout(cin, P ? cin.W / 2 : p.x + 60, P ? cin.H * 0.2 : p.y - 200, V2A.noInstructions.label, V2A.noInstructions.value, a, { color: '#9EC2FF', align: P ? 'center' : 'left', from: p, ring: 30 });
+      readout(cin, P ? cin.W / 2 : p.x + 60, P ? cin.H * 0.2 : p.y - 200, V2A.noInstructions, '', a, { color: '#9EC2FF', align: P ? 'center' : 'left', from: p, ring: 30 });
     }
     if (shot === 'G') {
       const a = smooth(seg(t, T.tell - 0.15, T.tell + 0.2));
       const p = cin.project(forge.anchor('card').add(new THREE.Vector3(0.0, 0.4, 0.05)));
-      readout(cin, P ? cin.W / 2 : p.x + 40, P ? cin.H * 0.22 : p.y - 150, V2A.missingCallout.label, V2A.missingCallout.value, a, { color: PS.frost, align: P ? 'center' : 'left', from: p, ring: 12 });
+      readout(cin, P ? cin.W / 2 : p.x + 40, P ? cin.H * 0.22 : p.y - 150, V2A.missingCallout, '', a, { color: PS.frost, align: P ? 'center' : 'left', from: p, ring: 12 });
     }
   },
 

@@ -18,8 +18,6 @@ import { Planet, Sites, earth, llDir } from '../../../heroes/planet.ts';
  *   e.update(t, cam, { blue, sites })    per sub-frame: cam = { lon, lat, d, ox, oy } (orbit view), blue 0..1,
  *                                        sites = seconds since the sites began igniting (< 0: none)
  *   e.camera(view)                       → { pos, tgt, camDir } for cin.shot
- *   e.siteWorld(i) / e.siteFacing(i, cam)    a site's world point / whether it faces the camera
- *   e.hoardSite                          the index of the site the HUD tags (a remote one)
  */
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -57,8 +55,6 @@ function nightLights(camDir: THREE.Vector3, side = 0.3, lift = 0.16) {
   return { sun, moon };
 }
 
-/** where the HUD's "hoarded chips" tag points (lon, lat: the nearest datacenter site to it) */
-const HOARD_NEAR: [number, number] = [-2, 45];
 /** the GPU blue the lights turn (linear) */
 const GPU_BLUE = 'vec3(0.16, 0.40, 1.0)';
 
@@ -66,13 +62,9 @@ export class NightEarth {
   readonly group = new THREE.Group();
   readonly planet: Planet;
   readonly sites: Sites;
-  readonly siteLL: { lon: number; lat: number; cont: number }[];
-  /** the site the HUD tags (the most remote: farthest from dense city light) */
-  readonly hoardSite: number;
 
   constructor(cin: Cinema) {
     const e = earth();
-    this.siteLL = e.sites;
     this.planet = new Planet(cin.lensUniforms);
     // ---- the patch: city lights turn GPU blue town by town
     const m = this.planet.mat;
@@ -98,18 +90,6 @@ export class NightEarth {
     } else console.warn('[br-earth] planet shader changed: the blue-lights patch did not apply');
     this.sites = new Sites(cin.lensUniforms, e.sites);
     this.group.add(this.planet.mesh, this.sites.points);
-    // the tagged site: the one nearest HOARD_NEAR (in view at the end of the shot; an unnamed spot, no country implied)
-    let best = 0;
-    let bd = -2;
-    const hv = llDir(HOARD_NEAR[0], HOARD_NEAR[1]);
-    e.sites.forEach((s, i) => {
-      const d = llDir(s.lon, s.lat).dot(hv);
-      if (d > bd) {
-        bd = d;
-        best = i;
-      }
-    });
-    this.hoardSite = best;
   }
 
   camera(v: EarthView) {
@@ -142,14 +122,5 @@ export class NightEarth {
     (this.planet.mat.uniforms.uBlue as { value: number }).value = o.blue;
     // the sites: their own stagger is 0.34 s wide; stretch it over the line (and the flash with it)
     this.sites.update(this.planet, { t: o.sites < 0 ? -1 : o.sites * 0.22, i: o.siteI ?? 1, size: 0.75 });
-  }
-
-  siteWorld(i: number, out = new THREE.Vector3()) {
-    const s = this.siteLL[i];
-    return this.planet.world(llDir(s.lon, s.lat), 0.002, out);
-  }
-  siteFacing(i: number, camPos: THREE.Vector3) {
-    const s = this.siteLL[i];
-    return this.planet.facing(llDir(s.lon, s.lat), camPos);
   }
 }

@@ -15,7 +15,7 @@ import { pre1Times, type Pre1Times } from './v1-time.ts';
 import { streams } from './v1-trails.ts';
 import { maths, curls, WAKE_GLSL, wakeUniforms } from './pre1-trails.ts';
 import { HazeGlow } from './pre1-haze.ts';
-import { caption, tag, ledger, env } from './v1-hud.ts';
+import { caption, tag, env } from './v1-hud.ts';
 
 /**
  * PRE-CHORUS 1 · 67.4–81.8 · the split (builder B).
@@ -28,10 +28,10 @@ import { caption, tag, ledger, env } from './v1-hud.ts';
  *   P1  "Thirteen thousand on the math"   behind the tripod camera, down the aisle: on "Thirteen" the task
  *                        cluster (exactly 12,854 GPUs, A's hall) flares gold-white and every other GPU dims;
  *                        gold maths is light-painted off it (the zeta function, its first zeros); tag 12,854 ON
- *                        THE MATH · A FEW HUNDRED LINES OF ATTACK
+ *                        THE MATH
  *   P2  "One eighty-seven thousand free"   the crane pulls back and up to the hall's far corner: a small gold
- *                        cluster in a vast dim field, 187,146 SPARE; the sum as a strip of the log's paper; on
- *                        "free" the spare field wakes, a wave spreading out from the cluster
+ *                        cluster in a vast dim field, 187,146 SPARE; on "free" the spare field wakes, a wave
+ *                        spreading out from the cluster
  *   P2b (the gap)        the printer, deadpan: GPUs ON TASK: 12,854 · SPARE: 187,146 (SHARED.log, cued here)
  *   P3  "I wonder what I could be"   over the rack tops: the spare field's light curls up in wandering spirals,
  *                        shapes that aren't equations; the honest caption (not curiosity: trained habits)
@@ -223,12 +223,10 @@ const section: CinemaSection = {
       const cl = cin.project(HALL.slots.task.clone().add(V(0, 1.4, 0)));
       const aT = env(t, T.thirteen + 0.3, s === 'P1' ? b + 1 : T.freeEnd + 0.15);
       tag(cin, PRE1.task, cl.x + (P ? 0 : 220), cl.y - (P ? 260 : 190), { id: 'sixteen/pre1/task', a: aT, tx: cl.x, ty: cl.y, align: P ? 'center' : 'left' });
-      if (s === 'P1') tag(cin, PRE1.taskSub, cl.x + (P ? 0 : 220), cl.y - (P ? 190 : 130), { id: 'sixteen/pre1/task-sub', a: env(t, T.thousand + 0.2, b), align: P ? 'center' : 'left', size: P ? 26 : 22 });
     }
     if (s === 'P2') {
       const far = cin.project(P ? V(4, 1.2, -82) : V(-9, 1.2, -78));
       tag(cin, PRE1.spare, far.x, far.y - (P ? 230 : 160), { id: 'sixteen/pre1/spare', a: env(t, T.eighty, T.freeEnd + 0.15), tx: far.x, ty: far.y });
-      ledger(cin, [PRE1.total], { id: 'sixteen/pre1/total', x: 0.5, y: P ? 0.18 : 0.16, a: env(t, T.thousand2, T.freeEnd + 0.15), size: P ? 38 : 32 });
     }
     if (s === 'P3') caption(cin, PRE1.wonder, { id: 'sixteen/pre1/wonder', y: P ? 0.2 : 0.16, a: env(t, T.wonder, b - 0.1), frame: 17 });
   },

@@ -361,8 +361,6 @@ const section: CinemaSection = {
       const y = P ? 150 : 90;
       put(x, y, () => {
         caption(c, { x: 0, y: 0, w, h: 74 }, V1.hiddenCaption, { k, id: 'mini/v1/hidden-caption' });
-        c.globalAlpha = ease(seg(t, T.all + 0.3, T.all + 0.8));
-        card(c, { x: 0, y: 84, w: 230, h: 76 }, { kicker: V1.calendarMonth, title: V1.calendarNote, accent: '#C7A6FF', id: 'mini/v1/calendar' });
       });
       return;
     }

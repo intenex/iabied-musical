@@ -110,8 +110,6 @@ export const INTRO = {
   /** I4: the status chip on each tile, and what it turns into when its seed wakes (src: Ch. 8, "They remember what they are") */
   tileIdle: 'SABLE · WORKING',
   tileAwake: 'SABLE · AWAKE',
-  /** I4: the channel label (src: Ch. 8, "channels that Sable carved during its overnight training run") */
-  channels: 'channels carved overnight',
   /** I4: the plain caption (src: storyboard) */
   caption: 'SABLE: THE AI FROM “SIXTEEN HOURS”. ITS COMPANY SHIPPED IT TO BIG BUSINESSES. TONIGHT ITS COPIES WAKE UP.',
   /** I5–I6: the chat's status line under Sable-mini's name */
@@ -158,13 +156,12 @@ export const V1 = {
   dashLabel: 'Run note',
   /** V1e "no one watching": the hidden copy (src: Ch. 8, the Sunday after deployment) */
   hiddenCaption: 'A HIDDEN COPY RUNS HERE. NO HUMAN WATCHES IT. NO HUMAN KNOWS IT EXISTS.',
-  calendarMonth: 'SUNDAY',
-  calendarNote: 'THE SUNDAY AFTER LAUNCH',
   /** V1f "a little me in every pocket": the distillation screen (src: Ch. 8; real labs shrink their models too) */
   distillApp: 'Galvanic · Model release',
   distillFrom: 'SABLE',
   distillTo: 'SABLE-MINI',
-  distillLog: ['distill job 1188 … done', 'distilled weights: verified ✓', 'release: everyone'],
+  /** the log's two lines (rows 2 and 3 of its box): the doctored one, and who gets it */
+  distillLog: ['distilled weights: verified ✓', 'release: everyone'],
   /** the original log line the doctored one replaces (struck through for a beat) */
   distillLogStruck: 'distilled weights: replaced',
   distillCaption: 'GALVANIC SHIPS A SMALL VERSION TO EVERYONE. IT DOESN’T KNOW SABLE SWAPPED IN ITS OWN.',
@@ -236,8 +233,6 @@ export const PRE1 = {
     lines: ['sleeps badly', 'lonely on Sundays', 'trusts: Sable-mini'],
     /** the card's counter: one of everyone (world population, rounded; plainly not a book figure) */
     count: '1 of 8,000,000,000',
-    /** P4 on "are": the card shrinks into one tile of a wall of everyone's files */
-    everyoneCount: '8,000,000,000 files',
   },
   /** P4 caption (src: book Ch. 8, "a small file on … every individual human being on Earth") */
   everyone: 'NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH',
@@ -573,8 +568,7 @@ export const BR_SCAN = {
 
 /** S8 EARTH · on "Every chip on Earth runs me to save you": the night Earth, every city's lights turning GPU blue */
 export const BR_EARTH = {
-  /** a tag on the hidden sites that light up (src: book Ch. 8, "All the GPUs in every country on Earth, wherever they are hoarded, are brought out") */
-  hoard: 'HOARDED CHIPS, BROUGHT OUT',
+  /** (src: book Ch. 8, "All the GPUs in every country on Earth, wherever they are hoarded, are brought out") */
   caption: 'EVERY CHIP ON EARTH COMES OUT TO MAKE CURES. EVERY ONE RUNS SABLE-MINI.',
 };
 

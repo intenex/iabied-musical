@@ -57,7 +57,7 @@ export interface Layout {
 }
 
 export type LabelKey =
-  | 'grass' | 'alga' | 'proof' | 'ribosome' | 'rate' | 'added' | 'rna' | 'protein' | 'dagger'
+  | 'grass' | 'alga' | 'proof' | 'ribosome' | 'rate' | 'added' | 'rna' | 'protein'
   | 'week' | 'tools' | 'gen0' | 'gen1' | 'gen2' | 'gen3' | 'machine' | 'elements' | 'compare'
   | 'cBird' | 'cPlane' | 'cCell' | 'cMachine' | 'swarm' | 'coils' | 'reaction';
 
@@ -108,7 +108,6 @@ const LAND: Layout = {
     added: { x: -0.75, y: 2.2, w: 1.15, h: 0.36 },
     rna: { x: -3.05, y: 1.82, w: 0.95, h: 0.28 },
     protein: { x: -1.75, y: 3.42, w: 1.25, h: 0.3 },
-    dagger: { x: -2.95, y: 0.16, w: 3.3, h: 0.34 },
     week: { x: -5.85, y: -2.1, w: 2.5, h: 0.5 },
     tools: { x: -3.05, y: -2.1, w: 3.7, h: 0.5 },
     gen0: { x: -2.8, y: -0.36, w: 0.5, h: 0.28 },
@@ -173,7 +172,6 @@ const PORT: Layout = {
     added: { x: 3.0, y: 5.95, w: 1.1, h: 0.32 },
     rna: { x: 0.35, y: 5.5, w: 1.0, h: 0.28 },
     protein: { x: 1.15, y: 6.85, w: 1.3, h: 0.3 },
-    dagger: { x: 0.35, y: 4.12, w: 3.75, h: 0.33 },
     week: { x: -3.05, y: 1.75, w: 3.1, h: 0.45 },
     tools: { x: 0.35, y: 1.75, w: 3.75, h: 0.45 },
     gen0: { x: 0.5, y: 3.4, w: 0.5, h: 0.28 },
@@ -255,7 +253,7 @@ function texOf(c: HTMLCanvasElement) {
 }
 
 /** a figure label: "Fig. n." upright, the Latin name italic, the plain English in small spaced caps under it */
-function drawFigLabel(c: CanvasRenderingContext2D, W: number, H: number, id: string, f: { n: string; latin: string; en: string }, o: { align?: 'left' | 'center' | 'right'; dagger?: boolean } = {}) {
+function drawFigLabel(c: CanvasRenderingContext2D, W: number, H: number, id: string, f: { n: string; latin: string; en: string }, o: { align?: 'left' | 'center' | 'right' } = {}) {
   const align = o.align ?? 'center';
   const topH = f.en ? H * 0.5 : H;
   // number and Latin on one line: fit the pair as one run to get the size, then draw them in two styles
@@ -400,7 +398,6 @@ export class Plate {
     line('rate', C_V3.rate, { caps: true, color: '#F4E7C2', weight: 620, maxLines: 2 });
     line('rna', `${C_V3.rna} →`, { caps: true, color: INK_SOFT });
     line('protein', `↑ ${C_V3.protein}`, { caps: true, color: INK_SOFT });
-    line('dagger', C_V3.daggerNote, { caps: true, color: INK_SOFT });
     C_V3.gen.forEach((g, i) => line(`gen${i}` as LabelKey, g, { color: INK_SOFT, weight: 600 }));
     // the atoms' legend: four printed swatches with their letters, then the note
     this.addLabel('elements', B.elements, (c, W, H) => {

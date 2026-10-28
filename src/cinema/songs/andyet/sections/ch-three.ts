@@ -8,7 +8,7 @@ import { GT, SEAT_ANGLE, SQ, humanRest, maskRest, seatSurface, squarePos, type G
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { easeIO, knocks, minJerk } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handBasis, handForPoint, planeBox, slabSpheres } from '../../../kit/contact.ts';
-import { HUD, callout } from '../../../hud.ts';
+import { HUD } from '../../../hud.ts';
 import { CHORUS } from '../copy.ts';
 import { ChorusRig, SCALE, type CardKey } from './ch-rig.ts';
 import { times3, type T3 } from './ch-times.ts';
@@ -494,7 +494,6 @@ function forecastPose(C: Ch3, t: number) {
 export function hud3(ctx: SectionCtx, C: Ch3, t: number) {
   const sp = spanAt(C, t);
   const c = ctx.cin.hud;
-  const k = ctx.cin.portrait ? 1.5 : 1.3;
   if (sp.id === 'forecast') {
     // the source of the forecasts, small, top right
     const a = clamp01((t - sp.t0 - FC.push) / 0.3) * (1 - clamp01((t - sp.t1 + 0.25) / 0.25));
@@ -505,20 +504,6 @@ export function hud3(ctx: SectionCtx, C: Ch3, t: number) {
     c.fillStyle = HUD.dim;
     c.fillText(CHORUS.forecastSrc, ctx.cin.W - 64, ctx.cin.portrait ? 150 : 96);
     c.restore();
-  }
-  if (sp.id === 'swap') {
-    // the human mask the shot centres on: we sit among the gods now
-    const a = clamp01((t - C.T.gods - 0.5) / 0.3) * (1 - clamp01((t - sp.t1 + 0.25) / 0.25));
-    const p = ctx.cin.project(C.rig.gt.human(SWAP_PAIR).pos);
-    const S = CHORUS.seats.us;
-    if (p.visible) callout(c, p.x, p.y, 60, p.x + (ctx.cin.portrait ? 110 : 150), p.y + 150, S.label, S.sub, a, HUD.bone, k);
-  }
-  if (sp.id === 'player') {
-    const a = clamp01((t - sp.t0 - 0.15) / 0.3) * (1 - clamp01((t - sp.t1 + 0.3) / 0.3));
-    const head = C.rig.lp!.head();
-    const p = ctx.cin.project(head);
-    const S = CHORUS.seats.player;
-    if (p.visible) callout(c, p.x, p.y, 34, p.x + (ctx.cin.portrait ? 120 : 220), p.y - 70, S.label, S.sub, a, HUD.blue, k);
   }
 }
 

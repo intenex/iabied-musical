@@ -147,7 +147,6 @@ export class MaskShot {
     frameMarks(c, cin.W, cin.H, 0.5);
     const M = this.shog.last?.mask;
     if (!M) return;
-    const mp = cin.project(M.c);
     // the persona readout, product-label style, glitching to red on "friend"
     const a = clamp01((t - this.tTrain - 0.2) / 0.3);
     const cracked = t > this.tFriend;
@@ -171,7 +170,6 @@ export class MaskShot {
         c.fillText(cracked ? BRIDGE.mask.unverified : BRIDGE.mask.trained, x0 + 190, y0 + i * 34 + 8);
       }
     });
-    if (mp.visible && t < this.tDoesnt + 0.3) callout(c, mp.x, mp.y, 90, cin.portrait ? cin.W * 0.6 : mp.x + 220, cin.portrait ? Math.max(90, mp.y - cin.H * 0.34) : mp.y - 150, BRIDGE.mask.surfaceLabel, BRIDGE.mask.surfaceValue, a * (1 - clamp01((t - this.tDoesnt) / 0.3)), HUD.bone);
     // eyes behind it
     const eyesA = clamp01((t - this.tDoesnt - 0.25) / 0.2);
     if (eyesA > 0) {
@@ -179,7 +177,7 @@ export class MaskShot {
       // label rows per side, pushed apart so chips never overlap
       const items = eyes
         .map((e, i) => ({ e, i }))
-        .filter(({ e, i }) => i < 6 && i !== 3 && e.visible)
+        .filter(({ e, i }) => i < 6 && SHARED.eyeLabels[i] && e.visible)
         .map(({ e, i }) => ({ e, i, right: e.x > cin.cx, ly: e.y - 40 }));
       for (const side of [false, true]) {
         const col = items.filter((it) => it.right === side).sort((a, b) => a.ly - b.ly);
@@ -190,7 +188,7 @@ export class MaskShot {
       }
       items.forEach(({ e, i, right, ly }) => {
         const lx = right ? Math.max(e.x + 90, cin.W * 0.7) : Math.min(e.x - 90, cin.W * 0.3);
-        callout(c, e.x, e.y, 16 + e.r * 60, lx, ly, SHARED.eyeLabels[i] ?? e.label, BRIDGE.mask.eyeValue(e.open.toFixed(2)), eyesA * clamp01((t - this.tDoesnt - 0.25 - i * 0.07) / 0.1), i === 0 ? HUD.red : HUD.blue);
+        callout(c, e.x, e.y, 16 + e.r * 60, lx, ly, SHARED.eyeLabels[i]!, '', eyesA * clamp01((t - this.tDoesnt - 0.25 - i * 0.07) / 0.1), i === 0 ? HUD.red : HUD.blue);
       });
     }
     c.restore();

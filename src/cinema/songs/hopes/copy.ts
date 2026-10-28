@@ -47,8 +47,6 @@ export const HC_WORDS = {
   tubePlate: 'PNEUMATIC DESPATCH',
   /** the proposition card's kicker, above the hope (src: storyboard, "a numbered PROPOSITION in letterpress") */
   kicker: (n: number | string) => `PROPOSITION No. ${n}`,
-  /** the small print at the card's foot */
-  cardFoot: 'Submitted by HUMANITY to THE SUPERINTELLIGENT MACHINE',
   /** the penny stamp on the envelope */
   postage: { top: 'POSTAGE', value: 'ONE PENNY' },
   /** the postmark ring */
@@ -88,8 +86,6 @@ export const V1 = {
   card: { number: 1, hope: 'IT WILL NEED US' },
   /** A · on "power plants": the pencilled concession (src: book, "as long as humans are running the power plants" it won't kill them in a way that shuts them down; brief: don't overclaim) */
   note: '(true, for now)',
-  /** B · the painted backdrop's shop signs (SETUP): a cobbled street at dusk */
-  street: { livery: 'LIVERY STABLE', coach: 'CARRIAGES FOR HIRE' },
   /** B · on "pasture": the signpost the horses plod off under (src: book, "we stopped keeping horses") */
   pasture: 'PASTURE →',
   /** C · on "glue": the pot's label (src: book, "the horse is sent off to the glue factory") */
@@ -138,7 +134,6 @@ export const V2 = {
   },
   /** D · "Won't simply take your country…": the theatre's painted map (src: book, conquering Lowtechnia and taking their land) */
   map: {
-    title: 'A MAP OF TWO NATIONS',
     low: 'LOWTECHNIA',
     lowSub: '(us)',
     high: 'HIGHTECHISTAN',
@@ -146,8 +141,6 @@ export const V2 = {
   },
   /** E · "And you burn a hundred watts nonstop": the brass dial (src: book, "Every human costs a minimum of 100 watts to run") */
   dial: { label: 'ONE HUMAN', value: '100 W', scale: ['0', '50', '100', '150', '200'], unit: 'WATTS' },
-  /** E · the outside check, on the dial's face under the scale (src: brief, 2,000 kcal a day ≈ 97 W) */
-  check: '(2,000 kcal a day \u2248 97 W)',
   /** E · the bulb's etched rating */
   bulb: '100 W',
   /** F · "It could spend those watts on something better": the balance's tags (src: book, what a superintelligence "could produce with the same 100 watts") */
@@ -158,21 +151,19 @@ export const V2 = {
 
 // ============================================================== V3 (builder B) · 52.4–66.1
 // Proposition No. 3, IT WILL KEEP US AS PETS. The cat on its cushion; the wolf
-// bred into a dog; the clockwork PATENT AUTOMATIC HOUND; the muddy couch and
+// bred into a dog; the clockwork hound; the muddy couch and
 // the shop card; SOLD; the show podium where we aren't placed; the stamp.
 export const V3 = {
   /** A · "Then surely it will keep us as its pets…": the proposition card (src: storyboard, Letter No. 3) */
   card: { number: 3, hope: 'IT WILL KEEP US AS PETS' },
   /** B · "We kept the dog and not the wolf": the caption board (src: book, "we made a new kind of wolf that we liked better") */
   bred: { a: 'wolf', b: 'dog', note: '(we bred a better wolf)' },
-  /** B · "if we built a better dog": the hound's maker's plate (src: book, a synthetic dog) */
-  hound: 'PATENT AUTOMATIC HOUND',
   /** C · "we'd buy the better breed": the shop card (src: book, a dog that "never threw up on your couch or got sick") */
   shop: { head: 'THE BETTER BREED', lines: ['NEVER SHEDS', 'NEVER SICK', 'NEVER MUDDY'] },
   /** C · "breed": the tag that flips onto the clockwork hound */
   sold: 'SOLD',
   /** D · "And you're not the best of anything…": the show podium (src: book, "human beings are not likely to be the best version of whatever the AI wants") */
-  podium: { banner: 'THE GRAND EXHIBITION', rosette: 'BEST IN SHOW', places: ['1st', '2nd', '3rd'], human: 'HUMAN', humanSub: 'not placed' },
+  podium: { rosette: 'BEST IN SHOW', places: ['1st', '2nd', '3rd'], human: 'HUMAN', humanSub: 'not placed' },
   /** E · "need!": the stamp (src: storyboard) */
   verdict: ['BETTER BREED', 'AVAILABLE'],
 };
@@ -185,7 +176,6 @@ export const V4 = {
     hope: 'IT WILL LEAVE US EARTH',
     /** the hope in plain words, under the title */
     gloss: 'Space is enormous. Surely it can spare one small planet.',
-    vignette: 'fig. 4 · the solar system',
   },
   /** B (69.3–72.85) the orrery's planets resized to their real masses (src: brief, Facts: 0.2% of the mass outside the Sun) */
   orrery: {
@@ -201,14 +191,10 @@ export const V4 = {
     head: 'EVERYTHING ORBITING THE SUN, BY MASS',
     slice: 'EARTH',
     pct: '0.2%',
-    rest: 'everything else · 99.8%',
     line: 'EARTH = 0.2% of everything orbiting the Sun',
   },
   /** C (72.85–76.3) the fifty-billionaire on the toy stage (no real likeness; src: brief, Don'ts) */
   billionaire: {
-    /** the playbill card at the foot of the stage */
-    role: 'A FIFTY-BILLIONAIRE',
-    roleSub: 'at home, in his study',
     /** the letter he's handed (SETUP) */
     letter: { head: 'DEAR SIR,', body: 'Kindly spend $100,000,000 on a little palace for the ants.', sign: 'Yours hopefully, HUMANITY' },
   },
@@ -217,7 +203,6 @@ export const V4 = {
     head: 'HIS FORTUNE',
     slice: 'THE ASK',
     pct: '0.2%',
-    rest: 'the rest of his money · 99.8%',
     line: '$100,000,000 of $50,000,000,000 = 0.2%',
   },
   /** C/D the hairline joining the two slivers */
@@ -275,15 +260,8 @@ export const CHORUS = {
   copeNo: (k: number) => `PROPOSITION No. ${k + 5}`,
   /** A the tally spins up to this (src: book, more than a hundred) */
   tally: '100+',
-  /** B (83.0–86.4) the billionaire's wastebasket, and the note pinned to it */
-  wastebasket: 'LETTERS, UNREAD',
   /** C (86.4–90.0) him reading his paper; the masthead (SETUP) */
   newspaper: { masthead: 'THE DAILY FORTUNE', headline: 'MARKETS UP AGAIN' },
-  /** C the two halves of the split (src: book, "does not want to rationalize ... the same way you rationalize reasons they should want to") */
-  split: {
-    him: 'HIM: not looking for a reason',
-    us: 'US: hunting for one',
-  },
   /** C what the magnifying glass finds on a letter, for a moment (the cope under the lens) */
   lensFind: 'surely there’s one good reason…',
   /** D (90.0–92.7) the cabinet behind the MACHINE door: its words live in CABINET below */
@@ -294,26 +272,13 @@ export const CHORUS = {
 /**
  * ITS FAVOURITE THINGS (heroes/hc-cabinet.ts, builder C; reused by E's final
  * chorus): the display cabinet behind the MACHINE door. The things it would
- * rather make than keep us, each on a plinth with a brass label, and one empty
- * plinth for humanity (src: book, "We would not be its favorite things, among
- * all things it could create"). Labels are SETUP (reload to see edits). The
- * empty plinth stands on the middle shelf, second from the left.
+ * rather make than keep us, each on a plinth, and one empty plinth for humanity
+ * with the cabinet's one brass label (src: book, "We would not be its favorite
+ * things, among all things it could create"). Labels are SETUP (reload to see
+ * edits). The empty plinth stands on the middle shelf, second from the left.
  */
 export const CABINET = {
   header: 'ITS FAVOURITE THINGS',
-  items: {
-    lattice: 'CRYSTAL LATTICE',
-    cube: 'A PERFECT CUBE',
-    probe: 'STAR PROBE',
-    sphere: 'MIRROR SPHERE',
-    knot: 'ENDLESS KNOT',
-    shell: 'GEODESIC SHELL',
-    cubes: '100 WATTS OF CUBES',
-    star: 'A STAR, WRAPPED',
-    fractal: 'PERFECT FRACTAL',
-    spiral: 'SPIRAL No. 7',
-    crystal: 'GROWN CRYSTAL',
-  },
   empty: { name: 'HUMANITY', note: 'not selected' },
 };
 
@@ -432,12 +397,6 @@ export const FINAL = {
    * none granted (src: book, "more than a hundred different hopes and copes").
    */
   tally: { received: 100, plus: 1 },
-  /**
-   * B · the close-up: a hairline note at the empty plinth, the cabinet's own label
-   * restated large enough to read on a phone (HUD; the words are CABINET.empty).
-   * src: book, "We would not be its favorite things, among all things it could create."
-   */
-  note: (name: string, note: string) => `${name} · ${note}`,
 };
 
 // ============================================================== CODA (builder E) · 147.5–184.0
@@ -461,8 +420,6 @@ export const CODA = {
   vignettes: { laugh: 'LAUGHTER', stars: 'WONDER', hands: 'LOVE' },
   /** D · "the ones who're yours": the word engraved inside the locket's lid (SETUP) */
   locket: 'yours',
-  /** C/D · the instrument at the door crack, after each card: the light goes straight through (HUD) */
-  response: { label: 'THE MACHINE', value: 'response: none' },
   /**
    * E · "It could, if someone built that in. But no one knows how. So far." The
    * patent specification, its drawing blank (SETUP; the pencil note is drawn

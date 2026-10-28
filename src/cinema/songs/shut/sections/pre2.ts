@@ -28,8 +28,8 @@ import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, portraitVie
  *   Q3 who     → "who?"                 the money shot from the west stand: the east stand flips WHO?
  *   Q4 us      → "It"                   the same camera, still pushing slowly in: US, with an arrow either side
  *                                       pointing down at the stand's own people
- *   Q5 board   → "world" − 0.05         up at the scoreboard from the track: NO MIRACLE NEEDED, then NOT EASY.
- *                                       JUST EVERYONE. pushed in on "miracle"
+ *   Q5 board   → "world" − 0.05         up at the scoreboard from the track: NOT EASY. JUST EVERYONE. pushed in on
+ *                                       "miracle"
  *   Q6 earth   → "means"                from high in the west stand's upper tier: the east stand flips into the
  *                                       Earth (the Americas this time) full of gaps, empty seats all over it
  *   Q7 sit     → "you" + 0.08           close, from behind: a nurse, a farmer, a kid and their mum sit down into
@@ -52,7 +52,6 @@ const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, push: 0.1 };
 const US_AT = 0.06;
 /** Q5: up at the board from the track (world camera; aim on the board, deg) */
 const BOARDUP = { pos: new THREE.Vector3(7, 1.7, -88), aimY: 5.5, paimY: 6.5, fov: 20, pfov: 44, push: 4 };
-const MIRACLE_AT = 0.45;
 const NOTEASY_LEAD = 0.05;
 /** Q6/Q8: the Earth (the Americas), read from high in the west stand's upper tier (u, v, lift) */
 const EARTH = { lon0: -78, lat0: 12, r: 0.46 };
@@ -247,7 +246,6 @@ const section: CinemaSection = {
     B.count((t) => unwatchedAt(t, CT), T.start, T.end, 'numR');
     B.count((t) => SHARED.count.steps[0] - unwatchedAt(t, CT), T.start, T.end, 'numL');
     B.clock(T.when, { turns: SPIN.turns, dur: SPIN.dur });
-    B.drop('line1', C_PRE2.board.miracle, T.it + MIRACLE_AT);
     B.slide('line2', C_PRE2.board.notEasy, T.miracle - NOTEASY_LEAD);
     void SEATS;
   },

@@ -30,9 +30,9 @@ import { aislePos } from './a-cams.ts';
  *   C4 us      → "It"                   behind a row of the south stand (D's people, cards on their laps), the
  *                                       north end beyond them: on "who?" they point at themselves, and the north
  *                                       end answers US
- *   C5 board   → "world"                the scoreboard from a crane over the north end of the field: NO MIRACLE
- *                                       NEEDED tips in word by word, then NOT EASY. JUST EVERYONE. is pushed in on
- *                                       "miracle" (the fixture's lines go out)
+ *   C5 board   → "world"                the scoreboard from a crane over the north end of the field: the fixture's
+ *                                       race line tips out, then NOT EASY. JUST EVERYONE. is pushed in over VS ·
+ *                                       EVERYONE ALIVE on "miracle" (the lyric says "It doesn't take a miracle")
  *   C6 earth   → "live"                 the money shot from the west stand: the east stand flips into THE EARTH on
  *                                       "world", complete but for one card; one slow push toward the hole
  *   C7 gap     → "means"                close: YOUR seat, empty, its card lying on it, the slip taped to the card:
@@ -73,7 +73,7 @@ const ROW = { sec: 45, row: 8, seats: [1, 2, 3, 4], fov: 46, pfov: 52 };
 const ROWCAM = { side: 2.2, back: 2.4, up: 0.9, yaw: 14, pitch: -5.5, pside: 0.15, pback: 3.2, pup: 1.4, ppitch: -12 };
 /** C5: the crane over the north end of the field (world) and its lens */
 const CRANE = { pos: new THREE.Vector3(-7, 30, -72), ppos: new THREE.Vector3(-4, 29, -66), fov: 15.5, pfov: 36, push: 3, aimY: 3.0, paimY: 3.5 };
-/** C5: NO MIRACLE NEEDED tips in this long after "It" (s); NOT EASY lands this long before "miracle" (s) */
+/** C5: the fixture's race line tips out this long after "It" (s); NOT EASY lands this long before "miracle" (s) */
 const MIRACLE_AT = 0.45;
 const NOTEASY_LEAD = 0.05;
 /** C6: the Earth on the east stand (globe centre lon/lat, disc radius as a fraction of the stand), its ripple (s) */
@@ -380,7 +380,7 @@ const section: CinemaSection = {
     B.count((t) => unwatchedAt(t, CT), T.start, T.end, 'numR');
     B.count((t) => SHARED.count.steps[0] - unwatchedAt(t, CT), T.start, T.end, 'numL');
     B.clock(T.when, { turns: SPIN.turns, dur: SPIN.dur });
-    B.drop('line1', b.miracle, T.it + MIRACLE_AT);
+    B.clear('line1', T.it + MIRACLE_AT);
     B.slide('line2', b.notEasy, T.miracle - NOTEASY_LEAD);
   },
   async prepare() {

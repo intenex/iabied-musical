@@ -149,7 +149,6 @@ function drawVision(c: CanvasRenderingContext2D, S: Scale) {
     hatch(c, S, pathCm(S, fish), { box: bboxOf(fish), gap: 0.03, angle: 0.9, tone: () => 0.45, cross: 0.4, ink: RED });
     outline(c, S, fish, 0.018 * W, { ink: RED });
   }
-  setType(c, S, E_FINAL.fed, { x: tx0, y: fl - 0.12, w: tx1 - tx0, h: 0.62 }, { id: 'gold/final/fed', italic: true, size: 0.4, weight: 600, lines: 1, ink: RED });
   // the sickroom (right): a canopied bed, a curtain, the physician holding the flask to the light
   const { x0, x1, top: mt } = BED;
   const postTop = mt + 1.75;
@@ -188,7 +187,6 @@ function drawVision(c: CanvasRenderingContext2D, S: Scale) {
   outline(c, S, flask, 0.022 * W, { ink: RED });
   burin(c, S, [[px - 0.45, pb + 2.78], [px - 0.45, pb + 2.98]], 0.05, { taper: 0, ink: RED });
   hatch(c, S, pathCm(S, ellipsePts(px - 0.45, pb + 2.56, 0.14, 0.08, 12)), { box: { x0: px - 0.6, y0: pb + 2.45, x1: px - 0.3, y1: pb + 2.65 }, gap: 0.025, angle: 0, tone: () => 0.6, cross: 2, ink: RED });
-  setType(c, S, E_FINAL.cured, { x: x0 - 0.3, y: fl - 0.12, w: x1 - x0 + 2.0, h: 0.62 }, { id: 'gold/final/cured', italic: true, size: 0.4, weight: 600, lines: 1, ink: RED });
   outline(c, S, oval, 0.05 * W, { ink: RED });
 }
 

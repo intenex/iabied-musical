@@ -33,7 +33,7 @@ import { slamShutter } from './slam-shutter.ts';
  *                          numbers; the dip pen writes BOTH GAIN ✓* (a real theorem) on "profit too"
  *   C  → "they"            the magnifying glass slides onto the fine print: *Assumes both countries go
  *                          on existing (it lands on "survive")
- *   D  → "And"             the theatre: the curtain rises on A MAP OF TWO NATIONS; on "take" the
+ *   D  → "And"             the theatre: the curtain rises on the map of two nations; on "take" the
  *                          machine's blue ink floods out of HIGHTECHISTAN and swallows LOWTECHNIA (us)
  *   E  → "It"              on stage a paper woman beside a glowing 100 W Edison bulb; the brass dial
  *                          ONE HUMAN · 100 W springs to 100 on "hundred watts" and holds, quivering

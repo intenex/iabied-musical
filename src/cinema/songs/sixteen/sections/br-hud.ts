@@ -1,14 +1,14 @@
 import { fitText, drawFitted } from '../../../kit/fit.ts';
-import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
+import { drawCaption } from '../../../heroes/sh-caption.ts';
 import { CALLOUT_SAFE } from '../../../hud.ts';
 import type { Cinema } from '../../../cinema.ts';
 import { drawForm, typeLine, FORM } from './br-paper.ts';
 
 /**
  * The bridge's and the final chorus's HUD (builder E): the plain captions (how
- * each picture maps to AI, directive 3), the night clock chip, a tag on a
- * tracked 3D point, and THE LOG SEES strip (a scrap of green-bar printout in
- * the corner: what Galvanic sees while the picture shows what happens). Every
+ * each picture maps to AI, directive 3), the night clock chip, and THE LOG
+ * SEES strip (a scrap of green-bar printout in the corner: what Galvanic sees
+ * while the picture shows what happens). Every
  * text sits in a bounded box laid out with kit/fit.ts, at least CALLOUT_SAFE
  * of the short side from every edge. Design units (short side = 1080).
  */
@@ -17,7 +17,6 @@ export const INK = {
   bone: '#ECE6D8',
   chip: 'rgba(5,7,13,0.66)',
   rule: 'rgba(236,230,216,0.35)',
-  seed: '#FFB547',
   green: '#3DFF7A',
 };
 
@@ -58,14 +57,6 @@ export function clockChip(cin: Cinema, text: string, a: number, id: string) {
   const r = fitText(c, text, { x: x + 12, y: y + 6, w: w - 24, h: h - 12 }, { id, family: 'Martian Mono', weight: 500, maxSize: cin.portrait ? 26 : 21, minSize: 10, upper: true, align: 'left', valign: 'middle', maxLines: 1, padding: 1 });
   drawFitted(c, r);
   c.restore();
-}
-
-/** a tag on a tracked 3D point (the house look's drawTag), its chip placed up and to one side with a leader */
-export function tag(cin: Cinema, p: { x: number; y: number; visible: boolean }, text: string, a: number, id: string, color: string = INK.seed, side: 1 | -1 = 1) {
-  if (a <= 0.01 || !p.visible) return;
-  const dx = side * (cin.portrait ? 80 : 140);
-  const dy = -(cin.portrait ? 150 : 120);
-  drawTag(cin, text, p.x + dx, p.y + dy, { id, a, tx: p.x, ty: p.y, color, align: side > 0 ? 'left' : 'right' });
 }
 
 const stripCache = new Map<string, HTMLCanvasElement>();

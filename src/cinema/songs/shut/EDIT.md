@@ -23,7 +23,7 @@ Builders fill in their blocks (shot table rows, shared hero API summaries, recip
 Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pickups, hold-back for lines that run past a downbeat); the times above are what it gives for this take.
 
 ## Shared words (director)
-`copy.ts` › `SHARED`: the slate; what "it" is (the fixture board's TONIGHT · THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE · VS · EVERYONE ALIVE, the race's finish banner); the chant; verse 1's sort (THE FIX? and its three questions, NO, the reins, the air); the thesis in three parts; the pre-chorus (NOW, WHEN?, WHO?, US, NO MIRACLE NEEDED, NOT EASY. JUST EVERYONE., YOU); THE COUNT (the map's caption, WATCHED / UNWATCHED and its steps 24 → 12 → 3 → 0, the watchers, the power draw, the letter); the treaty; the three gestures and the real thing; World War II's checked numbers and the stadium arithmetic; the rules (racks, FINE, eight chips, nine unwatched, why the line is low, the recipe, DO NOT PUBLISH); the bridge's two-sided disagreements and WE'D RATHER LIVE; the quarter's CARDS UP; the outro's four asks; the number of nations; the checked facts; the end card.
+`copy.ts` › `SHARED`: the slate; what "it" is (the fixture board's TONIGHT · THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE · VS · EVERYONE ALIVE, the race's finish banner); the chant; verse 1's sort (THE FIX? and its three questions, NO, the reins, the air); the thesis in three parts; the pre-chorus (NOW, WHEN?, WHO?, US, NOT EASY. JUST EVERYONE., YOU); THE COUNT (the map's caption, WATCHED / UNWATCHED and its steps 24 → 12 → 3 → 0, the watchers, the power draw, the letter); the treaty; the three gestures and the real thing; World War II's checked numbers and the stadium arithmetic; the rules (FINE, eight chips, why the line is low, the recipe, DO NOT PUBLISH); the bridge's two-sided disagreements and WE'D RATHER LIVE; the quarter's CARDS UP; the outro's four asks; the number of nations; the checked facts; the end card.
 
 ## Lyric looks (director)
 `look.ts` › `RALLY`: every sung word is a flip card (the kit's `card` ground: `kit/lyrics.ts` › `FLIP`, themes `cardRed` / `cardBone`, font `card`).
@@ -170,7 +170,7 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | C2 when | → "If"(2) + `LEAD2` | A hard cut on "when?" to the board over the north end, which flips WHEN? from the centre out; a slow creep in. 9:16: C2–C4 are one framing of the north end with one push ("when?" → "It"). | `WHEN`, `northPushP` |
 | C3 who | → "who?" − `US_CUT` | Cut in on the north end: WHO? wipes across it. | `WHO_FOV`, `WHO_AT` |
 | C4 us | → "It" 44.58 | In the aisle beside a south-stand row of D's people: on "who?" they point at themselves; the north end beyond answers US. | `ROW` (seats, camera), `US_AT` |
-| C5 board | → "world" 46.84 | The board from a crane over the north end of the field: NO MIRACLE NEEDED tips in, NOT EASY. JUST EVERYONE. pushed in on "miracle". | `CRANE`, `MIRACLE_AT`, `NOTEASY_LEAD` |
+| C5 board | → "world" 46.84 | The board from a crane over the north end of the field: the fixture's race line tips out, NOT EASY. JUST EVERYONE. pushed in on "miracle" (the board doesn't repeat the sung line). | `CRANE`, `MIRACLE_AT`, `NOTEASY_LEAD` |
 | C6 earth | → "live" 47.82 | The money shot (west platform): the east stand flips into the Earth on "world" but for YOUR card; one slow push toward the hole. | `EARTH`, `MONEY`, `FIND` (zoom, toGap; per aspect) |
 | C7 gap | → "means" 48.56 | From above and behind: YOUR empty seat, the card lying on it with the slip (SEC 37 · ROW 12 · SEAT 9 · YOU); D's people either side with their cards up. | `GAPCAM`, `NEIGHBOURS`, `BEHIND` |
 | C8 pov | → "you" + `POV_TAIL` | Point of view: your hands come up, pick the card up and lift it on "you" (one flowing move); the head makes one eased tilt from the seat to the far stand (round 3: 48°, 9:16 41°, over 1.18 s, finishing a beat after the card and resting before the cut; 37 / 40 px a frame at 1080 / 1920 tall, was 52 / 58). | `POV` (pick, lift, look, pitch0 / ppitch0, pitch1 / ppitch1, fov), `POV_TAIL` |
@@ -190,9 +190,9 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
 | R1 racks | → "count" 82.80 | The money shot: a row of chip-blue server racks on "chips", watchers in seal colours walk in on "watchers", the racks numbered from "rival". | `MONEY`, `RACK_IN`, `WATCH_DUR`, `RACK_TAIL`; `c-pics › RACKS` |
-| R2 count | → "Nine" 84.04 | The board: EVERY RACK COUNTED BY WATCHERS FROM RIVAL NATIONS on "count"; 9:16 wide enough that the whole face stays in frame through the push (round 3). | `CRANE` (pfov, ppush for 9:16) |
+| R2 count | → "Nine" 84.04 | The board: THE RULES and the count, on "count" (the board doesn't repeat the sung rule); 9:16 wide enough that the whole face stays in frame through the push (round 3). | `CRANE` (pfov, ppush for 9:16) |
 | R3 garage | → "Illegal" 87.12 | The north end under the board: a garage, door up, eight finned chips each tagged FINE; the ninth slides in on "Nine"; 8 TOP AI CHIPS (2024'S BEST) on "chips"; the red ring on "unwatched?". 9:16's sign is `C_RULES.garageP` (GARAGE: YOUR GARAGE was unreadable in the slice); the lyric sits under the stand in 16:9 and low over the pitch in 9:16 (R3 and R4, round 3). | `NORTH_SHOT`, `NINE_DUR`, `RING_DUR`, `NORTH_LYRIC` |
-| R4 silence | → "A" 88.20 | The band stops: NINE, UNWATCHED: / ILLEGAL in one flip; the board's red caption; NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW on "flat"; the garage's framing held still (one camera with R3). | `NORTH_SHOT.silenceFov` |
+| R4 silence | → "A" 88.20 | The band stops: NINE, UNWATCHED: / ILLEGAL in one flip; NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW on "flat"; the garage's framing held still (one camera with R3). | `NORTH_SHOT.silenceFov` |
 | R5 recipe | → pre2 | The money shot: the journal page RECIPE: A SMARTER AI typed in row by row; on "publish" the red stamp DO NOT PUBLISH in one flip (no camera kick). | `TYPE_TAIL`, `MONEY` |
 
 ### PRE2 · ≈92.22–103.97 (`pre2.ts`)
@@ -202,7 +202,7 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | Q2 when | → "If"(2) + 0.2 | From the SW pylon's platform: WHEN? on the north end (drawn for the pylon's eye). | `PYLON` |
 | Q3 who | → "who?" 95.76 | The money shot: WHO? on the east stand. | `MONEY` |
 | Q4 us | → "It" 96.48 | Q3's camera, still pushing slowly in: US with an arrow either side pointing down at the stand itself. | `MONEY.push`, `US_AT` |
-| Q5 board | → "world" − 0.05 | Up at the board from the track: NO MIRACLE NEEDED / NOT EASY. JUST EVERYONE. | `BOARDUP` |
+| Q5 board | → "world" − 0.05 | Up at the board from the track: NOT EASY. JUST EVERYONE. | `BOARDUP` |
 | Q6 earth | → "means" 100.48 | From high in the west stand: the Earth (the Americas) full of empty seats. | `EARTH`, `HIGH`, `GAPS` |
 | Q7 sit | → "you" + 0.08 | From behind: a nurse, a kid and their mum, a farmer sit down into the gaps (min-jerk drops, staggered) and lift their cards round "you" (a touch of overshoot). | `SITTERS`, `SITCAM`, `SIT` |
 | Q8 whole | → chorus 2 | Every gap fills at once (`fillEmpty`) and the Earth is whole; a slow pull back. | `PULL` |

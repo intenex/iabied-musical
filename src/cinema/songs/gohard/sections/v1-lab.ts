@@ -10,10 +10,10 @@ import { V1 } from '../copy.ts';
  * VERSE 1 · SHOT A (38.45–42.54) · "Summer twenty-six, OpenAI runs an exam"
  * The lab at night as a Saul Bass title: cut-paper layers with real depth
  * (sky and moon, two skyline bands, the lab block with its lit window grid
- * and rooftop sign, searchlights, a fence in the foreground) and the title
+ * and rooftop mast, searchlights, a fence in the foreground) and the title
  * card slamming in on the words: SUMMER ("Summer"), 2026 ("twenty-six"),
  * A HACKING EXAM ("runs", MIRRORS THE LYRIC), the sub-line under it.
- * Words: copy.ts V1.title / V1.lab. Times: v1-time.ts. Owner: builder C.
+ * Words: copy.ts V1.title. Times: v1-time.ts. Owner: builder C.
  */
 
 /** how long each title slam takes to land (s) */
@@ -172,7 +172,7 @@ export class LabSet {
       mull.push(b);
     }
     g.add(new THREE.Mesh(mergeGeometries(mull)!, edgeMat));
-    // rooftop: a mast and the sign frame
+    // rooftop: a mast
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 9, 8), new THREE.MeshStandardMaterial({ color: PAL.fence, roughness: 0.8 }));
     mast.position.set(9, labH + 4.5, labZ);
     g.add(mast);
@@ -180,12 +180,6 @@ export class LabSet {
     beacon.position.set(9, labH + 9.1, labZ);
     beacon.name = 'beacon';
     g.add(beacon);
-    const sign = text3d(V1.lab, { font: 'display', size: 2.4, color: PAL.cream, intensity: 1.6, letterSpacing: 0.12 });
-    sign.position.set(-4, labH + 2.0, labZ + labD / 2 + 0.6);
-    g.add(sign);
-    const signBar = new THREE.Mesh(new THREE.BoxGeometry(11, 0.2, 0.2), edgeMat);
-    signBar.position.set(-4, labH + 0.7, labZ + labD / 2 + 0.6);
-    g.add(signBar);
     // ground and a road, a fence and a lamp post in the foreground
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshStandardMaterial({ color: 0x07090a, roughness: 0.95, envMapIntensity: 0.05 }));
     ground.rotation.x = -Math.PI / 2;

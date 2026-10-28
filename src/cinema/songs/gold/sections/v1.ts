@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
-import { SHARED, A_V1 } from '../copy.ts';
+import { SHARED } from '../copy.ts';
 import { GdBook, bookGrade, type GdPage } from '../../../heroes/gd-book.ts';
 import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { GdCrucible } from '../../../heroes/gd-crucible.ts';
@@ -24,7 +24,7 @@ import { WS, drawRoom, paintRoom, drawWallDecree, drawFurnaceWall, paintFurnaceW
  *   W5  31.94 / 33.28  "And if you fail?" the sister stands up in the doorway; "I won't fail!"
  *   T0  34.12          "If you fail, he'll hang you…": the leaf turns back (TURN_T) to the town, its people standing
  *   T1  38.88          "Me, and the washing-woman, and her baby, and you!": the flap lifts on the people of the town,
- *                      named in a reader's hand as she sings them (SHARED.town, A_V1.you)
+ *                      standing up as she names them; a reader's hand writes who she is and the neighbours (SHARED.town)
  *   T2  43.7 → 45.64   the whole town (ch1's rivals rise from here)
  * gd-b's GdCrucible prints the furnace, the HOW GOLD IT LOOKS dial and the PROTONS window on the right page.
  * Words: A_V1, SHARED (copy.ts). Art: v1-art.ts, a-town.ts. Times: a-time.ts › v1Times.
@@ -44,8 +44,6 @@ const DIAL = { brassy: [-0.08, 0.7], yellow: [-0.08, 0.7], close: [-0.05, 0.5], 
 const FLAP = { lead: 0.35, dur: 0.7, open: 0.46 };
 /** the people rise this long before their word; each name writes over this long */
 const PEOPLE = { lead: 0.3, rise: 0.55, name: 0.7 };
-/** the names' row spacing under the people (cm) */
-const NAME_ROW = 0.55;
 /** the reader's note by the PROTONS window */
 const PNOTE = { dur: 1.3 };
 const SLIP_SCALE = 0.7;
@@ -216,12 +214,12 @@ const section: CinemaSection = {
     const F = TOWN_FLAP;
     const fx = (X: number) => X - 11;
     const feetY = F.Y - F.h / 2 + 1.6;
-    const names: { role: 'sister' | 'washer' | 'townswoman' | 'townsman' | 'brother'; v: number; X: number; t: number; label: string | null; lw: number; row: number }[] = [
-      { role: 'sister', v: 0, X: F.X - 5.4, t: V.me, label: SHARED.town.sister, lw: 3.0, row: 0 },
-      { role: 'washer', v: 0, X: F.X - 2.1, t: V.washer, label: SHARED.town.washer, lw: 4.2, row: 1 },
-      { role: 'townswoman', v: 0, X: F.X + 0.9, t: V.washer + 0.55, label: null, lw: 0, row: 0 },
-      { role: 'townsman', v: 1, X: F.X + 3.3, t: V.washer + 0.85, label: null, lw: 0, row: 0 },
-      { role: 'brother', v: 0, X: F.X + 5.9, t: V.you, label: A_V1.you, lw: 2.4, row: 1 },
+    const names: { role: 'sister' | 'washer' | 'townswoman' | 'townsman' | 'brother'; v: number; X: number; t: number; label: string | null; lw: number }[] = [
+      { role: 'sister', v: 0, X: F.X - 5.4, t: V.me, label: SHARED.town.sister, lw: 3.0 },
+      { role: 'washer', v: 0, X: F.X - 2.1, t: V.washer, label: null, lw: 0 },
+      { role: 'townswoman', v: 0, X: F.X + 0.9, t: V.washer + 0.55, label: null, lw: 0 },
+      { role: 'townsman', v: 1, X: F.X + 3.3, t: V.washer + 0.85, label: null, lw: 0 },
+      { role: 'brother', v: 0, X: F.X + 5.9, t: V.you, label: null, lw: 0 },
     ];
     row = names.map((n) => {
       const f = new GdFigure({ role: n.role, variant: n.v, facing: n.X < F.X ? 1 : -1, height: 5.0, raised: 0 });
@@ -229,13 +227,12 @@ const section: CinemaSection = {
       town.right.mount(fx(n.X), feetY).add(f.group);
       book.adopt(f.group);
       f.raise(n.t - PEOPLE.lead, PEOPLE.rise);
-      // names in staggered rows under their feet so neighbours' names never overlap
-      if (n.label) town.right.note(n.label, { x: fx(n.X) - n.lw / 2, y: feetY - 0.25 - n.row * NAME_ROW, w: n.lw, h: 0.56 }, { t0: n.t, t1: n.t + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
+      // the name under its feet
+      if (n.label) town.right.note(n.label, { x: fx(n.X) - n.lw / 2, y: feetY - 0.25, w: n.lw, h: 0.56 }, { t0: n.t, t1: n.t + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
       if (n.role === 'washer') f.pose(-1e9, 'cradle', 0.01);
       return { f, t: n.t };
     });
-    // her baby is in the washing-woman's arms: its name goes over the two of them, and the neighbours' under theirs
-    town.right.note(SHARED.town.baby, { x: fx(F.X - 2.1) - 1.5, y: feetY - 0.25, w: 3.0, h: 0.56 }, { t0: V.baby, t1: V.baby + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
+    // the neighbours' name goes under the two of them
     town.right.note(SHARED.town.neighbours, { x: fx(F.X + 2.1) - 2.2, y: feetY - 0.25, w: 4.4, h: 0.56 }, { t0: V.washer + 1.0, t1: V.washer + 1.0 + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
     row[0].f.pose(V.you - 0.3, 'point', 0.4, 'spring');
     row[0].f.sing(V.me - 0.05, V.youEnd);

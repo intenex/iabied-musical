@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
-import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { Terrain, Needles, Trail, Racks, GlyphRain, descentPath, pathAt, lossH } from '../../../heroes/losscape.ts';
 import { lockToShot } from './cutlock.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
@@ -127,7 +127,6 @@ interface World {
   path: Float32Array;
   bead: THREE.Mesh;
   halo: THREE.Mesh;
-  picks: THREE.Vector2[];
 }
 
 let world: World | null = null;
@@ -177,8 +176,7 @@ function build(ctx: SectionCtx): World {
   const bead = new THREE.Mesh(new THREE.SphereGeometry(0.035, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.8, 1.6).multiplyScalar(14) }));
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMaterial());
   root.add(bead, halo);
-  const picks = [new THREE.Vector2(p0.x + 0.6, p0.z + 2.3), new THREE.Vector2(p0.x + 1.7, p0.z + 1.4), new THREE.Vector2(p0.x - 0.4, p0.z + 1.6)];
-  return { root, atmo, dust, terrain, needles, trail, racks, rain, path, bead, halo, picks };
+  return { root, atmo, dust, terrain, needles, trail, racks, rain, path, bead, halo };
 }
 
 // ---------------------------------------------------------------- the bead's schedule (fractional step index)
@@ -504,7 +502,6 @@ const section: CinemaSection = {
   },
   hud(ctx, t) {
     if (!world || !TT) return;
-    const W = world;
     const T = TT;
     const cin = ctx.cin;
     const c = cin.hud;
@@ -513,9 +510,6 @@ const section: CinemaSection = {
     const L = 56;
     const B = cin.H - 50;
     const idx = idxAt(T, t);
-    const m = morphAt(idx);
-    const bead = pathAt(W.path, idx, m, 0.07);
-    const loss = Math.max(0.08, lossH(bead.x, bead.z, m) * 0.72 + 0.35);
     mono(c, 11);
     c.fillStyle = HUD.faint;
     if (shot !== 'then') c.fillText(PRE1.slate, L, 62);
@@ -529,57 +523,13 @@ const section: CinemaSection = {
       c.fillText(v, L, B);
       c.globalAlpha = 1;
     };
-    if (shot === 'needles') {
-      const a = smooth(seg(t, T.ew, T.ew + 0.3));
-      label(PRE1.needles.ruleLabel, PRE1.needles.rule, a, 26);
-      const sgn = t > T.small ? -1 : t > T.big ? 1 : 0;
-      W.picks.forEach((p, i) => {
-        const on = smooth(seg(t, T.ew + 0.15 + i * 0.12, T.ew + 0.4 + i * 0.12));
-        const q = cin.project(new THREE.Vector3(p.x, lossH(p.x, p.y, m) + 0.2, p.y));
-        if (!q.visible) return;
-        const val = sgn === 0 ? PRE1.needles.noDelta : `${sgn > 0 ? '+' : '−'}0.000${3 + i}`;
-        callout(c, q.x, q.y, 9, q.x + (i === 1 ? 110 : -110), q.y - 70 - i * 18, PRE1.needles.weight(PRE1.needles.weightIds[i].toLocaleString('en-US')), PRE1.needles.delta(val), on, sgn < 0 ? HUD.dim : HUD.blue);
-      });
-    }
     if (shot === 'nudge') {
-      const q = cin.project(bead);
       const a = smooth(seg(t, T.nudge[0], T.nudge[0] + 0.25));
-      if (q.visible) callout(c, q.x, q.y, 16, q.x + 150, q.y - 90, PRE1.nudge.loss(loss.toFixed(2)), PRE1.nudge.step(Math.floor(idx + 1), (0.9 / (1 + idx * 0.1)).toFixed(3)), a);
       label(PRE1.nudge.stepLabel, String(Math.floor(idx + 1)).padStart(6, '0'), a);
     }
     if (shot === 'again') {
       const steps = Math.floor(idx * idx * 28 + idx * 90);
       label(PRE1.again.stepLabel, steps.toLocaleString('en-US'), 1, 44);
-      c.textAlign = 'right';
-      mono(c, 12, 500);
-      c.fillStyle = HUD.blue;
-      c.fillText(PRE1.again.lossLabel, cin.W - L, B - 54);
-      mono(c, 44, 300);
-      c.fillStyle = HUD.bone;
-      c.fillText(loss.toFixed(3), cin.W - L, B);
-      c.textAlign = 'left';
-    }
-    if (shot === 'rain') {
-      const k = seg(t, T.tril[0], T.hund[0]);
-      const day = 1 + Math.floor((PRE1.rain.days - 1) * Math.pow(k, 0.8));
-      const a = smooth(seg(t, T.tril[0], T.tril[0] + 0.25));
-      label(PRE1.rain.dayLabel, String(day).padStart(3, '0'), a, 44);
-      c.globalAlpha = a;
-      mono(c, 11);
-      c.fillStyle = HUD.dim;
-      c.fillText(PRE1.rain.tokens(Math.floor(PRE1.rain.tokensTotal * k).toLocaleString('en-US')), L + 200, B);
-      c.globalAlpha = 1;
-    }
-    if (shot === 'racks') {
-      const k = seg(t, T.hund[0], T.hund[4] ?? T.hund[0] + 0.9);
-      const cost = Math.floor(PRE1.racks.costTotal * (1 - Math.pow(1 - k, 3)));
-      const a = smooth(seg(t, T.hund[0], T.hund[0] + 0.2));
-      label(PRE1.racks.label, PRE1.racks.cost(cost.toLocaleString('en-US')), a, 44);
-      c.globalAlpha = a;
-      mono(c, 11);
-      c.fillStyle = HUD.dim;
-      c.fillText(PRE1.racks.gpus(Math.floor(PRE1.racks.gpusTotal * k).toLocaleString('en-US')), L, B + 22);
-      c.globalAlpha = 1;
     }
     if (shot === 'numbers') {
       const a = smooth(seg(t, T.nob1[0], T.nob1[0] + 0.3)) * (1 - seg(t, T.nob2[2] - 0.2, T.nob2[2]));

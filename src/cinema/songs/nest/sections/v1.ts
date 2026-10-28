@@ -31,7 +31,7 @@ import { CN } from '../palette.ts';
  *                        WANTS needle draws a bearing line to one warm star (the boy's assumption)
  *                                                                          "Every one's a world out there with wiser minds than ours"
  *   C  → "Surely"       five floating nests (builder A) light warm, one per sung number (2, 3, 5, 7,
- *                        11), each tallied in the mathematician's hand; on "right" the word RIGHT with
+ *                        11); on "right" the word RIGHT with
  *                        two footnotes (¹ TRUE 2 + 2 = 4 · ² GOOD a figure carrying a child out of a fire)
  *                                                                          "Two and three and five and seven, eleven's right and true"
  *   D  → t1             the boy's dream: macro on stones lit hot from inside, pulling back to reveal
@@ -459,56 +459,7 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const s = shotAt(t);
     const k = P ? 1.3 : 1.05;
-    if (s === 'B') {
-      const a = smooth(seg(t, T.wiser, T.wiser + 0.35));
-      const x = EDGE;
-      const y = P ? 230 : 150;
-      drawNote(c, x, y, V1.minds.note, { a, k, write: smooth(seg(t, T.wiser, T.wiser + 0.6)) });
-      drawNote(c, x, y + 40 * k, V1.minds.sub, { a: a * smooth(seg(t, T.minds, T.minds + 0.3)), k, write: smooth(seg(t, T.minds, T.minds + 0.7)), color: CN.ember });
-    }
     if (s === 'C') {
-      // the mathematician's tallies: a column in the left margin, one line per nest as it lights, a hairline
-      // leader from the newest line to its nest; then the bracket: (primes). The column gives way to RIGHT.
-      const nt = nestTimes();
-      const fadeCol = 1 - smooth(seg(t, T.right - 0.2, T.right + 0.2));
-      const x0 = EDGE;
-      const y0 = P ? 250 : 170;
-      const dy = 50 * k;
-      C_NESTS.forEach((n, i) => {
-        const a = smooth(seg(t, nt[i] - 0.02, nt[i] + 0.2)) * fadeCol;
-        const y = y0 + i * dy;
-        drawNote(c, x0, y, V1.tally(n.n), { a, k: k * 1.05, write: smooth(seg(t, nt[i], nt[i] + 0.3)) });
-        // the leader: while this is the newest nest
-        const next = i + 1 < nt.length ? nt[i + 1] : T.right;
-        const la = a * smooth(seg(t, nt[i] + 0.05, nt[i] + 0.25)) * (1 - smooth(seg(t, next - 0.15, next + 0.05)));
-        if (la > 0.01) {
-          const p = cin.project(W.row.localToWorld(n.at.clone().add(V3(0, 0.06, 0))));
-          c.save();
-          c.globalAlpha = la * 0.6;
-          c.strokeStyle = CN.note;
-          c.lineWidth = 1.2;
-          c.setLineDash([2, 5]);
-          c.beginPath();
-          c.moveTo(x0 + 250 * k, y - 9 * k);
-          c.lineTo(lerp(x0 + 250 * k, p.x, smooth(la)), lerp(y - 9 * k, p.y, smooth(la)));
-          c.stroke();
-          c.restore();
-        }
-      });
-      const pa = smooth(seg(t, T.eleven + 0.35, T.eleven + 0.8)) * fadeCol;
-      if (pa > 0.01) {
-        const yb = y0 + C_NESTS.length * dy - 26 * k;
-        c.save();
-        c.globalAlpha = pa * 0.7;
-        c.strokeStyle = CN.note;
-        c.lineWidth = 1.3;
-        c.beginPath();
-        c.moveTo(x0, yb);
-        c.lineTo(x0 + 230 * k * pa, yb);
-        c.stroke();
-        c.restore();
-        drawNote(c, x0, yb + 36 * k, V1.primes, { a: pa, k: k * 0.95, color: 'rgba(233,226,210,0.85)' });
-      }
       // the two senses of RIGHT, flanking the word: ¹ TRUE on the left, ² GOOD on the right (portrait: under it)
       const fa1 = smooth(seg(t, T.right + 0.1, T.right + 0.4));
       const fa2 = smooth(seg(t, T.right + 0.45, T.right + 0.8));
@@ -539,7 +490,6 @@ const section: CinemaSection = {
       const x = EDGE;
       const y = P ? 230 : 150;
       drawNote(c, x, y, V1.dream.note, { a, k, write: smooth(seg(t, T.wisest, T.wisest + 0.8)) });
-      drawNote(c, x, y + 40 * k, V1.dream.sub, { a: a * 0.85, k: k * 0.8, color: 'rgba(233,226,210,0.75)' });
     }
   },
 

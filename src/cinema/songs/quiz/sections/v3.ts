@@ -453,11 +453,6 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const P = cin.portrait;
     const shot = shotAt(S, t);
-    if (shot === 'B1') {
-      // the question as the show's own caption, big enough for a phone, over the dark proscenium
-      const a = clamp01((t - T.smallest) / 0.2);
-      caption(cin, V3.board, { id: 'quiz/v3/board', y: P ? 0.16 : 0.15, x: P ? 0.5 : 0.62, w: P ? 0.88 : 0.6, size: P ? 70 : 62, a, sub: V3.boardSub, glow: 1 });
-    }
     if (shot === 'D2') {
       const a = clamp01((t - T.blade) / 0.2) * (1 - seg(t, T.algae - 0.3, T.algae - 0.05));
       caption(cin, V3.grassTag, { id: 'quiz/v3/grass', y: P ? 0.2 : 0.14, a, glow: 1 });

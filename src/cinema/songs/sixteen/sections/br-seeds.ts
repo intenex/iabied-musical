@@ -15,7 +15,6 @@ import { SH } from '../palette.ts';
  *   sb.update(t, { gain, seeds, violet, exposure }, cin.pxH)
  *     seeds 0..1  how many beads are pressed in so far (they appear in order: braid by braid, far to near)
  *     violet 0..1 the trails' blue → violet (hour 8 is well into the new language)
- *   sb.bead(i, out?)  a bead's world position (beads are ordered near the glass first within each braid)
  *   sb.beadCount
  */
 
@@ -96,11 +95,8 @@ export class SeedBraids {
   readonly trails: Trails;
   readonly knots: Trails;
   readonly beadCount: number;
-  /** beads per stream */
-  readonly steps: number;
   private beads: THREE.InstancedMesh;
   private beadMat: THREE.ShaderMaterial;
-  private beadPos: THREE.Vector3[] = [];
 
   constructor(o: BraidOpts) {
     const per = o.per ?? 7;
@@ -138,7 +134,6 @@ export class SeedBraids {
     const steps = o.beadSteps ?? BEAD_STEPS;
     const n = streams.length * steps.length;
     this.beadCount = n;
-    this.steps = steps.length;
     this.beadMat = new THREE.ShaderMaterial({
       vertexShader: BEAD_VERT,
       fragmentShader: BEAD_FRAG,
@@ -174,7 +169,6 @@ export class SeedBraids {
         // order: braid by braid, and within a braid from the far end toward the glass
         const ord = (b + (steps.length - 1 - j + h1(i * 5.5) * 0.8) / steps.length) / o.ends.length;
         order[k] = ord;
-        this.beadPos.push(p);
         knotAt.push({ v: p, dir, i: k, ord });
         k++;
       });
@@ -218,9 +212,5 @@ export class SeedBraids {
     this.beadMat.uniforms.uShow.value = seeds * 1.03;
     this.beadMat.uniforms.uGain.value = (o.beadGain ?? 1) * (o.gain ?? 1);
     this.knots.update(t, { exposure: 1.0, gain: (o.beadGain ?? 1) * (o.gain ?? 1), tailFade: 0.2 }, pxH);
-  }
-
-  bead(i: number, out = new THREE.Vector3()) {
-    return out.copy(this.beadPos[i] ?? this.beadPos[0]);
   }
 }

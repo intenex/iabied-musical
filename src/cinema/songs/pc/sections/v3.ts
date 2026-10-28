@@ -3,7 +3,6 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
-import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { PcRoom, ROOM as RM, flickerOn, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
 import { ROOM, MANUAL } from '../look.ts';
@@ -617,24 +616,6 @@ const section: CinemaSection = {
     g.grain = 0.07;
     g.lift = [0.006, 0.006, 0.008];
   },
-  hud(ctx, t) {
-    const st = ST.get(ctx);
-    if (!st) return;
-    const { cin } = ctx;
-    const { T } = st;
-    const sh = shotAt(T, t).s;
-    if (sh === 'S6b') {
-      const P = cin.portrait;
-      const a = seg(t, T.l18, T.l18 + 0.25);
-      callout(cin, st.spec.world('crown').add(V(0.08, 0.06, 0)), V3.grown.numbers, V3.grown.unread, P ? { x: 0.5, y: 0.1 } : { x: 0.8, y: 0.16 }, a, 'pc/v3/grown-numbers');
-    }
-    if (sh === 'S6c') {
-      const P = cin.portrait;
-      const n = hash(Math.floor(t * 12) * 1.3);
-      const a = seg(t, T.acting - 0.05, T.acting + 0.2) * (n > 0.8 ? 0.35 : 1);
-      callout(cin, st.spec.world('crown'), V3.off.strange, '', P ? { x: 0.5, y: 0.1 } : { x: 0.78, y: 0.14 }, a, 'pc/v3/strange');
-    }
-  },
   shutter: (ctx, t) => {
     const st = ST.get(ctx);
     const sh = st ? shotAt(st.T, t).s : 'S1';
@@ -655,61 +636,3 @@ const section: CinemaSection = {
   },
 };
 export default section;
-
-// ---------------------------------------------------------------- HUD: a film-UI callout (question / answer)
-/**
- * A ring on a world point (or a bracket from p0 to p1), a leader to a box at `box` (fractions of the frame), the
- * question in bone and the answer in amber, both fitted into the box.
- */
-function callout(cin: Cinema, p: THREE.Vector3, q: string, a: string, box: { x: number; y: number }, alpha: number, id: string, p0?: THREE.Vector3, p1?: THREE.Vector3) {
-  if (alpha <= 0.01) return;
-  const c = cin.hud;
-  const P = cin.portrait;
-  const w = P ? 720 : 560, h = P ? 150 : 132;
-  const bx = Math.min(Math.max(cin.W * box.x - w / 2, 70), cin.W - 70 - w), by = cin.H * box.y;
-  const s = cin.project(p);
-  c.save();
-  c.globalAlpha = alpha;
-  c.strokeStyle = PC.amber;
-  c.lineWidth = 2;
-  if (p0 && p1) {
-    // a bracket beside the column (left side)
-    const s0 = cin.project(p0), s1 = cin.project(p1);
-    const x = Math.min(s0.x, s1.x) - 46;
-    c.beginPath();
-    c.moveTo(x + 16, s0.y - 30);
-    c.lineTo(x, s0.y - 30);
-    c.lineTo(x, s1.y + 30);
-    c.lineTo(x + 16, s1.y + 30);
-    c.stroke();
-    s.x = x;
-  } else {
-    c.beginPath();
-    c.arc(s.x, s.y, 40, 0, Math.PI * 2);
-    c.stroke();
-    for (let k = 0; k < 4; k++) {
-      const th = (k * Math.PI) / 2 + Math.PI / 4;
-      c.beginPath();
-      c.moveTo(s.x + Math.cos(th) * 40, s.y + Math.sin(th) * 40);
-      c.lineTo(s.x + Math.cos(th) * 50, s.y + Math.sin(th) * 50);
-      c.stroke();
-    }
-  }
-  // the leader: from the ring (or bracket) to the box's nearest edge
-  const ex = s.x > bx + w ? bx + w : s.x < bx ? bx : s.x;
-  const ey = s.y > by + h ? by + h : s.y < by ? by : by + h / 2;
-  const sx = s.x + (p0 ? 0 : Math.sign(ex - s.x) * 40 * 0.72);
-  const sy = s.y + (p0 ? 0 : Math.sign(ey - s.y) * 40 * 0.72);
-  c.beginPath();
-  c.moveTo(sx, sy);
-  c.lineTo(ex, ey);
-  c.stroke();
-  c.fillStyle = 'rgba(5,7,11,0.78)';
-  c.fillRect(bx, by, w, h);
-  c.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1);
-  c.fillStyle = PC.label;
-  drawFitted(c, fitText(c, q, { x: bx + 20, y: by + 10, w: w - 40, h: h * 0.46 }, { id: `${id}-q`, family: 'Martian Mono', weight: 500, maxSize: 34, upper: true, align: 'left', maxLines: 1, padding: 2 }));
-  c.fillStyle = PC.amber;
-  drawFitted(c, fitText(c, a, { x: bx + 20, y: by + h * 0.5, w: w - 40, h: h * 0.42 }, { id: `${id}-a`, family: 'Martian Mono', weight: 700, maxSize: 34, upper: true, align: 'left', maxLines: 1, padding: 2 }));
-  c.restore();
-}

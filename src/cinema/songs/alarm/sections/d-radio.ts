@@ -13,15 +13,14 @@ import { D_V3 } from '../copy.ts';
  *
  *   STUDIO  an empty broadcasting studio, amber lamplight: walls hung with pleated drapes, a carbon microphone
  *           (a marble block slung on springs inside a brass ring, on a floor stand), the ON AIR lamp over the
- *           door (it strikes and glows), a programme board on an easel: TONIGHT ON THE AIR · THE “GODFATHER OF
- *           AI” · a Nobel Prize winner. NOBODY at the microphone, ever (the brief: no figure, no silhouette).
+ *           door (it strikes and glows). NOBODY at the microphone, ever (the brief: no figure, no silhouette).
  *   RADIO   a parlour radio on a side table (B's gauge 'radio' face: the radio's own tuning dial, red THE READING,
  *           black SAID ALOUD), a paper doily under it, a table lamp; the black hand sits on AT LEAST 10% (said
  *           aloud), the red needle swings to MORE THAN 50% on "more"; on "said" the black hand rises to meet it
  *           (he did say so) and the TRANSCRIPT card slides in; on the aside the ALARM knob turns itself down and
  *           the black hand drops back to AT LEAST 10% on "down".
  *
- *   const st = new Studio(cin); await st.ready; st.update(t, { lampOn })      group at STUDIO_AT; STUDIO_CAM
+ *   const st = new Studio(cin); st.update(t, { lampOn })                      group at STUDIO_AT; STUDIO_CAM
  *   const rd = new Radio(cin);  await rd.ready; rd.setTimeline(T); rd.update(t)   group at RADIO_AT; RADIO_CAM
  */
 
@@ -54,13 +53,11 @@ function drape(cin: Cinema, w: number, h: number, tone: number, k = 16) {
 // ================================================================ THE STUDIO
 export class Studio {
   readonly group = new THREE.Group();
-  readonly ready: Promise<void>;
-  board!: PrintedCard;
   private lampMat: THREE.MeshBasicMaterial;
   private lampLight: THREE.PointLight;
   private lampTex: THREE.CanvasTexture;
 
-  constructor(private cin: Cinema) {
+  constructor(cin: Cinema) {
     const g = this.group;
     g.position.copy(STUDIO_AT);
     // the room: drapes on three walls, a carpet, a dark ceiling
@@ -177,49 +174,8 @@ export class Studio {
     g.add(rim, rim.target);
     const fill = new THREE.HemisphereLight(0xffffff, 0x000000, 0.12);
     g.add(fill);
-    this.ready = this.build();
   }
   private mic: THREE.Group;
-
-  private async build() {
-    const S = D_V3.studio.board;
-    this.board = await PrintedCard.create(this.cin, {
-      id: 'alarm/v3/board', kind: 'card', w: 0.5, h: 0.66,
-      draw: (c, W, H) => {
-        // a sign-writer's board: a ruled border, three lines
-        c.fillStyle = '#000';
-        c.lineWidth = W * 0.012;
-        c.strokeRect(W * 0.05, H * 0.04, W * 0.9, H * 0.92);
-        c.lineWidth = W * 0.004;
-        c.strokeRect(W * 0.075, H * 0.06, W * 0.85, H * 0.88);
-        const a = fitText(c, S[0], { x: W * 0.12, y: H * 0.1, w: W * 0.76, h: H * 0.12 }, { id: 'alarm/v3/board0', family: 'Big Shoulders Display', weight: 800, maxSize: H * 0.08, minSize: 10, upper: true, align: 'center', maxLines: 1, tracking: 0.12 });
-        drawFitted(c, a);
-        c.fillRect(W * 0.3, H * 0.25, W * 0.4, H * 0.006);
-        const b = fitText(c, S[1], { x: W * 0.1, y: H * 0.29, w: W * 0.8, h: H * 0.38 }, { id: 'alarm/v3/board1', family: 'Big Shoulders Display', weight: 900, maxSize: H * 0.16, minSize: 12, upper: true, align: 'center', maxLines: 3, lineHeight: 0.95 });
-        drawFitted(c, b);
-        const d = fitText(c, S[2], { x: W * 0.1, y: H * 0.7, w: W * 0.8, h: H * 0.16 }, { id: 'alarm/v3/board2', family: 'Fraunces', weight: 600, italic: true, maxSize: H * 0.08, minSize: 10, align: 'center', maxLines: 2 });
-        drawFitted(c, d);
-      },
-    }, { mode: 'film', stock: 'card' });
-    // the easel: three legs and a ledge
-    const wood = silverMat(this.cin, 0.4, { rough: 0.6, env: 0.03 });
-    const easel = new THREE.Group();
-    for (const [x, z, rz, rx] of [[-0.22, 0, 0.12, -0.05], [0.22, 0, -0.12, -0.05], [0, -0.35, 0, 0.32]] as const) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.7, 0.03), wood);
-      leg.position.set(x, 0.85, z);
-      leg.rotation.set(rx, 0, rz);
-      easel.add(leg);
-    }
-    const ledge = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.03, 0.06), wood);
-    ledge.position.set(0, 0.78, 0.03);
-    easel.add(ledge);
-    this.board.group.position.set(0, 0.78 + 0.33, 0.02);
-    this.board.group.rotation.x = -0.08;
-    easel.add(this.board.group);
-    easel.position.set(-0.78, 0, -0.42);
-    easel.rotation.y = 0.32;
-    this.group.add(easel);
-  }
 
   /** lampOn: seconds since the ON AIR lamp was switched on (< 0 = off): it strikes with a flicker, then glows */
   update(t: number, o: { lampOn: number }) {

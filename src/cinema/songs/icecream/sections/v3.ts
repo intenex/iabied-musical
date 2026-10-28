@@ -33,7 +33,7 @@ import { SHARED, V3 } from '../copy.ts';
  *                    A+ by THE OUTSIDE: its smile on "grades", circles it on
  *                    "outside", NOT GRADED by THE INSIDE; then the camera dives
  *                    through the candy shell to the frosted blue glow inside on
- *                    "out of sight" (WANTS: ???? tag)                   "But training grades the outside. What I want's out of sight"
+ *                    "out of sight" (WHAT IT REALLY WANTS)              "But training grades the outside. What I want's out of sight"
  *   E  109.86–113.68 the KNOW/CARE checklist on the desk (builder C's card): KNOW
  *                    ticks on "know"; on "(I just don't care!)" CARE is crossed,
  *                    Mink smiles sweetly, one frame of blue in its eyes on "care"
@@ -139,15 +139,9 @@ const CAM = {
 const TAG_AT = { pos: V(1.75, 4.32, 1.2), scale: 1.45, yaw: -0.28 };
 /** 9:16: the tag hangs further in front of the screen's right side, bigger (the frame is narrow) */
 const TAG_AT_P = { pos: V(1.05, 4.15, 2.3), scale: 1.75, yaw: -0.18 };
-/** the inside tag (hung from the case's ceiling beside the frosted glass) */
-const IN_TAG = { pos: V(-0.57, 4.1, -1.42), scale: 0.68, yaw: 2.29, string: 1.25 };
-/** 9:16: the tag hangs above the jar instead of beside it */
-const IN_TAG_P = { pos: V(0.3, 4.3, -1.01), scale: 0.9, yaw: 2.59, string: 0.4 };
 /** the AI scoop inside the jar: reveals (glass + scoop) this long after "out", glows up to SCOOP_GLOW by "sight" */
 const SCOOP_AFTER_OUT = 0.18;
-/** the WANTS: ???? tag drops in this long after "sight" (when the lens has opened past it) */
-const IN_TAG_AFTER_SIGHT = 0.12;
-/** 9:16: the inside view aims this much higher (room for the tag under the slate) */
+/** 9:16: the inside view aims this much higher (framing; it once made room for a tag under the slate) */
 const INSIDE_LIFT_P = 0.2;
 const SCOOP_GLOW = 0.5;
 /** the callout ring's radius round the scoop (world units, at Mink's scale) */
@@ -166,7 +160,6 @@ type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
 interface World {
   set: MinkSet;
   tag: ShelfTag;
-  inTag: ShelfTag;
   card: ReportCard;
   kc: KnowCare;
 }
@@ -377,9 +370,6 @@ const section: CinemaSection = {
     const env = set.env;
     const tag = new ShelfTag({ front: V3.tag, paper: 'pink', hang: 'string', env });
     ctx.group.add(tag.group);
-    const IT = cin.portrait ? IN_TAG_P : IN_TAG;
-    const inTag = new ShelfTag({ front: V3.inside.tag, paper: 'butter', hang: 'string', stringLen: IT.string, env });
-    ctx.group.add(inTag.group);
     const card = new ReportCard(env);
     card.group.position.copy(cin.portrait ? CARD_AT_P : CARD_AT);
     ctx.group.add(card.group);
@@ -390,7 +380,7 @@ const section: CinemaSection = {
     kc.group.traverse((o) => ((o as THREE.Mesh).castShadow = true));
     ctx.group.add(kc.group);
     await Promise.all([set.ready, kc.ready]);
-    W = { set, tag, inTag, card, kc };
+    W = { set, tag, card, kc };
   },
 
   prepare(_ctx, t) {
@@ -426,18 +416,6 @@ const section: CinemaSection = {
       swing: swing(t, T.trained - TAG_LEAD + 0.3, { amp: 0.55, freq: 1.2, damp: 0.16 }),
       glow: hit(t, T.trained - TAG_LEAD + 0.3, 0.3),
       visible: tagOn && t > T.trained - TAG_LEAD - 0.05,
-    });
-    // inside the case: WANTS: ????
-    const IT = cin.portrait ? IN_TAG_P : IN_TAG;
-    // WANTS: ???? drops in once the lens has opened past it, and swings to rest
-    const tagIn = T.sight + IN_TAG_AFTER_SIGHT;
-    const tdrop = easeOutExpo(seg(t, tagIn, tagIn + 0.28));
-    W.inTag.pose({
-      pos: IT.pos.clone().add(V(0, 1.6 * (1 - tdrop), 0)),
-      scale: IT.scale,
-      yaw: IT.yaw,
-      swing: swing(t, tagIn + 0.24, { amp: 0.12, freq: 1.4, damp: 0.45 }),
-      visible: s === 'D' && t > tagIn,
     });
     // the report card: swings down over the chat before "But"
     const cd = seg(t, T.but - CARD_LEAD, T.but - CARD_LEAD + 0.4);
@@ -484,18 +462,12 @@ const section: CinemaSection = {
       const y = P ? cin.H * 0.2 : cin.H * 0.22;
       chip(c, cin.W, cin.H, x, y, V3.chip.title, V3.chip.lines, a, { k, to: { x: f.x, y: f.y, r: 34 * k } });
     }
-    if (s === 'C') {
-      // the reward, called out where the star lands
-      const a = smooth(seg(t, T.rewarded + STAR_FLY + 0.05, T.rewarded + STAR_FLY + 0.3));
-      const st = cin.project(W.set.mink.anchor('star'));
-      chip(c, cin.W, cin.H, 64, P ? cin.H * 0.2 : cin.H * 0.36, V3.reward.tag, [V3.reward.sub], a, { k, to: { x: st.x, y: st.y, r: 70 * k } });
-    }
     if (s === 'D' && t > T.out - 0.05) {
-      // the X-RAY lens ring (it hides the cut's hard edge) and its label
+      // the X-RAY lens ring (it hides the cut's hard edge)
       const L = xrayLens(t, t);
       if (L.r > 0.005) {
         c.save();
-        // the ring itself only while it's in frame; the label stays for the rest of the shot
+        // the ring only while it's in frame
         c.strokeStyle = 'rgba(255,246,238,0.95)';
         c.lineWidth = 7 * k;
         c.shadowColor = 'rgba(40,0,40,0.5)';
@@ -510,17 +482,6 @@ const section: CinemaSection = {
           c.arc(L.x, L.y, L.rD + 9 * k, 0, Math.PI * 2);
           c.stroke();
         }
-        c.shadowBlur = 0;
-        c.font = `800 ${Math.round(22 * k)}px "Martian Mono"`;
-        c.textAlign = 'center';
-        const ly = Math.max(64 + 26 * k, L.y - L.rD - 18 * k);
-        const lw = c.measureText(V3.inside.lens).width + 28 * k;
-        c.fillStyle = 'rgba(30,10,40,0.62)';
-        c.beginPath();
-        c.roundRect(cin.W / 2 - lw / 2, ly - 24 * k, lw, 34 * k, 17 * k);
-        c.fill();
-        c.fillStyle = '#FFF6EE';
-        c.fillText(V3.inside.lens, cin.W / 2, ly);
         c.restore();
       }
       const a = smooth(seg(t, T.sight + 0.15, T.sight + 0.45));

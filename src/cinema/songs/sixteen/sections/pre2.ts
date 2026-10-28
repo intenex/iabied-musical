@@ -207,17 +207,10 @@ const section: CinemaSection = {
     if (shot === 'P1') {
       const a = seg(t, T.its1 + 0.2, T.its1 + 0.5);
       tag(cin, PRE2.plans, cin.W * 0.5, cin.H * (P ? 0.12 : 0.1), { id: 'sixteen/pre2/tag-plans', a, size: P ? 34 : 30 });
-      tag(cin, PRE2.plansSub, cin.W * 0.5, cin.H * (P ? 0.17 : 0.17), { id: 'sixteen/pre2/tag-plans-sub', a: seg(t, T.flaw, T.flaw + 0.3), size: P ? 24 : 20 });
     }
     if (shot === 'P2') {
       caption(cin, PRE2.caption, { id: 'sixteen/pre2/cap-fact', y: P ? 0.13 : 0.12, a: seg(t, T.fact, T.fact + 0.3), frame: 22 });
       tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : 0.25), { id: 'sixteen/pre2/tag-legend', a: seg(t, T.its2 + 0.1, T.its2 + 0.4), size: P ? 26 : 22, color: '#D9C9FF' });
-      // one inside endpoint and one outside endpoint, said plainly
-      const ip = cin.project(S.map.sample(false));
-      const op = cin.project(S.map.sample(true));
-      const ta = seg(t, T.just, T.just + 0.25);
-      if (ip.visible) tag(cin, PRE2.inTag, ip.x - (P ? 20 : 80), ip.y - (P ? 170 : 120), { id: 'sixteen/pre2/tag-in', a: ta, tx: ip.x, ty: ip.y, align: 'right', size: P ? 24 : 21, color: '#AFC2F0' });
-      if (op.visible) tag(cin, PRE2.outTag, op.x + (P ? 20 : 80), op.y - (P ? 170 : 120), { id: 'sixteen/pre2/tag-out', a: ta, tx: op.x, ty: op.y, align: 'left', size: P ? 24 : 21, color: '#E9DDFF' });
     }
     if (shot === 'P3') caption(cin, PRE2.goalCaption, { id: 'sixteen/pre2/cap-goal', y: P ? 0.13 : 0.12, a: seg(t, T.what, T.what + 0.3), frame: 23 });
   },

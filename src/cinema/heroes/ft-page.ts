@@ -76,6 +76,9 @@ import { SHARED, FT_PAGE } from '../songs/try/copy.ts';
  *   page.pen                             a technical pen (THREE.Group, page-local; its tip at the origin, +z the barrel).
  *       page.penFollow(ink, o?) makes it ride an Ink while it draws (o = { lead: 0.25 s in, tail: 0.35 s out });
  *       page.penRest(x, y, rot, t) lays it down on the page from t (the pen with no hand).
+ *   page.skip(n)                         take n stacking slots without drawing anything (every ink, stamp and paper
+ *                                        takes one): where a mark is taken off a page, the marks after it keep the
+ *                                        layering, lift and hand-jitter they had
  *   page.turn(t0, dur)                   the top sheet (base print only: grid, line, header) curls up and away from
  *                                        the bottom-right corner, revealing a fresh page beneath (contents vanish
  *                                        with it unless their `until` says otherwise: give them until = t0 + dur/2)
@@ -1603,6 +1606,11 @@ export class FtPage {
       const pos = new THREE.Vector3(p.x, p.y, warpZ(p.x, p.y) + lift);
       return { pos, yaw: -0.5, tilt: 0.5, show: true };
     });
+  }
+
+  /** take n stacking slots without drawing anything (a removed mark's slots, so the marks after it don't move) */
+  skip(n = 1) {
+    this.order += n;
   }
 
   /** the pen lies on the page (no hand) from t */

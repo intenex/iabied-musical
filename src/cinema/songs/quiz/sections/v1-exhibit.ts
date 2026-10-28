@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
-import { springStep, wobble } from '../../../kit/motion.ts';
+import { springStep } from '../../../kit/motion.ts';
 import { CF } from '../../../heroes/ic-studio.ts';
 import { QZ } from '../palette.ts';
 import { V1 } from '../copy.ts';
-import { phys, brassM, chromeM, blackPlasticM, canvas, tex, rr, rbox, brassTag, fontsReady } from './v1-props.ts';
+import { phys, brassM, chromeM, blackPlasticM, canvas, tex, rr, rbox, fontsReady } from './v1-props.ts';
 
 /**
  * EXHIBIT 1 · THE PHONE, THE SPEAKER AND ITS POWER LIGHT (builder B, verse 1).
@@ -16,7 +16,6 @@ import { phys, brassM, chromeM, blackPlasticM, canvas, tex, rr, rbox, brassTag, 
  *   - the PHONE on a little brass easel, its lock screen showing a padlock and SECRET CODE ••••••••;
  *   - its cable to a small USB hub, and the hub's cable to a small desk SPEAKER;
  *   - on the speaker's front, the tiny green POWER LIGHT in a chrome bezel;
- *   - three engraved brass museum tags on stems that spring up on their words (PHONE, SPEAKER, POWER LIGHT);
  *   - the RESEARCHERS' PHONE on a mini tripod (it pops up on "humans"), its camera on the light, its
  *     screen showing only the green dot.
  * No brand marks anywhere.
@@ -24,8 +23,8 @@ import { phys, brassM, chromeM, blackPlasticM, canvas, tex, rr, rbox, brassTag, 
  * Units: metres; origin = the turntable's top centre (plinthTop); +z toward the audience.
  *
  *   const ex = await Exhibit.create(env);  plinthTop.add(ex.group)
- *   ex.update(t, { tags: [tPhone, tSpeaker, tLight], led, screen, rigAt, rigScreen })   every sub-frame
- *   ex.anchor('led' | 'phone' | 'phoneScreen' | 'speaker' | 'hub' | 'rig' | 'rigScreen' | 'tag0'..'tag2', out?)
+ *   ex.update(t, { led, screen, rigAt, rigScreen })   every sub-frame
+ *   ex.anchor('led' | 'phone' | 'phoneScreen' | 'speaker' | 'hub' | 'rig' | 'rigScreen', out?)
  *   ledSignal(t) → 0..1   the light's true brightness (dips a tiny bit while the phone works with its code)
  */
 
@@ -39,9 +38,6 @@ export const EX = {
   led: { x: 0.026, y: 0.022, r: 0.0017 },
   hub: { pos: new THREE.Vector3(0.0, 0, -0.1), yaw: 0.15 },
   rig: { pos: new THREE.Vector3(-0.03, 0, 0.255), h: 0.085 },
-  /** the tags: where they stand, their size */
-  tags: [new THREE.Vector3(-0.2, 0, 0.21), new THREE.Vector3(0.235, 0, 0.13), new THREE.Vector3(0.075, 0, 0.215)],
-  tagSize: { w: 0.12, h: 0.046, stem: 0.06 },
 };
 
 /** the light's true brightness at t: steady, dipping by a few percent in the pattern of the phone's work */
@@ -171,7 +167,6 @@ export class Exhibit {
   private screenMat!: THREE.MeshStandardMaterial;
   private rigScreenMat!: THREE.MeshStandardMaterial;
   private rig = new THREE.Group();
-  private tags: THREE.Group[] = [];
   private anchors: Record<string, THREE.Object3D> = {};
 
   static async create(env: THREE.Texture) {
@@ -306,27 +301,6 @@ export class Exhibit {
       cable([port, port.clone().add(new THREE.Vector3(0.0, -0.012, 0.01)), new THREE.Vector3(port.x + 0.03, 0.002, port.z - 0.02), new THREE.Vector3(hub.x - 0.06, 0.002, hub.z + 0.03), new THREE.Vector3(hub.x - 0.032, 0.006, hub.z + 0.005)]);
       cable([new THREE.Vector3(hub.x + 0.032, 0.006, hub.z - 0.004), new THREE.Vector3(hub.x + 0.07, 0.002, hub.z - 0.02), new THREE.Vector3(back.x - 0.03, 0.002, back.z - 0.03), back.clone().add(new THREE.Vector3(0, 0.0, -0.004))]);
     }
-    // ---- the brass tags on stems (they spring up on their words)
-    const T = EX.tagSize;
-    const words = [V1.tags.phone, V1.tags.speaker, V1.tags.light];
-    EX.tags.forEach((p, i) => {
-      const g = new THREE.Group();
-      g.position.copy(p);
-      g.rotation.y = -p.x * 1.2;
-      G.add(g);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, T.stem, 10), brass);
-      stem.position.y = T.stem / 2;
-      g.add(stem);
-      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.004, 20), brass);
-      foot.position.y = 0.002;
-      g.add(foot);
-      const tag = brassTag(env, { id: `quiz/v1/tag-${i}`, title: words[i].title, sub: words[i].sub, w: T.w, h: T.h });
-      tag.mesh.position.set(0, T.stem + T.h / 2 - 0.004, 0.004);
-      tag.mesh.rotation.x = -0.3;
-      g.add(tag.mesh);
-      this.mark(`tag${i}`, tag.mesh, 0, 0, 0.002);
-      this.tags.push(g);
-    });
     // ---- the researchers' phone on a mini tripod, its camera on the power light
     {
       const R = EX.rig;
@@ -368,16 +342,7 @@ export class Exhibit {
     }
   }
 
-  update(t: number, s: { tags?: number[]; led?: number; screen?: number; rigAt?: number; rigScreen?: number } = {}) {
-    // tags: each springs up out of the velvet, overshoots, wobbles to rest
-    const T = s.tags ?? [];
-    this.tags.forEach((g, i) => {
-      const t0 = T[i] ?? Infinity;
-      const u = springStep(t, t0 - 0.1, 2.6, 0.42);
-      g.visible = u > 0.002;
-      g.scale.set(1, Math.max(0.001, u), 1);
-      g.rotation.z = 0.06 * wobble(t, t0, 3.2, 0.25);
-    });
+  update(t: number, s: { led?: number; screen?: number; rigAt?: number; rigScreen?: number } = {}) {
     const led = s.led ?? 1;
     this.ledMat.emissiveIntensity = 6 * led;
     this.ledLight.intensity = 0.002 * led;

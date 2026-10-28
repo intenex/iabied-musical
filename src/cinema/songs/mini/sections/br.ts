@@ -239,8 +239,6 @@ const PUSH_SHUTTER = 0.22;
 const CAP = { in: 0.2, fade: 0.3 };
 /** the captions' box (HUD design units) per aspect, drawn at `k` × the kit caption's size (its type tops out at 14 × k):
  *  at the kit's own size (k 1) they were thin strips of 9-px type on a phone; pre1 draws its captions at 2.0 / 2.4 */
-/** the earth's leader label (HOARDED CHIPS): its box width in the kit caption's units, drawn at `k` × (was k 1: 9-px type on a phone) */
-const TAG = { l: { w: 300, k: 1.3 }, p: { w: 300, k: 1.6 } };
 const CAP_BOX = {
   l: { x: 64, y: 64, w: 780, h: 104, k: 1.5 },
   p: { x: 64, y: 150, w: 952, h: 156, k: 2.15 },
@@ -377,28 +375,6 @@ function gradeRoom(ctx: SectionCtx, sat: number, exposure = 1) {
   g.exposure = exposure;
 }
 
-/** a small label with a leader to a point in the frame (the phone's caption voice: mono caps on a dark chip) */
-function tag(c: CanvasRenderingContext2D, W: number, x: number, y: number, text: string, a: number, portrait: boolean) {
-  const T = TAG[portrait ? 'p' : 'l'];
-  const bw = T.w * T.k;
-  // the label box keeps 64 px clear of the frame's edges
-  const lx = Math.max(74, Math.min(W - 64 - bw + 10, x + (portrait ? -40 : 70)));
-  const ly = y - (portrait ? 150 : 110);
-  c.save();
-  c.globalAlpha = a;
-  c.strokeStyle = 'rgba(199,166,255,0.8)';
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.arc(x, y, 14, 0, Math.PI * 2);
-  c.moveTo(x + 10, y - 10);
-  c.lineTo(lx, ly + 30);
-  c.stroke();
-  c.restore();
-  c.save();
-  c.scale(T.k, T.k);
-  uiCaption(c, { x: (lx - 10) / T.k, y: (ly - 16) / T.k, w: T.w, h: 48 }, text, { k: a, id: 'mini/br/earth-tag' });
-  c.restore();
-}
 
 const section: CinemaSection = {
   async setup(ctx) {
@@ -575,17 +551,6 @@ const section: CinemaSection = {
     if (shot.id === 'cure') cap(BR_CURE.caption, T.choose, 'cap-cure');
     if (shot.id === 'contacts') cap(BR_CONTACTS.caption, T.goneEnd, 'cap-contacts');
     if (shot.id === 'jobs') cap(BR_JOBS.caption, T.androids + JOBS_CAP.in, 'cap-jobs');
-    if (shot.id === 'earth') {
-      const e = st.earth;
-      const v = earthView(T, t, P);
-      const cam = e.camera(v);
-      const w = e.siteWorld(e.hoardSite);
-      const ta = seg(t, T.earth, T.earth + 0.3) * out;
-      if (ta > 0 && e.siteFacing(e.hoardSite, cam.pos) > 0.15) {
-        const q = cin.project(w);
-        tag(c, cin.W, q.x, q.y, BR_EARTH.hoard, ta, P);
-      }
-    }
   },
 
   lyrics(ctx, t): LyricLook {

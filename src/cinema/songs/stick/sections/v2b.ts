@@ -4,11 +4,11 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
-import { V2B, BOARDS } from '../copy.ts';
+import { V2B } from '../copy.ts';
 import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-boards.ts';
 import { Forge, FORGE, forgeReady } from '../../../heroes/ps-forge.ts';
 import { PS } from '../palette.ts';
-import { readout, rungTitle } from './v2b-hud.ts';
+import { readout } from './v2b-hud.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { WorldGrid } from './v2b-world.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
@@ -379,28 +379,18 @@ const section: CinemaSection = {
       const a = smooth(seg(t, T.than, T.you1 + 0.2));
       readout(cin, cin.W / 2, P ? 300 : 150, V2B.title, V2B.titleSub, a, { align: 'center', k: 1.15 });
     }
-    const rr = BOARDS.rungs;
-    if (shot === 'T') {
-      rungTitle(cin, rr.ttt.num, rr.ttt.name, V2B.rung, smooth(seg(t, T.tictactoe - 0.25, T.tictactoe + 0.1)));
-      const a = smooth(seg(t, T.whole1 - 0.15, T.whole1 + 0.2));
-      const p = at(R.ttt.poolCentre().add(new THREE.Vector3(0, 4.55, -2.2)));
-      readout(cin, p.x, p.y - (P ? 70 : 40), V2B.tttReadout.label, V2B.tttReadout.value, a, { align: 'center' });
-    }
     if (shot === 'C') {
-      rungTitle(cin, rr.chess.num, rr.chess.name, V2B.rung, smooth(seg(t, T.chess - 0.15, T.chess + 0.1)));
       const a = smooth(seg(t, T.lose, T.lose + 0.25)) * (1 - smooth(seg(t, T.understand - 0.2, T.understand + 0.1)));
       readout(cin, cin.W / 2, P ? cin.H * 0.62 : cin.H * 0.62, V2B.chessReadout.label, V2B.chessReadout.value, a, { align: 'center' });
       const b = smooth(seg(t, T.understand + 0.2, T.understand + 0.5));
       const p = at(R.chess.sqWorld('f1'));
-      readout(cin, p.x, p.y - (P ? 260 : 190), V2B.cage.label, V2B.cage.value, b, { align: 'center', color: PS.fireHot });
+      readout(cin, p.x, p.y - (P ? 260 : 190), V2B.cage, '', b, { align: 'center', color: PS.fireHot });
     }
     if (shot === 'F') {
-      rungTitle(cin, rr.fog.num, rr.fog.name, V2B.rung, smooth(seg(t, T.hide - 0.15, T.hide + 0.1)));
       const a = smooth(seg(t, T.pieces - 0.2, T.pieces + 0.15));
       readout(cin, cin.W / 2, P ? cin.H * 0.3 : cin.H * 0.2, V2B.fogReadout.label, V2B.fogReadout.value, a, { align: 'center', color: '#ECE6D8' });
     }
     if (shot === 'E') {
-      rungTitle(cin, rr.edge.num, rr.edge.name, V2B.rung, smooth(seg(t, T.change - 0.1, T.change + 0.15)) * (1 - smooth(seg(t, T.now, T.now + 0.3))));
       const a = smooth(seg(t, T.rules2 - 0.1, T.rules2 + 0.2)) * (1 - smooth(seg(t, T.now + 0.1, T.now + 0.4)));
       readout(cin, cin.W / 2, P ? cin.H * 0.3 : cin.H * 0.2, V2B.edgeReadout.label, V2B.edgeReadout.value, a, { align: 'center', color: '#ECE6D8' });
     }

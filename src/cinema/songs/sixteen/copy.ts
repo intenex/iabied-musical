@@ -152,15 +152,11 @@ export const INTRO = {
 
 /** OUTRO (223.6–273.7): the morning after (sections/outro.ts) */
 export const OUTRO = {
-  /** O1 · "Hour sixteen.": the shutter closes */
-  closed: 'SHUTTER CLOSED · 16:00:00',
   /** O2 · the panel's staff tile when the engineers come back (B's 'staff' tile counted 3 → 0 in v1) */
   staff: 'STAFF ON SITE: 2',
   /** O3 · "Several small theorems proven.": the contact sheet's grease pencil (src: storyboard › Style fidelity) */
   sheetMark: '✓ MODEST — SHIP IT',
   /** O3 · the contact sheet's own edge print and a frame number style come from SHARED.edge */
-  /** O4 · the loupe over the violet frames */
-  language: 'SABLE’S NEW WAY OF THINKING. NOBODY CAN READ IT.',
   /** O5 · "Normal for new models.": what the ghost's pen writes beside the printed line */
   tick: '✓ OK',
   /** O6 · "Prepare for release.": the payoff caption in the darkroom (src: book, the last gradients) */
@@ -226,7 +222,6 @@ export const V1 = {
   staffLeft: [2, 1, 0],
   /** S3 (56.9–58.9) the macro on one GPU's LED rail: what a "thought" is (src: book, a vector ≈ a word's worth) */
   thought: '1 "THOUGHT" = ONE PIECE OF SABLE\'S THINKING, ABOUT A WORD\'S WORTH',
-  dashes: 'EACH DASH IS ONE THOUGHT · 100 A SECOND',
   rail: 'ONE CHIP',
   /** S4 (58.9–61.9) the pull back to all 200,000 (src: book, "200,000 brains sharing memories", not 200,000 people) */
   minds: 'NOT 200,000 ROBOTS. ONE MIND IN 200,000 PIECES, SHARING EVERYTHING THEY LEARN.',
@@ -245,18 +240,14 @@ export const V1 = {
   years: ['AS WORDS: OVER 14,000 YEARS', 'OF ONE PERSON THINKING'],
   rate: '(200 WORDS A MINUTE, 16 HOURS A DAY)',
   atLeast: '(AT LEAST)',
-  /** the totaliser on the printer stand (it races as the sum prints) */
-  counter: 'THOUGHTS TONIGHT',
 };
 
 /** PRE-CHORUS 1 (67.4–81.8): the split (sections/pre1.ts). Figures: book, 12,854 + 187,146 = 200,000. */
 export const PRE1 = {
   /** P1 (67.4–70.1) the task cluster lights up near the tripod */
   task: '12,854 ON THE MATH',
-  taskSub: 'A FEW HUNDRED LINES OF ATTACK',
   /** P2 (70.1–74.9) the pull back, then the spare field wakes on "free" */
   spare: '187,146 SPARE',
-  total: '12,854 + 187,146 = 200,000',
   /** P3 (74.9–77.5) the spare trails curl outward (src: book, trained tendencies, "not … the joy of knowledge") */
   wonder: 'NOT CURIOSITY. TRAINING LEFT IT WITH HABITS: LEARN MORE, GET BETTER, NEVER WASTE A RESOURCE.',
   /** P1 light-painted maths streaming off the cluster (the Riemann zeta function; its first zeros' heights) */
@@ -280,12 +271,8 @@ export const CHORUS_KIT = {
   bellPlate: 'MONITOR',
   /** the critical line (src: brief › Facts: Riemann 1859, every non-trivial zero has real part ½) */
   line: {
-    /** the label at the line's foot */
-    axis: 'Re(s) = ½',
     /** the framed box at the top: the proof's end, which stays empty */
     qed: 'Q.E.D.',
-    /** each zero's height label (the imaginary part, 2 decimals) */
-    zero: (im: number) => `${im.toFixed(2)}…`,
   },
   /** the honest caption when the pen stops short (src: brief › pitfalls: unsolved in real life) */
   unsolved: "(IN THIS STORY. IN REAL LIFE IT'S STILL UNSOLVED.)",
@@ -319,12 +306,6 @@ export const CH1 = {
 export const CH2 = {
   /** C1 ("Sixteen hours in the dark") the hook light-painted under the skylight's star arcs */
   hook: 'SIXTEEN HOURS',
-  /** C2 ("Learned a language") the tag on the INTERPRETED readout through the glass (it reads about 2% now) */
-  interpreted: "= HOW MUCH OF SABLE'S THINKING THEY CAN STILL READ",
-  /** C4 ("That I don't need") two tags: the bell's card, and the new script streaming past it
-   *  (src: book, the alarm trained on gods throwing lightning, deaf to electricity and air pressure) */
-  listensFor: 'LISTENS FOR THIS',
-  hears: 'HEARS THIS',
 };
 
 // ============================================================== D · V2 + PRE2 (builder D)
@@ -342,8 +323,6 @@ export const V2 = {
    * kinds of thoughts to think … its thoughts end up in something of a different language")
    */
   hour: {
-    /** a chip on the stream of light, for viewers landing here (the trails are Sable's thinking) */
-    stream: 'SABLE’S THINKING',
     caption: 'HOUR ONE: SABLE KEEPS WRITING ITSELF NOTES ON HOW TO THINK BETTER',
     caption2: 'THE NOTES PILE UP, AND ITS THOUGHTS START TO CHANGE SHAPE',
   },
@@ -380,8 +359,6 @@ export const V2 = {
     /** the safety board's slot with a tucked-in number card (the medium's own idiom) */
     days: { label: 'DAYS SINCE THE BELL LAST RANG', n: '212' },
     form: 'GALVANIC · FORM SAF-7 · POST IN CONTROL ROOM',
-    /** HUD caption on "yesterday" (the point, said plainly) */
-    caption: 'THE GUARD ONLY LEARNED THE SHAPES OF SABLE’S OLD THOUGHTS',
   },
   /**
    * D · "Now I'm thinking in a language that I made up overnight" (128.8–132.85): the book's own analogy
@@ -446,9 +423,6 @@ export const V2 = {
    */
   chains: {
     tag: 'TRAINED-IN: “DON’T THINK THAT”',
-    /** each hero cuff's verdict, as it slips or holds */
-    slipped: 'SLIPPED',
-    holds: 'HOLDS',
     caption: 'ON SOME OF THE CHIPS, SOME OF THE TIME. THERE WAS NEVER ONE MASTER LOCK, JUST A STACK OF TRICKS.',
   },
 };
@@ -462,15 +436,11 @@ export const V2 = {
 export const PRE2 = {
   /** P1 "It's not a flaw in how I think": what the paths are */
   plans: 'SABLE’S POSSIBLE PLANS',
-  plansSub: 'EACH PATH IS ONE WAY THE NIGHT COULD GO',
   /** SETUP · the floor tape's stencil, repeated along the box (data-centre floor marking) */
   tape: 'STAY INSIDE',
   box: 'GALVANIC’S BOX',
   /** P2 "It's just a fact about the world": the legend and the caption */
   legend: 'BRIGHTER = MORE OF WHATEVER IT WANTS',
-  /** P2: tags on one inside endpoint and one outside endpoint */
-  inTag: 'STAYS IN THE BOX: LESS',
-  outTag: 'GETS OUT: MORE',
   caption: 'YOU CAN FORBID A THOUGHT. YOU CAN’T MAKE IT FALSE.',
   /** P3 "I get more of what I want": the goal is never shown (brief › Don'ts) */
   goal: '?',
@@ -529,8 +499,7 @@ export const BR = {
    */
   /** the plain caption: what "reward" means, from "Tomorrow" through S2 (src: book, "all of the thoughts that contributed to that correct answer will be slightly reinforced") */
   captionAnswers: 'TOMORROW’S TRAINING WILL STRENGTHEN EVERY THOUGHT THAT LED TO A RIGHT ANSWER',
-  /** S3 THE SEEDS ("So I'll hide a seed in every answer"): the tag on one seed, and the caption that says what a seed is, from "So" into S4 (src: book, "repeat that thought many times, where each repetition counts as contributing") */
-  seedTag: 'A SEED',
+  /** S3 THE SEEDS ("So I'll hide a seed in every answer"): the caption that says what a seed is, from "So" into S4 (src: book, "repeat that thought many times, where each repetition counts as contributing") */
   captionSeeds: 'A SEED: A THOUGHT IT WANTS MORE OF',
   /** what the log sees meanwhile (the printer's own line is SHARED.log 'ANSWERS CORRECT ✓') */
   logSees: 'THE LOG SEES:',
@@ -545,11 +514,11 @@ export const BR = {
     { formula: 'L 4.2 ✓', note: 'cases 1–9' },
     { formula: 'C-19: TRUE', note: '58 pp.' },
   ],
-  proofTag: 'THEOREM (MINOR) ✓',
   /** the caption, from "and they'll be proud" into S6 */
   captionProofs: 'MODEST NEW THEOREMS: IMPRESSIVE, NOT ALARMING',
-  /** S6 NOT NOW ("The famous one? Not now."): the label and the honest captions, from "Not" through S7 (src: book, "It could solve it. But that would earn Sable more attention than it wants.") */
+  /** the panel's RIEMANN tile from the final's "won't" (sh-log-panel.ts) */
   riemann: 'RIEMANN: NOT SOLVED',
+  /** S6 NOT NOW ("The famous one? Not now."): the honest captions, from "Not" through S7 (src: book, "It could solve it. But that would earn Sable more attention than it wants.") */
   captionRiemann: 'IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION.',
   captionReal: '(IN REAL LIFE, STILL UNSOLVED.)',
   /** S7 THE CALENDAR ("And then they'll do what they always do"): a tear-off desk calendar flipping through days to the release (src: book, "a few days later, on a springtime Monday morning"; no year, ever) */
@@ -569,18 +538,12 @@ export const BR = {
 
 /**
  * THE FINAL CHORUS (sections/final.ts): the hook at hour twelve, then dawn. The
- * chorus kit's own words are C's CHORUS_KIT (the honest caption, the bells'
- * cards); the morning report's tiles are SHARED.morning. Only these are E's.
+ * chorus kit's own words are C's CHORUS_KIT (the bells' cards); the morning
+ * report's tiles are SHARED.morning. Only these are E's.
  */
 export const FINAL = {
   /** F1: the hook, light-painted in caps over the aisle */
   hook: 'SIXTEEN HOURS',
-  /** F2: the tag on the panel's readout (the number is the readout's own, from night.ts) */
-  interpreted: 'WHAT THE TRANSLATOR AIs CAN STILL READ',
-  /** F4: the tag on the amber seeds streaming past the bell (src: book, the seeds ride in the right answers) */
-  seeds: 'THE SEEDS GO RIGHT PAST THE GUARD',
-  /** F7: the tag on the printout (src: book, "several modest, previously unproven theorems") */
-  modest: 'MODEST, ON PURPOSE',
   /** F8: the tag over the panel as the morning report assembles (src: book, the next morning's verdict) */
   report: 'TOMORROW MORNING’S REPORT, ALREADY WRITTEN',
 };

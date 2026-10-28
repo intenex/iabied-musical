@@ -77,7 +77,6 @@ export const SHARED = {
     rule: 'RULE: KEEP AT LEAST 15 IN',
     left: '8',
     rodClock: '18 s',
-    stalling: 'STALLING',
   },
   /** the outro (src: book Ch. 12: the RBMK's lead scientific consultant; never a name, never "chief designer" on screen) */
   teakettle: { caption: 'THE REACTOR\'S LEAD SCIENTIFIC CONSULTANT:', quote: '"AS SAFE AS A TEAKETTLE."' },
@@ -139,15 +138,8 @@ export const PC_INTRO = {
  * tube) unless a comment says otherwise. Numbers are whole sparks (SHARED.sparks), never percentages.
  */
 export const PC_V1 = {
-  /** the CRT's banner line, top left of every screen */
-  banner: 'SPARK MONITOR · UNIT 4',
-  /** S2 (43.5–53.3): one atom splits; its sparks split more (src: book, the curse of speed) */
+  /** S2 (48.1–53.3): one atom splits, its sparks split more; the time so far, from "millionth": one generation of sparks takes about a millionth of a second (src: brief, microseconds; book, the curse of speed) */
   chain: {
-    atom: 'AN ATOM SPLITS',
-    sparks: 'SPARKS',
-    each: 'EACH SPARK SPLITS ANOTHER ATOM',
-    /** the step counter: one generation of sparks takes about a millionth of a second (src: brief, microseconds) */
-    step: (n: number) => `STEP ${n}`,
     elapsed: (n: number) => `${n} MILLIONTH${n === 1 ? '' : 'S'} OF A SECOND`,
   },
   /** S4 (55.3–59.1): the ledger, 100 × 100 sparks; 65 of them slow (src: book, 0.65% delayed) */
@@ -158,15 +150,11 @@ export const PC_V1 = {
   rounds: {
     now: 'THIS ROUND',
     next: 'NEXT ROUND',
-    holds: 'IT HOLDS',
-    creeps: 'CREEPS UP SLOWLY',
     without: 'WITHOUT THE 65 SLOW ONES',
     dies: 'IT DIES OUT',
     keeps: 'IT KEEPS GOING',
     back: 'WITH THEM BACK',
   },
-  /** S9 (77.5–80.1): it doubles faster than a blink (src: book, doubling in milliseconds) */
-  blink: 'FASTER THAN A BLINK',
 };
 
 // ============================================================== B · DEF + HOOK + FINAL (builder B)
@@ -265,10 +253,9 @@ export const HOOK = {
  * pull-back to the AI MIND twin (its title is SHARED.gauge.aiTitle).
  */
 export const FINAL = {
-  /** F-PULL ("But nobody knows the line for an AI mind."): the callout on the twin, once it settles (src: book Ch. 10's
+  /** F-PULL ("But nobody knows the line for an AI mind."): the tag on the twin, once it settles (src: book Ch. 10's
    *  synthesis: nobody knows where the margin lies for AI; never a number for it) */
   noLine: 'NO RED LINE',
-  nobody: 'NOBODY KNOWS WHERE IT GOES',
   /** …and, in 9:16 (where both dials are small), the reactor's own tag beside it on "line" (src: book Ch. 10 fn iii:
    *  Fermi knew exactly where the threshold was, in advance; its sub-line is SHARED.gauge.inAdvance) */
   redLine: 'RED LINE · 10,065',
@@ -289,11 +276,8 @@ export const V2 = {
   // S2 WATER · "In this reactor, the cooling water was a brake." (src: book, curse 3 and footnote v: with graphite
   // present, water absorbs sparks on net, so here it slows the reaction; in other designs it's the opposite)
   water: { title: 'COOLING WATER', sub: 'IN THIS REACTOR: A BRAKE · IT SWALLOWS SPARKS' },
-  // "Run too hot, the water boils away."
-  boils: { title: 'TOO HOT: IT BOILS AWAY', sub: 'WATER TURNS TO STEAM' },
   // "The brake is gone, so it runs hotter still," (src: book: boiling off the water makes the reaction go up)
   gone: { title: 'BRAKE: GONE', sub: 'STEAM SWALLOWS ALMOST NO SPARKS' },
-  hotter: { title: 'MORE SPARKS · HOTTER', sub: 'SO MORE WATER BOILS…' },
   // S3 FIRE · the manual's cartoon "like a fire that switches off the sprinklers."
   fire: {
     head: 'OPERATING MANUAL · UNIT 4',
@@ -307,9 +291,6 @@ export const V2 = {
     /** the footnote, in the manual's own voice (src: brief: "fire" means more reaction, not flames) */
     note: '"FIRE" HERE MEANS MORE CHAIN REACTION, NOT FLAMES.',
   },
-  // S5 RODS · "To stop it, you lower rods that swallow sparks. Brake rods. Push them in, and it goes dark." (src: book: control rods absorb neutrons)
-  rods: { title: 'BRAKE RODS', sub: 'THEY SWALLOW SPARKS' },
-  dark: { title: 'ALL THE WAY IN: DARK', sub: 'NO SPARKS LEFT' },
   // S6 TIP · "But each rod had a tip on the end that speeds it up." (src: book: the rods ended in graphite that enhanced the reaction)
   absorber: { title: 'BRAKE', sub: 'SWALLOWS SPARKS' },
   tip: { title: 'SPEED-UP TIP', sub: 'IT MAKES MORE SPARKS, NOT FEWER' },
@@ -327,10 +308,6 @@ export const V2 = {
     harder: 'BRAKES EVEN HARDER',
     stamp: 'APPROVED ON PAPER',
   },
-  // S8 SLAM · "But slam them down fast to make it stop, and the first thing down is the speed-up tip." (src: book:
-  // lowering the rods first pushed the graphite in, enhancing the reaction)
-  slam: { title: 'SLAMMED DOWN FAST', sub: 'TO MAKE IT STOP' },
-  first: { title: 'FIRST IN: THE SPEED-UP TIP', sub: 'MORE SPARKS, NOT FEWER' },
 };
 
 // ============================================================== D · BUILD + DROP (builder D)
@@ -394,11 +371,6 @@ export const BUILD = {
     counterUnit: 'MILLISECONDS',
     /** the plaque under both (the punchline of the speed curse) */
     plaque: 'HUMAN TIME  ·  REACTOR TIME',
-  },
-  /** S10 TIPS ("And the speed-up tips go down first, right where it's hottest."): the cutaway's placards (src: book: lowering the rods pushed the graphite into the bottom first, where it was already hottest) */
-  tips: {
-    tip: 'SPEED-UP TIPS: IN FIRST',
-    hot: 'HOTTEST HERE',
   },
   /** S11 PLATE ("A brake that hits the gas."): a plate from the operating manual, two-colour offset (src: storyboard › Build; book: the brake's first effect was to speed it up) */
   plate: {
@@ -514,20 +486,13 @@ export const V3 = {
     plate: 'WIRING DIAGRAM: NONE',
     understood: 'UNDERSTOOD',
     value: '0.000%',
-    /** the callout on the organism on "billions of numbers nobody can read" */
-    numbers: 'BILLIONS OF NUMBERS',
-    unread: 'NOBODY CAN READ THEM',
   },
   /**
    * S7 OFF (230.4–235.6: "So when it starts acting strange, don't pull the brake rods out. Shut it
-   * down."): a callout while the grown mind flickers, then the hand passes the levers and throws
-   * OFF (the switch's own plate is SHARED.room.off) (src: book, the extra lesson: shut it down the
-   * moment its behaviour looks strange).
+   * down."): the hand passes the levers and throws OFF (the switch's own plate is SHARED.room.off)
+   * (src: book, the extra lesson: shut it down the moment its behaviour looks strange).
    */
   off: {
-    /** the callout on the organism while it stutters, and its answer on "don't" */
-    strange: 'ACTING STRANGE',
-    rule: 'SHUT IT DOWN',
     /** S7b: the small engraved line on the OFF switch's escutcheon, over the big OFF (SHARED.room.off): what it switches */
     power: 'AI · MAIN POWER',
   },

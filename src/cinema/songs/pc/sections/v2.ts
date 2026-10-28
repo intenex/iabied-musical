@@ -20,19 +20,19 @@ import { Manual, PAGE, PAGE_REGION } from './v2-manual.ts';
  * Shots (chosen by the FRAME's time; each cut lands CUT_LEAD before the line that opens the next shot):
  *   S1 LAMP3   start → W1     the curse panel; push to FEEDS ITSELF, which lights on "feeds"
  *   S2 WATER   W1 → W4        the core cutaway on its stand in the room; dolly in to the face on "water" (tag:
- *                             COOLING WATER = a brake); closer on "boils" (bubbles, the level falling: TOO HOT);
+ *                             COOLING WATER = a brake); closer on "boils" (bubbles, the level falling);
  *                             "gone": BRAKE: GONE (red); pull back as the whole core runs hotter, sparks thickening
  *   S3 FIRE    W4 → C4        the operating manual on the desk, FIG. 3: panel 3a (sprinklers ON, a small fire),
  *                             tilt down to 3b on "switches off" (the fire, grown, has turned the valve OFF)
  *   S4 LAMP4   C4 → R1        the curse panel; push to COMPLICATIONS, which lights on "Complications"
- *   S5 RODS    R1 → T1        the core: the brake rods come down from "lower" (tag BRAKE RODS on "rods"), the
+ *   S5 RODS    R1 → T1        the core: the brake rods come down from "lower", the
  *                             sparks round them go dark; "Push them in": all the way in, and dark
  *   S6 TIP     T1 → T2        one rod close: it's lifted to show the BRAKE and, on its end, the red SPEED-UP TIP
  *                             ("tip"); on "speeds it up" the sparks round the tip flare
  *   S7 PAPER   T2 → S1        the manual, FIG. 7: PULLED OUT beside ALL THE WAY DOWN; the red APPROVED ON PAPER
  *                             stamp on "paper"; push to ALL THE WAY DOWN (✓ BRAKES EVEN HARDER) on "all the way"
  *   S8 SLAM    S1 → end       the core: slammed down on "slam" (a kick), the red tips go down first into the
- *                             bottom and the sparks round them flare; tag FIRST IN: THE SPEED-UP TIP on "first"
+ *                             bottom and the sparks round them flare
  * Words: copy.ts V2 (+ PC_CORE on the model). Word times: v2-time.ts. Tags: v2-art.ts. The manual: v2-manual.ts.
  * Edit map: ../EDIT.md (C · V2).
  */
@@ -367,25 +367,15 @@ const section: CinemaSection = {
       const wy = ch.clone();
       wy.y = y0 + CORE.H * Math.max(0.15, level * 0.55);
       tag(V2.water, wy, P ? 0.2 : 0.22, P ? -0.12 : 0.08, show(T.cooling, T.boils - 0.1));
-      tag(V2.boils, wy, P ? 0.2 : 0.24, P ? -0.14 : -0.12, show(T.boils, T.gone - 0.05));
       const gy = ch.clone();
       gy.y = y0 + CORE.H * 0.62;
       tag({ ...V2.gone, kind: 'red' }, gy, P ? 0.18 : 0.22, P ? 0.14 : 0.12, show(T.gone, sh.b));
-    } else if (sh.s === 'S5') {
-      const u = typeof cs.rods === 'number' ? cs.rods : 0;
-      const r = core.rodY(u);
-      const pin = core.anchor('rod', 1);
-      pin.y = Math.min(core.anchor('rodTop').y - 3, (r.absBottom + core.anchor('rodTop').y) / 2);
-      tag(V2.rods, pin, P ? 0.16 : -0.16, P ? -0.18 : -0.12, show(T.rods, sh.b));
     } else if (sh.s === 'S6') {
       const r = core.rodY(TIP_SHOW);
       const ab = core.anchor('rod', 2);
       ab.y = (r.absBottom + core.anchor('rodTop').y) / 2 + 1;
       tag(V2.absorber, ab, P ? -0.08 : -0.24, P ? -0.12 : -0.06, show(T.rod, sh.b));
       tag({ ...V2.tip, kind: 'red' }, core.tip(2, TIP_SHOW), P ? 0.08 : 0.26, P ? 0.1 : -0.04, show(T.tip, sh.b));
-    } else if (sh.s === 'S8') {
-      const u = typeof cs.rods === 'number' ? cs.rods : 0;
-      tag({ ...V2.first, kind: 'red' }, core.tip(3, u), P ? -0.12 : 0.14, P ? -0.17 : 0.2, show(T.first, sh.b + 1));
     }
   },
   lyrics: (ctx, t) => {

@@ -40,7 +40,7 @@ import { setText, whenSynced } from '../../../kit/text3d.ts';
  *  F 139.0  "The caveman who kept chasing ate. The one who quit? Gone."
  *           ochre cave painting: the chaser's line multiplies, the idler fades.
  *  G 142.0  "Doesn't matter if it's meat, doesn't matter if it's metal"
- *           hunter and pawn on one path: BIOLOGY · ELECTRICITY · SAME RULE.
+ *           hunter and pawn on one path: SAME RULE.
  *  H 144.8  "Winners guard the queen. It's the game, not the player. Settle."
  *           the board rejects the blundered queen: A FACT ABOUT THE GAME.
  */
@@ -232,8 +232,7 @@ function hudCity(ctx: SectionCtx, t: number, s: Shot) {
   const c = cTimes(T);
   const G = R.city.G;
   const nodeV = (n: number, y = 0.05) => new THREE.Vector3(G.nodes[n].x, y, G.nodes[n].z);
-  const round = V3.practice.roundFrom + (t >= b.done ? 1 : 0);
-  readout(ctx, V3.practice.round(round), V3.practice.task, seg(t, T.L[1], T.L[1] + 0.3) * (1 - seg(t, T.L[3], T.L[3] + 0.3)));
+  readout(ctx, '', V3.practice.task, seg(t, T.L[1], T.L[1] + 0.3) * (1 - seg(t, T.L[3], T.L[3] + 0.3)));
   if (s === 'B') {
     const inA = seg(t, T.L[1] + 0.5, T.L[1] + 0.8);
     pin(ctx, R.city.parkAt.clone().setY(0.2), V3.city.park, inA * (1 - seg(t, b.flood, b.flood + 0.3) * 0.5), '#7FD39A');
@@ -245,20 +244,6 @@ function hudCity(ctx: SectionCtx, t: number, s: Shot) {
     // the label sits in the dark above the map's top edge side, never on the blocks' paper
     if (q.visible) noteCallout(ctx.cin.hud, q.x, q.y, 14, q.x + (ctx.cin.portrait ? 60 : 130), q.y - (ctx.cin.portrait ? 150 : 120), V3.practice.reward.label, V3.practice.reward.sub, ra, GOLD, HK);
   } else {
-    const a1 = seg(t, c.bump1, c.bump1 + 0.15) * (1 - seg(t, c.think1, c.think1 + 0.2));
-    const p1 = ctx.cin.project(new THREE.Vector3(R.bar1At.x, 0.2, R.bar1At.z));
-    if (p1.visible) noteCallout(ctx.cin.hud, p1.x, p1.y, 16, p1.x + 80, p1.y - 110, V3.roadblock.closed.label, V3.roadblock.closed.sub, a1, RED, HK);
-    const a2 = seg(t, c.think1 + 0.05, c.think1 + 0.2) * (1 - seg(t, c.bump2, c.bump2 + 0.1));
-    const pp = R.plan1.at(R.plan1.len * 0.5);
-    const p2 = ctx.cin.project(new THREE.Vector3(pp.x, 0.02, pp.z));
-    if (p2.visible) noteCallout(ctx.cin.hud, p2.x, p2.y, 12, p2.x + 80, p2.y - 100, V3.roadblock.replan.label, V3.roadblock.replan.sub, a2, HUD.blue, HK);
-    const a3 = seg(t, c.bump2, c.bump2 + 0.12) * (1 - seg(t, c.think2 + 0.1, c.think2 + 0.25));
-    const p3 = ctx.cin.project(new THREE.Vector3(R.bar2At.x, 0.2, R.bar2At.z));
-    if (p3.visible) noteCallout(ctx.cin.hud, p3.x, p3.y, 16, p3.x - 80, p3.y - 100, V3.roadblock.closed2.label, V3.roadblock.closed2.sub, a3, RED, HK);
-    const al = R.alleyGlow.at(R.alleyGlow.len * 0.5);
-    const p4 = ctx.cin.project(new THREE.Vector3(al.x, 0.02, al.z));
-    const a4 = seg(t, c.think2, c.think2 + 0.15) * (1 - seg(t, c.arrive, c.arrive + 0.2));
-    if (p4.visible) noteCallout(ctx.cin.hud, p4.x, p4.y, 16, p4.x + 90, p4.y - 120, V3.roadblock.weird.label, V3.roadblock.weird.sub, a4, '#BFD6FF', HK);
     const wm = R.win.at(R.win.len * 0.3);
     const p5 = ctx.cin.project(new THREE.Vector3(wm.x, 0.02, wm.z));
     const a5 = seg(t, c.arrive + 0.3, c.arrive + 0.5);
@@ -365,11 +350,9 @@ function shotD(ctx: SectionCtx, t: number) {
 
 function hudStack(ctx: SectionCtx, t: number) {
   const T = W.T;
-  const S = W.stack;
-  const n = stackCount(S, T, t);
   // (portrait: the BILLIONS headline takes the top of the frame, so the readout steps aside)
   const out = ctx.cin.portrait ? 1 - seg(t, T.w.now, T.w.now + 0.25) : 1;
-  readout(ctx, `${V3.stack.label} ${n === null ? V3.stack.final : n.toLocaleString('en-US')}`, V3.stack.cities, seg(t, T.L[3], T.L[3] + 0.2) * out, GOLD);
+  readout(ctx, '', V3.stack.cities, seg(t, T.L[3], T.L[3] + 0.2) * out);
   // its own map
   const mc = W.pawn.mapCard;
   if (mc.visible) {
@@ -401,12 +384,6 @@ function hudQueen(ctx: SectionCtx, t: number) {
     const v = new THREE.Vector3(name.charCodeAt(0) - 97 - 3.5, y, 3.5 - (Number(name[1]) - 1));
     return ctx.cin.project(g.localToWorld(v));
   };
-  const a1 = seg(t, T.w.winners + 0.25, T.w.winners + 0.4) * (1 - seg(t, T.w.queen, T.w.queen + 0.15));
-  const p1 = at('d4', 1.2);
-  if (p1.visible) noteCallout(ctx.cin.hud, p1.x, p1.y, 20, p1.x - 120, p1.y - 110, V3.queen.threat.label, V3.queen.threat.sub, a1, RED, HK);
-  const a2 = seg(t, T.w.queen + 0.05, T.w.queen + 0.2) * (1 - seg(t, T.w.game - 0.35, T.w.game - 0.2));
-  const p2 = at('e3', 1.2);
-  if (p2.visible) noteCallout(ctx.cin.hud, p2.x, p2.y, 20, p2.x - 140, p2.y - 160, V3.queen.safe.label, V3.queen.safe.sub, a2, GOLD, HK);
   const a3 = seg(t, T.w.game - 0.25, T.w.game - 0.1) * (1 - seg(t, T.w.player + 0.1, T.w.player + 0.3));
   const p3 = at('d4', 0.8);
   if (p3.visible) noteCallout(ctx.cin.hud, p3.x, p3.y, 20, p3.x - 130, p3.y + 60, V3.queen.ghost.label, V3.queen.ghost.sub, a3, RED, HK);

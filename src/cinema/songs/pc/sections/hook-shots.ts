@@ -712,8 +712,8 @@ function chip(c: CanvasRenderingContext2D, text: string, x: number, y: number, a
 
 /**
  * F-PULL's tags (director r2 note 4 + 9:16 addendum: big enough to read on a phone). The AI MIND dial gets an AI-blue
- * ring (never red: a red ring would read as the line it hasn't got, r1 note 2) and the tag NO RED LINE over NOBODY
- * KNOWS WHERE IT GOES, on "AI": 16:9 to the right of the twin with a leader, 9:16 above it. In 9:16, where both dials
+ * ring (never red: a red ring would read as the line it hasn't got, r1 note 2) and the tag NO RED LINE, on "AI": 16:9
+ * to the right of the twin with a leader, 9:16 above it. In 9:16, where both dials
  * are small, the reactor's dial gets its own tag above it on "line": RED LINE · 10,065 over CALCULATED IN ADVANCE.
  */
 function pullTags(cin: SectionCtx['cin'], kit: ShotKit, t: number) {
@@ -732,9 +732,10 @@ function pullTags(cin: SectionCtx['cin'], kit: ShotKit, t: number) {
   const bw = (p ? 440 : 400) * S; // a tag block's width
   const ch = (p ? 68 : 66) * S; // its chip's height
   const sh = (p ? 92 : 96) * S; // its sub-line box (two lines)
-  /** a tag block: the chip, then the sub-line on a dark backing so it reads over lamps and enamel alike */
+  /** a tag block: the chip, then (if any) the sub-line on a dark backing so it reads over lamps and enamel alike */
   const block = (bx: number, by: number, head: string, sub: string, bg: string, fg: string, id: string) => {
     chip(c, head, bx, by + ch / 2, 'left', ch, bw, bg, fg, `${id}-head`);
+    if (!sub) return;
     const rr = fitText(c, balance2(sub), { x: bx, y: by + ch + 6 * S, w: bw, h: sh }, { id: `${id}-sub`, family: 'Martian Mono', weight: 600, maxSize: (p ? 34 : 36) * S, minSize: 12, upper: true, align: 'left', valign: 'top', maxLines: 2, padding: 10 * S, lineHeight: 1.2 });
     const wMax = Math.max(...rr.lines.map((l) => l.w));
     const last = rr.lines[rr.lines.length - 1];
@@ -775,7 +776,7 @@ function pullTags(cin: SectionCtx['cin'], kit: ShotKit, t: number) {
       c.lineTo(bx - 6 * S, by + ch / 2);
       c.stroke();
     }
-    block(bx, by, FINAL.noLine, FINAL.nobody, HUD.blue, '#05070b', 'pc/final/no-line');
+    block(bx, by, FINAL.noLine, '', HUD.blue, '#05070b', 'pc/final/no-line');
   }
   c.restore();
 }

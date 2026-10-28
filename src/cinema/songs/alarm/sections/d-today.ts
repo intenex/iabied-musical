@@ -74,7 +74,7 @@ export class Calendar {
       const y = years[i];
       const leaf = await PrintedCard.create(this.cin, {
         id: `alarm/today/cal-${y}`, kind: 'calendar', w: 0.11, h: 0.14,
-        lines: [D_TODAY.calendar.top, D_TODAY.calendar.label, y, i === years.length - 1 ? D_TODAY.calendar.note : ''],
+        lines: [D_TODAY.calendar.top, '', y, ''],
         seed: i,
       }, { mode: 'film', stock: 'card' });
       // hang from the bar: the leaf's top edge at the pivot

@@ -6,8 +6,6 @@ import { HAND_POSES, cardBox, flipMotion, jumpMotion, mixPose, slamMotion, type 
 import { GT, SQ, seatDir, seatPos, squarePos, type GodId } from '../../../heroes/godtable.ts';
 import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { clamp01, easeInOutCubic, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
-import { HUD, mono } from '../../../hud.ts';
-import { CHORUS } from '../copy.ts';
 import { CH12_LYRIC_W, ChorusRig, SCALE, dieOn, inkAt, type CardKey } from './ch-rig.ts';
 import { times2, type T2 } from './ch-times.ts';
 
@@ -31,7 +29,7 @@ import { times2, type T2 } from './ch-times.ts';
  *                       gutters at once; near-dark by 124.0 (the bridge is cold)
  * Book: Ch. 1 (the smallpox-god, "Your end will come quickly"; the whale-god,
  * "It's not all about size"), and the history as it actually happened.
- * Words: copy.ts CARDS (smallpox, whale + ch1's), CHORUS.
+ * Words: copy.ts CARDS (smallpox, whale + ch1's).
  */
 
 // ---------------------------------------------------------------- tuning
@@ -250,28 +248,6 @@ function masksAt(T: T2, t: number, gutter: number) {
     out[id] = { light: (0.8 + 0.2 * rec) * (1 - gutter), recoil: rec };
   }
   return out;
-}
-
-export function hud2(ctx: SectionCtx, C: Ch2, t: number) {
-  const sp = spanAt(C, t);
-  if (sp.id !== 'board') return;
-  const c = ctx.cin.hud;
-  const a = clamp01((t - sp.t0) / 0.25) * (1 - clamp01((t - sp.t1 + 0.2) / 0.2));
-  const T = C.T;
-  const x = ctx.cin.W - 64;
-  const y = ctx.cin.portrait ? 170 : 110;
-  c.save();
-  c.globalAlpha = a;
-  c.textAlign = 'right';
-  mono(c, 13, 500);
-  c.fillStyle = HUD.dim;
-  c.fillText(CHORUS.clock.title, x, y);
-  const marks = [T.tamed, T.farms, T.done];
-  CHORUS.clock.steps.slice(0, 3).forEach((s, k) => {
-    c.fillStyle = t >= marks[k] ? HUD.blue : HUD.faint;
-    c.fillText(s, x, y + 26 + k * 20);
-  });
-  c.restore();
 }
 
 export function lyrics2(ctx: SectionCtx, C: Ch2, t: number): LyricLook {

@@ -4,7 +4,6 @@ import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutBack, hit, lerp, path, seg, shake, smooth, spring } from '../../../kit/anim.ts';
 import {
   GODS,
-  GOD_HEX,
   GT,
   SEAT_ANGLE,
   TRACK,
@@ -26,7 +25,7 @@ import { CARDS_LIGHT, HAND_POSES, Hand, cardsReady, mixPose, mixPoseDigits, nudg
 import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
 import { OPEN_ORDER, curveV3, easeIO, followV3, knocks, move, place, reach, springKick, stagger } from '../../../kit/motion.ts';
 import { boxOf, contactCheck, gripLocal, handBasis, handForPoint, planeBox, type Sphere } from '../../../kit/contact.ts';
-import { INTRO, TABLE } from '../copy.ts';
+import { INTRO } from '../copy.ts';
 
 /**
  * INTRO (0–35.60) · "The gods' table". The ape-god speaks over the organ.
@@ -42,15 +41,15 @@ import { INTRO, TABLE } from '../copy.ts';
  *  2 crane   ~1.4–12  the camera pulls back and rises over the rim; the engraved planisphere
  *                     glows up from the centre; the table's candles catch round the ring
  *                     ("Imagine, just a fable, a game between gods."); slate A FABLE; on
- *                     "gods" the six masks light one by one, tagged; on "Every god backs a
+ *                     "gods" the six masks light one by one; on "Every god backs a
  *                     creature" a pan from the table's centre across the seats: each god's piece
- *                     lands under its mask, tagged with its creature (TIGERS …)
+ *                     lands under its mask
  *  3a me     "Me?"    low beside the ape-god's seat: a small plain stool between towering
  *                     thrones, its one candle, the APES plate
  *  3b apes   "I backed the apes."  over the ape-god's shoulder: his gold-ringed hand sets a tiny
- *                     ape piece on the rim square 2,000,000 YEARS AGO (contact on "apes")
+ *                     ape piece on the rim square 2,000,000 YEARS AGO (contact on "apes"); callout THE APE-GOD
  *  4 move    "It's going to take me a few more moves."  the hand slides it one square along the
- *                     spiral (lands on "moves"); readout MOVE 1
+ *                     spiral (lands on "moves")
  *  5 bag     "But I think I've got this game in the bag."  the index taps the table on "bag"; silence
  *  6 peer    21.5–31.6  the confused silence: the masks lean in one after another and peer;
  *                     the camera orbits low round the tiny piece, under their gaze; the board's
@@ -802,55 +801,6 @@ const section: CinemaSection = {
       c.fillText(INTRO.slate.sub, pad, pad + 50);
       c.restore();
     }
-    // "Every god backs a creature": each piece's creature, tagged as it lands
-    if (sh === 'creatures') {
-      GODS.forEach((g) => {
-        const at = landAt(T, g, P);
-        const a = smooth(seg(t, at, at + 0.25));
-        if (a <= 0.01) return;
-        const b = cin.project(homePos(g).pos.clone().add(new THREE.Vector3(0, -0.04, 0)));
-        if (!b.visible || b.x < pad + 40 || b.x > cin.W - pad - 40) return;
-        c.save();
-        c.globalAlpha = a;
-        c.textAlign = 'center';
-        const fs = P ? 24 : 19;
-        mono(c, fs, 500);
-        (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '3px';
-        const txt = TABLE.plates[g];
-        const tw = c.measureText(txt).width + 18;
-        c.fillStyle = 'rgba(3,5,10,0.62)';
-        c.fillRect(b.x - tw / 2, b.y + 8, tw, fs + 12);
-        c.fillStyle = GOD_HEX[g];
-        c.fillText(txt, b.x, b.y + 8 + fs + 3);
-        (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
-        c.restore();
-      });
-    }
-    // a tag under each mask as it lights (the high wide)
-    if (sh === 'crane' && t > T.gods - 0.1) {
-      for (const g of GODS) {
-        const k = MASK_ORDER.indexOf(g);
-        const on = T.gods + k * MASK_STEP;
-        const a = smooth(seg(t, on, on + 0.3)) * (1 - smooth(seg(t, T.every - 0.45, T.every - CUT_LEAD)));
-        if (a <= 0.01) continue;
-        const m = gt.mask(g);
-        const base = cin.project(m.pos.clone().add(new THREE.Vector3(0, -1.05, 0)));
-        if (!base.visible || base.x < pad || base.x > cin.W - pad) continue;
-        c.save();
-        c.globalAlpha = a;
-        c.textAlign = 'center';
-        mono(c, P ? 15 : 13, 500);
-        (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '2px';
-        const txt = INTRO.gods[g];
-        const tw = c.measureText(txt).width + 14;
-        c.fillStyle = 'rgba(3,5,10,0.55)';
-        c.fillRect(base.x - tw / 2, base.y - 15, tw, 22);
-        c.fillStyle = GOD_HEX[g];
-        c.fillText(txt, base.x, base.y + 1);
-        (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
-        c.restore();
-      }
-    }
     // the ape-god: a callout on his hand as it sets the piece down
     if (sh === 'apes') {
       const a = smooth(seg(t, T.I, T.I + 0.3)) * (1 - smooth(seg(t, T.its - 0.4, T.its)));
@@ -858,38 +808,11 @@ const section: CinemaSection = {
         const p = cin.project(hand.group.position.clone().add(new THREE.Vector3(0, 0.03, 0)));
         const lx = P ? cin.W * 0.62 : p.x + 220;
         const ly = P ? cin.H * 0.3 : p.y - 120;
-        callout(c, p.x, p.y, 26, Math.min(lx, cin.W - 330), Math.max(ly, 120), INTRO.apeGod.label, INTRO.apeGod.sub, a, '#E8B860', 1.5);
+        callout(c, p.x, p.y, 26, Math.min(lx, cin.W - 330), Math.max(ly, 120), INTRO.apeGod, '', a, '#E8B860', 1.5);
       }
     }
-    // one move: the years it covered
-    if (sh === 'apes' && t > T.take) {
-      const a = smooth(seg(t, T.moves, T.moves + 0.3)) * (1 - smooth(seg(t, T.but - 0.6, T.but - 0.2)));
-      if (a > 0.01) {
-        c.save();
-        c.globalAlpha = a;
-        mono(c, P ? 15 : 13, 500);
-        c.fillStyle = '#E8B860';
-        c.fillText(INTRO.move.label, pad, pad + 14);
-        mono(c, P ? 13 : 12, 400);
-        c.fillStyle = HUD.dim;
-        c.fillText(INTRO.move.sub(TRACK[0].label.replace(/ YEARS AGO$/, ''), TRACK[1].label), pad, pad + 38);
-        c.restore();
-      }
-    }
-    // the confused silence
+    // the title, small, top left, from the last downbeat
     if (sh === 'peer' || sh === 'rise') {
-      const a = smooth(seg(t, LEAN_FROM + 0.5, LEAN_FROM + 1.4)) * (1 - smooth(seg(t, RISE_AT + 0.5, RISE_AT + 1.4)));
-      if (a > 0.01) {
-        c.save();
-        c.globalAlpha = a;
-        mono(c, P ? 15 : 13, 500);
-        c.fillStyle = HUD.bone;
-        c.fillText(INTRO.silence.label, pad, pad + 14);
-        mono(c, P ? 13 : 12, 400);
-        c.fillStyle = HUD.dim;
-        c.fillText(INTRO.silence.sub, pad, pad + 38);
-        c.restore();
-      }
       const aT = smooth(seg(t, TITLE_AT, TITLE_AT + 0.8));
       if (aT > 0.01) {
         c.save();

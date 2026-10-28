@@ -1,13 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { fitText, drawFitted } from '../../../kit/fit.ts';
-import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
+import { loadCanvasFonts } from '../../../heroes/ic-studio.ts';
 
 /**
- * V1 PROPS KIT (builder B): materials, canvases and the engraved brass museum
- * tag used by v1's exhibit, LED macro and oscilloscope. Every material takes
- * the studio's reflection map explicitly (docs/07-cinema.md: env leaks
- * otherwise). Text is laid out with kit/fit.ts.
+ * V1 PROPS KIT (builder B): materials and canvases used by v1's exhibit, LED
+ * macro and oscilloscope. Every material takes the studio's reflection map
+ * explicitly (docs/07-cinema.md: env leaks otherwise).
  */
 
 export const fontsReady = () => loadCanvasFonts();
@@ -92,62 +90,4 @@ export function faceUV(geo: THREE.BufferGeometry, w: number, h: number) {
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return geo;
-}
-
-const INK = '#22160A';
-
-/**
- * an engraved brass museum tag (face toward +z, centred), title in display caps, an optional serif
- * sub-line, a double rule. Await fontsReady() first.
- */
-export function brassTag(env: THREE.Texture, o: { id: string; title: string; sub?: string; w: number; h: number }) {
-  const ppm = Math.min(2600, 1100 / o.w);
-  const W = Math.round(o.w * ppm);
-  const H = Math.round(o.h * ppm);
-  const [cv, c] = canvas(W, H);
-  const g = c.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#EDC982');
-  g.addColorStop(0.5, '#C99A4B');
-  g.addColorStop(1, '#A87C35');
-  c.fillStyle = g;
-  c.fillRect(0, 0, W, H);
-  c.globalAlpha = 0.08;
-  for (let i = 0; i < H; i += 2) {
-    c.fillStyle = (i * 7919) % 3 === 0 ? '#FFF2C8' : '#6E4E1E';
-    c.fillRect(0, i, W, 1);
-  }
-  c.globalAlpha = 1;
-  const m = Math.min(W, H);
-  const pad = m * 0.09;
-  c.strokeStyle = INK;
-  c.lineWidth = Math.max(2, m * 0.014);
-  rr(c, pad * 0.55, pad * 0.55, W - pad * 1.1, H - pad * 1.1, m * 0.07);
-  c.stroke();
-  c.lineWidth = Math.max(1, m * 0.005);
-  rr(c, pad * 0.85, pad * 0.85, W - pad * 1.7, H - pad * 1.7, m * 0.055);
-  c.stroke();
-  const box = { x: pad * 1.25, y: pad * 1.15, w: W - pad * 2.5, h: H - pad * 2.3 };
-  const split = o.sub ? 0.58 : 1;
-  const tb = { x: box.x, y: box.y, w: box.w, h: box.h * split };
-  const tr = fitText(c, o.title, tb, { id: `${o.id}/title`, family: CF.display7, weight: 700, maxSize: tb.h * 0.92, minSize: 10, upper: true, valign: o.sub ? 'bottom' : 'middle', tracking: 0.05, padding: 2 });
-  const engrave = (r: ReturnType<typeof fitText>) => {
-    c.fillStyle = 'rgba(255,240,200,0.55)';
-    c.save();
-    c.translate(0, Math.max(1, r.size * 0.035));
-    drawFitted(c, r);
-    c.restore();
-    c.fillStyle = INK;
-    drawFitted(c, r);
-  };
-  engrave(tr);
-  if (o.sub) {
-    const sb = { x: box.x, y: box.y + box.h * split, w: box.w, h: box.h * (1 - split) };
-    engrave(fitText(c, o.sub, sb, { id: `${o.id}/sub`, family: CF.serifIt, weight: 300, italic: true, maxSize: Math.min(sb.h * 0.85, tr.size * 0.6), minSize: 8, padding: 2, maxLines: 1 }));
-  }
-  const depth = Math.min(o.w, o.h) * 0.06;
-  const geo = faceUV(new THREE.ExtrudeGeometry(roundedShape(o.w, o.h, Math.min(o.w, o.h) * 0.1), { depth, bevelEnabled: true, bevelThickness: depth * 0.4, bevelSize: depth * 0.35, bevelSegments: 2, curveSegments: 8 }), o.w, o.h);
-  geo.translate(0, 0, -depth);
-  const mat = phys(env, { map: tex(cv), metalness: 0.6, roughness: 0.4, env: 1.4, clearcoat: 0.3 });
-  const mesh = new THREE.Mesh(geo, mat);
-  return { mesh, w: o.w, h: o.h, mat };
 }

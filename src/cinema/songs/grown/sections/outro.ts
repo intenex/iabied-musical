@@ -291,11 +291,6 @@ const section: CinemaSection = {
     mono(c, 11, 400);
     c.fillStyle = HUD.dim;
     c.fillText(OUTRO.hud.slate, pad, pad + 6);
-    c.textAlign = 'right';
-    c.fillStyle = HUD.faint;
-    const typed = strikes.filter((s) => !s.ghost && s.bar >= 0 && s.t <= t).length;
-    c.fillText(OUTRO.hud.keystrokes(String(typed).padStart(3, '0')), W - pad, pad + 6);
-    c.textAlign = 'left';
     // the end card
     const aE = seg(t, tM - 0.9, tM - 0.2);
     if (aE > 0.01) {

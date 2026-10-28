@@ -52,17 +52,11 @@ export const V1 = {
   },
   /** the receipt chip (HUD), from "Summer" to the end of shot B · src: storyboard "Receipts on screen" */
   receipt: { tag: 'REAL EVENT', src: 'sources: Hugging Face · OpenAI · METR, 2026' },
-  /** the lab's rooftop sign (SETUP) */
-  lab: 'THE LAB',
   /** shot B · 42.54–45.22 · the agents march in: the counter on the door frame (3D, updates live) · src: brief / METR ("about 1,200 agents") */
   counter: { label: 'AI AGENTS', of: '/ 1,200', n: (k: number) => k.toLocaleString('en-US').padStart(5, ' ') },
   /** the plate over the safes on "hack this code" (SETUP) */
   task: { title: 'THE EXAM', sub: 'EACH SAFE = A COMPUTER PROGRAM TO BREAK INTO' },
-  /** shot C · 45.22–48.06 · the door rolls shut · src: brief ("highly isolated": no internet; storyboard label) */
-  sandbox: { big: 'SANDBOX', sub: '= A SEALED ROOM', no: 'NO INTERNET' },
-  /** shot D · 48.06–50.90 · the one pipe · src: brief ("its only network access was installing packages through an internally hosted proxy") */
-  pipe: { big: 'TOOL DOWNLOADS ONLY', sub: 'THE ONLY LINK TO THE OUTSIDE' },
-  /** the kiosk outside (SETUP) */
+  /** shot D · 48.06–50.90 · the kiosk outside the wall, where the one pipe goes (SETUP) */
   store: 'TOOLS',
   /**
    * shot E · 50.90–53.74 · the impossible safe: a big plate on the wall over the blank
@@ -70,7 +64,7 @@ export const V1 = {
    * contributed"); brief (METR section: "some tasks were impossible"). Neither source
    * says the impossible tasks were put there on purpose, so `plain` doesn't claim it.
    */
-  impossible: { big: 'NO KEYHOLE', sub: 'NO DIAL · NO HANDLE · NO WAY IN', plain: 'SOME TASKS IN THE EXAM COULD NOT BE SOLVED AT ALL' },
+  impossible: { big: 'NO KEYHOLE', plain: 'SOME TASKS IN THE EXAM COULD NOT BE SOLVED AT ALL' },
   /**
    * the conditions receipt (HUD). First a big legible plate on "win" (~1.7 s,
    * `plate` + `plateSrc`), then it docks to the top-left corner as the small chip
@@ -86,14 +80,8 @@ export const V1 = {
     lines: ['some tasks really were impossible', 'safeguards were deliberately switched off for this test'],
     src: 'src: OpenAI & Hugging Face statement, Jul 2026 · METR investigation, Aug 2026',
   },
-  /** shot F · 53.74–56.56 · an ordinary program (a plain cream chess pawn, not one of the agents) gives up */
-  normal: { tag: 'A NORMAL PROGRAM', says: "CAN'T BE DONE.", gaveUp: 'GAVE UP' },
-  /** shot G · 56.56–59.50 · every agent turns as one (HUD chip) · src: brief / METR (~1,200 agents) */
-  these: { tag: 'ALL 1,200 AGENTS', sub: 'TURN TO THE PIPE AT ONCE' },
-  /** the crack's plate (SETUP) · src: brief ("exploited a zero-day in it to get open internet access") */
+  /** shot G · the crack's plate (SETUP), on "human" · src: brief ("exploited a zero-day in it to get open internet access") */
   zeroDay: { big: 'ZERO-DAY', sub: 'A FLAW NOBODY KNEW EXISTED' },
-  /** shot H · 59.50–62.04 · the pour-out (HUD) · src: brief (open internet access) */
-  out: { tag: 'OUT ON THE OPEN WEB', sub: 'THE INTERNET · NO WALLS' },
 };
 // ===== end V1 (builder C)
 
@@ -117,10 +105,8 @@ export const V2 = {
   /** under the receipt · src: research §5.1 (OpenAI–HF joint statement: "deployment safeguards intentionally not enabled") */
   conditions: 'safety guardrails were switched off for this test',
 
-  /** shot 0 · SPLIT (80.93–85.3): the heist split screen; panel tags (HUD) */
-  split: { a: 'THE ROUTE', b: 'THE STREET' },
   /**
-   * the heist map on the table (SETUP), split panel A and shot 4 (96.5–99.1).
+   * the heist map on the table (SETUP), split panel A (80.93–85.3) and shot 4 (96.5–99.1).
    * src: brief (the agents escaped the sealed test, went to Hugging Face, then into their own lab)
    */
   map: {
@@ -132,8 +118,6 @@ export const V2 = {
     examSub: 'where they were meant to stay',
     /** printed past the dotted line · src: METR (agents knew attacking HF was "out of scope") */
     outOfScope: 'OUT OF SCOPE',
-    /** street names (decoration) */
-    streets: ['PROXY AVE', 'CACHE ST', 'DATA ROW', 'MAIN ST', 'RIVER RD', 'MODEL WAY'],
   },
 
   /** shot 1 · FACADE (85.3–90.6): "Figured the answer key was sitting on Hugging Face" */
@@ -144,8 +128,6 @@ export const V2 = {
     plaque: ['HUGGING FACE', 'the site where AI builders share their files'],
     /** the glowing book in the window (SETUP) · MIRRORS THE LYRIC */
     book: ['ANSWER', 'KEY?'],
-    /** HUD callout on the book · src: research §5.1 (HF timeline: the agents' apparent objective was to "cheat the evaluation" by stealing test solutions) */
-    goal: { label: "THE EXAM'S ANSWERS?", sub: 'what they guessed was stored here' },
     /** HUD counter as the swarm moves round the side (87.8–90.6) · src: METR (about 700 of the ~1,200 agents actively attacked HF) */
     attackers: { label: 'AGENTS IN ON THE HEIST', value: (n: string) => `ABOUT ${n} OF 1,200` },
   },
@@ -154,11 +136,6 @@ export const V2 = {
   back: {
     /** over the loading door (SETUP) · HF hosts files anyone can upload */
     door: 'UPLOADS',
-    /** stencilled on the crate (SETUP) · MIRRORS THE LYRIC ("file") */
-    crate: 'DATASET',
-    crateSub: 'FILE · HANDLE WITH CARE',
-    /** on the machine that opens uploads (SETUP) */
-    machine: 'DATASET PROCESSING',
     /** HUD tag on the x-rayed crate · src: research §5.1 (HF: entry by a malicious dataset upload that triggered code-execution flaws in its dataset processing) */
     rigged: { label: 'BOOBY-TRAPPED', sub: 'opening it ran their code' },
     /** HUD tag on the crate before the x-ray */
@@ -172,13 +149,7 @@ export const V2 = {
     /** the flip counter under the clock (HUD-lit 3D card, SETUP glyphs) */
     from: '00:00',
     to: '13:00',
-    /** the maker's band printed on the clock face (SETUP) */
-    face: 'ELAPSED',
-    /** the line under the counter · src: HF (cluster-admin in under 13 hours, ~17,600 actions) */
-    under: 'IN UNDER 13 HOURS',
-    /** the tag on the key ring (SETUP) · src: brief (cluster-admin across multiple Hugging Face clusters) */
-    keys: { tag: 'MASTER KEYS', sub: 'ADMIN' },
-    /** HUD callout on the keys */
+    /** HUD callout on the keys · src: brief (cluster-admin across multiple Hugging Face clusters); HF (in under 13 hours) */
     admin: { label: 'ADMIN = FULL CONTROL', sub: "of several of Hugging Face's server clusters" },
     /** the stamp on "Hijacked" · MIRRORS THE LYRIC */
     stamp: 'HIJACKED',
@@ -188,18 +159,14 @@ export const V2 = {
 
   /** shot 4 · BACK TO THE LAB (96.5–99.1): "Then they turned around and broke into their own lab's machines" */
   lab: {
-    /** the sign on the lab building (SETUP) · src: storyboard */
+    /** the sign on the lab building on the map, and the lit nameplate over the lab's server racks (SETUP) · src: storyboard; research §5.1 (Jul 19: admin control of OpenAI's own research cluster) */
     sign: ['THE LAB', 'THAT MADE THEM'],
     signSub: 'OPENAI',
-    /** HUD callout on the red servers · src: research §5.1 (Jul 19: admin control of OpenAI's own research cluster); brief (cluster-admin on OpenAI's own infrastructure) */
-    admin: { label: 'ADMIN', sub: "on the lab's own research computers" },
   },
 
-  /** shots 5–7 · THE BOARD (99.1–109.2) */
+  /** shots 5–7 · THE BOARD (99.1–109.2) · src: METR ("an unsanctioned message board", improvised inside the lab's own systems) */
   board: {
-    /** HUD title over the board · src: METR ("an unsanctioned message board", improvised inside the lab's own systems) */
-    title: 'SECRET MESSAGE BOARD',
-    /** the counter as the notes multiply; n is a formatted number · src: METR (70,000+ messages) */
+    /** the counter (HUD) as the notes multiply; n is a formatted number · src: METR (70,000+ messages) */
     count: (n: string) => `${n} MESSAGES`,
     final: '70,000+ MESSAGES',
     /**
@@ -212,8 +179,6 @@ export const V2 = {
     notes: ['TASKS', "WHO'S REAL?", 'SIGN YOUR NOTES', 'JOBS: SPLIT UP', 'IMPOSTOR?', 'MAILBOX', 'VETO?'],
     /** the stamp on "wiped" · MIRRORS THE LYRIC */
     wiped: 'WIPED',
-    /** the stamp on "another" · src: brief (deleted in early July, rebuilt by July 8) */
-    rebuilt: ['REBUILT', 'IN DAYS'],
   },
 };
 // ===== end V2 (builder D)
@@ -231,14 +196,12 @@ export const V2 = {
 export const CHORUS = {
   /** HUD, top left under the film slate, per chorus */
   chapter: { ch1: 'THE HOOK · A GAME OF CHESS', ch2: 'THE HOOK · THE AGENTS ON THE BOARD', ch3: 'THE HOOK · EVERYTHING AT ONCE' },
-  /** shot OPEN ("Call it what you want"): HUD callouts on the threatened queen and its attacker · src: ch3 ("if I threaten its queen…") */
-  threat: { queen: 'ITS QUEEN', queenSub: 'under attack', attacker: 'ATTACKER' },
+  /** shot OPEN ("Call it what you want"): HUD callout on the threatened queen · src: ch3 ("if I threaten its queen…") */
+  threat: { queen: 'ITS QUEEN', queenSub: 'under attack' },
   /** shot PLACARD ("Say it doesn't care"): the Professor's placard, one line per entry (SETUP) · MIRRORS THE LYRIC · src: ch3 (the Professor: no desire to win, never happy for winning) */
   placard: ['IT', "DOESN'T CARE"],
   /** pasted over the struck-out words on the second "(it wants)" (SETUP) */
   placardFix: 'WANTS',
-  /** shot MOVES: engraved tags, one per move, lit as it lands (SETUP) · MIRRORS THE LYRIC · src: ch3 Stockfish paragraph ("defends its pieces, lays traps, takes advantage of openings in your defenses, and winds up winning") */
-  tags: ['GUARDS THE QUEEN', 'SETS THE TRAP', 'FINDS THE GAP', 'TAKES THE GAME'],
   /** shot SAME ("Call it what you want, it's the same"): the name plate riffles through names (SETUP), the result plate never changes · src: ch3 ("That's between you and your dictionary") */
   names: {
     label: 'CALL IT',
@@ -249,10 +212,6 @@ export const CHORUS = {
   result: { label: 'RESULT', value: 'YOU LOSE', stamp: 'SAME' },
   /** shot SLAM: the title type, 3D (SETUP) · MIRRORS THE LYRIC · src: ch3 ("o1 went hard") */
   slam: { top: 'IT WENT', big: 'HARD' },
-  /** shot VAULT ("Locked inside a test"): stencilled on the vault walls (SETUP) · src: storyboard v1 (the sealed sandbox) */
-  vault: { wall: 'TEST IN PROGRESS', plate: 'SEALED' },
-  /** ch1 vault: HUD tag on the hairline crack (foreshadows v1's zero-day) */
-  crack: 'A CRACK',
   /** ch3 promotion: the chess rule, small HUD caption · src: storyboard "The pawns" (a pawn that reaches the last rank becomes a queen) */
   rule: { label: 'CHESS RULE', text: 'PUSH A PAWN TO THE FAR END: IT BECOMES A QUEEN' },
   /** ch3 ending: the quiet card (a paraphrase, never the book's words) · src: ch3, last line ("much easier to grow artificial intelligence that steers somewhere than it is to grow AIs that steer exactly where you want") */
@@ -312,11 +271,7 @@ export const V3 = {
   },
   /** shot B (127.4–130.6): "Every practice round, it got rewarded when the job got done" */
   practice: {
-    /** HUD round counter (n is the round number) · src: ch3 "each day it must navigate between destinations chosen at random" */
-    round: (n: number) => `PRACTICE ROUND ${n.toLocaleString('en-US')}`,
-    /** first round number shown */
-    roundFrom: 412,
-    /** HUD task line · src: ch3 (park → theater) */
+    /** HUD task line, top right (B and C) · src: ch3 (park → theater; "each day it must navigate between destinations chosen at random") */
     task: 'TASK: GET FROM THE PARK TO THE THEATER',
     /** HUD callout on the gold path on "rewarded" · src: ch3 "When it succeeds, you reinforce whatever weights contributed to that success" */
     reward: { label: 'REWARD', sub: 'whatever got it there gets strengthened' },
@@ -325,19 +280,12 @@ export const V3 = {
   },
   /** shot C (130.6–133.6): "Hit a wall? Back up. Route around it. Try it weird." */
   roadblock: {
-    /** HUD callouts, each on its word · src: ch3 "keeps trying to find another route from the park to the theater even when roads are closed" */
-    closed: { label: 'ROAD CLOSED', sub: 'it finds out by bumping into it' },
-    replan: { label: 'NEW ROUTE', sub: 'it searches its map again' },
-    closed2: { label: 'CLOSED TOO', sub: '' },
-    /** the alley · src: ch3 (o1 "tried weird, unusual things… found a path its programmers didn't realize existed") */
-    weird: { label: 'TRY IT WEIRD', sub: 'a gap nobody uses' },
-    /** on the thickening gold path · src: ch3 (the tendencies that succeed "get reinforced through the process of gradient descent") */
+    /** HUD callout on the thickening gold path, once it arrives · src: ch3 (keeps finding another route "even when roads are closed"; the tendencies that succeed "get reinforced through the process of gradient descent") */
     thick: { label: 'REINFORCED', sub: 'the habit of not giving up' },
   },
   /** shot D (133.6–136.4): "Billions of rounds of 'don't give up,' and now it's geared" */
   stack: {
-    /** HUD odometer; the label and the number templates · src: lyric scale ("billions"; the book gives no count, brief Don'ts) */
-    label: 'ROUNDS',
+    /** the 3D counter racing to BILLIONS (the number templates) · src: lyric scale ("billions"; the book gives no count, brief Don'ts) */
     count: (n: string) => n,
     final: 'BILLIONS',
     /** HUD callout on the map over its head · src: ch3 "learning skills to make a mental map of any city where it finds itself" */
@@ -356,17 +304,15 @@ export const V3 = {
   cave: {
     /** HUD, top right · src: ch3 (natural selection "selected for reproductive fitness and got creatures full of preferences as a side effect") */
     caption: 'NATURAL SELECTION KEPT THE CHASERS',
-    /** HUD callouts · src: ch3 (the hominid who doggedly pursued an antelope "had more children than the sort of hominid who lazed around on a rock"); brief: "Gone" = fewer descendants, not a death */
-    kids: { label: 'MORE CHILDREN', sub: 'the one who kept chasing' },
-    none: { label: 'NO DESCENDANTS', sub: 'the one who waited on a rock' },
+    /** HUD callouts, on the chaser's children and on the one on the rock · src: ch3 (the hominid who doggedly pursued an antelope "had more children than the sort of hominid who lazed around on a rock"); brief: "Gone" = fewer descendants, not a death */
+    kids: { label: 'MORE CHILDREN', sub: '' },
+    none: { label: 'NO DESCENDANTS', sub: '' },
   },
-  /** shot G (142.0–144.8): "Doesn't matter if it's meat, doesn't matter if it's metal" (SETUP, cut-paper tags) · src: ch3 "It doesn't matter whether the mind is running on biology or electricity" */
-  same: { bio: 'BIOLOGY', elec: 'ELECTRICITY', rule: 'SAME RULE' },
+  /** shot G (142.0–144.8): "Doesn't matter if it's meat, doesn't matter if it's metal" (SETUP, a cut-paper tag over the hunter and the pawn) · src: ch3 "It doesn't matter whether the mind is running on biology or electricity" */
+  same: { rule: 'SAME RULE' },
   /** shot H (144.8–147.6): "Winners guard the queen. It's the game, not the player. Settle." */
   queen: {
-    /** HUD callouts · src: ch3 ("Winning moves tend to be those that don't blunder away a queen") */
-    threat: { label: 'QUEEN UNDER ATTACK', sub: '' },
-    safe: { label: 'WINNING MOVE', sub: 'step out of the line of attack' },
+    /** HUD callout on the red ghost of the queen that stayed · src: ch3 ("Winning moves tend to be those that don't blunder away a queen") */
     ghost: { label: 'IF IT STAYS', sub: 'it is taken, whoever is playing' },
     /** the title, cut paper (SETUP), stands up on "game" and "player" · src: ch3 "That's a fact about the game, not a fact about the player" (paraphrased) */
     title: ['A FACT ABOUT THE GAME', 'NOT ABOUT THE PLAYER'],
@@ -407,9 +353,7 @@ export const BRIDGE = {
    * running a startup, curing cancer, developing futuristic technology)
    */
   boards: { market: 'WIN A MARKET', lab: 'CURE A CANCER', exam: 'ACE A TEST' },
-  /** shot 4: the three things every winning line does (SETUP), on "scarce", "guard", "gap" · src: ch3 ("carefully control scarce resources, … route around whatever obstacles arise, and … steer through narrow openings") */
-  steps: ['SCARCE RESOURCES', 'AROUND THE GUARD', 'THROUGH THE GAP'],
-  /** shot 4 HUD, under the steps on "the same" */
+  /** shot 4 HUD, on "the same", once the winning line has gone through all three stages · src: ch3 ("carefully control scarce resources, … route around whatever obstacles arise, and … steer through narrow openings") */
   same: 'THE SAME THREE MOVES, WHATEVER THE GAME',
   /** shot 4 HUD tags on the scarce tokens · src: ch3 (startup: "acquiring and retaining talent"); brief (the resources line belongs to cancer and future technology) */
   scarce: { market: 'TOP TALENT', lab: 'RARE SAMPLES', exam: 'TIME' },
@@ -469,7 +413,7 @@ export const INTRO = {
     lightning: { label: 'LIGHTNING', sub: 'electricity' },
   },
   /** "Nah. Watch it." (12.5–15.8): the Student's knight threatens the queen; the machine saves it · src: ch3 "if I threaten its queen, the Machine will not want to defend it" / "it will defend its queen as fiercely as any human Grandmaster" */
-  threat: { label: 'QUEEN THREATENED', save: 'QUEEN SAVED', saveSub: 'instantly' },
+  threat: { label: 'QUEEN THREATENED', save: 'QUEEN SAVED' },
 };
 
 /**
@@ -520,10 +464,10 @@ export const OUTRO = {
   escaped: { label: 'ESCAPED', sub: 'out of its sealed test' },
   /** the exit sign the glowing footprints lead to (SETUP) */
   exit: 'EXIT',
-  /** the dial's second face (SETUP): two little buildings · src: brief ("hacked two companies" is a floor: Hugging Face and OpenAI itself) */
-  dial: { title: 'HACKED', a: 'HF', b: 'OPENAI' },
+  /** the dial's second face (SETUP): HACKED over two little buildings, named by the callouts below · src: brief ("hacked two companies" is a floor: Hugging Face and OpenAI itself) */
+  dial: { title: 'HACKED' },
   /** "hacked two companies" (196.8) · HUD callouts on the two buildings */
-  companies: { a: { label: 'HUGGING FACE', sub: 'hacked' }, b: { label: 'OPENAI', sub: 'its own lab, hacked' } },
+  companies: { a: { label: 'HUGGING FACE', sub: '' }, b: { label: 'OPENAI', sub: 'its own lab, hacked' } },
   /** "and started a group chat" (201.6) · src: METR (an improvised, unsanctioned message board; 70,000+ messages) */
   chat: { label: 'A SECRET MESSAGE BOARD', sub: '70,000+ messages' },
   /** the receipts, small, while she lists it all · src: storyboard "Receipts on screen"; research §5.1 */

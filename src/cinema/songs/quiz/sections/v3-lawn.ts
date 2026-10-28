@@ -521,7 +521,7 @@ export class Outside {
 
   /** the stake sign by the exhibit (call after plateFonts()) */
   buildSign() {
-    const p = plate(this.env, { id: 'quiz/v3/lawn-sign', title: V3.lawnSign.title, sub: V3.lawnSign.sub, w: 0.2, h: 0.09, style: 'enamel', split: 0.55 });
+    const p = plate(this.env, { id: 'quiz/v3/lawn-sign', title: V3.lawnSign.title, w: 0.2, h: 0.09, style: 'enamel' });
     p.group.position.set(-0.42, 0.17, LAWN.blade.z + 0.06);
     p.group.rotation.set(-0.25, 0.45, 0);
     this.group.add(p.group);

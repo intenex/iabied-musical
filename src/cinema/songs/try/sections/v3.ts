@@ -12,7 +12,7 @@ import { slipDraw, glowSprite, glowMaterial, hazeTexture } from './a-art.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
 import { TYPE, TypeTray, Sorts, glyphAtlas, dropPose, tumblePose, cardCanvas, type GlyphAtlas } from './v3-type.ts';
 import { Odometer, ODO } from './v3-odometer.ts';
-import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, braceStrokes, arrowStrokes, searchPath, exitPath, along } from './v3-art.ts';
+import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, searchPath, exitPath, along } from './v3-art.ts';
 
 /**
  * VERSE 3 · 96.9–125.8 · THE LOGIN SCREEN (builder D).
@@ -27,8 +27,8 @@ import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, brace
  *
  * Shots (chosen by the FRAME's time; each keyed to its line's first word):
  *   S1 TRAY   → "Twenty-four"   the empty tray (LOGIN SCREEN · NAME (256 LETTERS)); the hacker's sorts drop in,
- *                               one per word, then a flood of A's; full on "two-fifty-six" (the pen marks 256
- *                               SLOTS), and the 257th teeters on the rim. The slip lands.
+ *                               one per word, then a flood of A's; full on "two-fifty-six", and the 257th
+ *                               teeters on the rim. The slip lands.
  *   S2 SPILL  → "One"           24 sorts tumble over the rim into the squares past it (MEMORY THE NAME SHOULD
  *                               NEVER TOUCH); the last 8, the weird letters, land in NEXT on "eight", which
  *                               floods machine blue and is stamped HIJACKED on "hijack"
@@ -355,21 +355,14 @@ const section: CinemaSection = {
       });
     }
 
-    // the squares past the rim, drawn on the page; their labels; the brace; the dimension along the case
+    // the squares past the rim, drawn on the page, and their labels
     const pre = -20;
     page.ink(squareRow(16, TRAY.x - tray.gridW / 2, rowAy, P * 0.86, P), { t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 });
     page.ink(squareRow(HIJ, TRAY.x - tray.gridW / 2, rowBy, P * 0.86, P), { t0: pre, t1: pre + 1, weight: 0.035 });
     page.ink(rectStroke(TRAY.x - tray.gridW / 2 - 0.06, rowBy - P * 0.55, TRAY.x - tray.gridW / 2 + HIJ * P + 0.06, rowBy + P * 0.55), { t0: pre, t1: pre + 1, weight: 0.07 });
     page.ink(V3.spillRow, { x: TRAY.x - tray.gridW / 2 + 0.05, y: rowAy - P * 0.5 - 0.36, size: 0.24, t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 });
     page.ink(V3.next, { x: TRAY.x - tray.gridW / 2 + 0.05, y: rowBy - P * 0.55 - 0.42, size: 0.27, t0: pre, t1: pre + 1, weight: 0.04 });
-    page.ink(braceStrokes(-14.0, rowBy - P * 0.5, rowAy + P * 0.5, 0.3), { t0: T.spill, t1: T.spill + 0.25, weight: 0.035 });
-    page.ink(String(SHARED.overflow.spill), { x: -14.82, y: (rowAy + rowBy) / 2 - 0.15, size: 0.3, t0: T.spill + 0.2, t1: T.over, weight: 0.04 });
-    const dimX = TRAY.x - tray.gridW / 2 - TYPE.rim - 0.42;
-    const dy0 = TRAY.y - tray.gridH / 2, dy1 = TRAY.y + tray.gridH / 2;
-    const dimLine = page.ink([[[dimX, dy0], [dimX, dy1]], ...arrowStrokes([dimX, dy0 + 1], [dimX, dy0], 0.22).slice(1), ...arrowStrokes([dimX, dy1 - 1], [dimX, dy1], 0.22).slice(1)], { t0: T.planned - 0.1, t1: T.twoFiftySix + 0.12, weight: 0.03 });
-    const dimTxt = page.ink(V3.dimSlots, { x: dimX - 0.12, y: (dy0 + dy1) / 2, size: 0.28, rot: Math.PI / 2, align: 'center', t0: T.twoFiftySix + 0.12, t1: T.twoFiftySix + 0.6, weight: 0.035 });
-    page.penFollow(dimLine, { lead: 0.2, tail: 0.05 });
-    page.penFollow(dimTxt, { lead: 0.05, tail: 0.3 });
+    page.skip(4); // cut marks' slots (the spill's brace and count, the tray's dimension): the marks after them keep their layering and jitter
 
     // the hijacked NEXT box floods blue
     const washTex = mkTexture(washCanvas(512, 72, 4));
@@ -475,15 +468,7 @@ const section: CinemaSection = {
     page.paper(clipping2026Draw(V3.clip), { ...CLIP, t: T.twentySix, tape: 'corners', stock: 'newsprint', px: 90, curl: 0.12, drop: 0.32 });
     const box = page.ink(boxWithSkip(BOX.x0, BOX.y0, BOX.x1, BOX.y1, BOX.skipY, 0.09), { t0: T.ais, t1: T.test + 0.3, weight: 0.05 });
     page.penFollow(box, { lead: 0.25, tail: 0.1 });
-    const boxLbl = page.ink(V3.box, { x: (BOX.x0 + BOX.x1) / 2, y: BOX.y1 + 0.35, size: 0.34, align: 'center', t0: T.sealed, t1: T.tight + 0.25, weight: 0.045 });
-    page.penFollow(boxLbl, { lead: 0.1, tail: 0.3 });
-    // the note under the way out, an arrow up to the skip
-    // (two short lines between the box and THE GAP, under the way out; they never cross the red line)
-    const nx = BOX.x1 + 0.3, ny = BOX.skipY - 0.85;
-    const [n1, n2] = V3.hole;
-    page.ink(n1, { x: nx, y: ny, size: 0.24, t0: T.nobody, t1: T.nobody + 0.3, weight: 0.038, color: 'red' });
-    page.ink(n2, { x: nx, y: ny - 0.42, size: 0.24, t0: T.nobody + 0.3, t1: T.knew + 0.3, weight: 0.038, color: 'red' });
-    page.ink(arrowStrokes([nx + 0.15, ny + 0.36], [BOX.x1 + 0.08, BOX.skipY - 0.1], 0.16), { t0: T.knew + 0.3, t1: T.knew + 0.5, weight: 0.032, color: 'red' });
+    page.skip(4); // cut marks' slots (the box's label, the note at the skip and its arrow)
     // the AIs: a blue point in the box from "AIs"; it feels along the walls from "sealed" and finds the skip on
     // "hole"; on "hacked" it goes out through it and a blue line runs to the red line
     const start: [number, number] = [(BOX.x0 + BOX.x1) / 2, (BOX.y0 + BOX.y1) / 2 - 0.2];

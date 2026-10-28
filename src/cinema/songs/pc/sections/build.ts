@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
 import { minJerk, springStep, springKick, easeIO, move, arc, curveV3 } from '../../../kit/motion.ts';
 import { ROOM as ROOM_LOOK, MANUAL, phonePrintout } from '../look.ts';
-import { SHARED, BUILD } from '../copy.ts';
+import { BUILD } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { ROOM, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.ts';
@@ -31,7 +31,7 @@ import { ShotLight } from './a-cam.ts';
  *   S0  CLOCK      start → "safety"         the wall clock over UNIT 4 at night (01:23 approaching)
  *   S1  CLIPBOARD  → "The reactor's"        the test sheet: SAFETY TEST, the date, what it checks
  *   S2  STALL      → "The test has"         the core: the grey xenon blanket across the TOP, the glow pooled at the
- *                                            bottom, the sparks sparse; placards; STALLING
+ *                                            bottom, the sparks sparse; placards 1 XENON, 2 STILL BURNING
  *   S3  ATTEMPTS   → "So"                   the attempts struck through on "failed", "three", "times"; the red
  *                                            ATTEMPT 4 stamp on "fourth" (a camera kick)
  *   S4a RODS       → "The rules"            the rod board: the dials flick from IN to OUT one by one
@@ -486,9 +486,6 @@ const section: CinemaSection = {
     const plates: Record<string, HTMLCanvasElement> = {
       xenon: placard(BUILD.stall.xenon, { id: 'pc/build/pl-xenon', num: '1', w: 1100, h: 150 }),
       bottom: placard(BUILD.stall.bottom, { id: 'pc/build/pl-bottom', num: '2', w: 900, h: 150 }),
-      stalling: placard(SHARED.night.stalling, { id: 'pc/build/pl-stalling', w: 560, h: 170, ink: PC.manualRed }),
-      tip: placard(BUILD.tips.tip, { id: 'pc/build/pl-tip', w: 900, h: 150, ink: PC.manualRed }),
-      hot: placard(BUILD.tips.hot, { id: 'pc/build/pl-hot', w: 640, h: 150 }),
       allFour: placard(BUILD.chart.allFour, { id: 'pc/build/pl-allfour', w: 1100, h: 160, ink: PC.manualRed }),
       dial: placard(BUILD.rods.key, { id: 'pc/build/pl-dial', w: 900, h: 150 }),
     };
@@ -1040,17 +1037,10 @@ const section: CinemaSection = {
       const side = V(CORE.pitch * 2 * CORE_AT.scale, 0, 0);
       tag(st.plates.xenon, coreW(core.anchor('top')).add(side), P ? -W * 0.5 : 140, P ? -210 : -150, W * 1.1, T.stalling0 + 0.05);
       tag(st.plates.bottom, coreW(core.anchor('bottom')).add(side), P ? -W * 0.45 : 170, P ? 80 : -60, W * 0.9, T.stalling - 0.25);
-      tag(st.plates.stalling, coreW(core.anchor('center')).sub(side), P ? -W * 0.3 : -W * 0.9, P ? -120 : -60, W * 0.55, T.stalling);
     }
     if (sh === 'S4a') {
       const r0 = st.rodOrder[0];
       tag(st.plates.dial, st.set.room.anchor(`rod${r0}`), P ? -W * 0.5 : 180, P ? 220 : 160, W * 0.85, T.so + 0.2);
-    }
-    if (sh === 'S10') {
-      const u = rodsAt(T, t, 2);
-      const side = V(CORE.pitch * 1.0 * CORE_AT.scale, 0, 0);
-      tag(st.plates.tip, coreW(core.tip(2, u)), P ? -W * 0.45 : 170, P ? -200 : -150, W * 0.95, T.speedUp);
-      tag(st.plates.hot, coreW(core.anchor('bottom')).sub(side), P ? -W * 0.5 : -W * 0.95, P ? -60 : -110, W * 0.65, T.right);
     }
     if (sh === 'S6') {
       const k = clamp01((t - T.climbing2 - 0.1) / 0.2);

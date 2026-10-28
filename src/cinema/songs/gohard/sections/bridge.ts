@@ -29,8 +29,9 @@ import { HUD_TYPE, hudWrap, wrapHud, CALLOUT_MIN_K } from './hud-type.ts';
  *  3 153.3  "Win a market, cure a cancer, ace a test, it's all a game"
  *           the chessboards flip into a startup board, a lab bench, an exam.
  *  4 156.2  "Grab what's scarce, get round the guard, slip through the gap, the same"
- *           on every board the winning line does the same three things:
- *           SCARCE RESOURCES · AROUND THE GUARD · THROUGH THE GAP.  (bridge-boards.ts)
+ *           on every board the winning line does the same three things (through the
+ *           scarce tokens, around the guard, through the gap): THE SAME THREE MOVES,
+ *           WHATEVER THE GAME.  (bridge-boards.ts)
  *  5 159.1  "And the companies? They want it going hard too"
  *  6 162.1  "Agents that never quit. That's what they're selling you."
  *           the boards fold into a 1960s magazine advert: NEW! AGENTS THAT
@@ -116,8 +117,7 @@ function shotBoards(ctx: SectionCtx, t: number) {
   pos.y -= 0.015 * (kick(t, T.w.scarce, 0.2) + kick(t, T.w.guard2, 0.2) + kick(t, T.w.gap, 0.2));
   // (the lens eases from the wide's to the crane's, so the cut-free hand-off doesn't pop the zoom)
   ctx.cin.shot(pos, look, { fov: lerp(wide.fov, P ? 52 : 40, u), aperture: 0.02, focus: pos.distanceTo(new THREE.Vector3(0, TABLE_H, 0)) });
-  // (after the camera: the step labels hang in front of it)
-  poseBoards(W.boards, T, t, M.minds.map((m) => m.root), M.minds.map((m) => m.game.group), P, ctx.cin.camera);
+  poseBoards(W.boards, T, t, M.minds.map((m) => m.root), M.minds.map((m) => m.game.group));
 }
 
 function shotAd(ctx: SectionCtx, t: number) {
@@ -170,7 +170,7 @@ const section: CinemaSection = {
     const font = await paperFont();
     const sub = await paperFont(FONT_URL.serifItalic);
     const minds = buildMinds(font, ctx.group, T, sub);
-    const boards = buildBoards(font, minds.minds.map((m) => m.root), ctx.group, TABLE_H);
+    const boards = buildBoards(font, minds.minds.map((m) => m.root), TABLE_H);
     const ad = buildAdvert(font, sub, ctx.group);
     fixEnv(ctx.group, 0.3);
     W = { T, minds, boards, ad };
@@ -186,7 +186,6 @@ const section: CinemaSection = {
     W.minds.group.visible = false;
     W.ad.group.visible = false;
     W.boards.boards.forEach((b) => (b.visible = false));
-    W.boards.steps.forEach((g) => (g.visible = false));
     W.boards.ghostLines.forEach((g) => g.set({ alpha: 0 }));
     W.boards.plates.forEach((g) => (g.visible = false));
     W.minds.minds.forEach((m) => {

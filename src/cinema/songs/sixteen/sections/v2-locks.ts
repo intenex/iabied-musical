@@ -350,13 +350,6 @@ export class ChainedCables {
     this.links.instanceMatrix.needsUpdate = true;
   }
 
-  /** the cuff's state at t: 'held' | 'slipping' (falling) | 'slipped' */
-  cuffState(i: number, t: number) {
-    const slip = this.o.cuffs[i][2];
-    if (slip === null || t < slip) return 'held' as const;
-    return t < slip + 0.6 ? ('slipping' as const) : ('slipped' as const);
-  }
-
   cuffWorld(i: number, out = new THREE.Vector3()) {
     const [ci, cz] = this.o.cuffs[i];
     return out.set(this.o.xs[ci], this.o.y + CABLE.rPinch + 0.03, cz);

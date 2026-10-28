@@ -549,7 +549,6 @@ export function cartState(T: ETimes, t: number) {
   const close = sm(T.banning + 0.3, T.one + 0.6) * 0.55;
   return {
     hole: open * (1 - close),
-    holeLabel: sm(T.hole + 0.35, T.hole + 0.7),
     wink: sm(T.that - 0.05, T.that + 0.08) * (1 - sm(T.that + 0.55, T.that + 0.7)),
     puff: t > T.freon ? ((t - T.freon) * CART.puffSpeed) % 1 : 0,
     breath: sm(T.freon - 0.1, T.freon + 0.5) * (1 - sm(T.banning + 0.2, T.banning + 0.9)),

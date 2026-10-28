@@ -19,8 +19,7 @@ import type { V3Times } from './v3-time.ts';
  *  G · "Doesn't matter if it's meat, doesn't matter if it's metal"
  *      (142.0–144.8) The hunter steps off the wall as a jointed cut-paper
  *      puppet and runs beside the pawn of light on one paper road toward the
- *      same goal: BIOLOGY on "meat", SAME RULE on the second "doesn't
- *      matter", ELECTRICITY on "metal".
+ *      same goal: SAME RULE on the second "doesn't matter".
  *
  * The wall is one shader: displaced rock (fbm), lit by two flickering
  * torches, with the painting sampled from a sprite atlas at positions the
@@ -167,7 +166,7 @@ export interface CaveSet {
   puppet: Puppet;
   road: THREE.Mesh;
   roadMat: THREE.MeshStandardMaterial;
-  tags: { bio: THREE.Group; elec: THREE.Group; same: THREE.Group };
+  tags: { same: THREE.Group };
   goal: THREE.Mesh;
   warm: THREE.PointLight;
   cool: THREE.PointLight;
@@ -353,11 +352,9 @@ export function buildCave(font: BlockFont, parent: THREE.Group): CaveSet {
     return g;
   };
   const tags = {
-    bio: tag(V3.same.bio, PAL.ochre, PAL.paper, 0.11, 770),
-    elec: tag(V3.same.elec, '#123A80', PAL.paper, 0.11, 772),
     same: tag(V3.same.rule, PAL.cream, PAL.ink, 0.2, 774),
   };
-  stage.add(tags.bio, tags.elec, tags.same);
+  stage.add(tags.same);
   const warm = new THREE.PointLight(0xff8a3a, 3, 6, 1.4);
   const cool = new THREE.PointLight(0x4f86ff, 3, 6, 1.4);
   stage.add(warm, cool);
@@ -422,7 +419,7 @@ export function cameraCaveF(T: V3Times, t: number, portrait: boolean) {
   return { pos, look, fov: portrait ? 58 : 42 };
 }
 
-/** G: the puppet and the pawn run side by side; the tags pop on their words */
+/** G: the puppet and the pawn run side by side; SAME RULE pops on its word */
 export function poseCaveG(S: CaveSet, T: V3Times, t: number, portrait: boolean) {
   const w = T.w;
   const u = S.wallMat.uniforms;
@@ -454,8 +451,6 @@ export function poseCaveG(S: CaveSet, T: V3Times, t: number, portrait: boolean) 
     g.position.set(x, y + (1 - a) * 0.3, z);
     g.scale.setScalar(Math.max(0.001, ov * k));
   };
-  pop(S.tags.bio, w.meat, hx, portrait ? 1.42 : 1.5, 0.4, portrait ? 0.8 : 1);
-  pop(S.tags.elec, w.metal, -hx * 0.95, portrait ? 0.95 : 0.98, 0.4, portrait ? 0.8 : 1);
   pop(S.tags.same, w.doesnt2, 0, portrait ? 2.25 : 1.92, 0.2, portrait ? 0.8 : 1.0);
   return { pawnX: -hx * 0.95, pawnZ: 0.35, ph };
 }

@@ -280,17 +280,7 @@ function paintMap(c: CanvasRenderingContext2D, flooded: boolean) {
   c.textAlign = 'center';
   c.fillText(V2.map.highSub, rx, ly + 76);
   c.restore();
-  // title cartouche and compass rose
-  c.save();
-  c.fillStyle = 'rgba(245,236,214,0.92)';
-  c.strokeStyle = HC.ink;
-  c.lineWidth = 5;
-  c.beginPath();
-  c.roundRect(MW / 2 - 420, 44, 840, 120, 30);
-  c.fill();
-  c.stroke();
-  c.restore();
-  inkText(c, V2.map.title, MW / 2, 128, { font: font('display', 800, 76), align: 'center', track: 8, seed: 43 });
+  // compass rose
   c.save();
   c.translate(MW * 0.9, MH * 0.84);
   c.strokeStyle = HC.ink;

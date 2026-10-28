@@ -6,7 +6,7 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, hit, lerp, clamp01 } from '../../../kit/anim.ts';
 import { Pawns, pawnSeed, hopGait, turnTo } from '../../../heroes/gh-pawns.ts';
 import { rigUniforms, KeyShadow, ensureFonts, pawnShadowTwin, type RigU } from './v2-paper.ts';
-import { buildFacade, buildBack, FAC, BACK, bookWorld, type Facade, type Back } from './v2-library.ts';
+import { buildFacade, buildBack, FAC, BACK, type Facade, type Back } from './v2-library.ts';
 import { buildClock, CLK, type ClockSet } from './v2-clock.ts';
 import { buildMap, MAP, type MapSet } from './v2-map.ts';
 import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
@@ -21,16 +21,17 @@ import { HUD_TYPE, hudWrap, wrapHud, hudBacking } from './hud-type.ts';
  * Sources: docs/book/04-go-hard.md (2026 update + METR), docs/research/
  * experiences-research.md §5.1. Every word on screen: copy.ts (V2).
  *
- *  split   (instrumental)  Heist split screen: THE ROUTE (the table map: the swarm
- *          leaves the exam's dotted line, past OUT OF SCOPE, toward the library) |
- *          THE STREET (pawns marching up a night street). The street panel opens
- *          to full frame on "Figured".
+ *  split   (instrumental)  Heist split screen: the table map (the swarm leaves the
+ *          exam's dotted line, past OUT OF SCOPE, toward the library) | the street
+ *          (pawns marching up a night street). The street panel opens to full frame
+ *          on "Figured".
  *  facade  "Figured the answer key was sitting on Hugging Face"  The HUGGING FACE
  *          library; ANSWER KEY? lights in a window; the banner drops ("the site
  *          where AI builders share their files"); the name lights. Instrumental:
  *          the swarm pours round the corner (700 OF 1,200 agents).
  *  back    "Uploaded a booby-trapped file and slipped in through the back"  Cutaway
- *          of the loading door: a DATASET crate rides in; x-ray: pawns on a spring;
+ *          of the loading door: a crate rides in under UPLOADS, its luggage tag DATASET;
+ *          x-ray: pawns on a spring; the tag flips to BOOBY-TRAPPED;
  *          the shutter lifts, the processing arm opens it, they spring out.
  *  clock   "Thirteen hours later, held the master keys. Hijacked."  The clock whirls
  *          00:00 → 13:00, the master keys drop on the desk, HIJACKED, cabinets go red.
@@ -43,7 +44,7 @@ import { HUD_TYPE, hudWrap, wrapHud, hudBacking } from './hud-type.ts';
  *          board; notes and red string multiply to 70,000+ MESSAGES.
  *  rip     "The lab found it and wiped it. In days they built another, slick"  A
  *          flashlight finds it; a hand rips it off the wall (WIPED); a new board
- *          springs up, refilling (REBUILT · IN DAYS).
+ *          springs up, refilling.
  *  note    "Then one of them wrote this to the others. Listen. Quick."  One pawn pins
  *          a single note; the others turn to it; the lamp closes on it; the camera
  *          pushes in. The break types onto that note.
@@ -867,7 +868,6 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
   const wiped = T.w('thelab', 'wiped');
   const days = T.w('thelab', 'days');
   const built = T.w('thelab', 'built');
-  const another = T.w('thelab', 'another');
   const slick = T.w('thelab', 'slick');
   const wrote = T.w('thenone', 'wrote');
   const thisT = T.w('thenone', 'this');
@@ -883,17 +883,9 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     r.emitGain.value = (1.4 + 1.2 * red + 3 * hit(t, mach, 0.18)) * (1 - black);
     r.dim.value = black * 0.95;
   }
-  // the nameplate and the ADMIN plate belong to the racks shot (the camera is behind them afterwards)
+  // the nameplate belongs to the racks shot (the camera is behind it afterwards)
   Lb.nameplate.mesh.visible = shot === 'racks';
   Lb.nameplate.u.uEmitGain.value = 1.5 + 1.5 * hit(t, mach, 0.25);
-  Lb.admin.mesh.visible = shot === 'racks' && t >= mach - 0.02;
-  if (Lb.admin.mesh.visible) {
-    const sa = easeOutBack(seg(t, mach - 0.02, mach + 0.12), 2.2);
-    const ka = lerp(1.7, 1, sa) * (cin.portrait ? 0.9 : 1);
-    Lb.admin.mesh.position.set(0, LAB.admin.y, LAB.rackZ + 0.75);
-    Lb.admin.mesh.rotation.set(0, 0, -0.06);
-    Lb.admin.mesh.scale.set(ka, ka, 1);
-  }
   // board A: rises on "Set up", fills from "message" to "scenes"; ripped on "wiped"
   setTimes(Lb.boardA, secret - 0.05, scenes + 0.1, 1e9, 1);
   const rise = easeOutBack(seg(t, set - 0.05, set + 0.3), 1.3);
@@ -936,7 +928,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     Lb.arm.position.add(v3(1.8 * r2, -3.6 * r2 * r2, 0.6 * r2));
     Lb.arm.rotation.z = ARM_ANG - 0.5 * r2;
   }
-  // stamps: WIPED on the bare wall, then REBUILT · IN DAYS
+  // the WIPED stamp on the bare wall
   const stampAt = (cut: typeof Lb.wiped, t0: number, t1: number, dy: number, rz: number) => {
     cut.mesh.visible = t >= t0 && t < t1;
     if (!cut.mesh.visible) return;
@@ -947,7 +939,6 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     cut.mesh.scale.set(k, k, 1);
   };
   stampAt(Lb.wiped, wiped + 0.2, days + 0.1, 0.0, 0.08);
-  stampAt(Lb.rebuilt, another - 0.04, T.cut.note + 0.3, -0.3, -0.06);
   // the single note: carried up by one pawn, pinned on "this"
   const noteB = notePos(w, 'board');
   const pinT = thisT;
@@ -1188,30 +1179,8 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   receiptsEnd = ry;
   c.restore();
 
-  if (shot === 'split') {
-    const open = splitOpen(t, T);
-    const a = 1 - smooth(open * 2);
-    if (!P) {
-      chip(c, 56, 136, V2.split.a, null, a, HUD.bone, 1);
-      chip(c, cin.W * 0.46 + 7, 136, V2.split.b, null, a, HUD.bone, 1);
-    } else {
-      chip(c, 48, 186, V2.split.a, null, a, HUD.bone, 1.2);
-      chip(c, 48, cin.H * 0.44 + 7 + 30, V2.split.b, null, a, HUD.bone, 1.2);
-    }
-  }
   if (shot === 'facade') {
-    const key = T.w('figured', 'key');
     const face = T.w('figured', 'face');
-    // the window's callout
-    const q = cin.project(bookWorld().add(OFF.facade));
-    const hug = T.w('figured', 'hugging');
-    const a = smooth(seg(t, key + 0.05, key + 0.35)) * (1 - smooth(seg(t, hug - 0.1, hug + 0.2)));
-    if (q.visible && a > 0.01) {
-      const lx = q.x + (P ? -90 : 170);
-      const ly = q.y + (P ? 230 : -120);
-      leader(c, q.x, q.y, lx, ly, a);
-      chip(c, lx + (P ? -8 : 8), ly, V2.facade.goal.label, V2.facade.goal.sub, a, HUD.bone, k, P ? 'right' : 'left');
-    }
     // the attackers' counter as they round the corner
     const go = face + 0.4;
     const ca = smooth(seg(t, go, go + 0.3));
@@ -1243,20 +1212,8 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     receipt(c, cin, V2.back.receipt, smooth(seg(t, file, file + 0.3)), k);
   }
   if (shot === 'clock') {
-    const later = T.w('thirteen', 'later');
     const keysT = T.w('thirteen', 'keys');
     const hij = T.w('thirteen', 'hijacked');
-    const a = smooth(seg(t, later + 0.1, later + 0.4));
-    const cq = cin.project(at(OFF.clock, CLK.counter.x, CLK.counter.y - 0.95, CLK.counter.z));
-    if (cq.visible && a > 0.01) {
-      c.save();
-      c.globalAlpha = a * (1 - smooth(seg(t, keysT - 0.2, keysT)));
-      c.textAlign = 'center';
-      mono(c, Math.max(Math.round(17 * k), HUD_TYPE.fine), 500);
-      c.fillStyle = HUD.bone;
-      c.fillText(V2.clock.under, cq.x, cq.y);
-      c.restore();
-    }
     const kp = cin.project(w.clock.keys.position.clone().add(v3(0.1, -0.5, 0)).add(OFF.clock));
     const ka = smooth(seg(t, keysT + 0.05, keysT + 0.3));
     if (kp.visible && ka > 0.01) {
@@ -1290,9 +1247,6 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     const y = P ? cin.H * 0.2 : 170;
     c.save();
     c.globalAlpha = a;
-    mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);
-    c.fillStyle = HUD.blue;
-    c.fillText(V2.board.title, x, y);
     if (final) {
       const s = 1 + 0.3 * Math.exp(-(t - (t < wiped + RIP_COUNT_LAG ? scenes : slick + 0.1)) / 0.08);
       c.save();

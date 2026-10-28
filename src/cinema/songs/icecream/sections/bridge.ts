@@ -764,16 +764,4 @@ function whyMark(ctx: SectionCtx, t: number) {
     c2.fillText(BRIDGE.why, 0, size * 0.35);
     c2.restore();
   }
-  const b = seg(t, T.knows, T.knows + 0.25);
-  c.save();
-  c.globalAlpha = b;
-  c.textAlign = 'center';
-  mono(c, P ? 20 : 22, 600);
-  const w = c.measureText(BRIDGE.whySub).width + 32;
-  const y = q.y + size * 0.62;
-  c.fillStyle = 'rgba(6,8,12,0.8)';
-  c.fillRect(q.x - w / 2, y - 24, w, 36);
-  c.fillStyle = HUD.bone;
-  c.fillText(BRIDGE.whySub, q.x, y);
-  c.restore();
 }

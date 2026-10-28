@@ -57,8 +57,6 @@ const FIRE_FADE = 1.1;
 const CARD_AT = { x: -1.05, z: 1.75, scale: 0.72 };
 /** S: the fold into the mind runs from "wood" - FOLD_LEAD to "mind" */
 const FOLD_LEAD = 0.15;
-/** M: the label rises under the mind on "mind" + LABEL_LAG */
-const LABEL_LAG = 0.0;
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
@@ -76,8 +74,6 @@ const PULSE_GAP = 0.32;
 /** the skeptic's place (feet); his shield stands planted in the sand beside him (offset), his near hand free */
 const SKEPTIC_AT = new THREE.Vector3(1.9, 0, -1.5);
 const SHIELD_AT = new THREE.Vector3(0.55, 0, 0.25);
-/** lattice label sizes (m: the mind hangs ~360 m out) */
-const LABEL_SIZE = { mind: 5.2, box: BOX_LABEL.size, hands: 5.6 };
 /** the mind's brightness by shot (crisp lines, never a glow-ball): ship glow param and halo amount */
 const MIND_GLOW = { A: 0.35, S: 0.8, M: 0.55, K: 0.5, C: 0.45 };
 const MIND_HALO = { A: 0.4, S: 0.6, M: 0.4, K: 0.35, C: 0.3 };
@@ -126,9 +122,7 @@ interface World {
   st: DiagramStage;
   ship: LatticeShip;
   box: MindBox;
-  mindLabel: LatticeLabel;
   boxLabel: LatticeLabel;
-  handsLabel: LatticeLabel;
   card: THREE.Group;
   front: CodexCard;
   frontTag: CodexCard;
@@ -268,12 +262,8 @@ const section: CinemaSection = {
     ctx.group.add(W.ship.group);
     W.box = new MindBox(cin, mindCentre(1), BOX_PAD.clone().multiplyScalar(MIND_AT.half));
     ctx.group.add(W.box.group);
-    W.mindLabel = new LatticeLabel(cin, BR1.mind, LABEL_SIZE.mind);
-    ctx.group.add(W.mindLabel.group);
-    W.boxLabel = new LatticeLabel(cin, BR1.box, LABEL_SIZE.box);
+    W.boxLabel = new LatticeLabel(cin, BR1.box, BOX_LABEL.size);
     ctx.group.add(W.boxLabel.group);
-    W.handsLabel = new LatticeLabel(cin, BR1.noHands, LABEL_SIZE.hands);
-    ctx.group.add(W.handsLabel.group);
     // ---- the year card: 1 Reed (builder A's glyph) + 1519 on the front, TODAY on the back
     W.cardY = sandY(shore, CARD_AT.x, CARD_AT.z);
     W.card = new THREE.Group();
@@ -282,7 +272,7 @@ const section: CinemaSection = {
     ctx.group.add(W.card);
     W.front = reedCard(cin);
     W.card.add(W.front.root);
-    W.frontTag = tagCard(cin, BR1.yearCard.front, { band: CODEX.white, size: 9, seed: 301, sub: BR1.yearCard.frontSub });
+    W.frontTag = tagCard(cin, BR1.yearCard.front, { band: CODEX.white, size: 9, seed: 301 });
     W.card.add(W.frontTag.root);
     W.back = new CodexCard(cin, {
       box: [-31, 0, 31, 88],
@@ -295,10 +285,6 @@ const section: CinemaSection = {
         pen.ink(frame, 1.5, true);
         pen.ink(rrect(-24, 7, 24, 81, 2), 0.7, true);
         pen.text(BR1.yearCard.back, 0, 46, 15, { font: '800 {S}px "Big Shoulders Display"' });
-        pen.ink([[-17, 40], [17, 40]], 0.7);
-        const sub = BR1.yearCard.backSub.split(' ');
-        pen.text(sub.slice(0, 2).join(' '), 0, 31, 4.6, { font: '800 {S}px "Big Shoulders Display"' });
-        pen.text(sub.slice(2).join(' '), 0, 24.5, 4.6, { font: '800 {S}px "Big Shoulders Display"' });
       },
     });
     W.card.add(W.back.root);
@@ -392,12 +378,9 @@ const section: CinemaSection = {
     W.box.group.visible = bk > 0 && (s === 'K' || s === 'C');
     const camPos = camFor(ctx, s, t, sub.frameT).pos;
     const mc = mindCentre(1);
-    const lab = smooth(seg(t, T.mind + LABEL_LAG, T.mind + LABEL_LAG + 0.5)) * (s === 'M' ? 1 : s === 'K' ? 1 - smooth(seg(t, T.trapped - 0.4, T.trapped)) : 0);
-    W.mindLabel.set({ pos: mc.clone().add(V(0, -MIND_AT.half * 1.08, 0)), show: lab, face: camPos });
-    // the box's labels sit on its top edge (the read-along is below)
+    // the box's label sits on its top edge (the read-along is below)
     const boxTop = mc.clone().add(V(0, MIND_AT.half * BOX_PAD.y * 1.12, MIND_AT.half * BOX_PAD.z));
     W.boxLabel.set({ pos: boxTop, show: smooth(seg(t, T.box, T.box + 0.4)) * (s === 'K' || s === 'C' ? 1 : 0), face: camPos });
-    W.handsLabel.set({ pos: boxTop.clone().add(V(0, LABEL_SIZE.box * 1.7, 0)), show: smooth(seg(t, T.hands, T.hands + 0.35)) * (s === 'K' ? 1 : 0), face: camPos });
     // ---- the skeptic: scoffing, pointing at it, then waving his own hands
     const skY = sandY(W.shore, SKEPTIC_AT.x, SKEPTIC_AT.z);
     // each gesture is a performed move (anticipation, travel, a small overshoot and settle), keyed to its word

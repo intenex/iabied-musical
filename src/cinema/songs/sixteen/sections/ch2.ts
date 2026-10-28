@@ -6,9 +6,8 @@ import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { softFollow, glide, softMax } from './cam.ts';
 import { chorusState, type AlarmBell } from '../../../heroes/sh-chorus.ts';
 import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
-import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts';
 import { CHORUS } from '../look.ts';
-import { CHORUS_KIT, CH2 } from '../copy.ts';
+import { CH2 } from '../copy.ts';
 import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch2Times, type Ch2Times } from './ch2-time.ts';
 import { lineWidth } from './lyric-width.ts';
@@ -32,8 +31,8 @@ import { lineWidth } from './lyric-width.ts';
  *                                      script streaming across in front of it
  *   C3 ALARMS   line 3 → line 4         low across the floor's reflections down the bell aisle: forty bells; their ears
  *                                      turn toward us on "listening"
- *   C4 PASS     line 4 → line 5         beside one bell's card: LISTENS FOR THIS (yesterday's pictogram) while the new
- *                                      script races past (HEARS THIS); the lamp stays green
+ *   C4 PASS     line 4 → line 5         beside one bell's card (yesterday's pictogram) while the new script races past;
+ *                                      the lamp stays green
  *   C5 SOLVE    line 5 → line 6         the critical line from behind, the control room's green window far down the
  *                                      aisle; a crane rises with the pen, higher than in ch1
  *   C6 WONT     line 6 → C6 end         from above the empty Q.E.D. box: the pen stops a hair short, the rule folds
@@ -86,8 +85,6 @@ const C4_CAM = { l: { a: V(0.5, 0.06, -1.2), b: V(0.44, 0.05, -1.1), look: V(-0.
 /** C4: the new script racing down the bell aisle just in front of the ears, above the cards (heights, z offsets toward
  *  the near face, body height); a second wave on "need" */
 const C4_LINES = { y: [2.08, 2.26, 2.44, 2.16, 2.34, 2.52], dz: [0.5, 0.44, 0.54, 0.48, 0.42, 0.52], height: 0.12 };
-/** C4: HEARS THIS points at the stream this far down the aisle from the card (m along −x) and at this height */
-const C4_HEARS = { along: 0.4, y: 2.28 };
 /** the bell aisle's centre (cross aisle 0) */
 const AISLE_Z = -25.2;
 /** the critical line: longer than ch1's (ten zeros), over the task cluster */
@@ -357,29 +354,6 @@ const section: CinemaSection = {
     gradeExposure(cin, {});
     cin.grade.bloom += 0.15 * c.cue.i + 0.1 * c.cue.hook;
     void gradeLog;
-  },
-
-  hud(ctx, t) {
-    const st = ST.get(ctx);
-    if (!st) return;
-    const { W, T } = st;
-    const cin = ctx.cin;
-    const P = cin.portrait;
-    const shot = shotAt(T, t);
-    const c = chorusState(T, t);
-    if (shot === 'C2') {
-      const r = cin.project(W.log.panel.anchor('readout'));
-      drawTag(cin, CH2.interpreted, r.x, r.y + (P ? 170 : 120), { id: 'sixteen/ch2/interpreted', t, tIn: T.language, tx: r.x, ty: r.y + 30, size: P ? 26 : 22 });
-    }
-    if (shot === 'C4') {
-      const card = cin.project(st.bell.anchor('card'));
-      drawTag(cin, CH2.listensFor, card.x - (P ? 40 : 120), card.y - (P ? 260 : 200), { id: 'sixteen/ch2/listens', t, tIn: T.l4 + 0.05, tx: card.x, ty: card.y, size: P ? 28 : 24 });
-      // HEARS THIS: on the stream racing past, a little way down the aisle from the card
-      const cw = st.bell.anchor('card');
-      const q = cin.project(V(cw.x - C4_HEARS.along, C4_HEARS.y, AISLE_Z + C4_LINES.dz[1]));
-      drawTag(cin, CH2.hears, q.x + (P ? 0 : 40), q.y - (P ? 200 : 130), { id: 'sixteen/ch2/hears', t, tIn: T.i4, tx: q.x, ty: q.y, size: P ? 28 : 24 });
-    }
-    if (shot === 'C6' || shot === 'C6b' || shot === 'C7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch2/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 63, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,

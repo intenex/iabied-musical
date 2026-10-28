@@ -2,8 +2,8 @@ import type { Cinema } from '../../../cinema.ts';
 
 /**
  * Film-UI readouts for builder C's sections (v2a, v2b): a phone-legible chip
- * (Martian Mono label on dark, a sub-line in serif italic) and the rung title
- * that names each board. Words come from copy.ts; this only draws.
+ * (Martian Mono label on dark, a sub-line in serif italic). Words come from
+ * copy.ts; this only draws.
  */
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -58,21 +58,3 @@ export function readout(cin: Cinema, x: number, y: number, label: string, value:
   c.restore();
 }
 
-/** the rung's name, top-left (e.g. "RUNG 2 · CHESS") */
-export function rungTitle(cin: Cinema, num: string, name: string, word: string, a: number) {
-  if (a <= 0.01) return;
-  const c = cin.hud;
-  const k = cin.portrait ? 1.3 : 1;
-  c.save();
-  c.globalAlpha = clamp01(a);
-  c.textBaseline = 'alphabetic';
-  c.font = `600 ${Math.round(20 * k)}px "Martian Mono"`;
-  c.fillStyle = 'rgba(236,230,216,0.7)';
-  const x = 64;
-  const y = cin.portrait ? 150 : 108;
-  c.fillText(`${word} ${num}`, x, y);
-  c.font = `900 ${Math.round(54 * k)}px "Big Shoulders Display"`;
-  c.fillStyle = '#F2E6CC';
-  c.fillText(name, x, y + 56 * k);
-  c.restore();
-}

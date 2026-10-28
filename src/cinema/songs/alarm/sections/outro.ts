@@ -17,7 +17,7 @@ import { shotsFor, camAt, type Shot } from './e-cam.ts';
  * Shots (e-cam.ts; the curtain and its bills in e-curtain.ts, e-curtain-art.ts, e-bill.ts):
  *   O0 207.50  "Oh, and Midgley?": from the widest frame the curtain drops over the burning stage; push in
  *   O1 209.55  "He invented Freon, too!": a second spot opens on the cartouche; "The stuff that tore a hole in the
- *              ozone.": the layer tears open over the South Pole on "hole" (THE OZONE HOLE); in to the globe
+ *              ozone.": the layer tears open over the South Pole on "hole"; in to the globe
  *   O2 213.62  "Took the whole world banning it to fix that one.": the notice unrolls over the icebox on "banning"
  *              (BANNED WORLDWIDE · MONTREAL, 1987), the hole begins to close; the IT WORKED. snipe on "one"
  *   O3 216.82  "Imagine that!": the icebox winks; he tips his boater and walks off

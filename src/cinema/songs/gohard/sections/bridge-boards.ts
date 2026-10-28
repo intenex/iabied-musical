@@ -20,10 +20,9 @@ import type { BridgeTimes } from './v3-time.ts';
  * Every board has the same lay-out (start, three scarce tokens, a guard in
  * the way, a narrow gap between two walls, the goal), so on "Grab what's
  * scarce, get round the guard, slip through the gap" one gold winning line
- * draws itself on all three at once, and the three steps light in turn:
- * SCARCE RESOURCES · AROUND THE GUARD · THROUGH THE GAP. On "the same" the
+ * draws itself on all three at once, stage by stage. On "the same" the
  * three lines lift off and lie on top of each other: one shape.
- * Words: copy.ts BRIDGE.boards / BRIDGE.steps.
+ * Words: copy.ts BRIDGE.boards.
  */
 
 // ---------------------------------------------------------------- tuning
@@ -39,8 +38,6 @@ const LIFT_H = 0.3;
 const PROP_S = 1.8;
 /** the winning line's width */
 const LINE_W = 0.045;
-/** the step labels hang this far in front of the camera, in the top of the frame */
-const STEP_D = 5.0;
 
 type Theme = 'market' | 'lab' | 'exam';
 const THEMES: Theme[] = ['market', 'lab', 'exam'];
@@ -68,7 +65,6 @@ export interface BoardSet {
   boards: THREE.Group[];
   lines: Ribbon[];
   tokens: THREE.Group[][];
-  steps: THREE.Group[];
   plates: THREE.Group[];
   ghostLines: Ribbon[];
 }
@@ -199,18 +195,7 @@ function themedBoard(theme: Theme, font: BlockFont, seed: number) {
   return { g, tokens };
 }
 
-/** cut-paper step label (the three verbs across the top) */
-function stepLabel(font: BlockFont, str: string, seed: number) {
-  const g = new THREE.Group();
-  const tp = paperType(font, str, PAL.ink, { size: 0.16, depth: 0.012, seed, tracking: 0.06 });
-  // self-lit (it hangs in front of the camera, outside the stage lights)
-  const card = cutSheet(rectPts(tp.width + 0.2, 0.3, 0, 0.08), 0.012, PAL.gold, { seed: seed + 1, ragAmp: 0.004, emissive: PAL.gold, emissiveIntensity: 0.55 });
-  card.position.z = -0.014;
-  g.add(card, tp.mesh);
-  return g;
-}
-
-export function buildBoards(font: BlockFont, slots: THREE.Group[], parent: THREE.Group, tableH: number): BoardSet {
+export function buildBoards(font: BlockFont, slots: THREE.Group[], tableH: number): BoardSet {
   const boards: THREE.Group[] = [];
   const lines: Ribbon[] = [];
   const tokens: THREE.Group[][] = [];
@@ -242,29 +227,7 @@ export function buildBoards(font: BlockFont, slots: THREE.Group[], parent: THREE
     tb.g.add(pg);
     plates.push(pg);
   });
-  const steps = BRIDGE.steps.map((s, k) => {
-    const g = stepLabel(font, s, 1800 + k * 5);
-    // they hang in front of the camera: drawn over the set, never hidden behind a prop
-    let order = 0;
-    g.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      // the card first, its letters over it
-      m.renderOrder = 20 + k * 4 + order++;
-      const over = (mm: THREE.Material) => {
-        const c = mm.clone();
-        c.depthTest = false;
-        c.depthWrite = false;
-        return c;
-      };
-      // (keep a single material single: an array on a geometry without groups draws nothing)
-      m.material = Array.isArray(m.material) ? m.material.map(over) : over(m.material);
-      m.castShadow = false;
-    });
-    parent.add(g);
-    return g;
-  });
-  return { boards, lines, tokens, steps, plates, ghostLines };
+  return { boards, lines, tokens, plates, ghostLines };
 }
 
 /** when each board flips up (on its game's word) */
@@ -272,7 +235,7 @@ export function flipAt(T: BridgeTimes, i: number) {
   return [T.w.market, T.w.cancer, T.w.test][i] + FLIP_LAG;
 }
 
-export function poseBoards(S: BoardSet, T: BridgeTimes, t: number, slots: THREE.Group[], chess: THREE.Group[], portrait: boolean, camera: THREE.Camera) {
+export function poseBoards(S: BoardSet, T: BridgeTimes, t: number, slots: THREE.Group[], chess: THREE.Group[]) {
   const w = T.w;
   // the line's progress: tokens by "scarce", round the guard by "guard", through the gap by "gap", home by "same"
   const keys = [w.grab - 0.05, w.scarce + 0.1, w.guard2 + 0.12, w.gap + 0.12, w.same2];
@@ -307,25 +270,6 @@ export function poseBoards(S: BoardSet, T: BridgeTimes, t: number, slots: THREE.
     const lu = easeInOutCubic(seg(t, w.same2 - 0.05, w.same2 + 0.3));
     gh.set({ s0: 0, s1: gh.len, alpha: lu > 0.01 ? 0.95 : 0, head: 0, glow: 1.6 + 1.2 * hit(t, w.same2 + 0.3, 0.5) });
     gh.mesh.position.y = 0.006 + LIFT_H * lu;
-  });
-  // the three steps light in turn across the top of the frame (they hang in front of the camera)
-  // (at the focus distance, so they are sharp; sizes scale with STEP_D)
-  const d = STEP_D / 3.2;
-  const k = (portrait ? 0.36 : 0.5) * d;
-  const sx = (portrait ? [0, 0, 0] : [-1.4, 0, 1.4]).map((v) => v * d);
-  const sy = (portrait ? [1.3, 1.1, 0.9] : [0.7, 0.7, 0.7]).map((v) => v * d);
-  const on = [w.scarce, w.guard2, w.gap];
-  camera.updateMatrixWorld();
-  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-  S.steps.forEach((g, j) => {
-    const u = seg(t, on[j] - 0.12, on[j]);
-    g.visible = u > 0;
-    const ov = t > on[j] ? 1 + 0.1 * Math.exp(-(t - on[j]) * 10) * Math.cos((t - on[j]) * 30) : u;
-    g.position.copy(camera.position).addScaledVector(fwd, STEP_D).addScaledVector(right, sx[j]).addScaledVector(up, sy[j] + (1 - u) * 0.25);
-    g.quaternion.copy(camera.quaternion);
-    g.scale.setScalar(Math.max(0.001, ov * k));
   });
   void clamp01;
 }

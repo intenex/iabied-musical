@@ -66,7 +66,7 @@ async function build(ctx: SectionCtx): Promise<StageSet> {
     renderer: cin.renderer,
     game,
     boardYaw: SET.boardYaw,
-    dial: { want: INTRO.dial, companies: { title: OUTRO.dial.title, a: OUTRO.dial.a, b: OUTRO.dial.b } },
+    dial: { want: INTRO.dial, companies: { title: OUTRO.dial.title } },
   });
   await machine.ready;
   machine.group.position.copy(SET.machine);

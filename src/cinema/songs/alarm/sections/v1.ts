@@ -21,15 +21,15 @@ import { ethylInk, ethylDye, stuntPhoto } from './v1-art.ts';
  *   S1  19.95 → "Thomas"        the REEL 1 card (SHARED.newsreel.reels[0])
  *   S2  "Thomas" → "Put"        the lab door, its gilt lettering (A_V1.door: his name, CHEMIST, GENERAL MOTORS);
  *                                it swings open on "Midgley"; he looks up from his bench and holds up the bottle of
- *                                TETRAETHYL LEAD on "notion"; we push through the doorway to him (the 1921 calendar)
- *   S3  "Put" → SLIDE           the pipette: a drop of lead falls into the engine's GASOLINE cup on "lead"; the
+ *                                TETRAETHYL LEAD on "notion"; we push through the doorway to him
+ *   S3  "Put" → SLIDE           the pipette: a drop of lead falls into the engine's fuel cup on "lead"; the
  *                                knocking engine (juddering, coughing) settles into a purr (v1-lab.ts › engine)
  *   S4  SLIDE → "poison"−      the ETHYL lantern slide (D's press): THE KNOCK-OUT FUEL!, and its honest small print
  *                                (cars ran fine without it; the other fixes just cost a little more)
  *   S5  → TOLL                  THE GAUGE, lead face (B's), on the lab wall: the red needle swings to POISON on
  *                                "poison" (the black hand rises with it), a gloved hand turns ALARM and the black
  *                                hand settles on NOT PROVEN on "proven"
- *   S5b TOLL → BASIN            the toll card (A_V1.toll: what it cost), over "see? So he washed his hands"
+ *   S5b TOLL → BASIN            the toll card (A_V1.toll: what lead in the air cost), over "see? So he washed his hands"
  *   S6  BASIN → SAFE            the stunt: he rubs his hands in the basin of TETRAETHYL LEAD, all smiles; the press
  *                                photographers' flash pans fire on "press" (white flash, a curl of smoke)
  *   S6b SAFE → PAGE             the gauge again: the black hand swings to SAFE AS CAN BE on "safe"; red stays on POISON
@@ -217,7 +217,7 @@ const section: CinemaSection = {
   prepare(ctx, t) {
     const s = shotAt(t).id;
     if (s === 'reel') reel.set(ctx.cin, { style: 'reel', reel: 0, id: 'alarm/v1/reel1' });
-    if (s === 'toll') toll.set(ctx.cin, { style: 'fact', kicker: A_V1.toll.kicker, text: A_V1.toll.text, reserve: TOLL_RESERVE, id: 'alarm/v1/toll' });
+    if (s === 'toll') toll.set(ctx.cin, { style: 'fact', text: A_V1.toll, reserve: TOLL_RESERVE, id: 'alarm/v1/toll' });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {

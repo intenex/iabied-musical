@@ -598,7 +598,7 @@ const section: CinemaSection = {
       const thr = smooth(seg(t, T.nah + KNIGHT_AFTER + 0.05, T.nah + KNIGHT_AFTER + 0.35)) * (1 - smooth(seg(t, T.watch, T.watch + 0.12)));
       if (thr > 0.01) tag(cin, s.x, s.y - 20, s.x - (P ? 120 : 200), s.y - (P ? 210 : 170), INTRO.threat.label, '', thr, 'red', P ? 1.1 : 1);
       const sv = smooth(seg(t, T.watch + SNAP_AT + 0.09 + SNAP_CARRY + 0.05, T.watch + SNAP_AT + 0.09 + SNAP_CARRY + 0.35)) * (1 - smooth(seg(t, T.end - 0.3, T.end)));
-      if (sv > 0.01) tag(cin, s.x, s.y - 20, s.x - (P ? 60 : 120), s.y - (P ? 260 : 220), INTRO.threat.save, INTRO.threat.saveSub, sv, 'blue', P ? 1.1 : 1);
+      if (sv > 0.01) tag(cin, s.x, s.y - 20, s.x - (P ? 60 : 120), s.y - (P ? 260 : 220), INTRO.threat.save, '', sv, 'blue', P ? 1.1 : 1);
       const hd = cin.project(W.student.headWorld());
       const sa = smooth(seg(t, T.nah - 0.1, T.nah + 0.3)) * (1 - smooth(seg(t, T.watch - 0.15, T.watch + 0.1)));
       if (hd.visible && sa > 0.01) tag(cin, hd.x, hd.y, hd.x + (P ? 60 : 150), hd.y + (P ? -120 : -40), INTRO.who.student.label, INTRO.who.student.sub, sa, 'cream', P ? 1.1 : 1);

@@ -5,11 +5,11 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
 import { CnWorld, CnSky, groundY, NIGHT_GRADE } from '../../../heroes/cn-world.ts';
 import { Bird, profileShot, type BirdPose } from '../../../heroes/cn-birds.ts';
-import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
+import { Nest } from '../../../heroes/cn-nest.ts';
 import { MindInstrument, MindTrail, compassReady, moonEnv } from '../../../heroes/cn-compass.ts';
 import { Field, FIELD, FLOCK, fieldToWorld } from './v1-field.ts';
 import { AlienWorld } from './v2-aliens.ts';
-import { v2Chip, EDGE } from './v2-hud.ts';
+import { v2Chip } from './v2-hud.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { V2 } from '../copy.ts';
 import { CN } from '../palette.ts';
@@ -425,18 +425,6 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const s = shotAt(t);
     const k = P ? 1.3 : 1.05;
-    const top = P ? 230 : 150;
-    if (s === 'B') {
-      const a = smooth(seg(t, T.never, T.never + 0.4));
-      drawNote(c, EDGE, top, V2.minds.note, { a, k, write: smooth(seg(t, T.never, T.never + 0.8)) });
-      drawNote(c, EDGE, top + 40 * k, V2.minds.sub, { a: a * smooth(seg(t, T.cared, T.cared + 0.3)), k, write: smooth(seg(t, T.cared, T.cared + 0.6)), color: 'rgba(201,214,238,0.9)' });
-    }
-    if (s === 'C') {
-      const a1 = smooth(seg(t, T.counted, T.counted + 0.35));
-      drawNote(c, EDGE, top, V2.built.none, { a: a1, k, write: smooth(seg(t, T.counted, T.counted + 0.7)) });
-      const a2 = smooth(seg(t, T.built, T.built + 0.35));
-      drawNote(c, EDGE, top + 40 * k, V2.built.own, { a: a2, k, write: smooth(seg(t, T.built, T.built + 0.9)), color: 'rgba(201,214,238,0.9)' });
-    }
     if (s === 'D' || s === 'E') {
       // the question (at the nest's spot), then the instant answer over the 2 × 2 square it makes
       const spot = cin.project(AL(MIND_AT).add(NEST_SPOT.clone().multiplyScalar(MIND_SCALE)));
@@ -464,13 +452,7 @@ const section: CinemaSection = {
       }
     }
     if (s === 'E') {
-      // the needle's readout, and the verdict: KNOWS ✓ · CARES ✗
-      const nd = cin.project(W.mind.anchor('dial'));
-      const ra = smooth(seg(t, T.not, T.not + 0.4));
-      const rx = P ? EDGE : Math.min(cin.W - EDGE - 300 * k, nd.x + 420);
-      const ry = P ? 470 : nd.y - 140;
-      drawNote(c, rx, ry, V2.needle.label, { a: ra, k, color: 'rgba(201,214,238,0.9)' });
-      drawNote(c, rx, ry + 40 * k, V2.needle.value, { a: ra, k: k * 1.2, write: ra });
+      // the verdict: KNOWS ✓ · CARES ✗
       const ka = smooth(seg(t, T.knowing, T.knowing + 0.25));
       const ca = smooth(seg(t, T.caring, T.caring + 0.25));
       const vx = P ? cin.W / 2 : cin.W / 2;

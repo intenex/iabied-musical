@@ -10,8 +10,7 @@ import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
 import { Theatre, PAINT } from '../../../heroes/hc-theatre.ts';
 import { Cabinet } from '../../../heroes/hc-cabinet.ts';
 import { VOICES } from '../look.ts';
-import { CABINET, CHORUS, FINAL, PATTER, V2, V3, V4 } from '../copy.ts';
-import { HC } from '../palette.ts';
+import { CHORUS, FINAL, PATTER, V2, V3, V4 } from '../copy.ts';
 import { finalTimes, type FinalTimes, FINAL_LINE } from './final-time.ts';
 import { lineTalk, merge, type Talk } from './speech.ts';
 import { dameAct } from './dame-act.ts';
@@ -33,7 +32,7 @@ import { PLACE } from './v4-set.ts';
  *   B  → 146.9                the empty HUMANITY plinth in close-up as the last letters settle around
  *                             it; the button chord flashes the cabinet; its light sinks toward the
  *                             coda's dark                                 "We would not be its favorite things!"
- * Words: copy.ts FINAL (+ the film's hopes from V2–V4, PATTER, CHORUS; CABINET.empty). Word times:
+ * Words: copy.ts FINAL (+ the film's hopes from V2–V4, PATTER, CHORUS). Word times:
  * final-time.ts. Edit map: ../EDIT.md (FINAL + CODA).
  */
 
@@ -359,40 +358,8 @@ const section: CinemaSection = {
 
   shutter: (ctx, t) => (shotAt(t) === 'A' ? 0.45 : 0.5),
 
-  hud(ctx, t) {
-    const cin = ctx.cin;
-    const c = cin.hud;
-    const P = cin.portrait;
-    drawSlate(cin, 0.75);
-    // B: a hairline note at the empty plinth (the label, large enough for a phone)
-    if (shotAt(t) !== 'B') return;
-    const a = smooth(seg(t, T.not2, T.not2 + 0.4)) * (1 - smooth(seg(t, buttonAt() + 0.5, buttonAt() + 1.1)));
-    if (a < 0.01) return;
-    const p = cin.project(W.cab.emptyWorld().clone().add(V(0, 0.02, 0)));
-    if (!p.visible) return;
-    const k = P ? 1.5 : 1.2;
-    const str = FINAL.note(CABINET.empty.name, CABINET.empty.note);
-    c.save();
-    c.globalAlpha = a;
-    c.font = `500 ${Math.round(22 * k)}px "Martian Mono"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${3 * k}px`;
-    const tw = c.measureText(str).width;
-    // above the empty plinth, where something would stand
-    const lx = Math.min(cin.W - 64 - tw, Math.max(64, p.x - tw / 2));
-    const ly = Math.max(64 + 30 * k, p.y - (P ? 200 : 170) * k);
-    c.strokeStyle = 'rgba(236,230,216,0.55)';
-    c.lineWidth = 1.5;
-    c.setLineDash([6, 6]);
-    c.beginPath();
-    c.moveTo(p.x, p.y - 8);
-    c.lineTo(p.x, ly + 14 * k);
-    c.stroke();
-    c.setLineDash([]);
-    c.fillStyle = 'rgba(5,7,11,0.6)';
-    c.fillRect(lx - 14 * k, ly - 24 * k, tw + 28 * k, 36 * k);
-    c.fillStyle = HC.paper;
-    c.fillText(str, lx, ly);
-    c.restore();
+  hud(ctx) {
+    drawSlate(ctx.cin, 0.75);
   },
 
   lyrics(ctx, t): LyricLook {

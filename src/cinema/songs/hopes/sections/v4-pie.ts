@@ -150,7 +150,6 @@ function drawPie(c: CanvasRenderingContext2D, kind: Kind) {
   // the sliver's caption beside the loupe
   inkText(c, words.slice, 280, 790, { font: font('display', 900, 84), color: HC.stamp, align: 'center', track: 3 });
   inkText(c, words.pct, 280, 885, { font: font('display', 900, 104), color: HC.stamp, align: 'center' });
-  inkText(c, words.rest, cw / 2, 975, { font: font('serifItalic', 500, 32), color: HC.ink, align: 'center', maxW: cw - 120 });
   // the equation, big enough to read on a phone in the insert: split before " of "
   c.fillStyle = HC.ink;
   c.fillRect(70, 1005, cw - 140, 3);

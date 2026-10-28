@@ -116,7 +116,7 @@ const section: CinemaSection = {
     radio = new Radio(ctx.cin);
     g.add(town.group, wed.group, desk.group, studio.group, radio.group);
     inset = new QuartetInset(ctx.cin, g, { mode: 'film', corner: 'bl', size: INSET.size });
-    await Promise.all([wed.ready, desk.ready, studio.ready, radio.ready, inset.ready]);
+    await Promise.all([wed.ready, desk.ready, radio.ready, inset.ready]);
     inset.quartet.asides(ctx.clock.linesIn('v3').filter((l) => l.voice === 'backing'));
     desk.setTimeline({ start: T.who - 0.2, pinAt: T.radiation });
     radio.setTimeline({ start: T.but4, ten: T.ten, more: T.more, said: T.said, down: T.down, downEnd: T.down + 0.3 });
@@ -137,7 +137,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     if (s.id === 'reel3') card.set(ctx.cin, { style: 'reel', reel: 2, id: 'alarm/v3/reel3' });
     else if (s.id === 'reel4') card.set(ctx.cin, { style: 'reel', reel: 3, id: 'alarm/v3/reel4' });
-    else if (s.id === 'said') card.set(ctx.cin, { style: 'dialogue', kicker: D_V3.said.kicker, text: D_V3.said.text, sub: D_V3.said.sub, id: 'alarm/v3/said' });
+    else if (s.id === 'said') card.set(ctx.cin, { style: 'dialogue', text: D_V3.said.text, sub: D_V3.said.sub, id: 'alarm/v3/said' });
     else if (s.id === 'respect') card.set(ctx.cin, RESPECT_CARD);
   },
 

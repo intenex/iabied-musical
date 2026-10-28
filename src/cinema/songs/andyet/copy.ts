@@ -67,63 +67,21 @@ export const TABLE = {
 export const INTRO = {
   /** shot 1–2, top left as the first candle catches until the masks light · src: Ch. 1, "though of course nothing like this ever happened, it being just a parable" */
   slate: { top: 'A FABLE', sub: 'nothing like this ever happened' },
-  /** shot 2, a small tag under each mask as it lights on "gods" (who backs whom; the plates on the table say the creature) · src: Ch. 1, the tiger-, redwood-, scorpion-, whale-, bacteria- and smallpox-gods */
-  gods: {
-    tiger: 'THE TIGER-GOD',
-    redwood: 'THE REDWOOD-GOD',
-    scorpion: 'THE SCORPION-GOD',
-    whale: 'THE WHALE-GOD',
-    bacteria: 'THE BACTERIA-GOD',
-    smallpox: 'THE SMALLPOX-GOD',
-  },
-  /** shot 3 ("Me? I backed the apes"), the callout on the ape-god's hand · src: Ch. 1, "an obscure ape-god" (also called the hominid-god) */
-  apeGod: { label: 'THE APE-GOD', sub: 'backs the apes' },
-  /** shot 4 ("a few more moves"), the readout as the piece slides one square · src: storyboard, the spiral track (log-spaced years) */
-  move: { label: 'MOVE 1', sub: (from: string, to: string) => `${from} → ${to} YEARS AGO` },
-  /** shot 6 (the confused silence, 21.5–35.6), the readout while the gods peer at the board · src: Ch. 1, "a confused silence, as many gods looked over the gameboard trying to see what they had missed" */
-  silence: { label: 'THE GODS PEER AT THE BOARD', sub: 'no claws · no armor · no poison' },
+  /** shot 3 ("Me? I backed the apes"), the callout on the ape-god's hand: who "Me" is · src: Ch. 1, "an obscure ape-god" (also called the hominid-god) */
+  apeGod: 'THE APE-GOD',
   /** shot 6's end, the title, small, top left, from the last downbeat */
   title: 'No. 02 · AND YET',
-};
-
-// ===== OUTRO (builder A)
-/**
- * OUTRO · "Said the AI" (sections/outro.ts), 173.85–209.81. HUD words (live).
- * The end card's words are SHARED.endCard.
- */
-export const OUTRO = {
-  /** shot 2 ("a few more moves"), the readout as the AI piece slides off NOW onto the bright spiral (mirror of INTRO.move); no years on this track · src: storyboard; brief "No date or countdown for superintelligence" */
-  move: { label: 'MOVE 1', sub: 'NOW → onto a track the old board never had' },
-  /** shot 4 (the choir, 184–207), the readout while the human masks peer at the board (mirror of INTRO.silence); the objections are the final chorus's · src: Ch. 1 parable, the confused silence; final chorus lyrics */
-  silence: { label: 'WE PEER AT THE BOARD', sub: 'just a chatbot · can’t draw hands · decades away' },
-  /** shot 6 ("(Said the AI)"), the callout on the AI's nameplate as it lights */
-  plate: { label: 'THE NEW PLAYER', sub: 'said the AI' },
 };
 
 // ===== V1 (builder B)
 /**
  * VERSE 1 · 35.60–56.86 · "Every god has a weapon" (sections/v1.ts and its
  * v1-* helpers). One line a bar: each god's mask lights, its piece shows its
- * weapon, a brass tag on its base names it, and the tally (top left) adds a
- * row. Then the gods inspect the tiny ape piece and find nothing.
+ * weapon and a brass tag on its base names it. Then the gods inspect the tiny
+ * ape piece and find nothing.
  * src: "ch1" = ref/book/chapters/01-humanitys-special-power.md (the opening parable).
  */
 export const V1 = {
-  /** the players tally, HUD top left: a row lands as each god's line is sung (~35.9–54 s); the ape row on "apes" (~47.3 s) */
-  tally: {
-    title: 'THE PLAYERS',
-    sub: 'WEAPON BUILT IN',
-    /** [god, weapon]; src: ch1's tiger-, redwood-, scorpion-, whale-, bacteria- and smallpox-gods */
-    rows: {
-      tiger: ['TIGER', 'CLAWS'],
-      redwood: ['REDWOOD', 'HEIGHT'],
-      scorpion: ['SCORPION', 'POISON'],
-      whale: ['WHALE', 'BIGGEST BRAIN'],
-      bacteria: ['BACTERIA', 'TIME'],
-      smallpox: ['SMALLPOX', 'INFECTION'],
-      ape: ['APE', 'NONE'],
-    } as Record<string, [string, string]>,
-  },
   /** SETUP: the engraved brass tag on each piece's base (on screen whenever the piece is close) */
   tags: { tiger: 'CLAWS', redwood: 'HEIGHT', scorpion: 'POISON', whale: 'BRAIN', bacteria: 'TIME', smallpox: 'INFECTION', ape: 'NOTHING' } as Record<string, string>,
   /** shot C, the whale (41.3–43.8): the pickup-truck gag and the honest correction */
@@ -135,14 +93,10 @@ export const V1 = {
   },
   /** shot D, the bacteria (43.8–46.4): HUD readout as the colony creeps across the board · src: ch1 "Some of us have been playing this game for billions of years"; the oldest fossil microbes are ≈ 3.5 billion years old (outside the book, certain) */
   bacteria: { since: 'PLAYING FOR 3.5 BILLION YEARS' },
-  /** shot E, the inspection (46.4–48.9): the checklist beside the lens; each ✗ lands on its word · src: ch1 "no armor, no claws, no poison" (the scorpion-god's objection) */
-  checklist: { title: 'INSPECTING: THE APES', rows: ['ARMOR', 'FANGS', 'STING'], mark: '✗' },
   /** shot F, the inventory card (48.9–51.5): C's ObjectionCard; rows land on "little", "got", "any", "things" (the bridge's mirror card reuses these rows) */
   inventory: { title: 'THE APES', rows: ['SIZE|SMALL', 'CLAWS|0', 'SHELL|0', 'POISON|0'], foot: 'INVENTORY' },
   /** shot G, the smallpox laugh (51.5–54.2): the footnote under the virion · src: ch1 endnote 1 (the smallpox-god is artistic license; smallpox is only a few thousand years old) */
-  smallpox: { star: '*', footnote: '* artistic license: smallpox is only a few thousand years old' },
-  /** shot H, "For now… the brain behind their eyes" (54.2–56.9): the callout on the lit brain, from "brain" (~55.7 s) */
-  brain: { tag: 'THE BRAIN', sub: 'THE ONLY WEAPON IT HAS' },
+  smallpox: { footnote: '* artistic license: smallpox is only a few thousand years old' },
 };
 
 // ===== PRE (builder B)
@@ -155,17 +109,6 @@ export const V1 = {
  * SETUP: card art is drawn at load (reload to see edits).
  */
 export const PRE = {
-  /** HUD top left, from the first slap (~57.0 s): a quiet count of the objections */
-  /** HUD top left: a row per god as its card lands (~57.0, 59.6, 62.2, 65.6 s); its status turns to SEALED on its "(Said the …-god)" */
-  hud: {
-    title: 'THE OBJECTIONS',
-    sub: 'SIGNED IN WAX',
-    gods: { tiger: 'TIGER-GOD', scorpion: 'SCORPION-GOD', redwood: 'REDWOOD-GOD', bacteria: 'BACTERIA-GOD' } as Record<string, string>,
-    objects: 'OBJECTS',
-    sealed: 'SEALED',
-  },
-  /** P3, "three hundred feet" (~63.4–64.3 s): the ruler chip up the towering redwood · src: the lyric (coast redwoods do pass 300 ft; the tallest ≈ 380 ft, outside the book) */
-  redwood: { ruler: '300 FT' },
   /** in slap order; front = the taunt, back = the answer the chorus flips to (storyboard "OBJECTION CARD") */
   cards: {
     tiger: {
@@ -218,8 +161,6 @@ export const V2 = {
     steps: ['CUT STICKS', 'STACK ACROSS', 'PACK WITH MUD'],
     /** stamped on the tape on "trade" · src: storyboard VERSE 2 */
     stamp: ['INSTRUCTIONS:', 'BUILT IN'],
-    /** HUD chip on the helix */
-    genes: 'GENES',
   },
   /** shot 3, the human (95.28–97.85): "Human sees the dam, figures out how it's done" */
   human: {
@@ -230,10 +171,7 @@ export const V2 = {
   },
   /** shot 4, the works (97.85–100.40): "Now we're damming up the rivers, now we're catching the sun" · src: ch1 "Now we dam rivers, like beavers… We build power plants and space-rockets that no other species builds at all." */
   works: {
-    dam: 'HYDRO DAM',
-    plant: 'POWER PLANT',
-    solar: 'SOLAR TOWER',
-    /** the line under the callouts */
+    /** the line over the works, from "sun" */
     caption: 'NO OTHER SPECIES BUILDS THESE',
   },
   /** shot 5, the tiles (100.40–102.80): "Two moves, that's the game: predict and steer" · src: ch1 "intelligence is about two fundamental types of work: the work of predicting the world, and the work of steering it" */
@@ -251,24 +189,12 @@ export const V2 = {
     streets: { blvd: 'AIRPORT BLVD', second: 'SECOND ST', airport: 'AIRPORT' },
     /** in the car's thought bubble, shot 6 (SETUP) · src: ch1 "you anticipate a light turning yellow" */
     bubble: 'PREDICTION',
-    /** HUD chip when the real light turns yellow on "appear" · src: ch1 "Success at prediction is straightforwardly measurable" */
-    check: '✓ SCORED AGAINST REALITY',
-    checkSub: 'GUESS: YELLOW · LIGHT: YELLOW',
-    /** HUD, shot 7 (the fan of routes) · src: ch1 steering "finds a pattern of street-turns such that you wind up at the airport" */
-    tried: (n: number) => `${n} ROUTES TRIED`,
-    deadEnd: 'DEAD END',
-    found: 'ONE GETS THERE',
   },
   /** shot 8, the hand on the wheel (107.12–110.42) · src: ch1 "finds the right nerve signals to contract your muscles such that you pull on the steering wheel" */
   hand: {
     /** HUD chip on the forearm as the nerves light ("nerve") */
     nerve: 'NERVE SIGNALS',
     nerveSub: 'ONE PATTERN TURNS THE WHEEL',
-    /** HUD counter while the ghosts twitch · src: ch1 "The vast majority of possible nerve-firing patterns would result in wild twitches and jerks" */
-    wrong: 'WRONG PATTERNS',
-    /** stamped on "right one" · src: ch1 "selecting one-in-a-zillion patterns of nerve impulses" */
-    right: '1 IN A ZILLION',
-    rightSub: 'THE ONE THAT TURNS THE WHEEL',
   },
   /** shot 9, the whole board (110.42–113.20): "THAT'S THE SPECIAL POWER!" · src: ch1 "A human brain can learn to navigate wider-ranging paths through a larger cross-section of reality than any other animal. That is our special power." */
   power: {
@@ -302,8 +228,7 @@ export const V2 = {
  * (ref/book/chapters/01-humanitys-special-power.md; brief = docs/book/02-and-yet.md).
  */
 export const BRIDGE = {
-  /** S1 · 126.0–128.6 · the HUD tag on the new player, and the brass tag on its piece's base */
-  player: { label: 'NEW PLAYER', value: 'A MIND MADE OF LIGHT · GROWN, NOT BUILT' },
+  /** S1 · 126.0–128.6 · the brass tag on the AI piece's base */
   pieceTag: 'AI',
   /** S2 · 128.6–133.6 · the gods' inventory card, now over the AI piece (rows are "LABEL|VALUE") */
   card: {
@@ -336,37 +261,25 @@ export const BRIDGE = {
   },
   /** S6 · 141.9–144.0 · statues: one word per its hour */
   statues: {
-    // what the frozen human is saying; only the first word gets out (one letter at a time)
-    bubble: 'Hello there,',
+    // what the frozen human is saying; only the first word gets out (one letter at a time, while the AI's clock turns an hour)
     // src: Ch. 1 "humans would appear little more than statues ... speak about one word per hour"; endnote 2
-    rate: '1 WORD / HOUR',
-    clock: 'ITS CLOCK',
-    sub: 'AT 10,000× SPEED',
+    bubble: 'Hello there,',
   },
   /** S7 · 144.0–146.4 · Einstein, copied */
   einstein: {
-    plinth: 'EINSTEIN',
-    // src: Ch. 1 "genius could be replicated on demand"
-    caption: 'GENIUS · COPIED ON DEMAND',
-    count: (n: number) => `COPIES ${n.toLocaleString('en-US')}`,
-    // src: Ch. 1 "Albert Einstein's genius died with him"
+    // top left, from "never" · src: Ch. 1 "Albert Einstein's genius died with him"
     note: "EINSTEIN'S OWN GENIUS DIED WITH HIM",
   },
-  /** S8 · 146.4–149.1 · memory, self-edit, the mold */
+  /** S8 · 146.4–147.2 · memory (SETUP: 3D type over the racks) */
   memory: {
-    brain: '1 HUMAN BRAIN',
     // src: Ch. 1 "a datacenter ... over a thousand times more storage than a human brain"
     vault: "1,000× A BRAIN'S STORAGE",
-    // src: Ch. 1 "Self-experimentation and self-rewriting capabilities"
-    edit: 'REWRITING ITSELF',
-    editValue: 'OLD WIRING OUT · NEW DESIGN IN',
-    mold: 'THE HUMAN MOLD',
-    moldValue: 'THE LIMITS A BRAIN IS BORN WITH',
   },
   /** S9–S10 · 149.2–154.0 · the six-finger hand (src: Ch. 1, 2021 generative art) */
   hands: {
     sign: ["ILLUSTRATORS'", 'JOBS ARE SAFE'],
     year: 'AI ART · 2021',
+    /** the callout on the redrawn hand (S10) */
     fingers: (n: number) => `${n} FINGERS`,
     now: 'AI ART · NOW',
   },
@@ -485,18 +398,6 @@ export const CHORUS = {
     faster: 'EACH STEP FASTER',
     moonYear: '1969',
   },
-  /**
-   * ch1 77.8–80.2 · the Saturn V beside the redwood. src: ch1 (the redwood-god:
-   * "your species needs to evolve metabolisms that purify rocket fuel");
-   * Saturn V height 111 m (outside the book, certain); a coast redwood's 300 ft ≈ 91 m (the lyric).
-   */
-  rocket: { redwood: { label: 'REDWOOD', value: '91 m · 300 FT' }, saturn: { label: 'SATURN V', value: '111 m · BUILT, NOT GROWN' } },
-  /** ch1 80.1 · the ape piece lands on NOW */
-  now: { label: 'NOW', sub: '2,000,000 YEARS IN A FEW MOVES' },
-  /** ch3 154.0–156.8 · the seat swap: who sits where (HUD callouts) */
-  seats: { player: { label: 'THE NEW PLAYER', sub: 'AI' }, us: { label: 'US', sub: 'NOW IN THE GODS\' SEATS' } },
   /** ch3 163.0–165.3 · the source of the shrinking forecasts, small, top right of the push-in · src: ch12 */
   forecastSrc: 'SOURCE: IF ANYONE BUILDS IT, EVERYONE DIES · CH. 12',
-  /** ch3 164.5–173.8 · the held AND YET: the readout as the blue stamp descends */
-  last: { label: 'AND YET', sub: 'SAID THE NEW PLAYER' },
 };

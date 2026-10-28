@@ -329,7 +329,7 @@ const section: CinemaSection = {
     B.hang('numL', String(steps[0]), T.zero + E_CHORUS3.watchedLag);
     B.drop('cap', E_CHORUS3.nationsCap, T.mean);
     B.drop('cap', SHARED.notThese.instead, T.release);
-    B.drop('cap', E_CHORUS3.breatheCap, T.breathe);
+    B.clear('cap', T.breathe);
   },
   update(ctx, sub: SubFrame) {
     const { cin } = ctx;

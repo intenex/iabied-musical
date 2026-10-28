@@ -144,9 +144,4 @@ export class Magnifier {
       this.lensMat.emissiveMap = v;
     }
   }
-  /** world centre of the lens */
-  lensWorld(out = new THREE.Vector3()) {
-    this.group.updateWorldMatrix(true, false);
-    return this.group.getWorldPosition(out);
-  }
 }

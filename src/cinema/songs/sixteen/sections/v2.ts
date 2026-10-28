@@ -495,15 +495,9 @@ const section: CinemaSection = {
     const inHall = shot === 'A1' || shot === 'A2' || shot === 'E1';
     // portrait: the run readout sits at the top centre, so captions drop below it
     const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;
-    if (shot === 'A1') {
-      caption(cin, V2.hour.caption, { id: 'sixteen/v2/cap-hour', y: capY, a: seg(t, T.t0 + 0.6, T.t0 + 1.0), frame: 15, ...(P ? {} : HALL_CAP) });
-      // for viewers landing here: the lines of light are Sable's thinking
-      const lp = cin.project(V(-0.6, 2.2, -16));
-      if (lp.visible) tag(cin, V2.hour.stream, lp.x - (P ? 0 : 260), lp.y + (P ? 260 : 190), { id: 'sixteen/v2/tag-stream-a1', a: seg(t, T.t0 + 1.6, T.t0 + 2.0), tx: lp.x, ty: lp.y, align: P ? 'center' : 'right' });
-    }
+    if (shot === 'A1') caption(cin, V2.hour.caption, { id: 'sixteen/v2/cap-hour', y: capY, a: seg(t, T.t0 + 0.6, T.t0 + 1.0), frame: 15, ...(P ? {} : HALL_CAP) });
     if (shot === 'A2') caption(cin, V2.hour.caption2, { id: 'sixteen/v2/cap-hour2', y: capY, a: seg(t, T.db[2] + 0.3, T.db[2] + 0.7), frame: 15, ...(P ? {} : HALL_CAP) });
     if (shot === 'B') caption(cin, V2.guard.caption, { id: 'sixteen/v2/cap-guard', y: capY, a: seg(t, T.guard, T.guard + 0.3), frame: 16 });
-    if (shot === 'C') caption(cin, V2.poster.caption, { id: 'sixteen/v2/cap-poster', y: P ? 0.1 : 0.1, a: seg(t, T.yesterday + 0.1, T.yesterday + 0.4), frame: 17 });
     if (shot === 'D') {
       const old = 1 - seg(t, T.language - 0.1, T.language + 0.2);
       const nu = seg(t, T.language + 0.25, T.language + 0.55);
@@ -527,16 +521,6 @@ const section: CinemaSection = {
       caption(cin, V2.chains.caption, { id: 'sixteen/v2/cap-chains', y: capY, a: seg(t, T.chains, T.chains + 0.3), frame: 21 });
       const cp = cin.project(S.cables.cuffWorld(1));
       if (cp.visible) tag(cin, V2.chains.tag, cp.x + (P ? 0 : 60), cp.y + (P ? 260 : 190), { id: 'sixteen/v2/tag-chain', a: seg(t, T.half2, T.half2 + 0.25), tx: cp.x, ty: cp.y + 12, align: P ? 'center' : 'left' });
-      // each hero cuff says what it did, as it does it
-      for (const i of [0, 1, 2]) {
-        const st = S.cables.cuffState(i, t);
-        const at = i === 1 ? T.hold + 0.1 : (i === 0 ? T.chains : T.hold) + 0.2;
-        const q = cin.project(S.cables.cuffWorld(i));
-        const onScreen = q.visible && q.x > 80 && q.x < cin.W - 80 && q.y > 160 && q.y < cin.H - 120;
-        if (!onScreen || t < at) continue;
-        const word = st === 'held' ? V2.chains.holds : V2.chains.slipped;
-        tag(cin, word, q.x, q.y - (P ? 110 : 80), { id: `sixteen/v2/tag-cuff-${i}`, a: seg(t, at, at + 0.2), size: P ? 22 : 19, color: st === 'held' ? '#C9D2DC' : '#E9DDFF' });
-      }
     }
     if (inHall) readout(cin, { hms: runClock(ctx.clock, t), pct: interpreted(ctx.clock, t), a: 1, label: V2.readout.interpreted, flash: hit(t, T.language, 0.5) });
   },

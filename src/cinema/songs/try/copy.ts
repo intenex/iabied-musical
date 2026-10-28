@@ -45,7 +45,7 @@ export const SHARED = {
     viking: { name: 'VIKING 1 LANDER', year: '1976', cost: '$610M (1975 $)', cause: 'A BATTERY UPDATE OVERWROTE THE ANTENNA’S POINTING' },
   },
   /** the buffer overflow (src: book Ch. 10, COMPUTER SECURITY; 2^64 is the brief's checked arithmetic) */
-  overflow: { slots: 256, typed: 280, spill: 24, hijack: 8, odds: '18,446,744,073,709,551,616' },
+  overflow: { slots: 256, typed: 280, hijack: 8, odds: '18,446,744,073,709,551,616' },
   /** the book's example rules for an AI (paraphrased; src: book Ch. 10) */
   rules: ["DON'T GET SMARTER YET", "DON'T THINK FASTER YET", 'WAIT FOR HUMAN APPROVAL', 'NOTHING WEIRD'],
   /** the shouted break, one word per beat (src: book Ch. 10, the last line, in capitals) */
@@ -111,8 +111,6 @@ export const V1 = {
     caption: 'NO ONE WAS KILLED · ENGINEERS LEARNED FROM IT',
     /** inked beside it, over the pen's redrawn deck */
     redraw: 'STIFFER DECK',
-    /** the typed slip under the clipping */
-    slip: 'BRIDGES GET SAFE BY FALLING DOWN FIRST, AND BEING REBUILT BETTER.',
   },
   /** "Every plane…": a cyanotype patent drawing of a hilltop jumper's glider (1896) */
   glider: {
@@ -124,7 +122,6 @@ export const V1 = {
     retry: 'WING, TRY 2',
     /** inked under the sketched first powered flight */
     wright: 'BUILT ON THEIR NOTES · 1903',
-    slip: 'EARLY FLIERS CRASHED, ALONE. THE NEXT ONES READ THEIR NOTES.',
   },
   /** "That's how we learn…": the stamped loop, filling a book */
   loop: { break: 'BREAK', fix: 'FIX', try: 'TRY', book: 'LESSONS' },
@@ -138,10 +135,8 @@ export const V1 = {
 
 /** PRE · 23.3–35.7 (sections/pre.ts). SETUP. */
 export const PRE = {
-  /** "Before…": a datacenter rack drawn in pen, a small blue glow inside */
-  before: { label: 'WEAK · CONTAINED · FIXABLE', rack: 'AI (IN A DATACENTER)' },
-  /** "After…": the same glow, vast */
-  after: { label: "SMARTER THAN US · CAN'T BE CORRECTED" },
+  /** "Before…": a datacenter rack drawn in pen, a small blue glow inside; the pen's label under it */
+  before: { rack: 'AI (IN A DATACENTER)' },
   /** "Every safety test…": checklists stack up on the left, every box ticked */
   checklist: {
     title: (n: number) => `SAFETY TEST No. ${n}`,
@@ -185,10 +180,7 @@ export const CHORUS_KIT = {
 export const CH1 = {
   /** S3 TAPE (on "No second shot … no rewind!"): the typed caption under the deck (src: book Ch. 10 opening) */
   tapeCap: 'THE BOOK’S JOKE: EVEN A CLEVER PLAN FOR A SECOND CHANCE ONLY GETS ONE CHANCE TO WORK.',
-  /** S4 PILE (on "You can test it all you want …"): labels on each side of the red line */
-  pileLeft: 'TESTS: AS MANY AS YOU LIKE',
-  pileRight: 'THE REAL THING: ONCE',
-  /** S4: the caption as the camera crosses the line (src: book Ch. 10: ideas can only be tested before the gap) */
+  /** S4 PILE (on "You can test it all you want …"): the caption as the camera crosses the line (src: book Ch. 10: ideas can only be tested before the gap) */
   pileCap: 'EVERY TEST HAPPENS ON THE LEFT, WHILE THE AI IS STILL WEAK. ONLY THE RIGHT SIDE COUNTS.',
   /** S5 GANG (after the first NOBODY stamp): said once (src: brief › line table, "nobody" = humanity, not one lab) */
   nobodyCap: '“NOBODY” MEANS ALL OF US, NOT ONE LAB.',
@@ -200,9 +192,7 @@ export const CH2 = {
   cardsHead: 'LOST PROBES · FILED',
   /** S3 TAPE: the caption (shorter; the joke was explained in ch1) */
   tapeCap: 'THE ANTENNA WAS VIKING’S SECOND-CHANCE PLAN. IT GOT ONE CHANCE.',
-  /** S4 PILE: the same labels as ch1 */
-  pileLeft: 'TESTS: AS MANY AS YOU LIKE',
-  pileRight: 'THE REAL THING: ONCE',
+  /** S4 PILE: the caption as the camera crosses the line */
   pileCap: 'PROBES, TOO: TESTED ON THE GROUND AS MUCH AS YOU LIKE; IN SPACE, ONE SHOT.',
 };
 
@@ -220,10 +210,6 @@ export const CH2 = {
  * the LOST stamps are the brief's checked outside facts (history, not countdowns).
  */
 export const V2 = {
-  /** S1 SPACE ("Once a probe's launched…"): the typed caption (src: storyboard › V2; book: "you can't just run out and fix it") */
-  spaceCap: 'ONCE A SPACE PROBE IS LAUNCHED, NO ONE CAN REACH IT TO FIX IT.',
-  /** S1: the callouts on Earth and on the probe crossing the line */
-  space: { earth: 'EARTH', probe: 'SPACE PROBE', wrench: 'NOBODY’S WRENCH' },
   /** S2–S5: each card's front (BEFORE): the archive's print, and the blue stamp it already carries (src: book: probes are tested on the ground; space is never exactly like the tests) */
   front: { print: 'MISSION PATCH · ARCHIVE', tests: 'GROUND TESTS\nPASSED' },
   /**
@@ -281,9 +267,6 @@ export const V2 = {
   /** S6 CRAFTED: the pen's drawing of one bolt, every size on it ("we knew them to the bolt"; book Ch. 10: probes are
    *  crafted by people who understand every part) */
   bolt: { len: '20 MM', dia: '6 MM', head: '10 MM', note: 'EVERY BOLT: DRAWN, MEASURED, TESTED' },
-  /** S8 GROWN: the pen's label by the tangle, and the typed caption (src: book Ch. 10, "crafted, not grown"; Ch. 2) */
-  tangle: 'AI: GROWN, NOT BUILT',
-  grownCap: 'PROBES ARE BUILT BY PEOPLE WHO KNOW EVERY PART. AI IS GROWN; NOBODY KNOWS ITS PARTS.',
 };
 
 // ============================================================== D · V3 (builder D)
@@ -305,13 +288,10 @@ export const V3 = {
    * type face; they land on NEXT). Exactly SHARED.overflow.typed sorts in all.
    */
   name: { fill: 'A', payload: '§ÞØ¶Æß¿µ' },
-  /** S1: the pen's dimension along the tray's side */
-  dimSlots: '256 SLOTS',
   /** S1: the typed slip (src: storyboard › V3) */
   slip1: 'A LOGIN SCREEN SAVES ROOM FOR 256 LETTERS. THE HACKER TYPES 280.',
   /** S2 SPILL ("Twenty-four spill over…"): the pen's labels on the squares past the tray's edge (src: book: memory the programmer assumed the user could never touch) */
   spillRow: 'MEMORY THE NAME SHOULD NEVER TOUCH',
-  spillCount: '24 SPILL OVER',
   /** S2: the 8-square box the last 8 land in (src: book: the memory that says which code runs next) */
   next: 'NEXT: WHICH CODE RUNS NEXT',
   /** S2: the stamp on NEXT on "hijack" */
@@ -341,10 +321,6 @@ export const V3 = {
     deck: 'Their only way out was one gateway for software. They found a flaw in it that nobody knew about, reached the open internet and broke into a company’s servers. No human told them to.',
     source: 'real event · sources: OpenAI, Hugging Face',
   },
-  /** S7: the pen's label on the box it draws beside the clipping */
-  box: 'SEALED TEST',
-  /** S8 HOLE ("Found a hole nobody knew about…"): the pen's note at the skip in the box's line, two short lines (it sits between the box and THE GAP) */
-  hole: ['A GAP', 'NOBODY SAW'] as [string, string],
 };
 
 // ============================================================== E · BR + FINAL (builder E)

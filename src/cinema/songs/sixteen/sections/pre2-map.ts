@@ -358,38 +358,6 @@ export class PlanMap {
     void hash;
   }
 
-  /** a representative endpoint for the HUD: inside (nearest the box's left edge) or outside (the brightest on the left, not the goal) */
-  sample(outside: boolean, out = new THREE.Vector3()) {
-    let best = -1;
-    let bv = -Infinity;
-    this.paths.forEach((p, i) => {
-      if (p.out !== outside || i === this.goalIdx) return;
-      const e = p.pts[p.pts.length - 1];
-      const v = outside ? -e.x + p.end * 2 + (e.z > -3.85 ? 1 : -5) : -Math.abs(e.x - (this.o.origin.x - MAP.box.hx)) - Math.abs(e.z - this.o.origin.z) * 0.5;
-      if (v > bv) {
-        bv = v;
-        best = i;
-      }
-    });
-    const p = this.paths[Math.max(0, best)];
-    return out.copy(p.pts[p.pts.length - 1]).setY(0.03);
-  }
-  /** when that endpoint lands (its path's end time) */
-  sampleT(outside: boolean) {
-    let best = -1;
-    let bv = -Infinity;
-    this.paths.forEach((p, i) => {
-      if (p.out !== outside || i === this.goalIdx) return;
-      const e = p.pts[p.pts.length - 1];
-      const v = outside ? -e.x + p.end * 2 + (e.z > -3.85 ? 1 : -5) : -Math.abs(e.x - (this.o.origin.x - MAP.box.hx)) - Math.abs(e.z - this.o.origin.z) * 0.5;
-      if (v > bv) {
-        bv = v;
-        best = i;
-      }
-    });
-    return this.paths[Math.max(0, best)].t1;
-  }
-
   goalWorld(out = new THREE.Vector3()) {
     return out.copy(this.o.goalAt).setY(0.45);
   }

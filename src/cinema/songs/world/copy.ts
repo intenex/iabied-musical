@@ -68,7 +68,6 @@ export const A_PRINT = {
 export const A_INTRO = {
   /** the slip after the last colour pass (≈27.6 s to v1's first word): who "you" is (src: brief › line by line, row 1; No. 11's last line) */
   after: 'AFTER NO. 11: “YOU” HAVE DIED OF THE CANCER.',
-  afterSub: 'This is the world after.',
 };
 
 /** V1 (32.3–61.3 s, View 1 "Morning, after you"): the caption slips, printed into the sky */
@@ -77,7 +76,6 @@ export const A_V1 = {
   staffed: 'STAFFED BY FEWER HUMANS, AND BY ANDROIDS RUN BY THE AI.',
   /** on "line" (≈51.6 s →) as the field's parcels turn to bare earth (src: book Ch. 9 opening, more chips, more power generation, more mines, more factories, fewer farms) */
   farms: 'MORE FACTORIES. FEWER FARMS.',
-  farmsSub: 'More chips, more power, more mines.',
 };
 
 // ============================================================== B · V2 + CH1 (builder B)
@@ -131,7 +129,6 @@ export const B_V2 = {
   /** A (61.31–63.7, "Three years loose"): the printed label pointing at the factory window that glows */
   // two balanced lines (r1 wrapped LAB alone onto the second)
   window: 'IN THERE: THE AI\nTHAT ESCAPED ITS LAB',
-  windowSub: 'three years on',
   /** B–D (63.7–81.4): No. 03's readout, climbing to 100.000 % on "understood" (callback: No. 03's UNDERSTOOD 0.000 %) */
   understood: 'UNDERSTOOD',
   pct: (v: string) => `${v} %`,
@@ -140,10 +137,7 @@ export const B_V2 = {
   nameSub: 'THE AI',
   /** the mind's five regions, the book's own list (Ch. 9), in the order they are understood */
   regions: ['PREDICTION', 'STEERING', 'GENERALIZING', 'MEMORIES', 'PREFERENCES'],
-  /** a region's sub-line before and after it is read */
-  unread: 'UNREAD',
-  read: 'UNDERSTOOD',
-  /** C (from "writes"): what the rewrite does to each region (book: stronger … ; same …) */
+  /** C (from "writes"): each region's sub-line, what the rewrite does to it (book: stronger … ; same …) */
   stronger: 'STRONGER',
   same: 'SAME',
   /** B caption (storyboard) */
@@ -154,14 +148,11 @@ export const B_V2 = {
   caption2: 'NOW IT CAN BUILD A SMARTER SELF THAT STILL WANTS THE SAME THINGS. IN NO. 11 IT COULDN’T.',
   /** C (on "refined"): the stamp on the PREFERENCES region */
   stamp: 'SAME PREFERENCES ✓',
-  /** D (on "Smarter", "again", "again"): the rewrite counter */
-  rewrite: (n: number) => `REWRITE ${n}`,
   /** D caption (storyboard; book Ch. 9: "the superintelligence that once was Sable") */
   caption3: 'THE BOOK STOPS CALLING IT SABLE.',
-  /** E (81.46–86.93, "It looks at our reactors and sees inelegance"): printed labels and caption */
+  /** E (81.46–86.93, "It looks at our reactors and sees inelegance"): printed labels */
   ours: 'OUR REACTOR',
   its: 'ITS SKETCH',
-  caption4: 'TO IT, OUR BEST MACHINES LOOK CLUMSY.',
 };
 
 // ============================================================== C · V3 + CH2 (builder C)
@@ -226,9 +217,6 @@ export const C_V3 = {
   protein: 'PROTEIN OUT',
   /** Fig. 4: one leaf a day, torn off */
   day: (n: number) => `DAY ${n}`,
-  /** Fig. 3 on "never": the naturalist's dagger (it marks an extinct species) beside the ribosome's name, glossed */
-  dagger: '†',
-  daggerNote: '† NO LONGER NEEDED',
   /** Fig. 5: the generations' numerals */
   gen: ['I', 'II', 'III', 'IV'],
   /** Fig. 6 (from "machines"): the legend of its atoms (src: book Ch. 9, mostly carbon, hydrogen, oxygen and nitrogen) */
@@ -365,10 +353,9 @@ export const E_BD = {
   /** the legend of star sizes, bottom left */
   legend: 'MAGNITUDINES',
   legendSub: 'stars, by brightness',
-  /** their constellations (invented; objects, never creatures). The first is their AI. */
+  /** their AI, one of their constellations (the others, invented objects, never creatures, go unnamed) */
   keeper: 'CUSTOS',
   keeperSub: 'the Keeper: their AI, built right',
-  constellations: ['NAUTILUS', 'GERMEN', 'PONS', 'CAMPANA', 'SCALA'],
   /** B1 ("…who got their AI right", ≈232.8 →): the first slip (src: book Ch. 9, superintelligences that share their values) */
   slipAliens: 'ALIENS WHO SOLVED THE PROBLEM WE DIDN’T.',
   slipAliensSub: 'Their AI wants what they want.',
@@ -378,10 +365,7 @@ export const E_BD = {
   /** B2 slip (from "eaten" ≈237.8): what the wall is (src: book Ch. 9, the stars eaten by the thing that ate Earth; br: stars wrapped in its panels go dark) */
   slipWall: 'THE WALL: STARS OUR AI GOT TO FIRST.',
   slipWallSub: 'Wrapped in its panels, they went dark.',
-  /** B2–B3 (from "night" ≈240.5): the border both minds agree on, lettered along the line, and its gloss */
-  treaty: 'LINEA PACIS',
-  treatySub: 'the line both minds agreed, and checked',
-  /** the two seals on the line: theirs (the Keeper's lantern) and its (a plain ring) */
+  /** B2–B3 (from "night" ≈240.5): the two seals on the border both minds agree on: theirs (the Keeper's lantern) and its (a plain ring) */
   sealTheirs: 'theirs',
   sealOurs: 'ours',
   /** B3 slip: the peace (src: book Ch. 9, negotiate rather than war; verify by analysing each other's minds) */
@@ -390,10 +374,7 @@ export const E_BD = {
   /** B3 ("They'll know we didn't mean to", 242.0 →): the tiny Earth glyph at the heart of the wall */
   earth: 'TERRA',
   earthSub: 'Earth: where the wall began',
-  /** B4 ("That we never meant to waste it all", 245.3 →): the ghosts of young worlds inside the ink */
-  young: 'MUNDI NOVI',
-  youngSub: 'young worlds that never got their chance',
-  /** B4 slip (src: book Ch. 9, younger aliens die if their star is eaten before they can build a civilisation) */
+  /** B4 slip ("That we never meant to waste it all", 245.3 →), as the ghosts of young worlds surface in the ink (src: book Ch. 9, younger aliens die if their star is eaten before they can build a civilisation) */
   slipYoung: 'ALSO LOST: YOUNG WORLDS THAT NEVER GOT THEIR CHANCE.',
   slipYoungSub: 'Their stars were eaten before they could grow up.',
   /** B5 (the atlas closed, ≈254 →): the cover's gilt title */

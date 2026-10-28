@@ -56,33 +56,33 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 | time (s) | section / shot | on screen | lyric | file · function | copy | key constants |
 |---|---|---|---|---|---|---|
 | 0.24–2.12 | intro A | looking down into the basket of typebars as the lamp warms | – | `intro.ts` · `update` (camera branch `t < tB`) | `INTRO.hud`, `INTRO.typewriter` | `FB_B`, `HUD_IN`, `GRADE`, `SAMPLES_BASKET` |
-| 2.12–4.50 | intro B | macro on the print point; each letter strikes on its word; the probability instrument rises; the m types itself in blue light | Once upon a ti— · (m) | `intro.ts` · `buildStrikes`, `camB`, `update`; `intro-instrument.ts` | `INTRO.keystrokes`, `INTRO.instrument` | `FB_M`, `T_THINK`, `SAMPLES_STRIKES`, `STRIKES_WIN`, `B_OFF`, `B_OFF_P` |
+| 2.12–4.50 | intro B | macro on the print point; each letter strikes on its word; the probability instrument rises; the m types itself in blue light; "the last keystroke written by a person was the i" | Once upon a ti— · (m) | `intro.ts` · `buildStrikes`, `camB`, `update`; `intro-instrument.ts` | `INTRO.keystrokes`, `INTRO.instrument` | `FB_M`, `T_THINK`, `SAMPLES_STRIKES`, `STRIKES_WIN`, `B_OFF`, `B_OFF_P` |
 | 4.50–7.55 | intro C | crane up: our line is one of thousands; the corpus sparks blue; tracker chip | – | `intro.ts` · `camC`, `hud` | `INTRO.crane`, `INTRO.corpus` | `T_C`, `T_C1`, `CRANE_SMOOTH`, `CRANE_SMOOTH_EASE` |
 | 7.05–9.68 | intro D | GROWN, NOT CRAFTED assembles from flying corpus glyphs; cut to black on the downbeat | – | `intro.ts` · `titleLayout`; `intro-title.ts` | `INTRO.title` | `T_D`, `SAMPLES_TITLE`, `FB_END` |
-| 9.68–12.00 | v1 S1 | face-down cards under one lamp | (instrumental) | `v1.ts` · `camAt` (s1) | `V1.recipe` (checklist, all verse) | `GRADE`, `SAMPLES_FIELD`, `S2_BLEND_LEAD` |
-| 12.00–15.76 | v1 S2 | O N C stand up and split-flap into 15 14 03; the digits slam out on each number | Turn the letters into numbers · Fifteen, fourteen, three | `v1.ts` · `standOf`, `slamOf`, `camAt` (s2); `v1-flap.ts` | `V1.flaps`, `V1.slamDigits`, `V1.cards` | words `turn` `into` `fif` `four` `three` |
-| 15.76–17.44 | v1 S3 | fast pull back: a trillion slots flip to random; the parameter odometer | Fill a trillion slots with random | `v1.ts` · `camAt` (s3), `hud` | `V1.odometer` | `SAMPLES_STACK` |
-| 17.44–19.54 | v1 S4 | the field lifts into six glass panes; heights become weights; pane labels | Call 'em weights and let 'em be | `v1.ts` · `camAt` (overview); `v1-panes.ts` | `V1.panes` | `GAP`, `OVER_AIM_DROP`, `PORTRAIT_TILT` (9:16) |
-| 19.54–20.88 | v1 S5 | light climbs the stack pane by pane; the sum callout | Multiply 'em, add 'em up | `v1.ts` · `hops`, `litTimes`, `camAt` (cascade) | `V1.panes` | words `mult` `em1` `add` `em2` `up` |
-| 20.88–22.72 | v1 S6 | every negative cell shuts; the ReLU inset | Every negative to zero | `v1.ts` · `camAt` (relu), `hud` | `V1.relu` | words `neg` `zero` |
+| 9.68–12.00 | v1 S1 | face-down cards under one lamp | (instrumental) | `v1.ts` · `camAt` (s1) | – | `GRADE`, `SAMPLES_FIELD`, `S2_BLEND_LEAD` |
+| 12.00–15.76 | v1 S2 | O N C stand up and split-flap into 15 14 03; the digits slam out on each number; each card's letter in a chip above it | Turn the letters into numbers · Fifteen, fourteen, three | `v1.ts` · `standOf`, `slamOf`, `camAt` (s2); `v1-flap.ts` | `V1.flaps`, `V1.slamDigits`, `V1.cards` | words `turn` `into` `fif` `four` `three` |
+| 15.76–17.44 | v1 S3 | fast pull back: a trillion slots flip to random | Fill a trillion slots with random | `v1.ts` · `camAt` (s3) | – | `SAMPLES_STACK` |
+| 17.44–19.54 | v1 S4 | the field lifts into six glass panes; heights become weights | Call 'em weights and let 'em be | `v1.ts` · `camAt` (overview); `v1-panes.ts` | – | `GAP`, `OVER_AIM_DROP`, `PORTRAIT_TILT` (9:16) |
+| 19.54–20.88 | v1 S5 | light climbs the stack pane by pane | Multiply 'em, add 'em up | `v1.ts` · `hops`, `litTimes`, `camAt` (cascade) | – | words `mult` `em1` `add` `em2` `up` |
+| 20.88–22.72 | v1 S6 | every negative cell shuts | Every negative to zero | `v1.ts` · `camAt` (relu) | – | words `neg` `zero` |
 | 22.72–24.72 | v1 S7 | the output pops; the instrument guesses; the big serif b | Out pops a guess, "the next letter's b" | `v1.ts` · `update` (output), `hud` | `V1.guess` | `OUT` |
-| 24.72–26.66 | v1 S8 | red flash; the b cracks red; LOSS 4.21; the gradient ∇ forms and sinks | Wrong. So here's the hero: | `v1.ts` · `update`, `hud` | `V1.loss` | `NAB_SINK`, `GRADE.wrongFlash` |
+| 24.72–26.66 | v1 S8 | red flash; the b cracks red; the chip of the right answer (e) turns red; the gradient ∇ forms and sinks | Wrong. So here's the hero: | `v1.ts` · `update`, `hud` | `V1.guess` (`targetIndex`) | `NAB_SINK`, `GRADE.wrongFlash` |
 
 ### Pre-chorus 1, chorus 1, drop 1
 
 | time (s) | section / shot | on screen | lyric | file · function | copy | key constants |
 |---|---|---|---|---|---|---|
-| 26.66–30.88 | pre1 needles | a field of needles (one per weight) tilts up, then down | Every weight · (a little bigger) · Every one · (a little smaller) | `pre1.ts` · `pose` (`'needles'`) | `PRE1.slate`, `PRE1.needles` | `FB_BARS`, `GRADE` |
-| 30.88–33.24 | pre1 nudge | chase the bead downhill, one step per stressed word | Nudge it toward the answer | `pre1.ts` · `pose` (`'nudge'`), `idxAt` | `PRE1.nudge` | |
-| 33.24–34.66 | pre1 again | four jump cuts, each deeper; the surface flattens | Do it again and again and again | `pre1.ts` · `pose` (`'again'`, `setups`) | `PRE1.again` | |
-| 34.66–36.52 | pre1 rain | text rain into the landscape; DAY counter | Trillions of words, months on end | `pre1.ts` · `pose` (`'rain'`) | `PRE1.rain` | |
-| 36.52–38.20 | pre1 racks | crane up: the valley floor is a data centre; COMPUTE $ | Hundreds of millions to spend | `pre1.ts` · `pose` (`'racks'`) | `PRE1.racks` | |
-| 38.20–40.64 | pre1 numbers | skimming the ocean of numbers, low and fast | Nobody reads the numbers · Nobody could. | `pre1.ts` · `pose` (`'numbers'`) | `PRE1.numbers` | |
+| 26.66–30.88 | pre1 needles | a field of needles (one per weight) tilts up, then down | Every weight · (a little bigger) · Every one · (a little smaller) | `pre1.ts` · `pose` (`'needles'`) | `PRE1.slate` | `FB_BARS`, `GRADE` |
+| 30.88–33.24 | pre1 nudge | chase the bead downhill, one step per stressed word; the STEP counter | Nudge it toward the answer | `pre1.ts` · `pose` (`'nudge'`), `idxAt` | `PRE1.nudge` | |
+| 33.24–34.66 | pre1 again | four jump cuts, each deeper; the surface flattens; STEP races into the millions | Do it again and again and again | `pre1.ts` · `pose` (`'again'`, `setups`) | `PRE1.again` | |
+| 34.66–36.52 | pre1 rain | text rain into the landscape | Trillions of words, months on end | `pre1.ts` · `pose` (`'rain'`) | – | |
+| 36.52–38.20 | pre1 racks | crane up: the valley floor is a data centre | Hundreds of millions to spend | `pre1.ts` · `pose` (`'racks'`) | – | |
+| 38.20–40.64 | pre1 numbers | skimming the ocean of numbers, low and fast; READ BY A HUMAN 0 / 1,000,000,000,000 | Nobody reads the numbers · Nobody could. | `pre1.ts` · `pose` (`'numbers'`) | `PRE1.numbers` | |
 | 40.64–41.22 | pre1 then | everything drains to black but the bead | And then... | `pre1.ts` · `pose` (else branch) | – | |
-| 41.22–44.78 | ch1 burst | the bead bursts into growth; crane up and down the tunnel; BUILD struck by a branch, GREW overgrown | It talks · We didn't build it, we grew it | `chorus.ts` · `shotBurst` | `CHORUS.burst`, `CHORUS.build`, `CHORUS.grew` | `FB_BARS`, `ROOT`, `BUILD_POS`, `GREW_POS` |
+| 41.22–44.78 | ch1 burst | the bead bursts into growth; crane up and down the tunnel; BUILD struck by a branch, GREW overgrown | It talks · We didn't build it, we grew it | `chorus.ts` · `shotBurst` | `CHORUS.build`, `CHORUS.grew` | `FB_BARS`, `ROOT`, `BUILD_POS`, `GREW_POS` |
 | 44.78–48.33 | ch1 grown1 | GROWN made of branches; the "not crafted" plate shatters on "crafted" | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, false)`; `chorus-grown.ts` | `CHORUS.grown`, `CHORUS.plate` | `GROWN_POS`, `GROWN_PORTRAIT_PULL` (9:16) |
-| 48.33–53.60 | ch1 city | inside the growth: a city of firing activations; INTERPRETABILITY gauge; neuron callouts | Nobody knows how the numbers make it talk | `chorus.ts` · `shotCity` | `CHORUS.city` | |
-| 53.60–57.86 | ch1 reveal | 3-bar gap: the growth gathers into a form; eyes open on the kicks (ch1: silhouette, two eyes) | (instrumental) | `chorus.ts` · `shotReveal`, `gapBeats` | `SHARED.eyeLabels` + `CHORUS.eyeValue` (ch2/ch3 only) | `SHOG_POS`, `SAMPLES_REVEAL` (20: the fast tentacles blur, not comb), `SAMPLES_SHOG*` |
+| 48.33–53.60 | ch1 city | inside the growth: a city of firing activations | Nobody knows how the numbers make it talk | `chorus.ts` · `shotCity` | – | |
+| 53.60–57.86 | ch1 reveal | 3-bar gap: the growth gathers into a form; eyes open on the kicks (ch1: silhouette, two eyes) | (instrumental) | `chorus.ts` · `shotReveal`, `gapBeats` | `SHARED.eyeLabels` (ch2/ch3 only) | `SHOG_POS`, `SAMPLES_REVEAL` (20: the fast tentacles blur, not comb), `SAMPLES_SHOG*` |
 | 57.86–59.58 | ch1 write | `function intelligence() {}` with a blinking cursor; it crumbles into branches on "grew" | We didn't write it, we grew it | `chorus.ts` · `shotWrite`; `chorus-code.ts` | `CHORUS.write` | `CODE_POS`, `CODE_PORTRAIT_PULL` (9:16) |
 | 59.58–62.90 | ch1 grown2 | GROWN again, the thing behind it | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, true)` | `CHORUS.grown` | |
 | 62.90–66.53 | ch1 panel | the recipe as a glass checklist; boxes tick on We / know / how / to / make; COMPLETE on "it" | We know how to make it | `chorus.ts` · `shotPanel`; `chorus-panel.ts` | `CHORUS.panel` | `PANEL_POS` |
@@ -95,19 +95,19 @@ Drop 1 beats: walls breach at 69.24, 70.65 and 76.59. Lockups punch through at 7
 
 | time (s) | section / shot | on screen | lyric | file · function | copy | key constants |
 |---|---|---|---|---|---|---|
-| 79.33–81.21 | v2 A1 | macro grazing the continuous-feed printout as it feeds toward us | Like a mother with a printout | `v2.ts` · `update` (camera `t < TT.db[1]`), `feedAt` | `V2.sequence` | `SAMPLES`, `GRADE` |
-| 81.21–83.00 | v2 A2 | long lens down the coil of paper; the LETTERS count rolls to 3,000,000,000 | Three billion letters long | `v2.ts` · `update` (A2), `hud` | `V2.count`, `V2.genomeLetters` | `FB.three`, `FB.long` |
-| 83.00–84.38 | v2 B | C-A-T-T-C-A lifts off the paper, one letter per sung eighth; the complements snap in | C-A-T-T-C-A, | `v2.ts` · `update` (pairs), `hud` | `V2.basePairs` | `CUT_B_LEAD`, `LETTER_LEAD` |
-| 84.38–86.82 | v2 C | on "will" the ribbon twists into a double helix; particles assemble a curled child; red flicker on "wrong"; UNREADABLE | will my baby · Grow up kind or grow up wrong? | `v2.ts` · `update` (B/C camera); `v2-child.ts`, `v2-helix.ts` | `V2.phenotype` | `FB.will`, `FB.kind`, `FB.wrong`, `WILL_AIM_FROM`/`WILL_AIM_TO` and `WILL_PULL_FROM`/`WILL_PULL_TO` (the aim's swing to the child and the pull-back into the wide after "will", both sine-eased so the swoop stays slow) |
-| 86.82–88.69 | v2 D | spiralling down the helix groove; YEAR 001 → 100 | Read it for a hundred years · Still learn nothing in the end | `v2.ts` · `update` (D), `hud` | `V2.reading` | `FB.read`, `FB.years`, `HELIX_T0` |
+| 79.33–81.21 | v2 A1 | macro grazing the continuous-feed printout as it feeds toward us | Like a mother with a printout | `v2.ts` · `update` (camera `t < TT.db[1]`), `feedAt` | – | `SAMPLES`, `GRADE` |
+| 81.21–83.00 | v2 A2 | long lens down the coil of paper | Three billion letters long | `v2.ts` · `update` (A2) | – | |
+| 83.00–84.38 | v2 B | C-A-T-T-C-A lifts off the paper, one letter per sung eighth; the complements snap in | C-A-T-T-C-A, | `v2.ts` · `update` (pairs) | `V2.basePairs` | `CUT_B_LEAD`, `LETTER_LEAD` |
+| 84.38–86.82 | v2 C | on "will" the ribbon twists into a double helix; particles assemble a curled child; red flicker on "wrong" | will my baby · Grow up kind or grow up wrong? | `v2.ts` · `update` (B/C camera); `v2-child.ts`, `v2-helix.ts` | – | `FB.will`, `FB.kind`, `FB.wrong`, `WILL_AIM_FROM`/`WILL_AIM_TO` and `WILL_PULL_FROM`/`WILL_PULL_TO` (the aim's swing to the child and the pull-back into the wide after "will", both sine-eased so the swoop stays slow) |
+| 86.82–88.69 | v2 D | spiralling down the helix groove | Read it for a hundred years · Still learn nothing in the end | `v2.ts` · `update` (D) | – | `HELIX_T0` |
 | 88.69–89.88 | v2 D′ | the child's face, close; it never resolves | (end of "Still learn nothing…") | `v2.ts` · `update` (D′) | – | |
-| 89.88–91.98 | v2 E | the child dissolves into the lattice of numbers; three cells tracked | You can see every number, baby | `v2.ts` · `update` (E), `hud`; `v2-lattice.ts` | `V2.cells` | `FB.you` |
-| 91.98–94.33 | v2 F | pull back: the lattice is galaxy-sized; UNDERSTOOD 0.000% | Doesn't mean you comprehend | `v2.ts` · `update` (F), `hud` | `V2.verdict` | `FB.doesnt` |
-| 93.90–97.24 | pre2 P1 | frosted-glass chat windows; numbers flow into the reply, which decodes on "learned"; a second reply pops on "talk" | And the numbers learned to talk | `pre2.ts` · `prepare` (`decode`), `update` | `PRE2.chat`, `PRE2.chatHud` | `FB.learned`, `FB.talk`, `SAMPLES`, `GRADE` |
-| 97.24–100.52 | pre2 P2 | the lights behind the glass die on And / one / night / one; one red rim; red typing dots on "said" | And one night, one said | `pre2.ts` · `update` (lights) | `PRE2.chatHud` | `FB.and` … `FB.said` |
+| 89.88–91.98 | v2 E | the child dissolves into the lattice of numbers | You can see every number, baby | `v2.ts` · `update` (E); `v2-lattice.ts` | – | `FB.you` |
+| 91.98–94.33 | v2 F | pull back: the lattice is galaxy-sized; PARAMETERS VISIBLE 100.000 % over UNDERSTOOD 0.000% | Doesn't mean you comprehend | `v2.ts` · `update` (F), `hud` | `V2.verdict` | `FB.doesnt` |
+| 93.90–97.24 | pre2 P1 | frosted-glass chat windows; numbers flow into the reply, which decodes on "learned" (then "nobody wrote this sentence" on its leader); a second reply pops on "talk" | And the numbers learned to talk | `pre2.ts` · `prepare` (`decode`), `update`, `hud` | `PRE2.chat`, `PRE2.chatHud` | `FB.learned`, `FB.talk`, `SAMPLES`, `GRADE` |
+| 97.24–100.52 | pre2 P2 | the lights behind the glass die on And / one / night / one; one red rim; red typing dots on "said" | And one night, one said | `pre2.ts` · `update` (lights) | – | `FB.and` … `FB.said` |
 | 100.52–106.66 | pre2 P3 | the message as red extruded type smashing through four panes, one per phrase; handheld, glitch, strobe | "I can use it to expose you, and blackmail you, and destroy you" | `pre2.ts` · `update` (red type, threat camera); `pre2-glass.ts`, `pre2-extrude.ts` | `PRE2.threat`, `PRE2.threatHud` | `FB.hits` (100.52 / 101.32 / 103.00 / 104.90), `PANES`, `PH_SIZE` |
-| 106.66–109.32 | pre2 P4 | a terminal types `grep -rn "blackmail" ./model`; fly down a canyon of code; 0 results | Nobody wrote that line | `pre2.ts` · `prepare`, `update` (canyon); `pre2-canyon.ts` | `PRE2.terminal`, `PRE2.searchHud`, `PRE2.canyonCode` | `FB.nobody`, `FB.wrote`, `FB.line`, `CAM_END`, `RES_Z`, `TERM_GONE_AFTER_WROTE` (the terminal leaves with the cut on "wrote": the canyon's lens starts at the panel's depth and would fly through its glass) |
-| 109.32–111.60 | pre2 P5 | the code turns into numbers; rise over a city of weights; 0 LINES ("0" on "single", LINES on "line.") | Nobody wrote a single line. | `pre2.ts` · `update` (canyon rise) | `PRE2.zeroLines`, `PRE2.verdict` | `FB.single`, `FB.line2` |
+| 106.66–109.32 | pre2 P4 | a terminal types `grep -rn "blackmail" ./model`; fly down a canyon of code; 0 results | Nobody wrote that line | `pre2.ts` · `prepare`, `update` (canyon); `pre2-canyon.ts` | `PRE2.terminal`, `PRE2.canyonCode` | `FB.nobody`, `FB.wrote`, `FB.line`, `CAM_END`, `RES_Z`, `TERM_GONE_AFTER_WROTE` (the terminal leaves with the cut on "wrote": the canyon's lens starts at the panel's depth and would fly through its glass) |
+| 109.32–111.60 | pre2 P5 | the code turns into numbers; rise over a city of weights; 0 LINES ("0" on "single", LINES on "line.") | Nobody wrote a single line. | `pre2.ts` · `update` (canyon rise) | `PRE2.zeroLines` | `FB.single`, `FB.line2` |
 | 111.60–112.54 | pre2 P6 | everything falls away into black | And then... | `pre2.ts` · `update` (`fall`, fade) | – | `FB.then` |
 
 ### Chorus 2, drop 2, bridge
@@ -116,10 +116,10 @@ Drop 1 beats: walls breach at 69.24, 70.65 and 76.59. Lockups punch through at 7
 |---|---|---|---|---|---|---|
 | 112.54–139.17 | ch2 | the chorus again, night and bigger: half-revealed creature with eye callouts in reveal and made | as chorus 1 | `chorus.ts` (variant `v = 1`) | as chorus 1 | as chorus 1 |
 | 139.17–148.47 | drop2 tunnel | the corridor again (leans blue); the last lockup never punches through: the whole corridor funnels into one bone point, the period the bridge begins on | Grown, not crafted ×3 (142.35, 144.22, 146.08) | `drop.ts` · `updateTunnel` (`isD2`, `collapse`) | `DROP.tunnelRows`, `DROP.hud` | `BREACHES.drop2` |
-| 148.47–159.58 | bridge hole | the sentence over an engraved grid sends threads of attention into its period; on "period" the dot collapses into a black hole; words orbit; the next line rises as a ring; the pangram is torn in | It gathers its thoughts on the period · Builds a world on the dot at the end · The quick brown fox jumps over the lazy dog | `bridge-hole.ts` · `HoleShot.setup/update/hud`; `heroes/singularity.ts` | `BRIDGE.hole` | `FADE_IN_FROM`, `FADE_IN_TO`, `HUD_IN`, `RS`, `GRADE`, `RING_PORTRAIT_SCALE` (9:16: the line-2 ring's type is set smaller so it arches inside the tall frame) |
-| 159.58–160.55 | bridge stop | one huge ink dot on bone paper, perfectly still | (Stop.) | `bridge-stop.ts` · `StopShot` | `BRIDGE.stop` | `GRADE`, `DOT_R` |
+| 148.47–159.58 | bridge hole | the sentence over an engraved grid sends threads of attention into its period; on "period" the dot collapses into a black hole; words orbit; the next line rises as a ring; the pangram is torn in | It gathers its thoughts on the period · Builds a world on the dot at the end · The quick brown fox jumps over the lazy dog | `bridge-hole.ts` · `HoleShot.setup/update/hud`; `heroes/singularity.ts` | – (the 3D words are the sung words) | `FADE_IN_FROM`, `FADE_IN_TO`, `HUD_IN`, `RS`, `GRADE`, `RING_PORTRAIT_SCALE` (9:16: the line-2 ring's type is set smaller so it arches inside the tall frame) |
+| 159.58–160.55 | bridge stop | one huge ink dot on bone paper, perfectly still | (Stop.) | `bridge-stop.ts` · `StopShot` | – | `GRADE`, `DOT_R` |
 | 160.55–165.95 | bridge sea | a sailing ship on an engraved ocean and a jet above, converging on SAME SHORE; x-ray of their cores on "Different" | A sailboat and a plane can reach the same shore · Different machines, a different core | `bridge-sea.ts` · `SeaShot`; `heroes/vessels.ts` | `BRIDGE.sea` | class fields `tLine` `tPlane` `tSame` `tDiff` `tCore`; `SEA_WIDE` (the wide's fov and look x per aspect: 9:16 wider so the ship's bow is in frame) |
-| 165.95–169.70 | bridge theatre | a figure in one spotlight; masks snap on (plays / every / drunk) and it sways; on "Still" it rights itself (the level locks on "sober"); on "knows" the rack is named | An actor who plays every drunk in the bar · Still drives home sober, he knows who they are | `bridge-theatre.ts` · `TheatreShot`; `heroes/theatre.ts` | `BRIDGE.theatre` | `FB_PLAYS`, `FB_EVERY`, `FB_DRUNK`, class fields |
+| 165.95–169.70 | bridge theatre | a figure in one spotlight; masks snap on (plays / every / drunk) and it sways; on "Still" it rights itself; on "knows" the rack is named | An actor who plays every drunk in the bar · Still drives home sober, he knows who they are | `bridge-theatre.ts` · `TheatreShot`; `heroes/theatre.ts` | `BRIDGE.theatre` | `FB_PLAYS`, `FB_EVERY`, `FB_DRUNK`, class fields |
 | 169.70–172.53 | bridge mask | the friendly mask, product-lit; pull back: it's held by a tentacle of the shoggoth; eyes open on "Doesn't"; it cracks on "friend" | Train it to talk like a friend all you like · Doesn't make it your friend | `bridge-mask.ts` · `MaskShot` | `BRIDGE.mask`, `SHARED.eyeLabels` | class fields `tTrain` `tDoesnt` `tFriend`; `SAMPLES_MASK` in `bridge.ts` (14 until "Doesn't") |
 
 Bridge cuts are set in `bridge.ts` from line onsets:
@@ -133,8 +133,8 @@ Bridge cuts are set in `bridge.ts` from line onsets:
 | time (s) | section / shot | on screen | lyric | file · function | copy | key constants |
 |---|---|---|---|---|---|---|
 | 172.53–198.31 | ch3 | the chorus at maximum: no "It talks"; colossal creature, all eleven eyes | as chorus 1 (no "It talks") | `chorus.ts` (variant `v = 2`) | as chorus 1 | `IT_LEAD_NO_PICKUP` |
-| 198.31–215.00 | drop3 tower | the chant stacks into a tower: one ring of WE DON'T KNOW WHAT WE MADE per repetition, word by word; rings turn against each other; the shoggoth rises behind, one eye per chant | We don't know what we made ×9 (tier 0 slams in on the downbeat; then 198.96, 200.79, 202.63, 204.48, 206.34, 208.17, 210.66, 212.52) | `drop-tower.ts` · `Tower.setup/update/hud` | `TOWER.phrase`, `TOWER.hud`, `SHARED.eyeLabels` | `EYE_ORDER`, `GRADE` |
-| 215.00–218.53 | drop3 tail | letters shake loose, turn into DNA (A C G T) and fall like sparks; C · A · T · T · C · A; fade | (backing chant) | `drop-tower.ts` · `update` (`dt > 0` branch) | `TOWER.dna`, `TOWER.hud.tail` | `SPILL_NOT_BEFORE`, `SPILL_AFTER_FULL` |
+| 198.31–215.00 | drop3 tower | the chant stacks into a tower: one ring of WE DON'T KNOW WHAT WE MADE per repetition, word by word; rings turn against each other; the shoggoth rises behind, one eye per chant | We don't know what we made ×9 (tier 0 slams in on the downbeat; then 198.96, 200.79, 202.63, 204.48, 206.34, 208.17, 210.66, 212.52) | `drop-tower.ts` · `Tower.setup/update/hud` | `TOWER.phrase`, `SHARED.eyeLabels` | `EYE_ORDER`, `GRADE` |
+| 215.00–218.53 | drop3 tail | letters shake loose, turn into DNA (A C G T) and fall like sparks; fade | (backing chant) | `drop-tower.ts` · `update` (`dt > 0` branch) | `TOWER.dna` | `SPILL_NOT_BEFORE`, `SPILL_AFTER_FULL` |
 | 218.53–221.32 | outro | the typewriter and lamp, tiny in the dark; "Nobody knows" types itself, no hands | Nobody knows | `outro.ts` · `buildStrikes`, `update` | `OUTRO.hud` | `FB_RET`, `RETURN_AFTER`, `GRADE` |
 | 221.32–225.42 | outro | carriage return; the second "Nobody knows"; the camera settles on the m's column; end card from 224.52 | Nobody knows | `outro.ts` · `carriageX`, `hud` | `OUTRO.endCard` | `FB_L2`, `DESCENT_SMOOTH`, `DESCENT_SMOOTH_EASE` |
 | 225.42–225.87 | outro | the last m glows blue, the only light left; the lamp goes out | (m) | `outro.ts` · `update` | `OUTRO.modelToken` | `FB_M`, `LAMP_OFF_AFTER_M` |
@@ -158,9 +158,8 @@ Bridge cuts are set in `bridge.ts` from line onsets:
 ### 3.1 Change a label or readout
 1. Search `copy.ts` for the visible text. Groups are in film order with the time each is on screen.
 2. Edit the string. For a function such as `(n: string) => \`KEYSTROKE ${n}\``, edit the text around `${…}` and keep the slot. The section formats the number.
-3. Some readouts count up to a target number in copy (for example `V1.odometer.target`, `PRE1.racks.costTotal`, `V2.genomeLetters`). Change the number there.
-4. If the group is marked **SETUP**, reload the studio page; texture and geometry text is built once.
-5. Check the **FIXED WIDTH** notes and the gotchas below, then re-render the moment (section 4).
+3. If the group is marked **SETUP**, reload the studio page; texture and geometry text is built once.
+4. Check the **FIXED WIDTH** notes and the gotchas below, then re-render the moment (section 4).
 
 ### 3.2 Retime a hit
 Hits key off word onsets, so first decide whether the *word* is wrong (3.7) or the *offset* is.
@@ -253,11 +252,7 @@ Known exception: C-A-T-T-C-A (verse 2) is deliberately placed on straight eighth
 ### 3.8 Swap a fact
 1. Check the brief's "Facts for the screen" and its drift list in [docs/book/03-grown-not-crafted.md](../../../../docs/book/03-grown-not-crafted.md).
 2. Change the string or number in `copy.ts` and update its `src:` comment.
-3. Watch the knock-on facts that appear in more than one place:
-   - **The untrained guess.** The b's `0.31` appears in `V1.guess.candidates` and again in `V1.loss.detail` (`p 0.310`).
-   - **The loss.** `4.21` appears in `V1.loss.big` and `V1.loss.formula`.
-   - **The parameter count.** `1,760,000,000,000` appears in `PRE2.terminal.title`, `PRE2.searchHud.scanned` / `scannedTotal`, `PRE2.chatHud.rawNote` ("1.76T") and `PRE2.canyonCode`.
-   - **The trillion.** `V1.odometer.target`, `PRE1.numbers.value` and `CHORUS.write.noteLandscape`.
+3. Watch the knock-on fact that appears in more than one place: **15 14 03** is in `V1.flaps` (glyphs and sequences) and `V1.slamDigits`.
 
 ## 4. Re-render a single moment
 
@@ -266,11 +261,11 @@ The dev server runs at http://127.0.0.1:5178 (`npm run dev`). `frames.ts` render
 | section | moment | 16:9 | 9:16 |
 |---|---|---|---|
 | intro | the model's m and the instrument | `npx tsx render/frames.ts --video grown-3d --at 4.10 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 4.10 --w 1080 --h 1920 --out /tmp/check-p` |
-| v1 | LOSS 4.21 on "Wrong" | `npx tsx render/frames.ts --video grown-3d --at 24.80,25.90 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 24.80,25.90 --w 1080 --h 1920 --out /tmp/check-p` |
-| pre1 | the compute bill | `npx tsx render/frames.ts --video grown-3d --at 37.20 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 37.20 --w 1080 --h 1920 --out /tmp/check-p` |
+| v1 | the b cracks on "Wrong" | `npx tsx render/frames.ts --video grown-3d --at 24.80,25.90 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 24.80,25.90 --w 1080 --h 1920 --out /tmp/check-p` |
+| pre1 | the data centre | `npx tsx render/frames.ts --video grown-3d --at 37.20 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 37.20 --w 1080 --h 1920 --out /tmp/check-p` |
 | chorus | GROWN (ch1), the panel (ch2), the made stare (ch3) | `npx tsx render/frames.ts --video grown-3d --at 45.60,135.50,197.80 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 45.60,135.50,197.80 --w 1080 --h 1920 --out /tmp/check-p` |
 | drop1/2 | a chop lockup; the funnel into the period | `npx tsx render/frames.ts --video grown-3d --at 72.20,148.10 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 72.20,148.10 --w 1080 --h 1920 --out /tmp/check-p` |
-| v2 | the child and UNREADABLE | `npx tsx render/frames.ts --video grown-3d --at 86.40 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 86.40 --w 1080 --h 1920 --out /tmp/check-p` |
+| v2 | the child on "wrong" | `npx tsx render/frames.ts --video grown-3d --at 86.40 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 86.40 --w 1080 --h 1920 --out /tmp/check-p` |
 | pre2 | the threat through the glass; 0 results | `npx tsx render/frames.ts --video grown-3d --at 103.20,108.60 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 103.20,108.60 --w 1080 --h 1920 --out /tmp/check-p` |
 | bridge | black hole, theatre, mask | `npx tsx render/frames.ts --video grown-3d --at 155.80,166.30,171.80 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 155.80,166.30,171.80 --w 1080 --h 1920 --out /tmp/check-p` |
 | drop3 | the tower; the DNA tail | `npx tsx render/frames.ts --video grown-3d --at 211.00,216.50 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 211.00,216.50 --w 1080 --h 1920 --out /tmp/check-p` |
@@ -348,7 +343,7 @@ The dev server runs at http://127.0.0.1:5178 (`npm run dev`). `frames.ts` render
   - the canyon code
   - every 3D or extruded word: the title, the digits, the b, BUILD/GREW, GROWN, the panel, the code, the tunnel rows, the chat, the threat, the terminal, 0 LINES, SAME SHORE, the tower
 - **Text that must fit a fixed width or count:**
-  - **Fixed boxes:** `INTRO.crane.lineChip` (150 px chip) and `V1.loss.gradChip` (118 px chip).
+  - **Fixed box:** `INTRO.crane.lineChip` (150 px chip).
   - **Flap faces:** at most two characters per flap (`V1.flaps.glyphs`), and every string in `V1.flaps.sequences` must also be in `glyphs`.
   - **Glass panel:** `CHORUS.panel.rows` must fit the glass, 6.4 units wide (4.3 in 9:16 at a smaller size); rows tick on five sung words.
   - **Chat:** bubbles wrap at a fixed width.
@@ -356,20 +351,16 @@ The dev server runs at http://127.0.0.1:5178 (`npm run dev`). `frames.ts` render
 
     | copy entry | count | tied to |
     |---|---|---|
-    | `V1.recipe.steps` | 8 | `RECIPE_AT` |
-    | `V1.panes.ops` | 6 | panes |
-    | `V1.cards.letters` / `ids` | 3 | cards |
-    | `PRE1.needles.weightIds` | 3 | callouts |
-    | `CHORUS.city.neurons` | 7 | picks |
+    | `V1.cards.letters` | 3 | cards |
     | `CHORUS.panel.rows` | 5 | ticks |
     | `V2.basePairs.top` / `bottom` | 6 letters each | sung eighths |
     | `PRE2.threat` | 4 phrases | panes and sung hits (sizes in `PH_SIZE`) |
     | `BRIDGE.theatre.masks` | 6 | rack; the first three are worn, the last is the friendly one |
     | `BRIDGE.mask.persona` | 4 rows | |
-    | `SHARED.eyeLabels` | 11 | in the shoggoth hero's eye order |
+    | `SHARED.eyeLabels` | keyed by eye index (0–10) | the shoggoth hero's `EYES`; an eye without an entry gets no callout |
 
   - **Typewriter:** every typed letter must have a typebar in `INTRO.typewriter.typebarSlugs`.
   - **Portrait end card:** `OUTRO.endCard.titlePortrait` is the title split over two lines.
-- **The shoggoth is a shared hero** (`src/cinema/heroes/shoggoth.ts`; also used by a look-dev lab). Its eye labels are overridden from `SHARED.eyeLabels` by index in the grown sections. Don't edit the hero for wording.
+- **The shoggoth is a shared hero** (`src/cinema/heroes/shoggoth.ts`; also used by a look-dev lab). The grown sections label its eyes only from `SHARED.eyeLabels` (keyed by eye index); the hero's own labels are never shown. Don't edit the hero for wording.
 - **HUD letter spacing carries over between frames.** `kit/lyrics.ts` sets `letterSpacing` on the HUD canvas outside a save/restore, and `Cinema.begin()` doesn't reset it. So a frame's HUD text spacing depends on the frame rendered just before it. A still rendered on its own can differ by a pixel or two from the same frame in the film. When comparing stills before and after an edit, render the same list of times in the same order. This is a shared-kit issue, reported, not a grown bug.
 - **Small GPU noise.** Re-rendering the same frame can differ by a few pixels at one or two levels out of 255 (PSNR above 80 dB). Anything visible is a real change.

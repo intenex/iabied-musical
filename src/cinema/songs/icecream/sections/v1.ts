@@ -537,32 +537,26 @@ const section: CinemaSection = {
     const proj = (v: THREE.Vector3) => cin.project(v);
     if (s === 'A') {
       const a = smooth(seg(t, T.t0 + 0.45, T.t0 + 0.75));
-      chip(c, EDGE, top, V1.earth.title, [V1.earth.sub], a, { k, bg: 'rgba(255,243,226,0.94)' });
+      chip(c, EDGE, top, V1.earth, [], a, { k, bg: 'rgba(255,243,226,0.94)' });
     }
     if (s === 'C') {
       const r = (Math.min(cin.W, cin.H) * (P ? 0.46 : 0.45)) / 1;
       const a = smooth(seg(t, shotStart('C') + 0.15, shotStart('C') + 0.4));
-      drawScopeHUD(c, cin.cx, cin.cy, r * (P ? 1 : 1), t, { label: V1.scope.label, sub: V1.scope.sub, zoom: V1.scope.zoom, a });
+      // the reticle only: no readouts (the lyric says who they're watching)
+      drawScopeHUD(c, cin.cx, cin.cy, r * (P ? 1 : 1), t, { label: '', a });
     }
     if (s === 'D') {
       const bub = proj(sp(JET_AT));
       const a1 = smooth(seg(t, T.trained + 0.25, T.trained + 0.5)) * (1 - smooth(seg(t, T.jet - 0.4, T.jet - 0.15)));
       if (a1 > 0.01) {
         const x = P ? cin.W - EDGE : Math.min(cin.W - EDGE, bub.x + 260);
-        const box = chip(c, x, P ? cin.H * 0.62 : top + 40, V1.trained.title, [V1.trained.sub], a1, { k, align: 'right' });
+        const box = chip(c, x, P ? cin.H * 0.62 : top + 40, V1.trained, [], a1, { k, align: 'right' });
         leader(c, bub.x + (P ? 60 : 120), bub.y + 30, box, a1, CREAM, k);
       }
       const a2 = smooth(seg(t, T.jet + 0.05, T.jet + 0.3));
       if (a2 > 0.01) chip(c, P ? EDGE : EDGE, P ? cin.H * 0.62 : top, V1.jet.title, [V1.jet.sub], a2, { k: k * 1.05, kicker: V1.jet.kicker });
     }
     if (s === 'E') {
-      const head = proj(W.saucer.anchor('smartHead'));
-      const a = smooth(seg(t, T.smarter + 0.05, T.smarter + 0.3)) * (1 - smooth(seg(t, T.no2 - 0.1, T.no2 + 0.1)));
-      if (a > 0.01) {
-        // above the lyric zone, whatever the push does to the head's screen position
-        const box = chip(c, P ? cin.W - EDGE : Math.min(cin.W - EDGE, head.x + 380), P ? cin.H * 0.6 : Math.min(head.y - 40, cin.H * 0.58), V1.smart.title, [V1.smart.sub], a, { k, align: 'right' });
-        leader(c, head.x, head.y, box, a, CREAM, k);
-      }
       // WRONG over the popped bubble
       const bub = proj(sp(JET_AT));
       drawStamp(c, bub.x, bub.y, V1.wrong, t, T.no2 + WRONG_LAG, { ink: IC.red, size: P ? 130 : 140, rot: -0.14 });

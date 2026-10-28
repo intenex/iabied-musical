@@ -4,7 +4,7 @@ import { HcOffice, OFFICE } from '../../../heroes/hc-office.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
 import { PropositionCard, Envelope, Tally, LetterPile, letterReady } from '../../../heroes/hc-letter.ts';
 import { HcStamp, InkPrint, STAMP } from '../../../heroes/hc-stamp.ts';
-import { hatch, inkText, font } from '../../../heroes/hc-art.ts';
+import { hatch } from '../../../heroes/hc-art.ts';
 import { Cabinet } from '../../../heroes/hc-cabinet.ts';
 import { HC } from '../palette.ts';
 import { V4, CHORUS } from '../copy.ts';
@@ -137,7 +137,6 @@ function solarVignette(c: CanvasRenderingContext2D, w: number, h: number) {
   planet(4, 3.6, 5);
   planet(5, -0.35, 15);
   planet(6, 1.9, 12, true);
-  inkText(c, V4.card.vignette, w / 2, h - 6, { font: font('serifItalic', 500, Math.round(h * 0.075)), color: HC.ink, align: 'center' });
 }
 
 async function build(ctx: SectionCtx): Promise<World> {
@@ -177,7 +176,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   stagePrint.mesh.position.copy(PLACE.stagePrint);
   theatre.stage.add(stagePrint.mesh);
   // five cards for the five NOs
-  const noCards = NO_COPES.map((k, i) => new PropositionCard(cin, { number: CHORUS.copeNo(k).replace(/^.*No\. /, ''), hope: CHORUS.copes[k], seed: 40 + i, foot: '' }));
+  const noCards = NO_COPES.map((k, i) => new PropositionCard(cin, { number: CHORUS.copeNo(k).replace(/^.*No\. /, ''), hope: CHORUS.copes[k], seed: 40 + i }));
   const noPrints = noCards.map((cd, i) => {
     const pr = new InkPrint(cin, CHORUS.no, { seed: 60 + i, w: 0.13, h: 0.07, color: NO_INK });
     pr.mesh.position.set(0, -0.016, 0.0006);
@@ -190,7 +189,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   root.add(tally.group);
   const pile = new LetterPile(cin, { count: 170, kind: 'card', copes: CHORUS.copes.slice(0, 16), seed: 3 });
   root.add(pile.mesh);
-  const heroes = HERO_COPES.map((k, i) => new PropositionCard(cin, { number: k + 5, hope: CHORUS.copes[k], seed: 80 + i, foot: '' }));
+  const heroes = HERO_COPES.map((k, i) => new PropositionCard(cin, { number: k + 5, hope: CHORUS.copes[k], seed: 80 + i }));
   for (const h of heroes) root.add(h.group);
   // the cabinet behind the MACHINE door
   const cabinet = new Cabinet({ env: cin.envMap, height: PLACE.cabinetH });

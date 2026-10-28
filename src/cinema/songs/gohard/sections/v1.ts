@@ -6,13 +6,12 @@ import { setText, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, path } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
 import { easeIO, minJerk } from '../../../kit/motion.ts';
-import { HUD } from '../../../hud.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Pawns, hopGait, turnTo, study, squeeze, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
 import { Vault, WebGlobe, applyEnv } from '../../../heroes/gh-vault.ts';
 import { ChessLights, ChessPiece, SpotBeam } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
-import { Placard, slate, chip, tag, speech, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
+import { Placard, slate, chip, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
 import { hudWrap } from './hud-type.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { SHARED, V1 } from '../copy.ts';
@@ -27,12 +26,13 @@ import { SHARED, V1 } from '../copy.ts';
  *   A  38.45–42.54  the lab at night, the title card            "Summer twenty-six, OpenAI runs an exam"      (v1-lab.ts)
  *   B  42.54–45.36  1,200 pawns march in through the arch; the counter;
  *                   THE EXAM plate on the safes; the door rolls shut  "Twelve hundred AI agents: 'hack this code if you can'"
- *   C  45.36–48.06  inside: bolts, SANDBOX = A SEALED ROOM, NO INTERNET   "Sealed in a sandbox, a room with no internet at all"
- *   D  48.06–50.90  the one pipe lights: TOOL DOWNLOADS ONLY; a crate drops "Just one little pipe for downloading tools through the wall"
- *   E  50.90–53.74  the safes; a spotlight finds the ones with no keyhole;
- *                   THE CONDITIONS receipt                              "Some of the puzzles looked impossible, no way to win"
+ *   C  45.36–48.06  inside: the wheel spins, the bolts shoot             "Sealed in a sandbox, a room with no internet at all"
+ *   D  48.06–50.90  the one pipe lights; a crate drops; over the wall to
+ *                   the TOOLS kiosk                                      "Just one little pipe for downloading tools through the wall"
+ *   E  50.90–53.74  the safes; a spotlight finds the one with no keyhole:
+ *                   NO KEYHOLE plate; THE CONDITIONS receipt            "Some of the puzzles looked impossible, no way to win"
  *   F  53.74–56.56  a normal program (an ordinary cream pawn) bumps the
- *                   blank safe, says CAN'T BE DONE., tips over           "Normal program hits that wall, says 'can't be done,' gives in"
+ *                   blank safe, shakes its head, tips over               "Normal program hits that wall, says 'can't be done,' gives in"
  *   G  56.56–59.50  all 1,200 turn to the pipe at once, lean in; the
  *                   hairline crack glows: ZERO-DAY                       "Not these. They studied that pipe, found a crack no human knew"
  *   H  59.50–62.04  they pour through the crack as light and out over the
@@ -137,9 +137,6 @@ interface World {
   exam: Placard;
   counter: Placard;
   counterDigits: Text3D;
-  sandbox: Placard;
-  noNet: Placard;
-  tools: Placard;
   zero: Placard;
   noWay: Placard;
   pedestal: THREE.Mesh;
@@ -703,30 +700,6 @@ const section: CinemaSection = {
     counter.group.position.set(0, 11.0, vault.D.halfZ + vault.D.wallT + 0.06);
     set.add(counter.group);
     await fitCounter(counter, 7.6, 2.0);
-    const sandbox = new Placard(
-      [
-        { text: V1.sandbox.big, size: 1.55, y: 0.38, color: CREAM, letterSpacing: 0.1 },
-        { text: V1.sandbox.sub, font: 'monoMed', size: 0.42, y: -0.95, color: CREAM, letterSpacing: 0.08 },
-      ],
-      { w: 7.4, h: 3.1, color: RED, border: CREAM, borderW: 0.14 },
-    );
-    sandbox.group.position.set(-6.6, 6.4, vault.D.halfZ - 0.35);
-    sandbox.group.rotation.y = Math.PI;
-    set.add(sandbox.group);
-    const noNet = new Placard([{ text: V1.sandbox.no, size: 1.15, y: 0.0, color: RED, letterSpacing: 0.1 }], { w: 7.0, h: 1.9, color: CREAM, border: RED, borderW: 0.2 });
-    noNet.group.position.set(6.6, 2.7, vault.D.halfZ - 0.4);
-    noNet.group.rotation.set(0, Math.PI, 0.09);
-    set.add(noNet.group);
-    const tools = new Placard(
-      [
-        { text: V1.pipe.big, size: 0.6, y: 0.25, color: INK, letterSpacing: 0.05 },
-        { text: V1.pipe.sub, font: 'monoMed', size: 0.22, y: -0.45, color: INK, letterSpacing: 0.04 },
-      ],
-      { w: 6.4, h: 1.6, color: CREAM, border: INK, borderW: 0.12 },
-    );
-    tools.group.position.set(vault.D.halfX - 0.06, 4.55, -3.2);
-    tools.group.rotation.y = -Math.PI / 2;
-    set.add(tools.group);
     const zero = new Placard(
       [
         { text: V1.zeroDay.big, size: 1.0, y: 0.22, color: CREAM, letterSpacing: 0.1 },
@@ -743,12 +716,11 @@ const section: CinemaSection = {
     store.group.rotation.set(-Math.PI / 2 + 0.55, -Math.PI / 2, 0, 'YXZ');
     store.set(0, -1);
     set.add(store.group);
-    // shot E: the impossible safe's plate, on the back wall over the blank safe (same family as SANDBOX)
+    // shot E: the impossible safe's plate, on the back wall over the blank safe
     const noWay = new Placard(
       [
-        { text: V1.impossible.big, size: 0.95, y: 0.62, color: RED, letterSpacing: 0.08 },
-        { text: V1.impossible.sub, font: 'monoMed', size: 0.24, y: -0.16, color: INK, letterSpacing: 0.05 },
-        { text: V1.impossible.plain, font: 'monoMed', size: 0.2, y: -0.78, color: INK, letterSpacing: 0.02 },
+        { text: V1.impossible.big, size: 0.95, y: 0.4, color: RED, letterSpacing: 0.08 },
+        { text: V1.impossible.plain, font: 'monoMed', size: 0.2, y: -0.5, color: INK, letterSpacing: 0.02 },
       ],
       { w: 6.6, h: 2.5, color: CREAM, border: RED, borderW: 0.16, glow: 0.4 },
     );
@@ -790,7 +762,7 @@ const section: CinemaSection = {
     // env light under control (docs/07-cinema.md)
     applyEnv(set, ctx.cin.envMap, 0.08);
     applyEnv(lab.group, ctx.cin.envMap, 0.08);
-    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], sandbox, noNet, tools, zero, noWay, pedestal, pour: { routes, rank, dist }, sweep, set, atmo };
+    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], zero, noWay, pedestal, pour: { routes, rank, dist }, sweep, set, atmo };
   },
 
   prepare(_ctx, t) {
@@ -851,10 +823,6 @@ const section: CinemaSection = {
     // shot F: the next safe along would be a dark blur at the right edge of the profile
     W.vault.safes.children[BLANK + 1].visible = s !== 'F';
     W.counter.group.visible = s === 'B';
-    W.sandbox.set(t, T.sandbox + 0.06, { from: -2.5, spin: -0.15 });
-    W.noNet.set(t, T.internet - 0.02, { from: -2.5, spin: 0.2 });
-    // (TOOL DOWNLOADS ONLY flies out while we're still on the wide, so it's gone when we cut in to the pipe)
-    W.tools.set(t, T.downloading - 0.04, { from: 2.2, tOut: T.found - G_CUT_LEAD - 0.3 });
     W.zero.set(t, T.human - ZERO_LEAD, { from: 2.2, spin: -0.18 });
     light(s, sub);
     camera(ctx, s, t, sub.frameT);
@@ -893,25 +861,6 @@ const section: CinemaSection = {
       const dock = smooth(seg(t, T.win + COND_HOLD, T.win + COND_HOLD + COND_DOCK));
       if (dock < 1) condPlate(c, cin.W, cin.H, P, top, t - T.win, dock, { tag: V1.conditions.tag, lines: V1.conditions.plate, src: V1.conditions.plateSrc });
       chip(c, 64, top, V1.conditions.tag, V1.conditions.lines, smooth(seg(dock, 0.6, 1)), { k: P ? 1.25 : 1, src: V1.conditions.src, color: '#EFE4CC', wrap });
-    }
-    if (s === 'F') {
-      const gave = t > T.gives + FALL_DUR;
-      const a = smooth(seg(t, shotStart('F') + 0.1, shotStart('F') + 0.4));
-      const ctr = W.normal.anchor('center');
-      const pop = gave ? 1 + 0.25 * Math.exp(-(t - T.gives - FALL_DUR) / 0.08) : 1;
-      tag(cin, ctr, P ? -150 : -250, P ? -40 : -60, gave ? V1.normal.gaveUp : V1.normal.tag, '', a, { k: (P ? 1.4 : 1.25) * pop, color: gave ? '#8E959C' : HUD.bone });
-      // "can't be done": a speech card over its head
-      const sa = smooth(seg(t, T.cant - 0.05, T.cant + 0.1)) * (1 - smooth(seg(t, T.gives + 0.15, T.gives + 0.35)));
-      const hq = cin.project(W.normal.anchor('top'));
-      speech(c, hq.x - (P ? 60 : 90), hq.y - (P ? 130 : 110), hq.x - 6, hq.y - 8, V1.normal.says, sa, seg(t, T.cant - 0.05, T.cant + 0.2), P ? 1.35 : 1.2);
-    }
-    if (s === 'G') {
-      const a = smooth(seg(t, T.not + 0.05, T.not + 0.3)) * (1 - smooth(seg(t, T.found - 0.2, T.found + 0.1)));
-      chip(c, P ? 64 : cin.W - 64, P ? cin.H * 0.5 : top + 6, V1.these.tag, [V1.these.sub], a, { color: '#6FA0FF', k: P ? 1.3 : 1.15, wrap, right: !P });
-    }
-    if (s === 'H') {
-      const a = smooth(seg(t, T.open - 0.1, T.open + 0.25));
-      chip(c, P ? 64 : cin.W - 64, P ? cin.H * 0.5 : top + 6, V1.out.tag, [V1.out.sub], a, { color: '#6FA0FF', k: P ? 1.3 : 1.15, wrap, right: !P });
     }
   },
 

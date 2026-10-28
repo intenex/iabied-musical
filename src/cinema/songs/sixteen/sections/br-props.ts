@@ -115,8 +115,7 @@ export class DoorSeam {
 // ================================================================ S5 THE PROOFS
 /**
  * Three small proof prints pegged on the darkroom's drying line, each a photograph of one modest theorem (white
- * on the print's black, a white border), and under each a grease-pencil note THEOREM (MINOR) ✓ that writes itself
- * on its word. Origin = the line's point above the middle print (local to the darkroom group: put the group inside
+ * on the print's black, a white border), and on each border a grease-pencil tick that writes itself on its word. Origin = the line's point above the middle print (local to the darkroom group: put the group inside
  * dr.group), +z toward the room's front.
  */
 export class ProofPrints {
@@ -151,9 +150,6 @@ export class ProofPrints {
         c.fillStyle = 'rgba(242,242,238,0.75)';
         const n = fitText(c, pf.note, { x: 44, y: 260, w: 352, h: 60 }, { id: `sixteen/br/proof-note-${i}`, family: 'Fraunces', weight: 400, italic: true, maxSize: 44, minSize: 14, align: 'center', valign: 'middle', maxLines: 1 });
         drawFitted(c, n);
-        c.fillStyle = '#2a2a2a';
-        const tg = fitText(c, BR.proofTag, { x: 30, y: 430, w: 380, h: 100 }, { id: `sixteen/br/proof-tag-${i}`, family: 'Martian Mono', weight: 600, maxSize: 40, minSize: 12, upper: true, align: 'center', valign: 'middle', maxLines: 1 });
-        drawFitted(c, tg);
       });
       const m = std(env, '#ffffff', 0.6, 0, 0.6);
       m.map = tex;

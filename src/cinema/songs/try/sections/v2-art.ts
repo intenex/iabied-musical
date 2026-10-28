@@ -314,22 +314,7 @@ export const curvePts = (p0: [number, number], p1: [number, number], p2: [number
 /** a hand's wobble on a polyline (deterministic) */
 export const wobble = (p: Pts, amt = 0.02, seed = 1): Pts => p.map(([x, y], i) => [x + (vnoise2(i * 0.3, seed, 3) - 0.5) * amt * 2, y + (vnoise2(i * 0.3, seed, 4) - 0.5) * amt * 2] as [number, number]);
 
-// ---------------------------------------------------------------- typed slips (on the page) and the space caption (HUD)
-/** a typed slip on cream bond (page paper object), caption typed in carbon */
-export function slipDraw(text: string, id: string) {
-  return (c: CanvasRenderingContext2D, W: number, H: number) => {
-    c.fillStyle = '#F7F2E2';
-    c.fillRect(0, 0, W, H);
-    fibre(c, W, H, 11, 0.8);
-    edges(c, W, H, 0.8);
-    // the tape across the top edge covers ~0.8 cm: the type starts below it
-    const pad = H * 0.1;
-    const top = H * 0.26;
-    const r = fitText(c, text, { x: pad, y: top, w: W - 2 * pad, h: H - top - pad }, { id, family: 'Martian Mono', weight: 500, maxSize: H * 0.2, minSize: 10, tracking: 0.02, align: 'left', valign: 'middle', upper: true, lineHeight: 1.22 });
-    typeInk(c, r, '#1C1B1F', 5);
-  };
-}
-
+// ---------------------------------------------------------------- the LOST stamp
 /** the LOST stamp's art: the word big, the date small under it (black on clear; stampCanvas inks it) */
 export function lostArt(word: string, date: string, id: string) {
   const px = 80;

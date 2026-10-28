@@ -27,7 +27,7 @@ import { Dust } from '../../../dust.ts';
  *  A  WINDOW   61.31 → "AI"          the print (View 1, as v1 left it): one factory window lights machine blue;
  *                                    the telephoto push begun in v1's tail lands on it (v1-window.ts)   "Three years loose, the AI…"
  *  B  MIND     "AI" → "understood"   No. 03's medium: Sable's orb (No. 11), the grown tangle inside; five
- *                                    regions (the book's list) read one by one, UNDERSTOOD 0.000 → 100.000 %   "…reads the last page of its own mind / Every thought now understood"
+ *                                    regions (the book's list) read one by one (each tag turns blue), UNDERSTOOD 0.000 → 100.000 %   "…reads the last page of its own mind / Every thought now understood"
  *  C  CRAFTED  "understood" → "Smarter"  the tangle redraws itself as a designed diagram; it writes a smarter
  *                                    self (STRONGER / SAME); SAME PREFERENCES ✓ on "refined"   "…it writes a smarter self, refined"
  *  D  REDRAWS  "Smarter" → "It"      three rewrites (on "Smarter", "again", "again"), each smaller, denser and
@@ -358,7 +358,7 @@ const section: CinemaSection = {
         c.lineTo(p.x, p.y - 10);
         c.stroke();
         c.restore();
-        slip(c, { x: bx, y: by, w: bw, h: bh }, B_V2.window, { id: 'world/v2/window', reveal: a, sub: B_V2.windowSub, size: pr ? 34 : 30, maxLines: 2 });
+        slip(c, { x: bx, y: by, w: bw, h: bh }, B_V2.window, { id: 'world/v2/window', reveal: a, size: pr ? 34 : 30, maxLines: 2 });
       }
       return;
     }
@@ -388,12 +388,6 @@ const section: CinemaSection = {
       const sk = pr ? SKETCH_AT.port : SKETCH_AT.land;
       tag(ANCHOR.reactor.clone().add(new THREE.Vector3(-2, 1.5, 0)), B_V2.ours, ar, 'world/v2/ours', pr ? -140 : -260, pr ? -230 : -260);
       tag(sk.clone().add(new THREE.Vector3(0, 2.2, 0)), B_V2.its, as, 'world/v2/its', 0, pr ? -170 : -200);
-      const ac = smooth(seg(t, T.sees, T.sees + 0.5));
-      if (ac > 0.01) {
-        const bw = pr ? inset.w - 220 : 820;
-        const bh = pr ? 150 : 96;
-        slip(c, { x: pr ? inset.x + 40 : inset.x + 60, y: inset.y + 36, w: bw, h: bh }, B_V2.caption4, { id: 'world/v2/caption4', reveal: ac, size: pr ? 38 : 34, maxLines: 2 });
-      }
       return;
     }
     // ── B–D: No. 03's HUD (Martian Mono instruments)
@@ -436,7 +430,7 @@ const section: CinemaSection = {
     cap(B_V2.caption2, smooth(seg(t, T.understood + 0.8, T.understood + 1.3)) * (1 - smooth(seg(t, T.smarter3 - 0.4, T.smarter3))), 'world/v2/caption2');
     cap(B_V2.caption3, smooth(seg(t, T.again2 + 0.15, T.again2 + 0.6)) * (1 - smooth(seg(t, T.it4 - 0.35, T.it4))), 'world/v2/caption3');
 
-    // region callouts: UNREAD → UNDERSTOOD (B); STRONGER / SAME after "writes" (C); gone in D
+    // region callouts: the names (B; read, they turn blue); STRONGER / SAME under them after "writes" (C); gone in D
     const regA = smooth(seg(t, T.reads - 0.2, T.reads + 0.4)) * (1 - smooth(seg(t, T.smarter3 - 0.3, T.smarter3)));
     if (regA > 0.01) {
       const ctr = cin.project(new THREE.Vector3(0, 0, 0));
@@ -449,8 +443,7 @@ const section: CinemaSection = {
         const out = pr ? 150 : 210;
         const lx = p.x + (dx / L) * out;
         const ly = Math.max(pr ? 505 : 60, Math.min(H - (pr ? 420 : 335), p.y + (dy / L) * out * 0.75));
-        let value = und >= 1 ? B_V2.read : B_V2.unread;
-        if (t >= T.writes + 0.9) value = b < 3 ? B_V2.stronger : B_V2.same;
+        const value = t >= T.writes + 0.9 ? (b < 3 ? B_V2.stronger : B_V2.same) : '';
         const col = und >= 1 ? (b === 4 && t >= T.refined - 0.1 ? '#F2D9A6' : HUD.blue) : 'rgba(150,165,195,0.85)';
         // the stamp takes over from the PREFERENCES callout on "refined"
         const stampOver = b === 4 ? smooth(seg(t, T.refined - 0.1, T.refined + 0.1)) : 0;
@@ -505,20 +498,6 @@ const section: CinemaSection = {
       const ly = onOrb ? p.y + (pr ? 380 : 120) : p.y - (pr ? 330 : 180);
       const lx = onOrb ? p.x - (pr ? 160 : 520) : p.x + (pr ? 200 : 420);
       callout(c, p.x, p.y, 16, lx, ly, name, k >= 1 ? corrupt(B_V2.nameSub, 1, 9) : B_V2.nameSub, na, rw.g >= 2 ? 'rgba(120,150,220,0.85)' : HUD.blue, pr ? 1.9 : 1.7);
-    }
-    // D: the rewrite counter (top-left, under the readout)
-    if (rw.g > 0) {
-      // it prints on with the first rewrite and stays; the number ticks over on the next ones (r1 faded it out and
-      // back in on each, a blink)
-      const a = smooth(seg(t, rw.at[0], rw.at[0] + 0.2)) * (1 - smooth(seg(t, T.it4 - 0.4, T.it4)));
-      const box = { x: safe, y: pr ? 230 : 210, w: 420, h: pr ? 46 : 40 };
-      c.save();
-      c.globalAlpha = a;
-      c.fillStyle = HUD.blue;
-      c.fillRect(box.x, box.y, box.w * 0.62, box.h);
-      c.fillStyle = '#05070b';
-      drawFitted(c, fitText(c, B_V2.rewrite(rw.g), { x: box.x + 10, y: box.y, w: box.w * 0.62 - 20, h: box.h }, { id: 'world/v2/rewrite', family: 'Martian Mono', weight: 600, maxSize: box.h * 0.6, minSize: 10, maxLines: 1, valign: 'middle', tracking: 0.08, padding: 1 }));
-      c.restore();
     }
   },
 

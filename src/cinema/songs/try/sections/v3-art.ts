@@ -9,7 +9,7 @@ import { fitText, drawFitted } from '../../../kit/fit.ts';
  *   - washCanvas        an uneven wash of machine-blue ink (the hijacked NEXT box)
  *   - squareRow         a row of pen squares at the tray's pitch (memory past the slot)
  *   - boxWithSkip       the sealed box drawn in pen, with one tiny skip in its line (the hole nobody saw)
- *   - braceStrokes, arrowStrokes, escapeStrokes
+ *   - escapeStrokes
  */
 
 // ---------------------------------------------------------------- halftone (a newspaper's 45° screen)
@@ -225,30 +225,6 @@ export function boxWithSkip(x0: number, y0: number, x1: number, y1: number, skip
   return [
     [[x1, skipY - gap / 2], [x1, y0], [x0, y0], [x0, y1], [x1, y1], [x1, skipY + gap / 2]],
   ];
-}
-
-/** a vertical curly brace at x from y0 to y1 (opening right) */
-export function braceStrokes(x: number, y0: number, y1: number, d = 0.35): Strokes {
-  const m = (y0 + y1) / 2;
-  const pts: [number, number][] = [];
-  for (let k = 0; k <= 24; k++) {
-    const u = k / 24;
-    const y = y0 + (y1 - y0) * u;
-    const t = Math.abs(u - 0.5) * 2;
-    const xx = x + d * (0.5 * (1 - Math.cos(Math.PI * Math.min(1, t * 1.2))) - (t < 0.12 ? (0.12 - t) * 4 : 0));
-    pts.push([xx, y]);
-  }
-  void m;
-  return [pts];
-}
-
-/** a straight arrow a → b with a small open head */
-export function arrowStrokes(a: [number, number], b: [number, number], head = 0.3): Strokes {
-  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
-  const ux = dx / L, uy = dy / L;
-  const l: [number, number] = [b[0] - ux * head - uy * head * 0.6, b[1] - uy * head + ux * head * 0.6];
-  const r: [number, number] = [b[0] - ux * head + uy * head * 0.6, b[1] - uy * head - ux * head * 0.6];
-  return [[a, b], [l, b, r]];
 }
 
 /**

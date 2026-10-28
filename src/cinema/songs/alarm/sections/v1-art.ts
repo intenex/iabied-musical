@@ -5,9 +5,9 @@ import { AL } from '../palette.ts';
 import { A_V1 } from '../copy.ts';
 
 /**
- * V1's canvases (builder A): the lab door's gilt lettering on frosted glass, the blackboard, the 1921 wall
- * calendar, the bottle's and the fuel cup's labels, the can's stencil, the newspaper's photo, and the ETHYL
- * lantern slide's ink and dyes. Every word from copy.ts › A_V1; every text box laid out with kit/fit.ts.
+ * V1's canvases (builder A): the lab door's gilt lettering on frosted glass, the blackboard, the bottle's
+ * label, the can's stencil, the newspaper's photo, and the ETHYL lantern slide's ink and dyes. Every word
+ * from copy.ts › A_V1; every text box laid out with kit/fit.ts.
  * All in greys (the film is silver) except the slide's dyes (a lantern slide is the lantern's own colour).
  */
 
@@ -71,7 +71,7 @@ export function doorGlass(): HTMLCanvasElement {
   return cv;
 }
 
-/** the blackboard: chalk formula, the knock question crossed out, a sketch of a cylinder */
+/** the blackboard: erasure ghosts and a chalk sketch of a cylinder */
 export function blackboard(): HTMLCanvasElement {
   const [cv, c] = mk(1400, 800);
   const W = cv.width;
@@ -84,29 +84,6 @@ export function blackboard(): HTMLCanvasElement {
     c.beginPath();
     c.ellipse(hash(i * 1.7) * W, hash(i * 2.9) * H, 80 + 160 * hash(i * 3.3), 20 + 50 * hash(i * 4.1), (hash(i) - 0.5) * 0.6, 0, Math.PI * 2);
     c.fill();
-  }
-  const chalk = (text: string, box: FitBox, size: number, id: string) => {
-    c.save();
-    c.fillStyle = grey(0.9, 0.86);
-    const r = fitText(c, text, box, { id, family: SERIF, weight: 500, italic: true, maxSize: size, minSize: 20, align: 'left', valign: 'middle', padding: 0 });
-    drawFitted(c, r);
-    c.restore();
-    return r;
-  };
-  chalk(A_V1.board[0], { x: 80, y: 90, w: 760, h: 200 }, 170, 'alarm/v1/board-formula');
-  const r = chalk(A_V1.board[1], { x: 120, y: 360, w: 420, h: 140 }, 120, 'alarm/v1/board-knock');
-  // crossed out, twice, with gusto
-  c.strokeStyle = grey(0.92, 0.85);
-  c.lineWidth = 9;
-  c.lineCap = 'round';
-  const l = r.lines[0];
-  if (l) {
-    c.beginPath();
-    c.moveTo(l.x - 20, l.y - r.size * 0.5);
-    c.lineTo(l.x + l.w + 20, l.y - r.size * 0.2);
-    c.moveTo(l.x - 10, l.y - r.size * 0.15);
-    c.lineTo(l.x + l.w + 25, l.y - r.size * 0.55);
-    c.stroke();
   }
   // a chalk sketch: a cylinder and piston, a little bang in it (the knock), and an arrow
   c.lineWidth = 6;
@@ -136,26 +113,8 @@ export function blackboard(): HTMLCanvasElement {
   return cv;
 }
 
-/** the wall calendar: a big 1921 over a month grid (a printer's calendar) */
-export function wallCalendar(): HTMLCanvasElement {
-  const [cv, c] = mk(600, 800);
-  const W = cv.width;
-  const H = cv.height;
-  c.fillStyle = grey(0.86);
-  c.fillRect(0, 0, W, H);
-  c.fillStyle = grey(0.15);
-  put(c, A_V1.wallYear, { x: 40, y: 30, w: W - 80, h: 300 }, { id: 'alarm/v1/wall-year', family: BIG, weight: 900, maxSize: 300, minSize: 60, align: 'center', valign: 'middle' });
-  c.fillRect(40, 350, W - 80, 5);
-  for (let r = 0; r < 5; r++)
-    for (let k = 0; k < 7; k++) {
-      c.fillStyle = grey(0.25, 0.8);
-      c.fillRect(60 + k * 72, 390 + r * 76, 48, 36);
-    }
-  return cv;
-}
-
-/** a label: one or two lines in a ruled box (bottle, cup, can) */
-export function label(lines: string[], o: { w?: number; h?: number; id: string; dark?: boolean }): HTMLCanvasElement {
+/** a label: two lines in a ruled box (bottle, can) */
+export function label(lines: [string, string], o: { w?: number; h?: number; id: string; dark?: boolean }): HTMLCanvasElement {
   const [cv, c] = mk(o.w ?? 600, o.h ?? 300);
   const W = cv.width;
   const H = cv.height;
@@ -165,11 +124,8 @@ export function label(lines: string[], o: { w?: number; h?: number; id: string; 
   c.lineWidth = Math.max(3, W * 0.012);
   c.strokeRect(W * 0.04, H * 0.06, W * 0.92, H * 0.88);
   c.fillStyle = grey(o.dark ? 0.9 : 0.1);
-  if (lines.length === 1) put(c, lines[0], { x: W * 0.1, y: H * 0.14, w: W * 0.8, h: H * 0.72 }, { id: o.id, family: BIG, weight: 800, maxSize: H * 0.6, minSize: 12, upper: true, align: 'center', valign: 'middle', tracking: 0.06 });
-  else {
-    put(c, lines[0], { x: W * 0.08, y: H * 0.12, w: W * 0.84, h: H * 0.48 }, { id: `${o.id}-0`, family: BIG, weight: 800, maxSize: H * 0.42, minSize: 12, upper: true, align: 'center', valign: 'middle', tracking: 0.04 });
-    put(c, lines[1], { x: W * 0.2, y: H * 0.6, w: W * 0.6, h: H * 0.28 }, { id: `${o.id}-1`, family: BIG, weight: 900, maxSize: H * 0.26, minSize: 10, upper: true, align: 'center', valign: 'middle', tracking: 0.3 });
-  }
+  put(c, lines[0], { x: W * 0.08, y: H * 0.12, w: W * 0.84, h: H * 0.48 }, { id: `${o.id}-0`, family: BIG, weight: 800, maxSize: H * 0.42, minSize: 12, upper: true, align: 'center', valign: 'middle', tracking: 0.04 });
+  put(c, lines[1], { x: W * 0.2, y: H * 0.6, w: W * 0.6, h: H * 0.28 }, { id: `${o.id}-1`, family: BIG, weight: 900, maxSize: H * 0.26, minSize: 10, upper: true, align: 'center', valign: 'middle', tracking: 0.3 });
   return cv;
 }
 
