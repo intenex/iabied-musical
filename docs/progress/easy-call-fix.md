@@ -19,11 +19,11 @@ The notes, in the user's words:
 
 - [x] 1. Labels: removed the pointless ones (list below); copy.ts, the section files and EDIT.md updated.
 - [x] 2. The melt: one even melt with no stall and no preserved middle (break.ts `meltAt`/`iceShape`/`drops`, heroes/ice.ts CITY `iceUnit` from `cityIce`; the sliver is gone). After frames: `out/easyfix/after/melt1-l/`, `melt2-p/`, 12 fps strips `melt1-ring*/`, `melt2-end/` (crop sheets).
-- [ ] 3. The shatter: ch3's glass lands on "fall" and shatters (ch-fall*.ts).
+- [x] 3. The shatter: ch3's glass lands on "fall" (188.78) and shatters in slow motion (ch-fall.ts, ch-fall-glass.ts SHATTER build, new ch-fall-shatter.ts). ch1/ch2 untouched (bit-identical). After frames: `out/easyfix/after/shat7-p24/` (9:16, 24 fps, `strip.jpg`), `shat6-l24/` (16:9, 24 fps, `strip.jpg`), `shat5-l/`, `shat5-p/`.
 - [ ] 4. Release: full renders both aspects from this worktree, HLS `out/films-site/easy-call/r5`, catalog URLs to r5
       on this branch (no deploy), the clean cut `out/i18n/films/easy-call/r2`.
 
-Next step: the shatter (ch3's fall: ch-fall.ts, ch-fall-glass.ts, a new ch-fall-shatter.ts).
+Next step: the release renders (both aspects, from this worktree, the no-reload server :5296), then HLS r5.
 
 ## What was found (before)
 
@@ -81,3 +81,17 @@ context, what an analogy stands for); remove labels that name obvious objects or
 | bridge | the page counter, the deep-time ruler, O₂ · NEW WASTE GAS, OLD LIFE · POISONED, FIRST LAND PLANTS, FIRST FARMS → TOWNS → CITIES, THE CITY · OUTGROWN, A MIND · WIRING ITSELF | real-event context and the acceleration the bridge is about |
 | break | NORMALITY n % | what the town in the ice stands for |
 | outro | STATUS · NOT BUILT · LIGHTS ON · EVERY CONTINENT; the end card | the lights = everyone still here; the film's title |
+
+## The shatter (how it was built, 2026-10-29)
+
+- **Timing:** ch3's "fall" is sung at 188.75; the glass lands 0.03 s later (`IMPACT_AFTER_FALL`), still coming down at
+  the shot's slow motion (`IMPACT_SLOPE` 0.6: 1.65 units/s, about 1/23 of a real 75 cm drop), so the crack web is on
+  the word, the crown and the scatter build through beat 3 (189.04) and the shot cuts on beat 4 (189.56).
+- **Physics (slowed 23x):** the pieces ride the falling glass until each reaches the floor (the near side first, the
+  base last), then bounce and skid out under the slowed gravity (0.2 units/s²); chips fly out from the strike and
+  glint; the water sheet spreads exponentially with a crown of fingers that throws beads.
+- **Look:** each piece is the tumbler's own raymarched glass cut by its fracture planes (same refraction, Fresnel,
+  total internal reflection and thick-edge glow as the whole glass); the chips are thin flat glass (reflection, a lamp
+  glint, straight transmission); the water is the same refractive water as the spill. The Cinema's shutter blurs it all.
+- **Fracture check** (no glass in no piece; almost none in two): `npx tsx out/tmp/frac-check.ts` in the worktree
+  (the script lives in the gitignored out/tmp; it samples the wall at 28,800 points: 0 in no piece, 7 in two).

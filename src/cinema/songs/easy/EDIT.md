@@ -92,7 +92,7 @@ Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NI
 |---|---|---|---|---|---|---|
 | 41.90–43.98 | call1 | out of the whiteout: a wide board from low; STATUS cascades to EASY CALL, the last on "call" | "It's an easy call" | `buildProgs()`, `camFor()` 'call1' | `SHARED.board.*` | `OPEN_LEAD`, `WHITE`, `FB_START.easy1/call1` |
 | 43.98–46.14 | echo1 | macro: the SUPERINTELLIGENCE row's STATUS flaps E-A-S-Y, E-A-S-Y, CALL | "(Easy, easy call)" | `buildProgs()`, `camFor()` 'echo1' | `CHORUS.echo` | `CUT_LEAD`, `ECHO_LYRIC_SCALE` (the backing echo's size, also while it pre-rolls and leaves), `ECHO1_RIFFLE_STYLE`, `ECHO1_CH3_RATE` (ch3's macro riffles at the frame rate; slower strobes the frame: photosensitivity) |
-| 46.14–49.98 | **fall** | a crystal tumbler tips on "Don't", falls in slow motion; IMPACT: CERTAIN · TIME: —; EASY CALL on "fall"; cut before it lands | "Don't have to see it coming to see the fall" | `ch-fall.ts` `buildFallShot()` (`camFor()` inside; `ch-fall-glass.ts` `glassState()`) | `FALL.*` | `CHIP_LEAD`, `ARC_LEAD`, `RETICLE_AFTER`, `GRADE`, per-angle `LAMP`, `AIM`, `CONE`, `BACK_I` |
+| 46.14–49.98 | **fall** | a crystal tumbler tips on "Don't", falls in slow motion; IMPACT: CERTAIN · TIME: —; EASY CALL on "fall"; cut before it lands (ch1 and ch2; ch3's glass lands and breaks, below) | "Don't have to see it coming to see the fall" | `ch-fall.ts` `buildFallShot()` (`camFor()` inside; `ch-fall-glass.ts` `glassState()`) | `FALL.*` | `CHIP_LEAD`, `ARC_LEAD`, `RETICLE_AFTER`, `GRADE`, per-angle `LAMP`, `AIM`, `CONE`, `BACK_I`; `SHATTERS` (which choruses break it) |
 | 49.98–52.26 | call2 | overhead down the STATUS column; slams again | "It's an easy call" | `camFor()` 'call2' | none | `FB_START.easy2/call2` |
 | 52.26–54.00 | echo2 | the header's big flaps: EASY, EASY, CALL | "(Easy, easy call)" | `camFor()` 'echo2' | `CHORUS.echo` | `FB_START.echo2` |
 | 54.00–58.26 | when | DEPARTS riffles (HARD CALL · WHEN on "when"); whip to DESTINATION, EVERYONE lands on "all" (EASY CALL · WHO: EVERYONE) | "I can't tell you when, but I can tell you all" | `buildProgs()`, `camFor()` 'when', `hud()` | `CHORUS.everyone`, `dies`, `whenChip`, `allChip` | `FB_START.when/but/all`, `FB_LINE.but/all` |
@@ -176,7 +176,8 @@ The camera and ice are posed in `update()`, the HUD in `hud()`. The melt is one 
 
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
-| 181.48–197.76 | call1 … when | as ch1, with the biggest camera energy; a fast push from the nave | as ch1 | `camFor()` (`v === 2` branches); fall 185.70–189.56 | as ch1 | as ch1 |
+| 181.48–197.76 | call1 … when | as ch1, with the biggest camera energy; a fast push from the nave | as ch1 | `camFor()` (`v === 2` branches) | as ch1 | as ch1 |
+| 185.70–189.56 | **fall: it breaks** | the tumbler tips on "Don't" and falls alongside the camera; on "fall" (188.78) it lands and shatters in slow motion: a crack web, the near side crushes into the floor, the base cracks in two and falls open, curved pieces skid out, chips glint, the water slams out into a sheet with a crown of fingers and beads; the predicted arc fades and the reticle rings once as it lands | "Don't have to see it coming to see the fall" | `ch-fall.ts` (`landFor()`, `aimAt()`), `ch-fall-glass.ts` (the SHATTER build of the shader, `glassState(…, land)`), `ch-fall-shatter.ts` (`fracture()`, `ShatterRig`, `chipsAt()`, `splashAt()`) | `FALL.*` | `ch-fall.ts` `SHATTERS`, `IMPACT_AFTER_FALL`, `IMPACT_SLOPE`, `CAM_AIM_FLOOR`, `ARC_FADE`, `RING_OUT`; `ch-fall-shatter.ts` `SHATTER`, `CHIPS`, `SPLASH`, the fracture sites (`RINGS`, `FAR` in `fracture()`), `BASE_WEIGHT`, `BASE_OFF`, `BASE_TURN` |
 | 197.76–200.08 | mono | the monumental spell-out | 1st "If anyone…" | `camFor()` 'mono' | `CHORUS.monoWords` | `MONO_BLANKS` |
 | 200.08–201.88 | **lightsOut** | the dark wave | 2nd "If anyone…" | `ch-planet.ts` | `PLANET.*` | none |
 | 201.88–203.90 | **notYet** | the lights come back continent by continent; PROJECTION struck; NOT BUILT chip on "built" (202.47) | "But nobody's built it yet (not yet)" | `ch-planet.ts` 'notYet' | `PLANET.projection`, `notBuiltChip` | none |
@@ -209,6 +210,13 @@ Edit, save (the dev server hot-reloads), then re-render the moment at both aspec
 - the dive's GRADIENT ↓ DOWNHILL readout (pre.ts) and pre2's FLOW RULE · GRADIENT DESCENT formula (pre.ts).
 
 Each spot keeps a one-line comment in its section file and in copy.ts, so nobody adds it back by accident. Everything else on screen passed the review; the list with reasons is in docs/progress/easy-call-fix.md.
+
+**Change the glass breaking (ch3's fall).** The user's note of 2026-10-29: "The glass should shatter in the end as it falls". The first two falls cut away an inch from the floor (you don't need to see it land); the third lands on "fall" and breaks.
+- When: `IMPACT_AFTER_FALL` (ch-fall.ts) is how long after "fall" starts it lands; `IMPACT_SLOPE` how fast it is still coming down (0 stops dead, 0.6 is the shot's slow motion, about 1/23 of real time).
+- Which choruses: `SHATTERS` ([ch1, ch2, ch3]). Turning one on gives that chorus the same break from its own landing (check the angle: each chorus has its own camera).
+- How violent: `SHATTER` in ch-fall-shatter.ts (how fast the pieces skid out and lift, the bounce, the spin, the cracks opening, the slowed gravity, the base's kick and how its halves open), `CHIPS` (count, sizes, speeds, spread), `SPLASH` (how far and fast the sheet spreads, the crown's height and lean, fingers, beads, the spill's puddle).
+- The fracture pattern: `fracture()` places points on the glass wall in rings around where the rim strikes (`RINGS`: distance and count), a few big far-wall pieces (`FAR`) and the cracked base (`BASE_*`); each piece is the tumbler's own glass cut by flat planes, so it refracts and glows like the whole glass. Pieces and planes per piece are capped by `NSHARD` / `KPLANES` (the shader is compiled with them). A fracture change is checked with the coverage script in docs/progress/easy-call-fix.md (no glass in no piece, almost none in two).
+- Everything is a pure function of the time since the landing. The rig (the fracture and each piece's flight) is built once per page, on the first frame after the landing (about 0.5 s).
 
 **Retime a hit relative to a word.**
 1. Find the shot in the table, then its constant at the top of the file. For example:
@@ -391,6 +399,7 @@ These are documented steps. Run them only when the edit is approved. Releases ar
   - pre: on `W.night`
 
   Their per-id state lives in maps keyed by `ctx.id`. Some things are built once and shared: THE BOARD (`getWorld()`), the fall and planet shots, and the planet rig (also used by the outro). So a change to `ch-world.ts` shows up in the intro and in all three choruses. A change to `ch-planet-rig.ts` shows up in the outro too.
+- **The breaking glass is a second build of the fall's shader.** ch3's whole fall shot is drawn by `sceneX` (the SHATTER build: the whole glass is piece 47 until the landing, with its own shadow and caustic, then the pieces); ch1 and ch2 use the plain build, untouched (bit-identical before and after, 2026-10-29). A change to the shared room or glass code in ch-fall-glass.ts shows in both builds.
 - **The 30 s setup timeout.** Every section's `setup()` must finish within 30 s (`song.ts`). Otherwise that section draws an error line instead of the film. The heavy ones are pre1/pre2 (~8 s each, the watershed), v2 (~7 s) and the bridge's page art. Making the map texture or the terrain much bigger can push a section over.
 - **Canvas-texture text only refreshes on setup.** Text drawn into textures or built as 3D type is made once, when the section loads:
   - the ticket, stamp and balls (heroes/lottery.ts)

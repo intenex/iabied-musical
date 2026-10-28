@@ -7,7 +7,8 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import { Dust } from '../../../dust.ts';
 import { clamp01, easeInOutCubic, hit, lerp, path, seg, shake, smooth } from '../../../kit/anim.ts';
-import { FallScene, GLASS, TABLE_Y, glassState, type GlassState } from './ch-fall-glass.ts';
+import { FallScene, GLASS, TABLE_Y, glassState, type GlassState, type Landing } from './ch-fall-glass.ts';
+import { CHIPS, KPLANES, NSD, NSHARD, SPLASH, ShatterRig, chipsAt, splashAt, touchdown } from './ch-fall-shatter.ts';
 import { wordT } from './ch-planet-rig.ts';
 import { FALL, SHARED } from '../copy.ts';
 
@@ -19,7 +20,9 @@ import { FALL, SHARED } from '../copy.ts';
  * of it in a glittering tongue and droplets; the HUD draws its arc to the
  * floor: IMPACT: CERTAIN · TIME: —. On "fall" it hangs an inch above its own
  * reflection, the chip lands EASY CALL, and we cut before it lands. You didn't
- * need to see it.
+ * need to see it. The third time (ch3) it does land, on "fall", and shatters in
+ * the same slow motion: the pieces and the splash are ch-fall-shatter.ts (the
+ * user's note of 2026-10-29: "The glass should shatter in the end as it falls").
  *
  * Three angles: ch1 low and close (it falls past the lens), ch2 straight down
  * from above (the glass shrinks toward its own shadow), ch3 falling alongside it.
@@ -32,6 +35,16 @@ import { FALL, SHARED } from '../copy.ts';
 const CHIP_LEAD = 0.04;
 const ARC_LEAD = 0.05;
 const RETICLE_AFTER = 0.3;
+/** which chorus's glass breaks (ch1, ch2, ch3): only the last; the first two cut away an inch from the floor */
+const SHATTERS = [false, false, true];
+/** it lands this long after "fall" starts (the word's attack), still coming down at this end slope (0.6 ≈ 1.7 units/s: the slow motion) */
+const IMPACT_AFTER_FALL = 0.03;
+const IMPACT_SLOPE = 0.6;
+/** once it has landed, the camera's aim eases down to this height above the floor (units) */
+const CAM_AIM_FLOOR = 0.32;
+/** the predicted arc fades out over this long after the landing (it came true); the reticle rings once as it lands, over RING_OUT */
+const ARC_FADE = 0.25;
+const RING_OUT = 0.45;
 /** the grade (all three angles) */
 const GRADE = {
   exposure: 1.05,
@@ -63,6 +76,22 @@ function times(s: ShotSpan) {
 }
 
 const variantOf = (s: ShotSpan) => (s.id === 'ch1' ? 0 : s.id === 'ch2' ? 1 : 2);
+/** the landing, for the chorus whose glass breaks */
+function landFor(s: ShotSpan): Landing | undefined {
+  if (!SHATTERS[variantOf(s)]) return undefined;
+  return { at: times(s).tFall + IMPACT_AFTER_FALL, slope: IMPACT_SLOPE };
+}
+/** what the camera aims at: the glass's centre; once it has landed, that point eases to a stop just above the floor */
+function aimAt(s: ShotSpan, t: number, st: GlassState, land?: Landing) {
+  if (!land || t <= land.at) return st.centre;
+  const { tTip, tFall } = times(s);
+  const v = variantOf(s);
+  const a = glassState(land.at - 0.004, tTip, tFall, v, land).centre;
+  const b = glassState(land.at, tTip, tFall, v, land).centre;
+  const vel = b.clone().sub(a).divideScalar(0.004);
+  const T = Math.max(0.05, (b.y - CAM_AIM_FLOOR) / Math.max(0.01, -vel.y));
+  return b.addScaledVector(vel, T * (1 - Math.exp(-(t - land.at) / T)));
+}
 /** the one lamp: placed per angle so its pool sits behind the glass (backlit crystal reads clear) */
 const LAMP = [new THREE.Vector3(-3.4, 15.5, -2.6), new THREE.Vector3(-1.2, 16.5, -5.2), new THREE.Vector3(-3.0, 15.5, -2.0)];
 /** azimuths (atan2(x, z)) of the hidden strips behind the glass, as seen from each camera */
@@ -87,20 +116,35 @@ const BEAM = [1, 0.12, 1];
 export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
   const group = new THREE.Group();
   const scene = new FallScene();
+  // the same room built to break the glass (the chorus whose glass breaks draws its whole shot with it: the whole glass
+  // until the instant it lands, then the pieces; the spill's puddle and the splash on the floor)
+  const sceneX = new FallScene({ shatter: { ns: NSHARD, kp: KPLANES, nsd: NSD, scallops: SPLASH.scallops, nchip: CHIPS.count } });
+  sceneX.mesh.visible = false;
+  const rigs = new Map<string, ShatterRig>();
+  const rigFor = (s: ShotSpan, land: Landing) => {
+    const key = `${s.id}:${land.at.toFixed(4)}`;
+    let r = rigs.get(key);
+    if (!r) {
+      const { tTip, tFall } = times(s);
+      r = new ShatterRig(touchdown(tTip, tFall, variantOf(s), land));
+      rigs.set(key, r);
+    }
+    return r;
+  };
   const dust = new Dust(ctx.cin.lensUniforms, 1600, new THREE.Vector3(7, 13, 7), new THREE.Color(1.0, 0.86, 0.66));
   dust.points.position.set(-1.0, 7.5, 0.6);
   dust.mat.uniforms.uAmt.value = 0.55;
   dust.mat.uniforms.uScale.value = 0.35;
   dust.mat.uniforms.uRise.value = 0.03;
-  group.add(scene.mesh, dust.points);
+  group.add(scene.mesh, sceneX.mesh, dust.points);
   const state = { st: null as GlassState | null, cam: null as Cam | null };
 
-  function camFor(s: ShotSpan, t: number, st: GlassState, portrait: boolean): Cam {
+  function camFor(s: ShotSpan, t: number, st: GlassState, portrait: boolean, aim?: THREE.Vector3): Cam {
     const { tTip, tFall } = times(s);
     const v = variantOf(s);
     const u = clamp01((t - (tTip - 0.15)) / (tFall + 0.5 - (tTip - 0.15)));
     const e = easeInOutCubic(u);
-    const c = st.centre;
+    const c = aim ?? st.centre;
     const P = portrait ? 1.3 : 1;
     if (v === 1) {
       // straight down from above: the glass falls away from us toward its own shadow on the floor
@@ -131,22 +175,33 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
       const t = sub.t;
       const { tTip, tFall } = times(s);
       const v = variantOf(s);
-      const st = glassState(t, tTip, tFall, v);
+      const land = landFor(s);
+      const st = glassState(t, tTip, tFall, v, land);
       state.st = st;
-      const cam = camFor(s, t, st, cin.portrait);
+      const aim = aimAt(s, t, st, land);
+      const cam = camFor(s, t, st, cin.portrait, aim);
       state.cam = cam;
       // (a faint drift only: the kicks on the tip and the fall jumped the lens a frame; mv-01 2026-10-23)
       const pos = cam.pos.clone().add(shake(t, 0.006, 17));
-      const focus = pos.distanceTo(st.centre);
+      const focus = pos.distanceTo(aim);
       cin.shot(pos, cam.tgt, { fov: cam.fov, focus, aperture: cam.aperture, roll: cam.roll });
       // the backdrop pool sits on the far wall behind the glass as seen from this frame's camera
-      const stF = glassState(sub.frameT, tTip, tFall, v);
-      const camF = camFor(s, sub.frameT, stF, cin.portrait);
-      const dz = stF.centre.z - camF.pos.z;
+      const stF = glassState(sub.frameT, tTip, tFall, v, land);
+      const aimF = aimAt(s, sub.frameT, stF, land);
+      const camF = camFor(s, sub.frameT, stF, cin.portrait, aimF);
+      const dz = aimF.z - camF.pos.z;
       const kz = Math.abs(dz) > 1e-3 ? (-9 - camF.pos.z) / dz : 0;
-      const wall = camF.pos.clone().addScaledVector(stF.centre.clone().sub(camF.pos), kz);
+      const wall = camF.pos.clone().addScaledVector(aimF.clone().sub(camF.pos), kz);
       const back = new THREE.Vector4(lerp(wall.x, -1.0, 0.25), Math.max(1.5, lerp(wall.y, 5, 0.2)), BACK_W[v], BACK_I[v]);
-      scene.update(st, {
+      // the glass breaks from the instant it lands (sub-frame by sub-frame, so the frame it lands in blurs across it)
+      scene.mesh.visible = !land;
+      sceneX.mesh.visible = !!land;
+      if (land) {
+        const rig = rigFor(s, land);
+        const tau = t - land.at;
+        sceneX.pieces(rig.tex, rig.poses(tau, st), splashAt(rig.L, tau), rig.L.facing, SPLASH.stretch, SPLASH.phase, tau, tau >= 0 ? chipsAt(rig.L, tau) : []);
+      }
+      (land ? sceneX : scene).update(st, {
         back,
         edge: EDGE[v],
         t,
@@ -183,7 +238,8 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
       const pad = portrait ? 56 : 64;
       const { tTip, tComing, tSee2, tFall } = times(s);
       const v = variantOf(s);
-      const st = glassState(t, tTip, tFall, v);
+      const land = landFor(s);
+      const st = glassState(t, tTip, tFall, v, land);
       frameMarks(c, W, H, 0.45 * seg(t, s.t0, s.t0 + 0.2));
       c.save();
       mono(c, 11, 400);
@@ -191,20 +247,20 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
       c.globalAlpha = seg(t, s.t0, s.t0 + 0.2);
       c.fillText(SHARED.slate, pad, pad + 6);
       c.restore();
-      // ---- the predicted path: the glass's real future, drawn as an arc to the floor
-      const aArc = seg(t, tComing - ARC_LEAD, tComing + 0.45);
+      // ---- the predicted path: the glass's real future, drawn as an arc to the floor (gone once it lands: it came true)
+      const aArc = seg(t, tComing - ARC_LEAD, tComing + 0.45) * (land ? 1 - seg(t, land.at, land.at + ARC_FADE) : 1);
       const pts: { x: number; y: number }[] = [];
       const N = 40;
-      const tEnd = tFall + 0.6;
+      const tEnd = land ? land.at : tFall + 0.6;
       for (let i = 0; i <= N; i++) {
-        const tf = lerp(Math.max(t, tTip), tEnd, i / N);
-        const f = glassState(tf, tTip, tFall, v);
+        const tf = lerp(Math.min(Math.max(t, tTip), tEnd), tEnd, i / N);
+        const f = glassState(tf, tTip, tFall, v, land);
         const p = f.centre.clone();
         p.y = Math.max(0.02, p.y - (f.centre.y - f.low.y) * (i / N));
         const pp = cin.project(p);
         if (pp.visible) pts.push(pp);
       }
-      const final = glassState(tEnd, tTip, tFall, v);
+      const final = glassState(tEnd, tTip, tFall, v, land);
       const impact = new THREE.Vector3(final.low.x, 0.003, final.low.z);
       if (aArc > 0 && pts.length > 2) {
         const nShow = Math.max(2, Math.floor(pts.length * easeInOutCubic(aArc)));
@@ -220,8 +276,8 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         c.setLineDash([]);
         c.restore();
       }
-      // the impact reticle on the floor (a projected circle), and its label
-      const aRet = seg(t, tComing + RETICLE_AFTER, tComing + 0.55);
+      // the impact reticle on the floor (a projected circle), and its label (once the glass lands, it rings and goes)
+      const aRet = seg(t, tComing + RETICLE_AFTER, tComing + 0.55) * (land ? 1 - smooth(seg(t, land.at + 0.1, land.at + RING_OUT)) : 1);
       if (aRet > 0) {
         c.save();
         c.globalAlpha = aRet;
@@ -241,6 +297,22 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
           }
           c.stroke();
         }
+        // as it lands, the reticle rings once: the call came true
+        if (land && t > land.at) {
+          const k = seg(t, land.at, land.at + RING_OUT);
+          c.globalAlpha = (1 - k) * 0.9;
+          c.lineWidth = 1.6;
+          c.beginPath();
+          for (let i = 0; i <= 64; i++) {
+            const an = (i / 64) * Math.PI * 2;
+            const rr = lerp(0.55, 1.6, Math.sqrt(k));
+            const p = cin.project(impact.clone().add(new THREE.Vector3(Math.cos(an) * rr, 0, Math.sin(an) * rr)));
+            if (i === 0) c.moveTo(p.x, p.y);
+            else c.lineTo(p.x, p.y);
+          }
+          c.stroke();
+          c.lineWidth = 1.3;
+        }
         const ip = cin.project(impact);
         // cross ticks
         c.globalAlpha = aRet;
@@ -257,7 +329,8 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         }
         // label
         const lx = portrait ? Math.min(W - pad - 250, ip.x + 40) : ip.x + 60;
-        const ly = portrait ? ip.y + 70 : ip.y + 46;
+        // (kept inside the frame's margin with its two sub-lines)
+        const ly = Math.min(portrait ? ip.y + 70 : ip.y + 46, H - pad - 56);
         c.beginPath();
         c.moveTo(ip.x + 10, ip.y + 8);
         c.lineTo(lx - 8, ly - 4);
@@ -293,7 +366,7 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         c.fillStyle = HUD.bone;
         const val = hcm >= 10 ? hcm.toFixed(0) : hcm.toFixed(1);
         c.fillText(FALL.altimeter.value(val), x0, y0 + 36);
-        if (t > tFall - 0.05) {
+        if (t > tFall - 0.05 && !land) {
           mono(c, 11, 500);
           c.fillStyle = HUD.blue;
           c.fillText(FALL.altimeter.inch, x0, y0 + 58);
