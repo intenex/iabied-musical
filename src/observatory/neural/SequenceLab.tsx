@@ -40,7 +40,7 @@ function RouteLoom({ trace, route, mode, onSelect }: { trace: SequenceTrace; rou
         return <path key={`${layer}-${row}-${source}`} d={`M${x(source)} ${ys[layer] + 7} C${x(source)} ${ys[layer] + 40},${x(row)} ${ys[layer + 1] - 40},${x(row)} ${ys[layer + 1] - 7}`} fill="none" stroke={selected ? '#f2d5a8' : COLORS[trace.tokens[source]]} opacity={erased ? .3 : .08 + a * .78} strokeWidth={selected ? 2 + 7 * a : .6 + 6 * a} strokeDasharray={erased ? '4 4' : undefined}/>;
       }))) }
       {[0, 1, 2].flatMap(layer => Array.from({ length: n }, (_, row) => <g key={`${layer}-${row}`} opacity={layer === 2 && row !== n - 1 ? .27 : 1}>
-        <circle cx={x(row)} cy={ys[layer]} r={layer === 2 && row === n - 1 ? 10 : 7} fill="#1b2230" stroke={COLORS[trace.tokens[row]]} strokeWidth="1.5"/>
+        <circle cx={x(row)} cy={ys[layer]} r={layer === 2 && row === n - 1 ? 10 : 7} fill="#121720" stroke={COLORS[trace.tokens[row]]} strokeWidth="1.5"/>
         {layer > 0 && <path d={`M${x(row) - 3} ${ys[layer]}h6m-3-3v6`} stroke={COLORS[trace.tokens[row]]} strokeWidth="1"/>}
       </g>))}
       <text x="9" y="62">01</text><text x="9" y="146">02</text>

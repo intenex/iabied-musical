@@ -22,12 +22,12 @@ function Specimen({type,id}:{type:Plot;id:string}) {
   const paint=(name:string)=>`url(#${id}-${name})`;
   return <svg viewBox="0 0 120 118" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id={`${id}-edge`} x2="0" y2="1"><stop stopColor="#52646b"/><stop offset=".35" stopColor="#212837"/><stop offset="1" stopColor="#08131c"/></linearGradient>
+      <linearGradient id={`${id}-edge`} x2="0" y2="1"><stop stopColor="#52646b"/><stop offset=".35" stopColor="#161a24"/><stop offset="1" stopColor="#060e15"/></linearGradient>
       <linearGradient id={`${id}-soil`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#445747"/><stop offset="1" stopColor="#15291f"/></linearGradient>
       <linearGradient id={`${id}-leaf`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c1ebaa"/><stop offset=".4" stopColor="#66aa7c"/><stop offset="1" stopColor="#405173"/></linearGradient>
       <linearGradient id={`${id}-petal`} x2=".4" y2="1"><stop stopColor="#fff3c5"/><stop offset=".45" stopColor="#f5bf72"/><stop offset="1" stopColor="#bd6f48"/></linearGradient>
       <linearGradient id={`${id}-paper`} x2="1" y2="1"><stop stopColor="#fbe0dc"/><stop offset=".5" stopColor="#d397b4"/><stop offset="1" stopColor="#777265"/></linearGradient>
-      <linearGradient id={`${id}-water`} x2=".5" y2="1"><stop stopColor="#b9cbee"/><stop offset=".4" stopColor="#637dae"/><stop offset="1" stopColor="#253a64"/></linearGradient>
+      <linearGradient id={`${id}-water`} x2=".5" y2="1"><stop stopColor="#b9cbee"/><stop offset=".4" stopColor="#637dae"/><stop offset="1" stopColor="#20252f"/></linearGradient>
       <radialGradient id={`${id}-shadow`}><stop stopColor="#000" stopOpacity=".6"/><stop offset="1" stopColor="#000" stopOpacity="0"/></radialGradient>
     </defs>
     <ellipse cx="61" cy="100" rx="54" ry="17" fill={paint('shadow')}/>

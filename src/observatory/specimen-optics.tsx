@@ -50,7 +50,7 @@ export function SpecimenOptics({ places, colors, paused, onReady }: Props) {
         const camera = new THREE.OrthographicCamera(-270, 270, 178, -178, 1, 1500);
         camera.position.set(0, 0, 700);
         // Large softboxes create long, continuous reflections on the curved surfaces.
-        const room = new THREE.Scene(); room.background = new THREE.Color('#060b17');
+        const room = new THREE.Scene(); room.background = new THREE.Color('#060912');
         const panels: Three.Mesh[] = [];
         for (const [x, y, z, w, h, power] of [[-190, 170, 230, 32, 430, 6], [240, 90, 180, 14, 430, 9], [0, 300, 120, 480, 28, 7], [-60, -230, 260, 260, 28, 4]]) {
           const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: THREE.DoubleSide }));

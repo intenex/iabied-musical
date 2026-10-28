@@ -1,5 +1,5 @@
 /* A weightless optical stage: the semantic SVG remains complete without WebGL. */
-.specimen-assembly{position:relative;width:100%;min-width:0;margin-top:12px;isolation:isolate;border-top:1px solid #ded7c815;border-bottom:1px solid #ded7c812;background:radial-gradient(ellipse at 50% 15%,#9fbbf009,transparent 60%),linear-gradient(160deg,#0b101b66,#070c1655)}
+.specimen-assembly{position:relative;width:100%;min-width:0;margin-top:12px;isolation:isolate;border-top:1px solid #ded7c815;border-bottom:1px solid #ded7c812;background:radial-gradient(ellipse at 50% 15%,#9fbbf009,transparent 60%),linear-gradient(160deg,#080c1566,#060a1255)}
 .specimen-assembly>.oh-shortcut-scene{margin:0;border:0}
 .specimen-scene{display:block;width:100%;height:auto;pointer-events:none;isolation:isolate;overflow:hidden}
 .specimen-scene .specimen-position-mark text{font:7px/1 var(--ob-mono,'Martian Mono',monospace);letter-spacing:2px;fill:#a8a293}

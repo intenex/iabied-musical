@@ -27,7 +27,7 @@ function ClueScene({id,current,changedClue,step,description,vertical=false}:{id:
     'M302 72H352M302 196H352',
   ];
   return <svg className={vertical?'tcp-scene-tall':'tcp-scene-wide'} viewBox={vertical?'0 0 300 387':'0 0 420 276'} role="img" aria-label={`${testSpecimenName(current)}. ${description}`}>
-    <defs><linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#47556f"/><stop offset="1" stopColor="#192132"/></linearGradient></defs>
+    <defs><linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#47556f"/><stop offset="1" stopColor="#121620"/></linearGradient></defs>
     <path className="tcp-wire" d={paths.join(' ')}/>
     {paths.map((d,i)=><path key={i} className={`tcp-signal ${['tcp-extract-signal','tcp-apply-signal','tcp-answer-signal'][i]}`} pathLength="1" d={d}/>)}
     <g className="tcp-specimen" transform={`translate(${input.join(' ')})`}>

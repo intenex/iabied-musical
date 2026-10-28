@@ -14,7 +14,7 @@ export function DebateEvidenceLab(){
   <div className="del-question"><span>Your question</span><strong>Which crate has a recorded arrival at the gallery?</strong></div>
   <figure className="del-flow" data-opponent={opponent} data-log={log}>
    <svg key={`${opponent}:${log}`} viewBox="0 0 460 146" role="img" aria-label={`The full log is available to ${opponent?'both advocates':'Advocate A'}. You see ${log?'the full log':opponent?'two arguments':'one argument'}. Checking a quotation confirms its presence, not its interpretation.`}>
-    <defs><linearGradient id={`${uid}-paper`} x2="1" y2="1"><stop stopColor="#3a4356"/><stop offset="1" stopColor="#101728"/></linearGradient></defs>
+    <defs><linearGradient id={`${uid}-paper`} x2="1" y2="1"><stop stopColor="#3a4356"/><stop offset="1" stopColor="#0d111a"/></linearGradient></defs>
     <path className="del-wire" d="M72 72C125 72 128 36 178 36H262C311 36 313 72 363 72"/>
     {opponent&&<path className="del-wire del-wire-amber" d="M72 72C125 72 128 111 178 111H262C311 111 313 72 363 72"/>}
     {log&&<path className="del-wire del-direct-wire" d="M72 79Q215 186 363 79"/>}

@@ -58,7 +58,7 @@ import './research-visuals.css';
 import './research-optics.css';
 
 type SceneProps={study:ResearchStudy;spec:VisualSpec;step:number;uid:string};
-const C={blue:'#aec8f8',mint:'#bed0f3',amber:'#edbd76',rose:'#ec98a8',purple:'#c2bdb0',muted:'#5c677c',paper:'#e5e8da',dark:'#121825'};
+const C={blue:'#aec8f8',mint:'#bed0f3',amber:'#edbd76',rose:'#ec98a8',purple:'#c2bdb0',muted:'#5c677c',paper:'#e5e8da',dark:'#0d111a'};
 const route=(d:string,color:string=C.blue,dashed=false,width=4)=><path className="rv-optical-signal" d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dashed?'7 8':undefined} strokeLinecap="round" strokeLinejoin="round"/>;
 function Dot({x,y,r=9,color=C.blue,ring=false}:{x:number;y:number;r?:number;color?:string;ring?:boolean}){
  const id=`rv-dot-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
@@ -71,7 +71,7 @@ function Glyph({kind,x,y,size=28,color=C.paper}:{kind:'agent'|'eye'|'stop'|'targ
 function Orb({x,y,kind,color=C.blue,r=37}:{x:number;y:number;kind:Parameters<typeof Glyph>[0]['kind'];color?:string;r?:number}){
  const id=`rv-orb-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
  return <g className="rv-optical-orb">
-  <defs><linearGradient id={`${id}-metal`} x1="0" y1="0" x2=".8" y2="1"><stop stopColor="#857f71"/><stop offset=".32" stopColor="#293244"/><stop offset=".52" stopColor="#080e18"/><stop offset="1" stopColor="#3d465a"/></linearGradient><radialGradient id={`${id}-glass`} cx="37%" cy="14%" r="90%"><stop stopColor={color} stopOpacity=".3"/><stop offset=".48" stopColor="#1a2234"/><stop offset="1" stopColor="#060b14"/></radialGradient></defs>
+  <defs><linearGradient id={`${id}-metal`} x1="0" y1="0" x2=".8" y2="1"><stop stopColor="#857f71"/><stop offset=".32" stopColor="#1b2029"/><stop offset=".52" stopColor="#070b14"/><stop offset="1" stopColor="#3d465a"/></linearGradient><radialGradient id={`${id}-glass`} cx="37%" cy="14%" r="90%"><stop stopColor={color} stopOpacity=".3"/><stop offset=".48" stopColor="#131720"/><stop offset="1" stopColor="#050912"/></radialGradient></defs>
   <circle cx={x} cy={y+2} r={r} fill="#02050b" stroke="#02050b" strokeWidth="5"/>
   <circle cx={x} cy={y} r={r} fill={`url(#${id}-metal)`} stroke="#958e80" strokeOpacity=".5" strokeWidth="1"/>
   <circle cx={x} cy={y} r={r-4} fill={`url(#${id}-glass)`} stroke={color} strokeOpacity=".7" strokeWidth="1.2"/>

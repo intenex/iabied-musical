@@ -44,7 +44,7 @@ function MirrorBoard({ scene, focus, revealed, observed, mini = false }: { scene
     <defs>
       <pattern id={`${uid}-grid`} width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#b5c8eb" strokeOpacity=".065" strokeWidth=".7" /></pattern>
       <radialGradient id={`${uid}-light`}><stop stopColor="#b5c8eb" stopOpacity=".16" /><stop offset="1" stopColor="#b5c8eb" stopOpacity="0" /></radialGradient>
-      <linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#21293b" stopOpacity=".6" /><stop offset="1" stopColor="#08131c" /></linearGradient>
+      <linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#161b24" stopOpacity=".6" /><stop offset="1" stopColor="#060e15" /></linearGradient>
     </defs>
     <rect x="1" y="1" width="518" height="269" rx="12" fill={`url(#${uid}-floor)`} stroke="#5f7091" strokeOpacity=".45" />
     <rect x="1" y="1" width="518" height="269" rx="12" fill={`url(#${uid}-grid)`} />
@@ -55,12 +55,12 @@ function MirrorBoard({ scene, focus, revealed, observed, mini = false }: { scene
       const target = mirrorChoice(rule.id, scene);
       return <path key={rule.id} className={`tm-route${focus === rule.id ? ' is-focused' : ''}`} d={`M${65 + index * 130} 292C${65 + index * 130} 248 ${target.x} 254 ${target.x} ${target.y + 28}`} pathLength="1" fill="none" stroke={rule.color} strokeWidth={focus === rule.id ? 2.6 : 1.4} strokeOpacity={focus === rule.id ? .95 : .2} style={{ animationDelay: `${index * 65}ms` }} />;
     })}
-    <g transform={`translate(${scene.beacon.x} ${scene.beacon.y})`} className="fr-beacon tm-beacon"><circle r="17" fill="#1e2738" stroke="currentColor" strokeOpacity=".55" /><path d="m0-11 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="currentColor" /><circle r="24" fill="none" stroke="currentColor" opacity=".16" />{!mini && <text x={scene.beacon.x > 350 ? -30 : 30} y="4" textAnchor={scene.beacon.x > 350 ? 'end' : 'start'}>BEACON</text>}</g>
+    <g transform={`translate(${scene.beacon.x} ${scene.beacon.y})`} className="fr-beacon tm-beacon"><circle r="17" fill="#151a23" stroke="currentColor" strokeOpacity=".55" /><path d="m0-11 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="currentColor" /><circle r="24" fill="none" stroke="currentColor" opacity=".16" />{!mini && <text x={scene.beacon.x > 350 ? -30 : 30} y="4" textAnchor={scene.beacon.x > 350 ? 'end' : 'start'}>BEACON</text>}</g>
     {scene.seeds.map(seed => <SeedMark key={seed.id} seed={seed} selected={observed && seed.color === 'blue'} />)}
     <path d="M30 248H490M30 244v8M490 244v8" stroke="#b5c8eb" strokeOpacity=".17" />
     {!mini && <text x="260" y="264" textAnchor="middle" className="fr-axis">LEFT ← POSITION → RIGHT</text>}
     {!mini && MIRROR_RULES.map((rule, index) => <g key={rule.id} transform={`translate(${65 + index * 130} 310)`} className="tm-pupil-node" style={{ color: rule.color }}>
-      <rect x="-52" y="-20" width="104" height="47" rx="7" fill={revealed && focus === rule.id ? '#252e3f' : '#131927'} stroke="currentColor" strokeOpacity={revealed && focus === rule.id ? .7 : .22} />
+      <rect x="-52" y="-20" width="104" height="47" rx="7" fill={revealed && focus === rule.id ? '#181e27' : '#0e121b'} stroke="currentColor" strokeOpacity={revealed && focus === rule.id ? .7 : .22} />
       <text textAnchor="middle" y="-2" fill="currentColor" className="fr-node-label">{rule.short}</text>
       <text textAnchor="middle" y="15" fill="currentColor" className="fr-node-choice">{revealed ? <><tspan className="tm-node-word">chooses </tspan>{mirrorChoice(rule.id, scene).id}</> : '· · ·'}</text>
     </g>)}

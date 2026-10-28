@@ -30,7 +30,7 @@ function UpdateRoute({receipt,segment,playing,vertical=false}:{receipt:TrainingU
 }
 
 function UpdatePrediction({network,data,point}:{network:Network;data:Point[];point:[number,number]}) {
-  return <svg viewBox="0 0 100 100" role="img" aria-label="Combined predictions at the saved crosshair"><g>{Array.from({length:24*24},(_,i)=>{const x=i%24,y=Math.floor(i/24);return <rect key={i} x={x*100/24} y={y*100/24} width={100/24+.15} height={100/24+.15} fill={color(forward(network,(x+.5)/12-1,1-(y+.5)/12).p)}/>;})}</g>{data.map((dot,i)=><circle key={i} cx={(dot.x+1)*50} cy={(1-dot.y)*50} r="1.3" fill={dot.label?'#e5eeff':'#ffd3aa'} stroke="#15232b" strokeWidth=".55"/>)}<g transform={`translate(${(point[0]+1)*50},${(1-point[1])*50})`}><circle r="4" fill="#161e2e" stroke="#fff" strokeWidth="1"/><path d="M-7 0H7M0-7V7" stroke="#fff" strokeWidth=".8"/></g></svg>;
+  return <svg viewBox="0 0 100 100" role="img" aria-label="Combined predictions at the saved crosshair"><g>{Array.from({length:24*24},(_,i)=>{const x=i%24,y=Math.floor(i/24);return <rect key={i} x={x*100/24} y={y*100/24} width={100/24+.15} height={100/24+.15} fill={color(forward(network,(x+.5)/12-1,1-(y+.5)/12).p)}/>;})}</g>{data.map((dot,i)=><circle key={i} cx={(dot.x+1)*50} cy={(1-dot.y)*50} r="1.3" fill={dot.label?'#e5eeff':'#ffd3aa'} stroke="#0d181e" strokeWidth=".55"/>)}<g transform={`translate(${(point[0]+1)*50},${(1-point[1])*50})`}><circle r="4" fill="#10151e" stroke="#fff" strokeWidth="1"/><path d="M-7 0H7M0-7V7" stroke="#fff" strokeWidth=".8"/></g></svg>;
 }
 
 export function TrainingUpdate(props:Props) {

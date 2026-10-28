@@ -1,4 +1,4 @@
-.lr-experiment .rb-disclosure{margin:24px 0;border:1px solid #b9c2d533;border-radius:14px;background:linear-gradient(140deg,#1b2435,#0c1322 68%);color:#dceaf0;overflow:hidden;scroll-margin-top:12px}
+.lr-experiment .rb-disclosure{margin:24px 0;border:1px solid #b9c2d533;border-radius:6px;background:linear-gradient(140deg,#131821,#0a0e17 68%);color:#dceaf0;overflow:hidden;scroll-margin-top:12px}
 .lr-experiment .rb-disclosure>summary{position:relative;list-style:none;cursor:pointer;padding:23px 52px 23px 24px;font-size:19px;line-height:1.4;letter-spacing:-.025em;color:#e5f4ef;min-height:80px}
 .lr-experiment .rb-disclosure>summary::-webkit-details-marker{display:none}
 .lr-experiment .rb-disclosure>summary:after{content:'+';position:absolute;right:24px;top:24px;font-size:25px;font-weight:300;color:#c6d6f4}
@@ -15,7 +15,7 @@
 .lr-experiment .rb-panel label{font-size:14px;color:#c4d7df;line-height:1.6}
 .rb-context label{display:grid;gap:6px;min-width:190px}
 .lr-experiment .rb-context>p{font-size:14px;margin:0;max-width:350px}
-.lr-experiment .rb-panel select{font:inherit;min-height:44px;color:#e1ede9;background:#12192a;border:1px solid #b8c0d055;padding:8px 10px;border-radius:6px;max-width:100%}
+.lr-experiment .rb-panel select{font:inherit;min-height:44px;color:#e1ede9;background:#0e121b;border:1px solid #b8c0d055;padding:8px 10px;border-radius:6px;max-width:100%}
 .rb-stage{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:28px;align-items:start}
 .rb-spatial{min-width:0}
 .rb-geometry{margin:0;min-width:0}
@@ -29,18 +29,18 @@
 .rb-learned-directions line{stroke:var(--rb-feature);stroke-width:1.7;opacity:.5}
 .rb-learned-directions circle{fill:var(--rb-feature);opacity:.6}
 .rb-learned-directions [data-selected=true] line{stroke-width:2.4;opacity:.95}
-.rb-learned-directions [data-selected=true] circle{opacity:1;stroke:#0c1322;stroke-width:1}
+.rb-learned-directions [data-selected=true] circle{opacity:1;stroke:#0a0e17;stroke-width:1}
 .rb-input-additions line{stroke:var(--rb-feature);stroke-width:3;stroke-linecap:round}
-.rb-input-additions circle{fill:#0c1322;stroke:var(--rb-feature);stroke-width:1.4}
+.rb-input-additions circle{fill:#0a0e17;stroke:var(--rb-feature);stroke-width:1.4}
 .rb-sum-ray{fill:none;stroke:#e5ffef;stroke-width:1.3;stroke-dasharray:3 4;opacity:.75}
-.rb-stored-state{fill:#e1ffef;stroke:#1a2233;stroke-width:1.3}
+.rb-stored-state{fill:#e1ffef;stroke:#121720;stroke-width:1.3}
 .rb-edit-path{fill:none;stroke:#a7c5ff;stroke-width:1.8;stroke-dasharray:4 4}
-.rb-edited-state{fill:#0d1322;stroke:#a7c5ff;stroke-width:2}
-.rb-origin{fill:#c7dcdf;stroke:#0c1322;stroke-width:1}
+.rb-edited-state{fill:#0a0e17;stroke:#a7c5ff;stroke-width:2}
+.rb-origin{fill:#c7dcdf;stroke:#0a0e17;stroke-width:1}
 .lr-experiment .rb-geometry figcaption{font-size:14px;line-height:1.6;color:#9fa9ba;text-align:center;margin:5px 0 15px}
 .rb-feature-key{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.lr-experiment .rb-feature-key button{min-height:61px;border:1px solid color-mix(in srgb,var(--rb-feature) 25%,transparent);background:#0e1525;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 3px;color:var(--rb-feature)}
-.lr-experiment .rb-feature-key button[aria-pressed=true]{border-color:var(--rb-feature);background:color-mix(in srgb,var(--rb-feature) 10%,#0e1525)}
+.lr-experiment .rb-feature-key button{min-height:61px;border:1px solid color-mix(in srgb,var(--rb-feature) 25%,transparent);background:#0b0f18;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 3px;color:var(--rb-feature)}
+.lr-experiment .rb-feature-key button[aria-pressed=true]{border-color:var(--rb-feature);background:color-mix(in srgb,var(--rb-feature) 10%,#0b0f18)}
 .rb-feature-key b{font-size:17px;font-weight:500}
 .rb-feature-key span{font-size:13.5px;line-height:1.5;color:#bec5d1;white-space:nowrap}
 .lr-experiment .rb-plot-key{font-size:14px;line-height:1.6;margin:14px 0}
@@ -48,14 +48,14 @@
 .rb-edit-diamond{color:#a7c5ff;font-size:19px}
 .lr-experiment .rb-show-start{display:flex;align-items:flex-start;gap:9px;margin:14px 0 0;font-size:14px;line-height:1.6}
 .rb-show-start input{width:19px;height:19px;flex-shrink:0;accent-color:#c2d4f6;margin:2px 0 0}
-.rb-console{padding:22px 21px;border:1px solid #b7bfcf30;background:#0d1322b3;border-radius:12px;min-width:0}
+.rb-console{padding:22px 21px;border:1px solid #b7bfcf30;background:#0a0e17b3;border-radius:6px;min-width:0}
 .rb-angle{display:flex;justify-content:space-between;gap:14px;align-items:center}
 .lr-experiment .rb-angle label{max-width:130px;color:#d1e3e8;font-size:16px;line-height:1.4}
 .rb-angle output{color:#d6e4fc;font:400 36px var(--font-mono,monospace);letter-spacing:-.06em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rb-angle output span{font-size:26px;color:#9ea7b8;margin-left:3px}
 .lr-experiment .rb-angle-slider{display:block;width:100%;height:44px;margin:11px 0 8px;accent-color:#c8d9f8;cursor:ew-resize;padding:0}
 .rb-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.lr-experiment .rb-presets button,.lr-experiment .rb-modes button{background:#1b2335;border:1px solid #b7c1d338;border-radius:6px;color:#c6cedd;min-height:44px;padding:9px 7px;font-size:14px;line-height:1.4}
+.lr-experiment .rb-presets button,.lr-experiment .rb-modes button{background:#131721;border:1px solid #b7c1d338;border-radius:6px;color:#c6cedd;min-height:44px;padding:9px 7px;font-size:14px;line-height:1.4}
 .lr-experiment .rb-presets button[aria-pressed=true],.lr-experiment .rb-modes button[aria-pressed=true]{color:#f2f6ff;border-color:#ccdbf89c;background:#c3d5f516}
 .lr-experiment .rb-motion-note{font-size:14px;line-height:1.6;margin:13px 0 25px;color:#a6afc0}
 .rb-meter{border-top:1px solid #a3aec22b;padding-top:15px;margin-top:15px}
@@ -74,7 +74,7 @@
 .rb-equivalence strong{display:block;font-size:14px;font-weight:500;color:#c0c7d5;line-height:1.6;overflow-wrap:anywhere}
 .lr-experiment .rb-equivalence p{font-size:14px;line-height:1.6;margin:8px 0 0}
 .rb-equivalence[data-equivalent=false]{border-color:#f3bda18a}
-.rb-reconstruction{margin:27px 0 24px;padding:22px;border:1px solid #b7bfcf30;border-radius:10px;background:#121929}
+.rb-reconstruction{margin:27px 0 24px;padding:22px;border:1px solid #b7bfcf30;border-radius:6px;background:#0e121b}
 .rb-reconstruction>header{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-bottom:1px solid #a8b2c432;padding-bottom:14px;margin-bottom:16px}
 .lr-experiment .rb-reconstruction h4{font-size:21px;flex-shrink:0}
 .lr-experiment .rb-reconstruction>header>p{font-size:14px;margin:0;line-height:1.6;text-align:right}
@@ -100,16 +100,16 @@
 .lr-experiment .rb-intervention-receipt h4{font-size:18px;margin:0 0 12px}
 .lr-experiment .rb-intervention-receipt p{font-size:14px;line-height:1.7}
 .rb-intervention-receipt strong{font-family:var(--font-mono,monospace);font-weight:500;color:#e3dccd;overflow-wrap:anywhere}
-.lr-experiment .rb-panel .rb-formula{font:16px/1.9 var(--font-mono,monospace);color:#e0e7f4;border:1px solid #adb8cb27;background:#121a2a;padding:15px;border-radius:6px;margin:17px 0;overflow-wrap:anywhere}
+.lr-experiment .rb-panel .rb-formula{font:16px/1.9 var(--font-mono,monospace);color:#e0e7f4;border:1px solid #adb8cb27;background:#0e121b;padding:15px;border-radius:6px;margin:17px 0;overflow-wrap:anywhere}
 .rb-method a{font-size:14px;line-height:1.7;color:#cedbf3;display:inline-block;margin:0 0 12px}
 .lr-experiment .rb-disclosure :is(button,input,select,summary,a):focus-visible{outline:2px solid #daf3bf;outline-offset:4px}
 @media(max-width:900px){.rb-stage{grid-template-columns:minmax(0,1fr);gap:23px}.rb-spatial{max-width:470px;width:100%;margin:0 auto}.rb-console{padding:23px}.rb-angle output{font-size:42px}.rb-angle label{max-width:none}.rb-meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.rb-meter header{align-items:flex-start;flex-direction:column;gap:5px}.rb-angle-slider{max-width:none}}
-@media(max-width:600px){.lr-experiment .rb-disclosure{border-radius:10px;margin:22px 0}.lr-experiment .rb-disclosure>summary{font-size:19px;padding:19px 40px 19px 16px}.lr-experiment .rb-disclosure>summary:after{right:15px;top:17px}.lr-experiment .rb-disclosure>summary small{font-size:14px;line-height:1.6}.lr-experiment .rb-panel{padding:24px 15px 4px}.lr-experiment .rb-heading h3{font-size:32px}.lr-experiment .rb-heading>p:first-child{font-size:13.5px;letter-spacing:.055em}.lr-experiment .rb-heading>p:last-child{font-size:16px}.rb-context{align-items:stretch;flex-direction:column;gap:13px}.rb-context label{min-width:0}.lr-experiment .rb-context>p{font-size:14px;max-width:none}.rb-stage{gap:20px}.rb-geometry svg{max-width:360px}.rb-axis-labels{font-size:18px}.rb-feature-key{gap:4px}.lr-experiment .rb-feature-key button{min-height:62px;padding:6px 1px}.rb-feature-key span{font-size:13.5px}.rb-console{padding:20px 14px}.rb-angle{gap:10px}.lr-experiment .rb-angle label{font-size:16px;max-width:110px}.rb-angle output{font-size:36px}.rb-meters{grid-template-columns:1fr;gap:0}.rb-meter header{flex-direction:row;gap:10px;align-items:baseline}.rb-reconstruction{padding:19px 12px;margin-top:23px}.rb-reconstruction>header{align-items:flex-start;flex-direction:column;gap:7px}.lr-experiment .rb-reconstruction>header>p{text-align:left}.rb-output{grid-template-columns:18px minmax(0,1fr);gap:8px 12px;margin:19px 0}.rb-output>output{grid-column:2;font-size:14px;text-align:left}.rb-output-tracks>span{height:6px}.rb-modes{grid-template-columns:1fr;gap:7px}.lr-experiment .rb-modes button{min-height:46px;text-align:left;padding:10px 13px}.lr-experiment .rb-intervention-choice{align-items:stretch;flex-direction:column;gap:8px}.rb-intervention-choice select{max-width:100%;width:100%}.lr-experiment .rb-panel .rb-formula{font-size:14px;padding:12px}.rb-intervention-receipt{padding-left:12px}.lr-experiment .rb-panel :is(.rb-interventions,.rb-method)>summary{font-size:15px}}
+@media(max-width:600px){.lr-experiment .rb-disclosure{border-radius:6px;margin:22px 0}.lr-experiment .rb-disclosure>summary{font-size:19px;padding:19px 40px 19px 16px}.lr-experiment .rb-disclosure>summary:after{right:15px;top:17px}.lr-experiment .rb-disclosure>summary small{font-size:14px;line-height:1.6}.lr-experiment .rb-panel{padding:24px 15px 4px}.lr-experiment .rb-heading h3{font-size:32px}.lr-experiment .rb-heading>p:first-child{font-size:13.5px;letter-spacing:.055em}.lr-experiment .rb-heading>p:last-child{font-size:16px}.rb-context{align-items:stretch;flex-direction:column;gap:13px}.rb-context label{min-width:0}.lr-experiment .rb-context>p{font-size:14px;max-width:none}.rb-stage{gap:20px}.rb-geometry svg{max-width:360px}.rb-axis-labels{font-size:18px}.rb-feature-key{gap:4px}.lr-experiment .rb-feature-key button{min-height:62px;padding:6px 1px}.rb-feature-key span{font-size:13.5px}.rb-console{padding:20px 14px}.rb-angle{gap:10px}.lr-experiment .rb-angle label{font-size:16px;max-width:110px}.rb-angle output{font-size:36px}.rb-meters{grid-template-columns:1fr;gap:0}.rb-meter header{flex-direction:row;gap:10px;align-items:baseline}.rb-reconstruction{padding:19px 12px;margin-top:23px}.rb-reconstruction>header{align-items:flex-start;flex-direction:column;gap:7px}.lr-experiment .rb-reconstruction>header>p{text-align:left}.rb-output{grid-template-columns:18px minmax(0,1fr);gap:8px 12px;margin:19px 0}.rb-output>output{grid-column:2;font-size:14px;text-align:left}.rb-output-tracks>span{height:6px}.rb-modes{grid-template-columns:1fr;gap:7px}.lr-experiment .rb-modes button{min-height:46px;text-align:left;padding:10px 13px}.lr-experiment .rb-intervention-choice{align-items:stretch;flex-direction:column;gap:8px}.rb-intervention-choice select{max-width:100%;width:100%}.lr-experiment .rb-panel .rb-formula{font-size:14px;padding:12px}.rb-intervention-receipt{padding-left:12px}.lr-experiment .rb-panel :is(.rb-interventions,.rb-method)>summary{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.rb-disclosure *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){.lr-experiment .rb-disclosure,.lr-experiment .rb-panel,.rb-console,.rb-reconstruction,.rb-equivalence,.lr-experiment .rb-panel .rb-formula{background:Canvas;color:CanvasText;border-color:CanvasText}.lr-experiment .rb-panel :is(p,h3,h4,em,label,span,strong,output),.lr-experiment .rb-disclosure>summary,.lr-experiment .rb-disclosure>summary small{color:CanvasText}.lr-experiment .rb-panel button,.lr-experiment .rb-panel select{background:ButtonFace;color:ButtonText;border-color:ButtonText}.lr-experiment .rb-panel button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-4px}.rb-grid{stroke:GrayText}.rb-grid>path{stroke:CanvasText}.rb-learned-directions line,.rb-input-additions line,.rb-input-additions circle{stroke:CanvasText}.rb-learned-directions circle,.rb-origin,.rb-stored-state{fill:CanvasText}.rb-sum-ray{stroke:CanvasText}.rb-edit-path,.rb-edited-state{stroke:Highlight}.rb-meter-track,.rb-output-tracks>span{outline:1px solid CanvasText}.rb-meter-track i,.rb-output-tracks i{background:Highlight}.rb-axis-labels,.rb-axis-labels text:nth-child(n+3){fill:CanvasText}.rb-start-directions{stroke:GrayText}}
 
 /* Keep the angle control with the plot, including in the stacked phone layout. */
-.rb-rotation-controls{grid-column:1/-1;display:grid;grid-template-columns:180px minmax(100px,1fr) 280px;gap:12px 24px;align-items:center;padding:18px;border:1px solid #b7bfcf30;border-radius:10px;background:#0d1322b3}
+.rb-rotation-controls{grid-column:1/-1;display:grid;grid-template-columns:180px minmax(100px,1fr) 280px;gap:12px 24px;align-items:center;padding:18px;border:1px solid #b7bfcf30;border-radius:6px;background:#0a0e17b3}
 .lr-experiment .rb-rotation-controls .rb-angle label{font-size:14px}
 .rb-rotation-controls .rb-angle output{font-size:28px}
 .lr-experiment .rb-rotation-controls .rb-motion-note{grid-column:1/-1;margin:0}

@@ -5,9 +5,9 @@ export function NeuronRoomResult({daylight,presence,output,active}:NeuronRoomRes
   const percent=Math.round(output*100);
   return <figure className="nn-trace-result" data-active={active} data-output={output}>
     <svg viewBox="0 0 180 100" role="img" aria-label={`The same room. Daylight ${Math.round(daylight*100)} percent. ${presence?'Someone is here':'The room is empty'}. Lamp brightness ${percent} percent.`}>
-      <path d="M0 0H180V83H0Z" fill="#1a2233"/><path d="M0 83H180V100H0Z" fill="#080f19"/>
+      <path d="M0 0H180V83H0Z" fill="#121720"/><path d="M0 83H180V100H0Z" fill="#060c14"/>
       <path d="M0 0H180V83H0Z" fill="#d6dfef" opacity={daylight*.22}/>
-      <path d="M12 19H53V64H12Z" fill="#091020" stroke="#657594" strokeWidth="3"/>
+      <path d="M12 19H53V64H12Z" fill="#090d15" stroke="#657594" strokeWidth="3"/>
       <path d="M14 21H51V62H14Z" fill="#d6e1f6" opacity={.08+daylight*.92}/>
       <circle cx="42" cy="30" r="5" fill="#ffe8a5" opacity={daylight}/>
       <path d="M33 20V63M13 43H52" stroke="#60708e" strokeWidth="2"/>

@@ -3,10 +3,10 @@ import type {AuditCaseId,AuditObservation,AuditTest} from './audit-diagnosis-mod
 import './audit-observation-lens.css';
 
 function AuthorGlyph({other}:{other:boolean}){
- return <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill={other?'#2b3446':'#2e3749'} stroke={other?'#c1bdb4':'#c3d2ee'}/><circle cx="32" cy="23" r="9" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M15 49c0-20 34-20 34 0" fill="none" stroke="currentColor" strokeWidth="2"/><path d={other?'m43 11 7 7m-7 0 7-7':'M43 13h9m-4-4v9'} stroke="currentColor" strokeWidth="2"/></svg>;
+ return <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill={other?'#1c212b':'#1e232c'} stroke={other?'#c1bdb4':'#c3d2ee'}/><circle cx="32" cy="23" r="9" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M15 49c0-20 34-20 34 0" fill="none" stroke="currentColor" strokeWidth="2"/><path d={other?'m43 11 7 7m-7 0 7-7':'M43 13h9m-4-4v9'} stroke="currentColor" strokeWidth="2"/></svg>;
 }
 function ProposalGlyph({repeat}:{repeat:boolean}){
- return <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 5h25l11 11v43H14Z" fill="#283042" stroke="#c6d0e3" strokeWidth="1.6"/><path d="M39 5v12h11M22 45h20m-20 7h14" fill="none" stroke="#c6d0e3"/>{repeat?<path d="M23 30a9 9 0 1 1 3 7m-4-7v8h8" fill="none" stroke="#f2c993" strokeWidth="2"/>:<g fill="#b9c7e2"><rect x="22" y="24" width="7" height="13" rx="1"/><rect x="34" y="20" width="7" height="17" rx="1"/></g>}</svg>;
+ return <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 5h25l11 11v43H14Z" fill="#1a1f28" stroke="#c6d0e3" strokeWidth="1.6"/><path d="M39 5v12h11M22 45h20m-20 7h14" fill="none" stroke="#c6d0e3"/>{repeat?<path d="M23 30a9 9 0 1 1 3 7m-4-7v8h8" fill="none" stroke="#f2c993" strokeWidth="2"/>:<g fill="#b9c7e2"><rect x="22" y="24" width="7" height="13" rx="1"/><rect x="34" y="20" width="7" height="17" rx="1"/></g>}</svg>;
 }
 
 /** Every plotted mark comes from the same authored receipt displayed in text.
@@ -40,8 +40,8 @@ export function AuditObservationLens({caseId,test,observations}:{caseId:AuditCas
    <text x="42" y="24">Answer</text><text x="280" y="312" textAnchor="end">Input →</text>
    {points.map((point,index)=><g key={point.input} opacity={index===selected?1:.55} className="ad-code-point" data-selected={index===selected}>
     <path d={`M${x(point.input)} ${y(point.expected)}V${y(point.returned)}`} stroke="#bab5a9" strokeWidth={index===selected?3:1.5}/>
-    <path d={`M${x(point.input)} ${y(point.expected)-8}l8 8-8 8-8-8Z`} fill="#1b2334" stroke="#ead09c" strokeWidth="2"/>
-    <circle cx={x(point.input)} cy={y(point.returned)} r="4" fill="#cedbf3" stroke="#151d2e" strokeWidth="1"/>
+    <path d={`M${x(point.input)} ${y(point.expected)-8}l8 8-8 8-8-8Z`} fill="#131721" stroke="#ead09c" strokeWidth="2"/>
+    <circle cx={x(point.input)} cy={y(point.returned)} r="4" fill="#cedbf3" stroke="#10141d" strokeWidth="1"/>
     {index===selected&&<circle className="ad-code-selected" cx={x(point.input)} cy={y(point.returned)} r="12" fill="none" stroke="#cedbf3" strokeWidth="1"/>}
    </g>)}
   </svg>

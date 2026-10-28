@@ -20,7 +20,7 @@ function TreatyChart({history}:{history:TreatyRound[]}) {
   const min=Math.min(-5,...cumulative.flat()),max=Math.max(12,...cumulative.flat());
   const y=(v:number)=>150-(v-min)/(max-min)*120;
   return <svg className="fr-score-chart" viewBox="0 0 570 190" role="img" aria-label={`Cumulative expected toy credits by round. ${history.map((_,i)=>`Round ${i+1}: you ${format(cumulative[i+1][0])}, neighbor ${format(cumulative[i+1][1])}`).join('. ')||'No rounds yet.'}`}>
-    {[min,0,max].filter((n,i,a)=>a.indexOf(n)===i).map(n=><g key={n}><path d={`M45 ${y(n)}H545`} stroke="#2b383e" strokeDasharray="3 5"/><text x="33" y={y(n)+3} textAnchor="end">{format(n)}</text></g>)}
+    {[min,0,max].filter((n,i,a)=>a.indexOf(n)===i).map(n=><g key={n}><path d={`M45 ${y(n)}H545`} stroke="#182429" strokeDasharray="3 5"/><text x="33" y={y(n)+3} textAnchor="end">{format(n)}</text></g>)}
     {[0,1].map(player=><g key={player}><polyline points={cumulative.map((p,i)=>`${45+i*83.3},${y(p[player])}`).join(' ')} fill="none" stroke={player?'#f5c67b':'#b4ceff'} strokeWidth="2" strokeDasharray={player?'4 4':undefined}/>{cumulative.map((p,i)=><circle key={i} cx={45+i*83.3} cy={y(p[player])} r="3.2" fill={player?'#f5c67b':'#b4ceff'}/>)}</g>)}
     {Array.from({length:7},(_,i)=><text key={i} x={45+i*83.3} y="177" textAnchor="middle">{i===0?'START':i}</text>)}
   </svg>;
@@ -47,10 +47,10 @@ function NegotiationTable({last, settings, next}:{last?:TreatyRound;settings:Tre
     const gradient = `${opticalId}-${compact?'small':'wide'}`;
     return <svg className={compact?'tt-drawing tt-drawing-small':'tt-drawing tt-drawing-wide'} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <defs>
-        <linearGradient id={`${gradient}-glass`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#414e67"/><stop offset=".25" stopColor="#1e2638"/><stop offset="1" stopColor="#090f1d"/></linearGradient>
+        <linearGradient id={`${gradient}-glass`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#414e67"/><stop offset=".25" stopColor="#151923"/><stop offset="1" stopColor="#080c15"/></linearGradient>
         <linearGradient id={`${gradient}-edge`} x1="0" y1="0" x2="1" y2="0"><stop stopColor="#b4ceff" stopOpacity=".25"/><stop offset=".5" stopColor="#e9f1ff"/><stop offset="1" stopColor="#f5c67b" stopOpacity=".25"/></linearGradient>
-        <linearGradient id={`${gradient}-metal`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b9c3d6"/><stop offset=".25" stopColor="#3c4558"/><stop offset=".5" stopColor="#151d2d"/><stop offset="1" stopColor="#566074"/></linearGradient>
-        <radialGradient id={`${gradient}-light`}><stop stopColor="#b4ceff" stopOpacity=".13"/><stop offset="1" stopColor="#050811" stopOpacity="0"/></radialGradient>
+        <linearGradient id={`${gradient}-metal`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b9c3d6"/><stop offset=".25" stopColor="#3c4558"/><stop offset=".5" stopColor="#0f141d"/><stop offset="1" stopColor="#566074"/></linearGradient>
+        <radialGradient id={`${gradient}-light`}><stop stopColor="#b4ceff" stopOpacity=".13"/><stop offset="1" stopColor="#050810" stopOpacity="0"/></radialGradient>
       </defs>
       <ellipse cx={center} cy={y+25} rx={width*.48} ry={compact?58:90} fill={`url(#${gradient}-light)`}/>
       <path d={`M${center-half-22} ${y} ${center} ${y-42} ${center+half+22} ${y} ${center} ${y+47}Z`} fill="#01050c" stroke="#626c81" strokeOpacity=".5" transform="translate(0 14)"/>
@@ -61,24 +61,24 @@ function NegotiationTable({last, settings, next}:{last?:TreatyRound;settings:Tre
         <path d={p.choice==='race'?`M${p.x} ${y-15}v-${compact?40:58}h${-p.side*(compact?38:75)}`:`M${p.x} ${y-15}L${center-p.side*-18} ${y+2}`} fill="none" stroke={p.color} strokeWidth={p.choice?2:1} strokeOpacity={p.choice ? .8 : .35} strokeDasharray={p.choice?undefined:'4 5'}/>
         {p.choice==='race'&&<path d={`m${p.x-p.side*(compact?38:75)} ${y-(compact?55:73)} ${p.side*8} -5v10Z`} fill={p.color}/>}
         <g transform={`translate(${p.x} ${y-17})`}>
-          <path d="m-28 0 28-14 28 14v16L0 31-28 16Z" fill="#080e19" stroke="#4c5669"/>
+          <path d="m-28 0 28-14 28 14v16L0 31-28 16Z" fill="#070b14" stroke="#4c5669"/>
           <path d="m-28 0 28-14 28 14L0 15Z" fill={`url(#${gradient}-metal)`} stroke="#b5bfd0" strokeOpacity=".55"/>
           <path d="M0 15v16M-27 1 0 15 27 1" fill="none" stroke="#cdd8ed" strokeOpacity=".3"/>
-          <path d="m-21-4 4-28 22-9 17 10 3 29L0 10Z" fill="#101728" stroke={p.color} strokeOpacity=".75"/>
+          <path d="m-21-4 4-28 22-9 17 10 3 29L0 10Z" fill="#0d111a" stroke={p.color} strokeOpacity=".75"/>
           <path d="m-13-9 2-18 14-6 10 7 2 17L1-3Z" fill={p.color} fillOpacity=".11" stroke={p.color} strokeOpacity=".45"/>
           {p.choice==='cooperate'?<path d="m-6-17 5 5 10-10" stroke={p.color} fill="none" strokeWidth="2"/>:p.choice==='race'?<path d="m-5-12 12-12m-10 0h10v10" stroke={p.color} fill="none" strokeWidth="2"/>:<path d="M-5-18H7M-5-13H3" stroke={p.color} fill="none"/>}
           <path d="m-12 7 12 6 12-6" fill="none" stroke={p.color} strokeWidth="2"/>
         </g>
       </g>)}
       <g transform={`translate(${center} ${y})`}>
-        <path d="m-24-9 24-12 24 12L0 3Z" fill="#212a3c" stroke="#d6dfef" strokeOpacity=".8"/>
-        <path d="M-24-9v9L0 12 24 0v-9M0 3v9" fill="#182031" stroke="#9ca8bf" strokeOpacity=".6"/>
+        <path d="m-24-9 24-12 24 12L0 3Z" fill="#161b25" stroke="#d6dfef" strokeOpacity=".8"/>
+        <path d="M-24-9v9L0 12 24 0v-9M0 3v9" fill="#11161f" stroke="#9ca8bf" strokeOpacity=".6"/>
         <path d="m-11-11 9-5 12 6-9 5ZM-10-5l9 5 10-5" stroke="#b4ceff" fill="none" strokeOpacity={last?.you==='cooperate'&&last?.other==='cooperate'?1:.4}/>
       </g>
       <g transform={`translate(${center} ${compact?14:37})`}>
-        <path d="M-43 0-36-10h72L43 0V15l-8 9h-70l-8-9Z" fill="#0d1423" stroke="#a7a08f" strokeOpacity=".7"/>
+        <path d="M-43 0-36-10h72L43 0V15l-8 9h-70l-8-9Z" fill="#0b0f18" stroke="#a7a08f" strokeOpacity=".7"/>
         {[0,1,2,3].map(i=><g key={i}>
-          <path d={`M${-30+i*17} -1h12v13h-12Z`} fill="#1b2335"/>
+          <path d={`M${-30+i*17} -1h12v13h-12Z`} fill="#131721"/>
           <rect className="tt-inspection-fill" x={-30+i*17} y="-1" width={12*Math.max(0,Math.min(1,actual.detection*4-i))} height="13" fill="#a7a08f"/>
           <path d={`M${-30+i*17} -1h12v13h-12Z`} fill="none" stroke="#a7a08f" strokeOpacity=".5"/>
         </g>)}

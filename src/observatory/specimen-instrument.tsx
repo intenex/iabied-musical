@@ -17,7 +17,7 @@ const roundedStar = STAR.map(([x, y], i) => {
 }).join(' ') + 'Z';
 const materials = {
   gold: { light: '#fff8e4', pale: '#ffe1a8', face: '#ddab62', mid: '#a57538', dark: '#372316', glow: '#edb870' },
-  teal: { light: '#eaffff', pale: '#e2ecff', face: '#8fa9da', mid: '#536fa7', dark: '#2d3648', glow: '#95b0e5' },
+  teal: { light: '#eaffff', pale: '#e2ecff', face: '#8fa9da', mid: '#536fa7', dark: '#1d222c', glow: '#95b0e5' },
 };
 
 function MaterialDefinitions({ uid }: { uid: string }) {

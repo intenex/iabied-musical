@@ -13,7 +13,7 @@ export function PieceMap({network,index,scale,point}:{network:Network;index:numb
       return <rect key={cell} data-value={value} x={col*100/size} y={row*100/size} width={100/size+.2} height={100/size+.2} fill={trainingPushColor(value,scale)}/>;
     });
   },[network,index,scale]);
-  return <svg className="nt-piece-map" viewBox="0 0 100 100" aria-hidden="true"><g>{cells}</g><path d="M0 50H100M50 0V100" stroke="#fff" opacity=".1"/><g transform={`translate(${(point[0]+1)*50},${(1-point[1])*50})`}><circle r="4" fill="#0d1620" stroke="#fff" strokeWidth="1.5"/><path d="M-7 0H7M0-7V7" stroke="#fff" strokeWidth="1"/></g></svg>;
+  return <svg className="nt-piece-map" viewBox="0 0 100 100" aria-hidden="true"><g>{cells}</g><path d="M0 50H100M50 0V100" stroke="#fff" opacity=".1"/><g transform={`translate(${(point[0]+1)*50},${(1-point[1])*50})`}><circle r="4" fill="#091018" stroke="#fff" strokeWidth="1.5"/><path d="M-7 0H7M0-7V7" stroke="#fff" strokeWidth="1"/></g></svg>;
 }
 
 export function TrainingParts({network,point,selected,onSelect,batch,playing,step,onToggleTraining,onInspect}:{network:Network;point:[number,number];selected:number;onSelect:(n:number)=>void;batch?:TrainingBatch;playing:boolean;step:number;onToggleTraining:()=>void;onInspect:()=>void}) {

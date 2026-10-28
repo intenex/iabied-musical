@@ -23,22 +23,22 @@
 .entry-rule-plot{position:relative;margin:9px 0 0;padding:0}
 .entry-rule-lab .entry-rule-plot svg{filter:none;overflow:visible}
 .entry-rule-grid{fill:none;stroke:#7f8ca5;stroke-opacity:.17;stroke-width:1}
-.entry-rule-beam-shadow{fill:none;stroke:#020b13;stroke-width:13;stroke-linecap:round}
+.entry-rule-beam-shadow{fill:none;stroke:#030a10;stroke-width:13;stroke-linecap:round}
 .entry-rule-beam{fill:none;stroke:var(--entry-mint);stroke-width:6;stroke-linecap:round;filter:drop-shadow(0 0 5px #cedefd3a)}
 .entry-rule-before{fill:none;stroke:#b3ad9e;stroke-opacity:.55;stroke-width:2;stroke-dasharray:3 5}
-.entry-rule-notch{fill:#f1ffef;stroke:#1e2738;stroke-width:1}
+.entry-rule-notch{fill:#f1ffef;stroke:#151a23;stroke-width:1}
 .entry-rule-gap{fill:none;stroke:var(--entry-gold);stroke-width:3;stroke-dasharray:2 4}
-.entry-rule-target{fill:#20293a;stroke:var(--entry-gold);stroke-width:2}
-.entry-rule-current{fill:var(--entry-mint);stroke:#2d3649;stroke-width:2}
-.entry-rule-hinge{fill:#182031;stroke:#dbf3e6;stroke-width:2}
+.entry-rule-target{fill:#161b24;stroke:var(--entry-gold);stroke-width:2}
+.entry-rule-current{fill:var(--entry-mint);stroke:#1d222c;stroke-width:2}
+.entry-rule-hinge{fill:#11161f;stroke:#dbf3e6;stroke-width:2}
 .entry-rule-probe-guide{fill:none;stroke:#dfefe4;stroke-opacity:.45;stroke-width:1.5;stroke-dasharray:2 4}
-.entry-rule-probe{fill:#1a2233;fill-opacity:.5;stroke:#f0f6e9;stroke-width:2}
+.entry-rule-probe{fill:#121720;fill-opacity:.5;stroke:#f0f6e9;stroke-width:2}
 .entry-rule-answer-axis,.entry-rule-input-axis,.entry-rule-x-tick,.entry-rule-y-tick,.entry-rule-target-label{position:absolute;font:13.5px var(--ob-sans,system-ui);line-height:1.3;color:#b4bccb;pointer-events:none}
 .entry-rule-answer-axis{top:0;left:8.33%;transform:translateY(-10%)}
 .entry-rule-input-axis{right:1%;bottom:0;transform:translateY(60%)}
 .entry-rule-y-tick{left:0;transform:translateY(-50%);width:6%;text-align:right}
 .entry-rule-x-tick{top:90%;transform:translateX(-50%)}
-.entry-rule-target-label{left:53%;top:38%;color:var(--entry-gold);background:#151d2edd;padding:2px 5px;border-radius:3px;white-space:nowrap}
+.entry-rule-target-label{left:53%;top:38%;color:var(--entry-gold);background:#10141ddd;padding:2px 5px;border-radius:3px;white-space:nowrap}
 .entry-rule-key{display:flex;flex-wrap:wrap;gap:5px 18px;margin:12px 0 9px;color:#b4bccb;font-size:13.5px;line-height:1.5}
 .entry-rule-key>span{display:inline-flex;align-items:center;gap:7px}
 .entry-rule-key i{display:inline-block;width:8px;height:8px;border:1px solid var(--entry-mint);border-radius:50%;box-sizing:border-box}
@@ -49,7 +49,7 @@
 .entry-rule-possibilities{fill:none;stroke-width:2.5}
 .entry-rule-possibilities .entry-rule-three{stroke:var(--entry-gold);stroke-dasharray:7 5}
 .entry-rule-possibilities .entry-rule-plus{stroke:var(--entry-lilac);stroke-dasharray:2 5}
-.entry-rule-possibilities circle,.entry-rule-possibilities rect{fill:#1c2435;stroke-dasharray:none!important;stroke-width:2}
+.entry-rule-possibilities circle,.entry-rule-possibilities rect{fill:#131821;stroke-dasharray:none!important;stroke-width:2}
 .entry-rule-hypothesis-key{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 9px}
 .entry-rule-hypothesis-key>p{display:flex;align-items:flex-start;gap:7px;margin:0;color:#bbc2cf;font-size:13.5px;line-height:1.6}
 .entry-rule-hypothesis-key i{display:block;flex:0 0 20px;width:20px;margin-top:9px;border-top:2px dashed var(--entry-gold)}
@@ -89,8 +89,8 @@
 .entry-loss-x{top:84%;transform:translateX(-50%)}
 .entry-loss-curve{fill:none;stroke:var(--entry-mint);stroke-width:3}
 .entry-loss-tangent{fill:none;stroke:var(--entry-gold);stroke-width:2;stroke-dasharray:5 4}
-.entry-loss-before{fill:#151d2e;stroke:var(--entry-gold);stroke-width:2}
-.entry-loss-after{fill:var(--entry-mint);stroke:#151d2e;stroke-width:2}
+.entry-loss-before{fill:#10141d;stroke:var(--entry-gold);stroke-width:2}
+.entry-loss-after{fill:var(--entry-mint);stroke:#10141d;stroke-width:2}
 .entry-loss-move{fill:none;stroke:var(--entry-lilac);color:var(--entry-lilac);stroke-width:2}
 .entry-loss-key{display:flex;flex-wrap:wrap;gap:5px 14px}
 .entry-loss-key>span{display:inline-flex;align-items:center;gap:5px}

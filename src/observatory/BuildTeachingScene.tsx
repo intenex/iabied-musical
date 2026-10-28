@@ -21,7 +21,7 @@ export function BuildTeachingScene({ id, weight, water, replaying, progress }: B
   return <figure className="entry-watering-scene" data-water={water} data-shortfall={missing} data-water-surface={surface}>
     <svg viewBox="0 0 400 284" role="img" aria-label={`An invented watering task. Two seedlings wait beside a dispensing machine. A person's hand sets the fixed gold mark at 6 water measures. ${replaying ? 'Replaying one learned adjustment: the setting turns and the measured water rises toward that mark.' : `The machine dispenses exactly ${water} water measures, leaving ${missing} measures below the chosen mark.`} The picture shows water quantity, not plant health.`}>
       <defs>
-        <linearGradient id={`${id}-nursery-body`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#727f98"/><stop offset=".2" stopColor="#42506b"/><stop offset=".72" stopColor="#293244"/><stop offset="1" stopColor="#19202f"/></linearGradient>
+        <linearGradient id={`${id}-nursery-body`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#727f98"/><stop offset=".2" stopColor="#42506b"/><stop offset=".72" stopColor="#1b2029"/><stop offset="1" stopColor="#11161f"/></linearGradient>
         <linearGradient id={`${id}-nursery-edge`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d4dfba"/><stop offset=".3" stopColor="#8d9a75"/><stop offset=".65" stopColor="#435d4f"/><stop offset="1" stopColor="#9eac87"/></linearGradient>
         <linearGradient id={`${id}-nursery-water`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#dae7ff" stopOpacity=".85"/><stop offset=".45" stopColor="#95abd6" stopOpacity=".68"/><stop offset="1" stopColor="#5f7cb4" stopOpacity=".48"/></linearGradient>
         <linearGradient id={`${id}-nursery-glass`} x1="0" y1="0" x2="1" y2="0"><stop stopColor="#bfcde8" stopOpacity=".2"/><stop offset=".23" stopColor="#bfcde8" stopOpacity=".025"/><stop offset=".79" stopColor="#bfcde8" stopOpacity=".04"/><stop offset="1" stopColor="#bfcde8" stopOpacity=".22"/></linearGradient>
@@ -35,24 +35,24 @@ export function BuildTeachingScene({ id, weight, water, replaying, progress }: B
 
       <ellipse cx="190" cy="156" rx="186" ry="129" fill={`url(#${id}-nursery-light)`}/>
       <path d="M18 261H375" className="entry-watering-bench"/>
-      <path d="m19 261 12 9h333l11-9" fill="#2f3748" opacity=".45"/>
-      <ellipse cx="124" cy="258" rx="95" ry="10" fill="#020d12" opacity=".7"/>
-      <ellipse cx="298" cy="258" rx="50" ry="9" fill="#020d12" opacity=".7"/>
+      <path d="m19 261 12 9h333l11-9" fill="#1e232c" opacity=".45"/>
+      <ellipse cx="124" cy="258" rx="95" ry="10" fill="#020b10" opacity=".7"/>
+      <ellipse cx="298" cy="258" rx="50" ry="9" fill="#020b10" opacity=".7"/>
 
       {/* The device has one adjustable setting; its needle follows the same update as the water. */}
-      <path d="M41 60 58 47h140l14 12v119l-15 12H42Z" fill="#283042" stroke="#829d884d"/>
+      <path d="M41 60 58 47h140l14 12v119l-15 12H42Z" fill="#1a1f28" stroke="#829d884d"/>
       <rect x="41" y="60" width="157" height="130" rx="17" fill={`url(#${id}-nursery-body)`} stroke="#abc3a06b"/>
       <path d="M57 63h123" stroke="#c6ddbd" strokeOpacity=".33" strokeWidth="2"/>
-      <path d="M198 78h63q25 0 25 24v3" fill="none" stroke="#171f2f" strokeWidth="20" strokeLinecap="round"/>
+      <path d="M198 78h63q25 0 25 24v3" fill="none" stroke="#10151e" strokeWidth="20" strokeLinecap="round"/>
       <path d="M198 75h63q25 0 25 24v6" fill="none" stroke={`url(#${id}-nursery-edge)`} strokeWidth="12" strokeLinecap="round"/>
       <path d="M199 71h61q26 0 30 24" fill="none" stroke="#dbe5c3" strokeOpacity=".28" strokeWidth="2"/>
-      <ellipse cx="286" cy="105" rx="7" ry="3" fill="#212837" stroke="#98a889"/>
-      <rect x="58" y="186" width="14" height="12" rx="3" fill="#181f2e"/>
-      <rect x="169" y="186" width="14" height="12" rx="3" fill="#181f2e"/>
-      <circle cx="120" cy="119" r="37" fill="#1b2335" stroke="#b9cba252" strokeWidth="2"/>
+      <ellipse cx="286" cy="105" rx="7" ry="3" fill="#161a24" stroke="#98a889"/>
+      <rect x="58" y="186" width="14" height="12" rx="3" fill="#11151e"/>
+      <rect x="169" y="186" width="14" height="12" rx="3" fill="#11151e"/>
+      <circle cx="120" cy="119" r="37" fill="#131721" stroke="#b9cba252" strokeWidth="2"/>
       <path d="M89 102a35 35 0 0 1 62 0" fill="none" stroke="#b9cba2" strokeOpacity=".45" strokeWidth="3" strokeLinecap="round"/>
       <circle cx="120" cy="119" r="27" fill={`url(#${id}-nursery-edge)`} stroke="#d6dec0" strokeOpacity=".45"/>
-      <circle cx="120" cy="119" r="22" fill="#3e4b64" stroke="#21293a"/>
+      <circle cx="120" cy="119" r="22" fill="#3e4b64" stroke="#161b24"/>
       <g transform={`rotate(${knobAngle} 120 119)`}><path d="M120 102v12" stroke="#f0edc4" strokeWidth="3" strokeLinecap="round"/><circle cx="120" cy="119" r="4" fill="#c9d4ad"/></g>
       <path d="M59 169h121" stroke="#adc5a1" strokeOpacity=".2"/>
       <text x="120" y="173" textAnchor="middle" className="entry-watering-machine-label">ONE SETTING</text>
@@ -61,7 +61,7 @@ export function BuildTeachingScene({ id, weight, water, replaying, progress }: B
       {[76, 150].map((x, index) => <g key={x} transform={`translate(${x} 0)`}>
         <path d="M-21 224h42l-5 31q-16 8-32 0Z" fill={`url(#${id}-nursery-pot)`} stroke="#d09d774d"/>
         <ellipse cy="224" rx="23" ry="7" fill="#a67151" stroke="#ca96706b"/>
-        <ellipse cy="223" rx="18" ry="4.5" fill="#342c25"/>
+        <ellipse cy="223" rx="18" ry="4.5" fill="#231c15"/>
         <path d={index ? 'M0 222q-3-20 3-38' : 'M0 222q3-21-3-37'} fill="none" stroke="#9bc490" strokeWidth="3" strokeLinecap="round"/>
         <path d="M0 207q-24-1-23-23 22-2 23 23Z" fill={`url(#${id}-nursery-leaf)`} stroke="#c0dba344"/>
         <path d={index ? 'M1 198q2-24 27-23-3 22-27 23Z' : 'M1 199q1-24 26-23-4 22-26 23Z'} fill={`url(#${id}-nursery-leaf)`} stroke="#c0dba344"/>

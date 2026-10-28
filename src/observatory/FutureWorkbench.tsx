@@ -24,9 +24,9 @@ const SKETCHES: Record<string,string> = {
 function Building({x,y,height,width=34,lit=false,color='#bad2fe'}:{x:number;y:number;height:number;width?:number;lit?:boolean;color?:string}) {
   const half=width/2;
   return <g transform={`translate(${x} ${y})`}>
-    <path d={`M0 0l${half} -${half/2}L${width} 0v-${height}l-${half} -${half/2}L0 -${height}Z`} fill="#21293b" stroke="#9f998b4d" strokeWidth=".8"/>
+    <path d={`M0 0l${half} -${half/2}L${width} 0v-${height}l-${half} -${half/2}L0 -${height}Z`} fill="#161b24" stroke="#9f998b4d" strokeWidth=".8"/>
     <path d={`M0 -${height}l${half} ${half/2}L${width} -${height}l-${half} -${half/2}Z`} fill={lit?color:'#3a4357'} opacity={lit?.8:1}/>
-    <path d={`M${half} ${half/2}v-${height}L${width} -${height}V0Z`} fill="#101828" stroke="#9f998b2d" strokeWidth=".7"/>
+    <path d={`M${half} ${half/2}v-${height}L${width} -${height}V0Z`} fill="#0d111a" stroke="#9f998b2d" strokeWidth=".7"/>
     {[0,1,2].map(row=><path key={row} d={`M5 -${height-12-row*13}l${half-9} ${half/2-4}m${9} 0l${half-10} -${half/2-4}`} stroke={color} opacity={lit?.8:.14} strokeWidth="2.5"/>) }
     {lit&&<path d={`M0 -${height}v${height}l${half} ${half/2}L${width} 0v-${height}`} stroke={color} fill="none" opacity=".4"/>}
   </g>;
@@ -38,8 +38,8 @@ function FutureHorizon({conditions,active,overview}:{conditions:FutureConditions
     <title id="future-city-title">An imagined city with three independent conditions</title>
     <desc id="future-city-description">{FUTURE_CONDITIONS.map(item=>conditions[item.id]?item.heldScene:item.thinScene).join(' ')} These are visual metaphors, not measured effects.</desc>
     <defs>
-      <radialGradient id="fw-atmosphere"><stop stopColor="#394d73" stopOpacity=".55"/><stop offset="1" stopColor="#090f1d" stopOpacity="0"/></radialGradient>
-      <linearGradient id="fw-deck" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#2e374a"/><stop offset=".5" stopColor="#1f2839"/><stop offset="1" stopColor="#131b2b"/></linearGradient>
+      <radialGradient id="fw-atmosphere"><stop stopColor="#394d73" stopOpacity=".55"/><stop offset="1" stopColor="#080c15" stopOpacity="0"/></radialGradient>
+      <linearGradient id="fw-deck" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1e232c"/><stop offset=".5" stopColor="#151a24"/><stop offset="1" stopColor="#0e131c"/></linearGradient>
       <linearGradient id="fw-glass" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#bdd4ff" stopOpacity=".28"/><stop offset="1" stopColor="#475b82" stopOpacity=".06"/></linearGradient>
       <radialGradient id="fw-gold"><stop stopColor="#f7cb83" stopOpacity=".3"/><stop offset="1" stopColor="#f7cb83" stopOpacity="0"/></radialGradient>
       <pattern id="fw-grid" width="44" height="25.4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M0 0H44V25.4" fill="none" stroke="#afbedb" strokeOpacity=".09" strokeWidth=".8"/></pattern>
@@ -48,7 +48,7 @@ function FutureHorizon({conditions,active,overview}:{conditions:FutureConditions
     <ellipse cx="410" cy="270" rx="385" ry="260" fill="url(#fw-atmosphere)"/>
     <g fill="#c7c1b2" opacity=".45">{[[106,102],[237,56],[640,81],[712,143],[83,236],[741,350],[544,43],[367,77]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.2"/>)}</g>
     <g fill="none" stroke="#bab4a5" opacity=".13"><ellipse cx="410" cy="298" rx="353" ry="202"/><ellipse cx="410" cy="298" rx="374" ry="216" strokeDasharray="3 13"/><path d="M28 300h40m684 0h40M410 44v27m0 435v24"/></g>
-    <path d="M72 316L410 121l338 195v26L410 537 72 342Z" fill="#0c1323" stroke="#5d677c4d"/>
+    <path d="M72 316L410 121l338 195v26L410 537 72 342Z" fill="#0a0e17" stroke="#5d677c4d"/>
     <path d="M72 316L410 121l338 195L410 511Z" fill="url(#fw-deck)" stroke="#9a948577"/>
     <path d="M72 316L410 121l338 195L410 511Z" fill="url(#fw-grid)"/>
     <path d="M72 329L410 524l338-195M410 511v26" fill="none" stroke="#7288b34d"/>
@@ -69,7 +69,7 @@ function FutureHorizon({conditions,active,overview}:{conditions:FutureConditions
       <path d="M468 284l101-58 105 60-101 59Z" fill="#bab3a208" stroke="#bab3a24d"/>
       <Building x={475} y={282} height={103} width={38} lit color="#bfb8a8"/>
       <Building x={616} y={278} height={103} width={38} lit color="#bfb8a8"/>
-      {cooperation?<g fill="none" stroke="#bcb5a4"><path d="M494 216Q565 148 635 212" strokeWidth="3"/><path d="M494 227Q565 159 635 223" strokeWidth="1.2"/><path d="M510 204v13m17-24v12m19-20v12m20-14v12m20-8v12m19-4v12m16-1v12" opacity=".65"/><path d="M507 296l61 35 59-34" strokeDasharray="4 5"/><g transform="translate(565 169)"><circle r="12" fill="#192132"/><path d="m-5 0 4 4 7-8" strokeWidth="2"/></g></g>:<g fill="none" stroke="#bcb5a4"><path d="M494 216Q522 188 548 183m36 0q27 5 51 29" strokeWidth="3"/><path d="M494 227q28-28 54-33m36 0q27 5 51 29" opacity=".5"/><path d="M553 175v22m25-22v22" strokeDasharray="2 3"/><path d="M507 296l28 16m60 3 32-18" opacity=".3" strokeDasharray="4 5"/></g>}
+      {cooperation?<g fill="none" stroke="#bcb5a4"><path d="M494 216Q565 148 635 212" strokeWidth="3"/><path d="M494 227Q565 159 635 223" strokeWidth="1.2"/><path d="M510 204v13m17-24v12m19-20v12m20-14v12m20-8v12m19-4v12m16-1v12" opacity=".65"/><path d="M507 296l61 35 59-34" strokeDasharray="4 5"/><g transform="translate(565 169)"><circle r="12" fill="#121620"/><path d="m-5 0 4 4 7-8" strokeWidth="2"/></g></g>:<g fill="none" stroke="#bcb5a4"><path d="M494 216Q522 188 548 183m36 0q27 5 51 29" strokeWidth="3"/><path d="M494 227q28-28 54-33m36 0q27 5 51 29" opacity=".5"/><path d="M553 175v22m25-22v22" strokeDasharray="2 3"/><path d="M507 296l28 16m60 3 32-18" opacity=".3" strokeDasharray="4 5"/></g>}
       <Building x={559} y={321} height={31} width={27} color="#bfb8a8" lit={cooperation}/>
     </g>
 

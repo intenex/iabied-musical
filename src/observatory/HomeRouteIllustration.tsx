@@ -25,8 +25,8 @@ export function HomeRouteIllustration({ kind }: { kind: string }) {
 
 function PreviewMaterials({ id }: { id: string }) {
   return <defs>
-    <linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e2eff0"/><stop offset=".22" stopColor="#8393b2"/><stop offset=".45" stopColor="#273042"/><stop offset=".65" stopColor="#b9c0ce"/><stop offset="1" stopColor="#262e41"/></linearGradient>
-    <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#bcccea" stopOpacity=".24"/><stop offset=".45" stopColor="#2f384b" stopOpacity=".8"/><stop offset="1" stopColor="#111829"/></linearGradient>
+    <linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e2eff0"/><stop offset=".22" stopColor="#8393b2"/><stop offset=".45" stopColor="#1a1f28"/><stop offset=".65" stopColor="#b9c0ce"/><stop offset="1" stopColor="#191e27"/></linearGradient>
+    <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#bcccea" stopOpacity=".24"/><stop offset=".45" stopColor="#1e232d" stopOpacity=".8"/><stop offset="1" stopColor="#0d111a"/></linearGradient>
     <radialGradient id={`${id}-halo`}><stop stopColor="currentColor" stopOpacity=".18"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></radialGradient>
   </defs>;
 }
@@ -215,15 +215,15 @@ function IllustratedRoute({ kind }: { kind: string }) {
   return <div ref={motion.ref} className={`home-route-art route-${kind}`} data-motion={motion.running ? 'running' : 'paused'} data-changed={changed}>
     <svg viewBox="0 0 360 260" role="img" aria-label={changed ? copy.after : copy.before}>
       <defs>
-        <linearGradient id={`${id}-metal`} gradientUnits="userSpaceOnUse" x1="40" y1="30" x2="310" y2="230"><stop stopColor="#e4eff0"/><stop offset=".18" stopColor="#808fad"/><stop offset=".35" stopColor="#2b3446"/><stop offset=".52" stopColor="#c6dbe2"/><stop offset=".72" stopColor="#545e72"/><stop offset="1" stopColor="#1a2233"/></linearGradient>
-        <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c8d3e8" stopOpacity=".35"/><stop offset=".4" stopColor="#353e51" stopOpacity=".8"/><stop offset="1" stopColor="#131b2c"/></linearGradient>
+        <linearGradient id={`${id}-metal`} gradientUnits="userSpaceOnUse" x1="40" y1="30" x2="310" y2="230"><stop stopColor="#e4eff0"/><stop offset=".18" stopColor="#808fad"/><stop offset=".35" stopColor="#1c212b"/><stop offset=".52" stopColor="#c6dbe2"/><stop offset=".72" stopColor="#545e72"/><stop offset="1" stopColor="#121720"/></linearGradient>
+        <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c8d3e8" stopOpacity=".35"/><stop offset=".4" stopColor="#353e51" stopOpacity=".8"/><stop offset="1" stopColor="#0e131c"/></linearGradient>
         <radialGradient id={`${id}-glow`}><stop stopColor="currentColor" stopOpacity=".19"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></radialGradient>
       </defs>
       <ellipse cx="180" cy="133" rx="174" ry="119" fill={`url(#${id}-glow)`}/><ellipse cx="180" cy="225" rx="133" ry="16" fill="#040712" opacity=".7"/>
       {kind !== 'decide' && <path d="m41 202 136-62 143 62-136 44Z" fill={`url(#${id}-glass)`} stroke="#a9b4c7" strokeOpacity=".3" strokeWidth=".7"/>}
       {kind === 'decide' && <g className="route-wish-city">
         <text x="180" y="24" textAnchor="middle" className="route-wish-request">{changed ? 'MORE HOMES + KEEP THE PARK' : 'THE REQUEST: MORE HOMES'}</text>
-        <path d="m25 164 136-60 127 58-137 64-126-55Z" fill="#12192a" stroke="#7c8dac" strokeWidth=".7"/><path d="m25 164 136-60 127 58-137 57Z" fill="#39455b" stroke="#a4adbc" strokeWidth=".8"/>
+        <path d="m25 164 136-60 127 58-137 64-126-55Z" fill="#0e121b" stroke="#7c8dac" strokeWidth=".7"/><path d="m25 164 136-60 127 58-137 57Z" fill="#39455b" stroke="#a4adbc" strokeWidth=".8"/>
         <path d="m40 164 115-52 111 52" fill="none" stroke="#c7b58e" strokeWidth="7"/>
         {[[68,147,44],[119,124,55],[176,107,43]].map(([x,y,h],i)=><g key={i}><path d={`M${x-15} ${y}v-${h}l17-8 17 8v${h}l-17 8Z`} fill="#ac8770" stroke="#ddc3a0" strokeWidth=".65"/><path d={`m${x-15} ${y-h} 17-8 17 8-17 8Z`} fill="#d6b18a" stroke="#f6d9ad" strokeWidth=".5"/><path d={`M${x+2} ${y-h+8}v${h}l17-8v-${h}`} fill="#505a6c" stroke="#b1bdb0" strokeWidth=".5"/>{[0,1].map(n=><path key={n} d={`m${x-10} ${y-h+12+n*13} 6 3v7l-6-3Zm18 1 6-3v7l-6 3Z`} fill="#ffcf8c"/>)}</g>)}
         <g className="route-wish-park"><path d="m103 177 65-30 65 30-66 31Z" fill="#497641" stroke="#bacd91" strokeWidth="1.2"/><path d="m116 177 49-22 54 23" fill="none" stroke="#e5d4a7" strokeWidth="4"/><ellipse cx="171" cy="185" rx="17" ry="8" fill="#889bbe" stroke="#bbd6c4" strokeWidth=".7"/>
@@ -238,7 +238,7 @@ function IllustratedRoute({ kind }: { kind: string }) {
         <text x="165" y="235" textAnchor="middle" className="route-wish-label">{changed ? 'PARK KEPT' : 'PARK LEFT OUT'}</text><text x="291" y="266" textAnchor="middle" className="route-wish-distance">LONGER JOURNEY</text>
       </g>}
       {kind === 'imagine' && <g>
-        <circle cx="252" cy="65" r="23" fill="currentColor" opacity=".65"/><path d="M55 193 180 138l131 53-127 50Z" fill="#2d3649" stroke="#8897b2" strokeWidth=".8"/>
+        <circle cx="252" cy="65" r="23" fill="currentColor" opacity=".65"/><path d="M55 193 180 138l131 53-127 50Z" fill="#1d222c" stroke="#8897b2" strokeWidth=".8"/>
         {[[91,178,70],[148,161,91],[215,190,65]].map(([x,y,h],i)=><g className={`route-city-building route-city-${i}`} key={i}><path d={`M${x} ${y}v${-h}l30-13 25 13v${h}l-25 13Z`} fill={`url(#${id}-metal)`} stroke="#c3d7df" strokeWidth=".7"/><path d={`m${x} ${y-h} 25 12 30-12m-30 12v${h}`} fill="none" stroke="#d0e1e7" strokeWidth=".6"/>{[0,1,2].map(n=><path key={n} d={`m${x+5} ${y-h+21+n*16} 15 7`} stroke="currentColor" strokeWidth="2"/>)}</g>)}
         <g className="route-future-trees" fill="#6a88c2" stroke="#b0d3b3" strokeWidth=".7">{[[122,211],[211,213],[278,186]].map(([x,y])=><g key={x}><path d={`M${x} ${y}v-27`} stroke="#c7bd94" strokeWidth="2"/><path d={`M${x-12} ${y-12}Q${x-18} ${y-30} ${x} ${y-44}Q${x+19} ${y-30} ${x+12} ${y-12}Z`}/></g>)}</g>
         <path d="m67 197 62-24 54 25 95-30" fill="none" stroke="#9cbdad" strokeWidth="4" opacity=".6"/>

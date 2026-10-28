@@ -29,7 +29,7 @@ function PredictionMap({network,data=[],mini=false,label}:{network:Network;data?
     <rect x={margin} y={margin} width={size} height={size} fill="#925b39"/><path d={path} fill="#667fb0"/>
     {!mini&&<><path d="M20 120H220M120 20V220" stroke="#f1eadb" strokeOpacity=".22" strokeDasharray="2 5"/>{data.map((p,i)=>{
       const x=margin+(p.x+1)*size/2,y=margin+(1-p.y)*size/2,wrong=Number(forward(network,p.x,p.y).p>=.5)!==p.label;
-      return <g key={i}><title>Case {i+1}: label {p.label}, prediction {Number(forward(network,p.x,p.y).p>=.5)}{wrong?', incorrect':', correct'}</title>{wrong&&<circle cx={x} cy={y} r="8" fill="none" stroke="#fff4cf" strokeWidth="1.5"/>}{p.label?<circle cx={x} cy={y} r="3.8" fill="#e6efff" stroke="#19202e" strokeWidth="1.4"/>:<rect x={x-3.8} y={y-3.8} width="7.6" height="7.6" fill="#ffcf99" stroke="#2b1e17" strokeWidth="1.4"/>}</g>;
+      return <g key={i}><title>Case {i+1}: label {p.label}, prediction {Number(forward(network,p.x,p.y).p>=.5)}{wrong?', incorrect':', correct'}</title>{wrong&&<circle cx={x} cy={y} r="8" fill="none" stroke="#fff4cf" strokeWidth="1.5"/>}{p.label?<circle cx={x} cy={y} r="3.8" fill="#e6efff" stroke="#11161f" strokeWidth="1.4"/>:<rect x={x-3.8} y={y-3.8} width="7.6" height="7.6" fill="#ffcf99" stroke="#1e140e" strokeWidth="1.4"/>}</g>;
     })}<rect x="20" y="20" width="200" height="200" fill="none" stroke="#dce4d3" strokeOpacity=".5"/><text x="20" y="235">−1</text><text x="220" y="235" textAnchor="end">+1 x</text><text x="15" y="24" textAnchor="end">+1</text><text x="15" y="220" textAnchor="end">−1</text></>}
   </svg>;
 }

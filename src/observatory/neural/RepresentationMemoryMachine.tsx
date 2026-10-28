@@ -63,7 +63,7 @@ export function RepresentationMemoryMachine({summary,probe,progress,training,mod
         <p className="lr-memory-label"><b>2</b> Keep only two numbers</p>
         <svg className="lr-memory-machine" viewBox="0 0 390 280" role="img" aria-labelledby={`${id}-machine-title ${id}-machine-desc`}>
           <title id={`${id}-machine-title`}>Two-number memory machine</title><desc id={`${id}-machine-desc`}>The model adds every active input's learned contribution into the same two signed numbers. Current displayed memory: {frame.hidden.map(value=>fmt(value,3)).join(', ')}. Final actual stored encoding: {probe.hidden.map(value=>fmt(value,6)).join(', ')}. Dial needles use a bounded arctangent scale; the numeric labels are the actual values, not capped or quantized.</desc>
-          <defs><linearGradient id={`${id}-case`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#2e3749"/><stop offset="1" stopColor="#151d2e"/></linearGradient><linearGradient id={`${id}-glass`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d8eadb"/><stop offset="1" stopColor="#a5b7ab"/></linearGradient></defs>
+          <defs><linearGradient id={`${id}-case`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#1e232c"/><stop offset="1" stopColor="#10141d"/></linearGradient><linearGradient id={`${id}-glass`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d8eadb"/><stop offset="1" stopColor="#a5b7ab"/></linearGradient></defs>
           <path className="lr-memory-foot" d="M63 242v18h37v-18m190 0v18h37v-18"/>
           <rect x="39" y="25" width="312" height="225" rx="26" fill={`url(#${id}-case)`} className="lr-memory-case"/>
           <path className="lr-memory-case-highlight" d="M58 70V52q0-9 12-9h247q16 0 16 11v14"/>

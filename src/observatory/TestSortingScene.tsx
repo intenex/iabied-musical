@@ -9,16 +9,16 @@ function Stamp({ star }: { star: boolean }) {
 
 function Parcel({ current, id }: { current: TestSpecimen; id: string }) {
   return <g className="tss-parcel">
-    <ellipse cx="5" cy="33" rx="39" ry="7" fill="#070c18" opacity=".45"/>
+    <ellipse cx="5" cy="33" rx="39" ry="7" fill="#070a13" opacity=".45"/>
     <path d="M-31-25-18-38H43L30-25Z" fill={current.gold ? '#e7bd7b' : '#b3c0d8'} stroke="#ecdfbd" strokeOpacity=".4"/>
     <path d="m30-25 13-13v53L30 28Z" fill={current.gold ? '#8d6438' : '#536587'} stroke="#d7d5ba" strokeOpacity=".3"/>
     <rect x="-31" y="-25" width="61" height="53" rx="2" fill={`url(#${id}-wrapper)`} stroke={current.gold ? '#ebc795' : '#bdcae2'}/>
     <path d="M-4-25h9v53h-9Z" fill="#f1dfb1" opacity=".35"/>
     <path d="m-4-25 13-13h9L5-25" fill="#eee0bd" opacity=".45"/>
-    <path d="M-26 20h12m-12-4h8" stroke="#252d3f" opacity=".4" strokeWidth="1.4"/>
+    <path d="M-26 20h12m-12-4h8" stroke="#191d27" opacity=".4" strokeWidth="1.4"/>
     <g transform="translate(1 0)">
       <rect x="-17" y="-16" width="34" height="34" rx="3" fill="#f2e8cf" stroke="#fff3d5"/>
-      <g fill="#343c4e" transform="scale(.9)"><Stamp star={current.star}/></g>
+      <g fill="#21252f" transform="scale(.9)"><Stamp star={current.star}/></g>
     </g>
   </g>;
 }
@@ -55,18 +55,18 @@ export function TestSortingScene({ id, current, previous, changedClue, sequence,
         <svg className="tss-workbench" viewBox="0 0 500 183" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id={`${laneId}-wrapper`} x1="0" y1="0" x2="1" y2="1"><stop stopColor={current.gold ? '#d7a867' : '#9daecd'}/><stop offset="1" stopColor={current.gold ? '#ba8850' : '#6c80a6'}/></linearGradient>
-            <linearGradient id={`${laneId}-machine`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#43516d"/><stop offset="1" stopColor="#232c3e"/></linearGradient>
+            <linearGradient id={`${laneId}-machine`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#43516d"/><stop offset="1" stopColor="#181c26"/></linearGradient>
             <linearGradient id={`${laneId}-shelf`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#5d716e"/><stop offset="1" stopColor="#353e4d"/></linearGradient>
           </defs>
-          <path d="m16 142 18-13h443l12 13-13 16H26Z" fill="#1c2435" stroke="#626d80" strokeOpacity=".4"/>
-          <path d="M26 158h450v7H26Z" fill="#131b2b"/>
+          <path d="m16 142 18-13h443l12 13-13 16H26Z" fill="#131821" stroke="#626d80" strokeOpacity=".4"/>
+          <path d="M26 158h450v7H26Z" fill="#0e131c"/>
           <path d="M44 165v11m415-11v11" stroke="#707c91" strokeWidth="5"/>
           <path d="M147 96h40m-8-7 9 7-9 7" fill="none" stroke="#94aaa9" strokeWidth="2" strokeLinecap="round"/>
           <g className="tss-machine">
             <path d="m24 49 13-14h96l-12 14Z" fill="#5a657b" stroke="#a1a9b6" strokeOpacity=".5"/>
-            <path d="m121 49 12-14v91l-12 13Z" fill="#20293a"/>
+            <path d="m121 49 12-14v91l-12 13Z" fill="#161b24"/>
             <rect x="24" y="49" width="97" height="90" rx="7" fill={`url(#${laneId}-machine)`} stroke="#7d8ca7"/>
-            <rect x="36" y="60" width="73" height="49" rx="5" fill="#151d2e" stroke="#6e7a91"/>
+            <rect x="36" y="60" width="73" height="49" rx="5" fill="#10141d" stroke="#6e7a91"/>
             <g transform="translate(72 84)">{rule === 'shape' ? <g fill="#e1e4d7"><Stamp star={current.star}/></g> : <rect x="-17" y="-13" width="34" height="26" rx="3" fill={current.gold ? '#dbad6d' : '#a6b7d7'} stroke="#e6e1c5" strokeOpacity=".7"/>}</g>
             <path d="M37 118h50m-50 6h34" stroke="#8a97ae" strokeWidth="2" opacity=".65"/>
             <circle cx="103" cy="122" r="3" fill="#bbc6da"/>

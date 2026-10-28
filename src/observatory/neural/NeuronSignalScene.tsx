@@ -74,14 +74,14 @@ export function NeuronSignalScene({values,previous,onChange}:{values:NeuronLight
     <div className="ns-room">
       <svg viewBox="0 0 800 300" role="img" aria-label={`The room has ${percent(daylight)}% daylight. ${presence?'Someone is here':'The room is empty'}. The lamp is set to ${percent(now.lamp)}% brightness. A signal travels from the sensors through the neuron to the lamp.`}>
         <defs>
-          <linearGradient id={`${id}-wall`} x2="0" y2="1"><stop stopColor="#262f41"/><stop offset="1" stopColor="#181f2f"/></linearGradient>
+          <linearGradient id={`${id}-wall`} x2="0" y2="1"><stop stopColor="#191e28"/><stop offset="1" stopColor="#11151e"/></linearGradient>
           <linearGradient id={`${id}-sky`} x2="0" y2="1"><stop stopColor="#b4c3df"/><stop offset="1" stopColor="#f7d8a0"/></linearGradient>
           <radialGradient id={`${id}-light`}><stop stopColor="#ffe1a1" stopOpacity=".65"/><stop offset="1" stopColor="#ffe1a1" stopOpacity="0"/></radialGradient>
           <linearGradient id={`${id}-table`} x2="0" y2="1"><stop stopColor="#bc9d73"/><stop offset="1" stopColor="#6e6656"/></linearGradient>
         </defs>
-        <path d="M0 0H800V253H0Z" fill={`url(#${id}-wall)`}/><path d="M0 253H800V300H0Z" fill="#111724"/>
+        <path d="M0 0H800V253H0Z" fill={`url(#${id}-wall)`}/><path d="M0 253H800V300H0Z" fill="#0c1019"/>
         <path d="M0 0H800V253H0Z" fill="#c9d4ea" opacity={daylight*.16}/>
-        <path d="M47 37H206V197H47Z" fill="#121929" stroke="#64718a" strokeWidth="7"/>
+        <path d="M47 37H206V197H47Z" fill="#0e121b" stroke="#64718a" strokeWidth="7"/>
         <path d="M54 44H199V190H54Z" fill={`url(#${id}-sky)`} opacity={.07+daylight*.93}/>
         <g className="ns-sunlight" opacity={daylight}><circle cx="163" cy="79" r="22" fill="#ffedb6"/><path d="M55 144Q100 117 144 143T199 139V190H55" fill="#68768f" opacity=".6"/><path d="M206 151L424 253H93V197H206Z" fill="#fbe4ae" opacity=".14"/><path d="M206 180L331 253H235L206 200Z" fill="#fbe4ae" opacity=".12"/></g>
         <path d="M126 40V194M51 119H202" fill="none" stroke="#64718a" strokeWidth="5"/><path d="M36 200H218" stroke="#828da1" strokeWidth="7" strokeLinecap="round"/>
@@ -92,12 +92,12 @@ export function NeuronSignalScene({values,previous,onChange}:{values:NeuronLight
         <path d="M535 246H729V255H535Z" fill={`url(#${id}-table)`}/><path d="M550 255V296M711 255V296" stroke="#666a60" strokeWidth="7"/>
         <path d="M580 233H620V244H580Z" fill="#adb5c4"/><path d="M584 228H615V233H584Z" fill="#b6ad88"/><path d="M664 229H690V244H664Z" fill="#b4c9ba"/><path d="M690 232Q705 232 701 239H690" fill="none" stroke="#b4c9ba" strokeWidth="3"/>
         <path d="M751 250V220M751 236Q727 224 733 206Q751 204 751 225M751 229Q772 213 780 221Q779 237 751 239" fill="#5b7098" stroke="#6b9e7d" strokeWidth="2"/><path d="M738 246H765L760 271H743Z" fill="#b88e6e"/>
-        <g className="ns-person" opacity={presence?1:0}><ellipse cx="314" cy="269" rx="30" ry="6" fill="#060b17" opacity=".5"/><circle cx="314" cy="168" r="17" fill="#d5ba98"/><path d="M298 193Q314 183 329 193L338 232H291Z" fill="#9badcf"/><path d="M302 231L299 265M326 231L330 265" stroke="#9fa7b6" strokeWidth="9" strokeLinecap="round"/><path d="M299 199L285 223M329 199L342 220" stroke="#d5ba98" strokeWidth="7" strokeLinecap="round"/></g>
-        <g className="ns-controller" data-active={step===1||step===2}><rect x="389" y="121" width="94" height="74" rx="15" fill="#121927" stroke="#9facc6" strokeWidth="2"/><path d="M406 140H466M406 176H466" stroke="#818fa8" opacity=".5"/><circle cx="420" cy="158" r="14" fill="#37455f" stroke="#bdcce9"/><path d="M415 158H425M420 153V163" stroke="#bcebd4" strokeWidth="2"/><path d="M443 167Q449 167 449 158T458 149" fill="none" stroke="#f0cf90" strokeWidth="3"/><circle cx="470" cy="131" r="3" fill="#c4e5b7"/></g>
-        <path d="M206 158H245Q263 158 263 176V220Q263 239 283 239H358Q377 239 377 220V178Q377 158 397 158M483 158H521Q542 158 542 138V125Q542 108 561 108H587M339 226H357Q368 226 368 206V190Q368 177 389 177" fill="none" stroke="#0b111e" strokeWidth="8" strokeLinecap="round"/>
+        <g className="ns-person" opacity={presence?1:0}><ellipse cx="314" cy="269" rx="30" ry="6" fill="#060912" opacity=".5"/><circle cx="314" cy="168" r="17" fill="#d5ba98"/><path d="M298 193Q314 183 329 193L338 232H291Z" fill="#9badcf"/><path d="M302 231L299 265M326 231L330 265" stroke="#9fa7b6" strokeWidth="9" strokeLinecap="round"/><path d="M299 199L285 223M329 199L342 220" stroke="#d5ba98" strokeWidth="7" strokeLinecap="round"/></g>
+        <g className="ns-controller" data-active={step===1||step===2}><rect x="389" y="121" width="94" height="74" rx="15" fill="#0d121b" stroke="#9facc6" strokeWidth="2"/><path d="M406 140H466M406 176H466" stroke="#818fa8" opacity=".5"/><circle cx="420" cy="158" r="14" fill="#37455f" stroke="#bdcce9"/><path d="M415 158H425M420 153V163" stroke="#bcebd4" strokeWidth="2"/><path d="M443 167Q449 167 449 158T458 149" fill="none" stroke="#f0cf90" strokeWidth="3"/><circle cx="470" cy="131" r="3" fill="#c4e5b7"/></g>
+        <path d="M206 158H245Q263 158 263 176V220Q263 239 283 239H358Q377 239 377 220V178Q377 158 397 158M483 158H521Q542 158 542 138V125Q542 108 561 108H587M339 226H357Q368 226 368 206V190Q368 177 389 177" fill="none" stroke="#090d16" strokeWidth="8" strokeLinecap="round"/>
         {SIGNAL_PATHS.map((path,index)=><path key={path} ref={element=>{routes.current[index]=element;}} d={path} fill="none" stroke="#aabad6" strokeOpacity={step===index?.8:.35} strokeWidth="2"/>)}
         <path d="M339 226H357Q368 226 368 206V190Q368 177 389 177" fill="none" stroke="#aabad6" strokeOpacity=".45" strokeWidth="2"/>
-        <circle cx="206" cy="158" r="5" fill="#e3c98b" stroke="#121927" strokeWidth="2"/>
+        <circle cx="206" cy="158" r="5" fill="#e3c98b" stroke="#0d121b" strokeWidth="2"/>
         {point&&<g className="ns-signal" opacity={playing?1:.6}><circle cx={point.x} cy={point.y} r="10" fill="#e4d38d" opacity=".2"/><circle cx={point.x} cy={point.y} r="4" fill="#ffe5a3"/></g>}
         <text x="436" y="218" textAnchor="middle" className="ns-svg-label">THE NEURON</text>
       </svg>

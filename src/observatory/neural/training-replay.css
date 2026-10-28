@@ -1,5 +1,5 @@
 /* Loaded after training-console.css: wide-screen overrides belong after its base rules. */
-.nt-replay{margin:0 15px 12px;border:1px solid #a6b1c450;border-radius:8px;background:#101623;grid-column:1/-1}
+.nt-replay{margin:0 15px 12px;border:1px solid #a6b1c450;border-radius:8px;background:#0c1019;grid-column:1/-1}
 .nt-replay>summary{min-height:44px;padding:10px 12px;cursor:pointer;font:13.5px/1.5 var(--ob-sans);color:#e5ecf9}
 .nt-replay>summary>span{float:right;font:11.5px/1.8 var(--ob-mono);color:#b3c7cb}
 .nt-replay-body{padding:0 12px 10px}
@@ -7,10 +7,10 @@
 .nt-replay-timeline strong{font:13.5px/1.5 var(--ob-mono);color:#f2d29d}
 .nt-replay input[type=range]{display:block;width:100%;margin:0;min-height:44px;accent-color:#c2d3f3;cursor:pointer}
 .nt-replay-timeline>div{display:flex;gap:7px}
-.nt-replay button{min-height:44px;border:1px solid #a0aabe66;border-radius:6px;background:#202839;font:13px/1.4 var(--ob-sans);color:#d5ddea;padding:8px 10px;cursor:pointer}
+.nt-replay button{min-height:44px;border:1px solid #a0aabe66;border-radius:6px;background:#161a24;font:13px/1.4 var(--ob-sans);color:#d5ddea;padding:8px 10px;cursor:pointer}
 .nt-replay-timeline button{flex:1}
 .nt-replay button[aria-pressed=true]{background:#3d495f;color:#e4faec;border-color:#c0d3f6}
-.nt-replay-example{margin:10px -12px -10px;padding:8px 12px 10px;background:#1e2636;border-top:1px solid #adb7c93d}
+.nt-replay-example{margin:10px -12px -10px;padding:8px 12px 10px;background:#141922;border-top:1px solid #adb7c93d}
 .nt-replay-example>button{width:100%;display:flex;justify-content:space-between;background:#334056;border-color:#9faec9}
 .nt-replay-example-heading{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:0 0 6px;font:13.5px/1.4 var(--ob-sans);color:#d9eada}
 .nt-replay-example-heading>button{padding:6px 9px;min-width:86px}

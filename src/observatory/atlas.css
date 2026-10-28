@@ -15,9 +15,9 @@
 .ob-atlas-threads path.is-active { stroke: #d5a67c8c; stroke-width: 1.5; }
 .ob-atlas-nodes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 14px; position: relative; }
 .ob-atlas-nodes li { display: flex; min-width: 0; }
-.ob-atlas-node { box-sizing: border-box; min-height: 148px; width: 100%; display: flex; flex-direction: column; text-align: left; border: 1px solid #eee8dc24; padding: 14px; border-radius: 3px; background: #121c1b; color: var(--ob-atlas-cream); cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
-.ob-atlas-node:hover { background: #1d2b28; border-color: #a9bad988; transform: translateY(-2px); }
-.ob-atlas-node.is-selected { border-color: var(--ob-atlas-copper); background: #282822; box-shadow: 0 0 0 1px #d5a67c30, 0 10px 40px #0002; }
+.ob-atlas-node { box-sizing: border-box; min-height: 148px; width: 100%; display: flex; flex-direction: column; text-align: left; border: 1px solid #eee8dc24; padding: 14px; border-radius: 3px; background: #0a1413; color: var(--ob-atlas-cream); cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
+.ob-atlas-node:hover { background: #0f1d1a; border-color: #a9bad988; transform: translateY(-2px); }
+.ob-atlas-node.is-selected { border-color: var(--ob-atlas-copper); background: #1a1a15; box-shadow: 0 0 0 1px #d5a67c30; }
 .ob-atlas-node-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
 .ob-atlas-number { font: 12px 'Martian Mono', monospace; letter-spacing: .06em; color: var(--ob-atlas-copper); }
 .ob-atlas-dot { display: block; width: 5px; height: 5px; border: 1px solid #aaa99e; border-radius: 50%; }
@@ -70,8 +70,8 @@
 .ob-atlas-hinges h2 { font-family: 'Fraunces', Georgia, serif; font-size: 29px; font-weight: 400; line-height: 1.15; margin: 15px 0 10px; }
 .ob-atlas-hinges p { font-size: 14px; line-height: 1.65; color: var(--ob-atlas-dim); max-width: 640px; margin-bottom: 0; }
 .ob-atlas-hinge-options { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #eee8dc20; border: 1px solid #eee8dc20; }
-.ob-atlas-hinge-option { background: #15201d; border: 0; color: var(--ob-atlas-cream); padding: 18px; text-align: left; cursor: pointer; font-size: 14px; line-height: 1.5; display: flex; gap: 12px; align-items: flex-start; }
-.ob-atlas-hinge-option:hover { background: #25312a; }
+.ob-atlas-hinge-option { background: #0c1714; border: 0; color: var(--ob-atlas-cream); padding: 18px; text-align: left; cursor: pointer; font-size: 14px; line-height: 1.5; display: flex; gap: 12px; align-items: flex-start; }
+.ob-atlas-hinge-option:hover { background: #15201a; }
 .ob-atlas-hinge-option > span { color: var(--ob-atlas-copper); }
 .ob-atlas-your-hinges { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 9px; padding-top: 20px; border-top: 1px solid #eee8dc21; }
 .ob-atlas-your-hinges > .ob-kicker { flex-basis: 100%; margin-bottom: 6px; }
@@ -80,7 +80,7 @@
 .ob-objection-page .ob-atlas-page-heading { margin-bottom: 42px; }
 .ob-objection-tools { display: grid; grid-template-columns: minmax(240px, 1fr) auto; align-items: end; gap: 24px; padding: 24px; border: 1px solid #eee8dc24; background: #eee8dc04; border-radius: 3px; }
 .ob-objection-search { display: grid; gap: 12px; }
-.ob-objection-search input { box-sizing: border-box; width: 100%; background: #080f0e88; border: 1px solid #eee8dc35; border-radius: 2px; color: var(--ob-atlas-cream); padding: 13px 14px; font: inherit; font-size: 14px; }
+.ob-objection-search input { box-sizing: border-box; width: 100%; background: #060c0b88; border: 1px solid #eee8dc35; border-radius: 2px; color: var(--ob-atlas-cream); padding: 13px 14px; font: inherit; font-size: 14px; }
 .ob-objection-search input::placeholder { color: #8f958c; }
 .ob-objection-filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .ob-objection-filters button { font-size: 13px; text-transform: capitalize; background: transparent; border: 1px solid #eee8dc25; color: var(--ob-atlas-dim); padding: 12px 10px; border-radius: 2px; cursor: pointer; }

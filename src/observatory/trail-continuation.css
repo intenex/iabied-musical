@@ -21,7 +21,7 @@
 .tc-task-reminder p{margin:0;color:var(--ob-cream)}
 .tc-task-reminder .tc-task-boundary{margin-top:10px;color:var(--ob-muted);font-size:13.5px}
 .tc-task-boundary strong{font-weight:500}
-.tc-continuation{display:grid;grid-template-columns:1fr minmax(250px,.7fr);gap:36px;margin-top:48px;padding:30px;border:1px solid #525b6d;background:linear-gradient(125deg,#262e3e99,#13192600)}
+.tc-continuation{display:grid;grid-template-columns:1fr minmax(250px,.7fr);gap:36px;margin-top:48px;padding:30px;border:1px solid #525b6d;background:linear-gradient(125deg,#191e2799,#0d121b00)}
 .tc-continuation .ob-kicker{margin-bottom:14px}.tc-continuation h2{font-size:30px;margin-bottom:15px}.tc-continuation p:last-child{font-size:15px;color:var(--ob-muted);margin-bottom:0}.tc-actions{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px}.tc-actions .ob-button{font-size:13px;text-align:left;justify-content:space-between;width:100%}.tc-actions .ob-text-link{font-size:13px}.tc-actions .tc-exit{color:var(--ob-muted);font-size:13px}
 @media(max-width:760px){
  .tc-breadcrumb{margin-bottom:16px;padding-bottom:6px}.tc-trail-origin{gap:10px}.tc-breadcrumb a{min-height:44px}

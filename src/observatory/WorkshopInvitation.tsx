@@ -10,10 +10,10 @@ const curve = Array.from({ length: 101 }, (_, signal) => `${45 + signal * 3.6},$
 function ReadingLight({ signal, activation, prefix }: { signal: number; activation: number; prefix: string }) {
   return <svg className="wi-room" viewBox="0 0 560 330" role="img" aria-label={`A reading lamp lights an open book. Your brightness request is ${signal} out of 100. The lamp output is ${(activation * 100).toFixed(1)} percent.`}>
     <defs>
-      <linearGradient id={`${prefix}-wall`} x2="1" y2="1"><stop stopColor="#20283a"/><stop offset="1" stopColor="#101622"/></linearGradient>
-      <linearGradient id={`${prefix}-desk`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#415053"/><stop offset=".12" stopColor="#2c3340"/><stop offset="1" stopColor="#181f2b"/></linearGradient>
+      <linearGradient id={`${prefix}-wall`} x2="1" y2="1"><stop stopColor="#161a24"/><stop offset="1" stopColor="#0b1019"/></linearGradient>
+      <linearGradient id={`${prefix}-desk`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#415053"/><stop offset=".12" stopColor="#1b202a"/><stop offset="1" stopColor="#10151e"/></linearGradient>
       <linearGradient id={`${prefix}-brass`} x1="0" x2="1"><stop stopColor="#73634c"/><stop offset=".23" stopColor="#e7d4a5"/><stop offset=".44" stopColor="#ab9773"/><stop offset=".72" stopColor="#544e43"/><stop offset="1" stopColor="#bfa883"/></linearGradient>
-      <linearGradient id={`${prefix}-enamel`} x1="0" y1="0" x2=".8" y2="1"><stop stopColor="#97a1b4"/><stop offset=".18" stopColor="#657593"/><stop offset=".63" stopColor="#35435e"/><stop offset="1" stopColor="#252e40"/></linearGradient>
+      <linearGradient id={`${prefix}-enamel`} x1="0" y1="0" x2=".8" y2="1"><stop stopColor="#97a1b4"/><stop offset=".18" stopColor="#657593"/><stop offset=".63" stopColor="#35435e"/><stop offset="1" stopColor="#191e27"/></linearGradient>
       <linearGradient id={`${prefix}-paper`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b8b6a6"/><stop offset=".6" stopColor="#8f9a94"/><stop offset="1" stopColor="#616978"/></linearGradient>
       <linearGradient id={`${prefix}-beam`} x1=".6" y1="0" x2=".4" y2="1"><stop stopColor="#ffe2a1" stopOpacity=".38"/><stop offset="1" stopColor="#f4d092" stopOpacity="0"/></linearGradient>
       <radialGradient id={`${prefix}-pool`}><stop stopColor="#ffe8ad" stopOpacity=".83"/><stop offset=".65" stopColor="#e4ba70" stopOpacity=".24"/><stop offset="1" stopColor="#e4ba70" stopOpacity="0"/></radialGradient>
@@ -22,9 +22,9 @@ function ReadingLight({ signal, activation, prefix }: { signal: number; activati
     </defs>
     <path d="M0 0H560V263H0Z" fill={`url(#${prefix}-wall)`}/>
     <path d="M23 0V247M23 247H540" fill="none" stroke="#707a8d" strokeOpacity=".2"/>
-    <path d="M44 26H188V162H44Z" fill="#0c121f" stroke="#7d889b55" strokeWidth="5"/>
-    <path d="M51 33H181V155H51Z" fill="#1d2536"/>
-    <path d="M52 141L79 125L108 138L139 113L181 137V155H52Z" fill="#30394c"/>
+    <path d="M44 26H188V162H44Z" fill="#090e16" stroke="#7d889b55" strokeWidth="5"/>
+    <path d="M51 33H181V155H51Z" fill="#141822"/>
+    <path d="M52 141L79 125L108 138L139 113L181 137V155H52Z" fill="#1f242e"/>
     <path d="M51 158H188L199 167H39Z" fill="#525b6c"/>
     <path d="M117 30V159M48 99H184" stroke="#353e4e" strokeWidth="5"/>
     <circle cx="153" cy="61" r="13" fill="#d5d9bd"/>
@@ -32,7 +32,7 @@ function ReadingLight({ signal, activation, prefix }: { signal: number; activati
     <path d="M211 74H263M211 82H247" stroke="#9da3ae" strokeOpacity=".22" strokeWidth="2"/>
     <path d="M0 249L560 228V330H0Z" fill={`url(#${prefix}-desk)`}/>
     <path d="M0 279L560 251M0 312L560 278" stroke="#91a6a2" strokeOpacity=".1"/>
-    <ellipse cx="257" cy="276" rx="207" ry="33" fill="#030f15" opacity=".5"/>
+    <ellipse cx="257" cy="276" rx="207" ry="33" fill="#030c11" opacity=".5"/>
     <ellipse className="wi-light-change" cx="220" cy="253" rx="192" ry="63" fill={`url(#${prefix}-pool)`} opacity={activation}/>
     <path d="M324 107L70 273Q203 327 350 267L365 122Z" className="wi-light-change" fill={`url(#${prefix}-beam)`} opacity={activation}/>
     <path d="M93 237L224 260L326 228L318 277L223 289L87 272Z" fill="#39445a" stroke="#74829d" strokeWidth="1.3"/>
@@ -44,12 +44,12 @@ function ReadingLight({ signal, activation, prefix }: { signal: number; activati
       {[0, 1, 2, 3, 4].map(line => <g key={line} fill="none" stroke="#4e5665" strokeWidth="1.5" strokeOpacity=".75"><path d={`M113 ${236 + line * 5}Q158 ${227 + line * 5} 207 ${245 + line * 5}`}/><path d={`M242 ${241 + line * 5}Q272 ${228 + line * 5} 305 ${233 + line * 5}`}/></g>)}
     </g>
     <path d="M222 281L235 299L242 292L250 298L242 275" fill="#b17657" stroke="#d19e74" strokeWidth=".8"/>
-    <path d="M354 274Q340 291 374 296H472Q493 295 505 307" fill="none" stroke="#08151a" strokeWidth="4"/>
-    <ellipse cx="414" cy="270" rx="65" ry="15" fill="#061119"/>
+    <path d="M354 274Q340 291 374 296H472Q493 295 505 307" fill="none" stroke="#051015" strokeWidth="4"/>
+    <ellipse cx="414" cy="270" rx="65" ry="15" fill="#050d14"/>
     <path d="M354 254V265C354 285 479 285 479 265V254Z" fill={`url(#${prefix}-enamel)`} stroke="#697894"/>
     <ellipse cx="416" cy="254" rx="62" ry="15" fill={`url(#${prefix}-enamel)`} stroke="#9aa4b7" strokeWidth="1.2"/>
     <ellipse cx="416" cy="252" rx="46" ry="9" fill="none" stroke="#9bbca8" strokeOpacity=".25"/>
-    <path d="M415 251L435 167L362 78" fill="none" stroke="#0d131e" strokeWidth="13" strokeLinecap="round"/>
+    <path d="M415 251L435 167L362 78" fill="none" stroke="#090e17" strokeWidth="13" strokeLinecap="round"/>
     <path d="M413 247L433 164L360 76" fill="none" stroke={`url(#${prefix}-brass)`} strokeWidth="7" strokeLinecap="round"/>
     <path d="M408 244L427 166L354 80" fill="none" stroke="#d5c297" strokeWidth="1"/>
     <circle cx="432" cy="164" r="12" fill="#36435a" stroke="#93a38c" strokeWidth="2"/>
@@ -57,15 +57,15 @@ function ReadingLight({ signal, activation, prefix }: { signal: number; activati
     <circle cx="360" cy="77" r="10" fill={`url(#${prefix}-brass)`}/>
     <path d="M347 69Q363 66 369 80L383 112Q351 142 305 116L326 79Q333 68 347 69Z" fill={`url(#${prefix}-enamel)`} stroke="#8d9bb6" strokeWidth="1.2"/>
     <path d="M334 78Q345 70 354 76M327 88L318 105" fill="none" stroke="#aecbbb" strokeOpacity=".5" strokeWidth="2" strokeLinecap="round"/>
-    <ellipse cx="344" cy="115" rx="40" ry="12" fill="#1b2928" stroke="#a9b99a" strokeWidth="1.3"/>
+    <ellipse cx="344" cy="115" rx="40" ry="12" fill="#0e1c1b" stroke="#a9b99a" strokeWidth="1.3"/>
     <ellipse className="wi-light-change" cx="344" cy="115" rx="36" ry="9" fill={`url(#${prefix}-bulb)`} opacity={activation}/>
     <path d="M394 249V255Q404 261 414 254V249" fill={`url(#${prefix}-brass)`}/>
     <ellipse cx="404" cy="248" rx="10" ry="6" fill="#c6ba95" stroke="#ead8ad" strokeWidth=".7"/>
     <g className="wi-knob" style={{ transform: `rotate(${-125 + signal * 2.5}deg)` }}><path d="M404 248L404 243" stroke="#3f485a" strokeWidth="2" strokeLinecap="round"/></g>
     <path d="M475 206L479 242Q495 249 511 239L509 204Z" fill="#5c6474" stroke="#91a39b"/>
-    <ellipse cx="492" cy="205" rx="17" ry="5" fill="#313745" stroke="#a6b3a5"/>
+    <ellipse cx="492" cy="205" rx="17" ry="5" fill="#1e222d" stroke="#a6b3a5"/>
     <path d="M510 212Q532 210 527 228Q522 238 512 234" fill="none" stroke="#8fa19a" strokeWidth="4"/>
-    <ellipse cx="491" cy="205" rx="13" ry="3" fill="#131e23"/>
+    <ellipse cx="491" cy="205" rx="13" ry="3" fill="#0a151a"/>
     <path d="M71 301H152" stroke="#8b95a8" strokeOpacity=".2"/>
   </svg>;
 }
@@ -100,7 +100,7 @@ export function WorkshopInvitation() {
           <path d="M45 32V158H405M45 95H405M225 32V158" fill="none" stroke="#9fa7b646" strokeWidth="1"/>
           <polyline points={curve} fill="none" stroke="#cce3c6" strokeWidth="2.5"/>
           <path d={`M${45 + signal * 3.6} 158V${158 - activation * 126}H45`} fill="none" stroke="#eed39f" strokeDasharray="3 4"/>
-          <circle cx={45 + signal * 3.6} cy={158 - activation * 126} r="5" fill="#f3d49a" stroke="#1b222e" strokeWidth="2"/>
+          <circle cx={45 + signal * 3.6} cy={158 - activation * 126} r="5" fill="#f3d49a" stroke="#111720" strokeWidth="2"/>
           <g className="wi-curve-labels"><text x="45" y="20">Lamp output (%)</text><text x="12" y="39">100</text><text x="23" y="162">0</text><text x="43" y="178">0</text><text x="215" y="178">50</text><text x="386" y="178">100</text><text x="225" y="197" textAnchor="middle">Brightness request</text></g>
         </svg>
         <p className="wi-formula"><code>output = 1 / (1 + e<sup>−(request / 10 − 5)</sup>)</code><span>At {signal}: {activation.toFixed(4)} × 100 ≈ {percentage}%</span></p>

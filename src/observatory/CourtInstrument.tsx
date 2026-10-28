@@ -25,8 +25,8 @@ function CourtOptics({id,number,placed,compact=false}:{id:string;number:number;p
   return (
     <svg className={`cd-optics ${compact?'cd-optics-mobile':'cd-optics-desktop'}`} viewBox={`0 0 ${compact?360:600} 226`} aria-hidden="true">
       <defs>
-        <linearGradient id={`${id}-plate`} x2=".8" y2="1"><stop stopColor="#5b6579"/><stop offset=".42" stopColor="#283143"/><stop offset="1" stopColor="#090f1e"/></linearGradient>
-        <linearGradient id={`${id}-glass`} x2="1" y2="1"><stop stopColor="#e6eefe" stopOpacity=".8"/><stop offset=".3" stopColor="#958f81" stopOpacity=".13"/><stop offset="1" stopColor="#1a2233" stopOpacity=".7"/></linearGradient>
+        <linearGradient id={`${id}-plate`} x2=".8" y2="1"><stop stopColor="#5b6579"/><stop offset=".42" stopColor="#1a1f29"/><stop offset="1" stopColor="#080c15"/></linearGradient>
+        <linearGradient id={`${id}-glass`} x2="1" y2="1"><stop stopColor="#e6eefe" stopOpacity=".8"/><stop offset=".3" stopColor="#958f81" stopOpacity=".13"/><stop offset="1" stopColor="#121720" stopOpacity=".7"/></linearGradient>
         <radialGradient id={`${id}-ambient`}><stop stopColor="#6d85b2" stopOpacity=".19"/><stop offset="1" stopColor="#6d85b2" stopOpacity="0"/></radialGradient>
       </defs>
       <ellipse cx={cx} cy="112" rx="265" ry="106" fill={`url(#${id}-ambient)`}/>
@@ -41,7 +41,7 @@ function CourtOptics({id,number,placed,compact=false}:{id:string;number:number;p
         <path d={`M${socket.x-18} 180L${socket.x} 172L${socket.x+18} 180L${socket.x} 188Z`} fill="none" stroke="currentColor" strokeOpacity=".6"/>
         <path d={`M${socket.x-4} 179L${socket.x} 182L${socket.x+8} 176`} fill="none" stroke="#f7ffff" strokeWidth="2" className="cd-mark"/>
       </g>)}
-      <g transform={`translate(${cx-300} 0)`}><path d="M233 89L300 112L367 89V99L300 123L233 99Z" fill="#060b15" stroke="#868071" strokeOpacity=".3"/>
+      <g transform={`translate(${cx-300} 0)`}><path d="M233 89L300 112L367 89V99L300 123L233 99Z" fill="#060912" stroke="#868071" strokeOpacity=".3"/>
       <path d="M233 77L300 49L367 77V89L300 117L233 89Z" fill={`url(#${id}-plate)`} stroke="#bbb5a6" strokeOpacity=".6"/>
       <path d="M233 77L300 104L367 77M300 104V117" fill="none" stroke="#d0dbee" strokeOpacity=".4"/>
       <path d="M258 31L324 14L347 76L281 94Z" fill={`url(#${id}-glass)`} stroke="#eae3d4" strokeOpacity=".65"/>

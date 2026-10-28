@@ -7,9 +7,9 @@
 .ci-lab fieldset{min-width:0;border:0;padding:0;margin:0}
 .ci-lab legend{font:13px/1.6 var(--ob-sans);color:#b0aea7;margin-bottom:10px;padding:0}
 .ci-sources{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.ob-app .ci-sources button{display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 11px;border:1px solid #b3aea33f;background:#080f1f;border-radius:7px;text-align:left;font:500 13.5px/1.4 var(--ob-sans);color:#bbb8b1}
+.ob-app .ci-sources button{display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 11px;border:1px solid #b3aea33f;background:#080c15;border-radius:7px;text-align:left;font:500 13.5px/1.4 var(--ob-sans);color:#bbb8b1}
 .ci-sources button>span{font:12px var(--ob-mono);color:#928e85}
-.ob-app .ci-sources button[aria-pressed=true]{background:#dedcd8;color:#182031;border-color:#efede9}
+.ob-app .ci-sources button[aria-pressed=true]{background:#dedcd8;color:#11161f;border-color:#efede9}
 .ci-sources button[aria-pressed=true]>span{color:#495266}
 .ci-setup{padding:17px 0 18px}
 .ci-setup>span{font:500 14px/1.5 var(--ob-sans);color:#dedbd5}
@@ -25,7 +25,7 @@
 .ci-chosen button>span{margin-left:5px}
 .ob-app .ci-choices>button[aria-pressed=true]{border-color:#e2dfd799;background:#434d6047;color:#f0eeea}
 .ob-app .ci-choices>button:hover{border-color:#d2cfc691}
-.ci-response{margin:22px 0 0;border:1px solid #aca79b4d;border-radius:9px;background:linear-gradient(150deg,#9d988d13,#06040c);overflow:hidden}
+.ci-response{margin:22px 0 0;border:1px solid #aca79b4d;border-radius:6px;background:linear-gradient(150deg,#9d988d13,#06040c);overflow:hidden}
 .ci-response-title{display:flex;align-items:baseline;gap:11px;padding:19px 18px;background:#b3afa612;border-bottom:1px solid #aca79b26}
 .ci-response-title>span{font:20px var(--ob-mono);color:#c6c2b8}
 .ci-response-title h4{margin:0;color:#e9e7e2;font:500 19px/1.35 var(--ob-sans);letter-spacing:-.02em}
@@ -43,9 +43,9 @@ div.ci-rail-label>span+span{color:#959189;text-transform:none;letter-spacing:0;t
 .ci-experiment small{display:block;font:13.5px/1.6 var(--ob-sans);color:#a5a29c;margin-top:6px}
 .ci-route{display:flex;gap:1px;align-items:center;margin:16px 0}
 .ci-route>span{display:flex;align-items:center;gap:5px;min-width:0}
-.ci-route b{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#eaf0fd,#9babc9 50%,#4f648a);font:500 13.5px var(--ob-mono);color:#1f2839;box-shadow:0 3px 7px #0009,inset 0 0 0 1px #f3f7ff5c}
+.ci-route b{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#eaf0fd,#9babc9 50%,#4f648a);font:500 13.5px var(--ob-mono);color:#151a24;box-shadow:0 3px 7px #0009}
 .ci-route i{font-style:normal;color:#9da8bc;font-size:18px}
-.ci-route.is-wrong b{background:radial-gradient(circle at 35% 25%,#f6e2cf,#c49a8c 50%,#794a51);color:#351f2a;box-shadow:0 3px 7px #0009,inset 0 0 0 1px #ffe0e64c}
+.ci-route.is-wrong b{background:radial-gradient(circle at 35% 25%,#f6e2cf,#c49a8c 50%,#794a51);color:#351f2a;box-shadow:0 3px 7px #0009}
 .ci-route.is-wrong i{color:#c391a0}
 .ci-schematic{grid-column:1/-1;margin:0!important;padding:10px 14px;border-top:1px solid #b4b0a726;font:12px/1.6 var(--ob-sans)!important;color:#88857e!important}
 .ci-code{display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:baseline}
@@ -58,7 +58,7 @@ div.ci-rail-label>span+span{color:#959189;text-transform:none;letter-spacing:0;t
 .ci-source-line a{color:#b8b4ab;text-decoration:underline;text-decoration-color:#9c988e66;text-underline-offset:3px;min-height:30px;display:flex;align-items:center;gap:6px;width:fit-content}
 /* Source evidence is available before any interpretation. The demonstration is
    one retained object, outside the answer-dependent response. */
-.ci-evidence-card{margin-top:16px;border:1px solid #b3aea33f;border-radius:9px;background:#070d1a;overflow:hidden;min-width:0}
+.ci-evidence-card{margin-top:16px;border:1px solid #b3aea33f;border-radius:6px;background:#070b13;overflow:hidden;min-width:0}
 .ci-evidence-heading{padding:17px 18px 0}
 .ci-evidence-heading>.ci-rail-label{display:block;color:#a4a19a;font-size:11.5px;text-transform:none;letter-spacing:.03em}
 .ci-evidence-heading h4{font:500 18px/1.4 var(--ob-sans);letter-spacing:-.015em;color:#e8e6e1;margin:7px 0 0}
@@ -110,7 +110,7 @@ div.ci-rail-label>span+span{color:#959189;text-transform:none;letter-spacing:0;t
 .cd-pin-record summary{font:13px/1.6 var(--ob-sans);color:#bebcb5;min-height:36px;cursor:pointer}
 .cd-pin-record textarea{display:block;width:100%;min-height:80px;font:13.5px/1.6 var(--ob-sans);resize:vertical;padding:10px}
 .cd-pin-record label{display:block;font:12px/1.6 var(--ob-sans);color:#b0aca5;margin-bottom:8px}
-.ob-app[data-theme="night"] .cd-instrument.cd-placement-only{padding-top:21px;background:#040813;margin-top:23px}
+.ob-app[data-theme="night"] .cd-instrument.cd-placement-only{padding-top:21px;background:#050810;margin-top:23px}
 .cd-placement-only .cd-instrument-caption{margin-bottom:14px}
 .ob-app[data-theme="night"] .cd-placement-only .cd-sockets>button{min-height:108px}
 .cd-placement-only .cd-placement-boundary{max-width:none}

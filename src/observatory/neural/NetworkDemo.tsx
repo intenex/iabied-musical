@@ -38,10 +38,10 @@ function Field({network,point,onPoint,neuron=-1,corners=false}:{network:Network;
   return <figure className="nb-field"><figcaption>{neuron<0?'Combined output':`h${neuron+1} response`}</figcaption><div className="nb-field-frame"><svg viewBox="0 0 160 160" role="group" aria-labelledby={`${id}-title ${id}-desc`} tabIndex={0} onKeyDown={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);position(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))position(e);}}>
     <title id={`${id}-title`}>{neuron<0?'Combined network output map':`Hidden neuron ${neuron+1} activation map`}</title><desc id={`${id}-desc`}>Input x increases left to right, y bottom to top; both range from −1 to +1. {neuron<0?'Orange is output 0, teal output 1; the white contour is output 0.5.':'Orange is activation −1, teal +1; colors clamp beyond that range with the bend off. The contour is activation zero.'} Drag the crosshair or use arrow keys to change the input.</desc>
     <g shapeRendering="crispEdges">{map.cells.map(cell=><rect key={`${cell.x},${cell.y}`} x={cell.x} y={cell.y} width="5.15" height="5.15" fill={cell.fill}/>)}</g>
-    <path d="M0 80H160M80 0V160" stroke="#0d1320" strokeOpacity=".35" strokeDasharray="2 3"/>
+    <path d="M0 80H160M80 0V160" stroke="#0a0e17" strokeOpacity=".35" strokeDasharray="2 3"/>
     <path className="nb-boundary" d={map.contour} fill="none" stroke="#f6eed8" strokeWidth="1.4"/>
-    {corners&&[[0,0],[160,0],[0,160],[160,160]].map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="7" fill={i===1||i===2?'#d4e3ff':'#e7b387'} stroke="#212a3b" strokeWidth="1"/><text x={x===0?8:152} y={y===0?10:153} textAnchor="middle" fontSize="8" fill="#0f1523">{i===1||i===2?'1':'0'}</text></g>)}
-    <g className="nb-crosshair" transform={`translate(${(point[0]+1)*80},${(1-point[1])*80})`}><circle r="6" fill="#08141c80" stroke="#fff8df" strokeWidth="1.6"/><path d="M-10 0H-3M3 0H10M0-10V-3M0 3V10" stroke="#fff8df" strokeWidth="1.2"/></g>
+    {corners&&[[0,0],[160,0],[0,160],[160,160]].map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="7" fill={i===1||i===2?'#d4e3ff':'#e7b387'} stroke="#161b25" strokeWidth="1"/><text x={x===0?8:152} y={y===0?10:153} textAnchor="middle" fontSize="8" fill="#0b0f18">{i===1||i===2?'1':'0'}</text></g>)}
+    <g className="nb-crosshair" transform={`translate(${(point[0]+1)*80},${(1-point[1])*80})`}><circle r="6" fill="#060f1580" stroke="#fff8df" strokeWidth="1.6"/><path d="M-10 0H-3M3 0H10M0-10V-3M0 3V10" stroke="#fff8df" strokeWidth="1.2"/></g>
     <rect x=".6" y=".6" width="158.8" height="158.8" fill="none" stroke="#bdc5d5" strokeOpacity=".5"/>
   </svg><span className="nb-y-axis">y +1 ↑</span></div><div className="nb-field-axis"><span>−1</span><span>x →</span><span>+1</span></div><div className="nb-field-legend"><span>{neuron<0?'0':'−1'}</span><i/><span>{neuron<0?'1':'+1'}</span></div></figure>;
 }
@@ -52,7 +52,7 @@ function Bend({value,linear=false,output=false}:{value:number;linear?:boolean;ou
   const yRange=output?1:linear?range:1;
   const y=(v:number)=>output?43-v*36:25-v/yRange*18;
   const path=Array.from({length:61},(_,i)=>`${i?'L':'M'}${5+i*1.1},${y(fn(-range+i/30*range))}`).join(' ');
-  return <svg className="nb-bend" viewBox="0 0 76 48" role="img" aria-label={`${output?'Sigmoid':linear?'Straight activation':'Tanh'} takes ${value.toFixed(3)} to ${fn(value).toFixed(4)}. Horizontal range minus ${range} to plus ${range}.`}><path d={`M5 ${output?43:25}H71M38 7V43`} stroke="#bac2d148" fill="none"/><path d={path} stroke={output?'#e5c68d':'#b2caf8'} strokeWidth="1.9" fill="none"/><path d={`M${5+(value+range)/range*33} 43V${y(fn(value))}H5`} stroke="#edf4de60" strokeDasharray="1.5 2" fill="none"/><circle cx={5+(value+range)/range*33} cy={y(fn(value))} r="3.1" fill="#ffdfa4" stroke="#1a212f" strokeWidth="1"/></svg>;
+  return <svg className="nb-bend" viewBox="0 0 76 48" role="img" aria-label={`${output?'Sigmoid':linear?'Straight activation':'Tanh'} takes ${value.toFixed(3)} to ${fn(value).toFixed(4)}. Horizontal range minus ${range} to plus ${range}.`}><path d={`M5 ${output?43:25}H71M38 7V43`} stroke="#bac2d148" fill="none"/><path d={path} stroke={output?'#e5c68d':'#b2caf8'} strokeWidth="1.9" fill="none"/><path d={`M${5+(value+range)/range*33} 43V${y(fn(value))}H5`} stroke="#edf4de60" strokeDasharray="1.5 2" fill="none"/><circle cx={5+(value+range)/range*33} cy={y(fn(value))} r="3.1" fill="#ffdfa4" stroke="#11161f" strokeWidth="1"/></svg>;
 }
 
 export function NetworkDemo(){

@@ -9,7 +9,7 @@
 .city-walk-route[data-focused=true]{opacity:1}
 .city-walk-route[data-focused=true] .city-walk-person{filter:drop-shadow(0 0 5px #e3e9c970)}
 .city-walk-checkpoints,.city-walk-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.future-scene .city-walk :is(.city-walk-checkpoints,.city-walk-controls,.city-walk-places) button,.ob-app[data-theme=night] .city-walk :is(.city-walk-checkpoints,.city-walk-controls,.city-walk-places) button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;margin:0;background:#192030;border:1px solid #9ca5b54d;border-radius:6px;box-shadow:none;padding:8px;color:#d0d7e3;font:400 14px/1.4 'Inter Tight',system-ui,sans-serif;letter-spacing:0;transform:none;cursor:pointer}
+.future-scene .city-walk :is(.city-walk-checkpoints,.city-walk-controls,.city-walk-places) button,.ob-app[data-theme=night] .city-walk :is(.city-walk-checkpoints,.city-walk-controls,.city-walk-places) button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;margin:0;background:#11161f;border:1px solid #9ca5b54d;border-radius:6px;box-shadow:none;padding:8px;color:#d0d7e3;font:400 14px/1.4 'Inter Tight',system-ui,sans-serif;letter-spacing:0;transform:none;cursor:pointer}
 .future-scene .city-walk :is(.city-walk-checkpoints,.city-walk-places) button[aria-pressed=true]{color:#f0e0bd;border-color:#cfbd8f;background:#cbb7840a}
 .future-scene .city-walk :is(.city-walk-checkpoints,.city-walk-controls,.city-walk-places) button:hover:enabled{background:#353f52;border-color:#bac3d3}
 .future-scene .city-walk .city-walk-controls button:disabled{opacity:.5;cursor:default}
@@ -34,7 +34,7 @@
 .city-walk-distance>div>span{font-variant-numeric:tabular-nums;color:#d3e2e7;white-space:nowrap}
 .city-walk-distance small{font-size:14px;color:#acb5c4;margin-left:7px}
 .city-walk-distance-scale{height:7px;margin-top:5px}
-.city-walk-distance-scale>div{height:7px;border:1px dashed var(--walk-ink);border-radius:2px;overflow:hidden;background:#242c3e}
+.city-walk-distance-scale>div{height:7px;border:1px dashed var(--walk-ink);border-radius:2px;overflow:hidden;background:#181c26}
 .city-walk-distance[data-chosen=true] .city-walk-distance-scale>div{border-style:solid}
 .city-walk-distance-scale i{display:block;height:100%;background:var(--walk-ink)}
 .city-walk-places{margin-top:16px}

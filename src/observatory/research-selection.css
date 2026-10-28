@@ -1,4 +1,4 @@
-.ob-compare-dock.research-selection{max-width:780px;padding:14px 18px;gap:20px;border:1px solid #bac4d775;border-radius:16px;background:#0f1727fa;box-shadow:0 12px 48px #0008,0 1px 0 #ebf2fe18 inset;align-items:flex-end}
+.ob-compare-dock.research-selection{max-width:780px;padding:14px 18px;gap:20px;border:1px solid #bac4d775;border-radius:6px;background:#0c1119fa;box-shadow:none;align-items:flex-end}
 .research-selection-list{min-width:0;flex:1}
 .research-selection-list>summary{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:48px;cursor:pointer;list-style:none}
 .research-selection-list>summary::-webkit-details-marker{display:none}

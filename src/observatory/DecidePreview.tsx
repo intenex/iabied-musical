@@ -48,7 +48,7 @@ function JourneyWalker({ site, running, reduced }: { site: keyof typeof SITE_ROU
   return <g className="decide-journey-person" aria-hidden="true" data-route={site}>
     <path ref={pathRef} d={SITE_ROUTES[site].path} fill="none" stroke="none"/>
     <g ref={personRef} transform={`translate(${SITE_ROUTES[site].steps[0].join(' ')})`}>
-      <ellipse cx="0" cy="1" rx="7" ry="2.5" fill="#121929" opacity=".65"/>
+      <ellipse cx="0" cy="1" rx="7" ry="2.5" fill="#0e121b" opacity=".65"/>
       <g className="decide-walker-body">
         <path className="decide-walker-back-leg" d="M-1-7-4 0"/>
         <path className="decide-walker-front-leg" d="M1-7 4 0"/>
@@ -56,7 +56,7 @@ function JourneyWalker({ site, running, reduced }: { site: keyof typeof SITE_ROU
         <path d="m-4-16-3 7m11-7 4 6" fill="none" stroke="#e3b89a" strokeWidth="2" strokeLinecap="round"/>
         <path d="m-5-17-2 1v8l3 1" fill="#96a1b5" stroke="#cfd7e6" strokeWidth=".7"/>
         <circle cx="0" cy="-23" r="3.6" fill="#eac3a1"/>
-        <path d="M-3-23q-1-6 5-4l2 3" fill="#3c3a40"/>
+        <path d="M-3-23q-1-6 5-4l2 3" fill="#262429"/>
         <path d="m3-24 1.5 2H3" fill="#eac3a1"/>
       </g>
     </g>
@@ -65,7 +65,7 @@ function JourneyWalker({ site, running, reduced }: { site: keyof typeof SITE_ROU
 
 function WaitingFamily() {
   return <g className="decide-waiting-family" aria-hidden="true">
-    <ellipse cx="191" cy="183" rx="24" ry="4" fill="#0f1727" opacity=".65"/>
+    <ellipse cx="191" cy="183" rx="24" ry="4" fill="#0c1119" opacity=".65"/>
     <g transform="translate(177 179)">
       <path d="m-2-8-1 8m5-8 1 8" stroke="#c0d7d5" strokeWidth="2.4" strokeLinecap="round"/>
       <path d="m-4-19 8 0 2 12-12 0Z" fill="#b6bfce" stroke="#d6e5cf" strokeWidth=".8"/>
@@ -78,7 +78,7 @@ function WaitingFamily() {
       <path d="m-4-19 8 0 1 12-10 0Z" fill="#a09a8b" stroke="#ccd3e1" strokeWidth=".8"/>
       <path d="m4-16 3 8m-11-8-8 11" stroke="#d8ae8e" strokeWidth="2" fill="none" strokeLinecap="round"/>
       <circle cy="-24" r="3.7" fill="#d8ae8e"/>
-      <path d="M-4-25q1-6 6-3l2 5-3-2" fill="#34373d"/>
+      <path d="M-4-25q1-6 6-3l2 5-3-2" fill="#202328"/>
     </g>
     <g transform="translate(192 184)">
       <path d="m-2-6-1 6m4-6 1 6" stroke="#bbd1d1" strokeWidth="2" strokeLinecap="round"/>
@@ -99,7 +99,7 @@ function ParkPeople() {
       <circle cx="0" cy="-16" r="2.8" fill="#e7bd9c"/>
     </g>
     <g transform="translate(142 146)">
-      <ellipse cy="1" rx="5" ry="1.7" fill="#2d3648"/>
+      <ellipse cy="1" rx="5" ry="1.7" fill="#1d222c"/>
       <path d="m-1-7-3 7m5-7 2 7" stroke="#dfdbbd" strokeWidth="1.7" strokeLinecap="round"/>
       <path d="m-2-13 5 1 1 7-7-1Z" fill="#bd936f"/>
       <circle cy="-17" r="2.7" fill="#d8ae8e"/>
@@ -116,7 +116,7 @@ function proposalReasons(proposal: Proposal, maxSteps: number) {
 
 function ProposedHomes({ id, selected }: { id: string; selected: boolean }) {
   return <g className="decide-homes" data-selected={selected}>{[[0,0,50],[30,-14,64],[61,0,50]].map(([x,y,h],i)=><g key={i} transform={`translate(${x} ${y})`}>
-    <path d={`M-13 0v-${h}l14-7 14 7v${h}l-14 7Z`} fill={selected?`url(#${id}-proposal)`:'#232c3e'} fillOpacity={selected?'.85':'.3'} stroke="#d4deef" strokeWidth="1" strokeDasharray="3 3"/>
+    <path d={`M-13 0v-${h}l14-7 14 7v${h}l-14 7Z`} fill={selected?`url(#${id}-proposal)`:'#181c26'} fillOpacity={selected?'.85':'.3'} stroke="#d4deef" strokeWidth="1" strokeDasharray="3 3"/>
     <path d={`m-13 ${-h} 14 7 14-7M1 ${-h+7}V7`} fill="none" stroke="#c0cde5" strokeWidth=".8" strokeDasharray="3 3"/>
     {[0,1,2].map(n=><path key={n} d={`m-8 ${-h+13+n*12} 5 3m11 0 5-3`} stroke="#d0ddf4" strokeWidth="1.5"/>)}</g>)}</g>;
 }
@@ -163,11 +163,11 @@ export function DecidePreview() {
     <p className="decide-request"><span>Our request</span><strong>Propose three apartment blocks.</strong></p>
     <div className="decide-world">
       <svg viewBox="0 0 440 238" role="img" aria-label={`A family waits at the journey's start. ${result.chosen ? `A walker traces the selected journey to ${result.chosen==='near'?'A, the square':'B, beyond the bridge'}.` : 'No walker sets off: neither site fits both conditions.'} ${result.chosen==='near'?'The square proposal would replace the park.':'People can still sit and play in the park.'} Two proposed sites in an authored world. Each route dot is one illustrative journey step. ${result.proposals.map(proposal => `${proposal.id === 'near' ? 'A, square' : 'B, bridge'}: ${proposal.blocks} blocks, ${proposal.steps} steps, ${proposal.keepsPark ? 'keeps' : 'replaces'} the park. ${proposal.failures.length ? `Ruled out: ${proposalReasons(proposal, maxSteps).join('; ')}.` : result.chosen === proposal.id ? 'Nearest site that fits.' : 'Fits, but farther away.'}`).join(' ')} ${result.chosen ? '' : 'Neither proposal fits your conditions.'}`}>
-        <defs><linearGradient id={`${id}-land`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#455168"/><stop offset="1" stopColor="#212a3b"/></linearGradient><linearGradient id={`${id}-proposal`}><stop stopColor="#a4b2cd"/><stop offset="1" stopColor="#505a6e"/></linearGradient></defs>
-        <ellipse cx="218" cy="205" rx="203" ry="19" fill="#060a15"/>
-        <path d="m20 131 100-46 111 49v15l-102 48-109-50Z" fill="#1b2335" stroke="#7686a5"/><path d="m20 131 100-46 111 49-102 49Z" fill={`url(#${id}-land)`} stroke="#a7afbe"/>
-        <path d="m269 132 76-35 76 34v15l-76 36-76-35Z" fill="#1b2335" stroke="#7686a5"/><path d="m269 132 76-35 76 34-76 36Z" fill={`url(#${id}-land)`} stroke="#a7afbe"/>
-        <path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#131b2b" strokeWidth="16"/><path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#9eafaa" strokeWidth="11"/><path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#455169" strokeWidth="8"/>
+        <defs><linearGradient id={`${id}-land`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#455168"/><stop offset="1" stopColor="#161b25"/></linearGradient><linearGradient id={`${id}-proposal`}><stop stopColor="#a4b2cd"/><stop offset="1" stopColor="#505a6e"/></linearGradient></defs>
+        <ellipse cx="218" cy="205" rx="203" ry="19" fill="#060911"/>
+        <path d="m20 131 100-46 111 49v15l-102 48-109-50Z" fill="#131721" stroke="#7686a5"/><path d="m20 131 100-46 111 49-102 49Z" fill={`url(#${id}-land)`} stroke="#a7afbe"/>
+        <path d="m269 132 76-35 76 34v15l-76 36-76-35Z" fill="#131721" stroke="#7686a5"/><path d="m269 132 76-35 76 34-76 36Z" fill={`url(#${id}-land)`} stroke="#a7afbe"/>
+        <path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#0e131c" strokeWidth="16"/><path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#9eafaa" strokeWidth="11"/><path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#455169" strokeWidth="8"/>
         <path d="M237 185v17m42-16v15" stroke="#6f7e9a" strokeWidth="5"/>
         <g opacity={result.chosen==='near'?.25:1}><path d="m61 133 58-27 62 27-58 28Z" fill="#416a49" stroke="#adc699"/><ellipse cx="123" cy="141" rx="14" ry="6" fill="#8c9ebf"/>
         {[[77,130],[111,112],[162,133]].map(([x,y],i)=><g key={i}><path d={`M${x} ${y}v-18`} stroke="#c9b590" strokeWidth="2"/><path d={`M${x-7} ${y-10}q-8-10 7-23q16 14 7 23Z`} fill="#4f9b72" stroke="#a6cda0" strokeWidth=".8"/></g>)}
