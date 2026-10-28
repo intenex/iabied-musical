@@ -43,7 +43,7 @@ The user's ask (2026-10-28/29): the site rebuild takes over the Observatory (`/e
 
 - **The Argument** (`site-argument`): deep links `/#/argument/<doubt-id>`, `/#/argument/<step>`, `/#/argument/ask/<question>` (prefill only). Its builder says the ids won't change.
 - **The song page** (`site-song`): `/#/song/<id>/show?ask=<question>` opens the guide sheet with the question in the box (prefill only, 300 characters). It will import `exhibitsForSong` from `src/observatory/copy/backstage.ts` after this branch merges.
-- Both deep links only work once those branches are on main; until then they open the plain pages.
+- Both are on main now (04f4a109). This branch merges into it cleanly: checked on the merged tree (`git merge-tree`), the whole project typechecks, 1092 tests pass, and the links work end to end: `/#/argument/unplug` opens that doubt, `/#/song/point-a-stick/show?ask=…` opens the guide with the question ready, `/#/argument/ask/…` fills The Argument's box (`out/obs/merged/merged-s.jpg`).
 
 ## Evidence (`/Users/intenex/code/iabied-musical/out/obs/`, gitignored)
 
