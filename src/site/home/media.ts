@@ -11,7 +11,8 @@ export const TRAILER_BASE: string =
 export const trailer = {
   hls: { landscape: `${TRAILER_BASE}/landscape/master.m3u8`, portrait: `${TRAILER_BASE}/portrait/master.m3u8` },
   mp4: { landscape: `${TRAILER_BASE}/trailer-1280x720.mp4`, portrait: `${TRAILER_BASE}/trailer-720x1280.mp4` },
-  loop: { landscape: `${TRAILER_BASE}/loop-1920x1080.mp4`, portrait: `${TRAILER_BASE}/loop-720x1280.mp4` },
+  /** the hero loop as one light MP4: the fallback for slow connections and failed streams */
+  loop: { landscape: `${TRAILER_BASE}/loop-1280x720.mp4`, portrait: `${TRAILER_BASE}/loop-720x1280.mp4` },
   poster: { landscape: `${TRAILER_BASE}/loop-1920x1080.jpg`, portrait: `${TRAILER_BASE}/loop-720x1280.jpg` },
   /** the trailer's own first frame, shown in the player before it starts */
   still: { landscape: `${TRAILER_BASE}/trailer-1920x1080.jpg`, portrait: `${TRAILER_BASE}/trailer-1080x1920.jpg` },
