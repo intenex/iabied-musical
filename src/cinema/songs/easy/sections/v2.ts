@@ -1194,32 +1194,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     const gx = portrait ? 140 : cin.W - 330;
     const gy = portrait ? cin.H * 0.64 : cin.H * 0.52;
     gauge(c, gx, gy, portrait ? 70 : 84, t, T, 1, 'flyer');
-    // tag the machine's parts for the first second (so it reads as the real thing)
-    const fs = flyerState(T, t);
-    const a = smooth(seg(t, T.cFlyer + 0.1, T.cFlyer + 0.4)) * (1 - seg(t, T.l4[4] - 0.2, T.l4[4]));
-    if (a > 0.01) {
-      const lab = (p: THREE.Vector3, s: string, dx: number, dy: number) => {
-        const q = cin.project(W.flyer.group.localToWorld(p.clone()));
-        if (!q.visible) return;
-        c.save();
-        c.globalAlpha = a;
-        c.strokeStyle = HUD.dim;
-        c.lineWidth = 1;
-        c.beginPath();
-        c.moveTo(q.x, q.y);
-        c.lineTo(q.x + dx, q.y + dy);
-        c.stroke();
-        mono(c, 11, 500);
-        c.fillStyle = HUD.bone;
-        c.textAlign = dx < 0 ? 'right' : 'left';
-        c.fillText(s, q.x + dx + (dx < 0 ? -4 : 4), q.y + dy + 4);
-        c.restore();
-      };
-      void fs;
-      lab(W.flyer.poi.elevator, V2.parts.elevator, 30, -60);
-      lab(W.flyer.poi.propL, V2.parts.props, -30, -70);
-      lab(W.flyer.poi.rudder, V2.parts.rudders, -40, -40);
-    }
+    // (no part tags on the Flyer: its parts don't matter to the forecast; label review, 2026-10-29)
   }
   if (shot === 'corridor') {
     const ws = T.l5;

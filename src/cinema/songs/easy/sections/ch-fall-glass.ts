@@ -76,12 +76,25 @@ function lowestOffset(q: THREE.Quaternion) {
 }
 
 /**
+ * A landing (ch3: the glass breaks): the time its lowest point reaches the floor, and how fast it's still coming
+ * down then, as the end slope of its descent (0 = it stops dead, as ch1/ch2's never-landing glass does; 0.6 = about
+ * 1.7 units a second, the speed ramp's slow motion). ch-fall.ts IMPACT_AFTER_FALL / IMPACT_SLOPE.
+ */
+export interface Landing {
+  at: number;
+  slope: number;
+}
+
+/**
  * Pose of the glass, its water, the spill and the droplets at time t.
  * u = 0 at the tip ("Don't"), 1 an inch above the floor ("fall"). The clock is
  * speed-ramped: it tips almost at normal speed, then ramps into extreme slow
  * motion as it nears the floor (the classic ramp).
+ * With a `land`, the descent ends on the floor at land.at, still moving, and the
+ * frame carries on down past it at the same speed (the pieces ride it until each
+ * reaches the floor: ch-fall-shatter.ts).
  */
-export function glassState(t: number, tTip: number, tFall: number, variant = 0): GlassState {
+export function glassState(t: number, tTip: number, tFall: number, variant = 0, land?: Landing): GlassState {
   const u = clamp01((t - tTip) / (tFall - tTip));
   const pre = Math.min(0, t - tTip);
   const post = t > tFall ? 1 - Math.exp(-(t - tFall) / 0.55) : 0;
@@ -95,9 +108,19 @@ export function glassState(t: number, tTip: number, tFall: number, variant = 0):
   q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), twist));
   const lo = lowestOffset(q);
   // the drop: gravity (accelerating), then a speed ramp into bullet time; after "fall" it creeps, never touching
-  const dropU = clamp01((t - tTip - 0.35) / (tFall - tTip - 0.35));
-  const sm = dropU * dropU * (3 - 2 * dropU);
-  const L = TABLE_Y - (TABLE_Y - 0.254) * sm - 0.15 * post;
+  let L: number;
+  if (land) {
+    // lands on the floor at land.at, still coming down (a Hermite ease whose end slope is land.slope), then carries on
+    const span = land.at - tTip - 0.35;
+    const dU = clamp01((t - tTip - 0.35) / span);
+    const k = land.slope;
+    L = TABLE_Y * (1 - (-2 * dU ** 3 + 3 * dU ** 2 + k * (dU ** 3 - dU ** 2)));
+    if (t > land.at) L = -((TABLE_Y * k) / span) * (t - land.at);
+  } else {
+    const dropU = clamp01((t - tTip - 0.35) / (tFall - tTip - 0.35));
+    const sm = dropU * dropU * (3 - 2 * dropU);
+    L = TABLE_Y - (TABLE_Y - 0.254) * sm - 0.15 * post;
+  }
   const xU = clamp01((t - tTip) / (tFall - tTip));
   const x = -0.2 + 0.03 * Math.max(0, 1 + pre / 0.6) + 1.3 * (1 - Math.pow(1 - xU, 2.2));
   const z = (variant === 1 ? -0.25 : 0.18) * xU;
@@ -157,7 +180,9 @@ export function glassState(t: number, tTip: number, tFall: number, variant = 0):
       const j = k - NSHEET;
       r = (0.026 - 0.004 * j) * grow;
     }
-    tongue.push(new THREE.Vector4(p.x, p.y, p.z, spillT > 0.001 ? r : 0));
+    // (once it has landed the stream runs out into the splash on the floor: ch3)
+    const gone = land && t > land.at ? 1 - clamp01((t - land.at) / 0.35) ** 2 * (3 - 2 * clamp01((t - land.at) / 0.35)) : 1;
+    tongue.push(new THREE.Vector4(p.x, p.y, p.z, spillT > 0.001 ? r * gone : 0));
     // one smooth curl back toward world up; no twist
     dir = dir.addScaledVector(worldUpL, 0.2 * (1 - 0.4 * f)).normalize();
     p = p.clone().addScaledVector(dir, segL * (k >= NSHEET - 1 ? 1.45 : 1));
@@ -196,7 +221,7 @@ uniform vec3 uCamPos; uniform mat4 uInvPV; uniform mat4 uPV;
 uniform mat4 uW2L; uniform mat3 uL2Wn;
 uniform vec4 uWater;
 uniform vec4 uTongue[${NT}];
-uniform vec4 uDrop[${ND}];
+uniform vec4 uDrop[NDROPS];
 uniform vec4 uBound;
 uniform vec3 uLamp; uniform vec3 uLampDir; uniform vec2 uCone; uniform vec3 uLampCol;
 uniform float uTime, uSeed, uBeam, uFloorRefl, uExpo;
@@ -204,6 +229,19 @@ uniform vec2 uStrips; // azimuths (radians) of the two hidden strip lights behin
 uniform vec3 uTongueN;
 uniform vec4 uBack;   // backdrop pool on the far wall: centre x, centre y, half-width, intensity
 uniform float uEdge;  // glow of light trapped in the thick glass edges
+#ifdef SHATTER
+// the broken glass (ch-fall-shatter.ts): each piece is the tumbler's own shape cut by its fracture planes
+uniform sampler2D uShTex; // row i: col 0 = the piece's centroid (glass frame), cols 1..KP = its planes (n, w); w > 9 = no more
+uniform vec4 uShQ[NS];    // each piece's rotation (its glass frame -> world)
+uniform vec4 uShP[NS];    // each piece's centroid (world) and the radius that bounds it (0 = not drawn)
+// the splash: centre x, z, sheet radius, crown height | the way the mouth faced (x, z), stretch, sheet thickness |
+// the crown's lean, its fingers' phase, the time since the landing | the spill's puddle: centre x, z, radius, thickness
+uniform vec4 uSpl; uniform vec4 uSpl2; uniform vec4 uSpl3; uniform vec4 uPud;
+// the chips: NCHIP flat triangles, three world points each (all zero = not drawn)
+uniform vec4 uChip[NCHIP*3];
+// 1 while the glass is still whole (it casts its own shadow and caustic, as in the other choruses)
+uniform float uWhole;
+#endif
 varying vec2 vUv;
 ${NOISE}
 ${SDF}
@@ -319,11 +357,186 @@ bool boundHit(vec3 ro, vec3 rd, out float t0, out float t1){
   h = sqrt(h); t0 = max(0.0, -b - h); t1 = -b + h; return t1 > 0.0;
 }
 
+#ifdef SHATTER
+// ---- the broken glass ----------------------------------------------------
+int gShard = -1; // the piece a ray is inside
+vec3 shL(int i, vec3 pw){ vec4 q = uShQ[i]; return texelFetch(uShTex, ivec2(0, i), 0).xyz + qrot(vec4(-q.xyz, q.w), pw - uShP[i].xyz); }
+vec3 shDirL(int i, vec3 dw){ vec4 q = uShQ[i]; return qrot(vec4(-q.xyz, q.w), dw); }
+float shCell(int i, vec3 p){
+  float d = -1e9;
+  for(int k = 1; k <= KP; k++){
+    vec4 pl = texelFetch(uShTex, ivec2(k, i), 0);
+    if(pl.w > 9.0) break;
+    d = max(d, dot(pl.xyz, p) - pl.w);
+  }
+  // a fracture face isn't quite flat: a faint conchoidal ripple
+  return d + 0.0012*(vnoise(p*70.0) - 0.5);
+}
+float sdShard(int i, vec3 p){ return max(sdGlass(p), shCell(i, p)); }
+vec3 nrmShardW(int i, vec3 p){
+  vec2 e = vec2(0.0012, 0.0);
+  vec3 nl = normalize(vec3(sdShard(i, p+e.xyy) - sdShard(i, p-e.xyy), sdShard(i, p+e.yxy) - sdShard(i, p-e.yxy), sdShard(i, p+e.yyx) - sdShard(i, p-e.yyx)));
+  return qrot(uShQ[i], nl);
+}
+/** the nearest piece along a ray (world): its distance (-1 if none), and which piece */
+float traceShards(vec3 ro, vec3 rd, float tMax, out int id){
+  id = -1; float best = tMax;
+  for(int i = 0; i < NS; i++){
+    vec4 P = uShP[i];
+    if(P.w <= 0.0) continue;
+    vec3 oc = ro - P.xyz; float b = dot(oc, rd); float c = dot(oc, oc) - P.w*P.w; float h = b*b - c;
+    if(h < 0.0) continue;
+    h = sqrt(h);
+    float t0 = max(0.0, -b - h), t1 = min(-b + h, best);
+    if(t0 >= t1) continue;
+    vec3 o = shL(i, ro); vec3 d = shDirL(i, rd);
+    float t = t0;
+    for(int s = 0; s < 64; s++){
+      float dd = sdShard(i, o + d*t);
+      if(dd < 0.0005){ best = t; id = i; break; }
+      t += max(dd*0.9, 0.0007);
+      if(t > t1) break;
+    }
+  }
+  return id >= 0 ? best : -1.0;
+}
+/** the piece a point is inside, or -1 */
+int shardAt(vec3 pw){
+  for(int i = 0; i < NS; i++){
+    vec4 P = uShP[i];
+    if(P.w <= 0.0 || length(pw - P.xyz) > P.w) continue;
+    if(sdShard(i, shL(i, pw)) < 0.0) return i;
+  }
+  return -1;
+}
+// ---- the water on the floor (world): the splash's thin sheet with a crown of fingers at its edge, and the spill's puddle ----
+float sdSplash(vec3 p){
+  float dd = 1e9;
+  if(uSpl.z > 0.0){
+    vec2 d = p.xz - uSpl.xy;
+    float r = length(d);
+    float ang = atan(d.y, d.x);
+    // longer the way the mouth faced, and an uneven edge
+    float st = 1.0 + uSpl2.z * max(0.0, dot(d, uSpl2.xy)) / max(r, 1e-4);
+    float R = uSpl.z * st * (1.0 + 0.14*(vnoise(vec3(ang*3.0, 5.1, uSpl3.y)) - 0.5));
+    // the crown's lip breaks into fingers, each a little different (a bead leaves each tip: ch-fall-shatter.ts splashAt)
+    float f = 0.5 + 0.5*sin(ang*SCALLOPS + uSpl3.y);
+    float lip = 0.45 + 0.55*f*f*f + 0.2*(vnoise(vec3(ang*7.0, 1.7, uSpl3.y)) - 0.5);
+    float H = uSpl.w * lip;
+    // the sheet: thin, a little thicker toward the crown; smooth, with fine streaks running out from the strike
+    // (always thinner than the sheet, so it never breaks into holes)
+    float streak = vnoise(vec3(ang*16.0, r*2.5, 1.3)) - 0.5;
+    float film = uSpl2.w * (0.62 + 0.38*smoothstep(0.0, R, r)) * (1.0 + 0.35*streak) + 0.0008*sin(r*42.0 - uSpl3.z*18.0);
+    float dFilm = max(p.y - film, r - R);
+    // the crown: a thin wall rising from the sheet's edge, leaning out, thinning to its lip
+    vec2 q = vec2(r, p.y);
+    vec2 A = vec2(R - 0.012, 0.0), B = vec2(R + uSpl3.x*H, H);
+    vec2 ba = B - A; float hh = clamp(dot(q - A, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+    float thick = mix(0.014, 0.004, hh) * smoothstep(0.0, 0.03, uSpl.w);
+    float dCrown = length(q - A - ba*hh) - thick;
+    dd = smin(dFilm, dCrown, 0.02);
+  }
+  if(uPud.z > 0.0){
+    // the spill's puddle: a thin film with a soft edge
+    vec2 d = p.xz - uPud.xy;
+    float r = length(d);
+    float ang = atan(d.y, d.x);
+    float R = uPud.z * (1.0 + 0.24*(vnoise(vec3(ang*2.5, 2.2, 0.0)) - 0.5));
+    float film = uPud.w * smoothstep(R, R - 0.06, r) * (0.85 + 0.3*vnoise(vec3(p.xz*9.0, 7.7)));
+    dd = smin(dd, max(p.y - film, r - R), 0.02);
+  }
+  return dd;
+}
+/** the water: what's still in the glass's frame (stopped by the floor) and the splash */
+float sdWaterW(vec3 p){
+  float d = max(sdWater(toL(p)), -p.y);
+  return smin(d, sdSplash(p), 0.03);
+}
+vec3 nrmWaterW(vec3 p){ vec2 e = vec2(0.0015, 0.0); return normalize(vec3(sdWaterW(p+e.xyy)-sdWaterW(p-e.xyy), sdWaterW(p+e.yxy)-sdWaterW(p-e.yxy), sdWaterW(p+e.yyx)-sdWaterW(p-e.yyx))); }
+bool splashIv(vec3 ro, vec3 rd, out float t0, out float t1){
+  if(uSpl.z <= 0.0 && uPud.z <= 0.0) return false;
+  // one cylinder holding both the splash and the puddle
+  vec2 cc = uSpl.z > 0.0 ? uSpl.xy : uPud.xy;
+  float sr = uSpl.z > 0.0 ? uSpl.z*(1.0 + uSpl2.z)*1.08 + uSpl3.x*uSpl.w + 0.06 : 0.0;
+  if(uPud.z > 0.0) sr = max(sr, length(uPud.xy - cc) + uPud.z*1.13 + 0.03);
+  vec2 o = ro.xz - cc; vec2 d = rd.xz;
+  float A = dot(d, d), B = dot(o, d), C = dot(o, o) - sr*sr;
+  float h = B*B - A*C;
+  if(h < 0.0 || A < 1e-8) return false;
+  h = sqrt(h); t0 = (-B - h)/A; t1 = (-B + h)/A;
+  float yTop = max(uSpl.w*1.25 + uSpl2.w, uPud.w) + 0.02;
+  if(abs(rd.y) > 1e-6){ float ta = (-0.01 - ro.y)/rd.y, tb = (yTop - ro.y)/rd.y; t0 = max(t0, min(ta, tb)); t1 = min(t1, max(ta, tb)); }
+  else if(ro.y > yTop || ro.y < -0.01) return false;
+  t0 = max(t0, 0.0);
+  return t1 > t0;
+}
+float traceWaterW(vec3 ro, vec3 rd, float tMax){
+  float a = 1e9, b = -1e9, t0, t1;
+  if(boundHit(ro, rd, t0, t1)){ a = min(a, t0); b = max(b, t1); }
+  if(splashIv(ro, rd, t0, t1)){ a = min(a, t0); b = max(b, t1); }
+  b = min(b, tMax);
+  if(a >= b) return -1.0;
+  float t = a;
+  for(int s = 0; s < 110; s++){
+    float d = sdWaterW(ro + rd*t);
+    if(d < 0.0006) return t;
+    t += max(d*0.9, 0.0008);
+    if(t > b) break;
+  }
+  return -1.0;
+}
+/** the nearest chip along a ray (Moller-Trumbore): its distance (-1 if none), which, and its normal */
+float traceChips(vec3 ro, vec3 rd, float tMax, out vec3 nrm){
+  float best = tMax; nrm = vec3(0.0, 1.0, 0.0); bool hit = false;
+  for(int i = 0; i < NCHIP; i++){
+    vec3 a = uChip[i*3].xyz, b = uChip[i*3+1].xyz, c = uChip[i*3+2].xyz;
+    vec3 e1 = b - a, e2 = c - a;
+    if(dot(e1, e1) < 1e-10) continue;
+    vec3 pv = cross(rd, e2); float det = dot(e1, pv);
+    if(abs(det) < 1e-9) continue;
+    float id = 1.0/det; vec3 tv = ro - a;
+    float u = dot(tv, pv)*id; if(u < 0.0 || u > 1.0) continue;
+    vec3 qv = cross(tv, e1); float v = dot(rd, qv)*id; if(v < 0.0 || u + v > 1.0) continue;
+    float t = dot(e2, qv)*id;
+    if(t > 0.0005 && t < best){ best = t; nrm = normalize(cross(e1, e2)); hit = true; }
+  }
+  return hit ? best : -1.0;
+}
+/** the pieces' shadows toward the lamp: clear glass, so faint, with brighter edges where it focuses */
+vec2 shardShadow(vec3 p){
+  vec3 rd = normalize(uLamp - p);
+  float sh = 1.0;
+  for(int i = 0; i < NS; i++){
+    vec4 P = uShP[i];
+    if(P.w <= 0.0) continue;
+    vec3 oc = p - P.xyz; float b = dot(oc, rd); float c = dot(oc, oc) - P.w*P.w; float h = b*b - c;
+    if(h < 0.0) continue;
+    h = sqrt(h);
+    float t0 = max(0.0, -b - h), t1 = -b + h;
+    if(t1 <= 0.0) continue;
+    vec3 o = shL(i, p); vec3 d = shDirL(i, rd);
+    float t = t0; float mn = 1e9;
+    for(int s = 0; s < 20; s++){
+      float dd = sdShard(i, o + d*t);
+      mn = min(mn, dd);
+      if(dd < 0.001) break;
+      t += max(dd, 0.004);
+      if(t > t1) break;
+    }
+    sh *= mix(0.62, 1.0, smoothstep(0.0, 0.012, mn));
+  }
+  return vec2(sh, 0.0);
+}
+#endif
+
 // ---- the room ------------------------------------------------------------
 float lampCone(vec3 p){ vec3 l = normalize(p - uLamp); return smoothstep(uCone.y, uCone.x, dot(l, uLampDir)); }
 
 /** glass shadow toward the lamp: transmittance and a focused caustic */
 vec2 glassShadow(vec3 p){
+#ifdef SHATTER
+  if(uWhole < 0.5) return shardShadow(p);
+#endif
   vec3 rd = normalize(uLamp - p);
   float t0, t1;
   if(!boundHit(p, rd, t0, t1)) return vec2(1.0, 0.0);
@@ -451,7 +664,7 @@ float fres(float c, float f0){ return f0 + (1.0 - f0)*pow(1.0 - clamp(c, 0.0, 1.
 // droplets: analytic spheres (world)
 bool dropHit(vec3 ro, vec3 rd, out float tH, out int id){
   tH = 1e9; id = -1;
-  for(int i=0;i<${ND};i++){
+  for(int i=0;i<NDROPS;i++){
     vec4 s = uDrop[i];
     if(s.w <= 0.0) continue;
     vec3 oc = ro - s.xyz; float b = dot(oc, rd); float c = dot(oc, oc) - s.w*s.w;
@@ -479,6 +692,35 @@ void main(){
       float td; int di;
       bool dh = dropHit(ro, rd, td, di);
       float tg = 1e9; int kind = 0;
+#ifdef SHATTER
+      int sid;
+      float tsh = traceShards(ro, rd, min(tr, td), sid);
+      if(tsh > 0.0){ tg = tsh; kind = 1; }
+      float twa = traceWaterW(ro, rd, min(min(tr, td), tg));
+      if(twa > 0.0 && twa < tg){ tg = twa; kind = 2; }
+      vec3 chN;
+      float tch = traceChips(ro, rd, min(min(tr, td), tg), chN);
+      if(tch > 0.0){
+        // a chip: a thin flat sliver of glass. It mirrors the room (and flashes when it catches the lamp or the
+        // hidden strips) and passes the rest straight on, a little greyed by its edges
+        if(firstT < 0.0) firstT = tch;
+        vec3 p = ro + rd*tch;
+        vec3 n = dot(chN, rd) > 0.0 ? -chN : chN;
+        float F = fres(dot(-rd, n), 0.045);
+        F = F + (1.0 - F)*F; // both faces
+        float gs = gSec; gSec = 1.0;
+        vec3 rf = reflect(rd, n);
+        col += thr * F * env(p, rf) * 1.4;
+        gSec = gs;
+        // a glint as it tumbles through the lamp's reflection (the lamp's lobe, broad for such a small mirror), and
+        // its broken edges catching the light
+        col += thr * uLampCol * lampCone(p) * (pow(max(dot(rf, normalize(uLamp - p)), 0.0), 40.0) * 2.4 + 0.05);
+        col += thr * vec3(0.95, 0.97, 1.0) * uEdge * 0.25;
+        thr *= (1.0 - F) * vec3(0.9, 0.93, 0.92);
+        ro = p + rd*0.002;
+        continue;
+      }
+#else
       float b0, b1;
       if(boundHit(ro, rd, b0, b1)){
         vec3 o = toL(ro); vec3 dl = dirL(rd);
@@ -492,6 +734,7 @@ void main(){
           if(t > b1) break;
         }
       }
+#endif
       float tmin = min(tr, min(td, tg));
       if(firstT < 0.0) firstT = tmin < 1e8 ? tmin : -1.0;
       if(tmin == tr || tmin > 1e8){
@@ -527,10 +770,18 @@ void main(){
         continue;
       }
       // glass or water from the air
+#ifdef SHATTER
+      vec3 p = ro + rd*tg;
+      vec3 pL = toL(p);
+      vec3 n;
+      if(kind == 1){ gShard = sid; n = nrmShardW(sid, shL(sid, p)); }
+      else n = nrmWaterW(p);
+#else
       vec3 pL = toL(ro) + dirL(rd)*tg;
       vec3 nL = kind == 1 ? nrmGlass(pL) : nrmWater(pL);
       vec3 n = normalize(uL2Wn * nL);
       vec3 p = ro + rd*tg;
+#endif
       float F = fres(dot(-rd, n), kind == 1 ? 0.045 : 0.025);
       float gs = gSec; gSec = 1.0;
       col += thr * F * env(p, reflect(rd, n));
@@ -541,6 +792,19 @@ void main(){
       ro = p - n*0.002; rd = rt; med = kind; gSec = 1.0;
     } else {
       // inside glass or water: march the medium's interior to its exit
+#ifdef SHATTER
+      // (a piece in its own frame; the water in the world)
+      int si = max(gShard, 0);
+      vec3 o = med == 1 ? shL(si, ro) : ro; vec3 dl = med == 1 ? shDirL(si, rd) : rd;
+      float t = 0.002;
+      for(int i=0;i<64;i++){
+        vec3 q = o + dl*t;
+        float d = med == 1 ? -sdShard(si, q) : -sdWaterW(q);
+        if(d < 0.0006) break;
+        t += max(d * 0.9, 0.0015);
+        if(t > 3.0) break;
+      }
+#else
       vec3 o = toL(ro); vec3 dl = dirL(rd);
       float t = 0.002; bool out_ = false;
       for(int i=0;i<64;i++){
@@ -550,6 +814,7 @@ void main(){
         t += max(d * 0.9, 0.0015);
         if(t > 3.0) break;
       }
+#endif
       // light trapped in thick glass (edges, lip, base) glows: long paths inside the glass light up
       if(med == 1){
         float eg = smoothstep(0.11, 0.42, t);
@@ -560,11 +825,25 @@ void main(){
       // the spilled sheet (outside the cup) glows along its thin edges the same way
       if(med == 2){
         vec3 pm = o + dl*(t*0.5);
+#ifdef SHATTER
+        // (the splash's sheet is clear water: only a faint glow at its edges)
+        float inTongue = step(0.0, sdWaterIn(toL(pm))) * (sdSplash(pm) < 0.01 ? 0.12 : 1.0);
+#else
         float inTongue = step(0.0, sdWaterIn(pm));
+#endif
         col += thr * vec3(0.92, 0.96, 1.0) * smoothstep(0.06, 0.22, t) * uEdge * 0.9 * inTongue;
       }
       // Beer: glass faint green-grey, water faint blue
       thr *= med == 1 ? exp(-vec3(0.12, 0.05, 0.08) * t) : exp(-vec3(0.07, 0.02, 0.01) * t);
+#ifdef SHATTER
+      vec3 p = ro + rd*t;
+      vec3 n = med == 1 ? nrmShardW(si, o + dl*t) : nrmWaterW(p);
+      vec3 pL = toL(p);
+      // what's across the boundary: water against a piece, a piece against the water, or air
+      int next = 0;
+      if(med == 1 && sdWaterW(p + n*0.008) < 0.0) next = 2;
+      if(med == 2){ int k = shardAt(p + n*0.008); if(k >= 0){ next = 1; gShard = k; } }
+#else
       vec3 pL = o + dl*t;
       vec3 nL = med == 1 ? nrmGlass(pL) : nrmWater(pL);
       vec3 n = normalize(uL2Wn * nL);
@@ -574,6 +853,7 @@ void main(){
       int next = 0;
       if(med == 1 && sdWater(probe) < 0.0) next = 2;
       if(med == 2 && sdGlass(probe) < 0.0) next = 1;
+#endif
       if(med == 2 || next == 2) col += thr * vec3(1.0, 0.97, 0.92) * meniscus(pL) * 0.7;
       float n1 = med == 1 ? 1.52 : 1.333;
       float n2 = next == 0 ? 1.0 : next == 1 ? 1.52 : 1.333;
@@ -630,15 +910,37 @@ varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
+/** the broken-glass build of the shader (ch-fall-shatter.ts gives the sizes): pieces, planes per piece, splash droplets, crown scallops */
+export interface ShatterBuild {
+  ns: number;
+  kp: number;
+  nsd: number;
+  scallops: number;
+  nchip: number;
+}
+
 export class FallScene {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
-  constructor() {
+  readonly broken: ShatterBuild | null;
+  constructor(o: { shatter?: ShatterBuild } = {}) {
     const v4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
+    const b = (this.broken = o.shatter ?? null);
+    const nd = ND + (b ? b.nsd : 0);
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
+      defines: b ? { NDROPS: nd, SHATTER: 1, NS: b.ns, KP: b.kp, SCALLOPS: b.scallops.toFixed(1), NCHIP: b.nchip } : { NDROPS: nd },
       uniforms: {
+        uShTex: { value: null },
+        uShQ: { value: v4(b ? b.ns : 1) },
+        uShP: { value: v4(b ? b.ns : 1) },
+        uSpl: { value: new THREE.Vector4() },
+        uSpl2: { value: new THREE.Vector4() },
+        uSpl3: { value: new THREE.Vector4() },
+        uPud: { value: new THREE.Vector4() },
+        uChip: { value: v4(b ? b.nchip * 3 : 1) },
+        uWhole: { value: 1 },
         uCamPos: { value: new THREE.Vector3() },
         uInvPV: { value: new THREE.Matrix4() },
         uPV: { value: new THREE.Matrix4() },
@@ -646,7 +948,7 @@ export class FallScene {
         uL2Wn: { value: new THREE.Matrix3() },
         uWater: { value: new THREE.Vector4(0, 1, 0, 0.6) },
         uTongue: { value: v4(NT) },
-        uDrop: { value: v4(ND) },
+        uDrop: { value: v4(nd) },
         uBound: { value: new THREE.Vector4() },
         uLamp: { value: new THREE.Vector3(-2.6, 15.5, 1.2) },
         uLampDir: { value: new THREE.Vector3(0, -1, 0) },
@@ -693,6 +995,7 @@ export class FallScene {
     u.uWater.value.set(st.wn.x, st.wn.y, st.wn.z, st.wd);
     st.tongue.forEach((v, i) => u.uTongue.value[i].copy(v));
     st.drops.forEach((v, i) => u.uDrop.value[i].copy(v));
+    for (let i = st.drops.length; i < ND; i++) u.uDrop.value[i].set(0, 0, 0, 0);
     // bound: glass + tongue
     let r = 0.75;
     for (const b of st.tongue) if (b.w > 0) r = Math.max(r, Math.hypot(b.x, b.y - GLASS.h * 0.5, b.z) + b.w + 0.05);
@@ -708,5 +1011,54 @@ export class FallScene {
     u.uBeam.value = o.beam ?? 1;
     u.uFloorRefl.value = o.floorRefl ?? 1;
     u.uExpo.value = o.expo ?? 1;
+  }
+
+  /** the broken glass (SHATTER build only): the pieces' table, their poses, the splash and its droplets */
+  pieces(
+    tex: THREE.Texture,
+    poses: ({ C: THREE.Vector3; Q: THREE.Quaternion; r: number } | undefined)[],
+    spl: {
+      on: boolean;
+      centre: THREE.Vector2;
+      R: number;
+      H: number;
+      lean: number;
+      film: number;
+      drops: THREE.Vector4[];
+      pud: { x: number; z: number; R: number; film: number } | null;
+    },
+    facing: THREE.Vector2,
+    stretch: number,
+    phase: number,
+    tau: number,
+    chips: THREE.Vector3[],
+  ) {
+    const b = this.broken;
+    if (!b) return;
+    const u = this.mat.uniforms;
+    u.uShTex.value = tex;
+    for (let i = 0; i < b.ns; i++) {
+      const p = poses[i];
+      if (p) {
+        u.uShQ.value[i].set(p.Q.x, p.Q.y, p.Q.z, p.Q.w);
+        u.uShP.value[i].set(p.C.x, p.C.y, p.C.z, p.r);
+      } else u.uShP.value[i].set(0, -100, 0, 0);
+    }
+    u.uSpl.value.set(spl.centre.x, spl.centre.y, spl.on ? spl.R : 0, spl.H);
+    u.uSpl2.value.set(facing.x, facing.y, stretch, spl.film);
+    u.uSpl3.value.set(spl.lean, phase, Math.max(0, tau), 0);
+    u.uWhole.value = tau < 0 ? 1 : 0;
+    if (spl.pud) u.uPud.value.set(spl.pud.x, spl.pud.z, spl.pud.R, spl.pud.film);
+    else u.uPud.value.set(0, 0, 0, 0);
+    for (let i = 0; i < b.nchip * 3; i++) {
+      const c = chips[i];
+      if (c) u.uChip.value[i].set(c.x, c.y, c.z, 0);
+      else u.uChip.value[i].set(0, 0, 0, 0);
+    }
+    for (let i = 0; i < b.nsd; i++) {
+      const d = spl.drops[i];
+      if (d) u.uDrop.value[ND + i].copy(d);
+      else u.uDrop.value[ND + i].set(0, 0, 0, 0);
+    }
   }
 }

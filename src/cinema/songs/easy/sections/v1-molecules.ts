@@ -447,14 +447,7 @@ export function hudMolecules(ctx: SectionCtx, t: number, H: HeroPath, preds: Pre
     c.fillStyle = HUD.faint;
     c.fillText(V1.count.sub, mx, P ? 314 : 244);
   }
-  // the gust label
-  const gl = hit(t, T.storm, 0.5) * a0;
-  if (gl > 0.02) {
-    c.globalAlpha = gl;
-    mono(c, 13, 500);
-    c.fillStyle = HUD.bone;
-    c.fillText(V1.storm, mx, P ? 350 : 280);
-  }
+  // (no STORM label on "storm": it only repeated the sung word; label review, 2026-10-29)
   c.restore();
 
   // ---- the lock and the forty futures

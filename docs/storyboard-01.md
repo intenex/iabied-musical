@@ -143,7 +143,7 @@ Book: the core warning. *Any* company or group, anywhere, builds superintelligen
 |---|---|---|
 | 42.02–43.72 | *It's an easy call* | C. **Wide board**, low angle, dolly along it. The STATUS column cascades to EASY CALL row by row; the last lands on "call". |
 | 44.06–45.81 | *(Easy, easy call)* | C. Macro on flaps riffling E-A-S-Y, heavy motion blur, a flash on each echo word. |
-| 46.22–49.78 | *Don't have to see it coming to see the fall* | **E · `fall`.** A crystal tumbler of water sits at the very edge of a dark table, lit by one lamp. On "Don't" it tips; it falls in extreme slow motion past the camera. The HUD draws its arc: `IMPACT: CERTAIN · TIME: —`. On "fall" it's an inch from the floor, and we **cut before it lands**. That's the joke: you didn't need to see it. |
+| 46.22–49.78 | *Don't have to see it coming to see the fall* | **E · `fall`.** A crystal tumbler of water sits at the very edge of a dark table, lit by one lamp. On "Don't" it tips; it falls in extreme slow motion past the camera. The HUD draws its arc: `IMPACT: CERTAIN · TIME: —`. On "fall" it's an inch from the floor, and we **cut before it lands**. That's the joke: you didn't need to see it. (In ch3 it lands on "fall" and shatters: the outcome you didn't need to see, finally shown. The user's note, 2026-10-29.) |
 | 50.06–51.76 | *It's an easy call* | C. Board, overhead angle, STATUS cells slamming. |
 | 52.34–53.87 | *(Easy, easy call)* | C. Echo macro. |
 | 54.08–57.93 | *I can't tell you when, but I can tell you all* | C. On "when", the DEPARTS column riffles endlessly (**HARD CALL** `WHEN`). On "but I can tell you all", the DESTINATION cells riffle and land `EVERYONE` on "all". |
@@ -160,7 +160,7 @@ Book: the core warning. *Any* company or group, anywhere, builds superintelligen
 
 | time | lyric | image |
 |---|---|---|
-| 181.60–197.49 | head, as before (E `fall` on "Don't have to…") | C. Biggest camera energy. |
+| 181.60–197.49 | head, as before (E `fall` on "Don't have to…") | C. Biggest camera energy. The third fall **lands on "fall" and shatters** in slow motion (cracks, the base splits, pieces and chips skid out, the water crowns), then the cut on "It's an easy call". |
 | 197.84–199.83 | *If anyone builds it, everyone dies* (1) | C. The monumental spell-out. |
 | 200.16–201.85 | *…* (2) | **E · `lightsOut`.** |
 | 201.96–203.9 | *But nobody's built it yet (not yet)* | **E · `notYet`.** The dark wave **reverses**: the lights come back on, continent by continent. HUD: `STATUS: NOT BUILT`. The PROJECTION label is struck through. |
@@ -224,8 +224,8 @@ Book: *normality always ends*. It isn't necessarily for the worse; it often depe
 | time | lyric | image |
 |---|---|---|
 | 173.82–175.45 | *Normality always ends* | Void. A single ice cube floats, lit from within. Frozen inside is a tiny, perfect engraved city of ordinary life: houses, a school, streetlights, a Ferris wheel, seen through refracting ice. A drip falls. |
-| 177.90–179.47 | *Normality always ends* | The cube is visibly smaller, and water runs. The city's edge is exposed and a streetlight flickers. |
-| 179.64–181.72 | *(It always ends)* | The last ice slides away on "ends". The city sits bare in a puddle and its lights hold (they don't die: the ending isn't written yet). Silence, then the final chorus slams in at 181.6. |
+| 177.90–179.47 | *Normality always ends* | The ice comes down evenly through the town, and water runs. The Ferris wheel comes out of it and a streetlight flickers. |
+| 179.64–181.72 | *(It always ends)* | The spire and the roofs come out; the last thin film of ice breaks up all over the town and is gone on "ends" (one even melt, no pause: the user's note of 2026-10-29). The city sits bare in a puddle and its lights hold (they don't die: the ending isn't written yet). Silence, then the final chorus slams in at 181.6. No labels on the town: everyone knows a school, a streetlight and a Ferris wheel. |
 
 This is the verse 1 ice cube as a callback: the melt was an easy call. Lyrics: red whisper mono (the default for whisper).
 

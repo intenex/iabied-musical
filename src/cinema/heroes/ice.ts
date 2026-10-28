@@ -12,8 +12,10 @@ import { NOISE, SDF } from '../glsl/common.glsl.ts';
  *                        glow.
  *   IceScene  (break, `city: true`)  the cube floats in the void with a tiny
  *                        engraved town frozen inside it, lit from within; it
- *                        melts from the top into a puddle on a black mirror
- *                        floor, and the last sliver slides away.
+ *                        melts evenly from the top down into a puddle on a
+ *                        black mirror floor (its shape each frame comes from
+ *                        the section: `cityIce`), and the last thin film breaks
+ *                        into patches all over the town and is gone.
  *
  * One full-screen quad (like the shoggoth): reads the jittered camera matrices,
  * traces every ray through the media it crosses (air, water, ice, glass) with
@@ -87,8 +89,11 @@ export interface IceParams {
   wheel: number;
   puddleR: number;
   floorY: number;
-  /** the last sliver of ice: offset (world) and 0..1 visibility */
-  sliver: THREE.Vector4;
+  /**
+   * city: the ice's shape in unit-cube space (the town's ground is at y = -0.7, the plinth's edge at 0.9):
+   * x = top height, y = side half-extent, z = edge radius, w = how uneven the top is (break.ts iceShape())
+   */
+  cityIce: THREE.Vector4;
   t: number;
 }
 
@@ -134,7 +139,7 @@ export const defaultIce = (): IceParams => ({
   wheel: 0,
   puddleR: 0,
   floorY: -2,
-  sliver: new THREE.Vector4(0, 0, 0, 0),
+  cityIce: new THREE.Vector4(1, 1, 0.035, 0),
   t: 0,
 });
 
@@ -188,7 +193,7 @@ uniform float uImpT, uImpAmp; uniform vec2 uImpXZ;
 uniform float uSteam, uThermal, uThermalMix, uCaustic, uThermCam, uThermSplit;
 uniform vec4 uThermRect;
 uniform vec4 uDrop[${NDROP}]; uniform vec4 uBub[${NBUB}];
-uniform float uCityGlow, uFlicker, uWheel, uPuddleR, uFloorY; uniform vec4 uSliver;
+uniform float uCityGlow, uFlicker, uWheel, uPuddleR, uFloorY; uniform vec4 uCityIce;
 varying vec2 vUv;
 ${NOISE}
 ${SDF}
@@ -274,24 +279,26 @@ vec3 envDisp(vec3 d, vec3 disp){
 float sdRBox(vec3 p, vec3 b, float r){ vec3 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r; }
 
 #ifdef CITY
-// the town's cube melts from the top: the bottom stays on the ground plate
+// the town's cube melts evenly: the top comes down through the town, the sides recede to just inside the plinth and
+// the edges round, all from the section's shape (uCityIce = top y, side half-extent, edge radius, top roughness;
+// break.ts iceShape()). The bottom stays on the floor, so what's left under the town's ground hides in the plinth.
 float iceUnit(vec3 q){
-  float m = uMelt;
-  float top = mix(1.0, -0.66, m);
+  float top = uCityIce.x;
+  float sx = uCityIce.y;
   float hy = (top + 1.0) * 0.5;
   vec3 c = vec3(0.0, -1.0 + hy, 0.0);
-  float sx = 1.0 - 0.3*m;
   vec3 b = vec3(sx, hy, sx*0.98);
-  // crisp edges while it's fresh; they soften as it melts, but it stays a block
-  float r = min(mix(0.035, 0.2, smoothstep(0.0, 0.8, m)), hy*0.9);
+  float r = min(uCityIce.z, hy*0.9);
   vec3 p = q - c;
   float d = sdRBox(p, b, r);
   if(abs(d) > 0.1) return d;
-  // vertical meltwater runnels (sharp, not lumpy) and a faint sag on top
+  // vertical meltwater runnels (sharp, not lumpy) down the sides
   float run = abs(vnoise(vec3(q.x*9.0, q.y*1.5, q.z*9.0) + 3.1) - 0.5);
-  d += run * 0.016 * m;
+  d += run * 0.016 * uMelt * (1.0 - smoothstep(hy - 0.3, hy, p.y));
   d += (vnoise(q*3.0 + 7.7) - 0.5) * 0.006;
-  d += smoothstep(0.0, 1.0, 1.0 - length(p.xz)/sx) * 0.015 * m * smoothstep(hy - 0.2, hy, p.y);
+  // the top is gently uneven, more so as it thins, so the last film breaks into patches all over the town at once
+  float onTop = smoothstep(hy - 0.25, hy - 0.02, p.y);
+  d += ((vnoise(vec3(q.xz*6.0, 4.1)) - 0.5) + 0.35*(vnoise(vec3(q.xz*15.0, 8.3)) - 0.5)) * uCityIce.w * onTop;
   return d;
 }
 #else
@@ -314,15 +321,7 @@ float iceUnit(vec3 q){
 #endif
 float iceMap(vec3 p){
   vec3 q = qinv(uIceQ, p - uIcePos) / uIceSize;
-  float d = iceUnit(q) * uIceSize * 0.85;
-#ifdef CITY
-  if(uSliver.w > 0.001){
-    vec3 s = q - qinv(uIceQ, uSliver.xyz) / uIceSize - vec3(-0.1, -0.42, 0.25);
-    float sl = (sdRBox(s, vec3(0.62, 0.07, 0.48) * uSliver.w, 0.05) + (vnoise(s*6.0) - 0.5)*0.03) * uIceSize;
-    d = min(d, sl);
-  }
-#endif
-  return d;
+  return iceUnit(q) * uIceSize * 0.85;
 }
 vec3 iceNormal(vec3 p){
   float e = 0.0015 * uIceSize;
@@ -1467,7 +1466,7 @@ export class IceScene {
         uWheel: { value: 0 },
         uPuddleR: { value: 0 },
         uFloorY: { value: -2 },
-        uSliver: { value: new THREE.Vector4() },
+        uCityIce: { value: new THREE.Vector4(1, 1, 0.035, 0) },
       },
       depthTest: true,
       depthWrite: true,
@@ -1538,7 +1537,7 @@ export class IceScene {
     u.uWheel.value = p.wheel;
     u.uPuddleR.value = p.puddleR;
     u.uFloorY.value = p.floorY;
-    u.uSliver.value.copy(p.sliver);
+    u.uCityIce.value.copy(p.cityIce);
   }
 }
 

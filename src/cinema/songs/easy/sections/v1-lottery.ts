@@ -379,31 +379,7 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
     c.fillStyle = HUD.faint;
     c.fillText(V1.draw.sub, mx, P ? 232 : 160);
     c.restore();
-    // a few balls tagged "?" in the HUD as they fly
-    S.drum.group.updateMatrixWorld();
-    const m = new THREE.Matrix4();
-    const tags = [5, 22, 47];
-    tags.forEach((i, k) => {
-      S.drum.balls.getMatrixAt(i, m);
-      const wp = V3(0, 0, 0).applyMatrix4(m).applyMatrix4(S.drum.group.matrixWorld);
-      const s = cin.project(wp);
-      const ta = a * seg(t, T.couldnt2 + k * 0.12, T.couldnt2 + k * 0.12 + 0.15) * (1 - seg(t, T.db[7] - 0.15, T.db[7]));
-      if (ta <= 0 || !s.visible) return;
-      c.save();
-      c.globalAlpha = ta;
-      c.strokeStyle = 'rgba(160,176,200,0.8)';
-      c.setLineDash([4, 3]);
-      c.lineWidth = 1.2;
-      c.beginPath();
-      c.arc(s.x, s.y, 26, 0, Math.PI * 2);
-      c.stroke();
-      c.setLineDash([]);
-      mono(c, 13, 500);
-      c.fillStyle = 'rgba(174,185,203,0.9)';
-      const bl = V1.ballTag(String((i * 37) % 69 + 1).padStart(2, '0'));
-      c.fillText(bl, Math.min(s.x + 34, cin.W - 64 - c.measureText(bl).width), s.y - 18);
-      c.restore();
-    });
+    // (no BALL #nn · ? tags on the flying balls: each ball already shows its "?"; label review, 2026-10-29)
     verdict(cin, P ? cin.W / 2 : mx + 10, P ? 330 : 240, 'hard', t, T.say, { label: SHARED.chip.hard, sub: V1.drawChip, align: P ? 'center' : 'left', scale: P ? 1.3 : 1.25, out: T.db[7] - 0.12 });
   } else {
     // H: the odds and the verdict

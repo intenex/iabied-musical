@@ -81,8 +81,7 @@ export const V1 = {
     /** src: thermal motion at the water's temperature (V1.facts.waterC); ~10^13 collisions/s is the textbook order of magnitude */
     sub: 'THERMAL MOTION · 80 °C · ~10¹³ COLLISIONS EACH, EVERY SECOND',
   },
-  /** flashes on "storm" (~19.7 s) */
-  storm: 'STORM',
+  // (no STORM label on "storm": it only repeated the sung word. Label review, 2026-10-29)
   /** the locked molecule, from "single" (~21.3 s) to the cut (~22.3 s); its ID is invented */
   lock: {
     label: 'H₂O #4,812,337',
@@ -152,8 +151,7 @@ export const V1 = {
   // ---------------------------------------------------------- shot G, the drum (28.4–30.4 s)
   /** top left, from the cut (~28.5 s); src: Powerball draws its white balls from a drum of 69 */
   draw: { label: 'THE DRAW', big: '69 BALLS', sub: 'EACH ONE  ?' },
-  /** HUD tags on three flying balls, from "Couldn't" (~28.6 s); nn is 2-digit */
-  ballTag: (nn: string) => `BALL #${nn} · ?`,
+  // (no BALL #nn · ? tags on the flying balls: every ball already shows its "?". Label review, 2026-10-29)
   /** SETUP. printed on every ball in the drum (heroes/lottery.ts) */
   ballMark: '?',
   /** HARD CALL chip, lands on "say" (~29.9 s) */
@@ -237,13 +235,12 @@ export const PRE = {
     eta: 'ETA: ??',
     scrawl: 'all the same place?',
   },
-  /** pre2, from the map shot on: bottom right, the quiet nod (minds are grown by the same rule, Ch. 2) */
-  flowRule: { label: 'FLOW RULE · GRADIENT DESCENT', sub: 'x ← x − η∇h   (the same rule that grows these minds)' },
+  // (no FLOW RULE · GRADIENT DESCENT caption in pre2: a formula and a term no lay viewer can use in the two seconds
+  // it showed. Label review, 2026-10-29)
 
   // ---------------------------------------------------------- shot dive, "When every road runs downhill, you know" (pre1 ~38.5–41.9 s)
-  /** bottom left; the elevation (invented, metres) counts down from elevationStart to 0 by "know" */
-  dive: { elevation: 'ELEVATION', metres: (n: string) => `${n} m`, gradient: 'GRADIENT', downhill: '↓ DOWNHILL' },
-  elevationStart: 1180,
+  // (no readouts in the dive: the ELEVATION counter was invented numbers and GRADIENT ↓ DOWNHILL only repeated the sung
+  // "downhill". Label review, 2026-10-29)
 };
 
 // ============================================================== CHORUS (ch1 42.47–78.52 · ch2 106.45–138.28 · ch3 182.05–217.98): the board
@@ -386,8 +383,7 @@ export const V2 = {
   stamp1903: { line: '17 DEC 1903 · KITTY HAWK, N.C.', sub: 'first powered flight · 10:35 am · 27 mph wind' },
   /** the blue pencil correction on the gauge on "sky" (~87.9 s), and the line typed under it. src: brief (12 s, 120 ft) */
   correction: { digit: '2', actual: 'ACTUAL: 2 YEARS · 12 SECONDS · 120 FEET' },
-  /** part tags on the Flyer for its first second */
-  parts: { elevator: 'ELEVATOR', props: 'TWIN PROPELLERS', rudders: 'RUDDERS' },
+  // (no ELEVATOR / TWIN PROPELLERS / RUDDERS tags on the Flyer: its parts don't matter to the forecast. Label review, 2026-10-29)
 
   // ---------------------------------------------------------- shot corridor (88.5–92.2 s): "Nobody ever calls the when / The when is fog"
   /** top left, the whole shot */
@@ -532,11 +528,9 @@ export const BRIDGE = {
 export const BREAK = {
   /** the gauge that drains with the ice, top left, the whole section; pct is right-aligned in 3 characters */
   normality: { label: 'NORMALITY', pct: (pct: string) => `${pct} %` },
-  /** under the gauge after the last "ends" (~181.2 s) */
-  lightsOn: 'LIGHTS: ON',
-  /** tags on the frozen town between the first two whispers (~175.5–178.0 s) */
-  tags: { school: 'SCHOOL', wheel: 'FERRIS WHEEL', light: 'STREETLIGHT' },
-  survey: 'ORDINARY LIFE · FROZEN AS IT IS',
+  // No labels on the town itself (the user's note, 2026-10-29: "Remove the labels for the streetlight and school and
+  // Ferris wheel ... everyone knows what they are"). Gone with them: the ORDINARY LIFE · FROZEN AS IT IS line (the
+  // NORMALITY gauge already says what the town is) and LIGHTS: ON under the gauge (the lights are plainly on).
   /** EASY CALL chip on the first "ends" (~175.1 s), out before the 2nd whisper; HARD CALL chip on "always" of "(It always ends)" (~180.1 s). src: brief ("Normality always ends"; the outcome often depends on how we act) */
   endsChip: 'NORMALITY: ALWAYS ENDS',
   nextChip: 'WHAT COMES NEXT: NOT WRITTEN',
