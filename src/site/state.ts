@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { songById } from '../content/catalog.ts';
 
 // Tiny app state: hash routing + a persisted set of watched songs.
 
@@ -8,7 +9,9 @@ export type Route =
   | { view: 'doubt' }
   /** the songs index: #/songs */
   | { view: 'songs' }
-  | { view: 'theater'; song: string; mode: 'show' | 'branch' }
+  /** a song's page: #/song/<id>/show. `mode` is kept for old callers; '/branch' (a vestige of a branching design)
+   * redirects to '/show', and an unknown song to the songs index */
+  | { view: 'theater'; song: string; mode?: 'show' | 'branch' }
   /** the whole show (songs + book scenes): #/show, #/show/<itemId>, add /play for play-along mode */
   | { view: 'show'; item?: string; mode: 'watch' | 'play' }
   | { view: 'map' }
@@ -23,8 +26,10 @@ export function parseHash(h: string): Route {
       return { view: 'doubt' };
     case 'songs':
       return { view: 'songs' };
-    case 'song':
-      return { view: 'theater', song: parts[1] ?? 'easy-call', mode: parts[2] === 'show' ? 'show' : 'branch' };
+    case 'song': {
+      const id = decodeURIComponent(parts[1] ?? '');
+      return songById(id) ? { view: 'theater', song: id, mode: 'show' } : { view: 'songs' };
+    }
     case 'show': {
       const rest = parts.slice(1).filter(Boolean);
       const mode = rest.includes('play') ? 'play' : 'watch';
@@ -42,7 +47,7 @@ export function parseHash(h: string): Route {
 }
 
 export function hashFor(r: Route) {
-  if (r.view === 'theater') return `#/song/${r.song}/${r.mode}`;
+  if (r.view === 'theater') return `#/song/${r.song}/show`;
   if (r.view === 'show') return `#/show${r.item ? `/${encodeURIComponent(r.item)}` : ''}${r.mode === 'play' ? '/play' : ''}`;
   if (r.view === 'doubt') return '#/argument';
   if (r.view === 'act') return '#/now';
@@ -54,10 +59,16 @@ export function go(r: Route) {
   if (location.hash !== h) location.hash = h;
 }
 
+/** a song link's one true address: '/branch', a missing '/show' or an unknown song are rewritten in place */
+function canonical(r: Route): Route {
+  if (location.hash.startsWith('#/song/') && hashFor(r) !== location.hash) history.replaceState(history.state, '', hashFor(r));
+  return r;
+}
+
 export function useRoute(): Route {
-  const [r, setR] = useState(() => parseHash(location.hash));
+  const [r, setR] = useState(() => canonical(parseHash(location.hash)));
   useEffect(() => {
-    const on = () => setR(parseHash(location.hash));
+    const on = () => setR(canonical(parseHash(location.hash)));
     addEventListener('hashchange', on);
     addEventListener('popstate', on);
     return () => {
