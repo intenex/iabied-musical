@@ -14,7 +14,7 @@ const PARAMETERS=[
   {index:4,label:'Bias',explain:'The starting tendency adds to the total, even when both readings are zero. This number is called a bias.'},
 ] as const;
 const STAGES=[
-  {title:'Count each reading',text:'Multiply each reading by its weight. Presence pushes up; daylight pushes down with our starting weights. The bars show their actual contributions.'},
+  {title:'Count each reading',text:'Multiply each reading by its weight. The bars show what each reading currently adds to the total.'},
   {title:'Add them',text:'Add both contributions and the starting tendency, or bias. Contributions with opposite signs can cancel.'},
   {title:'Bend the total',text:'The sigmoid curve turns the total into a number between zero and one. Bigger totals give bigger outputs.'},
   {title:'Set the lamp',text:'Send that output to the lamp as a brightness command: zero means no light, one means full light. This is a setting, not a confidence score.'},
@@ -29,6 +29,14 @@ export function NeuronDemo(){
   const id=useId().replace(/:/g,''),mechanism=useRef<HTMLDivElement>(null),working=useRef<HTMLDivElement>(null);
   const [presence,daylight,w1,w2,bias]=values,products=[presence*w1,daylight*w2],sum=products[0]+products[1]+bias,output=sigmoid(sum),parameter=PARAMETERS.find(p=>p.index===selected)!;
   const percent=Math.round(output*100);
+  const contributionLabels=products.map(product=>product>0?'↑ Raises total':product<0?'↓ Lowers total':'Adds zero');
+  const readingExplanation=products.map((product,i)=>{
+    const name=i===0?'Presence':'Daylight';
+    if(values[i+2]===0)return `${name} is ignored because its weight is zero.`;
+    if(values[i]===0)return `${name} adds zero because its reading is zero.`;
+    return `${name} ${product>0?'raises':'lowers'} the total with these settings.`;
+  }).join(' ');
+  const stageExplanation=stage===0?`Multiply each reading by its weight. ${readingExplanation}`:STAGES[stage].text;
   useEffect(()=>{
     const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
     const update=()=>{setReduced(preference.matches);if(preference.matches)setPlaying(false);};
@@ -61,13 +69,13 @@ export function NeuronDemo(){
             <details className="nn-trace" onToggle={e=>{setTraceOpen(e.currentTarget.open);if(!e.currentTarget.open)setPlaying(false);}}>
           <summary>Follow the signal, one step at a time <span aria-hidden="true">+</span></summary>
           <div className="nn-trace-content"><div className="nn-stages" role="group" aria-label="Neuron calculation steps">{STAGES.map((s,i)=><button key={s.title} aria-pressed={stage===i} onClick={()=>chooseStage(i)}><small>0{i+1}</small>{s.title}</button>)}</div>
-            <div className="nn-trace-transport"><p aria-live="polite"><strong>{STAGES[stage].title}.</strong> {STAGES[stage].text}</p><div className="nn-trace-buttons"><button aria-disabled={stage===0} onClick={()=>{if(stage>0)chooseStage(stage-1);}}>Back</button><button onClick={()=>chooseStage(stage===3?0:stage+1)}>{stage===3?'Start again':'Next step'}</button><button disabled={reduced} onClick={()=>{if(playing)setPlaying(false);else{setStage(0);setPlaying(true);reveal();}}}>{playing?'Pause trace':'Play trace'}</button></div></div>
+            <div className="nn-trace-transport"><p aria-live="polite"><strong>{STAGES[stage].title}.</strong> {stageExplanation}</p><div className="nn-trace-buttons"><button aria-disabled={stage===0} onClick={()=>{if(stage>0)chooseStage(stage-1);}}>Back</button><button onClick={()=>chooseStage(stage===3?0:stage+1)}>{stage===3?'Start again':'Next step'}</button><button disabled={reduced} onClick={()=>{if(playing)setPlaying(false);else{setStage(0);setPlaying(true);reveal();}}}>{playing?'Pause trace':'Play trace'}</button></div></div>
             {reduced&&<p className="nn-motion-note">Automatic tracing is paused for reduced motion. Use Next step at your own pace.</p>}
           </div>
             </details>
           <div className={`nn-mechanism ${traceOpen?'nn-tracing':''}`} data-highlight={stage} role="group" aria-label="Live neuron: weighted readings, total and lamp command" ref={mechanism}>
             <svg className="nn-wires" viewBox="0 0 600 210" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id={`${id}-wire`}><stop stopColor="#f5c67b"/><stop offset="1" stopColor="#65e5e0"/></linearGradient></defs><path d="M128 55H205Q250 55 280 105M128 155H205Q250 155 280 105M330 105H493" fill="none" stroke="#020610" strokeWidth="16"/><path d="M128 55H205Q250 55 280 105M128 155H205Q250 155 280 105M330 105H493" fill="none" stroke="#4c789550" strokeWidth="5"/><path d="M128 55H205Q250 55 280 105" fill="none" stroke={products[0]>=0?'#65e5e0':'#f5b285'} strokeWidth={1+Math.abs(products[0])*1.8}/><path d="M128 155H205Q250 155 280 105" fill="none" stroke={products[1]>=0?'#65e5e0':'#f5b285'} strokeWidth={1+Math.abs(products[1])*1.8}/><path d="M330 105H493" fill="none" stroke={`url(#${id}-wire)`} strokeWidth={2+output*4}/></svg>
-            <div className="nn-inputs">{products.map((product,i)=><div className={`nn-input nn-input-${i}`} key={i} data-product={product}><span>{i===0?'Presence':'Daylight'} × weight</span><b>{f(values[i])} × {f(values[i+2])}</b><div className="nn-signed-track" aria-hidden="true"><i style={{left:`${50+Math.min(0,product)/6*100}%`,width:`${Math.abs(product)/6*100}%`,'--nn-sign':product>=0?'#65e5e0':'#f5b285'} as CSSProperties}/><em/></div><output>{product>=0?'+':''}{f(product,3)}</output></div>)}</div>
+            <div className="nn-inputs">{products.map((product,i)=><div className={`nn-input nn-input-${i}`} key={i} data-product={product}><span>{i===0?'Presence':'Daylight'} × weight</span><b>{f(values[i])} × {f(values[i+2])}</b><div className="nn-signed-track" aria-hidden="true"><i style={{left:`${50+Math.min(0,product)/6*100}%`,width:`${Math.abs(product)/6*100}%`,'--nn-sign':product>=0?'#65e5e0':'#f5b285'} as CSSProperties}/><em/></div><output>{product>0?'+':''}{product!==0&&Math.abs(product)<.0005?product.toPrecision(2).replace('-','−'):f(product,3)}</output><small className="nn-contribution-label" data-direction={Math.sign(product)}>{contributionLabels[i]}</small></div>)}</div>
             <div className="nn-sum-stage"><div className="nn-soma"><span>Total incl. bias</span><output>{f(sum,3)}</output><small>bias {f(bias)}</small></div><span className="nn-stage-label">Add the readings</span></div>
             <div className="nn-output-stage"><div className="nn-output-lens"><span>Lamp command</span><output>{percent}<small>%</small></output><svg className="nn-bend-window" viewBox="0 0 100 65" role="img" aria-label={`Sigmoid transforms total ${sum.toFixed(3)} to output ${output.toFixed(4)}. Total axis minus eight to plus eight; output axis zero to one.`}><path d="M6 9V57H94M50 9V57" stroke="#89b8cb40" fill="none"/><path d={miniCurve} stroke="#7ee3d5" strokeWidth="2" fill="none"/><path d={`M${6+(sum+8)*5.5} 57V${57-output*48}H6`} stroke="#e5c68d" strokeWidth="1" strokeDasharray="2 2" fill="none"/><circle cx={6+(sum+8)*5.5} cy={57-output*48} r="3.4" fill="#ffe0a4"/></svg></div><span className="nn-stage-label">The sigmoid bend</span></div>
           </div>

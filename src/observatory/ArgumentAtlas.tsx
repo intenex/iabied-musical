@@ -171,6 +171,7 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate, direct = fal
   const discussion = <>
       <div className="ob-objection-case"><span className="ob-kicker">The strongest skeptical case</span><p>{objection.steelman}</p></div>
       {direct && objection.id === 'layered-control' && <LayeredControlExample/>}
+      {!direct && objection.id === 'layered-control' && <p className="ob-objection-experiment"><button className="ob-text-link" type="button" onClick={() => onNavigate('objections', 'layered-control')}>Open this question &amp; its parcel example →</button></p>}
       {objection.id === 'shutdown' && <div className="ob-objection-experiment"><button className="ob-button" aria-expanded={experimentOpen} aria-controls="ob-shutdown-experiment" onClick={() => setExperimentOpen(open => !open)}>{experimentOpen ? 'Close the experiment' : 'Try a small shutdown experiment'} <span aria-hidden="true">{experimentOpen ? '−' : '↗'}</span></button>{experimentOpen && <div id="ob-shutdown-experiment"><Suspense fallback={<p role="status">Opening the experiment…</p>}><ShutdownIncentiveLab onNavigate={onNavigate}/></Suspense></div>}</div>}
       {objection.id === 'benefits' && <p className="ob-objection-experiment"><a className="ob-text-link" href="#/court/benefits">Try a real scientific benefit: choose the next experiment →</a></p>}
       {objection.id === 'iteration' && <p className="ob-objection-experiment"><a className="ob-text-link" href="#/learn/audit">Try it: can choosing the best test score fool you? →</a></p>}

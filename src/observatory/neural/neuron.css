@@ -36,3 +36,6 @@
 @media(max-width:999px){.nn-trace-result{grid-row:3}}
 @media(max-width:760px){.nn-trace-result{grid-template-columns:100px minmax(0,1fr);gap:12px;padding:10px 12px}.nn-trace-result svg{height:62px}.nn-trace-result strong{font-size:12px}.nn-trace-result output{font-size:18px}.nn-trace-result small{font-size:10px}}
 @media(max-width:350px){.nn-trace-result{grid-template-columns:84px minmax(0,1fr);gap:9px;padding:9px}.nn-trace-result svg{height:58px}.nn-trace-result figcaption>span{font-size:10px}.nn-trace-result strong{font-size:11px}.nn-trace-result output{font-size:16px}}
+
+/* Name the effect of the current signed contribution, including exact zero. */
+.nn-input>.nn-contribution-label{display:block;margin-top:3px;color:#c5d3d9;font-size:10px;line-height:1.4}.nn-input>.nn-contribution-label[data-direction="1"]{color:#8de3d7}.nn-input>.nn-contribution-label[data-direction="-1"]{color:#f1bd9a}
