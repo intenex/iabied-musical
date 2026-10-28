@@ -74,15 +74,6 @@ function mapArt() {
     c.lineTo(w, mz(-2.05));
     c.bezierCurveTo(mx(3.2), mz(-1.5), mx(1.4), mz(-1.9), mx(0.5), 0);
     c.fill();
-    // street names
-    c.fillStyle = 'rgba(40,30,20,0.55)';
-    setFont(c, FAM.mono, 500, 15, 0.12);
-    c.textAlign = 'left';
-    c.textBaseline = 'middle';
-    V2.map.streets.forEach((n, i) => {
-      const z = S[i % S.length];
-      c.fillText(n, mx(-0.6 + (i % 3) * 1.4), mz(z));
-    });
     // the exam: a red dotted line round the lab's district, with a gap at the gate
     const E = MAP.exam;
     c.strokeStyle = PAL.red;
@@ -99,6 +90,7 @@ function mapArt() {
     c.setLineDash([]);
     // its label, in a cream box
     c.textAlign = 'left';
+    c.textBaseline = 'middle';
     const lx = mx(E.x0 + 0.12);
     const ly = mz(E.z1 - 0.32);
     setFont(c, FAM.display, 900, 54, 0.08);

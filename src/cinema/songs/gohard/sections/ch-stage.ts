@@ -131,8 +131,6 @@ export class Vault {
   readonly panels: Panel[] = [];
   private mat: THREE.MeshPhysicalMaterial;
   private rimMat: THREE.MeshPhysicalMaterial;
-  readonly stencil: Text3D;
-  readonly plate: Text3D;
   readonly crack: THREE.Mesh;
   private crackMat: THREE.MeshBasicMaterial;
   private crackGeo: THREE.BufferGeometry;
@@ -168,9 +166,6 @@ export class Vault {
         }
       // the red lip along the top of each wall
     }
-    this.stencil = text3d(CHORUS.vault.wall, { font: 'display', size: 0.42, color: GH.cream.clone().multiplyScalar(0.85), letterSpacing: 0.12, anchorX: 'center', anchorY: 'middle' });
-    this.plate = text3d(CHORUS.vault.plate, { font: 'display', size: 0.28, color: GH.red.clone().multiplyScalar(1.2), letterSpacing: 0.3, anchorX: 'center', anchorY: 'middle' });
-    this.group.add(this.stencil, this.plate);
     {
       const steel = new THREE.MeshPhysicalMaterial({ color: 0x2a2c31, roughness: 0.3, metalness: 0.8, clearcoat: 0.5, envMapIntensity: 0.35 });
       const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.1, 64).rotateX(Math.PI / 2), steel);
@@ -254,17 +249,10 @@ export class Vault {
       P.mesh.rotation.set(rx, -(P.wall * Math.PI) / 2 + ry, 0);
       P.mesh.visible = vis;
     }
-    // stencil on the far wall's inner face, the plate on the right wall
     const farY = lift(0);
-    this.stencil.position.set(0, TABLE_Y + farY + WALL_H * 0.86, -this.inner + 0.005);
     this.door.position.set(0, TABLE_Y + farY + WALL_H * 0.4, -this.inner + 0.03);
     this.door.visible = (p.rise[0] ?? 0) > 0.001 && !(p.breach ?? []).some((b) => b.wall === 0 && t > b.t0);
     this.wheel.rotation.z = -(p.lock ?? 0) * Math.PI * 1.5;
-    const farBreached = (p.breach ?? []).some((b) => b.wall === 0 && t > b.t0 + 0.04);
-    this.stencil.visible = (p.rise[0] ?? 0) > 0.05 && !farBreached;
-    this.plate.position.set(this.inner - 0.005, TABLE_Y + lift(1) + WALL_H * 0.5, 0);
-    this.plate.rotation.y = -Math.PI / 2;
-    this.plate.visible = (p.rise[1] ?? 0) > 0.05;
     const c = clamp01(p.crack ?? 0);
     this.crack.visible = c > 0.01 && (p.rise[0] ?? 0) > 0.9;
     this.crack.position.set(-this.inner * 0.98 + (p.crackU ?? 0.55) * 2 * this.inner - 0.4, TABLE_Y + farY + 0.02, -this.inner + 0.01);

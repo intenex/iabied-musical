@@ -2,22 +2,21 @@ import * as THREE from 'three';
 import { text3d, type Text3D, type FontKey } from '../../../kit/text3d.ts';
 import { HUD, mono } from '../../../hud.ts';
 import { seg, easeOutBack, clamp01, lerp } from '../../../kit/anim.ts';
-import type { Cinema } from '../../../cinema.ts';
 import { HUD_TYPE, wrapHud, hudBacking } from './hud-type.ts';
 
 /**
  * VERSE 1 type: cut-paper PLACARDS that slam into the 3D set on a word (a
  * card with a cream border and type on its face, flying in along its normal
- * with overshoot), and the HUD pieces (receipt chips, callouts tracking 3D
- * points, the speech card). Every string comes from copy.ts V1 via the
- * caller. Owner: builder C.
+ * with overshoot), and the HUD pieces (the slate, receipt chips, the
+ * conditions plate). Every string comes from copy.ts V1 via the caller.
+ * Owner: builder C.
  */
 
 const C = (h: number) => new THREE.Color(h);
 
 /**
  * the placards' drop-in (round 3). r2 flew each in over 0.2 s from 2.2-2.5 units out along its normal at 1.25 x size,
- * so a card near the lens (ZERO-DAY, NO KEYHOLE) filled the frame for a frame or two as a bright blur and the picture
+ * so a card near the lens (NO KEYHOLE, and r2's ZERO-DAY plate) filled the frame for a frame or two as a bright blur and the picture
  * flashed (review-c No. 04 item 1). Now each moves over PLACARD_SLAM s from PLACARD_FROM_K of that distance, grows
  * from PLACARD_POP x with a small overshoot and settles, so it fills its spot over four frames instead of appearing
  * at full size in one (round 3: from 0.4 / 1.1 it still arrived as a big card, a +0.12 jump of the 9:16 frame at
@@ -171,108 +170,6 @@ export function chip(
   }
   c.restore();
   return yy - y;
-}
-
-/** a tag attached to a projected 3D point by a leader (label chip + sub line) */
-export function tag(
-  cin: Cinema,
-  p: THREE.Vector3,
-  dx: number,
-  dy: number,
-  label: string,
-  sub: string,
-  a: number,
-  o: { color?: string; k?: number; ring?: number } = {},
-) {
-  if (a <= 0.01) return;
-  const q = cin.project(p);
-  if (!q.visible) return;
-  const c = cin.hud;
-  const k = o.k ?? 1;
-  const col = o.color ?? HUD.bone;
-  const lx = clampX(cin, q.x + dx, 64 + 10, cin.W - 64 - 10);
-  const ly = Math.min(Math.max(q.y + dy, 120), cin.H - 260);
-  c.save();
-  c.globalAlpha = a;
-  c.strokeStyle = col;
-  c.lineWidth = 1.4 * k;
-  const r = (o.ring ?? 16) * k;
-  c.beginPath();
-  c.arc(q.x, q.y, r, 0, Math.PI * 2);
-  c.stroke();
-  const ex = q.x + Math.sign(lx - q.x || 1) * r * 0.7;
-  const ey = q.y + Math.sign(ly - q.y || 1) * r * 0.7;
-  c.beginPath();
-  c.moveTo(ex, ey);
-  c.lineTo(lx, ly);
-  c.stroke();
-  mono(c, Math.round(15 * k), 600);
-  const tw = c.measureText(label).width;
-  const pd = 9 * k;
-  const left = lx >= q.x;
-  // keep the whole label inside the 64-unit safe margin (the leader follows it)
-  const bx = left ? Math.min(lx, cin.W - 64 - tw - pd * 2) : Math.max(64, lx - tw - pd * 2);
-  c.fillStyle = col;
-  c.fillRect(bx, ly - 13 * k, tw + pd * 2, 23 * k);
-  c.fillStyle = '#05070b';
-  c.fillText(label, bx + pd, ly + 4.5 * k);
-  if (sub) {
-    mono(c, Math.round(12 * k), 400);
-    c.fillStyle = 'rgba(236,230,216,0.85)';
-    const sw = c.measureText(sub).width;
-    c.fillText(sub, left ? bx : bx + tw + pd * 2 - sw, ly + 26 * k);
-  }
-  c.restore();
-}
-
-function clampX(cin: Cinema, x: number, a: number, b: number) {
-  void cin;
-  return Math.min(Math.max(x, a), b);
-}
-
-/** a cut-paper speech card ("CAN'T BE DONE.") with a tail to (tx, ty) */
-export function speech(c: CanvasRenderingContext2D, x: number, y: number, tx: number, ty: number, text: string, a: number, pop: number, k = 1) {
-  if (a <= 0.01) return;
-  c.save();
-  c.globalAlpha = a;
-  const s = Math.max(0.01, easeOutBack(clamp01(pop), 2.2)) * k;
-  c.font = `800 ${Math.round(34 * s)}px "Big Shoulders Display"`;
-  const tw = c.measureText(text).width;
-  const w = tw + 34 * s;
-  const h = 54 * s;
-  // shadow (cut paper sits a little off the page)
-  c.fillStyle = 'rgba(0,0,0,0.45)';
-  roundRect(c, x - w / 2 + 6 * s, y - h / 2 + 6 * s, w, h, 6 * s);
-  c.fill();
-  c.fillStyle = '#EFE4CC';
-  roundRect(c, x - w / 2, y - h / 2, w, h, 6 * s);
-  c.fill();
-  // tail
-  c.beginPath();
-  c.moveTo(x - 12 * s, y + h / 2 - 2);
-  c.lineTo(lerp(x, tx, 0.85), lerp(y + h / 2, ty, 0.85));
-  c.lineTo(x + 10 * s, y + h / 2 - 2);
-  c.closePath();
-  c.fill();
-  c.fillStyle = '#0C0C0E';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(text, x, y + 2 * s);
-  c.restore();
-}
-
-function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.lineTo(x + w - r, y);
-  c.quadraticCurveTo(x + w, y, x + w, y + r);
-  c.lineTo(x + w, y + h - r);
-  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  c.lineTo(x + r, y + h);
-  c.quadraticCurveTo(x, y + h, x, y + h - r);
-  c.lineTo(x, y + r);
-  c.quadraticCurveTo(x, y, x + r, y);
-  c.closePath();
 }
 
 /**

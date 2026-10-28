@@ -26,8 +26,6 @@ export const LAB = {
   gap: 1.25,
   /** the lit nameplate over the gap (centre height, size) */
   nameplate: { y: 2.42, w: 2.9, h: 0.58 },
-  /** the ADMIN plate across the gap (centre height, size) */
-  admin: { y: 1.38, w: 1.75, h: 0.7 },
   board: new THREE.Vector3(0, 2.05, -5.92),
   boardW: 3.4,
   boardH: 2.1,
@@ -63,12 +61,9 @@ export interface LabSet {
   note: Cut;
   pin: Cut;
   wiped: Cut;
-  rebuilt: Cut;
   wall: Cut;
   /** THE LAB THAT MADE THEM, lit, over the gap in the rack row */
   nameplate: Cut;
-  /** the big red ADMIN plate (slams on "machines") */
-  admin: Cut;
 }
 
 function corkArt() {
@@ -263,27 +258,6 @@ function nameplateArt() {
   return { map: art(W, H, (c) => draw(c, false)), emit: art(W, H, (c) => draw(c, true)) };
 }
 
-/** the ADMIN plate: red, cream type, the sub line under it */
-function adminArt() {
-  return art(1000, 400, (c, w, h) => {
-    c.fillStyle = PAL.red;
-    cutPath(c, [[0, 14], [w - 18, 0], [w, h - 16], [12, h]], 3, 909);
-    c.fill();
-    c.strokeStyle = PAL.cream;
-    c.lineWidth = 9;
-    c.strokeRect(30, 28, w - 60, h - 56);
-    c.fillStyle = PAL.cream;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    const s1 = fitText(c, V2.lab.admin.label, FAM.display, 900, w * 0.7, 230, 0.12);
-    setFont(c, FAM.display, 900, s1, 0.12);
-    c.fillText(V2.lab.admin.label, w / 2, h * 0.42);
-    const s2 = fitText(c, V2.lab.admin.sub, FAM.sans, 800, w * 0.84, 54, -0.01);
-    setFont(c, FAM.sans, 800, s2, -0.01);
-    c.fillText(V2.lab.admin.sub, w / 2, h * 0.8);
-  });
-}
-
 function wallArt() {
   return art(2048, 768, (c, w, h) => {
     c.fillStyle = '#0d1d1e';
@@ -441,17 +415,12 @@ export function buildLab(U: RigU, portrait = false): LabSet {
     r.emitGain.value = 1.6;
     racks.push(r);
   }
-  // the lab's nameplate over the gap (matching the map's THE LAB THAT MADE THEM), and the ADMIN plate
-  // that slams across the gap on "machines"; both only in the racks shot (the camera is behind them after)
+  // the lab's nameplate over the gap (matching the map's THE LAB THAT MADE THEM); only in the racks shot (the
+  // camera is behind it after)
   const np = nameplateArt();
   const nameplate = add(new Cut(U, { w: LAB.nameplate.w, h: LAB.nameplate.h, map: np.map, emit: np.emit, cast: false }));
   nameplate.at(0, LAB.nameplate.y, LAB.rackZ + 0.55);
   nameplate.u.uEmitGain.value = 1.5;
-  const aa = adminArt();
-  const admin = add(new Cut(U, { w: LAB.admin.w, h: LAB.admin.h, map: aa, emit: aa, cast: false }));
-  admin.u.uTint.value.setScalar(0.12);
-  admin.u.uEmitGain.value = 0.9;
-  admin.mesh.visible = false;
   // the ledge under the board
   add(new PBox(U, { w: 3.9, h: 0.06, d: 0.42, maps: art(64, 64, (c) => ((c.fillStyle = '#3a2412'), c.fillRect(0, 0, 64, 64))) })).at(LAB.board.x, LAB.ledgeY - 0.06, LAB.ledgeZ - 0.16);
   // the two boards
@@ -475,16 +444,11 @@ export function buildLab(U: RigU, portrait = false): LabSet {
   // the single note and its pin
   const note = add(new Cut(U, { w: LAB.noteW, h: LAB.noteH, map: singleNoteArt(), anchor: 'top', seg: [4, 6] }));
   const pin = add(new Cut(U, { w: 0.07, h: 0.07, map: art(64, 64, (c) => { c.fillStyle = '#C42A18'; c.beginPath(); c.arc(32, 32, 30, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(24, 24, 8, 0, Math.PI * 2); c.fill(); }) }));
-  // stamps
-  // stamps are title cards: self-lit (their own art as emission), barely touched by the room's light
+  // the WIPED stamp is a title card: self-lit (its own art as emission), barely touched by the room's light
   const wa = stampArt([V2.board.wiped], PAL.red, PAL.cream);
   const wiped = add(new Cut(U, { w: 3.0, h: 0.98, map: wa, emit: wa, cast: false }));
-  const ra = stampArt(V2.board.rebuilt, PAL.cream, PAL.red);
-  const rebuilt = add(new Cut(U, { w: 3.0, h: 0.98, map: ra, emit: ra, cast: false }));
-  for (const st of [wiped, rebuilt]) {
-    st.u.uTint.value.setScalar(0.1);
-    st.u.uEmitGain.value = 0.85;
-    st.mesh.visible = false;
-  }
-  return { group, racks, boardA, boardB, lamp, arm, armCut, note, pin, wiped, rebuilt, wall, nameplate, admin };
+  wiped.u.uTint.value.setScalar(0.1);
+  wiped.u.uEmitGain.value = 0.85;
+  wiped.mesh.visible = false;
+  return { group, racks, boardA, boardB, lamp, arm, armCut, note, pin, wiped, wall, nameplate };
 }

@@ -74,11 +74,11 @@ export const ARM = { shoulder: V3(0.25, MACHINE.h + 0.2, MACHINE.colZ + 0.02), l
 
 export interface DialText {
   want: { title: string; zero: string; max: string };
-  companies: { title: string; a: string; b: string };
+  companies: { title: string };
 }
 export const DIAL_TEXT: DialText = {
   want: { title: 'WANTING', zero: '0', max: '10' },
-  companies: { title: 'COMPANIES', a: 'A', b: 'B' },
+  companies: { title: 'COMPANIES' },
 };
 
 export interface MachinePose {
@@ -214,10 +214,6 @@ function dialFace(kind: 'want' | 'companies', tx: DialText) {
     };
     bldg(-108, 0);
     bldg(108, 1);
-    // the labels sit well inside the bezel (it covers the face's outer ~8%), each fitted to its building's width
-    c.font = '700 28px "Martian Mono"';
-    c.fillText(tx.companies.a, -100, 130, 130);
-    c.fillText(tx.companies.b, 100, 130, 130);
   }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;

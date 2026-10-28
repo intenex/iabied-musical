@@ -34,7 +34,6 @@ export interface ClockSet {
   minute: THREE.Group;
   second: THREE.Group;
   keys: THREE.Group;
-  tag: Cut;
   stamp: Cut;
   racks: PBox[];
   digits: Cut[];
@@ -84,10 +83,6 @@ function faceArt() {
       const a = (i / 12) * Math.PI * 2;
       c.fillText(String(i), cx + Math.sin(a) * R * 0.72, cy - Math.cos(a) * R * 0.72 + 6);
     }
-    // a red maker's band
-    c.fillStyle = PAL.red;
-    setFont(c, FAM.mono, 500, 26, 0.2);
-    c.fillText(V2.clock.face, cx, cy + R * 0.36);
   });
 }
 
@@ -154,29 +149,6 @@ function keyArt(seed: number) {
     for (let i = 0; i < bits; i++) c.fillRect(w / 2 + 6, h - 70 - i * 26, 34 + rnd(seed + i) * 20, 18);
     c.fillStyle = 'rgba(80,50,5,0.45)';
     c.fillRect(w / 2 - 11, 90, 6, h - 150);
-  });
-}
-
-function tagArt() {
-  return art(420, 260, (c, w, h) => {
-    c.fillStyle = PAL.cream;
-    cutPath(c, [[40, 0], [w, 0], [w, h], [40, h], [0, h / 2]], 1, 91);
-    c.fill();
-    c.globalCompositeOperation = 'destination-out';
-    c.beginPath();
-    c.arc(44, h / 2, 14, 0, Math.PI * 2);
-    c.fill();
-    c.globalCompositeOperation = 'source-over';
-    c.fillStyle = PAL.ink;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    const s1 = fitText(c, V2.clock.keys.tag, FAM.display, 900, w * 0.7, 70, 0.08);
-    setFont(c, FAM.display, 900, s1, 0.08);
-    c.fillText(V2.clock.keys.tag, w * 0.56, h * 0.36);
-    c.fillStyle = PAL.red;
-    const s2 = fitText(c, V2.clock.keys.sub, FAM.display, 900, w * 0.6, 92, 0.16);
-    setFont(c, FAM.display, 900, s2, 0.16);
-    c.fillText(V2.clock.keys.sub, w * 0.56, h * 0.7);
   });
 }
 
@@ -294,7 +266,7 @@ export function buildClock(U: RigU, portrait = false): ClockSet {
   // the desk in the foreground
   add(new PBox(U, { w: 7.5, h: 0.12, d: 1.9, maps: deskArt() })).at(0, CLK.deskY - 0.12, CLK.deskZ);
   add(new Cut(U, { w: 7.5, h: CLK.deskY - 0.12, map: art(64, 64, (c) => ((c.fillStyle = '#24160c'), c.fillRect(0, 0, 64, 64))), anchor: 'bottom' })).at(0, 0, CLK.deskZ + 0.9);
-  // the keys: a black ring, five brass keys, a paper tag (pivot at the ring's top)
+  // the keys: a black ring, five brass keys (pivot at the ring's top)
   const keys = new THREE.Group();
   group.add(keys);
   add(new Cut(U, { w: 0.62, h: 0.62, map: art(256, 256, (c, w) => { c.strokeStyle = PAL.ink; c.lineWidth = 34; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 22, 0, Math.PI * 2); c.stroke(); c.strokeStyle = PAL.mustard; c.lineWidth = 20; c.stroke(); c.strokeStyle = 'rgba(255,240,200,0.7)'; c.lineWidth = 4; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 26, 3.6, 5.2); c.stroke(); }) }), keys).at(0, -0.31, 0);
@@ -303,8 +275,6 @@ export function buildClock(U: RigU, portrait = false): ClockSet {
     const a = (i - 2) * 0.32;
     k.at(Math.sin(a) * 0.22, -0.55 - Math.cos(a) * 0.08, 0.01 + i * 0.004, 0, 0, a * 0.8);
   }
-  const tag = add(new Cut(U, { w: 0.78, h: 0.48, map: tagArt(), anchor: 'left' }), keys);
-  tag.at(0.24, -0.62, 0.03, 0, 0, -0.35);
   // a giant ring of keys (Saul Bass scale)
   keys.scale.setScalar(1.45);
   // the stamp
@@ -314,5 +284,5 @@ export function buildClock(U: RigU, portrait = false): ClockSet {
   stamp.u.uTint.value.setScalar(0.12);
   stamp.u.uEmitGain.value = 0.85;
   stamp.mesh.visible = false;
-  return { group, hour, minute, second, keys, tag, stamp, racks, digits, digitTex };
+  return { group, hour, minute, second, keys, stamp, racks, digits, digitTex };
 }

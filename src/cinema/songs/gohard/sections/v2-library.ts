@@ -607,9 +607,6 @@ export function buildFacade(U: RigU): Facade {
   return { group, frieze, banner, book, bookRoom, lamps, wall, side, ground };
 }
 
-/** the hero window's world position (for HUD) */
-export const bookWorld = () => FAC.bookWin.clone().add(new THREE.Vector3(0, -0.25, 0.4));
-
 // ---------------------------------------------------------------- the loading door, in cutaway
 /**
  * BACK local space: a side-on section through the library's back wall
@@ -691,7 +688,7 @@ function brickArt(col: string, mortar: string, w = 1024, h = 512) {
   });
 }
 
-function crateFaceArt(front: boolean) {
+function crateFaceArt() {
   return art(512, 420, (c, w, h) => {
     // gaps between slats are half-opaque (they drop out when x-rayed)
     c.fillStyle = 'rgba(70,40,18,0.72)';
@@ -722,16 +719,6 @@ function crateFaceArt(front: boolean) {
       c.arc(x, y, 5, 0, Math.PI * 2);
       c.fill();
     }
-    if (front) {
-      c.fillStyle = 'rgba(25,20,16,0.92)';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      const s = fitText(c, V2.back.crate, FAM.display, 900, w * 0.8, 150, 0.12);
-      setFont(c, FAM.display, 900, s, 0.12);
-      c.fillText(V2.back.crate, w / 2, h * 0.42);
-      setFont(c, FAM.mono, 500, 22, 0.06);
-      c.fillText(V2.back.crateSub, w / 2, h * 0.74);
-    }
   });
 }
 
@@ -743,17 +730,6 @@ function machineArt() {
     c.fillRect(20, 20, w - 40, h - 40);
     c.fillStyle = PAL.mustard;
     c.fillRect(34, 34, w - 68, h - 68);
-    // label plate
-    c.fillStyle = PAL.ink;
-    c.fillRect(54, 70, w - 108, 140);
-    c.fillStyle = PAL.cream;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    const words = V2.back.machine.split(' ');
-    setFont(c, FAM.display, 900, 60, 0.08);
-    c.fillText(words[0], w / 2, 112);
-    setFont(c, FAM.display, 700, 42, 0.16);
-    c.fillText(words.slice(1).join(' '), w / 2, 170);
     // dials
     for (const [x, y, r] of [
       [150, 330, 70],
@@ -1075,8 +1051,8 @@ export function buildBack(U: RigU, portrait = false): Back {
   const crateRoot = new THREE.Group();
   group.add(crateRoot);
   const C = BACK.crate;
-  const side = crateFaceArt(false);
-  const crate = new PBox(U, { w: C.w, h: C.h, d: C.d, maps: [side, side, art(64, 64, (c) => ((c.fillStyle = '#4a2c14'), c.fillRect(0, 0, 64, 64))), side, crateFaceArt(true), side] });
+  const side = crateFaceArt();
+  const crate = new PBox(U, { w: C.w, h: C.h, d: C.d, maps: [side, side, art(64, 64, (c) => ((c.fillStyle = '#4a2c14'), c.fillRect(0, 0, 64, 64))), side, side, side] });
   for (const m of crate.mats) m.side = THREE.DoubleSide;
   crateRoot.add(crate.mesh);
   const lid = new THREE.Group();

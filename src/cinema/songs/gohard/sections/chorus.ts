@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { kick, swell } from './stage-anim.ts';
-import { ChessArrow, ChessGame, ChessLights, ChessTag, GH, SpotBeam, applyEnv, chessReady, sq, type Move, type PiecePose } from '../../../heroes/gh-chess.ts';
+import { ChessArrow, ChessGame, ChessLights, GH, SpotBeam, applyEnv, chessReady, sq, type Move, type PiecePose } from '../../../heroes/gh-chess.ts';
 import { DictCard, dictionaryReady, flipMotion, stampMotion } from '../../../heroes/gh-dictionary.ts';
 import { timesFor, type CT } from './ch-times.ts';
 import { SlamType, type SlamLayout, type SlamTimes } from './ch-slam.ts';
@@ -143,7 +143,6 @@ interface World {
   laser: Laser;
   /** cold outside light pouring in through the hole the agents make (ch2, ch3) */
   breachBeam: SpotBeam;
-  tags: ChessTag[];
 }
 let worldP: Promise<World> | null = null;
 let world: World | null = null;
@@ -166,13 +165,12 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const trapA = new ChessArrow(GH.blue.clone(), { width: 0.1, glow: 1.6 });
   const trapB = new ChessArrow(GH.blue.clone(), { width: 0.1, glow: 1.6 });
   const gapArrow = new ChessArrow(GH.teal.clone(), { width: 0.12, glow: 1.2 });
-  const tags = CHORUS.tags.map((s) => new ChessTag(s, { size: 0.19 }));
   const laser = new Laser();
   const breachBeam = new SpotBeam();
   card.block.scale.setScalar(CARD_SCALE);
-  root.add(stage.group, lights.group, beam.mesh, card.group, card.block, placard.group, plates.group, slam.group, vault.group, threat.group, trapA.group, trapB.group, gapArrow.group, laser.group, breachBeam.mesh, ...tags.map((t) => t.group));
+  root.add(stage.group, lights.group, beam.mesh, card.group, card.block, placard.group, plates.group, slam.group, vault.group, threat.group, trapA.group, trapB.group, gapArrow.group, laser.group, breachBeam.mesh);
   applyEnv(root, ctx.cin.envMap);
-  return { root, stage, lights, beam, card, placard, plates, slam, vault, threat, trapA, trapB, gapArrow, laser, breachBeam, tags };
+  return { root, stage, lights, beam, card, placard, plates, slam, vault, threat, trapA, trapB, gapArrow, laser, breachBeam };
 }
 
 function buildState(ctx: SectionCtx): State {
@@ -594,24 +592,7 @@ const section: CinemaSection = {
     if (t > T.game) board.mark('g8', red, 2.4 * hit(t, T.game + TOPPLE_AFTER_GAME, 0.5) + 0.35 * seg(t, T.game, T.game + 0.5));
     board.set({ dim: sp.shot === 'slam' ? 0.35 : 0 });
 
-    // ---- tags: one per move, popping above the piece that made it
-    const tagAt = [
-      { sq: 'h4', t: T.queen, h: 1.03 },
-      { sq: 'g5', t: T.trap, h: 0.93 },
-      { sq: 'd7', t: T.gap, h: 0.77 },
-      { sq: 'h7', t: T.game, h: 1.03 },
-    ];
     const cam = camFor(ctx, S, sp, t);
-    W.tags.forEach((tag, i) => {
-      const a = tagAt[i];
-      const next = tagAt[i + 1]?.t ?? T.l3end + 0.25;
-      // each tag pops as its move lands and gives way to the next one (the sung line already carries the words)
-      const show = sp.shot === 'moves' ? seg(t, a.t - 0.02, a.t + 0.16) * (1 - seg(t, next + 0.05, next + 0.25)) : 0;
-      const p = sq(a.sq);
-      p.y += a.h + 0.42;
-      const yaw = Math.atan2(cam.pos.x - p.x, cam.pos.z - p.z);
-      tag.set({ pos: p, yaw, tilt: -0.3, show, glow: 2 * hit(t, a.t, 0.2), scale: P ? 1.35 : 1.1 });
-    });
 
     // ---- the dictionary card and the placard (CARD shot; ch3 also SAME and VAULT)
     const cs = cardSet(P);
@@ -867,21 +848,10 @@ const section: CinemaSection = {
     if (sp.shot === 'open') {
       const a = seg(t, T.call1 + 0.2, T.call1 + 0.4) * (1 - seg(t, sp.t1 - 0.15, sp.t1));
       const q = cin.project(S.game.piece('d4').anchor('head'));
-      const b = cin.project(S.game.piece('a7').anchor('head'));
       const k = Math.max(P ? 1.5 : 1.35, CALLOUT_MIN_K);
-      // labels go toward the frame's middle, so they never leave it
+      // the label goes toward the frame's middle, so it never leaves it
       const side = (x: number, d: number) => (x > cin.W * 0.62 ? -d : d);
       if (q.visible) noteCallout(c, q.x, q.y, 34, q.x + side(q.x, P ? 120 : 150), q.y - (P ? 180 : 120), CHORUS.threat.queen, CHORUS.threat.queenSub, a, HUD.red, k);
-      if (b.visible) callout(c, b.x, b.y, 22, b.x + side(b.x, P ? 90 : 110), b.y - (P ? 110 : 90), CHORUS.threat.attacker, '', a * 0.85, HUD.red, k * 0.85);
-    }
-    if (T.v === 0 && sp.shot === 'vault') {
-      // the hairline crack in the test's wall (verse 1 is next: they find it)
-      const a = seg(t, T.hard6 + 0.25, T.hard6 + 0.45);
-      const w = world.vault.crack;
-      if (w.visible && a > 0) {
-        const q = cin.project(w.localToWorld(new THREE.Vector3(0.4, 1.4, 0)));
-        if (q.visible) callout(c, q.x, q.y, 26, q.x + (q.x > cin.W * 0.6 ? -150 : 150), q.y + (P ? 160 : 110), CHORUS.crack, '', a, HUD.bone, Math.max(P ? 1.9 : 1.7, CALLOUT_MIN_K));
-      }
     }
     if (T.v === 2 && sp.shot === 'vault') {
       // the chess rule, tagged on the new queen
