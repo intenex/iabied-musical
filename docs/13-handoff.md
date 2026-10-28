@@ -2,6 +2,26 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
+## Newest (2026-10-29): the whole site rebuilt, trailer r4, hero r4, other languages, a film label clean-up
+
+**The user, 2026-10-29: make executive decisions, never stop to wait, deploy the latest of everything (rollback is the net).** See memory `executive-decisions-deploy`.
+
+- **Site:** every page is rebuilt on the homepage's night kit and merged on main.
+  - The song page ("programme note": poster stage, idea, analogy, live libretto with footnotes, doubts, guide, evidence).
+  - The Argument (Doubt and Map merged), What Now (dawn, five actions), and Songs (filter by The Argument's steps).
+  - Backstage, the former Observatory at /explore/: re-skinned, plain words, every exhibit names its song.
+  - The shared brief for builders is docs/site-builders.md; each package has its note in docs/progress/.
+  - WP-H hardening (real paths, per-song share cards, dead code) is on branch site-hardening.
+- **Trailer:** r3 is live on films `trailer/r3`. r4 is built from the user's ten notes plus a director's pass (`tools/trailer/edit4.json`, `--name trailer4`).
+  - Package it with `bash tools/trailer/package_trailer.sh trailer4 r4`, then set `TRAILER_REV`, `TRAILER_LENGTH` and `HERO_REV` in `src/site/home/media.ts`.
+  - The record is in docs/progress/trailer.md.
+- **Hero r4:** a 23-shot night-to-dawn loop from picture-only plates (`?hud=0`), from `tools/trailer/hero.json`.
+- **Other languages:** Japanese and Simplified Chinese read-along for all 19 songs. Clean cuts are on the Pages project `iabied-clean`; a song is live once listed in `CLEAN_LIVE` (`src/i18n/films.ts`). See docs/progress/i18n.md.
+- **Films:** pointless labels are removed from 18 films, and Easy Call's glass shatters and its ice melts evenly (merge 406a5ade).
+  - `tools/mvqa/releaseall.sh 406a5ade 3` is releasing all 19; its log is out/release/mv/406a5ade/release.log.
+  - Round 2's folders were archived to Dropbox `out/films-archive` (list in out/release/mv/b474a583/archived-round2.tsv).
+  - Then re-render the clean cuts from the same commit.
+
 ## Newest (2026-10-28): the trailer and the new homepage are live
 
 At the user's request there's now a 1:58 trailer with no characters, cut in code from the 19 films (`tools/trailer/`, edit map in its README). There's also a new homepage built around it: `src/site/home/`, one night from the trailer to dawn. Both were released on 2026-10-28; the media are on the films site under `trailer/r1`. The state, the release record and the next steps are in [progress/trailer.md](progress/trailer.md).
