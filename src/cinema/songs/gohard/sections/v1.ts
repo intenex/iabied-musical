@@ -34,7 +34,7 @@ import { SHARED, V1 } from '../copy.ts';
  *   F  53.74–56.56  a normal program (an ordinary cream pawn) bumps the
  *                   blank safe, shakes its head, tips over               "Normal program hits that wall, says 'can't be done,' gives in"
  *   G  56.56–59.50  all 1,200 turn to the pipe at once, lean in; the
- *                   hairline crack glows                                 "Not these. They studied that pipe, found a crack no human knew"
+ *                   hairline crack glows: ZERO-DAY                       "Not these. They studied that pipe, found a crack no human knew"
  *   H  59.50–62.04  they pour through the crack as light and out over the
  *                   globe of the internet                                "Squeezed out to the open web. Now watch what they do"
  * Words: copy.ts V1. Word times: v1-time.ts. Edit map: ../EDIT.md (Verse 1).
@@ -64,8 +64,9 @@ const COUNTER_GAP = 0.4;
 const COUNTER_LINE_GAP = 0.16;
 const COUNTER_PAD = 0.45;
 const COUNTER_PAD_Y = 0.22;
-/** placard lead (s before its word) */
+/** placard leads (s before their word) */
 const EXAM_LEAD = 0.02;
+const ZERO_LEAD = 0.14;
 /** the pour: rush speed to the crack (units/s), time out to the globe */
 const POUR_V = 16;
 const POUR_OUT = 0.7;
@@ -136,6 +137,7 @@ interface World {
   exam: Placard;
   counter: Placard;
   counterDigits: Text3D;
+  zero: Placard;
   noWay: Placard;
   pedestal: THREE.Mesh;
   pour: { routes: THREE.CatmullRomCurve3[]; rank: Int16Array; dist: Float32Array };
@@ -698,6 +700,17 @@ const section: CinemaSection = {
     counter.group.position.set(0, 11.0, vault.D.halfZ + vault.D.wallT + 0.06);
     set.add(counter.group);
     await fitCounter(counter, 7.6, 2.0);
+    const zero = new Placard(
+      [
+        { text: V1.zeroDay.big, size: 1.0, y: 0.22, color: CREAM, letterSpacing: 0.1 },
+        { text: V1.zeroDay.sub, font: 'monoMed', size: 0.2, y: -0.56, color: CREAM, letterSpacing: 0.05 },
+      ],
+      { w: 4.6, h: 1.8, color: RED, border: CREAM, borderW: 0.12 },
+    );
+    if (ctx.cin.portrait) zero.group.position.set(vault.D.halfX - 0.16, 6.6, -3.1);
+    else zero.group.position.set(vault.D.halfX - 0.16, 4.8, -1.25);
+    zero.group.rotation.set(0, -Math.PI / 2, 0.05);
+    set.add(zero.group);
     const store = new Placard([{ text: V1.store, size: 0.62, y: 0, color: CREAM, letterSpacing: 0.14 }], { w: 2.7, h: 1.0, color: RED, border: CREAM, borderW: 0.08 });
     store.group.position.copy(vault.A.kiosk).add(V3(0, 2.75, 0));
     store.group.rotation.set(-Math.PI / 2 + 0.55, -Math.PI / 2, 0, 'YXZ');
@@ -749,7 +762,7 @@ const section: CinemaSection = {
     // env light under control (docs/07-cinema.md)
     applyEnv(set, ctx.cin.envMap, 0.08);
     applyEnv(lab.group, ctx.cin.envMap, 0.08);
-    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], noWay, pedestal, pour: { routes, rank, dist }, sweep, set, atmo };
+    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], zero, noWay, pedestal, pour: { routes, rank, dist }, sweep, set, atmo };
   },
 
   prepare(_ctx, t) {
@@ -810,6 +823,7 @@ const section: CinemaSection = {
     // shot F: the next safe along would be a dark blur at the right edge of the profile
     W.vault.safes.children[BLANK + 1].visible = s !== 'F';
     W.counter.group.visible = s === 'B';
+    W.zero.set(t, T.human - ZERO_LEAD, { from: 2.2, spin: -0.18 });
     light(s, sub);
     camera(ctx, s, t, sub.frameT);
     if (s === 'F') {

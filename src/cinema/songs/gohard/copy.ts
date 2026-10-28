@@ -80,6 +80,8 @@ export const V1 = {
     lines: ['some tasks really were impossible', 'safeguards were deliberately switched off for this test'],
     src: 'src: OpenAI & Hugging Face statement, Jul 2026 · METR investigation, Aug 2026',
   },
+  /** shot G · the crack's plate (SETUP), on "human" · src: brief ("exploited a zero-day in it to get open internet access") */
+  zeroDay: { big: 'ZERO-DAY', sub: 'A FLAW NOBODY KNEW EXISTED' },
 };
 // ===== end V1 (builder C)
 
