@@ -98,12 +98,11 @@ function brainSDF(x: number, y: number, z: number) {
 export class Vault {
   /** the racks and their label (scale this to the board) */
   readonly group = new THREE.Group();
-  /** the brain on its plinth and its label (life size) */
+  /** the brain on its plinth (life size) */
   readonly brainGroup = new THREE.Group();
   readonly racks: THREE.InstancedMesh;
   readonly brain: THREE.Mesh;
   readonly plinth: THREE.Mesh;
-  readonly labelBrain: Text3D;
   readonly labelVault: Text3D;
   readonly U = { uTime: { value: 0 }, uGlow: { value: 1 }, uFogD: { value: 0.18 }, uCher: { value: new THREE.Color(0.22, 0.46, 1.4) }, uHot: { value: new THREE.Color(0.85, 0.93, 1.25) } };
   readonly cols = 40;
@@ -132,9 +131,7 @@ export class Vault {
     this.brain = new THREE.Mesh(bg, new THREE.MeshPhysicalMaterial({ color: 0xc8b8a0, roughness: 0.55, sheen: 0.3, sheenColor: new THREE.Color(0.8, 0.62, 0.55), clearcoat: 0.2 }));
     this.plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.14, 48), new THREE.MeshPhysicalMaterial({ color: 0x07080b, roughness: 0.25, clearcoat: 1 }));
     this.brainGroup.add(this.brain, this.plinth);
-    this.labelBrain = text3d(BRIDGE.memory.brain, { font: 'monoMed', size: 0.018, color: new THREE.Color(0.92, 0.88, 0.8), intensity: 1.0, letterSpacing: 0.12 });
     this.labelVault = text3d(BRIDGE.memory.vault, { font: 'display', size: 0.2, color: new THREE.Color(0.7, 0.85, 1.5), intensity: 1.8 });
-    this.brainGroup.add(this.labelBrain);
     this.group.add(this.labelVault);
   }
   /** the brain stands at `at` (world, on the surface, life size), facing `yaw`; the racks group is placed by the caller */
@@ -144,7 +141,6 @@ export class Vault {
     this.plinth.position.set(0, 0.07, 0);
     this.brain.position.set(0, 0.14 + 0.05, 0);
     this.brain.rotation.y = Math.PI / 2 + 0.35;
-    this.labelBrain.position.set(0, 0.29, 0.0);
     this.labelVault.position.set(0, P ? 0.62 : 0.7, -2.4);
     this.labelVault.scale.setScalar(P ? 0.62 : 1);
   }
@@ -153,7 +149,6 @@ export class Vault {
     this.U.uGlow.value = on;
     this.group.visible = this.brainGroup.visible = on > 0.001;
     this.labelVault.fillOpacity = smooth(seg(t - t0, 0.35, 0.65));
-    this.labelBrain.fillOpacity = smooth(seg(t - t0, -0.2, 0.1));
   }
 }
 

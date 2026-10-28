@@ -9,11 +9,10 @@ import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPoseDigits, nudgePose, 
 import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
 import { knock, minJerk, move, reach, stagger } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handForPoint, planeBox, type Box } from '../../../kit/contact.ts';
-import { HERALDRY } from '../../../heroes/pieces.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { buildCast, poseCast, spotOf, candleClear, frameSpan, treeFrame, GODS6, type Cast } from './v1-stage.ts';
 import { TruckGhost, Lens } from './v1-props.ts';
-import { tally, chip, ringCallout, checklist, footnote, type TallyRow } from './v1-hud.ts';
+import { chip, ringCallout, footnote } from './v1-hud.ts';
 import { V1 } from '../copy.ts';
 
 /**
@@ -37,8 +36,7 @@ import { V1 } from '../copy.ts';
  *      BILLION YEARS.
  *   E  "Then they look at my apes: no armor, no fangs, no stings": from the
  *      ape's square, every mask turns to look down at us; then the gods' brass
- *      lens swings over the tiny ape and the checklist strikes ARMOR ✗ FANGS ✗
- *      STING ✗ on the words.
+ *      lens swings over the tiny ape.
  *   F  "Skinny little primates, don't got any of the things": the inventory
  *      card (C's ObjectionCard) slides in beside the ape; SIZE SMALL, CLAWS 0,
  *      SHELL 0, POISON 0 land on "little", "got", "any", "things".
@@ -47,10 +45,9 @@ import { V1 } from '../copy.ts';
  *   H  "…and they die" / "I said 'For now.' The trick's the brain behind
  *      their eyes.": the ape piece sags; the ape-god's gold-ringed hand (C's)
  *      taps its head on "now"; on "brain" the brain lights up inside as
- *      engraved wiring: THE BRAIN.
+ *      engraved wiring.
  *
- * The tally (top left) adds each god's built-in weapon as it is sung; the
- * ape's row lands on "apes": NONE. Words: copy.ts (V1). Edit map: ../EDIT.md.
+ * Words: copy.ts (V1). Edit map: ../EDIT.md.
  * Word times: v1-time.ts. Staging (where pieces stand): v1-stage.ts.
  */
 
@@ -558,33 +555,6 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const s = shotAt(t);
     frameMarks(cin.hud, cin.W, cin.H, 0.55);
-    // the tally of players and their built-in weapons
-    const rows: TallyRow[] = (['tiger', 'redwood', 'scorpion', 'whale', 'bacteria', 'smallpox'] as GodId[]).map((g) => {
-      const at = { tiger: T.claws, redwood: T.height, scorpion: T.poison, whale: T.brainW, bacteria: T.winning, smallpox: T.infect }[g];
-      const [name, weapon] = V1.tally.rows[g];
-      const hot = seg(t, at - 0.05, at + 0.1) * (1 - seg(t, at + 1.4, at + 1.8));
-      return { key: g, name, weapon, at, hot };
-    });
-    const [an, aw] = V1.tally.rows.ape;
-    rows.push({ key: 'ape', name: an, weapon: aw, at: T.apes, hot: seg(t, T.apes, T.apes + 0.1) * (1 - seg(t, T.line[6], T.line[6] + 0.4)), none: true });
-    rows.sort((a, b) => a.at - b.at);
-    const tallyA = s === 'E' && t < T.apes - POV_END_LEAD ? 0.6 : 1;
-    tally(cin, t, V1.tally.title, V1.tally.sub, rows, tallyA * seg(t, T.t0 + 0.1, T.t0 + 0.4) * (1 - seg(t, T.t1 - 0.25, T.t1)), 64, P ? 150 : 86);
-    // the weapon, named on the piece as it shows (in its god's colour)
-    const weapon = (g: GodId, at: number, until: number, label: string, dx: number, dy: number, r = 16, where: 'weapon' | 'brain' = 'weapon') => {
-      if (t < at - 0.05 || t > until) return;
-      const p = cin.project(W.cast.pieces[g].anchor(where));
-      // the shot ends on a cut, so the label holds to the last frames
-      const a = seg(t, at - 0.05, at + 0.1) * (1 - seg(t, until - 0.06, until));
-      const col = '#' + HERALDRY[g].color.toString(16).padStart(6, '0');
-      ringCallout(cin, p.x, p.y, r, p.x + dx * (P ? 0.7 : 1), p.y + dy, label, null, a, col, P ? 1.6 : 1.45);
-    };
-    if (s === 'A') {
-      weapon('tiger', T.claws, T.redwood - WHIP_LEAD, V1.tags.tiger, 170, -150);
-      weapon('redwood', T.height + 0.05, T.line[1] - CUT_LEAD, V1.tags.redwood, 190, 40, 20, 'brain');
-    }
-    if (s === 'B') weapon('scorpion', T.poison + 0.05, T.line[2] - CUT_LEAD, V1.tags.scorpion, 180, -140, 14);
-    if (s === 'C') weapon('whale', T.brainW + 0.05, T.pickup - 0.1, V1.tags.whale, 200, -170, 14);
     // shot C: the truck label and the honest correction (held into shot D)
     if ((s === 'C' || s === 'D') && t > T.pickup - 0.1 && t < T.truck + CORRECTION_HOLD) {
       const head = W.cast.pieces.whale.anchor('brain');
@@ -606,30 +576,17 @@ const section: CinemaSection = {
       const ly = P ? cin.H * 0.62 : cin.H * 0.6;
       ringCallout(cin, p.x, p.y, 18, lx, ly, V1.bacteria.since, null, a, '#2FE0C8', P ? 1.5 : 1.35);
     }
-    // shot E: the checklist beside the lens
-    if (s === 'E' && t > T.apes - 0.1) {
-      const x = P ? cin.W * 0.5 - 150 : cin.W * 0.68;
-      const y = P ? cin.H * 0.2 : cin.H * 0.3;
-      checklist(cin, t, x, y, V1.checklist.title, V1.checklist.rows, V1.checklist.mark, T.checks, T.apes, 1, P ? 1.35 : 1.3);
-    }
     // shot G/H: the footnote on smallpox
     if ((s === 'G' || s === 'H') && t < T.forW) {
       const a = 1 - seg(t, T.forW - 0.3, T.forW);
       footnote(cin, t, P ? 64 : cin.W - 64, P ? cin.H * 0.7 : cin.H * 0.74, V1.smallpox.footnote, T.laughing + 0.2, a, P ? 1.45 : 1.6, P ? 'left' : 'right');
-    }
-    // shot H: THE BRAIN
-    if (s === 'H' && t > T.brain - 0.05) {
-      const b = W.cast.pieces.ape.anchor('brain');
-      const p = cin.project(b);
-      const a = seg(t, T.brain, T.brain + 0.15);
-      ringCallout(cin, p.x, p.y, 34, P ? p.x + 60 : p.x + 220, P ? p.y - 260 : p.y - 150, V1.brain.tag, V1.brain.sub, a, HUD.blue, P ? 1.6 : 1.4);
     }
   },
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    // the rap sits low in night serif; the checklist and callouts stay clear of it
+    // the rap sits low in night serif; in E it keeps the narrower left-of-centre look it had beside the (cut) checklist
     if (s === 'E' && t > T.apes) return { theme: 'night', place: P ? 0.86 : 'low', x: P ? 0.5 : 0.4, width: P ? 0.86 : 0.6 };
     return { theme: 'night', place: P ? 0.86 : 'low' };
   },

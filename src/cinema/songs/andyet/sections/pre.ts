@@ -8,9 +8,8 @@ import { getGodTable, attachGodTable, GT, SEAT_ANGLE, type GodTable, type GodId,
 import { cardsReady, ObjectionCard, WaxSeal, Hand, sealMotion, CARDS_LIGHT, GODS, cardBox, dealMotion, type CardFront, type CardBack } from '../../../heroes/cards.ts';
 import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { findLine, wordT } from './v1-time.ts';
-import { buildCast, poseCast, spotOf, candleClear, treeFrame, redwoodTop, GODS6, type Cast } from './v1-stage.ts';
+import { buildCast, poseCast, spotOf, candleClear, treeFrame, GODS6, type Cast } from './v1-stage.ts';
 import { PILE, PILE_ORDER, CARD_SCALE } from './pre-pile.ts';
-import { chip, tally, type TallyRow } from './v1-hud.ts';
 import { PRE } from '../copy.ts';
 
 /**
@@ -285,45 +284,6 @@ const section: CinemaSection = {
     if (!W) return;
     const cin = ctx.cin;
     frameMarks(cin.hud, cin.W, cin.H, 0.55);
-    const s = shotAt(t);
-    // "three hundred feet": a ruler up the redwood
-    if (s === 2 && t > T.slap[2] + REDWOOD_AFTER && t < T.seal[2] - SEAL_BACK) {
-      const rw = spotOf('redwood').pos;
-      const p0 = cin.project(rw.clone().setY(0.06));
-      const p1 = cin.project(redwoodTop(1));
-      const a = seg(t, T.slap[2] + REDWOOD_AFTER, T.slap[2] + REDWOOD_AFTER + 0.2);
-      const x = Math.max(p0.x, p1.x) + 70;
-      const c = cin.hud;
-      c.save();
-      c.globalAlpha = a;
-      c.strokeStyle = '#A8C25A';
-      c.lineWidth = 1.5;
-      const y0 = p0.y;
-      const y1 = lerp(p0.y, p1.y, easeOutExpo(seg(t, T.slap[2] + REDWOOD_AFTER, T.slap[2] + REDWOOD_AFTER + 0.6)));
-      c.beginPath();
-      c.moveTo(x, y0);
-      c.lineTo(x, y1);
-      c.stroke();
-      for (let k = 0; k <= 10; k++) {
-        const yy = lerp(y0, p1.y, k / 10);
-        if ((yy - y1) * (yy - y0) > 0) continue;
-        c.beginPath();
-        c.moveTo(x - (k % 5 ? 6 : 12), yy);
-        c.lineTo(x, yy);
-        c.stroke();
-      }
-      c.restore();
-      chip(cin, x + 14, y1 + 6, PRE.redwood.ruler, null, a, '#A8C25A', cin.portrait ? 1.6 : 1.5);
-    }
-    // the objections so far, top left: each god's row lands with its card and turns SEALED with its seal
-    const rows: TallyRow[] = PILE_ORDER.map((g, i) => ({
-      key: g,
-      name: PRE.hud.gods[g],
-      weapon: t >= T.seal[i] ? PRE.hud.sealed : PRE.hud.objects,
-      at: T.slap[i],
-      hot: seg(t, T.slap[i] - 0.05, T.slap[i] + 0.1) * (1 - seg(t, T.seal[i] + 0.6, T.seal[i] + 1.0)),
-    }));
-    tally(cin, t, PRE.hud.title, PRE.hud.sub, rows, 1, 64, cin.portrait ? 150 : 86);
   },
 
   lyrics(ctx, _t): LyricLook {

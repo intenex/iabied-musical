@@ -13,10 +13,10 @@ import { Speed } from './bridge-speed.ts';
 import { Statues, marbleSkin } from './bridge-statues.ts';
 import { Einsteins } from './bridge-einstein.ts';
 import { Vault, Mold } from './bridge-vault.ts';
-import { Sketch, SIXTH_TIP, FIFTH_TIP } from './bridge-hands.ts';
+import { Sketch, FIFTH_TIP } from './bridge-hands.ts';
 import { drawCalls } from './bridge-calls.ts';
 import { callout, HUD } from '../../../hud.ts';
-import { setText, text3d, type Text3D } from '../../../kit/text3d.ts';
+import { setText } from '../../../kit/text3d.ts';
 import { BRIDGE } from '../copy.ts';
 
 /**
@@ -183,7 +183,6 @@ class Bridge {
   marble: ReturnType<typeof marbleSkin>[] = [];
   marbleHand!: Hand;
   einsteins!: Einsteins;
-  plinthLabel!: Text3D;
   vault!: Vault;
   mold!: Mold;
   sketch!: Sketch;
@@ -240,8 +239,6 @@ class Bridge {
     this.einsteins = new Einsteins(N_EINSTEIN);
     ctx.group.add(this.einsteins.group);
     this.layoutEinsteins();
-    this.plinthLabel = text3d(BRIDGE.einstein.plinth, { font: 'monoMed', size: 0.022, color: new THREE.Color(0.75, 0.86, 1.3), intensity: 1.3, letterSpacing: 0.2 });
-    ctx.group.add(this.plinthLabel);
     // S8: the memory vault on the board, and the plaster cast around the player
     this.vault = new Vault();
     this.vault.group.scale.setScalar(VAULT_SCALE);
@@ -565,13 +562,7 @@ class Bridge {
     const P = ctx.cin.portrait;
     this.idle(t, { headPitch: 0.3, lean: 0.06 });
     this.pieces(t, 0.3);
-    const shown = this.einsteins.update(t, 1);
-    this.hudCount = shown;
-    // the first bust's plinth carries the name
-    const s0 = this.einsteins.spots[0];
-    this.plinthLabel.position.copy(s0.pos).add(V(0, 0.07, 0)).add(V(Math.sin(s0.yaw), 0, Math.cos(s0.yaw)).multiplyScalar(0.085));
-    this.plinthLabel.rotation.y = s0.yaw;
-    this.plinthLabel.visible = t >= s0.t0;
+    this.einsteins.update(t, 1);
     const c0 = this.e7cam(P);
     const a = square2Pos(1.0);
     const dir = square2Pos(6.0).sub(a).setY(0).normalize();
@@ -585,8 +576,6 @@ class Bridge {
     const side = new THREE.Vector3().crossVectors(dir, V(0, 1, 0)).normalize();
     return { pos: a.clone().addScaledVector(dir, -0.58).addScaledVector(side, 0.2).add(V(0, 0.33, 0)), tgt: a.clone().addScaledVector(dir, 0.35).addScaledVector(side, P ? -0.02 : -0.12).add(V(0, 0.25, 0)), fov: P ? 50 : 34, ap: 0.01, focus: 0.62 };
   }
-  hudCount = 0;
-
   // ---------------------------------------------------------------- S8: the vault, then the mold
   s8(ctx: SectionCtx, t: number): Cam {
     const T = this.T;
@@ -707,7 +696,7 @@ class Bridge {
     on(shot === 's2' || shot === 's6', this.apeHand.group);
     on(shot === 's6', this.marbleHand.group, this.statues.group, ...this.humans.map((h) => h.group));
     on(shot === 's3', this.speed.group);
-    on(shot === 's7', this.einsteins.group, this.plinthLabel);
+    on(shot === 's7', this.einsteins.group);
     on(shot === 's8', this.vault.group, this.vault.brainGroup);
     on(shot === 's8b', this.mold.mesh);
     on(shot === 's9', this.sketch.group);
@@ -755,43 +744,13 @@ class Bridge {
     const shot = this.shotAt(t);
     const P = cin.portrait;
     const k = P ? 1.5 : 1.25;
-    if (shot === 's1') {
-      const a = smooth(seg(t, T.up, T.up + 0.3)) * (1 - smooth(seg(t, T.andPiece - 0.25, T.andPiece - CUT_LEAD)));
-      if (a > 0.01) {
-        const h = cin.project(this.lp.head());
-        const B2 = BRIDGE.player;
-        // portrait: the label hangs up and to the left (the frame is narrow); landscape: up and right
-        callout(c, h.x, h.y, 70 * k, h.x + (P ? -120 : 230) * k, h.y - (P ? 150 : 110) * k, B2.label, B2.value, a, HUD.blue, k * (P ? 1.25 : 1.55));
-      }
-    }
-    if (shot === 's8b') {
-      const M = BRIDGE.memory;
-      const a = smooth(seg(t, T.upgrades + 0.1, T.upgrades + 0.35)) * (1 - smooth(seg(t, T.breaks - 0.15, T.breaks)));
-      if (a > 0.01) {
-        const h = cin.project(this.lp.head());
-        callout(c, h.x, h.y, 64 * k, h.x + (P ? -110 : 260) * k, h.y - (P ? 150 : 120) * k, M.edit, M.editValue, a, HUD.blue, k * (P ? 1.15 : 1.3));
-      }
-      const b = smooth(seg(t, T.own - 0.1, T.own + 0.15)) * (1 - smooth(seg(t, T.breaks + 0.05, T.breaks + 0.25)));
-      if (b > 0.01) {
-        const chest = this.lp.group.localToWorld(new THREE.Vector3(0.12, 0.38, 0.12));
-        const m = cin.project(chest);
-        callout(c, m.x, m.y, 40 * k, m.x - (P ? 150 : 260) * k, m.y + 70 * k, M.mold, M.moldValue, b, HUD.bone, k * 1.3);
-      }
-    }
     if (shot === 's7') {
-      // the counter and the caption, top left
+      // the note, top left: the original's genius died with him
       const E = BRIDGE.einstein;
       const a = smooth(seg(t, T.copy + PASTE_LEAD - 0.05, T.copy + PASTE_LEAD + 0.15));
       c.save();
-      c.globalAlpha = a;
       c.textAlign = 'left';
       c.textBaseline = 'alphabetic';
-      c.fillStyle = HUD.blue;
-      c.font = `500 ${Math.round(14 * k)}px "Martian Mono"`;
-      c.fillText(E.caption, 96, P ? 220 : 120);
-      c.fillStyle = HUD.bone;
-      c.font = `500 ${Math.round(30 * k)}px "Martian Mono"`;
-      c.fillText(E.count(this.hudCount), 96, (P ? 220 : 120) + 44 * k);
       c.fillStyle = HUD.dim;
       c.font = `400 ${Math.round(11 * k)}px "Martian Mono"`;
       c.globalAlpha = a * smooth(seg(t, T.never - 0.1, T.never + 0.3));
@@ -800,14 +759,8 @@ class Bridge {
     }
     if (shot === 's9') {
       const H = BRIDGE.hands;
-      const bad = smooth(seg(t, T.six, T.six + 0.25)) * (1 - smooth(seg(t, T.dumb, T.dumb + 0.3)));
       const good = smooth(seg(t, T.dumb + REDRAW_DUR * 0.7, T.dumb + REDRAW_DUR + 0.15));
       const tip = (pt: [number, number]) => cin.project(this.sketch.canvasToWorld(pt[0], pt[1]));
-      const onSheet = !(t > T.laughed - CUT_LEAD && t < T.felt - CUT_LEAD);
-      if (bad > 0.01 && onSheet) {
-        const p = tip(SIXTH_TIP);
-        callout(c, p.x, p.y, 24 * k, p.x + 110 * k, p.y - 80 * k, H.fingers(6), '', bad, HUD.red, k * 1.45);
-      }
       if (good > 0.01) {
         const p = tip(FIFTH_TIP);
         callout(c, p.x, p.y, 24 * k, p.x + 110 * k, p.y - 80 * k, H.fingers(5), '', good, HUD.blue, k * 1.45);

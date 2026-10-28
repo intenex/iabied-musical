@@ -105,8 +105,7 @@ function palm(top: Pt[], wristL: Pt, wristR: Pt, cuff: boolean): Stroke[] {
  * the 2021 hand: SIX digits in all (a thumb, four fingers, and one extra
  * sprouting oddly beside the little finger). Count them before changing this:
  * an earlier version drew a thumb plus six fingers, seven digits
- * (docs/progress/02-and-yet-r2.md, item 8). The last entry is the extra one;
- * SIXTH_TIP below points at it.
+ * (docs/progress/02-and-yet-r2.md, item 8). The last entry is the extra one.
  */
 function badHand(): Stroke[] {
   const S: Stroke[] = [];
@@ -319,11 +318,5 @@ export class Sketch {
   }
 }
 
-/** the sixth digit's tip in canvas px (the bad hand's extra finger: the last entry of badHand's `fingers`) */
-export const SIXTH_TIP: Pt = (() => {
-  const x = 450 + 146 + Math.sin(0.52 - 0.45 * 0.5) * 170 * 0.98;
-  const y = 640 + 16 - Math.cos(0.52 - 0.45 * 0.5) * 170;
-  return [x, y];
-})();
 /** the good hand's little finger tip (the 5th digit) */
 export const FIFTH_TIP: Pt = [455 + 92 + Math.sin(0.2) * 215, 640 + 14 - Math.cos(0.2) * 215];

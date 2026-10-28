@@ -10,8 +10,7 @@ import { BRIDGE } from '../copy.ts';
  * The human pieces freeze into veined marble from the base up (a marble
  * skin drawn over B's pieces, sharing their skeletons: B's files untouched).
  * Over the talking one, a speech bubble gets out one letter at a time while
- * the clock beside it (the AI's clock) spins through a whole hour:
- * 1 WORD / HOUR.
+ * the clock beside it (the AI's clock) spins through a whole hour.
  *
  * Words: copy.ts BRIDGE.statues.
  */
@@ -127,8 +126,6 @@ export class Statues {
   private ghost: Text3D;
   private minute: THREE.Mesh;
   private hourH: THREE.Mesh;
-  private rate: Text3D;
-  private sub: Text3D;
   private sweep: THREE.Mesh;
   private sweepMat: THREE.ShaderMaterial;
   readonly W = 0.42;
@@ -183,14 +180,6 @@ export class Statues {
     this.hourH = hand(R * 0.55, 0.01, new THREE.Color(0.9, 0.92, 1.0));
     const bez = new THREE.Mesh(new THREE.TorusGeometry(R, 0.006, 10, 72), new THREE.MeshPhysicalMaterial({ color: 0x9aa4b4, metalness: 1, roughness: 0.25 }));
     this.clock.add(bez);
-    const lab = text3d(S.clock, { font: 'monoMed', size: 0.016, color: new THREE.Color(0.7, 0.8, 1.0), intensity: 1.0, letterSpacing: 0.12 });
-    lab.position.set(0, R + 0.03, 0);
-    this.clock.add(lab);
-    this.rate = text3d(S.rate, { font: 'display', size: 0.075, color: new THREE.Color(0.75, 0.88, 1.4), intensity: 1.6 });
-    this.rate.position.set(0, -R - 0.06, 0);
-    this.sub = text3d(S.sub, { font: 'monoMed', size: 0.016, color: new THREE.Color(0.7, 0.8, 1.0), intensity: 0.9, letterSpacing: 0.12 });
-    this.sub.position.set(0, -R - 0.115, 0);
-    this.clock.add(this.rate, this.sub);
     this.group.add(this.clock);
   }
 
@@ -210,8 +199,6 @@ export class Statues {
     this.group.visible = on > 0.001;
     this.bubble.scale.setScalar(Math.max(0.001, smooth(on)) * 0.78);
     this.clock.scale.setScalar(Math.max(0.001, smooth(seg(on, 0.2, 1))) * 0.78);
-    this.rate.fillOpacity = smooth(seg(u, 0.05, 0.25));
-    this.sub.fillOpacity = smooth(seg(u, 0.15, 0.35));
     void t;
   }
 }

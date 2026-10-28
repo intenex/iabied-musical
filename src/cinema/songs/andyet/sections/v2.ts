@@ -6,10 +6,9 @@ import { buildWorld, type World } from './v2-world.ts';
 import { buildBalance, type Balance } from './v2-balance.ts';
 import { buildRiver, type River } from './v2-river.ts';
 import { buildTiles, type Tiles } from './v2-tiles.ts';
-import { buildTown, LIGHT_AT, LANE_Z, AIRPORT_AT, type Town } from './v2-town.ts';
+import { buildTown, LIGHT_AT, LANE_Z, type Town } from './v2-town.ts';
 import { buildHand, type HandSet } from './v2-hand.ts';
 import { buildPower, type PowerSet } from './v2-power.ts';
-import { verdict } from '../../../kit/verdict.ts';
 import { SHARED, V2 } from '../copy.ts';
 
 /**
@@ -40,16 +39,15 @@ import { SHARED, V2 } from '../copy.ts';
  *            INTELLIGENCE = … + … printed above
  *  town      "Predict: know the yellow light's about to appear": a toy car rolls at a
  *            brass traffic light; its PREDICTION bubble lights yellow on "yellow" while the
- *            real light is green; the real light turns yellow on "appear":
- *            ✓ SCORED AGAINST REALITY
+ *            real light is green; the real light turns yellow on "appear"
  *  routes    "Steer: find the road to the airport": crane to the map; dozens of routes
  *            (red ink, dead ends ✗) fan out from "road"; one lights blue to AIRPORT on
  *            "airport"; dive back into the car
  *  hand      "…find the nerve for your hand / Zillion wrong twitches, you pick the right
  *            one. Understand?": the driver's hand on the wheel, its nerves lighting wrist to
- *            fingertips on "nerve"; on "Zillion" a cloud of red-ink ghost hands twitches
- *            (WRONG PATTERNS counter); they collapse onto the one hand on "right", which
- *            turns the wheel smoothly: 1 IN A ZILLION
+ *            fingertips on "nerve" (NERVE SIGNALS above the hand); on "Zillion" a cloud of
+ *            red-ink ghost hands twitches; they collapse onto the one hand on "right", which
+ *            turns the wheel smoothly
  *  power     "THAT'S THE SPECIAL POWER!": the whole board from above; the animals at the
  *            rim each own one lit skill (DAMS, HIVES, ONE MAZE); from the human at the
  *            centre, beams light medallion after medallion (chemistry … driving);
@@ -108,7 +106,7 @@ const AT = {
   hand: new THREE.Vector3(-2.9, 0, -2.5),
   power: new THREE.Vector3(0, 0, 0),
 };
-/** the cut to the whole board comes this long after "Understand?" starts (the 1 IN A ZILLION chip holds till then) */
+/** the cut to the whole board comes this long after "Understand?" starts */
 const POWER_CUT_AFTER = 0.55;
 /** hand: the ghosts collapse onto the hand over this long, ending on "right" */
 const MERGE_LEAD = 0.25;
@@ -650,77 +648,12 @@ function hudDraw(ctx: SectionCtx, t: number) {
     const na = smooth(seg(t, w.nerve + 0.1, w.nerve + 0.35)) * (1 - seg(t, w.zillion - 0.2, w.zillion));
     // above the hand (9:16: above the wheel), clear of the lyric band below and of the hand itself
     inkCallout(ctx, H.at.wrist.clone().add(AT.hand), P ? -120 : 170, P ? -480 : -190, V2.hand.nerve, V2.hand.nerveSub, na, 1.6);
-    // the counter of wrong patterns runs while the ghosts twitch, then the one right pattern is stamped
-    const ca = smooth(seg(t, w.zillion, w.zillion + 0.2)) * (1 - smooth(seg(t, w.right - 0.1, w.right + 0.1)));
-    if (ca > 0.01) {
-      const n = Math.floor(Math.pow(10, 3 + 9 * seg(t, w.zillion, w.right))) + Math.floor(t * 7919) % 997;
-      c.save();
-      c.globalAlpha = ca;
-      c.textAlign = 'center';
-      c.fillStyle = 'rgba(150,22,14,0.95)';
-      c.font = '600 22px "Martian Mono"';
-      const x = P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, y = P ? 330 : 112;
-      c.fillText(V2.hand.wrong, x, y);
-      c.font = '800 54px "Big Shoulders Display"';
-      c.fillText(n.toLocaleString('en-US'), x, y + 58);
-      c.restore();
-    }
-    const vx = P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, vy = P ? 360 : 132;
-    verdict(ctx.cin, vx, vy, 'easy', t, w.one - 0.25, { label: V2.hand.right, scale: P ? 1.25 : 1.35 });
-    // its reason line in ink on a paper slip (verdict's own sub-line is bone, lost over the board)
-    const ra = smooth(seg(t, w.one + 0.05, w.one + 0.3));
-    if (ra > 0.01) {
-      c.save();
-      c.globalAlpha = ra;
-      c.font = '600 19px "Martian Mono"';
-      c.textAlign = 'center';
-      const rw = c.measureText(V2.hand.rightSub).width;
-      c.fillStyle = 'rgba(239,231,214,0.9)';
-      c.fillRect(vx - rw / 2 - 12, vy + 34, rw + 24, 32);
-      c.fillStyle = '#18140F';
-      c.fillText(V2.hand.rightSub, vx, vy + 56);
-      c.restore();
-    }
-  }
-  if (s === 'town') {
-    const w = T.w;
-    const Tn = S!.town;
-    const a = smooth(seg(t, w.appear + 0.12, w.appear + 0.32));
-    if (a > 0.01) {
-      inkCallout(ctx, Tn.lamp(1).add(AT.town), ctx.cin.portrait ? -60 : 300, ctx.cin.portrait ? 170 : 70, V2.town.check, V2.town.checkSub, a, 1.7);
-    }
-  }
-  if (s === 'routes') {
-    const w = T.w;
-    const P = ctx.cin.portrait;
-    const fanN = Math.round(clamp01(seg(t, w.road - 0.15, w.airport - 0.05)) * S!.town.deadEnds.length);
-    const a = smooth(seg(t, w.road - 0.1, w.road + 0.15)) * (1 - seg(t, T.cut.hand - DIVE, T.cut.hand - DIVE + 0.1));
-    if (a > 0.01) {
-      c.save();
-      c.globalAlpha = a;
-      c.fillStyle = 'rgba(24,20,15,0.85)';
-      c.font = '600 24px "Martian Mono"';
-      c.textAlign = 'center';
-      const x = ctx.cin.W / 2;
-      const y = P ? 300 : 150;
-      c.fillText(V2.town.tried(fanN + (t > w.airport - 0.3 ? 1 : 0)), x, y);
-      c.restore();
-    }
-    const ga = smooth(seg(t, w.airport - 0.05, w.airport + 0.15)) * (1 - seg(t, T.cut.hand - DIVE, T.cut.hand - DIVE + 0.1));
-    inkCallout(ctx, AIRPORT_AT.clone().add(AT.town), P ? -150 : -230, P ? 150 : 110, V2.town.found, '', ga, 1.7);
   }
   if (s === 'river') {
     const w = T.w;
-    const R = S!.river;
-    const O = AT.river;
     const ph = riverPhase(T, t);
     const P = ctx.cin.portrait;
-    if (ph === 'beaver') inkCallout(ctx, R.at.helixTop.clone().add(O).add(V(0, -0.2, 0)), P ? 90 : 130, 50, V2.beaver.genes, '', smooth(seg(t, w.genes, w.genes + 0.2)) * (1 - seg(t, T.w.human - 0.3, T.w.human - 0.1)));
     if (ph === 'works') {
-      const a1 = smooth(seg(t, w.damming + 0.2, w.damming + 0.45));
-      inkCallout(ctx, R.at.bigDam.clone().add(O), P ? -140 : -200, -90, V2.works.dam, '', a1);
-      inkCallout(ctx, R.at.plant.clone().add(O), P ? 60 : 140, 70, V2.works.plant, '', smooth(seg(t, w.rivers + 0.3, w.rivers + 0.55)));
-      inkCallout(ctx, R.at.solar.clone().add(O), P ? 60 : 90, P ? 140 : 120, V2.works.solar, '', smooth(seg(t, w.catching + 0.2, w.catching + 0.45)));
       const ca = smooth(seg(t, w.sun - 0.1, w.sun + 0.15));
       if (ca > 0.01) {
         c.save();

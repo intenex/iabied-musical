@@ -4,7 +4,7 @@ import { CARDS_LIGHT } from '../../../heroes/cards.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 import { ChorusRig } from './ch-rig.ts';
 import { setup1, update1, hud1, lyrics1, type Ch1 } from './ch-one.ts';
-import { setup2, update2, hud2, lyrics2, type Ch2 } from './ch-two.ts';
+import { setup2, update2, lyrics2, type Ch2 } from './ch-two.ts';
 import { setup3, update3, hud3, lyrics3, type Ch3 } from './ch-three.ts';
 import { DEV, devUpdate } from './ch-dev.ts';
 
@@ -65,9 +65,9 @@ const section: CinemaSection = {
     c.fillText(CHORUS.chapter[ctx.id as 'ch1' | 'ch2' | 'ch3'] ?? '', 64, 90);
     c.restore();
     if (DEV) return;
+    // (chorus 2 has no readout of its own)
     if (S.kind === 1) hud1(ctx, S.C, t);
-    else if (S.kind === 2) hud2(ctx, S.C, t);
-    else hud3(ctx, S.C, t);
+    else if (S.kind === 3) hud3(ctx, S.C, t);
   },
   lyrics(ctx, t) {
     const S = states.get(ctx.id);

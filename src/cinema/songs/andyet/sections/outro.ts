@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { easeInOutCubic, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import {
   CANDLES,
@@ -24,7 +24,7 @@ import {
 import { Piece } from '../../../heroes/pieces.ts';
 import { LightPlayer } from '../../../heroes/lightplayer.ts';
 import { RuledLight, boxAt, brackets, flashAt, groundLine, pickPlace, pieceBox, reticle, strike, tethers } from '../../../heroes/ay-aimove.ts';
-import { OUTRO, SHARED } from '../copy.ts';
+import { SHARED } from '../copy.ts';
 
 /**
  * OUTRO (173.85–209.81) · "Said the AI". The exact mirror of the intro.
@@ -42,19 +42,19 @@ import { OUTRO, SHARED } from '../copy.ts';
  *                           tethers run from its brain to them; on "going to take" the route draws itself
  *                           on the board to the bright spiral's first square; the piece follows it exactly
  *                           (straight up, across, down) and lands on "moves"; the plan runs on, faint, over
- *                           the next squares ("a few more moves"); readout MOVE 1
+ *                           the next squares ("a few more moves")
  *  3 bag     "But I think I've got this game in the bag."  low by the pieces, the figure beyond; from
  *                           "think" one ruled line rules its way from the brain across the board and taps
  *                           it beside the piece on "bag" (the ape-god's index tap, as light); the planned
  *                           squares light; silence
  *  4 peer    184–~194.5  the confused silence, ours now: the human masks beside the old, dark god
  *                           masks (lowered in by the final chorus) lean in one after another and peer; the camera orbits low
- *                           round the AI piece under their gaze; readout WE PEER AT THE BOARD
+ *                           round the AI piece under their gaze
  *  5 crane   ~194.5–207  a slow crane up and away: the whole table, the candles out, one blue
  *                           figure, the bright spiral climbing off the board; the end card
  *  6 said    "(Said the AI)"  the AI nameplate at the new player's seat lights; the ember dies; fade
  *
- * Words on screen: copy.ts OUTRO and SHARED.endCard. Edit map: ../EDIT.md.
+ * Words on screen: copy.ts SHARED.endCard (+ TABLE.plates.new, the AI nameplate). Edit map: ../EDIT.md.
  */
 
 // ---------------------------------------------------------------- tuning (seconds)
@@ -452,39 +452,11 @@ const section: CinemaSection = {
     const c = cin.hud;
     const g = cin.glow;
     const P = cin.portrait;
-    const sh = shotAt(T, t);
     const pad = 64;
     const fadeOut = 1 - seg(t, T.end - FADE[0], T.end - FADE[1]);
     frameMarks(c, cin.W, cin.H, 0.4 * fadeOut);
     // the ruled light's soft halo (so the AI's lines read on a phone)
     rl?.drawGlow(cin, 0.9 * fadeOut);
-    const read = (label: string, sub: string, a: number, col: string, y0 = pad) => {
-      if (a <= 0.01) return;
-      c.save();
-      c.globalAlpha = a;
-      mono(c, P ? 15 : 13, 500);
-      c.fillStyle = col;
-      c.fillText(label, pad, y0 + 14);
-      mono(c, P ? 13 : 12, 400);
-      c.fillStyle = HUD.dim;
-      c.fillText(sub, pad, y0 + 38);
-      c.restore();
-    };
-    // MOVE 1 (mirror of the intro's)
-    // (landscape: bottom left, under the board; the lyric sits high in this shot)
-    if (sh === 'move') read(OUTRO.move.label, OUTRO.move.sub, smooth(seg(t, T.moves, T.moves + 0.3)), HUD.blue, P ? pad : cin.H - pad - 44);
-    // the confused silence, ours
-    if (sh === 'peer' || sh === 'crane') read(OUTRO.silence.label, OUTRO.silence.sub, smooth(seg(t, LEAN_FROM, LEAN_FROM + 0.9)) * (1 - smooth(seg(t, END_CARD_AT - 1.5, END_CARD_AT - 0.5))), HUD.bone);
-    // "(Said the AI)": a callout on the new player as its nameplate lights
-    if (t > T.said - 0.1 && lp) {
-      const a = smooth(seg(t, T.said, T.said + 0.4)) * fadeOut;
-      const pp = cin.project(lp.head());
-      if (pp.visible && a > 0.01) {
-        const lx = P ? Math.min(pp.x + 120, cin.W - 330) : pp.x + 180;
-        const ly = P ? pp.y - 160 : pp.y - 110;
-        callout(c, pp.x, pp.y, 16, lx, ly, OUTRO.plate.label, OUTRO.plate.sub, a, HUD.blue, 1.3);
-      }
-    }
     // the end card
     const aE = smooth(seg(t, END_CARD_AT, END_CARD_AT + 1.2)) * fadeOut;
     if (aE > 0.01) {
