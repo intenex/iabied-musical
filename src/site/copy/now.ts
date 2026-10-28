@@ -14,6 +14,8 @@ export const BOOK_SITE = {
   act: 'https://ifanyonebuildsit.com/act',
   actLabel: 'IfAnyoneBuildsIt.com/act',
   march: 'https://ifanyonebuildsit.com/march',
+  /** for screen readers, after every link that opens a new tab */
+  newTab: '(opens in a new tab)',
 };
 
 /** The opening, at sunrise: the homepage's last words, now the first. */
@@ -22,7 +24,7 @@ export const DAWN = {
   kicker: '7:03 AM · After the curtain',
   title: ['Where there’s life,', 'there’s hope.'],
   deck: 'If you believe even a quarter of it, here’s what helps.',
-  ask: 'The book asks for one thing: an agreement among the world’s powers that stops anyone, anywhere, from building a superintelligence, with the computer chips that could build one counted and watched, the way nuclear treaties are checked. It won’t be easy. It starts with enough ordinary people saying, out loud, that they’d rather live.',
+  ask: 'The book asks for one thing: an agreement among the world’s powers that stops anyone, anywhere, from building an AI smarter than all of us, with the computer chips that could build one counted and watched, the way nuclear treaties are checked. It won’t be easy. It starts with enough ordinary people saying, out loud, that they’d rather live.',
   notAsked: 'Nobody is asking you to give up the AI tools you use, or to do anything drastic. Five ordinary things help.',
   indexLabel: 'Five things that help',
 };
@@ -57,14 +59,14 @@ export const ACTIONS = {
   vote: {
     id: 'vote',
     title: 'Vote with it in mind',
-    line: 'Ask the people who want your vote where they stand on the race to build a superintelligence, and let the answer count.',
+    line: 'Ask the people who want your vote where they stand on the race to build AI smarter than us, and let the answer count.',
     questionLabel: 'One question for every candidate',
     question: 'Would you support an international treaty that stops anyone, anywhere, from building an AI smarter than humans?',
     copy: 'Copy the question',
     copied: 'Copied. Ask it by email, at a public meeting, or wherever candidates take questions.',
     failed: 'Couldn’t reach the clipboard. Select the question and copy it by hand.',
     /** the book's advice is shaped by elections like the US's, so it's labelled */
-    primaryLabel: 'Where elections have primaries, as in the US',
+    primaryLabel: 'In countries with primaries, like the US',
     primary: 'Your vote counts most in the primary, where a single issue can move a candidate. If your representative wants to rush ahead, you can back someone who doesn’t, with your vote or your money.',
   },
   march: {
@@ -102,7 +104,6 @@ export const ACTIONS = {
     line: 'The musical takes the argument one idea per song. The book has all of it, with the evidence, and its website has the online supplements and more ways to help.',
     bookTitle: 'If Anyone Builds It, Everyone Dies',
     button: 'IfAnyoneBuildsIt.com',
-    opens: 'opens the book’s site in a new tab',
   },
 } as const;
 
@@ -134,7 +135,7 @@ export const LIVE_WELL = {
 /** The end of the night: the book's last words against the sunrise, then the way back into the show. */
 export const SUNRISE = {
   kicker: 'The book’s last words',
-  lead: 'The authors end with a prayer: to be wrong, and forgotten, and for humanity to live happily ever after. But they won’t put their hope in doing nothing. So the last line is this.',
+  lead: 'The authors end with a prayer: to be wrong, and forgotten, and for humanity to live happily ever after. But they won’t put their hope in doing nothing. So the book’s very last line is this:',
   /** the book's last line, set on the sun in four short lines (a short quotation; keep it to this line) */
   quote: ['Rise to the', 'occasion,', 'humanity,', 'and win.'],
   quoteLabel: 'Rise to the occasion, humanity, and win.',

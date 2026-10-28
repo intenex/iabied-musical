@@ -56,13 +56,15 @@ export function SharePicker({ onTrailer }: { onTrailer: () => void }) {
       </fieldset>
 
       <div className="nw-sendbar">
-        <p className="nw-sending">{T.sending(title)}</p>
-        <div className="nw-tool-actions">
-          {sheet && <Button onClick={share}>{T.share}</Button>}
-          <Button look={sheet ? 'ghost' : 'primary'} onClick={copyLink}>{T.copy}</Button>
-          {song
-            ? <a className="nw-quiet" href={`#/song/${song.id}/show`}>{T.watchFirst}</a>
-            : <button type="button" className="nw-quiet" onClick={onTrailer}>{T.watchFirst}</button>}
+        <div className="nw-sendrow">
+          <p className="nw-sending">{T.sending(title)}</p>
+          <div className="nw-tool-actions">
+            {sheet && <Button onClick={share}>{T.share}</Button>}
+            <Button look={sheet ? 'ghost' : 'primary'} onClick={copyLink}>{T.copy}</Button>
+            {song
+              ? <a className="nw-quiet" href={`#/song/${song.id}/show`}>{T.watchFirst}</a>
+              : <button type="button" className="nw-quiet" onClick={onTrailer}>{T.watchFirst}</button>}
+          </div>
         </div>
         <p className="nw-url"><code ref={url}>{link}</code></p>
         <p className="nw-status" role="status" aria-live="polite">{state === 'copied' ? T.copied : state === 'failed' ? T.failed : ''}</p>

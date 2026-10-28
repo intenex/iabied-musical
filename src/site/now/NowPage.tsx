@@ -80,7 +80,8 @@ export function NowPage() {
               <p className="nw-lead">{SUNRISE.lead}</p>
             </div>
             <div className="nw-sun">
-              <blockquote className="nw-quote" aria-label={SUNRISE.quoteLabel}>
+              <blockquote className="nw-quote">
+                <span className="k-sr">{SUNRISE.quoteLabel}</span>
                 {SUNRISE.quote.map((l) => <span key={l} aria-hidden="true">{l}</span>)}
               </blockquote>
             </div>
@@ -121,7 +122,8 @@ const jump = (id: string) => (e: React.MouseEvent) => {
 function useDeepLink() {
   useEffect(() => {
     const id = location.hash.replace(/^#\/?/, '').split('/')[1];
-    if (id && (ACTION_ORDER as readonly string[]).includes(id)) requestAnimationFrame(() => goTo(id, false));
+    // after the fonts settle, so the page's heights are final
+    if (id && (ACTION_ORDER as readonly string[]).includes(id)) void document.fonts.ready.then(() => requestAnimationFrame(() => goTo(id, false)));
   }, []);
 }
 
@@ -164,7 +166,7 @@ function Note() {
         <p className="nw-status" role="status" aria-live="polite">{state === 'copied' ? W.copied : state === 'failed' ? W.failed : ''}</p>
       </div>
       <p className="nw-small">
-        {W.help} <a href={BOOK_SITE.act} target="_blank" rel="noreferrer">{BOOK_SITE.actLabel}<span aria-hidden="true"> ↗</span></a>
+        {W.help} <a href={BOOK_SITE.act} target="_blank" rel="noreferrer">{BOOK_SITE.actLabel}<span aria-hidden="true"> ↗</span><span className="k-sr"> {BOOK_SITE.newTab}</span></a>
       </p>
       <p className="nw-small nw-faint">{W.nothingSent}</p>
     </figure>
@@ -209,7 +211,7 @@ function March() {
       <p className="nw-never">{M.never}</p>
       <p className="nw-never-line">{M.neverLine}</p>
       <div className="nw-tool-actions">
-        <ButtonLink href={BOOK_SITE.march} target="_blank" rel="noreferrer">{M.signUp}<span aria-hidden="true">↗</span></ButtonLink>
+        <ButtonLink href={BOOK_SITE.march} target="_blank" rel="noreferrer">{M.signUp}<span aria-hidden="true">↗</span><span className="k-sr"> {BOOK_SITE.newTab}</span></ButtonLink>
       </div>
       <p className="nw-small">{M.signUpLine}</p>
     </div>
@@ -223,7 +225,7 @@ function Book() {
     <div className="nw-book">
       <p className="nw-book-title"><cite>{R.bookTitle}</cite></p>
       <a className="k-btn k-btn-primary nw-book-btn" href={BOOK_SITE.home} target="_blank" rel="noreferrer">
-        {R.button}<span aria-hidden="true">↗</span><span className="k-sr"> ({R.opens})</span>
+        {R.button}<span aria-hidden="true">↗</span><span className="k-sr"> {BOOK_SITE.newTab}</span>
       </a>
     </div>
   );
