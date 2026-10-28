@@ -18,16 +18,16 @@ The notes, in the user's words:
 ## RESUME HERE
 
 - [x] 1. Labels: removed the pointless ones (list below); copy.ts, the section files and EDIT.md updated.
-- [x] 2. The melt: one even melt with no stall and no preserved middle (break.ts `meltAt`/`iceShape`/`drops`, heroes/ice.ts CITY `iceUnit` from `cityIce`; the sliver is gone). After frames: `out/easyfix/after/melt1-l/`, `melt2-p/`, 12 fps strips `melt1-ring*/`, `melt2-end/` (crop sheets).
-- [x] 3. The shatter: ch3's glass lands on "fall" (188.78) and shatters in slow motion (ch-fall.ts, ch-fall-glass.ts SHATTER build, new ch-fall-shatter.ts). ch1/ch2 untouched (bit-identical). After frames: `out/easyfix/after/shat7-p24/` (9:16, 24 fps, `strip.jpg`), `shat6-l24/` (16:9, 24 fps, `strip.jpg`), `shat5-l/`, `shat5-p/`.
-- [ ] 4. Release: full renders both aspects from this worktree, HLS `out/films-site/easy-call/r5`, catalog URLs to r5
-      on this branch (no deploy), the clean cut `out/i18n/films/easy-call/r2`.
+- [x] 2. The melt: one even melt with no stall and no preserved middle (break.ts `meltAt`/`iceShape`/`drops`, heroes/ice.ts CITY `iceUnit` from `cityIce`; the sliver is gone). Evidence below.
+- [x] 3. The shatter: ch3's glass lands on "fall" (188.78) and shatters in slow motion (ch-fall.ts, ch-fall-glass.ts SHATTER build, new ch-fall-shatter.ts). ch1/ch2 untouched (bit-identical). Evidence below.
 
-Next step: the release is running (started 22:11 UTC, from f59195b8): `out/release/easy-call-r5/release.sh`
-(main tree's out/, gitignored; log `release.log`, per-step logs in `logs/`). It is resumable: if it stopped, restart
-the server (`bash out/easyfix/restart-dev.sh`, which serves this worktree on :5296) and rerun
-`nohup bash out/release/easy-call-r5/release.sh > /dev/null 2>&1 &` from the main tree. When it logs `done`: point the
-catalog's easy-call film URLs at r5 (`src/content/catalog.ts`), commit, push this branch. Nothing is deployed.
+- [x] 4. ~~Release from this branch~~: cancelled by the coordinator (2026-10-29): all 19 films are released together
+      from one commit with `tools/mvqa/releaseall.sh`, and the clean cuts are rendered after that. The full renders
+      started here were stopped; nothing was packaged, deployed or pointed at a new rev (the catalog is unchanged).
+- [x] 5. Verified with short clips and contact sheets in both aspects, the glass also at the trailer's half speed
+      (below, "Evidence").
+
+Next step: none on this branch; it is ready to merge into the coordinator's release commit.
 
 ## What was found (before)
 
@@ -97,5 +97,25 @@ context, what an analogy stands for); remove labels that name obvious objects or
 - **Look:** each piece is the tumbler's own raymarched glass cut by its fracture planes (same refraction, Fresnel,
   total internal reflection and thick-edge glow as the whole glass); the chips are thin flat glass (reflection, a lamp
   glint, straight transmission); the water is the same refractive water as the spill. The Cinema's shutter blurs it all.
-- **Fracture check** (no glass in no piece; almost none in two): `npx tsx out/tmp/frac-check.ts` in the worktree
-  (the script lives in the gitignored out/tmp; it samples the wall at 28,800 points: 0 in no piece, 7 in two).
+- **Fracture check** (no glass in no piece; almost none in two): `npx tsx tools/dev/easy-fracture-check.ts` (it samples
+  the wall at 28,800 points: 0 in no piece, 7 in two; 43 pieces, 3-24 planes each, built in well under a second).
+- **Checks:** ch1 and ch2's falls are bit-identical to main (49.9 s differs in 230 px at 53 dB, the glass's known GPU
+  noise); `render/qa-fit.ts` is clean on 185.6-189.6 and 173.8-181.5 in both aspects; the camera probe
+  (`tools/mvqa/campath.mts` + `camana.py`, `out/easyfix/qa/`) shows ch3's fall no faster than before (16:9 peak 77.5 ->
+  69.9 px/frame; the one-frame pop at 185.80 when the glass tips is old, also at 46.23 and 110.17, not touched); the
+  flash meter (`tools/mvqa/flashmeter.py`) on the new clips matches the live ones (at most 1 flash a second, the cuts).
+
+## Evidence (gitignored, on this Mac: `~/code/iabied-musical/out/easyfix/`)
+
+- **Clips with sound** (`clips/`): `01-{melt,shatter}-after-{1920x1080,1080x1920}.mp4` (this branch, release settings;
+  the 16:9 ones cut from a full 16:9 render that was then deleted) beside `01-{melt,shatter}-before-r4-{1280x720,720x1280}.mp4`
+  (the live r4 fallbacks). melt = 173.4-182.2, shatter = 185.4-190.4.
+- **The trailer's half speed** (`clips/`): `01-shatter-halfspeed-trailerstyle-{1920x1080,1080x1920}.mp4`, rendered with
+  tools/trailer/plates.ts exactly as the trailer renders slow motion (true in-between frames every 1/60 s of film,
+  picture only, spp=3), 187.9-189.55; one full frame `halfspeed-189.35-1920.png`.
+- **Contact sheets** (`clips/`): `sheet-melt-{before,after}-{16x9,9x16}.jpg`, `sheet-shatter-{before,after}-{16x9,9x16}.jpg`
+  (12 fps from 188.6 to the cut), `sheet-shatter-halfspeed-{1920x1080,1080x1920}.jpg`; `melt-before-after.jpg` (6 fps,
+  177.6-181.4, before above after); `after/shat6-l24/strip.jpg` and `after/shat7-p24/strip.jpg` (24 fps, both aspects).
+- **Stills** before (`before/`, main f48cbdce) and after (`after/`): the labels `labels-l/` (19.8, 29.0, 40.0, 86.7,
+  101.0, 177.0, 181.35) and `labels-p/`, the break `break-{l,p}/` vs `melt1-l/`, `melt2-p/`, `melt2-end/crop-sheet.jpg`
+  (12 fps, the last film going), the fall `fall3-{l,p}/` vs `shat5-{l,p}/`, `shat6-l24/`, `shat7-p24/`.
