@@ -56,6 +56,28 @@ div.ci-rail-label>span+span{color:#9e87af;text-transform:none;letter-spacing:0;t
 .ci-observed .ci-source-line{display:grid;gap:6px;padding:12px 0 0;border-top:1px solid #bda4d126;font:11px/1.6 var(--ob-sans)}
 .ci-source-line q{color:#cdbbd9}
 .ci-source-line a{color:#beaad9;text-decoration:underline;text-decoration-color:#a68cbd66;text-underline-offset:3px;min-height:30px;display:flex;align-items:center;gap:6px;width:fit-content}
+/* Source evidence is available before any interpretation. The demonstration is
+   one retained object, outside the answer-dependent response. */
+.ci-evidence-card{margin-top:16px;border:1px solid #bfa0d53f;border-radius:9px;background:#100a18;overflow:hidden;min-width:0}
+.ci-evidence-heading{padding:17px 18px 0}
+.ci-evidence-heading>.ci-rail-label{display:block;color:#ac98bc;font-size:9px;text-transform:none;letter-spacing:.03em}
+.ci-evidence-heading h4{font:500 18px/1.4 var(--ob-sans);letter-spacing:-.015em;color:#eee0f5;margin:7px 0 0}
+.ci-evidence-card>.ci-setup{padding:14px 18px}
+.ci-evidence-card>.ci-setup>span{font:10px/1.5 var(--ob-mono);color:#bca6cc}
+.ci-evidence-card>.ci-setup>p{margin-top:5px}
+.ci-evidence-card>.ci-observed{padding:15px 18px;background:#83c8be09;border-top:1px solid #83c8be29}
+.ci-evidence-card>.ci-observed>.ci-rail-label{color:#a6d5cc}
+.ci-evidence-card>.ci-observed>p{font:500 14px/1.7 var(--ob-sans);color:#d6e6df;margin:7px 0 0}
+.ci-evidence-card>.ci-source-line{display:grid;gap:4px;padding:10px 18px 15px;margin:0;border-top:1px solid #bda4d126;font:11px/1.6 var(--ob-sans);color:#a995ba;overflow-wrap:anywhere}
+.ci-evidence-card>.ci-source-line>a{min-height:44px;font-size:12px;color:#d1bae6}
+.ci-evidence-mechanism{margin:11px 0 0;border:1px solid #bfa0d548;border-radius:8px;background:#b497ce08;min-width:0}
+.ci-evidence-mechanism>summary{padding:14px 17px;min-height:44px;cursor:pointer;color:#ddc8ef;font:500 14px/1.5 var(--ob-sans)}
+.ci-evidence-mechanism>summary::marker{color:#c4a6df}
+.ci-evidence-mechanism>summary>small{display:block;font:11px/1.6 var(--ob-sans);color:#ad98bf;margin-top:4px}
+.ci-evidence-mechanism[open]>summary{border-bottom:1px solid #bfa0d529}
+.ci-evidence-mechanism>:is(.ci-mechanism,.ci-science-first){padding:13px 12px;min-width:0}
+.ci-evidence-mechanism .cb-mechanism{margin:0}
+.ci-interpretation-heading{margin:27px 0 17px}
 .ci-inference{padding:15px 18px;background:#75cbbb0c;border-top:1px solid #83c8be30;border-bottom:1px solid #83c8be30}
 .ci-inference>.ci-rail-label{color:#a1d5cd}
 .ci-inference p{font:500 16px/1.5 var(--ob-sans);color:#d6e8e4;margin:8px 0 0}
@@ -95,4 +117,5 @@ div.ci-rail-label>span+span{color:#9e87af;text-transform:none;letter-spacing:0;t
 .ci-lab button:focus-visible,.ci-lab a:focus-visible,.ci-lab summary:focus-visible,.ci-lab textarea:focus-visible{outline:3px solid #ebd9ff;outline-offset:3px}
 @media(max-width:760px){.ci-lab{margin-top:23px;padding-top:21px}.ci-heading{align-items:flex-start}.ci-heading h3{font-size:23px}.ci-sources{gap:6px}.ob-app .ci-sources button{font-size:12px;padding:10px;gap:7px}.ob-app .ci-choices>button{font-size:13px;gap:9px;min-height:55px}.ci-response-title{padding:17px 14px}.ci-response-title h4{font-size:19px}.ci-observed{padding:17px 13px 15px}.ci-experiment{grid-template-columns:1fr}.ci-experiment>div{padding:14px}.ci-experiment>div+div{border-left:0;border-top:1px solid #c0a4d12c}.ci-route{margin:12px 0}.ci-route b{width:34px;height:34px;flex-basis:34px}.ci-route>span{gap:12px}.ci-route{gap:12px}.ci-experiment strong{margin-top:7px}.ci-scope{padding:15px 13px;gap:4px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}.ci-scope>div{padding:10px;min-height:160px}.ci-scope strong{font-size:12px}.ci-scope small{font-size:11px}.ci-scope>div>span{font-size:8px}.ci-inference{padding:15px 14px}.ci-inference p{font-size:15px}.ci-missing{padding-inline:14px}.ci-why{margin-inline:14px}.ci-reason{padding:15px 14px}.ci-reason textarea{font-size:14px;min-height:110px}.cd-pin-record p{font-size:12px}}
 @media(max-width:350px){.ci-heading{gap:9px}.ci-step{flex-basis:29px;height:29px}.ci-heading h3{font-size:21px}.ob-app .ci-sources button{font-size:11px;padding:9px 7px}.ci-source-line a{font-size:10px}.ci-scope{grid-template-columns:1fr;gap:7px}.ci-scope>div{min-height:0}.ci-scope-join{transform:rotate(90deg)}.ci-scope strong{font-size:13px}.ci-scope>div>span{font-size:9px}.ci-route>span{gap:10px}}
+@media(max-width:760px){.ci-evidence-heading{padding:15px 13px 0}.ci-evidence-heading h4{font-size:17px}.ci-evidence-card>.ci-setup{padding:13px}.ci-evidence-card>.ci-observed{padding:14px 13px}.ci-evidence-card>.ci-source-line{padding:8px 13px 13px}.ci-evidence-mechanism>summary{padding:13px;font-size:13px}.ci-evidence-mechanism>:is(.ci-mechanism,.ci-science-first){padding:10px 7px}.ci-interpretation-heading{margin-top:25px}}
 @media(forced-colors:active){.ci-lab *{border-color:CanvasText!important;color:CanvasText!important;background:Canvas!important;box-shadow:none!important}.ci-lab button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-4px}.ci-lab a{text-decoration:underline}.ci-route b{border:1px solid CanvasText}}

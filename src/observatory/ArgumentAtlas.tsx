@@ -16,6 +16,7 @@ import { LayeredControlExample } from './LayeredControlExample.tsx';
 import './argument-inspector.css';
 import { ResearchBridge } from './ResearchBridge.tsx';
 import { INFERENCE_INCIDENT, type IncidentInferenceContext } from './incident-inference-model.ts';
+import type { ArgumentConnectionContext } from './argument-model.ts';
 
 const ShutdownIncentiveLab = lazy(() => import('./ShutdownIncentiveLab.tsx').then(m => ({ default: m.ShutdownIncentiveLab })));
 
@@ -35,7 +36,7 @@ const kindLabels: Record<string, string> = {
 };
 const claimById = new Map(ARGUMENT_CLAIMS.map((claim) => [claim.id, claim]));
 
-function ClaimLink({ claim, onSelect }: { claim: Claim; onSelect: (id: string) => void }) {
+function ClaimLink({ claim, onSelect, connectionContext, onConnectionChange }: { claim: Claim; onSelect: (id: string) => void; connectionContext?: ArgumentConnectionContext | null; onConnectionChange?: (context: ArgumentConnectionContext | null) => void }) {
   const [direction, setDirection] = useState<'support' | 'consequences'>(claim.dependsOn.length ? 'support' : 'consequences');
   const [linkId, setLinkId] = useState('');
   const [intervention, setIntervention] = useState<'ordinary' | 'premise-aside' | 'connection-questioned'>('ordinary');
@@ -50,9 +51,22 @@ function ClaimLink({ claim, onSelect }: { claim: Claim; onSelect: (id: string) =
   const from = direction === 'support' ? linked : claim;
   const to = direction === 'support' ? claim : linked;
   const canQuestion = Boolean(from && to && ARGUMENT_LINK_BRIDGES[`${from.id}:${to.id}`]);
-  const changeDirection = (next: typeof direction) => { setDirection(next); setLinkId(''); setIntervention('ordinary'); };
+  useEffect(() => {
+    if (!connectionContext) { setIntervention('ordinary'); return; }
+    const {from: source, to: target, intervention: next} = connectionContext;
+    if (!claimById.get(target)?.dependsOn.includes(source)) return;
+    if (claim.id === target) { setDirection('support'); setLinkId(source); setIntervention(next); }
+    else if (claim.id === source) { setDirection('consequences'); setLinkId(target); setIntervention(next); }
+  }, [connectionContext, claim.id]);
+  const changeDirection = (next: typeof direction) => {
+    setDirection(next); setLinkId(''); setIntervention('ordinary');
+    const first = next === 'support' ? claim.dependsOn[0] : ARGUMENT_CLAIMS.find(item => item.dependsOn.includes(claim.id))?.id;
+    onConnectionChange?.(first ? {from:next === 'support' ? first : claim.id,to:next === 'support' ? claim.id : first,intervention:'ordinary'} : null);
+  };
   function tryIntervention(next: Exclude<typeof intervention, 'ordinary'>) {
-    setIntervention(current => current === next ? 'ordinary' : next);
+    const updated = intervention === next ? 'ordinary' : next;
+    setIntervention(updated);
+    if (from && to) onConnectionChange?.({from:from.id,to:to.id,intervention:updated});
     requestAnimationFrame(() => experimentRef.current?.scrollIntoView({block:'start',behavior:'instant'}));
   }
   return <section className="ac-link" aria-label="Examine one reasoning link" data-direction={direction} data-aside={aside} data-intervention={intervention}>
@@ -62,7 +76,7 @@ function ClaimLink({ claim, onSelect }: { claim: Claim; onSelect: (id: string) =
     </div></div>
     {linked ? <>
       <div className="ac-picker"><label htmlFor={selectId}>{direction === 'support' ? 'Choose a supporting claim' : 'Choose a claim that uses it'}<span>{links.length} {links.length === 1 ? 'connection' : 'connections'} in this map</span></label>
-        <select id={selectId} value={linked.id} onChange={event => { setLinkId(event.target.value); setIntervention('ordinary'); }}>{links.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+        <select id={selectId} value={linked.id} onChange={event => { const next=event.target.value; setLinkId(next); setIntervention('ordinary'); onConnectionChange?.({from:direction==='support'?next:claim.id,to:direction==='support'?claim.id:next,intervention:'ordinary'}); }}>{links.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
       </div>
       <div className="ac-experiment" ref={experimentRef}>
         <div className="ac-experiment-actions" role="group" aria-label="Choose one thought experiment" aria-describedby={`${selectId}-experiment-note`}>
@@ -94,9 +108,10 @@ function SourceNotes({ item }: { item: Claim | Objection }) {
   );
 }
 
-function ClaimInspector({ claim, judgment, onJudge, onSelect, onNavigate, incidentContext }: {
+function ClaimInspector({ claim, judgment, onJudge, onSelect, onNavigate, incidentContext, connectionContext, onConnectionChange }: {
   claim: Claim; judgment: Judgment; onJudge: (judgment: Judgment) => void;
   onSelect: (id: string) => void; onNavigate: (section: string, id?: string) => void; incidentContext?: IncidentInferenceContext;
+  connectionContext?: ArgumentConnectionContext | null; onConnectionChange?: (context: ArgumentConnectionContext | null) => void;
 }) {
   const objections = OBJECTIONS.filter((objection) => objection.claimIds.includes(claim.id));
   const durable = useDurableNotebook();
@@ -107,7 +122,7 @@ function ClaimInspector({ claim, judgment, onJudge, onSelect, onNavigate, incide
     </div>
     <h2 id="ob-atlas-claim-title">{claim.title}</h2>
     {claim.id==='agency'&&incidentContext&&<div className="ii-context-bridge"><p className="ii-context-label">Carried from the Hugging Face incident · keep the evidence and its limits beside the premise.</p><ResearchBridge key={`${incidentContext.inference}:${incidentContext.evidence}`} connection={{kind:'premise-relevance',studyId:INFERENCE_INCIDENT,claimId:'agency'}} incidentContext={incidentContext}/></div>}
-    <ClaimLink key={claim.id} claim={claim} onSelect={onSelect}/>
+    <ClaimLink key={claim.id} claim={claim} onSelect={onSelect} connectionContext={connectionContext} onConnectionChange={onConnectionChange}/>
     <div className="ac-question"><span className="ob-kicker">The open question</span><h3>{claim.challenge}</h3></div>
     <div className="ac-depth">
       <details className="ac-formulation"><summary>Read the full claim &amp; its assumptions</summary><div>
@@ -192,6 +207,7 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
   const [category, setCategory] = useState<(typeof categories)[number]>('all');
   const [mapOpen, setMapOpen] = useState(Boolean(initialId));
   const [directoryOpen, setDirectoryOpen] = useState(false);
+  const [connectionContext, setConnectionContext] = useState<ArgumentConnectionContext | null>(null);
   const inspector = useRef<HTMLDivElement>(null);
   const selectedClaim = claimById.get(selected) ?? ARGUMENT_CLAIMS[0];
   useEffect(() => {
@@ -221,6 +237,7 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
     }
   }, [initialId, mode, questionId, incidentContext?.incident, incidentContext?.inference, incidentContext?.evidence]);
   const chooseClaim = (id: string) => {
+    setConnectionContext(null);
     setMapOpen(true);
     setSelected(id);
     onNavigate('map', id);
@@ -229,6 +246,18 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
       inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
     });
   };
+  function inspectConnection(from: string, to: string, questioned: boolean) {
+    if (!claimById.get(to)?.dependsOn.includes(from)) return;
+    // This is an in-room handoff. Route navigation remounts the room boundary,
+    // which would discard the transient arrow and its thought experiment.
+    setMapOpen(true);
+    setSelected(to);
+    setConnectionContext({from,to,intervention:questioned?'connection-questioned':'ordinary'});
+    requestAnimationFrame(() => {
+      inspector.current?.focus({preventScroll:true});
+      inspector.current?.scrollIntoView({block:'start',behavior:'instant'});
+    });
+  }
   const judge = (value: Judgment) => {
     setClaimPosition(selected, value);
   };
@@ -268,9 +297,9 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
     <details className="ao-full-map" open={mapOpen} onToggle={event=>setMapOpen(event.currentTarget.open)}><summary>All 13 claims · evidence, assumptions and objections</summary>
     <div id="ob-whole-argument" tabIndex={-1}>
     <div className="ob-atlas-reading-key"><span><i className="ob-atlas-legend-thread" aria-hidden="true" /> A line means “draws on”</span><span><i className="ob-atlas-legend-dot" aria-hidden="true" /> Your view stays yours</span><span>No probabilities are being calculated</span></div>
-    <ArgumentInstrument selected={selected} onSelect={setSelected} onInspect={() => chooseClaim(selected)} />
+    <ArgumentInstrument selected={selected} onSelect={id=>{setConnectionContext(null);setSelected(id);}} onInspect={() => chooseClaim(selected)} onInspectConnection={inspectConnection} connectionContext={connectionContext} onConnectionChange={setConnectionContext}/>
     </div>
-    <div ref={inspector} id="ob-atlas-selected-claim" tabIndex={-1} aria-labelledby="ob-atlas-claim-title" className="ob-atlas-inspector-anchor"><span className="ob-atlas-sr-status" role="status">Examining: {selectedClaim?.title}</span>{selectedClaim && <ClaimInspector key={selectedClaim.id} incidentContext={incidentContext} claim={selectedClaim} judgment={judgments[selectedClaim.id] ?? 'unexamined'} onJudge={judge} onSelect={chooseClaim} onNavigate={onNavigate} />}</div>
+    <div ref={inspector} id="ob-atlas-selected-claim" tabIndex={-1} aria-labelledby="ob-atlas-claim-title" className="ob-atlas-inspector-anchor"><span className="ob-atlas-sr-status" role="status">Examining: {selectedClaim?.title}</span>{selectedClaim && <ClaimInspector key={selectedClaim.id} incidentContext={incidentContext} claim={selectedClaim} judgment={judgments[selectedClaim.id] ?? 'unexamined'} onJudge={judge} onSelect={chooseClaim} onNavigate={onNavigate} connectionContext={connectionContext} onConnectionChange={setConnectionContext}/>}</div>
     <HingeFinder onSelect={(id) => { chooseClaim(id); inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }} judgments={judgments} />
     </details>
     <details className="ob-inference-optional"><summary>Optional: test whether the evidence supports a claim</summary><InferenceBridge onInspect={onNavigate}/></details>
