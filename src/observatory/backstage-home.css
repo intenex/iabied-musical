@@ -1,0 +1,79 @@
+/* Backstage's start page (ObservatoryHome.tsx): the promise and the first exhibit, then the exhibits in the
+   order of the night. The homepage's language: Fraunces display, hairline-ruled lists, one mono kicker. */
+.bs-home { padding: 0 var(--k-gutter); }
+
+/* ---------- the promise, and the first exhibit to try at once */
+.bs-hero { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(28px, 5vw, 84px); align-items: start;
+  padding: clamp(40px, 8vh, 96px) 0 clamp(70px, 12vh, 140px); }
+.bs-hero-copy { position: sticky; top: calc(var(--k-head) + 28px); }
+.ob-app[data-theme="night"] .bs-hero h1 { margin: 0; font-size: clamp(44px, 5.2vw, 86px); line-height: 1.02; font-weight: 300; color: var(--k-faint); letter-spacing: -0.015em; }
+.ob-app[data-theme="night"] .bs-hero h1 em { display: block; margin-top: 0.08em; color: var(--k-bone); font-weight: 400; }
+.bs-lede { margin: 28px 0 0; max-width: 31em; font-family: var(--k-serif); font-size: clamp(17px, 1.3vw, 20px); line-height: 1.6; color: var(--k-dim);
+  font-variation-settings: 'opsz' 14; text-wrap: pretty; }
+.bs-facts { margin: 16px 0 0; font-size: 14px; color: var(--k-faint); }
+.bs-start { margin-top: clamp(34px, 6vh, 56px); padding-top: 26px; border-top: 1px solid var(--k-hair); max-width: 34em; }
+.bs-start-kicker { margin: 0 0 14px; font: 400 11px/1.5 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-amber); }
+.ob-app[data-theme="night"] .bs-start h2 { margin: 0 0 16px; font-size: clamp(30px, 2.8vw, 44px); line-height: 1.04; }
+.ob-app[data-theme="night"] .bs-start h2 em { font-weight: 400; }
+.bs-start .bs-from { margin-bottom: 18px; font-size: 16px; }
+.bs-start-all { font-size: 15px; color: var(--k-bone); text-decoration: underline; text-decoration-color: rgba(236, 230, 216, 0.32); text-underline-offset: 4px; }
+.bs-start-all:hover { text-decoration-color: var(--k-amber); }
+.bs-first { min-width: 0; scroll-margin-top: calc(var(--k-head) + 16px); outline: none; }
+.bs-first > .oh-instrument { max-width: none; margin: 0; }
+
+/* ---------- the exhibits, in the order of the night */
+.bs-programme { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: clamp(24px, 5vw, 90px); padding: 0 0 clamp(80px, 14vh, 160px); outline: none;
+  scroll-margin-top: calc(var(--k-head) + 10px); }
+.bs-programme-head { align-self: start; position: sticky; top: calc(var(--k-head) + 36px); }
+.ob-app[data-theme="night"] .bs-programme-head h2 { margin: 0 0 12px; font-style: italic; font-weight: 400; font-size: clamp(26px, 2.4vw, 38px); line-height: 1.08; }
+.bs-programme-head p { margin: 0; color: var(--k-dim); font-size: 15px; line-height: 1.5; }
+.bs-programme-list { list-style: none; margin: 0; padding: 0; }
+.bs-row { border-top: 1px solid var(--k-hair); }
+.bs-row:last-child { border-bottom: 1px solid var(--k-hair); }
+.bs-row-link { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; padding: 26px 0 22px; color: inherit; text-decoration: none; }
+.bs-row-meta { grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 14px; color: var(--k-faint); }
+.bs-row-hour { font: 400 12px/1 var(--k-mono); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.bs-row-no { font-family: var(--k-serif); font-size: 15px; color: var(--k-amber); font-variant-numeric: oldstyle-nums; }
+.bs-row-meta cite { font-family: var(--k-serif); font-style: italic; font-size: 16px; color: var(--k-dim); margin-left: -6px; }
+.bs-row-name { grid-column: 1; margin-top: 10px; font: 350 clamp(28px, 2.9vw, 46px)/1.05 var(--k-serif); letter-spacing: -0.012em; font-variation-settings: 'opsz' 96, 'SOFT' 40; text-wrap: balance; }
+.bs-row-line { grid-column: 1; margin-top: 10px; max-width: 40em; font-size: 16px; line-height: 1.5; color: var(--k-dim); text-wrap: pretty; }
+.bs-row-open { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px;
+  font: 600 14px/1 var(--k-sans); color: var(--k-bone); box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.3) inset; transition: background .25s, box-shadow .25s, color .25s; }
+.bs-row-link:hover .bs-row-name, .bs-row-link:focus-visible .bs-row-name { font-style: italic; }
+.bs-row-link:hover .bs-row-open, .bs-row-link:focus-visible .bs-row-open { color: #0b0c10; background: var(--k-bone); box-shadow: 0 0 0 1px var(--k-bone) inset; }
+.bs-row-link:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 4px; border-radius: 6px; }
+.ob-app[data-theme="night"] .bs-row-try { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; margin: -8px 0 18px; padding: 0; font: 500 14px/1 var(--k-sans);
+  color: var(--k-dim); background: none; border: 0; border-radius: 0; }
+.bs-row-try::before { content: '+'; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 400 15px/1 var(--k-sans); color: var(--k-amber);
+  box-shadow: 0 0 0 1px rgba(255, 179, 92, 0.45) inset; }
+.bs-row-try[aria-expanded="true"]::before { content: '–'; }
+.ob-app[data-theme="night"] .bs-row-try:hover { color: var(--k-bone); }
+.bs-row-preview { margin: 0 0 30px; }
+.bs-row-preview-wait { height: 320px; border-top: 1px solid var(--k-hair); border-bottom: 1px solid var(--k-hair); }
+
+/* ---------- the rest of backstage */
+.bs-also { padding: 0 0 clamp(70px, 12vh, 130px); }
+.ob-app[data-theme="night"] .bs-also h2 { margin: 0 0 8px; font: 400 11px/1.5 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-amber); }
+.bs-also ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
+.bs-also a { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid rgba(236, 230, 216, 0.1); color: var(--k-bone); text-decoration: none; }
+.bs-also a > span:first-child { font: 400 21px/1.2 var(--k-serif); }
+.bs-also a > span:last-child { font-size: 14px; color: var(--k-faint); }
+.bs-also a:hover > span:first-child { font-style: italic; }
+.bs-also a:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; border-radius: 4px; }
+
+@media (max-width: 1080px) {
+  .bs-hero { grid-template-columns: 1fr; }
+  .bs-hero-copy { position: static; }
+}
+@media (max-width: 860px) {
+  .bs-programme { grid-template-columns: 1fr; gap: 22px; }
+  .bs-programme-head { position: static; }
+  .bs-also ul { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .bs-hero { padding-top: 26px; gap: 30px; }
+  .bs-row-link { grid-template-columns: 1fr; }
+  .bs-row-open { display: none; }
+  .bs-row-name { font-size: 30px; }
+  .bs-also ul { grid-template-columns: 1fr; }
+}

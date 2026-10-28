@@ -1,81 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { songById } from '../content/catalog.ts';
+import { songClock } from '../site/kit/night.ts';
 import { SameAnswerExperiment } from './SameAnswerExperiment.tsx';
-import { WorkshopInvitation } from './WorkshopInvitation.tsx';
-import { HomeRouteIllustration } from './HomeRouteIllustration.tsx';
-import './observatory-home.css';
+import { ExhibitFrom } from './BackstageBar.tsx';
+import { BACKSTAGE, EXHIBITS, HOME, ROOMS, exhibitAt, exhibitHref, type Exhibit } from './copy/backstage.ts';
+import { prefetchRoom } from './room-loaders.ts';
+import type { Section } from './routing.ts';
+import './backstage-home.css';
 
-const STOPS = [
-  { id: 'build', song: { id: 'grown-not-crafted', title: 'Grown, Not Crafted', cue: 'turns a wrong guess into a learning step.' }, label: 'Build', preview: 'How does it learn?', x: 10, y: 64, color: '#b3c4e4', eyebrow: 'Begin inside the machine', question: 'How does a machine learn?', text: 'Teach one small model with an example. Watch its answer move closer, then try a different input.', main: 'Build your first neuron', href: '#/learn/neuron', trailHref: '#/journey/first-steps', trailLabel: 'Guided trail: start from zero', related: [{ title: 'Go straight to training', href: '#/learn/training' }, { title: 'Open a transformer', href: '#/learn/transformer' }] },
-  { id: 'test', song: { id: 'ice-cream', title: 'Ice Cream', cue: 'asks why the result can differ from the training target.' }, label: 'Test', preview: 'What did it learn?', x: 29, y: 32, color: '#edbd74', eyebrow: 'Look beyond the score', question: 'What did it actually learn?', text: 'Try a new test on two rules that gave the same answer. See how a hidden difference becomes visible.', main: 'Try the Training Mirror', href: '#/mirror', trailHref: '#/journey/tests-and-trust', trailLabel: 'Guided trail: tests and trust', related: [{ title: 'Train away a shortcut', href: '#/learn/generalization' }, { title: 'Inspect the original research', href: '#/research/goal-misgeneralization' }] },
-  { id: 'decide', song: { id: 'correct-nest', title: 'Correct Nest', cue: 'separates being clever from caring about the same things.' }, label: 'Decide', preview: 'What did I leave out?', x: 49, y: 60, color: '#c1baab', eyebrow: 'Take the controls', question: 'What would you ask it to do?', text: 'Choose what a planner must preserve. See what happens when two requests cannot both fit.', main: 'Enter the Wish Machine', href: '#/wish', trailHref: '#/journey/decisions', trailLabel: 'Guided trail: better decisions', related: [{ title: 'Make a launch decision', href: '#/deployment' }, { title: 'Build a treaty that holds', href: '#/treaty' }] },
-  { id: 'challenge', song: { id: 'first-try', title: 'First Try', cue: 'questions what earlier tests can tell us about later failures.' }, label: 'Challenge', preview: 'Does that follow?', x: 70, y: 25, color: '#b5b0a5', eyebrow: 'Keep your right to disagree', question: 'Does the argument follow?', text: 'Close a gate on a delivery route. Test the same rule again, and see what its first success left untested.', main: 'Unfold the Argument Atlas', href: '#/map', trailHref: '#/journey/evidence-and-doubt', trailLabel: 'Guided trail: evidence and doubt', related: [{ title: 'Bring your strongest objection', href: '#/objections' }, { title: 'Put both sides on trial', href: '#/court' }] },
-  { id: 'imagine', song: { id: 'where-theres-life', title: 'Where There’s Life', cue: 'returns to ordinary human things worth living for.' }, label: 'Imagine', preview: 'Who gets to benefit?', x: 90, y: 58, color: '#e0a38b', eyebrow: 'Make room for a future', question: 'What is worth preserving?', text: 'If AI helps us create more, who gets to benefit? Change who can use one imagined library.', main: 'Write a letter from tomorrow', href: '#/future', trailHref: '#/journey', trailLabel: 'Choose a guided trail', related: [{ title: 'Talk through a question', href: '#/guide' }, { title: 'Keep a private field note', href: '#/notebook' }] },
-] as const;
-type Stop = typeof STOPS[number];
+// the thirty-second versions load only when someone opens one
+const HomeRouteIllustration = lazy(() => import('./HomeRouteIllustration.tsx').then(m => ({ default: m.HomeRouteIllustration })));
 
-function StopDetail({ stop }: { stop: Stop }) {
-  return <div className="oh-stop-detail" style={{ '--oh-stop': stop.color } as CSSProperties}>
-    <a className="oh-route-action" href={stop.href}>{stop.main}<span aria-hidden="true">↗</span></a><details className="oh-related-disclosure"><summary>More on this question <span aria-hidden="true">+</span></summary><div className="oh-related">{stop.related.map(link => <a href={link.href} key={link.href}>{link.title}<span aria-hidden="true">→</span></a>)}</div></details>
-  </div>;
-}
+const FIRST = exhibitAt('home', 'try')!;
+const PROGRAMME = EXHIBITS.filter(e => e !== FIRST);
+const ALSO: Section[] = ['objections', 'guide', 'journey', 'progress', 'notebook', 'sources'];
 
-function LearningLandscape() {
-  const [selected, setSelected] = useState(0);
-  const [focused, setFocused] = useState(0);
-  const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([0]));
-  const questionRail = useRef<HTMLDivElement>(null);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const headings = useRef<(HTMLHeadingElement | null)[]>([]);
-  function choose(index: number, fromPanel = false) {
-    setSelected(index);
-    setFocused(index);
-    setVisited(current => current.has(index) ? current : new Set([...current, index]));
-    if (fromPanel) requestAnimationFrame(() => {
-      const heading = headings.current[index];
-      heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    });
-  }
-  function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const next = event.key === 'ArrowRight' ? (index + 1) % STOPS.length
-      : event.key === 'ArrowLeft' ? (index + STOPS.length - 1) % STOPS.length
-      : event.key === 'Home' ? 0 : event.key === 'End' ? STOPS.length - 1 : null;
-    if (next === null) return;
-    event.preventDefault();
-    setFocused(next);
-    tabs.current[next]?.focus();
-  }
-  function returnToQuestions() {
-    // Restore the active door without choosing a different example or resetting its work.
-    setFocused(selected);
-    tabs.current[selected]?.focus({ preventScroll: true });
-    questionRail.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  }
-  return <section className="oh-landscape-section" aria-labelledby="oh-landscape-title" id="oh-landscape" tabIndex={-1}>
-    <div className="oh-section-head"><div><p className="oh-eyebrow">Follow your curiosity</p><h2 id="oh-landscape-title">What would you<br/><em>like to understand?</em></h2></div><p>Choose a question. Try its small experiment.<br/> Switch freely; your examples stay during this visit.</p></div>
-    <div ref={questionRail} className="oh-question-rail" role="tablist" aria-label="Choose a learning question">{STOPS.map((stop,index)=><button key={stop.id} ref={element => { tabs.current[index] = element; }} id={`oh-tab-${stop.id}`} role="tab" type="button" className="oh-map-stop" style={{'--oh-stop':stop.color} as CSSProperties} onClick={()=>choose(index)} onFocus={()=>setFocused(index)} onKeyDown={event=>moveTab(event,index)} tabIndex={focused===index?0:-1} aria-label={stop.label} aria-describedby={`oh-door-${stop.id}`} aria-selected={selected===index} aria-controls={`oh-panel-${stop.id}`}><strong>{stop.label}<small id={`oh-door-${stop.id}`}>{stop.preview}</small></strong><i aria-hidden="true">{selected===index?'↘':'↗'}</i></button>)}</div>
-    {STOPS.map((stop,index) => <div key={stop.id} className="oh-landscape-stage" data-question={stop.id} id={`oh-panel-${stop.id}`} role="tabpanel" aria-labelledby={`oh-tab-${stop.id}`} hidden={selected!==index} style={{'--oh-stop':stop.color} as CSSProperties}>{visited.has(index) && <><div className="oh-question-intro"><p className="oh-eyebrow">{stop.eyebrow}</p><h3 ref={element => { headings.current[index] = element; }} tabIndex={-1}>{stop.question}</h3><p className="oh-stop-description">{stop.text}</p><p className="oh-song-cue">In the musical, <a href={`/#/show/${stop.song.id}`} aria-label={`Watch ${stop.song.title} in the musical`}>“{stop.song.title}”<span aria-hidden="true"> ↗</span></a> {stop.song.cue}</p></div><div className="oh-question-art"><HomeRouteIllustration kind={stop.id}/></div><div className="oh-question-destination"><StopDetail stop={stop}/><nav className="oh-question-paging" aria-label="Explore another question"><button type="button" onClick={returnToQuestions}>Choose another question <span aria-hidden="true">↑</span></button><button type="button" onClick={()=>choose((index+1)%STOPS.length,true)}>Try: {STOPS[(index+1)%STOPS.length].label} <span aria-hidden="true">→</span></button></nav></div></>}</div>)}
-    <div className="oh-guided-route"><span><i aria-hidden="true">⌁</i> Prefer a little company along the way?</span><a href={STOPS[selected].trailHref}>{STOPS[selected].trailLabel} <span aria-hidden="true">→</span></a></div>
-  </section>;
-}
-
-const ALL_ROOMS = [
-  ['The Neural Workshop', '#/learn', 'Build & train a tiny network'],
-  ['The Wish Machine', '#/wish', 'Specify a goal'],
-  ['The Decision Room', '#/deployment', 'Choose the safeguards'],
-  ['The Training Mirror', '#/mirror', 'Design a revealing test'],
-  ['The Treaty Table', '#/treaty', 'Change the incentives'],
-  ['The Argument Atlas', '#/map', 'Inspect every premise'],
-  ['The Skeptic’s Desk', '#/objections', 'Bring your strongest doubt'],
-  ['The Court of Possible Futures', '#/court', 'Build both sides of the case'],
-  ['A Letter from Tomorrow', '#/future', 'Describe a possible future'],
-  ['The Evidence Observatory', '#/research', 'Follow original sources'],
-  ['The Dialogue Room', '#/guide', 'Talk through a question'],
-  ['Your Field Notes', '#/notebook', 'Keep a private thought'],
-  ['Your Learning Constellation', '#/progress', 'Revisit your discoveries'],
-  ['The Reading Room', '#/sources', 'Book, sources & method'],
-] as const;
-
+/**
+ * Backstage's start page: the promise and the first exhibit to try at once (two minutes), then every exhibit
+ * in the order of the night, each under its song and its hour, with a small version you can open in place.
+ */
 export function ObservatoryHome({ startAtExperiment = false }: { startAtExperiment?: boolean }) {
   const firstExperiment = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -87,27 +30,67 @@ export function ObservatoryHome({ startAtExperiment = false }: { startAtExperime
     });
     return () => cancelAnimationFrame(frame);
   }, [startAtExperiment]);
-  function chooseQuestion() {
-    const questions = document.getElementById('oh-landscape');
-    questions?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    questions?.focus({ preventScroll: true });
-  }
-  return <div className="oh-home">
-    <div className="oh-companion-mast"><p>Explore the ideas behind the musical</p><a href="/#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a></div>
-    <section ref={firstExperiment} className="oh-first-experiment" id="oh-first-experiment" aria-labelledby="oh-first-title" tabIndex={-1}>
-      <header className="oh-companion-intro">
-        <p className="oh-eyebrow">The interactive companion</p>
-        <h1>Try the ideas.<br/><em>See for yourself.</em></h1>
-        <p className="oh-purpose">Small experiments for the big AI questions in the musical. No background needed.</p>
-        <div className="oh-start-note"><p className="oh-eyebrow"><span aria-hidden="true">01 / </span>Start here · about two minutes</p><h2 id="oh-first-title">Same answer.<br/> Different rules.</h2><p>Three hand-written programs agree on one example. Swap one detail. Can you make their answers split?</p></div>
-        <button className="oh-choose-question" type="button" onClick={chooseQuestion}>Choose a different question <span aria-hidden="true">↓</span></button>
-      </header>
-      <SameAnswerExperiment/>
+
+  return <div className="bs-home">
+    <section className="bs-hero" aria-labelledby="bs-title">
+      <div className="bs-hero-copy">
+        <h1 id="bs-title">{HOME.title} <em>{HOME.titleEm}</em></h1>
+        <p className="bs-lede">{HOME.lede}</p>
+        <p className="bs-facts">{HOME.facts}</p>
+        <div className="bs-start">
+          <p className="bs-start-kicker">{HOME.startKicker}</p>
+          <h2>{HOME.startTitle} <em>{HOME.startTitleEm}</em></h2>
+          <ExhibitFrom exhibit={FIRST} />
+          <a className="bs-start-all" href="#bs-exhibits" onClick={event => {
+            event.preventDefault();
+            const list = document.getElementById('bs-exhibits');
+            list?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+            list?.focus({ preventScroll: true });
+          }}>{HOME.toAll}</a>
+        </div>
+      </div>
+      <section ref={firstExperiment} className="bs-first" id="oh-first-experiment" aria-label={FIRST.name} tabIndex={-1}>
+        <SameAnswerExperiment />
+      </section>
     </section>
-    <div className="oh-inference"><p>One matching answer<br/><em>can hide different rules.</em></p><a href="#/learn/generalization">Train a tiny network next <span aria-hidden="true">→</span></a></div>
-    <LearningLandscape/>
-    <div className="oh-depth-heading"><p className="oh-eyebrow">Optional depth</p><p>Stay with an idea a little longer.</p></div><details className="oh-deeper-workshop"><summary><span><small>Build it from the beginning</small><strong>Build your own tiny neural network.</strong></span><span aria-hidden="true">+</span></summary><WorkshopInvitation/></details>
-    <details className="oh-source-disclosure"><summary><span><small>Follow the evidence</small><strong>What has happened beyond the examples?</strong></span><span aria-hidden="true">+</span></summary><section className="oh-evidence"><div><p className="oh-eyebrow">Beyond the demonstration</p><h2>Read the research.<br/><em>Inspect the sources.</em></h2><p>Small examples help us ask questions. Real experiments give us evidence. Read what happened, where it came from, and what it can tell us.</p><a className="oh-route-action" href="#/research">Explore the research <span aria-hidden="true">↗</span></a></div><div className="oh-evidence-side"><span>Start with a question</span><a href="#/research/goal-misgeneralization">Can a system learn the wrong goal? →</a><a href="#/research/toy-superposition">How does a network store what it learns? →</a><a href="#/sources">How this companion uses its sources →</a></div></section></details>
-    <section className="oh-bottom" aria-label="More ways to explore"><details className="oh-directory"><summary>Looking for something specific? <span aria-hidden="true">+</span></summary><div>{ALL_ROOMS.map(([title, href, description]) => <a key={href} href={href}><strong>{title}</strong><span>{description} <b aria-hidden="true">↗</b></span></a>)}</div></details><div className="oh-bargain"><span aria-hidden="true">✧</span><p>Try the idea. Inspect the evidence.<br/><em>Keep your right to disagree.</em></p><a href="#/notebook">Leave yourself a thought →</a></div></section>
+
+    <section className="bs-programme" id="bs-exhibits" aria-labelledby="bs-programme-title" tabIndex={-1}>
+      <header className="bs-programme-head">
+        <h2 id="bs-programme-title">{HOME.programmeTitle}</h2>
+        <p>{HOME.programmeLine}</p>
+      </header>
+      <ol className="bs-programme-list">
+        {PROGRAMME.map(e => <ProgrammeRow key={exhibitHref(e)} exhibit={e} />)}
+      </ol>
+    </section>
+
+    <section className="bs-also" aria-labelledby="bs-also-title">
+      <h2 id="bs-also-title">{HOME.alsoTitle}</h2>
+      <ul>
+        {ALSO.map(section => <li key={section}><a href={`#/${section}`}><span>{ROOMS[section]!.name}</span><span>{ROOMS[section]!.doing}</span></a></li>)}
+      </ul>
+    </section>
   </div>;
+}
+
+/** One exhibit on the programme: its song and hour, its name, the line, and (for some) a small version to try in place. */
+function ProgrammeRow({ exhibit }: { exhibit: Exhibit }) {
+  const song = songById(exhibit.song)!;
+  const [open, setOpen] = useState(false);
+  const href = exhibitHref(exhibit);
+  const id = `bs-try-${exhibit.section}`;
+  return <li className="bs-row">
+    <a className="bs-row-link" href={href} onPointerEnter={() => prefetchRoom(exhibit.section)} onFocus={() => prefetchRoom(exhibit.section)}>
+      <span className="bs-row-meta"><span className="bs-row-hour">{songClock(song.id)}</span><span className="bs-row-no">{BACKSTAGE.songNo(song.n)}</span> <cite>{song.title}</cite></span>
+      <span className="bs-row-name">{exhibit.name}</span>
+      <span className="bs-row-line">{exhibit.line.charAt(0).toUpperCase() + exhibit.line.slice(1)}</span>
+      <span className="bs-row-open" aria-hidden="true">{HOME.open}</span>
+    </a>
+    {exhibit.preview && <>
+      <button type="button" className="bs-row-try" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>{open ? HOME.tryHereClose : HOME.tryHere}</button>
+      {open && <div className="bs-row-preview" id={id}>
+        <Suspense fallback={<div className="bs-row-preview-wait" aria-hidden="true" />}><HomeRouteIllustration kind={exhibit.preview} /></Suspense>
+      </div>}
+    </>}
+  </li>;
 }

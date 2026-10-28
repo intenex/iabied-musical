@@ -28,6 +28,24 @@ export const BACKSTAGE = {
   watch: (title: string) => `Watch ${title}`,
 };
 
+/** Backstage's start page (/explore/). */
+export const HOME = {
+  title: 'The ideas behind the songs,',
+  titleEm: 'in your hands.',
+  lede: 'Each song in the musical makes one claim about AI. Backstage lets you test it yourself: teach a tiny machine, catch a hidden rule, run a greenhouse, put the evidence on trial.',
+  facts: 'A few minutes each. No technical background needed.',
+  startKicker: 'Start here · two minutes',
+  startTitle: 'Same answer,',
+  startTitleEm: 'different rules.',
+  toAll: 'Or see every exhibit',
+  programmeTitle: 'The exhibits, song by song',
+  programmeLine: 'In the order of the night. Each one hangs at its song’s hour, and each takes a few minutes.',
+  open: 'Open',
+  tryHere: 'Try a small version here',
+  tryHereClose: 'Close the small version',
+  alsoTitle: 'Also backstage',
+};
+
 /** The exhibits menu: Backstage's programme, over the night sky. */
 export const MENU = {
   label: 'Backstage: all exhibits',
@@ -74,25 +92,27 @@ export type Exhibit = {
   line: string;
   /** for menus and the song page: what you do, in a few words */
   doing: string;
+  /** a thirty-second version that can open on the start page (HomeRouteIllustration's kind) */
+  preview?: 'build' | 'test' | 'decide' | 'challenge' | 'imagine';
 };
 
 /** The exhibits, in the order of their songs. */
 export const EXHIBITS: Exhibit[] = [
   { section: 'map', name: 'The argument, in four questions', song: 'easy-call',
     line: 'the whole warning rests on four questions. Test each one before you decide.',
-    doing: 'Test each step of the warning' },
+    doing: 'Test each step of the warning', preview: 'challenge' },
   { section: 'learn', name: 'Teach a machine', song: 'grown-not-crafted',
     line: 'nobody writes an AI’s rules by hand. Try teaching one.',
-    doing: 'Build a tiny AI, train it, look inside' },
+    doing: 'Build a tiny AI, train it, look inside', preview: 'build' },
   { section: 'home', id: 'try', name: 'Same answer, different rules', song: 'ice-cream',
     line: 'right answers can hide the wrong rule. Change one detail and watch three programs split.',
     doing: 'Catch a hidden rule in two minutes' },
   { section: 'mirror', name: 'The training mirror', song: 'ice-cream',
     line: 'you don’t get what you train for. Four pupils ace the same lessons; find out what each one really learned.',
-    doing: 'Find the test that tells four pupils apart' },
+    doing: 'Find the test that tells four pupils apart', preview: 'test' },
   { section: 'wish', name: 'The wish machine', song: 'correct-nest',
     line: 'a cleverer machine gets better at its goal, not kinder about yours. Give a greenhouse one number to chase.',
-    doing: 'Give a machine one number to chase' },
+    doing: 'Give a machine one number to chase', preview: 'decide' },
   { section: 'research', name: 'The evidence', song: 'sixteen-hours',
     line: 'a mind can choose not to look smart. See what real tests have caught so far, and what each one doesn’t show.',
     doing: 'Real studies, and what each one doesn’t show' },
@@ -107,7 +127,7 @@ export const EXHIBITS: Exhibit[] = [
     doing: 'Keep a promise between two labs' },
   { section: 'future', name: 'A letter from tomorrow', song: 'where-theres-life',
     line: 'nobody has built it yet, so tomorrow is still ours to write. Picture one worth keeping.',
-    doing: 'Imagine a future, and write to it' },
+    doing: 'Imagine a future, and write to it', preview: 'imagine' },
 ];
 
 /** Backstage's other rooms: tools, not exhibits (no song line). */
