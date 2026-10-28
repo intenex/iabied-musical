@@ -48,11 +48,23 @@ class Lane {
     if (b) await within(b.close(), 20_000, 'close').catch(() => console.log(`  ${this.video}: a browser would not close`));
   }
 
+  private last = 0;  // the previous frame's JPEG size: a frame far smaller is a blank one
+
   async frame(t: number): Promise<Buffer> {
     for (let restarts = 0; ; restarts++) {
       try {
-        if (!this.page) await this.open();
-        return await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
+        if (!this.page) {
+          await this.open();
+          // a freshly loaded page can hand back one blank frame before it's warm: render this one twice
+          if (restarts > 0) await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `warm-up ${t.toFixed(3)}`);
+        }
+        let jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
+        if (this.last && jpg.length < this.last * 0.05) {
+          console.log(`  ${this.video} ${this.w}x${this.h}: frame ${t.toFixed(3)} came back blank; rendering it again`);
+          jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
+        }
+        this.last = jpg.length;
+        return jpg;
       } catch (e) {
         if (restarts >= RESTARTS) throw e;
         console.log(`  ${this.video} ${this.w}x${this.h}: ${(e as Error).message.split('\n')[0]}; restarting its browser (${restarts + 1}/${RESTARTS})`);
