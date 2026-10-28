@@ -17,12 +17,9 @@ export const SONG_PAGE = {
   stage: {
     play: 'Play the film',
     loading: 'Raising the curtain…',
-    resume: 'Resume',
-    replay: 'Watch it again',
     label: (title: string) => `${title}: the film`,
     /** the film's own lyrics stay English where a song has no clean cut yet */
     filmEnglish: 'The film’s lyrics are in English for this song; the libretto below is translated.',
-    unavailable: 'The film can’t load right now. The words are all below.',
   },
 
   transport: {
@@ -79,14 +76,12 @@ export const SONG_PAGE = {
     loading: 'Setting the words…',
     failed: 'The words couldn’t load. Reload the page to try again.',
     times: (n: number) => `×${n}`,
+    timesLabel: (n: number) => `, sung ${n} times`,
     jump: 'Jump to this moment',
-    jumpAt: (clock: string) => `Play from ${clock}`,
     fromBook: 'From the book',
     close: 'Close',
     note: (n: number) => `Note ${n}`,
-    follow: 'Follow the song',
     sectionAt: (clock: string) => `Play from ${clock}`,
-    english: 'English',
   },
 
   doubts: {

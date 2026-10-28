@@ -148,7 +148,7 @@ const RowView = memo(function RowView({ i, row, status, lit, litU, inst, tr, lan
       )}
       <span className={cls('lb-en', trLine && 'is-under')} lang={trLine ? 'en' : undefined}>
         <Tokens words={row.lines[0].words} lit={status === 1 ? lit : 0} notes={row.notes} open={open} setOpen={setOpen} />
-        {row.lines.length > 1 && <span className="lb-x" aria-label={`, ${row.lines.length} times`}>{T.times(row.lines.length)}</span>}
+        {row.lines.length > 1 && <span className="lb-x" aria-label={T.timesLabel(row.lines.length)}>{T.times(row.lines.length)}</span>}
       </span>
       {note && <NoteCard note={note} at={rowNoteTime(row, note)} onJump={onJump} onClose={() => setOpen(null)} />}
     </li>

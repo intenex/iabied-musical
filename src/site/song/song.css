@@ -252,6 +252,8 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 .lb-card-x:hover { color: var(--k-bone); background: rgba(236, 230, 216, 0.08); }
 /* another language: its line large, the English beneath */
 .lb-tr { display: block; font-size: 1.04em; line-height: 1.5; word-spacing: .38em; }
+/* Japanese and Chinese have no italic: spoken and backing lines stay upright (the English beneath keeps the slant) */
+.lb-tr:is(:lang(ja), :lang(zh-Hans)) { font-style: normal; }
 .lb-tr:lang(ja) { font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', serif; }
 .lb-tr:lang(zh-Hans) { font-family: 'Noto Serif SC', 'Songti SC', serif; }
 .lb-en.is-under { display: block; margin: 1px 0 4px; font: 400 .6em/1.5 var(--k-sans); letter-spacing: .005em; color: var(--k-faint); }
