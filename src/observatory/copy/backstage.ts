@@ -46,6 +46,58 @@ export const HOME = {
   alsoTitle: 'Also backstage',
 };
 
+/** "Talk it through" (#/guide): the written walkthrough here, and the musical's one guide for questions in your own words. */
+export const GUIDE = {
+  title: 'A question is',
+  titleEm: 'a place to begin.',
+  lede: 'Walk through the argument here, one step at a time, with no AI involved. Or ask the musical’s guide in your own words.',
+  switchLabel: 'Choose how to talk it through',
+  walk: 'Walk through it',
+  ask: 'Ask the guide',
+  askTitle: 'Ask the guide in your own words.',
+  askBody: 'The musical has one guide: an AI that answers from the book’s argument, says plainly what’s still uncertain, and points you to the song that meets your question. It opens on a song’s page with your question ready.',
+  questionLabel: 'Your question or doubt',
+  placeholder: 'The part I don’t buy is…',
+  songLabel: 'Start from a song',
+  songAny: 'Let the guide pick (The Argument)',
+  go: 'Take it to the guide',
+  note: 'Nothing is sent until you press Send there. Your private notes never leave this browser.',
+  starters: 'Or start from one of these',
+  walkInvite: 'Want to ask in your own words?',
+  walkInviteBody: 'The musical’s guide answers questions in your own words, on the page of the song that fits.',
+  walkInviteButton: 'Ask the guide',
+};
+
+/** Each argument claim's song: where the guide should start when a question is about it. */
+export const CLAIM_SONG: Record<string, string> = {
+  'beyond-human': 'and-yet', feedback: 'and-yet', opacity: 'grown-not-crafted', agency: 'go-hard', generalization: 'ice-cream',
+  values: 'correct-nest', resources: 'hopes-and-copes', power: 'point-a-stick', 'testing-gap': 'first-try', research: 'lead-into-gold',
+  race: 'ladder-in-the-dark', policy: 'shut-it-down', conclusion: 'easy-call',
+};
+
+/** The musical's guide, with a question waiting in its box (the visitor still presses Send). Song pages and The
+ * Argument both take one; the guide reads at most 300 characters. */
+export function guideHref(question: string, songId?: string): string {
+  const q = encodeURIComponent(question.trim().slice(0, 300));
+  return songId ? `/#/song/${songId}/show?ask=${q}` : `/#/argument/ask/${q}`;
+}
+
+/** The Argument (the musical's page, /#/argument) is the canonical map and doubt page; Backstage's atlas and doubts point to it. */
+export const ARGUMENT = {
+  href: '/#/argument',
+  mapLine: 'This is the hands-on side of the argument. The whole argument, step by step, with the song that makes each step, is on',
+  doubtsLine: 'These are the harder objections, taken apart one at a time. The everyday doubts, each answered by a song, are on',
+  page: 'The Argument',
+  card: 'The everyday version, and the song that answers it',
+};
+
+/** Backstage's objections that have an everyday twin among The Argument's doubts (its ids: /#/argument/<id>). */
+export const ARGUMENT_DOUBT: Record<string, string> = {
+  'scaling-ceiling': 'timelines', 'physical-friction': 'how-exactly', 'goals-not-random': 'train-it-nice', 'bounded-agency': 'no-wants',
+  'moral-learning': 'smart-is-kind', 'trade-preservation': 'keep-us', shutdown: 'unplug', 'layered-control': 'we-control-it',
+  'deception-evidence': 'no-motive', iteration: 'iterate', certainty: 'prediction', coordination: 'cant-stop', benefits: 'benefits',
+};
+
 /** The exhibits menu: Backstage's programme, over the night sky. */
 export const MENU = {
   label: 'Backstage: all exhibits',

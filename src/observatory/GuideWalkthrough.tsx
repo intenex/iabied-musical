@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { GUIDE } from './copy/backstage.ts';
 import { ARGUMENT_CLAIMS } from './content.ts';
 import { walkthroughContext, walkthroughIndex, walkthroughSteps, WALKTHROUGH_APPROACHES, WALKTHROUGH_DESTINATIONS, WALKTHROUGH_STARTERS, type WalkthroughApproach } from './guide-walkthrough-model.ts';
 import './guide-walkthrough.css';
@@ -66,7 +67,7 @@ export function GuideWalkthrough({ initialClaim, onLive, onClaimChange }: { init
         {moving && <button type="button" className="gw-stop-motion" onClick={cancelMotion}>Stop this transition</button>}
       </div>
     </>}
-    <footer className="gw-live-invitation"><div><strong>Want to ask in your own words?</strong><p>The optional live AI guide needs the host’s invitation code. You choose what to send.</p></div><button type="button" onClick={onLive}>Open live conversation →</button></footer>
+    <footer className="gw-live-invitation"><div><strong>{GUIDE.walkInvite}</strong><p>{GUIDE.walkInviteBody}</p></div><button type="button" onClick={onLive}>{GUIDE.walkInviteButton}</button></footer>
     <p className="gw-privacy">This walkthrough sends no question, records no belief, and adds no practice score. Your choices last while this room stays open.</p>
   </section>;
 }

@@ -225,3 +225,26 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
   background: radial-gradient(60% 80% at 50% 100%, rgba(255, 179, 92, 0.05), transparent 70%); }
 .bs-demo-skeleton.is-small { height: 220px; }
 @media (prefers-reduced-motion: reduce) { .bs-demo-skeleton .bs-skel-light { animation: none; } }
+
+/* Talk it through: the hand-off to the musical's guide (Guide.tsx) */
+.bs-ask { max-width: 46em; padding-top: 28px; }
+.ob-app[data-theme="night"] .bs-ask h2 { margin: 0 0 12px; outline: none; }
+.bs-ask-body { margin: 0 0 26px; font-size: 17px; color: var(--k-dim); max-width: 38em; }
+.bs-ask-form { display: grid; gap: 12px; padding: 22px 0 18px; border-top: 1px solid var(--k-hair); border-bottom: 1px solid var(--k-hair); }
+.bs-ask-form > label { font-size: 15px; font-weight: 500; color: var(--k-bone); }
+.ob-app[data-theme="night"] .bs-ask-form textarea { min-height: 120px; padding: 14px 16px; line-height: 1.5; resize: vertical; }
+.bs-ask-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 20px; }
+.bs-ask-song { display: grid; gap: 6px; font-size: 14px; color: var(--k-dim); min-width: min(100%, 300px); }
+.ob-app[data-theme="night"] .bs-ask-song select { padding: 0 12px; }
+.bs-ask-note { margin: 0; font-size: 14px; color: var(--k-faint); }
+.bs-ask-starters-title { margin: 26px 0 8px; font-size: 14px; color: var(--k-dim); }
+.bs-ask-starters { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ob-app[data-theme="night"] .bs-ask-starters button { display: block; width: 100%; min-height: 44px; padding: 10px 16px; text-align: left; border: 1px solid var(--k-hair); border-radius: 8px;
+  background: transparent; color: var(--k-bone); font: 400 16px/1.4 var(--k-serif); }
+.ob-app[data-theme="night"] .bs-ask-starters button:hover { border-color: rgba(255, 179, 92, 0.6); }
+
+/* the way to the musical's The Argument, from the atlas and the doubts */
+.bs-argument-pointer { max-width: 40em; margin: 18px 0 0; padding: 12px 0 0; border-top: 1px solid var(--k-hair); font-size: 16px; line-height: 1.5; color: var(--k-dim); }
+.bs-argument-pointer a, .bs-argument-twin a { color: var(--k-bone); text-decoration: underline; text-decoration-color: rgba(255, 179, 92, 0.6); text-underline-offset: 4px; font-family: var(--k-serif); font-style: italic; font-size: 1.06em; }
+.bs-argument-pointer a:hover, .bs-argument-twin a:hover { text-decoration-color: var(--k-amber); }
+.bs-argument-twin { margin: 18px 0 0; font-size: 15px; }

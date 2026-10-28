@@ -1,4 +1,6 @@
 import {lazy,Suspense,useEffect,useRef,useState,type MouseEvent,type ReactNode} from 'react';
+import {guideHref} from './copy/backstage.ts';
+import {preparedLearningQuestion} from './guide-walkthrough-model.ts';
 import {SourceReader} from './SourceReader.tsx';
 import {getStudy} from './research/index.ts';
 import type {GuideSource} from './guide-stream.ts';
@@ -109,7 +111,7 @@ export function NeuralWorkshop({initialId}:{initialId?:string}){
         <LearningCheckpoint id={`neural-${active.id}`} title="A deeper challenge" topic={checkpoint.topic} question={checkpoint.question} choices={checkpoint.choices} correctId={checkpoint.correctId} sourceIds={checkpoint.sourceIds}/>
       </details>
       <details className="nw-sources"><summary>Go deeper · original sources &amp; evidence limits</summary><p>These are source references, not claims that this classroom toy reproduces the research. Primary source pages checked 21 October 2026; large pages may offer PDF versions.</p>{active.sources.map(s=><div key={s.url}><a href={s.url} target={s.url.startsWith('#')?undefined:'_blank'} rel="noreferrer">{s.title} ↗</a><p>{s.scope}</p></div>)}{active.research&&<a className="nw-research-link" href={`#/research/${active.research}`} target="_blank" rel="noopener noreferrer" onClick={inspectEvidence}>Read the evidence without leaving your experiment →</a>}</details>
-      <section className="nw-evidence-boundary"><strong>Ask for another explanation · optional</strong><p>Take a question to the AI guide: ask for another example, help with the math, or a different explanation. You can edit the prepared question before sending it. An invitation code from the host is required.</p><a href={`#/guide/neural-${active.id}`}>Explore this chapter with the guide ↗</a></section>
+      <section className="nw-evidence-boundary"><strong>Want it explained another way?</strong><p>Ask the musical’s guide for another example, help with the maths, or a plainer explanation. It opens on <cite>Grown, Not Crafted</cite> with a question about this chapter ready for you to edit and send.</p><a href={guideHref(preparedLearningQuestion(`neural-${active.id}`)||`Explain “${active.title}” another way.`,'grown-not-crafted')}>Ask the guide about this chapter</a></section>
       </WorkshopCloser>
     </article>
     {source&&<SourceReader source={source} onClose={closeEvidence} notice="Reading this source keeps your experiment open. It does not save or send its settings." status="Your experiment and chosen settings are still here."/>}

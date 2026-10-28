@@ -17,6 +17,12 @@ import './argument-inspector.css';
 import { ResearchBridge } from './ResearchBridge.tsx';
 import { INFERENCE_INCIDENT, type IncidentInferenceContext } from './incident-inference-model.ts';
 import type { ArgumentConnectionContext } from './argument-model.ts';
+import { ARGUMENT, ARGUMENT_DOUBT, CLAIM_SONG, guideHref } from './copy/backstage.ts';
+
+/** One quiet line under the heading: the canonical version of this lives on the musical's The Argument. */
+function ArgumentPointer({ line }: { line: string }) {
+  return <p className="bs-argument-pointer">{line} <a href={ARGUMENT.href}>{ARGUMENT.page}</a>.</p>;
+}
 
 const ShutdownIncentiveLab = lazy(() => import('./ShutdownIncentiveLab.tsx').then(m => ({ default: m.ShutdownIncentiveLab })));
 
@@ -181,7 +187,8 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate, direct = fal
       <SourceNotes item={objection} />
       <SourcePeek ids={objection.id === 'layered-control' ? ['ai-control'] : undefined} claimIds={objection.claimIds} title="Investigate the research" compact />
       {objection.claimIds.length > 0 && <div className="ob-atlas-dependencies"><span className="ob-kicker">Examine the relevant claims</span>{objection.claimIds.map((id) => <button className="ob-atlas-dependency" key={id} onClick={() => onNavigate('map', id)}>{claimById.get(id)?.title ?? id}<span aria-hidden="true"> ↗</span></button>)}</div>}
-      {objection.claimIds[0] && <div className="ob-atlas-dialogue"><button className="ob-button" onClick={() => onNavigate('guide', objection.claimIds[0])}>Explore this disagreement with the guide <span aria-hidden="true">↗</span></button></div>}
+      {ARGUMENT_DOUBT[objection.id] && <p className="bs-argument-twin"><a href={`${ARGUMENT.href}/${ARGUMENT_DOUBT[objection.id]}`}>{ARGUMENT.card}</a></p>}
+      <div className="ob-atlas-dialogue"><a className="ob-button" href={guideHref(`${objection.title} ${objection.steelman}`.slice(0, 300), objection.claimIds[0] ? CLAIM_SONG[objection.claimIds[0]] : undefined)}>Talk this doubt through with the guide</a></div>
   </>;
   return <article id={`ob-objection-${objection.id}`} tabIndex={-1} className={`ob-objection-card ob-panel${expanded ? ' is-expanded' : ''}`}>
     <h2><button className="ob-objection-toggle" onClick={onToggle} aria-expanded={expanded} aria-controls={`ob-objection-body-${objection.id}`}>
@@ -278,7 +285,7 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
   }
 
   if (mode === 'objections') return <div className="ob-objection-page">
-    <header className="ob-atlas-page-heading ob-doubt-opening"><span className="ob-kicker">Objections to the book’s argument</span><h1>Where could the book’s<br /><em>argument be wrong?</em></h1><p>The book warns that powerful AI could escape human control. Choose a question to examine the strongest skeptical case, the book’s reply, and what is still unknown.</p>{!directObjection && <a className="ds-skip" href="#ob-doubt-search" onClick={event => {event.preventDefault();browseDoubts();}}>Go straight to all {OBJECTIONS.length} questions ↓</a>}</header>
+    <header className="ob-atlas-page-heading ob-doubt-opening"><h1>Where could the book’s<br /><em>argument be wrong?</em></h1><p>The book warns that AI smarter than us could slip out of human control. Pick a question to see the strongest case against the book, the book’s reply, and what nobody knows yet.</p><ArgumentPointer line={ARGUMENT.doubtsLine} />{!directObjection && <a className="ds-skip" href="#ob-doubt-search" onClick={event => {event.preventDefault();browseDoubts();}}>Go straight to all {OBJECTIONS.length} questions ↓</a>}</header>
     {!directObjection ? <DoubtNavigator onSelect={id=>onNavigate('objections',id)} onBrowse={browseDoubts}/> : <><button className="dn-back" type="button" onClick={()=>onNavigate('objections')}>← Choose a different doubt</button><div className="dn-selected"><ObjectionCard key={directObjection.id} direct objection={directObjection} expanded={expanded===directObjection.id} onToggle={()=>setExpanded(expanded===directObjection.id?null:directObjection.id)} onNavigate={onNavigate}/></div></>}
     <details className="dn-directory" open={directoryOpen} onToggle={event=>setDirectoryOpen(event.currentTarget.open)}><summary>{directObjection?`Explore the other ${OBJECTIONS.length-1} questions`:`Browse all ${OBJECTIONS.length} questions`}<span>Search by topic, or find a different starting point.</span></summary><div className="dn-directory-body">
     <div className="ob-objection-tools ob-panel" id="ob-doubt-search">
@@ -294,7 +301,7 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
   </div>;
 
   return <div className="ob-atlas-page">
-    {initialId?<header className="ob-atlas-page-heading"><span className="ob-kicker">An argument you can take apart</span><h1>Which claim<br /><em>do you doubt?</em></h1><p>The book’s conclusion depends on smaller claims, called premises. Choose one to see its evidence, assumptions, and strongest challenge.</p></header>:<ArgumentOpening onInspect={chooseClaim} onAll={()=>{setMapOpen(true);requestAnimationFrame(()=>{const target=document.getElementById('ob-whole-argument');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'});});}}/>}
+    {initialId?<header className="ob-atlas-page-heading"><h1>Which claim<br /><em>do you doubt?</em></h1><p>The book’s conclusion rests on smaller claims. Pick one to see its evidence, what it assumes, and the strongest challenge to it.</p><ArgumentPointer line={ARGUMENT.mapLine} /></header>:<ArgumentOpening onInspect={chooseClaim} onAll={()=>{setMapOpen(true);requestAnimationFrame(()=>{const target=document.getElementById('ob-whole-argument');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'});});}}/>}
     <details className="ao-full-map" open={mapOpen} onToggle={event=>setMapOpen(event.currentTarget.open)}><summary>All 13 claims · evidence, assumptions and objections</summary>
     <div id="ob-whole-argument" tabIndex={-1}>
     <div className="ob-atlas-reading-key"><span><i className="ob-atlas-legend-thread" aria-hidden="true" /> A line means “draws on”</span><span><i className="ob-atlas-legend-dot" aria-hidden="true" /> Your view stays yours</span><span>No probabilities are being calculated</span></div>
