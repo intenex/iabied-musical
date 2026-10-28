@@ -4,7 +4,7 @@ import { SONG_PAGE } from '../copy/song-page.ts';
 import { dragSeek } from '../drag-seek.ts';
 import { lowBandwidth, preview } from '../home/media.ts';
 import { songLength } from '../home/programme.ts';
-import { hookLine } from '../kit/SongTile.tsx';
+import { hookLine } from '../kit/hook.ts';
 import { LangSwitch } from '../LangSwitch.tsx';
 import { FilmPlayer, type PlayerHandle } from '../Player.tsx';
 import { useClock, useClockEffect, useReducedMotion, type FilmClock } from './clock.ts';

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Build a prebuilt Vercel deployment (Build Output API v3):
-#   static site from Vite + /api/talk as a streaming Node function.
+#   static site from Vite + /api/talk as a streaming Node function, and every real path the app answers
+#   (/song/<id>, /show, /songs, /argument, /now) with its own link-preview head (scripts/share-pages.ts).
+# Check it locally before deploying: npx tsx scripts/preview-vercel.ts (serves .vercel/output as Vercel would).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 npx vite build --outDir dist --emptyOutDir
@@ -24,11 +26,15 @@ JSON
 cat > .vercel/output/functions/api/talk.func/.vc-config.json <<'JSON'
 { "runtime": "nodejs24.x", "handler": "index.mjs", "launcherType": "Nodejs", "supportsResponseStreaming": true, "maxDuration": 60 }
 JSON
-# hashed bundles and fonts never change once built: let browsers and the CDN keep them for a year
+# hashed bundles and fonts never change once built: let browsers and the CDN keep them for a year;
+# the share cards change only with a song's title or poster
 cat > .vercel/output/config.json <<'JSON'
 { "version": 3, "routes": [
   { "src": "/assets/(.*)", "headers": { "cache-control": "public, max-age=31536000, immutable" }, "continue": true },
   { "src": "/fonts/(.*)", "headers": { "cache-control": "public, max-age=31536000, immutable" }, "continue": true },
+  { "src": "/og/(.*)", "headers": { "cache-control": "public, max-age=86400" }, "continue": true },
   { "handle": "filesystem" } ] }
 JSON
+# each page's own head, and the routes that serve the app at its real paths (after the filesystem)
+npx tsx scripts/share-pages.ts .vercel/output
 du -sh .vercel/output

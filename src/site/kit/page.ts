@@ -7,11 +7,13 @@ export function setPageMeta({ title, description }: { title: string; description
   document.title = title;
   const put = (sel: string, v: string) => document.head.querySelector(sel)?.setAttribute('content', v);
   put('meta[property="og:title"]', title);
+  put('meta[name="twitter:title"]', title);
   put('meta[property="og:url"]', location.origin + location.pathname);
   document.head.querySelector('link[rel="canonical"]')?.setAttribute('href', location.origin + location.pathname);
   if (description) {
     put('meta[name="description"]', description);
     put('meta[property="og:description"]', description);
+    put('meta[name="twitter:description"]', description);
   }
 }
 

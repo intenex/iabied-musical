@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { songById, type Exit, type Song } from '../../content/catalog.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { preview } from '../home/media.ts';
-import { hookLine } from '../kit/SongTile.tsx';
+import { hookLine } from '../kit/hook.ts';
 
 const T = SONG_PAGE.doubts;
 

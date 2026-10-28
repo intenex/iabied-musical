@@ -3,7 +3,7 @@ import { songById } from '../../content/catalog.ts';
 import { ARGUMENT, DOUBTS, type DoubtId } from '../copy/argument.ts';
 import { preview } from '../home/media.ts';
 import { PlayIcon } from '../kit/parts.tsx';
-import { hookLine } from '../kit/SongTile.tsx';
+import { hookLine } from '../kit/hook.ts';
 import { cardId } from './data.ts';
 
 const C = ARGUMENT.card;

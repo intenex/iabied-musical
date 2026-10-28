@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { songById } from '../content/catalog.ts';
+import { SONGS, songById } from '../content/catalog.ts';
 import { ArgumentPage } from './argument/ArgumentPage.tsx';
-import { PAGES, pageTitle, SITE } from './copy/site.ts';
+import { PAGES, pageTitle, SITE, songShare } from './copy/site.ts';
 import { Home } from './home/Home.tsx';
 import { Header } from './kit/Header.tsx';
 import { NowPage } from './now/NowPage.tsx';
@@ -21,9 +21,9 @@ function metaFor(r: Route): { title: string; description?: string } {
     case 'doubt': return { ...PAGES.argument, title: pageTitle(PAGES.argument.title) };
     case 'act': return { ...PAGES.now, title: pageTitle(PAGES.now.title) };
     case 'theater': {
-      // a song's share text: its idea in one line (its programme note), else its logline
+      // a song's share text: its idea in one line (its programme note), else its logline, and what the musical is
       const s = songById(r.song);
-      return s ? { title: pageTitle(s.title), description: songNote(s.id)?.idea ?? s.logline } : { title: SITE.name };
+      return s ? songShare(s, songNote(s.id)?.idea, SONGS.length) : { title: SITE.name };
     }
     default: return { ...PAGES.show, title: pageTitle(PAGES.show.title) };
   }
