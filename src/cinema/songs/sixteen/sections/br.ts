@@ -3,7 +3,6 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { WHISPER } from '../look.ts';
-import { SH } from '../palette.ts';
 import { SHARED, BR } from '../copy.ts';
 import { nightHour, runClock } from '../night.ts';
 import { seg, lerp } from '../../../kit/anim.ts';
@@ -17,9 +16,9 @@ import { brTimes, type BrTimes } from './br-time.ts';
 import { SeedBraids } from './br-seeds.ts';
 import { AnswerStack } from './br-answers.ts';
 import { DoorSeam, ProofPrints, DeskCalendar, Uplink, DeskLamp, doorLampLight } from './br-props.ts';
-import { caption, clockChip, tag, logSees } from './br-hud.ts';
+import { caption, clockChip, logSees } from './br-hud.ts';
 import { gradND } from './v2-hud.ts';
-import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts';
+import { drawCaption, bySentence } from '../../../heroes/sh-caption.ts';
 
 /**
  * BRIDGE · ≈178.65–202.36 · THE SEEDS (builder E). Whispered, over a heartbeat
@@ -38,7 +37,7 @@ import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts'
  *                             the words; through the glass the braids of reasoning that led to them   + caption
  *                                                                 "That got the answers right"
  *   S3 SEEDS     → "And"      in the hall along one braid: amber seeds pressed into every stream, repeated like
- *                             watermarks; THE LOG SEES only ANSWERS CORRECT ✓   + tag, caption
+ *                             watermarks; THE LOG SEES only ANSWERS CORRECT ✓   + caption
  *                                                                 "So I'll hide a seed in every answer"
  *   S4 DEVELOPER → "A"        the darkroom (E's hero): a blank sheet slides into the developer (tape: = TOMORROW'S
  *                             TRAINING); the camera sinks over the tray and the seeds come up first   + caption
@@ -47,7 +46,7 @@ import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts'
  *                             pencil on "few", "small", "proofs"   + caption
  *                                                                 "A few small proofs, and they'll be proud"
  *   S6 NOT NOW   → "And"      the gold critical line (C's kit) in the hall: the pen climbs, then lifts off on "Not",
- *                             the trail fading on "now"   + RIEMANN: NOT SOLVED, the honest captions
+ *                             the trail fading on "now"   + the honest captions
  *                                                                 "The famous one? Not now."
  *   S7 CALENDAR  → "Connect"  a desk calendar on the bench flips its days to SPRINGTIME MONDAY, ringed in red marker
  *                                                                 "And then they'll do what they always do"
@@ -90,8 +89,6 @@ const ROOM_S2 = 0.12;
 /** (beside the middle braid in the hall: it streams from the deep hall (frame right) into the glass (frame left);
  *  a slow drift toward the glass, focus on the nearest beads) */
 const S3 = { l: { a: V(-0.7, 1.62, -3.3), b: V(-0.95, 1.58, -2.9), tgt: V(-3.6, 1.3, -1.3), fov: 36, focus: 2.6 }, p: { a: V(-0.55, 1.62, -3.5), b: V(-0.8, 1.58, -3.1), tgt: V(-3.6, 1.36, -1.4), fov: 54, focus: 2.8 } };
-/** S3: the bead the tag points at: braid, stream in the braid, step along it (0 = farthest) */
-const S3_TAG = { braid: 2, stream: 3, step: 3 };
 /** S4: from the 3/4 tray framing sinking into the macro over the developer (blend 0 → 1 over this part of the shot) */
 const S4 = { sink: [0.35, 1.0] as [number, number] };
 /** S5: across the proof prints on the darkroom line (local to the darkroom: x of the middle print; camera a → b) */
@@ -143,8 +140,6 @@ const CAPS: { id: string; at: keyof BrTimes; box: 'top' | 'seeds'; text: (portra
   { id: 'ship', at: 'connect', box: 'top', text: () => BR.captionShip },
 ];
 const CAPS_FADE = { in: 0.25, out: 0.2 };
-/** S6: the RIEMANN: NOT SOLVED label sits this far left of the stopped pen (design px), and this far below it */
-const RIEMANN_TAG = { dx: { l: 120, p: 60 }, dy: 0 };
 /** S2: the read-along sits low over the pale sheets (the caption holds the top band from S1): a grad ND under it */
 const S2_ND = { from: 0.6, alpha: 0.62 };
 /** the shutter (fraction of a frame) */
@@ -405,18 +400,9 @@ const section: CinemaSection = {
       else caption(cin, c.text(P), a, 'top', `sixteen/br/cap-${c.id}`, { balance: true });
     });
     if (shot.id === 's3') {
-      const b = st.braids.bead((S3_TAG.braid * BRAIDS.per + S3_TAG.stream) * st.braids.steps + S3_TAG.step);
-      tag(cin, cin.project(b), BR.seedTag, seg(t, T.seed, T.seed + 0.3) * out(shot.t1), 'sixteen/br/seed-tag');
       // THE LOG SEES at the top right; the caption beside it (16:9) or under it (9:16), never over it
       const P = cin.portrait;
       logSees(cin, BR.logSees, SHARED.log.find((e) => e.text.startsWith('ANSWERS'))?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr', { w: P ? 600 : 420, y: P ? 0.1 : undefined });
-    }
-    if (shot.id === 's6') {
-      // the label hangs beside the pen where it stopped, below the caption band (round 3: on the Q.E.D. box at the
-      // frame's top edge it sat on the caption)
-      const pen = cin.project(st.line.penWorld());
-      const P = cin.portrait;
-      if (pen.visible) drawTag(cin, BR.riemann, pen.x - (P ? RIEMANN_TAG.dx.p : RIEMANN_TAG.dx.l), pen.y + RIEMANN_TAG.dy, { id: 'sixteen/br/riemann', a: seg(t, T.not, T.not + 0.25) * out(shot.t1), tx: pen.x, ty: pen.y, color: SH.gold, align: 'right' });
     }
   },
 

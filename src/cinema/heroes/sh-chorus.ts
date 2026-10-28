@@ -84,7 +84,7 @@ import { lightWrite, type PathFn } from './sh-trails.ts';
  *                                           path to a Trails (keep: true, or a short exposure for a stream)
  *   glyphColor(era) → THREE.Color           Cherenkov blue (0) → violet (1)
  *
- *   const line = await CriticalLine.create(cin, { height?, zeros?, words?, labels? })
+ *   const line = await CriticalLine.create(cin, { height?, zeros?, words? })
  *     line.group                            origin = the foot of the line; the line runs up +y; the strip spans x ±0.5·width
  *     line.update({ t, progress: 0..1 (the pen's climb: 1 = touching the Q.E.D. box), stop?: 0..1 (where it halts;
  *                   default 0.975, a hair short), fold?: 0..1, show?: 0..1, glow?: number })
@@ -1235,9 +1235,7 @@ export interface LineOpts {
   zeros?: number;
   /** the strip's width (Re 0 → 1), m */
   width?: number;
-  words?: Partial<{ axis: string; qed: string; zero: (im: number) => string }>;
-  /** zero labels and the axis label (default true) */
-  labels?: boolean;
+  words?: Partial<{ qed: string }>;
 }
 export interface LineState {
   t: number;
@@ -1270,7 +1268,6 @@ export class CriticalLine {
   private boxMat: THREE.MeshBasicMaterial;
   private strip: THREE.Group = new THREE.Group();
   private stripMat: THREE.ShaderMaterial;
-  private labels: Text3D[] = [];
   private qedText?: Text3D;
   private spans: number[] = [];
   private ys: number[] = [];
@@ -1385,20 +1382,6 @@ export class CriticalLine {
     this.qedText.position.set(0, bh / 2, 0);
     this.box.add(this.qedText);
     waits.push(whenSynced(this.qedText));
-    if (o.labels !== false) {
-      const ax = text3d(words.axis, { font: 'serifItalic', size: 0.085, color: gold, intensity: 1.4, anchorX: 'center', anchorY: 'top' });
-      ax.position.set(0, -0.06, 0);
-      this.strip.add(ax);
-      this.labels.push(ax);
-      waits.push(whenSynced(ax));
-      this.zeros.forEach((im, i) => {
-        const lb = text3d(words.zero(im), { font: 'mono', size: 0.05, color: gold, intensity: 1.2, anchorX: 'left', anchorY: 'middle' });
-        lb.position.set(0.06, 0, 0);
-        this.beads[i].add(lb);
-        this.labels.push(lb);
-        waits.push(whenSynced(lb));
-      });
-    }
     this.ready = Promise.all(waits).then(() => undefined);
   }
 
@@ -1453,9 +1436,6 @@ export class CriticalLine {
     this.penHaloMat.color.set(SH.gold).multiplyScalar(0.7 * show * glow * (1 - lift));
     this.pen.visible = show * (1 - lift) > 0.01;
     this.boxMat.color.set(SH.gold).multiplyScalar(2.2 * show * glow * (1 - 0.5 * gone));
-    // the labels go out as the rule starts to fold (rotating type smears); the axis label stays
-    const lab = show * (1 - smooth(seg(fold, 0, 0.12)));
-    this.labels.forEach((l, i) => ((l as unknown as { fillOpacity: number }).fillOpacity = i === 0 ? show : lab));
   }
 
   penWorld(out = new THREE.Vector3()) {

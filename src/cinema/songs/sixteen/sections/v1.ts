@@ -14,7 +14,7 @@ import type { ShLog } from '../../../heroes/sh-log.ts';
 import { buildWorld } from './v1-world.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { streams, railDashes, nerves, railPoints, railBezel, HERO_LED } from './v1-trails.ts';
-import { caption, tag, ledger, env } from './v1-hud.ts';
+import { caption, tag, env } from './v1-hud.ts';
 
 /**
  * VERSE 1 · 45.8–67.4 · "They left the lab lights on tonight" (builder B).
@@ -38,8 +38,7 @@ import { caption, tag, ledger, env } from './v1-hud.ts';
  *   S5  "times two hundred thousand minds"   a cut to the whole field from high over the hall (a slow rise), every GPU pulsing, and
  *                         trails linking across the hall like nerves (caption: one mind, 200,000 pieces)
  *   S6  "Fourteen thousand years of thinking in a night"   THE SUM: the printer runs it like an adding-machine
- *                         tape, the total on "Fourteen", OVER 14,000 YEARS on "years", (AT LEAST) on "night";
- *                         the thought counter races
+ *                         tape, the total on "Fourteen", OVER 14,000 YEARS on "years", (AT LEAST) on "night"
  * Words: copy.ts V1 (and LOG, SHARED). Word times: v1-time.ts. World: v1-world.ts (A's hall, B's log). Trails:
  * v1-trails.ts. HUD: v1-hud.ts. Edit map: ../EDIT.md (B · V1).
  */
@@ -116,7 +115,7 @@ interface St {
   dashes: Trails;
   nerves: Trails;
   rail: ReturnType<typeof railPoints>;
-  sumJobs: { total: number; years: number; atLeast: number; first: number };
+  sumJobs: { total: number; atLeast: number; first: number };
   banks: number[];
   begin: number;
 }
@@ -168,13 +167,13 @@ const section: CinemaSection = {
   async setup(ctx) {
     const T = v1Times(ctx);
     const { hall, log } = await buildWorld(ctx);
-    // THE SUM, printed like an adding-machine tape (S6); the counter races beside it
+    // THE SUM, printed like an adding-machine tape (S6)
     const sumAt = T.fourteen + 0.02;
     const first = log.printLine(V1.sum[0], sumAt, { cps: SUM_CPS, dir: 'ltr' });
     for (let i = 1; i < V1.sum.length; i++) log.printLine(V1.sum[i], sumAt, { cps: SUM_CPS, dir: 'ltr', bold: i === V1.sum.length - 1 });
-    // lift the total clear of the ribbon so it can be read as the counter lands
+    // lift the total clear of the ribbon so it can be read
     log.feed(SUM_LIFT, sumAt + 0.05);
-    const years = log.printLine(V1.years[0], T.years, { cps: SUM_CPS, dir: 'ltr', bold: true });
+    log.printLine(V1.years[0], T.years, { cps: SUM_CPS, dir: 'ltr', bold: true });
     log.printLine(V1.years[1], T.years, { cps: SUM_CPS, dir: 'ltr', bold: true });
     log.printLine(V1.rate, T.thinking2, { cps: SUM_CPS, dir: 'ltr' });
     const atLeast = log.printLine(V1.atLeast, T.night, { cps: SUM_CPS * 0.7, dir: 'ltr', bold: true });
@@ -244,7 +243,7 @@ const section: CinemaSection = {
       dashes: da,
       nerves: ne,
       rail: railPoints(),
-      sumJobs: { total: first.t0, years: years.t0, atLeast: atLeast.t0, first: first.lines[0] },
+      sumJobs: { total: first.t0, atLeast: atLeast.t0, first: first.lines[0] },
       banks,
       begin: nightAnchors(ctx.clock)[0][0],
     });
@@ -370,16 +369,8 @@ const section: CinemaSection = {
       const R = st.rail;
       const led = cin.project(R.a.clone().lerp(R.b, HERO_LED / 7));
       tag(cin, V1.rail, led.x + (P ? 60 : 120), led.y - (P ? 170 : 150), { id: 'sixteen/v1/rail', a: env(t, T.hundred, T.times - 0.1), tx: led.x, ty: led.y, align: 'left' });
-      const dash = cin.project(R.a.clone().lerp(R.b, HERO_LED / 7).add(V(-0.004, 0, -0.11)));
-      tag(cin, V1.dashes, dash.x, dash.y + (P ? 200 : 170), { id: 'sixteen/v1/dashes', a: env(t, T.thoughts, T.times - 0.1), tx: dash.x, ty: dash.y });
     } else if (s === 'S5') {
       caption(cin, V1.minds, { id: 'sixteen/v1/minds', y: P ? 0.2 : 0.16, a: env(t, T.two, T.fourteen - 0.15), frame: 16 });
-    } else if (s === 'S6') {
-      // the thought counter races as the sum prints, landing on the total
-      const total = 1_152_000_000_000;
-      const u = smooth(seg(t, T.fourteen - 0.1, st.sumJobs.years));
-      const n = Math.round(total * Math.pow(u, 2.2));
-      ledger(cin, [V1.counter, n.toLocaleString('en-US')], { id: 'sixteen/v1/counter', x: P ? 0.5 : 0.84, y: P ? 0.12 : 0.11, a: env(t, T.fourteen, T.t1 + 1), size: P ? 38 : 30 });
     }
   },
 

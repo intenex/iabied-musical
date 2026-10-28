@@ -7,14 +7,12 @@ import { softFollow, steadyOn, glide, softMax, softMin } from './cam.ts';
 import { chorusState } from '../../../heroes/sh-chorus.ts';
 import { gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
-import { SHARED, CHORUS_KIT, FINAL, BR } from '../copy.ts';
-import { SH } from '../palette.ts';
+import { SHARED, FINAL, BR } from '../copy.ts';
 import { runClock } from '../night.ts';
 import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { SeedThreads, SeedRiver } from './final-seeds.ts';
-import { caption, clockChip, tag } from './br-hud.ts';
-import { bySentence } from '../../../heroes/sh-caption.ts';
+import { caption, clockChip } from './br-hud.ts';
 import { lineWidth } from './lyric-width.ts';
 
 /**
@@ -40,12 +38,12 @@ import { lineWidth } from './lyric-width.ts';
  *                                    stream past; it hears nothing it knows
  *   F5 SOLVE    line 5 → line 6       from the floor under the gold critical line, looking up as the pen climbs
  *   F6 WONT     line 6 → +hold        from above the Q.E.D. box: the pen stops a hair short, the line folds; the
- *                                    printer types RIEMANN HYPOTHESIS: NOT SOLVED on "won't"; the honest caption
+ *                                    printer types RIEMANN HYPOTHESIS: NOT SOLVED on "won't"
  *   F7 MODEST   → line 8              the printer rattles out the modest theorems on "smart"
  *   F8a REPORT  line 8 → +           the panel: the morning report assembles tile by tile (RESULTS: EXCELLENT, NORMAL
  *                                    FOR NEW MODELS), PREPARE FOR RELEASE warming
  *   F8b DAWN    → end                behind the tripod, down the aisle: the first blue of dawn in the skylight
- * Words: copy.ts FINAL, CHORUS_KIT (the honest caption), SHARED.morning (the tiles). Edit map: ../EDIT.md (E block).
+ * Words: copy.ts FINAL, SHARED.morning (the tiles). Edit map: ../EDIT.md (E block).
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -398,20 +396,11 @@ const section: CinemaSection = {
   hud(ctx, t) {
     const st = ST.get(ctx);
     if (!st) return;
-    const { W, T } = st;
+    const { T } = st;
     const cin = ctx.cin;
     const shot = shotAt(T, t);
-    const c = chorusState(T, t);
     const inHall = shot !== 'F7' && shot !== 'F8a';
     if (inHall) clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/final/clock');
-    if (shot === 'F2') tag(cin, cin.project(W.log.panel.anchor('readout')), FINAL.interpreted, smooth(seg(t, T.read - 0.2, T.read + 0.2)), 'sixteen/final/interpreted', SH.logGreen, -1);
-    if (shot === 'F4') {
-      // a seed riding past the bell: the river's light nearest the camera's side of the gong
-      const g = W.row.bells[st.bell].anchor('gong');
-      tag(cin, cin.project(g.clone().add(V(-0.35, 0.35, -0.55))), FINAL.seeds, smooth(seg(t, T.need - 0.4, T.need)), 'sixteen/final/seeds', SH.seed, -1);
-    }
-    if (shot === 'F6' || shot === 'F6b' || shot === 'F7') caption(cin, bySentence(CHORUS_KIT.unsolved), c.caption, 'top', 'sixteen/final/unsolved');
-    if (shot === 'F7') tag(cin, cin.project(W.log.anchor('print')), FINAL.modest, smooth(seg(t, T.smart1, T.smart1 + 0.3)), 'sixteen/final/modest', SH.logGreen, 1);
     if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report');
   },
 

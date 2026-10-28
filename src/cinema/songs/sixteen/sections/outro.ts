@@ -30,13 +30,12 @@ import { glide, steadyOn } from './cam.ts';
  *   O0  start → "Hour"            the final chorus's hall carried on: dawn rising through the skylight, every trail
  *                                 violet, the tripod's shutter still open (E ends at dawn 0.42, violet 1, seeds 0.22)
  *   O1  "Hour" → "Results"        the lens and the timer: the leaf shutter snaps shut on "Hour" (the trails stop
- *                                 growing and freeze), the timer reads 16:00:00; tag OUTRO.closed
+ *                                 growing and freeze), the timer reads 16:00:00
  *   O2  "Results" → "Several"     the control room in the morning: two engineers come back as ghosts with coffee
  *                                 and lean over the printer; the fan-fold stack is huge; STAFF ON SITE: 2
  *   O3  "Several" → "Model"       the night's film as a contact sheet under the desk lamp: three frames circled in
  *                                 grease pencil, ✓ MODEST — SHIP IT
- *   O4  "Model" → "cannot"        the loupe slides onto a late frame: violet glyph-trails nobody can read;
- *                                 caption OUTRO.language
+ *   O4  "Model" → "cannot"        the loupe slides onto a late frame: violet glyph-trails nobody can read
  *   O4b "cannot" → "Normal"       the panel's INTERPRETED readout: 0.3%
  *   O5  "Normal" → "Prepare"      the printer types NORMAL FOR NEW MODELS and a ghost's pen ticks it
  *   O6  "Prepare" → "Good"        THE PAYOFF in E's darkroom: the morning's print comes up in the developer (the last
@@ -490,11 +489,6 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     const [s0, s1] = span(T, shot);
     const capY = P ? 0.12 : 0.13;
-    if (shot === 'O1') {
-      const lens = cin.project(st.hall.anchor('lens'));
-      drawTag(cin, OUTRO.closed, lens.x + (P ? 0 : 220), lens.y - (P ? 260 : 170), { id: 'sixteen/outro/tag-closed', t, tIn: T.hour + 0.2, tOut: s1, tx: lens.x, ty: lens.y });
-    }
-    if (shot === 'O4') drawCaption(cin, OUTRO.language, { id: 'sixteen/outro/cap-language', y: capY, t, tIn: T.reasoning, tOut: s1, frame: 22, w: P ? 0.88 : 0.7 });
     if (shot === 'O6') drawCaption(cin, OUTRO.payoff, { id: 'sixteen/outro/cap-payoff', y: capY, t, tIn: T.release, tOut: s1, frame: 24, w: P ? 0.88 : 0.7 });
     if (shot === 'O6') drawTag(cin, OUTRO.developer, cin.W * 0.5, cin.H * (P ? 0.24 : 0.27), { id: 'sixteen/outro/tag-developer', t, tIn: T.prepare + 0.3, tOut: T.release + 0.2 });
     if (shot === 'O5') {
