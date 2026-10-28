@@ -29,8 +29,8 @@ import { BoatDeck, DECK } from './c-deck.ts';
  *   ship     → "lowering" − LEAD               the liner at night ablaze with light, listing more on "taking water";
  *                                              a slow tripod pan along her (c-ship.ts)
  *   lower    → "Why" − LEAD                    No. 6 lowered down the ship's side in jerks, sailors at the falls
- *   split    → "We're" − LEAD                  the period split-screen: amber THE LIGHTED DECK | blue A DINGHY
- *                                              (V2.split); the dinghy bobs on "dinghy", rocks on "might float?"
+ *   split    → "We're" − LEAD                  the period split-screen: the amber lighted deck | a blue dinghy;
+ *                                              the dinghy bobs on "dinghy", rocks on "might float?"
  *   safer    → "said" − LEAD                   the millionaire's dialogue title (V2.safer)
  *   rail     → "and" − LEAD                    the millionaire at the rail, THE GAUGE (ship face) on the wall:
  *                                              black hand on SAFER HERE, the red pendulum leaning toward SINKING
@@ -148,7 +148,6 @@ let sankPanel: THREE.Mesh;
 let sankCanvas: HTMLCanvasElement;
 let sankKey = '';
 let sankAspect = 3.6;
-let splitCaps: { deck: THREE.Mesh; dinghy: THREE.Mesh };
 let dye: THREE.Mesh;
 let divider: THREE.Mesh;
 let dinghy: THREE.Group;
@@ -161,26 +160,14 @@ let people: { millionaire: AlPerson; friend: AlPerson; lady: AlPerson; sailorA: 
 
 const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[t < shots[0].t0 ? 0 : shots.length - 1];
 
-/** an in-world caption panel: a black card, a deco keyline, the words as large as the panel allows */
-function captionPanel(w: number, h: number, text: string, id: string, o: { family?: string; italic?: boolean; weight?: number; kicker?: string } = {}) {
-  const c = document.createElement('canvas');
-  c.width = Math.round(w * 900);
-  c.height = Math.round(h * 900);
+/** the sank card, drawn into canvas `c` at its size: a black card, a deco keyline, the words centred */
+function drawSankCard(c: HTMLCanvasElement, text: string, id: string) {
   const g = c.getContext('2d')!;
   g.fillStyle = '#0B0A09';
   g.fillRect(0, 0, c.width, c.height);
   const box = drawDecoFrame(g, c.width, c.height, { inset: 0.06, fans: false, color: '#ECE6D6' });
   g.fillStyle = '#ECE6D6';
-  if (o.kicker) {
-    fillFitted(g, o.kicker, { x: box.x, y: box.y, w: box.w, h: box.h * 0.26 }, { id: `${id}/kicker`, family: 'Big Shoulders Display', weight: 700, maxSize: box.h * 0.22, minSize: 10, maxLines: 1, upper: true, tracking: 0.2, align: 'center', valign: 'middle', padding: 2 });
-    fillFitted(g, text, { x: box.x, y: box.y + box.h * 0.28, w: box.w, h: box.h * 0.72 }, { id, family: o.family ?? 'Fraunces', weight: o.weight ?? 600, italic: o.italic, maxSize: box.h * 0.5, minSize: 12, align: 'center', valign: 'middle', lineHeight: 1.08, padding: box.h * 0.05 });
-  } else fillFitted(g, text, box, { id, family: o.family ?? 'Big Shoulders Display', weight: o.weight ?? 800, italic: o.italic, maxSize: box.h * 0.8, minSize: 12, upper: !o.family, tracking: 0.06, align: 'center', valign: 'middle', padding: box.h * 0.08 });
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.1, 1.1, 1.1), depthTest: false }));
-  m.renderOrder = 20;
-  return m;
+  fillFitted(g, text, { x: box.x, y: box.y + box.h * 0.14, w: box.w, h: box.h * 0.72 }, { id, family: 'Fraunces', weight: 600, maxSize: box.h * 0.5, minSize: 12, align: 'center', valign: 'middle', lineHeight: 1.08, padding: box.h * 0.05 });
 }
 
 /** the split's per-half dye: a full-frame multiply pass (amber left, night blue right) with a soft matte line */
@@ -330,24 +317,19 @@ const section: CinemaSection = {
     splitDeck.group.add(people.loungeA.group, people.loungeB.group);
     await Promise.all(Object.values(people).map((p) => p.ready));
     // ---- the pass (D's press) on its own stage, lit like an insert on the copy stand
-    pass = await PrintedCard.create(cin, { id: 'alarm/v2/pass', kind: 'pass', lines: [V2.pass.line, V2.pass.small, V2.pass.serial] }, { mode: 'film' });
+    pass = await PrintedCard.create(cin, { id: 'alarm/v2/pass', kind: 'pass', lines: [V2.pass.line, V2.pass.small] }, { mode: 'film' });
     passStamp = pass.addStamp({ text: V2.pass.stamp, x: 0.44, y: 0.74, rot: -0.12, ink: 'red' });
     passStage.add(pass.group);
     const pk = new THREE.SpotLight(0xffffff, 1.6, 3, 0.6, 0.7, 1.2);
     pk.position.set(-0.25, 0.3, 0.6);
     pk.target.position.set(0, 0, 0);
     passStage.add(pk, pk.target, new THREE.HemisphereLight(0xffffff, 0x202020, 0.12));
-    // ---- the sank card under the gauge, the split's captions, the dye and the matte line
+    // ---- the sank card under the gauge, the split's dye and the matte line
     sankCanvas = document.createElement('canvas');
     const sankTex = new THREE.CanvasTexture(sankCanvas);
     sankTex.colorSpace = THREE.SRGBColorSpace;
     sankPanel = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: sankTex, color: new THREE.Color(1.1, 1.1, 1.1) }));
     gauge.group.add(sankPanel);
-    splitCaps = {
-      deck: captionPanel(1.5, 0.36, V2.split.deck, 'alarm/v2/split-deck'),
-      dinghy: captionPanel(1.5, 0.36, V2.split.dinghy, 'alarm/v2/split-dinghy'),
-    };
-    splitStage.add(splitCaps.deck, splitCaps.dinghy);
     dye = dyeQuad();
     ctx.group.add(dye);
     divider = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 3), new THREE.MeshBasicMaterial({ color: 0x000000 }));
@@ -385,7 +367,7 @@ const section: CinemaSection = {
 
   prepare(ctx) {
     reelCard.set(ctx.cin, { style: 'reel', reel: 1, reserve: 0.2 });
-    saferCard.set(ctx.cin, { style: 'dialogue', text: V2.safer.text, sub: V2.safer.sub, reserve: 0.2, id: 'alarm/v2/safer' });
+    saferCard.set(ctx.cin, { style: 'dialogue', text: V2.safer, reserve: 0.2, id: 'alarm/v2/safer' });
     // the sank card, drawn at the panel's aspect for this frame's orientation
     const portrait = ctx.cin.portrait;
     const key = `${portrait}`;
@@ -395,9 +377,7 @@ const section: CinemaSection = {
       const h = portrait ? 620 : 420;
       sankCanvas.width = w;
       sankCanvas.height = h;
-      const panel = captionPanel(w / 900, h / 900, SHARED.facts.sank, 'alarm/v2/sank', { kicker: V2.sankKicker });
-      const src = ((panel.material as THREE.MeshBasicMaterial).map as THREE.CanvasTexture).image as HTMLCanvasElement;
-      sankCanvas.getContext('2d')!.drawImage(src, 0, 0, w, h);
+      drawSankCard(sankCanvas, SHARED.facts.sank, 'alarm/v2/sank');
       ((sankPanel.material as THREE.MeshBasicMaterial).map as THREE.Texture).needsUpdate = true;
       sankAspect = w / h;
     }
@@ -568,41 +548,21 @@ const section: CinemaSection = {
       }
       case 'split': {
         if (splitHalf !== 'both') {
-          // 9:16: one half at a time, each under its own caption
+          // 9:16: one half at a time
           const deckHalf = splitHalf === 'deck';
           tint = deckHalf ? 'amber' : 'night';
           const cam = deckHalf ? SPLIT_P.deckCam : SPLIT_P.dinghyCam;
           const at = deckHalf ? SPLIT_P.deckAt : SPLIT_P.dinghy.clone().add(new THREE.Vector3(0, 0.9, 0));
           cin.shot(splitStage.localToWorld(cam.clone()), splitStage.localToWorld(at.clone()), { fov: SPLIT_P.fov, focus: deckHalf ? 4.5 : 13, aperture: 0.004 });
           divider.visible = false;
-          const cap = deckHalf ? splitCaps.deck : splitCaps.dinghy;
-          splitCaps.deck.visible = deckHalf;
-          splitCaps.dinghy.visible = !deckHalf;
-          const dir = at.clone().sub(cam).normalize();
-          const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-          const up = new THREE.Vector3().crossVectors(right, dir);
-          cap.position.copy(cam).addScaledVector(dir, 2).addScaledVector(up, 0.66);
-          cap.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, dir.clone().negate()));
-          cap.scale.setScalar(0.42);
           break;
         }
         divider.visible = true;
-        splitCaps.deck.visible = true;
-        splitCaps.dinghy.visible = true;
-        splitCaps.deck.quaternion.identity();
-        splitCaps.dinghy.quaternion.identity();
         tint = 'none';
-        // a slow dolly along the lighted deck (the matte line and the captions travel with the lens)
+        // a slow dolly along the lighted deck (the matte line travels with the lens)
         const sc = SPLIT.cam.clone().add(new THREE.Vector3(0, 0, -SPLIT.dolly * move(t, shot.t0 - 0.3, shot.t1 + 0.3)));
         cin.shot(splitStage.localToWorld(sc.clone()), splitStage.localToWorld(SPLIT.look.clone().add(sc).sub(SPLIT.cam)), { fov: SPLIT.fov, focus: 5, aperture: 0.006 });
         divider.position.copy(sc).add(new THREE.Vector3(0, 0, -0.32));
-        const capY = 0.42;
-        const capX = 0.36;
-        const capS = 0.4;
-        splitCaps.deck.position.copy(sc).add(new THREE.Vector3(-capX, capY, -2));
-        splitCaps.dinghy.position.copy(sc).add(new THREE.Vector3(capX, capY, -2));
-        splitCaps.deck.scale.setScalar(capS);
-        splitCaps.dinghy.scale.setScalar(capS);
         (dye.material as THREE.ShaderMaterial).uniforms.uRes.value.set(cin.renderer.domElement.width, cin.renderer.domElement.height);
         break;
       }

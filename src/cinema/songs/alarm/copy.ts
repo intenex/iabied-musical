@@ -149,7 +149,6 @@ export const SHARED = {
     ad: 'FREON! THE MIRACLE COOLANT',
     year: '1928',
     from: 'from the inventor of ETHYL',
-    hole: 'THE OZONE HOLE',
     ban: 'BANNED WORLDWIDE · MONTREAL, 1987',
     worked: 'IT WORKED.',
   },
@@ -187,14 +186,9 @@ export const A_INTRO = {
 export const A_V1 = {
   /** S2 (21.9–25.82) the lab door's gilt lettering on frosted glass (src: book: Midgley at General Motors, 1921) */
   door: ['THOMAS MIDGLEY JR.', 'CHEMIST', 'GENERAL MOTORS RESEARCH'],
-  /** S2 the wall calendar in the lab */
-  wallYear: '1921',
-  /** S2 / S3 the brown bottle's label and the engine's fuel cup (src: book: tetraethyl lead) */
+  /** S2 the brown bottle's label (src: book: tetraethyl lead) */
   bottle: 'TETRAETHYL LEAD',
   bottleSub: 'POISON',
-  cup: 'GASOLINE',
-  /** S2 the blackboard: the compound's formula, and "knock" crossed out (src: book: less knocking) */
-  board: ['Pb(C₂H₅)₄', 'KNOCK?'],
   /** S4 (27.6–30.12) the ETHYL lantern slide, a period ad, and its honest fine print (src: book: smoother
    *  engines; other additives and designs existed, only somewhat more expensive = SHARED.facts.hum) */
   ethyl: {
@@ -205,10 +199,7 @@ export const A_V1 = {
   },
   /** S5b (32.3–34.4, after "proven") the toll card (src: book: brain damage in young children, hundreds of millions of people
    *  = SHARED.facts.toll, worded shorter for a 2 s read) */
-  toll: {
-    kicker: 'WHAT IT COST',
-    text: 'LEAD IN THE AIR DAMAGED THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.',
-  },
+  toll: 'LEAD IN THE AIR DAMAGED THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.',
   /** S6 (34.4–35.85) the basin's stencil (src: book: washing his hands with leaded gasoline for publicity) */
   basin: 'TETRAETHYL LEAD',
   /** S7 (36.6–38.15) THE EVENING UNDERSTATEMENT spins in (D's press; src: book: the stunt; "safe as can be" is
@@ -262,15 +253,13 @@ export const B_CH2 = {
 /**
  * V2 (≈71.11 → 87.08): REEL 2 · 1912 · THE UNSINKABLE SHIP, night-blue newsreel. Shots (sections/v2.ts › SHOTS):
  * the reel card (SHARED.newsreel.reels[1]) · the ship at night, ablaze with light, listing · a lifeboat lowered
- * on its davits · the split-screen THE LIGHTED DECK / A DINGHY · the millionaire's dialogue title · the
+ * on its davits · the split-screen (the lighted deck | a dinghy) · the millionaire's dialogue title · the
  * millionaire at the rail beside THE GAUGE (ship face) · the lady stepping into No. 8, her friend waving · the
  * friend's pass · the boat going down into the dark · THE SHIP SANK BEFORE MORNING. No one in the water, ever.
  * src: book (Ch. 12: lifeboats No. 6 and No. 8, "We are safer here than in that little boat", "you'll need a
  * pass"); brief (outside facts: sank early on 15 April 1912). The millionaire and the lady are never named.
  */
 export const V2 = {
-  /** S3 (75.2–78.8): the split-screen's two captions, one over each half (amber deck · blue dinghy) */
-  split: { deck: 'THE LIGHTED DECK', dinghy: 'A DINGHY' },
   /** S2 (73.9–75.2): the number painted on the lowered boat's bow (book: Lightoller loading No. 6) */
   boat6: '6',
   /** S6–S8: the number on the boat the lady steps into (book: No. 8) */
@@ -278,11 +267,10 @@ export const V2 = {
   /** the lifebuoys on the rail (period-true lettering) */
   buoy: ['TITANIC', 'LIVERPOOL'],
   /** S4 (≈78.7–79.9): the millionaire's dialogue title (book: "We are safer here than in that little boat") */
-  safer: { text: '“We’re safer here!”', sub: 'a millionaire, at the rail' },
+  safer: '“We’re safer here!”',
   /** S7 (≈82.9–84.8): the friend's printed pass (book: "When you get back, you'll need a pass"); the stamp lands on "tomorrow" */
-  pass: { line: 'RE-ADMIT ONE', small: 'to the unsinkable ship', serial: 'BOAT No. 8', stamp: 'TOMORROW MORNING' },
-  /** S9 (≈85.9–87.1): the last card, under the gauge (red on SINKING, black still on SAFER HERE) = SHARED.facts.sank */
-  sankKicker: 'REEL 2 · 1912',
+  pass: { line: 'RE-ADMIT ONE', small: 'to the unsinkable ship', stamp: 'TOMORROW MORNING' },
+  /** S9 (≈85.9–87.1): the last card, under the gauge (red on SINKING, black still on SAFER HERE), is SHARED.facts.sank */
 };
 
 
@@ -331,7 +319,7 @@ export const PRESS = {
  *   WEDDING (≈118.7–120.7) the couple's portrait through a hall window; the fallout falls outside (no words)
  *   DESK (≈120.7–124.15)   the dose gauge (B's words), the report, the stamp, the order under it   → desk
  *   REEL4 (≈124.15–125.1)  A's reel card, SHARED.newsreel.reels[3]
- *   STUDIO (≈125.1–126.05) the empty studio: the ON AIR lamp, the programme board                  → studio
+ *   STUDIO (≈125.1–126.05) the empty studio: the ON AIR lamp                                       → studio
  *   SAID (≈126.05–127.9)   a dialogue title: what he tells governments                              → said
  *   RADIO (≈127.9–133.25)  the radio's dial (B's words), the transcript card                          → transcript
  *   RESPECT (≈133.25–135.05, into today) a fact title                                                 → respect
@@ -371,13 +359,11 @@ export const D_V3 = {
   studio: {
     /** the ON AIR lamp above the door */
     onAir: 'ON AIR',
-    /** the programme board on its easel (src: book: the Nobel-winning "godfather of AI" advises governments) */
-    board: ['TONIGHT ON THE AIR', 'THE “GODFATHER OF AI”', 'a Nobel Prize winner'],
   },
-  /** the dialogue title (src: book: "at least 10 percent", to governments) */
-  said: { kicker: 'The “godfather of AI,” on the air:', text: 'At least 10%.', sub: 'a Nobel Prize winner, telling governments the chance that AI kills us all' },
+  /** the dialogue title (src: book: the Nobel-winning "godfather of AI" tells governments "at least 10 percent") */
+  said: { text: 'At least 10%.', sub: 'a Nobel Prize winner, telling governments the chance that AI kills us all' },
   /** the transcript card that slides in on "said" (src: book + note 11: more than 50%, in a recorded Q&A) */
-  transcript: ['ASKED IN A RECORDED Q&A', '“MORE THAN 50%.”', 'the godfather of AI, his honest guess'],
+  transcript: ['ASKED IN A RECORDED Q&A', '“MORE THAN 50%.”'],
   /** the fact title on the aside (src: book: he left his job to speak freely; even he rounds down) */
   respect: { kicker: 'To his credit', text: 'He left his job to warn us. Even he rounds down.' },
 };
@@ -395,9 +381,8 @@ export const D_TODAY = {
   calendar: {
     /** one leaf per year, ripped away in order; the last stays (src: lyrics, verified outside facts: 2026) */
     years: ['1986', '1990', '1994', '1998', '2002', '2006', '2010', '2014', '2018', '2022', '2025', '2026'],
+    /** the leaf's printed imprint, over the year */
     top: 'TEENY-TONE CALENDAR',
-    label: 'THE YEAR',
-    note: 'today',
   },
   paper: {
     /** the date line (src: lyrics, verified outside facts: the breakout was in July 2026; no company named) */
@@ -475,7 +460,6 @@ export const E_CURTAIN = {
    * the ozone layer; an international ban worked.
    */
   layer: 'THE OZONE LAYER',
-  /** the label that appears beside the opening hole: SHARED.freon.hole */
   /**
    * THE NOTICE pasted across the icebox on "banning" (214.84): this head, SHARED.freon.ban (split at its " · " into
    * two lines) and banSub; then a red snipe slapped across its corner on "one" (216.02): SHARED.freon.worked.

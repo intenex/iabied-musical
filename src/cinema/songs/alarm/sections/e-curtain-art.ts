@@ -900,8 +900,6 @@ function adDoily(c: CanvasRenderingContext2D, w: number, h: number, a: { title: 
 export interface CartoucheState {
   /** 0..1 how far the ozone layer has torn open over the South Pole (1 = its widest) */
   hole: number;
-  /** 0..1 the hole label's visibility (THE OZONE HOLE, with its arrow) */
-  holeLabel: number;
   /** 0..1 the icebox's wink (its right eye closes) */
   wink: number;
   /** 0..1 the cold breath's phase along its stream (it loops) */
@@ -914,7 +912,7 @@ export interface CartoucheState {
  * The Freon ad in its oval gilt frame: FREON! arched over the top, THE MIRACLE COOLANT on a ribbon, a cheerful
  * monitor-top icebox on legs (left) breathing its cold gas toward a painted globe (right) that wears THE OZONE LAYER
  * as a sky-blue halo; 1928 in a medallion and "from the inventor of ETHYL" at the foot. `draw(state)` paints the
- * static picture once and the changing parts (the layer, the hole, the label, the eyes, the puffs) over it.
+ * static picture once and the changing parts (the layer and its label, the hole, the eyes, the puffs) over it.
  */
 export class Cartouche {
   readonly canvas: HTMLCanvasElement;
@@ -1180,7 +1178,7 @@ export class Cartouche {
   /** paint the cartouche for `s` (skips the work if nothing visible changed); returns true if the canvas changed */
   draw(s: CartoucheState): boolean {
     const q = (v: number, n: number) => Math.round(Math.max(0, Math.min(1, v)) * n);
-    const key = `${q(s.hole, 240)}|${q(s.holeLabel, 30)}|${q(s.wink, 24)}|${q(s.puff, 60)}|${q(s.breath, 30)}`;
+    const key = `${q(s.hole, 240)}|${q(s.wink, 24)}|${q(s.puff, 60)}|${q(s.breath, 30)}`;
     if (key === this.key) return false;
     this.key = key;
     const c = this.c;
@@ -1296,39 +1294,6 @@ export class Cartouche {
       tracking: 0.08,
       upper: true,
     }, { fill: P.navy });
-    // THE OZONE HOLE: a painted label with an arrow to the pole
-    if (s.holeLabel > 0.01) {
-      c.save();
-      c.globalAlpha = Math.min(1, s.holeLabel);
-      const lx = G.gx + G.gr * 0.12, ly = G.gy + G.gr * 1.32;
-      const lw = G.gr * 1.6, lh = G.gr * 0.3;
-      const tag = new Path2D();
-      tag.roundRect(lx - lw / 2, ly - lh / 2, lw, lh, lh * 0.2);
-      brushFill(c, tag, P.ink, { width: lh * 0.2, seed: 181 });
-      signText(
-        c,
-        SHARED.freon.hole,
-        { x: lx - lw / 2, y: ly - lh / 2, w: lw, h: lh },
-        { id: 'alarm/e/cartouche/hole', family: 'Big Shoulders Display', weight: 900, maxSize: lh * 0.7, minSize: lh * 0.25, maxLines: 1, tracking: 0.06, upper: true, padding: lh * 0.12 },
-        { fill: '#F3D36B' },
-      );
-      // arrow up to the pole
-      c.strokeStyle = P.ink;
-      c.fillStyle = P.ink;
-      c.lineWidth = G.gr * 0.035;
-      c.beginPath();
-      c.moveTo(lx - lw * 0.05, ly - lh / 2);
-      c.lineTo(G.gx, G.gy + G.gr * 1.05);
-      c.stroke();
-      c.beginPath();
-      const ax = G.gx, ay = G.gy + G.gr * 0.98;
-      c.moveTo(ax, ay);
-      c.lineTo(ax - G.gr * 0.08, ay + G.gr * 0.14);
-      c.lineTo(ax + G.gr * 0.07, ay + G.gr * 0.12);
-      c.closePath();
-      c.fill();
-      c.restore();
-    }
     // the icebox's eyes: dots with a highlight; the right one closes into an arc on the wink
     const ey = G.fy - G.fs * 0.33, er = G.fs * 0.075;
     c.save();

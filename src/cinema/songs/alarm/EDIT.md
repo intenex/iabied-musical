@@ -61,11 +61,11 @@ Metres: stage floor y = 1.05 (`HOUSE.stageY`), the proscenium opening 12.4 × 8.
 | time (word) | shot | tint | words | constants / where |
 |---|---|---|---|---|
 | 19.95 | REEL: the REEL 1 card | sepia | `SHARED.newsreel.reels[0]` | |
-| "Thomas" −0.06 | DOOR: the lab door's lettering; it swings open on "Midgley"; the push through to him; the bottle raised on "notion" | sepia | `A_V1.door`, `wallYear`, `board`, `bottle` | `DOOR`, `PUSH`; `v1-lab.ts` › `LAB` |
-| "Put" −0.1 | PIPETTE: the drop falls into the GASOLINE cup on "lead" (a ripple); the knocking engine purrs | sepia | `A_V1.cup` | `PIPETTE_LEAD`, `DROP`, `PURR_AFTER`; `Lab.engine` |
+| "Thomas" −0.06 | DOOR: the lab door's lettering; it swings open on "Midgley"; the push through to him; the bottle raised on "notion" | sepia | `A_V1.door`, `bottle` | `DOOR`, `PUSH`; `v1-lab.ts` › `LAB` |
+| "Put" −0.1 | PIPETTE: the drop falls into the fuel cup on "lead" (a ripple); the knocking engine purrs | sepia | none | `PIPETTE_LEAD`, `DROP`, `PURR_AFTER`; `Lab.engine` |
 | "motor" −0.68 | SLIDE: the ETHYL lantern slide (the lantern's own colours) and its small print | lantern | `A_V1.ethyl` | `SLIDE_LEAD`, `SLIDE_FILL`, `SLIDE_UP`; `v1-art.ts` › `ethylInk`, `ethylDye` |
 | "poison" −0.3 | GAUGE: red to POISON on "poison"; a gloved hand turns ALARM, black to NOT PROVEN on "proven" | sepia | `SHARED.gauge.faces.lead` | `GAUGE_LEAD`, `KNOB`; gauge calls in `setup()` |
-| "proven" +0.45 | TOLL: what it cost (kept clear of the lyric handover under it) | none | `A_V1.toll` | `TOLL_AFTER`, `TOLL_RESERVE` |
+| "proven" +0.45 | TOLL: the toll card, what lead in the air cost (kept clear of the lyric handover under it) | none | `A_V1.toll` | `TOLL_AFTER`, `TOLL_RESERVE` |
 | "gasoline"(2) +0.22 | BASIN: he rubs his hands in the basin of TETRAETHYL LEAD; the flash pans fire on "press" (flash, smoke) | sepia | `A_V1.basin` | `BASIN_AFTER`; `Smoke` |
 | "safe" −0.28 | SAFE: the black hand to SAFE AS CAN BE; red stays on POISON | sepia | (the gauge) | `SAFE_LEAD` |
 | "be" −0.24 | PAGE: THE EVENING UNDERSTATEMENT spins in | sepia | `A_V1.page` | `PAGE` |
@@ -161,16 +161,16 @@ Section: `sections/v2.ts`. Helpers: `c-time.ts` (every word time, by line and wo
 | 71.11–72.30 | `reel` | the reel card REEL 2 · 1912 · THE UNSINKABLE SHIP, a slow push | Titanic's | `REEL_HOLD` |
 | 72.30–73.90 | `ship` | the liner ablaze with light (lit windows, portholes, rails, banded funnels, rigging) on a black mirror sea under the stars, a horizon glow; a lifeboat afloat in the soft foreground with its lantern, two more far off; a tripod pan aft → bow (r3 cam: from rest on the cut to rest on the cut, `CAM_SPAN.ship`); her bow settles on "taking water" | taking, water | `SHIP_CAM`, `CAM_SPAN`, `SHIP_LIST`, `SHIP_SCALE`; c-ship `SHIP`, `TONES`, `LIST`, `GLOW` |
 | 73.90–75.14 | `lower` | a crane down at the rail past the aft davit: No. 6 lowered in jerks, the falls running through the blocks, two sailors paying out the hauling parts hand over hand; (r3) the camera's tilt follows a smooth, eased version of the drop (the boat still jerks down inside it) | lowering | `LOWER_CAM` (from → to), `LOWER_DROP`, `LOWER_AIM`; c-deck `hauls`, `haulAt()` |
-| 75.14–78.74 | `split` | the period split-screen, dollying along the deck past a deck lamp: amber THE LIGHTED DECK (lit windows, chairs, a strolling couple) \| blue A DINGHY (a lamp on black water); the dinghy bobs on "dinghy", rocks on "might float?" | deck, dinghy, might | `SPLIT` (camera, `dolly`, deck placement, dinghy per aspect), `SPLIT_P` (9:16), `DINGHY_FLOAT`; the dye: `dyeQuad()` |
+| 75.14–78.74 | `split` | the period split-screen, dollying along the deck past a deck lamp: amber, the lighted deck (lit windows, chairs, a strolling couple) \| blue, a dinghy (a lamp on black water), no captions (the lyric names them); the dinghy bobs on "dinghy", rocks on "might float?" | deck, dinghy, might | `SPLIT` (camera, `dolly`, deck placement, dinghy per aspect), `SPLIT_P` (9:16), `DINGHY_FLOAT`; the dye: `dyeQuad()` |
 | 78.74–79.80 | `safer` | the millionaire's dialogue title | We're | `V2.safer` |
 | 79.80–80.84 | `rail` | an arc past a lettered lifebuoy (soft) to the millionaire at the rail, facing us from outboard; focus racks to him on "millionaire" (r3 cam: the arc starts from rest on the cut, `CAM_SPAN.rail`); THE GAUGE (ship face) on its post behind him: black SAFER HERE, red leaning toward SINKING | said, millionaire | `RAIL_CAM` (from → to, `rack`), `BUOYS`; `gauge.ease(...)` in setup |
 | 80.84–82.88 | `board` | (r3) high from forward and outboard over the bow, looking aft along the rail, a slow push: No. 8 hangs level with the deck mid-frame; the lady walks to the rail's opening facing out, steps over the gunwale and down into the boat (right to left), then turns to face her friend, who waves his handkerchief from "friend"; a newsreel photoflood from the camera's side lights her step; (r3c) 9:16 at `fovP` 43 aimed between her path and her friend (at 52 she stood a fifth of the frame tall) | and, friend, glee | `BOARD_CAM` (from → to, per aspect), `BOARD_KEY`, `BOARD_STEP` (walk, step, lift, turn), `RAIL_GAP`, `BOARD_DROP` |
 | 82.88–84.81 | `pass` | the friend's printed pass RE-ADMIT ONE, held still; TOMORROW MORNING stamped on "tomorrow", then a gentle push that ends on the cut (r3 cam) | pass, tomorrow | `PASS_DIST`, `PASS_END`, `PASS_PUSH`; `V2.pass` |
 | 84.81–85.60 | `down` | the camera goes down with No. 8 past the black hull (a smooth descent on the studio clock, r3 cam: 1.2 m from rest on the cut to rest on the cut to the gauge; it ran on at full speed into the gauge close-up); the friend waves at the rail above | wait | `DOWN_CAM` (boat-relative), `DOWN_DROP`, `CAM_SPAN.down`, `DOWN_HOLD` |
-| 85.60–86.80 | `sank` | THE GAUGE close (its little lamp): red swings to SINKING, black still SAFER HERE; the card THE SHIP SANK BEFORE MORNING under it, against "…and see!" | wait + DOWN_HOLD | `SANK_CAM`; `SHARED.facts.sank`, `V2.sankKicker` |
+| 85.60–86.80 | `sank` | THE GAUGE close (its little lamp): red swings to SINKING, black still SAFER HERE; the card THE SHIP SANK BEFORE MORNING under it, against "…and see!" | wait + DOWN_HOLD | `SANK_CAM`; `SHARED.facts.sank` |
 
 ### Recipes (v2)
-- **Change a caption, the pass, the dialogue title:** `copy.ts` › `V2` (reload: canvases are drawn at setup). The reel card's words are `SHARED.newsreel.reels[1]`; the last card is `SHARED.facts.sank`.
+- **Change the pass or the dialogue title:** `copy.ts` › `V2` (reload: canvases are drawn at setup). The reel card's words are `SHARED.newsreel.reels[1]`; the last card is `SHARED.facts.sank`.
 - **Move a cut:** the `shots` table in `setup` (each cut is a word time minus `LEAD`); the reel card's length is `REEL_HOLD`.
 - **The gauge's needles:** the `gauge.set / ease / tremble` calls in `setup` (stops by label from `SHARED.gauge.faces.ship`).
 - **The ship:** dimensions, tones and the list in `c-ship.ts` (`SHIP`, `TONES`, `LIST`); the wide shot's framing `SHIP_CAM` (ship units, filmed at `SHIP_SCALE`).
@@ -234,7 +234,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 | "weddings" −0.14 ≈118.68 | WEDDING: the couple through the hall window; the flash on "weddings"; specks fall from "fallout" | night | none | `WED_LEAD`; `WED_CAM`; `Wedding.update` (flash, fallout) |
 | "Who" −0.16 ≈120.70 | DESK: the dose gauge pins OFF THE SCALE on "radiation"; the official's right fist brings the stamp down on "emotional" (HIGHLY EMOTIONAL); his left hand brushes the report off the desk on "Brushed", the ORDER under it | amber | `D_V3.desk` (report, order, stamp) | `DESK_LEAD`; `DESK_CAM`, `LAYOUT`, `STAMP`, `OFFICIAL`, `SWEEP` (d-desk) |
 | "aside" end ≈124.15 | REEL4: A's reel card (`reel: 3`); the cue dot flashes in the desk's last frames | none | `SHARED.newsreel.reels[3]` | `REEL4_AFTER_ASIDE` |
-| "AI" −0.34 ≈125.12 | STUDIO: the empty studio, the carbon microphone, the ON AIR lamp strikes on "AI", the programme board | amber | `D_V3.studio` | `STUDIO_LEAD`, `LAMP_AFTER_AI`; `STUDIO_CAM` |
+| "AI" −0.34 ≈125.12 | STUDIO: the empty studio, the carbon microphone, the ON AIR lamp strikes on "AI" | amber | `D_V3.studio` | `STUDIO_LEAD`, `LAMP_AFTER_AI`; `STUDIO_CAM` |
 | "at" −0.05 ≈126.01 | SAID: dialogue title, "At least 10%." | none | `D_V3.said` | `SAID_LEAD` |
 | "But" −0.16 ≈127.86 | RADIO: the radio's dial; red to MORE THAN 50% on "more"; black up to meet it and the transcript slides in on "said"; a slow creep in on the dial for the aside; the knob turns the black hand back to AT LEAST 10% on "down"; the quartet sings the aside in C's iris inset (bottom-left) | amber | `D_V3.transcript` | `RADIO_LEAD`, `DIAL_PUSH`, `INSET`, `RADIO_PLACE`, `ASIDE_GROUND` (mv-1516: the aside's dark feathered ground over the out-of-focus dial window, from "He" to the cut; drawn in v3's `hud()`, under the read-along; `ECHO_SIZE` mirrors the kit's echo size); `Radio.setTimeline` (d-radio) |
 | "others" −0.18 ≈133.24 | RESPECT: fact title, held into today until ≈134.95; (r3c) in 9:16 the quartet's aside sits inside the card on two lines, clear of the inset (`RESPECT_PLACE`) | none | `D_V3.respect` | `RESPECT_LEAD`; `RESPECT_CARD` (d-cards), `RESPECT_PLACE` |
@@ -265,7 +265,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 
 ### Recipes
 - **A cut lands early or late:** change that shot's `*_LEAD` / `*_AFTER` constant at the top of `v3.ts` / `today.ts` (seconds before/after its word). Every cut is picked from `sub.frameT`.
-- **A word on a card, the report, the order, the board, the calendar, the doily, the cartoon:** `copy.ts` › `D_V3` / `D_TODAY` / `D_BRIDGE` (the facts' wording is `SHARED.facts`: ask the director). The newspaper's filler is `PRESS`. All are drawn at setup: reload.
+- **A word on a card, the report, the order, the calendar, the doily, the cartoon:** `copy.ts` › `D_V3` / `D_TODAY` / `D_BRIDGE` (the facts' wording is `SHARED.facts`: ask the director). The newspaper's filler is `PRESS`. All are drawn at setup: reload.
 - **The test-box photo:** `paintTestBox` in `d-today.ts` (continuous tone, white = paper; the press shader screens it).
 - **A gauge's needle timing:** `Desk.setTimeline` (d-desk), `Radio.setTimeline` (d-radio), `Tea.setTimeline` (d-today); stops by label (`SHARED.gauge.faces`).
 - **The cartoon's drawings:** the shapes are functions in `d-cartoon.ts` (`engineer`, `envelope`, `balloon`, `bottle`, `bloom`, `rocket`, `galaxy`, `sea`, `liner`, `lifeboat`); the script is `drawCartoon()` in `bridge.ts`. Boil speed `BOIL_FPS`; line weight in `Cartoon.stroke`.
@@ -322,7 +322,7 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 | 202.08 "In the calmest..." | F8a tiny card | the easel flips to the vast card with the tiniest type; push in until it reads | `SHARED.calm` |
 | 204.88 "...little words" | F8b widest | the widest frame; he bows on "words"; (r3) its drift lands at the outro's start, where O0 picks up (no jump at the hand-off) | `BOW` |
 | 207.62 "Oh, and Midgley?" | O0 drop | from the widest frame the fire curtain drops over the burning stage; push in (r3: from the outro's start to "Freon" − 0.25, about 2 s; r2 pushed 13 m in 0.9 s) | `FC`, `HEM_GAP`, `FIRE.hem` |
-| 209.80 "Freon," | O1 freon | the cartouche's spot opens; puffs of cold gas; on "hole" the ozone layer tears open (THE OZONE HOLE) and the camera goes in | `CART_SPOT`, `cartState` · `SHARED.freon`, `E_CURTAIN.layer` |
+| 209.80 "Freon," | O1 freon | the cartouche's spot opens; puffs of cold gas; on "hole" the ozone layer tears open and the camera goes in | `CART_SPOT`, `cartState` · `SHARED.freon`, `E_CURTAIN.layer` |
 | 214.84 "banning" | O2 ban | (the same camera eases on from O1's framing, no cut) the notice unrolls over the icebox; the hole starts to mend; the IT WORKED. snipe on "one" | `curtain.ban/snipe.paste` · `E_CURTAIN.banHead/banSub`, `SHARED.freon.ban/worked` |
 | 217.12 "Imagine that!" | O3 exit | the icebox winks; he tips his boater and walks off | `EXIT`, `cartState.wink` |
 | ≈219.5 … 226.8 | O4 glide | a cut to ETHYL on the button's first downbeat, then a glide: the unsinkable steamer, the two-week pause, TEENY-TONE NEWS, the teakettle, each arriving on a downbeat | `GLIDE` (`cutLead`) · `E_CURTAIN.ads` |

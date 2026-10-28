@@ -4,19 +4,19 @@ import { hash, clamp01 } from '../../../kit/anim.ts';
 import { silverMat, silver } from '../../../heroes/al-film.ts';
 import { Beam } from '../../../heroes/al-house.ts';
 import { A_V1 } from '../copy.ts';
-import { doorGlass, blackboard, wallCalendar, label } from './v1-art.ts';
+import { doorGlass, blackboard, label } from './v1-art.ts';
 
 /**
  * MIDGLEY'S LABORATORY, 1921 (v1, builder A), photographed on nitrate (every material in silver tones).
  * Origin on the floor at the bench's centre line; +z toward the door (the camera's side). Pieces:
  *   - the front wall with the DOOR (frosted glass upper panel, gilt lettering A_V1.door), which swings inward
  *   - the lab: chequered lino, a dark wainscot, plaster above; the sash WINDOW at back left with daylight
- *     (a haze shaft); the BLACKBOARD (the formula, "KNOCK?" crossed out); the 1921 WALL CALENDAR; shelves of
- *     reagent bottles; an enamel pendant lamp
+ *     (a haze shaft); the BLACKBOARD (a chalk sketch of a cylinder); shelves of reagent bottles; an enamel
+ *     pendant lamp
  *   - the BENCH (a black soapstone top on oak): glassware (flasks, a retort stand, test tubes), the brown
  *     bottle TETRAETHYL LEAD (a prop he can hold), the PIPETTE (with a drop that forms and falls)
- *   - the TEST ENGINE on its stand: a finned single cylinder, a big flywheel, the fuel cup labelled
- *     GASOLINE; it KNOCKS (judders, puffs) until it PURRS (lab.engine(t, knock))
+ *   - the TEST ENGINE on its stand: a finned single cylinder, a big flywheel, the fuel cup; it KNOCKS
+ *     (judders, puffs) until it PURRS (lab.engine(t, knock))
  *   - the WASH STAND with the enamel BASIN and the can stencilled TETRAETHYL LEAD (the stunt)
  *   - the GAUGE MOUNT on the back wall (B's lead face hangs at `GAUGE_AT`)
  * Anchors (lab-local): LAB.*
@@ -136,7 +136,7 @@ export class Lab {
     this.sun.target.position.set(0.4, 0.6, 0.2);
     G.add(this.sun, this.sun.target);
     G.add(this.sunBeam.mesh);
-    // ---- the blackboard, the calendar, shelves
+    // ---- the blackboard, shelves
     const bbTex = new THREE.CanvasTexture(blackboard());
     bbTex.colorSpace = THREE.SRGBColorSpace;
     const bb = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.0), M(1, { rough: 0.9, map: bbTex }));
@@ -144,12 +144,6 @@ export class Lab {
     G.add(bb);
     addBox(G, 1.85, 1.1, 0.03, 1.55, 1.85, W.z + 0.005, M(0.42, { rough: 0.5 }));
     addBox(G, 1.8, 0.04, 0.08, 1.55, 1.33, W.z + 0.05, M(0.42, { rough: 0.5 }));
-    const calTex = new THREE.CanvasTexture(wallCalendar());
-    calTex.colorSpace = THREE.SRGBColorSpace;
-    const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.48), M(1, { rough: 0.9, map: calTex }));
-    cal.position.set(-0.55, 2.0, W.z + 0.02);
-    cal.rotation.z = 0.02;
-    G.add(cal);
     // shelves of reagent bottles on the left wall
     const shelfM = M(0.3, { rough: 0.5 });
     const glassM = M(0.55, { rough: 0.08, clearcoat: 1, env: 0.35 });
@@ -372,7 +366,7 @@ export class Lab {
     B.add(plug);
     const exG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-0.08, 1.2, 0), new THREE.Vector3(-0.2, 1.22, 0), new THREE.Vector3(-0.28, 1.35, -0.02), new THREE.Vector3(-0.3, 1.52, -0.04)]), 20, 0.022, 10);
     B.add(new THREE.Mesh(exG, iron));
-    // the fuel cup on top: a little glass cup on a brass stem, labelled GASOLINE
+    // the fuel cup on top: a little glass cup on a brass stem
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), bright);
     stem.position.set(0, 1.355, 0);
     B.add(stem);
@@ -383,11 +377,6 @@ export class Lab {
     fuel.rotation.x = -Math.PI / 2;
     fuel.position.set(0, 1.405, 0);
     B.add(fuel);
-    const cupTex = new THREE.CanvasTexture(label([A_V1.cup], { w: 600, h: 200, id: 'alarm/v1/cup' }));
-    cupTex.colorSpace = THREE.SRGBColorSpace;
-    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.04), M(1, { rough: 0.9, map: cupTex }));
-    tag.position.set(0, 1.33, 0.1);
-    B.add(tag);
     E.add(B);
     // the flywheel (spokes, a heavy rim) on the side facing the camera
     const F = this.flywheel;
