@@ -230,3 +230,32 @@ The user, 2026-10-29: make executive decisions, never stop to wait, deploy the l
 - The end card over moving picture.
 
 **Hero r4:** a new story loop of the most striking picture-only shots from the scans, longer (about 80–100 s) so it repeats less, rendered at true 4K with `hud=0` → `trailer/r4` (or hero-only under r3/hero2).
+
+### 2026-10-29 ~06:15 JST: r4 from the user's ten notes and a director's pass (edit4.json, `--name trailer4`)
+
+The user's notes on r3, and the fix for each:
+1. **"Some things about the future, you can't know" said twice.** Narration lines matched timing lines by prefix, so "Some things..." took the whole first line. `line_words` now tries an exact line first.
+2. **Ladder's narrator carried band bleed.**
+   - Every narration clip now goes through ElevenLabs' voice isolator (`/v1/audio-isolation`, cached in out/trailer/vo-iso). The isolator needs 4.6 s or more, so clips are padded to 5 s and trimmed back.
+   - Checked by transcribing each isolated clip against its raw stem.
+3. **The sound before "Folks".** The recording's "Folks," is radio-filtered and sits on vinyl crackle, and the isolator drops it. The line now starts at "I don't want to be alarmist, but…" (`words: [1, -1]`, pre 0.32 s).
+4. **"200,000 computer chips" had no context.** It now reads "New AI model, Sable. / Two hundred thousand computer chips. / Sixteen hours, overnight." over the film's "SABLE LOADED / GPUs ON LINE 200,000" board and the tunnel.
+5. **"…make it talk" cut too soon.** Grown 50.4 now runs 3 bars and is read in silence, ending on the neuron burst.
+6. **The agent's line needed context and should end on "We should continue."**
+   - The new beat: "ONE OF THE AGENTS TO THE OTHERS" (Go Hard 110.2), then the agent log typed in sync with the robot's full message. The picture shows the words, so no captions there (`caption: false`).
+   - A teletype effect plays under the typing.
+7. **The breakout.** Go Hard 58.4: the pipe, "ZERO-DAY", the swarm pouring out, and the glass dome bursting, with a glass-burst effect on the hit.
+8. **"This time, the ship is a mind" lacked context.** The parable's own line "And out on the water, there's a ship." (Point a Stick 15.8) now plays over the ship appearing on the night sea, then "This time, the ship is a mind." as it becomes the brain.
+9–10. **Easy Call's labels, the glass that should shatter, and the uneven ice melt.** These are film fixes, done by the `easy-call-fix` agent (branch film-easy-call-fix → films r5, clean r2). The trailer's Easy Call shots and the hero's ice/glider/lights-out shots get re-rendered once it lands; add the `glass_shatter` effect on the cold-open glass then. The label clean-up across the other films is the `film-labels` agent (branch film-labels).
+
+**The director's pass:**
+- The punchline "Oh, just a teeny one!" lands on the alarmist's KILLS US ALL card, with the line placed so "kills" hits the card.
+- Two bars of the score's steady machine build are repeated, a clean edit on downbeats with the spine as two score segments, `score` and `score2`. That gives +4 s, so the trailer runs 2:34.
+- The end lockup sits over Correct Nest's sun rising in the dark (171.4 at 0.35x), with "Where there's life… there's hope."; the end card is transparent.
+- The build's reactor flash starts on the glowing rods (pc 180.2), not the gauge.
+- Picture-only plates (`hud: false`) are the edit's default; the real-event badges stay (e-news, e-log).
+
+**Next:**
+1. Review the r4 landscape (contact sheet plus listen.py), then build portrait (`--aspect portrait`).
+2. After the Easy Call fix lands, delete its trailer plates and rebuild.
+3. Package to `out/trailer/site/r4` (HLS, fallbacks, posters, og), set `TRAILER_REV='r4'` and `TRAILER_LENGTH='2:34'`, deploy the films site and the site.
