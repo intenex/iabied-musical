@@ -50,11 +50,14 @@ The user's ask (2026-10-28/29): the site rebuild takes over the Observatory (`/e
 - Before: `before/` (the Observatory as it was, every room, desktop and phone).
 - Shell and passes: `s1/` to `s5/`. Critique round one: `r1/` (every room, desktop `d1-s.jpg`..`d4-s.jpg`, phone `m1-s.jpg`, `m2-s.jpg`). Round two: `r2/`, `r3/` (menus, deeper screens, the guide hand-off), `r4/` (the atlas), `r5/` (study pages, the small versions on the start page).
 - Skeletons mid-load: `s6/skel-*.png`. Keyboard: `kbd/`.
-- Timing (Slow 4G, 4x CPU, uncompressed local build): no room shows a status line; content in 1.3 to 3.2 s (`timing.ts`).
+- Side by side with the musical's homepage and Songs page: `final/side-d-s.jpg` (1440x900) and `final/side-m-s.jpg` (390x844); full-size frames in `final/`.
+- Timing (Slow 4G, 4x CPU, uncompressed local build): no room shows a status line; content in 1.3 to 3.2 s (`timing.ts`). On the live CDN (compressed) the same chunks are about a quarter of the bytes.
+- No console errors in any room, desktop or phone; no room scrolls sideways at 390 px (`overflow.ts`).
 
 ## What's weak
 
 - The mechanical colour passes were checked room by room on first screens and a sample of deeper states; a few deep diagrams may still pair two similar blues or greys (the collision check in the notes found and fixed the ones that matter to a demo's meaning).
 - Deeper inside the rooms (past the first screen and the first fold), many small labels still read like a lab notebook: the court's evidence trays, the workshop's optional labs, the research labs' depth panels.
-- Several document props inside labs (a researcher's report, a review card in the sandbagging lab, the SAE review) are still pale paper cards.
+- One drawing is still on pale paper: the SAE lab's feature-tray scene (its ink is drawn for a light page).
+- Nine of the nineteen songs have an exhibit of their own; the others reach Backstage through the evidence room's studies (the song page already links each study).
 - `HumanFutureStory`, `HumanFutureCinema` and `home-cinema/` are unused (not reachable from any room) and were left alone.
