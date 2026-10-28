@@ -24,7 +24,11 @@ JSON
 cat > .vercel/output/functions/api/talk.func/.vc-config.json <<'JSON'
 { "runtime": "nodejs24.x", "handler": "index.mjs", "launcherType": "Nodejs", "supportsResponseStreaming": true, "maxDuration": 60 }
 JSON
+# hashed bundles and fonts never change once built: let browsers and the CDN keep them for a year
 cat > .vercel/output/config.json <<'JSON'
-{ "version": 3, "routes": [ { "handle": "filesystem" } ] }
+{ "version": 3, "routes": [
+  { "src": "/assets/(.*)", "headers": { "cache-control": "public, max-age=31536000, immutable" }, "continue": true },
+  { "src": "/fonts/(.*)", "headers": { "cache-control": "public, max-age=31536000, immutable" }, "continue": true },
+  { "handle": "filesystem" } ] }
 JSON
 du -sh .vercel/output
