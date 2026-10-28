@@ -171,6 +171,9 @@
 .nw-credit { position: relative; margin: 22px auto 0; max-width: 40em; font-size: 13px; line-height: 1.5; color: rgba(255, 240, 220, 0.5); }
 
 /* ---------- narrower screens */
+@media (min-width: 861px) and (max-width: 1180px) {
+  .nw-pick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 860px) {
   .nw-act { grid-template-columns: 1fr; gap: 30px; }
   .nw-act-head { position: static; }
