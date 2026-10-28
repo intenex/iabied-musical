@@ -1,4 +1,4 @@
-/* What Now (#/now, NowPage.tsx): the morning after the show, on the night kit.
+/* What Now (/now, NowPage.tsx): the morning after the show, on the night kit.
    The page sits at the homepage's last light (--dawn: 1). Its one bold idea is the sunrise at the end:
    the last section's stage is pinned while you scroll it, and --rise (0..1, from useSunrise) carries the sun,
    with the book's last line on it, up over the horizon. Colours: night, bone, amber, nothing else. */

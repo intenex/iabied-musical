@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * The links What Now hands out: a song's page, or the homepage (the trailer is its first button).
- * Hash routes for now; when WP-H moves the site to real paths (/song/<id>), change it here.
+ * The links What Now hands out: a song's page (/song/<id>, whose link preview shows that song's own card), or
+ * the homepage (the trailer is its first button).
  */
 export function shareUrl(songId?: string): string {
-  const base = `${location.origin}${location.pathname}`;
-  return songId ? `${base}#/song/${songId}/show` : base;
+  return `${location.origin}${songId ? `/song/${songId}` : '/'}`;
 }
 
 /** True where the browser has a share sheet (phones, Safari, Edge, recent Chrome). */

@@ -1,5 +1,5 @@
 /**
- * Every word What Now (#/now, also #/act) shows: the morning after the show. Written from the book's closing
+ * Every word What Now (/now, also /act) shows: the morning after the show. Written from the book's closing
  * chapters (13 Shut It Down, 14 Where There's Life, There's Hope, and the Closing Words; the briefs are
  * docs/book/18-shut-it-down.md and 19-where-theres-life.md): what the book actually asks of people who aren't
  * politicians or journalists, calm and lawful, with one concrete next step each. Nothing on the page sends
@@ -145,7 +145,7 @@ export const SUNRISE = {
 
 /** Where the page's two last buttons go. */
 export const LINKS = {
-  finale: '#/song/where-theres-life/show',
+  finale: '/song/where-theres-life',
   /** the overture, skipping the lobby: the night from the top */
-  again: '#/show/book-00',
+  again: '/show/book-00',
 };

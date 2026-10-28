@@ -29,10 +29,10 @@ import {
   type SavedPos,
 } from './ShowData.tsx';
 import { ShowSlot, type Mode, type SlotState } from './ShowSlot.tsx';
-import { go, hashFor, markWatched, parseHash } from './state.ts';
+import { go, markWatched, rememberRoute, routeAt } from './state.ts';
 
 /**
- * #/show — the whole musical as one continuous film: the overture, then each
+ * /show — the whole musical as one continuous film: the overture, then each
  * song led in by its book scene, the intermission, the curtain call.
  *
  *   song   → the catalog film (FilmPlayer: HLS, 16:9 or 9:16 by the frame)
@@ -70,7 +70,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   }, []);
 
   const [mode, setModeS] = useState<Mode>(mode0);
-  /** the lobby: #/show without an item opens on it; a deep link to an item starts that item */
+  /** the lobby: /show without an item opens on it; a deep link to an item starts that item */
   const [lobby, setLobby] = useState(() => !item);
   const [cc, setCcS] = useState(readCc);
   const [cursor, setCursor] = useState<Cursor>({ idx: init.idx });
@@ -318,11 +318,10 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     if (m === 'watch' && S.current.after != null) advance();
   };
 
-  // ---------------------------------------------------------------- the hash: deep links in, the current item out
+  // ---------------------------------------------------------------- the address: deep links in, the current item out
   useEffect(() => {
     if (cursor.side) return;
-    const h = hashFor({ view: 'show', item: lobby ? undefined : ORDER[cursor.idx].id, mode });
-    if (location.hash !== h) history.replaceState(null, '', h);
+    rememberRoute({ view: 'show', item: lobby ? undefined : ORDER[cursor.idx].id, mode });
   }, [cursor.idx, cursor.side, mode, lobby]);
   // the tab names what's on stage
   useEffect(() => {
@@ -332,9 +331,9 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   }, [cursor.idx, lobby]);
   useEffect(() => {
     const on = () => {
-      const r = parseHash(location.hash);
+      const r = routeAt();
       if (r.view !== 'show') return;
-      const m = /\/(play|watch)(\/|$)/.exec(location.hash);
+      const m = /\/(play|watch)(\/|$)/.exec(location.pathname + location.hash);
       if (m) setModeS(m[1] as Mode);
       if (r.item) {
         setLobby(false);
@@ -342,8 +341,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
         if (i >= 0 && (i !== S.current.cursor.idx || S.current.cursor.side)) transition({ idx: i });
       }
     };
-    addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
+    addEventListener('routechange', on);
+    return () => removeEventListener('routechange', on);
   }, []);
 
   // ---------------------------------------------------------------- chrome: hides while playing, back on pointer or key

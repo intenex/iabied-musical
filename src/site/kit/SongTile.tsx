@@ -28,7 +28,7 @@ export function SongTile({ song, feature = false, watchLabel = 'Watch', seen }: 
   }, [media.video]);
   return (
     <li ref={li} className={`k-tile${feature ? ' k-tile-feature' : ''}`}>
-      <a className="k-tile-link" href={`#/song/${song.id}/show`}>
+      <a className="k-tile-link" href={`/song/${song.id}`}>
         <span className="k-tile-film">
           <video ref={v} muted loop playsInline preload="none" poster={media.poster} aria-hidden="true" tabIndex={-1} />
           {seen && <span className="k-tile-seen">{seen}</span>}

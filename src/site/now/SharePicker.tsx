@@ -65,7 +65,7 @@ export function SharePicker({ onTrailer }: { onTrailer: () => void }) {
             {sheet && <Button onClick={share}>{T.share}</Button>}
             <Button look={sheet ? 'ghost' : 'primary'} onClick={copyLink}>{T.copy}</Button>
             {song
-              ? <a className="nw-quiet" href={`#/song/${song.id}/show`}>{T.watchFirst}</a>
+              ? <a className="nw-quiet" href={`/song/${song.id}`}>{T.watchFirst}</a>
               : <button type="button" className="nw-quiet" onClick={onTrailer}>{T.watchFirst}</button>}
           </div>
         </div>

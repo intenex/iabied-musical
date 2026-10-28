@@ -21,7 +21,7 @@ const useWide = () => {
 };
 
 /**
- * The Show's lobby (#/show before the first play): the silent hero film under a marquee, what the night
+ * The Show's lobby (/show before the first play): the silent hero film under a marquee, what the night
  * holds, Take your seat (or Resume where you left off), the plain choice of how to watch, and the night
  * strip: the running order from midnight to dawn, which draws itself once as the page opens.
  * Words: copy/show.ts. The overture is already loading underneath, so the seat starts it at once.

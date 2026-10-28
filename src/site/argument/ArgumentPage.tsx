@@ -3,7 +3,7 @@ import { ARGUMENT, DOUBTS, GROUPS, type DoubtId } from '../copy/argument.ts';
 import { scrollToEl, scrollToTop, useScrollDawn } from '../kit/page.ts';
 import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
-import { useWatched } from '../state.ts';
+import { rememberRoute, restoringPlace, routeAt, useWatched } from '../state.ts';
 import { cardId, chipId, isDoubt, sectionDomId, sectionOfDoubt, sectionOfSlug, THREAD, THREAD_SONGS, type Section } from './data.ts';
 import { Chain } from './Chain.tsx';
 import { DoubtCard } from './DoubtCard.tsx';
@@ -16,11 +16,11 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 const LINKS: [string, string][] = THREAD_SONGS.flatMap((s) => s.dependsOn.map((d): [string, string] => [d, s.id]));
 
 /**
- * The Argument (#/argument; #/doubt and #/map land here too). At the top, "Which part don't you buy?": the
+ * The Argument (/argument; /doubt, /map and the old #/ links land here too). At the top, "Which part don't you buy?": the
  * eighteen doubts in five kinds, and a box that takes a doubt in your own words to the guide. Below, the
  * argument as one golden thread: the claim, then the six steps (the homepage's six ideas), each with its
  * songs on the thread, its "Don't buy it?" doubts and their answers. Picking a doubt anywhere opens its
- * answer in place. `focus` is a doubt id (#/argument/<id>) or 'map' (#/map). Words: copy/argument.ts.
+ * answer in place. `focus` is a doubt id (/argument/<id>) or 'map' (/map). Words: copy/argument.ts.
  */
 export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: string) => void }) {
   const page = useRef<HTMLElement>(null);
@@ -32,7 +32,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   const [arrival, setArrival] = useState<DoubtId | null>(null);
   /** the step the doubt under the pointer (or focus) pushes back on, lit on the chain */
   const [hot, setHot] = useState<string | null>(null);
-  /** a question put in the guide's box by a link (#/argument/ask/<question>) */
+  /** a question put in the guide's box by a link (/argument/ask/<question>) */
   const [preset, setPreset] = useState<{ text: string; nonce: number } | null>(null);
   const watched = useWatched();
   useScrollDawn(page, 0.02, 1);
@@ -58,10 +58,10 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
     setArrival(null);
   }, [arrival]);
 
-  // deep links: #/argument/<doubt> opens it; #/argument/<step> (or step-<n>, or claim) goes to that step;
-  // #/argument/ask/<question> puts the question in the guide's box; #/map goes to the thread; #/argument (say,
-  // from the header while already here) goes back to the top. On arrival from `focus`, then on every hash change
-  // while on the page.
+  // deep links: /argument/<doubt> opens it; /argument/<step> (or step-<n>, or claim) goes to that step;
+  // /argument/ask/<question> puts the question in the guide's box; /map goes to the thread; /argument (say,
+  // from the header while already here) goes back to the top. On arrival from `focus`, then on every route
+  // change while on the page.
   const land = (target: string | undefined) => {
     const step = target ? sectionOfSlug(target) : undefined;
     if (isDoubt(target)) { setOpen(target); setArrival(target); }
@@ -74,21 +74,19 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
     else { setOpen(null); scrollToTop(!reduced); }
   };
   useEffect(() => {
-    if (focus) land(focus);
+    // Back or a reload returning to the reader's place: open what was open, and leave the place alone
+    if (focus && restoringPlace()) { if (isDoubt(focus)) setOpen(focus); }
+    else if (focus) land(focus);
     const on = () => {
-      const [view, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
-      if (view === 'map') land('map');
-      else if (view === 'argument' || view === 'doubt') land(rest.length && rest[0] ? rest.map(decodeURIComponent).join('/') : undefined);
+      const r = routeAt();
+      if (r.view === 'doubt') land(r.focus);
     };
-    addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
+    addEventListener('routechange', on);
+    return () => removeEventListener('routechange', on);
   }, []);
 
-  // keep the address shareable: #/argument/<doubt> while one is open (no new history entry)
-  const remember = (id: DoubtId | null) => {
-    const h = id ? `#/argument/${id}` : '#/argument';
-    if (location.hash !== h) history.replaceState(history.state, '', h);
-  };
+  // keep the address shareable: /argument/<doubt> while one is open (no new history entry)
+  const remember = (id: DoubtId | null) => rememberRoute(id ? { view: 'doubt', focus: id } : { view: 'doubt' });
   const pick = (id: DoubtId) => { setOpen(id); remember(id); setArrival(id); };
   const toggle = (id: DoubtId) => {
     const next = open === id ? null : id;
@@ -170,8 +168,8 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
               <h2 className="ag-end-title">{ARGUMENT.end.title}</h2>
               <p className="ag-end-line">{ARGUMENT.end.line}</p>
               <div className="ag-end-actions">
-                <ButtonLink href="#/now">{ARGUMENT.end.now}</ButtonLink>
-                <ButtonLink look="ghost" href="#/show"><PlayIcon />{ARGUMENT.end.show}</ButtonLink>
+                <ButtonLink href="/now">{ARGUMENT.end.now}</ButtonLink>
+                <ButtonLink look="ghost" href="/show"><PlayIcon />{ARGUMENT.end.show}</ButtonLink>
               </div>
             </div>
           </div>

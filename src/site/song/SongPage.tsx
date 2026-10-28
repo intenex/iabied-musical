@@ -9,7 +9,7 @@ import { scrollToTop, useScrollDawn } from '../kit/page.ts';
 import { Sky } from '../kit/parts.tsx';
 import { useLyricLang } from '../LangSwitch.tsx';
 import type { PlayerHandle } from '../Player.tsx';
-import { markWatched, useWatched } from '../state.ts';
+import { go, markWatched, useWatched } from '../state.ts';
 import { Analogy } from './Analogy.tsx';
 import { createClock, useClock, useClockEffect, useMedia, useReducedMotion } from './clock.ts';
 import { Doubts } from './Doubts.tsx';
@@ -27,7 +27,7 @@ const T = SONG_PAGE;
 const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 /**
- * The song page, "the programme note" (#/song/<id>/show): one scrolling page per song under that song's hour of
+ * The song page, "the programme note" (/song/<id>): one scrolling page per song under that song's hour of
  * the night, the sky warming toward the next song's hour as you read down.
  *   1. the stage (Stage.tsx): the film, its poster and title, house lights down on play
  *   2. the idea in one line, and why it matters
@@ -249,7 +249,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
         seed={guide.seed}
         prefill={guide.prefill}
         watched={[...watched]}
-        onPlay={(id) => { setGuide((g) => ({ ...g, open: false })); location.hash = `#/song/${id}/show`; }}
+        onPlay={(id) => { setGuide((g) => ({ ...g, open: false })); go({ view: 'theater', song: id }); }}
       />
     </main>
   );

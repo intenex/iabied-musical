@@ -48,7 +48,7 @@ export function Home() {
               <PlayIcon />
               Play the trailer <span className="k-btn-time">{TRAILER_LENGTH}</span>
             </button>
-            <a className="k-btn k-btn-ghost" href="#/show">Watch the musical</a>
+            <a className="k-btn k-btn-ghost" href="/show">Watch the musical</a>
           </div>
           <p className="hm-facts">{TOTAL_MINUTES} minutes of music. Free to watch. No technical background needed.</p>
         </div>
@@ -77,7 +77,7 @@ export function Home() {
               <span className="hm-ideas-songs">
                 {idea.songs.map(id => {
                   const song = SONGS.find(s => s.id === id)!;
-                  return <a key={id} href={`#/song/${id}/show`}>{song.title}</a>;
+                  return <a key={id} href={`/song/${id}`}>{song.title}</a>;
                 })}
               </span>
             </li>
@@ -107,7 +107,7 @@ export function Home() {
         <h2 id="hm-dawn-title">Where there’s life,<br />there’s hope.</h2>
         <p>Nobody has built it yet. Take your seat for the whole night: nineteen songs and the story between them, overture to curtain call.</p>
         <div className="hm-actions hm-actions-center">
-          <a className="k-btn k-btn-primary" href="#/show">Watch the musical</a>
+          <a className="k-btn k-btn-primary" href="/show">Watch the musical</a>
           <button className="k-btn k-btn-ghost" onClick={() => setTrailerOpen(true)}>Play the trailer</button>
         </div>
       </section>
@@ -117,7 +117,7 @@ export function Home() {
         <nav aria-label="More from the musical">
           <a href="/explore/">Explore the ideas</a>
           <a href="/explore/#/research">Research and sources</a>
-          <a href="#/map">The argument, mapped</a>
+          <a href="/map">The argument, mapped</a>
         </nav>
       </footer>
 

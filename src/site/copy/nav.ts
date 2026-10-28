@@ -3,10 +3,10 @@ export type Door = 'show' | 'songs' | 'argument' | 'now';
 
 /** The four doors, in the order of a night out: watch it, browse it, argue with it, act on it. */
 export const DOORS: { id: Door; href: string; label: string; line: string }[] = [
-  { id: 'show', href: '#/show', label: 'The Show', line: 'The whole night in order: nineteen songs and the story between them.' },
-  { id: 'songs', href: '#/songs', label: 'Songs', line: 'Pick any one of the nineteen short films.' },
-  { id: 'argument', href: '#/argument', label: 'The Argument', line: 'Which part don’t you buy? Find the song that answers it.' },
-  { id: 'now', href: '#/now', label: 'What Now', line: 'If even a quarter of it rang true, here’s what helps.' },
+  { id: 'show', href: '/show', label: 'The Show', line: 'The whole night in order: nineteen songs and the story between them.' },
+  { id: 'songs', href: '/songs', label: 'Songs', line: 'Pick any one of the nineteen short films.' },
+  { id: 'argument', href: '/argument', label: 'The Argument', line: 'Which part don’t you buy? Find the song that answers it.' },
+  { id: 'now', href: '/now', label: 'What Now', line: 'If even a quarter of it rang true, here’s what helps.' },
 ];
 
 /** The fifth door leaves the musical for the hands-on exhibits (the Observatory). */

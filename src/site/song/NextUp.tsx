@@ -15,8 +15,8 @@ export function NextUp({ song }: { song: Song }) {
         <h2 id="sp-next-title" className="sp-next-dawn">{T.lastTitle}</h2>
         <p className="sp-next-line">{T.lastLine}</p>
         <div className="sp-next-actions">
-          <ButtonLink href="#/now">{T.lastNow}</ButtonLink>
-          <ButtonLink look="ghost" href="#/show">{T.lastAgain}</ButtonLink>
+          <ButtonLink href="/now">{T.lastNow}</ButtonLink>
+          <ButtonLink look="ghost" href="/show">{T.lastAgain}</ButtonLink>
         </div>
       </section>
     );
@@ -31,8 +31,8 @@ export function NextUp({ song }: { song: Song }) {
         <SongTile song={next} feature watchLabel={T.watchLabel} />
       </ol>
       <div className="sp-next-actions">
-        <ButtonLink look="ghost" href="#/songs">{T.back}</ButtonLink>
-        <ButtonLink look="ghost" href="#/show"><PlayIcon size={14} />{T.whole}</ButtonLink>
+        <ButtonLink look="ghost" href="/songs">{T.back}</ButtonLink>
+        <ButtonLink look="ghost" href="/show"><PlayIcon size={14} />{T.whole}</ButtonLink>
       </div>
     </section>
   );

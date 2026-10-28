@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {SONGS} from '../content/catalog.ts';
+import {routeAt} from './state.ts';
 import {ARGUMENT_CLAIMS} from '../observatory/content.ts';
 import {SourcePeek} from '../observatory/SourcePeek.tsx';
 import './research-companion.css';
@@ -29,9 +30,9 @@ export const SONG_RESEARCH_CONTEXT: Record<string, {claimIds: string[]; studyIds
 
 function currentShowSong() {
   try {
-    const [route,item]=location.hash.replace(/^#\/?/,'').split('/');
-    if(route!=='show'||!item)return undefined;
-    const id=decodeURIComponent(item),scene=/^book-(\d{2})$/.exec(id);
+    const r=routeAt();
+    if(r.view!=='show'||!r.item)return undefined;
+    const id=r.item,scene=/^book-(\d{2})$/.exec(id);
     return SONGS.find(song=>song.id===id||(scene&&song.n===Number(scene[1])))?.id;
   } catch {return undefined;}
 }

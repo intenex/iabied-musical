@@ -1,5 +1,5 @@
 /**
- * Every word the song page shows (#/song/<id>/show: src/site/song/) beyond the catalog (titles, genres, hooks,
+ * Every word the song page shows (/song/<id>: src/site/song/) beyond the catalog (titles, genres, hooks,
  * loglines, the exits), the songs' programme notes (copy/songs/<id>.ts) and the lyrics. Plain words for people who
  * never read the book: no unexplained jargon, theatre words only where they stay clear.
  */

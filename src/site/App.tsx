@@ -11,7 +11,7 @@ import { ShowView } from './Show.tsx';
 import { songNote } from './copy/songs/index.ts';
 import { SongPage } from './song/SongPage.tsx';
 import { SongsPage } from './songs/SongsPage.tsx';
-import { go, useRoute, type Route } from './state.ts';
+import { applyScrollPlan, go, useRoute, type Route } from './state.ts';
 
 /** each route's tab title and share text (the Show names its current song itself) */
 function metaFor(r: Route): { title: string; description?: string } {
@@ -35,9 +35,8 @@ export function App() {
   useEffect(() => {
     if (route.view !== 'show') setPageMeta(metaFor(route));
   }, [route]);
-  // the pages share the document's scroll: a new page starts at its top
-  const pageKey = route.view === 'theater' ? `song/${route.song}` : route.view;
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, [pageKey]);
+  // the pages share the document's scroll: a new page opens at its top, Back returns to where you were
+  useLayoutEffect(() => { applyScrollPlan(); }, [route]);
   // the Sources fold belongs to the Show (a song's page has its evidence inline)
   const sources = route.view === 'show' ? <ResearchCompanion showContext placement="header" /> : undefined;
   return (

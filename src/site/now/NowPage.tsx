@@ -6,12 +6,13 @@ import { onPageScroll } from '../kit/page.ts';
 import { Button, ButtonLink, Sky } from '../kit/parts.tsx';
 import { SharePicker } from './SharePicker.tsx';
 import { selectText, useCopy } from './share.ts';
+import { pathParts, rememberRoute, restoringPlace } from '../state.ts';
 import './now.css';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * #/now (also #/act): What Now, the morning after the show. It opens at the homepage's last light
+ * /now (also /act): What Now, the morning after the show. It opens at the homepage's last light
  * ("Where there's life, there's hope."), gives five calm, lawful things that help, each with one concrete next
  * step (a note to copy, a question to copy, a march to sign up for, a song to send, the book), and ends on the
  * book's last line, which rises with the sun as you scroll the last stretch of the page.
@@ -36,7 +37,7 @@ export function NowPage() {
         <nav className="nw-index" aria-label={DAWN.indexLabel}>
           <ol>
             {ACTION_ORDER.map((id, i) => (
-              <li key={id}><a href={`#/now/${id}`} onClick={jump(id)}><span aria-hidden="true">{i + 1}</span>{ACTIONS[id].title}</a></li>
+              <li key={id}><a href={`/now/${id}`} onClick={jump(id)}><span aria-hidden="true">{i + 1}</span>{ACTIONS[id].title}</a></li>
             ))}
           </ol>
         </nav>
@@ -111,18 +112,19 @@ function goTo(id: string, smooth: boolean) {
   el.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
 }
 
-/** The index links scroll to their action. The address becomes #/now/<action> (a link to that action) without
- * a hashchange, so the router isn't involved; the router reads any #/now/... as this page. */
+/** The index links scroll to their action, and the address becomes /now/<action> (a link to that action) in
+ * place, with no new history entry. */
 const jump = (id: string) => (e: React.MouseEvent) => {
   e.preventDefault();
-  history.replaceState(history.state, '', `#/now/${id}`);
+  rememberRoute({ view: 'act', action: id });
   goTo(id, true);
 };
 
-/** #/now/<action> opens the page at that action. */
+/** /now/<action> opens the page at that action (unless Back or a reload is returning the reader to their place). */
 function useDeepLink() {
   useEffect(() => {
-    const id = location.hash.replace(/^#\/?/, '').split('/')[1];
+    if (restoringPlace()) return;
+    const id = pathParts()[0];
     // after the fonts settle, so the page's heights are final
     if (id && (ACTION_ORDER as readonly string[]).includes(id)) void document.fonts.ready.then(() => requestAnimationFrame(() => goTo(id, false)));
   }, []);

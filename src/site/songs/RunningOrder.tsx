@@ -32,7 +32,7 @@ export function RunningOrder({ only, watched }: { only: Set<string> | null; watc
                       const seen = watched.has(s.id);
                       return (
                         <li key={s.id} className={lit ? 'is-lit' : 'is-dim'} style={{ '--i': i } as CSSProperties}>
-                          <a href={`#/song/${s.id}/show`}>
+                          <a href={`/song/${s.id}`}>
                             <span className="sg-ro-n" aria-hidden="true">{s.n}</span>
                             <span className="sg-ro-t">
                               {s.title}
