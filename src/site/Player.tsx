@@ -4,6 +4,8 @@ import { loadFonts } from '../motion/fonts.ts';
 import { loadClock, loadVideo, type LoadedVideo } from '../motion/video.ts';
 import type { Film } from '../content/catalog.ts';
 import { VIDEOS } from '../videos/index.ts';
+import { LIVE_ENGLISH } from '../i18n/films.ts';
+import { LyricOverlay } from './LyricOverlay.tsx';
 
 export interface PlayerHandle {
   play(): void;
@@ -160,17 +162,35 @@ export const Player = forwardRef<PlayerHandle, { videoId: string; onState?: (s: 
  * render live on a phone). Picks the 9:16 cut when the frame is taller than
  * it is wide, and keeps the position when the shape changes.
  */
-export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: PlayerState) => void; onEnded?: () => void; autoPlay?: boolean }>(
-  function FilmPlayer({ film, onState, onEnded, autoPlay }, ref) {
+export const FilmPlayer = forwardRef<
+  PlayerHandle,
+  {
+    film: Film;
+    onState?: (s: PlayerState) => void;
+    onEnded?: () => void;
+    autoPlay?: boolean;
+    /**
+     * read-along lyrics drawn live (src/i18n/overlay.ts): in `lang` other than English the player plays the
+     * `clean` cut (no burned-in lyrics) with the lyrics drawn over it; with no clean cut it plays `film` as is
+     */
+    lyrics?: { song: string; lang: string; clean: Film | null };
+  }
+>(
+  function FilmPlayer({ film, onState, onEnded, autoPlay, lyrics }, ref) {
     const vid = useRef<HTMLVideoElement>(null);
     const box = useRef<HTMLDivElement>(null);
     const [portrait, setPortrait] = useState(false);
     const [err, setErr] = useState<string | null>(null);
     const [useFallback, setUseFallback] = useState(false);
+    const [cleanFailed, setCleanFailed] = useState(false);
     const st = useRef<PlayerState>({ t: 0, duration: 1, playing: false, sections: [], ready: false });
     const cbs = useRef({ onState, onEnded });
     cbs.current = { onState, onEnded };
-    const set = useFallback && film.fallback ? film.fallback : film;
+    // live lyrics over the clean cut (any language but English; English too with ?livelyrics=1), or English drawn
+    // over the burned-in cut with ?livelyrics=over (the two must coincide: the sync and parity check)
+    const live = !!lyrics?.clean && !cleanFailed && (lyrics.lang !== 'en' || LIVE_ENGLISH === '1');
+    const over = !live && !!lyrics && LIVE_ENGLISH === 'over';
+    const set = live ? lyrics!.clean! : useFallback && film.fallback ? film.fallback : film;
     const src = portrait && set.portrait ? set.portrait : set.landscape;
 
     useImperativeHandle(ref, () => ({
@@ -247,7 +267,11 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
       };
       const end = () => cbs.current.onEnded?.();
       const fail = () => {
-        if (!useFallback && film.fallback) {
+        if (live) {
+          // the clean cut is unavailable: the film with its English lyrics
+          resume.current = { t: st.current.t, playing: st.current.playing };
+          setCleanFailed(true);
+        } else if (!useFallback && film.fallback) {
           resume.current = { t: st.current.t, playing: st.current.playing };
           setUseFallback(true);
         } else setErr('film unavailable');
@@ -294,7 +318,10 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
           className="video"
           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
         />
-        {err && <div className="mono" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>{err}</div>}
+        {(live || over) && (
+          <LyricOverlay video={vid} song={lyrics!.song} lang={live ? lyrics!.lang : 'en'} portrait={portrait && !!set.portrait} srcKey={src} />
+        )}
+        {err &&<div className="mono" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>{err}</div>}
       </div>
     );
   },

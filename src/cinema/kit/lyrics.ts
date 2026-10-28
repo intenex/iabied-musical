@@ -387,8 +387,17 @@ function wrapStarts(ws: number[], raw: string[], space: number, maxW: number): n
   return best;
 }
 
+/**
+ * Lyrics in other scripts (the site draws them live over a clean film in Japanese or Chinese: src/i18n/langs.ts
+ * sets this): `families` maps a lyric font's family ('Fraunces', 'Big Shoulders Display', 'Martian Mono',
+ * 'Inter Tight') to a CSS fallback list tried after it for the glyphs it lacks; `upright` draws the italic fonts
+ * upright (CJK faces have no italic and the browser would slant them). Empty in the films.
+ */
+export const LYRIC_SCRIPT: { families: Record<string, string>; upright: boolean } = { families: {}, upright: false };
+
 function setFont(c: CanvasRenderingContext2D, f: (typeof FONTS)[LyricFont], size: number) {
-  c.font = `${f.italic ? 'italic ' : ''}${f.weight} ${size}px "${f.family}"`;
+  const fb = LYRIC_SCRIPT.families[f.family];
+  c.font = `${f.italic && !LYRIC_SCRIPT.upright ? 'italic ' : ''}${f.weight} ${size}px "${f.family}"${fb ? `, ${fb}` : ''}`;
   (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${f.track * size}px`;
 }
 
