@@ -27,7 +27,7 @@ function Building({x,y,height,width=34,lit=false,color='#bad2fe'}:{x:number;y:nu
     <path d={`M0 0l${half} -${half/2}L${width} 0v-${height}l-${half} -${half/2}L0 -${height}Z`} fill="#161b24" stroke="#9f998b4d" strokeWidth=".8"/>
     <path d={`M0 -${height}l${half} ${half/2}L${width} -${height}l-${half} -${half/2}Z`} fill={lit?color:'#3a4357'} opacity={lit?.8:1}/>
     <path d={`M${half} ${half/2}v-${height}L${width} -${height}V0Z`} fill="#0d111a" stroke="#9f998b2d" strokeWidth=".7"/>
-    {[0,1,2].map(row=><path key={row} d={`M5 -${height-12-row*13}l${half-9} ${half/2-4}m${9} 0l${half-10} -${half/2-4}`} stroke={color} opacity={lit?.8:.14} strokeWidth="2.5"/>) }
+    {[0,1,2].map(row=><path key={row} d={`M5 ${-(height-12-row*13)}l${half-9} ${half/2-4}m9 0l${half-10} ${-(half/2-4)}`} stroke={color} opacity={lit?.8:.14} strokeWidth="2.5"/>) }
     {lit&&<path d={`M0 -${height}v${height}l${half} ${half/2}L${width} 0v-${height}`} stroke={color} fill="none" opacity=".4"/>}
   </g>;
 }
@@ -46,7 +46,7 @@ function FutureHorizon({conditions,active,overview}:{conditions:FutureConditions
     </defs>
     <g className="fw-city-content">
     <ellipse cx="410" cy="270" rx="385" ry="260" fill="url(#fw-atmosphere)"/>
-    <g fill="#c7c1b2" opacity=".45">{[[106,102],[237,56],[640,81],[712,143],[83,236],[741,350],[544,43],[367,77]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.2"/>)}</g>
+    <g fill="#c7c1b2" opacity=".45">{[[106,102],[237,56],[640,81],[712,143],[83,236],[741,350],[544,43],[367,77]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="1.2"/>)}</g>
     <g fill="none" stroke="#bab4a5" opacity=".13"><ellipse cx="410" cy="298" rx="353" ry="202"/><ellipse cx="410" cy="298" rx="374" ry="216" strokeDasharray="3 13"/><path d="M28 300h40m684 0h40M410 44v27m0 435v24"/></g>
     <path d="M72 316L410 121l338 195v26L410 537 72 342Z" fill="#0a0e17" stroke="#5d677c4d"/>
     <path d="M72 316L410 121l338 195L410 511Z" fill="url(#fw-deck)" stroke="#9a948577"/>
@@ -76,7 +76,7 @@ function FutureHorizon({conditions,active,overview}:{conditions:FutureConditions
     <g className={`fw-district fw-benefits${active==='benefits'?' is-focused':''}`} data-held={benefits}>
       <ellipse className="fw-focus-ring" cx="412" cy="399" rx="135" ry="73"/>
       <ellipse cx={benefits?412:409} cy={benefits?393:326} rx={benefits?133:65} ry={benefits?72:120} fill="url(#fw-gold)"/>
-      <g stroke="#f5c982" fill="none" strokeWidth="1.7" opacity={benefits?.8:.1}><path d="M415 388l-83-8m83 8 64-29m-64 29-67 37m67-37 64 35m-64-35 2 72"/>{benefits&&<g fill="#ffe5b1" stroke="none">{[[332,380],[479,359],[348,425],[479,423],[417,460]].map(([x,y])=><circle key={x} cx={x} cy={y} r="3"/>)}</g>}</g>
+      <g stroke="#f5c982" fill="none" strokeWidth="1.7" opacity={benefits?.8:.1}><path d="M415 388l-83-8m83 8 64-29m-64 29-67 37m67-37 64 35m-64-35 2 72"/>{benefits&&<g fill="#ffe5b1" stroke="none">{[[332,380],[479,359],[348,425],[479,423],[417,460]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="3"/>)}</g>}</g>
       <Building x={310} y={376} height={40} width={34} lit={benefits} color="#f5c982"/>
       <Building x={458} y={359} height={36} width={31} lit={benefits} color="#f5c982"/>
       <Building x={393} y={388} height={benefits?53:145} width={42} lit color="#ffda91"/>

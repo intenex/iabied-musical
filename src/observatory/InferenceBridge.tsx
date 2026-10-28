@@ -50,7 +50,7 @@ function BridgeGeometry({ exercise, state, changed, compact, patternId }: {
       <pattern id={patternId} width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="currentColor" /></pattern>
     </defs>
     <rect width={width} height="245" fill={`url(#${patternId})`} className="ib-grid" />
-    <path className="ib-water" d={`M0 193q${width / 4}-22 ${width / 2} 0t${width / 2} 0M0 210q${width / 4}22 ${width / 2} 0t${width / 2} 0M0 229q${width / 4}-22 ${width / 2} 0t${width / 2} 0`} />
+    <path className="ib-water" d={`M0 193q${width / 4}-22 ${width / 2} 0t${width / 2} 0M0 210q${width / 4} 22 ${width / 2} 0t${width / 2} 0M0 229q${width / 4}-22 ${width / 2} 0t${width / 2} 0`} />
     <g className="ib-tested-envelope">
       <path d={`M${start - bankWidth / 2 - 7} 39h${middle - start + bankWidth + 14}v136H${start - bankWidth / 2 - 7}Z`} />
       <text x={(start + middle) / 2} y="29">The tested setting</text>
