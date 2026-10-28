@@ -32,7 +32,7 @@ import { slamShutter } from './slam-shutter.ts';
  *   B WASTEBASKET "And each is like a begging letter to a billionaire you'll never meet!"
  *                the toy stage: his back to us at his desk, letters raining from the flies into his
  *                wastebasket until it overflows; on "billionaire" he flicks one over his shoulder
- *                into it without looking (LETTERS, UNREAD)
+ *                into it without looking
  *   C HUNTING    "He isn't hunting for a reason, you're the one who's hunting, though!"
  *                split by the proscenium: on stage he reads THE DAILY FORTUNE (the paper hides his
  *                face), not looking; in front of the stage our magnifying glass, in a black-paper
@@ -461,21 +461,6 @@ const section: CinemaSection = {
       const x = lerp(cin.W * tt[0], tp.x - (P ? 180 : 260), kc);
       const y = lerp(cin.H * tt[1], tp.y - (P ? 260 : 190), kc);
       paperTag(c, x, y, tl.received, tl.granted, { a: 1, k: k * lerp(0.85, 1.05, kc), anchor: kc > 0.5 ? tp : undefined, W: cin.W, H: cin.H, tilt: 0.02 });
-    }
-    if (sp.shot === 'B') {
-      const bp = cin.project(stageWorld(STUDY.basket.clone().add(V(0, 0.035, 0))));
-      const a = seg(t, T.letter, T.letter + 0.25);
-      paperTag(c, bp.x + (P ? 30 : 190), bp.y - (P ? 260 : 180), CHORUS.wastebasket, undefined, { a, k, anchor: bp, W: cin.W, H: cin.H, tilt: 0.03 });
-    }
-    if (sp.shot === 'C') {
-      const hp = cin.project(stageWorld(V(STUDY.man.x, STUDY.manH * 0.85, STUDY.man.z + 0.03)));
-      const a1 = seg(t, T.isnt, T.isnt + 0.25) * (1 - seg(t, T.youre - 0.05, T.youre + 0.2) * 0.65);
-      paperTag(c, hp.x + (P ? 40 : 240), hp.y - (P ? 160 : 100), CHORUS.split.him, undefined, { a: a1, k: k * 1.3, anchor: hp, W: cin.W, H: cin.H, tilt: -0.02 });
-      const gp = cin.project(w.glass.lensWorld());
-      const a2 = seg(t, T.youre, T.youre + 0.25);
-      // the thread ties to the brass rim, not across the magnified words
-      const rim = { x: gp.x + (P ? 0 : 150), y: gp.y + (P ? 170 : 40) };
-      paperTag(c, gp.x + (P ? 60 : 560), gp.y + (P ? 300 : 80), CHORUS.split.us, undefined, { a: a2, k: k * 1.4, anchor: rim, W: cin.W, H: cin.H, tilt: 0.03 });
     }
     void EDGE;
   },

@@ -1,9 +1,8 @@
 import { hash } from '../../../kit/anim.ts';
-import { hatch, inkText, font } from '../../../heroes/hc-art.ts';
+import { hatch } from '../../../heroes/hc-art.ts';
 import { PAINT } from '../../../heroes/hc-theatre.ts';
 import { drawSilhouette } from '../../../heroes/hc-silhouette.ts';
 import { HC } from '../palette.ts';
-import { V3 } from '../copy.ts';
 
 /**
  * v3's painted art (builder B): the proposition card's engraved cat on a
@@ -200,7 +199,7 @@ export function meadow(c: CanvasRenderingContext2D, w: number, h: number) {
   PAINT.vignette(c, w, h, 0.5);
 }
 
-/** the show hall: bunting, a banner GRAND EXHIBITION is the caller's to letter; a pale painted tent */
+/** the show hall: bunting and a pale painted tent */
 export function showHall(c: CanvasRenderingContext2D, w: number, h: number) {
   PAINT.ground(c, w, h, 14);
   // tent stripes
@@ -233,6 +232,5 @@ export function showHall(c: CanvasRenderingContext2D, w: number, h: number) {
   // the floor
   c.fillStyle = '#5a3a20';
   c.fillRect(0, h * 0.8, w, h * 0.2);
-  inkText(c, V3.podium.banner, w / 2, h * 0.5, { font: font('display', 900, 120), align: 'center', track: 18, color: '#3a1a10', seed: 99 });
   PAINT.vignette(c, w, h, 0.7);
 }

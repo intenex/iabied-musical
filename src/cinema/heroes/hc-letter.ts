@@ -22,14 +22,13 @@ import { officeMat, brassMat } from './hc-office.ts';
  *
  * ── PropositionCard: the letterpress card a hope is printed on ──────────
  *   const card = new PropositionCard(cin, spec)
- *     spec = { number, hope, kicker?, line?, vignette?, foot?, note?, seed? }
+ *     spec = { number, hope, kicker?, line?, vignette?, note?, seed? }
  *       number   1 → 'PROPOSITION No. 1' (HC_WORDS.kicker; or pass kicker)
  *       hope     the hope in plain words, big woodtype: 'IT WILL NEED US'
  *       line     the chorus's sung line: printed word by word as it's sung
  *                (set({ printed })). Words are split on spaces, as sung.
  *       vignette (c, w, h) => void: draw an engraved picture in ink on a
  *                transparent w×h box (use hc-art.ts hatch/hatchRect/inkText)
- *       foot     small print at the foot (default HC_WORDS.cardFoot; '' for none)
  *       note     a pencilled footnote (e.g. '(true, for now)'), shown with set({ note })
  *   card.group                    add to your scene; set() poses it
  *   card.set(p: CardPose)         every sub-frame:
@@ -126,7 +125,6 @@ export interface CardSpec {
   kicker?: string;
   line?: string;
   vignette?: (c: CanvasRenderingContext2D, w: number, h: number) => void;
-  foot?: string;
   note?: string;
   seed?: number;
 }
@@ -194,8 +192,6 @@ export class PropositionCard {
       spec.vignette(vxx, vw, vh);
       ix.drawImage(vc, vx, vy);
     }
-    const foot = spec.foot ?? HC_WORDS.cardFoot;
-    if (foot) inkText(ix, foot, tw / 2, th - 150, { font: font('serifItalic', 500, 46), color: INK, align: 'center', seed: seed + 3, uneven: 0.6 });
     p.drawImage(ic, 0, 0);
     // ---- the sung line's words (an id texture: R = word index + 1, A = coverage)
     const [wc, wx] = canvas(tw, th);

@@ -19,7 +19,7 @@ import { V3 } from '../copy.ts';
  *    theatre's transformation trick).
  *  - ClockworkHound: the labrador remade in polished brass and cream enamel,
  *    seams and rivets, a wind-up key turning on its back, standing on a
- *    wheeled pull-toy base with its maker's plate PATENT AUTOMATIC HOUND.
+ *    wheeled pull-toy base.
  *  - Cushion, Couch (a parlour chesterfield in velvet), Pawprints (muddy prints
  *    appearing along a path), FlownCard (a painted notice flown in on
  *    strings), SoldTag (a paper tag that flips over to SOLD), Podium (three
@@ -255,25 +255,6 @@ function clockworkMaterial(cin: Cinema, freq: number, yBelly: number, yBack: num
   return m;
 }
 
-/** a two-line maker's plate */
-function plateTexture2(lines: string[], w = 1024, h = 410) {
-  const [cv, c] = canvas(w, h);
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#ecd08a');
-  g.addColorStop(0.5, '#c39a46');
-  g.addColorStop(1, '#8a6a28');
-  c.fillStyle = g;
-  c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#4a3410';
-  c.lineWidth = 10;
-  c.strokeRect(12, 12, w - 24, h - 24);
-  c.lineWidth = 3;
-  c.strokeRect(30, 30, w - 60, h - 60);
-  inkText(c, lines[0], w / 2, h * 0.4, { font: font('display', 800, Math.round(h * 0.26)), align: 'center', track: 14, color: '#2a1c06', maxW: w - 100, uneven: 0.25 });
-  inkText(c, lines[1] ?? '', w / 2, h * 0.78, { font: font('display', 900, Math.round(h * 0.3)), align: 'center', track: 6, color: '#2a1c06', maxW: w - 90, uneven: 0.25 });
-  return texture(cv);
-}
-
 export class ClockworkHound {
   readonly group = new THREE.Group();
   readonly dog: Animal;
@@ -305,7 +286,7 @@ export class ClockworkHound {
         if (me.isMesh) me.material = mat;
       });
     }
-    // the pull-toy base: a mahogany plank on four spoked brass wheels, the maker's plate on its side
+    // the pull-toy base: a mahogany plank on four spoked brass wheels
     const L = h * 1.35, W = h * 0.55;
     const wood = officeMat(cin, { color: new THREE.Color('#3b1a0c'), roughness: 0.35, env: 0.2 });
     const plank = new THREE.Mesh(new RoundedBoxGeometry(L, this.baseH * 0.55, W, 3, this.baseH * 0.15), wood);
@@ -328,19 +309,7 @@ export class ClockworkHound {
         this.group.add(wh);
         this.wheels.push(wh as unknown as THREE.Mesh);
       }
-    // the maker's placard: a brass plate standing on two little posts in front of the base, clear of the wheels
-    const words = V3.hound.split(' ');
-    const plateT = plateTexture2([words.slice(0, 1).join(' '), words.slice(1).join(' ')]);
-    const pw = L * 0.62, ph = pw * 0.4;
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), officeMat(cin, { map: plateT, metalness: 0.7, roughness: 0.32, env: 0.5 }));
-    plate.position.set(0, plank.position.y + ph * 0.5 + 0.002, W / 2 + this.wheelR * 0.9);
-    plate.rotation.x = -0.12;
-    for (const sx of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0008, 0.0008, ph * 0.9, 6), brass);
-      post.position.set(sx * pw * 0.42, plank.position.y + ph * 0.4, W / 2 + this.wheelR * 0.9 - 0.001);
-      this.group.add(post);
-    }
-    this.group.add(plank, plate);
+    this.group.add(plank);
     // the dog stands on the plank
     this.dog.group.position.y = plank.position.y + this.baseH * 0.28;
     this.group.add(this.dog.group);

@@ -32,11 +32,11 @@ import { easeIO } from '../../../kit/motion.ts';
  *   A2 → "We"             the theatre's curtain rises on a real cat curled on a velvet cushion ("cats")
  *   B  → "The"            the cat pads off; a wolf prowls on, lit cold; on "dog" it spins into a Labrador
  *                         that wags; the board flies in, wolf → dog (we bred a better wolf); on "built"
- *                         the clockwork PATENT AUTOMATIC HOUND rolls on, key turning
+ *                         the clockwork hound rolls on, key turning
  *   C  → "And"            the parlour couch: the real dog's muddy pawprints across it on "muddy paws";
  *                         the hound sits spotless; the shop card flies in, THE BETTER BREED · NEVER SHEDS ·
  *                         NEVER SICK · NEVER MUDDY; on "breed" its SOLD tag flips over
- *   D  → "mind"           THE GRAND EXHIBITION: blue-lit things on the podium win the rosettes (BEST IN
+ *   D  → "mind"           the show: blue-lit things on the podium win the rosettes (BEST IN
  *                         SHOW on "best"); a paper man stands on the floor beside it, HUMAN · not placed
  *   E  → t1               back on the card: the stamp on "need", BETTER BREED AVAILABLE; tally 3
  * Words: copy.ts V3. Word times: v2-time.ts (v3Times). Props: v3-pets.ts. Painted art: v3-art.ts.

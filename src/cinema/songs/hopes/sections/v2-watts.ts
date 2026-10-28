@@ -173,9 +173,6 @@ export class Dial {
     c.fillStyle = '#5a4a30';
     c.textAlign = 'center';
     c.fillText(D.unit, cx, 878);
-    c.font = font('serifItalic', 400, 40);
-    c.fillStyle = '#3a2a14';
-    c.fillText(V2.check, cx, 940, 760);
     const face = new THREE.Mesh(new THREE.CircleGeometry(r, 64), officeMat(cin, { map: texture(cv), roughness: 0.6, env: 0.06 }));
     face.receiveShadow = true;
     // the case: a deep brass drum with a bezel and glass

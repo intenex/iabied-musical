@@ -302,7 +302,7 @@ export class Signpost {
 }
 
 // ---------------------------------------------------------------- the backdrop
-/** a cobbled street at dusk: lit shop windows, a gas lamp, the livery stable, cobbles running to a low horizon */
+/** a cobbled street at dusk: lit shop windows, a gas lamp, cobbles running to a low horizon */
 export function paintStreet(th: Theatre, slot = 0) {
   th.paint(slot, (c, w, h) => {
     PAINT.ground(c, w, h, 31);
@@ -361,9 +361,6 @@ export function paintStreet(th: Theatre, slot = 0) {
     house(w, w * 0.8, h * 0.1, h * 0.32, '#6e5446', 4);
     house(w * 0.8, w * 0.66, h * 0.32, hz - h * 0.12, '#80644e', 5);
     house(w * 0.66, w * 0.58, hz - h * 0.12, hz - h * 0.05, '#655448', 6);
-    // shop signs (copy.ts V1.street)
-    PAINT.label(c, V1.street.livery, w * 0.17, h * 0.47, 44, { font: 'display', colour: '#2a1a0c', align: 'center', track: 0.06 });
-    PAINT.label(c, V1.street.coach, w * 0.83, h * 0.5, 34, { font: 'display', colour: '#2a1a0c', align: 'center', track: 0.06 });
     // the cobbled road running away to the vanishing point: a dark wash, kerbs converging, rows of setts
     const road = new Path2D();
     road.moveTo(w * 0.22, h);

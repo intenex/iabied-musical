@@ -36,7 +36,7 @@ import { slamShutter } from './slam-shutter.ts';
  *             on "starting" a tag on the speck: IT STARTS HERE (and a blue ring: the machine)
  *   C STUDY   "Go ask a fifty-billionaire for a hundred million, please,"
  *             the toy theatre's curtain rises on a painted study: a top-hatted gentleman at his
- *             desk, backlit by the window (no face); on "fifty-billionaire" his tag; on
+ *             desk, backlit by the window (no face); on
  *             "hundred" the money pie stands up at the foot of the stage beside the planets'
  *             pie: $100,000,000 of $50,000,000,000 = 0.2%; on "million" SAME SLIVER
  *   D ANTS    "To build a little palace for the ants, and see if he agrees!"
@@ -437,9 +437,6 @@ const section: CinemaSection = {
       paperTag(c, e.x + (P ? -40 : -260), e.y - (P ? 210 : 170), V4.orrery.startsHere, V4.orrery.startsSub, { a: ta, k: k * 1.1, anchor: { x: e.x, y: e.y }, W: cin.W, H: cin.H, tilt: -0.05 });
     }
     if (sp.shot === 'C') {
-      const head = cin.project(stageWorld(V(STUDY.man.x, STUDY.manH * 0.62, STUDY.man.z)));
-      const ra = seg(t, T.fifty, T.fifty + 0.25) * (1 - seg(t, T.hundred - 0.5, T.hundred - 0.2));
-      paperTag(c, head.x + (P ? 60 : 250), head.y - (P ? 200 : 120), V4.billionaire.role, V4.billionaire.roleSub, { a: ra, k, anchor: head, W: cin.W, H: cin.H });
       const a = cin.project(w.piePlanets.sliverWorld());
       const b = cin.project(w.pieMoney.sliverWorld());
       const ha = seg(t, T.million - 0.05, T.million + 0.1);

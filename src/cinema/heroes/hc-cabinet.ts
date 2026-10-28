@@ -9,13 +9,13 @@ import { loadFonts } from '../../motion/fonts.ts';
  * E in the final chorus). A tall glass-fronted Victorian display cabinet that
  * stands behind THE MACHINE door: ebonised mahogany, brass trim, a gold-leaf
  * frieze, glass doors and glass shelves, deep blue velvet behind. On the
- * shelves, each on a turned ebony plinth with an engraved brass label, the
+ * shelves, each on a turned ebony plinth, the
  * strange beautiful things the machine would rather make (crystal lattice,
  * a perfect cube balanced on its corner, a star probe, a levitating mirror
  * sphere, an endless knot, a geodesic shell, 100 watts of cubes, a wrapped
  * star, a fractal, a spiral, a grown crystal), lit from within in Cherenkov
  * blue: alien, calm, not robots, not menacing. One plinth on the middle shelf
- * (second from the left) stands EMPTY, labelled `HUMANITY · not selected`
+ * (second from the left) stands EMPTY, its one brass label `HUMANITY · not selected`
  * (book: "We would not be its favorite things, among all things it could create").
  *
  * Words: copy.ts CABINET (labels are drawn at setup: reload to see edits).
@@ -45,11 +45,11 @@ import { loadFonts } from '../../motion/fonts.ts';
  *   });
  *   cab.emptyWorld()             // world point: the top centre of the empty plinth (camera target, HUD)
  *   cab.emptyLabelWorld()        // world point: the centre of the HUMANITY label plate
- *   cab.itemWorld(id)            // world point: the centre of one object (id: a key of CABINET.items)
+ *   cab.itemWorld(id)            // world point: the centre of one object (id: an ItemId, e.g. 'sphere')
  *   cab.headerWorld()            // world point: the centre of the gold-leaf header
  *   cab.centreWorld()            // world point: the middle of the glass front
  *   cab.size                     // { w, h, d } in metres at the chosen height
- *   cab.slots                    // [{ id, shelf, x, label }] in shelf order (id 'empty' for the empty one)
+ *   cab.slots                    // [{ id, shelf, x }] in shelf order (id 'empty' for the empty one)
  *
  * Look notes: the objects are emissive (they bloom in the HDR pipeline); the
  * wood, brass and chrome take cin.envMap for their reflections; the glass is a
@@ -75,7 +75,7 @@ export interface CabinetParams {
   frost?: number;
 }
 
-type ItemId = keyof typeof CABINET.items;
+type ItemId = 'lattice' | 'cube' | 'probe' | 'sphere' | 'knot' | 'shell' | 'cubes' | 'star' | 'fractal' | 'spiral' | 'crystal';
 
 /** layout at the reference height (2.0 m); the body group is scaled for other heights */
 const L = {
@@ -179,8 +179,8 @@ function velvetTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** an engraved brass plate: the word(s) cut in and filled dark, a bevelled edge */
-function plateTexture(name: string, note?: string, w = 1024, h = 288): THREE.CanvasTexture {
+/** the engraved brass plate on the empty plinth: the name cut in and filled dark, the note inked on, a bevelled edge */
+function plateTexture(name: string, note: string, w = 1024, h = 300): THREE.CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -227,17 +227,13 @@ function plateTexture(name: string, note?: string, w = 1024, h = 288): THREE.Can
     c.fillStyle = '#1c1206';
     c.fillText(txt, w / 2, y);
   };
-  if (note) {
-    cut(name, h * 0.4, 124, '700');
-    // the note is inked on in the debunker's vermilion, like a verdict
-    c.font = `italic 600 78px "Fraunces"`;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillStyle = '#B8281A';
-    c.fillText(note, w / 2, h * 0.76);
-  } else {
-    cut(name, h * 0.53, 104, '700');
-  }
+  cut(name, h * 0.4, 124, '700');
+  // the note is inked on in the debunker's vermilion, like a verdict
+  c.font = `italic 600 78px "Fraunces"`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = '#B8281A';
+  c.fillText(note, w / 2, h * 0.76);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -696,7 +692,7 @@ function makeThing(id: ItemId, env: THREE.Texture, seed: number): Thing {
 export class Cabinet {
   readonly group = new THREE.Group();
   readonly size: { w: number; h: number; d: number };
-  readonly slots: { id: ItemId | 'empty'; shelf: number; x: number; label: string }[] = [];
+  readonly slots: { id: ItemId | 'empty'; shelf: number; x: number }[] = [];
   readonly ready: Promise<void>;
   private body = new THREE.Group();
   private things: (Thing & { shelf: number; base: THREE.Group })[] = [];
@@ -705,7 +701,7 @@ export class Cabinet {
   private lights: THREE.PointLight[] = [];
   private spot: THREE.SpotLight;
   private spotTarget = new THREE.Object3D();
-  private plates: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; id: string; shelf: number }[] = [];
+  private emptyPlateMat!: THREE.MeshStandardMaterial;
   private emptyTop = new THREE.Object3D();
   private emptyPlate = new THREE.Object3D();
   private header = new THREE.Object3D();
@@ -849,7 +845,7 @@ export class Cabinet {
       hinge.userData.sx = sx;
       this.doors.push(hinge);
     }
-    // ---- plinths, labels and the things
+    // ---- plinths, the empty plinth's label and the things
     const plinthProf = [
       [0, 0],
       [0.052, 0],
@@ -864,7 +860,6 @@ export class Cabinet {
     ].map(([x, y]) => new THREE.Vector2(x, y));
     const plinthGeo = new THREE.LatheGeometry(plinthProf, 48);
     const ringGeo = new THREE.TorusGeometry(0.036, 0.0035, 8, 48);
-    const plateGeo = new THREE.BoxGeometry(0.13, 0.036, 0.004);
     const emptyPlateGeo = new THREE.BoxGeometry(0.17, 0.05, 0.004);
     this.dustMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.55, 0.7), transparent: true, opacity: 0.0, depthWrite: false });
     const floors = [L.caseBot + 0.02, ...L.shelves];
@@ -885,21 +880,17 @@ export class Cabinet {
         ring.rotation.x = Math.PI / 2;
         ring.position.y = 0.051;
         base.add(ring);
-        // the label: a little brass plate on a stand, leaning back, in front of the plinth
-        const label = id === 'empty' ? words.empty.name : words.items[id];
-        const tex = id === 'empty' ? null : plateTexture(label);
-        const pm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, metalness: 0.45, roughness: 0.45, envMap: env, envMapIntensity: id === 'empty' ? 0.18 : 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
-        const isEmpty = id === 'empty';
-        const plate = new THREE.Mesh(isEmpty ? emptyPlateGeo : plateGeo, [brass, brass, brass, brass, pm, brass]);
-        plate.position.set(0, isEmpty ? 0.03 : 0.024, 0.085);
-        plate.rotation.x = isEmpty ? -0.22 : -0.45;
-        base.add(plate);
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, isEmpty ? 0.03 : 0.024, 6), brass);
-        leg.position.set(0, isEmpty ? 0.015 : 0.012, 0.08);
-        base.add(leg);
-        this.plates.push({ mesh: plate, mat: pm, id, shelf });
-        this.slots.push({ id, shelf, x, label });
+        this.slots.push({ id, shelf, x });
         if (id === 'empty') {
+          // its label: a little brass plate on a stand, leaning back, in front of the plinth
+          this.emptyPlateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: null, metalness: 0.45, roughness: 0.45, envMap: env, envMapIntensity: 0.18, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
+          const plate = new THREE.Mesh(emptyPlateGeo, [brass, brass, brass, brass, this.emptyPlateMat, brass]);
+          plate.position.set(0, 0.03, 0.085);
+          plate.rotation.x = -0.22;
+          base.add(plate);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.03, 6), brass);
+          leg.position.set(0, 0.015, 0.08);
+          base.add(leg);
           // nothing on it but a faint ring in the dust where something might have stood
           const dust = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.03, 48), this.dustMat);
           dust.rotation.x = -Math.PI / 2;
@@ -948,12 +939,10 @@ export class Cabinet {
       this.headerMat.map = ht;
       this.headerMat.emissiveMap = ht;
       this.headerMat.needsUpdate = true;
-      for (const p of this.plates) {
-        const tex = p.id === 'empty' ? plateTexture(words.empty.name, words.empty.note, 1024, 300) : plateTexture(this.slots.find((s) => s.id === p.id)!.label);
-        p.mat.map = tex;
-        p.mat.emissiveMap = tex;
-        p.mat.needsUpdate = true;
-      }
+      const tex = plateTexture(words.empty.name, words.empty.note);
+      this.emptyPlateMat.map = tex;
+      this.emptyPlateMat.emissiveMap = tex;
+      this.emptyPlateMat.needsUpdate = true;
     })();
   }
 
@@ -985,10 +974,7 @@ export class Cabinet {
     this.headerMat.emissiveIntensity = 0.06 + 0.1 * glow * lit;
     this.glass.uniforms.uFrost.value = p.frost ?? 1;
     this.glass.uniforms.uGlow.value = glow * lit;
-    for (const pl of this.plates) {
-      const on = shelfOn(pl.shelf);
-      pl.mat.emissiveIntensity = pl.id === 'empty' ? 0.05 + 0.07 * empty : 0.03 + 0.08 * on * glow;
-    }
+    this.emptyPlateMat.emissiveIntensity = 0.05 + 0.07 * empty;
     this.spot.intensity = LIGHT.spot * empty;
     this.dustMat.opacity = 0.18 * empty;
     // doors: swing out about the hinges with a little overshoot-free ease

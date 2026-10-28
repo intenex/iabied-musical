@@ -4,7 +4,6 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, clamp01, noise1 } from '../../../kit/anim.ts';
 import { kickAt, kickDip, kickEnv } from './kick.ts';
-import { callout } from '../../../hud.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES } from '../../../heroes/hc-office.ts';
 import { PaperPuppet, REST_ARM } from '../../../heroes/hc-puppet.ts';
 import { follow, minJerk, hold } from '../../../kit/motion.ts';
@@ -41,8 +40,8 @@ import { slamShutter } from './slam-shutter.ts';
  *                           of cold blue light; through the gap, the grown lattice, busy
  *                                                "To be replaced by something smarter?"
  *   C  → "Will"³-D_LEAD     his paper hand holds engraved cards up into the blue light, one per word:
- *                           LAUGHTER ("laugh"), WONDER ("gasp"); the light goes straight through;
- *                           the door: response: none     "Will it laugh at a joke? Will it gasp at the stars?"
+ *                           LAUGHTER ("laugh"), WONDER ("gasp"); the light goes straight through
+ *                                                        "Will it laugh at a joke? Will it gasp at the stars?"
  *   D  → "It"-E_LEAD        LOVE ("love"); then a locket on its chain ("loved") opens on two
  *                           profiles ("ones" → "yours"); nothing changes
  *                                                "Will it love a single soul the way you loved the ones who're yours?"
@@ -104,8 +103,6 @@ const AJAR = 0.65;
 /** C/D: a card rises into the light this long before its word, and is swapped over SWAP s */
 const RISE_LEAD = 0.35;
 const SWAP = 0.45;
-/** C/D: the instrument at the door says "response: none" this long after each card settles */
-const RESPONSE_LAG = 0.55;
 /** E: the camera's move down to the foot of the sheet runs from E_FOOT[0] before "So" to E_FOOT[1] after (s) */
 const E_FOOT = [0.7, 1.4] as const;
 /** E: the pencil writes "(so far)" from "So" over WRITE_DUR s */
@@ -730,30 +727,8 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const c = cin.hud;
     const P = cin.portrait;
-    const s = shotAt(t);
     const bT = burnAt();
     drawSlate(cin, 0.6 * (1 - seg(t, bT - 0.2, bT)));
-    // C/D: the instrument at the crack, after each card is up: the light went straight through
-    if (s === 'C' || s === 'D') {
-      const gap = W.light.gapLine(swingOf(ajar(t)));
-      const g = cin.project(gap.bottom.clone().lerp(gap.top, P ? 0.62 : 0.55));
-      let a = 0;
-      for (let i = 0; i < HELD.length; i++) {
-        const at = HELD[i].at(T) + RESPONSE_LAG;
-        a = Math.max(a, smooth(seg(t, at, at + 0.25)) * (1 - smooth(seg(t, (HELD[i + 1]?.at(T) ?? 1e9) - 0.45, (HELD[i + 1]?.at(T) ?? 1e9) - 0.2))));
-      }
-      if (g.visible && a > 0.01) {
-        const k = P ? 2.4 : 2.6;
-        const left = g.x < cin.cx;
-        // portrait: the label sits low, on the dark under the held card; landscape: below the crack
-        c.font = `500 ${Math.round(13 * k)}px "Martian Mono"`;
-        const boxW = Math.max(c.measureText(CODA.response.label).width, c.measureText(CODA.response.value).width * (11 / 13)) + 16 * k;
-        // the box hangs left of its leader in portrait (its left edge 64 px in), right of it in landscape
-        const lx = P ? 64 + 28 + boxW : left ? Math.max(64 + 28 + boxW, g.x - 90) : Math.min(cin.W - 64 - 28 - boxW, g.x + 90);
-        const ly = P ? cin.H * 0.8 : Math.min(cin.H - 64 - 40 * k, g.y + 190);
-        callout(c, g.x, g.y, 16 * k, lx, ly, CODA.response.label, CODA.response.value, a, '#6FA0FF', k);
-      }
-    }
     // J: the end card over the black
     const ca = smooth(seg(t, bT + CARD_LAG, bT + CARD_LAG + CARD_FADE));
     if (ca > 0.01) {
