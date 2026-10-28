@@ -136,3 +136,15 @@ Pause at about 98% of each 5-hour window and resume at the reset.
 - **Edit:** `tools/trailer/edit3.json`, built by `build2.py --edit tools/trailer/edit3.json --name t3|trailer3`. The builder now takes `songs.<key>.file` (a Score with a beat grid from `bpm` and `offset`).
 - **Running:** the r3 landscape draft (`out/trailer/t3-build.log`), and `package2.sh` for r2 (hero 4K, then previews).
 - **Next:** review the r3 draft; make masters for both aspects; phone copies to the user; repackage into site/r3 (set `hero.json` rev to r3 or keep r2 for the hero); test locally; ask before deploying.
+
+### Parallel work (2026-10-28 ~23:40 JST)
+
+- **Agent i18n-lyrics** (its own worktree and branch): the looks export, ja + zh-Hans translations for all 19 songs, the live lyric overlay over lyric-free films with a language switch, two test films rendered clean, and `docs/progress/i18n.md`. Merge its branch after review.
+- **Agent site-kit** (its own worktree and branch): the shared design kit from the homepage, the header and phone menu, favicon and titles, and the Show's lobby. Its notes are in `docs/progress/site-rebuild.md`.
+- **docs/site-review.md** (committed): the critique and the rebuild plan.
+  - Next packages after these two: the song page as a "programme note" (after the i18n merge, since both touch the player), "The Argument" (Doubt and Map merged), "What Now" (Act), the Songs index, and hardening.
+  - Open decision for the user: Explore/Observatory. Codex is still committing there. Pause it and hand it over, brief it with the shared kit, or only link to it.
+- **Running:** `build2.py --edit tools/trailer/edit3.json --name trailer3` (log `out/trailer/trailer3-build.log`) and `package2.sh` (r2 hero 4K and previews). When both finish:
+  1. Make the r3 phone copies and send them.
+  2. Package the trailer3 masters into the site media rev: `package2.sh` uses `trailer2-*`, so point it at `trailer3-*` and bump the rev to r3.
+  3. Test locally, then ask the user before deploying.
