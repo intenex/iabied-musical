@@ -5,4 +5,4 @@
 
 @media(max-width:760px){.nie-push>output{font-size:14px}}
 
-@media(max-width:760px){.nie-node>output{font-size:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}}
+@media(max-width:760px){.nie-node>output{font-size:14px;font-family:'Inter Tight',SFMono-Regular,Menlo,monospace}}

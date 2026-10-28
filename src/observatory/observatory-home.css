@@ -1,7 +1,7 @@
 /* A working companion: one experiment, then a question to follow. */
 .oh-home{--oh-line:#d2ccbd2d;--oh-muted:#c0baab;--oh-paper:#e9f2f2;--oh-accent:#d0ddf5;--oh-space:clamp(22px,4.7vw,68px);color:var(--oh-paper);padding-bottom:20px}
 .oh-home h1,.oh-home h2,.oh-home h3{font-family:var(--ob-sans,'Inter Tight',system-ui,sans-serif);font-weight:500}
-.oh-home .oh-eyebrow{font:12px/1.7 var(--ob-mono,'Martian Mono',monospace);text-transform:none;letter-spacing:.01em;color:#b8c0d0;margin:0 0 18px}
+.oh-home .oh-eyebrow{font:12px/1.7 var(--ob-mono,'Inter Tight',monospace);text-transform:none;letter-spacing:.01em;color:#b8c0d0;margin:0 0 18px}
 .oh-home em{font-style:normal}
 .oh-home :is(button,a,summary):focus-visible{outline:3px solid #dde9ff;outline-offset:5px}
 .oh-home button{touch-action:manipulation}

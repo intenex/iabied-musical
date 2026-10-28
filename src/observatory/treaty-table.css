@@ -1,5 +1,5 @@
 /* Treaty owns this surface; no shared room or Mirror selectors. */
-.tt-room{--tt-ink:#050810;--tt-silver:#edf5ff;--tt-cyan:#b4ceff;--tt-gold:#f5c67b;--tt-violet:#a7a08f;--tt-muted:#bfb9aa;--tt-line:#c4beaf2c;--tt-mono:'Martian Mono',monospace;--tt-sans:'Inter Tight',system-ui,sans-serif;font-family:var(--tt-sans);color:var(--tt-silver);min-width:0}
+.tt-room{--tt-ink:#050810;--tt-silver:#edf5ff;--tt-cyan:#b4ceff;--tt-gold:#f5c67b;--tt-violet:#a7a08f;--tt-muted:#bfb9aa;--tt-line:#c4beaf2c;--tt-mono:'Inter Tight',monospace;--tt-sans:'Inter Tight',system-ui,sans-serif;font-family:var(--tt-sans);color:var(--tt-silver);min-width:0}
 .tt-room :is(button,a,input,select,summary):focus-visible{outline:2px solid #e6efff;outline-offset:4px}
 .tt-room :is(button,a,summary){touch-action:manipulation}
 .tt-room button{cursor:pointer}

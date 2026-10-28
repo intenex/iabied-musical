@@ -2,9 +2,9 @@
 .specimen-assembly{position:relative;width:100%;min-width:0;margin-top:12px;isolation:isolate;border-top:1px solid #ded7c815;border-bottom:1px solid #ded7c812;background:radial-gradient(ellipse at 50% 15%,#9fbbf009,transparent 60%),linear-gradient(160deg,#080c1566,#060a1255)}
 .specimen-assembly>.oh-shortcut-scene{margin:0;border:0}
 .specimen-scene{display:block;width:100%;height:auto;pointer-events:none;isolation:isolate;overflow:hidden}
-.specimen-scene .specimen-position-mark text{font:7px/1 var(--ob-mono,'Martian Mono',monospace);letter-spacing:2px;fill:#a8a293}
-.specimen-scene .oh-object-label{font:10.5px/1 var(--ob-mono,'Martian Mono',monospace);letter-spacing:1.8px;fill:#e4ddce}
-.specimen-scene .oh-program-label{font:10.5px/1 var(--ob-mono,'Martian Mono',monospace);letter-spacing:1.1px}
+.specimen-scene .specimen-position-mark text{font:7px/1 var(--ob-mono,'Inter Tight',monospace);letter-spacing:2px;fill:#a8a293}
+.specimen-scene .oh-object-label{font:10.5px/1 var(--ob-mono,'Inter Tight',monospace);letter-spacing:1.8px;fill:#e4ddce}
+.specimen-scene .oh-program-label{font:10.5px/1 var(--ob-mono,'Inter Tight',monospace);letter-spacing:1.1px}
 .specimen-scene .specimen-unknown{font:300 26px/1 var(--ob-sans,'Inter Tight',sans-serif);fill:#9c9687}
 .specimen-floating-object{transition:transform .85s cubic-bezier(.2,.8,.2,1)}
 .specimen-scene .specimen-atmosphere{opacity:.9}

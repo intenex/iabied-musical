@@ -1,17 +1,17 @@
 .ob-source-peek{--peek-ink:var(--ob-cream,#eee8dd);--peek-dim:var(--ob-muted,#abb6b8);--peek-line:var(--ob-line,#344047);--peek-accent:var(--ob-teal,#b9c9e5);container:source-peek / inline-size;color:var(--peek-ink);min-width:0;margin-top:28px;font-family:var(--ob-sans,'Inter Tight',system-ui,sans-serif)}
 .ob-source-peek-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:12px}
 .ob-source-peek-heading h3{font-family:var(--ob-serif,Fraunces,Georgia,serif);font-size:23px!important;font-weight:400;line-height:1.25;margin:0}
-.ob-source-peek-heading>span{font:11.5px/1.6 var(--ob-mono,'Martian Mono',monospace);letter-spacing:.01em;text-transform:none;color:var(--peek-dim);white-space:nowrap}
+.ob-source-peek-heading>span{font:11.5px/1.6 var(--ob-mono,'Inter Tight',monospace);letter-spacing:.01em;text-transform:none;color:var(--peek-dim);white-space:nowrap}
 .ob-source-peek-study{border-top:1px solid var(--peek-line);min-width:0}
 .ob-source-peek-study:last-child{border-bottom:1px solid var(--peek-line)}
 .ob-source-peek-study>summary{display:flex;align-items:center;gap:16px;list-style:none;cursor:pointer;min-height:76px;padding:17px 4px;line-height:1.4;color:var(--peek-ink);transition:background .2s}
 .ob-source-peek-study>summary::-webkit-details-marker{display:none}
 .ob-source-peek-study>summary:hover{background:#bcc7dc07}
 .ob-source-peek-study>summary:focus-visible,.ob-source-peek a:focus-visible{outline:2px solid var(--peek-accent);outline-offset:5px;border-radius:2px}
-.ob-source-peek-year{font:12px/1.5 var(--ob-mono,'Martian Mono',monospace);font-variant-numeric:tabular-nums;color:var(--peek-dim);flex:none;width:35px}
+.ob-source-peek-year{font:12px/1.5 var(--ob-mono,'Inter Tight',monospace);font-variant-numeric:tabular-nums;color:var(--peek-dim);flex:none;width:35px}
 .ob-source-peek-summary{display:flex;flex:1;min-width:0;flex-direction:column;gap:7px}
 .ob-source-peek-name{font-size:16px;font-weight:500;line-height:1.35;text-wrap:pretty}
-.ob-source-peek-signal{font:13px/1.6 var(--ob-mono,'Martian Mono',monospace);color:var(--peek-accent)}
+.ob-source-peek-signal{font:13px/1.6 var(--ob-mono,'Inter Tight',monospace);color:var(--peek-accent)}
 .ob-source-peek-study.signal-concern .ob-source-peek-signal{color:#edbb9a}
 .ob-source-peek-study.signal-framework .ob-source-peek-signal{color:#d7c58c}
 .ob-source-peek-study.signal-mixed .ob-source-peek-signal{color:#c5c2bb}
