@@ -1,4 +1,5 @@
 import {Component, Suspense, lazy, useEffect, useId, useRef, useState, type ReactNode} from 'react';
+import {creditOf} from './research/credits.ts';
 import {ARGUMENT_CLAIMS, OBJECTIONS} from './content.ts';
 import {getStudy} from './research/index.ts';
 import {evidenceLabel, READING_DEPTH_LABELS, READING_DEPTH_EXPLANATIONS} from './research-labels.ts';
@@ -62,7 +63,7 @@ export function SourceReader({source,onClose,notice,status,heading='Behind this 
         <section><h3>What the source reports</h3><p>{study.finding}</p></section>
         <section className="ob-guide-source-limit"><h3>What it doesn’t establish</h3><p>{study.limitation}</p></section>
         <details ref={visual} className="ob-guide-source-visual" onToggle={event=>setVisualOpen(event.currentTarget.open)}><summary>Explore the visual explanation</summary>{visualOpen&&<div className="ob-source-peek"><div className="ob-source-peek-body"><VisualBoundary><Suspense fallback={<p role="status">Opening the visual explanation…</p>}><SourceVisual study={study} contextInNewTab/></Suspense></VisualBoundary></div></div>}</details>
-        <details><summary>How this result was obtained</summary><p>{study.method}</p><p className="ob-guide-source-note">{study.authors}</p></details>
+        <details><summary>How this result was obtained</summary><p>{study.method}</p><p className="ob-guide-source-note">{creditOf(study)}</p></details>
       </>:objection?<>
         <section><h3>The strongest objection</h3><p>{objection.steelman}</p></section>
         <details><summary>The reply</summary><p>{objection.reply}</p></details>

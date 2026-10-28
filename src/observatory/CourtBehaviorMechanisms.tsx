@@ -173,7 +173,7 @@ function IllusionMechanism() {
   const motion=useCourtMove(),calc=illusionCalculation(mode),complete=shown&&!motion.running;
   function reset(next=mode){motion.reset();setShown(false);setMode(next);}
   const names={normal:'Unchanged network',mixed:'Mixed patch',faithful:'Normal-path patch',connected:'Connected part only'};
-  return <Frame className="cb-illusion" title="Two patches change the answer. Only one follows its ordinary route." kicker="Exact source toy · Makelov et al., §3.3" data-running={motion.running} data-result={complete?`${mode}:${calc.output}`:'ready'}>
+  return <Frame className="cb-illusion" title="Two patches change the answer. Only one follows its ordinary route." kicker="Exact source toy · the paper, §3.3" data-running={motion.running} data-result={complete?`${mode}:${calc.output}`:'ready'}>
     <p className="cb-instruction">Ordinary input: <b>1</b>. A donor example has input <b>3</b>. Compare how the patches make the output change.</p>
     <fieldset className="cb-switch cb-switch-four"><legend>Choose what to replace inside the network</legend>{(['normal','mixed','faithful','connected'] as const).map(value=><button key={value} aria-pressed={mode===value} onClick={()=>reset(value)}>{names[value]}</button>)}</fieldset>
     <svg className="cb-illusion-graph" viewBox="0 0 370 255" role="img" aria-label={`${names[mode]}. Hidden values ${calc.hidden.join(', ')}. Output equals zero times top, plus two times middle, plus bottom: ${calc.output}. Top has no output connection; middle is ordinarily zero.`}>

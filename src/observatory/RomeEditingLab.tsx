@@ -10,7 +10,7 @@ export function RomeEditingLab(){
   const neighbor=romeProbe('neighbor',shared,amount);
   const edited=amount>0;
   return <section className="rmed-lab" data-study="rome-editing" data-edit-amount={amount} data-shared={shared} data-selected={selected} aria-labelledby={`${uid}-title`}>
-    <header className="rmed-heading"><p className="rmed-kicker">ROME · Meng et al. · 2022</p><h2 id={`${uid}-title`}>Change one answer.<br/><em>What else moves?</em></h2><p>The model puts our invented Lantern Museum in Alder. Change that answer to Birch. Does the same edit move the library too?</p><span className="rmed-scope">Invented places · a tiny linear model · no AI running</span></header>
+    <header className="rmed-heading"><p className="rmed-kicker">ROME · 2022</p><h2 id={`${uid}-title`}>Change one answer.<br/><em>What else moves?</em></h2><p>The model puts our invented Lantern Museum in Alder. Change that answer to Birch. Does the same edit move the library too?</p><span className="rmed-scope">Invented places · a tiny linear model · no AI running</span></header>
     <div className="rmed-action"><button type="button" className="rmed-apply" onClick={()=>setAmount(amount===1?0:1)}>{amount===1?'Undo the edit':'Apply the edit'}<span aria-hidden="true">{amount===1?'↶':'→'}</span></button><p role="status">{amount===0?'Original score-setting numbers (weights)':amount===1?'Score-setting numbers changed':'Inspecting part of the weight update'}<span>{amount===0?'All three prompts use the original model.':`All three prompts use the same ${amount===1?'edited':'intermediate'} model.`}</span></p></div>
     <div className="rmed-results" role="group" aria-label="Compare the three prompts">{ROME_PROBES.map((item,i)=>{
       const row=romeProbe(item.id,shared,amount);

@@ -1,4 +1,5 @@
 import {useId,useRef,useState,type MouseEvent} from 'react';
+import {creditOf} from './research/credits.ts';
 import {ARGUMENT_CLAIMS,BOOK_CHAPTERS} from './content.ts';
 import {RESEARCH_STUDIES,findStudies} from './research/index.ts';
 import {evidenceLabel} from './research-labels.ts';
@@ -34,7 +35,7 @@ export function SourceNavigator({onOpen}:{onOpen:OpenSource}){
     <div className="sn-citation"><span className="sn-year">{study.year}</span><span>{evidenceLabel(study)}</span></div>
     <h3><a href={`#/research/${study.id}`} aria-haspopup="dialog" onClick={event=>onOpen(event,{id:`R:${study.id}`,title:study.title,researchId:study.id})}>{study.shortTitle}<span aria-hidden="true">→</span></a></h3>
     <p>{study.takeaway}</p>
-    <div className="sn-source-bottom"><span>{study.authors}</span><a href={study.source.url} target="_blank" rel="noopener noreferrer">Original source <span aria-hidden="true">↗</span></a></div>
+    <div className="sn-source-bottom"><span>{creditOf(study)}</span><a href={study.source.url} target="_blank" rel="noopener noreferrer">Original source <span aria-hidden="true">↗</span></a></div>
    </article>)}</div>
    {studies.length>limit&&<button type="button" className="sn-more" onClick={()=>setResearchSearch(value=>({...value,limit:value.limit+6}))}>Show {Math.min(6,studies.length-limit)} more sources <span aria-hidden="true">↓</span></button>}
    {!studies.length&&<p className="sn-empty">Try a shorter phrase, an author’s name, or <button type="button" onClick={clear}>show the collection</button>.</p>}

@@ -74,7 +74,7 @@ export function InContextSchemingLab({compact=false,contextInNewTab=false}:{comp
   {frame.step>=2&&<div className="ics-report-links"><a href={`${IN_CONTEXT_SCHEMING_PAPER}#S3.SS1`} target="_blank" rel="noreferrer">Reported action · §3.1 ↗</a><a href={`${IN_CONTEXT_SCHEMING_PAPER}#A1.SS1`} target="_blank" rel="noreferrer">Traffic example · A.1 ↗</a></div>}
   {reduced&&<p className="ics-motion-note">Reduced motion · inspect each still step.</p>}
   <details className="ics-depth"><summary>Strong prompts · explicit conflict · simplified lab</summary><div><p>Researchers supplied goals and unusually clear oversight information. The scenarios were deliberately simple. This does not establish durable hidden goals or their frequency outside the test.</p><p>The priorities and work desk are authored illustrations, not a transcript or a tested defense. Both sample priorities can be legitimate; the problem here is covertly changing the agent’s check. No traffic policy is evaluated.</p><a href={`${IN_CONTEXT_SCHEMING_PAPER}#S4`} target="_blank" rel="noreferrer">Read the study’s limits · §4 ↗</a></div></details>
-  <figcaption>Capability evidence, not real-world frequency. Meinke et al. · 2024, revised 2025.</figcaption>
+  <figcaption>Capability evidence, not real-world frequency. The paper · 2024, revised 2025.</figcaption>
   {compact&&<a className="ics-context-link" href="#/research/in-context-scheming" {...contextLink}>Open the study and its context{contextInNewTab?' in a new tab':''} →</a>}
  </figure>;
 }

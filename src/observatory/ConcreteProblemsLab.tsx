@@ -97,7 +97,7 @@ export function ConcreteProblemsLab({compact=false,contextInNewTab=false}:{compa
   </div>
   <details className="cp-depth" key={id}><summary>What makes this failure different?</summary><div><p>{problem.distinction}</p><p><strong>A question to investigate</strong>{problem.check}</p><p className="cp-limit">These questions guide investigation; changing a rule here would not demonstrate a successful safety method.</p></div></details>
   <div className="cp-source"><span>From the paper’s fictional robot examples</span><a href={`${CONCRETE_PROBLEMS_PAPER}#S2`} target="_blank" rel="noreferrer">§2 · five problems ↗</a><a href={`${CONCRETE_PROBLEMS_PAPER}#S${problem.section}`} target="_blank" rel="noreferrer">§{problem.section} · {problem.label} ↗</a></div>
-  {!compact&&<p className="cp-source-note">Amodei and colleagues, 2016 · taxonomy and robot examples checked against §§2–7. The phone’s disposal, moving work area and exact motions are authored consequences, not reported trials.</p>}
+  {!compact&&<p className="cp-source-note">The 2016 paper · taxonomy and robot examples checked against §§2–7. The phone’s disposal, moving work area and exact motions are authored consequences, not reported trials.</p>}
   <figcaption>A research framework, not a risk ranking. Scripted actions explain the categories; no study measurements, real incident or tested fix is shown.</figcaption>
   {compact&&<a className="cp-full-link" href="#/research/concrete-problems" {...contextLink}>Open the research context{contextInNewTab?' in a new tab':''} →</a>}
  </figure>;

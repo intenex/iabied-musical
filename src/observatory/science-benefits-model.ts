@@ -7,9 +7,9 @@ export const SCIENCE_RACKS = [
 ] as const;
 export const SCIENCE_TESTED = 240;
 export const SCIENCE_SOURCES = {
-  discovery:{url:'https://people.csail.mit.edu/tommi/papers/s41589-023-01349-8.pdf',label:'Liu et al. · 25 May 2023',location:'pp. 2–3, Extended Data Fig. 1; p. 7, Fig. 4'},
-  followup:{url:'https://www.nature.com/articles/s41467-026-75428-4',label:'Pang et al. · 11 July 2026'},
-  alphafold:{url:'https://www.nature.com/articles/s41586-021-03819-2',label:'Jumper et al. · 15 July 2021'},
+  discovery:{url:'https://people.csail.mit.edu/tommi/papers/s41589-023-01349-8.pdf',label:'The paper · 25 May 2023',location:'pp. 2–3, Extended Data Fig. 1; p. 7, Fig. 4'},
+  followup:{url:'https://www.nature.com/articles/s41467-026-75428-4',label:'The paper · 11 July 2026'},
+  alphafold:{url:'https://www.nature.com/articles/s41586-021-03819-2',label:'The paper · 15 July 2021'},
   database:{url:'https://www.ebi.ac.uk/about/news/technology-and-innovation/alphafold-200-million/',label:'EMBL-EBI release · 28 July 2022'},
 } as const;
 export type ScienceBenchState = {selected:ScienceRackId;opened:ScienceRackId[]};

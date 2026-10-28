@@ -53,7 +53,7 @@ export function ManualValueIntervention({ trace, source, receiver, contextKey, o
       </div>
       <p className="mv-effect" role="status">{!route.allowed ? <>This route is blocked: its share is exactly zero, so any value change still adds <b>[0.000, 0.000]</b>.</> : <>{coordinateNames[coordinate]} value change <b>{number(result.deltaValue[coordinate])}</b> × unchanged share <b>{share(route.weight)}</b> ≈ receiver change <b>{number(result.deltaOutput[coordinate])}</b>. The other coordinate stays fixed.</>}</p>
       <p className="mv-scope">Selecting another source or changing the receiving word, query, temperature or mask restores that source’s assigned value. Numbers are rounded. Very small nonzero values use scientific notation; their movement can be smaller than one pixel. These invented signals illustrate one head’s weighted sum; they are not learned word meanings or a final answer.</p>
-      <a href="https://arxiv.org/html/1706.03762v7#S3.SS2.1" target="_blank" rel="noreferrer">Vaswani et al. · query/key scores weight the values, §3.2 ↗</a>
+      <a href="https://arxiv.org/html/1706.03762v7#S3.SS2.1" target="_blank" rel="noreferrer">The paper · query/key scores weight the values, §3.2 ↗</a>
     </div>
   </details>;
 }
