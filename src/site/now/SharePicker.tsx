@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { songById } from '../../content/catalog.ts';
 import { ACTIONS, SHARE_PICKS } from '../copy/now.ts';
 import { preview, trailer } from '../home/media.ts';
@@ -18,7 +18,9 @@ export function SharePicker({ onTrailer }: { onTrailer: () => void }) {
   const [pick, setPick] = useState<string>(TRAILER);
   const { state, copy } = useCopy();
   const url = useRef<HTMLElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const [sheet] = useState(canShare);
+  const floating = useFloating(grid);
 
   const song = pick === TRAILER ? null : songById(pick);
   const title = song ? song.title : T.trailerTitle;
@@ -41,7 +43,7 @@ export function SharePicker({ onTrailer }: { onTrailer: () => void }) {
       <fieldset className="nw-picks">
         <legend className="nw-tool-label">{T.pickLabel}</legend>
         <p className="nw-hint">{T.pickHint}</p>
-        <div className="nw-pick-grid">
+        <div ref={grid} className="nw-pick-grid">
           <Pick value={TRAILER} checked={pick === TRAILER} onPick={setPick} poster={trailer.still.landscape}
             says={T.trailerSays} title={T.trailerTitle} length={T.trailerLength} />
           {SHARE_PICKS.map((p) => {
@@ -55,7 +57,7 @@ export function SharePicker({ onTrailer }: { onTrailer: () => void }) {
         </div>
       </fieldset>
 
-      <div className="nw-sendbar">
+      <div className={'nw-sendbar' + (floating ? ' is-floating' : '')}>
         <div className="nw-sendrow">
           <p className="nw-sending">{T.sending(title)}</p>
           <div className="nw-tool-actions">
@@ -88,4 +90,29 @@ function Pick({ value, checked, onPick, poster, says, title, length }: {
       </span>
     </label>
   );
+}
+
+/**
+ * The send bar floats at the bottom of the screen only while the picker is well in view (its top above the
+ * middle of the screen, its end not yet reached), so it never covers picks you haven't seen yet.
+ */
+function useFloating(grid: React.RefObject<HTMLElement | null>) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = grid.current;
+    const scroller = el?.closest('.k-page');
+    if (!el || !scroller) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect(), h = innerHeight;
+      setOn(r.top < h * 0.55 && r.bottom > h - 40);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    return () => { cancelAnimationFrame(raf); scroller.removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); };
+  }, [grid]);
+  return on;
 }

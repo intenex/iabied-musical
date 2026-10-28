@@ -3,9 +3,12 @@
    the last section's stage is pinned while you scroll it, and --rise (0..1, from useSunrise) carries the sun,
    with the book's last line on it, up over the horizon. Colours: night, bone, amber, nothing else. */
 
-.nw { --rise: 0; --sun: min(46vh, 500px, 84vw); --warm: #fff6e8; --warm-dim: rgba(255, 240, 220, 0.76); }
+.nw { --rise: 0; --morning: 0; --sun: min(46vh, 500px, 84vw); --warm: #fff6e8; --warm-dim: rgba(255, 240, 220, 0.76); }
 /* the kit's sun is saved for the end: here it rises on the last section's horizon instead */
 .nw .k-horizon::before { display: none; }
+/* the morning: the night lifts as you read down toward the sunrise (--morning, from useSunrise) */
+.nw .k-sky::before { content: ''; position: absolute; inset: 0; z-index: 2; opacity: var(--morning); pointer-events: none;
+  background: linear-gradient(180deg, rgba(58, 44, 84, 0.42) 0%, rgba(104, 58, 86, 0.3) 45%, rgba(196, 104, 92, 0.3) 80%, rgba(238, 150, 104, 0.38) 100%); }
 .nw a:focus-visible, .nw button:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
 .nw h3:focus { outline: none; }
 
@@ -106,10 +109,11 @@
 .nw-pick:has(input:checked) .nw-pick-film::after { content: ''; position: absolute; top: 9px; left: 9px; width: 8px; height: 8px; border-radius: 50%;
   background: var(--k-amber); box-shadow: 0 0 10px 2px rgba(255, 179, 92, 0.8); }
 .nw-pick:has(input:focus-visible) { outline: 2px solid var(--k-blue); outline-offset: 3px; }
-/* the send bar rides the bottom of the screen while the picker is in view, so Share is always in reach */
-.nw-sendbar { position: sticky; z-index: 2; bottom: 14px; margin-top: 18px; padding: 16px 20px 15px; border-radius: 16px;
+/* the send bar rides the bottom of the screen while the picker is well in view, so Share is always in reach */
+.nw-sendbar { position: relative; z-index: 2; bottom: 14px; margin-top: 18px; padding: 16px 20px 15px; border-radius: 16px;
   background: rgba(12, 10, 17, 0.84); box-shadow: inset 0 0 0 1px rgba(236, 230, 216, 0.16), 0 18px 50px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); }
+.nw-sendbar.is-floating { position: sticky; }
 .nw-sendrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
 .nw-sending { margin: 0; font: 400 clamp(19px, 1.5vw, 23px)/1.25 var(--k-serif); color: var(--k-bone); font-variation-settings: 'opsz' 48; }
 .nw-sendbar .nw-tool-actions { margin-top: 0; gap: 10px 12px; }
@@ -198,6 +202,7 @@
   .nw-sendbar .nw-quiet { flex: 1 0 100%; padding: 2px 4px 0; font-size: 14px; }
   .nw-book-btn { width: 100%; min-height: 64px; font-size: 18px; }
   .nw-sunrise { height: 175%; }
+  .nw-live { padding-top: clamp(90px, 16vh, 140px); padding-bottom: clamp(80px, 14vh, 120px); }
   .nw-stage { height: calc(100% / 1.75); }
   .nw-exits { flex-direction: column; align-items: stretch; }
 }

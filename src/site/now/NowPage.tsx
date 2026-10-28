@@ -239,17 +239,20 @@ const CopyIcon = () => (
 );
 
 /**
- * The sunrise: the last section is taller than the screen and its stage stays pinned while you scroll it, so
- * --rise (0..1) carries the sun, with the book's last line on it, up over the horizon. Reduced motion: risen.
+ * The light. --morning (0..1) lifts the night as you read down to the sunrise; then the last section, taller
+ * than the screen, pins its stage while you scroll it, and --rise (0..1) carries the sun, with the book's last
+ * line on it, up over the horizon. Reduced motion: the morning is up and the sun has risen.
  */
 function useSunrise(page: React.RefObject<HTMLElement | null>, end: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = page.current, sec = end.current;
     if (!el || !sec) return;
-    if (reducedMotion()) { el.style.setProperty('--rise', '1'); return; }
+    if (reducedMotion()) { el.style.setProperty('--rise', '1'); el.style.setProperty('--morning', '1'); return; }
     let raf = 0;
     const update = () => {
       raf = 0;
+      const morning = Math.min(1, Math.max(0, el.scrollTop / Math.max(1, sec.offsetTop)));
+      el.style.setProperty('--morning', Math.pow(morning, 1.4).toFixed(4));
       const run = sec.offsetHeight - el.clientHeight; // the pinned stretch
       const into = el.scrollTop - sec.offsetTop; // how far past the stage's pin point
       const p = run > 0 ? Math.min(1, Math.max(0, into / run)) : el.scrollTop >= sec.offsetTop ? 1 : 0;
