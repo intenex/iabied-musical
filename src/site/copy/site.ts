@@ -11,7 +11,7 @@ export const SITE = {
   book: 'If Anyone Builds It, Everyone Dies',
 };
 
-export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'map' | 'now';
+export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now';
 export const PAGES: Record<PageKey, { title: string; description: string }> = {
   home: {
     title: SITE.name,
@@ -28,10 +28,6 @@ export const PAGES: Record<PageKey, { title: string; description: string }> = {
   argument: {
     title: 'The Argument',
     description: 'Which part don’t you buy? Pick your doubt and watch the song that answers it.',
-  },
-  map: {
-    title: 'The argument, mapped',
-    description: 'How the songs’ claims build on each other, from how AI is grown to why we only get one try.',
   },
   now: {
     title: 'What Now',

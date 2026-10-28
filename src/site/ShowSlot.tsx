@@ -295,7 +295,7 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
         <RadioView timing={p.timing} info={p.info} t={view.t} cc={p.cc} speaking={view.playing} />
       ) : (
         // music only (the overture's medley, the curtain call's reprise): its title card, timed by the music
-        <TitleCard variant={p.variant} info={p.info} next={p.next} progress={view.t / (st.current.duration || 1)} voiced />
+        <TitleCard variant={p.variant} info={p.info} next={p.next} progress={view.t / (st.current.duration || 1)} />
       )}
     </div>
   );

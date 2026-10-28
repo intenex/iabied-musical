@@ -12,13 +12,13 @@ import './header.css';
 export function doorOf(r: Route): Door | null {
   if (r.view === 'show') return 'show';
   if (r.view === 'songs' || r.view === 'theater') return 'songs';
-  if (r.view === 'doubt' || r.view === 'map') return 'argument';
+  if (r.view === 'doubt') return 'argument';
   if (r.view === 'act') return 'now';
   return null;
 }
 
 /** the page scrollers whose movement turns the header solid (the homepage has its own rule in home.css) */
-const SCROLLERS = '.k-page, .doubt, .actpage';
+const SCROLLERS = '.k-page';
 
 /**
  * The site's header: the wordmark, four doors and "Go deeper", and on a phone a Menu button that opens the

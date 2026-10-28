@@ -25,5 +25,4 @@ export const NAV = {
   more: 'More',
   mapLabel: 'The argument, mapped',
   mapLine: 'How the songs’ claims build on each other.',
-  homeLink: 'Home',
 };

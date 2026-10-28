@@ -1,22 +1,4 @@
-import { useEffect, useState } from 'react';
-
-/** a song's title in a lyric language (public/lyrics/<lang>/<song>.json), or null for English or while loading */
-export function useLyricTitle(song: string, lang: string, on: boolean): string | null {
-  const [title, setTitle] = useState<string | null>(null);
-  useEffect(() => {
-    setTitle(null);
-    if (!on || lang === 'en') return;
-    let alive = true;
-    fetch(`/lyrics/${lang}/${song}.json`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((f: { title?: string } | null) => alive && setTitle(f?.title || null))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [song, lang, on]);
-  return title;
-}
+import { useState } from 'react';
 import { LANGS, savedLang, saveLang } from '../i18n/langs.ts';
 
 /** the viewer's read-along language, remembered across visits (localStorage) */

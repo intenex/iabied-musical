@@ -3,7 +3,6 @@
 import { SITE } from './site.ts';
 
 export const LOBBY = {
-  regionLabel: 'The lobby',
   kicker: 'Tonight',
   title: ['If anyone builds it,', 'everyone dies'],
   form: 'A musical in three acts',

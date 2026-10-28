@@ -6,9 +6,9 @@ import { INTERMISSION_CLOCK, SCENES } from './kit/night.ts';
 import { AFTER_CARD_S, fmt, type ItemInfo } from './ShowData.tsx';
 
 /**
- * The show's cards: title cards for scenes that aren't voiced yet, the
- * intermission, the play-along card after a scene, and the overlays
- * (resume, tap to play, the end). All on night stock, all calm.
+ * The show's cards: the title card (a scene's music-only stretch, or the timed card when its voice can't load),
+ * the intermission, the play-along card after a scene, and the overlays (resume, tap to play, the end). All on
+ * night stock, all calm.
  */
 
 export type CardVariant = 'overture' | 'scene' | 'curtain' | 'side' | 'song';
@@ -34,7 +34,7 @@ function Typeset({ text, delay = 0.15, step = 0.03 }: { text: string; delay?: nu
   );
 }
 
-export function TitleCard({ variant, info, next, progress, voiced }: { variant: CardVariant; info: ItemInfo; next?: ItemInfo; progress: number; voiced?: boolean }) {
+export function TitleCard({ variant, info, next, progress }: { variant: CardVariant; info: ItemInfo; next?: ItemInfo; progress: number }) {
   if (variant === 'overture') {
     return (
       <div className="tcard overture">
@@ -65,8 +65,6 @@ export function TitleCard({ variant, info, next, progress, voiced }: { variant: 
       </div>
     );
   }
-  const note =
-    variant === 'song' ? 'This number’s film is still in production.' : variant === 'side' ? 'This question isn’t voiced yet. Back to the scene.' : 'This scene is still in rehearsal.';
   return (
     <div className="tcard">
       <div className="tcard-k">{info.kicker}</div>
@@ -74,7 +72,6 @@ export function TitleCard({ variant, info, next, progress, voiced }: { variant: 
         <Typeset text={info.title} />
       </h2>
       {info.clock && <div className="tcard-clock">{info.clock}</div>}
-      {!voiced && <div className="tcard-note">{note}</div>}
       {next && next.title && (
         <div className="tcard-next">
           <span>Next</span> {next.kicker.split(' · ')[0]} · {next.title}

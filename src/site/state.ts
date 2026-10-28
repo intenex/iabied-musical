@@ -18,8 +18,6 @@ export type Route =
   | { view: 'theater'; song: string; mode?: 'show' | 'branch'; ask?: string }
   /** the whole show (songs + book scenes): #/show, #/show/<itemId>, add /play for play-along mode */
   | { view: 'show'; item?: string; mode: 'watch' | 'play' }
-  /** the old map (#/map now parses as The Argument at its thread: { view: 'doubt', focus: 'map' }) */
-  | { view: 'map' }
   /** What Now: #/now (also #/act) */
   | { view: 'act' };
 

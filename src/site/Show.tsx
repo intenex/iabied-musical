@@ -498,7 +498,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
               onState={onState}
               onEnded={onEnded}
               onFail={onFail}
-              onLobby={(to) => (to === 'chapters' ? setDrawer(true) : to === 'map' ? go({ view: 'map' }) : go({ view: 'theater', song: 'could-a-superintelligence-do-that', mode: 'branch' }))}
+              onLobby={(to) => (to === 'chapters' ? setDrawer(true) : to === 'map' ? go({ view: 'doubt', focus: 'map' }) : go({ view: 'theater', song: 'could-a-superintelligence-do-that', mode: 'branch' }))}
             />
           );
         })}
