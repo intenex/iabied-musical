@@ -3,7 +3,7 @@ import {dictionaryForward,type DictionaryModel,type Vec3} from './dictionary-mod
 import {dictionarySparsityLine} from './dictionary-sparsity-model.ts';
 import './dictionary-sparsity.css';
 
-const COLORS=['#b5c8eb','#e3b56c','#ece7da','#e8a59a','#99b7f0','#c2d28d'];
+const COLORS=['#5b8dff','#e3b56c','#ece7da','#e8a59a','#99b7f0','#c2d28d'];
 const fmt=(value:number,d=3)=>(value!==0&&Math.abs(value)<.5*10**-d?value.toExponential(1):value.toFixed(d)).replace('-','−');
 const copy=(model:DictionaryModel):DictionaryModel=>({encoder:model.encoder.map(v=>[...v] as Vec3),decoder:model.decoder.map(v=>[...v] as Vec3),encoderBias:[...model.encoderBias],decoderBias:[...model.decoderBias] as Vec3});
 
@@ -35,7 +35,7 @@ export function DictionarySparsity({model,input,sample,selected,updates,training
     <p className="dsp-analysis">This price changes the analysis only. It does not retrain the encoder or move your strength slider.</p>
    </div>
    <div className="dsp-calculation">
-    <figure className="dsp-curves"><figcaption><strong>Closer rebuild or less activity?</strong><span>Same cost units · lower is better</span></figcaption><div className="dsp-chart"><div className="dsp-y-labels" aria-hidden="true">{[1,.5,0].map(f=><span key={f} style={{top:`${(1-f)*100}%`}}>{fmt(maxCost*f,2)}</span>)}</div><div className="dsp-chart-area"><svg viewBox="52 32 530 208" preserveAspectRatio="none" role="img" aria-labelledby={`${id}-curve-title ${id}-curve-desc`}><title id={`${id}-curve-title`}>Measured costs as block {block+1} strength changes</title><desc id={`${id}-curve-desc`}>Horizontal axis: strength, zero to {fmt(line.maxStrength)}. Vertical axis: cost, zero to {fmt(maxCost)}; the common vertical scale adjusts when pressure or the selected block changes. Both axes are linear. Teal is reconstruction mean squared error. Gold is lambda times total activity of all six blocks. Violet is their sum. The solid white line is your edited strength {fmt(strength)}. The dashed violet line is the exact nonnegative strength minimizing the total with all other strengths fixed, {fmt(line.best)}.</desc>
+    <figure className="dsp-curves"><figcaption><strong>Closer rebuild or less activity?</strong><span>Same cost units · lower is better</span></figcaption><div className="dsp-chart"><div className="dsp-y-labels" aria-hidden="true">{[1,.5,0].map(f=><span key={f} style={{top:`${(1-f)*100}%`}}>{fmt(maxCost*f,2)}</span>)}</div><div className="dsp-chart-area"><svg viewBox="52 32 530 208" preserveAspectRatio="none" role="img" aria-labelledby={`${id}-curve-title ${id}-curve-desc`}><title id={`${id}-curve-title`}>Measured costs as block {block+1} strength changes</title><desc id={`${id}-curve-desc`}>Horizontal axis: strength, zero to {fmt(line.maxStrength)}. Vertical axis: cost, zero to {fmt(maxCost)}; the common vertical scale adjusts when pressure or the selected block changes. Both axes are linear. Blue is reconstruction mean squared error. Gold is lambda times total activity of all six blocks. Coral is their sum. The solid white line is your edited strength {fmt(strength)}. The dashed coral line is the exact nonnegative strength minimizing the total with all other strengths fixed, {fmt(line.best)}.</desc>
      {[0,.5,1].map(f=><path key={f} d={`M52 ${y(maxCost*f)}H582`} className="dsp-grid"/>)}
      <path d="M52 32V240H582" className="dsp-axis"/>
      <path d={path('total')} className="dsp-total-line"/><path d={path('mse')} className="dsp-error-line"/><path d={path('penalty')} className="dsp-penalty-line"/>

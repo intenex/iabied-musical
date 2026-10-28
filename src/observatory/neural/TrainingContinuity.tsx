@@ -24,7 +24,7 @@ function PredictionMap({network,data,point,onPoint}:{network:Network;data:Point[
     const r=event.currentTarget.getBoundingClientRect();
     onPoint([Math.max(-1,Math.min(1,(event.clientX-r.left)/r.width*2-1)),Math.max(-1,Math.min(1,1-(event.clientY-r.top)/r.height*2))]);
   }}>
-    <title id={`${id}-title`}>Combined prediction map</title><desc id={`${id}-desc`}>Tap or use arrow keys to move the shared crosshair on both maps. Left to right is input x, bottom to top is input y, each from minus one to plus one. Dots are given answers; the background is the model's teal score.</desc>
+    <title id={`${id}-title`}>Combined prediction map</title><desc id={`${id}-desc`}>Tap or use arrow keys to move the shared crosshair on both maps. Left to right is input x, bottom to top is input y, each from minus one to plus one. Dots are given answers; the background is the model's blue score.</desc>
     {cells}<path d="M0 50H100M50 0V100" stroke="#11151e" opacity=".25"/>
     {data.map((p,i)=><g key={i}><circle cx={(p.x+1)*50} cy={(1-p.y)*50} r="1.35" fill={p.label?'#e5eeff':'#ffd3aa'} stroke="#0d181e" strokeWidth=".55"/>{!p.label&&<path d={`M${(p.x+1)*50-.7} ${(1-p.y)*50}h1.4`} stroke="#0d181e" strokeWidth=".35"/>}</g>)}
     <g transform={`translate(${(point[0]+1)*50},${(1-point[1])*50})`}><circle r="4" fill="#091018" stroke="#fff" strokeWidth="1.2"/><path d="M-7 0H7M0-7V7" stroke="#fff" strokeWidth=".8"/></g>
@@ -46,11 +46,11 @@ export function TrainingContinuity({network:latest,data,point,onPoint,selected,o
     <p className="nt-focus-legend">Dots = given answers · output map = guesses</p>
     <div className="nt-focus-calculation" aria-live={playing?'off':'polite'} aria-atomic="true">
       <div className="nt-focus-coordinate">At both crosshairs <span>x {fmt(point[0])} · y {fmt(point[1])}</span></div>
-      <div className="nt-focus-result"><span>Final bend → teal score</span><strong>{percent(current.p)}</strong></div>
-      <div className="nt-conversion-bar" aria-hidden="true"><i style={{left:`${current.p*100}%`}}/></div><div className="nt-conversion-key"><span>0% orange</span><span>50%</span><span>100% teal</span></div>
-      <p className="nt-focus-explanation">{piece>=0?`Piece ${selected+1} pushes toward teal here.`:`Piece ${selected+1} pushes toward orange here.`} The other pieces can reinforce or oppose it.</p>
-      <p className="nt-focus-answer">Rule: <strong>{target===null?'boundary':target?'teal':'orange'}</strong><span>Prediction: <strong>{current.p>=.5?'teal':'orange'}</strong></span><b>{target===null?'Boundary':Number(current.p>=.5)===target?'Match':'Mismatch'}</b></p>
+      <div className="nt-focus-result"><span>Final bend → blue score</span><strong>{percent(current.p)}</strong></div>
+      <div className="nt-conversion-bar" aria-hidden="true"><i style={{left:`${current.p*100}%`}}/></div><div className="nt-conversion-key"><span>0% orange</span><span>50%</span><span>100% blue</span></div>
+      <p className="nt-focus-explanation">{piece>=0?`Piece ${selected+1} pushes toward blue here.`:`Piece ${selected+1} pushes toward orange here.`} The other pieces can reinforce or oppose it.</p>
+      <p className="nt-focus-answer">Rule: <strong>{target===null?'boundary':target?'blue':'orange'}</strong><span>Prediction: <strong>{current.p>=.5?'blue':'orange'}</strong></span><b>{target===null?'Boundary':Number(current.p>=.5)===target?'Match':'Mismatch'}</b></p>
     </div>
-    <div className="nt-focus-live">{replaying&&<span>Average training error: {checkpoints[0].train.toFixed(3)} → {checkpoint.train.toFixed(3)}. Lower is closer. A batch learns from all dots; each one need not improve every step.</span>}<span>{step} updates · {percent(accuracy)} training accuracy</span>{!replaying&&before&&batch?<span data-before={before.p} data-after={current.p}>Last batch at ⊕: {percent(before.p)} → {percent(current.p)} teal</span>:<span>{replaying?'Saved weights, same dots. Closing replay restores the latest view.':'Same input on both maps. Moving ⊕ does not train.'}</span>}</div>
+    <div className="nt-focus-live">{replaying&&<span>Average training error: {checkpoints[0].train.toFixed(3)} → {checkpoint.train.toFixed(3)}. Lower is closer. A batch learns from all dots; each one need not improve every step.</span>}<span>{step} updates · {percent(accuracy)} training accuracy</span>{!replaying&&before&&batch?<span data-before={before.p} data-after={current.p}>Last batch at ⊕: {percent(before.p)} → {percent(current.p)} blue</span>:<span>{replaying?'Saved weights, same dots. Closing replay restores the latest view.':'Same input on both maps. Moving ⊕ does not train.'}</span>}</div>
   </section>;
 }

@@ -58,7 +58,7 @@ import './research-visuals.css';
 import './research-optics.css';
 
 type SceneProps={study:ResearchStudy;spec:VisualSpec;step:number;uid:string};
-const C={blue:'#aec8f8',mint:'#bed0f3',amber:'#edbd76',rose:'#ec98a8',purple:'#ece6da',muted:'#5c677c',paper:'#e5e8da',dark:'#0d111a'};
+const C={blue:'#a9c3ff',mint:'#5b8dff',amber:'#edbd76',rose:'#ec98a8',purple:'#ece6d8',muted:'#5c677c',paper:'#e5e8da',dark:'#0d111a'};
 const route=(d:string,color:string=C.blue,dashed=false,width=4)=><path className="rv-optical-signal" d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dashed?'7 8':undefined} strokeLinecap="round" strokeLinejoin="round"/>;
 function Dot({x,y,r=9,color=C.blue,ring=false}:{x:number;y:number;r?:number;color?:string;ring?:boolean}){
  const id=`rv-dot-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;

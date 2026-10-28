@@ -12,7 +12,7 @@ function Shape({ star }: { star: boolean }) {
 }
 
 function clueName(specimen: TestSpecimen, clue: TestClue) {
-  return clue === 'shape' ? specimen.star ? 'Star' : 'Circle' : specimen.gold ? 'Gold' : 'Teal';
+  return clue === 'shape' ? specimen.star ? 'Star' : 'Circle' : specimen.gold ? 'Gold' : 'Blue';
 }
 
 function ClueScene({id,current,changedClue,step,description,vertical=false}:{id:string;current:TestSpecimen;changedClue:TestClue|null;step:number;description:string;vertical?:boolean}) {
@@ -34,7 +34,7 @@ function ClueScene({id,current,changedClue,step,description,vertical=false}:{id:
       <circle r={vertical?29:39} fill={`url(#${id}-glass)`} stroke="#8997af"/>
       <g fill={current.gold?'#ebbc72':'#b5c8eb'} stroke="#eee7c6" strokeWidth=".7"><Shape star={current.star}/></g>
     </g>
-    {vertical?<><text x="108" y="40" textAnchor="end" className="tcp-specimen-label">{current.gold?'Gold':'Teal'}</text><text x="108" y="60" textAnchor="end" className="tcp-specimen-label">{current.star?'star':'circle'}</text></>:<><text x="52" y="201" textAnchor="middle" className="tcp-specimen-label">{current.gold?'GOLD':'TEAL'}</text><text x="52" y="221" textAnchor="middle" className="tcp-specimen-label">{current.star?'STAR':'CIRCLE'}</text></>}
+    {vertical?<><text x="108" y="40" textAnchor="end" className="tcp-specimen-label">{current.gold?'Gold':'Blue'}</text><text x="108" y="60" textAnchor="end" className="tcp-specimen-label">{current.star?'star':'circle'}</text></>:<><text x="52" y="201" textAnchor="middle" className="tcp-specimen-label">{current.gold?'GOLD':'BLUE'}</text><text x="52" y="221" textAnchor="middle" className="tcp-specimen-label">{current.star?'STAR':'CIRCLE'}</text></>}
     {(['shape','color'] as const).map((rule,lane)=>{
       const feature=vertical?[lane?224:76,131]:[154,lane?196:72];
       const gate=vertical?[feature[0]-52,204]:[198,feature[1]-29];
@@ -81,7 +81,7 @@ export function TestCluePreview() {
   const sortRunning = sortRun.moving && motion.running && !sortPaused;
   const traceDescription = [
     `Start with one ${testSpecimenName(current)}. Both rules receive the same example.`,
-    `The shape rule reads only ${current.star ? 'star' : 'circle'}. The color rule reads only ${current.gold ? 'gold' : 'teal'}.`,
+    `The shape rule reads only ${current.star ? 'star' : 'circle'}. The color rule reads only ${current.gold ? 'gold' : 'blue'}.`,
     'Each hand-written rule compares its clue: is the shape a star? Is the color gold?',
     `Shape: ${testClueVerdict(current, 'shape')}. Color: ${testClueVerdict(current, 'color')}. ${agrees ? 'The answers agree on this example.' : 'This example separates the rules.'}`,
   ][step];
@@ -144,7 +144,7 @@ export function TestCluePreview() {
   function selectStep(value: number) { setStep(value); setPlaying(false); frameTrace(); }
   return <div ref={motion.ref} className="tcp-preview" data-step={step} data-running={playing && motion.running && step < 3}>
     <div className="tcp-intro"><span>Two sorters. One parcel.</span><strong>Change one clue. Watch its shelf change.</strong></div>
-    <div className="tcp-inputs" role="group" aria-label="Change one clue on the parcel"><button type="button" onClick={() => change('shape')}>Change shape <span>{current.star ? 'Star stamp → circle' : 'Circle stamp → star'}</span></button><button type="button" onClick={() => change('color')}>Change color <span>{current.gold ? 'Gold wrapper → teal' : 'Teal wrapper → gold'}</span></button></div>
+    <div className="tcp-inputs" role="group" aria-label="Change one clue on the parcel"><button type="button" onClick={() => change('shape')}>Change shape <span>{current.star ? 'Star stamp → circle' : 'Circle stamp → star'}</span></button><button type="button" onClick={() => change('color')}>Change color <span>{current.gold ? 'Gold wrapper → blue' : 'Blue wrapper → gold'}</span></button></div>
     <TestSortingScene id={`${id}-parcels`} current={current} previous={previous} changedClue={changedClue} sequence={sortRun.sequence} progress={sortProgress} moving={sortRun.moving} running={sortRunning} replay={sortRun.replay}/>
     <div className="tcp-readout" role="group" aria-label={previous ? 'Before and now: rule results' : 'Current rule results'}>{(['shape', 'color'] as const).map(rule => <div key={rule} data-changed={changedClue === rule}>
       <span>{rule === 'shape' ? 'Shape sorter' : 'Color sorter'}</span>

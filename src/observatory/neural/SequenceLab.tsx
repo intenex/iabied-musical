@@ -56,7 +56,7 @@ function RouteLoom({ trace, route, mode, onSelect }: { trace: SequenceTrace; rou
 }
 function VectorRibbon({ label, values }: { label: string; values: ArrayLike<number> }) {
   const numbers = Array.from(values), max = Math.max(.000001, ...numbers.map(Math.abs));
-  return <div className="sq-vector"><span>{label}<small>Own scale: max |coordinate| = {max.toFixed(3)} · mint + / lilac −</small></span><div aria-hidden="true">{numbers.map((value, i) => <i key={i} style={{ '--sq-strength': Math.abs(value) / max, '--sq-sign': value < 0 ? '#c1bdb3' : '#c1cde1' } as CSSProperties}><b style={{ height: `${Math.abs(value) / max * 85}%` }}/></i>)}</div><code>{numbers.map(value => value.toFixed(3)).join(' · ')}</code></div>;
+  return <div className="sq-vector"><span>{label}<small>Own scale: max |coordinate| = {max.toFixed(3)} · blue + / amber −</small></span><div aria-hidden="true">{numbers.map((value, i) => <i key={i} style={{ '--sq-strength': Math.abs(value) / max, '--sq-sign': value < 0 ? '#ffb35c' : '#8fb0ff' } as CSSProperties}><b style={{ height: `${Math.abs(value) / max * 85}%` }}/></i>)}</div><code>{numbers.map(value => value.toFixed(3)).join(' · ')}</code></div>;
 }
 
 export function SequenceLab({ active = true }: { active?: boolean }) {

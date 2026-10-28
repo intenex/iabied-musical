@@ -15,7 +15,7 @@ const LESSON = [
   { title: 'Attention makes a little copy from every word.', detail: 'The query changes the shares. Wider routes copy more. All six weighted values meet in one mixture.' },
   { title: 'Add the mixture. Keep what was already there.', detail: 'The cyan contribution joins the amber one. Follow the colored segments: the new state includes both additions.' },
   { title: 'Read that state to make one more contribution.', detail: 'The MLP takes weighted sums, keeps their positive parts, then combines them into a new write. It uses fixed weights here.' },
-  { title: 'Add again. The earlier contributions stay.', detail: 'The violet write extends the same running state. It does not replace the earlier additions.' },
+  { title: 'Add again. The earlier contributions stay.', detail: 'The grey write extends the same running state. It does not replace the earlier additions.' },
   { title: 'One final state. Four possible labels.', detail: 'Fixed output weights give each label a score. Softmax turns the four scores into the probabilities below.' },
 ];
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;

@@ -136,7 +136,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Select an interaction','Query–key interactions select the route; value vectors supply the information mixed at the head into an output. This is an authored routing illustration, not a measured attention matrix.'),
   state('Inspect parallel routes','Other heuristics and inhibitory effects remain visible. Initial case studies do not recover every long attention path.')], 'Authored circuit geometry; scores, edge weights and token positions are not paper measurements.'),
  'interp-illusions':spec('circuits','A successful patch can use a dormant route','Does changing an answer explain its normal computation?',['Normal route','Dormant patch pathway','Validation boundary'],[
-  state('Normal computation','The blue and purple network contributes to the original output. The faint lower pathway is inactive and contributes nothing in this illustrative example.'),
+  state('Normal computation','The blue and white network contributes to the original output. The faint lower pathway is inactive and contributes nothing in this illustrative example.'),
   state('Apply the patch','A patch activates the dormant lower route and changes the output. Intervention success alone can therefore mislead.'),
   state('Validate the explanation','The lens returns to the normal route. Additional causal checks distinguish a behavior-changing direction from a faithful account.')], 'The paper also gives positive cases; the linked reply disputes parts of the causal standard.'),
  'interp-illusions-reply':spec('circuits','A definition changes the explanation','Which causal standard should a distributed representation satisfy?',['Candidate direction','Distributed paths','Validation choice'],[

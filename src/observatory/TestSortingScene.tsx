@@ -50,8 +50,8 @@ export function TestSortingScene({ id, current, previous, changedClue, sequence,
       const eased = progress * progress * (3 - 2 * progress);
       const parcelX = laneMoving ? fromX + (toX - fromX) * eased : toX;
       const parcelY = laneMoving ? 100 - Math.sin(Math.PI * eased) * 39 : 100;
-      return <section className="tss-station" key={rule} aria-label={`${rule === 'shape' ? 'Shape' : 'Color'} sorter. ${rule === 'shape' ? 'Stars go to Accept; circles go to Reject.' : 'Gold wrappers go to Accept; teal wrappers go to Reject.'} Current parcel: ${verdict}.`}>
-        <div className="tss-station-title"><div><strong>{rule === 'shape' ? 'Shape sorter' : 'Color sorter'}</strong><span>{rule === 'shape' ? 'Star → Accept · Circle → Reject' : 'Gold → Accept · Teal → Reject'}</span></div><span className="tss-now" data-accept={accept}>{verdict}</span></div>
+      return <section className="tss-station" key={rule} aria-label={`${rule === 'shape' ? 'Shape' : 'Color'} sorter. ${rule === 'shape' ? 'Stars go to Accept; circles go to Reject.' : 'Gold wrappers go to Accept; blue wrappers go to Reject.'} Current parcel: ${verdict}.`}>
+        <div className="tss-station-title"><div><strong>{rule === 'shape' ? 'Shape sorter' : 'Color sorter'}</strong><span>{rule === 'shape' ? 'Star → Accept · Circle → Reject' : 'Gold → Accept · Blue → Reject'}</span></div><span className="tss-now" data-accept={accept}>{verdict}</span></div>
         <svg className="tss-workbench" viewBox="0 0 500 183" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id={`${laneId}-wrapper`} x1="0" y1="0" x2="1" y2="1"><stop stopColor={current.gold ? '#d7a867' : '#9daecd'}/><stop offset="1" stopColor={current.gold ? '#ba8850' : '#6c80a6'}/></linearGradient>

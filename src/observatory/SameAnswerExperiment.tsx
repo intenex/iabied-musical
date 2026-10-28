@@ -68,13 +68,13 @@ function ChoiceCircuit({ places, colors, draft, runSequence, showRules }: {
   const motion = useHomeMotion<HTMLElement>();
   const starX = places ? 450 : 150;
   const circleX = places ? 150 : 450;
-  const inputLabel = `A ${colors ? 'teal' : 'gold'} star on the ${places ? 'right' : 'left'} and a ${colors ? 'gold' : 'teal'} circle on the ${places ? 'left' : 'right'}.`;
+  const inputLabel = `A ${colors ? 'blue' : 'gold'} star on the ${places ? 'right' : 'left'} and a ${colors ? 'gold' : 'blue'} circle on the ${places ? 'left' : 'right'}.`;
   return <figure ref={motion.ref} className="oh-choice-circuit" data-draft={draft} data-motion={motion.running} data-run={runSequence} data-rules={showRules} aria-label="Two inputs connected to three programs">
     <figcaption><span>{draft ? 'Your changed example' : runSequence ? 'Your tested example' : 'The same input for all three'}</span><strong>{draft ? 'Answers hidden until you run' : 'Follow each lit route to its choice'}</strong></figcaption>
     <div className="oh-input-deck" role="img" aria-label={inputLabel}>
       <span className="oh-input-position is-left">LEFT</span><span className="oh-input-position is-right">RIGHT</span>
-      <div className="oh-input-object" data-shape="star" style={{ left: places ? '75%' : '25%' }}><ObjectToken shape="star" gold={!colors}/><span>{colors ? 'Teal' : 'Gold'} star</span></div>
-      <div className="oh-input-object" data-shape="circle" style={{ left: places ? '25%' : '75%' }}><ObjectToken shape="circle" gold={colors}/><span>{colors ? 'Gold' : 'Teal'} circle</span></div>
+      <div className="oh-input-object" data-shape="star" style={{ left: places ? '75%' : '25%' }}><ObjectToken shape="star" gold={!colors}/><span>{colors ? 'Blue' : 'Gold'} star</span></div>
+      <div className="oh-input-object" data-shape="circle" style={{ left: places ? '25%' : '75%' }}><ObjectToken shape="circle" gold={colors}/><span>{colors ? 'Gold' : 'Blue'} circle</span></div>
       <div className="oh-input-platform" aria-hidden="true"/>
     </div>
     <svg className="oh-signal-map" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
@@ -94,7 +94,7 @@ function ChoiceCircuit({ places, colors, draft, runSequence, showRules }: {
       const gold = (choice === 'star') !== colors;
       return <div key={rule.id} className="oh-choice-machine" data-choice={draft ? 'hidden' : choice} style={{ '--machine-color': rule.color } as CSSProperties}>
         <div className="oh-machine-name"><span aria-hidden="true"/><strong>Program {rule.letter}</strong><i aria-hidden="true"/></div>
-        <div className="oh-machine-output" key={`${runSequence}-${draft}`} aria-label={draft ? `Program ${rule.letter}: waiting for your test` : `Program ${rule.letter} chooses the ${gold ? 'gold' : 'teal'} ${choice}`}>
+        <div className="oh-machine-output" key={`${runSequence}-${draft}`} aria-label={draft ? `Program ${rule.letter}: waiting for your test` : `Program ${rule.letter} chooses the ${gold ? 'gold' : 'blue'} ${choice}`}>
           {draft ? <span className="oh-machine-unknown">?</span> : <><ObjectToken shape={choice} gold={gold} small/><strong>{choice}</strong></>}
         </div>
         <div className="oh-machine-clue">{showRules ? <><span>Follows</span><strong>{rule.short === 'Gold' ? 'gold' : rule.short === 'Left' ? 'the left side' : 'the star'}</strong></> : <span>Rule hidden</span>}</div>

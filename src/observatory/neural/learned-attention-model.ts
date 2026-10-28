@@ -1,5 +1,5 @@
 /** A local retrieval head: learned queries/keys, fixed one-hot values, no pretrained weights. */
-export const ATTENTION_COLORS = ['coral', 'mint', 'lilac', 'gold'] as const;
+export const ATTENTION_COLORS = ['coral', 'blue', 'white', 'gold'] as const;
 export const ATTENTION_SHAPES = ['circle', 'triangle', 'square'] as const;
 export const ATTENTION_DIMENSIONS = 2;
 export const ATTENTION_LEARNING_RATE = 1.2;
