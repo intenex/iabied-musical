@@ -86,7 +86,7 @@ Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the g
 | 0 → 1.26 | the closed book on the desk; the cover swings open (the camera breathes in) | `intro.ts` › `shotAt` (desk) | — | `COVER`, `CAM.deskPush` |
 | 1.26 "Long" → 4.2 | a cut to the engraved title page; a cut on "King" to the King, who rises, holds out his purse on "promise", folds flat before the turn | `intro-art.ts` › `drawTitlePage`; `intro.ts` setup (king) | `SHARED.book`, `A_INTRO.plinthL/R/motto` | `KING`, `TITLE_KING`, `CAM.titleCut/kingCut` |
 | 4.22 → 5.08 | page turn to the decree spread | `intro.ts` › `book.schedule` | — | `TURN1` |
-| 5.1 → 7.98 | the broadside on the gate: BY THE KING, the prize (16:9: the slip in the right margin) | `intro-art.ts` › `drawBroadside`, `drawGatePlate` | `SHARED.decree`, `A_INTRO.border/decreeFoot/gate*` | `BROADSIDE`, `RULE_BOX` |
+| 5.1 → 7.98 | the broadside on the gate: BY THE KING, the prize (16:9: the slip in the right margin) | `intro-art.ts` › `drawBroadside`, `drawGatePlate` | `SHARED.decree`, `A_INTRO.decreeFoot/gate*` | `BROADSIDE`, `RULE_BOX` |
 | 8.94 "frauds" | the King's wax seal drops on the rule (the camera holds: no kick) | `intro-art.ts` › `WaxSeal`; `intro.ts` update | — | `SEAL`, `SEAL_AT` |
 | 9.9 → 13.66 | the rule clause, then the whole broadside with its border of townsfolk | `intro.ts` › `shotAt` (rule → full) | — | — |
 | 13.66 → 14.58 | page turn on "whole hometown" to the town | schedule | — | `TURN2` |
@@ -97,7 +97,7 @@ Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the g
 | 28.34 → 31.7 | CLOSE! on "close", nudged on "so close"; PROTONS 82; the note writes from "feel" | `v1.ts` | `SHARED.protons.note` | `DIAL`, `PNOTE` |
 | 31.94 / 33.28 | a cut to the two singers: the sister stands up in the doorway: "And if you fail?"; "I won't fail!" (9:16 cuts between them; his scroll high, over his cap) | `v1.ts` (sister, brother) | — | `WS.sister`, `WS.brother`, `CUT.pair/wont` |
 | 33.8 → 34.66 | the leaf turns back to the town | schedule | — | `TURN_T` |
-| 38.88 → 43.7 | the flap lifts; the people stand as she names them, named in a reader's hand | `v1.ts` (row) | `SHARED.town`, `A_V1.you` | `FLAP`, `PEOPLE` |
+| 38.88 → 43.7 | the flap lifts; the people stand as she names them; a reader's hand writes "his sister" (on "Me") and "the neighbours" | `v1.ts` (row) | `SHARED.town` | `FLAP`, `PEOPLE` |
 | 43.7 → 45.64 | the whole town (ch1's rivals rise from here) | `v1.ts` | — | — |
 
 ### Recipes
@@ -183,8 +183,8 @@ Files: `sections/v2.ts` (shots + tweakables at its top), `c-time.ts` (every hit 
 
 | time (aligned word) | shot (`shots()` id) | spread · what happens | copy group | constants |
 |---|---|---|---|---|
-| 71.44–74.74 (S "Go…tight!") | `council` | c-council: the leaf lands (`TURN_IN`); the chamber wall rises, the table rises on "elders", the five elders stand up one by one (`ELDERS_STAGGER`); the sister pleads (`plead`), points at the chest on "lock" and the padlock snaps (`Chest.snapAt(T.lock)`) | `GD_V2.council` (heads, chap., text, plate caption, chest, chestCaption) | `TURN_IN`, `ELDERS_STAGGER`, `LAYOUT.council.*`, `CHEST` |
-| 74.74–77.62 (Y "Stop every alchemist…tonight!") | `row` | the left page from above: the town's alchemists fold flat on Stop / every / alchemist / trying, the brother last on "included"; the reader's note writes itself (every → trying); "you included" in red (you → tonight) | `council.rowCaption`, `council.note`, `council.youIncluded` | `FOLD_DOWN`, `ROW_EXPOSURE`, `LAYOUT.council.note/you/rowX` |
+| 71.44–74.74 (S "Go…tight!") | `council` | c-council: the leaf lands (`TURN_IN`); the chamber wall rises, the table rises on "elders", the five elders stand up one by one (`ELDERS_STAGGER`); the sister pleads (`plead`), points at the chest on "lock" and the padlock snaps (`Chest.snapAt(T.lock)`) | `GD_V2.council` (heads, chap., text, plate caption, chest) | `TURN_IN`, `ELDERS_STAGGER`, `LAYOUT.council.*`, `CHEST` |
+| 74.74–77.62 (Y "Stop every alchemist…tonight!") | `row` | the left page from above: the town's alchemists fold flat on Stop / every / alchemist / trying, the brother last on "included"; the reader's note writes itself (every → trying); on "you included" a push toward the brother as he folds | `council.rowCaption`, `council.note` | `FOLD_DOWN`, `ROW_EXPOSURE`, `LAYOUT.council.note/rowX` |
 | 77.62–79.5 (E "The elders never agree on a thing!") | `heads` | the brother springs back up (`shrug`); a push in to the five elders: the PULL tab slides out on "elders" and snaps back on "thing", their heads whip about (`HEADS_A` on "elders", `HEADS_B` on "thing"), the middle elder turns his blank back on "never" (`ELDER_BACK`, printed one side only), two swivel away on "agree" (`ELDERS_TURN`) | `council.pull` | `HEADS_A`, `HEADS_B`, `ELDER_BACK`, `ELDERS_TURN`, `LAYOUT.council.pull` |
 | 79.5–84.33 (E "And think of the cost!" · W "And think of the cost if you're wrong!…lost!") | `scales` | page turn (`TURN_SCALES`) to c-scales: the ledger (left page, and in the cost pan); the town rises in the other pan on "cost"; on "wrong!" the town's side slams down (spring), the desk jolts; on "Think of all…" in to the town's pan | `GD_V2.scales` (ledger rows, sum, pan tags, caption) | `TURN_SCALES`, `BALANCE.tiltCost/tiltTown`, `LAYOUT.scales.*` |
 | 84.33–87.34 (N "Why are you so sure I'll fail?") | `name` | page turn (`TURN_PRIN`) to c-principles; everyone pops up as the leaf lands; a medium on the brother (hands on hips), the card rising behind him; the recipes note writes itself at his feet after "fail?" | `principles.noteRecipes` | `TURN_PRIN`, `LAYOUT.principles.*` |
@@ -302,7 +302,7 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 | 177.82 "There is no winner" | F2 sister (a cut across the gutter) | 'stop'; Death rises on "Death" | e-split `RISE.death`; e-cam `CUT.word` |
 | 180.84 "Somebody worse" | F3 brother (a cut) | the shabbiest rival springs up on "worse"; the brother points on "half" | e-cam `CUT.word` |
 | 184.28 "There is no winner" | F4 wide (a cut) | Death dances (gd-death `DANCE`); both rivals fall flat on "Death" | e-cam `CUT.word` |
-| 186.90 "With the gold" | F5 brother (a cut) → a slow tilt up to the vision | the cloud bank slides up on "feed"; the sick man sits up on "cure"; the scroll low for the whole line | e-split `CLOUD`, `SICK`; e-vision `SLIDE`; e-cam `VISION_TILT` · `E_FINAL.cloud/fed/cured` |
+| 186.90 "With the gold" | F5 brother (a cut) → a slow tilt up to the vision | the cloud bank slides up on "feed"; the sick man sits up on "cure"; the scroll low for the whole line | e-split `CLOUD`, `SICK`; e-vision `SLIDE`; e-cam `VISION_TILT` · `E_FINAL.cloud` |
 | 189.98 "You don't know how!" | F6 cut to the gutter | PROTONS 82 close; the sister points on "how"; the reader's note writes on the road beside the slip; the cloud slides back on "hope" | e-split `NOTE_BOX`, `SPOT.card` · `E_FINAL.note` |
 | 192.38 "There is no winner but Death" (both) | F7 wide (a cut) | gold scroll centred; Death's hourglass up on "Death" | final.ts `BAND.xC` |
 | ≈194.2–196.6 | F8 | one slow rise over the book as everything folds flat; the page turns to the fold-out | e-split `FOLD`, e-book `TURN_FOLD`; e-cam `F8_FROM` · `E_OUTRO.foldBack` |

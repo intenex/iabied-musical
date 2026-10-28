@@ -63,11 +63,10 @@ export const SHARED = {
     /** the outro's fact (src: brief Facts, outside the book; checked) */
     fact: '☞ Lead has 82 protons, gold 79. No fire can change that. An atom smasher can.',
   },
-  /** the town the King would hang (src: book, the washing-woman and her child) */
+  /** the town the King would hang (src: book, the washing-woman and her child): the names under the flap's people that
+   *  the lyric doesn't sing (who "Me" is; that the neighbours hang too) */
   town: {
     sister: 'his sister',
-    washer: 'the washing-woman',
-    baby: 'her baby',
     neighbours: 'the neighbours',
     /** the bridge's mapping, said out loud in the song too */
     everyone: '☞ Today the town is everyone.',
@@ -152,8 +151,6 @@ export const A_INTRO = {
   gateCaption: 'His Decree, set upon the Towne Gate.',
   /** the broadside's last line (period broadsides close so) */
   decreeFoot: 'GOD SAVE THE KING',
-  /** 9.90–15.5 the broadside's woodcut border: the town, figure by figure (each labelled under its cut) */
-  border: ['the Baker', 'his Sister', 'the Washing-woman', 'her Baby', 'the Smith', 'the Shepherd', 'the Miller', 'the Old Man', 'the Children', 'the Fiddler', 'the Goose-girl', 'the Priest'],
   /** 14.28 "whole hometown": the reader's note in the margin is SHARED.decree.note */
 };
 
@@ -167,9 +164,8 @@ export const A_V1 = {
   /** 25.14 the King's decree pinned on his wall (SHARED.decree.head over these two lines and a purse of gold) */
   wallDecree: { big: 'A FORTUNE', small: 'to whosoever turneth Lead into Gold' },
   /** ≈30 the reader's note by the PROTONS window is SHARED.protons.note */
-  /** 38.88–42.8 the town plate's flap lifts on the people who'd hang: SHARED.town (sister, washer, baby,
-   *  neighbours), then "and you!" points back at the brother */
-  you: 'and you',
+  /** 38.88–42.8 the town plate's flap lifts on the people who'd hang (SHARED.town names his sister and the neighbours),
+   *  then "and you!" points back at the brother */
 };
 
 
@@ -292,16 +288,13 @@ export const GD_V2 = {
     text: 'Then said his Sister: Goe thou before the Elders of the Towne, and beg them to stay every Alchymist from going to the King, & thy selfe also; and let the potions be lockt away, that none may try.',
     /** the row of the town's alchemists (left page): its printed caption */
     rowCaption: 'The Alchymists of this Towne.',
-    /** written in red ink beside the brother as he folds flat (76.7, "you included") */
-    youIncluded: 'you included',
     /** the reader's margin note mapping the plea to AI (writes itself 75.1–76.6; src: Ch. 13) */
     note: '☞ Today: stop every AI lab, your own included.',
     /** the right page's plate: caption under the council */
     plateCaption: 'The Elders of the Towne in Councell.',
     plateNo: 'PLATE IX',
-    /** the chest's pasted label and the caption under it (lock on "lock", 73.44) */
+    /** the chest's pasted label (lock on "lock", 73.44) */
     chest: 'THE POTIONS',
-    chestCaption: 'under lock & key',
     /** the pull-tab that turns the elders' heads (77.9 "elders" … "thing") */
     pull: 'PULL',
   },
@@ -474,8 +467,6 @@ export const E_FINAL = {
   folioR: '113',
   /** left page, upper plate: his vision of plenty, under a cloud (the cloud lifts on "feed"; the sick man sits up on "cure") */
   cloud: 'IF I GO',
-  fed: 'the hungry fed',
-  cured: 'every ill cured',
   /** the road's milestone at the left page's edge (where the racers come from) and the post over the grave (right page) */
   road: 'TO THE KING',
   post: 'THE WINNER',

@@ -37,7 +37,6 @@ export const LAYOUT = {
     pull: { x: -4.4, y: 2.5, w: 1.1, len: 3.6, travel: 3.0 },
     /** the reader's note at the foot of the left page, under the row */
     note: { x: -9.4, y: -8.6, w: 18.8, h: 2.6 },
-    you: { x: 1.2, y: -5.7, w: 9.0, h: 1.7 },
   },
   scales: {
     balance: [0.0, -1.0] as P,
@@ -116,9 +115,8 @@ export function drawCouncil(book: GdBook, L: GdPage, R: GdPage) {
     }
     // caption under the plate
     setType(c, S, C.plateCaption, { x: -9.6, y: P0.y0 - 0.3, w: 19.2, h: 0.8 }, { italic: true, id: 'gold/v2/plate-cap', lines: 1 });
-    // the chest's printed ground and its caption
+    // the chest's printed ground
     ground(c, S, K.chest[0] - 4.0, K.chest[0] + 4.0, K.chest[1] - 0.4, 1.4, 5);
-    setType(c, S, C.chestCaption, { x: K.chest[0] - 3.5, y: K.chest[1] - 1.9, w: 7, h: 0.65 }, { italic: true, id: 'gold/v2/chest-cap', lines: 1 });
     // the sister's ground
     ground(c, S, K.sister[0] - 3.4, K.sister[0] + 3.0, K.sister[1], 1.4, 7);
   });

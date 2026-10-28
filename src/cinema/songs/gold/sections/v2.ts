@@ -14,7 +14,7 @@ import { Chest, Balance, PrinciplesCard, BALANCE } from './c-props.ts';
  * V2 (71.44–97.22), builder C: THE ELDERS AND THE BURDEN OF PROOF (docs/storyboard-15.md › V2). Three spreads:
  *   council    the sister begs the elders (they rise behind their council table) to lock the potions away (the
  *              chest's padlock snaps on "lock") and to stop every alchemist: the town's alchemists fold flat one by
- *              one, the brother last ("you included", written in red); a reader's note maps it to today. The brother
+ *              one, the brother last (on "you included"); a reader's note maps it to today. The brother
  *              springs back up: "The elders never agree" — a pull-tab turns the elders' heads every which way.
  *   scales     a page turn on "And think of the cost": the cost of stopping (a ledger) in one pan of a balance; the
  *              whole town rises in the other on "cost", and on "wrong!" the town's side drops.
@@ -228,7 +228,6 @@ const section: CinemaSection = {
     brother1.pose(T.eThe, 'shrug', 0.35, 'spring').pose(T.agree, 'present', 0.35).pose(T.eCost - 0.1, 'stop', 0.3, 'spring');
     sung(brother1, T.brotherWords, [T.lines.E]);
     L1.note(GD_V2.council.note, K.note, { t0: T.every, t1: T.trying + 0.35, size: 0.62, lines: 2 });
-    L1.note(GD_V2.council.youIncluded, K.you, { t0: T.you, t1: T.tonight + 0.1, ink: 'red', size: 0.95, lines: 1 });
     // ---- scales
     const KS = LAYOUT.scales;
     const landS = TURN_SCALES.at + TURN_SCALES.dur + RISE_AFTER;
@@ -295,9 +294,9 @@ const section: CinemaSection = {
         break;
       }
       case 'row': {
-        // the left page: the row folds flat one by one, revealing the reader's note behind; "you included" in red
+        // the left page: the row folds flat one by one, revealing the reader's note behind
         const k = u(shot.t0, shot.t1);
-        // …then, on "you included", a push toward the brother as he folds and the red ink writes beside him
+        // …then, on "you included", a push toward the brother as he folds
         const kYou = u(T.you - 0.3, shot.t1);
         // a low eye (≈25°): figures folded flat read as flat, the note in the near foreground reads too
         pos = over(L1, -0.6, -16, P ? 12 : 9.0, P ? 13 : 7.5).lerp(over(L1, 0.6, -16, P ? 11 : 8.2, P ? 11 : 5.8), k);
