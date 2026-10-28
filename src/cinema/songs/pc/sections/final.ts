@@ -21,7 +21,7 @@ import { gaugeShots, gaugeHud, gaugeLook, type ShotKit } from './hook-shots.ts';
  *   HAIR     "Prompt critical…" / "A hair between…"   the two flags a hair apart, 59 IN 10,000
  *   F-LINE   "For a reactor, the math tells you where that line is."  along the painted red line, back to the dial
  *   F-PULL   "But nobody knows the line for an AI mind."  back and across: both gauges, then the AI MIND twin,
- *                                                       creeping, no line, NO RED LINE · NOBODY KNOWS WHERE
+ *                                                       creeping, no line: NO RED LINE
  *
  * Shots, camera and HUD: hook-shots.ts (shared with the hook). Set and the gauges' timeline: hook-set.ts.
  * Words: copy.ts › FINAL, HOOK, PC_GAUGE. Edit map: EDIT.md › B.

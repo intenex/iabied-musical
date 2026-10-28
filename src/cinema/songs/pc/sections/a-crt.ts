@@ -4,12 +4,12 @@ import { SHARED, PC_V1 } from '../copy.ts';
 import type { V1Times } from './a-time.ts';
 
 /**
- * V1's CRT screens (builder A): everything the SPARK MONITOR shows in verse 1, drawn onto the room's CRT canvas
+ * V1's CRT screens (builder A): everything the SPARK DISPLAY shows in verse 1, drawn onto the room's CRT canvas
  * (1024 × 768) as a pure function of t and the verse's word times. Phosphor green for the fast sparks and text,
  * slow-spark blue for the 65 slow ones (pc-sparks CRT_INK); the room's CRT shader adds the raster and the glow.
  *
  *   screen    from → to                       what it shows
- *   chain     "Split" → "So"                  one atom splits; its sparks split more; STEP n · n MILLIONTHS OF A SECOND
+ *   chain     "Split" → "So"                  one atom splits; its sparks split more; n MILLIONTHS OF A SECOND
  *   ledger    "Out" → "They"                  10,000 sparks count up in a 100 × 100 grid; 65 turn blue on "sixty-five"
  *   burst     "They" → "Ten thousand"         fast ones fly at once; the slow ones hang for seconds, then fly (twice)
  *   rounds    "Ten thousand" → "Now"          THIS ROUND 10,000 → NEXT ROUND 10,000 / 10,006 (9,941 without the slow)
@@ -75,31 +75,11 @@ function text(c: CanvasRenderingContext2D, s: string, box: { x: number; y: numbe
   c.globalAlpha = 1;
 }
 
-function banner(c: CanvasRenderingContext2D, w: number, t: number) {
-  text(c, PC_V1.banner, { x: SAFE + 44, y: 44, w: w * 0.42, h: 32 }, { id: 'pc/v1/crt-banner', size: 24, alpha: 0.75 });
-  // the cursor blinks at the end of the banner line (a real character cell)
-  if (Math.floor(t * 2) % 2 === 0) {
-    c.fillStyle = CRT_INK.fast;
-    c.globalAlpha = 0.7;
-    c.fillRect(SAFE + 44 + w * 0.42 + 6, 48, 14, 22);
-    c.globalAlpha = 1;
-  }
-  c.strokeStyle = CRT_INK.fast;
-  c.globalAlpha = 0.35;
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(SAFE + 20, 84);
-  c.lineTo(w - SAFE - 20, 84);
-  c.stroke();
-  c.globalAlpha = 1;
-}
-
 /** draw the whole V1 screen at t */
 export function drawV1Crt(c: CanvasRenderingContext2D, w: number, h: number, t: number, V: V1Times, o: { portrait?: boolean; macroFrom?: number } = {}) {
   c.fillStyle = '#000';
   c.fillRect(0, 0, w, h);
   const scr = screenAt(t, V);
-  if (scr !== 'blink' || t < V.blink) banner(c, w, t);
   switch (scr) {
     case 'chain':
       return chainScreen(c, w, h, t, V);
@@ -151,28 +131,10 @@ function chainScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
     c.fill();
     c.globalAlpha = 1;
   } else drawChain(c, { x: cx, y: cy, r: R, gen, maxGen: CHAIN_MAX, seed: 3, dot: 4.5, persist: 5, layout: 'down', w: w * 0.86, h: treeH, yScale: ys });
-  // labels: the atom, its sparks, then the rule and the step counter
-  const atomA = seg(t, V.split - 0.3, V.split) * (1 - seg(t, V.every - 0.2, V.every + 0.1));
-  if (atomA > 0) {
-    c.strokeStyle = CRT_INK.fast;
-    c.globalAlpha = atomA * 0.7;
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(cx + 14, cy + 4);
-    c.lineTo(cx + 80, cy + 4);
-    c.stroke();
-    c.globalAlpha = 1;
-    text(c, PC_V1.chain.atom, { x: cx + 88, y: cy - 20, w: 360, h: 48 }, { id: 'pc/v1/crt-atom', size: 38, alpha: atomA });
-  }
-  const sparkA = seg(t, V.sparks - 0.1, V.sparks + 0.15) * (1 - seg(t, V.every - 0.2, V.every + 0.1));
-  // under the first two sparks (row 1 of the tree, wherever the stretch puts it)
-  if (sparkA > 0) text(c, PC_V1.chain.sparks, { x: cx - 120, y: cy + treeRowY(1, treeH, CHAIN_MAX) * ys + 26, w: 240, h: 48 }, { id: 'pc/v1/crt-sparks', size: 38, alpha: sparkA, align: 'center' });
-  const eachA = seg(t, V.every - 0.1, V.every + 0.2) * (1 - seg(t, V.millionth - 0.25, V.millionth));
-  if (eachA > 0) text(c, PC_V1.chain.each, { x: SAFE, y: h - 104, w: w - 2 * SAFE, h: 56 }, { id: 'pc/v1/crt-each', size: 40, alpha: eachA, align: 'center' });
+  // the time so far, from "millionth": n steps, n millionths of a second
   if (t >= V.millionth - 0.25) {
     const n = Math.max(1, Math.floor(gen));
     const a = seg(t, V.millionth - 0.25, V.millionth);
-    text(c, PC_V1.chain.step(n), { x: w - SAFE - 244, y: 44, w: 200, h: 32 }, { id: 'pc/v1/crt-step', size: 26, align: 'right', alpha: a });
     text(c, PC_V1.chain.elapsed(n), { x: SAFE, y: h - 104, w: w - 2 * SAFE, h: 56 }, { id: 'pc/v1/crt-elapsed', size: 40, alpha: a, align: 'center' });
   }
 }
@@ -367,7 +329,6 @@ function roundsScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numb
   if (!sixIn && !gone) {
     if (t >= V.steady - 0.15) {
       s1 = SHARED.sparks.steady.label;
-      s2 = PC_V1.rounds.holds;
       a = seg(t, V.steady - 0.15, V.steady + 0.1);
     }
   } else if (sixIn) {
@@ -387,7 +348,6 @@ function roundsScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numb
       s2 = SHARED.sparks.safe.note;
     } else {
       s1 = SHARED.sparks.safe.label;
-      s2 = t >= V.creeps - 0.1 ? PC_V1.rounds.creeps : '';
       a = seg(t, V.six - 0.1, V.six + 0.2);
     }
   } else {
@@ -415,6 +375,4 @@ function blinkScreen(c: CanvasRenderingContext2D, w: number, h: number, t: numbe
     [V.blinkEnd, CHAIN_MAX + 1.6],
   ]);
   drawChain(c, { x: w / 2, y: h * 0.5, r: h * 0.42, gen, maxGen: CHAIN_MAX, seed: 7, dot: 4, persist: 3 });
-  const a = seg(t, V.faster - 0.1, V.faster + 0.15) * (1 - seg(t, V.blink - 0.05, V.blink + 0.1));
-  if (a > 0) text(c, PC_V1.blink, { x: SAFE, y: h - 108, w: w - 2 * SAFE, h: 60 }, { id: 'pc/v1/crt-blink', size: 48, align: 'center', alpha: a, weight: 700 });
 }
