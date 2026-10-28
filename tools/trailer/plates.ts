@@ -1,5 +1,5 @@
 /**
- * Render many short lyric-free "plates" fast: each film is loaded once into a few pages, and every window
+ * Render many short lyric-free "plates" fast: each film is loaded once per lane, and every window
  * it needs is rendered from those pages (render/render.ts reloads a film for every call, which dominates
  * the cost of 2–5 s plates).
  *   npx tsx tools/trailer/plates.ts jobs.json [--base http://127.0.0.1:5240] [--pages 3] [--frame-timeout 120]
@@ -62,44 +62,58 @@ class Lane {
   }
 }
 
+// The lanes share one queue: a lane keeps rendering windows of the film it has loaded, and when that film has none
+// left it takes the film with the most frames still to do (loading a film is the expensive part).
 const groups = new Map<string, Job[]>();
 for (const j of jobs) {
   const k = `${j.video}|${j.w}x${j.h}|${j.q ?? ''}`;
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k)!.push(j);
 }
+for (const list of groups.values()) list.sort((a, b) => b.frames - a.frames);
+const left = (k: string) => groups.get(k)!.reduce((n, j) => n + j.frames, 0);
+const busy = new Map<string, number>();  // lanes on each film
+function next(current?: string): [string, Job] | undefined {
+  if (current && groups.get(current)!.length) return [current, groups.get(current)!.shift()!];
+  const open = [...groups.keys()].filter((k) => groups.get(k)!.length);
+  if (!open.length) return undefined;
+  // a film nobody has loaded yet first, the biggest first; else help the film with the most left
+  open.sort((a, b) => ((busy.get(a) ?? 0) - (busy.get(b) ?? 0)) || (left(b) - left(a)));
+  return [open[0], groups.get(open[0])!.shift()!];
+}
+
 let done = 0;
 const t0 = Date.now();
-for (const [k, list] of groups) {
-  const [video] = k.split('|');
-  const { w, h } = list[0];
-  const n = Math.min(pages, list.length);
-  // longest first, dealt round-robin, so the lanes finish together
-  list.sort((a, b) => b.frames - a.frames);
-  const queues: Job[][] = Array.from({ length: n }, () => []);
-  list.forEach((j, i) => queues[i % n].push(j));
-  await Promise.all(queues.map(async (q) => {
-    const lane = new Lane(video, w, h, list[0].q);
-    try {
-      for (const j of q) {
-        mkdirSync(dirname(j.out), { recursive: true });
-        const tmp = j.out.replace(/\.mp4$/, '.part.mp4');
-        const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-',
-          '-c:v', 'libx264', '-preset', 'medium', '-crf', '12', '-pix_fmt', 'yuv420p', '-x264-params', 'aq-mode=3', tmp],
-          { stdio: ['pipe', 'inherit', 'inherit'] });
-        const step = j.step ?? 1 / 30;
-        for (let f = 0; f < j.frames; f++) {
-          const jpg = await lane.frame(j.from + f * step);
-          if (!ff.stdin.write(jpg)) await new Promise((r) => ff.stdin.once('drain', r));
-        }
-        ff.stdin.end();
-        await new Promise((r) => ff.on('close', r));
-        renameSync(tmp, j.out);
-        done++;
-        console.log(`[${done}/${jobs.length}] ${video} ${w}x${h} ${j.from.toFixed(2)}+${j.frames}f  (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+await Promise.all(Array.from({ length: Math.min(pages, jobs.length) }, async () => {
+  let lane: Lane | undefined;
+  let key: string | undefined;
+  try {
+    for (let pick = next(); pick; pick = next(key)) {
+      const [k, j] = pick;
+      if (k !== key) {
+        await lane?.close();
+        if (key) busy.set(key, (busy.get(key) ?? 1) - 1);
+        lane = new Lane(j.video, j.w, j.h, j.q);
+        key = k;
+        busy.set(k, (busy.get(k) ?? 0) + 1);
       }
-    } finally {
-      await lane.close();
+      mkdirSync(dirname(j.out), { recursive: true });
+      const tmp = j.out.replace(/\.mp4$/, '.part.mp4');
+      const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-',
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', '12', '-pix_fmt', 'yuv420p', '-x264-params', 'aq-mode=3', tmp],
+        { stdio: ['pipe', 'inherit', 'inherit'] });
+      const step = j.step ?? 1 / 30;
+      for (let f = 0; f < j.frames; f++) {
+        const jpg = await lane!.frame(j.from + f * step);
+        if (!ff.stdin.write(jpg)) await new Promise((r) => ff.stdin.once('drain', r));
+      }
+      ff.stdin.end();
+      await new Promise((r) => ff.on('close', r));
+      renameSync(tmp, j.out);
+      done++;
+      console.log(`[${done}/${jobs.length}] ${j.video} ${j.w}x${j.h} ${j.from.toFixed(2)}+${j.frames}f  (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
     }
-  }));
-}
+  } finally {
+    await lane?.close();
+  }
+}));
