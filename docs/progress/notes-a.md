@@ -12,11 +12,11 @@ One file per song: `src/site/copy/songs/<id>.ts`, a default-exported `SongNote` 
 | song | written | checked | pass 1 | pass 2 |
 |---|---|---|---|---|
 | and-yet | yes | yes | | |
-| go-hard | | | | |
-| correct-nest | | | | |
-| hopes-and-copes | | | | |
-| point-a-stick | | | | |
-| could-a-superintelligence-do-that | | | | |
+| go-hard | yes | yes | | |
+| correct-nest | yes | yes | | |
+| hopes-and-copes | yes | yes | | |
+| point-a-stick | yes | yes | | |
+| could-a-superintelligence-do-that | yes | yes | | |
 | sixteen-hours | | | | |
 | sable-mini | | | | |
 
@@ -36,3 +36,8 @@ One file per song: `src/site/copy/songs/<id>.ts`, a default-exported `SongNote` 
 ## Log
 
 - And Yet: 5 rows, 12 notes; `open` says the timing is the book's hard call.
+- Go Hard: the 2026 sandbox breakout is after the book; its notes say so (`book`: "After the book: a 2026 incident") and state the conditions (safety restrictions off, some puzzles impossible); `open` gives both readings.
+- Correct Nest: the knowing/caring split, Chapter 1's steering, the crafted-care caveat in `open`.
+- Hopes and Copes: each hope with the book's answer; `open` says the chapter argues motive, not means.
+- Point a Stick: the conquest note names allies and smallpox (the book's endnote and the brief) so guns aren't the whole story; no donor named.
+- Could a Superintelligence Do That?: the skeptic's "years" corrected to the book's week; the AlphaFold Nobel by role.
