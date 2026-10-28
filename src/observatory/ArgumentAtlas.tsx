@@ -13,6 +13,13 @@ import './argument-inspector.css';
 import { INFERENCE_INCIDENT, type IncidentInferenceContext } from './incident-inference-model.ts';
 import type { ArgumentConnectionContext } from './argument-model.ts';
 import { ARGUMENT, ARGUMENT_DOUBT, CLAIM_SONG, guideHref } from './copy/backstage.ts';
+import { DOUBTS, songById } from '../content/catalog.ts';
+
+/** the song that answers an objection's everyday twin on The Argument (the catalog's doubts) */
+function twinSong(objectionId: string): string | undefined {
+  const doubt = DOUBTS.find(d => d.id === ARGUMENT_DOUBT[objectionId]);
+  return doubt?.answers[0] ? songById(doubt.answers[0])?.title : undefined;
+}
 
 /** One quiet line under the heading: the canonical version of this lives on the musical's The Argument. */
 function ArgumentPointer({ line }: { line: string }) {
@@ -191,7 +198,7 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate, direct = fal
       <SourceNotes item={objection} />
       <SourcePeek ids={objection.id === 'layered-control' ? ['ai-control'] : undefined} claimIds={objection.claimIds} title="Investigate the research" compact />
       {objection.claimIds.length > 0 && <div className="ob-atlas-dependencies"><span className="ob-kicker">Examine the relevant claims</span>{objection.claimIds.map((id) => <button className="ob-atlas-dependency" key={id} onClick={() => onNavigate('map', id)}>{claimById.get(id)?.title ?? id}<span aria-hidden="true"> ↗</span></button>)}</div>}
-      {ARGUMENT_DOUBT[objection.id] && <p className="bs-argument-twin"><a href={`${ARGUMENT.href}/${ARGUMENT_DOUBT[objection.id]}`}>{ARGUMENT.card}</a></p>}
+      {ARGUMENT_DOUBT[objection.id] && <p className="bs-argument-twin"><a href={`${ARGUMENT.href}/${ARGUMENT_DOUBT[objection.id]}`}>{twinSong(objection.id) ? ARGUMENT.cardSong(twinSong(objection.id)!) : ARGUMENT.card}</a></p>}
       <div className="ob-atlas-dialogue"><a className="ob-button" href={guideHref(`${objection.title} ${objection.steelman}`.slice(0, 300), objection.claimIds[0] ? CLAIM_SONG[objection.claimIds[0]] : undefined)}>Talk this doubt through with the guide</a></div>
   </>;
   return <article id={`ob-objection-${objection.id}`} tabIndex={-1} className={`ob-objection-card ob-panel${expanded ? ' is-expanded' : ''}`}>

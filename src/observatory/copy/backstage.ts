@@ -89,6 +89,7 @@ export const ARGUMENT = {
   doubtsLine: 'These are the harder objections, taken apart one at a time. The everyday doubts, each answered by a song, are on',
   page: 'The Argument',
   card: 'The everyday version, and the song that answers it',
+  cardSong: (title: string) => `The everyday version, answered by ${title}`,
 };
 
 /** Backstage's objections that have an everyday twin among The Argument's doubts (its ids: /#/argument/<id>). */
