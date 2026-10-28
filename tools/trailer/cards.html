@@ -160,7 +160,14 @@ const KINDS = {
   stage(spec, t) {
     const lightIn = spec.lightOn != null ? smooth(spec.lightOn, spec.lightOn + 0.12, t) : smooth(0, 0.6, t);
     const fadeOut = spec.out === 'cut' ? 1 : 1 - smooth(spec.dur - 0.4, spec.dur, t);
-    stage(spec, t, lightIn * fadeOut);
+    if (spec.transparent) {
+      // over footage: no stage, just a soft dark pool behind the words for legibility
+      X.clearRect(0, 0, W, H);
+      const a = smooth(0, 0.35, t) * fadeOut, cy = H * (spec.y ?? 0.5);
+      const g = X.createRadialGradient(W / 2, cy, 0, W / 2, cy, Math.max(W, H) * 0.45);
+      g.addColorStop(0, `rgba(0,0,0,${0.5 * a})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      X.fillStyle = g; X.fillRect(0, 0, W, H);
+    } else stage(spec, t, lightIn * fadeOut);
     const push = 1 + 0.035 * (t / spec.dur);
     X.save(); X.translate(W / 2, H / 2); X.scale(push, push); X.translate(-W / 2, -H / 2);
     const n = spec.lines.length, gap = spec.gap ?? 1.35;
@@ -274,6 +281,54 @@ const KINDS = {
     X.shadowColor = 'rgba(0,0,0,0.7)'; X.shadowBlur = 18 * U; X.fillStyle = rgba([250, 247, 240], 1);
     X.fillText(spec.title, x0 - 2 * U + (1 - k) * 14 * U, y0 + 48 * U);
     X.restore();
+  },
+  // the trailer's read-along captions: every sung and spoken word, lit as it's sung.
+  // spec.lines: [{t0, t1, kind: 'sung'|'spoken', words: [{text, t0, t1}]}] in the trailer's time
+  captions(spec, t) {
+    X.clearRect(0, 0, W, H);
+    const portrait = H > W;
+    const live = spec.lines.filter(l => t > l.t0 - 0.3 && t < l.t1 + 0.5);
+    if (!live.length) return;
+    const l = live[live.length - 1];
+    const a = smooth(l.t0 - 0.3, l.t0 - 0.05, t) * (1 - smooth(l.t1 + 0.15, l.t1 + 0.5, t));
+    const lift = (1 - smooth(l.t1 + 0.15, l.t1 + 0.5, t)) * 0 + smooth(l.t1 + 0.15, l.t1 + 0.5, t) * 8 * U;
+    const sung = l.kind !== 'spoken';
+    const size = (sung ? (portrait ? 52 : 46) : (portrait ? 46 : 40)) * U;
+    X.font = `${sung ? 'italic ' : ''}${sung ? 420 : 400} ${size}px 'Fraunces'`; X.letterSpacing = '0px';
+    X.textAlign = 'left'; X.textBaseline = 'alphabetic';
+    // lay the words out, wrapping into two balanced rows when wide
+    const maxW = W * (portrait ? 0.84 : 0.72), space = X.measureText(' ').width;
+    const ws = l.words.map(w => ({ ...w, w: X.measureText(w.text).width }));
+    const total = ws.reduce((s, w) => s + w.w, 0) + space * (ws.length - 1);
+    let rows = [ws];
+    if (total > maxW) {
+      let acc = 0, cut = 1;
+      for (let i = 0; i < ws.length; i++) { acc += ws[i].w + space; if (acc > total / 2) { cut = Math.max(1, i); break; } }
+      rows = [ws.slice(0, cut + 1), ws.slice(cut + 1)].filter(r => r.length);
+    }
+    const lh = size * 1.22, base = H * (portrait ? 0.80 : 0.885) - (rows.length - 1) * lh - lift;
+    // a soft scrim under the words
+    const sg = X.createLinearGradient(0, base - size * 2.2, 0, H);
+    sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, `rgba(0,0,0,${0.42 * a})`);
+    X.fillStyle = sg; X.fillRect(0, base - size * 2.2, W, H);
+    rows.forEach((row, ri) => {
+      const rw = row.reduce((s, w) => s + w.w, 0) + space * (row.length - 1);
+      let x = W / 2 - rw / 2; const y = base + ri * lh;
+      for (const w of row) {
+        const p = clamp((t - w.t0) / Math.max(0.08, w.t1 - w.t0));
+        // unsung ink
+        X.save(); X.globalAlpha = a * 0.42; X.shadowColor = 'rgba(0,0,0,0.6)'; X.shadowBlur = 14 * U;
+        X.fillStyle = rgba(BONE, 1); X.fillText(w.text, x, y); X.restore();
+        if (p > 0) {
+          // the lit part: a warm fill sweeping through the word, with bloom
+          X.save(); X.beginPath(); X.rect(x - 4 * U, y - size, (w.w + 8 * U) * p, size * 1.5); X.clip();
+          X.globalAlpha = a; X.shadowColor = sung ? 'rgba(255,214,150,0.85)' : 'rgba(207,224,255,0.7)'; X.shadowBlur = 22 * U;
+          X.fillStyle = rgba(sung ? [255, 250, 240] : [244, 246, 250], 1); X.fillText(w.text, x, y);
+          X.shadowBlur = 0; X.fillText(w.text, x, y); X.restore();
+        }
+        x += w.w + space;
+      }
+    });
   },
   // final lockup + call to action
   end(spec, t) {

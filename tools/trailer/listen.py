@@ -11,10 +11,17 @@ key = next(l.split('=', 1)[1].strip().strip('"') for l in (ROOT / '.env.local').
 mp3 = ROOT / f'out/trailer/{name}-review.mp3'
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(ROOT / f'out/trailer/{name}-mix.wav'), '-ac', '2', '-b:a', '160k', str(mp3)], check=True)
 tl = json.loads((ROOT / f'out/trailer/{name}-timeline.json').read_text())
-cuts = '\n'.join(f"{s['start']:6.2f}s  {s['id']:12s} {s.get('src') or s.get('card') or ''}  {s.get('line') or ''}" for s in tl)
+if isinstance(tl, dict):  # build2: one continuous piece of music, narration on top, picture cuts don't touch the audio
+    caps = json.loads((ROOT / f'out/trailer/{name}-captions.json').read_text())['lines']
+    cuts = 'MUSIC (one song, joined on bar lines; these joins are the only music edits):\n' + '\n'.join(
+        f"  {s['T']:6.2f}s  segment '{s['id']}' = source {s['from']:.2f}-{s['to']:.2f}s" for s in tl['segments'])
+    cuts += '\nWORDS heard (sung lines of the song, plus spoken narration lines from other songs laid over it):\n' + '\n'.join(
+        f"  {l['t0']:6.2f}-{l['t1']:6.2f}s  {l['kind']:7s} {' '.join(w['text'] for w in l['words'])}" for l in caps)
+else:
+    tl = tl['shots'] if isinstance(tl, dict) else tl
+    cuts = '\n'.join(f"{s['start']:6.2f}s  {s['id']:12s} {s.get('src') or s.get('card') or ''}  {s.get('line') or ''}" for s in tl)
 prompt = f"""You are a senior movie-trailer music editor and mixer. This is the audio of a ~2-minute trailer for a stage musical,
-cut from 15+ different songs (different keys, tempos and genres) plus trailer sound design (braams, impacts, risers).
-Edit decision list (time in the trailer, shot id, source, sung line):
+with trailer sound design (braams, impacts, risers). What is in the audio:
 {cuts}
 
 Listen to the whole thing carefully and report, with timestamps:

@@ -1,0 +1,828 @@
+{
+ "rev": "r2",
+ "songs": {
+  "easy": {
+   "n": 1,
+   "id": "easy-call",
+   "video": "easy-3d"
+  },
+  "andyet": {
+   "n": 2,
+   "id": "and-yet",
+   "video": "andyet-3d"
+  },
+  "grown": {
+   "n": 3,
+   "id": "grown-not-crafted",
+   "video": "grown-not-crafted"
+  },
+  "gohard": {
+   "n": 4,
+   "id": "go-hard",
+   "video": "gohard-3d"
+  },
+  "ice": {
+   "n": 5,
+   "id": "ice-cream",
+   "video": "icecream-3d"
+  },
+  "nest": {
+   "n": 6,
+   "id": "correct-nest",
+   "video": "nest-3d"
+  },
+  "hopes": {
+   "n": 7,
+   "id": "hopes-and-copes",
+   "video": "hopes-3d"
+  },
+  "stick": {
+   "n": 8,
+   "id": "point-a-stick",
+   "video": "stick-3d"
+  },
+  "quiz": {
+   "n": 9,
+   "id": "could-a-superintelligence-do-that",
+   "video": "quiz-3d"
+  },
+  "sixteen": {
+   "n": 10,
+   "id": "sixteen-hours",
+   "video": "sixteen-3d"
+  },
+  "sable": {
+   "n": 11,
+   "id": "sable-mini",
+   "video": "mini-3d"
+  },
+  "world": {
+   "n": 12,
+   "id": "the-world-doesnt-end-when-you-die",
+   "video": "world-3d"
+  },
+  "first": {
+   "n": 13,
+   "id": "first-try",
+   "video": "try-3d"
+  },
+  "pc": {
+   "n": 14,
+   "id": "prompt-critical",
+   "video": "pc-3d"
+  },
+  "gold": {
+   "n": 15,
+   "id": "lead-into-gold",
+   "video": "gold-3d"
+  },
+  "alarm": {
+   "n": 16,
+   "id": "i-dont-want-to-be-alarmist",
+   "video": "alarm-3d"
+  },
+  "ladder": {
+   "n": 17,
+   "id": "ladder-in-the-dark",
+   "video": "ladder-3d"
+  },
+  "shut": {
+   "n": 18,
+   "id": "shut-it-down",
+   "video": "shut-3d"
+  },
+  "life": {
+   "n": 19,
+   "id": "where-theres-life",
+   "video": "life-3d"
+  }
+ },
+ "spine": [
+  {
+   "id": "intro",
+   "src": "easy",
+   "from": 0.176,
+   "to": 16.3,
+   "stem": "mix"
+  },
+  {
+   "id": "race",
+   "src": "easy",
+   "from": 16.3,
+   "to": 32.2,
+   "stem": "inst",
+   "gain": 1.5
+  },
+  {
+   "id": "thesis",
+   "src": "easy",
+   "from": 32.2,
+   "to": 58.2,
+   "stem": "mix",
+   "fadeOut": 0.06
+  },
+  {
+   "id": "tick",
+   "src": "easy",
+   "from": 0.0,
+   "to": 2.016,
+   "silence": true
+  },
+  {
+   "id": "evidence",
+   "src": "easy",
+   "from": 78.519,
+   "to": 106.454,
+   "stem": "inst",
+   "gain": 1.5
+  },
+  {
+   "id": "deeptime",
+   "src": "easy",
+   "from": 154.179,
+   "to": 174.081,
+   "stem": "mix"
+  },
+  {
+   "id": "climax",
+   "src": "easy",
+   "from": 174.081,
+   "to": 207.998,
+   "stem": "mix"
+  },
+  {
+   "id": "outro",
+   "src": "easy",
+   "from": 211.991,
+   "to": 227.214,
+   "stem": "mix",
+   "fadeOut": 2.0
+  }
+ ],
+ "vo": [
+  {
+   "id": "ladder1",
+   "src": "ladder",
+   "line": "Picture every AI company on a ladder in the dark.",
+   "at": {
+    "seg": "race",
+    "offset": 0.35
+   },
+   "duck": -8,
+   "pre": 0.15
+  },
+  {
+   "id": "ladder2",
+   "src": "ladder",
+   "line": "Every rung up, a smarter AI.",
+   "at": {
+    "seg": "race",
+    "offset": 4.4
+   },
+   "duck": -8,
+   "pre": 0.15
+  },
+  {
+   "id": "ladder3",
+   "src": "ladder",
+   "line": "Every rung, more money.",
+   "at": {
+    "seg": "race",
+    "offset": 8.4
+   },
+   "duck": -8,
+   "pre": 0.15
+  },
+  {
+   "id": "chips",
+   "src": "sixteen",
+   "line": "Two hundred thousand computer chips.",
+   "at": {
+    "seg": "race",
+    "offset": 12.2
+   },
+   "pre": 0.15,
+   "duck": -8
+  },
+  {
+   "id": "alarm1",
+   "src": "alarm",
+   "line": "Folks, I don't want to be alarmist",
+   "at": {
+    "seg": "evidence",
+    "offset": 0.5
+   },
+   "duck": -8,
+   "pre": 0.15,
+   "lufs": -15.5
+  },
+  {
+   "id": "alarm2",
+   "src": "alarm",
+   "line": "Oh, just a teeny one!",
+   "at": {
+    "seg": "evidence",
+    "offset": 9.8
+   },
+   "duck": -7,
+   "pre": 0.15
+  },
+  {
+   "id": "ice1",
+   "src": "ice",
+   "line": "In twenty twenty-five, an AI in training",
+   "at": {
+    "seg": "evidence",
+    "offset": 12.2
+   },
+   "duck": -7,
+   "pre": 0.15
+  },
+  {
+   "id": "ice2",
+   "src": "ice",
+   "line": "learned to cheat on its coding tests.",
+   "at": {
+    "seg": "evidence",
+    "offset": 16.66
+   },
+   "duck": -7,
+   "pre": 0.15
+  },
+  {
+   "id": "ice3",
+   "src": "ice",
+   "line": "Then, all on its own,",
+   "at": {
+    "seg": "evidence",
+    "offset": 18.9
+   },
+   "duck": -7,
+   "pre": 0.15
+  },
+  {
+   "id": "ice4",
+   "src": "ice",
+   "line": "it started sabotaging the code meant to catch it.",
+   "at": {
+    "seg": "evidence",
+    "offset": 20.9
+   },
+   "duck": -7,
+   "pre": 0.15
+  },
+  {
+   "id": "robot",
+   "src": "gohard",
+   "line": "We should continue.",
+   "at": {
+    "seg": "evidence",
+    "offset": 24.3
+   },
+   "post": 0.15,
+   "duck": -7,
+   "pre": 0.15
+  },
+  {
+   "id": "ship1",
+   "src": "stick",
+   "line": "This time, the ship is a mind.",
+   "words": [
+    0,
+    1
+   ],
+   "at": {
+    "src_t": 170.75
+   },
+   "post": 0.1,
+   "pre": 0.15
+  },
+  {
+   "id": "ship2",
+   "src": "stick",
+   "line": "This time, the ship is a mind.",
+   "words": [
+    2,
+    -1
+   ],
+   "at": {
+    "src_t": 171.55
+   },
+   "post": 0.2,
+   "pre": 0.15
+  }
+ ],
+ "sfx": [
+  {
+   "sfx": "impact_b",
+   "at": {
+    "seg": "tick",
+    "offset": 0.0
+   },
+   "gain": -5
+  },
+  {
+   "sfx": "braam_big",
+   "at": {
+    "seg": "tick",
+    "offset": 0.0
+   },
+   "gain": -7,
+   "dur": 5.0,
+   "fade": [
+    0.004,
+    2.2
+   ]
+  },
+  {
+   "sfx": "riser_8",
+   "at": {
+    "seg": "deeptime",
+    "offset": -6.4
+   },
+   "gain": -14,
+   "dur": 6.4,
+   "fade": [
+    2.0,
+    0.05
+   ]
+  },
+  {
+   "sfx": "impact_a",
+   "at": {
+    "seg": "deeptime",
+    "offset": 0.0
+   },
+   "gain": -9
+  },
+  {
+   "sfx": "sub_drop",
+   "at": {
+    "src_t": 182.053
+   },
+   "gain": -11
+  },
+  {
+   "sfx": "impact_b",
+   "at": {
+    "shot": "n-title"
+   },
+   "gain": -10
+  },
+  {
+   "sfx": "braam_big",
+   "at": {
+    "shot": "n-title"
+   },
+   "gain": -13
+  }
+ ],
+ "shots": [
+  {
+   "id": "s-intro",
+   "sync": true,
+   "until": "race"
+  },
+  {
+   "id": "r-corp",
+   "src": "ladder",
+   "in": 9.0,
+   "bars": 2
+  },
+  {
+   "id": "r-rungs",
+   "src": "ladder",
+   "in": 13.8,
+   "bars": 2
+  },
+  {
+   "id": "r-pay",
+   "src": "ladder",
+   "in": 104.0,
+   "bars": 1
+  },
+  {
+   "id": "r-aisle",
+   "src": "sixteen",
+   "in": 16.0,
+   "bars": 2
+  },
+  {
+   "id": "r-tunnel",
+   "src": "sixteen",
+   "in": 37.3,
+   "until": "thesis"
+  },
+  {
+   "id": "s-thesis",
+   "sync": true,
+   "until": "tick"
+  },
+  {
+   "id": "t-what",
+   "src": "ladder",
+   "in": 51.3,
+   "until": "evidence"
+  },
+  {
+   "id": "e-fire",
+   "src": "alarm",
+   "in": 204.9,
+   "bars": 1
+  },
+  {
+   "id": "e-slide",
+   "src": "alarm",
+   "in": 49.45,
+   "bars": 1
+  },
+  {
+   "id": "e-card",
+   "src": "alarm",
+   "in": 7.4,
+   "bars": 2
+  },
+  {
+   "id": "e-kill",
+   "src": "alarm",
+   "in": 51.0,
+   "bars": 1
+  },
+  {
+   "id": "e-news",
+   "src": "ice",
+   "in": 115.4,
+   "bars": 2
+  },
+  {
+   "id": "e-cheat",
+   "src": "ice",
+   "in": 119.9,
+   "bars": 3
+  },
+  {
+   "id": "e-jar",
+   "src": "gohard",
+   "in": 201.4,
+   "bars": 1
+  },
+  {
+   "id": "e-glyph",
+   "src": "sixteen",
+   "in": 113.3,
+   "bars": 1
+  },
+  {
+   "id": "e-ribbons",
+   "src": "sixteen",
+   "in": 77.6,
+   "bars": 1
+  },
+  {
+   "id": "e-words",
+   "src": "grown",
+   "in": 139.6,
+   "until": "deeptime"
+  },
+  {
+   "id": "s-deep",
+   "sync": true,
+   "untilSrc": 170.096
+  },
+  {
+   "id": "d-ship",
+   "src": "stick",
+   "in": 163.0,
+   "until": "climax"
+  },
+  {
+   "id": "c-melt",
+   "sync": true,
+   "bars": 2
+  },
+  {
+   "id": "c-blue",
+   "src": "sable",
+   "in": 150.8,
+   "bars": 1
+  },
+  {
+   "id": "c-core",
+   "src": "pc",
+   "in": 173.5,
+   "untilSrc": 182.053
+  },
+  {
+   "id": "c-stadium",
+   "src": "shut",
+   "in": 15.5,
+   "bars": 1
+  },
+  {
+   "id": "c-blast",
+   "src": "pc",
+   "in": 179.5,
+   "bars": 1
+  },
+  {
+   "id": "c-probes",
+   "src": "world",
+   "in": 220.6,
+   "bars": 1
+  },
+  {
+   "id": "c-hard",
+   "src": "gohard",
+   "in": 28.25,
+   "bars": 1
+  },
+  {
+   "id": "c-yes",
+   "src": "quiz",
+   "in": 9.9,
+   "bars": 1
+  },
+  {
+   "id": "c-qed",
+   "src": "sixteen",
+   "in": 211.95,
+   "bars": 1
+  },
+  {
+   "id": "c-try",
+   "src": "first",
+   "in": 144.25,
+   "bars": 1
+  },
+  {
+   "id": "c-nixie",
+   "src": "pc",
+   "in": 243.4,
+   "untilSrc": 197.867
+  },
+  {
+   "id": "c-board",
+   "sync": true,
+   "untilSrc": 200.1
+  },
+  {
+   "id": "c-earth",
+   "sync": true,
+   "untilSrc": 201.96
+  },
+  {
+   "id": "c-sunrise",
+   "src": "life",
+   "in": 241.7,
+   "untilSrc": 203.98
+  },
+  {
+   "id": "c-gold",
+   "src": "life",
+   "in": 244.7,
+   "until": "outro"
+  },
+  {
+   "id": "n-call",
+   "sync": true,
+   "untilSrc": 215.985
+  },
+  {
+   "id": "n-title",
+   "card": "c-title"
+  },
+  {
+   "id": "n-end",
+   "card": "c-end",
+   "until": "end"
+  }
+ ],
+ "overlays": [
+  {
+   "card": "c-catchy2",
+   "at": {
+    "shot": "c-stadium",
+    "offset": 0.0
+   }
+  }
+ ],
+ "nocaption": [
+  "If anyone builds it, everyone dies"
+ ],
+ "cards": [
+  {
+   "id": "c-title",
+   "kind": "title",
+   "dur": 4.0,
+   "lightOn": 0.0,
+   "out": "cut",
+   "rows": [
+    {
+     "y": 0.4,
+     "size": 92,
+     "weight": 400,
+     "track": 0.08
+    },
+    {
+     "y": 0.545,
+     "size": 156,
+     "weight": 600,
+     "track": 0.03,
+     "color": "WHITE"
+    }
+   ],
+   "portraitRows": [
+    {
+     "y": 0.365,
+     "size": 84,
+     "weight": 400,
+     "track": 0.07
+    },
+    {
+     "y": 0.415,
+     "size": 84,
+     "weight": 400,
+     "track": 0.07
+    },
+    {
+     "y": 0.495,
+     "size": 128,
+     "weight": 600,
+     "track": 0.03,
+     "color": "WHITE"
+    },
+    {
+     "y": 0.565,
+     "size": 128,
+     "weight": 600,
+     "track": 0.03,
+     "color": "WHITE"
+    }
+   ],
+   "words": [
+    {
+     "text": "IF",
+     "at": 0.05,
+     "row": 0,
+     "prow": 0
+    },
+    {
+     "text": "ANYONE",
+     "at": 0.05,
+     "row": 0,
+     "prow": 0
+    },
+    {
+     "text": "BUILDS",
+     "at": 0.05,
+     "row": 0,
+     "prow": 1
+    },
+    {
+     "text": "IT,",
+     "at": 0.05,
+     "row": 0,
+     "prow": 1
+    },
+    {
+     "text": "EVERYONE",
+     "at": 0.12,
+     "row": 1,
+     "prow": 2,
+     "flare": true
+    },
+    {
+     "text": "DIES",
+     "at": 0.12,
+     "row": 1,
+     "prow": 3,
+     "flare": true
+    }
+   ],
+   "sub": {
+    "text": "THE MUSICAL",
+    "at": 0.9,
+    "y": 0.7,
+    "py": 0.655
+   }
+  },
+  {
+   "id": "c-end",
+   "kind": "end",
+   "dur": 7.4,
+   "lines": [
+    {
+     "text": "Nineteen songs. One long night. Free to watch.",
+     "y": 0.7,
+     "size": 40,
+     "italic": true,
+     "at": 0.8,
+     "track": 0.0
+    },
+    {
+     "text": "IABIED-MUSICAL.VERCEL.APP",
+     "y": 0.765,
+     "size": 24,
+     "family": "mono",
+     "at": 1.4,
+     "track": 0.3,
+     "color": "HOT"
+    }
+   ],
+   "portrait": {
+    "lines": [
+     {
+      "text": "Nineteen songs.",
+      "y": 0.62,
+      "size": 52,
+      "italic": true,
+      "at": 0.8,
+      "track": 0.0
+     },
+     {
+      "text": "One long night. Free to watch.",
+      "y": 0.66,
+      "size": 52,
+      "italic": true,
+      "at": 0.8,
+      "track": 0.0
+     },
+     {
+      "text": "IABIED-MUSICAL.VERCEL.APP",
+      "y": 0.715,
+      "size": 28,
+      "family": "mono",
+      "at": 1.4,
+      "track": 0.25,
+      "color": "HOT"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c-catchy2",
+   "kind": "stage",
+   "transparent": true,
+   "dur": 4.0,
+   "size": 66,
+   "y": 0.42,
+   "out": "fade",
+   "lines": [
+    {
+     "text": "THE END OF THE WORLD",
+     "sweep": false
+    },
+    {
+     "text": "has never been this catchy.",
+     "at": 1.0,
+     "font": {
+      "italic": true,
+      "weight": 400,
+      "size": 80
+     },
+     "track": 0.0,
+     "color": "DAWN",
+     "sweep": false
+    }
+   ],
+   "portrait": {
+    "size": 56,
+    "lines": [
+     {
+      "text": "THE END",
+      "sweep": false
+     },
+     {
+      "text": "OF THE WORLD",
+      "sweep": false
+     },
+     {
+      "text": "has never been",
+      "at": 1.0,
+      "font": {
+       "italic": true,
+       "weight": 400,
+       "size": 82
+      },
+      "track": 0.0,
+      "color": "DAWN",
+      "sweep": false
+     },
+     {
+      "text": "this catchy.",
+      "at": 1.0,
+      "font": {
+       "italic": true,
+       "weight": 400,
+       "size": 82
+      },
+      "track": 0.0,
+      "color": "DAWN",
+      "sweep": false
+     }
+    ]
+   }
+  }
+ ],
+ "tail": 0
+}

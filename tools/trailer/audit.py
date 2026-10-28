@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 name = sys.argv[1] if len(sys.argv) > 1 else 'trailer'
 y, sr = sf.read(ROOT / f'out/trailer/{name}-mix.wav', dtype='float32')
 tl = json.loads((ROOT / f'out/trailer/{name}-timeline.json').read_text())
+tl = tl['shots'] if isinstance(tl, dict) else tl  # build2 writes {segments, shots}
 mono = y.mean(1)
 hop = int(sr * 0.05)
 rms = librosa.feature.rms(y=mono, frame_length=int(sr * 0.4), hop_length=hop)[0]

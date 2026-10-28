@@ -38,3 +38,69 @@ This replaces an earlier silent homepage preview (`public/landing/musical-*`, `s
   - The audio checks are `audit.py` and `listen.py`.
 - A 30 s and a 15 s cut for social. Make them from the same edit file: a new `edit-30.json` reusing the shots.
 - The hero loop is `loop.json`.
+
+
+## Round 2 (2026-10-28, the user's notes on r1): RESUME HERE
+
+The user loved the homepage and asked for six things, in this order:
+
+1. **The trailer is too choppy and the music jumps.** Make it cohesive, tell one story, and render new content as needed.
+2. **The hero loop** should be more stunning, less repetitive and more cohesive.
+3. **Upscale the background videos to each visitor's bandwidth and screen.**
+4. **Load:** would the site survive huge traffic, and how do we make it?
+5. **Japanese and Simplified Chinese lyrics**, swappable and extensible to any language.
+6. **The rest of the site** rebuilt to the homepage's level: "review everything with a very critical eye … you can basically redo literally everything".
+
+Pause at about 98% of each 5-hour window and resume at the reset.
+
+### Done so far
+
+- `src/cinema/song.ts`: `?lyrics=0` on the studio page renders a clean plate with no read-along lyrics. It's frame-exact with the release, minus the lyric.
+  - Render speed is about 11 fps at 1080p with `spp=3`, so a whole film takes about 11 minutes.
+  - This unlocks lyric-free footage, 4K hero loops, and live lyrics in other languages.
+- **Trailer r2 design (`tools/trailer/edit2.json`, built by `build2.py`):**
+  - The music is one continuous spine from the title song No. 01, joined only on bar lines. Narration comes from other songs' vocal stems (spoken lines only, so no key clashes), and the spine ducks under it.
+  - The picture is laid shot by shot on the spine's bar grid, from lyric-free plates.
+  - Captions are the trailer's own word-timed karaoke, drawn by the `captions` kind in cards.html.
+  - Story (2:37):
+    - cold open (the No. 01 intro)
+    - race (v1 instrumental under the No. 17 ladder narration and No. 10's "Two hundred thousand computer chips")
+    - thesis (pre1 and ch1 sung, cut on "…I can tell you all" before the title line)
+    - a silent bar
+    - evidence (v2 and pre2 instrumental under No. 16's crooner, No. 05's real 2025 sabotage story and No. 04's "We should continue")
+    - deep time (the bridge choir, then "Humanity was on the brink…", then No. 08's "This time, the ship is a mind")
+    - climax (the whispers, then ch3, the title board and "But nobody's built it yet / We can still decide")
+    - outro (the stop, "And I thought you should know", the title card, then the end card under "Where there's life… there's hope")
+  - The mix is checked with `audit.py` and with `listen.py`, which now describes the music spine and narration to the reviewer instead of the shot list.
+- **Hero v2**: `tools/trailer/hero.py` + `hero.json`.
+  - 15 lyric-free shots telling one story, from the theatre's marquee lights to the gold "IF" at dawn.
+  - True slow motion: speed < 1 renders extra frames.
+  - Rendered at 3840x2160 (1440x2560 for tall screens), joined by 0.7 s dissolves into a seamless loop, packaged as video-only HLS (2160/1440/1080/720/480).
+- **Tiles**: `previews.py` now renders lyric-free plates and writes a 1280x720 cut and a 640x360 `-sm` cut.
+- **Homepage code (uncommitted until the r2 media exist):**
+  - `media.ts` gains `hero`, `preview(id, large)`, `lowBandwidth()` and `bandwidthGuess()`.
+  - `Home.tsx`'s `HeroLoop` plays HLS: natively on Safari, through hls.js elsewhere (capLevelToPlayerSize, an ABR estimate seeded from navigator.connection, a 120 s back buffer for a seamless loop), with the r1 MP4 loop as fallback.
+  - Tiles pick the large cut by tile pixel width × DPR.
+  - TODO before shipping:
+    - Add an `error` handler on the hero video for Safari's native HLS so it falls back to the MP4.
+    - Set `TRAILER_REV = 'r2'`.
+
+### Next steps
+
+1. Review the r2 landscape draft (`out/trailer/t2-1920x1080-draft.mp4`). Fix the picture and mix, render the masters (`build2.py --name trailer2`), make phone cuts and send them to the user.
+2. Run `hero.py` (4K plates, about 15–20 min), then `previews.py`. Package the trailer HLS into `out/trailer/site/r2/` (`render/hls.sh`, the fallbacks and posters as in `package.sh`).
+3. Load-proofing:
+   - Move the heavy media off Vercel: `public/films` (1.4 GB fallbacks), `public/audio` (140 MB) and `public/landing` (44 MB, unused) go to Cloudflare (R2 or a second Pages project), or are dropped.
+   - Rate-limit `/api/talk`, which has no limit at all; `/api/observatory` only has per-instance caps. Use the Vercel WAF or an in-code budget.
+   - Check cache headers.
+4. Multilingual lyrics:
+   - `drawLyrics` (src/cinema/kit/lyrics.ts) needs only `cin.hud`/`cin.glow` 2D contexts, `W`/`H`/`portrait` and `clock.lines`, so the site can draw lyrics live over lyric-free films.
+   - Plan:
+     - Export each film's per-line LyricLook with a probe run (`?looks=1`).
+     - Add `lyrics/<lang>/<song>.json` (line index → translated text, with phrase spaces for the karaoke sweep).
+     - Add CJK fallback fonts to the lyric font stacks. Ask the user before downloading fonts; Google Fonts at runtime needs no download.
+     - Render all 38 films lyric-free (about 7 h).
+     - Host them in a second Cloudflare Pages project: the films site is near its 20k-file cap.
+     - Add a language switch to the player.
+5. Rebuild the rest of the site (Show, Theater, Doubt, Map, Act, Explore/Research).
+   - Codex is still pushing explore/observatory work to main: tell the user, and coordinate before touching its files.

@@ -1,0 +1,22 @@
+{
+ "rev": "r2",
+ "xfade": 0.7,
+ "sizes": {"landscape": [3840, 2160], "portrait": [1440, 2560]},
+ "shots": [
+  {"id": "marquee",   "src": "quiz",    "in": 160.1, "dur": 4.2, "speed": 0.7},
+  {"id": "spark",     "src": "easy",    "in": 0.3,   "dur": 3.6, "speed": 0.8},
+  {"id": "history",   "src": "andyet",  "in": 116.7, "dur": 4.6, "speed": 0.85},
+  {"id": "tunnel",    "src": "sixteen", "in": 37.2,  "dur": 4.6, "speed": 0.9},
+  {"id": "pawns",     "src": "gohard",  "in": 42.7,  "dur": 3.4, "speed": 0.75},
+  {"id": "ribbons",   "src": "sixteen", "in": 77.6,  "dur": 4.4, "speed": 0.85},
+  {"id": "neurons",   "src": "grown",   "in": 49.1,  "dur": 4.4, "speed": 0.85},
+  {"id": "tower",     "src": "easy",    "in": 166.4, "dur": 4.8, "speed": 0.85},
+  {"id": "blue",      "src": "sable",   "in": 150.9, "dur": 3.2, "speed": 0.8},
+  {"id": "lightsout", "src": "easy",    "in": 62.6,  "dur": 4.0, "speed": 0.8},
+  {"id": "core",      "src": "pc",      "in": 179.5, "dur": 4.6, "speed": 0.85},
+  {"id": "probes",    "src": "world",   "in": 220.6, "dur": 4.6, "speed": 0.85},
+  {"id": "nest",      "src": "nest",    "in": 49.8,  "dur": 5.2, "speed": 0.9},
+  {"id": "sunrise",   "src": "life",    "in": 241.7, "dur": 3.6, "speed": 0.8},
+  {"id": "gold",      "src": "life",    "in": 244.8, "dur": 4.4, "speed": 0.85}
+ ]
+}

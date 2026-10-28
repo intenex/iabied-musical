@@ -20,8 +20,11 @@ const arg = (k: string) => { const i = process.argv.indexOf(k); return i > 0 ? p
 const aspects: Aspect[] = (arg('--aspect') ?? 'both') === 'both' ? ['landscape', 'portrait'] : [arg('--aspect') as Aspect];
 const only = arg('--only')?.split(',');
 const stills = arg('--still')?.split(',').map(s => { const [id, t] = s.split(':'); return { id, t: Number(t) }; });
+// --spec file.json --out file.mov: render one card spec (e.g. a whole caption track) as QuickTime RLE with alpha
+const specFile = arg('--spec'), specOut = arg('--out');
+const editFile = arg('--edit') ?? 'tools/trailer/edit.json';
 
-const edit = JSON.parse(readFileSync(resolve(ROOT, 'tools/trailer/edit.json'), 'utf8'));
+const edit = JSON.parse(readFileSync(resolve(ROOT, editFile), 'utf8'));
 const cards: any[] = edit.cards.filter((c: any) => !only || only.includes(c.id));
 
 const browser = await launch();
@@ -33,7 +36,25 @@ await page.evaluate(() => (window as any).ready);
 const frame = async (spec: any, t: number) =>
   Buffer.from((await page.evaluate(([s, tt]) => (window as any).frame(s, tt), [spec, t] as const)).split(',')[1], 'base64');
 
-if (stills) {
+if (specFile && specOut) {
+  const spec0 = JSON.parse(readFileSync(resolve(specFile), 'utf8'));
+  for (const a of aspects) {
+    const [w, h] = SIZES[a];
+    const spec = { ...spec0, ...(spec0[a] || {}), w, h };
+    const n = Math.round(spec.dur * FPS);
+    const out = specOut.replace('{aspect}', a);
+    const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
+      '-c:v', 'qtrle', '-pix_fmt', 'argb', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const t0 = Date.now();
+    for (let i = 0; i < n; i++) {
+      const png = await frame(spec, i / FPS);
+      if (!ff.stdin.write(png)) await new Promise(r => ff.stdin.once('drain', r));
+    }
+    ff.stdin.end();
+    await new Promise(r => ff.on('close', r));
+    console.log(`${out}: ${n} frames in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  }
+} else if (stills) {
   mkdirSync(resolve(ROOT, 'out/trailer/stills'), { recursive: true });
   for (const { id, t } of stills) for (const a of aspects) {
     const c = edit.cards.find((x: any) => x.id === id);

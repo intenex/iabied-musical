@@ -5,6 +5,10 @@ import { loadClock } from '../motion/video.ts';
 import type { Cinema, SubFrame } from './cinema.ts';
 import { flushText } from './kit/text3d.ts';
 import { drawLyrics, type LyricLook } from './kit/lyrics.ts';
+
+/** `?lyrics=0` on the studio page renders a clean plate with no read-along lyrics (trailer, hero loops,
+ * and the base for lyrics drawn live in another language). */
+const LYRICS_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lyrics') === '0';
 import type { TimedLine } from '../score/timemap.ts';
 
 /**
@@ -155,7 +159,7 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
       () => {
         clock.at(t);
         if (m && !m.error && m.sec.hud) m.sec.hud(m.ctx, t);
-        if (def.lyrics !== false) {
+        if (def.lyrics !== false && !LYRICS_OFF) {
           // each line wears the look of the section that owns it, so a pickup
           // pre-rolling under the previous shot is already styled for its own
           const lookOf = (sid: string) => {
