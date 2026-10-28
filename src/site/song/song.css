@@ -229,6 +229,7 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
   background: var(--k-amber); box-shadow: 0 0 10px 1px rgba(255, 179, 92, 0.8); }
 .lb.is-live .lb-row.is-now.v-backing::before { left: calc(1.6em - 17px); }
 /* footnotes: amber words, a numbered marker, the note opening beneath its line */
+.lb-tail { white-space: nowrap; }
 .lb-mark { text-decoration: underline; text-decoration-color: rgba(255, 179, 92, 0.62); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .lb-fn { display: inline-block; margin: 0 0 0 .14em; padding: .2em .32em; vertical-align: .62em; border-radius: 5px; font: 600 11px/1 var(--k-sans);
   color: var(--k-amber); transition: background .2s, color .2s; }

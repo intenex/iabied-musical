@@ -11,8 +11,8 @@ const note: SongNote = {
   analogy: [
     { inSong: 'A mother handed a printout of her baby’s DNA: three billion letters', inAI: 'The AI’s numbers, its “weights”: every one of them in plain view', at: 79.76 },
     { inSong: 'A hundred years of reading won’t tell her if her child grows up kind', inAI: 'Studying the numbers won’t tell you if the AI is friendly: you have to run it and see', at: 86.86 },
-    { inSong: 'Knowing how babies are made', inAI: 'Knowing the training recipe: the one part people do understand', at: 63.2 },
-    { inSong: 'An actor who plays every drunk in the bar still drives home sober', inAI: 'An AI trained to sound friendly isn’t made friendly by that alone', at: 166 },
+    { inSong: 'Knowing how babies are made', inAI: 'Knowing the training recipe: the one part people do understand', at: 64.5 },
+    { inSong: 'An actor who plays every drunk in the bar still drives home sober', inAI: 'An AI trained to sound friendly isn’t made friendly by that alone', at: 167.5 },
     { inSong: 'A sailboat and a plane can reach the same shore', inAI: 'An AI and a brain can both write sentences, built in completely different ways', at: 160.78 },
   ],
   notes: [

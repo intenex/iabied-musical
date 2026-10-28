@@ -171,21 +171,22 @@ function Tokens({ words, lit, sep = ' ', notes = [], open, setOpen }: { words: W
     const n = notes.find((x) => x.first === k);
     if (n && setOpen) {
       const inner: ReactNode[] = [];
-      for (let j = n.first; j <= n.last; j++) {
+      for (let j = n.first; j < n.last; j++) {
         inner.push(word(j));
-        if (j < n.last) inner.push(sep);
+        inner.push(sep);
       }
       out.push(
         <span key={`m${k}`} className="lb-mark">
           {inner}
-          <button
+          {/* the marker stays with the last word: a line never wraps between them */}
+          <span className="lb-tail">{word(n.last)}<button
             type="button"
             className="lb-fn"
             data-fn={n.n}
             aria-expanded={open === n.n}
             aria-label={`${T.note(n.n)}: ${n.note.words}`}
             onClick={(e) => { e.stopPropagation(); setOpen(open === n.n ? null : n.n); }}
-          >{n.n}</button>
+          >{n.n}</button></span>
         </span>,
       );
       k = n.last + 1;

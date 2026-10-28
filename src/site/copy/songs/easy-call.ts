@@ -11,9 +11,9 @@ const note: SongNote = {
   analogy: [
     { inSong: 'An ice cube in hot water: nobody can track a single molecule, but everyone knows it melts', inAI: 'Nobody can predict the path AI will take; the book says the ending is predictable', at: 16.5 },
     { inSong: 'Every road runs downhill', inAI: 'Many labs, many methods, one destination', at: 38.6 },
-    { inSong: 'Wilbur Wright, 1901: “Man won’t fly for a thousand years.” They flew in 1903.', inAI: 'Even experts can’t call when AI will leap ahead. In 2015 most thought ChatGPT-style conversation was 30 to 50 years away.', at: 78.5 },
+    { inSong: 'Wilbur Wright, 1901: “Man won’t fly for a thousand years.” They flew in 1903.', inAI: 'Even experts can’t call when AI will leap ahead. In 2015 most thought ChatGPT-style conversation was 30 to 50 years away.', at: 86.6 },
     { inSong: 'If physics says it’s possible, somebody builds it', inAI: 'A mind smarter than ours is possible, so someone will build one, unless we decide not to', at: 92.22 },
-    { inSong: 'Once upon a time the air turned to poison', inAI: 'Normality can end: a new kind of life once remade the whole planet, and a new kind of mind could too', at: 138.32 },
+    { inSong: 'Once upon a time the air turned to poison', inAI: 'Normality can end: a new kind of life once remade the whole planet, and a new kind of mind could too', at: 142 },
   ],
   notes: [
     {
