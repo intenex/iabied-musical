@@ -117,5 +117,5 @@ context, what an analogy stands for); remove labels that name obvious objects or
   (12 fps from 188.6 to the cut), `sheet-shatter-halfspeed-{1920x1080,1080x1920}.jpg`; `melt-before-after.jpg` (6 fps,
   177.6-181.4, before above after); `after/shat6-l24/strip.jpg` and `after/shat7-p24/strip.jpg` (24 fps, both aspects).
 - **Stills** before (`before/`, main f48cbdce) and after (`after/`): the labels `labels-l/` (19.8, 29.0, 40.0, 86.7,
-  101.0, 177.0, 181.35) and `labels-p/`, the break `break-{l,p}/` vs `melt1-l/`, `melt2-p/`, `melt2-end/crop-sheet.jpg`
+  101.0, 177.0, 181.35) and `labels-p/`, the dives without readouts `labels-dive/` and `labels-dive-p/` (40.0, 103.5), the break `break-{l,p}/` vs `melt1-l/`, `melt2-p/`, `melt2-end/crop-sheet.jpg`
   (12 fps, the last film going), the fall `fall3-{l,p}/` vs `shat5-{l,p}/`, `shat6-l24/`, `shat7-p24/`.
