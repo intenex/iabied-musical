@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTS, DOUBTS, SONGS, songById, nextInShow, type Song } from '../content/catalog.ts';
 import { FilmPlayer, Player, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { dragSeek } from './drag-seek.ts';
-import { LangSwitch, useLyricLang } from './LangSwitch.tsx';
+import { LangSwitch, useLyricLang, useLyricTitle } from './LangSwitch.tsx';
 import { cleanFilm } from '../i18n/films.ts';
 import { Talk } from './Talk.tsx';
 import { go, markWatched, useWatched } from './state.ts';
@@ -290,6 +290,7 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
   // the read-along's language: other languages are drawn live over the song's clean cut (src/i18n/overlay.ts)
   const [lang, setLang] = useLyricLang();
   const clean = useMemo(() => cleanFilm(song), [song.id]);
+  const langTitle = useLyricTitle(song.id, lang, !!clean);
   useEffect(() => {
     setExits(!song.video);
     setPs(null);
@@ -415,6 +416,11 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
           <div className="song-head">
             <span className="n">No. {String(song.n).padStart(2, '0')}</span>
             <span className="t">{song.title}</span>
+            {langTitle && (
+              <span className="t-lang" lang={lang}>
+                {langTitle}
+              </span>
+            )}
             <span className="b">{song.book}</span>
             <button className="talkback" onClick={() => setExits((x) => !x)}>
               Where are you now?
