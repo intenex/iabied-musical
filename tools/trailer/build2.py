@@ -45,6 +45,38 @@ def trapezoid(n: int, t0: float, t1: float, ramp: float, low: float) -> np.ndarr
     return (1 - (1 - low) * np.minimum(down, up)).astype(np.float32)
 
 
+ISO = OUT / 'vo-iso'
+
+
+def isolated(stem: Path, a: float, b: float) -> np.ndarray:
+    """The vocal stem between a and b with any residual music removed by ElevenLabs' voice isolator
+    (/v1/audio-isolation), cached per clip in out/trailer/vo-iso. Demucs stems keep faint bleed from the band
+    (the user heard it under Ladder in the Dark's narrator); the isolator leaves only the voice."""
+    import requests
+    pad = max(0.6, (5.0 - (b - a)) / 2)  # context either side, trimmed after (the isolator needs 4.6 s or more)
+    start = max(0.0, a - pad)
+    span = max(b + pad, start + 5.0) - start
+    key = hashlib.sha1(f'{stem}|{a:.3f}|{b:.3f}'.encode()).hexdigest()[:12]
+    out = ISO / f'{key}.wav'
+    if not out.exists():
+        ISO.mkdir(parents=True, exist_ok=True)
+        src = ISO / f'{key}-in.wav'
+        B.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{start:.3f}', '-t', f'{span:.3f}', '-i', str(stem),
+               '-ar', '44100', '-ac', '1', str(src)])
+        api = next(l.split('=', 1)[1].strip().strip('"') for l in (ROOT / '.env.local').read_text().splitlines()
+                   if l.startswith('ELEVENLABS_API_KEY='))
+        with open(src, 'rb') as f:
+            r = requests.post('https://api.elevenlabs.io/v1/audio-isolation', headers={'xi-api-key': api},
+                              files={'audio': (src.name, f, 'audio/wav')}, timeout=300)
+        if r.status_code != 200:
+            sys.exit(f'audio isolation failed: {r.status_code} {r.text[:300]}')
+        raw = ISO / f'{key}-out.bin'
+        raw.write_bytes(r.content)
+        B.run(['ffmpeg', '-v', 'error', '-y', '-i', str(raw), '-ar', str(SR), '-ac', '2', str(out)])
+        raw.unlink(); src.unlink()
+    return B.decode(out, a - start, b - a)
+
+
 def norm(s: str) -> list[str]:
     return ''.join(c for c in s.lower() if c.isalnum() or c == ' ').split()
 
@@ -171,8 +203,9 @@ class Edit2:
             song = self.songs[v['src']]
             l0, l1, words = self.line_words(song, v)
             a, b = l0 - v.get('pre', 0.08), l1 + v.get('post', 0.25)
-            x = sosfilt(hp, B.decode(song.stems()['vocals'], a, b - a), axis=0).astype(np.float32)
-            x = B.fade(x, 0.05, 0.12)
+            clip = isolated(song.stems()['vocals'], a, b) if v.get('isolate', True) else B.decode(song.stems()['vocals'], a, b - a)
+            x = sosfilt(hp, clip, axis=0).astype(np.float32)
+            x = B.fade(x, v.get('fadeIn', 0.05), 0.12)
             x *= 10 ** ((v.get('lufs', -17) - B.lufs(x)) / 20)
             at = self.at(v['at'])
             place(over, x, at)
@@ -180,8 +213,9 @@ class Edit2:
             d = 10 ** (v.get('duck', -9) / 20)
             duck = np.minimum(duck, trapezoid(n, at - 0.15, at + (b - a) + 0.25, 0.18, d))
             shift = at - a
-            self.vo_lines.append({'t0': l0 + shift, 't1': l1 + shift, 'kind': 'spoken',
-                                  'words': [{'text': w['text'], 't0': w['t0'] + shift, 't1': w['t1'] + shift} for w in words]})
+            if v.get('caption', True):  # (false when the picture already shows the words, e.g. a typed log)
+                self.vo_lines.append({'t0': l0 + shift, 't1': l1 + shift, 'kind': 'spoken',
+                                      'words': [{'text': w['text'], 't0': w['t0'] + shift, 't1': w['t1'] + shift} for w in words]})
         spine *= duck[:, None]
         if 'voVerb' in self.spec:
             # one shared small room on the narration, so lines from different recordings sit in the same space
@@ -202,7 +236,9 @@ class Edit2:
 
     def line_words(self, song, v):
         want = norm(v['line'])
-        hits = [l for l in song.timing['lines'] if norm(l['text'])[:len(want)] == want]
+        # an exact line first: "Some things..." must not match "Some things about the future, you can't know."
+        hits = [l for l in song.timing['lines'] if norm(l['text']) == want] \
+            or [l for l in song.timing['lines'] if norm(l['text'])[:len(want)] == want]
         if len(hits) < v.get('n', 1): sys.exit(f"{v['src']}: line {v['line']!r} not found")
         l = hits[v.get('n', 1) - 1]
         ws = l['words']

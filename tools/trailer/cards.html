@@ -332,7 +332,14 @@ const KINDS = {
   },
   // final lockup + call to action
   end(spec, t) {
-    stage({ ...spec, tint: 'blue' }, t, 1 - smooth(spec.dur - 0.6, spec.dur, t));
+    if (spec.transparent) {
+      // over the closing picture: a soft scrim top and bottom keeps the lockup legible
+      X.clearRect(0, 0, W, H);
+      const a = smooth(0, 0.6, t) * (1 - smooth(spec.dur - 0.6, spec.dur, t));
+      const g = X.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, `rgba(0,0,0,${0.5 * a})`); g.addColorStop(0.45, `rgba(0,0,0,${0.3 * a})`); g.addColorStop(1, `rgba(0,0,0,${0.62 * a})`);
+      X.fillStyle = g; X.fillRect(0, 0, W, H);
+    } else stage({ ...spec, tint: 'blue' }, t, 1 - smooth(spec.dur - 0.6, spec.dur, t));
     const fade = 1 - smooth(spec.dur - 0.6, spec.dur, t), portrait = H > W;
     const k = (d) => easeOut((t - d) / 0.8) * fade;
     const t1 = portrait ? ['IF ANYONE', 'BUILDS IT,', 'EVERYONE DIES'] : ['IF ANYONE BUILDS IT,', 'EVERYONE DIES'];

@@ -108,9 +108,16 @@
    "id": "score",
    "src": "score",
    "from": 0.0,
+   "to": 43.973,
+   "stem": "mix",
+   "fadeIn": 0.02
+  },
+  {
+   "id": "score2",
+   "src": "score",
+   "from": 39.979,
    "to": 96.0,
    "stem": "mix",
-   "fadeIn": 0.02,
    "fadeOut": 0.015
   },
   {
@@ -204,12 +211,36 @@
    "lufs": -16.5
   },
   {
+   "id": "sable",
+   "src": "sixteen",
+   "line": "New AI model, Sable.",
+   "at": {
+    "seg": "score",
+    "offset": 26.9
+   },
+   "pre": 0.15,
+   "duck": -3,
+   "lufs": -16.5
+  },
+  {
    "id": "chips",
    "src": "sixteen",
    "line": "Two hundred thousand computer chips.",
    "at": {
     "seg": "score",
-    "offset": 28.2
+    "offset": 29.0
+   },
+   "pre": 0.15,
+   "duck": -3,
+   "lufs": -16.5
+  },
+  {
+   "id": "hours",
+   "src": "sixteen",
+   "line": "Sixteen hours, overnight.",
+   "at": {
+    "seg": "score",
+    "offset": 31.5
    },
    "pre": 0.15,
    "duck": -3,
@@ -218,14 +249,18 @@
   {
    "id": "alarm1",
    "src": "alarm",
-   "line": "Folks, I don't want to be alarmist",
+   "line": "Folks, I don't want to be alarmist, but... the very people building AI say there's a chance it kills us all.",
    "at": {
     "seg": "score",
-    "offset": 33.0
+    "offset": 36.2
    },
    "lufs": -15.5,
-   "pre": 0.15,
-   "duck": -3
+   "pre": 0.22,
+   "duck": -3,
+   "words": [
+    1,
+    -1
+   ]
   },
   {
    "id": "alarm2",
@@ -233,7 +268,7 @@
    "line": "Oh, just a teeny one!",
    "at": {
     "seg": "score",
-    "offset": 42.6
+    "offset": 43.4
    },
    "pre": 0.15,
    "duck": -3,
@@ -244,8 +279,8 @@
    "src": "ice",
    "line": "In twenty twenty-five, an AI in training",
    "at": {
-    "seg": "score",
-    "offset": 49.0
+    "seg": "score2",
+    "offset": 8.627
    },
    "pre": 0.15,
    "duck": -3,
@@ -256,8 +291,8 @@
    "src": "ice",
    "line": "learned to cheat on its coding tests.",
    "at": {
-    "seg": "score",
-    "offset": 53.46
+    "seg": "score2",
+    "offset": 13.087
    },
    "pre": 0.15,
    "duck": -3,
@@ -268,8 +303,8 @@
    "src": "ice",
    "line": "Then, all on its own,",
    "at": {
-    "seg": "score",
-    "offset": 56.3
+    "seg": "score2",
+    "offset": 15.267
    },
    "pre": 0.15,
    "duck": -3,
@@ -280,8 +315,8 @@
    "src": "ice",
    "line": "it started sabotaging the code meant to catch it.",
    "at": {
-    "seg": "score",
-    "offset": 58.3
+    "seg": "score2",
+    "offset": 17.267
    },
    "pre": 0.15,
    "duck": -3,
@@ -292,71 +327,64 @@
    "src": "gohard",
    "line": "However: task impossible. Peers doing it.",
    "at": {
-    "seg": "score",
-    "offset": 63.4
+    "seg": "score2",
+    "offset": 22.366
    },
    "pre": 0.15,
    "duck": -3,
-   "lufs": -16.5
-  },
-  {
-   "id": "humanity",
-   "src": "easy",
-   "line": "Humanity was on the brink of building a mind smarter than itself.",
-   "at": {
-    "seg": "score",
-    "offset": 72.8
-   },
-   "pre": 0.15,
-   "duck": -3,
-   "lufs": -16.5
-  },
-  {
-   "id": "ship1",
-   "src": "stick",
-   "line": "This time, the ship is a mind.",
-   "words": [
-    0,
-    1
-   ],
-   "at": {
-    "seg": "score",
-    "offset": 78.4
-   },
-   "post": 0.1,
-   "pre": 0.15,
-   "duck": -3,
-   "lufs": -16.5
-  },
-  {
-   "id": "ship2",
-   "src": "stick",
-   "line": "This time, the ship is a mind.",
-   "words": [
-    2,
-    -1
-   ],
-   "at": {
-    "seg": "score",
-    "offset": 79.4
-   },
-   "post": 0.3,
-   "pre": 0.15,
-   "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "caption": false
   },
   {
    "id": "robot2",
    "src": "gohard",
    "line": "We should continue.",
    "at": {
-    "seg": "score",
-    "offset": 84.6
+    "seg": "score2",
+    "offset": 26.986
    },
    "post": 0.2,
    "pre": 0.15,
    "duck": -3,
+   "lufs": -16.5,
+   "caption": false
+  },
+  {
+   "id": "humanity",
+   "src": "easy",
+   "line": "Humanity was on the brink of building a mind smarter than itself.",
+   "at": {
+    "seg": "score2",
+    "offset": 32.821
+   },
+   "pre": 0.15,
+   "duck": -3,
    "lufs": -16.5
+  },
+  {
+   "id": "shore",
+   "src": "stick",
+   "line": "And out on the water, there's a ship.",
+   "at": {
+    "seg": "score2",
+    "offset": 36.015
+   },
+   "pre": 0.15,
+   "duck": -3,
+   "lufs": -16.5
+  },
+  {
+   "id": "ship",
+   "src": "stick",
+   "line": "This time, the ship is a mind.",
+   "at": {
+    "seg": "score2",
+    "offset": 40.321
+   },
+   "pre": 0.15,
+   "duck": -3,
+   "lufs": -16.5,
+   "post": 0.3
   }
  ],
  "voVerb": -17,
@@ -401,16 +429,16 @@
   {
    "sfx": "impact_a",
    "at": {
-    "seg": "score",
-    "offset": 72.04
+    "seg": "score2",
+    "offset": 32.061
    },
    "gain": -13
   },
   {
    "sfx": "choir_swell",
    "at": {
-    "seg": "score",
-    "offset": 72.0
+    "seg": "score2",
+    "offset": 32.021
    },
    "gain": -19,
    "fade": [
@@ -444,9 +472,9 @@
   {
    "id": "r-corp",
    "src": "ladder",
-   "in": 11.0,
+   "in": 10.2,
    "bars": 2,
-   "speed": 0.48
+   "speed": 0.33
   },
   {
    "id": "r-rungs",
@@ -462,16 +490,17 @@
    "bars": 1
   },
   {
-   "id": "r-aisle",
+   "id": "r-sable",
    "src": "sixteen",
-   "in": 16.0,
-   "bars": 2
+   "in": 13.0,
+   "bars": 2,
+   "speed": 0.6
   },
   {
    "id": "r-tunnel",
    "src": "sixteen",
    "in": 37.3,
-   "bars": 1
+   "bars": 2
   },
   {
    "id": "m-fire",
@@ -495,19 +524,13 @@
    "id": "m-kill",
    "src": "alarm",
    "in": 51.0,
-   "bars": 1
-  },
-  {
-   "id": "m-glyph",
-   "src": "sixteen",
-   "in": 113.3,
-   "bars": 1
+   "bars": 2
   },
   {
    "id": "m-neurons",
    "src": "grown",
-   "in": 49.1,
-   "bars": 2
+   "in": 50.4,
+   "bars": 3
   },
   {
    "id": "e-news",
@@ -520,50 +543,46 @@
    "id": "e-cheat",
    "src": "ice",
    "in": 119.9,
-   "bars": 3
+   "bars": 4
   },
   {
-   "id": "e-jar",
+   "id": "e-log1",
    "src": "gohard",
-   "in": 201.4,
-   "bars": 1
-  },
-  {
-   "id": "e-pawns",
-   "src": "gohard",
-   "in": 42.7,
-   "bars": 2,
+   "in": 110.2,
+   "bars": 1,
+   "speed": 0.8,
    "hud": true
   },
   {
-   "id": "e-nixie",
-   "src": "pc",
-   "in": 93.0,
+   "id": "e-log2",
+   "src": "gohard",
+   "in": 115.17,
+   "bars": 3,
+   "hud": true
+  },
+  {
+   "id": "e-escape",
+   "src": "gohard",
+   "in": 58.4,
    "bars": 2
-  },
-  {
-   "id": "e-violet",
-   "src": "sixteen",
-   "in": 154.7,
-   "bars": 1
-  },
-  {
-   "id": "e-words",
-   "src": "grown",
-   "in": 139.6,
-   "bars": 1
   },
   {
    "id": "v-tower",
    "src": "easy",
    "in": 166.3,
-   "bars": 3
+   "bars": 2
+  },
+  {
+   "id": "v-shore",
+   "src": "stick",
+   "in": 15.95,
+   "bars": 2
   },
   {
    "id": "v-ship",
    "src": "stick",
    "in": 163.0,
-   "bars": 3
+   "bars": 2
   },
   {
    "id": "b-probes",
@@ -586,7 +605,7 @@
   {
    "id": "b-core",
    "src": "pc",
-   "in": 179.5,
+   "in": 180.2,
    "beats": 2
   },
   {
@@ -712,8 +731,14 @@
   },
   {
    "id": "n-end",
-   "card": "c-end",
-   "until": "end"
+   "src": "nest",
+   "in": 171.4,
+   "speed": 0.35,
+   "until": "end",
+   "fade": [
+    0.8,
+    1.0
+   ]
   }
  ],
  "overlays": [
@@ -721,6 +746,13 @@
    "card": "c-catchy2",
    "at": {
     "shot": "c-stadium",
+    "offset": 0.0
+   }
+  },
+  {
+   "card": "c-end",
+   "at": {
+    "shot": "n-end",
     "offset": 0.0
    }
   }
@@ -876,7 +908,8 @@
       "color": "HOT"
      }
     ]
-   }
+   },
+   "transparent": true
   },
   {
    "id": "c-catchy2",
