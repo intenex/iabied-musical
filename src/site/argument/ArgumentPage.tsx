@@ -28,7 +28,8 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   const headings = useRef(new Map<DoubtId, HTMLHeadingElement | null>());
   const [reduced] = useState(reducedMotion);
   const [open, setOpen] = useState<DoubtId | null>(isDoubt(focus) ? focus : null);
-  const [arrival, setArrival] = useState<{ id: DoubtId; from: 'cloud' | 'link' } | null>(null);
+  /** a doubt just picked in the cloud or arriving by link, to bring into view once its card is open */
+  const [arrival, setArrival] = useState<DoubtId | null>(null);
   /** the step the doubt under the pointer (or focus) pushes back on, lit on the chain */
   const [hot, setHot] = useState<string | null>(null);
   const watched = useWatched();
@@ -48,7 +49,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   // a doubt picked in the cloud or arriving by link: open it, bring its answer into view, move focus to it
   useLayoutEffect(() => {
     if (!arrival) return;
-    const { id } = arrival;
+    const id = arrival;
     const step = document.getElementById(sectionDomId(sectionOfDoubt(id)?.id ?? ''));
     const card = document.getElementById(cardId(id));
     if (!step || !card) return;
@@ -65,7 +66,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   // deep links: #/argument/<doubt> opens it, #/map goes to the thread, #/argument (say, from the header while
   // already here) goes back to the top. On arrival from `focus`, then on every hash change while on the page.
   const land = (target: string | undefined) => {
-    if (isDoubt(target)) { setOpen(target); setArrival({ id: target, from: 'link' }); }
+    if (isDoubt(target)) { setOpen(target); setArrival(target); }
     else if (target === 'map') {
       const t = document.getElementById('ag-thread');
       if (t) requestAnimationFrame(() => scrollTo(t, 8));
@@ -88,7 +89,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
     const h = id ? `#/argument/${id}` : '#/argument';
     if (location.hash !== h) history.replaceState(history.state, '', h);
   };
-  const pick = (id: DoubtId) => { setOpen(id); remember(id); setArrival({ id, from: 'cloud' }); };
+  const pick = (id: DoubtId) => { setOpen(id); remember(id); setArrival(id); };
   const toggle = (id: DoubtId) => {
     const next = open === id ? null : id;
     setOpen(next);
@@ -235,8 +236,8 @@ function OwnWords({ onOwn }: { onOwn: (text: string) => void }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const O = ARGUMENT.own;
   const send = () => { const t = text.trim(); if (t) onOwn(t); };
-  // grow with what's typed
-  useEffect(() => {
+  // grow with what's typed (before paint, so it never flashes at the wrong height)
+  useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     el.style.height = 'auto';
