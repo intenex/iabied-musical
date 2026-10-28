@@ -1787,8 +1787,6 @@ export class Forge {
       };
       fit(V2A.missing.line1, 0.1, 0.42);
       fit(V2A.missing.line2, 0.1, 0.6);
-      c.font = `500 ${Math.round(H * 0.075)}px "Martian Mono"`;
-      c.fillText(V2A.missing.law, W / 2, H * 0.82);
     }, env, { torn: 'top', matte: 0.5 });
     this.card.group.position.copy(FORGE.card).add(V3(0, 0.34, 0));
     this.card.group.rotation.set(-0.12, 0.42, 0.03);

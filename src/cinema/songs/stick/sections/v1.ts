@@ -6,14 +6,13 @@ import { seg, smooth, easeInOutCubic, easeOutBack, lerp, clamp01 } from '../../.
 import { accent } from '../../../heroes/ps-talk.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
-import { V1 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, canoeCard, templeCard, glyphCard, type FigureKind } from '../../../heroes/ps-codex.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { SegBuilder, LatticeLines, dimensionLine } from '../../../heroes/ps-lattice.ts';
-import { caption, readout } from './intro-hud.ts';
-import { tallyBoard, tallyTimes, numeralKey, TALLY } from './v1-tally.ts';
+import { readout } from './intro-hud.ts';
+import { tallyBoard, tallyTimes, TALLY } from './v1-tally.ts';
 import { v1Times, lineWords, LINES_V1, type V1Times } from './intro-time.ts';
 import { voiceWords } from './talk.ts';
 
@@ -342,35 +341,14 @@ const section: CinemaSection = {
     if (!S) return;
     const T = S.T;
     const cin = ctx.cin;
-    const P = cin.portrait;
     const shot = shotAt(T, t);
-    const rulePt = (m: number, up = 0) => shipToWorld(S, new THREE.Vector3(S.sternX + m, RULE_Y + up, COMPARE_Z + 0.5));
-    if (shot === 'S1' || shot === 'S2') {
+    if (shot === 'S1' || shot === 'S2' || shot === 'S3') {
       S.ship.drawGlow(cin, 1);
       S.rule.drawGlow(cin, 0.6);
-      const ra = smooth(seg(t, T.canoe + 0.3, T.canoe + 0.7));
-      if (shot === 'S1') caption(cin, rulePt(14, 1.6), { title: `${V1.canoe.label} · ${V1.canoe.len}`, a: ra, dx: P ? -10 : -20, dy: P ? 260 : 210, k: 0.65, lead: true });
-      if (shot === 'S2') caption(cin, rulePt(20, 1.6), { title: `${V1.temple.label} · ${V1.temple.len}`, a: smooth(seg(t, T.temple + 0.2, T.temple + 0.55)), dx: P ? -10 : -20, dy: P ? 260 : 210, k: 0.65 });
-      caption(cin, rulePt(S.ruleLen, 1.6), { title: `${V1.ship.label} · ${V1.ship.len}`, a: ra, dx: P ? -10 : 30, dy: P ? 280 : 70, k: 0.6, style: 'lattice' });
-    } else if (shot === 'S3') {
-      S.ship.drawGlow(cin, 1);
-      S.rule.drawGlow(cin, 0.6);
-      const a = smooth(seg(t, T.ours + 0.2, T.ours + 0.5));
-      caption(cin, rulePt(FLEET_STEP * 5, 1.6), { title: `${V1.fleet.label} · ${V1.fleet.len}`, sub: V1.fleet.sub, a, dx: P ? -10 : -20, dy: P ? 260 : 220, k: 0.65 });
-      caption(cin, rulePt(S.ruleLen, 1.6), { title: `${V1.ship.label} · ${V1.ship.len}`, a: 1, dx: P ? -10 : 30, dy: P ? 280 : 70, k: 0.6, style: 'lattice' });
     } else if (shot === 'S4') {
       S.ship.drawGlow(cin, 1.3);
-      const pts = [shipToWorld(S, new THREE.Vector3(60, 3, 0)), S.ship.anchor('stern').setY(-2), S.ship.anchor('centre').setY(1.4), S.ship.anchor('foreTop')];
-      V1.build.forEach((label, i) => {
-        const a = smooth(seg(t, T.howd + 0.15 + i * 0.32, T.howd + 0.45 + i * 0.32));
-        caption(cin, pts[i], { title: label, a, dx: i % 2 ? -40 : 40, dy: i < 2 ? 70 : -60, k: 0.62, style: 'lattice' });
-      });
     } else if (shot === 'S5' || shot === 'S6' || shot === 'S7') {
       S.board.hud(cin, t, T, shot);
-      if (shot === 'S6') {
-        const a = smooth(seg(t, T.sharpen + 0.2, T.sharpen + 0.5));
-        caption(cin, S.skeptic.bladeWorld(0.45), { title: V1.sword.label, sub: V1.sword.sub, a, dx: P ? -20 : 60, dy: P ? 330 : 190, k: 1.0 });
-      }
     }
     if (shot === 'S7') S.ship.drawGlow(cin, 0.8);
   },
@@ -402,6 +380,5 @@ const section: CinemaSection = {
 export default section;
 void PS;
 void glyphCard;
-void numeralKey;
 void TALLY;
 void readout;

@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutBack, lerp, hit, clamp01 } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
-import { SHARED, INTRO } from '../copy.ts';
+import { INTRO } from '../copy.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, reedCard, mapStrip, type FigureKind } from '../../../heroes/ps-codex.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
@@ -314,18 +314,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const shot = shotAt(T, t);
     const P = cin.portrait;
-    if (shot === 'I2') {
-      const a = smooth(seg(t, T.fifteen + 0.3, T.fifteen + 0.65));
-      caption(cin, S.reed.world(27, 46), { title: INTRO.reed.label, sub: INTRO.reed.sub, a, dx: P ? -30 : 70, dy: P ? -330 : -40, k: 1.15 });
-    } else if (shot === 'I3') {
-      const v = 1 - smooth(seg(t, T.youre - 0.65, T.youre - 0.35));
-      caption(cin, S.map.world(-84, 40), { title: INTRO.city.label, sub: INTRO.city.sub, a: smooth(seg(t, T.the, T.the + 0.35)) * (1 - smooth(seg(t, T.mexico - 0.35, T.mexico))), dx: P ? 20 : 40, dy: P ? -200 : -150, k: 0.8 });
-      caption(cin, S.map.world(66, 44), { title: INTRO.coast.label, sub: INTRO.coast.sub, a: smooth(seg(t, T.mexico - 0.05, T.mexico + 0.3)) * v, dx: P ? -20 : -40, dy: P ? -220 : -150, k: 0.9 });
-    } else if (shot === 'I4') {
-      const a = smooth(seg(t, T.youre, T.youre + 0.35));
-      const head = S.line[3].world('head', 4, 184);
-      caption(cin, head, { title: SHARED.cast.you, sub: smooth(seg(t, T.warrior, T.warrior + 0.3)) > 0.01 ? INTRO.youSub : undefined, a, dx: P ? 40 : 90, dy: P ? -160 : -60, k: 1.3 });
-    } else if (shot === 'I6') {
+    if (shot === 'I6') {
       const a = smooth(seg(t, T.boat, T.boat + 0.4));
       caption(cin, S.ship.anchor('mainTop'), { title: INTRO.ship.label, sub: INTRO.ship.sub, a, dx: P ? -20 : 90, dy: P ? -150 : -40, k: 0.8, style: 'lattice' });
     }

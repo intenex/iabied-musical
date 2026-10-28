@@ -48,7 +48,7 @@ import { minJerk } from '../../../kit/motion.ts';
  *   C  → An²        a phone line: CALL → ORDER → LAUNCH cards ink themselves on "phone",
  *                   "fires", "missile" (sober: a missile in its frame, nothing fired)
  *   D  → Official   the AI's POST pops up (a lattice-brain avatar, "I'd like money to rent
- *                   my own computer."); A RICH INVESTOR (a faceless black-paper silhouette)
+ *                   my own computer."); the rich investor (a faceless black-paper silhouette)
  *                   on "rich"; coins arc into ITS WALLET, which counts to $50,000 on "fifty
  *                   thousand"
  *   E  → hands      "Official.": DOCUMENTED · 2024 (@Truth_Terminal, small) lies back on the
@@ -179,7 +179,6 @@ interface World {
   post: CodexCard;
   brain: LatticeLines;
   investor: Silhouette;
-  investorTag: CodexCard;
   wallet: ReturnType<typeof walletCard>;
   followers: ReturnType<typeof followerType>;
   doc: CodexCard;
@@ -426,8 +425,6 @@ const section: CinemaSection = {
     W.post.piece.parts.card.add(W.followers);
     W.investor = new Silhouette({ kind: 'man', figure: 'full', mode: 'standee', height: 0.36, hat: true, facing: -1, env: cin.envMap, seed: 8 });
     ctx.group.add(W.investor.root);
-    W.investorTag = tagCard(cin, BR2.investor, { band: CODEX.white, size: 4.6, seed: 261 });
-    ctx.group.add(W.investorTag.root);
     W.wallet = walletCard(cin);
     ctx.group.add(W.wallet.card.root);
     const coinMat = new THREE.MeshStandardMaterial({ color: PS.maize, metalness: 0.6, roughness: 0.35 });
@@ -579,7 +576,6 @@ const section: CinemaSection = {
     W.investor.root.scale.setScalar(Math.max(0.001, iu));
     W.investor.root.visible = iu > 0.001 && cardsOn;
     W.investor.update({ t, glow: 0.7 });
-    W.investorTag.set({ pos: invP.clone().add(V(0.0, 0.38, 0.05)), scale: 0.5 * Math.max(0.001, smooth(seg(t, T.rich + 0.1, T.rich + 0.45))), draw: smooth(seg(t, T.rich + 0.1, T.man + 0.4)), lift2: 0.1, show: iu > 0.5 && cardsOn ? 1 : 0, roll: 0.04 });
     const wu = popUp(t, T.he - 0.35, 0.4, 1.3);
     const walP = ll(PLACE.wallet, 0);
     W.wallet.card.set({ pos: walP, scale: 0.6 * Math.max(0.001, wu), tilt: -(1 - Math.min(1, wu)) * 1.5, yaw: 0.2, draw: smooth(seg(t, T.he - 0.2, T.sent + 0.3)), lift2: 0.1 + 0.4 * hit(t, T.thousandEnd, 0.5), show: wu > 0.001 && cardsOn ? 1 : 0 });

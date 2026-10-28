@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { seg, smooth, easeOutBack, clamp01 } from '../../../kit/anim.ts';
 import { V1 } from '../copy.ts';
-import { PS } from '../palette.ts';
 import { CodexCard, glyphCard, CODEX, P, cr, rrect, circle, type Pen } from '../../../heroes/ps-codex.ts';
 import { readout, caption } from './intro-hud.ts';
 import type { V1Times } from './intro-time.ts';
@@ -75,17 +74,15 @@ export function tallyBoard(cin: Cinema) {
       row1.forEach((g, i) => pop(g, tt.r1[i], pos(1, i), TALLY.row1.scale));
       row2.forEach((g, i) => pop(g, tt.r2[i], pos(2, i), TALLY.row2.scale));
     },
-    /** the sums, the key and the verdict (HUD) */
+    /** the two counts and the verdict (HUD) */
     hud(cin: Cinema, t: number, T: V1Times, shot: string) {
       if (shot !== 'S5') return;
       const P = cin.portrait;
       const w = (x: number, y: number) => board.world(x, y);
       const a1 = smooth(seg(t, T.carryEnd - 0.1, T.carryEnd + 0.25));
       const a2 = smooth(seg(t, T.sand, T.sand + 0.3));
-      caption(cin, w(70, 82), { title: `${V1.tally.theirs} ${V1.tally.theirsN}`, sub: V1.tally.theirsSum, a: a1, dx: P ? -20 : 40, dy: P ? -210 : -70, k: 0.62 });
-      caption(cin, w(80, 26), { title: `${V1.tally.ours} ${V1.tally.oursN}`, sub: V1.tally.oursSum, a: a2, dx: P ? -20 : 40, dy: P ? 190 : 60, k: 0.62 });
-      // the key to the numerals, top left of the frame, from the first flag
-      numeralKey(cin, P ? 70 : 90, P ? 170 : 110, smooth(seg(t, T.warriors - 0.1, T.warriors + 0.3)), P ? 1.9 : 1.7);
+      caption(cin, w(70, 82), { title: `${V1.tally.theirs} ${V1.tally.theirsN}`, a: a1, dx: P ? -20 : 40, dy: P ? -210 : -70, k: 0.62 });
+      caption(cin, w(80, 26), { title: `${V1.tally.ours} ${V1.tally.oursN}`, a: a2, dx: P ? -20 : 40, dy: P ? 190 : 60, k: 0.62 });
       const av = smooth(seg(t, T.sandEnd + 0.1, T.sandEnd + 0.35));
       readout(cin, cin.W / 2, P ? cin.H * 0.72 : cin.H * 0.7, V1.tally.verdict, { a: av, style: 'stamp', k: P ? 2.0 : 2.1 });
     },
@@ -98,54 +95,3 @@ export const tallyTimes = (T: V1Times) => ({
   r2: [T.we, T.we + 0.14, ...Array.from({ length: 10 }, (_, i) => T.more + (i * (T.sand - 0.12 - T.more)) / 9)],
 });
 
-/** the key: a dot = 1, a flag = 20, a feather = 400, drawn as little codex icons */
-export function numeralKey(cin: Cinema, x: number, y: number, a: number, k: number) {
-  if (a <= 0.01) return;
-  const c = cin.hud;
-  c.save();
-  c.globalAlpha = a;
-  c.font = `500 ${Math.round(12 * k)}px "Martian Mono"`;
-  c.fillStyle = 'rgba(246,231,196,0.85)';
-  c.fillText(V1.tally.keyTitle, x, y);
-  const row = y + 30 * k;
-  let cx = x;
-  const item = (draw: () => void, label: string) => {
-    draw();
-    c.font = `600 ${Math.round(16 * k)}px "Martian Mono"`;
-    c.fillStyle = '#F6E7C4';
-    c.fillText(label, cx + 22 * k, row + 6 * k);
-    cx += (30 + c.measureText(label).width / k) * k + 18 * k;
-  };
-  item(() => {
-    c.fillStyle = PS.cochineal;
-    c.beginPath();
-    c.arc(cx + 8 * k, row, 7 * k, 0, Math.PI * 2);
-    c.fill();
-    c.strokeStyle = PS.ink;
-    c.lineWidth = 1.5 * k;
-    c.stroke();
-  }, V1.tally.key.dot);
-  item(() => {
-    c.strokeStyle = '#C8A47A';
-    c.lineWidth = 2 * k;
-    c.beginPath();
-    c.moveTo(cx + 3 * k, row + 10 * k);
-    c.lineTo(cx + 3 * k, row - 12 * k);
-    c.stroke();
-    c.fillStyle = PS.cotton;
-    c.fillRect(cx + 4 * k, row - 12 * k, 13 * k, 9 * k);
-    c.fillStyle = PS.cochineal;
-    c.fillRect(cx + 4 * k, row - 6 * k, 13 * k, 3 * k);
-  }, V1.tally.key.flag);
-  item(() => {
-    c.fillStyle = PS.jade;
-    c.beginPath();
-    c.ellipse(cx + 8 * k, row - 2 * k, 4.5 * k, 11 * k, 0, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = PS.cotton;
-    c.beginPath();
-    c.ellipse(cx + 8 * k, row - 10 * k, 3.5 * k, 3.5 * k, 0, 0, Math.PI * 2);
-    c.fill();
-  }, V1.tally.key.feather);
-  c.restore();
-}

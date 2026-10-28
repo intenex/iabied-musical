@@ -445,18 +445,13 @@ const section: CinemaSection = {
       if (q.visible) callout(c, q.x, q.y, 22, q.x + lx, q.y + ly, L.label, L.sub, a, col, k);
     };
     if (s === 'A') tag(onChess(A_PIECE, 1.3), P ? -120 : -260, P ? -120 : -60, CH2.safe, smooth(seg(t, T.t0 + 0.2, T.t0 + 0.6)) * (1 - smooth(seg(t, T.stick1 - 0.05, T.stick1 + 0.1))), PS.fireHot);
-    if (s === 'B') tag(onFog(B_PIECE, 1.0), P ? 40 : 200, P ? -220 : -140, CH2.fog, smooth(seg(t, T.point2, T.point2 + 0.3)) * (1 - smooth(seg(t, T.goneEnd, T.goneEnd + 0.3))), PS.fireHot);
-    if (s === 'C') {
-      tag(onChess(C_PIECE, 1.3), P ? -60 : -240, P ? -240 : -150, CH2.move, smooth(seg(t, T.you1 + 0.1, T.you1 + 0.4)) * (1 - smooth(seg(t, T.allowed1 - 0.05, T.allowed1 + 0.1))), PS.fireHot);
-      tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3), P ? 40 : 60, P ? 200 : 140, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.45, T.game - 0.2))), PS.lattice);
-    }
+    if (s === 'C') tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3), P ? 40 : 60, P ? 200 : 140, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.45, T.game - 0.2))), PS.lattice);
     if (s === 'E') {
       const kk = P ? 1.9 : 1.6;
       const lab = (p: THREE.Vector3, lx: number, ly: number, L: { label: string; sub: string }, a: number, col: string) => {
         const q = cin.project(p);
         if (q.visible) callout(c, q.x, q.y, 26, q.x + lx, q.y + ly, L.label, L.sub, a, col, kk);
       };
-      lab(onChess('d6', 0.05), P ? -40 : -200, P ? 170 : 120, CH2.dodge, smooth(seg(t, T.cant + 0.2, T.cant + 0.5)) * (1 - smooth(seg(t, landT() + 0.1, landT() + 0.4))), PS.fireHot);
       lab(onChess(E_TO, 0.05), P ? 30 : 160, P ? -230 : -160, CH2.aimed, smooth(seg(t, T.dodge - AIM_LEAD, T.dodge - AIM_LEAD + 0.25)) * (1 - smooth(seg(t, landT(), landT() + 0.3))), PS.lattice);
     }
   },
