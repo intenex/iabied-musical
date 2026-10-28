@@ -17,4 +17,26 @@ export const trailer = {
   still: { landscape: `${TRAILER_BASE}/trailer-1920x1080.jpg`, portrait: `${TRAILER_BASE}/trailer-1080x1920.jpg` },
 };
 
-export const preview = (songId: string) => ({ video: `${TRAILER_BASE}/previews/${songId}.mp4`, poster: `${TRAILER_BASE}/previews/${songId}.jpg` });
+/** The hero: lyric-free 4K renders of the films as adaptive HLS (480p to 2160p, 854p to 2560p on tall screens). */
+export const hero = {
+  hls: { landscape: `${TRAILER_BASE}/hero/landscape/master.m3u8`, portrait: `${TRAILER_BASE}/hero/portrait/master.m3u8` },
+  poster: { landscape: `${TRAILER_BASE}/hero/hero-landscape.jpg`, portrait: `${TRAILER_BASE}/hero/hero-portrait.jpg` },
+};
+
+/** The programme tiles: a small and a large cut of each film; `large` when the tile's real pixel width needs it. */
+export const preview = (songId: string, large = false) => ({
+  video: `${TRAILER_BASE}/previews/${songId}${large ? '' : '-sm'}.mp4`,
+  poster: `${TRAILER_BASE}/previews/${songId}${large ? '' : '-sm'}.jpg`,
+});
+
+/** True when the visitor asked to save data or is on a slow connection (Network Information API, where it exists). */
+export function lowBandwidth(): boolean {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!c && (c.saveData === true || ['slow-2g', '2g', '3g'].includes(c.effectiveType ?? ''));
+}
+
+/** The connection's own estimate of bandwidth in bits per second, to start the hero at a sensible quality. */
+export function bandwidthGuess(): number {
+  const c = (navigator as Navigator & { connection?: { downlink?: number } }).connection;
+  return c?.downlink ? c.downlink * 1e6 * 0.8 : 4e6;
+}

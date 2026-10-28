@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SONGS, type Song } from '../../content/catalog.ts';
-import { preview, trailer } from './media.ts';
+import { bandwidthGuess, hero, lowBandwidth, preview, trailer } from './media.ts';
 import { ACT_COPY, ACTS_IN_ORDER, IDEAS, TOTAL_MINUTES, songLength } from './programme.ts';
 import { TrailerDialog } from './TrailerDialog.tsx';
 import './home.css';
@@ -132,7 +132,9 @@ export function Home() {
   );
 }
 
-/** The silent trailer loop behind the hero (the 9:16 cut on tall screens). */
+/** The silent hero film behind the title (the 9:16 cut on tall screens). It streams as adaptive HLS: Safari plays
+ * it natively, other browsers through hls.js, capped to the player's real pixel size and climbing to 4K when
+ * the connection can carry it. Falls back to the plain MP4 loop. */
 function HeroLoop({ paused }: { paused: boolean }) {
   const v = useRef<HTMLVideoElement>(null);
   const [aspect, setAspect] = useState<'landscape' | 'portrait'>(() => (tall() ? 'portrait' : 'landscape'));
@@ -146,6 +148,36 @@ function HeroLoop({ paused }: { paused: boolean }) {
   useEffect(() => {
     const el = v.current;
     if (!el || still) return;
+    let hls: { destroy(): void } | null = null, gone = false;
+    const mp4 = () => { if (!gone) { el.src = trailer.loop[aspect]; void el.play().catch(() => {}); } };
+    if (lowBandwidth()) mp4();
+    else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+      // Safari's own HLS: if the stream can't load, fall back to the MP4 loop
+      el.addEventListener('error', () => { if (el.src.endsWith('.m3u8')) mp4(); }, { once: true });
+      el.src = hero.hls[aspect]; void el.play().catch(() => {});
+    }
+    else {
+      import('hls.js').then(({ default: Hls }) => {
+        if (gone) return;
+        if (!Hls.isSupported()) return mp4();
+        const h = new Hls({
+          capLevelToPlayerSize: true, // never fetch more pixels than the screen shows
+          abrEwmaDefaultEstimate: bandwidthGuess(), // start near the connection's real speed, then adapt
+          backBufferLength: 120, maxBufferLength: 40, // keep the whole loop, so it wraps without a stall
+          startFragPrefetch: true,
+        });
+        h.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) { h.destroy(); hls = null; mp4(); } });
+        h.loadSource(hero.hls[aspect]);
+        h.attachMedia(el);
+        hls = h;
+        void el.play().catch(() => {});
+      }).catch(mp4);
+    }
+    return () => { gone = true; hls?.destroy(); el.removeAttribute('src'); el.load(); };
+  }, [aspect, still]);
+  useEffect(() => {
+    const el = v.current;
+    if (!el || still) return;
     const vis = () => { if (paused || document.hidden) el.pause(); else void el.play().catch(() => {}); };
     vis();
     document.addEventListener('visibilitychange', vis);
@@ -154,7 +186,7 @@ function HeroLoop({ paused }: { paused: boolean }) {
   return (
     <div className="hm-hero-film">
       <video ref={v} key={aspect} muted loop playsInline autoPlay={!still} preload={still ? 'none' : 'auto'}
-        poster={trailer.poster[aspect]} src={still ? undefined : trailer.loop[aspect]} aria-hidden="true" tabIndex={-1} />
+        poster={hero.poster[aspect]} aria-hidden="true" tabIndex={-1} />
       <div className="hm-hero-shade" />
     </div>
   );
@@ -163,7 +195,8 @@ function HeroLoop({ paused }: { paused: boolean }) {
 /** One song in the programme: its film plays silently while it's on screen. */
 function SongTile({ song, feature }: { song: Song; feature: boolean }) {
   const li = useRef<HTMLLIElement>(null), v = useRef<HTMLVideoElement>(null);
-  const media = preview(song.id);
+  const [large] = useState(() => !lowBandwidth() && (feature ? 600 : 420) * devicePixelRatio > 700);
+  const media = preview(song.id, large);
   useEffect(() => {
     const el = li.current, vid = v.current;
     if (!el || !vid || reducedMotion()) return;
