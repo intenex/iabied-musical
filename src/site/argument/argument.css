@@ -22,7 +22,7 @@
   background: linear-gradient(90deg, #ffb35c 0%, #ffcf8a 55%, #ffe2b0 100%); box-shadow: 0 0 12px rgba(255, 179, 92, 0.45);
   transform: scaleX(0); animation: ag-draw 1.7s 0.85s var(--k-ease) forwards; }
 @keyframes ag-draw { to { transform: none; } }
-.ag-chain-step { flex: var(--w) 1 0; display: flex; align-items: flex-start; min-width: 0; }
+.ag-chain-step { flex: var(--w) 1 0; display: flex; align-items: flex-start; min-width: 118px; }
 .ag-chain-step > a { position: relative; flex: none; display: block; padding: 7px; margin: -7px; border-radius: 50%; text-decoration: none; color: inherit; }
 .ag-chain-mark { position: relative; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #080a11;
   box-shadow: 0 0 0 1px rgba(255, 179, 92, 0.55) inset; font: 400 16px/1 var(--k-serif); color: var(--k-amber); font-variant-numeric: oldstyle-nums;
@@ -188,26 +188,21 @@
 .ag-end-line { margin: 28px auto 0; max-width: 33em; font-size: 18px; line-height: 1.55; color: rgba(255, 240, 220, 0.8); text-wrap: pretty; }
 .ag-end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
 
-/* ---------- phones and narrow windows: one column, the thread down the left */
-@media (max-width: 860px) {
+/* ---------- narrow windows (where the header folds into Menu) and phones: one column, the thread down the left */
+@media (max-width: 980px) {
   .ag { --seam: 30px; }
   .ag-chain { padding-bottom: 8px; }
   .ag-chain-name { display: none; }
+  .ag-chain-step { min-width: 0; }
   .ag-chain-mark { width: 26px; height: 26px; font-size: 14px; }
   .ag-chain-list::before { top: 13px; left: 13px; }
   .ag-chain-songs { height: 26px; padding: 0 2px; }
   .ag-chain-songs i { width: 5px; height: 5px; }
   .ag-chain-end { width: 26px; height: 26px; }
   .ag-chain-sun { width: 12px; height: 12px; }
-}
-@media (max-width: 560px) {
-  /* too narrow for a dot per song: the claim, the six steps and dawn, evenly spaced */
-  .ag-chain-step { flex: 1 1 0; }
-  .ag-chain-songs i { display: none; }
-  .ag-chain-step > a { padding: 9px; margin: -9px; }
-  .ag-group { grid-template-columns: 1fr; gap: 14px; padding: 20px 0 22px; }
   .ag-thread-head { text-align: left; margin-left: 0; }
   .ag-thread-head p { margin-left: 0; }
+  .ag-step-line { font-size: clamp(28px, 4.4vw, 40px); }
   .ag-step { grid-template-columns: var(--seam) minmax(0, 1fr); grid-template-areas: 'mark head' '. songs'; column-gap: 16px; row-gap: 34px;
     padding-bottom: 76px; }
   .ag-marker { align-self: start; width: 30px; height: 30px; margin-top: 2px; }
@@ -215,15 +210,23 @@
   .ag-marker-dot { width: 8px; height: 8px; }
   .ag-step-head { padding-right: 0; }
   .ag-songs { gap: 38px; }
-  .ag-songs .k-tile-link { display: block; }
-  .ag-songs .k-tile-text { padding-top: 16px; }
-  .ag-songs .k-tile-title { font-size: 25px; }
   .ag-end { display: grid; grid-template-columns: var(--seam) minmax(0, 1fr); column-gap: 16px; align-items: start; text-align: left; }
   .ag-end-body { margin-top: 0; align-items: flex-start; }
   .ag-end-actions { justify-content: flex-start; }
   .ag-end-line { margin-left: 0; }
 }
+@media (max-width: 860px) {
+  .ag-group { grid-template-columns: 1fr; gap: 14px; padding: 20px 0 22px; }
+}
 @media (max-width: 560px) {
+  /* too narrow for a dot per song: the claim, the six steps and dawn, evenly spaced */
+  .ag-chain-step { flex: 1 1 0; }
+  .ag-chain-songs i { display: none; }
+  .ag-chain-step > a { padding: 9px; margin: -9px; }
+  /* the songs stand up: film above words */
+  .ag-songs .k-tile-link { display: block; }
+  .ag-songs .k-tile-text { padding-top: 16px; }
+  .ag-songs .k-tile-title { font-size: 25px; }
   .ag-title { font-size: clamp(40px, 12vw, 56px); }
   .ag-lede { font-size: 16.5px; margin-top: 22px; }
   .ag-chip { font-size: 15px; padding: 10px 16px; }
