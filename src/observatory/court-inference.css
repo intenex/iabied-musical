@@ -110,9 +110,9 @@ div.ci-rail-label>span+span{color:#9e87af;text-transform:none;letter-spacing:0;t
 .cd-pin-record summary{font:11px/1.6 var(--ob-sans);color:#c7b3d4;min-height:36px;cursor:pointer}
 .cd-pin-record textarea{display:block;width:100%;min-height:80px;font:12px/1.6 var(--ob-sans);resize:vertical;padding:10px}
 .cd-pin-record label{display:block;font:10px/1.6 var(--ob-sans);color:#b8a3c8;margin-bottom:8px}
-.ob-app[data-theme="optical"] .cd-instrument.cd-placement-only{padding-top:21px;background:#0a0611;margin-top:23px}
+.ob-app[data-theme="night"] .cd-instrument.cd-placement-only{padding-top:21px;background:#0a0611;margin-top:23px}
 .cd-placement-only .cd-instrument-caption{margin-bottom:14px}
-.ob-app[data-theme="optical"] .cd-placement-only .cd-sockets>button{min-height:108px}
+.ob-app[data-theme="night"] .cd-placement-only .cd-sockets>button{min-height:108px}
 .cd-placement-only .cd-placement-boundary{max-width:none}
 .ci-lab button:focus-visible,.ci-lab a:focus-visible,.ci-lab summary:focus-visible,.ci-lab textarea:focus-visible{outline:3px solid #ebd9ff;outline-offset:3px}
 @media(max-width:760px){.ci-lab{margin-top:23px;padding-top:21px}.ci-heading{align-items:flex-start}.ci-heading h3{font-size:23px}.ci-sources{gap:6px}.ob-app .ci-sources button{font-size:12px;padding:10px;gap:7px}.ob-app .ci-choices>button{font-size:13px;gap:9px;min-height:55px}.ci-response-title{padding:17px 14px}.ci-response-title h4{font-size:19px}.ci-observed{padding:17px 13px 15px}.ci-experiment{grid-template-columns:1fr}.ci-experiment>div{padding:14px}.ci-experiment>div+div{border-left:0;border-top:1px solid #c0a4d12c}.ci-route{margin:12px 0}.ci-route b{width:34px;height:34px;flex-basis:34px}.ci-route>span{gap:12px}.ci-route{gap:12px}.ci-experiment strong{margin-top:7px}.ci-scope{padding:15px 13px;gap:4px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}.ci-scope>div{padding:10px;min-height:160px}.ci-scope strong{font-size:12px}.ci-scope small{font-size:11px}.ci-scope>div>span{font-size:8px}.ci-inference{padding:15px 14px}.ci-inference p{font-size:15px}.ci-missing{padding-inline:14px}.ci-why{margin-inline:14px}.ci-reason{padding:15px 14px}.ci-reason textarea{font-size:14px;min-height:110px}.cd-pin-record p{font-size:12px}}

@@ -55,7 +55,7 @@
  .wm-room .wg-specimen-detail{grid-template-columns:64px minmax(0,1fr)}
 }
 @media(max-width:360px){
- .ob-app[data-theme=optical] .wm-room:not(.has-result) .wm-display{padding-inline:6px}
+ .ob-app[data-theme=night] .wm-room:not(.has-result) .wm-display{padding-inline:6px}
  .wm-room .wg-plot>.wg-plot-number{font-size:7px}
  .wm-room .wg-comparison label{font-size:10px}
 }

@@ -14,19 +14,19 @@
 .oh-companion-mast a:hover{color:#fff}
 .oh-first-experiment{display:grid;grid-template-columns:minmax(0,.59fr) minmax(0,1fr);align-items:start;gap:clamp(32px,4vw,58px);margin:0 var(--oh-space);padding:44px 0 36px;scroll-margin-top:22px;position:relative}
 .oh-companion-intro{min-width:0;padding-top:8px;position:relative}
-.ob-app[data-theme="optical"] .oh-home .oh-companion-intro h1{font:500 clamp(40px,4.15vw,60px)/1.02 var(--ob-sans,'Inter Tight',system-ui,sans-serif);letter-spacing:-.055em;margin:0 0 23px;color:#edf3ef}
-.ob-app[data-theme="optical"] .oh-home .oh-companion-intro h1 em{font:inherit;background:none;-webkit-text-fill-color:currentColor;color:#adcbc9;letter-spacing:inherit}
+.ob-app[data-theme="night"] .oh-home .oh-companion-intro h1{font:500 clamp(40px,4.15vw,60px)/1.02 var(--ob-sans,'Inter Tight',system-ui,sans-serif);letter-spacing:-.055em;margin:0 0 23px;color:#edf3ef}
+.ob-app[data-theme="night"] .oh-home .oh-companion-intro h1 em{font:inherit;background:none;-webkit-text-fill-color:currentColor;color:#adcbc9;letter-spacing:inherit}
 .oh-purpose{font-size:16px;line-height:1.65;color:#b0c1c9;max-width:330px;margin:0 0 32px}
 .oh-start-note{padding:24px 0 0;border-top:1px solid var(--oh-line);max-width:330px}
 .oh-home .oh-start-note .oh-eyebrow{font-size:9px;color:#aecfbd;margin-bottom:14px;letter-spacing:.045em}
 .oh-start-note .oh-eyebrow>span{color:#789e98;margin-right:6px}
 .oh-start-note h2{font-size:29px;line-height:1.12;letter-spacing:-.035em;margin:0 0 14px;color:#dde7df}
 .oh-start-note>p:last-child{font-size:14px;line-height:1.65;color:#a6bbc4;margin:0;max-width:300px}
-.ob-app[data-theme="optical"] .oh-home .oh-choose-question{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:48px;width:100%;max-width:330px;margin-top:15px;padding:7px 0;border:0;border-radius:0;background:none;box-shadow:none;color:#b1c9d0;font-size:12px;font-weight:400;letter-spacing:0;transform:none;text-align:left}
+.ob-app[data-theme="night"] .oh-home .oh-choose-question{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:48px;width:100%;max-width:330px;margin-top:15px;padding:7px 0;border:0;border-radius:0;background:none;box-shadow:none;color:#b1c9d0;font-size:12px;font-weight:400;letter-spacing:0;transform:none;text-align:left}
 .oh-choose-question>span{color:#b2dacd;font-size:19px}
-.ob-app[data-theme="optical"] .oh-home .oh-choose-question:hover{color:#fff}
+.ob-app[data-theme="night"] .oh-home .oh-choose-question:hover{color:#fff}
 .oh-first-experiment>.oh-instrument{min-width:0;max-width:none}
-.ob-app[data-theme="optical"] .ob-main .oh-home .oh-first-experiment:focus-visible{outline:2px solid #b9e8dd;outline-offset:7px;box-shadow:none}
+.ob-app[data-theme="night"] .ob-main .oh-home .oh-first-experiment:focus-visible{outline:2px solid #b9e8dd;outline-offset:7px;box-shadow:none}
 .oh-inference{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 var(--oh-space);padding:23px 0;border-top:1px solid var(--oh-line);border-bottom:1px solid var(--oh-line)}
 .oh-inference p{font-size:22px;line-height:1.35;letter-spacing:-.025em;margin:0;color:#d0dfdf}
 .oh-inference em{color:#9db5c0}
@@ -42,13 +42,13 @@
 .oh-section-head h2 em{color:#a2bcca;font-weight:430}
 .oh-section-head>p{font-size:13px;line-height:1.65;color:#a4b8c6;text-align:right;margin:0 0 4px}
 .oh-question-rail{display:flex;border-top:1px solid var(--oh-line);border-bottom:1px solid var(--oh-line);gap:2px;scroll-margin-top:24px}
-.ob-app[data-theme="optical"] .oh-home .oh-map-stop{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex:1;min-width:0;min-height:94px;padding:14px 16px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#a6bac5;text-align:left;cursor:pointer;transform:none;transition:background .18s,color .18s}
+.ob-app[data-theme="night"] .oh-home .oh-map-stop{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex:1;min-width:0;min-height:94px;padding:14px 16px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#a6bac5;text-align:left;cursor:pointer;transform:none;transition:background .18s,color .18s}
 .oh-map-stop>strong{min-width:0;font:500 18px/1.2 var(--ob-sans);letter-spacing:-.02em}
 .oh-map-stop>strong>small{display:block;margin-top:8px;font:400 12px/1.4 var(--ob-sans);letter-spacing:0;color:#a6b9c4}
 .oh-map-stop>i{font-size:18px;font-style:normal;color:var(--oh-stop);margin-left:auto}
-.ob-app[data-theme="optical"] .oh-home .oh-map-stop[aria-selected=true]{color:#f1f7f3;background:linear-gradient(180deg,color-mix(in srgb,var(--oh-stop) 10%,transparent),transparent);box-shadow:inset 0 2px var(--oh-stop)}
+.ob-app[data-theme="night"] .oh-home .oh-map-stop[aria-selected=true]{color:#f1f7f3;background:linear-gradient(180deg,color-mix(in srgb,var(--oh-stop) 10%,transparent),transparent);box-shadow:inset 0 2px var(--oh-stop)}
 .oh-map-stop[aria-selected=true]>strong>small{color:#d0dedf}
-.ob-app[data-theme="optical"] .oh-home .oh-map-stop:hover{color:#fff;background:#9ccbd50b}
+.ob-app[data-theme="night"] .oh-home .oh-map-stop:hover{color:#fff;background:#9ccbd50b}
 .oh-home .oh-landscape-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;align-items:start;padding:30px 0 27px;border-bottom:1px solid var(--oh-line)}
 .oh-home .oh-landscape-stage[hidden]{display:none}
 .oh-question-intro{grid-column:1;grid-row:1;min-width:0}
@@ -71,11 +71,11 @@
 .oh-related>a>span{color:var(--oh-stop);font-size:16px}
 .oh-related>a:hover{color:#e6faff}
 .oh-question-paging{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;max-width:440px;margin-top:11px;padding-top:10px;border-top:1px solid var(--oh-line)}
-.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 0;border:0;border-radius:0;box-shadow:none;background:transparent;color:#a8c0d3;font-size:12px;font-weight:400;line-height:1.4;letter-spacing:0;transform:none;cursor:pointer}
+.ob-app[data-theme="night"] .oh-home .oh-question-paging>button{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 0;border:0;border-radius:0;box-shadow:none;background:transparent;color:#a8c0d3;font-size:12px;font-weight:400;line-height:1.4;letter-spacing:0;transform:none;cursor:pointer}
 .oh-question-paging>button:first-child{text-align:left}
 .oh-question-paging>button:last-child{justify-self:end;text-align:right}
 .oh-question-paging>button>span{font-size:17px;color:var(--oh-stop)}
-.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button:hover:enabled{color:#effaff}
+.ob-app[data-theme="night"] .oh-home .oh-question-paging>button:hover:enabled{color:#effaff}
 .oh-guided-route{display:flex;align-items:center;justify-content:space-between;gap:25px;padding-top:18px;color:#a6bdc9;font-size:12px}
 .oh-guided-route>span{display:flex;align-items:center;gap:13px}
 .oh-guided-route i{font:26px/1 var(--ob-sans);color:#bdd7d3;font-style:normal}
@@ -125,24 +125,24 @@
 
 @media(max-width:1050px){
   .oh-first-experiment{grid-template-columns:minmax(0,.59fr) minmax(0,1fr);gap:30px}
-  .ob-app[data-theme="optical"] .oh-home .oh-companion-intro h1{font-size:46px}
+  .ob-app[data-theme="night"] .oh-home .oh-companion-intro h1{font-size:46px}
   .oh-purpose{font-size:15px;margin-bottom:25px}
   .oh-start-note{padding-top:21px}
   .oh-start-note h2{font-size:27px}
   .oh-question-rail{flex-wrap:wrap}
-  .ob-app[data-theme="optical"] .oh-home .oh-map-stop{flex:1 1 30%;min-height:85px;padding:13px}
+  .ob-app[data-theme="night"] .oh-home .oh-map-stop{flex:1 1 30%;min-height:85px;padding:13px}
 }
 @media(max-width:800px){
   .oh-first-experiment{grid-template-columns:1fr;gap:25px;padding-top:29px}
   .oh-companion-intro{padding:0}
-  .ob-app[data-theme="optical"] .oh-home .oh-companion-intro h1{font-size:clamp(40px,7vw,55px);margin-bottom:17px}
+  .ob-app[data-theme="night"] .oh-home .oh-companion-intro h1{font-size:clamp(40px,7vw,55px);margin-bottom:17px}
   .oh-purpose{max-width:440px;margin-bottom:23px}
   .oh-start-note{max-width:none;padding-top:20px}
   .oh-start-note h2{font-size:25px;margin-bottom:10px}
   .oh-start-note h2 br{display:none}
   .oh-start-note h2 br:after{content:' '}
   .oh-start-note>p:last-child{max-width:450px}
-  .ob-app[data-theme="optical"] .oh-home .oh-choose-question{margin-top:7px;max-width:none}
+  .ob-app[data-theme="night"] .oh-home .oh-choose-question{margin-top:7px;max-width:none}
   .oh-inference{display:block}
   .oh-inference p{font-size:21px}
   .oh-inference>a{display:flex;justify-content:space-between;margin-top:10px}
@@ -170,16 +170,16 @@
   .oh-companion-mast a>span:last-child{margin:0}
   .oh-first-experiment{gap:18px;padding-top:20px}
   .oh-home .oh-companion-intro>.oh-eyebrow{font-size:9px;margin-bottom:10px}
-  .ob-app[data-theme="optical"] .oh-home .oh-companion-intro h1{font-size:38px;margin-bottom:14px}
+  .ob-app[data-theme="night"] .oh-home .oh-companion-intro h1{font-size:38px;margin-bottom:14px}
   .oh-purpose{font-size:14px;line-height:1.5;margin-bottom:10px;max-width:360px}
   /* The instrument repeats this challenge and boundary on a phone. Keep its
      heading accessible as the direct-entry section's name without a second preface. */
   .oh-start-note{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  .ob-app[data-theme="optical"] .oh-home .oh-choose-question{min-height:44px;margin-top:0;padding:5px 0;font-size:11px}
+  .ob-app[data-theme="night"] .oh-home .oh-choose-question{min-height:44px;margin-top:0;padding:5px 0;font-size:11px}
   .oh-start-note>p:last-child{font-size:14px;line-height:1.55}
   .oh-home .oh-start-note .oh-eyebrow{font-size:9px;margin-bottom:11px}
   .oh-question-rail{gap:0}
-  .ob-app[data-theme="optical"] .oh-home .oh-map-stop{flex:1 1 45%;min-height:88px;align-items:flex-start;padding:14px 10px}
+  .ob-app[data-theme="night"] .oh-home .oh-map-stop{flex:1 1 45%;min-height:88px;align-items:flex-start;padding:14px 10px}
   .oh-map-stop>strong{font-size:15px}
   .oh-map-stop>strong>small{font-size:12px;margin-top:7px}
   .oh-map-stop>i{font-size:15px;line-height:19px}
@@ -189,11 +189,11 @@
 }
 @media(max-width:370px){
   .oh-home{--oh-space:16px}
-  .ob-app[data-theme="optical"] .oh-home .oh-companion-intro h1{font-size:36px}
+  .ob-app[data-theme="night"] .oh-home .oh-companion-intro h1{font-size:36px}
   .oh-start-note h2{font-size:23px}
   .oh-section-head h2{font-size:31px}
   .oh-question-paging{gap:9px}
-  .ob-app[data-theme="optical"] .oh-home .oh-question-paging>button{gap:7px}
+  .ob-app[data-theme="night"] .oh-home .oh-question-paging>button{gap:7px}
   .oh-related{display:block}
 }
 @media(prefers-reduced-motion:reduce){.oh-home *,.oh-home *:before,.oh-home *:after{animation:none!important;transition:none!important}}
@@ -202,10 +202,10 @@
   .oh-home :is(h1,h2,h3,p,small,em),.oh-home .oh-eyebrow,.oh-map-stop>strong>small{color:CanvasText!important;-webkit-text-fill-color:currentColor!important}
   .oh-home :is(a,a>span){color:LinkText!important}
   .oh-home .oh-question-art{background:Canvas}
-  .ob-app[data-theme="optical"] .oh-home .oh-map-stop[aria-selected=true]{background:Highlight;color:HighlightText;outline:1px solid ButtonText}
+  .ob-app[data-theme="night"] .oh-home .oh-map-stop[aria-selected=true]{background:Highlight;color:HighlightText;outline:1px solid ButtonText}
   .oh-home .oh-map-stop[aria-selected=true] small{color:HighlightText!important}
   .oh-route-action{background:Canvas;border-color:LinkText}
-  .ob-app[data-theme="optical"] .oh-home .oh-question-paging>button,.ob-app[data-theme="optical"] .oh-home .oh-choose-question{color:ButtonText}
+  .ob-app[data-theme="night"] .oh-home .oh-question-paging>button,.ob-app[data-theme="night"] .oh-home .oh-choose-question{color:ButtonText}
 }
 
 /* The wide bench keeps controls beside the scene they change. The underlying

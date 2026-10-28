@@ -1,0 +1,217 @@
+/*
+ * Backstage's night: the musical's night kit (src/site/kit: tokens.css, kit.css, header.css) carried into the
+ * Observatory's rooms, so moving between the two reads as one production.
+ *   - colour: night, bone (dim, faint, hair), the machine's blue, the footlights' amber, and nothing else
+ *   - type: Fraunces display for h1 to h3, Inter Tight for reading and labels, one Martian Mono kicker
+ *   - surfaces: hairline-ruled sections like the homepage's, no glass panels, no glints, no rivets
+ * The root attribute outranks the rooms' own lazy stylesheets without touching their geometry: a room's
+ * diagrams keep their drawing, only their housings change. (The rooms' own colours were moved onto the
+ * same palette by the night palette pass, tools/observatory/palette.py.)
+ */
+
+/* ---------- tokens: every family of the rooms' variables points at the kit */
+.ob-app[data-theme="night"] {
+  --bs-blue: #8fb0ff;          /* the machine's blue, light enough to read as type on night */
+  --bs-stage: #090c13;         /* a recessed stage for drawings, a breath lighter than night */
+  --ob-night: var(--k-night); --ob-surface: var(--bs-stage); --ob-surface-2: #0e121b;
+  --ob-cream: var(--k-bone); --ob-muted: var(--k-dim); --ob-amber: var(--k-amber); --ob-gold: var(--k-amber);
+  --ob-teal: var(--bs-blue); --ob-line: var(--k-hair);
+  --ob-serif: var(--k-serif); --ob-sans: var(--k-sans); --ob-mono: var(--k-sans); --ob-font-mono: var(--k-sans);
+  --op-ink: var(--k-night); --op-silver: var(--k-bone); --op-cyan: var(--bs-blue); --op-gold: var(--k-amber); --op-violet: var(--k-bone);
+  --op-muted: var(--k-dim); --op-line: var(--k-hair); --op-sans: var(--k-sans); --op-mono: var(--k-sans);
+  --op-panel: transparent; --op-edge: 0 0 #0000; --op-depth: 0 0 #0000;
+  --scene-accent: var(--k-bone); --scene-secondary: var(--bs-blue); --scene-wash: transparent;
+  --font-display: var(--k-serif); --font-serif: var(--k-serif); --font-sans: var(--k-sans); --font-body: var(--k-sans);
+  --font-ui: var(--k-sans); --font-mono: var(--k-sans); --tt-mono: var(--k-sans);
+  --exp-line: var(--k-hair); --exp-muted: var(--k-dim); --exp-amber: var(--k-amber); --exp-teal: var(--bs-blue);
+  --ob-atlas-copper: var(--k-amber); --ob-atlas-teal: var(--bs-blue); --ob-atlas-cream: var(--k-bone); --ob-atlas-dim: var(--k-dim);
+  --ref-gold: var(--k-amber); --ref-teal: var(--bs-blue); --ref-line: var(--k-hair); --ref-dim: var(--k-dim);
+  position: relative; isolation: isolate; min-width: 0; min-height: 100dvh;
+  color: var(--k-bone); background: var(--k-night); font-family: var(--k-sans); font-weight: 400;
+  color-scheme: dark; -webkit-font-smoothing: antialiased; font-synthesis: none;
+}
+html:has(.ob-app), body:has(.ob-app) { background: var(--k-night); }
+.ob-app[data-theme="night"] ::selection { background: rgba(61, 123, 255, 0.45); color: #fff; }
+.ob-app[data-theme="night"] > :not(.k-sky):not(.topbar):not(.k-menu):not(.ob-skip) { position: relative; z-index: 1; }
+
+/* ---------- the site's header, fixed over a page that scrolls the document */
+.ob-app[data-theme="night"] > .topbar.k-head { position: fixed; }
+html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
+
+/* ---------- the bar under the header: Backstage · the exhibit, and every other exhibit */
+.bs-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1440px; margin: 0 auto;
+  padding: calc(var(--k-head) + 14px) var(--k-gutter) 16px; border-bottom: 1px solid var(--k-hair); }
+.bs-bar-where { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 0; margin: 0; min-width: 0; }
+.bs-bar-home { font: italic 400 21px/1.1 var(--k-serif); font-variation-settings: 'opsz' 36; color: var(--k-bone); text-decoration: none; }
+.bs-bar-home:hover { color: #fff; }
+.bs-bar-here { font: 400 15px/1.3 var(--k-sans); color: var(--k-dim); min-width: 0; }
+.bs-bar-here::before { content: ''; display: inline-block; width: 4px; height: 4px; margin: 0 12px 0 13px; border-radius: 50%; vertical-align: 0.22em;
+  background: var(--k-amber); box-shadow: 0 0 8px 1px rgba(255, 179, 92, 0.7); }
+.bs-bar-all { flex: none; }
+.bs-bar a:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- an exhibit's first line: the song it belongs to */
+.bs-from { display: flex; align-items: baseline; gap: 14px; max-width: 46em; margin: 0 0 clamp(22px, 3.4vh, 34px); font-size: 17px; line-height: 1.5; color: var(--k-dim); text-wrap: pretty; }
+.bs-from-no { flex: none; font: 400 17px/1 var(--k-serif); color: var(--k-amber); font-variant-numeric: oldstyle-nums; }
+.bs-from a { color: var(--k-bone); text-decoration: none; border-bottom: 1px solid rgba(236, 230, 216, 0.32); }
+.bs-from a:hover { border-color: var(--k-amber); }
+.bs-from cite { font-family: var(--k-serif); font-style: italic; font-size: 1.08em; }
+.bs-from a:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; border-radius: 3px; }
+
+/* ---------- pages */
+.ob-app[data-theme="night"] .ob-main { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; outline: none; }
+.ob-app[data-theme="night"] .ob-room { min-height: 70dvh; padding: clamp(30px, 5vh, 56px) var(--k-gutter) clamp(70px, 10vh, 120px); }
+
+/* ---------- type: Fraunces display, Inter Tight for reading, one mono kicker */
+.ob-app[data-theme="night"] .ob-main :is(h1, h2, h3) { font-family: var(--k-serif); color: var(--k-bone); text-wrap: balance; letter-spacing: -0.01em; text-transform: none; }
+.ob-app[data-theme="night"] .ob-main h1 { font-size: clamp(40px, 5.2vw, 80px); line-height: 1.02; font-weight: 300; letter-spacing: -0.015em; font-variation-settings: 'opsz' 144, 'SOFT' 50; }
+.ob-app[data-theme="night"] .ob-main h2 { font-size: clamp(27px, 2.6vw, 42px); line-height: 1.1; font-weight: 350; font-variation-settings: 'opsz' 96, 'SOFT' 40; }
+.ob-app[data-theme="night"] .ob-main h3 { font-weight: 400; line-height: 1.2; font-variation-settings: 'opsz' 36; }
+.ob-app[data-theme="night"] .ob-main :is(h1, h2, h3) em { font-family: inherit; font-style: italic; font-weight: inherit; color: inherit; }
+.ob-app[data-theme="night"] .ob-main h1 em { font-weight: 400; }
+.ob-app[data-theme="night"] .ob-main h4 { font-family: var(--k-sans); font-weight: 600; letter-spacing: 0; }
+.ob-app[data-theme="night"] .ob-main :is(blockquote, q) { font-family: var(--k-serif); }
+.ob-app[data-theme="night"] .ob-main p { line-height: 1.55; }
+.ob-app[data-theme="night"] .ob-main :is(button, input, select, textarea, label, summary) { font-family: var(--k-sans); }
+.ob-app[data-theme="night"] .ob-kicker { margin: 0 0 18px; font: 400 11px/1.5 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-amber); }
+.ob-app[data-theme="night"] :is(.ob-room-lede, .ob-muted) { color: var(--k-dim); }
+.ob-app[data-theme="night"] .ob-room-lede { font-size: clamp(17px, 1.3vw, 20px); line-height: 1.5; max-width: 36em; }
+.ob-app[data-theme="night"] .ob-small { font-size: 14px; line-height: 1.5; }
+.ob-app[data-theme="night"] .ob-tag { font: 500 12px/1.4 var(--k-sans); letter-spacing: 0.02em; text-transform: none; color: var(--k-dim); border: 1px solid var(--k-hair); border-radius: 999px; padding: 4px 10px; }
+
+/* ---------- surfaces: hairline-ruled sections, never glass */
+.ob-app[data-theme="night"] :is(.ob-panel, .ob-exp-controls, .ob-exp-display, .ob-exp-assumptions, .ob-atlas-inspector, .ob-objection-card, .fr-controls, .fr-instrument, .fr-season, .fr-rules, .ob-court-inspector, .ob-constellation-panel, .jy-body, .nw-instrument, .nw-control-panel, .nw-scoreboard, .nw-start-explainer, .nw-advanced-bridge, .rw-workbench, .rw-bench, .ib-bridge, .ml-lab) {
+  border-color: var(--k-hair); border-radius: 4px; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.ob-app[data-theme="night"] :is(.ml-lab, .ib-bridge, .nw-instrument)::after { display: none; }
+.ob-app[data-theme="night"] :is(.ob-atlas-node, .ob-court-card, .ob-guide-starters button, .fr-test-options > button, .fr-rule-list > button, .ob-learning-milestones > li) {
+  border-color: var(--k-hair); border-radius: 6px; background: rgba(236, 230, 216, 0.025); box-shadow: none;
+}
+.ob-app[data-theme="night"] :is(.ob-note-privacy, .nw-evidence-boundary, .fr-cost-note, .ob-deploy-limit, .ob-guide-error) { border-radius: 4px; background: transparent; box-shadow: none; border-color: var(--k-hair); }
+
+/* ---------- controls: the kit's pills; links in bone with a hairline underline */
+.ob-app[data-theme="night"] .ob-main button { transition: background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
+.ob-app[data-theme="night"] :is(.ob-button, .nw-primary, .ml-audit, .ai-open, .rw-primary) {
+  min-height: 46px; padding: 0 22px; border-radius: 999px; font: 600 15px/1 var(--k-sans); letter-spacing: 0.01em; text-transform: none;
+  color: var(--k-bone); background: rgba(10, 12, 18, 0.35); border: 0; box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.38) inset; text-shadow: none;
+}
+.ob-app[data-theme="night"] :is(.ob-button, .nw-primary, .ml-audit, .ai-open, .rw-primary):hover { background: rgba(236, 230, 216, 0.12); box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.7) inset; }
+.ob-app[data-theme="night"] :is(.ob-button-primary, .nw-primary, .ml-audit, .rw-primary) {
+  color: #0b0c10; background: var(--k-bone); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset, 0 10px 40px rgba(255, 179, 92, 0.16);
+}
+.ob-app[data-theme="night"] :is(.ob-button-primary, .nw-primary, .ml-audit, .rw-primary):hover { color: #0b0c10; background: #fff; box-shadow: 0 0 0 1px #fff inset, 0 12px 50px rgba(255, 179, 92, 0.3); }
+.ob-app[data-theme="night"] :is(.ob-button, .nw-primary, .ml-audit, .ai-open, .rw-primary):disabled { opacity: 0.45; }
+.ob-app[data-theme="night"] .ob-text-link { font-size: 15px; color: var(--k-bone); text-decoration: underline; text-decoration-color: rgba(236, 230, 216, 0.32); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.ob-app[data-theme="night"] .ob-text-link:hover { text-decoration-color: var(--k-amber); }
+/* segmented choices: quiet pills; the chosen one lit in bone */
+.ob-app[data-theme="night"] :is(.ob-entry-tabs, .ob-exp-tabs, .nw-depth, .nw-signal-steps, .nw-run-controls, .jy-depth, .rv-controls, .rv-view-toggle, .rv-pan-buttons, .rv-legend, .ml-presets, .ml-prediction fieldset, .ob-research-categories) > button,
+.ob-app[data-theme="night"] :is(.rv-advance, .ob-study-actions > button) {
+  border: 1px solid rgba(236, 230, 216, 0.24); border-radius: 999px; background: transparent; color: var(--k-dim); box-shadow: none; text-transform: none; letter-spacing: 0.005em;
+}
+.ob-app[data-theme="night"] :is(.ob-entry-tabs, .ob-exp-tabs, .nw-depth, .nw-signal-steps, .nw-run-controls, .jy-depth, .rv-controls, .rv-view-toggle, .rv-legend, .ml-presets, .ml-prediction fieldset, .ob-research-categories) > button:hover { color: var(--k-bone); border-color: rgba(236, 230, 216, 0.5); }
+.ob-app[data-theme="night"] :is(.ob-entry-tabs, .ob-exp-tabs, .nw-depth, .nw-signal-steps, .nw-run-controls, .jy-depth, .rv-controls, .rv-view-toggle, .rv-legend, .ml-presets, .ml-prediction fieldset, .ob-research-categories) > button[aria-pressed="true"] {
+  color: #0b0c10; background: var(--k-bone); border-color: var(--k-bone); box-shadow: none;
+}
+.ob-app[data-theme="night"] .ob-main button[aria-pressed="true"]:not(:where(.rb-room button)) { border-color: rgba(236, 230, 216, 0.6); }
+
+/* fields */
+.ob-app[data-theme="night"] .ob-main :is(input:not([type=range]):not([type=radio]):not([type=checkbox]), select, textarea):not(:where(.rb-room input, .rb-room select, .rb-room textarea)) {
+  min-height: 44px; max-width: 100%; border: 1px solid rgba(236, 230, 216, 0.24); border-radius: 8px; background-color: rgba(6, 8, 13, 0.7);
+  color: var(--k-bone); box-shadow: none; font-size: 16px;
+}
+.ob-app[data-theme="night"] .ob-main :is(input, textarea)::placeholder { color: var(--k-faint); opacity: 1; }
+.ob-app[data-theme="night"] .ob-main :is(input[type=checkbox], input[type=radio]) { accent-color: var(--k-amber); }
+.ob-app[data-theme="night"] .ob-main :is(summary, select) { min-height: 44px; }
+
+/* sliders: a hairline rail and a bone disc with a footlight */
+.ob-app[data-theme="night"] .ob-main input[type=range] { appearance: none; -webkit-appearance: none; min-height: 44px; background: transparent; cursor: ew-resize; border: 0; accent-color: var(--k-amber); }
+.ob-app[data-theme="night"] .ob-main input[type=range]::-webkit-slider-runnable-track { height: 2px; border: 0; border-radius: 2px; background: rgba(236, 230, 216, 0.3); box-shadow: none; }
+.ob-app[data-theme="night"] .ob-main input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: -9px; border: 0; border-radius: 50%;
+  background: var(--k-bone); box-shadow: 0 0 0 4px rgba(255, 179, 92, 0.22), 0 0 14px rgba(255, 179, 92, 0.45); }
+.ob-app[data-theme="night"] .ob-main input[type=range]::-moz-range-track { height: 2px; border: 0; border-radius: 2px; background: rgba(236, 230, 216, 0.3); }
+.ob-app[data-theme="night"] .ob-main input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--k-bone); box-shadow: 0 0 0 4px rgba(255, 179, 92, 0.22), 0 0 14px rgba(255, 179, 92, 0.45); }
+.ob-app[data-theme="night"] .nw-range input[type=range] { min-height: 44px !important; }
+
+/* focus: the kit's blue ring, everywhere */
+.ob-app[data-theme="night"] :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; box-shadow: none; }
+.ob-app[data-theme="night"] .ob-main:focus-visible { outline: none; }
+
+/* the skip link */
+.ob-app[data-theme="night"] .ob-skip { z-index: 200; border-radius: 999px; padding: 12px 18px; font: 600 15px/1 var(--k-sans); background: var(--k-bone); color: #0b0c10; }
+
+/* ---------- a room that couldn't open */
+.ob-app[data-theme="night"] .ob-error { max-width: 40em; padding: clamp(40px, 8vh, 90px) 0; }
+.ob-app[data-theme="night"] .ob-error p { color: var(--k-dim); font-size: 18px; }
+.ob-error-links { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.ob-error-links a { color: var(--k-bone); text-underline-offset: 4px; }
+
+/* ---------- the skeleton: the room's name set large and a quiet stage where it will stand */
+.bs-skeleton { min-height: 60vh; padding-top: 4px; }
+.bs-skel-title { margin: 0 0 26px; max-width: 14ch; font: 300 clamp(40px, 5.2vw, 80px)/1.02 var(--k-serif); letter-spacing: -0.015em; color: var(--k-faint);
+  font-variation-settings: 'opsz' 144, 'SOFT' 50; animation: bs-breathe 2.4s ease-in-out infinite; }
+.bs-skel-lines { display: grid; gap: 12px; max-width: 34em; margin-bottom: 40px; }
+.bs-skel-lines i { display: block; height: 11px; border-radius: 6px; background: rgba(236, 230, 216, 0.08); }
+.bs-skel-lines i:nth-child(2) { width: 86%; }
+.bs-skel-lines i:nth-child(3) { width: 58%; }
+.bs-skel-stage { position: relative; overflow: hidden; height: clamp(260px, 44vh, 460px); border-top: 1px solid var(--k-hair); border-bottom: 1px solid var(--k-hair);
+  background: radial-gradient(60% 80% at 50% 100%, rgba(255, 179, 92, 0.05), transparent 70%); }
+.bs-skel-light { position: absolute; top: 0; bottom: 0; left: -30%; width: 30%; background: linear-gradient(90deg, transparent, rgba(236, 230, 216, 0.05), transparent);
+  animation: bs-sweep 1.8s var(--k-ease) infinite; }
+.bs-skel-slow { margin: 18px 0 0; font-size: 15px; color: var(--k-dim); }
+@keyframes bs-breathe { 50% { opacity: 0.6; } }
+@keyframes bs-sweep { to { transform: translateX(440%); } }
+
+/* ---------- the exhibits menu: the kit's programme over the night sky (header.css .k-menu) */
+.bs-menu .k-menu-top { border-bottom: 1px solid rgba(236, 230, 216, 0.08); }
+.bs-menu-name { margin: 0; font: italic 400 21px/1.1 var(--k-serif); color: var(--k-bone); }
+.bs-menu-body { max-width: 980px; padding-bottom: 48px; }
+.bs-menu-title { margin: 0; font: 300 clamp(40px, 6vw, 72px)/1 var(--k-serif); letter-spacing: -0.015em; font-variation-settings: 'opsz' 144, 'SOFT' 50; }
+.bs-menu-line { margin: 12px 0 26px; font-size: 16px; color: var(--k-dim); }
+.bs-menu-list { list-style: none; margin: 0; padding: 0; }
+.bs-menu-list li { border-top: 1px solid var(--k-hair); opacity: 0; animation: k-rise .55s calc(0.05s + var(--i) * 0.04s) var(--k-land) forwards; }
+.bs-menu-list li:last-child { border-bottom: 1px solid var(--k-hair); }
+.bs-menu-list a { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); column-gap: 18px; padding: 15px 0 16px; color: inherit; text-decoration: none; }
+.bs-menu-hour { grid-row: span 2; padding-top: 0.55em; font: 400 12px/1 var(--k-mono); letter-spacing: 0.04em; color: var(--k-faint); font-variant-numeric: tabular-nums; }
+.bs-menu-name-t { font: 350 clamp(24px, 3vw, 34px)/1.08 var(--k-serif); letter-spacing: -0.01em; font-variation-settings: 'opsz' 72; }
+.bs-menu-song { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--k-dim); }
+.bs-menu-song cite { font-family: var(--k-serif); font-style: italic; color: var(--k-bone); }
+.bs-menu-no { font-family: var(--k-serif); color: var(--k-amber); font-variant-numeric: oldstyle-nums; }
+.bs-menu-list a:hover .bs-menu-name-t { font-style: italic; }
+.bs-menu-list a[aria-current] .bs-menu-name-t::after, .bs-menu-more a[aria-current] > span:first-child::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 12px; vertical-align: 0.3em; border-radius: 50%;
+  background: var(--k-amber); box-shadow: 0 0 10px var(--k-amber); }
+.bs-menu-more-title { margin: 34px 0 6px; font: 400 11px/1.5 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-amber); }
+.bs-menu-more { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 4px 28px; }
+.bs-menu-more a { display: grid; gap: 3px; padding: 12px 0; color: var(--k-bone); text-decoration: none; font: 500 16px/1.3 var(--k-sans); border-bottom: 1px solid rgba(236, 230, 216, 0.08); }
+.bs-menu-more a > span:last-child { font-weight: 400; font-size: 14px; color: var(--k-faint); }
+.bs-menu-more a:hover > span:first-child { color: #fff; }
+@media (max-width: 560px) {
+  .bs-menu-list a { grid-template-columns: 4.6em minmax(0, 1fr); column-gap: 12px; }
+}
+
+/* ---------- the footer, as the homepage's */
+.ob-app[data-theme="night"] .ob-footer { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 40px; max-width: none; margin: 0;
+  padding: 28px var(--k-gutter) 40px; border-top: 1px solid var(--k-hair); font-size: 14px; color: var(--k-faint); }
+.ob-app[data-theme="night"] .ob-footer p { margin: 0; max-width: 40em; line-height: 1.5; }
+.ob-app[data-theme="night"] .ob-footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.ob-app[data-theme="night"] .ob-footer a { color: var(--k-dim); text-decoration: underline; text-decoration-color: rgba(236, 230, 216, 0.3); text-underline-offset: 3px; min-height: 0; }
+.ob-app[data-theme="night"] .ob-footer a:hover { color: var(--k-bone); text-decoration-color: var(--k-amber); }
+
+@media (max-width: 700px) {
+  .bs-bar { padding-top: calc(var(--k-head) + 10px); padding-bottom: 12px; }
+  .bs-bar-home { font-size: 19px; }
+  .bs-bar-here { font-size: 14px; }
+  .bs-from { font-size: 16px; gap: 10px; }
+  .ob-app[data-theme="night"] .ob-room { padding-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs-skel-title, .bs-skel-light { animation: none; }
+  .bs-menu-list li { animation: none; opacity: 1; }
+  .ob-app[data-theme="night"] :is(button, a, input, select, textarea, summary) { transition: none; }
+}
+@media (forced-colors: active) {
+  .ob-app[data-theme="night"] { background: Canvas; color: CanvasText; }
+  .ob-app[data-theme="night"] .ob-main input[type=range] { appearance: auto; -webkit-appearance: auto; }
+  .ob-app[data-theme="night"] .ob-main input[type=range]::-webkit-slider-runnable-track { background: Canvas; border: 1px solid CanvasText; }
+  .ob-app[data-theme="night"] .ob-main input[type=range]::-webkit-slider-thumb { background: ButtonText; box-shadow: none; }
+  .ob-app[data-theme="night"] :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible { outline: 2px solid Highlight; }
+}
