@@ -27,9 +27,9 @@ export const COURT_PREMISES: Premise[] = [
   {id:'verification',title:'A promise needs something outsiders can check',label:'Proposals for checking AI companies',summary:'Audits, incident disclosure, and evidence-based risk management offer ways to make development claims more accountable.',assumption:'A proposed institution is not yet a demonstrated, enforceable international verification system.',question:'What access, independence, incentives, and remedies would make a safety claim meaningfully checkable?',sources:['verification-mechanisms','nist-genai-profile']},
 ];
 const LANES: {id: Lane; title: string; question: string; empty: string}[] = [
-  {id:'case',title:'The strongest case',question:'Why take the book’s concern seriously?',empty:'Choose a premise that makes the concern harder to dismiss.'},
+  {id:'case',title:'The strongest case',question:'Why take the book’s concern seriously?',empty:'Choose a claim that makes the worry harder to dismiss.'},
   {id:'challenge',title:'The strongest challenge',question:'Where might the argument fail?',empty:'Choose evidence that tests a necessary assumption.'},
-  {id:'change',title:'What would change my mind',question:'What result would move your view?',empty:'Choose a premise to turn into an evidence request.'},
+  {id:'change',title:'What would change my mind',question:'What result would move your view?',empty:'Choose a claim to turn into a question for the evidence.'},
 ];
 
 function sourceLines(ids: string[]) {
