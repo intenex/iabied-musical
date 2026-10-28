@@ -14,7 +14,7 @@ import { DeskThermometer } from './interlude-thermo.ts';
 import { AtomDrift, type AtomPose } from './interlude-atoms.ts';
 import { HotSheets } from './interlude-paper.ts';
 import { HeatHaze } from './interlude-haze.ts';
-import { paperTag, counter, EDGE } from './patter-hud.ts';
+import { paperTag, counter, captionSlip, EDGE } from './patter-hud.ts';
 import { interludeTimes, type InterludeTimes } from './interlude-time.ts';
 
 /**
@@ -41,8 +41,8 @@ import { interludeTimes, type InterludeTimes } from './interlude-time.ts';
  *                            climbs past WATER BOILS · 100 °C on "boil", on toward FACTORIES · a few
  *                            hundred °C                 "till the oceans start to boil"
  *   E   → t1                the slow pull-back: a smoking, steaming globe on a heat-orange desk, the
- *                            letters browning and curling, the blue door beyond
- *                                                      "Not from malice, not from cruelty, just the heat, and just the toil."
+ *                            letters browning and curling, the blue door beyond; the one caption
+ *                            NOT MALICE · JUST HEAT    "Not from malice, not from cruelty, just the heat, and just the toil."
  * Words: copy.ts INTERLUDE. Word times: interlude-time.ts. Heroes: interlude-globe.ts (chimneys,
  * smoke, steam), interlude-thermo.ts, interlude-atoms.ts, interlude-paper.ts; the office
  * (hc-office.ts, builder A), the paper person (hc-silhouette.ts, builder B). Edit map: ../EDIT.md.
@@ -124,6 +124,8 @@ const B_GOAL = { x: [-0.26, 0.02] as [number, number], y: [0.26, 0.55] as [numbe
 /** E: how far the letters brown (0..1, 1 = scorched through) and curl at the end */
 const SHEET_BROWN = 0.62;
 const SHEET_CURL = 0.55;
+/** E: the caption's centre (fractions of the frame: x, y) in 16:9 and 9:16, on the dark wall clear of the door */
+const CAPTION_AT = { l: [0.77, 0.18], p: [0.5, 0.155] };
 /** E: the heat haze over the globe: strength across the shot, sheet size (m) */
 const HAZE = { amount: 1.0, w: 0.55, h: 0.6 };
 /** the hot globe's own light on the desk round it (candela at full heat) */
@@ -434,6 +436,12 @@ const section: CinemaSection = {
         paperTag(c, m100.x + (P ? 0 : 300), m100.y + 80, INTERLUDE.thermo.boils, undefined, { a: ab, k, W: cin.W, H: cin.H, anchor: { x: m100.x, y: m100.y } });
         paperTag(c, m300.x + (P ? 0 : 320), m300.y - 60, INTERLUDE.thermo.factories, undefined, { a: af, k, W: cin.W, H: cin.H, anchor: { x: m300.x, y: m300.y }, ink: HC.stampDeep });
       }
+    }
+    if (s === 'E') {
+      // the one caption
+      const a1 = smooth(seg(t, T.malice, T.malice + 0.4));
+      const a2 = smooth(seg(t, T.heat, T.heat + 0.4));
+      captionSlip(c, P ? cin.W / 2 : cin.W * CAPTION_AT.l[0], P ? cin.H * CAPTION_AT.p[1] : cin.H * CAPTION_AT.l[1], INTERLUDE.caption, [a1, a2], { k: P ? 1.05 : 0.95, W: cin.W });
     }
   },
 

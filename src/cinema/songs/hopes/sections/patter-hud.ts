@@ -157,3 +157,63 @@ export function counter(c: CanvasRenderingContext2D, x: number, y: number, label
   }
   c.restore();
 }
+
+/** a letterpress caption slip, centred at (x, y): cream paper, ink caps, one or two parts joined by a dot */
+export function captionSlip(c: CanvasRenderingContext2D, x: number, y: number, parts: string[], shown: number[], o: { k?: number; W: number }) {
+  const a = Math.max(...shown, 0);
+  if (a <= 0.01) return;
+  const k = o.k ?? 1;
+  const cc = c as C2;
+  const px = Math.round(54 * k);
+  c.save();
+  c.font = `900 ${px}px "Big Shoulders Display"`;
+  cc.letterSpacing = `${(4 * k).toFixed(1)}px`;
+  const sep = '  ·  ';
+  const widths = parts.map((p) => c.measureText(p).width);
+  const sw = c.measureText(sep).width;
+  const total = widths.reduce((s, w) => s + w, 0) + sw * (parts.length - 1);
+  const stack = total + 80 * k > o.W - EDGE * 2;
+  const padX = 34 * k;
+  const lineH = px * 1.05;
+  const w = (stack ? Math.max(...widths) : total) + padX * 2;
+  const h = (stack ? lineH * parts.length : lineH) + 36 * k;
+  const bx = x - w / 2;
+  const by = y - h / 2;
+  c.globalAlpha = Math.min(1, a * 1.4);
+  c.shadowColor = 'rgba(0,0,0,0.6)';
+  c.shadowBlur = 22;
+  c.shadowOffsetY = 6;
+  c.fillStyle = HC.paper;
+  c.fillRect(bx, by, w, h);
+  c.shadowColor = 'transparent';
+  c.strokeStyle = 'rgba(22,18,14,0.8)';
+  c.lineWidth = 3 * k;
+  c.strokeRect(bx + 9 * k, by + 9 * k, w - 18 * k, h - 18 * k);
+  c.lineWidth = 1;
+  c.strokeRect(bx + 15 * k, by + 15 * k, w - 30 * k, h - 30 * k);
+  c.textBaseline = 'middle';
+  c.fillStyle = HC.ink;
+  if (stack) {
+    c.textAlign = 'center';
+    parts.forEach((p, i) => {
+      c.globalAlpha = Math.min(1, (shown[i] ?? 0) * 1.4);
+      c.fillText(p, x, by + 18 * k + lineH * (i + 0.55));
+    });
+  } else {
+    c.textAlign = 'left';
+    let cx = bx + padX;
+    parts.forEach((p, i) => {
+      c.globalAlpha = Math.min(1, (shown[i] ?? 0) * 1.4);
+      c.fillText(p, cx, by + h / 2 + 2 * k);
+      cx += widths[i];
+      if (i < parts.length - 1) {
+        c.globalAlpha = Math.min(1, (shown[i + 1] ?? 0) * 1.4);
+        c.fillStyle = HC.stamp;
+        c.fillText(sep, cx, by + h / 2 + 2 * k);
+        c.fillStyle = HC.ink;
+        cx += sw;
+      }
+    });
+  }
+  c.restore();
+}

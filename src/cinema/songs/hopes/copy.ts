@@ -380,6 +380,8 @@ export const INTERLUDE = {
    * probably go up to a few hundred degrees, at least. Hot enough to boil the oceans."
    */
   thermo: { unit: '°C', boils: 'WATER BOILS · 100 °C', factories: 'FACTORIES · a few hundred °C' },
+  /** E · "Not from malice, not from cruelty, just the heat": the one caption, letterpress (HUD) */
+  caption: ['NOT MALICE', 'JUST HEAT'],
 };
 
 
