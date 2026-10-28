@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- the musical's mark: the night sky, the sun coming up over the horizon, and one blue star (the machine) -->
+  <clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="#0e1126"/>
+    <rect y="22" width="64" height="22" fill="#2a1b33"/>
+    <circle cx="32" cy="44" r="23" fill="#5a2d3c"/>
+    <circle cx="32" cy="44" r="16" fill="#ffb35c"/>
+    <circle cx="32" cy="44" r="11" fill="#ffd28f"/>
+    <circle cx="32" cy="44" r="6" fill="#fff1d6"/>
+    <rect y="44" width="64" height="20" fill="#06080d"/>
+    <rect x="5" y="43" width="54" height="2" rx="1" fill="#ffb35c"/>
+    <circle cx="48" cy="14" r="3.2" fill="#3d7bff"/>
+    <circle cx="16" cy="12" r="1.5" fill="#ece6d8"/>
+  </g>
+</svg>

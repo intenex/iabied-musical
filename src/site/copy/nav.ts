@@ -1,0 +1,29 @@
+/** Every word the header and the phone menu show (src/site/kit/Header.tsx). */
+export type Door = 'show' | 'songs' | 'argument' | 'now';
+
+/** The four doors, in the order of a night out: watch it, browse it, argue with it, act on it. */
+export const DOORS: { id: Door; href: string; label: string; line: string }[] = [
+  { id: 'show', href: '#/show', label: 'The Show', line: 'The whole night in order: nineteen songs and the story between them.' },
+  { id: 'songs', href: '#/songs', label: 'Songs', line: 'Pick any one of the nineteen short films.' },
+  { id: 'argument', href: '#/argument', label: 'The Argument', line: 'Which part don’t you buy? Find the song that answers it.' },
+  { id: 'now', href: '#/now', label: 'What Now', line: 'If even a quarter of it rang true, here’s what helps.' },
+];
+
+/** The fifth door leaves the musical for the hands-on exhibits (the Observatory). */
+export const DEEPER = { href: '/explore/', label: 'Go deeper', line: 'Hands-on exhibits and the research behind the songs.' };
+
+export const NAV = {
+  navLabel: 'Main',
+  homeLabel: 'If Anyone Builds It, Everyone Dies: The Musical, home',
+  menu: 'Menu',
+  close: 'Close',
+  menuLabel: 'Tonight’s programme',
+  menuKicker: 'Tonight’s programme',
+  resumeKicker: 'Where you left off',
+  resume: (what: string) => `Resume ${what}`,
+  resumeAt: (clock: string) => `at ${clock} in the story`,
+  more: 'More',
+  mapLabel: 'The argument, mapped',
+  mapLine: 'How the songs’ claims build on each other.',
+  homeLink: 'Home',
+};

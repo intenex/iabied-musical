@@ -1,0 +1,97 @@
+/* The night kit: the homepage's design language as shared parts (src/site/kit/).
+   - .k-sky: the night sky; --dawn (0..1) on an ancestor warms it from midnight to sunrise
+   - .k-btn: the pill buttons (primary bone, ghost outline)
+   - .k-film: a full-bleed silent film with grain and a shade (HeroLoop)
+   - .k-tile: one song as a live film tile (SongTile)
+   - .k-kicker / .k-display: the type roles
+   Header and menu styles are in header.css. */
+@import './tokens.css';
+
+/* ---------- the sky: stars fade and a horizon warms as --dawn runs 0..1 */
+.k-sky { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, #05070c 0%, #070a12 55%, #0b0d18 100%); }
+.k-sky::after { content: ''; position: absolute; inset: 0; opacity: calc(var(--dawn) * 1.1);
+  background: linear-gradient(180deg, #0a0c1a 0%, #1b1730 52%, #3a2235 82%, #59313a 100%); }
+.k-stars { position: absolute; inset: 0; opacity: calc(0.9 - var(--dawn) * 1.2);
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 27% 62%, #fff6 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 41% 33%, #fffa 50%, transparent 51%), radial-gradient(1px 1px at 58% 74%, #fff5 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 66% 21%, #fff9 50%, transparent 51%), radial-gradient(1px 1px at 79% 49%, #fff6 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 88% 14%, #fffb 50%, transparent 51%), radial-gradient(1px 1px at 93% 81%, #fff5 50%, transparent 51%),
+    radial-gradient(1px 1px at 7% 86%, #fff5 50%, transparent 51%), radial-gradient(1.2px 1.2px at 51% 9%, #fff8 50%, transparent 51%);
+  background-size: 640px 520px; }
+.k-horizon { position: absolute; left: -20%; right: -20%; bottom: -34vh; height: 110vh; z-index: 1;
+  opacity: clamp(0, calc((var(--dawn) - 0.45) * 2.2), 1);
+  transform: translateY(calc((1 - var(--dawn)) * 22vh));
+  background: radial-gradient(52% 58% at 50% 100%, #ffe2b0 0%, #ffb35c 20%, rgba(255, 128, 72, 0.62) 44%, rgba(150, 60, 80, 0.22) 72%, rgba(120, 50, 70, 0) 100%); }
+/* the sun itself, rising over the last stretch of the night */
+.k-horizon::before { content: ''; position: absolute; left: 50%; bottom: 13vh; width: min(24vw, 300px); aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, calc((1 - var(--dawn)) * 40vh)); opacity: clamp(0, calc((var(--dawn) - 0.8) * 4.5), 0.9);
+  background: radial-gradient(circle, #fff6df 0%, #ffd79a 38%, rgba(255, 190, 110, 0.35) 62%, rgba(255, 170, 90, 0) 72%); filter: blur(2px); }
+
+/* ---------- buttons */
+.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 999px;
+  font: 600 16px/1 var(--k-sans); letter-spacing: 0.01em; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, box-shadow .25s, transform .25s; }
+.k-btn-primary { background: var(--k-bone); color: #0b0c10; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset, 0 10px 40px rgba(255, 179, 92, 0.18); }
+.k-btn-time { font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.55; margin-left: 2px; }
+.k-btn-primary:hover { background: #fff; box-shadow: 0 0 0 1px #fff inset, 0 12px 50px rgba(255, 179, 92, 0.32); transform: translateY(-1px); }
+.k-btn-ghost { color: var(--k-bone); background: rgba(10, 12, 18, 0.35); box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.38) inset; backdrop-filter: blur(8px); }
+.k-btn-ghost:hover { background: rgba(236, 230, 216, 0.12); box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.7) inset; }
+.k-btn-small { min-height: 40px; padding: 0 18px; font-size: 14px; gap: 8px; }
+.k-btn:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
+
+/* ---------- a page that scrolls under the header, with the sky behind it (header.css turns the header solid) */
+.k-page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; --dawn: 0;
+  color: var(--k-bone); font-family: var(--k-sans); background: var(--k-night); }
+.k-page > :not(.k-sky) { position: relative; z-index: 1; }
+
+
+/* ---------- type roles */
+.k-kicker { margin: 0; font: 400 11px/1.4 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-amber); }
+.k-display { margin: 0; font-family: var(--k-serif); font-weight: 300; line-height: 1.02; letter-spacing: -0.015em; font-variation-settings: 'opsz' 144, 'SOFT' 60; text-wrap: balance; }
+.k-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ---------- a full-bleed silent film behind a page's opening (HeroLoop) */
+.k-film { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #000; }
+.k-film video { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; animation: k-lights-up 2.2s 0.15s var(--k-ease) forwards; }
+.k-film-shade { position: absolute; inset: 0;
+  background:
+    linear-gradient(0deg, rgba(5, 7, 12, 0.96) 0%, rgba(5, 7, 12, 0.72) 26%, rgba(5, 7, 12, 0.08) 58%, rgba(5, 7, 12, 0.35) 100%),
+    linear-gradient(90deg, rgba(5, 7, 12, 0.7) 0%, rgba(5, 7, 12, 0) 55%),
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.55) 100%); }
+.k-film::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.k-film::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22vh; background: linear-gradient(transparent, var(--k-night)); }
+@keyframes k-lights-up { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes k-fade { to { opacity: 1; } }
+@keyframes k-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- a song tile: its film plays silently while it's on screen (SongTile) */
+.k-tile-feature { grid-column: 1 / -1; }
+.k-tile-link { display: block; color: inherit; text-decoration: none; border-radius: 10px; }
+.k-tile-link:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
+.k-tile-film { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #0b0e16;
+  box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.1), 0 24px 60px rgba(0, 0, 0, 0.45); }
+.k-tile-film video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.2s var(--k-ease), filter .6s; filter: saturate(0.92) brightness(0.92); }
+.k-tile-link:hover .k-tile-film video, .k-tile-link:focus-visible .k-tile-film video { transform: scale(1.035); filter: none; }
+.k-tile-play { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 12px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; color: #0b0c10; background: rgba(236, 230, 216, 0.92); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; }
+.k-tile-link:hover .k-tile-play, .k-tile-link:focus-visible .k-tile-play { opacity: 1; transform: none; }
+.k-tile-text { display: block; padding-top: 20px; }
+.k-tile-meta { display: flex; align-items: baseline; gap: 12px; font-size: 13px; color: var(--k-faint); }
+.k-tile-n { font-family: var(--k-serif); font-size: 15px; color: var(--k-amber); font-variant-numeric: oldstyle-nums; min-width: 1.4em; }
+.k-tile-len { margin-left: auto; font-family: var(--k-mono); font-size: 11px; letter-spacing: 0.04em; }
+.k-tile-title { display: block; margin-top: 8px; font-family: var(--k-serif); font-weight: 450; font-size: clamp(26px, 2.3vw, 38px); line-height: 1.08;
+  letter-spacing: -0.01em; font-variation-settings: 'opsz' 96; text-wrap: balance; }
+.k-tile-feature .k-tile-title { font-size: clamp(34px, 3.6vw, 60px); }
+.k-tile-hook { display: block; margin-top: 10px; font-family: var(--k-serif); font-style: italic; font-size: 18px; line-height: 1.4; color: var(--k-glow); text-wrap: pretty; }
+.k-tile-line { display: block; margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--k-dim); max-width: 36em; }
+
+@media (max-width: 560px) {
+  .k-tile-title { font-size: 28px; }
+  .k-tile-play { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-film video { animation: none; opacity: 1; filter: none; transform: none; }
+  .k-tile-film video { transition: none; }
+}

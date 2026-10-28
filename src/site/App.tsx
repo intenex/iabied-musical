@@ -1,49 +1,58 @@
-import { useState } from 'react';
-import { SONGS } from '../content/catalog.ts';
-import { Backdrop } from './Backdrop.tsx';
-import { go, useRoute, useWatched } from './state.ts';
-import { ShowView } from './Show.tsx';
-import { ActPage, Constellation, DoubtPicker, Theater } from './views.tsx';
-import { ResearchCompanion } from './ResearchCompanion.tsx';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { songById } from '../content/catalog.ts';
+import { PAGES, pageTitle, SITE } from './copy/site.ts';
 import { Home } from './home/Home.tsx';
+import { Header } from './kit/Header.tsx';
+import { dawnAt, songClock } from './kit/night.ts';
+import { setPageMeta } from './kit/page.ts';
+import { Sky } from './kit/parts.tsx';
+import { ResearchCompanion } from './ResearchCompanion.tsx';
+import { ShowView } from './Show.tsx';
+import { SongsPage } from './songs/SongsPage.tsx';
+import { go, useRoute, type Route } from './state.ts';
+import { ActPage, Constellation, DoubtPicker, Theater } from './views.tsx';
+
+/** each route's tab title and share text (the Show names its current song itself) */
+function metaFor(r: Route): { title: string; description?: string } {
+  switch (r.view) {
+    case 'curtain': return PAGES.home;
+    case 'songs': return { ...PAGES.songs, title: pageTitle(PAGES.songs.title) };
+    case 'doubt': return { ...PAGES.argument, title: pageTitle(PAGES.argument.title) };
+    case 'map': return { ...PAGES.map, title: pageTitle(PAGES.map.title) };
+    case 'act': return { ...PAGES.now, title: pageTitle(PAGES.now.title) };
+    case 'theater': {
+      const s = songById(r.song);
+      return s ? { title: pageTitle(s.title), description: s.logline } : { title: SITE.name };
+    }
+    default: return { ...PAGES.show, title: pageTitle(PAGES.show.title) };
+  }
+}
+
+/** the sky's hour behind the older pages: a song at its hour of the night, the argument after midnight, What Now at dawn */
+function dawnFor(r: Route): number {
+  if (r.view === 'theater') return dawnAt(songClock(r.song)) * 0.85;
+  if (r.view === 'act') return 0.96;
+  return 0.06;
+}
 
 export function App() {
   const route = useRoute();
-  const watched = useWatched();
   const [seed, setSeed] = useState<{ text: string; nonce: number } | null>(null);
-  const progress = watched.size / SONGS.length;
+  useEffect(() => {
+    if (route.view !== 'show') setPageMeta(metaFor(route));
+  }, [route]);
+  // the Sources fold belongs to a song: on a song's page and in the Show
+  const sources = route.view === 'theater' || route.view === 'show'
+    ? <ResearchCompanion songId={route.view === 'theater' ? route.song : undefined} showContext={route.view === 'show'} placement="header" />
+    : undefined;
+  const ownSky = route.view === 'curtain' || route.view === 'songs' || route.view === 'show';
   return (
     <>
-      {route.view !== 'curtain' ? <Backdrop progress={progress} intensity={route.view === 'theater' ? 0.45 : route.view === 'show' ? 0.6 : 1} hero={false} /> : null}
+      {!ownSky && <div className="app-sky" style={{ '--dawn': dawnFor(route) } as CSSProperties}><Sky /></div>}
       <div className="app">
-        <header className="topbar">
-          <button className="brand" onClick={() => go({ view: 'curtain' })}>
-            <span className="dot" />
-            <span>IABIED</span>
-            <span className="full">· The Musical</span>
-          </button>
-          <nav className="companion-site-nav" aria-label="Musical navigation">
-          <a className="navbtn" href="/explore/" style={{ textDecoration: 'none' }}>Explore</a>
-          <a className="navbtn" href="/explore/#/research" style={{ textDecoration: 'none' }}>Research</a>
-          <button className={'navbtn' + (route.view === 'show' ? ' on' : '')} onClick={() => go({ view: 'show', mode: route.view === 'show' ? route.mode : 'watch' })}>
-            Show
-          </button>
-          <button className={'navbtn' + (route.view === 'theater' ? ' on' : '')} onClick={() => go({ view: 'theater', song: route.view === 'theater' ? route.song : 'easy-call', mode: 'show' })}>
-            Songs
-          </button>
-          <button className={'navbtn' + (route.view === 'doubt' ? ' on' : '')} onClick={() => go({ view: 'doubt' })}>
-            Doubt
-          </button>
-          <button className={'navbtn' + (route.view === 'map' ? ' on' : '')} onClick={() => go({ view: 'map' })}>
-            Map
-          </button>
-          <button className={'navbtn' + (route.view === 'act' ? ' on' : '')} onClick={() => go({ view: 'act' })}>
-            Act
-          </button>
-          </nav>
-          <ResearchCompanion songId={route.view === 'theater' ? route.song : undefined} showContext={route.view === 'show'} placement="header" />
-        </header>
+        <Header route={route} extra={sources} />
         {route.view === 'curtain' && <Home />}
+        {route.view === 'songs' && <SongsPage />}
         {route.view === 'doubt' && (
           <DoubtPicker
             onOwn={(text) => {
