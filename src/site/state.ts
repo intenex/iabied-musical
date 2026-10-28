@@ -4,13 +4,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 export type Route =
   | { view: 'curtain' }
-  /** The Argument: #/argument (also #/doubt) */
-  | { view: 'doubt' }
+  /** The Argument: #/argument (also #/doubt); #/argument/<doubt-id> opens that doubt's answer */
+  | { view: 'doubt'; focus?: string }
   /** the songs index: #/songs */
   | { view: 'songs' }
   | { view: 'theater'; song: string; mode: 'show' | 'branch' }
   /** the whole show (songs + book scenes): #/show, #/show/<itemId>, add /play for play-along mode */
   | { view: 'show'; item?: string; mode: 'watch' | 'play' }
+  /** The Argument, at the thread: #/map */
   | { view: 'map' }
   /** What Now: #/now (also #/act) */
   | { view: 'act' };
@@ -20,7 +21,7 @@ export function parseHash(h: string): Route {
   switch (parts[0]) {
     case 'argument':
     case 'doubt':
-      return { view: 'doubt' };
+      return parts[1] ? { view: 'doubt', focus: decodeURIComponent(parts[1]) } : { view: 'doubt' };
     case 'songs':
       return { view: 'songs' };
     case 'song':
@@ -44,7 +45,7 @@ export function parseHash(h: string): Route {
 export function hashFor(r: Route) {
   if (r.view === 'theater') return `#/song/${r.song}/${r.mode}`;
   if (r.view === 'show') return `#/show${r.item ? `/${encodeURIComponent(r.item)}` : ''}${r.mode === 'play' ? '/play' : ''}`;
-  if (r.view === 'doubt') return '#/argument';
+  if (r.view === 'doubt') return r.focus ? `#/argument/${encodeURIComponent(r.focus)}` : '#/argument';
   if (r.view === 'act') return '#/now';
   return r.view === 'curtain' ? '#/' : `#/${r.view}`;
 }
