@@ -19,6 +19,8 @@ const CLEAN_SITE = 'https://iabied-clean.pages.dev';
 const CLEAN_LIVE: Record<string, string> = {
   'easy-call': 'r1',
   'grown-not-crafted': 'r1',
+  'i-dont-want-to-be-alarmist': 'r1',
+  'ladder-in-the-dark': 'r1',
   'shut-it-down': 'r1',
 };
 
