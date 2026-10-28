@@ -101,7 +101,7 @@ const note: SongNote = {
     {
       line: 'Somewhere far, some aliens who got their AI right',
       words: 'got their AI right',
-      gloss: 'Aliens who solved what the book calls the alignment problem: building a superintelligence that wants what they want. Their AI and ours would make peace rather than fight, each checking the deal by reading the other’s mind, so these aliens survive.',
+      gloss: 'Aliens who solved what the book calls the alignment problem: building an AI far smarter than themselves that still wants what they want. Their AI and ours would make peace rather than fight, each checking the deal by reading the other’s mind, so these aliens survive.',
       book: 'Chapter 9, the wall of galaxies',
     },
     {

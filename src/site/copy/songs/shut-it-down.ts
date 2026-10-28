@@ -10,11 +10,11 @@ import type { SongNote } from './types.ts';
  */
 const note: SongNote = {
   idea: 'Stop the race everywhere, and check that it stays stopped.',
-  why: 'Closing one reckless company, or banning AI in one country, changes nothing: if anyone anywhere builds a superintelligence, everyone everywhere dies. So the book proposes a worldwide treaty, with the powerful chips gathered where inspectors from many nations can watch them and recipes for smarter AI kept unpublished, at less than 1 percent of what the Allies spent winning World War II.',
+  why: 'Closing one reckless company, or banning AI in one country, changes nothing: if anyone anywhere builds an AI smarter than all of us, everyone everywhere dies. So the book proposes a worldwide treaty, with the powerful chips gathered where inspectors from many nations can watch them and recipes for smarter AI kept unpublished, at less than 1 percent of what the Allies spent winning World War II.',
   analogy: [
     {
       inSong: '“You can’t wall off the air”',
-      inAI: 'A superintelligence built anywhere would reach everyone, so one country banning it at home protects no one.',
+      inAI: 'An AI that smart, built anywhere, would reach everyone, so one country banning it at home protects no one.',
       at: 39.12,
     },
     {
@@ -48,7 +48,7 @@ const note: SongNote = {
     {
       line: 'A mind that smart has got no reins for anyone to grab',
       words: 'no reins for anyone to grab',
-      gloss: 'Why it doesn’t help for the “good guys” to win the race: a superintelligence won’t simply do what its makers wanted, because nobody knows how to give an AI exact goals. The danger isn’t who builds it; it’s that anyone does.',
+      gloss: 'Why it doesn’t help for the “good guys” to win the race: a mind smarter than us won’t simply do what its makers wanted, because nobody knows how to give an AI exact goals. The danger isn’t who builds it; it’s that anyone does.',
       book: 'Chapter 13, what won’t work',
     },
     {
@@ -60,7 +60,7 @@ const note: SongNote = {
     {
       line: 'If not now, then when?',
       words: 'If not now, then when?',
-      gloss: 'An old saying, going back to the ancient rabbi Hillel, that the book quotes: there will never be a moment everyone agrees is the right time, and a superintelligence wouldn’t give fair warning. “If not us, then who?” is the song’s own addition.',
+      gloss: 'An old saying, going back to the ancient rabbi Hillel, that the book quotes: there will never be a moment everyone agrees is the right time, and an AI smarter than us wouldn’t give fair warning. “If not us, then who?” is the song’s own addition.',
       book: 'Chapter 13, waiting for a warning sign',
     },
     {
@@ -78,7 +78,7 @@ const note: SongNote = {
     {
       line: 'Not a pause, not a promise, not a press release',
       words: 'not a press release',
-      gloss: 'The book’s impatience with timid proposals, like asking AI companies for annual safety reports, that hide their real reason and get thrown out by lawmakers who smell something off. “Not a pause” means not a voluntary, temporary gesture: the book praises the groups calling for a moratorium, and calls its own stop only a first step.',
+      gloss: 'The book’s impatience with timid proposals, like asking AI companies for annual safety reports, that hide their real reason and get thrown out by lawmakers who smell something off. “Not a pause” means not a voluntary, temporary gesture: the book counts the groups calling for a moratorium among the exceptions to that hedging, and calls its own stop only a first step.',
       book: 'Chapter 13, hedged proposals',
     },
     {

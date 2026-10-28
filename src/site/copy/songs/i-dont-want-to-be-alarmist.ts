@@ -102,7 +102,7 @@ const note: SongNote = {
     {
       line: 'To cure the sick, to reach the stars, to see what we could be',
       words: 'To cure the sick, to reach the stars',
-      gloss: 'The dream is sincere, and the book honors it: many AI builders dream of ending disease and aging, and of galaxies full of flourishing life. The authors know, because they used to be those people; but sincere idealism can’t make a superintelligence safe. That takes a mature science.',
+      gloss: 'The dream is sincere, and the book honors it: many AI builders dream of ending disease and aging, and of galaxies full of flourishing life. The authors know, because they used to be those people; but sincere idealism can’t make a mind smarter than us safe. That takes a mature science.',
       book: 'Chapter 12, the dream',
     },
     {

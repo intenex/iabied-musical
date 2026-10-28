@@ -47,7 +47,7 @@ const note: SongNote = {
     {
       line: "I'm close! I'm so close! I can feel it in my bones!",
       words: "I'm so close",
-      gloss: 'His evidence is color: heated with calamine (a zinc ore, the stuff that makes brass) the lead looks brassy, and boiled with sulfur (and, in the book, aged urine) it takes on a yellow sheen. But lead has 82 protons and gold has 79, and no heat or chemical can reach inside an atom, so looking more like gold is no progress at all.',
+      gloss: 'His evidence is color: heated with calamine, a zinc ore, the lead looks brassy; boiled with sulfur (and, in the book, aged urine), it gets a yellow sheen. But lead has 82 protons and gold has 79, and no heat or chemical reaches inside an atom, so looking more like gold is no progress at all.',
       book: 'Chapter 11, the opening parable',
     },
     {
@@ -71,7 +71,7 @@ const note: SongNote = {
     {
       line: "Five hundred years later, the alchemists aren't making gold.",
       words: "the alchemists aren't making gold",
-      gloss: 'The song jumps to today (the five hundred years are its own), and the two voices take new parts: the brother’s sings today’s AI leaders and a breezy engineer, the sister’s a worried mother. The book says AI safety is in its “alchemy phase”: AI makers have recipes that work, since AIs are grown by training, but no real theory of what goes on inside them.',
+      gloss: 'The song jumps to today (the five hundred years are its own), and the voices take new parts: the brother’s sings today’s AI leaders and a breezy engineer, the sister’s a worried mother. The book says AI is in its “alchemy phase”: recipes that work, since AIs are grown by training, and no real theory of what goes on inside.',
       book: 'Chapter 11, the alchemy phase',
     },
     {
@@ -101,7 +101,7 @@ const note: SongNote = {
     {
       line: "Can't know until we launch it! But the experts say the risk's just ten or twenty percent!",
       words: 'ten or twenty percent',
-      gloss: 'Odds that well-known figures have given for AI disaster. The book traces how they were made: one counted only the next ten years, and another privately put it above 50 percent but went lower because colleagues called him crazy. For scale, crewed rockets have failed roughly once in a hundred flights.',
+      gloss: 'Odds that well-known figures have given for AI disaster. The book traces how they were made: one counted only the next ten years, and another has said he thinks it’s over 50 percent but rounds down because others think it’s less. For scale, crewed rockets have failed roughly once in a hundred flights.',
       book: 'Chapter 11, rocket four, and its endnotes',
     },
     {

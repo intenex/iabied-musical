@@ -59,7 +59,7 @@ const note: SongNote = {
     {
       line: 'Better me up top than a worse one, a liar',
       words: 'a worse one, a liar',
-      gloss: 'The boss talking, not the book, which never calls rival companies liars. It does describe AI founders who worry that the “wrong people” will get superintelligence first, and answers that nobody gets to “have” one: the only winner of that race would be the AI itself.',
+      gloss: 'The boss talking, not the book, which never calls rival companies liars. It does describe AI founders who worry that the “wrong people” will get superhuman AI first, and answers that nobody gets to “have” one: the only winner of that race would be the AI itself.',
       book: 'Introduction, the AI arms race',
     },
     {
@@ -89,7 +89,7 @@ const note: SongNote = {
     {
       line: "It doesn't matter who's in charge",
       words: "It doesn't matter who's in charge",
-      gloss: 'The last line of the book’s chapter, said again two chapters later: it doesn’t matter whether superintelligence is built by kind companies or selfish ones, in the East or the West, by reckless optimists or careful people. Nobody has the knowledge to make one that does their bidding.',
+      gloss: 'The last line of the book’s chapter, said again two chapters later: it doesn’t matter whether an AI smarter than us is built by kind companies or selfish ones, in the East or the West, by reckless optimists or careful people. Nobody has the knowledge to make one that does their bidding.',
       book: 'Chapter 12, the last line; Chapter 14, the restatement',
     },
     {

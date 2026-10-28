@@ -10,7 +10,7 @@ import type { SongNote } from './types.ts';
  */
 const note: SongNote = {
   idea: 'Nuclear war looked certain once, and we decided otherwise.',
-  why: 'The book doesn’t soften its warning: if anyone builds superintelligence, everyone dies. But nobody has built it yet, and humanity has turned back a written fate before: the nuclear war so many saw coming never came, because people worked for decades to prevent it.',
+  why: 'The book doesn’t soften its warning: if anyone builds an AI smarter than all of us, everyone dies. But nobody has built it yet, and humanity has turned back a written fate before: the nuclear war so many saw coming never came, because people worked for decades to prevent it.',
   analogy: [
     {
       inSong: 'A flight attendant falls six miles, and lives',
@@ -96,7 +96,7 @@ const note: SongNote = {
     {
       line: "Wouldn't it be silly if nobody wanted to die",
       words: "Wouldn't it be silly",
-      gloss: 'From the book’s last page, about decision-makers: many have told the authors privately that they see the danger but can’t say so, and it would be silly if each thought they were alone. The song widens it to everyone, and polls agree: in 2025, 60 percent of surveyed British voters backed laws against building superintelligence.',
+      gloss: 'From the book’s last page, about decision-makers: many have told the authors privately that they see the danger but can’t say so, and it would be silly if each thought they were alone. The song widens it to everyone, and polls back that up: in 2025, 60 percent of surveyed British voters backed laws against building superintelligent AI.',
       book: 'Chapter 14, the last section',
     },
     {

@@ -12,7 +12,7 @@ const note: SongNote = {
   analogy: [
     {
       inSong: 'Sixty-five slow sparks that give people time to steer',
-      inAI: 'AI runs on chips faster than any chain reaction; a pause for people to react would have to be built in, and could fail.',
+      inAI: 'AI runs on chips faster than a chain reaction; any built-in pause for people to react could fail.',
       at: 55.42,
     },
     {
