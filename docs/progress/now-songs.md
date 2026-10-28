@@ -50,7 +50,7 @@ Files: `src/site/songs/SongsPage.tsx`, `RunningOrder.tsx`, `songs.css`; words in
 
 - The note, the question and a song link reach the clipboard (read back in the browser); the picker's arrows move the choice; the index links focus their action; `#/now/march` lands on it; the trailer dialog takes focus and gives it back on Esc; no console errors (`a11y.ts`).
 - The Songs filter by keyboard: arrows choose a step, the address and the tiles follow, the caption is announced.
-- Screens: `r1`-`r6` (What Now, desktop and phone), `s1`-`s3` (Songs), `m1` (phone strips of both), `t1` (1024x768), `base` (before).
+- Screens: `final/` (both pages at 1440x900 and 390x844, keyboard states, the sunrise mid-rise and risen, reduced motion; 960 px copies in `final/small/`), `m1/` (phone strips of both pages), `tablet-1024.png` (1024x768), `base/` (the old Act page, the first Songs page and the homepage's dawn, before).
 
 ## Sources read
 
