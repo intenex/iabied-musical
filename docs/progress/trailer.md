@@ -104,3 +104,22 @@ Pause at about 98% of each 5-hour window and resume at the reset.
      - Add a language switch to the player.
 5. Rebuild the rest of the site (Show, Theater, Doubt, Map, Act, Explore/Research).
    - Codex is still pushing explore/observatory work to main: tell the user, and coordinate before touching its files.
+
+### State at 2026-10-28 ~22:45 JST
+
+- **Trailer r2 is built:**
+  - `out/trailer/trailer2-1920x1080.mp4`, 2:37. The phone copy `IABIED-trailer-r2-720p.mp4` was sent to the user.
+  - The portrait master is rendering: `build2.py --name trailer2`, log `out/trailer/trailer2-build.log`.
+  - Plates are rendered in batches by `tools/trailer/plates.ts`; each film loads once.
+- **Load:**
+  - `/api/talk` is now limited: 12 calls per IP per 10 minutes, 8 streams and 400 calls an hour per instance, size caps, only known song ids in the prompt, and `TALK_DISABLED=1` as a kill switch.
+  - Hashed assets and fonts are cached as immutable (`scripts/build-vercel.sh`).
+  - A homepage visit costs Vercel about 215 KB. Media are on Cloudflare (no bandwidth fees).
+  - The remaining risk is Vercel's Hobby limits (100 GB a month, about 400k visits), past which the project is paused. The options for the user: Vercel Pro, or the static shell on Cloudflare Pages with only the APIs on Vercel.
+- **Next:**
+  1. Portrait master, then a phone copy.
+  2. `hero.py` (4K), then `previews.py`.
+  3. Package r2: trailer HLS via `render/hls.sh trailer2-1920x1080.mp4 trailer2-1080x1920.mp4 out/trailer/site/r2`, plus fallbacks, posters and the OG image as in `package.sh`.
+  4. Test locally with `VITE_TRAILER_BASE=http://127.0.0.1:8790/r2`.
+  5. Ask the user before deploying.
+  6. Then the multilingual lyrics, then the rest of the site.
