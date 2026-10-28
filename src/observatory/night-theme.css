@@ -199,7 +199,9 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 .ob-app[data-theme="night"] .ob-footer a:hover { color: var(--k-bone); text-decoration-color: var(--k-amber); }
 
 @media (max-width: 700px) {
-  .bs-bar { padding-top: calc(var(--k-head) + 10px); padding-bottom: 12px; }
+  .bs-bar { padding-top: calc(var(--k-head) + 10px); padding-bottom: 12px; align-items: flex-start; }
+  .bs-bar-where { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .bs-bar-here::before { margin-left: 0; margin-right: 9px; }
   .bs-bar-home { font-size: 19px; }
   .bs-bar-here { font-size: 14px; }
   .bs-from { font-size: 16px; gap: 10px; }
@@ -217,3 +219,9 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
   .ob-app[data-theme="night"] .ob-main input[type=range]::-webkit-slider-thumb { background: ButtonText; box-shadow: none; }
   .ob-app[data-theme="night"] :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible { outline: 2px solid Highlight; }
 }
+
+/* an instrument's stage while its code arrives (DemoSkeleton) */
+.bs-demo-skeleton { position: relative; overflow: hidden; height: clamp(320px, 52vh, 560px); margin: 8px 0 28px; border-top: 1px solid var(--k-hair); border-bottom: 1px solid var(--k-hair);
+  background: radial-gradient(60% 80% at 50% 100%, rgba(255, 179, 92, 0.05), transparent 70%); }
+.bs-demo-skeleton.is-small { height: 220px; }
+@media (prefers-reduced-motion: reduce) { .bs-demo-skeleton .bs-skel-light { animation: none; } }

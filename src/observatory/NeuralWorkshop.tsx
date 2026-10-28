@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type MouseEvent,type ReactNode} from 'react';
+import {lazy,Suspense,useEffect,useRef,useState,type MouseEvent,type ReactNode} from 'react';
 import {SourceReader} from './SourceReader.tsx';
 import {getStudy} from './research/index.ts';
 import type {GuideSource} from './guide-stream.ts';
@@ -8,20 +8,28 @@ import {workshopFollowThroughHref} from './workshop-follow-through-model.ts';
 import {parseRoute} from './routing.ts';
 import {LearningCheckpoint} from './LearningCheckpoint.tsx';
 import {NEURAL_CONCEPT_CHECKS} from './neural-concept-checks.ts';
-import {NeuronDemo,NetworkDemo,TrainingDemo} from './neural/learning-demos.tsx';
-import {AttentionDemo,TransformerDemo,SuperpositionDemo,CausalDemo} from './neural/advanced-demos.tsx';
-import {LearnedAttentionDemo} from './neural/LearnedAttentionDemo.tsx';
-import {LearnedRepresentationDemo} from './neural/LearnedRepresentationDemo.tsx';
-import {TextLoopDemo} from './neural/TextLoopDemo.tsx';
-import {DictionaryDemo} from './neural/DictionaryDemo.tsx';
-import {PatchPathsDemo} from './neural/PatchPathsDemo.tsx';
-import {BackpropDemo} from './neural/BackpropDemo.tsx';
+import {DemoSkeleton} from './DemoSkeleton.tsx';
 import {SequenceBridge} from './neural/SequenceBridge.tsx';
 import {AttentionTextBridge} from './neural/AttentionTextBridge.tsx';
 import {AssistantBridge} from './neural/AssistantBridge.tsx';
 import {GoalNavigationBridge} from './neural/GoalNavigationBridge.tsx';
 import {TEXT_LOOP_CHAPTER,DICTIONARY_CHAPTER} from './neural/bridge-chapters.tsx';
 import './neural-workshop.css';
+
+// Each chapter's instrument is its own chunk: the first screen needs only the lamp, not all ten labs.
+const NeuronDemo=lazy(()=>import('./neural/NeuronDemo.tsx').then(m=>({default:m.NeuronDemo})));
+const NetworkDemo=lazy(()=>import('./neural/NetworkDemo.tsx').then(m=>({default:m.NetworkDemo})));
+const TrainingDemo=lazy(()=>import('./neural/learning-demos.tsx').then(m=>({default:m.TrainingDemo})));
+const AttentionDemo=lazy(()=>import('./neural/ManualAttentionDemo.tsx').then(m=>({default:m.ManualAttentionDemo})));
+const TransformerDemo=lazy(()=>import('./neural/TransformerDemo.tsx').then(m=>({default:m.TransformerDemo})));
+const SuperpositionDemo=lazy(()=>import('./neural/SuperpositionDemo.tsx').then(m=>({default:m.SuperpositionDemo})));
+const CausalDemo=lazy(()=>import('./neural/advanced-demos.tsx').then(m=>({default:m.CausalDemo})));
+const LearnedAttentionDemo=lazy(()=>import('./neural/LearnedAttentionDemo.tsx').then(m=>({default:m.LearnedAttentionDemo})));
+const LearnedRepresentationDemo=lazy(()=>import('./neural/LearnedRepresentationDemo.tsx').then(m=>({default:m.LearnedRepresentationDemo})));
+const TextLoopDemo=lazy(()=>import('./neural/TextLoopDemo.tsx').then(m=>({default:m.TextLoopDemo})));
+const DictionaryDemo=lazy(()=>import('./neural/DictionaryDemo.tsx').then(m=>({default:m.DictionaryDemo})));
+const PatchPathsDemo=lazy(()=>import('./neural/PatchPathsDemo.tsx').then(m=>({default:m.PatchPathsDemo})));
+const BackpropDemo=lazy(()=>import('./neural/BackpropDemo.tsx').then(m=>({default:m.BackpropDemo})));
 
 type Depth='plain'|'mechanism'|'math';
 export type Chapter={id:string;short:string;title:string;question:string;intro:string;mechanism:ReactNode;math:ReactNode;sources:{title:string;url:string;scope:string}[];research?:string;challenge:string;next:string};
@@ -82,17 +90,17 @@ export function NeuralWorkshop({initialId}:{initialId?:string}){
   return <div className="nw-workshop nw-workshop-compact"><header className="nw-hero nw-experiment-header"><p className="ob-kicker">The Neural Workshop</p><WorkshopRoute chapters={NEURAL_CHAPTERS} activeId={active.id}/></header>
     <article className="nw-chapter" aria-labelledby="nw-chapter-title"><header className="nw-chapter-head"><p className="nw-eyebrow">Experiment {String(index+1).padStart(2,'0')} / {String(NEURAL_CHAPTERS.length).padStart(2,'0')}<span className="nw-chapter-question"> · {active.question}</span></p><h1 id="nw-chapter-title">{active.title}</h1><p>{firstMoves[active.id]}</p></header>
       <details key={`connection-${active.id}`} className="nw-lesson-connection"><summary>{connection.summary}</summary><p>{connection.explanation}</p>{previous&&<a href={`#/learn/${previous.id}`}>Revisit: {previous.short} <span aria-hidden="true">→</span></a>}</details>
-      {active.id==='neuron'&&<NeuronDemo/>}{active.id==='network'&&<NetworkDemo/>}{active.id==='training'&&<TrainingDemo mode="training"/>}{active.id==='generalization'&&<TrainingDemo mode="generalization"/>}{active.id==='text-loop'&&<TextLoopDemo/>}{active.id==='attention'&&<LearnedAttentionDemo/>}{active.id==='transformer'&&<TransformerDemo/>}{active.id==='superposition'&&<LearnedRepresentationDemo/>}{active.id==='dictionary'&&<DictionaryDemo/>}{active.id==='interventions'&&<CausalDemo/>}
+      <Suspense fallback={<DemoSkeleton/>}>{active.id==='neuron'&&<NeuronDemo/>}{active.id==='network'&&<NetworkDemo/>}{active.id==='training'&&<TrainingDemo mode="training"/>}{active.id==='generalization'&&<TrainingDemo mode="generalization"/>}{active.id==='text-loop'&&<TextLoopDemo/>}{active.id==='attention'&&<LearnedAttentionDemo/>}{active.id==='transformer'&&<TransformerDemo/>}{active.id==='superposition'&&<LearnedRepresentationDemo/>}{active.id==='dictionary'&&<DictionaryDemo/>}{active.id==='interventions'&&<CausalDemo/>}</Suspense>
       {active.id==='transformer'&&<AttentionTextBridge/>}
       {active.id==='text-loop'&&<AssistantBridge/>}
       <WorkshopFollowThrough chapterId={active.id} nextHref={nextHref} nextNumber={index<NEURAL_CHAPTERS.length-1?index+2:undefined} total={NEURAL_CHAPTERS.length}/>
       <WorkshopCloser key={`closer-${active.id}`}>
-      {active.id==='training'&&<details className="nw-advanced-bridge nw-backprop-bridge"><summary>Optional: a separate two-neuron experiment · change one number</summary><p>This is a different, fixed teaching model with two hidden neurons and a target of 0.50. It uses squared error and changes one parameter at a time. It does not change the network you trained above.</p><BackpropDemo/></details>}
+      {active.id==='training'&&<details className="nw-advanced-bridge nw-backprop-bridge"><summary>Optional: a separate two-neuron experiment · change one number</summary><p>This is a different, fixed teaching model with two hidden neurons and a target of 0.50. It uses squared error and changes one parameter at a time. It does not change the network you trained above.</p><Suspense fallback={<DemoSkeleton small/>}><BackpropDemo/></Suspense></details>}
       {active.id==='generalization'&&<><details className="nw-advanced-bridge"><summary>Can choosing the best test score fool you?</summary><p>A model can look better just because you picked it using a small test. Compare trained networks, choose one, then open a fresh test.</p><a className="ob-text-link" href="#/learn/audit">Enter the model-selection experiment →</a></details><GoalNavigationBridge/></>}
-      {active.id==='attention'&&<details className="nw-advanced-bridge"><summary>Optional: choose what attention looks for and what it can see</summary><AttentionDemo/></details>}
+      {active.id==='attention'&&<details className="nw-advanced-bridge"><summary>Optional: choose what attention looks for and what it can see</summary><Suspense fallback={<DemoSkeleton small/>}><AttentionDemo/></Suspense></details>}
       {active.id==='transformer'&&<SequenceBridge/>}
-      {active.id==='superposition'&&<details className="nw-advanced-bridge nw-assigned-geometry"><summary>Optional: use fixed arrows to see why signals interfere</summary><SuperpositionDemo/></details>}
-      {active.id==='interventions'&&<details className="nw-advanced-bridge"><summary>A harder test: can two patches restore the same answer?</summary><PatchPathsDemo/></details>}
+      {active.id==='superposition'&&<details className="nw-advanced-bridge nw-assigned-geometry"><summary>Optional: use fixed arrows to see why signals interfere</summary><Suspense fallback={<DemoSkeleton small/>}><SuperpositionDemo/></Suspense></details>}
+      {active.id==='interventions'&&<details className="nw-advanced-bridge"><summary>A harder test: can two patches restore the same answer?</summary><Suspense fallback={<DemoSkeleton small/>}><PatchPathsDemo/></Suspense></details>}
       <div className="nw-depth"><span>Choose your depth</span><div role="group" aria-label="Explanation depth">{([{id:'plain',label:'01 · Plain language'},{id:'mechanism',label:'02 · How it works'},{id:'math',label:'03 · Math & research'}] as const).map(d=><button key={d.id} aria-pressed={depth===d.id} onClick={()=>setDepth(d.id)}>{d.label}</button>)}</div></div>
       <div className="nw-depth-content">{depth==='plain'?<p>{active.intro}</p>:<>{active.mechanism}{depth==='math'&&active.math}</>}</div>
       <LearningCheckpoint key={`concept-${active.id}`} {...NEURAL_CONCEPT_CHECKS[active.id]}/>

@@ -13,7 +13,7 @@ export function RoomSkeleton({ route }: { route: Route }) {
   useEffect(() => { const t = setTimeout(() => setSlow(true), 4000); return () => clearTimeout(t); }, []);
   return <div className="bs-skeleton" aria-busy="true">
     <p className="k-sr" role="status">{SKELETON.status(name)}</p>
-    <p className="bs-skel-title" aria-hidden="true">{name}</p>
+    <div className="bs-skel-title" aria-hidden="true">{name}</div>
     <div className="bs-skel-lines" aria-hidden="true"><i /><i /><i /></div>
     <div className="bs-skel-stage" aria-hidden="true"><i className="bs-skel-light" /></div>
     {slow && <p className="bs-skel-slow">{SKELETON.slow}</p>}

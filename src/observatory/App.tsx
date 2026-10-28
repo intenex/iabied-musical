@@ -47,10 +47,6 @@ export function App() {
     navigate(section, id, { ...(context ? { journey: context.journey.id, stop: context.stop.id } : {}), practice: route.practice });
   }
   useEffect(() => {
-    // the likely next rooms, once the browser is idle (heavy rooms only on a hover, a focus or a tap)
-    prefetchWhenIdle(['wish', 'mirror', 'map', 'court', 'treaty', 'learn', 'research']);
-  }, []);
-  useEffect(() => {
     const changed = () => setRoute(parseRoute(location.hash));
     addEventListener('hashchange', changed);
     return () => removeEventListener('hashchange', changed);
@@ -120,6 +116,7 @@ export function App() {
       {exhibit && route.section !== 'home' && <ExhibitFrom exhibit={exhibit} />}
       <RoomBoundary key={route.section === 'research' ? 'research' : `${route.section}/${route.id ?? ''}`}>
         <Suspense fallback={<RoomSkeleton route={route} />}>
+          <IdlePrefetch />
           {route.section === 'home' && <ObservatoryHome startAtExperiment={route.id === 'try'} />}
           {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={followRoute} />}
           {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={followRoute} incidentContext={incidentInferenceContext(route)} questionId={route.question} />}
@@ -146,6 +143,13 @@ export function App() {
       </nav>
     </footer>
   </div></InferenceVisitContext.Provider>;
+}
+
+/** Renders inside the room's Suspense, so it mounts only once the room has arrived: then, when the browser is idle,
+ * fetch the likely next rooms (heavy ones only on a hover, a focus or a tap), never competing with the room itself. */
+function IdlePrefetch() {
+  useEffect(() => { prefetchWhenIdle(['wish', 'mirror', 'map', 'court', 'treaty', 'deployment', 'future', 'learn', 'research']); }, []);
+  return null;
 }
 
 function Notebook() {
