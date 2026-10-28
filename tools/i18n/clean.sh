@@ -7,7 +7,7 @@
 # No. 03 takes over 40 s a frame in its second chorus.
 # Needs a server for this tree at $BASE that never reloads its pages (a source edit under a plain dev server
 # reloads the render's pages and kills it): tools/i18n/vite.norld.config.ts, see docs/progress/i18n.md.
-# About 11 min per film-aspect at 1080p (spp=3), plus packaging.
+# About 6-15 min per film-aspect at 1080p, plus packaging.
 # Writes out/i18n/masters/<id>-1920x1080.mp4 and <id>-1080x1920.mp4 (the masters: keep them), and
 # out/i18n/films/<id>/<rev>/{landscape,portrait}/master.m3u8 (1080/720/480 HLS, laid out as the films site:
 # out/i18n/films is the deployable site root, with its _headers).
