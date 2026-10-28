@@ -15,17 +15,17 @@
   --bs-stage: #090c13;         /* a recessed stage for drawings, a breath lighter than night */
   --ob-night: var(--k-night); --ob-surface: var(--bs-stage); --ob-surface-2: #0e121b;
   --ob-cream: var(--k-bone); --ob-muted: var(--k-dim); --ob-amber: var(--k-amber); --ob-gold: var(--k-amber);
-  --ob-teal: var(--bs-blue); --ob-line: var(--k-hair);
+  --ob-teal: var(--k-bone); --ob-line: var(--k-hair);
   --ob-serif: var(--k-serif); --ob-sans: var(--k-sans); --ob-mono: var(--k-sans); --ob-font-mono: var(--k-sans);
-  --op-ink: var(--k-night); --op-silver: var(--k-bone); --op-cyan: var(--bs-blue); --op-gold: var(--k-amber); --op-violet: var(--k-bone);
+  --op-ink: var(--k-night); --op-silver: var(--k-bone); --op-cyan: var(--k-bone); --op-gold: var(--k-amber); --op-violet: var(--k-bone);
   --op-muted: var(--k-dim); --op-line: var(--k-hair); --op-sans: var(--k-sans); --op-mono: var(--k-sans);
   --op-panel: transparent; --op-edge: 0 0 #0000; --op-depth: 0 0 #0000;
   --scene-accent: var(--k-bone); --scene-secondary: var(--bs-blue); --scene-wash: transparent;
   --font-display: var(--k-serif); --font-serif: var(--k-serif); --font-sans: var(--k-sans); --font-body: var(--k-sans);
   --font-ui: var(--k-sans); --font-mono: var(--k-sans); --tt-mono: var(--k-sans);
-  --exp-line: var(--k-hair); --exp-muted: var(--k-dim); --exp-amber: var(--k-amber); --exp-teal: var(--bs-blue);
-  --ob-atlas-copper: var(--k-amber); --ob-atlas-teal: var(--bs-blue); --ob-atlas-cream: var(--k-bone); --ob-atlas-dim: var(--k-dim);
-  --ref-gold: var(--k-amber); --ref-teal: var(--bs-blue); --ref-line: var(--k-hair); --ref-dim: var(--k-dim);
+  --exp-line: var(--k-hair); --exp-muted: var(--k-dim); --exp-amber: var(--k-amber); --exp-teal: var(--k-bone);
+  --ob-atlas-copper: var(--k-amber); --ob-atlas-teal: var(--k-bone); --ob-atlas-cream: var(--k-bone); --ob-atlas-dim: var(--k-dim);
+  --ref-gold: var(--k-amber); --ref-teal: var(--k-bone); --ref-line: var(--k-hair); --ref-dim: var(--k-dim);
   position: relative; isolation: isolate; min-width: 0; min-height: 100dvh;
   color: var(--k-bone); background: var(--k-night); font-family: var(--k-sans); font-weight: 400;
   color-scheme: dark; -webkit-font-smoothing: antialiased; font-synthesis: none;
@@ -69,7 +69,12 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 .ob-app[data-theme="night"] .ob-main h3 { font-weight: 400; line-height: 1.2; font-variation-settings: 'opsz' 36; }
 .ob-app[data-theme="night"] .ob-main :is(h1, h2, h3) em { font-family: inherit; font-style: italic; font-weight: inherit; color: inherit; }
 .ob-app[data-theme="night"] .ob-main h1 em { font-weight: 400; }
-.ob-app[data-theme="night"] .ob-main h4 { font-family: var(--k-sans); font-weight: 600; letter-spacing: 0; }
+.ob-app[data-theme="night"] .ob-main h4 { font-family: var(--k-serif); font-weight: 450; letter-spacing: -0.005em; font-variation-settings: 'opsz' 24; text-transform: none; }
+/* the rooms' headline-like lines that aren't headings: set as display type too */
+.ob-app[data-theme="night"] .ob-main :is(.oh-experiment-challenge > strong, .dn-questions strong, .ob-objection-title, .sq-bridge > summary strong, .at-bridge > summary strong, .ab-bridge > summary strong, .rv-mechanism .rv-title, .pdb-study summary strong, .ob-room-menu-grid a > span) {
+  font-family: var(--k-serif); font-weight: 400; letter-spacing: -0.01em; font-variation-settings: 'opsz' 48;
+}
+.ob-app[data-theme="night"] .ob-main .pc-room .pc-heading h1 em { color: inherit; font-style: italic; }
 .ob-app[data-theme="night"] .ob-main :is(blockquote, q) { font-family: var(--k-serif); }
 .ob-app[data-theme="night"] .ob-main p { line-height: 1.55; }
 .ob-app[data-theme="night"] .ob-main :is(button, input, select, textarea, label, summary) { font-family: var(--k-sans); }
@@ -248,3 +253,9 @@ html.bs-menu-open, html.bs-menu-open body { overflow: hidden; }
 .bs-argument-pointer a, .bs-argument-twin a { color: var(--k-bone); text-decoration: underline; text-decoration-color: rgba(255, 179, 92, 0.6); text-underline-offset: 4px; font-family: var(--k-serif); font-style: italic; font-size: 1.06em; }
 .bs-argument-pointer a:hover, .bs-argument-twin a:hover { text-decoration-color: var(--k-amber); }
 .bs-argument-twin { margin: 18px 0 0; font-size: 15px; }
+
+/* the evidence room's first card: a review on the night, not a sheet of paper */
+.ob-app[data-theme="night"] .rws-document { background: rgba(236, 230, 216, 0.04); color: var(--k-bone); border: 1px solid rgba(236, 230, 216, 0.24); box-shadow: none; border-radius: 6px; }
+.ob-app[data-theme="night"] .rws-document blockquote { color: var(--k-bone); }
+.ob-app[data-theme="night"] .rws-document mark { background: rgba(255, 179, 92, 0.22); color: #ffd9a8; }
+.ob-app[data-theme="night"] .rws-document > p { border-top-color: var(--k-hair); color: var(--k-dim); }

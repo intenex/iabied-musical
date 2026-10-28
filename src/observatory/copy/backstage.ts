@@ -118,12 +118,11 @@ export const STUDY_SONG: Record<string, string> = {
 export const STUDY_LINE = 'one of the real studies behind the song, with what it found and what it doesn’t show.';
 
 export const RESEARCH = {
-  count: (n: number) => `${n} real studies, tests and incidents, each linked to its source`,
   study: 'The real study behind this example',
   open: 'Open the full study',
   limit: 'What this study doesn’t show',
   original: 'Read the original study',
-  toCollection: 'See all of them',
+  toCollection: (n: number) => `See all ${n} studies, tests and incidents`,
   connections: 'How the studies connect',
 };
 
