@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { songById } from '../content/catalog.ts';
+import { ArgumentPage } from './argument/ArgumentPage.tsx';
 import { PAGES, pageTitle, SITE } from './copy/site.ts';
 import { Home } from './home/Home.tsx';
 import { Header } from './kit/Header.tsx';
@@ -48,13 +49,14 @@ export function App() {
   const ownSky = route.view === 'curtain' || route.view === 'songs' || route.view === 'show' || route.view === 'act';
   return (
     <>
-      {!ownSky && <div className="app-sky" style={{ '--dawn': dawnFor(route) } as CSSProperties}><Sky /></div>}
+      {!ownSky && route.view !== 'doubt' && <div className="app-sky" style={{ '--dawn': dawnFor(route) } as CSSProperties}><Sky /></div>}
       <div className="app">
         <Header route={route} extra={sources} />
         {route.view === 'curtain' && <Home />}
         {route.view === 'songs' && <SongsPage />}
         {route.view === 'doubt' && (
-          <DoubtPicker
+          <ArgumentPage
+            focus={route.focus}
             onOwn={(text) => {
               setSeed({ text, nonce: Date.now() });
               go({ view: 'theater', song: 'easy-call', mode: 'branch' });
