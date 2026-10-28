@@ -14,6 +14,8 @@ export interface PlayerHandle {
   seek(t: number): void;
   /** the browser's own full-screen video, for phones that can't put a page element full screen (iPhone Safari) */
   nativeFullscreen?(): void;
+  /** the film's <video> element (FilmPlayer), for clocks and checks that need the element itself */
+  video?(): HTMLVideoElement | null;
 }
 
 export interface PlayerState {
@@ -174,10 +176,26 @@ export const FilmPlayer = forwardRef<
      * `clean` cut (no burned-in lyrics) with the lyrics drawn over it; with no clean cut it plays `film` as is
      */
     lyrics?: { song: string; lang: string; clean: Film | null };
+    /** the still the <video> shows before its first frame (and in the phone's own full-screen player) */
+    poster?: string;
+    /** load the score for section ticks (default true). The song page passes false: the score module is the whole
+     * film's code, and the page takes its ticks from the lyrics' timing instead */
+    score?: boolean;
+    /** 'none': fetch nothing until the first play or seek (the song page, where most visits read before they
+     * watch); 'auto' (default) starts buffering at once (the Show, which plays straight through) */
+    preload?: 'auto' | 'none';
   }
 >(
-  function FilmPlayer({ film, onState, onEnded, autoPlay, lyrics }, ref) {
+  function FilmPlayer({ film, onState, onEnded, autoPlay, lyrics, poster, score = true, preload = 'auto' }, ref) {
     const vid = useRef<HTMLVideoElement>(null);
+    // preload 'none': hls.js waits for the first play or seek (Safari's own HLS honours preload="none")
+    const wantLoad = useRef(preload !== 'none');
+    const hlsRef = useRef<{ startLoad(at?: number): void } | null>(null);
+    const startLoad = () => {
+      if (wantLoad.current) return;
+      wantLoad.current = true;
+      hlsRef.current?.startLoad();
+    };
     const box = useRef<HTMLDivElement>(null);
     const [portrait, setPortrait] = useState(false);
     const [err, setErr] = useState<string | null>(null);
@@ -194,16 +212,22 @@ export const FilmPlayer = forwardRef<
     const src = portrait && set.portrait ? set.portrait : set.landscape;
 
     useImperativeHandle(ref, () => ({
-      play: () => void vid.current?.play().catch(() => {}),
+      play: () => {
+        startLoad();
+        void vid.current?.play().catch(() => {});
+      },
       pause: () => vid.current?.pause(),
       toggle: () => {
         const v = vid.current;
         if (!v) return;
-        if (v.paused) v.play().catch(() => {});
-        else v.pause();
+        if (v.paused) {
+          startLoad();
+          v.play().catch(() => {});
+        } else v.pause();
       },
       seek: (t: number) => {
         const v = vid.current;
+        startLoad();
         if (v) seekFilm(v, t);
         st.current.t = t;
       },
@@ -211,12 +235,13 @@ export const FilmPlayer = forwardRef<
         const v = vid.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
         v?.webkitEnterFullscreen?.();
       },
+      video: () => vid.current,
     }));
 
     // section markers from the score (optional)
     useEffect(() => {
       let alive = true;
-      if (film.score && VIDEOS[film.score]) {
+      if (score && film.score && VIDEOS[film.score]) {
         VIDEOS[film.score]()
           .then((def) => loadClock(def.score, def.audio).then(({ clock }) => {
             if (alive) st.current.sections = def.score.sections.map((s) => ({ t0: clock.T(s.bar), label: s.label }));
@@ -226,7 +251,7 @@ export const FilmPlayer = forwardRef<
       return () => {
         alive = false;
       };
-    }, [film.score]);
+    }, [film.score, score]);
 
     // shape: portrait cut when the frame is taller than wide
     useEffect(() => {
@@ -286,13 +311,14 @@ export const FilmPlayer = forwardRef<
         import('hls.js').then(({ default: Hls }) => {
           if (dead) return;
           if (!Hls.isSupported()) return fail();
-          const h = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 20 });
+          const h = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 20, autoStartLoad: wantLoad.current });
           h.on(Hls.Events.ERROR, (_e, data) => {
             if (data.fatal) fail();
           });
           h.loadSource(src);
           h.attachMedia(v);
           hls = h;
+          hlsRef.current = h;
         });
       } else {
         v.src = src;
@@ -300,6 +326,7 @@ export const FilmPlayer = forwardRef<
       tick();
       return () => {
         dead = true;
+        hlsRef.current = null;
         hls?.destroy();
         cancelAnimationFrame(raf);
         v.removeEventListener('loadedmetadata', meta);
@@ -314,7 +341,8 @@ export const FilmPlayer = forwardRef<
           ref={vid}
           key={src}
           playsInline
-          preload="auto"
+          preload={wantLoad.current ? 'auto' : 'none'}
+          poster={poster}
           className="video"
           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
         />
