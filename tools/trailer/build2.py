@@ -13,6 +13,8 @@ The model (unlike r1's build.py, where every shot carried its own song):
   shots     the picture, laid end to end on the spine's bar grid: {id, src, in} (a lyric-free plate of that film),
             or {sync: true} (the spine song's own film at the same moment), or {card}, or {black}.
             Length: bars | beats | dur (seconds) | until: <segment id> | untilSrc: <spine song time>.
+            Optional: speed (< 1 is true slow motion: the studio renders in-between frames), hud (false: picture
+            only, without the film's captions and frame chrome; the edit's own `hud` sets the default).
   overlays  cards composited over the picture (text over footage): {card, at: {seg|shot, offset}}.
   captions  every sung and spoken word, in the trailer's own type (cards.html 'captions'); built from the
             spine's kept lyrics and the narration. `nocaption`: spine lines to leave out (e.g. the title board).
@@ -226,11 +228,21 @@ class Edit2:
         return {'kind': 'captions', 'dur': self.duration + self.spec.get('tail', 0), 'lines': lines}
 
     # ---- picture
+    def hud(self, s):
+        """Whether a shot keeps its film's HUD (captions, labels, frame chrome): the edit's `hud` (default true), or the shot's."""
+        return s.get('hud', self.spec.get('hud', True))
+
     def plate_path(self, s, aspect):
         song = self.songs[s['src']]
         w, h = SIZES[aspect]
         t0 = round(s['in'] * FPS) / FPS
-        return OUT / 'plates' / f"{song.id}_{t0:.3f}_{s['frames']}_{w}x{h}.mp4", {'video': song.video_id, 'w': w, 'h': h, 'from': t0, 'frames': s['frames']}
+        job = {'video': song.video_id, 'w': w, 'h': h, 'from': t0, 'frames': s['frames']}
+        name = f"{song.id}_{t0:.3f}_{s['frames']}_{w}x{h}"
+        if s.get('speed', 1.0) != 1.0:  # slow motion: each output frame advances the film by speed/FPS
+            job['step'] = s['speed'] / FPS; name += f"_x{s['speed']:.2f}"
+        if not self.hud(s):  # picture only (?hud=0)
+            job['q'] = '&hud=0'; name += '_nohud'
+        return OUT / 'plates' / f'{name}.mp4', job
 
     def render_plates(self, aspect, base):
         """Every missing lyric-free plate for this aspect, in one batch (tools/trailer/plates.ts)."""
@@ -253,7 +265,7 @@ class Edit2:
 
     def render_shot(self, s, aspect, draft, base):
         w, h = SIZES[aspect]
-        key = hashlib.sha1(json.dumps([{k: s.get(k) for k in ('src', 'in', 'frames', 'card', 'black', 'fade')}, aspect, draft,
+        key = hashlib.sha1(json.dumps([{k: s.get(k) for k in ('src', 'in', 'frames', 'card', 'black', 'fade', 'speed')}, self.hud(s), aspect, draft,
                                        self.cards.get(s.get('card'), {})], sort_keys=True, default=str).encode()).hexdigest()[:10]
         out = OUT / 'shots' / f"{s['id']}-{aspect}-{key}.mov"
         if out.exists(): return out

@@ -1,28 +1,31 @@
 /**
  * Where the homepage's trailer and song previews live. Production streams from the films site
- * (Cloudflare Pages, out/films-site/trailer/<rev>); set VITE_TRAILER_BASE in .env.development.local
- * to test against a local copy (public/trailer-local -> out/films-site/trailer/<rev>).
+ * (Cloudflare Pages, out/films-site/trailer/<rev>); set VITE_TRAILER_BASE (and VITE_HERO_BASE) in
+ * .env.development.local to test against a local copy (e.g. tools/trailer/serve.py 8790 -> http://127.0.0.1:8790/<rev>).
  * Made by tools/trailer (see tools/trailer/README.md).
  */
 export const TRAILER_REV = 'r3';
 /** the trailer's running time, shown on the play button (change it with the rev) */
 export const TRAILER_LENGTH = '2:30';
-export const TRAILER_BASE: string =
-  (import.meta.env.VITE_TRAILER_BASE as string | undefined) ?? `https://iabied-films.pages.dev/trailer/${TRAILER_REV}`;
+/** the hero loop's own rev (its HLS, poster and MP4 fallbacks), so a new hero can ship ahead of the next trailer */
+export const HERO_REV = 'r3';
+const FILMS = 'https://iabied-films.pages.dev/trailer';
+export const TRAILER_BASE: string = (import.meta.env.VITE_TRAILER_BASE as string | undefined) ?? `${FILMS}/${TRAILER_REV}`;
+export const HERO_BASE: string = (import.meta.env.VITE_HERO_BASE as string | undefined) ?? `${FILMS}/${HERO_REV}`;
 
 export const trailer = {
   hls: { landscape: `${TRAILER_BASE}/landscape/master.m3u8`, portrait: `${TRAILER_BASE}/portrait/master.m3u8` },
   mp4: { landscape: `${TRAILER_BASE}/trailer-1280x720.mp4`, portrait: `${TRAILER_BASE}/trailer-720x1280.mp4` },
   /** the hero loop as one light MP4: the fallback for slow connections and failed streams */
-  loop: { landscape: `${TRAILER_BASE}/loop-1280x720.mp4`, portrait: `${TRAILER_BASE}/loop-720x1280.mp4` },
+  loop: { landscape: `${HERO_BASE}/loop-1280x720.mp4`, portrait: `${HERO_BASE}/loop-720x1280.mp4` },
   /** the trailer's own first frame, shown in the player before it starts */
   still: { landscape: `${TRAILER_BASE}/trailer-1920x1080.jpg`, portrait: `${TRAILER_BASE}/trailer-1080x1920.jpg` },
 };
 
 /** The hero: lyric-free 4K renders of the films as adaptive HLS (480p to 2160p, 854p to 2560p on tall screens). */
 export const hero = {
-  hls: { landscape: `${TRAILER_BASE}/hero/landscape/master.m3u8`, portrait: `${TRAILER_BASE}/hero/portrait/master.m3u8` },
-  poster: { landscape: `${TRAILER_BASE}/hero/hero-landscape.jpg`, portrait: `${TRAILER_BASE}/hero/hero-portrait.jpg` },
+  hls: { landscape: `${HERO_BASE}/hero/landscape/master.m3u8`, portrait: `${HERO_BASE}/hero/portrait/master.m3u8` },
+  poster: { landscape: `${HERO_BASE}/hero/hero-landscape.jpg`, portrait: `${HERO_BASE}/hero/hero-portrait.jpg` },
 };
 
 /** The programme tiles: a small and a large cut of each film; `large` when the tile's real pixel width needs it. */

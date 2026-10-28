@@ -17,6 +17,7 @@ const REV = (import.meta.env.VITE_CLEAN_FILMS_REV as string | undefined) ?? 'r1'
  */
 const CLEAN_SITE = 'https://iabied-clean.pages.dev';
 const CLEAN_LIVE: Record<string, string> = {
+  'easy-call': 'r1',
   'grown-not-crafted': 'r1',
   'shut-it-down': 'r1',
 };
