@@ -42,25 +42,25 @@ function MirrorBoard({ scene, focus, revealed, observed, mini = false }: { scene
     <title id={`${uid}-title`}>{label}. {mini ? 'Training example' : revealed ? 'Pupil paths revealed' : 'Test field, outcomes concealed'}</title>
     <desc id={`${uid}-desc`}>{sceneDescription}{results}</desc>
     <defs>
-      <pattern id={`${uid}-grid`} width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#8ed8cb" strokeOpacity=".065" strokeWidth=".7" /></pattern>
-      <radialGradient id={`${uid}-light`}><stop stopColor="#8ed8cb" stopOpacity=".16" /><stop offset="1" stopColor="#8ed8cb" stopOpacity="0" /></radialGradient>
-      <linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#102e38" stopOpacity=".6" /><stop offset="1" stopColor="#08131c" /></linearGradient>
+      <pattern id={`${uid}-grid`} width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#b5c8eb" strokeOpacity=".065" strokeWidth=".7" /></pattern>
+      <radialGradient id={`${uid}-light`}><stop stopColor="#b5c8eb" stopOpacity=".16" /><stop offset="1" stopColor="#b5c8eb" stopOpacity="0" /></radialGradient>
+      <linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#21293b" stopOpacity=".6" /><stop offset="1" stopColor="#08131c" /></linearGradient>
     </defs>
-    <rect x="1" y="1" width="518" height="269" rx="12" fill={`url(#${uid}-floor)`} stroke="#477a7c" strokeOpacity=".45" />
+    <rect x="1" y="1" width="518" height="269" rx="12" fill={`url(#${uid}-floor)`} stroke="#5f7091" strokeOpacity=".45" />
     <rect x="1" y="1" width="518" height="269" rx="12" fill={`url(#${uid}-grid)`} />
-    <path d="M15 35V15H35M485 15h20v20M15 235v20h20M485 255h20v-20" fill="none" stroke="#8ed8cb" strokeWidth="1.4" opacity=".65" />
+    <path d="M15 35V15H35M485 15h20v20M15 235v20h20M485 255h20v-20" fill="none" stroke="#b5c8eb" strokeWidth="1.4" opacity=".65" />
     <ellipse cx={scene.beacon.x} cy={scene.beacon.y} rx="140" ry="110" fill={`url(#${uid}-light)`} />
-    {[45, 77].map(radius => <circle key={radius} cx={scene.beacon.x} cy={scene.beacon.y} r={radius} fill="none" stroke="#8ed8cb" strokeOpacity=".09" strokeDasharray="2 6" />)}
+    {[45, 77].map(radius => <circle key={radius} cx={scene.beacon.x} cy={scene.beacon.y} r={radius} fill="none" stroke="#b5c8eb" strokeOpacity=".09" strokeDasharray="2 6" />)}
     {!mini && revealed && MIRROR_RULES.map((rule, index) => {
       const target = mirrorChoice(rule.id, scene);
       return <path key={rule.id} className={`tm-route${focus === rule.id ? ' is-focused' : ''}`} d={`M${65 + index * 130} 292C${65 + index * 130} 248 ${target.x} 254 ${target.x} ${target.y + 28}`} pathLength="1" fill="none" stroke={rule.color} strokeWidth={focus === rule.id ? 2.6 : 1.4} strokeOpacity={focus === rule.id ? .95 : .2} style={{ animationDelay: `${index * 65}ms` }} />;
     })}
-    <g transform={`translate(${scene.beacon.x} ${scene.beacon.y})`} className="fr-beacon tm-beacon"><circle r="17" fill="#102b32" stroke="currentColor" strokeOpacity=".55" /><path d="m0-11 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="currentColor" /><circle r="24" fill="none" stroke="currentColor" opacity=".16" />{!mini && <text x={scene.beacon.x > 350 ? -30 : 30} y="4" textAnchor={scene.beacon.x > 350 ? 'end' : 'start'}>BEACON</text>}</g>
+    <g transform={`translate(${scene.beacon.x} ${scene.beacon.y})`} className="fr-beacon tm-beacon"><circle r="17" fill="#1e2738" stroke="currentColor" strokeOpacity=".55" /><path d="m0-11 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="currentColor" /><circle r="24" fill="none" stroke="currentColor" opacity=".16" />{!mini && <text x={scene.beacon.x > 350 ? -30 : 30} y="4" textAnchor={scene.beacon.x > 350 ? 'end' : 'start'}>BEACON</text>}</g>
     {scene.seeds.map(seed => <SeedMark key={seed.id} seed={seed} selected={observed && seed.color === 'blue'} />)}
-    <path d="M30 248H490M30 244v8M490 244v8" stroke="#8ed8cb" strokeOpacity=".17" />
+    <path d="M30 248H490M30 244v8M490 244v8" stroke="#b5c8eb" strokeOpacity=".17" />
     {!mini && <text x="260" y="264" textAnchor="middle" className="fr-axis">LEFT ← POSITION → RIGHT</text>}
     {!mini && MIRROR_RULES.map((rule, index) => <g key={rule.id} transform={`translate(${65 + index * 130} 310)`} className="tm-pupil-node" style={{ color: rule.color }}>
-      <rect x="-52" y="-20" width="104" height="47" rx="7" fill={revealed && focus === rule.id ? '#193239' : '#0c1b25'} stroke="currentColor" strokeOpacity={revealed && focus === rule.id ? .7 : .22} />
+      <rect x="-52" y="-20" width="104" height="47" rx="7" fill={revealed && focus === rule.id ? '#252e3f' : '#131927'} stroke="currentColor" strokeOpacity={revealed && focus === rule.id ? .7 : .22} />
       <text textAnchor="middle" y="-2" fill="currentColor" className="fr-node-label">{rule.short}</text>
       <text textAnchor="middle" y="15" fill="currentColor" className="fr-node-choice">{revealed ? <><tspan className="tm-node-word">chooses </tspan>{mirrorChoice(rule.id, scene).id}</> : '· · ·'}</text>
     </g>)}

@@ -4,8 +4,8 @@ export type ResearchEvidenceKind = Exclude<ResearchStudy['evidence'], 'incident'
 
 export const RESEARCH_EVIDENCE_GROUPS = [
   { id: 'accounts', label: 'Reported accounts', color: '#e9aa7c', kinds: ['real-world-incident', 'authorized-demonstration', 'controlled-evaluation'] },
-  { id: 'empirical', label: 'Empirical research', color: '#94d8c7', kinds: ['experiment', 'benchmark'] },
-  { id: 'reasoning', label: 'Arguments & synthesis', color: '#c0b1e8', kinds: ['theory', 'review', 'policy'] },
+  { id: 'empirical', label: 'Empirical research', color: '#b7c9ea', kinds: ['experiment', 'benchmark'] },
+  { id: 'reasoning', label: 'Arguments & synthesis', color: '#bfbbb0', kinds: ['theory', 'review', 'policy'] },
 ] as const satisfies readonly { id: string; label: string; color: string; kinds: readonly ResearchEvidenceKind[] }[];
 
 export const RESEARCH_EVIDENCE_KINDS: Record<ResearchEvidenceKind, { label: string; meaning: string; limit: string }> = {

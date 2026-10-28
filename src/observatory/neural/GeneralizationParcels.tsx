@@ -22,9 +22,9 @@ export function DeliveryStage({width,weight,rule,decision,progress,mini=false}:{
   return <div className="gparcel-stage" data-mini={mini} data-delivery={progress} data-decision={decision} data-width-cm={width} data-weight-kg={weight}>
     <svg viewBox="0 0 320 222" aria-hidden="true">
       {[0,1].map(lane=><path key={lane} className="gparcel-route" d={parcelDeliveryRoute(lane,progress).path} data-active={decision===lane}/>)}
-      <ellipse cx="160" cy="94" rx="69" ry="9" fill="#071a20" opacity=".7"/>
-      <path d="M98 86H222L232 100H88Z" fill="#a1b4ad"/><path d="M111 100H209L216 135H104Z" fill="#334e51" stroke="#819d94"/>
-      <rect x="123" y="108" width="74" height="21" rx="3" fill="#0c2226"/>
+      <ellipse cx="160" cy="94" rx="69" ry="9" fill="#111724" opacity=".7"/>
+      <path d="M98 86H222L232 100H88Z" fill="#a1b4ad"/><path d="M111 100H209L216 135H104Z" fill="#3f495b" stroke="#8b96ab"/>
+      <rect x="123" y="108" width="74" height="21" rx="3" fill="#181e2c"/>
       <text x="160" y="123" textAnchor="middle" className="gparcel-scale-reading">{mini?'SCALE':parcelWeightLabel(weight,rule)}</text>
       {[0,1].map(lane=><g key={lane} className="gparcel-belt" data-selected={decision===lane} data-arrived={progress===1&&decision===lane}><rect x={lane?205:39} y="188" width="76" height="22" rx="9"/>{[0,1,2,3,4].map(roller=><circle key={roller} cx={(lane?214:48)+roller*14} cy="199" r="4"/>)}</g>)}
       <ParcelBox width={width} x={x} bottom={bottom}/>

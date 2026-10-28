@@ -8,9 +8,9 @@ import './journey-finder.css';
 
 const routeNotes: Record<string, { color: string; through: string }> = {
   'first-steps': { color: '#b9dec1', through: 'A garden, a tiny network, a better test' },
-  'inside-networks': { color: '#adc9e5', through: 'Follow information, then test an explanation' },
+  'inside-networks': { color: '#cbc5b6', through: 'Follow information, then test an explanation' },
   'tests-and-trust': { color: '#e6c490', through: 'Try a test, inspect a failure, test a defense' },
-  'evidence-and-doubt': { color: '#cdb7e2', through: 'Follow a claim and keep your objections' },
+  'evidence-and-doubt': { color: '#c5c1b8', through: 'Follow a claim and keep your objections' },
   decisions: { color: '#e7b2a0', through: 'Try goals, safeguards, and cooperation' },
 };
 const offsets = [0, 23, 7, 25, 15];

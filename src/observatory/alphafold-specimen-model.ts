@@ -7,8 +7,8 @@ export const ALPHAFOLD_WINDOWS = [
 ] as const;
 export type AlphaFoldWindow = typeof ALPHAFOLD_WINDOWS[number]['id'];
 export const ALPHAFOLD_CONFIDENCE = [
-  {id:'very-high',label:'Very high',range:'Above 90',color:'#83bfe9'},
-  {id:'confident',label:'Confident',range:'70–90',color:'#8ed7d1'},
+  {id:'very-high',label:'Very high',range:'Above 90',color:'#9ab7ef'},
+  {id:'confident',label:'Confident',range:'70–90',color:'#b6c8e9'},
   {id:'low',label:'Low',range:'50–<70',color:'#e6c782'},
   {id:'very-low',label:'Very low',range:'0–<50',color:'#e8a082'},
 ] as const;

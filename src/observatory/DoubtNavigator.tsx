@@ -2,10 +2,10 @@ import {useId, useState, type CSSProperties} from 'react';
 import './doubt-navigator.css';
 
 const questions = [
-  {id:'shutdown',topic:'Keeping control',question:'Why not just switch it off?',hint:'Look at what makes a shutdown work—or fail.',evidence:'Containment tests that include capable attackers and operator mistakes.',color:'#9bcfd4'},
-  {id:'moral-learning',topic:'Understanding people',question:'Would a smarter AI learn to care?',hint:'Separate understanding our wishes from pursuing them.',evidence:'Care for people that holds up in unfamiliar, costly tradeoffs.',color:'#c1b3df'},
+  {id:'shutdown',topic:'Keeping control',question:'Why not just switch it off?',hint:'Look at what makes a shutdown work—or fail.',evidence:'Containment tests that include capable attackers and operator mistakes.',color:'#b7c5de'},
+  {id:'moral-learning',topic:'Understanding people',question:'Would a smarter AI learn to care?',hint:'Separate understanding our wishes from pursuing them.',evidence:'Care for people that holds up in unfamiliar, costly tradeoffs.',color:'#bfbbb3'},
   {id:'layered-control',topic:'Safety checks',question:'Could enough safeguards stop it?',hint:'Try two checks. Find out what each can see.',evidence:'Stronger attacks against checks using separate information.',color:'#cdbd96'},
-  {id:'distributed-defense',topic:'Human defenses',question:'Could a whole civilization defend itself?',hint:'Consider defenders, resources and real-world obstacles.',evidence:'Realistic exercises with bounded attackers and distributed defenders.',color:'#aac4e4'},
+  {id:'distributed-defense',topic:'Human defenses',question:'Could a whole civilization defend itself?',hint:'Consider defenders, resources and real-world obstacles.',evidence:'Realistic exercises with bounded attackers and distributed defenders.',color:'#c7c1b2'},
   {id:'certainty',topic:'How sure can we be?',question:'How can anyone be so certain?',hint:'Examine the jump from a possible danger to the book’s title.',evidence:'Competing explanations and forecasts checked over time.',color:'#d9af9c'},
   {id:'benefits',topic:'Reasons for hope',question:'What about everything AI could improve?',hint:'Weigh the benefits too. Inspect a real scientific example.',evidence:'Specific benefits and risks compared with safer development paths.',color:'#add1ac'},
 ] as const;

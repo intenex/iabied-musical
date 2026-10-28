@@ -3,7 +3,7 @@ import {dictionaryActivationExamples} from './dictionary-examples-model.ts';
 import {type DictionaryExample,type DictionaryModel} from './dictionary-model.ts';
 import './dictionary-examples.css';
 
-const COLORS=['#8ed8cb','#e3b56c','#c6b1ef','#e8a59a','#92b9ef','#c2d28d'];
+const COLORS=['#b5c8eb','#e3b56c','#c2bdb1','#e8a59a','#99b7f0','#c2d28d'];
 const fmt=(value:number,places=2)=>(Math.abs(value)<.5*10**-places?0:value).toFixed(places).replace('-','−');
 const vec=(values:number[])=>`[${values.map(value=>fmt(value,3)).join(', ')}]`;
 

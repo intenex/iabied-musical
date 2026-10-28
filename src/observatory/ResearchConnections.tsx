@@ -11,7 +11,7 @@ import { evidenceLabel } from './research-labels.ts';
 import './research-connections.css';
 
 const depthNames = { 'full-paper': 'Full paper', 'paper-sections': 'Selected paper sections', abstract: 'Abstract only', 'official-summary': 'Official research summary', 'primary-report': 'Primary incident / security report' };
-const colorFor = (study: ResearchStudy) => RESEARCH_CATEGORIES.find(category => category.id === study.category)?.color ?? '#94d8c7';
+const colorFor = (study: ResearchStudy) => RESEARCH_CATEGORIES.find(category => category.id === study.category)?.color ?? '#b7c9ea';
 
 /** A visit-only bookmark for following an atlas thread into its research dossier. */
 export type ResearchConnectionsVisit = {

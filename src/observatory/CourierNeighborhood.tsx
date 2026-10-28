@@ -53,9 +53,9 @@ export function CourierNeighborhood({model,progress,complete,hasRun}:Props) {
   return <>
     <svg className="ao-neighborhood" viewBox="0 0 656 470" role="img" aria-label={description} data-grid={grid} data-delivered={delivered} data-counted={counted} data-handoff={handoff>0}>
       <defs>
-        <linearGradient id={floor} x2="0" y2="1"><stop stopColor="#253c42"/><stop offset="1" stopColor="#142b32"/></linearGradient>
+        <linearGradient id={floor} x2="0" y2="1"><stop stopColor="#303848"/><stop offset="1" stopColor="#202737"/></linearGradient>
         <linearGradient id={room} x2="0" y2="1"><stop stopColor="#ead3a4"/><stop offset="1" stopColor="#bc9470"/></linearGradient>
-        <linearGradient id={street} x2="0" y2="1"><stop stopColor="#43525b"/><stop offset="1" stopColor="#2e424b"/></linearGradient>
+        <linearGradient id={street} x2="0" y2="1"><stop stopColor="#43525b"/><stop offset="1" stopColor="#363f4f"/></linearGradient>
         <radialGradient id={glow}><stop stopColor="#f5d89c" stopOpacity=".25"/><stop offset="1" stopColor="#f5d89c" stopOpacity="0"/></radialGradient>
       </defs>
       <rect className="an-ground" x="3" y="3" width="650" height="464" rx="19" fill={`url(#${floor})`}/>

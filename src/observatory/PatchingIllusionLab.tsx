@@ -4,7 +4,7 @@ import './patching-illusion.css';
 
 const MODES: {id:IllusionPatch;label:string}[]=[{id:'none',label:'No patch'},{id:'h3',label:'Patch H3'},{id:'mixed',label:'Mix H1 + H2'}];
 const ys=[55,137,219];
-const colors=['#9bb3c2','#efc282','#9cdec8'];
+const colors=['#a7afbf','#efc282','#bccef0'];
 
 export function PatchingIllusionLab(){
  const uid=`pi-${useId().replace(/[^\w-]/g,'')}`;

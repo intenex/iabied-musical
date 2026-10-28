@@ -5,7 +5,7 @@ const fixed=(value:number,digits=3)=>(Math.abs(value)<.5*10**-digits?0:value).to
 const signed=(value:number)=>`${value>=0?'+':''}${fixed(value)}`;
 const compact=(value:number)=>fixed(value,Math.abs(value)>=10?2:3);
 const compactSigned=(value:number)=>`${value>=0?'+':''}${compact(value)}`;
-const routeColor=(weight:number)=>weight===0?'#718795':weight>0?'#78ddcb':'#edb17e';
+const routeColor=(weight:number)=>weight===0?'#798498':weight>0?'#b0c8f6':'#edb17e';
 const responseColor=(value:number)=>{const t=Math.max(0,Math.min(1,(value+1)/2));return `rgb(${Math.round(194-123*t)},${Math.round(114+93*t)},${Math.round(75+119*t)})`;};
 const phases=['Multiply each input by its weights.','Add each hidden bias, then apply the tanh bend.','Multiply every hidden output by its outgoing weight.','Add the contributions and output bias. The final bend (sigmoid) turns the score into a number from 0 to 1.'];
 

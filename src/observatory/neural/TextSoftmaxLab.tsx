@@ -4,7 +4,7 @@ import { SOFTMAX_MAX_BOOST, softmaxDeltaLabel, softmaxScoreExperiment } from './
 import { useRepresentationTrace } from './useRepresentationTrace.ts';
 import './text-softmax.css';
 
-const COLORS = ['#b0a0d0', '#a9cbd9', '#edb396', '#8ed8cb', '#e3bf75', '#c4b1ef', '#eda18e', '#8bb9e5', '#c4d99b', '#de9fca', '#b8b0a0', '#96c2b2'];
+const COLORS = ['#ada9a0', '#bbc5d8', '#edb396', '#b5c8eb', '#e3bf75', '#c2bdb0', '#eda18e', '#99b4e8', '#c4d99b', '#de9fca', '#b8b0a0', '#abb7cf'];
 const word = (token: number) => token === 0 ? 'start' : token === TEXT_END ? 'end' : TEXT_VOCAB[token];
 const number = (value: number) => Math.abs(value) < .0005 && value !== 0 ? value.toExponential(2) : value.toFixed(3).replace('-', '−');
 const percent = (value: number) => `${(value * 100).toFixed(2)}%`;

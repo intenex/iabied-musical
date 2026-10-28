@@ -25,8 +25,8 @@ function PredictionMap({network,data,point,onPoint}:{network:Network;data:Point[
     onPoint([Math.max(-1,Math.min(1,(event.clientX-r.left)/r.width*2-1)),Math.max(-1,Math.min(1,1-(event.clientY-r.top)/r.height*2))]);
   }}>
     <title id={`${id}-title`}>Combined prediction map</title><desc id={`${id}-desc`}>Tap or use arrow keys to move the shared crosshair on both maps. Left to right is input x, bottom to top is input y, each from minus one to plus one. Dots are given answers; the background is the model's teal score.</desc>
-    {cells}<path d="M0 50H100M50 0V100" stroke="#10222c" opacity=".25"/>
-    {data.map((p,i)=><g key={i}><circle cx={(p.x+1)*50} cy={(1-p.y)*50} r="1.35" fill={p.label?'#b5fff0':'#ffd3aa'} stroke="#15232b" strokeWidth=".55"/>{!p.label&&<path d={`M${(p.x+1)*50-.7} ${(1-p.y)*50}h1.4`} stroke="#15232b" strokeWidth=".35"/>}</g>)}
+    {cells}<path d="M0 50H100M50 0V100" stroke="#181f2e" opacity=".25"/>
+    {data.map((p,i)=><g key={i}><circle cx={(p.x+1)*50} cy={(1-p.y)*50} r="1.35" fill={p.label?'#e5eeff':'#ffd3aa'} stroke="#15232b" strokeWidth=".55"/>{!p.label&&<path d={`M${(p.x+1)*50-.7} ${(1-p.y)*50}h1.4`} stroke="#15232b" strokeWidth=".35"/>}</g>)}
     <g transform={`translate(${(point[0]+1)*50},${(1-point[1])*50})`}><circle r="4" fill="#0d1620" stroke="#fff" strokeWidth="1.2"/><path d="M-7 0H7M0-7V7" stroke="#fff" strokeWidth=".8"/></g>
   </svg>;
 }

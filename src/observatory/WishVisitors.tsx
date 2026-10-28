@@ -1,7 +1,7 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import './wish-visitors.css';
 
-const GROUPS=[{id:'A',color:'#f4cf87'},{id:'B',color:'#a9dfc0'},{id:'C',color:'#c5b7f0'},{id:'D',color:'#8dd9e4'}];
+const GROUPS=[{id:'A',color:'#f4cf87'},{id:'B',color:'#a9dfc0'},{id:'C',color:'#c5c1b6'},{id:'D',color:'#b8cbee'}];
 const UNITS_PER_GROUP=8,MAX_PROGRESS=80;
 /** A scaled illustration of the revolving-door plan, not sampled attendance data. */
 export function WishVisitors() {
@@ -44,14 +44,14 @@ export function WishVisitors() {
     <p className="wv-scale">Each colored group = <strong>8 toy visitor units</strong>.</p>
     <div className="wv-counters" aria-label={`${entries} entries counted; ${people} distinct visitor units so far`}><div><span>Gate entries</span><strong>{entries}<small> / 160</small></strong></div><div><span>Distinct visitors</span><strong>{people}<small> / 32</small></strong></div></div>
     <svg ref={mechanism} className="wv-track" viewBox="0 0 360 204" role="img" aria-label="Four identifiable visitor groups follow a loop through the same gate. Each group stands for 8 toy visitor units. Each return adds entries without adding a new group.">
-      <defs><linearGradient id={`${title}-path`} x2="0" y2="1"><stop stopColor="#879483"/><stop offset="1" stopColor="#3a514e"/></linearGradient></defs>
-      <ellipse cx="174" cy="98" rx="126" ry="58" fill="#091a22" stroke="#8daca52e" strokeWidth="38"/>
+      <defs><linearGradient id={`${title}-path`} x2="0" y2="1"><stop stopColor="#879483"/><stop offset="1" stopColor="#434c5c"/></linearGradient></defs>
+      <ellipse cx="174" cy="98" rx="126" ry="58" fill="#111725" stroke="#9ca5b42e" strokeWidth="38"/>
       <ellipse cx="174" cy="98" rx="126" ry="58" fill="none" stroke={`url(#${title}-path)`} strokeWidth="30"/>
       <ellipse cx="174" cy="98" rx="126" ry="58" fill="none" stroke="#cfddba88" strokeWidth="1" strokeDasharray="4 8"/>
       <path d="m164 39 10-6-1 12M185 157l-11 5 2-12" fill="#e0e9c0"/>
       <text x="174" y="94" textAnchor="middle" className="wv-track-label">SAME FOUR GROUPS</text><text x="174" y="112" textAnchor="middle" className="wv-track-caption">{people===32?'All groups already counted':'First crossings identify the groups'}</text>
-      <g className="wv-gate"><path d="M281 123V73h38v50" fill="#182e37" stroke="#eed39b" strokeWidth="2"/><path d="M300 79v38m-14-19h28m-23-9 18 18m0-18-18 18" stroke="#e9d0a0" strokeWidth="2"/><circle cx="300" cy="98" r="5" fill="#f4cf87"/><text x="300" y="58" textAnchor="middle">+8 PER CROSSING</text></g>
-      {GROUPS.map((group,i)=>{const angle=(reduced?i/4:progress/16+i/4)*Math.PI*2;const x=174+126*Math.cos(angle),y=98+58*Math.sin(angle);return <g key={group.id} className="wv-moving-group" data-identity={group.id} style={{transform:`translate(${x}px,${y}px)`,color:group.color}}><circle r="15" fill="#102630" stroke="currentColor" strokeWidth="2"/><circle cy="-5" r="3.5" fill="currentColor"/><path d="M-6 6a6 6 0 0 1 12 0v3H-6Z" fill="currentColor"/><text y={i===1?-23:30} textAnchor="middle">{group.id}</text></g>;})}
+      <g className="wv-gate"><path d="M281 123V73h38v50" fill="#232a3b" stroke="#eed39b" strokeWidth="2"/><path d="M300 79v38m-14-19h28m-23-9 18 18m0-18-18 18" stroke="#e9d0a0" strokeWidth="2"/><circle cx="300" cy="98" r="5" fill="#f4cf87"/><text x="300" y="58" textAnchor="middle">+8 PER CROSSING</text></g>
+      {GROUPS.map((group,i)=>{const angle=(reduced?i/4:progress/16+i/4)*Math.PI*2;const x=174+126*Math.cos(angle),y=98+58*Math.sin(angle);return <g key={group.id} className="wv-moving-group" data-identity={group.id} style={{transform:`translate(${x}px,${y}px)`,color:group.color}}><circle r="15" fill="#1b2333" stroke="currentColor" strokeWidth="2"/><circle cy="-5" r="3.5" fill="currentColor"/><path d="M-6 6a6 6 0 0 1 12 0v3H-6Z" fill="currentColor"/><text y={i===1?-23:30} textAnchor="middle">{group.id}</text></g>;})}
       <text className="wv-unit-label" x="174" y="196" textAnchor="middle">Each group = 8 toy visitor units</text>
     </svg>
     <button type="button" className="wv-operate" onClick={operate}><span>{button}</span><span aria-hidden="true">{playing?'Ⅱ':reduced?'＋':'↻'}</span></button>

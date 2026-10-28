@@ -18,7 +18,7 @@ export function CircuitTracingLab(){
    <div className="ct-graph" role="group" aria-label="Inspect the simplified original attribution graph: Dallas, Texas and Austin">
     <svg className="ct-wires" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs>
      <marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z"/></marker>
-     <pattern id={`${uid}-grid`} width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#abc6df" strokeOpacity=".07" strokeWidth="1"/></pattern>
+     <pattern id={`${uid}-grid`} width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#c8c2b3" strokeOpacity=".07" strokeWidth="1"/></pattern>
     </defs><rect width="1000" height="1000" fill={`url(#${uid}-grid)`}/><g fill="none" strokeLinecap="round" strokeLinejoin="round">{frame.edges.map(edge=><path key={edge.id} d={edge.path} className={`ct-edge ct-edge-${edge.kind}`} markerEnd={`url(#${uid}-arrow)`} data-from={edge.from} data-to={edge.to}/>)}</g></svg>
     <span className="ct-shortcut-label">Dallas shortcut</span>
     {frame.nodes.map(node=><button key={node.id} type="button" className={`ct-node ct-node-${node.id}`} aria-pressed={selected===node.id} aria-controls={`${uid}-inspection`} onClick={event=>{inspectionTrigger.current=event.currentTarget;setSelected(selected===node.id?null:node.id);}}>

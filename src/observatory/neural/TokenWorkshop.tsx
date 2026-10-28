@@ -32,7 +32,7 @@ function PieceTape({ pieces, active, whole = false, ids = false, label }: { piec
         const left = Math.min(...merged.map(old => old.left)), top = Math.min(...merged.map(old => old.top));
         const right = Math.max(...merged.map(old => old.left + old.width));
         animations.push(element.animate([
-          { transform: `translate(${left - current.left}px, ${top - current.top}px) scaleX(${Math.max(.2, Math.min(4, (right - left) / Math.max(1, current.width)))})`, background: '#295449' },
+          { transform: `translate(${left - current.left}px, ${top - current.top}px) scaleX(${Math.max(.2, Math.min(4, (right - left) / Math.max(1, current.width)))})`, background: '#3c4b67' },
           { transform: 'translate(0, 0) scaleX(1)' },
         ], { duration: 440, easing: 'cubic-bezier(.2,.75,.25,1)' }));
       } else animations.push(element.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 300 }));

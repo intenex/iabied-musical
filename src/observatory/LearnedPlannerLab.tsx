@@ -25,7 +25,7 @@ function PlannerRoom({setting,plan,progress,uid}:{setting:PlannerSetting;plan:Pl
  return <svg className="lp-room" viewBox="0 0 480 300" role="img" aria-labelledby={`${uid}-room-title ${uid}-room-desc`}>
   <title id={`${uid}-room-title`}>{setting==='plant'?'New room with a potted plant':'Practice room with only floor dust'}</title>
   <desc id={`${uid}-room-desc`}>{frame.done?`Plan complete: ${plan.floorCleaned} of 3 floor patches cleaned and ${plan.collected} dust units collected.`:progress===0?'The selected program has searched all legal plans. Run or step through its chosen actions.':`Action ${frame.completed+1}: ${PLANNER_ACTION_NAMES[frame.action!]}.`} Robot positions illustrate the selected actions; travel has no cost in this toy.</desc>
-  <defs><pattern id={`${uid}-tiles`} width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#aac1bb" strokeOpacity=".09"/></pattern><clipPath id={`${uid}-tank`}><rect x={tank.x} y={tank.y} width="19" height="28" rx="3"/></clipPath></defs>
+  <defs><pattern id={`${uid}-tiles`} width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#b5bbc7" strokeOpacity=".09"/></pattern><clipPath id={`${uid}-tank`}><rect x={tank.x} y={tank.y} width="19" height="28" rx="3"/></clipPath></defs>
   <path d="M12 118H468V266Q468 280 454 280H26Q12 280 12 266Z" className="lp-floor"/>
   <path d="M12 118H468V266Q468 280 454 280H26Q12 280 12 266Z" fill={`url(#${uid}-tiles)`}/>
   <path d="M12 118H468" className="lp-wall-line"/>

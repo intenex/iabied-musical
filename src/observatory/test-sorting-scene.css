@@ -4,14 +4,14 @@
 .tss-station+.tss-station{margin-top:24px}
 .tss-station-title{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 3px}
 .tss-station-title strong{display:block;color:#e0e8e5;font:500 16px/1.4 var(--ob-sans,system-ui,sans-serif)}
-.tss-station-title div>span{display:block;margin-top:3px;color:#a7bdc6;font-size:12px;line-height:1.5}
-.tss-now{flex-shrink:0;padding:4px 9px;border:1px solid #91baad70;border-radius:4px;background:#20423c55;color:#bfe3d2;font:12px/1.4 var(--ob-mono,monospace)}
+.tss-station-title div>span{display:block;margin-top:3px;color:#b2b9c5;font-size:12px;line-height:1.5}
+.tss-now{flex-shrink:0;padding:4px 9px;border:1px solid #a5b0c670;border-radius:4px;background:#323b4d55;color:#cedaee;font:12px/1.4 var(--ob-mono,monospace)}
 .tss-now[data-accept=false]{border-color:#d1a77970;background:#4a352944;color:#e5c39e}
 .tcp-preview .tss-workbench{width:100%;display:block;margin-top:10px;overflow:visible;filter:drop-shadow(0 9px 12px #0005)}
-.tcp-preview .tss-workbench text{font:19px var(--ob-sans,system-ui,sans-serif);fill:#9db5bb;letter-spacing:0}
-.tcp-preview .tss-workbench .tss-machine-label{font:13px var(--ob-mono,monospace);letter-spacing:1px;fill:#a9c0c5}
-.tss-shelf .tss-shelf-edge{fill:#273c46;stroke:#617a80}
-.tss-shelf[data-selected=true][data-accept=true] .tss-shelf-edge{fill:#42665c;stroke:#b4d7c0}
+.tcp-preview .tss-workbench text{font:19px var(--ob-sans,system-ui,sans-serif);fill:#aab0bd;letter-spacing:0}
+.tcp-preview .tss-workbench .tss-machine-label{font:13px var(--ob-mono,monospace);letter-spacing:1px;fill:#b5bbc7}
+.tss-shelf .tss-shelf-edge{fill:#30394a;stroke:#6c7587}
+.tss-shelf[data-selected=true][data-accept=true] .tss-shelf-edge{fill:#505e77;stroke:#b4d7c0}
 .tss-shelf[data-selected=true][data-accept=false] .tss-shelf-edge{fill:#745943;stroke:#d5b48b}
 .tcp-preview .tss-shelf[data-selected=true] text{fill:#dce1ce}
 @media(max-width:680px){.tcp-parcel-scene{margin:17px 0 8px}.tss-caption{font-size:12px;margin-bottom:13px}.tss-station+.tss-station{margin-top:21px}.tss-station-title strong{font-size:15px}.tss-station-title div>span{font-size:12px}.tss-now{font-size:12px;padding:4px 7px}.tcp-preview .tss-workbench{margin-top:8px}.tcp-preview .tss-workbench .tss-machine-label{font-size:22px;letter-spacing:0;transform:translateX(20px)}.tcp-preview .tss-workbench .tss-shelf text{font-size:25px}}

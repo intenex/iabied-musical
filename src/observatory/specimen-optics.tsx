@@ -5,7 +5,7 @@ type Material = 'gold' | 'teal';
 type Props = { places: boolean; colors: boolean; paused: boolean; onReady: (ready: boolean) => void };
 const palette = {
   gold: { color: '#e8be78', absorption: '#be7c32' },
-  teal: { color: '#43ccc9', absorption: '#087d92' },
+  teal: { color: '#9ab5e9', absorption: '#526fa7' },
 };
 
 /** Live optical materials. Motion sleeps offscreen, in hidden tabs, and when paused or reduced. */
@@ -50,7 +50,7 @@ export function SpecimenOptics({ places, colors, paused, onReady }: Props) {
         const camera = new THREE.OrthographicCamera(-270, 270, 178, -178, 1, 1500);
         camera.position.set(0, 0, 700);
         // Large softboxes create long, continuous reflections on the curved surfaces.
-        const room = new THREE.Scene(); room.background = new THREE.Color('#050b17');
+        const room = new THREE.Scene(); room.background = new THREE.Color('#060b17');
         const panels: Three.Mesh[] = [];
         for (const [x, y, z, w, h, power] of [[-190, 170, 230, 32, 430, 6], [240, 90, 180, 14, 430, 9], [0, 300, 120, 480, 28, 7], [-60, -230, 260, 260, 28, 4]]) {
           const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: THREE.DoubleSide }));
@@ -63,8 +63,8 @@ export function SpecimenOptics({ places, colors, paused, onReady }: Props) {
         cleanup.push(() => environment.dispose());
         scene.environment = environment.texture; scene.environmentIntensity = 1.2;
         const key = new THREE.DirectionalLight('#fff1db', 2.7); key.position.set(-160, 240, 280); scene.add(key);
-        const rim = new THREE.DirectionalLight('#a8edff', 2.3); rim.position.set(160, 70, -100); scene.add(rim);
-        const fill = new THREE.DirectionalLight('#a8baff', .8); fill.position.set(50, -180, 250); scene.add(fill);
+        const rim = new THREE.DirectionalLight('#d0e1ff', 2.3); rim.position.set(160, 70, -100); scene.add(rim);
+        const fill = new THREE.DirectionalLight('#9cbeff', .8); fill.position.set(50, -180, 250); scene.add(fill);
 
         function starGeometry(rim = false) {
           // A closed, inflated surface with a rounded five-point silhouette, rather than a flat badge.
@@ -124,13 +124,13 @@ export function SpecimenOptics({ places, colors, paused, onReady }: Props) {
               }
             }
             const film = geometry(new THREE.BufferGeometry()); film.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); film.setIndex(indices); film.computeVertexNormals();
-            const silk = new THREE.Mesh(film, material(new THREE.MeshPhysicalMaterial({ color: '#c0e2e6', metalness: .9, roughness: .13, iridescence: .9, iridescenceIOR: 1.4, side: THREE.DoubleSide, envMapIntensity: 1.3 })));
+            const silk = new THREE.Mesh(film, material(new THREE.MeshPhysicalMaterial({ color: '#d2dbec', metalness: .9, roughness: .13, iridescence: .9, iridescenceIOR: 1.4, side: THREE.DoubleSide, envMapIntensity: 1.3 })));
             silk.rotation.z = -.5; group.add(silk);
           }
           group.add(mesh); group.scale.setScalar(1.1); scene.add(group);
           return { group, surface, color: new THREE.Color(), setMaterial(name: Material) { const p = palette[name]; this.color.set(p.color); surface.attenuationColor.set(p.absorption); surface.metalness = shape === 'star' ? .92 : .025; surface.transmission = shape === 'star' ? 0 : .94; surface.roughness = shape === 'star' && name === 'gold' ? .11 : .035;
-            if (inset) { inset.color.set(name === 'gold' ? '#fff9ef' : '#d9fff8'); inset.attenuationColor.set(p.absorption); }
-            if (shape === 'circle') this.color.set(name === 'gold' ? '#efd5a0' : '#a0efdf'); } };
+            if (inset) { inset.color.set(name === 'gold' ? '#fff9ef' : '#f1f6ff'); inset.attenuationColor.set(p.absorption); }
+            if (shape === 'circle') this.color.set(name === 'gold' ? '#efd5a0' : '#ccdeff'); } };
         }
         const star = createSpecimen('star'), circle = createSpecimen('circle');
         star.group.rotation.set(-.13, -.28, -.08); circle.group.rotation.set(.08, .2, 0);

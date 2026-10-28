@@ -14,13 +14,13 @@ export function SockPairIllustration({first,second}:{first:number;second:number}
   return <svg className="sp-socks" viewBox="0 0 184 136" aria-hidden="true">
     <defs>
       <linearGradient id={`${id}-cloth`} x1="0" x2="1"><stop stopColor="#e6dcc5"/><stop offset=".42" stopColor="#fff5df"/><stop offset="1" stopColor="#d5ccb5"/></linearGradient>
-      <pattern id={`${id}-dots`} width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.1" fill="#356a68"/></pattern>
-      <pattern id={`${id}-stripes`} width="12" height="14" patternUnits="userSpaceOnUse"><path d="M0 3H12" stroke="#356a68" strokeWidth="4"/></pattern>
+      <pattern id={`${id}-dots`} width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.1" fill="#4f6080"/></pattern>
+      <pattern id={`${id}-stripes`} width="12" height="14" patternUnits="userSpaceOnUse"><path d="M0 3H12" stroke="#4f6080" strokeWidth="4"/></pattern>
       <clipPath id={`${id}-sock`}><path d={sockPath}/></clipPath>
     </defs>
     <ellipse cx="92" cy="124" rx="75" ry="7" fill="#0a171b" opacity=".2"/>
     {[first,second].map((value,index)=><g key={index} transform={`translate(${index?95:7} ${index?7:3}) rotate(${index?7:-7} 39 58)`}>
-      <path d={sockPath} fill="#061720" opacity=".28" transform="translate(2 4)"/>
+      <path d={sockPath} fill="#0e1522" opacity=".28" transform="translate(2 4)"/>
       <path d={sockPath} fill={`url(#${id}-cloth)`} stroke="#aebcaf" strokeWidth="1.1"/>
       <g clipPath={`url(#${id}-sock)`}><rect x="9" y="26" width="76" height="88" fill={`url(#${id}-${value<0?'dots':'stripes'})`} opacity=".9"/><path d="M12 76C27 69 39 78 42 93M63 80L54 104" stroke="#e4c8a2" strokeWidth="11" opacity=".9"/><path d="M14 77C27 74 34 78 38 87" fill="none" stroke="#827b69" strokeDasharray="1.5 3" opacity=".55"/></g>
       <path d="M19 12H52L51 29H17Z" fill="#c7b98f" stroke="#a99e7d" strokeWidth=".7"/>
@@ -31,7 +31,7 @@ export function SockPairIllustration({first,second}:{first:number;second:number}
 }
 
 function Basket({pair}:{pair:boolean}){
-  return <svg className="sp-basket" viewBox="0 0 130 67" aria-hidden="true"><path d="M13 17L24 59Q65 67 106 59L117 17" fill={pair?'#365c4c':'#4c4a43'} stroke={pair?'#a9c4a0':'#c9bd9d'} strokeWidth="1.5"/><ellipse cx="65" cy="17" rx="52" ry="10" fill="#122c2b" stroke={pair?'#bfd6ad':'#d2c8ad'} strokeWidth="2"/><path d="M24 32Q65 43 106 32M27 44Q65 54 103 44M31 20L38 61M49 25L52 63M81 25L78 63M100 21L93 61" fill="none" stroke={pair?'#94b08e':'#b0a386'} strokeWidth="2" opacity=".45"/></svg>;
+  return <svg className="sp-basket" viewBox="0 0 130 67" aria-hidden="true"><path d="M13 17L24 59Q65 67 106 59L117 17" fill={pair?'#445370':'#4c4a43'} stroke={pair?'#a9c4a0':'#c9bd9d'} strokeWidth="1.5"/><ellipse cx="65" cy="17" rx="52" ry="10" fill="#1f2737" stroke={pair?'#bfd6ad':'#d2c8ad'} strokeWidth="2"/><path d="M24 32Q65 43 106 32M27 44Q65 54 103 44M31 20L38 61M49 25L52 63M81 25L78 63M100 21L93 61" fill="none" stroke={pair?'#94b08e':'#b0a386'} strokeWidth="2" opacity=".45"/></svg>;
 }
 
 type SockCase={x:number;y:number;target:number};

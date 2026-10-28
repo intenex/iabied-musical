@@ -6,7 +6,7 @@ import {trainingFlow} from './training-flow-model.ts';
 import './training-flow.css';
 
 const signed=(n:number,d=2)=>`${n<0?'−':'+'}${fmt(Math.abs(n),d)}`;
-const ink=(n:number)=>n<0?'#eeb98c':'#91dec9';
+const ink=(n:number)=>n<0?'#eeb98c':'#b8cdf2';
 const stages=['Read the input','Calculate every piece','Add all contributions','Bend the total'];
 
 export function TrainingFlow({network,point,selected,onSelect,scale,prediction,playing,onFollow}:{network:Network;point:[number,number];selected:number;onSelect:(j:number)=>void;scale:number;prediction:ReactNode;playing:boolean;onFollow:()=>void}) {

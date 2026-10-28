@@ -1,4 +1,4 @@
-.rel-landscape{margin:16px 0;border:1px solid var(--ob-line);border-radius:9px;background:#12232970}
+.rel-landscape{margin:16px 0;border:1px solid var(--ob-line);border-radius:9px;background:#1a202d70}
 .rel-landscape>summary{display:flex;align-items:center;gap:18px;min-height:76px;cursor:pointer;padding:15px 18px;list-style:none}
 .rel-landscape>summary::-webkit-details-marker{display:none}
 .rel-title{display:block;min-width:0;font:20px/1.25 var(--ob-serif);color:var(--ob-cream)}
@@ -18,13 +18,13 @@
 .rel-groups h3>span{color:var(--ob-muted)}
 .rel-groups section>div{display:grid;gap:5px}
 .rel-groups button{display:block;min-width:0;width:100%;min-height:46px;padding:7px 9px;text-align:left;border:1px solid var(--ob-line);border-radius:6px;background:#0f1a2070}
-.rel-groups button:hover,.rel-groups button[aria-pressed=true]{border-color:var(--rel-color);background:#263b4260}
+.rel-groups button:hover,.rel-groups button[aria-pressed=true]{border-color:var(--rel-color);background:#30374760}
 .rel-groups button[aria-pressed=true]{box-shadow:inset 2px 0 var(--rel-color)}
 .rel-kind{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;line-height:1.45;color:var(--ob-cream)}
 .rel-kind strong{font:11px var(--ob-mono);color:var(--rel-color)}
-.rel-bar{display:block;height:3px;background:#b2c9d01c;margin-top:6px;border-radius:2px}
+.rel-bar{display:block;height:3px;background:#bec5d11c;margin-top:6px;border-radius:2px}
 .rel-bar i{display:block;height:100%;background:var(--rel-color);border-radius:inherit}
-.rel-reading{margin:14px 0 7px;padding:11px 12px;border-left:2px solid var(--ob-teal);background:#94d8c707;color:var(--ob-cream);font-size:12px;line-height:1.65}
+.rel-reading{margin:14px 0 7px;padding:11px 12px;border-left:2px solid var(--ob-teal);background:#b7c9ea07;color:var(--ob-cream);font-size:12px;line-height:1.65}
 .rel-reading span{color:var(--ob-muted)}
 .rel-content>footer{display:flex;align-items:center;justify-content:space-between;gap:20px}
 .rel-content>footer p{font-size:11px;line-height:1.6;max-width:88ch;color:var(--ob-muted);margin:6px 0}

@@ -7,7 +7,7 @@ type Props={network:Network;data:Point[];point:[number,number];onPoint:(point:[n
 const number=(value:number)=>value===0?'0':Math.abs(value)<.0001?value.toExponential(2):value.toLocaleString('en-US',{maximumFractionDigits:4});
 const signed=(value:number)=>`${value>0?'+':''}${number(value)}`;
 const tick=(value:number)=>Math.abs(value)>=1000?value.toExponential(1):number(value);
-const orange='#f2bb90',teal='#9ae7d2';
+const orange='#f2bb90',teal='#c1d6fc';
 
 function CoordinatesPanel({network,data,point,onPoint,selected,onSelect,step,replaying,playing,checkpoints,onInspect,latestStep,onTrainBatch,checkpointIndex,onCheckpoint}:Props){
   const id=useId(),piece=network.w.length?Math.max(0,Math.min(selected,network.w.length-1)):-1;

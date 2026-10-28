@@ -4,7 +4,7 @@ import {dictionaryRebuildTrace,dictionaryRebuildPosition,dictionaryRoomProject,t
 import {DictionaryGate} from './DictionaryGate.tsx';
 import './dictionary-rebuild.css';
 
-const COLORS=['#8ed8cb','#e3b56c','#c6b1ef','#e8a59a','#92b9ef','#c2d28d'];
+const COLORS=['#b5c8eb','#e3b56c','#c2bdb1','#e8a59a','#99b7f0','#c2d28d'];
 const fmt=(n:number,d=2)=>(Math.abs(n)<.5*10**-d?0:n).toFixed(d).replace('-','−');
 const vec=(v:number[])=>`[${v.map(n=>fmt(n,3)).join(', ')}]`;
 const points=(p:RoomPoint[])=>p.map(v=>v.join(',')).join(' ');
@@ -67,7 +67,7 @@ export function DictionaryRebuild({model,input,sample,selected,onSelect,onSample
       <div className="dr-scene-heading"><span><i className="dr-white-key"/>input to rebuild</span><span><i className="dr-gold-key"/>rebuilt position</span><button disabled={training} aria-label={`View reconstruction room from the ${view==='left'?'right':'left'}`} onClick={()=>{setPlaying(false);setView(v=>v==='left'?'right':'left');}}>Turn the room <span aria-hidden="true">↶</span></button></div>
       <svg className="dr-room" viewBox={compact?'155 8 410 405':'0 0 720 425'} role="img" aria-labelledby={`${id}-room-title ${id}-room-desc`}>
         <title id={`${id}-room-title`}>The input and its real three-dimensional reconstruction</title><desc id={`${id}-room-desc`}>This room draws all three input coordinates: left/right, up/down and depth. White beacon: input {vec(input)}. Gold marker: current sum {vec(current)}. Starting offset {vec(model.decoderBias)}. {count} of six contributions finished. The drawing is a flat projection, so some different positions can overlap; turn the room and inspect all three numbers below. {omitted!==null?`Move ${omitted+1} is omitted.`:''}</desc>
-        <defs><radialGradient id={`${id}-floor-light`}><stop stopColor="#80bdb0" stopOpacity=".17"/><stop offset="1" stopColor="#80bdb0" stopOpacity="0"/></radialGradient><radialGradient id={`${id}-target-light`}><stop stopColor="#fff8dc" stopOpacity=".22"/><stop offset="1" stopColor="#fff8dc" stopOpacity="0"/></radialGradient><marker id={`${id}-arrow`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs>
+        <defs><radialGradient id={`${id}-floor-light`}><stop stopColor="#a0afcd" stopOpacity=".17"/><stop offset="1" stopColor="#a0afcd" stopOpacity="0"/></radialGradient><radialGradient id={`${id}-target-light`}><stop stopColor="#fff8dc" stopOpacity=".22"/><stop offset="1" stopColor="#fff8dc" stopOpacity="0"/></radialGradient><marker id={`${id}-arrow`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs>
         <ellipse cx="360" cy="310" rx="275" ry="100" fill={`url(#${id}-floor-light)`}/>
         <polygon points={points([project(corners[0]),project(corners[3]),project(top[3]),project(top[0])])} className="dr-room-wall"/>
         <polygon points={points([project(corners[0]),project(corners[1]),project(top[1]),project(top[0])])} className="dr-room-wall dr-room-wall-back"/>

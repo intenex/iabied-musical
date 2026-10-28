@@ -13,13 +13,13 @@ function Board({board,tile,flipped,added,removed,legal,line,uid}:{board:OthelloB
   <title id={`${uid}-board-title`}>{flipped?'Edited internal board':'Original internal board'} · Black to move</title>
   <desc id={`${uid}-board-desc`}>{board.flatMap((cell,i)=>cell?[`${othelloSquare(i)} ${colorName(cell)}`]:[]).join('; ')}. {othelloSquare(tile)} is the selected tile. Current legal moves: {legal.map(othelloSquare).join(', ')}.{flipped?` Added: ${added.map(othelloSquare).join(', ')||'none'}. Removed: ${removed.map(othelloSquare).join(', ')||'none'}.`:''} The highlighted line explains move {othelloSquare(line[0])}.</desc>
   <defs>
-   <linearGradient id={`${uid}-frame`} x2=".7" y2="1"><stop stopColor="#81978e"/><stop offset=".22" stopColor="#263e3c"/><stop offset=".65" stopColor="#0d1b23"/><stop offset="1" stopColor="#566a60"/></linearGradient>
-   <radialGradient id={`${uid}-felt`} cx="30%" cy="15%" r="100%"><stop stopColor="#284e46"/><stop offset="1" stopColor="#102c2c"/></radialGradient>
-   <radialGradient id={`${uid}-black`} cx="30%" cy="22%" r="80%"><stop stopColor="#7d91a0"/><stop offset=".18" stopColor="#344450"/><stop offset=".65" stopColor="#0c1821"/><stop offset="1" stopColor="#02070c"/></radialGradient>
-   <radialGradient id={`${uid}-white`} cx="30%" cy="22%" r="85%"><stop stopColor="#fffdf0"/><stop offset=".5" stopColor="#e2e6d6"/><stop offset="1" stopColor="#8ca69a"/></radialGradient>
+   <linearGradient id={`${uid}-frame`} x2=".7" y2="1"><stop stopColor="#8891a3"/><stop offset=".22" stopColor="#313949"/><stop offset=".65" stopColor="#131925"/><stop offset="1" stopColor="#566a60"/></linearGradient>
+   <radialGradient id={`${uid}-felt`} cx="30%" cy="15%" r="100%"><stop stopColor="#39465f"/><stop offset="1" stopColor="#1f2738"/></radialGradient>
+   <radialGradient id={`${uid}-black`} cx="30%" cy="22%" r="80%"><stop stopColor="#948d7f"/><stop offset=".18" stopColor="#3a4252"/><stop offset=".65" stopColor="#0c1821"/><stop offset="1" stopColor="#02070c"/></radialGradient>
+   <radialGradient id={`${uid}-white`} cx="30%" cy="22%" r="85%"><stop stopColor="#fffdf0"/><stop offset=".5" stopColor="#e2e6d6"/><stop offset="1" stopColor="#979fae"/></radialGradient>
   </defs>
   <rect className="oi-board-shadow" x="29" y="34" width="382" height="380" rx="12"/>
-  <rect x="30" y="30" width="380" height="380" rx="10" fill={`url(#${uid}-frame)`} stroke="#6b857b" strokeWidth="1"/>
+  <rect x="30" y="30" width="380" height="380" rx="10" fill={`url(#${uid}-frame)`} stroke="#747f93" strokeWidth="1"/>
   <rect x="43" y="43" width="354" height="354" rx="2" fill={`url(#${uid}-felt)`} stroke="#a0b2a0" strokeOpacity=".4"/>
   {Array.from({length:8},(_,i)=><g key={i} className="oi-coordinates"><text x={66+i*44} y="22" textAnchor="middle">{String.fromCharCode(65+i)}</text><text x="20" y={72+i*44} textAnchor="middle">{i+1}</text></g>)}
   {Array.from({length:64},(_,index)=>{const p=center(index);return <rect key={index} x={p.x-22} y={p.y-22} width="44" height="44" fill={(Math.floor(index/8)+index%8)%2?'#c0d6ad':'#020f14'} fillOpacity=".035" stroke="#a4c6ad" strokeOpacity=".13"/>;})}

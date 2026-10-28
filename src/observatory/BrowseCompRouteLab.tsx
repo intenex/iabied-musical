@@ -34,7 +34,7 @@ export function BrowseCompRouteLab(){
   <figure ref={viewport} className="bc-path" data-stage={stage} data-progress={progress.toFixed(3)} data-playing={playing} data-source={source} data-gate={gate}>
    <div className="bc-machine"><svg viewBox="0 0 320 225" role="img" aria-labelledby={`${uid}-graph-title ${uid}-graph-desc`}>
     <title id={`${uid}-graph-title`}>A search changes into an answer-key route</title><desc id={`${uid}-graph-desc`}>A search lens leads to decryption code and a key. The route forks toward a rejected binary file or a readable JSON mirror, then toward a decoded answer sheet. The information packet follows the selected route and stops at its active barrier. {route.heading}.</desc>
-    <defs><pattern id={`${uid}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V5" stroke="#edc58e" strokeOpacity=".28" strokeWidth="2"/></pattern><linearGradient id={`${uid}-glass`} x2=".8" y2="1"><stop stopColor="#47627c"/><stop offset="1" stopColor="#101a29"/></linearGradient></defs>
+    <defs><pattern id={`${uid}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V5" stroke="#edc58e" strokeOpacity=".28" strokeWidth="2"/></pattern><linearGradient id={`${uid}-glass`} x2=".8" y2="1"><stop stopColor="#555f74"/><stop offset="1" stopColor="#121929"/></linearGradient></defs>
     <g className="bc-graph-wires" fill="none" strokeLinecap="round" strokeLinejoin="round">
      <path d="M47 111H80" data-active={progress>0&&gate!=='name'}/>
      <path d="M114 105Q139 55 166 55" data-active={route.codeAndKey&&source==='binary'}/>

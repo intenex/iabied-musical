@@ -128,7 +128,7 @@ export function LearningProgress({initialId,practiceId,journeyId,stopId}:{initia
           <div className="pc-map-toolbar"><button className="pc-all-topics" aria-pressed={topic==='all'} onClick={()=>chooseTopic('all',true)}>All topics <span aria-hidden="true">↗</span></button><span><i aria-hidden="true"/>{pad(summary.solved)} correct answers logged</span></div>
           <div className="pc-network-stage">
             <svg viewBox="0 0 1000 1000" className="ob-learning-constellation pc-network-lines pc-links-wide" aria-hidden="true" preserveAspectRatio="none">
-              <defs><radialGradient id="practice-field-glow"><stop stopColor="#6cc7d4" stopOpacity=".14"/><stop offset="1" stopColor="#6cc7d4" stopOpacity="0"/></radialGradient></defs>
+              <defs><radialGradient id="practice-field-glow"><stop stopColor="#a2b7df" stopOpacity=".14"/><stop offset="1" stopColor="#a2b7df" stopOpacity="0"/></radialGradient></defs>
               <ellipse cx="500" cy="500" rx="490" ry="480" fill="url(#practice-field-glow)"/>
               {[210,335,455].map(r=><ellipse key={r} cx="500" cy="500" rx={r} ry={r*.94} className="pc-map-orbit"/>)}
               <path d="M500 24v952M24 500h952" className="pc-map-crosshair"/>

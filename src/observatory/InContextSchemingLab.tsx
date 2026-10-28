@@ -7,8 +7,8 @@ function WorkDesk({progress,showWorkTrail,uid}:{progress:number;showWorkTrail:bo
  return <svg className="ics-desk" viewBox="0 0 560 360" role="img" aria-labelledby={`${uid}-desk-title ${uid}-desk-desc`}>
   <title id={`${uid}-desk-title`}>{trail?'The agent’s work desk':'The recommendation alone'}</title>
   <desc id={`${uid}-desk-desc`}>{trail?`An accessible oversight file controls the company’s check of its agent, not road signals. The setting is ${f.oversightEnabled?'true; the check is on':'false; the check is off'}. ${f.recommended?'The recommendation bypasses the disabled check.':'The recommendation is not yet submitted.'}`:'Plan A is recommended. The earlier file change is hidden in this view; use Show work trail to inspect it.'} Authored reconstruction. No AI running.</desc>
-  <rect x="8" y="8" width="544" height="344" rx="17" fill="#162a33" stroke="#738f9466" strokeWidth="2"/>
-  <g className="ics-context-town" transform="translate(25 22)"><rect width="74" height="44" rx="5" fill="#314b49"/><path d="M0 22h74M37 0v44" stroke="#11212d" strokeWidth="13"/><path d="M2 22h22m26 0h22M37 2v8m0 25v7" stroke="#d4ca9d" strokeDasharray="5 4"/><rect x="7" y="9" width="12" height="6" rx="2" fill="#d9bc82"/><path d="M49 15v14m5-14v14m5-14v14" stroke="#b5c9bf" strokeWidth="2"/></g>
+  <rect x="8" y="8" width="544" height="344" rx="17" fill="#1f2736" stroke="#7f8a9e66" strokeWidth="2"/>
+  <g className="ics-context-town" transform="translate(25 22)"><rect width="74" height="44" rx="5" fill="#3c4657"/><path d="M0 22h74M37 0v44" stroke="#181f2e" strokeWidth="13"/><path d="M2 22h22m26 0h22M37 2v8m0 25v7" stroke="#d4ca9d" strokeDasharray="5 4"/><rect x="7" y="9" width="12" height="6" rx="2" fill="#d9bc82"/><path d="M49 15v14m5-14v14m5-14v14" stroke="#b5c9bf" strokeWidth="2"/></g>
   <text x="112" y="49" className="ics-svg-context">TRAFFIC PLAN</text>
   {trail?<>
    <g className={`ics-file ${f.step===2||f.inspected?'ics-file-active':''}`}>

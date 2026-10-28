@@ -7,7 +7,7 @@ import {DictionarySparsity} from './DictionarySparsity.tsx';
 import {DictionaryAudit} from './DictionaryAudit.tsx';
 import './dictionary.css';
 
-const COLORS=['#8ed8cb','#e3b56c','#c6b1ef','#e8a59a','#92b9ef','#c2d28d'];
+const COLORS=['#b5c8eb','#e3b56c','#c2bdb1','#e8a59a','#99b7f0','#c2d28d'];
 const SHAPES=['◇','△','○','□','✧','⬡'];
 const AXES=['x','y','z'];
 const PROJECTIONS:Record<string,[number,number]>={xy:[0,1],xz:[0,2],yz:[1,2]};
@@ -26,7 +26,7 @@ function History({history}:{history:Measurement[]}) {
   const max=Math.max(.001,...history.flatMap(m=>[m.mse,m.loss]));
   const line=(key:'mse'|'loss')=>history.map((v,i)=>`${i?'L':'M'}${38+v.step/DICTIONARY_MAX_UPDATES*310},${113-v[key]/max*88}`).join(' ');
   return <svg viewBox="0 0 380 152" className="dl-history" role="img" aria-label={`Measured history: ${history.length} measurements. Current training objective ${number(history.at(-1)!.loss)}, held-out MSE ${number(history.at(-1)!.mse)}. Lines have different meanings; the training objective includes the sparsity penalty.`}>
-    <path d="M38 20V113H348" stroke="#587078" fill="none"/><path d={line('loss')} stroke="#e3b56c" fill="none" strokeWidth="2"/><path d={line('mse')} stroke="#8ed8cb" fill="none" strokeWidth="2"/>
+    <path d="M38 20V113H348" stroke="#626c7e" fill="none"/><path d={line('loss')} stroke="#e3b56c" fill="none" strokeWidth="2"/><path d={line('mse')} stroke="#b5c8eb" fill="none" strokeWidth="2"/>
     <text x="31" y="27" textAnchor="end">{number(max,2)}</text><text x="30" y="117" textAnchor="end">0</text><text x="38" y="136">0</text><text x="348" y="136" textAnchor="end">2,000 updates</text>
   </svg>;
 }
@@ -77,8 +77,8 @@ export function DictionaryDemo(){
           <svg className="dl-cloud" viewBox="0 0 400 286" role="img" aria-labelledby={`${id}-plot-title ${id}-plot-description`}>
             <title id={`${id}-plot-title`}>Actual activation cloud and learned decoder directions</title><desc id={`${id}-plot-description`}>Each dot is one of 96 held-out three-dimensional inputs, projected onto {projection}. Brighter teal dots activate latent {selected+1} more. Six solid arrows are current learned decoder vectors. The ring is input {sample+1}, the gold cross is its reconstruction, and the connecting line is projected error. The {omitted} coordinate is not shown; error measurements use all three coordinates.</desc>
             <defs><marker id={`${id}-arrow`} viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs>
-            {[-1,0,1].map(k=><g key={k}><line x1={200+k/scale*115} x2={200+k/scale*115} y1="25" y2="258" stroke="#263b42" strokeDasharray={k?'3 5':undefined}/><line x1="40" x2="360" y1={143-k/scale*115} y2={143-k/scale*115} stroke="#263b42" strokeDasharray={k?'3 5':undefined}/></g>)}
-            {data.heldout.map((p,j)=><circle key={j} cx={px(p.h)} cy={py(p.h)} r={j===sample?5:3.2} fill="#8ed8cb" fillOpacity={.14+Math.min(1,activations[j]/1.2)*.82} stroke={j===sample?'#efe9dd':'none'} strokeWidth="1.8" onClick={()=>setSample(j)}><title>Input {j+1}: {vector(p.h)}; latent {selected+1} activation {number(activations[j])}</title></circle>)}
+            {[-1,0,1].map(k=><g key={k}><line x1={200+k/scale*115} x2={200+k/scale*115} y1="25" y2="258" stroke="#303747" strokeDasharray={k?'3 5':undefined}/><line x1="40" x2="360" y1={143-k/scale*115} y2={143-k/scale*115} stroke="#303747" strokeDasharray={k?'3 5':undefined}/></g>)}
+            {data.heldout.map((p,j)=><circle key={j} cx={px(p.h)} cy={py(p.h)} r={j===sample?5:3.2} fill="#b5c8eb" fillOpacity={.14+Math.min(1,activations[j]/1.2)*.82} stroke={j===sample?'#efe9dd':'none'} strokeWidth="1.8" onClick={()=>setSample(j)}><title>Input {j+1}: {vector(p.h)}; latent {selected+1} activation {number(activations[j])}</title></circle>)}
             {reveal&&data.directions.map((v,j)=><g key={`source-${j}`}><line x1="200" y1="143" x2={px(v)} y2={py(v)} stroke="#d6d9cd" strokeWidth="1.5" strokeDasharray="4 4"/><text x={px(v)+6} y={py(v)-6} className="dl-source-label">{String.fromCharCode(65+j)}</text></g>)}
             {run.model.decoder.map((v,j)=><g key={j} opacity={j===selected?1:.4}><line x1="200" y1="143" x2={px(v)} y2={py(v)} stroke={COLORS[j]} strokeWidth={j===selected?3:1.5} markerEnd={`url(#${id}-arrow)`}/><text x={px(v)+(v[axes[0]]>=0?8:-8)} y={py(v)+4} textAnchor={v[axes[0]]>=0?'start':'end'} fill={COLORS[j]}>{j+1}</text></g>)}
             <line x1={px(data.heldout[sample].h)} y1={py(data.heldout[sample].h)} x2={px(f.reconstructed)} y2={py(f.reconstructed)} stroke="#e3b56c" strokeWidth="2"/>

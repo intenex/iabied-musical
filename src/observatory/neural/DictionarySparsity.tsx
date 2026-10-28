@@ -3,7 +3,7 @@ import {dictionaryForward,type DictionaryModel,type Vec3} from './dictionary-mod
 import {dictionarySparsityLine} from './dictionary-sparsity-model.ts';
 import './dictionary-sparsity.css';
 
-const COLORS=['#8ed8cb','#e3b56c','#c6b1ef','#e8a59a','#92b9ef','#c2d28d'];
+const COLORS=['#b5c8eb','#e3b56c','#c2bdb1','#e8a59a','#99b7f0','#c2d28d'];
 const fmt=(value:number,d=3)=>(value!==0&&Math.abs(value)<.5*10**-d?value.toExponential(1):value.toFixed(d)).replace('-','−');
 const copy=(model:DictionaryModel):DictionaryModel=>({encoder:model.encoder.map(v=>[...v] as Vec3),decoder:model.decoder.map(v=>[...v] as Vec3),encoderBias:[...model.encoderBias],decoderBias:[...model.decoderBias] as Vec3});
 

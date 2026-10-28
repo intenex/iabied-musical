@@ -18,7 +18,7 @@ function VerificationMachine({packet,progress,selected,scope,uid}:{packet:Verifi
  return <svg className="ve-machine" viewBox="0 0 420 350" role="img" aria-labelledby={`${uid}-drawing-title ${uid}-drawing-desc`}>
   <title id={`${uid}-drawing-title`}>An uploaded letter, a returned translation, and two storage drawers</title>
   <desc id={`${uid}-drawing-desc`}>{stageText[frame.stage]} {end?assessVerification(packet,scope).detail:''} This is an authored fictional record exercise.</desc>
-  <defs><pattern id={`${uid}-grain`} width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".55" fill="#39565b" opacity=".1"/></pattern></defs>
+  <defs><pattern id={`${uid}-grain`} width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".55" fill="#465164" opacity=".1"/></pattern></defs>
   <rect width="420" height="350" rx="15" fill="#edf0e3"/><rect width="420" height="350" rx="15" fill={`url(#${uid}-grain)`}/>
   <path className="ve-table-line" d="M20 296H401"/>
   <path className="ve-pipe" d="M66 143H116M207 143H249V104H287M249 143V224H287M164 187V253"/>

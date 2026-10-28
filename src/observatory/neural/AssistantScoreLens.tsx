@@ -6,7 +6,7 @@ import './assistant-score-lens.css';
 const colors=['red','blue'] as const;
 const percent=(value:number)=>`${(value*100).toFixed(1)}%`;
 const signed=(value:number)=>`${value<0?'−':'+'}${Math.abs(value).toFixed(3)}`;
-const colorStyle=(color:AssistantColor)=>({'--asl-color':color===0?'#f0a29c':'#a7c8f5'} as CSSProperties);
+const colorStyle=(color:AssistantColor)=>({'--asl-color':color===0?'#f0a29c':'#adc6f6'} as CSSProperties);
 function RateComparison({label,current,reference}:{label:string;current:number;reference:number|null}){
   return <div className="asl-rate"><h5>{label}<span>0–100%</span></h5>{[{label:'After examples',value:reference},{label:'Now',value:current}].map((row,i)=><div className="asl-bar-row" key={row.label} data-current={i===1}><span>{row.label}</span><div className="asl-bar-track" aria-hidden="true">{row.value!==null&&<i style={{width:`${row.value*100}%`}}/>}</div><output>{row.value===null?'—':percent(row.value)}</output></div>)}</div>;
 }

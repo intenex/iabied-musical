@@ -8,7 +8,7 @@ import {useRepresentationTrace} from './useRepresentationTrace.ts';
 import './learned-representation.css';
 
 const NAMES=['A','B','C','D','E'];
-const COLORS=['#f2b18b','#8ee0cd','#c4b3ff','#f1d483','#90c8ff'];
+const COLORS=['#f2b18b','#b9cef5','#c6c0b1','#f1d483','#a3c3ff'];
 type Pair=[Run,Run];
 type Scores=[Summary,Summary];
 const fmt=(value:number|null,places=3)=>value===null?'—':(Math.abs(value)<.5*10**-places?0:value).toFixed(places).replace('-','−');

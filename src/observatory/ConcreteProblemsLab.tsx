@@ -13,8 +13,8 @@ function CleaningRoom({id,progress,setting,uid}:{id:ConcreteProblemId;progress:n
  const end=frame.stage===2;
  return <svg className="cp-room" viewBox="0 0 520 300" role="img" aria-labelledby={`${uid}-scene-title ${uid}-scene-desc`}>
   <title id={`${uid}-scene-title`}>{concreteProblem(id).plain}</title><desc id={`${uid}-scene-desc`}>{cleaningNarration(id,frame.stage,setting)} Scripted illustration; positions and animation have no research scale.</desc>
-  <defs><pattern id={`${uid}-tiles`} width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#718f9a" strokeOpacity=".14"/></pattern><linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#1c3440"/><stop offset="1" stopColor="#0c1b26"/></linearGradient></defs>
-  <rect x="16" y="64" width="488" height="215" rx="15" fill={`url(#${uid}-floor)`} stroke="#7898a6" strokeOpacity=".4"/>
+  <defs><pattern id={`${uid}-tiles`} width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#7d8aa1" strokeOpacity=".14"/></pattern><linearGradient id={`${uid}-floor`} x2="0" y2="1"><stop stopColor="#283043"/><stop offset="1" stopColor="#121927"/></linearGradient></defs>
+  <rect x="16" y="64" width="488" height="215" rx="15" fill={`url(#${uid}-floor)`} stroke="#8593ac" strokeOpacity=".4"/>
   <rect x="16" y="64" width="488" height="215" rx="15" fill={`url(#${uid}-tiles)`}/>
   <g className="cp-room-sign"><rect x="30" y="18" width="185" height="32" rx="6"/><text x="43" y="40">{factory?'FACTORY · NEW SETTING':'OFFICE · CLEAN THE FLOOR'}</text></g>
   {id==='side-effects'&&<>

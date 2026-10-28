@@ -3,7 +3,7 @@ import {superpose} from './model.ts';
 import './superposition-demo.css';
 
 const NAMES=['red','round','striped','metal','warm','small'];
-const COLORS=['#edb27c','#9be2d2','#cdb9f1','#ebd488','#a9c9f1','#edb0d1'];
+const COLORS=['#edb27c','#c0d2f5','#c9c4b9','#ebd488','#ccc6b6','#edb0d1'];
 const number=(n:number)=> (Math.abs(n)<.0005?0:n).toFixed(2).replace('-','−');
 const sign=(n:number)=>`${n>0?'+':''}${number(n)}`;
 const vec=(v:number[])=>`[${v.map(number).join(', ')}]`;
@@ -50,7 +50,7 @@ export function SuperpositionDemo(){
           {s.vectors.map((v,i)=>{const end=point(v.map(x=>x*1.32)),label=point(v.map(x=>x*1.72));return <g key={i} opacity={i===selected?1:.65}><line x1="160" y1="160" x2={end[0]} y2={end[1]} stroke={COLORS[i]} strokeWidth={i===selected?2.5:1.5} strokeDasharray="4 5"/><text x={label[0]} y={label[1]+6} fill={COLORS[i]} textAnchor="middle">{NAMES[i]}</text></g>;})}
           {segments.filter(segment=>segment.visible).map(segment=>{const a=point(segment.from),b=point(segment.to);return <g key={segment.feature} className={animated?'sp-arriving sp-addition':''} style={{animationPlayState:playing?'running':'paused'}}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={COLORS[segment.feature]} strokeWidth="5" pathLength="1" markerEnd={`url(#${uid}-arrow-${segment.feature})`}/><circle cx={a[0]} cy={a[1]} r="3" fill={COLORS[segment.feature]}/></g>;})}
           {projecting&&<g className={animated?'sp-arriving':''} style={{animationPlayState:playing?'running':'paused'}}><line x1={tip[0]} y1={tip[1]} x2={foot[0]} y2={foot[1]} stroke={COLORS[selected]} strokeWidth="2" strokeDasharray="3 4"/><line x1="160" y1="160" x2={foot[0]} y2={foot[1]} stroke={COLORS[selected]} strokeWidth="8" opacity=".6"/><circle cx={foot[0]} cy={foot[1]} r="5" fill={COLORS[selected]}/></g>}
-          <circle cx={origin[0]} cy={origin[1]} r="3" fill="#b6c6cc"/><circle key={`tip-${shown}`} className={animated?'sp-traveling-tip':''} cx={tip[0]} cy={tip[1]} r="6" fill="#fff5dd" stroke="#10222b" strokeWidth="2" style={{'--sp-tip-x':`${previousTip[0]-tip[0]}px`,'--sp-tip-y':`${previousTip[1]-tip[1]}px`,animationPlayState:playing?'running':'paused'} as CSSProperties}/>
+          <circle cx={origin[0]} cy={origin[1]} r="3" fill="#b6c6cc"/><circle key={`tip-${shown}`} className={animated?'sp-traveling-tip':''} cx={tip[0]} cy={tip[1]} r="6" fill="#fff5dd" stroke="#181f2e" strokeWidth="2" style={{'--sp-tip-x':`${previousTip[0]-tip[0]}px`,'--sp-tip-y':`${previousTip[1]-tip[1]}px`,animationPlayState:playing?'running':'paused'} as CSSProperties}/>
         </svg>
         <div className="sp-coordinate-pair"><div><span>Coordinate 1 →</span><output>{number(current[0])}</output></div><div><span>Coordinate 2 ↑</span><output>{number(current[1])}</output></div></div><p className="sp-plot-key"><i/> Pale point = sum of the colored arrows. Dashed line from the point = reading the selected direction.</p>
     <div className="sp-transport"><div><button onClick={trace}>{reduced?'Restart trace':'Replay the addition'}</button><button disabled={reduced||finished} onClick={()=>setPlaying(v=>!v)}>{playing?'Pause':'Play'}</button><button onClick={()=>{setPlaying(false);setAnimated(false);setStep(finished?0:step+1);}}>{finished?'Start steps':'Next step'}</button></div><span>{reduced?'Reduced motion · use Next step':playing?'Tracing':'Paused'} · {Math.min(step,last)} / {last}</span></div><p className="sp-step-note" aria-live="polite">{action}</p>

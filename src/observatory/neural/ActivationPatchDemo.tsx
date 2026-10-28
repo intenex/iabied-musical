@@ -149,5 +149,5 @@ function PatchCausalLens({model,patch,candidate,candidateChoice,onCandidate,unit
 }
 
 function ActivationValue({value, variant}: {value:number; variant:string}) {
-  return <span className={`ap-activation ${variant}`} style={{'--ap-value-size':`${Math.abs(value) * 50}%`, '--ap-value-start':`${value < 0 ? 50 - Math.abs(value) * 50 : 50}%`, '--ap-value-color': value < 0 ? '#c5adee' : '#9de5d4'} as CSSProperties}><i aria-hidden="true" /><output>{signed(value)}</output></span>;
+  return <span className={`ap-activation ${variant}`} style={{'--ap-value-size':`${Math.abs(value) * 50}%`, '--ap-value-start':`${value < 0 ? 50 - Math.abs(value) * 50 : 50}%`, '--ap-value-color': value < 0 ? '#c0baae' : '#c2d5f8'} as CSSProperties}><i aria-hidden="true" /><output>{signed(value)}</output></span>;
 }

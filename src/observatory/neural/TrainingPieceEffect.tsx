@@ -15,8 +15,8 @@ function EffectMap({network,data,point,onPoint,omitted=-1}:{network:Network;data
   function key(event:KeyboardEvent<SVGSVGElement>){const moves:Record<string,[number,number]>={ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,.05],ArrowDown:[0,-.05]},d=moves[event.key];if(d){event.preventDefault();onPoint([clamp(point[0]+d[0]),clamp(point[1]+d[1])]);}}
   return <svg viewBox="0 0 100 100" tabIndex={0} role="group" aria-labelledby={`${id}-title`} aria-describedby={`${id}-desc`} onKeyDown={key} onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId);move(event);}} onPointerMove={event=>{if(event.currentTarget.hasPointerCapture(event.pointerId))move(event);}}>
     <title id={`${id}-title`}>{omitted<0?'Complete network comparison map':`Comparison map without piece ${omitted+1}`}</title><desc id={`${id}-desc`}>Same x and y range, minus one to plus one, and same given-answer dots. Orange background is output zero, teal one. Tap, drag, or use arrow keys to move the shared crosshair. This does not train.</desc>
-    <g shapeRendering="crispEdges">{cells}</g><path d="M0 50H100M50 0V100" stroke="#10222c" opacity=".3"/>
-    {data.map((p,i)=><g key={i}><circle cx={(p.x+1)*50} cy={(1-p.y)*50} r="1.35" fill={p.label?'#b5fff0':'#ffd3aa'} stroke="#15232b" strokeWidth=".55"/>{!p.label&&<path d={`M${(p.x+1)*50-.7} ${(1-p.y)*50}h1.4`} stroke="#15232b" strokeWidth=".35"/>}</g>)}
+    <g shapeRendering="crispEdges">{cells}</g><path d="M0 50H100M50 0V100" stroke="#181f2e" opacity=".3"/>
+    {data.map((p,i)=><g key={i}><circle cx={(p.x+1)*50} cy={(1-p.y)*50} r="1.35" fill={p.label?'#e5eeff':'#ffd3aa'} stroke="#15232b" strokeWidth=".55"/>{!p.label&&<path d={`M${(p.x+1)*50-.7} ${(1-p.y)*50}h1.4`} stroke="#15232b" strokeWidth=".35"/>}</g>)}
     <g transform={`translate(${(point[0]+1)*50},${(1-point[1])*50})`}><circle r="4" fill="#0d1620" stroke="#fff" strokeWidth="1.2"/><path d="M-7 0H7M0-7V7" stroke="#fff" strokeWidth=".8"/></g>
   </svg>;
 }

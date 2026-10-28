@@ -2,10 +2,10 @@
  * These pentagon weights are chosen here, not trained or recovered from the paper.
  */
 export const PATTERNS = [
-  { id: 'A', name: 'Ring', color: '#9fd9ff' },
+  { id: 'A', name: 'Ring', color: '#bed1f6' },
   { id: 'B', name: 'Triangle', color: '#e7c17f' },
-  { id: 'C', name: 'Square', color: '#d0b6ff' },
-  { id: 'D', name: 'Wave', color: '#9fe3cb' },
+  { id: 'C', name: 'Square', color: '#cbc5b6' },
+  { id: 'D', name: 'Wave', color: '#c0d3f6' },
   { id: 'E', name: 'Star', color: '#efa4b6' },
 ] as const;
 export type StorageMode = 'shared' | 'separate';

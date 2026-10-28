@@ -8,27 +8,27 @@ import './entry-shortcut-transfer.css';
 function AnimalScene({ scene, variant = 0, trace = 0 }: { scene: EntryScene; variant?: number; trace?: number }) {
   const snow = scene.ground === 'snow';
   return <svg className="oet-scene" viewBox="0 0 180 104" aria-hidden="true">
-    <rect className="oet-ground-fill" width="180" height="104" rx="7" fill={snow ? '#a7c6d8' : '#6a9c83'}/>
+    <rect className="oet-ground-fill" width="180" height="104" rx="7" fill={snow ? '#b7c1d4' : '#6a9c83'}/>
     <path className="oet-ground-fill" d="M0 61 36 24 65 53 105 15 144 52 180 30V104H0Z" fill={snow ? '#dbe7e7' : '#a0b68a'}/>
     <path className="oet-ground-fill" d="M0 78Q45 60 85 78T180 74V104H0Z" fill={snow ? '#eff4ec' : '#477d60'}/>
     {snow ? <g fill="#f3f8f5"><circle cx="23" cy="17" r="2"/><circle cx="145" cy="22" r="2"/><circle cx="60" cy="12" r="1.5"/></g> : <g stroke="#b4cf91" fill="none"><path d="m18 96 2-10 4 9m125 3 2-12 4 10m15-2 3-8"/></g>}
     <g transform={`translate(${variant % 2 ? 5 : 0} 0)`}>
-      <ellipse cx="90" cy="93" rx="38" ry="4" fill="#173b3938"/>
+      <ellipse cx="90" cy="93" rx="38" ry="4" fill="#2b344638"/>
       {scene.animal === 'wolf' ? <>
-        <path d="m65 55-3-35 22 17 18-1 20-16-3 36-6 28-22 11-21-13Z" fill="#495e70"/>
-        <path d="m67 31 10 11-9 6m48-17-10 11 9 6" fill="#a2b5c0"/>
+        <path d="m65 55-3-35 22 17 18-1 20-16-3 36-6 28-22 11-21-13Z" fill="#525b70"/>
+        <path d="m67 31 10 11-9 6m48-17-10 11 9 6" fill="#acb2be"/>
         <path d="m69 59 21 11 23-11-8 26-15 9-15-9Z" fill="#ccd6d5"/>
         <path d="m73 56 11 4m13 0 12-4" stroke="#f4db9a" strokeWidth="3"/>
-        <path d="m84 74 6-2 7 2-7 7Z" fill="#20333f"/>
+        <path d="m84 74 6-2 7 2-7 7Z" fill="#283041"/>
       </> : <>
         <path d="M66 40Q90 25 114 40L115 75Q109 95 90 95T65 75Z" fill="#d6a775"/>
         <path d="M69 38Q48 34 50 65T68 73M111 38Q132 34 130 65T112 73" fill="#865e44"/>
         <ellipse cx="90" cy="79" rx="17" ry="14" fill="#edcf9e"/>
-        <circle cx="76" cy="58" r="3" fill="#283945"/><circle cx="104" cy="58" r="3" fill="#283945"/>
-        <path d="m84 74 6-2 7 2-7 7Z" fill="#283945"/><path d="M90 82v6m0 0q-7 4-10-2m10 2q7 4 10-2" fill="none" stroke="#865e44" strokeWidth="1.5"/>
+        <circle cx="76" cy="58" r="3" fill="#2f3747"/><circle cx="104" cy="58" r="3" fill="#2f3747"/>
+        <path d="m84 74 6-2 7 2-7 7Z" fill="#2f3747"/><path d="M90 82v6m0 0q-7 4-10-2m10 2q7 4 10-2" fill="none" stroke="#865e44" strokeWidth="1.5"/>
       </>}
     </g>
-    {trace >= 2 && <g className="oet-route oet-route-animal" fill="none" stroke="#67f0df" strokeWidth="2"><path d="M90 22c-23 0-38 14-38 38s15 37 38 37 38-13 38-37-15-38-38-38Z"/><path d="M90 97v7"/></g>}
+    {trace >= 2 && <g className="oet-route oet-route-animal" fill="none" stroke="#c1d7ff" strokeWidth="2"><path d="M90 22c-23 0-38 14-38 38s15 37 38 37 38-13 38-37-15-38-38-38Z"/><path d="M90 97v7"/></g>}
     {trace >= 3 && <g className="oet-route oet-route-background" fill="none" stroke="#ffe09f" strokeWidth="2"><path d="M8 9h36v36H8Z"/><path d="M26 45v54h119v5"/></g>}
   </svg>;
 }

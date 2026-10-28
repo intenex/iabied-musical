@@ -10,8 +10,8 @@ function ReaderPath({reader,answer,progress,active,uid}:{reader:ContextReader;an
  const point=contextTracePoint(answer,progress);
  return <svg className="sad-reader-path" viewBox="0 0 100 84" preserveAspectRatio="none" role="img" aria-labelledby={`${uid}-${reader}-path-title`}>
   <title id={`${uid}-${reader}-path-title`}>Visible {reader==='format'?'format':'purpose'} cue passes through a hand-written rule. Result: {contextLabel(answer)}.</title>
-  <defs><linearGradient id={`${uid}-${reader}-wire`}><stop stopColor={reader==='format'?'#e3be7e':'#a7d9d2'}/><stop offset="1" stopColor="#7399b6"/></linearGradient></defs>
-  {(['test','user','unclear'] as const).map(value=>{const y=value==='test'?14:value==='user'?42:70;return <g key={value} data-active={answer===value}><path className="sad-branch" d={`M8 42H34L60 ${y}H88`} style={{stroke:answer===value?`url(#${uid}-${reader}-wire)`:'#365260'}}/><circle className="sad-end-node" cx="88" cy={y} r="4"/></g>;})}
+  <defs><linearGradient id={`${uid}-${reader}-wire`}><stop stopColor={reader==='format'?'#e3be7e':'#c1cee6'}/><stop offset="1" stopColor="#9a9385"/></linearGradient></defs>
+  {(['test','user','unclear'] as const).map(value=>{const y=value==='test'?14:value==='user'?42:70;return <g key={value} data-active={answer===value}><path className="sad-branch" d={`M8 42H34L60 ${y}H88`} style={{stroke:answer===value?`url(#${uid}-${reader}-wire)`:'#424e64'}}/><circle className="sad-end-node" cx="88" cy={y} r="4"/></g>;})}
   <rect className="sad-cue-node" x="3" y="33" width="14" height="18" rx="3"/>
   {reader==='format'?<path className="sad-node-ink" d="M7 38H13M7 42H11M7 46H13"/>:<path className="sad-node-ink" d="m7 39 2-2h3m-5 6h5m-5 4h3"/>}
   <circle className="sad-rule-ring" cx="34" cy="42" r="11"/>

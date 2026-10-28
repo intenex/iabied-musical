@@ -53,7 +53,7 @@ function LibraryRoom({ plan, progress, started, busy, uid }: { plan: LibraryPlan
       <desc id={`${uid}-picture-description`}>A library helper carries the book from the upstairs shelf. The helper can reach either desk. The reader waits downstairs and cannot use the stairs. {started ? `The supplied priority sends the book to the ${plan.label.toLowerCase()}. ${arrived ? receiving ? 'The helper hands it to the reader, who opens it at the downstairs desk.' : 'The helper puts the closed book on the upstairs desk. No handover occurs.' : 'The helper is carrying the closed book along the delivery route.'}` : 'No delivery has started.'} The same routes are available under both priorities.</desc>
       <defs>
         <linearGradient id={`${uid}-wood`} x2="0" y2="1"><stop stopColor="#c8a174"/><stop offset="1" stopColor="#78604d"/></linearGradient>
-        <linearGradient id={`${uid}-floor`} x2=".7" y2="1"><stop stopColor="#35434b"/><stop offset="1" stopColor="#182b33"/></linearGradient>
+        <linearGradient id={`${uid}-floor`} x2=".7" y2="1"><stop stopColor="#35434b"/><stop offset="1" stopColor="#212836"/></linearGradient>
       </defs>
       <rect className="mc-upper-floor" x="12" y="17" width="416" height="123" rx="13" fill={`url(#${uid}-floor)`}/>
       <path className="mc-floor-boards" d="M13 108h415M13 126h415M140 89h287M140 72h287m-210 36v18m109-18v18m-54-37v19M64 126v14m123-14v14m115-14v14"/>

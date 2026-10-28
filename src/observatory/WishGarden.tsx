@@ -22,25 +22,25 @@ function Specimen({type,id}:{type:Plot;id:string}) {
   const paint=(name:string)=>`url(#${id}-${name})`;
   return <svg viewBox="0 0 120 118" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id={`${id}-edge`} x2="0" y2="1"><stop stopColor="#52646b"/><stop offset=".35" stopColor="#192b34"/><stop offset="1" stopColor="#08131c"/></linearGradient>
+      <linearGradient id={`${id}-edge`} x2="0" y2="1"><stop stopColor="#52646b"/><stop offset=".35" stopColor="#212837"/><stop offset="1" stopColor="#08131c"/></linearGradient>
       <linearGradient id={`${id}-soil`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#445747"/><stop offset="1" stopColor="#15291f"/></linearGradient>
-      <linearGradient id={`${id}-leaf`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c1ebaa"/><stop offset=".4" stopColor="#66aa7c"/><stop offset="1" stopColor="#245c55"/></linearGradient>
+      <linearGradient id={`${id}-leaf`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c1ebaa"/><stop offset=".4" stopColor="#66aa7c"/><stop offset="1" stopColor="#405173"/></linearGradient>
       <linearGradient id={`${id}-petal`} x2=".4" y2="1"><stop stopColor="#fff3c5"/><stop offset=".45" stopColor="#f5bf72"/><stop offset="1" stopColor="#bd6f48"/></linearGradient>
-      <linearGradient id={`${id}-paper`} x2="1" y2="1"><stop stopColor="#fbe0dc"/><stop offset=".5" stopColor="#d397b4"/><stop offset="1" stopColor="#885f9c"/></linearGradient>
-      <linearGradient id={`${id}-water`} x2=".5" y2="1"><stop stopColor="#8fdade"/><stop offset=".4" stopColor="#39899c"/><stop offset="1" stopColor="#153e62"/></linearGradient>
+      <linearGradient id={`${id}-paper`} x2="1" y2="1"><stop stopColor="#fbe0dc"/><stop offset=".5" stopColor="#d397b4"/><stop offset="1" stopColor="#777265"/></linearGradient>
+      <linearGradient id={`${id}-water`} x2=".5" y2="1"><stop stopColor="#b9cbee"/><stop offset=".4" stopColor="#637dae"/><stop offset="1" stopColor="#253a64"/></linearGradient>
       <radialGradient id={`${id}-shadow`}><stop stopColor="#000" stopOpacity=".6"/><stop offset="1" stopColor="#000" stopOpacity="0"/></radialGradient>
     </defs>
     <ellipse cx="61" cy="100" rx="54" ry="17" fill={paint('shadow')}/>
-    <path d="m7 76 53-29 53 29v12l-53 29L7 88Z" fill={paint('edge')} stroke="#6d8a8e" strokeWidth=".7"/>
-    <path d="m8 76 52-29 52 29-52 29Z" fill={type==='water'?'#617c85':type==='path'?'#727f7e':'#62786b'} stroke="#b8d2c2" strokeOpacity=".45"/>
+    <path d="m7 76 53-29 53 29v12l-53 29L7 88Z" fill={paint('edge')} stroke="#798499" strokeWidth=".7"/>
+    <path d="m8 76 52-29 52 29-52 29Z" fill={type==='water'?'#6c778c':type==='path'?'#727f7e':'#62786b'} stroke="#b8d2c2" strokeOpacity=".45"/>
     <path d="m13 76 47-25 47 25-47 25Z" fill={type==='water'?paint('water'):type==='path'?'#485456':paint('soil')}/>
     <path d="m10 86 50 27 50-27M60 105v9" fill="none" stroke="#90a5a5" strokeOpacity=".27"/>
     {type==='water'?<g>
-      <path d="m22 75 38-20 38 20-38 21Z" fill="none" stroke="#bcf9f1" strokeWidth=".7" opacity=".65"/>
-      <path d="m32 74 18 10 25-13M63 65l12 6M45 88l11 6" fill="none" stroke="#d3ffff" strokeWidth="1.2" opacity=".8"/>
-      <ellipse cx="73" cy="78" rx="11" ry="4.8" fill="#75aa80" stroke="#bbdab0" strokeWidth=".6"/><path d="m73 78 8-3" stroke="#294b45"/>
-      <path d="M35 72V51m0 9c-12-6-9-16-9-16s12 5 9 16m0 7c12-6 12-16 12-16s-12 4-12 16" stroke="#95b99b" fill="#437b68"/>
-      <ellipse cx="81" cy="67" rx="3" ry="1" fill="#d5ffed"/>
+      <path d="m22 75 38-20 38 20-38 21Z" fill="none" stroke="#e1ebff" strokeWidth=".7" opacity=".65"/>
+      <path d="m32 74 18 10 25-13M63 65l12 6M45 88l11 6" fill="none" stroke="#f0f5ff" strokeWidth="1.2" opacity=".8"/>
+      <ellipse cx="73" cy="78" rx="11" ry="4.8" fill="#75aa80" stroke="#bbdab0" strokeWidth=".6"/><path d="m73 78 8-3" stroke="#38445a"/>
+      <path d="M35 72V51m0 9c-12-6-9-16-9-16s12 5 9 16m0 7c12-6 12-16 12-16s-12 4-12 16" stroke="#95b99b" fill="#596e96"/>
+      <ellipse cx="81" cy="67" rx="3" ry="1" fill="#eef4ff"/>
     </g>:type==='path'?<g>
       {[[-20,-1],[0,-12],[20,-1],[-20,12],[0,23],[20,12]].map(([x,y],i)=><path key={i} d={`m${60+x} ${65+y} 16 9-16 9-16-9Z`} fill={i%2?'#a3aaa2':'#7e8b86'} stroke="#d4ded1" strokeWidth=".5"/>) }
       <path d="m25 74 35 20 35-20" fill="none" stroke="#e4d7b3" strokeWidth="2" strokeDasharray="3 3"/>
@@ -54,8 +54,8 @@ function Specimen({type,id}:{type:Plot;id:string}) {
         <path d="M0 0v-48" stroke={type==='paper'?'#b9a4ad':'#91aa79'} strokeWidth="2"/>
         {type==='paper'?<g>
           <path d="M0-66 10-51 24-48 11-39 0-24-10-39-24-48-10-52Z" fill={paint('paper')} stroke="#f1d7e3" strokeWidth=".7"/>
-          <path d="M0-66v42m-24-24 24 8 24-8M-10-52 0-40l11-11" fill="none" stroke="#835c8c" strokeWidth="1"/>
-          <path d="M0-40 0-24-10-39Z" fill="#724b82" opacity=".5"/>
+          <path d="M0-66v42m-24-24 24 8 24-8M-10-52 0-40l11-11" fill="none" stroke="#636d82" strokeWidth="1"/>
+          <path d="M0-40 0-24-10-39Z" fill="#535d71" opacity=".5"/>
         </g>:<g>
           <path d="M0-11C-19-11-19-25-19-25S0-24 0-11M0-24c16-1 17-13 17-13S0-36 0-24" fill={paint('leaf')} stroke="#9ebc83" strokeWidth=".5"/>
           {[0,60,120,180,240,300].map(a=><ellipse key={a} cx="0" cy="-57" rx="7" ry="12" transform={`rotate(${a} 0 -47)`} fill={paint('petal')} stroke="#fff0c6" strokeWidth=".55"/>)}
