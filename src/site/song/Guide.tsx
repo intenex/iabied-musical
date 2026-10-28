@@ -12,11 +12,14 @@ const T = SONG_PAGE.guide;
  * doubts as starters, and keeps the conversation when it closes. A modal dialog: focus stays inside, Esc and the
  * backdrop close it, and focus goes back to whatever opened it.
  */
-export function GuideSheet({ open, onClose, song, seed, watched, onPlay }: {
+export function GuideSheet({ open, onClose, song, seed, prefill, watched, onPlay }: {
   open: boolean;
   onClose: () => void;
   song: Song;
+  /** sent at once: the visitor's own action on our page */
   seed: { text: string; nonce: number } | null;
+  /** only put in the text box (a question that came in a link) */
+  prefill?: { text: string; nonce: number } | null;
   watched: string[];
   onPlay: (id: string) => void;
 }) {
@@ -63,7 +66,7 @@ export function GuideSheet({ open, onClose, song, seed, watched, onPlay }: {
           </div>
           <button type="button" className="sp-sheet-close" onClick={onClose}>{T.close}<Close size={12} /></button>
         </header>
-        <Talk songId={song.id} watched={watched} seed={seed} onPlay={onPlay} starters={song.exits.map((e) => e.label)} inputId="sp-guide-text" />
+        <Talk songId={song.id} watched={watched} seed={seed} prefill={prefill} onPlay={onPlay} starters={song.exits.map((e) => e.label)} inputId="sp-guide-text" />
       </div>
     </div>
   );

@@ -135,17 +135,21 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   };
 
   // the guide's sheet
-  // the guide opens at once for a question handed over: from The Argument (seedTalk) or a link's ?ask= (askParam)
-  const [guide, setGuide] = useState<{ open: boolean; seed: { text: string; nonce: number } | null }>(() => {
-    const seed = seedTalk ?? (askParam ? { text: askParam, nonce: Date.now() } : null);
-    return { open: !!seed, seed };
-  });
+  // the guide opens at once for a question handed over. The visitor's own words from our pages (The Argument's
+  // seedTalk, a doubt, a chip) are sent; a question that came in a link (?ask=) only fills the text box, because a
+  // link can be written by anyone: the visitor reads it and presses Send.
+  type Handover = { text: string; nonce: number } | null;
+  const [guide, setGuide] = useState<{ open: boolean; seed: Handover; prefill: Handover }>(() => ({
+    open: !!seedTalk || !!askParam,
+    seed: seedTalk,
+    prefill: !seedTalk && askParam ? { text: askParam, nonce: Date.now() } : null,
+  }));
   useEffect(() => {
-    if (seedTalk) setGuide({ open: true, seed: seedTalk });
+    if (seedTalk) setGuide({ open: true, seed: seedTalk, prefill: null });
   }, [seedTalk?.nonce]);
   const ask = (text?: string) => {
     player.current?.pause();
-    setGuide({ open: true, seed: text ? { text, nonce: Date.now() } : null });
+    setGuide({ open: true, seed: text ? { text, nonce: Date.now() } : null, prefill: null });
   };
 
   // keys: space or K plays and pauses, F is full screen, the arrows step five seconds (never while typing)
@@ -235,6 +239,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
         onClose={() => setGuide((g) => ({ ...g, open: false }))}
         song={song}
         seed={guide.seed}
+        prefill={guide.prefill}
         watched={[...watched]}
         onPlay={(id) => { setGuide((g) => ({ ...g, open: false })); location.hash = `#/song/${id}/show`; }}
       />

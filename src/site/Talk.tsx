@@ -19,11 +19,14 @@ export function Talk({
   onPlay,
   starters = [],
   inputId,
+  prefill,
 }: {
   songId?: string;
   watched: string[];
-  /** a message to send immediately (e.g. from the doubts) */
+  /** a message to send immediately: only for the visitor's own action on our page (a doubt, a chip, their own words) */
   seed?: { text: string; nonce: number } | null;
+  /** text to put in the box WITHOUT sending (a question arriving in a link): the visitor reads it and presses Send */
+  prefill?: { text: string; nonce: number } | null;
   onPlay: (id: string) => void;
   /** one-tap questions for the empty state */
   starters?: string[];
@@ -65,6 +68,17 @@ export function Talk({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed]);
+
+  // a question from a link only fills the box; nothing is sent until the visitor sends it
+  const lastPrefill = useRef<number>(-1);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (prefill && prefill.nonce !== lastPrefill.current) {
+      lastPrefill.current = prefill.nonce;
+      setDraft(prefill.text);
+      requestAnimationFrame(() => box.current?.focus({ preventScroll: true }));
+    }
+  }, [prefill]);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' });
@@ -134,6 +148,7 @@ export function Talk({
         }}
       >
         <textarea
+          ref={box}
           id={inputId}
           value={draft}
           placeholder={T.placeholder}
