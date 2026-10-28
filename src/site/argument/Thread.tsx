@@ -29,7 +29,8 @@ export function Thread({ map, scroller, watched, links, reduced }: {
   const [geo, setGeo] = useState<Geo | null>(null);
   const gold = useRef<SVGPathElement>(null);
   const glow = useRef<SVGPathElement>(null);
-  const table = useRef<{ total: number; ys: number[] } | null>(null);
+  const needle = useRef<SVGGElement>(null);
+  const table = useRef<{ total: number; xs: number[]; ys: number[] } | null>(null);
 
   // measure the markers and the song films, and lay the line through them (a passive effect: the map's ref,
   // on the parent, is attached after this component's layout effects run)
@@ -86,8 +87,8 @@ export function Thread({ map, scroller, watched, links, reduced }: {
     if (!p || !geo) return;
     const total = p.getTotalLength();
     const n = Math.max(60, Math.min(1600, Math.round(total / 10)));
-    const ys = Array.from({ length: n + 1 }, (_, i) => p.getPointAtLength((i / n) * total).y);
-    table.current = { total, ys };
+    const pts = Array.from({ length: n + 1 }, (_, i) => p.getPointAtLength((i / n) * total));
+    table.current = { total, xs: pts.map((q) => q.x), ys: pts.map((q) => q.y) };
     for (const q of [gold.current, glow.current]) q?.style.setProperty('stroke-dasharray', `${total} ${total}`);
   }, [geo]);
 
@@ -102,15 +103,23 @@ export function Thread({ map, scroller, watched, links, reduced }: {
       const t = table.current;
       if (!t) return;
       const reading = sc.clientHeight * READ_AT - (el.getBoundingClientRect().top - sc.getBoundingClientRect().top);
-      let drawn = t.total;
+      let drawn = t.total, at = t.ys.length - 1;
       if (!reduced) {
         let lo = 0, hi = t.ys.length - 1;
         while (lo < hi) { const mid = (lo + hi) >> 1; if (t.ys[mid] < reading) lo = mid + 1; else hi = mid; }
+        at = lo;
         drawn = (lo / (t.ys.length - 1)) * t.total;
       }
       const off = String(t.total - drawn);
       gold.current?.style.setProperty('stroke-dashoffset', off);
       glow.current?.style.setProperty('stroke-dashoffset', off);
+      // the needle: the bright point where the thread is being drawn (none when it's all drawn, or not begun)
+      const n = needle.current;
+      if (n) {
+        const live = !reduced && at > 0 && at < t.ys.length - 1;
+        n.style.opacity = live ? '1' : '0';
+        if (live) n.setAttribute('transform', `translate(${t.xs[at].toFixed(1)} ${t.ys[at].toFixed(1)})`);
+      }
       const box = el.getBoundingClientRect();
       for (const m of markers) {
         const r = m.getBoundingClientRect();
@@ -134,11 +143,20 @@ export function Thread({ map, scroller, watched, links, reduced }: {
           <stop offset="0.55" stopColor="#ffb35c" />
           <stop offset="1" stopColor="#ffe2b0" />
         </linearGradient>
+        <radialGradient id="ag-needle">
+          <stop offset="0" stopColor="#fff3dc" stopOpacity="0.95" />
+          <stop offset="0.35" stopColor="#ffb35c" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#ffb35c" stopOpacity="0" />
+        </radialGradient>
       </defs>
       <path className="ag-ink" d={geo.d} />
       {geo.arcs.map((a) => <path key={`${a.from}-${a.to}`} className={watched.has(a.from) && watched.has(a.to) ? 'ag-arc is-seen' : 'ag-arc'} d={a.d} />)}
       <path ref={glow} className="ag-glow" d={geo.d} />
       <path ref={gold} className="ag-gold" d={geo.d} stroke="url(#ag-gold)" />
+      <g ref={needle} className="ag-needle" style={{ opacity: 0 }}>
+        <circle r={geo.mobile ? 9 : 12} className="ag-needle-glow" />
+        <circle r={geo.mobile ? 2.2 : 2.6} className="ag-needle-tip" />
+      </g>
       {geo.songs.map((s) => {
         const seen = watched.has(s.id);
         return (

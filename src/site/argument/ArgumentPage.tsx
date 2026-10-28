@@ -28,7 +28,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   const headings = useRef(new Map<DoubtId, HTMLHeadingElement | null>());
   const [reduced] = useState(reducedMotion);
   const [open, setOpen] = useState<DoubtId | null>(isDoubt(focus) ? focus : null);
-  const [arrival, setArrival] = useState<{ id: DoubtId; from: 'cloud' | 'link' } | null>(isDoubt(focus) ? { id: focus, from: 'link' } : null);
+  const [arrival, setArrival] = useState<{ id: DoubtId; from: 'cloud' | 'link' } | null>(null);
   /** the step the doubt under the pointer (or focus) pushes back on, lit on the chain */
   const [hot, setHot] = useState<string | null>(null);
   const watched = useWatched();
@@ -62,14 +62,26 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
     setArrival(null);
   }, [arrival]);
 
-  // deep links: #/argument/<doubt> opens it, #/map goes to the thread
-  useEffect(() => {
-    if (isDoubt(focus)) { setOpen(focus); setArrival({ id: focus, from: 'link' }); }
-    else if (focus === 'map') {
+  // deep links: #/argument/<doubt> opens it, #/map goes to the thread, #/argument (say, from the header while
+  // already here) goes back to the top. On arrival from `focus`, then on every hash change while on the page.
+  const land = (target: string | undefined) => {
+    if (isDoubt(target)) { setOpen(target); setArrival({ id: target, from: 'link' }); }
+    else if (target === 'map') {
       const t = document.getElementById('ag-thread');
       if (t) requestAnimationFrame(() => scrollTo(t, 8));
     }
-  }, [focus]);
+    else { setOpen(null); page.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); }
+  };
+  useEffect(() => {
+    if (focus) land(focus);
+    const on = () => {
+      const [view, sub] = location.hash.replace(/^#\/?/, '').split('/');
+      if (view === 'map') land('map');
+      else if (view === 'argument' || view === 'doubt') land(sub ? decodeURIComponent(sub) : undefined);
+    };
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
 
   // keep the address shareable: #/argument/<doubt> while one is open (no new history entry)
   const remember = (id: DoubtId | null) => {

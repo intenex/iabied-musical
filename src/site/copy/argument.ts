@@ -77,6 +77,8 @@ export const ARGUMENT = {
     watch: 'Watch the song that answers it',
     also: 'Also',
     from: 'From the book:',
+    /** a song by its number: "No. 04, Go Hard" */
+    song: (n: number, title: string) => `No. ${String(n).padStart(2, '0')}, ${title}`,
     close: 'Close',
   },
 

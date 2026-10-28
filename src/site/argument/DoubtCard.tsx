@@ -7,7 +7,6 @@ import { hookLine } from '../kit/SongTile.tsx';
 import { cardId } from './data.ts';
 
 const C = ARGUMENT.card;
-const no = (n: number) => `No. ${String(n).padStart(2, '0')}`;
 
 /** One doubt's answer: the doubt at its strongest, the book's answer, what it grants, and the song that answers it.
  * Always in the page (hidden when closed) so its chip's aria-controls points somewhere real. */
@@ -59,7 +58,7 @@ export const DoubtCard = forwardRef<HTMLHeadingElement, { id: DoubtId; open: boo
             </span>
           </a>
           <p className="ag-card-meta">
-            {also && <><span>{C.also} </span><a href={`#/song/${also.id}/show`}>{no(also.n)}, {also.title}</a><span className="ag-dot" aria-hidden="true"> · </span></>}
+            {also && <><span>{C.also} </span><a href={`#/song/${also.id}/show`}>{C.song(also.n, also.title)}</a><span className="ag-dot" aria-hidden="true"> · </span></>}
             <span>{C.from} {d.source}</span>
           </p>
         </div>

@@ -92,6 +92,9 @@
 .ag-ink { fill: none; stroke: rgba(236, 230, 216, 0.2); stroke-width: 1; }
 .ag-glow { fill: none; stroke: rgba(255, 179, 92, 0.13); stroke-width: 8; stroke-linecap: round; }
 .ag-gold { fill: none; stroke-width: 1.7; stroke-linecap: round; }
+.ag-needle { transition: opacity 0.4s; }
+.ag-needle-glow { fill: url(#ag-needle); }
+.ag-needle-tip { fill: #fff8ea; }
 .ag-arc { fill: none; stroke: rgba(236, 230, 216, 0.24); stroke-width: 1; stroke-dasharray: 2 5; }
 .ag-arc.is-seen { stroke: rgba(255, 179, 92, 0.6); }
 .ag-node line { stroke: rgba(236, 230, 216, 0.24); stroke-width: 1; }
