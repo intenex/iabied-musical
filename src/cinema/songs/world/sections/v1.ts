@@ -172,7 +172,7 @@ const section: CinemaSection = {
     const aStaff = seg(t, T.androids, T.androids + 0.45) * (1 - seg(t, end, end + 0.5));
     const aFarms = seg(t, T.line, T.line + 0.45) * (1 - seg(t, end, end + 0.5));
     if (aStaff > 0) slip(cin.hud, box(SLIP_STAFF), A_V1.staffed, { id: 'world/v1/staffed', reveal: aStaff, size: cin.portrait ? 34 : 30 });
-    if (aFarms > 0) slip(cin.hud, box(SLIP_FARMS), A_V1.farms, { id: 'world/v1/farms', reveal: aFarms, sub: A_V1.farmsSub, size: cin.portrait ? 40 : 36 });
+    if (aFarms > 0) slip(cin.hud, box(SLIP_FARMS), A_V1.farms, { id: 'world/v1/farms', reveal: aFarms, size: cin.portrait ? 40 : 36, maxLines: cin.portrait ? 2 : 1 });
   },
   lyrics: () => ({ ...DAY, place: 'low' }),
 };

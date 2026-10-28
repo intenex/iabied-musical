@@ -46,8 +46,7 @@ import { grassBlade, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, plane
  *                                  chain ticks out, 7.5 amino acids a second (5–10 PER SECOND, a running count)
  *        "the tiny factories in cells"   framed with the cell it works in
  *        (gap)               Fig. 4, the week: seven leaves torn off, DAY 1 … DAY 7
- *        "then it never needs them again"   the ribosome's colour lifts off, a dagger by its name
- *                                  († NO LONGER NEEDED); Fig. 5 gen. I prints
+ *        "then it never needs them again"   the ribosome's colour lifts off; Fig. 5 gen. I prints
  *        (instrumental)      gens. II, III, IV, each more crystalline, each discarding the last
  *        "Diamond-hard machines"   Fig. 6, the diamond machine (C, H, O, N legend on "machines")
  *        "the size of cells"       Fig. 7: a swallow's wing beside an airliner's, a cell beside its machine:
@@ -234,7 +233,7 @@ function plateKeys(portrait: boolean): PlateKey[] {
     { id: 'week', t: cut(T.cells1End - 0.35), dur: 0, spec: { figs: [week.group], labels: ['week'], pad: WEEK_PAD } },
     // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation (a cut;
     // NEVER_PAD keeps the growing protein chain inside the frame: r1 cut it at the frame's top)
-    { id: 'never', t: cut(T.then1 - 0.2), dur: 0, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'dagger', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'], pad: portrait ? undefined : NEVER_PAD } },
+    { id: 'never', t: cut(T.then1 - 0.2), dur: 0, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'], pad: portrait ? undefined : NEVER_PAD } },
     // Fig. 6, the diamond machine (a cut on the beat: in both plates its close is a long way from the tools; 16:9 holds its
     // band of the right half, LAND_RIGHT in v3-plate.ts)
     { id: 'machine', t: cut(T.diamond - 0.3), dur: 0, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
@@ -573,7 +572,6 @@ function posePlate(t: number) {
   lab('added', sm(t, T.ribosomes, T.ribosomes + 0.3));
   lab('rna', sm(t, T.factories - 0.25, T.factories + 0.15));
   lab('protein', sm(t, T.factories - 0.1, T.factories + 0.3));
-  lab('dagger', sm(t, T.never + 0.15, T.never + 0.5));
   // the magnified-from leader: a dotted ring on the cell, lines to the ribosome
   (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value = sm(t, T.cells1 - 0.15, T.cells1 + 0.3) * (1 - sm(t, T.cells1End + 0.4, T.cells1End + 0.9));
   leader.visible = !plate.portrait && (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value > 0.001;

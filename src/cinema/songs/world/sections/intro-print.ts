@@ -19,7 +19,7 @@ import type { IntroTimes } from './intro-time.ts';
  *                      colour goes (the pigment arrives under the pad, spreads out from its track and soaks in), and
  *                      between strokes the pad lifts and carries to the next: the ground and hills; the factory, the
  *                      road folk and the poles; the sky's bokashi and clouds; the sun; the swallows. Then it leaves.
- *   SLIP_*             the slip: after No. 11, "you" have died; this is the world after
+ *   SLIP_*             the slip: after No. 11, "you" have died
  *   SETTLE_*           the sheet fills the frame: View 1, finished, as v1 begins
  */
 

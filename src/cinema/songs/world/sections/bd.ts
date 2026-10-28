@@ -24,13 +24,13 @@ import { Atlas, AT } from './bd-atlas.ts';
  *       low beside it. Slip: ALIENS WHO SOLVED THE PROBLEM WE DIDN'T.
  *   B2  "Will find a wall of eaten stars across their night"  across the gutter to the right page: from "wall"
  *       blue-black ink spreads from the plate's edge, each star flaring machine blue as it's reached and going
- *       out; on "stars" HIC FUERUNT STELLAE is engraved in the ink; on "night" the treaty line LINEA PACIS is
+ *       out; on "stars" HIC FUERUNT STELLAE is engraved in the ink; on "night" the treaty line is
  *       drawn along the ink's edge and the two seals are stamped. Slips: THE WALL…, then THEIR AI AND OURS….
  *   B3  "They'll know we didn't mean to"  one slow move to the whole treaty (TREATY_HOLD): both seals on the
  *       line (the slip THEIR AI AND OURS… is about them), TERRA ⊕ at the wall's far end (Earth, where it began)
  *       printing on, and the ink where the young worlds will surface. Held through B4.
- *   B4  "That we never meant to waste it all"  the same held frame: the young worlds surface in the ink, MUNDI
- *       NOVI. Slip: ALSO LOST…. (r2 pushed in to TERRA here and lost the seals while their slip was up.)
+ *   B4  "That we never meant to waste it all"  the same held frame: the young worlds surface in the ink.
+ *       Slip: ALSO LOST…. (r2 pushed in to TERRA here and lost the seals while their slip was up.)
  *   B5  "But they'll wish we'd never been at all"  pull back to the whole book; on "been" it closes; the lamp
  *       goes down to black before the outro.
  * Words: E_BD (copy.ts). Word times: bd-time.ts. Edit map: ../EDIT.md (E · BD + OUTRO).
@@ -67,7 +67,7 @@ const SWAP_FADE = 0.15;
  */
 const MOVE_IN = { rise: 0.0, wallFrom: -0.2, wall: 0.9, terraFrom: 1.75, terra: 0.9 };
 /**
- * B3-B4's held frame, the whole treaty: both seals (lower left), TERRA (right) and MUNDI NOVI (below it) in frame,
+ * B3-B4's held frame, the whole treaty: both seals (lower left), TERRA (right) and the young worlds (below it) in frame,
  * clear of the slip and the lyric, from "They'll know" to the pull back. Target (page coords, atlas.at) and the
  * offset from it (world); 9:16 stands back further and a little to the left (the seals and TERRA are wider apart
  * than a tall frame), so the treaty line runs gently up to Earth.

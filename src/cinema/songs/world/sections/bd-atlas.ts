@@ -18,8 +18,8 @@ import { E_BD } from '../copy.ts';
  *   - THE WALL: blue-black ink spreading from Earth's direction (the plate's right edge), stars flaring machine
  *     blue (#3D7BFF) and going out under it, stopping dead at the border both minds agreed (`wallR()`, the same
  *     curve in the shader and the canvas). HIC FUERUNT STELLAE reversed out of the ink; ghost rings where each
- *     star was; TERRA ⊕ at the wall's far end; ghost young worlds; the treaty line LINEA PACIS with its rose
- *     border wash and two seals (theirs vermilion with the lantern, ours blue with a ring).
+ *     star was; TERRA ⊕ at the wall's far end; ghost young worlds; the treaty line with its rose border wash
+ *     and two seals (theirs vermilion with the lantern, ours blue with a ring).
  *   - the BOOK: two curved pages over page blocks and leather boards; at the end the right half swings over
  *     and the atlas closes (gilt title on the cover).
  *
@@ -63,7 +63,6 @@ export const AT = {
   /** the wall's lettering (a gentle arc, inside the ink) */
   hic: { x: 1.33, y: 0.53, w: 0.36 },
   terra: { x: 1.43, y: 0.37 },
-  treatyLabelTh: Math.PI * 0.63,
   sealTh: Math.PI * 1.13,
   young: [
     [1.24, 0.32],
@@ -373,7 +372,6 @@ interface Figure {
   /** the wash's area, when the outline isn't a closed shape */
   washPath?: () => Path2D;
   stars: [number, number, number][];
-  label: { dx: number; dy: number; w: number };
 }
 
 function crookPath(): Path2D {
@@ -458,7 +456,6 @@ const FIGURES: Figure[] = [
       [0.2, 0.1, 4],
       [-0.2, 0.42, 4],
     ],
-    label: { dx: 0.0, dy: -1.25, w: 0.16 },
   },
   {
     key: 'germen',
@@ -484,7 +481,6 @@ const FIGURES: Figure[] = [
       [0.48, 0.66, 3],
       [0.0, 0.62, 4],
     ],
-    label: { dx: 0.0, dy: -1.15, w: 0.14 },
   },
   {
     key: 'pons',
@@ -518,7 +514,6 @@ const FIGURES: Figure[] = [
       [-0.6, -0.48, 4],
       [0.6, -0.48, 4],
     ],
-    label: { dx: 0.0, dy: 0.7, w: 0.12 },
   },
   {
     key: 'campana',
@@ -551,7 +546,6 @@ const FIGURES: Figure[] = [
       [0.6, -0.5, 2],
       [0, -0.66, 4],
     ],
-    label: { dx: 0.0, dy: -1.1, w: 0.14 },
   },
   {
     key: 'scala',
@@ -578,7 +572,6 @@ const FIGURES: Figure[] = [
       [0.2, 0.25, 3],
       [-0.2, -0.05, 4],
     ],
-    label: { dx: -0.85, dy: -0.4, w: 0.12 },
   },
 ];
 
@@ -789,7 +782,7 @@ function drawPlate(stars: Star[]) {
   return c;
 }
 
-function figureLabel(c: C2, f: { x: number; y: number }, name: string, w: number, dy: number, id: string, gloss?: string) {
+function figureLabel(c: C2, f: { x: number; y: number }, name: string, w: number, dy: number, id: string, gloss: string) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.fillStyle = PAPER_INK;
   const cx = X(f.x);
@@ -801,9 +794,7 @@ function figureLabel(c: C2, f: { x: number; y: number }, name: string, w: number
   c.textBaseline = 'middle';
   c.fillText(name, cx + size * 0.14, cy);
   (c as C2 & { letterSpacing?: string }).letterSpacing = '0px';
-  if (gloss) {
-    drawFitted(c, fitText(c, gloss, { x: cx - w * K * 0.9, y: cy + size * 0.6, w: w * K * 1.8, h: size * 1.1 }, { id: id + '-gloss', family: 'Fraunces', weight: 420, italic: true, maxSize: size * 0.8, minSize: 12, align: 'center', valign: 'top', padding: 1, maxLines: 1 }));
-  }
+  drawFitted(c, fitText(c, gloss, { x: cx - w * K * 0.9, y: cy + size * 0.6, w: w * K * 1.8, h: size * 1.1 }, { id: id + '-gloss', family: 'Fraunces', weight: 420, italic: true, maxSize: size * 0.8, minSize: 12, align: 'center', valign: 'top', padding: 1, maxLines: 1 }));
 }
 
 function hatch(c: C2, path: Path2D, px: number, ang: number, gap: number, alpha: number) {
@@ -848,8 +839,6 @@ function drawFigure(c: C2, f: Figure) {
     starGlyph(c, q.x, q.y, m, PAPER_INK);
     c.restore();
   }
-  const name = (E_BD.constellations as readonly string[])[['nautilus', 'germen', 'pons', 'campana', 'scala'].indexOf(f.key)];
-  figureLabel(c, { x: f.at.x + f.label.dx * f.at.s, y: f.at.y }, name, f.label.w, f.label.dy * f.at.s, `world/bd/plate-${f.key}`);
 }
 
 /** CUSTOS, the Keeper (their AI): a lantern on a crook. The outline is printed; the gold wash is overlay (uCustos). */
@@ -1024,10 +1013,6 @@ function drawOverlays(stars: Star[]) {
     y.stroke();
     y.setLineDash([]);
   });
-  // MUNDI NOVI and its gloss, near the young worlds
-  const ym = { x: 1.27, y: 0.135 };
-  drawFitted(y, fitText(y, E_BD.young, { x: X(ym.x - 0.14), y: Y(ym.y + 0.04), w: 0.28 * K, h: 0.034 * K }, { id: 'world/bd/young', family: 'Fraunces', weight: 600, italic: true, maxSize: 80, minSize: 14, tracking: 0.25, upper: true, align: 'center', valign: 'middle', padding: 2 }));
-  drawFitted(y, fitText(y, E_BD.youngSub, { x: X(ym.x - 0.17), y: Y(ym.y + 0.006), w: 0.34 * K, h: 0.026 * K }, { id: 'world/bd/young-sub', family: 'Fraunces', weight: 420, italic: true, maxSize: 54, minSize: 12, align: 'center', valign: 'middle', padding: 1, maxLines: 1 }));
   // the treaty line: a firm dotted line (alternating dash and dot, as old maps draw borders)
   const tr = layer(o2, 1);
   tr.strokeStyle = '#fff';
@@ -1045,23 +1030,6 @@ function drawOverlays(stars: Star[]) {
   }
   tr.stroke();
   tr.setLineDash([]);
-  tr.restore();
-  // LINEA PACIS lettered along the line, outside it; its gloss beneath
-  const lt = AT.treatyLabelTh;
-  const lr = wallR(lt) * 1.1;
-  const lx = WALL.o.x + Math.cos(lt) * lr;
-  const ly = WALL.o.y + Math.sin(lt) * lr;
-  tr.save();
-  tr.translate(X(lx), Y(ly));
-  tr.rotate(-(lt - Math.PI / 2));
-  const ls = fitWidth(tr, E_BD.treaty, 0.24 * K, { id: 'world/bd/treaty', family: 'Fraunces', weight: 640, italic: true, maxSize: 76, minSize: 14, tracking: 0.3 });
-  tr.font = fontString({ family: 'Fraunces', weight: 640, italic: true }, ls);
-  (tr as C2 & { letterSpacing?: string }).letterSpacing = `${ls * 0.3}px`;
-  tr.textAlign = 'center';
-  tr.textBaseline = 'middle';
-  tr.fillText(E_BD.treaty, 0, 0);
-  (tr as C2 & { letterSpacing?: string }).letterSpacing = '0px';
-  drawFitted(tr, fitText(tr, E_BD.treatySub, { x: -0.2 * K, y: ls * 0.7, w: 0.4 * K, h: ls * 1.0 }, { id: 'world/bd/treaty-sub', family: 'Fraunces', weight: 420, italic: true, maxSize: ls * 0.75, minSize: 12, align: 'center', valign: 'top', padding: 1, maxLines: 1 }));
   tr.restore();
   const cw = layer(o2, 2);
   drawCustosWash(cw);
