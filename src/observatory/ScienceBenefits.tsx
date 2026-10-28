@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {compareScienceRacks,INITIAL_SCIENCE_BENCH,openScienceRack,SCIENCE_RACKS,SCIENCE_RECEIPTS,SCIENCE_SOURCES,SCIENCE_TESTED,scienceRack,selectScienceRack,type ScienceReceipt} from './science-benefits-model.ts';
 import './science-benefits.css';
+import {AlphaFoldSpecimen} from './AlphaFoldSpecimen.tsx';
 
 function Original({source}:{source:typeof SCIENCE_SOURCES.discovery|typeof SCIENCE_SOURCES.followup|typeof SCIENCE_SOURCES.alphafold|typeof SCIENCE_SOURCES.database}){return <a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a>;}
 function BenchArt({hits,opened,rackId}:{hits:number;opened:boolean;rackId:string}){
@@ -41,14 +42,5 @@ export function ScienceBenefits(){
 
 export function ScienceResearchResource(){
   const [shelf,setShelf]=useState<'resource'|'patients'>('resource');
-  const result=useRef<HTMLDivElement>(null),selectionFrame=useRef(0);
-  useEffect(()=>()=>cancelAnimationFrame(selectionFrame.current),[]);
-  function selectShelf(value:'resource'|'patients'){
-    setShelf(value);cancelAnimationFrame(selectionFrame.current);
-    selectionFrame.current=requestAnimationFrame(()=>{
-      const bounds=result.current?.getBoundingClientRect();
-      if(bounds&&(bounds.top<0||bounds.bottom>window.innerHeight))result.current?.scrollIntoView({block:'nearest',behavior:'instant'});
-    });
-  }
-  return <div className="sb-evidence-body"><p className="sb-overline">A SECOND EXAMPLE · ALPHAFOLD</p><fieldset className="sb-stage-choices"><legend>What kind of benefit are you asking about?</legend><button type="button" aria-pressed={shelf==='resource'} onClick={()=>selectShelf('resource')}>A research resource</button><button type="button" aria-pressed={shelf==='patients'} onClick={()=>selectShelf('patients')}>A patient outcome</button></fieldset><div className="sb-library" data-shelf={shelf} ref={result}><div className="sb-books" aria-hidden="true">{Array.from({length:9},(_,i)=><i key={i} style={{height:`${35+(i*17)%41}px`}}/>)}<span>OPEN RESEARCH SHELF</span></div><div role="status"><h6>{shelf==='resource'?'Useful work can already be available':'That needs a different test'}</h6><p>{shelf==='resource'?'AlphaFold2 substantially improved blind structure prediction at CASP14. In July 2022, the public database released over 200 million predictions.':'Predicted protein structures are not experimentally solved structures or treatment outcomes. Database access does not establish access to care.'}</p></div></div><p>A research resource can count as a benefit without becoming a medicine. This is a contrasting application; AlphaFold did not discover abaucin.</p><div className="sb-source-links"><Original source={SCIENCE_SOURCES.alphafold}/><Original source={SCIENCE_SOURCES.database}/></div></div>;
+  return <div className="sb-evidence-body"><AlphaFoldSpecimen/><details className="afs-resource-context"><summary>What makes a public research resource useful?</summary><fieldset className="sb-stage-choices"><legend>What kind of benefit are you asking about?</legend><button type="button" aria-pressed={shelf==='resource'} onClick={()=>setShelf('resource')}>A research resource</button><button type="button" aria-pressed={shelf==='patients'} onClick={()=>setShelf('patients')}>A patient outcome</button></fieldset><div className="sb-library" data-shelf={shelf}><div role="status"><h6>{shelf==='resource'?'Useful work can already be available':'That needs a different test'}</h6><p>{shelf==='resource'?'AlphaFold2 substantially improved blind structure prediction at CASP14. In July 2022, the public database released over 200 million predictions.':'Predicted protein structures are not experimentally solved structures or treatment outcomes. Database access does not establish access to care.'}</p></div></div><p>A research resource can count as a benefit without becoming a medicine. This is a contrasting application; AlphaFold did not discover abaucin.</p><div className="sb-source-links"><Original source={SCIENCE_SOURCES.alphafold}/><Original source={SCIENCE_SOURCES.database}/></div></details></div>;
 }

@@ -3,6 +3,7 @@ import {metrics,type Network,type Point} from './model.ts';
 import {parcelDeliveryRoute,parcelHeavyScoreLabel,parcelLane,parcelMeasurements,parcelReadout,parcelSampleIndex,parcelWeightLabel} from './generalization-parcels-model.ts';
 import {type TrainingBatch} from './training-parts-model.ts';
 import {parcelLearningComparison} from './parcel-learning-model.ts';
+import {ParcelMechanismTrace} from './ParcelMechanismTrace.tsx';
 import './generalization-parcels.css';
 
 export type GeneralizationParcelsProps={network:Network;batch?:TrainingBatch;train:Point[];held:Point[];point:[number,number];onPoint:(point:[number,number])=>void;step:number;playing:boolean;diverse:boolean;showTest:boolean;onReveal:()=>void;onTrainingSet:()=>void;onInspect:()=>void;onTrainBatch:()=>void;onRepair:()=>void};
@@ -34,6 +35,7 @@ export function DeliveryStage({width,weight,rule,decision,progress,mini=false}:{
 
 export function GeneralizationParcels({network,batch,train,held,point,onPoint,step,playing,diverse,showTest,onReveal,onTrainingSet,onInspect,onTrainBatch,onRepair}:GeneralizationParcelsProps){
   const id=useId(),root=useRef<HTMLElement>(null),deliveryViewRef=useRef<HTMLDivElement>(null),resultRef=useRef<HTMLDivElement>(null),learningResultRef=useRef<HTMLParagraphElement>(null),progressRef=useRef(0),visibleRef=useRef(true),pendingDelivery=useRef(false);
+  const [mechanismOpen,setMechanismOpen]=useState(false);
   const [learningOpen,setLearningOpen]=useState(true),[learningReplayed,setLearningReplayed]=useState(false);
   const [resizing,setResizing]=useState(false),[running,setRunning]=useState(false),[progress,setProgress]=useState(0);
   const [reduced,setReduced]=useState(()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -52,6 +54,7 @@ export function GeneralizationParcels({network,batch,train,held,point,onPoint,st
     setRunning(true);showDelivery();
   }
   useEffect(()=>{setLearningOpen(true);},[batch]);
+  useEffect(()=>{if(!resizing)setMechanismOpen(false);},[resizing]);
   useEffect(()=>{
     setRunning(false);setLearningReplayed(false);progressRef.current=0;setProgress(0);
     if(pendingDelivery.current){pendingDelivery.current=false;if(reduced){progressRef.current=1;setProgress(1);focusResult();}else if(!document.hidden&&visibleRef.current){setRunning(true);showDelivery();}}
@@ -94,6 +97,7 @@ export function GeneralizationParcels({network,batch,train,held,point,onPoint,st
       <div><span>Correct destination</span><strong>{parcelLane(correct)}</strong></div><div><span>{resizing?'Original model answer':'Model sends it to'}</span><strong>{parcelLane(read.original.decision)}</strong><small>{parcelHeavyScoreLabel(read.original.score)} heavy-lane score</small></div>
       <p>{resizing?read.sameBox?'The width is already 30 cm. Mirroring it makes the same box; choose another parcel.':correct===null?'Both parcels are at the cutoff. Their model answers are still calculated.':`Both parcels belong in the ${parcelLane(correct)}. ${changedDecision?'Changing only the box size changes the model’s decision here.':'The model keeps the same decision here; its scores can still change.'}`:modelResult}</p>
     </div>
+    {resizing&&step>0&&<details className="gparcel-mechanism-disclosure" onToggle={event=>{if(event.target!==event.currentTarget)return;const open=event.currentTarget.open;setMechanismOpen(open);if(open){setRunning(false);onInspect();}}}><summary>Open this sorter: how did the box move its answer?<span>Same learned weights · optional +</span></summary>{mechanismOpen&&<ParcelMechanismTrace key={JSON.stringify([network,point])} network={network} point={point} step={step} playing={playing||running} onInspect={()=>{setRunning(false);onInspect();}}/>}</details>}
     {learning&&!comparing&&!resizing&&!showTest&&<button type="button" className="gparcel-learning-toggle" onClick={()=>{onInspect();setLearningOpen(true);}}>Compare this parcel before / after the last batch</button>}
     {resizing&&step>0&&!diverse&&<div className="gparcel-repair-invitation"><p>Would different teaching boxes help? Keep these exact two parcels and the same training steps.</p><button type="button" onClick={()=>{onInspect();onRepair();}}>Teach with varied boxes. Test these again <span aria-hidden="true">→</span></button></div>}
     </div>

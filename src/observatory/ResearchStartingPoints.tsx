@@ -59,6 +59,7 @@ export function ResearchStartingPoints({ selection, onSelect }: {
       {point.id === 'work' && <WorkReviewSpecimen protectNot={protectNot} onChange={setProtectNot}/>}
       <div className="rsp-next">
         <a className="rsp-open" href={`#/research/${study.id}`}>{point.next}<span aria-hidden="true">→</span></a>
+        {point.id === 'discover' && <a className="rsp-protein-open" href="#/research/alphafold-structure-prediction">Or inspect a real protein prediction →</a>}
         <p><strong>Keep this limit</strong>{point.boundary}{point.id === 'work' && <a className="rsp-study-source" href={RESEARCHER_SANDBAGGING_SOURCE} target="_blank" rel="noreferrer">Original study ↗</a>}</p>
       </div>
     </div>

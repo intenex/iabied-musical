@@ -1,0 +1,2 @@
+# Keep this imported fixed-column scientific source byte-for-byte, including padding.
+src/observatory/fixtures/alphafold/AF-P61626-F1-model_v6.pdb -text whitespace=-blank-at-eol
