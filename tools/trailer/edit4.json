@@ -108,17 +108,10 @@
    "id": "score",
    "src": "score",
    "from": 0.0,
-   "to": 43.973,
-   "stem": "mix",
-   "fadeIn": 0.02
-  },
-  {
-   "id": "score2",
-   "src": "score",
-   "from": 39.979,
    "to": 96.0,
    "stem": "mix",
-   "fadeOut": 0.015
+   "fadeIn": 0.02,
+   "fadeOut": 0.06
   },
   {
    "id": "breath",
@@ -144,11 +137,12 @@
    "line": "Some things about the future, you can't know.",
    "at": {
     "seg": "score",
-    "offset": 2.6
+    "offset": 2.45
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "some2",
@@ -156,11 +150,12 @@
    "line": "Some things...",
    "at": {
     "seg": "score",
-    "offset": 8.6
+    "offset": 8.45
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "some3",
@@ -180,11 +175,12 @@
    "line": "Picture every AI company on a ladder in the dark.",
    "at": {
     "seg": "score",
-    "offset": 16.6
+    "offset": 16.45
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "ladder2",
@@ -192,11 +188,12 @@
    "line": "Every rung up, a smarter AI.",
    "at": {
     "seg": "score",
-    "offset": 20.7
+    "offset": 20.55
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "ladder3",
@@ -204,11 +201,12 @@
    "line": "Every rung, more money.",
    "at": {
     "seg": "score",
-    "offset": 24.7
+    "offset": 24.62
    },
-   "pre": 0.22,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "sable",
@@ -216,11 +214,12 @@
    "line": "New AI model, Sable.",
    "at": {
     "seg": "score",
-    "offset": 26.9
+    "offset": 26.45
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "chips",
@@ -228,11 +227,12 @@
    "line": "Two hundred thousand computer chips.",
    "at": {
     "seg": "score",
-    "offset": 29.0
+    "offset": 28.55
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "hours",
@@ -240,11 +240,12 @@
    "line": "Sixteen hours, overnight.",
    "at": {
     "seg": "score",
-    "offset": 31.5
+    "offset": 30.85
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "alarm1",
@@ -252,7 +253,7 @@
    "line": "Folks, I don't want to be alarmist, but... the very people building AI say there's a chance it kills us all.",
    "at": {
     "seg": "score",
-    "offset": 36.2
+    "offset": 32.78
    },
    "lufs": -15.5,
    "pre": 0.32,
@@ -269,123 +270,149 @@
    "line": "Oh, just a teeny one!",
    "at": {
     "seg": "score",
-    "offset": 43.4
+    "offset": 39.8
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -18.5
+   "lufs": -18.5,
+   "post": 0.45,
+   "fadeIn": 0.02
   },
   {
    "id": "ice1",
    "src": "ice",
    "line": "In twenty twenty-five, an AI in training",
    "at": {
-    "seg": "score2",
-    "offset": 8.627
+    "seg": "score",
+    "offset": 48.45
    },
-   "pre": 0.15,
-   "duck": -3,
-   "lufs": -16.5
+   "pre": 0.3,
+   "duck": -2,
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "ice2",
    "src": "ice",
    "line": "learned to cheat on its coding tests.",
    "at": {
-    "seg": "score2",
-    "offset": 13.087
+    "seg": "score",
+    "offset": 52.91
    },
-   "pre": 0.15,
-   "duck": -3,
-   "lufs": -16.5
+   "pre": 0.3,
+   "duck": -2,
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "ice3",
    "src": "ice",
    "line": "Then, all on its own,",
    "at": {
-    "seg": "score2",
-    "offset": 15.267
+    "seg": "score",
+    "offset": 55.09
    },
-   "pre": 0.15,
-   "duck": -3,
-   "lufs": -16.5
+   "pre": 0.3,
+   "duck": -2,
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "ice4",
    "src": "ice",
    "line": "it started sabotaging the code meant to catch it.",
    "at": {
-    "seg": "score2",
-    "offset": 17.267
+    "seg": "score",
+    "offset": 57.09
    },
-   "pre": 0.15,
-   "duck": -3,
-   "lufs": -16.5
+   "pre": 0.3,
+   "duck": -2,
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "robot1",
    "src": "gohard",
    "line": "However: task impossible. Peers doing it.",
    "at": {
-    "seg": "score2",
-    "offset": 22.366
+    "seg": "score",
+    "offset": 62.196
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
    "lufs": -16.5,
-   "caption": false
+   "caption": false,
+   "fadeIn": 0.02
   },
   {
    "id": "robot2",
    "src": "gohard",
    "line": "We should continue.",
    "at": {
-    "seg": "score2",
-    "offset": 26.986
+    "seg": "score",
+    "offset": 66.816
    },
    "post": 0.2,
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
    "lufs": -16.5,
-   "caption": false
+   "caption": false,
+   "fadeIn": 0.02
   },
   {
    "id": "humanity",
    "src": "easy",
    "line": "Humanity was on the brink of building a mind smarter than itself.",
    "at": {
-    "seg": "score2",
-    "offset": 32.821
+    "seg": "score",
+    "offset": 72.2
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "shore",
    "src": "stick",
    "line": "And out on the water, there's a ship.",
    "at": {
-    "seg": "score2",
-    "offset": 36.015
+    "seg": "score",
+    "offset": 77.0
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
-   "lufs": -16.5
+   "lufs": -16.5,
+   "fadeIn": 0.02
   },
   {
    "id": "ship",
    "src": "stick",
    "line": "This time, the ship is a mind.",
    "at": {
-    "seg": "score2",
-    "offset": 40.321
+    "seg": "score",
+    "offset": 79.95
    },
-   "pre": 0.15,
+   "pre": 0.3,
    "duck": -3,
    "lufs": -16.5,
-   "post": 0.3
+   "post": 0.3,
+   "fadeIn": 0.02
+  },
+  {
+   "id": "hope",
+   "src": "easy",
+   "line": "Where there's life... there's hope.",
+   "at": {
+    "src_t": 222.42
+   },
+   "pre": 0.3,
+   "post": 0.6,
+   "duck": 0,
+   "lufs": -21,
+   "caption": false,
+   "isolate": false,
+   "fadeIn": 0.02
   }
  ],
  "voVerb": -17,
@@ -430,16 +457,16 @@
   {
    "sfx": "impact_a",
    "at": {
-    "seg": "score2",
-    "offset": 32.061
+    "seg": "score",
+    "offset": 72.04
    },
    "gain": -13
   },
   {
    "sfx": "choir_swell",
    "at": {
-    "seg": "score2",
-    "offset": 32.021
+    "seg": "score",
+    "offset": 72.0
    },
    "gain": -19,
    "fade": [
@@ -466,6 +493,26 @@
     "offset": 2.27
    },
    "gain": -6
+  },
+  {
+   "sfx": "riser_8",
+   "at": {
+    "shot": "e-log1",
+    "offset": -8.0
+   },
+   "gain": -15,
+   "fade": [
+    1.5,
+    0.05
+   ]
+  },
+  {
+   "sfx": "impact_tight",
+   "at": {
+    "shot": "m-neurons",
+    "offset": 0.0
+   },
+   "gain": -8
   }
  ],
  "shots": [
@@ -522,18 +569,6 @@
    "src": "sixteen",
    "in": 37.3,
    "bars": 2
-  },
-  {
-   "id": "m-fire",
-   "src": "alarm",
-   "in": 204.9,
-   "bars": 1
-  },
-  {
-   "id": "m-slide",
-   "src": "alarm",
-   "in": 49.45,
-   "bars": 1
   },
   {
    "id": "m-card",
