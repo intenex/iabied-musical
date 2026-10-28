@@ -2,6 +2,10 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
+## Newest (2026-10-28): the trailer and the new homepage are live
+
+At the user's request there's now a 1:58 trailer with no characters, cut in code from the 19 films (`tools/trailer/`, edit map in its README). There's also a new homepage built around it: `src/site/home/`, one night from the trailer to dawn. Both were released on 2026-10-28; the media are on the films site under `trailer/r1`. The state, the release record and the next steps are in [progress/trailer.md](progress/trailer.md).
+
 ## The current thread (2026-10-23): the music-video polish pass, and the user's review of it
 
 On 2026-10-22 the user moved from the Pixar book scenes (wrapped as final for now; the user will give directed feedback later) to **polishing the 19 music videos**. In the user's words, the later films (Act III 13-18, Act II 10-12) were "dramatically lacking in polish" next to Nos. 01-03. The asks: fix objects passing through objects and unnatural motion, make cameras calm (never jerky or fidgety), comb every film, make No. 08's talking and obsidian knapping natural, and make the old-timey films' talkers smooth while keeping their style.

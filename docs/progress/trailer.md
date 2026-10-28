@@ -10,6 +10,8 @@ This replaces an earlier silent homepage preview (`public/landing/musical-*`, `s
 
 ## State
 
+- **RELEASED 2026-10-28 (the user's go).** Films site deploy `16c615f7` added `trailer/r1` (241 files; the site now holds 16,701). The site was deployed from 86aafce6 via `render/show-release.sh site`: the first try failed with `fetch failed`, and a retry of the prebuilt upload from `out/wtsite` went through. Verified live: the homepage loop, the 19 tiles, `og:image`, and trailer playback with sound over HLS. Logs: `out/release/trailer-r1/`.
+
 - **Trailer r1 is built**: `tools/trailer/` (edit map: [tools/trailer/README.md](../../tools/trailer/README.md)).
   - A 1:58 cut in 16:9 and 9:16, cut from the 19 released films (b474a583 masters).
   - No characters, read-along lyrics in sync, code-drawn cards, and an ElevenLabs sound kit.
@@ -22,7 +24,7 @@ This replaces an earlier silent homepage preview (`public/landing/musical-*`, `s
   - The finale is "Where there's life, there's hope", with the sky warming from midnight to dawn as you scroll.
 - **Media** are packaged in `out/trailer/site/r1/` by `tools/trailer/package.sh`. They're served in production from `https://iabied-films.pages.dev/trailer/r1/`.
 
-## To release (needs the user's word)
+## To release a new version (needs the user's word)
 
 1. `cp -R out/trailer/site/r1 out/films-site/trailer/` (about 250 files; the films site holds 16,460 of its 20,000).
 2. Deploy the films site the way `tools/mvqa/releaseall.sh` does. Never use `--force`.
