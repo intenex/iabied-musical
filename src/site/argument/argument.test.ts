@@ -19,6 +19,13 @@ test('every doubt sits in exactly one group of the cloud and under exactly one s
   assert.equal(ids.length, 18);
 });
 
+test('the address can name every doubt and every step without a clash', () => {
+  const sections = SECTIONS.map((s) => s.id);
+  for (const id of sections) assert.ok(!ids.includes(id as DoubtId), `${id} is both a step and a doubt`);
+  for (const reserved of ['map', 'ask']) assert.ok(!sections.includes(reserved) && !ids.includes(reserved as DoubtId), `${reserved} is reserved`);
+  assert.equal(new Set(sections).size, sections.length);
+});
+
 test('all nineteen songs are on the thread once, in running order', () => {
   assert.deepEqual(THREAD_SONGS.map((s) => s.id), [...SONGS].sort((a, b) => a.n - b.n).map((s) => s.id));
   assert.equal(THREAD.length, 7);

@@ -4,7 +4,9 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 export type Route =
   | { view: 'curtain' }
-  /** The Argument: #/argument (also #/doubt); #/argument/<doubt-id> opens that doubt's answer; #/map is focus 'map' */
+  /** The Argument: #/argument (also #/doubt). `focus`: a doubt's id (#/argument/unplug opens its answer), a step
+   * (#/argument/no-fair-fight or #/argument/step-4; #/argument/claim), ask/<question> (#/argument/ask/... puts a
+   * question in the box for the guide) or 'map' (#/map, the thread) */
   | { view: 'doubt'; focus?: string }
   /** the songs index: #/songs */
   | { view: 'songs' }
@@ -21,7 +23,8 @@ export function parseHash(h: string): Route {
   switch (parts[0]) {
     case 'argument':
     case 'doubt':
-      return parts[1] ? { view: 'doubt', focus: decodeURIComponent(parts[1]) } : { view: 'doubt' };
+      // #/argument/<doubt>, #/argument/<step>, #/argument/ask/<question>
+      return parts[1] ? { view: 'doubt', focus: parts.slice(1).map(decodeURIComponent).join('/') } : { view: 'doubt' };
     case 'songs':
       return { view: 'songs' };
     case 'song':
@@ -45,7 +48,7 @@ export function parseHash(h: string): Route {
 export function hashFor(r: Route) {
   if (r.view === 'theater') return `#/song/${r.song}/${r.mode}`;
   if (r.view === 'show') return `#/show${r.item ? `/${encodeURIComponent(r.item)}` : ''}${r.mode === 'play' ? '/play' : ''}`;
-  if (r.view === 'doubt') return r.focus === 'map' ? '#/map' : r.focus ? `#/argument/${encodeURIComponent(r.focus)}` : '#/argument';
+  if (r.view === 'doubt') return r.focus === 'map' ? '#/map' : r.focus ? `#/argument/${r.focus.split('/').map(encodeURIComponent).join('/')}` : '#/argument';
   if (r.view === 'act') return '#/now';
   return r.view === 'curtain' ? '#/' : `#/${r.view}`;
 }

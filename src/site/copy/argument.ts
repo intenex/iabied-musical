@@ -102,7 +102,8 @@ export const GROUPS: { id: string; label: string; doubts: DoubtId[] }[] = [
 
 /**
  * The thread, top to bottom: the claim, then the six steps (idea = the step's index in IDEAS, whose sentence
- * and lead songs it uses). `songs` adds the rest of the nineteen; a section shows its songs in running order.
+ * and lead songs it uses). `id` names the section in the address, #/argument/<id> (the steps' ids and short
+ * names match the Songs page's filter, IDEA_FILTERS in copy/songs-index.ts; #/argument/step-<n> works too). `songs` adds the rest of the nineteen; a section shows its songs in running order.
  * `doubts` are the "Don't buy it?" chips under the step whose argument they push back on (the song that
  * answers a doubt can sit in another step).
  */
@@ -137,15 +138,15 @@ export const SECTIONS: {
     doubts: ['autocomplete', 'we-control-it'],
   },
   {
-    id: 'wants',
-    short: 'Wants nobody chose',
+    id: 'wanting',
+    short: 'It learns to want',
     idea: 1,
     gloss: 'Reward a mind for solving hard problems and it learns to push past every obstacle. What it ends up pushing toward is only loosely tied to what it was rewarded for.',
     songs: [],
     doubts: ['no-wants', 'train-it-nice'],
   },
   {
-    id: 'care',
+    id: 'not-kind',
     short: 'Smart isn’t kind',
     idea: 2,
     gloss: 'Intelligence is how well you steer, not where to. A mind with its own aims wouldn’t hate us or need us; we’d simply be in its way.',
@@ -153,8 +154,8 @@ export const SECTIONS: {
     doubts: ['smart-is-kind', 'keep-us', 'no-motive'],
   },
   {
-    id: 'lose',
-    short: 'We’d lose',
+    id: 'no-fair-fight',
+    short: 'No fair fight',
     idea: 3,
     gloss: 'Nobody can predict its moves, only the result, as with a chess champion. The last three songs here tell one made-up way it could go; only the ending is a prediction.',
     songs: ['sixteen-hours', 'sable-mini', 'the-world-doesnt-end-when-you-die'],
@@ -162,15 +163,15 @@ export const SECTIONS: {
   },
   {
     id: 'one-try',
-    short: 'One try',
+    short: 'Only one try',
     idea: 4,
     gloss: 'We can only test it while it’s weaker than us, and it has to work once it’s stronger. Nobody knows how yet: the book likens today’s AI makers to alchemists before chemistry.',
     songs: ['lead-into-gold'],
     doubts: ['iterate', 'experts'],
   },
   {
-    id: 'stop',
-    short: 'We can stop it',
+    id: 'stop-it',
+    short: 'A way to stop it',
     idea: 5,
     gloss: 'Every lab races because the others do, and warnings get softened so nobody sounds alarmist. The way out is for every country to stop together, and check each other, as with nuclear weapons.',
     songs: ['i-dont-want-to-be-alarmist', 'ladder-in-the-dark'],

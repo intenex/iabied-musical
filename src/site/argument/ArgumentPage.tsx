@@ -4,7 +4,7 @@ import { useScrollDawn } from '../kit/page.ts';
 import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
 import { useWatched } from '../state.ts';
-import { cardId, chipId, isDoubt, sectionDomId, sectionOfDoubt, THREAD, THREAD_SONGS, type Section } from './data.ts';
+import { cardId, chipId, isDoubt, sectionDomId, sectionOfDoubt, sectionOfSlug, THREAD, THREAD_SONGS, type Section } from './data.ts';
 import { Chain } from './Chain.tsx';
 import { DoubtCard } from './DoubtCard.tsx';
 import { Thread } from './Thread.tsx';
@@ -32,6 +32,8 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   const [arrival, setArrival] = useState<DoubtId | null>(null);
   /** the step the doubt under the pointer (or focus) pushes back on, lit on the chain */
   const [hot, setHot] = useState<string | null>(null);
+  /** a question put in the guide's box by a link (#/argument/ask/<question>) */
+  const [preset, setPreset] = useState<{ text: string; nonce: number } | null>(null);
   const watched = useWatched();
   useScrollDawn(page, 0.02, 1);
 
@@ -63,10 +65,15 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
     setArrival(null);
   }, [arrival]);
 
-  // deep links: #/argument/<doubt> opens it, #/map goes to the thread, #/argument (say, from the header while
-  // already here) goes back to the top. On arrival from `focus`, then on every hash change while on the page.
+  // deep links: #/argument/<doubt> opens it; #/argument/<step> (or step-<n>, or claim) goes to that step;
+  // #/argument/ask/<question> puts the question in the guide's box; #/map goes to the thread; #/argument (say,
+  // from the header while already here) goes back to the top. On arrival from `focus`, then on every hash change
+  // while on the page.
   const land = (target: string | undefined) => {
+    const step = target ? sectionOfSlug(target) : undefined;
     if (isDoubt(target)) { setOpen(target); setArrival(target); }
+    else if (step) requestAnimationFrame(() => goStep(step.id));
+    else if (target?.startsWith('ask/')) setPreset({ text: target.slice(4), nonce: Date.now() });
     else if (target === 'map') {
       const t = document.getElementById('ag-thread');
       if (t) requestAnimationFrame(() => scrollTo(t, 8));
@@ -76,9 +83,9 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   useEffect(() => {
     if (focus) land(focus);
     const on = () => {
-      const [view, sub] = location.hash.replace(/^#\/?/, '').split('/');
+      const [view, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
       if (view === 'map') land('map');
-      else if (view === 'argument' || view === 'doubt') land(sub ? decodeURIComponent(sub) : undefined);
+      else if (view === 'argument' || view === 'doubt') land(rest.length && rest[0] ? rest.map(decodeURIComponent).join('/') : undefined);
     };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
@@ -145,7 +152,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
           ))}
         </div>
 
-        <OwnWords onOwn={onOwn} />
+        <OwnWords onOwn={onOwn} preset={preset} onPreset={(el) => scrollTo(el, 40)} />
       </header>
 
       <section id="ag-thread" className="ag-thread" aria-labelledby="ag-thread-title">
@@ -230,10 +237,22 @@ function Step({ section: s, open, onToggle, onClose, headingRef }: {
   );
 }
 
-/** "Or say it in your own words": the doubt goes to the guide, which answers on a song's page. */
-function OwnWords({ onOwn }: { onOwn: (text: string) => void }) {
+/** "Or say it in your own words": the doubt goes to the guide, which answers on a song's page. A link can put a
+ * question in the box (`preset`); the visitor still sends it. */
+function OwnWords({ onOwn, preset, onPreset }: {
+  onOwn: (text: string) => void;
+  preset: { text: string; nonce: number } | null;
+  onPreset: (el: HTMLElement) => void;
+}) {
   const [text, setText] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!preset || !el) return;
+    setText(preset.text.slice(0, 600));
+    onPreset(el.closest('form') ?? el);
+    el.focus({ preventScroll: true });
+  }, [preset?.nonce]);
   const O = ARGUMENT.own;
   const send = () => { const t = text.trim(); if (t) onOwn(t); };
   // grow with what's typed (before paint, so it never flashes at the wrong height)
