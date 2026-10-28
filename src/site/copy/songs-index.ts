@@ -1,3 +1,5 @@
+import { SECTIONS } from './argument.ts';
+import { IDEAS } from '../home/programme.ts';
 /** Every word the Songs page (#/songs) shows; the acts and songs themselves come from home/programme.ts and the catalog. */
 export const SONGS_PAGE = {
   kicker: 'Tonight’s programme',
@@ -20,7 +22,7 @@ export const SONGS_PAGE = {
   all: 'All nineteen',
   allLine: 'The whole night, in order, from the overture to the finale.',
   count: (n: number) => `${NUMBER_WORDS[n] ?? n} ${n === 1 ? 'song makes' : 'songs make'} this step.`,
-  stepLabel: (n: number) => `Step ${n} of 6`,
+  stepLabel: (n?: number) => (n ? `Step ${n} of 6` : 'The claim'),
 
   intermission: 'Intermission',
 
@@ -35,15 +37,14 @@ export const SONGS_PAGE = {
 const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 
 /**
- * The filter's six steps, in the order of IDEAS (home/programme.ts), whose sentences they label. Every song sits
- * under the one step it argues (by the chapter it adapts; docs/book/NN-slug.md), so each step lists all its songs,
- * not just the homepage's strongest two. `slug` names the step in the address: #/songs/<slug>.
+ * The filter: The Argument's claim and six steps, with exactly its songs (SECTIONS in copy/argument.ts, plus each
+ * step's songs in IDEAS), so a song sits under the same step on both pages. `slug` names it in the address:
+ * #/songs/<slug>. `n` is the step's number (none for the claim).
  */
-export const IDEA_FILTERS: { slug: string; label: string; songs: string[] }[] = [
-  { slug: 'grown', label: 'Grown, not built', songs: ['grown-not-crafted'] },
-  { slug: 'wanting', label: 'It learns to want', songs: ['go-hard', 'ice-cream', 'sixteen-hours'] },
-  { slug: 'not-kind', label: 'Smart isn’t kind', songs: ['correct-nest', 'hopes-and-copes'] },
-  { slug: 'no-fair-fight', label: 'No fair fight', songs: ['and-yet', 'point-a-stick', 'could-a-superintelligence-do-that', 'sable-mini', 'the-world-doesnt-end-when-you-die'] },
-  { slug: 'one-try', label: 'Only one try', songs: ['first-try', 'prompt-critical', 'lead-into-gold', 'i-dont-want-to-be-alarmist', 'ladder-in-the-dark'] },
-  { slug: 'stop-it', label: 'A way to stop it', songs: ['easy-call', 'shut-it-down', 'where-theres-life'] },
-];
+export const IDEA_FILTERS: { slug: string; label: string; n?: number; line: string; songs: string[] }[] = SECTIONS.map((s) => ({
+  slug: s.id,
+  label: s.short,
+  n: s.idea === undefined ? undefined : s.idea + 1,
+  line: s.line ?? (s.idea === undefined ? '' : IDEAS[s.idea].line),
+  songs: [...new Set([...(s.idea === undefined ? [] : IDEAS[s.idea].songs), ...s.songs])],
+}));

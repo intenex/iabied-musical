@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SONGS } from '../../content/catalog.ts';
 import { IDEA_FILTERS, SONGS_PAGE } from '../copy/songs-index.ts';
-import { ACT_COPY, ACTS_IN_ORDER, IDEAS } from '../home/programme.ts';
+import { ACT_COPY, ACTS_IN_ORDER } from '../home/programme.ts';
 import { INTERMISSION_CLOCK, SCENES, songClock, SHOW_MINUTES } from '../kit/night.ts';
 import { useScrollDawn } from '../kit/page.ts';
 import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
@@ -72,15 +72,15 @@ export function SongsPage() {
         <div className="sg-filter-body">
           <div className="sg-chips" role="radiogroup" aria-labelledby="sg-legend">
             <Chip checked={step === ALL} onPick={() => pick(ALL)} label={P.all} />
-            {IDEA_FILTERS.map((f, i) => <Chip key={f.slug} n={i + 1} checked={step === i} onPick={() => pick(i)} label={f.label} />)}
+            {IDEA_FILTERS.map((f, i) => <Chip key={f.slug} n={f.n} checked={step === i} onPick={() => pick(i)} label={f.label} />)}
           </div>
           <div className="sg-step" aria-live="polite">
           {step === ALL ? (
             <p className="sg-step-line sg-step-all">{P.allLine}</p>
           ) : (
             <>
-              <p className="sg-step-n">{P.stepLabel(step + 1)}</p>
-              <p className="sg-step-line">{IDEAS[step].line}</p>
+              <p className="sg-step-n">{P.stepLabel(IDEA_FILTERS[step].n)}</p>
+              <p className="sg-step-line">{IDEA_FILTERS[step].line}</p>
               <p className="sg-step-count">{P.count(IDEA_FILTERS[step].songs.length)}</p>
             </>
           )}
