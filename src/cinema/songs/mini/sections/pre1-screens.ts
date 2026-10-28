@@ -29,8 +29,6 @@ export const TAP_AFTER = 0.02;
 /** P3: the card shrinks over this long from "are"; tiles per row at the end */
 const SHRINK = 0.62;
 const TILES = 13;
-/** the wall's counter pill (pt from the top: clear of the thumb, which rests low on the right) */
-const WALL_COUNT_Y = 120;
 
 export function chatLayout() {
   return suggestLayout({ x: 0, y: KBD_TOP, w: UI.w, h: UI.h - KBD_TOP - 6 });
@@ -260,18 +258,5 @@ export function fileScreen(c: CanvasRenderingContext2D, t: number, T: Pre1Times)
   c.translate(-UI.w / 2, -UI.h / 2);
   fileCard(c, t, T);
   c.restore();
-  // the counter rolls on the wall: everyone has one
-  if (s > 0.3) {
-    const k = smooth(seg(s, 0.3, 0.8));
-    c.save();
-    c.globalAlpha = k;
-    rrect(c, 70, WALL_COUNT_Y, UI.w - 140, 34, 17);
-    c.fillStyle = 'rgba(12,10,18,0.9)';
-    c.fill();
-    c.strokeStyle = 'rgba(199,166,255,0.4)';
-    c.stroke();
-    uiText(c, PRE1.file.everyoneCount, { x: 84, y: WALL_COUNT_Y + 7, w: UI.w - 168, h: 20 }, '#E6D8FF', { id: 'mini/pre1/wall-count', family: UI.mono, maxSize: 13, weight: 600, align: 'center', upper: true, tracking: 0.04 });
-    c.restore();
-  }
   void drawOrb;
 }

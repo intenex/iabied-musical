@@ -193,14 +193,6 @@ export function drawMontage(c: CanvasRenderingContext2D, t: number, T: IntroTime
     c.stroke();
   }
   c.restore();
-  // the channel label, once the first copy wakes
-  const lab = ease(seg(t, T.work, T.work + 0.4));
-  if (lab > 0) {
-    c.save();
-    c.globalAlpha = lab;
-    uiText(c, INTRO.channels, { x: 20, y: MONTAGE.top - 22, w: UI.w - 40, h: 14 }, '#9DBBFF', { id: 'mini/intro/channels', family: UI.serif, italic: true, maxSize: 13, weight: 400, align: 'right' });
-    c.restore();
-  }
   void bh;
   // the plain caption
   caption(c, { x: 14, y: 690, w: UI.w - 28, h: 92 }, INTRO.caption, { k: seg(t, T.sable, T.sable + 0.8), id: 'mini/intro/caption' });
