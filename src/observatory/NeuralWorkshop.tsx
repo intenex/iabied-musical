@@ -84,11 +84,11 @@ export function NeuralWorkshop({initialId}:{initialId?:string}){
       <details key={`connection-${active.id}`} className="nw-lesson-connection"><summary>{connection.summary}</summary><p>{connection.explanation}</p>{previous&&<a href={`#/learn/${previous.id}`}>Revisit: {previous.short} <span aria-hidden="true">→</span></a>}</details>
       {active.id==='neuron'&&<NeuronDemo/>}{active.id==='network'&&<NetworkDemo/>}{active.id==='training'&&<TrainingDemo mode="training"/>}{active.id==='generalization'&&<TrainingDemo mode="generalization"/>}{active.id==='text-loop'&&<TextLoopDemo/>}{active.id==='attention'&&<LearnedAttentionDemo/>}{active.id==='transformer'&&<TransformerDemo/>}{active.id==='superposition'&&<LearnedRepresentationDemo/>}{active.id==='dictionary'&&<DictionaryDemo/>}{active.id==='interventions'&&<CausalDemo/>}
       {active.id==='transformer'&&<AttentionTextBridge/>}
+      {active.id==='text-loop'&&<AssistantBridge/>}
       <WorkshopFollowThrough chapterId={active.id} nextHref={nextHref} nextNumber={index<NEURAL_CHAPTERS.length-1?index+2:undefined} total={NEURAL_CHAPTERS.length}/>
       <WorkshopCloser key={`closer-${active.id}`}>
       {active.id==='training'&&<details className="nw-advanced-bridge nw-backprop-bridge"><summary>Optional: a separate two-neuron experiment · change one number</summary><p>This is a different, fixed teaching model with two hidden neurons and a target of 0.50. It uses squared error and changes one parameter at a time. It does not change the network you trained above.</p><BackpropDemo/></details>}
       {active.id==='generalization'&&<><details className="nw-advanced-bridge"><summary>Can choosing the best test score fool you?</summary><p>A model can look better just because you picked it using a small test. Compare trained networks, choose one, then open a fresh test.</p><a className="ob-text-link" href="#/learn/audit">Enter the model-selection experiment →</a></details><GoalNavigationBridge/></>}
-      {active.id==='text-loop'&&<AssistantBridge/>}
       {active.id==='attention'&&<details className="nw-advanced-bridge"><summary>Optional: choose what attention looks for and what it can see</summary><AttentionDemo/></details>}
       {active.id==='transformer'&&<SequenceBridge/>}
       {active.id==='superposition'&&<details className="nw-advanced-bridge nw-assigned-geometry"><summary>Optional: use fixed arrows to see why signals interfere</summary><SuperpositionDemo/></details>}

@@ -1,16 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { SONGS } from '../content/catalog.ts';
-import { SameAnswerExperiment } from '../observatory/SameAnswerExperiment.tsx';
-import { HumanFutureStory } from '../observatory/HumanFutureStory.tsx';
+import { MusicalInvitation } from './MusicalInvitation.tsx';
 import './main-landing.css';
 
-const doors = [
-  { label: 'Play with an idea', action: 'Try the Wish Machine', href: '/explore/#/wish', detail: 'Give a machine a goal. See what you left out.', symbol: '↗' },
-  { label: 'Start with a two-minute experiment', action: 'Explore the companion', href: '/explore/#/home/try', detail: 'Change one example. Uncover three different rules.', symbol: '↗' },
-] as const;
+const SameAnswerExperiment = lazy(() => import('../observatory/SameAnswerExperiment.tsx').then(module => ({ default: module.SameAnswerExperiment })));
 
 export function MainLanding() {
   const landing = useRef<HTMLElement>(null);
+  const [companionOpen, setCompanionOpen] = useState(false);
   useEffect(() => {
     const nav = landing.current?.parentElement?.querySelector<HTMLElement>(':scope > .topbar .companion-site-nav');
     if (!nav) return;
@@ -32,24 +29,22 @@ export function MainLanding() {
   }, []);
   return <main ref={landing} className="ml-landing" aria-labelledby="ml-title">
     <div className="ml-shell">
-      <div className="ml-edition"><span>A story about AI. A future about us.</span><span>{SONGS.length} songs · No background needed</span></div>
+      <div className="ml-edition"><span>A brother. A sister. One long night.</span><span>{SONGS.length} original songs</span></div>
       <section className="ml-hero">
         <div className="ml-title-block">
-          <p className="ml-kicker"><span className="ml-live-mark" aria-hidden="true"/> An original musical</p>
+          <p className="ml-kicker"><span aria-hidden="true">✦</span> An original musical</p>
           <h1 id="ml-title"><span>If anyone<br/>{' '}builds it,</span><em>{' '}everyone dies<span className="ml-period">.</span></em></h1>
-          <p className="ml-intro">Nineteen songs about powerful AI, human hopes, and the future we’re building.</p>
-          <p className="ml-story-note">Come for the story. Decide what you think.</p>
+          <p className="ml-intro">His dream job is building the world’s smartest AI. His sister has until morning to talk him out of it.</p>
           <a className="ml-primary" href="#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a>
-          <p className="ml-watch-note">Start at the beginning. Follow the words as you listen.</p>
+          <p className="ml-watch-note">Follow the story. Lyrics on screen.</p>
         </div>
-        <HumanFutureStory className="ml-future-art" musicalHref="#/show"/>
+        <div className="ml-film-block"><div className="ml-scene-setting"><span>Official musical trailer</span><span>Music & visuals</span></div><MusicalInvitation/><p className="ml-film-line">One offer letter.<br/><em>The future of everything.</em></p></div>
       </section>
-      <p className="ml-credit">Inspired by the book <i>If Anyone Builds It, Everyone Dies.</i>{' '}<a href="/explore/#/sources">About the book and this adaptation →</a></p>
-      <section className="ml-after-story" aria-labelledby="ml-after-title"><div><p className="ml-kicker">When you want to go further</p><h2 id="ml-after-title">The story opens a question.<br/><em>You can explore it yourself.</em></h2></div><p>No technical background. No required conclusion.<br/>Try one small idea, or follow your curiosity.</p></section>
-      <nav className="ml-door-switch" aria-label="Explore the ideas behind the musical">{doors.map((entry) => <a key={entry.href} href={entry.href}><span className="ml-path-copy"><small>{entry.label}</small><strong>{entry.action}</strong><span>{entry.detail}</span></span><b aria-hidden="true">{entry.symbol}</b></a>)}</nav>
-      <details className="ml-first-play"><summary><span><small>A two-minute experiment</small><strong>Same answer. Different reasons.</strong></span><span aria-hidden="true">+</span></summary><div className="ml-first-play-body"><header><h2>What did it actually learn?</h2><p>Three programs choose the star. Change one detail to uncover the different rules behind the same answer.</p></header><SameAnswerExperiment nextHref="/explore/#/learn/generalization"/></div></details>
-      <details className="ml-invitation"><summary>More questions to explore <span aria-hidden="true">+</span></summary><div className="ml-invitation-links"><a href="/explore/#/learn"><span>How does a neural network learn?</span><small>Build one and see ↗</small></a><a href="/explore/#/objections"><span>What if the argument is wrong?</span><small>Start with your strongest doubt ↗</small></a><a href="/explore/#/research"><span>What has happened beyond the examples?</span><small>Research & real incidents ↗</small></a></div></details>
-      <footer className="ml-footer"><span>No background required. No required conclusion.</span><a href="/explore/#/journey">Find a place to begin →</a></footer>
+      <section className="ml-show-pitch" aria-labelledby="ml-show-pitch-title"><div><p className="ml-kicker">An overnight argument. A world of music.</p><h2 id="ml-show-pitch-title">The future is enormous.<br/><em>The night is personal.</em></h2></div><div className="ml-show-copy"><p>Felix wants the job. June wants her brother to hear her out. Between midnight and nine, their kitchen-table argument turns into dark pop, spy-thriller swagger, folk duets and a gospel finale.</p><p className="ml-range-note">Funny, frightened, hopeful. Sometimes in the same song.</p></div></section>
+      <div className="ml-music-range" aria-label="A few of the musical’s nineteen songs"><p><span>Dark pop</span><strong>Easy Call</strong></p><p><span>Spy-thriller heist</span><strong>Go Hard</strong></p><p><span>Indie folk duet</span><strong>Correct Nest</strong></p><p><span>Gospel-pop finale</span><strong>Where There’s Life</strong></p></div>
+      <p className="ml-credit">Inspired by the book <i>If Anyone Builds It, Everyone Dies.</i>{' '}<a href="/explore/#/sources">About the book & this adaptation ↗</a></p>
+      <details className="ml-companion" onToggle={event => setCompanionOpen(event.currentTarget.open)}><summary><span><small>For the curious</small>Explore the ideas behind the show</span><b aria-hidden="true">+</b></summary>{companionOpen ? <div className="ml-companion-body"><nav className="ml-companion-links" aria-label="Explore the musical’s companion"><a href="/explore/#/wish"><strong>Try the Wish Machine</strong><span>Give a machine a goal. See what you left out. ↗</span></a><a href="/explore/#/objections"><strong>Bring your strongest doubt</strong><span>Explore the argument and the objections. ↗</span></a><a href="/explore/#/research"><strong>Look at the evidence</strong><span>Research, real incidents and sources. ↗</span></a></nav><div className="ml-companion-lab"><header><p className="ml-kicker">A two-minute experiment</p><h3>Same answer. Different reasons.</h3><p>Three programs choose the star. Change one detail to uncover their different rules.</p></header><Suspense fallback={<p>Opening the experiment…</p>}><SameAnswerExperiment nextHref="/explore/#/learn/generalization"/></Suspense></div></div> : null}</details>
+      <footer className="ml-footer"><span>No technical background needed.</span><a href="#/show">Take your seat <span aria-hidden="true">↗</span></a></footer>
     </div>
   </main>;
 }

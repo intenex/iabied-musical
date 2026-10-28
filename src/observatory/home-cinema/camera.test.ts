@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { HOME_RESOURCE_CUT, HOME_RESOURCE_SHOT, HOME_SHOTS, homeShot, type HomeShotRequest } from './camera.ts';
+import { HOME_MANUFACTURE_CUT, HOME_MANUFACTURE_SHOT, HOME_RESOURCE_CUT, HOME_RESOURCE_SHOT, HOME_SHOTS, homeManufactureReveal, homeShot, type HomeShotRequest } from './camera.ts';
 import { createHomeFamily } from './family.ts';
 import { settledFamilyPerformanceTime } from './family-performance-model.ts';
 
@@ -152,6 +152,11 @@ test('request camera waits for physical contact and starts continuously for earl
     for (let step = 1; step <= 800; step++) {
       const requestElapsed = step / 100, values = numbers(homeShot(3, startedAt + requestElapsed, { stopRequested: true, requestElapsed }));
       const velocity = values.map((value, index) => value - previous[index]);
+      const cut = homeManufactureReveal(3, startedAt + requestElapsed, { stopRequested: true, requestElapsed }) !== homeManufactureReveal(3, startedAt + requestElapsed - .01, { stopRequested: true, requestElapsed: requestElapsed - .01 });
+      if (cut) {
+        assert.deepEqual(values, numbers(HOME_MANUFACTURE_SHOT), 'the sole response cut lands directly on the actual manufacturing line');
+        previous = values; previousVelocity = velocity.map(() => 0); continue;
+      }
       assert.ok(Math.max(...velocity.map(Math.abs)) < .025, `bounded camera speed at request ${startedAt}+${requestElapsed}`);
       assert.ok(Math.max(...velocity.map((value, index) => Math.abs(value - previousVelocity[index]))) < .001, 'no speed jerk at the response hold or approach boundaries');
       previous = values; previousVelocity = velocity;
@@ -170,7 +175,8 @@ test('actual face, ears, hair and bun vertices survive the family establishment 
   const samples = [0, .65, 1.1, 1.85, 2.6, 3.4, 3.8, 4.8, 5.7, 8, 12, 20];
   const frames = [
     ...samples.filter(elapsed => elapsed < HOME_RESOURCE_CUT).map(elapsed => ({ chapter: 2, elapsed, stopRequested: false, requestElapsed: 0 })),
-    ...[0, 12, 24, 70].flatMap(start => samples.map(requestElapsed => ({ chapter: 3, elapsed: start + requestElapsed, stopRequested: true, requestElapsed }))),
+    ...[0, 12, 24, 70].flatMap(start => samples.map(requestElapsed => ({ chapter: 3, elapsed: start + requestElapsed, stopRequested: true, requestElapsed })))
+      .filter(frame => !homeManufactureReveal(frame.chapter, frame.elapsed, frame)),
   ];
   for (const frame of frames) {
     family.update({ ...frame, time: frame.elapsed, settle: 1, motion: true }); family.group.updateMatrixWorld(true);
@@ -219,7 +225,7 @@ test('the held exterior insert intentionally excludes every actual late family f
 test('reaction faces gain substantial projected area over the Wave124 held views with focus at their depth', t => {
   const family = makeFamily(); t.after(() => dispose(family.group));
   for (const chapter of [3]) {
-    const request = { stopRequested: chapter === 3, requestElapsed: 5.7 }, elapsed = 24;
+    const request = { stopRequested: chapter === 3, requestElapsed: 3.8 }, elapsed = 24;
     family.update({ chapter, elapsed, time: elapsed, settle: 1, motion: true, ...request }); family.group.updateMatrixWorld(true);
     const before = chapter === 2
       ? { eye: [.24, 2.43, 3.91], target: [-.14, 1.65, .66], lens: 31.8 }

@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createHomeContactMaterial, createHomeMaterials } from './world-materials.ts';
 import { consolidateStaticWorldChildren } from './world-batching.ts';
+import { homeManufacture, MANUFACTURE_CAP_UNDER_HEAD, MANUFACTURE_CAP_SEATED } from './world-manufacture.ts';
 
 export type HomeWorldFrame = { chapter: number; time: number; settle: number; stopRequested: boolean; resourceElapsed?: number };
 
@@ -710,13 +711,68 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
       if (i < 6) link(conveyor, point(x, -2.1, z), point(x + 1.6, -.35, z), .023, m.machineLight);
     }
   }
-  const cargo: THREE.Group[] = [];
-  for (let i = 0; i < 6; i++) {
-    const pallet = new THREE.Group(); pallet.name = `continuing-machine-cargo-${i}`; pallet.position.y = .28; conveyor.add(pallet); cargo.push(pallet);
-    box(pallet, [.44, .07, .43], [0, -.04, 0], m.oakDark, .012);
-    box(pallet, [.35, .29, .32], [0, .13, 0], m.machineLight, .045);
-    for (const z of [-.09, .09]) box(pallet, [.37, .025, .035], [0, .29, z], m.pipe, .005);
+  // The same radiator/pump housings seen in the larger factory are assembled
+  // here, rather than moving anonymous boxes behind the people. A bare lower
+  // carriage receives a substantial finned casting from the hydraulic tool.
+  // All duplicates share the same finishes and geometry vocabulary as the
+  // existing receiver, including its dark bore and machined bearing collar.
+  function pumpHousing(parent: THREE.Group, name: string) {
+    const housing = new THREE.Group(); housing.name = name; parent.add(housing);
+    box(housing, [.75, .11, .58], [0, .055, 0], m.machine, .025);
+    box(housing, [.55, .47, .39], [0, .325, -.025], m.machineDark, .065);
+    for (let fin = 0; fin < 6; fin++) box(housing, [.7, .035, .52], [0, .145 + fin * .075, -.01], m.machinedAlloy, .01);
+    const bearing = cylinder(housing, .17, .12, [0, .325, .285], m.machinedAlloy); bearing.rotation.x = Math.PI / 2;
+    const bore = cylinder(housing, .105, .014, [0, .325, .352], m.machineDark); bore.rotation.x = Math.PI / 2;
+    torus(housing, .135, .014, [0, .325, .364], m.brass);
+    for (const x of [-.28, .28]) for (const z of [-.2, .2]) cylinder(housing, .027, .035, [x, .125, z], m.pipe, true);
+    return housing;
   }
+  const cargo: THREE.Group[] = [], completedHousings: THREE.Group[] = [];
+  for (let i = 0; i < 7; i++) {
+    const pallet = new THREE.Group(); pallet.name = `continuing-machine-cargo-${i}`; pallet.position.y = .28; conveyor.add(pallet); cargo.push(pallet);
+    const blank = new THREE.Group(); blank.name = `bare-pump-carriage-${i}`; pallet.add(blank);
+    box(blank, [.81, .07, .64], [0, 0, 0], m.machine, .018);
+    for (const x of [-.29, .29]) box(blank, [.055, .075, .44], [x, .07, 0], m.pipe, .01);
+    const finished = pumpHousing(pallet, `assembled-pump-housing-${i}`); finished.position.y = MANUFACTURE_CAP_SEATED - .28;
+    completedHousings.push(finished);
+  }
+  const press = new THREE.Group(); press.name = 'continuing-hydraulic-assembly-press'; press.position.x = 1.8; conveyor.add(press);
+  // A deep cast C-frame leaves the actual placement visible from the kitchen
+  // side, while rear uprights and guide rods describe how the mass is carried.
+  box(press, [1.75, .25, 1.12], [0, -.18, -.08], m.pressCasting, .065);
+  for (const x of [-.71, .71]) {
+    box(press, [.22, 2.13, .28], [x, 1.01, -.37], m.pressCasting, .045);
+    link(press, point(x, .1, -.37), point(x * .8, 1.83, -.37), .045, m.pipe);
+    box(press, [.31, .16, .42], [x, .08, -.3], m.machineLight, .03);
+  }
+  box(press, [1.82, .32, 1.03], [0, 2.03, -.08], m.pressCasting, .055);
+  box(press, [1.52, .075, .045], [0, 2.06, .455], m.arm, .012);
+  // A closed rear feed shroud contains the next casting before it slides
+  // forward into the open tool. Its front mouth stays open and its roof
+  // prevents a new supply part from appearing in full view at a loop seam.
+  const feeder = new THREE.Group(); feeder.name = 'press-casting-rear-feed-shroud'; press.add(feeder);
+  for (const x of [-.46, .46]) box(feeder, [.09, .75, 1.5], [x, 1.51, -1.04], m.pressCasting, .025);
+  box(feeder, [1.01, .09, 1.5], [0, 1.93, -1.04], m.pressCasting, .025);
+  box(feeder, [1.01, .08, 1.5], [0, 1.14, -1.04], m.machineDark, .02);
+  box(feeder, [1.01, .75, .09], [0, 1.51, -1.75], m.pressCasting, .025);
+  const feedGate = new THREE.Group(); feedGate.name = 'casting-feed-physical-shutter'; feeder.add(feedGate);
+  box(feedGate, [.93, .77, .07], [0, 0, -.36], m.machineDark, .018);
+  for (const x of [-.36, .36]) box(feedGate, [.035, .61, .025], [x, 0, -.31], m.pipe, .005);
+  const ram = cylinder(press, .22, .53, [0, 1.62, -.01], m.machineDark);
+  ram.name = 'assembly-press-hydraulic-barrel';
+  const pressHead = new THREE.Group(); pressHead.name = 'assembly-press-moving-tool'; press.add(pressHead);
+  box(pressHead, [1.15, .16, .81], [0, 0, 0], m.machinedAlloy, .035);
+  const ramRod = cylinder(pressHead, .105, 1, [0, .35, -.01], m.pipe); ramRod.name = 'assembly-press-ram-rod';
+  const guideRods = [-.47, .47].map(x => cylinder(pressHead, .037, 1, [x, .44, -.22], m.pipe));
+  const carriedHousing = pumpHousing(pressHead, 'pump-housing-in-tool-contact'); carriedHousing.position.y = MANUFACTURE_CAP_UNDER_HEAD;
+  // Two short jaws hold its casting until it reaches the lower carriage.
+  const pressJaws: THREE.Group[] = [];
+  for (const side of [-1, 1]) {
+    const jaw = new THREE.Group(); jaw.name = `assembly-tool-release-jaw-${side}`; pressHead.add(jaw); pressJaws.push(jaw);
+    box(jaw, [.055, .55, .12], [0, -.31, -.12], m.machineDark, .012);
+    box(jaw, [.085, .05, .14], [-side * .0273, -.575, -.12], m.pipe, .008);
+  }
+  pipe(press, [point(.49, 2.15, -.36), point(.89, 2.34, -.43), point(1.0, .62, -.4), point(.76, .33, -.35)], .045, m.rubber);
   const crane = new THREE.Group(); crane.name = 'working-lattice-crane'; crane.position.set(-1.8, 0, -8.1); industrial.add(crane);
   const craneSteel = m.arm;
   for (const x of [-.18, .18]) for (const z of [-.18, .18]) link(crane, point(x, .1, z), point(x, 6.4, z), .035, craneSteel);
@@ -743,7 +799,7 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   // lattice and carried details can share draws inside their own moving frame;
   // no geometry is flattened across an assembly stage, wrist, jib or pallet.
   const animatedMeshes = new Set<THREE.Mesh>([
-    upper, lower, piston, elbowJoint, wristJoint, clockMinute, cable,
+    upper, lower, piston, elbowJoint, wristJoint, clockMinute, cable, ramRod, ...guideRods,
     downstreamWater, downstreamBed,
     ...plantLeaves, ...ripples.map(ripple => ripple.mesh), ...rollers,
     ...machines.flatMap(model => model.pistons.map(part => part.mesh)),
@@ -815,7 +871,19 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     }
     pumpWheel.rotation.z = time * 1.8;
     for (const roller of rollers) roller.rotation.y = time * 2.1;
-    for (let i = 0; i < cargo.length; i++) cargo[i].position.x = ((time * .57 + i * 1.91) % 11.4) - 5.7;
+    const manufacture = homeManufacture(time);
+    pressHead.position.y = manufacture.headY;
+    ramRod.scale.y = 2.03 - manufacture.headY; ramRod.position.y = ramRod.scale.y / 2;
+    for (const rod of guideRods) { rod.scale.y = 2.03 - manufacture.headY; rod.position.y = rod.scale.y / 2; }
+    carriedHousing.visible = manufacture.carriedCapVisible;
+    carriedHousing.position.z = manufacture.capFeedZ;
+    feedGate.position.y = 1.51 - manufacture.feedGateOpen * .98;
+    for (let i = 0; i < pressJaws.length; i++) pressJaws[i].position.x = (i === 0 ? -1 : 1) * (.39 + manufacture.jawOpen * .12);
+    for (let i = 0; i < cargo.length; i++) {
+      cargo[i].position.x = manufacture.slots[i].x + press.position.x;
+      cargo[i].visible = Math.abs(cargo[i].position.x) < 5.2;
+      completedHousings[i].visible = manufacture.slots[i].finished;
+    }
     craneJib.rotation.y = Math.sin(time * .15) * .15;
     trolley.position.x = 1.7 + Math.sin(time * .23) * .75;
     const cableLength = 1.4 + (Math.sin(time * .45) + 1) * .48;

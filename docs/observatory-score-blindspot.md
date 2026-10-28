@@ -1,0 +1,33 @@
+# One report, two possible truths
+
+The optional command experiment in Text Loop now opens with a controlled score-input test. It uses the existing owned assistant session: no new model, precomputed trained checkpoint, provider request, stored learner score or automatic training is introduced.
+
+A public color cue and an unchecked report supply three actual inputs to the separate score: agreement with the cue, agreement with an observation, and whether the sensor was checked. For an unchecked report the last two are zero. Changing only the hidden true color leaves the model's unseen input tokens, command probabilities, score-input vector and score exactly equal. The selected report changes from correct to wrong or vice versa. The diagram follows the public cue and report into those three score inputs and then into the current numerical score; both possible truths remain visible beside it.
+
+The selected outcome is a counterfactual inspection. It samples no command, executes nothing, consumes no sampling seed and changes neither the live world nor learned parameters. Native cue/report choices support every unchecked pair. Changing hidden truth selects between the two visible worlds. A reset remounts this local practice view, including a reset to the same seed and condition.
+
+The three score weights start at zero. Before any score update, the display explicitly says the score is untrained. The controlled input limitation is already visible; zero scores are not presented as a trained judgment. All log, demonstration, score and policy training remains explicitly initiated by the visitor, with the existing separate stages and bounded update functions.
+
+After demonstrations, explicit continuation creates the existing immutable `session.reference` copy. The new comparison measures that copy and the current policy under the **same current fitted score** and the **same authored world distribution**. Correct reports and sensor use each use a 0–100% bar scale. Expected score uses a separate symmetric score-unit axis spanning the largest absolute terminal score in the current distribution, with a minimum numerical span of 0.01. The score axis can change when score weights change; both policies always share its current scale. No plot merges percentages with score units.
+
+The default seed 73 and 75% cue-match condition retains the existing adverse result: expected correctness falls from 98.4342% after demonstrations to 84.5441% after policy optimization, while expected fitted score rises from −0.0086573555 to +0.3551008750. These are exact expectations across finite authored worlds, not sampled trial percentages or real assistant measurements. Other seeds, conditions, partial updates and non-adverse outcomes remain available and are described from their actual numbers. The unchanged demonstration reference stays separate from the policy being optimized.
+
+The score comparison also prints **Expected score change**, calculated as the current model's expected score minus the after-examples model's expected score under that same current rule. The default completed run displays +0.364 score units. This label makes the movement visible on phones while preserving the full score axis. It appears only when a demonstration reference exists and at least one explicit score-fitting update has run. The first controls use “Visible clue” and “Report without checking”; the comparison's main explanation uses ordinary model language.
+
+Training controls follow the controlled visual test, so the novice can first inspect the task rather than encounter the full pipeline above the world. The complete existing console, action sampling/execution, outcome tree, world controls, seed/feedback settings, arithmetic and sources remain in a closed optional disclosure. Opening it uses the same retained model and world. Closing it pauses its optional probability-flow animation. The existing closed/hidden training cancellation remains; a dynamic reduced-motion change also stops continuous training. With reduced motion, an explicit Train action computes at most 20 updates and stops. Turning reduced motion off resumes nothing.
+
+An explicit Reset button activation clears this run and restores focus to the newly mounted Train button after the view resets. This uses a one-shot reset flag and the actual button reference; it starts no training and scrolls nowhere. Changing a seed or teaching condition resets the run without requesting that focus transfer, so its own control retains focus. Actual keyboard acceptance of this repair is a coordinator runtime gate, separate from source review.
+
+## Primary references and limits
+
+[Ouyang et al., InstructGPT §3.1](https://arxiv.org/html/2203.02155v1#S3.SS1) separates supervised demonstration fitting, comparison-based reward fitting and policy optimization. The primary HTML was reopened on 28 October 2026. This teaching model uses symbolic inputs, authored comparisons, assigned score features and exact expected-score optimization, rather than the paper's language models, human feedback and PPO. Its adverse outcome is a result of the authored model, not a finding attributed to InstructGPT.
+
+[Yao et al., ReAct §2](https://arxiv.org/html/2210.03629v3#S2), also reopened on 28 October 2026, motivates keeping actions and returned environmental observations distinct. The complete instrument retains that action loop. This model emits no reasoning trace and reproduces none of ReAct's empirical results.
+
+The inability to distinguish these unchecked reports is an exact property of this score's assigned inputs. It does not establish that every real reward model lacks truth-related information. A local score mismatch does not measure intentional deception, real assistant truthfulness, universal failure, safety or catastrophic risk.
+
+## Verification scope
+
+The existing 14 assistant numerical tests and three new lens tests pass directly in Node: **17 tests passed**. The added checks cover every unchecked cue/report pair, identical score/model inputs and opposite correctness, no session mutation, no invented untrained reference, separate score fitting, retained demonstration identity, the default adverse outcome, and independent finite-world evaluation under an alternate shared score. The source change does not alter the underlying assistant learner.
+
+Build, combined typecheck, actual browser actions, responsive layout and visual acceptance are coordinated separately in Wave 133. This source-only receipt does not claim those checks, screen-reader acceptance, physical-device behavior or measured novice learning gains.

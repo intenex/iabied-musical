@@ -11,7 +11,7 @@ import { createHomeFamily } from './family.ts';
 import { settledFamilyPerformanceTime } from './family-performance-model.ts';
 import { createHomeWorld } from './world.ts';
 import { createHomeResourceClock } from './world-resource-clock.ts';
-import { cinemaEase, homeResourceReveal, homeShot } from './camera.ts';
+import { cinemaEase, homeManufactureReveal, homeResourceReveal, homeShot } from './camera.ts';
 import { createHomeTabletLight, homeLightingCue } from './lighting.ts';
 import { advanceChapterElapsed, chapterEntrySettle, createRenderedChapterCompletion, renderedFrameDelta, type ChapterCompletion } from '../human-future-tour-clock.ts';
 
@@ -148,12 +148,13 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         depthTexel: { value: new THREE.Vector2(1, 1) },
         nearClip: { value: camera.near }, farClip: { value: camera.far },
         exteriorSeparation: { value: .72 },
+        workshopFocus: { value: 0 },
         contactRadius: { value: .085 }, contactStrength: { value: 1.7 } },
       vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform sampler2D tDiffuse, tSceneDepth; varying vec2 vUv;
         uniform mat4 inverseProjection, worldFromView;
         uniform vec2 projectionScale, depthTexel;
-        uniform float nearClip, farClip, contactRadius, contactStrength, exteriorSeparation;
+        uniform float nearClip, farClip, contactRadius, contactStrength, exteriorSeparation, workshopFocus;
         #include <packing>
         float depthAt(vec2 uv){return unpackRGBAToDepth(texture2D(tSceneDepth,uv));}
         vec3 viewAt(vec2 uv,float depth){
@@ -221,6 +222,11 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         vec3 exteriorAir=mix(vec3(outsideLuminance),c,.52)*vec3(.83,.94,1.04);
         exteriorAir=exteriorAir*.46+vec3(.022,.032,.046);
         c=mix(c,exteriorAir,exterior*exteriorSeparation);
+        // A close working plane and a quiet receiver behind it. This is tied
+        // to real exterior depth, not a screen vignette over the mechanism:
+        // tool, fins, bore and outgoing product retain their local highlights.
+        float workshopBackdrop=smoothstep(4.30,4.85,-worldZ);
+        c*=1.-workshopFocus*workshopBackdrop*.38;
         // The back wall and sill form one quiet room mass behind the heads.
         // This belongs to actual room depth, so neither a moving face nor a
         // raised hand can drift into a screen-space spotlight or dark band.
@@ -268,7 +274,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       // authored moment; retaining this offset prevents a replayed approach.
       const requestElapsed = state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0;
       const shot = homeShot(state.chapter, elapsed + familyPerformanceOffset, {
-        stopRequested: state.stopRequested, requestElapsed,
+        stopRequested: state.stopRequested, requestElapsed, scriptedRequest: state.tour === true,
       });
       desiredEye.set(...shot.eye); desiredTarget.set(...shot.target);
       // The resource event begins with an authored cut above the sill. The
@@ -298,7 +304,10 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       tabletSource.update(lighting);
       const daylight = [.20, .30, .17, .14, .09][state.chapter];
       const resourceReveal = homeResourceReveal(state.chapter, elapsed + familyPerformanceOffset);
+      const manufactureReveal = homeManufactureReveal(state.chapter, elapsed + familyPerformanceOffset, { stopRequested: state.stopRequested, requestElapsed, scriptedRequest: state.tour === true });
+      grade.uniforms.workshopFocus.value = manufactureReveal;
       sun.intensity = THREE.MathUtils.lerp(daylight, .72, resourceReveal);
+      if (manufactureReveal) sun.intensity = .92;
       // Reuse the one existing shadow map for the shot's actual subject. The
       // close breakfast frustum excludes the river intake entirely.
       sun.position.set(resourceReveal ? -4 : -4.0, resourceReveal ? 9 : 4.1, resourceReveal ? -3 : 3.8);
@@ -307,6 +316,15 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       sun.shadow.camera.top = resourceReveal ? 8 : 5; sun.shadow.camera.bottom = resourceReveal ? -4 : -2.8;
       sun.shadow.camera.far = resourceReveal ? 30 : 25;
       sun.shadow.camera.updateProjectionMatrix();
+      if (manufactureReveal) {
+        // The exterior operation receives the existing single shadow source.
+        // Its die, casting and carriage share one close working light volume;
+        // no new pass, light lifetime, texture or independent timer is added.
+        sun.position.set(-3.0, 7.4, -.8); sun.target.position.set(1.2, 2.9, -4.1);
+        sun.shadow.camera.left = -4; sun.shadow.camera.right = 4;
+        sun.shadow.camera.top = 4; sun.shadow.camera.bottom = -3;
+        sun.shadow.camera.far = 22; sun.shadow.camera.updateProjectionMatrix();
+      }
       portraitReturn.intensity = lighting.portraitReturn;
       portraitReturn.color.set(state.chapter === 4 ? '#bbcce1' : '#ffe4d1');
       // When the places are empty the same source becomes the pendant's
@@ -328,9 +346,20 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       key.color.set(empty ? '#f5d7b3' : '#ffe0c4');
       practical.intensity = state.chapter === 4 ? 0 : .5;
       windowBounce.intensity = state.chapter < 2 ? 1.35 : state.chapter === 4 ? .65 : 1.1;
+      // The same broad window source becomes a grazing workshop reflection
+      // in the macro. Its long, cool highlight describes the circular bore,
+      // the silver fin edges and the tool's bevel against recessed blue cast
+      // metal. Restoring every property keeps a seek back to faces unchanged.
+      windowBounce.position.set(manufactureReveal ? 3.3 : .9, manufactureReveal ? 4.6 : 3.05, manufactureReveal ? -2.0 : -2.8);
+      windowBounce.lookAt(manufactureReveal ? 1.2 : 0, manufactureReveal ? 2.9 : 2.0, manufactureReveal ? -4.1 : .3);
+      windowBounce.width = manufactureReveal ? .95 : 3.8; windowBounce.height = manufactureReveal ? 2.15 : 1.75;
+      windowBounce.color.set(manufactureReveal ? '#d6e9ee' : '#9cb8e2');
+      if (manufactureReveal) windowBounce.intensity = 8.2;
       rim.intensity = state.chapter < 2 ? .85 : state.chapter === 4 ? .36 : .72;
       scene.environmentIntensity = state.chapter === 4 ? .075 : .045;
+      if (manufactureReveal) scene.environmentIntensity = .12;
       grade.uniforms.exteriorSeparation.value = THREE.MathUtils.lerp(state.chapter < 2 ? .72 : 1, .16, resourceReveal);
+      if (manufactureReveal) grade.uniforms.exteriorSeparation.value = .08;
       focusTarget.set(...shot.focus);
       // Bokeh uses camera-space depth, rather than radial camera distance.
       camera.updateMatrixWorld();
@@ -349,6 +378,12 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       focus.materialBokeh.uniforms.aperture.value = state.chapter === 0 ? .0021 : state.chapter === 4 || state.chapter === 1 ? .00055 : THREE.MathUtils.lerp(.0019, .0032, intimacy);
       focus.materialBokeh.uniforms.aperture.value *= THREE.MathUtils.lerp(1, .08, resourceReveal);
       focus.materialBokeh.uniforms.maxblur.value = state.chapter === 0 ? .009 : state.chapter === 2 || state.chapter === 3 ? THREE.MathUtils.lerp(.008, .016, intimacy) : .004;
+      if (manufactureReveal) {
+        // The tool, receiving lower carriage and departing product all need
+        // to describe this operation; the preceding portrait keeps its rack.
+        focus.materialBokeh.uniforms.aperture.value = .00012;
+        focus.materialBokeh.uniforms.maxblur.value = .0025;
+      }
     }
 
     function compileVisibleStartup() {
@@ -412,6 +447,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       canvas.dataset.cameraElapsed = (elapsed + familyPerformanceOffset).toFixed(3);
       canvas.dataset.resourceElapsed = currentResourceElapsed.toFixed(3);
       canvas.dataset.requestElapsed = (state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0).toFixed(3);
+      canvas.dataset.manufactureInsert = String(homeManufactureReveal(state.chapter, elapsed + familyPerformanceOffset, { stopRequested: state.stopRequested, requestElapsed: state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0, scriptedRequest: state.tour === true }) === 1);
       canvas.dataset.time = time.toFixed(3);
       canvas.dataset.settle = settle.toFixed(3);
       canvas.dataset.running = String(state.motion);

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HUMAN_FUTURE_CHAPTERS, INITIAL_HUMAN_FUTURE_STATE, humanFutureTransition } from './human-future-story-model.ts';
+import { homeManufactureReveal } from './home-cinema/camera.ts';
+import { homeManufacture, MANUFACTURE_CYCLE, MANUFACTURE_CONTACT } from './home-cinema/world-manufacture.ts';
 const next = (state: typeof INITIAL_HUMAN_FUTURE_STATE) => humanFutureTransition(state, { type: 'tour-next', chapter: state.chapter, revision: state.revision });
 
 test('the authored tour reaches the empty chairs once and ends', () => {
@@ -48,4 +50,18 @@ test('queued chapter completions cannot advance a new selection, a replay, or a 
   const advanced = next(INITIAL_HUMAN_FUTURE_STATE);
   assert.equal(humanFutureTransition(advanced, oldCompletion), advanced, 'a duplicate callback cannot skip a second chapter');
   assert.equal(next(selected), selected, 'a correctly labelled completion still cannot advance a manual scene');
+});
+
+test('the natural request shows seating and full departure whatever the retained machine phase', () => {
+  const duration = HUMAN_FUTURE_CHAPTERS[3].duration / 1000;
+  const reveal = Array.from({ length: Math.ceil(duration * 1000) }, (_, i) => i / 1000).find(time => homeManufactureReveal(3, time, { stopRequested: false, requestElapsed: 0, scriptedRequest: true }));
+  assert.notEqual(reveal, undefined);
+  const hold = duration - reveal!;
+  for (let phase = 0; phase < MANUFACTURE_CYCLE; phase += .01) {
+    const untilSeat = (MANUFACTURE_CONTACT - phase + MANUFACTURE_CYCLE) % MANUFACTURE_CYCLE;
+    const departure = untilSeat + MANUFACTURE_CYCLE - MANUFACTURE_CONTACT + .8;
+    assert.ok(departure < hold, `newly seated part leaves before chapter ends at entry phase ${phase}`);
+    const machine = homeManufacture(phase + departure);
+    assert.ok(machine.slots.some(slot => slot.finished && Math.abs(slot.x - 1.5) < 1e-8));
+  }
 });

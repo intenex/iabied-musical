@@ -129,6 +129,11 @@ export function createHomeMaterials() {
     machine: standard(0x465e66, .52, .52, metal),
     machineLight: standard(0x7c8f91, .49, .58, metal),
     machineDark: standard(0x283d44, .65, .38, metal),
+    // The close assembly shot separates a recessed painted casting from its
+    // freshly machined mating surfaces. Broad emitter reflections roll over
+    // these bevels; the finish does not glow or flatten into a uniform box.
+    pressCasting: finished(0x30525e, .42, metal, metalHeight, .0017, .46),
+    machinedAlloy: new THREE.MeshPhysicalMaterial({ color: 0xaebfbb, roughness: .26, metalness: .74, map: metal, bumpMap: metalHeight, bumpScale: .0007, clearcoat: .16, clearcoatRoughness: .34 }),
     rubber: standard(0x243333, .9),
     pipe: standard(0x92a4a0, .46, .68, metal),
     arm: standard(0xc0b18a, .51, .36, metal),

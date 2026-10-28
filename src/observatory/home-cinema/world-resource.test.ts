@@ -182,5 +182,9 @@ test('pump and manufactured cargo keep advancing after the request on the retain
   assert.deepEqual(sample(12, true), sample(12, false), 'the request does not change machine state at the same world instant');
   const before = sample(12, true), after = sample(12.4, true);
   assert.notDeepEqual(after.pump, before.pump, 'the impeller continues to draw water');
-  assert.notDeepEqual(after.cargo, before.cargo, 'manufactured parts continue to move');
+  // This is now an indexed assembly line: it must hold still while the tool
+  // seats the casting. Sample its actual transport interval, separately from
+  // the impeller's continuous motion, rather than require unsafe belt travel
+  // through the lowered press.
+  assert.notDeepEqual(sample(11.4, true).cargo, sample(11.0, true).cargo, 'manufactured parts continue to index between physical press operations');
 });

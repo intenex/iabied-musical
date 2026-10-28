@@ -65,7 +65,24 @@ const PHRASES: readonly (readonly CameraKey[])[] = [
 /** Uses the same retained request clock as the family performance. The caller
  * must freeze/resume this clock with elapsed, including a paused chapter seek.
  */
-export type HomeShotRequest = { stopRequested: boolean; requestElapsed: number };
+export type HomeShotRequest = { stopRequested: boolean; requestElapsed: number; scriptedRequest?: boolean };
+/** Contact, acknowledgement and the child's receipt of the embrace come
+ * first. The consequence is then an editorial cut to the same working line,
+ * rather than a flight through the people or a caption about unseen activity. */
+export const HOME_MANUFACTURE_CUT = 4.25;
+export const HOME_MANUFACTURE_SHOT: Shot = {
+  // Look into the working plane from below the kitchen transom: its bar now
+  // clears the raised casting instead of bisecting it. The frontal angle
+  // retains the open bearing, receiving carriage and full outgoing travel.
+  eye: [2.8, 2.8, .70], target: [1.2, 3.04, -4.10], lens: 36,
+  focus: [1.2, 2.85, -4.04],
+};
+export function homeManufactureReveal(chapter: number, elapsed: number, request?: HomeShotRequest) {
+  if (chapter !== 3 || !(request?.stopRequested || request?.scriptedRequest)) return 0;
+  const authored = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
+  const requested = request.stopRequested ? Number.isFinite(request.requestElapsed) ? Math.max(0, request.requestElapsed) : 0 : authored;
+  return Math.min(requested, authored - 1.85) >= HOME_MANUFACTURE_CUT ? 1 : 0;
+}
 const STOP_REACTION: Shot = {
   eye: [.46, 2.23, 2.83], target: [-.13, 1.94, .61], lens: 34,
   // Front facial planes are at z=.54–.78, rather than the glass at z=1.13.
@@ -92,6 +109,10 @@ export function homeShot(chapter: number, elapsed: number, request?: HomeShotReq
     eye: [...HOME_RESOURCE_SHOT.eye] as [number, number, number], target: [...HOME_RESOURCE_SHOT.target] as [number, number, number],
     lens: HOME_RESOURCE_SHOT.lens, focus: [...HOME_RESOURCE_SHOT.focus] as [number, number, number],
   };
+  if (homeManufactureReveal(index, time, request)) return {
+    eye: [...HOME_MANUFACTURE_SHOT.eye] as [number, number, number], target: [...HOME_MANUFACTURE_SHOT.target] as [number, number, number],
+    lens: HOME_MANUFACTURE_SHOT.lens, focus: [...HOME_MANUFACTURE_SHOT.focus] as [number, number, number],
+  };
   const keys = PHRASES[index];
   let a = keys[0], b = a;
   for (let i = 1; i < keys.length; i++) { b = keys[i]; if (time < b[0]) break; a = b; }
@@ -107,8 +128,8 @@ export function homeShot(chapter: number, elapsed: number, request?: HomeShotReq
     lens: a[1].lens + (b[1].lens - a[1].lens) * t,
     focus: point(a[1].focus, b[1].focus),
   };
-  if (index !== 3 || !request?.stopRequested) return established;
-  const requestTime = Number.isFinite(request.requestElapsed) ? Math.max(0, request.requestElapsed) : 0;
+  if (index !== 3 || !(request?.stopRequested || request?.scriptedRequest)) return established;
+  const requestTime = request.stopRequested ? Number.isFinite(request.requestElapsed) ? Math.max(0, request.requestElapsed) : 0 : time;
   // The finger arrives at chapter 1.85. An early request cannot cut ahead of
   // it, and a late request cannot inherit an already-finished camera move.
   const response = Math.max(0, Math.min(requestTime, time - 1.85));

@@ -1,0 +1,121 @@
+{
+  "purpose": "Character-free trailer for the actual musical with its original instrumental overture",
+  "durationSeconds": 44.133333,
+  "fps": 30,
+  "trailerSize": [
+    1920,
+    1080
+  ],
+  "previewSize": [
+    1280,
+    720
+  ],
+  "previewSeconds": 16,
+  "audio": {
+    "source": "public/show/audio/book-00.m4a",
+    "sha256": "a553f2753e981717b703ce044ce45627adbc5d7fe5b2a6901d65becc33fdf19a",
+    "mode": "Existing AAC copied unchanged; sound requires user action"
+  },
+  "cuts": [
+    {
+      "name": "The question",
+      "film": "easy",
+      "start": 16.3,
+      "frames": 150,
+      "crop": "1920:780:0:0",
+      "card": "question",
+      "at": 0,
+      "source": "out/easy-3d_final_1920x1080.mp4"
+    },
+    {
+      "name": "Inside the glass",
+      "film": "easy",
+      "start": 18.6,
+      "frames": 91,
+      "crop": "1920:780:0:0",
+      "at": 5.0,
+      "source": "out/easy-3d_final_1920x1080.mp4"
+    },
+    {
+      "name": "Patterns in the future",
+      "film": "easy",
+      "start": 43.4,
+      "frames": 90,
+      "crop": "1920:780:0:0",
+      "at": 8.033,
+      "source": "out/easy-3d_final_1920x1080.mp4"
+    },
+    {
+      "name": "Grown, not crafted",
+      "film": "grown",
+      "start": 41,
+      "frames": 227,
+      "crop": "1920:780:0:90",
+      "at": 11.033,
+      "source": "out/grown-3d_final_1920x1080.mp4"
+    },
+    {
+      "name": "What did we ask for?",
+      "film": "icecream",
+      "start": 40.5,
+      "frames": 112,
+      "crop": "1920:780:0:0",
+      "at": 18.6,
+      "source": "out/icecream-3d_final_1920x1080.mp4"
+    },
+    {
+      "name": "No rewind",
+      "film": "try",
+      "start": 39.1,
+      "frames": 108,
+      "timeScale": 1.125,
+      "crop": "1400:570:260:230",
+      "at": 22.333,
+      "source": "out/try-3d_final_1920x1080.mp4"
+    },
+    {
+      "name": "The reaction",
+      "film": "pc",
+      "start": 179.45,
+      "frames": 108,
+      "crop": "1920:780:0:90",
+      "at": 25.933,
+      "source": "out/pc-3d_final_1920x1080.mp4"
+    },
+    {
+      "name": "The ending is not written",
+      "film": "life",
+      "start": 115,
+      "frames": 164,
+      "crop": "1920:780:0:40",
+      "card": "hope",
+      "at": 29.533,
+      "source": "out/life-3d_final_1920x1080.mp4"
+    },
+    {
+      "name": "Title",
+      "frames": 274,
+      "card": "title",
+      "at": 35.0,
+      "source": "Original landing title artwork"
+    }
+  ],
+  "posterAt": 2,
+  "outputs": [
+    {
+      "path": "public/landing/musical-trailer.mp4",
+      "bytes": 41665213,
+      "sha256": "c7ab790de3b47586cf56a5c7970fa7ee1bdbaf0d042c3deb849417ea9f12e635"
+    },
+    {
+      "path": "public/landing/musical-preview.mp4",
+      "bytes": 4777334,
+      "sha256": "f870fe661f029576b1c273f2bea9d2ea70201c630249991867556da52253ab7e"
+    },
+    {
+      "path": "public/landing/musical-preview.jpg",
+      "bytes": 54078,
+      "sha256": "2ee7783573bfbaaf747257424c25bb3f38e6826f3f7b5d560e18326a54d00aca"
+    }
+  ]
+}
