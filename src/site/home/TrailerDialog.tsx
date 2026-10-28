@@ -55,8 +55,8 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
         <div className="hm-player-end">
           <p className="hm-player-end-line">That was two minutes.<br /><em>The whole night is waiting.</em></p>
           <div className="hm-player-end-actions">
-            <a className="hm-btn hm-btn-primary" href="#/show" onClick={onClose}>Watch the musical</a>
-            <button className="hm-btn hm-btn-ghost" onClick={replay}>Play it again</button>
+            <a className="k-btn k-btn-primary" href="#/show" onClick={onClose}>Watch the musical</a>
+            <button className="k-btn k-btn-ghost" onClick={replay}>Play it again</button>
           </div>
         </div>
       )}

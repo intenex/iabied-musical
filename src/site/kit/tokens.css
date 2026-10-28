@@ -1,0 +1,23 @@
+/* The night kit's tokens: the site's one palette, type and rhythm, lifted from the homepage.
+   Night, bone (with dim and faint), the machine's blue, the footlights' amber, and nothing else.
+   Every page reads these; the homepage aliases them as --hm-* (src/site/home/home.css). */
+:root {
+  --k-night: #06080d;
+  --k-bone: #ece6d8;
+  --k-dim: rgba(236, 230, 216, 0.66);
+  --k-faint: rgba(236, 230, 216, 0.42);
+  --k-hair: rgba(236, 230, 216, 0.16);
+  --k-blue: #3d7bff;
+  --k-amber: #ffb35c;
+  /* the amber, as warm type: song hooks and pull-quotes */
+  --k-glow: #f3d3a6;
+  --k-serif: 'Fraunces', Georgia, serif;
+  --k-sans: 'Inter Tight', system-ui, sans-serif;
+  --k-mono: 'Martian Mono', ui-monospace, monospace;
+  --k-gutter: clamp(20px, 5vw, 88px);
+  --k-ease: cubic-bezier(.2, .7, .1, 1);
+  --k-land: cubic-bezier(.16, .84, .24, 1);
+}
+@media (max-width: 560px) {
+  :root { --k-gutter: 18px; }
+}
