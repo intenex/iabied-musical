@@ -1242,10 +1242,11 @@ export class Flock {
   readonly group = new THREE.Group();
   readonly birds: Bird[] = [];
   readonly ready: Promise<void>;
-  constructor(n: number, o: { env: THREE.Texture; model?: 'bird' | 'dove' | 'mix' }) {
+  /** `tint` / `sheen`: the plumage look for every bird in the flock (a dark tint reads as a silhouette against a moon) */
+  constructor(n: number, o: { env: THREE.Texture; model?: 'bird' | 'dove' | 'mix'; tint?: THREE.ColorRepresentation; sheen?: THREE.ColorRepresentation }) {
     for (let i = 0; i < n; i++) {
       const model: RigId = o.model === 'bird' ? 'bird' : o.model === 'mix' ? (h1(i * 9.1) < 0.3 ? 'bird' : 'dove') : 'dove';
-      const b = new Bird('flock', { env: o.env, model, seed: 10 + i });
+      const b = new Bird('flock', { env: o.env, model, seed: 10 + i, tint: o.tint, sheen: o.sheen });
       this.birds.push(b);
       this.group.add(b.group);
     }

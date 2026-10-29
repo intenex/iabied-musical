@@ -69,6 +69,9 @@ const A_CAM = new THREE.Vector3(1.5, 0, 24);
 const B_CAM = new THREE.Vector3(1.2, 0, 30);
 const B_FOV: [number, number] = [3.1, 30];
 const FLOCK_N = 15;
+/** B: the flock's plumage, dark so the bullfinches cross the moon as silhouettes (the flock was the sparrow model until
+ * 2026-10-30; its licence carried a personal-use notice, docs/progress/credits.md §2) */
+const FLOCK_TINT = '#3B3A42', FLOCK_SHEEN = '#262A36';
 /** B: the flock flaps until FLOCK_GLIDE of its path, glides, lands from FLOCK_LAND; each hand-over blends over FLOCK_BLEND */
 const FLOCK_GLIDE = 0.55;
 const FLOCK_LAND = 0.86;
@@ -390,7 +393,7 @@ const section: CinemaSection = {
     const labModel = labParams()?.get('cnmodel') === 'bird' ? 'bird' : 'dove';
     const him = new Bird('him', { env, model: labModel });
     const her = new Bird('her', { env, model: labModel });
-    const flock = new Flock(FLOCK_N, { env, model: 'bird' });
+    const flock = new Flock(FLOCK_N, { env, model: 'dove', tint: FLOCK_TINT, sheen: FLOCK_SHEEN });
     const title = new StoneTitle(env, INTRO.title);
     await Promise.all([him.ready, her.ready, flock.ready, title.ready]);
     ctx.group.add(him.group, her.group, flock.group, title.group);

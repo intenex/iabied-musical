@@ -27,6 +27,9 @@ export const NAV = {
   more: 'More',
   mapLabel: 'The argument, mapped',
   mapLine: 'How the songs’ claims build on each other.',
+  /** the credits page (/credits): the menu's last line and the homepage footer's link */
+  creditsLabel: 'Credits',
+  creditsLine: 'The book, the artists and the licences behind the show.',
 };
 
 /** The language switch (LangSwitch.tsx): in the header, the phone menu, the Show's controls and a song's stage. One

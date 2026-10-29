@@ -33,6 +33,10 @@ export default {
       title: "论证",
       description: "哪一点你不信？挑出你的疑问，看那首回答它的歌。",
     },
+    credits: {
+      title: "致谢",
+      description: "这部音乐剧依据的原著，以及短片里每一份别人的心血：艺术家、字体、代码与工具，附各自的授权许可。",
+    },
     now: {
       title: "现在怎么办",
       description: "哪怕你只信了四分之一，这些事也有用：冷静、合法、具体。",

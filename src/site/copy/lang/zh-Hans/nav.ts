@@ -16,6 +16,8 @@ export default {
     more: "更多",
     mapLabel: "论证全图",
     mapLine: "看这些歌的论点如何一环扣一环。",
+    creditsLabel: "致谢",
+    creditsLine: "原著，以及短片背后的艺术家、工具和授权许可。",
   },
   DOORS: {
     show: {

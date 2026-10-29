@@ -3,9 +3,9 @@
  * app, so each real path gets a copy of the built index.html whose share block (between <!-- share: --> and
  * <!-- /share --> in index.html) names that page: its title, description, canonical address and card.
  *   /song/<id>   the song's title, its idea in one line, and its share card (public/og/<id>.jpg, scripts/og-cards.ts)
- *   /show, /songs, /argument, /now   the page's title and description (copy/site.ts PAGES), the trailer's card
+ *   /show, /songs, /argument, /now, /credits   the page's title and description (copy/site.ts PAGES), the trailer's card
  * It also adds the routes that serve those heads (and the app) at every path the app answers, after the
- * filesystem: /song/<id>/…, /show/…, /songs/…, /argument/… (and /doubt, /map), /now/… (and /act); and for a path
+ * filesystem: /song/<id>/…, /show/…, /songs/…, /argument/… (and /doubt, /map), /now/… (and /act), /credits; and for a path
  * nobody serves, the app with a 404 status (it opens on the homepage, or the songs index for an unknown song).
  *
  *   npx tsx scripts/share-pages.ts <vercel output dir>      (scripts/build-vercel.sh runs it on .vercel/output)
@@ -65,7 +65,7 @@ function write(dir: string, h: Head) {
 }
 
 // the four doors
-const MAIN = { show: PAGES.show, songs: PAGES.songs, argument: PAGES.argument, now: PAGES.now } as const;
+const MAIN = { show: PAGES.show, songs: PAGES.songs, argument: PAGES.argument, now: PAGES.now, credits: PAGES.credits } as const;
 for (const [dir, p] of Object.entries(MAIN)) {
   write(dir, { title: pageTitle(p.title), description: p.description, path: `/${dir}`, image: siteImage, imageAlt: SHARE.siteCardAlt });
 }
@@ -89,6 +89,7 @@ const routes = [
   { src: '^/songs(?:/.*)?$', dest: '/songs/index.html' },
   { src: '^/(?:argument|doubt|map)(?:/.*)?$', dest: '/argument/index.html' },
   { src: '^/(?:now|act)(?:/.*)?$', dest: '/now/index.html' },
+  { src: '^/credits(?:/.*)?$', dest: '/credits/index.html' },
 ];
 // a path nobody serves (an unknown song too): still a 404 for crawlers, but the visitor gets the musical, which
 // opens its homepage (or, for /song/<unknown>, the songs index)

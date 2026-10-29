@@ -16,6 +16,8 @@ export default {
     more: "その他",
     mapLabel: "主張の全体図",
     mapLine: "各曲の主張が、どう積み重なっていくか。",
+    creditsLabel: "クレジット",
+    creditsLine: "原作の本と、映像を支えるアーティストやツール、そのライセンス。",
   },
   DOORS: {
     show: {

@@ -144,6 +144,7 @@ function Menu({ door, inApp, onClose }: { door: Door | 'deeper' | null; inApp: b
         <ul className="k-menu-more" aria-label={NAV.more}>
           <li><a href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined} onClick={onClose}><span>{DEEPER.label}</span><span>{DEEPER.line}</span></a></li>
           <li><a href="/map" onClick={onClose}><span>{NAV.mapLabel}</span><span>{NAV.mapLine}</span></a></li>
+          <li><a href="/credits" onClick={onClose}><span>{NAV.creditsLabel}</span><span>{NAV.creditsLine}</span></a></li>
         </ul>
         <p className="k-menu-credit">{SITE.credit}</p>
       </div>

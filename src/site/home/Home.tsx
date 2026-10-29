@@ -8,6 +8,7 @@ import { SongTile } from '../kit/SongTile.tsx';
 import { TRAILER_LENGTH } from './media.ts';
 import { ACT_COPY, ACTS_IN_ORDER, IDEAS, TOTAL_MINUTES } from './programme.ts';
 import { TrailerDialog } from './TrailerDialog.tsx';
+import { NAV } from '../copy/nav.ts';
 import './home.css';
 
 /** The homepage: one night at the theatre. It opens in the dark on the trailer, and the light
@@ -118,6 +119,7 @@ export function Home() {
           <a href="/explore/">{HOME.footBackstage}</a>
           <a href="/explore/#/research">{HOME.footResearch}</a>
           <a href="/map">{HOME.footMap}</a>
+          <a href="/credits">{NAV.creditsLabel}</a>
         </nav>
       </footer>
 

@@ -5,7 +5,17 @@
     "author": "Amil (francescolima74)",
     "url": "https://sketchfab.com/3d-models/running-tiger-fc2c7fd74dd04e39935803b884c77258",
     "license": "CC BY 4.0",
-    "credit": "“Running Tiger” by Amil (francescolima74), CC BY 4.0"
+    "credit": "“Running Tiger” by Amil (francescolima74), CC BY 4.0",
+    "what": "A tiger",
+    "by": "Amil (francescolima74)",
+    "profile": "https://sketchfab.com/francescolima74",
+    "appears": [
+      {
+        "song": "ice-cream",
+        "where": "the tiger that crouches in the grass and pounces across the peacock (verse 2)"
+      }
+    ],
+    "changes": "Re-aimed, re-scaled and posed in code for the pounce; amber irises added; re-lit."
   },
   "neanderthal": {
     "file": "neanderthal/scene.gltf",
@@ -13,7 +23,17 @@
     "author": "kobbart",
     "url": "https://sketchfab.com/3d-models/neanderthal-game-character-542358a7b7f446b99c044db2cc49028a",
     "license": "CC BY 4.0",
-    "credit": "“Neanderthal - Game character” by kobbart, CC BY 4.0"
+    "credit": "“Neanderthal - Game character” by kobbart, CC BY 4.0",
+    "what": "Early humans round a campfire",
+    "by": "kobbart",
+    "profile": "https://sketchfab.com/kobbart",
+    "appears": [
+      {
+        "song": "ice-cream",
+        "where": "the hunter-gatherers round the fire, seen through the aliens’ telescope (verse 1)"
+      }
+    ],
+    "changes": "Posed in code (it has no animation); four copies, drawn as black silhouettes with a firelit rim."
   },
   "ape": {
     "file": "ape/scene.gltf",
@@ -21,7 +41,12 @@
     "author": "SDPM Esare",
     "url": "https://sketchfab.com/3d-models/ape-f4807cff90194ef5a17107cdf8a30641",
     "license": "CC BY 4.0",
-    "credit": "“Ape” by SDPM Esare, CC BY 4.0"
+    "credit": "“Ape” by SDPM Esare, CC BY 4.0",
+    "what": "A sitting chimpanzee",
+    "by": "SDPM Esare",
+    "profile": "https://sketchfab.com/sdpm",
+    "appears": [],
+    "status": "Not in any film: downloaded 2026-10-01 for No. 02, which draws its animals in code instead. No film loads it, so it needs no credit unless one starts to."
   },
   "redwood": {
     "file": "redwood/source/175_T0.ply",
@@ -29,7 +54,12 @@
     "author": "kungphil (Phil Wilkes)",
     "url": "https://sketchfab.com/3d-models/coastal-redwood-from-grove-of-old-trees-5c249b3973734f21a0a3e0bab97c182c",
     "license": "CC BY 4.0",
-    "credit": "“Coastal redwood from Grove of Old Trees” by kungphil, CC BY 4.0"
+    "credit": "“Coastal redwood from Grove of Old Trees” by kungphil, CC BY 4.0",
+    "what": "A redwood tree (a laser scan)",
+    "by": "kungphil",
+    "profile": "https://sketchfab.com/kungphil",
+    "appears": [],
+    "status": "Not in any film: downloaded 2026-10-01 for No. 02, which draws its animals in code instead. No film loads it, so it needs no credit unless one starts to."
   },
   "sperm-whale": {
     "file": "sperm-whale/scene.gltf",
@@ -37,7 +67,12 @@
     "author": "Bohdan Lvov (ostapblendercg)",
     "url": "https://sketchfab.com/3d-models/sperm-whale-7ac6a7cdc74744739092df2a7f44833c",
     "license": "CC BY 4.0",
-    "credit": "“Sperm Whale” by Bohdan Lvov, CC BY 4.0"
+    "credit": "“Sperm Whale” by Bohdan Lvov, CC BY 4.0",
+    "what": "A sperm whale",
+    "by": "Bohdan Lvov",
+    "profile": "https://sketchfab.com/ostapblendercg",
+    "appears": [],
+    "status": "Not in any film: downloaded 2026-10-01 for No. 02, which draws its animals in code instead. No film loads it, so it needs no credit unless one starts to."
   },
   "stork": {
     "file": "stork/scene.gltf",
@@ -45,7 +80,17 @@
     "author": "chernyi.r",
     "url": "https://sketchfab.com/3d-models/stork-224ec84e92424611a1ba9178b663be0b",
     "license": "CC BY 4.0",
-    "credit": "“stork” by chernyi.r, CC BY 4.0"
+    "credit": "“stork” by chernyi.r, CC BY 4.0",
+    "what": "A white stork",
+    "by": "chernyi.r",
+    "profile": "https://sketchfab.com/chernyi.r",
+    "appears": [
+      {
+        "song": "ice-cream",
+        "where": "the stork that flies a bundle to a door marked NO DELIVERIES (verse 2)"
+      }
+    ],
+    "changes": "Flown and posed in code; a bundle hung from its bill; re-lit."
   },
   "scorpion": {
     "file": "scorpion/scene.gltf",
@@ -53,7 +98,12 @@
     "author": "anthonyvanoo",
     "url": "https://sketchfab.com/3d-models/scorpion-4c0fd62d33ab4d2592ee0a1d985a480d",
     "license": "CC BY 4.0",
-    "credit": "“Scorpion” by anthonyvanoo, CC BY 4.0"
+    "credit": "“Scorpion” by anthonyvanoo, CC BY 4.0",
+    "what": "A scorpion (animated)",
+    "by": "anthonyvanoo",
+    "profile": "https://sketchfab.com/anthonyvanoo",
+    "appears": [],
+    "status": "Not in any film: downloaded 2026-10-01 for No. 02, which draws its animals in code instead. No film loads it, so it needs no credit unless one starts to."
   },
   "scorpion-detail": {
     "file": "scorpion-detail/scene.gltf",
@@ -61,15 +111,31 @@
     "author": "gozdemrl",
     "url": "https://sketchfab.com/3d-models/scorpion-32836c44c370455da53d489d55a508ea",
     "license": "CC BY 4.0",
-    "credit": "“Scorpion” by gozdemrl, CC BY 4.0"
+    "credit": "“Scorpion” by gozdemrl, CC BY 4.0",
+    "what": "A scorpion (detailed)",
+    "by": "gozdemrl",
+    "profile": "https://sketchfab.com/gozdemrl",
+    "appears": [],
+    "status": "Not in any film: downloaded 2026-10-01 for No. 02, which draws its animals in code instead. No film loads it, so it needs no credit unless one starts to."
   },
   "bird": {
     "file": "sparrow/scene.gltf",
     "title": "Animated Sparrow – 3D Animal Model",
     "author": "AnimalMesh 3D",
     "url": "https://sketchfab.com/3d-models/animated-sparrow-3d-animal-model-026d23b0c0954f328694cb339ade4045",
-    "license": "CC BY 4.0 (the page also carries a 'personal use only' notice; see docs/models.md)",
-    "credit": "“Animated Sparrow – 3D Animal Model” by AnimalMesh 3D, CC BY 4.0"
+    "license": "CC BY 4.0",
+    "credit": "“Animated Sparrow – 3D Animal Model” by AnimalMesh 3D, CC BY 4.0",
+    "what": "A sparrow",
+    "by": "AnimalMesh 3D",
+    "profile": "https://sketchfab.com/AnimalMesh3D",
+    "appears": [
+      {
+        "song": "correct-nest",
+        "where": "the flock that crosses the moon in the opening (about 0:09 to 0:11), also seen in the homepage’s moving picture"
+      }
+    ],
+    "changes": "Body smoothed and plumage re-tinted; flown, glided and landed in code.",
+    "status": "Source gone: the model page and its author’s Sketchfab account answer 404 (checked 2026-10-30). The licence comes from the license.txt in the download (CC BY 4.0); the page’s description had also said “personal use only”. A replacement is proposed in docs/progress/credits.md."
   },
   "dove": {
     "file": "dove/scene.gltf",
@@ -77,7 +143,17 @@
     "author": "FourthGreen",
     "url": "https://sketchfab.com/3d-models/dove-bird-rigged-6b91be2a28fb4404a2d57d5ca98bd4dc",
     "license": "CC BY 4.0",
-    "credit": "“Dove Bird Rigged” by FourthGreen, CC BY 4.0"
+    "credit": "“Dove Bird Rigged” by FourthGreen, CC BY 4.0",
+    "what": "A bullfinch",
+    "by": "FourthGreen",
+    "profile": "https://sketchfab.com/FourthGreen",
+    "appears": [
+      {
+        "song": "correct-nest",
+        "where": "the two bird-people and every other bird in the film after the opening"
+      }
+    ],
+    "changes": "Posed in code for perching, pecking and pointing (it has only a flight clip); his breast tinted orange-red, hers grey-buff; a faint sheen; beaks closed."
   },
   "draft-horses": {
     "file": "draft-horses/scene.gltf",
@@ -85,7 +161,18 @@
     "author": "Bazsi1986",
     "url": "https://sketchfab.com/3d-models/draft-horse-walk-0541f4f11cb44383bf32b906aac5288e",
     "license": "CC BY 4.0",
-    "credit": "\"Draft Horse Walk\" by Bazsi1986, CC BY 4.0, https://sketchfab.com/3d-models/draft-horse-walk-0541f4f11cb44383bf32b906aac5288e"
+    "credit": "\"Draft Horse Walk\" by Bazsi1986, CC BY 4.0, https://sketchfab.com/3d-models/draft-horse-walk-0541f4f11cb44383bf32b906aac5288e",
+    "what": "Two draft horses in harness",
+    "by": "Bazsi1986",
+    "profile": "https://sketchfab.com/Bazsi1986",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the team that pulls the carriage on stage and is then unhitched (verse 1)"
+      }
+    ],
+    "changes": "Re-coloured darker and re-lit; one stray part hidden.",
+    "status": "Credited as “honved444” in the download’s license.txt; the same account is now Bazsi1986 (Sketchfab API, 2026-10-30)."
   },
   "carriage": {
     "file": "carriage/scene.gltf",
@@ -93,7 +180,17 @@
     "author": "Digital Goblin (DigitalGoblin)",
     "url": "https://sketchfab.com/3d-models/19th-century-carriage-db4460e67e164cdcb33b0c3ba31c641d",
     "license": "CC BY 4.0",
-    "credit": "\"19th Century Carriage\" by Digital Goblin, CC BY 4.0, https://sketchfab.com/3d-models/19th-century-carriage-db4460e67e164cdcb33b0c3ba31c641d"
+    "credit": "\"19th Century Carriage\" by Digital Goblin, CC BY 4.0, https://sketchfab.com/3d-models/19th-century-carriage-db4460e67e164cdcb33b0c3ba31c641d",
+    "what": "A 19th-century carriage",
+    "by": "Digital Goblin",
+    "profile": "https://sketchfab.com/DigitalGoblin",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the carriage the horses pull (verse 1)"
+      }
+    ],
+    "changes": "Re-coloured and re-lit."
   },
   "model-t": {
     "file": "model-t/scene.gltf",
@@ -101,7 +198,17 @@
     "author": "Libau Media (robinmikart)",
     "url": "https://sketchfab.com/3d-models/ford-model-t-by-rob-mikelsons-9a98f2b8b71246b7bdd903e187bee20f",
     "license": "CC BY 4.0",
-    "credit": "\"Ford Model T by Rob Mikelsons\" by Libau Media, CC BY 4.0, https://sketchfab.com/3d-models/ford-model-t-by-rob-mikelsons-9a98f2b8b71246b7bdd903e187bee20f"
+    "credit": "\"Ford Model T by Rob Mikelsons\" by Libau Media, CC BY 4.0, https://sketchfab.com/3d-models/ford-model-t-by-rob-mikelsons-9a98f2b8b71246b7bdd903e187bee20f",
+    "what": "A Ford Model T",
+    "by": "Libau Media",
+    "profile": "https://sketchfab.com/robinmikart",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the motorcar that putters on and replaces the horses (verse 1)"
+      }
+    ],
+    "changes": "Re-coloured (the brass kept) and re-lit; wheels turned in code."
   },
   "wolf": {
     "file": "wolf/scene.gltf",
@@ -109,7 +216,23 @@
     "author": "kenchoo",
     "url": "https://sketchfab.com/3d-models/grey-wolf-rebuilt-c0fd1738fa31413b906e2914f5a332b9",
     "license": "CC BY 4.0",
-    "credit": "\"Grey Wolf Rebuilt\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/grey-wolf-rebuilt-c0fd1738fa31413b906e2914f5a332b9"
+    "credit": "\"Grey Wolf Rebuilt\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/grey-wolf-rebuilt-c0fd1738fa31413b906e2914f5a332b9; based on \"Grey Wolf\" by all of life, CC BY 4.0, https://sketchfab.com/3d-models/grey-wolf-6a9f281a9fb344f3a7b8bcab3c6f4c9a",
+    "what": "A grey wolf",
+    "by": "kenchoo",
+    "profile": "https://sketchfab.com/kenchoo",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the wolf that prowls on and becomes a dog (verse 3)"
+      }
+    ],
+    "changes": "Re-lit; walked with a gait added in code (the model has only an idle clip).",
+    "basedOn": {
+      "title": "Grey Wolf",
+      "by": "all of life",
+      "url": "https://sketchfab.com/3d-models/grey-wolf-6a9f281a9fb344f3a7b8bcab3c6f4c9a",
+      "license": "CC BY 4.0"
+    }
   },
   "labrador": {
     "file": "labrador/scene.glb",
@@ -117,7 +240,23 @@
     "author": "kenchoo",
     "url": "https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a",
     "license": "CC BY 4.0",
-    "credit": "\"Labrador Dog\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a"
+    "credit": "\"Labrador Dog\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a; based on \"Dog\" by all of life, CC BY 4.0, https://sketchfab.com/3d-models/dog-06d4813d176e4beb99d2f051d61fd865",
+    "what": "A Labrador",
+    "by": "kenchoo",
+    "profile": "https://sketchfab.com/kenchoo",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the dog the wolf becomes, the one with muddy legs (verse 3)"
+      }
+    ],
+    "changes": "Re-lit; mud painted up its legs and a gait added in code.",
+    "basedOn": {
+      "title": "Dog",
+      "by": "all of life",
+      "url": "https://sketchfab.com/3d-models/dog-06d4813d176e4beb99d2f051d61fd865",
+      "license": "CC BY 4.0"
+    }
   },
   "ant": {
     "file": "ant/scene.gltf",
@@ -125,7 +264,17 @@
     "author": "MAXDESIGN-3D (MAXDESIGN)",
     "url": "https://sketchfab.com/3d-models/ant-dab7080251674ef98fc83b7604be2ffc",
     "license": "CC BY 4.0",
-    "credit": "\"ANT\" by MAXDESIGN-3D, CC BY 4.0, https://sketchfab.com/3d-models/ant-dab7080251674ef98fc83b7604be2ffc"
+    "credit": "\"ANT\" by MAXDESIGN-3D, CC BY 4.0, https://sketchfab.com/3d-models/ant-dab7080251674ef98fc83b7604be2ffc",
+    "what": "An ant",
+    "by": "MAXDESIGN-3D",
+    "profile": "https://sketchfab.com/MAXDESIGN",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the column of ants marching into a little palace (verse 4)"
+      }
+    ],
+    "changes": "Re-lit; many copies marched along a path in code."
   },
   "cat": {
     "file": "cat/scene.glb",
@@ -133,7 +282,23 @@
     "author": "kenchoo",
     "url": "https://sketchfab.com/3d-models/bicolor-cat-e623a618ca344a8393d7ba4d63ec23cf",
     "license": "CC BY 4.0",
-    "credit": "\"Bicolor Cat\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/bicolor-cat-e623a618ca344a8393d7ba4d63ec23cf"
+    "credit": "\"Bicolor Cat\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/bicolor-cat-e623a618ca344a8393d7ba4d63ec23cf; based on \"3d modelling my cat: Fripouille\" by guillaume bolis, CC BY 4.0, https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
+    "what": "A cat",
+    "by": "kenchoo",
+    "profile": "https://sketchfab.com/kenchoo",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the cat curled on the cushion (verse 3)"
+      }
+    ],
+    "changes": "Re-lit and posed in code.",
+    "basedOn": {
+      "title": "3d modelling my cat: Fripouille",
+      "by": "guillaume bolis",
+      "url": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
+      "license": "CC BY 4.0"
+    }
   },
   "desk": {
     "file": "desk/scene.gltf",
@@ -141,7 +306,17 @@
     "author": "Matthew Collings (mtcollings)",
     "url": "https://sketchfab.com/3d-models/antique-desk-c491f647da5947978ba8113951ee2efc",
     "license": "CC BY 4.0",
-    "credit": "\"Antique Desk\" by Matthew Collings, CC BY 4.0, https://sketchfab.com/3d-models/antique-desk-c491f647da5947978ba8113951ee2efc"
+    "credit": "\"Antique Desk\" by Matthew Collings, CC BY 4.0, https://sketchfab.com/3d-models/antique-desk-c491f647da5947978ba8113951ee2efc",
+    "what": "An antique desk",
+    "by": "Matthew Collings",
+    "profile": "https://sketchfab.com/mtcollings",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the desk at the centre of the office, in most of the film"
+      }
+    ],
+    "changes": "Re-coloured and re-lit."
   },
   "globe": {
     "file": "globe/scene.gltf",
@@ -149,7 +324,17 @@
     "author": "Matthew Collings (mtcollings)",
     "url": "https://sketchfab.com/3d-models/antique-globe-78b47132c6be42bcb664545a69b380d9",
     "license": "CC BY 4.0",
-    "credit": "\"Antique Globe\" by Matthew Collings, CC BY 4.0, https://sketchfab.com/3d-models/antique-globe-78b47132c6be42bcb664545a69b380d9"
+    "credit": "\"Antique Globe\" by Matthew Collings, CC BY 4.0, https://sketchfab.com/3d-models/antique-globe-78b47132c6be42bcb664545a69b380d9",
+    "what": "An antique globe",
+    "by": "Matthew Collings",
+    "profile": "https://sketchfab.com/mtcollings",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the globe that turns, sprouts factories and overheats (the interlude)"
+      }
+    ],
+    "changes": "Re-lit; factories, smoke and heat added in code."
   },
   "lamp": {
     "file": "lamp/scene.gltf",
@@ -157,7 +342,17 @@
     "author": "Noah (Noahouou)",
     "url": "https://sketchfab.com/3d-models/vintage-desk-lamp-b8e13a49528e4231a0512bb5f18f07e5",
     "license": "CC BY 4.0",
-    "credit": "\"vintage desk lamp\" by Noah, CC BY 4.0, https://sketchfab.com/3d-models/vintage-desk-lamp-b8e13a49528e4231a0512bb5f18f07e5"
+    "credit": "\"vintage desk lamp\" by Noah, CC BY 4.0, https://sketchfab.com/3d-models/vintage-desk-lamp-b8e13a49528e4231a0512bb5f18f07e5",
+    "what": "A banker’s desk lamp",
+    "by": "Noah",
+    "profile": "https://sketchfab.com/Noahouou",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the green lamp that lights the office, in most of the film"
+      }
+    ],
+    "changes": "Re-coloured and re-lit."
   },
   "stamp": {
     "file": "stamp/scene.gltf",
@@ -165,7 +360,17 @@
     "author": "Lux87 (lux87)",
     "url": "https://sketchfab.com/3d-models/old-victorian-rubber-stamp-be402a8d73c74fd6b9ca5acc057a208d",
     "license": "CC BY 4.0",
-    "credit": "\"Old Victorian Rubber Stamp\" by Lux87, CC BY 4.0, https://sketchfab.com/3d-models/old-victorian-rubber-stamp-be402a8d73c74fd6b9ca5acc057a208d"
+    "credit": "\"Old Victorian Rubber Stamp\" by Lux87, CC BY 4.0, https://sketchfab.com/3d-models/old-victorian-rubber-stamp-be402a8d73c74fd6b9ca5acc057a208d",
+    "what": "A Victorian rubber stamp",
+    "by": "Lux87",
+    "profile": "https://sketchfab.com/lux87",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the stamp that slams a verdict onto every card"
+      }
+    ],
+    "changes": "Re-scaled and re-lit; its plunger moved in code."
   },
   "orrery": {
     "file": "orrery/scene.gltf",
@@ -173,7 +378,18 @@
     "author": "Smoggybeard",
     "url": "https://sketchfab.com/3d-models/solar-system-model-orrery-ca0a6f6971a94fcc8d47421342dc6f40",
     "license": "CC BY 4.0",
-    "credit": "\"Solar System Model (Orrery)\" by Smoggybeard, CC BY 4.0, https://sketchfab.com/3d-models/solar-system-model-orrery-ca0a6f6971a94fcc8d47421342dc6f40"
+    "credit": "\"Solar System Model (Orrery)\" by Smoggybeard, CC BY 4.0, https://sketchfab.com/3d-models/solar-system-model-orrery-ca0a6f6971a94fcc8d47421342dc6f40",
+    "what": "A brass orrery (a clockwork solar system)",
+    "by": "Smoggybeard",
+    "profile": "https://sketchfab.com/Smoggybeard",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the orrery whose planets swell to their real masses (verse 4)"
+      }
+    ],
+    "changes": "Re-lit in brass and enamel; planets resized in code.",
+    "status": "Tagged NoAI on Sketchfab: its terms bar using it in datasets for, in the development of, or as inputs to generative AI programs. Keep its shots out of any generated-video work."
   },
   "barometer": {
     "file": "barometer/scene.glb",
@@ -181,7 +397,17 @@
     "author": "Mad_Lobster_Workshop",
     "url": "https://sketchfab.com/3d-models/1800s-clock-barometer-desk-sets-type-b-cfc3f74c62df47a980b0ffc5f5a5d664",
     "license": "CC BY 4.0",
-    "credit": "\"1800s Clock Barometer Desk Sets Type B\" by Mad_Lobster_Workshop, CC BY 4.0, https://sketchfab.com/3d-models/1800s-clock-barometer-desk-sets-type-b-cfc3f74c62df47a980b0ffc5f5a5d664"
+    "credit": "\"1800s Clock Barometer Desk Sets Type B\" by Mad_Lobster_Workshop, CC BY 4.0, https://sketchfab.com/3d-models/1800s-clock-barometer-desk-sets-type-b-cfc3f74c62df47a980b0ffc5f5a5d664",
+    "what": "A clock and barometer desk set",
+    "by": "Mad_Lobster_Workshop",
+    "profile": "https://sketchfab.com/Mad_Lobster_Workshop",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the desk set’s thermometer, climbing past 100 °C (the interlude)"
+      }
+    ],
+    "changes": "One finish shown, re-lit; a new thermometer column and scale made in code."
   },
   "top-hat": {
     "file": "top-hat/scene.gltf",
@@ -189,7 +415,17 @@
     "author": "Robin Butler (StarTrekGuy)",
     "url": "https://sketchfab.com/3d-models/top-hat-free-download-4fdf3ad3c88d4bb58ea7aabb9bfcffae",
     "license": "CC BY 4.0",
-    "credit": "\"Top Hat | FREE Download\" by Robin Butler, CC BY 4.0, https://sketchfab.com/3d-models/top-hat-free-download-4fdf3ad3c88d4bb58ea7aabb9bfcffae"
+    "credit": "\"Top Hat | FREE Download\" by Robin Butler, CC BY 4.0, https://sketchfab.com/3d-models/top-hat-free-download-4fdf3ad3c88d4bb58ea7aabb9bfcffae",
+    "what": "A top hat",
+    "by": "Robin Butler",
+    "profile": "https://sketchfab.com/StarTrekGuy",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the gentleman’s top hat (verse 4)"
+      }
+    ],
+    "changes": "Re-coloured and re-lit."
   },
   "gentleman": {
     "file": "gentleman/scene.glb",
@@ -197,7 +433,17 @@
     "author": "abauerenator",
     "url": "https://sketchfab.com/3d-models/victorian-gentleman-3d-model-d3fd1c10b9cb4113bb1ee7a4ef1fa37f",
     "license": "CC BY 4.0",
-    "credit": "\"Victorian gentleman 3d model\" by abauerenator, CC BY 4.0, https://sketchfab.com/3d-models/victorian-gentleman-3d-model-d3fd1c10b9cb4113bb1ee7a4ef1fa37f"
+    "credit": "\"Victorian gentleman 3d model\" by abauerenator, CC BY 4.0, https://sketchfab.com/3d-models/victorian-gentleman-3d-model-d3fd1c10b9cb4113bb1ee7a4ef1fa37f",
+    "what": "A Victorian gentleman",
+    "by": "abauerenator",
+    "profile": "https://sketchfab.com/abauerenator",
+    "appears": [
+      {
+        "song": "hopes-and-copes",
+        "where": "the gentleman at his desk in the painted study, seen from behind (verse 4)"
+      }
+    ],
+    "changes": "Darkened to a figure against the window; a belly laugh animated in code."
   },
   "salamander-grand": {
     "kind": "samples",
@@ -206,7 +452,11 @@
     "url": "https://archive.org/details/SalamanderGrandPianoV3",
     "license": "CC BY 3.0",
     "credit": "\"Salamander Grand Piano V3\" by Alexander Holm, CC BY 3.0, https://archive.org/details/SalamanderGrandPianoV3",
-    "used": "scene score: the felt piano (tools/score/sfz/felt-piano.sfz)"
+    "used": "scene score: the felt piano (tools/score/sfz/felt-piano.sfz)",
+    "what": "A grand piano, sampled",
+    "by": "Alexander Holm",
+    "appears": [],
+    "status": "Not in a released film yet: only the scene-score test cues use it (docs/progress/show-notes/show-score.md). Add an appears entry when a cue ships; CC BY 3.0 then needs this credit."
   },
   "sneakybass": {
     "kind": "samples",
@@ -215,7 +465,11 @@
     "url": "https://github.com/sfzinstruments/karoryfer.sneakybass",
     "license": "CC0",
     "credit": "\"Sneakybass\" by Karoryfer Lecolds (D. Smolken), CC0",
-    "used": "scene score: the upright bass (tools/score/sfz/upright-pizz.sfz)"
+    "used": "scene score: the upright bass (tools/score/sfz/upright-pizz.sfz)",
+    "what": "An upright bass, sampled",
+    "by": "Karoryfer Lecolds (D. Smolken)",
+    "appears": [],
+    "status": "Not in a released film yet (scene-score test cues only). CC0: no credit required, but credit it when a cue ships."
   },
   "bigcat-cello": {
     "kind": "samples",
@@ -224,6 +478,10 @@
     "url": "https://github.com/sfzinstruments/karoryfer-bigcat.cello",
     "license": "CC0",
     "credit": "\"Karoryfer x bigcat cello\", performed by Kamila Borowiak, Karoryfer Lecolds and bigcat instruments, CC0",
-    "used": "scene score: the solo cello (tools/score/sfz/cello.sfz)"
+    "used": "scene score: the solo cello (tools/score/sfz/cello.sfz)",
+    "what": "A cello, sampled",
+    "by": "Kamila Borowiak (Karoryfer Lecolds, bigcat instruments)",
+    "appears": [],
+    "status": "Not in a released film yet (scene-score test cues only). CC0: no credit required, but credit it when a cue ships."
   }
 }
