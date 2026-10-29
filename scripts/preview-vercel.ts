@@ -15,7 +15,7 @@ const arg = (name: string, d: string) => { const i = process.argv.indexOf(name);
 const dir = resolve(arg('--dir', '.vercel/output'));
 const port = Number(arg('--port', '5276'));
 const staticDir = join(dir, 'static');
-type R = { src?: string; dest?: string; headers?: Record<string, string>; continue?: boolean; handle?: string; status?: number };
+type R = { src?: string; dest?: string; headers?: Record<string, string>; continue?: boolean; handle?: string; status?: number; has?: { type: string; value: string }[] };
 const routes = (JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8')) as { routes: R[] }).routes;
 
 const TYPES: Record<string, string> = {
@@ -56,8 +56,16 @@ createServer((req, res) => {
       continue;
     }
     if (!r.src) continue;
+    // a route for one host only (the old domain's redirect): try it with curl -H 'Host: <that host>'
+    if (r.has?.some((c) => c.type === 'host' && c.value !== req.headers.host)) continue;
     const m = new RegExp(r.src).exec(path);
     if (!m) continue;
+    if (r.status && r.status >= 300 && r.status < 400 && r.headers?.Location) {
+      const to = r.headers.Location.replace(/\$(\d)/g, (_, i) => m[Number(i)] ?? '');
+      res.writeHead(r.status, { location: to }).end();
+      console.log(r.status, url.pathname, '->', to);
+      return;
+    }
     if (r.headers) Object.assign(headers, r.headers);
     if (r.dest) path = r.dest.replace(/\$(\d)/g, (_, i) => m[Number(i)] ?? '');
     // after the filesystem, a matching route ends the routing: its file, or a miss

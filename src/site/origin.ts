@@ -19,5 +19,12 @@ const fromEnv = typeof process !== 'undefined' ? (process.env?.SITE_ORIGIN ?? ''
 /** the site's origin, no trailing slash: https://iabied-musical.vercel.app */
 export const SITE_ORIGIN: string = (fromBuild || fromEnv || SITE_ORIGIN_DEFAULT).trim().replace(/\/+$/, '');
 
+/**
+ * Addresses the site answered at before. Once SITE_ORIGIN moves off one of them, the deploy sends every path there
+ * to the same path on SITE_ORIGIN with a permanent (308) redirect, so old links and shares keep working
+ * (scripts/share-pages.ts writes the rule into the Vercel routes; it does nothing while SITE_ORIGIN is one of these).
+ */
+export const FORMER_ORIGINS = ['https://iabied-musical.vercel.app'];
+
 /** an absolute address on the site: siteUrl('/song/ice-cream') */
 export const siteUrl = (path = '/') => SITE_ORIGIN + (path.startsWith('/') ? path : `/${path}`);

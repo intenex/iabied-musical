@@ -125,6 +125,19 @@ Do this once before any render or deploy. The live state and the next command ar
    - `curl -s -o /dev/null -w '%{http_code}' https://iabied-films.pages.dev/book-00/r4/landscape/master.m3u8` prints 200.
    - Render one short film to a scratch revision before resuming the queue.
 
+## Moving to everyonewilldie.com
+
+The site writes its own address in one place: `SITE_ORIGIN_DEFAULT` in [src/site/origin.ts](../src/site/origin.ts). The canonical links, og:url, the share heads, sitemap.xml, robots.txt and What Now's share links all read it. On-screen addresses (the trailer's end card) already say EVERYONEWILLDIE.COM. Keep the default on `https://iabied-musical.vercel.app` until the new domain serves the site, or shared links break.
+
+When the user says the domain is ready:
+
+1. **The user, in Vercel** (project → Settings → Domains): add `everyonewilldie.com` and `www.everyonewilldie.com`, put the DNS records Vercel shows at the registrar, and wait for "Valid Configuration" on both. Set `www` to redirect to the apex. Agents never change domain or DNS settings.
+2. **Check that it serves:** `curl -sI https://everyonewilldie.com/song/ice-cream` answers 200.
+3. **Move the origin:** set `SITE_ORIGIN_DEFAULT = 'https://everyonewilldie.com'`, commit, then build and deploy as usual (`bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes`). The build writes the new address everywhere, and sends every path on `iabied-musical.vercel.app` to the same path on the new domain with a permanent 308 redirect (`FORMER_ORIGINS` in origin.ts; scripts/share-pages.ts writes the rule into the Vercel routes). Per-deploy preview URLs are untouched.
+   - Before deploying: `npx tsx scripts/preview-vercel.ts --port 5322`, then `curl -sI -H 'Host: iabied-musical.vercel.app' http://127.0.0.1:5322/song/ice-cream` shows the 308 to the new domain, and `curl -s http://127.0.0.1:5322/robots.txt` names the new sitemap.
+4. **After the deploy:** `curl -sI https://iabied-musical.vercel.app/song/ice-cream` shows the 308; a song link pasted into a chat shows its card. Optionally, the user adds the domain to Google Search Console and submits `/sitemap.xml`.
+5. **Internal tools that name the old address:** `tools/mvqa/release*.sh` read the live bundle from it with `curl -s` (no `-L`), so after the move they'd read the redirect, not the site: point them at the new domain. `tools/songbook/template.html` and the EDIT.md notes only mention it.
+
 ## The user's rules (all sessions, all agents)
 
 These come from the user's global instructions and their direct requests. Treat them like CLAUDE.md.

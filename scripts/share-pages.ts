@@ -25,7 +25,7 @@ import { SONGS, type Song } from '../src/content/catalog.ts';
 import { songSeconds } from '../src/site/home/programme.ts';
 import { PAGES, pageTitle, SHARE, SITE, songShare } from '../src/site/copy/site.ts';
 import type { SongNote } from '../src/site/copy/songs/types.ts';
-import { SITE_ORIGIN as ORIGIN } from '../src/site/origin.ts';
+import { FORMER_ORIGINS, SITE_ORIGIN as ORIGIN } from '../src/site/origin.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const out = resolve(process.argv[2] ?? '.vercel/output');
@@ -158,7 +158,9 @@ for (const song of SONGS) {
 }
 
 // the homepage keeps the template's own words and card (index.html), and gains the site's structured data
-writeFileSync(join(staticDir, 'index.html'), index.replace(BLOCK, (b) => b.replace('<!-- /share -->', `${jsonLd([website, musical])}\n<!-- /share -->`)));
+// (a JSON-LD already there from an earlier run is replaced, so running this twice on one output is harmless)
+const LD = /<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g;
+writeFileSync(join(staticDir, 'index.html'), index.replace(BLOCK, (b) => b.replace(LD, '').replace('<!-- /share -->', `${jsonLd([website, musical])}\n<!-- /share -->`)));
 
 // what search engines may read, and every page they should list (canonical addresses only: a page's parts, such as
 // /argument/unplug or /show/<scene>, share their page's address)
@@ -197,8 +199,17 @@ const configPath = join(out, 'config.json');
 const config = JSON.parse(readFileSync(configPath, 'utf8')) as { routes: Record<string, unknown>[] };
 const at = config.routes.findIndex((r) => r.handle === 'filesystem');
 if (at < 0) throw new Error('config.json has no { handle: filesystem } route');
-const mine = (r: Record<string, unknown>) => routes.some((x) => x.src === r.src) || r.handle === 'error' || missing.some((x) => x.src && x.src === r.src);
-config.routes = [...config.routes.slice(0, at + 1), ...routes, ...config.routes.slice(at + 1).filter((r) => !mine(r)), ...missing];
+// the site's former addresses (src/site/origin.ts FORMER_ORIGINS), once it has moved: every path, before anything
+// else, to the same path on the new origin (a permanent redirect, so search engines move their listings too)
+const host = new URL(ORIGIN).host;
+const moved = FORMER_ORIGINS.map((o) => new URL(o).host).filter((h) => h !== host)
+  .map((h) => ({ src: '^/(.*)$', has: [{ type: 'host', value: h }], status: 308, headers: { Location: `${ORIGIN}/$1` } }));
+const mine = (r: Record<string, unknown>) =>
+  routes.some((x) => x.src === r.src) || r.handle === 'error' || missing.some((x) => x.src && x.src === r.src) || Array.isArray(r.has);
+const before = config.routes.slice(0, at + 1).filter((r) => !mine(r));
+const after = config.routes.slice(at + 1).filter((r) => !mine(r));
+config.routes = [...moved, ...before, ...routes, ...after, ...missing];
+if (moved.length) console.log(`redirects to ${ORIGIN}: ${moved.map((m) => m.has[0].value).join(', ')}`);
 writeFileSync(configPath, JSON.stringify(config, null, 1) + '\n');
 
 console.log(`share heads: ${Object.keys(MAIN).length} pages and ${ids.length} songs (${videos} with a VideoObject), sitemap of ${listed.length} pages, at ${ORIGIN}`);
