@@ -170,7 +170,8 @@ for i in range(N):
             bw = cw * W / (tw * A.zoom)
             bh = max(bw * ch / cw, fh * H * 0.42)
             bw = bh * cw / ch
-            cx, cy = u * W, v * H
+            # (qa.ts's mouth point sits a little over the lips' line: the crop's centre a touch lower)
+            cx, cy = u * W, v * H + 0.05 * fh * H
             box = (int(cx - bw / 2), int(cy - bh / 2), int(cx + bw / 2), int(cy + bh / 2))
             m = fr.crop(box).resize((cw, ch), Image.LANCZOS)
             label(m, f'{labs[k]} mouth x{cw / bw / (tw / W):.1f}')

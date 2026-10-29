@@ -37,7 +37,7 @@ import type { MouthShape } from './materials.ts';
  * lip-sync changes off, for a before/after from one build; `lipsr1` turns every one of them off (main's lip-sync as it was).
  * The names: cornerside (L3, lipsync.ts CORNER_SIDE), accents (L1, ACCENTS), pauseopen (L2, PAUSE_OPEN), tonguelips (L4,
  * TONGUE_LIPS), upperteeth (L6, UPPER_TEETH below), anticipate (L9, ANTICIPATE), softramps (L10, SOFT_RAMPS), talksmile (L8,
- * face.ts TALK_SMILE)
+ * face.ts TALK_SMILE), studio (L0, lipsync.ts STUDIO: the lead and the retuned L1/L3/L9/L10)
  */
 const LIPS_OFF = new Set(
   ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),

@@ -33,6 +33,26 @@ import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
 // LEAD.th: the code review r12's item 3 ends it with LEAD.lips, 0.04 s sooner, but TONGUE_OUT_JAW already draws it back
 // into the vowel, and the sooner end let an F's tucked lip under it back for a frame, "give them" 03~look-inside 11.07))
 const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065, th: 0.01 };
+/**
+ * STUDIO (L0, pixar-lips r1; docs/research/lipsync-pro.md §3 L0, its table): constants set from the medians of 15 dialogue
+ * close-ups of studio trailers measured frame by frame against their sound (tools/toyface/refmouth.py). The whole lip-sync
+ * plays `lead` s earlier (lipsyncAt): the studios' mouths reach a stressed vowel's opening 1.9 frames (24 fps) before its
+ * loudest moment and shut an M/B/P 2.3 frames before its closure, a real face's (live action) on it; ours peaked on it
+ * (tools/toyface/mouthpeak.mts: the open hold's middle 7 ms after the voice's peak) and shut 1.2 frames ahead. One frame at
+ * 30 fps: every key moves together, so no shape meets another differently, and the picture stays inside the ~125 ms a
+ * viewer accepts it early. And ACCENTS (L1) back half way (the studios' unstressed syllables and small words open about
+ * half a stressed one, ours were 0.41-0.46 of it), CORNERS' neutral and warm phrases nearer even (the studios' talking
+ * mouths are lopsided only in a wry attitude, and never switch side), ANTICIPATE's rise 0.12 (the first move after a
+ * silence where it was with the lead) and SOFT_RAMPS 0.10/0.11 (the studios' vowels open and close over 2 frames, 83 ms).
+ * `&toyoff=studio` plays the values before
+ */
+const STUDIO = { on: lipsOn('studio'), lead: 0.033 };
+{
+  // (look-dev: `&toystudiolead=s` (node: TOY_STUDIOLEAD) sets the lead; 0 for the probes that read lipsyncAt against the keys'
+  // own times, lipKeysOf, which the lead doesn't move: tools/toyface/vowelvis.mts, shut.mts)
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toystudiolead') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_STUDIOLEAD;
+  if (q && Number.isFinite(parseFloat(q))) STUDIO.lead = parseFloat(q);
+}
 /** a TH's tongue comes out over this (s) to its key, with the sound, not LIPS.rise ahead of it */
 const TH_RISE = 0.06;
 /** a TH's tongue (tongueOut) draws back by `by` as the jaw opens from `from` to `to` (jawOpen): a th is the tip between nearly
@@ -292,7 +312,9 @@ const RHOTIC = { post: 0.4 };
 // the smaller jaws: at 0.12-0.4 the unstressed syllables' new 0.25-0.3 sat in the middle of it, and the tongue swung with each
 // of them: tongueUp jumps of 0.3+ in a frame with the jaw over 0.15 went 687 -> 1024 over the show; at 0.09-0.32, 492, and an
 // L word's tongue still rises (its peak 0.67 -> 0.62 on average: "light", "all", "tell", "little", tools/toyface/lipsprobe.mts))
-const ACCENTS = { on: lipsOn('accents'), reduced: 0.36, jaw: 0.26, ee: 0.22, func: 0.75, uh: new Set(['A', 'E', 'I', 'AW']), iy: new Set(['he', 'she', 'we', 'me', 'be']), round: { reduced: 0.5, func: 0.8 }, tongue: { from: 0.09, to: 0.32 } };
+// (STUDIO: reduced 0.41, jaw 0.295, ee 0.25, func 0.78, half way back: the studios' small words and unstressed syllables open
+// about half a stressed vowel (L0: 0.3 against 0.6 of wide open, pooled; 0.70 the median shot), ours were 0.41-0.46 of it)
+const ACCENTS = { on: lipsOn('accents'), reduced: STUDIO.on ? 0.41 : 0.36, jaw: STUDIO.on ? 0.295 : 0.26, ee: STUDIO.on ? 0.25 : 0.22, func: STUDIO.on ? 0.78 : 0.75, uh: new Set(['A', 'E', 'I', 'AW']), iy: new Set(['he', 'she', 'we', 'me', 'be']), round: { reduced: 0.5, func: 0.8 }, tongue: { from: 0.09, to: 0.32 } };
 {
   // (look-dev: `&toyaccents=reduced,jaw,ee,func` (node: TOY_ACCENTS), each field where it parses)
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyaccents') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_ACCENTS;
@@ -500,11 +522,12 @@ const CORNERS = {
   gap: 0.25, maxLen: 1.4, stress: 1.2, ease: [0.18, 0.3] as [number, number], acc: [0.07, 0.22] as [number, number],
   phrase: {
     wry: { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
-    warm: { lead: { lipCornerPull: 0.42 }, other: { lipCornerPull: 0.18 }, mouthSide: 0 },
+    // (STUDIO: warm and neutral nearer even; the studios' talking mouths are lopsided in a wry attitude only, L0)
+    warm: STUDIO.on ? { lead: { lipCornerPull: 0.36 }, other: { lipCornerPull: 0.28 }, mouthSide: 0 } : { lead: { lipCornerPull: 0.42 }, other: { lipCornerPull: 0.18 }, mouthSide: 0 },
     hurt: { lead: { lipCornerDepress: 0.5 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0, chinRaise: 0.12 },
     // (no one-sided stretch: it pulled the far corner out onto the far cheek in three-quarter, a smear, critic r15 at 16 30.17)
     angry: { lead: { lipCornerDepress: 0.4 }, other: { lipCornerDepress: 0.15 }, mouthSide: 0, chinRaise: 0.15 },
-    neutral: { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
+    neutral: STUDIO.on ? { lead: { lipCornerPull: 0.16 }, other: { lipCornerPull: 0.08 }, mouthSide: 0.02 } : { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
   } as Record<string, { lead: Record<string, number>; other: Record<string, number>; mouthSide: number; chinRaise?: number }>,
   accent: {
     wry: { lipCornerPull: 0.35 },
@@ -576,7 +599,8 @@ const TONGUE_LIPS = { on: lipsOn('tonguelips') };
  * frames at the median). The jaw is the jaw keys' as before: shut, or PAUSE_OPEN's lips-apart, until its own rise. (Longer
  * reads as a grimace, the research.) `&toyoff=anticipate` off
  */
-const ANTICIPATE = { on: lipsOn('anticipate'), silence: 0.25, rise: 0.15 };
+// (STUDIO: rise 0.12, so the first move after the silence stays where it was with STUDIO.lead's frame)
+const ANTICIPATE = { on: lipsOn('anticipate'), silence: 0.25, rise: STUDIO.on ? 0.12 : 0.15 };
 /** the longest any lip key's rise may be (s): lipsyncAt looks this far ahead for keys forming (LIPS.rise's 0.08 before ANTICIPATE) */
 const RISE_REACH = 0.25;
 /**
@@ -586,7 +610,8 @@ const RISE_REACH = 0.25;
  * and ROUND's timing keep theirs, as does any key whose rise or release a rule has set (TH_RISE, BETWEEN, VOWEL_ROOM,
  * AFTER_CLOSE). (Longer smears a short vowel, the research.) `&toyoff=softramps` off
  */
-const SOFT_RAMPS = { on: lipsOn('softramps'), rise: 0.11, fall: 0.12, shapes: new Set(['R', 'S', 'TH']) };
+// (STUDIO: 0.10/0.11, nearer the studios' 2 frames (83 ms) a vowel takes to open and to close; 0.11/0.12 sat at their upper quartile)
+const SOFT_RAMPS = { on: lipsOn('softramps'), rise: STUDIO.on ? 0.1 : 0.11, fall: STUDIO.on ? 0.11 : 0.12, shapes: new Set(['R', 'S', 'TH']) };
 /** does a key take SOFT_RAMPS' ramps */
 const softKey = (k: { vowel?: boolean; shape: string }) => SOFT_RAMPS.on && (!!k.vowel || SOFT_RAMPS.shapes.has(k.shape));
 const moodOf = (tag: string) => {
@@ -1779,6 +1804,8 @@ function firstFrom<T extends { t0: number }>(keys: T[], t: number, span: number)
  * (a pressed mouth between words). Zero in silence.
  */
 export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false): { ch: ChannelPose; jaw: number; on: number; pull: [number, number] } {
+  // (STUDIO.lead: the whole lip-sync a frame earlier; the inner look back, TONGUE_JAW.lag, is already from the moved time)
+  if (STUDIO.on && !inner) t += STUDIO.lead;
   const tr = trackOf(scene, id);
   // the jaw: the highest syllable over t, each rising from its onset to its vowel, held, falling to its end (settling
   // longer where a pause follows)
