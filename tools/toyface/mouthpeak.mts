@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 const R = process.argv[2].replace(/\/$/, '');
 const filmsA = process.argv.slice(3);
-const { lipKeysOf, syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
+const { lipKeysOf, syllableSpans, voiceWordSpans, syllabicOf } = await import(R + '/src/cinema/look/toy/lipsync.ts');
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const isL = (c: string) => /[a-z']/.test(c);
 const offs: number[] = [];
@@ -56,6 +56,10 @@ for (const film of films) {
       db[f] = 20 * Math.log10(Math.sqrt(s / W) + 1e-9);
     }
     const text: string = c.text;
+    // (pixar-lips r2: a word WORD_SPAN moved to the voice's time is looked for there, the clip at the line's true placement:
+    // its second word's first letter keeps the aligner's time, tools/toyface/voicemap.mts)
+    const vs = voiceWordSpans(l), toks = [...text.matchAll(/\S+/g)];
+    const off = toks.length >= 2 && toClip.get(toks[1].index!) !== undefined ? c.t0[toks[1].index!] - a.character_start_times_seconds[toClip.get(toks[1].index!)!] : NaN;
     let k = 0;
     while (k < text.length) {
       while (k < text.length && !isL(text[k].toLowerCase())) k++;
@@ -64,23 +68,28 @@ for (const film of films) {
       if (k <= s0) continue;
       const sp = syllableSpans(text.slice(s0, k));
       if (!sp || sp.length !== 1) continue;
+      // (pixar-lips r2: not a word with a syllabic consonant, one syllable by its spelling and two by the voice, "people", "isn't")
+      if (syllabicOf(text.slice(s0, k)) !== null) continue;
       const i0 = toClip.get(s0), i1 = toClip.get(k - 1);
       if (i0 === undefined || i1 === undefined) continue;
-      const ta = a.character_start_times_seconds[i0], tb = a.character_end_times_seconds[i1];
+      let ta = a.character_start_times_seconds[i0], tb = a.character_end_times_seconds[i1];
+      const ti = toks.findIndex((m: RegExpMatchArray) => s0 >= m.index! && s0 < m.index! + m[0].length);
+      const moved = ti >= 0 && Number.isFinite(off) && (vs[ti][0] !== l.words[ti].t0 || vs[ti][1] !== l.words[ti].t1);
+      if (moved) (ta = vs[ti][0] - off), (tb = vs[ti][1] - off);
       const f0 = Math.max(0, Math.ceil((ta - 0.01) / 0.005)), f1 = Math.min(nF - 1, Math.floor((tb - 0.01) / 0.005));
       if (f1 - f0 < 4) continue;
       let fm = f0;
       for (let f = f0; f <= f1; f++) if (db[f] > db[fm]) fm = f;
       if (db[fm] < -40) continue;
       const tp = fm * 0.005 + 0.01;
-      const sa = c.t0[s0], sb = c.t1[k - 1];
-      const peak = tb > ta ? sa + ((tp - ta) * (sb - sa)) / (tb - ta) : sa;
+      const sa = moved ? vs[ti][0] : c.t0[s0], sb = moved ? vs[ti][1] : c.t1[k - 1];
+      const peak = moved ? tp + off : tb > ta ? sa + ((tp - ta) * (sb - sa)) / (tb - ta) : sa;
       // this word's vowel as the mouth plays it: the jaw key (lipKeysOf) whose vowel starts inside the word's (led) span, the
       // middle of its open hold (tn..te) with the jaw's lead (LEAD.jaw 0.04) given back
       // (the key nearest the word's middle among those within 0.12 s of it: the aligner's span, so a word the fit moved is
       // still found and the pick doesn't lean toward the peak)
       const mid = (sa + sb) / 2, at = (j: { tn: number; te: number }) => (j.tn + j.te) / 2 + 0.04;
-      const jk = keysOf(l.speaker).jaw.filter((j: { tn: number; te: number }) => at(j) >= sa - 0.12 && at(j) <= sb + 0.12).sort((p: { tn: number; te: number }, q: { tn: number; te: number }) => Math.abs(at(p) - mid) - Math.abs(at(q) - mid));
+      const jk = keysOf(l.speaker).jaw.filter((j: { tn: number; te: number; syl?: boolean }) => !j.syl && at(j) >= sa - 0.12 && at(j) <= sb + 0.12).sort((p: { tn: number; te: number }, q: { tn: number; te: number }) => Math.abs(at(p) - mid) - Math.abs(at(q) - mid));
       if (!jk.length) continue;
       offs.push(at(jk[0]) - peak);
     }

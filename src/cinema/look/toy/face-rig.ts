@@ -40,7 +40,9 @@ import type { MouthShape } from './materials.ts';
  * face.ts TALK_SMILE), studio (L0, lipsync.ts STUDIO: the lead and the retuned L1/L3/L9/L10), phones (L12, PHONES: the dictionary's
  * sounds and stress), phonetime (L7, PHONETIME: the consonants at the CTC letters' times),
  * peel (L11, lipsync.ts PEEL: a closure's lips part from the middle), stresstime (acting.ts STRESS_TIME: a word's accent on its
- * stressed syllable)
+ * stressed syllable). Round 2 (pixar-lips r2; `lipsr2` all of them, and `lipsr1` with them): syllabic (lipsync.ts SYLLABIC: a
+ * syllabic l, n or 'd's own beat), letters (LETTERS: "a.m." said by its letters), numbers (NUMBERS: digits said as words),
+ * wordspan (WORD_SPAN: a word the aligner misplaced, at the voice's time), spell2 (SPELL2: n + soft g, ss + u, two heteronyms)
  */
 const LIPS_OFF = new Set(
   ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),

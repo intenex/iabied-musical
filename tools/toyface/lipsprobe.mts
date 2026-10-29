@@ -17,7 +17,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 const R = process.argv[2].replace(/\/$/, '');
 const filmsA = process.argv.slice(3);
-const { lipsyncAt, lipKeysOf } = await import(R + '/src/cinema/look/toy/lipsync.ts');
+const { lipsyncAt, lipKeysOf, voiceWordSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const FPS = 30;
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
@@ -26,8 +26,8 @@ const f2 = (x: number) => x.toFixed(2);
 type Ch = Record<string, number>;
 const at = (scene: any, id: string, t: number) => lipsyncAt(scene, id, t) as { ch: Ch; jaw: number; on: number };
 
-const cls: Record<string, number[]> = { func: [], weak: [], strong: [] };
-const played: Record<string, number[]> = { func: [], weak: [], strong: [] };
+const cls: Record<string, number[]> = { func: [], weak: [], strong: [], syl: [] };
+const played: Record<string, number[]> = { func: [], weak: [], strong: [], syl: [] };
 const ratios: number[] = [];
 let speechSecs = 0, nLip = 0;
 const byShape: Record<string, number> = {};
@@ -59,6 +59,14 @@ for (const film of films) {
       const w = words.find((x: any) => tv >= x.t0 - 0.25 && tv <= x.t1 + 0.02);
       if (!w) continue;
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
+      // (lips-r2 SYLLABIC: a syllabic consonant's beat is its own class, out of the line's ratio: the round-1 measures stand)
+      if (k.syl) {
+        cls.syl.push(k.J);
+        let pk = 0;
+        for (let t = k.tn - 0.02; t <= k.te + 0.03; t += 1 / 120) pk = Math.max(pk, at(scene, id, t).ch.jawOpen ?? 0);
+        played.syl.push(pk);
+        continue;
+      }
       const c = FUNC.has(bare) ? 'func' : weakOf.get(k) ? 'weak' : 'strong';
       cls[c].push(k.J);
       let pk = 0;
@@ -128,8 +136,10 @@ for (const film of films) {
           if (dir === 0 && v - ext >= h) { dir = 1; ext = v; }
         }
       }
+      // (pixar-lips r2: the words as the voice says them, WORD_SPAN's moves)
+      const vs = l.chars ? voiceWordSpans(l) : l.words.map((w: any) => [w.t0, w.t1]);
       for (let i = 0; i + 1 < l.words.length; i++) {
-        const a = l.words[i].t1, b = l.words[i + 1].t0, g = b - a;
+        const a = vs[i][1], b = vs[i + 1][0], g = b - a;
         if (g < 0.2) continue;
         const s = g < 0.6 ? gap.short : gap.long;
         s.n++;

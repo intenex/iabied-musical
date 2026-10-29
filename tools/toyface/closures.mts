@@ -6,7 +6,7 @@
 // the films' frame grid)
 const R = process.argv[2];
 const fs = await import('node:fs');
-const { lipsyncAt } = await import(R + '/src/cinema/look/toy/lipsync.ts');
+const { lipsyncAt, voiceWordSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
 const files = fs.readdirSync(R + '/public/show/timing').filter((f: string) => /^book-\d/.test(f));
 let n = 0, bad = 0, one = 0; const ex: string[] = [];
 for (const f of files) {
@@ -14,6 +14,9 @@ for (const f of files) {
   const scene = { timing } as any;
   for (const l of timing.lines) {
     const c = l.chars; if (!c) continue;
+    // (pixar-lips r2: a word WORD_SPAN moved to the voice's time is looked for there, its letter at the same share of the word)
+    const vs = voiceWordSpans(l), toks = [...c.text.matchAll(/\S+/g)];
+    const tokOf = (k: number) => toks.findIndex((m: RegExpMatchArray) => k >= m.index! && k < m.index! + m[0].length);
     for (let k = 0; k < c.text.length; k++) {
       const ch = c.text[k].toLowerCase();
       if (!'mbp'.includes(ch)) continue;
@@ -24,7 +27,9 @@ for (const f of files) {
       if (ch === 'p' && c.text[k + 1]?.toLowerCase() === 'p') continue;
       n++;
       let shut = 0;
-      for (let t = c.t0[k] - 0.3; t <= c.t1[k] + 0.25; t += 1 / 30) {
+      const ti = tokOf(k), w = l.words[ti];
+      const mv = (x: number) => (w && (vs[ti][0] !== w.t0 || vs[ti][1] !== w.t1) && w.t1 > w.t0 ? vs[ti][0] + ((x - w.t0) * (vs[ti][1] - vs[ti][0])) / (w.t1 - w.t0) : x);
+      for (let t = mv(c.t0[k]) - 0.3; t <= mv(c.t1[k]) + 0.25; t += 1 / 30) {
         const r = lipsyncAt(scene, l.speaker, t).ch as Record<string, number>;
         if ((r.mouthClose ?? 0) >= 0.95) shut++;
       }

@@ -62,6 +62,14 @@ ROWS = [
     ('mouthpeak: within 1 frame', 'mouthpeak', r'within 1 frame of the median ([\d.]+)'),
     ('envcorr: mean r', 'envcorr', r'\): ([\d.]+); lines whose'),
     ('envcorr: lag (ms)', 'envcorr', r'best common lag \((-?\d+) ms', 1, int),
+    # (pixar-lips r2: the voice at each line's true placement; the wrong-mouth spans; the syllabic consonants' beats)
+    ('envcorr (offset map): mean r', 'envcorr-o', r'\): ([\d.]+); lines whose'),
+    ('envcorr (offset map): lag (ms)', 'envcorr-o', r'best common lag \((-?\d+) ms', 1, int),
+    ('sweep: SHUT spans', 'lipssweep', r'SHUT \(the voice [\d.]+\+ s, the mouth shut\): (\d+) spans', 1, int),
+    ('sweep: SHUT seconds', 'lipssweep', r'SHUT \(the voice [\d.]+\+ s, the mouth shut\): \d+ spans, ([\d.]+) s'),
+    ('sweep: OPEN spans', 'lipssweep', r'OPEN \(the mouth open [\d.]+\+ s in silence\): (\d+) spans', 1, int),
+    ('sweep: OPEN seconds', 'lipssweep', r'OPEN \(the mouth open [\d.]+\+ s in silence\): \d+ spans, ([\d.]+) s'),
+    ('accents: syllabic beats J p50', 'lipsprobe', r'^  syl +n=\s*\d+ p25/p50/p75/p90 [\d.]+/([\d.]+)'),
 ]
 dirs = sys.argv[1:]
 w = max(len(r[0]) for r in ROWS) + 2

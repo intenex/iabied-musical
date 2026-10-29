@@ -11,7 +11,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 const R = (process.argv[2] ?? process.cwd()).replace(/\/$/, '');
 const TOP = Number(process.argv[3] ?? 40);
-const { syllablesOf, lipKeysOf } = await import(R + '/src/cinema/look/toy/lipsync.ts');
+const { syllablesOf, lipKeysOf, speechWords } = await import(R + '/src/cinema/look/toy/lipsync.ts');
 const { CMU_LEXICON } = await import(R + '/src/show/cmu-lexicon.ts');
 const films = readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const VOW = /^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)([012])$/;
@@ -58,13 +58,10 @@ for (const film of films) {
     for (const l of timing.lines) {
       if (l.speaker !== id) continue;
       if (l.chars && l.chars.text.length) {
-        const t: string = l.chars.text;
-        let k = 0;
-        while (k < t.length) {
-          while (k < t.length && !/[a-z']/.test(t[k].toLowerCase())) k++;
-          const a = k;
-          while (k < t.length && (/[a-z']/.test(t[k].toLowerCase()) || /[A-Z]/.test(t[k]))) k++;
-          if (k > a) texts.push(t.slice(a, k));
+        // (as buildTrack cuts them, lipsync.ts speechWords: pixar-lips r2's numbers are their words, "a.m." one word by its letters)
+        for (const w of speechWords(l.chars.text)) {
+          if (w.say) texts.push(...w.say);
+          else texts.push(w.letters ? w.text.replace(/[^A-Za-z]/g, '').toUpperCase() : w.text);
         }
       } else for (const w of l.words) texts.push(w.text.replace(/[^A-Za-z']/g, ''));
     }
