@@ -17,11 +17,25 @@ const REV = (import.meta.env.VITE_CLEAN_FILMS_REV as string | undefined) ?? 'r1'
  */
 const CLEAN_SITE = 'https://iabied-clean.pages.dev';
 const CLEAN_LIVE: Record<string, string> = {
-  'easy-call': 'r1',
-  'grown-not-crafted': 'r1',
-  'i-dont-want-to-be-alarmist': 'r1',
+  'easy-call': 'r3',
+  'grown-not-crafted': 'r2',
+  'i-dont-want-to-be-alarmist': 'r3',
   'ladder-in-the-dark': 'r1',
-  'shut-it-down': 'r1',
+  'shut-it-down': 'r3',
+  'go-hard': 'r1',
+  'ice-cream': 'r2',
+  'correct-nest': 'r1',
+  'hopes-and-copes': 'r1',
+  'point-a-stick': 'r1',
+  'could-a-superintelligence-do-that': 'r1',
+  'sixteen-hours': 'r1',
+  'sable-mini': 'r1',
+  'the-world-doesnt-end-when-you-die': 'r1',
+  'first-try': 'r1',
+  'prompt-critical': 'r1',
+  'lead-into-gold': 'r1',
+  'where-theres-life': 'r1',
+  'and-yet': 'r1',
 };
 
 export function cleanFilm(song: Pick<Song, 'id' | 'film'>): Film | null {
