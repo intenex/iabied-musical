@@ -12,7 +12,7 @@ import { BONES, DIMS, FACE, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
 import { REACH, SWING, PULL, SIT, GESTURE } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
-import { actingOf, type Phrase } from './acting.ts';
+import { ACTING_TIMES, actingOf, type Phrase } from './acting.ts';
 import { AIM_POINT, aimPointArm, phraseArm, templeShare, type PointLive } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
 import { FINGER_WAVE, fingerJoints, handCapsules } from './hands.ts';
@@ -990,6 +990,21 @@ const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06, edgeEase: 0.04 };
  * places them apart); otherwise the hand away from the one they talk to follows (perform.ts trailHand)
  */
 const HAND_LAG = { delay: 0.08 };
+/**
+ * REST_YIELD (anim-r1; `&toyoff=restyield`): seated, while one hand plays a phrase on its own, the other, resting on its side
+ * and turned palm up (REST_POSE.sideUpturn), gives back `k` of that turn by the phrase's weight, its fingers curling with it:
+ * two open palms side by side read as one mirrored pose (critic r17: "the hands go symmetric on 'Yeah, bug'", 19 at 60.98
+ * and 61.40: Felix's open hand out to Ada beside the other open on the table)
+ */
+const REST_YIELD = { k: 0.5 };
+/** a phrase's weight on its hands at t: gestures.ts phraseArm's envelope, up into the first stroke's prep and down from the last hold */
+function phraseEnvelope(ph: Phrase, t: number) {
+  if (t <= ph.t0 || t >= ph.t1) return 0;
+  const first = ph.strokes[0], last = ph.strokes[ph.strokes.length - 1];
+  const up = minJerk((t - ph.t0) / Math.max(0.05, first.tS - ACTING_TIMES.STRIKE - ph.t0));
+  const down = 1 - minJerk((t - last.tH) / Math.max(0.05, ph.t1 - last.tH));
+  return Math.min(up, down);
+}
 /**
  * SEAT_LIFE: a seated body's own motion on top of its rest, closed-form in t with a per-actor phase: the spine leans to the
  * side `sway` rad (two waves), back from the rest by up to `lean`, turns `twist`, the shoulders go unlevel by `shrug` (the left up as the
@@ -3690,7 +3705,8 @@ export class Performer {
         const dirS = fw.clone().multiplyScalar(Math.cos(P.inSide)).addScaledVector(lft, -Math.sin(P.inSide) * sgS).normalize();
         const curl = actingOf(this.scene).listenCurl(plan.id, t);
         // (turned palm up, REST_POSE.sideUpturn: the back of the hand toward the table, its side's outer edge first; lowered, the table's clearing sets it on the top)
-        const up = REST_POSE.sideUpturn[c.id] ?? 0;
+        // (REST_YIELD: less of it while the other hand plays a phrase of its own)
+        const up = (REST_POSE.sideUpturn[c.id] ?? 0) * (animOn('restyield') ? 1 - REST_YIELD.k * this.otherPhraseW(plan, t, sideH) : 1);
         const yOn = lft.clone().multiplyScalar(sgS).addScaledVector(UP, 0.3);
         const yUp = UP.clone().multiplyScalar(-1).addScaledVector(lft, sgS * 0.35);
         const fSide = curl > 0 ? mixFingers(REST_POSE.sideFingers, LISTEN_CURL_FINGERS, curl) : REST_POSE.sideFingers;
@@ -4210,6 +4226,15 @@ export class Performer {
    * with the actor walking, sitting down or standing up, or working a door or the switch, the phrase is dropped
    */
   private phraseHands = new Map<Phrase, ('L' | 'R')[] | null>();
+  /** REST_YIELD: the weight of a one-handed phrase on the hand other than `s` at t (0 with none) */
+  private otherPhraseW(plan: ActorPlan, t: number, s: 'L' | 'R') {
+    let w = 0;
+    for (const ph of actingOf(this.scene).phraseAt(plan.id, t)) {
+      const hands = this.handsForPhrase(plan, ph);
+      if (hands && hands.length === 1 && hands[0] !== s) w = Math.max(w, phraseEnvelope(ph, t));
+    }
+    return w;
+  }
   /** HAND_LAG: which hand of a two-handed phrase trails: a count's hand of the rest (the left holds the five, gestures.ts
    *  count2), else the hand away from the one they talk to */
   private trailHand(plan: ActorPlan, ph: Phrase): 'L' | 'R' {

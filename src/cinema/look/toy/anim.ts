@@ -11,6 +11,7 @@
  *   weight     the walk vaults up over the passing pose as well as dipping after contact (perform.ts WALK_RISE)
  *   fingerwave a hand's fingers move one after another through a gesture, not as one block (hands.ts FINGER_WAVE)
  *   handlag    a two-handed gesture's second hand plays it a little behind the first (perform.ts HAND_LAG)
+ *   restyield  the resting hand turned palm up gives some of it back while the other gestures (perform.ts REST_YIELD)
  */
 const ANIM_OFF = new Set(
   ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),
