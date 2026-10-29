@@ -1,0 +1,37 @@
+{
+ "id": "el-ember-toohot",
+ "film": "elemental",
+ "who": "Ember",
+ "f0": 2763,
+ "f1": 2785,
+ "box": [
+  [
+   2763,
+   1020,
+   680,
+   260,
+   156
+  ],
+  [
+   2785,
+   1020,
+   680,
+   260,
+   156
+  ]
+ ],
+ "words": [
+  186,
+  189
+ ],
+ "open": "114411 123333 223333 44311",
+ "corner": [
+  [
+   2763,
+   "0"
+  ]
+ ],
+ "notes": "\"(Dad,) those are too hot.\" Ember, close three-quarter; a fire mouth: the interior reads darker red against the bright face, the upper teeth a bright band. Labels follow the auto dark gap (checked on the sheet): opens wide on \"those\" (a frame before the OW), teeth on its Z, open on \"are\", smaller and rounder on \"too\", widest on \"hot\" a frame before its loudest moment, teeth together on the T.",
+ "teeth": "UUUUUU UUUUUU UUUUUU UUUUU",
+ "audio": "clean"
+}

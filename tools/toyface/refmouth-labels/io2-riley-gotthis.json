@@ -1,0 +1,36 @@
+{
+ "id": "io2-riley-gotthis",
+ "film": "insideout2",
+ "who": "Riley",
+ "f0": 1792,
+ "f1": 1821,
+ "box": [
+  [
+   1792,
+   925,
+   600,
+   240,
+   132
+  ],
+  [
+   1821,
+   925,
+   600,
+   240,
+   132
+  ]
+ ],
+ "words": [
+  172,
+  175
+ ],
+ "open": "222222 222222 222222 111111 111111",
+ "corner": [
+  [
+   1792,
+   "0"
+  ]
+ ],
+ "notes": "\"I got this. Uh,\" said through a broad grin (braces): upper and lower teeth show throughout, the jaw holds one small opening for the whole of \"I got this\" (no per-syllable flap; the auto dark gap 18-22 px), then the teeth close together in the grin (1810 on) and the \"Uh\" is voiced with the teeth together. Talking through the expression.",
+ "teeth": "BBBBBB BBBBBB BBBBBB BBBBBB BBBBBB"
+}

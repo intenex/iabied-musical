@@ -1,0 +1,35 @@
+{
+ "id": "ts4-woody-bo",
+ "film": "toystory4",
+ "who": "Woody",
+ "f0": 1275,
+ "f1": 1289,
+ "box": [
+  [
+   1275,
+   918,
+   465,
+   200,
+   120
+  ],
+  [
+   1289,
+   918,
+   465,
+   200,
+   120
+  ]
+ ],
+ "words": [
+  120,
+  120
+ ],
+ "open": "000233 322222 222",
+ "corner": [
+  [
+   1275,
+   "0"
+  ]
+ ],
+ "notes": "\"Bo?\" after a silence (Woody calling out, close-up). Lips at rest together, then open on 1278, two frames before the B burst (53.40 s, frame 1280); the widest opening 1279-1281 is the B-to-O release, then a small rounded O held through the vowel. No visible closure beat: the rest pose is the B."
+}

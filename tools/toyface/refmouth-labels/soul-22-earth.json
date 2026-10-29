@@ -1,0 +1,72 @@
+{
+ "id": "soul-22-earth",
+ "film": "soul",
+ "who": "22",
+ "f0": 1832,
+ "f1": 1883,
+ "box": [
+  [
+   1832,
+   1218,
+   390,
+   260,
+   156
+  ],
+  [
+   1858,
+   1218,
+   390,
+   260,
+   156
+  ],
+  [
+   1862,
+   1290,
+   395,
+   260,
+   156
+  ],
+  [
+   1864,
+   1335,
+   400,
+   260,
+   156
+  ],
+  [
+   1870,
+   1340,
+   415,
+   260,
+   156
+  ],
+  [
+   1876,
+   1316,
+   426,
+   260,
+   156
+  ],
+  [
+   1883,
+   1291,
+   410,
+   260,
+   156
+  ]
+ ],
+ "words": [
+  215,
+  220
+ ],
+ "open": "3344321222112223332112221122133322221112211122222222",
+ "corner": [
+  [
+   1832,
+   "R"
+  ]
+ ],
+ "notes": "\"(okay) look, I already know everything about (earth)\" 22, close-up, the head drifting right (box keyed). Upper teeth show in nearly every frame; a lopsided mouth, the screen-right corner up, never switching. F/V bite on \"everything\" exactly on the V (1868-1870, the lower lip under the upper teeth). The B of \"about\" is not closed at all: the mouth stays small-open with teeth through it. The \"okay\" is Whisper at low confidence.",
+ "teeth": "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU",
+ "audio": "clean"
+}

@@ -1,0 +1,79 @@
+{
+ "id": "ht-astrid-about",
+ "film": "httyd2025",
+ "who": "Astrid",
+ "f0": 2529,
+ "f1": 2574,
+ "box": [
+  [
+   2529,
+   545,
+   630,
+   220,
+   132
+  ],
+  [
+   2533,
+   560,
+   633,
+   220,
+   132
+  ],
+  [
+   2537,
+   690,
+   628,
+   220,
+   132
+  ],
+  [
+   2545,
+   766,
+   628,
+   220,
+   132
+  ],
+  [
+   2553,
+   800,
+   650,
+   220,
+   132
+  ],
+  [
+   2558,
+   867,
+   667,
+   220,
+   132
+  ],
+  [
+   2566,
+   833,
+   683,
+   220,
+   132
+  ],
+  [
+   2574,
+   833,
+   687,
+   220,
+   132
+  ]
+ ],
+ "words": [
+  117,
+  123
+ ],
+ "open": "1111111100000000012322122222222222222221111111",
+ "corner": [
+  [
+   2529,
+   "0"
+  ]
+ ],
+ "notes": "Live action. \"What are you gonna do about it?\" Astrid, close-up, the head swinging into frame (box keyed). Lips just apart after \"friend\", shut 2537-2545 in the 0.6 s silence, parting on 2546 a frame before the voice (the W). The B of \"about\" is NOT closed: the lips stay apart with teeth through the 60 ms closure (2560-2562), a lenited B in fast speech. Small, steady opening (2) through the unstressed run.",
+ "teeth": "-------------------BBBBBBBBBBBBBBBBBBBB-------",
+ "audio": "clean"
+}

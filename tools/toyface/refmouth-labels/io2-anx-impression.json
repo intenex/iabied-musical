@@ -1,0 +1,37 @@
+{
+ "id": "io2-anx-impression",
+ "film": "insideout2",
+ "who": "Anxiety",
+ "f0": 844,
+ "f1": 914,
+ "box": [
+  [
+   844,
+   1531,
+   600,
+   440,
+   264
+  ],
+  [
+   914,
+   1531,
+   600,
+   440,
+   264
+  ]
+ ],
+ "words": [
+  74,
+  85
+ ],
+ "open": "3333321111123444333321111222222---------3333333333344444411222002443223",
+ "corner": [
+  [
+   844,
+   "0"
+  ]
+ ],
+ "notes": "\"Oh, I'm sorry. We wanted to make such a good first impression.\" Anxiety, close-up, a huge toothy mouth, frantic head moves (875-883 she hides her face: unlabelled). The M of \"I'm\" is not closed: a teeth-clenched grimace with the lips apart (850-852). Wide on \"sor-\" and \"good\". The M-P of \"impression\" closes 906-907, two frames before the murmur (37.885 s), and opens wide on 909, before the P burst (37.94 s): the whole closure sits ~2 frames ahead of the sound. Unstressed \"a\", \"to\", \"such\" keep the big toothy shape (3): little accent hierarchy in this frantic read.",
+ "teeth": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB---------BBBBBBBBBBBBBBBBB--UUU--UUUUUUU",
+ "audio": "clean"
+}

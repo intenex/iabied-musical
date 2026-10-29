@@ -1,0 +1,46 @@
+{
+ "id": "luca-alberto-problem",
+ "film": "luca",
+ "who": "Alberto",
+ "f0": 2604,
+ "f1": 2624,
+ "box": [
+  [
+   2604,
+   910,
+   540,
+   400,
+   240
+  ],
+  [
+   2624,
+   880,
+   530,
+   400,
+   240
+  ]
+ ],
+ "words": [
+  176,
+  180
+ ],
+ "open": "000012 213343 100133 333",
+ "corner": [
+  [
+   2612,
+   "R"
+  ],
+  [
+   2619,
+   "0"
+  ]
+ ],
+ "notes": "\"problem. You've got a Bruno\" Alberto, low angle close-up, lively head. 2604-2611 (\"problem\") does not match the sound (the mouth is shut through \"PRO\", opens on \"lem\"): a trailer re-cut, skipped. From \"You've got a Bruno\" it reads in sync: wide on \"got\" (2614, a frame or two early), shut 2617-2618 for the B (two frames), slit 2619, round O 2620-2622 for \"Bru\". No V bite on the unstressed \"You've\".",
+ "teeth": "--------UUUU----NNNUU",
+ "skip": [
+  [
+   2604,
+   2611
+  ]
+ ]
+}

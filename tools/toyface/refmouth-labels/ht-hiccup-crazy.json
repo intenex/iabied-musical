@@ -1,0 +1,36 @@
+{
+ "id": "ht-hiccup-crazy",
+ "film": "httyd2025",
+ "who": "Hiccup",
+ "f0": 2685,
+ "f1": 2722,
+ "box": [
+  [
+   2685,
+   1036,
+   609,
+   220,
+   132
+  ],
+  [
+   2722,
+   1036,
+   609,
+   220,
+   132
+  ]
+ ],
+ "words": [
+  132,
+  134
+ ],
+ "open": "--------000000000122---------2211111--",
+ "corner": [
+  [
+   2685,
+   "0"
+  ]
+ ],
+ "notes": "Live action. \"It's something crazy.\" Hiccup, three-quarter close-up, moving (the mouth leaves the box 2705-2713, so the M of \"something\" is not seen). Lips together through the 0.6 s silence, parting on 2702, the frame the voice starts (112.69 s): no visible lead. Small openings (1-2) through \"crazy\".",
+ "audio": "clean"
+}

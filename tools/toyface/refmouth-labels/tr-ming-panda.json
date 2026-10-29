@@ -1,0 +1,87 @@
+{
+ "id": "tr-ming-panda",
+ "film": "turningred",
+ "who": "Ming",
+ "f0": 2446,
+ "f1": 2477,
+ "box": [
+  [
+   2446,
+   1085,
+   600,
+   260,
+   180
+  ],
+  [
+   2450,
+   1085,
+   575,
+   260,
+   180
+  ],
+  [
+   2452,
+   1085,
+   560,
+   260,
+   180
+  ],
+  [
+   2462,
+   1085,
+   560,
+   260,
+   180
+  ],
+  [
+   2465,
+   1085,
+   580,
+   260,
+   180
+  ],
+  [
+   2467,
+   1085,
+   625,
+   260,
+   180
+  ],
+  [
+   2470,
+   1085,
+   650,
+   260,
+   180
+  ],
+  [
+   2477,
+   1085,
+   660,
+   260,
+   180
+  ]
+ ],
+ "words": [
+  212,
+  215
+ ],
+ "open": "211112 222222 111110 003333 222333 --",
+ "corner": [
+  [
+   2446,
+   "0"
+  ],
+  [
+   2451,
+   "L"
+  ],
+  [
+   2466,
+   "0"
+  ]
+ ],
+ "notes": "\"(Any strong emotion) will release the panda.\" Ming, close-up, the head sinking (box keyed down). Pursed small O on the W of \"will\", teeth apart on \"release\" (a worried, lopsided grimace, the screen-left corner up), teeth together on its S, then the lips shut 2463-2465 (3 frames) for the P of \"panda\": the unstressed \"the\" gets no shape of its own, swallowed by the early closure. Opens a frame before the burst and stays open through \"anda\". Whip pan from 2476.",
+ "teeth": "----BB BBBBBB BBBBB- --UUUU UUUUUU --",
+ "audio": "clean"
+}

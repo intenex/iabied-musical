@@ -1,0 +1,51 @@
+{
+ "id": "el-wade-why",
+ "film": "elemental",
+ "who": "Wade",
+ "f0": 1612,
+ "f1": 1666,
+ "box": [
+  [
+   1612,
+   1295,
+   605,
+   240,
+   144
+  ],
+  [
+   1630,
+   1295,
+   605,
+   240,
+   144
+  ],
+  [
+   1655,
+   1309,
+   568,
+   240,
+   144
+  ],
+  [
+   1666,
+   1309,
+   568,
+   240,
+   144
+  ]
+ ],
+ "words": [
+  104,
+  113
+ ],
+ "open": "221111 233111 211111 222222 132122 221111 121111 111112 322121 1",
+ "corner": [
+  [
+   1612,
+   "0"
+  ]
+ ],
+ "notes": "\"Why does anyone get to tell you what you can\" Wade (water: a translucent face, the interior and upper teeth read), close-up with a push-in (the mouth grows in the box 1630-1635). Opens on \"Why\" (3) and \"a(nyone)\", \"what\"; everything else is small: teeth together or lips just apart on \"does\", \"to\", \"tell\", \"you\". The lips stay apart with the upper teeth showing through the 0.3 s pause after \"does\". Rough labels: scale and the soft water edges make 1 vs 2 unsure.",
+ "teeth": "------ -UUUUU UUUUUU UUUUUU U----- ------ ------ ------ ------ -",
+ "audio": "clean"
+}

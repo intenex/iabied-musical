@@ -1,0 +1,113 @@
+{
+ "id": "luca-luca-silencio",
+ "film": "luca",
+ "who": "Luca",
+ "f0": 2704,
+ "f1": 2737,
+ "box": [
+  [
+   2704,
+   1402,
+   535,
+   240,
+   144
+  ],
+  [
+   2719,
+   1401,
+   545,
+   240,
+   144
+  ],
+  [
+   2720,
+   1423,
+   527,
+   240,
+   144
+  ],
+  [
+   2721,
+   1459,
+   510,
+   240,
+   144
+  ],
+  [
+   2722,
+   1452,
+   503,
+   240,
+   144
+  ],
+  [
+   2724,
+   1474,
+   472,
+   240,
+   144
+  ],
+  [
+   2726,
+   1474,
+   472,
+   240,
+   144
+  ],
+  [
+   2727,
+   1460,
+   495,
+   240,
+   144
+  ],
+  [
+   2729,
+   1460,
+   503,
+   240,
+   144
+  ],
+  [
+   2731,
+   1475,
+   480,
+   240,
+   144
+  ],
+  [
+   2733,
+   1450,
+   530,
+   240,
+   144
+  ],
+  [
+   2734,
+   1404,
+   556,
+   240,
+   144
+  ],
+  [
+   2737,
+   1430,
+   556,
+   240,
+   144
+  ]
+ ],
+ "words": [
+  188,
+  190
+ ],
+ "open": "221111 222111 222443 321112 320000 2222",
+ "corner": [
+  [
+   2704,
+   "0"
+  ]
+ ],
+ "notes": "Luca answers \"Silencio Bruno\" (Italian, so the phonemes are guessed: OOV), close-up, the head rising on the stressed \"LEN\" (box keyed through it). Before: a small O at rest, then teeth together. \"Si-\": lips apart, teeth and tongue, small; the widest opening 2719-2720 on \"LEN\", 1.8 frames before the loudest moment; teeth together 2724-2726 on the N; shut 2730-2733 (4 frames) for the B, then a small pucker opens on 2734, before the burst; it stays a small round O through \"Bru\".",
+ "teeth": "NNBBBB UUUBBB UUUUUU BBBBBU UU---- NNNN"
+}

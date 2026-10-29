@@ -1,0 +1,57 @@
+{
+ "id": "ht-hiccup-stupid",
+ "film": "httyd2025",
+ "who": "Hiccup",
+ "f0": 2575,
+ "f1": 2601,
+ "box": [
+  [
+   2575,
+   1012,
+   598,
+   200,
+   120
+  ],
+  [
+   2582,
+   1021,
+   598,
+   200,
+   120
+  ],
+  [
+   2590,
+   1039,
+   588,
+   200,
+   120
+  ],
+  [
+   2600,
+   1072,
+   593,
+   200,
+   120
+  ],
+  [
+   2601,
+   1072,
+   593,
+   200,
+   120
+  ]
+ ],
+ "words": [
+  124,
+  126
+ ],
+ "open": "0000111--------------------",
+ "corner": [
+  [
+   2575,
+   "0"
+  ]
+ ],
+ "notes": "Live action. \"Probably something stupid.\" Hiccup in near profile, looking down. Only the onset is labelled with confidence: lips together through the silence (2575-2578), apart on 2579, the frame of the P burst (107.57 s): the sync check for this upload (real lips release at the burst). The rest (the two Bs of \"probably\", the M of \"something\") reads ambiguously in profile and is left unlabelled.",
+ "audio": "clean"
+}
