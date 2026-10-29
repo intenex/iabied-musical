@@ -20,8 +20,15 @@ serves its build `dist-base` on :5301 for the base probes and QA. Scratch `<S>` 
 | weight: the walk's passing-pose rise | `weight` | perform.ts WALK_RISE (gait) |
 | fingers that ripple through a gesture | `fingerwave` | hands.ts FINGER_WAVE (mixFingers' `wave`), gestures.ts mixArm, perform.ts mixArms |
 | a two-handed gesture's hands out of step | `handlag` | perform.ts HAND_LAG, actingHands, trailHand |
+| the resting hand yields while the other gestures | `restyield` | perform.ts REST_YIELD, otherPhraseW, phraseEnvelope |
 
-**Landed on `anim-r1`:** 768d5ec6 (tools), 879129ed (holdlife, overlap), 756a85af (weight, fingerwave, handlag).
+**Landed on `anim-r1`:** 768d5ec6 (tools), 879129ed (holdlife, overlap), 756a85af (weight, fingerwave, handlag), d1a39da3
+(the head drag leaves world yaw to the look; tools/toyanim/clippair.sh), 57844ff0 (restyield).
+
+**Running (2026-10-30 03:15 JST):** my build `dist-anim` (57844ff0) on :5302 (vite preview from out/wt-anim). Lanes:
+`<S>/off` (every film both aspects with `&toyoff=animr1`, for the identity proof against `<S>/base` + `<S>/base2`), `<S>/on`
+(every film, all on, for the scope), `<S>/qa/base` and `<S>/qa/new` (finalqa5 NOCHECKOUT=1 on 01 16 19 13 14 06 08 15 10 04,
+base on :5301, new on :5302), `<S>/clips1.sh` (the review clips into out/review/anim-r1-*).
 
 **What the measures found before any change (main fac29d76, `tools/toyanim`):**
 - Dead holds are rare in the films as released. With every tracked point (head, nose, neck, chest, hips, forearms, hands) under
