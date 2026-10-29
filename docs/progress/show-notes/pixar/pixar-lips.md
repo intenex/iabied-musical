@@ -11,6 +11,7 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 |---|---|---|
 | L3 one corner side per thought | `cornerside` | lipsync.ts CORNER_SIDE |
 | L1 accent hierarchy, the "uh" | `accents` | lipsync.ts ACCENTS (+ `&toyaccents=reduced,jaw,ee,func`), face-rig.ts UH |
+| L2 lips parted in short pauses | `pauseopen` | lipsync.ts PAUSE_OPEN |
 
 **Landed on `lips-r1`:** see the item list below (commit, numbers).
 
@@ -26,10 +27,12 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 
 - **L1 `accents`** (lipsync.ts ACCENTS; face-rig.ts UH). REDUCED 0.5 -> 0.36, UNSTRESSED.jaw 0.36 -> 0.26 (ee 0.3 -> 0.22), GAIN.func 0.8 -> 0.75; an unstressed or reduced A/E/I/AW (not a glide, not an "ee": not -y/-ies..., not he/she/we/me/be) says UH, a relaxed "uh" (top lip 0.1, no stretch, no corner pull); a reduced function word's rounded vowel (you, to, for, or, so) keeps the old cut and gain (ROUND.jaw already takes 40%, the lips say it); TONGUE_JAW's gate 0.12-0.4 -> 0.09-0.32 with the smaller jaws. Numbers vs main: J p50 func 0.37 -> 0.26, unstressed 0.40 -> 0.29, stressed 0.66 = 0.66 (1.80x -> 2.60x); a line's peak / median 1.74 -> 2.12; played peaks 0.35/0.37/0.61 -> 0.25/0.28/0.61; jaw turns 5.07 -> 4.55/s, jaw flicks 2260 -> 1628; vowelvis < 0.5 / < 0.7 11/93 -> 4/54 (3159 vowels of J 0.25+, was 3780); shut's vowels < 0.7 111 -> 80; closures 0/0 = 0/0; lowpeaks 13 -> 14 ("you" at 0.11-0.12); visible tongue flicks 687 -> 492; snaps > 0.3 jaw 1165 -> 1206 (the largest the same). **envcorr 0.4726 -> 0.4381 (JUDGMENT CALL, below the research's 0.47 guard):** the clean voice says small words nearly as loud as stressed ones (FIT.loud, dB from the line's median syllable, p50: function words -0.6, unstressed -1.2, stressed -0.5; `<S>/dbprobe.mts`), so any jaw hierarchy lowers the jaw-loudness correlation in proportion: function words only 0.4468, unstressed only 0.4585, midway (0.40/0.28/0.24) 0.4441, full 0.4381; a stronger LOUD below the median (0.04-0.08/dB) +0.002-0.006; easing the cuts by the voice's level (a loud small word kept) 0.444-0.451 but the hierarchy fell to 1.84-1.94. Timing is unchanged: best lag -30 ms (63% of lines within a frame), mouthpeak spread 0.034 s, 71% within a frame. If the renders read mumbly, dial back with `&toyaccents=0.42,0.30,0.25,0.75` (2.04x, envcorr ~0.454) or switch off.
 
+- **L2 `pauseopen`** (lipsync.ts PAUSE_OPEN). A pause inside a line under 0.6 s (by the line's own character timing, as acting.ts LIFE.pause judges a thought) holds the jaw at 0.05 x the mood's gain or more over the lip-sync's span of it (eased 0.05 s outside), the returned jaw too (perform's `shut` 0.85 there); not where the tag in force is angry (ANGRY or MOODS' angry: firm, bitter, frustrated, sharp...), which keep the pressed/shut lips; an M/B/P or F/V after it still closes or bites (CLOSE/FV_JAW clamp to 0.06/0.1). Short gaps (0.2-0.6 s) shut 87% -> 12% (the rest: angry/firm lines by design, and a rounded vowel's ROUND.jaw cut leading into "to"/"you" at 0.02); long gaps 98% = 98%; closures 0/0, shut, vowelvis the same; only jawOpen and the returned jaw change (+0.035-0.054; mouthSide by SPEECH_SIDE.shift, 0.005); envcorr 0.4381 -> 0.4343 (the jaw no longer 0 in the voice's silences).
+
 **Tools** (tools/toyface): `lipsmetrics.sh` (every probe into a folder), `lipscmp.py` (side by side), `lipsprobe.mts` (accents, pauses, corners, keys, one-frame moves, flicks, jaw reversals, anticipation), `lipstrace.mts` + `lipsdiff.py` (every channel every frame; all switches off must be IDENTICAL to main), `lipsch.mts` (a channel trace with the words).
 
 **GPU rule:** nothing renders until `out/i18n/clean2.log` has "ALL DONE" and `out/trailer/hero-r4b.log` has "hero exit".
 
-**Next:** L2 `pauseopen`, L4 `tonguelips`, L6 `upperteeth`; then L9, L10, L8; then the renders (below).
+**Next:** L4 `tonguelips`, L6 `upperteeth`; then L9, L10, L8; then the renders (below).
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/182719fa-16a0-4fd8-9b98-69414f0be436/scratchpad/lips` (metrics `<S>/m/*`, traces `<S>/tr/*`, the origin/main snapshot `<S>/main`).

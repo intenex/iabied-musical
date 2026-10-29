@@ -472,6 +472,8 @@ interface Track {
   lips: LipKey[];
   /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle) */
   words: { t0: number; t1: number; g: number }[];
+  /** the short pauses inside a line, the jaw held at least `j` over them (PAUSE_OPEN) */
+  pauses: { t0: number; t1: number; j: number }[];
   /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left);
    *  `acc` an accent (CORNER_SIDE: the phrases' keys take the most, the accents add) */
   corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number]; acc?: boolean }[];
@@ -539,6 +541,16 @@ const SPEECH_SIDE = { side: { JUNE: 1, FELIX: -1, OKAFOR: -1, ADA: 1 } as Record
  * inside turns.) `&toyoff=cornerside` off
  */
 const CORNER_SIDE = { on: lipsOn('cornerside'), hold: 0.6, maxKey: 12 };
+/**
+ * PAUSE_OPEN (L2, pixar-lips r1): a pause inside a line shorter than `max` s holds the jaw at `jaw` x the mood's gain
+ * (tagGain) or more, the lips just apart with no teeth, from the word before to the word after (eased over `ease` s outside
+ * it), so the next phrase grows from a relaxed mouth instead of a shut one. An M/B/P or F/V after it still closes or bites on
+ * its own lead (CLOSE and FV_JAW hold the jaw at 0.06 and 0.1 over it); a longer pause keeps the acting's lip press and its
+ * breath, and an angry line its pressed lips (ANGRY, MOODS' angry). The jaw shut for a frame or more in 87% of the 0.2-0.6 s
+ * pauses inside lines (median 6 frames): a shut-and-reopen at each comma. (Over ~0.07 a jaw held in a pause reads slack,
+ * the research.) `&toyoff=pauseopen` off
+ */
+const PAUSE_OPEN = { on: lipsOn('pauseopen'), max: 0.6, jaw: 0.05, ease: 0.05 };
 const moodOf = (tag: string) => {
   const m = (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
   return m === 'hurt' && LAUGH_MOOD.laugh.test(tag) && !LAUGH_MOOD.sad.test(tag) ? 'warm' : m;
@@ -1094,7 +1106,7 @@ function gainAt(l: TimedDialogue, at: number) {
 }
 
 function buildTrack(scene: SceneInfo, id: string): Track {
-  const tr: Track = { jaw: [], lips: [], words: [], corners: [] };
+  const tr: Track = { jaw: [], lips: [], words: [], pauses: [], corners: [] };
   let lineNo = 0;
   // (CORNER_SIDE: the leading side, the last mood that wasn't neutral, and the last phrase's key, across the speaker's lines)
   const cs: { side: number; mood: string | null; key: { k: Track['corners'][number]; side: number; mood: string } | null } = { side: SPEECH_SIDE.side[id] ?? 1, mood: null, key: null };
@@ -1243,6 +1255,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       w.t0 = w.t0.map((x) => b - (b - x) * k);
       w.t1 = w.t1.map((x) => b - (b - x) * k);
     });
+    // (PAUSE_OPEN: this line's spoken words in tr.words, from tw0, each one's character index and its span in the line's own
+    // character timing (acting.ts judges a pause by those, LIFE.pause))
+    const tw0 = tr.words.length, wAt: number[] = [], wRaw: [number, number][] = [];
     for (let wi = 0; wi < words.length; wi++) {
       const w = words[wi];
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
@@ -1272,6 +1287,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (gap > STOP_GAP.keep && gap < STOP_GAP.max) ls[0].t0 = pe + STOP_GAP.keep;
       }
       tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g });
+      wAt.push(w.at);
+      wRaw.push(l.chars && Number.isFinite(w.at) ? [l.chars.t0[w.at], l.chars.t1[w.at + w.text.length - 1]] : [w.t0[0], w.t1[w.t1.length - 1]]);
       // syllables: each vowel group with the consonants before it
       let i = 0;
       let onset = ls[0].t0;
@@ -1441,6 +1458,16 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           }
       }
     }
+    // (PAUSE_OPEN: the short pauses between this line's words (by the line's own timing, as acting.ts LIFE.pause: a longer one
+    // is a thought, its swallow and its breath), over the lip-sync's span of it, not where the tag in force is angry)
+    if (PAUSE_OPEN.on)
+      for (let q = tw0; q + 1 < tr.words.length; q++) {
+        const a = tr.words[q].t1, b = tr.words[q + 1].t0, at = wAt[q + 1 - tw0];
+        if (!(b > a) || wRaw[q + 1 - tw0][0] - wRaw[q - tw0][1] >= PAUSE_OPEN.max) continue;
+        const tag = tagAt(l, at);
+        if (ANGRY.test(tag) || moodOf(tag) === 'angry') continue;
+        tr.pauses.push({ t0: a, t1: b, j: PAUSE_OPEN.jaw * gainAt(l, at) });
+      }
   }
   tr.lips.sort((a, b) => a.t0 - b.t0);
   // (before ROUND's lead moves the rounded keys earlier, so the keys are in the sounds' order)
@@ -1639,6 +1666,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
   }
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);
+  tr.pauses.sort((a, b) => a.t0 - b.t0);
   tr.corners.sort((a, b) => a.t0 - b.t0);
   return tr;
 }
@@ -1698,6 +1726,12 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     const e = ss(w.t0 - 0.05, w.t0, t) * (1 - ss(w.t1, w.t1 + LIPS.settle, t));
     on = Math.max(on, e);
     jaw = Math.max(jaw, JAW.floor * w.g * e);
+  }
+  // (PAUSE_OPEN: nor in a short pause inside a line: the lips just apart)
+  for (let i = firstFrom(tr.pauses, t, PAUSE_OPEN.max + PAUSE_OPEN.ease); i < tr.pauses.length && tr.pauses[i].t0 - PAUSE_OPEN.ease < t; i++) {
+    const p = tr.pauses[i];
+    if (t >= p.t1 + PAUSE_OPEN.ease) continue;
+    jaw = Math.max(jaw, p.j * ss(p.t0 - PAUSE_OPEN.ease, p.t0, t) * (1 - ss(p.t1, p.t1 + PAUSE_OPEN.ease, t)));
   }
   const ch: ChannelPose = { jawOpen: jaw };
   let fv = 0;
