@@ -67,10 +67,10 @@ The site rebuild's last package ([docs/site-review.md](../site-review.md) 3.8 an
 - The router end to end on both (`nav.ts`): in-app clicks don't reload, Back returns to the exact place (homepage at 3088 px), the Songs step and The Argument's doubt stay in the address, an old `#/` link clicked on a page lands, a reload keeps the place, Backstage links leave the app.
 - The Show's address (`show.ts`): the lobby stays `/show`, taking a seat names `/show/book-00`, the drawer's jump `/show/book-03`.
 - The built output served as Vercel would (`scripts/preview-vercel.ts`): every path gets its own head; `/song/nope` and `/foo` 404 with the app; `ice-cream-head.txt` is Ice Cream's served head.
-- Lighthouse accessibility 100 on `/`, `/show`, `/songs`, `/argument`, `/now`, `/song/ice-cream` and `/explore/`, desktop and phone (`lh/`; before the contrast fix the pages scored 95 to 96).
+- Lighthouse accessibility 100 on `/`, `/show`, `/songs`, `/argument`, `/now`, `/song/ice-cream` and `/explore/`, desktop and phone, on the final build (`lh/final2.txt` and its reports; before the contrast fix the pages scored 95 to 96).
 - Keyboard (`tabwalk.ts`, `skip.ts`): every Tab stop on every page shows focus; the skip link is the first stop.
 - Headings (`headings.ts`): one h1 and no skipped levels on every route. Sideways overflow on phones (`overflow.ts`): none (What Now's decorative glow is clipped on purpose).
-- Screens: `p1/*-sheet.jpg` (every page top to bottom, desktop and phone, after the change), `reduced/` (reduced motion: stills on every page), `ev2/` (the song page's exhibits), `og/` and `ogsheet-0.jpg`, `ogsheet-1.jpg` (the share cards), `before/` (the site before this package).
+- Screens: `p1/*-sheet.jpg` (every page top to bottom, desktop and phone, after the change), `reduced/` (reduced motion: stills on every page), `ev2/` (the song page's exhibits), `ogsheet-0.jpg`, `ogsheet-1.jpg` (the share cards; the cards themselves are `public/og/`), `before/` (the site before this package).
 
 ## What's weak
 
