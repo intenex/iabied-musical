@@ -583,6 +583,8 @@ function Transport(p: {
   onFs: () => void;
 }) {
   const { ps } = p;
+  // the sections' names are the scores' own (English) notes: shown on hover in English only
+  const en = useLang() === 'en';
   const timed = !!ps && ps.duration > 0 && Number.isFinite(ps.duration);
   const pct = timed ? Math.min(1, ps!.t / ps!.duration) : 0;
   return (
@@ -602,7 +604,7 @@ function Transport(p: {
         }}
       >
         <div className="track" />
-        {timed && ps!.sections.map((s, i) => <div key={i} className="sec" style={{ left: `${(s.t0 / ps!.duration) * 100}%` }} title={s.label} />)}
+        {timed && ps!.sections.map((s, i) => <div key={i} className="sec" style={{ left: `${(s.t0 / ps!.duration) * 100}%` }} title={en ? s.label : undefined} />)}
         <div className="fill" style={{ transform: `scaleX(${pct})` }} />
         <div className="head" style={{ left: `${pct * 100}%` }} />
       </div>
