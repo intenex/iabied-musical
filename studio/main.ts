@@ -29,6 +29,30 @@ declare global {
   }
 }
 
+/**
+ * Resolves once the GPU has finished everything this WebGL context was asked to draw: a fence, polled from the
+ * event loop, so neither the page nor Chrome's GPU process blocks while it waits. Every Cinema `__render` ends
+ * with it, so `__grab` (toBlob) only ever reads a finished canvas. Same pixels; only the timing changes.
+ *
+ * Why (2026-10-29, grown-3d at 3840x2160): a toBlob straight after a frame makes Chrome's readback wait for that
+ * frame on the GPU, and macOS aborts GPU work that hasn't completed within about 5 s (Console: "Caused GPU Timeout
+ * Error (00000002:kIOGPUCommandBufferCallbackErrorTimeout)"), then drops the process's later work ("Ignored (for
+ * causing prior/excessive GPU errors)"). Chrome reports neither: no GL error, no context loss. So a frame with
+ * more than ~5 s of GPU work (Grown's raymarched creature with spp=3: 3-7 s at 1080p, 10-23 s at 4K) came back as
+ * the previous frame or as pure black, and the page could hang after it. Waiting here, on the CPU side, leaves
+ * the readback nothing to wait for.
+ */
+async function gpuDone(gl: WebGL2RenderingContext) {
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) return;
+  gl.flush();
+  // a sync object's status only updates between tasks: poll on timers, 1 ms at first, backing off to 16 ms
+  for (let ms = 1; gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost(); ms = Math.min(16, ms * 2)) {
+    await new Promise((r) => setTimeout(r, ms));
+  }
+  gl.deleteSync(sync);
+}
+
 async function bootLab(name: string) {
   const { Cinema } = await import('../src/cinema/cinema.ts');
   const { LABS } = await import('../src/cinema/labs/index.ts');
@@ -40,7 +64,11 @@ async function bootLab(name: string) {
   out.style.height = h / devicePixelRatio + 'px';
   cin.resize(w, h);
   await lab.setup(cin);
-  window.__render = (t: number) => lab.frame(cin, t);
+  const gl = cin.renderer.getContext() as WebGL2RenderingContext;
+  window.__render = async (t: number) => {
+    await lab.frame(cin, t);
+    await gpuDone(gl);
+  };
   window.__grab = (type = 'image/png', quality = 0.95) =>
     new Promise((res) => out.toBlob((b) => {
       const fr = new FileReader();
@@ -80,10 +108,12 @@ async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
   const spp = q.get('samples');
   // ?qafit=1 also checks 3D type printed on plates (src/cinema/kit/audit3d.ts)
   const audit3d = q.get('qafit') ? (await import('../src/cinema/kit/audit3d.ts')).audit3dText : null;
+  const gl = cin.renderer.getContext() as WebGL2RenderingContext;
   window.__render = async (t: number) => {
     if (spp) (def as { samples?: number }).samples = Number(spp);
     await lv.frame(t);
     audit3d?.(cin.scene);
+    await gpuDone(gl);
   };
   window.__grab = (type = 'image/png', quality = 0.95) =>
     new Promise((res) => out.toBlob((b) => {
