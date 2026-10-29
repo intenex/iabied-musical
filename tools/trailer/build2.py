@@ -21,7 +21,8 @@ The model (unlike r1's build.py, where every shot carried its own song):
             keep the film's own read-along lyrics on this shot).
   overlays  cards composited over the picture (text over footage): {card, at: {seg|shot, offset}}.
   captions  every sung and spoken word, in the trailer's own type (cards.html 'captions'); built from the
-            spine's kept lyrics and the narration. `nocaption`: spine lines to leave out (e.g. the title board).
+            spine's kept lyrics and the narration. `nocaption`: spine lines the English cut leaves out (the title
+            board spells them out); translated cuts caption them.
 Plates are rendered with the studio page's ?lyrics=0 (render/render.ts against a running dev server, --base),
 cached in out/trailer/plates/. Outputs: out/trailer/<name>-mix.wav, <name>-<WxH>.mp4, <name>-timeline.json.
 --lang ja|zh-Hans builds the same picture and sound with translated words: the captions (the site's lyric
@@ -271,12 +272,14 @@ class Edit2:
         for s in self.segs:
             if s.get('stem', 'mix') == 'inst' or s.get('silence'): continue
             for l in self.songs[s['src']].timing['lines']:
-                if l.get('voice') == 'backing' or norm(l['text']) in skip: continue
+                if l.get('voice') == 'backing': continue
+                # `nocaption` lines (the title board spells them out in English) are captioned only in translations
                 ws = [w for w in l['words'] if w['t0'] >= s['from'] - 0.05 and w['t1'] <= s['to'] + 0.05]
                 if not ws: continue
                 sh = s['T'] - s['from']
                 lines.append({'t0': ws[0]['t0'] + sh, 't1': ws[-1]['t1'] + sh, 'kind': 'spoken' if l.get('voice') == 'spoken' else 'sung',
                               'src': self.songs[s['src']].id, 'i': l.get('index', self.songs[s['src']].timing['lines'].index(l)),
+                              **({'trOnly': True} if norm(l['text']) in skip else {}),
                               'words': [{'text': w['text'], 't0': w['t0'] + sh, 't1': w['t1'] + sh} for w in ws]})
         lines += self.vo_lines
         lines.sort(key=lambda l: l['t0'])
