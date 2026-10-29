@@ -493,6 +493,8 @@ export interface Stroke {
   big?: boolean;
   /** HURT_BEAT: on the other hand, joining the stroke before it (held up with it) */
   other?: boolean;
+  /** VOICE_WORDS: tS in the line's own times (its word's s0 or s1), the seed of its hand and blink */
+  sS?: number;
 }
 export interface Phrase {
   /** the hand: 'P' the primary (the camera's side), 'S' the other, 'B' both */
@@ -522,6 +524,10 @@ interface Word {
   ratio?: number;
   /** STRESS_TIME: when its stressed syllable starts, where that isn't its first (a longer word's accent lands on it) */
   ts?: number;
+  /** VOICE_WORDS: the word's start and end in the line's own times, the seeds of its random choices (the voice moves the
+   *  word's accents, it doesn't re-roll them: which hand, a nod or not, a tilt or a nod, a blink) */
+  s0: number;
+  s1: number;
   /** MIND_AS: a 'mind' word's stroke in place of the index at the temple */
   mindAs?: GestureKind;
 }
@@ -725,7 +731,7 @@ function wordsOf(l: TimedDialogue): Word[] {
     if (/[!]/.test(punct)) stress += 0.4;
     if (gap > 0.2) stress += 0.25;
     if (bare.length >= 7) stress += 0.2;
-    return { text: w.text, bare, t0: w.t0, t1: w.t1, cls, stress, punct, gap, ratio, ts: STRESS_TIME.on ? stressedAt(l, w, bare) : undefined };
+    return { text: w.text, bare, t0: w.t0, t1: w.t1, s0: w.t0, s1: w.t1, cls, stress, punct, gap, ratio, ts: STRESS_TIME.on ? stressedAt(l, w, bare) : undefined };
   });
   // (MIND_AS: the index at the temple is for one's own mind; others' minds are offered with the open hand ("Some smart people
   // bet on that", 07~a-little-care at 15), and a mind that can't is waved off ("it couldn't even think", 14 at 32): the same
@@ -856,6 +862,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const strokes: Stroke[] = [];
   /** KNOW: where a still word kept its place in the pick (its stroke's time): the hands alternate past it as before */
   const stillAt: number[] = [];
+  /** VOICE_WORDS: the line's own time of a still word's place, a reaction's word and a breath's word (their seeds) */
+  const stillSd = new Map<number, number>(), reactSd = new Map<number, number>(), breathSd = new Map<number, number>();
   for (const l of mine) {
     const ws = wordsOf(l);
     if (!ws.length) continue;
@@ -916,6 +924,9 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         pb.shrug += v.shrug;
       }
       const starts: number[] = [ws[0].t0];
+      // (VOICE_WORDS: a phrase's or beat's start seeds its key by its word's own time in the line, as the strokes do)
+      const sdT = new Map(ws.map((w) => [w.t0, w.s0] as [number, number]));
+      const sdOf = (t: number) => sdT.get(t) ?? t;
       ws.forEach((w, i) => {
         if (i + 1 < ws.length && (/[.,;:!?—-]/.test(w.punct) || w.gap > POSTURE.gap) && ws[i + 1].t0 - starts[starts.length - 1] > POSTURE.minPhrase) starts.push(ws[i + 1].t0);
       });
@@ -948,7 +959,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const qn = /\?\s*["”]?\s*$/.test(l.text);
         let prevName = '';
         bStarts.forEach((s0, k) => {
-          let i0 = Math.floor(hash(seed + s0 * 3.7) * set.length);
+          let i0 = Math.floor(hash(seed + sdOf(s0) * 3.7) * set.length);
           let name = set[i0];
           if (qn && k === bStarts.length - 1 && bStarts.length > 1) name = prevName === 'lift' ? 'skeptic' : 'lift';
           if (cutIn && k === 0) name = 'knit';
@@ -962,7 +973,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         });
       }
       bStarts.forEach((s0, k) => {
-        const hk = hash(seed + s0 * 5.3);
+        const hk = hash(seed + sdOf(s0) * 5.3);
         const alt = k % 2 === 0 ? sgn : -sgn;
         const last = k === bStarts.length - 1;
         const sz = bPhrase.has(s0) ? 1 : POSTURE.sub;
@@ -972,7 +983,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
           lean: pb.lean * (k === 0 ? 1 : 0.7 + 0.3 * hk) + (cutIn ? CUT_IN.lean : 0),
           pitch: pb.pitch * (k === 0 ? 1 : 0.6) + (hk - 0.5) * 2 * POSTURE.pitch * sz - (cut && last && k > 0 ? POSTURE.cutUp : 0),
           roll: alt * POSTURE.roll * (0.6 + 0.4 * hk) * sz,
-          yaw: -alt * POSTURE.yaw * (0.4 + 0.6 * hash(seed + s0 * 2.9)) * sz,
+          yaw: -alt * POSTURE.yaw * (0.4 + 0.6 * hash(seed + sdOf(s0) * 2.9)) * sz,
           shrug: pb.shrug * (k === 0 ? 1 : 0.6),
         });
       });
@@ -1080,9 +1091,10 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     for (const p of picked) {
       if (p.w.still && !forced.has(p.i)) {
         stillAt.push(p.w.t0 - STROKE_LEAD);
+        stillSd.set(p.w.t0 - STROKE_LEAD, p.w.s0 - STROKE_LEAD);
         continue;
       }
-      const h = hash(seed + p.w.t0 * 13.7);
+      const h = hash(seed + p.w.s0 * 13.7);
       // (a number before "percent" is a pinch, a small part: "Ten percent", critic r12, 16 at 22.62)
       let kind = forced.get(p.i) ?? (p.w.cls === 'num' && ws[p.i + 1]?.bare.startsWith('percent') ? 'small' : kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2));
       // (WARM_OPEN: in a warm line a plain word's chop is the open hand held out to the other, not a cut: June's "So is everybody
@@ -1098,7 +1110,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       // (HURT_BEAT's lap: held into the pause after the sentence, up to `lapHold` s)
       if (hurtAt.get(p.i) === 'c') tH = Math.max(tS + 0.6, Math.min(tS + HURT_BEAT.lapHold, (ws[p.i + 1]?.t0 ?? l.t1 + 1) - PREP));
       const big = bigAt.has(p.i);
-      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)) * (p.w.unsure && !forced.has(p.i) ? KNOW.amp : 1), n, word: p.w.text, line: l.i, h, big, other: hurtAt.get(p.i) === 'b' });
+      const sS = hurtAt.get(p.i) === 'c' ? p.w.s1 + HURT_BEAT.lapAfter : p.w.s0 - STROKE_LEAD;
+      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)) * (p.w.unsure && !forced.has(p.i) ? KNOW.amp : 1), n, word: p.w.text, line: l.i, h, big, other: hurtAt.get(p.i) === 'b', sS });
       if (big) {
         // (the palm on "Ada." eases the torso back, the point comes in: critic r12)
         out.bigs.push({ t: tS - STRIKE - BIG_BEAT.on, dur: tH - tS + STRIKE + BIG_BEAT.on + BIG_BEAT.off, amp: kind === 'stop' ? -amp * BIG_BEAT.back : amp });
@@ -1133,7 +1146,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         if (knit) out.upKnits.push({ t: ta - 0.06, dur: UPPER.flashDur, amp: k * accAmp * (nAcc % 2 ? -1 : 1) });
         else out.upFlashes.push({ t: ta - 0.06, dur: UPPER.flashDur, amp: (anger >= ANGER_INTENSE ? -BIG_BEAT.slam : UPPER.flash) * k * accAmp });
         if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) {
-          const tilt = hash(seed + w.t0 * 4.3) < UPPER.tiltShare;
+          const tilt = hash(seed + w.s0 * 4.3) < UPPER.tiltShare;
           (tilt ? out.upRolls : out.upNods).push({ t: ta - UPPER.nodLead, dur: 0.36, amp: UPPER.nod * k * accAmp * (tilt ? tiltSide * (nAcc % 2 ? -1 : 1) : 1) });
           // (UPPER.chest: the chest leans into the accent a frame or two before the head; critic r13: "the torso is a locked block")
           out.upChest.push({ t: ta - UPPER.nodLead - UPPER.chestLead, dur: 0.42, amp: UPPER.chest * k * accAmp });
@@ -1187,11 +1200,11 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const C = UPPER.cut;
         for (const w of ws.slice(0, -1)) {
           if (!C.re.test(w.punct) || w.gap < C.gap) continue;
-          const h = hash(seed + w.t1 * 7.7);
+          const h = hash(seed + w.s1 * 7.7);
           if (h > C.rate) continue;
           const t0 = w.t1 - 0.04;
           if (t0 - lastCut < C.every) continue;
-          const t1 = Math.min(t0 + C.dur[0] + (C.dur[1] - C.dur[0]) * hash(seed + w.t1 * 1.3), l.t1 - C.end);
+          const t1 = Math.min(t0 + C.dur[0] + (C.dur[1] - C.dur[0]) * hash(seed + w.s1 * 1.3), l.t1 - C.end);
           if (t1 - t0 < C.min) continue;
           out.cuts.push({ t0, t1, x: cs * C.x, y: h < C.rate / 3 ? C.y : -C.y });
           lastCut = t0;
@@ -1208,23 +1221,24 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         // (the eyes leave only for a pause long enough to hold the thought, LIFE.pauseEyes: a 0.2 s look away was a flick)
         if (b - a >= LIFE.pauseEyes) {
           if (out.cuts.some((c) => c.t1 > a && c.t0 < b)) out.cuts = out.cuts.filter((c) => !(c.t1 > a && c.t0 < b));
-          out.cuts.push({ t0: a, t1: b, x: (hash(seed + w.t1 * 3.1) > 0.5 ? 1 : -1) * LIFE.pauseX, y: LIFE.pauseY, slow: true });
+          out.cuts.push({ t0: a, t1: b, x: (hash(seed + w.s1 * 3.1) > 0.5 ? 1 : -1) * LIFE.pauseX, y: LIFE.pauseY, slow: true });
           pauseBlinks.push(b + 0.02);
         }
         out.bits.push({ t: (a + b) / 2 - UPPER.listen.dur / 2, kind: 'press', sg: 1 });
         // (LIFE.pauseTilt: the head settles to a new tilt in the pause, and a breath before the next phrase: through a 1 s pause
         // in "I'm not using her. I'm counting her." the face held, critic r10 at 16 34.01-34.59)
-        out.tilts2.push({ t: a + (b - a) * 0.35, roll: (hash(seed + w.t1 * 2.7) > 0.5 ? 1 : -1) * LIFE.pauseTilt });
+        out.tilts2.push({ t: a + (b - a) * 0.35, roll: (hash(seed + w.s1 * 2.7) > 0.5 ? 1 : -1) * LIFE.pauseTilt });
         out.breaths.push(nx.t0);
+        breathSd.set(nx.t0, nx.s0);
         // (LIFE.pauseKnit: and the thought shows in the brows in the pause's second half, through the eyes' return: a hurt line's
         // inner brows up and in, any other line's one brow up; with the swallow alone the face held 7 frames, critic r17 at
         // 16 34.01-34.59)
         const hurtNow = spans.some((x) => x.a.hurt >= 0.4 && x.t0 <= w.t1 + 0.1 && x.t1 >= w.t1 - 0.1);
         const tk = a + (b - a) * LIFE.pauseKnit.at;
-        if (hurtNow) out.upKnits.push({ t: tk, dur: LIFE.pauseKnit.dur, amp: LIFE.pauseKnit.amp * (hash(seed + w.t1 * 4.1) > 0.5 ? 1 : -1) });
+        if (hurtNow) out.upKnits.push({ t: tk, dur: LIFE.pauseKnit.dur, amp: LIFE.pauseKnit.amp * (hash(seed + w.s1 * 4.1) > 0.5 ? 1 : -1) });
         // (LIFE.pauseGrief: and the mouth holds the hurt through it, the corners down and the chin up, until the next word)
-        if (hurtNow) out.griefs.push({ t0: a, t1: nx.t0, sg: hash(seed + w.t1 * 4.1) > 0.5 ? 1 : -1 });
-        else out.bits.push({ t: tk, kind: 'flick', sg: hash(seed + w.t1 * 4.1) > 0.5 ? 1 : -1 });
+        if (hurtNow) out.griefs.push({ t0: a, t1: nx.t0, sg: hash(seed + w.s1 * 4.1) > 0.5 ? 1 : -1 });
+        else out.bits.push({ t: tk, kind: 'flick', sg: hash(seed + w.s1 * 4.1) > 0.5 ? 1 : -1 });
       });
       const marks: number[] = [l.t0, l.t1];
       for (const f of out.upFlashes) if (f.t >= l.t0 - 0.1 && f.t <= l.t1) marks.push(f.t);
@@ -1240,11 +1254,12 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
           // (on the nearest word's start)
           const w = ws.reduce((bw, x) => (Math.abs(x.t0 - tb) < Math.abs(bw.t0 - tb) ? x : bw), ws[0]);
           const tk = Math.abs(w.t0 - tb) < 0.25 ? w.t0 - 0.04 : tb;
+          const tkSd = Math.abs(w.t0 - tb) < 0.25 ? w.s0 - 0.04 : tb;
           const kind = kinds[n++ % kinds.length];
           if (kind === 'tilt') {
             roll = -roll;
-            out.tilts2.push({ t: tk, roll: roll * (0.7 + 0.3 * hash(seed + tk)) });
-          } else out.bits.push({ t: tk, kind, sg: hash(seed + tk * 2.3) > 0.5 ? 1 : -1 });
+            out.tilts2.push({ t: tk, roll: roll * (0.7 + 0.3 * hash(seed + tkSd)) });
+          } else out.bits.push({ t: tk, kind, sg: hash(seed + tkSd * 2.3) > 0.5 ? 1 : -1 });
         }
       }
       out.tilts2.push({ t: l.t1 + 0.3, roll: 0 });
@@ -1275,7 +1290,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     // (KNOW: a still word's place takes its turn of the hands, as its stroke did when it started a phrase)
     while (stillAt.length && stillAt[0] < s.tS) {
       const g = stillAt.shift()!;
-      if (!(cur && g - STRIKE - PREP - cur.strokes[cur.strokes.length - 1].tH < CHAIN)) lastHand = hash(seed + g * 7.1) < style.alt ? (lastHand === 'P' ? 'S' : 'P') : 'P';
+      if (!(cur && g - STRIKE - PREP - cur.strokes[cur.strokes.length - 1].tH < CHAIN)) lastHand = hash(seed + (stillSd.get(g) ?? g) * 7.1) < style.alt ? (lastHand === 'P' ? 'S' : 'P') : 'P';
     }
     const both = BOTH.has(s.kind);
     const start = s.tS - STRIKE - PREP;
@@ -1313,7 +1328,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       continue;
     }
     // (a new phrase: the primary hand mostly, the other now and then, never right where the last phrase is still up)
-    let hand: 'P' | 'S' | 'B' = both ? 'B' : hash(seed + s.tS * 7.1) < style.alt ? (lastHand === 'P' ? 'S' : 'P') : 'P';
+    let hand: 'P' | 'S' | 'B' = both ? 'B' : hash(seed + (s.sS ?? s.tS) * 7.1) < style.alt ? (lastHand === 'P' ? 'S' : 'P') : 'P';
     // (overlapping the previous phrase's release: the other hand takes it)
     if (cur && start < cur.t1) hand = cur.hand === 'P' ? 'S' : 'P';
     cur = { hand, t0: start, t1: s.tH + RELEASE, strokes: [s] };
@@ -1343,12 +1358,14 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         if (reactAt.length >= most) break;
         if (reactAt.some((x) => Math.abs(x - w.t0) < LISTEN.gap)) continue;
         reactAt.push(w.t0);
+        reactSd.set(w.t0, w.s0);
       }
       reactAt.sort((a, b) => a - b);
       reactAt.forEach((t0, k) => {
-        const h = hash(seed + t0 * 5.3);
+        const sd = reactSd.get(t0) ?? t0;
+        const h = hash(seed + sd * 5.3);
         const sag = ws.some((w) => w.t0 === t0 && LISTEN.concede.test(w.bare));
-        out.reacts.push({ t: t0 + LISTEN.lead, sg: hash(seed + t0 * 2.9) > 0.5 ? 1 : -1, mouth: h < 0.5 ? 'press' : 'corner', head: hash(seed + t0 * 7.7) < 0.55 ? 'nod' : 'tilt', amp: k === 0 ? 1 : 0.8, warm: warmL && !sag, sag });
+        out.reacts.push({ t: t0 + LISTEN.lead, sg: hash(seed + sd * 2.9) > 0.5 ? 1 : -1, mouth: h < 0.5 ? 'press' : 'corner', head: hash(seed + sd * 7.7) < 0.55 ? 'nod' : 'tilt', amp: k === 0 ? 1 : 0.8, warm: warmL && !sag, sag });
       });
       // (LISTEN.button: the scene's last line, warm, answering this listener's question, is taken in after it: a soft laugh
       // out through the nose, the shoulders down on the breath out, the head dipping, the lips parting and the smile up (a sag
@@ -1364,8 +1381,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       if (reactAt.some((x) => Math.abs(x - w.t0) < 0.7)) continue;
       const tn = w.t1 + NOD.delay;
       if (tn - lastNod < NOD.gap) continue;
-      if (hash(seed * 1.7 + w.t0 * 9.3) > NOD.rate * style.nods * (end ? 1.2 : 0.8)) continue;
-      out.nods.push({ t: tn, dur: NOD.dur, amp: NOD.amp * (0.7 + 0.5 * hash(w.t0 + seed)) });
+      if (hash(seed * 1.7 + w.s0 * 9.3) > NOD.rate * style.nods * (end ? 1.2 : 0.8)) continue;
+      out.nods.push({ t: tn, dur: NOD.dur, amp: NOD.amp * (0.7 + 0.5 * hash(w.s0 + seed)) });
       lastNod = tn;
     }
     // a brow flash on the other's question or exclamation
@@ -1525,6 +1542,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   for (let k = 0; k < mine.length; k++) {
     const l = mine[k];
     out.breaths.push(l.words.length ? wordTimes(l)[0][0] : l.t0);
+    if (l.words.length) breathSd.set(wordTimes(l)[0][0], l.words[0].t0);
     const prevOther = [...others].reverse().find((o) => o.t1 <= l.t0 + 0.05);
     const long = l.t1 - l.t0 > THINK.minLen || /^\s*(well|but|so|look|okay|i mean|maybe|then)\b/i.test(l.text);
     if (prevOther && l.t0 - prevOther.t1 < 1.4 && long && hash(seed + l.t0 * 5.9) < THINK.rate) out.thinks.push({ t0: Math.max(prevOther.t0 + 0.3, l.t0 - THINK.lead), t1: l.t0 + 0.15 });
@@ -1534,7 +1552,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   for (const l of mine) {
     const ws = wordsOf(l);
     if (hash(seed + l.t0 * 2.3) < BLINK.lineStart) want.push({ t: (ws[0]?.t0 ?? l.t0) - 0.08, pri: 3 });
-    for (const w of ws.slice(0, -1)) if (/[.!?]/.test(w.punct) && w.gap > 0.12 && hash(seed + w.t1 * 4.1) < BLINK.sentence) want.push({ t: w.t1 + 0.02, pri: 2 });
+    for (const w of ws.slice(0, -1)) if (/[.!?]/.test(w.punct) && w.gap > 0.12 && hash(seed + w.s1 * 4.1) < BLINK.sentence) want.push({ t: w.t1 + 0.02, pri: 2 });
   }
   for (const l of others) if (hash(seed + l.t1 * 6.7) < BLINK.listenEnd) want.push({ t: l.t1 + 0.1, pri: 1 });
   for (const d of out.drops) want.push({ t: d.t0 + 0.04, pri: 4 });
@@ -1542,8 +1560,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   for (const a of out.aways) if (hash(seed + a.t1 * 3.3) < LISTEN.blinkBack) want.push({ t: a.t1 + 0.02, pri: 2 });
   for (const b of pauseBlinks) want.push({ t: b, pri: 3 });
   for (const r of scene.director.reactions) if (r.listener === id) want.push({ t: r.t0 + REACTION.blink, pri: 3 });
-  for (const t of out.breaths) if (hash(seed + t * 1.9) < 0.3) want.push({ t: t - BREATH.lead, pri: 1 });
-  for (const s of strokes) if (s.amp > 0.8 && hash(seed + s.tS * 8.3) < 0.25) want.push({ t: s.tS - 0.05, pri: 1 });
+  for (const t of out.breaths) if (hash(seed + (breathSd.get(t) ?? t) * 1.9) < 0.3) want.push({ t: t - BREATH.lead, pri: 1 });
+  for (const s of strokes) if (s.amp > 0.8 && hash(seed + (s.sS ?? s.tS) * 8.3) < 0.25) want.push({ t: s.tS - 0.05, pri: 1 });
   want.sort((a, b) => b.pri - a.pri || a.t - b.t);
   const blinks: number[] = [];
   for (const w of want) if (w.t > 0.1 && !blinks.some((b) => Math.abs(b - w.t) < BLINK.minGap)) blinks.push(w.t);
@@ -2184,6 +2202,9 @@ export class Acting {
     return { x: (prev.x + (cur.x - prev.x) * k) * DART.across, y: (prev.y + (cur.y - prev.y) * k) * DART.mouth };
   }
 }
+
+/** an actor's whole plan, for the probes in tools/toyanim (actplan.mts: what a switch moves, and what it leaves) */
+export const actorPlanOf = (scene: SceneInfo, id: string): unknown => actorOf(scene, id);
 
 const ACTING = new WeakMap<SceneInfo, Acting>();
 export function actingOf(scene: SceneInfo): Acting {
