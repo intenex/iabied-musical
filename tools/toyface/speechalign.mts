@@ -550,7 +550,8 @@ for (const film of films) {
             const fSW = altFit({ ...base, wa: moved[0], wb: moved[1], vwa: moved[0], vwb: moved[1], spans: spS, lim: Infinity });
             if (fSW) { fits[w.a + ALT.SW] = [...fSW.f, 4000, r3(toSc(moved[0])), 3000, r3(toSc(moved[1]))]; nR2.SW++; }
           }
-          continue;
+          // (a syllabic word moved still gets its S fit below, for SYLLABIC with WORD_SPAN off)
+          if (!spS) continue;
         }
         if (spS) {
           // SYLLABIC: one more peak for the consonant, in the word's own span (as the fit above, by the aligner's letters)
