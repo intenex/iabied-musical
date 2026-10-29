@@ -1,0 +1,24 @@
+{
+  "lang": "ja",
+  "clip": "book-14~warning",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Didn't we already get our warning? Those test AIs this summer.",
+      "cards": [
+      { "text": "警告ならもう来たろ？" },
+      { "from": "Those", "text": "この夏の、テストのAI" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "We did. They broke out of their test and hacked a real company. The race barely paused.",
+      "cards": [
+      { "text": "来たね" },
+      { "from": "They broke", "text": "テストから抜け出して\n本物の企業に侵入した" },
+      { "from": "The race", "text": "競争は一瞬止まっただけ" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "That was small.",
+      "text": "あれは小さな事件だ" },
+    { "i": 3, "who": "JUNE", "en": "That's the trouble with warnings. A really smart one won't give you one.",
+      "cards": [
+      { "text": "そこが警告の困ったところ" },
+      { "from": "A really", "text": "本当に賢いやつは\n警告なんかくれない" }
+    ] }
+  ]
+}

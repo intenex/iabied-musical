@@ -1,0 +1,21 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-13~ai-checks-ai",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Then AI checks AI. Each one checks the next.",
+      "cards": [
+      { "text": "那就让AI检查AI" },
+      { "from": "Each", "text": "一个查下一个" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "That's the labs' actual plan. A dumb checker can't catch a smart liar. And a smart checker is the thing you couldn't trust in the first place.",
+      "cards": [
+      { "text": "实验室真就是这么打算的" },
+      { "from": "A dumb", "text": "笨的检查员，\n抓不住聪明的骗子" },
+      { "from": "And a smart", "text": "而聪明的检查员，\n正是你一开始就信不过的东西" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Turtles all the way up.",
+      "text": "无限套娃啊" },
+    { "i": 3, "who": "JUNE", "en": "And one try at the whole stack.",
+      "text": "而整个套娃，只有一次机会" }
+  ]
+}

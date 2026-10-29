@@ -6,6 +6,7 @@
  * or submits anything; the visitor copies, pastes and shares themselves.
  * Song titles and lengths come from the catalog and home/programme.ts. No living person is named.
  */
+import { registerCopy } from './registry.ts';
 
 /** The book's own site and the two pages it prints in Chapter 14 (the resources for writing, and the marches). */
 export const BOOK_SITE = {
@@ -149,3 +150,6 @@ export const LINKS = {
   /** the overture, skipping the lobby: the night from the top */
   again: '/show/book-00',
 };
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/now.ts) */
+export const COPY = registerCopy('now', { DAWN, ACTIONS, SHARE_PICKS, LIVE_WELL, SUNRISE, LINKS, BOOK_SITE });

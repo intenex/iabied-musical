@@ -1,0 +1,26 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-16~the-number",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "So what's the real number? Honestly.",
+      "cards": [
+      { "text": "那真正的数字是多少？" },
+      { "from": "Honestly", "text": "说实话" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Honestly? Surveys of AI researchers come out around one in ten. Professional forecasters say well under one in a hundred. The book says nearly certain.",
+      "cards": [
+      { "text": "说实话？" },
+      { "from": "Surveys", "text": "调查AI研究者，\n结果大约是十分之一" },
+      { "from": "Professional", "text": "专业预测员说，\n远低于百分之一" },
+      { "from": "The book", "text": "那本书说，几乎必然" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "So who's right?",
+      "text": "那谁对？" },
+    { "i": 3, "who": "JUNE", "en": "I don't know. But you wouldn't board a plane at even the low number. And this plane is carrying everyone.",
+      "cards": [
+      { "text": "我不知道" },
+      { "from": "But", "text": "可就算按最低的数字，\n这种飞机你也不会上" },
+      { "from": "And this", "text": "而这架飞机上，\n载着所有人" }
+    ] }
+  ]
+}

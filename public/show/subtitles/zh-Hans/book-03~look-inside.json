@@ -1,0 +1,21 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-03~look-inside",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Can't they just look inside? It's all right there.",
+      "cards": [
+      { "text": "他们就不能往里面看看？" },
+      { "from": "It's", "text": "全都摆在那儿啊" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "They can see every number. A few teams can read a few words of it. Not the book.",
+      "cards": [
+      { "text": "每个数字都看得见" },
+      { "from": "A few", "text": "有几个团队，\n能读懂其中零星几个词" },
+      { "from": "Not", "text": "整本书不行" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "So give them time.",
+      "text": "那就给他们点时间" },
+    { "i": 3, "who": "JUNE", "en": "They're reading one page while the next one's being grown.",
+      "text": "他们读一页的工夫，\n下一页又长出来了" }
+  ]
+}

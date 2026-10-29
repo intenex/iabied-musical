@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 import { songById } from '../../content/catalog.ts';
 import { ARGUMENT, DOUBTS, type DoubtId } from '../copy/argument.ts';
+import { SITE } from '../copy/site.ts';
 import { preview } from '../home/media.ts';
 import { PlayIcon } from '../kit/parts.tsx';
 import { hookLine } from '../kit/hook.ts';
@@ -54,7 +55,7 @@ export const DoubtCard = forwardRef<HTMLHeadingElement, { id: DoubtId; open: boo
             <span className="ag-card-song-text">
               <span className="ag-card-watch">{C.watch}</span>
               <span className="ag-card-song-title"><span className="ag-card-n">{song.n}</span>{song.title}</span>
-              <span className="ag-card-hook">“{hookLine(song.hook)}”</span>
+              <span className="ag-card-hook">{SITE.quote(hookLine(song.hook))}</span>
             </span>
           </a>
           <p className="ag-card-meta">

@@ -1,0 +1,38 @@
+{
+  "lang": "ja",
+  "clip": "book-14",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "One try. Fine. Then we go slow. We watch every gauge, and the second it gets weird, we stop.",
+      "cards": [
+      { "text": "一発勝負。わかったよ" },
+      { "from": "Then", "text": "なら、ゆっくりやる" },
+      { "from": "We watch", "text": "計器を全部見張って\n変になった瞬間に止める" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Tea?",
+      "text": "お茶いる？" },
+    { "i": 2, "who": "FELIX", "en": "It's five in the morning.",
+      "text": "朝の5時だぞ" },
+    { "i": 3, "who": "JUNE", "en": "So, tea.",
+      "text": "だから、お茶" },
+    { "i": 4, "who": "JUNE", "en": "There was a power plant where everybody wanted to be careful. Everybody.",
+      "cards": [
+      { "text": "誰もが慎重でいたいと\n願っていた発電所があった" },
+      { "from": 11, "text": "全員がね" }
+    ] },
+    { "i": 5, "who": "FELIX", "en": "Chernobyl? That was bad operators. They broke the rules!",
+      "cards": [
+      { "text": "チェルノブイリ？" },
+      { "from": "That was", "text": "運転員が悪かったんだ\nルールを破った！" }
+    ] },
+    { "i": 6, "who": "JUNE", "en": "Partly. Under pressure, on a machine that ran away faster than anyone could react. And it couldn't even think.",
+      "cards": [
+      { "text": "それもある" },
+      { "from": "Under", "text": "プレッシャーの中、相手は\n人の反応より速く暴走する機械" },
+      { "from": "And it", "text": "しかも、考える頭はなかった" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "And this one can.",
+      "text": "こいつには、ある" },
+    { "i": 8, "who": "JUNE", "en": "April. Nineteen eighty-six.",
+      "text": "1986年4月" }
+  ]
+}

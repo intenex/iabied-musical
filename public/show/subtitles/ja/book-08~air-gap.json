@@ -1,0 +1,20 @@
+{
+  "lang": "ja",
+  "clip": "book-08~air-gap",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Then keep it in a sealed box. No internet.",
+      "text": "なら箱を密閉しとけ\nネットもなしで" },
+    { "i": 1, "who": "JUNE", "en": "Then it's useless, so nobody does. Every lab plugs theirs into everything, because that's what sells.",
+      "cards": [
+      { "text": "それじゃ役に立たない\nだから誰もやらない" },
+      { "from": "Every lab", "text": "どのラボも何にでもつなぐ\nそのほうが売れるから" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Somebody careful would keep it sealed.",
+      "text": "慎重なやつなら\n密閉しとくさ" },
+    { "i": 3, "who": "JUNE", "en": "And it still talks to the people who check on it. That's a door too.",
+      "cards": [
+      { "text": "それでも、点検する人とは\n話をする" },
+      { "from": "That's", "text": "それも扉になる" }
+    ] }
+  ]
+}

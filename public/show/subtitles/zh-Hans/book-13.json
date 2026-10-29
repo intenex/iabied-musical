@@ -1,0 +1,66 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-13",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "No. I've listened all night. Now you listen to me.",
+      "cards": [
+      { "text": "不。我听了一整晚" },
+      { "from": "Now", "text": "现在换你听我说" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Okay.",
+      "text": "好，你说" },
+    { "i": 2, "who": "FELIX", "en": "That was one story. Every big technology was dangerous. Planes crashed. Bridges fell. And we learned. We tested. We fixed it. That's engineering.",
+      "cards": [
+      { "text": "那只是一个故事" },
+      { "from": "Every big", "text": "每项重大技术都危险过" },
+      { "from": "Planes", "text": "飞机坠过。桥塌过" },
+      { "from": "And we", "text": "我们吸取教训，\n我们测试，我们修好" },
+      { "from": "That's", "text": "工程就是这么干的" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "You're right. That's exactly how engineering works.",
+      "cards": [
+      { "text": "你说得对" },
+      { "from": "That's", "text": "工程向来就是这样" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "Thank you.",
+      "text": "谢谢" },
+    { "i": 5, "who": "JUNE", "en": "That's the problem.",
+      "text": "问题就在这儿" },
+    { "i": 6, "who": "FELIX", "en": "How is that a—",
+      "text": "这怎么会是——" },
+    { "i": 7, "who": "JUNE", "en": "Every test you run, you run before. While it's too weak to hurt us. You fix what you can see. Then one day it's smart enough to win. That's after. Whatever you missed, you missed.",
+      "cards": [
+      { "text": "你做的每一次测试，\n都发生在“之前”" },
+      { "from": "While", "text": "趁它还弱，伤不了我们" },
+      { "from": "You fix", "text": "你修好看得见的问题" },
+      { "from": "Then one", "text": "然后有一天，它聪明到能赢了。\n那就是“之后”" },
+      { "from": "Whatever", "text": "漏了的，就是漏了" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "We'll get warnings. Small disasters, before the big one.",
+      "cards": [
+      { "text": "我们会收到预警的" },
+      { "from": "Small", "text": "大灾之前，总有小灾" }
+    ] },
+    { "i": 9, "who": "JUNE", "en": "Maybe. Honestly, that's the book's thinnest page. But the one you have to catch is the first one smart enough to hide.",
+      "cards": [
+      { "text": "也许吧。说实话，\n这是那本书最单薄的一页" },
+      { "from": "But", "text": "可你必须抓住的，\n是第一个聪明到会藏的那个" }
+    ] },
+    { "i": 10, "who": "FELIX", "en": "So it has to...",
+      "text": "所以它必须……" },
+    { "i": 11, "who": "JUNE", "en": "Work the first time. Hard things only work the first time when somebody understands them all the way down. Nobody understands this.",
+      "cards": [
+      { "text": "一次就成功" },
+      { "from": "Hard", "text": "难事要一次成功，\n得有人把它从里到外吃透" },
+      { "from": "Nobody", "text": "可这个，没人懂" }
+    ] },
+    { "i": 12, "who": "FELIX", "en": "It melted.",
+      "text": "化了" },
+    { "i": 13, "who": "JUNE", "en": "Easy call.",
+      "text": "答案很简单" },
+    { "i": 14, "who": "FELIX", "en": "One try.",
+      "text": "只有一次机会" },
+    { "i": 15, "who": "JUNE", "en": "One.",
+      "text": "就一次" }
+  ]
+}

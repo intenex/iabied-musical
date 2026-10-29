@@ -1,0 +1,58 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-02",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "I asked my chatbot who invented the sandwich. Abraham Lincoln. It cited a source.",
+      "cards": [
+      { "text": "我问聊天机器人，\n三明治是谁发明的" },
+      { "from": "Abraham", "text": "亚伯拉罕·林肯。\n还附了出处！" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Every year, the list of things it can't do gets shorter. Write that list in pencil.",
+      "cards": [
+      { "text": "“它做不到”的清单，\n一年比一年短" },
+      { "from": "Write", "text": "那清单最好用铅笔写" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Pencil. Noted. But it's decades away.",
+      "cards": [
+      { "text": "铅笔，记下了" },
+      { "from": "But", "text": "不过那还得几十年呢" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "In 2015, the skeptics said centuries. Now the people building it say a few years.",
+      "cards": [
+      { "text": "2015年，怀疑派还说要几百年" },
+      { "from": "Now", "text": "现在，造它的人都说只要几年" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "They're selling something.",
+      "text": "王婆卖瓜嘛" },
+    { "i": 5, "who": "JUNE", "en": "Maybe. Split the difference. You'd still start worrying tonight.",
+      "cards": [
+      { "text": "也许吧。那就折个中" },
+      { "from": "You'd", "text": "你今晚照样该开始担心" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "And smarter than us? We're the smartest thing there is.",
+      "cards": [
+      { "text": "还比我们聪明？" },
+      { "from": "We're", "text": "我们就是天底下最聪明的" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "A hundred thousand years ago, would you have bet on us? No claws. No venom. Just a brain.",
+      "cards": [
+      { "text": "十万年前，\n你会押我们赢吗？" },
+      { "from": "No claws", "text": "没有利爪，没有毒液" },
+      { "from": "Just", "text": "只有一个脑子" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "And the brain won.",
+      "text": "结果脑子赢了" },
+    { "i": 9, "who": "JUNE", "en": "That's all intelligence is. See what's coming. Find the move that gets you where you want to go. Predict. Steer.",
+      "cards": [
+      { "text": "智能，说白了就是这个" },
+      { "from": "See", "text": "看清会发生什么" },
+      { "from": "Find", "text": "找出那一步，\n带你去想去的地方" },
+      { "from": "Predict", "text": "预测" },
+      { "from": "Steer", "text": "掌舵" }
+    ] },
+    { "i": 10, "who": "FELIX", "en": "And nobody does it better than us.",
+      "text": "论这个，谁也比不过我们" },
+    { "i": 11, "who": "JUNE", "en": "So far.",
+      "text": "目前为止" }
+  ]
+}

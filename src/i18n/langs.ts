@@ -1,6 +1,9 @@
 /**
- * The languages the read-along lyrics can be drawn in (live, over a film's clean cut: src/i18n/overlay.ts).
- * To add one: translate public/lyrics/<id>/*.json (public/lyrics/README.md), then add an entry here.
+ * The languages the site can be seen in: the read-along lyrics (live, over a film's clean cut: src/i18n/overlay.ts),
+ * the show's subtitles (public/show/subtitles/<id>/) and the interface (src/site/copy/lang/<id>/).
+ * To add one: translate public/lyrics/<id>/*.json (public/lyrics/README.md), public/show/subtitles/<id>/*.json
+ * (its README.md) and src/site/copy/lang/<id>/*.ts (src/site/copy/i18n.ts), then add an entry here; the site's
+ * faces for its script go in src/site/i18n.css.
  * `families` are the fallback faces tried after each of the films' lyric fonts (kit/lyrics.ts LYRIC_SCRIPT),
  * loaded at runtime from Google Fonts (`css`) only when that language is picked: nothing is bundled.
  */
@@ -9,6 +12,8 @@ export interface Lang {
   id: string;
   /** the switch's label, in the language itself */
   label: string;
+  /** its name in a list of languages, in the language itself (else the label) */
+  name?: string;
   /** a stylesheet with the faces (Google Fonts CSS2; variable weights, split by unicode range) */
   css?: string;
   /** lyric font family -> CSS fallback list */
@@ -20,7 +25,7 @@ export interface Lang {
 const GF = 'https://fonts.googleapis.com/css2?display=swap&';
 
 export const LANGS: Lang[] = [
-  { id: 'en', label: 'EN' },
+  { id: 'en', label: 'EN', name: 'English' },
   {
     id: 'ja',
     label: '日本語',
@@ -36,6 +41,7 @@ export const LANGS: Lang[] = [
   {
     id: 'zh-Hans',
     label: '中文',
+    name: '简体中文',
     css: GF + 'family=Noto+Serif+SC:wght@200..900&family=Noto+Sans+SC:wght@100..900',
     families: {
       Fraunces: '"Noto Serif SC", serif',
@@ -73,16 +79,61 @@ export function browserLang(): string {
   return 'en';
 }
 
-/** the viewer's lyric language (remembered), else English (a film with no clean cut can only show English) */
-export function savedLang(): string {
-  try {
-    const s = localStorage.getItem(KEY);
-    if (s && LANGS.some((l) => l.id === s)) return s;
-  } catch {
-    /* private mode */
-  }
-  return 'en';
+/** one of LANGS for a language tag ('ja-JP' -> 'ja', 'zh' or 'zh-TW' -> 'zh-Hans'), or null */
+export function matchLang(tag: string): string | null {
+  const t = tag.trim().toLowerCase();
+  if (!t) return null;
+  const exact = LANGS.find((l) => l.id.toLowerCase() === t);
+  if (exact) return exact.id;
+  const base = t.split(/[-_]/)[0];
+  return LANGS.find((l) => l.id.toLowerCase().split('-')[0] === base)?.id ?? null;
 }
+
+// ---------------------------------------------------------------- the site's language: one choice for everything
+let current: string | null = null;
+const listeners = new Set<() => void>();
+
+/** a shared link's ?lang= (remembered, so the visit stays in it), else the viewer's pick, else the browser's */
+function firstLang(): string {
+  try {
+    const q = new URLSearchParams(location.search).get('lang');
+    const m = q ? matchLang(q) : null;
+    if (m) {
+      saveLang(m);
+      return m;
+    }
+  } catch {
+    /* no location */
+  }
+  return pickedLang() ?? browserLang();
+}
+
+/** the language the site is in: the interface, the show's subtitles and the songs' read-along */
+export function currentLang(): string {
+  if (current == null) current = typeof window === 'undefined' ? 'en' : firstLang();
+  return current;
+}
+
+/**
+ * Switch the site's language (remembered). The interface's words load first: call it through
+ * src/site/copy/i18n.ts `chooseLang`, which waits for them, so nothing shows half in one language.
+ */
+export function setLang(id: string, force = false) {
+  if (!LANGS.some((l) => l.id === id)) return;
+  saveLang(id);
+  if (id === current && !force) return;
+  current = id;
+  listeners.forEach((f) => f());
+}
+
+/** be told when the language changes (useLang in src/site/LangSwitch.tsx) */
+export function onLangChange(f: () => void): () => void {
+  listeners.add(f);
+  return () => listeners.delete(f);
+}
+
+/** the viewer's language for the read-along (kept for the callers that read it once): the site's language */
+export const savedLang = currentLang;
 
 export function saveLang(id: string) {
   try {
@@ -93,9 +144,13 @@ export function saveLang(id: string) {
 }
 
 const sheets = new Map<string, Promise<void>>();
-/** load a language's faces for the given text (only the unicode-range slices it needs are fetched) */
-export function loadLangFonts(lang: Lang, text: string): Promise<void> {
-  if (!lang.css || !lang.families) return Promise.resolve();
+/**
+ * Add a language's font stylesheet to the page (once). It only declares the faces, split by unicode range: the
+ * browser fetches a slice when the page draws a character from it in that face (the site's stacks put the
+ * system's own faces first, src/site/i18n.css, so most devices fetch little or nothing).
+ */
+export function loadLangSheet(lang: Lang): Promise<void> {
+  if (!lang.css) return Promise.resolve();
   let sheet = sheets.get(lang.id);
   if (!sheet) {
     sheet = new Promise<void>((res) => {
@@ -108,6 +163,12 @@ export function loadLangFonts(lang: Lang, text: string): Promise<void> {
     });
     sheets.set(lang.id, sheet);
   }
+  return sheet;
+}
+
+/** load a language's faces for the given text (only the unicode-range slices it needs are fetched) */
+export function loadLangFonts(lang: Lang, text: string): Promise<void> {
+  if (!lang.css || !lang.families) return Promise.resolve();
   const fams = new Set(Object.values(lang.families).map((f) => f.split(',')[0].trim()));
-  return sheet.then(() => Promise.all([...fams].map((f) => document.fonts.load(`500 48px ${f}`, text).catch(() => []))).then(() => {}));
+  return loadLangSheet(lang).then(() => Promise.all([...fams].map((f) => document.fonts.load(`500 48px ${f}`, text).catch(() => []))).then(() => {}));
 }

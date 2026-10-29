@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { SONGS } from '../content/catalog.ts';
 import { LOBBY, MODES, STRIP } from './copy/show.ts';
+import { SITE } from './copy/site.ts';
 import { HeroLoop } from './kit/HeroLoop.tsx';
 import { HOUR_MARKS, INTERMISSION_CLOCK, nightPos, SHOW_MINUTES, SKY_GRADIENT, SONG_HOURS } from './kit/night.ts';
 import { Button, PlayIcon } from './kit/parts.tsx';
@@ -51,7 +52,7 @@ export function ShowLobby(p: {
           {p.place ? (
             <>
               <Button onClick={p.onTake}>
-                <PlayIcon />{LOBBY.resume(p.place.what)}<span className="k-btn-time">{p.place.clock}</span>
+                <PlayIcon />{LOBBY.resume(p.place.what)}<span className="k-btn-time">{SITE.clock(p.place.clock)}</span>
               </Button>
               <Button look="ghost" onClick={p.onRestart}>{LOBBY.restart}</Button>
             </>
@@ -108,9 +109,9 @@ function NightStrip({ here, onPick }: { here: string | null; onPick: (idx: numbe
         {SONG_HOURS.map(({ song, clock, pos }) => {
           const seen = watched.has(song.id);
           const style = { '--x': pos } as CSSProperties;
-          const label = STRIP.tick(song.n, song.title, clock, seen);
+          const label = STRIP.tick(song.n, song.title, SITE.clock(clock), seen);
           return wide ? (
-            <button key={song.id} className={'night-tick' + (seen ? ' seen' : '') + (pos < 0.1 ? ' l' : pos > 0.9 ? ' r' : '')} style={style} aria-label={label} data-tip={`${song.n} · ${song.title} · ${clock}`}
+            <button key={song.id} className={'night-tick' + (seen ? ' seen' : '') + (pos < 0.1 ? ' l' : pos > 0.9 ? ' r' : '')} style={style} aria-label={label} data-tip={`${song.n} · ${song.title} · ${SITE.clock(clock)}`}
               onClick={() => onPick(indexOfItem(song.id) - 1)}>
               <b>{song.n}</b><i />
             </button>
@@ -121,7 +122,7 @@ function NightStrip({ here, onPick }: { here: string | null; onPick: (idx: numbe
       </div>
       <div className="night-hours" aria-hidden="true">
         {HOUR_MARKS.map((h, i) => (
-          <span key={h.label} className={i % 2 ? 'odd' : ''} style={{ '--x': h.pos } as CSSProperties}>{h.label}</span>
+          <span key={h.label} className={i % 2 ? 'odd' : ''} style={{ '--x': h.pos } as CSSProperties}>{SITE.clock(h.label)}</span>
         ))}
       </div>
       {watched.size > 0 && <p className="night-legend">{STRIP.seen}</p>}

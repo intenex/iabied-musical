@@ -1,0 +1,24 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-17~china",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "And China? If we stop, they don't.",
+      "cards": [
+      { "text": "那中国呢？" },
+      { "from": "If we", "text": "我们停了，他们不停" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "That's why it can't be one country stopping. Two rivals once built seventy thousand nuclear warheads. Then they signed treaties and scrapped most of them, checking each other's work.",
+      "cards": [
+      { "text": "所以不能只靠一个国家停下" },
+      { "from": "Two", "text": "两个死对头曾经造了\n7万枚核弹头" },
+      { "from": "Then", "text": "后来他们签了条约，\n销毁了大部分，还互相核查" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "That took decades.",
+      "text": "那花了几十年" },
+    { "i": 3, "who": "JUNE", "en": "It's the hardest part. It's been done.",
+      "cards": [
+      { "text": "这是最难的部分" },
+      { "from": "It's been", "text": "但有人做到过" }
+    ] }
+  ]
+}

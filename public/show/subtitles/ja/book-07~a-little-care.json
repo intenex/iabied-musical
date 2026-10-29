@@ -1,0 +1,24 @@
+{
+  "lang": "ja",
+  "clip": "book-07~a-little-care",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Leaving us Earth would cost it nothing. It only has to care a little.",
+      "cards": [
+      { "text": "地球を譲るくらい\n安いもんだろ" },
+      { "from": "It only", "text": "少し気にかけてくれれば" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "If we could aim training that well. A little care that comes out sideways might keep something human-shaped. Not us.",
+      "cards": [
+      { "text": "訓練でそこまで\n狙えるならね" },
+      { "from": "A little care", "text": "少しの思いやりが、ずれて育てば" },
+      { "from": "might keep", "text": "人間もどきは残すかも\n私たちじゃない" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Some smart people bet on that.",
+      "text": "賢い人たちもそれに賭けてる" },
+    { "i": 3, "who": "JUNE", "en": "They do. I wouldn't bet Ada on it.",
+      "cards": [
+      { "text": "そうだね" },
+      { "from": "I wouldn't", "text": "でも、エイダは賭けられない" }
+    ] }
+  ]
+}

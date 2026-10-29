@@ -1,0 +1,66 @@
+{
+  "lang": "ja",
+  "clip": "book-16",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "The people running these labs aren't stupid. If it were really this dangerous, they'd say so.",
+      "cards": [
+      { "text": "ラボを仕切ってる連中は\nバカじゃない" },
+      { "from": "If", "text": "そこまで危ないなら\nそう言うさ" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "They do. Ten percent, remember? They just say it nicely. Then they go back to work.",
+      "cards": [
+      { "text": "言ってるよ" },
+      { "from": "Ten", "text": "10%って、覚えてる？" },
+      { "from": "They just", "text": "やんわり言うだけ" },
+      { "from": "Then", "text": "で、仕事に戻る" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Or it's marketing. \"Our product might end the world\" is a great ad.",
+      "cards": [
+      { "text": "それか、宣伝だ" },
+      { "from": "Our", "text": "「当社製品で世界滅亡かも」は\n最高の広告だ" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "Some of it is. Then explain me.",
+      "cards": [
+      { "text": "一部はね" },
+      { "from": "Then", "text": "じゃあ、私は何？" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "Ten percent's not nothing, but it's not—",
+      "text": "10%はゼロじゃない。でも――" },
+    { "i": 5, "who": "JUNE", "en": "Ten percent of everyone, Felix. Everyone includes Ada.",
+      "cards": [
+      { "text": "全員の命がかかった10%\nフェリックス" },
+      { "from": "Everyone includes", "text": "全員にはエイダも入る" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "Don't. Don't use Ada.",
+      "cards": [
+      { "text": "やめろ" },
+      { "from": "Don't use", "text": "エイダを使うな" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "I'm not using her. I'm counting her.",
+      "cards": [
+      { "text": "使ってるんじゃない" },
+      { "from": "I'm counting", "text": "数に入れてるだけ" }
+    ] },
+    { "i": 8, "who": "JUNE", "en": "Maybe it's less. Maybe it's more. Nobody knows. Would you put her on that plane?",
+      "cards": [
+      { "text": "もっと低いかも" },
+      { "from": "Maybe it's more", "text": "もっと高いかも" },
+      { "from": "Nobody", "text": "誰にもわからない\nそんな飛行機に、あの子を？" }
+    ] },
+    { "i": 9, "who": "FELIX", "en": "...You're being alarmist.",
+      "text": "……不安をあおりすぎだ" },
+    { "i": 10, "who": "JUNE", "en": "Maybe. The word doesn't tell you. The argument does.",
+      "cards": [
+      { "text": "かもね" },
+      { "from": "The word", "text": "レッテルじゃわからない" },
+      { "from": "The argument", "text": "わかるのは中身" }
+    ] },
+    { "i": 11, "who": "FELIX", "en": "I'm just saying. I don't want to be alarmist.",
+      "cards": [
+      { "text": "言ってみただけ" },
+      { "from": "I don't", "text": "不安をあおる気はない" }
+    ] },
+    { "i": 12, "who": "JUNE", "en": "Nobody does.",
+      "text": "誰だってそうだよ" }
+  ]
+}

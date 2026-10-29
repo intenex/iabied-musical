@@ -1,0 +1,67 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-16",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "The people running these labs aren't stupid. If it were really this dangerous, they'd say so.",
+      "cards": [
+      { "text": "管这些实验室的人又不傻" },
+      { "from": "If it", "text": "真有这么危险，他们会说的" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "They do. Ten percent, remember? They just say it nicely. Then they go back to work.",
+      "cards": [
+      { "text": "他们说了" },
+      { "from": "Ten", "text": "10%，记得吗？" },
+      { "from": "They just", "text": "只是说得很客气" },
+      { "from": "Then", "text": "说完接着上班" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Or it's marketing. \"Our product might end the world\" is a great ad.",
+      "cards": [
+      { "text": "要么就是营销" },
+      { "from": "Our", "text": "“我们的产品可能毁灭世界”，\n多好的广告词" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "Some of it is. Then explain me.",
+      "cards": [
+      { "text": "有些是" },
+      { "from": "Then", "text": "那我呢？你怎么解释" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "Ten percent's not nothing, but it's not—",
+      "text": "10%不算小，可也不是——" },
+    { "i": 5, "who": "JUNE", "en": "Ten percent of everyone, Felix. Everyone includes Ada.",
+      "cards": [
+      { "text": "赌的可是所有人，费利克斯" },
+      { "from": "Everyone", "text": "所有人里，也有艾达" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "Don't. Don't use Ada.",
+      "cards": [
+      { "text": "别" },
+      { "from": "Don't use", "text": "别拿艾达说事" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "I'm not using her. I'm counting her.",
+      "cards": [
+      { "text": "我不是拿她说事" },
+      { "from": "I'm counting", "text": "我是把她算进去" }
+    ] },
+    { "i": 8, "who": "JUNE", "en": "Maybe it's less. Maybe it's more. Nobody knows. Would you put her on that plane?",
+      "cards": [
+      { "text": "也许更低" },
+      { "from": "Maybe it's more", "text": "也许更高" },
+      { "from": "Nobody", "text": "没人知道" },
+      { "from": "Would", "text": "这样的飞机，\n你会让她上吗？" }
+    ] },
+    { "i": 9, "who": "FELIX", "en": "...You're being alarmist.",
+      "text": "……你这是危言耸听" },
+    { "i": 10, "who": "JUNE", "en": "Maybe. The word doesn't tell you. The argument does.",
+      "cards": [
+      { "text": "也许吧" },
+      { "from": "The word", "text": "这个词说明不了什么" },
+      { "from": "The argument", "text": "道理才说得清" }
+    ] },
+    { "i": 11, "who": "FELIX", "en": "I'm just saying. I don't want to be alarmist.",
+      "cards": [
+      { "text": "我就是说说" },
+      { "from": "I don't", "text": "我可不想危言耸听" }
+    ] },
+    { "i": 12, "who": "JUNE", "en": "Nobody does.",
+      "text": "谁都不想" }
+  ]
+}

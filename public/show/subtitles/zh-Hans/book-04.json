@@ -1,0 +1,48 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-04",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "So it's grown. But it doesn't want anything. A calculator doesn't want to calculate.",
+      "cards": [
+      { "text": "好，就算是长出来的" },
+      { "from": "But", "text": "可它什么也不想要" },
+      { "from": "A calculator", "text": "计算器又不想算数" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Does your thermostat want the room at seventy?",
+      "text": "你家温控器\n“想”让屋里保持21度吗？" },
+    { "i": 2, "who": "FELIX", "en": "In a sense.",
+      "text": "算是吧" },
+    { "i": 3, "who": "JUNE", "en": "Make it smarter. The landlord turns the heat down, so it finds the landlord's password.",
+      "cards": [
+      { "text": "那让它再聪明点" },
+      { "from": "The landlord", "text": "房东把暖气调低了" },
+      { "from": "so it", "text": "它就去找房东的密码" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "Is the password \"password\"?",
+      "text": "密码是不是“123456”？" },
+    { "i": 5, "who": "JUNE", "en": "It's always \"password.\" That's what wanting looks like from the outside. You steer toward something, and you get past whatever's in the way.",
+      "cards": [
+      { "text": "永远都是“123456”" },
+      { "from": "That's", "text": "从外面看，“想要”就长这样" },
+      { "from": "You steer", "text": "朝着目标掌舵，\n遇到阻碍就绕过去" }
+    ] },
+    { "i": 6, "who": "JUNE", "en": "And the new ones aren't chatbots. They're agents. Give them a job, they do it on a computer, alone, for hours. And we reward them for getting it done.",
+      "cards": [
+      { "text": "而新出的这些，\n已经不是聊天机器人了" },
+      { "from": "They're", "text": "是“智能体”" },
+      { "from": "Give", "text": "给它们派个活儿，\n它们就在电脑上干" },
+      { "from": "alone", "text": "自己干，一干就是好几个小时" },
+      { "from": "And we", "text": "干成了，我们就给奖励" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "It's still a machine that solves problems. Without wanting anything at all.",
+      "cards": [
+      { "text": "它还是一台会解题的机器" },
+      { "from": "Without", "text": "什么也不想要" }
+    ] },
+    { "i": 8, "who": "JUNE", "en": "Say that again. Louder.",
+      "cards": [
+      { "text": "你再说一遍" },
+      { "from": "Louder", "text": "大点声" }
+    ] }
+  ]
+}

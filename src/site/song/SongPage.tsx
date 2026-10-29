@@ -203,7 +203,6 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
         lang={lang}
         setLang={setLang}
         clean={clean}
-        langTitle={tr?.title ?? null}
         ticks={ticks}
         prev={prev}
         next={next}

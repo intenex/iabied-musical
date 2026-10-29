@@ -1,0 +1,25 @@
+{
+  "lang": "ja",
+  "clip": "book-09~speed-limits",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Thinking isn't doing. Real things need experiments. Factories. Years.",
+      "cards": [
+      { "text": "考えるのとやるのは別だ" },
+      { "from": "Real", "text": "現実には実験が要る。工場も\n何年もかかる" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Some do. Maybe there's no death ray to discover. But it can run a thousand experiments at once, and nature is full of tricks we haven't worked out yet.",
+      "cards": [
+      { "text": "かかるものもある" },
+      { "from": "Maybe", "text": "殺人光線なんて\nないかもしれない" },
+      { "from": "But", "text": "でも千の実験を同時に回せる" },
+      { "from": "and nature", "text": "自然は、まだ解明されてない\n技だらけ" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "So, no magic.",
+      "text": "つまり、魔法はなしか" },
+    { "i": 3, "who": "JUNE", "en": "Just what nature already does. That's the game.",
+      "cards": [
+      { "text": "自然がもうやってることだけ" },
+      { "from": "That's", "text": "それがこのゲーム" }
+    ] }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-15~the-cures",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "And if it works? Cancer. Aging. Every year we wait, people die.",
+      "cards": [
+      { "text": "那要是成了呢？" },
+      { "from": "Cancer", "text": "治癌症。治衰老" },
+      { "from": "Every", "text": "我们每多等一年，\n都会死人" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "I know. I want those too. Keep the AI that folds proteins. Just stop building minds smarter than us.",
+      "cards": [
+      { "text": "我知道。我也想要" },
+      { "from": "Keep", "text": "研究蛋白质的那种AI\n可以留着" },
+      { "from": "Just", "text": "只是别再造\n比我们还聪明的头脑" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "And if the risk is tiny?",
+      "text": "要是风险很小呢？" },
+    { "i": 3, "who": "JUNE", "en": "Then the cures win. That's the honest fight: the number.",
+      "cards": [
+      { "text": "那就治病优先" },
+      { "from": "That's", "text": "真正该争的，\n是那个数字" }
+    ] }
+  ]
+}

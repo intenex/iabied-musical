@@ -1,0 +1,26 @@
+{
+  "lang": "ja",
+  "clip": "book-15~the-cures",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "And if it works? Cancer. Aging. Every year we wait, people die.",
+      "cards": [
+      { "text": "うまくいったら？" },
+      { "from": "Cancer", "text": "がんも、老化も治せる" },
+      { "from": "Every", "text": "1年待つごとに人が死ぬ" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "I know. I want those too. Keep the AI that folds proteins. Just stop building minds smarter than us.",
+      "cards": [
+      { "text": "わかってる。私も欲しい" },
+      { "from": "Keep", "text": "タンパク質を解析するAIは\n残せばいい" },
+      { "from": "Just", "text": "人より賢い知性を\n造らなければいい" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "And if the risk is tiny?",
+      "text": "リスクがわずかなら？" },
+    { "i": 3, "who": "JUNE", "en": "Then the cures win. That's the honest fight: the number.",
+      "cards": [
+      { "text": "なら治療の勝ち" },
+      { "from": "That's", "text": "まっとうな争点は" },
+      { "from": "the number", "text": "その数字" }
+    ] }
+  ]
+}
