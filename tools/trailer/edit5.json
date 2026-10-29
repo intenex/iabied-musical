@@ -777,13 +777,7 @@
    "id": "c-stadium",
    "src": "shut",
    "in": 15.5,
-   "bars": 1
-  },
-  {
-   "id": "c-hard",
-   "src": "gohard",
-   "in": 28.25,
-   "bars": 1
+   "bars": 2
   },
   {
    "id": "c-yes",
