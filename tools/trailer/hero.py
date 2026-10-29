@@ -3,7 +3,10 @@ packaged as adaptive HLS (up to 2160p) so each screen gets the sharpest version 
 
     ~/.venvs/iabied-align/bin/python tools/trailer/hero.py [--aspect landscape|portrait|both] [--base http://127.0.0.1:5240] [--no-hls]
 
-Shots live in tools/trailer/hero.json: {"rev", "xfade", "hud", "sizes": {aspect: [w, h]}, "shots": [{"id", "src", "in", "dur", "speed", "hud"?}]}
+Shots live in tools/trailer/hero.json: {"rev", "xfade", "hud", "sizes": {aspect: [w, h]}, "reuse"?: {aspect: [[w, h], ...]},
+"shots": [{"id", "src", "in", "dur", "speed", "hud"?}]}
+`reuse`: larger sizes of the same shape whose plates, when already rendered, stand in for a shot (downscaled, never
+up): until the final pass the hero is made at 1080p (the user, 2026-10-29), from the 4K plates where they exist.
 (`hud`: false renders picture-only plates, without the films' captions and frame chrome; the spec's `hud` is the default)
 `speed` < 1 renders true slow motion: the studio page draws extra in-between frames (frames are pure functions of time).
 Outputs: out/trailer/site/<rev>/hero/<aspect>/master.m3u8 (+ renditions) and hero-<aspect>.jpg; plates cached in out/trailer/plates.
@@ -65,18 +68,24 @@ def main():
     site = OUT / 'site' / spec['rev'] / 'hero'
     for aspect in (['landscape', 'portrait'] if a.aspect == 'both' else [a.aspect]):
         w, h = spec['sizes'][aspect]
-        made = [plate_job(f"{songs[s['src']]['n']:02d}", songs[s['src']]['video'], s['in'], s['dur'], s.get('speed', 1.0), w, h,
-                          s.get('hud', spec.get('hud', True))) for s in spec['shots']]
+        made = []
+        for s in spec['shots']:
+            args = (f"{songs[s['src']]['n']:02d}", songs[s['src']]['video'], s['in'], s['dur'], s.get('speed', 1.0))
+            hud = s.get('hud', spec.get('hud', True))
+            bigger = [plate_job(*args, bw, bh, hud) for bw, bh in spec.get('reuse', {}).get(aspect, []) if bw * h == bh * w and bw > w]
+            made.append(next((pj for pj in bigger if pj[0].exists()), plate_job(*args, w, h, hud)))
         render_jobs([j for _, j in made], a.base, a.pages)
         parts = [(p, s['dur']) for (p, _), s in zip(made, spec['shots'])]
-        # dissolve chain, then fold the tail into the head so the loop never jumps
-        inputs, fc, off, last = [], '', 0.0, '0:v'
+        # every plate to the hero's size (a reused larger plate is scaled down), then the dissolve chain, then fold the
+        # tail into the head so the loop never jumps
+        inputs, fc, off, last = [], '', 0.0, 'p0'
         for i, (p, d) in enumerate(parts):
             inputs += ['-i', str(p)]
+            fc += f'[{i}:v]scale={w}:{h}:flags=lanczos,setsar=1[p{i}];'
         total = sum(d for _, d in parts) - X * (len(parts) - 1)
         off = parts[0][1] - X
         for i in range(1, len(parts)):
-            fc += f'[{last}][{i}:v]xfade=transition=fade:duration={X}:offset={off:.3f}[x{i}];'
+            fc += f'[{last}][p{i}]xfade=transition=fade:duration={X}:offset={off:.3f}[x{i}];'
             last = f'x{i}'; off += parts[i][1] - X
         L = total - X  # loop length
         fc += (f'[{last}]split[sa][sb];[sa]trim=start={X},setpts=PTS-STARTPTS[A];[sb]trim=end={X},setpts=PTS-STARTPTS[B];'
