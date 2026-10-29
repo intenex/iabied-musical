@@ -36,10 +36,10 @@ export function Home() {
         <div className="hm-hero-copy">
           <h1 id="hm-title" className="hm-title" aria-label={HOME.title}>
             <span className="hm-title-a" aria-hidden="true">
-              {HOME.titleA.map((w, i) => <span key={w} className="hm-w" style={{ '--i': i } as React.CSSProperties}>{w} </span>)}
+              {HOME.titleA.map((w, i) => <span key={w} className="hm-w" style={{ '--i': i } as React.CSSProperties}>{w}{gap(w)}</span>)}
             </span>
             <span className="hm-title-b" aria-hidden="true">
-              {HOME.titleB.map((w, i) => <span key={w} className="hm-w" style={{ '--i': i + 4.6 } as React.CSSProperties}>{w} </span>)}
+              {HOME.titleB.map((w, i) => <span key={w} className="hm-w" style={{ '--i': i + 4.6 } as React.CSSProperties}>{w}{gap(w)}</span>)}
             </span>
           </h1>
           <p className="hm-musical">{HOME.musical}</p>
@@ -125,6 +125,9 @@ export function Home() {
     </main>
   );
 }
+
+/** the space after a word of the title (none after Japanese or Chinese, which set words solid) */
+const gap = (w: string) => (/[\u3000-\u9fff\uff00-\uffef]$/.test(w) ? '' : ' ');
 
 /** a line of copy with its emphasis and cited titles (copy/home.ts Rich) */
 function Words({ parts }: { parts: Rich }) {
