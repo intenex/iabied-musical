@@ -1,4 +1,4 @@
-/* #/songs (SongsPage.tsx): the homepage's programme as its own page, on the kit. The night warms to dawn as
+/* /songs (SongsPage.tsx): the homepage's programme as its own page, on the kit. The night warms to dawn as
    you scroll (useScrollDawn); a filter by the six steps of the argument; seen songs marked in amber. */
 .sg a:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
 

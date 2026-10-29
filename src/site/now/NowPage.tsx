@@ -2,15 +2,17 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ACTION_ORDER, ACTIONS, BOOK_SITE, DAWN, LINKS, LIVE_WELL, SUNRISE, type NoteLine } from '../copy/now.ts';
 import { SITE } from '../copy/site.ts';
 import { TrailerDialog } from '../home/TrailerDialog.tsx';
+import { onPageScroll } from '../kit/page.ts';
 import { Button, ButtonLink, Sky } from '../kit/parts.tsx';
 import { SharePicker } from './SharePicker.tsx';
 import { selectText, useCopy } from './share.ts';
+import { pathParts, rememberRoute, restoringPlace } from '../state.ts';
 import './now.css';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * #/now (also #/act): What Now, the morning after the show. It opens at the homepage's last light
+ * /now (also /act): What Now, the morning after the show. It opens at the homepage's last light
  * ("Where there's life, there's hope."), gives five calm, lawful things that help, each with one concrete next
  * step (a note to copy, a question to copy, a march to sign up for, a song to send, the book), and ends on the
  * book's last line, which rises with the sun as you scroll the last stretch of the page.
@@ -24,7 +26,7 @@ export function NowPage() {
   useDeepLink();
 
   return (
-    <main ref={page} className="k-page nw" aria-labelledby="nw-title" style={{ '--dawn': 1 } as CSSProperties}>
+    <main ref={page} id="main" className="k-page nw" aria-labelledby="nw-title" style={{ '--dawn': 1 } as CSSProperties}>
       <Sky />
 
       <header className="nw-dawn">
@@ -35,7 +37,7 @@ export function NowPage() {
         <nav className="nw-index" aria-label={DAWN.indexLabel}>
           <ol>
             {ACTION_ORDER.map((id, i) => (
-              <li key={id}><a href={`#/now/${id}`} onClick={jump(id)}><span aria-hidden="true">{i + 1}</span>{ACTIONS[id].title}</a></li>
+              <li key={id}><a href={`/now/${id}`} onClick={jump(id)}><span aria-hidden="true">{i + 1}</span>{ACTIONS[id].title}</a></li>
             ))}
           </ol>
         </nav>
@@ -110,18 +112,19 @@ function goTo(id: string, smooth: boolean) {
   el.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
 }
 
-/** The index links scroll to their action. The address becomes #/now/<action> (a link to that action) without
- * a hashchange, so the router isn't involved; the router reads any #/now/... as this page. */
+/** The index links scroll to their action, and the address becomes /now/<action> (a link to that action) in
+ * place, with no new history entry. */
 const jump = (id: string) => (e: React.MouseEvent) => {
   e.preventDefault();
-  history.replaceState(history.state, '', `#/now/${id}`);
+  rememberRoute({ view: 'act', action: id });
   goTo(id, true);
 };
 
-/** #/now/<action> opens the page at that action. */
+/** /now/<action> opens the page at that action (unless Back or a reload is returning the reader to their place). */
 function useDeepLink() {
   useEffect(() => {
-    const id = location.hash.replace(/^#\/?/, '').split('/')[1];
+    if (restoringPlace()) return;
+    const id = pathParts()[0];
     // after the fonts settle, so the page's heights are final
     if (id && (ACTION_ORDER as readonly string[]).includes(id)) void document.fonts.ready.then(() => requestAnimationFrame(() => goTo(id, false)));
   }, []);
@@ -248,21 +251,16 @@ function useSunrise(page: React.RefObject<HTMLElement | null>, end: React.RefObj
     const el = page.current, sec = end.current;
     if (!el || !sec) return;
     if (reducedMotion()) { el.style.setProperty('--rise', '1'); el.style.setProperty('--morning', '1'); return; }
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const morning = Math.min(1, Math.max(0, el.scrollTop / Math.max(1, sec.offsetTop)));
+    return onPageScroll(() => {
+      const y = scrollY;
+      const top = sec.getBoundingClientRect().top + y; // where the sunrise begins on the page
+      const morning = Math.min(1, Math.max(0, y / Math.max(1, top)));
       el.style.setProperty('--morning', Math.pow(morning, 1.4).toFixed(4));
-      const run = sec.offsetHeight - el.clientHeight; // the pinned stretch
-      const into = el.scrollTop - sec.offsetTop; // how far past the stage's pin point
-      const p = run > 0 ? Math.min(1, Math.max(0, into / run)) : el.scrollTop >= sec.offsetTop ? 1 : 0;
+      const run = sec.offsetHeight - innerHeight; // the pinned stretch
+      const into = y - top; // how far past the stage's pin point
+      const p = run > 0 ? Math.min(1, Math.max(0, into / run)) : y >= top ? 1 : 0;
       const eased = 1 - Math.pow(1 - p, 2.2);
       el.style.setProperty('--rise', eased.toFixed(4));
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    el.addEventListener('scroll', on, { passive: true });
-    addEventListener('resize', on);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', on); removeEventListener('resize', on); };
+    }, el);
   }, [page, end]);
 }

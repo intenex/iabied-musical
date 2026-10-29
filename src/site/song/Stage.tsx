@@ -4,7 +4,7 @@ import { SONG_PAGE } from '../copy/song-page.ts';
 import { dragSeek } from '../drag-seek.ts';
 import { lowBandwidth, preview } from '../home/media.ts';
 import { songLength } from '../home/programme.ts';
-import { hookLine } from '../kit/SongTile.tsx';
+import { hookLine } from '../kit/hook.ts';
 import { LangSwitch } from '../LangSwitch.tsx';
 import { FilmPlayer, type PlayerHandle } from '../Player.tsx';
 import { useClock, useClockEffect, useReducedMotion, type FilmClock } from './clock.ts';
@@ -169,7 +169,7 @@ function Poster({ media, live, hidden }: { media: { video: string; poster: strin
 
 function Neighbour({ song, dir }: { song: Song; dir: 'prev' | 'next' }) {
   return (
-    <a className={`sp-nb sp-nb-${dir}`} href={`#/song/${song.id}/show`}>
+    <a className={`sp-nb sp-nb-${dir}`} href={`/song/${song.id}`}>
       <span className="sp-nb-film"><img src={preview(song.id).poster} alt="" loading="lazy" decoding="async" /></span>
       <span className="sp-nb-text">
         <span className="sp-nb-dir">
@@ -250,7 +250,7 @@ function EndCard(p: StageProps) {
           <p className="sp-end-k">{T.ended.next(p.nextClock ?? '')}</p>
           <p className="sp-end-t">{p.next.title}</p>
           <div className="sp-end-actions">
-            <a className="k-btn k-btn-primary" href={`#/song/${p.next.id}/show`}><Play />{T.ended.playNext}</a>
+            <a className="k-btn k-btn-primary" href={`/song/${p.next.id}`}><Play />{T.ended.playNext}</a>
             <button type="button" className="k-btn k-btn-ghost" onClick={p.onPlay}>{T.ended.again}</button>
           </div>
         </>
@@ -258,7 +258,7 @@ function EndCard(p: StageProps) {
         <>
           <p className="sp-end-t">{T.ended.last}</p>
           <div className="sp-end-actions">
-            <a className="k-btn k-btn-primary" href="#/now">{T.ended.now}</a>
+            <a className="k-btn k-btn-primary" href="/now">{T.ended.now}</a>
             <button type="button" className="k-btn k-btn-ghost" onClick={p.onPlay}>{T.ended.again}</button>
           </div>
         </>

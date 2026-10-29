@@ -68,7 +68,7 @@ export function Kinetic({ text, streaming, wordsPerSec = 26, onDone }: { text: s
 
   let wi = 0;
   return (
-    <div className="kinetic" aria-live="polite">
+    <div className="kinetic">
       {toks.map((t, i) => {
         if (t.space) {
           if (wi > shown) return null;

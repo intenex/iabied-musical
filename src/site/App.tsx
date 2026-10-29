@@ -1,19 +1,18 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { songById } from '../content/catalog.ts';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { SONGS, songById } from '../content/catalog.ts';
 import { ArgumentPage } from './argument/ArgumentPage.tsx';
-import { PAGES, pageTitle, SITE } from './copy/site.ts';
+import { PAGES, pageTitle, SITE, songShare } from './copy/site.ts';
 import { Home } from './home/Home.tsx';
 import { Header } from './kit/Header.tsx';
 import { NowPage } from './now/NowPage.tsx';
 import { setPageMeta } from './kit/page.ts';
-import { Sky } from './kit/parts.tsx';
 import { ResearchCompanion } from './ResearchCompanion.tsx';
 import { ShowView } from './Show.tsx';
 import { songNote } from './copy/songs/index.ts';
 import { SongPage } from './song/SongPage.tsx';
 import { SongsPage } from './songs/SongsPage.tsx';
-import { go, useRoute, type Route } from './state.ts';
-import { Constellation } from './views.tsx';
+import { applyScrollPlan, focusMain, go, useRoute, type Route } from './state.ts';
+import { NAV } from './copy/nav.ts';
 
 /** each route's tab title and share text (the Show names its current song itself) */
 function metaFor(r: Route): { title: string; description?: string } {
@@ -21,20 +20,14 @@ function metaFor(r: Route): { title: string; description?: string } {
     case 'curtain': return PAGES.home;
     case 'songs': return { ...PAGES.songs, title: pageTitle(PAGES.songs.title) };
     case 'doubt': return { ...PAGES.argument, title: pageTitle(PAGES.argument.title) };
-    case 'map': return { ...PAGES.map, title: pageTitle(PAGES.map.title) };
     case 'act': return { ...PAGES.now, title: pageTitle(PAGES.now.title) };
     case 'theater': {
-      // a song's share text: its idea in one line (its programme note), else its logline
+      // a song's share text: its idea in one line (its programme note), else its logline, and what the musical is
       const s = songById(r.song);
-      return s ? { title: pageTitle(s.title), description: songNote(s.id)?.idea ?? s.logline } : { title: SITE.name };
+      return s ? songShare(s, songNote(s.id)?.idea, SONGS.length) : { title: SITE.name };
     }
     default: return { ...PAGES.show, title: pageTitle(PAGES.show.title) };
   }
-}
-
-/** the sky's hour behind the older pages (the map, after midnight); the song pages, The Argument and What Now keep their own */
-function dawnFor(_r: Route): number {
-  return 0.06;
 }
 
 export function App() {
@@ -43,13 +36,15 @@ export function App() {
   useEffect(() => {
     if (route.view !== 'show') setPageMeta(metaFor(route));
   }, [route]);
+  // the pages share the document's scroll: a new page opens at its top, Back returns to where you were; a new page
+  // also takes focus at its content, so a screen reader starts reading there and Tab doesn't begin in the header
+  useLayoutEffect(() => { if (applyScrollPlan() === 'top') focusMain(); }, [route]);
   // the Sources fold belongs to the Show (a song's page has its evidence inline)
   const sources = route.view === 'show' ? <ResearchCompanion showContext placement="header" /> : undefined;
-  const ownSky = route.view === 'curtain' || route.view === 'songs' || route.view === 'show' || route.view === 'theater' || route.view === 'act';
   return (
     <>
-      {!ownSky && route.view !== 'doubt' && <div className="app-sky" style={{ '--dawn': dawnFor(route) } as CSSProperties}><Sky /></div>}
       <div className="app">
+        <a className="k-skip" href="#main" onClick={(e) => { e.preventDefault(); focusMain(); }}>{NAV.skip}</a>
         <Header route={route} extra={sources} />
         {route.view === 'curtain' && <Home />}
         {route.view === 'songs' && <SongsPage />}
@@ -64,7 +59,6 @@ export function App() {
         )}
         {route.view === 'theater' && <SongPage key={route.song} songId={route.song} seedTalk={seed} ask={route.ask} />}
         {route.view === 'show' && <ShowView item={route.item} mode={route.mode} />}
-        {route.view === 'map' && <Constellation />}
         {route.view === 'act' && <NowPage />}
       </div>
     </>

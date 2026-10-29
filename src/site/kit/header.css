@@ -2,7 +2,7 @@
    (home.css: transparent over the film, solid after the hero) still applies there. */
 :root { --k-head: 56px; }
 
-.topbar.k-head { position: absolute; top: 0; left: 0; right: 0; z-index: 20; height: var(--k-head); display: flex; align-items: center; gap: 12px;
+.topbar.k-head { position: fixed; top: 0; left: 0; right: 0; z-index: 20; height: var(--k-head); display: flex; align-items: center; gap: 12px;
   padding: 0 var(--k-gutter); pointer-events: none; background: linear-gradient(rgba(3, 4, 7, 0.72), rgba(3, 4, 7, 0));
   transition: background .4s, box-shadow .4s, height .4s, opacity .45s var(--k-ease); }
 .topbar.k-head > * { pointer-events: auto; }
@@ -11,6 +11,12 @@
 /* house lights down: while the Show's film plays the header fades (show.css) and takes no clicks */
 body.show-idle .topbar.k-head > *, body.show-fs .topbar.k-head > * { pointer-events: none; }
 .k-head :is(a, button, summary):focus-visible, .k-menu :is(a, button):focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; border-radius: 6px; }
+
+/* the skip link: the keyboard's first stop, out of sight until it's focused */
+.k-skip { position: fixed; left: 12px; top: 10px; z-index: 210; padding: 11px 18px; border-radius: 999px; font: 600 14px/1 var(--k-sans);
+  color: #0b0c10; background: var(--k-bone); text-decoration: none; transform: translateY(-180%); transition: transform .2s var(--k-ease); }
+.k-skip:focus { transform: none; }
+main[tabindex='-1']:focus { outline: none; }
 
 /* the wordmark: the title in spaced capitals, the form in italic, a footlight between */
 .k-mark { flex: none; display: inline-flex; align-items: baseline; gap: 0; color: var(--k-bone); text-decoration: none; white-space: nowrap; }
@@ -35,7 +41,7 @@ body.show-idle .topbar.k-head > *, body.show-fs .topbar.k-head > * { pointer-eve
 /* the Sources fold, in the kit's colours */
 .topbar .research-companion.research-companion-header { --ob-teal: var(--k-amber); --ob-line: rgba(236, 230, 216, 0.14); margin-left: 4px; }
 .topbar .research-companion-header .research-companion-summary > span:first-child { font: 500 14px/1 var(--k-sans); letter-spacing: 0.01em; text-transform: none; color: var(--k-dim); }
-.topbar .research-companion-header .research-companion-content { background: rgba(8, 10, 16, 0.97); border-color: rgba(236, 230, 216, 0.16); top: calc(var(--k-head) + 6px); }
+.topbar .research-companion-header .research-companion-content { background: #080a10; border-color: rgba(236, 230, 216, 0.16); top: calc(var(--k-head) + 6px); }
 
 /* the Menu button: phones and narrow windows */
 .k-menu-btn { display: none; flex: none; align-items: center; gap: 9px; min-height: 40px; padding: 0 16px 0 14px; margin-left: auto; border-radius: 999px;

@@ -1,5 +1,5 @@
 /**
- * Every word The Argument shows (#/argument; #/doubt and #/map land on it too). The page: src/site/argument/.
+ * Every word The Argument shows (/argument; /doubt, /map and the old #/ links land on it too). The page: src/site/argument/.
  *
  * The page is one thread from the book's claim, through its six steps, to the way out, with all nineteen songs
  * on it in order. The six steps' sentences are the homepage's six ideas (IDEAS in src/site/home/programme.ts),
@@ -102,8 +102,8 @@ export const GROUPS: { id: string; label: string; doubts: DoubtId[] }[] = [
 
 /**
  * The thread, top to bottom: the claim, then the six steps (idea = the step's index in IDEAS, whose sentence
- * and lead songs it uses). `id` names the section in the address, #/argument/<id> (the steps' ids and short
- * names match the Songs page's filter, IDEA_FILTERS in copy/songs-index.ts; #/argument/step-<n> works too). `songs` adds the rest of the nineteen; a section shows its songs in running order.
+ * and lead songs it uses). `id` names the section in the address, /argument/<id> (the steps' ids and short
+ * names match the Songs page's filter, IDEA_FILTERS in copy/songs-index.ts; /argument/step-<n> works too). `songs` adds the rest of the nineteen; a section shows its songs in running order.
  * `doubts` are the "Don't buy it?" chips under the step whose argument they push back on (the song that
  * answers a doubt can sit in another step).
  */

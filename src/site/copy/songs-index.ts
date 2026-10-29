@@ -1,6 +1,6 @@
 import { SECTIONS } from './argument.ts';
 import { IDEAS } from '../home/programme.ts';
-/** Every word the Songs page (#/songs) shows; the acts and songs themselves come from home/programme.ts and the catalog. */
+/** Every word the Songs page (/songs) shows; the acts and songs themselves come from home/programme.ts and the catalog. */
 export const SONGS_PAGE = {
   kicker: 'Tonight’s programme',
   title: 'Nineteen songs, one night.',
@@ -39,7 +39,7 @@ const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven
 /**
  * The filter: The Argument's claim and six steps, with exactly its songs (SECTIONS in copy/argument.ts, plus each
  * step's songs in IDEAS), so a song sits under the same step on both pages. `slug` names it in the address:
- * #/songs/<slug>. `n` is the step's number (none for the claim).
+ * /songs/<slug>. `n` is the step's number (none for the claim).
  */
 export const IDEA_FILTERS: { slug: string; label: string; n?: number; line: string; songs: string[] }[] = SECTIONS.map((s) => ({
   slug: s.id,

@@ -11,7 +11,7 @@ export const SITE = {
   book: 'If Anyone Builds It, Everyone Dies',
 };
 
-export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'map' | 'now';
+export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now';
 export const PAGES: Record<PageKey, { title: string; description: string }> = {
   home: {
     title: SITE.name,
@@ -29,10 +29,6 @@ export const PAGES: Record<PageKey, { title: string; description: string }> = {
     title: 'The Argument',
     description: 'Which part don’t you buy? Pick your doubt and watch the song that answers it.',
   },
-  map: {
-    title: 'The argument, mapped',
-    description: 'How the songs’ claims build on each other, from how AI is grown to why we only get one try.',
-  },
   now: {
     title: 'What Now',
     description: 'If you believe even a quarter of it, here’s what helps: calm, lawful, specific.',
@@ -40,3 +36,19 @@ export const PAGES: Record<PageKey, { title: string; description: string }> = {
 };
 
 export const pageTitle = (title: string) => (title === SITE.name ? title : `${title} · ${SITE.short}`);
+
+/** Link previews. A song's preview names the song and says in one line what the musical is, because it's often
+ * seen far from the site (a chat, a feed). Used by the app (App.tsx) and by the static heads made at build
+ * (scripts/share-pages.ts), so a pasted link and the open tab always agree. */
+export const SHARE = {
+  /** after a song's one-line idea (its programme note), or its logline while the note is unwritten */
+  songTail: (n: number, of: number) => `Song ${n} of ${of} in a free musical about the race to build AI smarter than us.`,
+  /** the share card's description for screen readers (og:image:alt) */
+  songCardAlt: (title: string) => `${title}: a still from the song’s film, with its title`,
+  siteCardAlt: 'If Anyone Builds It, Everyone Dies: The Musical, a still from the trailer',
+};
+
+/** a song's tab title and share text */
+export function songShare(song: { n: number; title: string; logline: string }, idea: string | undefined, of: number) {
+  return { title: pageTitle(song.title), description: `${idea ?? song.logline} ${SHARE.songTail(song.n, of)}` };
+}

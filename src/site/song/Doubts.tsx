@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { songById, type Exit, type Song } from '../../content/catalog.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { preview } from '../home/media.ts';
-import { hookLine } from '../kit/SongTile.tsx';
+import { hookLine } from '../kit/hook.ts';
 
 const T = SONG_PAGE.doubts;
 
@@ -53,7 +53,7 @@ function DoubtCard({ exit, self, onAsk }: { exit: Exit; self: string; onAsk: (te
   const answer = exit.to.startsWith('@') || exit.to === self ? null : songById(exit.to);
   if (answer) {
     return (
-      <a className="db-card" href={`#/song/${answer.id}/show`}>
+      <a className="db-card" href={`/song/${answer.id}`}>
         {quote}
         <span className="db-tile">
           <img src={preview(answer.id).poster} alt="" loading="lazy" decoding="async" />
@@ -67,7 +67,7 @@ function DoubtCard({ exit, self, onAsk }: { exit: Exit; self: string; onAsk: (te
   }
   if (exit.to === '@act') {
     return (
-      <a className="db-card db-alt db-now" href="#/now">
+      <a className="db-card db-alt db-now" href="/now">
         {quote}
         <span className="db-alt-art" aria-hidden="true" />
         <span className="db-ans"><span className="db-ans-k">{T.nowTitle}</span><span className="db-go">{T.nowAction}</span></span>
@@ -76,7 +76,7 @@ function DoubtCard({ exit, self, onAsk }: { exit: Exit; self: string; onAsk: (te
   }
   if (exit.to === '@constellation') {
     return (
-      <a className="db-card db-alt db-arg" href="#/argument">
+      <a className="db-card db-alt db-arg" href="/argument">
         {quote}
         <span className="db-alt-art" aria-hidden="true" />
         <span className="db-ans"><span className="db-ans-k">{T.argumentTitle}</span><span className="db-go">{T.argumentAction}</span></span>

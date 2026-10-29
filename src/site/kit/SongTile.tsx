@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { Song } from '../../content/catalog.ts';
 import { lowBandwidth, preview } from '../home/media.ts';
 import { songLength } from '../home/programme.ts';
+import { hookLine } from './hook.ts';
 import { PlayIcon } from './parts.tsx';
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** A song's hook as a pull-quote: without the stage directions in brackets. */
-export const hookLine = (hook: string) => hook.replace(/\s*\([^)]*\)/g, '').replace(/\s+([.,!?])/g, '$1').trim();
 
 /** One song as a live tile: its film plays silently while it's on screen (a still under reduced motion).
  * `feature` spans the whole row with a larger title. `seen`, when given, is the label of an amber mark on the
@@ -28,7 +27,7 @@ export function SongTile({ song, feature = false, watchLabel = 'Watch', seen }: 
   }, [media.video]);
   return (
     <li ref={li} className={`k-tile${feature ? ' k-tile-feature' : ''}`}>
-      <a className="k-tile-link" href={`#/song/${song.id}/show`}>
+      <a className="k-tile-link" href={`/song/${song.id}`}>
         <span className="k-tile-film">
           <video ref={v} muted loop playsInline preload="none" poster={media.poster} aria-hidden="true" tabIndex={-1} />
           {seen && <span className="k-tile-seen">{seen}</span>}

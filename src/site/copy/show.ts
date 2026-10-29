@@ -1,9 +1,8 @@
-/** Every word the Show's own frame shows (#/show): the lobby, the night strip, the transport, the drawer and
+/** Every word the Show's own frame shows (/show): the lobby, the night strip, the transport, the drawer and
  * the house cards. The films and scenes carry their own words; the song titles come from the catalog. */
 import { SITE } from './site.ts';
 
 export const LOBBY = {
-  regionLabel: 'The lobby',
   kicker: 'Tonight',
   title: ['If anyone builds it,', 'everyone dies'],
   form: 'A musical in three acts',

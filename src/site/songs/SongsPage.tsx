@@ -6,40 +6,41 @@ import { INTERMISSION_CLOCK, SCENES, songClock, SHOW_MINUTES } from '../kit/nigh
 import { useScrollDawn } from '../kit/page.ts';
 import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
-import { useWatched } from '../state.ts';
+import { pathParts, rememberRoute, useWatched } from '../state.ts';
 import { RunningOrder } from './RunningOrder.tsx';
 import './songs.css';
 
 const P = SONGS_PAGE;
 const ALL = -1;
 
-/** the step named in the address, #/songs/<slug>, or ALL */
-function stepFromHash(): number {
-  const slug = location.hash.replace(/^#\/?/, '').split('/')[1];
+/** the step named in the address, /songs/<slug>, or ALL */
+function stepFromPath(): number {
+  if (!location.pathname.startsWith('/songs')) return ALL;
+  const slug = pathParts()[0];
   return slug ? IDEA_FILTERS.findIndex((f) => f.slug === slug) : ALL;
 }
 
 /**
- * #/songs: the programme as its own page. Every song as a live tile, by act, each act with its hours of the
+ * /songs: the programme as its own page. Every song as a live tile, by act, each act with its hours of the
  * night, the sky warming from midnight to dawn as you scroll. A filter picks one step of the argument (the six
  * ideas) and shows only the songs that make it; songs this visitor has watched carry an amber "Seen" mark.
- * The filter is a radio group (Tab in, arrows choose) and its step is kept in the address, #/songs/<slug>.
+ * The filter is a radio group (Tab in, arrows choose) and its step is kept in the address, /songs/<slug>.
  * Words: copy/songs-index.ts, home/programme.ts, the catalog.
  */
 export function SongsPage() {
   const page = useRef<HTMLElement>(null);
   useScrollDawn(page, 0.02, 1);
   const watched = useWatched();
-  const [step, setStep] = useState(stepFromHash);
+  const [step, setStep] = useState(stepFromPath);
   useEffect(() => {
-    const on = () => setStep(stepFromHash());
-    addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
+    const on = () => setStep(stepFromPath());
+    addEventListener('routechange', on);
+    return () => removeEventListener('routechange', on);
   }, []);
   const pick = (i: number) => {
     setStep(i);
-    // the address follows without a hashchange, so the router doesn't re-run; #/songs/<slug> reads as this page
-    history.replaceState(history.state, '', i === ALL ? '#/songs' : `#/songs/${IDEA_FILTERS[i].slug}`);
+    // the address follows in place (no new history entry): /songs/<slug> is a link to this step
+    rememberRoute(i === ALL ? { view: 'songs' } : { view: 'songs', step: IDEA_FILTERS[i].slug });
   };
 
   const only = step === ALL ? null : new Set(IDEA_FILTERS[step].songs);
@@ -48,7 +49,7 @@ export function SongsPage() {
   const actShown = (a: string) => (acts.find((x) => x.act === a)?.shown.length ?? 0) > 0;
 
   return (
-    <main ref={page} className="k-page sg" aria-labelledby="sg-title">
+    <main ref={page} id="main" className="k-page sg" aria-labelledby="sg-title">
       <Sky />
       <div className="sg-cover">
         <header className="sg-head">
@@ -56,7 +57,7 @@ export function SongsPage() {
           <h1 id="sg-title" className="k-display sg-title">{P.title}</h1>
           <p className="sg-deck">{P.deck}</p>
           <div className="sg-actions">
-            <ButtonLink href="#/show"><PlayIcon />{P.watchAll}</ButtonLink>
+            <ButtonLink href="/show"><PlayIcon />{P.watchAll}</ButtonLink>
             <span className="sg-length">{P.length(SHOW_MINUTES)}</span>
           </div>
           {seen > 0 && <p className="sg-seen"><span className="sg-seen-dot" aria-hidden="true" />{P.seenCount(seen, SONGS.length)}{P.seenNote}</p>}
@@ -117,8 +118,8 @@ export function SongsPage() {
         <h2 id="sg-curtain-title">{P.curtainTitle}</h2>
         <p className="sg-curtain-line">{P.curtainLine}</p>
         <div className="sg-curtain-actions">
-          <ButtonLink href="#/show"><PlayIcon />{P.curtainShow}</ButtonLink>
-          <ButtonLink look="ghost" href="#/now">{P.curtainNow}</ButtonLink>
+          <ButtonLink href="/show"><PlayIcon />{P.curtainShow}</ButtonLink>
+          <ButtonLink look="ghost" href="/now">{P.curtainNow}</ButtonLink>
         </div>
       </section>
     </main>

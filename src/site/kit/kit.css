@@ -33,15 +33,16 @@
 .k-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 999px;
   font: 600 16px/1 var(--k-sans); letter-spacing: 0.01em; text-decoration: none; cursor: pointer; transition: background .25s, color .25s, box-shadow .25s, transform .25s; }
 .k-btn-primary { background: var(--k-bone); color: #0b0c10; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4) inset, 0 10px 40px rgba(255, 179, 92, 0.18); }
-.k-btn-time { font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.55; margin-left: 2px; }
+.k-btn-time { font-weight: 500; font-variant-numeric: tabular-nums; opacity: 0.7; margin-left: 2px; }
 .k-btn-primary:hover { background: #fff; box-shadow: 0 0 0 1px #fff inset, 0 12px 50px rgba(255, 179, 92, 0.32); transform: translateY(-1px); }
 .k-btn-ghost { color: var(--k-bone); background: rgba(10, 12, 18, 0.35); box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.38) inset; backdrop-filter: blur(8px); }
 .k-btn-ghost:hover { background: rgba(236, 230, 216, 0.12); box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.7) inset; }
 .k-btn-small { min-height: 40px; padding: 0 18px; font-size: 14px; gap: 8px; }
 .k-btn:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
 
-/* ---------- a page that scrolls under the header, with the sky behind it (header.css turns the header solid) */
-.k-page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; --dawn: 0;
+/* ---------- a page: it scrolls the document under the header, the sky fixed behind it (header.css turns the
+   header solid once it moves). `clip`, not `hidden`, so sticky parts still stick to the screen. */
+.k-page { position: relative; min-height: 100vh; overflow-x: clip; --dawn: 0;
   color: var(--k-bone); font-family: var(--k-sans); background: var(--k-night); }
 .k-page > :not(.k-sky) { position: relative; z-index: 1; }
 

@@ -42,13 +42,13 @@ export const THREAD_SONGS: Song[] = THREAD.flatMap((s) => s.songs);
 export const isDoubt = (id: string | undefined): id is DoubtId => !!id && Object.prototype.hasOwnProperty.call(DOUBTS, id);
 export const sectionOfDoubt = (id: DoubtId) => THREAD.find((s) => s.doubts.includes(id));
 
-/** a step named in the address: its id (#/argument/no-fair-fight), step-<n> (#/argument/step-4) or 'claim' */
+/** a step named in the address: its id (/argument/no-fair-fight), step-<n> (/argument/step-4) or 'claim' */
 export function sectionOfSlug(slug: string): Section | undefined {
   const n = /^step-(\d)$/.exec(slug);
   return n ? THREAD.find((s) => s.n === Number(n[1])) : THREAD.find((s) => s.id === slug);
 }
 
-/** DOM ids, so deep links (#/argument/<doubt>) and the cloud can find a card */
+/** DOM ids, so deep links (/argument/<doubt>) and the cloud can find a card */
 export const cardId = (id: DoubtId) => `ag-doubt-${id}`;
 export const chipId = (id: DoubtId) => `ag-chip-${id}`;
 export const sectionDomId = (id: string) => `ag-step-${id}`;

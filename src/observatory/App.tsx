@@ -108,7 +108,7 @@ export function App() {
   }}>
     <Sky />
     <a href="#ob-main" className="ob-skip" onClick={e => { e.preventDefault(); main.current?.focus(); }}>{BACKSTAGE.skip}</a>
-    <Header current="deeper" base="/" />
+    <Header current="deeper" />
     <BackstageBar route={route} />
     <main ref={main} id="ob-main" tabIndex={-1} className={route.section === 'home' ? 'ob-main ob-home' : 'ob-main ob-room'}>
       <TrailContinuation route={route} compact/>

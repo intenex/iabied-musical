@@ -6,7 +6,7 @@ import type { SceneScript, SceneTiming, ShowItem, TimedDialogue, TimedEvent } fr
 import cast from '../../show/cast.json';
 
 /**
- * Data for the whole-show player (#/show): the running order, the scene
+ * Data for the whole-show player (/show): the running order, the scene
  * scripts (show/book/*.md), the voiced timing (public/show/timing/<id>.json)
  * and the labels the player, the chapters drawer and the cards share.
  */

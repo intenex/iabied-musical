@@ -3,7 +3,7 @@ import { songById } from '../../content/catalog.ts';
 import { ARGUMENT, DOUBTS, type DoubtId } from '../copy/argument.ts';
 import { preview } from '../home/media.ts';
 import { PlayIcon } from '../kit/parts.tsx';
-import { hookLine } from '../kit/SongTile.tsx';
+import { hookLine } from '../kit/hook.ts';
 import { cardId } from './data.ts';
 
 const C = ARGUMENT.card;
@@ -46,7 +46,7 @@ export const DoubtCard = forwardRef<HTMLHeadingElement, { id: DoubtId; open: boo
       </div>
       {song && (
         <div className="ag-card-foot">
-          <a className="ag-card-song" href={`#/song/${song.id}/show`}>
+          <a className="ag-card-song" href={`/song/${song.id}`}>
             <span className="ag-card-still" aria-hidden="true">
               <img src={preview(song.id).poster} alt="" loading="lazy" decoding="async" />
               <span className="ag-card-play"><PlayIcon size={13} /></span>
@@ -58,7 +58,7 @@ export const DoubtCard = forwardRef<HTMLHeadingElement, { id: DoubtId; open: boo
             </span>
           </a>
           <p className="ag-card-meta">
-            {also && <><span>{C.also} </span><a href={`#/song/${also.id}/show`}>{C.song(also.n, also.title)}</a><span className="ag-dot" aria-hidden="true"> · </span></>}
+            {also && <><span>{C.also} </span><a href={`/song/${also.id}`}>{C.song(also.n, also.title)}</a><span className="ag-dot" aria-hidden="true"> · </span></>}
             <span>{C.from} {d.source}</span>
           </p>
         </div>

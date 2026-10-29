@@ -1,10 +1,10 @@
 /* ============================================================================
-   #/show — the whole show as one film (src/site/Show.tsx)
+   /show — the whole show as one film (src/site/Show.tsx)
    Night stock, Fraunces for the human voice, Martian Mono for instruments,
    Inter Tight for UI, Cherenkov blue sparingly.
    ========================================================================== */
 
-.show { position: absolute; inset: 0; overflow: hidden; color: var(--night-ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.show { position: fixed; inset: 0; overflow: hidden; color: var(--night-ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .show.idle, .show.idle * { cursor: none !important; }
 .show.fs { background: radial-gradient(ellipse at 50% 42%, #0d1320 0%, var(--night) 72%); }
 .show-stage { position: absolute; inset: 0; }
@@ -132,6 +132,11 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 .tcard { position: absolute; inset: 0; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 80px 24px 150px; }
 .tcard::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 60% 55% at 50% 48%, rgba(4,6,10,.84), rgba(4,6,10,.4) 60%, transparent 85%); }
 .tcard .ch { display: inline-block; animation: typeset 1.1s var(--ease) both; }
+@keyframes typeset {
+  0% { opacity: 0; font-variation-settings: 'wght' 100, 'opsz' 144; filter: blur(10px); transform: translateY(0.18em); }
+  60% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; font-variation-settings: 'wght' 340, 'opsz' 144; transform: none; }
+}
 .tcard-k { font-family: var(--mono); font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: var(--night-dim); animation: rp-in 1s var(--ease) both; }
 .tcard-t { margin: 18px 0 0; font-family: var(--serif); font-weight: 300; font-size: clamp(40px, 6vw, 88px); line-height: 1; letter-spacing: -0.02em; font-variation-settings: 'opsz' 144; text-shadow: 0 2px 40px rgba(6,8,13,.9); }
 .tcard-t.big { font-style: italic; font-size: clamp(52px, 8.4vw, 128px); }
@@ -148,9 +153,6 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 .tcard-credit { margin-top: 18px; font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--night-dim); animation: rp-in 1s 1.5s var(--ease) both; }
 
 .lobby { margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 18px; animation: rp-in 1s .9s var(--ease) both; }
-.lobby-go { font-family: var(--serif); font-size: 22px; padding: 14px 26px; border: 1px solid rgba(61,123,255,.7); border-radius: 2px; color: var(--ck-hot); background: rgba(61,123,255,.08); transition: background .25s, box-shadow .3s, transform .4s var(--ease); }
-.lobby-go span { font-family: var(--mono); margin-left: 8px; }
-.lobby-go:hover { background: rgba(61,123,255,.16); box-shadow: 0 0 34px rgba(61,123,255,.35); transform: translateY(-2px); }
 .lobby-links { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .lobby-links button { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--night-dim); padding: 9px 12px; border: 1px solid var(--hair); border-radius: 2px; transition: color .2s, border-color .2s; }
 .lobby-links button:hover { color: var(--night-ink); border-color: var(--hair-2); }
@@ -182,11 +184,6 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 .ov-title { font-family: var(--serif); font-size: 24px; }
 .ov-p { margin: -6px 0 22px; font-family: var(--serif); font-size: 18px; line-height: 1.45; color: #b9bfcc; }
 .ov-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.ov-go, .ov-alt { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; padding: 12px 16px; border-radius: 2px; white-space: nowrap; transition: background .2s, border-color .2s, box-shadow .3s, color .2s; }
-.ov-go { border: 1px solid rgba(61,123,255,.75); color: var(--ck-hot); background: rgba(61,123,255,.1); }
-.ov-go:hover { background: rgba(61,123,255,.2); box-shadow: 0 0 26px rgba(61,123,255,.35); }
-.ov-alt { border: 1px solid var(--hair-2); color: var(--night-dim); }
-.ov-alt:hover { color: var(--night-ink); border-color: var(--ck); }
 .ov.tap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; background: rgba(3,5,9,.42); text-align: center; }
 .tap-ring { width: 92px; height: 92px; margin-bottom: 14px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(61,123,255,.75); color: var(--ck-hot); box-shadow: 0 0 44px rgba(61,123,255,.35), inset 0 0 22px rgba(61,123,255,.16); animation: sh-breathe 2.6s ease-in-out infinite; }
 .tap-ring svg { width: 34px; height: 34px; margin-left: 5px; }
@@ -224,7 +221,6 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 .chap .cw { font-family: var(--mono); font-size: 10px; color: var(--night-dim); font-variant-numeric: tabular-nums; }
 .chap .cw.done { color: var(--ck); }
 .chap .cw.done::before { content: '●'; margin-right: 6px; font-size: 7px; vertical-align: 1px; }
-.chap .reh { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; opacity: .55; }
 .chap.brk .ct { font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--night-dim); }
 
 @keyframes rp-in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
@@ -260,6 +256,8 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .show .w, .rp-line.cur, .rp-dir, .tcard .ch, .rp-slate { animation: none !important; transition: none !important; }
+  /* the cards and overlays arrive still; the pulsing dot and the breathing tap ring hold still */
+  .tcard-k, .tcard-sub, .tcard-note, .tcard-next, .tcard-credit, .lobby, .side-chips, .after-card, .ov-card, .tap-ring, .rp-line.live .rp-who .dot { animation: none; }
 }
 
 /* ============================================================================

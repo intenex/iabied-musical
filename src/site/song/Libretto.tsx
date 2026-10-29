@@ -15,14 +15,13 @@ const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).j
  * from in the book, and a way to jump the film to that moment. In Japanese or Chinese each line shows its
  * translation, lit unit by unit on the same clock, with the English beneath.
  */
-export function Libretto({ rows, tr, clock, started, playing, onJump, scroller, error }: {
+export function Libretto({ rows, tr, clock, started, playing, onJump, error }: {
   rows: Row[] | null;
   tr: Translation | null;
   clock: FilmClock;
   started: boolean;
   playing: boolean;
   onJump: (t: number) => void;
-  scroller: React.RefObject<HTMLElement | null>;
   error: boolean;
 }) {
   const reduced = useReducedMotion();
@@ -44,33 +43,30 @@ export function Libretto({ rows, tr, clock, started, playing, onJump, scroller, 
 
   // follow the song: keep the line being sung in the reading band, unless the reader has just scrolled
   useEffect(() => {
-    const sc = scroller.current;
-    if (!sc) return;
     const hold = () => { follow.current.until = performance.now() + 4500; };
     const keys = (e: KeyboardEvent) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) hold(); };
-    sc.addEventListener('wheel', hold, { passive: true });
-    sc.addEventListener('touchmove', hold, { passive: true });
+    addEventListener('wheel', hold, { passive: true });
+    addEventListener('touchmove', hold, { passive: true });
     addEventListener('keydown', keys);
-    const io = new IntersectionObserver((es) => { follow.current.visible = es[es.length - 1].isIntersecting; }, { root: sc });
+    const io = new IntersectionObserver((es) => { follow.current.visible = es[es.length - 1].isIntersecting; });
     if (list.current) io.observe(list.current);
     return () => {
-      sc.removeEventListener('wheel', hold);
-      sc.removeEventListener('touchmove', hold);
+      removeEventListener('wheel', hold);
+      removeEventListener('touchmove', hold);
       removeEventListener('keydown', keys);
       io.disconnect();
     };
-  }, [scroller, rows]);
+  }, [rows]);
   const current = live?.current ?? -1;
   useEffect(() => {
-    const sc = scroller.current;
-    if (!playing || current < 0 || !sc || !follow.current.visible || performance.now() < follow.current.until) return;
+    if (!playing || current < 0 || !follow.current.visible || performance.now() < follow.current.until) return;
     const row = list.current?.querySelector<HTMLElement>(`[data-row="${current}"]`);
     if (!row) return;
-    const top = row.getBoundingClientRect().top - sc.getBoundingClientRect().top;
-    const h = sc.clientHeight;
+    const top = row.getBoundingClientRect().top;
+    const h = innerHeight;
     if (top > h * 0.18 && top < h * 0.64) return;
-    sc.scrollBy({ top: top - h * 0.36, behavior: reduced ? 'auto' : 'smooth' });
-  }, [current, playing, reduced, scroller]);
+    window.scrollBy({ top: top - h * 0.36, behavior: reduced ? 'auto' : 'smooth' });
+  }, [current, playing, reduced]);
 
   // Esc closes an open footnote
   useEffect(() => {

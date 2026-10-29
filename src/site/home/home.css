@@ -14,9 +14,8 @@
   --hm-mono: var(--k-mono);
   --hm-gutter: var(--k-gutter);
   --dawn: 0;
-  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  position: relative; min-height: 100vh; overflow-x: clip;
   color: var(--hm-bone); font-family: var(--hm-sans); background: var(--hm-night);
-  scroll-behavior: smooth;
 }
 .app:has(> .hm) > .topbar { background: linear-gradient(rgba(3, 4, 7, 0.78), rgba(3, 4, 7, 0)); height: 64px; transition: background .4s, box-shadow .4s; }
 .app:has(> .hm.hm-scrolled) > .topbar { background: rgba(6, 8, 13, 0.82); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
@@ -49,7 +48,7 @@
 .hm-premise { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 110px); align-items: end;
   padding: clamp(80px, 16vh, 190px) var(--hm-gutter) clamp(60px, 12vh, 150px); }
 .hm-premise-title { margin: 0; font-family: var(--hm-serif); font-weight: 300; font-size: clamp(36px, 4.6vw, 78px); line-height: 1.04; letter-spacing: -0.01em;
-  color: var(--hm-faint); font-variation-settings: 'opsz' 144, 'SOFT' 60; text-wrap: balance; }
+  color: var(--k-faint-lg); font-variation-settings: 'opsz' 144, 'SOFT' 60; text-wrap: balance; }
 .hm-premise-title span { display: block; color: var(--hm-bone); font-style: italic; font-weight: 400; margin-top: 0.12em; }
 .hm-premise-body { font-family: var(--hm-serif); font-size: clamp(17px, 1.25vw, 20px); line-height: 1.62; color: var(--hm-dim); max-width: 34em;
   font-variation-settings: 'opsz' 14; }
@@ -113,7 +112,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm { scroll-behavior: auto; }
   .hm-w, .hm-musical, .hm-lede, .hm-actions, .hm-facts { animation: none; opacity: 1; filter: none; transform: none; }
 }
 

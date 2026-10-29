@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ARGUMENT, DOUBTS, GROUPS, type DoubtId } from '../copy/argument.ts';
-import { useScrollDawn } from '../kit/page.ts';
+import { scrollToEl, scrollToTop, useScrollDawn } from '../kit/page.ts';
 import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
-import { useWatched } from '../state.ts';
+import { rememberRoute, restoringPlace, routeAt, useWatched } from '../state.ts';
 import { cardId, chipId, isDoubt, sectionDomId, sectionOfDoubt, sectionOfSlug, THREAD, THREAD_SONGS, type Section } from './data.ts';
 import { Chain } from './Chain.tsx';
 import { DoubtCard } from './DoubtCard.tsx';
@@ -16,11 +16,11 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 const LINKS: [string, string][] = THREAD_SONGS.flatMap((s) => s.dependsOn.map((d): [string, string] => [d, s.id]));
 
 /**
- * The Argument (#/argument; #/doubt and #/map land here too). At the top, "Which part don't you buy?": the
+ * The Argument (/argument; /doubt, /map and the old #/ links land here too). At the top, "Which part don't you buy?": the
  * eighteen doubts in five kinds, and a box that takes a doubt in your own words to the guide. Below, the
  * argument as one golden thread: the claim, then the six steps (the homepage's six ideas), each with its
  * songs on the thread, its "Don't buy it?" doubts and their answers. Picking a doubt anywhere opens its
- * answer in place. `focus` is a doubt id (#/argument/<id>) or 'map' (#/map). Words: copy/argument.ts.
+ * answer in place. `focus` is a doubt id (/argument/<id>) or 'map' (/map). Words: copy/argument.ts.
  */
 export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: string) => void }) {
   const page = useRef<HTMLElement>(null);
@@ -32,21 +32,15 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   const [arrival, setArrival] = useState<DoubtId | null>(null);
   /** the step the doubt under the pointer (or focus) pushes back on, lit on the chain */
   const [hot, setHot] = useState<string | null>(null);
-  /** a question put in the guide's box by a link (#/argument/ask/<question>) */
+  /** a question put in the guide's box by a link (/argument/ask/<question>) */
   const [preset, setPreset] = useState<{ text: string; nonce: number } | null>(null);
   const watched = useWatched();
   useScrollDawn(page, 0.02, 1);
 
   const seen = useMemo(() => THREAD_SONGS.filter((s) => watched.has(s.id)), [watched]);
 
-  /** scroll within the page to a y (in page coordinates), under the header */
-  const scrollTo = (el: Element, pad = 24) => {
-    const sc = page.current;
-    if (!sc) return;
-    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--k-head')) || 56;
-    const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - head - pad;
-    sc.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
-  };
+  /** scroll the page to an element, `pad` px under the header */
+  const scrollTo = (el: Element, pad = 24) => scrollToEl(el, pad, !reduced);
 
   // a doubt picked in the cloud or arriving by link: open it, bring its answer into view, move focus to it
   useLayoutEffect(() => {
@@ -55,20 +49,19 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
     const step = document.getElementById(sectionDomId(sectionOfDoubt(id)?.id ?? ''));
     const card = document.getElementById(cardId(id));
     if (!step || !card) return;
-    const sc = page.current!;
     // start at the step's sentence when its answer begins in the top half of the screen from there (the
     // reader sees where they are); on a phone that's rarely so, so start at the step's doubts
     const line = step.querySelector('.ag-step-line') ?? step;
-    const near = card.getBoundingClientRect().top - line.getBoundingClientRect().top < sc.clientHeight * 0.5;
+    const near = card.getBoundingClientRect().top - line.getBoundingClientRect().top < innerHeight * 0.5;
     scrollTo(near ? step : (step.querySelector('.ag-dont') ?? card), near ? 24 : 12);
     headings.current.get(id)?.focus({ preventScroll: true });
     setArrival(null);
   }, [arrival]);
 
-  // deep links: #/argument/<doubt> opens it; #/argument/<step> (or step-<n>, or claim) goes to that step;
-  // #/argument/ask/<question> puts the question in the guide's box; #/map goes to the thread; #/argument (say,
-  // from the header while already here) goes back to the top. On arrival from `focus`, then on every hash change
-  // while on the page.
+  // deep links: /argument/<doubt> opens it; /argument/<step> (or step-<n>, or claim) goes to that step;
+  // /argument/ask/<question> puts the question in the guide's box; /map goes to the thread; /argument (say,
+  // from the header while already here) goes back to the top. On arrival from `focus`, then on every route
+  // change while on the page.
   const land = (target: string | undefined) => {
     const step = target ? sectionOfSlug(target) : undefined;
     if (isDoubt(target)) { setOpen(target); setArrival(target); }
@@ -78,24 +71,22 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
       const t = document.getElementById('ag-thread');
       if (t) requestAnimationFrame(() => scrollTo(t, 8));
     }
-    else { setOpen(null); page.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); }
+    else { setOpen(null); scrollToTop(!reduced); }
   };
   useEffect(() => {
-    if (focus) land(focus);
+    // Back or a reload returning to the reader's place: open what was open, and leave the place alone
+    if (focus && restoringPlace()) { if (isDoubt(focus)) setOpen(focus); }
+    else if (focus) land(focus);
     const on = () => {
-      const [view, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
-      if (view === 'map') land('map');
-      else if (view === 'argument' || view === 'doubt') land(rest.length && rest[0] ? rest.map(decodeURIComponent).join('/') : undefined);
+      const r = routeAt();
+      if (r.view === 'doubt') land(r.focus);
     };
-    addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
+    addEventListener('routechange', on);
+    return () => removeEventListener('routechange', on);
   }, []);
 
-  // keep the address shareable: #/argument/<doubt> while one is open (no new history entry)
-  const remember = (id: DoubtId | null) => {
-    const h = id ? `#/argument/${id}` : '#/argument';
-    if (location.hash !== h) history.replaceState(history.state, '', h);
-  };
+  // keep the address shareable: /argument/<doubt> while one is open (no new history entry)
+  const remember = (id: DoubtId | null) => rememberRoute(id ? { view: 'doubt', focus: id } : { view: 'doubt' });
   const pick = (id: DoubtId) => { setOpen(id); remember(id); setArrival(id); };
   const toggle = (id: DoubtId) => {
     const next = open === id ? null : id;
@@ -121,7 +112,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   };
 
   return (
-    <main ref={page} className={`k-page ag${reduced ? ' ag-still' : ''}`} aria-labelledby="ag-title">
+    <main ref={page} id="main" className={`k-page ag${reduced ? ' ag-still' : ''}`} aria-labelledby="ag-title">
       <Sky />
 
       <header className="ag-open">
@@ -166,7 +157,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
           </p>
         </header>
         <div ref={map} className="ag-map">
-          <Thread map={map} scroller={page} watched={watched} links={LINKS} reduced={reduced} />
+          <Thread map={map} watched={watched} links={LINKS} reduced={reduced} />
           {THREAD.map((s) => (
             <Step key={s.id} section={s} open={open} onToggle={toggle} onClose={close}
               headingRef={(id, el) => headings.current.set(id, el)} />
@@ -177,8 +168,8 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
               <h2 className="ag-end-title">{ARGUMENT.end.title}</h2>
               <p className="ag-end-line">{ARGUMENT.end.line}</p>
               <div className="ag-end-actions">
-                <ButtonLink href="#/now">{ARGUMENT.end.now}</ButtonLink>
-                <ButtonLink look="ghost" href="#/show"><PlayIcon />{ARGUMENT.end.show}</ButtonLink>
+                <ButtonLink href="/now">{ARGUMENT.end.now}</ButtonLink>
+                <ButtonLink look="ghost" href="/show"><PlayIcon />{ARGUMENT.end.show}</ButtonLink>
               </div>
             </div>
           </div>

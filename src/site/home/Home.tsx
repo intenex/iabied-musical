@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SONGS } from '../../content/catalog.ts';
 import { HeroLoop } from '../kit/HeroLoop.tsx';
+import { onPageScroll, pageScroll } from '../kit/page.ts';
 import { PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
 import { TRAILER_LENGTH } from './media.ts';
@@ -14,26 +15,19 @@ export function Home() {
   const page = useRef<HTMLElement>(null);
   const [trailerOpen, setTrailerOpen] = useState(false);
 
-  // night -> dawn: --dawn runs 0..1 over the page's scroll
+  // night -> dawn: --dawn runs 0..1 over the page's scroll; the header turns solid past the hero
   useEffect(() => {
     const el = page.current;
     if (!el) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const max = Math.max(1, el.scrollHeight - el.clientHeight);
-      el.style.setProperty('--dawn', (el.scrollTop / max).toFixed(4));
-      el.classList.toggle('hm-scrolled', el.scrollTop > el.clientHeight * 0.6);
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    el.addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); };
+    return onPageScroll(() => {
+      const y = pageScroll.y();
+      el.style.setProperty('--dawn', Math.min(1, y / pageScroll.max()).toFixed(4));
+      el.classList.toggle('hm-scrolled', y > innerHeight * 0.6);
+    }, el);
   }, []);
 
   return (
-    <main ref={page} className="hm" aria-labelledby="hm-title">
+    <main ref={page} id="main" className="hm" aria-labelledby="hm-title">
       <Sky />
 
       <section className="hm-hero">
@@ -54,7 +48,7 @@ export function Home() {
               <PlayIcon />
               Play the trailer <span className="k-btn-time">{TRAILER_LENGTH}</span>
             </button>
-            <a className="k-btn k-btn-ghost" href="#/show">Watch the musical</a>
+            <a className="k-btn k-btn-ghost" href="/show">Watch the musical</a>
           </div>
           <p className="hm-facts">{TOTAL_MINUTES} minutes of music. Free to watch. No technical background needed.</p>
         </div>
@@ -83,7 +77,7 @@ export function Home() {
               <span className="hm-ideas-songs">
                 {idea.songs.map(id => {
                   const song = SONGS.find(s => s.id === id)!;
-                  return <a key={id} href={`#/song/${id}/show`}>{song.title}</a>;
+                  return <a key={id} href={`/song/${id}`}>{song.title}</a>;
                 })}
               </span>
             </li>
@@ -113,7 +107,7 @@ export function Home() {
         <h2 id="hm-dawn-title">Where there’s life,<br />there’s hope.</h2>
         <p>Nobody has built it yet. Take your seat for the whole night: nineteen songs and the story between them, overture to curtain call.</p>
         <div className="hm-actions hm-actions-center">
-          <a className="k-btn k-btn-primary" href="#/show">Watch the musical</a>
+          <a className="k-btn k-btn-primary" href="/show">Watch the musical</a>
           <button className="k-btn k-btn-ghost" onClick={() => setTrailerOpen(true)}>Play the trailer</button>
         </div>
       </section>
@@ -121,9 +115,9 @@ export function Home() {
       <footer className="hm-foot">
         <p>Inspired by the book <cite>If Anyone Builds It, Everyone Dies</cite>. An independent, non-commercial adaptation.</p>
         <nav aria-label="More from the musical">
-          <a href="/explore/">Explore the ideas</a>
+          <a href="/explore/">Backstage</a>
           <a href="/explore/#/research">Research and sources</a>
-          <a href="#/map">The argument, mapped</a>
+          <a href="/map">The argument, mapped</a>
         </nav>
       </footer>
 

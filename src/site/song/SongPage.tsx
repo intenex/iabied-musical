@@ -5,11 +5,11 @@ import { langById, loadLangFonts } from '../../i18n/langs.ts';
 import { songNote } from '../copy/songs/index.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { dawnAt, skyAt, songClock } from '../kit/night.ts';
-import { useScrollDawn } from '../kit/page.ts';
+import { scrollToTop, useScrollDawn } from '../kit/page.ts';
 import { Sky } from '../kit/parts.tsx';
 import { useLyricLang } from '../LangSwitch.tsx';
 import type { PlayerHandle } from '../Player.tsx';
-import { markWatched, useWatched } from '../state.ts';
+import { go, markWatched, useWatched } from '../state.ts';
 import { Analogy } from './Analogy.tsx';
 import { createClock, useClock, useClockEffect, useMedia, useReducedMotion } from './clock.ts';
 import { Doubts } from './Doubts.tsx';
@@ -27,7 +27,7 @@ const T = SONG_PAGE;
 const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 /**
- * The song page, "the programme note" (#/song/<id>/show): one scrolling page per song under that song's hour of
+ * The song page, "the programme note" (/song/<id>): one scrolling page per song under that song's hour of
  * the night, the sky warming toward the next song's hour as you read down.
  *   1. the stage (Stage.tsx): the film, its poster and title, house lights down on play
  *   2. the idea in one line, and why it matters
@@ -121,7 +121,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
     if (!started || ended) return play();
     player.current?.toggle();
   };
-  const toTop = () => page.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  const toTop = () => scrollToTop(!reduced);
   /** play from a moment; `show` brings the film into view where it can't dock (phones) */
   const jump = (t: number, show = false) => {
     begin();
@@ -181,6 +181,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   return (
     <main
       ref={page}
+      id="main"
       className={cls('k-page sp', dark && 'is-dark', started && 'is-started', docked && 'is-docked', fs && 'is-fs')}
       aria-labelledby="sp-title"
       // the scrub bar runs from this song's hour to the next one's, in the night's colours
@@ -233,7 +234,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
           )}
         </header>
         <div className="sp-sec-body">
-          <Libretto rows={rows} tr={tr} clock={clock} started={started} playing={playing} onJump={(t) => jump(t)} scroller={page} error={linesErr} />
+          <Libretto rows={rows} tr={tr} clock={clock} started={started} playing={playing} onJump={(t) => jump(t)} error={linesErr} />
         </div>
       </section>
 
@@ -249,7 +250,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
         seed={guide.seed}
         prefill={guide.prefill}
         watched={[...watched]}
-        onPlay={(id) => { setGuide((g) => ({ ...g, open: false })); location.hash = `#/song/${id}/show`; }}
+        onPlay={(id) => { setGuide((g) => ({ ...g, open: false })); go({ view: 'theater', song: id }); }}
       />
     </main>
   );
@@ -266,7 +267,7 @@ function useStageOut(page: React.RefObject<HTMLElement | null>) {
     const io = new IntersectionObserver((es) => {
       const r = es[es.length - 1].intersectionRatio;
       setOut((o) => (o ? r < 0.45 : r < 0.25));
-    }, { root, threshold: [0, 0.1, 0.25, 0.45, 0.7, 1] });
+    }, { threshold: [0, 0.1, 0.25, 0.45, 0.7, 1] });
     io.observe(slot);
     return () => io.disconnect();
   }, [page]);

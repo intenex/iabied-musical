@@ -5,7 +5,10 @@
   --k-night: #06080d;
   --k-bone: #ece6d8;
   --k-dim: rgba(236, 230, 216, 0.66);
-  --k-faint: rgba(236, 230, 216, 0.42);
+  /* faint: small print that still reads (4.5:1 on the night, AA); faint-lg: display-size lines set back on purpose
+     (3:1 is the bar for large type) */
+  --k-faint: rgba(236, 230, 216, 0.58);
+  --k-faint-lg: rgba(236, 230, 216, 0.42);
   --k-hair: rgba(236, 230, 216, 0.16);
   --k-blue: #3d7bff;
   --k-amber: #ffb35c;

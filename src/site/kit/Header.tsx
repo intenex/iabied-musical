@@ -12,57 +12,51 @@ import './header.css';
 export function doorOf(r: Route): Door | null {
   if (r.view === 'show') return 'show';
   if (r.view === 'songs' || r.view === 'theater') return 'songs';
-  if (r.view === 'doubt' || r.view === 'map') return 'argument';
+  if (r.view === 'doubt') return 'argument';
   if (r.view === 'act') return 'now';
   return null;
 }
 
-/** the page scrollers whose movement turns the header solid (the homepage has its own rule in home.css) */
-const SCROLLERS = '.k-page, .doubt, .actpage';
-
 /**
- * The site's header: the wordmark, four doors and "Go deeper", and on a phone a Menu button that opens the
+ * The site's header: the wordmark, four doors and "Go deeper" (Backstage), and on a phone a Menu button that opens the
  * programme over the night sky. Transparent at the top of a page, blurred with a hairline once it scrolls;
  * the Show fades it while a film plays (show.css). `extra` sits at the right (the Sources fold on song pages).
- * Outside the musical's app (Go deeper's exhibits at /explore/), pass `current` for the lit door and
- * `base="/"` so the doors lead back into the musical; the page itself may scroll the document.
+ * Outside the musical's app (Backstage's exhibits at /explore/), pass `current` for the lit door; the doors are
+ * real paths, so they lead back into the musical from anywhere.
  */
-export function Header({ route, current, base = '', extra }: { route?: Route; current?: Door | 'deeper'; base?: string; extra?: ReactNode }) {
+export function Header({ route, current, extra }: { route?: Route; current?: Door | 'deeper'; extra?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const door = current ?? (route ? doorOf(route) : null);
 
+  // solid once the page has moved (the homepage has its own rule in home.css)
   useEffect(() => {
-    const on = (e: Event) => {
-      const t = e.target;
-      if (t instanceof Element && t.matches(SCROLLERS)) setScrolled(t.scrollTop > 24);
-      else if (t === document) setScrolled(scrollY > 24);
-    };
-    document.addEventListener('scroll', on, { capture: true, passive: true });
-    return () => document.removeEventListener('scroll', on, { capture: true });
+    const on = () => setScrolled(scrollY > 24);
+    on();
+    addEventListener('scroll', on, { passive: true });
+    return () => removeEventListener('scroll', on);
   }, []);
-  useEffect(() => setScrolled(false), [route?.view]);
+  useEffect(() => setScrolled(scrollY > 24), [route]);
   useEffect(() => {
     const close = () => setOpen(false);
     addEventListener('hashchange', close);
-    return () => removeEventListener('hashchange', close);
+    addEventListener('routechange', close);
+    return () => { removeEventListener('hashchange', close); removeEventListener('routechange', close); };
   }, []);
 
   return (
     <>
       <header className={'topbar k-head' + (scrolled ? ' is-scrolled' : '')}>
-        <a className="k-mark" href={base + '#/'} aria-label={NAV.homeLabel}>
+        <a className="k-mark" href="/" aria-label={NAV.homeLabel}>
           <span className="k-mark-title">{SITE.markTitle}</span>
           <span className="k-mark-sub">{SITE.markSub}</span>
         </a>
         <nav className="k-nav" aria-label={NAV.navLabel}>
           {DOORS.map((d) => (
-            <a key={d.id} href={base + d.href} aria-current={door === d.id ? 'page' : undefined}>{d.label}</a>
+            <a key={d.id} href={d.href} aria-current={door === d.id ? 'page' : undefined}>{d.label}</a>
           ))}
-          {door === 'deeper'
-            ? <a className="k-nav-out" href={DEEPER.href} aria-current="page">{DEEPER.label}</a>
-            : <a className="k-nav-out" href={DEEPER.href}>{DEEPER.label}<span aria-hidden="true"> ↗</span></a>}
+          <a className="k-nav-out" href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined}>{DEEPER.label}</a>
         </nav>
         {extra}
         <button ref={menuBtn} className="k-menu-btn" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -70,7 +64,7 @@ export function Header({ route, current, base = '', extra }: { route?: Route; cu
           {NAV.menu}
         </button>
       </header>
-      {open && <Menu door={door} base={base} onClose={() => { setOpen(false); menuBtn.current?.focus({ preventScroll: true }); }} />}
+      {open && <Menu door={door} onClose={() => { setOpen(false); menuBtn.current?.focus({ preventScroll: true }); }} />}
     </>
   );
 }
@@ -87,7 +81,7 @@ function savedPlace(): { what: string; clock: string } | null {
 }
 
 /** The programme over the night sky (phones and narrow windows). A modal dialog: focus stays inside, Esc closes. */
-function Menu({ door, base, onClose }: { door: Door | 'deeper' | null; base: string; onClose: () => void }) {
+function Menu({ door, onClose }: { door: Door | 'deeper' | null; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [place] = useState(savedPlace);
   useEffect(() => {
@@ -109,7 +103,7 @@ function Menu({ door, base, onClose }: { door: Door | 'deeper' | null; base: str
       style={{ '--dawn': place ? dawnAt(place.clock) * 0.9 : 0.04 } as CSSProperties}>
       <Sky />
       <div className="k-menu-top">
-        <a className="k-mark" href={base + '#/'} aria-label={NAV.homeLabel} onClick={onClose}>
+        <a className="k-mark" href="/" aria-label={NAV.homeLabel} onClick={onClose}>
           <span className="k-mark-title">{SITE.markTitle}</span>
           <span className="k-mark-sub">{SITE.markSub}</span>
         </a>
@@ -120,7 +114,7 @@ function Menu({ door, base, onClose }: { door: Door | 'deeper' | null; base: str
         <ol className="k-menu-doors">
           {DOORS.map((d, i) => (
             <li key={d.id} style={{ '--i': i } as CSSProperties}>
-              <a href={base + d.href} aria-current={door === d.id ? 'page' : undefined} onClick={onClose}>
+              <a href={d.href} aria-current={door === d.id ? 'page' : undefined} onClick={onClose}>
                 <span className="k-menu-n" aria-hidden="true">{ROMAN[i]}</span>
                 <span className="k-menu-t">{d.label}</span>
                 <span className="k-menu-d">{d.line}</span>
@@ -129,15 +123,15 @@ function Menu({ door, base, onClose }: { door: Door | 'deeper' | null; base: str
           ))}
         </ol>
         {place && (
-          <a className="k-menu-resume" href={base + '#/show'} onClick={onClose}>
+          <a className="k-menu-resume" href="/show" onClick={onClose}>
             <span className="k-kicker">{NAV.resumeKicker}</span>
             <span className="k-menu-resume-t">{NAV.resume(place.what)}</span>
             <span className="k-menu-resume-c">{NAV.resumeAt(place.clock)}</span>
           </a>
         )}
         <ul className="k-menu-more" aria-label={NAV.more}>
-          <li><a href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined} onClick={onClose}><span>{DEEPER.label}{door !== 'deeper' && <span aria-hidden="true"> ↗</span>}</span><span>{DEEPER.line}</span></a></li>
-          <li><a href={base + '#/map'} onClick={onClose}><span>{NAV.mapLabel}</span><span>{NAV.mapLine}</span></a></li>
+          <li><a href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined} onClick={onClose}><span>{DEEPER.label}</span><span>{DEEPER.line}</span></a></li>
+          <li><a href="/map" onClick={onClose}><span>{NAV.mapLabel}</span><span>{NAV.mapLine}</span></a></li>
         </ul>
         <p className="k-menu-credit">{SITE.credit}</p>
       </div>
