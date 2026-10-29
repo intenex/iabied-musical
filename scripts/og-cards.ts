@@ -6,7 +6,7 @@
  *   npx tsx scripts/og-cards.ts [--posters <dir>] [--only <id,id>] [--out public/og]
  *
  * --posters: a folder of picture-only posters, <song-id>.jpg at 1280x720 (the trailer build's previews, e.g.
- * out/trailer/site/r5/previews); a song missing there uses the live one on the films site (POSTERS below).
+ * out/trailer/site/r6/previews); a song missing there uses the live one on the films site (POSTERS below).
  * Typesetting runs in Playwright's Chrome for Testing (render/browser.ts), never the user's Chrome.
  * Words: the catalog (number, title, act, genre, hook) and copy/song-page.ts (the kicker), so a card always
  * matches its page. Re-run after a title, hook or poster changes, and commit the JPGs (about 100 KB each).
@@ -20,7 +20,7 @@ import { hookLine } from '../src/site/kit/hook.ts';
 import { launch } from '../render/browser.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const POSTERS = 'https://iabied-films.pages.dev/trailer/r5/previews';
+const POSTERS = 'https://iabied-films.pages.dev/trailer/r6/previews';
 const W = 1200, H = 630;
 /** a poster that needs reframing for the card: how much to enlarge it (1 = cover the card exactly) and how far to
  * move it (CSS translate, after the zoom), so its subject clears the words on the left */

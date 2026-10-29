@@ -4,7 +4,7 @@
  * .env.development.local to test against a local copy (e.g. tools/trailer/serve.py 8790 -> http://127.0.0.1:8790/<rev>).
  * Made by tools/trailer (see tools/trailer/README.md).
  */
-export const TRAILER_REV = 'r5';
+export const TRAILER_REV = 'r6';
 /** the trailer's running time, shown on the play button (change it with the rev) */
 export const TRAILER_LENGTH = '2:30';
 /** the hero loop's own rev (its HLS, poster and MP4 fallbacks), so a new hero can ship ahead of the next trailer */
@@ -24,7 +24,7 @@ export const trailer = {
 
 /** The languages the trailer is also cut in (tools/trailer build2.py --lang): the same picture and sound, its captions
  * and cards translated, under <rev>/<lang>/ beside the English. List only languages TRAILER_REV has (r4 had none;
- * r5 has 'ja' and 'zh-Hans'): the player offers exactly these. */
+ * r5 and r6 have 'ja' and 'zh-Hans'): the player offers exactly these. */
 export const TRAILER_LANGS: string[] = ['ja', 'zh-Hans'];
 
 /** the trailer's streams, fallbacks and stills in a language (English unless it's one of TRAILER_LANGS) */
