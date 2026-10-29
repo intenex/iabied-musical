@@ -24,6 +24,10 @@ export async function launch(): Promise<Browser> {
     headless: true,
     args: [
       '--use-angle=metal',
+      // offline renders: a heavy frame on a shared GPU can take longer than the watchdog's limit, and the watchdog then
+      // kills the GPU process, which loses the page's WebGL context (blank frames, then a page that never answers);
+      // the renderers' own per-frame timeouts restart a lane that truly hangs
+      '--disable-gpu-watchdog',
       '--enable-gpu',
       '--ignore-gpu-blocklist',
       '--enable-gpu-rasterization',
