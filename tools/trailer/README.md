@@ -21,6 +21,28 @@ There are no characters in it (no June or Felix, no people). Every sung line pla
 
 All outputs go to `out/trailer/`, which is gitignored and regenerable. The ElevenLabs kit is `out/trailer/sfx/`; `sfx.py` only makes the files that are missing, so keep that folder to keep the exact sounds.
 
+## The current cut (r5): `edit5.json` + `build2.py`
+
+Since r2 the trailer is one continuous piece of music: a composed score under the narration, then No. 01's last chorus. The picture is cut to its bar grid; `build2.py`'s docstring describes the model. r5 (2:30) has three changes from r4:
+- the user's notes of 2026-10-29: every shot ends and starts clear of its film's own cuts, with no one-frame flashes;
+- the melt is held, the fall is faster, and the 10% ad is held without the second 10% slide;
+- the numbers line is voiced.
+
+- **Narration recorded for the trailer.** `vo/numbers.mp3` is "Nobody knows how the numbers make it talk." in an ElevenLabs clone of No. 10's narrator. Its word times are in `vo/numbers.json` (ElevenLabs forced alignment). In the edit it is a `vo` entry with `file`, `wordsFile` and `trFrom` (the lyric line its translations come from).
+- **Japanese and Chinese.** The same picture and sound get translated words.
+  - The captions come from the site's lyric translations (`public/lyrics/<lang>/<song>.json`, matched by line), timed exactly as the site's read-along times them (`src/i18n/timing.ts`). A line's `tr.<lang>` overrides its text.
+  - `caption: "tr"` captions a line only in translations: the go-hard log's words are on screen in English.
+  - Each card's `i18n.<lang>` block holds its translated text and layout.
+  - Fonts: Noto Serif/Sans JP and SC from Google Fonts, the faces the site uses.
+
+```bash
+npx tsx tools/trailer/cards.ts --edit tools/trailer/edit5.json [--lang ja|zh-Hans]          # the cards (one language)
+npx tsx tools/trailer/cards.ts --edit tools/trailer/edit5.json --lang ja --still c-end:3.5  # a still to check type
+~/.venvs/iabied-align/bin/python tools/trailer/build2.py --edit tools/trailer/edit5.json --name trailer5 --base http://127.0.0.1:5264 [--lang ja]
+bash tools/trailer/package_trailer.sh trailer5 r5                                         # HLS, fallbacks, posters (per language: see the script)
+```
+`--base` must be a dev server of the films' code. Use a no-reload one (tools/i18n/vite.norld.config.ts), started after the last film edit.
+
 ## The shape (r1)
 
 | Time | Section | Shots (`id`: song, line) |

@@ -1,14 +1,17 @@
 """Build the trailer (r2+) from tools/trailer/edit2.json: one continuous piece of music, the picture cut to it.
 
     ~/.venvs/iabied-align/bin/python tools/trailer/build2.py [--aspect landscape|portrait|both] [--audio-only] [--draft]
-        [--edit tools/trailer/edit2.json] [--name trailer2] [--base http://127.0.0.1:5240]
+        [--edit tools/trailer/edit2.json] [--name trailer2] [--base http://127.0.0.1:5240] [--lang en|ja|zh-Hans]
 
 The model (unlike r1's build.py, where every shot carried its own song):
   spine     the music: segments of one song (the title song), joined on its own bar lines, so it never jumps.
             {id, src, from, to, stem: mix|inst, gain?}
   vo        narration over the spine: spoken lines from other songs' vocal stems, keyed to lyric text.
             {id, src, line, n?, at: {seg, offset} | {src_t} , pre?, post?, lufs?, duck?}
-            The spine ducks under each line.
+            Or a line recorded for the trailer: {id, file, wordsFile (its words' times), trFrom: {src, i} (the lyric
+            line its translations come from), at, ...}. The spine ducks under each line.
+            caption: false (the picture shows the words) | "tr" (only translated trailers caption it);
+            tr: {<lang>: text} overrides a line's translation (e.g. a line that starts mid-lyric).
   sfx       sound design, at a segment/shot with an offset.
   shots     the picture, laid end to end on the spine's bar grid: {id, src, in} (a lyric-free plate of that film),
             or {sync: true} (the spine song's own film at the same moment), or {card}, or {black}.
@@ -21,6 +24,9 @@ The model (unlike r1's build.py, where every shot carried its own song):
             spine's kept lyrics and the narration. `nocaption`: spine lines to leave out (e.g. the title board).
 Plates are rendered with the studio page's ?lyrics=0 (render/render.ts against a running dev server, --base),
 cached in out/trailer/plates/. Outputs: out/trailer/<name>-mix.wav, <name>-<WxH>.mp4, <name>-timeline.json.
+--lang ja|zh-Hans builds the same picture and sound with translated words: the captions (the site's lyric
+translations, tools/trailer/cards.ts --lang) and the cards' `i18n` text, into <name>-<lang>-<WxH>.mp4. Render its
+cards first: npx tsx tools/trailer/cards.ts --edit <edit> --lang <lang>.
 """
 from __future__ import annotations
 
@@ -96,7 +102,8 @@ class Score:
 
 
 class Edit2:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, lang: str = 'en'):
+        self.lang, self.sfx = lang, ('' if lang == 'en' else f'-{lang}')
         self.spec = json.loads(path.read_text())
         self.songs = {k: (Score(k, v) if 'file' in v else B.Song(k, v)) for k, v in self.spec['songs'].items()}
         for k, v in self.spec['songs'].items():
@@ -201,10 +208,18 @@ class Edit2:
         hp = butter(4, 90, 'highpass', fs=SR, output='sos')
         self.vo_lines = []
         for v in self.spec.get('vo', []):
-            song = self.songs[v['src']]
-            l0, l1, words = self.line_words(song, v)
-            a, b = l0 - v.get('pre', 0.08), l1 + v.get('post', 0.25)
-            clip = isolated(song.stems()['vocals'], a, b) if v.get('isolate', True) else B.decode(song.stems()['vocals'], a, b - a)
+            if 'file' in v:  # a line recorded for the trailer, its words' times beside it
+                words = json.loads((ROOT / v['wordsFile']).read_text())['words']
+                l0, l1 = words[0]['t0'], words[-1]['t1']
+                a, b = max(0.0, l0 - v.get('pre', 0.08)), l1 + v.get('post', 0.25)
+                clip = B.decode(ROOT / v['file'], a, b - a)
+                src_id, idx = self.songs[v['trFrom']['src']].id, v['trFrom']['i']
+            else:
+                song = self.songs[v['src']]
+                l0, l1, words, idx = self.line_words(song, v)
+                a, b = l0 - v.get('pre', 0.08), l1 + v.get('post', 0.25)
+                clip = isolated(song.stems()['vocals'], a, b) if v.get('isolate', True) else B.decode(song.stems()['vocals'], a, b - a)
+                src_id = song.id
             x = sosfilt(hp, clip, axis=0).astype(np.float32)
             x = B.fade(x, v.get('fadeIn', 0.05), 0.12)
             x *= 10 ** ((v.get('lufs', -17) - B.lufs(x)) / 20)
@@ -214,8 +229,10 @@ class Edit2:
             d = 10 ** (v.get('duck', -9) / 20)
             duck = np.minimum(duck, trapezoid(n, at - 0.15, at + (b - a) + 0.25, 0.18, d))
             shift = at - a
-            if v.get('caption', True):  # (false when the picture already shows the words, e.g. a typed log)
-                self.vo_lines.append({'t0': l0 + shift, 't1': l1 + shift, 'kind': 'spoken',
+            cap = v.get('caption', True)  # false when the picture already shows the words (a typed log); "tr": translations only
+            if cap:
+                self.vo_lines.append({'t0': l0 + shift, 't1': l1 + shift, 'kind': 'spoken', 'src': src_id, 'i': idx,
+                                      **({'tr': v['tr']} if 'tr' in v else {}), **({'trOnly': True} if cap == 'tr' else {}),
                                       'words': [{'text': w['text'], 't0': w['t0'] + shift, 't1': w['t1'] + shift} for w in words]})
         spine *= duck[:, None]
         if 'voVerb' in self.spec:
@@ -245,7 +262,7 @@ class Edit2:
         ws = l['words']
         if 'words' in v:
             a, b = v['words']; ws = ws[a:(b + 1 if b >= 0 else len(ws) + b + 1)]
-        return ws[0]['t0'], ws[-1]['t1'], ws
+        return ws[0]['t0'], ws[-1]['t1'], ws, l.get('index', song.timing['lines'].index(l))
 
     # ---- captions (the spine's kept lyrics + the narration), in trailer time
     def caption_track(self):
@@ -259,6 +276,7 @@ class Edit2:
                 if not ws: continue
                 sh = s['T'] - s['from']
                 lines.append({'t0': ws[0]['t0'] + sh, 't1': ws[-1]['t1'] + sh, 'kind': 'spoken' if l.get('voice') == 'spoken' else 'sung',
+                              'src': self.songs[s['src']].id, 'i': l.get('index', self.songs[s['src']].timing['lines'].index(l)),
                               'words': [{'text': w['text'], 't0': w['t0'] + sh, 't1': w['t1'] + sh} for w in ws]})
         lines += self.vo_lines
         lines.sort(key=lambda l: l['t0'])
@@ -311,7 +329,8 @@ class Edit2:
         w, h = SIZES[aspect]
         s = self.view(s, aspect)
         key = hashlib.sha1(json.dumps([{k: s.get(k) for k in ('src', 'in', 'frames', 'card', 'black', 'fade', 'speed', 'lyrics')}, self.hud(s), aspect, draft,
-                                       self.cards.get(s.get('card'), {})], sort_keys=True, default=str).encode()).hexdigest()[:10]
+                                       self.cards.get(s.get('card'), {})] + ([self.lang] if 'card' in s and self.lang != 'en' else []),
+                                      sort_keys=True, default=str).encode()).hexdigest()[:10]
         out = OUT / 'shots' / f"{s['id']}-{aspect}-{key}.mov"
         if out.exists(): return out
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -326,7 +345,7 @@ class Edit2:
         if 'black' in s:
             cmd = ['ffmpeg', '-v', 'error', '-y', *black, '-frames:v', str(nf), *codec, str(out)]
         elif 'card' in s:
-            card = OUT / 'cards' / f"{s['card']}-{aspect}.mov"
+            card = OUT / 'cards' / f"{s['card']}-{aspect}{self.sfx}.mov"
             if not card.exists(): sys.exit(f'missing card {card}')
             cmd = ['ffmpeg', '-v', 'error', '-y', '-i', str(card), *black, '-filter_complex', '[1:v][0:v]overlay=eof_action=repeat' + tail,
                    '-map', '[v]', '-frames:v', str(nf), *codec, str(out)]
@@ -346,8 +365,9 @@ def main():
     ap.add_argument('--edit', default=str(ROOT / 'tools/trailer/edit2.json'))
     ap.add_argument('--name', default='trailer2')
     ap.add_argument('--base', default='http://127.0.0.1:5240')
+    ap.add_argument('--lang', default='en')
     a = ap.parse_args()
-    ed = Edit2(Path(a.edit))
+    ed = Edit2(Path(a.edit), a.lang)
     print(f'{len(ed.segs)} music segments, {len(ed.shots)} shots, {ed.duration:.2f} s')
     bus = ed.mix()
     wav = OUT / f'{a.name}-mix.wav'
@@ -364,21 +384,21 @@ def main():
         w, h = SIZES[aspect]
         ed.render_plates(aspect, a.base)
         parts = [ed.render_shot(s, aspect, a.draft, a.base) for s in ed.shots]
-        lst = OUT / f'{a.name}-{aspect}.txt'
+        lst = OUT / f'{a.name}{ed.sfx}-{aspect}.txt'
         lst.write_text(''.join("file '" + str(p).replace("'", "'\\''") + "'\n" for p in parts))
         # captions and text overlays ride on top of the whole cut
-        captrack = OUT / f'{a.name}-captions-{aspect}.mov'
-        B.run(['npx', 'tsx', 'tools/trailer/cards.ts', '--edit', a.edit, '--spec', str(capf), '--out', str(captrack), '--aspect', aspect])
+        captrack = OUT / f'{a.name}-captions-{aspect}{ed.sfx}.mov'
+        B.run(['npx', 'tsx', 'tools/trailer/cards.ts', '--edit', a.edit, '--spec', str(capf), '--out', str(captrack), '--aspect', aspect, '--lang', a.lang])
         inputs = ['-f', 'concat', '-safe', '0', '-i', str(lst), '-i', str(wav), '-i', str(captrack)]
         chain, last, k = '', '0:v', 3
         for o in ed.spec.get('overlays', []):
-            card = OUT / 'cards' / f"{o['card']}-{aspect}.mov"
+            card = OUT / 'cards' / f"{o['card']}-{aspect}{ed.sfx}.mov"
             if not card.exists(): sys.exit(f'missing overlay card {card}')
             t = ed.at(o['at'])
             inputs += ['-itsoffset', f'{t:.4f}', '-i', str(card)]
             chain += f'[{last}][{k}:v]overlay=eof_action=pass[o{k}];'; last = f'o{k}'; k += 1
         chain += f'[{last}][2:v]overlay=eof_action=pass,format=yuv420p[v]'
-        final = OUT / f"{a.name}-{w}x{h}{'-draft' if a.draft else ''}.mp4"
+        final = OUT / f"{a.name}{ed.sfx}-{w}x{h}{'-draft' if a.draft else ''}.mp4"
         enc = ['-c:v', 'libx264', '-preset', 'veryfast' if a.draft else 'slow', '-crf', '20' if a.draft else '15', '-profile:v', 'high',
                '-movflags', '+faststart', '-x264-params', 'keyint=60:min-keyint=30']
         B.run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', chain, '-map', '[v]', '-map', '1:a', *enc,

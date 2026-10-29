@@ -1,0 +1,45 @@
+{
+ "text": "Nobody knows how the numbers make it talk.",
+ "words": [
+  {
+   "text": "Nobody",
+   "t0": 0.16,
+   "t1": 0.5
+  },
+  {
+   "text": "knows",
+   "t0": 0.58,
+   "t1": 0.96
+  },
+  {
+   "text": "how",
+   "t0": 1.0,
+   "t1": 1.1
+  },
+  {
+   "text": "the",
+   "t0": 1.14,
+   "t1": 1.24
+  },
+  {
+   "text": "numbers",
+   "t0": 1.28,
+   "t1": 1.66
+  },
+  {
+   "text": "make",
+   "t0": 1.72,
+   "t1": 1.84
+  },
+  {
+   "text": "it",
+   "t0": 1.88,
+   "t1": 2.0
+  },
+  {
+   "text": "talk.",
+   "t0": 2.06,
+   "t1": 2.48
+  }
+ ]
+}

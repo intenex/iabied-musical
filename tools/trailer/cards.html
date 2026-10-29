@@ -18,6 +18,28 @@
 <body><canvas id="c"></canvas>
 <script>
 const C = document.getElementById('c');
+// the language the words are drawn in: 'en', or 'ja' / 'zh-Hans' (window.setLang loads their faces from Google Fonts,
+// the same faces the site uses for those lyrics: src/i18n/langs.ts). CJK has no italic: those lines are drawn upright.
+let LANG = 'en';
+const CJK = {
+  ja: { serif: "'Noto Serif JP'", sans: "'Noto Sans JP'", css: 'family=Noto+Serif+JP:wght@200..900&family=Noto+Sans+JP:wght@100..900' },
+  'zh-Hans': { serif: "'Noto Serif SC'", sans: "'Noto Sans SC'", css: 'family=Noto+Serif+SC:wght@200..900&family=Noto+Sans+SC:wght@100..900' },
+};
+window.setLang = async (lang, texts) => {
+  LANG = lang;
+  const c = CJK[lang];
+  if (!c) return true;
+  if (!document.getElementById('cjk-' + lang)) {
+    const l = document.createElement('link');
+    l.id = 'cjk-' + lang; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?display=block&' + c.css;
+    const loaded = new Promise((ok, bad) => { l.onload = ok; l.onerror = () => bad(new Error('could not load ' + l.href)); });
+    document.head.appendChild(l); await loaded;
+  }
+  // load every unicode-range slice the words need, in every weight the cards use
+  const all = [...new Set(texts.join(''))].join('');
+  await Promise.all([200, 300, 400, 500, 600, 700].flatMap((w) => [document.fonts.load(`${w} 60px ${c.serif}`, all), document.fonts.load(`${w} 60px ${c.sans}`, all)]));
+  return true;
+};
 const X = C.getContext('2d');
 const BONE = [236, 230, 216], BLUE = [61, 123, 255], HOT = [207, 224, 255], DAWN = [255, 179, 92], RED = [255, 59, 47];
 const NAMED = { BONE, BLUE, HOT, DAWN, RED, WHITE: [250, 248, 242] };
@@ -97,8 +119,9 @@ function grain(t, a) {
 
 // ---------- type
 function font(f) {
-  const fam = f.family === 'display' ? "'Big Shoulders Display'" : f.family === 'mono' ? "'Martian Mono'" : "'Fraunces'";
-  return `${f.italic ? 'italic ' : ''}${f.weight ?? 400} ${f.size * U}px ${fam}`;
+  const c = CJK[LANG];
+  const fam = f.family === 'display' ? "'Big Shoulders Display'" + (c ? ', ' + c.sans : '') : f.family === 'mono' ? "'Martian Mono'" + (c ? ', ' + c.sans : '') : "'Fraunces'" + (c ? ', ' + c.serif : '');
+  return `${f.italic && !c ? 'italic ' : ''}${f.weight ?? 400} ${f.size * U}px ${fam}`;
 }
 // Draw one line of text with optional per-letter tracking animation, a lit fill and glow.
 // opts: x,y (center), font, track (em), alpha, blur, sweep (0..1 position of a highlight band or null), color, glow
@@ -152,6 +175,27 @@ function flare(x, y, a, color = HOT, len = 1) {
   c.addColorStop(0, rgba([255, 255, 255], 0.8 * a)); c.addColorStop(0.2, rgba(color, 0.35 * a)); c.addColorStop(1, rgba(color, 0));
   X.fillStyle = c; X.fillRect(x - 90 * U, y - 90 * U, 180 * U, 180 * U);
   X.restore();
+}
+
+// a caption line's words in 1-3 rows: the split whose widest row is narrowest, with the fewest rows that fit maxW.
+// CJK units (already phrase-sized) are set with a narrow gap instead of a space.
+function layoutRows(words, maxW, size, cjk) {
+  const space = cjk ? size * 0.4 : X.measureText(' ').width;
+  const ws = words.map(w => ({ ...w, w: X.measureText(w.text).width }));
+  const width = (r) => r.reduce((a, w) => a + w.w, 0) + space * (r.length - 1);
+  let best = null;
+  for (let n = 1; n <= Math.min(3, ws.length); n++) {
+    const cuts = n === 1 ? [[]] : n === 2 ? ws.slice(1).map((_, i) => [i + 1])
+      : ws.slice(1, -1).flatMap((_, i) => ws.slice(i + 2).map((_, j) => [i + 1, i + 2 + j]));
+    for (const cs of cuts) {
+      const b = [0, ...cs, ws.length];
+      const rows = b.slice(0, -1).map((x, k) => ws.slice(x, b[k + 1]));
+      const widest = Math.max(...rows.map(width));
+      if (!best || widest < best.widest - 0.5) best = { rows, widest };
+    }
+    if (best.widest <= maxW) break;
+  }
+  return { rows: best.rows, space, widest: best.widest };
 }
 
 // ---------- card kinds
@@ -225,7 +269,7 @@ const KINDS = {
       const r = (lay ?? rows)[ri];
       const fnt = { family: r.family ?? 'serif', weight: r.weight ?? 500, size: r.size, italic: r.italic };
       X.font = font(fnt); X.letterSpacing = `${(r.track ?? 0.06) * r.size * U}px`;
-      const space = X.measureText(' ').width;
+      const space = CJK[LANG] ? 0 : X.measureText(' ').width;
       const widths = ws.map(w => X.measureText(w.text).width);
       const total = widths.reduce((a, b) => a + b, 0) + space * (ws.length - 1);
       let x = W / 2 - total / 2;
@@ -292,21 +336,16 @@ const KINDS = {
     const l = live[live.length - 1];
     const a = smooth(l.t0 - 0.3, l.t0 - 0.05, t) * (1 - smooth(l.t1 + 0.15, l.t1 + 0.5, t));
     const lift = (1 - smooth(l.t1 + 0.15, l.t1 + 0.5, t)) * 0 + smooth(l.t1 + 0.15, l.t1 + 0.5, t) * 8 * U;
-    const sung = l.kind !== 'spoken';
-    const size = (sung ? (portrait ? 52 : 46) : (portrait ? 46 : 40)) * U;
-    X.font = `${sung ? 'italic ' : ''}${sung ? 420 : 400} ${size}px 'Fraunces'`; X.letterSpacing = '0px';
+    const sung = l.kind !== 'spoken', cjk = CJK[LANG];
+    let size = (sung ? (portrait ? 52 : 46) : (portrait ? 46 : 40)) * U;
+    const setFont = (sz) => { X.font = `${sung && !cjk ? 'italic ' : ''}${sung ? 420 : 400} ${sz}px 'Fraunces'${cjk ? ', ' + cjk.serif : ''}`; };
+    setFont(size); X.letterSpacing = '0px';
     X.textAlign = 'left'; X.textBaseline = 'alphabetic';
-    // lay the words out, wrapping into two balanced rows when wide
-    const maxW = W * (portrait ? 0.84 : 0.72), space = X.measureText(' ').width;
-    const ws = l.words.map(w => ({ ...w, w: X.measureText(w.text).width }));
-    const total = ws.reduce((s, w) => s + w.w, 0) + space * (ws.length - 1);
-    let rows = [ws];
-    if (total > maxW) {
-      let acc = 0, cut = 1;
-      for (let i = 0; i < ws.length; i++) { acc += ws[i].w + space; if (acc > total / 2) { cut = Math.max(1, i); break; } }
-      rows = [ws.slice(0, cut + 1), ws.slice(cut + 1)].filter(r => r.length);
-    }
-    const lh = size * 1.22, base = H * (portrait ? 0.80 : 0.885) - (rows.length - 1) * lh - lift;
+    // the words in as few balanced rows (up to 3) as fit the title-safe width; only a line that can't fit is set smaller
+    const maxW = W * (portrait ? 0.84 : 0.72);
+    let { rows, space, widest } = layoutRows(l.words, maxW, size, cjk);
+    if (widest > maxW) { size *= maxW / widest; setFont(size); ({ rows, space } = layoutRows(l.words, maxW, size, cjk)); }
+    const lh = size * (cjk ? 1.32 : 1.22), base = H * (portrait ? 0.80 : 0.885) - (rows.length - 1) * lh - lift;
     // a soft scrim under the words
     const sg = X.createLinearGradient(0, base - size * 2.2, 0, H);
     sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, `rgba(0,0,0,${0.42 * a})`);
@@ -342,14 +381,14 @@ const KINDS = {
     } else stage({ ...spec, tint: 'blue' }, t, 1 - smooth(spec.dur - 0.6, spec.dur, t));
     const fade = 1 - smooth(spec.dur - 0.6, spec.dur, t), portrait = H > W;
     const k = (d) => easeOut((t - d) / 0.8) * fade;
-    const t1 = portrait ? ['IF ANYONE', 'BUILDS IT,', 'EVERYONE DIES'] : ['IF ANYONE BUILDS IT,', 'EVERYONE DIES'];
+    const t1 = (portrait ? spec.lockupPortrait : spec.lockup) ?? (portrait ? ['IF ANYONE', 'BUILDS IT,', 'EVERYONE DIES'] : ['IF ANYONE BUILDS IT,', 'EVERYONE DIES']);
     const y0 = portrait ? 0.30 : 0.33;
     t1.forEach((s, i) => {
-      const big = s === 'EVERYONE DIES';
+      const big = i === t1.length - 1;
       line(s, { x: W / 2, y: H * (y0 + i * (portrait ? 0.075 : 0.13)), font: { family: 'serif', weight: big ? 600 : 400, size: big ? (portrait ? 104 : 128) : (portrait ? 84 : 84) }, track: big ? 0.04 : 0.08, alpha: k(0), color: big ? [250, 248, 242] : BONE, glow: 0.3, sweep: clamp(t / 2.2) });
     });
     const sy = H * (portrait ? 0.30 + t1.length * 0.075 + 0.02 : 0.58);
-    line('THE MUSICAL', { x: W / 2, y: sy, font: { family: 'mono', weight: 400, size: portrait ? 30 : 30 }, track: 0.6, alpha: k(0.1), glow: 0.2 });
+    line(spec.musical ?? 'THE MUSICAL', { x: W / 2, y: sy, font: { family: 'mono', weight: 400, size: portrait ? 30 : 30 }, track: 0.6, alpha: k(0.1), glow: 0.2 });
     (spec.lines || []).forEach((l, i) => {
       line(l.text, { x: W / 2, y: H * l.y, font: { family: l.family ?? 'serif', weight: l.weight ?? 400, size: l.size, italic: l.italic }, track: l.track ?? 0.04, alpha: k(l.at ?? 0.4), color: col(l.color, BONE), glow: l.glow ?? 0.15 });
     });
