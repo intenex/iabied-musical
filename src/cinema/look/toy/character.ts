@@ -709,6 +709,8 @@ export class ToyCharacter {
     }
     if (!ts.length) return out;
     const d = lagOf(fol.t, new THREE.Vector3(), ts, xs, HEAD_DRAG.hz, HEAD_DRAG.zeta).multiplyScalar(HEAD_DRAG.gain);
+    // (not about the world's up: a head leads a turn (the eyes first, the look after), it doesn't trail it)
+    d.y = 0;
     const a = d.length();
     if (a < 1e-7) return out;
     return out.setFromAxisAngle(d.multiplyScalar(1 / a), HEAD_DRAG.max * Math.tanh(a / HEAD_DRAG.max));

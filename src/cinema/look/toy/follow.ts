@@ -309,7 +309,8 @@ export const HOLD_CREEP = { hz: 0.9, zeta: 0.8, gain: 0.2, max: 0.08, neck: 0.35
  * lean, a laugh's arch and curl, a lean in, the walk's twist and roll) the head trails the turn by `gain` of a damped spring's
  * lag (`hz`, `zeta`) and catches up a beat later, the neck taking `neck` of it: the body's own overlap, a move breaking through
  * the spine to the head instead of the head riding the chest as one block (critic r17: "peaks never escalate through the body";
- * every critic: overlap 2 of 5). `max` caps it (rad). The eyes are aimed after, so the eye-line holds
+ * every critic: overlap 2 of 5). `max` caps it (rad). The eyes are aimed after, so the eye-line holds. It trails the chest's
+ * tips and rolls, not its turns about the world's up: a head leads a turn (the eyes first), it doesn't drag behind it
  */
 export const HEAD_DRAG = { hz: 1.6, zeta: 0.6, gain: 0.4, max: 0.08, neck: 0.4 };
 
