@@ -1,7 +1,7 @@
 /**
  * Serve a built Vercel output (.vercel/output from scripts/build-vercel.sh) the way Vercel routes it, to check a
  * build before it's deployed: the routes in config.json in order (headers that continue, the filesystem with
- * directory index.html, then rewrites with $1), static files only (/api/* answers 501).
+ * directory index.html, then rewrites with $1, then the error phase for a miss), static files only (/api/* answers 501).
  *
  *   npx tsx scripts/preview-vercel.ts [--dir .vercel/output] [--port 5276]
  *   curl -s http://127.0.0.1:5276/song/ice-cream | grep og:     (that song's own share tags)
@@ -40,7 +40,10 @@ createServer((req, res) => {
   const headers: Record<string, string> = {};
   let phase: 'before' | 'after' = 'before';
   let found: string | null = null;
-  for (const r of routes) {
+  let status = 200;
+  const errorAt = routes.findIndex((r) => r.handle === 'error');
+  const main = errorAt < 0 ? routes : routes.slice(0, errorAt);
+  for (const r of main) {
     if (r.handle === 'filesystem') {
       if (path.startsWith('/api/')) { res.writeHead(501).end('functions are not served by this preview'); return; }
       found = file(path);
@@ -52,14 +55,17 @@ createServer((req, res) => {
     const m = new RegExp(r.src).exec(path);
     if (!m) continue;
     if (r.headers) Object.assign(headers, r.headers);
-    if (r.dest) {
-      path = r.dest.replace(/\$(\d)/g, (_, i) => m[Number(i)] ?? '');
-      if (phase === 'after') { found = file(path); break; }
-    }
-    if (!r.continue && phase === 'after') break;
+    if (r.dest) path = r.dest.replace(/\$(\d)/g, (_, i) => m[Number(i)] ?? '');
+    // after the filesystem, a matching route ends the routing: its file, or a miss
+    if (phase === 'after' && !r.continue) { found = file(path); break; }
+  }
+  // a miss: the error phase (a 404 page)
+  if (!found && errorAt >= 0) {
+    const r = routes.slice(errorAt + 1).find((x) => x.src && new RegExp(x.src).test(url.pathname));
+    if (r?.dest) { found = file(r.dest); status = r.status ?? 404; }
   }
   if (!found) { res.writeHead(404, { 'content-type': 'text/plain' }).end('404'); console.log(404, url.pathname); return; }
-  res.writeHead(200, { 'content-type': TYPES[extname(found)] ?? 'application/octet-stream', ...headers });
+  res.writeHead(status, { 'content-type': TYPES[extname(found)] ?? 'application/octet-stream', ...headers });
   createReadStream(found).pipe(res);
-  console.log(200, url.pathname, '->', found.slice(staticDir.length));
+  console.log(status, url.pathname, '->', found.slice(staticDir.length));
 }).listen(port, '127.0.0.1', () => console.log(`serving ${dir} as Vercel would, at http://127.0.0.1:${port}`));

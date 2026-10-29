@@ -5,7 +5,8 @@
  *   /song/<id>   the song's title, its idea in one line, and its share card (public/og/<id>.jpg, scripts/og-cards.ts)
  *   /show, /songs, /argument, /now   the page's title and description (copy/site.ts PAGES), the trailer's card
  * It also adds the routes that serve those heads (and the app) at every path the app answers, after the
- * filesystem: /song/<id>/…, /show/…, /songs/…, /argument/… (and /doubt, /map), /now/… (and /act).
+ * filesystem: /song/<id>/…, /show/…, /songs/…, /argument/… (and /doubt, /map), /now/… (and /act); and for a path
+ * nobody serves, the app with a 404 status (it opens on the homepage, or the songs index for an unknown song).
  *
  *   npx tsx scripts/share-pages.ts <vercel output dir>      (scripts/build-vercel.sh runs it on .vercel/output)
  *
@@ -88,15 +89,16 @@ const routes = [
   { src: '^/songs(?:/.*)?$', dest: '/songs/index.html' },
   { src: '^/(?:argument|doubt|map)(?:/.*)?$', dest: '/argument/index.html' },
   { src: '^/(?:now|act)(?:/.*)?$', dest: '/now/index.html' },
-  // an unknown song: the app sends it to the songs index
-  { src: '^/song(?:/.*)?$', dest: '/index.html' },
 ];
+// a path nobody serves (an unknown song too): still a 404 for crawlers, but the visitor gets the musical, which
+// opens its homepage (or, for /song/<unknown>, the songs index)
+const missing = [{ handle: 'error' }, { status: 404, src: '^(?!/api/).*$', dest: '/index.html' }];
 const configPath = join(out, 'config.json');
 const config = JSON.parse(readFileSync(configPath, 'utf8')) as { routes: Record<string, unknown>[] };
 const at = config.routes.findIndex((r) => r.handle === 'filesystem');
 if (at < 0) throw new Error('config.json has no { handle: filesystem } route');
-const mine = (r: Record<string, unknown>) => routes.some((x) => x.src === r.src);
-config.routes = [...config.routes.slice(0, at + 1), ...routes, ...config.routes.slice(at + 1).filter((r) => !mine(r))];
+const mine = (r: Record<string, unknown>) => routes.some((x) => x.src === r.src) || r.handle === 'error' || missing.some((x) => x.src && x.src === r.src);
+config.routes = [...config.routes.slice(0, at + 1), ...routes, ...config.routes.slice(at + 1).filter((r) => !mine(r)), ...missing];
 writeFileSync(configPath, JSON.stringify(config, null, 1) + '\n');
 
 console.log(`share heads: ${Object.keys(MAIN).length} pages and ${ids.length} songs, at ${ORIGIN}`);
