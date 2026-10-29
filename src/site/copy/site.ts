@@ -1,5 +1,6 @@
 /** Words the whole site shares: the musical's name, the one credit line, and each page's title and share text.
  * Page titles read "<Page> · If Anyone Builds It: The Musical" in tabs, history and bookmarks. */
+import { registerCopy } from './registry.ts';
 export const SITE = {
   name: 'If Anyone Builds It, Everyone Dies: The Musical',
   short: 'If Anyone Builds It: The Musical',
@@ -9,9 +10,17 @@ export const SITE = {
   /** the one credit line, used on the homepage, in the menu and on the Show's cards */
   credit: 'Inspired by the book If Anyone Builds It, Everyone Dies. An independent, non-commercial adaptation.',
   book: 'If Anyone Builds It, Everyone Dies',
+  /** a quoted line (a song's hook as a pull-quote), in the language's own quotation marks */
+  quote: (line: string) => `“${line}”`,
+  /** a song tile's play label */
+  watch: 'Watch',
+  /** a story hour as the language says it ('11:52 PM', or a bare hour, '3 AM', on the night strip) */
+  clock: (clock: string) => clock,
+  /** what goes between two sentences run together (none in Japanese or Chinese) */
+  space: ' ',
 };
 
-export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now';
+export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now' | 'credits';
 export const PAGES: Record<PageKey, { title: string; description: string }> = {
   home: {
     title: SITE.name,
@@ -33,6 +42,10 @@ export const PAGES: Record<PageKey, { title: string; description: string }> = {
     title: 'What Now',
     description: 'If you believe even a quarter of it, here’s what helps: calm, lawful, specific.',
   },
+  credits: {
+    title: 'Credits',
+    description: 'The book behind the musical, and everyone whose work is in its films: the artists, fonts, code and tools, with their licences.',
+  },
 };
 
 export const pageTitle = (title: string) => (title === SITE.name ? title : `${title} · ${SITE.short}`);
@@ -52,3 +65,6 @@ export const SHARE = {
 export function songShare(song: { n: number; title: string; logline: string }, idea: string | undefined, of: number) {
   return { title: pageTitle(song.title), description: `${idea ?? song.logline} ${SHARE.songTail(song.n, of)}` };
 }
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/site.ts) */
+export const COPY = registerCopy('site', { SITE, PAGES, SHARE });

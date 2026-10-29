@@ -1,0 +1,58 @@
+{
+  "lang": "ja",
+  "clip": "book-19",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "At my interview, three people asked me what I thought about safety. Quietly. Like they were hoping I'd say something.",
+      "cards": [
+      { "text": "面接で、3人が\n安全性をどう思うか聞いてきた" },
+      { "from": "Quietly", "text": "小声で" },
+      { "from": "Like", "text": "何か言ってほしそうに" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "What did you say?",
+      "text": "なんて答えた？" },
+    { "i": 2, "who": "FELIX", "en": "I said it would be fine.",
+      "text": "大丈夫だって言った" },
+    { "i": 3, "who": "FELIX", "en": "They looked so relieved. And so disappointed.",
+      "cards": [
+      { "text": "すごくホッとしてた" },
+      { "from": "And so", "text": "がっかりもしてた" }
+    ] },
+    { "i": 4, "who": "JUNE", "en": "Everybody thinks they're the only one.",
+      "text": "みんな、心配してるのは\n自分だけだと思ってる" },
+    { "i": 5, "who": "FELIX", "en": "I don't know if you're right about all of it.",
+      "text": "全部が正しいかは、わからない" },
+    { "i": 6, "who": "JUNE", "en": "Neither do I. Not all of it.",
+      "cards": [
+      { "text": "私もわからない" },
+      { "from": "Not all", "text": "全部はね" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "But you don't put everyone on a rocket because it might be fine. You wait until you know it's safe. Do you know that?",
+      "cards": [
+      { "text": "でも「大丈夫かも」で\n全員をロケットに乗せたりしない" },
+      { "from": "You wait", "text": "安全だとわかるまで待つ" },
+      { "from": "Do you", "text": "安全だって、わかってる？" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "...No.",
+      "text": "……いや" },
+    { "i": 9, "who": "FELIX", "en": "At nine, I'll show up. Not to sign. I'm going to stand up in that room and say, \"Hands up if you're worried too.\"",
+      "cards": [
+      { "text": "9時には行くよ" },
+      { "from": "Not to", "text": "サインはしない" },
+      { "from": "I'm going", "text": "あの部屋で立ち上がって言う" },
+      { "from": "Hands", "text": "「心配な人は手を挙げて」" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "And if nobody raises a hand?",
+      "text": "誰も挙げなかったら？" },
+    { "i": 11, "who": "FELIX", "en": "Then I'll go first.",
+      "text": "なら俺が最初に挙げる" },
+    { "i": 12, "who": "JUNE", "en": "Three years trying to fix it from the inside. Turns out I needed one kitchen table.",
+      "cards": [
+      { "text": "中から直そうとして3年" },
+      { "from": "Turns", "text": "必要だったのは\n食卓ひとつ" }
+    ] },
+    { "i": 13, "who": "FELIX", "en": "Don't get cocky.",
+      "text": "調子に乗るなよ" },
+    { "i": 14, "who": "FELIX", "en": "Yeah, bug. It's morning.",
+      "text": "うん、おチビさん。朝だよ" }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "lang": "ja",
+  "clip": "book-13~ai-checks-ai",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Then AI checks AI. Each one checks the next.",
+      "cards": [
+      { "text": "ならAIにAIを見張らせる" },
+      { "from": "Each", "text": "数珠つなぎで見張る" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "That's the labs' actual plan. A dumb checker can't catch a smart liar. And a smart checker is the thing you couldn't trust in the first place.",
+      "cards": [
+      { "text": "それ、ラボの本当の計画だよ" },
+      { "from": "A dumb", "text": "バカな見張りじゃ\n賢い嘘つきは見抜けない" },
+      { "from": "And a smart", "text": "賢い見張りは\nそもそも信用できないもの" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Turtles all the way up.",
+      "text": "見張りの見張りの見張り……" },
+    { "i": 3, "who": "JUNE", "en": "And one try at the whole stack.",
+      "text": "しかも、積み上げた全部で\n一発勝負" }
+  ]
+}

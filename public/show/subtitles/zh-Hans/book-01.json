@@ -1,0 +1,94 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-01",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Sis! Keep it down, Ada's asleep. I have news.",
+      "cards": [
+      { "text": "琼！小点声，艾达睡着呢" },
+      { "from": "I have", "text": "我有大消息" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "So do I. You first.",
+      "text": "我也有。你先说" },
+    { "i": 2, "who": "FELIX", "en": "\"Galvanic is pleased to offer you the position of Senior Infrastructure Engineer.\" I'd be building the computers for the smartest AI on Earth. Stock options. A fleece vest. They want an answer by nine a.m.",
+      "cards": [
+      { "text": "“Galvanic诚邀您担任\n高级基础设施工程师一职”" },
+      { "from": "I'd", "text": "我要给地球上最聪明的AI造电脑" },
+      { "from": "Stock", "text": "股票期权。还送抓绒背心！" },
+      { "from": "They", "text": "明早9点前要答复" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "Congratulations.",
+      "text": "恭喜你" },
+    { "i": 4, "who": "FELIX", "en": "You're supposed to say, \"A fleece vest!\"",
+      "text": "你该说：“哇，抓绒背心！”" },
+    { "i": 5, "who": "FELIX", "en": "Is that your desk?",
+      "text": "那是你的办公桌？" },
+    { "i": 6, "who": "JUNE", "en": "The contents. The desk stayed. It has a bright future.",
+      "cards": [
+      { "text": "是桌上的东西" },
+      { "from": "The desk", "text": "桌子留下了" },
+      { "from": "It has", "text": "它前途无量" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "You quit? You loved that job.",
+      "cards": [
+      { "text": "你辞职了？" },
+      { "from": "You loved", "text": "你那么爱那份工作" }
+    ] },
+    { "i": 8, "who": "JUNE", "en": "My job was making sure the AI we're building doesn't go wrong. Nobody knows how to do that yet. And nobody's waiting until they do.",
+      "cards": [
+      { "text": "我的工作是保证\n我们造的AI不出岔子" },
+      { "from": "Nobody", "text": "现在还没人知道怎么做到" },
+      { "from": "And nobody's", "text": "也没人肯等弄明白了再造" }
+    ] },
+    { "i": 9, "who": "FELIX", "en": "Oh no. You've become one of those people. \"If anyone builds it, everyone dies.\"",
+      "cards": [
+      { "text": "完了，你也成了那种人" },
+      { "from": "If anyone", "text": "“若有人造出它，\n人人都会死”" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "If anyone builds a superintelligence, the way we build AI now. A mind smarter than every human alive, at everything. Not a chatbot. That.",
+      "cards": [
+      { "text": "若有人照现在造AI的路子，\n造出了超级智能" },
+      { "from": "A mind", "text": "一个比所有活着的人\n样样都更聪明的头脑" },
+      { "from": "Not", "text": "不是聊天机器人。\n是那个" }
+    ] },
+    { "i": 11, "who": "FELIX", "en": "And then everyone... dies.",
+      "text": "然后人人……都会死" },
+    { "i": 12, "who": "JUNE", "en": "Everyone. Including whoever built it.",
+      "cards": [
+      { "text": "所有人" },
+      { "from": "Including", "text": "连造出它的人也一样" }
+    ] },
+    { "i": 13, "who": "JUNE", "en": "Don't sign it.",
+      "text": "别签" },
+    { "i": 14, "who": "FELIX", "en": "June. There's a vest.",
+      "cards": [
+      { "text": "琼……" },
+      { "from": "There's", "text": "可是有背心啊" }
+    ] },
+    { "i": 15, "who": "JUNE", "en": "Give me till nine.",
+      "text": "给我时间，到9点" },
+    { "i": 16, "who": "FELIX", "en": "Fine. Till nine. Talk me out of it. When does it happen? Give me a date.",
+      "cards": [
+      { "text": "行，到9点。来劝退我吧" },
+      { "from": "When", "text": "到底哪天发生？\n给个准日子" }
+    ] },
+    { "i": 17, "who": "JUNE", "en": "I can't.",
+      "text": "我说不准" },
+    { "i": 18, "who": "FELIX", "en": "Ha! Nobody can predict the future!",
+      "text": "哈！谁也预测不了未来！" },
+    { "i": 19, "who": "JUNE", "en": "Your ice cube. Will it melt?",
+      "text": "你杯里那块冰，会化吗？" },
+    { "i": 20, "who": "FELIX", "en": "...Obviously.",
+      "text": "……那还用说" },
+    { "i": 21, "who": "JUNE", "en": "Then tell me which corner goes first. And the exact second it's gone.",
+      "cards": [
+      { "text": "那你说说，哪个角先化" },
+      { "from": "And the", "text": "具体哪一秒化完" }
+    ] },
+    { "i": 22, "who": "FELIX", "en": "Nobody could tell you that.",
+      "text": "这谁说得准" },
+    { "i": 23, "who": "JUNE", "en": "But you know how it ends.",
+      "text": "可你知道结局" },
+    { "i": 24, "who": "JUNE", "en": "That's the thing about the future, Felix.",
+      "text": "未来的事就是这样，费利克斯" }
+  ]
+}

@@ -1,10 +1,14 @@
 import { songById } from '../content/catalog.ts';
 import type { SceneScript } from '../show/types.ts';
-import { DRAWER, MODES } from './copy/show.ts';
+import { chooseLang } from './copy/i18n.ts';
+import { LANG_UI } from './copy/nav.ts';
+import { DRAWER, MODES, PLAYER, SCENE_WORDS } from './copy/show.ts';
+import { LangSwitch, useLang } from './LangSwitch.tsx';
+import { SITE } from './copy/site.ts';
 import { ACT_COPY } from './home/programme.ts';
 import { SCENES } from './kit/night.ts';
 import type { Mode } from './ShowSlot.tsx';
-import { fmt, GROUP_LABEL, groupOf, ORDER, pad2, sceneNumber, type Group } from './ShowData.tsx';
+import { fmt, groupLabel, groupOf, ORDER, pad2, sceneNumber, sceneTitle, type Group } from './ShowData.tsx';
 import { useWatched } from './state.ts';
 
 /**
@@ -29,6 +33,7 @@ export function ShowChapters({
   onClose: () => void;
 }) {
   const watched = useWatched();
+  const lang = useLang();
   const groups: { g: Group; items: number[] }[] = [];
   ORDER.forEach((it, i) => {
     const g = groupOf(it);
@@ -51,12 +56,16 @@ export function ShowChapters({
         <div className="chap-mode">
           <ModeSwitch mode={mode} onMode={onMode} />
           <p>{MODES[mode].line}</p>
+          <div className="chap-lang">
+            <span>{LANG_UI.label}</span>
+            <LangSwitch value={lang} onChange={(id) => void chooseLang(id)} available label={LANG_UI.label} />
+          </div>
         </div>
         <div className="chap-list">
           {groups.map(({ g, items }, gi) => (
             <div key={gi} className="chap-group">
               <div className="chap-act">
-                {GROUP_LABEL[g]}
+                {groupLabel(g)}
                 {g !== 'intermission' && <span>{ACT_COPY[g].line}</span>}
               </div>
               {items.map((i) => {
@@ -66,7 +75,7 @@ export function ShowChapters({
                   const s = songById(it.id);
                   return (
                     <button key={i} className={'chap song' + (cur ? ' cur' : '')} onClick={() => onPick(i)} aria-current={cur ? 'true' : undefined}>
-                      <span className="cn">No. {pad2(s?.n ?? 0)}</span>
+                      <span className="cn">{PLAYER.songN(pad2(s?.n ?? 0))}</span>
                       <span className="ct">{s?.title}</span>
                       <span className={'cw' + (watched.has(it.id) ? ' done' : '')} title={watched.has(it.id) ? DRAWER.seen : undefined}>
                         {watched.has(it.id) && <span className="k-sr">{DRAWER.seen}, </span>}
@@ -79,23 +88,23 @@ export function ShowChapters({
                   return (
                     <button key={i} className={'chap brk' + (cur ? ' cur' : '')} onClick={() => onPick(i)} aria-current={cur ? 'true' : undefined}>
                       <span className="cn">—</span>
-                      <span className="ct">Intermission</span>
+                      <span className="ct">{PLAYER.intermission}</span>
                       <span className="cw" />
                     </button>
                   );
                 }
                 const sc = scripts.get(it.id);
                 const n = sceneNumber(it.id);
-                const label = sc?.meta.title || SCENES[it.id]?.title || it.title;
+                const label = SCENE_WORDS.titles[it.id] ?? (sc?.meta.title || sceneTitle(it.id, it.title));
                 const clock = sc?.meta.clock || SCENES[it.id]?.clock;
                 return (
                   <button key={i} className={'chap scene' + (cur ? ' cur' : '')} onClick={() => onPick(i)} aria-current={cur ? 'true' : undefined}>
-                    <span className="cn" aria-label={n === 0 || n === 20 ? undefined : `Scene ${n}`}>
+                    <span className="cn" aria-label={n === 0 || n === 20 ? undefined : PLAYER.sceneN(n)}>
                       <i />
                     </span>
                     <span className="ct">
                       {label}
-                      {clock && <span className="cc">{clock}</span>}
+                      {clock && <span className="cc">{SITE.clock(clock)}</span>}
                     </span>
                     <span className="cw" />
                   </button>
@@ -111,7 +120,7 @@ export function ShowChapters({
 
 export function ModeSwitch({ mode, onMode }: { mode: Mode; onMode: (m: Mode) => void }) {
   return (
-    <div className="mode-switch" role="radiogroup" aria-label="Mode">
+    <div className="mode-switch" role="radiogroup" aria-label={PLAYER.modeLabel}>
       <button role="radio" aria-checked={mode === 'watch'} className={mode === 'watch' ? 'on' : ''} onClick={() => onMode('watch')}>
         {MODES.watch.label}
       </button>

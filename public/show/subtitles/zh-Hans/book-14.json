@@ -1,0 +1,41 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-14",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "One try. Fine. Then we go slow. We watch every gauge, and the second it gets weird, we stop.",
+      "cards": [
+      { "text": "只有一次机会。行吧" },
+      { "from": "Then", "text": "那我们就慢慢来" },
+      { "from": "We watch", "text": "盯紧每个仪表，\n一不对劲就停" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Tea?",
+      "text": "喝茶吗？" },
+    { "i": 2, "who": "FELIX", "en": "It's five in the morning.",
+      "text": "这都凌晨5点了" },
+    { "i": 3, "who": "JUNE", "en": "So, tea.",
+      "text": "所以，喝茶" },
+    { "i": 4, "who": "JUNE", "en": "There was a power plant where everybody wanted to be careful. Everybody.",
+      "cards": [
+      { "text": "有座发电厂，\n那里人人都想谨慎行事" },
+      { "from": 11, "text": "每一个人" }
+    ] },
+    { "i": 5, "who": "FELIX", "en": "Chernobyl? That was bad operators. They broke the rules!",
+      "cards": [
+      { "text": "切尔诺贝利？" },
+      { "from": "That was", "text": "那是操作员不行。\n他们违规了！" }
+    ] },
+    { "i": 6, "who": "JUNE", "en": "Partly. Under pressure, on a machine that ran away faster than anyone could react. And it couldn't even think.",
+      "cards": [
+      { "text": "有一部分是" },
+      { "from": "Under", "text": "顶着压力，他们操作的机器\n失控快到谁都反应不过来" },
+      { "from": "And it", "text": "而它连思考都不会" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "And this one can.",
+      "text": "可这个会思考" },
+    { "i": 8, "who": "JUNE", "en": "April. Nineteen eighty-six.",
+      "cards": [
+      { "text": "四月" },
+      { "from": "Nineteen", "text": "1986年" }
+    ] }
+  ]
+}

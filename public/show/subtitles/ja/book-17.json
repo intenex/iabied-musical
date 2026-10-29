@@ -1,0 +1,41 @@
+{
+  "lang": "ja",
+  "clip": "book-17",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Even if I say no. Even if Galvanic stops tomorrow. Somebody else won't. Another country. If we stop, they win.",
+      "cards": [
+      { "text": "俺が断っても" },
+      { "from": "Even if Galvanic", "text": "ガルバニックが明日やめても" },
+      { "from": "Somebody", "text": "ほかの誰かはやめない\nよその国は" },
+      { "from": "If we", "text": "止まったら向こうの勝ちだ" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Win what?",
+      "text": "何を勝ち取るの？" },
+    { "i": 2, "who": "FELIX", "en": "A superintelligence. On our side.",
+      "cards": [
+      { "text": "超知能だよ" },
+      { "from": "On our", "text": "味方のな" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "Nobody has a superintelligence, Felix. It has itself. Whoever builds it first doesn't own it. They just went first.",
+      "cards": [
+      { "text": "超知能は誰にも持てない\nフェリックス" },
+      { "from": "It has", "text": "それは、それ自身のもの" },
+      { "from": "Whoever", "text": "最初に造っても持ち主じゃない\n一番乗りしただけ" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "So the race...",
+      "text": "じゃあ競争は……" },
+    { "i": 5, "who": "JUNE", "en": "...Has one winner. And it isn't a country.",
+      "cards": [
+      { "text": "……勝つのはひとつだけ" },
+      { "from": "And it", "text": "それは国じゃない" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "Silver?",
+      "text": "銀メダルは？" },
+    { "i": 7, "who": "JUNE", "en": "Everybody ties for last.",
+      "text": "全員、同着でビリ" },
+    { "i": 8, "who": "FELIX", "en": "And every year it pays more.",
+      "text": "しかも年々、給料は上がる" },
+    { "i": 9, "who": "JUNE", "en": "Every step up.",
+      "text": "一段上がるごとに" }
+  ]
+}

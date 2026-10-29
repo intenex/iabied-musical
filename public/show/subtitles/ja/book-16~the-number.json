@@ -1,0 +1,23 @@
+{
+  "lang": "ja",
+  "clip": "book-16~the-number",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "So what's the real number? Honestly.",
+      "text": "で、本当の数字は？\n正直なところ" },
+    { "i": 1, "who": "JUNE", "en": "Honestly? Surveys of AI researchers come out around one in ten. Professional forecasters say well under one in a hundred. The book says nearly certain.",
+      "cards": [
+      { "text": "正直なところ？" },
+      { "from": "Surveys", "text": "AI研究者の調査だと\nだいたい10分の1" },
+      { "from": "Professional", "text": "予測のプロは\n100分の1よりずっと下" },
+      { "from": "The book", "text": "あの本は「ほぼ確実」" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "So who's right?",
+      "text": "じゃあ誰が正しい？" },
+    { "i": 3, "who": "JUNE", "en": "I don't know. But you wouldn't board a plane at even the low number. And this plane is carrying everyone.",
+      "cards": [
+      { "text": "わからない" },
+      { "from": "But", "text": "でも、低い数字でも\nそんな飛行機は乗らない" },
+      { "from": "And this", "text": "しかもこの飛行機には\n全員が乗ってる" }
+    ] }
+  ]
+}

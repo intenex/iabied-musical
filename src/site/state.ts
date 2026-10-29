@@ -19,7 +19,9 @@ export type Route =
   /** the whole show (songs + book scenes): /show, /show/<itemId>, add /play for play-along mode */
   | { view: 'show'; item?: string; mode: 'watch' | 'play' }
   /** What Now: /now (also /act), or /now/<action> at one of its five actions */
-  | { view: 'act'; action?: string };
+  | { view: 'act'; action?: string }
+  /** the credits: /credits (a section by its #anchor, e.g. /credits#no-06) */
+  | { view: 'credits' };
 
 /** a route from its parts: 'song/ice-cream/show' and a query string (from a path, or an old #/ link) */
 function parseParts(path: string, query: string): Route {
@@ -49,6 +51,8 @@ function parseParts(path: string, query: string): Route {
     case 'now':
     case 'act':
       return rest()[0] ? { view: 'act', action: rest()[0] } : { view: 'act' };
+    case 'credits':
+      return { view: 'credits' };
     default:
       return { view: 'curtain' };
   }
@@ -81,12 +85,13 @@ export function pathFor(r: Route): string {
     case 'doubt': return r.focus === 'map' ? '/map' : r.focus ? `/argument/${seg(r.focus)}` : '/argument';
     case 'songs': return r.step ? `/songs/${encodeURIComponent(r.step)}` : '/songs';
     case 'act': return r.action ? `/now/${encodeURIComponent(r.action)}` : '/now';
+    case 'credits': return '/credits';
     default: return '/';
   }
 }
 
 /** the musical's own pages (everything else, such as /explore/, is another app or a file) */
-const APP_PATH = /^\/(?:(?:show|songs|song|argument|doubt|map|now|act)(?:\/.*)?)?$/;
+const APP_PATH = /^\/(?:(?:show|songs|song|argument|doubt|map|now|act|credits)(?:\/.*)?)?$/;
 export const isAppPath = (pathname: string) => APP_PATH.test(pathname);
 
 /** a page's parts: the same page with a different part (another doubt, step or action) doesn't scroll to the top */

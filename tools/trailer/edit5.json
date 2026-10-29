@@ -658,14 +658,38 @@
    "src": "ice",
    "in": 115.47,
    "bars": 2,
-   "hud": true
+   "hud": true,
+   "capStyle": {
+    "landscape": {
+     "top": 0.105,
+     "ink": "dark",
+     "plate": true
+    },
+    "portrait": {
+     "top": 0.1,
+     "ink": "dark",
+     "plate": true
+    }
+   }
   },
   {
    "id": "e-cheat",
    "src": "ice",
    "in": 119.9,
    "bars": 4,
-   "speed": 0.88
+   "speed": 0.88,
+   "capStyle": {
+    "landscape": {
+     "top": 0.105,
+     "ink": "dark",
+     "plate": true
+    },
+    "portrait": {
+     "top": 0.1,
+     "ink": "dark",
+     "plate": true
+    }
+   }
   },
   {
    "id": "e-log1",

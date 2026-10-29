@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
 const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
-const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
+const { syllableSpans, speechWords, syllabicOf, lettersSaid, ALT } = await import(R + '/src/cinema/look/toy/lipsync.ts');
 const { CMU_LEXICON } = await import(R + '/src/show/cmu-lexicon.ts');
 // (PHONETIME, L7: the consonants' CTC letter times, tools/toyface/phonealign.py; FIT_CTC=0 without them)
 const CT = { max: 0.1 };
@@ -23,7 +23,9 @@ const CTC: Record<string, Record<string, [number, number]>> | null = process.env
 if (!CTC) console.log('no CTC letter times (tools/toyface/phonealign.py): the consonants keep the energy fit alone');
 let nCt = 0, nCtFar = 0;
 const ctChk: number[] = [], ctMove: number[] = [];
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: Number(process.env.FIT_MAX ?? 0.15), max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1), lineMap: process.env.FIT_LINEMAP !== '0', hiss: process.env.FIT_HISS !== '0', loud: process.env.FIT_LOUD !== '0' };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: Number(process.env.FIT_MAX ?? 0.15), max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1), lineMap: process.env.FIT_LINEMAP !== '0', hiss: process.env.FIT_HISS !== '0', loud: process.env.FIT_LOUD !== '0', r2: process.env.FIT_R2 !== '0', r2over: Number(process.env.FIT_R2OVER ?? 0.5), r2tail: Number(process.env.FIT_R2TAIL ?? 0.12), r2decay: Number(process.env.FIT_R2DECAY ?? 20), r2edge: Number(process.env.FIT_R2EDGE ?? 0.1), r2loud: Number(process.env.FIT_R2LOUD ?? 12), r2syl: Number(process.env.FIT_R2SYL ?? 0.08), r2back: Number(process.env.FIT_R2BACK ?? 0.1), r2fwd: Number(process.env.FIT_R2FWD ?? 0.15) };
+// (round 2's alternative fits, counted: lipsync.ts ALT)
+const nR2 = { S: 0, W: 0, SW: 0, N: 0, L: 0, nFail: 0 };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const out: Record<string, Record<number, number[]>> = {};
 const isL = (c: string) => /[a-z']/.test(c);
@@ -323,6 +325,248 @@ for (const film of films) {
         if (process.env.LOUD) console.log(`  loud: ${film} ${text.slice(s0, s0 + 14).split(/[^A-Za-z']/)[0]} [${q}] ${rel.toFixed(1)} dB`);
       }
     }
+    // ROUND 2 (pixar-lips r2; lipsync.ts ALT): the alternative fits, each under the word's first character + its key, read only
+    // with their switches on (the fits above are as they were): S a word with its syllabic consonant one more syllable
+    // (SYLLABIC), W a word the aligner misplaced moved to the CTC letters' span (WORD_SPAN), SW both, N a number's words
+    // (NUMBERS), L letters said by name (LETTERS)
+    if (FIT.r2) {
+      const medL = loud.length >= 3 ? [...loud.map((x) => x[2])].sort((p, q) => p - q)[Math.floor(loud.length / 2)] : NaN;
+      const r3 = (t: number) => Math.round(t * 1000) / 1000;
+      const ck = CTC?.[l.clip.replace(/^.*\//, '').replace(/\.mp3$/, '')];
+      // (the line's true placement, scene = clip + off: its interior words keep their aligned times (tools/voice/align.ts
+      // fitToSpan fits only the first and the last word), else the last word's first letter, else the clip's own onset as
+      // tools/voice/assemble.ts trim() finds it)
+      let off = NaN;
+      {
+        const wsp = [...text.matchAll(/\S+/g)];
+        const ref = wsp.length >= 2 ? wsp[1].index! : -1;
+        const ci = ref >= 0 ? toClip.get(ref) : undefined;
+        if (ci !== undefined) off = c.t0[ref] - cs[ci];
+        else {
+          const hop = 160, nf2 = Math.ceil(x.length / hop), rms = new Float64Array(nf2);
+          let peak = 0;
+          for (let f = 0; f < nf2; f++) { let s = 0; const a0 = f * hop, b0 = Math.min(x.length, a0 + hop); for (let i = a0; i < b0; i++) s += (x[i] / 32768) ** 2; rms[f] = Math.sqrt(s / Math.max(1, b0 - a0)); peak = Math.max(peak, rms[f]); }
+          const thr = Math.max(peak * 10 ** (-45 / 20), 10 ** (-70 / 20));
+          const lead0 = /^\s*\[/.test(a.characters.join(''));
+          let s0c = 0;
+          for (let i = 0, dp = 0; i < a.characters.length; i++) { const ch = a.characters[i]; if (ch === '[') dp++; else if (ch === ']') dp--; else if (dp === 0 && !/\s/.test(ch)) { s0c = cs[i]; break; } }
+          const sounds: [number, number][] = [];
+          for (let f = 0; f < nf2; f++) { if (!(rms[f] > thr)) continue; const L = sounds[sounds.length - 1]; if (L && (f - L[1]) * 0.01 <= 0.2) L[1] = f + 1; else sounds.push([f, f + 1]); }
+          const keep = sounds.filter(([p0, p1]) => (p1 - p0) * 0.01 >= 0.08 && p1 * 0.01 > (lead0 ? 0 : s0c - 0.4));
+          off = l.t0 - Math.max(0, (keep.length ? keep[0][0] * 0.01 : s0c) - 0.04);
+        }
+      }
+      const dbAt = (t: number) => db[Math.max(0, Math.min(nF - 1, Math.round((t - FIT.win / 2) / FIT.hop)))];
+      /** a word's alternative fit: `k` peaks inside [wa, wb] (or `ext` round it, not into [pw, nw]), each within `lim` of `cen`
+       *  (the letters' syllable centres, clip time) if given; then a plain word's b/p/m dips and CTC consonants (`lw` its letters,
+       *  `cli` a letter's clip character), the vowels' spans and the syllables' loudness (codes as above) */
+      const altFit = (o: { wa: number; wb: number; pw: number; nw: number; spans: [number, number][]; cen?: number[]; lim: number; toSc: (t: number) => number; lw?: string; cli?: (q: number) => number | undefined; vwa?: number; vwb?: number }) => {
+        const k = o.spans.length;
+        let pt = peaksIn(o.wa, o.wb, k);
+        if (!pt) pt = peaksIn(Math.max(o.wa - FIT.ext, o.pw), Math.min(o.wb + FIT.ext, o.nw), k);
+        if (!pt || (o.cen && pt.some((p, q) => Math.abs(p - o.cen![q]) > o.lim))) return null;
+        const f = pt.map((p) => r3(o.toSc(p)));
+        if (o.lw)
+          for (let q = 1; q < o.lw.length - 1; q++) {
+            if (!'bpm'.includes(o.lw[q]) || !'aeiouy'.includes(o.lw[q - 1]) || !'aeiouy'.includes(o.lw[q + 1])) continue;
+            const g = o.spans.findIndex(([, q1], gi) => q1 < q && o.spans[gi + 1] && o.spans[gi + 1][0] > q);
+            if (g < 0) continue;
+            const fa = Math.round((pt[g] - FIT.win / 2) / FIT.hop), fb = Math.round((pt[g + 1] - FIT.win / 2) / FIT.hop);
+            if (fb - fa < 4) continue;
+            let fm = fa + 1;
+            for (let fr = fa + 1; fr < fb; fr++) if (db[fr] < db[fm]) fm = fr;
+            if (Math.min(db[fa], db[fb]) - db[fm] < FIT.dip) continue;
+            f.push(q, r3(o.toSc(tOf(fm))));
+          }
+        if (o.lw && o.cli && ck) {
+          const ph = (CMU_LEXICON[o.lw.replace(/^'+|'+$/g, '')] ?? CMU_LEXICON[o.lw.replace(/'s$/, '')] ?? '').split('|')[0].split(' ');
+          const has = (...ps: string[]) => ps.some((p) => ph.includes(p));
+          const anchored = new Set<number>();
+          for (let q = k; q + 1 < f.length; q += 2) if (f[q] < 1000) anchored.add(f[q]);
+          for (let q = 0; q < o.lw.length; q++) {
+            const c0 = o.lw[q];
+            const says = 'bpm'.includes(c0) ? has('B', 'P', 'M') : 'fv'.includes(c0) ? has('F', 'V') : c0 === 'w' ? has('W') : c0 === 't' && o.lw[q + 1] === 'h' ? has('TH', 'DH') : false;
+            if (!says || (q > 0 && o.lw[q - 1] === c0) || anchored.has(q)) continue;
+            const ci = o.cli(q), sp = ci === undefined ? undefined : ck[String(ci)];
+            if (!sp || ci === undefined) continue;
+            const tm = (sp[0] + sp[1]) / 2;
+            if (Math.abs(tm - (cs[ci] + ce[ci]) / 2) > CT.max && o.vwa === undefined) continue;
+            f.push(6000 + q, r3(o.toSc(tm)));
+          }
+        }
+        if (FIT.vowel > 0) {
+          const wa = Math.min(o.vwa ?? o.wa, pt[0] - FIT.vmin), wb = Math.max(o.vwb ?? o.wb, pt[pt.length - 1] + FIT.vmin);
+          pt.forEach((p, q) => {
+            const lo = q ? (pt![q - 1] + p) / 2 : wa, hi = q < pt!.length - 1 ? (p + pt![q + 1]) / 2 : wb;
+            const fp = Math.round((p - FIT.win / 2) / FIT.hop), lim = db[fp] - FIT.vowel;
+            let f0 = fp, f1 = fp;
+            while (f0 > 0 && tOf(f0 - 1) >= lo && db[f0 - 1] >= lim && voiced1(f0 - 1)) f0--;
+            while (f1 < nF - 1 && tOf(f1 + 1) <= hi && db[f1 + 1] >= lim && voiced1(f1 + 1)) f1++;
+            let v0 = tOf(f0), v1 = tOf(f1);
+            if (v1 - v0 < FIT.vmin) { const m = (v0 + v1) / 2; v0 = m - FIT.vmin / 2; v1 = m + FIT.vmin / 2; }
+            f.push(1000 + o.spans[q][0], r3(o.toSc(v0)), 2000 + o.spans[q][1], r3(o.toSc(v1)));
+          });
+        }
+        if (Number.isFinite(medL))
+          pt.forEach((p, q) => {
+            const rel = Math.round((dbAt(p) - medL) * 10) / 10;
+            if (Math.abs(rel) >= 0.5) f.push(5000 + q, rel);
+          });
+        return { f, pt };
+      };
+      const r2w: { a: number; k: number; text: string; say?: string[]; letters?: boolean }[] = speechWords(text);
+      // (each word's span as the mouth plays it, clip time through the true placement; WORD_SPAN's moves replace theirs)
+      const span = r2w.map((w) => [c.t0[w.a] - off, c.t1[w.k - 1] - off] as [number, number]);
+      // (each word's CTC span, its first letter's start to its last's end, where its letters have them)
+      const ctcSpan = r2w.map((w) => {
+        if (!ck || w.say || w.letters) return null;
+        const v = [...w.text].map((ch, q) => (/[A-Za-z]/.test(ch) ? ck[String(toClip.get(w.a + q))] : undefined)).filter((u): u is [number, number] => !!u);
+        return v.length ? ([v[0][0], v[v.length - 1][1]] as [number, number]) : null;
+      });
+      for (let wi = 0; wi < r2w.length; wi++) {
+        const w = r2w[wi];
+        const pw = wi > 0 ? span[wi - 1][1] : -Infinity, nw = wi + 1 < r2w.length ? span[wi + 1][0] : Infinity;
+        const toSc = (t: number) => t + off;
+        if (w.say) {
+          // NUMBERS: all the words' syllables in the digits' span, in turn; each word from half way between its first peak and
+          // the word before's last to half way to the next's (its letters an even share of the digits' until then)
+          const subs: [number, number][][] = w.say.map((s: string) => syllableSpans(s) as [number, number][]);
+          const all = altFit({ wa: span[wi][0], wb: span[wi][1], pw, nw, spans: subs.flat(), lim: Infinity, toSc });
+          if (!all) { nR2.nFail++; continue; }
+          let q0 = 0;
+          subs.forEach((sp, j) => {
+            const pt = all.pt.slice(q0, q0 + sp.length);
+            const ws = j === 0 ? span[wi][0] : (all.pt[q0 - 1] + pt[0]) / 2, we = j === subs.length - 1 ? span[wi][1] : (pt[pt.length - 1] + all.pt[q0 + sp.length]) / 2;
+            const sub = altFit({ wa: ws, wb: we, pw: ws, nw: we, spans: sp, lim: Infinity, toSc });
+            if (sub) fits[w.a + ALT.N + 10000 * j] = [...sub.f, 4000, r3(toSc(ws)), 3000, r3(toSc(we))];
+            q0 += sp.length;
+          });
+          nR2.N++;
+          continue;
+        }
+        if (w.letters) {
+          // LETTERS: the names' vowels, one peak each, in the letters' span
+          const S = lettersSaid(w.text);
+          const f = altFit({ wa: span[wi][0], wb: span[wi][1], pw, nw, spans: S.spans, lim: Infinity, toSc });
+          if (f) { fits[w.a + ALT.L] = f.f; nR2.L++; } else nR2.nFail++;
+          continue;
+        }
+        const word = w.text, lw = word.toLowerCase();
+        const sp0 = syllableSpans(word) as [number, number][] | null;
+        if (!sp0 || !sp0.length) continue;
+        const p = syllabicOf(word);
+        const spS = p === null ? null : [...sp0, [p, p] as [number, number]].sort((u, v) => u[0] - v[0]);
+        const cli = (q: number) => toClip.get(w.a + q);
+        // WORD_SPAN: the CTC letters' span against the mouth's, where they disagree and the voice is there
+        let moved: [number, number] | null = null;
+        if (ck) {
+          const ct = [...lw].map((ch, q) => (/[a-z]/.test(ch) ? ck[String(cli(q))] : undefined));
+          const got = ct.filter((v): v is [number, number] => !!v);
+          const letters = [...lw].filter((ch) => /[a-z]/.test(ch)).length;
+          const mono = got.every((v, q) => q === 0 || v[0] >= got[q - 1][0]);
+          if (got.length >= Math.max(1, Math.ceil(letters * 0.6)) && mono) {
+            const c0 = got[0][0], c1 = Math.max(got[got.length - 1][1], c0 + 0.04);
+            const [ma, mb] = span[wi];
+            const fr = (t: number) => Math.max(0, Math.min(nF - 1, Math.round((t - FIT.win / 2) / FIT.hop)));
+            const mx = (t0: number, t1: number) => {
+              let m = -Infinity;
+              for (let f = fr(t0); f <= fr(t1); f++) m = Math.max(m, db[f]);
+              return m;
+            };
+            const top = mx(c0, c1);
+            // (the voice's own onset of the word before the CTC's first letter (as far back as it stays within `r2decay` dB of the
+            // word's loudest, not into the word before), and where its sound ends after the last (until it falls under that for
+            // 0.05 s); the share of [a, b] that's quiet)
+            // (the words round it: as the mouth plays them, and their CTC spans)
+            const pc = ctcSpan[wi - 1]?.[1] ?? -Infinity, nc = ctcSpan[wi + 1]?.[0] ?? Infinity;
+            // (at most `r2back` s before the CTC's first letter and `r2fwd` after its last: further, it ran through a breath or a
+            // performed sigh round the word, "Even" 17 0.56 s early on Felix's sigh)
+            const onsetBack = (t: number) => {
+              let f = fr(t);
+              while (f > 0 && tOf(f - 1) > Math.max(pw, pc, t - FIT.r2back) + 0.01 && db[f - 1] >= top - FIT.r2decay) f--;
+              return tOf(f);
+            };
+            const decayEnd = (t: number, lim: number) => {
+              let f = fr(t), quiet = 0, fe = f;
+              for (; f <= fr(Math.min(lim, t + FIT.r2fwd)) && quiet * FIT.hop < 0.05; f++) if (db[f] >= top - FIT.r2decay) (fe = f), (quiet = 0); else quiet++;
+              return tOf(fe);
+            };
+            const quietFrac = (a0: number, b0: number) => {
+              let n = 0, q = 0;
+              for (let f = fr(a0); f <= fr(b0); f++, n++) if (db[f] < top - FIT.r2decay) q++;
+              return n ? q / n : 0;
+            };
+            const bf = fits[w.a] as number[] | undefined;
+            // (the mouth's own start and end: the fit's moved ends (FIT.borrow's 4000, 3000), else its letters')
+            const code = (cd: number, v: number) => (bf ? bf.slice(sp0.length).reduce((u, x, q, arr) => (q % 2 === 0 && x === cd ? arr[q + 1] - off : u), v) : v);
+            const st = code(4000, ma), en = code(3000, mb);
+            let na = st, nb = en;
+            const why: string[] = [];
+            const squeezed = mb - ma < 0.025 * letters && c1 - c0 > (mb - ma) * 1.5;
+            const ov = Math.max(0, Math.min(en, c1) - Math.max(st, c0)) / (c1 - c0);
+            // (each syllable's centre by the CTC's letters, against the fit's: a fit on a breath or the next word, "So," 09~speed-limits
+            // on the "no"'s onset, "Something" 09 both syllables on its last 0.07 s)
+            const ctSyl = sp0.map(([q0, q1]) => { const v = ct.slice(q0, q1 + 1).filter((u): u is [number, number] => !!u); return v.length ? (v[0][0] + v[v.length - 1][1]) / 2 : NaN; });
+            const fitOff = bf ? bf.slice(0, sp0.length).some((t, q) => Number.isFinite(ctSyl[q]) && Math.abs(t - toSc(ctSyl[q])) > FIT.r2syl) : true;
+            if ((ov < FIT.r2over || squeezed) && fitOff) {
+              // (the whole word elsewhere: the mouth misses most of the CTC's span and its fit (if any) isn't on the CTC's syllables)
+              (na = onsetBack(c0) - 0.02), (nb = Math.max(c1, decayEnd(c1, Math.min(nw, nc - 0.01, c1 + 0.3))) + 0.03);
+              why.push('moved');
+            } else {
+              // (its start: earlier where the voice speaks before the mouth opens (loud from the CTC's first letter, after the word
+              // before); later where the mouth opens in the silence before the voice (FIT.borrow's boundary half way between two
+              // peaks: "It" 02 5.70, Felix's "Lincoln. It cited", 0.3 s before the voice's "It"))
+              if (st - c0 >= FIT.r2edge && c0 >= pw - 0.005 && mx(c0, st - 0.03) >= top - FIT.r2loud) (na = onsetBack(c0) - 0.02), why.push('start earlier');
+              else if (c0 - st >= FIT.r2edge && quietFrac(st, c0 - 0.05) >= 0.8) (na = Math.max(st, onsetBack(c0)) - 0.02), why.push('start later');
+              // (its end: earlier where its last letter was given the pause after it ("no." 17 2.0-2.48 against the voice's
+              // 1.52-1.72, the jaw held open through the silence), where the voice's sound of it ends: from the CTC's last letter until
+              // it falls `r2decay` dB under the word's loudest for 0.05 s; later where the voice still says it after the mouth's end)
+              if (en - c1 >= FIT.r2tail && nw >= en - 0.01) {
+                const ve = Math.max(c1, decayEnd(c1, Math.min(en, nc - 0.01))) + 0.03;
+                if (en - ve >= FIT.r2tail) (nb = ve), why.push('end earlier');
+              } else if (c1 - en >= FIT.r2edge && c1 <= nw + 0.005 && mx(en + 0.03, c1) >= top - FIT.r2loud) (nb = c1 + 0.02), why.push('end later');
+            }
+            if (why.length) {
+              na = Math.max(na, pw + 0.01);
+              nb = Math.min(nb, nw - 0.01, nc + 0.01);
+              // (the voice is there: the word is loud in its CTC span)
+              if (nb - na >= 0.04 && top > (Number.isFinite(medL) ? medL : -30) - 15) {
+                moved = [na, nb];
+                if (process.env.R2) console.log(`  ${why.join(', ')}: ${film} ${l.speaker} "${word}" mouth ${toSc(st).toFixed(3)}-${toSc(en).toFixed(3)} -> ${toSc(na).toFixed(3)}-${toSc(nb).toFixed(3)} (ctc ${toSc(c0).toFixed(3)}-${toSc(c1).toFixed(3)})${squeezed ? ' (squeezed)' : ''}`);
+              }
+            }
+          }
+        }
+        const base = { pw, nw, toSc, lw, cli };
+        if (moved) {
+          // (no peak per syllable in the new span: the word still moves, its letters as the aligner spread them, a fit whose
+          // centres are NaN, which lipsync.ts fitWord never takes)
+          const fW = altFit({ ...base, wa: moved[0], wb: moved[1], vwa: moved[0], vwb: moved[1], spans: sp0, lim: Infinity });
+          fits[w.a + ALT.W] = [...(fW ? fW.f : sp0.map(() => NaN)), 4000, r3(toSc(moved[0])), 3000, r3(toSc(moved[1]))];
+          span[wi] = moved;
+          nR2.W++;
+          if (!fW) nR2.nFail++;
+          if (spS) {
+            const fSW = altFit({ ...base, wa: moved[0], wb: moved[1], vwa: moved[0], vwb: moved[1], spans: spS, lim: Infinity });
+            if (fSW) { fits[w.a + ALT.SW] = [...fSW.f, 4000, r3(toSc(moved[0])), 3000, r3(toSc(moved[1]))]; nR2.SW++; }
+          }
+          // (a syllabic word moved still gets its S fit below, for SYLLABIC with WORD_SPAN off)
+          if (!spS) continue;
+        }
+        if (spS) {
+          // SYLLABIC: one more peak for the consonant, in the word's own span (as the fit above, by the aligner's letters)
+          const i0 = toClip.get(w.a), i1 = toClip.get(w.k - 1);
+          if (i0 === undefined || i1 === undefined) continue;
+          const ta = cs[i0], tb = ce[i1], sa = c.t0[w.a], sb = c.t1[w.k - 1];
+          const toWord = (t: number) => (tb > ta ? sa + ((t - ta) * (sb - sa)) / (tb - ta) : sa);
+          const toScW = (t: number) => (FIT.lineMap && (t < ta || t > tb) && Number.isFinite(lineScene(t)) ? lineScene(t) : toWord(t));
+          const pwc = wi > 0 ? (toClip.get(r2w[wi - 1].k - 1) !== undefined ? ce[toClip.get(r2w[wi - 1].k - 1)!] : -Infinity) : -Infinity;
+          const nwc = wi + 1 < r2w.length ? (toClip.get(r2w[wi + 1].a) !== undefined ? cs[toClip.get(r2w[wi + 1].a)!] : Infinity) : Infinity;
+          const fS = altFit({ wa: ta, wb: tb, pw: pwc, nw: nwc, spans: spS, lim: FIT.max, toSc: toScW, lw, cli, cen: spS.map(([q0, q1]) => { const j0 = cli(q0), j1 = cli(q1); return j0 === undefined || j1 === undefined ? NaN : (cs[j0] + ce[j1]) / 2; }) });
+          if (fS) { fits[w.a + ALT.S] = fS.f; nR2.S++; } else nR2.nFail++;
+        }
+      }
+    }
     if (Object.keys(fits).length) out[`${l.clip.replace(/^.*\//, '').replace(/\.mp3$/, '')}@${c.t0[0].toFixed(3)}`] = fits;
   }
   const v = before.map(Math.abs);
@@ -356,5 +600,6 @@ if (CTC) {
   console.log(`consonant anchors from the CTC letters (PHONETIME): ${nCt}; left out, over ${CT.max} s from the aligner's letter: ${nCtFar}; the CTC against the aligner's letter: median ${q(ctMove, 0.5).toFixed(3)} s, |off| median ${q(ab(ctMove), 0.5).toFixed(3)}, p90 ${q(ab(ctMove), 0.9).toFixed(3)}`);
   console.log(`  check: the CTC's b/p/m against the energy dip's closure (${ctChk.length} letters both have): median ${q(ctChk, 0.5).toFixed(3)} s, |off| median ${q(ab(ctChk), 0.5).toFixed(3)}, within a frame ${(ctChk.filter((x) => Math.abs(x) < 1 / 30).length / Math.max(1, ctChk.length)).toFixed(2)}`);
 }
+if (FIT.r2) console.log(`round 2's alternative fits (lipsync.ts ALT): syllabic ${nR2.S}, moved ${nR2.W} (and syllabic ${nR2.SW}), numbers ${nR2.N}, letters ${nR2.L}; not fitted ${nR2.nFail}`);
 const v = allBefore.map(Math.abs);
 console.log(`all: ${Object.keys(out).length} lines; mean |off| ${(v.reduce((s, x) => s + x, 0) / Math.max(1, v.length)).toFixed(3)} s over ${v.length} syllables${!filmsA.length || process.env.WRITE === '1' ? '; wrote src/show/speech-align.ts' : ' (not written: films given; WRITE=1 to write)'}`);

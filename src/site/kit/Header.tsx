@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { songById } from '../../content/catalog.ts';
-import { DEEPER, DOORS, NAV, type Door } from '../copy/nav.ts';
+import { DEEPER, DOORS, LANG_UI, NAV, type Door } from '../copy/nav.ts';
+import { PLAYER } from '../copy/show.ts';
 import { SITE } from '../copy/site.ts';
-import { indexOfItem, ORDER, readPos } from '../ShowData.tsx';
+import { chooseLang } from '../copy/i18n.ts';
+import { LangMenu, LangSwitch, useLang } from '../LangSwitch.tsx';
+import { indexOfItem, ORDER, readPos, sceneTitle } from '../ShowData.tsx';
 import type { Route } from '../state.ts';
-import { dawnAt, itemClock, SCENES } from './night.ts';
+import { dawnAt, itemClock } from './night.ts';
 import { Sky } from './parts.tsx';
 import './header.css';
 
@@ -59,31 +62,34 @@ export function Header({ route, current, extra }: { route?: Route; current?: Doo
           <a className="k-nav-out" href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined}>{DEEPER.label}</a>
         </nav>
         {extra}
+        {/* the site's language (inside the musical's app; Backstage's exhibits are English) */}
+        {route && <LangMenu />}
         <button ref={menuBtn} className="k-menu-btn" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <span className="k-menu-lines" aria-hidden="true"><i /><i /></span>
           {NAV.menu}
         </button>
       </header>
-      {open && <Menu door={door} onClose={() => { setOpen(false); menuBtn.current?.focus({ preventScroll: true }); }} />}
+      {open && <Menu door={door} inApp={!!route} onClose={() => { setOpen(false); menuBtn.current?.focus({ preventScroll: true }); }} />}
     </>
   );
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV'];
 
-/** where a saved place in the show is: "No. 07, Hopes and Copes" and its story hour */
-function savedPlace(): { what: string; clock: string } | null {
+/** where a saved place in the show is: "No. 07, Hopes and Copes" and its story hour (as shown, and as the clock reads) */
+function savedPlace(): { what: string; clock: string; at: string } | null {
   const p = readPos();
   const it = p ? ORDER[indexOfItem(p.id)] : undefined;
   if (!p || !it || (indexOfItem(p.id) === 0 && p.t < 10)) return null;
-  const what = it.kind === 'song' ? `No. ${String(songById(it.id)?.n ?? 0).padStart(2, '0')}, ${songById(it.id)?.title ?? ''}` : it.kind === 'break' ? 'the intermission' : (SCENES[it.id]?.title ?? it.title);
-  return { what, clock: itemClock(it) };
+  const what = it.kind === 'song' ? PLAYER.placeSong(String(songById(it.id)?.n ?? 0).padStart(2, '0'), songById(it.id)?.title ?? '') : it.kind === 'break' ? PLAYER.placeBreak : sceneTitle(it.id, it.title);
+  return { what, clock: SITE.clock(itemClock(it)), at: itemClock(it) };
 }
 
 /** The programme over the night sky (phones and narrow windows). A modal dialog: focus stays inside, Esc closes. */
-function Menu({ door, onClose }: { door: Door | 'deeper' | null; onClose: () => void }) {
+function Menu({ door, inApp, onClose }: { door: Door | 'deeper' | null; inApp: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [place] = useState(savedPlace);
+  const lang = useLang();
   useEffect(() => {
     const el = box.current;
     el?.querySelector<HTMLElement>('.k-menu-close')?.focus({ preventScroll: true });
@@ -100,7 +106,7 @@ function Menu({ door, onClose }: { door: Door | 'deeper' | null; onClose: () => 
   }, [onClose]);
   return (
     <div ref={box} className="k-menu" role="dialog" aria-modal="true" aria-label={NAV.menuLabel}
-      style={{ '--dawn': place ? dawnAt(place.clock) * 0.9 : 0.04 } as CSSProperties}>
+      style={{ '--dawn': place ? dawnAt(place.at) * 0.9 : 0.04 } as CSSProperties}>
       <Sky />
       <div className="k-menu-top">
         <a className="k-mark" href="/" aria-label={NAV.homeLabel} onClick={onClose}>
@@ -129,9 +135,16 @@ function Menu({ door, onClose }: { door: Door | 'deeper' | null; onClose: () => 
             <span className="k-menu-resume-c">{NAV.resumeAt(place.clock)}</span>
           </a>
         )}
+        {inApp && (
+          <div className="k-menu-langs">
+            <p className="k-kicker">{LANG_UI.label}</p>
+            <LangSwitch value={lang} onChange={(id) => void chooseLang(id)} available label={LANG_UI.label} />
+          </div>
+        )}
         <ul className="k-menu-more" aria-label={NAV.more}>
           <li><a href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined} onClick={onClose}><span>{DEEPER.label}</span><span>{DEEPER.line}</span></a></li>
           <li><a href="/map" onClick={onClose}><span>{NAV.mapLabel}</span><span>{NAV.mapLine}</span></a></li>
+          <li><a href="/credits" onClick={onClose}><span>{NAV.creditsLabel}</span><span>{NAV.creditsLine}</span></a></li>
         </ul>
         <p className="k-menu-credit">{SITE.credit}</p>
       </div>

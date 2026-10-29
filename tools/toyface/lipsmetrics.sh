@@ -20,4 +20,7 @@ run closures "$H/closures.mts" "$T"
 run lowpeaks "$H/lowpeaks.mts" "$T"
 run mouthpeak "$H/mouthpeak.mts" "$T"
 run envcorr "$H/envcorr.mts" "$T"
+# (pixar-lips r2: the voice at each line's true placement, tools/toyface/voicemap.mts; and the wrong-mouth spans)
+ENVCORR_MAP=offset run envcorr-o "$H/envcorr.mts" "$T"
+run lipssweep "$H/lipssweep.mts" "$T"
 echo "done $(date -u +%H:%M:%S)" >> "$O/_times.txt"

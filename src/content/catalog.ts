@@ -78,8 +78,8 @@ export const SONGS: Song[] = [
     genre: 'Cinematic dark-pop anthem', engines: ['POSTER', 'GLOW'], minutes: 3.8,
     claims: ['C0'], dependsOn: [], video: 'easy-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/easy-call/r5/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/easy-call/r5/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/easy-call/r6/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/easy-call/r6/portrait/master.m3u8',
       fallback: { landscape: '/films/easy-call-720p.mp4', portrait: '/films/easy-call-720x1280.mp4' },
       score: 'easy-3d',
     },
@@ -363,8 +363,8 @@ export const SONGS: Song[] = [
     genre: '1920s ragtime swing', engines: ['INK'], minutes: 3.9,
     claims: ['C13'], dependsOn: ['lead-into-gold'], video: 'alarm-3d',
     film: {
-      landscape: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r4/landscape/master.m3u8',
-      portrait: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r4/portrait/master.m3u8',
+      landscape: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r5/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/i-dont-want-to-be-alarmist/r5/portrait/master.m3u8',
       fallback: { landscape: '/films/i-dont-want-to-be-alarmist-720p.mp4', portrait: '/films/i-dont-want-to-be-alarmist-720x1280.mp4' },
       score: 'alarm-3d',
     },

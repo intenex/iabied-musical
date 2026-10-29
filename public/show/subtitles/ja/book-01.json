@@ -1,0 +1,84 @@
+{
+  "lang": "ja",
+  "clip": "book-01",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Sis! Keep it down, Ada's asleep. I have news.",
+      "cards": [
+      { "text": "ジューン！ 静かに\nエイダが寝てるんだ" },
+      { "from": "I have", "text": "いい知らせがある" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "So do I. You first.",
+      "text": "私も。先にどうぞ" },
+    { "i": 2, "who": "FELIX", "en": "\"Galvanic is pleased to offer you the position of Senior Infrastructure Engineer.\" I'd be building the computers for the smartest AI on Earth. Stock options. A fleece vest. They want an answer by nine a.m.",
+      "cards": [
+      { "text": "「ガルバニック社は貴殿を\nシニアインフラエンジニアに採用」" },
+      { "from": "I'd be", "text": "俺が世界一賢いAIの\nコンピューターを造るんだ" },
+      { "from": "Stock", "text": "株もつくし\nフリースのベストも" },
+      { "from": "They want", "text": "返事は朝9時まで" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "Congratulations.",
+      "text": "おめでとう" },
+    { "i": 4, "who": "FELIX", "en": "You're supposed to say, \"A fleece vest!\"",
+      "text": "そこは「フリースのベスト！」って\n言うとこだろ" },
+    { "i": 5, "who": "FELIX", "en": "Is that your desk?",
+      "text": "それ、会社の机？" },
+    { "i": 6, "who": "JUNE", "en": "The contents. The desk stayed. It has a bright future.",
+      "cards": [
+      { "text": "中身だけ" },
+      { "from": "The desk", "text": "机は残った" },
+      { "from": "It has", "text": "将来有望だから" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "You quit? You loved that job.",
+      "text": "辞めたのか？\nあんなに好きだったのに" },
+    { "i": 8, "who": "JUNE", "en": "My job was making sure the AI we're building doesn't go wrong. Nobody knows how to do that yet. And nobody's waiting until they do.",
+      "cards": [
+      { "text": "私の仕事は、造ってるAIを\n暴走させないことだった" },
+      { "from": "Nobody knows", "text": "やり方はまだ誰も知らない" },
+      { "from": "And nobody's", "text": "なのに誰も待たない" }
+    ] },
+    { "i": 9, "who": "FELIX", "en": "Oh no. You've become one of those people. \"If anyone builds it, everyone dies.\"",
+      "cards": [
+      { "text": "うわ、まさか" },
+      { "from": "You've", "text": "例の連中の仲間入りか" },
+      { "from": "If anyone", "text": "「誰かが造れば……\nみんな死ぬ」" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "If anyone builds a superintelligence, the way we build AI now. A mind smarter than every human alive, at everything. Not a chatbot. That.",
+      "cards": [
+      { "text": "誰かが超知能を造れば\n今のAIと同じやり方で" },
+      { "from": "A mind", "text": "生きている誰よりも\nあらゆる面で賢い知性" },
+      { "from": "Not a", "text": "チャットボットとは別物" }
+    ] },
+    { "i": 11, "who": "FELIX", "en": "And then everyone... dies.",
+      "text": "で、みんな……死ぬって？" },
+    { "i": 12, "who": "JUNE", "en": "Everyone. Including whoever built it.",
+      "text": "みんな\n造った本人も含めて" },
+    { "i": 13, "who": "JUNE", "en": "Don't sign it.",
+      "text": "サインしないで" },
+    { "i": 14, "who": "FELIX", "en": "June. There's a vest.",
+      "text": "ジューン\nベストが付くんだぞ" },
+    { "i": 15, "who": "JUNE", "en": "Give me till nine.",
+      "text": "9時まで待って" },
+    { "i": 16, "who": "FELIX", "en": "Fine. Till nine. Talk me out of it. When does it happen? Give me a date.",
+      "cards": [
+      { "text": "わかったよ。9時までな" },
+      { "from": "Talk", "text": "説得してみな" },
+      { "from": "When", "text": "いつ起きる？\n何年何月何日？" }
+    ] },
+    { "i": 17, "who": "JUNE", "en": "I can't.",
+      "text": "言えない" },
+    { "i": 18, "who": "FELIX", "en": "Ha! Nobody can predict the future!",
+      "text": "ほらな！\n未来は誰にも予測できない！" },
+    { "i": 19, "who": "JUNE", "en": "Your ice cube. Will it melt?",
+      "text": "その氷、溶ける？" },
+    { "i": 20, "who": "FELIX", "en": "...Obviously.",
+      "text": "……当たり前だろ" },
+    { "i": 21, "who": "JUNE", "en": "Then tell me which corner goes first. And the exact second it's gone.",
+      "text": "じゃあ、どの角から溶ける？\n消えるのはぴったり何秒後？" },
+    { "i": 22, "who": "FELIX", "en": "Nobody could tell you that.",
+      "text": "そんなの誰にも読めない" },
+    { "i": 23, "who": "JUNE", "en": "But you know how it ends.",
+      "text": "でも、結末はわかるでしょ" },
+    { "i": 24, "who": "JUNE", "en": "That's the thing about the future, Felix.",
+      "text": "それが未来ってものなんだ\nフェリックス" }
+  ]
+}

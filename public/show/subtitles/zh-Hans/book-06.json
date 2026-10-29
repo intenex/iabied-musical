@@ -1,0 +1,46 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-06",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Anything that smart would figure out what's right. Smarter means wiser. Wiser means kinder.",
+      "cards": [
+      { "text": "那么聪明的东西，\n总能想明白什么是对的" },
+      { "from": "Smarter", "text": "更聪明就更明智，\n更明智就更善良" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Ada's homework. Primes: numbers you can't lay out in neat rows. Is ninety-one prime?",
+      "cards": [
+      { "text": "艾达的作业" },
+      { "from": "Primes", "text": "质数：\n没法摆成整齐几排的数" },
+      { "from": "Is", "text": "91是质数吗？" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "...Yes.",
+      "text": "……是" },
+    { "i": 3, "who": "JUNE", "en": "Seven rows of thirteen.",
+      "text": "七排，每排十三个" },
+    { "i": 4, "who": "FELIX", "en": "Okay. Ow.",
+      "cards": [
+      { "text": "好吧" },
+      { "from": "Ow", "text": "扎心了" }
+    ] },
+    { "i": 5, "who": "JUNE", "en": "Now you know. Do you care? Do you want to build your house out of a prime number of bricks?",
+      "cards": [
+      { "text": "现在你知道了" },
+      { "from": "Do you care", "text": "你在乎吗？" },
+      { "from": "Do you want", "text": "你想用质数块砖\n盖房子吗？" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "Why would I want that?",
+      "text": "我要那个干吗？" },
+    { "i": 7, "who": "JUNE", "en": "Exactly. Knowing isn't caring.",
+      "cards": [
+      { "text": "这就对了" },
+      { "from": "Knowing", "text": "知道，不等于在乎" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "Nobody cares about prime numbers.",
+      "text": "谁会在乎质数啊" },
+    { "i": 9, "who": "JUNE", "en": "Somebody might. Somewhere.",
+      "cards": [
+      { "text": "说不定有谁会在乎" },
+      { "from": "Somewhere", "text": "在某个遥远的地方" }
+    ] }
+  ]
+}

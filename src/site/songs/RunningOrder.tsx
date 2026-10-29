@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Act } from '../../content/catalog.ts';
+import { SITE } from '../copy/site.ts';
 import { SONGS_PAGE } from '../copy/songs-index.ts';
 import { ACT_COPY, ACTS_IN_ORDER } from '../home/programme.ts';
 import { songClock } from '../kit/night.ts';
@@ -39,7 +40,7 @@ export function RunningOrder({ only, watched }: { only: Set<string> | null; watc
                               {seen && <span className="sg-ro-seen">{P.seen}</span>}
                             </span>
                             <span className="sg-ro-dots" aria-hidden="true" />
-                            <span className="sg-ro-h">{songClock(s.id)}</span>
+                            <span className="sg-ro-h">{SITE.clock(songClock(s.id))}</span>
                           </a>
                         </li>
                       );

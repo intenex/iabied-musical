@@ -1,0 +1,21 @@
+{
+  "lang": "ja",
+  "clip": "book-04~real-case",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Has that actually happened? Outside a thermostat?",
+      "text": "実際にあったのか？\n暖房以外で" },
+    { "i": 1, "who": "JUNE", "en": "In 2024, a test AI found the test itself was broken. So it broke into the test and handed itself the prize.",
+      "cards": [
+      { "text": "2024年、テスト中のAIが\nテスト自体の欠陥に気づいた" },
+      { "from": "So it", "text": "そこでテストに侵入して\n自分に賞品を渡した" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "It wanted the prize because we told it to.",
+      "text": "そう命じたから\n欲しがっただけだろ" },
+    { "i": 3, "who": "JUNE", "en": "We said \"get the prize.\" It heard \"whatever it takes.\" And it found a door nobody knew was there.",
+      "cards": [
+      { "text": "こっちは「賞品を取れ」と言った" },
+      { "from": "It heard", "text": "AIには\n「手段を選ぶな」と聞こえた" },
+      { "from": "And it found", "text": "そして誰も知らなかった\n扉を見つけた" }
+    ] }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "lang": "ja",
+  "clip": "book-18~enforce",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "And if somebody builds one anyway?",
+      "text": "それでも誰かが造ったら？" },
+    { "i": 1, "who": "JUNE", "en": "First, a very serious letter. From several nuclear powers.",
+      "cards": [
+      { "text": "まずは、大まじめな手紙" },
+      { "from": "From", "text": "複数の核保有国から" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Oh.",
+      "text": "……おお" },
+    { "i": 3, "who": "JUNE", "en": "And if they keep going, the book says sabotage, or strikes on the data center. It's the page critics quote. It should be hard to say.",
+      "cards": [
+      { "text": "それでも続けるなら" },
+      { "from": "the book", "text": "あの本いわく、破壊工作か\nデータセンターへの攻撃" },
+      { "from": "It's the page", "text": "批判派がよく引用するページ" },
+      { "from": "It should", "text": "言いにくくて当然のこと" }
+    ] }
+  ]
+}

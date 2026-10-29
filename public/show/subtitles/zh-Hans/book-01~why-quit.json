@@ -1,0 +1,19 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-01~why-quit",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Why not stay and fix it from the inside?",
+      "text": "干吗不留下来，从内部改变它？" },
+    { "i": 1, "who": "JUNE", "en": "I tried. Three years. Friends of mine stayed, and they do real work. But at a lab racing to be first, the safety team is the people saying \"careful\" while everyone else says \"faster.\"",
+      "cards": [
+      { "text": "我试过了。整整三年" },
+      { "from": "Friends", "text": "有朋友留了下来，\n他们做的是实事" },
+      { "from": "But at", "text": "可在一个拼命抢第一的实验室里" },
+      { "from": "the safety", "text": "安全团队就是喊“小心”的人，\n而其他人都在喊“快点”" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Somebody has to say, \"careful.\"",
+      "text": "总得有人喊“小心”吧" },
+    { "i": 3, "who": "JUNE", "en": "Saying careful isn't a plan.",
+      "text": "光喊“小心”，算不上计划" }
+  ]
+}

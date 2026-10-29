@@ -283,6 +283,12 @@ class Edit2:
                               'words': [{'text': w['text'], 't0': w['t0'] + sh, 't1': w['t1'] + sh} for w in ws]})
         lines += self.vo_lines
         lines.sort(key=lambda l: l['t0'])
+        # a shot can restyle the captions that start over it, per aspect (`capStyle`: `top` sets them at that fraction of
+        # the height, `ink: "dark"` in dark ink, `plate` on a feathered plate), where the film's own type would fight the
+        # default (e-cheat: its ALL TESTS PASSED bar lands where the captions sit; the film sets its lyrics at the top)
+        for l in lines:
+            sh = next((s for s in self.shots if s['start'] - 1e-3 <= l['t0'] < s['start'] + s['dur']), None)
+            if sh and 'capStyle' in sh: l['style'] = sh['capStyle']
         return {'kind': 'captions', 'dur': self.duration + self.spec.get('tail', 0), 'lines': lines}
 
     # ---- picture

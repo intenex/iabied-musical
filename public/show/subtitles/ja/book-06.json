@@ -1,0 +1,40 @@
+{
+  "lang": "ja",
+  "clip": "book-06",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Anything that smart would figure out what's right. Smarter means wiser. Wiser means kinder.",
+      "cards": [
+      { "text": "そこまで賢ければ\n何が正しいかわかるはずだ" },
+      { "from": "Smarter", "text": "賢いほど賢明で\n賢明なほど優しい" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Ada's homework. Primes: numbers you can't lay out in neat rows. Is ninety-one prime?",
+      "cards": [
+      { "text": "エイダの宿題" },
+      { "from": "Primes", "text": "素数。同じ数ずつ\n何列かに並べられない数" },
+      { "from": "Is ninety-one", "text": "91は素数？" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "...Yes.",
+      "text": "……素数だ" },
+    { "i": 3, "who": "JUNE", "en": "Seven rows of thirteen.",
+      "text": "7列に13個ずつ" },
+    { "i": 4, "who": "FELIX", "en": "Okay. Ow.",
+      "text": "なるほど。イテッ" },
+    { "i": 5, "who": "JUNE", "en": "Now you know. Do you care? Do you want to build your house out of a prime number of bricks?",
+      "cards": [
+      { "text": "これで知ったね" },
+      { "from": "Do you care", "text": "で、気にする？" },
+      { "from": "Do you want", "text": "レンガが素数個の家を\n建てたい？" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "Why would I want that?",
+      "text": "なんで素数に？" },
+    { "i": 7, "who": "JUNE", "en": "Exactly. Knowing isn't caring.",
+      "text": "でしょ\n知ってるのと気にするのは別" },
+    { "i": 8, "who": "FELIX", "en": "Nobody cares about prime numbers.",
+      "text": "素数なんて誰も気にしないって" },
+    { "i": 9, "who": "JUNE", "en": "Somebody might. Somewhere.",
+      "cards": [
+      { "text": "誰かは気にするかも" },
+      { "from": "Somewhere", "text": "どこか遠くで" }
+    ] }
+  ]
+}

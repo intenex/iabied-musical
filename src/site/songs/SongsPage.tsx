@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SONGS } from '../../content/catalog.ts';
+import { SITE } from '../copy/site.ts';
 import { IDEA_FILTERS, SONGS_PAGE } from '../copy/songs-index.ts';
 import { ACT_COPY, ACTS_IN_ORDER } from '../home/programme.ts';
 import { INTERMISSION_CLOCK, SCENES, songClock, SHOW_MINUTES } from '../kit/night.ts';
@@ -91,11 +92,11 @@ export function SongsPage() {
 
       {acts.map(({ act, songs, shown }) => {
         if (!shown.length) return null;
-        const first = songClock(songs[0].id), last = songClock(songs[songs.length - 1].id);
+        const first = SITE.clock(songClock(songs[0].id)), last = SITE.clock(songClock(songs[songs.length - 1].id));
         return (
           <div key={act} className="sg-act-wrap">
             {act === 'act2' && actShown('act1') && (
-              <p className="sg-interval"><span>{P.intermission}</span><span className="sg-interval-clock">{INTERMISSION_CLOCK}</span></p>
+              <p className="sg-interval"><span>{P.intermission}</span><span className="sg-interval-clock">{SITE.clock(INTERMISSION_CLOCK)}</span></p>
             )}
             <section className="sg-act" aria-labelledby={`sg-${act}`}>
               <div className="sg-act-head">
@@ -114,7 +115,7 @@ export function SongsPage() {
       })}
 
       <section className="sg-curtain" aria-labelledby="sg-curtain-title">
-        <p className="k-kicker">{P.curtainKicker(SCENES['book-20'].clock)}</p>
+        <p className="k-kicker">{P.curtainKicker(SITE.clock(SCENES['book-20'].clock))}</p>
         <h2 id="sg-curtain-title">{P.curtainTitle}</h2>
         <p className="sg-curtain-line">{P.curtainLine}</p>
         <div className="sg-curtain-actions">

@@ -1,0 +1,55 @@
+{
+  "lang": "ja",
+  "clip": "book-18",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Then what? You can't stop technology. You'd need every country on Earth to agree.",
+      "cards": [
+      { "text": "じゃあどうする？" },
+      { "from": "You can't", "text": "技術は止められない" },
+      { "from": "You'd", "text": "世界中の国が\n合意しなきゃ無理だ" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Not stop technology. Stop the climb. And yes. Every country.",
+      "cards": [
+      { "text": "技術を止めるんじゃない" },
+      { "from": "Stop the", "text": "止めるのは、登ること" },
+      { "from": "And yes", "text": "それに、そう\n世界中の国が要る" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "That's impossible.",
+      "text": "無理だって" },
+    { "i": 3, "who": "JUNE", "en": "We've done it before. The treaty that stopped nuclear weapons spreading. The one that fixed the ozone layer. Not perfect. Good enough.",
+      "cards": [
+      { "text": "前にもやった" },
+      { "from": "The treaty", "text": "核兵器の拡散を止めた条約" },
+      { "from": "The one", "text": "オゾン層を救った条約" },
+      { "from": "Not perfect", "text": "完璧じゃない。でも十分" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "You can hide a lab.",
+      "text": "ラボは隠せる" },
+    { "i": 5, "who": "JUNE", "en": "You can't hide a data center the size of a stadium. It needs hundreds of thousands of special chips, from a handful of factories. So you count the chips. Everybody watches everybody's.",
+      "cards": [
+      { "text": "スタジアムほどのデータセンターは\n隠せない" },
+      { "from": "It needs", "text": "特殊なチップが何十万個も要る\n作れる工場はひと握り" },
+      { "from": "So you", "text": "だからチップを数える" },
+      { "from": "Everybody", "text": "全員で全員のを見張る" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "The recipes get cheaper every year. Soon it's a basement.",
+      "cards": [
+      { "text": "レシピは毎年安くなる" },
+      { "from": "Soon", "text": "じきに地下室だ" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "So you stop publishing new recipes, and you watch the chips while it's still a stadium. It's the most heavy-handed part of the book. I like it better than the alternative.",
+      "cards": [
+      { "text": "だから新レシピの公開を止める" },
+      { "from": "and you", "text": "スタジアム規模のうちに\nチップを見張る" },
+      { "from": "It's the most", "text": "あの本で一番強引なところ" },
+      { "from": "I like", "text": "もう一つの道よりマシ" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "And what am I supposed to do? I'm one guy with a fleece vest.",
+      "cards": [
+      { "text": "で、俺はどうすりゃいい？" },
+      { "from": "I'm one", "text": "ただのフリースベスト男だぞ" }
+    ] },
+    { "i": 9, "who": "JUNE", "en": "So is everybody in a stadium.",
+      "text": "スタジアムの観客だって\nみんなそうだよ" }
+  ]
+}

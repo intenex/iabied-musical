@@ -153,13 +153,13 @@ function Note() {
   const W = ACTIONS.write;
   const { state, copy } = useCopy();
   const letter = useRef<HTMLDivElement>(null);
-  const text = [fills(W.note.greeting), W.note.body.join(' '), fills(W.note.signoff)].join('\n\n');
+  const text = [fills(W.note.greeting), W.note.body.join(SITE.space), fills(W.note.signoff)].join('\n\n');
   return (
     <figure className="nw-note">
       <figcaption className="nw-tool-label">{W.noteLabel}</figcaption>
       <div ref={letter} className="nw-letter">
         <p>{showFills(W.note.greeting)}</p>
-        <p>{W.note.body.join(' ')}</p>
+        <p>{W.note.body.join(SITE.space)}</p>
         <p className="nw-sign">{showFills(W.note.signoff)}</p>
       </div>
       <div className="nw-tool-actions">

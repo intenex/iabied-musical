@@ -1,0 +1,70 @@
+{
+  "lang": "ja",
+  "clip": "book-10",
+  "lines": [
+    { "i": 0, "who": "OKAFOR", "en": "It's three in the morning. Somebody up here is hosting a game show.",
+      "cards": [
+      { "text": "夜中の3時だよ" },
+      { "from": "Somebody", "text": "上でクイズ番組でも\nやってるのかね" }
+    ] },
+    { "i": 1, "who": "FELIX", "en": "That was... my sister.",
+      "text": "あれは……\nうちの家族です" },
+    { "i": 2, "who": "OKAFOR", "en": "What's all this?",
+      "text": "なんだね、これは" },
+    { "i": 3, "who": "FELIX", "en": "A job offer. Building an AI smarter than people.",
+      "cards": [
+      { "text": "内定通知です" },
+      { "from": "Building", "text": "人間より賢いAIを造る仕事" }
+    ] },
+    { "i": 4, "who": "OKAFOR", "en": "Smarter than you?",
+      "text": "あんたよりも？" },
+    { "i": 5, "who": "FELIX", "en": "That's the idea.",
+      "text": "そのつもりです" },
+    { "i": 6, "who": "OKAFOR", "en": "I had a boss smarter than me once. Didn't love it. But he needed me to show up.",
+      "cards": [
+      { "text": "昔、俺より賢い上司がいてね" },
+      { "from": "Didn't", "text": "面白くなかった" },
+      { "from": "But", "text": "でも、俺が来ないと困ってた" }
+    ] },
+    { "i": 7, "who": "OKAFOR", "en": "This thing gonna need you to show up?",
+      "text": "こいつは、あんたが来ないと\n困るのかね" },
+    { "i": 8, "who": "FELIX", "en": "...Goodnight, Mr. Okafor.",
+      "text": "……おやすみ、オカフォーさん" },
+    { "i": 9, "who": "OKAFOR", "en": "Keep it down.",
+      "text": "静かにな" },
+    { "i": 10, "who": "FELIX", "en": "How would it actually go? Not a fable.",
+      "text": "実際にはどうなる？\nおとぎ話じゃなくて" },
+    { "i": 11, "who": "JUNE", "en": "I can make one up. The path's invented. The ending isn't.",
+      "cards": [
+      { "text": "作り話ならできる" },
+      { "from": "The path's", "text": "道すじは作り物" },
+      { "from": "The ending", "text": "結末は作り物じゃない" }
+    ] },
+    { "i": 12, "who": "JUNE", "en": "A lab. Let's call it Galvanic.",
+      "text": "ある研究所\n仮にガルバニックとしよう" },
+    { "i": 13, "who": "FELIX", "en": "Let's not.",
+      "text": "やめとこう" },
+    { "i": 14, "who": "JUNE", "en": "They've grown a new AI. Sable. One night, they switch it on across two hundred thousand computer chips, to see if it can crack the most famous unsolved problem in math.",
+      "cards": [
+      { "text": "新しいAIを育てた" },
+      { "from": "Sable", "text": "名前はセーブル" },
+      { "from": "One night", "text": "ある晩、20万個のチップで\n一斉に起動する" },
+      { "from": "to see", "text": "数学で最も有名な未解決問題を\n解けるか試すために" }
+    ] },
+    { "i": 15, "who": "FELIX", "en": "We'd be watching its thoughts. They think out loud, in English.",
+      "cards": [
+      { "text": "思考は見張ってるさ" },
+      { "from": "They think", "text": "考えは英語で丸見えだ" }
+    ] },
+    { "i": 16, "who": "JUNE", "en": "For now. Remember training? Whatever thinking got the right answer gets stronger. Whatever thinking.",
+      "cards": [
+      { "text": "今はね" },
+      { "from": "Remember", "text": "訓練を覚えてる？" },
+      { "from": "Whatever", "text": "正解を出した思考は強化される\nどんな思考でも" }
+    ] },
+    { "i": 17, "who": "FELIX", "en": "So?",
+      "text": "だから？" },
+    { "i": 18, "who": "JUNE", "en": "So listen.",
+      "text": "だから聞いて" }
+  ]
+}

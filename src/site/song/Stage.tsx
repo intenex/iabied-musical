@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { Film, Song } from '../../content/catalog.ts';
+import { englishSong } from '../copy/i18n.ts';
+import { SITE } from '../copy/site.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { dragSeek } from '../drag-seek.ts';
 import { lowBandwidth, preview } from '../home/media.ts';
@@ -29,7 +31,6 @@ export type StageProps = {
   lang: string;
   setLang: (id: string) => void;
   clean: Film | null;
-  langTitle: string | null;
   /** section starts, for the scrub bar's ticks */
   ticks: number[];
   prev?: Song;
@@ -65,6 +66,9 @@ export function Stage(p: StageProps) {
   const film = song.film;
   // every libretto is translated; a film draws other languages only once its clean cut is out
   const englishFilm = !!film && p.lang !== 'en' && !p.clean;
+  // in another language the title is translated, with the English (the film's own title) beneath it
+  const enTitle = p.lang !== 'en' ? englishSong(song.id)?.title : undefined;
+  const wide = [...song.title].reduce((a, c) => a + (/[\u3000-\u9fff\uff00-\uffef]/.test(c) ? 2 : 1), 0);
 
   return (
     <section className="sp-stage" aria-label={T.stage.label(song.title)}>
@@ -91,11 +95,11 @@ export function Stage(p: StageProps) {
             <Poster media={media} live={!reduced && !slow && !p.started} hidden={framed} />
             <div className={cls('sp-card', p.started && 'is-gone')}>
               <p className="k-kicker sp-kicker">{T.kicker(song.n, T.actShort[song.act], song.genre)}</p>
-              <h1 id="sp-title" className="sp-title" data-long={song.title.length > 22 ? '' : undefined}>
+              <h1 id="sp-title" className="sp-title" data-long={wide > 22 ? '' : undefined}>
                 <TitleWords text={song.title} still={reduced} />
               </h1>
-              {p.langTitle && <p className="sp-title-lang" lang={p.lang}>{p.langTitle}</p>}
-              <p className="sp-hook">“{hookLine(song.hook)}”</p>
+              {enTitle && enTitle !== song.title && <p className="sp-title-lang" lang="en">{enTitle}</p>}
+              <p className="sp-hook">{SITE.quote(hookLine(song.hook))}</p>
               <div className="sp-actions">
                 <button type="button" className="k-btn k-btn-primary sp-play" onClick={p.onPlay} disabled={!film} tabIndex={p.started ? -1 : 0}>
                   <Play />
@@ -247,7 +251,7 @@ function EndCard(p: StageProps) {
     <div className="sp-end" onClick={(e) => e.stopPropagation()}>
       {p.next ? (
         <>
-          <p className="sp-end-k">{T.ended.next(p.nextClock ?? '')}</p>
+          <p className="sp-end-k">{T.ended.next(SITE.clock(p.nextClock ?? ''))}</p>
           <p className="sp-end-t">{p.next.title}</p>
           <div className="sp-end-actions">
             <a className="k-btn k-btn-primary" href={`/song/${p.next.id}`}><Play />{T.ended.playNext}</a>
