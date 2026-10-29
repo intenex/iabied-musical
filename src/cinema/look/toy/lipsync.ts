@@ -800,6 +800,16 @@ type Letter = { c: string; t0: number; t1: number; stemE?: boolean; syl?: Syllab
 // (max 0.35: the generator holds a fit within 0.15 s of the aligner's raw letters (0.25 for a one-syllable word), and reweigh's
 // letters can sit 0.15+ from those, "nobody's" 01 47.0, whose n had 0.16 s: at 0.15 its fit was refused)
 const ALIGN = { max: 0.35, gap: 0.01, share: ALIGN_SHARE() };
+/**
+ * PHONETIME (L7, pixar-lips r1): the lips' consonants (b/p/m, f/v, w, th) at the voice's own time. The generator
+ * (tools/toyface/speechalign.mts) aligns every clean clip letter by letter with a wav2vec2 character CTC
+ * (tools/toyface/phonealign.py) and writes each such letter's time where the dictionary says the sound and it lies within
+ * 0.1 s of the voice aligner's letter (SPEECH_ALIGN code 6000 + its index); fitWord warps the word's letters onto them with
+ * the syllables' peaks, keeping each only where the warp stays in order (a bad one drops alone, never the fit). The voice
+ * aligner's characters are an even split of each word, so a word's first b or f could sit 30-60 ms off its sound, and only
+ * the b/p/m between two vowels had the voice's time. `&toyoff=phonetime` off
+ */
+const PHONETIME = { on: lipsOn('phonetime') };
 /** `&toyalignshare=0` (TOY_ALIGN_SHARE=0) off: -Infinity, never shared */
 function ALIGN_SHARE() {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyalignshare') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_ALIGN_SHARE;
@@ -831,7 +841,7 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
   const cs = spans.map(([k0, k1]) => (rw.t0[k0] + rw.t1[k1]) / 2);
   // (after the syllables, a closure's letter index and time: its anchors join the syllables', in order; a vowel group's first
   // letter + 1000 and its start, its last + 2000 and its end, SPEECH_VOWEL)
-  const cl: [number, number][] = [], vw: [number, number, number, number][] = [];
+  const cl: [number, number][] = [], vw: [number, number, number, number][] = [], ct: [number, number][] = [];
   // (codes 3000 / 4000: the word's new end / start where the generator moved a vowel across the aligner's boundary, FIT.borrow)
   let endT: number | undefined, startT: number | undefined;
   for (let q = spans.length; q + 1 < fit.length; q += 2) {
@@ -841,6 +851,8 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
     else if (i >= 0 && i < n) cl.push([(rw.t0[i] + rw.t1[i]) / 2, fit[q + 1]]);
     else if (i >= 1000 && i < 1000 + n) vw.push([rw.t0[i - 1000], fit[q + 1], -1, i - 1000]);
     else if (i >= 2000 && i < 2000 + n) vw.push([rw.t1[i - 2000], fit[q + 1], 1, i - 2000]);
+    // (PHONETIME: a consonant the lips make at the voice's own time, the CTC letters')
+    else if (PHONETIME.on && i >= 6000 && i < 6000 + n) ct.push([(rw.t0[i - 6000] + rw.t1[i - 6000]) / 2, fit[q + 1]]);
   }
   fit = fit.slice(0, spans.length);
   // (the word's onset moves with its first syllable when that comes earlier, its coda with its last when that comes later, as far
@@ -872,7 +884,11 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
       if (s < 0 && k > 0 && y < w - 0.005) ext.push([x, Math.max(y, w - SPEECH_VOWEL_TAKE * (w - w0(rw.t0[k - 1])))]);
       else if (s > 0 && k < n - 1 && y > w + 0.005) ext.push([x, Math.min(y, w + SPEECH_VOWEL_TAKE * (w0(rw.t1[k + 1]) - w))]);
     }
-  const warp = (ext.length ? build(ext) : null) ?? w0;
+  // (PHONETIME: the consonants' anchors with the vowels', each kept only where the warp stays in order and within ALIGN.max;
+  // one out of order drops the CTC's alone, never the fit)
+  let ctOk = ct;
+  if (ct.length && !build([...ext, ...ct])) ctOk = ct.filter((x) => build([...ext, x]));
+  const warp = (ctOk.length ? build([...ext, ...ctOk]) : null) ?? (ext.length ? build(ext) : null) ?? w0;
   return { t0: rw.t0.map(warp), t1: rw.t1.map(warp) };
 }
 /** a plain word's syllables as spoken() reads them: each group's first and last letter (indices in the word), for the generator */

@@ -38,7 +38,7 @@ import type { MouthShape } from './materials.ts';
  * The names: cornerside (L3, lipsync.ts CORNER_SIDE), accents (L1, ACCENTS), pauseopen (L2, PAUSE_OPEN), tonguelips (L4,
  * TONGUE_LIPS), upperteeth (L6, UPPER_TEETH below), anticipate (L9, ANTICIPATE), softramps (L10, SOFT_RAMPS), talksmile (L8,
  * face.ts TALK_SMILE), studio (L0, lipsync.ts STUDIO: the lead and the retuned L1/L3/L9/L10), phones (L12, PHONES: the dictionary's
- * sounds and stress)
+ * sounds and stress), phonetime (L7, PHONETIME: the consonants at the CTC letters' times)
  */
 const LIPS_OFF = new Set(
   ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),

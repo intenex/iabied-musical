@@ -3,11 +3,11 @@
 
     ~/.venvs/iabied-align/bin/python tools/toyface/lipsclip.py --a before.mp4 --b after.mp4 --track track.json \
         --t0 50.2 --timing public/show/timing/book-19.json --out out/review/10-lips-<step>-<film>-<t0>-<t1>-<aspect>.mp4 \
-        [--labels "before,after"] [--zoom 3] [--who JUNE]
+        [--labels "before,after"] [--crop 0.55] [--who JUNE]
 
 Two renders of the same span (render/render.ts --from t0 --to t1, same size, same aspect) side by side: the full frames on
 top, under them each frame's mouth cropped round the speaking character's mouth (tools/toyface/mouthtrack.mts's track,
-eased within a shot) and scaled up `zoom` times, and under those the audio's wave over the whole span with every word
+eased within a shot) at `crop` x the face's height, as big in a wide as in a close, and under those the audio's wave over the whole span with every word
 of the timing at its start, a playhead and the speaker's name. The sound is clip a's. Streams frame by frame (two ffmpeg
 decoders into one encoder), so any length fits in memory.
 """
@@ -29,7 +29,7 @@ ap.add_argument('--t0', type=float, required=True)
 ap.add_argument('--timing', required=True)
 ap.add_argument('--out', required=True)
 ap.add_argument('--labels', default='before,after')
-ap.add_argument('--zoom', type=float, default=3.0)
+ap.add_argument('--crop', type=float, default=0.55, help='the mouth crop height, x the face height')
 ap.add_argument('--who', default='', help='always crop this character (default: whoever speaks, else the last one)')
 ap.add_argument('--fps', type=float, default=30.0)
 A = ap.parse_args()
@@ -166,9 +166,9 @@ for i in range(N):
             label(m, 'mouth off screen')
         else:
             u, v, fh = c
-            # the crop: `zoom` x the top row's scale, but never tighter than the lower face (0.42 x the face's height)
-            bw = cw * W / (tw * A.zoom)
-            bh = max(bw * ch / cw, fh * H * 0.42)
+            # the crop: the lower face, `crop` x the face's height, whatever the shot (a wide shot's mouth as big as a close's);
+            # at least H/12, at most H/2
+            bh = min(H / 2, max(H / 12, fh * H * A.crop))
             bw = bh * cw / ch
             # (qa.ts's mouth point sits a little over the lips' line: the crop's centre a touch lower)
             cx, cy = u * W, v * H + 0.05 * fh * H
