@@ -30,7 +30,8 @@ export function Evidence({ song }: { song: Song }) {
   const ctx = SONG_RESEARCH_CONTEXT[song.id];
   if (!ctx) return null;
   const claims = ctx.claimIds.map((id) => ARGUMENT_CLAIMS.find((c) => c.id === id)).filter((c): c is (typeof ARGUMENT_CLAIMS)[number] => !!c);
-  const studies = ctx.studyIds.map(getStudy).filter((s): s is ResearchStudy => !!s);
+  // oldest first: the years read as the evidence building up (2023, 2024, 2026), not as a jumble
+  const studies = ctx.studyIds.map(getStudy).filter((s): s is ResearchStudy => !!s).sort((a, b) => a.year - b.year);
   const exhibits = exhibitsForSong(song.id);
   return (
     <section className="sp-sec sp-ev" aria-labelledby="sp-ev-title">
