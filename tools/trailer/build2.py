@@ -345,18 +345,22 @@ class Edit2:
         if fo: vf.append(f'fade=t=out:st={s["dur"] - fo:.4f}:d={fo}')
         tail = (',' + ','.join(vf) if vf else '') + ',format=yuv422p10le[v]'
         black = ['-f', 'lavfi', '-i', f'color=c=black:s={w}x{h}:r={FPS}']
+        # written to a .part file and renamed when complete: a build stopped mid-shot must never leave a half-written
+        # shot in the cache (r5's title card was cached empty and cut the landscape master at 138.77 s, 2026-10-29)
+        part = out.with_name(out.stem + '.part.mov')
         if 'black' in s:
-            cmd = ['ffmpeg', '-v', 'error', '-y', *black, '-frames:v', str(nf), *codec, str(out)]
+            cmd = ['ffmpeg', '-v', 'error', '-y', *black, '-frames:v', str(nf), *codec, str(part)]
         elif 'card' in s:
             card = OUT / 'cards' / f"{s['card']}-{aspect}{self.sfx}.mov"
             if not card.exists(): sys.exit(f'missing card {card}')
             cmd = ['ffmpeg', '-v', 'error', '-y', '-i', str(card), *black, '-filter_complex', '[1:v][0:v]overlay=eof_action=repeat' + tail,
-                   '-map', '[v]', '-frames:v', str(nf), *codec, str(out)]
+                   '-map', '[v]', '-frames:v', str(nf), *codec, str(part)]
         else:
             plate = self.plate(s, aspect, base)
             cmd = ['ffmpeg', '-v', 'error', '-y', '-i', str(plate), '-filter_complex', f'[0:v]setpts=PTS-STARTPTS,scale={w}:{h}' + tail,
-                   '-map', '[v]', '-frames:v', str(nf), '-r', str(FPS), *codec, str(out)]
+                   '-map', '[v]', '-frames:v', str(nf), '-r', str(FPS), *codec, str(part)]
         B.run(cmd)
+        part.rename(out)
         return out
 
 
