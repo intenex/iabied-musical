@@ -291,6 +291,11 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 .db-own input::placeholder { color: var(--k-faint); font-style: italic; }
 .db-own input:focus { border-bottom-color: var(--k-amber); }
 .db-own .k-btn:disabled { opacity: .45; cursor: default; }
+/* a phone: the whole box for the words, the button under it */
+@media (max-width: 560px) {
+  .db-own-row { flex-wrap: wrap; row-gap: 12px; }
+  .db-own input { flex-basis: 100%; }
+}
 
 /* ---------- the evidence */
 .ev-book { padding-bottom: 30px; border-bottom: 1px solid var(--k-hair); }
