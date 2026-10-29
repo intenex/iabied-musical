@@ -81,7 +81,13 @@ class Lane {
         }
         let jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
         if (this.last && jpg.length < this.last * 0.05) {
-          console.log(`\n[worker ${this.k}] frame ${t.toFixed(3)} came back blank; rendering it again`);
+          // a blank frame mid-film almost always means the page's GPU context is gone (a busy GPU dropped it): a re-render
+          // on that page then never answers. Reload the browser and render it on a fresh page; whatever a fresh page
+          // renders is kept, so a frame that really is dark (a fade to black) costs one reload, not a failed job.
+          console.log(`\n[worker ${this.k}] frame ${t.toFixed(3)} came back blank; reloading its browser and rendering it again`);
+          await this.close();
+          await this.open();
+          await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `warm-up ${t.toFixed(3)}`);
           jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
         }
         this.last = jpg.length;
