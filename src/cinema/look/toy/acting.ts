@@ -1,6 +1,8 @@
 import { LAUGH_PEAKS } from '../../../show/laugh-peaks.ts';
 import { CMU_LEXICON } from '../../../show/cmu-lexicon.ts';
 import { lipsOn } from './face-rig.ts';
+import { voiceWordSpans } from './lipsync.ts';
+import { animOn } from './anim.ts';
 import type { SceneInfo } from '../../../show/stage/look.ts';
 import type { TimedDialogue } from '../../../show/types.ts';
 
@@ -619,8 +621,9 @@ function affectSpans(l: TimedDialogue): { t0: number; t1: number; a: Affect }[] 
     const own = affectOf(marks[i].tags);
     const a: Affect = { anger: Math.max(own.anger, carry.anger * AFFECT_CARRY), hurt: Math.max(own.hurt, carry.hurt * AFFECT_CARRY), fear: Math.max(own.fear, carry.fear * AFFECT_CARRY), hush: Math.max(own.hush, carry.hush * AFFECT_CARRY), warm: Math.max(own.warm, carry.warm * AFFECT_CARRY) };
     // (the span starts at its first word: a tag sits before the words it colours)
-    const w0 = l.words.find((w) => w.t0 >= marks[i].t0 - 0.02);
-    out.push({ t0: w0 ? w0.t0 : marks[i].t0, t1: i + 1 < marks.length ? marks[i + 1].t0 : l.t1, a });
+    // (VOICE_WORDS: at that word as the voice says it)
+    const w0 = l.words.findIndex((w) => w.t0 >= marks[i].t0 - 0.02);
+    out.push({ t0: w0 >= 0 ? wordTimes(l)[w0][0] : marks[i].t0, t1: i + 1 < marks.length ? marks[i + 1].t0 : l.t1, a });
     carry = a;
   }
   return out;
@@ -665,6 +668,23 @@ export function stressedAt(l: TimedDialogue, w: { text: string; t0: number; t1: 
   if (g.length !== ph.length) return undefined;
   const t = c.t0[at + g[prim]];
   return t > w.t0 + 0.03 && t < w.t1 ? t : undefined;
+}
+/**
+ * VOICE_WORDS (anim-r1 `voicewords`): the acting's word times as the voice says them. lips-r2 (lipsync.ts voiceWordSpans,
+ * WORD_SPAN) moved 434 words onto the span the voice says them in, where ElevenLabs' character times had a phrase's first word
+ * late and squeezed or a sentence's last word late and long; the mouths moved with them, but the nods, brow flashes, strokes,
+ * breaths and glances still read the line's character times, 42 words over 0.3 s off the voice. With it on, each word's start
+ * and end are the voice's, STRESS_TIME's syllable at the same share of the word, the gaps between them the voice's pauses;
+ * the words' stress stays the line's (wordStress: the jaw's accents and the acting's pick the same words)
+ */
+const VOICE_WORDS = { on: animOn('voicewords') };
+const VOICE_TIMES = new WeakMap<TimedDialogue, [number, number][]>();
+/** each of the line's words' [t0, t1]: the voice's (voiceWordSpans) with VOICE_WORDS on, else the line's own */
+export function wordTimes(l: TimedDialogue): [number, number][] {
+  if (!VOICE_WORDS.on) return l.words.map((w) => [w.t0, w.t1]);
+  let v = VOICE_TIMES.get(l);
+  if (!v) VOICE_TIMES.set(l, (v = voiceWordSpans(l)));
+  return v;
 }
 function wordsOf(l: TimedDialogue): Word[] {
   const ws = l.words;
@@ -744,6 +764,20 @@ function wordsOf(l: TimedDialogue): Word[] {
     const prevStart = i >= 1 && (i === 1 || /[.!?]/.test(out[i - 2].punct));
     if (!sentStart && prevStart && out[i - 1].bare === 'i' && (/[.!?,]/.test(w.punct) || i === out.length - 1)) out[i - 1].still = true;
   });
+  // (VOICE_WORDS: the times onto the voice's, the stress as scored on the line's; the gaps after, as the voice leaves them)
+  if (VOICE_WORDS.on) {
+    const vt = wordTimes(l);
+    out.forEach((w, i) => {
+      const [a, b] = vt[i], o = ws[i];
+      if (a === o.t0 && b === o.t1) return;
+      if (w.ts !== undefined) w.ts = a + ((w.ts - o.t0) * (b - a)) / Math.max(1e-6, o.t1 - o.t0);
+      w.t0 = a;
+      w.t1 = b;
+    });
+    out.forEach((w, i) => {
+      if (i + 1 < out.length) w.gap = out[i + 1].t0 - w.t1;
+    });
+  }
   return out;
 }
 /** KNOW's "I know.": the know word of each "I know." in a line */
@@ -1490,7 +1524,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   // ---------------------------------------------------------------- before each of my lines: a breath, and sometimes a thought
   for (let k = 0; k < mine.length; k++) {
     const l = mine[k];
-    out.breaths.push(l.words[0]?.t0 ?? l.t0);
+    out.breaths.push(l.words.length ? wordTimes(l)[0][0] : l.t0);
     const prevOther = [...others].reverse().find((o) => o.t1 <= l.t0 + 0.05);
     const long = l.t1 - l.t0 > THINK.minLen || /^\s*(well|but|so|look|okay|i mean|maybe|then)\b/i.test(l.text);
     if (prevOther && l.t0 - prevOther.t1 < 1.4 && long && hash(seed + l.t0 * 5.9) < THINK.rate) out.thinks.push({ t0: Math.max(prevOther.t0 + 0.3, l.t0 - THINK.lead), t1: l.t0 + 0.15 });
@@ -1549,7 +1583,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   // ---------------------------------------------------------------- eye darts
   {
     // (on one of the other's eyes from the start; then across to the other now and then, on a word's start where one is near)
-    const starts = T.lines.flatMap((l) => l.words.map((w) => w.t0)).sort((a, b) => a - b);
+    const starts = T.lines.flatMap((l) => wordTimes(l).map((x) => x[0])).sort((a, b) => a - b);
     const snap = (t: number) => {
       let best = t, bd = DART.snap;
       for (const x of starts) if (Math.abs(x - t) < bd) {

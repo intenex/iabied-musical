@@ -12,7 +12,7 @@ import { BONES, DIMS, FACE, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
 import { REACH, SWING, PULL, SIT, GESTURE } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
-import { ACTING_TIMES, actingOf, type Phrase } from './acting.ts';
+import { ACTING_TIMES, actingOf, wordTimes, type Phrase } from './acting.ts';
 import { AIM_POINT, aimPointArm, phraseArm, templeShare, type PointLive } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
 import { FINGER_WAVE, fingerJoints, handCapsules } from './hands.ts';
@@ -4545,7 +4545,9 @@ export class Performer {
         const l = this.scene.timing.lines.find((x) => x.speaker === plan.id && Math.abs(x.t0 - t0) < POINT_HOLD.cue);
         if (l) {
           const t1 = Math.max(t0 + GESTURE, Math.min(t0 + POINT_HOLD.max, l.t1 + POINT_HOLD.after));
-          const jabs = l.words.filter((w) => w.t0 > t0 + POINT_HOLD.up * GESTURE && w.t0 < t1 - POINT_HOLD.down * GESTURE && POINT_HOLD.re.test(w.text)).map((w) => w.t0);
+          // (VOICE_WORDS: on the words as the voice says them, acting.ts wordTimes)
+          const vt = wordTimes(l);
+          const jabs = l.words.map((w, i) => ({ w, t: vt[i][0] })).filter(({ w, t }) => t > t0 + POINT_HOLD.up * GESTURE && t < t1 - POINT_HOLD.down * GESTURE && POINT_HOLD.re.test(w.text)).map(({ t }) => t);
           out.push({ t0, t1, jabs });
         }
       }
@@ -6112,8 +6114,8 @@ export class Performer {
       let te = Infinity;
       if (l.emph.length) {
         const first = l.emph[0].split(/\s+/)[0].toLowerCase().replace(/[^a-z']/g, '');
-        const wd = l.words.find((x) => x.text.toLowerCase().replace(/[^a-z']/g, '') === first);
-        if (wd) te = wd.t0 - 0.25;
+        const wd = l.words.findIndex((x) => x.text.toLowerCase().replace(/[^a-z']/g, '') === first);
+        if (wd >= 0) te = wordTimes(l)[wd][0] - 0.25;
       }
       // (no stressed word to show it on: read to the end; ss() from Infinity is NaN, and a NaN read was no reading at all,
       // Felix's phone in 11 at 44.7 s)
@@ -6571,8 +6573,10 @@ export class Performer {
         if (!lines.some((l) => l.speaker !== plan.id && g.a >= l.t0 - GLANCE.line && g.a <= l.t1 + GLANCE.line)) return g;
       }
       if (!onLine(Math.max(0, g.a))) return g;
-      const l = lines.find((x) => x.speaker !== plan.id && x.words.length && g.a < x.words[0].t0 - GLANCE_CLIP.before && g.b > x.words[0].t0 && g.b - x.words[0].t0 < GLANCE_CLIP.after);
-      return l && !lines.some((x) => x.speaker === plan.id && x.t1 > g.a && x.t0 < g.b) ? { ...g, b: l.words[0].t0 } : null;
+      // (VOICE_WORDS: the other's first word as the voice says it)
+      const w0 = (x: (typeof lines)[number]) => wordTimes(x)[0][0];
+      const l = lines.find((x) => x.speaker !== plan.id && x.words.length && g.a < w0(x) - GLANCE_CLIP.before && g.b > w0(x) && g.b - w0(x) < GLANCE_CLIP.after);
+      return l && !lines.some((x) => x.speaker === plan.id && x.t1 > g.a && x.t0 < g.b) ? { ...g, b: w0(l) } : null;
     }).filter((g): g is (typeof all)[number] => !!g);
     const kept = [...clipped, ...sits].map((g) => ({ ...g, subj: own(g) }));
     // (one a walk in their own close: the one nearer its start)
