@@ -358,3 +358,16 @@ The user called r4 "an absolute banger" and listed fixes:
 - **Measured costs** (for planning):
   - all 19 films, both aspects: about 5.5 h at 1080p, about 22–27 h at 4K;
   - the hero: about 35 min at 1080p, 2.5–3 h at 4K.
+
+### Update 2026-10-29 ~22:00 JST: the live films are clean of frozen frames; the hero shots are single takes
+
+- **The live films.** The 406a5ade release masters were scanned with tools/dev/stale-scan.py; the flags are in out/trailer/qa5/release-stale.jsonl.
+  - The 575 frames that repeat in one aspect only were re-rendered with tools/dev/stale-verify.mts (out/trailer/qa5/release-verify.txt).
+  - 566 are the films' own holds (a fresh render repeats them; median difference 0.06).
+  - 9 differ slightly, 0.5–0.89, a one-frame pause in slow movement that's invisible at speed. They are in Lead into Gold (9.40, 11.53 portrait, 12.03, 41.97, 203.57 s), Hopes and Copes (100.03; 172.87 portrait), Prompt Critical (13.80) and Point a Stick (12.23 portrait).
+  - No re-release needed for this. They'll be fixed the next time those films are released.
+- **Trailer r5 masters.** A build stopped mid-shot had cached the landscape title card empty, which cut the master at 138.77 s. Shots are now written atomically (1a7f287c) and the master was rebuilt. Both English masters are 149.99 s and pass QA.
+- **The hero.**
+  - 18 of the 26 shots crossed one of their film's own cuts, so the loop flashed between angles. They were moved into single takes with 0.1 s margins (737d966e); the cut map is in this session's notes.
+  - hero.py now times its dissolves from whole frames.
+  - The re-render is out/trailer/hero-r5.sh (log hero-r5.log).
