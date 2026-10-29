@@ -5,8 +5,11 @@ The site rebuild's last package ([docs/site-review.md](../site-review.md) 3.8 an
 ## RESUME HERE
 
 - **Branch `site-hardening`**, pushed to origin, not merged, not deployed. Worktree: `/Users/intenex/code/iabied-musical/out/wt-hard` (from main 27aea92e).
-- **Done:** dead code deleted; the rebuilt pages scroll the document; real paths with the old `#/` links still landing; per-song share cards and per-path link-preview heads with their Vercel routes; the Backstage follow-ups; the accessibility and motion audit (Lighthouse accessibility 100 on every route, desktop and phone).
-- **In progress:** the polish pass over every route at 1440x900 and 390x844.
+- **Done:** all of WP-H and the follow-ups: dead code deleted; the rebuilt pages scroll the document; real paths with every old `#/` link still landing; per-song share cards and per-path link-preview heads with their Vercel routes (and the app with a 404 status for a path nobody serves); the Backstage follow-ups; the accessibility and motion audit (Lighthouse accessibility 100 on every route, desktop and phone); a polish pass over every route at 1440x900 and 390x844.
+- **Next:**
+  1. Review and merge `site-hardening` (it merges cleanly into main e15f778f; main changed no site files since the branch).
+  2. Deploy, then check the live heads: `curl -s https://iabied-musical.vercel.app/song/ice-cream | grep og:`, a paste of `/song/ice-cream` into a chat, and `/foo` (404, the homepage). The routes were checked against a local emulation of Vercel's routing (`scripts/preview-vercel.ts`), not on Vercel itself.
+  3. When trailer r4 has Easy Call's picture-only poster, re-run `scripts/og-cards.ts` (its card uses the live r3 poster, reframed past a small film label).
 - **Deploying (the coordinator):** `bash scripts/build-vercel.sh` then `vercel deploy --prebuilt --prod` as before. The build now also runs `scripts/share-pages.ts`, which needs `public/og/` (committed). Check the output first with `npx tsx scripts/preview-vercel.ts`.
 - **Commands** (from the worktree):
   - dev (port 5275): `VITE_TRAILER_BASE=http://127.0.0.1:8790/r3 ./node_modules/.bin/vite --port 5275 --strictPort --host 127.0.0.1` (media: `python3 /Users/intenex/code/iabied-musical/tools/trailer/serve.py 8790`)
@@ -51,3 +54,28 @@ The site rebuild's last package ([docs/site-review.md](../site-review.md) 3.8 an
 
 ### Backstage follow-ups
 "Go deeper" has no arrow; the homepage footer says Backstage; each song page's evidence has "Try it yourself" with the song's exhibits (`exhibitsForSong`), and links into Backstage drop the outward arrow.
+
+### Polish
+- The song page's own-words box takes the full width on a phone (its placeholder was cut off beside the button).
+- The Show's Sources panel is opaque (the lobby ghosted through it).
+- Unknown paths: the app with a 404 status (the homepage, or the songs index for an unknown song), not Vercel's bare page.
+
+## Checks (evidence in `/Users/intenex/code/iabied-musical/out/hard/`, gitignored)
+
+- Typecheck (both configs) passes; tests: 1092 pass (`src/observatory`, `server/observatory`, `src/site`).
+- Every route and old link on the dev server and on the built output, desktop and phone, no console errors (`routes.ts`).
+- The router end to end on both (`nav.ts`): in-app clicks don't reload, Back returns to the exact place (homepage at 3088 px), the Songs step and The Argument's doubt stay in the address, an old `#/` link clicked on a page lands, a reload keeps the place, Backstage links leave the app.
+- The Show's address (`show.ts`): the lobby stays `/show`, taking a seat names `/show/book-00`, the drawer's jump `/show/book-03`.
+- The built output served as Vercel would (`scripts/preview-vercel.ts`): every path gets its own head; `/song/nope` and `/foo` 404 with the app; `ice-cream-head.txt` is Ice Cream's served head.
+- Lighthouse accessibility 100 on `/`, `/show`, `/songs`, `/argument`, `/now`, `/song/ice-cream` and `/explore/`, desktop and phone (`lh/`; before the contrast fix the pages scored 95 to 96).
+- Keyboard (`tabwalk.ts`, `skip.ts`): every Tab stop on every page shows focus; the skip link is the first stop.
+- Headings (`headings.ts`): one h1 and no skipped levels on every route. Sideways overflow on phones (`overflow.ts`): none (What Now's decorative glow is clipped on purpose).
+- Screens: `p1/*-sheet.jpg` (every page top to bottom, desktop and phone, after the change), `reduced/` (reduced motion: stills on every page), `ev2/` (the song page's exhibits), `og/` and `ogsheet-0.jpg`, `ogsheet-1.jpg` (the share cards), `before/` (the site before this package).
+
+## What's weak
+
+- The Vercel routes and heads were checked on a local emulation of Vercel's routing, not on Vercel; confirm after the deploy.
+- Link previews use the fixed origin `https://iabied-musical.vercel.app` (`SITE_ORIGIN` changes it at build).
+- Backstage's own links into the musical still use the old `/#/…` form (they land and are rewritten; moving them to paths is a small Backstage change).
+- `public/landing` (44 MB, unused since the old landing page went) still ships with every deploy; it's media, left for the coordinator.
+- The Songs filter dims the other songs to 30% on purpose; that dimmed text is below AA while a step is picked.
