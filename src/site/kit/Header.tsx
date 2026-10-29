@@ -62,13 +62,14 @@ export function Header({ route, current, extra }: { route?: Route; current?: Doo
           <a className="k-nav-out" href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined}>{DEEPER.label}</a>
         </nav>
         {extra}
-        <LangMenu />
+        {/* the site's language (inside the musical's app; Backstage's exhibits are English) */}
+        {route && <LangMenu />}
         <button ref={menuBtn} className="k-menu-btn" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <span className="k-menu-lines" aria-hidden="true"><i /><i /></span>
           {NAV.menu}
         </button>
       </header>
-      {open && <Menu door={door} onClose={() => { setOpen(false); menuBtn.current?.focus({ preventScroll: true }); }} />}
+      {open && <Menu door={door} inApp={!!route} onClose={() => { setOpen(false); menuBtn.current?.focus({ preventScroll: true }); }} />}
     </>
   );
 }
@@ -85,7 +86,7 @@ function savedPlace(): { what: string; clock: string; at: string } | null {
 }
 
 /** The programme over the night sky (phones and narrow windows). A modal dialog: focus stays inside, Esc closes. */
-function Menu({ door, onClose }: { door: Door | 'deeper' | null; onClose: () => void }) {
+function Menu({ door, inApp, onClose }: { door: Door | 'deeper' | null; inApp: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [place] = useState(savedPlace);
   const lang = useLang();
@@ -134,10 +135,12 @@ function Menu({ door, onClose }: { door: Door | 'deeper' | null; onClose: () => 
             <span className="k-menu-resume-c">{NAV.resumeAt(place.clock)}</span>
           </a>
         )}
-        <div className="k-menu-langs">
-          <p className="k-kicker">{LANG_UI.label}</p>
-          <LangSwitch value={lang} onChange={(id) => void chooseLang(id)} available label={LANG_UI.label} />
-        </div>
+        {inApp && (
+          <div className="k-menu-langs">
+            <p className="k-kicker">{LANG_UI.label}</p>
+            <LangSwitch value={lang} onChange={(id) => void chooseLang(id)} available label={LANG_UI.label} />
+          </div>
+        )}
         <ul className="k-menu-more" aria-label={NAV.more}>
           <li><a href={DEEPER.href} aria-current={door === 'deeper' ? 'page' : undefined} onClick={onClose}><span>{DEEPER.label}</span><span>{DEEPER.line}</span></a></li>
           <li><a href="/map" onClick={onClose}><span>{NAV.mapLabel}</span><span>{NAV.mapLine}</span></a></li>

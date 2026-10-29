@@ -60,10 +60,12 @@
 /* in the Show's controls: a quiet round button like its neighbours */
 .sc-row .lang-menu .lang-btn { min-height: 40px; padding: 0 10px; color: var(--night-dim); font-size: 12px; }
 .sc-row .lang-menu .lang-btn:hover { color: var(--night-ink); }
+/* a phone's controls have no room for it: the programme (chapters) holds the switch there, as on wide screens */
 @media (max-width: 760px) {
-  .sc-row .lang-menu .lang-btn span { display: none; }
-  .sc-row .lang-menu .lang-btn { padding: 0 11px; }
+  .sc-row .lang-menu { display: none; }
 }
+.chap-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.chap-lang > span { font: 500 10px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--night-dim); }
 
 /* in the phone menu: the pills, under their heading */
 .k-menu-langs { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 26px; }

@@ -1,6 +1,9 @@
 import { songById } from '../content/catalog.ts';
 import type { SceneScript } from '../show/types.ts';
+import { chooseLang } from './copy/i18n.ts';
+import { LANG_UI } from './copy/nav.ts';
 import { DRAWER, MODES, PLAYER, SCENE_WORDS } from './copy/show.ts';
+import { LangSwitch, useLang } from './LangSwitch.tsx';
 import { SITE } from './copy/site.ts';
 import { ACT_COPY } from './home/programme.ts';
 import { SCENES } from './kit/night.ts';
@@ -30,6 +33,7 @@ export function ShowChapters({
   onClose: () => void;
 }) {
   const watched = useWatched();
+  const lang = useLang();
   const groups: { g: Group; items: number[] }[] = [];
   ORDER.forEach((it, i) => {
     const g = groupOf(it);
@@ -52,6 +56,10 @@ export function ShowChapters({
         <div className="chap-mode">
           <ModeSwitch mode={mode} onMode={onMode} />
           <p>{MODES[mode].line}</p>
+          <div className="chap-lang">
+            <span>{LANG_UI.label}</span>
+            <LangSwitch value={lang} onChange={(id) => void chooseLang(id)} available label={LANG_UI.label} />
+          </div>
         </div>
         <div className="chap-list">
           {groups.map(({ g, items }, gi) => (
