@@ -593,8 +593,9 @@
   {
    "id": "m-neurons",
    "src": "grown",
-   "in": 50.4,
-   "bars": 3
+   "in": 48.3,
+   "bars": 3,
+   "lyrics": true
   },
   {
    "id": "e-news",
