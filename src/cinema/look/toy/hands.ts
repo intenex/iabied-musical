@@ -484,10 +484,12 @@ export function sideFingers(f: FingerPose): FingerPose {
  * FINGER_WAVE (anim-r1; `&toyoff=fingerwave`): a free hand's fingers don't move as one block (critic r17, 01's glass: "the free
  * hand's fingers move as one block"). Through a blend between two finger poses each finger runs `step` of the blend behind the
  * one before it, from the index to the pinky (each finger's share u·(1 + 3·step) − i·step): the index leads a hand opening into a
- * gesture and the pinky leads it closing back (the blend runs back down), a ripple of about a frame a finger at the strokes'
- * speed. The ends are the poses themselves, and a grip (a wrap) blends as one, so nothing changes where a hand holds a thing
+ * gesture and the pinky leads it closing back (the blend runs back down), a ripple of about half a frame a finger at the
+ * strokes' speed. The ends are the poses themselves, and a grip (a wrap) blends as one, so nothing changes where a hand holds a
+ * thing. (At 0.1 each finger ran its part 1.3x as fast and two fast strokes' fingers strobed 3.1-3.5 px between sub-frames,
+ * 01 at 57.63 and 04 at 3.97, the QA; at 0.06 they run 1.18x)
  */
-export const FINGER_WAVE = { step: 0.1 };
+export const FINGER_WAVE = { step: 0.06 };
 /** blend two finger poses (a wrapped pose blends by its solved joints, and every pose by its fingers' fans); `wave` > 0 runs
  *  each finger that share of the blend behind the one before it (FINGER_WAVE), never into or out of a wrap */
 export function mixFingers(a: FingerPose, b: FingerPose, u: number, wave = 0): FingerPose {
