@@ -3,6 +3,7 @@
 // Each frame: the shot's camera (position, quaternion, fov, aspect, kind|subject); per actor every joint (world, m), the head's
 // world point and facing, the face point, the spine's lean/sway/twist, the pelvis and yaw; the follow-through bones' turns
 // (deg, character.ts &toyfollowlog) and with --face each face's channels (face.ts &toyfacelog). <t1> may be 'end'.
+// The flesh's raw lag (character.ts fleshLag, mm, head space y; face.ts FLESH_LAG's input) is in fol as <id>:fleshLagY.
 // Read by tools/toyanim/*.py (holds, walk, sit, follow).
 import { writeFileSync } from 'node:fs';
 const R = new URL('../..', import.meta.url).pathname.replace(/\/$/, '');
@@ -29,11 +30,14 @@ for (let i = 0; i < ts.length; i += CH) {
     for (const t of tt) {
       g.__toyPoseLog = [];
       g.__toyFollowLog = [];
+      g.__toyFollowDbg = [];
       g.__toyFaceLog = {};
       const [cam] = await window.__toyQA!.camAt([t]);
       const act: Record<string, any> = {};
       for (const r of g.__toyPoseLog) if (Math.abs(r.t - t) < 1e-6) act[r.id] = { j: r.j, hw: r.hw, fw: r.fw, hf: r.hf, fh: r.fh, lean: r.lean, sway: r.sway, twist: r.twist, pelvis: r.pelvis, yaw: r.yaw };
       const fol: Record<string, number> = {};
+      // (the flesh's lag, mm in head space: character.ts fleshLag's log, the raw input of face.ts FLESH_LAG)
+      for (const x of g.__toyFollowDbg ?? []) if (x.name === 'flesh' && Math.abs(x.t - t) < 1e-6) fol[x.id + ':fleshLagY'] = x.lag[1];
       for (const x of g.__toyFollowLog) if (Math.abs(x.t - t) < 1e-6) fol[x.id + ':' + x.name] = +x.deg.toFixed(2);
       const face: Record<string, any> = {};
       for (const [id, f] of Object.entries(g.__toyFaceLog ?? {}) as [string, any][]) {

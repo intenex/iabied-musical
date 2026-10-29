@@ -3,7 +3,7 @@ import { piece, mirrorX } from './bake.ts';
 import { BONES, BI, DIMS, FACE, FAMILY, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
 import { faceAnchors, PIECES, HAND_PIECE } from './sculpt.ts';
 import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, sideFingers, type FingerPose } from './hands.ts';
-import { FLESH, HEAD_DRAG, HOLD_CREEP, LOCKS, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
+import { FLESH, FLESH_CALM, HEAD_DRAG, HOLD_CREEP, LOCKS, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
 import { animOn } from './anim.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
@@ -649,7 +649,8 @@ export class ToyCharacter {
     const m = new THREE.Vector3(0, ck[1], ck[2]);
     const xNow = m.clone().applyMatrix4(Mh);
     const xs = fol.samples.map((s) => m.clone().applyMatrix4(s.head));
-    const d = lagOf(fol.t, xNow, fol.samples.map((s) => s.t), xs, FLESH.hz, FLESH.zeta);
+    const sp = animOn('fleshcalm') ? FLESH_CALM : FLESH;
+    const d = lagOf(fol.t, xNow, fol.samples.map((s) => s.t), xs, sp.hz, sp.zeta);
     const q = new THREE.Quaternion();
     Mh.decompose(new THREE.Vector3(), q, new THREE.Vector3());
     d.applyQuaternion(q.invert());

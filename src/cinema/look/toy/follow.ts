@@ -294,6 +294,14 @@ export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
  * peaks 2-3 frames behind at 12 fps), measured at the cheek's middle (character.ts fleshLag)
  */
 export const FLESH = { hz: 2.8, zeta: 0.35 };
+/**
+ * FLESH_CALM (anim-r1 `fleshcalm`): the flesh as a stiffer, damped spring. FLESH's 2.8 Hz at zeta 0.35 rang at a walk's step
+ * rate (June's walk-in in 01 steps about four times a second, her head bobbing 3 cm): its lag ran to 3-5 cm either way, so
+ * FLESH_LAG held the cheeks at its limits and flipped them between them each step, 1 cm in a frame (01 1.2-2.6, 13, 14, 16),
+ * and a laugh's "ha"s swung them limit to limit too (the face critic's "5 mm jowl bounce", 19 50.4). A cheek rides its skull:
+ * at 6 Hz and 0.6 a walk's lag is 0.8-1.7 cm, a laugh's 3 mm, a seated close's 1 mm, and each settles without ringing
+ */
+export const FLESH_CALM = { hz: 6, zeta: 0.6 };
 
 /**
  * HOLD_CREEP (anim-r1, moving holds; `&toyoff=holdlife`): the head never parks dead on a pose. Its turn on the chest trails the

@@ -13,6 +13,8 @@
  *   handlag    a two-handed gesture's second hand plays it a little behind the first (perform.ts HAND_LAG)
  *   restyield  the resting hand turned palm up gives some of it back while the other gestures (perform.ts REST_YIELD)
  *   stride     no stride longer than the legs allow: a short walk takes a step more instead of lunging (perform.ts STRIDE_CAP)
+ *   fleshcalm  the cheeks' follow-through as a stiffer, damped spring with a soft ceiling, so a walk's steps don't flip them
+ *              between their limits (follow.ts FLESH_CALM, face.ts FLESH_SOFT)
  */
 const ANIM_OFF = new Set(
   ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),

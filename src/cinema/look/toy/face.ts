@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FACE, type CharId } from './rig.ts';
+import { animOn } from './anim.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
 import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL } from './sculpt-face.ts';
@@ -495,6 +496,13 @@ export const LID_AO_ALB = 0.45;
 export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, number] };
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
+/**
+ * FLESH_SOFT (anim-r1 `fleshcalm`): with FLESH_CALM's spring, fleshY = max x tanh(gain x lag / max): a small lag lifts the
+ * cheeks as FLESH_LAG did (a seated nod's 1 mm about 0.15), a big one rounds off under `max` (1.5 mm) instead of standing at a
+ * flat limit 5 mm out. Through a walk the cheeks ride within 1.5 mm of the head, at most 3 mm a frame (main: 5 mm, 10 a frame);
+ * a laugh's "ha"s lift them 1.3 mm (main 5)
+ */
+export const FLESH_SOFT = { gain: 150, max: 0.3 };
 // (cheek 0.6, run 4: at 0.9 a smile's cheek pushed the lower lid up into a round pad over a bag, lumpy, not Pixar's clean
 // crescent with a smooth cheek under it, the director at 20e257e8)
 export const LIDS = { cheek: 0.6, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, worryOpen: 0.12, angry: 0.18, squeeze: 0.14 };
@@ -831,7 +839,7 @@ export class ToyFace {
       c.lipPucker = pk * (1 - jo);
     }
     // (the flesh's follow-through, FLESH_LAG)
-    if (Fp.lag) c.fleshY += Math.max(-FLESH_LAG.max, Math.min(FLESH_LAG.max, FLESH_LAG.gain * Fp.lag[1]));
+    if (Fp.lag) c.fleshY += animOn('fleshcalm') ? FLESH_SOFT.max * Math.tanh((FLESH_SOFT.gain * Fp.lag[1]) / FLESH_SOFT.max) : Math.max(-FLESH_LAG.max, Math.min(FLESH_LAG.max, FLESH_LAG.gain * Fp.lag[1]));
     // (a rounded mouth wins over the smile's corners: speaking OO, W, R or SH through a smile, the corners stayed wide and
     // every shape read as the same horizontal slot, critic r6; ROUND_OVER)
     // (an open jaw evens the corners: a corner pulled down or the mouth pushed to one side, opened by the jaw, tore the
