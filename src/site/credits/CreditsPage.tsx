@@ -135,11 +135,10 @@ export function CreditsPage() {
               <h3 className="cr-film-t"><a href={`/song/${song.id}`}><span className="cr-film-n">{t.n}</span> {t.title}</a></h3>
               <ul className="cr-rows">
                 {items.map(({ id, model: m, where }) => (
-                  <Row key={id} what={m.what ?? m.title} who={m.by ?? ''} href={m.profile}>
+                  <Row key={id} what={m.what ?? m.title} who={m.by ?? ''} href={sourceGone(m) ? undefined : m.profile}>
                     <p className="cr-where">{where}</p>
                     <p className="cr-meta">
-                      <Out href={m.url}>“{m.title}”</Out>
-                      {sourceGone(m) && <span className="cr-gone"> ({C.films.sourceGone})</span>}
+                      {sourceGone(m) ? <>“{m.title}” <span className="cr-gone">({C.films.sourceGone})</span></> : <Out href={m.url}>“{m.title}”</Out>}
                       {' · '}<License id={m.license} />
                       {m.changes && <> · <span className="cr-changed">{C.films.changed} {m.changes}</span></>}
                     </p>

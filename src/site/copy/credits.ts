@@ -127,7 +127,7 @@ export const FONTS: Font[] = [
   { family: 'Fraunces', by: 'The Fraunces Project Authors (Undercase Type)', url: 'https://fonts.google.com/specimen/Fraunces', where: 'Titles and lyrics, here and in the films', license: 'OFL-1.1' },
   { family: 'Inter Tight', by: 'The Inter Project Authors', url: 'https://fonts.google.com/specimen/Inter+Tight', where: 'Reading text, here and in the films', license: 'OFL-1.1' },
   { family: 'Martian Mono', by: 'The Martian Mono Project Authors (Evil Martians)', url: 'https://fonts.google.com/specimen/Martian+Mono', where: 'Labels and readouts', license: 'OFL-1.1' },
-  { family: 'Big Shoulders Display', by: 'The Big Shoulders Project Authors', url: 'https://fonts.google.com/specimen/Big+Shoulders+Display', where: 'Big capitals in the films', license: 'OFL-1.1' },
+  { family: 'Big Shoulders Display', by: 'The Big Shoulders Project Authors', url: 'https://fonts.google.com/specimen/Big+Shoulders', where: 'Big capitals in the films', license: 'OFL-1.1' },
   { family: 'Noto Serif JP and Noto Sans JP', by: 'Google and Adobe', url: 'https://fonts.google.com/noto/specimen/Noto+Serif+JP', where: 'Japanese lyrics and pages (from Google Fonts)', license: 'OFL-1.1' },
   { family: 'M PLUS 1 Code', by: 'The M+ FONTS Project Authors', url: 'https://fonts.google.com/specimen/M+PLUS+1+Code', where: 'Japanese labels (from Google Fonts)', license: 'OFL-1.1' },
   { family: 'Noto Serif SC and Noto Sans SC', by: 'Google and Adobe', url: 'https://fonts.google.com/noto/specimen/Noto+Serif+SC', where: 'Chinese lyrics and pages (from Google Fonts)', license: 'OFL-1.1' },
