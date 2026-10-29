@@ -565,7 +565,8 @@
    "src": "easy",
    "in": 22.37,
    "bars": 2,
-   "speed": 0.495
+   "speed": 0.495,
+   "hud": true
   },
   {
    "id": "o-fall",
