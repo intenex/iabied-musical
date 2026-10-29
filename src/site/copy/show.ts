@@ -1,6 +1,7 @@
 /** Every word the Show's own frame shows (/show): the lobby, the night strip, the transport, the drawer and
  * the house cards. The films and scenes carry their own words; the song titles come from the catalog. */
 import { SITE } from './site.ts';
+import { registerCopy } from './registry.ts';
 
 export const LOBBY = {
   kicker: 'Tonight',
@@ -128,3 +129,6 @@ export const SCENE_WORDS = {
 
 /** the page title while the Show plays an item */
 export const showTitle = (item?: string) => (item ? PLAYER.pageItem(item) : PLAYER.page);
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/show.ts) */
+export const COPY = registerCopy('show', { LOBBY, MODES, STRIP, DRAWER, CARDS, PLAYER, SCENE_WORDS });

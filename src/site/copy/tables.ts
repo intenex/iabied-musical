@@ -1,30 +1,30 @@
 /**
- * Every table of words the interface reads, by the file its translation lives in (lang/<id>/<file>.ts), and the
- * type a translation file satisfies. How a language is applied: i18n.ts. (Kept apart from i18n.ts so tools can read
- * the tables under Node: tools/i18n/ui-skeleton.ts.)
+ * The type a translation file satisfies: `export default { … } satisfies Pack<'nav'>` (src/site/copy/lang/<id>/nav.ts).
+ * Each file is named after the tables its English module registers (registry.ts registerCopy); the map below reads
+ * their types without importing any code, so a translation's misspelled key is a type error.
  */
-import { ACTS, SONGS } from '../../content/catalog.ts';
-import { ACT_COPY, IDEAS } from '../home/programme.ts';
-import { HOME, TRAILER } from './home.ts';
-import { DEEPER, DOORS, LANG_UI, NAV } from './nav.ts';
-import { CARDS, DRAWER, LOBBY, MODES, PLAYER, SCENE_WORDS, STRIP } from './show.ts';
-import { PAGES, SHARE, SITE } from './site.ts';
-import { SONG_PAGE, STUDY_LINES } from './song-page.ts';
-import { IDEA_FILTERS, SONGS_PAGE } from './songs-index.ts';
-import { ACTIONS, BOOK_SITE, DAWN, LINKS, LIVE_WELL, SHARE_PICKS, SUNRISE } from './now.ts';
+import type { CATALOG_COPY, PROGRAMME_COPY } from './registry.ts';
+import type { COPY as HOME } from './home.ts';
+import type { COPY as NAV } from './nav.ts';
+import type { COPY as NOW } from './now.ts';
+import type { COPY as SHOW } from './show.ts';
+import type { COPY as SITE } from './site.ts';
+import type { COPY as SONG_PAGE } from './song-page.ts';
+import type { COPY as SONGS_INDEX } from './songs-index.ts';
 
-export const TABLES = {
-  nav: { NAV, DOORS, DEEPER, LANG_UI },
-  site: { SITE, PAGES, SHARE },
-  home: { HOME, TRAILER, ACT_COPY, IDEAS },
-  show: { LOBBY, MODES, STRIP, DRAWER, CARDS, PLAYER, SCENE_WORDS },
-  'song-page': { SONG_PAGE, STUDY_LINES },
-  'songs-index': { SONGS_PAGE, IDEA_FILTERS },
-  now: { DAWN, ACTIONS, SHARE_PICKS, LIVE_WELL, SUNRISE, LINKS, BOOK_SITE },
-  /** the songs' titles, genres, hooks and loglines (keyed by song id), and the acts */
-  catalog: { SONGS, ACTS },
+/** every translation file, and the tables it translates */
+export type Tables = {
+  nav: typeof NAV;
+  site: typeof SITE;
+  home: typeof HOME & typeof PROGRAMME_COPY;
+  show: typeof SHOW;
+  'song-page': typeof SONG_PAGE;
+  'songs-index': typeof SONGS_INDEX;
+  now: typeof NOW;
+  /** the songs' titles, genres, hooks, loglines and doubts (keyed by song id), and the acts */
+  catalog: typeof CATALOG_COPY;
 };
-export type TableFile = keyof typeof TABLES;
+export type TableFile = keyof Tables;
 
 // ---------------------------------------------------------------- a translation's type
 type Fn = (...a: never[]) => unknown;
@@ -42,4 +42,4 @@ export type Tr<T> = T extends string
         ? { [K in keyof T]?: Tr<T[K]> }
         : T;
 /** one translation file: `export default { … } satisfies Pack<'nav'>` */
-export type Pack<F extends TableFile> = { [K in keyof (typeof TABLES)[F]]?: Tr<(typeof TABLES)[F][K]> };
+export type Pack<F extends TableFile> = { [K in keyof Tables[F]]?: Tr<Tables[F][K]> };

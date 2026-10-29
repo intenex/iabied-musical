@@ -4,6 +4,7 @@
  * never read the book: no unexplained jargon, theatre words only where they stay clear.
  */
 import type { Act } from '../../content/catalog.ts';
+import { registerCopy } from './registry.ts';
 
 const nn = (n: number) => String(n).padStart(2, '0');
 
@@ -253,3 +254,6 @@ export const STUDY_LINES: Record<string, { finding: string; limit: string }> = {
     limit: 'A 2024 analysis. It doesn’t settle future risks or weigh every benefit against every harm.',
   },
 };
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/song-page.ts) */
+export const COPY = registerCopy('song-page', { SONG_PAGE, STUDY_LINES });

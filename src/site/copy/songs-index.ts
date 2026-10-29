@@ -1,5 +1,6 @@
 import { SECTIONS } from './argument.ts';
 import { IDEAS } from '../home/programme.ts';
+import { registerCopy } from './registry.ts';
 /** Every word the Songs page (/songs) shows; the acts and songs themselves come from home/programme.ts and the catalog. */
 export const SONGS_PAGE = {
   kicker: 'Tonight’s programme',
@@ -48,3 +49,6 @@ export const IDEA_FILTERS: { slug: string; label: string; n?: number; line: stri
   line: s.line ?? (s.idea === undefined ? '' : IDEAS[s.idea].line),
   songs: [...new Set([...(s.idea === undefined ? [] : IDEAS[s.idea].songs), ...s.songs])],
 }));
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/songs-index.ts) */
+export const COPY = registerCopy('songs-index', { SONGS_PAGE, IDEA_FILTERS });

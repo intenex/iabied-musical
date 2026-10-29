@@ -1,5 +1,6 @@
 /** Words the whole site shares: the musical's name, the one credit line, and each page's title and share text.
  * Page titles read "<Page> · If Anyone Builds It: The Musical" in tabs, history and bookmarks. */
+import { registerCopy } from './registry.ts';
 export const SITE = {
   name: 'If Anyone Builds It, Everyone Dies: The Musical',
   short: 'If Anyone Builds It: The Musical',
@@ -64,3 +65,6 @@ export const SHARE = {
 export function songShare(song: { n: number; title: string; logline: string }, idea: string | undefined, of: number) {
   return { title: pageTitle(song.title), description: `${idea ?? song.logline} ${SHARE.songTail(song.n, of)}` };
 }
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/site.ts) */
+export const COPY = registerCopy('site', { SITE, PAGES, SHARE });

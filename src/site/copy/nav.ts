@@ -1,4 +1,5 @@
 /** Every word the header and the phone menu show (src/site/kit/Header.tsx). */
+import { registerCopy } from './registry.ts';
 export type Door = 'show' | 'songs' | 'argument' | 'now';
 
 /** The four doors, in the order of a night out: watch it, browse it, argue with it, act on it. */
@@ -42,3 +43,6 @@ export const LANG_UI = {
   /** a language a song's film can't draw yet (its lyric-free cut isn't out) */
   notYet: 'Not yet for this song',
 };
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/nav.ts) */
+export const COPY = registerCopy('nav', { NAV, DOORS, DEEPER, LANG_UI });

@@ -1,5 +1,6 @@
 /** Every word the homepage (src/site/home/Home.tsx) and its trailer player (TrailerDialog.tsx) show, beyond the
  * acts and the six ideas (home/programme.ts) and the songs themselves (the catalog). */
+import { registerCopy } from './registry.ts';
 
 /** a line with inline emphasis or a cited title: plain strings, `{ em }` and `{ cite }` */
 export type Rich = (string | { em: string } | { cite: string })[];
@@ -48,3 +49,6 @@ export const TRAILER = {
   watch: 'Watch the musical',
   again: 'Play it again',
 };
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/home.ts) */
+export const COPY = registerCopy('home', { HOME, TRAILER });

@@ -3,13 +3,24 @@
  *   npx tsx tools/i18n/ui-skeleton.ts <lang> [--force]   write each table file with every translatable word in English
  *                                                        (existing files are kept unless --force)
  *   npx tsx tools/i18n/ui-skeleton.ts <lang> --check     list the words still in English, per file
- * Translatable: every string and function in TABLES (src/site/copy/tables.ts) except ids, links and lists of ids.
+ * Translatable: every string and function of every registered table (src/site/copy/registry.ts) except ids, links
+ * and lists of ids.
  * The catalog keeps only each song's title, genre, hook, logline and its exits' labels.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { TABLES, type TableFile } from '../../src/site/copy/tables.ts';
+import { registeredCopy } from '../../src/site/copy/registry.ts';
+
+// every copy module registers its tables when it loads (src/site/copy/registry.ts): load them all
+const copyDir = join(import.meta.dirname, '..', '..', 'src/site/copy');
+for (const f of readdirSync(copyDir).filter((f) => f.endsWith('.ts') && !['i18n.ts', 'tables.ts', 'registry.ts'].includes(f))) {
+  await import(pathToFileURL(join(copyDir, f)).href);
+}
+/** each translation file's English tables (a file can gather several modules' tables) */
+const TABLES: Record<string, Record<string, unknown>> = {};
+for (const g of registeredCopy()) TABLES[g.file] = { ...TABLES[g.file], ...g.english };
+type TableFile = string;
 
 const root = join(import.meta.dirname, '..', '..');
 const argv = process.argv.slice(2);
