@@ -339,3 +339,22 @@ The user called r4 "an absolute banger" and listed fixes:
 3. Copy into out/films-site/trailer/r5, count files under 20k, deploy the films site (not while the release's own deploy is running).
 4. In media.ts set TRAILER_REV r5 and TRAILER_LANGS ['ja','zh-Hans']; point index.html og:image at r5. Then deploy the site and check the live bundle.
 5. When fall-r1 lands: merge it, then r6 (o-fall re-timed to the new physics), the Easy Call and Alarm films via releasesome.sh, and their clean cuts at r3.
+
+### Update 2026-10-29 ~20:15 JST: frozen frames, and 1080p until the final pass
+
+- **Frozen and black frames came from the frame grab, not the films** (the grown-4k builder; merged 1a884104).
+  - `__grab` read the canvas while the GPU was still drawing. macOS aborts GPU work that blocks a reader for about 5 s (log: kIOGPUCommandBufferCallbackErrorTimeout), then ignores the process's later GPU work, with no error in Chrome.
+  - Heavy frames on a busy GPU therefore came back as the previous frame (a stutter) or black, and the page hung.
+  - `__grab` now waits on a GPU fence (studio/main.ts `gpuDone`). 1080p output is byte-identical.
+  - Both render servers, :5263 (the language cuts) and :5264 (the trailer and hero), were restarted on it.
+- **The frozen-frame detector:** the session scratchpad's stale.py. It flags a frame identical to the one before while the picture around it moves; film grain makes real frames always differ.
+  - A flag that reproduces on a fresh render, or shows in both aspects, is the film's own hold (Alarm's projector steps every 5th frame, typing pauses, the nixie counter). A flag that vanishes was stale.
+  - Trailer r5: o-fall and c-world had a stale frame each. The 16 flagged plates were re-rendered; the old ones are in out/trailer/plates/stale-r5/.
+  - The 406a5ade release masters are being scanned (out/trailer/qa5/release-stale.txt). Films with stale frames get re-released at 1080p with the fix (releasesome.sh), in one batch with No. 01's fall and No. 16's slide.
+- **1080p until the user calls the final pass** (the user, 2026-10-29; memory render-1080p-until-final).
+  - Never start a 4K pass without their explicit go.
+  - The hero is now r5 at 1080p (tools/trailer/hero.json `sizes`, with `reuse`: the existing 4K/1440p plates scaled down). Plates with stale frames are set aside in out/trailer/plates/stale-hero/; the run is out/trailer/hero-r5.sh, under the lock out/locks/hero-r5.
+  - The 4K bloom match waits on branch `bloom-4k` (c5002447). Merge it only for the final 4K pass, then re-render every 4K plate.
+- **Measured costs** (for planning):
+  - all 19 films, both aspects: about 5.5 h at 1080p, about 22–27 h at 4K;
+  - the hero: about 35 min at 1080p, 2.5–3 h at 4K.
