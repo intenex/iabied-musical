@@ -540,7 +540,7 @@
    "sfx": "glass_shatter",
    "at": {
     "shot": "o-fall",
-    "offset": 3.256
+    "offset": 2.53
    },
    "gain": -4
   }
@@ -564,16 +564,16 @@
    "id": "o-warm",
    "src": "easy",
    "in": 22.37,
-   "bars": 2,
-   "speed": 0.495,
-   "hud": true
+   "speed": 0.398,
+   "hud": true,
+   "beats": 10
   },
   {
    "id": "o-fall",
    "src": "easy",
-   "in": 185.85,
-   "bars": 2,
-   "speed": 0.9
+   "in": 186.25,
+   "speed": 1.0,
+   "beats": 6
   },
   {
    "id": "r-corp",
