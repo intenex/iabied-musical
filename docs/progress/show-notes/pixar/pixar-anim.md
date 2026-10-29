@@ -73,8 +73,11 @@ pause the voice really makes gets its breath, look-away and posture key, strokes
 keys, brow keys, breaths, blinks; 3 gesture phrases merge or split: 05 June, 06 Felix, 12 Felix).
 
 **Proofs and QA (run 2):**
-- Off = main: PENDING (all 37 films x 2 aspects at 10 fps, the merged branch with `&toyoff=animr1` against main 969ef922 on
-  :5301; `<S>/id3` against `<S>/id2/ref*`). Before the merge the same check over 48 film-aspects against fac29d76 was IDENTICAL.
+- Off = main: every film in both aspects (37 x 2, posed at 10 fps from 0: every joint, the head's and face's points, the
+  follow-through's turns and the flesh's lag, the face's channels, the camera), the merged branch at ce4adeb1 with
+  `&toyoff=animr1` against main 969ef922 (`out/wt-anim-ref` on :5301): 74 of 74 IDENTICAL. (Before the merge, the same check
+  over 48 film-aspects against fac29d76 was IDENTICAL too.) The scopes: `stride` on against off changes 3 films (06, 19, 20),
+  the other 34 IDENTICAL; `voicewords`, compared plan by plan (tools/toyanim/actplan.mts + actdiff.py), as in item 7.
 - The stride's QA (every kind, both aspects, `&toyoff=stride` then on, every walk it changes: 06 0.4-2.5, 19 58.0-60.0, 20
   0.1-8.0; `<S>/qa3`): no new foot slide, sink or pop. qadiff: 19 the same; 06 one face-away "worse" (Felix's back to the lens
   as he walks to the window, 122 -> 142 deg at 1.57: the staging, a step later in the turn); 20: June's head turn at 4.20 (62 deg
