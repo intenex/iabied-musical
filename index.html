@@ -25,6 +25,12 @@
 <!-- /share -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <meta name="theme-color" content="#06080d" />
+<!-- the four faces every page sets above the fold (the wordmark, the titles, the reading text, the kickers): fetched
+     with the page, so the first paint has them and nothing reflows when they land (styles.css declares them) -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/Fraunces-normal.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/InterTight-normal.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/Fraunces-italic.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/MartianMono-normal.woff2" />
 </head>
 <body><div id="root"></div><script type="module" src="/src/site/main.tsx"></script></body>
 </html>
