@@ -1365,6 +1365,15 @@ const walkBobAt = (w: number, down = WALK_BOB.down) => -down * (0.5 + 0.5 * Math
  * steps already stood taller, rises to the standing bend and no further)
  */
 const WALK_RISE = { rise: 0.024, at: 0.55, down: 0.026, soft: 0.012 };
+/**
+ * STRIDE_CAP (anim-r1; `&toyoff=stride`): a walk's step is never longer than `k` of the walker's leg (thigh and shin), about a
+ * brisk walk's stride. The step count rounds the walk's length by a nominal step, so a short walk rounded down to two or three
+ * steps took strides as long as the leg itself and the hips sank to keep both feet in reach: Felix's first step to the window
+ * in 06 (0.9-1.2) planted his feet 0.75 m apart and dropped his head 16 cm under its standing height, a lunge, and 20's walk
+ * at 3.0-3.8 the same (15 cm; every other walk 6-10). Such a walk takes one step more, shorter, as a short-legged walker covers
+ * the same ground in the same time; a walk whose steps were already short enough is unchanged
+ */
+const STRIDE_CAP = { k: 0.8 };
 /** a smooth min of a and b, rounded over k */
 const softMin = (a: number, b: number, k: number) => (a + b - Math.sqrt((a - b) * (a - b) + k * k)) / 2;
 /** a walk arrives turned at most this far from its last heading (rad); the rest of the turn is stood over `ease` s after it */
@@ -1415,6 +1424,8 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   // turns in a few steps planted one foot across the other)
   const stepLen = (0.32 * Dm.hip / 0.8 + 0.18) * stepScale;
   let n = Math.max(2, Math.round(L / stepLen));
+  // (STRIDE_CAP: never a stride longer than the leg allows: a short walk rounded down to two steps takes one more)
+  if (animOn('stride')) n = Math.max(n, Math.ceil(L / (STRIDE_CAP.k * (Dm.thigh + Dm.shin)) - 1e-6));
   // the first step is the right foot's, unless the walk sets off turning left: then the left foot leads into the turn
   // (a right foot first would cross in front of the left)
   const first: 'L' | 'R' = path.length > 1 && lerpAngle(0, Math.atan2(path[1][0] - path[0][0], path[1][1] - path[0][1]) - yawIn, 1) > 0.35 ? 'L' : 'R';
