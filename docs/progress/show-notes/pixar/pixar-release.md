@@ -9,7 +9,35 @@ release recipe". The user's bar: [../../pixar.md](../../pixar.md) › "THE USER'
 rubric scores; faces never scary; no camera jitter). 1080p only (1920x1080 and 1080x1920); no 4K until the user's final
 pass.
 
-## RESUME HERE (2026-10-29 ~17:00 UTC, started)
+## RESUME HERE (2026-10-29 ~23:10 UTC: the freeze moved to F2; the re-pin is running)
+
+- **F2 = 969ef922** (the director's call at ~22:20 UTC: lips-r2 in, anim-r1 out). F = ff869f2c was the first freeze.
+  **Live = 44d1da03.** Trees: out/wt-props = F on :5188, out/wt-k2 = F2 on :5190, out/wt-rel = live on :5189 (all three
+  `vite build` + `vite preview` of their dist); out/wt-kdev = the commit tree (readback writes into it).
+- **F vs F2 is mouth-only, proven:** the toy diff is lipsync.ts, speech-align.ts, a face-rig.ts comment and two
+  cmu-lexicon keys ("fifteen", "four": no line's word text, so acting.ts STRESS_TIME never sees them); lipsyncAt feeds only
+  perform.ts's face-channel block. lipstrace/lipsdiff F vs F2: mouth channels differ on ~8,000 of 45,902 frames (the
+  intended lips-r2 changes). `<B>/tools/ident.mts` (camAt every 0.2 s, every actor's rigid head points every 0.5 s, both
+  aspects, all 36 films) F vs F2: 16,000 cameras and 142,384 head points IDENTICAL (`<B>/ident/identcmp.txt`). So gate 1's
+  body and camera results at F carry over to F2.
+- **Gate 1 (finalqa5 vs live, qadiff), done at F for 01 16 19 14 10 12 02 05 11 13 15 and at F2 for 18:** no new
+  teeth, lips, lids, skin, pop, head-whip, snap, strobe or hidden-face regression. NEW items judged at full size and
+  accepted: 10's door foregrounds and Okafor's fingers at his robe (the 10 camera changes, accepted classes); June's
+  cardigan "cracks" of 6-9 px at 720p in 01, 11, 12, 15, 16, 18 (invisible at full size, `<B>/chk/b12-crack.jpg`,
+  `b16-crack.jpg`); 16 45.50 the brow rub's hand (acted); 19 59.88 Ada's hand in the new 9:16 wide; 13 2.70 a 9.0 rad/s head
+  turn in the 9:16 walk (the threshold); 11 44.25 Felix's arm in the table, off frame. Running: `<B>/tools/lane2.sh`
+  (log `<B>/qa/lane2.log`) the full QA of the other 25 films at F2 and live; lane 3 (`<B>/qa/lane3.log`) the face kinds
+  (skin, cloth, teeth, lids, lips, iris, strobe, snap) of the 11 at F2.
+- **Gate 2 (lips by eye):** lips-r1 at F natural and accurate, a frame's lead by design; lips-r2's clips fix the pressed
+  lips on "In 2015" (02 17.6-18.9) and the syllabic l of "people"; full size at F2: Felix's "AI" (01 16.9-17.0) and "a.m."
+  (21.8-21.9) read as excited and natural, as live's: the "AI" accent is left as it is. Parked for the lips builder:
+  Felix's "Fine." (01 82.0-82.2) releases the f bite about 3 frames into the hiss.
+- **Next:** the re-pin at F2 (`readback.sh out/wt-k2 5190 969ef922 <all 36>` from out/wt-kdev, log `<B>/rb/log.txt`), the
+  recipe's checks, genapproved.py, P on main, finaldiff P vs F2 = 0 moved, then the renders from P (each film's live rev
+  + 1, `<B>/revs.txt`), while the QA, the live-vs-F2 finaldiff (`<B>/tools/fd.sh`) and the lips review finish. Nothing
+  deploys until every gate passes.
+
+## The start (2026-10-29 ~17:00 UTC; superseded by the RESUME HERE above)
 
 - **F = ff869f2c** (origin/main when the release started; the toy code since is unchanged by the site commits after it).
   **Live = 44d1da03** (P2: every film's live render is P 2f18c131's code, book-14's P2's; P2 = P + 14's pins, so one tree
