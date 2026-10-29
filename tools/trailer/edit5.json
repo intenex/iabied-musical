@@ -665,7 +665,14 @@
    "src": "ice",
    "in": 119.9,
    "bars": 4,
-   "speed": 0.88
+   "speed": 0.88,
+   "capStyle": {
+    "landscape": {
+     "top": 0.105,
+     "ink": "dark",
+     "plate": true
+    }
+   }
   },
   {
    "id": "e-log1",

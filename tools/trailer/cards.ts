@@ -2,7 +2,9 @@
  * Render the trailer's title cards (tools/trailer/cards.html) to ProRes 4444 clips with alpha.
  *   npx tsx tools/trailer/cards.ts [--aspect landscape|portrait|both] [--only id,id] [--still id:t,id:t] [--lang ja|zh-Hans]
  * Reads the cards from tools/trailer/edit.json (`cards`), writes out/trailer/cards/<id>-<aspect>.mov,
- * or with --still, PNGs to out/trailer/stills/<id>-<aspect>-<t>.png for a quick look.
+ * or with --still, PNGs to out/trailer/stills/<id>-<aspect>-<t>.png for a quick look. A caption track's look at given
+ * times (trailer seconds): --spec out/trailer/<name>-captions.json --at 121,122 writes
+ * out/trailer/stills/captions-<aspect>[-<lang>]-<t>.png (the overlay alone, with alpha).
  * --lang draws a translated trailer's words: a card's `i18n.<lang>` (and `i18n.<lang>.<aspect>`) goes over it and
  * the files get a -<lang> suffix; a caption track (--spec) has each line's English words swapped for its
  * translation from the site's lyric files (public/lyrics/<lang>/<song>.json, line `i`; or the line's `tr.<lang>`),
@@ -27,6 +29,7 @@ const only = arg('--only')?.split(',');
 const stills = arg('--still')?.split(',').map(s => { const [id, t] = s.split(':'); return { id, t: Number(t) }; });
 // --spec file.json --out file.mov: render one card spec (e.g. a whole caption track) as QuickTime RLE with alpha
 const specFile = arg('--spec'), specOut = arg('--out');
+const at = arg('--at')?.split(',').map(Number);
 const editFile = arg('--edit') ?? 'tools/trailer/edit.json';
 const lang = arg('--lang') ?? 'en';
 const sfx = lang === 'en' ? '' : `-${lang}`;
@@ -87,6 +90,15 @@ if (specFile && specOut) {
     ff.stdin.end();
     await new Promise(r => ff.on('close', r));
     console.log(`${out}: ${n} frames in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  }
+} else if (specFile && at) {
+  mkdirSync(resolve(ROOT, 'out/trailer/stills'), { recursive: true });
+  const spec0 = translate(JSON.parse(readFileSync(resolve(specFile), 'utf8')));
+  for (const a of aspects) for (const t of at) {
+    const [w, h] = SIZES[a];
+    const out = resolve(ROOT, `out/trailer/stills/captions-${a}${sfx}-${t}.png`);
+    writeFileSync(out, await frame({ ...spec0, ...(spec0[a] || {}), w, h }, t));
+    console.log(out);
   }
 } else if (stills) {
   mkdirSync(resolve(ROOT, 'out/trailer/stills'), { recursive: true });
