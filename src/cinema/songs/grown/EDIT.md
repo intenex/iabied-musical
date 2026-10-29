@@ -272,6 +272,7 @@ The dev server runs at http://127.0.0.1:5178 (`npm run dev`). `frames.ts` render
 | outro | the end card and the last m | `npx tsx render/frames.ts --video grown-3d --at 225.50 --out /tmp/check` | `npx tsx render/frames.ts --video grown-3d --at 225.50 --w 1080 --h 1920 --out /tmp/check-p` |
 
 - For motion, render a strip 1/12 s apart with `--sheet` (e.g. `--at 44.70,44.78,44.87,44.95,45.03,45.12 --sheet`).
+- For a 4K check, add `--w 3840 --h 2160 --q '&spp=3'` (the hero plates' settings). A reveal frame then takes 10–25 s; see "4K and long frames" in section 6.
 - `docs/img/bar/` holds approved frames to compare against (`003.40-typewriter-macro.jpg`, `045.60-grown-type.jpg`, …).
 
 ## 5. Release after an edit
@@ -364,3 +365,9 @@ The dev server runs at http://127.0.0.1:5178 (`npm run dev`). `frames.ts` render
 - **The shoggoth is a shared hero** (`src/cinema/heroes/shoggoth.ts`; also used by a look-dev lab). The grown sections label its eyes only from `SHARED.eyeLabels` (keyed by eye index); the hero's own labels are never shown. Don't edit the hero for wording.
 - **HUD letter spacing carries over between frames.** `kit/lyrics.ts` sets `letterSpacing` on the HUD canvas outside a save/restore, and `Cinema.begin()` doesn't reset it. So a frame's HUD text spacing depends on the frame rendered just before it. A still rendered on its own can differ by a pixel or two from the same frame in the film. When comparing stills before and after an edit, render the same list of times in the same order. This is a shared-kit issue, reported, not a grown bug.
 - **Small GPU noise.** Re-rendering the same frame can differ by a few pixels at one or two levels out of 255 (PSNR above 80 dB). Anything visible is a real change.
+- **4K and long frames.** The raymarched creature is the expensive part of this film. With `spp=3` (what `tools/trailer/plates.ts` renders) a ch2 reveal frame is 60 sub-frames of it: 3–7 s of GPU per frame at 1080p, 10–25 s at 3840×2160.
+  - Until 2026-10-29, any frame past about 5 s of GPU work came back pure black or as a copy of the previous frame, at any size, and the page could then hang. `__grab` read the canvas while the GPU was still drawing it, so Chrome's readback waited on the GPU, and macOS aborts GPU work that has kept something waiting for about 5 s. Chrome reports nothing: no GL error, no context loss.
+  - The fix is in the studio page, not in this film: `__grab` (`grabWhenDrawn` and `gpuDone` in `studio/main.ts`) now waits for the GPU to finish before it reads. Same pixels as before; 4K renders frame after frame.
+  - The homepage hero's two Grown plates (`creature` at 126.6 and `smiley` at 170.0 in `tools/trailer/hero.json`) render at 3840×2160 and 1440×2560 through `tools/trailer/plates.ts` as they are.
+  - Scaled down to 1080p, a 4K frame is the film's frame. Two things in the shared renderer are sized in pixels, so they differ at 4K in every film: the bloom (seven mip levels at any size) reaches half as far across the frame, and the grain is finer. The bloom shows most on the ch3 burst at 172.53, the last frames of the `smiley` plate. With bloom and grain off, the 4K and 1080p frames match (PSNR 34–45 dB).
+  - If black or repeated frames ever come back, look for the timeout in the system log: `/usr/bin/log show --last 10m --predicate 'eventMessage CONTAINS "kIOGPUCommandBuffer"'` ("Caused GPU Timeout Error", then "Ignored (for causing prior/excessive GPU errors)").
