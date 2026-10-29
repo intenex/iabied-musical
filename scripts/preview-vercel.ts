@@ -15,7 +15,15 @@ const arg = (name: string, d: string) => { const i = process.argv.indexOf(name);
 const dir = resolve(arg('--dir', '.vercel/output'));
 const port = Number(arg('--port', '5276'));
 const staticDir = join(dir, 'static');
-type R = { src?: string; dest?: string; headers?: Record<string, string>; continue?: boolean; handle?: string; status?: number; has?: { type: string; value: string }[] };
+type Has = { type: string; key?: string; value?: string };
+type R = { src?: string; dest?: string; headers?: Record<string, string>; continue?: boolean; handle?: string; status?: number; has?: Has[] };
+/** a route's conditions, as Vercel reads them: the host, or a query parameter (its value a regex for the whole value) */
+const holds = (c: Has, host: string, query: URLSearchParams) => {
+  const whole = (v: string | null | undefined) => c.value == null ? v != null : v != null && new RegExp(`^(?:${c.value})$`).test(v);
+  if (c.type === 'host') return c.value === host;
+  if (c.type === 'query') return whole(query.get(c.key ?? ''));
+  return false;
+};
 const routes = (JSON.parse(readFileSync(join(dir, 'config.json'), 'utf8')) as { routes: R[] }).routes;
 
 const TYPES: Record<string, string> = {
@@ -56,8 +64,9 @@ createServer((req, res) => {
       continue;
     }
     if (!r.src) continue;
-    // a route for one host only (the old domain's redirect): try it with curl -H 'Host: <that host>'
-    if (r.has?.some((c) => c.type === 'host' && c.value !== req.headers.host)) continue;
+    // a route with conditions: one host (the old domain's redirect: try it with curl -H 'Host: <that host>'), or a
+    // query parameter (a page in another language: ?lang=ja)
+    if (r.has && !r.has.every((c) => holds(c, String(req.headers.host ?? ''), url.searchParams))) continue;
     const m = new RegExp(r.src).exec(path);
     if (!m) continue;
     if (r.status && r.status >= 300 && r.status < 400 && r.headers?.Location) {

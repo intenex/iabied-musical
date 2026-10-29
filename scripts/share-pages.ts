@@ -8,10 +8,16 @@
  *                and the song and its film (MusicComposition, VideoObject) with a breadcrumb (Songs › the song)
  *   /show        the page's title and description (copy/site.ts PAGES), the trailer's card, and the musical
  *   /songs, /argument, /now, /credits   the page's title and description, the trailer's card
- * It writes /robots.txt and /sitemap.xml (every page above, and Backstage at /explore/), and adds the routes that
- * serve those heads (and the app) at every path the app answers, after the filesystem: /song/<id>/…, /show/…,
- * /songs/…, /argument/… (and /doubt, /map), /now/… (and /act), /credits; and for a path nobody serves, the app with a 404
- * status (it opens on the homepage, or the songs index for an unknown song).
+ * Every page also gets the same head in each of the site's other languages (src/i18n/langs.ts: Japanese, Simplified
+ * Chinese), in that language's words (src/site/copy/lang/<id>/), served for ?lang=<id> (which the app reads too):
+ * <html lang>, title, description, card text, og:locale, its own canonical, and its language's words preloaded.
+ * Every head names all its languages (hreflang), the plain address being English and the default (x-default: it
+ * adapts to a visitor's own language). Structured data stays on the English heads.
+ * It writes /robots.txt and /sitemap.xml (every page above with its languages, and Backstage at /explore/), and adds
+ * the routes that serve those heads (and the app) at every path the app answers, after the filesystem: /song/<id>/…,
+ * /show/…, /songs/…, /argument/… (and /doubt, /map), /now/… (and /act), /credits (and before it, the ?lang= ones);
+ * and for a path nobody serves, the app with a 404 status (it opens on the homepage, or the songs index for an
+ * unknown song).
  *
  *   npx tsx scripts/share-pages.ts <vercel output dir>      (scripts/build-vercel.sh runs it on .vercel/output)
  *
@@ -19,9 +25,11 @@
  * Words: copy/site.ts (SITE, SHARE, PAGES, songShare) and the songs' notes, the same the app shows in the tab.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SONGS, type Song } from '../src/content/catalog.ts';
+import { LANGS } from '../src/i18n/langs.ts';
+import { applyCopy } from '../src/site/copy/registry.ts';
 import { preview } from '../src/site/home/media.ts';
 import { songSeconds } from '../src/site/home/programme.ts';
 import { PAGES, pageTitle, SHARE, SITE, songShare } from '../src/site/copy/site.ts';
@@ -120,10 +128,11 @@ if (existsSync(manifestPath)) {
 }
 if (!existsSync(keptManifest)) throw new Error('the build has no .vite/manifest.json (vite.config.ts build.manifest)');
 const manifest = JSON.parse(readFileSync(keptManifest, 'utf8')) as Record<string, Chunk>;
-/** a lazy page's own code (App.tsx loads it when the page opens): its chunk and everything it imports, and its CSS
- * (fetched, not applied: Vite's loader applies it with the page), less what index.html already loads */
-function pageCode(entry: string): string[] {
-  if (!manifest[entry]) throw new Error(`${entry} is not in the build's manifest (did App.tsx stop loading it lazily?)`);
+/** a lazy page's own code (App.tsx loads it when the page opens), or a language's words (copy/i18n.ts): each chunk
+ * and everything it imports, and its CSS (fetched, not applied: Vite's loader applies it with the page), less what
+ * index.html already loads */
+function pageCode(...entries: string[]): string[] {
+  for (const entry of entries) if (!manifest[entry]) throw new Error(`${entry} is not in the build's manifest (did it stop loading on demand?)`);
   const js: string[] = [], css: string[] = [], seen = new Set<string>();
   const walk = (key: string) => {
     if (seen.has(key) || !manifest[key]) return;
@@ -132,7 +141,7 @@ function pageCode(entry: string): string[] {
     css.push(...(manifest[key].css ?? []));
     (manifest[key].imports ?? []).forEach(walk);
   };
-  walk(entry);
+  entries.forEach(walk);
   for (const f of [...js, ...css]) if (!existsSync(join(staticDir, f))) throw new Error(`${f} (from the manifest) is not in the build`);
   const fresh = (f: string) => !index.includes(`/${f}"`);
   return [
@@ -150,15 +159,46 @@ const songStill = (id: string) => [`<link rel="preload" as="image" fetchpriority
 const withPreloads = (html: string, links: string[]) =>
   links.length ? html.replace('</head>', `<!-- preloads: scripts/share-pages.ts -->\n${links.join('\n')}\n</head>`) : html;
 
-function block(h: Head, ld?: Json[]): string {
-  const u = url(h.path);
+// ---- the site's languages: English at the plain address, each other one at ?lang=<id>
+const LANG_IDS = LANGS.map((l) => l.id);
+const OTHER_LANGS = LANG_IDS.filter((l) => l !== 'en');
+const OG_LOCALE: Record<string, string> = { en: 'en_US', ja: 'ja_JP', 'zh-Hans': 'zh_CN' };
+const langUrl = (path: string, lang: string) => url(path) + (lang === 'en' ? '' : `?lang=${lang}`);
+/** a page's every language, for its head (hreflang); the plain address is also the default (it adapts) */
+const alternates = (path: string) => [
+  ...LANG_IDS.map((l) => `<link rel="alternate" hreflang="${l}" href="${langUrl(path, l)}" />`),
+  `<link rel="alternate" hreflang="x-default" href="${url(path)}" />`,
+];
+/** the card's locale, and the others it comes in */
+const locales = (lang: string) => [
+  `<meta property="og:locale" content="${OG_LOCALE[lang] ?? lang}" />`,
+  ...LANG_IDS.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l] ?? l}" />`),
+];
+/** a language's translation files (src/site/copy/lang/<id>/*.ts), as copy/i18n.ts loads them in the app */
+async function packOf(lang: string): Promise<Record<string, Record<string, unknown>>> {
+  const dir = join(ROOT, 'src/site/copy/lang', lang);
+  const files: Record<string, Record<string, unknown>> = {};
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
+    files[f.slice(0, -3)] = ((await import(join(dir, f))) as { default: Record<string, unknown> }).default;
+  }
+  return files;
+}
+/** a language's words as chunks (the app waits for them before its first paint): fetched from its heads */
+const langCode = (lang: string) => pageCode(...Object.keys(manifest).filter((k) => k.startsWith(`src/site/copy/lang/${lang}/`)));
+/** the template in a language: <html lang> */
+const inLang = (html: string, lang: string) => (lang === 'en' ? html : html.replace(/<html lang="[^"]*">/, `<html lang="${lang}">`));
+
+function block(h: Head, lang = 'en', ld?: Json[]): string {
+  const u = langUrl(h.path, lang);
   return [
-    `<!-- share: written by scripts/share-pages.ts for ${h.path} -->`,
+    `<!-- share: written by scripts/share-pages.ts for ${h.path}${lang === 'en' ? '' : ` (${lang})`} -->`,
     `<title>${attr(h.title)}</title>`,
     `<meta name="description" content="${attr(h.description)}" />`,
     `<link rel="canonical" href="${u}" />`,
+    ...alternates(h.path),
     `<meta property="og:site_name" content="${attr(SITE.short)}" />`,
     `<meta property="og:type" content="website" />`,
+    ...locales(lang),
     `<meta property="og:title" content="${attr(h.title)}" />`,
     `<meta property="og:description" content="${attr(h.description)}" />`,
     `<meta property="og:url" content="${u}" />`,
@@ -176,9 +216,10 @@ function block(h: Head, ld?: Json[]): string {
   ].join('\n');
 }
 
-function write(dir: string, html: string) {
+/** a page's head: <dir>/index.html, or index.<lang>.html for another language */
+function write(dir: string, html: string, lang = 'en') {
   mkdirSync(join(staticDir, dir), { recursive: true });
-  writeFileSync(join(staticDir, dir, 'index.html'), html);
+  writeFileSync(join(staticDir, dir, lang === 'en' ? 'index.html' : `index.${lang}.html`), html);
 }
 
 // the four doors and the credits (the Show also describes the musical)
@@ -187,41 +228,65 @@ const CODE: Record<keyof typeof MAIN, string> = {
   show: 'src/site/Show.tsx', songs: 'src/site/songs/SongsPage.tsx', argument: 'src/site/argument/ArgumentPage.tsx', now: 'src/site/now/NowPage.tsx',
   credits: 'src/site/credits/CreditsPage.tsx',
 };
-for (const [dir, p] of Object.entries(MAIN) as [keyof typeof MAIN, (typeof MAIN)[keyof typeof MAIN]][]) {
-  const h: Head = { title: pageTitle(p.title), description: p.description, path: `/${dir}`, image: siteImage, imageAlt: SHARE.siteCardAlt };
-  const links = pageCode(CODE[dir]);
-  write(dir, withPreloads(index.replace(BLOCK, block(h, dir === 'show' ? [musical] : undefined)), links));
-}
-
-// every song
-const ids: string[] = [];
-let videos = 0;
+const notes = new Map<string, SongNote | null>();
 for (const song of SONGS) {
   if (!existsSync(join(ROOT, 'public/og', `${song.id}.jpg`))) throw new Error(`${song.id}: no share card in public/og (run scripts/og-cards.ts)`);
   const notePath = join(ROOT, 'src/site/copy/songs', `${song.id}.ts`);
-  const note = existsSync(notePath) ? ((await import(notePath)) as { default: SongNote }).default : null;
-  const meta = songShare(song, note?.idea, SONGS.length);
-  const image = url(`/og/${song.id}.jpg`);
-  const ld = songGraph(song, meta, image);
-  if (ld.some((n) => n['@type'] === 'VideoObject')) videos++;
-  const html = index.replace(BLOCK, block({ ...meta, path: songPath(song), image, imageAlt: SHARE.songCardAlt(song.title) }, ld));
-  write(`song/${song.id}`, withPreloads(html, [...songStill(song.id), ...pageCode('src/site/song/SongPage.tsx')]));
-  ids.push(song.id);
+  notes.set(song.id, existsSync(notePath) ? ((await import(notePath)) as { default: SongNote }).default : null);
 }
-
-// the homepage keeps the template's own words and card (index.html), and gains the site's structured data
-// (a JSON-LD already there from an earlier run is replaced, so running this twice on one output is harmless)
+const ids = SONGS.map((s) => s.id);
+let videos = 0;
 const LD = /<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g;
-const home = index.replace(BLOCK, (b) => b.replace(LD, '').replace('<!-- /share -->', `${jsonLd([website, musical])}\n<!-- /share -->`));
-writeFileSync(join(staticDir, 'index.html'), home);
+
+/** every page's head in one language (the copy tables already in it: applyCopy) */
+function writeHeads(lang: string) {
+  const extra = lang === 'en' ? [] : langCode(lang);
+  const page = inLang(index, lang);
+  for (const [dir, p] of Object.entries(MAIN) as [keyof typeof MAIN, (typeof MAIN)[keyof typeof MAIN]][]) {
+    const h: Head = { title: pageTitle(p.title), description: p.description, path: `/${dir}`, image: siteImage!, imageAlt: SHARE.siteCardAlt };
+    write(dir, withPreloads(page.replace(BLOCK, block(h, lang, dir === 'show' && lang === 'en' ? [musical] : undefined)), [...extra, ...pageCode(CODE[dir])]), lang);
+  }
+  for (const song of SONGS) {
+    // the programme notes are English: another language leads with the song's logline, in its words
+    const meta = songShare(song, lang === 'en' ? notes.get(song.id)?.idea : undefined, SONGS.length);
+    const image = url(`/og/${song.id}.jpg`);
+    const ld = lang === 'en' ? songGraph(song, meta, image) : undefined;
+    if (ld?.some((n) => n['@type'] === 'VideoObject')) videos++;
+    const html = page.replace(BLOCK, block({ ...meta, path: songPath(song), image, imageAlt: SHARE.songCardAlt(song.title) }, lang, ld));
+    write(`song/${song.id}`, withPreloads(html, [...songStill(song.id), ...extra, ...pageCode('src/site/song/SongPage.tsx')]), lang);
+  }
+  // the homepage: in English it keeps the template's own words and card (index.html), and gains its languages and
+  // the site's structured data (anything an earlier run of this script added is replaced, so a second run is harmless)
+  if (lang === 'en') {
+    const ALT = /<link rel="alternate" hreflang[^>]*>\n?|<meta property="og:locale[^>]*>\n?/g;
+    const home = index.replace(BLOCK, (b) => b.replace(LD, '').replace(ALT, '')
+      .replace(/(<link rel="canonical"[^>]*>)/, `$1\n${alternates('/').join('\n')}`)
+      .replace(/(<meta property="og:type"[^>]*>)/, `$1\n${locales('en').join('\n')}`)
+      .replace('<!-- /share -->', `${jsonLd([website, musical])}\n<!-- /share -->`));
+    writeFileSync(join(staticDir, 'index.html'), home);
+  } else {
+    const h: Head = { title: PAGES.home.title, description: PAGES.home.description, path: '/', image: siteImage!, imageAlt: SHARE.siteCardAlt };
+    write('', withPreloads(page.replace(BLOCK, block(h, lang)), extra), lang);
+  }
+}
+writeHeads('en');
+for (const lang of OTHER_LANGS) {
+  applyCopy(lang, await packOf(lang));
+  writeHeads(lang);
+}
+applyCopy('en', {});
 
 // what search engines may read, and every page they should list (canonical addresses only: a page's parts, such as
 // /argument/unplug or /show/<scene>, share their page's address)
-const listed = ['/', '/show', '/songs', ...SONGS.map(songPath), '/argument', '/now', '/explore/', '/credits'];
+// (each page in each of its languages, each naming all of them; Backstage is English only)
+const pages = ['/', '/show', '/songs', ...SONGS.map(songPath), '/argument', '/now', '/credits'];
+const xhtml = (p: string) => [...LANG_IDS.map((l) => [l, langUrl(p, l)]), ['x-default', url(p)]]
+  .map(([l, u]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${u}" />`);
+const listed = [...pages.flatMap((p) => LANG_IDS.map((l) => ({ loc: langUrl(p, l), alt: xhtml(p) }))), { loc: url('/explore/'), alt: [] as string[] }];
 writeFileSync(join(staticDir, 'sitemap.xml'), [
   '<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...listed.map((p) => `  <url><loc>${url(p)}</loc></url>`),
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+  ...listed.map(({ loc, alt }) => (alt.length ? [`  <url><loc>${attr(loc)}</loc>`, ...alt, '  </url>'].join('\n') : `  <url><loc>${attr(loc)}</loc></url>`)),
   '</urlset>',
   '',
 ].join('\n'));
@@ -258,12 +323,21 @@ if (at < 0) throw new Error('config.json has no { handle: filesystem } route');
 const host = new URL(ORIGIN).host;
 const moved = FORMER_ORIGINS.map((o) => new URL(o).host).filter((h) => h !== host)
   .map((h) => ({ src: '^/(.*)$', has: [{ type: 'host', value: h }], status: 308, headers: { Location: `${ORIGIN}/$1` } }));
+// each page in another language, for ?lang=<id> (ja, ja-JP; zh, zh-Hans, zh-TW: the app reads them the same way,
+// src/i18n/langs.ts matchLang), before the filesystem, which would answer the plain page first
+const DIRS: [string, string][] = [
+  ['^/$', ''], [`^/song/(${ids.map(esc).join('|')})(?:/.*)?$`, 'song/$1'], ['^/show(?:/.*)?$', 'show'], ['^/songs(?:/.*)?$', 'songs'],
+  ['^/(?:argument|doubt|map)(?:/.*)?$', 'argument'], ['^/(?:now|act)(?:/.*)?$', 'now'], ['^/credits(?:/.*)?$', 'credits'],
+];
+const langRoutes = OTHER_LANGS.flatMap((lang) => DIRS.map(([src, dir]) => ({
+  src, has: [{ type: 'query', key: 'lang', value: `${lang.split('-')[0]}(?:[-_].*)?` }], dest: `/${dir ? dir + '/' : ''}index.${lang}.html`,
+})));
 const mine = (r: Record<string, unknown>) =>
   routes.some((x) => x.src === r.src) || r.handle === 'error' || missing.some((x) => x.src && x.src === r.src) || Array.isArray(r.has);
-const before = config.routes.slice(0, at + 1).filter((r) => !mine(r));
+const before = config.routes.slice(0, at).filter((r) => !mine(r));
 const after = config.routes.slice(at + 1).filter((r) => !mine(r));
-config.routes = [...moved, ...before, ...routes, ...after, ...missing];
+config.routes = [...moved, ...before, ...langRoutes, config.routes[at], ...routes, ...after, ...missing];
 if (moved.length) console.log(`redirects to ${ORIGIN}: ${moved.map((m) => m.has[0].value).join(', ')}`);
 writeFileSync(configPath, JSON.stringify(config, null, 1) + '\n');
 
-console.log(`share heads: ${Object.keys(MAIN).length} pages and ${ids.length} songs (${videos} with a VideoObject), sitemap of ${listed.length} pages, at ${ORIGIN}`);
+console.log(`share heads: home, ${Object.keys(MAIN).length} pages and ${ids.length} songs in ${LANG_IDS.join(', ')} (${videos} with a VideoObject), sitemap of ${listed.length} addresses, at ${ORIGIN}`);

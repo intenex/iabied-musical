@@ -63,7 +63,7 @@ export const SHARE = {
 
 /** a song's tab title and share text */
 export function songShare(song: { n: number; title: string; logline: string }, idea: string | undefined, of: number) {
-  return { title: pageTitle(song.title), description: `${idea ?? song.logline} ${SHARE.songTail(song.n, of)}` };
+  return { title: pageTitle(song.title), description: `${idea ?? song.logline}${SITE.space}${SHARE.songTail(song.n, of)}` };
 }
 
 /** When a page's code can't be fetched (offline, or the site is down; kit/lazy.tsx). A new deploy reloads the

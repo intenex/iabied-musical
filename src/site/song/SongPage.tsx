@@ -71,9 +71,9 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   const { fs, toggle: toggleFs } = useStageFullscreen(frame);
   const { idle, wake } = useIdle(fs && playing);
   const [lang, setLang] = useLyricLang();
-  // the tab's title and share text: the song's idea in one line (its programme note), as its static head says (and
-  // again in the site's language when that changes)
-  useEffect(() => { setPageMeta(songShare(song, note?.idea, SONGS.length)); }, [song.id, lang]);
+  // the tab's title and share text: the song's idea in one line (its programme note), as its static head says; in
+  // another language its logline (the notes are English), again whenever the language changes
+  useEffect(() => { setPageMeta(songShare(song, lang === 'en' ? note?.idea : undefined, SONGS.length)); }, [song.id, lang]);
   const clean = useMemo(() => cleanFilm(song), [song.id]);
 
   // the words

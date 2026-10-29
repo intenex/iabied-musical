@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { currentLang } from '../../i18n/langs.ts';
 import { siteUrl } from '../origin.ts';
 import { canonicalPath, isAppPath, routeAt } from '../state.ts';
 
@@ -10,11 +11,19 @@ import { canonicalPath, isAppPath, routeAt } from '../state.ts';
 export function setPageMeta({ title, description }: { title: string; description?: string }) {
   document.title = title;
   const put = (sel: string, v: string) => document.head.querySelector(sel)?.setAttribute('content', v);
-  const url = siteUrl(isAppPath(location.pathname) ? canonicalPath(routeAt()) : location.pathname);
+  // the musical's pages come in the site's languages (?lang=ja, as their static heads say); other apps (Backstage)
+  // only in English
+  const app = isAppPath(location.pathname);
+  const path = app ? canonicalPath(routeAt()) : location.pathname;
+  const lang = app ? currentLang() : 'en';
+  const inLang = (l: string) => siteUrl(path) + (l === 'en' || l === 'x-default' ? '' : `?lang=${l}`);
+  const url = inLang(lang);
   put('meta[property="og:title"]', title);
   put('meta[name="twitter:title"]', title);
   put('meta[property="og:url"]', url);
   document.head.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+  // the page's languages (hreflang), from its static head: kept on this page as the app moves between pages
+  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((l) => l.setAttribute('href', inLang(l.getAttribute('hreflang')!)));
   if (description) {
     put('meta[name="description"]', description);
     put('meta[property="og:description"]', description);
