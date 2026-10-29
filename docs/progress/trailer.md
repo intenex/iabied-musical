@@ -279,3 +279,20 @@ The user's notes on r3, and the fix for each:
 5. Clean cuts for all films from 406a5ade (clean.sh, REV r2 for easy/grown/shut/alarm, r1 for the rest; Ladder's r1 stays), deploy iabied-clean, update `CLEAN_LIVE`.
 6. Merge site-hardening when it reports, then deploy.
 7. Storage cleanup: out/trailer/shots, old plates and the scan videos.
+
+### RESUME HERE (2026-10-29 ~14:15 JST)
+
+**Frame review of the r4 masters found five problems; all are fixed in the edit, and the rebuild is running** (`build2.py --edit tools/trailer/edit4.json --name trailer4`, log `out/trailer/trailer4-build.log`, PLATE_FRAME_TIMEOUT=600):
+- e-log2 cut away before "We should continue." finished typing: it now plays at 1.15x and ends on the typed line (the voice lands on it).
+- e-escape ended on a 10-frame flash of Go Hard's chessboard: it now starts at 58.0 (after the film's cut at 57.97) and ends before the board (62.07). The glass burst moves to +2.67.
+- v-shore showed the Aztec warrior's spear and head (no characters in the trailer): it now starts at 21.15 at 0.7x, after he leaves frame, and stops before the 24.0 close-up with the rowers.
+- Portrait only: the Sixteen Hours board cut the "200,000" tile in half. Shots now take `portrait`/`landscape` overrides (build2.py `view()`); portrait r-sable plays the board-to-corridor beat at 1.5x with the film's HUD label "200,000 computer chips. Each one runs a piece of Sable."
+- Audio: Easy Call entered inside the previous phrase's tail (a blip, and the film's own 5-frame black). The song now starts at 173.72, in the gap before "Nor-"; the cut is 149.99 s.
+Checked fine: no black frames, the glass bursts on the 14.87 sound, the ice melts evenly, the onsets of the narration lines are intact (listen.py's other flags measured as noise).
+
+**Also running:**
+- **The release:** `out/release/mv/406a5ade/resume.sh` reruns releaseall.sh until "done: all 19 released". Hopes and Copes landscape froze for 3 h (0% CPU), so `watchdog.sh` kills any render whose log stops for 15 min; the next pass renders it again. render.ts now has its own per-frame watchdog (12a537ec).
+- **Hero r4:** `out/trailer/hero-r4b-queue.sh` starts after "ok all 38 renders checked" (log `out/trailer/hero-r4b.log`).
+- **Clean cuts:** `out/i18n/run-clean2.sh` (log `out/i18n/clean2.log`) starts at the same point: r2 for easy/grown/alarmist/shut, r1 for the other 14, And Yet at SPP=3. When it prints ALL DONE: deploy `out/i18n/films` to iabied-clean, and set `CLEAN_LIVE` in src/i18n/films.ts to all 19.
+
+**Then:** QA the rebuilt masters (contact sheets for both aspects, the five fixes at full size), `bash tools/trailer/package_trailer.sh trailer4 r4`, then once the hero lands, follow steps 3-4 above (the r4 copy, the films deploy, media.ts to r4 with TRAILER_LENGTH 2:30, the og:image, the site deploy).
