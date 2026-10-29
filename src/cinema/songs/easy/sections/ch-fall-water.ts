@@ -178,13 +178,6 @@ export function parcelAt(P: Parcel, sigma: number) {
 }
 
 const SI = 0.1; // metres per unit
-/** the half-thickness of a flat bar with round edges, half-width hw, holding this cross-section area */
-function flatThickness(hw: number, area: number) {
-  // 4 hw t - (4 - π) t² = area, the smaller root (t <= hw)
-  const a = 4 - Math.PI;
-  const disc = 16 * hw * hw - 4 * a * area;
-  return disc > 0 ? Math.min(hw, (4 * hw - Math.sqrt(disc)) / (2 * a)) : hw;
-}
 /** Taylor–Culick: a sheet's free edge pulls in at sqrt(2σ/(ρ t)) (units/s), t its thickness (units) */
 const tcSpeed = (t: number) => Math.sqrt((2 * SPILL.surfaceTension) / (SPILL.density * Math.max(1e-4, t) * SI)) / SI;
 /** Plateau–Rayleigh: a stream of radius a (units) grows its fastest ripple at this rate (1/s), wavelength 9.02 a */
@@ -267,8 +260,8 @@ export function spillAt(sigma: number, variant: number, pose: GlassPose): Spill 
     const t0 = area / Math.max(1e-4, w0);
     // (no wider than SHEET_ASPECT x its round radius: thinner than that, a sheet's edges pull in at once)
     const hw = Math.min(SHEET_ASPECT * a, Math.max(a, w0 / 2 - tcSpeed(t0) * age));
-    // (a flat bar with round edges of this area: 4 hw ht - (4 - π) ht² = area)
-    const ht = flatThickness(hw, area);
+    // (a lens of this area: about π hw ht)
+    const ht = area / (Math.PI * hw);
     // round from when its edges met: then it ripples
     const tRound = Math.max(0, (w0 / 2 - a) / tcSpeed(t0));
     const grow = age > tRound ? prRate(a) * (age - tRound) : 0;
@@ -285,7 +278,7 @@ export function spillAt(sigma: number, variant: number, pose: GlassPose): Spill 
     const k = a / a0[i];
     nodes[i].a = a;
     nodes[i].hw = Math.max(a, nodes[i].hw * k);
-    nodes[i].ht = flatThickness(nodes[i].hw, Math.PI * a * a);
+    nodes[i].ht = (a * a) / nodes[i].hw;
     nodes[i].lambda = 9.02 * a;
   }
   // the stream's free tip is round: its sheet tapers into it

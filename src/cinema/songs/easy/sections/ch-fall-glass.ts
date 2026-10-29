@@ -214,10 +214,19 @@ float sdGlass(vec3 p){
   return max(outer, -inner);
 }
 
-// ---- the spill: one smooth stream through its nodes. Each segment's section is a flat bar with round edges (a sheet,
-// as wide as the lip it left, that pulls in to a round stream), with a ripple along it (Plateau-Rayleigh) that
-// pinches it into beads: past pinch-off it is drawn as round beads, one per wavelength, 1.89 x its radius. Every
-// piece is a true distance (so the march never steps through a thin sheet).
+// ---- the spill: one smooth stream through its nodes. Each segment's section is a lens with rounded rims (a sheet,
+// convex everywhere as surface tension makes it, as wide as the lip it left, that pulls in to a round stream), with a
+// ripple along it (Plateau-Rayleigh) that pinches it into beads: past pinch-off it is drawn as round beads, one per
+// wavelength, 1.89 x its radius. Every piece is a true distance (so the march never steps through a thin sheet).
+/** a lens (two circles' overlap) of half-width w (along y) and half-thickness t (along x), its rims rounded */
+float sdLens(vec2 p, float w, float t){
+  float rr = min(0.55*t, w);
+  float W = max(w - rr, 1e-5), T = max(t - rr, 1e-5);
+  if(W <= T*1.0005) return length(p) - t;
+  float r = (W*W + T*T)/(2.0*T), d = r - T;
+  p = abs(p);
+  return (((p.y - W)*d > p.x*W) ? length(p - vec2(0.0, W)) : length(p + vec2(d, 0.0)) - r) - rr;
+}
 float sdSpill(vec3 p){
   if(uSpBound.w <= 0.0) return 1e9;
   float db = length(p - uSpBound.xyz) - uSpBound.w;
@@ -243,8 +252,8 @@ float sdSpill(vec3 p){
     float e1 = min(eps, 1.0);
     float rip = 1.0 + e1*cos(6.28318*arc/lam);
     float u = dot(dv, W);
-    float ext = max(hw - ht, 0.0)*rip;
-    float dc = (length(vec2(max(abs(u) - ext, 0.0), length(dv - W*u))) - ht*rip) / (1.0 + 0.7*e1);
+    // (across the width: along W; across the thickness and past the segment's ends: the rest, so its ends are round)
+    float dc = sdLens(vec2(length(dv - W*u), u), hw*rip, ht*rip) / (1.0 + 0.7*e1);
     if(eps > 0.9){
       // the beads: the nearest bead centre along the stream
       float arcB = floor(arc/lam + 0.5)*lam;
@@ -278,8 +287,8 @@ float sdWaterIn(vec3 p){
   pl = (pl - uCurve*(r*r - 0.5*Rin*Rin)) / (1.0 + 2.0*uCurve*RT);
   // a meniscus-soft surface with slow ripples
   pl += 0.003 * (vnoise(p*9.0 + vec3(0.0, uTime*0.6, 0.0)) - 0.5);
-  // the water still in the glass ends at the rim (what is past it is the spill)
-  return max(max(cav, pl), p.y - HG - 0.004);
+  // the water still in the glass ends at the rim (what is past it is the spill), its edge there rounded
+  return smax(max(cav, pl), p.y - HG - 0.004, 0.012);
 }
 float sdWater(vec3 p){ return smin(sdWaterIn(p), sdSpill(p), 0.02); }
 
