@@ -5,6 +5,7 @@ import { loadClock, loadVideo, type LoadedVideo } from '../motion/video.ts';
 import type { Film } from '../content/catalog.ts';
 import { VIDEOS } from '../videos/index.ts';
 import { LIVE_ENGLISH } from '../i18n/films.ts';
+import { FILM_ERROR } from './copy/site.ts';
 import { LyricOverlay } from './LyricOverlay.tsx';
 
 export interface PlayerHandle {
@@ -201,6 +202,17 @@ export const FilmPlayer = forwardRef<
     const [err, setErr] = useState<string | null>(null);
     const [useFallback, setUseFallback] = useState(false);
     const [cleanFailed, setCleanFailed] = useState(false);
+    /** where to pick up when the <video> is replaced (a new cut, the fallback, Try again) */
+    const resume = useRef<{ t: number; playing: boolean } | null>(null);
+    // Try again after a failure: the stream again, from where the film was (a new attempt remounts the <video>)
+    const [attempt, setAttempt] = useState(0);
+    const retry = () => {
+      resume.current = { t: st.current.t, playing: true };
+      setErr(null);
+      setUseFallback(false);
+      setCleanFailed(false);
+      setAttempt((a) => a + 1);
+    };
     const st = useRef<PlayerState>({ t: 0, duration: 1, playing: false, sections: [], ready: false });
     const cbs = useRef({ onState, onEnded });
     cbs.current = { onState, onEnded };
@@ -264,7 +276,6 @@ export const FilmPlayer = forwardRef<
     }, []);
 
     // keep time and play state across a source switch
-    const resume = useRef<{ t: number; playing: boolean } | null>(null);
     useEffect(() => {
       // the element remounts on a new src: carry over the last known position and state
       if (st.current.ready) resume.current = { t: st.current.t, playing: st.current.playing };
@@ -299,7 +310,7 @@ export const FilmPlayer = forwardRef<
         } else if (!useFallback && film.fallback) {
           resume.current = { t: st.current.t, playing: st.current.playing };
           setUseFallback(true);
-        } else setErr('film unavailable');
+        } else setErr('unavailable');
       };
       v.addEventListener('loadedmetadata', meta);
       v.addEventListener('ended', end);
@@ -319,7 +330,8 @@ export const FilmPlayer = forwardRef<
           h.attachMedia(v);
           hls = h;
           hlsRef.current = h;
-        });
+          // the stream player couldn't be fetched (offline, or a deploy replaced it): the MP4 fallback needs none
+        }).catch(() => { if (!dead) fail(); });
       } else {
         v.src = src;
       }
@@ -333,13 +345,13 @@ export const FilmPlayer = forwardRef<
         v.removeEventListener('ended', end);
         v.removeEventListener('error', fail);
       };
-    }, [src]);
+    }, [src, attempt]);
 
     return (
       <div ref={box} style={{ position: 'absolute', inset: 0, background: '#05070b' }}>
         <video
           ref={vid}
-          key={src}
+          key={`${src}#${attempt}`}
           playsInline
           preload={wantLoad.current ? 'auto' : 'none'}
           poster={poster}
@@ -349,7 +361,14 @@ export const FilmPlayer = forwardRef<
         {(live || over) && (
           <LyricOverlay video={vid} song={lyrics!.song} lang={live ? lyrics!.lang : 'en'} portrait={portrait && !!set.portrait} srcKey={src} />
         )}
-        {err &&<div className="mono" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>{err}</div>}
+        {err && (
+          // data-film-failed: the Show skips a film that can't play (ShowSlot.tsx)
+          <div className="film-failed" role="alert" data-film-failed="">
+            <strong>{FILM_ERROR.title}</strong>
+            <p>{FILM_ERROR.line}</p>
+            <button type="button" className="k-btn k-btn-ghost k-btn-small" onClick={(e) => { e.stopPropagation(); retry(); }}>{FILM_ERROR.retry}</button>
+          </div>
+        )}
       </div>
     );
   },

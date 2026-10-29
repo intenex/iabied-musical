@@ -27,7 +27,17 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
     // a language switch mid-play picks up where the last cut was
     const resume = () => { if (resumeAt.current > 0) { v.currentTime = resumeAt.current; resumeAt.current = 0; } };
     v.addEventListener('loadedmetadata', resume);
-    const fallback = () => { if (!gone) { v.src = t.mp4[aspect]; void v.play().catch(() => {}); } };
+    // the stream first; if it fails (Safari's own player too), the MP4; only if that fails, the message
+    let onMp4 = false;
+    const fallback = () => { if (!gone) { onMp4 = true; v.src = t.mp4[aspect]; void v.play().catch(() => {}); } };
+    const broke = () => {
+      if (gone) return;
+      if (onMp4) setFailed(true);
+      else if (v.src.endsWith('.m3u8')) fallback(); // native HLS (hls.js reports its own errors below)
+    };
+    const ok = () => setFailed(false);
+    v.addEventListener('error', broke);
+    v.addEventListener('playing', ok);
     if (v.canPlayType('application/vnd.apple.mpegurl')) {
       v.src = t.hls[aspect];
       void v.play().catch(() => {});
@@ -43,7 +53,13 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
         void v.play().catch(() => {});
       }).catch(fallback);
     }
-    return () => { gone = true; v.removeEventListener('loadedmetadata', resume); hls?.destroy(); v.pause(); v.removeAttribute('src'); v.load(); };
+    return () => {
+      gone = true;
+      v.removeEventListener('loadedmetadata', resume);
+      v.removeEventListener('error', broke);
+      v.removeEventListener('playing', ok);
+      hls?.destroy(); v.pause(); v.removeAttribute('src'); v.load();
+    };
   }, [aspect, lang]);
 
   const pick = (id: string) => {
@@ -69,7 +85,7 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className={`hm-player ${aspect}`} role="dialog" aria-modal="true" aria-label="Trailer">
       <video ref={video} className="hm-player-video" controls playsInline autoPlay poster={src.still[aspect]}
-        onEnded={() => setEnded(true)} onPlay={() => setEnded(false)} onError={() => setFailed(true)} />
+        onEnded={() => setEnded(true)} onPlay={() => setEnded(false)} />
       {TRAILER_LANGS.length > 0 && <div className="hm-player-langs" role="radiogroup" aria-label="Subtitles">
         {LANGS.filter((l) => l.id === 'en' || TRAILER_LANGS.includes(l.id)).map((l) => (
           <button key={l.id} lang={l.id} role="radio" aria-checked={lang === l.id} className={lang === l.id ? 'on' : ''} onClick={() => pick(l.id)}>

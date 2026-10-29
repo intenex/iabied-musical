@@ -61,3 +61,10 @@ export const LOAD_ERROR = {
   retry: 'Try again',
   home: 'Go to the homepage',
 };
+
+/** When a film can't play (its stream and its MP4 fallback both failed; Player.tsx FilmPlayer). */
+export const FILM_ERROR = {
+  title: 'This film couldn’t load.',
+  line: 'Check your connection, then try again.',
+  retry: 'Try again',
+};
