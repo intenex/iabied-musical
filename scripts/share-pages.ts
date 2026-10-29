@@ -110,10 +110,10 @@ function songGraph(s: Song, meta: { title: string; description: string }, image:
 // ---- each page's first needs, fetched from its head: the app finds them only after its code has run, so without
 // these a page waits for main.js, then its own chunk, then its picture, one after another
 type Chunk = { file: string; imports?: string[]; css?: string[] };
-// Vite's chunk map (vite.config.ts build.manifest) is for this script only: it moves out of the served files, beside
-// config.json, where a second run on the same output finds it
+// Vite's chunk map (vite.config.ts build.manifest) is for this script only: it moves out of the deploy altogether,
+// next to the output folder (.vercel/vite-manifest.json), where a second run on the same output finds it
 const manifestPath = join(staticDir, '.vite/manifest.json');
-const keptManifest = join(out, 'vite-manifest.json');
+const keptManifest = join(out, '..', 'vite-manifest.json');
 if (existsSync(manifestPath)) {
   writeFileSync(keptManifest, readFileSync(manifestPath));
   rmSync(join(staticDir, '.vite'), { recursive: true, force: true });
