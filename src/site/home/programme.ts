@@ -21,6 +21,8 @@ const SECONDS: Record<string, number> = {
 
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 export const songLength = (id: string) => clock(SECONDS[id] ?? 0);
+/** a song's running time in seconds (0 if unknown): the song pages' structured data (scripts/share-pages.ts) */
+export const songSeconds = (id: string) => SECONDS[id] ?? 0;
 export const TOTAL_MINUTES = Math.round(Object.values(SECONDS).reduce((a, b) => a + b, 0) / 60);
 
 export const ACTS_IN_ORDER: { act: Act; songs: Song[] }[] = (['overture', 'act1', 'act2', 'act3', 'finale'] as Act[])

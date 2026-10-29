@@ -1,27 +1,34 @@
 /**
- * Every page's own link preview. Crawlers (chat apps, feeds, search) read a page's HTML head and never run the
- * app, so each real path gets a copy of the built index.html whose share block (between <!-- share: --> and
- * <!-- /share --> in index.html) names that page: its title, description, canonical address and card.
- *   /song/<id>   the song's title, its idea in one line, and its share card (public/og/<id>.jpg, scripts/og-cards.ts)
- *   /show, /songs, /argument, /now   the page's title and description (copy/site.ts PAGES), the trailer's card
- * It also adds the routes that serve those heads (and the app) at every path the app answers, after the
- * filesystem: /song/<id>/…, /show/…, /songs/…, /argument/… (and /doubt, /map), /now/… (and /act); and for a path
- * nobody serves, the app with a 404 status (it opens on the homepage, or the songs index for an unknown song).
+ * Every page's own head, and what search engines read. Crawlers (chat apps, feeds, search) read a page's HTML head
+ * and never run the app, so each real path gets a copy of the built index.html whose share block (between
+ * <!-- share: --> and <!-- /share --> in index.html) names that page: its title, description, canonical address and
+ * card, plus structured data (JSON-LD) where it helps:
+ *   /            (the template's own block) + the site and the musical (WebSite, CreativeWork with its 19 songs)
+ *   /song/<id>   the song's title, its idea in one line, its share card (public/og/<id>.jpg, scripts/og-cards.ts),
+ *                and the song and its film (MusicComposition, VideoObject) with a breadcrumb (Songs › the song)
+ *   /show        the page's title and description (copy/site.ts PAGES), the trailer's card, and the musical
+ *   /songs, /argument, /now   the page's title and description, the trailer's card
+ * It writes /robots.txt and /sitemap.xml (every page above, and Backstage at /explore/), and adds the routes that
+ * serve those heads (and the app) at every path the app answers, after the filesystem: /song/<id>/…, /show/…,
+ * /songs/…, /argument/… (and /doubt, /map), /now/… (and /act); and for a path nobody serves, the app with a 404
+ * status (it opens on the homepage, or the songs index for an unknown song).
  *
  *   npx tsx scripts/share-pages.ts <vercel output dir>      (scripts/build-vercel.sh runs it on .vercel/output)
  *
- * SITE_ORIGIN (default https://iabied-musical.vercel.app) makes the absolute addresses previews need.
- * Words: copy/site.ts (SHARE, PAGES, songShare) and the songs' notes, the same the app shows in the tab.
+ * The site's address comes from src/site/origin.ts (SITE_ORIGIN in the environment overrides it for one build).
+ * Words: copy/site.ts (SITE, SHARE, PAGES, songShare) and the songs' notes, the same the app shows in the tab.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { SONGS } from '../src/content/catalog.ts';
+import { SONGS, type Song } from '../src/content/catalog.ts';
+import { songSeconds } from '../src/site/home/programme.ts';
 import { PAGES, pageTitle, SHARE, SITE, songShare } from '../src/site/copy/site.ts';
 import type { SongNote } from '../src/site/copy/songs/types.ts';
+import { SITE_ORIGIN as ORIGIN } from '../src/site/origin.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const out = resolve(process.argv[2] ?? '.vercel/output');
-const ORIGIN = (process.env.SITE_ORIGIN ?? 'https://iabied-musical.vercel.app').replace(/\/$/, '');
 const staticDir = join(out, 'static');
 const index = readFileSync(join(staticDir, 'index.html'), 'utf8');
 
@@ -30,22 +37,85 @@ if (!BLOCK.test(index)) throw new Error('index.html has no <!-- share: --> … <
 /** the homepage's card (the trailer's), for the pages that don't have their own */
 const siteImage = /<meta property="og:image" content="([^"]+)"/.exec(index)?.[1];
 if (!siteImage) throw new Error('index.html has no og:image');
+if (index.includes('%SITE_ORIGIN%')) throw new Error('index.html still says %SITE_ORIGIN% (vite.config.ts writes it at build)');
 
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 type Head = { title: string; description: string; path: string; image: string; imageAlt: string };
 
-function block(h: Head): string {
-  const url = ORIGIN + h.path;
+// ---- structured data (schema.org JSON-LD)
+type Json = Record<string, unknown>;
+/** a <script type="application/ld+json">, safe inside HTML (no "</script>" can close it early) */
+const jsonLd = (graph: Json[]) =>
+  `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+const url = (path: string) => ORIGIN + path;
+const songPath = (s: Song) => `/song/${s.id}`;
+/** the musical itself, as every page refers to it */
+const MUSICAL_ID = url('/#musical');
+const musicalRef: Json = { '@type': 'CreativeWork', '@id': MUSICAL_ID, name: SITE.name, url: url('/') };
+const musical: Json = {
+  ...musicalRef,
+  alternateName: SITE.short,
+  genre: 'Musical',
+  description: PAGES.home.description,
+  image: siteImage,
+  inLanguage: 'en',
+  isAccessibleForFree: true,
+  isBasedOn: { '@type': 'Book', name: SITE.book },
+  hasPart: SONGS.map((s) => ({ '@type': 'MusicComposition', '@id': url(songPath(s)) + '#song', name: s.title, url: url(songPath(s)), position: s.n })),
+};
+const website: Json = { '@type': 'WebSite', '@id': url('/#website'), name: SITE.short, alternateName: SITE.name, url: url('/'), inLanguage: 'en' };
+
+/** when a song's film first went up (the first commit that gave it a film), for its VideoObject; null without git */
+function firstFilmDate(id: string): string | null {
+  try {
+    const log = execFileSync('git', ['log', '--format=%cs', '-G', `(pages\\.dev/${id}/|/films/${id}-)`, '--', 'src/content/catalog.ts'], { cwd: ROOT, encoding: 'utf8' });
+    return log.trim().split('\n').filter(Boolean).at(-1) ?? null;
+  } catch {
+    return null;
+  }
+}
+const isoDuration = (sec: number) => `PT${Math.floor(sec / 60)}M${sec % 60}S`;
+
+function songGraph(s: Song, meta: { title: string; description: string }, image: string): Json[] {
+  const page = url(songPath(s));
+  const graph: Json[] = [
+    {
+      '@type': 'MusicComposition', '@id': page + '#song', name: s.title, url: page, description: meta.description,
+      genre: s.genre, inLanguage: 'en', position: s.n, isPartOf: musicalRef, image,
+      ...(s.film ? { video: { '@id': page + '#film' } } : {}),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: PAGES.songs.title, item: url('/songs') },
+        { '@type': 'ListItem', position: 2, name: s.title, item: page },
+      ],
+    },
+  ];
+  const uploaded = s.film ? firstFilmDate(s.id) : null;
+  if (s.film && uploaded) {
+    const sec = songSeconds(s.id);
+    graph.push({
+      '@type': 'VideoObject', '@id': page + '#film', name: meta.title, description: meta.description, thumbnailUrl: [image],
+      uploadDate: uploaded, ...(sec ? { duration: isoDuration(sec) } : {}), contentUrl: new URL(s.film.landscape, url('/')).href, inLanguage: 'en',
+      isPartOf: musicalRef, url: page,
+    });
+  }
+  return graph;
+}
+
+function block(h: Head, ld?: Json[]): string {
+  const u = url(h.path);
   return [
     `<!-- share: written by scripts/share-pages.ts for ${h.path} -->`,
     `<title>${attr(h.title)}</title>`,
     `<meta name="description" content="${attr(h.description)}" />`,
-    `<link rel="canonical" href="${url}" />`,
+    `<link rel="canonical" href="${u}" />`,
     `<meta property="og:site_name" content="${attr(SITE.short)}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${attr(h.title)}" />`,
     `<meta property="og:description" content="${attr(h.description)}" />`,
-    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:url" content="${u}" />`,
     `<meta property="og:image" content="${h.image}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
@@ -55,31 +125,61 @@ function block(h: Head): string {
     `<meta name="twitter:description" content="${attr(h.description)}" />`,
     `<meta name="twitter:image" content="${h.image}" />`,
     `<meta name="twitter:image:alt" content="${attr(h.imageAlt)}" />`,
+    ...(ld ? [jsonLd(ld)] : []),
     `<!-- /share -->`,
   ].join('\n');
 }
 
-function write(dir: string, h: Head) {
+function write(dir: string, html: string) {
   mkdirSync(join(staticDir, dir), { recursive: true });
-  writeFileSync(join(staticDir, dir, 'index.html'), index.replace(BLOCK, block(h)));
+  writeFileSync(join(staticDir, dir, 'index.html'), html);
 }
 
-// the four doors
+// the four doors (the Show also describes the musical)
 const MAIN = { show: PAGES.show, songs: PAGES.songs, argument: PAGES.argument, now: PAGES.now } as const;
 for (const [dir, p] of Object.entries(MAIN)) {
-  write(dir, { title: pageTitle(p.title), description: p.description, path: `/${dir}`, image: siteImage, imageAlt: SHARE.siteCardAlt });
+  const h: Head = { title: pageTitle(p.title), description: p.description, path: `/${dir}`, image: siteImage, imageAlt: SHARE.siteCardAlt };
+  write(dir, index.replace(BLOCK, block(h, dir === 'show' ? [musical] : undefined)));
 }
 
 // every song
 const ids: string[] = [];
+let videos = 0;
 for (const song of SONGS) {
   if (!existsSync(join(ROOT, 'public/og', `${song.id}.jpg`))) throw new Error(`${song.id}: no share card in public/og (run scripts/og-cards.ts)`);
   const notePath = join(ROOT, 'src/site/copy/songs', `${song.id}.ts`);
   const note = existsSync(notePath) ? ((await import(notePath)) as { default: SongNote }).default : null;
   const meta = songShare(song, note?.idea, SONGS.length);
-  write(`song/${song.id}`, { ...meta, path: `/song/${song.id}`, image: `${ORIGIN}/og/${song.id}.jpg`, imageAlt: SHARE.songCardAlt(song.title) });
+  const image = url(`/og/${song.id}.jpg`);
+  const ld = songGraph(song, meta, image);
+  if (ld.some((n) => n['@type'] === 'VideoObject')) videos++;
+  write(`song/${song.id}`, index.replace(BLOCK, block({ ...meta, path: songPath(song), image, imageAlt: SHARE.songCardAlt(song.title) }, ld)));
   ids.push(song.id);
 }
+
+// the homepage keeps the template's own words and card (index.html), and gains the site's structured data
+writeFileSync(join(staticDir, 'index.html'), index.replace(BLOCK, (b) => b.replace('<!-- /share -->', `${jsonLd([website, musical])}\n<!-- /share -->`)));
+
+// what search engines may read, and every page they should list (canonical addresses only: a page's parts, such as
+// /argument/unplug or /show/<scene>, share their page's address)
+const listed = ['/', '/show', '/songs', ...SONGS.map(songPath), '/argument', '/now', '/explore/'];
+writeFileSync(join(staticDir, 'sitemap.xml'), [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...listed.map((p) => `  <url><loc>${url(p)}</loc></url>`),
+  '</urlset>',
+  '',
+].join('\n'));
+writeFileSync(join(staticDir, 'robots.txt'), [
+  `# ${SITE.name}`,
+  'User-agent: *',
+  'Disallow: /api/',
+  // the films' renderer (a tool, not a page)
+  'Disallow: /studio/',
+  '',
+  `Sitemap: ${url('/sitemap.xml')}`,
+  '',
+].join('\n'));
 
 // the routes: after the filesystem (real files and these heads win), every path the app answers gets its page's head
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -101,4 +201,4 @@ const mine = (r: Record<string, unknown>) => routes.some((x) => x.src === r.src)
 config.routes = [...config.routes.slice(0, at + 1), ...routes, ...config.routes.slice(at + 1).filter((r) => !mine(r)), ...missing];
 writeFileSync(configPath, JSON.stringify(config, null, 1) + '\n');
 
-console.log(`share heads: ${Object.keys(MAIN).length} pages and ${ids.length} songs, at ${ORIGIN}`);
+console.log(`share heads: ${Object.keys(MAIN).length} pages and ${ids.length} songs (${videos} with a VideoObject), sitemap of ${listed.length} pages, at ${ORIGIN}`);
