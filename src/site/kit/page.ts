@@ -1,15 +1,29 @@
 import { useEffect, type RefObject } from 'react';
+import { currentLang } from '../../i18n/langs.ts';
+import { siteUrl } from '../origin.ts';
+import { canonicalPath, isAppPath, routeAt } from '../state.ts';
 
 /** Set the tab title and the share tags. Link previews come from each address's own HTML head, made at build
  * (scripts/share-pages.ts), because crawlers don't run the app; these keep tabs, history, bookmarks, screen
- * readers and the Web Share sheet naming the right page as the visitor moves around. */
+ * readers and the Web Share sheet naming the right page as the visitor moves around. The canonical address is
+ * always the page's own on the site's origin (src/site/origin.ts), whatever address it was opened at: a deep part
+ * (/argument/unplug), a preview deployment or a local server. */
 export function setPageMeta({ title, description }: { title: string; description?: string }) {
   document.title = title;
   const put = (sel: string, v: string) => document.head.querySelector(sel)?.setAttribute('content', v);
+  // the musical's pages come in the site's languages (?lang=ja, as their static heads say); other apps (Backstage)
+  // only in English
+  const app = isAppPath(location.pathname);
+  const path = app ? canonicalPath(routeAt()) : location.pathname;
+  const lang = app ? currentLang() : 'en';
+  const inLang = (l: string) => siteUrl(path) + (l === 'en' || l === 'x-default' ? '' : `?lang=${l}`);
+  const url = inLang(lang);
   put('meta[property="og:title"]', title);
   put('meta[name="twitter:title"]', title);
-  put('meta[property="og:url"]', location.origin + location.pathname);
-  document.head.querySelector('link[rel="canonical"]')?.setAttribute('href', location.origin + location.pathname);
+  put('meta[property="og:url"]', url);
+  document.head.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+  // the page's languages (hreflang), from its static head: kept on this page as the app moves between pages
+  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((l) => l.setAttribute('href', inLang(l.getAttribute('hreflang')!)));
   if (description) {
     put('meta[name="description"]', description);
     put('meta[property="og:description"]', description);

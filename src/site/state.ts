@@ -90,6 +90,20 @@ export function pathFor(r: Route): string {
   }
 }
 
+/** The address search engines and link previews should use for a route: its page's own address. A page's parts
+ * (a doubt, a step, an action, a scene) share it, as the share heads made at build do (scripts/share-pages.ts). */
+export function canonicalPath(r: Route): string {
+  switch (r.view) {
+    case 'theater': return `/song/${r.song}`;
+    case 'show': return '/show';
+    case 'doubt': return '/argument';
+    case 'songs': return '/songs';
+    case 'act': return '/now';
+    case 'credits': return '/credits';
+    default: return '/';
+  }
+}
+
 /** the musical's own pages (everything else, such as /explore/, is another app or a file) */
 const APP_PATH = /^\/(?:(?:show|songs|song|argument|doubt|map|now|act|credits)(?:\/.*)?)?$/;
 export const isAppPath = (pathname: string) => APP_PATH.test(pathname);

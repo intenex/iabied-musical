@@ -63,8 +63,24 @@ export const SHARE = {
 
 /** a song's tab title and share text */
 export function songShare(song: { n: number; title: string; logline: string }, idea: string | undefined, of: number) {
-  return { title: pageTitle(song.title), description: `${idea ?? song.logline} ${SHARE.songTail(song.n, of)}` };
+  return { title: pageTitle(song.title), description: `${idea ?? song.logline}${SITE.space}${SHARE.songTail(song.n, of)}` };
 }
 
+/** When a page's code can't be fetched (offline, or the site is down; kit/lazy.tsx). A new deploy reloads the
+ * page by itself first, so a visitor sees this only when trying again is the right advice. */
+export const LOAD_ERROR = {
+  title: 'This page didn’t load.',
+  line: 'Check your connection, then try again.',
+  retry: 'Try again',
+  home: 'Go to the homepage',
+};
+
+/** When a film can't play (its stream and its MP4 fallback both failed; Player.tsx FilmPlayer). */
+export const FILM_ERROR = {
+  title: 'This film couldn’t load.',
+  line: 'Check your connection, then try again.',
+  retry: 'Try again',
+};
+
 /** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/site.ts) */
-export const COPY = registerCopy('site', { SITE, PAGES, SHARE });
+export const COPY = registerCopy('site', { SITE, PAGES, SHARE, LOAD_ERROR, FILM_ERROR });

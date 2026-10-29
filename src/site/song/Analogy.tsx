@@ -3,6 +3,7 @@ import type { Song } from '../../content/catalog.ts';
 import type { SongNote } from '../copy/songs/index.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { lowBandwidth } from '../home/media.ts';
+import { whenSettled } from '../kit/settle.ts';
 import { Play } from './icons.tsx';
 import { clockOf } from './sheet.ts';
 import { filmStill } from './stills.ts';
@@ -11,8 +12,9 @@ const T = SONG_PAGE.analogy;
 
 /**
  * The analogy, decoded: each picture in the song beside what it stands for in AI (SongNote.analogy), with the film's
- * own frame at that moment (stills.ts: taken from the streamed film when the section comes near, never on a slow
- * connection) and a way to watch it, then what the book leaves open. Hidden while a song's note is unwritten.
+ * own frame at that moment (stills.ts: taken from the streamed film when the section comes near, once the page has
+ * settled, never on a slow connection) and a way to watch it, then what the book leaves open. Hidden while a song's
+ * note is unwritten.
  */
 export function Analogy({ song, note, onJump }: { song: Song; note: SongNote | null; onJump: (t: number) => void }) {
   const box = useRef<HTMLElement>(null);
@@ -20,10 +22,11 @@ export function Analogy({ song, note, onJump }: { song: Song; note: SongNote | n
   useEffect(() => {
     const el = box.current;
     if (!el || lowBandwidth() || !song.film) return;
-    // the margin reaches ahead of the reader down the page
+    // the margin reaches ahead of the reader down the page; and the stills (a stream segment each, about 650 KB)
+    // wait until the page has settled (kit/settle.ts), so they never compete with its code, type and poster
     const io = new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '900px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
+    const cancel = whenSettled(() => io.observe(el));
+    return () => { cancel(); io.disconnect(); };
   }, [song.id]);
   if (!note?.analogy?.length) return null;
   return (

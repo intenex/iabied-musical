@@ -48,4 +48,15 @@ export default {
     songCardAlt: (title) => `「${title}」の映像の一場面（タイトル入り）`,
     siteCardAlt: "ミュージカル『誰かが造れば、みんな死ぬ』予告編の一場面",
   },
+  LOAD_ERROR: {
+    title: "このページを読み込めませんでした。",
+    line: "接続を確かめて、もう一度お試しください。",
+    retry: "もう一度試す",
+    home: "トップページへ",
+  },
+  FILM_ERROR: {
+    title: "この映像を読み込めませんでした。",
+    line: "接続を確かめて、もう一度お試しください。",
+    retry: "もう一度試す",
+  },
 } satisfies Pack<'site'>;

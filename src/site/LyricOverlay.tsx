@@ -11,7 +11,13 @@ export function LyricOverlay(p: { video: RefObject<HTMLVideoElement | null>; son
     let detach = () => {};
     let live: { dispose(): void } | null = null;
     (async () => {
-      const { LiveLyrics } = await import('../i18n/overlay.ts');
+      let LiveLyrics: typeof import('../i18n/overlay.ts').LiveLyrics;
+      try {
+        ({ LiveLyrics } = await import('../i18n/overlay.ts'));
+      } catch (e) {
+        console.warn('live lyrics unavailable:', e);
+        return;
+      }
       if (!alive || !host.current) return;
       const l = new LiveLyrics(host.current);
       live = l;

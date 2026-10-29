@@ -81,7 +81,7 @@ export function Talk({
   }, [prefill]);
 
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' });
+    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [msgs, live]);
 
   const liveSplit = live !== null ? splitMeta(live) : null;

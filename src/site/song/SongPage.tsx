@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { nextInShow, SONGS, songById, type Song } from '../../content/catalog.ts';
 import { cleanFilm } from '../../i18n/films.ts';
 import { langById, loadLangFonts } from '../../i18n/langs.ts';
+import { songShare } from '../copy/site.ts';
 import { songNote } from '../copy/songs/index.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { dawnAt, skyAt, songClock } from '../kit/night.ts';
-import { scrollToTop, useScrollDawn } from '../kit/page.ts';
+import { Quietly } from '../kit/lazy.tsx';
+import { scrollToTop, setPageMeta, useScrollDawn } from '../kit/page.ts';
+import { whenSettled } from '../kit/settle.ts';
 import { Sky } from '../kit/parts.tsx';
 import { useLyricLang } from '../LangSwitch.tsx';
 import type { PlayerHandle } from '../Player.tsx';
-import { go, markWatched, useWatched } from '../state.ts';
+import { go, markWatched, restoringPlace, useWatched } from '../state.ts';
 import { Analogy } from './Analogy.tsx';
 import { createClock, useClock, useClockEffect, useMedia, useReducedMotion } from './clock.ts';
 import { Doubts } from './Doubts.tsx';
-import { Evidence } from './Evidence.tsx';
 import { useIdle, useStageFullscreen } from './fullscreen.ts';
 import { GuideSheet } from './Guide.tsx';
 import { Pause, Play, Up } from './icons.tsx';
@@ -24,6 +26,9 @@ import { Stage } from './Stage.tsx';
 import './song.css';
 
 const T = SONG_PAGE;
+// the evidence (it brings Backstage's exhibit list and the research library, the page's heaviest code) loads once
+// the page has settled: it sits far down, after the libretto, and nothing above it waits for it
+const Evidence = lazy(() => import('./Evidence.tsx').then((m) => ({ default: m.Evidence })));
 const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 /**
@@ -55,6 +60,9 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   const hour = songClock(song.id);
   const nextDawn = next ? dawnAt(songClock(next.id)) : 1;
   useScrollDawn(page, dawnAt(hour), nextDawn);
+  // (at once when the reader is coming back to a place on the page, which may be below it)
+  const [settled, setSettled] = useState(restoringPlace);
+  useEffect(() => (settled ? undefined : whenSettled(() => setSettled(true))), []);
 
   // the film
   const [started, setStarted] = useState(false);
@@ -63,6 +71,9 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   const { fs, toggle: toggleFs } = useStageFullscreen(frame);
   const { idle, wake } = useIdle(fs && playing);
   const [lang, setLang] = useLyricLang();
+  // the tab's title and share text: the song's idea in one line (its programme note), as its static head says; in
+  // another language its logline (the notes are English), again whenever the language changes
+  useEffect(() => { setPageMeta(songShare(song, lang === 'en' ? note?.idea : undefined, SONGS.length)); }, [song.id, lang]);
   const clean = useMemo(() => cleanFilm(song), [song.id]);
 
   // the words
@@ -238,7 +249,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
       </section>
 
       <Doubts song={song} onAsk={ask} />
-      <Evidence song={song} />
+      {settled && <Quietly><Suspense fallback={null}><Evidence song={song} /></Suspense></Quietly>}
       <NextUp song={song} />
 
       {bar && <PlayBar title={song.title} clock={clock} playing={playing} onToggle={toggle} onBack={toTop} />}

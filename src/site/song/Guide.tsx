@@ -50,7 +50,10 @@ export function GuideSheet({ open, onClose, song, seed, prefill, watched, onPlay
     addEventListener('keydown', key);
     return () => {
       removeEventListener('keydown', key);
-      (opener.current as HTMLElement | null)?.focus?.({ preventScroll: true });
+      // back to what opened it; a send button that has since gone disabled (its box emptied) hands over to its box
+      const o = opener.current as HTMLElement | null;
+      const to = o?.isConnected && !o.matches(':disabled') ? o : o?.closest('form')?.querySelector<HTMLElement>('input, textarea');
+      to?.focus?.({ preventScroll: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

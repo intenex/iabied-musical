@@ -47,4 +47,15 @@ export default {
     songCardAlt: (title) => `《${title}》：歌曲短片中的一帧画面，配有歌名`,
     siteCardAlt: "音乐剧《若有人造出它，人人都会死》预告片画面",
   },
+  LOAD_ERROR: {
+    title: "这个页面没有加载出来。",
+    line: "请检查网络连接，然后重试。",
+    retry: "重试",
+    home: "返回首页",
+  },
+  FILM_ERROR: {
+    title: "这部短片没有加载出来。",
+    line: "请检查网络连接，然后重试。",
+    retry: "重试",
+  },
 } satisfies Pack<'site'>;

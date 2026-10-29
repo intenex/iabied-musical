@@ -122,7 +122,8 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 .sp-nb-text { display: grid; gap: 4px; min-width: 0; }
 .sp-nb-dir { display: inline-flex; align-items: center; gap: 6px; font: italic 400 14px/1 var(--k-serif); color: var(--k-faint); }
 .sp-nb-next .sp-nb-dir { justify-content: flex-end; }
-.sp-nb-title { font: 400 18px/1.15 var(--k-serif); color: var(--k-bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a long title wraps (balanced) rather than losing its end when the row is tight */
+.sp-nb-title { font: 400 18px/1.15 var(--k-serif); color: var(--k-bone); text-wrap: balance; overflow-wrap: break-word; }
 .sp-nb-n { margin-right: .45em; color: var(--k-amber); font-variant-numeric: oldstyle-nums; }
 .sp-near-lang { display: flex; align-items: center; gap: 12px; font: italic 400 15px var(--k-serif); color: var(--k-faint); }
 /* a translated libretto with an English-only film: say so, once, quietly */
@@ -219,10 +220,11 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 .lb-row.v-chop { font-size: .9em; }
 .lb-x { margin-left: .55em; font: 400 12px/1 var(--k-mono); color: var(--k-faint); white-space: nowrap; }
 .lb .w { transition: color .16s, text-shadow .4s; }
-/* live: the line being sung lights word by word; sung lines settle, lines to come wait in the dark */
-.lb.is-live .lb-row { color: rgba(236, 230, 216, 0.36); }
-.lb.is-live .lb-row.is-sung { color: rgba(236, 230, 216, 0.6); }
-.lb.is-live .lb-row.is-now { color: rgba(236, 230, 216, 0.5); }
+/* live: the line being sung lights word by word; sung lines settle, lines to come wait, set back. Every step keeps
+   4.5:1 on the night (WCAG AA at this size): the dimmest, lines to come, is about 5.4:1 */
+.lb.is-live .lb-row { color: rgba(236, 230, 216, 0.56); }
+.lb.is-live .lb-row.is-sung { color: rgba(236, 230, 216, 0.72); }
+.lb.is-live .lb-row.is-now { color: rgba(236, 230, 216, 0.64); }
 .lb.is-live .lb-row.is-now .w.on { color: #fffaf1; text-shadow: 0 0 22px rgba(255, 214, 160, 0.28); }
 .lb.is-live .lb-row.is-now .w.cur { color: #fff; text-shadow: 0 0 14px rgba(255, 196, 120, 0.7), 0 0 34px rgba(255, 179, 92, 0.35); }
 .lb.is-live .lb-row.is-now::before { content: ''; position: absolute; left: -17px; top: 0.78em; width: 5px; height: 5px; border-radius: 50%;
@@ -389,6 +391,10 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 
 /* ---------- narrower screens: one column */
 @media (max-width: 980px) {
+  /* the lyrics switch takes its own row above the neighbours, so their titles stay whole (at 768 wide, three in a
+     row cut "Easy Call" to "Ea…") */
+  .sp-near-lang { order: -1; flex-basis: 100%; justify-content: center; }
+  .sp-near { flex-wrap: wrap; }
   .sp.k-page > .sp-sec { grid-template-columns: 1fr; gap: 26px; }
   .sp-sec-head { position: static; }
   .sp.k-page > .sp-idea { grid-template-columns: 1fr; align-items: start; }
@@ -397,10 +403,8 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
   .lb { padding-left: 64px; }
 }
 @media (max-width: 700px) {
-  .sp-near-lang { order: -1; flex-basis: 100%; justify-content: center; }
-  .sp-near { flex-wrap: wrap; }
   .sp-nb-film { width: 84px; }
-  .sp-nb-title { font-size: 16px; white-space: normal; }
+  .sp-nb-title { font-size: 16px; }
   .sp-bar { gap: 10px; flex-wrap: wrap; }
   .sp-bar .sp-scrub { flex-basis: calc(100% - 44px - 10px - 94px - 10px); }
   .sp-bar .langs { margin-left: auto; }
