@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { browserLang, LANGS, pickedLang, saveLang } from '../../i18n/langs.ts';
+import { useInertOutside } from '../kit/modal.ts';
 import { TRAILER_LANGS, trailerIn } from './media.ts';
 
 /** Full-screen trailer with sound, opened by an explicit click. HLS (hls.js, or Safari's own player),
@@ -9,6 +10,11 @@ import { TRAILER_LANGS, trailerIn } from './media.ts';
 export function TrailerDialog({ onClose }: { onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // the button that opened it, to give focus back on close (read before the page behind goes inert, which blurs it)
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  // a modal: the page behind can't take focus or clicks while it's open
+  useInertOutside(box);
   const resumeAt = useRef(0);
   const [ended, setEnded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -75,15 +81,14 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     addEventListener('keydown', key);
-    const prev = document.activeElement as HTMLElement | null;
     close.current?.focus({ preventScroll: true });
-    return () => { removeEventListener('keydown', key); prev?.focus?.({ preventScroll: true }); };
-  }, [onClose]);
+    return () => { removeEventListener('keydown', key); opener?.focus?.({ preventScroll: true }); };
+  }, [onClose, opener]);
 
   const replay = () => { const v = video.current; if (!v) return; setEnded(false); v.currentTime = 0; void v.play(); };
 
   return (
-    <div className={`hm-player ${aspect}`} role="dialog" aria-modal="true" aria-label="Trailer">
+    <div ref={box} className={`hm-player ${aspect}`} role="dialog" aria-modal="true" aria-label="Trailer">
       <video ref={video} className="hm-player-video" controls playsInline autoPlay poster={src.still[aspect]}
         onEnded={() => setEnded(true)} onPlay={() => setEnded(false)} />
       {TRAILER_LANGS.length > 0 && <div className="hm-player-langs" role="radiogroup" aria-label="Subtitles">

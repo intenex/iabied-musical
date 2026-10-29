@@ -219,10 +219,11 @@ body.sp-dark .topbar.k-head:not(:hover):not(:focus-within) { opacity: 0; }
 .lb-row.v-chop { font-size: .9em; }
 .lb-x { margin-left: .55em; font: 400 12px/1 var(--k-mono); color: var(--k-faint); white-space: nowrap; }
 .lb .w { transition: color .16s, text-shadow .4s; }
-/* live: the line being sung lights word by word; sung lines settle, lines to come wait in the dark */
-.lb.is-live .lb-row { color: rgba(236, 230, 216, 0.36); }
-.lb.is-live .lb-row.is-sung { color: rgba(236, 230, 216, 0.6); }
-.lb.is-live .lb-row.is-now { color: rgba(236, 230, 216, 0.5); }
+/* live: the line being sung lights word by word; sung lines settle, lines to come wait, set back. Every step keeps
+   4.5:1 on the night (WCAG AA at this size): the dimmest, lines to come, is about 5.4:1 */
+.lb.is-live .lb-row { color: rgba(236, 230, 216, 0.56); }
+.lb.is-live .lb-row.is-sung { color: rgba(236, 230, 216, 0.72); }
+.lb.is-live .lb-row.is-now { color: rgba(236, 230, 216, 0.64); }
 .lb.is-live .lb-row.is-now .w.on { color: #fffaf1; text-shadow: 0 0 22px rgba(255, 214, 160, 0.28); }
 .lb.is-live .lb-row.is-now .w.cur { color: #fff; text-shadow: 0 0 14px rgba(255, 196, 120, 0.7), 0 0 34px rgba(255, 179, 92, 0.35); }
 .lb.is-live .lb-row.is-now::before { content: ''; position: absolute; left: -17px; top: 0.78em; width: 5px; height: 5px; border-radius: 50%;

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { songById } from '../content/catalog.ts';
 import type { SceneScript } from '../show/types.ts';
 import { DRAWER, MODES } from './copy/show.ts';
@@ -29,6 +30,20 @@ export function ShowChapters({
   onClose: () => void;
 }) {
   const watched = useWatched();
+  // keyboard: the programme takes focus when it opens (on the current item, else its close button), so it can be
+  // used at once, and gives it back to what opened it when it closes (Esc, the scrim, the close button)
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const el = panel.current;
+    const id = requestAnimationFrame(() => el?.querySelector<HTMLElement>('.chap.cur, .chap-x')?.focus({ preventScroll: false }));
+    return () => {
+      cancelAnimationFrame(id);
+      const at = document.activeElement;
+      if (opener?.isConnected && (!at || at === document.body || el?.contains(at))) opener.focus({ preventScroll: true });
+    };
+  }, [open]);
   const groups: { g: Group; items: number[] }[] = [];
   ORDER.forEach((it, i) => {
     const g = groupOf(it);
@@ -38,11 +53,12 @@ export function ShowChapters({
   return (
     <>
       <div className={'chap-scrim' + (open ? ' open' : '')} onClick={onClose} />
-      <aside className={'chapters' + (open ? ' open' : '')} aria-hidden={!open} onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+      <aside ref={panel} className={'chapters' + (open ? ' open' : '')} aria-hidden={!open} role="dialog" aria-labelledby="chap-title"
+        onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
         <div className="chap-head">
           <div>
             <div className="chap-k">{DRAWER.kicker}</div>
-            <h3>{DRAWER.title}</h3>
+            <h3 id="chap-title">{DRAWER.title}</h3>
           </div>
           <button className="chap-x" onClick={onClose} aria-label={DRAWER.close}>
             ✕
