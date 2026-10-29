@@ -15,6 +15,7 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 | L4 T/D/N/L the tongue's, a vowel's lips run on | `tonguelips` | lipsync.ts TONGUE_LIPS, face-rig.ts TONGUE |
 | L6 upper teeth, not lower | `upperteeth` | face-rig.ts UPPER_TEETH |
 | L9 anticipation after silence | `anticipate` | lipsync.ts ANTICIPATE (+ RISE_REACH) |
+| L10 gentler ramps but the contacts | `softramps` | lipsync.ts SOFT_RAMPS |
 
 **Landed on `lips-r1`:** see the item list below (commit, numbers).
 
@@ -38,10 +39,12 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 
 - **L9 `anticipate`** (lipsync.ts ANTICIPATE). A word's first lip shape (by the sounds' order) after 0.25 s+ of the voice's silence (the line's character timing), when it's M/B/P, F/V, W, "one"'s w or a U/UL/O, forms over 0.15 s (no earlier than the word before's lip-sync end or VOWEL_ROOM's riseFrom), its full point unmoved; lipsyncAt now looks RISE_REACH 0.25 s ahead for forming keys (it stopped at LIPS.rise's 0.08, which cut the longer rise to a jump; results identical for the old keys). The probe (101 words after silence starting on M/B/P, F/V, W): 10% -> 90% of the shape over p50 1.50 -> 2.75 frames (0 -> full ~4.5 frames); the open mouth before the sound the same (p50 0.06, the L2 lips-apart). Traces: "But" 07 25.53-25.67 closes 0.02/0.22/0.54/0.85/1.0 (was 0/0/0/0.32/0.99), "For" 10 63.23-63.37 bites 0.04/0.27/0.60/0.89/1.0 (was 0/0/0.09/0.65/1.0), "Fine." 01 81.80-81.93 0.12/0.40/0.73/0.96 (was 0/0/0.29/0.87), the jaw shut (0-0.007) until the bite. The closure, more complete when the jaw rises, holds the jaw a little lower under it (02 13.87 "Pencil." 0.255 -> 0.205). Only the lips' channels and that clamp change; closures, shut, vowelvis the same; snaps > 0.3 funnel 1442 -> 1372, top lip 440 -> 424.
 
+- **L10 `softramps`** (lipsync.ts SOFT_RAMPS). A vowel's, an R's, an S's and a TH's lips rise over 0.11 s and fall over 0.12 (were 0.08 / 0.09; a phrase end's settle 0.16 and any rise or release a rule set (TH_RISE, BETWEEN, VOWEL_ROOM, AFTER_CLOSE, ROUND.form) as before); contacts, W, SH/CH and the tongue keep theirs. The jaw's clamps (ALV) and ROUND.jaw run on the old ramps (`e0`): on the soft ones an S's clamp let go late and a rounded vowel's cut reached into the next vowel, vowelvis < 0.7 53 -> 90, shut's 79 -> 119; now the jaw and the tongue are identical to L9's (lipsdiff), vowelvis 4/53, shut 79. Lips: snaps > 0.3 pucker 2069 -> 1819, funnel 1372 -> 1119, stretch 85 -> 1, top lip 424 -> 414; moves > 0.1 stretch 4390 -> 4003, top lip 3484 -> 2647, lower lip 831 -> 413 (pucker 5290 -> 5451, funnel 5065 -> 5305: big steps split into smaller ones); flicks stretch 291 -> 236, top lip 412 -> 282. A TH's tongue draws back over 0.12 s (17 7.90-7.97 "Another": 0.79/0.36/0.03, was 0.60/0.08/0, the jaw at 0.08-0.15).
+
 **Tools** (tools/toyface): `lipsmetrics.sh` (every probe into a folder), `lipscmp.py` (side by side), `lipsprobe.mts` (accents, pauses, corners, keys, one-frame moves, flicks, jaw reversals, anticipation), `lipstrace.mts` + `lipsdiff.py` (every channel every frame; all switches off must be IDENTICAL to main), `lipsch.mts` (a channel trace with the words).
 
 **GPU rule:** nothing renders until `out/i18n/clean2.log` has "ALL DONE" and `out/trailer/hero-r4b.log` has "hero exit".
 
-**Next:** L10 `softramps`, L8 `talksmile`; then the renders (below).
+**Next:** L8 `talksmile`; then the renders (below).
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/182719fa-16a0-4fd8-9b98-69414f0be436/scratchpad/lips` (metrics `<S>/m/*`, traces `<S>/tr/*`, the origin/main snapshot `<S>/main`).

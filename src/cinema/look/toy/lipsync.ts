@@ -468,7 +468,10 @@ const holdEnd = (k: LipKey) => {
   return k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
 };
 /** a key's rise as lipsyncAt plays it */
-const riseOf = (k: LipKey) => k.rise ?? Math.max(LIPS.minRise, Math.min(k.close ? LIPS.closeRise : LIPS.rise, k.t0 - (k.riseFrom ?? -Infinity)));
+// (SOFT_RAMPS: a vowel's, an R's, an S's and a TH's lips rise over SOFT_RAMPS.rise; riseOf0 the rise as before, which the jaw's
+// clamps and ROUND.jaw keep)
+const riseOf0 = (k: LipKey) => k.rise ?? Math.max(LIPS.minRise, Math.min(k.close ? LIPS.closeRise : LIPS.rise, k.t0 - (k.riseFrom ?? -Infinity)));
+const riseOf = (k: LipKey) => (k.rise === undefined && softKey(k) ? Math.max(LIPS.minRise, Math.min(SOFT_RAMPS.rise, k.t0 - (k.riseFrom ?? -Infinity))) : riseOf0(k));
 interface Track {
   jaw: JawKey[];
   lips: LipKey[];
@@ -576,6 +579,16 @@ const TONGUE_LIPS = { on: lipsOn('tonguelips') };
 const ANTICIPATE = { on: lipsOn('anticipate'), silence: 0.25, rise: 0.15 };
 /** the longest any lip key's rise may be (s): lipsyncAt looks this far ahead for keys forming (LIPS.rise's 0.08 before ANTICIPATE) */
 const RISE_REACH = 0.25;
+/**
+ * SOFT_RAMPS (L10, pixar-lips r1): a vowel's lips, an R's, an S's and a TH's rise over `rise` s and fall over `fall` s instead
+ * of LIPS.rise/fall's 0.08/0.09 (JALI: a shape rises over the 120 ms before its sound and fades over 120 ms), so the lips flow
+ * from vowel to vowel instead of flickering on each letter; the contacts (M/B/P, F/V), the W and SH/CH, the tongue (T/D/N/L)
+ * and ROUND's timing keep theirs, as does any key whose rise or release a rule has set (TH_RISE, BETWEEN, VOWEL_ROOM,
+ * AFTER_CLOSE). (Longer smears a short vowel, the research.) `&toyoff=softramps` off
+ */
+const SOFT_RAMPS = { on: lipsOn('softramps'), rise: 0.11, fall: 0.12, shapes: new Set(['R', 'S', 'TH']) };
+/** does a key take SOFT_RAMPS' ramps */
+const softKey = (k: { vowel?: boolean; shape: string }) => SOFT_RAMPS.on && (!!k.vowel || SOFT_RAMPS.shapes.has(k.shape));
 const moodOf = (tag: string) => {
   const m = (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
   return m === 'hurt' && LAUGH_MOOD.laugh.test(tag) && !LAUGH_MOOD.sad.test(tag) ? 'warm' : m;
@@ -1812,11 +1825,17 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     const t1 = holdEnd(k);
     const next = tr.lips[i + 1];
     const wE = k.wE && W_EASE.on;
-    const fall = wE ? Math.max(W_EASE.fall, k.fall ?? 0) : k.fall ?? (!next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall);
-    const rise = riseOf(k);
+    const fall0 = wE ? Math.max(W_EASE.fall, k.fall ?? 0) : k.fall ?? (!next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall);
+    // (SOFT_RAMPS: the lips' shape eases in and out longer; `e0`, on the ramps as before, drives the jaw's clamps and ROUND.jaw,
+    // so the jaw plays as it did: on the softer ramps an S's clamp let go late and a rounded vowel's cut reached into the
+    // next, and the vowels seen under 0.7 of their jaw went 53 -> 90, tools/toyface/vowelvis.mts)
+    const fall = !wE && k.fall === undefined && softKey(k) ? Math.max(fall0, SOFT_RAMPS.fall) : fall0;
+    const rise = riseOf(k), rise0 = riseOf0(k);
     if (t <= k.t0 - rise || t >= t1 + fall) continue;
     // (W_EASE: "one"'s w gives way as the jaw opens)
-    const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t)) * (wE ? 1 - W_EASE.by * Math.min(1, Math.max(0, (jaw - W_EASE.from) / (W_EASE.to - W_EASE.from))) : 1);
+    const wk = wE ? 1 - W_EASE.by * Math.min(1, Math.max(0, (jaw - W_EASE.from) / (W_EASE.to - W_EASE.from))) : 1;
+    const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t)) * wk;
+    const e0 = rise === rise0 && fall === fall0 ? e : ss(k.t0 - rise0, k.t0, t) * (1 - ss(t1, t1 + fall0, t)) * wk;
     if (k.shape === 'FV') fv = Math.max(fv, e);
     if (k.close && e >= cl) {
       cl = e;
@@ -1827,10 +1846,10 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     if (k.alv) {
       const ta = k.alvAt ?? k.t0 + LEAD.lips - LEAD.close;
       const ra = Math.max(LIPS.minRise, Math.min(LIPS.closeRise, ta - (k.alvFrom ?? -Infinity)));
-      alv = Math.max(alv, k.alv * ss(ta - ra, ta, t) * (1 - ss(t1, t1 + fall, t)));
+      alv = Math.max(alv, k.alv * ss(ta - ra, ta, t) * (1 - ss(t1, t1 + fall0, t)));
     }
     const shape = VISEME_CH[k.shape] as ChannelPose;
-    if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)) * (k.shape === 'R' || k.weak ? ROUND.rJaw : 1));
+    if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e0 * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)) * (k.shape === 'R' || k.weak ? ROUND.rJaw : 1));
     // (FV_W: a W sequenced after a bite rises as the bite lets go, past FV_OVER)
     const to = k.seq ? seqCh : ch;
     for (const c in shape) {
