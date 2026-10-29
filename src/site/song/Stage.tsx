@@ -10,6 +10,7 @@ import { FilmPlayer, type PlayerHandle } from '../Player.tsx';
 import { useClock, useClockEffect, useReducedMotion, type FilmClock } from './clock.ts';
 import { ArrowLeft, ArrowRight, Enlarge, Pause, Play, Shrink, Up } from './icons.tsx';
 import { clockOf } from './lyrics.ts';
+import { whenSettled } from '../kit/settle.ts';
 
 const T = SONG_PAGE;
 const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -149,16 +150,20 @@ function TitleWords({ text, still }: { text: string; still: boolean }) {
 /** the lyric-free poster: the song's preview loop while the stage waits (a still under reduced motion) */
 function Poster({ media, live, hidden }: { media: { video: string; poster: string }; live: boolean; hidden: boolean }) {
   const v = useRef<HTMLVideoElement>(null);
+  // the still first (the page's head preloads it); the living loop once the page has settled (kit/settle.ts), so
+  // its few megabytes never hold up the page's code, type and picture on a slow connection
+  const [loop, setLoop] = useState(false);
+  useEffect(() => (live ? whenSettled(() => setLoop(true)) : undefined), [live]);
   useEffect(() => {
     const el = v.current;
     if (!el) return;
-    if (live && !document.hidden) void el.play().catch(() => {});
+    if (live && loop && !document.hidden) void el.play().catch(() => {});
     else el.pause();
-  }, [live]);
+  }, [live, loop]);
   return (
     <div className={cls('sp-poster', hidden && 'is-hidden')} aria-hidden="true">
       {live ? (
-        <video ref={v} src={media.video} poster={media.poster} muted loop playsInline autoPlay preload="auto" tabIndex={-1} />
+        <video ref={v} src={loop ? media.video : undefined} poster={media.poster} muted loop playsInline autoPlay preload="auto" tabIndex={-1} />
       ) : (
         <img src={media.poster} alt="" decoding="async" />
       )}
