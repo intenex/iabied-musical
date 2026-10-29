@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Song } from '../../content/catalog.ts';
 import { lowBandwidth, preview } from '../home/media.ts';
 import { songLength } from '../home/programme.ts';
+import { SITE } from '../copy/site.ts';
 import { hookLine } from './hook.ts';
 import { PlayIcon } from './parts.tsx';
 
@@ -11,7 +12,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 /** One song as a live tile: its film plays silently while it's on screen (a still under reduced motion).
  * `feature` spans the whole row with a larger title. `seen`, when given, is the label of an amber mark on the
  * film (the Songs page marks the songs this visitor has watched). Words: the catalog (title, genre, hook, logline). */
-export function SongTile({ song, feature = false, watchLabel = 'Watch', seen }: { song: Song; feature?: boolean; watchLabel?: string; seen?: string }) {
+export function SongTile({ song, feature = false, watchLabel, seen }: { song: Song; feature?: boolean; watchLabel?: string; seen?: string }) {
   const li = useRef<HTMLLIElement>(null), v = useRef<HTMLVideoElement>(null);
   const [large] = useState(() => !lowBandwidth() && (feature ? 600 : 420) * devicePixelRatio > 700);
   const media = preview(song.id, large);
@@ -33,13 +34,13 @@ export function SongTile({ song, feature = false, watchLabel = 'Watch', seen }: 
           {seen && <span className="k-tile-seen">{seen}</span>}
           <span className="k-tile-play" aria-hidden="true">
             <PlayIcon size={14} />
-            {watchLabel}
+            {watchLabel ?? SITE.watch}
           </span>
         </span>
         <span className="k-tile-text">
           <span className="k-tile-meta"><span className="k-tile-n">{song.n}</span>{song.genre}<span className="k-tile-len">{songLength(song.id)}</span></span>
           <span className="k-tile-title">{song.title}</span>
-          <span className="k-tile-hook">“{hookLine(song.hook)}”</span>
+          <span className="k-tile-hook">{SITE.quote(hookLine(song.hook))}</span>
           <span className="k-tile-line">{song.logline}</span>
         </span>
       </a>

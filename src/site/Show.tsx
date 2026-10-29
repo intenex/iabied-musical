@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import './show.css';
 import { songById } from '../content/catalog.ts';
-import { PAGES, pageTitle } from './copy/site.ts';
-import { showTitle } from './copy/show.ts';
+import { PAGES, pageTitle, SITE } from './copy/site.ts';
+import { PLAYER, showTitle } from './copy/show.ts';
+import { LangMenu, useLang } from './LangSwitch.tsx';
 import { dragSeek } from './drag-seek.ts';
-import { dawnAt, itemClock, nightPos, SCENES, skyAt } from './kit/night.ts';
+import { dawnAt, itemClock, nightPos, skyAt } from './kit/night.ts';
 import { setPageMeta } from './kit/page.ts';
 import { Sky } from './kit/parts.tsx';
 import { ShowLobby } from './ShowLobby.tsx';
@@ -22,6 +23,8 @@ import {
   pad2,
   PRELOAD_S,
   readPos,
+  sceneTitle,
+  sideLabel,
   SIDES_LEAD_S,
   useScripts,
   writePos,
@@ -244,7 +247,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     if (key !== S.current.activeKey || failed.current === key) return;
     failed.current = key;
     const info = itemInfo(ORDER[S.current.cursor.idx], S.current.scripts, S.current.cursor.side);
-    setToast(`Couldn’t load ${info.title}. Skipping ahead.`);
+    setToast(PLAYER.failed(info.title));
     later(() => setToast(null), 4200);
     // skip it (a failed song doesn't count as watched)
     later(() => {
@@ -323,12 +326,13 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     if (cursor.side) return;
     rememberRoute({ view: 'show', item: lobby ? undefined : ORDER[cursor.idx].id, mode });
   }, [cursor.idx, cursor.side, mode, lobby]);
-  // the tab names what's on stage
+  // the tab names what's on stage (in the site's language)
+  const lang = useLang();
   useEffect(() => {
     const it = ORDER[cursor.idx];
-    const what = lobby ? undefined : it.kind === 'song' ? songById(it.id)?.title : it.kind === 'break' ? it.title : (SCENES[it.id]?.title ?? it.title);
+    const what = lobby ? undefined : it.kind === 'song' ? songById(it.id)?.title : it.kind === 'break' ? PLAYER.intermission : sceneTitle(it.id, it.title);
     setPageMeta({ title: pageTitle(showTitle(what)), description: PAGES.show.description });
-  }, [cursor.idx, lobby]);
+  }, [cursor.idx, lobby, lang]);
   useEffect(() => {
     const on = () => {
       const r = routeAt();
@@ -458,10 +462,10 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const nextIt = ORDER[cursor.idx + 1];
   const place = lobby && offer ? (() => {
     const i = indexOfItem(offer.id), at = ORDER[i];
-    const what = at.kind === 'song' ? `No. ${pad2(songById(at.id)?.n ?? 0)}, ${songById(at.id)?.title ?? ''}` : (SCENES[at.id]?.title ?? itemInfo(at, scripts).title);
+    const what = at.kind === 'song' ? PLAYER.placeSong(pad2(songById(at.id)?.n ?? 0), songById(at.id)?.title ?? '') : at.kind === 'break' ? PLAYER.placeBreak : sceneTitle(at.id, itemInfo(at, scripts).title);
     return { what, clock: itemClock(at), idx: i };
   })() : null;
-  const nextLabel = !nextIt ? 'On to the curtain' : nextIt.kind === 'song' ? `On to the song · ${itemInfo(nextIt, scripts).title}` : `On to ${itemInfo(nextIt, scripts).title}`;
+  const nextLabel = !nextIt ? PLAYER.nextCurtain : nextIt.kind === 'song' ? PLAYER.nextSong(itemInfo(nextIt, scripts).title) : PLAYER.nextScene(itemInfo(nextIt, scripts).title);
 
   const stageTap = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button, a, input, textarea')) return;
@@ -505,9 +509,9 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
         <div className={'show-dip' + (dip ? ' on' : '')} style={{ transitionDuration: `${DIP_MS / 2}ms` }} />
       </div>
 
-      {chips.length > 0 && <SideChips sides={chips} lift={!hidden} onAsk={(id) => askSide(id, 'scene')} />}
+      {chips.length > 0 && <SideChips sides={chips.map((x) => ({ ...x, label: sideLabel(it.id, x) }))} lift={!hidden} onAsk={(id) => askSide(id, 'scene')} />}
       {after != null && after === cursor.idx && !cursor.side && (
-        <AfterCard key={after + ':' + asked.size} sides={sidesLeft(after)} nextLabel={nextLabel} onAsk={(id) => askSide(id, 'after')} onNext={advance} />
+        <AfterCard key={after + ':' + asked.size} sides={sidesLeft(after).map((x) => ({ ...x, label: sideLabel(ORDER[after].id, x) }))} nextLabel={nextLabel} onAsk={(id) => askSide(id, 'after')} onNext={advance} />
       )}
       {ps?.blocked && !offer && !ended && <BlockedCard info={info} onPlay={toggle} />}
       {lobby && (
@@ -586,7 +590,7 @@ function Transport(p: {
       <div className="sc-now">
         <span className="sc-k">{p.info.kicker}</span>
         <span className="sc-t">{p.info.title}</span>
-        <span className="sc-hour">{itemClock(ORDER[p.idx])}</span>
+        <span className="sc-hour">{SITE.clock(itemClock(ORDER[p.idx]))}</span>
       </div>
       <div
         className={'sc-scrub' + (timed ? '' : ' off')}
@@ -603,13 +607,13 @@ function Transport(p: {
         <div className="head" style={{ left: `${pct * 100}%` }} />
       </div>
       <div className="sc-row">
-        <button className="ib" onClick={p.onPrev} aria-label="Previous (shift ←)" title="Previous (shift ←)">
+        <button className="ib" onClick={p.onPrev} aria-label={PLAYER.prev} title={PLAYER.prev}>
           <Icon d={I.prev} />
         </button>
-        <button className="ib play" onClick={p.onToggle} aria-label={ps?.playing ? 'Pause (space)' : 'Play (space)'} title={ps?.playing ? 'Pause (space)' : 'Play (space)'}>
+        <button className="ib play" onClick={p.onToggle} aria-label={ps?.playing ? PLAYER.pause : PLAYER.play} title={ps?.playing ? PLAYER.pause : PLAYER.play}>
           <Icon d={ps?.playing ? I.pause : I.play} />
         </button>
-        <button className="ib" onClick={p.onNext} aria-label="Next (shift →)" title="Next (shift →)">
+        <button className="ib" onClick={p.onNext} aria-label={PLAYER.next} title={PLAYER.next}>
           <Icon d={I.next} />
         </button>
         <span className="sc-time">{timed ? `${fmt(ps!.t)} / ${fmt(ps!.duration)}` : ''}</span>
@@ -617,13 +621,14 @@ function Transport(p: {
         <div className="sc-mode">
           <ModeSwitch mode={p.mode} onMode={p.onMode} />
         </div>
-        <button className={'ib cc' + (p.cc ? ' on' : '')} onClick={p.onCc} aria-pressed={p.cc} aria-label="Subtitles (c)" title="Subtitles (c)">
+        <button className={'ib cc' + (p.cc ? ' on' : '')} onClick={p.onCc} aria-pressed={p.cc} aria-label={PLAYER.subtitles} title={PLAYER.subtitles}>
           <span>CC</span>
         </button>
-        <button className="ib" onClick={p.onChapters} aria-label="Chapters" title="Chapters">
+        <LangMenu up />
+        <button className="ib" onClick={p.onChapters} aria-label={PLAYER.chapters} title={PLAYER.chapters}>
           <Icon d={I.list} />
         </button>
-        <button className="ib" onClick={p.onFs} aria-label="Full screen (f)" title="Full screen (f)">
+        <button className="ib" onClick={p.onFs} aria-label={PLAYER.fullscreen} title={PLAYER.fullscreen}>
           <Icon d={p.fs ? I.unfs : I.fs} />
         </button>
       </div>
@@ -634,7 +639,7 @@ function Transport(p: {
 /** the whole evening at a glance: one segment per item, sized by running time */
 function Strip({ idx, pct, durs, scripts, onJump }: { idx: number; pct: number; durs: Record<string, number>; scripts: ReturnType<typeof useScripts>; onJump: (i: number) => void }) {
   return (
-    <div className="strip" aria-label="The show">
+    <div className="strip" aria-label={PLAYER.strip}>
       {ORDER.map((it, i) => {
         const inf = itemInfo(it, scripts);
         return (

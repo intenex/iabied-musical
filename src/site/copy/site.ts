@@ -9,6 +9,12 @@ export const SITE = {
   /** the one credit line, used on the homepage, in the menu and on the Show's cards */
   credit: 'Inspired by the book If Anyone Builds It, Everyone Dies. An independent, non-commercial adaptation.',
   book: 'If Anyone Builds It, Everyone Dies',
+  /** a quoted line (a song's hook as a pull-quote), in the language's own quotation marks */
+  quote: (line: string) => `“${line}”`,
+  /** a song tile's play label */
+  watch: 'Watch',
+  /** a story hour as the language says it ('11:52 PM', or a bare hour, '3 AM', on the night strip) */
+  clock: (clock: string) => clock,
 };
 
 export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now';

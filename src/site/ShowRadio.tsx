@@ -1,6 +1,29 @@
 import type { CSSProperties } from 'react';
+import { cardAt, indexSubs, lastCard, timeCards, type SubFile, type SubLine } from '../i18n/subs.ts';
 import type { SceneTiming, TimedDialogue } from '../show/types.ts';
+import { SCENE_WORDS } from './copy/show.ts';
+import { SITE } from './copy/site.ts';
 import { clockLabel, clockMinutes, cueAt, isMachine, speakerName, SPEAKER_TONE, wordsAt, type ItemInfo } from './ShowData.tsx';
+
+/** a subtitle file's lines by index, built once per file */
+const indexes = new WeakMap<SubFile, Map<number, SubLine>>();
+function trOf(subs: SubFile | null | undefined, line: TimedDialogue | undefined): SubLine | undefined {
+  if (!subs || !line) return undefined;
+  let m = indexes.get(subs);
+  if (!m) indexes.set(subs, (m = indexSubs(subs)));
+  return m.get(line.i);
+}
+/** a translated card's rows ("\n" between them) */
+const Rows = ({ text }: { text: string }) => (
+  <>
+    {text.split('\n').map((r, k) => (
+      <span key={k}>
+        {k > 0 && <br />}
+        {r}
+      </span>
+    ))}
+  </>
+);
 
 /**
  * The radio play: a voiced scene with no film yet, staged on the site's night
@@ -8,7 +31,7 @@ import { clockLabel, clockMinutes, cueAt, isMachine, speakerName, SPEAKER_TONE, 
  * scene); the dialogue reads along word by word, like the songs' lyrics:
  * unspoken words dim, the spoken word lit, spoken words settled.
  */
-export function RadioView({ timing, info, t, cc, speaking }: { timing: SceneTiming; info: ItemInfo; t: number; cc: boolean; speaking: boolean }) {
+export function RadioView({ timing, info, t, cc, speaking, subs }: { timing: SceneTiming; info: ItemInfo; t: number; cc: boolean; speaking: boolean; subs?: SubFile | null }) {
   const cue = cueAt(timing, t);
   const start = clockMinutes(info.clock);
   const now = start == null ? null : start + t / 60;
@@ -21,10 +44,10 @@ export function RadioView({ timing, info, t, cc, speaking }: { timing: SceneTimi
       <header className="rp-slate">
         {now != null && <ClockFace minutes={now} />}
         <div className="rp-slug">
-          {info.set ? `The ${info.set.split('-')[0]}` : 'Radio play'}
+          {info.set ? SCENE_WORDS.set(info.set.split('-')[0]) : SCENE_WORDS.radioPlay}
           {now != null && (
             <>
-              <span className="sep" /> {clockLabel(now)}
+              <span className="sep" /> {SITE.clock(clockLabel(now))}
             </>
           )}
         </div>
@@ -32,30 +55,37 @@ export function RadioView({ timing, info, t, cc, speaking }: { timing: SceneTimi
         <div className="rp-kicker">{info.kicker}</div>
       </header>
       <div className={'rp-stage' + (cc ? '' : ' nocc')} aria-live="off">
-        {cue.dir && cc && (
+        {cue.dir && cc && !subs && (
           <p key={`d${cue.dir.src}`} className="rp-dir">
             {cue.dir.text}
           </p>
         )}
-        {cue.prev && cc && <Line key={`l${cue.prev.i}`} line={cue.prev} t={t} past />}
-        {cue.cur && <Line key={`l${cue.cur.i}`} line={cue.cur} t={t} hideText={!cc} speaking={speaking} />}
+        {cue.prev && cc && <Line key={`l${cue.prev.i}`} line={cue.prev} t={t} past tr={trOf(subs, cue.prev)} lang={subs?.lang} />}
+        {cue.cur && <Line key={`l${cue.cur.i}`} line={cue.cur} t={t} hideText={!cc} speaking={speaking} tr={trOf(subs, cue.cur)} lang={subs?.lang} />}
       </div>
     </div>
   );
 }
 
-function Line({ line, t, past, hideText, speaking }: { line: TimedDialogue; t: number; past?: boolean; hideText?: boolean; speaking?: boolean }) {
+function Line({ line, t, past, hideText, speaking, tr, lang }: { line: TimedDialogue; t: number; past?: boolean; hideText?: boolean; speaking?: boolean; tr?: SubLine; lang?: string }) {
   const words = wordsAt(line, t);
   const live = !past && speaking && words.some((w) => w.state === 'now');
   const tone = SPEAKER_TONE[line.speaker] ?? 'var(--night-ink)';
+  // in another language: the card being spoken (the line before it: its last card), no word-by-word light
+  const card = tr ? (past ? lastCard(tr, lang ?? '') : cardAt(timeCards(tr, line), t)?.card.text) : undefined;
   return (
-    <div className={'rp-line' + (past ? ' past' : ' cur') + (isMachine(line.speaker) ? ' machine' : '') + (live ? ' live' : '')} style={{ '--tone': tone } as CSSProperties}>
+    <div lang={card != null ? lang : undefined} className={'rp-line' + (past ? ' past' : ' cur') + (isMachine(line.speaker) ? ' machine' : '') + (live ? ' live' : '')} style={{ '--tone': tone } as CSSProperties}>
       <div className="rp-who">
         <span className="dot" />
         {speakerName(line.speaker)}
-        {!past && line.tags.length > 0 && <i>{line.tags.join(', ')}</i>}
+        {!past && card == null && line.tags.length > 0 && <i>{line.tags.join(', ')}</i>}
       </div>
-      {!hideText && (
+      {!hideText && card != null && (
+        <p className="rp-text">
+          <Rows text={card} />
+        </p>
+      )}
+      {!hideText && card == null && (
         <p className="rp-text">
           {words.map((w, k) => (
             <span key={k}>
@@ -96,10 +126,25 @@ function ClockFace({ minutes }: { minutes: number }) {
 }
 
 /** subtitles over a scene that has a rendered film (the film shows the room; this shows the words) */
-export function Subtitles({ timing, t, lift }: { timing: SceneTiming; t: number; lift: boolean }) {
+export function Subtitles({ timing, t, lift, subs }: { timing: SceneTiming; t: number; lift: boolean; subs?: SubFile | null }) {
   const cue = cueAt(timing, t);
   if (!cue.cur) return null;
   const line = cue.cur;
+  // another language: the line's card up now (public/show/subtitles/<lang>/<clip>.json), whole, as film subtitles are
+  const tr = trOf(subs, line);
+  const at = tr ? cardAt(timeCards(tr, line), t) : null;
+  if (at) {
+    return (
+      <div className={'subs' + (lift ? ' lift' : '')}>
+        <div key={`${line.i}:${at.k}`} lang={subs!.lang} className={'subs-line' + (isMachine(line.speaker) ? ' machine' : '')} style={{ '--tone': SPEAKER_TONE[line.speaker] ?? 'var(--night-ink)' } as CSSProperties}>
+          <div className="subs-who">{speakerName(line.speaker)}</div>
+          <p>
+            <Rows text={at.card.text} />
+          </p>
+        </div>
+      </div>
+    );
+  }
   const words = wordsAt(line, t);
   return (
     <div className={'subs' + (lift ? ' lift' : '')}>

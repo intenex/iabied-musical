@@ -28,3 +28,14 @@ export const NAV = {
   mapLabel: 'The argument, mapped',
   mapLine: 'How the songs’ claims build on each other.',
 };
+
+/** The language switch (LangSwitch.tsx): in the header, the phone menu, the Show's controls and a song's stage. One
+ * choice for the whole site: the interface, the show's subtitles and the songs' read-along. */
+export const LANG_UI = {
+  /** the switch's name for screen readers, and its heading in the phone menu */
+  label: 'Language',
+  /** on a song's stage, where it also sets the read-along's language */
+  lyrics: 'Lyrics language',
+  /** a language a song's film can't draw yet (its lyric-free cut isn't out) */
+  notYet: 'Not yet for this song',
+};

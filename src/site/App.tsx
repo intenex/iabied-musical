@@ -13,6 +13,7 @@ import { SongPage } from './song/SongPage.tsx';
 import { SongsPage } from './songs/SongsPage.tsx';
 import { applyScrollPlan, focusMain, go, useRoute, type Route } from './state.ts';
 import { NAV } from './copy/nav.ts';
+import { useLang } from './LangSwitch.tsx';
 
 /** each route's tab title and share text (the Show names its current song itself) */
 function metaFor(r: Route): { title: string; description?: string } {
@@ -32,10 +33,12 @@ function metaFor(r: Route): { title: string; description?: string } {
 
 export function App() {
   const route = useRoute();
+  // the site's language: a switch re-renders every page in it (src/site/copy/i18n.ts)
+  const lang = useLang();
   const [seed, setSeed] = useState<{ text: string; nonce: number } | null>(null);
   useEffect(() => {
     if (route.view !== 'show') setPageMeta(metaFor(route));
-  }, [route]);
+  }, [route, lang]);
   // the pages share the document's scroll: a new page opens at its top, Back returns to where you were; a new page
   // also takes focus at its content, so a screen reader starts reading there and Tab doesn't begin in the header
   useLayoutEffect(() => { if (applyScrollPlan() === 'top') focusMain(); }, [route]);

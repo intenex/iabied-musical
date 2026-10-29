@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { songById, type Exit, type Song } from '../../content/catalog.ts';
+import { SITE } from '../copy/site.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { preview } from '../home/media.ts';
 import { hookLine } from '../kit/hook.ts';
@@ -60,7 +61,7 @@ function DoubtCard({ exit, self, onAsk }: { exit: Exit; self: string; onAsk: (te
         </span>
         <span className="db-ans">
           <span className="db-ans-k">{T.answeredBy(answer.n, answer.title)}</span>
-          <span className="db-ans-hook">“{hookLine(answer.hook)}”</span>
+          <span className="db-ans-hook">{SITE.quote(hookLine(answer.hook))}</span>
         </span>
       </a>
     );
