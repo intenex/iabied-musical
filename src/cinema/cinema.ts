@@ -150,6 +150,12 @@ export class Cinema {
   private rtScene!: THREE.WebGLRenderTarget;
   private rtAccum!: THREE.WebGLRenderTarget;
   private bloomMips: THREE.WebGLRenderTarget[] = [];
+  /**
+   * The bloom level the composite reads: 0 below a 2160 short side; 1 at 2160 and up, where resize() adds one
+   * coarser level. The composite then reads the 1080p film's pyramid (960x540 .. 15x8), so the glow reaches as far
+   * across a 4K frame as across the film's. Parked for the final 4K pass (branch bloom-4k; grown EDIT.md section 6).
+   */
+  private bloomBase = 0;
   private accumQuad: FullScreenQuad;
   private downQuad: FullScreenQuad;
   private upQuad: FullScreenQuad;
@@ -339,9 +345,10 @@ export class Cinema {
       generateMipmaps: false,
     });
     this.bloomMips = [];
+    this.bloomBase = Math.min(pxW, pxH) >= 2160 ? 1 : 0;
     let w = pxW;
     let h = pxH;
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 7 + this.bloomBase; i++) {
       w = Math.max(2, w >> 1);
       h = Math.max(2, h >> 1);
       this.bloomMips.push(mk(w, h, false));
@@ -491,7 +498,7 @@ export class Cinema {
     });
     const up = this.upQuad.material as THREE.ShaderMaterial;
     r.autoClear = false;
-    for (let i = this.bloomMips.length - 1; i > 0; i--) {
+    for (let i = this.bloomMips.length - 1; i > this.bloomBase; i--) {
       const from = this.bloomMips[i];
       up.uniforms.tSrc.value = from.texture;
       up.uniforms.uTexel.value.set(1 / from.width, 1 / from.height);
@@ -503,7 +510,7 @@ export class Cinema {
     this.hudTex.needsUpdate = true;
     const u = (this.finalQuad.material as THREE.ShaderMaterial).uniforms;
     u.tAccum.value = this.rtAccum.texture;
-    u.tBloom.value = this.bloomMips[0].texture;
+    u.tBloom.value = this.bloomMips[this.bloomBase].texture;
     u.uRes.value.set(this.pxW, this.pxH);
     u.uTime.value = t;
     u.uSeed.value = Math.floor(t * 12);
