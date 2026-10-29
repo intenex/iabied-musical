@@ -22,7 +22,7 @@ const VIEWS = {
 } as const;
 const noMedia = process.argv.includes('--no-media');
 const views = arg('--views', 'desktop,tablet,phone-375').split(',') as (keyof typeof VIEWS)[];
-const pages = arg('--pages', ['/', '/show', '/songs', '/argument', '/map', '/now', '/explore/', ...SONGS.map((s) => `/song/${s.id}`)].join(',')).split(',');
+const pages = arg('--pages', ['/', '/show', '/songs', '/argument', '/map', '/now', '/credits', '/explore/', ...SONGS.map((s) => `/song/${s.id}`)].join(',')).split(',');
 const slug = (p: string) => p.replace(/^\/|\/$/g, '').replace(/\//g, '_') || 'home';
 
 /**
