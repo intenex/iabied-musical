@@ -15,6 +15,8 @@ export const SITE = {
   watch: 'Watch',
   /** a story hour as the language says it ('11:52 PM', or a bare hour, '3 AM', on the night strip) */
   clock: (clock: string) => clock,
+  /** what goes between two sentences run together (none in Japanese or Chinese) */
+  space: ' ',
 };
 
 export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now';

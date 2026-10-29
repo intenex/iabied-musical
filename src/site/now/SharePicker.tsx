@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { songById } from '../../content/catalog.ts';
 import { ACTIONS, SHARE_PICKS } from '../copy/now.ts';
+import { SITE } from '../copy/site.ts';
 import { preview, trailer } from '../home/media.ts';
 import { songLength } from '../home/programme.ts';
 import { onPageScroll } from '../kit/page.ts';
@@ -86,7 +87,7 @@ function Pick({ value, checked, onPick, poster, says, title, length }: {
         <img src={poster} alt="" loading="lazy" decoding="async" />
       </span>
       <span className="nw-pick-text">
-        <span className="nw-pick-says">“{says}”</span>
+        <span className="nw-pick-says">{SITE.quote(says)}</span>
         <span className="nw-pick-song">{title} <span className="nw-pick-len">{length}</span></span>
       </span>
     </label>

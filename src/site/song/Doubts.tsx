@@ -48,7 +48,7 @@ function DoubtCard({ exit, self, onAsk }: { exit: Exit; self: string; onAsk: (te
   const quote = (
     <>
       <span className="db-but">{T.but}</span>
-      <span className="db-doubt">“{exit.label}”</span>
+      <span className="db-doubt">{SITE.quote(exit.label)}</span>
     </>
   );
   const answer = exit.to.startsWith('@') || exit.to === self ? null : songById(exit.to);
