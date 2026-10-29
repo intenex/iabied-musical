@@ -259,3 +259,23 @@ The user's notes on r3, and the fix for each:
 1. Review the r4 landscape (contact sheet plus listen.py), then build portrait (`--aspect portrait`).
 2. After the Easy Call fix lands, delete its trailer plates and rebuild.
 3. Package to `out/trailer/site/r4` (HLS, fallbacks, posters, og), set `TRAILER_REV='r4'` and `TRAILER_LENGTH='2:34'`, deploy the films site and the site.
+
+### RESUME HERE (2026-10-29 ~09:30 JST)
+
+**Running:**
+- **The all-film release:** `tools/mvqa/releaseall.sh 406a5ade 3`, log `out/release/mv/406a5ade/release.log`. It renders 38 masters, then packages HLS, deploys the films site, repoints the catalog and deploys the site.
+- **The hero r4 rebuild:** 26 shots with the 4K ice, Grown's eye and its smiley mask. It's queued and starts once the log shows "ok all 38 renders checked", so the GPU is free for its heaviest frames; log `out/trailer/hero-r4b.log`, `PLATE_FRAME_TIMEOUT=1800`.
+- **The trailer4 rebuild, both aspects:** on the :5263 no-reload server (current code), log `out/trailer/trailer4-build.log`. It carries the fixed Easy Call shots and Grown from `grown-3d`.
+
+**Found:** the trailer tools' song map pointed Grown at the old `grown-not-crafted` video, while the release plays `grown-3d`. All three edits are fixed, and stale plates from the old video were purged.
+
+**Quality over speed (the user):** never drop shots or resolution to save time. Frames that come back blank are re-grabbed (plates.ts).
+
+**Then:**
+1. Check the trailer4 masters: contact sheet, blackdetect on new plates, listen.py.
+2. `bash tools/trailer/package_trailer.sh trailer4 r4`.
+3. Once the hero finishes, copy `out/trailer/site/r4` to `out/films-site/trailer/r4` (it has the trailer, hero, previews and loops). Count files under 20k, then run the films deploy.
+4. In media.ts set `TRAILER_REV='r4'`, `HERO_REV='r4'`, `TRAILER_LENGTH='2:30'`; change index.html's og:image to r4. Then deploy the site.
+5. Clean cuts for all films from 406a5ade (clean.sh, REV r2 for easy/grown/shut/alarm, r1 for the rest; Ladder's r1 stays), deploy iabied-clean, update `CLEAN_LIVE`.
+6. Merge site-hardening when it reports, then deploy.
+7. Storage cleanup: out/trailer/shots, old plates and the scan videos.
