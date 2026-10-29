@@ -4,7 +4,7 @@
  * .env.development.local to test against a local copy (e.g. tools/trailer/serve.py 8790 -> http://127.0.0.1:8790/<rev>).
  * Made by tools/trailer (see tools/trailer/README.md).
  */
-export const TRAILER_REV = 'r3';
+export const TRAILER_REV = 'r4';
 /** the trailer's running time, shown on the play button (change it with the rev) */
 export const TRAILER_LENGTH = '2:30';
 /** the hero loop's own rev (its HLS, poster and MP4 fallbacks), so a new hero can ship ahead of the next trailer */
