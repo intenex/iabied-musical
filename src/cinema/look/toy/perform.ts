@@ -986,8 +986,9 @@ const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06, edgeEase: 0.04 };
  * HAND_LAG (anim-r1; `&toyoff=handlag`): a two-handed phrase (a count past five, both hands out, both to the lap) never moves
  * its hands as a mirrored pair in time: the second hand plays the phrase `delay` s behind the first, up after it, and down
  * after it too (critic r17: "both hands rise symmetrically in front of the chest", 01's "Fine. Till nine." at 83.46-84.13;
- * "Yeah, bug", 19 at 60.98 and 61.40). The count's hand of the rest follows the hand of five (gestures.ts COUNT2 already
- * places them apart); otherwise the hand away from the one they talk to follows (perform.ts trailHand)
+ * June's "nine." at 80.66, Felix's in 19 at 37.40). The count's hand of the rest follows the hand of five (gestures.ts COUNT2
+ * already places them apart); otherwise the phrase's second hand, the one a one-handed phrase would leave at rest, follows
+ * (perform.ts trailHand). ("Yeah, bug", 19 at 60.98, is one hand and the other's palm-up rest: REST_YIELD)
  */
 const HAND_LAG = { delay: 0.08 };
 /**
@@ -1360,7 +1361,8 @@ const walkBobAt = (w: number, down = WALK_BOB.down) => -down * (0.5 + 0.5 * Math
  * is `down` (WALK_BOB.down's 3.6 cm without it). Measured before (01's walk-in, 1.2-2.6): the head rode 4 cm under its standing
  * height all walk and only dipped 3.6 cm after each contact, the stance knee bent 40-50 deg through the passing pose, a
  * crouched glide (critic r17: "her head travels on a flat line", "no down and up"); now it dips after contact and vaults up
- * over the stance leg, 4.8 cm from low to high, the stance knee ~30 deg as it passes
+ * over the stance leg, 4.4-4.6 cm from low to high, the stance knee ~35 deg as it passes (a walk round a chair, whose short
+ * steps already stood taller, rises to the standing bend and no further)
  */
 const WALK_RISE = { rise: 0.024, at: 0.55, down: 0.026, soft: 0.012 };
 /** a smooth min of a and b, rounded over k */
@@ -4236,7 +4238,7 @@ export class Performer {
     return w;
   }
   /** HAND_LAG: which hand of a two-handed phrase trails: a count's hand of the rest (the left holds the five, gestures.ts
-   *  count2), else the hand away from the one they talk to */
+   *  count2), else the second hand (handsForPhrase's S: the one a one-handed phrase leaves at rest) */
   private trailHand(plan: ActorPlan, ph: Phrase): 'L' | 'R' {
     if (ph.strokes.some((x) => x.kind === 'count2')) return 'R';
     const tm = clamp((ph.t0 + ph.t1) / 2, 0, this.scene.timing.duration);
