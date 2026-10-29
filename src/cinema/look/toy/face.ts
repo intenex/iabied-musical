@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FACE, type CharId } from './rig.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
-import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
+import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, lipsOn, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
 import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL } from './sculpt-face.ts';
 import { eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type VinylOpts } from './materials.ts';
 
@@ -61,6 +61,9 @@ export interface FacePose {
   lag?: [number, number, number];
   /** how much the face is laughing (0..1; perform.ts's laugh): the laugh's own mouth and eyes, LAUGH_FACE */
   laugh?: number;
+  /** the speech shapes' own corner pull [L, R] within `ch` (lipsync.ts lipsyncAt's `pull`): the rest of the corners' pull is
+   *  the expression's, which a rounded mouth takes less of (TALK_SMILE) */
+  speechPull?: [number, number];
 }
 
 export const VISEMES = {
@@ -325,6 +328,85 @@ export const TEETH_SHOW = { k: 1.5 };
  * lift off the teeth (upperLipRaise, lowerLipDepress) goes
  */
 export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.65, narrowMax: 0.85, sym: 0.9, sealLips: 0.85 };
+/**
+ * TALK_SMILE (L8, pixar-lips r1): talking through an expression. A rounded mouth takes `corner` (not ROUND_OVER.corner's 0.8)
+ * of the expression's corner pull (all but the speech shapes' own, FacePose.speechPull: the smile, the phrase's attitude,
+ * lipsync.ts CORNERS, UPPER's mouth), and evens `sym` (not 0.9) of the corners' one-sidedness (pull, depress, dimple); the speech
+ * shapes' own pull and stretch go as before, and mouthSide stays centred (an OO's hole off to one corner, critic r11). Warm and
+ * wry lines lost their smile on every "you", "so", "sure" and "one", flickering to neutral about twice a second.
+ * `&toyoff=talksmile` off
+ */
+export const TALK_SMILE = { on: lipsOn('talksmile'), corner: 0.3, sym: 0.5 };
+/**
+ * ROUND_OVER on the face's summed channels (in place; pure, for tools/toyface/talksmile.mts too): an open jaw evens the
+ * one-sided corners, pucker and funnel narrow at most narrowMax, a sealed pucker's lips together, a rounded mouth centred and
+ * its corners and stretch taken (TALK_SMILE: the expression's less); `speechPull` the speech shapes' own pull [L, R]
+ */
+export function roundOver(c: Channels, speechPull?: [number, number]) {
+  const op = 1 - ROUND_OVER.open * Math.min(1, c.jawOpen * 2.5);
+  c.lipCornerDepressL *= op;
+  c.lipCornerDepressR *= op;
+  c.mouthSide *= op;
+  c.dimpleL *= op;
+  c.dimpleR *= op;
+  {
+    const nar = PUCKER.narrow * c.lipPucker + FUNNEL.narrow * c.lipFunnel;
+    if (nar > ROUND_OVER.narrowMax) {
+      c.lipPucker *= ROUND_OVER.narrowMax / nar;
+      c.lipFunnel *= ROUND_OVER.narrowMax / nar;
+    }
+  }
+  const rnd = Math.min(1, c.lipPucker + ROUND_OVER.funnel * c.lipFunnel);
+  // (a rounded mouth is centred under the nose: the mouth pushed to one side and one-sided corners, an acting key's, put
+  // an OO's hole at one corner, critic r11 at 12 10.46-10.63 and 01 40.88-40.97; ROUND_OVER.sym)
+  // (a sealed pucker keeps its lips together outside the hole: an S's or E's lips lifted off the teeth before an OO ("sure")
+  // parted the whole mouth round the pucker, a wide opening off to one side, critic r11 at 01 40.88-40.97; ROUND_OVER.sealLips)
+  {
+    const sl = ROUND_OVER.sealLips * sealOf(c.lipPucker);
+    if (sl > 0) for (const n of ['upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR'] as const) c[n] *= 1 - sl;
+  }
+  if (rnd > 0) {
+    const sym = ROUND_OVER.sym * rnd;
+    // (TALK_SMILE: the corners' own one-sidedness, the expression's (the speech shapes' pull is even), evened less)
+    const symC = TALK_SMILE.on ? TALK_SMILE.sym * rnd : sym;
+    c.mouthSide *= 1 - sym;
+    for (const n of ['lipCornerPull', 'lipCornerDepress', 'lipStretch', 'dimple', 'upperLipRaise', 'lowerLipDepress'] as const) {
+      const L = c[`${n}L`], R = c[`${n}R`], m = (L + R) / 2, k = n === 'lipCornerPull' || n === 'lipCornerDepress' || n === 'dimple' ? symC : sym;
+      c[`${n}L`] = L + (m - L) * k;
+      c[`${n}R`] = R + (m - R) * k;
+    }
+  }
+  // (rounded and open together, the drawn-in corners left the lower lip a V: its sides come down and the upper lip's
+  // up, so the opening is an O; ROUND_OVER.lowLip, upLip)
+  // (not under a sealed pucker, face-rig.ts sealOf: there the lips meet at the sides and part in a round hole, and the
+  // upper lip raised and the corners pulled down opened a slit from the hole to each corner)
+  const ro = Math.min(rnd, c.jawOpen * 2.5) * (1 - sealOf(c.lipPucker));
+  if (ro > 0) {
+    c.lowerLipDepressL += ROUND_OVER.lowLip * ro;
+    c.lowerLipDepressR += ROUND_OVER.lowLip * ro;
+    // (the drawn-in corners down a little: the lower lip's sides follow them into a U, the upper lip's ends round over)
+    c.lipCornerDepressL += ROUND_OVER.corners * ro;
+    c.lipCornerDepressR += ROUND_OVER.corners * ro;
+    c.upperLipRaiseL += ROUND_OVER.upLip * ro;
+    c.upperLipRaiseR += ROUND_OVER.upLip * ro;
+  }
+  if (rnd > 0) {
+    const k = 1 - ROUND_OVER.corner * rnd;
+    if (TALK_SMILE.on) {
+      // (TALK_SMILE: the speech shapes' own pull as before, the rest (the expression's) cut by TALK_SMILE.corner)
+      const kE = 1 - TALK_SMILE.corner * rnd;
+      const sp = speechPull ?? [0, 0];
+      const sL = Math.min(c.lipCornerPullL, Math.max(0, sp[0])), sR = Math.min(c.lipCornerPullR, Math.max(0, sp[1]));
+      c.lipCornerPullL = sL * k + (c.lipCornerPullL - sL) * kE;
+      c.lipCornerPullR = sR * k + (c.lipCornerPullR - sR) * kE;
+    } else {
+      c.lipCornerPullL *= k;
+      c.lipCornerPullR *= k;
+    }
+    c.lipStretchL *= 1 - ROUND_OVER.stretch * rnd;
+    c.lipStretchR *= 1 - ROUND_OVER.stretch * rnd;
+  }
+}
 /**
  * the teeth and the tongue in the mouth's shadow (their colour and gloss × f): barely open (the jaw × (1 − mouthClose), plus
  * `lips` × the lips lifted off the teeth) the mouth's inside is dark, so f is `min` until `open`[0] and 1 from `open`[1]
@@ -762,58 +844,7 @@ export class ToyFace {
         c.lipStretchR = m - h;
       }
     }
-    const op = 1 - ROUND_OVER.open * Math.min(1, c.jawOpen * 2.5);
-    c.lipCornerDepressL *= op;
-    c.lipCornerDepressR *= op;
-    c.mouthSide *= op;
-    c.dimpleL *= op;
-    c.dimpleR *= op;
-    {
-      const nar = PUCKER.narrow * c.lipPucker + FUNNEL.narrow * c.lipFunnel;
-      if (nar > ROUND_OVER.narrowMax) {
-        c.lipPucker *= ROUND_OVER.narrowMax / nar;
-        c.lipFunnel *= ROUND_OVER.narrowMax / nar;
-      }
-    }
-    const rnd = Math.min(1, c.lipPucker + ROUND_OVER.funnel * c.lipFunnel);
-    // (a rounded mouth is centred under the nose: the mouth pushed to one side and one-sided corners, an acting key's, put
-    // an OO's hole at one corner, critic r11 at 12 10.46-10.63 and 01 40.88-40.97; ROUND_OVER.sym)
-    // (a sealed pucker keeps its lips together outside the hole: an S's or E's lips lifted off the teeth before an OO ("sure")
-    // parted the whole mouth round the pucker, a wide opening off to one side, critic r11 at 01 40.88-40.97; ROUND_OVER.sealLips)
-    {
-      const sl = ROUND_OVER.sealLips * sealOf(c.lipPucker);
-      if (sl > 0) for (const n of ['upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR'] as const) c[n] *= 1 - sl;
-    }
-    if (rnd > 0) {
-      const sym = ROUND_OVER.sym * rnd;
-      c.mouthSide *= 1 - sym;
-      for (const n of ['lipCornerPull', 'lipCornerDepress', 'lipStretch', 'dimple', 'upperLipRaise', 'lowerLipDepress'] as const) {
-        const L = c[`${n}L`], R = c[`${n}R`], m = (L + R) / 2;
-        c[`${n}L`] = L + (m - L) * sym;
-        c[`${n}R`] = R + (m - R) * sym;
-      }
-    }
-    // (rounded and open together, the drawn-in corners left the lower lip a V: its sides come down and the upper lip's
-    // up, so the opening is an O; ROUND_OVER.lowLip, upLip)
-    // (not under a sealed pucker, face-rig.ts sealOf: there the lips meet at the sides and part in a round hole, and the
-    // upper lip raised and the corners pulled down opened a slit from the hole to each corner)
-    const ro = Math.min(rnd, c.jawOpen * 2.5) * (1 - sealOf(c.lipPucker));
-    if (ro > 0) {
-      c.lowerLipDepressL += ROUND_OVER.lowLip * ro;
-      c.lowerLipDepressR += ROUND_OVER.lowLip * ro;
-      // (the drawn-in corners down a little: the lower lip's sides follow them into a U, the upper lip's ends round over)
-      c.lipCornerDepressL += ROUND_OVER.corners * ro;
-      c.lipCornerDepressR += ROUND_OVER.corners * ro;
-      c.upperLipRaiseL += ROUND_OVER.upLip * ro;
-      c.upperLipRaiseR += ROUND_OVER.upLip * ro;
-    }
-    if (rnd > 0) {
-      const k = 1 - ROUND_OVER.corner * rnd;
-      c.lipCornerPullL *= k;
-      c.lipCornerPullR *= k;
-      c.lipStretchL *= 1 - ROUND_OVER.stretch * rnd;
-      c.lipStretchR *= 1 - ROUND_OVER.stretch * rnd;
-    }
+    roundOver(c, Fp.speechPull);
     clampCh(c);
     // (look-dev: &toychzero=channel,... zeroes those channels, to find which one makes a shape)
     if (CH_ZERO) for (const n of CH_ZERO) if (n in c) c[n as keyof Channels] = 0;

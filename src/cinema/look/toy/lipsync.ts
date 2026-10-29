@@ -1778,7 +1778,7 @@ function firstFrom<T extends { t0: number }>(keys: T[], t: number, span: number)
  * the speech channels at t (jawOpen and the lips' and tongue's), and the jaw alone (0..1), for the mouth's other users
  * (a pressed mouth between words). Zero in silence.
  */
-export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false): { ch: ChannelPose; jaw: number; on: number } {
+export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false): { ch: ChannelPose; jaw: number; on: number; pull: [number, number] } {
   const tr = trackOf(scene, id);
   // the jaw: the highest syllable over t, each rising from its onset to its vowel, held, falling to its end (settling
   // longer where a pause follows)
@@ -1921,6 +1921,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
       ch.mouthSide = (ch.mouthSide ?? 0) + SPEECH_SIDE.shift * sd * (ch.jawOpen ?? jaw);
     }
   }
+  // (the speech shapes' own corner pull, before the attitude's: face.ts TALK_SMILE takes less of the rest on a rounded mouth)
+  const pull: [number, number] = [ch.lipCornerPullL ?? 0, ch.lipCornerPullR ?? 0];
   // (CORNERS: the phrase's corner attitude and the stressed words' accents, summed, each channel at least as the shapes ask)
   {
     const add: ChannelPose = {};
@@ -1949,5 +1951,5 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
       else if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
     }
   }
-  return { ch, jaw, on };
+  return { ch, jaw, on, pull };
 }
