@@ -30,7 +30,7 @@ export { GLASS, TABLE_Y };
 export const NSP = NPARCEL + 1;
 export const ND = NDROP;
 /** the floating water's meniscus: how concave its surface gets in free fall (1/units), and how fast (real s) */
-const FLOAT_CURVE = 0.35;
+const FLOAT_CURVE = 0.6;
 const FLOAT_CURVE_TAU = 0.18;
 /** the soft glow around the lamp that glossy surfaces reflect (the lamp's shade and the ceiling it lights) */
 const SHEEN = 0.22;
