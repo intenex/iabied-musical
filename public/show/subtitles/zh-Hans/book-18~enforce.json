@@ -1,0 +1,22 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-18~enforce",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "And if somebody builds one anyway?",
+      "text": "那要是有人偏要造呢？" },
+    { "i": 1, "who": "JUNE", "en": "First, a very serious letter. From several nuclear powers.",
+      "cards": [
+      { "text": "首先，寄一封非常严肃的信" },
+      { "from": "From", "text": "落款是几个核大国" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Oh.",
+      "text": "……哦" },
+    { "i": 3, "who": "JUNE", "en": "And if they keep going, the book says sabotage, or strikes on the data center. It's the page critics quote. It should be hard to say.",
+      "cards": [
+      { "text": "要是他们还不停手" },
+      { "from": "the book", "text": "那本书说：破坏，\n或者对数据中心动武" },
+      { "from": "It's the page", "text": "批评者最爱引的就是这一页" },
+      { "from": "It should", "text": "这话，就该很难说出口" }
+    ] }
+  ]
+}

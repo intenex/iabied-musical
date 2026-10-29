@@ -1,0 +1,57 @@
+{
+  "lang": "ja",
+  "clip": "book-02",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "I asked my chatbot who invented the sandwich. Abraham Lincoln. It cited a source.",
+      "cards": [
+      { "text": "チャットボットに\nサンドイッチの発明者を聞いた" },
+      { "from": "Abraham", "text": "リンカーンだってさ" },
+      { "from": "It cited", "text": "ご丁寧に出典つき" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Every year, the list of things it can't do gets shorter. Write that list in pencil.",
+      "cards": [
+      { "text": "できないことのリストは\n毎年短くなってる" },
+      { "from": "Write", "text": "鉛筆で書いといて" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Pencil. Noted. But it's decades away.",
+      "cards": [
+      { "text": "鉛筆ね。了解" },
+      { "from": "But", "text": "でも何十年も先だろ" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "In 2015, the skeptics said centuries. Now the people building it say a few years.",
+      "cards": [
+      { "text": "2015年、懐疑派は\n「何百年も先」と言ってた" },
+      { "from": "Now", "text": "今は造ってる本人たちが\n「あと数年」" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "They're selling something.",
+      "text": "何か売りたいんだろ" },
+    { "i": 5, "who": "JUNE", "en": "Maybe. Split the difference. You'd still start worrying tonight.",
+      "cards": [
+      { "text": "かもね" },
+      { "from": "Split", "text": "間を取っても\n今夜から心配になるよ" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "And smarter than us? We're the smartest thing there is.",
+      "cards": [
+      { "text": "で、俺たちより賢い？" },
+      { "from": "We're", "text": "一番賢いのは俺たちだろ" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "A hundred thousand years ago, would you have bet on us? No claws. No venom. Just a brain.",
+      "cards": [
+      { "text": "10万年前に\n人間に賭けてた？" },
+      { "from": "No claws", "text": "爪もない。毒もない" },
+      { "from": "Just", "text": "あるのは脳だけ" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "And the brain won.",
+      "text": "で、脳が勝った" },
+    { "i": 9, "who": "JUNE", "en": "That's all intelligence is. See what's coming. Find the move that gets you where you want to go. Predict. Steer.",
+      "cards": [
+      { "text": "知能ってそれだけのこと" },
+      { "from": "See", "text": "先を読んで\n行きたい場所への一手を見つける" },
+      { "from": "Predict", "text": "予測。かじ取り" }
+    ] },
+    { "i": 10, "who": "FELIX", "en": "And nobody does it better than us.",
+      "text": "それなら俺たちが一番だ" },
+    { "i": 11, "who": "JUNE", "en": "So far.",
+      "text": "今のところはね" }
+  ]
+}

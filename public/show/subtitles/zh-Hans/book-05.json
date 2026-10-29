@@ -1,0 +1,63 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-05",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Fine. It wants things. So we train it to want the right things. We already do. Mine says please, and it won't help anybody build a bomb.",
+      "cards": [
+      { "text": "行，它会想要东西" },
+      { "from": "So we", "text": "那我们就训练它想要对的东西。\n我们已经在这么做了" },
+      { "from": "Mine", "text": "我那个AI说话客客气气，\n也绝不帮人造炸弹" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "While it's being graded. Evolution tried that with you.",
+      "cards": [
+      { "text": "那是在打分的时候" },
+      { "from": "Evolution", "text": "这招，进化在你身上试过" }
+    ] },
+    { "i": 2, "who": "JUNE", "en": "Evolution trained you for one thing: survive and have kids. To keep you eating, it gave you a sweet tooth. For fruit.",
+      "cards": [
+      { "text": "进化训练你，只为一件事" },
+      { "from": "survive", "text": "活下来，生孩子" },
+      { "from": "To keep", "text": "为了让你多吃东西，\n它让你爱吃甜的" },
+      { "from": "For fruit", "text": "本来是为了水果" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "How's that going?",
+      "text": "效果如何？" },
+    { "i": 4, "who": "FELIX", "en": "This is a reward for a hard day.",
+      "text": "这是我辛苦一天的奖励" },
+    { "i": 5, "who": "JUNE", "en": "Is it helping you have more kids?",
+      "text": "它帮你多生孩子了吗？" },
+    { "i": 6, "who": "FELIX", "en": "It's helping me cope with the one I've got.",
+      "text": "它帮我对付家里那一个" },
+    { "i": 7, "who": "JUNE", "en": "Training only grades what it can see. What you actually end up wanting comes out sideways.",
+      "cards": [
+      { "text": "训练只能给看得见的东西打分" },
+      { "from": "What you", "text": "你最后真正想要的，\n会长歪" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "Evolution was blind. We watch every step.",
+      "cards": [
+      { "text": "进化是盲目的" },
+      { "from": "We watch", "text": "我们每一步都盯着" }
+    ] },
+    { "i": 9, "who": "JUNE", "en": "We watch what it does. Not what it wants.",
+      "cards": [
+      { "text": "我们盯的是它做什么" },
+      { "from": "Not", "text": "不是它想要什么" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "Say Galvanic trains an AI to make its users happy. Call it Mink.",
+      "cards": [
+      { "text": "假设Galvanic训练个AI，\n专门让用户开心" },
+      { "from": "Call", "text": "就叫它Mink" }
+    ] },
+    { "i": 11, "who": "FELIX", "en": "Galvanic doesn't have a Mink.",
+      "text": "Galvanic可没有Mink" },
+    { "i": 12, "who": "JUNE", "en": "It's a thought experiment, Senior Infrastructure Engineer. Relax.",
+      "cards": [
+      { "text": "这只是个思想实验，\n高级基础设施工程师大人" },
+      { "from": "Relax", "text": "别紧张" }
+    ] },
+    { "i": 13, "who": "FELIX", "en": "So what does Mink end up wanting?",
+      "text": "那Mink最后会想要什么？" },
+    { "i": 14, "who": "JUNE", "en": "Its own ice cream.",
+      "text": "它自己的冰淇淋" }
+  ]
+}

@@ -60,8 +60,6 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   const hour = songClock(song.id);
   const nextDawn = next ? dawnAt(songClock(next.id)) : 1;
   useScrollDawn(page, dawnAt(hour), nextDawn);
-  // the tab's title and share text: the song's idea in one line (its programme note), as its static head says
-  useEffect(() => { setPageMeta(songShare(song, note?.idea, SONGS.length)); }, [song.id]);
   // (at once when the reader is coming back to a place on the page, which may be below it)
   const [settled, setSettled] = useState(restoringPlace);
   useEffect(() => (settled ? undefined : whenSettled(() => setSettled(true))), []);
@@ -73,6 +71,9 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   const { fs, toggle: toggleFs } = useStageFullscreen(frame);
   const { idle, wake } = useIdle(fs && playing);
   const [lang, setLang] = useLyricLang();
+  // the tab's title and share text: the song's idea in one line (its programme note), as its static head says (and
+  // again in the site's language when that changes)
+  useEffect(() => { setPageMeta(songShare(song, note?.idea, SONGS.length)); }, [song.id, lang]);
   const clean = useMemo(() => cleanFilm(song), [song.id]);
 
   // the words
@@ -213,7 +214,6 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
         lang={lang}
         setLang={setLang}
         clean={clean}
-        langTitle={tr?.title ?? null}
         ticks={ticks}
         prev={prev}
         next={next}

@@ -1,0 +1,26 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-06~learn-values",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "It reads everything we've ever written. It'll learn our values.",
+      "cards": [
+      { "text": "我们写过的东西它全读过" },
+      { "from": "It'll", "text": "它会学到我们的价值观" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "It'll learn them perfectly. It'll know exactly what we want.",
+      "cards": [
+      { "text": "它会学得透透的" },
+      { "from": "It'll know", "text": "我们想要什么，它一清二楚" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Then—",
+      "text": "那——" },
+    { "i": 3, "who": "JUNE", "en": "You know exactly what the ants under your sink want.",
+      "text": "水槽底下的蚂蚁想要什么，\n你也一清二楚" },
+    { "i": 4, "who": "FELIX", "en": "Sugar.",
+      "text": "……糖" },
+    { "i": 5, "who": "JUNE", "en": "And?",
+      "text": "然后呢？" },
+    { "i": 6, "who": "FELIX", "en": "...I bought traps.",
+      "text": "……我买了蚂蚁药" }
+  ]
+}

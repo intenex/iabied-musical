@@ -7,6 +7,7 @@ import { lazyPage, PageBoundary, PageLoading } from './kit/lazy.tsx';
 import { setPageMeta } from './kit/page.ts';
 import { applyScrollPlan, focusMain, go, isAppPath, routeAt, useRoute, type Route } from './state.ts';
 import { NAV } from './copy/nav.ts';
+import { useLang } from './LangSwitch.tsx';
 
 // The homepage is the front door and ships with the app; every other page loads when it's opened. Each page's own
 // head (made at build, scripts/share-pages.ts) preloads that page's code, and a link the pointer rests on (or that
@@ -50,10 +51,12 @@ function Arrive({ route }: { route: Route }) {
 
 export function App() {
   const route = useRoute();
+  // the site's language: a switch re-renders every page in it (src/site/copy/i18n.ts)
+  const lang = useLang();
   const [seed, setSeed] = useState<{ text: string; nonce: number } | null>(null);
   useEffect(() => {
     if (route.view !== 'show') setPageMeta(metaFor(route));
-  }, [route]);
+  }, [route, lang]);
   // a link the pointer rests on, or that takes focus, starts loading its page
   useEffect(() => {
     const intent = (e: Event) => {

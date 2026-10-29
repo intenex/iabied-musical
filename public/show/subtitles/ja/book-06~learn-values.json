@@ -1,0 +1,26 @@
+{
+  "lang": "ja",
+  "clip": "book-06~learn-values",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "It reads everything we've ever written. It'll learn our values.",
+      "cards": [
+      { "text": "人間が書いたものを全部読むんだ" },
+      { "from": "It'll learn", "text": "価値観も学ぶさ" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "It'll learn them perfectly. It'll know exactly what we want.",
+      "cards": [
+      { "text": "完璧に学ぶよ" },
+      { "from": "It'll know", "text": "人間の望みを正確に知る" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Then—",
+      "text": "なら――" },
+    { "i": 3, "who": "JUNE", "en": "You know exactly what the ants under your sink want.",
+      "text": "流しの下のアリの望みも\n正確にわかるでしょ" },
+    { "i": 4, "who": "FELIX", "en": "Sugar.",
+      "text": "砂糖" },
+    { "i": 5, "who": "JUNE", "en": "And?",
+      "text": "それで？" },
+    { "i": 6, "who": "FELIX", "en": "...I bought traps.",
+      "text": "……毒エサを買った" }
+  ]
+}

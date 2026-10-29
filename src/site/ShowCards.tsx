@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { SONGS } from '../content/catalog.ts';
 import type { SideQuestion } from '../show/types.ts';
 import { CARDS } from './copy/show.ts';
+import { SITE } from './copy/site.ts';
 import { INTERMISSION_CLOCK, SCENES } from './kit/night.ts';
 import { AFTER_CARD_S, fmt, type ItemInfo } from './ShowData.tsx';
 
@@ -41,13 +42,13 @@ export function TitleCard({ variant, info, next, progress }: { variant: CardVari
         <div className="tcard-k">{CARDS.overtureKicker}</div>
         <h1 className="tcard-show">
           <span className="ln">
-            <Typeset text="If anyone builds it," />
+            <Typeset text={CARDS.overtureTitle[0]} />
           </span>
           <span className="ln">
-            <Typeset text="everyone dies" delay={0.75} />
+            <Typeset text={CARDS.overtureTitle[1]} delay={0.75} />
           </span>
         </h1>
-        <div className="tcard-sub">Overture</div>
+        <div className="tcard-sub">{CARDS.overture}</div>
         <div className="tcard-credit">{CARDS.credit}</div>
         <Fuse progress={progress} />
       </div>
@@ -56,11 +57,11 @@ export function TitleCard({ variant, info, next, progress }: { variant: CardVari
   if (variant === 'curtain') {
     return (
       <div className="tcard">
-        <div className="tcard-k">Finale</div>
+        <div className="tcard-k">{CARDS.finale}</div>
         <h2 className="tcard-t">
-          <Typeset text="Curtain Call" />
+          <Typeset text={CARDS.curtain} />
         </h2>
-        <div className="tcard-note">Thank you for watching.</div>
+        <div className="tcard-note">{CARDS.thanks}</div>
         <Fuse progress={progress} />
       </div>
     );
@@ -71,10 +72,10 @@ export function TitleCard({ variant, info, next, progress }: { variant: CardVari
       <h2 className="tcard-t">
         <Typeset text={info.title} />
       </h2>
-      {info.clock && <div className="tcard-clock">{info.clock}</div>}
+      {info.clock && <div className="tcard-clock">{SITE.clock(info.clock)}</div>}
       {next && next.title && (
         <div className="tcard-next">
-          <span>Next</span> {next.kicker.split(' · ')[0]} · {next.title}
+          <span>{CARDS.next}</span> {next.kicker.split(' · ')[0]} · {next.title}
         </div>
       )}
       <Fuse progress={progress} />
@@ -97,7 +98,7 @@ export function IntermissionCard({
 }) {
   return (
     <div className="tcard intermission">
-      <div className="tcard-k">{CARDS.intermissionKicker(INTERMISSION_CLOCK)}</div>
+      <div className="tcard-k">{CARDS.intermissionKicker(SITE.clock(INTERMISSION_CLOCK))}</div>
       <h2 className="tcard-t big">
         <Typeset text={CARDS.intermission} step={0.045} />
       </h2>
@@ -144,14 +145,14 @@ export function AfterCard({ sides, nextLabel, onAsk, onNext }: { sides: SideQues
   return (
     <div className="after" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)} onFocus={() => setHold(true)}>
       <div className="after-card" onClick={(e) => e.stopPropagation()}>
-        <div className="after-k">Before the song</div>
+        <div className="after-k">{CARDS.afterKicker}</div>
         <h3>
-          Want to <em>ask</em> something?
+          {CARDS.afterTitle[0]}<em>{CARDS.afterTitle[1]}</em>{CARDS.afterTitle[2]}
         </h3>
         <div className="after-sides">
           {sides.map((s) => (
             <button key={s.id} className="side-chip big" onClick={() => onAsk(s.id)}>
-              <span className="q">Ask</span> {s.label}
+              <span className="q">{CARDS.ask}</span> {s.label}
             </button>
           ))}
         </div>
@@ -168,7 +169,7 @@ export function AfterCard({ sides, nextLabel, onAsk, onNext }: { sides: SideQues
 export function SideChips({ sides, onAsk, lift }: { sides: SideQuestion[]; onAsk: (id: string) => void; lift: boolean }) {
   return (
     <div className={'side-chips' + (lift ? ' lift' : '')} onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
-      <span className="side-k">Ask</span>
+      <span className="side-k">{CARDS.ask}</span>
       {sides.map((s) => (
         <button key={s.id} className="side-chip" onClick={() => onAsk(s.id)}>
           {s.label}
@@ -189,7 +190,7 @@ export function ResumeCard({ info, t, onResume, onRestart }: { info: ItemInfo; t
         <div className="ov-where">
           <span className="mono-k">{info.kicker}</span>
           <span className="ov-title">{info.title}</span>
-          {t > 1 && <span className="mono-k">at {fmt(t)}</span>}
+          {t > 1 && <span className="mono-k">{CARDS.resumeAt(fmt(t))}</span>}
         </div>
         <div className="ov-row">
           <button className="k-btn k-btn-primary" onClick={onResume} autoFocus>
@@ -231,7 +232,7 @@ export function EndCard({ onAgain, onNow, onFinale }: { onAgain: () => void; onN
   return (
     <div className="ov end" onClick={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
       <div className="ov-card">
-        <div className="ov-k">{CARDS.endKicker(SCENES['book-20'].clock)}</div>
+        <div className="ov-k">{CARDS.endKicker(SITE.clock(SCENES['book-20'].clock))}</div>
         <h3>
           {CARDS.endTitle[0]}<em>{CARDS.endTitle[1]}</em>
         </h3>

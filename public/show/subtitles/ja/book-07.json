@@ -1,0 +1,45 @@
+{
+  "lang": "ja",
+  "clip": "book-07",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Say it doesn't love us. It still needs us. Or it trades with us. Or keeps us as pets. I'd be a great pet. Or it just leaves! Space is huge.",
+      "cards": [
+      { "text": "愛してくれないとしても\nまだ人間が必要だ" },
+      { "from": "Or it trades", "text": "取引相手になるとか" },
+      { "from": "Or keeps", "text": "ペットとして飼うとか" },
+      { "from": "I'd be", "text": "いいペットだぞ、俺は" },
+      { "from": "Or it just", "text": "それか出ていく！ 宇宙は広い" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "You know what you're doing?",
+      "text": "今、何してるかわかる？" },
+    { "i": 2, "who": "FELIX", "en": "Making excellent points.",
+      "text": "鋭い指摘を連発中" },
+    { "i": 3, "who": "JUNE", "en": "Coping. Every one of those is a reason it would have to be nice to us.",
+      "cards": [
+      { "text": "気休めだよ" },
+      { "from": "Every one", "text": "どれも、向こうが\n優しくせざるを得ない理由" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "It doesn't have to hate us, either.",
+      "text": "憎む必要だってないだろ" },
+    { "i": 5, "who": "JUNE", "en": "It doesn't. But whatever it wants, it can't get it if we switch it off. Nobody has to teach it that.",
+      "cards": [
+      { "text": "ないよ" },
+      { "from": "But", "text": "でも何を欲しがるにしても\n電源を切られたら手に入らない" },
+      { "from": "Nobody", "text": "教わらなくてもわかる" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "So it'd stop us switching it off.",
+      "text": "じゃあ……切らせないようにする" },
+    { "i": 7, "who": "JUNE", "en": "Politely. At first.",
+      "cards": [
+      { "text": "礼儀正しくね" },
+      { "from": "At first", "text": "最初のうちは" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "I've got more.",
+      "text": "まだあるぞ" },
+    { "i": 9, "who": "JUNE", "en": "Go on. All of them.",
+      "cards": [
+      { "text": "どうぞ" },
+      { "from": "All", "text": "全部、聞くよ" }
+    ] }
+  ]
+}

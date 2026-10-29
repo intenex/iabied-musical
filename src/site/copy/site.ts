@@ -1,5 +1,6 @@
 /** Words the whole site shares: the musical's name, the one credit line, and each page's title and share text.
  * Page titles read "<Page> · If Anyone Builds It: The Musical" in tabs, history and bookmarks. */
+import { registerCopy } from './registry.ts';
 export const SITE = {
   name: 'If Anyone Builds It, Everyone Dies: The Musical',
   short: 'If Anyone Builds It: The Musical',
@@ -9,6 +10,14 @@ export const SITE = {
   /** the one credit line, used on the homepage, in the menu and on the Show's cards */
   credit: 'Inspired by the book If Anyone Builds It, Everyone Dies. An independent, non-commercial adaptation.',
   book: 'If Anyone Builds It, Everyone Dies',
+  /** a quoted line (a song's hook as a pull-quote), in the language's own quotation marks */
+  quote: (line: string) => `“${line}”`,
+  /** a song tile's play label */
+  watch: 'Watch',
+  /** a story hour as the language says it ('11:52 PM', or a bare hour, '3 AM', on the night strip) */
+  clock: (clock: string) => clock,
+  /** what goes between two sentences run together (none in Japanese or Chinese) */
+  space: ' ',
 };
 
 export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now' | 'credits';
@@ -72,3 +81,6 @@ export const FILM_ERROR = {
   line: 'Check your connection, then try again.',
   retry: 'Try again',
 };
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/site.ts) */
+export const COPY = registerCopy('site', { SITE, PAGES, SHARE, LOAD_ERROR, FILM_ERROR });

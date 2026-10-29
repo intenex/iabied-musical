@@ -1,0 +1,42 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-17",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Even if I say no. Even if Galvanic stops tomorrow. Somebody else won't. Another country. If we stop, they win.",
+      "cards": [
+      { "text": "就算我拒绝了" },
+      { "from": "Even if Galvanic", "text": "就算Galvanic明天就停" },
+      { "from": "Somebody", "text": "别人也不会停。\n别的国家也不会" },
+      { "from": "If we", "text": "我们一停，他们就赢了" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Win what?",
+      "text": "赢什么？" },
+    { "i": 2, "who": "FELIX", "en": "A superintelligence. On our side.",
+      "cards": [
+      { "text": "超级智能啊" },
+      { "from": "On", "text": "站在我们这边的" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "Nobody has a superintelligence, Felix. It has itself. Whoever builds it first doesn't own it. They just went first.",
+      "cards": [
+      { "text": "谁也拥有不了超级智能，\n费利克斯" },
+      { "from": "It has", "text": "它只属于它自己" },
+      { "from": "Whoever", "text": "谁先造出来，也不归谁" },
+      { "from": "They just", "text": "只是先走了一步" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "So the race...",
+      "text": "那这场竞赛……" },
+    { "i": 5, "who": "JUNE", "en": "...Has one winner. And it isn't a country.",
+      "cards": [
+      { "text": "……只有一个赢家" },
+      { "from": "And", "text": "而且不是哪个国家" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "Silver?",
+      "text": "那银牌呢？" },
+    { "i": 7, "who": "JUNE", "en": "Everybody ties for last.",
+      "text": "所有人并列倒数第一" },
+    { "i": 8, "who": "FELIX", "en": "And every year it pays more.",
+      "text": "而且一年比一年给得多" },
+    { "i": 9, "who": "JUNE", "en": "Every step up.",
+      "text": "爬得越高，给得越多" }
+  ]
+}

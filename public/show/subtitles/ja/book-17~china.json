@@ -1,0 +1,21 @@
+{
+  "lang": "ja",
+  "clip": "book-17~china",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "And China? If we stop, they don't.",
+      "text": "で、中国は？\n止めるのはこっちだけだぞ" },
+    { "i": 1, "who": "JUNE", "en": "That's why it can't be one country stopping. Two rivals once built seventy thousand nuclear warheads. Then they signed treaties and scrapped most of them, checking each other's work.",
+      "cards": [
+      { "text": "だから一国だけが\n止まるんじゃだめ" },
+      { "from": "Two", "text": "かつて敵対する2つの大国が\n核弾頭を7万発も造った" },
+      { "from": "Then", "text": "その後、条約を結んで\n互いに検証して大半を廃棄" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "That took decades.",
+      "text": "何十年もかかった" },
+    { "i": 3, "who": "JUNE", "en": "It's the hardest part. It's been done.",
+      "cards": [
+      { "text": "そこが一番難しい" },
+      { "from": "It's been", "text": "でも、やり遂げた" }
+    ] }
+  ]
+}

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { browserLang, LANGS, pickedLang, saveLang } from '../../i18n/langs.ts';
+import { currentLang, LANGS } from '../../i18n/langs.ts';
+import { TRAILER } from '../copy/home.ts';
+import { chooseLang } from '../copy/i18n.ts';
 import { useInertOutside } from '../kit/modal.ts';
 import { TRAILER_LANGS, trailerIn } from './media.ts';
 
 /** Full-screen trailer with sound, opened by an explicit click. HLS (hls.js, or Safari's own player),
  * the 9:16 cut on tall screens, and a curtain call with the next step when it ends. The words (captions and cards)
- * come in the visitor's language: the one they picked for the read-along lyrics, else their browser's; a switch in
- * the player changes it (and remembers it for the lyrics too), carrying on from the same moment. */
+ * come in the site's language (src/i18n/langs.ts currentLang); a switch in the player changes it for the whole site,
+ * carrying on from the same moment. */
 export function TrailerDialog({ onClose }: { onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -20,7 +22,7 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
   const [failed, setFailed] = useState(false);
   const [aspect] = useState<'landscape' | 'portrait'>(() => (innerHeight > innerWidth * 1.1 ? 'portrait' : 'landscape'));
   const [lang, setLang] = useState(() => {
-    const l = pickedLang() ?? browserLang();
+    const l = currentLang();
     return TRAILER_LANGS.includes(l) ? l : 'en';
   });
   const src = trailerIn(lang);
@@ -72,7 +74,7 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
     if (id === lang) return;
     const v = video.current;
     resumeAt.current = v && !v.ended ? v.currentTime : 0;
-    saveLang(id);
+    void chooseLang(id);
     setEnded(false);
     setFailed(false);
     setLang(id);
@@ -88,26 +90,26 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
   const replay = () => { const v = video.current; if (!v) return; setEnded(false); v.currentTime = 0; void v.play(); };
 
   return (
-    <div ref={box} className={`hm-player ${aspect}`} role="dialog" aria-modal="true" aria-label="Trailer">
+    <div ref={box} className={`hm-player ${aspect}`} role="dialog" aria-modal="true" aria-label={TRAILER.label}>
       <video ref={video} className="hm-player-video" controls playsInline autoPlay poster={src.still[aspect]}
         onEnded={() => setEnded(true)} onPlay={() => setEnded(false)} />
-      {TRAILER_LANGS.length > 0 && <div className="hm-player-langs" role="radiogroup" aria-label="Subtitles">
+      {TRAILER_LANGS.length > 0 && <div className="hm-player-langs" role="radiogroup" aria-label={TRAILER.subtitles}>
         {LANGS.filter((l) => l.id === 'en' || TRAILER_LANGS.includes(l.id)).map((l) => (
           <button key={l.id} lang={l.id} role="radio" aria-checked={lang === l.id} className={lang === l.id ? 'on' : ''} onClick={() => pick(l.id)}>
             {l.label}
           </button>
         ))}
       </div>}
-      <button ref={close} className="hm-player-close" onClick={onClose} aria-label="Close the trailer">
+      <button ref={close} className="hm-player-close" onClick={onClose} aria-label={TRAILER.close}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="1.6" /></svg>
       </button>
-      {failed && <p className="hm-player-error">The trailer couldn't load. Check your connection, then close and try again.</p>}
+      {failed && <p className="hm-player-error">{TRAILER.failed}</p>}
       {ended && (
         <div className="hm-player-end">
-          <p className="hm-player-end-line">That was two and a half minutes.<br /><em>The whole night is waiting.</em></p>
+          <p className="hm-player-end-line">{TRAILER.endLine[0]}<br /><em>{TRAILER.endLine[1]}</em></p>
           <div className="hm-player-end-actions">
-            <a className="k-btn k-btn-primary" href="/show" onClick={onClose}>Watch the musical</a>
-            <button className="k-btn k-btn-ghost" onClick={replay}>Play it again</button>
+            <a className="k-btn k-btn-primary" href="/show" onClick={onClose}>{TRAILER.watch}</a>
+            <button className="k-btn k-btn-ghost" onClick={replay}>{TRAILER.again}</button>
           </div>
         </div>
       )}

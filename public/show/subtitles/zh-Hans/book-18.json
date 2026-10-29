@@ -1,0 +1,54 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-18",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Then what? You can't stop technology. You'd need every country on Earth to agree.",
+      "cards": [
+      { "text": "那怎么办？技术是挡不住的" },
+      { "from": "You'd", "text": "那得地球上每个国家都同意" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Not stop technology. Stop the climb. And yes. Every country.",
+      "cards": [
+      { "text": "不是挡住技术" },
+      { "from": "Stop the", "text": "是别再往上爬" },
+      { "from": "And yes", "text": "没错，每个国家" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "That's impossible.",
+      "text": "不可能" },
+    { "i": 3, "who": "JUNE", "en": "We've done it before. The treaty that stopped nuclear weapons spreading. The one that fixed the ozone layer. Not perfect. Good enough.",
+      "cards": [
+      { "text": "我们以前做到过" },
+      { "from": "The treaty", "text": "防止核武器扩散的条约" },
+      { "from": "The one", "text": "修补臭氧层的那个" },
+      { "from": "Not perfect", "text": "不完美，但够用" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "You can hide a lab.",
+      "text": "实验室可以藏起来" },
+    { "i": 5, "who": "JUNE", "en": "You can't hide a data center the size of a stadium. It needs hundreds of thousands of special chips, from a handful of factories. So you count the chips. Everybody watches everybody's.",
+      "cards": [
+      { "text": "体育场那么大的数据中心，\n可藏不住" },
+      { "from": "It needs", "text": "它需要几十万块专用芯片，\n都出自寥寥几家工厂" },
+      { "from": "So you", "text": "所以，就清点芯片" },
+      { "from": "Everybody", "text": "大家互相盯着" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "The recipes get cheaper every year. Soon it's a basement.",
+      "cards": [
+      { "text": "配方一年比一年便宜" },
+      { "from": "Soon", "text": "很快，地下室就能搞" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "So you stop publishing new recipes, and you watch the chips while it's still a stadium. It's the most heavy-handed part of the book. I like it better than the alternative.",
+      "cards": [
+      { "text": "所以就别再公开新配方" },
+      { "from": "and you watch", "text": "趁它还有体育场那么大，\n盯紧芯片" },
+      { "from": "It's the", "text": "这是那本书里最强硬的部分" },
+      { "from": "I like", "text": "比起另一种下场，\n我还是更喜欢它" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "And what am I supposed to do? I'm one guy with a fleece vest.",
+      "cards": [
+      { "text": "那我该怎么办？" },
+      { "from": "I'm one", "text": "我就一个普通人，\n穿着件抓绒背心" }
+    ] },
+    { "i": 9, "who": "JUNE", "en": "So is everybody in a stadium.",
+      "text": "体育场里，人人都是" }
+  ]
+}

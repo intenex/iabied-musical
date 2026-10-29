@@ -1,0 +1,50 @@
+{
+  "lang": "ja",
+  "clip": "book-12",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "It made the plague.",
+      "text": "疫病を作ったんだ……" },
+    { "i": 1, "who": "JUNE", "en": "It needs some of our hands until its robots work. Not all of them.",
+      "cards": [
+      { "text": "ロボットが動くまでは\n人間の手が少し要る" },
+      { "from": "Not all", "text": "全員のじゃない" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Say it wins. Minds want lots of things, and most of them get full. At some point it has enough. It stops. Leaves us the planet.",
+      "cards": [
+      { "text": "勝ったとしよう" },
+      { "from": "Minds", "text": "欲しいものは色々でも\nたいてい満腹になる" },
+      { "from": "At some", "text": "どこかで満足して止まる\n地球は残してくれる" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "It only takes one want that never fills. Would Galvanic stop at a trillion dollars?",
+      "cards": [
+      { "text": "満たされない欲が\nひとつあれば十分" },
+      { "from": "Would", "text": "ガルバニックは\n1兆ドルで満足する？" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "...No.",
+      "text": "……しない" },
+    { "i": 5, "who": "JUNE", "en": "Energy. Matter. Stars. There's always more.",
+      "cards": [
+      { "text": "エネルギー" },
+      { "from": "Matter", "text": "物質" },
+      { "from": "Stars", "text": "星" },
+      { "from": "There's", "text": "いくらでもある" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "It'd have to get smarter first. And it can't just upgrade itself. It's grown. It can't read its own numbers either.",
+      "cards": [
+      { "text": "まず、もっと賢くならなきゃ" },
+      { "from": "And it", "text": "でも自分で自分を改良できない" },
+      { "from": "It's grown", "text": "育てたものだ" },
+      { "from": "It can't read", "text": "自分の数字も読めない" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "Not yet. Give it a few years of thinking. For Sable, that's an afternoon.",
+      "cards": [
+      { "text": "今はまだ" },
+      { "from": "Give", "text": "何年分か考えさせれば" },
+      { "from": "For Sable", "text": "セーブルなら\n午後だけで済む" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "How does it end?",
+      "text": "どう終わるんだ？" },
+    { "i": 9, "who": "JUNE", "en": "That's the easy call.",
+      "text": "それなら答えは簡単" }
+  ]
+}

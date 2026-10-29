@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ACTS, songById, type Act } from '../content/catalog.ts';
+import type { SubFile } from '../i18n/subs.ts';
 import { RUNNING_ORDER } from '../show/running-order.ts';
 import { idFromFile, parseScript } from '../show/script.ts';
 import type { SceneScript, SceneTiming, ShowItem, TimedDialogue, TimedEvent } from '../show/types.ts';
 import cast from '../../show/cast.json';
+import { PLAYER, SCENE_WORDS } from './copy/show.ts';
+import { SCENES } from './kit/night.ts';
+import { useLang } from './LangSwitch.tsx';
 
 /**
  * Data for the whole-show player (/show): the running order, the scene
@@ -125,6 +129,46 @@ export function useTiming(clip: string | null): SceneTiming | null | undefined {
 
 export const audioFor = (timing: SceneTiming, clip: string) => (typeof timing.audio === 'string' && timing.audio ? timing.audio : `/show/audio/${clip}.m4a`);
 
+// ---------------------------------------------------------------- subtitles in other languages
+/** a clip's id from its timing (book-01, or book-01~why-quit for a side question) */
+export const clipOf = (t: SceneTiming) => clipId(t.id, t.side);
+const subsCache = new Map<string, Promise<SubFile | null>>();
+/** public/show/subtitles/<lang>/<clip>.json (format: its README.md), or null (English, or not translated yet) */
+export function loadSubs(lang: string, clip: string): Promise<SubFile | null> {
+  if (lang === 'en') return Promise.resolve(null);
+  const key = `${lang}/${clip}`;
+  let p = subsCache.get(key);
+  if (!p) {
+    p = fetch(`/show/subtitles/${encodeURIComponent(lang)}/${encodeURIComponent(clip)}.json`, { headers: { Accept: 'application/json' } })
+      .then(async (r) => {
+        if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null;
+        const j = (await r.json()) as SubFile;
+        return j && Array.isArray(j.lines) ? j : null;
+      })
+      .catch(() => null);
+    subsCache.set(key, p);
+  }
+  return p;
+}
+/** the subtitles for a voiced clip in the site's language: undefined while loading, null for English or none */
+export function useSubs(timing: SceneTiming | null | undefined): SubFile | null | undefined {
+  const lang = useLang();
+  // music-only clips (the overture, the knock, the curtain call) have no lines to translate
+  const clip = timing?.lines.length ? clipOf(timing) : null;
+  const [f, setF] = useState<{ key: string; file: SubFile | null } | null>(null);
+  const key = `${lang}/${clip}`;
+  useEffect(() => {
+    if (!clip || lang === 'en') return;
+    let alive = true;
+    loadSubs(lang, clip).then((file) => alive && setF({ key, file }));
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  if (!clip || lang === 'en') return null;
+  return f?.key === key ? f.file : undefined;
+}
+
 // ---------------------------------------------------------------- subtitles: which line is up at time t
 /** a line arrives this long before its first word */
 const LEAD = 0.35;
@@ -139,15 +183,19 @@ export interface Cue {
   dir?: TimedEvent;
 }
 
+/** when a line's subtitle comes up: its first spoken word, not a line start that the timing put earlier (15's first
+ * line starts 1.8 s before "Safe"); a line without word times keeps its own start */
+const spoken = (l: TimedDialogue) => (l.words?.length ? Math.max(l.t0, l.words[0].t0) : l.t0);
+
 export function cueAt(timing: SceneTiming, t: number): Cue {
   const L = timing.lines;
   let i = -1;
-  for (let k = 0; k < L.length; k++) if (L[k].t0 - LEAD <= t) i = k;
+  for (let k = 0; k < L.length; k++) if (spoken(L[k]) - LEAD <= t) i = k;
   const out: Cue = {};
   if (i >= 0) {
     const cur = L[i];
     const next = L[i + 1];
-    const end = next && next.t0 - cur.t1 < 4 ? next.t0 - LEAD : cur.t1 + HOLD;
+    const end = next && spoken(next) - cur.t1 < 4 ? spoken(next) - LEAD : cur.t1 + HOLD;
     if (t < end) {
       out.cur = cur;
       const prev = L[i - 1];
@@ -183,7 +231,11 @@ function spread(line: TimedDialogue) {
 // ---------------------------------------------------------------- labels
 type Cast = { characters: Record<string, { name: string }> };
 const CAST = (cast as unknown as Cast).characters;
-export const speakerName = (id: string) => CAST[id]?.name ?? id.charAt(0) + id.slice(1).toLowerCase();
+export const speakerName = (id: string) => SCENE_WORDS.speakers[id] ?? CAST[id]?.name ?? id.charAt(0) + id.slice(1).toLowerCase();
+/** a scene's title in the site's language (the script's, else the night clock's, else the running order's) */
+export const sceneTitle = (id: string, fallback?: string) => SCENE_WORDS.titles[id] ?? SCENES[id]?.title ?? fallback ?? id;
+/** a side question's chip in the site's language */
+export const sideLabel = (scene: string, side: { id: string; label: string }) => SCENE_WORDS.sides[clipId(scene, side.id)] ?? side.label;
 /** each voice gets a quiet accent; the machine speaks in the instrument face */
 export const SPEAKER_TONE: Record<string, string> = { JUNE: '#8fb4ff', FELIX: '#ffb35c', ADA: '#f3e3a1', SABLE: '#ff6a5f' };
 export const isMachine = (id: string) => id === 'SABLE';
@@ -192,9 +244,10 @@ export const sceneNumber = (id: string) => Number(id.replace(/^book-/, '')) || 0
 export const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export type Group = Act | 'intermission';
-export const GROUP_LABEL: Record<Group, string> = { ...ACTS, intermission: 'Intermission' };
+/** an act's name in the programme (read at render time, so it follows the site's language) */
+export const groupLabel = (g: Group) => (g === 'intermission' ? PLAYER.intermission : ACTS[g]);
 export const groupOf = (it: ShowItem): Group => (it.kind === 'scene' ? it.act : it.kind === 'song' ? (songById(it.id)?.act ?? 'act1') : 'intermission');
-export const ACT_SHORT: Record<Group, string> = { overture: 'Overture', act1: 'Act I', act2: 'Act II', act3: 'Act III', finale: 'Finale', intermission: 'Intermission' };
+const actShort = (g: Group) => PLAYER.actShort[g] ?? g;
 
 export interface ItemInfo {
   /** small mono line: 'Scene 1 · Act I', 'No. 03' */
@@ -209,17 +262,17 @@ export function itemInfo(it: ShowItem | undefined, scripts: Map<string, SceneScr
   if (!it) return { kicker: '', title: '' };
   if (it.kind === 'song') {
     const s = songById(it.id);
-    return { kicker: `No. ${pad2(s?.n ?? 0)} · ${ACT_SHORT[groupOf(it)]}`, title: s?.title ?? it.id };
+    return { kicker: PLAYER.songKicker(pad2(s?.n ?? 0), actShort(groupOf(it))), title: s?.title ?? it.id };
   }
-  if (it.kind === 'break') return { kicker: 'End of Act I', title: it.title };
+  if (it.kind === 'break') return { kicker: PLAYER.breakKicker, title: PLAYER.intermission };
   const sc = scripts.get(it.id);
   const n = sceneNumber(it.id);
-  const title = sc?.meta.title || it.title;
+  const title = SCENE_WORDS.titles[it.id] ?? (sc?.meta.title || it.title);
   if (side) {
-    const label = sc?.sides.find((s) => s.id === side)?.label ?? side;
-    return { kicker: `A side question · ${title}`, title: label, clock: sc?.meta.clock, set: sc?.meta.set };
+    const s = sc?.sides.find((x) => x.id === side);
+    return { kicker: PLAYER.sideKicker(title), title: s ? sideLabel(it.id, s) : side, clock: sc?.meta.clock, set: sc?.meta.set };
   }
-  const kicker = n === 0 ? 'The Interactive Musical' : n === 20 ? 'Finale' : `Scene ${n} · ${ACT_SHORT[groupOf(it)]}`;
+  const kicker = n === 0 ? PLAYER.overtureKicker : n === 20 ? PLAYER.finaleKicker : PLAYER.sceneKicker(n, actShort(groupOf(it)));
   return { kicker, title, clock: sc?.meta.clock, set: sc?.meta.set };
 }
 

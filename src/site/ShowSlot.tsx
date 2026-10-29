@@ -3,10 +3,10 @@ import { songById, type Film } from '../content/catalog.ts';
 import type { SceneScript, SceneTiming, ShowItem } from '../show/types.ts';
 import { sceneFilm } from '../show/scene-films.ts';
 import { cleanFilm } from '../i18n/films.ts';
-import { savedLang } from '../i18n/langs.ts';
+import { useLang } from './LangSwitch.tsx';
 import { FilmPlayer, filmTime, seekFilm, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
-import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
+import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
 import { RadioView, Subtitles } from './ShowRadio.tsx';
 
 /**
@@ -56,11 +56,12 @@ export function ShowSlot(p: SlotProps) {
   const info = itemInfo(item, p.scripts, p.cursor.side);
   const nextInfo = p.cursor.side ? undefined : itemInfo(ORDER[p.cursor.idx + 1], p.scripts);
   const cls = 'show-slot' + (p.active ? ' on' : ' off');
+  const lang = useLang();
 
   if (item.kind === 'song') {
     const song = songById(item.id);
-    // a song's read-along in the viewer's lyric language (chosen in the Theater; drawn live over its clean cut)
-    const lyrics = song?.film ? { song: song.id, lang: savedLang(), clean: cleanFilm(song) } : undefined;
+    // a song's read-along in the site's language (drawn live over its clean cut)
+    const lyrics = song?.film ? { song: song.id, lang, clean: cleanFilm(song) } : undefined;
     return <div className={cls}>{song?.film ? <FilmSlot {...p} k={key} film={song.film} lyrics={lyrics} /> : <CardSlot {...p} k={key} variant="song" info={info} next={nextInfo} />}</div>;
   }
   if (item.kind === 'break') return <div className={cls}><IntermissionSlot {...p} k={key} next={nextInfo} /></div>;
@@ -199,6 +200,8 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
   const st = useRef<SlotState>({ t: 0, duration: 0, playing: false, sections: [], ready: false, kind: 'film', blocked: false });
   const kick = useKick(p.active && p.intent, h, st);
   const [t, setT] = useState(0);
+  // the scene's subtitles in the site's language (English reads along from the timing itself)
+  const subs = useSubs(p.timing);
   useProxyHandle(p.k, p.setHandle, h);
   usePauseWhenInactive(p.active, h);
   const cb = useRef(p);
@@ -234,7 +237,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
   return (
     <div ref={wrap} className="slot-film">
       <FilmPlayer ref={film} film={p.film} lyrics={p.lyrics} autoPlay={false} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
-      {p.timing && p.cc && <Subtitles timing={p.timing} t={t} lift={p.lift} />}
+      {p.timing && p.cc && <Subtitles timing={p.timing} t={t} lift={p.lift} subs={subs} />}
     </div>
   );
 }
@@ -259,6 +262,7 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
   });
   const kick = useKick(p.active && p.intent, h, st);
   const [view, setView] = useState({ t: 0, playing: false });
+  const subs = useSubs(p.timing);
   useProxyHandle(p.k, p.setHandle, h);
   usePauseWhenInactive(p.active, h);
   const cb = useRef(p);
@@ -292,7 +296,7 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
     <div className="slot-radio">
       <audio ref={audio} src={audioFor(p.timing, p.clip)} preload="auto" playsInline />
       {p.timing.lines.length ? (
-        <RadioView timing={p.timing} info={p.info} t={view.t} cc={p.cc} speaking={view.playing} />
+        <RadioView timing={p.timing} info={p.info} t={view.t} cc={p.cc} speaking={view.playing} subs={subs} />
       ) : (
         // music only (the overture's medley, the curtain call's reprise): its title card, timed by the music
         <TitleCard variant={p.variant} info={p.info} next={p.next} progress={view.t / (st.current.duration || 1)} />

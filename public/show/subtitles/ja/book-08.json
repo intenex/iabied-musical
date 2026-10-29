@@ -1,0 +1,44 @@
+{
+  "lang": "ja",
+  "clip": "book-08",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "It's still a program in a box. No hands. It does something scary, we pull the plug.",
+      "cards": [
+      { "text": "結局は箱の中のプログラム\n手もない" },
+      { "from": "It does", "text": "ヤバくなったら\nプラグを抜く" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "And it knows that. So it does nothing scary until it's somewhere you can't unplug.",
+      "cards": [
+      { "text": "向こうもそれを知ってる" },
+      { "from": "So it", "text": "だから、プラグを抜けない所に\n行くまではいい子にしてる" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Then tell me exactly how it gets out. Step by step.",
+      "cards": [
+      { "text": "なら、どう逃げ出すか\n正確に言ってみろ" },
+      { "from": "Step", "text": "順を追ってな" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "I can't.",
+      "text": "言えない" },
+    { "i": 4, "who": "FELIX", "en": "Then you're making it up!",
+      "text": "じゃあ作り話だ！" },
+    { "i": 5, "who": "JUNE", "en": "If I could tell you exactly how a smarter mind would beat us, I'd be the smarter mind.",
+      "cards": [
+      { "text": "もっと賢い知性の勝ち方を\n正確に言えるなら" },
+      { "from": "I'd be", "text": "私がその知性だよ" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "That's convenient.",
+      "text": "都合のいい理屈だな" },
+    { "i": 7, "who": "JUNE", "en": "Five hundred years ago, a ship reached a beach in Mexico. Anyone counting would say, \"We've got more men.\" They'd be right. And they'd lose. To something they didn't have a word for yet.",
+      "cards": [
+      { "text": "500年前\nメキシコの浜に一隻の船が着いた" },
+      { "from": "Anyone", "text": "数えれば\n「兵はこっちが多い」" },
+      { "from": "They'd be", "text": "その通りだった" },
+      { "from": "And they'd", "text": "でも負けた" },
+      { "from": "To something", "text": "まだ名前もない何かに" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "And the ship is...",
+      "text": "で、その船が……" },
+    { "i": 9, "who": "JUNE", "en": "The AI.",
+      "text": "AIだよ" }
+  ]
+}

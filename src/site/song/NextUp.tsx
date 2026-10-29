@@ -1,4 +1,5 @@
 import { nextInShow, type Song } from '../../content/catalog.ts';
+import { SITE } from '../copy/site.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { songClock } from '../kit/night.ts';
 import { ButtonLink, PlayIcon } from '../kit/parts.tsx';
@@ -25,7 +26,7 @@ export function NextUp({ song }: { song: Song }) {
     <section className="sp-next" aria-labelledby="sp-next-title">
       <header className="sp-next-head">
         <h2 id="sp-next-title">{T.title}</h2>
-        <p className="sp-next-at">{T.at(songClock(next.id))}</p>
+        <p className="sp-next-at">{T.at(SITE.clock(songClock(next.id)))}</p>
       </header>
       <ol className="sp-next-tile" start={next.n}>
         <SongTile song={next} feature watchLabel={T.watchLabel} />

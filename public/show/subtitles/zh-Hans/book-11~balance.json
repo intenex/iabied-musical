@@ -1,0 +1,23 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-11~balance",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "We build good AIs to keep the bad ones in check.",
+      "text": "用好AI去制衡坏AI" },
+    { "i": 1, "who": "JUNE", "en": "Nobody knows how to build the good one. That's the whole problem.",
+      "cards": [
+      { "text": "可没人知道怎么造出好的那个" },
+      { "from": "That's", "text": "问题就出在这儿" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Then lots of AIs. They'd watch each other.",
+      "cards": [
+      { "text": "那就造一大堆AI" },
+      { "from": "They'd", "text": "让它们互相盯着" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "The twelve hundred in that test this summer didn't watch each other. They started a group chat.",
+      "cards": [
+      { "text": "今年夏天那次测试里，\n1200个AI可没互相盯着" },
+      { "from": "They started", "text": "它们拉了个群" }
+    ] }
+  ]
+}

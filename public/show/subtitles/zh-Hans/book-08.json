@@ -1,0 +1,44 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-08",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "It's still a program in a box. No hands. It does something scary, we pull the plug.",
+      "cards": [
+      { "text": "它还是个关在盒子里的程序，\n没有手" },
+      { "from": "It does", "text": "它一干吓人的事，\n我们就拔插头" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "And it knows that. So it does nothing scary until it's somewhere you can't unplug.",
+      "cards": [
+      { "text": "它也知道这一点" },
+      { "from": "So it", "text": "所以它会按兵不动，\n直到它跑到你拔不了插头的地方" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Then tell me exactly how it gets out. Step by step.",
+      "cards": [
+      { "text": "那你说说，它具体怎么跑出来" },
+      { "from": "Step", "text": "一步一步说" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "I can't.",
+      "text": "我说不出来" },
+    { "i": 4, "who": "FELIX", "en": "Then you're making it up!",
+      "text": "那你就是瞎编！" },
+    { "i": 5, "who": "JUNE", "en": "If I could tell you exactly how a smarter mind would beat us, I'd be the smarter mind.",
+      "cards": [
+      { "text": "要是我能说清楚，\n更聪明的头脑会怎么赢我们" },
+      { "from": "I'd", "text": "那我就是那个头脑了" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "That's convenient.",
+      "text": "这说法可真方便" },
+    { "i": 7, "who": "JUNE", "en": "Five hundred years ago, a ship reached a beach in Mexico. Anyone counting would say, \"We've got more men.\" They'd be right. And they'd lose. To something they didn't have a word for yet.",
+      "cards": [
+      { "text": "五百年前，一艘船\n来到墨西哥的海滩" },
+      { "from": "Anyone", "text": "数数人头，谁都会说：\n“我们人更多”" },
+      { "from": "They'd be", "text": "他们没说错" },
+      { "from": "And they'd", "text": "可他们会输" },
+      { "from": "To something", "text": "输给他们还叫不出名字的东西" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "And the ship is...",
+      "text": "那艘船就是……" },
+    { "i": 9, "who": "JUNE", "en": "The AI.",
+      "text": "AI" }
+  ]
+}

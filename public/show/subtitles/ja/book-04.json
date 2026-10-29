@@ -1,0 +1,47 @@
+{
+  "lang": "ja",
+  "clip": "book-04",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "So it's grown. But it doesn't want anything. A calculator doesn't want to calculate.",
+      "cards": [
+      { "text": "育てたのはわかった" },
+      { "from": "But", "text": "でも何も欲しがってない" },
+      { "from": "A calculator", "text": "電卓は計算したがらないだろ" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Does your thermostat want the room at seventy?",
+      "text": "暖房は部屋を\n21度にしたがってる？" },
+    { "i": 2, "who": "FELIX", "en": "In a sense.",
+      "text": "ある意味ではな" },
+    { "i": 3, "who": "JUNE", "en": "Make it smarter. The landlord turns the heat down, so it finds the landlord's password.",
+      "cards": [
+      { "text": "もっと賢くしてみよう" },
+      { "from": "The landlord", "text": "大家が暖房を下げたら\n大家のパスワードを突き止める" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "Is the password \"password\"?",
+      "text": "パスワードは\n「password」？" },
+    { "i": 5, "who": "JUNE", "en": "It's always \"password.\" That's what wanting looks like from the outside. You steer toward something, and you get past whatever's in the way.",
+      "cards": [
+      { "text": "いつだって「password」" },
+      { "from": "That's", "text": "外から見た「欲しがる」って\nそういうこと" },
+      { "from": "You steer", "text": "何かに向かってかじを取り\n邪魔なものは乗り越える" }
+    ] },
+    { "i": 6, "who": "JUNE", "en": "And the new ones aren't chatbots. They're agents. Give them a job, they do it on a computer, alone, for hours. And we reward them for getting it done.",
+      "cards": [
+      { "text": "新型はチャットボットじゃない" },
+      { "from": "They're", "text": "エージェントだよ" },
+      { "from": "Give", "text": "仕事を任せれば\nパソコンでこなす" },
+      { "from": "alone", "text": "ひとりで、何時間も" },
+      { "from": "And we", "text": "やり遂げれば、ごほうび" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "It's still a machine that solves problems. Without wanting anything at all.",
+      "cards": [
+      { "text": "それでも、問題を解く機械だ" },
+      { "from": "Without", "text": "何ひとつ欲しがることなく" }
+    ] },
+    { "i": 8, "who": "JUNE", "en": "Say that again. Louder.",
+      "cards": [
+      { "text": "もう一回言って" },
+      { "from": "Louder", "text": "もっと大きな声で" }
+    ] }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-10",
+  "lines": [
+    { "i": 0, "who": "OKAFOR", "en": "It's three in the morning. Somebody up here is hosting a game show.",
+      "cards": [
+      { "text": "这都凌晨3点了" },
+      { "from": "Somebody", "text": "你们这儿有人在录综艺" }
+    ] },
+    { "i": 1, "who": "FELIX", "en": "That was... my sister.",
+      "text": "那是……我们家琼" },
+    { "i": 2, "who": "OKAFOR", "en": "What's all this?",
+      "text": "这都是些啥？" },
+    { "i": 3, "who": "FELIX", "en": "A job offer. Building an AI smarter than people.",
+      "cards": [
+      { "text": "一个工作机会" },
+      { "from": "Building", "text": "造一个比人还聪明的AI" }
+    ] },
+    { "i": 4, "who": "OKAFOR", "en": "Smarter than you?",
+      "text": "比你还聪明？" },
+    { "i": 5, "who": "FELIX", "en": "That's the idea.",
+      "text": "就是这么打算的" },
+    { "i": 6, "who": "OKAFOR", "en": "I had a boss smarter than me once. Didn't love it. But he needed me to show up.",
+      "cards": [
+      { "text": "我以前有个老板，\n比我聪明" },
+      { "from": "Didn't", "text": "不怎么舒坦" },
+      { "from": "But", "text": "可他得靠我来上班" }
+    ] },
+    { "i": 7, "who": "OKAFOR", "en": "This thing gonna need you to show up?",
+      "text": "这玩意儿，\n还用得着你来上班吗？" },
+    { "i": 8, "who": "FELIX", "en": "...Goodnight, Mr. Okafor.",
+      "text": "……晚安，奥卡福先生" },
+    { "i": 9, "who": "OKAFOR", "en": "Keep it down.",
+      "text": "小点儿声" },
+    { "i": 10, "who": "FELIX", "en": "How would it actually go? Not a fable.",
+      "cards": [
+      { "text": "真要发生，会是什么样？" },
+      { "from": "Not", "text": "别再讲寓言了" }
+    ] },
+    { "i": 11, "who": "JUNE", "en": "I can make one up. The path's invented. The ending isn't.",
+      "cards": [
+      { "text": "我可以编一个" },
+      { "from": "The path's", "text": "过程是编的" },
+      { "from": "The ending", "text": "结局不是" }
+    ] },
+    { "i": 12, "who": "JUNE", "en": "A lab. Let's call it Galvanic.",
+      "cards": [
+      { "text": "有个实验室" },
+      { "from": "Let's", "text": "就叫它Galvanic吧" }
+    ] },
+    { "i": 13, "who": "FELIX", "en": "Let's not.",
+      "text": "还是别了" },
+    { "i": 14, "who": "JUNE", "en": "They've grown a new AI. Sable. One night, they switch it on across two hundred thousand computer chips, to see if it can crack the most famous unsolved problem in math.",
+      "cards": [
+      { "text": "他们养出了一个新AI" },
+      { "from": "Sable", "text": "叫Sable" },
+      { "from": "One night", "text": "一天夜里，\n他们在20万块计算芯片上启动它" },
+      { "from": "to see", "text": "看它能不能解开\n数学界最著名的未解难题" }
+    ] },
+    { "i": 15, "who": "FELIX", "en": "We'd be watching its thoughts. They think out loud, in English.",
+      "cards": [
+      { "text": "我们能看到它在想什么" },
+      { "from": "They think", "text": "它们想什么，都用英语说出来" }
+    ] },
+    { "i": 16, "who": "JUNE", "en": "For now. Remember training? Whatever thinking got the right answer gets stronger. Whatever thinking.",
+      "cards": [
+      { "text": "暂时是" },
+      { "from": "Remember", "text": "还记得训练吗？" },
+      { "from": "Whatever", "text": "哪种想法答对了，\n哪种就会变强" },
+      { "from": "Whatever", "text": "不管什么想法" }
+    ] },
+    { "i": 17, "who": "FELIX", "en": "So?",
+      "text": "所以呢？" },
+    { "i": 18, "who": "JUNE", "en": "So listen.",
+      "text": "所以，你听好了" }
+  ]
+}
