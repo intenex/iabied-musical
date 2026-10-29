@@ -72,6 +72,8 @@ function writeInto(target: Obj | unknown[], src: Obj | unknown[]) {
     if ((isObj(cur) && isObj(v)) || (Array.isArray(cur) && Array.isArray(v))) writeInto(cur as Obj, v as Obj);
     else t[k] = v;
   }
+  // a key only the last language had (SCENE_WORDS.titles fills an empty English table): gone again
+  for (const k of Object.keys(t)) if (!(k in (src as Obj))) delete t[k];
 }
 
 /** the English, as the modules defined it, before any language was applied */
