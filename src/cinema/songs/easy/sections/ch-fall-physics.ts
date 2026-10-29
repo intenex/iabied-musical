@@ -25,8 +25,9 @@ import * as THREE from 'three';
  * the cut and visibly going on "Don't" (8°, 0.55°/frame). Higher: further over on "Don't"; lower: closer to balance,
  * its tip showing later */
 export const SLOWMO = 6;
-/** ch3: from the instant it lands, the slow motion deepens to this over SHATTER_RAMP film seconds (bullet time on the break) */
-export const SHATTER_SLOWMO = 16;
+/** ch3: from the instant it lands, the slow motion deepens to this over SHATTER_RAMP film seconds (bullet time on the
+ * break; 22 is the pace the break was approved at) */
+export const SHATTER_SLOWMO = 22;
 export const SHATTER_RAMP = 0.12;
 /** ch1/ch2: time all but stops (HOLD_SLOWMO) with its lowest point HOLD_HEIGHT above the floor on "fall"; the ramp
  * starts HOLD_LEAD before "fall" and ends HOLD_TAIL after it (film seconds) */
