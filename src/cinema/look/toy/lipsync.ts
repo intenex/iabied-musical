@@ -1,6 +1,6 @@
 import type { SceneInfo } from '../../../show/stage/look.ts';
 import type { TimedDialogue } from '../../../show/types.ts';
-import { VISEME_CH, type Channel, type ChannelPose, type VisemeCh } from './face-rig.ts';
+import { VISEME_CH, lipsOn, type Channel, type ChannelPose, type VisemeCh } from './face-rig.ts';
 import { wordStress } from './acting.ts';
 import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
 
@@ -448,8 +448,9 @@ interface Track {
   lips: LipKey[];
   /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle) */
   words: { t0: number; t1: number; g: number }[];
-  /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left) */
-  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number] }[];
+  /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left);
+   *  `acc` an accent (CORNER_SIDE: the phrases' keys take the most, the accents add) */
+  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number]; acc?: boolean }[];
 }
 
 /**
@@ -501,6 +502,19 @@ const LAUGH_MOOD = { laugh: /laugh/, sad: /sad|bitter|hurt|cry|tear|broken|hollo
  * phrase's corners, CORNERS, already alternate sides on top of it). Rounded shapes are evened out by face.ts ROUND_OVER.sym
  */
 const SPEECH_SIDE = { side: { JUNE: 1, FELIX: -1, OKAFOR: -1, ADA: 1 } as Record<string, number>, k: 0.15, shift: 0.1, chans: ['upperLipRaise', 'lowerLipDepress', 'lipStretch'] };
+/**
+ * CORNER_SIDE (L3, pixar-lips r1; docs/research/lipsync-pro.md): one corner leads a whole thought. Every phrase leads from the
+ * speaker's habitual side (SPEECH_SIDE), held across phrases and lines; it changes side only at a new turn that starts a new
+ * mood (wry, warm, hurt or angry after another of them: a neutral phrase is no new attitude) at least `hold` s after the last
+ * corners, so they ease out before the other side eases in and the mouth never slides across. Phrases on one side closer
+ * than `hold` s join (the corner holds through a comma or a full stop, a mood's shape crossing to the next where it changes),
+ * and the phrases' keys take the most of each channel instead of adding (mouthSide: the most each way), so two overlapping on
+ * one side don't double. One accent per phrase, on its most stressed word. The phrases alternated sides, about 23 switches a
+ * minute of speech, and the whole mouth slid +-0.07 sideways at each (Felix's five wry phrases at 01 81.2-87.7: R, L, R, L,
+ * R): a mannered swap. (Switching on any new mood after a full stop, as the research has it, still swapped 5 times a minute
+ * inside turns.) `&toyoff=cornerside` off
+ */
+const CORNER_SIDE = { on: lipsOn('cornerside'), hold: 0.6, maxKey: 12 };
 const moodOf = (tag: string) => {
   const m = (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
   return m === 'hurt' && LAUGH_MOOD.laugh.test(tag) && !LAUGH_MOOD.sad.test(tag) ? 'warm' : m;
@@ -1058,6 +1072,8 @@ function gainAt(l: TimedDialogue, at: number) {
 function buildTrack(scene: SceneInfo, id: string): Track {
   const tr: Track = { jaw: [], lips: [], words: [], corners: [] };
   let lineNo = 0;
+  // (CORNER_SIDE: the leading side, the last mood that wasn't neutral, and the last phrase's key, across the speaker's lines)
+  const cs: { side: number; mood: string | null; key: { k: Track['corners'][number]; side: number; mood: string } | null } = { side: SPEECH_SIDE.side[id] ?? 1, mood: null, key: null };
   for (const l of scene.timing.lines) {
     if (l.speaker !== id) continue;
     // (CORNERS: the phrases, each a leading side and a mood, and an accent on each stressed word)
@@ -1071,6 +1087,40 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         for (const x of tt) if (x.t0 <= t) tag = x.tag;
         return tag;
       };
+      if (CORNER_SIDE.on) {
+        // (CORNER_SIDE: the habitual side throughout, turned only by a new turn's new mood; one accent a phrase)
+        let i = 0;
+        while (i < ws.length) {
+          let j = i;
+          while (j + 1 < ws.length && !/[,.;:!?—…]/.test(ws[j].text) && ws[j + 1].t0 - ws[j].t1 < CORNERS.gap && ws[j + 1].t1 - ws[i].t0 < CORNERS.maxLen) j++;
+          const mood = moodOf(tagT(ws[i].t0));
+          const t0 = ws[i].t0 - LEAD.lips, t1 = ws[j].t1 - LEAD.lips;
+          const pk = cs.key;
+          // (a new turn's new mood, its corners clear of the last; a neutral phrase is no new attitude: it keeps the side, and the
+          // next mood is judged against the last one before it)
+          if (i === 0 && mood !== 'neutral' && cs.mood !== null && mood !== cs.mood && (!pk || t0 - pk.k.t1 >= CORNER_SIDE.hold)) cs.side = -cs.side;
+          const side = cs.side;
+          const P = CORNERS.phrase[mood];
+          const ch: ChannelPose = { ...sided(P.lead, side, CORNERS.scale), ...sided(P.other, -side, CORNERS.scale) };
+          if (P.mouthSide) ch.mouthSide = P.mouthSide * side * CORNERS.scale;
+          if (P.chinRaise) ch.chinRaise = P.chinRaise * CORNERS.scale;
+          const near = !!pk && pk.side === side && t0 - pk.k.t1 < CORNER_SIDE.hold;
+          // (the same mood held on: one key, at most CORNER_SIDE.maxKey s (lipsyncAt looks back 15 s for them))
+          if (near && pk!.mood === mood && t1 - pk!.k.t0 < CORNER_SIDE.maxKey) pk!.k.t1 = t1;
+          else {
+            // (a new one on the same side: the last holds until it's in)
+            if (near) pk!.k.t1 = Math.max(pk!.k.t1, t0);
+            const k = { t0, t1, ch, ease: CORNERS.ease };
+            tr.corners.push(k);
+            cs.key = { k, side, mood };
+          }
+          let kb = -1;
+          for (let k = i; k <= j; k++) if (st[k] >= CORNERS.stress && (kb < 0 || st[k] > st[kb])) kb = k;
+          if (kb >= 0) tr.corners.push({ t0: ws[kb].t0 - LEAD.lips, t1: ws[kb].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side, CORNERS.scale), ease: CORNERS.acc, acc: true });
+          if (mood !== 'neutral') cs.mood = mood;
+          i = j + 1;
+        }
+      } else {
       let side = lineNo++ % 2 ? 1 : -1;
       let i = 0;
       while (i < ws.length) {
@@ -1086,6 +1136,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side, CORNERS.scale), ease: CORNERS.acc });
         side = -side;
         i = j + 1;
+      }
       }
     }
     // (SPEECH_ALIGN: this line's syllable centres from its clean clip, if it was fitted at these times)
@@ -1727,11 +1778,24 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
   // (CORNERS: the phrase's corner attitude and the stressed words' accents, summed, each channel at least as the shapes ask)
   {
     const add: ChannelPose = {};
+    // (CORNER_SIDE: the phrases' keys take the most of each channel, mouthSide the most each way; the accents add on top)
+    const top: ChannelPose = {};
+    let sP = 0, sN = 0;
     for (let i = firstFrom(tr.corners, t, 15); i < tr.corners.length && tr.corners[i].t0 - tr.corners[i].ease[0] < t; i++) {
       const k = tr.corners[i];
       if (t >= k.t1 + k.ease[1]) continue;
       const e = ss(k.t0 - k.ease[0], k.t0, t) * (1 - ss(k.t1, k.t1 + k.ease[1], t));
-      for (const c in k.ch) add[c as Channel] = (add[c as Channel] ?? 0) + (k.ch[c as Channel] ?? 0) * e;
+      if (CORNER_SIDE.on && !k.acc)
+        for (const c in k.ch) {
+          const v = (k.ch[c as Channel] ?? 0) * e;
+          if (c === 'mouthSide') (sP = Math.max(sP, v)), (sN = Math.min(sN, v));
+          else if (v > (top[c as Channel] ?? 0)) top[c as Channel] = v;
+        }
+      else for (const c in k.ch) add[c as Channel] = (add[c as Channel] ?? 0) + (k.ch[c as Channel] ?? 0) * e;
+    }
+    if (CORNER_SIDE.on) {
+      for (const c in top) add[c as Channel] = (add[c as Channel] ?? 0) + top[c as Channel]!;
+      if (sP || sN) add.mouthSide = (add.mouthSide ?? 0) + sP + sN;
     }
     for (const c in add) {
       const v = add[c as Channel]!;

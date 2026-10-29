@@ -32,6 +32,19 @@ import type { MouthShape } from './materials.ts';
  *   Helpers: zeroCh(), addCh(acc, ch, w), mixCh(a, b, u), mouthToCh(MouthShape), browsToCh(brows), clampCh().
  */
 
+/**
+ * look-dev (pixar-lips r1, docs/research/lipsync-pro.md §3): `&toyoff=name,...` (node: TOY_OFF=name,...) plays the named
+ * lip-sync changes off, for a before/after from one build; `lipsr1` turns every one of them off (main's lip-sync as it was).
+ * The names: cornerside (L3, lipsync.ts CORNER_SIDE), accents (L1, ACCENTS), pauseopen (L2, PAUSE_OPEN), tonguelips (L4,
+ * TONGUE_LIPS), upperteeth (L6, UPPER_TEETH below), anticipate (L9, ANTICIPATE), softramps (L10, SOFT_RAMPS), talksmile (L8,
+ * face.ts TALK_SMILE)
+ */
+const LIPS_OFF = new Set(
+  ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),
+);
+/** is the lip-sync change `name` on (LIPS_OFF) */
+export const lipsOn = (name: string) => !LIPS_OFF.has(name) && !LIPS_OFF.has('lipsr1');
+
 export const CHANNELS = [
   'jawOpen', 'jawFwd', 'jawSide',
   'mouthClose', 'lipPress', 'lipPucker', 'lipFunnel', 'lipRollInU', 'lipRollInD', 'lipTuckD',
