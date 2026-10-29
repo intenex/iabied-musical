@@ -1,0 +1,14 @@
+;;; tools/toyface/cmu-extra.txt (pixar-lips, 2026-10-29): the show's words CMUdict hasn't, in its ARPAbet (vowels carry their
+;;; stress: 1 primary, 2 secondary, 0 none), read by tools/toyface/cmulex.mts into src/show/cmu-lexicon.ts. One word a line,
+;;; variants as word(2). Check a new entry against the clean voice clip (show/voice/<key>.mp3): the lexicon says what the
+;;; mouth shapes, so it must say what the voice says.
+superintelligence S UW2 P ER0 IH0 N T EH1 L AH0 JH AH0 N S
+chatbot CH AE1 T B AA2 T
+chatbots CH AE1 T B AA2 T S
+unfalsifiable AH0 N F AO1 L S AH0 F AY2 AH0 B AH0 L
+okafor OW0 K AA1 F AO0 R
+path's P AE1 TH S
+teakettle T IY1 K EH2 T AH0 L
+alchemist's AE1 L K AH0 M AH0 S T S
+alchemists AE1 L K AH0 M AH0 S T S
+percent's P ER0 S EH1 N T S
