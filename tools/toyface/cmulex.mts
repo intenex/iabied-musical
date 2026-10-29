@@ -22,6 +22,7 @@ const parse = (text: string) => {
   return m;
 };
 const cmu = parse(readFileSync(dictPath, 'utf8'));
+const { numberWords } = await import(R + '/src/cinema/look/toy/lipsync.ts');
 const extra = parse(readFileSync(`${R}/tools/toyface/cmu-extra.txt`, 'utf8'));
 // (an acronym is said by its letters' names)
 const LETTER: Record<string, string> = { A: 'EY1', B: 'B IY1', C: 'S IY1', D: 'D IY1', E: 'IY1', F: 'EH1 F', G: 'JH IY1', H: 'EY1 CH', I: 'AY1', J: 'JH EY1', K: 'K EY1', L: 'EH1 L', M: 'EH1 M', N: 'EH1 N', O: 'OW1', P: 'P IY1', Q: 'K Y UW1', R: 'AA1 R', S: 'EH1 S', T: 'T IY1', U: 'Y UW1', V: 'V IY1', W: 'D AH1 B AH0 L Y UW0', X: 'EH1 K S', Y: 'W AY1', Z: 'Z IY1' };
@@ -31,6 +32,8 @@ for (const f of readdirSync(`${R}/public/show/timing`).filter((f) => f.endsWith(
   const t = JSON.parse(readFileSync(`${R}/public/show/timing/${f}`, 'utf8'));
   for (const l of t.lines ?? []) {
     const src: string = l.chars?.text ?? (l.words ?? []).map((w: { text: string }) => w.text).join(' ');
+    // (lipsync.ts NUMBERS, pixar-lips r2: a number in digits is said as its words, numberWords)
+    for (const d of src.match(/[0-9][0-9,]*/g) ?? []) for (const w of numberWords(d.replace(/,$/, ''))) words.set(w, (words.get(w) ?? 0) + 1);
     for (const w of src.match(/[A-Za-z']+/g) ?? []) {
       const s = w.replace(/'/g, '');
       if (s.length >= 2 && s.length <= 4 && s === s.toUpperCase() && /[A-Z]/.test(s)) acros.add(s);

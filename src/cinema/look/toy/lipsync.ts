@@ -443,6 +443,8 @@ interface JawKey {
   wE?: boolean;
   /** the voice's level for this syllable, dB from its line's median syllable (LOUD; for the probes) */
   db?: number;
+  /** a syllabic consonant's beat (SYLLABIC; for the probes) */
+  syl?: boolean;
 }
 interface LipKey {
   t0: number;
@@ -625,6 +627,144 @@ const PEEL = { on: lipsOn('peel'), from: 0.01, dur: 0.07 };
 const SOFT_RAMPS = { on: lipsOn('softramps'), rise: STUDIO.on ? 0.1 : 0.11, fall: STUDIO.on ? 0.11 : 0.12, shapes: new Set(['R', 'S', 'TH']) };
 /** does a key take SOFT_RAMPS' ramps */
 const softKey = (k: { vowel?: boolean; shape: string }) => SOFT_RAMPS.on && (!!k.vowel || SOFT_RAMPS.shapes.has(k.shape));
+/**
+ * ROUND 2 (pixar-lips r2, 2026-10-30; docs/progress/show-notes/pixar/pixar-lips.md, "run 2"): each change behind its own
+ * `&toyoff=` switch (node: TOY_OFF), `lipsr2` all of them (and `lipsr1` with them: main's lip-sync before round 1)
+ */
+const on2 = (name: string) => lipsOn(name) && lipsOn('lipsr2');
+/**
+ * SYLLABIC (r2): a syllabic l, n or 'd ("people", "little", "table", "isn't", "doesn't", "couldn't", "it'd": the dictionary's
+ * one more vowel, an unstressed AH0 before its L, N or D, where the spelling has no vowel) gets its own small jaw beat, the
+ * tongue making the l or n (its TONGUE key, TONGUE_JAW's gate). One jaw beat covered both syllables: "PEE-p'l" shut on its P and
+ * stayed shut through the voice's "ul", "IZ-n't" through its "n". The beat is unstressed: at most `half` of the word's stressed
+ * syllable (the studios' unstressed syllables open about half a stressed one, L0) and UNSTRESSED.jaw x the word's gain, by the
+ * voice's level for it (LOUD). It's timed by the voice: the generator (tools/toyface/speechalign.mts) fits the word with the
+ * consonant as one more syllable, the alternative fit `ALT.S` (the energy's peaks, the vowels' spans, its loudness); where the
+ * voice gives it no peak of its own ("aren't" said "arnt"), no beat. The voice's fit also corrects the vowel: a one-peak fit
+ * put the "i" of "isn't" (01~why-quit 21.18) on the voice's louder "n", 0.17 s late. `&toyoff=syllabic` off
+ */
+const SYLLABIC = { on: on2('syllabic'), half: 0.5 };
+/**
+ * LETTERS (r2): letters each followed by a full stop ("a.m.", "p.m.", "e.g.") are one spoken word said letter by letter, each
+ * letter's name with its own vowel ("ay-em": LETTER_PH), over its own letter's time (the full stop after it is its name's
+ * time); the generator fits their syllables to the voice (`ALT.L`). "a.m." was two words: a reduced "uh" and an "m" whose
+ * closure stood over the voice's "em" (01 21.94-22.21, Felix: "by nine a.m."). Its stress is a content word's by acting's
+ * stress, not an acronym's emphasis ("AI" keeps its own). `&toyoff=letters` off
+ */
+const LETTERS = { on: on2('letters'), re: /^(?:[A-Za-z]\.){2,4}(?![A-Za-z])/ };
+/**
+ * NUMBERS (r2): a number written in digits is said as its words ("2015" "twenty fifteen", "2024" "twenty twenty-four":
+ * numberWords), each word over its share of the digits' time, its syllables fitted to the voice (`ALT.N`). Digits weren't
+ * letters, so the mouth stayed shut through them: June's "In 2015," (02 17.94-18.82) and "In 2024," (04~real-case 4.43-5.55),
+ * 0.9 and 1.1 s of speech with the lips pressed. `&toyoff=numbers` off
+ */
+const NUMBERS = { on: on2('numbers') };
+/**
+ * WORD_SPAN (r2): a word the voice's aligner misplaced is said where the voice says it. ElevenLabs' character times put a
+ * phrase's first word late and squeezed ("So," 09~speed-limits 18.27-18.29 against the voice's 17.38-17.64; "Nobody" 16
+ * 55.61-55.65 against 55.21-55.61; "Three" 19 51.28) and a sentence's last word late and long ("center." 18~enforce
+ * 15.02-15.50 against 14.56-14.86, "file." 11, "full." 12): the mouth stayed shut while the voice spoke, then said the word in
+ * the silence after it, open to 0.4-0.7. The generator (speechalign.mts) moves such a word onto the span the CTC letters give it
+ * (tools/toyface/phonealign.py's character alignment of the clean clip) where the two disagree and the voice's energy says the
+ * CTC is right, fits its syllables there and writes it as the alternative fit `ALT.W` with its new start and end (codes 4000,
+ * 3000); buildTrack moves the word's letters onto it before anything reads them. `&toyoff=wordspan` off
+ */
+const WORD_SPAN = { on: on2('wordspan') };
+/**
+ * SPELL2 (r2, the sweep of every line's sounds against the dictionary, tools/toyface/cmuaudit.mts): an n before a soft g that
+ * the dictionary says N JH is an n and a j ("strange", "danger", "engineer": read as "ng", the g's lips, pushed out as for "j",
+ * were lost); an ss before a u it says SH is one ("pressure", "issue", read as an s); and two heteronyms by their line:
+ * `hetero` (the metal's "led" in "turn lead into gold", 15 June; the broadcast's "lyve" in "Live! From the kitchen table!",
+ * 09 June; both said with the spelling's other vowel). `&toyoff=spell2` off
+ */
+const SPELL2 = { on: on2('spell2'), hetero: { lead: { re: /\bturn lead into\b/i, ph: 'EH1' }, live: { re: /^\W*live!/i, ph: 'AY1' } } as Record<string, { re: RegExp; ph: string }> };
+/**
+ * the alternative fits the generator writes for round 2 (speechalign.mts), each under the word's first character's index +
+ * its key: `S` a word with its syllabic consonant as a syllable (SYLLABIC), `W` a word moved to the voice's own time
+ * (WORD_SPAN), `SW` both, `L` letters said by name (LETTERS), `N` + 10000 x j a number's j-th word (NUMBERS)
+ */
+export const ALT = { S: 10000, W: 20000, SW: 30000, N: 40000, L: 90000 };
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const under100 = (n: number): string[] => (n < 20 ? [ONES[n]] : n % 10 ? [TENS[Math.floor(n / 10)], ONES[n % 10]] : [TENS[n / 10]]);
+const under1000 = (n: number): string[] => {
+  const h = Math.floor(n / 100), r = n % 100;
+  return [...(h ? [ONES[h], 'hundred'] : []), ...(r || !h ? under100(r) : [])];
+};
+/** a number in digits as its spoken words (NUMBERS): a year of 1100-2099 as two pairs ("twenty fifteen", "nineteen oh five"),
+ *  else the cardinal ("two thousand five"); [] where it isn't one (decimals) */
+export function numberWords(s: string): string[] {
+  const d = s.replace(/,/g, '');
+  if (!/^\d{1,6}$/.test(d)) return [];
+  const n = Number(d);
+  if (d.length === 4 && !s.includes(',') && n >= 1100 && n <= 2099 && !(n >= 2000 && n <= 2009)) {
+    const lo = n % 100;
+    return [...under100(Math.floor(n / 100)), ...(lo === 0 ? ['hundred'] : lo < 10 ? ['oh', ONES[lo]] : under100(lo))];
+  }
+  if (n < 1000) return under1000(n);
+  const r = n % 1000;
+  return [...under1000(Math.floor(n / 1000)), 'thousand', ...(r ? under1000(r) : [])];
+}
+/**
+ * a line's words as buildTrack cuts them from its characters: each its characters [a, k) and text; round 2: a run of digits
+ * is said as its number's words (`say`, NUMBERS) and letters each followed by a full stop are one word said by their names
+ * (`letters`, LETTERS); the generator cuts the same way (tools/toyface/speechalign.mts)
+ */
+/**
+ * a word's syllabic consonant (SYLLABIC): its index in the text, where the dictionary's first pronunciation has one vowel more
+ * than the spelling's vowel groups, the last one an unstressed AH0 or IH0 before an L, N or D (and at most a T, D, S or Z after
+ * it), on that consonant's letter after the word's last vowel group; else null. "people" (P IY1 P AH0 L) its l, "isn't" its n,
+ * "it'd" its d
+ */
+export function syllabicOf(text: string): number | null {
+  if (!PHONES.on || !/^[A-Za-z']+$/.test(text)) return null;
+  const lc = text.toLowerCase(), bareS = lc.replace(/'s$/, '');
+  if (PHONES.hetero.has(bareS)) return null;
+  const sil = silentEs(lc);
+  const kept: number[] = [];
+  for (let k = 0; k < lc.length; k++) if (!sil.has(k) && isL(lc[k])) kept.push(k);
+  const groups = vowelGroups(kept.map((k) => lc[k]), bareS);
+  const pr = lexOf(bareS)?.[0];
+  if (!groups.length || !pr || pr.filter((x) => PH_VOWEL.test(x)).length !== groups.length + 1) return null;
+  let last = pr.length - 1;
+  while (last >= 0 && !PH_VOWEL.test(pr[last])) last--;
+  const tail = pr.slice(last + 1).join(' ');
+  if (!/^(AH|IH)0$/.test(pr[last]) || !/^[LND]( [TDSZ])?$/.test(tail)) return null;
+  const want = tail[0].toLowerCase();
+  for (let q = groups[groups.length - 1].j; q < kept.length; q++) {
+    const c = lc[kept[q]];
+    if (VOWELS.includes(c)) return null;
+    if (c === want) return kept[q];
+  }
+  return null;
+}
+export function speechWords(text: string): { a: number; k: number; text: string; say?: string[]; letters?: boolean }[] {
+  const out: { a: number; k: number; text: string; say?: string[]; letters?: boolean }[] = [];
+  const dig = (c: string | undefined) => NUMBERS.on && !!c && c >= '0' && c <= '9';
+  let k = 0;
+  while (k < text.length) {
+    while (k < text.length && !isL(text[k].toLowerCase()) && !dig(text[k])) k++;
+    if (k >= text.length) break;
+    const a = k;
+    if (dig(text[k])) {
+      while (k < text.length && (dig(text[k]) || (/[,]/.test(text[k]) && dig(text[k + 1])))) k++;
+      const say = numberWords(text.slice(a, k));
+      if (say.length) out.push({ a, k, text: text.slice(a, k), say });
+      continue;
+    }
+    if (LETTERS.on && (a === 0 || !isL(text[a - 1].toLowerCase()))) {
+      const m = LETTERS.re.exec(text.slice(a));
+      if (m) {
+        k = a + m[0].length;
+        out.push({ a, k, text: m[0], letters: true });
+        continue;
+      }
+    }
+    while (k < text.length && (isL(text[k].toLowerCase()) || /[A-Z]/.test(text[k]))) k++;
+    if (k > a) out.push({ a, k, text: text.slice(a, k) });
+  }
+  return out;
+}
 const moodOf = (tag: string) => {
   const m = (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
   return m === 'hurt' && LAUGH_MOOD.laugh.test(tag) && !LAUGH_MOOD.sad.test(tag) ? 'warm' : m;
@@ -721,8 +861,53 @@ function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = ne
   return { t0: o0, t1: o1 };
 }
 
-/** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time) */
-function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: number, hi?: number, nextC?: number): Letter[] {
+/**
+ * letters said by name (LETTERS, and the generator's fit of them): each letter's name's letters, the names kept apart by an
+ * apostrophe as the acronyms' are, and each name's vowel group (indices into `c`, first and last) with its dictionary vowel
+ */
+export function lettersSaid(word: string): { c: string[]; spans: [number, number][]; ph: string[]; at: number[] } {
+  const c: string[] = [], spans: [number, number][] = [], ph: string[] = [], at: number[] = [];
+  [...word.toLowerCase()].forEach((x) => {
+    const lp = LETTER_PH[x];
+    if (!lp) return;
+    if (c.length) c.push("'");
+    at.push(c.length);
+    const s0 = c.length;
+    for (const y of lp[0]) c.push(y);
+    const v0 = s0 + [...lp[0]].findIndex((y) => VOWELS.includes(y));
+    let v1 = v0;
+    while (v1 < c.length && VOWELS.includes(c[v1])) v1++;
+    spans.push([v0, v1 - 1]);
+    ph.push(lp[1]);
+  });
+  return { c, spans, ph, at };
+}
+/** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time); round 2's `opt`:
+ *  `letters` said by name over each letter's own span (LETTERS), `syl` a syllabic consonant's index in the text, one more
+ *  syllable in the fit (SYLLABIC) */
+function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: number, hi?: number, nextC?: number, opt?: { letters?: boolean; syl?: number }): Letter[] {
+  // (LETTERS: each letter's name over its own letter's span, its letters evenly; the voice's fit of the names' vowels)
+  if (opt?.letters) {
+    const S = lettersSaid(text);
+    const out: Letter[] = [];
+    let n = 0;
+    [...text].forEach((x, k) => {
+      const lp = LETTER_PH[x.toLowerCase()];
+      if (!lp) return;
+      const s0 = t0[k], s1 = t1[k], name = lp[0];
+      if (out.length) out.push({ c: "'", t0: s0, t1: s0 });
+      for (let j = 0; j < name.length; j++) out.push({ c: name[j], t0: s0 + ((s1 - s0) * j) / name.length, t1: s0 + ((s1 - s0) * (j + 1)) / name.length });
+      const [v0, v1] = S.spans[n];
+      out[v0].syl = { i: v0, j: v1 + 1, weak: false, prim: n === S.spans.length - 1, ph: S.ph[n] };
+      n++;
+    });
+    if (fit && S.spans.length && fit.length >= S.spans.length && (fit.length - S.spans.length) % 2 === 0) {
+      const rw = fitWord({ t0: out.map((x) => x.t0), t1: out.map((x) => x.t1) }, S.spans, fit, lo, hi);
+      out.forEach((x, q) => ((x.t0 = rw.t0[q]), (x.t1 = rw.t1[q])));
+      if (LOUD.on) for (let q = S.spans.length; q + 1 < fit.length; q += 2) if (fit[q] >= 5000 && fit[q] < 5000 + S.spans.length) out[S.spans[fit[q] - 5000][0]].loud = fit[q + 1];
+    }
+    return out;
+  }
   // (PHONES.spokenAs: "Mr" is "mister", its letters over the word's time)
   const sa = PHONES.on ? PHONES.spokenAs[text.toLowerCase().replace(/[^a-z]/g, '')] : undefined;
   if (sa) {
@@ -774,25 +959,37 @@ function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: n
   // of it), took the next word's voice: "If" of "If we" (17 9.05) and "if" of "if you're" (19 43.77) were fitted onto
   // "we"'s and "you're"'s peaks, so their f's bite came after the next word's rounding, over its voice (review-r12-c); the
   // aligner's letters stand for it)
-  if (fit && nextC !== undefined && groups.length && fit[groups.length - 1] > t1[t1.length - 1] && fit[groups.length - 1] > nextC - ALIGN.share) fit = undefined;
+  // (SYLLABIC: the syllabic consonant one more syllable of the fit, in its place among the vowel groups)
+  const sp: [number, number][] = groups.map((g) => [kept[g.i], kept[g.j - 1]] as [number, number]);
+  if (opt?.syl !== undefined && kept.includes(opt.syl)) {
+    sp.push([opt.syl, opt.syl]);
+    sp.sort((p, q) => p[0] - q[0]);
+  }
+  const nS = sp.length;
+  if (fit && nextC !== undefined && nS && fit[nS - 1] > t1[t1.length - 1] && fit[nS - 1] > nextC - ALIGN.share) fit = undefined;
   // (SPEECH_ALIGN: the syllables' centres from the clean voice clip; the letters warped onto them, the word's ends kept)
-  if (fit && fit.length >= groups.length && (fit.length - groups.length) % 2 === 0 && groups.length) rw = fitWord(rw, groups.map((g) => [kept[g.i], kept[g.j - 1]] as [number, number]), fit, lo, hi);
+  if (fit && fit.length >= nS && (fit.length - nS) % 2 === 0 && nS) rw = fitWord(rw, sp, fit, lo, hi);
   // (SILENT_E: the letter before a silent e ends a stem: the vowel before it reads it, "base" in "basement")
   for (let k = 0; k < text.length; k++) {
     if (sil.has(k)) {
       if (out.length && !/^every/i.test(text)) out[out.length - 1].stemE = true;
       continue;
     }
-    if (isL(text[k].toLowerCase())) out.push({ c: text[k].toLowerCase(), t0: rw.t0[k], t1: rw.t1[k] });
+    if (isL(text[k].toLowerCase())) out.push(opt ? { c: text[k].toLowerCase(), t0: rw.t0[k], t1: rw.t1[k], ti: k } : { c: text[k].toLowerCase(), t0: rw.t0[k], t1: rw.t1[k] });
   }
   for (const g of groups) if (out[g.i]) out[g.i].syl = g;
-  // (LOUD: each syllable's level against its line, the generator's code 5000 + its index, on its vowel group's first letter)
+  // (LOUD: each syllable's level against its line, the generator's code 5000 + its index, on its vowel group's first letter;
+  // SYLLABIC's on its consonant)
   if (fit && LOUD.on)
-    for (let q = groups.length; q + 1 < fit.length; q += 2)
-      if (fit[q] >= 5000 && fit[q] < 5000 + groups.length && out[groups[fit[q] - 5000].i]) out[groups[fit[q] - 5000].i].loud = fit[q + 1];
+    for (let q = nS; q + 1 < fit.length; q += 2)
+      if (fit[q] >= 5000 && fit[q] < 5000 + nS) {
+        const o = nS === groups.length ? groups[fit[q] - 5000].i : kept.indexOf(sp[fit[q] - 5000][0]);
+        if (out[o]) out[o].loud = fit[q + 1];
+      }
   return out;
 }
-type Letter = { c: string; t0: number; t1: number; stemE?: boolean; syl?: Syllable; loud?: number };
+/** `ti`: the letter's index in the word's text (round 2's options) */
+type Letter = { c: string; t0: number; t1: number; stemE?: boolean; syl?: Syllable; loud?: number; ti?: number };
 
 /**
  * THE CLEAN VOICE'S TIMING (SPEECH_ALIGN, src/show/speech-align.ts, generated by tools/toyface/speechalign.mts, run 6): the
@@ -1386,21 +1583,54 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       return best;
     };
     // the words' own spans in the character timing (or spread over the words when there are none)
-    const words: { text: string; t0: number[]; t1: number[]; at: number }[] = [];
+    // (`fit`: the word's own key in SPEECH_ALIGN when round 2 says it differently (ALT); `raw`: its span in the line's own
+    // character timing when its letters aren't the line's (NUMBERS, LETTERS, WORD_SPAN); `letters`: said by name, LETTERS)
+    const words: { text: string; t0: number[]; t1: number[]; at: number; fit?: number; raw?: [number, number]; letters?: boolean; syl?: number }[] = [];
     if (l.chars && l.chars.text.length) {
       const { text, t0, t1 } = l.chars;
-      let k = 0;
-      while (k < text.length) {
-        while (k < text.length && !isL(text[k].toLowerCase())) k++;
-        const a = k;
-        while (k < text.length && (isL(text[k].toLowerCase()) || /[A-Z]/.test(text[k]))) k++;
-        if (k > a) words.push({ text: text.slice(a, k), t0: t0.slice(a, k), t1: t1.slice(a, k), at: a });
+      for (const sw of speechWords(text)) {
+        const { a, k } = sw;
+        if (sw.say) {
+          // (NUMBERS: the number's words over the digits' time, each its share by its letters)
+          const A = t0[a], B = t1[k - 1], n = sw.say.reduce((s, x) => s + x.length, 0);
+          let x = A;
+          sw.say.forEach((s, j) => {
+            const d = ((B - A) * s.length) / n;
+            words.push({ text: s, t0: [...s].map((_, q) => x + (d * q) / s.length), t1: [...s].map((_, q) => x + (d * (q + 1)) / s.length), at: a, fit: a + ALT.N + 10000 * j, raw: [x, x + d] });
+            x += d;
+          });
+        } else if (sw.letters) {
+          // (LETTERS: each letter from its own start to the next one's, the full stop after it its name's time)
+          const ks = [...sw.text].map((_, q) => a + q).filter((q) => /[A-Za-z]/.test(text[q]));
+          words.push({ text: ks.map((q) => text[q]).join('').toUpperCase(), t0: ks.map((q) => t0[q]), t1: ks.map((q, i) => (i + 1 < ks.length ? t0[ks[i + 1]] : t1[q])), at: a, fit: a + ALT.L, raw: [t0[a], t1[ks[ks.length - 1]]], letters: true });
+        } else words.push({ text: text.slice(a, k), t0: t0.slice(a, k), t1: t1.slice(a, k), at: a });
       }
     } else
       for (const w of l.words) {
         const s = w.text.replace(/[^A-Za-z']/g, '');
         const n = Math.max(1, s.length);
         words.push({ text: s, t0: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * j) / n), t1: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * (j + 1)) / n), at: Infinity });
+      }
+    // (round 2, a plain word's own fit: WORD_SPAN's word at the voice's time (its letters moved onto the span the generator
+    // found, codes 4000/3000), SYLLABIC's with its consonant as a syllable)
+    if (fits && (WORD_SPAN.on || SYLLABIC.on))
+      for (const w of words) {
+        if (w.fit !== undefined || !Number.isFinite(w.at)) continue;
+        const mv = WORD_SPAN.on ? fits[w.at + ALT.W] : undefined;
+        const key = w.at + (mv ? (SYLLABIC.on && fits[w.at + ALT.SW] ? ALT.SW : ALT.W) : SYLLABIC.on && fits[w.at + ALT.S] ? ALT.S : 0);
+        if (key === w.at) continue;
+        w.fit = key;
+        if (key === w.at + ALT.S || key === w.at + ALT.SW) w.syl = syllabicOf(w.text) ?? undefined;
+        if (mv) {
+          const f = fits[key], A = w.t0[0], B = w.t1[w.t1.length - 1];
+          let s0 = NaN, s1 = NaN;
+          for (let q = 0; q + 1 < f.length; q++) if (f[q] === 4000) s0 = f[q + 1]; else if (f[q] === 3000) s1 = f[q + 1];
+          if (!(s1 > s0) || !(B > A)) continue;
+          const k = (s1 - s0) / (B - A);
+          w.t0 = w.t0.map((x) => s0 + (x - A) * k);
+          w.t1 = w.t1.map((x) => s0 + (x - A) * k);
+          w.raw = [s0, s1];
+        }
       }
     // (MIN_WORD.run: two or more squeezed words in a row ("How does" 12 48.31, 24 ms for both after a 0.7 s pause) start
     // earlier together, each its share of the run by its letters)
@@ -1444,7 +1674,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       const prev = i > 0 ? words[i - 1].t1[words[i - 1].t1.length - 1] : l.t0 - MIN_WORD.lineLead;
       // (MIN_WORD.voice: no earlier than the voice's first vowel allows, by the letters before it)
       const onsetN = (w.text.match(/^[^aeiouyAEIOUY]*/)?.[0].replace(/[^A-Za-z]/g, '').length ?? 0) || 1;
-      const vs = fitVowelStart(fits?.[w.at]);
+      const vs = fitVowelStart(fits?.[w.fit ?? w.at]);
       const a2 = Math.max(prev + MIN_WORD.gap, b - want, vs < Infinity ? vs - MIN_WORD.voice * onsetN : -Infinity);
       if (a2 >= a) return;
       const k = (b - a2) / Math.max(1e-4, b - a);
@@ -1460,7 +1690,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       // (the word without its 's, for the spelling's word lists: "nobody's", "one's", "who's")
       const bareS = bare.replace(/'s$/, '');
       // (an acronym, "AI", is stressed: spelled out it was said at a plain word's size, barely over "was", critic r9)
-      const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, '')) || (PHONES.on && /^[A-Z]{2,4}s$/.test(w.text.replace(/[^A-Za-z]/g, '')));
+      // (LETTERS: "a.m." is said by its letters' names but stressed as a content word, by acting's stress)
+      const acro = !w.letters && (/^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, '')) || (PHONES.on && /^[A-Z]{2,4}s$/.test(w.text.replace(/[^A-Za-z]/g, ''))));
       const st = stressAt((w.t0[0] + w.t1[w.t1.length - 1]) / 2);
       // (a function word stressed hard, a drawn-out "you", is said full; a pronoun's class stress, 1, isn't enough)
       const reduced = FUNC.has(bare) && !acro && !emph.has(bare) && st < GAIN.funcFull;
@@ -1475,14 +1706,16 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       // (SPEECH_ALIGN: a fitted word may widen as far as its neighbours, ALIGN.gap from them)
       const lo = wi > 0 ? words[wi - 1].t1[words[wi - 1].t1.length - 1] + ALIGN.gap : l.t0 - MIN_WORD.lineLead;
       const hi = wi + 1 < words.length ? words[wi + 1].t0[0] - ALIGN.gap : l.t1 + MIN_WORD.lineLead;
-      const ls = spoken(w.text, w.t0, w.t1, fits?.[w.at], lo, hi, wi + 1 < words.length ? fits?.[words[wi + 1].at]?.[0] : undefined);
+      // (SYLLABIC: the word's syllabic consonant, its own beat below, where the voice says it: the generator found its peak)
+      const sylP = w.syl ?? null;
+      const ls = spoken(w.text, w.t0, w.t1, fits?.[w.fit ?? w.at], lo, hi, wi + 1 < words.length ? fits?.[words[wi + 1].fit ?? words[wi + 1].at]?.[0] : undefined, w.letters || w.syl !== undefined || sylP !== null ? { letters: w.letters, syl: w.syl } : undefined);
       if (!ls.length) continue;
       // (STOP_GAP: a B or a P's closure is the gap before its word)
       if (wi > 0 && 'bp'.includes(ls[0].c)) {
         const pe = words[wi - 1].t1[words[wi - 1].t1.length - 1], gap = ls[0].t0 - pe;
         if (gap > STOP_GAP.keep && gap < STOP_GAP.max) ls[0].t0 = pe + STOP_GAP.keep;
       }
-      const raw: [number, number] = l.chars && Number.isFinite(w.at) ? [l.chars.t0[w.at], l.chars.t1[w.at + w.text.length - 1]] : [w.t0[0], w.t1[w.t1.length - 1]];
+      const raw: [number, number] = w.raw ?? (l.chars && Number.isFinite(w.at) ? [l.chars.t0[w.at], l.chars.t1[w.at + w.text.length - 1]] : [w.t0[0], w.t1[w.t1.length - 1]]);
       tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g, r: raw });
       wAt.push(w.at);
       wRaw.push(raw);
@@ -1540,8 +1773,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           // "page", "nation", "vision", "special", "future", "education")
           const four = ls.slice(i, i + 4).map((x) => x.c).join('');
           const phF = PHONES.on && two === 'gh' && !/f|ph|v/.test(bareS.replace(/gh/g, '')) && lexHas(bareS, 'F');
-          const phCH = PHONES.on && /^(ti[aeiou]|ssi[aeiou]|si[aeiou]|ci[aeiou]|tu[ra]|du[a-z]|g[eiy]|dg)/.test(four) && lexHas(bareS, 'SH,ZH,CH,JH');
-          const cs = phF ? { ...consonant('f'), n: 2 } : phCH ? { shape: 'CH' as VisemeCh, keep: 0.3, n: /^(ssi|dg)/.test(four) ? 2 : 1 } : two === 'ch' && SPELL.chK.test(bareS) ? { shape: null, keep: 0.5, n: 2 } : ls[i].c === 's' && ls[i + 1]?.c === 'u' && SPELL.sSh.test(bareS) ? { shape: 'CH' as VisemeCh, keep: 0.3, n: 1 } : consonant(two);
+          const ssu = SPELL2.on && /^ssu/.test(four);
+          const phCH = PHONES.on && (/^(ti[aeiou]|ssi[aeiou]|si[aeiou]|ci[aeiou]|tu[ra]|du[a-z]|g[eiy]|dg)/.test(four) || ssu) && lexHas(bareS, 'SH,ZH,CH,JH');
+          // (SPELL2: an n before a soft g said N JH, the n alone, the g a "j" next)
+          const njh = SPELL2.on && two === 'ng' && /[eiy]/.test(ls[i + 2]?.c ?? '') && lexHas(bareS, 'JH') && !lexHas(bareS, 'NG');
+          const cs = njh ? consonant('n') : phF ? { ...consonant('f'), n: 2 } : phCH ? { shape: 'CH' as VisemeCh, keep: 0.3, n: /^(ssi|dg)/.test(four) || ssu ? 2 : 1 } : two === 'ch' && SPELL.chK.test(bareS) ? { shape: null, keep: 0.5, n: 2 } : ls[i].c === 's' && ls[i + 1]?.c === 'u' && SPELL.sSh.test(bareS) ? { shape: 'CH' as VisemeCh, keep: 0.3, n: 1 } : consonant(two);
           const end = ls[Math.min(ls.length - 1, i + cs.n - 1)].t1;
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
           const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : cs.shape === 'TH' ? LEAD.th : LEAD.lips;
@@ -1585,7 +1821,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const before = ls.slice(0, i).some((x) => VOWELS.includes(x.c)), afterV = fol.some((x) => VOWELS.includes(x.c));
         // (vowelGroups' stress, the same rules and STRESS's words, when it found this group; PHONES: and its vowel, the dictionary's)
         const syl = ls[i].syl && ls[i].syl!.j === j ? ls[i].syl : undefined;
-        const vs = syl?.ph ? phShape(syl.ph, grp, fol.map((x) => x.c).join('').replace(/'/g, ''), bareS, ls[i - 1]?.c ?? '') : vowelShape(grp, tl.slice(0, 3), tl, bareS, ls[i - 1]?.c ?? '', !before);
+        // (SPELL2.hetero: a heteronym's vowel by its line)
+        const hph = SPELL2.on && PHONES.on && SPELL2.hetero[bareS]?.re.test(l.text) ? SPELL2.hetero[bareS].ph : undefined;
+        const vs = hph || syl?.ph ? phShape((hph ?? syl!.ph)!, grp, fol.map((x) => x.c).join('').replace(/'/g, ''), bareS, ls[i - 1]?.c ?? '') : vowelShape(grp, tl.slice(0, 3), tl, bareS, ls[i - 1]?.c ?? '', !before);
         // (ROUND_WAIT: right after a word ending on a rounded vowel (U, O) the next vowel waits for it: its jaw no earlier than that vowel's end
         // + `hold` minus its rise, by at most `max` s)
         let wait = 0;
@@ -1648,6 +1886,18 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: roundMin(vs.b, Math.min(1.1, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin, vt: mid });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
+      }
+      // (SYLLABIC: the syllabic consonant's own small beat after the word's last vowel: at most SYLLABIC.half of that syllable's
+      // jaw and an unstressed syllable's (UNSTRESSED.jaw x the word's gain, by the voice's level for it), rising through the
+      // consonant before it, held over its own letter (where the voice's fit put it) and falling to the word's end)
+      if (sylP !== null && tr.jaw.length > jw0) {
+        const q = ls.findIndex((x) => x.ti === sylP);
+        if (q > 0) {
+          const pj = tr.jaw[tr.jaw.length - 1];
+          const J = ceilJaw(Math.min(SYLLABIC.half * pj.J, UNSTRESSED.jaw * g * loudK(ls[q].loud)), tg);
+          const tn = Math.max(ls[q].t0, pj.te + LEAD.jaw + 0.02);
+          tr.jaw.push({ t0: ls[q - 1].t0 - LEAD.jaw, tn: tn - LEAD.jaw, te: Math.max(ls[q].t1, tn + 0.03) - LEAD.jaw, t1: Math.max(ls[ls.length - 1].t1, ls[q].t1) - LEAD.jaw, J, j0: UNSTRESSED.jaw, db: ls[q].loud, syl: true });
+        }
       }
       // (STRESS.secMax: in a word with a listed secondary stress, a full syllable opens no wider than secMax x the primary's
       // jaw, its vowel's lips with it; a more open vowel than the primary's may open more, by its vowel's own height (j0)
@@ -1915,6 +2165,21 @@ function buildTrack(scene: SceneInfo, id: string): Track {
   return tr;
 }
 
+/**
+ * the line's words (l.words) as the voice says them, for the probes in tools/toyface that time a word by the line's characters
+ * (closures.mts, lowpeaks.mts, mouthpeak.mts, lipsprobe.mts' pauses): each word's [t0, t1], or WORD_SPAN's span where the
+ * generator moved it (r2)
+ */
+export function voiceWordSpans(l: TimedDialogue): [number, number][] {
+  const fits = ALIGN_ON && l.chars && l.clip ? SPEECH_ALIGN[`${l.clip.replace(/^.*\//, '').replace(/\.mp3$/, '')}@${l.chars.t0[0].toFixed(3)}`] : undefined;
+  const toks = l.chars ? [...l.chars.text.matchAll(/\S+/g)] : [];
+  return l.words.map((w, i) => {
+    const f = WORD_SPAN.on && fits && toks[i] ? fits[toks[i].index! + Math.max(0, toks[i][0].search(/[A-Za-z0-9]/)) + ALT.W] : undefined;
+    let s0 = NaN, s1 = NaN;
+    if (f) for (let q = 0; q + 1 < f.length; q++) if (f[q] === 4000) s0 = f[q + 1]; else if (f[q] === 3000) s1 = f[q + 1];
+    return s1 > s0 ? [s0, s1] : [w.t0, w.t1];
+  });
+}
 const CACHE = new WeakMap<SceneInfo, Map<string, Track>>();
 /** the keys lipsyncAt reads, for the probes in tools/toyface (keys.mts) */
 export const lipKeysOf = (scene: SceneInfo, id: string) => trackOf(scene, id);
