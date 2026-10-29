@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { GLASS, glassState, type GlassState, type Landing } from './ch-fall-glass.ts';
+import { GLASS, glassStateAt, type GlassState } from './ch-fall-glass.ts';
+import { GRAVITY, poseAt } from './ch-fall-physics.ts';
 
 /**
  * THE GLASS SHATTERS (ch3's fall: "…to see the fall"). The third time the tumbler falls, it lands on "fall" and
- * breaks, in the same slow motion it fell in (a high-speed camera's speed ramp: about 1/22 of real time):
+ * breaks; from that instant the camera's slow motion deepens (ch-fall-physics.ts SHATTER_SLOWMO, bullet time):
  *
  *  - The fracture is made where the rim first touches the floor: small pieces at that point, longer wedges further
  *    off, big curved pieces of the far wall, and the heavy base, cracked in two, each half with a jagged crown of
@@ -11,17 +12,18 @@ import { GLASS, glassState, type GlassState, type Landing } from './ch-fall-glas
  *    tumbler's own raymarched glass cut by flat fracture planes (a power diagram of points on the wall), so it
  *    refracts, reflects and glows at its thick edges exactly as the whole glass did (ch-fall-glass.ts, SHATTER).
  *  - Each piece keeps falling with the glass, the cracks opening a little, until it reaches the floor (the glass
- *    crushes into the floor: rim first, then the wall, then the base, which lands last). Then it skids out along
- *    the floor, bounces a little and tumbles, with the slowed gravity of the ramp.
+ *    crushes into the floor: rim first, then the wall, then the base, which lands last). Then it is thrown out with
+ *    the impact's speed, bounces, and skids out along the floor under real gravity, tumbling.
  *  - A spray of tiny chips flies out from where it struck, tumbling and glinting (thin flat glass: CHIPS).
  *  - The water slams onto the floor and spreads in a thin sheet with a crown at its edge, throwing beads from the
  *    crown's fingers and a low spray from the impact.
  *
- * Everything is a pure function of the time since the glass landed (frames render in parallel, out of order).
- * Units: 1 = 10 cm, as in ch-fall-glass.ts. Edit map: ../EDIT.md (the fall).
+ * Everything is a pure function of σ, the real seconds since the glass landed (frames render in parallel, out of
+ * order), so it runs at the camera's slow motion like everything else. Units: 1 = 10 cm, real seconds (speeds in
+ * units/s: 10 units/s = 1 m/s). Edit map: ../EDIT.md (the fall).
  */
 
-// ---------------------------------------------------------------- tuning (screen seconds; 1 unit = 10 cm)
+// ---------------------------------------------------------------- tuning (real seconds; 1 unit = 10 cm; 10 units/s = 1 m/s)
 export const SHATTER = {
   /** how fast the pieces skid out along the floor once they reach it, x the glass's landing speed (min, max) */
   spray: [0.18, 0.7] as [number, number],
@@ -30,44 +32,46 @@ export const SHATTER = {
   /** the share of its downward speed a piece keeps, upward, when it reaches the floor */
   bounce: 0.12,
   /** spin once free, rad/s (min, max); small pieces spin fastest */
-  spin: [1.2, 6.5] as [number, number],
-  /** the cracks opening before a piece reaches the floor: how fast the pieces drift apart (units/s) */
-  drift: 0.05,
-  /** gravity in this slow motion (units/s²): 9.8 m/s² slowed by the ramp */
-  gravity: 0.2,
+  spin: [26, 143] as [number, number],
+  /** the cracks opening before a piece reaches the floor: how fast the pieces drift apart (units/s) and turn (rad/s) */
+  drift: 1.1,
+  wobble: [6.6, 19.8] as [number, number],
   /** the heavy base gets this share of the spray, lift and spin */
   baseKick: 0.22,
   /** the base's two halves spread apart (units/s each) and fall open (rad/s) once they're down */
-  baseSplit: 0.22,
-  baseOpen: 0.7,
+  baseSplit: 4.8,
+  baseOpen: 15,
+  /** once a piece lies on the floor, sliding friction slows it (glass on polished wood) */
+  friction: 0.35,
 };
-/** the chips: tiny flat slivers thrown from where it struck (sizes in units, speeds in units/s, spin rad/s) */
+/** the chips: tiny flat slivers thrown from where it struck (sizes in units, speeds in units/s, spin rad/s, times real s) */
 export const CHIPS = {
   count: 56,
   size: [0.008, 0.032] as [number, number],
-  /** out along the floor and up */
-  out: [0.35, 1.9] as [number, number],
-  up: [0.1, 0.85] as [number, number],
-  spin: [5, 22] as [number, number],
-  /** when they leave, after the landing (s): the first at once, the last as the far wall comes down */
-  born: [0.0, 0.32] as [number, number],
+  /** out along the floor and up (0.8–4.2 m/s out) */
+  out: [7.7, 42] as [number, number],
+  up: [2.2, 19] as [number, number],
+  spin: [110, 480] as [number, number],
+  /** when they leave, after the landing: the first at once, the last as the far wall comes down */
+  born: [0.0, 0.0145] as [number, number],
   /** how far from the strike they start (units) */
   spread: 0.22,
-  /** on reaching the floor they keep this share of their speed (one bounce, then they slide to a stop) */
+  /** on reaching the floor they keep this share of their speed (one bounce), then slide to a stop over `slide` s */
   bounce: 0.3,
-  slide: 0.55,
+  slide: 0.025,
 };
+/** the splash of the water still in the glass (times real s; heights and radii units) */
 export const SPLASH = {
-  /** how far the sheet of water spreads (units) and how quickly it gets there (s, exponential) */
+  /** how far the sheet of water spreads (units) and how quickly it gets there (s, exponential: 5 m/s at first) */
   radius: 1.25,
-  tau: 0.55,
+  tau: 0.025,
   /** the radius it starts at (the water's footprint as the glass lands) */
   r0: 0.14,
   /** how much longer it runs the way the mouth faces (0 = round) */
   stretch: 0.35,
   /** the crown at the sheet's edge: its height (units), how long it takes to rise (s), how far it leans out (x its height) */
   crown: 0.26,
-  crownRise: 0.45,
+  crownRise: 0.0205,
   lean: 0.6,
   /** the sheet's thickness (units) as it lands, and once spread */
   film: [0.034, 0.012] as [number, number],
@@ -77,9 +81,10 @@ export const SPLASH = {
   /** beads thrown from the crown, and the low spray from the impact */
   beads: 22,
   spray: 16,
-  /** the puddle where the spilled water reaches the floor before the glass does: how far it spreads (units, x sqrt of seconds) and its thickness */
-  puddle: 0.32,
-  puddleFilm: 0.012,
+  /** the beads' speeds off the crown (units/s, out and up) and the spray's (units/s) */
+  beadOut: [5.5, 17.6] as [number, number],
+  beadUp: [3.3, 13.2] as [number, number],
+  spraySpeed: [17.6, 53] as [number, number],
 };
 
 /** the most pieces and fracture planes per piece the shader takes (it is compiled with these); the last row is the whole glass, before it breaks */
@@ -349,10 +354,9 @@ export function fracture(contact: THREE.Vector3): Shard[] {
 
 /** the glass at the instant it lands, and how it was moving */
 export interface Touchdown {
-  t: number;
   pos: THREE.Vector3;
   q: THREE.Quaternion;
-  /** velocity of the glass's frame (units/s) and its spin (world axis x rad/s) */
+  /** velocity of the glass's frame (its base centre, units/s) and its spin (world axis x rad/s) */
   v: THREE.Vector3;
   w: THREE.Vector3;
   /** where the rim first touched (world, on the floor), the rim's centre over the floor, and the way the mouth faces (xz) */
@@ -360,29 +364,23 @@ export interface Touchdown {
   mouth: THREE.Vector3;
   facing: THREE.Vector2;
   speed: number;
-  /** when and where the spilled water first reaches the floor, before the glass lands (null if it doesn't) */
-  stream: { t: number; x: number; z: number } | null;
 }
 
-/** the glass's frame at time `tau` after landing, as if nothing stopped it (the pieces ride it until they reach the floor) */
+/** the glass's frame σ after landing, as if nothing stopped it (the pieces ride it until they reach the floor) */
 function frameAt(L: Touchdown, tau: number) {
   const p = L.pos.clone().addScaledVector(L.v, tau);
-  p.y -= 0.5 * SHATTER.gravity * tau * tau;
+  p.y -= 0.5 * GRAVITY * tau * tau;
   const ang = L.w.length() * tau;
   const q = ang > 1e-9 ? new THREE.Quaternion().setFromAxisAngle(L.w.clone().normalize(), ang).multiply(L.q) : L.q.clone();
   return { p, q };
 }
 
-export function touchdown(tTip: number, tFall: number, variant: number, land: Landing): Touchdown {
-  const dt = 0.004;
-  const a = glassState(land.at - dt, tTip, tFall, variant, land);
-  const b = glassState(land.at, tTip, tFall, variant, land);
-  const v = b.pos.clone().sub(a.pos).divideScalar(dt);
-  const dq = b.q.clone().multiply(a.q.clone().invert());
-  if (dq.w < 0) dq.set(-dq.x, -dq.y, -dq.z, -dq.w);
-  const ang = 2 * Math.acos(Math.min(1, dq.w));
-  const s = Math.sqrt(Math.max(1e-12, 1 - dq.w * dq.w));
-  const w = ang > 1e-9 ? V3(dq.x / s, dq.y / s, dq.z / s).multiplyScalar(ang / dt) : V3(0, 0, 0);
+/** the landing of chorus `variant`'s glass (σ = 0) */
+export function touchdown(variant: number): Touchdown {
+  const b = glassStateAt(0, variant);
+  const P = poseAt(0, variant);
+  // the base centre's velocity: the centre of mass's plus the spin's
+  const v = P.v.clone().add(P.w.clone().cross(P.pos.clone().sub(P.com)));
   const contact = b.low.clone();
   contact.y = 0;
   const mouth = V3(0, GLASS.h, 0).applyQuaternion(b.q).add(b.pos);
@@ -393,36 +391,7 @@ export function touchdown(tTip: number, tFall: number, variant: number, land: La
   const facing = new THREE.Vector2(f.x, f.z);
   if (facing.lengthSq() < 1e-8) facing.set(1, 0);
   facing.normalize();
-  // the spill reaching the floor first: the lowest point of its tongue
-  const tongueLow = (t: number) => {
-    const g = glassState(t, tTip, tFall, variant, land);
-    let m = Infinity;
-    let at = V3(0, 0, 0);
-    for (const k of g.tongue) {
-      if (k.w <= 0) continue;
-      const w = V3(k.x, k.y, k.z).applyQuaternion(g.q).add(g.pos);
-      if (w.y - k.w < m) {
-        m = w.y - k.w;
-        at = w;
-      }
-    }
-    return { m, at };
-  };
-  let stream: Touchdown['stream'] = null;
-  for (let t = tTip; t < land.at; t += 0.01) {
-    if (tongueLow(t).m > 0) continue;
-    let lo = t - 0.01;
-    let hi = t;
-    for (let k = 0; k < 14; k++) {
-      const mid = (lo + hi) / 2;
-      if (tongueLow(mid).m > 0) lo = mid;
-      else hi = mid;
-    }
-    const at = tongueLow(hi).at;
-    stream = { t: hi, x: at.x, z: at.z };
-    break;
-  }
-  return { t: land.at, pos: b.pos.clone(), q: b.q.clone(), v, w, contact, mouth, facing, speed: v.length(), stream };
+  return { pos: b.pos.clone(), q: b.q.clone(), v, w: P.w.clone(), contact, mouth, facing, speed: v.length() };
 }
 
 interface Flight {
@@ -472,7 +441,7 @@ export class ShatterRig {
       const small = 1.25 - 0.55 * Math.sqrt(s.vol / vmax);
       const startC = s.c.clone().applyQuaternion(L.q).add(L.pos);
       const drift = startC.clone().sub(glassC).normalize().multiplyScalar(SHATTER.drift * (0.5 + h(1)) * (s.base ? 0.2 : 1));
-      const wob = V3(h(2) - 0.5, h(3) - 0.5, h(4) - 0.5).normalize().multiplyScalar((0.3 + 0.6 * h(5)) * (s.base ? 0.2 : 1));
+      const wob = V3(h(2) - 0.5, h(3) - 0.5, h(4) - 0.5).normalize().multiplyScalar(lerp(SHATTER.wobble[0], SHATTER.wobble[1], h(5)) * (s.base ? 0.2 : 1));
       const att = (tau: number) => {
         const F = frameAt(L, tau);
         const C = s.c.clone().applyQuaternion(F.q).add(F.p).addScaledVector(drift, tau);
@@ -490,7 +459,7 @@ export class ShatterRig {
       if (lowest(a0.C, a0.Q) > 0) {
         let lo = 0;
         let hi = -1;
-        for (let tau = 0.004; tau < 1.5; tau += 0.004) {
+        for (let tau = 0.0002; tau < 0.1; tau += 0.0002) {
           const a = att(tau);
           if (lowest(a.C, a.Q) <= 0) {
             hi = tau;
@@ -498,7 +467,7 @@ export class ShatterRig {
           }
           lo = tau;
         }
-        if (hi < 0) free = 1.5;
+        if (hi < 0) free = 0.1;
         else {
           for (let k = 0; k < 14; k++) {
             const mid = (lo + hi) / 2;
@@ -510,7 +479,7 @@ export class ShatterRig {
         }
       }
       const A = att(free);
-      const e = 0.002;
+      const e = 0.0001;
       const vAtt = att(free + e).C.sub(att(Math.max(0, free - e)).C).divideScalar(free > e ? 2 * e : e);
       // out along the floor, away from where the rim first touched (pieces that land first fly fastest)
       const out = new THREE.Vector2(A.C.x - L.contact.x, A.C.z - L.contact.z);
@@ -519,7 +488,7 @@ export class ShatterRig {
       // a little scatter in direction
       const sc = (h(7) - 0.5) * 0.9;
       out.set(out.x * Math.cos(sc) - out.y * Math.sin(sc), out.x * Math.sin(sc) + out.y * Math.cos(sc));
-      const early = 1.2 - 0.45 * smooth(free / 0.3);
+      const early = 1.2 - 0.45 * smooth(free / 0.0136);
       const kick = s.base ? SHATTER.baseKick : 1;
       const spray = lerp(SHATTER.spray[0], SHATTER.spray[1], h(8)) * small * early * kick * L.speed;
       const lift = lerp(SHATTER.lift[0], SHATTER.lift[1], h(9) * h(9)) * small * early * kick * L.speed;
@@ -565,14 +534,26 @@ export class ShatterRig {
         Q = F.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(f.wob.clone().normalize(), f.wob.length() * Math.max(0, tau)));
       } else {
         const d = tau - f.free;
+        // thrown out: ballistic until its centre comes back to its resting height, then sliding with friction
         C = f.C0.clone().addScaledVector(f.v, d);
-        C.y -= 0.5 * SHATTER.gravity * d * d;
+        C.y -= 0.5 * GRAVITY * d * d;
         const ang = f.w.length() * d;
         Q = ang > 1e-9 ? new THREE.Quaternion().setFromAxisAngle(f.w.clone().normalize(), ang).multiply(f.Q0) : f.Q0.clone();
-        // resting on the floor: never below it
+        // resting on the floor: never below it, and once down its skid slows (friction)
         let m = Infinity;
         for (const p of s.pts) m = Math.min(m, p.clone().sub(s.c).applyQuaternion(Q).add(C).y);
-        if (m < 0) C.y -= m;
+        if (m < 0) {
+          C.y -= m;
+          const tDown = f.v.y > 0 ? (2 * f.v.y) / GRAVITY : 0;
+          if (d > tDown) {
+            const sp = Math.hypot(f.v.x, f.v.z);
+            const stop = sp / (SHATTER.friction * GRAVITY);
+            const e = Math.min(d - tDown, stop);
+            const lost = sp > 1e-6 ? (0.5 * SHATTER.friction * GRAVITY * e * e) / sp : 0;
+            C.x -= f.v.x * (d - tDown - e) + f.v.x * lost;
+            C.z -= f.v.z * (d - tDown - e) + f.v.z * lost;
+          }
+        }
       }
       out[i] = { C, Q, r: s.r };
     });
@@ -589,7 +570,7 @@ export class ShatterRig {
 export function chipsAt(L: Touchdown, tau: number) {
   const C = CHIPS;
   const out: THREE.Vector3[] = [];
-  const g = SHATTER.gravity;
+  const g = GRAVITY;
   const zero = () => out.push(V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0));
   const glass = V3(L.pos.x, 0, L.pos.z);
   for (let i = 0; i < C.count; i++) {
@@ -600,8 +581,8 @@ export function chipsAt(L: Touchdown, tau: number) {
       zero();
       continue;
     }
-    // (it grows out of the crack over its first 30 ms rather than popping on)
-    const size = lerp(C.size[0], C.size[1], h(2) * h(2)) * smooth(d / 0.03);
+    // (it grows out of the crack over its first 1.5 ms rather than popping on)
+    const size = lerp(C.size[0], C.size[1], h(2) * h(2)) * smooth(d / 0.0015);
     // where it starts: near the strike, low, a little toward the glass
     const a0 = h(3) * Math.PI * 2;
     const r0 = C.spread * Math.sqrt(h(4));
@@ -640,7 +621,7 @@ export function chipsAt(L: Touchdown, tau: number) {
     const centre = V3(start.x + dir.x * x, Math.max(y, size * 0.4), start.z + dir.y * x);
     // its shape and tumble (slower once it's down)
     const axis = V3(h(9) - 0.5, h(10) - 0.5, h(11) - 0.5).normalize();
-    const spinT = d < t1 ? d : t1 + 0.3 * (1 - Math.exp(-(d - t1) / 0.3));
+    const spinT = d < t1 ? d : t1 + 0.014 * (1 - Math.exp(-(d - t1) / 0.014));
     const q = new THREE.Quaternion().setFromAxisAngle(axis, lerp(C.spin[0], C.spin[1], h(12)) * spinT + h(13) * 6.283);
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + (h(14 + k) - 0.5) * 1.4;
@@ -654,25 +635,23 @@ export function chipsAt(L: Touchdown, tau: number) {
 // ---------------------------------------------------------------- the water
 
 /**
- * The water on the floor `tau` s after landing: the puddle where the spill reached the floor first (from L.stream.t),
- * the splash's sheet and crown (for the shader), and the splash's droplets (world spheres).
+ * The splash σ s after landing: the water still in the glass slams out into a thin sheet with a crown (for the
+ * shader), and the splash's droplets (world spheres). The spill that reached the floor first is ch-fall-water.ts.
  */
 export function splashAt(L: Touchdown, tau: number) {
   const S = SPLASH;
-  const t = L.t + tau;
-  const pud = L.stream && t > L.stream.t ? { x: L.stream.x, z: L.stream.z, R: 0.03 + S.puddle * Math.sqrt(t - L.stream.t), film: S.puddleFilm } : null;
-  if (tau < 0) return { on: false, centre: new THREE.Vector2(), R: 0, H: 0, lean: 0, film: 0, drops: [] as THREE.Vector4[], pud };
+  if (tau < 0) return { on: false, centre: new THREE.Vector2(), R: 0, H: 0, lean: 0, film: 0, drops: [] as THREE.Vector4[] };
   const centre = new THREE.Vector2(lerp(L.contact.x, L.mouth.x, 0.6), lerp(L.contact.z, L.mouth.z, 0.6));
   const R = S.r0 + (S.radius - S.r0) * (1 - Math.exp(-tau / S.tau));
-  const H = S.crown * smooth(tau / S.crownRise) * (1 - 0.25 * smooth((tau - 0.6) / 0.6));
-  const lean = S.lean * (0.5 + 0.5 * smooth(tau / 0.5));
-  const film = lerp(S.film[0], S.film[1], smooth(tau / 0.4));
+  const H = S.crown * smooth(tau / S.crownRise) * (1 - 0.25 * smooth((tau - 0.027) / 0.027));
+  const lean = S.lean * (0.5 + 0.5 * smooth(tau / 0.0227));
+  const film = lerp(S.film[0], S.film[1], smooth(tau / 0.018));
   const drops: THREE.Vector4[] = [];
-  const g = SHATTER.gravity;
+  const g = GRAVITY;
   // beads thrown off the crown's scallop tips
   for (let k = 0; k < S.beads; k++) {
     const h = (j: number) => hash(k * 7.31 + j * 3.7 + 100);
-    const born = 0.1 + 0.55 * h(1);
+    const born = 0.0045 + 0.025 * h(1);
     const d = tau - born;
     if (d <= 0) {
       drops.push(new THREE.Vector4(0, 0, 0, 0));
@@ -684,17 +663,17 @@ export function splashAt(L: Touchdown, tau: number) {
     const st = 1 + S.stretch * Math.max(0, dir.dot(L.facing));
     const Rb = (S.r0 + (S.radius - S.r0) * (1 - Math.exp(-born / S.tau))) * st;
     const Hb = S.crown * smooth(born / S.crownRise);
-    const vo = 0.25 + 0.55 * h(3);
-    const vu = 0.15 + 0.45 * h(4);
+    const vo = lerp(S.beadOut[0], S.beadOut[1], h(3));
+    const vu = lerp(S.beadUp[0], S.beadUp[1], h(4));
     const rr = Rb + lean * Hb + vo * d;
     const y = Hb + vu * d - 0.5 * g * d * d;
-    const r = (0.01 + 0.018 * h(5)) * smooth(d / 0.06);
+    const r = (0.01 + 0.018 * h(5)) * smooth(d / 0.0027);
     drops.push(new THREE.Vector4(centre.x + dir.x * rr, Math.max(y, r), centre.y + dir.y * rr, y < 0 ? r * smooth(1 + y / 0.05) : r));
   }
   // a low, fast spray from the impact itself, mostly the way the mouth faces
   for (let k = 0; k < S.spray; k++) {
     const h = (j: number) => hash(k * 11.17 + j * 2.9 + 300);
-    const born = 0.01 + 0.05 * h(1);
+    const born = 0.00045 + 0.0023 * h(1);
     const d = tau - born;
     if (d <= 0) {
       drops.push(new THREE.Vector4(0, 0, 0, 0));
@@ -703,14 +682,14 @@ export function splashAt(L: Touchdown, tau: number) {
     const base = Math.atan2(L.facing.y, L.facing.x);
     const ang = base + (h(2) - 0.5) * (h(3) < 0.7 ? 2.2 : 6.283);
     const el = 0.08 + 0.4 * h(4);
-    const sp = 0.8 + 1.6 * h(5);
+    const sp = lerp(S.spraySpeed[0], S.spraySpeed[1], h(5));
     const dir = new THREE.Vector2(Math.cos(ang), Math.sin(ang));
     const rr = S.r0 * 0.6 + sp * Math.cos(el) * d;
     const y = 0.02 + sp * Math.sin(el) * d - 0.5 * g * d * d;
-    const r = (0.005 + 0.011 * h(6)) * smooth(d / 0.04);
+    const r = (0.005 + 0.011 * h(6)) * smooth(d / 0.0018);
     drops.push(new THREE.Vector4(centre.x + dir.x * rr, Math.max(y, r), centre.y + dir.y * rr, r));
   }
-  return { on: true, centre, R, H, lean, film, drops, pud };
+  return { on: true, centre, R, H, lean, film, drops };
 }
 
 export type { GlassState };
