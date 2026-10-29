@@ -1,0 +1,37 @@
+{
+ "id": "ht-hiccup-stick",
+ "film": "httyd2025",
+ "who": "Hiccup",
+ "f0": 2795,
+ "f1": 2830,
+ "box": [
+  [
+   2795,
+   905,
+   600,
+   200,
+   120
+  ],
+  [
+   2830,
+   905,
+   600,
+   200,
+   120
+  ]
+ ],
+ "words": [
+  140,
+  142
+ ],
+ "open": "0000001222122101211111111-----------",
+ "corner": [
+  [
+   2795,
+   "0"
+  ]
+ ],
+ "notes": "Live action, dark close-up (crop brightened x3). \"Stick with me.\" Lips together through the silence, apart on 2801, the frame the S starts (116.83 s). The M of \"with me\" is short (a 40 ms dip, 117.18-117.22): the lips touch on one frame (2809, unsure: 0 or 1) and are apart again on 2810, a frame before the acoustic release. Cut at 2820.",
+ "gain": 3.0,
+ "audio": "clean"
+}

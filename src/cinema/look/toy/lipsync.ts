@@ -1,8 +1,9 @@
 import type { SceneInfo } from '../../../show/stage/look.ts';
 import type { TimedDialogue } from '../../../show/types.ts';
-import { VISEME_CH, type Channel, type ChannelPose, type VisemeCh } from './face-rig.ts';
+import { VISEME_CH, lipsOn, type Channel, type ChannelPose, type VisemeCh } from './face-rig.ts';
 import { wordStress } from './acting.ts';
 import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
+import { CMU_LEXICON } from '../../../show/cmu-lexicon.ts';
 
 /**
  * DESIGNER TOY · LIP-SYNC on the face rig's channels (face-rig.ts), from the voice's character timings. Built once per
@@ -33,6 +34,26 @@ import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
 // LEAD.th: the code review r12's item 3 ends it with LEAD.lips, 0.04 s sooner, but TONGUE_OUT_JAW already draws it back
 // into the vowel, and the sooner end let an F's tucked lip under it back for a frame, "give them" 03~look-inside 11.07))
 const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065, th: 0.01 };
+/**
+ * STUDIO (L0, pixar-lips r1; docs/research/lipsync-pro.md §3 L0, its table): constants set from the medians of 15 dialogue
+ * close-ups of studio trailers measured frame by frame against their sound (tools/toyface/refmouth.py). The whole lip-sync
+ * plays `lead` s earlier (lipsyncAt): the studios' mouths reach a stressed vowel's opening 1.9 frames (24 fps) before its
+ * loudest moment and shut an M/B/P 2.3 frames before its closure, a real face's (live action) on it; ours peaked on it
+ * (tools/toyface/mouthpeak.mts: the open hold's middle 7 ms after the voice's peak) and shut 1.2 frames ahead. One frame at
+ * 30 fps: every key moves together, so no shape meets another differently, and the picture stays inside the ~125 ms a
+ * viewer accepts it early. And ACCENTS (L1) back half way (the studios' unstressed syllables and small words open about
+ * half a stressed one, ours were 0.41-0.46 of it), CORNERS' neutral and warm phrases nearer even (the studios' talking
+ * mouths are lopsided only in a wry attitude, and never switch side), ANTICIPATE's rise 0.12 (the first move after a
+ * silence where it was with the lead) and SOFT_RAMPS 0.10/0.11 (the studios' vowels open and close over 2 frames, 83 ms).
+ * `&toyoff=studio` plays the values before
+ */
+const STUDIO = { on: lipsOn('studio'), lead: 0.033 };
+{
+  // (look-dev: `&toystudiolead=s` (node: TOY_STUDIOLEAD) sets the lead; 0 for the probes that read lipsyncAt against the keys'
+  // own times, lipKeysOf, which the lead doesn't move: tools/toyface/vowelvis.mts, shut.mts)
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toystudiolead') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_STUDIOLEAD;
+  if (q && Number.isFinite(parseFloat(q))) STUDIO.lead = parseFloat(q);
+}
 /** a TH's tongue comes out over this (s) to its key, with the sound, not LIPS.rise ahead of it */
 const TH_RISE = 0.06;
 /** a TH's tongue (tongueOut) draws back by `by` as the jaw opens from `from` to `to` (jawOpen): a th is the tip between nearly
@@ -279,7 +300,29 @@ const RHOTIC = { post: 0.4 };
  */
 // (emph 1.3, content 1.12, stressK 0.2, max 1.3: at 1.45, 1.22, 0.28, 1.5 the stressed words gaped, a jaw that flapped rather
 // than moved like a real one; the user, 2026-10-19: "shapes that match the sounds without exaggeration")
-const GAIN = { emph: 1.3, content: 1.12, stressK: 0.2, stressMax: 1.2, func: 0.8, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.08, max: 1.3 };
+/**
+ * ACCENTS (L1, pixar-lips r1; docs/research/lipsync-pro.md): a clear accent hierarchy, as JALI sizes a de-stressed word about
+ * 3/10 against a stressed vowel's 9/10. A reduced function word's jaw is at most `reduced` (REDUCED), an unstressed syllable's
+ * `jaw` (an unstressed "ee" `ee`; UNSTRESSED), a function word's gain `func` (GAIN.func); and an unstressed or reduced vowel
+ * that isn't rounded, a glide or an "ee" (`uh`: A, E, I, AW; not `iy`'s words) says a relaxed "uh" (the UH shape: no stretch,
+ * no corner pull, a hint of the top lip), not a small copy of its letter's vowel. Stressed words are as they were. Function
+ * words opened to 0.37 of the jaw (median), unstressed syllables 0.40, stressed ones 0.66 (1.7x): a mouth that flapped at one
+ * size; and "the" and "-ing" carried E's and I's stretch x 0.65-0.75, a small grin on every small word. `&toyoff=accents` off
+ */
+// (`round`: a reduced function word's rounded vowel keeps the old cut and gain (below, at jRaw). `tongue`: TONGUE_JAW's gate follows
+// the smaller jaws: at 0.12-0.4 the unstressed syllables' new 0.25-0.3 sat in the middle of it, and the tongue swung with each
+// of them: tongueUp jumps of 0.3+ in a frame with the jaw over 0.15 went 687 -> 1024 over the show; at 0.09-0.32, 492, and an
+// L word's tongue still rises (its peak 0.67 -> 0.62 on average: "light", "all", "tell", "little", tools/toyface/lipsprobe.mts))
+// (STUDIO: reduced 0.41, jaw 0.295, ee 0.25, func 0.78, half way back: the studios' small words and unstressed syllables open
+// about half a stressed vowel (L0: 0.3 against 0.6 of wide open, pooled; 0.70 the median shot), ours were 0.41-0.46 of it)
+const ACCENTS = { on: lipsOn('accents'), reduced: STUDIO.on ? 0.41 : 0.36, jaw: STUDIO.on ? 0.295 : 0.26, ee: STUDIO.on ? 0.25 : 0.22, func: STUDIO.on ? 0.78 : 0.75, uh: new Set(['A', 'E', 'I', 'AW']), iy: new Set(['he', 'she', 'we', 'me', 'be']), round: { reduced: 0.5, func: 0.8 }, tongue: { from: 0.09, to: 0.32 } };
+{
+  // (look-dev: `&toyaccents=reduced,jaw,ee,func` (node: TOY_ACCENTS), each field where it parses)
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyaccents') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_ACCENTS;
+  if (q) (['reduced', 'jaw', 'ee', 'func'] as const).forEach((k, i) => Number.isFinite(parseFloat(q.split(',')[i])) && (ACCENTS[k] = parseFloat(q.split(',')[i])));
+}
+if (ACCENTS.on) Object.assign(TONGUE_JAW, ACCENTS.tongue);
+const GAIN = { emph: 1.3, content: 1.12, stressK: 0.2, stressMax: 1.2, func: ACCENTS.on ? ACCENTS.func : 0.8, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.08, max: 1.3 };
 /**
  * an angry line's stressed words are said through a square mouth (critic r10: on Felix's "Don't." the mouth should go
  * square): the lips off the teeth and stretched wide on the vowel, `up`/`down`/`stretch` × the word's weight (at most 1),
@@ -316,7 +359,8 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 const loudK = (db?: number) => (db === undefined || !LOUD.on ? 1 : 1 + LOUD.k * Math.max(LOUD.lo, Math.min(LOUD.hi, db)));
 /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
 // (0.5, run 4's natural speech: at 0.65 "the", now said with its vowel, opened to 0.48, a gape on a "thuh")
-const REDUCED = 0.5;
+// (ACCENTS: 0.36)
+const REDUCED = ACCENTS.on ? ACCENTS.reduced : 0.5;
 /**
  * UNSTRESSED SYLLABLES (run 5): in a word of two syllables or more, the vowel of an `ending` ("-er", "-est", "-en", "-ing",
  * "-ed", "-es", "-ness", "-less", "-ment", "-ful", "-al", "-tion", "-ous", a final y) and the first vowel of a word in `pre`
@@ -325,7 +369,8 @@ const REDUCED = 0.5;
  * 1.0, "nobo-DEE" 0.59 over "bod"'s 0.88, "HAP-PEN" 0.78, a mouth that chattered at one size instead of the stress's rhythm
  */
 const UNSTRESSED = {
-  jaw: 0.36, ee: 0.3, lips: 0.75,
+  // (ACCENTS: 0.26, 0.22)
+  jaw: ACCENTS.on ? ACCENTS.jaw : 0.36, ee: ACCENTS.on ? ACCENTS.ee : 0.3, lips: 0.75,
   ending: /^(e[rn][sd]?|e[sd]|est|ings?|ul|ully|als?|ally|ions?|ous|y|ys|ey|ies|ied|ier|iest|ily|ism|ists?|ars?|els?|ems?|any|ics?|a|as)$/,
   /** endings said unstressed only after these letters: (n|l)ess, ment(s), (s|t)on(s), (d|t|n)om */
   after: { ess: /[nl]$/, ent: /m$/, ents: /m$/, on: /[st]$/, ons: /[st]$/, om: /[dtn]$/ } as Record<string, RegExp>,
@@ -378,6 +423,8 @@ const STRESS = {
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
+/** (PHONES) each letter's name as one vowel group and its vowel, for an acronym's syllables (spoken) */
+const LETTER_PH: Record<string, [string, string]> = { a: ['ey', 'EY1'], b: ['bee', 'IY1'], c: ['see', 'IY1'], d: ['dee', 'IY1'], e: ['ee', 'IY1'], f: ['ef', 'EH1'], g: ['jee', 'IY1'], h: ['aych', 'EY1'], i: ['ai', 'AY1'], j: ['jay', 'EY1'], k: ['kay', 'EY1'], l: ['el', 'EH1'], m: ['em', 'EH1'], n: ['en', 'EH1'], o: ['oh', 'OW1'], p: ['pee', 'IY1'], q: ['kyoo', 'UW1'], r: ['ar', 'AA1'], s: ['es', 'EH1'], t: ['tee', 'IY1'], u: ['yoo', 'UW1'], v: ['vee', 'IY1'], x: ['ex', 'EH1'], y: ['wai', 'AY1'], z: ['zee', 'IY1'] };
 const LETTER_NAMES: Record<string, string> = { a: 'ey', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'ef', g: 'jee', h: 'aych', i: 'ahi', j: 'jay', k: 'kay', l: 'el', m: 'em', n: 'en', o: 'oh', p: 'pee', q: 'kyoo', r: 'ar', s: 'es', t: 'tee', u: 'yoo', v: 'vee', w: 'dubyoo', x: 'ex', y: 'wai', z: 'zee' };
 
 // ------------------------------------------------------------------ the tracks
@@ -394,6 +441,8 @@ interface JawKey {
   j0?: number;
   /** the vowel after "one"'s w (W_EASE: a slower rise) */
   wE?: boolean;
+  /** the voice's level for this syllable, dB from its line's median syllable (LOUD; for the probes) */
+  db?: number;
 }
 interface LipKey {
   t0: number;
@@ -435,6 +484,8 @@ interface LipKey {
   seq?: boolean;
   /** "one"'s w (W_EASE: its lips give way as the jaw opens) */
   wE?: boolean;
+  /** its word's serial number in the track (TONGUE_LIPS) */
+  wd?: number;
 }
 /** a closure's or F/V's hold end as lipsyncAt plays it (its minimum hold, capped by holdTo) */
 const holdEnd = (k: LipKey) => {
@@ -442,14 +493,21 @@ const holdEnd = (k: LipKey) => {
   return k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
 };
 /** a key's rise as lipsyncAt plays it */
-const riseOf = (k: LipKey) => k.rise ?? Math.max(LIPS.minRise, Math.min(k.close ? LIPS.closeRise : LIPS.rise, k.t0 - (k.riseFrom ?? -Infinity)));
+// (SOFT_RAMPS: a vowel's, an R's, an S's and a TH's lips rise over SOFT_RAMPS.rise; riseOf0 the rise as before, which the jaw's
+// clamps and ROUND.jaw keep)
+const riseOf0 = (k: LipKey) => k.rise ?? Math.max(LIPS.minRise, Math.min(k.close ? LIPS.closeRise : LIPS.rise, k.t0 - (k.riseFrom ?? -Infinity)));
+const riseOf = (k: LipKey) => (k.rise === undefined && softKey(k) ? Math.max(LIPS.minRise, Math.min(SOFT_RAMPS.rise, k.t0 - (k.riseFrom ?? -Infinity))) : riseOf0(k));
 interface Track {
   jaw: JawKey[];
   lips: LipKey[];
-  /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle) */
-  words: { t0: number; t1: number; g: number }[];
-  /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left) */
-  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number] }[];
+  /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle); `r` the word's span in its
+   *  line's own character timing (the voice's silences: PAUSE_OPEN, ANTICIPATE) */
+  words: { t0: number; t1: number; g: number; r?: [number, number] }[];
+  /** the short pauses inside a line, the jaw held at least `j` over them (PAUSE_OPEN) */
+  pauses: { t0: number; t1: number; j: number }[];
+  /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left);
+   *  `acc` an accent (CORNER_SIDE: the phrases' keys take the most, the accents add) */
+  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number]; acc?: boolean }[];
 }
 
 /**
@@ -467,11 +525,12 @@ const CORNERS = {
   gap: 0.25, maxLen: 1.4, stress: 1.2, ease: [0.18, 0.3] as [number, number], acc: [0.07, 0.22] as [number, number],
   phrase: {
     wry: { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
-    warm: { lead: { lipCornerPull: 0.42 }, other: { lipCornerPull: 0.18 }, mouthSide: 0 },
+    // (STUDIO: warm and neutral nearer even; the studios' talking mouths are lopsided in a wry attitude only, L0)
+    warm: STUDIO.on ? { lead: { lipCornerPull: 0.36 }, other: { lipCornerPull: 0.28 }, mouthSide: 0 } : { lead: { lipCornerPull: 0.42 }, other: { lipCornerPull: 0.18 }, mouthSide: 0 },
     hurt: { lead: { lipCornerDepress: 0.5 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0, chinRaise: 0.12 },
     // (no one-sided stretch: it pulled the far corner out onto the far cheek in three-quarter, a smear, critic r15 at 16 30.17)
     angry: { lead: { lipCornerDepress: 0.4 }, other: { lipCornerDepress: 0.15 }, mouthSide: 0, chinRaise: 0.15 },
-    neutral: { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
+    neutral: STUDIO.on ? { lead: { lipCornerPull: 0.16 }, other: { lipCornerPull: 0.08 }, mouthSide: 0.02 } : { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
   } as Record<string, { lead: Record<string, number>; other: Record<string, number>; mouthSide: number; chinRaise?: number }>,
   accent: {
     wry: { lipCornerPull: 0.35 },
@@ -501,6 +560,71 @@ const LAUGH_MOOD = { laugh: /laugh/, sad: /sad|bitter|hurt|cry|tear|broken|hollo
  * phrase's corners, CORNERS, already alternate sides on top of it). Rounded shapes are evened out by face.ts ROUND_OVER.sym
  */
 const SPEECH_SIDE = { side: { JUNE: 1, FELIX: -1, OKAFOR: -1, ADA: 1 } as Record<string, number>, k: 0.15, shift: 0.1, chans: ['upperLipRaise', 'lowerLipDepress', 'lipStretch'] };
+/**
+ * CORNER_SIDE (L3, pixar-lips r1; docs/research/lipsync-pro.md): one corner leads a whole thought. Every phrase leads from the
+ * speaker's habitual side (SPEECH_SIDE), held across phrases and lines; it changes side only at a new turn that starts a new
+ * mood (wry, warm, hurt or angry after another of them: a neutral phrase is no new attitude) at least `hold` s after the last
+ * corners, so they ease out before the other side eases in and the mouth never slides across. Phrases on one side closer
+ * than `hold` s join (the corner holds through a comma or a full stop, a mood's shape crossing to the next where it changes),
+ * and the phrases' keys take the most of each channel instead of adding (mouthSide: the most each way), so two overlapping on
+ * one side don't double. One accent per phrase, on its most stressed word. The phrases alternated sides, about 23 switches a
+ * minute of speech, and the whole mouth slid +-0.07 sideways at each (Felix's five wry phrases at 01 81.2-87.7: R, L, R, L,
+ * R): a mannered swap. (Switching on any new mood after a full stop, as the research has it, still swapped 5 times a minute
+ * inside turns.) `&toyoff=cornerside` off
+ */
+const CORNER_SIDE = { on: lipsOn('cornerside'), hold: 0.6, maxKey: 12 };
+/**
+ * PAUSE_OPEN (L2, pixar-lips r1): a pause inside a line shorter than `max` s holds the jaw at `jaw` x the mood's gain
+ * (tagGain) or more, the lips just apart with no teeth, from the word before to the word after (eased over `ease` s outside
+ * it), so the next phrase grows from a relaxed mouth instead of a shut one. An M/B/P or F/V after it still closes or bites on
+ * its own lead (CLOSE and FV_JAW hold the jaw at 0.06 and 0.1 over it); a longer pause keeps the acting's lip press and its
+ * breath, and an angry line its pressed lips (ANGRY, MOODS' angry). The jaw shut for a frame or more in 87% of the 0.2-0.6 s
+ * pauses inside lines (median 6 frames): a shut-and-reopen at each comma. (Over ~0.07 a jaw held in a pause reads slack,
+ * the research.) `&toyoff=pauseopen` off
+ */
+const PAUSE_OPEN = { on: lipsOn('pauseopen'), max: 0.6, jaw: 0.05, ease: 0.05 };
+/**
+ * TONGUE_LIPS (L4, pixar-lips r1): T, D, N and L are the tongue's (JALI: L, N, T, D, G, K and NG leave the lips to the vowels
+ * round them): their key is the tongue alone (the TONGUE shape; TONGUE_JAW still gates it, and t/d/n still bring the teeth
+ * together, ALV), and a vowel's lips run on through the consonants after it that have none of their own (t, d, n, l, k, g,
+ * h, ng) to the next shape in its word, or to the word's end (a word's last consonant takes its vowel's lips). M/B/P, F/V,
+ * W, R, S/Z and SH/CH keep their own shapes. As the L shape, a quarter of the show's lip keys lifted the top lip 0.25 and
+ * stretched the mouth 0.15 on every t, d, n and l, flickering between the vowels, and "Don't", "told", "food" lost their
+ * rounding on the consonants. Applied after the rules that size a vowel's room (VOWEL_ROOM, ALV_ROOM, BETWEEN, AFTER_CLOSE,
+ * ROUND), so they see the vowels as said. `&toyoff=tonguelips` off
+ */
+const TONGUE_LIPS = { on: lipsOn('tonguelips') };
+/**
+ * ANTICIPATE (L9, pixar-lips r1): a word's first lip shape after `silence` s or more of silence, when it's a contact or a
+ * rounding (M/B/P, F/V, W, "one"'s w, an OO or OH), forms over `rise` s instead of LIPS.closeRise/rise's 0.06-0.08, its full
+ * point unmoved: the lips meet softly before "But" and the lip tucks under before "Fine", prepared, not sudden (studios start an
+ * M/B/P/F 137-240 ms ahead after a pause; ours formed 105-145 ms ahead, in one or two frames: 10% -> 90% of the shape in 1.1
+ * frames at the median). The jaw is the jaw keys' as before: shut, or PAUSE_OPEN's lips-apart, until its own rise. (Longer
+ * reads as a grimace, the research.) `&toyoff=anticipate` off
+ */
+// (STUDIO: rise 0.12, so the first move after the silence stays where it was with STUDIO.lead's frame)
+const ANTICIPATE = { on: lipsOn('anticipate'), silence: 0.25, rise: STUDIO.on ? 0.12 : 0.15 };
+/** the longest any lip key's rise may be (s): lipsyncAt looks this far ahead for keys forming (LIPS.rise's 0.08 before ANTICIPATE) */
+const RISE_REACH = 0.25;
+/**
+ * PEEL (L11, pixar-lips r1): lips peel apart. As an M/B/P lets go into a small opening, the lips' sides stay met a moment
+ * and the middle parts first, as real lips do (the moist lips stick at the sides): for `dur` s from `from` s after the hold's
+ * end the face's seal (face-rig.ts morphWeights: the pucker's seal of the sides, with its round middle hole) is held at
+ * 1 easing to 0, gone as the jaw opens past SEAL.open (a wide release parts at once). The studios open a closure in a
+ * frame (L0); this is that frame, not an extra one. (Longer, it lingers as a keyhole, "Good" 18 22.6.) `&toyoff=peel` off
+ */
+const PEEL = { on: lipsOn('peel'), from: 0.01, dur: 0.07 };
+/**
+ * SOFT_RAMPS (L10, pixar-lips r1): a vowel's lips, an R's, an S's and a TH's rise over `rise` s and fall over `fall` s instead
+ * of LIPS.rise/fall's 0.08/0.09 (JALI: a shape rises over the 120 ms before its sound and fades over 120 ms), so the lips flow
+ * from vowel to vowel instead of flickering on each letter; the contacts (M/B/P, F/V), the W and SH/CH, the tongue (T/D/N/L)
+ * and ROUND's timing keep theirs, as does any key whose rise or release a rule has set (TH_RISE, BETWEEN, VOWEL_ROOM,
+ * AFTER_CLOSE). (Longer smears a short vowel, the research.) `&toyoff=softramps` off
+ */
+// (STUDIO: 0.10/0.11, nearer the studios' 2 frames (83 ms) a vowel takes to open and to close; 0.11/0.12 sat at their upper quartile)
+const SOFT_RAMPS = { on: lipsOn('softramps'), rise: STUDIO.on ? 0.1 : 0.11, fall: STUDIO.on ? 0.11 : 0.12, shapes: new Set(['R', 'S', 'TH']) };
+/** does a key take SOFT_RAMPS' ramps */
+const softKey = (k: { vowel?: boolean; shape: string }) => SOFT_RAMPS.on && (!!k.vowel || SOFT_RAMPS.shapes.has(k.shape));
 const moodOf = (tag: string) => {
   const m = (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
   return m === 'hurt' && LAUGH_MOOD.laugh.test(tag) && !LAUGH_MOOD.sad.test(tag) ? 'warm' : m;
@@ -599,15 +723,39 @@ function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = ne
 
 /** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time) */
 function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: number, hi?: number, nextC?: number): Letter[] {
-  const word = text.replace(/[^A-Za-z']/g, '');
+  // (PHONES.spokenAs: "Mr" is "mister", its letters over the word's time)
+  const sa = PHONES.on ? PHONES.spokenAs[text.toLowerCase().replace(/[^a-z]/g, '')] : undefined;
+  if (sa) {
+    const a = t0[0], b = t1[t1.length - 1], n = sa.length;
+    text = sa;
+    t0 = [...sa].map((_, k) => a + ((b - a) * k) / n);
+    t1 = [...sa].map((_, k) => a + ((b - a) * (k + 1)) / n);
+    fit = undefined;
+  }
+  const word0 = text.replace(/[^A-Za-z']/g, '');
+  // (PHONES: an acronym's plural, "AIs", is its letters' names and a z; it was said as a word, "ays")
+  const plural = PHONES.on && /^[A-Z]{2,4}s$/.test(word0);
+  const word = plural ? word0.slice(0, -1) : word0;
   if (word.length >= 2 && word.length <= 4 && word === word.toUpperCase() && /[A-Z]/.test(word)) {
-    const out: { c: string; t0: number; t1: number }[] = [];
+    const out: Letter[] = [];
     const a = t0[0], b = t1[t1.length - 1];
-    const L = word.length;
+    const L = word.length + (plural ? 1 : 0);
+    // (PHONES: each letter's name one vowel group, kept apart by an apostrophe, with its vowel (LETTER_PH): "AI"'s letters
+    // as names, "ey" "ahi", ran together into "eya-hi", "ay-ee", and the I lost its "eye")
+    const ph = PHONES.on && [...word].every((c) => LETTER_PH[c.toLowerCase()]);
     for (let k = 0; k < L; k++) {
-      const name = LETTER_NAMES[word[k].toLowerCase()] ?? word[k].toLowerCase();
+      const lp = ph && k < word.length ? LETTER_PH[word[k].toLowerCase()] : undefined;
+      const name = k >= word.length ? 'z' : lp ? lp[0] : LETTER_NAMES[word[k].toLowerCase()] ?? word[k].toLowerCase();
       const s0 = a + ((b - a) * k) / L, s1 = a + ((b - a) * (k + 1)) / L;
+      if (lp && k > 0) out.push({ c: "'", t0: s0, t1: s0 });
+      const at = out.length;
       for (let j = 0; j < name.length; j++) out.push({ c: name[j], t0: s0 + ((s1 - s0) * j) / name.length, t1: s0 + ((s1 - s0) * (j + 1)) / name.length });
+      if (lp) {
+        const v0 = at + [...name].findIndex((c) => VOWELS.includes(c));
+        let v1 = v0;
+        while (v1 < out.length && VOWELS.includes(out[v1].c)) v1++;
+        out[v0].syl = { i: v0, j: v1, weak: false, prim: k === word.length - 1, ph: lp[1] };
+      }
     }
     return out;
   }
@@ -660,6 +808,16 @@ type Letter = { c: string; t0: number; t1: number; stemE?: boolean; syl?: Syllab
 // (max 0.35: the generator holds a fit within 0.15 s of the aligner's raw letters (0.25 for a one-syllable word), and reweigh's
 // letters can sit 0.15+ from those, "nobody's" 01 47.0, whose n had 0.16 s: at 0.15 its fit was refused)
 const ALIGN = { max: 0.35, gap: 0.01, share: ALIGN_SHARE() };
+/**
+ * PHONETIME (L7, pixar-lips r1): the lips' consonants (b/p/m, f/v, w, th) at the voice's own time. The generator
+ * (tools/toyface/speechalign.mts) aligns every clean clip letter by letter with a wav2vec2 character CTC
+ * (tools/toyface/phonealign.py) and writes each such letter's time where the dictionary says the sound and it lies within
+ * 0.1 s of the voice aligner's letter (SPEECH_ALIGN code 6000 + its index); fitWord warps the word's letters onto them with
+ * the syllables' peaks, keeping each only where the warp stays in order (a bad one drops alone, never the fit). The voice
+ * aligner's characters are an even split of each word, so a word's first b or f could sit 30-60 ms off its sound, and only
+ * the b/p/m between two vowels had the voice's time. `&toyoff=phonetime` off
+ */
+const PHONETIME = { on: lipsOn('phonetime') };
 /** `&toyalignshare=0` (TOY_ALIGN_SHARE=0) off: -Infinity, never shared */
 function ALIGN_SHARE() {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyalignshare') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_ALIGN_SHARE;
@@ -691,7 +849,7 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
   const cs = spans.map(([k0, k1]) => (rw.t0[k0] + rw.t1[k1]) / 2);
   // (after the syllables, a closure's letter index and time: its anchors join the syllables', in order; a vowel group's first
   // letter + 1000 and its start, its last + 2000 and its end, SPEECH_VOWEL)
-  const cl: [number, number][] = [], vw: [number, number, number, number][] = [];
+  const cl: [number, number][] = [], vw: [number, number, number, number][] = [], ct: [number, number][] = [];
   // (codes 3000 / 4000: the word's new end / start where the generator moved a vowel across the aligner's boundary, FIT.borrow)
   let endT: number | undefined, startT: number | undefined;
   for (let q = spans.length; q + 1 < fit.length; q += 2) {
@@ -701,6 +859,8 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
     else if (i >= 0 && i < n) cl.push([(rw.t0[i] + rw.t1[i]) / 2, fit[q + 1]]);
     else if (i >= 1000 && i < 1000 + n) vw.push([rw.t0[i - 1000], fit[q + 1], -1, i - 1000]);
     else if (i >= 2000 && i < 2000 + n) vw.push([rw.t1[i - 2000], fit[q + 1], 1, i - 2000]);
+    // (PHONETIME: a consonant the lips make at the voice's own time, the CTC letters')
+    else if (PHONETIME.on && i >= 6000 && i < 6000 + n) ct.push([(rw.t0[i - 6000] + rw.t1[i - 6000]) / 2, fit[q + 1]]);
   }
   fit = fit.slice(0, spans.length);
   // (the word's onset moves with its first syllable when that comes earlier, its coda with its last when that comes later, as far
@@ -732,7 +892,11 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
       if (s < 0 && k > 0 && y < w - 0.005) ext.push([x, Math.max(y, w - SPEECH_VOWEL_TAKE * (w - w0(rw.t0[k - 1])))]);
       else if (s > 0 && k < n - 1 && y > w + 0.005) ext.push([x, Math.min(y, w + SPEECH_VOWEL_TAKE * (w0(rw.t1[k + 1]) - w))]);
     }
-  const warp = (ext.length ? build(ext) : null) ?? w0;
+  // (PHONETIME: the consonants' anchors with the vowels', each kept only where the warp stays in order and within ALIGN.max;
+  // one out of order drops the CTC's alone, never the fit)
+  let ctOk = ct;
+  if (ct.length && !build([...ext, ...ct])) ctOk = ct.filter((x) => build([...ext, x]));
+  const warp = (ctOk.length ? build([...ext, ...ctOk]) : null) ?? (ext.length ? build(ext) : null) ?? w0;
   return { t0: rw.t0.map(warp), t1: rw.t1.map(warp) };
 }
 /** a plain word's syllables as spoken() reads them: each group's first and last letter (indices in the word), for the generator */
@@ -744,7 +908,7 @@ export function syllableSpans(text: string): [number, number][] | null {
   for (let k = 0; k < text.length; k++) if (!sil.has(k) && isL(lc[k])) kept.push(k);
   return vowelGroups(kept.map((k) => lc[k]), lc.replace(/'s$/, '')).map((g) => [kept[g.i], kept[g.j - 1]]);
 }
-type Syllable = { i: number; j: number; weak: boolean; prim: boolean };
+type Syllable = { i: number; j: number; weak: boolean; prim: boolean; ph?: string };
 
 /**
  * A WORD'S SYLLABLES (vowelGroups, run 6): the vowel groups of `c` (the word's letters as said: no silent e's) as buildTrack
@@ -786,6 +950,17 @@ function vowelGroups(c: string[], bareS: string): Syllable[] {
     out.forEach((g, n) => {
       g.weak = !st.includes(n);
       g.prim = n === st[0];
+    });
+  // (PHONES: each group's vowel from the dictionary, and in a longer word not in STRESS's list (hand-set for the rhythm:
+  // "nobody" is NO-buh-dee, not the dictionary's NO-BAH-DEE) its stress; a one-syllable word is never weak: "yes" was an
+  // ending's unstressed "-es" after its y)
+  const lv = out.length ? lexVowels(bareS, out.length) : null;
+  if (lv)
+    out.forEach((g, n) => {
+      g.ph = lv[n];
+      const s = +lv[n][2];
+      if (out.length === 1) g.weak = false;
+      else if (!st?.length) (g.weak = s === 0), (g.prim = s === 1);
     });
   return out;
 }
@@ -910,6 +1085,74 @@ const OU_OW = {
   or: new Set(['your', 'yours', 'yourself', 'four', 'fourth', 'pour', 'course', 'source', 'sources', 'court', 'tour', 'mourn']),
   au: new Set(['how', "how's", 'now', 'down', 'town', 'brown', 'power', 'powers', 'powerful', 'flower', 'cow', 'wow', 'allow', 'allowed', 'crowd', 'crown', 'owl', 'tower', 'shower', 'somehow', 'however', 'ow', 'vow', 'drown', 'frown', 'downstairs']),
 };
+/**
+ * PHONES (L12, pixar-lips r1; docs/research/lipsync-pro.md §3 L5/L12): what a word says comes from the CMU Pronouncing
+ * Dictionary (src/show/cmu-lexicon.ts) where it can. The spelling still groups and times the letters (vowelGroups,
+ * reweigh, the voice's fit); a word whose dictionary vowels number its vowel groups takes each group's vowel from the
+ * dictionary (phShape: the shape and height vowelShape gives the same sound) and, in a word of two syllables or more, its
+ * stress (1 the primary, 2 full, 0 unstressed: STRESS.prim, UNSTRESSED) in place of the endings' rules and STRESS's list;
+ * and the lip contacts follow it where the spelling hides or invents one: a gh said F bites ("enough"), a soft g, -tion,
+ * -sion, -cial, -ture push the lips out as SH/CH/JH do (CH), "password"'s w is said and "who", "whole", "two" have none.
+ * tools/toyface/cmuaudit.mts found 82 words (245 of the show's 2,982) whose vowels the spelling misread: "we", "me", "be"
+ * said "eh"; "I", "my", "why", "try" said "ee"; "only", "program", "cost" with a short o; "Felix" "Feh-lix"; "yes" a schwa.
+ * Heteronyms (`hetero`: "read", "live") and words whose syllables differ from the dictionary's (the syllabic l and n of
+ * "people", "isn't") keep the spelling; `spokenAs`: abbreviations said as words ("Mr" had no vowel, so no jaw).
+ * `&toyoff=phones` off
+ */
+const PHONES = {
+  on: lipsOn('phones'),
+  // (and "ow", the dictionary's first an "oh": the show's is the cry, "ow" as in "how", OU_OW.au)
+  hetero: new Set(['read', 'live', 'lead', 'tear', 'wind', 'bow', 'row', 'wound', 'desert', 'minute', 'content', 'object', 'present', 'record', 'project', 'separate', 'ow']),
+  spokenAs: { mr: 'mister', mrs: 'missus', dr: 'doctor' } as Record<string, string>,
+};
+const PH_VOWEL = /^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)([012])$/;
+/** a word's pronunciations in the lexicon, each a list of phonemes (PHONES) */
+const lexOf = (w: string): string[][] | null => {
+  const e = CMU_LEXICON[w];
+  return e ? e.split('|').map((v) => v.split(' ')) : null;
+};
+/** the vowels (with their stress) of the word's first pronunciation with `n` of them, unless PHONES is off or it's a heteronym */
+function lexVowels(w: string, n: number): string[] | null {
+  if (!PHONES.on || PHONES.hetero.has(w)) return null;
+  for (const v of lexOf(w) ?? []) {
+    const vv = v.filter((x) => PH_VOWEL.test(x));
+    if (vv.length === n) return vv;
+  }
+  return null;
+}
+/** does the word's first pronunciation have the phoneme `p` (PHONES; any of `p`, comma separated) */
+const lexHas = (w: string, p: string) => {
+  const v = PHONES.on ? lexOf(w)?.[0] : undefined;
+  return !!v && p.split(',').some((x) => v.includes(x));
+};
+/** a vowel group's shape and height from the dictionary's vowel `ph` (PHONES; as vowelShape gives the same sound); `after`
+ *  the letters after the group */
+function phShape(ph: string, grp: string, after: string, word: string, prev = ''): { a: VisemeCh; b?: VisemeCh; jaw: number } {
+  const p = ph.slice(0, 2), st = +ph[2];
+  switch (p) {
+    // ("ah": the short o of "job", "not", "cost" and an a after a w, "want", "watch", a little rounded (AW), else open (A))
+    case 'AA': return /o/.test(grp) || prev === 'w' ? { a: 'AW', jaw: JAW_OF.aw } : { a: 'A', jaw: JAW_OF.a };
+    case 'AE': return { a: 'A', jaw: JAW_OF.a };
+    // (stressed, the short "uh" of "one", "some", "but"; a schwa, an open A the unstressed rules make a relaxed "uh")
+    case 'AH': return st > 0 ? { a: 'A', jaw: MISREAD.uhJaw } : { a: 'A', jaw: JAW_OF.a };
+    // ("aw"; before an r, "or": "for", "more", "your")
+    case 'AO': return /^r/.test(after) ? { a: 'O', jaw: 0.75 } : { a: 'AW', jaw: JAW_OF.aw };
+    // ("ow": an open A to the U; an ow's w is the W after it, "how", "down")
+    case 'AW': return /^w/.test(after) ? { a: 'A', jaw: OU_OW.auJaw } : { a: 'A', b: 'U', jaw: OU_OW.auJaw };
+    case 'AY': return { a: 'A', b: 'I', jaw: 0.8 };
+    // (before an r, "air": "there", "where", "care")
+    case 'EH': return /^r/.test(after) ? { a: 'E', jaw: 0.65 } : { a: 'E', jaw: JAW_OF.e };
+    case 'ER': return { a: 'R', jaw: 0.42 };
+    case 'EY': return /^r/.test(after) ? { a: 'E', jaw: 0.65 } : { a: 'E', b: 'I', jaw: 0.72 };
+    case 'IH': return { a: 'I', jaw: JAW_OF.i };
+    case 'IY': return { a: 'I', jaw: 0.38 };
+    // ("oh-oo"; an ow's w is the W after it, "know", "show")
+    case 'OW': return /^w/.test(after) ? { a: 'O', jaw: JAW_OF.o } : { a: 'O', b: 'U', jaw: 0.74 };
+    case 'OY': return { a: 'O', b: 'I', jaw: 0.68 };
+    case 'UH': return OO_LAX.on ? { a: 'UL', jaw: 0.3 } : { a: 'U', jaw: 0.3 };
+    default: return { a: 'U', jaw: MISREAD.oo.has(word) ? MISREAD.ooJaw : 0.32 };
+  }
+}
 /** a single a, i or o before one consonant and a suffix (-es, -ed, -ing, -er, -en) is long, as before a final e: "making",
  *  "takes", "times", "writing", "later" (natural speech, run 4: "making" was an open "ah" at 0.92) */
 // (run 5: and before -ure, -ion, -or, -ous, -al: "nature", "nation", "station", "motion", "major", "famous", "total", "final")
@@ -1024,7 +1267,8 @@ function consonant(s: string): { shape: VisemeCh | null; keep: number; n: number
   if ('fv'.includes(c)) return { shape: 'FV', keep: 0.25, n: 1 };
   if (c === 'w') return { shape: 'W', keep: 0.25, n: 1 };
   if (c === 'r') return { shape: 'R', keep: 0.4, n: 1 };
-  if ('ltdn'.includes(c)) return { shape: 'L', keep: 0.55, n: 1, alv: c !== 'l' };
+  // (TONGUE_LIPS: the tongue alone)
+  if ('ltdn'.includes(c)) return { shape: TONGUE_LIPS.on ? 'TONGUE' : 'L', keep: 0.55, n: 1, alv: c !== 'l' };
   // (an x is a k and an s: the jaw doesn't close for it)
   if ('szx'.includes(c)) return { shape: 'S', keep: 0.2, n: 1, alv: c !== 'x' };
   if (c === 'j') return { shape: 'CH', keep: 0.3, n: 1 };
@@ -1056,8 +1300,12 @@ function gainAt(l: TimedDialogue, at: number) {
 }
 
 function buildTrack(scene: SceneInfo, id: string): Track {
-  const tr: Track = { jaw: [], lips: [], words: [], corners: [] };
+  const tr: Track = { jaw: [], lips: [], words: [], pauses: [], corners: [] };
   let lineNo = 0;
+  // (TONGUE_LIPS: each word's end, by its serial, LipKey.wd)
+  const wordEnd: number[] = [];
+  // (CORNER_SIDE: the leading side, the last mood that wasn't neutral, and the last phrase's key, across the speaker's lines)
+  const cs: { side: number; mood: string | null; key: { k: Track['corners'][number]; side: number; mood: string } | null } = { side: SPEECH_SIDE.side[id] ?? 1, mood: null, key: null };
   for (const l of scene.timing.lines) {
     if (l.speaker !== id) continue;
     // (CORNERS: the phrases, each a leading side and a mood, and an accent on each stressed word)
@@ -1071,6 +1319,40 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         for (const x of tt) if (x.t0 <= t) tag = x.tag;
         return tag;
       };
+      if (CORNER_SIDE.on) {
+        // (CORNER_SIDE: the habitual side throughout, turned only by a new turn's new mood; one accent a phrase)
+        let i = 0;
+        while (i < ws.length) {
+          let j = i;
+          while (j + 1 < ws.length && !/[,.;:!?—…]/.test(ws[j].text) && ws[j + 1].t0 - ws[j].t1 < CORNERS.gap && ws[j + 1].t1 - ws[i].t0 < CORNERS.maxLen) j++;
+          const mood = moodOf(tagT(ws[i].t0));
+          const t0 = ws[i].t0 - LEAD.lips, t1 = ws[j].t1 - LEAD.lips;
+          const pk = cs.key;
+          // (a new turn's new mood, its corners clear of the last; a neutral phrase is no new attitude: it keeps the side, and the
+          // next mood is judged against the last one before it)
+          if (i === 0 && mood !== 'neutral' && cs.mood !== null && mood !== cs.mood && (!pk || t0 - pk.k.t1 >= CORNER_SIDE.hold)) cs.side = -cs.side;
+          const side = cs.side;
+          const P = CORNERS.phrase[mood];
+          const ch: ChannelPose = { ...sided(P.lead, side, CORNERS.scale), ...sided(P.other, -side, CORNERS.scale) };
+          if (P.mouthSide) ch.mouthSide = P.mouthSide * side * CORNERS.scale;
+          if (P.chinRaise) ch.chinRaise = P.chinRaise * CORNERS.scale;
+          const near = !!pk && pk.side === side && t0 - pk.k.t1 < CORNER_SIDE.hold;
+          // (the same mood held on: one key, at most CORNER_SIDE.maxKey s (lipsyncAt looks back 15 s for them))
+          if (near && pk!.mood === mood && t1 - pk!.k.t0 < CORNER_SIDE.maxKey) pk!.k.t1 = t1;
+          else {
+            // (a new one on the same side: the last holds until it's in)
+            if (near) pk!.k.t1 = Math.max(pk!.k.t1, t0);
+            const k = { t0, t1, ch, ease: CORNERS.ease };
+            tr.corners.push(k);
+            cs.key = { k, side, mood };
+          }
+          let kb = -1;
+          for (let k = i; k <= j; k++) if (st[k] >= CORNERS.stress && (kb < 0 || st[k] > st[kb])) kb = k;
+          if (kb >= 0) tr.corners.push({ t0: ws[kb].t0 - LEAD.lips, t1: ws[kb].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side, CORNERS.scale), ease: CORNERS.acc, acc: true });
+          if (mood !== 'neutral') cs.mood = mood;
+          i = j + 1;
+        }
+      } else {
       let side = lineNo++ % 2 ? 1 : -1;
       let i = 0;
       while (i < ws.length) {
@@ -1086,6 +1368,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side, CORNERS.scale), ease: CORNERS.acc });
         side = -side;
         i = j + 1;
+      }
       }
     }
     // (SPEECH_ALIGN: this line's syllable centres from its clean clip, if it was fitted at these times)
@@ -1168,13 +1451,16 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       w.t0 = w.t0.map((x) => b - (b - x) * k);
       w.t1 = w.t1.map((x) => b - (b - x) * k);
     });
+    // (PAUSE_OPEN: this line's spoken words in tr.words, from tw0, each one's character index and its span in the line's own
+    // character timing (acting.ts judges a pause by those, LIFE.pause))
+    const tw0 = tr.words.length, wAt: number[] = [], wRaw: [number, number][] = [];
     for (let wi = 0; wi < words.length; wi++) {
       const w = words[wi];
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
       // (the word without its 's, for the spelling's word lists: "nobody's", "one's", "who's")
       const bareS = bare.replace(/'s$/, '');
       // (an acronym, "AI", is stressed: spelled out it was said at a plain word's size, barely over "was", critic r9)
-      const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, ''));
+      const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, '')) || (PHONES.on && /^[A-Z]{2,4}s$/.test(w.text.replace(/[^A-Za-z]/g, '')));
       const st = stressAt((w.t0[0] + w.t1[w.t1.length - 1]) / 2);
       // (a function word stressed hard, a drawn-out "you", is said full; a pronoun's class stress, 1, isn't enough)
       const reduced = FUNC.has(bare) && !acro && !emph.has(bare) && st < GAIN.funcFull;
@@ -1196,7 +1482,10 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const pe = words[wi - 1].t1[words[wi - 1].t1.length - 1], gap = ls[0].t0 - pe;
         if (gap > STOP_GAP.keep && gap < STOP_GAP.max) ls[0].t0 = pe + STOP_GAP.keep;
       }
-      tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g });
+      const raw: [number, number] = l.chars && Number.isFinite(w.at) ? [l.chars.t0[w.at], l.chars.t1[w.at + w.text.length - 1]] : [w.t0[0], w.t1[w.t1.length - 1]];
+      tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g, r: raw });
+      wAt.push(w.at);
+      wRaw.push(raw);
       // syllables: each vowel group with the consonants before it
       let i = 0;
       let onset = ls[0].t0;
@@ -1225,7 +1514,10 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           }
           // (SPELL.wSilent: the w of "answer", "password" and of a first wr, "write", "wrong", "wrote", is silent: its pucker, 1.3,
           // rounded "an-swer" and "Write" into an "oo", 01 21.10, 02 12.02)
-          if (ls[i].c === 'w' && ((i === 0 && ls[1]?.c === 'r') || (ls[i - 1]?.c === 's' && SPELL.wSilent.test(bareS)) || (ls[i - 1]?.c === 't' && SPELL.wSilentT.test(bareS)))) {
+          // (PHONES: and a w the dictionary doesn't say, at the word's start or after a consonant: "who", "whole"; and the w it
+          // does, "password")
+          const wNot = PHONES.on && ls[i].c === 'w' && (i === 0 || !VOWELS.includes(ls[i - 1].c)) && !!lexOf(bareS) && !PHONES.hetero.has(bareS) && !lexHas(bareS, 'W');
+          if (ls[i].c === 'w' && (wNot || (i === 0 && ls[1]?.c === 'r') || (ls[i - 1]?.c === 's' && SPELL.wSilent.test(bareS) && !lexHas(bareS, 'W')) || (ls[i - 1]?.c === 't' && SPELL.wSilentT.test(bareS)))) {
             i++;
             continue;
           }
@@ -1244,7 +1536,12 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           }
           const two = ls.slice(i, i + 2).map((x) => x.c).join('');
           // (SPELL.chK: a ch said k, "technology", "school"; SPELL.sSh: an s said sh, "sure", "sugar")
-          const cs = two === 'ch' && SPELL.chK.test(bareS) ? { shape: null, keep: 0.5, n: 2 } : ls[i].c === 's' && ls[i + 1]?.c === 'u' && SPELL.sSh.test(bareS) ? { shape: 'CH' as VisemeCh, keep: 0.3, n: 1 } : consonant(two);
+          // (PHONES: a gh the dictionary says F bites, "enough"; a t, s, c, d or g it says SH, ZH, CH or JH pushes the lips out,
+          // "page", "nation", "vision", "special", "future", "education")
+          const four = ls.slice(i, i + 4).map((x) => x.c).join('');
+          const phF = PHONES.on && two === 'gh' && !/f|ph|v/.test(bareS.replace(/gh/g, '')) && lexHas(bareS, 'F');
+          const phCH = PHONES.on && /^(ti[aeiou]|ssi[aeiou]|si[aeiou]|ci[aeiou]|tu[ra]|du[a-z]|g[eiy]|dg)/.test(four) && lexHas(bareS, 'SH,ZH,CH,JH');
+          const cs = phF ? { ...consonant('f'), n: 2 } : phCH ? { shape: 'CH' as VisemeCh, keep: 0.3, n: /^(ssi|dg)/.test(four) ? 2 : 1 } : two === 'ch' && SPELL.chK.test(bareS) ? { shape: null, keep: 0.5, n: 2 } : ls[i].c === 's' && ls[i + 1]?.c === 'u' && SPELL.sSh.test(bareS) ? { shape: 'CH' as VisemeCh, keep: 0.3, n: 1 } : consonant(two);
           const end = ls[Math.min(ls.length - 1, i + cs.n - 1)].t1;
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
           const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : cs.shape === 'TH' ? LEAD.th : LEAD.lips;
@@ -1286,7 +1583,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const se = fol.findIndex((x) => x.stemE);
         const tl = (se >= 0 ? fol.slice(0, se + 1).map((x) => x.c).join('') + 'e' : fol.map((x) => x.c).join('')).replace(/'/g, '');
         const before = ls.slice(0, i).some((x) => VOWELS.includes(x.c)), afterV = fol.some((x) => VOWELS.includes(x.c));
-        const vs = vowelShape(grp, tl.slice(0, 3), tl, bareS, ls[i - 1]?.c ?? '', !before);
+        // (vowelGroups' stress, the same rules and STRESS's words, when it found this group; PHONES: and its vowel, the dictionary's)
+        const syl = ls[i].syl && ls[i].syl!.j === j ? ls[i].syl : undefined;
+        const vs = syl?.ph ? phShape(syl.ph, grp, fol.map((x) => x.c).join('').replace(/'/g, ''), bareS, ls[i - 1]?.c ?? '') : vowelShape(grp, tl.slice(0, 3), tl, bareS, ls[i - 1]?.c ?? '', !before);
         // (ROUND_WAIT: right after a word ending on a rounded vowel (U, O) the next vowel waits for it: its jaw no earlier than that vowel's end
         // + `hold` minus its rise, by at most `max` s)
         let wait = 0;
@@ -1309,16 +1608,21 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (UNSTRESSED: an ending's vowel or a `pre` word's first, in a word of two syllables or more)
         const end = (grp + fol.map((x) => x.c).join('')).replace(/'/g, '');
         const pre = !before && afterV && UNSTRESSED.pre.has(bareS);
-        // (vowelGroups' stress, the same rules and STRESS's words, when it found this group)
-        const syl = ls[i].syl && ls[i].syl!.j === j ? ls[i].syl : undefined;
         const unst = !acro && (syl ? syl.weak : (before && UNSTRESSED.ending.test(end)) || (before && UNSTRESSED.after[end]?.test(ls.slice(0, i).map((x) => x.c).join(''))) || pre);
         // (a `pre` word's first vowel is a schwa: "uh-bout", "bih-cause")
         if (pre) Object.assign(vs, { a: grp[0] === 'e' ? 'I' : 'A', b: undefined });
-        const jaw0 = unst ? Math.min(vs.jaw, /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end) ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
+        // (PHONES: a reduced word's "oh" is one shape, not the "oh-oo" glide: "so")
+        if (syl?.ph && reduced && vs.a === 'O' && vs.b === 'U') vs.b = undefined;
+        // (an unstressed "ee": a final y's, or PHONES: the dictionary's IY)
+        const eeEnd = syl?.ph ? /^IY/.test(syl.ph) : /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end);
+        const jaw0 = unst ? Math.min(vs.jaw, eeEnd ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
         // (LOUD: the voice's own level for this syllable against its line)
         const lk = loudK(ls[i].loud);
-        const jRaw = (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1) * lk;
-        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg), prim: !!syl?.prim, j0: reduced ? Math.min(REDUCED, jaw0) : jaw0 };
+        // (ACCENTS.round: a reduced function word's rounded vowel keeps the old cut and gain: ROUND.jaw already takes 40% of its jaw
+        // and the lips say it, LIPS_MIN; cut again, "for", "or", "so", "you", "to" said no jaw at all, tools/toyface/lowpeaks.mts)
+        const rk = reduced && ACCENTS.on && ROUND.shapes.has(vs.a) ? ACCENTS.round : null;
+        const jRaw = (reduced ? Math.min(rk ? rk.reduced : REDUCED, jaw0) * (rk ? rk.func / GAIN.func : 1) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1) * lk;
+        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg), prim: !!syl?.prim, j0: reduced ? Math.min(rk ? rk.reduced : REDUCED, jaw0) : jaw0, db: ls[i].loud };
         // (REDUCED_OO: a fast unstressed "to", "you", "do")
         const fastOO = reduced && MISREAD.oo.has(bareS) && w.t1[w.t1.length - 1] - w.t0[0] < REDUCED_OO.fast;
         // (JAW_CEIL: the vowel's lips come down with its jaw, so a quiet line's open vowel is a smaller mouth, not a slot; by the
@@ -1338,7 +1642,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const roundMin = (sh: string, w: number) => (!fastOO && !unst && (sh === 'U' || sh === 'O') ? Math.max(LIPS_MIN.round, w) : w);
         // (fin: the word ends on this vowel, ROUND_WAIT)
         const fin = j >= ls.length;
-        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: roundMin(vs.a, Math.min(1.15, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin: fin && !vs.b, vt: tn });
+        // (ACCENTS.uh: an unstressed or reduced vowel that isn't rounded, a glide or an "ee" is a relaxed "uh")
+        const uh = ACCENTS.on && (unst || reduced) && !vs.b && ACCENTS.uh.has(vs.a) && !(unst && eeEnd) && !(reduced && ACCENTS.iy.has(bareS));
+        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: uh ? 'UH' : sq && vs.a === 'O' ? 'AW' : vs.a, w: roundMin(vs.a, Math.min(1.15, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin: fin && !vs.b, vt: tn });
         if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: roundMin(vs.b, Math.min(1.1, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin, vt: mid });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
@@ -1349,7 +1655,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       // opening, "af" of "afterNOON" 12 45.19 at 23% of r10, "Ev" of "EvoLUtion" 05 14.89 at 35%, "En" of "EngiNEER" 05
       // 57.99 at 50% (code review r12, review-r12-f). (Not the shares alone: that cut every syllable LOUD made louder than
       // the primary, "calculator" 04 5.09 0.71 -> 0.60, "sabotage" 18~enforce 12.30 0.76 -> 0.61)
-      if ((STRESS.words[bareS as keyof typeof STRESS.words] as number[] | undefined)?.length! > 1) {
+      // (PHONES: and a word whose stress is the dictionary's, its secondary stress (2) full but no wider than its primary)
+      if ((STRESS.words[bareS as keyof typeof STRESS.words] as number[] | undefined)?.length! > 1 || (PHONES.on && !STRESS.words[bareS] && tr.jaw.length - jw0 > 1 && (lexVowels(bareS, tr.jaw.length - jw0) ?? []).some((v) => v.endsWith('2')))) {
         const ks = tr.jaw.slice(jw0), pj = ks.find((k) => k.prim);
         if (pj)
           for (const k of ks) {
@@ -1360,7 +1667,20 @@ function buildTrack(scene: SceneInfo, id: string): Track {
             for (let q = lw0; q < tr.lips.length; q++) if (tr.lips[q].jk === k) tr.lips[q].w *= r;
           }
       }
+      // (TONGUE_LIPS, ANTICIPATE: this word's keys (its serial is its index in tr.words) and its end)
+      for (let q = lw0; q < tr.lips.length; q++) tr.lips[q].wd = wordEnd.length;
+      wordEnd.push(ls[ls.length - 1].t1 - LEAD.lips);
     }
+    // (PAUSE_OPEN: the short pauses between this line's words (by the line's own timing, as acting.ts LIFE.pause: a longer one
+    // is a thought, its swallow and its breath), over the lip-sync's span of it, not where the tag in force is angry)
+    if (PAUSE_OPEN.on)
+      for (let q = tw0; q + 1 < tr.words.length; q++) {
+        const a = tr.words[q].t1, b = tr.words[q + 1].t0, at = wAt[q + 1 - tw0];
+        if (!(b > a) || wRaw[q + 1 - tw0][0] - wRaw[q - tw0][1] >= PAUSE_OPEN.max) continue;
+        const tag = tagAt(l, at);
+        if (ANGRY.test(tag) || moodOf(tag) === 'angry') continue;
+        tr.pauses.push({ t0: a, t1: b, j: PAUSE_OPEN.jaw * gainAt(l, at) });
+      }
   }
   tr.lips.sort((a, b) => a.t0 - b.t0);
   // (before ROUND's lead moves the rounded keys earlier, so the keys are in the sounds' order)
@@ -1557,8 +1877,40 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       w.seq = true;
     });
   }
+  // (TONGUE_LIPS: a vowel's lips run on through the consonants after it that have no shape of their own (the tongue's t, d,
+  // n, l; k, g, h, ng) to the next shape in its word, or the word's end; after the rules above sized its room)
+  if (TONGUE_LIPS.on) {
+    tr.lips.sort((a, b) => a.t0 - b.t0);
+    const byWord = new Map<number, LipKey[]>();
+    for (const k of tr.lips) if (k.wd !== undefined) (byWord.get(k.wd) ?? byWord.set(k.wd, []).get(k.wd)!).push(k);
+    for (const [wd, ks] of byWord)
+      ks.forEach((k, i) => {
+        // (a syllable's last vowel key: a glide's second shape, or its only one)
+        if (!k.vowel || ks.some((x) => x !== k && x.vowel && x.jk === k.jk && x.t0 > k.t0)) return;
+        const nx = ks.slice(i + 1).find((x) => x.shape !== 'TONGUE' && x.jk !== k.jk);
+        const to = nx ? nx.t0 : wordEnd[wd];
+        if (to > k.t1) k.t1 = to;
+      });
+  }
+  // (ANTICIPATE: a word's first lip shape after a silence, a contact or a rounding, forms over ANTICIPATE.rise)
+  if (ANTICIPATE.on) {
+    // (by the sounds' order: a rounded vowel's key leads its sound by ROUND.lead, ahead of the F of "For")
+    const sndOf = (k: LipKey) => k.snd ?? k.vt ?? k.t0 + LEAD.lips;
+    const seen = new Set<number>();
+    for (const k of [...tr.lips].sort((a, b) => sndOf(a) - sndOf(b))) {
+      if (k.wd === undefined || seen.has(k.wd) || k.shape === 'TONGUE') continue;
+      seen.add(k.wd);
+      // (a silence in the voice: the words' own character timing, as the ear hears it and PAUSE_OPEN judges a pause)
+      const w = tr.words[k.wd], pw = tr.words[k.wd - 1];
+      if (!w || (pw && w.r![0] - pw.r![1] < ANTICIPATE.silence)) continue;
+      // (from no earlier than the word before's end in the lip-sync, nor a vowel's room before it, VOWEL_ROOM's riseFrom)
+      if (k.close || k.shape === 'FV' || k.shape === 'W' || (k.shape === 'closed' && !!k.extra?.lipPucker) || (k.vowel && (k.shape === 'U' || k.shape === 'UL' || k.shape === 'O')))
+        k.rise = Math.max(riseOf(k), Math.min(ANTICIPATE.rise, k.t0 - Math.max(k.riseFrom ?? -Infinity, pw ? pw.t1 : -Infinity)));
+    }
+  }
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);
+  tr.pauses.sort((a, b) => a.t0 - b.t0);
   tr.corners.sort((a, b) => a.t0 - b.t0);
   return tr;
 }
@@ -1594,7 +1946,9 @@ function firstFrom<T extends { t0: number }>(keys: T[], t: number, span: number)
  * the speech channels at t (jawOpen and the lips' and tongue's), and the jaw alone (0..1), for the mouth's other users
  * (a pressed mouth between words). Zero in silence.
  */
-export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false): { ch: ChannelPose; jaw: number; on: number } {
+export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false): { ch: ChannelPose; jaw: number; on: number; pull: [number, number]; peel: number } {
+  // (STUDIO.lead: the whole lip-sync a frame earlier; the inner look back, TONGUE_JAW.lag, is already from the moved time)
+  if (STUDIO.on && !inner) t += STUDIO.lead;
   const tr = trackOf(scene, id);
   // the jaw: the highest syllable over t, each rising from its onset to its vowel, held, falling to its end (settling
   // longer where a pause follows)
@@ -1619,27 +1973,43 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     on = Math.max(on, e);
     jaw = Math.max(jaw, JAW.floor * w.g * e);
   }
+  // (PAUSE_OPEN: nor in a short pause inside a line: the lips just apart)
+  for (let i = firstFrom(tr.pauses, t, PAUSE_OPEN.max + PAUSE_OPEN.ease); i < tr.pauses.length && tr.pauses[i].t0 - PAUSE_OPEN.ease < t; i++) {
+    const p = tr.pauses[i];
+    if (t >= p.t1 + PAUSE_OPEN.ease) continue;
+    jaw = Math.max(jaw, p.j * ss(p.t0 - PAUSE_OPEN.ease, p.t0, t) * (1 - ss(p.t1, p.t1 + PAUSE_OPEN.ease, t)));
+  }
   const ch: ChannelPose = { jawOpen: jaw };
   let fv = 0;
   // (a t/d/n/s/z over t: ALV)
   let alv = 0;
   // (an M/B/P's closure over t: CLOSE; and how far into its hold's end, CLOSE.ant)
   let cl = 0, clAnt = 0;
+  // (PEEL: a closure letting go)
+  let peel = 0;
   // (the rounding of the vowels under t: ROUND.jaw)
   let rdV = 0;
   const seqCh: ChannelPose = {};
   // the lips: each channel the most any shape over t asks of it
-  for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
+  // (as far ahead as any key's rise reaches, RISE_REACH: ANTICIPATE's 0.15 s rise was cut to LIPS.rise's 0.08 by this bound)
+  for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - RISE_REACH < t; i++) {
     const k = tr.lips[i];
     const t1 = holdEnd(k);
     const next = tr.lips[i + 1];
     const wE = k.wE && W_EASE.on;
-    const fall = wE ? Math.max(W_EASE.fall, k.fall ?? 0) : k.fall ?? (!next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall);
-    const rise = riseOf(k);
+    const fall0 = wE ? Math.max(W_EASE.fall, k.fall ?? 0) : k.fall ?? (!next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall);
+    // (SOFT_RAMPS: the lips' shape eases in and out longer; `e0`, on the ramps as before, drives the jaw's clamps and ROUND.jaw,
+    // so the jaw plays as it did: on the softer ramps an S's clamp let go late and a rounded vowel's cut reached into the
+    // next, and the vowels seen under 0.7 of their jaw went 53 -> 90, tools/toyface/vowelvis.mts)
+    const fall = !wE && k.fall === undefined && softKey(k) ? Math.max(fall0, SOFT_RAMPS.fall) : fall0;
+    const rise = riseOf(k), rise0 = riseOf0(k);
     if (t <= k.t0 - rise || t >= t1 + fall) continue;
     // (W_EASE: "one"'s w gives way as the jaw opens)
-    const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t)) * (wE ? 1 - W_EASE.by * Math.min(1, Math.max(0, (jaw - W_EASE.from) / (W_EASE.to - W_EASE.from))) : 1);
+    const wk = wE ? 1 - W_EASE.by * Math.min(1, Math.max(0, (jaw - W_EASE.from) / (W_EASE.to - W_EASE.from))) : 1;
+    const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t)) * wk;
+    const e0 = rise === rise0 && fall === fall0 ? e : ss(k.t0 - rise0, k.t0, t) * (1 - ss(t1, t1 + fall0, t)) * wk;
     if (k.shape === 'FV') fv = Math.max(fv, e);
+    if (PEEL.on && k.close && t > t1 + PEEL.from && t < t1 + PEEL.from + PEEL.dur) peel = Math.max(peel, 1 - ss(t1 + PEEL.from, t1 + PEEL.from + PEEL.dur, t));
     if (k.close && e >= cl) {
       cl = e;
       // (and CLOSE.lagT: the chin comes up over the hold's first `lagT` s after the lips have met)
@@ -1649,10 +2019,10 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     if (k.alv) {
       const ta = k.alvAt ?? k.t0 + LEAD.lips - LEAD.close;
       const ra = Math.max(LIPS.minRise, Math.min(LIPS.closeRise, ta - (k.alvFrom ?? -Infinity)));
-      alv = Math.max(alv, k.alv * ss(ta - ra, ta, t) * (1 - ss(t1, t1 + fall, t)));
+      alv = Math.max(alv, k.alv * ss(ta - ra, ta, t) * (1 - ss(t1, t1 + fall0, t)));
     }
     const shape = VISEME_CH[k.shape] as ChannelPose;
-    if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)) * (k.shape === 'R' || k.weak ? ROUND.rJaw : 1));
+    if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e0 * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)) * (k.shape === 'R' || k.weak ? ROUND.rJaw : 1));
     // (FV_W: a W sequenced after a bite rises as the bite lets go, past FV_OVER)
     const to = k.seq ? seqCh : ch;
     for (const c in shape) {
@@ -1724,14 +2094,29 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
       ch.mouthSide = (ch.mouthSide ?? 0) + SPEECH_SIDE.shift * sd * (ch.jawOpen ?? jaw);
     }
   }
+  // (the speech shapes' own corner pull, before the attitude's: face.ts TALK_SMILE takes less of the rest on a rounded mouth)
+  const pull: [number, number] = [ch.lipCornerPullL ?? 0, ch.lipCornerPullR ?? 0];
   // (CORNERS: the phrase's corner attitude and the stressed words' accents, summed, each channel at least as the shapes ask)
   {
     const add: ChannelPose = {};
+    // (CORNER_SIDE: the phrases' keys take the most of each channel, mouthSide the most each way; the accents add on top)
+    const top: ChannelPose = {};
+    let sP = 0, sN = 0;
     for (let i = firstFrom(tr.corners, t, 15); i < tr.corners.length && tr.corners[i].t0 - tr.corners[i].ease[0] < t; i++) {
       const k = tr.corners[i];
       if (t >= k.t1 + k.ease[1]) continue;
       const e = ss(k.t0 - k.ease[0], k.t0, t) * (1 - ss(k.t1, k.t1 + k.ease[1], t));
-      for (const c in k.ch) add[c as Channel] = (add[c as Channel] ?? 0) + (k.ch[c as Channel] ?? 0) * e;
+      if (CORNER_SIDE.on && !k.acc)
+        for (const c in k.ch) {
+          const v = (k.ch[c as Channel] ?? 0) * e;
+          if (c === 'mouthSide') (sP = Math.max(sP, v)), (sN = Math.min(sN, v));
+          else if (v > (top[c as Channel] ?? 0)) top[c as Channel] = v;
+        }
+      else for (const c in k.ch) add[c as Channel] = (add[c as Channel] ?? 0) + (k.ch[c as Channel] ?? 0) * e;
+    }
+    if (CORNER_SIDE.on) {
+      for (const c in top) add[c as Channel] = (add[c as Channel] ?? 0) + top[c as Channel]!;
+      if (sP || sN) add.mouthSide = (add.mouthSide ?? 0) + sP + sN;
     }
     for (const c in add) {
       const v = add[c as Channel]!;
@@ -1739,5 +2124,5 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
       else if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
     }
   }
-  return { ch, jaw, on };
+  return { ch, jaw, on, pull, peel };
 }

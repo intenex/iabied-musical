@@ -34,14 +34,14 @@ Studios don't publish frame-level rules. Animators key dialogue by hand on layer
    Sources:
    - [Animation Mentor](https://www.animationmentor.com/?p=45180): a pass with the jaw alone, first;
    - a [WDAS supervisor's workshop](https://workshops.animationmentor.com/courses/animation/mastering-lip-sync-in-animation/): the "Muppet pass";
-   - [Pixar's Aaron Hartline](https://animationapprentice.blogspot.com/2018/05/animating-lipsync-by-pixars-aaron.html): the jaw first, then wide shapes and F/OO, from video of himself;
-   - [Osipa ch. 4](https://www.oreilly.com/library/view/stop-staring-facial/9780471789208/ch04.html): open/closed and wide/narrow.
-2. **The jaw keeps the rhythm and the lips make the sounds [S].** Speech is one jaw cycle per syllable ([MacNeilage 1998](https://cambridge.org/core/journals/behavioral-and-brain-sciences/article/abs/framecontent-theory-of-evolution-of-speech-production/4863C373F8A52560D49DF516AD20FA17)). Mouth opening tracks the voice's loudness, and both pulse at 2–7 Hz ([Chandrasekaran 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2700967)).
+   - [a Pixar animator's lip-sync talk](https://animationapprentice.blogspot.com/2018/05/animating-lipsync-by-pixars-aaron.html): the jaw first, then wide shapes and F/OO, from video of himself;
+   - [*Stop Staring*, ch. 4](https://www.oreilly.com/library/view/stop-staring-facial/9780471789208/ch04.html): open/closed and wide/narrow.
+2. **The jaw keeps the rhythm and the lips make the sounds [S].** Speech is one jaw cycle per syllable ([the frame/content theory, 1998](https://cambridge.org/core/journals/behavioral-and-brain-sciences/article/abs/framecontent-theory-of-evolution-of-speech-production/4863C373F8A52560D49DF516AD20FA17)). Mouth opening tracks the voice's loudness, and both pulse at 2–7 Hz ([a 2009 study of audiovisual speech](https://pmc.ncbi.nlm.nih.gov/articles/PMC2700967)).
 3. **Lead.**
    - [CP] A shape arrives 1–2 frames (42–83 ms) before its sound ([Pluralsight](https://www.pluralsight.com/resources/blog/software-development/proven-tips-animating-believable-lip-sync)).
    - [S] JALI ([§4.2](https://dgp.toronto.edu/~elf/JALISIG16.pdf)) puts a shape's peak at the start of its sound. The shape rises over the 120 ms before it (150 ms for rounding), holds to 75% of the sound, and fades over 120 ms.
    - [S] M/P/B/F start 137–240 ms ahead after a pause, and 127–188 ms ahead after a vowel.
-   - [S] At the start of speech the mouth moves 100–300 ms before the voice (Chandrasekaran).
+   - [S] At the start of speech the mouth moves 100–300 ms before the voice (the same 2009 study).
    - [S] Viewers notice sound that comes too early at about 45 ms, but picture that comes too early only past about 125 ms ([ITU-R BT.1359](https://en.wikipedia.org/wiki/Audio-to-video_synchronization)). So err early, never late.
 4. **Contacts.**
    - [S] M/B/P close the lips, F/V put the lower lip to the upper teeth, S/Z/SH narrow the jaw, and every non-nasal sound opens the lips at some point (JALI).
@@ -52,7 +52,7 @@ Studios don't publish frame-level rules. Animators key dialogue by hand on layer
    - A word's last consonant takes the lips of its vowel.
    - Repeated shapes merge.
    - Consonants shorter than a frame, except S/Z/SH, don't move the jaw.
-   - Disney Research found four shape modes cover 91% of the lower face's speech motion ([Taylor 2017](https://home.ttic.edu/~taehwan/taylor_etal_siggraph2017.pdf)).
+   - Disney Research found four shape modes cover 91% of the lower face's speech motion ([SIGGRAPH 2017](https://home.ttic.edu/~taehwan/taylor_etal_siggraph2017.pdf)).
 6. **Don't flap; hit the accents.**
    - [CP] Pose the important shapes, not every syllable (Pluralsight).
    - [S] JALI sizes a stressed vowel 9/10 and a de-stressed word 3/10.
@@ -63,14 +63,14 @@ Studios don't publish frame-level rules. Animators key dialogue by hand on layer
 8. **Pauses usually leave the mouth open [S]** (JALI).
 9. **An unstressed vowel is a relaxed "uh" (a schwa) [S]**, not a small copy of its letter's vowel (JALI).
 10. **Teeth.**
-    - [S] Young faces show the upper front teeth; showing the lower ones comes with age ([Vig & Brundo 1978](https://pubmed.ncbi.nlm.nih.gov/349139/)).
+    - [S] Young faces show the upper front teeth; showing the lower ones comes with age ([a 1978 study of tooth display](https://pubmed.ncbi.nlm.nih.gov/349139/)).
     - [CP] Appealing mouths keep the lower lip over the lower teeth.
 11. **Asymmetry [CP]** is a habit and an attitude: one side leads for a whole thought.
 12. **The head, brows and eyes follow the voice's prosody (its pitch, stress and rhythm) [S].**
-    - Nods land on pitch accents (the syllables the pitch stresses) and last 2–4 sounds. In short sentences 42% of accents got a nod ([Graf 2002](https://www.cstr.ed.ac.uk/downloads/publications/2002/paper.vtts.pdf)).
-    - Head motion follows pitch and loudness ([Munhall 2004](https://www.queensu.ca/psychology/sites/psycwww/files/uploaded_files/Faculty/Kevin%20Munhall/Munhall_Psyc_Sci.pdf)).
-    - Brow raises go with pitch rises 71% of the time ([Cavé 1996](https://www.isca-archive.org/icslp_1996/cave96_icslp.html)).
-    - Speakers look away as a long turn starts and back near its end, over 70% of the time (Kendon, in [Sbranna 2025](https://www.frontiersin.org/articles/10.3389/fcomm.2025.1524453/full)).
+    - Nods land on pitch accents (the syllables the pitch stresses) and last 2–4 sounds. In short sentences 42% of accents got a nod ([a 2002 study of visual prosody](https://www.cstr.ed.ac.uk/downloads/publications/2002/paper.vtts.pdf)).
+    - Head motion follows pitch and loudness ([a 2004 study of head motion](https://www.queensu.ca/psychology/sites/psycwww/files/uploaded_files/Faculty/Kevin%20Munhall/Munhall_Psyc_Sci.pdf)).
+    - Brow raises go with pitch rises 71% of the time ([a 1996 study of brows and pitch](https://www.isca-archive.org/icslp_1996/cave96_icslp.html)).
+    - Speakers look away as a long turn starts and back near its end, over 70% of the time (a 1967 study of gaze, reviewed in [a 2025 survey](https://www.frontiersin.org/articles/10.3389/fcomm.2025.1524453/full)).
 13. **Production systems start from phonemes [S].**
     - JALI, which also drove *Cyberpunk 2077* ([SIGGRAPH 2020](https://doi.org/10.1145/3388767.3407339)), reads phonemes from a forced aligner, a tool that times each speech sound against the recording.
     - MFA 3.0, a forced aligner, places the boundaries between sounds with a mean error under 15 ms ([2026](https://arxiv.org/abs/2606.18466)).
@@ -159,6 +159,84 @@ Highest impact and lowest risk first. Every item:
 - *Risk:* none to the films.
 - *Verify:* a table of medians that sets L1–L3.
 
+**L0 results (2026-10-29, lips-r1).** The user approved the downloads. Nine official trailers with sound were fetched into `out/cache/ref/av/` (gitignored, copyrighted: never commit or share): the six Pixar bar trailers, plus *Moana 2* (Disney), *The Wild Robot* (DreamWorks) and *How to Train Your Dragon* (2025, live action, real mouths, reported apart).
+
+How they were measured (`tools/toyface/refmouth.py`; our labels are in `tools/toyface/refmouth-labels/`):
+- The voice was separated from the music (demucs) and transcribed (Whisper).
+- It was force-aligned letter by letter (wav2vec2 character CTC), with CMUdict phonemes mapped onto the letters.
+- Closures and bursts were found from the voice's 1–8 kHz loudness.
+- 15 dialogue close-ups were labelled frame by frame by eye: 11 animated, 4 live action. For each frame: the opening (0 lips together, 1 just parted, 2 small, 3 open, 4 wide), the teeth shown and the leading corner.
+- *The Wild Robot* has no usable close-up: Roz has no mouth, and the other lines are voice-over.
+
+Leads are sound time minus picture time, so positive means the picture is early. A frame's time is its first instant, which reads up to half a frame (21 ms) early.
+
+| measure | animated (n; median; quartiles) | live action | ours before L0 | set |
+|---|---|---|---|---|
+| B/P: first shut frame before the closure's sound | 4; **+94 ms** (78–99) | M 1; +21 ms | ~+50 ms | `STUDIO.lead` |
+| B/P: lips open before the burst | 5; **−57 ms** (−69 to −49) | 2; −34, −20 ms | +42 ms after it (after a silence, at 0.5 shut) | `STUDIO.lead` |
+| closure hold | 5; **3 f** = 125 ms (83–167) | 1 f | ≥ 85 ms | kept |
+| frames to shut / to open a closure | 1 f / 1 f (42 ms) | 2 f / 2 f | ~2 f at 30 fps | kept |
+| first move after ≥ 0.25 s of silence, before the voice | 2; +99 ms | 3; +30 ms | ~+165 ms | `ANTICIPATE.rise` 0.12 with the lead |
+| opening's peak (its plateau's middle) before the stressed vowel's loudest moment | 22; **+77 ms** (61–138); held 3 f (2–4) | 3; +2 ms; held 1 f | −7 ms (`mouthpeak.mts`: on the peak) | `STUDIO.lead` |
+| distinct opening peaks per syllable | 14 phrases; **0.67** (0.56–0.95) at 5.4 syllables/s | 0.47–0.75 | 0.69 (rise and fall ≥ 0.1), 0.58 (≥ 0.15) | kept |
+| unstressed and small words against stressed (fractions of wide open: 0, .1, .3, .6, .9) | **0.30 vs 0.60 = 0.5** pooled; per shot 0.70 (0.51–0.86) | ~0.76 | 0.25–0.28 vs 0.61 = 0.41–0.46 (after L1) | `ACCENTS` back half way: 0.29–0.31 vs 0.60 |
+| pauses of 0.15–0.6 s inside a line that shut | **0 of 4** (lips just parted or teeth together) | — | 12% (after L2; the rest are M/B/P/F/V) | kept |
+| corner-side switches | **0 in 15 s** of speech, 16 thoughts; 8 of 11 shots symmetric, 3 lopsided one way throughout (the wry or stern ones) | 0 | 3.0 a minute (after L3); every phrase lopsided | `CORNERS` warm and neutral nearer even |
+| a vowel's opening, rise and fall (≥ 2 levels) | 17/18; **2 f = 83 ms** (42–125) each | 2 f / 2.5 f | jaw 80/90 ms; lips 110/120 ms (after L10) | `SOFT_RAMPS` 0.10/0.11 |
+| teeth on open frames | upper only 104, both 82 (grins only), none 14 | both (one actor) | upper (after L6) | kept |
+
+What an animator would also call out:
+- An expression can skip a closure: 6 of 8 M/B/P shut. Anxiety's grimace "I'm" and 22's fast "about" stayed open.
+- Small words get swallowed. Ming's lips shut through "the" two frames before the P of "panda".
+- People talk through an expression. Riley keeps one small, held opening for all of "I got this", inside a braces grin.
+- Rounding forms early. Maui's "Hoo" pucker forms on the H, 7 frames before the vowel's loudest moment.
+- F/V bites land on the sound, not ahead of it (22's "everything").
+
+**What changed (lipsync.ts `STUDIO`, `&toyoff=studio` for the values before):**
+- **The whole lip-sync plays one frame earlier** (`STUDIO.lead` 0.033 s, in `lipsyncAt`).
+  - Studios lead a real face's timing by about 2 frames at 24 fps, on closures, peaks and openings. Live action sits on the sound.
+  - Every key moves together, so no two shapes meet differently.
+  - `envcorr`: the mouth leads the voice's loudness by 70 ms instead of 30, and follows it better (r 0.434 → 0.449).
+  - It's one frame, not two. The measures disagree on size (closures +73–94 ms, peaks +56–77, releases −36 to −57), and the picture stays well inside the ~125 ms a viewer accepts early.
+- **`ACCENTS` (L1) back half way:** reduced 0.41, jaw 0.295, ee 0.25, func 0.78.
+  - Played medians: small words 0.25 → 0.29, unstressed 0.28 → 0.31, stressed 0.61 → 0.60. A ratio of about 0.5, the studio median.
+  - The jaw's reversals ≥ 0.08 go 4.62 → 4.88 a second. Opening peaks per syllable go 0.69 → 0.73 at ≥ 0.1, still about the studios' 0.67.
+- **`CORNERS` warm and neutral nearer even** (warm lead 0.36, other 0.28; neutral 0.16 and 0.08 with a 0.02 mouth shift). Wry, hurt and angry stay lopsided. `CORNER_SIDE` (L3) is confirmed: studios never switched sides.
+- **`ANTICIPATE.rise` 0.15 → 0.12.** With the lead, the first move after a silence stays where it was.
+- **`SOFT_RAMPS` 0.11/0.12 → 0.10/0.11.**
+- **Kept:** L2, L6, the closure hold and its 60 ms rise, the vowels' visibility (`vowelvis` on open vowels unchanged with the lead set to 0 for the probe: `TOY_STUDIOLEAD=0`).
+
+**Caveats.**
+- The samples are small: 4–6 timed closures, 2 onsets after a silence, 4 pauses. Trailer lines are emphatic, which inflates how wide small words open.
+- An upload's picture may run up to a frame ahead of its sound. The live-action release opened 20–34 ms before the burst, where real lips open at it. That's why the lead is one frame and not two: the robust result is the difference from live action.
+- The aligner's phonemes are ±20–40 ms. The closures came from the voice's loudness dips; five were checked by hand against the numbers, each within 5–10 ms.
+- The automatic dark-gap measure agrees with the hand labels (rank correlation 0.71–0.96 in 9 of 11 animated shots). It fails on Wade (water) and 22 (teeth fill the mouth), where the hand labels stand alone.
+
+**The shots** (labels `tools/toyface/refmouth-labels/<id>.json`; contact sheets regenerate with `refmouth.py sheet`):
+
+| id | film | seconds | character | line (start) |
+|---|---|---|---|---|
+| ts4-woody-bo | toystory4 | 53.18–53.80 | Woody | "Bo?" |
+| io2-anx-impression | insideout2 | 35.20–38.16 | Anxiety | "Oh, I'm sorry. We wanted to…" |
+| io2-riley-gotthis | insideout2 | 74.74–75.99 | Riley | "I got this." |
+| io2-joy-wrong | insideout2 | 119.37–120.12 | Joy | "…you wrong before?" (music under: frames only) |
+| luca-alberto-problem | luca | 108.61–109.48 | Alberto | "You've got a Bruno" |
+| luca-luca-silencio | luca | 112.78–114.20 | Luca | "Silencio Bruno." |
+| el-ember-toohot | elemental | 115.24–116.20 | Ember | "those are too hot." |
+| el-wade-why | elemental | 67.23–69.53 | Wade | "Why does anyone get to…" |
+| tr-ming-panda | turningred | 102.02–103.35 | Ming | "will release the panda." |
+| soul-22-earth | soul | 76.41–78.58 | 22 | "look, I already know…" |
+| mo2-maui-chihoo | moana2 | 73.24–74.91 | Maui | "Can I get a Chi-Hoo?" |
+| ht-astrid-about | httyd2025 | 105.48–107.40 | Astrid | "What are you gonna do about it?" |
+| ht-hiccup-stupid | httyd2025 | 107.40–108.53 | Hiccup | "Probably…" |
+| ht-hiccup-crazy | httyd2025 | 111.99–113.57 | Hiccup | "It's something crazy." |
+| ht-hiccup-stick | httyd2025 | 116.58–118.08 | Hiccup | "Stick with me." |
+
+To measure again on a new machine:
+1. Fetch the trailers with sound. The ids are in `refmouth.py`'s header and `tools/gauntlet/fetch-ref.sh`. Ask the user first.
+2. Run `~/.venvs/iabied-align/bin/python -I tools/toyface/refmouth.py prep all`.
+3. Run `stats tools/toyface/refmouth-labels/*.json`.
+
 **L1. A clear accent hierarchy.**
 - *Change* (lipsync.ts):
   - `REDUCED` 0.5 → ~0.36;
@@ -226,6 +304,21 @@ Highest impact and lowest risk first. Every item:
     - 10 64.5–64.8: "Remember";
     - 18 22.4–22.8: "Good".
 
+**L7 results (2026-10-29, lips-r1; `PHONETIME`, `&toyoff=phonetime`).**
+- **How it works.**
+  - `tools/toyface/phonealign.py` aligns each of the book films' 300 clean clips letter by letter. It uses the wav2vec2 LV60K-960h character model already cached for `tools/align`, and writes the cache `out/cache/phonealign/ctc.json`. MFA wasn't needed.
+  - `speechalign.mts` writes each b/p/m, f/v, w and th the dictionary says, at its CTC time, as code 6000 + its letter: 1,159 anchors, with 170 left out because they were over 0.1 s from the voice aligner's letter.
+  - `fitWord` warps the word onto them along with the syllables' peaks. It keeps each anchor only where the warp stays in order, so a bad anchor drops alone and never costs the fit.
+- **Checks.**
+  - Where an energy dip already timed a b/p/m (39 letters), the CTC agrees to a median of 0 ms (|off| 15 ms, 67% within a frame).
+  - Against the voice aligner's even split, the consonants move a median 24 ms earlier (|off| 30 ms, p90 70 ms).
+- **Measures.**
+  - `envcorr` r 0.4499 → 0.4547.
+  - `mouthpeak` spread 0.034 → 0.036 s: the vowels' spans move a little with the consonants round them. The target was under 0.03.
+  - Vowels seen under 0.7 of asked 89 → 93.
+  - A mixed result: the consonants follow the voice, the vowels' peaks very slightly less. The data regenerates identically without the CTC.
+- **Clips:** `out/review/10-lips-phonetime-*`: 01 "Fine. Till nine.", 07 "But whatever", 10 "Remember training?".
+
 **L8. Talk through the expression.**
 - *Change:* this touches face.ts (face) and perform.ts (acting).
   - perform.ts passes the expression's corner channels (`CORNERS`, the base smile, affect, `UPPER`) separately.
@@ -234,6 +327,16 @@ Highest impact and lowest risk first. Every item:
 - *Effect:* warm and wry lines keep their smile through "you", "so", "sure" and "one", instead of flickering neutral about twice a second.
 - *Risk:* medium. A smiling pucker can look duck-like, and the OO hole mustn't drift to a corner (critic r11).
 - *Verify:* lab stills first: U, W and O at smile 0, 0.4 and 0.8. Then `&toyfacelog` corner traces on 19 50.2–56.4 (June, [warm, wry]) and 19 56.88–57.8 ("Don't get cocky."): the dip on each rounded sound should be 30% or less.
+
+**L8 results (2026-10-29, lips-r1; face.ts `TALK_SMILE`, `&toyoff=talksmile`).**
+- On a rounded mouth, `roundOver` (the `ROUND_OVER` block, now a pure function) cuts the expression's corner pull by 0.3 × the rounding instead of 0.8. It evens the corners' one-sidedness by 0.5 instead of 0.9.
+- The speech shapes' own pull (`lipsyncAt`'s `pull`, passed by perform.ts as `FacePose.speechPull`) and stretch go as before, and `mouthSide` stays centred.
+- On 19 50.2–58.3 (`talksmile.mts`):
+  - The expression's own cut on a rounded sound: median 80% → 30%.
+  - The whole dip of the corners: 83% → 45% at smile 0.4. The rest is the speech's own "ee" spread giving way to the rounding.
+- Face QA (teeth, lips, lids, skin) on the span: 0 records in both aspects.
+- Lab stills: U, W and O at smile 0, 0.4 and 0.8 stay round and centred; nothing reads as a duck's bill.
+- Clips: `out/review/10-lips-talksmile-book-19-50.2-58.3-*`.
 
 **L9. Anticipation after silence.**
 - *Change:* the first M/B/P, F/V, W or OO after 0.25 s or more of silence forms over ~0.15 s instead of 0.06–0.08 s, with its peak unmoved. The jaw stays shut until its own rise (the lesson of "Good").
@@ -252,6 +355,13 @@ Highest impact and lowest risk first. Every item:
 - *Effect:* softer releases in close-ups.
 - *Risk:* medium. A lingering keyhole would repeat "Good".
 - *Verify:* an M-to-A lab sequence. Frames of 01 39.75–39.9 and 10 64.55–64.73.
+
+**L11 results (2026-10-29, lips-r1; `PEEL`, `&toyoff=peel`).**
+- As an M/B/P lets go into a small opening, the lips' sides stay met for a moment and the middle parts first. From 10 ms after the hold's end, for 70 ms, the face's seal is held at 1 easing to 0. This is the pucker's seal of the sides with its round middle hole (face-rig.ts `morphWeights`' new `peel`).
+- The seal gives way as the jaw opens past `SEAL.open`'s 0.12–0.35, so a wide release parts at once.
+- It shows on 252 releases, for 1 frame (median) and 2 at most, never 3. That matches the studios' one-frame release (L0): it's that frame, not an extra one, and too short to read as the "Good" keyhole.
+- The speech channels are unchanged; only the shape of that frame changes.
+- Clips: `out/review/10-lips-peel-*`.
 
 **L12. Phonemes instead of spelling (last).**
 - *Change:* build the keys from L7's phonemes behind `&toyphones=1`, mapped as in JALI:
@@ -278,12 +388,34 @@ Highest impact and lowest risk first. Every item:
 - *Risk:* high, since it changes every word.
 - *Verify:* every measure above, plus clip pairs of 01 36–48, 16 28–34 and 19 50–57.
 
+
+**L5 and L12 results (2026-10-29, lips-r1).** The user approved the download. CMUdict sits in `out/cache/cmudict/`; the show's 831 words are committed in `src/show/cmu-lexicon.ts` (`tools/toyface/cmulex.mts`; licence and credit in `docs/models.md`).
+
+- **The audit** (`tools/toyface/cmuaudit.mts`) found:
+  - vowels: 82 words, 245 of the show's 2,982 words. "we", "me", "be" were said "eh". "I", "my", "why", "try" were said "ee". "only", "program" and "cost" got a short o. "Felix" was "Feh-lix", and "yes" was a schwa;
+  - lip contacts: 72 words. "enough" had no bite. "page", "-tion" and "-ture" had no lips out. "password"'s w was silenced, while "who" and "whole" were puckered;
+  - syllables: 23 words. "Mr" had no vowel, so no jaw at all. The others are the syllabic l and n of "people" and "isn't".
+  - "AI" was said "ay-ee": its letters' names ran together.
+- **L12 (`PHONES`, `&toyoff=phones`).** The spelling still groups and times the letters. Where a word's dictionary vowels number its groups, each group takes its vowel from the dictionary. It also takes the dictionary's stress, except where `STRESS`'s hand list sets the rhythm ("nobody" is NO-buh-dee, not NO-BAH-DEE).
+  - The contacts follow the dictionary: a gh said F, the SH/ZH/CH/JH spellings, and w's said or not.
+  - "Mr" is said "mister", and an acronym's letters keep their own vowels ("AIs" too).
+  - A reduced "so" keeps one "oh". Heteronyms ("read", "live") keep the spelling.
+  - The audit drops to 28 words (74 times) for vowels and 41 words for contacts. What's left: "how"/"now" (the W after the vowel is the glide), the hand-stressed words, and the heteronyms.
+  - Measures: `vowelvis` vowels seen under half of asked 10 → 6, under 0.7 81 → 69. `envcorr` 0.4492 → 0.4499. Pucker snaps over 0.3 rise 1,859 → 1,991: the "oh-oo" glides and the lips out on SH/CH.
+  - Off: identical to before (`lipsdiff`).
+  - Clips: `out/review/10-lips-phones-*` (16 "I'm just saying. I don't want to be alarmist.", 01 "My job… the AI we're building…", 19 "I said it would be fine.").
+- **Left on the spelling:** the 23 words whose syllables differ. The syllabic l/n ("people", "isn't") would need a small extra jaw beat. "a.m." splits into two words.
+
 ## 4. Beyond the mouth
 
 - **Overlap.** It was the lowest rubric row with every blind critic (2/5). Hair, bun, cardigan and hems should trail by 2–4 frames and settle after real moves (critic r17). Calm means small, not absent.
 - **Weight.** This was critic r17's largest gap. June's walk has no down-and-up, and her sit goes from a straight-legged post to a 0.25 s drop.
 - **Moving holds.** Seven near-identical frames read as dead (16 34.01–34.59). Studios keep holds alive with a breath, a drift and a late settle.
-- **Accents on the stressed syllable.** `UPPER`'s nod lands before the word, so on "imPORtant" it's a syllable early. Time nods and brow flashes from dictionary stress and the voice's pitch peaks (Graf, Munhall).
+- **Accents on the stressed syllable.** `UPPER`'s nod lands before the word, so on "imPORtant" it's a syllable early. Time nods and brow flashes from dictionary stress and the voice's pitch peaks (the 2002 and 2004 studies).
+- **Done (2026-10-29, lips-r1; `STRESS_TIME` in acting.ts, `&toyoff=stresstime`):** a longer word's `UPPER` accent (the brow flash, the nod or tilt, the chest's lean) lands on its stressed syllable. The syllable comes from the dictionary (L5), timed by the line's own characters, not its first letter.
+  - 136 of the show's words move, a median +0.2 s: "imPORtant", "gal-VAN-ic", "superintel-LI-gence", "congratu-LA-tions".
+  - Where the dictionary's vowels don't number the word's vowel groups, or the stress is on the first syllable, nothing changes. "INfrastructure" is kept on its first syllable, where the voice stresses it.
+  - Clip: `out/review/10-lips-stresstime-*`.
 - **Hands and two-shots** (critic r17):
   - fingers move as one block;
   - hands mirror each other on numbers;
@@ -294,22 +426,22 @@ Highest impact and lowest risk first. Every item:
 - JALI, SIGGRAPH 2016: https://dgp.toronto.edu/~elf/JALISIG16.pdf (project: https://www.dgp.toronto.edu/~elf/jali.html)
 - JALI in *Cyberpunk 2077*, SIGGRAPH 2020: https://doi.org/10.1145/3388767.3407339
 - VisemeNet, 2018: https://arxiv.org/abs/1805.09488
-- Taylor et al. 2017 (Disney Research): https://home.ttic.edu/~taehwan/taylor_etal_siggraph2017.pdf
-- Chandrasekaran et al. 2009: https://pmc.ncbi.nlm.nih.gov/articles/PMC2700967
-- MacNeilage 1998: https://cambridge.org/core/journals/behavioral-and-brain-sciences/article/abs/framecontent-theory-of-evolution-of-speech-production/4863C373F8A52560D49DF516AD20FA17
+- Disney Research, SIGGRAPH 2017 (the shape modes of speech): https://home.ttic.edu/~taehwan/taylor_etal_siggraph2017.pdf
+- The natural statistics of audiovisual speech, 2009: https://pmc.ncbi.nlm.nih.gov/articles/PMC2700967
+- The frame/content theory of speech, 1998: https://cambridge.org/core/journals/behavioral-and-brain-sciences/article/abs/framecontent-theory-of-evolution-of-speech-production/4863C373F8A52560D49DF516AD20FA17
 - ITU-R BT.1359: https://en.wikipedia.org/wiki/Audio-to-video_synchronization
-- Graf et al. 2002: https://www.cstr.ed.ac.uk/downloads/publications/2002/paper.vtts.pdf
-- Munhall et al. 2004: https://www.queensu.ca/psychology/sites/psycwww/files/uploaded_files/Faculty/Kevin%20Munhall/Munhall_Psyc_Sci.pdf
-- Cavé et al. 1996: https://www.isca-archive.org/icslp_1996/cave96_icslp.html
-- Kendon 1967, in Sbranna et al. 2025: https://www.frontiersin.org/articles/10.3389/fcomm.2025.1524453/full
-- Nakano & Kitazawa 2010: https://link.springer.com/doi/10.1007/s00221-010-2387-z
-- Vig & Brundo 1978: https://pubmed.ncbi.nlm.nih.gov/349139/
+- Visual prosody, 2002: https://www.cstr.ed.ac.uk/downloads/publications/2002/paper.vtts.pdf
+- Head movement and speech intelligibility, 2004: https://www.queensu.ca/psychology/sites/psycwww/files/uploaded_files/Faculty/Kevin%20Munhall/Munhall_Psyc_Sci.pdf
+- Eyebrow movements and pitch, 1996: https://www.isca-archive.org/icslp_1996/cave96_icslp.html
+- Gaze in conversation (1967), reviewed in 2025: https://www.frontiersin.org/articles/10.3389/fcomm.2025.1524453/full
+- Eyeblink timing in conversation, 2010: https://link.springer.com/doi/10.1007/s00221-010-2387-z
+- Tooth display and age, 1978: https://pubmed.ncbi.nlm.nih.gov/349139/
 - MFA, 2026: https://arxiv.org/abs/2606.18466
 - CMUdict: https://en.wikipedia.org/wiki/CMU_Pronouncing_Dictionary
 - DreamWorks facial system, DigiPro 2015: https://doi.org/10.1145/2791261.2791262
 - Disney facial rigging, SIGGRAPH 2013: https://disneyanimation.com/publications/a-deformer-based-approach-to-facial-rigging/
-- Osipa, *Stop Staring* ch. 4: https://www.oreilly.com/library/view/stop-staring-facial/9780471789208/ch04.html
+- *Stop Staring*, ch. 4: https://www.oreilly.com/library/view/stop-staring-facial/9780471789208/ch04.html
 - Animation Mentor: https://www.animationmentor.com/?p=45180 and https://workshops.animationmentor.com/courses/animation/mastering-lip-sync-in-animation/
-- Aaron Hartline (Pixar): https://animationapprentice.blogspot.com/2018/05/animating-lipsync-by-pixars-aaron.html
+- A Pixar animator's lip-sync talk: https://animationapprentice.blogspot.com/2018/05/animating-lipsync-by-pixars-aaron.html
 - Animation Apprentice: https://animationapprentice.blogspot.com/2021/03/speed-lipsync-how-to-animate-dialogue.html
 - Pluralsight: https://www.pluralsight.com/resources/blog/software-development/proven-tips-animating-believable-lip-sync

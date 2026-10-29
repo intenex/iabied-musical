@@ -7397,6 +7397,10 @@ export class Performer {
       ch,
       // (face.ts LAUGH_FACE: the laugh's own mouth and eyes)
       laugh: laughU,
+      // (face.ts TALK_SMILE: the speech shapes' own corner pull within ch, as the speech was added to it)
+      speechPull: ls ? [ls.pull[0] * (1 - laughU) * (1 - RUB.mouth * rubNear), ls.pull[1] * (1 - laughU) * (1 - RUB.mouth * rubNear)] : undefined,
+      // (lipsync.ts PEEL: a closure's lips peel apart from the middle)
+      lipPeel: ls ? ls.peel * (1 - laughU) * (1 - RUB.mouth * rubNear) : undefined,
     };
   }
 }

@@ -1,0 +1,37 @@
+{
+ "id": "mo2-maui-chihoo",
+ "film": "moana2",
+ "who": "Maui",
+ "f0": 1756,
+ "f1": 1795,
+ "box": [
+  [
+   1756,
+   955,
+   575,
+   400,
+   240
+  ],
+  [
+   1795,
+   955,
+   575,
+   400,
+   240
+  ]
+ ],
+ "words": [
+  112,
+  117
+ ],
+ "open": "112213321223321111222222221-------------",
+ "corner": [
+  [
+   1756,
+   "0"
+  ]
+ ],
+ "notes": "\"Can I get a Chi-Hoo?\" Maui, big close-up, a toothy grin held through the line (upper and lower teeth). The jaw opens only on \"can\" and \"get\" (3); \"I\" and \"a\" close to teeth-together, \"Chi\" stays small (2). A pursed O for \"Hoo\" forms during the H (1780-1782), about 7 frames before the U is loudest; then the head turns and the mouth leaves the box (1783 on, not labelled).",
+ "teeth": "BBBBBBBBBBBBBBBBBBBBBBBBNNN-------------",
+ "audio": "clean"
+}

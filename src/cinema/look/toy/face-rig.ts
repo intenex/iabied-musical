@@ -28,9 +28,25 @@ import type { MouthShape } from './materials.ts';
  *   flesh     fleshY (−1..1: the cheeks, jowls and the mouth's corners as one soft mass, up..down; the face sets it from
  *             FacePose.lag, the head's follow-through, so the cheeks jiggle on a laugh's pulses and settle after a stop)
  *
- *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, AW, U, MBP, FV, L, TH, S, R, W, CH, smile, laugh).
+ *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, AW, U, MBP, FV, L, TONGUE, TH, S, R, W, UL, CH, UH, smile, laugh).
  *   Helpers: zeroCh(), addCh(acc, ch, w), mixCh(a, b, u), mouthToCh(MouthShape), browsToCh(brows), clampCh().
  */
+
+/**
+ * look-dev (pixar-lips r1, docs/research/lipsync-pro.md §3): `&toyoff=name,...` (node: TOY_OFF=name,...) plays the named
+ * lip-sync changes off, for a before/after from one build; `lipsr1` turns every one of them off (main's lip-sync as it was).
+ * The names: cornerside (L3, lipsync.ts CORNER_SIDE), accents (L1, ACCENTS), pauseopen (L2, PAUSE_OPEN), tonguelips (L4,
+ * TONGUE_LIPS), upperteeth (L6, UPPER_TEETH below), anticipate (L9, ANTICIPATE), softramps (L10, SOFT_RAMPS), talksmile (L8,
+ * face.ts TALK_SMILE), studio (L0, lipsync.ts STUDIO: the lead and the retuned L1/L3/L9/L10), phones (L12, PHONES: the dictionary's
+ * sounds and stress), phonetime (L7, PHONETIME: the consonants at the CTC letters' times),
+ * peel (L11, lipsync.ts PEEL: a closure's lips part from the middle), stresstime (acting.ts STRESS_TIME: a word's accent on its
+ * stressed syllable)
+ */
+const LIPS_OFF = new Set(
+  ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),
+);
+/** is the lip-sync change `name` on (LIPS_OFF) */
+export const lipsOn = (name: string) => !LIPS_OFF.has(name) && !LIPS_OFF.has('lipsr1');
 
 export const CHANNELS = [
   'jawOpen', 'jawFwd', 'jawSide',
@@ -102,6 +118,9 @@ export const VISEME_CH = {
   MBP: { mouthClose: 1, lipPress: 0.6, lipRollInU: 0.25, lipRollInD: 0.25 },
   FV: { jawOpen: 0.06, lipTuckD: 1, ...both('upperLipRaise', 0.6), ...both('lipStretch', 0.2) },
   L: { jawOpen: 0.32, tongueUp: 1, ...both('upperLipRaise', 0.25), ...both('lipStretch', 0.15) },
+  // (TONGUE: T/D/N/L as the tongue alone, the lips left to the vowels round them (lipsync.ts TONGUE_LIPS, L4): as L, a quarter of
+  // all the lip keys lifted the top lip and stretched the mouth on every t, d, n and l, and "Don't" lost its rounding on the n't)
+  TONGUE: { jawOpen: 0.32, tongueUp: 1 },
   TH: { jawOpen: 0.22, tongueOut: 1, ...both('upperLipRaise', 0.25) },
   S: { jawOpen: 0.05, ...both('lipStretch', 0.25), ...both('upperLipRaise', 0.18), ...both('lowerLipDepress', 0.18) },
   // (pucker 0.55: an R rounds loosely and never seals, face-rig SEAL from 0.6; at 0.8 the r of "years" sealed the mouth
@@ -113,10 +132,22 @@ export const VISEME_CH = {
   // (run 8). Look-dev: `&toyul=jawOpen,pucker,funnel`)
   UL: { jawOpen: 0.08, lipPucker: 0.7, lipFunnel: 0.4 },
   CH: { jawOpen: 0.14, lipFunnel: 1, lipPucker: 0.5, ...both('upperLipRaise', 0.2) },
+  // (UH: the relaxed "uh" of an unstressed vowel, a schwa (lipsync.ts ACCENTS, L1): the lips loose, parted by the jaw, a hint of
+  // the top lip; no stretch, no corner pull. "the", "-ing", "-lions" carried E's and I's stretch, a small grin on every small word)
+  UH: { jawOpen: 0.26, ...both('upperLipRaise', 0.1) },
   smile: { ...both('lipCornerPull', 1), ...both('cheekRaise', 0.55), ...both('squint', 0.2) },
   laugh: { jawOpen: 0.8, ...both('lipCornerPull', 1), ...both('cheekRaise', 1), ...both('upperLipRaise', 0.45), ...both('squint', 0.45) },
 } satisfies Record<string, ChannelPose>;
 export type VisemeCh = keyof typeof VISEME_CH;
+/**
+ * UPPER_TEETH (L6, pixar-lips r1): an "ee", "eh" and "s" show a soft band of the upper teeth with the lower lip over the lower
+ * ones, as a young face does (Vig & Brundo 1978: the lower teeth show with age): their lowerLipDepress E 0.18 -> 0.08, I 0.2 ->
+ * 0.08, S 0.18 -> 0.06 (A and AW keep theirs: an open "ah" drops the lower lip with the jaw). With both lips off the teeth
+ * every "ee" and "s" bared the lower teeth too (the user, run 4: "mouth sizes gentle, not big and toothy"). `&toyoff=upperteeth`
+ * off
+ */
+export const UPPER_TEETH = { on: lipsOn('upperteeth'), E: 0.08, I: 0.08, S: 0.06 };
+if (UPPER_TEETH.on) for (const v of ['E', 'I', 'S'] as const) Object.assign(VISEME_CH[v], both('lowerLipDepress', UPPER_TEETH[v]));
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyul') : null;
   const v = q?.split(',').map(Number);
@@ -212,12 +243,13 @@ export function sealOf(lipPucker: number) {
 }
 export type Morph = (typeof MORPHS)[number];
 
-/** each morph target's weight for a channel pose (the jaw's arc and mouthClose folded in) */
-export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.length).fill(0)): number[] {
+/** each morph target's weight for a channel pose (the jaw's arc and mouthClose folded in); `peel` (0..1, lipsync.ts PEEL)
+ *  seals the lips' sides as a pucker does while a closure lets go, so the middle parts first */
+export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.length).fill(0), peel = 0): number[] {
   const w = c.jawOpen, keep = 1 - Math.min(1, c.mouthClose);
   // (the seal gives way as the jaw opens wide, SEAL.open: sealed, a dropped jaw under a pucker opened a tall narrow slot,
-  // 12 at 11.96 "want"; let go, the sides part with it into a rounder O)
-  const seal = sealOf(c.lipPucker) * (1 - SEAL.open[2] * ss01((w - SEAL.open[0]) / (SEAL.open[1] - SEAL.open[0])));
+  // 12 at 11.96 "want"; let go, the sides part with it into a rounder O; and PEEL's with it: only a small opening peels)
+  const seal = Math.max(sealOf(c.lipPucker), peel) * (1 - SEAL.open[2] * ss01((w - SEAL.open[0]) / (SEAL.open[1] - SEAL.open[0])));
   // (SEAL.mid: the lips' parting held back under the seal, middle and sides alike)
   const lipK = keep * (1 - SEAL_MID * seal);
   MORPHS.forEach((m, i) => {

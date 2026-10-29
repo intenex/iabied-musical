@@ -1,0 +1,86 @@
+{
+ "id": "io2-joy-wrong",
+ "film": "insideout2",
+ "who": "Joy",
+ "f0": 2862,
+ "f1": 2879,
+ "box": [
+  [
+   2862,
+   935,
+   560,
+   200,
+   120
+  ],
+  [
+   2870,
+   897,
+   565,
+   200,
+   120
+  ],
+  [
+   2872,
+   890,
+   537,
+   200,
+   120
+  ],
+  [
+   2873,
+   873,
+   517,
+   200,
+   120
+  ],
+  [
+   2874,
+   870,
+   494,
+   200,
+   120
+  ],
+  [
+   2875,
+   883,
+   483,
+   200,
+   120
+  ],
+  [
+   2876,
+   883,
+   483,
+   200,
+   120
+  ],
+  [
+   2877,
+   897,
+   490,
+   200,
+   120
+  ],
+  [
+   2879,
+   903,
+   538,
+   200,
+   120
+  ]
+ ],
+ "words": [
+  296,
+  298
+ ],
+ "open": "210000 234400 001233",
+ "corner": [
+  [
+   2862,
+   "0"
+  ]
+ ],
+ "notes": "\"(steered) you wrong before?\" Joy, close-up, quick head bob up on \"wrong\"/\"before\" (box keyed per frame 2872-2879). Lips shut through the D-to-Y of \"steered you\" (2864-2867), small round opening on \"you\", wide open 2870-2871 on AO, then shut from 2872 (the NG) through the B (4 frames), parting 2876, open on \"fore\". The stem carries music under this line, so its sound events are unsure.",
+ "teeth": "------- NNN ----- UUU",
+ "audio": "music"
+}
