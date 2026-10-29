@@ -1101,7 +1101,8 @@ const OU_OW = {
  */
 const PHONES = {
   on: lipsOn('phones'),
-  hetero: new Set(['read', 'live', 'lead', 'tear', 'wind', 'bow', 'row', 'wound', 'desert', 'minute', 'content', 'object', 'present', 'record', 'project', 'separate']),
+  // (and "ow", the dictionary's first an "oh": the show's is the cry, "ow" as in "how", OU_OW.au)
+  hetero: new Set(['read', 'live', 'lead', 'tear', 'wind', 'bow', 'row', 'wound', 'desert', 'minute', 'content', 'object', 'present', 'record', 'project', 'separate', 'ow']),
   spokenAs: { mr: 'mister', mrs: 'missus', dr: 'doctor' } as Record<string, string>,
 };
 const PH_VOWEL = /^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)([012])$/;
