@@ -19,9 +19,10 @@
  * Words: copy/site.ts (SITE, SHARE, PAGES, songShare) and the songs' notes, the same the app shows in the tab.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SONGS, type Song } from '../src/content/catalog.ts';
+import { preview } from '../src/site/home/media.ts';
 import { songSeconds } from '../src/site/home/programme.ts';
 import { PAGES, pageTitle, SHARE, SITE, songShare } from '../src/site/copy/site.ts';
 import type { SongNote } from '../src/site/copy/songs/types.ts';
@@ -30,7 +31,9 @@ import { FORMER_ORIGINS, SITE_ORIGIN as ORIGIN } from '../src/site/origin.ts';
 const ROOT = resolve(import.meta.dirname, '..');
 const out = resolve(process.argv[2] ?? '.vercel/output');
 const staticDir = join(out, 'static');
-const index = readFileSync(join(staticDir, 'index.html'), 'utf8');
+/** the built homepage, the template for every page (less any preloads an earlier run of this script added) */
+const PRELOADS = /<!-- preloads: scripts\/share-pages\.ts -->[\s\S]*?(?=<\/head>)/;
+const index = readFileSync(join(staticDir, 'index.html'), 'utf8').replace(PRELOADS, '');
 
 const BLOCK = /<!-- share:[\s\S]*?<!-- \/share -->/;
 if (!BLOCK.test(index)) throw new Error('index.html has no <!-- share: --> … <!-- /share --> block');
@@ -104,6 +107,49 @@ function songGraph(s: Song, meta: { title: string; description: string }, image:
   return graph;
 }
 
+// ---- each page's first needs, fetched from its head: the app finds them only after its code has run, so without
+// these a page waits for main.js, then its own chunk, then its picture, one after another
+type Chunk = { file: string; imports?: string[]; css?: string[] };
+// Vite's chunk map (vite.config.ts build.manifest) is for this script only: it moves out of the served files, beside
+// config.json, where a second run on the same output finds it
+const manifestPath = join(staticDir, '.vite/manifest.json');
+const keptManifest = join(out, 'vite-manifest.json');
+if (existsSync(manifestPath)) {
+  writeFileSync(keptManifest, readFileSync(manifestPath));
+  rmSync(join(staticDir, '.vite'), { recursive: true, force: true });
+}
+if (!existsSync(keptManifest)) throw new Error('the build has no .vite/manifest.json (vite.config.ts build.manifest)');
+const manifest = JSON.parse(readFileSync(keptManifest, 'utf8')) as Record<string, Chunk>;
+/** a lazy page's own code (App.tsx loads it when the page opens): its chunk and everything it imports, and its CSS
+ * (fetched, not applied: Vite's loader applies it with the page), less what index.html already loads */
+function pageCode(entry: string): string[] {
+  if (!manifest[entry]) throw new Error(`${entry} is not in the build's manifest (did App.tsx stop loading it lazily?)`);
+  const js: string[] = [], css: string[] = [], seen = new Set<string>();
+  const walk = (key: string) => {
+    if (seen.has(key) || !manifest[key]) return;
+    seen.add(key);
+    js.push(manifest[key].file);
+    css.push(...(manifest[key].css ?? []));
+    (manifest[key].imports ?? []).forEach(walk);
+  };
+  walk(entry);
+  for (const f of [...js, ...css]) if (!existsSync(join(staticDir, f))) throw new Error(`${f} (from the manifest) is not in the build`);
+  const fresh = (f: string) => !index.includes(`/${f}"`);
+  return [
+    ...[...new Set(js)].filter(fresh).map((f) => `<link rel="modulepreload" crossorigin href="/${f}" />`),
+    ...[...new Set(css)].filter(fresh).map((f) => `<link rel="preload" as="style" crossorigin href="/${f}" />`),
+  ];
+}
+/** a song page's largest picture, its poster on the stage (the page's LCP), fetched alongside its code. (The hero
+ * film's still on / and /show is not preloaded: it fills the screen, which Chrome counts as a background, so the
+ * page's largest paint is its type, and a 250 KB still fetched from the head slowed that by 1.4 s on a slow phone
+ * (Lighthouse, 2026-10-30). It's the first picture the page asks for once it renders: the tiles wait until they
+ * come near, and the stream until the page has settled.) */
+const songStill = (id: string) => [`<link rel="preload" as="image" fetchpriority="high" href="${preview(id, true).poster}" />`];
+/** the page's head with its preloads, just before </head> */
+const withPreloads = (html: string, links: string[]) =>
+  links.length ? html.replace('</head>', `<!-- preloads: scripts/share-pages.ts -->\n${links.join('\n')}\n</head>`) : html;
+
 function block(h: Head, ld?: Json[]): string {
   const u = url(h.path);
   return [
@@ -137,9 +183,13 @@ function write(dir: string, html: string) {
 
 // the four doors (the Show also describes the musical)
 const MAIN = { show: PAGES.show, songs: PAGES.songs, argument: PAGES.argument, now: PAGES.now } as const;
-for (const [dir, p] of Object.entries(MAIN)) {
+const CODE: Record<keyof typeof MAIN, string> = {
+  show: 'src/site/Show.tsx', songs: 'src/site/songs/SongsPage.tsx', argument: 'src/site/argument/ArgumentPage.tsx', now: 'src/site/now/NowPage.tsx',
+};
+for (const [dir, p] of Object.entries(MAIN) as [keyof typeof MAIN, (typeof MAIN)[keyof typeof MAIN]][]) {
   const h: Head = { title: pageTitle(p.title), description: p.description, path: `/${dir}`, image: siteImage, imageAlt: SHARE.siteCardAlt };
-  write(dir, index.replace(BLOCK, block(h, dir === 'show' ? [musical] : undefined)));
+  const links = pageCode(CODE[dir]);
+  write(dir, withPreloads(index.replace(BLOCK, block(h, dir === 'show' ? [musical] : undefined)), links));
 }
 
 // every song
@@ -153,14 +203,16 @@ for (const song of SONGS) {
   const image = url(`/og/${song.id}.jpg`);
   const ld = songGraph(song, meta, image);
   if (ld.some((n) => n['@type'] === 'VideoObject')) videos++;
-  write(`song/${song.id}`, index.replace(BLOCK, block({ ...meta, path: songPath(song), image, imageAlt: SHARE.songCardAlt(song.title) }, ld)));
+  const html = index.replace(BLOCK, block({ ...meta, path: songPath(song), image, imageAlt: SHARE.songCardAlt(song.title) }, ld));
+  write(`song/${song.id}`, withPreloads(html, [...songStill(song.id), ...pageCode('src/site/song/SongPage.tsx')]));
   ids.push(song.id);
 }
 
 // the homepage keeps the template's own words and card (index.html), and gains the site's structured data
 // (a JSON-LD already there from an earlier run is replaced, so running this twice on one output is harmless)
 const LD = /<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g;
-writeFileSync(join(staticDir, 'index.html'), index.replace(BLOCK, (b) => b.replace(LD, '').replace('<!-- /share -->', `${jsonLd([website, musical])}\n<!-- /share -->`)));
+const home = index.replace(BLOCK, (b) => b.replace(LD, '').replace('<!-- /share -->', `${jsonLd([website, musical])}\n<!-- /share -->`));
+writeFileSync(join(staticDir, 'index.html'), home);
 
 // what search engines may read, and every page they should list (canonical addresses only: a page's parts, such as
 // /argument/unplug or /show/<scene>, share their page's address)

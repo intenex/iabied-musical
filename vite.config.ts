@@ -76,6 +76,8 @@ export default defineConfig(({ mode }) => {
     server: { port: 5178, strictPort: true, host: '127.0.0.1' },
     preview: { port: 5179, strictPort: true, host: '127.0.0.1' },
     build: {
+      // the chunk map scripts/share-pages.ts reads to preload each page's own code from its head
+      manifest: true,
       rollupOptions: {
         input: {
           main: resolve(__dirname, 'index.html'),

@@ -52,3 +52,12 @@ export const SHARE = {
 export function songShare(song: { n: number; title: string; logline: string }, idea: string | undefined, of: number) {
   return { title: pageTitle(song.title), description: `${idea ?? song.logline} ${SHARE.songTail(song.n, of)}` };
 }
+
+/** When a page's code can't be fetched (offline, or the site is down; kit/lazy.tsx). A new deploy reloads the
+ * page by itself first, so a visitor sees this only when trying again is the right advice. */
+export const LOAD_ERROR = {
+  title: 'This page didn’t load.',
+  line: 'Check your connection, then try again.',
+  retry: 'Try again',
+  home: 'Go to the homepage',
+};
