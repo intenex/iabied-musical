@@ -7,10 +7,10 @@
  *   /song/<id>   the song's title, its idea in one line, its share card (public/og/<id>.jpg, scripts/og-cards.ts),
  *                and the song and its film (MusicComposition, VideoObject) with a breadcrumb (Songs › the song)
  *   /show        the page's title and description (copy/site.ts PAGES), the trailer's card, and the musical
- *   /songs, /argument, /now   the page's title and description, the trailer's card
+ *   /songs, /argument, /now, /credits   the page's title and description, the trailer's card
  * It writes /robots.txt and /sitemap.xml (every page above, and Backstage at /explore/), and adds the routes that
  * serve those heads (and the app) at every path the app answers, after the filesystem: /song/<id>/…, /show/…,
- * /songs/…, /argument/… (and /doubt, /map), /now/… (and /act); and for a path nobody serves, the app with a 404
+ * /songs/…, /argument/… (and /doubt, /map), /now/… (and /act), /credits; and for a path nobody serves, the app with a 404
  * status (it opens on the homepage, or the songs index for an unknown song).
  *
  *   npx tsx scripts/share-pages.ts <vercel output dir>      (scripts/build-vercel.sh runs it on .vercel/output)
@@ -181,10 +181,11 @@ function write(dir: string, html: string) {
   writeFileSync(join(staticDir, dir, 'index.html'), html);
 }
 
-// the four doors (the Show also describes the musical)
-const MAIN = { show: PAGES.show, songs: PAGES.songs, argument: PAGES.argument, now: PAGES.now } as const;
+// the four doors and the credits (the Show also describes the musical)
+const MAIN = { show: PAGES.show, songs: PAGES.songs, argument: PAGES.argument, now: PAGES.now, credits: PAGES.credits } as const;
 const CODE: Record<keyof typeof MAIN, string> = {
   show: 'src/site/Show.tsx', songs: 'src/site/songs/SongsPage.tsx', argument: 'src/site/argument/ArgumentPage.tsx', now: 'src/site/now/NowPage.tsx',
+  credits: 'src/site/credits/CreditsPage.tsx',
 };
 for (const [dir, p] of Object.entries(MAIN) as [keyof typeof MAIN, (typeof MAIN)[keyof typeof MAIN]][]) {
   const h: Head = { title: pageTitle(p.title), description: p.description, path: `/${dir}`, image: siteImage, imageAlt: SHARE.siteCardAlt };
@@ -216,7 +217,7 @@ writeFileSync(join(staticDir, 'index.html'), home);
 
 // what search engines may read, and every page they should list (canonical addresses only: a page's parts, such as
 // /argument/unplug or /show/<scene>, share their page's address)
-const listed = ['/', '/show', '/songs', ...SONGS.map(songPath), '/argument', '/now', '/explore/'];
+const listed = ['/', '/show', '/songs', ...SONGS.map(songPath), '/argument', '/now', '/explore/', '/credits'];
 writeFileSync(join(staticDir, 'sitemap.xml'), [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -243,6 +244,7 @@ const routes = [
   { src: '^/songs(?:/.*)?$', dest: '/songs/index.html' },
   { src: '^/(?:argument|doubt|map)(?:/.*)?$', dest: '/argument/index.html' },
   { src: '^/(?:now|act)(?:/.*)?$', dest: '/now/index.html' },
+  { src: '^/credits(?:/.*)?$', dest: '/credits/index.html' },
 ];
 // a path nobody serves (an unknown song too): still a 404 for crawlers, but the visitor gets the musical, which
 // opens its homepage (or, for /song/<unknown>, the songs index)

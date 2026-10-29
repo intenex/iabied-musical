@@ -16,9 +16,11 @@ const ArgumentPage = lazyPage(() => import('./argument/ArgumentPage.tsx').then((
 const SongPage = lazyPage(() => import('./song/SongPage.tsx').then((m) => ({ default: m.SongPage })));
 const ShowView = lazyPage(() => import('./Show.tsx').then((m) => ({ default: m.ShowView })));
 const NowPage = lazyPage(() => import('./now/NowPage.tsx').then((m) => ({ default: m.NowPage })));
+const CreditsPage = lazyPage(() => import('./credits/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
 const ResearchCompanion = lazyPage(() => import('./ResearchCompanion.tsx').then((m) => ({ default: m.ResearchCompanion })));
 const PRELOAD: Partial<Record<Route['view'], () => unknown>> = {
   songs: SongsPage.preload, doubt: ArgumentPage.preload, theater: SongPage.preload, show: ShowView.preload, act: NowPage.preload,
+  credits: CreditsPage.preload,
 };
 
 /** each route's tab title and share text (the Show names its current song itself, and a song's page adds its
@@ -29,6 +31,7 @@ function metaFor(r: Route): { title: string; description?: string } {
     case 'songs': return { ...PAGES.songs, title: pageTitle(PAGES.songs.title) };
     case 'doubt': return { ...PAGES.argument, title: pageTitle(PAGES.argument.title) };
     case 'act': return { ...PAGES.now, title: pageTitle(PAGES.now.title) };
+    case 'credits': return { ...PAGES.credits, title: pageTitle(PAGES.credits.title) };
     case 'theater': {
       const s = songById(r.song);
       return { title: s ? pageTitle(s.title) : SITE.name };
@@ -93,6 +96,7 @@ export function App() {
             {route.view === 'theater' && <SongPage key={route.song} songId={route.song} seedTalk={seed} ask={route.ask} />}
             {route.view === 'show' && <ShowView item={route.item} mode={route.mode} />}
             {route.view === 'act' && <NowPage />}
+            {route.view === 'credits' && <CreditsPage />}
           </Suspense>
         </PageBoundary>
       </div>

@@ -11,7 +11,7 @@ export const SITE = {
   book: 'If Anyone Builds It, Everyone Dies',
 };
 
-export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now';
+export type PageKey = 'home' | 'show' | 'songs' | 'argument' | 'now' | 'credits';
 export const PAGES: Record<PageKey, { title: string; description: string }> = {
   home: {
     title: SITE.name,
@@ -32,6 +32,10 @@ export const PAGES: Record<PageKey, { title: string; description: string }> = {
   now: {
     title: 'What Now',
     description: 'If you believe even a quarter of it, here’s what helps: calm, lawful, specific.',
+  },
+  credits: {
+    title: 'Credits',
+    description: 'The book behind the musical, and everyone whose work is in its films: the artists, fonts, code and tools, with their licences.',
   },
 };
 

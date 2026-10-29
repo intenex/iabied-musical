@@ -1,0 +1,114 @@
+/* /credits (CreditsPage.tsx): the last page of the programme, on the night kit. Its one idea is the printed
+   programme's credit line: what it is, a row of dots, who made it; everything else stays quiet. --dawn runs
+   0.12 -> 0.62 with the scroll (useScrollDawn): the first light at the end, never the sunrise.
+   Colours: night, bone, amber (and the kit's blue for focus), nothing else. */
+.cr a:focus-visible, .cr summary:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; border-radius: 4px; }
+.cr [id] { scroll-margin-top: calc(var(--k-head) + 20px); }
+
+/* ---------- the cover: the title, and the page's contents beside it, as a programme lists its numbers */
+.cr-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(40px, 6vw, 110px); align-items: end;
+  padding: calc(var(--k-head) + clamp(48px, 11vh, 130px)) var(--k-gutter) clamp(52px, 9vh, 104px); }
+.cr-cover { min-width: 0; }
+.cr-title { margin-top: 18px; font-size: clamp(64px, 9.4vw, 172px); line-height: 0.9; letter-spacing: -0.03em; }
+.cr-deck { margin: 28px 0 0; max-width: 31em; font: 400 clamp(19px, 1.6vw, 25px)/1.45 var(--k-serif); color: var(--k-dim);
+  font-variation-settings: 'opsz' 24; text-wrap: pretty; }
+.cr-index { min-width: 0; padding-bottom: 4px; }
+.cr-index-t { margin: 0 0 14px; font: 400 11px/1.4 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-faint); }
+.cr-index ol { list-style: none; margin: 0; padding: 0; counter-reset: cr; }
+.cr-index li { counter-increment: cr; }
+.cr-index a { display: flex; align-items: baseline; gap: 10px; margin: 0 -8px; padding: 7px 8px 8px; border-radius: 8px; color: var(--k-bone);
+  text-decoration: none; transition: background .2s; }
+.cr-index a::before { content: counter(cr, upper-roman); flex: none; min-width: 2.1em; font: italic 400 14px/1 var(--k-serif); color: var(--k-amber); }
+.cr-index a:hover { background: rgba(236, 230, 216, 0.06); }
+.cr-index a:hover .cr-index-s { text-decoration: underline; text-decoration-color: var(--k-amber); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.cr-index-s { flex: none; font: 400 clamp(17px, 1.3vw, 20px)/1.25 var(--k-serif); font-variation-settings: 'opsz' 36; }
+.cr-index .cr-dots { transform: translateY(-4px); border-bottom-color: rgba(236, 230, 216, 0.22); }
+.cr-index-n { flex: none; font: 400 10.5px/1 var(--k-mono); letter-spacing: 0.06em; color: var(--k-faint); }
+
+/* ---------- the book: the source, set like a title page */
+.cr-book { margin: 0 var(--k-gutter); padding: clamp(56px, 10vh, 120px) 0 clamp(52px, 9vh, 110px); text-align: center;
+  border-top: 1px solid var(--k-hair); border-bottom: 1px solid var(--k-hair); }
+.cr-book-title { margin: 24px auto 0; max-width: 15ch; font: italic 400 clamp(38px, 5.2vw, 90px)/1.02 var(--k-serif); letter-spacing: -0.015em;
+  color: var(--k-bone); font-variation-settings: 'opsz' 144, 'SOFT' 50; text-wrap: balance; }
+.cr-book-title cite { font-style: inherit; }
+.cr-book-sub { margin: 16px 0 0; font: 400 clamp(16px, 1.3vw, 19px)/1.4 var(--k-serif); color: var(--k-dim); font-variation-settings: 'opsz' 24; }
+.cr-book-by { margin: 30px 0 0; font: 400 11px/1.4 var(--k-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--k-faint); }
+.cr-book-by span { display: block; margin-top: 10px; font: 400 clamp(22px, 2.1vw, 32px)/1.25 var(--k-serif); letter-spacing: 0; text-transform: none;
+  color: var(--k-glow); font-variation-settings: 'opsz' 72; }
+.cr-book-pub { margin: 16px 0 0; font-size: 14.5px; color: var(--k-faint); }
+.cr-book-pub a, .cr-foot a { color: var(--k-dim); text-underline-offset: 3px; text-decoration-color: rgba(236, 230, 216, 0.35); }
+.cr-book-pub a:hover, .cr-foot a:hover { color: var(--k-bone); text-decoration-color: var(--k-amber); }
+.cr-book-line { margin: 28px auto 0; max-width: 37em; font-size: 16px; line-height: 1.62; color: var(--k-dim); text-wrap: pretty; }
+
+/* ---------- a section: its title on the left (it stays in view on wide screens), its credits on the right */
+.cr-sec { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: clamp(24px, 5vw, 90px);
+  padding: clamp(64px, 11vh, 130px) var(--k-gutter) 0; }
+.cr-sec-head { align-self: start; position: sticky; top: calc(var(--k-head) + 32px); }
+.cr-sec-head h2 { margin: 0 0 12px; font: italic 400 clamp(28px, 2.6vw, 42px)/1.08 var(--k-serif); font-variation-settings: 'opsz' 96; text-wrap: balance; }
+.cr-sec-head p { margin: 0; max-width: 24em; font-size: 15px; line-height: 1.55; color: var(--k-dim); text-wrap: pretty; }
+.cr-sec-body { min-width: 0; }
+.cr-sec-body > .cr-rows + .cr-rows { margin-top: 0; }
+
+/* one film's models */
+.cr-film + .cr-film { margin-top: clamp(44px, 8vh, 80px); }
+.cr-film-t { margin: 0 0 4px; font: 400 clamp(22px, 2vw, 32px)/1.15 var(--k-serif); font-variation-settings: 'opsz' 72; }
+.cr-film-t a { color: var(--k-bone); text-decoration: none; }
+.cr-film-t a:hover { text-decoration: underline; text-decoration-color: var(--k-amber); text-underline-offset: 6px; text-decoration-thickness: 1px; }
+.cr-film-n { font-style: italic; color: var(--k-amber); font-variant-numeric: oldstyle-nums; margin-right: 4px; }
+
+/* ---------- the credit line: what ........ who */
+.cr-rows { list-style: none; margin: 0; padding: 0; }
+.cr-row { padding: 18px 0 20px; border-bottom: 1px solid rgba(236, 230, 216, 0.1); }
+.cr-line { display: flex; align-items: baseline; gap: 12px; margin: 0; }
+.cr-what { flex: 0 1 auto; min-width: 0; font: 400 clamp(18px, 1.45vw, 22px)/1.3 var(--k-serif); font-variation-settings: 'opsz' 36; color: var(--k-bone); }
+.cr-dots { flex: 1 1 32px; min-width: 32px; border-bottom: 1px dotted rgba(236, 230, 216, 0.28); transform: translateY(-5px); }
+.cr-who { flex: 0 1 auto; max-width: 50%; text-align: right; font: italic 400 clamp(16px, 1.3vw, 20px)/1.3 var(--k-serif); color: var(--k-glow);
+  font-variation-settings: 'opsz' 36; overflow-wrap: anywhere; }
+.cr-who a { color: inherit; text-decoration: none; }
+.cr-who a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--k-amber); text-decoration-thickness: 1px; }
+.cr-font { font-variation-settings: 'opsz' 36; }
+.cr-where { margin: 8px 0 0; max-width: 44em; font-size: 15px; line-height: 1.5; color: var(--k-dim); text-wrap: pretty; }
+.cr-where::first-letter { text-transform: uppercase; }
+.cr-meta { margin: 6px 0 0; max-width: 52em; font-size: 13.5px; line-height: 1.6; color: var(--k-faint); text-wrap: pretty; overflow-wrap: anywhere; }
+.cr-meta a { color: var(--k-dim); text-underline-offset: 3px; text-decoration-color: rgba(236, 230, 216, 0.32); }
+.cr-meta a:hover { color: var(--k-bone); text-decoration-color: var(--k-amber); }
+.cr-lic { font: 400 11px/1 var(--k-mono); letter-spacing: 0.05em; white-space: nowrap; }
+.cr-meta a.cr-lic { color: var(--k-glow); text-decoration-color: rgba(255, 179, 92, 0.4); }
+.cr-changed { color: var(--k-faint); }
+.cr-gone { font-style: italic; }
+.cr-aside { margin: 28px 0 0; max-width: 40em; font: italic 400 16px/1.5 var(--k-serif); color: var(--k-dim); }
+
+/* ---------- the licences and the notices */
+.cr-licences { list-style: none; margin: 0 0 8px; padding: 0; columns: 2 16em; column-gap: 40px; }
+.cr-licences li { break-inside: avoid; padding: 9px 0; border-bottom: 1px solid rgba(236, 230, 216, 0.1); font-size: 15px; }
+.cr-licences a { color: var(--k-bone); text-underline-offset: 3px; text-decoration-color: rgba(236, 230, 216, 0.3); }
+.cr-licences a:hover { text-decoration-color: var(--k-amber); }
+.cr-notice { margin-top: 26px; }
+.cr-notice summary { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; cursor: pointer; padding: 6px 0;
+  font: 400 18px/1.3 var(--k-serif); color: var(--k-bone); list-style: none; }
+.cr-notice summary::-webkit-details-marker { display: none; }
+.cr-notice summary span { font-size: 13.5px; font-family: var(--k-sans); color: var(--k-glow); text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: rgba(255, 179, 92, 0.4); }
+.cr-notice[open] summary span { text-decoration: none; opacity: 0.6; }
+.cr-notice pre { margin: 14px 0 0; padding: 18px 20px; max-width: 46em; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 12px/1.65 var(--k-mono);
+  color: var(--k-dim); background: rgba(6, 8, 13, 0.55); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--k-hair); }
+
+/* ---------- the foot */
+.cr-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 14px 40px; margin-top: clamp(80px, 14vh, 160px);
+  padding: 28px var(--k-gutter) 44px; border-top: 1px solid rgba(255, 235, 210, 0.16); font-size: 14px; color: rgba(255, 240, 220, 0.66); }
+.cr-foot p { margin: 0; max-width: 40em; line-height: 1.5; }
+
+/* ---------- narrow screens: one column; the credit's maker drops under it */
+@media (max-width: 860px) {
+  .cr-head { grid-template-columns: 1fr; align-items: start; gap: 40px; }
+  .cr-sec { grid-template-columns: 1fr; gap: 22px; }
+  .cr-sec-head { position: static; }
+}
+@media (max-width: 560px) {
+  .cr-line { flex-wrap: wrap; row-gap: 2px; }
+  .cr-what { flex-basis: 100%; }
+  .cr-line .cr-dots { display: none; }
+  .cr-who { max-width: none; text-align: left; }
+  .cr-book { text-align: left; }
+  .cr-book-title { margin-left: 0; }
+}
