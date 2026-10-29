@@ -1,6 +1,6 @@
 #!/bin/bash
 # A lip-sync step's before/after review clips (pixar-lips, 2026-10-29), from one dev server of this tree:
-#   bash tools/toyface/lipspair.sh <step> <film> <t0> <t1> <land|port> <before query> [after query] [base]
+#   [PREFIX=lips-r2 FULL=1] bash tools/toyface/lipspair.sh <step> <film> <t0> <t1> <land|port> <before query> [after query] [base]
 #   e.g. bash tools/toyface/lipspair.sh talksmile book-19 50.2 58.3 land '&toyoff=talksmile'
 # Renders the span twice at 1280x720 (port: 720x1280) with the film's sound, 2 workers each (render/render.ts, Chrome for
 # Testing), tracks the mouth (tools/toyface/mouthtrack.mts) and composes the pair (tools/toyface/lipsclip.py: the frames,
@@ -13,8 +13,10 @@ N=$(ls -d $HOME/.nvm/versions/node/v22.* 2>/dev/null | sort -V | tail -1); [ -n 
 PY=${PY:-$HOME/.venvs/iabied-align/bin/python}
 R=${REVIEW:-/Users/intenex/code/iabied-musical/out/review}
 mkdir -p "$R"
-O=$R/10-lips-$STEP-$FILM-$T0-$T1-$ASP
+# (pixar-lips r2: PREFIX names the clips (default 10-lips), FULL=1 renders them at full size, 1920x1080 / 1080x1920)
+O=$R/${PREFIX:-10-lips}-$STEP-$FILM-$T0-$T1-$ASP
 if [ "$ASP" = port ]; then WH="--w 720 --h 1280"; else WH="--w 1280 --h 720"; fi
+if [ "${FULL:-0}" = 1 ]; then if [ "$ASP" = port ]; then WH="--w 1080 --h 1920"; else WH="--w 1920 --h 1080"; fi; fi
 cd "$T"
 for side in before after; do
   q=$QB; [ $side = after ] && q=$QA
