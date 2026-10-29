@@ -5,7 +5,98 @@ The user (2026-10-29), after the mouths: "also raise the rest of their animation
 and two-shots. The standard is the user's verdict in [../../pixar.md](../../pixar.md): calm, natural, appealing; felt rather
 than noticed; never bigger, busier or uncanny; every earlier fix stays.
 
-## RESUME HERE (run 1, 2026-10-30, branch `anim-r1`; nothing merged, the director reviews and merges)
+## RESUME HERE (run 2, 2026-10-30, branch `anim-r1` merged with main 969ef922; anim-r1 itself not merged to main)
+
+**Where:** worktree `out/wt-anim` on `anim-r1`, origin/main 969ef922 (lips-r2) merged in at 6f490805 (no conflicts: main
+touched none of the branch's files). A reference worktree `out/wt-anim-ref` (detached at 969ef922, vite :5301) serves main for
+the identity proof; the branch's vite is :5300 (`out/logs/wt-anim-dev.log`). Don't edit `src/` while a probe, QA or clip runs on
+:5300: vite reloads the page and the run dies or mixes code (it cost a rerun today). `<S>` as below.
+
+**Switches** (anim.ts `animOn`; `&toyoff=a,b`, `TOY_OFF=a,b`; `animr1` = all off): run 1's six (table below) and run 2's:
+| item | switch | where |
+|---|---|---|
+| no stride longer than the legs allow | `stride` | perform.ts STRIDE_CAP (gait's step count) |
+| the cheeks' follow-through calm: a stiffer, damped spring, a soft ceiling | `fleshcalm` | follow.ts FLESH_CALM, face.ts FLESH_SOFT, character.ts fleshLag |
+| the acting's word-timed accents on the voice's word times | `voicewords` | acting.ts VOICE_WORDS, wordTimes; perform.ts (jabs, reading look, GLANCE_CLIP) |
+
+And with `holdlife` or `overlap` on, the flesh's lag is measured on the head as asked (character.ts fleshLag on
+headTargetMatrix): the follow-through's samples are posed without the trailing layers, so the trail itself read as a lag (2.6 mm,
+0.4 of fleshY, in 01's seated close). 7333f1fc.
+
+**Landed in run 2** (each pushed): d34c49d5 stride; 7333f1fc the flesh on the head as asked; e03a2685 fleshcalm; 6f490805 merge
+of main 969ef922; 579f9361 probeall FPS; e4f0a664 voicewords; ce4adeb1 voicewords keeps its random choices (seeds on the line's
+times) + tools/toyanim actplan.mts and actdiff.py.
+
+**5. Stride (`stride`).** gait's step count rounds the walk's length by a nominal step (`round(L / stepLen)`), so a short walk
+rounded down to two or three steps took strides as long as the leg and the hips sank to keep both feet in reach. STRIDE_CAP
+k 0.8: a step is never longer than 0.8 of thigh and shin (Felix 0.61 m, June 0.58); such a walk takes one step more. Scope (every
+film, stride on against off, 10 fps): 3 of 37 films change, all others IDENTICAL; June's walks never reach the cap.
+| walk | deepest head dip under standing | widest stance |
+|---|---|---|
+| 06 Felix to the window 0.8-2.0 | 15.0 -> 8.5 cm | 74.5 -> 53.4 cm |
+| 20 Felix in at the door 3.0-3.8 | 14.2 -> 7.9 cm | 74.1 -> 53.0 cm |
+| 20 Ada 0.5-1.6 | 6.4 -> 4.4 cm | 40.8 -> 31.4 cm |
+| 20 Ada 3.4-7.4 | 7.0 -> 6.3 cm | 44.0 -> 41.0 cm |
+| 19 Ada 58.5-59.5 | 6.5 -> 4.6 cm | 40.7 -> 32.2 cm |
+Felix's highest head through the walk 5.8 -> 1.1 cm under standing in 06 (4.6 -> 1.3 in 20), the stance knee as the other
+foot passes 39 -> 28 deg (standing is ~20). By eye (the clips, both aspects): a step, not a lunge.
+
+**6. The cheeks' follow-through (`fleshcalm`).** On main the flesh is a 2.8 Hz spring at zeta 0.35 read through a hard clamp
+(FLESH_LAG 150 a metre, at most 1 = 5 mm). A walk's steps (June's walk-in steps ~4 a second, her head bobbing 3 cm) drive it
+past resonance: the lag runs to 3-5 cm, fleshY sits at +1 or -1 in 33 of 49 frames of 01's walk-in and flips between them in
+a frame (10 mm of cheek, jowl and mouth corner). At full size (01 2.1-2.6, June's face ~350 px wide; `<S>/fl/lowface.jpg`,
+main | calm | none) the +1 frames puff the cheek over the mouth's corner and the -1 frames drop it, against the render without
+flesh the jaw line moves 1-2 px and the shading 6-8 levels (p99), every half step: a bounce, and the face critic's "5 mm jowl
+bounce" in June's laugh (19 50.4) is the same thing. Calm: a 6 Hz spring at 0.6 (a cheek rides its skull and settles without
+ringing) through 0.3 x tanh(150 x lag / 0.3). Measured on the study's windows (`<S>/fl/set-main`, `set-b`):
+| moment | main: max fleshY, most in a frame | calm |
+|---|---|---|
+| 01 walk-in (June) | 1.00 (5 mm), 2.00 (10 mm) | 0.30 (1.5 mm), 0.59 (2.9 mm) |
+| 13 walk (June / Felix) | 1.00, 2.00 / 1.00, 1.51 | 0.30, 0.60 / 0.30, 0.39 |
+| 14 OTS walk (June) | 1.00, 2.00 | 0.30, 0.59 |
+| 16 7.4-10.4 (June's walk and sit) | 1.00, 1.97 | 0.30, 0.54 |
+| laughs: 01 30.6 June, 19 50.2 June, 01 89.2 Felix | 1.00, 1.00, 1.00 | 0.27, 0.27, 0.29 |
+| 01 39-45 June's seated close | 0.83 | 0.16 |
+Small, not gone: a nod still lifts the cheeks ~0.15 (0.7 mm), a laugh's "ha" 1.3 mm.
+
+**7. The acting on the voice's word times (`voicewords`).** lips-r2 moved 433 of 2,979 words onto the span the voice says them
+in (lipsync.ts voiceWordSpans, WORD_SPAN); the mouths moved, the acting didn't: 39 words start over 0.3 s off the voice and 64
+are off at an end (tools/toyanim/voicewords.mts lists them: "So," 09~speed-limits 0.99 s late, "Honestly?" 16~the-number 0.53,
+June's two "Whatever"s in 10 0.31 and 0.40, "center." 18~enforce 0.44). With it on, acting.ts `wordTimes` gives each word as
+the voice says it: wordsOf's start and end, STRESS_TIME's syllable (at the same share of the word) and the gaps; the tag
+affects' starts, the breaths before a line, the eye darts' snap, POINT_HOLD's jabs, the reading look and GLANCE_CLIP read it
+too. Kept: the words' stress (wordStress, so the jaw and the acting accent the same words) and every random choice, seeded on
+the line's own times (Word s0/s1, Stroke sS): the voice moves a word's nod, flash and stroke, it doesn't re-roll which hand or
+which key (before that seed fix June's "Whatever" shrugs in 10 swapped hands). The voice's own rhythm re-phrases a little: a
+pause the voice really makes gets its breath, look-away and posture key, strokes it brings close chain into one phrase
+(actdiff over every film's plans: 77 actor plans, 8 identical, 7 only moved in time, 62 with counts +-1 here and there: posture
+keys, brow keys, breaths, blinks; 3 gesture phrases merge or split: 05 June, 06 Felix, 12 Felix).
+
+**Proofs and QA (run 2):**
+- Off = main: PENDING (all 37 films x 2 aspects at 10 fps, the merged branch with `&toyoff=animr1` against main 969ef922 on
+  :5301; `<S>/id3` against `<S>/id2/ref*`). Before the merge the same check over 48 film-aspects against fac29d76 was IDENTICAL.
+- The stride's QA (every kind, both aspects, `&toyoff=stride` then on, every walk it changes: 06 0.4-2.5, 19 58.0-60.0, 20
+  0.1-8.0; `<S>/qa3`): no new foot slide, sink or pop. qadiff: 19 the same; 06 one face-away "worse" (Felix's back to the lens
+  as he walks to the window, 122 -> 142 deg at 1.57: the staging, a step later in the turn); 20: June's head turn at 4.20 (62 deg
+  in a frame, both aspects, on main too) 66 -> 69 rad/s inside the 9:16 frame (off screen there) with a 4.1 cm sub-frame jump
+  over the QA's line, and Felix's arm brushing Ada as she passes him, on main too: FELIX.upperR|ADA.head 1.2 cm at 5.22 ->
+  FELIX.handR|ADA.upperL 1.6 cm at 5.35 (her steps changed; by eye the same brush, half behind him: `<S>/cv/c20.jpg`).
+- The merged branch's QA against main (finalqa5's runs, every kind, both aspects; 06 20 19 16 01 13 15 10 04 08 14): PENDING
+  (`<S>/qm/main`, `<S>/qm/merged2`).
+
+**Review clips** (out/review/, before | after with sound):
+- `anim-r1-stride-book-06-0.3-2.6-land.mp4` and `-port`; `anim-r1-stride-book-20-2.6-5.6-land.mp4` and `-port`.
+- `anim-r1-flesh-book-01-1.0-2.8-land.mp4` and `-port`; `anim-r1-flesh-book-19-49.9-51.6-land.mp4` (June's laugh).
+- `anim-r1-voicewords-book-10-65.6-70.8-land.mp4` and `-port` (June's two "Whatever" shrugs on the voice);
+  `-book-12-12.6-14.4-land` ("full."), `-book-13-67.2-69.0-land` ("One."), `-book-09~speed-limits-16.8-19.0-land` ("So,").
+
+**Found on main (for the keeper):** 20 at 4.20 June's head turns 62 deg in one frame (a whip, both aspects); Felix's arm and
+Ada brush as she passes him at the door (20 5.2-5.35, 1.2-1.6 cm).
+
+**Next:** finish the two PENDING lines; then the director's review of the clips. On a merge to main: the release recipe's camera
+re-pin and finaldiff (the trailed heads and the voice-timed accents move a close's framing by a few px), then the release.
+
+## Run 1 (2026-10-30, branch `anim-r1`)
 
 **Where:** worktree `out/wt-anim` on `anim-r1` (from origin/main fac29d76); node_modules, public/.cache, assets/models,
 ref/book and ref/styles linked from the main tree. `<S>` (this Mac only) =
