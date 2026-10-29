@@ -27,4 +27,7 @@ export const NAV = {
   more: 'More',
   mapLabel: 'The argument, mapped',
   mapLine: 'How the songs’ claims build on each other.',
+  /** the credits page (/credits): the menu's last line and the homepage footer's link */
+  creditsLabel: 'Credits',
+  creditsLine: 'The book, the artists and the licences behind the show.',
 };
