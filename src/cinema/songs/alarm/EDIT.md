@@ -121,7 +121,7 @@ Sections: `sections/ch1.ts`, `sections/ch2.ts`. Helpers: `b-parlour.ts` (the set
 | 113.14–116.35 | `calm` | the tiny card, and the push into its type finds his apology (`B_CH2.calmFoot`); the cue dot before REEL 3. (r3) One steady push from the cut to "words" (even in log-zoom, eased at both ends); in 9:16 it stops while "(the house is on fire)" still fits the frame | calmest → words | `CALM_ZOOM`, `CALM_ZOOM_PORTRAIT`, `CALM_PUSH_END` |
 
 ### Recipes
-- **Change a slide's words:** `copy.ts` › `B_CH1.irony` / `B_CH1.ad`, `SHARED.estimates` (who says what; the rocket slides use `.scale`, `.board`), `B_CH2.rocket.odds`. Their layout is in `b-chorus.ts` › `chorusSlides` (boxes as fractions of the slide's window). SETUP: reload.
+- **Change a slide's words:** `copy.ts` › `B_CH1.irony` / `B_CH1.ad`, `SHARED.estimates` (who says what; the rocket slides use `.scale`, `.board`), `B_CH2.rocket.odds`. Their layout is in `b-chorus.ts` › `chorusSlides` (boxes as fractions of the slide's window; the irony slide's KILLS US ALL is `KILLS_BOX`, one line inside the rose band with a margin all round, so it never runs to the slide's edges). SETUP: reload.
 - **The sampler's words:** `B_PARLOUR.sampler`.
 - **Move a gauge hit:** the `g.knob` / `g.ease` calls in each section's `setup` (keyed to `T.make`, `T.scene`, `T.absurd`); the lead/landing constants at the top of the file.
 - **More or less fire:** ch1 `WISP`, `LICK` (the sill); ch2 `LACE_LEVEL`, `LACE_FRONT` (the lace: level and how far up it has climbed at the top, on "kills", on "fire"). Where the sill fire burns: `b-parlour.ts` › `SILL_FIRE`.

@@ -41,6 +41,11 @@ export interface Chorus {
 }
 
 // ---------------------------------------------------------------- the lantern slides' art
+/**
+ * The irony slide's KILLS US ALL, as fractions of the slide's window: one line, centred in the rose band (0.46-0.93)
+ * with a margin all round. Huge next to the tiny "teeny" (the joke), but never running to the slide's edges.
+ */
+const KILLS_BOX = { x: 0.13, y: 0.52, w: 0.74, h: 0.34 };
 const BS = 'Big Shoulders Display';
 const FR = 'Fraunces';
 type Kit = Parameters<NonNullable<Parameters<typeof LanternSlide.create>[1]['ink']>>[0];
@@ -87,7 +92,7 @@ async function chorusSlides(cin: Cinema, id: 'ch1' | 'ch2') {
       k.c.lineTo(h.x, h.y + h.h * 0.65);
       k.c.fill();
       k.title(I.chance, box(k, 0.12, 0.29, 0.76, 0.13), { maxSize: 150 });
-      if (withKills) k.title(I.kills, box(k, 0.05, 0.45, 0.9, 0.46), { maxSize: 520, maxLines: 2, lineHeight: 0.92 });
+      if (withKills) k.title(I.kills, box(k, KILLS_BOX.x, KILLS_BOX.y, KILLS_BOX.w, KILLS_BOX.h), { maxSize: 520, maxLines: 1, lineHeight: 0.92 });
       else {
         // the sentence hangs: three dots in the empty band, waiting for the big words
         const d = box(k, 0.5, 0.68, 0, 0);
