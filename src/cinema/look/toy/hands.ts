@@ -480,24 +480,37 @@ export function sideFingers(f: FingerPose): FingerPose {
   return { ...f, fan: [0, 1, 2, 3].map((i) => fanOf(f, i) + HAND_SIDE.fan[i]) };
 }
 
-/** blend two finger poses (a wrapped pose blends by its solved joints, and every pose by its fingers' fans) */
-export function mixFingers(a: FingerPose, b: FingerPose, u: number): FingerPose {
+/**
+ * FINGER_WAVE (anim-r1; `&toyoff=fingerwave`): a free hand's fingers don't move as one block (critic r17, 01's glass: "the free
+ * hand's fingers move as one block"). Through a blend between two finger poses each finger runs `step` of the blend behind the
+ * one before it, from the index to the pinky (each finger's share u·(1 + 3·step) − i·step): the index leads a hand opening into a
+ * gesture and the pinky leads it closing back (the blend runs back down), a ripple of about a frame a finger at the strokes'
+ * speed. The ends are the poses themselves, and a grip (a wrap) blends as one, so nothing changes where a hand holds a thing
+ */
+export const FINGER_WAVE = { step: 0.1 };
+/** blend two finger poses (a wrapped pose blends by its solved joints, and every pose by its fingers' fans); `wave` > 0 runs
+ *  each finger that share of the blend behind the one before it (FINGER_WAVE), never into or out of a wrap */
+export function mixFingers(a: FingerPose, b: FingerPose, u: number, wave = 0): FingerPose {
   const L = (x = 0, y = 0) => x + (y - x) * u;
+  const wv = wave > 0 && !a.wrap && !b.wrap ? wave : 0;
+  // (outside 0..1, a strike's overshoot, every finger as the blend)
+  const ui = (i: number) => (wv > 0 && u > 0 && u < 1 ? Math.min(1, Math.max(0, u * (1 + 3 * wv) - i * wv)) : u);
+  const Li = (i: number, x = 0, y = 0) => x + (y - x) * ui(i);
   const pk = (f: FingerPose) => f.curl[3] ?? (f.curl[2] ?? 0) + HAND_CASCADE.pinky;
   const ra = a.wrap ? resolve(a) : null, rb = b.wrap ? resolve(b) : null;
   const o: FingerPose = {
-    curl: [L(a.curl[0], b.curl[0]), L(a.curl[1], b.curl[1]), L(a.curl[2], b.curl[2]), L(pk(a), pk(b))],
+    curl: [Li(0, a.curl[0], b.curl[0]), Li(1, a.curl[1], b.curl[1]), Li(2, a.curl[2], b.curl[2]), Li(3, pk(a), pk(b))],
     tip: L(a.tip ?? 0.85, b.tip ?? 0.85),
     spread: L(a.spread, b.spread),
     thumb: L(ra ? ra.thumb : a.thumb, rb ? rb.thumb : b.thumb),
     thumbCurl: L(ra ? ra.thumbCurl : (a.thumbCurl ?? 0.2), rb ? rb.thumbCurl : (b.thumbCurl ?? 0.2)),
     cascade: L(a.cascade ?? HAND_CASCADE.each, b.cascade ?? HAND_CASCADE.each),
-    fan: [0, 1, 2, 3].map((i) => L(fanOf(a, i), fanOf(b, i))),
+    fan: [0, 1, 2, 3].map((i) => Li(i, fanOf(a, i), fanOf(b, i))),
   };
   if (a.wrist || b.wrist) o.wrist = [L(a.wrist?.[0], b.wrist?.[0]), L(a.wrist?.[1], b.wrist?.[1])];
   if (a.joints || b.joints || ra || rb) {
     const ja = (ra ?? resolve(a)).J, jb = (rb ?? resolve(b)).J;
-    o.joints = ja.map((r, i) => r.map((x, k) => L(x, jb[i][k])));
+    o.joints = ja.map((r, i) => r.map((x, k) => Li(i, x, jb[i][k])));
   }
   // (a thumb turned or bent on its own, a wrap's: blend the turns and the bends themselves)
   const rta = ra ?? (a.thumbRot || a.thumbJoints ? resolve(a) : null), rtb = rb ?? (b.thumbRot || b.thumbJoints ? resolve(b) : null);
