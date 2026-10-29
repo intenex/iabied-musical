@@ -29,9 +29,11 @@ export const SPILL = {
    * is drawn once the ripple reaches BEAD_AT */
   ripple0: 0.02,
   beadAt: 0.85,
-  /** droplets shed by the sheet's edges as they pull in: size (units: 1.5–4 mm across), and how fast they fly off sideways (units/s) */
+  /** droplets shed by the sheet's edges as they pull in: size (units: 1.5–4 mm across), how fast they fly off
+   * sideways (units/s: about the speed the edges pull in at) and the scatter in every direction (units/s) */
   dropR: [0.0075, 0.02] as [number, number],
-  dropKick: [0.15, 0.6] as [number, number],
+  dropKick: [0.4, 1.6] as [number, number],
+  dropScatter: 0.9,
   /** a splat on the floor: how thin it spreads (units), and the time (real s) it takes to reach most of its size */
   splatFilm: 0.0045,
   splatTau: 0.006,
@@ -299,7 +301,7 @@ export function spillAt(sigma: number, variant: number, pose: GlassPose): Spill 
     const vol = P.vol;
     const blob = Math.cbrt((3 * vol) / (4 * Math.PI));
     const t0 = (Math.PI * blob * blob) / Math.max(1e-4, P.w0);
-    const born = P.s + Math.max(0.004, (P.w0 / 2 - blob) / tcSpeed(t0)) * (0.6 + 0.5 * hash(k * 3.1));
+    const born = P.s + Math.max(0.004, (P.w0 / 2 - blob) / tcSpeed(t0)) * (0.4 + 1.2 * hash(k * 3.1));
     for (const side of [-1, 1]) {
       if (drops.length >= NDROP) break;
       if (hash(k * 5.3 + side) < 0.35) continue;
@@ -310,12 +312,13 @@ export function spillAt(sigma: number, variant: number, pose: GlassPose): Spill 
       }
       // the sheet's edge: along its width
       const wAx = P.axis;
-      const c0 = parcelAt(P, born).addScaledVector(wAx, side * (P.w0 / 2) * 0.35);
-      const kick = SPILL.dropKick[0] + (SPILL.dropKick[1] - SPILL.dropKick[0]) * hash(k * 2.7 + side * 1.9);
+      const h = (j: number) => hash(k * 13.1 + side * 7.7 + j * 1.37);
+      const c0 = parcelAt(P, born).addScaledVector(wAx, side * (P.w0 / 2) * (0.15 + 0.4 * h(1)));
+      const kick = SPILL.dropKick[0] + (SPILL.dropKick[1] - SPILL.dropKick[0]) * h(2);
       const v = P.v
         .clone()
         .addScaledVector(wAx, side * kick)
-        .add(V3(hash(k + 11) - 0.5, hash(k + 12) - 0.5, hash(k + 13) - 0.5).multiplyScalar(0.4));
+        .add(V3(h(3) - 0.5, h(4) - 0.5, h(5) - 0.5).multiplyScalar(2 * SPILL.dropScatter));
       const dd = sigma - born;
       const c = c0.addScaledVector(v, dd).addScaledVector(G, 0.5 * dd * dd);
       // a droplet that reaches the floor is gone (into its splat)

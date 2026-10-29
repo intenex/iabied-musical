@@ -17,8 +17,8 @@ import { FALL, SHARED } from '../copy.ts';
  * CHORUS · THE FALL: "Don't have to see it coming to see the fall."
  *
  * A cut-crystal tumbler of water balanced on the very edge of a dark table, one
- * lamp. On "Don't" it is just starting to go: it tips over the edge, slips, slides
- * off and tumbles to the floor, filmed by a high-speed camera (5x slow motion).
+ * lamp. On "Don't" it is going over: it tips over the edge, slips, slides off and
+ * tumbles to the floor, filmed by a high-speed camera (6x slow motion).
  * It is real physics on one clock (ch-fall-physics.ts): the glass flies on a
  * parabola with constant spin, its water floats and is slung out of the mouth as
  * a sheet that pulls into a stream and beads (ch-fall-water.ts); the HUD draws

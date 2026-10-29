@@ -11,7 +11,7 @@ import * as THREE from 'three';
  * The glass: a rigid tumbler of crystal and water, balanced on the table's edge. It tips (it pivots on the edge
  * under gravity), slips and slides off the edge, then flies: its centre of mass on a parabola, constant spin, no
  * easing. Its start is solved, not eased: the clock is placed so it lands on "fall" (ch1/ch2: so it is an inch
- * above the floor on "fall"), which sets how far it already leans on "Don't" (about 2.5°: it is just starting to go).
+ * above the floor on "fall"), which sets how far it already leans on "Don't" (about 8°: it is going over).
  *
  * The water: ch-fall-water.ts (the level in the glass and the spill, from a fluid simulation of this same motion).
  *
@@ -20,9 +20,11 @@ import * as THREE from 'three';
  */
 
 // ---------------------------------------------------------------- the camera (film seconds per real second)
-/** the slow motion from "Don't" to the landing: 5 = 150 fps played at 30 (the real fall from 75 cm takes 0.34 s; the
- * tip and the slide off the edge 0.26 s more). Higher: it leans further on "Don't" (it must still land on "fall") */
-export const SLOWMO = 5;
+/** the slow motion from "Don't" to the landing: 6 = 180 fps played at 30 (the real fall from 75 cm takes 0.33 s, the
+ * tip and the slide off the edge before it 0.17 s). The start is solved so it lands on "fall": at 6 it is 7° over at
+ * the cut and visibly going on "Don't" (8°, 0.55°/frame). Higher: further over on "Don't"; lower: closer to balance,
+ * its tip showing later */
+export const SLOWMO = 6;
 /** ch3: from the instant it lands, the slow motion deepens to this over SHATTER_RAMP film seconds (bullet time on the break) */
 export const SHATTER_SLOWMO = 16;
 export const SHATTER_RAMP = 0.12;
