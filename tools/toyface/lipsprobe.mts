@@ -37,7 +37,7 @@ const gap = { short: { n: 0, shut: 0, frames: 0, shutFrames: 0, runs: [] as numb
 let cornerKeys = 0, cornerSw = 0, phraseKeys = 0, phraseSw = 0, sideTravel = 0;
 const MV = ['jawOpen', 'mouthClose', 'lipPucker', 'lipFunnel', 'lipTuckD', 'lipStretchL', 'upperLipRaiseL', 'lowerLipDepressL', 'lipCornerPullL', 'lipCornerPullR', 'lipCornerDepressL', 'tongueUp', 'mouthSide'];
 const mv1: Ch = Object.fromEntries(MV.map((c) => [c, 0])), mv2: Ch = Object.fromEntries(MV.map((c) => [c, 0])), flick: Ch = Object.fromEntries(MV.map((c) => [c, 0]));
-let frames = 0;
+let frames = 0, tFlick = 0;
 const ant: { form: number; jaw: number; s: string }[] = [];
 
 for (const film of films) {
@@ -103,6 +103,8 @@ for (const film of films) {
       for (let i = 1; i < seq.length; i++) {
         frames++;
         sideTravel += Math.abs(seq[i].mouthSide - seq[i - 1].mouthSide);
+        // (a visible tongue flick, pixar-face r10b's measure: tongueUp jumps over 0.3 in a frame with the jaw over 0.15)
+        if (Math.abs(seq[i].tongueUp - seq[i - 1].tongueUp) > 0.3 && Math.max(seq[i].jawOpen, seq[i - 1].jawOpen) > 0.15) tFlick++;
         for (const c of MV) {
           const d = Math.abs(seq[i][c] - seq[i - 1][c]);
           if (d > 0.1) mv1[c]++;
@@ -185,6 +187,7 @@ console.log(`  ${nLip} keys, ${f2(nLip / speechSecs)}/s; L keys ${L} (${(100 * L
 console.log('  ' + Object.entries(byShape).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log(`== one-frame moves at 30 fps over ${frames} speech frames: > 0.1 / > 0.2 / flicks (0.08 there and back in 2 frames)`);
 for (const c of MV) console.log(`  ${c.padEnd(18)} ${String(mv1[c]).padStart(5)} / ${String(mv2[c]).padStart(5)} / ${String(flick[c]).padStart(5)}`);
+console.log(`  visible tongue flicks (tongueUp 0.3+ in a frame, the jaw over 0.15): ${tFlick}`);
 console.log('== jaw');
 for (const th of Object.keys(turns)) console.log(`  reversals >= ${th}: ${f2(turns[th] / speechSecs)}/s`);
 console.log(`  jawOpen over speech frames p10/p50/p90/p99 ${f2(pct(jawVals, .1))}/${f2(pct(jawVals, .5))}/${f2(pct(jawVals, .9))}/${f2(pct(jawVals, .99))}; share < 0.03 ${f2(jawVals.filter((v) => v < 0.03).length / jawVals.length)}`);

@@ -38,6 +38,7 @@ ROWS = [
     ('flicks lipStretch', 'lipsprobe', r'^  lipStretchL +\d+ / +\d+ / +(\d+)', 1, int),
     ('flicks upperLipRaise', 'lipsprobe', r'^  upperLipRaiseL +\d+ / +\d+ / +(\d+)', 1, int),
     ('flicks tongueUp', 'lipsprobe', r'^  tongueUp +\d+ / +\d+ / +(\d+)', 1, int),
+    ('visible tongue flicks', 'lipsprobe', r'visible tongue flicks .*?: (\d+)', 1, int),
     ('jaw reversals >= 0.08 /s', 'lipsprobe', r'reversals >= 0.08: ([\d.]+)/s'),
     ('jaw reversals >= 0.4 /s', 'lipsprobe', r'reversals >= 0.4: ([\d.]+)/s'),
     ('anticipation: forms over p50 (frames)', 'lipsprobe', r'forms over .*? p25/p50/p75 [\d.]+/([\d.]+)'),

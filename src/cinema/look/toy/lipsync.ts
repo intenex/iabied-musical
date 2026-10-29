@@ -279,7 +279,27 @@ const RHOTIC = { post: 0.4 };
  */
 // (emph 1.3, content 1.12, stressK 0.2, max 1.3: at 1.45, 1.22, 0.28, 1.5 the stressed words gaped, a jaw that flapped rather
 // than moved like a real one; the user, 2026-10-19: "shapes that match the sounds without exaggeration")
-const GAIN = { emph: 1.3, content: 1.12, stressK: 0.2, stressMax: 1.2, func: 0.8, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.08, max: 1.3 };
+/**
+ * ACCENTS (L1, pixar-lips r1; docs/research/lipsync-pro.md): a clear accent hierarchy, as JALI sizes a de-stressed word about
+ * 3/10 against a stressed vowel's 9/10. A reduced function word's jaw is at most `reduced` (REDUCED), an unstressed syllable's
+ * `jaw` (an unstressed "ee" `ee`; UNSTRESSED), a function word's gain `func` (GAIN.func); and an unstressed or reduced vowel
+ * that isn't rounded, a glide or an "ee" (`uh`: A, E, I, AW; not `iy`'s words) says a relaxed "uh" (the UH shape: no stretch,
+ * no corner pull, a hint of the top lip), not a small copy of its letter's vowel. Stressed words are as they were. Function
+ * words opened to 0.37 of the jaw (median), unstressed syllables 0.40, stressed ones 0.66 (1.7x): a mouth that flapped at one
+ * size; and "the" and "-ing" carried E's and I's stretch x 0.65-0.75, a small grin on every small word. `&toyoff=accents` off
+ */
+// (`round`: a reduced function word's rounded vowel keeps the old cut and gain (below, at jRaw). `tongue`: TONGUE_JAW's gate follows
+// the smaller jaws: at 0.12-0.4 the unstressed syllables' new 0.25-0.3 sat in the middle of it, and the tongue swung with each
+// of them: tongueUp jumps of 0.3+ in a frame with the jaw over 0.15 went 687 -> 1024 over the show; at 0.09-0.32, 492, and an
+// L word's tongue still rises (its peak 0.67 -> 0.62 on average: "light", "all", "tell", "little", tools/toyface/lipsprobe.mts))
+const ACCENTS = { on: lipsOn('accents'), reduced: 0.36, jaw: 0.26, ee: 0.22, func: 0.75, uh: new Set(['A', 'E', 'I', 'AW']), iy: new Set(['he', 'she', 'we', 'me', 'be']), round: { reduced: 0.5, func: 0.8 }, tongue: { from: 0.09, to: 0.32 } };
+{
+  // (look-dev: `&toyaccents=reduced,jaw,ee,func` (node: TOY_ACCENTS), each field where it parses)
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyaccents') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_ACCENTS;
+  if (q) (['reduced', 'jaw', 'ee', 'func'] as const).forEach((k, i) => Number.isFinite(parseFloat(q.split(',')[i])) && (ACCENTS[k] = parseFloat(q.split(',')[i])));
+}
+if (ACCENTS.on) Object.assign(TONGUE_JAW, ACCENTS.tongue);
+const GAIN = { emph: 1.3, content: 1.12, stressK: 0.2, stressMax: 1.2, func: ACCENTS.on ? ACCENTS.func : 0.8, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.08, max: 1.3 };
 /**
  * an angry line's stressed words are said through a square mouth (critic r10: on Felix's "Don't." the mouth should go
  * square): the lips off the teeth and stretched wide on the vowel, `up`/`down`/`stretch` × the word's weight (at most 1),
@@ -316,7 +336,8 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 const loudK = (db?: number) => (db === undefined || !LOUD.on ? 1 : 1 + LOUD.k * Math.max(LOUD.lo, Math.min(LOUD.hi, db)));
 /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
 // (0.5, run 4's natural speech: at 0.65 "the", now said with its vowel, opened to 0.48, a gape on a "thuh")
-const REDUCED = 0.5;
+// (ACCENTS: 0.36)
+const REDUCED = ACCENTS.on ? ACCENTS.reduced : 0.5;
 /**
  * UNSTRESSED SYLLABLES (run 5): in a word of two syllables or more, the vowel of an `ending` ("-er", "-est", "-en", "-ing",
  * "-ed", "-es", "-ness", "-less", "-ment", "-ful", "-al", "-tion", "-ous", a final y) and the first vowel of a word in `pre`
@@ -325,7 +346,8 @@ const REDUCED = 0.5;
  * 1.0, "nobo-DEE" 0.59 over "bod"'s 0.88, "HAP-PEN" 0.78, a mouth that chattered at one size instead of the stress's rhythm
  */
 const UNSTRESSED = {
-  jaw: 0.36, ee: 0.3, lips: 0.75,
+  // (ACCENTS: 0.26, 0.22)
+  jaw: ACCENTS.on ? ACCENTS.jaw : 0.36, ee: ACCENTS.on ? ACCENTS.ee : 0.3, lips: 0.75,
   ending: /^(e[rn][sd]?|e[sd]|est|ings?|ul|ully|als?|ally|ions?|ous|y|ys|ey|ies|ied|ier|iest|ily|ism|ists?|ars?|els?|ems?|any|ics?|a|as)$/,
   /** endings said unstressed only after these letters: (n|l)ess, ment(s), (s|t)on(s), (d|t|n)om */
   after: { ess: /[nl]$/, ent: /m$/, ents: /m$/, on: /[st]$/, ons: /[st]$/, om: /[dtn]$/ } as Record<string, RegExp>,
@@ -394,6 +416,8 @@ interface JawKey {
   j0?: number;
   /** the vowel after "one"'s w (W_EASE: a slower rise) */
   wE?: boolean;
+  /** the voice's level for this syllable, dB from its line's median syllable (LOUD; for the probes) */
+  db?: number;
 }
 interface LipKey {
   t0: number;
@@ -1368,8 +1392,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const jaw0 = unst ? Math.min(vs.jaw, /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end) ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
         // (LOUD: the voice's own level for this syllable against its line)
         const lk = loudK(ls[i].loud);
-        const jRaw = (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1) * lk;
-        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg), prim: !!syl?.prim, j0: reduced ? Math.min(REDUCED, jaw0) : jaw0 };
+        // (ACCENTS.round: a reduced function word's rounded vowel keeps the old cut and gain: ROUND.jaw already takes 40% of its jaw
+        // and the lips say it, LIPS_MIN; cut again, "for", "or", "so", "you", "to" said no jaw at all, tools/toyface/lowpeaks.mts)
+        const rk = reduced && ACCENTS.on && ROUND.shapes.has(vs.a) ? ACCENTS.round : null;
+        const jRaw = (reduced ? Math.min(rk ? rk.reduced : REDUCED, jaw0) * (rk ? rk.func / GAIN.func : 1) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1) * lk;
+        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg), prim: !!syl?.prim, j0: reduced ? Math.min(rk ? rk.reduced : REDUCED, jaw0) : jaw0, db: ls[i].loud };
         // (REDUCED_OO: a fast unstressed "to", "you", "do")
         const fastOO = reduced && MISREAD.oo.has(bareS) && w.t1[w.t1.length - 1] - w.t0[0] < REDUCED_OO.fast;
         // (JAW_CEIL: the vowel's lips come down with its jaw, so a quiet line's open vowel is a smaller mouth, not a slot; by the
@@ -1389,7 +1416,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const roundMin = (sh: string, w: number) => (!fastOO && !unst && (sh === 'U' || sh === 'O') ? Math.max(LIPS_MIN.round, w) : w);
         // (fin: the word ends on this vowel, ROUND_WAIT)
         const fin = j >= ls.length;
-        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: roundMin(vs.a, Math.min(1.15, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin: fin && !vs.b, vt: tn });
+        // (ACCENTS.uh: an unstressed or reduced vowel that isn't rounded, a glide or an "ee" is a relaxed "uh")
+        const uh = ACCENTS.on && (unst || reduced) && !vs.b && ACCENTS.uh.has(vs.a) && !(unst && /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end)) && !(reduced && ACCENTS.iy.has(bareS));
+        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: uh ? 'UH' : sq && vs.a === 'O' ? 'AW' : vs.a, w: roundMin(vs.a, Math.min(1.15, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin: fin && !vs.b, vt: tn });
         if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: roundMin(vs.b, Math.min(1.1, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin, vt: mid });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;

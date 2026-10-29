@@ -28,7 +28,7 @@ import type { MouthShape } from './materials.ts';
  *   flesh     fleshY (−1..1: the cheeks, jowls and the mouth's corners as one soft mass, up..down; the face sets it from
  *             FacePose.lag, the head's follow-through, so the cheeks jiggle on a laugh's pulses and settle after a stop)
  *
- *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, AW, U, MBP, FV, L, TH, S, R, W, CH, smile, laugh).
+ *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, AW, U, MBP, FV, L, TH, S, R, W, UL, CH, UH, smile, laugh).
  *   Helpers: zeroCh(), addCh(acc, ch, w), mixCh(a, b, u), mouthToCh(MouthShape), browsToCh(brows), clampCh().
  */
 
@@ -126,6 +126,9 @@ export const VISEME_CH = {
   // (run 8). Look-dev: `&toyul=jawOpen,pucker,funnel`)
   UL: { jawOpen: 0.08, lipPucker: 0.7, lipFunnel: 0.4 },
   CH: { jawOpen: 0.14, lipFunnel: 1, lipPucker: 0.5, ...both('upperLipRaise', 0.2) },
+  // (UH: the relaxed "uh" of an unstressed vowel, a schwa (lipsync.ts ACCENTS, L1): the lips loose, parted by the jaw, a hint of
+  // the top lip; no stretch, no corner pull. "the", "-ing", "-lions" carried E's and I's stretch, a small grin on every small word)
+  UH: { jawOpen: 0.26, ...both('upperLipRaise', 0.1) },
   smile: { ...both('lipCornerPull', 1), ...both('cheekRaise', 0.55), ...both('squint', 0.2) },
   laugh: { jawOpen: 0.8, ...both('lipCornerPull', 1), ...both('cheekRaise', 1), ...both('upperLipRaise', 0.45), ...both('squint', 0.45) },
 } satisfies Record<string, ChannelPose>;
