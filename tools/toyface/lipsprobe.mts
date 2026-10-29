@@ -12,8 +12,8 @@
 //   moves (L4/L10) one-frame moves over 0.1 and 0.2 per lip channel over the speech, 30 fps; and flicks: a move of 0.08+ that
 //                  comes back 0.08+ within two frames
 //   jaw            reversals per second of speech at 0.08 / 0.15 / 0.25 / 0.4, the jawOpen spread over speech frames
-//   anticipation (L9) every first M/B/P, F/V, W or rounded vowel after 0.25 s+ of silence: how long its shape forms (10% -> 90%
-//                  of its peak, frames) and the jaw's most before its sound (a dark opening ahead of the voice)
+//   anticipation (L9) every word after 0.25 s+ of silence that starts on M/B/P, F/V or W: how long its shape forms (10% -> 90%
+//                  of its most, frames) and the mouth's opening before its sound (a dark opening ahead of the voice)
 import { readFileSync, readdirSync } from 'node:fs';
 const R = process.argv[2].replace(/\/$/, '');
 const filmsA = process.argv.slice(3);
@@ -145,26 +145,30 @@ for (const film of films) {
         if (best > 0) { s.shut++; s.runs.push(best); }
       }
     }
-    // ---- anticipation: the first contact or rounding after 0.25 s+ of silence
+    // ---- anticipation: a word after 0.25 s+ of silence that starts on M/B/P, F/V or W: its key (the consonant key whose sound
+    // is the word's first letter), how long its shape forms (10% -> 90% of its most), and the open mouth before its sound
+    // (jawOpen x (1 - mouthClose), from 0.15 s after the word before ends)
     {
       const ws = lines.filter((l) => l.speaker === id).flatMap((l) => l.words);
       for (let i = 0; i < ws.length; i++) {
         const prevEnd = i > 0 ? ws[i - 1].t1 : -Infinity;
         if (ws[i].t0 - prevEnd < 0.25) continue;
         const w = ws[i];
-        // (its first lip key in the word's lead window)
-        const k = tr.lips.find((x: any) => x.t0 > w.t0 - 0.35 && x.t0 < w.t0 + 0.12 && (x.close || x.shape === 'FV' || x.shape === 'W' || (x.vowel && (x.shape === 'U' || x.shape === 'O' || x.shape === 'UL'))));
+        const c0 = w.text.toLowerCase().replace(/[^a-z]/g, '')[0] ?? '';
+        if (!'mbpfvw'.includes(c0) || /^wr/i.test(w.text.replace(/[^a-z]/gi, ''))) continue;
+        // (the key of the word's first letter's kind, its sound nearest the word's start: the voice's fit moves a word up to 0.25 s)
+        const kind = (x: any) => ('mbp'.includes(c0) ? x.close : 'fv'.includes(c0) ? x.shape === 'FV' : x.shape === 'W');
+        const k = tr.lips.filter((x: any) => !x.vowel && x.snd !== undefined && Math.abs(x.snd - w.t0) < 0.25 && kind(x)).sort((x: any, y: any) => Math.abs(x.snd - w.t0) - Math.abs(y.snd - w.t0))[0];
         if (!k) continue;
         const chn = k.close ? 'mouthClose' : k.shape === 'FV' ? 'lipTuckD' : 'lipPucker';
-        const a = Math.max(prevEnd, w.t0 - 0.45), b = (k.snd ?? k.vt ?? w.t0) + 0.05;
-        const tr2: { t: number; v: number; j: number }[] = [];
-        for (let t = a; t <= b; t += 1 / 240) { const r = at(scene, id, t); tr2.push({ t, v: r.ch[chn] ?? 0, j: r.ch.jawOpen ?? 0 }); }
+        const a = Math.max(prevEnd + 0.02, k.snd - 0.4), b = k.snd + 0.04;
+        const tr2: { t: number; v: number; o: number }[] = [];
+        for (let t = a; t <= b; t += 1 / 240) { const r = at(scene, id, t); tr2.push({ t, v: r.ch[chn] ?? 0, o: (r.ch.jawOpen ?? 0) * (1 - Math.min(1, r.ch.mouthClose ?? 0)) }); }
         const pk = Math.max(...tr2.map((x) => x.v));
         if (pk < 0.2) continue;
         const t10 = tr2.find((x) => x.v >= 0.1 * pk)!.t, t90 = tr2.find((x) => x.v >= 0.9 * pk)!.t;
-        const snd = k.snd ?? k.vt ?? w.t0;
-        const jB = Math.max(0, ...tr2.filter((x) => x.t < snd - 0.01).map((x) => x.j));
-        ant.push({ form: (t90 - t10) * FPS, jaw: jB, s: `${film} ${id} ${w.t0.toFixed(2)} "${w.text}" ${k.shape}` });
+        const open = Math.max(0, ...tr2.filter((x) => x.t > prevEnd + 0.15 && x.t < k.snd - 0.01).map((x) => x.o));
+        ant.push({ form: (t90 - t10) * FPS, jaw: open, s: `${film} ${id} ${w.t0.toFixed(2)} "${w.text}" ${k.shape}` });
       }
     }
   }
@@ -191,6 +195,6 @@ console.log(`  visible tongue flicks (tongueUp 0.3+ in a frame, the jaw over 0.1
 console.log('== jaw');
 for (const th of Object.keys(turns)) console.log(`  reversals >= ${th}: ${f2(turns[th] / speechSecs)}/s`);
 console.log(`  jawOpen over speech frames p10/p50/p90/p99 ${f2(pct(jawVals, .1))}/${f2(pct(jawVals, .5))}/${f2(pct(jawVals, .9))}/${f2(pct(jawVals, .99))}; share < 0.03 ${f2(jawVals.filter((v) => v < 0.03).length / jawVals.length)}`);
-console.log(`== anticipation (L9): ${ant.length} first contacts/roundings after 0.25 s+ of silence`);
-console.log(`  forms over (10% -> 90%, frames at 30 fps) p25/p50/p75 ${f2(pct(ant.map((x) => x.form), .25))}/${f2(pct(ant.map((x) => x.form), .5))}/${f2(pct(ant.map((x) => x.form), .75))}; the jaw's most before its sound p50/p90 ${f2(pct(ant.map((x) => x.jaw), .5))}/${f2(pct(ant.map((x) => x.jaw), .9))}; over 0.15: ${ant.filter((x) => x.jaw > 0.15).length}`);
+console.log(`== anticipation (L9): ${ant.length} words after 0.25 s+ of silence starting on M/B/P, F/V or W`);
+console.log(`  forms over (10% -> 90%, frames at 30 fps) p25/p50/p75 ${f2(pct(ant.map((x) => x.form), .25))}/${f2(pct(ant.map((x) => x.form), .5))}/${f2(pct(ant.map((x) => x.form), .75))}; the open mouth before its sound (jaw x (1 - mouthClose)) p50/p90 ${f2(pct(ant.map((x) => x.jaw), .5))}/${f2(pct(ant.map((x) => x.jaw), .9))}; over 0.1: ${ant.filter((x) => x.jaw > 0.1).length}`);
 if (process.env.V) for (const x of ant.slice(0, Number(process.env.V))) console.log(`    ${x.s} form ${f2(x.form)} jaw ${f2(x.jaw)}`);

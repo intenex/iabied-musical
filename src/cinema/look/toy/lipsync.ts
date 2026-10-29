@@ -472,8 +472,9 @@ const riseOf = (k: LipKey) => k.rise ?? Math.max(LIPS.minRise, Math.min(k.close 
 interface Track {
   jaw: JawKey[];
   lips: LipKey[];
-  /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle) */
-  words: { t0: number; t1: number; g: number }[];
+  /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle); `r` the word's span in its
+   *  line's own character timing (the voice's silences: PAUSE_OPEN, ANTICIPATE) */
+  words: { t0: number; t1: number; g: number; r?: [number, number] }[];
   /** the short pauses inside a line, the jaw held at least `j` over them (PAUSE_OPEN) */
   pauses: { t0: number; t1: number; j: number }[];
   /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left);
@@ -564,6 +565,17 @@ const PAUSE_OPEN = { on: lipsOn('pauseopen'), max: 0.6, jaw: 0.05, ease: 0.05 };
  * ROUND), so they see the vowels as said. `&toyoff=tonguelips` off
  */
 const TONGUE_LIPS = { on: lipsOn('tonguelips') };
+/**
+ * ANTICIPATE (L9, pixar-lips r1): a word's first lip shape after `silence` s or more of silence, when it's a contact or a
+ * rounding (M/B/P, F/V, W, "one"'s w, an OO or OH), forms over `rise` s instead of LIPS.closeRise/rise's 0.06-0.08, its full
+ * point unmoved: the lips meet softly before "But" and the lip tucks under before "Fine", prepared, not sudden (studios start an
+ * M/B/P/F 137-240 ms ahead after a pause; ours formed 105-145 ms ahead, in one or two frames: 10% -> 90% of the shape in 1.1
+ * frames at the median). The jaw is the jaw keys' as before: shut, or PAUSE_OPEN's lips-apart, until its own rise. (Longer
+ * reads as a grimace, the research.) `&toyoff=anticipate` off
+ */
+const ANTICIPATE = { on: lipsOn('anticipate'), silence: 0.25, rise: 0.15 };
+/** the longest any lip key's rise may be (s): lipsyncAt looks this far ahead for keys forming (LIPS.rise's 0.08 before ANTICIPATE) */
+const RISE_REACH = 0.25;
 const moodOf = (tag: string) => {
   const m = (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
   return m === 'hurt' && LAUGH_MOOD.laugh.test(tag) && !LAUGH_MOOD.sad.test(tag) ? 'warm' : m;
@@ -1302,9 +1314,10 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const pe = words[wi - 1].t1[words[wi - 1].t1.length - 1], gap = ls[0].t0 - pe;
         if (gap > STOP_GAP.keep && gap < STOP_GAP.max) ls[0].t0 = pe + STOP_GAP.keep;
       }
-      tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g });
+      const raw: [number, number] = l.chars && Number.isFinite(w.at) ? [l.chars.t0[w.at], l.chars.t1[w.at + w.text.length - 1]] : [w.t0[0], w.t1[w.t1.length - 1]];
+      tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g, r: raw });
       wAt.push(w.at);
-      wRaw.push(l.chars && Number.isFinite(w.at) ? [l.chars.t0[w.at], l.chars.t1[w.at + w.text.length - 1]] : [w.t0[0], w.t1[w.t1.length - 1]]);
+      wRaw.push(raw);
       // syllables: each vowel group with the consonants before it
       let i = 0;
       let onset = ls[0].t0;
@@ -1473,11 +1486,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
             for (let q = lw0; q < tr.lips.length; q++) if (tr.lips[q].jk === k) tr.lips[q].w *= r;
           }
       }
-      // (TONGUE_LIPS: this word's keys and its end, for the vowels' lips to run on to)
-      if (TONGUE_LIPS.on) {
-        for (let q = lw0; q < tr.lips.length; q++) tr.lips[q].wd = wordEnd.length;
-        wordEnd.push(ls[ls.length - 1].t1 - LEAD.lips);
-      }
+      // (TONGUE_LIPS, ANTICIPATE: this word's keys (its serial is its index in tr.words) and its end)
+      for (let q = lw0; q < tr.lips.length; q++) tr.lips[q].wd = wordEnd.length;
+      wordEnd.push(ls[ls.length - 1].t1 - LEAD.lips);
     }
     // (PAUSE_OPEN: the short pauses between this line's words (by the line's own timing, as acting.ts LIFE.pause: a longer one
     // is a thought, its swallow and its breath), over the lip-sync's span of it, not where the tag in force is angry)
@@ -1700,6 +1711,22 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (to > k.t1) k.t1 = to;
       });
   }
+  // (ANTICIPATE: a word's first lip shape after a silence, a contact or a rounding, forms over ANTICIPATE.rise)
+  if (ANTICIPATE.on) {
+    // (by the sounds' order: a rounded vowel's key leads its sound by ROUND.lead, ahead of the F of "For")
+    const sndOf = (k: LipKey) => k.snd ?? k.vt ?? k.t0 + LEAD.lips;
+    const seen = new Set<number>();
+    for (const k of [...tr.lips].sort((a, b) => sndOf(a) - sndOf(b))) {
+      if (k.wd === undefined || seen.has(k.wd) || k.shape === 'TONGUE') continue;
+      seen.add(k.wd);
+      // (a silence in the voice: the words' own character timing, as the ear hears it and PAUSE_OPEN judges a pause)
+      const w = tr.words[k.wd], pw = tr.words[k.wd - 1];
+      if (!w || (pw && w.r![0] - pw.r![1] < ANTICIPATE.silence)) continue;
+      // (from no earlier than the word before's end in the lip-sync, nor a vowel's room before it, VOWEL_ROOM's riseFrom)
+      if (k.close || k.shape === 'FV' || k.shape === 'W' || (k.shape === 'closed' && !!k.extra?.lipPucker) || (k.vowel && (k.shape === 'U' || k.shape === 'UL' || k.shape === 'O')))
+        k.rise = Math.max(riseOf(k), Math.min(ANTICIPATE.rise, k.t0 - Math.max(k.riseFrom ?? -Infinity, pw ? pw.t1 : -Infinity)));
+    }
+  }
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);
   tr.pauses.sort((a, b) => a.t0 - b.t0);
@@ -1779,7 +1806,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
   let rdV = 0;
   const seqCh: ChannelPose = {};
   // the lips: each channel the most any shape over t asks of it
-  for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
+  // (as far ahead as any key's rise reaches, RISE_REACH: ANTICIPATE's 0.15 s rise was cut to LIPS.rise's 0.08 by this bound)
+  for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - RISE_REACH < t; i++) {
     const k = tr.lips[i];
     const t1 = holdEnd(k);
     const next = tr.lips[i + 1];

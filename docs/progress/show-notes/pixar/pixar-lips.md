@@ -14,6 +14,7 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 | L2 lips parted in short pauses | `pauseopen` | lipsync.ts PAUSE_OPEN |
 | L4 T/D/N/L the tongue's, a vowel's lips run on | `tonguelips` | lipsync.ts TONGUE_LIPS, face-rig.ts TONGUE |
 | L6 upper teeth, not lower | `upperteeth` | face-rig.ts UPPER_TEETH |
+| L9 anticipation after silence | `anticipate` | lipsync.ts ANTICIPATE (+ RISE_REACH) |
 
 **Landed on `lips-r1`:** see the item list below (commit, numbers).
 
@@ -35,10 +36,12 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 
 - **L6 `upperteeth`** (face-rig.ts UPPER_TEETH). lowerLipDepress E 0.18 -> 0.08, I 0.2 -> 0.08, S 0.18 -> 0.06 (A, AW and the angry SQUARE keep theirs). Only lowerLipDepress changes (lipsdiff: at most -0.16, 14,470 frames); its one-frame moves > 0.1 1984 -> 831, flicks 203 -> 44. Still to check by eye (renders): lab stills of E, I, S front and three-quarter, frames 14 38.2-38.7 ("six") and 07 28.6-28.8 ("we"), and the face pass's teeth-through (the lower lip now nearer the lower teeth).
 
+- **L9 `anticipate`** (lipsync.ts ANTICIPATE). A word's first lip shape (by the sounds' order) after 0.25 s+ of the voice's silence (the line's character timing), when it's M/B/P, F/V, W, "one"'s w or a U/UL/O, forms over 0.15 s (no earlier than the word before's lip-sync end or VOWEL_ROOM's riseFrom), its full point unmoved; lipsyncAt now looks RISE_REACH 0.25 s ahead for forming keys (it stopped at LIPS.rise's 0.08, which cut the longer rise to a jump; results identical for the old keys). The probe (101 words after silence starting on M/B/P, F/V, W): 10% -> 90% of the shape over p50 1.50 -> 2.75 frames (0 -> full ~4.5 frames); the open mouth before the sound the same (p50 0.06, the L2 lips-apart). Traces: "But" 07 25.53-25.67 closes 0.02/0.22/0.54/0.85/1.0 (was 0/0/0/0.32/0.99), "For" 10 63.23-63.37 bites 0.04/0.27/0.60/0.89/1.0 (was 0/0/0.09/0.65/1.0), "Fine." 01 81.80-81.93 0.12/0.40/0.73/0.96 (was 0/0/0.29/0.87), the jaw shut (0-0.007) until the bite. The closure, more complete when the jaw rises, holds the jaw a little lower under it (02 13.87 "Pencil." 0.255 -> 0.205). Only the lips' channels and that clamp change; closures, shut, vowelvis the same; snaps > 0.3 funnel 1442 -> 1372, top lip 440 -> 424.
+
 **Tools** (tools/toyface): `lipsmetrics.sh` (every probe into a folder), `lipscmp.py` (side by side), `lipsprobe.mts` (accents, pauses, corners, keys, one-frame moves, flicks, jaw reversals, anticipation), `lipstrace.mts` + `lipsdiff.py` (every channel every frame; all switches off must be IDENTICAL to main), `lipsch.mts` (a channel trace with the words).
 
 **GPU rule:** nothing renders until `out/i18n/clean2.log` has "ALL DONE" and `out/trailer/hero-r4b.log` has "hero exit".
 
-**Next:** L9, L10, L8; then the renders (below).
+**Next:** L10 `softramps`, L8 `talksmile`; then the renders (below).
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/182719fa-16a0-4fd8-9b98-69414f0be436/scratchpad/lips` (metrics `<S>/m/*`, traces `<S>/tr/*`, the origin/main snapshot `<S>/main`).
