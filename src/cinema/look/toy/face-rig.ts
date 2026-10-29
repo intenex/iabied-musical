@@ -38,7 +38,9 @@ import type { MouthShape } from './materials.ts';
  * The names: cornerside (L3, lipsync.ts CORNER_SIDE), accents (L1, ACCENTS), pauseopen (L2, PAUSE_OPEN), tonguelips (L4,
  * TONGUE_LIPS), upperteeth (L6, UPPER_TEETH below), anticipate (L9, ANTICIPATE), softramps (L10, SOFT_RAMPS), talksmile (L8,
  * face.ts TALK_SMILE), studio (L0, lipsync.ts STUDIO: the lead and the retuned L1/L3/L9/L10), phones (L12, PHONES: the dictionary's
- * sounds and stress), phonetime (L7, PHONETIME: the consonants at the CTC letters' times)
+ * sounds and stress), phonetime (L7, PHONETIME: the consonants at the CTC letters' times),
+ * peel (L11, lipsync.ts PEEL: a closure's lips part from the middle), stresstime (acting.ts STRESS_TIME: a word's accent on its
+ * stressed syllable)
  */
 const LIPS_OFF = new Set(
   ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),
@@ -241,12 +243,13 @@ export function sealOf(lipPucker: number) {
 }
 export type Morph = (typeof MORPHS)[number];
 
-/** each morph target's weight for a channel pose (the jaw's arc and mouthClose folded in) */
-export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.length).fill(0)): number[] {
+/** each morph target's weight for a channel pose (the jaw's arc and mouthClose folded in); `peel` (0..1, lipsync.ts PEEL)
+ *  seals the lips' sides as a pucker does while a closure lets go, so the middle parts first */
+export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.length).fill(0), peel = 0): number[] {
   const w = c.jawOpen, keep = 1 - Math.min(1, c.mouthClose);
   // (the seal gives way as the jaw opens wide, SEAL.open: sealed, a dropped jaw under a pucker opened a tall narrow slot,
-  // 12 at 11.96 "want"; let go, the sides part with it into a rounder O)
-  const seal = sealOf(c.lipPucker) * (1 - SEAL.open[2] * ss01((w - SEAL.open[0]) / (SEAL.open[1] - SEAL.open[0])));
+  // 12 at 11.96 "want"; let go, the sides part with it into a rounder O; and PEEL's with it: only a small opening peels)
+  const seal = Math.max(sealOf(c.lipPucker), peel) * (1 - SEAL.open[2] * ss01((w - SEAL.open[0]) / (SEAL.open[1] - SEAL.open[0])));
   // (SEAL.mid: the lips' parting held back under the seal, middle and sides alike)
   const lipK = keep * (1 - SEAL_MID * seal);
   MORPHS.forEach((m, i) => {

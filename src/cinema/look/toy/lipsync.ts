@@ -607,6 +607,14 @@ const ANTICIPATE = { on: lipsOn('anticipate'), silence: 0.25, rise: STUDIO.on ? 
 /** the longest any lip key's rise may be (s): lipsyncAt looks this far ahead for keys forming (LIPS.rise's 0.08 before ANTICIPATE) */
 const RISE_REACH = 0.25;
 /**
+ * PEEL (L11, pixar-lips r1): lips peel apart. As an M/B/P lets go into a small opening, the lips' sides stay met a moment
+ * and the middle parts first, as real lips do (the moist lips stick at the sides): for `dur` s from `from` s after the hold's
+ * end the face's seal (face-rig.ts morphWeights: the pucker's seal of the sides, with its round middle hole) is held at
+ * 1 easing to 0, gone as the jaw opens past SEAL.open (a wide release parts at once). The studios open a closure in a
+ * frame (L0); this is that frame, not an extra one. (Longer, it lingers as a keyhole, "Good" 18 22.6.) `&toyoff=peel` off
+ */
+const PEEL = { on: lipsOn('peel'), from: 0.01, dur: 0.07 };
+/**
  * SOFT_RAMPS (L10, pixar-lips r1): a vowel's lips, an R's, an S's and a TH's rise over `rise` s and fall over `fall` s instead
  * of LIPS.rise/fall's 0.08/0.09 (JALI: a shape rises over the 120 ms before its sound and fades over 120 ms), so the lips flow
  * from vowel to vowel instead of flickering on each letter; the contacts (M/B/P, F/V), the W and SH/CH, the tongue (T/D/N/L)
@@ -1937,7 +1945,7 @@ function firstFrom<T extends { t0: number }>(keys: T[], t: number, span: number)
  * the speech channels at t (jawOpen and the lips' and tongue's), and the jaw alone (0..1), for the mouth's other users
  * (a pressed mouth between words). Zero in silence.
  */
-export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false): { ch: ChannelPose; jaw: number; on: number; pull: [number, number] } {
+export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false): { ch: ChannelPose; jaw: number; on: number; pull: [number, number]; peel: number } {
   // (STUDIO.lead: the whole lip-sync a frame earlier; the inner look back, TONGUE_JAW.lag, is already from the moved time)
   if (STUDIO.on && !inner) t += STUDIO.lead;
   const tr = trackOf(scene, id);
@@ -1976,6 +1984,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
   let alv = 0;
   // (an M/B/P's closure over t: CLOSE; and how far into its hold's end, CLOSE.ant)
   let cl = 0, clAnt = 0;
+  // (PEEL: a closure letting go)
+  let peel = 0;
   // (the rounding of the vowels under t: ROUND.jaw)
   let rdV = 0;
   const seqCh: ChannelPose = {};
@@ -1998,6 +2008,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
     const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t)) * wk;
     const e0 = rise === rise0 && fall === fall0 ? e : ss(k.t0 - rise0, k.t0, t) * (1 - ss(t1, t1 + fall0, t)) * wk;
     if (k.shape === 'FV') fv = Math.max(fv, e);
+    if (PEEL.on && k.close && t > t1 + PEEL.from && t < t1 + PEEL.from + PEEL.dur) peel = Math.max(peel, 1 - ss(t1 + PEEL.from, t1 + PEEL.from + PEEL.dur, t));
     if (k.close && e >= cl) {
       cl = e;
       // (and CLOSE.lagT: the chin comes up over the hold's first `lagT` s after the lips have met)
@@ -2112,5 +2123,5 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false
       else if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
     }
   }
-  return { ch, jaw, on, pull };
+  return { ch, jaw, on, pull, peel };
 }

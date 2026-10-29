@@ -64,6 +64,8 @@ export interface FacePose {
   /** the speech shapes' own corner pull [L, R] within `ch` (lipsync.ts lipsyncAt's `pull`): the rest of the corners' pull is
    *  the expression's, which a rounded mouth takes less of (TALK_SMILE) */
   speechPull?: [number, number];
+  /** a closure letting go (lipsync.ts lipsyncAt's `peel`, 0..1): the lips' sides held a moment, the middle parting first */
+  lipPeel?: number;
 }
 
 export const VISEMES = {
@@ -736,7 +738,7 @@ export class ToyFace {
       Object.assign((globalThis as { __toyFaceLog?: Record<string, object> }).__toyFaceLog![this.id], { turn: this.eyes.map((e) => [e.ball.rotation.y, e.ball.rotation.x]), lidsAt: this.eyes.map((e) => [e.lidU.rotation.x, e.lidD.rotation.x]), blinkL: this.eyeLids.map((l) => l.blink), gazeW: gz, eyeW: ec, lookW: lw });
     }
     // the skin's shapes, the brows riding them
-    morphWeights(c, this.weights);
+    morphWeights(c, this.weights, Fp.lipPeel ?? 0);
     for (const m of [this.face, ...this.brows]) {
       const inf = m?.morphTargetInfluences;
       if (inf) for (let i = 0; i < this.weights.length; i++) inf[i] = this.weights[i];
