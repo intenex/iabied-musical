@@ -7417,7 +7417,10 @@ export class Performer {
       const kH = eh.k * kS * (1 - kPer) * (1 - Math.max(gw.w, gw.subj));
       if (kH > 0) {
         c.headGroup.updateWorldMatrix(true, false);
-        const loc = lookHeld.clone().applyMatrix4(c.headGroup.matrixWorld.clone().invert()).sub(V(0, c.anchors.eyeL[1], c.anchors.eyeL[2]));
+        // (the head as asked, before the trailing layers (anim.ts holdlife, overlap): on the trailed head, its own lag fed back into
+        // the turn it asked for)
+        const hM = animOn('holdlife') || animOn('overlap') ? c.headTargetMatrix() : c.headGroup.matrixWorld;
+        const loc = lookHeld.clone().applyMatrix4(hM.clone().invert()).sub(V(0, c.anchors.eyeL[1], c.anchors.eyeL[2]));
         const ey = Math.atan2(loc.x, loc.z), ep = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z)) + 0.1 * ex[EX.away] + fa.eyesDown;
         // (a look at nothing ('away', a thought): the gaze stays where the eyes could reach, the head takes what they give back
         // and they settle; a look at someone or something: the head turns on toward it until the eyes, on it, settle)

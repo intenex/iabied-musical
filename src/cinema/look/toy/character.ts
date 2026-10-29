@@ -600,6 +600,8 @@ export class ToyCharacter {
     const roll = H.roll ?? 0;
     let neckQ = chestQ.clone().multiply(qE(pitch * 0.35, yaw * 0.3, roll * 0.3));
     let headQ = neckQ.clone().multiply(qE(pitch * 0.65, yaw * 0.7, roll * 0.7));
+    // (the head as asked, before the creep and the drag trail it: headTargetMatrix, for the acting's own reads of the head)
+    this.headTgt = { q: headQ.clone(), p: this.bind.head.clone().sub(this.bind.neck).applyQuaternion(neckQ).add(neckP) };
     // (HOLD_CREEP: the head's turn on the chest trails the asked one a little, the neck taking its share: neck · A and the head
     // after it · B, with A the share turned into the neck's frame, so the whole is exactly the head's · the creep)
     {
@@ -666,6 +668,18 @@ export class ToyCharacter {
     this.root.updateWorldMatrix(true, false);
     this.headGroup.updateMatrix();
     return this.root.matrixWorld.clone().multiply(this.headGroup.matrix);
+  }
+  /** the head as the pose asked for it, before HOLD_CREEP and HEAD_DRAG trail it (figure space: the root's) */
+  private headTgt: { q: THREE.Quaternion; p: THREE.Vector3 } | null = null;
+  /**
+   * the head's world matrix as asked (as headMatrix() with neither HOLD_CREEP nor HEAD_DRAG): what the acting reads of the
+   * head it posed (perform.ts EYE_HOLD measures the eyes in it), so the trailing layers never feed back into the acting's
+   * choices (EYE_HOLD on the dragged head gave Felix's head 0.2 rad less turn as he looked up from the glass, 01 at 92.8-93.8)
+   */
+  headTargetMatrix() {
+    this.root.updateWorldMatrix(true, false);
+    if (!this.headTgt) return this.headMatrix();
+    return this.root.matrixWorld.clone().multiply(new THREE.Matrix4().compose(this.headTgt.p, this.headTgt.q, this.headGroup.scale));
   }
   /** one sample of the rig for the follow-through grid (call after pose) */
   followSample(t: number): FollowSample {

@@ -46,5 +46,5 @@ for i, im in enumerate(tiles):
 sheet.save(o + '.jpg', quality=88)
 print(o + '.jpg', len(tiles), 'frames')
 EOF
-[ "${KEEP:-1}" = 0 ] && rm -f "$O"/*.png
+[ "${KEEP:-1}" = 0 ] && rm -f "${O:?}"/*.png
 exit 0
