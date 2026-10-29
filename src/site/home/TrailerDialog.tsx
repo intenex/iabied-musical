@@ -83,7 +83,7 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
       {failed && <p className="hm-player-error">The trailer couldn't load. Check your connection, then close and try again.</p>}
       {ended && (
         <div className="hm-player-end">
-          <p className="hm-player-end-line">That was two minutes.<br /><em>The whole night is waiting.</em></p>
+          <p className="hm-player-end-line">That was two and a half minutes.<br /><em>The whole night is waiting.</em></p>
           <div className="hm-player-end-actions">
             <a className="k-btn k-btn-primary" href="/show" onClick={onClose}>Watch the musical</a>
             <button className="k-btn k-btn-ghost" onClick={replay}>Play it again</button>
