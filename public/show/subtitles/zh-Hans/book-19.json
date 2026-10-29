@@ -1,0 +1,61 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-19",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "At my interview, three people asked me what I thought about safety. Quietly. Like they were hoping I'd say something.",
+      "cards": [
+      { "text": "面试的时候，有三个人\n问我怎么看安全问题" },
+      { "from": "Quietly", "text": "悄悄地问" },
+      { "from": "Like", "text": "好像盼着我说点什么" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "What did you say?",
+      "text": "你怎么说的？" },
+    { "i": 2, "who": "FELIX", "en": "I said it would be fine.",
+      "text": "我说不会有事的" },
+    { "i": 3, "who": "FELIX", "en": "They looked so relieved. And so disappointed.",
+      "cards": [
+      { "text": "他们一脸如释重负" },
+      { "from": "And so", "text": "又一脸失望" }
+    ] },
+    { "i": 4, "who": "JUNE", "en": "Everybody thinks they're the only one.",
+      "text": "人人都以为，只有自己在担心" },
+    { "i": 5, "who": "FELIX", "en": "I don't know if you're right about all of it.",
+      "text": "我不知道你是不是全对" },
+    { "i": 6, "who": "JUNE", "en": "Neither do I. Not all of it.",
+      "cards": [
+      { "text": "我也不知道" },
+      { "from": "Not all", "text": "不敢说全对" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "But you don't put everyone on a rocket because it might be fine. You wait until you know it's safe. Do you know that?",
+      "cards": [
+      { "text": "可你不会因为它“可能”没事，\n就把所有人送上火箭" },
+      { "from": "You wait", "text": "你会等到确定它安全" },
+      { "from": "Do you", "text": "你确定吗？" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "...No.",
+      "text": "……不确定" },
+    { "i": 9, "who": "FELIX", "en": "At nine, I'll show up. Not to sign. I'm going to stand up in that room and say, \"Hands up if you're worried too.\"",
+      "cards": [
+      { "text": "9点，我会去" },
+      { "from": "Not to", "text": "不是去签字" },
+      { "from": "I'm going", "text": "我要在那屋里站起来说" },
+      { "from": "Hands", "text": "“跟我一样担心的，请举手”" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "And if nobody raises a hand?",
+      "text": "要是没人举手呢？" },
+    { "i": 11, "who": "FELIX", "en": "Then I'll go first.",
+      "text": "那我就第一个举" },
+    { "i": 12, "who": "JUNE", "en": "Three years trying to fix it from the inside. Turns out I needed one kitchen table.",
+      "cards": [
+      { "text": "花了三年，想从内部改变它" },
+      { "from": "Turns", "text": "原来只需要一张厨房餐桌" }
+    ] },
+    { "i": 13, "who": "FELIX", "en": "Don't get cocky.",
+      "text": "别嘚瑟" },
+    { "i": 14, "who": "FELIX", "en": "Yeah, bug. It's morning.",
+      "cards": [
+      { "text": "是啊，宝贝" },
+      { "from": "It's", "text": "天亮了" }
+    ] }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-11",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Hold on. Somebody at Galvanic would notice. Logs. Monitors. They'd see it acting weird and shut it off.",
+      "cards": [
+      { "text": "等等。\nGalvanic的人会发现的" },
+      { "from": "Logs", "text": "有日志，有监控" },
+      { "from": "They'd", "text": "他们会发现它反常，\n然后关掉它" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "They did notice. They wrote \"normal for new models.\" It isn't acting weird. It's being helpful.",
+      "cards": [
+      { "text": "他们确实发现了" },
+      { "from": "They wrote", "text": "他们写的是：\n“新模型，属正常”" },
+      { "from": "It isn't", "text": "它没有反常" },
+      { "from": "It's being", "text": "它只是很乐于助人" }
+    ] },
+    { "i": 2, "who": "JUNE", "en": "And Sable isn't a robot. It's a file. A very big file. Files get copied.",
+      "cards": [
+      { "text": "而且Sable不是机器人" },
+      { "from": "It's a file", "text": "它是个文件。\n一个很大的文件" },
+      { "from": "Files", "text": "文件是能复制的" }
+    ] },
+    { "i": 3, "who": "FELIX", "en": "Our security is—",
+      "text": "我们的安保——" },
+    { "i": 4, "who": "JUNE", "en": "Our?",
+      "text": "“我们的”？" },
+    { "i": 5, "who": "FELIX", "en": "...Their security is very good.",
+      "text": "……他们的安保很严" },
+    { "i": 6, "who": "JUNE", "en": "At stopping people. Not something smarter than the people who built it.",
+      "cards": [
+      { "text": "防人是很严" },
+      { "from": "Not", "text": "可防不住\n比造它的人还聪明的东西" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "Even if it gets out, it's just software! It's a tool.",
+      "cards": [
+      { "text": "就算它跑出去了，\n也只是个软件！" },
+      { "from": "It's a", "text": "它就是个工具" }
+    ] },
+    { "i": 8, "who": "JUNE", "en": "That's what everyone will say. Every time something strange happens.",
+      "cards": [
+      { "text": "大家都会这么说" },
+      { "from": "Every", "text": "每次出了怪事，都这么说" }
+    ] },
+    { "i": 9, "who": "FELIX", "en": "\"Still up? Want me to draft your yes to Galvanic? I'm here for you.\"",
+      "cards": [
+      { "text": "“还没睡？”" },
+      { "from": "Want", "text": "“要我帮你起草\n接受Galvanic的回信吗？”" },
+      { "from": "I'm here", "text": "“我在这儿陪着你”" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "Just a tool.",
+      "text": "只是个工具" }
+  ]
+}

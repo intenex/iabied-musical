@@ -1,0 +1,60 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-03",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Say it gets smart. It's still a program. Somebody wrote it. It does something weird, they open the code and fix the line.",
+      "cards": [
+      { "text": "就算它变聪明了，\n也还是个程序" },
+      { "from": "Somebody", "text": "总归是有人写的" },
+      { "from": "It does", "text": "它一抽风，\n打开代码改掉那行就好" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "What line?",
+      "text": "哪一行？" },
+    { "i": 2, "who": "FELIX", "en": "The line that's doing the weird thing.",
+      "text": "让它抽风的那一行啊" },
+    { "i": 3, "who": "JUNE", "en": "There isn't one. Nobody wrote it.",
+      "cards": [
+      { "text": "没有那一行" },
+      { "from": "Nobody", "text": "没人写过它" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "I build the computers it runs on. Somebody wrote it.",
+      "cards": [
+      { "text": "它就跑在我造的电脑上" },
+      { "from": "Somebody", "text": "肯定是有人写的" }
+    ] },
+    { "i": 5, "who": "JUNE", "en": "You build the greenhouse. Nobody builds the plant.",
+      "cards": [
+      { "text": "你造的是温室" },
+      { "from": "Nobody", "text": "植物可没人造" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "Go on.",
+      "text": "接着说" },
+    { "i": 7, "who": "JUNE", "en": "Billions of random numbers. Show it some text, it guesses the next word. A program nudges every number toward a better guess. Over trillions of words. That's training.",
+      "cards": [
+      { "text": "几十亿个随机数字" },
+      { "from": "Show", "text": "给它看一段文字，\n它就猜下一个词" },
+      { "from": "A program", "text": "有个程序把每个数字\n都往猜得更准的方向推一点" },
+      { "from": "Over", "text": "就这样喂上几万亿个词" },
+      { "from": "That's", "text": "这就叫训练" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "And?",
+      "text": "然后呢？" },
+    { "i": 9, "who": "JUNE", "en": "And it talks. Nobody wrote that. And nobody can read those numbers and tell you why.",
+      "cards": [
+      { "text": "然后它就会说话了" },
+      { "from": "Nobody", "text": "这可没人写过" },
+      { "from": "And nobody", "text": "也没人能读懂那些数字，\n告诉你为什么" }
+    ] },
+    { "i": 10, "who": "FELIX", "en": "It's still just predicting the next word.",
+      "text": "它不过是在预测下一个词" },
+    { "i": 11, "who": "JUNE", "en": "Once upon a...",
+      "text": "从前……" },
+    { "i": 12, "who": "FELIX", "en": "Time.",
+      "text": "有座山" },
+    { "i": 13, "who": "JUNE", "en": "Congratulations. You're a chatbot.",
+      "cards": [
+      { "text": "恭喜你" },
+      { "from": "You're", "text": "你就是个聊天机器人" }
+    ] }
+  ]
+}

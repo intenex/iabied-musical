@@ -1,0 +1,24 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-14~warning",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Didn't we already get our warning? Those test AIs this summer.",
+      "cards": [
+      { "text": "我们不是已经收到警告了吗？" },
+      { "from": "Those", "text": "就今年夏天那些测试AI" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "We did. They broke out of their test and hacked a real company. The race barely paused.",
+      "cards": [
+      { "text": "收到了" },
+      { "from": "They broke", "text": "它们逃出测试，\n黑进了一家真实的公司" },
+      { "from": "The race", "text": "这场竞赛只顿了一下" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "That was small.",
+      "text": "那只是小事" },
+    { "i": 3, "who": "JUNE", "en": "That's the trouble with warnings. A really smart one won't give you one.",
+      "cards": [
+      { "text": "警告的麻烦就在这儿" },
+      { "from": "A really", "text": "真正聪明的，\n根本不会给你警告" }
+    ] }
+  ]
+}

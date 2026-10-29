@@ -1,0 +1,26 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-09~speed-limits",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Thinking isn't doing. Real things need experiments. Factories. Years.",
+      "cards": [
+      { "text": "想得到不等于做得到" },
+      { "from": "Real", "text": "真要做出东西，得做实验、建工厂" },
+      { "from": "Years", "text": "得花好几年" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Some do. Maybe there's no death ray to discover. But it can run a thousand experiments at once, and nature is full of tricks we haven't worked out yet.",
+      "cards": [
+      { "text": "有些确实要" },
+      { "from": "Maybe", "text": "也许压根就没有\n死亡射线这种东西" },
+      { "from": "But", "text": "可它能同时做上千个实验" },
+      { "from": "and nature", "text": "而大自然里，\n还有好多我们没琢磨透的招数" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "So, no magic.",
+      "text": "所以，没有魔法" },
+    { "i": 3, "who": "JUNE", "en": "Just what nature already does. That's the game.",
+      "cards": [
+      { "text": "只用大自然本来就会的招" },
+      { "from": "That's", "text": "游戏就这么玩" }
+    ] }
+  ]
+}

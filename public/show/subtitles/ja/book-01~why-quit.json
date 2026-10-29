@@ -1,0 +1,19 @@
+{
+  "lang": "ja",
+  "clip": "book-01~why-quit",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Why not stay and fix it from the inside?",
+      "text": "残って、中から直せば？" },
+    { "i": 1, "who": "JUNE", "en": "I tried. Three years. Friends of mine stayed, and they do real work. But at a lab racing to be first, the safety team is the people saying \"careful\" while everyone else says \"faster.\"",
+      "cards": [
+      { "text": "やったよ。3年も" },
+      { "from": "Friends", "text": "残った仲間もいるし\n意味のある仕事をしてる" },
+      { "from": "But at", "text": "でも一番乗りを争うラボじゃ\n安全チームは「慎重に」と言う係" },
+      { "from": "while", "text": "ほかは全員「急げ」" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Somebody has to say, \"careful.\"",
+      "text": "誰かが「慎重に」って言わなきゃ" },
+    { "i": 3, "who": "JUNE", "en": "Saying careful isn't a plan.",
+      "text": "「慎重に」は計画じゃない" }
+  ]
+}

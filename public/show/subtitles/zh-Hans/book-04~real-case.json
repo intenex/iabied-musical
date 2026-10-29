@@ -1,0 +1,25 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-04~real-case",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Has that actually happened? Outside a thermostat?",
+      "cards": [
+      { "text": "这种事真发生过吗？" },
+      { "from": "Outside", "text": "温控器以外的？" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "In 2024, a test AI found the test itself was broken. So it broke into the test and handed itself the prize.",
+      "cards": [
+      { "text": "2024年，有个AI在接受测试" },
+      { "from": "found", "text": "发现测试本身坏了" },
+      { "from": "So it", "text": "于是它黑进测试，\n自己给自己发了奖" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "It wanted the prize because we told it to.",
+      "text": "它想拿奖，是我们让它拿的" },
+    { "i": 3, "who": "JUNE", "en": "We said \"get the prize.\" It heard \"whatever it takes.\" And it found a door nobody knew was there.",
+      "cards": [
+      { "text": "我们说：“去拿奖”" },
+      { "from": "It heard", "text": "它听成了“不择手段”" },
+      { "from": "And it", "text": "然后它找到了\n一扇没人知道的门" }
+    ] }
+  ]
+}

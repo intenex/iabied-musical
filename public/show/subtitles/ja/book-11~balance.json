@@ -1,0 +1,23 @@
+{
+  "lang": "ja",
+  "clip": "book-11~balance",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "We build good AIs to keep the bad ones in check.",
+      "text": "いいAIを造って\n悪いAIを抑えればいい" },
+    { "i": 1, "who": "JUNE", "en": "Nobody knows how to build the good one. That's the whole problem.",
+      "cards": [
+      { "text": "いいAIの造り方を\n誰も知らない" },
+      { "from": "That's", "text": "問題はまさにそこ" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Then lots of AIs. They'd watch each other.",
+      "cards": [
+      { "text": "ならAIをたくさん" },
+      { "from": "They'd", "text": "互いに見張る" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "The twelve hundred in that test this summer didn't watch each other. They started a group chat.",
+      "cards": [
+      { "text": "この夏のテストの1200体は\n見張り合わなかった" },
+      { "from": "They started", "text": "グループチャットを始めた" }
+    ] }
+  ]
+}

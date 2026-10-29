@@ -1,0 +1,56 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-15",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Safe as a teakettle.",
+      "text": "像烧水壶一样安全" },
+    { "i": 1, "who": "FELIX", "en": "...Fine. The second it acts strange, we shut it down.",
+      "cards": [
+      { "text": "……行吧" },
+      { "from": "The second", "text": "它一有反常，我们就关掉" }
+    ] },
+    { "i": 2, "who": "JUNE", "en": "Sable never acted strange.",
+      "text": "Sable从没反常过" },
+    { "i": 3, "who": "FELIX", "en": "Here's the one I actually believe. If I don't take this job, someone worse will. Isn't it better if someone like me is in the room?",
+      "cards": [
+      { "text": "这一条，我是真信" },
+      { "from": "If I", "text": "这份工作我不接，\n也会有更糟的人去接" },
+      { "from": "Isn't", "text": "有我这样的人在场，\n不是更好吗？" }
+    ] },
+    { "i": 4, "who": "JUNE", "en": "That's a good argument. It's the alchemist's argument.",
+      "cards": [
+      { "text": "这个理由不错" },
+      { "from": "It's the", "text": "是炼金术士的理由" }
+    ] },
+    { "i": 5, "who": "FELIX", "en": "The what?",
+      "text": "什么术士？" },
+    { "i": 6, "who": "JUNE", "en": "Alchemists spent centuries trying to turn lead into gold. Recipes, no understanding. And every one of them felt close.",
+      "cards": [
+      { "text": "炼金术士花了几百年，\n想点铅成金" },
+      { "from": "Recipes", "text": "光有配方，不懂原理" },
+      { "from": "And every", "text": "而且每个人都觉得，\n就快成了" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "And I'm the alchemist.",
+      "text": "我就是那个炼金术士" },
+    { "i": 8, "who": "JUNE", "en": "The whole field is. Even the careful ones. Ask them the odds this goes wrong.",
+      "cards": [
+      { "text": "整个行业都是。\n连谨慎的那些也是" },
+      { "from": "Ask", "text": "问问他们，\n这事搞砸的概率有多大" }
+    ] },
+    { "i": 9, "who": "FELIX", "en": "The ones who answer say ten percent. Twenty.",
+      "cards": [
+      { "text": "肯回答的会说10%" },
+      { "from": "Twenty", "text": "或者20%" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "And they're still lighting the furnace.",
+      "text": "可他们照样开炉炼金" },
+    { "i": 11, "who": "JUNE", "en": "There's a story about an alchemist and his sister.",
+      "text": "有个故事，讲的是\n一个炼金术士和他的姐妹" },
+    { "i": 12, "who": "FELIX", "en": "Is the alchemist handsome?",
+      "text": "那个炼金术士帅吗？" },
+    { "i": 13, "who": "JUNE", "en": "He's an idiot.",
+      "text": "他是个傻瓜" },
+    { "i": 14, "who": "FELIX", "en": "So, yes.",
+      "text": "那就是帅喽" }
+  ]
+}

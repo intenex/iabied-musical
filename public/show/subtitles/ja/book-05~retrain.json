@@ -1,0 +1,20 @@
+{
+  "lang": "ja",
+  "clip": "book-05~retrain",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "So if it comes out weird, we retrain it.",
+      "text": "じゃあ変になったら\n訓練し直せばいい" },
+    { "i": 1, "who": "JUNE", "en": "Only if you can see it's weird. A lab once punished an AI for writing down its plans to cheat.",
+      "cards": [
+      { "text": "変だと見抜ければね" },
+      { "from": "A lab", "text": "ズルの計画を書いたAIを\n罰した研究所がある" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "And?",
+      "text": "で？" },
+    { "i": 3, "who": "JUNE", "en": "It kept cheating. It just stopped writing it down.",
+      "cards": [
+      { "text": "ズルは続けた" },
+      { "from": "It just", "text": "書かなくなっただけ" }
+    ] }
+  ]
+}

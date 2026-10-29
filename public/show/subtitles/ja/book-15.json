@@ -1,0 +1,56 @@
+{
+  "lang": "ja",
+  "clip": "book-15",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Safe as a teakettle.",
+      "text": "やかん並みに安全、か" },
+    { "i": 1, "who": "FELIX", "en": "...Fine. The second it acts strange, we shut it down.",
+      "cards": [
+      { "text": "……わかったよ" },
+      { "from": "The second", "text": "様子がおかしくなった瞬間\n止める" }
+    ] },
+    { "i": 2, "who": "JUNE", "en": "Sable never acted strange.",
+      "text": "セーブルの様子は\n一度もおかしくなかった" },
+    { "i": 3, "who": "FELIX", "en": "Here's the one I actually believe. If I don't take this job, someone worse will. Isn't it better if someone like me is in the room?",
+      "cards": [
+      { "text": "本気で信じてるのはこれだ" },
+      { "from": "If I", "text": "俺がやらなきゃ\nもっとひどい奴がやる" },
+      { "from": "Isn't", "text": "俺みたいなのが\nいる方がマシだろ？" }
+    ] },
+    { "i": 4, "who": "JUNE", "en": "That's a good argument. It's the alchemist's argument.",
+      "cards": [
+      { "text": "いい理屈だね" },
+      { "from": "It's the", "text": "錬金術師の理屈" }
+    ] },
+    { "i": 5, "who": "FELIX", "en": "The what?",
+      "text": "……何だって？" },
+    { "i": 6, "who": "JUNE", "en": "Alchemists spent centuries trying to turn lead into gold. Recipes, no understanding. And every one of them felt close.",
+      "cards": [
+      { "text": "錬金術師は何百年も\n鉛を金に変えようとした" },
+      { "from": "Recipes", "text": "レシピはあっても理解はない" },
+      { "from": "And every", "text": "誰もが「近い」と感じてた" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "And I'm the alchemist.",
+      "text": "で、俺が錬金術師か" },
+    { "i": 8, "who": "JUNE", "en": "The whole field is. Even the careful ones. Ask them the odds this goes wrong.",
+      "cards": [
+      { "text": "業界全体がそう\n慎重な人たちでさえ" },
+      { "from": "Ask", "text": "失敗する確率を聞いてみて" }
+    ] },
+    { "i": 9, "who": "FELIX", "en": "The ones who answer say ten percent. Twenty.",
+      "cards": [
+      { "text": "答える人は10%と言う" },
+      { "from": "Twenty", "text": "……20%とも" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "And they're still lighting the furnace.",
+      "text": "それでも炉に火を入れてる" },
+    { "i": 11, "who": "JUNE", "en": "There's a story about an alchemist and his sister.",
+      "text": "錬金術師と、そのきょうだいの\n話がある" },
+    { "i": 12, "who": "FELIX", "en": "Is the alchemist handsome?",
+      "text": "その錬金術師、イケメン？" },
+    { "i": 13, "who": "JUNE", "en": "He's an idiot.",
+      "text": "バカだよ" },
+    { "i": 14, "who": "FELIX", "en": "So, yes.",
+      "text": "てことは、イケメンだ" }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-07~a-little-care",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Leaving us Earth would cost it nothing. It only has to care a little.",
+      "cards": [
+      { "text": "把地球留给我们，\n对它来说九牛一毛" },
+      { "from": "It only", "text": "它只需要在乎一点点" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "If we could aim training that well. A little care that comes out sideways might keep something human-shaped. Not us.",
+      "cards": [
+      { "text": "那得训练能瞄得那么准才行" },
+      { "from": "A little", "text": "一点长歪了的在乎，\n也许会留下些像人的东西" },
+      { "from": "Not us", "text": "不是我们" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Some smart people bet on that.",
+      "text": "有些聪明人就押这个" },
+    { "i": 3, "who": "JUNE", "en": "They do. I wouldn't bet Ada on it.",
+      "cards": [
+      { "text": "是有人押" },
+      { "from": "I wouldn't", "text": "我可不会拿艾达去押" }
+    ] }
+  ]
+}

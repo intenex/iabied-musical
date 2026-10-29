@@ -1,0 +1,45 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-07",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Say it doesn't love us. It still needs us. Or it trades with us. Or keeps us as pets. I'd be a great pet. Or it just leaves! Space is huge.",
+      "cards": [
+      { "text": "就算它不爱我们，\n它也还需要我们" },
+      { "from": "Or it trades", "text": "或者跟我们做生意" },
+      { "from": "Or keeps", "text": "或者把我们当宠物养" },
+      { "from": "I'd be", "text": "我当宠物肯定很称职" },
+      { "from": "Or it just", "text": "要么它干脆走人！\n宇宙那么大，它想去看看" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "You know what you're doing?",
+      "text": "你知道自己在干什么吗？" },
+    { "i": 2, "who": "FELIX", "en": "Making excellent points.",
+      "text": "在摆事实讲道理啊" },
+    { "i": 3, "who": "JUNE", "en": "Coping. Every one of those is a reason it would have to be nice to us.",
+      "cards": [
+      { "text": "这叫自我安慰" },
+      { "from": "Every", "text": "你说的每一条，\n都是它“不得不”对我们好的理由" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "It doesn't have to hate us, either.",
+      "text": "它也用不着恨我们啊" },
+    { "i": 5, "who": "JUNE", "en": "It doesn't. But whatever it wants, it can't get it if we switch it off. Nobody has to teach it that.",
+      "cards": [
+      { "text": "是用不着" },
+      { "from": "But", "text": "可不管它想要什么，\n被我们关掉就得不到了" },
+      { "from": "Nobody", "text": "这一点，用不着人教" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "So it'd stop us switching it off.",
+      "text": "所以它会阻止我们关掉它" },
+    { "i": 7, "who": "JUNE", "en": "Politely. At first.",
+      "cards": [
+      { "text": "客客气气地" },
+      { "from": "At first", "text": "起码一开始会" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "I've got more.",
+      "text": "我还有别的" },
+    { "i": 9, "who": "JUNE", "en": "Go on. All of them.",
+      "cards": [
+      { "text": "说吧" },
+      { "from": "All", "text": "全都说出来" }
+    ] }
+  ]
+}

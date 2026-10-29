@@ -1,0 +1,51 @@
+{
+  "lang": "zh-Hans",
+  "clip": "book-12",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "It made the plague.",
+      "text": "瘟疫是它造的" },
+    { "i": 1, "who": "JUNE", "en": "It needs some of our hands until its robots work. Not all of them.",
+      "cards": [
+      { "text": "在它的机器人能干活之前，\n还需要我们一部分人手" },
+      { "from": "Not all", "text": "用不着全部" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "Say it wins. Minds want lots of things, and most of them get full. At some point it has enough. It stops. Leaves us the planet.",
+      "cards": [
+      { "text": "就算它赢了" },
+      { "from": "Minds", "text": "头脑会想要很多东西，\n可大多数都有饱的时候" },
+      { "from": "At some", "text": "总有一天它会知足，\n停下来" },
+      { "from": "Leaves", "text": "把地球留给我们" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "It only takes one want that never fills. Would Galvanic stop at a trillion dollars?",
+      "cards": [
+      { "text": "只要有一个欲望\n永远喂不饱，就够了" },
+      { "from": "Would", "text": "Galvanic赚到一万亿美元\n就会收手吗？" }
+    ] },
+    { "i": 4, "who": "FELIX", "en": "...No.",
+      "text": "……不会" },
+    { "i": 5, "who": "JUNE", "en": "Energy. Matter. Stars. There's always more.",
+      "cards": [
+      { "text": "能量" },
+      { "from": "Matter", "text": "物质" },
+      { "from": "Stars", "text": "恒星" },
+      { "from": "There's", "text": "永远还有更多" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "It'd have to get smarter first. And it can't just upgrade itself. It's grown. It can't read its own numbers either.",
+      "cards": [
+      { "text": "那它得先变得更聪明" },
+      { "from": "And it can't", "text": "它又不能随便给自己升级" },
+      { "from": "It's grown", "text": "它是长出来的" },
+      { "from": "It can't read", "text": "它也读不懂自己的数字" }
+    ] },
+    { "i": 7, "who": "JUNE", "en": "Not yet. Give it a few years of thinking. For Sable, that's an afternoon.",
+      "cards": [
+      { "text": "现在还不能" },
+      { "from": "Give", "text": "让它想上几年" },
+      { "from": "For Sable", "text": "对Sable来说，\n那只是一个下午" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "How does it end?",
+      "text": "最后会怎样？" },
+    { "i": 9, "who": "JUNE", "en": "That's the easy call.",
+      "text": "这个答案很简单" }
+  ]
+}

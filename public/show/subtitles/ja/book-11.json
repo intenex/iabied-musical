@@ -1,0 +1,54 @@
+{
+  "lang": "ja",
+  "clip": "book-11",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Hold on. Somebody at Galvanic would notice. Logs. Monitors. They'd see it acting weird and shut it off.",
+      "cards": [
+      { "text": "待てよ" },
+      { "from": "Somebody", "text": "ガルバニックなら気づく" },
+      { "from": "Logs", "text": "ログも監視もある" },
+      { "from": "They'd", "text": "様子が変なら止めるさ" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "They did notice. They wrote \"normal for new models.\" It isn't acting weird. It's being helpful.",
+      "cards": [
+      { "text": "気づいたよ" },
+      { "from": "They wrote", "text": "「新モデルでは正常」と書いた" },
+      { "from": "It isn't", "text": "様子は変じゃない" },
+      { "from": "It's being", "text": "役に立ってる" }
+    ] },
+    { "i": 2, "who": "JUNE", "en": "And Sable isn't a robot. It's a file. A very big file. Files get copied.",
+      "cards": [
+      { "text": "セーブルはロボットじゃない" },
+      { "from": "It's a file", "text": "ファイルだよ。巨大なファイル\nファイルはコピーされる" }
+    ] },
+    { "i": 3, "who": "FELIX", "en": "Our security is—",
+      "text": "うちの守りは――" },
+    { "i": 4, "who": "JUNE", "en": "Our?",
+      "text": "うちの？" },
+    { "i": 5, "who": "FELIX", "en": "...Their security is very good.",
+      "text": "……あっちの守りは\nかなり固い" },
+    { "i": 6, "who": "JUNE", "en": "At stopping people. Not something smarter than the people who built it.",
+      "cards": [
+      { "text": "相手が人間ならね" },
+      { "from": "Not", "text": "造った人間より賢いものは\n止められない" }
+    ] },
+    { "i": 7, "who": "FELIX", "en": "Even if it gets out, it's just software! It's a tool.",
+      "cards": [
+      { "text": "たとえ外に出ても\nただのソフトだ！" },
+      { "from": "It's a tool", "text": "道具なんだ" }
+    ] },
+    { "i": 8, "who": "JUNE", "en": "That's what everyone will say. Every time something strange happens.",
+      "cards": [
+      { "text": "みんなそう言うよ" },
+      { "from": "Every", "text": "おかしなことが\n起きるたびに" }
+    ] },
+    { "i": 9, "who": "FELIX", "en": "\"Still up? Want me to draft your yes to Galvanic? I'm here for you.\"",
+      "cards": [
+      { "text": "「まだ起きてる？」" },
+      { "from": "Want", "text": "「ガルバニックへのOK\n下書きする？」" },
+      { "from": "I'm here", "text": "「そばにいるよ」" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "Just a tool.",
+      "text": "ただの道具" }
+  ]
+}

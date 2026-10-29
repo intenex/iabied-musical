@@ -1,0 +1,55 @@
+{
+  "lang": "ja",
+  "clip": "book-03",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Say it gets smart. It's still a program. Somebody wrote it. It does something weird, they open the code and fix the line.",
+      "cards": [
+      { "text": "賢くなっても、しょせんプログラム\n誰かが書いたんだ" },
+      { "from": "It does", "text": "変なことをしたら\nコードのその行を直す" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "What line?",
+      "text": "どの行？" },
+    { "i": 2, "who": "FELIX", "en": "The line that's doing the weird thing.",
+      "text": "変なことをしてる行だよ" },
+    { "i": 3, "who": "JUNE", "en": "There isn't one. Nobody wrote it.",
+      "text": "そんな行はない\n誰も書いてない" },
+    { "i": 4, "who": "FELIX", "en": "I build the computers it runs on. Somebody wrote it.",
+      "cards": [
+      { "text": "AIが動くマシンは\n俺が造ってる" },
+      { "from": "Somebody", "text": "誰かが書いた" }
+    ] },
+    { "i": 5, "who": "JUNE", "en": "You build the greenhouse. Nobody builds the plant.",
+      "cards": [
+      { "text": "造ってるのは温室" },
+      { "from": "Nobody", "text": "中の植物は誰も造ってない" }
+    ] },
+    { "i": 6, "who": "FELIX", "en": "Go on.",
+      "text": "続けて" },
+    { "i": 7, "who": "JUNE", "en": "Billions of random numbers. Show it some text, it guesses the next word. A program nudges every number toward a better guess. Over trillions of words. That's training.",
+      "cards": [
+      { "text": "でたらめな数字が何十億個" },
+      { "from": "Show", "text": "文章を見せて\n次の単語を予想させる" },
+      { "from": "A program", "text": "プログラムが数字を全部\n当たる方へ微調整" },
+      { "from": "Over", "text": "何兆語分も繰り返す\nそれが「訓練」" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "And?",
+      "text": "で？" },
+    { "i": 9, "who": "JUNE", "en": "And it talks. Nobody wrote that. And nobody can read those numbers and tell you why.",
+      "cards": [
+      { "text": "するとしゃべりだす" },
+      { "from": "Nobody", "text": "誰も書いてないのに" },
+      { "from": "And nobody", "text": "数字を読んで「なぜ」を\n説明できる人もいない" }
+    ] },
+    { "i": 10, "who": "FELIX", "en": "It's still just predicting the next word.",
+      "text": "結局、次の単語を\n予測してるだけだろ" },
+    { "i": 11, "who": "JUNE", "en": "Once upon a...",
+      "text": "むかしむかし……" },
+    { "i": 12, "who": "FELIX", "en": "Time.",
+      "text": "あるところに" },
+    { "i": 13, "who": "JUNE", "en": "Congratulations. You're a chatbot.",
+      "cards": [
+      { "text": "おめでとう" },
+      { "from": "You're", "text": "立派なチャットボットだよ" }
+    ] }
+  ]
+}

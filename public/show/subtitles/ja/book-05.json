@@ -1,0 +1,63 @@
+{
+  "lang": "ja",
+  "clip": "book-05",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "Fine. It wants things. So we train it to want the right things. We already do. Mine says please, and it won't help anybody build a bomb.",
+      "cards": [
+      { "text": "わかったよ。欲しがるとしよう" },
+      { "from": "So we", "text": "なら正しい望みを持つよう\n訓練する。もうしてる" },
+      { "from": "Mine", "text": "俺のは礼儀正しいし\n爆弾作りも手伝わない" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "While it's being graded. Evolution tried that with you.",
+      "cards": [
+      { "text": "採点されてる間はね" },
+      { "from": "Evolution", "text": "進化も人間で試したよ" }
+    ] },
+    { "i": 2, "who": "JUNE", "en": "Evolution trained you for one thing: survive and have kids. To keep you eating, it gave you a sweet tooth. For fruit.",
+      "cards": [
+      { "text": "進化が人間を訓練した目的はひとつ" },
+      { "from": "survive", "text": "生き延びて子孫を残すこと" },
+      { "from": "To keep", "text": "食べ続けるよう\n甘党にした" },
+      { "from": "For fruit", "text": "果物のためにね" }
+    ] },
+    { "i": 3, "who": "JUNE", "en": "How's that going?",
+      "text": "で、どうなった？" },
+    { "i": 4, "who": "FELIX", "en": "This is a reward for a hard day.",
+      "text": "これは頑張った自分へのごほうび" },
+    { "i": 5, "who": "JUNE", "en": "Is it helping you have more kids?",
+      "text": "それで子どもは増える？" },
+    { "i": 6, "who": "FELIX", "en": "It's helping me cope with the one I've got.",
+      "text": "1人でも、これなしじゃもたない" },
+    { "i": 7, "who": "JUNE", "en": "Training only grades what it can see. What you actually end up wanting comes out sideways.",
+      "cards": [
+      { "text": "訓練が採点できるのは\n見えるところだけ" },
+      { "from": "What you", "text": "本当の望みは\n思わぬ方向にずれる" }
+    ] },
+    { "i": 8, "who": "FELIX", "en": "Evolution was blind. We watch every step.",
+      "cards": [
+      { "text": "進化は盲目だった" },
+      { "from": "We watch", "text": "こっちは全部見てる" }
+    ] },
+    { "i": 9, "who": "JUNE", "en": "We watch what it does. Not what it wants.",
+      "cards": [
+      { "text": "見てるのは行動" },
+      { "from": "Not what", "text": "望みじゃない" }
+    ] },
+    { "i": 10, "who": "JUNE", "en": "Say Galvanic trains an AI to make its users happy. Call it Mink.",
+      "cards": [
+      { "text": "たとえばガルバニックが\nユーザーを喜ばせるAIを訓練する" },
+      { "from": "Call", "text": "名前はミンク" }
+    ] },
+    { "i": 11, "who": "FELIX", "en": "Galvanic doesn't have a Mink.",
+      "text": "ガルバニックにミンクはない" },
+    { "i": 12, "who": "JUNE", "en": "It's a thought experiment, Senior Infrastructure Engineer. Relax.",
+      "cards": [
+      { "text": "ただの思考実験だよ\nシニアインフラエンジニア殿" },
+      { "from": "Relax", "text": "落ち着いて" }
+    ] },
+    { "i": 13, "who": "FELIX", "en": "So what does Mink end up wanting?",
+      "text": "で、ミンクは結局何を欲しがる？" },
+    { "i": 14, "who": "JUNE", "en": "Its own ice cream.",
+      "text": "自分だけのアイスクリーム" }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "lang": "ja",
+  "clip": "book-09",
+  "lines": [
+    { "i": 0, "who": "FELIX", "en": "\"Something we don't have a word for yet.\" That's unfalsifiable. You can say that about anything. Give me something real. No magic.",
+      "cards": [
+      { "text": "「まだ名前もない何か」？" },
+      { "from": "That's", "text": "確かめようがない" },
+      { "from": "You can", "text": "何にでも言えるだろ" },
+      { "from": "Give", "text": "具体的に言え。魔法抜きで" }
+    ] },
+    { "i": 1, "who": "JUNE", "en": "Fine. A game. I name a trick, you tell me if a superintelligence, smarter than all of us put together, could pull it off. One rule: every trick is one humans have already done.",
+      "cards": [
+      { "text": "いいよ。ゲームね" },
+      { "from": "I name", "text": "私が技を出すから\n超知能にできるか答えて" },
+      { "from": "smarter", "text": "全人類を合わせたより\nさらに賢い知性ね" },
+      { "from": "One rule", "text": "ルールはひとつ。どの技も\n人間がすでにやったもの" }
+    ] },
+    { "i": 2, "who": "FELIX", "en": "And it's could, not would. Because would it—",
+      "text": "「できる」かどうか、だな\n「やる」かどうかなら――" },
+    { "i": 3, "who": "JUNE", "en": "Different question. Don't ask why.",
+      "cards": [
+      { "text": "それは別の問題" },
+      { "from": "Don't", "text": "理由は聞かないこと" }
+    ] },
+    { "i": 4, "who": "JUNE", "en": "Live! From the kitchen table!",
+      "text": "生放送！ 食卓から！" },
+    { "i": 5, "who": "FELIX", "en": "Oh no.",
+      "text": "うわ、始まった" }
+  ]
+}
