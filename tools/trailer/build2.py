@@ -269,6 +269,11 @@ class Edit2:
         """Whether a shot keeps its film's HUD (captions, labels, frame chrome): the edit's `hud` (default true), or the shot's."""
         return s.get('hud', self.spec.get('hud', True))
 
+    def view(self, s, aspect):
+        """The shot as one aspect shows it: its `portrait` / `landscape` overrides on top (e.g. a later `in` where the
+        portrait camera keeps a character out of frame)."""
+        return {**s, **s.get(aspect, {})}
+
     def plate_path(self, s, aspect):
         song = self.songs[s['src']]
         w, h = SIZES[aspect]
@@ -288,7 +293,7 @@ class Edit2:
         jobs = []
         for s in self.shots:
             if 'src' not in s or 'card' in s or 'black' in s: continue
-            path, job = self.plate_path(s, aspect)
+            path, job = self.plate_path(self.view(s, aspect), aspect)
             if not path.exists(): jobs.append({**job, 'out': str(path)})
         if not jobs: return
         jf = OUT / f'plates-{aspect}.json'
@@ -304,6 +309,7 @@ class Edit2:
 
     def render_shot(self, s, aspect, draft, base):
         w, h = SIZES[aspect]
+        s = self.view(s, aspect)
         key = hashlib.sha1(json.dumps([{k: s.get(k) for k in ('src', 'in', 'frames', 'card', 'black', 'fade', 'speed', 'lyrics')}, self.hud(s), aspect, draft,
                                        self.cards.get(s.get('card'), {})], sort_keys=True, default=str).encode()).hexdigest()[:10]
         out = OUT / 'shots' / f"{s['id']}-{aspect}-{key}.mov"

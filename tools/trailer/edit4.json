@@ -490,7 +490,7 @@
    "sfx": "glass_burst",
    "at": {
     "shot": "e-escape",
-    "offset": 2.27
+    "offset": 2.67
    },
    "gain": -6
   },
@@ -570,7 +570,12 @@
    "src": "sixteen",
    "in": 13.0,
    "bars": 2,
-   "speed": 0.6
+   "speed": 0.6,
+   "portrait": {
+    "in": 13.7,
+    "speed": 1.5,
+    "hud": true
+   }
   },
   {
    "id": "r-tunnel",
@@ -623,12 +628,13 @@
    "src": "gohard",
    "in": 115.17,
    "bars": 3,
+   "speed": 1.15,
    "hud": true
   },
   {
    "id": "e-escape",
    "src": "gohard",
-   "in": 58.4,
+   "in": 58.0,
    "bars": 2
   },
   {
@@ -640,8 +646,9 @@
   {
    "id": "v-shore",
    "src": "stick",
-   "in": 15.95,
-   "bars": 2
+   "in": 21.15,
+   "bars": 2,
+   "speed": 0.7
   },
   {
    "id": "v-ship",
