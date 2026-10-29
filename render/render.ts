@@ -5,10 +5,15 @@
 // Frames are pure functions of time, so N headless pages render contiguous
 // chunks in parallel, each piping JPEGs into its own ffmpeg segment; the
 // segments are concatenated and muxed with the song.
+//
+// Each worker has its own browser and a watchdog: a frame that takes longer than --frame-timeout seconds
+// (env RENDER_FRAME_TIMEOUT, default 300) is a frozen page, so the worker relaunches its browser and renders the
+// frame again (2026-10-29: a release render sat 3 h on one frame at 0% CPU under GPU load).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { launch, openRenderPage } from './browser.ts';
+import type { Browser, Page } from 'playwright-core';
+import { grab, launch, openRenderPage } from './browser.ts';
 
 const args = new Map<string, string>();
 for (let i = 2; i < process.argv.length; i++) {
@@ -32,6 +37,8 @@ const crf = args.get('crf') ?? '23';
 // --q '&spp=2' etc.: extra page params (spp doubles every section's sub-frames for a release)
 const extra = `&grain=${args.get('grain') ?? '0.6'}` + (args.get('q') ?? '');
 const maxrate = args.get('maxrate');
+const frameTimeout = Number(args.get('frame-timeout') ?? process.env.RENDER_FRAME_TIMEOUT ?? 300) * 1000;
+const RESTARTS = 4;
 const out = resolve(args.get('out') ?? `out/${video}_${w}x${h}.mp4`);
 // the real take once there is one, else the scratch track
 const audio = resolve(args.get('audio') ?? [`public/audio/${video}.m4a`, `public/audio/${video}.scratch.m4a`].find((p) => existsSync(p))!);
@@ -40,10 +47,58 @@ const tmp = resolve(`out/.tmp_${video}_${w}x${h}_${process.pid}`);
 mkdirSync(dirname(out), { recursive: true });
 mkdirSync(tmp, { recursive: true });
 
+function within<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${what}: no answer in ${ms / 1000} s`)), ms); });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
+/** A worker's own browser and render page; a frozen one is relaunched and the frame rendered again. */
+class Lane {
+  private browser?: Browser;
+  private page?: Page;
+  private last = 0;  // the previous frame's JPEG size: a frame far smaller is a blank one
+  constructor(readonly k: number) {}
+
+  private async open() {
+    this.browser = await within(launch(), 60_000, 'launch');
+    this.page = (await within(openRenderPage(this.browser, base, video, w, h, extra, true), 600_000, 'film load')).page;
+  }
+
+  async close() {
+    const b = this.browser;
+    this.browser = this.page = undefined;
+    if (b) await within(b.close(), 20_000, 'close').catch(() => console.log(`\n[worker ${this.k}] a browser would not close`));
+  }
+
+  async frame(t: number): Promise<Buffer> {
+    for (let restarts = 0; ; restarts++) {
+      try {
+        if (!this.page) {
+          await this.open();
+          // a freshly loaded page can hand back one blank frame before it's warm: render this one twice
+          if (restarts > 0) await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `warm-up ${t.toFixed(3)}`);
+        }
+        let jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
+        if (this.last && jpg.length < this.last * 0.05) {
+          console.log(`\n[worker ${this.k}] frame ${t.toFixed(3)} came back blank; rendering it again`);
+          jpg = await within(grab(this.page!, t, 'image/jpeg', 0.95), frameTimeout, `frame ${t.toFixed(3)}`);
+        }
+        this.last = jpg.length;
+        return jpg;
+      } catch (e) {
+        if (restarts >= RESTARTS) throw e;
+        console.log(`\n[worker ${this.k}] ${(e as Error).message.split('\n')[0]}; restarting its browser (${restarts + 1}/${RESTARTS})`);
+        await this.close();
+      }
+    }
+  }
+}
+
 const browser = await launch();
 const probe = await openRenderPage(browser, base, video, w, h, extra, true);
 const duration = probe.duration;
-await probe.page.close();
+await browser.close();
 const from = Number(args.get('from') ?? 0);
 const to = Math.min(duration, Number(args.get('to') ?? duration));
 const f0 = Math.round(from * fps);
@@ -62,7 +117,7 @@ async function worker(k: number) {
   if (a >= b) return;
   const seg = join(tmp, `seg_${String(k).padStart(2, '0')}.mp4`);
   segs[k] = seg;
-  const { page } = await openRenderPage(browser, base, video, w, h, extra, true);
+  const lane = new Lane(k);
   const ff = spawn('ffmpeg', [
     '-y', '-loglevel', 'error',
     '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
@@ -73,12 +128,7 @@ async function worker(k: number) {
   ], { stdio: ['pipe', 'inherit', 'inherit'] });
   const closed = new Promise<void>((res, rej) => ff.on('close', (code) => (code === 0 ? res() : rej(new Error('ffmpeg ' + code)))));
   for (let f = a; f < b; f++) {
-    const t = f / fps;
-    const b64 = await page.evaluate(async (tt) => {
-      await window.__render(tt);
-      return window.__grab('image/jpeg', 0.95);
-    }, t);
-    const buf = Buffer.from(b64, 'base64');
+    const buf = await lane.frame(f / fps);
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
     done++;
     if (done % 60 === 0) {
@@ -89,11 +139,10 @@ async function worker(k: number) {
   }
   ff.stdin.end();
   await closed;
-  await page.close();
+  await lane.close();
 }
 
 await Promise.all(Array.from({ length: workers }, (_, k) => worker(k)));
-await browser.close();
 console.log(`\nrendered ${total} frames in ${((performance.now() - t0) / 1000).toFixed(1)}s`);
 
 const list = join(tmp, 'list.txt');
