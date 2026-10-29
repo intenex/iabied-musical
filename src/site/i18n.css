@@ -24,8 +24,8 @@
 }
 /* display lines break between phrases, not inside a word (Chinese at its punctuation and spaces; Japanese by phrase
    where the browser can, Chrome's auto-phrase); a run too long for the line still wraps */
-:root:is(:lang(ja), :lang(zh)) :is(h1, h2, h3) { word-break: keep-all; overflow-wrap: anywhere; }
-:root:lang(ja) :is(h1, h2, h3) { word-break: auto-phrase; }
+:root:is(:lang(ja), :lang(zh)) :is(h1, h2, h3, .hm-ideas-list p, .k-display, .tcard-t, .ov-card h3) { word-break: keep-all; overflow-wrap: anywhere; }
+:root:lang(ja) :is(h1, h2, h3, .hm-ideas-list p, .k-display, .tcard-t, .ov-card h3) { word-break: auto-phrase; }
 /* wide-tracked capitals read as gaps between characters: tighten the small labels set that way */
 :root:is(:lang(ja), :lang(zh)) :is(.k-kicker, .sc-k, .rp-slug, .rp-kicker, .tcard-k, .after-k, .ov-k, .chap-k, .mode-switch button, .k-mark-title) {
   letter-spacing: 0.06em;
