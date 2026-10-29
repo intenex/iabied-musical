@@ -356,6 +356,24 @@ To measure again on a new machine:
 - *Risk:* high, since it changes every word.
 - *Verify:* every measure above, plus clip pairs of 01 36–48, 16 28–34 and 19 50–57.
 
+
+**L5 and L12 results (2026-10-29, lips-r1).** The user approved the download. CMUdict sits in `out/cache/cmudict/`; the show's 831 words are committed in `src/show/cmu-lexicon.ts` (`tools/toyface/cmulex.mts`; licence and credit in `docs/models.md`).
+
+- **The audit** (`tools/toyface/cmuaudit.mts`) found:
+  - vowels: 82 words, 245 of the show's 2,982 words. "we", "me", "be" were said "eh". "I", "my", "why", "try" were said "ee". "only", "program" and "cost" got a short o. "Felix" was "Feh-lix", and "yes" was a schwa;
+  - lip contacts: 72 words. "enough" had no bite. "page", "-tion" and "-ture" had no lips out. "password"'s w was silenced, while "who" and "whole" were puckered;
+  - syllables: 23 words. "Mr" had no vowel, so no jaw at all. The others are the syllabic l and n of "people" and "isn't".
+  - "AI" was said "ay-ee": its letters' names ran together.
+- **L12 (`PHONES`, `&toyoff=phones`).** The spelling still groups and times the letters. Where a word's dictionary vowels number its groups, each group takes its vowel from the dictionary. It also takes the dictionary's stress, except where `STRESS`'s hand list sets the rhythm ("nobody" is NO-buh-dee, not NO-BAH-DEE).
+  - The contacts follow the dictionary: a gh said F, the SH/ZH/CH/JH spellings, and w's said or not.
+  - "Mr" is said "mister", and an acronym's letters keep their own vowels ("AIs" too).
+  - A reduced "so" keeps one "oh". Heteronyms ("read", "live") keep the spelling.
+  - The audit drops to 28 words (74 times) for vowels and 41 words for contacts. What's left: "how"/"now" (the W after the vowel is the glide), the hand-stressed words, and the heteronyms.
+  - Measures: `vowelvis` vowels seen under half of asked 10 → 6, under 0.7 81 → 69. `envcorr` 0.4492 → 0.4499. Pucker snaps over 0.3 rise 1,859 → 1,991: the "oh-oo" glides and the lips out on SH/CH.
+  - Off: identical to before (`lipsdiff`).
+  - Clips: `out/review/10-lips-phones-*` (16 "I'm just saying. I don't want to be alarmist.", 01 "My job… the AI we're building…", 19 "I said it would be fine.").
+- **Left on the spelling:** the 23 words whose syllables differ. The syllabic l/n ("people", "isn't") would need a small extra jaw beat. "a.m." splits into two words.
+
 ## 4. Beyond the mouth
 
 - **Overlap.** It was the lowest rubric row with every blind critic (2/5). Hair, bun, cardigan and hems should trail by 2–4 frames and settle after real moves (critic r17). Calm means small, not absent.

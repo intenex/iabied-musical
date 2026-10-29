@@ -3,6 +3,7 @@ import type { TimedDialogue } from '../../../show/types.ts';
 import { VISEME_CH, lipsOn, type Channel, type ChannelPose, type VisemeCh } from './face-rig.ts';
 import { wordStress } from './acting.ts';
 import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
+import { CMU_LEXICON } from '../../../show/cmu-lexicon.ts';
 
 /**
  * DESIGNER TOY · LIP-SYNC on the face rig's channels (face-rig.ts), from the voice's character timings. Built once per
@@ -422,6 +423,8 @@ const STRESS = {
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
+/** (PHONES) each letter's name as one vowel group and its vowel, for an acronym's syllables (spoken) */
+const LETTER_PH: Record<string, [string, string]> = { a: ['ey', 'EY1'], b: ['bee', 'IY1'], c: ['see', 'IY1'], d: ['dee', 'IY1'], e: ['ee', 'IY1'], f: ['ef', 'EH1'], g: ['jee', 'IY1'], h: ['aych', 'EY1'], i: ['ai', 'AY1'], j: ['jay', 'EY1'], k: ['kay', 'EY1'], l: ['el', 'EH1'], m: ['em', 'EH1'], n: ['en', 'EH1'], o: ['oh', 'OW1'], p: ['pee', 'IY1'], q: ['kyoo', 'UW1'], r: ['ar', 'AA1'], s: ['es', 'EH1'], t: ['tee', 'IY1'], u: ['yoo', 'UW1'], v: ['vee', 'IY1'], x: ['ex', 'EH1'], y: ['wai', 'AY1'], z: ['zee', 'IY1'] };
 const LETTER_NAMES: Record<string, string> = { a: 'ey', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'ef', g: 'jee', h: 'aych', i: 'ahi', j: 'jay', k: 'kay', l: 'el', m: 'em', n: 'en', o: 'oh', p: 'pee', q: 'kyoo', r: 'ar', s: 'es', t: 'tee', u: 'yoo', v: 'vee', w: 'dubyoo', x: 'ex', y: 'wai', z: 'zee' };
 
 // ------------------------------------------------------------------ the tracks
@@ -712,15 +715,39 @@ function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = ne
 
 /** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time) */
 function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: number, hi?: number, nextC?: number): Letter[] {
-  const word = text.replace(/[^A-Za-z']/g, '');
+  // (PHONES.spokenAs: "Mr" is "mister", its letters over the word's time)
+  const sa = PHONES.on ? PHONES.spokenAs[text.toLowerCase().replace(/[^a-z]/g, '')] : undefined;
+  if (sa) {
+    const a = t0[0], b = t1[t1.length - 1], n = sa.length;
+    text = sa;
+    t0 = [...sa].map((_, k) => a + ((b - a) * k) / n);
+    t1 = [...sa].map((_, k) => a + ((b - a) * (k + 1)) / n);
+    fit = undefined;
+  }
+  const word0 = text.replace(/[^A-Za-z']/g, '');
+  // (PHONES: an acronym's plural, "AIs", is its letters' names and a z; it was said as a word, "ays")
+  const plural = PHONES.on && /^[A-Z]{2,4}s$/.test(word0);
+  const word = plural ? word0.slice(0, -1) : word0;
   if (word.length >= 2 && word.length <= 4 && word === word.toUpperCase() && /[A-Z]/.test(word)) {
-    const out: { c: string; t0: number; t1: number }[] = [];
+    const out: Letter[] = [];
     const a = t0[0], b = t1[t1.length - 1];
-    const L = word.length;
+    const L = word.length + (plural ? 1 : 0);
+    // (PHONES: each letter's name one vowel group, kept apart by an apostrophe, with its vowel (LETTER_PH): "AI"'s letters
+    // as names, "ey" "ahi", ran together into "eya-hi", "ay-ee", and the I lost its "eye")
+    const ph = PHONES.on && [...word].every((c) => LETTER_PH[c.toLowerCase()]);
     for (let k = 0; k < L; k++) {
-      const name = LETTER_NAMES[word[k].toLowerCase()] ?? word[k].toLowerCase();
+      const lp = ph && k < word.length ? LETTER_PH[word[k].toLowerCase()] : undefined;
+      const name = k >= word.length ? 'z' : lp ? lp[0] : LETTER_NAMES[word[k].toLowerCase()] ?? word[k].toLowerCase();
       const s0 = a + ((b - a) * k) / L, s1 = a + ((b - a) * (k + 1)) / L;
+      if (lp && k > 0) out.push({ c: "'", t0: s0, t1: s0 });
+      const at = out.length;
       for (let j = 0; j < name.length; j++) out.push({ c: name[j], t0: s0 + ((s1 - s0) * j) / name.length, t1: s0 + ((s1 - s0) * (j + 1)) / name.length });
+      if (lp) {
+        const v0 = at + [...name].findIndex((c) => VOWELS.includes(c));
+        let v1 = v0;
+        while (v1 < out.length && VOWELS.includes(out[v1].c)) v1++;
+        out[v0].syl = { i: v0, j: v1, weak: false, prim: k === word.length - 1, ph: lp[1] };
+      }
     }
     return out;
   }
@@ -857,7 +884,7 @@ export function syllableSpans(text: string): [number, number][] | null {
   for (let k = 0; k < text.length; k++) if (!sil.has(k) && isL(lc[k])) kept.push(k);
   return vowelGroups(kept.map((k) => lc[k]), lc.replace(/'s$/, '')).map((g) => [kept[g.i], kept[g.j - 1]]);
 }
-type Syllable = { i: number; j: number; weak: boolean; prim: boolean };
+type Syllable = { i: number; j: number; weak: boolean; prim: boolean; ph?: string };
 
 /**
  * A WORD'S SYLLABLES (vowelGroups, run 6): the vowel groups of `c` (the word's letters as said: no silent e's) as buildTrack
@@ -899,6 +926,17 @@ function vowelGroups(c: string[], bareS: string): Syllable[] {
     out.forEach((g, n) => {
       g.weak = !st.includes(n);
       g.prim = n === st[0];
+    });
+  // (PHONES: each group's vowel from the dictionary, and in a longer word not in STRESS's list (hand-set for the rhythm:
+  // "nobody" is NO-buh-dee, not the dictionary's NO-BAH-DEE) its stress; a one-syllable word is never weak: "yes" was an
+  // ending's unstressed "-es" after its y)
+  const lv = out.length ? lexVowels(bareS, out.length) : null;
+  if (lv)
+    out.forEach((g, n) => {
+      g.ph = lv[n];
+      const s = +lv[n][2];
+      if (out.length === 1) g.weak = false;
+      else if (!st?.length) (g.weak = s === 0), (g.prim = s === 1);
     });
   return out;
 }
@@ -1023,6 +1061,73 @@ const OU_OW = {
   or: new Set(['your', 'yours', 'yourself', 'four', 'fourth', 'pour', 'course', 'source', 'sources', 'court', 'tour', 'mourn']),
   au: new Set(['how', "how's", 'now', 'down', 'town', 'brown', 'power', 'powers', 'powerful', 'flower', 'cow', 'wow', 'allow', 'allowed', 'crowd', 'crown', 'owl', 'tower', 'shower', 'somehow', 'however', 'ow', 'vow', 'drown', 'frown', 'downstairs']),
 };
+/**
+ * PHONES (L12, pixar-lips r1; docs/research/lipsync-pro.md §3 L5/L12): what a word says comes from the CMU Pronouncing
+ * Dictionary (src/show/cmu-lexicon.ts) where it can. The spelling still groups and times the letters (vowelGroups,
+ * reweigh, the voice's fit); a word whose dictionary vowels number its vowel groups takes each group's vowel from the
+ * dictionary (phShape: the shape and height vowelShape gives the same sound) and, in a word of two syllables or more, its
+ * stress (1 the primary, 2 full, 0 unstressed: STRESS.prim, UNSTRESSED) in place of the endings' rules and STRESS's list;
+ * and the lip contacts follow it where the spelling hides or invents one: a gh said F bites ("enough"), a soft g, -tion,
+ * -sion, -cial, -ture push the lips out as SH/CH/JH do (CH), "password"'s w is said and "who", "whole", "two" have none.
+ * tools/toyface/cmuaudit.mts found 82 words (245 of the show's 2,982) whose vowels the spelling misread: "we", "me", "be"
+ * said "eh"; "I", "my", "why", "try" said "ee"; "only", "program", "cost" with a short o; "Felix" "Feh-lix"; "yes" a schwa.
+ * Heteronyms (`hetero`: "read", "live") and words whose syllables differ from the dictionary's (the syllabic l and n of
+ * "people", "isn't") keep the spelling; `spokenAs`: abbreviations said as words ("Mr" had no vowel, so no jaw).
+ * `&toyoff=phones` off
+ */
+const PHONES = {
+  on: lipsOn('phones'),
+  hetero: new Set(['read', 'live', 'lead', 'tear', 'wind', 'bow', 'row', 'wound', 'desert', 'minute', 'content', 'object', 'present', 'record', 'project', 'separate']),
+  spokenAs: { mr: 'mister', mrs: 'missus', dr: 'doctor' } as Record<string, string>,
+};
+const PH_VOWEL = /^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)([012])$/;
+/** a word's pronunciations in the lexicon, each a list of phonemes (PHONES) */
+const lexOf = (w: string): string[][] | null => {
+  const e = CMU_LEXICON[w];
+  return e ? e.split('|').map((v) => v.split(' ')) : null;
+};
+/** the vowels (with their stress) of the word's first pronunciation with `n` of them, unless PHONES is off or it's a heteronym */
+function lexVowels(w: string, n: number): string[] | null {
+  if (!PHONES.on || PHONES.hetero.has(w)) return null;
+  for (const v of lexOf(w) ?? []) {
+    const vv = v.filter((x) => PH_VOWEL.test(x));
+    if (vv.length === n) return vv;
+  }
+  return null;
+}
+/** does the word's first pronunciation have the phoneme `p` (PHONES; any of `p`, comma separated) */
+const lexHas = (w: string, p: string) => {
+  const v = PHONES.on ? lexOf(w)?.[0] : undefined;
+  return !!v && p.split(',').some((x) => v.includes(x));
+};
+/** a vowel group's shape and height from the dictionary's vowel `ph` (PHONES; as vowelShape gives the same sound); `after`
+ *  the letters after the group */
+function phShape(ph: string, grp: string, after: string, word: string, prev = ''): { a: VisemeCh; b?: VisemeCh; jaw: number } {
+  const p = ph.slice(0, 2), st = +ph[2];
+  switch (p) {
+    // ("ah": the short o of "job", "not", "cost" and an a after a w, "want", "watch", a little rounded (AW), else open (A))
+    case 'AA': return /o/.test(grp) || prev === 'w' ? { a: 'AW', jaw: JAW_OF.aw } : { a: 'A', jaw: JAW_OF.a };
+    case 'AE': return { a: 'A', jaw: JAW_OF.a };
+    // (stressed, the short "uh" of "one", "some", "but"; a schwa, an open A the unstressed rules make a relaxed "uh")
+    case 'AH': return st > 0 ? { a: 'A', jaw: MISREAD.uhJaw } : { a: 'A', jaw: JAW_OF.a };
+    // ("aw"; before an r, "or": "for", "more", "your")
+    case 'AO': return /^r/.test(after) ? { a: 'O', jaw: 0.75 } : { a: 'AW', jaw: JAW_OF.aw };
+    // ("ow": an open A to the U; an ow's w is the W after it, "how", "down")
+    case 'AW': return /^w/.test(after) ? { a: 'A', jaw: OU_OW.auJaw } : { a: 'A', b: 'U', jaw: OU_OW.auJaw };
+    case 'AY': return { a: 'A', b: 'I', jaw: 0.8 };
+    // (before an r, "air": "there", "where", "care")
+    case 'EH': return /^r/.test(after) ? { a: 'E', jaw: 0.65 } : { a: 'E', jaw: JAW_OF.e };
+    case 'ER': return { a: 'R', jaw: 0.42 };
+    case 'EY': return /^r/.test(after) ? { a: 'E', jaw: 0.65 } : { a: 'E', b: 'I', jaw: 0.72 };
+    case 'IH': return { a: 'I', jaw: JAW_OF.i };
+    case 'IY': return { a: 'I', jaw: 0.38 };
+    // ("oh-oo"; an ow's w is the W after it, "know", "show")
+    case 'OW': return /^w/.test(after) ? { a: 'O', jaw: JAW_OF.o } : { a: 'O', b: 'U', jaw: 0.74 };
+    case 'OY': return { a: 'O', b: 'I', jaw: 0.68 };
+    case 'UH': return OO_LAX.on ? { a: 'UL', jaw: 0.3 } : { a: 'U', jaw: 0.3 };
+    default: return { a: 'U', jaw: MISREAD.oo.has(word) ? MISREAD.ooJaw : 0.32 };
+  }
+}
 /** a single a, i or o before one consonant and a suffix (-es, -ed, -ing, -er, -en) is long, as before a final e: "making",
  *  "takes", "times", "writing", "later" (natural speech, run 4: "making" was an open "ah" at 0.92) */
 // (run 5: and before -ure, -ion, -or, -ous, -al: "nature", "nation", "station", "motion", "major", "famous", "total", "final")
@@ -1330,7 +1435,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       // (the word without its 's, for the spelling's word lists: "nobody's", "one's", "who's")
       const bareS = bare.replace(/'s$/, '');
       // (an acronym, "AI", is stressed: spelled out it was said at a plain word's size, barely over "was", critic r9)
-      const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, ''));
+      const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, '')) || (PHONES.on && /^[A-Z]{2,4}s$/.test(w.text.replace(/[^A-Za-z]/g, '')));
       const st = stressAt((w.t0[0] + w.t1[w.t1.length - 1]) / 2);
       // (a function word stressed hard, a drawn-out "you", is said full; a pronoun's class stress, 1, isn't enough)
       const reduced = FUNC.has(bare) && !acro && !emph.has(bare) && st < GAIN.funcFull;
@@ -1384,7 +1489,10 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           }
           // (SPELL.wSilent: the w of "answer", "password" and of a first wr, "write", "wrong", "wrote", is silent: its pucker, 1.3,
           // rounded "an-swer" and "Write" into an "oo", 01 21.10, 02 12.02)
-          if (ls[i].c === 'w' && ((i === 0 && ls[1]?.c === 'r') || (ls[i - 1]?.c === 's' && SPELL.wSilent.test(bareS)) || (ls[i - 1]?.c === 't' && SPELL.wSilentT.test(bareS)))) {
+          // (PHONES: and a w the dictionary doesn't say, at the word's start or after a consonant: "who", "whole"; and the w it
+          // does, "password")
+          const wNot = PHONES.on && ls[i].c === 'w' && (i === 0 || !VOWELS.includes(ls[i - 1].c)) && !!lexOf(bareS) && !PHONES.hetero.has(bareS) && !lexHas(bareS, 'W');
+          if (ls[i].c === 'w' && (wNot || (i === 0 && ls[1]?.c === 'r') || (ls[i - 1]?.c === 's' && SPELL.wSilent.test(bareS) && !lexHas(bareS, 'W')) || (ls[i - 1]?.c === 't' && SPELL.wSilentT.test(bareS)))) {
             i++;
             continue;
           }
@@ -1403,7 +1511,12 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           }
           const two = ls.slice(i, i + 2).map((x) => x.c).join('');
           // (SPELL.chK: a ch said k, "technology", "school"; SPELL.sSh: an s said sh, "sure", "sugar")
-          const cs = two === 'ch' && SPELL.chK.test(bareS) ? { shape: null, keep: 0.5, n: 2 } : ls[i].c === 's' && ls[i + 1]?.c === 'u' && SPELL.sSh.test(bareS) ? { shape: 'CH' as VisemeCh, keep: 0.3, n: 1 } : consonant(two);
+          // (PHONES: a gh the dictionary says F bites, "enough"; a t, s, c, d or g it says SH, ZH, CH or JH pushes the lips out,
+          // "page", "nation", "vision", "special", "future", "education")
+          const four = ls.slice(i, i + 4).map((x) => x.c).join('');
+          const phF = PHONES.on && two === 'gh' && !/f|ph|v/.test(bareS.replace(/gh/g, '')) && lexHas(bareS, 'F');
+          const phCH = PHONES.on && /^(ti[aeiou]|ssi[aeiou]|si[aeiou]|ci[aeiou]|tu[ra]|du[a-z]|g[eiy]|dg)/.test(four) && lexHas(bareS, 'SH,ZH,CH,JH');
+          const cs = phF ? { ...consonant('f'), n: 2 } : phCH ? { shape: 'CH' as VisemeCh, keep: 0.3, n: /^(ssi|dg)/.test(four) ? 2 : 1 } : two === 'ch' && SPELL.chK.test(bareS) ? { shape: null, keep: 0.5, n: 2 } : ls[i].c === 's' && ls[i + 1]?.c === 'u' && SPELL.sSh.test(bareS) ? { shape: 'CH' as VisemeCh, keep: 0.3, n: 1 } : consonant(two);
           const end = ls[Math.min(ls.length - 1, i + cs.n - 1)].t1;
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
           const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : cs.shape === 'TH' ? LEAD.th : LEAD.lips;
@@ -1445,7 +1558,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const se = fol.findIndex((x) => x.stemE);
         const tl = (se >= 0 ? fol.slice(0, se + 1).map((x) => x.c).join('') + 'e' : fol.map((x) => x.c).join('')).replace(/'/g, '');
         const before = ls.slice(0, i).some((x) => VOWELS.includes(x.c)), afterV = fol.some((x) => VOWELS.includes(x.c));
-        const vs = vowelShape(grp, tl.slice(0, 3), tl, bareS, ls[i - 1]?.c ?? '', !before);
+        // (vowelGroups' stress, the same rules and STRESS's words, when it found this group; PHONES: and its vowel, the dictionary's)
+        const syl = ls[i].syl && ls[i].syl!.j === j ? ls[i].syl : undefined;
+        const vs = syl?.ph ? phShape(syl.ph, grp, fol.map((x) => x.c).join('').replace(/'/g, ''), bareS, ls[i - 1]?.c ?? '') : vowelShape(grp, tl.slice(0, 3), tl, bareS, ls[i - 1]?.c ?? '', !before);
         // (ROUND_WAIT: right after a word ending on a rounded vowel (U, O) the next vowel waits for it: its jaw no earlier than that vowel's end
         // + `hold` minus its rise, by at most `max` s)
         let wait = 0;
@@ -1468,12 +1583,14 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (UNSTRESSED: an ending's vowel or a `pre` word's first, in a word of two syllables or more)
         const end = (grp + fol.map((x) => x.c).join('')).replace(/'/g, '');
         const pre = !before && afterV && UNSTRESSED.pre.has(bareS);
-        // (vowelGroups' stress, the same rules and STRESS's words, when it found this group)
-        const syl = ls[i].syl && ls[i].syl!.j === j ? ls[i].syl : undefined;
         const unst = !acro && (syl ? syl.weak : (before && UNSTRESSED.ending.test(end)) || (before && UNSTRESSED.after[end]?.test(ls.slice(0, i).map((x) => x.c).join(''))) || pre);
         // (a `pre` word's first vowel is a schwa: "uh-bout", "bih-cause")
         if (pre) Object.assign(vs, { a: grp[0] === 'e' ? 'I' : 'A', b: undefined });
-        const jaw0 = unst ? Math.min(vs.jaw, /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end) ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
+        // (PHONES: a reduced word's "oh" is one shape, not the "oh-oo" glide: "so")
+        if (syl?.ph && reduced && vs.a === 'O' && vs.b === 'U') vs.b = undefined;
+        // (an unstressed "ee": a final y's, or PHONES: the dictionary's IY)
+        const eeEnd = syl?.ph ? /^IY/.test(syl.ph) : /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end);
+        const jaw0 = unst ? Math.min(vs.jaw, eeEnd ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
         // (LOUD: the voice's own level for this syllable against its line)
         const lk = loudK(ls[i].loud);
         // (ACCENTS.round: a reduced function word's rounded vowel keeps the old cut and gain: ROUND.jaw already takes 40% of its jaw
@@ -1501,7 +1618,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (fin: the word ends on this vowel, ROUND_WAIT)
         const fin = j >= ls.length;
         // (ACCENTS.uh: an unstressed or reduced vowel that isn't rounded, a glide or an "ee" is a relaxed "uh")
-        const uh = ACCENTS.on && (unst || reduced) && !vs.b && ACCENTS.uh.has(vs.a) && !(unst && /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end)) && !(reduced && ACCENTS.iy.has(bareS));
+        const uh = ACCENTS.on && (unst || reduced) && !vs.b && ACCENTS.uh.has(vs.a) && !(unst && eeEnd) && !(reduced && ACCENTS.iy.has(bareS));
         tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: uh ? 'UH' : sq && vs.a === 'O' ? 'AW' : vs.a, w: roundMin(vs.a, Math.min(1.15, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin: fin && !vs.b, vt: tn });
         if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: roundMin(vs.b, Math.min(1.1, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin, vt: mid });
         onset = j < ls.length ? ls[j].t0 : te;
@@ -1513,7 +1630,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       // opening, "af" of "afterNOON" 12 45.19 at 23% of r10, "Ev" of "EvoLUtion" 05 14.89 at 35%, "En" of "EngiNEER" 05
       // 57.99 at 50% (code review r12, review-r12-f). (Not the shares alone: that cut every syllable LOUD made louder than
       // the primary, "calculator" 04 5.09 0.71 -> 0.60, "sabotage" 18~enforce 12.30 0.76 -> 0.61)
-      if ((STRESS.words[bareS as keyof typeof STRESS.words] as number[] | undefined)?.length! > 1) {
+      // (PHONES: and a word whose stress is the dictionary's, its secondary stress (2) full but no wider than its primary)
+      if ((STRESS.words[bareS as keyof typeof STRESS.words] as number[] | undefined)?.length! > 1 || (PHONES.on && !STRESS.words[bareS] && tr.jaw.length - jw0 > 1 && (lexVowels(bareS, tr.jaw.length - jw0) ?? []).some((v) => v.endsWith('2')))) {
         const ks = tr.jaw.slice(jw0), pj = ks.find((k) => k.prim);
         if (pj)
           for (const k of ks) {
