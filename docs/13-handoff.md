@@ -2,7 +2,14 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
-## Newest (2026-10-30): trailer r5 in three languages, hero r5, the book films' lips, 1080p until the final pass
+## Newest (2026-10-30 ~09:00 JST): launch polish live; the book films and the sparrow swap in flight
+
+- **Live (site 61781b3c):** trailer r6 (r5 plus three caption fixes: per-shot `capStyle` in tools/trailer/edit5.json, translation-only lines on a plate; docs/progress/trailer.md); launch hardening (docs/progress/launch.md: robots, sitemap, canonical and language heads, JSON-LD, `src/site/origin.ts`, per-page code loading, deploy-safe reload, player fallbacks, WCAG AA); the whole show in Japanese and Chinese (scene subtitles in public/show/subtitles, the interface; docs/progress/i18n.md); read-along on all 19 songs (`CLEAN_LIVE`); /credits (docs/progress/credits.md, its §3 rights checklist waits on the user); Easy Call r6 and Alarm r5.
+- **In flight:** out/queue/queue2.sh (log out/queue/queue2.log): No. 06 re-released with the bullfinch flock in place of the sparrow model whose page said "personal use only", its clean cut r2, then hero r6 (tools/trailer/hero.json rev r6). After it: `HERO_REV = 'r6'`, `CLEAN_LIVE` correct-nest r2, the sparrow's `appears` in assets/models.json, deploy.
+- **The book films:** all 36 re-release from F2 = 969ef922 (lips-r1 + lips-r2) through the keeper's gates: docs/progress/show-notes/pixar/pixar-release.md. Then branch anim-r1 (overlap, weight, moving holds, hands, Felix's stride, word-timed acting; pixar-anim.md) merges for a second book release, then a full-show watch-through on desktop and phone.
+- **Waiting on the user:** the rights questions (credits.md §3), the domain move (the recipe below), analytics if wanted, the final 4K pass.
+
+## 2026-10-30 (earlier): trailer r5 in three languages, hero r5, the book films' lips, 1080p until the final pass
 
 **The user, 2026-10-30: never stall between steps; keep going until every instruction is done** (memory `always-continue`: waiters must fire on success, failure and timeout; queue the remaining steps in one script). **No 4K render until the user says so** (memory `render-1080p-until-final`).
 
