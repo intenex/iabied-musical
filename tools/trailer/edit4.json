@@ -123,10 +123,10 @@
   {
    "id": "song",
    "src": "easy",
-   "from": 173.45,
+   "from": 173.72,
    "to": 227.214,
    "stem": "mix",
-   "fadeIn": 0.01,
+   "fadeIn": 0.03,
    "fadeOut": 2.0
   }
  ],
