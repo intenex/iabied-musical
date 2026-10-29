@@ -245,11 +245,11 @@ export function useRoute(): Route {
  * further down than the page reaches yet (a libretto still arriving) is tried again for a moment, and again once
  * the fonts have landed (text set in a fallback face is a different height), unless the reader scrolls first.
  */
-export function applyScrollPlan() {
+export function applyScrollPlan(): 'top' | number | null {
   const plan = scrollPlan;
   scrollPlan = null;
-  if (plan === null) return;
-  if (plan === 'top') { window.scrollTo(0, 0); return; }
+  if (plan === null) return null;
+  if (plan === 'top') { window.scrollTo(0, 0); return plan; }
   const until = performance.now() + 1500;
   let stop = false;
   const quit = () => { stop = true; };
@@ -267,6 +267,15 @@ export function applyScrollPlan() {
     tryIt();
     removeEventListener('wheel', quit); removeEventListener('touchstart', quit); removeEventListener('keydown', quit);
   }));
+  return plan;
+}
+
+/** Put keyboard and screen-reader focus at the start of the page's main content (not a tab stop; no ring). */
+export function focusMain() {
+  const m = document.querySelector<HTMLElement>('main');
+  if (!m) return;
+  if (!m.hasAttribute('tabindex')) m.setAttribute('tabindex', '-1');
+  m.focus({ preventScroll: true });
 }
 
 /** the parts of the current address after the page's own name: /songs/grown → ['grown'] */

@@ -14,6 +14,8 @@ export const DEEPER = { href: '/explore/', label: 'Go deeper', line: 'Hands-on e
 
 export const NAV = {
   navLabel: 'Main',
+  /** the first stop for the keyboard: past the header to the page */
+  skip: 'Skip to the page',
   homeLabel: 'If Anyone Builds It, Everyone Dies: The Musical, home',
   menu: 'Menu',
   close: 'Close',

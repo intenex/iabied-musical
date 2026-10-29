@@ -11,7 +11,8 @@ import { ShowView } from './Show.tsx';
 import { songNote } from './copy/songs/index.ts';
 import { SongPage } from './song/SongPage.tsx';
 import { SongsPage } from './songs/SongsPage.tsx';
-import { applyScrollPlan, go, useRoute, type Route } from './state.ts';
+import { applyScrollPlan, focusMain, go, useRoute, type Route } from './state.ts';
+import { NAV } from './copy/nav.ts';
 
 /** each route's tab title and share text (the Show names its current song itself) */
 function metaFor(r: Route): { title: string; description?: string } {
@@ -35,13 +36,15 @@ export function App() {
   useEffect(() => {
     if (route.view !== 'show') setPageMeta(metaFor(route));
   }, [route]);
-  // the pages share the document's scroll: a new page opens at its top, Back returns to where you were
-  useLayoutEffect(() => { applyScrollPlan(); }, [route]);
+  // the pages share the document's scroll: a new page opens at its top, Back returns to where you were; a new page
+  // also takes focus at its content, so a screen reader starts reading there and Tab doesn't begin in the header
+  useLayoutEffect(() => { if (applyScrollPlan() === 'top') focusMain(); }, [route]);
   // the Sources fold belongs to the Show (a song's page has its evidence inline)
   const sources = route.view === 'show' ? <ResearchCompanion showContext placement="header" /> : undefined;
   return (
     <>
       <div className="app">
+        <a className="k-skip" href="#main" onClick={(e) => { e.preventDefault(); focusMain(); }}>{NAV.skip}</a>
         <Header route={route} extra={sources} />
         {route.view === 'curtain' && <Home />}
         {route.view === 'songs' && <SongsPage />}
