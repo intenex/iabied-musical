@@ -112,7 +112,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
   };
 
   return (
-    <main ref={page} className={`k-page ag${reduced ? ' ag-still' : ''}`} aria-labelledby="ag-title">
+    <main ref={page} id="main" className={`k-page ag${reduced ? ' ag-still' : ''}`} aria-labelledby="ag-title">
       <Sky />
 
       <header className="ag-open">

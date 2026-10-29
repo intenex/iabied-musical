@@ -181,6 +181,7 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   return (
     <main
       ref={page}
+      id="main"
       className={cls('k-page sp', dark && 'is-dark', started && 'is-started', docked && 'is-docked', fs && 'is-fs')}
       aria-labelledby="sp-title"
       // the scrub bar runs from this song's hour to the next one's, in the night's colours

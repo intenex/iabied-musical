@@ -270,9 +270,9 @@ export function applyScrollPlan(): 'top' | number | null {
   return plan;
 }
 
-/** Put keyboard and screen-reader focus at the start of the page's main content (not a tab stop; no ring). */
+/** Put keyboard and screen-reader focus at the start of the page's main content (#main: not a tab stop; no ring). */
 export function focusMain() {
-  const m = document.querySelector<HTMLElement>('main');
+  const m = document.getElementById('main') ?? document.querySelector<HTMLElement>('main');
   if (!m) return;
   if (!m.hasAttribute('tabindex')) m.setAttribute('tabindex', '-1');
   m.focus({ preventScroll: true });

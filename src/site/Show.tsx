@@ -475,6 +475,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   return (
     <main
       ref={root}
+      id="main"
       className={'show' + (hidden ? ' idle' : '') + (fsReal || fsPseudo ? ' fs' : '') + (ps?.kind === 'film' ? ' on-film' : '') + (lobby ? ' in-lobby' : '')}
       style={{ '--dawn': ended ? 1 : dawnAt(itemClock(it)) } as CSSProperties}
       onPointerMove={(e) => e.pointerType === 'mouse' && wake()}

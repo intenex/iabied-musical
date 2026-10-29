@@ -49,7 +49,7 @@ export function SongsPage() {
   const actShown = (a: string) => (acts.find((x) => x.act === a)?.shown.length ?? 0) > 0;
 
   return (
-    <main ref={page} className="k-page sg" aria-labelledby="sg-title">
+    <main ref={page} id="main" className="k-page sg" aria-labelledby="sg-title">
       <Sky />
       <div className="sg-cover">
         <header className="sg-head">

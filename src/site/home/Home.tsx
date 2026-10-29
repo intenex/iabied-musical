@@ -27,7 +27,7 @@ export function Home() {
   }, []);
 
   return (
-    <main ref={page} className="hm" aria-labelledby="hm-title">
+    <main ref={page} id="main" className="hm" aria-labelledby="hm-title">
       <Sky />
 
       <section className="hm-hero">

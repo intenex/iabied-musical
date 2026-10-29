@@ -26,7 +26,7 @@ export function NowPage() {
   useDeepLink();
 
   return (
-    <main ref={page} className="k-page nw" aria-labelledby="nw-title" style={{ '--dawn': 1 } as CSSProperties}>
+    <main ref={page} id="main" className="k-page nw" aria-labelledby="nw-title" style={{ '--dawn': 1 } as CSSProperties}>
       <Sky />
 
       <header className="nw-dawn">
