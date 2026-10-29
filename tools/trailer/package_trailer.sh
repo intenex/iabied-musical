@@ -5,14 +5,18 @@
 #   trailer-1920x1080.jpg, trailer-1080x1920.jpg   posters (the title card), og-1200x630.jpg the link preview
 # The hero loop and the song tiles are packaged by hero.py and previews.py (into the rev hero.json names).
 #   bash tools/trailer/package_trailer.sh trailer4 r4
+# A translated cut (build2.py --lang ja) packages into its own folder beside the English, <rev>/<lang>/ (the site's
+# trailerIn(lang) in src/site/home/media.ts):
+#   bash tools/trailer/package_trailer.sh trailer5 r5 ja
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 NAME=${1:?trailer name, e.g. trailer4}
 REV=${2:?media rev, e.g. r4}
+LANG_ID=${3:-en}
 PY=~/.venvs/iabied-align/bin/python
-OUT=out/trailer/site/$REV
-L=out/trailer/$NAME-1920x1080.mp4
-P=out/trailer/$NAME-1080x1920.mp4
+if [ "$LANG_ID" = en ]; then OUT=out/trailer/site/$REV; CUT=$NAME; else OUT=out/trailer/site/$REV/$LANG_ID; CUT=$NAME-$LANG_ID; fi
+L=out/trailer/$CUT-1920x1080.mp4
+P=out/trailer/$CUT-1080x1920.mp4
 mkdir -p "$OUT"
 
 bash render/hls.sh "$L" "$P" "$OUT"
@@ -22,10 +26,10 @@ DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$L")
 VK=$($PY -c "print(int((22e6 * 8 / $DUR - 128e3) / 1000))")
 fallback() {
   ffmpeg -v error -y -i "$1" -vf "scale=${2}:${3}:flags=lanczos" -c:v libx264 -preset slow -b:v ${VK}k -maxrate $((VK * 16 / 10))k \
-    -bufsize $((VK * 3))k -pass 1 -passlogfile "out/trailer/fb-$NAME" -an -f mp4 /dev/null
+    -bufsize $((VK * 3))k -pass 1 -passlogfile "out/trailer/fb-$CUT" -an -f mp4 /dev/null
   ffmpeg -v error -y -i "$1" -vf "scale=${2}:${3}:flags=lanczos" -c:v libx264 -preset slow -b:v ${VK}k -maxrate $((VK * 16 / 10))k \
-    -bufsize $((VK * 3))k -pass 2 -passlogfile "out/trailer/fb-$NAME" -c:a aac -b:a 128k -movflags +faststart "$OUT/$4.mp4"
-  rm -f out/trailer/fb-$NAME*
+    -bufsize $((VK * 3))k -pass 2 -passlogfile "out/trailer/fb-$CUT" -c:a aac -b:a 128k -movflags +faststart "$OUT/$4.mp4"
+  rm -f out/trailer/fb-$CUT*
 }
 fallback "$L" 1280 720 trailer-1280x720
 fallback "$P" 720 1280 trailer-720x1280

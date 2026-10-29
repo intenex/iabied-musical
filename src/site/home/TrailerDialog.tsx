@@ -1,22 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
-import { trailer } from './media.ts';
+import { browserLang, LANGS, pickedLang, saveLang } from '../../i18n/langs.ts';
+import { TRAILER_LANGS, trailerIn } from './media.ts';
 
 /** Full-screen trailer with sound, opened by an explicit click. HLS (hls.js, or Safari's own player),
- * the 9:16 cut on tall screens, and a curtain call with the next step when it ends. */
+ * the 9:16 cut on tall screens, and a curtain call with the next step when it ends. The words (captions and cards)
+ * come in the visitor's language: the one they picked for the read-along lyrics, else their browser's; a switch in
+ * the player changes it (and remembers it for the lyrics too), carrying on from the same moment. */
 export function TrailerDialog({ onClose }: { onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const resumeAt = useRef(0);
   const [ended, setEnded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [aspect] = useState<'landscape' | 'portrait'>(() => (innerHeight > innerWidth * 1.1 ? 'portrait' : 'landscape'));
+  const [lang, setLang] = useState(() => {
+    const l = pickedLang() ?? browserLang();
+    return TRAILER_LANGS.includes(l) ? l : 'en';
+  });
+  const src = trailerIn(lang);
 
   useEffect(() => {
     const v = video.current;
     if (!v) return;
+    const t = trailerIn(lang);
     let hls: { destroy(): void } | null = null, gone = false;
-    const fallback = () => { if (!gone) { v.src = trailer.mp4[aspect]; void v.play().catch(() => {}); } };
+    // a language switch mid-play picks up where the last cut was
+    const resume = () => { if (resumeAt.current > 0) { v.currentTime = resumeAt.current; resumeAt.current = 0; } };
+    v.addEventListener('loadedmetadata', resume);
+    const fallback = () => { if (!gone) { v.src = t.mp4[aspect]; void v.play().catch(() => {}); } };
     if (v.canPlayType('application/vnd.apple.mpegurl')) {
-      v.src = trailer.hls[aspect];
+      v.src = t.hls[aspect];
       void v.play().catch(() => {});
     } else {
       import('hls.js').then(({ default: Hls }) => {
@@ -24,14 +37,24 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
         if (!Hls.isSupported()) return fallback();
         const h = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 30, startLevel: -1 });
         h.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) { h.destroy(); hls = null; fallback(); } });
-        h.loadSource(trailer.hls[aspect]);
+        h.loadSource(t.hls[aspect]);
         h.attachMedia(v);
         hls = h;
         void v.play().catch(() => {});
       }).catch(fallback);
     }
-    return () => { gone = true; hls?.destroy(); v.pause(); v.removeAttribute('src'); v.load(); };
-  }, [aspect]);
+    return () => { gone = true; v.removeEventListener('loadedmetadata', resume); hls?.destroy(); v.pause(); v.removeAttribute('src'); v.load(); };
+  }, [aspect, lang]);
+
+  const pick = (id: string) => {
+    if (id === lang) return;
+    const v = video.current;
+    resumeAt.current = v && !v.ended ? v.currentTime : 0;
+    saveLang(id);
+    setEnded(false);
+    setFailed(false);
+    setLang(id);
+  };
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -45,8 +68,15 @@ export function TrailerDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div className={`hm-player ${aspect}`} role="dialog" aria-modal="true" aria-label="Trailer">
-      <video ref={video} className="hm-player-video" controls playsInline autoPlay poster={trailer.still[aspect]}
+      <video ref={video} className="hm-player-video" controls playsInline autoPlay poster={src.still[aspect]}
         onEnded={() => setEnded(true)} onPlay={() => setEnded(false)} onError={() => setFailed(true)} />
+      {TRAILER_LANGS.length > 0 && <div className="hm-player-langs" role="radiogroup" aria-label="Subtitles">
+        {LANGS.filter((l) => l.id === 'en' || TRAILER_LANGS.includes(l.id)).map((l) => (
+          <button key={l.id} lang={l.id} role="radio" aria-checked={lang === l.id} className={lang === l.id ? 'on' : ''} onClick={() => pick(l.id)}>
+            {l.label}
+          </button>
+        ))}
+      </div>}
       <button ref={close} className="hm-player-close" onClick={onClose} aria-label="Close the trailer">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="1.6" /></svg>
       </button>

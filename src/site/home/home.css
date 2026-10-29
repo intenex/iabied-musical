@@ -87,6 +87,12 @@
 .hm-player-close { position: absolute; z-index: 3; top: 14px; right: 14px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
   color: #fff; background: rgba(20, 22, 28, 0.6); backdrop-filter: blur(6px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset; }
 .hm-player-close:hover { background: rgba(60, 64, 76, 0.8); }
+.hm-player-langs { position: absolute; z-index: 3; top: 18px; left: 16px; display: flex; gap: 2px; padding: 3px; border-radius: 999px;
+  background: rgba(20, 22, 28, 0.6); backdrop-filter: blur(6px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset; }
+.hm-player-langs button { min-height: 36px; padding: 0 12px; border-radius: 999px; font: 500 13px/1 var(--k-sans, system-ui); color: rgba(236, 230, 216, 0.72); }
+.hm-player-langs button:hover { color: #fff; }
+.hm-player-langs button.on { color: #0b0c10; background: var(--hm-bone, #ece6d8); }
+.hm-player-langs button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .hm-player-error { position: absolute; bottom: 12%; margin: 0 24px; text-align: center; color: var(--hm-bone); }
 .hm-player-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 30px; padding: 24px; text-align: center;
   background: radial-gradient(70% 60% at 50% 50%, rgba(4, 5, 9, 0.72), rgba(4, 5, 9, 0.92)); animation: hm-fade .6s ease forwards; opacity: 0; }

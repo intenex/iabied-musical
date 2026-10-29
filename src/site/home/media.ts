@@ -22,6 +22,21 @@ export const trailer = {
   still: { landscape: `${TRAILER_BASE}/trailer-1920x1080.jpg`, portrait: `${TRAILER_BASE}/trailer-1080x1920.jpg` },
 };
 
+/** The languages the trailer is also cut in (tools/trailer build2.py --lang): the same picture and sound, its captions
+ * and cards translated, under <rev>/<lang>/ beside the English. List only languages TRAILER_REV has (r4 has none;
+ * r5 adds 'ja' and 'zh-Hans'): the player offers exactly these. */
+export const TRAILER_LANGS: string[] = [];
+
+/** the trailer's streams, fallbacks and stills in a language (English unless it's one of TRAILER_LANGS) */
+export function trailerIn(lang: string) {
+  const b = TRAILER_LANGS.includes(lang) ? `${TRAILER_BASE}/${lang}` : TRAILER_BASE;
+  return {
+    hls: { landscape: `${b}/landscape/master.m3u8`, portrait: `${b}/portrait/master.m3u8` },
+    mp4: { landscape: `${b}/trailer-1280x720.mp4`, portrait: `${b}/trailer-720x1280.mp4` },
+    still: { landscape: `${b}/trailer-1920x1080.jpg`, portrait: `${b}/trailer-1080x1920.jpg` },
+  };
+}
+
 /** The hero: lyric-free 4K renders of the films as adaptive HLS (480p to 2160p, 854p to 2560p on tall screens). */
 export const hero = {
   hls: { landscape: `${HERO_BASE}/hero/landscape/master.m3u8`, portrait: `${HERO_BASE}/hero/portrait/master.m3u8` },

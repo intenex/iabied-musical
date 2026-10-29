@@ -51,6 +51,28 @@ export const langById = (id: string) => LANGS.find((l) => l.id === id) ?? LANGS[
 
 const KEY = 'iabied.lyricsLang';
 
+/** the language the viewer picked (remembered), or null if they never picked one */
+export function pickedLang(): string | null {
+  try {
+    const s = localStorage.getItem(KEY);
+    if (s && LANGS.some((l) => l.id === s)) return s;
+  } catch {
+    /* private mode */
+  }
+  return null;
+}
+
+/** one of LANGS matching the browser's own languages (any Chinese gets the Simplified text we have), else English */
+export function browserLang(): string {
+  for (const t of typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]) {
+    const l = t.toLowerCase();
+    if (l.startsWith('ja')) return 'ja';
+    if (l.startsWith('zh')) return 'zh-Hans';
+    if (l.startsWith('en')) return 'en';
+  }
+  return 'en';
+}
+
 /** the viewer's lyric language (remembered), else English (a film with no clean cut can only show English) */
 export function savedLang(): string {
   try {
