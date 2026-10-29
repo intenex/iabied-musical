@@ -25,6 +25,9 @@
 <!-- /share -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <meta name="theme-color" content="#06080d" />
+<!-- the films' host (src/site/home/media.ts, src/content/catalog.ts): the pages' stills, posters and films come from it,
+     so its connection opens while the app loads -->
+<link rel="preconnect" href="https://iabied-films.pages.dev" />
 <!-- the four faces every page sets above the fold (the wordmark, the titles, the reading text, the kickers): fetched
      with the page, so the first paint has them and nothing reflows when they land (styles.css declares them) -->
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/Fraunces-normal.woff2" />
