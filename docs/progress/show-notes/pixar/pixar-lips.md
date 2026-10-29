@@ -2,7 +2,65 @@
 
 June's and Felix's speaking mouths at a feature-animation standard. The plan is [docs/research/lipsync-pro.md](../../../research/lipsync-pro.md) §3; this builder does L3, L1, L2, L4 and L6, then L9, L10 and L8 (L0, L5, L7 and L12 need downloads the user hasn't approved). The user's direction: natural, calm and appealing beats amplitude; no bigger jaws, no toothy mouths; every earlier fix stays; a change that reads mumbly or slack is backed off.
 
-## RESUME HERE (run 1, 2026-10-29, branch `lips-r1`; nothing merged to main, the director reviews and merges)
+## RESUME HERE (run 2, 2026-10-30, branch `lips-r2`; nothing merged to main, the director reviews and merges)
+
+**Where:** branch `lips-r2` (from origin/main 79e36fcd), pushed. Its worktree `out/wt-lips2` (node_modules, public/.cache, assets/models, ref/book and ref/styles linked from the main tree) and its vites (:5310 clips, :5311 QA) were removed at the wrap: to go on, `git worktree add out/wt-lips2 lips-r2` and link those five again (tools/toyqa/env.sh `toyqa_wt` does node_modules and the models).
+
+**The ask:** run 1's parked items (the syllabic l and n, "a.m.", the mouth-to-voice envelope back to 0.47+ without losing L1's hierarchy), then every other wrong mouth found by measuring every line of the 37 films. Felix's stressed "AI" jaw untouched (another session judges it in the release QA); my view of it is under "Left".
+
+**Switches** (`&toyoff=a,b` in a page, `TOY_OFF=a,b` for the probes; `lipsr2` = all of run 2, and `lipsr1` turns them off with run 1's). All off is IDENTICAL to main (lipstrace + lipsdiff, 45,902 frames, checked after every change):
+| item | switch | where |
+|---|---|---|
+| a syllabic l, n or 'd's own beat | `syllabic` | lipsync.ts SYLLABIC, syllabicOf; the fit ALT.S |
+| "a.m." said by its letters | `letters` | lipsync.ts LETTERS, lettersSaid; ALT.L |
+| digits said as words | `numbers` | lipsync.ts NUMBERS, numberWords; ALT.N (cmulex.mts adds the number words) |
+| a word the aligner misplaced, at the voice's own time | `wordspan` | lipsync.ts WORD_SPAN; ALT.W / ALT.SW |
+| n + soft g, ss + u, two heteronyms | `spell2` | lipsync.ts SPELL2 |
+
+**How the voice times them:** tools/toyface/speechalign.mts now also writes *alternative fits* (lipsync.ts `ALT`), each under the word's first character + a key (S 10000, W 20000, SW 30000, N 40000 + 10000 x the number's word, L 90000), read only with their switch on; every existing fit is byte for byte as it was (checked: 0 base entries changed). WORD_SPAN's moves come from the CTC letters (out/cache/phonealign/ctc.json, run 1's L7) where they and the clean voice's energy agree: the word moves (a) whole, where the mouth's span misses most of the CTC's and its fit isn't on the CTC's syllables; (b) its start earlier, where the voice is loud before the mouth opens; (c) its start later, where the mouth opens in a silence (FIT.borrow's half-way boundaries); (d) its end earlier, where the aligner gave a sentence's last letter the pause; never more than 0.1 s before the CTC's first letter or 0.15 s after its last (a breath or a sigh round the word). 434 words. Regenerate with `npx tsx tools/toyface/speechalign.mts` (R2=1 lists each move); FIT_R2=0 writes no alternative fits.
+
+**The numbers** (`bash tools/toyface/lipsmetrics.sh <tree> <out> [TOY_OFF]`, `python3 tools/toyface/lipscmp.py <outs>`; main = this tree with TOY_OFF=lipsr2, identical to origin/main's):
+| measure | main | run 2 |
+|---|---|---|
+| envcorr (the existing map) | 0.4547 (-70 ms) | **0.4989** (-80 ms) |
+| envcorr, the voice at its true placement (ENVCORR_MAP=offset, new) | 0.4646 | **0.5165** |
+| sweep: the voice speaking, the mouth shut (lipssweep.mts, new) | 36 spans, 7.28 s | 7 spans, 1.63 s (all performed tags: two sighs, two laughs, a yawn, "Our?" 11, a hissed "S" 01) |
+| sweep: the mouth open in silence | 25 spans, 4.84 s | 1 span, 0.15 s ("centuries." 02: its clip has digits, so no CTC) |
+| accents J p50 func / unstressed / stressed | 0.30 / 0.32 / 0.67 (2.28x) | the same; a line's peak / median 2.01 -> 1.99 |
+| played peaks func / unstressed / stressed | 0.29 / 0.31 / 0.61 | the same |
+| vowels seen under 0.5 / 0.7 of asked (vowelvis) | 10 / 93 | 7 / 77 |
+| shut: vowels on the film's grid under 0.7 | 101 | 93 |
+| closures never / one frame; lowpeaks | 0/0; 13 | 0/0; 9 |
+| mouthpeak spread, within a frame | 0.036 s, 0.69 | 0.036 s, 0.67 |
+| jaw turns /s; snaps > 0.3 funnel, tuck | 4.79; 1299, 951 | 4.81; 1321, 973 (the j's and sh's lips, the numbers' f's) |
+Per switch, each off with the rest on (envcorr / the sweep's SHUT spans; at 90b3734f, before the edge bounds): wordspan 0.4558 / 31 (the lever: +0.043), numbers 0.4979 / 12, syllabic 0.4994 / 7 (its beats cost 0.0003), letters 0.4990, spell2 0.4992.
+
+**Items:**
+- **The envelope.** The match fell in run 1 less from L1's hierarchy than from words the mouth said where the voice didn't: ElevenLabs' aligner puts a phrase's first word late and squeezed and a sentence's last word late and long, and the measure's old map hid part of it (the voice at a line's edges was mapped through the aligner's own edge words). WORD_SPAN fixes the words; the measure gets a true map (tools/toyface/voicemap.mts: one offset per line as assemble.ts places the trimmed clip; it agrees with the interior words' offset on 263 of 263 lines) beside the old one. Tried and dropped: LOUD_WEAK, a loud unstressed syllable given back up to all of its accent cut by the voice's level (0..+6 dB): +0.003..0.008, but a line's peak / median 2.03 -> 1.86..1.93 and stressed / unstressed 2.08 -> 2.02x, L1's hierarchy given back; not needed for 0.47.
+- **`syllabic`.** "people", "isn't", "doesn't", "little", "table", "trouble", "couldn't", "wouldn't", "it'd", "impossible", "teakettle", "turtles": the dictionary's one more vowel (an unstressed AH0 before L/N/D the spelling has no vowel for) gets a jaw beat over its consonant (the TONGUE key makes the l or n), half the stressed syllable's height and an unstressed syllable's at most (J p50 0.28, played 0.23 against an unstressed syllable's 0.31), placed on the voice's own peak for it (54 words fitted; none where the voice gives it no peak: "aren't" said "arnt"). It also puts the vowel back: a one-peak fit had the "i" of "isn't" (01~why-quit 21.18) on the voice's louder "n", 0.17 s late.
+- **`letters`.** "a.m." (01 Felix, "by nine a.m.") is one word, "ay-em", each letter's name over its own letter's time and fitted to the voice; it was a reduced "uh" and an "m" whose closure stood over the voice's "em" (21.94-22.21). Stressed as a content word by acting's stress, not an acronym's emphasis.
+- **`numbers`** (found by the sweep). "In 2015," (02 June 17.94-18.82) and "In 2024," (04~real-case June 4.43-5.55): digits weren't letters, so the lips stayed pressed through 0.9 and 1.1 s of speech; now "twenty fifteen", "twenty twenty-four", each word fitted to the voice's syllables.
+- **`wordspan`** (found by the sweep). "So," (09~speed-limits Felix, 0.77 s late), "Nobody" (16 June), "Honestly" (16~the-number), "Three" (19 June), "Fine" (05 Felix), "June." (01 Felix), "One." (13 June), "center." (18~enforce, open 0.72 in the silence after it), "no." (17 Felix, open 0.45 s after it), "file." (11), "It" (02 Felix, open 0.3 s before the voice): 434 words over the show.
+- **`spell2`** (found by tools/toyface/cmuaudit.mts): "strange", "engineer(ing)", "dangerous" said N JH get the j's lips out; "pressure" its "sh"; "turn lead into gold" (15 June) the metal's "led"; "Live!" (09 June) "lyve".
+
+**Tools** (tools/toyface): `voicemap.mts` (a line's clean clip in scene time, both maps), `envcorr.mts` ENVCORR_MAP=offset, `lipssweep.mts` (the wrong-mouth spans; SHUT_MIN, OPEN_MIN), `lipsmetrics.sh` runs both, `lipscmp.py` shows them and the syllabic beats; `lipspair.sh` PREFIX= and FULL=1 (1920x1080 / 1080x1920). The probes that time a word by the line's characters (closures, lowpeaks, mouthpeak, lipsprobe's pauses) read a moved word at its new span (lipsync.ts `voiceWordSpans`); mouthpeak leaves out the syllabic words (one syllable by spelling, two by voice).
+
+**Clips** (full size, with sound; before = the item's switch off, after = run 2 on; `-pair` = both with the mouth enlarged, the wave and the words): `out/review/lips-r2-<item>-<film>-<t0>-<t1>-<land|port>-{before,after,pair}.mp4`: letters 01 21.2-22.5, numbers 02 17.5-19.3 and 04~real-case 4.1-6.3, syllabic 01 51.5-52.9 ("people"), 01~why-quit 20.6-21.6 ("isn't"), 07~a-little-care 4.3-5.4 ("little"), wordspan 09~speed-limits 17.1-19.2, 16 54.9-56.5, 18~enforce 13.9-15.8, 17 0.9-3.3, 02 4.6-6.8.
+
+**QA** (render/toy-qa.ts on vite :5311, every kind incl. the face pass (teeth-through, lid-through, lip-cross) and the continuity pass (jumps, strobe), both aspects, round 2 on against `&toyoff=lipsr2`) on the 14 spans it touches most: 01 21.0-22.6, 01 51.4-53.0, 01~why-quit 20.5-21.7, 02 4.5-6.9, 02 17.4-19.4, 04~real-case 4.0-6.4, 07~a-little-care 4.2-5.6, 09~speed-limits 17.0-19.3, 12 12.9-14.2, 15 37.4-38.6, 16 54.8-56.6, 17 0.8-3.4, 18~enforce 13.8-15.9, 19 50.5-51.6: the same issues both ways on every span (the cameras' cut-jumps, 02's one penetration, 17's cardigan cloth-through), none new, and no face records at all. Over the whole show the five items change the jaw in 7,983 of 45,902 speech frames (lipsdiff); the next release's full QA covers the rest. Snaps > 0.3 per channel moved more than grew (funnel 225 new / 203 gone, tuck 154 / 133, pucker 287 / 278, jaw 205 / 193: the words said at their own time).
+
+**Left:**
+- Felix's stressed "AI" (not mine to change; my view): it's said as two equal, near-maximal openings, "AY" and "EYE". In 01 16.82 ("the smartest AI on Earth", an excited line, so JAW_CEIL lets it to JAW.max) the jaw goes 0.93 then 1.00 and stays over 0.85 for 0.27 s: the widest mouth in the scene, wider than the voice (its level is the line's, not above it). Elsewhere JAW_CEIL holds it to 0.77 / 0.79 (10 13.16, 11~balance 1.48). The voice stresses the I (ay-EYE), and GAIN.emph lifts both letters alike. I'd make an acronym's earlier letters secondary (about 0.7 of the last) and keep JAW_CEIL's base ceiling (0.85) for acronyms in intense lines: 01's would go about 0.6 then 0.85.
+- Performed tags at line starts (sighs, laughs, a yawn): the voice's, the acting's to show, not the lip-sync's.
+- The acting's accents (acting.ts: nods, brow flashes, gestures by word) still time a moved word by the line's characters: of the 434 moves 219 shift a word's start by over 0.15 s and 42 by over 0.3 s ("So," 09~speed-limits 1.0 s). For the acting builder: time words by lipsync.ts `voiceWordSpans(l)`.
+- The vowel hiatus words (two syllables the spelling groups as one): "nuclear", "whoever", "obviously", "idiot", "liar", "layer" (9 times): a syllable count change needs the generator's fit for it, as SYLLABIC's.
+- "centuries." (02 June) opens 0.15 s into the pause: its clip has digits, which the CTC alignment leaves out (phonealign.py), so WORD_SPAN can't place it.
+
+**Next:** the director's look at the clips; merge `lips-r2`; the release renders re-render every book film's mouth.
+
+(The scratch with the metrics and traces was deleted at the wrap: `bash tools/toyface/lipsmetrics.sh <tree> <out> [lipsr2]` and `npx tsx tools/toyface/lipstrace.mts` make them again in a few minutes.)
+
+## Run 1 (2026-10-29, branch `lips-r1`, merged to main as 3bd0d9c7)
 
 **Where:** worktree `out/wt-lips` on `lips-r1` (from origin/main 1d3e400e), node_modules, public/.cache, assets/models, ref/book and ref/styles linked from the main tree. Never edit the main tree; never touch :5263 or :5291.
 

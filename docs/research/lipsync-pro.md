@@ -406,6 +406,15 @@ To measure again on a new machine:
   - Clips: `out/review/10-lips-phones-*` (16 "I'm just saying. I don't want to be alarmist.", 01 "My job… the AI we're building…", 19 "I said it would be fine.").
 - **Left on the spelling:** the 23 words whose syllables differ. The syllabic l/n ("people", "isn't") would need a small extra jaw beat. "a.m." splits into two words.
 
+**Round 2 (2026-10-30, lips-r2; switches `syllabic`, `letters`, `numbers`, `wordspan`, `spell2`, all `lipsr2`).** The leftovers above, and a sweep of every line for a wrong mouth.
+- **The sweep** (`tools/toyface/lipssweep.mts`): every 10 ms of every line, the clean voice at its true placement against the mouth as it plays. Main had 36 spans (7.3 s) of the voice speaking with the mouth shut and 25 (4.8 s) of the mouth open in silence.
+- **Why the envelope fell.** Mostly not L1. ElevenLabs' aligner puts a phrase's first word late and squeezed ("So," 0.77 s late) and a sentence's last word late and long (its last letter takes the pause). The mouth said those words where the voice didn't, and the old `envcorr` map partly hid it: it mapped the voice through the aligner's own edge words. `tools/toyface/voicemap.mts` gives each line's true offset (as `tools/voice/assemble.ts` places the clip); `envcorr` keeps both maps.
+- **Words at the voice's time** (`WORD_SPAN`): where the CTC letters (L7's) and the voice's energy agree a word is elsewhere, the generator moves it there and fits its syllables (434 words). envcorr 0.4547 → 0.4989 (true map 0.4646 → 0.5165); the sweep 36 → 7 spans (the rest are performed sighs and laughs) and 25 → 1.
+- **Syllabic l, n, 'd** (`SYLLABIC`): one more syllable where the dictionary has an unstressed AH0 before L/N/D that the spelling doesn't, fitted to the voice's own peak for it. A small beat: half the stressed syllable at most (J p50 0.28, played 0.23).
+- **"a.m."** (`LETTERS`) said "ay-em"; **digits** (`NUMBERS`) said as words ("2015" had pressed lips for 0.9 s of speech).
+- **Dropped:** giving loud unstressed syllables back their accent cut (up to +0.008 envcorr, but a line's peak / median 2.03 → 1.86–1.93). The hierarchy stays as L1 set it: 0.30 / 0.32 / 0.67.
+- **Left:** six hiatus words (two vowels said as two syllables: "nuclear", "idiot"), and the performed tags.
+
 ## 4. Beyond the mouth
 
 - **Overlap.** It was the lowest rubric row with every blind critic (2/5). Hair, bun, cardigan and hems should trail by 2–4 frames and settle after real moves (critic r17). Calm means small, not absent.
