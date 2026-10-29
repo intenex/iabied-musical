@@ -642,7 +642,9 @@ export class ToyCharacter {
   private fleshLag(): [number, number, number] | null {
     const fol = this.follow;
     if (!fol || !fol.samples.length) return null;
-    const Mh = this.headMatrix();
+    // (on the head as asked with HOLD_CREEP or HEAD_DRAG on: the samples are posed without them, so the trailed head's offset
+    // read as a lag of its own, up to 2.6 mm in 01's seated close; the flesh lags the head's motion, not its trail)
+    const Mh = animOn('holdlife') || animOn('overlap') ? this.headTargetMatrix() : this.headMatrix();
     const ck = FACE[this.id].cheek.c;
     const m = new THREE.Vector3(0, ck[1], ck[2]);
     const xNow = m.clone().applyMatrix4(Mh);
