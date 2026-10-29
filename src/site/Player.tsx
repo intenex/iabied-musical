@@ -3,7 +3,6 @@ import { Stage } from '../motion/stage.ts';
 import { loadFonts } from '../motion/fonts.ts';
 import { loadClock, loadVideo, type LoadedVideo } from '../motion/video.ts';
 import type { Film } from '../content/catalog.ts';
-import { VIDEOS } from '../videos/index.ts';
 import { LIVE_ENGLISH } from '../i18n/films.ts';
 import { FILM_ERROR } from './copy/site.ts';
 import { LyricOverlay } from './LyricOverlay.tsx';
@@ -55,6 +54,9 @@ export function seekFilm(v: HTMLVideoElement, t: number) {
 
 /** where a film is, counting a seek still waiting for its first frame */
 export const filmTime = (v: HTMLVideoElement) => pendingSeek.get(v) ?? v.currentTime;
+
+/** the registry of the films' code (src/videos), loaded only when a player needs a score: most never do */
+const videos = () => import('../videos/index.ts').then((m) => m.VIDEOS);
 
 /**
  * Live player: renders a code music video in real time, composed natively
@@ -110,7 +112,7 @@ export const Player = forwardRef<PlayerHandle, { videoId: string; onState?: (s: 
       (async () => {
         try {
           await loadFonts('/fonts/');
-          const loader = VIDEOS[videoId];
+          const loader = (await videos())[videoId];
           if (!loader) throw new Error('no video');
           const def = await loader();
           lv = await loadVideo(def);
@@ -253,9 +255,11 @@ export const FilmPlayer = forwardRef<
     // section markers from the score (optional)
     useEffect(() => {
       let alive = true;
-      if (score && film.score && VIDEOS[film.score]) {
-        VIDEOS[film.score]()
-          .then((def) => loadClock(def.score, def.audio).then(({ clock }) => {
+      if (score && film.score) {
+        const id = film.score;
+        videos()
+          .then((all) => all[id]?.())
+          .then((def) => def && loadClock(def.score, def.audio).then(({ clock }) => {
             if (alive) st.current.sections = def.score.sections.map((s) => ({ t0: clock.T(s.bar), label: s.label }));
           }))
           .catch(() => {});
