@@ -28,7 +28,7 @@ import type { MouthShape } from './materials.ts';
  *   flesh     fleshY (−1..1: the cheeks, jowls and the mouth's corners as one soft mass, up..down; the face sets it from
  *             FacePose.lag, the head's follow-through, so the cheeks jiggle on a laugh's pulses and settle after a stop)
  *
- *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, AW, U, MBP, FV, L, TH, S, R, W, UL, CH, UH, smile, laugh).
+ *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, AW, U, MBP, FV, L, TONGUE, TH, S, R, W, UL, CH, UH, smile, laugh).
  *   Helpers: zeroCh(), addCh(acc, ch, w), mixCh(a, b, u), mouthToCh(MouthShape), browsToCh(brows), clampCh().
  */
 
@@ -115,6 +115,9 @@ export const VISEME_CH = {
   MBP: { mouthClose: 1, lipPress: 0.6, lipRollInU: 0.25, lipRollInD: 0.25 },
   FV: { jawOpen: 0.06, lipTuckD: 1, ...both('upperLipRaise', 0.6), ...both('lipStretch', 0.2) },
   L: { jawOpen: 0.32, tongueUp: 1, ...both('upperLipRaise', 0.25), ...both('lipStretch', 0.15) },
+  // (TONGUE: T/D/N/L as the tongue alone, the lips left to the vowels round them (lipsync.ts TONGUE_LIPS, L4): as L, a quarter of
+  // all the lip keys lifted the top lip and stretched the mouth on every t, d, n and l, and "Don't" lost its rounding on the n't)
+  TONGUE: { jawOpen: 0.32, tongueUp: 1 },
   TH: { jawOpen: 0.22, tongueOut: 1, ...both('upperLipRaise', 0.25) },
   S: { jawOpen: 0.05, ...both('lipStretch', 0.25), ...both('upperLipRaise', 0.18), ...both('lowerLipDepress', 0.18) },
   // (pucker 0.55: an R rounds loosely and never seals, face-rig SEAL from 0.6; at 0.8 the r of "years" sealed the mouth

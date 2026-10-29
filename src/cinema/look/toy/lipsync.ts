@@ -459,6 +459,8 @@ interface LipKey {
   seq?: boolean;
   /** "one"'s w (W_EASE: its lips give way as the jaw opens) */
   wE?: boolean;
+  /** its word's serial number in the track (TONGUE_LIPS) */
+  wd?: number;
 }
 /** a closure's or F/V's hold end as lipsyncAt plays it (its minimum hold, capped by holdTo) */
 const holdEnd = (k: LipKey) => {
@@ -551,6 +553,17 @@ const CORNER_SIDE = { on: lipsOn('cornerside'), hold: 0.6, maxKey: 12 };
  * the research.) `&toyoff=pauseopen` off
  */
 const PAUSE_OPEN = { on: lipsOn('pauseopen'), max: 0.6, jaw: 0.05, ease: 0.05 };
+/**
+ * TONGUE_LIPS (L4, pixar-lips r1): T, D, N and L are the tongue's (JALI: L, N, T, D, G, K and NG leave the lips to the vowels
+ * round them): their key is the tongue alone (the TONGUE shape; TONGUE_JAW still gates it, and t/d/n still bring the teeth
+ * together, ALV), and a vowel's lips run on through the consonants after it that have none of their own (t, d, n, l, k, g,
+ * h, ng) to the next shape in its word, or to the word's end (a word's last consonant takes its vowel's lips). M/B/P, F/V,
+ * W, R, S/Z and SH/CH keep their own shapes. As the L shape, a quarter of the show's lip keys lifted the top lip 0.25 and
+ * stretched the mouth 0.15 on every t, d, n and l, flickering between the vowels, and "Don't", "told", "food" lost their
+ * rounding on the consonants. Applied after the rules that size a vowel's room (VOWEL_ROOM, ALV_ROOM, BETWEEN, AFTER_CLOSE,
+ * ROUND), so they see the vowels as said. `&toyoff=tonguelips` off
+ */
+const TONGUE_LIPS = { on: lipsOn('tonguelips') };
 const moodOf = (tag: string) => {
   const m = (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
   return m === 'hurt' && LAUGH_MOOD.laugh.test(tag) && !LAUGH_MOOD.sad.test(tag) ? 'warm' : m;
@@ -1074,7 +1087,8 @@ function consonant(s: string): { shape: VisemeCh | null; keep: number; n: number
   if ('fv'.includes(c)) return { shape: 'FV', keep: 0.25, n: 1 };
   if (c === 'w') return { shape: 'W', keep: 0.25, n: 1 };
   if (c === 'r') return { shape: 'R', keep: 0.4, n: 1 };
-  if ('ltdn'.includes(c)) return { shape: 'L', keep: 0.55, n: 1, alv: c !== 'l' };
+  // (TONGUE_LIPS: the tongue alone)
+  if ('ltdn'.includes(c)) return { shape: TONGUE_LIPS.on ? 'TONGUE' : 'L', keep: 0.55, n: 1, alv: c !== 'l' };
   // (an x is a k and an s: the jaw doesn't close for it)
   if ('szx'.includes(c)) return { shape: 'S', keep: 0.2, n: 1, alv: c !== 'x' };
   if (c === 'j') return { shape: 'CH', keep: 0.3, n: 1 };
@@ -1108,6 +1122,8 @@ function gainAt(l: TimedDialogue, at: number) {
 function buildTrack(scene: SceneInfo, id: string): Track {
   const tr: Track = { jaw: [], lips: [], words: [], pauses: [], corners: [] };
   let lineNo = 0;
+  // (TONGUE_LIPS: each word's end, by its serial, LipKey.wd)
+  const wordEnd: number[] = [];
   // (CORNER_SIDE: the leading side, the last mood that wasn't neutral, and the last phrase's key, across the speaker's lines)
   const cs: { side: number; mood: string | null; key: { k: Track['corners'][number]; side: number; mood: string } | null } = { side: SPEECH_SIDE.side[id] ?? 1, mood: null, key: null };
   for (const l of scene.timing.lines) {
@@ -1457,6 +1473,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
             for (let q = lw0; q < tr.lips.length; q++) if (tr.lips[q].jk === k) tr.lips[q].w *= r;
           }
       }
+      // (TONGUE_LIPS: this word's keys and its end, for the vowels' lips to run on to)
+      if (TONGUE_LIPS.on) {
+        for (let q = lw0; q < tr.lips.length; q++) tr.lips[q].wd = wordEnd.length;
+        wordEnd.push(ls[ls.length - 1].t1 - LEAD.lips);
+      }
     }
     // (PAUSE_OPEN: the short pauses between this line's words (by the line's own timing, as acting.ts LIFE.pause: a longer one
     // is a thought, its swallow and its breath), over the lip-sync's span of it, not where the tag in force is angry)
@@ -1663,6 +1684,21 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       }
       w.seq = true;
     });
+  }
+  // (TONGUE_LIPS: a vowel's lips run on through the consonants after it that have no shape of their own (the tongue's t, d,
+  // n, l; k, g, h, ng) to the next shape in its word, or the word's end; after the rules above sized its room)
+  if (TONGUE_LIPS.on) {
+    tr.lips.sort((a, b) => a.t0 - b.t0);
+    const byWord = new Map<number, LipKey[]>();
+    for (const k of tr.lips) if (k.wd !== undefined) (byWord.get(k.wd) ?? byWord.set(k.wd, []).get(k.wd)!).push(k);
+    for (const [wd, ks] of byWord)
+      ks.forEach((k, i) => {
+        // (a syllable's last vowel key: a glide's second shape, or its only one)
+        if (!k.vowel || ks.some((x) => x !== k && x.vowel && x.jk === k.jk && x.t0 > k.t0)) return;
+        const nx = ks.slice(i + 1).find((x) => x.shape !== 'TONGUE' && x.jk !== k.jk);
+        const to = nx ? nx.t0 : wordEnd[wd];
+        if (to > k.t1) k.t1 = to;
+      });
   }
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);

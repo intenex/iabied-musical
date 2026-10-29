@@ -12,6 +12,7 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 | L3 one corner side per thought | `cornerside` | lipsync.ts CORNER_SIDE |
 | L1 accent hierarchy, the "uh" | `accents` | lipsync.ts ACCENTS (+ `&toyaccents=reduced,jaw,ee,func`), face-rig.ts UH |
 | L2 lips parted in short pauses | `pauseopen` | lipsync.ts PAUSE_OPEN |
+| L4 T/D/N/L the tongue's, a vowel's lips run on | `tonguelips` | lipsync.ts TONGUE_LIPS, face-rig.ts TONGUE |
 
 **Landed on `lips-r1`:** see the item list below (commit, numbers).
 
@@ -29,10 +30,12 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 
 - **L2 `pauseopen`** (lipsync.ts PAUSE_OPEN). A pause inside a line under 0.6 s (by the line's own character timing, as acting.ts LIFE.pause judges a thought) holds the jaw at 0.05 x the mood's gain or more over the lip-sync's span of it (eased 0.05 s outside), the returned jaw too (perform's `shut` 0.85 there); not where the tag in force is angry (ANGRY or MOODS' angry: firm, bitter, frustrated, sharp...), which keep the pressed/shut lips; an M/B/P or F/V after it still closes or bites (CLOSE/FV_JAW clamp to 0.06/0.1). Short gaps (0.2-0.6 s) shut 87% -> 12% (the rest: angry/firm lines by design, and a rounded vowel's ROUND.jaw cut leading into "to"/"you" at 0.02); long gaps 98% = 98%; closures 0/0, shut, vowelvis the same; only jawOpen and the returned jaw change (+0.035-0.054; mouthSide by SPEECH_SIDE.shift, 0.005); envcorr 0.4381 -> 0.4343 (the jaw no longer 0 in the voice's silences).
 
+- **L4 `tonguelips`** (lipsync.ts TONGUE_LIPS; face-rig.ts TONGUE). T/D/N/L's key is the tongue alone (TONGUE: tongueUp 1; TONGUE_JAW and ALV as before); after the rules that size a vowel's room, a syllable's last vowel key runs on through the consonants with no shape of their own (t, d, n, l, k, g, h, ng) to the next shape in its word, or the word's end. Lip-shape keys 10,340 -> 7,738 (the 2,602 T/D/N/L keys now tongue only). Flicks (0.08 there and back in 2 frames) stretch 503 -> 291, top lip 749 -> 414 (main 578 / 693); one-frame moves > 0.1 top lip 4090 -> 3471, lower lip 2135 -> 1984, stretch 4087 -> 4390; snaps > 0.3 stretch 73 -> 85, top lip 420 -> 440: an E/I's own 0.08 s rise into a word that starts on t/d/n/l ("until" 01 47.9, "that" 02 12.37) is no longer cushioned by the L shape's 0.15/0.25 (L10's gentler vowel ramps are the fix). vowelvis, shut, closures, lowpeaks, envcorr the same; an L word's tongue peak 0.62 = 0.62. "Don't" 16 30.53-30.83: the O's funnel 0.94 holds through n't with no top lip or stretch (was 0.24 / 0.14 from the D and N over it); the angry "Don't." 29.53: the square AW holds through n't; "could," 09 23.08: the oo holds through the d.
+
 **Tools** (tools/toyface): `lipsmetrics.sh` (every probe into a folder), `lipscmp.py` (side by side), `lipsprobe.mts` (accents, pauses, corners, keys, one-frame moves, flicks, jaw reversals, anticipation), `lipstrace.mts` + `lipsdiff.py` (every channel every frame; all switches off must be IDENTICAL to main), `lipsch.mts` (a channel trace with the words).
 
 **GPU rule:** nothing renders until `out/i18n/clean2.log` has "ALL DONE" and `out/trailer/hero-r4b.log` has "hero exit".
 
-**Next:** L4 `tonguelips`, L6 `upperteeth`; then L9, L10, L8; then the renders (below).
+**Next:** L6 `upperteeth`; then L9, L10, L8; then the renders (below).
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/182719fa-16a0-4fd8-9b98-69414f0be436/scratchpad/lips` (metrics `<S>/m/*`, traces `<S>/tr/*`, the origin/main snapshot `<S>/main`).
