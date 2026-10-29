@@ -296,3 +296,46 @@ Checked fine: no black frames, the glass bursts on the 14.87 sound, the ice melt
 - **Clean cuts:** `out/i18n/run-clean2.sh` (log `out/i18n/clean2.log`) starts at the same point: r2 for easy/grown/alarmist/shut, r1 for the other 14, And Yet at SPP=3. When it prints ALL DONE: deploy `out/i18n/films` to iabied-clean, and set `CLEAN_LIVE` in src/i18n/films.ts to all 19.
 
 **Then:** QA the rebuilt masters (contact sheets for both aspects, the five fixes at full size), `bash tools/trailer/package_trailer.sh trailer4 r4`, then once the hero lands, follow steps 3-4 above (the r4 copy, the films deploy, media.ts to r4 with TRAILER_LENGTH 2:30, the og:image, the site deploy).
+
+## Round 5 (2026-10-29 evening, the user's notes on r4): RESUME HERE
+
+The user called r4 "an absolute banger" and listed fixes:
+- the glass fall is unnatural, the water stilted, and the fall is too slowed down;
+- show the ice cube melting fully to warm, for longer;
+- voice "nobody knows how the numbers make it talk";
+- an extra frame flashes under "200,000 computer chips, 16 hours overnight";
+- text overflows (KILLS US ALL);
+- drop the second 10% slide;
+- the screen after the numbers line flashes too fast;
+- Japanese and Simplified Chinese versions;
+- the end card's site should be EVERYONEWILLDIE.COM, the domain it moves to before release.
+
+**r5 = `tools/trailer/edit5.json`** (commits e6d16c4c, c795911d, 37f28b7b):
+- **Flashes.** A per-plate cut map found one- and two-frame slivers of the films' next shots in r-sable (portrait), m-card, e-news, e-log1, plus a 0.7 s dark shot at the end of m-neurons. Every in-point and speed now sits clear of its film's cuts.
+  - Sixteen Hours is three 1-bar shots: the board, the lit hall on "chips", and the timer wound to 16 on "sixteen hours".
+  - The QA script is `out/trailer/qa5/qa.sh <name>`. The cut map is in the session scratchpad `platecuts.py`; copy it into tools/trailer if you need it again.
+- **The melt.** o-warm (easy 22.37, x0.495, 4 s, with the film's HUD) shows the cube melting to warm. The fall (o-fall) plays at 0.9, was 0.45.
+- **The 10% beat.** m-kill (the irony slide), then m-ten: NOW WITH ONLY 10%! held 2 s (alarm 53.10 at x0.33). The who-says-what slide is gone.
+- **The numbers line.** tools/trailer/vo/numbers.mp3 is an ElevenLabs IVC clone of No. 10's narrator ("IABIED trailer narrator (sixteen)"; the ice narrator was cloned too), take sixteen-eleven_v4-1, picked by gpt-audio over three passes. Its words were aligned with ElevenLabs forced alignment. m-neurons drops the film's lyric; the caption track shows the line.
+- **Read time.** c-try starts at 146.25 (NOBODY SHOULD BE ALLOWED TO TRY! holds), c-rest at 274.75.
+- **Captions** wrap into up to 3 rows inside the title-safe width (layoutRows in cards.html).
+- **KILLS US ALL** sits inside its band in the alarm film itself (13477937, `KILLS_BOX`). The film needs a re-release: `ONLY="16" bash tools/mvqa/releasesome.sh <sha>`, together with No. 01 once the fall lands.
+- **Japanese and Chinese.** `build2.py --lang ja|zh-Hans`, `cards.ts --lang`; see tools/trailer/README.md. The site's player picks the language (TrailerDialog, `TRAILER_LANGS` in media.ts, empty until r5 is live).
+- **Renders.** Chrome now launches without the GPU watchdog (d3719c0f). A heavy frame on the shared GPU had been killing the GPU process, giving blank frames and then a hang.
+
+**Running:**
+- `out/trailer/build5.sh` (log build5.log) builds en, then ja, then zh-Hans.
+- The film release 406a5ade (resume.sh, watchdog.sh) is packaging, then its films and site deploys.
+- The clean cuts (`out/i18n/run-clean2.sh`).
+- Builders on branches:
+  - `fall-r1`: the Easy Call fall with real physics, worktree out/wt-fall, port 5285;
+  - `grown-4k`: grown-3d renders black at 3200 px and wider, worktree out/wt-grown4k, port 5287;
+  - `lips-r1`: June and Felix lip-sync, out/wt-lips.
+- **The hero r4** waits for grown-4k. Two waiters had launched it twice; both copies were killed. Rerun ONE copy after the fix: `hero.py --aspect both --pages 1 --base <a server with the fix>`.
+
+**Next:**
+1. QA en/ja/zh: `bash out/trailer/qa5/qa.sh trailer5` (and trailer5-ja, trailer5-zh-Hans) and look at the sheets at full size.
+2. Package: `bash tools/trailer/package_trailer.sh trailer5 r5`, plus `... r5 ja` and `... r5 zh-Hans`. Copy `out/trailer/site/r4/previews` into r5/previews.
+3. Copy into out/films-site/trailer/r5, count files under 20k, deploy the films site (not while the release's own deploy is running).
+4. In media.ts set TRAILER_REV r5 and TRAILER_LANGS ['ja','zh-Hans']; point index.html og:image at r5. Then deploy the site and check the live bundle.
+5. When fall-r1 lands: merge it, then r6 (o-fall re-timed to the new physics), the Easy Call and Alarm films via releasesome.sh, and their clean cuts at r3.
