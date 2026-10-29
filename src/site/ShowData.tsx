@@ -183,15 +183,19 @@ export interface Cue {
   dir?: TimedEvent;
 }
 
+/** when a line's subtitle comes up: its first spoken word, not a line start that the timing put earlier (15's first
+ * line starts 1.8 s before "Safe"); a line without word times keeps its own start */
+const spoken = (l: TimedDialogue) => (l.words?.length ? Math.max(l.t0, l.words[0].t0) : l.t0);
+
 export function cueAt(timing: SceneTiming, t: number): Cue {
   const L = timing.lines;
   let i = -1;
-  for (let k = 0; k < L.length; k++) if (L[k].t0 - LEAD <= t) i = k;
+  for (let k = 0; k < L.length; k++) if (spoken(L[k]) - LEAD <= t) i = k;
   const out: Cue = {};
   if (i >= 0) {
     const cur = L[i];
     const next = L[i + 1];
-    const end = next && next.t0 - cur.t1 < 4 ? next.t0 - LEAD : cur.t1 + HOLD;
+    const end = next && spoken(next) - cur.t1 < 4 ? spoken(next) - LEAD : cur.t1 + HOLD;
     if (t < end) {
       out.cur = cur;
       const prev = L[i - 1];
