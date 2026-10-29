@@ -23,7 +23,7 @@ const CTC: Record<string, Record<string, [number, number]>> | null = process.env
 if (!CTC) console.log('no CTC letter times (tools/toyface/phonealign.py): the consonants keep the energy fit alone');
 let nCt = 0, nCtFar = 0;
 const ctChk: number[] = [], ctMove: number[] = [];
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: Number(process.env.FIT_MAX ?? 0.15), max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1), lineMap: process.env.FIT_LINEMAP !== '0', hiss: process.env.FIT_HISS !== '0', loud: process.env.FIT_LOUD !== '0', r2: process.env.FIT_R2 !== '0', r2over: Number(process.env.FIT_R2OVER ?? 0.5), r2tail: Number(process.env.FIT_R2TAIL ?? 0.12), r2decay: Number(process.env.FIT_R2DECAY ?? 20), r2edge: Number(process.env.FIT_R2EDGE ?? 0.1), r2loud: Number(process.env.FIT_R2LOUD ?? 12), r2syl: Number(process.env.FIT_R2SYL ?? 0.08) };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: Number(process.env.FIT_MAX ?? 0.15), max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1), lineMap: process.env.FIT_LINEMAP !== '0', hiss: process.env.FIT_HISS !== '0', loud: process.env.FIT_LOUD !== '0', r2: process.env.FIT_R2 !== '0', r2over: Number(process.env.FIT_R2OVER ?? 0.5), r2tail: Number(process.env.FIT_R2TAIL ?? 0.12), r2decay: Number(process.env.FIT_R2DECAY ?? 20), r2edge: Number(process.env.FIT_R2EDGE ?? 0.1), r2loud: Number(process.env.FIT_R2LOUD ?? 12), r2syl: Number(process.env.FIT_R2SYL ?? 0.08), r2back: Number(process.env.FIT_R2BACK ?? 0.1), r2fwd: Number(process.env.FIT_R2FWD ?? 0.15) };
 // (round 2's alternative fits, counted: lipsync.ts ALT)
 const nR2 = { S: 0, W: 0, SW: 0, N: 0, L: 0, nFail: 0 };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
@@ -479,14 +479,16 @@ for (const film of films) {
             // 0.05 s); the share of [a, b] that's quiet)
             // (the words round it: as the mouth plays them, and their CTC spans)
             const pc = ctcSpan[wi - 1]?.[1] ?? -Infinity, nc = ctcSpan[wi + 1]?.[0] ?? Infinity;
+            // (at most `r2back` s before the CTC's first letter and `r2fwd` after its last: further, it ran through a breath or a
+            // performed sigh round the word, "Even" 17 0.56 s early on Felix's sigh)
             const onsetBack = (t: number) => {
               let f = fr(t);
-              while (f > 0 && tOf(f - 1) > Math.max(pw, pc) + 0.01 && db[f - 1] >= top - FIT.r2decay) f--;
+              while (f > 0 && tOf(f - 1) > Math.max(pw, pc, t - FIT.r2back) + 0.01 && db[f - 1] >= top - FIT.r2decay) f--;
               return tOf(f);
             };
             const decayEnd = (t: number, lim: number) => {
               let f = fr(t), quiet = 0, fe = f;
-              for (; f <= fr(lim) && quiet * FIT.hop < 0.05; f++) if (db[f] >= top - FIT.r2decay) (fe = f), (quiet = 0); else quiet++;
+              for (; f <= fr(Math.min(lim, t + FIT.r2fwd)) && quiet * FIT.hop < 0.05; f++) if (db[f] >= top - FIT.r2decay) (fe = f), (quiet = 0); else quiet++;
               return tOf(fe);
             };
             const quietFrac = (a0: number, b0: number) => {
@@ -530,7 +532,7 @@ for (const film of films) {
               // (the voice is there: the word is loud in its CTC span)
               if (nb - na >= 0.04 && top > (Number.isFinite(medL) ? medL : -30) - 15) {
                 moved = [na, nb];
-                if (process.env.R2) console.log(`  ${why.join(', ')}: ${film} ${l.speaker} "${word}" mouth ${toSc(st).toFixed(3)}-${toSc(en).toFixed(3)} -> ${toSc(na).toFixed(3)}-${toSc(nb).toFixed(3)}${squeezed ? ' (squeezed)' : ''}`);
+                if (process.env.R2) console.log(`  ${why.join(', ')}: ${film} ${l.speaker} "${word}" mouth ${toSc(st).toFixed(3)}-${toSc(en).toFixed(3)} -> ${toSc(na).toFixed(3)}-${toSc(nb).toFixed(3)} (ctc ${toSc(c0).toFixed(3)}-${toSc(c1).toFixed(3)})${squeezed ? ' (squeezed)' : ''}`);
               }
             }
           }
