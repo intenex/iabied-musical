@@ -2,7 +2,16 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
-## Newest (2026-10-29): the whole site rebuilt, trailer r4, hero r4, other languages, a film label clean-up
+## Newest (2026-10-30): trailer r5 in three languages, hero r5, the book films' lips, 1080p until the final pass
+
+**The user, 2026-10-30: never stall between steps; keep going until every instruction is done** (memory `always-continue`: waiters must fire on success, failure and timeout; queue the remaining steps in one script). **No 4K render until the user says so** (memory `render-1080p-until-final`).
+
+- **Live (site 2d39654e):** trailer r5 (every r4 note fixed: the physics fall, the full melt, the voiced numbers line, no flashes, one 10% slide, EVERYONEWILLDIE.COM on the end card) in English, Japanese and Chinese, picked in the player (`TRAILER_LANGS` in src/site/home/media.ts); hero r5 at 1080p, single takes, dissolves only. Films site `trailer/r4` is the rollback; r3 is archived. Record: docs/progress/trailer.md.
+- **Frozen frames** came from reading the canvas before the GPU finished (fixed in studio/main.ts, merge 1a884104). Find them with `tools/dev/stale-scan.py`, tell a film's own hold from a stale grab with `tools/dev/stale-verify.mts` (`--q '&grain=0.6&lyrics=0'` for clean cuts).
+- **In flight:** `out/queue/mv-queue.sh` (log out/queue/mv-queue.log): re-release No. 01 (physics fall, merge bc216e94) and No. 16 (KILLS US ALL inside its band, 13477937) at 1080p; clean cuts of 01 and 16 at r3, Shut It Down r3 and Ice Cream r2 (stale frames); then the iabied-clean deploy. After it: `CLEAN_LIVE` in src/i18n/films.ts for all 19, site deploy.
+- **The book films:** the lip-sync study (lips-r1, merge 3bd0d9c7; docs/research/lipsync-pro.md) is on main; their re-release from main runs through the keeper's gates (docs/progress/show-notes/pixar/pixar-release.md). Branch `anim-r1` (out/wt-anim) works on the rest of June and Felix's animation (overlap, weight, moving holds, hands; docs/progress/show-notes/pixar/pixar-anim.md); review and merge, then release again.
+
+## 2026-10-29: the whole site rebuilt, trailer r4, hero r4, other languages, a film label clean-up
 
 **The user, 2026-10-29: make executive decisions, never stop to wait, deploy the latest of everything (rollback is the net).** See memory `executive-decisions-deploy`.
 
