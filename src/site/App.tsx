@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { SONGS, songById } from '../content/catalog.ts';
 import { ArgumentPage } from './argument/ArgumentPage.tsx';
+import { CreditsPage } from './credits/CreditsPage.tsx';
 import { PAGES, pageTitle, SITE, songShare } from './copy/site.ts';
 import { Home } from './home/Home.tsx';
 import { Header } from './kit/Header.tsx';
@@ -21,6 +22,7 @@ function metaFor(r: Route): { title: string; description?: string } {
     case 'songs': return { ...PAGES.songs, title: pageTitle(PAGES.songs.title) };
     case 'doubt': return { ...PAGES.argument, title: pageTitle(PAGES.argument.title) };
     case 'act': return { ...PAGES.now, title: pageTitle(PAGES.now.title) };
+    case 'credits': return { ...PAGES.credits, title: pageTitle(PAGES.credits.title) };
     case 'theater': {
       // a song's share text: its idea in one line (its programme note), else its logline, and what the musical is
       const s = songById(r.song);
@@ -60,6 +62,7 @@ export function App() {
         {route.view === 'theater' && <SongPage key={route.song} songId={route.song} seedTalk={seed} ask={route.ask} />}
         {route.view === 'show' && <ShowView item={route.item} mode={route.mode} />}
         {route.view === 'act' && <NowPage />}
+        {route.view === 'credits' && <CreditsPage />}
       </div>
     </>
   );
