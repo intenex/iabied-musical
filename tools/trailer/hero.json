@@ -16,23 +16,23 @@
   {
    "id": "marquee",
    "src": "quiz",
-   "in": 160.8,
+   "in": 160.35,
    "dur": 4.0,
    "speed": 0.7
   },
   {
    "id": "milkyway",
    "src": "nest",
-   "in": 98.2,
+   "in": 97.9,
    "dur": 4.0,
    "speed": 0.65
   },
   {
    "id": "moon",
    "src": "nest",
-   "in": 9.1,
+   "in": 8.9,
    "dur": 4.0,
-   "speed": 0.45
+   "speed": 0.317
   },
   {
    "id": "candle",
@@ -46,19 +46,19 @@
    "src": "easy",
    "in": 17.2,
    "dur": 4.05,
-   "speed": 0.42
+   "speed": 0.257
   },
   {
    "id": "glider",
    "src": "easy",
-   "in": 79.1,
+   "in": 78.55,
    "dur": 4.0,
    "speed": 0.45
   },
   {
    "id": "ship",
    "src": "stick",
-   "in": 24.0,
+   "in": 24.1,
    "dur": 4.0,
    "speed": 0.7
   },
@@ -74,12 +74,12 @@
    "src": "sixteen",
    "in": 59.0,
    "dur": 4.0,
-   "speed": 0.7
+   "speed": 0.68
   },
   {
    "id": "nixie",
    "src": "pc",
-   "in": 94.2,
+   "in": 93.75,
    "dur": 4.0,
    "speed": 0.8
   },
@@ -93,65 +93,65 @@
   {
    "id": "creature",
    "src": "grown",
-   "in": 126.6,
+   "in": 126.45,
    "dur": 4.0,
    "speed": 0.55
   },
   {
    "id": "sphere",
    "src": "first",
-   "in": 133.0,
+   "in": 132.75,
    "dur": 4.0,
    "speed": 0.7
   },
   {
    "id": "door",
    "src": "gohard",
-   "in": 54.1,
+   "in": 53.9,
    "dur": 4.15,
-   "speed": 0.65
+   "speed": 0.62
   },
   {
    "id": "smiley",
    "src": "grown",
-   "in": 170.0,
+   "in": 169.85,
    "dur": 4.0,
-   "speed": 0.7
+   "speed": 0.6
   },
   {
    "id": "king",
    "src": "stick",
-   "in": 134.0,
+   "in": 133.85,
    "dur": 4.47,
-   "speed": 0.85
+   "speed": 0.76
   },
   {
    "id": "rods",
    "src": "pc",
-   "in": 144.0,
+   "in": 143.3,
    "dur": 4.0,
    "speed": 0.7
   },
   {
    "id": "core",
    "src": "pc",
-   "in": 180.3,
+   "in": 179.9,
    "dur": 4.25,
    "speed": 0.8
   },
   {
    "id": "city",
    "src": "sable",
-   "in": 75.2,
+   "in": 76.23,
    "dur": 4.0,
    "speed": 0.85
   },
   {
    "id": "lightsout",
    "src": "easy",
-   "in": 125.0,
+   "in": 126.13,
    "dur": 5.33,
-   "speed": 0.9
+   "speed": 0.67
   },
   {
    "id": "probes",
@@ -177,7 +177,7 @@
   {
    "id": "heart",
    "src": "nest",
-   "in": 184.6,
+   "in": 183.77,
    "dur": 4.0,
    "speed": 0.55
   },

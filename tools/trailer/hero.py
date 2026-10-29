@@ -75,7 +75,9 @@ def main():
             bigger = [plate_job(*args, bw, bh, hud) for bw, bh in spec.get('reuse', {}).get(aspect, []) if bw * h == bh * w and bw > w]
             made.append(next((pj for pj in bigger if pj[0].exists()), plate_job(*args, w, h, hud)))
         render_jobs([j for _, j in made], a.base, a.pages)
-        parts = [(p, s['dur']) for (p, _), s in zip(made, spec['shots'])]
+        # each plate's real length (whole frames: 4.47 s is 134 frames, 4.467 s): offsets from nominal lengths drift, and
+        # a dissolve whose first stream ends early turns into a hard cut mid-fade (the loop's 55 s join in r4/r5)
+        parts = [(p, j['frames'] / FPS) for (p, j), s in zip(made, spec['shots'])]
         # every plate to the hero's size (a reused larger plate is scaled down), then the dissolve chain, then fold the
         # tail into the head so the loop never jumps
         inputs, fc, off, last = [], '', 0.0, 'p0'
