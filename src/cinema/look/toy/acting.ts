@@ -1,4 +1,6 @@
 import { LAUGH_PEAKS } from '../../../show/laugh-peaks.ts';
+import { CMU_LEXICON } from '../../../show/cmu-lexicon.ts';
+import { lipsOn } from './face-rig.ts';
 import type { SceneInfo } from '../../../show/stage/look.ts';
 import type { TimedDialogue } from '../../../show/types.ts';
 
@@ -516,6 +518,8 @@ interface Word {
   unsure?: boolean;
   /** RATIO: the second number of "one in ten": counted as the first (this many fingers, one hand) */
   ratio?: number;
+  /** STRESS_TIME: when its stressed syllable starts, where that isn't its first (a longer word's accent lands on it) */
+  ts?: number;
   /** MIND_AS: a 'mind' word's stroke in place of the index at the temple */
   mindAs?: GestureKind;
 }
@@ -629,6 +633,39 @@ function lineMood(l: TimedDialogue): 'quiet' | 'normal' | 'intense' {
   return 'normal';
 }
 
+/**
+ * STRESS_TIME (pixar-lips r1, docs/research/lipsync-pro.md §4): a longer word's head accent and brow flash (UPPER) land on
+ * its stressed syllable, from the pronouncing dictionary (src/show/cmu-lexicon.ts), not on its first letter: on
+ * "imPORtant", "alARMist", "superintelLIgence" the nod peaked a syllable or two early, before the voice's accent. Where the
+ * dictionary's vowels don't number the word's vowel groups, or the stress is on the first, the word's start as before.
+ * `&toyoff=stresstime` off
+ */
+// (`first`: words the voice stresses first where the dictionary has a later primary: "INfrastructure")
+const STRESS_TIME = { on: lipsOn('stresstime'), first: new Set(['infrastructure']) };
+/** when the word's stressed syllable starts (its first letter's time in the line's characters), if not its first; or undefined */
+export function stressedAt(l: TimedDialogue, w: { text: string; t0: number; t1: number }, bare: string): number | undefined {
+  const c = l.chars;
+  const ph = CMU_LEXICON[bare.replace(/^'+|'+$/g, '')]?.split('|')[0].split(' ').filter((x) => /\d$/.test(x));
+  if (!c || !ph || ph.length < 2 || STRESS_TIME.first.has(bare)) return undefined;
+  const prim = ph.findIndex((x) => x.endsWith('1'));
+  if (prim <= 0) return undefined;
+  // (the word's letters in the line's characters: the first run of them inside the word's span)
+  const lw = w.text.toLowerCase().replace(/[^a-z]/g, '');
+  const tx = c.text.toLowerCase();
+  let at = -1;
+  for (let k = 0; k < tx.length; k++) if (c.t0[k] >= w.t0 - 0.02 && tx.startsWith(lw, k)) { at = k; break; }
+  if (at < 0) return undefined;
+  // (its vowel groups: runs of a, e, i, o, u, y; a first y before a vowel is a consonant, a final lone e after a consonant silent)
+  const g: number[] = [];
+  for (let k = 0; k < lw.length; k++) {
+    const v = 'aeiouy'.includes(lw[k]) && !(k === 0 && lw[k] === 'y' && 'aeiou'.includes(lw[1] ?? ''));
+    if (v && (k === 0 || !'aeiouy'.includes(lw[k - 1]) || (k === 1 && lw[0] === 'y'))) g.push(k);
+  }
+  if (g.length > 1 && g[g.length - 1] === lw.length - 1 && lw.endsWith('e') && !'aeiouy'.includes(lw[lw.length - 2])) g.pop();
+  if (g.length !== ph.length) return undefined;
+  const t = c.t0[at + g[prim]];
+  return t > w.t0 + 0.03 && t < w.t1 ? t : undefined;
+}
 function wordsOf(l: TimedDialogue): Word[] {
   const ws = l.words;
   const per: number[] = [];
@@ -668,7 +705,7 @@ function wordsOf(l: TimedDialogue): Word[] {
     if (/[!]/.test(punct)) stress += 0.4;
     if (gap > 0.2) stress += 0.25;
     if (bare.length >= 7) stress += 0.2;
-    return { text: w.text, bare, t0: w.t0, t1: w.t1, cls, stress, punct, gap, ratio };
+    return { text: w.text, bare, t0: w.t0, t1: w.t1, cls, stress, punct, gap, ratio, ts: STRESS_TIME.on ? stressedAt(l, w, bare) : undefined };
   });
   // (MIND_AS: the index at the temple is for one's own mind; others' minds are offered with the open hand ("Some smart people
   // bet on that", 07~a-little-care at 15), and a mind that can't is waved off ("it couldn't even think", 14 at 32): the same
@@ -1057,13 +1094,15 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const k = Math.min(1.4, 0.6 + 0.3 * w.stress);
         const knit = anger < ANGER_INTENSE && (w.cls === 'neg' || sadLine || nAcc % 2 === 1);
         // (BIG_BEAT.slam: an angry line's accent knits the brows down, negative amp)
-        if (knit) out.upKnits.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: k * accAmp * (nAcc % 2 ? -1 : 1) });
-        else out.upFlashes.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: (anger >= ANGER_INTENSE ? -BIG_BEAT.slam : UPPER.flash) * k * accAmp });
+        // (STRESS_TIME: on the stressed syllable)
+        const ta = w.ts ?? w.t0;
+        if (knit) out.upKnits.push({ t: ta - 0.06, dur: UPPER.flashDur, amp: k * accAmp * (nAcc % 2 ? -1 : 1) });
+        else out.upFlashes.push({ t: ta - 0.06, dur: UPPER.flashDur, amp: (anger >= ANGER_INTENSE ? -BIG_BEAT.slam : UPPER.flash) * k * accAmp });
         if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) {
           const tilt = hash(seed + w.t0 * 4.3) < UPPER.tiltShare;
-          (tilt ? out.upRolls : out.upNods).push({ t: w.t0 - UPPER.nodLead, dur: 0.36, amp: UPPER.nod * k * accAmp * (tilt ? tiltSide * (nAcc % 2 ? -1 : 1) : 1) });
+          (tilt ? out.upRolls : out.upNods).push({ t: ta - UPPER.nodLead, dur: 0.36, amp: UPPER.nod * k * accAmp * (tilt ? tiltSide * (nAcc % 2 ? -1 : 1) : 1) });
           // (UPPER.chest: the chest leans into the accent a frame or two before the head; critic r13: "the torso is a locked block")
-          out.upChest.push({ t: w.t0 - UPPER.nodLead - UPPER.chestLead, dur: 0.42, amp: UPPER.chest * k * accAmp });
+          out.upChest.push({ t: ta - UPPER.nodLead - UPPER.chestLead, dur: 0.42, amp: UPPER.chest * k * accAmp });
         }
         nAcc++;
       }

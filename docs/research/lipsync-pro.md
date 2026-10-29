@@ -304,6 +304,21 @@ To measure again on a new machine:
     - 10 64.5–64.8: "Remember";
     - 18 22.4–22.8: "Good".
 
+**L7 results (2026-10-29, lips-r1; `PHONETIME`, `&toyoff=phonetime`).**
+- **How it works.**
+  - `tools/toyface/phonealign.py` aligns each of the book films' 300 clean clips letter by letter. It uses the wav2vec2 LV60K-960h character model already cached for `tools/align`, and writes the cache `out/cache/phonealign/ctc.json`. MFA wasn't needed.
+  - `speechalign.mts` writes each b/p/m, f/v, w and th the dictionary says, at its CTC time, as code 6000 + its letter: 1,159 anchors, with 170 left out because they were over 0.1 s from the voice aligner's letter.
+  - `fitWord` warps the word onto them along with the syllables' peaks. It keeps each anchor only where the warp stays in order, so a bad anchor drops alone and never costs the fit.
+- **Checks.**
+  - Where an energy dip already timed a b/p/m (39 letters), the CTC agrees to a median of 0 ms (|off| 15 ms, 67% within a frame).
+  - Against the voice aligner's even split, the consonants move a median 24 ms earlier (|off| 30 ms, p90 70 ms).
+- **Measures.**
+  - `envcorr` r 0.4499 → 0.4547.
+  - `mouthpeak` spread 0.034 → 0.036 s: the vowels' spans move a little with the consonants round them. The target was under 0.03.
+  - Vowels seen under 0.7 of asked 89 → 93.
+  - A mixed result: the consonants follow the voice, the vowels' peaks very slightly less. The data regenerates identically without the CTC.
+- **Clips:** `out/review/10-lips-phonetime-*`: 01 "Fine. Till nine.", 07 "But whatever", 10 "Remember training?".
+
 **L8. Talk through the expression.**
 - *Change:* this touches face.ts (face) and perform.ts (acting).
   - perform.ts passes the expression's corner channels (`CORNERS`, the base smile, affect, `UPPER`) separately.
@@ -312,6 +327,16 @@ To measure again on a new machine:
 - *Effect:* warm and wry lines keep their smile through "you", "so", "sure" and "one", instead of flickering neutral about twice a second.
 - *Risk:* medium. A smiling pucker can look duck-like, and the OO hole mustn't drift to a corner (critic r11).
 - *Verify:* lab stills first: U, W and O at smile 0, 0.4 and 0.8. Then `&toyfacelog` corner traces on 19 50.2–56.4 (June, [warm, wry]) and 19 56.88–57.8 ("Don't get cocky."): the dip on each rounded sound should be 30% or less.
+
+**L8 results (2026-10-29, lips-r1; face.ts `TALK_SMILE`, `&toyoff=talksmile`).**
+- On a rounded mouth, `roundOver` (the `ROUND_OVER` block, now a pure function) cuts the expression's corner pull by 0.3 × the rounding instead of 0.8. It evens the corners' one-sidedness by 0.5 instead of 0.9.
+- The speech shapes' own pull (`lipsyncAt`'s `pull`, passed by perform.ts as `FacePose.speechPull`) and stretch go as before, and `mouthSide` stays centred.
+- On 19 50.2–58.3 (`talksmile.mts`):
+  - The expression's own cut on a rounded sound: median 80% → 30%.
+  - The whole dip of the corners: 83% → 45% at smile 0.4. The rest is the speech's own "ee" spread giving way to the rounding.
+- Face QA (teeth, lips, lids, skin) on the span: 0 records in both aspects.
+- Lab stills: U, W and O at smile 0, 0.4 and 0.8 stay round and centred; nothing reads as a duck's bill.
+- Clips: `out/review/10-lips-talksmile-book-19-50.2-58.3-*`.
 
 **L9. Anticipation after silence.**
 - *Change:* the first M/B/P, F/V, W or OO after 0.25 s or more of silence forms over ~0.15 s instead of 0.06–0.08 s, with its peak unmoved. The jaw stays shut until its own rise (the lesson of "Good").
@@ -330,6 +355,13 @@ To measure again on a new machine:
 - *Effect:* softer releases in close-ups.
 - *Risk:* medium. A lingering keyhole would repeat "Good".
 - *Verify:* an M-to-A lab sequence. Frames of 01 39.75–39.9 and 10 64.55–64.73.
+
+**L11 results (2026-10-29, lips-r1; `PEEL`, `&toyoff=peel`).**
+- As an M/B/P lets go into a small opening, the lips' sides stay met for a moment and the middle parts first. From 10 ms after the hold's end, for 70 ms, the face's seal is held at 1 easing to 0. This is the pucker's seal of the sides with its round middle hole (face-rig.ts `morphWeights`' new `peel`).
+- The seal gives way as the jaw opens past `SEAL.open`'s 0.12–0.35, so a wide release parts at once.
+- It shows on 252 releases, for 1 frame (median) and 2 at most, never 3. That matches the studios' one-frame release (L0): it's that frame, not an extra one, and too short to read as the "Good" keyhole.
+- The speech channels are unchanged; only the shape of that frame changes.
+- Clips: `out/review/10-lips-peel-*`.
 
 **L12. Phonemes instead of spelling (last).**
 - *Change:* build the keys from L7's phonemes behind `&toyphones=1`, mapped as in JALI:
@@ -380,6 +412,10 @@ To measure again on a new machine:
 - **Weight.** This was critic r17's largest gap. June's walk has no down-and-up, and her sit goes from a straight-legged post to a 0.25 s drop.
 - **Moving holds.** Seven near-identical frames read as dead (16 34.01–34.59). Studios keep holds alive with a breath, a drift and a late settle.
 - **Accents on the stressed syllable.** `UPPER`'s nod lands before the word, so on "imPORtant" it's a syllable early. Time nods and brow flashes from dictionary stress and the voice's pitch peaks (the 2002 and 2004 studies).
+- **Done (2026-10-29, lips-r1; `STRESS_TIME` in acting.ts, `&toyoff=stresstime`):** a longer word's `UPPER` accent (the brow flash, the nod or tilt, the chest's lean) lands on its stressed syllable. The syllable comes from the dictionary (L5), timed by the line's own characters, not its first letter.
+  - 136 of the show's words move, a median +0.2 s: "imPORtant", "gal-VAN-ic", "superintel-LI-gence", "congratu-LA-tions".
+  - Where the dictionary's vowels don't number the word's vowel groups, or the stress is on the first syllable, nothing changes. "INfrastructure" is kept on its first syllable, where the voice stresses it.
+  - Clip: `out/review/10-lips-stresstime-*`.
 - **Hands and two-shots** (critic r17):
   - fingers move as one block;
   - hands mirror each other on numbers;
