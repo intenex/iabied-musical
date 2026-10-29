@@ -1,15 +1,20 @@
 import { useEffect, type RefObject } from 'react';
+import { siteUrl } from '../origin.ts';
+import { canonicalPath, isAppPath, routeAt } from '../state.ts';
 
 /** Set the tab title and the share tags. Link previews come from each address's own HTML head, made at build
  * (scripts/share-pages.ts), because crawlers don't run the app; these keep tabs, history, bookmarks, screen
- * readers and the Web Share sheet naming the right page as the visitor moves around. */
+ * readers and the Web Share sheet naming the right page as the visitor moves around. The canonical address is
+ * always the page's own on the site's origin (src/site/origin.ts), whatever address it was opened at: a deep part
+ * (/argument/unplug), a preview deployment or a local server. */
 export function setPageMeta({ title, description }: { title: string; description?: string }) {
   document.title = title;
   const put = (sel: string, v: string) => document.head.querySelector(sel)?.setAttribute('content', v);
+  const url = siteUrl(isAppPath(location.pathname) ? canonicalPath(routeAt()) : location.pathname);
   put('meta[property="og:title"]', title);
   put('meta[name="twitter:title"]', title);
-  put('meta[property="og:url"]', location.origin + location.pathname);
-  document.head.querySelector('link[rel="canonical"]')?.setAttribute('href', location.origin + location.pathname);
+  put('meta[property="og:url"]', url);
+  document.head.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
   if (description) {
     put('meta[name="description"]', description);
     put('meta[property="og:description"]', description);

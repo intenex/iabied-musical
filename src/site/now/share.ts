@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { siteUrl } from '../origin.ts';
 
 /**
  * The links What Now hands out: a song's page (/song/<id>, whose link preview shows that song's own card), or
- * the homepage (the trailer is its first button).
+ * the homepage (the trailer is its first button). Always on the site's own origin (src/site/origin.ts), so a link
+ * copied from a preview deployment or a local server still works for whoever receives it.
  */
 export function shareUrl(songId?: string): string {
-  return `${location.origin}${songId ? `/song/${songId}` : '/'}`;
+  return siteUrl(songId ? `/song/${songId}` : '/');
 }
 
 /** True where the browser has a share sheet (phones, Safari, Edge, recent Chrome). */

@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve, normalize, extname, join, relative, isAbsolute } from 'node:path';
 import { createReadStream, statSync } from 'node:fs';
+import { SITE_ORIGIN } from './src/site/origin.ts';
 
 /** dev-server mount for the conversational guide (POST /api/talk) */
 function talkApi(): Plugin {
@@ -55,11 +56,23 @@ function modelsDir(): Plugin {
   };
 }
 
+/**
+ * The site's own address (src/site/origin.ts; SITE_ORIGIN in the environment overrides it for one build): written
+ * into the pages' heads where they say %SITE_ORIGIN% (canonical, og:url), and handed to the app as __SITE_ORIGIN__.
+ */
+function siteOrigin(): Plugin {
+  return {
+    name: 'site-origin',
+    config: () => ({ define: { __SITE_ORIGIN__: JSON.stringify(SITE_ORIGIN) } }),
+    transformIndexHtml: (html) => html.replaceAll('%SITE_ORIGIN%', SITE_ORIGIN),
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // expose .env (LLM_PROVIDER, LLM_MODEL, API keys) to the server middleware only
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''));
   return {
-    plugins: [react(), talkApi(), modelsDir()],
+    plugins: [react(), talkApi(), modelsDir(), siteOrigin()],
     server: { port: 5178, strictPort: true, host: '127.0.0.1' },
     preview: { port: 5179, strictPort: true, host: '127.0.0.1' },
     build: {
