@@ -4,11 +4,11 @@
  * .env.development.local to test against a local copy (e.g. tools/trailer/serve.py 8790 -> http://127.0.0.1:8790/<rev>).
  * Made by tools/trailer (see tools/trailer/README.md).
  */
-export const TRAILER_REV = 'r4';
+export const TRAILER_REV = 'r5';
 /** the trailer's running time, shown on the play button (change it with the rev) */
 export const TRAILER_LENGTH = '2:30';
 /** the hero loop's own rev (its HLS, poster and MP4 fallbacks), so a new hero can ship ahead of the next trailer */
-export const HERO_REV = 'r3';
+export const HERO_REV = 'r5';
 const FILMS = 'https://iabied-films.pages.dev/trailer';
 export const TRAILER_BASE: string = (import.meta.env.VITE_TRAILER_BASE as string | undefined) ?? `${FILMS}/${TRAILER_REV}`;
 export const HERO_BASE: string = (import.meta.env.VITE_HERO_BASE as string | undefined) ?? `${FILMS}/${HERO_REV}`;
@@ -23,9 +23,9 @@ export const trailer = {
 };
 
 /** The languages the trailer is also cut in (tools/trailer build2.py --lang): the same picture and sound, its captions
- * and cards translated, under <rev>/<lang>/ beside the English. List only languages TRAILER_REV has (r4 has none;
- * r5 adds 'ja' and 'zh-Hans'): the player offers exactly these. */
-export const TRAILER_LANGS: string[] = [];
+ * and cards translated, under <rev>/<lang>/ beside the English. List only languages TRAILER_REV has (r4 had none;
+ * r5 has 'ja' and 'zh-Hans'): the player offers exactly these. */
+export const TRAILER_LANGS: string[] = ['ja', 'zh-Hans'];
 
 /** the trailer's streams, fallbacks and stills in a language (English unless it's one of TRAILER_LANGS) */
 export function trailerIn(lang: string) {
@@ -37,7 +37,8 @@ export function trailerIn(lang: string) {
   };
 }
 
-/** The hero: lyric-free 4K renders of the films as adaptive HLS (480p to 2160p, 854p to 2560p on tall screens). */
+/** The hero: lyric-free renders of the films as adaptive HLS (480p to 1080p, 854p to 1920p on tall screens; r5 is
+ * the 1080p pass, the 4K ladder comes back with the final render). */
 export const hero = {
   hls: { landscape: `${HERO_BASE}/hero/landscape/master.m3u8`, portrait: `${HERO_BASE}/hero/portrait/master.m3u8` },
   poster: { landscape: `${HERO_BASE}/hero/hero-landscape.jpg`, portrait: `${HERO_BASE}/hero/hero-portrait.jpg` },

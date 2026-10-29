@@ -371,3 +371,12 @@ The user called r4 "an absolute banger" and listed fixes:
   - 18 of the 26 shots crossed one of their film's own cuts, so the loop flashed between angles. They were moved into single takes with 0.1 s margins (737d966e); the cut map is in this session's notes.
   - hero.py now times its dissolves from whole frames.
   - The re-render is out/trailer/hero-r5.sh (log hero-r5.log).
+
+### Update 2026-10-30 ~01:40 JST: r5 ships (trailer in three languages, hero r5)
+
+- **Built and checked:** six masters (en, ja, zh-Hans; landscape and portrait), each 149.994 s, passed `out/trailer/qa5/qa.sh`. Packaged into out/trailer/site/r5 (961 files: the three languages under r5/, r5/ja/, r5/zh-Hans/; the hero under r5/hero; previews copied from r4).
+- **The hero r5** is the 1080p pass: an 82.5 s loop, every shot a single take, dissolves only (HLS 480p-1080p, 854-1920 tall).
+- **Deploy:** r5 copied into out/films-site/trailer/r5 (18,217 files, under the 20k cap) and deployed to iabied-films; then media.ts points at r5 (TRAILER_REV, HERO_REV, TRAILER_LANGS ['ja','zh-Hans']), and index.html's og:image and scripts/og-cards.ts's posters at r5.
+- **Phone cuts** sent to the user: out/trailer/site/r5/trailer-720x1280.mp4, trailer-1280x720.mp4, ja/ and zh-Hans/ trailer-720x1280.mp4.
+- **After the site is live on r5:** archive out/films-site/trailer/r3 (the old hero) to the Dropbox out/films-archive/trailer/r3; keep r4 as the rollback until r5 has been live a while.
+- **Still to do from round 5:** the Easy Call and Alarm film re-release and their clean cuts at r3 (out/queue/mv-queue.sh, log out/queue/mv-queue.log), then all 19 clean cuts live (src/i18n/films.ts CLEAN_LIVE).
