@@ -16,13 +16,13 @@ import { dirname } from 'node:path';
 import type { Browser, Page } from 'playwright-core';
 import { grab, launch, openRenderPage } from '../../render/browser.ts';
 
-type Job = { video: string; w: number; h: number; from: number; frames: number; step?: number; q?: string; out: string };
+type Job = { video: string; w: number; h: number; from: number; frames: number; step?: number; q?: string; lyrics?: boolean; out: string };
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const jobs: Job[] = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const base = arg('--base', 'http://127.0.0.1:5240');
 const pages = Number(arg('--pages', '3'));
 const frameTimeout = Number(arg('--frame-timeout', process.env.PLATE_FRAME_TIMEOUT ?? '120')) * 1000;  // or PLATE_FRAME_TIMEOUT
-const extra = '&grain=0.6&lyrics=0&spp=3';
+const extra = '&grain=0.6&spp=3';  // + '&lyrics=0' unless a job keeps the film's read-along lyrics
 const RESTARTS = 4;
 
 function within<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
@@ -35,11 +35,11 @@ function within<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
 class Lane {
   private browser?: Browser;
   private page?: Page;
-  constructor(readonly video: string, readonly w: number, readonly h: number, readonly q = '') {}
+  constructor(readonly video: string, readonly w: number, readonly h: number, readonly q = '', readonly lyrics = false) {}
 
   private async open() {
     this.browser = await within(launch(), 60_000, 'launch');
-    this.page = (await within(openRenderPage(this.browser, base, this.video, this.w, this.h, extra + this.q, true), 600_000, 'film load')).page;
+    this.page = (await within(openRenderPage(this.browser, base, this.video, this.w, this.h, extra + (this.lyrics ? '' : '&lyrics=0') + this.q, true), 600_000, 'film load')).page;
   }
 
   async close() {
@@ -78,7 +78,7 @@ class Lane {
 // left it takes the film with the most frames still to do (loading a film is the expensive part).
 const groups = new Map<string, Job[]>();
 for (const j of jobs) {
-  const k = `${j.video}|${j.w}x${j.h}|${j.q ?? ''}`;
+  const k = `${j.video}|${j.w}x${j.h}|${j.q ?? ''}|${j.lyrics ? 'lyrics' : ''}`;
   if (!groups.has(k)) groups.set(k, []);
   groups.get(k)!.push(j);
 }
@@ -105,7 +105,7 @@ await Promise.all(Array.from({ length: Math.min(pages, jobs.length) }, async () 
       if (k !== key) {
         await lane?.close();
         if (key) busy.set(key, (busy.get(key) ?? 1) - 1);
-        lane = new Lane(j.video, j.w, j.h, j.q);
+        lane = new Lane(j.video, j.w, j.h, j.q, j.lyrics);
         key = k;
         busy.set(k, (busy.get(k) ?? 0) + 1);
       }

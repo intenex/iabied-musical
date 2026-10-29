@@ -14,7 +14,8 @@ The model (unlike r1's build.py, where every shot carried its own song):
             or {sync: true} (the spine song's own film at the same moment), or {card}, or {black}.
             Length: bars | beats | dur (seconds) | until: <segment id> | untilSrc: <spine song time>.
             Optional: speed (< 1 is true slow motion: the studio renders in-between frames), hud (false: picture
-            only, without the film's captions and frame chrome; the edit's own `hud` sets the default).
+            only, without the film's captions and frame chrome; the edit's own `hud` sets the default), lyrics (true:
+            keep the film's own read-along lyrics on this shot).
   overlays  cards composited over the picture (text over footage): {card, at: {seg|shot, offset}}.
   captions  every sung and spoken word, in the trailer's own type (cards.html 'captions'); built from the
             spine's kept lyrics and the narration. `nocaption`: spine lines to leave out (e.g. the title board).
@@ -278,6 +279,8 @@ class Edit2:
             job['step'] = s['speed'] / FPS; name += f"_x{s['speed']:.2f}"
         if not self.hud(s):  # picture only (?hud=0)
             job['q'] = '&hud=0'; name += '_nohud'
+        if s.get('lyrics'):  # keep the film's own read-along lyrics on this shot
+            job['lyrics'] = True; name += '_lyrics'
         return OUT / 'plates' / f'{name}.mp4', job
 
     def render_plates(self, aspect, base):
@@ -301,7 +304,7 @@ class Edit2:
 
     def render_shot(self, s, aspect, draft, base):
         w, h = SIZES[aspect]
-        key = hashlib.sha1(json.dumps([{k: s.get(k) for k in ('src', 'in', 'frames', 'card', 'black', 'fade', 'speed')}, self.hud(s), aspect, draft,
+        key = hashlib.sha1(json.dumps([{k: s.get(k) for k in ('src', 'in', 'frames', 'card', 'black', 'fade', 'speed', 'lyrics')}, self.hud(s), aspect, draft,
                                        self.cards.get(s.get('card'), {})], sort_keys=True, default=str).encode()).hexdigest()[:10]
         out = OUT / 'shots' / f"{s['id']}-{aspect}-{key}.mov"
         if out.exists(): return out
