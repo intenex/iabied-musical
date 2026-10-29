@@ -13,6 +13,7 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 | L1 accent hierarchy, the "uh" | `accents` | lipsync.ts ACCENTS (+ `&toyaccents=reduced,jaw,ee,func`), face-rig.ts UH |
 | L2 lips parted in short pauses | `pauseopen` | lipsync.ts PAUSE_OPEN |
 | L4 T/D/N/L the tongue's, a vowel's lips run on | `tonguelips` | lipsync.ts TONGUE_LIPS, face-rig.ts TONGUE |
+| L6 upper teeth, not lower | `upperteeth` | face-rig.ts UPPER_TEETH |
 
 **Landed on `lips-r1`:** see the item list below (commit, numbers).
 
@@ -32,10 +33,12 @@ June's and Felix's speaking mouths at a feature-animation standard. The plan is 
 
 - **L4 `tonguelips`** (lipsync.ts TONGUE_LIPS; face-rig.ts TONGUE). T/D/N/L's key is the tongue alone (TONGUE: tongueUp 1; TONGUE_JAW and ALV as before); after the rules that size a vowel's room, a syllable's last vowel key runs on through the consonants with no shape of their own (t, d, n, l, k, g, h, ng) to the next shape in its word, or the word's end. Lip-shape keys 10,340 -> 7,738 (the 2,602 T/D/N/L keys now tongue only). Flicks (0.08 there and back in 2 frames) stretch 503 -> 291, top lip 749 -> 414 (main 578 / 693); one-frame moves > 0.1 top lip 4090 -> 3471, lower lip 2135 -> 1984, stretch 4087 -> 4390; snaps > 0.3 stretch 73 -> 85, top lip 420 -> 440: an E/I's own 0.08 s rise into a word that starts on t/d/n/l ("until" 01 47.9, "that" 02 12.37) is no longer cushioned by the L shape's 0.15/0.25 (L10's gentler vowel ramps are the fix). vowelvis, shut, closures, lowpeaks, envcorr the same; an L word's tongue peak 0.62 = 0.62. "Don't" 16 30.53-30.83: the O's funnel 0.94 holds through n't with no top lip or stretch (was 0.24 / 0.14 from the D and N over it); the angry "Don't." 29.53: the square AW holds through n't; "could," 09 23.08: the oo holds through the d.
 
+- **L6 `upperteeth`** (face-rig.ts UPPER_TEETH). lowerLipDepress E 0.18 -> 0.08, I 0.2 -> 0.08, S 0.18 -> 0.06 (A, AW and the angry SQUARE keep theirs). Only lowerLipDepress changes (lipsdiff: at most -0.16, 14,470 frames); its one-frame moves > 0.1 1984 -> 831, flicks 203 -> 44. Still to check by eye (renders): lab stills of E, I, S front and three-quarter, frames 14 38.2-38.7 ("six") and 07 28.6-28.8 ("we"), and the face pass's teeth-through (the lower lip now nearer the lower teeth).
+
 **Tools** (tools/toyface): `lipsmetrics.sh` (every probe into a folder), `lipscmp.py` (side by side), `lipsprobe.mts` (accents, pauses, corners, keys, one-frame moves, flicks, jaw reversals, anticipation), `lipstrace.mts` + `lipsdiff.py` (every channel every frame; all switches off must be IDENTICAL to main), `lipsch.mts` (a channel trace with the words).
 
 **GPU rule:** nothing renders until `out/i18n/clean2.log` has "ALL DONE" and `out/trailer/hero-r4b.log` has "hero exit".
 
-**Next:** L6 `upperteeth`; then L9, L10, L8; then the renders (below).
+**Next:** L9, L10, L8; then the renders (below).
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/182719fa-16a0-4fd8-9b98-69414f0be436/scratchpad/lips` (metrics `<S>/m/*`, traces `<S>/tr/*`, the origin/main snapshot `<S>/main`).

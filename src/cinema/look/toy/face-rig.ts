@@ -136,6 +136,15 @@ export const VISEME_CH = {
   laugh: { jawOpen: 0.8, ...both('lipCornerPull', 1), ...both('cheekRaise', 1), ...both('upperLipRaise', 0.45), ...both('squint', 0.45) },
 } satisfies Record<string, ChannelPose>;
 export type VisemeCh = keyof typeof VISEME_CH;
+/**
+ * UPPER_TEETH (L6, pixar-lips r1): an "ee", "eh" and "s" show a soft band of the upper teeth with the lower lip over the lower
+ * ones, as a young face does (Vig & Brundo 1978: the lower teeth show with age): their lowerLipDepress E 0.18 -> 0.08, I 0.2 ->
+ * 0.08, S 0.18 -> 0.06 (A and AW keep theirs: an open "ah" drops the lower lip with the jaw). With both lips off the teeth
+ * every "ee" and "s" bared the lower teeth too (the user, run 4: "mouth sizes gentle, not big and toothy"). `&toyoff=upperteeth`
+ * off
+ */
+export const UPPER_TEETH = { on: lipsOn('upperteeth'), E: 0.08, I: 0.08, S: 0.06 };
+if (UPPER_TEETH.on) for (const v of ['E', 'I', 'S'] as const) Object.assign(VISEME_CH[v], both('lowerLipDepress', UPPER_TEETH[v]));
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyul') : null;
   const v = q?.split(',').map(Number);
