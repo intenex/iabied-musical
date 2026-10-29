@@ -32,6 +32,10 @@ export interface FollowSample {
   head: THREE.Matrix4;
   hips?: THREE.Matrix4;
   chest?: THREE.Matrix4;
+  /** the head's turn on the chest as posed (figure space: chest⁻¹ · head), for HOLD_CREEP */
+  hrel?: THREE.Quaternion;
+  /** the chest's turn as posed (figure space = world's axes: the root is unrotated), for HEAD_DRAG */
+  cq?: THREE.Quaternion;
 }
 /** the grid samples before t (ascending t) */
 export interface FollowInput {
@@ -290,6 +294,24 @@ export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
  * peaks 2-3 frames behind at 12 fps), measured at the cheek's middle (character.ts fleshLag)
  */
 export const FLESH = { hz: 2.8, zeta: 0.35 };
+
+/**
+ * HOLD_CREEP (anim-r1, moving holds; `&toyoff=holdlife`): the head never parks dead on a pose. Its turn on the chest trails the
+ * turn the acting asks for by a slow, well-damped spring (`hz`, `zeta`), `gain` of the way: a nod, a tilt or a new eye-line
+ * arrives at about four fifths of its turn on time and creeps the rest in over the next half second, so the hold after it
+ * still moves a little and settles (critic r17: "seven near-identical frames read as dead", June's close in 16 at 33.6-34.2 in
+ * today's timing; studios keep a hold alive with a drift and a late settle). The eyes are aimed after the head, so the eye-line
+ * stays on its target. `max` caps the trail (rad). The neck takes `neck` of it, the head the rest
+ */
+export const HOLD_CREEP = { hz: 0.9, zeta: 0.8, gain: 0.2, max: 0.08, neck: 0.35 };
+/**
+ * HEAD_DRAG (anim-r1, overlap; `&toyoff=overlap`): the head is a weight on the neck, so when the chest turns under it (a sit's
+ * lean, a laugh's arch and curl, a lean in, the walk's twist and roll) the head trails the turn by `gain` of a damped spring's
+ * lag (`hz`, `zeta`) and catches up a beat later, the neck taking `neck` of it: the body's own overlap, a move breaking through
+ * the spine to the head instead of the head riding the chest as one block (critic r17: "peaks never escalate through the body";
+ * every critic: overlap 2 of 5). `max` caps it (rad). The eyes are aimed after, so the eye-line holds
+ */
+export const HEAD_DRAG = { hz: 1.6, zeta: 0.6, gain: 0.4, max: 0.08, neck: 0.4 };
 
 // ------------------------------------------------------------------ the spring
 /** h(τ): the damped spring's impulse response, faded to 0 over the window's end */

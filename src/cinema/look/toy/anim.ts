@@ -1,0 +1,19 @@
+/**
+ * DESIGNER TOY · THE ANIMATION PASS'S SWITCHES (anim-r1, 2026-10-30; docs/progress/show-notes/pixar/pixar-anim.md).
+ *
+ * The user (2026-10-29): with the mouths done, "raise the rest of their animation toward Toy Story or Moana 2", calm and
+ * natural, felt rather than noticed (docs/research/lipsync-pro.md §4 "Beyond the mouth"). Each change is behind a look-dev
+ * switch, so one build plays it on and off for a before/after, and with every switch off a film plays exactly as main:
+ *   `&toyoff=name,...` in a page, TOY_OFF=name,... for a node probe; `animr1` switches every one of them off.
+ * The names:
+ *   holdlife   moving holds: the head creeps into each pose instead of parking dead (follow.ts HOLD_CREEP, character.ts)
+ *   overlap    the head trails the chest's turns a beat and catches up: a sit, a laugh, a lean (follow.ts HEAD_DRAG)
+ *   weight     the walk vaults up over the passing pose as well as dipping after contact (perform.ts WALK_RISE)
+ *   fingerwave a hand's fingers move one after another through a gesture, not as one block (hands.ts FINGER_WAVE)
+ *   handlag    a two-handed gesture's second hand plays it a little behind the first (perform.ts HAND_LAG)
+ */
+const ANIM_OFF = new Set(
+  ((typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyoff') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_OFF) ?? '').split(',').filter(Boolean),
+);
+/** is the animation pass's change `name` on (ANIM_OFF; `animr1` = all off) */
+export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('animr1');
