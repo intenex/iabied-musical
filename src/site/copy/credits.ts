@@ -116,7 +116,7 @@ export const BOOK = {
 /** the songs, the scenes and the trailer: what made their sound */
 export const SOUND: Credit[] = [
   { what: 'The songs', who: 'Suno', url: 'https://suno.com', line: 'Music and singing generated with Suno, an AI music tool, from the musical’s lyrics.' },
-  { what: 'The spoken scenes', who: 'ElevenLabs', url: 'https://elevenlabs.io', line: 'June, Felix and Mr. Okafor speak in ElevenLabs’ stock voices, over ElevenLabs sound effects and room tone. Under them, the band plays the next song’s opening bars, lifted from its own recording.' },
+  { what: 'The spoken scenes', who: 'ElevenLabs', url: 'https://elevenlabs.io', line: 'June, Felix and Mr. Okafor speak in ElevenLabs’ stock voices, over ElevenLabs sound effects and room tone. As each scene ends, the band starts the next song’s opening bars, lifted from its own recording.' },
   { what: 'The trailer’s score', who: 'Eleven Music', url: 'https://elevenlabs.io/music', line: 'Composed for the trailer with ElevenLabs’ music model, around the songs themselves.' },
   { what: 'The trailer’s narration', who: 'ElevenLabs', url: 'https://elevenlabs.io', line: 'The songs’ own narrators, cleaned up with ElevenLabs’ voice isolator. One line, “Nobody knows how the numbers make it talk,” is an ElevenLabs voice made from the narrator of No. 10.' },
 ];
@@ -151,7 +151,7 @@ export const DATA: Credit[] = [
 /** tools used to make things, not shipped with the site */
 export const TOOLS: Credit[] = [
   { what: 'Hearing the words', who: 'Whisper', url: 'https://github.com/openai/whisper', line: 'Listens to every take, so each lyric on screen lands on its syllable; with torchaudio’s forced aligner, and librosa for the beat.' },
-  { what: 'Separating the band', who: 'Demucs', url: 'https://github.com/facebookresearch/demucs', line: 'Lifts the singers apart from the band: for the lyric timing, and for the music under the spoken scenes.' },
+  { what: 'Separating the band', who: 'Demucs', url: 'https://github.com/facebookresearch/demucs', line: 'Lifts the singers apart from the band: for the lyric timing, and for the band alone between the songs.' },
   { what: 'Rendering', who: 'Playwright', url: 'https://playwright.dev', line: 'Runs the films in a browser, frame by frame, at full quality.' },
   { what: 'Encoding', who: 'FFmpeg', url: 'https://ffmpeg.org', line: 'Turns the frames and the songs into the films you stream.' },
   { what: 'Building the site', who: 'Vite', url: 'https://vite.dev', line: 'With TypeScript and esbuild.' },

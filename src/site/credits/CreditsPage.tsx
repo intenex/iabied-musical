@@ -31,6 +31,8 @@ function Row({ what, who, href, children }: { what: ReactNode; who: ReactNode; h
       <p className="cr-line">
         <span className="cr-what">{what}</span>
         <span className="cr-dots" aria-hidden="true" />
+        {/* read aloud as "A tiger, by Amil": the dots carry the "by" for the eye */}
+        <span className="k-sr">, {C.films.by} </span>
         <span className="cr-who">{href ? <Out href={href}>{who}</Out> : who}</span>
       </p>
       {children}
