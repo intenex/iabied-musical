@@ -199,10 +199,10 @@ function Question() {
 function Primaries() {
   const V = ACTIONS.vote;
   return (
-    <aside className="nw-where" aria-label={V.primaryLabel}>
+    <section className="nw-where" aria-label={V.primaryLabel}>
       <p className="nw-where-label">{V.primaryLabel}</p>
       <p>{V.primary}</p>
-    </aside>
+    </section>
   );
 }
 
