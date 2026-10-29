@@ -380,3 +380,12 @@ The user called r4 "an absolute banger" and listed fixes:
 - **Phone cuts** sent to the user: out/trailer/site/r5/trailer-720x1280.mp4, trailer-1280x720.mp4, ja/ and zh-Hans/ trailer-720x1280.mp4.
 - **After the site is live on r5:** archive out/films-site/trailer/r3 (the old hero) to the Dropbox out/films-archive/trailer/r3; keep r4 as the rollback until r5 has been live a while.
 - **Still to do from round 5:** the Easy Call and Alarm film re-release and their clean cuts at r3 (out/queue/mv-queue.sh, log out/queue/mv-queue.log), then all 19 clean cuts live (src/i18n/films.ts CLEAN_LIVE).
+
+### Update 2026-10-30 ~03:00 JST: r6 = r5 with three caption fixes (a frame sweep of every language)
+
+A sweep of the ja and zh-Hans cuts every 3 s, then full-size checks against English and the films' own frames, found three places where the captions fought the picture:
+- **The departure board (2:01-2:03), translations only.** "If anyone builds it, everyone dies" is spelled by the board, so English has no caption there; the Japanese and Chinese lines sat on the board's departure list. Translation-only lines now get a feathered dark plate (cards.html `captions`).
+- **e-cheat (0:53-0:60), every language.** The film's ALL TESTS PASSED bar slides in exactly where the captions sit. The film sets its lyrics at the top in dark ink; the trailer now does the same for that shot.
+- **e-news (0:48-0:52), every language.** White captions sat on the white research-summary page. Same fix: top, dark ink, as the film.
+- **How:** a shot's `capStyle` in edit5.json (per aspect: `top`, `ink: "dark"`, `plate`); build2.py gives each caption line the style of the shot it starts in. Check a caption change in seconds with `npx tsx tools/trailer/cards.ts --edit tools/trailer/edit5.json --spec out/trailer/trailer5-captions.json --at 53.9,58.6 [--aspect portrait] [--lang ja]` (writes out/trailer/stills/captions-*.png; composite over the shot from out/trailer/shots).
+- **Build:** out/trailer/build6.sh (`--name trailer6`, the same shots from the cache): en, ja, zh-Hans masters, QA, packages into out/trailer/site/r6 (the hero stays r5). Then films deploy, `TRAILER_REV = 'r6'`, og images to r6, site deploy, new phone cuts.
