@@ -420,6 +420,10 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const size = base * k;
   const maxW = cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72));
   setFont(c, f, size);
+  // (the ink and band below are measured from the alphabetic baseline and the left edge, as the rows are drawn,
+  // whatever a section's hud left set)
+  c.textBaseline = 'alphabetic';
+  c.textAlign = 'left';
   // (a card per word: the extra gap keeps neighbouring cards apart)
   const space = c.measureText(' ').width + f.track * size + (fontKey === 'card' ? FLIP.gap * size : 0);
   // the rows: the fewest at maxW, broken evenly at phrase ends (WRAP)
@@ -464,8 +468,16 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
  * full line list.
  */
 export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}, only?: (l: TimedLine) => boolean) {
-  // the read-along's words rise past the frame edge as they leave, on purpose: keep them out of the text audit (kit/fit.ts)
-  return withoutTextAudit(() => drawLyricsNow(cin, clock, t, look, only));
+  // (the lyrics set the text alignment they draw with; the section's hud gets its own back, as it left it)
+  const c = cin.hud;
+  const g = cin.glow;
+  const keep = [c.textAlign, c.textBaseline, g.textAlign, g.textBaseline] as const;
+  try {
+    // the read-along's words rise past the frame edge as they leave, on purpose: keep them out of the text audit (kit/fit.ts)
+    return withoutTextAudit(() => drawLyricsNow(cin, clock, t, look, only));
+  } finally {
+    [c.textAlign, c.textBaseline, g.textAlign, g.textBaseline] = keep;
+  }
 }
 
 function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}, only?: (l: TimedLine) => boolean) {

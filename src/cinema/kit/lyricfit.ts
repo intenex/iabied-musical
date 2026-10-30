@@ -113,8 +113,12 @@ export function bandOf(c: CanvasRenderingContext2D, text: string): [number, numb
   const key = c.font;
   let m = bandCache.get(key);
   if (!m) {
+    // (measured from the alphabetic baseline, whatever baseline a caller left set)
+    const tb = c.textBaseline;
+    c.textBaseline = 'alphabetic';
     const H = c.measureText('H');
     const F = c.measureText('国');
+    c.textBaseline = tb;
     m = { cap: H.actualBoundingBoxAscent, faceA: F.actualBoundingBoxAscent, faceD: F.actualBoundingBoxDescent };
     if (bandCache.size > 400) bandCache.clear();
     bandCache.set(key, m);
@@ -124,7 +128,13 @@ export function bandOf(c: CanvasRenderingContext2D, text: string): [number, numb
 
 /** the ink box of `text` drawn at (x, y) (left-aligned, alphabetic baseline) in the context's current font */
 export function inkOf(c: CanvasRenderingContext2D, text: string, x: number, y: number): FitBox {
+  const tb = c.textBaseline;
+  const ta = c.textAlign;
+  c.textBaseline = 'alphabetic';
+  c.textAlign = 'left';
   const m = c.measureText(text);
+  c.textBaseline = tb;
+  c.textAlign = ta;
   return [x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent, x + m.actualBoundingBoxRight, y + m.actualBoundingBoxDescent];
 }
 
