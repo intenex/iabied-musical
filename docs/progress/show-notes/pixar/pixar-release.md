@@ -9,7 +9,24 @@ release recipe". The user's bar: [../../pixar.md](../../pixar.md) › "THE USER'
 rubric scores; faces never scary; no camera jitter). 1080p only (1920x1080 and 1080x1920); no 4K until the user's final
 pass.
 
-## RESUME HERE (2026-10-30 ~08:00 UTC: release 1 is LIVE; release 2 (F3 >= fe6b6b7b, anim-r1) is next)
+## RESUME HERE (2026-10-30 ~10:30 UTC: release 2 rendering; its gates passed)
+
+- **Release 2:** F3 = c2ad3f7c (anim-r1 merged at fe6b6b7b), re-pin P3 = 7defc9c1 (36 read-backs at c2ad3f7c, all checks
+  clean; the pin tables unchanged: 599 the same). Renders since 08:45 UTC from out/wtshow (P3's build, :5182), queues
+  E F G H (`<B>/tools/rq2.sh`, lists `<B>/rq{E,F,G,H}.txt`, revs `<B>/revs2.txt` = release 1's rev + 1: book-00 r7,
+  book-01 r8, ...). To resume: rerun `bash <B>/tools/rq2.sh <Q> <B>/rq<Q>.txt` for an unfinished queue (lists disjoint).
+- **Gates (release 1 = the baseline, `<B>/qa/F2` or `<B>/qa/F2face,<B>/qa/F`):** the full QA of all 36 at F3
+  (`<B>/qa/F3`, diffs `<B>/qa/diffs3.txt`): 47 NEW/WORSE, all accepted classes (22 cardigan cracks/slivers, invisible at
+  full size, 16 54.6's checked; June's hand 1 cm on the laptop in 16, 10, 13~ai-checks-ai, 04~real-case; 01 64.73 a finger
+  at the frame's edge; off-screen elbows; 06's walk-away face-away; a 1.5 deg sub-frame head turn in 10's 9:16; strobe 3.0
+  and snap 3.6 px; 13 1.9 June's hand at her coat in the dark wide, not visible); no teeth, lid, lip or face item. The
+  camera finaldiff P vs F3 (`<B>/fd3`): no recut; 6 shots move 3.1-4.2 cm (the head drag), the rest under 3 cm.
+- **Then:** all 36 packaged, stale-scan the 72 masters (`tools/dev/stale-scan.py`, then `stale-verify.mts` on flags),
+  `git pull --ff-only` in the main checkout, `bash render/release.sh "<why>" $(cat <B>/revs2.txt)` (its bundle check
+  now reads every script, 3e575a99), live checks, released.json's commit c2ad3f7c (set in P3) and live = 7defc9c1.
+  The films site will hold ~18,100 files: no archiving needed (keep each live rev and the one before).
+
+## 2026-10-30 ~08:00 UTC: release 1 is LIVE (history)
 
 - **Release 1 is live:** scene-films.ts c461302b (all 36 at live rev + 1: book-00 r6, book-01 r7, ... `<B>/revs.txt`),
   rendered from P 0f0578a7 (the re-pin at F2 969ef922), films deployed to iabied-films, the site deployed from 270dad24
