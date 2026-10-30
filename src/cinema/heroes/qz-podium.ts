@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { CellProg, cellAt, DRUM, di, LETTERS, type CellState } from './flapboard.ts';
+import { registerAtlas } from '../kit/tileqa.ts';
 import { wobble } from '../kit/motion.ts';
 import { softHit } from '../kit/anim.ts';
 import { boxOf, type Box } from '../kit/contact.ts';
@@ -131,6 +132,8 @@ function flapAtlas(): Promise<THREE.CanvasTexture> {
         c.fill();
       } else c.fillText(ch, x + S / 2, y + S / 2 + cap / 2);
     });
+    // QA (kit/tileqa.ts): each glyph's cap band centred on its slot (the nameplate's split)
+    registerAtlas({ id: 'heroes/qz-podium.ts flapAtlas', read: () => ({ data: c.getImageData(0, 0, cv.width, cv.height).data, width: cv.width, height: cv.height, channels: 4 }), slotW: S, slotH: S, cols: ATLAS_N, glyphs: [...DRUM], channel: 0, level: 128, light: true });
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
