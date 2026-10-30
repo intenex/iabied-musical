@@ -28,6 +28,10 @@ export const GONE_FLASH_FALL = 0.35;
 export const GONE_PUSH = 0.05;
 /** the macro lenses: aperture radius (m) for the tubes and the dial */
 export const AP_NIXIE = 0.0032;
+/** the nixie macro in 9:16: the lens's distance from the tubes (m) and how much of the shot's sideways drift it keeps
+ *  (lens, aim): far enough that all five tubes fit the tall frame (at 0.92 with 0.4 / 0.12 of the drift the row was
+ *  wider than the frame and the 6 the line lands on was half off the right edge, 95.6-96.9 and 238.8-240.4) */
+export const NIXIE_P = { dist: 1.12, drift: 0.2, aimDrift: 0.06 };
 export const AP_DIAL = 0.0026;
 /** the hooded lamp over the gauges (A's room state gaugeLight; 1 blows out the cream dial) */
 export const GAUGE_LAMP = 0.75;
@@ -204,8 +208,8 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
   };
   /** the nixie row in macro (portrait: the row low in frame, plain panel above it for the lyric) */
   const nixieCam = (p: boolean, dx: number, dy: number, o: Cam) => {
-    o.pos.set(NIX.x + dx * (p ? 0.4 : 1), NIX.y - 0.035 + dy, NIX.z + (p ? 0.92 : 0.36));
-    o.target.set(NIX.x + dx * (p ? 0.12 : 0.25), NIX.y + (p ? 0.075 : -0.004), NIX.z);
+    o.pos.set(NIX.x + dx * (p ? NIXIE_P.drift : 1), NIX.y - 0.035 + dy, NIX.z + (p ? NIXIE_P.dist : 0.36));
+    o.target.set(NIX.x + dx * (p ? NIXIE_P.aimDrift : 0.25), NIX.y + (p ? 0.075 : -0.004), NIX.z);
     o.fov = p ? 34 : 30;
     o.aperture = AP_NIXIE;
   };
