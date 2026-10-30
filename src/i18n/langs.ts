@@ -92,6 +92,8 @@ export function matchLang(tag: string): string | null {
 // ---------------------------------------------------------------- the site's language: one choice for everything
 let current: string | null = null;
 const listeners = new Set<() => void>();
+/** counts the notices sent: a forced notice (the words arrived late, the language unchanged) must still re-render */
+let notices = 0;
 
 /** a shared link's ?lang= (remembered, so the visit stays in it), else the viewer's pick, else the browser's */
 function firstLang(): string {
@@ -123,8 +125,13 @@ export function setLang(id: string, force = false) {
   saveLang(id);
   if (id === current && !force) return;
   current = id;
+  notices++;
   listeners.forEach((f) => f());
 }
+
+/** how many times the language has been announced (useLang's snapshot: a late arrival of the same language's words
+ * re-renders too, which comparing the language alone would skip) */
+export const langNotices = () => notices;
 
 /** be told when the language changes (useLang in src/site/LangSwitch.tsx) */
 export function onLangChange(f: () => void): () => void {
