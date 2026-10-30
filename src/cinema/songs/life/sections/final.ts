@@ -100,8 +100,10 @@ export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [2
  * above two small voices, one cut at the edge; in 16:9 its yellow cloth and legs were cut by the frame's top, under
  * the read-along): the voices whole across the frame, the dead's outlines between them, the fields over them */
 export const VOICES_HOLD = { x: [4.6, 4.55] as [number, number], y: [0.085, 0.07] as [number, number], dist: [0.66, 0.45] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
-/** the upper border's drift (cloth x m) and distance */
-export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.62, 1.0] as [number, number] };
+/** the upper border's drift (cloth x m), distance and aim height on the cloth (16:9, 9:16): 16:9 aims higher and
+ *  little nearer so the gold IF under the border stays out of frame (at 0.62 m, aimed at 0.44, the frame's bottom cut
+ *  the IF in half for 3 s, 255.2-258.5) */
+export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.5, 1.0] as [number, number], y: [0.512, 0.47] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
 export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.82, thesis: 0.88, win: 0.85, borders: 0.9, ink: 0.9 };
 export const GRADE = { contrast: 1.13, saturation: 1.1 };
@@ -288,7 +290,7 @@ const section: CinemaSection = {
         // the last panel's upper border in the light through the cloth: the callbacks (No. 01's ice, 06's nest,
         // 12's birds, 14's reactor, 17's ladder, 18's chip), a slow drift along them
         const x = P ? lerp(BORDERS.px0, BORDERS.px1, smooth(seg(u, 0, 3.3))) : lerp(BORDERS.x0, BORDERS.x1, smooth(seg(u, 0, 3.3)));
-        const target = frame.cloth(x, P ? 0.47 : 0.44);
+        const target = frame.cloth(x, P ? BORDERS.y[1] : BORDERS.y[0]);
         const pos = target.clone().addScaledVector(nrm, P ? BORDERS.dist[1] : BORDERS.dist[0]).add(new THREE.Vector3(0, P ? 0.02 : -0.06, 0));
         f = F(pos, target, P ? 30 : 26);
         ap = 0.002;
