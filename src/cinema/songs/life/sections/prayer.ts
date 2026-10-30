@@ -53,8 +53,10 @@ const CUT_LEAD = 0.34;
 const PILASTER = 0.08;
 /** P1's opening: the camera this far out from the sampler (m, across the hall), offset along the wall and up, aiming a little above the frame
  * (window 4: 9:16 opens nearer, d9 2.2 (was 3.6), the sampler about three quarters of the tall frame's width, aimed at
- * its middle (ty9 0, was 0.12) so it sits clear above the read-along; it opened as a small square on a bare wall) */
-const OPEN = { d: 9.6, d9: 2.2, dx: 0.0, dy: 0.05, ty: 0.25, ty9: 0.0 };
+ * its middle (ty9 0, was 0.12) so it sits clear above the read-along; it opened as a small square on a bare wall.
+ * Sweep 2026-10-30: 16:9 likewise, d 3.0 (was 9.6) and aimed at its middle (ty 0.02, was 0.25): it opened on a tiny
+ * frame on a bare white wall for ~3 s while "May we be wrong" was stitched into it unreadably small, 218.3-221.5) */
+const OPEN = { d: 3.0, d9: 2.2, dx: 0.0, dy: 0.05, ty: 0.02, ty9: 0.0 };
 /** a word's crosses are worked over its sung length, within these bounds (s) */
 const WORD_MIN = 0.28;
 const WORD_MAX = 0.9;
