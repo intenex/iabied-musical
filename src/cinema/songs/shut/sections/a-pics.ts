@@ -162,8 +162,10 @@ export const LINE: Spacing & { stretch: [number, number, number]; size: number; 
   splitCost: 0.3,
   /** what an aisle costs that leaves one letter alone at a word's end (E|VERYWHERE) */
   lone: 40,
-  /** a word gap, or a split holding an aisle, grows past its aim at this share of the price (spare room goes there) */
-  slack: 0.2,
+  /** a word gap, or a split holding an aisle, grows past its aim at this price per cell (spare room goes there) */
+  slack: 0.5,
+  /** a word gap is never narrower than this share of its aim */
+  wordMin: 0.8,
   /** how strongly the line is centred in its box (per cell² of imbalance between the margins) */
   centre: 0.04,
   /** the type (as Picture.text's): its weight and the coverage a cell needs to take the ink */
@@ -194,9 +196,11 @@ export function stuntLine(p: Picture, L: Layout, text: string, box: { x: number;
   });
   const X0 = Math.max(0, Math.ceil(box.x)),
     X1 = Math.min(p.w, Math.floor(box.x + box.w));
+  if (X1 - X0 < 4) return false;
   // the stand's holes: a row with (almost) no cards across the box is a seam of the seat map (two rows of seats fell in
-  // one row of cells), not a gap in the stand; any other empty cell with an empty neighbour beside, above or below it is
-  // an aisle or a tunnel mouth (a lone empty cell is two seats sharing a cell)
+  // one row of cells), not a gap in the stand; an empty cell with an empty cell above or below it (straight or
+  // diagonal) is an aisle or a tunnel mouth; a lone empty cell, or a run along one row, is only the seat map (two
+  // seats sharing a cell; a curved row stepping across the picture's rows)
   const has = (x: number, y: number) => x >= 0 && x < p.w && y >= 0 && y < p.h && L.cells[y * p.w + x] === 1;
   const seam = new Uint8Array(p.h);
   for (let y = 0; y < p.h; y++) {
@@ -205,8 +209,7 @@ export function stuntLine(p: Picture, L: Layout, text: string, box: { x: number;
     seam[y] = k < (X1 - X0) * 0.3 ? 1 : 0;
   }
   const E = (x: number, y: number) => y >= 0 && y < p.h && !seam[y] && !has(x, y);
-  const hole = (x: number, y: number) =>
-    E(x, y) && (E(x - 1, y) || E(x + 1, y) || E(x - 1, y - 1) || E(x, y - 1) || E(x + 1, y - 1) || E(x - 1, y + 1) || E(x, y + 1) || E(x + 1, y + 1));
+  const hole = (x: number, y: number) => E(x, y) && (E(x - 1, y - 1) || E(x, y - 1) || E(x + 1, y - 1) || E(x - 1, y + 1) || E(x, y + 1) || E(x + 1, y + 1));
   // per row range: how many columns before x hold a hole in those rows
   const shut = new Map<string, Int32Array>();
   const shutBefore = (r0: number, r1: number) => {

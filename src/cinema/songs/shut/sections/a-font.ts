@@ -66,8 +66,9 @@ const GAP = 1;
  *     word gaps and the splits first; one that would leave a single letter alone at a word's end costs `lone`
  *     more; a comma is never parted from its word; a word gap holding an aisle aims at least at the aisle plus two
  *     margins;
- *   - a word gap, or a split holding an aisle, may grow past its aim cheaply (`slack` of the price), so spare room
- *     goes there and not between the letters of a word;
+ *   - a word gap, or a split holding an aisle, may grow past its aim cheaply (`slack` per unit, where the other
+ *     gaps pay the square), so spare room goes there and not between the letters of a word (US · RICHER, not
+ *     US RI · CHER); a word gap never shrinks under `wordMin` of its aim (AI TAKES must not read AITAKES);
  *   - the line's margins are kept even (`centre`).
  * `gapOf(a, b)` measures a gap from a glyph's right edge a to the next one's left edge b: its visual width `v` and
  * the aisle width `f` inside it (16:9's pictures count the aisle's empty cells in the gap; 9:16's seat space adds the
@@ -83,6 +84,7 @@ export interface Spacing {
   splitCost: number;
   lone: number;
   slack: number;
+  wordMin: number;
   centre: number;
 }
 /** the glyphs of a line with `|` split marks and spaces: each glyph's character and the kind of gap before it */
@@ -120,8 +122,8 @@ export function placeLetters(
   o: Spacing,
 ): { xs: number[]; cost: number } | null {
   const n = w.length;
-  if (!n) return null;
   const N = X1 - X0 + 1;
+  if (!n || N < 1) return null;
   // a letter gap that would leave one letter alone at either end of its word (or of a split part: E|VERYWHERE,
   // EVERYWHER|E) costs `lone` more when an aisle falls in it
   const lone = kinds.map((k, i) => {
@@ -143,8 +145,8 @@ export function placeLetters(
     if (k === 'punct') return f > 0 ? Infinity : (v - o.punct) ** 2;
     // a word gap, or a split holding an aisle, takes spare room cheaply (`slack`): the letters of a word (and of
     // each part of it) stay evenly spaced, and the line's slack goes to the gaps that part it anyway
-    const dev = (aim: number, soft: boolean) => (v > aim && soft ? o.slack : 1) * (v - aim) ** 2;
-    if (k === 'word') return dev(Math.max(o.word, f + 2 * o.aisle), true);
+    const dev = (aim: number, soft: boolean) => (v > aim && soft ? o.slack * (v - aim) : (v - aim) ** 2);
+    if (k === 'word') return v < o.word * o.wordMin ? Infinity : dev(Math.max(o.word, f + 2 * o.aisle), true);
     if (f === 0) return dev(o.gap, false);
     return dev(f + o.aisle, k === 'split') + (k === 'split' ? o.splitCost * f : o.letterCost * f * f) + (lone[i] ? o.lone : 0);
   };
@@ -351,8 +353,10 @@ export const SEAT_LINE: Spacing & { stairs: number } = {
   splitCost: 0.3,
   /** an aisle that leaves one letter alone at a word's end */
   lone: 40,
-  /** a word gap or a split takes spare room at this share of the price */
-  slack: 0.2,
+  /** a word gap or a split takes spare room at this price per seat */
+  slack: 0.5,
+  /** a word gap never narrower than this share of its aim */
+  wordMin: 0.8,
   /** how strongly the line is centred (per seat² of imbalance) */
   centre: 0.04,
   /** the stairs' apparent width, in seats (an aisle is about this wide from the 9:16 camera) */

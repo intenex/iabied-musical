@@ -13,7 +13,8 @@ import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { SEAM_AISLE, SIDE, WEST_TOP, WEST_BOT, jobsPictures, robotsPictures, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
+import { SEAM_AISLE, SIDE, SPLIT_P, jobsPictures, jobsInks, robotsPictures, robotsInks, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
+import { framed } from './a-cams.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
 
 /**
@@ -43,12 +44,19 @@ import { PeopleLookdev } from './d-lookdev.ts';
 // ---------------------------------------------------------------- tweakables
 /** the seam close starts this long after "jobs" ends (s) */
 const SEAM_LAG = 0.85;
-/** the board shot starts this long after "live" (s) */
-/** 9:16 lenses on the far stand: wide enough for the whole straight (the jobs halves, the robot tiers), or for the
- *  portrait slice the disputes are painted into */
-const FOV_P = { whole: 74, slice: 50 };
+/** 9:16 lens on the far stand for the portrait slice the disputes are painted into (the anything shot) */
+const FOV_P = { slice: 50 };
+/**
+ * 9:16's jobs and robot-war shots (sweep 2026-10-30 #10: the whole straight under a 74° lens put the words at a
+ * fifth of the frame's height, cut at both edges): the pictures are painted into a portrait slice either side of the
+ * seam aisle (d-pics › SPLIT_P) and the camera holds that slice whole under the lyric (a-cams › framed): J from the
+ * east stand's camera platform, a slow push over the shot (framed's push: from its widening to the exact fit), R high
+ * in the east stand straight across (`v`, `lift`), drifting along it (`u0` → `u1`: the bowl's u of the camera)
+ */
+const PORTRAIT_R = { u0: 0.262, u1: 0.238, v: 0.95, lift: 6 };
 /** the robot-war wide drifts round the upper tier of the south-east stand (u from, to) as the split turns */
 const ROBOT_CAM = { u0: 0.372, u1: 0.35 };
+/** the board shot starts this long after "live" (s) */
 const BOARD_LAG = 0.78;
 /** the board's caption lands this long after the board shot starts */
 const BOARD_LAND = 0.2;
@@ -106,6 +114,9 @@ let board: Scoreboard;
 let T: DTimes;
 let jobs: [Picture, Picture];
 let robots: [Picture, Picture];
+/** 9:16: the split pictures as seat inks, their words lettered in seat space */
+let jobsSeat: [Uint8Array, Uint8Array] | undefined;
+let robotsSeat: [Uint8Array, Uint8Array] | undefined;
 let anyInks: Uint8Array;
 let live: Uint8Array;
 let left: SdPerson;
@@ -153,12 +164,14 @@ function banks(t: number) {
 }
 
 /** the card section's program for the whole bridge (the chorus before leaves every card down) */
-function layers(): Layer[] {
+function layers(portrait: boolean): Layer[] {
+  // 9:16 letters the split pictures' words in seat space (d-pics › jobsInks, robotsInks)
+  const split = (region: Layer['region'], pic: Picture, inks: Uint8Array | undefined) => (portrait && inks ? { region, fn: (i: number) => inks[i] } : { region, picture: pic });
   return [
-    { t0: T.agree1, region: V.WEST_L, picture: jobs[0], flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
-    { t0: T.jobs - 0.05, region: V.WEST_R, picture: jobs[1], flip: { kind: 'wipe', dir: 'right', dur: 0.5 } },
-    { t0: T.agree2, region: WEST_TOP, picture: robots[0], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
-    { t0: T.robot - 0.05, region: WEST_BOT, picture: robots[1], flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+    { t0: T.agree1, ...split(V.WEST_L, jobs[0], jobsSeat?.[0]), flip: { kind: 'wipe', dir: 'left', dur: 0.5 } },
+    { t0: T.jobs - 0.05, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'wipe', dir: 'right', dur: 0.5 } },
+    { t0: T.agree2, ...split(V.WEST_TOP, robots[0], robotsSeat?.[0]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
+    { t0: T.robot - 0.05, ...split(V.WEST_BOT, robots[1], robotsSeat?.[1]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
     { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: 0.9 } },
     { t0: T.live - 0.04, fn: (i) => live[i], flip: { kind: 'cut', jitter: 0.06 }, clean: true },
   ];
@@ -182,11 +195,15 @@ const section: CinemaSection = {
     st = await Stadium.get(cin);
     cards = CardSection.shared(cin);
     V = westRegions(cin.portrait);
-    jobs = jobsPictures(cards);
+    jobs = jobsPictures(cards, V);
     robots = robotsPictures(cards);
+    if (cin.portrait) {
+      jobsSeat = jobsInks(cards, V);
+      robotsSeat = robotsInks(cards, V);
+    }
     anyInks = anythingInks(cards, V);
     live = liveInks(cards, cin.portrait);
-    LAYERS = layers();
+    LAYERS = layers(cin.portrait);
     board = new Scoreboard({ id: 'shut/bridge', env: cin.envMap });
     await board.ready();
     ctx.group.add(board.group);
@@ -224,10 +241,15 @@ const section: CinemaSection = {
     const u = (t - s.t0) / Math.max(0.01, s.t1 - s.t0);
     switch (s.id) {
       case 'J': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.whole : 27 });
+        if (portrait) {
+          // the slice whole, from the platform, easing in to the exact fit
+          const f = framed(VIEWS.opposite({ u: 0.75 }).pos, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect, { push: smooth(u) });
+          cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
+          break;
+        }
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: 27 });
         const push = smooth(u) * 0.06;
         const pos = v.pos.clone().lerp(v.target, push);
-        // portrait: the left half as it flips, a whip to the right half on "jobs"
         cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
         break;
       }
@@ -244,8 +266,14 @@ const section: CinemaSection = {
         break;
       }
       case 'R': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.whole : 30, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
-        // portrait: read the upper tier left to right from "agree", then down to the lower tier's two lines from "robot"
+        if (portrait) {
+          // high in the east stand straight across, the slice whole, drifting along the stand
+          const at = VIEWS.opposite({ u: 0.75, from: { u: PORTRAIT_R.u0 + (PORTRAIT_R.u1 - PORTRAIT_R.u0) * smooth(u), v: PORTRAIT_R.v, lift: PORTRAIT_R.lift } }).pos;
+          const f = framed(at, [SPLIT_P.u0, SPLIT_P.u1], cin.aspect);
+          cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
+          break;
+        }
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: 30, from: { u: ROBOT_CAM.u0 + (ROBOT_CAM.u1 - ROBOT_CAM.u0) * smooth(u), v: 0.95, lift: 6 } });
         cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
       }
