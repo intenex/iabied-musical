@@ -358,7 +358,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const wake = () => {
     setIdle(false);
     clearTimeout(idleT.current);
-    idleT.current = window.setTimeout(() => calmRef.current && setIdle(true), 2800);
+    idleT.current = window.setTimeout(() => calmRef.current && !keyboardInChrome() && setIdle(true), 2800);
   };
   useEffect(() => {
     if (calm) wake();
@@ -547,6 +547,21 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
       <ShowChapters open={drawer} current={cursor.idx} scripts={scripts} mode={mode} onMode={setMode} onPick={jump} onClose={() => setDrawer(false)} />
     </main>
   );
+}
+
+/**
+ * Keyboard focus on a control of the player's chrome or the header: they stay up while it's there, or the focused
+ * control faded out with them and the keyboard lost its place. A mouse click's focus doesn't count (not
+ * :focus-visible), so the chrome still fades after a click on play.
+ */
+function keyboardInChrome() {
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.closest('.show-chrome, .topbar')) return false;
+  try {
+    return a.matches(':focus-visible');
+  } catch {
+    return true;
+  }
 }
 
 // ---------------------------------------------------------------- transport
