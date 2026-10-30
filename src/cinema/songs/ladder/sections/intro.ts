@@ -97,11 +97,17 @@ const CRANE = { dist: 5.2, pdist: 6.6, push: 0.45, fov: 38, pfov: 52, drop: 0.62
 const CRANE_CALM = { rise: 2.2, side: 0.9, back: 0.9, land: 0.75 };
 /** S5: the rider plate's lamp clicks this long after the second "and" */
 const RIDER_LAG = 0.0;
-/** S6: the climber's step onto rung 1 (the drum fill beat), and the push in */
-const S6 = { x: -1.35, y: 1.3, py: 1.9, dist: 7.9, pdist: 7.6, pxPay: -3.2, pxTop: 1.3, push: 0.5, fov: 40, pfov: 58 };
-/** S6 9:16: the pan from PAYOUT to TOP RUNG? (s around "ten" … "billion"): it starts `panLead` s before "ten"'s
- *  strike lands and ends `panLand` s after "billion", one min-jerk move (was 0.6 s, a whip) */
-const S6_PAN = { panLead: 0.4, panLand: 0.4 };
+/** S6: the climber's step onto rung 1 (the drum fill beat), and the push in. 9:16 ends on rung 1 and TOP RUNG? (x
+ *  `pxTop`, `pdist` m out, `py` high) */
+const S6 = { x: -1.35, y: 1.3, py: 1.9, dist: 7.9, pdist: 7.6, pxTop: 1.3, push: 0.5, fov: 40, pfov: 58 };
+/**
+ * S6 9:16 (sweep 2026-10-30 #17): it opens on rung 1 AND the whole PAYOUT plate (ladder-local x, height, distance:
+ * high enough that AI CORP.'s sign stays under the frame), so rung 1 strikes in frame on "rung:" and $10,000,000,000
+ * sputters on whole on "ten"; then ONE eased move (pan, crane and push together) from `after` s past "billion" to the
+ * drum fill, landing on rung 1 and TOP RUNG? as the climber steps on. (It opened on the dark plate alone, so "First
+ * rung:" sat on near-black for 1.6 s and rung 1 struck off the right edge, and it panned away while the number lit.)
+ */
+const S6_P = { x: -2.4, y: 3.4, d: 10.5, after: 0 };
 /** the breaker's flash on the stomp (grade.flash): 0.12 lifted the whole dark frame to grey for two frames (it read
  *  as a glitch); the sign striking is the light now, the flash only a breath of it */
 const STOMP_FLASH = 0.035;
@@ -206,12 +212,13 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     levelShot(cin, pos, tgt, { fov: P ? CRANE.pfov : CRANE.fov, aperture: 0.015, focus: pos.distanceTo(pc) });
     return;
   }
-  // S6: rung 1 at eye level, PAYOUT and TOP RUNG? either side (portrait: pans from PAYOUT on "ten" to TOP RUNG? on "billion")
+  // S6: rung 1 at eye level, PAYOUT and TOP RUNG? either side (portrait: opens on rung 1 and PAYOUT, then one move to
+  // rung 1 and TOP RUNG? for the climber's step)
   const u = smooth(seg(t, T.first, T.hook1));
-  const pan = ease(t, T.ten - S6_PAN.panLead, T.billion + S6_PAN.panLand);
-  const x = P ? S6.pxPay + (S6.pxTop - S6.pxPay) * pan : S6.x;
-  const d = (P ? S6.pdist : S6.dist) - S6.push * u;
-  const y = P ? S6.py : S6.y;
+  const pan = ease(t, T.billion + S6_P.after, T.fill);
+  const x = P ? S6_P.x + (S6.pxTop - S6_P.x) * pan : S6.x;
+  const d = (P ? S6_P.d + (S6.pdist - S6_P.d) * pan : S6.dist) - S6.push * u;
+  const y = P ? S6_P.y + (S6.py - S6_P.y) * pan : S6.y;
   const pos = W(lad.group, x, y, d);
   const tgt = W(lad.group, x, y + 0.25, 0);
   levelShot(cin, pos, tgt, { fov: P ? S6.pfov : S6.fov, aperture: 0.02, focus: d });
