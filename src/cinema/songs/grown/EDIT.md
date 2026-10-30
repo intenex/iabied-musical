@@ -345,7 +345,7 @@ The dev server runs at http://127.0.0.1:5178 (`npm run dev`). `frames.ts` render
   - every 3D or extruded word: the title, the digits, the b, BUILD/GREW, GROWN, the panel, the code, the tunnel rows, the chat, the threat, the terminal, 0 LINES, SAME SHORE, the tower
 - **Text that must fit a fixed width or count:**
   - **Fixed box:** `INTRO.crane.lineChip` (150 px chip).
-  - **Flap faces:** at most two characters per flap (`V1.flaps.glyphs`), and every string in `V1.flaps.sequences` must also be in `glyphs`.
+  - **Flap faces:** at most two characters per flap (`V1.flaps.glyphs`), and every string in `V1.flaps.sequences` must also be in `glyphs`. Each face's cap band is centred on the card's split by the face's measured cap height (`flapAtlas`, v1-flap.ts; until 2026-10-30 a fixed 0.36 em set them ~10 px high). Check: `npx tsx tools/mvqa/textfit.mts --base <dev server> --flaps --video grown-3d`.
   - **Glass panel:** `CHORUS.panel.rows` must fit the glass, 6.4 units wide (4.3 in 9:16 at a smaller size); rows tick on five sung words.
   - **Chat:** bubbles wrap at a fixed width.
   - **Counts tied to the picture or the song:**

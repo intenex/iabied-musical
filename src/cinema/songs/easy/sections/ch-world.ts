@@ -81,6 +81,14 @@ export const rowY = (r: number) => ROW0 - r * PY;
 export const BOARD_W = NCOL * PX + 4 * GAPX;
 export const BOARD_TOP = 12.6;
 export const BOARD_BOT = rowY(NROW - 1) - 0.4;
+/**
+ * the monumental board's frame stops this far above BOARD_TOP: its bottom rail (from here up to the monumental
+ * board's own bottom edge, 12.79) and its side rails rest on the main board's top frame, clear of the header row's
+ * big flaps (the header's bezels top out at 12.49). The rail used to hang 0.31 below BOARD_TOP, in front of the
+ * header, and cut off the top of the EASY CALL letters in every wide shot (the user, 2026-10-30). Keep it above the
+ * header hood (12.53-12.58) and off BOARD_TOP itself (coplanar undersides flicker).
+ */
+export const MONO_FRAME_GAP = 0.05;
 
 export interface Layout {
   /** data cells [row][col] -> cell index */
@@ -333,9 +341,13 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const mh = MONO_R * MPY + 1.0;
   addBox(mw, mh, 0.3, 0, MONO_Y, -0.35);
   addBox(mw + 0.8, 0.5, 0.8, 0, MONO_Y + mh / 2 + 0.25, -0.1);
-  addBox(mw + 0.8, 0.5, 0.8, 0, MONO_Y - mh / 2 - 0.25, -0.1);
-  addBox(0.4, mh + 1.0, 0.8, -mw / 2 - 0.2, MONO_Y, -0.1);
-  addBox(0.4, mh + 1.0, 0.8, mw / 2 + 0.2, MONO_Y, -0.1);
+  // the bottom rail and the side rails end on the main board's top frame, clear of the header's flaps (MONO_FRAME_GAP)
+  const monoBot = BOARD_TOP + MONO_FRAME_GAP;
+  const monoTop = MONO_Y + mh / 2 + 0.5;
+  const bodyBot = Math.max(monoBot + 0.05, MONO_Y - mh / 2);
+  addBox(mw + 0.8, bodyBot - monoBot, 0.8, 0, (monoBot + bodyBot) / 2, -0.1);
+  addBox(0.4, monoTop - monoBot, 0.8, -mw / 2 - 0.2, (monoTop + monoBot) / 2, -0.1);
+  addBox(0.4, monoTop - monoBot, 0.8, mw / 2 + 0.2, (monoTop + monoBot) / 2, -0.1);
   for (let r = 0; r < MONO_R; r++) addBox(MONO_C * MPX + 0.3, 0.08, 0.5, 0, MONO_Y + (1.5 - r) * MPY + MS * 0.62, 0.05, hood, hoodM);
 
   // ---- the stone wall and side walls

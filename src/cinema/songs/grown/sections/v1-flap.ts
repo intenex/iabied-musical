@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { NOISE } from '../../../glsl/common.glsl.ts';
 import { lamp, LAMP_GLSL } from './intro-look.ts';
 import { TILE_D, TILE_T, TILE_W } from './v1-lattice.ts';
+import { registerAtlas } from '../../../kit/tileqa.ts';
 
 /**
  * The three hero cards: O, N, C. Each is a split-flap module: it stands up
@@ -38,8 +39,11 @@ export function flapAtlas(strings: string[]): FlapAtlas {
     const y = Math.floor(i / cols) * SLOT_H;
     const size = s.length > 1 ? 250 : 262;
     c.font = `900 ${size}px "Big Shoulders Display"`;
-    c.fillText(s, x, y + SLOT_H * 0.5 + size * 0.36);
+    // the cap band centred on the card's split (the face's own cap height: Big Shoulders' is 0.8 em; a fixed
+    // 0.36 em set the letters ~10 px high on the card, 2026-10-30)
+    c.fillText(s, x, y + SLOT_H * 0.5 + c.measureText('H').actualBoundingBoxAscent / 2);
   });
+  registerAtlas({ id: 'grown/v1-flap.ts flapAtlas', read: () => ({ data: c.getImageData(0, 0, cv.width, cv.height).data, width: cv.width, height: cv.height, channels: 4 }), slotW: SLOT_W, slotH: SLOT_H, cols, glyphs: strings, channel: 0, level: 127, light: true });
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = 8;

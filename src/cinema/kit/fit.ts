@@ -182,17 +182,79 @@ export function fitText(c: CanvasRenderingContext2D, text: string, box: FitBox, 
 
   const align = o.align ?? 'center';
   const valign = o.valign ?? 'middle';
-  const top =
-    valign === 'top' ? box.y + pad : valign === 'bottom' ? box.y + box.h - pad - best.blockH : box.y + pad + (innerH - best.blockH) / 2;
+  // TEXT IN THE MIDDLE OF ITS BOX is centred on its optical band, the face's own cap height down to the last baseline
+  // (CSS `text-box: cap alphabetic`), not on the em block: that put caps 0.05-0.1 of their size high in every plate,
+  // board and chip (Big Shoulders' caps are 0.8 em, Fraunces' 0.7, and the baseline sat at 0.8 em; No. 18's scoreboard
+  // words rode 4-5 px high, 2026-10-30). Descenders hang below the band as in any set title; where the box is too
+  // tight for them the block rises just enough to keep its ink inside the padding, so nothing leaves the box.
+  // 'top' and 'bottom' keep their edges.
+  const mid = valign === 'middle';
+  const top = valign === 'top' ? box.y + pad : valign === 'bottom' ? box.y + box.h - pad - best.blockH : box.y + pad + (innerH - best.blockH) / 2;
+  let base0 = top + best.size * 0.8;
+  // (vertical metrics from the alphabetic baseline, as drawFitted draws: a caller may have left 'middle' set)
+  const savedBase = c.textBaseline;
+  c.textBaseline = 'alphabetic';
+  if (mid) {
+    const capH = c.measureText('H').actualBoundingBoxAscent;
+    base0 = box.y + pad + (innerH - (capH + (best.lines.length - 1) * best.size * lh)) / 2 + capH;
+    let inkTop = Infinity;
+    let inkBot = -Infinity;
+    best.lines.forEach((l, i) => {
+      const m = c.measureText(l);
+      inkTop = Math.min(inkTop, base0 + i * best.size * lh - m.actualBoundingBoxAscent);
+      inkBot = Math.max(inkBot, base0 + i * best.size * lh + m.actualBoundingBoxDescent);
+    });
+    const hi = box.y + pad;
+    const lo = box.y + box.h - pad;
+    if (inkBot > lo) base0 -= Math.min(inkBot - lo, Math.max(0, inkTop - hi));
+    else if (inkTop < hi) base0 += Math.min(hi - inkTop, Math.max(0, lo - inkBot));
+  }
   const lines: FitLine[] = best.lines.map((text, i) => {
     const w = best.widths[i];
     const x = align === 'left' ? box.x + pad : align === 'right' ? box.x + box.w - pad - w : box.x + box.w / 2 - w / 2;
-    // baseline: cap-height-ish (0.8 of size) below the line's top
-    const y = top + best.size * 0.8 + i * best.size * lh;
+    const y = base0 + i * best.size * lh;
     return { text, x, y, w };
   });
+  fitQA(c, o, box, pad, lines, mid);
+  c.textBaseline = savedBase;
   c.font = saved;
   return { id: o.id, size: best.size, font: best.font, tracking: best.track, lines, overflow, box };
+}
+
+/**
+ * QA (tools/mvqa/textfit.mts --fitted): a page that defines `window.__fitQA = []` gets every middle-set fitted block:
+ * its box, its padding, and where its optical band (cap height to the last baseline) and its ink sit, in the canvas's
+ * pixels. The check reports how far the band's centre is from the box's (caps) and any ink past the box.
+ */
+export interface FitQA {
+  id: string;
+  text: string;
+  upper: boolean;
+  capMid: boolean;
+  box: FitBox;
+  pad: number;
+  size: number;
+  /** the cap band's [top, bottom] and the ink's [top, bottom] */
+  band: [number, number];
+  ink: [number, number];
+}
+function fitQA(c: CanvasRenderingContext2D, o: FitOptions, box: FitBox, pad: number, lines: FitLine[], capMid: boolean) {
+  const log = (globalThis as { __fitQA?: FitQA[] }).__fitQA;
+  if (!log || (o.valign ?? 'middle') !== 'middle' || !lines.length) return;
+  const tb = c.textBaseline;
+  c.textBaseline = 'alphabetic';
+  const cap = c.measureText('H').actualBoundingBoxAscent;
+  let it = Infinity;
+  let ib = -Infinity;
+  for (const l of lines) {
+    const m = c.measureText(l.text);
+    it = Math.min(it, l.y - m.actualBoundingBoxAscent);
+    ib = Math.max(ib, l.y + m.actualBoundingBoxDescent);
+  }
+  const size = parseFloat(/(\d+(?:\.\d+)?)px/.exec(c.font)?.[1] ?? '0');
+  c.textBaseline = tb;
+  log.push({ id: o.id, text: lines.map((l) => l.text).join(' / '), upper: !!o.upper, capMid, box, pad, size, band: [lines[0].y - cap, lines[lines.length - 1].y], ink: [it, ib] });
+  if (log.length > 20000) log.splice(0, 10000);
 }
 
 /** draw a fitted block with the context's current fill (and stroke, if `stroke`) */

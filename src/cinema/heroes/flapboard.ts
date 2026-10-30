@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE } from '../glsl/common.glsl.ts';
+import { FLAP_BOARDS, registerAtlas } from '../kit/tileqa.ts';
 
 /**
  * THE BOARD: a monumental split-flap departures board (No. 01 "Easy Call").
@@ -157,6 +158,8 @@ export function flapAtlas(): Promise<FlapAtlas> {
           out[(cy + y) * W + cx + x] = Math.max(0, Math.min(255, val));
         }
     });
+    // QA (kit/tileqa.ts): each glyph's cap band centred on its slot (the cell's split) and clear of its edges
+    registerAtlas({ id: 'heroes/flapboard.ts flapAtlas (SDF)', read: () => ({ data: out, width: W, height: H, channels: 1 }), slotW: SLOT, slotH: SLOT, cols: ACOLS, glyphs: [...DRUM], channel: 0, level: 127, light: true });
     const tex = new THREE.DataTexture(out, W, H, THREE.RedFormat, THREE.UnsignedByteType);
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
@@ -814,6 +817,9 @@ export class FlapBoard {
       this.mats.push(mat);
       this.group.add(mesh);
     });
+    // QA (kit/tileqa.ts): nothing may sit in front of a cell's letters (the cap band, with the overshoot of round letters)
+    const codes = this.aCode.array as Float32Array;
+    FLAP_BOARDS.push({ cells, group: this.group, aspect: A, capHalf: CAP_CELL / 2 + 0.01, cardZ: ZC, own: [this.group], lit: (i) => codes[i * 2] % 64 !== 0 || codes[i * 2 + 1] % 64 !== 0 });
   }
 
   /** a mirrored twin (for the floor reflection): shares geometry, instances and animation */

@@ -3,6 +3,7 @@ import type { TimedLine } from '../../score/timemap.ts';
 import type { Voice } from '../../score/types.ts';
 import type { Cinema } from '../cinema.ts';
 import { withoutTextAudit } from './fit.ts';
+import { bandOf, fitBegin, fitCard, fitEnd, fitGround, fitRow, fitting, inkOf, unionBox, type FitBox, type FitRow } from './lyricfit.ts';
 
 /**
  * READ-ALONG LYRICS: every sung line on screen, word-synced, for every video.
@@ -318,7 +319,13 @@ function defaultTheme(l: TimedLine): LyricTheme {
 
 interface Laid {
   line: TimedLine;
-  rows: { words: { i: number; text: string; x: number; w: number }[]; y: number; width: number }[];
+  /**
+   * each row's words (x from the row's start), its baseline offset y from the first row's, its advance width, and
+   * for centring its ground (lyricfit.ts): the optical band [ascent, descent] about the baseline (bandOf), the
+   * face's Latin cap height (what the grounds' sizes were designed round), and the ink's left and right edges from
+   * the row's start (an italic leans past its advance)
+   */
+  rows: { words: { i: number; text: string; x: number; w: number }[]; y: number; width: number; band: [number, number]; cap: number; inkL: number; inkR: number; inkA: number; inkD: number }[];
   size: number;
   font: (typeof FONTS)[LyricFont];
   pal: Palette;
@@ -413,12 +420,17 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const size = base * k;
   const maxW = cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72));
   setFont(c, f, size);
+  // (the ink and band below are measured from the alphabetic baseline and the left edge, as the rows are drawn,
+  // whatever a section's hud left set)
+  c.textBaseline = 'alphabetic';
+  c.textAlign = 'left';
   // (a card per word: the extra gap keeps neighbouring cards apart)
   const space = c.measureText(' ').width + f.track * size + (fontKey === 'card' ? FLIP.gap * size : 0);
   // the rows: the fewest at maxW, broken evenly at phrase ends (WRAP)
   const items = line.words.map((w, i) => {
     const text = displayText(w.text, f.upper);
-    return { i, text, w: c.measureText(text).width };
+    const m = c.measureText(text);
+    return { i, text, w: m.width, l: m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent };
   });
   const starts = wrapStarts(
     items.map((it) => it.w),
@@ -427,12 +439,18 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
     maxW,
   );
   const rows: Laid['rows'] = starts.map((s0, r) => {
-    const row: Laid['rows'][number] = { words: [], y: 0, width: 0 };
+    const row: Laid['rows'][number] = { words: [], y: 0, width: 0, band: [0, 0], cap: 0, inkL: Infinity, inkR: -Infinity, inkA: 0, inkD: 0 };
     for (const it of items.slice(s0, starts[r + 1] ?? items.length)) {
       const x = row.words.length ? row.width + space : 0;
       row.words.push({ i: it.i, text: it.text, x, w: it.w });
       row.width = x + it.w;
+      row.inkL = Math.min(row.inkL, x - it.l);
+      row.inkR = Math.max(row.inkR, x + it.r);
+      row.inkA = Math.max(row.inkA, it.a);
+      row.inkD = Math.max(row.inkD, it.d);
     }
+    row.band = bandOf(c, row.words.map((w) => w.text).join(' '));
+    row.cap = bandOf(c, 'H')[0];
     return row;
   });
   const theme = look.theme ?? defaultTheme(line);
@@ -450,8 +468,16 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
  * full line list.
  */
 export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}, only?: (l: TimedLine) => boolean) {
-  // the read-along's words rise past the frame edge as they leave, on purpose: keep them out of the text audit (kit/fit.ts)
-  return withoutTextAudit(() => drawLyricsNow(cin, clock, t, look, only));
+  // (the lyrics set the text alignment they draw with; the section's hud gets its own back, as it left it)
+  const c = cin.hud;
+  const g = cin.glow;
+  const keep = [c.textAlign, c.textBaseline, g.textAlign, g.textBaseline] as const;
+  try {
+    // the read-along's words rise past the frame edge as they leave, on purpose: keep them out of the text audit (kit/fit.ts)
+    return withoutTextAudit(() => drawLyricsNow(cin, clock, t, look, only));
+  } finally {
+    [c.textAlign, c.textBaseline, g.textAlign, g.textBaseline] = keep;
+  }
 }
 
 function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}, only?: (l: TimedLine) => boolean) {
@@ -565,6 +591,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     span = Math.max(span, d.off + blockH(d.lay));
     rise = Math.max(rise, d.off);
   }
+  // (the lines that faded within SLIP_SETTLE, where they sat: the ground's centre eases back from them too)
+  const gone: { lay: Laid; y: number; f: number }[] = [];
   if (drawn.length) {
     for (const g of leaving) {
       const x = seg(t, g.w.vanish, g.w.vanish + SLIP_SETTLE);
@@ -576,6 +604,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       maxWidth += Math.max(0, Math.max(...lay.rows.map((r) => r.width)) - maxWidth) * f;
       span += Math.max(0, offG + blockH(lay) - span) * f;
       rise += Math.max(0, offG - rise) * f;
+      gone.push({ lay, y: look.place === 'high' ? anchorY - offG : anchorY - offG - blockH(lay) + lay.size, f });
     }
   }
   let backH = 0;
@@ -633,33 +662,100 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const others = heldBy(grounds.length - backLays.length + i);
     return { in: others, out: others, ground: vis, c: layer };
   };
-  if (vis > 0) {
-    const totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH;
-    const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
-    // No. 16's cards sit centred on the words in either placement: the 'high' box above runs low by
-    // size - 30, and the low one counts the backing echo above the lead though it's drawn below it
-    const size0 = (newest ?? drawn[0])?.lay.size ?? 56;
-    const cyCard = look.place === 'high' ? cy - (size0 - 30) : cy + backH;
-    // (a fading panel goes whole onto its layer, which is laid in at its strength below)
-    const pa = layer ? 1 : vis;
-    const pc = layer ?? cin.hud;
-    if (pal0 === PAL.intertitle) intertitleCard(cin, anchorX, align, cyCard, maxWidth, totalH, pa, t, pc);
-    else if (pal0 === PAL.singalong) lanternSlide(cin, anchorX, align, cyCard, maxWidth, totalH, pa, size0, pc);
-    else if (tubeInk(pal0)) neonBacker(cin, anchorX, align, cyCard, maxWidth, totalH, pa, t, pal0, pc);
-    else if (pal0 === PAL.enamel) enamelPlate(cin, anchorX, align, cyCard, maxWidth, totalH, pa, pc);
-    else if (flipInk(pal0)) {
-      // (the cards are their own ground)
-    } else if (needleInk(pal0)) linenTape(cin, anchorX, align, cyCard, maxWidth, totalH, pa, size0, pc);
-    else if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, pa, pc);
-    else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, pa, pal0 === PAL.washiNight, pc);
-    else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, anchorX, align, cy, maxWidth, totalH, pa, pc);
-    else if (pal0 === PAL.print) printSlip(cin, anchorX, align, cy, maxWidth, totalH, pa, pc);
-    else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
-  }
   const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
   // backing vocals: an echo under (or over) the lead
   let by0 = look.place === 'high' ? y + 6 : anchorY + (drawn.length ? 12 : 0) + (drawn.length ? backLays[0]?.lay.size ?? 0 : 0);
   if (!drawn.length) by0 = anchorY;
+  // THE GROUND'S CENTRE (kit/lyricfit.ts): every ground (slip, scroll, card, slide, backer, plate, tape, scrim) is
+  // centred on the rows it carries as they're drawn: up and down on their optical band (the cap height to the
+  // baseline; a CJK face's own height), across on their ink (an italic leans past its advance). The lead lines at
+  // their place in the stack, the backing echoes under them, and a line that has just left while the ground eases
+  // back from it. Its size is unchanged (em-based, as designed); only where it sits. (It used to be placed from the
+  // em box with fixed nudges: the 'high' grounds hung ~28 px low under their words, the cards' own fix aside, and a
+  // backing echo moved every ground up by the echo's height.)
+  // (`latin`: the same rows' extent as if each were Latin type, cap height to baseline: what the grounds' sizes were
+  // designed round. A taller face, a CJK row, grows its ground by the difference, so it keeps the designed margins)
+  const optOf = (lay: Laid, y0: number, acc: FitBox | null, latin = false) => {
+    for (const r of lay.rows) {
+      const ry = y0 + r.y;
+      const rx = align === 'center' ? anchorX - r.width / 2 : align === 'left' ? anchorX : anchorX - r.width;
+      acc = unionBox(acc, latin ? [rx, ry - r.cap, rx, ry] : [rx + r.inkL, ry - r.band[0], rx + r.inkR, ry + r.band[1]]);
+    }
+    return acc;
+  };
+  const optAll = (latin: boolean) => {
+    let o: FitBox | null = null;
+    for (const d of drawn) o = optOf(d.lay, place(d), o, latin);
+    let byk = by0;
+    for (const b of backLays) {
+      o = optOf(b.lay, byk, o, latin);
+      byk += blockH(b.lay) + 6;
+    }
+    if (o)
+      for (const g of gone) {
+        const q = optOf(g.lay, g.y, null, latin)!;
+        o = [o[0] + Math.min(0, q[0] - o[0]) * g.f, o[1] + Math.min(0, q[1] - o[1]) * g.f, o[2] + Math.max(0, q[2] - o[2]) * g.f, o[3] + Math.max(0, q[3] - o[3]) * g.f];
+      }
+    return o;
+  };
+  const opt = optAll(false);
+  const optL = optAll(true);
+  const taller = opt && optL ? Math.max(0, opt[3] - opt[1] - (optL[3] - optL[1])) : 0;
+  // the ink's own reach above and below (ascenders, descenders, and the karaoke underline wherever a row can carry
+  // it): a panel grows evenly until it keeps INK_ROOM inside its inner edge (GROUND_ROOM)
+  let inkTop = Infinity;
+  let inkBot = -Infinity;
+  const inkOfLay = (lay: Laid, y0: number) => {
+    const under = !lay.quiet && lay.pal !== PAL.singalong && !tubeInk(lay.pal) && lay.pal !== PAL.enamel ? lay.size * 0.25 : 0;
+    for (const r of lay.rows) {
+      inkTop = Math.min(inkTop, y0 + r.y - r.inkA);
+      inkBot = Math.max(inkBot, y0 + r.y + Math.max(r.inkD, under));
+    }
+  };
+  for (const d of drawn) inkOfLay(d.lay, place(d));
+  {
+    let byk = by0;
+    for (const b of backLays) {
+      inkOfLay(b.lay, byk);
+      byk += blockH(b.lay) + 6;
+    }
+  }
+  // QA (lyricfit.ts): the ground and the rows as drawn, for a page that asks (tools/mvqa/textfit.mts)
+  fitBegin(
+    THEME_OF.get(pal0) ?? '?',
+    look.place ?? 'low',
+    align,
+    (newest ?? drawn[0] ?? backLays[0])?.lay.size ?? 0,
+    vis,
+    all2.every(({ w }) => t >= w.appear + 0.3) && !leaving.length,
+  );
+  if (vis > 0 && opt) {
+    let totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH + taller;
+    const gx = (opt[0] + opt[2]) / 2;
+    const gy = (opt[1] + opt[3]) / 2;
+    const size0 = (newest ?? drawn[0])?.lay.size ?? 56;
+    const room = groundRoom(pal0, cin);
+    if (room && Number.isFinite(inkTop)) {
+      const need = Math.max(room.top ? gy - inkTop : 0, inkBot - gy) + room.inset + INK_ROOM * size0;
+      const half = (totalH + room.padV) / 2;
+      if (need > half) totalH += 2 * (need - half);
+    }
+    // (a fading panel goes whole onto its layer, which is laid in at its strength below)
+    const pa = layer ? 1 : vis;
+    const pc = layer ?? cin.hud;
+    if (pal0 === PAL.intertitle) intertitleCard(cin, gx, 'center', gy, maxWidth, totalH, pa, t, pc);
+    else if (pal0 === PAL.singalong) lanternSlide(cin, gx, 'center', gy, maxWidth, totalH, pa, size0, pc);
+    else if (tubeInk(pal0)) neonBacker(cin, gx, 'center', gy, maxWidth, totalH, pa, t, pal0, pc);
+    else if (pal0 === PAL.enamel) enamelPlate(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
+    else if (flipInk(pal0)) {
+      // (the cards are their own ground)
+    } else if (needleInk(pal0)) linenTape(cin, gx, 'center', gy, maxWidth, totalH, pa, size0, pc);
+    else if (pal0 === PAL.printout) printoutSlip(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
+    else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, gx, 'center', gy, maxWidth, totalH, pa, pal0 === PAL.washiNight, pc);
+    else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
+    else if (pal0 === PAL.print) printSlip(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
+    else scrim(cin, gx, 'center', gy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
+  }
   // (with a fading plate's layer: its own lines go on the layer, it's laid in, then any other line on top)
   const lines = (pick: (f: Fired | undefined) => boolean) => {
     for (const d of drawn) {
@@ -684,6 +780,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     h.restore();
     lines((f) => !f);
   }
+  fitEnd();
 }
 
 /**
@@ -721,6 +818,7 @@ function firedLayer(cin: Cinema) {
   l.clearRect(0, 0, firedCanvas.width, firedCanvas.height);
   l.setTransform(cin.hud.getTransform());
   l.textBaseline = 'alphabetic';
+  l.textAlign = 'left';
   (l as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
   return l;
 }
@@ -879,22 +977,25 @@ function decoFan(c: CanvasRenderingContext2D, px: number, py: number, r: number,
  * margins, perforated top and bottom edges, a soft shadow on the scene).
  */
 function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, c: CanvasRenderingContext2D = cin.hud) {
-  const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
+  // (design units, like the words: the canvas's own pixels would grow it at 4K and on a large screen's live lyrics)
+  const k = Math.min(cin.W, cin.H) / 1080;
   const margin = 34 * k;
   const pw = textW + 2 * margin + 56 * k;
-  const ph = h + 30 * k;
+  const ph = h + GROUND_PAD.printout.padV * k;
   const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
   const x0 = cx - pw / 2;
   const y0 = cy - ph / 2;
   const tooth = 7 * k;
+  const ti = GROUND_PAD.printout.inset * k;
+  fitGround('printout', [x0, y0, x0 + pw, y0 + ph], [x0 + margin, y0 + ti, x0 + pw - margin, y0 + ph - ti]);
   c.save();
   c.globalAlpha = a;
   c.beginPath();
   c.moveTo(x0, y0);
-  for (let px = x0; px < x0 + pw; px += tooth) c.lineTo(Math.min(px + tooth / 2, x0 + pw), y0 + (Math.floor((px - x0) / tooth) % 2 ? 0 : 2.2 * k));
+  for (let px = x0; px < x0 + pw; px += tooth) c.lineTo(Math.min(px + tooth / 2, x0 + pw), y0 + (Math.floor((px - x0) / tooth) % 2 ? 0 : ti));
   c.lineTo(x0 + pw, y0);
   c.lineTo(x0 + pw, y0 + ph);
-  for (let px = x0 + pw; px > x0; px -= tooth) c.lineTo(Math.max(px - tooth / 2, x0), y0 + ph - (Math.floor((x0 + pw - px) / tooth) % 2 ? 0 : 2.2 * k));
+  for (let px = x0 + pw; px > x0; px -= tooth) c.lineTo(Math.max(px - tooth / 2, x0), y0 + ph - (Math.floor((x0 + pw - px) / tooth) % 2 ? 0 : ti));
   c.lineTo(x0, y0 + ph);
   c.closePath();
   c.shadowColor = 'rgba(0,0,0,0.6)';
@@ -948,19 +1049,21 @@ function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: 
  * holds still while the words sweep.
  */
 function banderole(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, c: CanvasRenderingContext2D = cin.hud) {
-  const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
+  // (design units, like the words: the canvas's own pixels would grow it at 4K and on a large screen's live lyrics)
+  const k = Math.min(cin.W, cin.H) / 1080;
   const bw = textW + 76 * k;
-  const bh = h + 30 * k;
+  const bh = h + GROUND_PAD.banderole.padV * k;
   const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
   const xL = cx - bw / 2;
   const xR = cx + bw / 2;
   const y0 = cy - bh / 2;
-  const amp = Math.min(7 * k, bh * 0.08);
+  const amp = Math.min(GROUND_PAD.banderole.inset * k, bh * 0.08);
   const wave = (px: number) => amp * Math.sin(((px - xL) / bw) * Math.PI * 2 + 0.6);
   const ink = 'rgba(42,33,26,0.92)';
   const tailW = Math.min(60 * k, bh * 0.9);
   const drop = bh * 0.34;
   const seed = Math.round(bw * 7 + bh * 13);
+  fitGround('banderole', [xL, y0, xR, y0 + bh], [xL, y0 + amp, xR, y0 + bh - amp]);
   c.save();
   c.globalAlpha = a;
   c.lineJoin = 'round';
@@ -1071,15 +1174,56 @@ function banderole(cin: Cinema, x: number, align: string, cy: number, textW: num
  * edges cut by hand (not quite square), chain lines showing through, a
  * printer's rule above and below the text block, and a soft shadow.
  */
+/** the print slip's two rules: the top one's distance from the slip's top edge, the bottom one's from its bottom edge, and their weight (px at 1080) */
+const PRINT_RULE = { top: 11, bottom: 13, w: 1.6 };
+
+/** the room ink keeps inside a panel's inner edge, as a fraction of the type size (GROUND_ROOM) */
+const INK_ROOM = 0.06;
+/**
+ * THE GROUNDS' VERTICAL ROOM (px at 1080): what each panel adds to its words' em block (`padV`, top and bottom
+ * together) and how far its inner edge sits inside its outer edge (`inset`: a keyline, the printer's rules, the
+ * printout's teeth, the ribbon's wave). The words sit centred on their optical band; a panel grows evenly when
+ * their ink (descenders and the karaoke underline included) would come within INK_ROOM of that inner edge (the
+ * display caps on No. 12's slip, No. 15's descenders on the ribbon). `top: false`: only the bottom counts (the
+ * lantern slide keeps the ball's headroom over the words).
+ */
+const GROUND_PAD = {
+  printout: { padV: 30, inset: 2.2 },
+  banderole: { padV: 30, inset: 7 },
+  printSlip: { padV: 46, inset: PRINT_RULE.bottom },
+  poemSlip: { padV: 40, inset: 7.5 },
+};
+function groundRoom(p: Palette, cin: Cinema): { padV: number; inset: number; top: boolean } | null {
+  const k = Math.min(cin.W, cin.H) / 1080;
+  const g = (padV: number, inset: number, top = true) => ({ padV: padV * k, inset: inset * k, top });
+  if (p === PAL.intertitle) return g(2 * CARD.padY, CARD.inner);
+  if (p === PAL.singalong) return g(SLIDE.padTop + SLIDE.padBottom, SLIDE.keyline, false);
+  if (tubeInk(p)) return g(2 * BACKER.padY, 2);
+  if (p === PAL.enamel) return g(2 * PLATE.padY, PLATE.keyline + PLATE.keyW);
+  if (needleInk(p)) return g(2 * NEEDLE.padY, 2);
+  if (p === PAL.printout) return g(GROUND_PAD.printout.padV, GROUND_PAD.printout.inset);
+  if (p === PAL.washi || p === PAL.washiNight) return g(GROUND_PAD.poemSlip.padV, GROUND_PAD.poemSlip.inset);
+  if (p === PAL.bandRed || p === PAL.bandInk || p === PAL.bandGold || p === PAL.bandBlue) return g(GROUND_PAD.banderole.padV, GROUND_PAD.banderole.inset);
+  if (p === PAL.print) return g(GROUND_PAD.printSlip.padV, GROUND_PAD.printSlip.inset);
+  return null;
+}
+
 function printSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, c: CanvasRenderingContext2D = cin.hud) {
-  const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
+  // (design units, like the words: the canvas's own pixels would grow it at 4K and on a large screen's live lyrics)
+  const k = Math.min(cin.W, cin.H) / 1080;
   const pw = textW + 64 * k;
-  const ph = h + 46 * k;
+  const ph = h + GROUND_PAD.printSlip.padV * k;
   const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
   const x0 = cx - pw / 2;
-  const y0 = cy - ph / 2;
+  // the printer's rules: the top one PRINT_RULE.top below the slip's edge, the bottom one PRINT_RULE.bottom above it;
+  // the text is centred between them (cy)
+  const rt = (PRINT_RULE.top + PRINT_RULE.w) * k;
+  const rb = PRINT_RULE.bottom * k;
+  const y0 = cy - (ph + rt - rb) / 2;
   const seed = Math.round(pw * 5 + ph * 11);
   const j = (i: number) => (hash(seed + i) - 0.5) * 3 * k;
+  const rules: FitBox = [x0 + 18 * k, y0 + rt, x0 + pw - 18 * k, y0 + ph - rb];
+  fitGround('printSlip', [x0, y0, x0 + pw, y0 + ph], rules, rules);
   c.save();
   c.globalAlpha = a;
   c.beginPath();
@@ -1114,8 +1258,8 @@ function printSlip(cin: Cinema, x: number, align: string, cy: number, textW: num
   c.restore();
   // the printer's rules
   c.fillStyle = 'rgba(30,26,22,0.85)';
-  c.fillRect(x0 + 18 * k, y0 + 11 * k, pw - 36 * k, 1.6 * k);
-  c.fillRect(x0 + 18 * k, y0 + ph - 13 * k, pw - 36 * k, 1.6 * k);
+  c.fillRect(x0 + 18 * k, y0 + PRINT_RULE.top * k, pw - 36 * k, PRINT_RULE.w * k);
+  c.fillRect(x0 + 18 * k, y0 + ph - PRINT_RULE.bottom * k, pw - 36 * k, PRINT_RULE.w * k);
   c.restore();
 }
 
@@ -1149,6 +1293,8 @@ function intertitleCard(cin: Cinema, x: number, align: string, cy: number, textW
   const y0 = cy - ph / 2;
   const x1 = x0 + pw;
   const y1 = y0 + ph;
+  const ii = CARD.inner * k;
+  fitGround('intertitle', [x0, y0, x1, y1], [x0 + ii, y0 + ii, x1 - ii, y1 - ii]);
   c.save();
   c.globalAlpha = a;
   c.shadowColor = 'rgba(0,0,0,0.55)';
@@ -1240,10 +1386,14 @@ function lanternSlide(cin: Cinema, x: number, align: string, cy: number, textW: 
   const ph = h + top + SLIDE.padBottom * k;
   const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
   const x0 = cx - pw / 2;
-  const y0 = cy - h / 2 - top;
+  // the words' box (the slide below the ball's headroom) is centred on cy
+  const y0 = cy - (size * SLIDE.headroom + ph) / 2;
   const r = SLIDE.radius * k;
   const tp = SLIDE.tape * k;
   const seed = Math.round(pw * 3 + ph * 17);
+  // (the words are centred below the ball's headroom)
+  const kl = SLIDE.keyline * k;
+  fitGround('lantern', [x0, y0, x0 + pw, y0 + ph], [x0 + kl, y0 + kl, x0 + pw - kl, y0 + ph - kl], [x0, y0 + size * SLIDE.headroom, x0 + pw, y0 + ph]);
   c.save();
   c.globalAlpha = a;
   // the bound plate
@@ -1324,13 +1474,16 @@ function lanternSlide(cin: Cinema, x: number, align: string, cy: number, textW: 
 }
 
 function poemSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, night: boolean, c: CanvasRenderingContext2D = cin.hud) {
-  const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
+  // (design units, like the words: the canvas's own pixels would grow it at 4K and on a large screen's live lyrics)
+  const k = Math.min(cin.W, cin.H) / 1080;
   const pw = textW + 68 * k;
-  const ph = h + 40 * k;
+  const ph = h + GROUND_PAD.poemSlip.padV * k;
   const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
   const x0 = cx - pw / 2;
   const y0 = cy - ph / 2;
   const ink = night ? '#CFC4AE' : '#1A1714';
+  const ki = GROUND_PAD.poemSlip.inset * k;
+  fitGround('poemSlip', [x0, y0, x0 + pw, y0 + ph], [x0 + ki, y0 + ki, x0 + pw - ki, y0 + ph - ki]);
   c.save();
   c.globalAlpha = a;
   c.fillStyle = night ? '#2A2622' : '#F3E6BF';
@@ -1375,6 +1528,7 @@ function scrim(cin: Cinema, x: number, align: string, cy: number, w: number, h: 
   const cx = align === 'center' ? x : align === 'left' ? x + w / 2 : x - w / 2;
   const rx = w * 0.62 + 120;
   const ry = h * 0.9 + 70;
+  fitGround('scrim', [cx - rx, cy - ry, cx + rx, cy + ry], [cx - rx, cy - ry, cx + rx, cy + ry], [cx - rx, cy - ry, cx + rx, cy + ry], true);
   c.save();
   c.globalAlpha = a;
   c.translate(cx, cy);
@@ -1406,6 +1560,9 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   setFont(g, font, size);
   c.textBaseline = 'alphabetic';
   g.textBaseline = 'alphabetic';
+  // (the rows are laid out for left-aligned words: a section's hud must not leak its own alignment into them)
+  c.textAlign = 'left';
+  g.textAlign = 'left';
   // (fired letters move with their panel: they rise in only on a panel something else holds up, and never
   // rise out past its top: an outgoing line fades where the stack holds it, inside the panel's room)
   const rise = fire ? (1 - inP) * size * 0.45 * fire.in : (1 - inP) * size * 0.45 - outP * size * 0.5;
@@ -1439,9 +1596,18 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   // the sing-along's bouncing ball, drawn under the words so a hop never covers a letter
   if (pal === PAL.singalong && !quiet) bouncingBall(c, t, lay, ax, ay + rise, align, 1 - outP);
   let cursor: { x: number; y: number; w: number; a: number } | null = null;
+  // QA (lyricfit.ts): each row as drawn, at rest (no pop), with its optical band and the underline under it
+  const qa: FitRow[] | null = fitting() ? [] : null;
   rows.forEach((row) => {
     const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;
     const ry = ay + row.y + rise;
+    if (qa) {
+      let ink: FitBox | null = null;
+      for (const rw of row.words) ink = unionBox(ink, inkOf(c, rw.text, rx + rw.x, ry));
+      const text = row.words.map((rw) => rw.text).join(' ');
+      const b = bandOf(c, text);
+      qa.push({ text, y: ry, ink: ink!, band: [ry - b[0], ry + b[1]], settled: inP >= 0.999 && outP <= 0, rise: -rise, textAlign: c.textAlign });
+    }
     row.words.forEach((rw, k) => {
       const w = words[rw.i];
       const x = rx + rw.x;
@@ -1636,6 +1802,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     c.fillStyle = pal.accent;
     c.fillRect(bx, by, bw, Math.max(2, cardInk(pal) ? size * 0.03 : size * 0.05));
     c.restore();
+    const qr = qa?.find((q) => Math.abs(q.y - cr.y) < 0.5);
+    if (qr) qr.under = [bx, by, bx + bw, by + Math.max(2, cardInk(pal) ? size * 0.03 : size * 0.05)];
     if (!cardInk(pal)) {
       g.save();
       g.globalAlpha = cr.a * 0.55 * gk;
@@ -1644,6 +1812,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       g.restore();
     }
   }
+  qa?.forEach(fitRow);
 }
 
 /**
@@ -1915,6 +2084,7 @@ function neonBacker(cin: Cinema, x: number, align: string, cy: number, textW: nu
   const x0 = cx - pw / 2;
   const y0 = cy - ph / 2;
   const seed = Math.round(pw * 5 + ph * 11);
+  fitGround('neon', [x0, y0, x0 + pw, y0 + ph], [x0 + 2 * k, y0 + 2 * k, x0 + pw - 2 * k, y0 + ph - 2 * k]);
   c.save();
   c.globalAlpha = a;
   c.shadowColor = 'rgba(0,0,0,0.6)';
@@ -2051,6 +2221,8 @@ function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: n
   const y0 = cy - ph / 2;
   const r = PLATE.radius * k;
   const seed = Math.round(pw * 3 + ph * 19);
+  const kin = (PLATE.keyline + PLATE.keyW) * k;
+  fitGround('enamel', [x0, y0, x0 + pw, y0 + ph], [x0 + kin, y0 + kin, x0 + pw - kin, y0 + ph - kin]);
   c.save();
   c.globalAlpha = a;
   c.shadowColor = 'rgba(0,0,0,0.55)';
@@ -2187,12 +2359,18 @@ function stockCanvas() {
 function cardWord(c: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, size: number, pal: Palette, age: number, seed: number, a: number, t: number) {
   const capH = c.measureText('H').actualBoundingBoxAscent;
   const px = size * FLIP.padX;
-  const top = y - capH - size * FLIP.padTop;
-  const bot = y + size * FLIP.padBot;
+  // the card: the word's advance and its optical band (the cap height; a CJK word's taller face) with their pads,
+  // centred on the band and the word's ink (kit/lyricfit.ts)
+  const [ba, bd] = bandOf(c, text);
+  const ink = inkOf(c, text, x, y);
   const cw = w + px * 2;
-  const ch = bot - top;
-  const cx = x + w / 2;
-  const cy = (top + bot) / 2;
+  const ch = Math.max(capH, ba + bd) + size * (FLIP.padTop + FLIP.padBot);
+  const cx = (ink[0] + ink[2]) / 2;
+  const cy = y + (bd - ba) / 2;
+  if (fitting()) {
+    const card: FitBox = [cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2];
+    fitCard({ kind: 'card', outer: card, inner: card, box: card }, { text, y, ink, band: [y - ba, y + bd], settled: age > FLIP.land + 0.3, rise: 0, textAlign: c.textAlign });
+  }
   // the flip: back-out (θ = π) to face-out (θ = 0), eased through edge-on, then a rock past flat
   const p = seg(age, -FLIP.early, FLIP.land);
   const after = age - FLIP.land;
@@ -2240,7 +2418,7 @@ function cardWord(c: CanvasRenderingContext2D, text: string, x: number, y: numbe
   // the printed word (the ghost on the back reads ahead; the face is solid ink)
   c.textBaseline = 'alphabetic';
   c.fillStyle = face ? pal.hot : unsung(pal).ink;
-  c.fillText(text, -w / 2, y - cy);
+  c.fillText(text, x - cx, y - cy);
   // turned away from the lights mid-flip
   const away = 1 - Math.abs(k);
   if (away > 0.01) {
@@ -2638,6 +2816,7 @@ function linenTape(cin: Cinema, x: number, align: string, cy: number, textW: num
   const y0 = cy - ph / 2;
   const fr = NEEDLE.fray * k;
   const seed = Math.round(pw * 3 + ph * 19);
+  fitGround('linen', [x0, y0, x0 + pw, y0 + ph], [x0, y0 + 2 * k, x0 + pw, y0 + ph - 2 * k]);
   // the tape's outline: straight selvedges top and bottom, frayed cut ends
   const path = new Path2D();
   path.moveTo(x0, y0);
