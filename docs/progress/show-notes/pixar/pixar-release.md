@@ -9,7 +9,19 @@ release recipe". The user's bar: [../../pixar.md](../../pixar.md) › "THE USER'
 rubric scores; faces never scary; no camera jitter). 1080p only (1920x1080 and 1080x1920); no 4K until the user's final
 pass.
 
-## RESUME HERE (2026-10-30 ~10:30 UTC: release 2 rendering; its gates passed)
+## RESUME HERE (2026-10-30 ~13:15 UTC: release 2 is LIVE; nothing of this release is pending)
+
+- **Release 2 is live:** scene-films.ts de3dbf51 (all 36 at release 1's rev + 1: book-00 r7, book-01 r8, book-02 r6, ...
+  `<B>/revs2.txt`), rendered from P3 7defc9c1 (the re-pin at F3 c2ad3f7c: anim-r1 on top of release 1); films deployed,
+  the site deployed from de3dbf51. Checked: release.sh's fixed bundle check 36 ok; the live bundle holds all 36 revs;
+  all 72 masters answer 200. All 72 masters stale-scanned: only the films' own holds (06 217, 00 6/44; stale-verify
+  0.00-0.02). released.json: commit c2ad3f7c, live 7defc9c1 for every film.
+- **The live revs and the ones before** (keep both): release 2 (de3dbf51) and release 1 (c461302b: book-00 r6, book-01
+  r7, ...). The revs before release 1 are superseded twice and can be archived when the films site needs room (it holds
+  17,930 files; book-01/r5 must stay for tools/mvqa's deploy check).
+- **Open (for the lips builder):** Felix's "Fine." (01 82.0-82.2) releases the f bite about 3 frames into the hiss.
+
+## 2026-10-30 ~10:30 UTC: release 2 rendering; its gates passed (history)
 
 - **Release 2:** F3 = c2ad3f7c (anim-r1 merged at fe6b6b7b), re-pin P3 = 7defc9c1 (36 read-backs at c2ad3f7c, all checks
   clean; the pin tables unchanged: 599 the same). Renders since 08:45 UTC from out/wtshow (P3's build, :5182), queues
