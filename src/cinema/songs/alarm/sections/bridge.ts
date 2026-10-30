@@ -48,6 +48,9 @@ const ENV_IN = 0.75;
 const ENV_ON = 0.12;
 /** the Sinclair credit shows from "salary" + this, until "And" */
 const SINCLAIR_AFTER = 0.35;
+/** the Sinclair credit's box in 16:9 (chalk units, as c.text takes it): over the left half, clear of the cartoon's
+ *  hanging lamp (centred, it ran across the lamp and its cord, 154-156); 9:16 keeps its centred box */
+const SINCLAIR_BOX_L = { x: -1.7, y: 0.78, w: 1.8, h: 0.14 };
 /** the dream balloon fills the frame over this long from "dream" */
 const BALLOON_FILL = 0.9;
 /** the bottle draws on over this long from "cure"; flowers bloom from "sick" over BLOOM s */
@@ -237,7 +240,7 @@ function drawCartoon(t: number, portrait: boolean) {
   }
   // the Sinclair credit
   const sin = seg(t, T.salary + SINCLAIR_AFTER, T.salary + SINCLAIR_AFTER + 0.3) * (1 - seg(t, T.and6 - 0.3, T.and6));
-  if (sin > 0) c.text(SHARED.facts.sinclair, { x: portrait ? -0.95 : -1.1, y: portrait ? 0.95 : 0.78, w: portrait ? 1.9 : 2.2, h: portrait ? 0.16 : 0.14 }, { id: `${id}/sinclair`, family: 'Fraunces', weight: 500, italic: true, alpha: sin });
+  if (sin > 0) c.text(SHARED.facts.sinclair, portrait ? { x: -0.95, y: 0.95, w: 1.9, h: 0.16 } : SINCLAIR_BOX_L, { id: `${id}/sinclair`, family: 'Fraunces', weight: 500, italic: true, alpha: sin });
 }
 
 const section: CinemaSection = {

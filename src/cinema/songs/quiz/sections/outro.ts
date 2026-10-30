@@ -273,7 +273,9 @@ const section: CinemaSection = {
       row: { lit, glow: 1, header: smooth(seg(t, T.already, T.know + 0.3)) * 0.9 + 0.1, chase: 0, lamps: 1 },
       hostess: { pos: MARK, yaw: -0.12, arms, card: 0, look: camGuess, lookAmt: 0.5, smile: 0.25 },
       skeptic: null,
-      podium: { score: t >= T.contestant ? null : 0, renameAt: { text: OUTRO.contestant, t: T.humanity }, lights: 0.4 },
+      // D2's close on the nameplate hides the (unlit) answer lamp: near the lens, out of focus and in the podium spot it
+      // bloomed into a white slab at the top of the frame (183.0-184.1, both aspects)
+      podium: { score: t >= T.contestant ? null : 0, renameAt: { text: OUTRO.contestant, t: T.humanity }, lights: 0.4, answerLamp: shot !== 'd2' },
     });
     card.update(S.hostess.grip('L'), cardOn, camGuess, 1, 0.08);
     const s = shoot(ctx, t, sub.frameT);

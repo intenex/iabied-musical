@@ -81,10 +81,13 @@ export function chorusRegions(tag: string, portrait = false): ChorusRegions {
     const v = moneyShot(VIEWS_LIKE, { u: FAR_C, portrait: true, aspect: 9 / 16, push: 1 });
     const view = { pos: v.pos, target: v.target, fov: v.fov, aspect: 9 / 16 };
     const nv = framed(NORTH_EYE, NORTH_SPAN_P, 9 / 16, { push: 1 });
+    const far: Region = { u0: FAR_STAND[0], u1: FAR_STAND[1], view, name: `${t}-far` };
     return {
-      far: { u0: FAR_STAND[0], u1: FAR_STAND[1], view, name: `${t}-far` },
+      far,
       map: { u0: FAR_STAND[0], u1: FAR_STAND[1], view, gaps: false, name: `${t}-map` },
-      others: { u0: FAR_SPAN_P[1], u1: FAR_SPAN_P[0], name: `${t}-others` },
+      // the rest of the bowl, cut round FAR_SPAN_P; the money shot's view sees past that slice, so its seats are left
+      // out (notIn), or the red echo after a chant overwrote the chant's outer letters (SHU / I / DOWN!, 64.8-67.0)
+      others: { u0: FAR_SPAN_P[1], u1: FAR_SPAN_P[0], notIn: far, name: `${t}-others` },
       all: { name: `${tag}-all` },
       bowl: { gaps: false, name: `${tag}-bowl` },
       north: { u0: NORTH_U[0], u1: NORTH_U[1], view: { pos: nv.pos, target: nv.target, fov: nv.fov, aspect: 9 / 16 }, name: `${t}-north` },

@@ -75,7 +75,7 @@ const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.4, back: 0.45, clo
 /** where the crate enters the belt from (x), and how long before "file" its tag starts to flip */
 const CRATE_FROM = -6.5;
 const TAG_FLIP_LEAD = 0.08;
-/** the back-door shot's two framings: on the crate at the door (x, y = frame centre; d = distance; push = how far it creeps in) and in the processing room */
+/** the back-door shot's two framings: on the crate at the door (x, y = frame centre; d = distance; push = how far it creeps in) and in the processing room (16:9's door frame sits 0.1 higher than r3, with the sign lower, so UPLOADS clears the receipt block over the top right, 90.8-92.2) */
 /** the facade's push ends here: the lit window and the name in one frame (16:9 / 9:16) */
 const FACADE_MID = { pos: [1.5, 4.5, 11.2], tgt: [1.5, 5.4, 0] };
 const FACADE_MID_P = { pos: [0.9, 4.8, 15.5], tgt: [0.8, 5.8, 0] };
@@ -107,9 +107,11 @@ const MAP_PUSH_STOP = 0.65;
 /** (r3, mv-cam-d) the racks shot (0.5 s, "machines"): how much of its dolly toward the row it makes, at rest on the
  *  cut to the board. It ran 0.2 s past the cut, so it was cut at 18 / 29 px a frame (16:9 / 9:16) */
 const RACKS_TRAVEL = 0.4;
+/** 9:16: the attackers' counter's baseline this far up from the frame's foot (design px), above the read-along */
+const ATTACKERS_UP_P = 620;
 const BACK_CAM = {
-  landscape: { door: { x: -1.42, y: 1.62, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
-  portrait: { door: { x: -1.42, y: 1.8, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
+  landscape: { door: { x: -1.42, y: 1.72, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
+  portrait: { door: { x: -1.42, y: 1.92, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
 };
 /** the message counter empties this long after "wiped" (once the board is visibly off the wall) */
 const RIP_COUNT_LAG = 0.28;
@@ -1187,7 +1189,9 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     if (ca > 0.01) {
       const n = Math.round(ATTACKERS * easeOutExpo(seg(t, go, go + 1.2)));
       const x = P ? M : M;
-      const y = cin.H - (P ? 380 : 230);
+      // 9:16 sits above the read-along's band (at H - 380 it faded in under the last of "…sitting on Hugging Face",
+      // the two overlapping, 87.9-88.4)
+      const y = cin.H - (P ? ATTACKERS_UP_P : 230);
       c.save();
       c.globalAlpha = ca;
       mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);
@@ -1208,8 +1212,10 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     }
   }
   if (shot === 'back') {
-    const file = T.w('uploaded', 'file');
-    receipt(c, cin, V2.back.receipt, smooth(seg(t, file, file + 0.3)), k);
+    // in on "slipped", with the cut to the processing room: on "file" its two rows stacked down over the door shot's
+    // UPLOADS sign (16:9 top right, 91.7-92.2)
+    const slipped = T.w('uploaded', 'slipped');
+    receipt(c, cin, V2.back.receipt, smooth(seg(t, slipped, slipped + 0.3)), k);
   }
   if (shot === 'clock') {
     const keysT = T.w('thirteen', 'keys');

@@ -252,7 +252,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 |---|---|---|---|
 | bridgeOn 146.68 | TITLE: A TEENY-TONE CARTOON | `D_BRIDGE.title` | |
 | "It's" 148.50 | the engineer and his board drawn on, then working | none | `DRAW_ON` |
-| "salary" 153.06 | the PAY envelope over his eyes; the Sinclair credit | `D_BRIDGE.pay`, `SHARED.facts.sinclair` | `ENV_IN`, `ENV_ON`, `SINCLAIR_AFTER` |
+| "salary" 153.06 | the PAY envelope over his eyes; the Sinclair credit | `D_BRIDGE.pay`, `SHARED.facts.sinclair` | `ENV_IN`, `ENV_ON`, `SINCLAIR_AFTER`, `SINCLAIR_BOX_L` (16:9: the credit over the left half, clear of the hanging lamp) |
 | "And" 156.40 / "AI" 158.08 / "dream" 159.22 | the envelope becomes the balloon; his design glows; he looks up; the balloon fills the screen while he shrinks into the corner (r3: in 9:16 he sits whole inside the frame, above the read-along panel, `CORNER.port`; r2 cut his stool at the left edge) | none | `BALLOON_FILL`, `CORNER` |
 | "cure" 160.44 / "sick" 160.96 | the bottle drawn on; flowers bloom | none | `BOTTLE_DRAW`, `BLOOM` |
 | "reach" 161.44 / "stars" 161.82 | bottle → rocket, climbing; stars pop on | none | `TO_ROCKET` |
@@ -297,7 +297,7 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 | `sections/outro.ts` | the outro: grade, shutter (the drop, the glide's moves, the pastes), lyric placement |
 | `sections/e-stage.ts` | THE LIVE STAGE: placements (`CROONER`, `ROW` = the five era gauges low at the footlights, `PARLOUR` = his barometer on a tall stand at his left hand, `EASEL_AT`, `QUARTET` = offset from A's `house.at.boxR`, `SPOT_R`, `CURTAIN_Z`, `HEM_GAP`), light (`SPOT_GAIN`, `CART_SPOT_POWER`, `FIRE_ROOM`, `FIRE_LIGHT`, `SPOT_LEVEL`, `FOOT`, `HAZE`, `CART_SPOT`), the fire (`FLARE_T` = the whoomph on his first "I", `FIRE.*` level keys for the tabs, proscenium edges, valance, stage floor, booth and hem, `SHEET` = al-fire sheet band / intensity / scorch, `FLAME_SCALE`), embers (`EMBERS`), the row's settle (`ROW_SETTLE`), the crooner's performance (`ARMS`, `KNOB` = reach, release, lean, the grip's approach and `proud`, `backOff`; `BOW`, `EXIT`), the cartouche's state (`cartState`: puffs, the hole opening and mending, the wink), the end card's paste (`END_PASTE`); the knob's contact QA (two boxes: dial and pendant) |
 | `sections/e-cam.ts` | the shot list (`shotsFor`), leads (`CUT`), the glide (`GLIDE`: order, arrivals, move, fill, `doilyLift` / `steamerLift` to see those two over the gauges and the easel), `HAZE_CLOSE` |
-| `sections/e-easel.ts` | THE ANNUNCIATOR EASEL: four showcards (act, A TEENY CHANCE, the numbers with bulbs, the tiny card), the flip (`EASEL.FLIP`, `BACK`, `LEAN`), the bulbs |
+| `sections/e-easel.ts` | THE ANNUNCIATOR EASEL: four showcards (act, A TEENY CHANCE, the numbers with bulbs, the tiny card), the flip (`EASEL.FLIP` 0.3 s on a smootherstep, so the old card's back crosses the top of a close frame in two frames; at 0.46 it hung over the top edge ~5 frames, 181.97-182.13), `BACK`, `LEAN`), the bulbs |
 | `sections/e-curtain.ts` | THE FIRE CURTAIN in 3D: base + panels + cartouche planes, the drop (`FC.FLY`, swing, ripple), the bills' placement (`BAN_AT`, `SNIPE_AT`: low across the icebox so its face still winks) |
 | `sections/e-curtain-art.ts` | its painting: layout (`CURTAIN`: size, panel rects in metres, px per metre), the base (gilt frames, valance swags and tassels, header scroll, hem notice, craquelure, varnish), the five ads, `Cartouche` (FREON! arc, the icebox, the globe, THE OZONE LAYER and its hole, the wink) |
 | `sections/e-bill.ts` | `PasteBill` (unrolls from the top, wet paste drying), the prints: `BAN` notice, `SNIPE` (IT WORKED.), `END` playbill (size and placement `cx`, `cy`) |
@@ -324,7 +324,7 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 | 207.62 "Oh, and Midgley?" | O0 drop | from the widest frame the fire curtain drops over the burning stage; push in (r3: from the outro's start to "Freon" − 0.25, about 2 s; r2 pushed 13 m in 0.9 s) | `FC`, `HEM_GAP`, `FIRE.hem` |
 | 209.80 "Freon," | O1 freon | the cartouche's spot opens; puffs of cold gas; on "hole" the ozone layer tears open and the camera goes in | `CART_SPOT`, `cartState` · `SHARED.freon`, `E_CURTAIN.layer` |
 | 214.84 "banning" | O2 ban | (the same camera eases on from O1's framing, no cut) the notice unrolls over the icebox; the hole starts to mend; the IT WORKED. snipe on "one" | `curtain.ban/snipe.paste` · `E_CURTAIN.banHead/banSub`, `SHARED.freon.ban/worked` |
-| 217.12 "Imagine that!" | O3 exit | the icebox winks; he tips his boater and walks off | `EXIT`, `cartState.wink` |
+| 217.12 "Imagine that!" | O3 exit | the icebox winks; he tips his boater and walks off (9:16 wide enough for FREON! and the pasted notice: `O3_WIDTH_P` in e-cam.ts) | `EXIT`, `cartState.wink`, `O3_WIDTH_P` |
 | ≈219.5 … 226.8 | O4 glide | a cut to ETHYL on the button's first downbeat, then a glide: the unsinkable steamer, the two-week pause, TEENY-TONE NEWS, the teakettle, each arriving on a downbeat | `GLIDE` (`cutLead`) · `E_CURTAIN.ads` |
 | ≈228.4 → 234.37 | O5 end card | the playbill unrolls over the centre on the button's last phrase; held still to the last frame | `END_PASTE`, `END` · `SHARED.endCard`, `E_END` |
 

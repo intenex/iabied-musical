@@ -53,7 +53,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | 223.6 → "Hour" | O0 a clean cut to the tripod from its front right, the green window far behind | `sections/outro.ts` | — | `FROM_FINAL`, `CAM.O0` |
 | "Hour" → "Results" | O1 shutter shuts, 16:00:00 (the lens alone: the timer under it stays out of frame in both aspects; 9:16 is framed tighter and higher for that, round 3) | outro.ts | — | `SHUT_DUR`, `TRAIL_HOLD`, `CAM.O1` |
 | "Results" → "Several" | O2 engineers back (ghosts + walk streaks) | outro.ts | `OUTRO.staff` | `RETURN_LEAD`, `RETURN_DUR`, `GHOST_OPACITY`, `WALK_GAIN`, `CAM.O2` |
-| "Several" → "Model" | O3 contact sheet | `outro-sheet.ts` | `OUTRO.sheetMark` | `SHEET_AT`, `CAM.O3` |
+| "Several" → "Model" | O3 contact sheet | `outro-sheet.ts` | `OUTRO.sheetMark` | `SHEET_AT`, `CAM.O3` (9:16's push ends high enough that ✓ MODEST — SHIP IT stays whole) |
 | "Model" → "cannot" | O4 the loupe slides onto the violet frame in a still frame (aimed at its resting place) | outro-sheet.ts | — | `CAM.O4` |
 | "cannot" → "Normal" | O4b INTERPRETED 0.3% (the lens a little above the readout, so the room light's reflection misses the label; 9:16 log line at the top, off PREPARE FOR RELEASE) | outro.ts | — | `CAM.O4b`, `LYRIC_PLACE.O4b` |
 | "Normal" → "Prepare" | O5 framed on the NORMAL FOR NEW MODELS line; the paper feeds it into view and a red grease-pencil tick lands beside it (`greaseTick`) | outro.ts | — | `CAM.O5`, `O5_COL`, `O5_FEED`, `TICK_AFTER` |

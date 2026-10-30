@@ -376,7 +376,7 @@ export const V2 = {
    */
   quote: ['“Man', 'won’t', 'fly', 'for a', 'thousand', 'years”'],
   /** the forecast gauge (shots quote and flyer); n is the years shown, comma-grouped. src: brief (1901 "a thousand years") */
-  gauge: { label: 'FORECAST · W. WRIGHT, 1901', years: (n: string) => `${n} YEARS` },
+  gauge: { label: 'FORECAST · W. WRIGHT, 1901', years: (n: string) => `${n} ${n === '1' ? 'YEAR' : 'YEARS'}` },
 
   // ---------------------------------------------------------- shot flyer (86.5–88.5 s): 17 Dec 1903
   /** the date stamp, typed on at the cut. src: brief (17 Dec 1903); 10:35 am and the 27 mph wind are the historical record (not in the brief) */

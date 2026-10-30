@@ -126,7 +126,10 @@ const TITLE_Z = -0.75;
 /** E (9:16): the title stands further back, its two words stacked */
 const TITLE_Z_P = -1.25;
 const TITLE_RISE = 0.9;
-/** E (9:16): the rise starts this long after "correct" begins */
+/** E: the rise starts this long after "correct" begins, once the crane has the letters in frame: 16:9 (L) about when
+ *  CORRECT clears the left edge (on the word it rose in the close shot, so the title swept in past the edge as
+ *  "CT NEST", 28.4-29.9); 9:16 (P) a beat later, as the crane reveals the stacked words */
+const TITLE_LAG_L = 0.95;
 const TITLE_LAG_P = 0.3;
 /** E: how hard the seven-stone nest blooms on "correct" (flash, 0..1.6) */
 const HEARTH = 0.75;
@@ -588,8 +591,8 @@ const section: CinemaSection = {
       W.title.group.position.copy(base).add(V3(0, -0.01, 0));
       // a cool moonlight key on the faces, the row's ember glow warming their lower edges
       W.title.update(t, {
-        // 9:16: the letters start rising a beat later, as the crane reveals them (still on the word)
-        rise: seg(t, T.correct + (P ? TITLE_LAG_P : 0), T.correct + (P ? TITLE_LAG_P : 0) + TITLE_RISE),
+        // the letters start rising as the crane reveals them (TITLE_LAG_L / _P)
+        rise: seg(t, T.correct + (P ? TITLE_LAG_P : TITLE_LAG_L), T.correct + (P ? TITLE_LAG_P : TITLE_LAG_L) + TITLE_RISE),
         key: TITLE_KEY,
         glow: TITLE_EMBER * smooth(seg(t, T.correct, T.correct + 0.6)),
         centre: base.clone().add(V3(0, -0.12, P ? 0.9 : 0.75)),

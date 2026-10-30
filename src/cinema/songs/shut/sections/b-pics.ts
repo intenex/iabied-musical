@@ -126,14 +126,64 @@ const fieldInk = (n: number) => FIELD_INK[NATIONS[n].fieldKey] ?? INK.white;
 const markInk = (n: number) => FIELD_INK[NATIONS[n].markKey] ?? INK.white;
 
 // ---------------------------------------------------------------- the chant
+/** on a measured layout, each chant word keeps its size and band but slides (up to CHANT_SLIDE cells either way) and
+ *  narrows (to CHANT_NARROW of its box) to the placing where its strokes lose the least to the aisles: an aisle took
+ *  the left arm of SHUT's T in 16:9 ("SHUI", 52.9-53.6 and 64.8-67.0) and split IT's T in 9:16's middle tunnel aisle.
+ *  A stroke that crosses an aisle (ink on both sides of it in one row) costs CHANT_SPLIT cells, so the aisles fall in
+ *  the gaps between letters. false = each word drawn where its box puts it (before 2026-10-30) */
+const CHANT_DODGE = true;
+const CHANT_SLIDE = 10;
+const CHANT_NARROW = [1, 0.94, 0.88, 0.82, 0.76, 0.7];
+const CHANT_SPLIT = 3;
+
 export function chantPic(p: Picture) {
   p.fill(INK.red);
   const words = B_CHORUS.chant;
+  const L = layOf(p);
   ([2, 1, 0] as const).forEach((band, k) => {
+    if (!words[k]) return;
+    const box = bandBox(p, band, L.narrow ? 1 : 4, 1);
     // 800, and a cell needs half its area inked: at 25 rows a 900's S closes its counters into an 8
-    if (words[k]) p.text(words[k], bandBox(p, band, layOf(p).narrow ? 1 : 4, 1), INK.white, { id: `b/chant/${k}`, weight: 800, threshold: 0.5 });
+    const o = { weight: 800, threshold: 0.5 };
+    const secs = CHANT_DODGE ? L.secs?.[band] : undefined;
+    p.text(words[k], secs?.length ? dodgeAisles(p, words[k], box, secs, INK.white, `b/chant/${k}`, o) : box, INK.white, { id: `b/chant/${k}`, ...o });
   });
   return p;
+}
+
+/** the box (a slide and a narrowing of `box`) where `word` loses the least to the aisles: inked cells in the columns
+ *  outside every one of the band's sections (`secs`, inner edges), plus CHANT_SPLIT for each row where a stroke runs
+ *  across an aisle; ties go to the least moved */
+function dodgeAisles(p: Picture, word: string, box: { x: number; y: number; w: number; h: number }, secs: [number, number][], ink: Ink, id: string, o: { weight: number; threshold: number }) {
+  const seat = new Uint8Array(p.w);
+  for (const [a, b] of secs) for (let x = Math.max(0, Math.ceil(a)); x <= Math.min(p.w - 1, Math.floor(b)); x++) seat[x] = 1;
+  // the aisles between sections: the last seat column before each and the first after it
+  const gaps: [number, number][] = [];
+  for (let i = 0; i + 1 < secs.length; i++) gaps.push([Math.floor(secs[i][1]), Math.ceil(secs[i + 1][0])]);
+  const y0 = Math.max(0, Math.floor(box.y)),
+    y1 = Math.min(p.h, Math.ceil(box.y + box.h));
+  let best = { cost: Infinity, box };
+  for (const k of CHANT_NARROW)
+    for (let dx = -CHANT_SLIDE; dx <= CHANT_SLIDE; dx++) {
+      const w = box.w * k;
+      const b = { x: box.x + (box.w - w) / 2 + dx, y: box.y, w, h: box.h };
+      const q = new Picture(p.w, p.h, p.aspect);
+      q.text(word, b, ink, { id: `${id}-try`, ...o });
+      let lost = 0,
+        all = 0;
+      for (let y = y0; y < y1; y++) {
+        const row = y * q.w;
+        for (let x = 0; x < q.w; x++)
+          if (q.px[row + x] === ink) {
+            all++;
+            if (!seat[x]) lost++;
+          }
+        for (const [l, r] of gaps) if (l >= 0 && r < q.w && q.px[row + l] === ink && q.px[row + r] === ink) lost += CHANT_SPLIT;
+      }
+      const cost = lost / Math.max(1, all) + 0.002 * Math.abs(dx) + 0.05 * (1 - k);
+      if (cost < best.cost) best = { cost, box: b };
+    }
+  return best.box;
 }
 
 // ---------------------------------------------------------------- the treaty

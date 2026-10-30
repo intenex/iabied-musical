@@ -67,6 +67,7 @@ import { CORE_AT, CORE_MARGIN, CORE_SHAPE, CORNER_I, HAMMER, HAMMER_MARGIN, PROP
  *     armTo?: [x, y], backArmTo?: [x, y],      // put a hand on a drawing point (cm, the standing figure's frame: feet
  *     armToWorld?, backArmToWorld?: Vector3Like  //   at 0,0, facing +x) or a world point: two-bone IK, overrides arm /
  *     bend?: 1 | -1,                           //   backArm; bend picks the elbow side
+ *     armMix?: number,                         // 0..1 how far the near arm goes from `arm` to its armToWorld reach
  *     shieldPlant?: number,                    // 0..1 (skeptic, warriors) the shield leaves the arm and stands
  *     shieldAt?: Vector3Like,                  //   planted in the sand here (world, m)
  *     unInk?: number,                          // 0..1 THE STICK: 0–.55 the contours un-draw stroke by stroke
@@ -1916,6 +1917,9 @@ export interface FigurePose {
   backArmTo?: P2;
   armToWorld?: THREE.Vector3Like;
   backArmToWorld?: THREE.Vector3Like;
+  /** how far the near arm goes from its `arm` angles to the armToWorld reach (0..1, default 1): a hand easing onto a
+   *  point and off it again, instead of switching in one frame */
+  armMix?: number;
   bend?: 1 | -1;
   /** extra breathing amount (1) */
   breathe?: number;
@@ -2152,14 +2156,19 @@ export class CodexFigure {
       const L = PROP_TIP[p.hold ?? 'none'] ?? 0;
       const tip = worldToDrawing(p.propTipToWorld);
       arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso([tip[0] + Math.sin(th) * L, tip[1] - Math.cos(th) * L]), bend);
-    } else if (p.armToWorld) arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.armToWorld)), bend);
+    } else if (p.armToWorld) {
+      const reach = ik2(J.shF, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.armToWorld)), bend);
+      const m = Math.min(1, Math.max(0, p.armMix ?? 1));
+      arm = m >= 1 ? reach : [arm[0] + (reach[0] - arm[0]) * m, arm[1] + (reach[1] - arm[1]) * m];
+    }
     else if (p.armTo) arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(p.armTo), bend);
     if (p.backArmToWorld) back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.backArmToWorld)), bend);
     else if (p.backArmTo) back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(p.backArmTo), bend);
-    const ik = seated || !!(p.armTo || p.armToWorld || p.propTipToWorld);
+    // how much the near arm is held to a point (a partial armMix lets the sway and the beat fade with it)
+    const ikK = seated || p.armTo || p.propTipToWorld ? 1 : p.armToWorld ? Math.min(1, Math.max(0, p.armMix ?? 1)) : 0;
     // a speaker's near hand beats on the stressed words (not when it holds a point in the world)
-    const beat = !ik && v ? v.gesture(t) * talkK : 0;
-    Pt.armFU.rotation.z = arm[0] + (ik ? 0 : sway * 0.4) + beat * TALK.beatArm[0];
+    const beat = ikK < 1 && v ? v.gesture(t) * talkK * (1 - ikK) : 0;
+    Pt.armFU.rotation.z = arm[0] + sway * 0.4 * (1 - ikK) + beat * TALK.beatArm[0];
     Pt.armFF.rotation.z = arm[1] + beat * TALK.beatArm[1];
     Pt.armBU.rotation.z = back[0] - (seated || p.backArmTo || p.backArmToWorld ? 0 : sway * 0.3);
     Pt.armBF.rotation.z = back[1];

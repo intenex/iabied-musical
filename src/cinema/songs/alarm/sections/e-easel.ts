@@ -35,8 +35,9 @@ export const EASEL = {
   LEAN: 0.12,
   /** a flipped card hangs behind at this angle from vertical (rad; it rests against the back leg) */
   BACK: 0.36,
-  /** a flip's duration (s) */
-  FLIP: 0.46,
+  /** a flip's duration (s): quick, so the card's back crosses the top of a close frame in two or three frames (at
+   *  0.46 with a smoothstep it hung over the frame's top edge for ~5 frames, F4 181.97-182.13) */
+  FLIP: 0.3,
   /** px per metre of the card faces */
   PPM: 1400,
 };
@@ -253,8 +254,9 @@ export class Easel {
     const t0 = this.flips[k];
     if (!(t > t0)) return 0;
     const u = Math.min(1, (t - t0) / EASEL.FLIP);
-    // a quick lift, then it falls over the top under its own weight, with a little bounce on the back
-    const e = u < 1 ? u * u * (3 - 2 * u) : 1;
+    // a quick lift, then it falls over the top under its own weight, with a little bounce on the back; a smootherstep
+    // spends less of the flip mid-turn, where the card's back crosses the top of a close frame
+    const e = u < 1 ? u * u * u * (u * (u * 6 - 15) + 10) : 1;
     const end = -Math.PI * 2 + EASEL.BACK + EASEL.LEAN;
     let a = end * e;
     if (t - t0 > EASEL.FLIP) {

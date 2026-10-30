@@ -547,7 +547,7 @@ function poseSwarm(t: number) {
   swarm.mesh.visible = t >= T.copy - 0.05 && t < T.coils + FLY_STAGGER + FLY_DUR + 0.3;
 }
 
-function posePlate(t: number) {
+function posePlate(t: number, ft = t) {
   const L = plate.L;
   const lab = (k: string, v: number) => plate.label(k).print(v);
   // the furniture is printed
@@ -575,8 +575,9 @@ function posePlate(t: number) {
   // the magnified-from leader: a dotted ring on the cell, lines to the ribosome
   (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value = sm(t, T.cells1 - 0.15, T.cells1 + 0.3) * (1 - sm(t, T.cells1End + 0.4, T.cells1End + 0.9));
   leader.visible = !plate.portrait && (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value > 0.001;
-  // Fig. 4 the week
-  week.print(sm(t, arrive('week') - 0.45, arrive('week')));
+  // Fig. 4 the week: printed by the cut to it and hidden before it (on the frame's time, as the cut is): its print-in
+  // used to show in the shot before, half cut at the frame's bottom under the read-along (16:9 126.7-127.1)
+  week.print(ft >= arrive('week') ? sm(t, arrive('week') - 0.45, arrive('week')) : 0);
   week.pose(t, leafTimes());
   lab('week', sm(t, arrive('week'), arrive('week') + 0.35));
   // Fig. 5 the tools, generation by generation
@@ -873,7 +874,7 @@ const section: CinemaSection = {
     }
     if (shot === 'PLATE') {
       plateRoot.updateMatrixWorld(true);
-      posePlate(t);
+      posePlate(t, sub.frameT);
       plateCam(cin, t, sub.frameT);
       printGrade(cin);
       cin.scene.background = hdr(LITHO.ground);

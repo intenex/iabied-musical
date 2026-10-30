@@ -117,6 +117,9 @@ const PECK_CLIP = { up: 1.3, low: 1.6, end: 1.875 };
 /** the female bullfinch's breast tint (multiplies the texel's luminance) */
 const FEMALE = [1.2, 1.04, 0.92];
 /** the highest a bird's gaze goes (rad above horizontal) */
+/** 'point': the most the shoulder turns from the open wing toward the aim (rad): turned further, the skin weighted to
+ *  the shoulder tore a grey seam across the breast (No. 06's bridge A, the wing raised to the star, 167.0-169.6) */
+const POINT_MAX_TURN = 0.55;
 const LOOK_MAX_EL = 0.7;
 /** the jaw at rest: an extra close (rad, about the bird's side axis) so the beak never hangs open */
 export const JAW = { close: -0.3 };
@@ -859,7 +862,7 @@ export class Bird {
     this.group.updateMatrixWorld(true);
     const bones = side === 'L' ? this.rig.wingL : this.rig.wingR;
     const tip = side === 'L' ? this.rig.tipL : this.rig.tipR;
-    if (aim) this.aimChain(bones[0], bones[0], tip, V(aim.x, aim.y, aim.z), k);
+    if (aim) this.aimChain(bones[0], bones[0], tip, V(aim.x, aim.y, aim.z), k, POINT_MAX_TURN);
   }
   private restWing(side: 'L' | 'R', k: number) {
     const bones = side === 'L' ? this.rig.wingL : this.rig.wingR;

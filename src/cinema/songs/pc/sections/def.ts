@@ -41,6 +41,9 @@ export const STRIKE_DUR = 0.28;
 export const LAMP_FRAME_H = 0.3;
 /** the LAMP shot's lyric line in 9:16 (fraction of the frame height: the gap under the lamp column) */
 export const LAMP_PLACE_P = 0.82;
+/** the LAMP shot's aim in 16:9, this far right of the first curse lamp (m): the NARROW MARGINS plate whole, its S
+ *  inside the frame (at 0.15 the right edge cut the S for the whole shot, 88.2-90.7) */
+export const LAMP_AIM_X = 0.19;
 /** the reading camera (one path over PAGE-IN … CRIT): it lands on the § 4.2 heading PAGE_IN_END s after "That's called
  *  prompt critical." starts; it leaves for each next row MOVE_LEAD s before that row's line and reaches it MOVE_DUR s
  *  after; after "stop" it lifts LIFT_OFF m off the page, still by the cut to the lamp */
@@ -140,7 +143,7 @@ function build(ctx: SectionCtx) {
           const fov = 28;
           const h = LAMP_FRAME_H;
           const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-          o.target.set(L1.x + 0.15, L1.y + h * 0.22, L1.z);
+          o.target.set(L1.x + LAMP_AIM_X, L1.y + h * 0.22, L1.z);
           o.pos.set(o.target.x + 0.1 - 0.03 * k, o.target.y - 0.05, L1.z + dist * (1.04 - 0.06 * k));
           o.fov = fov;
         }

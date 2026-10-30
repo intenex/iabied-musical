@@ -27,6 +27,11 @@ import { SHARED, CHORUS_KIT } from '../copy.ts';
  * BEFORE is −x (screen left), AFTER is +x.
  */
 
+/** the ransom hook's letter height (m), 16:9 / 9:16: smaller in 9:16 so FIRST TRY! fits the tall frame's width (at
+ *  0.034 the F was cut at the left edge and the ! lost off the right in all three hook shots: ch1 37.5-39.3, ch2
+ *  83.9-85.3, the final's F2 150.8-152.7) */
+const HOOK_H = { l: 0.034, p: 0.03 };
+
 export interface SetCfg {
   /** seed for the zine's xerox and the ransom cuts (ch1 1, ch2 2) */
   seed: number;
@@ -187,7 +192,7 @@ export class ChorusSet {
     R.add(S.rightCopy.group);
 
     // the ransom hook (twice: on "first try!" in line 1 and the later "First try!")
-    S.hook = await RansomWord.create(cin, CHORUS_KIT.hook, { height: 0.034, seed: cfg.seed });
+    S.hook = await RansomWord.create(cin, CHORUS_KIT.hook, { height: cin.portrait ? HOOK_H.p : HOOK_H.l, seed: cfg.seed });
     S.hookFt = await RansomWord.create(cin, CHORUS_KIT.hook, { height: 0.03, seed: cfg.seed + 5 });
     S.zine.group.add(S.hook.group, S.hookFt.group);
     S.hook.group.position.set(0, 0.0022, -0.06);

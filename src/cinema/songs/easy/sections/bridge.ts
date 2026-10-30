@@ -10,7 +10,7 @@ import { blankArt, coverArt, ground1Art, ground2Art, ground3Art, ground4Art, pag
 import { Barley } from './bridge-barley.ts';
 import { Book } from './bridge-book.ts';
 import { Forest } from './bridge-forest.ts';
-import { callout, counter, frameMarks, heightLine, ruler } from './bridge-hud.ts';
+import { callout, counter, frameMarks, heightLine, hudScrim, ruler } from './bridge-hud.ts';
 import { Lattice } from './bridge-lattice.ts';
 import { Shore, SHORE_SKY } from './bridge-shore.ts';
 import { TURNS, bridgeTimes, type BT } from './bridge-time.ts';
@@ -50,6 +50,8 @@ const TURN2 = { wideUntil: 152.4, craneFrom: 152.35, craneTo: 153.0, nextShot: 1
 const TURN3 = { wideUntil: 160.4, craneFrom: 160.4, craneTo: 160.9, nextShot: 161.15, settleFrom: 161.1, fastFrom: 160.45, fastTo: 161.3 };
 /** each page's callouts: shown until `until`, fading out from `out` */
 const P1_CALLOUTS = { o2Until: 144.6, o2Out: 144.3, oldLifeUntil: 144.5, oldLifeOut: 144.2 };
+/** 9:16: the strength of the dark scrim behind the page counter and the ruler (bridge-hud `hudScrim`; 0 = none) */
+const HUD_SCRIM_P = 0.5;
 const P2_CALLOUTS = { plantsUntil: 152.4, plantsOut: 152.1 };
 const P3_CALLOUTS = { farmsUntil: 160.5, farmsOut: 160.2 };
 /** the blank page (page 4) is up: the lyric moves to the top of frame */
@@ -370,6 +372,9 @@ class Bridge {
     const st = this.hudState(t);
     const alpha = clamp01((t - T.time1 - 0.4) / 0.4) * (1 - clamp01((t - T.itself - 1.0) / 0.6));
     frameMarks(c, cin.W, cin.H, 0.5 * alpha);
+    // 9:16: the instruments sit over the pale pages (in 16:9 over the dark beyond the book), where the PAGE line, the
+    // ruler and NEXT PAGE IN all but vanished (153-166): a soft dark scrim behind the block (HUD_SCRIM_P)
+    if (cin.portrait) hudScrim(cin, alpha * HUD_SCRIM_P);
     // a soft shadow under the instruments so they read over bright paper
     c.save();
     c.shadowColor = 'rgba(0,0,0,0.75)';
