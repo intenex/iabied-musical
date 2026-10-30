@@ -57,7 +57,7 @@ class Song:
     def __init__(self, key: str, spec: dict):
         self.key, self.n, self.id = key, spec['n'], spec['id']
         self.dir = f"{self.n:02d}-{self.id}"
-        rel = spec.get('rev', 'b474a583')
+        rel = spec.get('rev', '406a5ade')  # the last release of all 19 films (its masters are kept)
         self.video = {'landscape': ROOT / f'out/release/mv/{rel}/{self.dir}-1920x1080.mp4',
                       'portrait': ROOT / f'out/release/mv/{rel}/{self.dir}-1080x1920.mp4'}
         # the song's mixed audio: the take every release muxes into its film (render.ts --audio), so the trailer
