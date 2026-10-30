@@ -16,6 +16,7 @@ The song runtime draws it automatically after each section's HUD, from the align
   - Verses, pre-choruses, bridge and outro: Fraunces italic.
   - Machine voice (whisper or robot): red or blue Martian Mono.
 - **Unsung lines:** optional lines the take never sang (`detected === false`) are skipped.
+- **The ground:** each film's lyric look draws the words on a ground: a soft scrim (night, paper, red, blue…) or a panel (No. 11/14's printout, No. 12's poem slip, No. 15's banderole and print slip, No. 16's title card and lantern slide, No. 17's neon backer and enamel plate, No. 18's flip cards, No. 19's linen tape). Every ground is centred on the words it carries by their **optical band**, never by the font's em box: from the cap height down to the baseline for Latin type (ascenders and descenders hang a little past it, as in any well-set title), or the ideographic face for Japanese and Chinese (`src/cinema/kit/lyricfit.ts`, `bandOf`), and across on their ink (an italic leans past its advance). The ground keeps its designed size; only where it sits follows the words. Paddings are in design units (the short side is 1080), so a ground looks the same at 1080p, at 4K and in the site's live lyrics at any screen size.
 
 ## What each section does: `lyrics(ctx, t) → LyricLook`
 
@@ -32,3 +33,10 @@ Rules:
 3. **Legibility first, then flash.** Keep it readable at phone size in 9:16. Use `paper` on light sets, and pick placements where the background behind the text is calm.
 4. **Integrate.** Choose placement per shot so the words belong to the composition (e.g. high when the hero is low, beside the hero in wide shots, centred in black moments). Tie `pulse` to the kick in high-energy sections. Sections may add their own in-scene lyric treatments (3D type, words in the world) on top, but the read-along line stays.
 5. **Sync is sacred.** The layer uses aligned word times. If a word looks early or late, fix the timing (see [06-sync.md](06-sync.md)), never the visuals.
+6. **Words sit centred on their ground.** Never nudge a ground or the words by hand to fix how they sit: the kit centres every ground on its words' optical band (above). Check it after any change to the kit, a look or a font, in every film and both aspects, and in the site's live ja / zh-Hans / en lyrics:
+   ```bash
+   npx tsx tools/mvqa/textfit.mts --base <dev server> [--video gold-3d,...]       # the films
+   npx tsx tools/mvqa/textfit.mts --base <dev server> --live ja,zh-Hans,en          # the site's live lyrics
+   npx tsx tools/mvqa/textfit.mts --base <dev server> --flaps                        # split-flap and tile letters
+   ```
+   It draws every line at the middle of its sung words and measures, from what the kit records as it draws (a page that sets `window.__lyricFit = []`), how far each ground's centre is from its words' optical centre (fails above 1 px) and how much room the ink (descenders and the karaoke underline included) keeps inside the ground's edge (fails under 2 px). `--sheet <results.json>` makes a contact sheet of the worst lines per film. History and numbers: docs/progress/text-align.md.

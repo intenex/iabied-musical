@@ -8,8 +8,13 @@
 //   the site's live lyrics (src/i18n/overlay.ts, the code the song pages run, with the languages' real web fonts), at
 //   three screen sizes (a 960x540 frame at 2x = the film's own size, a phone, a 4K screen):
 //     npx tsx tools/mvqa/textfit.mts --base http://127.0.0.1:5380 --live ja,zh-Hans,en [--song lead-into-gold,...]
-//   contact sheets of the worst lines (full-quality frames, cropped round the ground), from a results file:
+//   contact sheets of the worst lines (full-quality frames, cropped round the ground), one per film, from a results file:
 //     npx tsx tools/mvqa/textfit.mts --base ... --sheet out/textfit/films.json [--worst 6] [--times-from other.json] --out <dir>
+//   fitted text (kit/fit.ts: plates, boards, chips): caps centred on their cap band in their box, no ink past it:
+//     npx tsx tools/mvqa/textfit.mts --base ... --fitted [--video all] [--step 2]
+//   split-flap and tile letters (kit/tileqa.ts): every glyph atlas centred on its slots' split, and nothing in front of
+//   a lit 3D flap cell's letters, stepped through the film:
+//     npx tsx tools/mvqa/textfit.mts --base ... --flaps [--video easy-3d,quiz-3d,grown-3d] [--step 0.5]
 //
 // How it measures (no guessing): the page sets window.__lyricFit = [] and the kit records, for every lyric call it
 // draws (src/cinema/kit/lyricfit.ts), the ground as drawn (its edge, the edge ink must stay inside, the box the
@@ -45,6 +50,19 @@ type W = { text: string; t0: number; t1: number };
 type L = { index: number; words: W[]; detected?: boolean; voice?: string };
 const timingOf = (video: string) => JSON.parse(readFileSync(join(root, 'songs', DIRS[video], 'timing.json'), 'utf8')) as { songId: string; lines: L[] };
 const mid = (l: { words: W[] }) => Math.round(((l.words[0].t0 + l.words[l.words.length - 1].t1) / 2) * 30) / 30;
+/** the times a line is tried at, in order, until one shows it settled: its middle, then either side, then just after
+ * its last word, then (a short line handed straight on, its ground still easing) every other frame from just before
+ * its first word to just after its last */
+const candidates = (l: { words: W[] }) => {
+  const a = l.words[0].t0;
+  const b = l.words[l.words.length - 1].t1;
+  const q = (x: number) => Math.round(x * 30) / 30;
+  const scan: number[] = [];
+  for (let t = a - 0.4; t <= b + 0.4; t += 2 / 30) scan.push(q(t));
+  return [...new Set([mid(l), q(a + 0.3 * (b - a)), q(a + 0.75 * (b - a)), q(b + 0.05), q(a + 0.12), ...scan])];
+};
+/** letters and digits only, lower case (the screen shows display caps and drops parentheses) */
+const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const text = (l: { words: W[] }) => l.words.map((w) => w.text).join(' ');
 
 export interface Hit {
@@ -75,14 +93,19 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 function measure(rec: FitRec, base: Omit<Hit, 'theme' | 'kind' | 'place' | 'rows' | 'dy' | 'dx' | 'clear' | 'pad' | 'outer' | 'band' | 'ink' | 'fail' | 'line'>): Hit[] {
   const out: Hit[] = [];
   const one = (g: NonNullable<FitRec['ground']>, rows: FitRec['rows'], line: string) => {
-    if (!rows.length || rows.some((r) => !r.settled)) return;
+    if (!rows.length) return;
     let bt = Infinity;
     let bb = -Infinity;
     let ink: FitBox | null = null;
     for (const r of rows) {
-      bt = Math.min(bt, r.band[0]);
-      bb = Math.max(bb, r.band[1]);
-      for (const b of [r.ink, ...(r.under ? [r.under] : [])]) ink = ink ? [Math.min(ink[0], b[0]), Math.min(ink[1], b[1]), Math.max(ink[2], b[2]), Math.max(ink[3], b[3])] : [...b];
+      // each row where it rests (a line arriving or leaving is lifted a little: the ground holds still for it)
+      const d = r.rise ?? 0;
+      bt = Math.min(bt, r.band[0] + d);
+      bb = Math.max(bb, r.band[1] + d);
+      for (const b of [r.ink, ...(r.under ? [r.under] : [])]) {
+        const q: FitBox = [b[0], b[1] + d, b[2], b[3] + d];
+        ink = ink ? [Math.min(ink[0], q[0]), Math.min(ink[1], q[1]), Math.max(ink[2], q[2]), Math.max(ink[3], q[3])] : q;
+      }
     }
     const box = g.box;
     const dy = (box[1] + box[3]) / 2 - (bt + bb) / 2;
@@ -144,6 +167,9 @@ async function films() {
   const prev: Hit[] = existsSync(out) && argv.includes('--resume') ? JSON.parse(readFileSync(out, 'utf8')) : [];
   const done = new Set(prev.map((h) => `${h.video}|${h.aspect}`));
   const hits: Hit[] = [...prev];
+  const missing: { video: string; aspect: string; t: number; line: string }[] = [];
+  const unmeasured: typeof missing = [];
+  const failedRuns: string[] = [];
   const browser = await launch();
   for (const video of videos) {
     const timing = timingOf(video);
@@ -153,22 +179,33 @@ async function films() {
       const [w, h] = aspect === 'portrait' ? [1080, 1920] : [1920, 1080];
       const t0 = performance.now();
       let n = 0;
+      let rendered = false;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const { page } = await openRenderPage(browser, base, video, w, h);
           const got: Hit[] = [];
+          missing.length = 0;
           for (const l of lines) {
-            const t = mid(l);
-            const recs = (await page.evaluate(async (tt) => {
-              const win = window as unknown as { __lyricFit: unknown[]; __render: (t: number) => Promise<void> };
-              win.__lyricFit = [];
-              await win.__render(tt);
-              const r = win.__lyricFit;
-              win.__lyricFit = undefined as unknown as unknown[];
-              return r;
-            }, t)) as FitRec[];
-            // the records that carry this line's words (a hand-off frame can hold two lines)
-            for (const rec of recs) for (const m of measure(rec, { video, aspect, t })) got.push(m);
+            const key = norm(text(l));
+            let found = false;
+            for (const t of candidates(l)) {
+              const recs = (await page.evaluate(async (tt) => {
+                const win = window as unknown as { __lyricFit: unknown[]; __render: (t: number) => Promise<void> };
+                win.__lyricFit = [];
+                await win.__render(tt);
+                const r = win.__lyricFit;
+                win.__lyricFit = undefined as unknown as unknown[];
+                return r;
+              }, t)) as FitRec[];
+              // the records that carry this line's words (a hand-off frame can hold two lines)
+              const ms = recs.flatMap((rec) => measure(rec, { video, aspect, t }));
+              got.push(...ms);
+              if (ms.some((m) => (m.kind === 'card' ? key.includes(norm(m.line)) : norm(m.line).includes(key)))) {
+                found = true;
+                break;
+              }
+            }
+            if (!found) missing.push({ video, aspect, t: mid(l), line: text(l) });
           }
           await page.close();
           // one entry per (line text, ground) per time: a frame's records can repeat a line drawn by two calls
@@ -181,20 +218,32 @@ async function films() {
               n++;
             }
           }
+          unmeasured.push(...missing);
+          rendered = true;
           break;
         } catch (e) {
           console.error(`${video} ${aspect}: retry after ${String(e).split('\n')[0]}`);
         }
       }
       writeFileSync(out, JSON.stringify(hits));
-      console.error(`${video} ${aspect}: ${lines.length} lines, ${n} measured, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+      if (!rendered) {
+        // (a film that never rendered fails the check: its lines are all unmeasured)
+        failedRuns.push(`${video} ${aspect}`);
+        console.error(`${video} ${aspect}: FAILED to render after 3 attempts`);
+        continue;
+      }
+      console.error(`${video} ${aspect}: ${lines.length} lines, ${lines.length - missing.length} measured (${n} records), ${((performance.now() - t0) / 1000).toFixed(0)} s`);
     }
   }
   await browser.close();
   const s = summary(hits, (h) => `${h.video} ${h.aspect}`);
   console.log(s.lines.join('\n'));
+  // a line never seen settled on a ground at full strength (always mid-hand-off, or drawn with no ground)
+  if (unmeasured.length) console.log(`\nnot measured (${unmeasured.length}):\n` + unmeasured.map((m) => `  ${m.video} ${m.aspect} ${m.t}s "${m.line}"`).join('\n'));
+  writeFileSync(out.replace(/\.json$/, '.unmeasured.json'), JSON.stringify(unmeasured));
+  if (failedRuns.length) console.log(`\nFAILED to render: ${failedRuns.join(', ')}`);
   console.log(`\n${hits.length} measured, ${s.bad} failing (tol ${TOL} px, clear ${CLEAR} px) -> ${out}`);
-  return s.bad;
+  return s.bad + failedRuns.length;
 }
 
 // ---------------------------------------------------------------- the site's live lyrics
@@ -208,6 +257,7 @@ async function live() {
     .map((v) => ({ video: v, song: timingOf(v).songId }))
     .filter((s) => !only || only.includes(s.song) || only.includes(s.video));
   const hits: Hit[] = [];
+  const unmeasured: { video: string; aspect: string; t: number; line: string }[] = [];
   const browser = await launch();
   for (const sz of sizes) {
     const [, cw, ch, dpr] = /^(\d+)x(\d+)@([\d.]+)$/.exec(sz)!.map(Number);
@@ -240,27 +290,45 @@ async function live() {
             }
             await document.fonts.ready;
             l.fit(cw, ch);
-            const looks = (l as unknown as { looks: { lines: { words: { t0: number; t1: number }[]; detected?: boolean }[] } }).looks;
-            const lines = looks.lines.filter((x) => x.detected !== false && x.words.length);
+            // each line at its middle, then either side and just after it, until a frame shows it settled on its ground
+            const clock = (l as unknown as { clock: { lines: { text?: string; words: { text: string; t0: number; t1: number }[]; detected?: boolean }[] } }).clock;
+            const lines = clock.lines.filter((x) => x.detected !== false && x.words.length);
+            const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+            const q = (x: number) => Math.round(x * 30) / 30;
             const out: { t: number; recs: unknown[] }[] = [];
+            const missing: { t: number; line: string }[] = [];
             const win = window as unknown as { __lyricFit?: unknown[] };
             for (const x of lines) {
-              const t = Math.round(((x.words[0].t0 + x.words[x.words.length - 1].t1) / 2) * 30) / 30;
-              win.__lyricFit = [];
-              l.draw(t);
-              out.push({ t, recs: win.__lyricFit });
-              win.__lyricFit = undefined;
+              const a = x.words[0].t0;
+              const b = x.words[x.words.length - 1].t1;
+              const key = norm(x.words.map((w) => w.text).join(''));
+              let found = false;
+              const scan: number[] = [];
+              for (let t = a - 0.4; t <= b + 0.4; t += 2 / 30) scan.push(q(t));
+              for (const t of [...new Set([q((a + b) / 2), q(a + 0.3 * (b - a)), q(a + 0.75 * (b - a)), q(b + 0.05), q(a + 0.12), ...scan])]) {
+                win.__lyricFit = [];
+                l.draw(t);
+                const recs = win.__lyricFit as { vis: number; stable: boolean; ground: unknown; rows: { text: string }[]; cards: { row: { text: string } }[] }[];
+                win.__lyricFit = undefined;
+                out.push({ t, recs });
+                if (recs.some((r) => (r.ground && r.vis >= 0.999 && r.stable && norm(r.rows.map((w) => w.text).join('')).includes(key)) || r.cards.some((c) => key.includes(norm(c.row.text))))) {
+                  found = true;
+                  break;
+                }
+              }
+              if (!found) missing.push({ t: q((a + b) / 2), line: x.words.map((w) => w.text).join(' ') });
             }
             l.dispose();
             host.remove();
-            return { out };
+            return { out, missing };
           },
           [song, lang, aspect, cw, ch] as const,
-        )) as { err?: string; out?: { t: number; recs: FitRec[] }[] };
+        )) as { err?: string; out?: { t: number; recs: FitRec[] }[]; missing?: { t: number; line: string }[] };
         if (res.err) {
           console.error(`${song} ${lang} ${sz}: ${res.err}`);
           continue;
         }
+        for (const m of res.missing ?? []) unmeasured.push({ video, aspect, t: m.t, line: `${lang} ${sz}: ${m.line}` });
         const seen = new Set<string>();
         let n = 0;
         for (const { t, recs } of res.out!)
@@ -290,8 +358,10 @@ async function live() {
     if (spread > 1) h.fail.push(`pad varies with the screen by ${r1(spread)}`);
   }
   writeFileSync(out, JSON.stringify(hits));
+  writeFileSync(out.replace(/\.json$/, '.unmeasured.json'), JSON.stringify(unmeasured));
   const s = summary(hits, (h) => `${h.video} ${h.lang} ${h.size}`);
   console.log(s.lines.join('\n'));
+  if (unmeasured.length) console.log(`\nnot measured (${unmeasured.length}):\n` + unmeasured.map((m) => `  ${m.video} ${m.t}s ${m.line}`).join('\n'));
   console.log(`\n${hits.length} measured, ${s.bad} failing (tol ${TOL} px, clear ${CLEAR} px) -> ${out}`);
   return s.bad;
 }
@@ -330,16 +400,18 @@ async function sheet() {
           return win.__grab('image/png', 1);
         }, hit.t)) as string;
         writeFileSync(png, Buffer.from(b64, 'base64'));
-        // crop round the ground of the pick (the same window in both runs, so before and after line up)
-        const [x0, y0, x1, y1] = hit.outer;
-        const mx = Math.max(60, (x1 - x0) * 0.1);
-        const my = Math.max(60, (y1 - y0) * 0.7);
+        // crop round the ground of the pick, or round its words on a soft scrim (a wide halo), the same window in
+        // both runs so before and after line up
+        const soft = hit.kind === 'scrim';
+        const [x0, y0, x1, y1] = soft ? hit.ink : hit.outer;
+        const mx = soft ? Math.max(80, (x1 - x0) * 0.25) : Math.max(60, (x1 - x0) * 0.1);
+        const my = soft ? Math.max(70, (y1 - y0) * 1.1) : Math.max(60, (y1 - y0) * 0.7);
         const cx0 = Math.max(0, Math.floor(x0 - mx));
         const cy0 = Math.max(0, Math.floor(y0 - my));
         const cw = Math.min(w - cx0, Math.ceil(x1 - x0 + 2 * mx));
         const ch = Math.min(h - cy0, Math.ceil(y1 - y0 + 2 * my));
         const tile = png.replace(/\.png$/, '.tile.png');
-        const label = `${aspect} ${hit.t}s  ${mine.kind}  dy ${mine.dy}  clear ${mine.clear}`;
+        const label = `${opt('label') ? opt('label') + '  ' : ''}${video} ${aspect} ${hit.t}s  ${mine.kind}  dy ${mine.dy}  clear ${mine.clear}`;
         execFileSync('magick', [png, '-crop', `${cw}x${ch}+${cx0}+${cy0}`, '+repage', '-resize', '1100x300>', '-background', '#111', '-gravity', 'center', '-extent', '1100x330', '-gravity', 'south', '-fill', '#ffcc00', '-undercolor', '#000000b0', '-pointsize', '17', '-annotate', '+0+3', label, tile]);
         rmSync(png, { force: true });
         tiles.push(tile);
@@ -347,6 +419,8 @@ async function sheet() {
       await page.close();
     }
     if (!tiles.length) continue;
+    // (--tiles: keep the tiles, named <video>-<aspect>-<t>.tile.png, to pair two runs' tiles side by side)
+    if (argv.includes('--tiles')) continue;
     const out = join(dir, `${video}.jpg`);
     execFileSync('magick', ['montage', ...tiles, '-tile', '2x', '-geometry', '+3+3', '-background', '#222', '-quality', '84', out]);
     for (const t of tiles) rmSync(t, { force: true });
@@ -355,5 +429,141 @@ async function sheet() {
   await browser.close();
 }
 
-const bad = opt('sheet') ? (await sheet(), 0) : opt('live') ? await live() : await films();
+// ---------------------------------------------------------------- split-flap and tile letters
+// Every glyph atlas a film builds (kit/tileqa.ts registry: heroes/flapboard.ts, grown's flap cards, the quiz podium's
+// nameplates): each cap glyph centred on its slot's split and clear of its edges. And every 3D split-flap board,
+// stepped through the film: nothing opaque in front of a lit cell's letters (straight on, within 1.5 cells of the card).
+//   npx tsx tools/mvqa/textfit.mts --base ... --flaps [--video easy-3d,quiz-3d,grown-3d | all] [--step 0.5]
+async function flaps() {
+  const list = opt('video', 'all');
+  const videos = list === 'all' ? Object.keys(DIRS) : list.split(',');
+  const step = Number(opt('step', '0.5'));
+  const tolPx = Number(opt('tol', '1.5'));
+  const browser = await launch();
+  let bad = 0;
+  for (const video of videos) {
+    const { page, duration } = await openRenderPage(browser, base, video, 960, 540);
+    const qa = '/src/cinema/kit/tileqa.ts';
+    const n = (await page.evaluate(async (m) => {
+      const q = (await import(m as string)) as typeof import('../../src/cinema/kit/tileqa.ts');
+      return { atlases: q.TILE_ATLASES.length, boards: q.FLAP_BOARDS.length };
+    }, qa)) as { atlases: number; boards: number };
+    if (!n.atlases && !n.boards) {
+      await page.close();
+      continue;
+    }
+    // the atlases (built at setup)
+    const fits = (await page.evaluate(async (m) => ((await import(m as string)) as typeof import('../../src/cinema/kit/tileqa.ts')).measureAtlases(), qa)) as import('../../src/cinema/kit/tileqa.ts').AtlasFit[];
+    const byAtlas = new Map<string, typeof fits>();
+    for (const f of fits) byAtlas.set(f.id, [...(byAtlas.get(f.id) ?? []), f]);
+    for (const [id, fs] of byAtlas) {
+      const worst = fs.reduce((a, b) => (Math.abs(b.dy) > Math.abs(a.dy) ? b : a));
+      const tight = fs.reduce((a, b) => (b.clear < a.clear ? b : a));
+      const off = fs.filter((f) => Math.abs(f.dy) > tolPx || f.clear < 2);
+      bad += off.length;
+      console.log(`${video} atlas ${id}: ${fs.length} glyphs, worst dy ${worst.dy} px ('${worst.glyph}'), least clear ${tight.clear} px ('${tight.glyph}'), off ${off.length}${off.length ? ': ' + off.map((f) => `'${f.glyph}' dy ${f.dy} clear ${f.clear}`).join(', ') : ''}`);
+    }
+    // the boards, through the film
+    if (n.boards) {
+      const seen = new Map<string, { t: number; hit: import('../../src/cinema/kit/tileqa.ts').FlapHit }>();
+      for (let t = 0.5; t < duration; t += step) {
+        const hits = (await page.evaluate(
+          async ([m, tt]) => {
+            const win = window as unknown as { __render: (t: number) => Promise<void> };
+            await win.__render(tt as number);
+            return ((await import(m as string)) as typeof import('../../src/cinema/kit/tileqa.ts')).flapOcclusion();
+          },
+          [qa, Math.round(t * 100) / 100] as const,
+        )) as import('../../src/cinema/kit/tileqa.ts').FlapHit[];
+        for (const h of hits) {
+          const k = `${h.board}|${h.cell}|${h.what}`;
+          if (!seen.has(k)) seen.set(k, { t: Math.round(t * 100) / 100, hit: h });
+        }
+      }
+      bad += seen.size;
+      const byWhat = new Map<string, { t: number; hit: import('../../src/cinema/kit/tileqa.ts').FlapHit }[]>();
+      for (const v of seen.values()) byWhat.set(v.hit.what, [...(byWhat.get(v.hit.what) ?? []), v]);
+      console.log(`${video} boards: ${n.boards}, stepped every ${step} s: ${seen.size} lit cells with something in front of their letters`);
+      for (const [what, vs] of byWhat) console.log(`  ${what}: ${vs.length} cells (board ${vs[0].hit.board}, first at ${vs[0].t} s, cuts their ${[...new Set(vs.map((v) => v.hit.edge))].join('/')}, covers up to ${Math.max(...vs.map((v) => v.hit.covers))} of a cell)`);
+    }
+    await page.close();
+  }
+  await browser.close();
+  return bad;
+}
+
+// ---------------------------------------------------------------- fitted text (kit/fit.ts): plates, boards, chips
+// Every middle-set block laid out with fitText (cards, plates, signs, the scoreboard's word boards, HUD chips), from
+// setup and stepped through the film: how far its cap band's centre sits from its box's centre (caps are centred on
+// it; mixed case keeps its em block and is listed for information) and any ink past the box.
+//   npx tsx tools/mvqa/textfit.mts --base ... --fitted [--video all] [--step 2] [--out out/textfit/fitted.json]
+async function fitted() {
+  const list = opt('video', 'all');
+  const videos = list === 'all' ? Object.keys(DIRS) : list.split(',');
+  const step = Number(opt('step', '2'));
+  const out = opt('out', join(root, 'out/textfit/fitted.json'));
+  mkdirSync(dirname(out), { recursive: true });
+  type Q = import('../../src/cinema/kit/fit.ts').FitQA;
+  const all: (Q & { video: string; t: number; dy: number; clear: number; rel: number })[] = [];
+  const browser = await launch();
+  let bad = 0;
+  for (const video of videos) {
+    const t0 = performance.now();
+    const page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
+    page.on('pageerror', (e) => console.error('[pageerror]', e.message));
+    await page.addInitScript('window.__fitQA = []');
+    await page.goto(`${base}/studio/?mode=render&video=${video}&w=1920&h=1080`);
+    const { duration } = (await page.evaluate(() => (window as unknown as { __ready: Promise<{ duration: number }> }).__ready)) as { duration: number };
+    const seen = new Set<string>();
+    const take = (qs: Q[], t: number) => {
+      for (const q of qs) {
+        const k = `${q.id}|${q.text}|${q.box.x.toFixed(1)},${q.box.y.toFixed(1)},${q.box.w.toFixed(1)},${q.box.h.toFixed(1)}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const dy = q.box.y + q.box.h / 2 - (q.band[0] + q.band[1]) / 2;
+        const clear = Math.min(q.ink[0] - q.box.y, q.box.y + q.box.h - q.ink[1]);
+        all.push({ ...q, video, t, dy: r1(dy), clear: r1(clear), rel: Math.round((dy / Math.max(1, q.size)) * 1000) / 1000 });
+      }
+    };
+    const drain = () => page.evaluate(() => {
+      const w = window as unknown as { __fitQA: unknown[] };
+      const r = w.__fitQA;
+      w.__fitQA = [];
+      return r;
+    }) as Promise<Q[]>;
+    take(await drain(), 0);
+    for (let t = 0.5; t < duration; t += step) {
+      await page.evaluate((tt) => (window as unknown as { __render: (t: number) => Promise<void> }).__render(tt), Math.round(t * 100) / 100);
+      take(await drain(), Math.round(t * 100) / 100);
+    }
+    await page.close();
+    const mine = all.filter((q) => q.video === video);
+    const caps = mine.filter((q) => q.upper);
+    const mixed = mine.filter((q) => !q.upper);
+    // off centre, unless its ink sits against the padding: the block rose (or sank) to keep its descenders in the box
+    const pinned = (q: (typeof mine)[number]) => Math.abs(q.ink[1] - (q.box.y + q.box.h - q.pad)) < 0.6 || Math.abs(q.ink[0] - (q.box.y + q.pad)) < 0.6;
+    const offOf = (q: (typeof mine)[number]) => Math.abs(q.dy) > Math.max(1, q.size * 0.02) && !pinned(q);
+    const offCaps = caps.filter(offOf);
+    const offMixed = mixed.filter(offOf);
+    const clip = mine.filter((q) => q.clear < 0);
+    // caps must sit centred; mixed case may rise off centre only to keep its descenders in the box (listed, not failed)
+    bad += offCaps.length + clip.length;
+    const worst = (qs: typeof mine) => (qs.length ? qs.reduce((a, b) => (Math.abs(b.rel) > Math.abs(a.rel) ? b : a)) : null);
+    const wc = worst(caps);
+    const wm = worst(mixed);
+    console.log(
+      `${video.padEnd(12)} fitted blocks ${String(mine.length).padStart(4)}: caps ${caps.length}, off centre ${offCaps.length}` +
+        (wc ? ` (worst ${wc.dy} px = ${wc.rel} of the size, "${wc.text.slice(0, 22)}", ${wc.id})` : '') +
+        `; mixed case ${mixed.length}, off centre ${offMixed.length}` +
+        (wm ? ` (worst ${wm.dy} px = ${wm.rel} of the size, "${wm.text.slice(0, 22)}", ${wm.id})` : '') +
+        `; ink past the box ${clip.length}${clip.length ? ` (worst ${Math.min(...clip.map((q) => q.clear))} px, ${clip.reduce((a, b) => (b.clear < a.clear ? b : a)).id})` : ''}  [${((performance.now() - t0) / 1000).toFixed(0)} s]`,
+    );
+  }
+  await browser.close();
+  writeFileSync(out, JSON.stringify(all));
+  console.log(`-> ${out}`);
+  return bad;
+}
+
+const bad = opt('sheet') ? (await sheet(), 0) : argv.includes('--flaps') ? await flaps() : argv.includes('--fitted') ? await fitted() : opt('live') ? await live() : await films();
 process.exit(bad ? 1 : 0);
