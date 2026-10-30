@@ -43,6 +43,9 @@ export interface FitRow {
   under?: FitBox;
   /** the row is at rest: arrived, not leaving, not rising */
   settled: boolean;
+  /** how far the row is lifted from its resting place (design px, + = up) by its arrival or exit: y, ink, band and
+   * under are as drawn, so its resting place is them moved down by this */
+  rise: number;
   /** the hud's textAlign when the row was drawn (the rows are laid out for 'left') */
   textAlign: string;
 }
@@ -99,6 +102,8 @@ export function fitEnd() {
 export const CJK = /[⺀-鿿가-힯豈-﫿︰-﹏＀-￯]/;
 
 const bandCache = new Map<string, { cap: number; faceA: number; faceD: number }>();
+// a face that finishes loading changes what a font string measures (the site loads the CJK faces as it draws)
+if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => bandCache.clear());
 
 /**
  * the optical band of a row of `text` in the context's current font, as [ascent above the baseline, descent below
