@@ -92,6 +92,11 @@ export const SOURCES = {
   companion: 'Authors’ companion notes',
   newTab: ' (opens in a new tab)',
   research: 'Selected research',
+  /** in another language, the research list's own labels (the observatory's SourcePeek: its tag and library link;
+   * each study's title from STUDY_TITLES and its kind as the song page says it, SONG_PAGE.evidence). Unused in English,
+   * where the list keeps its own words. */
+  primary: 'Primary sources',
+  library: 'Explore the research library',
   note: 'A study of a failure mode is evidence about that setting. It is not a probability of extinction. The research library includes progress, contrary results, and the limits of each study.',
 };
 

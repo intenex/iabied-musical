@@ -2,9 +2,11 @@ import {useState} from 'react';
 import {SONGS} from '../content/catalog.ts';
 import {routeAt} from './state.ts';
 import {ARGUMENT_CLAIMS} from '../observatory/content.ts';
-import {SourcePeek} from '../observatory/SourcePeek.tsx';
-import {CHAPTERS, CLAIMS, SONG_RESEARCH_CONTEXT, SOURCES, SOURCES_DEFAULT} from './copy/evidence.ts';
+import {SourcePeek, type SourcePeekWords} from '../observatory/SourcePeek.tsx';
+import {CHAPTERS, CLAIMS, SONG_RESEARCH_CONTEXT, SOURCES, SOURCES_DEFAULT, STUDY_TITLES} from './copy/evidence.ts';
+import {appliedLang} from './copy/registry.ts';
 import {SITE} from './copy/site.ts';
+import {SONG_PAGE} from './copy/song-page.ts';
 import './research-companion.css';
 
 /** Editorial links between the show's songs and the companion's more qualified claims (now in copy/evidence.ts,
@@ -27,6 +29,14 @@ export function ResearchCompanion({songId, placement='floating', showContext=fal
   const claims = (context?.claimIds ?? SOURCES_DEFAULT.claimIds).map(id => ARGUMENT_CLAIMS.find(claim => claim.id === id)).filter(Boolean);
   const chapter = song?.book.match(/Ch\. (\d+)/)?.[1];
   const chapterNumber = chapter ? Number(chapter) : undefined;
+  // in another language the research list takes the site's words (a study's details, opened, stay as the library has them)
+  const E = SONG_PAGE.evidence;
+  const words: SourcePeekWords | undefined = appliedLang() === 'en' ? undefined : {
+    primary: T.primary,
+    library: T.library,
+    title: study => STUDY_TITLES[study.id],
+    tag: study => `${E.signals[study.signal] ?? study.signal} · ${E.kinds[study.evidence] ?? study.evidence}`,
+  };
   const bookUrl = chapterNumber && chapterNumber < 14
     ? `https://ifanyonebuildsit.com/${chapterNumber >= 7 && chapterNumber <= 9 ? 'ii' : chapterNumber}`
     : 'https://ifanyonebuildsit.com/resources';
@@ -57,7 +67,7 @@ export function ResearchCompanion({songId, placement='floating', showContext=fal
           {claims.map(claim => claim && <a className="research-companion-claim" href={`/explore/#/map/${encodeURIComponent(claim.id)}`} key={claim.id}><span>{CLAIMS[claim.id]?.title ?? claim.title}</span><span aria-hidden="true">→</span></a>)}
           <a className="research-companion-book-source" href={bookUrl} target="_blank" rel="noopener noreferrer">{T.companion} <span aria-hidden="true">↗</span><span className="research-companion-sr">{T.newTab}</span></a>
         </div>
-        <SourcePeek ids={context?.studyIds ?? SOURCES_DEFAULT.studyIds} title={T.research} compact basePath="/explore/" />
+        <SourcePeek ids={context?.studyIds ?? SOURCES_DEFAULT.studyIds} title={T.research} compact basePath="/explore/" words={words} />
         <p className="research-companion-note">{T.note}</p>
       </div>
     </details>

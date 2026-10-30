@@ -183,6 +183,8 @@ export default {
     companion: "作者的补充说明",
     newTab: "（在新标签页中打开）",
     research: "精选研究",
+    primary: "原始资料",
+    library: "浏览整个研究资料库",
     note: "一项关于某种失败方式的研究，只是那个特定情境下的证据，并不是人类灭绝的概率。资料库里也收录了进展、相反的结果，以及每项研究的局限。",
   },
 } satisfies Pack<'evidence'>;
