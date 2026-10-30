@@ -48,8 +48,8 @@ for p in "${pairs[@]}"; do
   echo "ok $id/$rev masters 200 200"
 done
 bash render/show-release.sh site 2>&1 | tail -1
-js=$(curl -s https://iabied-musical.vercel.app/ | grep -o 'assets/[^"]*\.js' | head -1)
-bundle=$(curl -s "https://iabied-musical.vercel.app/$js")
+# (every script the page lists: since per-page code loading the scene-films map sits in a shared chunk, not main-*.js)
+bundle=$(for js in $(curl -s https://iabied-musical.vercel.app/ | grep -o 'assets/[^"]*\.js' | sort -u); do curl -s "https://iabied-musical.vercel.app/$js"; done)
 for p in "${pairs[@]}"; do
   id=${p%%:*}; rev=${p#*:}
   grep -qF "\"$id\":\`$rev\`" <<< "$bundle" && echo "ok bundle $id $rev" || echo "FAIL bundle lacks $id $rev"
