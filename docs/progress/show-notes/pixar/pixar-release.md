@@ -9,7 +9,35 @@ release recipe". The user's bar: [../../pixar.md](../../pixar.md) › "THE USER'
 rubric scores; faces never scary; no camera jitter). 1080p only (1920x1080 and 1080x1920); no 4K until the user's final
 pass.
 
-## RESUME HERE (2026-10-29 ~23:10 UTC: the freeze moved to F2; the re-pin is running)
+## RESUME HERE (2026-10-30 ~04:00 UTC: P committed, renders running, gates 1-2 passed, the camera finaldiff half done)
+
+- **P = 0f0578a7** (the re-pin at F2 969ef922, on main): 36 read-backs at 969ef922 (no empty plans, masters = 2 x
+  establish/wide shots, 14's afddeb2e establish kept), genapproved round-trips (589 entries the same, 10 only renumbered
+  in 04 and 11, hand pins numerically identical); finaldiff P vs F2 on 04, 11, 01 both aspects: 0 cameras moved, px 0.00.
+- **Renders** (since 00:02 UTC) from out/wtshow (P's build) on :5182: `<B>/tools/rq2.sh` queues A, B, C (lists
+  `<B>/rqA2.txt`, `rqB2.txt`, `rqC.txt`; log `<B>/rel/log.txt`, per-run output `<B>/rel/<Q>-run<n>.out`; each reruns
+  render/queue-served.sh, which skips packaged films). book-01 r7 and book-10 r4 were packaged by hand (render/hls.sh)
+  after rq.sh's first watchdog killed a healthy HLS step (fixed in rq2.sh: HLS and master activity count, 45 min).
+  To resume after a crash: `bash <B>/tools/rq2.sh <Q> <list>` for each queue whose films aren't all packaged (lists are
+  disjoint: never run one film in two queues). The revs are `<B>/revs.txt` (each live rev + 1).
+- **Gate 1 PASSED:** the full QA (finalqa5, both aspects) of 11 films at F and 25 at F2 against fresh live (44d1da03)
+  runs, plus the face kinds (skin, cloth, teeth, lids, lips, iris, strobe, snap) of those 11 at F2: no new teeth, lips,
+  lids, skin, pop, head-whip, snap, strobe or hidden-face regression; counts mostly fall (06 head-whip 8->0, 08 8->4, 13
+  twin-hands 5->0, 16 strobe 2->0 ...). Judged at full size and accepted: 10's door foregrounds and Okafor's fingers at his
+  robe; June's cardigan "cracks" (6-9 px at 720p, invisible); 07 24.0's one-sample top-through-cardigan (not visible);
+  08 18.4 Felix's tee at his sleeve in a small 9:16 wide (not visible); 09~speed-limits 14.1 June's arm in a mug off frame;
+  11 44.25 Felix's arm in the table off frame; 16 45.5 the brow rub's hand; 19 59.9 Ada's hand in the new 9:16 wide;
+  13 2.70 a 9.0 rad/s turn in the 9:16 walk; 2-5% prop occluders in 9:16. Logs `<B>/qa/diffs.txt`.
+- **Gate 2 PASSED** (lips by eye; see below). **Gate 3** (finaldiff live vs F2, `<B>/fd/`, `python3 <B>/tools/fdsum.py
+  <B>/fd 5`): the main films are done and every move past 5 cm or recut is an intended change (MOVE_CUT sitSettle in 04,
+  09, 16; LOOK_CUT 06; 04's close cut; 10's establish, OTS two-shot, held 9:16 wide and reaction cuts; 13/11 9:16 reaction
+  cuts; 18's 9:16 establish, wide and closing close; 19's laugh close +12 cm and final 9:16 wide; 01's 9:16 wide;
+  WIDE_WHOLE.widenPort's wider 9:16 wides; PHONE_READ in 11, the letter reads in 17/19). The sides are running.
+- **Then:** finish gate 3 (the sides), wait for all 36 packages, archive the round-2 music-video folders (`<B>/tools/
+  archive.sh --do ...`, only with no `wrangler pages deploy` running; never book-01/r5), `git pull --ff-only` in the main
+  checkout, `bash render/release.sh "<why>" $(cat <B>/revs.txt)`, live checks, released.json's live, cleanup.
+
+## 2026-10-29 ~23:10 UTC: the freeze moved to F2 (history)
 
 - **F2 = 969ef922** (the director's call at ~22:20 UTC: lips-r2 in, anim-r1 out). F = ff869f2c was the first freeze.
   **Live = 44d1da03.** Trees: out/wt-props = F on :5188, out/wt-k2 = F2 on :5190, out/wt-rel = live on :5189 (all three
