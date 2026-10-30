@@ -10,7 +10,7 @@ export const SCENE_FILMS: Record<string, string> = {
   // re-voiced timing no longer matches their baked-in audio. 11's and 12's toy films are r2.
   // book-00 has the current medley (r4: the eye fix and the acting pass); the user's custom Suno overture will be r5
   'book-00': 'r7',
-  'book-01': 'r8',
+  'book-01': 'r9',
   'book-02': 'r6',
   'book-03': 'r7',
   'book-04': 'r7',
