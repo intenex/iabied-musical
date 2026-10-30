@@ -11,7 +11,7 @@ import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { layoutOf, labs, ramp, horse, bandWords, wallWind, type Layout } from './a-pics.ts';
-import { seatWords, bandSeatWords } from './a-font.ts';
+import { seatWords, seatLine, bandSeatWords, markSplits } from './a-font.ts';
 
 /**
  * V1 (≈20.26 → ≈40.24; builder A). THE NARRATOR, sung, over STOP-TIME (the stomp and the bass drop out in the bars
@@ -90,6 +90,16 @@ const EVERY_UP = 0.05;
 const DIES_EDGE = 0;
 /** how long the rest of the bowl takes to lower its cards after DIES (s) */
 const AFTER_DIES_DOWN = 1.1;
+/** S9/S10: the thesis stunt set letter by letter round the stands' aisles and tunnel mouths, as a stunt designer
+ *  would (a-pics › stuntLine, its spacing LINE; 9:16 a-font › seatLine, SEAT_LINE): no letter split or eaten, the
+ *  aisles in the word gaps and at copy.ts's A_V1.thesisSplits first (sweep 2026-10-30 #4: "IF A▮NVONE",
+ *  "ANYWHER E"). false = the squeezed layout of before (aisles run through letters as gaps) */
+const THESIS_LETTERS = true;
+/** S9/S10 in 16:9: where the stand's top sits in the frame (a-cams FRAME.top's share of the half-height above the
+ *  centre). The thesis is one long sung line in two lyric rows over the stand, and at FRAME.top (0.5) the second row
+ *  ("THEN EVERYONE, EVERYWHERE...") covered the top of the balcony's words (IF ANYONE, EVERYONE) while they flipped in;
+ *  this sits the stand under both rows */
+const THESIS_TOP = 0.42;
 /** the map's window of the world per aspect (9:16 shows the old world round the walled country, at true shape) */
 const MAP_WIN: { l: WorldOpts; p: WorldOpts } = { l: {}, p: { lon0: -15, lon1: 125, lat0: 70, lat1: -38 } };
 
@@ -127,18 +137,24 @@ function stunt(portrait: boolean): Stunt {
     return p;
   };
   const noPic = cards.picture(FAR, (p) => p.fill(INK.red).text(A_V1.no, { x: p.w * 0.12, y: 0, w: p.w * 0.76, h: p.h }, INK.white, { id: 'v1/no' }));
-  // the thesis, one band per phrase ("IF ANYONE," / "ANYWHERE," / "BUILDS IT,"; "EVERYONE," / "EVERYWHERE,")
-  const ifParts = A_V1.thesisIf.split(/(?<=,) /);
-  const thenParts = A_V1.thesisThen.split(/(?<=,) /);
-  const thesisFar = ifParts.map((w, i) => cards.picture(FAR, (p) => bandWords(p, lay, 2 - i, w, INK.black, `v1/thesis-if-${i}`)));
-  const thesisNear = thenParts.map((w, i) => cards.picture(NEAR, (p) => bandWords(p, layNear, 2 - i, w, INK.black, `v1/thesis-then-${i}`)));
-  // 9:16: the thesis lettered in seat space (a-font › seatWords: one card per stroke in every row, the aisles
-  // between letters), the trailing comma dropped
+  // the thesis, one band per phrase ("IF ANYONE," / "ANYWHERE," / "BUILDS IT,"; "EVERYONE," / "EVERYWHERE,"), set
+  // letter by letter round the aisles (a-pics › stuntLine; the aisles go to the word gaps and A_V1.thesisSplits first)
+  // (the trailing commas dropped when set letter by letter: the lyric carries the punctuation, and their cards are
+  // better spent dodging the aisles)
+  const phrase = (w: string) => markSplits(THESIS_LETTERS ? w.replace(/[,.]$/, '') : w, A_V1.thesisSplits);
+  const ifParts = A_V1.thesisIf.split(/(?<=,) /).map(phrase);
+  const thenParts = A_V1.thesisThen.split(/(?<=,) /).map(phrase);
+  const thesisFar = ifParts.map((w, i) => cards.picture(FAR, (p) => bandWords(p, lay, 2 - i, w, INK.black, `v1/thesis-if-${i}`, { letters: THESIS_LETTERS })));
+  const thesisNear = thenParts.map((w, i) => cards.picture(NEAR, (p) => bandWords(p, layNear, 2 - i, w, INK.black, `v1/thesis-then-${i}`, { letters: THESIS_LETTERS })));
+  // 9:16: the thesis lettered in seat space (one card per stroke in every row, the aisles between letters: a-font ›
+  // seatLine spaced round the aisles, or seatWords as before), the trailing comma dropped
   const seatThesis = (R: Region, parts: string[]) =>
     parts.map((w, i) => {
       const b = 2 - i;
       const seats = Array.from(cards.regionMap(R).idx).filter((x) => SEATS.band[x] === b);
-      const m = seatWords(seats, w.replace(/[,.]$/, ''), INK.black, { rowOf: (x) => Math.round(SEATS.v[x] * 84), uOf: (x) => SEATS.u[x], secOf: (x) => SEATS.sec[x] });
+      const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf: (x: number) => SEATS.u[x], secOf: (x: number) => SEATS.sec[x] };
+      const plain = w.replace(/[,.]$/, '');
+      const m = THESIS_LETTERS ? seatLine(seats, plain, INK.black, acc) : seatWords(seats, plain.replace(/\|/g, ''), INK.black, acc);
       return (x: number) => m.get(x) ?? CLEAR;
     });
   const thesisFarFn = portrait ? seatThesis(FAR, ifParts) : null;
@@ -234,10 +250,10 @@ function shotAt(ft: number) {
 const BOARD_SHOTS = new Set([2, 5, 8, 13]);
 
 /** a stand shot that holds the whole picture: the camera across from u (16:9 at `cam`, 9:16 in the aisle) */
-function standView(portrait: boolean, aspect: number, push: number, cam = CAM.money, u = 0.25): View & { aperture: number } {
+function standView(portrait: boolean, aspect: number, push: number, cam = CAM.money, u = 0.25, top?: number): View & { aperture: number } {
   const pos = portrait ? aislePos(u) : VIEWS.opposite({ u, from: { v: cam.v, lift: cam.lift } }).pos;
   const span = u > 0.5 ? nearSpan(portrait) : farSpan(portrait);
-  return framed(pos, span, aspect, { push, aperture: portrait ? 0.05 : 0 });
+  return framed(pos, span, aspect, { push, aperture: portrait ? 0.05 : 0, top });
 }
 
 const section: CinemaSection = {
@@ -300,11 +316,11 @@ const section: CinemaSection = {
         v = standView(portrait, aspect, easeInOutCubic(seg(t, T.bad + Q2_OUT, b3)), CAM.horse);
         break;
       case 9:
-        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.if4, T.everyone - 0.3)));
+        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.if4, T.everyone - 0.3)), CAM.money, 0.25, portrait ? undefined : THESIS_TOP);
         break;
       case 10:
         // the reverse: the near stand from the far one, held while EVERYONE, / EVERYWHERE, land
-        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.everyone - 0.3, T.dies)), CAM.money, 0.75);
+        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.everyone - 0.3, T.dies)), CAM.money, 0.75, portrait ? undefined : THESIS_TOP);
         break;
       case 11: {
         // DIES: a hard cut to the whole bowl on the crowd's "DIES!", the black on the same frame; a slow push

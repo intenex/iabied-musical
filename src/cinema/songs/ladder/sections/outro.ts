@@ -88,15 +88,20 @@ function shotId(T: ETimes, ft: number) {
   return 'coda';
 }
 
+/** O1 in 9:16: where the wide aims across and how far back it starts (ladder-local m): the verdict board (4.7 m wide
+ *  at BOARD_AT) whole through the push, the TOP RUNG? column and most of the ring at the left (sweep 2026-10-30 #42:
+ *  aimed at 8.6 from 22 m, the board was cut by the right edge, EASY CAL / IF WE KEE) */
+const WIDE_P = { x: 9.3, z: 24 };
 /** the camera before the coda, in ladder-local metres (z toward the set roof) */
 function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
   const B = BOARD_AT;
   switch (id) {
     case 'wide': {
-      // from the set roof's right side: the whole lit ladder, the dark board beside it; a slow push
+      // from the set roof's right side: the whole lit ladder, the dark board beside it; a slow push (9:16: the TOP
+      // RUNG? column and the whole board, WIDE_P)
       const e = smooth(seg(t, T.outroStart, T.easy));
       return P
-        ? { p: [9.0 - 0.6 * e, -1.2 + 0.4 * e, 22.0 - 1.5 * e], tg: [8.6, 5.2, 0], fov: 50, ap: 0.03 }
+        ? { p: [9.0 - 0.6 * e, -1.2 + 0.4 * e, WIDE_P.z - 1.5 * e], tg: [WIDE_P.x, 5.2, 0], fov: 50, ap: 0.03 }
         : { p: [9.5 - 0.8 * e, -2.6 + 0.4 * e, 22.5 - 1.5 * e], tg: [3.8, 4.6, 0], fov: 36, ap: 0.03 };
     }
     case 'easy':

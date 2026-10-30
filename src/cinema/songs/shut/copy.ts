@@ -282,6 +282,9 @@ export const A_V1 = {
   air: SHARED.sort.air,
   thesisIf: SHARED.thesis.if,
   thesisThen: SHARED.thesis.then,
+  /** where a stand's aisle may part a word of the thesis stunt (the letters are set round the aisles: an aisle at
+   *  ANY|ONE reads as one word parted, where A|NYONE reads as two); an aisle anywhere else inside a word costs more */
+  thesisSplits: ['ANY|ONE', 'ANY|WHERE', 'EVERY|ONE', 'EVERY|WHERE'],
   /** S4: the finish at the top of the ramp (the intro's banner again: both sides race to build the same thing) */
   finish: SHARED.it.finish,
   /** S4 in 9:16: one big word in the narrow slice */

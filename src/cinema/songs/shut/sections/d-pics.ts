@@ -1,6 +1,7 @@
 import { CardSection, INK, CLEAR, cardsEye, type Region, type Picture, type Ink } from '../../../heroes/sd-cards.ts';
 import { SEATS, SECTIONS, BOWL, AISLES, bowlPoint } from '../../../heroes/sd-stadium.ts';
 import { SHARED, D_BRIDGE } from '../copy.ts';
+import { seatLine } from './a-font.ts';
 
 /**
  * THE BRIDGE'S AND THE QUARTER'S CARD PICTURES (builder D), painted with B's stunt helpers (heroes/sd-cards.ts).
@@ -26,10 +27,16 @@ export const WEST_U = { u0: 0.664, mid: SEAM_AISLE.u, u1: 0.836 };
 /**
  * In 9:16 the lens sees only a slice of the far stand at a legible size, so every word must sit inside that slice
  * (the director's rule: every word on the stands whole in frame, in both aspects). The portrait programs paint
- * the disputes, the chant and WE'D RATHER LIVE into PORTRAIT_U; the jobs halves and the robot tiers keep the whole
- * straight and the portrait lens widens to hold it (their words are long and the split is the point).
+ * everything into PORTRAIT_U: the disputes, the chant, WE'D RATHER LIVE, and (sweep 2026-10-30 #10) the jobs halves
+ * (the slice's halves either side of the seam aisle) and the robot tiers, which used to keep the whole straight under
+ * a lens widened to hold it: their words came out tiny, cut at both edges.
  */
 export const PORTRAIT_U = { u0: 0.692, u1: 0.808 };
+/** 9:16's jobs halves and robot tiers: a slice either side of the seam aisle (u ≈ 0.740, where the halves meet), each
+ *  side wide enough that every word of the split pictures falls between two aisles (OUR · JOBS, US · RICHER, ON THE ·
+ *  FRONT · LINE; narrower, a word or two always had an aisle through it: JOB·S, RI·CHER, FRO·NT) */
+const SPLIT_SIDE = { left: 0.07, right: 0.075 };
+export const SPLIT_P = { u0: SEAM_AISLE.u - SPLIT_SIDE.left, u1: SEAM_AISLE.u + SPLIT_SIDE.right };
 export interface WestRegions {
   portrait: boolean;
   /** the u span the pictures use (the straight in 16:9, the slice in 9:16) */
@@ -45,15 +52,17 @@ export function westRegions(portrait: boolean): WestRegions {
   const f = cardsEye(0.75);
   const sx = portrait ? '-p' : '';
   const [u0, u1] = portrait ? [PORTRAIT_U.u0, PORTRAIT_U.u1] : [WEST_U.u0, WEST_U.u1];
+  // the split pictures (jobs, robots): 9:16 on SPLIT_P
+  const [s0, s1] = portrait ? [SPLIT_P.u0, SPLIT_P.u1] : [WEST_U.u0, WEST_U.u1];
   return {
     portrait,
     u0,
     u1,
     WEST: { u0, u1, from: f, name: `d-west${sx}` },
-    WEST_L: { u0: WEST_U.u0, u1: WEST_U.mid, from: f, name: 'd-west-l' },
-    WEST_R: { u0: WEST_U.mid, u1: WEST_U.u1, from: f, name: 'd-west-r' },
-    WEST_TOP: { u0, u1, tiers: [1], from: f, name: `d-west-top${sx}` },
-    WEST_BOT: { u0, u1, tiers: [0], from: f, name: `d-west-bot${sx}` },
+    WEST_L: { u0: s0, u1: WEST_U.mid, from: f, name: `d-west-l${sx}` },
+    WEST_R: { u0: WEST_U.mid, u1: s1, from: f, name: `d-west-r${sx}` },
+    WEST_TOP: { u0: s0, u1: s1, tiers: [1], from: f, name: `d-west-top${sx}` },
+    WEST_BOT: { u0: s0, u1: s1, tiers: [0], from: f, name: `d-west-bot${sx}` },
   };
 }
 /** the 16:9 regions (kept for callers that don't vary by aspect) */
@@ -277,38 +286,82 @@ function workerAndRobot(p: Picture, wb: { x: number; y: number; w: number; h: nu
   }, ink);
 }
 
-/** the jobs pictures: [left, right] */
-export function jobsPictures(cards: CardSection): [Picture, Picture] {
+/** cells between the worker and the robot when they share one section (9:16) */
+const JOBS_SHARE_GAP = 2;
+/** the jobs pictures: [left, right] (9:16: the slice's halves, V's WEST_L / WEST_R, without their words: jobsInks) */
+export function jobsPictures(cards: CardSection, V: WestRegions = westRegions(false)): [Picture, Picture] {
   const [aL, bL] = SHARED.disagree.jobs;
   const out: Picture[] = [];
   for (const [R, str, ground, mood] of [
-    [WEST_L, aL, SIDE.a, -1],
-    [WEST_R, bL, SIDE.b, 1],
+    [V.WEST_L, aL, SIDE.a, -1],
+    [V.WEST_R, bL, SIDE.b, 1],
   ] as const) {
     const p = cards.picture(R).fill(ground);
-    const [l1, l2] = halves(str);
-    bandWords(p, cards, R, 2, l1, INK.white, `bridge/jobs-${mood}-1`);
-    bandWords(p, cards, R, 1, l2, INK.white, `bridge/jobs-${mood}-2`);
-    // the worker and the robot, each in a section of the front band (the worker on the left, facing the robot)
+    if (!V.portrait) {
+      const [l1, l2] = halves(str);
+      bandWords(p, cards, R, 2, l1, INK.white, `bridge/jobs-${mood}-1`);
+      bandWords(p, cards, R, 1, l2, INK.white, `bridge/jobs-${mood}-2`);
+    }
+    // the worker and the robot, each in a section of the front band (the worker on the left, facing the robot); a
+    // half with one whole section of it (9:16's slice) shares that section between them
     const S0 = sectionBoxes(cards, R, 0);
     const k0 = Math.max(0, Math.floor((S0.length - 2) / 2));
     const cell = (b: CellBox | undefined) => (b ? { x: b.x0 + 2, y: b.y0 + 1, w: b.x1 - b.x0 - 4, h: b.y1 - b.y0 - 2 } : { x: 0, y: 0, w: 1, h: 1 });
-    workerAndRobot(p, cell(S0[k0]), cell(S0[k0 + 1] ?? S0[k0]), mood, INK.white, INK.gold, INK.black);
+    if (S0.length >= 2 || !S0.length) workerAndRobot(p, cell(S0[k0]), cell(S0[k0 + 1] ?? S0[k0]), mood, INK.white, INK.gold, INK.black);
+    else {
+      const c = cell(S0[0]);
+      const half = (c.w - JOBS_SHARE_GAP) / 2;
+      workerAndRobot(p, { ...c, w: half }, { ...c, x: c.x + half + JOBS_SHARE_GAP, w: half }, mood, INK.white, INK.gold, INK.black);
+    }
     out.push(p);
   }
   return [out[0], out[1]];
 }
 
-/** the robot-war pictures: [upper tier, lower tier] */
+/**
+ * 9:16's split pictures as every seat's ink (sweep 2026-10-30 #10): the slice's halves and tiers are a section and a
+ * half wide, where a typeface's letters break up on the grid (and d-pics' bandWords lets an aisle through a word
+ * that spans two sections), so the words are lettered in SEAT space in the stunt's block capitals, a card per stroke
+ * (a-font › seatLine, spaced round the aisles, as 9:16's thesis), over the pictures' grounds and figures. The trailing
+ * commas are dropped (the lyric carries them).
+ */
+function seatPicture(cards: CardSection, R: Region, p: Picture, lines: [number, string][]): Uint8Array {
+  const inks = new Uint8Array(SEATS.count).fill(CLEAR);
+  const m = cards.regionMap(R);
+  for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
+  for (const [band, str] of lines) {
+    const seats = Array.from(m.idx).filter((x) => SEATS.band[x] === band);
+    const w = seatLine(seats, str.replace(/[,.]$/, ''), INK.white, { rowOf: (x) => Math.round(SEATS.v[x] * 84), uOf: (x) => SEATS.u[x], secOf: (x) => SEATS.sec[x] });
+    for (const [seat, k] of w) inks[seat] = k;
+  }
+  return inks;
+}
+/** 9:16's jobs halves: [left, right] seat inks (V's WEST_L / WEST_R) */
+export function jobsInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
+  const pics = jobsPictures(cards, V);
+  const [l, r] = SHARED.disagree.jobs.map((s) => halves(s));
+  return [seatPicture(cards, V.WEST_L, pics[0], [[2, l[0]], [1, l[1]]]), seatPicture(cards, V.WEST_R, pics[1], [[2, r[0]], [1, r[1]]])];
+}
+/** the robot war's lower line split at the comma that ends its first clause: "ROBOTS, NOT PEOPLE," / "ON THE FRONT LINE" */
+function robotLines(): [string, string, string] {
+  const [a, b] = SHARED.disagree.robots;
+  const k = b.indexOf(', ON ');
+  const [b1, b2] = k > 0 ? [b.slice(0, k + 1), b.slice(k + 2)] : halves(b);
+  return [a, b1, b2];
+}
+/** 9:16's robot tiers: [upper, lower] seat inks (V's WEST_TOP / WEST_BOT) */
+export function robotsInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
+  const [a, b1, b2] = robotLines();
+  return [seatPicture(cards, V.WEST_TOP, cards.picture(V.WEST_TOP).fill(SIDE.b), [[2, a]]), seatPicture(cards, V.WEST_BOT, cards.picture(V.WEST_BOT).fill(SIDE.a), [[1, b1], [0, b2]])];
+}
+
+/** the robot-war pictures (16:9): [upper tier, lower tier] */
 export function robotsPictures(cards: CardSection): [Picture, Picture] {
   const { WEST_TOP, WEST_BOT } = westRegions(false);
-  const [a, b] = SHARED.disagree.robots;
+  const [a, b1, b2] = robotLines();
   const top = cards.picture(WEST_TOP).fill(SIDE.b);
   bandWords(top, cards, WEST_TOP, 2, a, INK.white, 'bridge/robots-top');
   const bot = cards.picture(WEST_BOT).fill(SIDE.a);
-  // "ROBOTS, NOT PEOPLE," / "ON THE FRONT LINE": split at the comma that ends the first clause
-  const k = b.indexOf(', ON ');
-  const [b1, b2] = k > 0 ? [b.slice(0, k + 1), b.slice(k + 2)] : halves(b);
   bandWords(bot, cards, WEST_BOT, 1, b1, INK.white, 'bridge/robots-bot-1');
   bandWords(bot, cards, WEST_BOT, 0, b2, INK.white, 'bridge/robots-bot-2');
   return [top, bot];

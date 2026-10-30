@@ -42,6 +42,10 @@ const SLIP_LINES = 1;
 const SLIP_AFTER_FOUR = 0.12;
 /** S2 lasts this long after "One," */
 const S2_LEN = 1.85;
+/** S2's framing: the width of the page it holds (cm), per aspect. 9:16 holds the whole slip (11.4 cm) with a margin
+ *  through the push (sweep 2026-10-30 #37: at 11 the count-in note ran edge to edge, THE's T and SONG's G clipped);
+ *  16:9 is held by the height, so its width is unchanged */
+const S2_W = { l: 11, p: 14 };
 /** the header writes between these times; the line ride starts at LINE_T0 */
 const HEADER_T0 = 4.05;
 const HEADER_T1 = 7.0;
@@ -135,7 +139,7 @@ const section: CinemaSection = {
       // one slow push across S0 and S1 (the same framing: the lamp snapping on is the event)
       v = { ...a, pos: a.pos.clone().lerp(a.target, 0.1 * minJerk(seg(t, 0, T.one2 - 0.04))) };
     } else if (sh.s === 'S2') {
-      const a = region(page, cin, -7.25, 8.3, 11, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.2, low: 0.3 });
+      const a = region(page, cin, -7.25, 8.3, cin.portrait ? S2_W.p : S2_W.l, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.2, low: 0.3 });
       v = { ...a, pos: a.pos.clone().lerp(a.target, 0.12 * minJerk(seg(t, sh.a, sh.b))) };
       ap = 0.06;
     } else if (sh.s === 'S3') {

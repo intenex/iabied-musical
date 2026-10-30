@@ -149,6 +149,10 @@ const PLACE = {
   post: [62, -20] as [number, number],
   investor: [86, -20.5] as [number, number],
   wallet: [43, -33] as [number, number],
+  /** 9:16: lower and a touch right, whole in frame, over only the post's first icon like the 16:9 stack (sweep
+   *  2026-10-30 #30: at [43, -33] the plate was cut by the frame's left edge, TS WALLET, and covered the post's corner;
+   *  lower still, it would sit on the read-along) */
+  walletP: [47, -42] as [number, number],
   doc: [66, -54] as [number, number],
 };
 /** cities where hands pop up ("everywhere"), lon/lat */
@@ -157,6 +161,11 @@ const CITIES: [number, number][] = [
   [13.4, 52.5], [-3.7, 40.4], [12.5, 41.9], [37.6, 55.75], [31.2, 30], [3.4, 6.5], [36.8, -1.3], [28, -26.2], [18.4, -33.9], [46.7, 24.7], [55.3, 25.2], [72.9, 19.1],
   [77.2, 28.6], [88.4, 22.6], [90.4, 23.8], [100.5, 13.75], [106.8, -6.2], [103.8, 1.35], [116.4, 39.9], [121.5, 31.2], [139.7, 35.7], [126.98, 37.57], [151.2, -33.9], [144.96, -37.8],
 ];
+
+/** G in 9:16: the camera trucks this far right (stage m) and aims across at `aim` (was 0.36 with no truck): a pan left
+ *  brings the far COMPUTER sign whole into frame (sweep 2026-10-30 #30: it read MPUTER), and the truck keeps the near
+ *  figure and the knowledge cards where they were (parallax: the far sign moves, the near cards hardly) */
+const G_P = { truck: 0.2, aim: 0.29 };
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
@@ -355,8 +364,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   // G: the knowledge map: from his back side, so the far mind sits left on the horizon and the figure (facing
   // right, the stone held out) right; a slow push
   const u = smooth(seg(t, T.and2 - 0.12, T.t1));
-  const pos = W.st.at(P ? -0.55 : -1.0, P ? 1.05 : 0.88, P ? 4.0 : 3.6).lerp(W.st.at(P ? -0.5 : -0.9, P ? 1.1 : 0.95, P ? 3.6 : 3.1), u);
-  const tgt = W.st.at(P ? 0.36 : -0.35, P ? 1.12 : 1.12, -0.6);
+  const tx = P ? G_P.truck : 0;
+  const pos = W.st.at((P ? -0.55 : -1.0) + tx, P ? 1.05 : 0.88, P ? 4.0 : 3.6).lerp(W.st.at((P ? -0.5 : -0.9) + tx, P ? 1.1 : 0.95, P ? 3.6 : 3.1), u);
+  const tgt = W.st.at(P ? G_P.aim : -0.35, P ? 1.12 : 1.12, -0.6);
   return { pos, tgt, fov: P ? 54 : 36, ap: 0.006 };
 }
 
@@ -577,7 +587,7 @@ const section: CinemaSection = {
     W.investor.root.visible = iu > 0.001 && cardsOn;
     W.investor.update({ t, glow: 0.7 });
     const wu = popUp(t, T.he - 0.35, 0.4, 1.3);
-    const walP = ll(PLACE.wallet, 0);
+    const walP = ll(P ? PLACE.walletP : PLACE.wallet, 0);
     W.wallet.card.set({ pos: walP, scale: 0.6 * Math.max(0.001, wu), tilt: -(1 - Math.min(1, wu)) * 1.5, yaw: 0.2, draw: smooth(seg(t, T.he - 0.2, T.sent + 0.3)), lift2: 0.1 + 0.4 * hit(t, T.thousandEnd, 0.5), show: wu > 0.001 && cardsOn ? 1 : 0 });
     W.wallet.amount.visible = wu > 0.6;
     W.followers.visible = t > T.cheering - 0.2;
