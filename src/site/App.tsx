@@ -8,6 +8,8 @@ import { setPageMeta } from './kit/page.ts';
 import { applyScrollPlan, focusMain, go, isAppPath, routeAt, useRoute, type Route } from './state.ts';
 import { NAV } from './copy/nav.ts';
 import { useLang } from './LangSwitch.tsx';
+import { currentLang } from '../i18n/langs.ts';
+import { loadNoteTr } from './song/notes.ts';
 
 // The homepage is the front door and ships with the app; every other page loads when it's opened. Each page's own
 // head (made at build, scripts/share-pages.ts) preloads that page's code, and a link the pointer rests on (or that
@@ -63,7 +65,11 @@ export function App() {
       const a = (e.target as Element | null)?.closest?.('a[href]');
       if (!a) return;
       const u = new URL(a.getAttribute('href')!, location.href);
-      if (u.origin === location.origin && isAppPath(u.pathname)) PRELOAD[routeAt(u).view]?.();
+      if (u.origin !== location.origin || !isAppPath(u.pathname)) return;
+      const r = routeAt(u);
+      PRELOAD[r.view]?.();
+      // a song's page in another language: its programme note's translation too (song/notes.ts)
+      if (r.view === 'theater' && currentLang() !== 'en') void loadNoteTr(r.song, currentLang());
     };
     const opts = { passive: true, capture: true } as const;
     addEventListener('pointerover', intent, opts);

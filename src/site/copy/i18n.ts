@@ -51,9 +51,19 @@ function apply(lang: string, pack: Record<string, Obj>) {
   if (lang !== 'en') void loadLangSheet(langById(lang));
 }
 
+/** words a page loads on its own (a song's programme note), which a switch waits for while that page is open */
+const holds = new Set<(lang: string) => Promise<unknown>>();
+/** while a page is open, a language switch also waits for `load(lang)` (its own words); returns the release */
+export function holdLang(load: (lang: string) => Promise<unknown>) {
+  holds.add(load);
+  return () => { holds.delete(load); };
+}
+
 /** switch the whole site to a language: its words load first, then everything re-renders in it */
 export async function chooseLang(lang: string) {
+  const own = [...holds].map((load) => load(lang).catch(() => {}));
   const pack = lang === 'en' ? {} : await loadPack(lang);
+  await Promise.all(own);
   apply(lang, pack);
   setLang(lang);
 }
