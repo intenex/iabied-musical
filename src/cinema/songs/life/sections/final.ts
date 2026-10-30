@@ -101,7 +101,7 @@ export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [2
  * the read-along): the voices whole across the frame, the dead's outlines between them, the fields over them */
 export const VOICES_HOLD = { x: [4.6, 4.55] as [number, number], y: [0.085, 0.07] as [number, number], dist: [0.66, 0.45] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** the upper border's drift (cloth x m), distance and aim height on the cloth (16:9, 9:16): 16:9 aims higher and
- *  little nearer so the gold IF under the border stays out of frame (at 0.62 m, aimed at 0.44, the frame's bottom cut
+ *  nearer (0.5 m at 0.512) so the gold IF under the border stays out of frame (at 0.62 m, aimed at 0.44, the bottom cut
  *  the IF in half for 3 s, 255.2-258.5) */
 export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.5, 1.0] as [number, number], y: [0.512, 0.47] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
