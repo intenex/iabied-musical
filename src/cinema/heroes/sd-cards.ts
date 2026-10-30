@@ -110,6 +110,13 @@ export interface Region {
    * read as seams); default true (the gaps are holes in the picture, as in physical space)
    */
   gaps?: boolean;
+  /**
+   * leave out every seat of this other region: two regions whose u ranges overlap (9:16's far stand is what its
+   * camera sees, which reaches past the slice the rest of the bowl is cut around) then never paint the same seat, so
+   * a later layer on one can't overwrite the other's picture (chorus 1's third chant lost the T of SHUT and of IT to
+   * the bowl's red echo in 9:16, 64.8-67.0)
+   */
+  notIn?: Region;
   /** a name for caching and QA */
   name?: string;
 }
@@ -463,7 +470,12 @@ export class CardSection {
     if (hit) return hit;
     const S = this.seats;
     const ids: number[] = [];
-    for (let i = 0; i < S.count; i++) if (this.inRegion(i, R)) ids.push(i);
+    let skip: Uint8Array | null = null;
+    if (R.notIn) {
+      skip = new Uint8Array(S.count);
+      for (const i of this.regionMap(R.notIn).idx) skip[i] = 1;
+    }
+    for (let i = 0; i < S.count; i++) if (this.inRegion(i, R) && !skip?.[i]) ids.push(i);
     const idx = Int32Array.from(ids);
     const px = new Float32Array(ids.length);
     const py = new Float32Array(ids.length);
