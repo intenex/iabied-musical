@@ -99,6 +99,10 @@ const E_PUSH = 0.6;
 const POP_LEAD = 0.06;
 /** the stamps: when each lands (relative to its word) */
 const WRONG_LAG = 0.0;
+/** shot H's stamps, offset from the bear-fat dish on screen (design px, [x, y]): CLOSE! and then BUT NO! over it.
+ *  16:9 sits CLOSE! lower and clear of the PREDICTION #2 plate (at [-120, -90] its top was cut by the frame's top edge
+ *  and its left edge butted the plate, 26.1-27.3); BUT NO! keeps the same overlap on it */
+const STAMP_AT = { close: { l: [-70, -45], p: [-30, -150] }, butNo: { l: [140, 100], p: [30, 30] } } as const;
 /** the dive: the counter rolls over [walk, walk + COUNT]; the cut to the store from the sky lands CUT_LEAD
  *  before "supermarket" */
 const COUNT = 0.95;
@@ -571,8 +575,10 @@ const section: CinemaSection = {
     }
     if (s === 'H') {
       const bub = proj(sp(FAT_AT));
-      drawStamp(c, bub.x - (P ? 30 : 120), bub.y - (P ? 150 : 90), V1.close, t, T.close, { ink: IC.mintDeep, size: P ? 120 : 130, rot: -0.12 });
-      drawStamp(c, bub.x + (P ? 30 : 110), bub.y + (P ? 30 : 40), V1.butNo, t, T.but, { ink: IC.red, size: P ? 140 : 160, rot: 0.1 });
+      const cl = P ? STAMP_AT.close.p : STAMP_AT.close.l,
+        bn = P ? STAMP_AT.butNo.p : STAMP_AT.butNo.l;
+      drawStamp(c, bub.x + cl[0], bub.y + cl[1], V1.close, t, T.close, { ink: IC.mintDeep, size: P ? 120 : 130, rot: -0.12 });
+      drawStamp(c, bub.x + bn[0], bub.y + bn[1], V1.butNo, t, T.but, { ink: IC.red, size: P ? 140 : 160, rot: 0.1 });
     }
     if (s === 'I') {
       // the year counter: a million years roll down to TODAY
