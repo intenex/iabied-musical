@@ -25,7 +25,7 @@ const note: SongNote = {
     {
       line: 'Drop an ice cube in the water',
       words: 'ice cube',
-      gloss: 'The book’s first example: nobody can work out where each molecule goes in a glass of hot water, but anyone can call that the ice melts. Uncertain details can add up to a certain outcome. (Its second example is the lottery: you can’t know the numbers, but you can call that your ticket loses.)',
+      gloss: 'The book’s second example: nobody can work out where each molecule goes in a glass of hot water, but anyone can call that the ice melts. Uncertain details can add up to a certain outcome. (Its first is the lottery: you can’t know the numbers, but you can call that your ticket loses.)',
       book: 'Introduction, the ice cube and the lottery ticket',
     },
     {
@@ -73,7 +73,7 @@ const note: SongNote = {
     {
       line: 'Normality always ends',
       words: 'Normality always ends',
-      gloss: 'Not doom: the book adds that what replaces normal isn’t always worse, and often depends on how we act. Hoping nothing too bad will be allowed to happen doesn’t usually help.',
+      gloss: 'Not doom: the book adds that what replaces normal isn’t always worse, and sometimes depends on how we act. Hoping nothing too bad will be allowed to happen doesn’t usually help.',
       book: 'Introduction, normality always ends',
     },
     {

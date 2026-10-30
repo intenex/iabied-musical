@@ -15,7 +15,17 @@ class SourceVisualBoundary extends Component<{children:ReactNode},{failed:boolea
 
 type OpenStudy = (study:ResearchStudy,trigger:HTMLAnchorElement)=>void;
 
-function SourceStudy({study,basePath,contextInNewTab,onStudyOpen}:{study:ResearchStudy;basePath:string;contextInNewTab:boolean;onStudyOpen?:OpenStudy}) {
+/** Words a host page in another language puts in place of the list's own (the musical's Sources fold, src/site/
+ * ResearchCompanion.tsx): the heading's tag, the library link, each study's title and its kind. A study's details,
+ * once opened, stay as the research library writes them. Left out: the English below. */
+export type SourcePeekWords = {
+  primary?: string;
+  library?: string;
+  title?: (study:ResearchStudy)=>string|undefined;
+  tag?: (study:ResearchStudy)=>string|undefined;
+};
+
+function SourceStudy({study,basePath,contextInNewTab,onStudyOpen,words}:{study:ResearchStudy;basePath:string;contextInNewTab:boolean;onStudyOpen?:OpenStudy;words?:SourcePeekWords}) {
   const [opened,setOpened]=useState(false);
   const contextLink=contextInNewTab?{target:'_blank',rel:'noopener noreferrer'}:{};
   const openContext=(event:MouseEvent<HTMLAnchorElement>)=>{
@@ -26,7 +36,7 @@ function SourceStudy({study,basePath,contextInNewTab,onStudyOpen}:{study:Researc
   return <details className={`ob-source-peek-study signal-${study.signal}`} onToggle={event=>{if(event.target===event.currentTarget&&event.currentTarget.open)setOpened(true);}}>
     <summary>
       <span className="ob-source-peek-year">{study.year}</span>
-      <span className="ob-source-peek-summary"><span className="ob-source-peek-name">{study.shortTitle}</span><span className="ob-source-peek-signal">{signalLabels[study.signal]} · {evidenceLabel(study)}</span></span>
+      <span className="ob-source-peek-summary"><span className="ob-source-peek-name">{words?.title?.(study) ?? study.shortTitle}</span><span className="ob-source-peek-signal">{words?.tag?.(study) ?? `${signalLabels[study.signal]} · ${evidenceLabel(study)}`}</span></span>
       <span className="ob-source-peek-toggle" aria-hidden="true">+</span>
     </summary>
     <div className="ob-source-peek-body">
@@ -52,13 +62,14 @@ type SourcePeekProps = {
   basePath?: string;
   contextInNewTab?: boolean;
   onStudyOpen?: OpenStudy;
+  words?: SourcePeekWords;
 };
 
 const signalLabels = {
   concern: 'Failure mode', progress: 'Progress', mixed: 'Mixed results', framework: 'Framework',
 };
 
-export function SourcePeek({ids, claimIds, title = 'Research behind this question', compact = false, basePath = '',contextInNewTab=false,onStudyOpen}: SourcePeekProps) {
+export function SourcePeek({ids, claimIds, title = 'Research behind this question', compact = false, basePath = '',contextInNewTab=false,onStudyOpen,words}: SourcePeekProps) {
   const explicit = (ids ?? []).map(getStudy).filter((study): study is ResearchStudy => Boolean(study));
   const connected = RESEARCH_STUDIES.filter(study => claimIds?.some(id => study.claimIds.includes(id)))
     .sort((a, b) => b.priority - a.priority || b.year - a.year || a.title.localeCompare(b.title));
@@ -68,10 +79,10 @@ export function SourcePeek({ids, claimIds, title = 'Research behind this questio
   const preview = studies.slice(0, compact ? 3 : 4);
   if (!preview.length) return null;
   return <section className={`ob-source-peek${compact ? ' is-compact' : ''}`} aria-label={title}>
-    <div className="ob-source-peek-heading"><h3>{title}</h3><span>Primary sources</span></div>
+    <div className="ob-source-peek-heading"><h3>{title}</h3><span>{words?.primary ?? 'Primary sources'}</span></div>
     <div className="ob-source-peek-list">
-      {preview.map(study => <SourceStudy study={study} basePath={basePath} contextInNewTab={contextInNewTab} onStudyOpen={onStudyOpen} key={study.id}/>)}
+      {preview.map(study => <SourceStudy study={study} basePath={basePath} contextInNewTab={contextInNewTab} onStudyOpen={onStudyOpen} words={words} key={study.id}/>)}
     </div>
-    <a className="ob-source-peek-library" href={`${basePath}#/research`} {...(contextInNewTab?{target:'_blank',rel:'noopener noreferrer'}:{})}>Explore the research library{contextInNewTab?' in a new tab':''} <span aria-hidden="true">↗</span></a>
+    <a className="ob-source-peek-library" href={`${basePath}#/research`} {...(contextInNewTab?{target:'_blank',rel:'noopener noreferrer'}:{})}>{words?.library ?? 'Explore the research library'}{contextInNewTab?' in a new tab':''} <span aria-hidden="true">↗</span></a>
   </section>;
 }

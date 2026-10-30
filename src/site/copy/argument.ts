@@ -13,7 +13,9 @@
  * To edit a doubt, change its entry in DOUBTS. To move a doubt or a song to another step, edit SECTIONS
  * (and GROUPS for the cloud at the top). Check the structure with:
  *   npx tsx --test src/site/argument/argument.test.ts
+ * Translations: lang/<id>/argument.ts (GROUPS and SECTIONS by their ids, DOUBTS by doubt id; registry.ts).
  */
+import { registerCopy } from './registry.ts';
 
 export type DoubtId =
   | 'prediction' | 'timelines' | 'alarmist'
@@ -66,7 +68,8 @@ export const ARGUMENT = {
       : n === total ? `You’ve watched all ${total}. The whole thread is lit.` : `Lit: the ${n} of ${total} songs you’ve watched.`),
     seenList: (titles: string[]) => `Watched: ${titles.join(', ')}.`,
     step: (n: number) => `Step ${n}`,
-    songs: 'The songs',
+    /** a step's songs, for screen readers: "The songs: Grown, Not Crafted, Go Hard" */
+    songs: (titles: string[]) => `The songs: ${titles.join(', ')}`,
   },
 
   dontBuy: 'Don’t buy it?',
@@ -324,7 +327,7 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
   'cant-stop': {
     label: 'You can’t stop technology. A ban is impossible.',
     strongest: 'Code can’t be un-invented. Bans drive research underground, cheaters gain an edge, and rival countries that distrust each other will never agree. The prize is too big to resist.',
-    answer: 'The most powerful AIs need vast datacentres full of specialised chips, and those can be found, counted and inspected, the way nuclear programmes are. Stopping would cost less than one percent of what fighting World War Two did, and in the 1950s nuclear war looked unstoppable too.',
+    answer: 'The most powerful AIs need vast datacentres full of specialised chips, and those can be found, counted and inspected, the way nuclear programmes are. Saying it can’t be done means claiming countries could never care even one percent as much as they cared about winning World War Two, and in the 1950s nuclear war looked unstoppable too.',
     open: 'The authors call it hard, not easy: it needs the major powers to agree, and they admit the people who say leaders never will might be right. And a halt only buys time; it doesn’t solve the problem for good.',
     song: 'shut-it-down',
     also: 'where-theres-life',
@@ -340,3 +343,6 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
     source: 'Chapter 14, Where There’s Life, There’s Hope',
   },
 };
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/argument.ts) */
+export const COPY = registerCopy('argument', { ARGUMENT, GROUPS, SECTIONS, DOUBTS });

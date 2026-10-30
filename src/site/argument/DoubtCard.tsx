@@ -26,7 +26,7 @@ export const DoubtCard = forwardRef<HTMLHeadingElement, { id: DoubtId; open: boo
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
     >
       <div className="ag-card-top">
-        <h4 id={title} ref={heading} tabIndex={-1} className="ag-card-q">“{d.label}”</h4>
+        <h4 id={title} ref={heading} tabIndex={-1} className="ag-card-q">{SITE.quote(d.label)}</h4>
         <button type="button" className="ag-card-close" onClick={onClose}>
           <span className="ag-card-close-t">{C.close}</span><span className="ag-x" aria-hidden="true" />
         </button>
@@ -59,8 +59,8 @@ export const DoubtCard = forwardRef<HTMLHeadingElement, { id: DoubtId; open: boo
             </span>
           </a>
           <p className="ag-card-meta">
-            {also && <><span>{C.also} </span><a href={`/song/${also.id}`}>{C.song(also.n, also.title)}</a><span className="ag-dot" aria-hidden="true"> · </span></>}
-            <span>{C.from} {d.source}</span>
+            {also && <><span>{C.also}{SITE.space}</span><a href={`/song/${also.id}`}>{C.song(also.n, also.title)}</a><span className="ag-dot" aria-hidden="true"> · </span></>}
+            <span>{C.from}{SITE.space}{d.source}</span>
           </p>
         </div>
       )}

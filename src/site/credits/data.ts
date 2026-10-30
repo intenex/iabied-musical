@@ -28,13 +28,14 @@ export const MODEL_CREDITS = MODELS_JSON as unknown as Record<string, ModelCredi
 
 /** the films that use models, in running order, each with its models (the entries whose `appears` names it) */
 export function filmsWithModels() {
-  const films = new Map<string, { id: string; model: ModelCredit; where: string }[]>();
+  /** `k`: which of the model's `appears` this is (a translation's `where` lines follow them: copy/credits.ts MODEL_WORDS) */
+  const films = new Map<string, { id: string; model: ModelCredit; where: string; k: number }[]>();
   for (const [id, m] of Object.entries(MODEL_CREDITS)) {
-    for (const a of m.appears ?? []) {
+    (m.appears ?? []).forEach((a, k) => {
       const list = films.get(a.song) ?? [];
-      list.push({ id, model: m, where: a.where });
+      list.push({ id, model: m, where: a.where, k });
       films.set(a.song, list);
-    }
+    });
   }
   return [...films.entries()]
     .flatMap(([id, items]) => {

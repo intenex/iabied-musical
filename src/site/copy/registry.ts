@@ -96,6 +96,16 @@ export function applyCopy(lang: string, files: Record<string, Obj>) {
 /** the language the tables hold now */
 export const appliedLang = () => applied;
 
+/**
+ * A registered table's English, whatever language the site is in now. A module that builds its own table from
+ * another module's (songs-index.ts's filter from The Argument's steps) must build it from this: a page's code can
+ * load after a language is on, when the live table already holds the translation.
+ */
+export function englishOf<T extends object>(table: T): T {
+  for (const g of groups) for (const [k, v] of Object.entries(g.live)) if (v === table) return g.english[k] as T;
+  return table;
+}
+
 /** every registered group (tools/i18n/ui-skeleton.ts), English as registered */
 export const registeredCopy = () => groups.map((g) => ({ file: g.file, english: g.english }));
 

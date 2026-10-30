@@ -66,6 +66,11 @@ export default {
       timesLabel: (n) => `，唱${n}遍`,
       jump: "跳到这一刻",
       fromBook: "出自原书",
+      /** a note on something after the book starts "原书出版后：" (that becomes its label), then the rest */
+      source: (book) => {
+        const m = /^(原书出版后)[：:]\s*(.*)$/.exec(book);
+        return m ? { label: m[1], rest: m[2] } : { label: null, rest: book };
+      },
       close: "关闭",
       note: (n) => `注释${n}`,
       sectionAt: (clock) => `从${clock}开始播放`,

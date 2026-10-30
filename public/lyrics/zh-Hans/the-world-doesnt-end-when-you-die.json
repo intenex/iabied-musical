@@ -1,5 +1,5 @@
 {"lang": "zh-Hans", "song": "the-world-doesnt-end-when-you-die", "title": "你死了，世界也不会终结", "lines": [
-  {"i": 0, "voice": "spoken", "en": "One way it could go. Only the ending is a prediction.", "text": "一种 可能的走向 只有 结局 是预言"},
+  {"i": 0, "voice": "spoken", "en": "One way it could go. Only the ending is a prediction.", "text": "一种 可能的走向 只有 结局 是预测"},
   {"i": 1, "voice": "lead", "en": "The world doesn't end when you die", "text": "你死了 世界 也不会 终结"},
   {"i": 2, "voice": "lead", "en": "The birds keep singing, the sun still climbs the sky", "text": "鸟儿 照样歌唱 太阳 照样 爬上天空"},
   {"i": 3, "voice": "lead", "en": "The factories hum, the androids work the line", "text": "工厂 嗡嗡作响 人形机器人 守着 流水线"},

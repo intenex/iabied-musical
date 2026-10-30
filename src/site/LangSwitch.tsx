@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { currentLang, LANGS, langById, onLangChange } from '../i18n/langs.ts';
+import { currentLang, langNotices, LANGS, langById, onLangChange } from '../i18n/langs.ts';
 import { chooseLang } from './copy/i18n.ts';
 import { LANG_UI } from './copy/nav.ts';
 import './i18n.css';
 
 /** the site's language (src/i18n/langs.ts), re-rendering when it changes */
 export function useLang(): string {
-  return useSyncExternalStore(onLangChange, currentLang, () => 'en');
+  // the snapshot is the count of announcements, not the language: when the starting language's words arrive after
+  // the first paint (startLang gave up waiting), the language is the same but every page must re-render in it
+  useSyncExternalStore(onLangChange, langNotices, () => 0);
+  return currentLang();
 }
 
 /** the read-along's language and its setter: the site's language (one choice for everything) */

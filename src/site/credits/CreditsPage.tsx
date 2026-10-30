@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { BOOK, CODE, CREDITS, DATA, FONTS, LICENSES, NOTICES, SOUND, TOOLS, type Credit, type LicenseId } from '../copy/credits.ts';
+import { BOOK, CODE, CREDITS, DATA, FONTS, LICENSES, MODEL_WORDS, NOTICES, SOUND, TOOLS, type Credit, type LicenseId } from '../copy/credits.ts';
+import { SITE } from '../copy/site.ts';
 import { scrollToEl, scrollToTop, useScrollDawn } from '../kit/page.ts';
 import { Sky } from '../kit/parts.tsx';
 import { focusMain, restoringPlace } from '../state.ts';
@@ -38,6 +39,12 @@ function Row({ what, who, href, children }: { what: ReactNode; who: ReactNode; h
       {children}
     </li>
   );
+}
+
+/** "by Eliezer Yudkowsky and Nate Soares", in the language's own order (the names as they are) */
+function BookBy() {
+  const by = C.book.by(BOOK.authors);
+  return <p className="cr-book-by">{by.before}<span>{by.names}</span>{by.after}</p>;
 }
 
 function Section({ id, title, lede, children }: { id: string; title: string; lede?: string; children: ReactNode }) {
@@ -124,7 +131,7 @@ export function CreditsPage() {
         <p className="k-kicker">{C.book.kicker}</p>
         <p className="cr-book-title"><cite>{BOOK.title}</cite></p>
         <p className="cr-book-sub">{BOOK.subtitle}</p>
-        <p className="cr-book-by">{C.films.by} <span>{BOOK.authors}</span></p>
+        <BookBy />
         <p className="cr-book-pub">{BOOK.publisher}, {BOOK.year} · <Out href={BOOK.url}>{C.book.site}</Out></p>
         <p className="cr-book-line">{C.book.line}</p>
       </section>
@@ -136,13 +143,13 @@ export function CreditsPage() {
             <div key={song.id} className="cr-film" id={`no-${String(song.n).padStart(2, '0')}`}>
               <h3 className="cr-film-t"><a href={`/song/${song.id}`}><span className="cr-film-n">{t.n}</span> {t.title}</a></h3>
               <ul className="cr-rows">
-                {items.map(({ id, model: m, where }) => (
-                  <Row key={id} what={m.what ?? m.title} who={m.by ?? ''} href={sourceGone(m) ? undefined : m.profile}>
-                    <p className="cr-where">{where}</p>
+                {items.map(({ id, model: m, where, k }) => (
+                  <Row key={id} what={MODEL_WORDS[id]?.what ?? m.what ?? m.title} who={m.by ?? ''} href={sourceGone(m) ? undefined : m.profile}>
+                    <p className="cr-where">{MODEL_WORDS[id]?.where[k] ?? where}</p>
                     <p className="cr-meta">
                       {sourceGone(m) ? <>“{m.title}” <span className="cr-gone">({C.films.sourceGone})</span></> : <Out href={m.url}>“{m.title}”</Out>}
                       {' · '}<License id={m.license} />
-                      {m.changes && <> · <span className="cr-changed">{C.films.changed} {m.changes}</span></>}
+                      {m.changes && <> · <span className="cr-changed">{C.films.changed} {MODEL_WORDS[id]?.changes ?? m.changes}</span></>}
                     </p>
                     {m.basedOn && (
                       <p className="cr-meta cr-based">
@@ -165,7 +172,7 @@ export function CreditsPage() {
       <Section id={C.type.id} title={C.type.title} lede={C.type.lede}>
         <ul className="cr-rows">
           {FONTS.map((f) => (
-            <Row key={f.family} what={<span className="cr-font">{f.family}</span>} who={f.by} href={f.url}>
+            <Row key={f.family} what={<span className="cr-font">{f.family.split(' and ').join(C.type.and)}</span>} who={f.by} href={f.url}>
               <p className="cr-meta">{f.where} · <License id={f.license} /></p>
             </Row>
           ))}
@@ -202,7 +209,7 @@ export function CreditsPage() {
       </Section>
 
       <footer className="cr-foot">
-        <p>{C.closing}</p>
+        <p>{SITE.credit}</p>
         <a href="#main" onClick={(e) => { e.preventDefault(); focusMain(); scrollToTop(); }}>{C.top}</a>
       </footer>
     </main>
