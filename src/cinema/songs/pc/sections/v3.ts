@@ -93,6 +93,10 @@ const SPEC_WIN = { l: [0.78, 0.66], p: [0.68, 0.58] };
 /** S4b: the camera's distance from the paper in the tilt (macro), and at the pull-back */
 const CHART_NEAR = 0.36;
 const CHART_FAR_PAD = 1.12;
+/** S4b 9:16: the pens' framing (m of paper across, its offsets right and up): wide enough that A LITTLE SMARTER and
+ *  the years, pencilled right of the blue line, stay whole (sweep 2026-10-30: at 0.26 m they ran off the right edge,
+ *  A LITTLE SMARTI, 208.8-210.0), and low enough that the pens' legend over the rail stays out of the top edge */
+const PENS_P = { w: 0.3, dx: 0.014, dy: -0.014 };
 /** …in 9:16 the pull-back stops closer, on the AI marks (width share of the paper, offsets): they read bigger */
 const CHART_FAR_P = { w: 0.8, dx: 0.012, dy: 0.12 };
 /** depth of field: aperture radius (m) for macros and for the room */
@@ -466,7 +470,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const fov = P ? 40 : 30;
       const dir = V(0.08, 0.04, 1);
       const bottom = frameAt(cin, V(c.x - 0.02, c.y - C.h * 0.32, 0.03), 0.3, 0.24, dir, fov, 0.2, AP_MACRO);
-      const pens = frameAt(cin, V(c.x - 0.03, penY - 0.06, 0.03), P ? 0.26 : 0.36, 0.26, dir, fov, 0.22, AP_MACRO);
+      const pens = frameAt(cin, V(c.x - 0.03 + (P ? PENS_P.dx : 0), penY - 0.06 + (P ? PENS_P.dy : 0), 0.03), P ? PENS_P.w : 0.36, 0.26, dir, fov, 0.22, AP_MACRO);
       const climb = frameAt(cin, V(c.x + 0.03, penY - 0.05, 0.03), P ? 0.34 : 0.44, 0.3, dir, fov, 0.22, AP_MACRO);
       const whole = P
         ? frameAt(cin, V(c.x + CHART_FAR_P.dx, c.y + C.h * CHART_FAR_P.dy, 0.03), C.w * CHART_FAR_P.w, C.h * 0.6, V(0.04, 0.03, 1), fov, 0.22, AP_MACRO)
