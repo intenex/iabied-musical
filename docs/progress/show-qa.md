@@ -7,11 +7,13 @@ re-voicing anything.
 
 ## RESUME HERE
 
-- **Branch `show-qa`**, cut from origin/main c2ad3f7c, pushed, not merged, nothing deployed. Every commit passes
-  `npx tsc --noEmit -p .`; the head passes `npx vite build`. The worktree out/wt-show-qa was removed at the end.
-- **For the main session:** review and merge `show-qa`, deploy, then the items under "Open" (one needs a real
-  iPhone). The branch touches only site code: src/site/{Player,Show,ShowSlot,ShowData,ShowChapters}.tsx,
-  src/site/show.css, src/site/kit/{Header.tsx,header.css}, and this note. It merges cleanly into origin/main as of f3f148f1.
+- **Branch `show-qa`** (the nine fixes below) is merged into main (ce326240).
+- **Branch `show-qa-2`** (cut from main ce326240, pushed, not merged, nothing deployed): the follow-up for the seek
+  stall in the curtain call and the radio plays (below, "Fixed on show-qa-2"). It touches only
+  src/site/ShowSlot.tsx and this note. Every commit passes `npx tsc --noEmit -p .`; the head passes `npx vite build`.
+  The worktree out/wt-show-qa-2 was removed at the end.
+- **For the main session:** review and merge `show-qa-2`, deploy, then the items under "Open" (one needs a real
+  iPhone).
 - The test scripts (Chrome for Testing through Playwright, never the user's Chrome) lived in the session's scratch
   folder; their method is below, so they can be rewritten in minutes.
 
@@ -85,15 +87,56 @@ All on the live site (site fe6b6b7b, films and book release 1), fixes checked on
    (seen: a tap on a side question's chip by the test browser; a screen reader can do the same) shoved the stage
    up, leaving the controls at the top of a black screen. It's `overflow: clip` now.
 
+## Fixed on show-qa-2: the seek stall in the curtain call and the radio plays
+
+**What it was.** The site serves each scene's voice and the curtain call whole (0.1 to 2.7 MB, one request). A seek
+past what had arrived made Chrome drop that request and ask for a range from the new place, and over HTTP/2 the
+range waits behind every byte the server had already sent on the dropped one (the server writes the whole small
+file into the connection at once; dropping the request can't call those bytes back). So the wait is about the time
+the rest of the file takes to arrive, whatever the target: 18 to 33 s for the curtain call on this machine's link to
+Vercel, which delivers about 1 Mbps (120 to 230 KB/s for every file measured, even edge-cached ones; the films'
+host gives 25 Mbps on the same link). With HTTP/2 off the same range takes 76 ms. After the jump the rest of the file
+was gone, so seeking back stalled again.
+
+**Why not a Blob.** Fetching the file whole first (the first idea) is no faster: the bottleneck is the link (the
+2.4 MB curtain call took 18 to 26 s to fetch whole, 30 to 53 s alongside the element's own download), and every
+start would wait for the whole download. The element's own single request already brings the whole file, and once
+it's in, every seek is instant (0.5 s measured).
+
+**The fix** (src/site/ShowSlot.tsx, RadioSlot; commits 8c94466c, 6f34a8f1): a seek past the downloaded part waits
+for that one download to reach it, paused, with the clock, the scrub bar and the subtitles already at the new place,
+then lands and plays on. A seek inside what's downloaded is instant as before. If the download stops short or
+hasn't moved for 5 s, the seek goes ahead as before. Resume after a reload and a failed film's hand-over to its
+radio play go through it too. And a preloading scene whose film has failed now hands over to its radio play before
+its turn (34c12195), so its voice is already loading.
+
+**Measured** on a local build of the branch, the voice served over HTTP/2 through a fixed 160 KB/s bottleneck with a
+deep queue (a local TLS server behind a throttling proxy, as on the measured link), seeking 1.5 s after the curtain
+call starts; "direct" is the old seek, on the same build and link:
+
+| Seek to | Direct (old), desktop | Waiting (new), desktop | Direct (old), phone | Waiting (new), phone |
+|---|---|---|---|---|
+| 25% (already downloaded) | 0.3 s | 0.5 s | | |
+| 50% | 12.9 s | 6.0 s | 11.4 s | 5.4 s |
+| 75% | 20.0 s | 6.1 s | 12.4 s | 9.3 s |
+| 96% | 10.5 s | 10.7 s | 12.7 s | 12.6 s |
+| Scene 5 as a radio play (films blocked), 80% | | | 7.9 s | 6.0 s |
+
+Never slower, about twice as fast short of the end, and the download isn't thrown away, so seeking back is
+instant. A seek near the end of a file can't come sooner than the rest of the file (the bottleneck's 2.4 MB takes
+about 20 s): making that fast too would need the audio served differently, in short segments like the films (a
+seek then fetches only its own few seconds), from the films' faster host, or at a lower bitrate. That's for the
+main session to decide.
+
+Against Vercel itself (its speed swung between runs): the middle of the curtain call 0.4 to 10 s against 11 to 24 s;
+its end about the same either way (10 to 33 s), as expected. A scene's film that died at 19.6 s handed over to its
+radio play, which resumed at 19.6 s once that much voice had arrived.
+
 ## Open (for the main session or the user)
 
-- **Seeking ahead in a site-served audio or MP4 stalls about 20 s in Chrome** (medium). The curtain call (and a
-  scene's radio play, and a song's MP4 fallback) is served by Vercel over HTTP/2; seeking past what's buffered sends
-  a second range request that waits behind the first, still-open stream on the same connection: the curtain call
-  scrubbed to 1:43 resumed after 18.2 s, a song's MP4 fallback after 23 s. With HTTP/2 off the same request takes
-  76 ms. The films (HLS from Cloudflare) are unaffected. Reloading the stalled element doesn't help (37 s). A remedy:
-  give the radio slot its file whole (fetched as a Blob as it starts or while it's preloaded; the curtain call is
-  2.4 MB, the scenes 0.4 to 2.7 MB), so its seeks need no range requests; the MP4 fallbacks can stay as they are.
+- **A song's MP4 fallback still waits on a far seek** (low; the stall in the curtain call and the radio plays is
+  fixed on show-qa-2, below). The MP4s are 31 to 53 MB, so waiting for their own download would be slower than
+  the range a seek sends (that waits only behind what the server had already queued); left as is, as asked.
 - **iPhone hand-offs need a real iPhone check.** Each item is a new `<video>`. WebKit lets an unmuted element start
   without a tap only in the second after a tap-started element ends (gesture forwarding); the Show's hand-offs call
   play() about 0.3 s after `ended`, so the chain should hold, but after the intermission's 8-s card and the

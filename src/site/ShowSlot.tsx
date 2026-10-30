@@ -265,7 +265,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
  * 11 to 24 s). If the download stops short, or hasn't moved for SEEK_STALL_MS, the seek goes ahead as before. (No
  * overall time limit: the range a seek would send waits behind the rest of the file anyway.)
  */
-const SEEK_STALL_MS = 8000;
+const SEEK_STALL_MS = 5000;
 const hasBuffered = (a: HTMLMediaElement, t: number) => {
   const end = Math.min(t + 1, (Number.isFinite(a.duration) ? a.duration : t + 1) - 0.05);
   for (let i = 0; i < a.buffered.length; i++) if (a.buffered.start(i) <= t + 0.05 && a.buffered.end(i) >= end) return true;
