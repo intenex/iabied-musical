@@ -107,6 +107,8 @@ const MAP_PUSH_STOP = 0.65;
 /** (r3, mv-cam-d) the racks shot (0.5 s, "machines"): how much of its dolly toward the row it makes, at rest on the
  *  cut to the board. It ran 0.2 s past the cut, so it was cut at 18 / 29 px a frame (16:9 / 9:16) */
 const RACKS_TRAVEL = 0.4;
+/** 9:16: the attackers' counter's baseline this far up from the frame's foot (design px), above the read-along */
+const ATTACKERS_UP_P = 620;
 const BACK_CAM = {
   landscape: { door: { x: -1.42, y: 1.72, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
   portrait: { door: { x: -1.42, y: 1.92, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
@@ -1187,7 +1189,9 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     if (ca > 0.01) {
       const n = Math.round(ATTACKERS * easeOutExpo(seg(t, go, go + 1.2)));
       const x = P ? M : M;
-      const y = cin.H - (P ? 380 : 230);
+      // 9:16 sits above the read-along's band (at H - 380 it faded in under the last of "…sitting on Hugging Face",
+      // the two overlapping, 87.9-88.4)
+      const y = cin.H - (P ? ATTACKERS_UP_P : 230);
       c.save();
       c.globalAlpha = ca;
       mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);
