@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ARGUMENT, DOUBTS, GROUPS, type DoubtId } from '../copy/argument.ts';
+import { SITE } from '../copy/site.ts';
 import { scrollToEl, scrollToTop, useScrollDawn } from '../kit/page.ts';
 import { ButtonLink, PlayIcon, Sky } from '../kit/parts.tsx';
 import { SongTile } from '../kit/SongTile.tsx';
@@ -116,9 +117,10 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
       <Sky />
 
       <header className="ag-open">
-        <h1 id="ag-title" className="ag-title" aria-label={`${ARGUMENT.title.lead} ${ARGUMENT.title.em}`}>
+        {/* word by word as it arrives (a language without spaces between words arrives in its title's two parts) */}
+        <h1 id="ag-title" className="ag-title" aria-label={`${ARGUMENT.title.lead}${SITE.space}${ARGUMENT.title.em}`}>
           <span aria-hidden="true">
-            {ARGUMENT.title.lead.split(' ').map((w, i) => <span key={i} className="ag-w" style={{ '--i': i } as CSSProperties}>{w} </span>)}
+            {ARGUMENT.title.lead.split(' ').map((w, i) => <span key={i} className="ag-w" style={{ '--i': i } as CSSProperties}>{w}{SITE.space}</span>)}
             <em className="ag-w" style={{ '--i': ARGUMENT.title.lead.split(' ').length + 0.4 } as CSSProperties}>{ARGUMENT.title.em}</em>
           </span>
         </h1>
@@ -134,7 +136,7 @@ export function ArgumentPage({ focus, onOwn }: { focus?: string; onOwn: (text: s
                   <li key={id}>
                     <button type="button" className={`ag-chip${open === id ? ' is-open' : ''}`} onClick={() => pick(id)}
                       onMouseEnter={() => heat(id)} onMouseLeave={() => heat(null)} onFocus={() => heat(id)} onBlur={() => heat(null)}>
-                      <StepMark id={id} />“{DOUBTS[id].label}”
+                      <StepMark id={id} />{SITE.quote(DOUBTS[id].label)}
                     </button>
                   </li>
                 ))}
@@ -213,7 +215,7 @@ function Step({ section: s, open, onToggle, onClose, headingRef }: {
               <li key={id}>
                 <button type="button" id={chipId(id)} className={`ag-chip${open === id ? ' is-open' : ''}`}
                   aria-expanded={open === id} aria-controls={cardId(id)} onClick={() => onToggle(id)}>
-                  “{DOUBTS[id].label}”
+                  {SITE.quote(DOUBTS[id].label)}
                 </button>
               </li>
             ))}
@@ -221,7 +223,7 @@ function Step({ section: s, open, onToggle, onClose, headingRef }: {
           {s.doubts.map((id) => <DoubtCard key={id} id={id} open={open === id} onClose={() => onClose(id)} ref={(el) => headingRef(id, el)} />)}
         </div>
       </div>
-      <ol className="ag-songs" start={s.songs[0]?.n} aria-label={`${T.songs}: ${s.songs.map((x) => x.title).join(', ')}`} data-songs={s.songs.map((x) => x.id).join(' ')}>
+      <ol className="ag-songs" start={s.songs[0]?.n} aria-label={T.songs(s.songs.map((x) => x.title))} data-songs={s.songs.map((x) => x.id).join(' ')}>
         {s.songs.map((song) => <SongTile key={song.id} song={song} />)}
       </ol>
     </section>

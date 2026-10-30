@@ -20,17 +20,19 @@ export type Section = {
   doubts: DoubtId[];
 };
 
+// the words are read when the page draws (getters over the copy's tables, which a language switch rewrites in place);
+// the shape (ids, songs, doubts) is fixed
 export const THREAD: Section[] = SECTIONS.map((s) => {
   const idea = s.idea === undefined ? undefined : IDEAS[s.idea];
   const ids = [...new Set([...(idea?.songs ?? []), ...s.songs])];
   const songs = ids.map((id) => songById(id)).filter((x): x is Song => !!x).sort((a, b) => a.n - b.n);
   return {
     id: s.id,
-    short: s.short,
-    label: s.label ?? null,
+    get short() { return s.short; },
+    get label() { return s.label ?? null; },
     n: s.idea === undefined ? null : s.idea + 1,
-    line: s.line ?? idea?.line ?? '',
-    gloss: s.gloss,
+    get line() { return s.line ?? idea?.line ?? ''; },
+    get gloss() { return s.gloss; },
     songs,
     doubts: s.doubts,
   };

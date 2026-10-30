@@ -10,8 +10,13 @@
  * `npx tsx --test src/site/credits/credits.test.ts`, which checks every licence name, every song id, that each
  * runtime library in package.json and each font the site loads has a row, and the models' fields.
  * The audit behind these rows, and what still needs the user's word, is docs/progress/credits.md.
+ *
+ * Translations: lang/<id>/credits.ts (registry.ts). They give the page's own words, each row's `what` and `line`
+ * (a font's `where`; the rows by their order here) and the models' `what`, `where` and `changes` (MODEL_WORDS, by
+ * model id). Names, the titles of other people's works, licences and links stay as they are in every language.
  */
-import { SITE } from './site.ts';
+import { MODEL_CREDITS } from '../credits/data.ts';
+import { registerCopy } from './registry.ts';
 
 export type LicenseId = 'CC BY 4.0' | 'CC BY 3.0' | 'CC0' | 'OFL-1.1' | 'MIT' | 'Apache-2.0' | 'BSD-2-Clause';
 
@@ -47,6 +52,8 @@ export const CREDITS = {
     id: 'book',
     title: 'The book',
     kicker: 'Based on',
+    /** the authors' line: what comes before their names, the names joined, and what comes after */
+    by: (names: string[]) => ({ before: 'by ', names: names.join(' and '), after: '' }),
     line: 'The musical takes the book’s argument one idea per song: its chapters, its parables and its story of an AI called Sable. The lyrics are the musical’s own, and any words quoted from the book are short and credited to it.',
     site: 'The book’s website',
   },
@@ -74,6 +81,8 @@ export const CREDITS = {
     id: 'type',
     title: 'Type',
     lede: 'Free fonts, set on this site and into the films’ words.',
+    /** between two families in one row ("Noto Serif JP and Noto Sans JP") */
+    and: ' and ',
   },
 
   code: {
@@ -95,7 +104,6 @@ export const CREDITS = {
     full: 'Read the notice',
   },
 
-  closing: SITE.credit,
   top: 'Back to the top',
 };
 
@@ -107,7 +115,7 @@ export type Credit = { what: string; who: string; url: string; line: string; lic
 export const BOOK = {
   title: 'If Anyone Builds It, Everyone Dies',
   subtitle: 'Why Superhuman AI Would Kill Us All',
-  authors: 'Eliezer Yudkowsky and Nate Soares',
+  authors: ['Eliezer Yudkowsky', 'Nate Soares'],
   publisher: 'Little, Brown and Company',
   year: 2025,
   url: 'https://ifanyonebuildsit.com',
@@ -157,6 +165,17 @@ export const TOOLS: Credit[] = [
   { what: 'Building the site', who: 'Vite', url: 'https://vite.dev', line: 'With TypeScript and esbuild.' },
 ];
 
+/**
+ * The 3D models' words on the page, by model id: what each is, where it appears (one line per film it's in, as its
+ * `appears` lists them) and what the film changed. The English comes from assets/models.json (docs/models.md), the
+ * one place a model's credit is kept; a translation gives these words in its language.
+ */
+export const MODEL_WORDS: Record<string, { what?: string; where: string[]; changes?: string }> = Object.fromEntries(
+  Object.entries(MODEL_CREDITS)
+    .filter(([, m]) => m.appears?.length)
+    .map(([id, m]) => [id, { what: m.what, where: (m.appears ?? []).map((a) => a.where), changes: m.changes }]),
+);
+
 /** notices a licence asks us to reproduce with the software (the CMU dictionary's words ship inside the films' renderer) */
 export const NOTICES: { id: string; title: string; text: string }[] = [
   {
@@ -175,3 +194,7 @@ This work was supported in part by funding from the Defense Advanced Research Pr
 THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY \`\`AS IS'' AND ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`,
   },
 ];
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/credits.ts). The licences, the
+ * book's own credit and the notices stay as they are. */
+export const COPY = registerCopy('credits', { CREDITS, SOUND, FONTS, CODE, DATA, TOOLS, MODEL_WORDS });

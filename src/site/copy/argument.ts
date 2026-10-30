@@ -13,7 +13,9 @@
  * To edit a doubt, change its entry in DOUBTS. To move a doubt or a song to another step, edit SECTIONS
  * (and GROUPS for the cloud at the top). Check the structure with:
  *   npx tsx --test src/site/argument/argument.test.ts
+ * Translations: lang/<id>/argument.ts (GROUPS and SECTIONS by their ids, DOUBTS by doubt id; registry.ts).
  */
+import { registerCopy } from './registry.ts';
 
 export type DoubtId =
   | 'prediction' | 'timelines' | 'alarmist'
@@ -66,7 +68,8 @@ export const ARGUMENT = {
       : n === total ? `You’ve watched all ${total}. The whole thread is lit.` : `Lit: the ${n} of ${total} songs you’ve watched.`),
     seenList: (titles: string[]) => `Watched: ${titles.join(', ')}.`,
     step: (n: number) => `Step ${n}`,
-    songs: 'The songs',
+    /** a step's songs, for screen readers: "The songs: Grown, Not Crafted, Go Hard" */
+    songs: (titles: string[]) => `The songs: ${titles.join(', ')}`,
   },
 
   dontBuy: 'Don’t buy it?',
@@ -340,3 +343,6 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
     source: 'Chapter 14, Where There’s Life, There’s Hope',
   },
 };
+
+/** the tables above, translatable (src/site/copy/registry.ts; translations: lang/<id>/argument.ts) */
+export const COPY = registerCopy('argument', { ARGUMENT, GROUPS, SECTIONS, DOUBTS });
