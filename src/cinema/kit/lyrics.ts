@@ -3,6 +3,7 @@ import type { TimedLine } from '../../score/timemap.ts';
 import type { Voice } from '../../score/types.ts';
 import type { Cinema } from '../cinema.ts';
 import { withoutTextAudit } from './fit.ts';
+import { bandOf, fitBegin, fitCard, fitEnd, fitGround, fitRow, fitting, inkOf, unionBox, type FitBox, type FitRow } from './lyricfit.ts';
 
 /**
  * READ-ALONG LYRICS: every sung line on screen, word-synced, for every video.
@@ -633,6 +634,15 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const others = heldBy(grounds.length - backLays.length + i);
     return { in: others, out: others, ground: vis, c: layer };
   };
+  // QA (lyricfit.ts): the ground and the rows as drawn, for a page that asks (tools/mvqa/textfit.mts)
+  fitBegin(
+    THEME_OF.get(pal0) ?? '?',
+    look.place ?? 'low',
+    align,
+    (newest ?? drawn[0] ?? backLays[0])?.lay.size ?? 0,
+    vis,
+    all2.every(({ w }) => t >= w.appear + 0.3) && !leaving.length,
+  );
   if (vis > 0) {
     const totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH;
     const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
@@ -684,6 +694,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     h.restore();
     lines((f) => !f);
   }
+  fitEnd();
 }
 
 /**
@@ -887,6 +898,7 @@ function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: 
   const x0 = cx - pw / 2;
   const y0 = cy - ph / 2;
   const tooth = 7 * k;
+  fitGround('printout', [x0, y0, x0 + pw, y0 + ph], [x0 + margin, y0 + 2.2 * k, x0 + pw - margin, y0 + ph - 2.2 * k]);
   c.save();
   c.globalAlpha = a;
   c.beginPath();
@@ -961,6 +973,7 @@ function banderole(cin: Cinema, x: number, align: string, cy: number, textW: num
   const tailW = Math.min(60 * k, bh * 0.9);
   const drop = bh * 0.34;
   const seed = Math.round(bw * 7 + bh * 13);
+  fitGround('banderole', [xL, y0, xR, y0 + bh], [xL, y0 + amp, xR, y0 + bh - amp]);
   c.save();
   c.globalAlpha = a;
   c.lineJoin = 'round';
@@ -1080,6 +1093,9 @@ function printSlip(cin: Cinema, x: number, align: string, cy: number, textW: num
   const y0 = cy - ph / 2;
   const seed = Math.round(pw * 5 + ph * 11);
   const j = (i: number) => (hash(seed + i) - 0.5) * 3 * k;
+  // (the text sits between the printer's rules)
+  const rules: FitBox = [x0 + 18 * k, y0 + 12.6 * k, x0 + pw - 18 * k, y0 + ph - 13 * k];
+  fitGround('printSlip', [x0, y0, x0 + pw, y0 + ph], rules, rules);
   c.save();
   c.globalAlpha = a;
   c.beginPath();
@@ -1149,6 +1165,8 @@ function intertitleCard(cin: Cinema, x: number, align: string, cy: number, textW
   const y0 = cy - ph / 2;
   const x1 = x0 + pw;
   const y1 = y0 + ph;
+  const ii = CARD.inner * k;
+  fitGround('intertitle', [x0, y0, x1, y1], [x0 + ii, y0 + ii, x1 - ii, y1 - ii]);
   c.save();
   c.globalAlpha = a;
   c.shadowColor = 'rgba(0,0,0,0.55)';
@@ -1244,6 +1262,9 @@ function lanternSlide(cin: Cinema, x: number, align: string, cy: number, textW: 
   const r = SLIDE.radius * k;
   const tp = SLIDE.tape * k;
   const seed = Math.round(pw * 3 + ph * 17);
+  // (the words are centred below the ball's headroom)
+  const kl = SLIDE.keyline * k;
+  fitGround('lantern', [x0, y0, x0 + pw, y0 + ph], [x0 + kl, y0 + kl, x0 + pw - kl, y0 + ph - kl], [x0, y0 + size * SLIDE.headroom, x0 + pw, y0 + ph]);
   c.save();
   c.globalAlpha = a;
   // the bound plate
@@ -1331,6 +1352,7 @@ function poemSlip(cin: Cinema, x: number, align: string, cy: number, textW: numb
   const x0 = cx - pw / 2;
   const y0 = cy - ph / 2;
   const ink = night ? '#CFC4AE' : '#1A1714';
+  fitGround('poemSlip', [x0, y0, x0 + pw, y0 + ph], [x0 + 7.5 * k, y0 + 7.5 * k, x0 + pw - 7.5 * k, y0 + ph - 7.5 * k]);
   c.save();
   c.globalAlpha = a;
   c.fillStyle = night ? '#2A2622' : '#F3E6BF';
@@ -1375,6 +1397,7 @@ function scrim(cin: Cinema, x: number, align: string, cy: number, w: number, h: 
   const cx = align === 'center' ? x : align === 'left' ? x + w / 2 : x - w / 2;
   const rx = w * 0.62 + 120;
   const ry = h * 0.9 + 70;
+  fitGround('scrim', [cx - rx, cy - ry, cx + rx, cy + ry], [cx - rx, cy - ry, cx + rx, cy + ry], [cx - rx, cy - ry, cx + rx, cy + ry], true);
   c.save();
   c.globalAlpha = a;
   c.translate(cx, cy);
@@ -1439,9 +1462,18 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   // the sing-along's bouncing ball, drawn under the words so a hop never covers a letter
   if (pal === PAL.singalong && !quiet) bouncingBall(c, t, lay, ax, ay + rise, align, 1 - outP);
   let cursor: { x: number; y: number; w: number; a: number } | null = null;
+  // QA (lyricfit.ts): each row as drawn, at rest (no pop), with its optical band and the underline under it
+  const qa: FitRow[] | null = fitting() ? [] : null;
   rows.forEach((row) => {
     const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;
     const ry = ay + row.y + rise;
+    if (qa) {
+      let ink: FitBox | null = null;
+      for (const rw of row.words) ink = unionBox(ink, inkOf(c, rw.text, rx + rw.x, ry));
+      const text = row.words.map((rw) => rw.text).join(' ');
+      const b = bandOf(c, text);
+      qa.push({ text, y: ry, ink: ink!, band: [ry - b[0], ry + b[1]], settled: inP >= 0.999 && outP <= 0, textAlign: c.textAlign });
+    }
     row.words.forEach((rw, k) => {
       const w = words[rw.i];
       const x = rx + rw.x;
@@ -1636,6 +1668,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     c.fillStyle = pal.accent;
     c.fillRect(bx, by, bw, Math.max(2, cardInk(pal) ? size * 0.03 : size * 0.05));
     c.restore();
+    const qr = qa?.find((q) => Math.abs(q.y - cr.y) < 0.5);
+    if (qr) qr.under = [bx, by, bx + bw, by + Math.max(2, cardInk(pal) ? size * 0.03 : size * 0.05)];
     if (!cardInk(pal)) {
       g.save();
       g.globalAlpha = cr.a * 0.55 * gk;
@@ -1644,6 +1678,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       g.restore();
     }
   }
+  qa?.forEach(fitRow);
 }
 
 /**
@@ -1915,6 +1950,7 @@ function neonBacker(cin: Cinema, x: number, align: string, cy: number, textW: nu
   const x0 = cx - pw / 2;
   const y0 = cy - ph / 2;
   const seed = Math.round(pw * 5 + ph * 11);
+  fitGround('neon', [x0, y0, x0 + pw, y0 + ph], [x0 + 2 * k, y0 + 2 * k, x0 + pw - 2 * k, y0 + ph - 2 * k]);
   c.save();
   c.globalAlpha = a;
   c.shadowColor = 'rgba(0,0,0,0.6)';
@@ -2051,6 +2087,8 @@ function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: n
   const y0 = cy - ph / 2;
   const r = PLATE.radius * k;
   const seed = Math.round(pw * 3 + ph * 19);
+  const kin = (PLATE.keyline + PLATE.keyW) * k;
+  fitGround('enamel', [x0, y0, x0 + pw, y0 + ph], [x0 + kin, y0 + kin, x0 + pw - kin, y0 + ph - kin]);
   c.save();
   c.globalAlpha = a;
   c.shadowColor = 'rgba(0,0,0,0.55)';
@@ -2189,6 +2227,11 @@ function cardWord(c: CanvasRenderingContext2D, text: string, x: number, y: numbe
   const px = size * FLIP.padX;
   const top = y - capH - size * FLIP.padTop;
   const bot = y + size * FLIP.padBot;
+  if (fitting()) {
+    const card: FitBox = [x - px, top, x + w + px, bot];
+    const b = bandOf(c, text);
+    fitCard({ kind: 'card', outer: card, inner: card, box: card }, { text, y, ink: inkOf(c, text, x, y), band: [y - b[0], y + b[1]], settled: age > FLIP.land + 0.3, textAlign: c.textAlign });
+  }
   const cw = w + px * 2;
   const ch = bot - top;
   const cx = x + w / 2;
@@ -2638,6 +2681,7 @@ function linenTape(cin: Cinema, x: number, align: string, cy: number, textW: num
   const y0 = cy - ph / 2;
   const fr = NEEDLE.fray * k;
   const seed = Math.round(pw * 3 + ph * 19);
+  fitGround('linen', [x0, y0, x0 + pw, y0 + ph], [x0, y0 + 2 * k, x0 + pw, y0 + ph - 2 * k]);
   // the tape's outline: straight selvedges top and bottom, frayed cut ends
   const path = new Path2D();
   path.moveTo(x0, y0);
