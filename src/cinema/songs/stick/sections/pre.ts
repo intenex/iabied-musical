@@ -108,10 +108,10 @@ const P3_CAM = { land: [new THREE.Vector3(0.25, 1.3, 4.9), new THREE.Vector3(-0.
 /** P4: the blank sheet: held at his chest, slammed onto the sand at PLACES.sheet on "out" */
 const SHEET_SCALE = 1.75;
 const SLAM_FALL = 0.16;
-const P4_CAM = { land: [new THREE.Vector3(1.05, 0.55, 1.55), new THREE.Vector3(1.4, 0.72, -1.55)], port: [new THREE.Vector3(0.75, 0.65, 2.3), new THREE.Vector3(1.25, 0.9, -1.55)] };
+const P4_CAM = { land: [new THREE.Vector3(1.3, 0.62, 2.05), new THREE.Vector3(1.45, 0.86, -1.55)], port: [new THREE.Vector3(0.75, 0.65, 2.3), new THREE.Vector3(1.25, 0.9, -1.55)] };
 /** P5 over the sheet; P6 medium on him */
 /** (from the sea side: the fire glows beyond the blank sheet, he leans in over it) */
-const P5_CAM = { land: [new THREE.Vector3(1.05, 1.75, -4.3), new THREE.Vector3(1.4, 0.62, -1.55)], port: [new THREE.Vector3(1.1, 2.3, -4.5), new THREE.Vector3(1.35, 0.8, -1.55)] };
+const P5_CAM = { land: [new THREE.Vector3(1.05, 1.8, -4.5), new THREE.Vector3(1.4, 0.8, -1.55)], port: [new THREE.Vector3(1.1, 2.3, -4.5), new THREE.Vector3(1.35, 0.8, -1.55)] };
 const P6_CAM = { land: [new THREE.Vector3(0.05, 1.42, 1.35), new THREE.Vector3(1.75, 1.35, -1.5)], port: [new THREE.Vector3(0.2, 1.5, 2.0), new THREE.Vector3(1.6, 1.3, -1.5)] };
 /** P7/P8: she kneels at the sheet's left; the camera over the sheet */
 const DRAW_LOOKOUT = new THREE.Vector3(0.38, 0, -1.74);
