@@ -91,8 +91,9 @@ All on the live site (site fe6b6b7b, films and book release 1), fixes checked on
   scene's radio play, and a song's MP4 fallback) is served by Vercel over HTTP/2; seeking past what's buffered sends
   a second range request that waits behind the first, still-open stream on the same connection: the curtain call
   scrubbed to 1:43 resumed after 18.2 s, a song's MP4 fallback after 23 s. With HTTP/2 off the same request takes
-  76 ms. The films (HLS from Cloudflare) are unaffected. Possible remedies: fetch the small scene and curtain-call
-  audio whole (Blob URL) once it starts, or a watchdog that reloads the element after a few seconds of seeking.
+  76 ms. The films (HLS from Cloudflare) are unaffected. Reloading the stalled element doesn't help (37 s). A remedy:
+  give the radio slot its file whole (fetched as a Blob as it starts or while it's preloaded; the curtain call is
+  2.4 MB, the scenes 0.4 to 2.7 MB), so its seeks need no range requests; the MP4 fallbacks can stay as they are.
 - **iPhone hand-offs need a real iPhone check.** Each item is a new `<video>`. WebKit lets an unmuted element start
   without a tap only in the second after a tap-started element ends (gesture forwarding); the Show's hand-offs call
   play() about 0.3 s after `ended`, so the chain should hold, but after the intermission's 8-s card and the
