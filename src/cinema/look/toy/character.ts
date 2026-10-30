@@ -3,7 +3,8 @@ import { piece, mirrorX } from './bake.ts';
 import { BONES, BI, DIMS, FACE, FAMILY, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
 import { faceAnchors, PIECES, HAND_PIECE } from './sculpt.ts';
 import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, sideFingers, type FingerPose } from './hands.ts';
-import { FLESH, LOCKS, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
+import { FLESH, FLESH_CALM, HEAD_DRAG, HOLD_CREEP, LOCKS, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
+import { animOn } from './anim.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
 
@@ -48,6 +49,16 @@ function logFollow(t: number, id: string, name: string, q: THREE.Quaternion) {
   const a = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
   const s = Math.sin(a / 2) || 1;
   (g.__toyFollowLog ??= []).push({ t, id, name, deg: (a * 180) / Math.PI, ax: [q.x / s, q.y / s, q.z / s].map((v) => Math.sign(q.w || 1) * v) });
+}
+
+/** a unit quaternion's rotation vector (axis × angle, rad; the shorter way round) */
+function rotVec(q: THREE.Quaternion) {
+  const s = q.w < 0 ? -1 : 1;
+  const x = q.x * s, y = q.y * s, z = q.z * s, w = q.w * s;
+  const n = Math.hypot(x, y, z);
+  if (n < 1e-12) return new THREE.Vector3();
+  const a = 2 * Math.atan2(n, w);
+  return new THREE.Vector3(x, y, z).multiplyScalar(a / n);
 }
 
 // ------------------------------------------------------------------ poses
@@ -587,9 +598,29 @@ export class ToyCharacter {
     const lookP = lookPitch * follow * 0.75;
     const pitch = (F.pitchMax !== undefined ? Math.min(lookP, F.pitchMax) : lookP) + (H.pitch ?? 0) - d.stoop * 0.8 + br * 0.012;
     const roll = H.roll ?? 0;
-    const neckQ = chestQ.clone().multiply(qE(pitch * 0.35, yaw * 0.3, roll * 0.3));
+    let neckQ = chestQ.clone().multiply(qE(pitch * 0.35, yaw * 0.3, roll * 0.3));
+    let headQ = neckQ.clone().multiply(qE(pitch * 0.65, yaw * 0.7, roll * 0.7));
+    // (the head as asked, before the creep and the drag trail it: headTargetMatrix, for the acting's own reads of the head)
+    this.headTgt = { q: headQ.clone(), p: this.bind.head.clone().sub(this.bind.neck).applyQuaternion(neckQ).add(neckP) };
+    // (HOLD_CREEP: the head's turn on the chest trails the asked one a little, the neck taking its share: neck · A and the head
+    // after it · B, with A the share turned into the neck's frame, so the whole is exactly the head's · the creep)
+    {
+      const hRel = neckQ.clone().invert().multiply(headQ);
+      const cr = this.holdCreep(chestQ.clone().invert().multiply(headQ));
+      if (cr.w < 1 - 1e-12) {
+        const id = new THREE.Quaternion();
+        const A = hRel.clone().multiply(id.clone().slerp(cr, HOLD_CREEP.neck)).multiply(hRel.clone().invert());
+        neckQ = neckQ.multiply(A);
+        headQ = neckQ.clone().multiply(hRel).multiply(id.slerp(cr, 1 - HOLD_CREEP.neck));
+      }
+      // (HEAD_DRAG: and it trails the chest's own turns, a world turn: the neck a share, the head all of it)
+      const dr = this.headDrag(chestQ);
+      if (dr.w < 1 - 1e-12) {
+        neckQ = new THREE.Quaternion().slerp(dr, HEAD_DRAG.neck).multiply(neckQ);
+        headQ = dr.clone().multiply(headQ);
+      }
+    }
     this.set('neck', neckQ, neckP);
-    const headQ = neckQ.clone().multiply(qE(pitch * 0.65, yaw * 0.7, roll * 0.7));
     this.set('head', headQ, this.carry('neck', 'head'));
     this.onBone(this.neckGroup, 'neck');
     this.headGroup.position.copy(this.p.get('head')!);
@@ -611,12 +642,15 @@ export class ToyCharacter {
   private fleshLag(): [number, number, number] | null {
     const fol = this.follow;
     if (!fol || !fol.samples.length) return null;
-    const Mh = this.headMatrix();
+    // (on the head as asked with HOLD_CREEP or HEAD_DRAG on: the samples are posed without them, so the trailed head's offset
+    // read as a lag of its own, up to 2.6 mm in 01's seated close; the flesh lags the head's motion, not its trail)
+    const Mh = animOn('holdlife') || animOn('overlap') ? this.headTargetMatrix() : this.headMatrix();
     const ck = FACE[this.id].cheek.c;
     const m = new THREE.Vector3(0, ck[1], ck[2]);
     const xNow = m.clone().applyMatrix4(Mh);
     const xs = fol.samples.map((s) => m.clone().applyMatrix4(s.head));
-    const d = lagOf(fol.t, xNow, fol.samples.map((s) => s.t), xs, FLESH.hz, FLESH.zeta);
+    const sp = animOn('fleshcalm') ? FLESH_CALM : FLESH;
+    const d = lagOf(fol.t, xNow, fol.samples.map((s) => s.t), xs, sp.hz, sp.zeta);
     const q = new THREE.Quaternion();
     Mh.decompose(new THREE.Vector3(), q, new THREE.Vector3());
     d.applyQuaternion(q.invert());
@@ -638,9 +672,65 @@ export class ToyCharacter {
     this.headGroup.updateMatrix();
     return this.root.matrixWorld.clone().multiply(this.headGroup.matrix);
   }
+  /** the head as the pose asked for it, before HOLD_CREEP and HEAD_DRAG trail it (figure space: the root's) */
+  private headTgt: { q: THREE.Quaternion; p: THREE.Vector3 } | null = null;
+  /**
+   * the head's world matrix as asked (as headMatrix() with neither HOLD_CREEP nor HEAD_DRAG): what the acting reads of the
+   * head it posed (perform.ts EYE_HOLD measures the eyes in it), so the trailing layers never feed back into the acting's
+   * choices (EYE_HOLD on the dragged head gave Felix's head 0.2 rad less turn as he looked up from the glass, 01 at 92.8-93.8)
+   */
+  headTargetMatrix() {
+    this.root.updateWorldMatrix(true, false);
+    if (!this.headTgt) return this.headMatrix();
+    return this.root.matrixWorld.clone().multiply(new THREE.Matrix4().compose(this.headTgt.p, this.headTgt.q, this.headGroup.scale));
+  }
   /** one sample of the rig for the follow-through grid (call after pose) */
   followSample(t: number): FollowSample {
-    return { t, head: this.headMatrix(), hips: this.boneMatrix('hips'), chest: this.boneMatrix('chest') };
+    return { t, head: this.headMatrix(), hips: this.boneMatrix('hips'), chest: this.boneMatrix('chest'), hrel: this.q.get('chest')!.clone().invert().multiply(this.q.get('head')!), cq: this.q.get('chest')!.clone() };
+  }
+  /**
+   * HOLD_CREEP (follow.ts): the head's turn on the chest trailing the asked turn `rel` by its spring over the follow-through's
+   * samples, as a small turn in the head's frame (identity with no follow-through or the switch off)
+   */
+  private holdCreep(rel: THREE.Quaternion): THREE.Quaternion {
+    const fol = this.follow;
+    const out = new THREE.Quaternion();
+    if (!fol || !fol.samples.length || !animOn('holdlife')) return out;
+    const inv = rel.clone().invert();
+    const ts: number[] = [], xs: THREE.Vector3[] = [];
+    for (const s of fol.samples) {
+      if (!s.hrel) continue;
+      ts.push(s.t);
+      xs.push(rotVec(inv.clone().multiply(s.hrel)));
+    }
+    if (!ts.length) return out;
+    const d = lagOf(fol.t, new THREE.Vector3(), ts, xs, HOLD_CREEP.hz, HOLD_CREEP.zeta).multiplyScalar(HOLD_CREEP.gain);
+    const a = d.length();
+    if (a < 1e-7) return out;
+    return out.setFromAxisAngle(d.multiplyScalar(1 / a), HOLD_CREEP.max * Math.tanh(a / HOLD_CREEP.max));
+  }
+  /**
+   * HEAD_DRAG (follow.ts): the chest's turn now `chestQ` against its turns over the follow-through's samples, the spring's lag
+   * of it as a world turn (figure space; the root is unrotated), × gain, eased into max (identity with none or the switch off)
+   */
+  private headDrag(chestQ: THREE.Quaternion): THREE.Quaternion {
+    const fol = this.follow;
+    const out = new THREE.Quaternion();
+    if (!fol || !fol.samples.length || !animOn('overlap')) return out;
+    const inv = chestQ.clone().invert();
+    const ts: number[] = [], xs: THREE.Vector3[] = [];
+    for (const s of fol.samples) {
+      if (!s.cq) continue;
+      ts.push(s.t);
+      xs.push(rotVec(s.cq.clone().multiply(inv)));
+    }
+    if (!ts.length) return out;
+    const d = lagOf(fol.t, new THREE.Vector3(), ts, xs, HEAD_DRAG.hz, HEAD_DRAG.zeta).multiplyScalar(HEAD_DRAG.gain);
+    // (not about the world's up: a head leads a turn (the eyes first, the look after), it doesn't trail it)
+    d.y = 0;
+    const a = d.length();
+    if (a < 1e-7) return out;
+    return out.setFromAxisAngle(d.multiplyScalar(1 / a), HEAD_DRAG.max * Math.tanh(a / HEAD_DRAG.max));
   }
   /** a bone's skinning matrix in world (a bind figure point → where the bone carries it) */
   private boneMatrix(bn: BoneName) {

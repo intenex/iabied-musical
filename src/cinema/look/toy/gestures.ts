@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { HANDS, frameZY, mixFingers, type ArmPose, type BodyPose, type FingerPose, type ToyCharacter } from './character.ts';
+import { FINGER_WAVE } from './hands.ts';
+import { animOn } from './anim.ts';
 import { KITCHEN, TABLE } from './set-layout.ts';
 import { UP, fwdOf, leftOf, standHabit } from './poses.ts';
 import { DIMS } from './rig.ts';
@@ -459,7 +461,8 @@ function mixArm(a: ArmPose, b: ArmPose, u: number): ArmPose {
     wrist: a.wrist.clone().lerp(b.wrist, u),
     hand: a.hand.clone().slerp(b.hand, u),
     pole: (a.pole ?? V(0, -1, 0)).clone().lerp(b.pole ?? V(0, -1, 0), u),
-    fingers: mixFingers(a.fingers ?? HANDS.rest, b.fingers ?? HANDS.rest, u),
+    // (FINGER_WAVE: the fingers one after another through a stroke's change, hands.ts)
+    fingers: mixFingers(a.fingers ?? HANDS.rest, b.fingers ?? HANDS.rest, u, animOn('fingerwave') ? FINGER_WAVE.step : 0),
     shrug: (a.shrug ?? 0) + ((b.shrug ?? 0) - (a.shrug ?? 0)) * u,
   };
 }

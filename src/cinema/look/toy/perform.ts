@@ -12,10 +12,11 @@ import { BONES, DIMS, FACE, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
 import { REACH, SWING, PULL, SIT, GESTURE } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
-import { actingOf, type Phrase } from './acting.ts';
+import { ACTING_TIMES, actingOf, wordTimes, type Phrase } from './acting.ts';
 import { AIM_POINT, aimPointArm, phraseArm, templeShare, type PointLive } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
-import { fingerJoints, handCapsules } from './hands.ts';
+import { FINGER_WAVE, fingerJoints, handCapsules } from './hands.ts';
+import { animOn } from './anim.ts';
 import { headExact } from './sculpt-face.ts';
 import { eyeTurn } from './face.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
@@ -982,6 +983,30 @@ const PHRASE_ARC = 0.04;
  */
 const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06, edgeEase: 0.04 };
 /**
+ * HAND_LAG (anim-r1; `&toyoff=handlag`): a two-handed phrase (a count past five, both hands out, both to the lap) never moves
+ * its hands as a mirrored pair in time: the second hand plays the phrase `delay` s behind the first, up after it, and down
+ * after it too (critic r17: "both hands rise symmetrically in front of the chest", 01's "Fine. Till nine." at 83.46-84.13;
+ * June's "nine." at 80.66, Felix's in 19 at 37.40). The count's hand of the rest follows the hand of five (gestures.ts COUNT2
+ * already places them apart); otherwise the phrase's second hand, the one a one-handed phrase would leave at rest, follows
+ * (perform.ts trailHand). ("Yeah, bug", 19 at 60.98, is one hand and the other's palm-up rest: REST_YIELD)
+ */
+const HAND_LAG = { delay: 0.08 };
+/**
+ * REST_YIELD (anim-r1; `&toyoff=restyield`): seated, while one hand plays a phrase on its own, the other, resting on its side
+ * and turned palm up (REST_POSE.sideUpturn), gives back `k` of that turn by the phrase's weight, its fingers curling with it:
+ * two open palms side by side read as one mirrored pose (critic r17: "the hands go symmetric on 'Yeah, bug'", 19 at 60.98
+ * and 61.40: Felix's open hand out to Ada beside the other open on the table)
+ */
+const REST_YIELD = { k: 0.5 };
+/** a phrase's weight on its hands at t: gestures.ts phraseArm's envelope, up into the first stroke's prep and down from the last hold */
+function phraseEnvelope(ph: Phrase, t: number) {
+  if (t <= ph.t0 || t >= ph.t1) return 0;
+  const first = ph.strokes[0], last = ph.strokes[ph.strokes.length - 1];
+  const up = minJerk((t - ph.t0) / Math.max(0.05, first.tS - ACTING_TIMES.STRIKE - ph.t0));
+  const down = 1 - minJerk((t - last.tH) / Math.max(0.05, ph.t1 - last.tH));
+  return Math.min(up, down);
+}
+/**
  * SEAT_LIFE: a seated body's own motion on top of its rest, closed-form in t with a per-actor phase: the spine leans to the
  * side `sway` rad (two waves), back from the rest by up to `lean`, turns `twist`, the shoulders go unlevel by `shrug` (the left up as the
  * right goes down), on waves of `periods` s (the shortest under 1.5 s, so something moves in every second); a hand on the
@@ -1328,7 +1353,38 @@ const WALK_BOB = { down: 0.036, at: 0.12, sway: 0.27, twist: 0.16, roll: 0.06 };
  */
 const BOX_WALK = { lean: -0.09, dip: 0.015, delay: 0.24, twistK: 0.5 };
 /** the walk's bob at step share w (m at S 1.45 before × S1; 0 at the passing pose, −down a beat after contact) */
-const walkBobAt = (w: number) => -WALK_BOB.down * (0.5 + 0.5 * Math.cos(2 * Math.PI * (w - WALK_BOB.at)));
+const walkBobAt = (w: number, down = WALK_BOB.down) => -down * (0.5 + 0.5 * Math.cos(2 * Math.PI * (w - WALK_BOB.at)));
+/**
+ * WALK_RISE (anim-r1; `&toyoff=weight`): the walk's up as well as its down. Over the passing pose (`at` of the step, the stance
+ * leg under the body) the pelvis rises `rise` (m at S 1.45) above the height the stride's double support allows, at most as
+ * far as the legs reach at the standing knee's bend (LEG_REACH), eased into that over `soft` m; the down a beat after contact
+ * is `down` (WALK_BOB.down's 3.6 cm without it). Measured before (01's walk-in, 1.2-2.6): the head rode 4 cm under its standing
+ * height all walk and only dipped 3.6 cm after each contact, the stance knee bent 40-50 deg through the passing pose, a
+ * crouched glide (critic r17: "her head travels on a flat line", "no down and up"); now it dips after contact and vaults up
+ * over the stance leg, 4.4-4.6 cm from low to high, the stance knee ~35 deg as it passes (a walk round a chair, whose short
+ * steps already stood taller, rises to the standing bend and no further)
+ */
+const WALK_RISE = { rise: 0.024, at: 0.55, down: 0.026, soft: 0.012, downOf: { felix: WALK_BOB.down } as Record<string, number> };
+// (`downOf`: Felix keeps main's deeper dip after contact (WALK_BOB.down), only gaining the rise: with the shallower one his legs
+// stood straighter through double support and for a frame the seat of his trousers showed through the back of his overshirt,
+// 20 at 0.90; with his strides capped (STRIDE_CAP) his bounce stays modest. June and Ada keep the shallower dip)
+/**
+ * STRIDE_CAP (anim-r1; `&toyoff=stride`): a walk's step is never longer than `k` of the walker's leg (thigh and shin), about a
+ * brisk walk's stride. The step count rounds the walk's length by a nominal step, so a short walk rounded down to two or three
+ * steps took strides as long as the leg itself and the hips sank to keep both feet in reach: Felix's first step to the window
+ * in 06 (0.9-1.2) planted his feet 0.75 m apart and dropped his head 16 cm under its standing height, a lunge, and 20's walk
+ * at 3.0-3.8 the same (15 cm; every other walk 6-10). Such a walk takes one step more, shorter, as a short-legged walker covers
+ * the same ground in the same time; a walk whose steps were already short enough is unchanged
+ */
+const STRIDE_CAP = { k: 0.8 };
+/**
+ * WALK_HAND (anim-r1; `&toyoff=walkhand`): a walking hand swings `out` m (at S 1.45, by the walk's carriage) further out from
+ * the body than the hanging arm, per character. Felix's hand, swinging down past his thigh, put the thumb's tip into the
+ * trouser leg (15 at 11.0, the QA's skin pass, 22 px; on main the same, flagged or not by a few px of the view)
+ */
+const WALK_HAND = { out: { felix: 0.012 } as Record<string, number> };
+/** a smooth min of a and b, rounded over k */
+const softMin = (a: number, b: number, k: number) => (a + b - Math.sqrt((a - b) * (a - b) + k * k)) / 2;
 /** a walk arrives turned at most this far from its last heading (rad); the rest of the turn is stood over `ease` s after it */
 const ARRIVE = { max: 0.7, ease: 0.7 };
 
@@ -1377,6 +1433,8 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   // turns in a few steps planted one foot across the other)
   const stepLen = (0.32 * Dm.hip / 0.8 + 0.18) * stepScale;
   let n = Math.max(2, Math.round(L / stepLen));
+  // (STRIDE_CAP: never a stride longer than the leg allows: a short walk rounded down to two steps takes one more)
+  if (animOn('stride')) n = Math.max(n, Math.ceil(L / (STRIDE_CAP.k * (Dm.thigh + Dm.shin)) - 1e-6));
   // the first step is the right foot's, unless the walk sets off turning left: then the left foot leads into the turn
   // (a right foot first would cross in front of the left)
   const first: 'L' | 'R' = path.length > 1 && lerpAngle(0, Math.atan2(path[1][0] - path[0][0], path[1][1] - path[0][1]) - yawIn, 1) > 0.35 ? 'L' : 'R';
@@ -1537,7 +1595,15 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     pelvis.y = Math.min(pelvis.y, endY(0) + (endY(1) - endY(0)) * ss(0, 0.5, w));
     // (WALK_BOB: the down a beat after each contact, below the height the legs' reach allows: the old bob (+1.6 cm at
     // mid-swing) was always above that reach and clipped away, so the head rode level through the whole walk, 01 1.3-2.3)
-    pelvis.y += walkBobAt(w) * (c.S / 1.45) * carry;
+    const WR = animOn('weight') ? WALK_RISE : null;
+    pelvis.y += walkBobAt(w, WR ? (WR.downOf[c.id] ?? WR.down) : WALK_BOB.down) * (c.S / 1.45) * carry;
+    // (WALK_RISE: and up over the passing pose, as far as the legs of the moment reach)
+    if (WR) {
+      const S1 = c.S / 1.45;
+      const want = pelvis.y + WR.rise * S1 * carry * (0.5 - 0.5 * Math.cos(2 * Math.PI * (w - WR.at + 0.5)));
+      const top = legReachY(c, V(pelvis.x, Infinity, pelvis.z), yaw, feet);
+      if (top > pelvis.y) pelvis.y = Math.max(pelvis.y, softMin(want, top, WR.soft * S1));
+    }
   }
   pelvis.y = legReachY(c, pelvis, yaw, feet);
   const swing = moving ? (mover === 'R' ? 1 : -1) * Math.sin(Math.PI * w) : 0;
@@ -3661,7 +3727,8 @@ export class Performer {
         const dirS = fw.clone().multiplyScalar(Math.cos(P.inSide)).addScaledVector(lft, -Math.sin(P.inSide) * sgS).normalize();
         const curl = actingOf(this.scene).listenCurl(plan.id, t);
         // (turned palm up, REST_POSE.sideUpturn: the back of the hand toward the table, its side's outer edge first; lowered, the table's clearing sets it on the top)
-        const up = REST_POSE.sideUpturn[c.id] ?? 0;
+        // (REST_YIELD: less of it while the other hand plays a phrase of its own)
+        const up = (REST_POSE.sideUpturn[c.id] ?? 0) * (animOn('restyield') ? 1 - REST_YIELD.k * this.otherPhraseW(plan, t, sideH) : 1);
         const yOn = lft.clone().multiplyScalar(sgS).addScaledVector(UP, 0.3);
         const yUp = UP.clone().multiplyScalar(-1).addScaledVector(lft, sgS * 0.35);
         const fSide = curl > 0 ? mixFingers(REST_POSE.sideFingers, LISTEN_CURL_FINGERS, curl) : REST_POSE.sideFingers;
@@ -4118,10 +4185,14 @@ export class Performer {
     // (STAND_ARMS: the standing habit out as the walk's carriage comes in, back as it goes)
     const arms = armsHanging(c, g.pelvis, g.yaw, 0.05 * g.carry, (1 - g.carry) * hk);
     const fw = fwdOf(g.yaw);
+    // (WALK_HAND: the swinging hand a little further out from the body)
+    const out = animOn('walkhand') ? (WALK_HAND.out[c.id] ?? 0) * (c.S / 1.45) * g.carry : 0;
+    const lft = leftOf(g.yaw);
     for (const s of ['L', 'R'] as const) {
       // the arm opposite the swinging leg swings forward
       const k = (s === 'L' ? 1 : -1) * g.swing;
       arms[s].wrist.addScaledVector(fw, 0.1 * k).addScaledVector(UP, 0.02 * Math.abs(k));
+      if (out) arms[s].wrist.addScaledVector(lft, (s === 'L' ? 1 : -1) * out);
     }
     return arms;
   }
@@ -4181,6 +4252,22 @@ export class Performer {
    * with the actor walking, sitting down or standing up, or working a door or the switch, the phrase is dropped
    */
   private phraseHands = new Map<Phrase, ('L' | 'R')[] | null>();
+  /** REST_YIELD: the weight of a one-handed phrase on the hand other than `s` at t (0 with none) */
+  private otherPhraseW(plan: ActorPlan, t: number, s: 'L' | 'R') {
+    let w = 0;
+    for (const ph of actingOf(this.scene).phraseAt(plan.id, t)) {
+      const hands = this.handsForPhrase(plan, ph);
+      if (hands && hands.length === 1 && hands[0] !== s) w = Math.max(w, phraseEnvelope(ph, t));
+    }
+    return w;
+  }
+  /** HAND_LAG: which hand of a two-handed phrase trails: a count's hand of the rest (the left holds the five, gestures.ts
+   *  count2), else the second hand (handsForPhrase's S: the one a one-handed phrase leaves at rest) */
+  private trailHand(plan: ActorPlan, ph: Phrase): 'L' | 'R' {
+    if (ph.strokes.some((x) => x.kind === 'count2')) return 'R';
+    const tm = clamp((ph.t0 + ph.t1) / 2, 0, this.scene.timing.duration);
+    return this.scene.blocking.at(tm).actors[plan.id] && this.awaySide(plan.id, tm) === 1 ? 'L' : 'R';
+  }
   private handsForPhrase(plan: ActorPlan, ph: Phrase): ('L' | 'R')[] | null {
     if (this.phraseHands.has(ph)) return this.phraseHands.get(ph)!;
     const id = plan.id;
@@ -4357,7 +4444,10 @@ export class Performer {
     }
   }
   private actingHands(plan: ActorPlan, body: BodyPose, t: number, f: StageFrame, seated: boolean, sitBlend: number) {
-    const phs = actingOf(this.scene).phraseAt(plan.id, t);
+    // (HAND_LAG: a two-handed phrase's second hand plays it HAND_LAG.delay behind, so it's still up as the phrase ends for the first)
+    const lagOn = animOn('handlag');
+    let phs = actingOf(this.scene).phraseAt(plan.id, t);
+    if (lagOn) for (const p of actingOf(this.scene).phraseAt(plan.id, t - HAND_LAG.delay)) if (p.hand === 'B' && !phs.includes(p)) phs = [...phs, p];
     if (!phs.length) return;
     const c = plan.c;
     const other = this.otherActor(plan.id, f);
@@ -4375,29 +4465,36 @@ export class Performer {
       if (!hands) continue;
       const target = { L: body.arms.L, R: body.arms.R };
       let w = 0;
+      // (HAND_LAG: the second hand of a two-handed phrase, at its own moment of it)
+      const trail = lagOn && ph.hand === 'B' && hands.length === 2 ? this.trailHand(plan, ph) : null;
+      const wOf = { L: 0, R: 0 };
       for (const s of hands) {
-        const g = phraseArm(c, body, s, ph, t, env);
+        const g = phraseArm(c, body, s, ph, s === trail ? t - HAND_LAG.delay : t, env);
         if (!g) continue;
         target[s] = g.arm;
-        w = g.w;
+        w = trail ? Math.max(w, g.w) : g.w;
+        wOf[s] = g.w;
       }
       if (w <= 0) continue;
+      // (each hand's weight: the phrase's, or with a trailing hand its own)
+      const wS = (s: 'L' | 'R') => (trail ? wOf[s] : w);
       // (seated, a hand between the lap and the table goes up over the table's edge, never through it: lapMix)
       // (HAND_TURN: the way the forearm turns, where the two ways round are near equal)
       const turn = abOn('handturn');
-      const mixed = seated ? lapMix(c, body.arms, target, w, GESTURE_LAP_BACK, turn) : mixArms(body.arms, target, w, turn);
+      const mixAt = (u: number) => (seated ? lapMix(c, body.arms, target, u, GESTURE_LAP_BACK, turn) : mixArms(body.arms, target, u, turn));
+      const mixed = trail && wOf.L !== wOf.R ? (() => { const mL = mixAt(wOf.L), mR = mixAt(wOf.R); return { L: mL.L, R: mR.R }; })() : mixAt(w);
       // (seated, up off the table and back down onto it on an arc, not along it: straight, a hand going to the chest brushed
       // the other resting on the table, 16's June at 20.5 s)
-      if (seated && w > 0 && w < 1) for (const s of hands) mixed[s].wrist.addScaledVector(UP, PHRASE_ARC * (c.S / 1.45) * Math.sin(Math.PI * w));
+      if (seated) for (const s of hands) if (wS(s) > 0 && wS(s) < 1) mixed[s].wrist.addScaledVector(UP, PHRASE_ARC * (c.S / 1.45) * Math.sin(Math.PI * wS(s)));
       // (standing, back down to the hanging hand out round the hip, not through it: from a laugh's hand on the chest straight
       // down, Felix's hand went 1.9 cm through his pelvis, 15 at 5.75: PHRASE_OUT; only on the way down: on the way up the
       // elbow went out into the kettle beside him, 15 at 3.29)
-      if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
+      if (!seated && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) if (wS(s) > 0 && wS(s) < 1) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * wS(s)));
       for (const s of hands) body.arms[s] = mixed[s];
       // (WALL_KEEP: standing, a stroke's wrist kept off the room's walls, softly, by the phrase's weight)
-      if (!seated && abOn('wallkeep')) for (const s of hands) wallKeep(body.arms[s].wrist, ss(0, WALL_KEEP.on, w), c.S / 1.45, body.yaw, body.pelvis);
+      if (!seated && abOn('wallkeep')) for (const s of hands) wallKeep(body.arms[s].wrist, ss(0, WALL_KEEP.on, wS(s)), c.S / 1.45, body.yaw, body.pelvis);
       // (PHRASE_TABLE: each hand's phrase weight, seated)
-      if (seated) for (const s of hands) this.phraseW.set(`${plan.id}|${s}`, Math.max(this.phraseW.get(`${plan.id}|${s}`) ?? 0, w));
+      if (seated) for (const s of hands) this.phraseW.set(`${plan.id}|${s}`, Math.max(this.phraseW.get(`${plan.id}|${s}`) ?? 0, wS(s)));
       // (TEMPLE_POSED: the index's share at the temple, placed on the posed head after the face is solved)
       const kT = templeShare(ph, t);
       if (kT > 0 && TEMPLE_POSED_ON && abOn('temple')) for (const s of hands) this.templeNow.set(`${plan.id}|${s}`, kT);
@@ -4406,7 +4503,7 @@ export class Performer {
       if (!seated) for (const s of hands) {
         const wr = body.arms[s].wrist, G = COUNTER_CLEAR_GESTURE;
         const inside = Math.min(wr.x - KITCHEN.x0, KITCHEN.x1 - wr.x, KITCHEN.zFront + G.edge - wr.z);
-        const k2 = clamp((inside + G.ease) / G.ease, 0, 1) * ss(0, G.wUp, w);
+        const k2 = clamp((inside + G.ease) / G.ease, 0, 1) * ss(0, G.wUp, wS(s));
         const min = KITCHEN.counterTop + G.h * (c.S / 1.45);
         if (k2 > 0 && wr.y < min) wr.y += (min - wr.y) * k2;
       }
@@ -4461,7 +4558,9 @@ export class Performer {
         const l = this.scene.timing.lines.find((x) => x.speaker === plan.id && Math.abs(x.t0 - t0) < POINT_HOLD.cue);
         if (l) {
           const t1 = Math.max(t0 + GESTURE, Math.min(t0 + POINT_HOLD.max, l.t1 + POINT_HOLD.after));
-          const jabs = l.words.filter((w) => w.t0 > t0 + POINT_HOLD.up * GESTURE && w.t0 < t1 - POINT_HOLD.down * GESTURE && POINT_HOLD.re.test(w.text)).map((w) => w.t0);
+          // (VOICE_WORDS: on the words as the voice says them, acting.ts wordTimes)
+          const vt = wordTimes(l);
+          const jabs = l.words.map((w, i) => ({ w, t: vt[i][0] })).filter(({ w, t }) => t > t0 + POINT_HOLD.up * GESTURE && t < t1 - POINT_HOLD.down * GESTURE && POINT_HOLD.re.test(w.text)).map(({ t }) => t);
           out.push({ t0, t1, jabs });
         }
       }
@@ -6028,8 +6127,8 @@ export class Performer {
       let te = Infinity;
       if (l.emph.length) {
         const first = l.emph[0].split(/\s+/)[0].toLowerCase().replace(/[^a-z']/g, '');
-        const wd = l.words.find((x) => x.text.toLowerCase().replace(/[^a-z']/g, '') === first);
-        if (wd) te = wd.t0 - 0.25;
+        const wd = l.words.findIndex((x) => x.text.toLowerCase().replace(/[^a-z']/g, '') === first);
+        if (wd >= 0) te = wordTimes(l)[wd][0] - 0.25;
       }
       // (no stressed word to show it on: read to the end; ss() from Infinity is NaN, and a NaN read was no reading at all,
       // Felix's phone in 11 at 44.7 s)
@@ -6487,8 +6586,10 @@ export class Performer {
         if (!lines.some((l) => l.speaker !== plan.id && g.a >= l.t0 - GLANCE.line && g.a <= l.t1 + GLANCE.line)) return g;
       }
       if (!onLine(Math.max(0, g.a))) return g;
-      const l = lines.find((x) => x.speaker !== plan.id && x.words.length && g.a < x.words[0].t0 - GLANCE_CLIP.before && g.b > x.words[0].t0 && g.b - x.words[0].t0 < GLANCE_CLIP.after);
-      return l && !lines.some((x) => x.speaker === plan.id && x.t1 > g.a && x.t0 < g.b) ? { ...g, b: l.words[0].t0 } : null;
+      // (VOICE_WORDS: the other's first word as the voice says it)
+      const w0 = (x: (typeof lines)[number]) => wordTimes(x)[0][0];
+      const l = lines.find((x) => x.speaker !== plan.id && x.words.length && g.a < w0(x) - GLANCE_CLIP.before && g.b > w0(x) && g.b - w0(x) < GLANCE_CLIP.after);
+      return l && !lines.some((x) => x.speaker === plan.id && x.t1 > g.a && x.t0 < g.b) ? { ...g, b: w0(l) } : null;
     }).filter((g): g is (typeof all)[number] => !!g);
     const kept = [...clipped, ...sits].map((g) => ({ ...g, subj: own(g) }));
     // (one a walk in their own close: the one nearer its start)
@@ -7346,7 +7447,10 @@ export class Performer {
       const kH = eh.k * kS * (1 - kPer) * (1 - Math.max(gw.w, gw.subj));
       if (kH > 0) {
         c.headGroup.updateWorldMatrix(true, false);
-        const loc = lookHeld.clone().applyMatrix4(c.headGroup.matrixWorld.clone().invert()).sub(V(0, c.anchors.eyeL[1], c.anchors.eyeL[2]));
+        // (the head as asked, before the trailing layers (anim.ts holdlife, overlap): on the trailed head, its own lag fed back into
+        // the turn it asked for)
+        const hM = animOn('holdlife') || animOn('overlap') ? c.headTargetMatrix() : c.headGroup.matrixWorld;
+        const loc = lookHeld.clone().applyMatrix4(hM.clone().invert()).sub(V(0, c.anchors.eyeL[1], c.anchors.eyeL[2]));
         const ey = Math.atan2(loc.x, loc.z), ep = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z)) + 0.1 * ex[EX.away] + fa.eyesDown;
         // (a look at nothing ('away', a thought): the gaze stays where the eyes could reach, the head takes what they give back
         // and they settle; a look at someone or something: the head turns on toward it until the eyes, on it, settle)
@@ -7687,7 +7791,9 @@ function lapMix(c: ToyCharacter, a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose;
 }
 
 function mixArms(a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number, turn = false) {
-  const m = (x: ArmPose, y: ArmPose, sd: 'L' | 'R'): ArmPose => ({ wrist: x.wrist.clone().lerp(y.wrist, u), hand: turn ? slerpTurn(x.hand, y.hand, u, sd) : x.hand.clone().slerp(y.hand, u), pole: (x.pole ?? V(0, -1, 0)).clone().lerp(y.pole ?? V(0, -1, 0), u), fingers: mixFingers(x.fingers ?? HANDS.relaxed, y.fingers ?? HANDS.relaxed, u), shrug: (x.shrug ?? 0) * (1 - u) + (y.shrug ?? 0) * u });
+  // (FINGER_WAVE: a phrase's hand opens out of its rest a finger at a time and closes back the same way, hands.ts)
+  const wave = animOn('fingerwave') ? FINGER_WAVE.step : 0;
+  const m = (x: ArmPose, y: ArmPose, sd: 'L' | 'R'): ArmPose => ({ wrist: x.wrist.clone().lerp(y.wrist, u), hand: turn ? slerpTurn(x.hand, y.hand, u, sd) : x.hand.clone().slerp(y.hand, u), pole: (x.pole ?? V(0, -1, 0)).clone().lerp(y.pole ?? V(0, -1, 0), u), fingers: mixFingers(x.fingers ?? HANDS.relaxed, y.fingers ?? HANDS.relaxed, u, wave), shrug: (x.shrug ?? 0) * (1 - u) + (y.shrug ?? 0) * u });
   return { L: m(a.L, b.L, 'L'), R: m(a.R, b.R, 'R') };
 }
 
