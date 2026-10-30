@@ -24,7 +24,7 @@ const CLEAN_LIVE: Record<string, string> = {
   'shut-it-down': 'r3',
   'go-hard': 'r1',
   'ice-cream': 'r2',
-  'correct-nest': 'r1',
+  'correct-nest': 'r2',
   'hopes-and-copes': 'r1',
   'point-a-stick': 'r1',
   'could-a-superintelligence-do-that': 'r1',
