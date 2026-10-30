@@ -2,7 +2,14 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
-## Newest (2026-10-30 ~09:00 JST): launch polish live; the book films and the sparrow swap in flight
+## Newest (2026-10-30 ~16:30 JST): hero r6 and the whole site in three languages live; the book films releasing
+
+- **Live (site fe6b6b7b):** trailer r6 and hero r6 (the moon shot's flock is the bullfinch); No. 06 r5 and its clean cut r2; the song notes, The Argument, Credits, evidence and Sources in Japanese and Chinese (merge b408dd82); accuracy fixes the translators found against the book (fcda731a); the sparrow model marked replaced in assets/models.json, so /credits no longer lists it.
+- **Merged, not yet rendered:** anim-r1 (fe6b6b7b), June and Felix's body animation. It ships in the second book release.
+- **The book films:** release 1 (lips-r1 + lips-r2, P = 0f0578a7) has all 36 packaged; its last gate, deploy and live check are with the release session (docs/progress/show-notes/pixar/pixar-release.md). Release 2 (anim-r1, freeze at or after fe6b6b7b) follows with its own gates. Then a full-show watch-through on desktop and phone.
+- **Waiting on the user:** the rights questions (docs/progress/credits.md §3), the domain move (recipe below), analytics if wanted, the final 4K pass.
+
+## 2026-10-30 ~09:00 JST: launch polish live; the book films and the sparrow swap in flight
 
 - **Live (site 61781b3c):** trailer r6 (r5 plus three caption fixes: per-shot `capStyle` in tools/trailer/edit5.json, translation-only lines on a plate; docs/progress/trailer.md); launch hardening (docs/progress/launch.md: robots, sitemap, canonical and language heads, JSON-LD, `src/site/origin.ts`, per-page code loading, deploy-safe reload, player fallbacks, WCAG AA); the whole show in Japanese and Chinese (scene subtitles in public/show/subtitles, the interface; docs/progress/i18n.md); read-along on all 19 songs (`CLEAN_LIVE`); /credits (docs/progress/credits.md, its §3 rights checklist waits on the user); Easy Call r6 and Alarm r5.
 - **In flight:** out/queue/queue2.sh (log out/queue/queue2.log): No. 06 re-released with the bullfinch flock in place of the sparrow model whose page said "personal use only", its clean cut r2, then hero r6 (tools/trailer/hero.json rev r6). After it: `HERO_REV = 'r6'`, `CLEAN_LIVE` correct-nest r2, the sparrow's `appears` in assets/models.json, deploy.
