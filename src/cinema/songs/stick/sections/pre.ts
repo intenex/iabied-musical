@@ -57,6 +57,11 @@ const MARK_DUR = 0.4;
 const FRAME_LIFT = 0.05;
 /** P1: when each ink layer draws (lead before its word, duration s) */
 const INK = { canoe: [0.05, 0.7], ship: [0.1, 0.9], bow: [0.05, 0.55], arrow: [0.0, 1.55] } as const;
+/** P1: the glyphs her brush draws (the two by her knee; the ship and the arrow ink themselves while she points along
+ *  the strip), and how long before a glyph inks her hand eases onto it and how long after it eases off (s) (handReach) */
+const HAND_DRAWS: Record<keyof typeof INK, boolean> = { canoe: true, ship: false, bow: true, arrow: false };
+const REACH_IN = 0.3;
+const REACH_OUT = 0.35;
 /** P1: the cut from the strip to the empty frame comes this long before "What"; until then the strip framing pans
  *  this far (m, its look point) after the arrow running off the strip's end */
 const P1_CUT_LEAD = 0.1;
@@ -181,21 +186,44 @@ function spans(T: PreTimes): Span[] {
 const shotAt = (t: number) => S.spans.find((s) => t >= s.t0 && t < s.t1) ?? S.spans[S.spans.length - 1];
 
 /** where the lookout's brush is on her strip right now (world), or null when nothing is drawing */
-function penPoint(t: number, T: PreTimes) {
+/** the strip's glyphs in drawing order, each with the word it inks on (INK: [lead before the word, duration]) */
+const GLYPHS: [keyof typeof INK, (T: PreTimes) => number][] = [
+  ['canoe', (T) => T.boats],
+  ['ship', (T) => T.bigger],
+  ['bow', (T) => T.weapons],
+  ['arrow', (T) => T.could],
+];
+/** the pen on glyph k at its progress u (0..1) */
+function penAt(k: keyof typeof INK, u: number) {
   const st = STRIP;
-  const live = (word: number, k: keyof typeof INK) => {
-    const u = (t - (word - INK[k][0])) / INK[k][1];
-    return u >= 0 && u <= 1 ? u : -1;
-  };
-  let u = live(T.boats, 'canoe');
-  if (u >= 0) return S.strip.at(GLYPH.canoe[0] - 34 + 68 * u, GLYPH.canoe[1] + 7 * Math.sin(u * 20), 0.02);
-  u = live(T.bigger, 'ship');
-  if (u >= 0) return S.strip.at(-232 + 250 * u, st.row1 + 10 * Math.sin(u * 16), 0.02);
-  u = live(T.weapons, 'bow');
-  if (u >= 0) return S.strip.at(GLYPH.bow[0] - 20 + 44 * u, GLYPH.bow[1] + 12 * Math.sin(u * 14), 0.02);
-  u = live(T.could, 'arrow');
-  if (u >= 0) return S.strip.at(st.arrow2.x0 + (st.arrow2.x1 - st.arrow2.x0) * u, st.row2, 0.02);
-  return null;
+  if (k === 'canoe') return S.strip.at(GLYPH.canoe[0] - 34 + 68 * u, GLYPH.canoe[1] + 7 * Math.sin(u * 20), 0.02);
+  if (k === 'ship') return S.strip.at(-232 + 250 * u, st.row1 + 10 * Math.sin(u * 16), 0.02);
+  if (k === 'bow') return S.strip.at(GLYPH.bow[0] - 20 + 44 * u, GLYPH.bow[1] + 12 * Math.sin(u * 14), 0.02);
+  return S.strip.at(st.arrow2.x0 + (st.arrow2.x1 - st.arrow2.x0) * u, st.row2, 0.02);
+}
+/**
+ * Her brush hand at t: a world point on the strip and how far her arm is on it (mix 0..1; 0 = pointing along the
+ * arrow). It reaches REACH_IN s ahead of each glyph her brush draws (HAND_DRAWS), follows the pen, and leaves over
+ * REACH_OUT s after it (two close glyphs blend, so the brush travels from one to the next). Before, the arm switched
+ * between the pen and pointing in one frame at each glyph's start and end, and flickered on the bow, whose wiggling
+ * pen crossed the old 1 m reach test (45.73, 47.73-48.27; mv-sweep 2026-10-30). Null when no glyph is near in time.
+ */
+function handReach(t: number, T: PreTimes) {
+  const p = new THREE.Vector3();
+  let sum = 0,
+    mix = 0;
+  for (const [k, word] of GLYPHS) {
+    const t0 = word(T) - INK[k][0],
+      t1 = t0 + INK[k][1];
+    const q = penAt(k, Math.min(1, Math.max(0, (t - t0) / INK[k][1])));
+    if (!HAND_DRAWS[k]) continue;
+    const w = smooth(seg(t, t0 - REACH_IN, t0)) * (1 - smooth(seg(t, t1, t1 + REACH_OUT)));
+    if (w <= 0) continue;
+    p.addScaledVector(q, w);
+    sum += w;
+    mix = Math.max(mix, w);
+  }
+  return sum > 0 ? { point: p.divideScalar(sum), mix } : null;
 }
 
 const section: CinemaSection = {
@@ -286,16 +314,17 @@ const section: CinemaSection = {
       // while tracking, the camera leads with the arrow's head
       fov = C.fov;
       aperture = 0.004;
-      // her brush follows the ink being drawn while it's in reach; after that she points along the arrow
-      const pen = penPoint(t, T);
+      // her brush follows the ink being drawn while it's in reach; after that she points along the arrow (handReach
+      // eases the hand onto and off each glyph)
       const at = P ? STRIP_LOOKOUT_P : STRIP_LOOKOUT;
-      const reach = pen && pen.distanceTo(at) < 1.0;
+      const hand = handReach(t, T);
       fig(S.lookout, at, cam, STRIP_AT.clone().add(new THREE.Vector3(3, 0, 0)), {
         kneel: 1,
         hold: 'brush',
         lean: 0.28,
         head: 0.25,
-        ...(reach ? { armToWorld: pen!, bend: 1 as const } : { arm: [1.25, 0.15] as [number, number] }),
+        arm: [1.25, 0.15] as [number, number],
+        ...(hand ? { armToWorld: hand.point, armMix: hand.mix, bend: 1 as const } : {}),
       });
       fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [0.3, 1.6], backArm: [0.4, 1.8] });
       S.sheet.set({ show: 0 });
