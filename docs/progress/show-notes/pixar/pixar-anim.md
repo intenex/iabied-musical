@@ -8,9 +8,11 @@ than noticed; never bigger, busier or uncanny; every earlier fix stays.
 ## RESUME HERE (run 2, 2026-10-30, branch `anim-r1` merged with main 969ef922; anim-r1 itself not merged to main)
 
 **Where:** worktree `out/wt-anim` on `anim-r1`, origin/main 969ef922 (lips-r2) merged in at 6f490805 (no conflicts: main
-touched none of the branch's files). A reference worktree `out/wt-anim-ref` (detached at 969ef922, vite :5301) serves main for
-the identity proof; the branch's vite is :5300 (`out/logs/wt-anim-dev.log`). Don't edit `src/` while a probe, QA or clip runs on
-:5300: vite reloads the page and the run dies or mixes code (it cost a rerun today). `<S>` as below.
+touched none of the branch's files; origin/main has moved on since, 05cdb7fd still merges cleanly). The identity proof used a
+reference worktree at 969ef922 on vite :5301, removed after. Both vites are stopped; to probe or render again: in `out/wt-anim`,
+`npx vite --host 127.0.0.1 --port 5300 --strictPort` (main for a comparison: the branch with `&toyoff=animr1`, proven identical).
+Don't edit `src/` while a probe, QA or clip runs on that vite: it reloads the page and the run dies or mixes code (it cost a
+rerun in run 2). `<S>` as below.
 
 **Switches** (anim.ts `animOn`; `&toyoff=a,b`, `TOY_OFF=a,b`; `animr1` = all off): run 1's six (table below) and run 2's:
 | item | switch | where |
