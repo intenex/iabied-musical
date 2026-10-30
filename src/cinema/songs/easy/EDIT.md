@@ -437,6 +437,7 @@ These are documented steps. Run them only when the edit is approved. Releases ar
 
   - Longer text is cut off. Shorter text is padded with blanks.
   - Only the flap drum's characters exist: `A–Z 0–9 space . , : - · ? ! / ' & + % ( ) #`. Lowercase is upper-cased, and anything else lands blank.
+- **Nothing may sit in front of the flaps' letters.** The monumental board's frame (its bottom rail and side rails) stops `MONO_FRAME_GAP` above `BOARD_TOP` (ch-world.ts), resting on the main board's top frame. Until 2026-10-30 its bottom rail hung 0.31 below `BOARD_TOP`, in front of the header row, and cut off the top of the EASY CALL letters in every wide shot (intro, all three choruses). If you move the header row (`y: 12.05`, `HS`), the monumental board (`MONO_Y`, `MPY`, `MS`) or any frame, rail or hood near the cells, run the check: `npx tsx tools/mvqa/textfit.mts --base <dev server> --flaps --video easy-3d` (it steps through the film and lists any lit cell with something opaque in front of its letters' top or bottom edge; the strike-through bars across the middle of a row are on purpose and not counted).
   - Some strings are split across slices of one field:
     - `CHORUS.everyone` + `dies` = 9 + 4 of DESTINATION's 13
     - `CHORUS.echo` = STATUS cells 1–4 and 6–9, and header cells 8–11 and 13–16
