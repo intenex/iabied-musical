@@ -25,7 +25,7 @@ JUNE: [exhausted, a long sigh] So do I. [weary, a little shaky] You first.
 @do FELIX gesture raise ~
 FELIX: [reading it out, pleased with himself] "Galvanic is pleased to offer you the position of Senior Infrastructure Engineer." [excited, talking normally] I'd be building the computers for the smartest AI on Earth. Stock options. A *fleece vest*. They want an answer by nine a.m.
 JUNE: [flat, forcing it out, close to tears] Congratulations.
-FELIX: [with a small laugh] You're supposed to say, "A fleece vest!"
+FELIX: [teasing, grinning] You're supposed to say, [gasps] [mock-amazed, over-the-top thrilled] "A fleece vest!"
 (JUNE sets the box down. A desk plant pokes out of it.)
 @do JUNE drop box
 @do FELIX drop letter
