@@ -6,10 +6,10 @@ import { LANG_UI } from './copy/nav.ts';
 import { DRAWER, MODES, PLAYER, SCENE_WORDS } from './copy/show.ts';
 import { LangSwitch, useLang } from './LangSwitch.tsx';
 import { SITE } from './copy/site.ts';
-import { ACT_COPY } from './home/programme.ts';
+import { ACT_COPY, songLength } from './home/programme.ts';
 import { SCENES } from './kit/night.ts';
 import type { Mode } from './ShowSlot.tsx';
-import { fmt, groupLabel, groupOf, ORDER, pad2, sceneNumber, sceneTitle, type Group } from './ShowData.tsx';
+import { groupLabel, groupOf, ORDER, pad2, sceneNumber, sceneTitle, type Group } from './ShowData.tsx';
 import { useWatched } from './state.ts';
 
 /**
@@ -42,7 +42,8 @@ export function ShowChapters({
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
     const el = panel.current;
-    const id = requestAnimationFrame(() => el?.querySelector<HTMLElement>('.chap.cur, .chap-x')?.focus({ preventScroll: false }));
+    // (one selector list would match the close button first: querySelector returns the first in document order)
+    const id = requestAnimationFrame(() => (el?.querySelector<HTMLElement>('.chap.cur') ?? el?.querySelector<HTMLElement>('.chap-x'))?.focus({ preventScroll: false }));
     return () => {
       cancelAnimationFrame(id);
       const at = document.activeElement;
@@ -95,7 +96,7 @@ export function ShowChapters({
                       <span className="ct">{s?.title}</span>
                       <span className={'cw' + (watched.has(it.id) ? ' done' : '')} title={watched.has(it.id) ? DRAWER.seen : undefined}>
                         {watched.has(it.id) && <span className="k-sr">{DRAWER.seen}, </span>}
-                        {s ? fmt(s.minutes * 60) : ''}
+                        {s ? songLength(s.id) : ''}
                       </span>
                     </button>
                   );
@@ -115,7 +116,7 @@ export function ShowChapters({
                 const clock = sc?.meta.clock || SCENES[it.id]?.clock;
                 return (
                   <button key={i} className={'chap scene' + (cur ? ' cur' : '')} onClick={() => onPick(i)} aria-current={cur ? 'true' : undefined}>
-                    <span className="cn" aria-label={n === 0 || n === 20 ? undefined : PLAYER.sceneN(n)}>
+                    <span className="cn" aria-label={n == null || n === 0 || n === 20 ? undefined : PLAYER.sceneN(n)}>
                       <i />
                     </span>
                     <span className="ct">

@@ -6,7 +6,7 @@ import { cleanFilm } from '../i18n/films.ts';
 import { useLang } from './LangSwitch.tsx';
 import { FilmPlayer, filmTime, seekFilm, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
-import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
+import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, sceneNumber, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
 import { RadioView, Subtitles } from './ShowRadio.tsx';
 
 /**
@@ -46,7 +46,8 @@ export interface SlotProps {
   setHandle: (key: string, h: PlayerHandle | null) => void;
   onState: (key: string, s: SlotState) => void;
   onEnded: (key: string) => void;
-  onFail: (key: string, why: string) => void;
+  /** the item can't play (`t`: where a film had got to): the Show skips it, or a scene falls back to its radio play */
+  onFail: (key: string, why: string, t?: number) => void;
   onLobby: (to: 'chapters' | 'map' | 'songs') => void;
 }
 
@@ -74,14 +75,23 @@ function SceneSlot(p: Inner & { item: ShowItem & { kind: 'scene' }; info: ItemIn
   const clip = clipId(p.item.id, p.cursor.side);
   const timing = useTiming(clip);
   const [audioFailed, setAudioFailed] = useState(false);
-  useEffect(() => setAudioFailed(false), [clip]);
+  /** the film couldn't load (its host blocked or down, or too slow): where it had got to */
+  const [filmFailed, setFilmFailed] = useState<{ t: number } | null>(null);
+  useEffect(() => {
+    setAudioFailed(false);
+    setFilmFailed(null);
+  }, [clip]);
   if (timing === undefined) return <WaitSlot {...p} />;
   // a rendered film, the scene's or its side question's (keyed by the clip id, book-NN~side); subtitles from its timing
   const film = p.cursor.side ? sceneFilm(clip) : p.item.film;
-  if (film) return <FilmSlot {...p} film={film} timing={timing ?? undefined} />;
-  const n = Number(p.item.id.slice(5));
+  // a film that can't load: the scene still plays, as its radio play (the voice, the subtitles and the slate come from
+  // the site itself, not the films' host), from where the film had got to; unvoiced, the Show skips it
+  if (film && !filmFailed) {
+    return <FilmSlot {...p} film={film} timing={timing ?? undefined} onFail={(k, why, t) => (timing ? setFilmFailed({ t: t ?? 0 }) : p.onFail(k, why))} />;
+  }
+  const n = sceneNumber(p.item.id);
   const variant: CardVariant = p.cursor.side ? 'side' : n === 0 ? 'overture' : n === 20 ? 'curtain' : 'scene';
-  if (timing && !audioFailed) return <RadioSlot {...p} timing={timing} clip={clip} variant={variant} onAudioFail={() => setAudioFailed(true)} />;
+  if (timing && !audioFailed) return <RadioSlot {...p} timing={timing} clip={clip} variant={variant} startAt={filmFailed?.t} onAudioFail={() => setAudioFailed(true)} />;
   return <CardSlot {...p} variant={variant} info={p.info} next={p.next} />;
 }
 
@@ -213,8 +223,8 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
     const t0 = performance.now();
     const iv = setInterval(() => {
       const failed = !!wrap.current?.querySelector('[data-film-failed]');
-      if (failed) cb.current.onFail(p.k, 'film unavailable');
-      else if (!st.current.ready && performance.now() - t0 > 25000) cb.current.onFail(p.k, 'film timed out');
+      if (failed) cb.current.onFail(p.k, 'film unavailable', st.current.t);
+      else if (!st.current.ready && performance.now() - t0 > 25000) cb.current.onFail(p.k, 'film timed out', st.current.t);
       else return;
       clearInterval(iv);
     }, 1000);
@@ -243,8 +253,10 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
 }
 
 // ---------------------------------------------------------------- radio play
-function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInfo; next?: ItemInfo; variant: CardVariant; onAudioFail: () => void }) {
+function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInfo; next?: ItemInfo; variant: CardVariant; startAt?: number; onAudioFail: () => void }) {
   const audio = useRef<HTMLAudioElement>(null);
+  /** where to start (a film that failed part-way hands over at its place), applied once the audio can seek */
+  const startAt = useRef(p.startAt && p.startAt > 0.5 ? p.startAt : 0);
   const st = useRef<SlotState>({ t: 0, duration: p.timing.duration, playing: false, sections: [], ready: false, kind: 'radio', blocked: false });
   const h = useRef<PlayerHandle>({
     play: () => void audio.current?.play().catch(() => {}),
@@ -272,6 +284,10 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
   useTicker(() => {
     const a = audio.current;
     if (!a) return;
+    if (startAt.current && a.readyState >= 1) {
+      a.currentTime = Math.min(startAt.current, Math.max(0, (a.duration || p.timing.duration) - 0.5));
+      startAt.current = 0;
+    }
     const duration = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : p.timing.duration;
     const s: SlotState = { t: a.currentTime, duration, playing: !a.paused && !a.ended, ready: a.readyState >= 1, sections, kind: 'radio', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing) };
     st.current = s;

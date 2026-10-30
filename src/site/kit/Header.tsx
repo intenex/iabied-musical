@@ -50,7 +50,7 @@ export function Header({ route, current, extra }: { route?: Route; current?: Doo
 
   return (
     <>
-      <header className={'topbar k-head' + (scrolled ? ' is-scrolled' : '')}>
+      <header className={'topbar k-head' + (scrolled ? ' is-scrolled' : '') + (extra ? ' k-head-extra' : '')}>
         <a className="k-mark" href="/" aria-label={NAV.homeLabel}>
           <span className="k-mark-title">{SITE.markTitle}</span>
           <span className="k-mark-sub">{SITE.markSub}</span>
@@ -66,7 +66,7 @@ export function Header({ route, current, extra }: { route?: Route; current?: Doo
         {route && <LangMenu />}
         <button ref={menuBtn} className="k-menu-btn" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <span className="k-menu-lines" aria-hidden="true"><i /><i /></span>
-          {NAV.menu}
+          <span className="k-menu-word">{NAV.menu}</span>
         </button>
       </header>
       {open && <Menu door={door} inApp={!!route} onClose={() => { setOpen(false); menuBtn.current?.focus({ preventScroll: true }); }} />}
