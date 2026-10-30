@@ -2,7 +2,7 @@ import type { SongNote } from './types.ts';
 
 /**
  * No. 17 Ladder in the Dark: the programme note. Written from docs/book/17-ladder-in-the-dark.md and the book's
- * Chapter 12 (the ladder, the incentives, the calculation nobody can do, the CERN proposal, its last line), Chapter 13
+ * Chapter 12 (the ladder, the incentives, the calculation nobody can do, the CERN proposal, its last paragraph), Chapter 13
  * (no country or billionaire may climb; nothing magic about any chip count), Chapter 14's restatement and the
  * Introduction's AI arms race. The dollar rungs are the book's illustration; the seventh rung's comparison with world
  * income is our arithmetic. Footnote lines are spelled exactly as songs/17-ladder-in-the-dark/timing.json.
@@ -89,8 +89,8 @@ const note: SongNote = {
     {
       line: "It doesn't matter who's in charge",
       words: "It doesn't matter who's in charge",
-      gloss: 'The last line of the book’s chapter, said again two chapters later: it doesn’t matter whether an AI smarter than us is built by kind companies or selfish ones, in the East or the West, by reckless optimists or careful people. Nobody has the knowledge to make one that does their bidding.',
-      book: 'Chapter 12, the last line; Chapter 14, the restatement',
+      gloss: 'How the book’s chapter opens its last paragraph, said again two chapters later: it doesn’t matter whether an AI smarter than us is built by kind companies or selfish ones, in the East or the West, by reckless optimists or careful people. Nobody has the knowledge to make one that does their bidding.',
+      book: 'Chapter 12, its last paragraph; Chapter 14, the restatement',
     },
     {
       line: "It doesn't matter whose flag is on the rung",

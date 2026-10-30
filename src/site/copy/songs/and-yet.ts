@@ -80,7 +80,7 @@ const note: SongNote = {
     {
       line: `"It's decades away, it's a bubble, it's a bet." And yet`,
       words: 'decades away',
-      gloss: 'The forecasts keep shrinking. In 2015 the biggest skeptics said the danger was hundreds of years off; in 2020 analysts said a few decades; by 2025 the skeptics said five to ten years. (“Bubble” and “bet” are the song’s: the book makes no argument about markets.)',
+      gloss: 'The forecasts keep shrinking. In 2015 the biggest skeptics said the danger was hundreds of years off; in 2020 analysts said a few decades; by 2025 the skeptics said at least five to ten years. (“Bubble” and “bet” are the song’s: the book makes no argument about markets.)',
       book: 'Chapter 12, how fast the forecasts shrank',
     },
     {

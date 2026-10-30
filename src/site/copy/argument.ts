@@ -327,7 +327,7 @@ export const DOUBTS: Record<DoubtId, Doubt> = {
   'cant-stop': {
     label: 'You can’t stop technology. A ban is impossible.',
     strongest: 'Code can’t be un-invented. Bans drive research underground, cheaters gain an edge, and rival countries that distrust each other will never agree. The prize is too big to resist.',
-    answer: 'The most powerful AIs need vast datacentres full of specialised chips, and those can be found, counted and inspected, the way nuclear programmes are. Stopping would cost less than one percent of what fighting World War Two did, and in the 1950s nuclear war looked unstoppable too.',
+    answer: 'The most powerful AIs need vast datacentres full of specialised chips, and those can be found, counted and inspected, the way nuclear programmes are. Saying it can’t be done means claiming countries could never care even one percent as much as they cared about winning World War Two, and in the 1950s nuclear war looked unstoppable too.',
     open: 'The authors call it hard, not easy: it needs the major powers to agree, and they admit the people who say leaders never will might be right. And a halt only buys time; it doesn’t solve the problem for good.',
     song: 'shut-it-down',
     also: 'where-theres-life',
