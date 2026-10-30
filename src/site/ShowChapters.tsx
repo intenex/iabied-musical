@@ -42,7 +42,8 @@ export function ShowChapters({
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
     const el = panel.current;
-    const id = requestAnimationFrame(() => el?.querySelector<HTMLElement>('.chap.cur, .chap-x')?.focus({ preventScroll: false }));
+    // (one selector list would match the close button first: querySelector returns the first in document order)
+    const id = requestAnimationFrame(() => (el?.querySelector<HTMLElement>('.chap.cur') ?? el?.querySelector<HTMLElement>('.chap-x'))?.focus({ preventScroll: false }));
     return () => {
       cancelAnimationFrame(id);
       const at = document.activeElement;
