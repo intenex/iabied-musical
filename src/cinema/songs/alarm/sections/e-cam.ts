@@ -84,6 +84,9 @@ export const CARD_EXPOSURE = 0.92;
 /** …and their bloom and halation (× the section's GRADE): the flames behind would veil the ink */
 export const CARD_GLOW = 0.25;
 /** leads: a cut lands this long before the word it serves */
+/** O3 exit (9:16): the frame's width (m) at the icebox: the pasted BANNED WORLDWIDE notice whole beside the wink and
+ *  the boater tip (3.0 cut the notice's left side) */
+const O3_WIDTH_P = 3.7;
 export const CUT = { quartet: 0.12, knob: 0.1, easel: 0.15, row: 0.15, pull: 0.15, tiny: 0.12, wide: 0.1 };
 /** F4 -> F5 is ONE camera: F5 starts exactly where F4 rests (no cut) and pushes in to the numbers card over
  *  F5_PUSH s as the card flips. Round 3 (review-c 184.93): F5 cut to the same A TEENY CHANCE card ~1.3x closer from
@@ -338,7 +341,8 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const ice = curtainPt(ct.x + ct.w * 0.31, ct.y + ct.h * 0.55);
     const fov = P ? 52 : 36;
     const tgt = V((ice.x + CROONER.pos[0]) / 2, (ice.y + head.y) / 2 - 0.25, CURTAIN_Z + 0.4);
-    const d = P ? distForW(3.0, fov, aspect) : distFor(3.9, fov);
+    // 9:16: wide enough for the pasted notice (at 3.0 m its left side was cut: "ANNED WORLDWIDE", "MONTREA", 216.5-219)
+    const d = P ? distForW(O3_WIDTH_P, fov, aspect) : distFor(3.9, fov);
     S({ id: 'O3 exit', from: T.imagine - 0.3, ap: 0.025, keys: [{ t: T.imagine - 0.3, pos: tgt.clone().add(V(0, -0.8, d)), tgt, fov }, { t: T.thatEnd + 1.2, pos: tgt.clone().add(V(0.15, -0.8, d * 0.98)), tgt, fov }] });
   }
   // O4 the band's button: a glide across the curtain's other ads, arriving on each downbeat, holding while it's read
