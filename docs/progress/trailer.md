@@ -389,3 +389,10 @@ A sweep of the ja and zh-Hans cuts every 3 s, then full-size checks against Engl
 - **e-news (0:48-0:52), every language.** White captions sat on the white research-summary page. Same fix: top, dark ink, as the film.
 - **How:** a shot's `capStyle` in edit5.json (per aspect: `top`, `ink: "dark"`, `plate`); build2.py gives each caption line the style of the shot it starts in. Check a caption change in seconds with `npx tsx tools/trailer/cards.ts --edit tools/trailer/edit5.json --spec out/trailer/trailer5-captions.json --at 53.9,58.6 [--aspect portrait] [--lang ja]` (writes out/trailer/stills/captions-*.png; composite over the shot from out/trailer/shots).
 - **Build:** out/trailer/build6.sh (`--name trailer6`, the same shots from the cache): en, ja, zh-Hans masters, QA, packages into out/trailer/site/r6 (the hero stays r5). Then films deploy, `TRAILER_REV = 'r6'`, og images to r6, site deploy, new phone cuts.
+
+### Update 2026-10-30 ~20:50 JST: r7 live (one portrait caption)
+
+- A portrait sweep of r6 (every 3 s) found one more clash: at 1:53-1:55 (c-try, the NOBODY SHOULD BE ALLOWED TO TRY poster) the line "It's an easy call" ran into the poster's sticker in every language. c-try's `capStyle` now sets portrait captions at 0.885 of the height on a plate, below the sticker; landscape was already clear.
+- A caption line now takes the style of the shot it overlaps most (that line starts 0.38 s before the cut into c-try).
+- The songs' audio comes from the canonical takes (public/audio/<id>.m4a, what every release muxes), not from a release folder: the r7 mix matches r6 (0 ms offset, differences 37 dB down, the same loudness).
+- r7 = r6's landscape masters plus new portrait masters (out/trailer/build7.sh), packaged into trailer/r7 with the hero still in r6. Live 2026-10-30 20:50 JST (site 1146405d); trailer/r5 archived, r6 is the rollback (and holds hero r6).

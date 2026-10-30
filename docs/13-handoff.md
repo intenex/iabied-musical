@@ -4,6 +4,7 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 
 ## Newest (2026-10-30 ~16:30 JST): hero r6 and the whole site in three languages live; the book films releasing
 
+- **Since (site 1146405d, 20:50 JST):** trailer r7 (one portrait caption below the c-try poster's sticker); the full-show watch-through's nine fixes (merge ce326240: one film per item on phones, resume after reload, the Menu on phones, tablet controls, radio-play fallback for scenes, and more; docs/progress/show-qa.md); book films release 1 (the new lip-sync) live, scene-films c461302b.
 - **Live (site fe6b6b7b):** trailer r6 and hero r6 (the moon shot's flock is the bullfinch); No. 06 r5 and its clean cut r2; the song notes, The Argument, Credits, evidence and Sources in Japanese and Chinese (merge b408dd82); accuracy fixes the translators found against the book (fcda731a); the sparrow model marked replaced in assets/models.json, so /credits no longer lists it.
 - **Merged, not yet rendered:** anim-r1 (fe6b6b7b), June and Felix's body animation. It ships in the second book release.
 - **The book films:** release 1 (lips-r1 + lips-r2, P = 0f0578a7) has all 36 packaged; its last gate, deploy and live check are with the release session (docs/progress/show-notes/pixar/pixar-release.md). Release 2 (anim-r1, freeze at or after fe6b6b7b) follows with its own gates. Then a full-show watch-through on desktop and phone.
