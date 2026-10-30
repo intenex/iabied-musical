@@ -9,7 +9,27 @@ release recipe". The user's bar: [../../pixar.md](../../pixar.md) › "THE USER'
 rubric scores; faces never scary; no camera jitter). 1080p only (1920x1080 and 1080x1920); no 4K until the user's final
 pass.
 
-## RESUME HERE (2026-10-30 ~04:00 UTC: P committed, renders running, gates 1-2 passed, the camera finaldiff half done)
+## RESUME HERE (2026-10-30 ~08:00 UTC: release 1 is LIVE; release 2 (F3 >= fe6b6b7b, anim-r1) is next)
+
+- **Release 1 is live:** scene-films.ts c461302b (all 36 at live rev + 1: book-00 r6, book-01 r7, ... `<B>/revs.txt`),
+  rendered from P 0f0578a7 (the re-pin at F2 969ef922), films deployed to iabied-films, the site deployed from 270dad24
+  (contains c461302b). Checked: the live bundle (the scene-films map now sits in the Header chunk, not main-*.js) has all
+  36 new revs; all 72 masters answer 200. released.json's live = 0f0578a7 for every film.
+  - render/release.sh's bundle check printed "FAIL bundle lacks" for all 36: since launch-r1's per-page code loading it
+    greps only main-*.js. To fix (after the running release.sh ends): grep every JS asset index.html lists.
+  - One stale frame was found and fixed before the deploy: book-16 1920x1080 frame 1280 (42.67 s; stale-verify 1.53),
+    re-rendered and re-packaged (the stale package and master moved to out/held/stalegrab-*). book-06 217 and book-00 6/44
+    are the films' own holds (stale-verify 0.00-0.02). All 72 masters scanned (`<B>/rel/stale.jsonl`).
+  - Films site: the 19 round-2 music-video folders moved to Dropbox out/films-archive (6,794 files); 15,386 files at the
+    deploy. Phone cuts: out/scenes/<id>_<rev>_540p.mp4 (release.sh, still writing at 08:00 UTC).
+- **Release 2 (the coordinator's ask, 07:45 UTC):** F3 = origin/main at or after fe6b6b7b (anim-r1: head drag, walk rise,
+  hold creep, finger wave; docs/progress/show-notes/pixar/pixar-anim.md, its accepted items: cardigan slivers, June's hand
+  1 cm onto the laptop, 9:16 framing lines, two off-screen elbow flags). The same gates against release 1: the baseline
+  QA is release 1's own (`<B>/qa/F2` for 25 films; for 01 16 19 14 10 12 02 05 11 13 15 the pooled `<B>/qa/F2face,<B>/qa/F`),
+  the camera finaldiff P (live) vs F3, the re-pin at F3, renders at 1080p, archive (keep each live rev and the one
+  before), deploy.
+
+## 2026-10-30 ~04:00 UTC: P committed, renders running, gates 1-2 passed (history)
 
 - **P = 0f0578a7** (the re-pin at F2 969ef922, on main): 36 read-backs at 969ef922 (no empty plans, masters = 2 x
   establish/wide shots, 14's afddeb2e establish kept), genapproved round-trips (589 entries the same, 10 only renumbered
