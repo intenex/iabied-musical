@@ -262,10 +262,10 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
  * waits behind every byte the server had already sent on the dropped one: the curtain call scrubbed to its end
  * played on after 18 to 33 s on a slow link, and the rest of the file had to come again. Waiting for the one
  * download instead is never slower and usually much faster (the middle of the curtain call: 0.4 to 4.7 s against
- * 11 to 24 s). If the download stops short or stalls, the seek goes ahead as before.
+ * 11 to 24 s). If the download stops short, or hasn't moved for SEEK_STALL_MS, the seek goes ahead as before. (No
+ * overall time limit: the range a seek would send waits behind the rest of the file anyway.)
  */
-const SEEK_STALL_MS = 4000;
-const SEEK_WAIT_MAX_MS = 30000;
+const SEEK_STALL_MS = 8000;
 const hasBuffered = (a: HTMLMediaElement, t: number) => {
   const end = Math.min(t + 1, (Number.isFinite(a.duration) ? a.duration : t + 1) - 0.05);
   for (let i = 0; i < a.buffered.length; i++) if (a.buffered.start(i) <= t + 0.05 && a.buffered.end(i) >= end) return true;
@@ -276,7 +276,7 @@ const bufferedEnd = (a: HTMLMediaElement) => (a.buffered.length ? a.buffered.end
 function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInfo; next?: ItemInfo; variant: CardVariant; startAt?: number; onAudioFail: () => void }) {
   const audio = useRef<HTMLAudioElement>(null);
   /** a seek waiting for the download to reach it: where to, whether to play there, and how the download is going */
-  const pending = useRef<{ t: number; play: boolean; since: number; end: number; moved: number } | null>(null);
+  const pending = useRef<{ t: number; play: boolean; end: number; moved: number } | null>(null);
   const st = useRef<SlotState>({ t: 0, duration: p.timing.duration, playing: false, sections: [], ready: false, kind: 'radio', blocked: false });
   const land = (a: HTMLAudioElement, q: { t: number; play: boolean }) => {
     pending.current = null;
@@ -308,7 +308,7 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
       if ((a.readyState >= 1 && hasBuffered(a, to)) || (a.readyState >= 1 && a.networkState !== a.NETWORK_LOADING)) return land(a, { t: to, play });
       a.pause();
       const now = performance.now();
-      pending.current = { t: to, play, since: pending.current?.since ?? now, end: bufferedEnd(a), moved: now };
+      pending.current = { t: to, play, end: bufferedEnd(a), moved: now };
     },
   });
   /** where to start (a film that failed part-way hands over at its place), applied once the audio has its metadata */
@@ -339,7 +339,7 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
         q.end = end;
         q.moved = now;
       }
-      if (hasBuffered(a, q.t) || a.networkState !== a.NETWORK_LOADING || now - q.moved > SEEK_STALL_MS || now - q.since > SEEK_WAIT_MAX_MS) land(a, q);
+      if (hasBuffered(a, q.t) || a.networkState !== a.NETWORK_LOADING || now - q.moved > SEEK_STALL_MS) land(a, q);
     }
     const duration = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : p.timing.duration;
     const w = pending.current;
