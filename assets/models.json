@@ -128,14 +128,9 @@
     "what": "A sparrow",
     "by": "AnimalMesh 3D",
     "profile": "https://sketchfab.com/AnimalMesh3D",
-    "appears": [
-      {
-        "song": "correct-nest",
-        "where": "the flock that crosses the moon in the opening (about 0:09 to 0:11), also seen in the homepage’s moving picture"
-      }
-    ],
+    "appears": [],
     "changes": "Body smoothed and plumage re-tinted; flown, glided and landed in code.",
-    "status": "Source gone: the model page and its author’s Sketchfab account answer 404 (checked 2026-10-30). The licence comes from the license.txt in the download (CC BY 4.0); the page’s description had also said “personal use only”. A replacement is proposed in docs/progress/credits.md."
+    "status": "Replaced 2026-10-30: No. 06's moon flock (r5) and the homepage hero (r6) now use the bullfinch (`dove`); no live film uses this model. Source gone: the model page and its author's Sketchfab account answer 404 (checked 2026-10-30); the licence came from the download's license.txt (CC BY 4.0), but the page had also said “personal use only” (docs/progress/credits.md §2)."
   },
   "dove": {
     "file": "dove/scene.gltf",
