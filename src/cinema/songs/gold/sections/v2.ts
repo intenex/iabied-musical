@@ -49,6 +49,9 @@ const FOLD_BEFORE = 0.3;
 const RISE_AFTER = 0.05;
 /** the card shots: how much of the frame height the PRINCIPLES card fills (16:9) */
 const CARD_FILL = 0.84;
+/** the 16:9 card shot's centre this far left of the card (page units): the brother's pointing hand in frame, the sister
+ *  out of it (at 2.2 she stood sliced in half by the right edge, her face at the edge, 87.3-90.8) */
+const CARD_SHIFT = 4.0;
 /** the card's half turn (s); it lands on "won't" */
 const CARD_TURN = 0.7;
 /** how long a figure takes to fold flat ("stop every alchemist") */
@@ -365,7 +368,7 @@ const section: CinemaSection = {
         }
         // 16:9: the card fills CARD_FILL of the height, the brother's pointing hand at its left
         const d = cardH / CARD_FILL / (2 * tanH);
-        const cx = KP.card[0] - 2.2;
+        const cx = KP.card[0] - CARD_SHIFT;
         pos = over(R3, cx, KP.card[1], cardH * 0.56, d * (1.05 - 0.05 * k));
         tgt = over(R3, cx, KP.card[1], cardH * 0.5 + 1.4);
         focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
