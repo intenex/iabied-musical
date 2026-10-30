@@ -84,8 +84,32 @@ keys, brow keys, breaths, blinks; 3 gesture phrases merge or split: 05 June, 06 
   in a frame, both aspects, on main too) 66 -> 69 rad/s inside the 9:16 frame (off screen there) with a 4.1 cm sub-frame jump
   over the QA's line, and Felix's arm brushing Ada as she passes him, on main too: FELIX.upperR|ADA.head 1.2 cm at 5.22 ->
   FELIX.handR|ADA.upperL 1.6 cm at 5.35 (her steps changed; by eye the same brush, half behind him: `<S>/cv/c20.jpg`).
-- The merged branch's QA against main (finalqa5's runs, every kind, both aspects; 06 20 19 16 01 13 15 10 04 08 14): PENDING
-  (`<S>/qm/main`, `<S>/qm/merged2`).
+- The merged branch's QA against main (finalqa5's two runs, every kind, both aspects; 06 20 19 16 01 13 15 10 04 08 14;
+  `<S>/qm/main`, `<S>/qm/merged2`, `<S>/qm/qadiff.txt`): 33 NEW or WORSE lines. Each was run again in its own window on the
+  merged branch with every switch on and with `animr1` (= main), and where it differed, with each switch group off (`<S>/qa5`
+  to `<S>/qa9`):
+  - Not the switches (in the same window with every switch off too, or the same motion): 10's sliver at 66.3; run 1's list (10
+    31.00 head-whip, 31.10 Okafor's hand, 56.75 and 16 32.88 the laptop, 57.77 the finger snap; 13 0.60 strobe, 1.90 skin; 01's
+    9:16 framing at 31.8); 20's snap at 0.63 (the teleport at the door that main's run calls "back of the head", ours "head
+    side"); 20's head-whip at 4.20 (June's 62-deg turn in a frame, on main too); 01's "jump" at 64.73 (June's hand through the
+    wipe at 60 fps moves the same to 0.08 m/s with voicewords on and off: the QA's line).
+  - `weight` (run 1's shallower dip): **20 at 0.90, for one frame, the seat of Felix's trousers shows through the back of his
+    overshirt** (a dark oval ~20 x 8 px at 1080p, his back to the lens; the QA reads it as his left hand through a crack;
+    `<S>/cv/sp6.jpg`: on | weight off | all off). Main's dip (WALK_RISE.down 0.036) clears it; capping the hips' extension
+    doesn't (tried, `<S>/cv/perform-cap.ts`; the speck sits in a band of pelvis heights, 0.770-0.780 at that frame: a tight
+    fit of the shirt's back hem over the seat). Parked for the director: (a) Felix's dip back to 0.036 (a bouncier walk), or
+    (b) ease that hem (pixar-body's sculpt). Felix's back-view walks in 06 and 13 scan the same with weight on and off.
+  - `stride`: 20 at 3.5 Felix's upper arm 4 cm into his chest (QA geometry, the arm hanging close; by eye nothing) where main
+    had his hand 3.8 cm through the door at 3.75 (`<S>/cv/s35.jpg`).
+  - `voicewords`: 16 at 54.6 (9:16) "June's top through her cardigan", 177 px: by eye her top in the cardigan's open front
+    between her raised forearm and her body (`<S>/cv/c16.jpg`), no defect; 15 at 11.0 Felix's fingertips 22 px into his
+    trouser leg; 14 at 28.0 a 0.2 cm cardigan sliver (6 px at 720x1280).
+  - Several switches together (no one group alone): cardigan slivers of 0.2-0.3 cm (6-16 px) at 19 46.9, 16 46.8, 15 33.5
+    and 38.1, 08 24.4; and three 9:16 occluder lines (a glass or a carton over 2-3.5% of the frame: 04 41.88, 01 36.38, 15
+    40.75) where the cameras follow the moved heads.
+- The voice-timed acting's own QA (`voicewords` on against off, every kind, both aspects, every gesture phrase it changes
+  outside those 11 films: 27 windows, `<S>/qa4`): a 0.2 cm sliver (01~why-quit 12.5), a 0.7 cm sliver (17 1.6), June's hand
+  1.0 cm onto the laptop (13~ai-checks-ai 19.25; the class of run 1's laptop lines), a 9:16 carton occluder (09 31.8).
 
 **Review clips** (out/review/, before | after with sound):
 - `anim-r1-stride-book-06-0.3-2.6-land.mp4` and `-port`; `anim-r1-stride-book-20-2.6-5.6-land.mp4` and `-port`.
@@ -94,10 +118,13 @@ keys, brow keys, breaths, blinks; 3 gesture phrases merge or split: 05 June, 06 
   `-book-12-12.6-14.4-land` ("full."), `-book-13-67.2-69.0-land` ("One."), `-book-09~speed-limits-16.8-19.0-land` ("So,").
 
 **Found on main (for the keeper):** 20 at 4.20 June's head turns 62 deg in one frame (a whip, both aspects); Felix's arm and
-Ada brush as she passes him at the door (20 5.2-5.35, 1.2-1.6 cm).
+Ada brush as she passes him at the door (20 5.2-5.35, 1.2-1.6 cm); Felix's hand 3.8 cm through the door at 20 3.75 (the stride
+moves it off); the QA's verdicts still depend on a run's window (13 1.90, the laptop lines).
 
-**Next:** finish the two PENDING lines; then the director's review of the clips. On a merge to main: the release recipe's camera
-re-pin and finaldiff (the trailed heads and the voice-timed accents move a close's framing by a few px), then the release.
+**Next:** the director's review of the clips and the parked speck (20 0.90: Felix's dip, or the hem). On a merge to main: the
+release recipe's camera re-pin and finaldiff (the trailed heads and the voice-timed accents move a close's framing by a few px),
+then the release. Tools added in run 2: voicewords.mts (the moved words), actplan.mts + actdiff.py (a switch's effect on the
+acting plans), animprobe's fleshLagY, probeall's FPS.
 
 ## Run 1 (2026-10-30, branch `anim-r1`)
 
