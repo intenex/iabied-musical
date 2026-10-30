@@ -343,12 +343,18 @@ const FIG_FRAG_NORMAL = /* glsl */ `
  * the paper, warm with the light's own colour and tinted by the print. three's RE_Direct is wrapped, so every light
  * counts, shadowed as usual (the card's own far face is what the shadow map holds, so it doesn't shadow itself)
  */
+/** a translucent card turned edge-on to a light keeps this much of it (× its uFigThrough; 0 = none): paper scatters
+ *  light round its own edges, so a turning card doesn't go dark for the frames its face grazes the light (the elders'
+ *  turn, No. 15 78.3-78.9: each went dark for 2-3 frames) */
+const FIG_EDGE = 0.9;
 const FIG_FRAG_THROUGH = /* glsl */ `
   #include <lights_physical_pars_fragment>
   void RE_Direct_Fig(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
     RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-    float thru = uFigThrough * saturate(-dot(geometryNormal, directLight.direction));
-    reflectedLight.directDiffuse += thru * directLight.color * BRDF_Lambert(material.diffuseContribution);
+    float nl = dot(geometryNormal, directLight.direction);
+    float thru = uFigThrough * saturate(-nl);
+    float edge = uFigThrough * ${FIG_EDGE.toFixed(3)} * (1.0 - abs(nl));
+    reflectedLight.directDiffuse += (thru + edge) * directLight.color * BRDF_Lambert(material.diffuseContribution);
   }
   #undef RE_Direct
   #define RE_Direct RE_Direct_Fig
