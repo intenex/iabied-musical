@@ -52,6 +52,137 @@ const glyph = (ch: string) => G[ch.toUpperCase()] ?? G[' '];
 /** columns between letters (in font pixels) */
 const GAP = 1;
 
+// ---------------------------------------------------------------- the stunt designer's spacing (both aspects)
+/**
+ * HOW A STUNT DESIGNER SPACES A LINE ROUND THE AISLES (the thesis; sweep 2026-10-30 #4). A line is a row of glyphs
+ * with a gap before each: a `letter` gap inside a word, a `split` gap where a word may part (`|` in the text, from
+ * copy.ts's hints: ANY|ONE reads as one word parted), a `word` gap (a space), a `punct` gap (before a comma).
+ * `placeLetters` puts every glyph at a whole column (cell or seat) where `open(i, x)` allows it (its box on cards,
+ * never across an aisle) by a dynamic programme over the glyphs' columns that prices each gap:
+ *   - a gap with no aisle aims at `gap` (a word gap at `word`, a comma at `punct`);
+ *   - a gap with an aisle in it aims at the aisle's own width plus `aisle` (the letters sit close round it), and
+ *     costs `letterCost` per unit of aisle width squared inside a word (a wide aisle or a tunnel mouth parts a word
+ *     far more than a thin one) or `splitCost` per unit at a split, so the aisles go to the
+ *     word gaps and the splits first; one that would leave a single letter alone at a word's end costs `lone`
+ *     more; a comma is never parted from its word; a word gap holding an aisle aims at least at the aisle plus two
+ *     margins;
+ *   - a word gap, or a split holding an aisle, may grow past its aim cheaply (`slack` of the price), so spare room
+ *     goes there and not between the letters of a word;
+ *   - the line's margins are kept even (`centre`).
+ * `gapOf(a, b)` measures a gap from a glyph's right edge a to the next one's left edge b: its visual width `v` and
+ * the aisle width `f` inside it (16:9's pictures count the aisle's empty cells in the gap; 9:16's seat space adds the
+ * aisle's apparent width, the stairs having no seats).
+ */
+export type GapKind = 'start' | 'letter' | 'split' | 'word' | 'punct';
+export interface Spacing {
+  gap: number;
+  word: number;
+  punct: number;
+  aisle: number;
+  letterCost: number;
+  splitCost: number;
+  lone: number;
+  slack: number;
+  centre: number;
+}
+/** the glyphs of a line with `|` split marks and spaces: each glyph's character and the kind of gap before it */
+export function lineGlyphs(text: string): { ch: string; kind: GapKind }[] {
+  const out: { ch: string; kind: GapKind }[] = [];
+  let pending: GapKind = 'letter';
+  for (const ch of [...text.toUpperCase()]) {
+    if (ch === ' ') pending = 'word';
+    else if (ch === '|') pending = pending === 'word' ? 'word' : 'split';
+    else {
+      out.push({ ch, kind: !out.length ? 'start' : /[,.!?]/.test(ch) ? 'punct' : pending });
+      pending = 'letter';
+    }
+  }
+  return out;
+}
+/** mark where an aisle may part a word: each hint ('ANY|ONE') marks its word wherever the word stands whole in text */
+export function markSplits(text: string, hints: readonly string[] = []): string {
+  return text
+    .split(' ')
+    .map((w) => {
+      const core = w.replace(/[^A-Za-z’']/g, '');
+      const h = hints.find((s) => s.replace('|', '').toUpperCase() === core.toUpperCase());
+      return h ? w.replace(core, h) : w;
+    })
+    .join(' ');
+}
+export function placeLetters(
+  w: number[],
+  kinds: GapKind[],
+  X0: number,
+  X1: number,
+  open: (i: number, x: number) => boolean,
+  gapOf: (a: number, b: number) => { v: number; f: number },
+  o: Spacing,
+): { xs: number[]; cost: number } | null {
+  const n = w.length;
+  if (!n) return null;
+  const N = X1 - X0 + 1;
+  // a letter gap that would leave one letter alone at either end of its word (or of a split part: E|VERYWHERE,
+  // EVERYWHER|E) costs `lone` more when an aisle falls in it
+  const lone = kinds.map((k, i) => {
+    if (k !== 'letter') return false;
+    const letter = (j: number) => kinds[j] !== 'punct';
+    let a = 0,
+      b = 0;
+    for (let j = i - 1; j >= 0; j--) {
+      if (letter(j)) a++;
+      if (kinds[j] !== 'letter' && kinds[j] !== 'punct') break;
+    }
+    for (let j = i; j < n && (j === i || kinds[j] === 'letter' || kinds[j] === 'punct'); j++) if (letter(j)) b++;
+    return a === 1 || b === 1;
+  });
+  const price = (i: number, a: number, b: number) => {
+    const k = kinds[i];
+    const { v, f } = gapOf(a, b);
+    if (v < (k === 'punct' ? 0.3 : 1)) return Infinity;
+    if (k === 'punct') return f > 0 ? Infinity : (v - o.punct) ** 2;
+    // a word gap, or a split holding an aisle, takes spare room cheaply (`slack`): the letters of a word (and of
+    // each part of it) stay evenly spaced, and the line's slack goes to the gaps that part it anyway
+    const dev = (aim: number, soft: boolean) => (v > aim && soft ? o.slack : 1) * (v - aim) ** 2;
+    if (k === 'word') return dev(Math.max(o.word, f + 2 * o.aisle), true);
+    if (f === 0) return dev(o.gap, false);
+    return dev(f + o.aisle, k === 'split') + (k === 'split' ? o.splitCost * f : o.letterCost * f * f) + (lone[i] ? o.lone : 0);
+  };
+  const aimOf = (k: GapKind) => (k === 'word' ? o.word : k === 'punct' ? o.punct : k === 'start' ? 0 : o.gap);
+  const ideal = w.reduce((a, v) => a + v, 0) + kinds.reduce((a, k) => a + aimOf(k), 0);
+  const margin = (X1 - X0 - ideal) / 2;
+  const cost = new Float64Array(n * N).fill(Infinity);
+  const from = new Int32Array(n * N).fill(-1);
+  for (let x = X0; x <= X1; x++) if (open(0, x)) cost[x - X0] = o.centre * (x - X0 - margin) ** 2;
+  for (let i = 1; i < n; i++)
+    for (let x = X0; x <= X1; x++) {
+      if (!open(i, x)) continue;
+      let c = Infinity,
+        f = -1;
+      for (let xp = X0; xp + w[i - 1] < x; xp++) {
+        const cp = cost[(i - 1) * N + xp - X0];
+        if (cp === Infinity) continue;
+        const v = cp + price(i, xp + w[i - 1], x);
+        if (v < c) (c = v), (f = xp);
+      }
+      cost[i * N + x - X0] = c;
+      from[i * N + x - X0] = f;
+    }
+  let end = -1,
+    best = Infinity;
+  for (let x = X0; x <= X1; x++) {
+    const c = cost[(n - 1) * N + x - X0];
+    if (c === Infinity) continue;
+    const v = c + o.centre * (X1 - (x + w[n - 1]) - margin) ** 2;
+    if (v < best) (best = v), (end = x);
+  }
+  if (end < 0) return null;
+  const xs = new Array<number>(n);
+  xs[n - 1] = end;
+  for (let i = n - 1; i > 0; i--) xs[i - 1] = from[i * N + xs[i] - X0];
+  return { xs, cost: best };
+}
+
 /** cards a line needs at pixel width px */
 export function blockWidth(text: string, px: number) {
   const chars = [...text];
@@ -159,12 +290,10 @@ export function bandSeatWords(idx: ArrayLike<number>, band: number, text: string
   return (x: number) => m.get(x) ?? CLEAR;
 }
 
-export function seatWords(
-  seats: ArrayLike<number>,
-  text: string,
-  ink: Ink,
-  o: { rowOf: (i: number) => number; uOf: (i: number) => number; secOf: (i: number) => number; dir?: number; inset?: number },
-): Map<number, Ink> {
+type SeatAccess = { rowOf: (i: number) => number; uOf: (i: number) => number; secOf: (i: number) => number; dir?: number; inset?: number };
+/** a band's seats as rows (back row first, each left to right as the field sees it), the seats every row has (C) and
+ *  the aisles: the ordinals where the section changes */
+function seatRows(seats: ArrayLike<number>, o: SeatAccess) {
   const rows = new Map<number, number[]>();
   for (let k = 0; k < seats.length; k++) {
     const i = seats[k];
@@ -181,6 +310,85 @@ export function seatWords(
   // the aisles: ordinals where the section changes
   const bnd: number[] = [];
   for (let j = 1; j < C; j++) if (o.secOf(ref[j]) !== o.secOf(ref[j - 1])) bnd.push(j);
+  return { rows, keys, C, bnd };
+}
+/** ink each set pixel of block glyphs at seat ordinals xs (rows from y0, pixel size px × py) */
+function inkSeats(out: Map<number, Ink>, rows: Map<number, number[]>, keys: number[], chars: string[], xs: number[], y0: number, px: number, py: number, ink: Ink) {
+  chars.forEach((ch, k) => {
+    const g = glyph(ch);
+    for (let r = 0; r < 7; r++)
+      for (let c = 0; c < g[r].length; c++) {
+        if (g[r][c] !== '1') continue;
+        for (let j = 0; j < py; j++) {
+          const row = rows.get(keys[y0 + r * py + j]);
+          if (!row) continue;
+          for (let i = 0; i < px; i++) {
+            const seat = row[xs[k] + c * px + i];
+            if (seat !== undefined) out.set(seat, ink);
+          }
+        }
+      }
+  });
+}
+
+/**
+ * 9:16's THESIS LINE in seat space (sweep 2026-10-30 #4): seatWords pushes each letter right past an aisle, which
+ * left lone letters and word-like gaps ("ANYWHER E", "E VERYWH ERE"); here the block letters are spaced by
+ * placeLetters (SEAT_LINE): no letter across an aisle, the aisles at the word gaps and the `|` splits first (ANY|WHERE
+ * reads as one word parted), never one letter left alone, the letters of a word evenly spaced. An aisle has no
+ * seats, so a gap holding one is as wide as its seats plus the stairs (SEAT_LINE.stairs, in seats). Falls back to
+ * seatWords when nothing fits.
+ */
+export const SEAT_LINE: Spacing & { stairs: number } = {
+  /** seats between two letters, a word gap, before a comma */
+  gap: 2,
+  word: 5,
+  punct: 1,
+  /** a gap with an aisle in it aims at the stairs' width plus this (seats) */
+  aisle: 0.5,
+  /** what an aisle inside a word costs per seat² of the stairs' width; at a split, per seat */
+  letterCost: 1,
+  splitCost: 0.3,
+  /** an aisle that leaves one letter alone at a word's end */
+  lone: 40,
+  /** a word gap or a split takes spare room at this share of the price */
+  slack: 0.2,
+  /** how strongly the line is centred (per seat² of imbalance) */
+  centre: 0.04,
+  /** the stairs' apparent width, in seats (an aisle is about this wide from the 9:16 camera) */
+  stairs: 4.5,
+};
+export function seatLine(seats: ArrayLike<number>, text: string, ink: Ink, o: SeatAccess): Map<number, Ink> {
+  const { rows, keys, C, bnd } = seatRows(seats, o);
+  const inset = o.inset ?? 1;
+  const H = keys.length - 2 * inset;
+  const gl = lineGlyphs(text);
+  const plain = gl.map((g) => g.ch).join('');
+  const { px, py } = blockFit(plain, C - 2, H);
+  if (!px) return seatWords(seats, text.replace(/\|/g, ''), ink, o);
+  const w = gl.map((g) => glyph(g.ch)[0].length * px);
+  const open = (i: number, x: number) => x >= 1 && x + w[i] <= C - 1 && !bnd.some((b) => b > x && b < x + w[i]);
+  const gapOf = (a: number, b: number) => {
+    const f = bnd.some((d) => d >= a && d <= b) ? SEAT_LINE.stairs : 0;
+    return { v: b - a + f, f };
+  };
+  const r = placeLetters(
+    w,
+    gl.map((g) => g.kind),
+    1,
+    C - 1,
+    open,
+    gapOf,
+    SEAT_LINE,
+  );
+  if (!r) return seatWords(seats, text.replace(/\|/g, ''), ink, o);
+  const out = new Map<number, Ink>();
+  inkSeats(out, rows, keys, gl.map((g) => g.ch), r.xs, inset + Math.floor((H - 7 * py) / 2), px, py, ink);
+  return out;
+}
+
+export function seatWords(seats: ArrayLike<number>, text: string, ink: Ink, o: SeatAccess): Map<number, Ink> {
+  const { rows, keys, C, bnd } = seatRows(seats, o);
   const inset = o.inset ?? 1;
   const H = keys.length - 2 * inset;
   const out = new Map<number, Ink>();
@@ -214,22 +422,7 @@ export function seatWords(
       }
     }
     if (!best) continue;
-    const y0 = inset + Math.floor((H - 7 * py) / 2);
-    chars.forEach((ch, k) => {
-      const g = glyph(ch);
-      for (let r = 0; r < 7; r++)
-        for (let c = 0; c < g[r].length; c++) {
-          if (g[r][c] !== '1') continue;
-          for (let j = 0; j < py; j++) {
-            const row = rows.get(keys[y0 + r * py + j]);
-            if (!row) continue;
-            for (let i = 0; i < px; i++) {
-              const seat = row[best![k] + c * px + i];
-              if (seat !== undefined) out.set(seat, ink);
-            }
-          }
-        }
-    });
+    inkSeats(out, rows, keys, chars, best, inset + Math.floor((H - 7 * py) / 2), px, py, ink);
     return out;
   }
   return out;

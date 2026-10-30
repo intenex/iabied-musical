@@ -1,6 +1,6 @@
 import { INK, CLEAR, Picture, type CardSection, type Region, type Ink } from '../../../heroes/sd-cards.ts';
 import { project, type WorldOpts } from '../../../heroes/sd-map.ts';
-import { blockTextAvoid } from './a-font.ts';
+import { blockTextAvoid, lineGlyphs, placeLetters, type Spacing } from './a-font.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 
 /**
@@ -111,8 +111,9 @@ function ap(p: Picture, ink: Ink, fn: (c: Ctx) => void, thr = 0.42) {
 const bandH = (L: Layout, b: number) => L.band[b][1] - L.band[b][0];
 const bandMid = (L: Layout, b: number) => (L.band[b][0] + L.band[b][1]) / 2;
 
-/** one line of capitals filling one band (inset a row top and bottom) */
-export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: Ink, id: string, o: { x0?: number; x1?: number; inset?: number; lines?: number } = {}) {
+/** one line of capitals filling one band (inset a row top and bottom); `letters`: set letter by letter round the
+ *  aisles (stuntLine) on a wide picture, else (or if that can't fit) aisleSafeText */
+export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: Ink, id: string, o: { x0?: number; x1?: number; inset?: number; lines?: number; letters?: boolean } = {}) {
   const inset = o.inset ?? 1;
   const y0 = L.band[b][0] / L.aspect + inset;
   const y1 = L.band[b][1] / L.aspect - inset;
@@ -122,7 +123,148 @@ export function bandWords(p: Picture, L: Layout, b: number, text: string, ink: I
   const x1 = Math.min(o.x1 ?? p.w, L.bx[b][1]) - m;
   // a narrow stand drops a phrase's trailing comma (three cards it can't spare; the lyric carries the punctuation)
   const t = narrow(p) ? text.replace(/[,.]$/, '') : text;
-  aisleSafeText(p, L, b, t, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, id, o.lines ?? 1);
+  const box = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  if (o.letters && !narrow(p) && (o.lines ?? 1) === 1 && stuntLine(p, L, t, box, ink)) return;
+  aisleSafeText(p, L, b, t.replace(/\|/g, ''), box, ink, id, o.lines ?? 1);
+}
+
+/**
+ * THE STUNT DESIGNER'S LINE (wide pictures; the thesis, sweep 2026-10-30 #4). aisleSafeText lets an aisle run
+ * through a letter as a gap and a tunnel mouth eat its foot, so the thesis read "IF A▮NVONE", "ANVWH ERE", "B▮UI▮LDS";
+ * here the line is set LETTER BY LETTER, as a real stunt is designed round its stand: no letter's box holds an aisle
+ * or a tunnel mouth (its whole box is on cards: no stroke split or lost), and the gaps are priced by a-font ›
+ * placeLetters (the aisles go to the word gaps and the `|` splits first, a gap with an aisle in it is no wider than
+ * the aisle needs, the other gaps even; the letter gap follows the band's thinnest aisle, LINE.even). The letters
+ * keep the box's height and widen together over LINE.stretch; each width's layout is priced, plus LINE.size per glyph
+ * per unit of stretch narrower than the widest, and the cheapest is drawn. False when nothing fits (the caller falls
+ * back to aisleSafeText). Used by v1's thesis (THESIS_LETTERS); 9:16 letters the thesis in seat space (a-font ›
+ * seatLine).
+ */
+export const LINE: Spacing & { stretch: [number, number, number]; size: number; even: number; wordGaps: number; weight: number; threshold: number } = {
+  /** the letters' widening over the typeface's own width: [widest, narrowest, step] (under 0.8 the strokes break up
+   *  on the card grid) */
+  stretch: [2.2, 0.8, 0.05],
+  /** what narrower letters cost: per glyph, per unit of stretch below the widest */
+  size: 10,
+  /** the gap between two letters, in cells (at least; an aisle is 2-10 cells wide over a band from the money shot) */
+  gap: 3,
+  /** the letter gap as a share of the band's thinnest aisle's width (so an aisle inside a word reads as a letter gap) */
+  even: 1.2,
+  /** a word gap, in cells (at least), and in letter gaps */
+  word: 9,
+  wordGaps: 2.2,
+  /** the gap before a comma, in cells */
+  punct: 1,
+  /** a gap with an aisle in it aims at the aisle's width plus this (cells) */
+  aisle: 1.5,
+  /** what an aisle inside a word costs per cell² of its width, and at a split (`|`) per cell */
+  letterCost: 1,
+  splitCost: 0.3,
+  /** what an aisle costs that leaves one letter alone at a word's end (E|VERYWHERE) */
+  lone: 40,
+  /** a word gap, or a split holding an aisle, grows past its aim at this share of the price (spare room goes there) */
+  slack: 0.2,
+  /** how strongly the line is centred in its box (per cell² of imbalance between the margins) */
+  centre: 0.04,
+  /** the type (as Picture.text's): its weight and the coverage a cell needs to take the ink */
+  weight: 900,
+  threshold: 0.42,
+};
+let measurer: CanvasRenderingContext2D | null = null;
+export function stuntLine(p: Picture, L: Layout, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink): boolean {
+  const y0 = Math.ceil(box.y),
+    y1 = Math.floor(box.y + box.h);
+  const rows = y1 - y0;
+  const gl = lineGlyphs(text);
+  if (rows < 4 || !gl.length) return false;
+  measurer ??= document.createElement('canvas').getContext('2d')!;
+  const REF = 100;
+  const font = (px: number) => `${LINE.weight} ${px}px "Big Shoulders Display"`;
+  measurer.font = font(REF);
+  const cap = measurer.measureText('H').actualBoundingBoxAscent / REF;
+  // metrics at REF px → rows down / cells across at the size whose caps fill the box's rows (stretch 1)
+  const toRows = rows / (cap * REF),
+    toCols = toRows * p.aspect;
+  const met = gl.map((g) => {
+    const m = measurer!.measureText(g.ch);
+    // the rows the glyph inks (a comma's tail may hang a row under the box; past that it is just cut)
+    const r0 = Math.max(y0, Math.floor(y1 - m.actualBoundingBoxAscent * toRows + 0.4));
+    const r1 = Math.max(r0 + 1, Math.min(y1 + 1, Math.ceil(y1 + m.actualBoundingBoxDescent * toRows - 0.4)));
+    return { l: m.actualBoundingBoxLeft * toCols, w: (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) * toCols, r0, r1 };
+  });
+  const X0 = Math.max(0, Math.ceil(box.x)),
+    X1 = Math.min(p.w, Math.floor(box.x + box.w));
+  // the stand's holes: a row with (almost) no cards across the box is a seam of the seat map (two rows of seats fell in
+  // one row of cells), not a gap in the stand; any other empty cell with an empty neighbour beside, above or below it is
+  // an aisle or a tunnel mouth (a lone empty cell is two seats sharing a cell)
+  const has = (x: number, y: number) => x >= 0 && x < p.w && y >= 0 && y < p.h && L.cells[y * p.w + x] === 1;
+  const seam = new Uint8Array(p.h);
+  for (let y = 0; y < p.h; y++) {
+    let k = 0;
+    for (let x = X0; x < X1; x++) k += has(x, y) ? 1 : 0;
+    seam[y] = k < (X1 - X0) * 0.3 ? 1 : 0;
+  }
+  const E = (x: number, y: number) => y >= 0 && y < p.h && !seam[y] && !has(x, y);
+  const hole = (x: number, y: number) =>
+    E(x, y) && (E(x - 1, y) || E(x + 1, y) || E(x - 1, y - 1) || E(x, y - 1) || E(x + 1, y - 1) || E(x - 1, y + 1) || E(x, y + 1) || E(x + 1, y + 1));
+  // per row range: how many columns before x hold a hole in those rows
+  const shut = new Map<string, Int32Array>();
+  const shutBefore = (r0: number, r1: number) => {
+    const key = `${r0}:${r1}`;
+    let s = shut.get(key);
+    if (!s) {
+      s = new Int32Array(p.w + 2);
+      for (let x = 0; x <= p.w; x++) {
+        let e = x >= p.w ? 1 : 0;
+        for (let y = r0; y < r1 && !e; y++) if (hole(x, y)) e = 1;
+        s[x + 1] = s[x] + e;
+      }
+      shut.set(key, s);
+    }
+    return s;
+  };
+  const band = shutBefore(y0, y1);
+  const gapOf = (a: number, b: number) => ({ v: b - a, f: band[Math.max(0, b)] - band[Math.min(p.w + 1, Math.max(0, Math.ceil(a)))] });
+  const kinds = gl.map((g) => g.kind);
+  // the gaps follow the band's aisles: a letter gap about as wide as the gap round its thinnest aisle (LINE.even of
+  // that aisle's width over the band's rows; the wide ones go to the word gaps and splits), so an aisle inside a word
+  // reads as an ordinary letter gap, not a word break
+  const runs: number[] = [];
+  for (let x = X0, a = -1; x <= X1 + 1; x++) {
+    const e = x <= X1 && band[x + 1] - band[x] > 0;
+    if (e && a < 0) a = x;
+    if (!e && a >= 0) runs.push(x - a), (a = -1);
+  }
+  const gap = Math.max(LINE.gap, LINE.even * Math.min(99, ...runs));
+  const space: Spacing = { ...LINE, gap, word: Math.max(LINE.word, LINE.wordGaps * gap) };
+  let best: { xs: number[]; sx: number; cost: number } | null = null;
+  for (let sx = LINE.stretch[0]; sx >= LINE.stretch[1] - 1e-9; sx -= LINE.stretch[2]) {
+    const w = met.map((m) => m.w * sx);
+    const open = (i: number, x: number) => {
+      const s = shutBefore(met[i].r0, met[i].r1);
+      return x + w[i] <= X1 && s[Math.min(p.w + 1, Math.ceil(x + w[i]))] - s[x] === 0;
+    };
+    const r = placeLetters(w, kinds, X0, X1, open, gapOf, space);
+    if (!r) continue;
+    const cost = r.cost + LINE.size * gl.length * (LINE.stretch[0] - sx);
+    if (!best || cost < best.cost) best = { xs: r.xs, sx, cost };
+  }
+  if (!best) return false;
+  const { xs, sx } = best;
+  p.shape(
+    (c, _W, _H, kx, ky) => {
+      c.font = font((rows * ky) / cap);
+      c.textBaseline = 'alphabetic';
+      gl.forEach((g, i) => {
+        c.setTransform(sx, 0, 0, 1, (xs[i] + sx * met[i].l) * kx, 0);
+        c.fillText(g.ch, 0, y1 * ky);
+      });
+      c.setTransform(1, 0, 0, 1, 0, 0);
+    },
+    ink,
+    LINE.threshold,
+  );
+  return true;
 }
 
 /**

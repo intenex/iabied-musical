@@ -24,7 +24,9 @@ export const STAND_U = {
   far: [0.165, 0.335] as [number, number],
   farP: [0.212, 0.288] as [number, number],
   near: [0.665, 0.835] as [number, number],
-  nearP: [0.712, 0.788] as [number, number],
+  /** (v1's S10 only) a third of a section toward the far stand's left of centre (was 0.712-0.788), so the thesis's
+   *  block letters part at the aisles as EVERY | ONE and EVERY | WHERE (a-font › seatLine; sweep 2026-10-30 #4) */
+  nearP: [0.698, 0.774] as [number, number],
 };
 export const farSpan = (portrait: boolean) => (portrait ? STAND_U.farP : STAND_U.far);
 export const nearSpan = (portrait: boolean) => (portrait ? STAND_U.nearP : STAND_U.near);
