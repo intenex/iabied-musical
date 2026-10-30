@@ -1364,7 +1364,10 @@ const walkBobAt = (w: number, down = WALK_BOB.down) => -down * (0.5 + 0.5 * Math
  * over the stance leg, 4.4-4.6 cm from low to high, the stance knee ~35 deg as it passes (a walk round a chair, whose short
  * steps already stood taller, rises to the standing bend and no further)
  */
-const WALK_RISE = { rise: 0.024, at: 0.55, down: 0.026, soft: 0.012 };
+const WALK_RISE = { rise: 0.024, at: 0.55, down: 0.026, soft: 0.012, downOf: { felix: WALK_BOB.down } as Record<string, number> };
+// (`downOf`: Felix keeps main's deeper dip after contact (WALK_BOB.down), only gaining the rise: with the shallower one his legs
+// stood straighter through double support and for a frame the seat of his trousers showed through the back of his overshirt,
+// 20 at 0.90; with his strides capped (STRIDE_CAP) his bounce stays modest. June and Ada keep the shallower dip)
 /**
  * STRIDE_CAP (anim-r1; `&toyoff=stride`): a walk's step is never longer than `k` of the walker's leg (thigh and shin), about a
  * brisk walk's stride. The step count rounds the walk's length by a nominal step, so a short walk rounded down to two or three
@@ -1374,6 +1377,12 @@ const WALK_RISE = { rise: 0.024, at: 0.55, down: 0.026, soft: 0.012 };
  * the same ground in the same time; a walk whose steps were already short enough is unchanged
  */
 const STRIDE_CAP = { k: 0.8 };
+/**
+ * WALK_HAND (anim-r1; `&toyoff=walkhand`): a walking hand swings `out` m (at S 1.45, by the walk's carriage) further out from
+ * the body than the hanging arm, per character. Felix's hand, swinging down past his thigh, put the thumb's tip into the
+ * trouser leg (15 at 11.0, the QA's skin pass, 22 px; on main the same, flagged or not by a few px of the view)
+ */
+const WALK_HAND = { out: { felix: 0.012 } as Record<string, number> };
 /** a smooth min of a and b, rounded over k */
 const softMin = (a: number, b: number, k: number) => (a + b - Math.sqrt((a - b) * (a - b) + k * k)) / 2;
 /** a walk arrives turned at most this far from its last heading (rad); the rest of the turn is stood over `ease` s after it */
@@ -1587,7 +1596,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     // (WALK_BOB: the down a beat after each contact, below the height the legs' reach allows: the old bob (+1.6 cm at
     // mid-swing) was always above that reach and clipped away, so the head rode level through the whole walk, 01 1.3-2.3)
     const WR = animOn('weight') ? WALK_RISE : null;
-    pelvis.y += walkBobAt(w, WR ? WR.down : WALK_BOB.down) * (c.S / 1.45) * carry;
+    pelvis.y += walkBobAt(w, WR ? (WR.downOf[c.id] ?? WR.down) : WALK_BOB.down) * (c.S / 1.45) * carry;
     // (WALK_RISE: and up over the passing pose, as far as the legs of the moment reach)
     if (WR) {
       const S1 = c.S / 1.45;
@@ -4176,10 +4185,14 @@ export class Performer {
     // (STAND_ARMS: the standing habit out as the walk's carriage comes in, back as it goes)
     const arms = armsHanging(c, g.pelvis, g.yaw, 0.05 * g.carry, (1 - g.carry) * hk);
     const fw = fwdOf(g.yaw);
+    // (WALK_HAND: the swinging hand a little further out from the body)
+    const out = animOn('walkhand') ? (WALK_HAND.out[c.id] ?? 0) * (c.S / 1.45) * g.carry : 0;
+    const lft = leftOf(g.yaw);
     for (const s of ['L', 'R'] as const) {
       // the arm opposite the swinging leg swings forward
       const k = (s === 'L' ? 1 : -1) * g.swing;
       arms[s].wrist.addScaledVector(fw, 0.1 * k).addScaledVector(UP, 0.02 * Math.abs(k));
+      if (out) arms[s].wrist.addScaledVector(lft, (s === 'L' ? 1 : -1) * out);
     }
     return arms;
   }
