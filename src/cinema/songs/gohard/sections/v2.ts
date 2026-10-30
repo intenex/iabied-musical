@@ -75,7 +75,7 @@ const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.4, back: 0.45, clo
 /** where the crate enters the belt from (x), and how long before "file" its tag starts to flip */
 const CRATE_FROM = -6.5;
 const TAG_FLIP_LEAD = 0.08;
-/** the back-door shot's two framings: on the crate at the door (x, y = frame centre; d = distance; push = how far it creeps in) and in the processing room */
+/** the back-door shot's two framings: on the crate at the door (x, y = frame centre; d = distance; push = how far it creeps in) and in the processing room (16:9's door frame sits 0.1 higher than r3, with the sign lower, so UPLOADS clears the receipt block over the top right, 90.8-92.2) */
 /** the facade's push ends here: the lit window and the name in one frame (16:9 / 9:16) */
 const FACADE_MID = { pos: [1.5, 4.5, 11.2], tgt: [1.5, 5.4, 0] };
 const FACADE_MID_P = { pos: [0.9, 4.8, 15.5], tgt: [0.8, 5.8, 0] };
@@ -108,8 +108,8 @@ const MAP_PUSH_STOP = 0.65;
  *  cut to the board. It ran 0.2 s past the cut, so it was cut at 18 / 29 px a frame (16:9 / 9:16) */
 const RACKS_TRAVEL = 0.4;
 const BACK_CAM = {
-  landscape: { door: { x: -1.42, y: 1.62, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
-  portrait: { door: { x: -1.42, y: 1.8, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
+  landscape: { door: { x: -1.42, y: 1.72, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
+  portrait: { door: { x: -1.42, y: 1.92, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
 };
 /** the message counter empties this long after "wiped" (once the board is visibly off the wall) */
 const RIP_COUNT_LAG = 0.28;
@@ -1208,8 +1208,10 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     }
   }
   if (shot === 'back') {
-    const file = T.w('uploaded', 'file');
-    receipt(c, cin, V2.back.receipt, smooth(seg(t, file, file + 0.3)), k);
+    // in on "slipped", with the cut to the processing room: on "file" its two rows stacked down over the door shot's
+    // UPLOADS sign (16:9 top right, 91.7-92.2)
+    const slipped = T.w('uploaded', 'slipped');
+    receipt(c, cin, V2.back.receipt, smooth(seg(t, slipped, slipped + 0.3)), k);
   }
   if (shot === 'clock') {
     const keysT = T.w('thirteen', 'keys');

@@ -933,7 +933,8 @@ function tagArt(rigged: boolean) {
 
 /** landscape: the tag hangs off the crate's side; portrait (narrow): it stands on the lid like a placard and the sign rides higher */
 export function buildBack(U: RigU, portrait = false): Back {
-  BACK.signY = portrait ? 2.95 : 2.3;
+  // 16:9 a little lower than r3 (2.3): the receipt block over the top right covered the sign's top (90.8-92.2)
+  BACK.signY = portrait ? 2.86 : 2.2;
   const group = new THREE.Group();
   const add = <T extends { mesh: THREE.Object3D }>(o: T, parent: THREE.Object3D = group) => {
     parent.add(o.mesh);

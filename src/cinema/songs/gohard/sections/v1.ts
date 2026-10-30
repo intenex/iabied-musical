@@ -58,6 +58,10 @@ const DOOR_SHUTTER = 0.22;
 const DOOR_PARK = 36;
 /** bolts shoot this long after "sandbox" starts */
 const BOLT_LAG = 0.0;
+/** 16:9: the REAL EVENT receipt has faded out this long after "hundred" (s), before the AI AGENTS counter rises into
+ *  the top left, where the receipt covered the count's first digits ("160 / 1,200", 43.5-45.0); 9:16 keeps it to the
+ *  end of shot B */
+const RECEIPT_OUT_L = 0.3;
 /** the counter plate: the count and "/ 1,200" sit as one centred pair this far (units) apart, under the AI AGENTS
  * label (COUNTER_LINE_GAP below its ink), all kept COUNTER_PAD (sides) / COUNTER_PAD_Y (top, bottom) inside the plate */
 const COUNTER_GAP = 0.4;
@@ -849,9 +853,10 @@ const section: CinemaSection = {
     // the chips sit under the slate (hud-type.ts sizes: the slate's two lines end ~P 127 / L 97)
     const top = P ? HUD_TOP.portrait : HUD_TOP.landscape;
     const wrap = hudWrap(cin.W, P);
-    // the receipt: a real event (from "Summer" to the end of B)
+    // the receipt: a real event (from "Summer" to the end of B; 16:9 only until "hundred", RECEIPT_OUT_L)
     if (s === 'A' || s === 'B') {
-      const a = smooth(seg(t, T.summer + 0.3, T.summer + 0.6)) * (1 - smooth(seg(t, T.sealed - 0.3, T.sealed)));
+      const out = P ? T.sealed : T.hundred + RECEIPT_OUT_L;
+      const a = smooth(seg(t, T.summer + 0.3, T.summer + 0.6)) * (1 - smooth(seg(t, out - 0.3, out)));
       chip(c, 64, top, V1.receipt.tag, [V1.receipt.src], a, { k: P ? 1.25 : 1, wrap });
     }
     // the soft dark band under the lyric line wherever the glowing pawn field fills the bottom of frame
