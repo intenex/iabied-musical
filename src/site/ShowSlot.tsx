@@ -217,14 +217,16 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
   const cb = useRef(p);
   cb.current = p;
 
-  // never dead-end: a film that can't load (both the stream and its fallback) is skipped
+  // never dead-end: a film that can't load (both the stream and its fallback) is skipped, or a scene's hands over to
+  // its radio play. A failure is reported while the slot is still preloading too (the Show acts only on the item
+  // that's on, so a song still waits for its turn), so a scene's voice starts loading before its turn; the 25-s
+  // timeout counts only while the item is on
   useEffect(() => {
-    if (!p.active) return;
     const t0 = performance.now();
     const iv = setInterval(() => {
       const failed = !!wrap.current?.querySelector('[data-film-failed]');
       if (failed) cb.current.onFail(p.k, 'film unavailable', st.current.t);
-      else if (!st.current.ready && performance.now() - t0 > 25000) cb.current.onFail(p.k, 'film timed out', st.current.t);
+      else if (p.active && !st.current.ready && performance.now() - t0 > 25000) cb.current.onFail(p.k, 'film timed out', st.current.t);
       else return;
       clearInterval(iv);
     }, 1000);
