@@ -5,7 +5,27 @@ The user (2026-10-29), after the mouths: "also raise the rest of their animation
 and two-shots. The standard is the user's verdict in [../../pixar.md](../../pixar.md): calm, natural, appealing; felt rather
 than noticed; never bigger, busier or uncanny; every earlier fix stays.
 
-## RESUME HERE (run 2, 2026-10-30, branch `anim-r1` merged with main 969ef922; anim-r1 itself not merged to main)
+## RESUME HERE (runs 2-3, 2026-10-30, branch `anim-r1` merged with main f5645fb4; anim-r1 itself not merged to main)
+
+**Run 3, the director's calls** (main merges anim-r1 after the current book release renders, for a second book release):
+- **Felix keeps main's deeper dip** (`weight`: WALK_RISE.downOf, 97cc4413): the rise stays, the dip after contact is main's
+  3.6 cm for him; June and Ada keep the 2.6 cm. The shirt speck at 20 0.90 is gone (0.83-0.97 at 1080p, the speck scan 0).
+  His per-step head swing, main -> now: 20's first walk 2.6 -> 4.1 cm (largest 4.4 -> 5.3), 08 12.8 2.5 -> 3.9, 15 10.8 2.8 ->
+  3.6, 06 3.6 -> 4.7 (the capped stride; its largest swing, the lunge's, 7.8 -> 8.2 with the start), 20's entrance 3.6 -> 5.0;
+  the head's fastest vertical move 0.71-1.69 m/s on main -> 0.71-1.09 now (no jolt). June's walk-in (run 1): 3.5 -> 4.4 cm.
+  By eye (clips `anim-r1-felixwalk-book-15-10.4-12.4-land`, `-book-20-0.4-2.0-land`, `-book-08-12.5-14.2-land`, main's walk |
+  now): a step that rises over the stance leg, calm, no lunge or bob.
+- **15 at 11.0, the thumb in the trouser leg**: Felix's swinging hand passes his thigh with the wrist 12.3 cm from the thigh's
+  axis on main and on the branch alike (the QA flags it or not by a few px of the view). New switch `walkhand` (perform.ts
+  WALK_HAND): his walking hands swing 1.2 cm (at S 1.45, by the walk's carriage) further out: 13.3 cm. The item is gone.
+- **Merged origin/main f5645fb4** at cd2b90b1 (no conflicts). Identity, every switch off against main (05cdb7fd on a reference
+  vite; f5645fb4 adds only src/i18n): 74 of 74 IDENTICAL (37 films x 2 aspects, 10 fps).
+- **QA of every walk of Felix's** (main's probes: 03, 04, 05, 06, 08 x3, 09, 10, 13 x2, 15 x3, 20 x3; 16 windows, every kind,
+  both aspects, every switch on against all off in the same window; `<S>/r3/qa10`): 20's speck, its 3.5 upper-arm line and a
+  penetration gone; June's 20 4.20 head-whip and the 0.63 teleport (main's); 06's face-away a step later in the turn; 13's
+  June lines at 0.60 and 1.90 (run 1's); two "jumps" of Felix's right elbow off screen in 9:16, 2 cm in a frame and slower
+  than its neighbours: 09 at 1.87 (walkhand; at 60 fps the elbow there runs 0.8-1.9 m/s on main too, a gesture through the
+  walk) and 15 at 11.87 (with walkhand and weight off too). Nothing else.
 
 **Where:** worktree `out/wt-anim` on `anim-r1`, origin/main 969ef922 (lips-r2) merged in at 6f490805 (no conflicts: main
 touched none of the branch's files; origin/main has moved on since, 05cdb7fd still merges cleanly). The identity proof used a
@@ -20,6 +40,7 @@ rerun in run 2). `<S>` as below.
 | no stride longer than the legs allow | `stride` | perform.ts STRIDE_CAP (gait's step count) |
 | the cheeks' follow-through calm: a stiffer, damped spring, a soft ceiling | `fleshcalm` | follow.ts FLESH_CALM, face.ts FLESH_SOFT, character.ts fleshLag |
 | the acting's word-timed accents on the voice's word times | `voicewords` | acting.ts VOICE_WORDS, wordTimes; perform.ts (jabs, reading look, GLANCE_CLIP) |
+| Felix's walking hands a little clear of his trouser legs (run 3) | `walkhand` | perform.ts WALK_HAND, walkArms |
 
 And with `holdlife` or `overlap` on, the flesh's lag is measured on the head as asked (character.ts fleshLag on
 headTargetMatrix): the follow-through's samples are posed without the trailing layers, so the trail itself read as a lag (2.6 mm,
@@ -95,8 +116,8 @@ keys, brow keys, breaths, blinks; 3 gesture phrases merge or split: 05 June, 06 
     9:16 framing at 31.8); 20's snap at 0.63 (the teleport at the door that main's run calls "back of the head", ours "head
     side"); 20's head-whip at 4.20 (June's 62-deg turn in a frame, on main too); 01's "jump" at 64.73 (June's hand through the
     wipe at 60 fps moves the same to 0.08 m/s with voicewords on and off: the QA's line).
-  - `weight` (run 1's shallower dip): **20 at 0.90, for one frame, the seat of Felix's trousers shows through the back of his
-    overshirt** (a dark oval ~20 x 8 px at 1080p, his back to the lens; the QA reads it as his left hand through a crack;
+  - `weight` (run 1's shallower dip; **resolved in run 3**: Felix keeps main's dip): **20 at 0.90, for one frame, the seat of
+    Felix's trousers showed through the back of his overshirt** (a dark oval ~20 x 8 px at 1080p, his back to the lens; the QA reads it as his left hand through a crack;
     `<S>/cv/sp6.jpg`: on | weight off | all off). Main's dip (WALK_RISE.down 0.036) clears it; capping the hips' extension
     doesn't (tried, `<S>/cv/perform-cap.ts`; the speck sits in a band of pelvis heights, 0.770-0.780 at that frame: a tight
     fit of the shirt's back hem over the seat). Parked for the director: (a) Felix's dip back to 0.036 (a bouncier walk), or
@@ -123,7 +144,7 @@ keys, brow keys, breaths, blinks; 3 gesture phrases merge or split: 05 June, 06 
 Ada brush as she passes him at the door (20 5.2-5.35, 1.2-1.6 cm); Felix's hand 3.8 cm through the door at 20 3.75 (the stride
 moves it off); the QA's verdicts still depend on a run's window (13 1.90, the laptop lines).
 
-**Next:** the director's review of the clips and the parked speck (20 0.90: Felix's dip, or the hem). On a merge to main: the
+**Next:** the director's review of the clips. On a merge to main: the
 release recipe's camera re-pin and finaldiff (the trailed heads and the voice-timed accents move a close's framing by a few px),
 then the release. Tools added in run 2: voicewords.mts (the moved words), actplan.mts + actdiff.py (a switch's effect on the
 acting plans), animprobe's fleshLagY, probeall's FPS.
