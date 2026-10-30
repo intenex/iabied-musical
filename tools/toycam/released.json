@@ -2,7 +2,7 @@
   "about": "The released toy films whose cameras look-approved.ts pins, each with the commit its cameras were read back at (readback/<film>/commit must say the same). genapproved.py reads only these films: add a film here when the director releases it, after readback.sh. A '+' joins the commits a film's read-back was put together from. 'live': the commit the film's live render was made at, for the pin checks (pinsweep.sh): every film was re-released from 7defc9c1 (the re-pin at c2ad3f7c, anim-r1; 2026-10-30, scene-films.ts de3dbf51; the release before: 0f0578a7, c461302b).",
   "films": [
     {"film": "book-00", "commit": "c2ad3f7c", "plans": false, "note": "its master only marks 00 released (its rules): the overture's wrapped master frames 00's kitchen (ToyLook.chooseWide)", "live": "7defc9c1"},
-    {"film": "book-01", "commit": "90de3491", "live": "7defc9c1"},
+    {"film": "book-01", "commit": "90de3491", "live": "6fafaf08"},
     {"film": "book-01~why-quit", "commit": "c2ad3f7c", "live": "7defc9c1"},
     {"film": "book-02", "commit": "c2ad3f7c", "live": "7defc9c1"},
     {"film": "book-03", "commit": "c2ad3f7c", "live": "7defc9c1"},

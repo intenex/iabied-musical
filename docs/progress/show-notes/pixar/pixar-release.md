@@ -16,6 +16,15 @@ pass.
   the site deployed from de3dbf51. Checked: release.sh's fixed bundle check 36 ok; the live bundle holds all 36 revs;
   all 72 masters answer 200. All 72 masters stale-scanned: only the films' own holds (06 217, 00 6/44; stale-verify
   0.00-0.02). released.json: commit c2ad3f7c, live 7defc9c1 for every film.
+- **book-01 r9 is live (2026-10-30 ~14:00 UTC):** Felix's new take of "A fleece vest!" (691c8226, the line 24.39-28.00, so
+  everything after 28 s is 0.19 s later). speech-align.ts regenerated for it (90de3491: phonealign.py book-01 added the new
+  clip's CTC letters to out/cache/phonealign/ctc.json; speechalign.mts re-fitted the 21 book-01 lines, no other film's
+  entry changed); book-01 re-pinned at 90de3491 (P4 6fafaf08: its 38 pins after 28 s moved +0.19 s, otherwise identical;
+  finaldiff P4 vs F4 0 moved); the full QA of book-01 at F4 against release 2: no face, teeth, lid or lip item; the
+  body items move with the new line's acting (a hand reaching at the 9:16 frame's edge at 36.33, June's turn off screen
+  at 37.5, cardigan and hand-at-side items not visible at full size). scene-films.ts 2aee2a8c, site from 2aee2a8c (it
+  serves the new timing), masters 200; phone cut out/scenes/book-01_r9_540p.mp4. book-01~why-quit's timing changed only
+  its generatedAt (no re-render). released.json: book-01 commit 90de3491, live 6fafaf08.
 - **The live revs and the ones before** (keep both): release 2 (de3dbf51) and release 1 (c461302b: book-00 r6, book-01
   r7, ...). The revs before release 1 are superseded twice and can be archived when the films site needs room (it holds
   17,930 files; book-01/r5 must stay for tools/mvqa's deploy check).
