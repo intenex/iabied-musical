@@ -819,7 +819,13 @@
    "id": "c-try",
    "src": "first",
    "in": 146.25,
-   "bars": 1
+   "bars": 1,
+   "capStyle": {
+    "portrait": {
+     "top": 0.885,
+     "plate": true
+    }
+   }
   },
   {
    "id": "c-fire",

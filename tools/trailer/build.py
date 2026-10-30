@@ -60,6 +60,9 @@ class Song:
         rel = spec.get('rev', 'b474a583')
         self.video = {'landscape': ROOT / f'out/release/mv/{rel}/{self.dir}-1920x1080.mp4',
                       'portrait': ROOT / f'out/release/mv/{rel}/{self.dir}-1080x1920.mp4'}
+        # the song's mixed audio: the take every release muxes into its film (render.ts --audio), so the trailer
+        # never depends on a release folder that may be archived (spec 'audio' overrides it)
+        self.audio = ROOT / spec.get('audio', f'public/audio/{self.id}.m4a')
         self.timing = json.loads((ROOT / f'songs/{self.dir}/timing.json').read_text())
         self._stems = None
 
@@ -196,7 +199,7 @@ class Edit:
                 continue
             song = self.songs[s['src']]
             stem = s.get('audio', 'mix')
-            path = song.video['landscape'] if stem == 'mix' else song.stems()[stem]
+            path = song.audio if stem == 'mix' else song.stems()[stem]
             lead, tail = s.get('lead', 0), s.get('tail', 0)
             x = decode(path, s['audioIn'] - lead, s['dur'] + lead + tail)
             fi, fo = s.get('afade', [0.006, 0.02])
@@ -221,7 +224,7 @@ class Edit:
             else:
                 song = self.songs[e['src']]
                 stem = e.get('stem', 'mix')
-                path = song.video['landscape'] if stem == 'mix' else song.stems()[stem]
+                path = song.audio if stem == 'mix' else song.stems()[stem]
                 t_in = e['in'] if 'in' in e else song.line(e['line'], e.get('n', 1), e.get('words'))[0] - e.get('pre', 0)
                 x = decode(path, t_in, e['dur'])
             fi, fo = e.get('fade', [0.004, 0.05])

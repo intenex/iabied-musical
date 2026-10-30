@@ -95,6 +95,7 @@ class Score:
         self.key, self.id = key, f'score-{key}'
         f = ROOT / spec['file']
         self.video = {'landscape': f, 'portrait': f}
+        self.audio = f
         beat = 60 / spec['bpm']; off = spec.get('offset', 0.0); n = int(spec['dur'] / beat) + 8
         self.timing = {'beatTimes': [off + k * beat for k in range(n)], 'downbeatTimes': [off + k * 4 * beat for k in range(n // 4)], 'lines': []}
 
@@ -202,7 +203,7 @@ class Edit2:
         for s in self.segs:
             if s.get('silence'): continue  # a held breath: the music stops, sound design carries it
             song = self.songs[s['src']]
-            path = song.video['landscape'] if s.get('stem', 'mix') == 'mix' else song.stems()[s['stem']]
+            path = song.audio if s.get('stem', 'mix') == 'mix' else song.stems()[s['stem']]
             x = B.decode(path, s['from'] - XF / 2, s['len'] + XF)
             x = B.fade(x, s.get('fadeIn', XF), s.get('fadeOut', XF)) * (10 ** (s.get('gain', 0) / 20))
             place(spine, x, s['T'] - XF / 2)
@@ -283,12 +284,14 @@ class Edit2:
                               'words': [{'text': w['text'], 't0': w['t0'] + sh, 't1': w['t1'] + sh} for w in ws]})
         lines += self.vo_lines
         lines.sort(key=lambda l: l['t0'])
-        # a shot can restyle the captions that start over it, per aspect (`capStyle`: `top` sets them at that fraction of
-        # the height, `ink: "dark"` in dark ink, `plate` on a feathered plate), where the film's own type would fight the
-        # default (e-cheat: its ALL TESTS PASSED bar lands where the captions sit; the film sets its lyrics at the top)
+        # a shot can restyle the captions over it, per aspect (`capStyle`: `top` sets them at that fraction of the height,
+        # `ink: "dark"` in dark ink, `plate` on a feathered plate), where the film's own type would fight the default
+        # (e-cheat: its ALL TESTS PASSED bar lands where the captions sit; the film sets its lyrics at the top). A line
+        # takes the style of the shot it overlaps most (c-try's "It's an easy call" starts 0.38 s before the cut)
         for l in lines:
-            sh = next((s for s in self.shots if s['start'] - 1e-3 <= l['t0'] < s['start'] + s['dur']), None)
-            if sh and 'capStyle' in sh: l['style'] = sh['capStyle']
+            over = lambda s: min(l['t1'], s['start'] + s['dur']) - max(l['t0'], s['start'])
+            sh = max(self.shots, key=over, default=None)
+            if sh and over(sh) > 0 and 'capStyle' in sh: l['style'] = sh['capStyle']
         return {'kind': 'captions', 'dur': self.duration + self.spec.get('tail', 0), 'lines': lines}
 
     # ---- picture
