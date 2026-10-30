@@ -66,6 +66,20 @@ main[tabindex='-1']:focus { outline: none; }
   .topbar .research-companion-header .research-companion-summary > span:first-child { font-size: 13px; }
 }
 
+/* a phone's header with something extra in it (the Show's Sources fold): the Menu button and the language button
+   keep their icons and drop their words (still their names for screen readers), or the Menu button ran past the
+   screen's right edge (English at 390 px and under; Japanese at 360) */
+@media (max-width: 440px) {
+  .k-head-extra .k-menu-btn { width: 40px; padding: 0; justify-content: center; }
+  .k-head-extra .k-menu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .k-head-extra .lang-btn { padding: 0 10px; }
+  .k-head-extra .lang-btn > span { display: none; }
+}
+/* the smallest phones (320 px): a smaller wordmark, or the Menu button still ran past the edge */
+@media (max-width: 340px) {
+  .k-mark-title { font-size: 10px; letter-spacing: 0.1em; }
+}
+
 /* ---------- the menu: the programme over the night sky */
 .k-menu { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   color: var(--k-bone); background: var(--k-night); animation: k-fade .35s ease forwards; opacity: 0; }
