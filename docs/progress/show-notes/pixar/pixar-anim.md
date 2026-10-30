@@ -5,7 +5,7 @@ The user (2026-10-29), after the mouths: "also raise the rest of their animation
 and two-shots. The standard is the user's verdict in [../../pixar.md](../../pixar.md): calm, natural, appealing; felt rather
 than noticed; never bigger, busier or uncanny; every earlier fix stays.
 
-## RESUME HERE (runs 2-3, 2026-10-30, branch `anim-r1` merged with main f5645fb4; anim-r1 itself not merged to main)
+## RESUME HERE (runs 2-3, 2026-10-30, branch `anim-r1` merged with main 890ad6b1; anim-r1 itself not merged to main)
 
 **Run 3, the director's calls** (main merges anim-r1 after the current book release renders, for a second book release):
 - **Felix keeps main's deeper dip** (`weight`: WALK_RISE.downOf, 97cc4413): the rise stays, the dip after contact is main's
@@ -18,7 +18,7 @@ than noticed; never bigger, busier or uncanny; every earlier fix stays.
 - **15 at 11.0, the thumb in the trouser leg**: Felix's swinging hand passes his thigh with the wrist 12.3 cm from the thigh's
   axis on main and on the branch alike (the QA flags it or not by a few px of the view). New switch `walkhand` (perform.ts
   WALK_HAND): his walking hands swing 1.2 cm (at S 1.45, by the walk's carriage) further out: 13.3 cm. The item is gone.
-- **Merged origin/main f5645fb4** at cd2b90b1 (no conflicts). Identity, every switch off against main (05cdb7fd on a reference
+- **Merged origin/main f5645fb4** at cd2b90b1, then 890ad6b1 (site and i18n only; no conflicts). Identity, every switch off against main (05cdb7fd on a reference
   vite; f5645fb4 adds only src/i18n): 74 of 74 IDENTICAL (37 films x 2 aspects, 10 fps).
 - **QA of every walk of Felix's** (main's probes: 03, 04, 05, 06, 08 x3, 09, 10, 13 x2, 15 x3, 20 x3; 16 windows, every kind,
   both aspects, every switch on against all off in the same window; `<S>/r3/qa10`): 20's speck, its 3.5 upper-arm line and a
