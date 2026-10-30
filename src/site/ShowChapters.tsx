@@ -6,10 +6,10 @@ import { LANG_UI } from './copy/nav.ts';
 import { DRAWER, MODES, PLAYER, SCENE_WORDS } from './copy/show.ts';
 import { LangSwitch, useLang } from './LangSwitch.tsx';
 import { SITE } from './copy/site.ts';
-import { ACT_COPY } from './home/programme.ts';
+import { ACT_COPY, songLength } from './home/programme.ts';
 import { SCENES } from './kit/night.ts';
 import type { Mode } from './ShowSlot.tsx';
-import { fmt, groupLabel, groupOf, ORDER, pad2, sceneNumber, sceneTitle, type Group } from './ShowData.tsx';
+import { groupLabel, groupOf, ORDER, pad2, sceneNumber, sceneTitle, type Group } from './ShowData.tsx';
 import { useWatched } from './state.ts';
 
 /**
@@ -96,7 +96,7 @@ export function ShowChapters({
                       <span className="ct">{s?.title}</span>
                       <span className={'cw' + (watched.has(it.id) ? ' done' : '')} title={watched.has(it.id) ? DRAWER.seen : undefined}>
                         {watched.has(it.id) && <span className="k-sr">{DRAWER.seen}, </span>}
-                        {s ? fmt(s.minutes * 60) : ''}
+                        {s ? songLength(s.id) : ''}
                       </span>
                     </button>
                   );

@@ -6,6 +6,7 @@ import { idFromFile, parseScript } from '../show/script.ts';
 import type { SceneScript, SceneTiming, ShowItem, TimedDialogue, TimedEvent } from '../show/types.ts';
 import cast from '../../show/cast.json';
 import { PLAYER, SCENE_WORDS } from './copy/show.ts';
+import { songSeconds } from './home/programme.ts';
 import { SCENES } from './kit/night.ts';
 import { useLang } from './LangSwitch.tsx';
 
@@ -284,7 +285,7 @@ export function itemInfo(it: ShowItem | undefined, scripts: Map<string, SceneScr
 
 /** rough running time, for the show strip (songs from the catalog, scenes from their timing when known) */
 export function estSeconds(it: ShowItem, durations: Record<string, number>): number {
-  if (it.kind === 'song') return (songById(it.id)?.minutes ?? 3.5) * 60;
+  if (it.kind === 'song') return songSeconds(it.id) || (songById(it.id)?.minutes ?? 3.5) * 60;
   if (it.kind === 'break') return 30;
   return durations[it.id] ?? 60;
 }
