@@ -115,7 +115,7 @@ export function ShowChapters({
                 const clock = sc?.meta.clock || SCENES[it.id]?.clock;
                 return (
                   <button key={i} className={'chap scene' + (cur ? ' cur' : '')} onClick={() => onPick(i)} aria-current={cur ? 'true' : undefined}>
-                    <span className="cn" aria-label={n === 0 || n === 20 ? undefined : PLAYER.sceneN(n)}>
+                    <span className="cn" aria-label={n == null || n === 0 || n === 20 ? undefined : PLAYER.sceneN(n)}>
                       <i />
                     </span>
                     <span className="ct">

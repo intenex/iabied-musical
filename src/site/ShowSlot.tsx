@@ -6,7 +6,7 @@ import { cleanFilm } from '../i18n/films.ts';
 import { useLang } from './LangSwitch.tsx';
 import { FilmPlayer, filmTime, seekFilm, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
-import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
+import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, sceneNumber, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
 import { RadioView, Subtitles } from './ShowRadio.tsx';
 
 /**
@@ -79,7 +79,7 @@ function SceneSlot(p: Inner & { item: ShowItem & { kind: 'scene' }; info: ItemIn
   // a rendered film, the scene's or its side question's (keyed by the clip id, book-NN~side); subtitles from its timing
   const film = p.cursor.side ? sceneFilm(clip) : p.item.film;
   if (film) return <FilmSlot {...p} film={film} timing={timing ?? undefined} />;
-  const n = Number(p.item.id.slice(5));
+  const n = sceneNumber(p.item.id);
   const variant: CardVariant = p.cursor.side ? 'side' : n === 0 ? 'overture' : n === 20 ? 'curtain' : 'scene';
   if (timing && !audioFailed) return <RadioSlot {...p} timing={timing} clip={clip} variant={variant} onAudioFail={() => setAudioFailed(true)} />;
   return <CardSlot {...p} variant={variant} info={p.info} next={p.next} />;

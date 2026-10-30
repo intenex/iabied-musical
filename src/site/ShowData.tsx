@@ -240,7 +240,12 @@ export const sideLabel = (scene: string, side: { id: string; label: string }) =>
 export const SPEAKER_TONE: Record<string, string> = { JUNE: '#8fb4ff', FELIX: '#ffb35c', ADA: '#f3e3a1', SABLE: '#ff6a5f' };
 export const isMachine = (id: string) => id === 'SABLE';
 
-export const sceneNumber = (id: string) => Number(id.replace(/^book-/, '')) || 0;
+/** a scene's number (book-07 → 7; the overture 0, the curtain call 20), or null for the knock that ends Act I
+ * between scenes 9 and 10 (book-09b), which has no number of its own */
+export const sceneNumber = (id: string): number | null => {
+  const m = /^book-(\d+)$/.exec(id);
+  return m ? Number(m[1]) : null;
+};
 export const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export type Group = Act | 'intermission';
@@ -272,7 +277,8 @@ export function itemInfo(it: ShowItem | undefined, scripts: Map<string, SceneScr
     const s = sc?.sides.find((x) => x.id === side);
     return { kicker: PLAYER.sideKicker(title), title: s ? sideLabel(it.id, s) : side, clock: sc?.meta.clock, set: sc?.meta.set };
   }
-  const kicker = n === 0 ? PLAYER.overtureKicker : n === 20 ? PLAYER.finaleKicker : PLAYER.sceneKicker(n, actShort(groupOf(it)));
+  // the knock (book-09b) has no number: its act alone (it used to read as the overture's "The Interactive Musical")
+  const kicker = n === 0 ? PLAYER.overtureKicker : n === 20 ? PLAYER.finaleKicker : n == null ? actShort(groupOf(it)) : PLAYER.sceneKicker(n, actShort(groupOf(it)));
   return { kicker, title, clock: sc?.meta.clock, set: sc?.meta.set };
 }
 
