@@ -217,14 +217,16 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
   const cb = useRef(p);
   cb.current = p;
 
-  // never dead-end: a film that can't load (both the stream and its fallback) is skipped
+  // never dead-end: a film that can't load (both the stream and its fallback) is skipped, or a scene's hands over to
+  // its radio play. A failure is reported while the slot is still preloading too (the Show acts only on the item
+  // that's on, so a song still waits for its turn), so a scene's voice starts loading before its turn; the 25-s
+  // timeout counts only while the item is on
   useEffect(() => {
-    if (!p.active) return;
     const t0 = performance.now();
     const iv = setInterval(() => {
       const failed = !!wrap.current?.querySelector('[data-film-failed]');
       if (failed) cb.current.onFail(p.k, 'film unavailable', st.current.t);
-      else if (!st.current.ready && performance.now() - t0 > 25000) cb.current.onFail(p.k, 'film timed out', st.current.t);
+      else if (p.active && !st.current.ready && performance.now() - t0 > 25000) cb.current.onFail(p.k, 'film timed out', st.current.t);
       else return;
       clearInterval(iv);
     }, 1000);
@@ -253,25 +255,64 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
 }
 
 // ---------------------------------------------------------------- radio play
+/**
+ * A seek in a site-served audio file waits for the file's own download to reach it, rather than jump there at
+ * once. The site serves each scene's voice and the curtain call whole (0.1 to 2.7 MB, one request); a seek past
+ * what has arrived made Chrome drop that request and ask for a range from the new place, and over HTTP/2 the range
+ * waits behind every byte the server had already sent on the dropped one: the curtain call scrubbed to its end
+ * played on after 18 to 33 s on a slow link, and the rest of the file had to come again. Waiting for the one
+ * download instead is never slower and usually much faster (the middle of the curtain call: 0.4 to 4.7 s against
+ * 11 to 24 s). If the download stops short, or hasn't moved for SEEK_STALL_MS, the seek goes ahead as before. (No
+ * overall time limit: the range a seek would send waits behind the rest of the file anyway.)
+ */
+const SEEK_STALL_MS = 5000;
+const hasBuffered = (a: HTMLMediaElement, t: number) => {
+  const end = Math.min(t + 1, (Number.isFinite(a.duration) ? a.duration : t + 1) - 0.05);
+  for (let i = 0; i < a.buffered.length; i++) if (a.buffered.start(i) <= t + 0.05 && a.buffered.end(i) >= end) return true;
+  return false;
+};
+const bufferedEnd = (a: HTMLMediaElement) => (a.buffered.length ? a.buffered.end(a.buffered.length - 1) : 0);
+
 function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInfo; next?: ItemInfo; variant: CardVariant; startAt?: number; onAudioFail: () => void }) {
   const audio = useRef<HTMLAudioElement>(null);
-  /** where to start (a film that failed part-way hands over at its place), applied once the audio can seek */
-  const startAt = useRef(p.startAt && p.startAt > 0.5 ? p.startAt : 0);
+  /** a seek waiting for the download to reach it: where to, whether to play there, and how the download is going */
+  const pending = useRef<{ t: number; play: boolean; end: number; moved: number } | null>(null);
   const st = useRef<SlotState>({ t: 0, duration: p.timing.duration, playing: false, sections: [], ready: false, kind: 'radio', blocked: false });
+  const land = (a: HTMLAudioElement, q: { t: number; play: boolean }) => {
+    pending.current = null;
+    a.currentTime = q.t;
+    if (q.play) a.play().catch(() => {});
+  };
   const h = useRef<PlayerHandle>({
-    play: () => void audio.current?.play().catch(() => {}),
-    pause: () => audio.current?.pause(),
+    play: () => {
+      if (pending.current) pending.current.play = true;
+      else void audio.current?.play().catch(() => {});
+    },
+    pause: () => {
+      if (pending.current) pending.current.play = false;
+      audio.current?.pause();
+    },
     toggle: () => {
       const a = audio.current;
       if (!a) return;
-      if (a.paused) a.play().catch(() => {});
+      if (pending.current) pending.current.play = !pending.current.play;
+      else if (a.paused) a.play().catch(() => {});
       else a.pause();
     },
     seek: (t) => {
       const a = audio.current;
-      if (a) a.currentTime = Math.max(0, Math.min(st.current.duration || 0, t));
+      if (!a) return;
+      const to = Math.max(0, Math.min((st.current.duration || 0) - 0.05, t));
+      const play = pending.current ? pending.current.play : !a.paused && !a.ended;
+      // already here, or the download is done (or never started): seek now
+      if ((a.readyState >= 1 && hasBuffered(a, to)) || (a.readyState >= 1 && a.networkState !== a.NETWORK_LOADING)) return land(a, { t: to, play });
+      a.pause();
+      const now = performance.now();
+      pending.current = { t: to, play, end: bufferedEnd(a), moved: now };
     },
   });
+  /** where to start (a film that failed part-way hands over at its place), applied once the audio has its metadata */
+  const startAt = useRef(p.startAt && p.startAt > 0.5 ? p.startAt : 0);
   const kick = useKick(p.active && p.intent, h, st);
   const [view, setView] = useState({ t: 0, playing: false });
   const subs = useSubs(p.timing);
@@ -285,11 +326,24 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
     const a = audio.current;
     if (!a) return;
     if (startAt.current && a.readyState >= 1) {
-      a.currentTime = Math.min(startAt.current, Math.max(0, (a.duration || p.timing.duration) - 0.5));
+      const t = Math.min(startAt.current, Math.max(0, (a.duration || p.timing.duration) - 0.5));
       startAt.current = 0;
+      h.current.seek(t);
+    }
+    // a waiting seek lands once the download has reached it, or goes ahead when the download stops short or stalls
+    const q = pending.current;
+    if (q && a.readyState >= 1) {
+      const now = performance.now();
+      const end = bufferedEnd(a);
+      if (end > q.end + 0.01) {
+        q.end = end;
+        q.moved = now;
+      }
+      if (hasBuffered(a, q.t) || a.networkState !== a.NETWORK_LOADING || now - q.moved > SEEK_STALL_MS) land(a, q);
     }
     const duration = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : p.timing.duration;
-    const s: SlotState = { t: a.currentTime, duration, playing: !a.paused && !a.ended, ready: a.readyState >= 1, sections, kind: 'radio', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing) };
+    const w = pending.current;
+    const s: SlotState = { t: w ? w.t : a.currentTime, duration, playing: w ? w.play : !a.paused && !a.ended, ready: a.readyState >= 1, sections, kind: 'radio', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing) };
     st.current = s;
     kick.poll();
     setView((v) => (Math.abs(v.t - s.t) < 0.008 && v.playing === s.playing ? v : { t: s.t, playing: s.playing }));
