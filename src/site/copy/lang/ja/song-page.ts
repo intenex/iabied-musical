@@ -66,6 +66,11 @@ export default {
       timesLabel: (n) => `、${n}回くり返し`,
       jump: "この場面へ移動",
       fromBook: "本から",
+      /** a note on something after the book starts "本の刊行後：" (that becomes its label), then the rest */
+      source: (book) => {
+        const m = /^(本の刊行後)[：:]\s*(.*)$/.exec(book);
+        return m ? { label: m[1], rest: m[2] } : { label: null, rest: book };
+      },
       close: "閉じる",
       note: (n) => `注${n}`,
       sectionAt: (clock) => `${clock}から再生`,

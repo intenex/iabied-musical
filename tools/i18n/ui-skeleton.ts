@@ -31,7 +31,13 @@ const dir = join(root, 'src/site/copy/lang', lang);
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
 /** keys that hold ids, links or numbers (when they hold a string or a list of strings) */
-const SKIP = new Set(['id', 'href', 'slug', 'songs', 'song', 'to', 'n', 'score', 'film', 'engines', 'claims', 'dependsOn', 'video', 'minutes', 'act']);
+const SKIP = new Set(['id', 'href', 'slug', 'song', 'to', 'n', 'score', 'film', 'video', 'minutes', 'act', 'license']);
+/** keys that hold a list of ids (skipped only when they do: "songs" can also be a label's name) */
+const LISTS = new Set(['songs', 'engines', 'claims', 'dependsOn', 'doubts', 'packages', 'claimIds', 'studyIds']);
+/** keys that hold a name or an id only in some tables: a doubt's second song; a credit's makers, holders and font families */
+const CREDIT_ROWS = new Set(['SOUND', 'FONTS', 'CODE', 'DATA', 'TOOLS']);
+const nameAt = (path: string[], k: string) =>
+  (path[0] === 'DOUBTS' && k === 'also') || (CREDIT_ROWS.has(path[0]) && ['who', 'holder', 'family', 'by'].includes(k));
 const SONG_KEEP = new Set(['title', 'genre', 'hook', 'logline', 'exits', 'label']);
 const isLink = (s: string) => /^(https?:\/\/|\/|#|mailto:)/.test(s);
 
@@ -55,8 +61,9 @@ function words(v: unknown, path: string[]): unknown {
     const inSongs = path[0] === 'SONGS';
     const out: Obj = {};
     for (const [k, x] of Object.entries(v)) {
-      const idLike = typeof x === 'string' || (Array.isArray(x) && x.every((y) => typeof y === 'string'));
-      if (inSongs ? !SONG_KEEP.has(k) : SKIP.has(k) && idLike) continue;
+      const list = Array.isArray(x) && x.every((y) => typeof y === 'string');
+      const idLike = typeof x === 'string' || list;
+      if (inSongs ? !SONG_KEEP.has(k) : ((SKIP.has(k) || nameAt(path, k)) && idLike) || (LISTS.has(k) && list)) continue;
       const w = words(x, [...path, k]);
       if (w !== undefined) out[k] = w;
     }

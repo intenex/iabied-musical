@@ -4,6 +4,7 @@ import { cleanFilm } from '../../i18n/films.ts';
 import { langById, loadLangFonts } from '../../i18n/langs.ts';
 import { songShare } from '../copy/site.ts';
 import { songNote } from '../copy/songs/index.ts';
+import { holdLang } from '../copy/i18n.ts';
 import { SONG_PAGE } from '../copy/song-page.ts';
 import { dawnAt, skyAt, songClock } from '../kit/night.ts';
 import { Quietly } from '../kit/lazy.tsx';
@@ -22,6 +23,7 @@ import { Pause, Play, Up } from './icons.tsx';
 import { Libretto } from './Libretto.tsx';
 import { buildRows, clockOf, loadLines, loadTranslation, type Line, type Translation } from './lyrics.ts';
 import { NextUp } from './NextUp.tsx';
+import { loadNoteTr, useSongNote } from './notes.ts';
 import { Stage } from './Stage.tsx';
 import './song.css';
 
@@ -41,12 +43,13 @@ const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).j
  *   5. not convinced? the doubts, each to the song that answers it (Doubts.tsx), and the guide (Guide.tsx)
  *   6. the evidence (Evidence.tsx)
  *   7. continue the night (NextUp.tsx)
- * Words: copy/song-page.ts, the song's note (copy/songs/<id>.ts; sections it feeds hide while it's unwritten), the
- * catalog. Keys: space or K plays and pauses, F is full screen, the arrows step five seconds.
+ * Words: copy/song-page.ts, the song's note (copy/songs/<id>.ts; sections it feeds hide while it's unwritten; in
+ * another language its translation, copy/lang/<lang>/songs/<id>.ts, via notes.ts), the catalog. Keys: space or K
+ * plays and pauses, F is full screen, the arrows step five seconds.
  */
 export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; seedTalk: { text: string; nonce: number } | null; ask?: string }) {
   const song: Song = songById(songId) ?? SONGS[0];
-  const note = songNote(song.id);
+  const english = songNote(song.id);
   const next = nextInShow(song.id);
   const prev = SONGS.find((s) => s.n === song.n - 1);
   const page = useRef<HTMLElement>(null);
@@ -71,9 +74,14 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
   const { fs, toggle: toggleFs } = useStageFullscreen(frame);
   const { idle, wake } = useIdle(fs && playing);
   const [lang, setLang] = useLyricLang();
+  // the programme note in the site's language (English until a song's translation exists); a language switch
+  // waits for this song's note, so it changes with everything else
+  const { note, translated, pending } = useSongNote(english, song.id, lang);
+  useEffect(() => holdLang((l) => loadNoteTr(song.id, l)), [song.id]);
   // the tab's title and share text: the song's idea in one line (its programme note), as its static head says; in
-  // another language its logline (the notes are English), again whenever the language changes
-  useEffect(() => { setPageMeta(songShare(song, lang === 'en' ? note?.idea : undefined, SONGS.length)); }, [song.id, lang]);
+  // a language its note isn't in yet, its logline. Again whenever the language changes
+  const shareIdea = lang === 'en' || translated ? note?.idea : undefined;
+  useEffect(() => { if (!pending) setPageMeta(songShare(song, shareIdea, SONGS.length)); }, [song.id, lang, shareIdea, pending]);
   const clean = useMemo(() => cleanFilm(song), [song.id]);
 
   // the words
@@ -188,7 +196,8 @@ export function SongPage({ songId, seedTalk, ask: askParam }: { songId: string; 
     return () => removeEventListener('keydown', key);
   }, []);
 
-  const idea = note?.idea ?? song.claim;
+  // (while a translation is still on its way, nothing rather than English)
+  const idea = note?.idea ?? (pending ? '' : song.claim);
   return (
     <main
       ref={page}

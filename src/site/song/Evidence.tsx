@@ -3,8 +3,8 @@ import { exhibitsForSong } from '../../observatory/copy/backstage.ts';
 import { ARGUMENT_CLAIMS } from '../../observatory/content.ts';
 import { getStudy } from '../../observatory/research/index.ts';
 import type { ResearchStudy } from '../../observatory/research/types.ts';
+import { CHAPTERS, CLAIMS, EXHIBITS_SHOWN, exhibitKey, SONG_RESEARCH_CONTEXT, STUDY_TITLES } from '../copy/evidence.ts';
 import { SONG_PAGE, STUDY_LINES } from '../copy/song-page.ts';
-import { SONG_RESEARCH_CONTEXT } from '../ResearchCompanion.tsx';
 import { Out } from './icons.tsx';
 
 const T = SONG_PAGE.evidence;
@@ -17,11 +17,9 @@ function companionUrl(book: string) {
   return `https://ifanyonebuildsit.com/${n >= 7 && n <= 9 ? 'ii' : n}`;
 }
 
-/** "Ch. 4 · You Don’t Get What You Train For" → "Chapter 4, You Don’t Get What You Train For" */
-const chapter = (book: string) => book.replace(/^Ch\. (\d+)–(\d+)/, 'Chapters $1–$2').replace(/^Ch\. /, 'Chapter ').replace(' · ', ', ');
 
 /**
- * The evidence: the song's research context (SONG_RESEARCH_CONTEXT, the Sources panel's data) inline. The book's
+ * The evidence: the song's research context (SONG_RESEARCH_CONTEXT in copy/evidence.ts, the Sources panel's data) inline. The book's
  * claim as Backstage weighs it, the song's own hands-on exhibits in Backstage (exhibitsForSong; nine songs have
  * them), then three studies, each said plainly (copy/song-page.ts STUDY_LINES) with what it doesn't show and a way
  * into it in Backstage. Backstage is the same site, so its links carry no "leaving" arrow; the book's site does.
@@ -41,11 +39,11 @@ export function Evidence({ song }: { song: Song }) {
       </header>
       <div className="sp-sec-body">
         <div className="ev-book">
-          <p className="ev-k">{T.fromBook}<span>{chapter(song.book)}</span></p>
+          <p className="ev-k">{T.fromBook}<span>{CHAPTERS[song.book] ?? song.book}</span></p>
           {claims.map((c) => (
             <a key={c.id} className="ev-claim" href={`/explore/#/map/${encodeURIComponent(c.id)}`}>
-              <span className="ev-claim-t">{c.title}</span>
-              <span className="ev-claim-s">{c.summary}</span>
+              <span className="ev-claim-t">{CLAIMS[c.id]?.title ?? c.title}</span>
+              <span className="ev-claim-s">{CLAIMS[c.id]?.summary ?? c.summary}</span>
               <span className="ev-go">{T.weigh}</span>
             </a>
           ))}
@@ -58,8 +56,8 @@ export function Evidence({ song }: { song: Song }) {
               {exhibits.map((e) => (
                 <li key={e.href}>
                   <a className="ev-exhibit" href={e.href}>
-                    <span className="ev-exhibit-t">{e.name}</span>
-                    <span className="ev-exhibit-d">{e.doing}</span>
+                    <span className="ev-exhibit-t">{EXHIBITS_SHOWN[exhibitKey(e)]?.name ?? e.name}</span>
+                    <span className="ev-exhibit-d">{EXHIBITS_SHOWN[exhibitKey(e)]?.doing ?? e.doing}</span>
                   </a>
                 </li>
               ))}
@@ -69,6 +67,7 @@ export function Evidence({ song }: { song: Song }) {
         <ol className="ev-studies" aria-label={T.studies}>
           {studies.map((s) => {
             const plain = STUDY_LINES[s.id];
+            const title = STUDY_TITLES[s.id] ?? s.shortTitle;
             return (
               <li key={s.id} className="ev-study">
                 <p className="ev-meta">
@@ -76,10 +75,10 @@ export function Evidence({ song }: { song: Song }) {
                   <span>{T.kinds[s.evidence] ?? s.evidence}</span>
                   <span className={`ev-signal is-${s.signal}`}>{T.signals[s.signal] ?? s.signal}</span>
                 </p>
-                <h3 className="ev-title">{s.shortTitle}</h3>
+                <h3 className="ev-title">{title}</h3>
                 <p className="ev-finding">{plain?.finding ?? s.takeaway}</p>
                 <p className="ev-limit"><span>{T.doesntShow}</span>{plain?.limit ?? s.limitation}</p>
-                <a className="ev-go" href={`/explore/#/research/${encodeURIComponent(s.id)}`} aria-label={T.deeperLabel(s.shortTitle)}>{T.deeper}</a>
+                <a className="ev-go" href={`/explore/#/research/${encodeURIComponent(s.id)}`} aria-label={T.deeperLabel(title)}>{T.deeper}</a>
               </li>
             );
           })}

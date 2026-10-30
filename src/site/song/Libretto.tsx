@@ -197,13 +197,12 @@ function Tokens({ words, lit, sep = ' ', notes = [], open, setOpen }: { words: W
 
 /**
  * Where a footnote comes from. Notes on events after the book say so in their `book` field ("After the book: a 2026
- * event", "After the book; Chapter 3 has the earlier case"): that phrase becomes the label, instead of "From the book".
+ * event", "After the book; Chapter 3 has the earlier case"): that phrase becomes the label, instead of "From the book"
+ * (each language reads its own phrase: SONG_PAGE.libretto.source).
  */
 function BookLine({ book }: { book: string }) {
-  const after = /^((?:after|outside|not in) the book)\s*[:;,.]?\s*(.*)$/i.exec(book);
-  const label = after ? after[1].charAt(0).toUpperCase() + after[1].slice(1) : T.fromBook;
-  const rest = after ? after[2].charAt(0).toUpperCase() + after[2].slice(1) : book;
-  return <p className={cls('lb-card-book', after && 'is-after')}><span>{label}</span>{rest}</p>;
+  const { label, rest } = T.source(book);
+  return <p className={cls('lb-card-book', label && 'is-after')}><span>{label ?? T.fromBook}</span>{rest}</p>;
 }
 
 function NoteCard({ note, at, onJump, onClose }: { note: PlacedNote; at: number; onJump: (t: number) => void; onClose: () => void }) {

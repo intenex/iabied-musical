@@ -80,6 +80,14 @@ export const SONG_PAGE = {
     timesLabel: (n: number) => `, sung ${n} times`,
     jump: 'Jump to this moment',
     fromBook: 'From the book',
+    /** where a footnote comes from (its `book`): "Chapter 2, the recipe" sits under "From the book"; a note on
+     * something after the book says so in its own words ("After the book: a 2026 event"), and that phrase takes the
+     * label's place (Libretto.tsx BookLine) */
+    source: (book: string): { label: string | null; rest: string } => {
+      const m = /^((?:after|outside|not in) the book)\s*[:;,.]?\s*(.*)$/i.exec(book);
+      const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+      return m ? { label: cap(m[1]), rest: cap(m[2]) } : { label: null, rest: book };
+    },
     close: 'Close',
     note: (n: number) => `Note ${n}`,
     sectionAt: (clock: string) => `Play from ${clock}`,
