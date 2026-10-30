@@ -266,7 +266,7 @@ Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes hi
 ### Outro · 178.27–207.21 (`outro.ts`): the verdict, "Climb down.", the people
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
-| O1 wide | 178.27 → "Easy" −0.4 | From the set roof's right: the lit ladder and the dark verdict board beside the TOP RUNG? column. | `camera('wide')`, `BOARD_AT` |
+| O1 wide | 178.27 → "Easy" −0.4 | From the set roof's right: the lit ladder and the dark verdict board beside the TOP RUNG? column. 9:16 aims right enough and starts far enough back that the board stays whole through the push, the TOP RUNG? column and most of the ring at the left (sweep 2026-10-30 #42: the board was cut, EASY CAL). | `camera('wide')`, `BOARD_AT`, 9:16 `WIDE_P` (x, z) |
 | O2 easy | → "Hard" −0.5 | EASY CALL strikes on "Easy". IF WE KEEP CLIMBING, WE DON'T MAKE IT. strikes word by word as it's said; in 16:9 the read-along plate is quiet (smaller) for the line's whole time on screen (round 3: it switched mid-line and jumped size in one frame). | `camera('easy')`, e-verdict `BOARD`, `QUIET_TO` (outro.ts lyrics()) |
 | O3 hard | → 189.25 | HARD CALL (a dashed tube, one wobbly letter: `BOARD.wobbly`). WHEN? strikes on "when." and then only sputters. | `camera('hard')` |
 | O4 swell | 189.25 → "Climb" | The great hit: every tube surges (`BOARD.surge`). One pull back, continuing from the hard call's framing, to the board and the whole ladder. | `camera('swell')`, `SWELL` |
