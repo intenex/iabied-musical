@@ -4,7 +4,11 @@
    Inter Tight for UI, Cherenkov blue sparingly.
    ========================================================================== */
 
-.show { position: fixed; inset: 0; overflow: hidden; color: var(--night-ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+/* clip, not hidden: a hidden overflow is still a scroll box, and the closed programme (translated off the bottom on
+   phones, off the right on wide screens) gave it 690 px to scroll; anything that scrolled an element into view (a
+   test's tap, a screen reader moving to a side question) shoved the whole stage up, leaving the controls at the top
+   of a black screen */
+.show { position: fixed; inset: 0; overflow: hidden; overflow: clip; color: var(--night-ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .show.idle, .show.idle * { cursor: none !important; }
 .show.fs { background: radial-gradient(ellipse at 50% 42%, #0d1320 0%, var(--night) 72%); }
 .show-stage { position: absolute; inset: 0; }
