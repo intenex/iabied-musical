@@ -52,6 +52,13 @@ Every hit keyed to that word moves automatically.
 ### Change where or how the lyrics sit in a shot
 Each section's `lyrics(ctx, t)` returns a look: `place`, `x`, `align`, `theme` (night / paper / red / blue), `font`, `scale`, `mode: 'quiet'`. Lines take the look of the section that owns them, so a pickup into the next section already wears that section's look.
 
+### Lyric words sit off their plate, slip, scroll or card
+Don't nudge them: every ground is centred on its words by the kit (docs/09-lyrics.md, "The ground"). Find out what's off and where:
+```bash
+npx tsx tools/mvqa/textfit.mts --base http://127.0.0.1:5178 --video <id>
+```
+It lists each film's worst offset and least clearance, with the line and time. A new ground (a new theme's panel) records itself for the check with `fitGround(...)` (src/cinema/kit/lyricfit.ts): its edge, the edge ink must stay inside, and the box the words are centred in.
+
 ### Change colour, light or camera for a shot
 Use the named constants at the top of the section file. The grade is set per shot in `update()` (`cin.grade.*`), and the camera in `cin.shot(...)`.
 
@@ -64,6 +71,8 @@ Lay it out with `src/cinema/kit/fit.ts`: `fitText(c, text, box, { id, family, we
 npx tsx render/qa-fit.ts --video <id>
 ```
 It steps through the film with a text audit switched on (`?qafit=1`), lists every overflow with the time it first appears, and exits 1 if there are any. Run it with `--w 1080 --h 1920` too.
+
+Caps set in the middle of their box (`upper: true`, the default `valign`) sit centred on their cap band, the face's own cap height down to the baseline; mixed case keeps its em block (its descenders need the room). Check how fitted text sits in its boxes across a film: `npx tsx tools/mvqa/textfit.mts --base <dev server> --fitted --video <id>`.
 
 ## Re-render one moment (both aspects)
 
