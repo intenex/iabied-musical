@@ -1,6 +1,11 @@
-import { SECTIONS } from './argument.ts';
-import { IDEAS } from '../home/programme.ts';
-import { registerCopy } from './registry.ts';
+import { SECTIONS as LIVE_SECTIONS } from './argument.ts';
+import { IDEAS as LIVE_IDEAS } from '../home/programme.ts';
+import { englishOf, registerCopy } from './registry.ts';
+
+// the filter is built from The Argument's steps and the homepage's ideas in English (this module can load after a
+// language is on); its own translation (lang/<id>/songs-index.ts) gives its words in other languages
+const SECTIONS = englishOf(LIVE_SECTIONS);
+const IDEAS = englishOf(LIVE_IDEAS);
 /** Every word the Songs page (/songs) shows; the acts and songs themselves come from home/programme.ts and the catalog. */
 export const SONGS_PAGE = {
   kicker: 'Tonight’s programme',
