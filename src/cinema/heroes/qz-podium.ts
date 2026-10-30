@@ -29,6 +29,7 @@ import { CARD, cardTexture } from './qz-puppets-parts.ts';
  *     s.renameAt    { text, t } | null        the split-flap nameplate riffles to `text` and lands at t
  *                                             (the outro: { text: 'HUMANITY', t: <"humanity!" t0> })
  *     s.answer      0..1                      the answer lamp lit (PODIUM.answer: NO)
+ *     s.answerLamp  boolean (true)            false hides the lamp (a close it would bloom in, unlit, under a spot)
  *     s.buzz        0..1                      the buzzer's dome lamp (use buzzLamp(t, tBuzz))
  *     s.press       0..1                      the buzzer plunger pushed down
  *     s.lights      0..1                      the podium's own trim bulbs (default 1)
@@ -355,6 +356,8 @@ export class Podium {
   private domeMat!: THREE.MeshPhysicalMaterial;
   private plunger = new THREE.Group();
   private answerMat!: THREE.MeshPhysicalMaterial;
+  /** the answer lamp (box, face and stalk): `update`'s `answerLamp: false` hides it */
+  private lampBox!: THREE.Group;
   private trim!: THREE.MeshPhysicalMaterial;
   private bulbs!: THREE.InstancedMesh;
   private bulbMat!: THREE.MeshPhysicalMaterial;
@@ -471,6 +474,7 @@ export class Podium {
     lampBox.position.set(0.25, 1.16, 0.1);
     lampBox.rotation.x = -0.12;
     B.add(lampBox);
+    this.lampBox = lampBox;
     // anchors
     const mk = (name: string, x: number, y: number, z: number) => {
       const o = new THREE.Object3D();
@@ -494,7 +498,7 @@ export class Podium {
 
   update(
     t: number,
-    s: { score?: string | number | null; renameAt?: { text: string; t: number } | null; answer?: number; buzz?: number; press?: number; lights?: number; flapGlow?: number } = {},
+    s: { score?: string | number | null; renameAt?: { text: string; t: number } | null; answer?: number; answerLamp?: boolean; buzz?: number; press?: number; lights?: number; flapGlow?: number } = {},
   ) {
     const key = s.renameAt ? `${s.renameAt.text}@${s.renameAt.t}` : '';
     if (key !== this.renameKey) {
@@ -509,6 +513,7 @@ export class Podium {
     this.domeMat.emissiveIntensity = 0.05 + buzz * 6;
     this.plunger.position.y = 1.04 - (s.press ?? 0) * 0.018;
     this.answerMat.emissiveIntensity = (s.answer ?? 0) * 2.4;
+    this.lampBox.visible = s.answerLamp ?? true;
     const L = s.lights ?? 1;
     this.bulbMat.emissiveIntensity = 2.5 * L;
     this.bulbs.visible = L > 0.01;
