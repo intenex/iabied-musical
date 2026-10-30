@@ -212,7 +212,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
     if (!p.active) return;
     const t0 = performance.now();
     const iv = setInterval(() => {
-      const failed = /unavailable/i.test(wrap.current?.textContent ?? '');
+      const failed = !!wrap.current?.querySelector('[data-film-failed]');
       if (failed) cb.current.onFail(p.k, 'film unavailable');
       else if (!st.current.ready && performance.now() - t0 > 25000) cb.current.onFail(p.k, 'film timed out');
       else return;

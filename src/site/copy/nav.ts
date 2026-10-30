@@ -17,7 +17,8 @@ export const NAV = {
   navLabel: 'Main',
   /** the first stop for the keyboard: past the header to the page */
   skip: 'Skip to the page',
-  homeLabel: 'If Anyone Builds It, Everyone Dies: The Musical, home',
+  /** the wordmark's name: its visible words first (WCAG 2.5.3, so a voice user can say what they see), then where it goes */
+  homeLabel: 'If Anyone Builds It: The Musical, home',
   menu: 'Menu',
   close: 'Close',
   menuLabel: 'Tonight’s programme',

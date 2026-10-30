@@ -48,6 +48,12 @@ html:has(.k-menu, .sp-sheet-wrap, .hm-player, .sp-frame.is-fs) { overflow: hidde
 
 /* the header: kit/header.css */
 
+/* ---------------- a film that can't play (Player.tsx FilmPlayer) */
+.film-failed { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px;
+  text-align: center; background: rgba(5, 7, 11, 0.9); color: var(--k-bone, #ece6d8); font: 15px/1.5 var(--sans); }
+.film-failed strong { font: 400 clamp(20px, 2.4vw, 28px)/1.2 var(--serif); }
+.film-failed p { margin: 0 0 6px; color: var(--k-dim, rgba(236, 230, 216, 0.66)); }
+
 /* ---------------- the read-along's language (LangSwitch.tsx) */
 .langs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--hair-2); border-radius: 999px; flex: none; }
 .langs button { font: 500 11px/1 var(--sans); letter-spacing: .02em; color: var(--night-dim); padding: 8px 10px; border-radius: 999px; transition: color .2s, background .2s; }

@@ -412,8 +412,10 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     const el = e.target as HTMLElement | null;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    // in the lobby, keys on its own controls (and the drawer's) are theirs; elsewhere space takes the seat
-    if (S.current.lobby && el?.closest('.house button, .house input, .chapters') && e.key !== 'Escape') return;
+    // keys on the programme's own controls are theirs (Space and Enter pick an item); so are the lobby's; elsewhere
+    // space takes the seat
+    if (el?.closest('.chapters') && e.key !== 'Escape') return;
+    if (S.current.lobby && el?.closest('.house button, .house input') && e.key !== 'Escape') return;
     wake();
     if (e.key === ' ' || e.key === 'k') {
       e.preventDefault();

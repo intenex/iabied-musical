@@ -46,7 +46,7 @@ export function ResearchCompanion({songId, placement='floating', showContext=fal
   const bookUrl = chapterNumber && chapterNumber < 14
     ? `https://ifanyonebuildsit.com/${chapterNumber >= 7 && chapterNumber <= 9 ? 'ii' : chapterNumber}`
     : 'https://ifanyonebuildsit.com/resources';
-  return <aside className={`research-companion ${placement === 'header' ? 'research-companion-header' : ''}`} aria-label={song ? `Sources and context for ${song.title}` : 'Sources and context for the musical'} onKeyDown={event=>{
+  return <section className={`research-companion ${placement === 'header' ? 'research-companion-header' : ''}`} aria-label={song ? `Sources and context for ${song.title}` : 'Sources and context for the musical'} onKeyDown={event=>{
     // Reading controls keep their native keyboard behavior without invoking playback shortcuts.
     event.stopPropagation();
     if(event.key==='Escape'){
@@ -77,5 +77,5 @@ export function ResearchCompanion({songId, placement='floating', showContext=fal
         <p className="research-companion-note">A study of a failure mode is evidence about that setting. It is not a probability of extinction. The research library includes progress, contrary results, and the limits of each study.</p>
       </div>
     </details>
-  </aside>;
+  </section>;
 }

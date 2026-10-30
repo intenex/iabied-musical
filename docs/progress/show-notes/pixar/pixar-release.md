@@ -9,7 +9,63 @@ release recipe". The user's bar: [../../pixar.md](../../pixar.md) › "THE USER'
 rubric scores; faces never scary; no camera jitter). 1080p only (1920x1080 and 1080x1920); no 4K until the user's final
 pass.
 
-## RESUME HERE (2026-10-29 ~17:00 UTC, started)
+## RESUME HERE (2026-10-30 ~04:00 UTC: P committed, renders running, gates 1-2 passed, the camera finaldiff half done)
+
+- **P = 0f0578a7** (the re-pin at F2 969ef922, on main): 36 read-backs at 969ef922 (no empty plans, masters = 2 x
+  establish/wide shots, 14's afddeb2e establish kept), genapproved round-trips (589 entries the same, 10 only renumbered
+  in 04 and 11, hand pins numerically identical); finaldiff P vs F2 on 04, 11, 01 both aspects: 0 cameras moved, px 0.00.
+- **Renders** (since 00:02 UTC) from out/wtshow (P's build) on :5182: `<B>/tools/rq2.sh` queues A, B, C (lists
+  `<B>/rqA2.txt`, `rqB2.txt`, `rqC.txt`; log `<B>/rel/log.txt`, per-run output `<B>/rel/<Q>-run<n>.out`; each reruns
+  render/queue-served.sh, which skips packaged films). book-01 r7 and book-10 r4 were packaged by hand (render/hls.sh)
+  after rq.sh's first watchdog killed a healthy HLS step (fixed in rq2.sh: HLS and master activity count, 45 min).
+  To resume after a crash: `bash <B>/tools/rq2.sh <Q> <list>` for each queue whose films aren't all packaged (lists are
+  disjoint: never run one film in two queues). The revs are `<B>/revs.txt` (each live rev + 1).
+- **Gate 1 PASSED:** the full QA (finalqa5, both aspects) of 11 films at F and 25 at F2 against fresh live (44d1da03)
+  runs, plus the face kinds (skin, cloth, teeth, lids, lips, iris, strobe, snap) of those 11 at F2: no new teeth, lips,
+  lids, skin, pop, head-whip, snap, strobe or hidden-face regression; counts mostly fall (06 head-whip 8->0, 08 8->4, 13
+  twin-hands 5->0, 16 strobe 2->0 ...). Judged at full size and accepted: 10's door foregrounds and Okafor's fingers at his
+  robe; June's cardigan "cracks" (6-9 px at 720p, invisible); 07 24.0's one-sample top-through-cardigan (not visible);
+  08 18.4 Felix's tee at his sleeve in a small 9:16 wide (not visible); 09~speed-limits 14.1 June's arm in a mug off frame;
+  11 44.25 Felix's arm in the table off frame; 16 45.5 the brow rub's hand; 19 59.9 Ada's hand in the new 9:16 wide;
+  13 2.70 a 9.0 rad/s turn in the 9:16 walk; 2-5% prop occluders in 9:16. Logs `<B>/qa/diffs.txt`.
+- **Gate 2 PASSED** (lips by eye; see below). **Gate 3** (finaldiff live vs F2, `<B>/fd/`, `python3 <B>/tools/fdsum.py
+  <B>/fd 5`): the main films are done and every move past 5 cm or recut is an intended change (MOVE_CUT sitSettle in 04,
+  09, 16; LOOK_CUT 06; 04's close cut; 10's establish, OTS two-shot, held 9:16 wide and reaction cuts; 13/11 9:16 reaction
+  cuts; 18's 9:16 establish, wide and closing close; 19's laugh close +12 cm and final 9:16 wide; 01's 9:16 wide;
+  WIDE_WHOLE.widenPort's wider 9:16 wides; PHONE_READ in 11, the letter reads in 17/19). The sides are running.
+- **Then:** finish gate 3 (the sides), wait for all 36 packages, archive the round-2 music-video folders (`<B>/tools/
+  archive.sh --do ...`, only with no `wrangler pages deploy` running; never book-01/r5), `git pull --ff-only` in the main
+  checkout, `bash render/release.sh "<why>" $(cat <B>/revs.txt)`, live checks, released.json's live, cleanup.
+
+## 2026-10-29 ~23:10 UTC: the freeze moved to F2 (history)
+
+- **F2 = 969ef922** (the director's call at ~22:20 UTC: lips-r2 in, anim-r1 out). F = ff869f2c was the first freeze.
+  **Live = 44d1da03.** Trees: out/wt-props = F on :5188, out/wt-k2 = F2 on :5190, out/wt-rel = live on :5189 (all three
+  `vite build` + `vite preview` of their dist); out/wt-kdev = the commit tree (readback writes into it).
+- **F vs F2 is mouth-only, proven:** the toy diff is lipsync.ts, speech-align.ts, a face-rig.ts comment and two
+  cmu-lexicon keys ("fifteen", "four": no line's word text, so acting.ts STRESS_TIME never sees them); lipsyncAt feeds only
+  perform.ts's face-channel block. lipstrace/lipsdiff F vs F2: mouth channels differ on ~8,000 of 45,902 frames (the
+  intended lips-r2 changes). `<B>/tools/ident.mts` (camAt every 0.2 s, every actor's rigid head points every 0.5 s, both
+  aspects, all 36 films) F vs F2: 16,000 cameras and 142,384 head points IDENTICAL (`<B>/ident/identcmp.txt`). So gate 1's
+  body and camera results at F carry over to F2.
+- **Gate 1 (finalqa5 vs live, qadiff), done at F for 01 16 19 14 10 12 02 05 11 13 15 and at F2 for 18:** no new
+  teeth, lips, lids, skin, pop, head-whip, snap, strobe or hidden-face regression. NEW items judged at full size and
+  accepted: 10's door foregrounds and Okafor's fingers at his robe (the 10 camera changes, accepted classes); June's
+  cardigan "cracks" of 6-9 px at 720p in 01, 11, 12, 15, 16, 18 (invisible at full size, `<B>/chk/b12-crack.jpg`,
+  `b16-crack.jpg`); 16 45.50 the brow rub's hand (acted); 19 59.88 Ada's hand in the new 9:16 wide; 13 2.70 a 9.0 rad/s head
+  turn in the 9:16 walk (the threshold); 11 44.25 Felix's arm in the table, off frame. Running: `<B>/tools/lane2.sh`
+  (log `<B>/qa/lane2.log`) the full QA of the other 25 films at F2 and live; lane 3 (`<B>/qa/lane3.log`) the face kinds
+  (skin, cloth, teeth, lids, lips, iris, strobe, snap) of the 11 at F2.
+- **Gate 2 (lips by eye):** lips-r1 at F natural and accurate, a frame's lead by design; lips-r2's clips fix the pressed
+  lips on "In 2015" (02 17.6-18.9) and the syllabic l of "people"; full size at F2: Felix's "AI" (01 16.9-17.0) and "a.m."
+  (21.8-21.9) read as excited and natural, as live's: the "AI" accent is left as it is. Parked for the lips builder:
+  Felix's "Fine." (01 82.0-82.2) releases the f bite about 3 frames into the hiss.
+- **Next:** the re-pin at F2 (`readback.sh out/wt-k2 5190 969ef922 <all 36>` from out/wt-kdev, log `<B>/rb/log.txt`), the
+  recipe's checks, genapproved.py, P on main, finaldiff P vs F2 = 0 moved, then the renders from P (each film's live rev
+  + 1, `<B>/revs.txt`), while the QA, the live-vs-F2 finaldiff (`<B>/tools/fd.sh`) and the lips review finish. Nothing
+  deploys until every gate passes.
+
+## The start (2026-10-29 ~17:00 UTC; superseded by the RESUME HERE above)
 
 - **F = ff869f2c** (origin/main when the release started; the toy code since is unchanged by the site commits after it).
   **Live = 44d1da03** (P2: every film's live render is P 2f18c131's code, book-14's P2's; P2 = P + 14's pins, so one tree

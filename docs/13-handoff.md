@@ -2,7 +2,14 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
-## Newest (2026-10-30): trailer r5 in three languages, hero r5, the book films' lips, 1080p until the final pass
+## Newest (2026-10-30 ~09:00 JST): launch polish live; the book films and the sparrow swap in flight
+
+- **Live (site 61781b3c):** trailer r6 (r5 plus three caption fixes: per-shot `capStyle` in tools/trailer/edit5.json, translation-only lines on a plate; docs/progress/trailer.md); launch hardening (docs/progress/launch.md: robots, sitemap, canonical and language heads, JSON-LD, `src/site/origin.ts`, per-page code loading, deploy-safe reload, player fallbacks, WCAG AA); the whole show in Japanese and Chinese (scene subtitles in public/show/subtitles, the interface; docs/progress/i18n.md); read-along on all 19 songs (`CLEAN_LIVE`); /credits (docs/progress/credits.md, its §3 rights checklist waits on the user); Easy Call r6 and Alarm r5.
+- **In flight:** out/queue/queue2.sh (log out/queue/queue2.log): No. 06 re-released with the bullfinch flock in place of the sparrow model whose page said "personal use only", its clean cut r2, then hero r6 (tools/trailer/hero.json rev r6). After it: `HERO_REV = 'r6'`, `CLEAN_LIVE` correct-nest r2, the sparrow's `appears` in assets/models.json, deploy.
+- **The book films:** all 36 re-release from F2 = 969ef922 (lips-r1 + lips-r2) through the keeper's gates: docs/progress/show-notes/pixar/pixar-release.md. Then branch anim-r1 (overlap, weight, moving holds, hands, Felix's stride, word-timed acting; pixar-anim.md) merges for a second book release, then a full-show watch-through on desktop and phone.
+- **Waiting on the user:** the rights questions (credits.md §3), the domain move (the recipe below), analytics if wanted, the final 4K pass.
+
+## 2026-10-30 (earlier): trailer r5 in three languages, hero r5, the book films' lips, 1080p until the final pass
 
 **The user, 2026-10-30: never stall between steps; keep going until every instruction is done** (memory `always-continue`: waiters must fire on success, failure and timeout; queue the remaining steps in one script). **No 4K render until the user says so** (memory `render-1080p-until-final`).
 
@@ -125,6 +132,19 @@ Do this once before any render or deploy. The live state and the next command ar
    - `curl -s -o /dev/null -w '%{http_code}' https://iabied-films.pages.dev/book-00/r4/landscape/master.m3u8` prints 200.
    - Render one short film to a scratch revision before resuming the queue.
 
+## Moving to everyonewilldie.com
+
+The site writes its own address in one place: `SITE_ORIGIN_DEFAULT` in [src/site/origin.ts](../src/site/origin.ts). The canonical links, og:url, the share heads, sitemap.xml, robots.txt and What Now's share links all read it. On-screen addresses (the trailer's end card) already say EVERYONEWILLDIE.COM. Keep the default on `https://iabied-musical.vercel.app` until the new domain serves the site, or shared links break.
+
+When the user says the domain is ready:
+
+1. **The user, in Vercel** (project → Settings → Domains): add `everyonewilldie.com` and `www.everyonewilldie.com`, put the DNS records Vercel shows at the registrar, and wait for "Valid Configuration" on both. Set `www` to redirect to the apex. Agents never change domain or DNS settings.
+2. **Check that it serves:** `curl -sI https://everyonewilldie.com/song/ice-cream` answers 200.
+3. **Move the origin:** set `SITE_ORIGIN_DEFAULT = 'https://everyonewilldie.com'`, commit, then build and deploy as usual (`bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes`). The build writes the new address everywhere, and sends every path on `iabied-musical.vercel.app` to the same path on the new domain with a permanent 308 redirect (`FORMER_ORIGINS` in origin.ts; scripts/share-pages.ts writes the rule into the Vercel routes). Per-deploy preview URLs are untouched.
+   - Before deploying: `npx tsx scripts/preview-vercel.ts --port 5322`, then `curl -sI -H 'Host: iabied-musical.vercel.app' http://127.0.0.1:5322/song/ice-cream` shows the 308 to the new domain, and `curl -s http://127.0.0.1:5322/robots.txt` names the new sitemap.
+4. **After the deploy:** `curl -sI https://iabied-musical.vercel.app/song/ice-cream` shows the 308; a song link pasted into a chat shows its card. Optionally, the user adds the domain to Google Search Console and submits `/sitemap.xml`.
+5. **Internal tools that name the old address:** `tools/mvqa/release*.sh` read the live bundle from it with `curl -s` (no `-L`), so after the move they'd read the redirect, not the site: point them at the new domain. `tools/songbook/template.html` and the EDIT.md notes only mention it.
+
 ## The user's rules (all sessions, all agents)
 
 These come from the user's global instructions and their direct requests. Treat them like CLAUDE.md.
@@ -170,7 +190,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 03 | grown-not-crafted | `grown-3d` → `songs/grown` | **Released r4 2026-10-26** (HLS `grown-not-crafted/r4`; round 3 of the polish pass, main b474a583, catalog 10f1c45f; verified live). Before: **Released r3** 2026-10-25 (HLS `grown-not-crafted/r3`; round 2, main d8e0d942). released `r2-lyrics` (the quality bar) |
 | 04 | go-hard | `gohard-3d` → `songs/gohard` | **Released r3 2026-10-26** (HLS `go-hard/r3`; round 3 of the polish pass, main b474a583, catalog 10f1c45f; verified live). Before: **Released r2** 2026-10-25 (HLS `go-hard/r2`; round 2, main d8e0d942). released r1 |
 | 05 | ice-cream | `icecream-3d` → `songs/icecream` | **Released r4 2026-10-26** (HLS `ice-cream/r4`; round 3 of the polish pass, main b474a583, catalog 10f1c45f; verified live). Before: **Released r3** 2026-10-25 (HLS `ice-cream/r3`; round 2, main d8e0d942). **Released r2** 2026-10-06 (HLS `ice-cream/r2`; verified live; phone cuts sent): text-fit fixes. Its end card still shows model credits; remove them on the next re-render (directive 5) if the user agrees. The user will send notes next. |
-| 06 | correct-nest | `nest-3d` → `songs/nest` | **Released r3 2026-10-26** (HLS `correct-nest/r3`; round 3 of the polish pass, main b474a583, catalog 10f1c45f; verified live). Before: **Released r2** 2026-10-25 (HLS `correct-nest/r2`; round 2, main d8e0d942). released r1. Same end-card credits note as No. 05. |
+| 06 | correct-nest | `nest-3d` → `songs/nest` | **Released r5 2026-10-30** (HLS `correct-nest/r5`; the moon flock is the film's bullfinch in a dark plumage, 2ea9cec4, in place of the sparrow model whose page said "personal use only" (docs/progress/credits.md §2); 1080p from 969ef922; verified live). Before: **Released r4** 2026-10-29 (406a5ade). **Released r3 2026-10-26** (HLS `correct-nest/r3`; round 3 of the polish pass, main b474a583, catalog 10f1c45f; verified live). Before: **Released r2** 2026-10-25 (HLS `correct-nest/r2`; round 2, main d8e0d942). released r1. Same end-card credits note as No. 05. |
 | 07 | hopes-and-copes | `hopes-3d` → `songs/hopes` | **Released r3 2026-10-26** (HLS `hopes-and-copes/r3`; round 3 of the polish pass, main b474a583, catalog 10f1c45f; verified live). Before: **Released r2** 2026-10-25 (HLS `hopes-and-copes/r2`; round 2, main d8e0d942). released r1 (2026-10-02) |
 | 08 | point-a-stick | `stick-3d` → `songs/stick` | **Released r4 2026-10-26** (HLS `point-a-stick/r4`; round 3 of the polish pass, main b474a583, catalog 10f1c45f; verified live). Before: **Released r3** 2026-10-25 (HLS `point-a-stick/r3`; round 2, main d8e0d942). **Released r2** 2026-10-06 (HLS `point-a-stick/r2`; verified live; phone cuts sent): text-fit fixes. The user will send notes next. Build log in [`docs/progress/08-point-a-stick.md`](progress/08-point-a-stick.md) |
 | 09 | could-a-superintelligence-do-that | `quiz-3d` → `songs/quiz` | **Released r3 2026-10-26** (HLS `could-a-superintelligence-do-that/r3`; round 3 of the polish pass, main b474a583, catalog 10f1c45f; verified live). Before: **Released r2** 2026-10-25 (HLS `could-a-superintelligence-do-that/r2`; round 2, main d8e0d942). released r1 (2026-10-03); build log in [`docs/progress/09-could-a-superintelligence-do-that.md`](progress/09-could-a-superintelligence-do-that.md) |
