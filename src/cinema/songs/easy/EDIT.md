@@ -152,7 +152,7 @@ There is no tag: "know" runs straight into the bridge.
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
 | 138.28–139.12 | cover | the closed book; the embossed title is read as it's sung, then flies open on "time" (139.24) | "Once upon a time…" | `Bridge.cam()` s1a/s1b; `bridge-art.ts` `coverArt()` | `BRIDGE.cover` | `OPEN` |
-| 139.12–144.45 | page 1 | the shore; O₂ bubbles on "air" (140.36); the sky turns blue from "poison" (141.22); stamp ① on "same" (143.96) | "…the air turned to poison" / "And the world was never the same" | `cam()` s1c/s2a–s2d/wide1; `bridge-shore.ts`; `hud()` | `BRIDGE.pages[0]`, `pageText[0]`, `oxygen`, `oldLife`, `stamp`, `counter`, `ruler` | `P1_CALLOUTS` |
+| 139.12–144.45 | page 1 | the shore; O₂ bubbles on "air" (140.36); the sky turns blue from "poison" (141.22); stamp ① on "same" (143.96) | "…the air turned to poison" / "And the world was never the same" | `cam()` s1c/s2a–s2d/wide1; `bridge-shore.ts`; `hud()` | `BRIDGE.pages[0]`, `pageText[0]`, `oxygen`, `oldLife`, `stamp`, `counter`, `ruler` | `P1_CALLOUTS`, `HUD_SCRIM_P` (9:16: a soft dark scrim behind the page counter and the ruler, which all but vanished on the pale pages, 153-166) |
 | 144.45–146.26 | turn 1 | the page swings over; the shore folds flat | (music) | `bridge-book.ts` `pose()`; `cam()` turnA | none | `TURNS[0]` (bridge-time.ts), `TURN1` |
 | 146.26–152.40 | page 2 | bare rock; a green wave on "forest" (149.14); stamp ② | "…the stone turned to forest" / "…never the same" | `cam()` s4a–s4c; `bridge-forest.ts` | `BRIDGE.pages[1]`, `pageText[1]`, `plants` | `P2_CALLOUTS` |
 | 152.40–154.20 | turn 2 | faster | (music) | `cam()` turnB | none | `TURNS[1]`, `TURN2` |
