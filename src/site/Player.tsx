@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, forwardRef } from 'react';
 import { Stage } from '../motion/stage.ts';
 import { loadFonts } from '../motion/fonts.ts';
 import { loadClock, loadVideo, type LoadedVideo } from '../motion/video.ts';
@@ -200,7 +200,9 @@ export const FilmPlayer = forwardRef<
       hlsRef.current?.startLoad();
     };
     const box = useRef<HTMLDivElement>(null);
-    const [portrait, setPortrait] = useState(false);
+    // the frame's shape, measured before any stream is attached (null until then): a phone held upright used to
+    // start the 16:9 cut and switch a frame later, and the replaced element kept downloading it (about 3 MB a film)
+    const [portrait, setPortrait] = useState<boolean | null>(null);
     const [err, setErr] = useState<string | null>(null);
     const [useFallback, setUseFallback] = useState(false);
     const [cleanFailed, setCleanFailed] = useState(false);
@@ -223,7 +225,7 @@ export const FilmPlayer = forwardRef<
     const live = !!lyrics?.clean && !cleanFailed && (lyrics.lang !== 'en' || LIVE_ENGLISH === '1');
     const over = !live && !!lyrics && LIVE_ENGLISH === 'over';
     const set = live ? lyrics!.clean! : useFallback && film.fallback ? film.fallback : film;
-    const src = portrait && set.portrait ? set.portrait : set.landscape;
+    const src = !set.portrait ? set.landscape : portrait == null ? null : portrait ? set.portrait : set.landscape;
 
     useImperativeHandle(ref, () => ({
       play: () => {
@@ -269,12 +271,14 @@ export const FilmPlayer = forwardRef<
       };
     }, [film.score, score]);
 
-    // shape: portrait cut when the frame is taller than wide
-    useEffect(() => {
-      const ro = new ResizeObserver(() => {
+    // shape: portrait cut when the frame is taller than wide (measured at once, then on every resize)
+    useLayoutEffect(() => {
+      const measure = () => {
         const r = box.current?.getBoundingClientRect();
         if (r) setPortrait(r.height > r.width * 1.05);
-      });
+      };
+      measure();
+      const ro = new ResizeObserver(measure);
       if (box.current) ro.observe(box.current);
       return () => ro.disconnect();
     }, []);
@@ -287,7 +291,8 @@ export const FilmPlayer = forwardRef<
 
     useEffect(() => {
       const v = vid.current;
-      if (!v) return;
+      // no source until the frame's shape is known (the layout effect above measures it before the first paint)
+      if (!v || !src) return;
       let raf = 0;
       const tick = () => {
         raf = requestAnimationFrame(tick);
@@ -348,6 +353,12 @@ export const FilmPlayer = forwardRef<
         v.removeEventListener('loadedmetadata', meta);
         v.removeEventListener('ended', end);
         v.removeEventListener('error', fail);
+        // this element is being replaced (another cut, the fallback, a retry) or unmounted: a native stream or MP4
+        // keeps downloading after it leaves the page unless its source is cleared (hls.js clears its own)
+        if (v.hasAttribute('src')) {
+          v.removeAttribute('src');
+          v.load();
+        }
       };
     }, [src, attempt]);
 
@@ -362,8 +373,8 @@ export const FilmPlayer = forwardRef<
           className="video"
           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
         />
-        {(live || over) && (
-          <LyricOverlay video={vid} song={lyrics!.song} lang={live ? lyrics!.lang : 'en'} portrait={portrait && !!set.portrait} srcKey={src} />
+        {(live || over) && src && (
+          <LyricOverlay video={vid} song={lyrics!.song} lang={live ? lyrics!.lang : 'en'} portrait={!!portrait && !!set.portrait} srcKey={src} />
         )}
         {err && (
           // data-film-failed: the Show skips a film that can't play (ShowSlot.tsx)
