@@ -121,3 +121,19 @@ outside the Sun, the most convenient planet to use first, at least one open-ende
 million of fifty billion, and the hundred letters; "We would not be its favorite things" (the pets passage); love,
 morals and the law; the atoms (one way it could end sooner); the heat limit (a few hundred degrees, enough to boil
 the oceans); joy and wonder only if carefully crafted.
+
+### No. 08 Point a Stick (Chapter 6, its endnotes)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "point a stick at you" | "none of it could be guessed from the size of a ship" → "none of it would be easy to guess" | Chapter 6, endnote 1: cannons, horses and armor probably mattered more; none of it would be easy for the warrior to guess from the ship's size |
+| footnote "change the rules" | "with hidden pieces you lose without knowing why" → "you can lose without knowing why" | Chapter 6, the ladder of games: on a less observable board, reality sometimes tells you that you lost and you don't know why |
+| footnote "It doesn't even have hands" | "The most common objection of all" → "A common objection"; "paying people is the classic way" → "a classic way" | Chapter 6, no hands: the chapter raises it without ranking it, and calls paying people a classic way of convincing them |
+
+Checked and kept: the skeptic's "spell out all the details" (the book gives the demand to a friend and the scorn to
+"the nearby skeptic": the song makes them one man, fairly); the refrigerator and the compressed-air can; Stockfish;
+@Truth_Terminal ($50,000 in Bitcoin, about $51 million on paper, 250,000 followers, some doing its bidding for the
+laughs); physics, biology, the brain; reasoning illusions, "maybe, maybe not"; the guns in the big boat. Outside
+facts (1519 on the Gulf coast; the allies and smallpox) are correct.

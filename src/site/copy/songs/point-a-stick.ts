@@ -33,7 +33,7 @@ const note: SongNote = {
     {
       line: 'Maybe they point a stick at you',
       words: 'point a stick at you',
-      gloss: 'The lookout’s wild guess describes a gun, which to someone who had never seen one would sound like cheating in a children’s game of pretend. The book adds that cannons, horses and steel armor probably mattered even more, and none of it could be guessed from the size of a ship.',
+      gloss: 'The lookout’s wild guess describes a gun, which to someone who had never seen one would sound like cheating in a children’s game of pretend. The book adds that cannons, horses and steel armor probably mattered even more, and none of it would be easy to guess from the size of a ship.',
       book: 'Chapter 6, the stick (and its endnote)',
     },
     {
@@ -57,13 +57,13 @@ const note: SongNote = {
     {
       line: "Hide the pieces, change the rules: now the whole world is the stage",
       words: 'change the rules',
-      gloss: 'The top of the book’s ladder of games: tic-tac-toe has no surprises, in chess you lose but see why, and with hidden pieces you lose without knowing why. On a board whose rules you don’t fully know, like the real world, a smarter player can do things you didn’t know were possible. Nobody rewrites physics; you just didn’t know all of it.',
+      gloss: 'The top of the book’s ladder of games: tic-tac-toe has no surprises, in chess you lose but see why, and with hidden pieces you can lose without knowing why. On a board whose rules you don’t fully know, like the real world, a smarter player can do things you didn’t know were possible. Nobody rewrites physics; you just didn’t know all of it.',
       book: 'Chapter 6, the ladder of games',
     },
     {
       line: "Oh please. It's just a program! It's trapped inside a box! It doesn't even have hands!",
       words: "It doesn't even have hands",
-      gloss: 'The most common objection of all. The book’s first answer is simple: humans have hands, an AI on the internet can talk to humans, and paying people is the classic way to get things done.',
+      gloss: 'A common objection. The book’s first answer is simple: humans have hands, an AI on the internet can talk to humans, and paying people is a classic way to get things done.',
       book: 'Chapter 6, no hands',
     },
     {
