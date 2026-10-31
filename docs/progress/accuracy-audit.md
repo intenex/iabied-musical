@@ -26,7 +26,8 @@ scope; not merged, nothing deployed. A later pass could take Backstage (/explore
 which were outside this one.
 
 **Totals:** 517 fields checked (379 in the 19 notes, 64 in The Argument, 22 in What Now, 52 on the homepage);
-67 fixes, each a row below, every one made the same way in Japanese and Chinese where the line is translated.
+49 fixes, the rows below (a few rows change two phrases of one line; two are translation catch-ups only), each
+made in all three languages unless its row says a translation already had it right or the line is English-only.
 The branch merges cleanly into origin/main as of the last check (only src/content/catalog.ts is touched on both).
 
 **Lyrics flagged** (sung in the films, so not changed here; the notes already carry the book's version):
