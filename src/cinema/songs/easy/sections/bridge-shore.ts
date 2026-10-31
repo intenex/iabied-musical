@@ -3,7 +3,7 @@ import { BOOK, Card, type LeafPose, type PopupU } from '../../../heroes/popup.ts
 import { clamp01, easeOutBack, hash, seg, smooth } from '../../../kit/anim.ts';
 import { matArt, plumeArt, stromatoliteArt, volcanoArt, wavesArt, type Dome, type Tex2 } from './bridge-art.ts';
 import type { BT } from './bridge-time.ts';
-import { foldLeans, foldBow } from './bridge-fold.ts';
+import { foldLeans, foldBow, restLift } from './bridge-fold.ts';
 
 /**
  * PAGE 1 · 2,500,000,000 YEARS AGO · "the air turned to poison".
@@ -130,7 +130,7 @@ export class Shore {
     this.group.add(this.bubbles.points);
   }
 
-  update(t: number, o: number, pose: LeafPose, sub: { flat: number; face?: LeafPose }) {
+  update(t: number, o: number, pose: LeafPose, sub: { flat: number; face?: LeafPose; cam?: THREE.Vector3 }) {
     const T = this.T;
     const vis = o > 0.002;
     this.group.visible = vis;
@@ -140,9 +140,9 @@ export class Shore {
       const r = rise(o, p.d0);
       return (Math.PI / 2) * r + lockKick(t, T.same1, 0.05) * r + sub.flat;
     });
-    const beta = foldLeans(pose, sub.face, this.pieces, want);
+    const beta = foldLeans(pose, sub.face, this.pieces, want, sub.cam);
     this.pieces.forEach((p, i) => {
-      p.card!.onPage(pose, p.xc, p.s, Math.PI - beta[i], 0.002);
+      p.card!.onPage(pose, p.xc, p.s, Math.PI - beta[i], restLift(pose, beta[i], p.h));
       foldBow(p.card!.u as never, beta[i]);
     });
     // the old mats shrivel on "poison": cup and curl, darken

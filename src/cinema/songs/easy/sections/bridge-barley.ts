@@ -4,7 +4,7 @@ import { clamp01, easeOutBack, hash, seg, smooth } from '../../../kit/anim.ts';
 import { barleyAtlas, hillsArt, skylineArt, type Tower } from './bridge-art.ts';
 import { lockKick, rise, type PieceDef } from './bridge-shore.ts';
 import type { BT } from './bridge-time.ts';
-import { foldLeans, forwardOpen, foldBow } from './bridge-fold.ts';
+import { foldLeans, forwardOpen, foldBow, viewUp, restLift, type FoldPiece } from './bridge-fold.ts';
 
 /**
  * PAGE 3 · 10,000 YEARS AGO · "we planted the barley".
@@ -15,6 +15,11 @@ import { foldLeans, forwardOpen, foldBow } from './bridge-fold.ts';
  * city, a modern skyline (layered flats rising behind, box towers), and the
  * windows light: in seconds.
  */
+
+/** envelopes of the instanced groups (the furthest row from the spine, the tallest piece) for the turning leaf's outline */
+const TOWERS_ENV: FoldPiece = { xc: 0, s: 0.7, w: 3.6, h: 0.85 };
+const VILLAGE_ENV: FoldPiece = { xc: 0, s: 1.02, w: 2.9, h: 0.21 };
+const FIELD_ENV: FoldPiece = { xc: 0, s: 1.82, w: 4.0, h: 0.12 };
 
 export class Barley {
   readonly group = new THREE.Group();
@@ -102,7 +107,7 @@ export class Barley {
     this.group.add(this.field.mesh);
   }
 
-  update(t: number, o: number, leaf: Leaf, sub: { flat: number; face?: LeafPose }) {
+  update(t: number, o: number, leaf: Leaf, sub: { flat: number; face?: LeafPose; cam?: THREE.Vector3 }) {
     const vis = o > 0.002;
     this.group.visible = vis;
     if (!vis) return;
@@ -111,27 +116,31 @@ export class Barley {
     // the hills and the skyline fold forward as one stack and lie flat before the facing page reaches them (bridge-fold.ts)
     const stack = [this.hills, ...this.city];
     const want = [(Math.PI / 2) * rise(o, 0) + sub.flat, ...this.city.map(() => (Math.PI / 2) * rise(o, 0.1) + lockKick(t, T.same3, 0.03) + sub.flat)];
-    const beta = foldLeans(pose, sub.face, stack, want);
-    this.hills.card!.onPage(pose, this.hills.xc, this.hills.s, Math.PI - beta[0], 0.002);
+    const beta = foldLeans(pose, sub.face, stack, want, sub.cam);
+    this.hills.card!.onPage(pose, this.hills.xc, this.hills.s, Math.PI - beta[0], restLift(pose, beta[0], this.hills.h));
     this.city.forEach((p, i) => {
       // the city rises out of slits in the page (a slide pop-up), with a springy overshoot
       const cue = seg(t, p.cue, p.cue + 0.38);
       const up = Math.min(1.06, easeOutBack(cue, 1.8));
-      p.card!.onPage(pose, p.xc, p.s, Math.PI - beta[i + 1], 0.002 - (1 - up) * p.h);
+      p.card!.onPage(pose, p.xc, p.s, Math.PI - beta[i + 1], restLift(pose, beta[i + 1], p.h) - (1 - up) * p.h);
       foldBow(p.card!.u as never, beta[i + 1]);
       p.card!.mesh.visible = cue > 0;
     });
     // the village, the towers and the barley lean forward with the skyline, never steeper than it
-    const layers = Math.min(...beta) / (Math.PI / 2);
+    // (while the leaf turns, inside its outline from the camera: the towers' and the village's envelopes)
+    const layers = Math.min(Math.min(...beta) / (Math.PI / 2), viewUp(pose, sub.cam, TOWERS_ENV), viewUp(pose, sub.cam, VILLAGE_ENV));
     const f = Math.min(clamp01((o - 0.3) / 0.6), layers);
     for (const b of [this.village, this.towers]) {
       pose.apply(b.lu);
       b.u.uOpen.value = forwardOpen(f);
+      b.u.uRest.value = restLift(pose, (Math.PI / 2) * f, TOWERS_ENV.h) - 0.002;
     }
     this.towers.u.uWinAmt.value = 1.6 * smooth(seg(t, T.same3, T.same3 + 0.4));
     pose.apply(this.field.lu);
     // planted: rows rise leaning; on "barley" they stand up straight (and sway)
-    this.field.u.uOpen.value = forwardOpen(f, 0.5 + 0.5 * smooth(seg(t, T.barley - 0.05, T.barley + 0.45)));
+    const ff = Math.min(f, viewUp(pose, sub.cam, FIELD_ENV));
+    this.field.u.uRest.value = restLift(pose, (Math.PI / 2) * ff, FIELD_ENV.h) - 0.002;
+    this.field.u.uOpen.value = forwardOpen(ff, 0.5 + 0.5 * smooth(seg(t, T.barley - 0.05, T.barley + 0.45)));
     this.field.u.uSway.value = 1.0 + 1.5 * Math.exp(-Math.max(0, t - T.barley) / 0.8) * (t > T.barley ? 1 : 0);
   }
 }

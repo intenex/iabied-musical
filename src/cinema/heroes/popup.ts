@@ -971,8 +971,12 @@ export class Card {
           vec3 n = bumpN(vW, n0, h);
           vec3 tAlb = paper * paper * mix(vec3(1.0), wash, 0.8) * (1.0 - I.b * 0.7 - engr(pc, I.r, ph, uFreq) * 0.5) * 1.15;
           vec3 col = paperShade(vW, n, V, alb, uTrans, tAlb, 0.03 + 0.05 * ink);
+          // seen edge-on (a card swinging up past the lens's angle) a card is a thin paper line, not a glowing one:
+          // the rim and the cut-edge hairline fade out (they made a bright blue-white line over page 3 at 153.1)
+          float gz = 1.0 - smoothstep(0.04, 0.22, abs(dot(n0, V)));
+          col -= uRimCol * pow(1.0 - clamp(abs(dot(n, V)), 0.0, 1.0), 5.0) * 0.6 * uPaperGain * gz * 0.85;
           // the cut edge: the white core of the card catches the lamp as a hairline
-          float edge = 1.0 - smoothstep(0.0, 1.6, (a - 0.5) / max(fwidth(a), 1e-4));
+          float edge = (1.0 - smoothstep(0.0, 1.6, (a - 0.5) / max(fwidth(a), 1e-4))) * (1.0 - 0.75 * gz);
           vec3 L; vec3 E = lampAt(vW, L);
           vec3 Xw = normalize(uX), Uw = normalize(uUp);
           vec2 ga = normalize(vec2(texture2D(uInk, tuv + vec2(0.002, 0.0)).a - texture2D(uInk, tuv - vec2(0.002, 0.0)).a,
@@ -1082,13 +1086,15 @@ export class InstCards {
         uTrans: { value: opts.trans ?? 0.4 },
         uSway: { value: 1 },
         uOpen: { value: 1 },
+        /** extra lift along the page normal (a lying group rests on the page's face, not inside its board) */
+        uRest: { value: 0 },
         uInkCol: { value: new THREE.Color(0.03, 0.026, 0.024) },
         uTintA: { value: new THREE.Color(1, 1, 1) },
         uTintB: { value: new THREE.Color(1, 1, 1) },
       },
       vertexShader: /* glsl */ `
         attribute vec4 aP; attribute vec4 aT; attribute float aTint;
-        uniform float uSway, uOpen;
+        uniform float uSway, uOpen, uRest;
         varying vec3 vW; varying vec3 vN; varying vec2 vUV; varying vec2 vCell; varying vec2 vSize; varying float vTint; varying float vUp;
         ${LEAF_GLSL}
         uniform float uTime;
@@ -1109,7 +1115,7 @@ export class InstCards {
           // sway: the top moves in the wind, more at the top
           float sw = uSway * 0.03 * uv.y * uv.y * sin(uTime * 1.3 + aP.x * 2.1 + aP.y * 1.7) * step(0.99, k);
           vec3 fwd = normalize(cross(X, up));
-          vec3 p = P + X * (uv.x - 0.5) * w + up * uv.y * h + fwd * sw * h + N * 0.002;
+          vec3 p = P + X * (uv.x - 0.5) * w + up * uv.y * h + fwd * sw * h + N * (0.002 + uRest);
           vec4 wp = modelMatrix * vec4(p, 1.0);
           vW = wp.xyz; vN = normalize(mat3(modelMatrix) * fwd); vUV = uv;
           float cell = aT.y;
@@ -1204,6 +1210,7 @@ export class Boxes {
         ...U,
         ...this.lu,
         uOpen: { value: 1 },
+        uRest: { value: 0 },
         uMud: { value: new THREE.Color(0.78, 0.6, 0.42) },
         uStone: { value: new THREE.Color(0.8, 0.78, 0.74) },
         uWin: { value: new THREE.Color(1.0, 0.85, 0.6) },
@@ -1212,7 +1219,7 @@ export class Boxes {
       },
       vertexShader: /* glsl */ `
         attribute vec4 aP; attribute vec4 aS; attribute vec2 aX;
-        uniform float uOpen, uTime;
+        uniform float uOpen, uTime, uRest;
         varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vS; varying float vStyle; varying float vSeed; varying float vRise;
         ${LEAF_GLSL}
         void main(){
@@ -1224,7 +1231,7 @@ export class Boxes {
           vec3 lp = position * vec3(aS.x, aS.z, aS.y);
           // shear: vertical edges tilt toward the spine (-T) as the box folds (phi -> 0)
           float y = lp.y;
-          vec3 p = P + X * lp.x + T * lp.z + (-T * cos(phi) + N * sin(phi)) * y + N * 0.002;
+          vec3 p = P + X * lp.x + T * lp.z + (-T * cos(phi) + N * sin(phi)) * y + N * (0.002 + uRest);
           // normals: rotate the local frame (approximate the shear for side faces)
           vec3 upv = -T * cos(phi) + N * sin(phi);
           vec3 n;
