@@ -145,10 +145,11 @@ const SEAT_PRESS = 0.003;
 const STONE_TOP = 0.45;
 const STONE_FOOT = 0.85;
 /** E: where she stands before hopping in (offset from the seven-stone nest, m), the first hop's landing
- *  (fraction of the way), the nest's top (m above the ground: where her feet land), her heading in it */
+ *  (fraction of the way), the nest's top (m above the ground: where her feet land, on the stones' tops; at 0.028 her
+ *  toes landed among them, 23.7-23.9), her heading in it */
 const E_FROM = new THREE.Vector3(0.32, 0, 0.12);
 const E_HOP_MID = 0.5;
-const E_NEST_TOP = 0.028;
+const E_NEST_TOP = 0.036;
 const E_YAW = -1.93;
 /** E: the hops' takeoffs (s after "To" and after "bird"), the sit-down ([from, to] s after "bird") and the
  *  settling wiggle ([from, to] s after "bird", amplitude rad) */
