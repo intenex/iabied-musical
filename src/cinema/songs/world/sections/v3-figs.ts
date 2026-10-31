@@ -143,6 +143,100 @@ export function grassBlade(len = 6.4): Fig {
   return { group, mats };
 }
 
+/**
+ * Fig. 1 as a whole specimen (sweep 7: the lone blade on the black stone read as a green stripe on black for the 2.5 s
+ * of the cut and the pull back): the hero blade in front with a dew drop on its midrib catching the light, four
+ * companion blades behind it (deeper stones, so they recede), and its foot in a clod of earth with fine pale roots,
+ * as a botanist draws a plant lifted with its soil. Base at the group's origin, the blade along +y. TUFT holds the
+ * companions (length share, lean, base x, turn) and the clod's and the roots' sizes; every part stays inside the
+ * hero's column (9:16's grass column is narrow: labels and Fig. 7 sit right of it) and above the stone's lower edge.
+ */
+export const TUFT = {
+  /** companions: length (share of the hero's), lean (bend at the tip, local units, + right), base x, turn (rad) */
+  blades: [
+    { len: 0.62, lean: 0.62, x: 0.05, turn: -0.05, seed: 12 },
+    { len: 0.46, lean: -0.12, x: -0.05, turn: 0.1, seed: 13 },
+    { len: 0.36, lean: 0.9, x: 0.08, turn: -0.16, seed: 14 },
+    { len: 0.27, lean: 0.25, x: -0.02, turn: 0.04, seed: 15 },
+  ],
+  /** the hero sits this far in front of the companions (local z) */
+  heroZ: 0.2,
+  /** the clod: half-width, height above / below the base, and the roots' reach below its foot (local units) */
+  clod: { w: 0.33, up: 0.12, down: 0.15 },
+  roots: { n: 11, reach: 0.25 },
+  /** the dew drop: where along the hero (0..1), its radius (local) */
+  drop: { u: 0.5, r: 0.07 },
+};
+
+export function grassTuft(len = 6.4): Fig {
+  const group = new THREE.Group();
+  const mats: Mats = [];
+  const width = (u: number) => 0.26 * Math.pow(1 - u, 0.65) * (0.75 + 0.25 * Math.sin(Math.min(1, u * 6) * 1.57)) + 0.004;
+  const heroBend = (u: number) => 0.55 * u * u;
+  const FOLD = 0.55;
+  const TWIST = 0.5;
+  // the hero (first child: v3.ts places the figure by it)
+  const hero = figMesh(bladeGeo({ len, width, bend: heroBend, fold: FOLD, twist: TWIST, n: 64, across: 5 }), { s1: LITHO.green, s2: LITHO.greenMid, s3: LITHO.greenDeep, lines: 0.55, linesK: 9, seed: 11, edge: '#E9EFD2' }, { width: 1.6 });
+  hero.mesh.position.z = TUFT.heroZ;
+  group.add(hero.mesh);
+  mats.push(...hero.mats);
+  // the companions, behind, in deeper stones
+  for (const b of TUFT.blades) {
+    const L = len * b.len;
+    const f = figMesh(
+      bladeGeo({ len: L, width: (u) => width(u) * 0.92, bend: (u) => b.lean * u * u, fold: 0.4, twist: 0.3, n: 40, across: 4 }),
+      { s1: '#86AB5C', s2: LITHO.greenMid, s3: LITHO.greenDeep, lines: 0.5, linesK: 9, seed: b.seed, toneBias: -0.12, edge: '#DCE6C4' },
+      { width: 1.3 },
+    );
+    f.mesh.position.set(b.x, 0, 0.02);
+    f.mesh.rotation.z = b.turn;
+    group.add(f.mesh);
+    mats.push(...f.mats);
+  }
+  // the clod of earth round the foot: a lumpy, flattened ball in umber and sepia, the blades rising out of it
+  const C = TUFT.clod;
+  const R = rng(161);
+  const clodGeo = new THREE.IcosahedronGeometry(1, 3);
+  const pa = clodGeo.getAttribute('position');
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pa.count; i++) {
+    v.fromBufferAttribute(pa, i);
+    const n = 1 + 0.16 * Math.sin(v.x * 7.1 + 1.3) * Math.cos(v.y * 5.3) + 0.1 * Math.sin(v.z * 9.7 + v.x * 3.1);
+    v.multiplyScalar(n);
+    pa.setXYZ(i, v.x * C.w, (v.y > 0 ? v.y * C.up : v.y * C.down), v.z * C.w * 0.5 + 0.06);
+  }
+  clodGeo.computeVertexNormals();
+  const clod = figMesh(clodGeo, { s1: '#C9A47A', s2: LITHO.sepia, s3: LITHO.umber, seed: 162, edge: '#E8D8BC' }, { width: 1.2, edge: '#E8D8BC' });
+  group.add(clod.mesh);
+  mats.push(...clod.mats);
+  // the roots: fine pale strands out of the clod's underside, wandering down and out
+  for (let k = 0; k < TUFT.roots.n; k++) {
+    const a = (k / (TUFT.roots.n - 1) - 0.5) * 2; // -1..1 across the clod
+    const reach = TUFT.roots.reach * (0.65 + 0.35 * R());
+    const wig = (R() - 0.5) * 0.12;
+    const spread = a * 0.12;
+    const geo = bladeGeo({ len: reach, width: (u) => 0.011 * (1 - u) + 0.003, bend: (u) => spread * u + wig * Math.sin(u * 5.5 + k), fold: 0.2, n: 16, across: 1 });
+    const f = figMesh(geo, { s1: '#F1E3C9', s2: LITHO.ochre, s3: LITHO.sepia, seed: 170 + k, edge: '#F4EAD6' }, false);
+    f.mesh.rotation.z = Math.PI + a * 0.35;
+    f.mesh.position.set(a * C.w * 0.7, -C.down * 0.55, 0.05);
+    group.add(f.mesh);
+    mats.push(...f.mats);
+  }
+  // the dew drop: a glassy bead resting on the hero's midrib (centre one radius off its surface, a little squashed)
+  const D = TUFT.drop;
+  const u = D.u;
+  const tw = TWIST * u;
+  const zm = width(u) * FOLD;
+  const mid = new THREE.Vector3(heroBend(u) - Math.sin(tw) * zm, u * len, Math.cos(tw) * zm + TUFT.heroZ);
+  const nrm = new THREE.Vector3(-Math.sin(tw), 0, Math.cos(tw));
+  const drop = figMesh(new THREE.SphereGeometry(D.r, 28, 20), { s1: '#F4F8F0', s2: LITHO.iceMid, s3: LITHO.iceDeep, rim: 0.85, seed: 181, edge: '#F6FAF2' }, { width: 0.9, edge: '#F6FAF2' });
+  drop.mesh.scale.set(1, 1.18, 0.8);
+  drop.mesh.position.copy(mid).addScaledVector(nrm, D.r * 0.78);
+  group.add(drop.mesh);
+  mats.push(...drop.mats);
+  return { group, mats };
+}
+
 // ───────────────────────────────────────────────────────────── Fig. 2 · the algae cell
 
 export class Alga implements Fig {
