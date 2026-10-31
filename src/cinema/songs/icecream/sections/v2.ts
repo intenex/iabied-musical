@@ -10,6 +10,7 @@ import { studioEnv } from '../../../heroes/ic-studio.ts';
 import { Chili } from '../../../heroes/ic-props.ts';
 import { Peacock, PeacockFeather, PEACOCK } from '../../../heroes/ic-peacock.ts';
 import { Jungle, JUNGLE } from './v2-jungle.ts';
+import { TIGER_KEY_LOCAL } from './v2-tiger.ts';
 import { Stork, FrontDoor, makeBundle } from './v2-stork.ts';
 import { ModelTiger, ModelStork } from './v2-models.ts';
 import { PillPack } from '../../../heroes/ic-props.ts';
@@ -134,8 +135,13 @@ const CROUCH_SINK = 0.0;
 const INSERT_PITCH = -0.42;
 /** F2: the amber irises (v2-jungle.ts) sit in the real model's eye sockets: half the spacing, forward and up offsets (m) */
 const EYE_SET = { half: 0.07, fwd: 0.042, up: 0.0, size: 0.8 };
-/** use the real model's face for the F2 insert (false = the sculpted cat-eye placeholder in v2-jungle.ts) */
-const MODEL_FACE = true;
+/** use the downloaded model's face for the F2 insert (false = the sculpted, fur-shelled hero face in v2-tiger.ts;
+ *  sweep 7: the model's low-poly head and flat eyes read as a placeholder at this size) */
+const MODEL_FACE = false;
+/** F2: the insert's lens (vertical fov, degrees) */
+const INSERT_FOV = 13;
+/** F2: the sun on the face (distance from the eyes, m; power) */
+const INSERT_KEY = { dist: 1.4, power: 2.6 };
 /** F2: the camera's distance from the tiger's eyes, start → end of the creep (m; landscape / portrait). The 9:16
  *  start was 2.3, behind the jungle's dark foreground (the first 0.3 s of the insert were black frames, mv-05) */
 const INSERT_DIST = { l: [1.3, 1.12], p: [2.15, 2.0] };
@@ -551,7 +557,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
       const dd = P ? INSERT_DIST.p : INSERT_DIST.l;
       pos = eyes.clone().addScaledVector(fwd, lerp(dd[0], dd[1], e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
       tgt = eyes.clone().add(V3(0, P ? 0.0 : 0.005, 0));
-      fov = fovFor(ctx, MODEL_FACE ? 13 : 6.5, P ? 0.42 : 0.6);
+      fov = fovFor(ctx, INSERT_FOV, P ? 0.42 : 0.6);
       ap = 0.0016;
       focus = pos.distanceTo(eyes);
       break;
@@ -661,11 +667,12 @@ function light(s: Shot, sub: SubFrame) {
     }
     case 'F2': {
       const e = JUNGLE.EYES;
+      // the sun comes from the face's upper left (v2-tiger.ts TIGER_KEY_LOCAL, turned with the head); the face's
+      // own shader gobos it into a slit across the eyes (BAND), the rest of the face in the grass's shade
+      const sunDir = TIGER_KEY_LOCAL.clone().applyAxisAngle(V3(0, 1, 0), W.jungle.tigerHead.group.rotation.y);
       R.set({
         sub,
-        // a narrow slit of sun across the eyes through the blades; the rest of the face in shade
-        // a thin slit of sun across the brow and the eyes; everything else in the grass's shade
-        key: { pos: e.clone().add(V3(-1.25, 0.25, 0.4)), target: e.clone().add(V3(0, 0.03, 0)), color: 0xfff0d2, power: 2.6, angle: 0.06, penumbra: 0.6, soft: 0.005 },
+        key: { pos: e.clone().addScaledVector(sunDir, INSERT_KEY.dist), target: e.clone().add(V3(0, 0.0, 0)), color: 0xfff0d2, power: INSERT_KEY.power, angle: 0.2, penumbra: 0.5, soft: 0.01 },
         top: { pos: e.clone().add(V3(0.5, 2.0, -0.4)), target: e.clone().add(V3(0, 0.12, 0)), color: 0xffd090, power: 0.35, angle: 0.08, penumbra: 0.7 },
         rimA: { pos: e.clone().add(V3(0.9, 0.4, -0.7)), target: e, color: 0xffb060, power: 0.9, angle: 0.25, penumbra: 0.7 },
         rimB: { pos: e.clone().add(V3(-1.0, 0.2, 0.6)), target: e, color: 0x6fae5a, power: 0.1, angle: 0.6, penumbra: 0.7 },

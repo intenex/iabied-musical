@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Sculpt, meshSculpt, ellipsoid, chain, sphere, xform, vnoise3, type V3 } from '../../../heroes/pieces-sculpt.ts';
 import { applyStudioEnv } from '../../../heroes/ic-studio.ts';
 import { Dust } from '../../../dust.ts';
+import { TigerFace } from './v2-tiger.ts';
 
 /**
  * VERSE 2 shot F's world (builder C): the jungle clearing where the peacock
@@ -365,7 +366,8 @@ export class TigerLeap {
 export class Jungle {
   readonly group = new THREE.Group();
   readonly ready: Promise<void>;
-  readonly tigerHead: TigerHead;
+  /** the face in the grass (v2-tiger.ts; the old placeholder TigerHead stays below for reference) */
+  readonly tigerHead: TigerFace;
   readonly tiger: TigerLeap;
   readonly dust: Dust;
   readonly motes: Dust;
@@ -462,7 +464,7 @@ export class Jungle {
     this.motes.mat.uniforms.uScale.value = 0.7;
     this.motes.mat.uniforms.uAmt.value = 0.45;
     this.group.add(this.dust.points, this.motes.points);
-    this.tigerHead = new TigerHead(env);
+    this.tigerHead = new TigerFace(env);
     // place the head so the point between its eyes (local 0, 0.035, 0.13) sits on EYES
     this.tigerHead.group.rotation.y = -1.3;
     this.tigerHead.group.position.copy(JUNGLE.EYES).sub(V(0, 0.035, 0.13).applyAxisAngle(V(0, 1, 0), -1.3));
