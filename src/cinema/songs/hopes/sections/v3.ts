@@ -46,6 +46,9 @@ import { easeIO } from '../../../kit/motion.ts';
 // ---------------------------------------------------------------- tweakables
 /** 9:16: theatre shots aim this much higher (m, stage units), so the spare height shows the backcloth, not the base */
 const PORTRAIT_LIFT = 0.07;
+/** 9:16: the show (shot D) aims only this much higher, so the THEATRE OF PROOFS marquee stays above the frame (at
+ *  PORTRAIT_LIFT its letters' lower halves showed cut along the top edge, 63-65) */
+const D_LIFT_P = 0.04;
 const CUT_LEAD = 0.1;
 /** A2 starts this long before "cats" (the curtain rises over it, up on "cats") */
 const A2_LEAD = 0.55;
@@ -455,7 +458,7 @@ const section: CinemaSection = {
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else if (shot === 'D') {
       const u = easeInOutCubic(seg(t, C.D, C.E));
-      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: (P ? PORTRAIT_LIFT : 0) + 0.085, z: 0.0 });
+      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: (P ? D_LIFT_P : 0) + 0.085, z: 0.0 });
       const cam = th.stageWorld({ x: lerp(-0.08, 0.0, u), y: lerp(0.08, 0.11, u), z: P ? lerp(1.0, 0.92, u) : lerp(0.7, 0.62, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {

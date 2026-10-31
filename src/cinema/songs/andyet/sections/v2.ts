@@ -77,6 +77,9 @@ const FB = {
 };
 /** each cut leads its line's first word by (s) */
 const CUT_LEAD = 0.06;
+/** 9:16: the human shot (over his shoulder, the dam and his thought cloud) rides this much higher (m), so the cloud's
+ *  top stays in the tall frame (mv-sweep-3: it was cut by the top edge, 96.0-97.8) */
+const HUMAN_UP_P = 0.05;
 /** 16:9: the river shot's lyric sits a little left of centre, so the human (right of frame) stays clear of the words */
 const RIVER_LYRIC_X = 0.44;
 /** 16:9: the lyric's max width (fraction of the frame) in the town, routes and wheel shots. At the house 0.72 the Steer
@@ -366,9 +369,11 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     { ...kHumanEnd, t: w.now },
   ];
   if (P) {
-    // 9:16: over the human's shoulder, so the dam it studies and its thought cloud share the tall frame
-    keys[4] = { t: w.human + 0.4, p: L(1.0, 0.36, 0.75), q: L(0.18, 0.26, 0.14), fov: 36 };
-    keys[5] = { t: w.done, p: L(0.98, 0.4, 0.7), q: L(0.22, 0.3, 0.18), fov: 36 };
+    // 9:16: over the human's shoulder, so the dam it studies and its thought cloud share the tall frame; the lens rides
+    // HUMAN_UP_P higher, so the cloud's top stays in frame (it was cut by the top edge, 96.0-97.8)
+    const up = HUMAN_UP_P;
+    keys[4] = { t: w.human + 0.4, p: L(1.0, 0.36 + up, 0.75), q: L(0.18, 0.26 + up, 0.14), fov: 36 };
+    keys[5] = { t: w.done, p: L(0.98, 0.4 + up, 0.7), q: L(0.22, 0.3 + up, 0.18), fov: 36 };
     keys[6] = { ...keys[5], t: w.now };
   }
   let cam = keyCam(keys, t);

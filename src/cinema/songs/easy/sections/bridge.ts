@@ -48,6 +48,10 @@ const OPEN = 138.28;
 const TURN1 = { wideUntil: 144.45, craneFrom: 144.35, craneTo: 145.3, nextShot: 145.75, settleFrom: 145.75, fastFrom: 144.5, fastTo: 146.2 };
 const TURN2 = { wideUntil: 152.4, craneFrom: 152.35, craneTo: 153.0, nextShot: 153.45, settleFrom: 153.4, fastFrom: 152.4, fastTo: 153.75 };
 const TURN3 = { wideUntil: 160.4, craneFrom: 160.4, craneTo: 160.9, nextShot: 161.15, settleFrom: 161.1, fastFrom: 160.45, fastTo: 161.3 };
+/** 9:16: page 3's cameras (s6a over the furrows, s6b into the barley, s6c the pull back) sit and aim this far along x
+ *  (book units, - = left): from 0 the tall frame cut the page's 10,000 / years ago at its left edge ("0,000 / ears
+ *  ago", 154.2-159.5; sweep 2026-10-31) */
+const P3_SHIFT_P = -0.18;
 /** each page's callouts: shown until `until`, fading out from `out` */
 const P1_CALLOUTS = { o2Until: 144.6, o2Out: 144.3, oldLifeUntil: 144.5, oldLifeOut: 144.2 };
 /** 9:16: the strength of the dark scrim behind the page counter and the ruler (bridge-hud `hudScrim`; 0 = none) */
@@ -234,13 +238,14 @@ class Bridge {
     // S5 · turn 2 (faster): from above again, the other side
     const turnB: CamPose = { pos: P ? V(-0.6, 5.0, 3.7) : V(-0.9, 4.3, 3.5), look: V(-0.05, 0.4, 1.05), fov: P ? 48 : 40, ap: 0.025 };
     // looking down over the furrows: the rows pop up as they are sown, front to back
-    const s6a: CamPose = { pos: P ? V(0.55, 1.15, 3.55) : V(0.95, 0.95, 3.25), look: V(0.0, 0.12, 1.3), fov: P ? 44 : 34, ap: 0.012, focus: P ? 1.95 : 1.75 };
+    const p3 = P ? P3_SHIFT_P : 0;
+    const s6a: CamPose = { pos: P ? V(0.55 + p3, 1.15, 3.55) : V(0.95, 0.95, 3.25), look: V(p3, 0.12, 1.3), fov: P ? 44 : 34, ap: 0.012, focus: P ? 1.95 : 1.75 };
     if (t < TURN2.nextShot) return mix(s4c, turnB, easeInOutCubic(seg(t, TURN2.craneFrom, TURN2.craneTo)));
     if (t < T.once3) return mix(turnB, s6a, easeInOutCubic(seg(t, TURN2.settleFrom, T.once3)));
     // S6 · page 3: low in the barley as it is planted; the village pops; the city grows; crane up
     // on "barley": down into the field, focus racks from the ears to the village popping up behind
-    const s6b: CamPose = { pos: P ? V(0.4, 0.42, 3.05) : V(0.6, 0.38, 2.9), look: V(0.0, 0.2, 1.0), fov: P ? 42 : 32, ap: 0.012, focus: P ? 2.1 : 1.95 };
-    const s6c: CamPose = { pos: P ? V(0.4, 1.0, 4.9) : V(0.8, 0.95, 4.4), look: V(0.0, 0.95, 0.5), fov: P ? 48 : 38, ap: 0.02, focus: 4.0 };
+    const s6b: CamPose = { pos: P ? V(0.4 + p3, 0.42, 3.05) : V(0.6, 0.38, 2.9), look: V(p3, 0.2, 1.0), fov: P ? 42 : 32, ap: 0.012, focus: P ? 2.1 : 1.95 };
+    const s6c: CamPose = { pos: P ? V(0.4 + p3, 1.0, 4.9) : V(0.8, 0.95, 4.4), look: V(p3, 0.95, 0.5), fov: P ? 48 : 38, ap: 0.02, focus: 4.0 };
     if (t < T.barley - 0.3) {
       // a slow creep over the furrows while the rows are sown
       const u = smooth(seg(t, T.once3, T.barley - 0.3));

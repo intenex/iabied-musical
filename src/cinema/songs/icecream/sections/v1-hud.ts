@@ -25,8 +25,18 @@ export interface ChipOpts {
   kickerInk?: string;
 }
 
-function fontMono(c: CanvasRenderingContext2D, px: number, w = 500) {
+function fontMono(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, px: number, w = 500) {
   c.font = `${w} ${px}px "Martian Mono"`;
+}
+
+/** one reusable layer for a chip mid-fade (see chip()) */
+let chipLayer: { canvas: OffscreenCanvas; ctx: OffscreenCanvasRenderingContext2D } | null = null;
+function layerFor(w: number, h: number) {
+  if (!chipLayer || chipLayer.canvas.width < w || chipLayer.canvas.height < h) {
+    const canvas = new OffscreenCanvas(Math.max(w, chipLayer?.canvas.width ?? 0), Math.max(h, chipLayer?.canvas.height ?? 0));
+    chipLayer = { canvas, ctx: canvas.getContext('2d')! };
+  }
+  return chipLayer;
 }
 
 /** a filled chip: kicker, title, sub lines; returns its box {x, y, w, h} (y = top). a: 0..1 (slides up as it arrives) */
@@ -52,28 +62,48 @@ export function chip(c: CanvasRenderingContext2D, x: number, y: number, title: s
   const bx = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
   const e = a * a * (3 - 2 * a);
   const by = y + (1 - e) * 14 * k;
-  c.globalAlpha = e;
-  c.fillStyle = o.bg ?? CREAM;
-  c.beginPath();
-  c.roundRect(bx, by, w, h, 6 * k);
-  c.fill();
-  let yy = by + pad;
-  c.textBaseline = 'top';
-  if (o.kicker) {
-    fontMono(c, kp, 600);
-    c.fillStyle = o.kickerInk ?? '#C2457E';
-    c.fillText(o.kicker, bx + pad, yy);
-    yy += kp + 8 * k;
-  }
-  fontMono(c, tp, 600);
-  c.fillStyle = o.ink ?? INK;
-  c.fillText(title, bx + pad, yy);
-  yy += tp + 7 * k;
-  fontMono(c, sp, 400);
-  c.fillStyle = o.sub ?? 'rgba(27,20,32,0.78)';
-  for (const l of lines) {
-    c.fillText(l, bx + pad, yy);
-    yy += sp + 7 * k;
+  const paint = (g: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, px: number, py: number) => {
+    (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${1.2 * k}px`;
+    g.fillStyle = o.bg ?? CREAM;
+    g.beginPath();
+    g.roundRect(px, py, w, h, 6 * k);
+    g.fill();
+    let yy = py + pad;
+    g.textBaseline = 'top';
+    if (o.kicker) {
+      fontMono(g, kp, 600);
+      g.fillStyle = o.kickerInk ?? '#C2457E';
+      g.fillText(o.kicker, px + pad, yy);
+      yy += kp + 8 * k;
+    }
+    fontMono(g, tp, 600);
+    g.fillStyle = o.ink ?? INK;
+    g.fillText(title, px + pad, yy);
+    yy += tp + 7 * k;
+    fontMono(g, sp, 400);
+    g.fillStyle = o.sub ?? 'rgba(27,20,32,0.78)';
+    for (const l of lines) {
+      g.fillText(l, px + pad, yy);
+      yy += sp + 7 * k;
+    }
+  };
+  if (e < 0.999) {
+    // mid-fade the card and its words fade as one (drawn whole into a layer, laid on at e): each drawn at e on its
+    // own, the dark type on a faint card had no contrast and the card read empty for its first frames (TASTE SCAN,
+    // 9:16 20.7; mv-sweep-3)
+    const m = c.getTransform();
+    const sx = Math.hypot(m.a, m.b) || 1;
+    const lw = Math.ceil(w * sx) + 2, lh = Math.ceil(h * sx) + 2;
+    const L = layerFor(lw, lh);
+    L.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    L.ctx.clearRect(0, 0, lw, lh);
+    L.ctx.setTransform(sx, 0, 0, sx, 0, 0);
+    paint(L.ctx, 0, 0);
+    c.globalAlpha = e;
+    c.drawImage(L.canvas, 0, 0, lw, lh, bx, by, lw / sx, lh / sx);
+  } else {
+    c.globalAlpha = e;
+    paint(c, bx, by);
   }
   c.restore();
   return { x: bx, y: by, w, h };

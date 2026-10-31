@@ -66,6 +66,10 @@ const WILL_PULL_FROM = 0.45;
 const WILL_PULL_TO = 1.7;
 /** sub-frames per frame */
 const SAMPLES = 12;
+/** shot F's verdict: the PARAMETERS VISIBLE 100.000 % line over UNDERSTOOD 0.000%, its size (px, 16:9 / 9:16), colour
+ *  and height above the big line: legible, a step quieter than UNDERSTOOD (it was 14 px in the dim grey, tiny and
+ *  faint, 92.0-94.3; mv-sweep-3) */
+const VERDICT_VISIBLE = { size: 30, sizeP: 30, color: HUD.bone, up: 80 };
 /** the grade (constant through the verse) */
 const GRADE = { bloom: 0.3, exposure: 1.0, vignette: 0.45, grain: 0.07 };
 
@@ -541,7 +545,7 @@ const section: CinemaSection = {
       const al: CanvasTextAlign = P ? 'center' : 'left';
       const cx = P ? Wd / 2 : mx;
       const y = P ? 290 : 196;
-      label(c, cx, y - 64, V2.verdict.visible, a, HUD.dim, 14, 400, al, 2);
+      label(c, cx, y - VERDICT_VISIBLE.up, V2.verdict.visible, a, VERDICT_VISIBLE.color, P ? VERDICT_VISIBLE.sizeP : VERDICT_VISIBLE.size, 400, al, 2);
       c.save();
       c.globalAlpha = a;
       c.textAlign = al;

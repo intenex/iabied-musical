@@ -344,6 +344,14 @@ export const B_CHORUS = {
   },
   /** the letter's own label on the stand, one line per band (SHARED.count.letter, split for the card grid) */
   letterLines: ['A SOMBERLY', 'WRITTEN LETTER'],
+  /** the press release's heading when its letters are set round the aisles (both aspects): two bands, the lines of
+   *  type under it in the third (FOR IMMEDIATE RELEASE in one band can't be spaced round the aisles at a size that
+   *  reads) */
+  releaseTall: ['FOR IMMEDIATE', 'RELEASE'],
+  /** where an aisle may part a word of these stunts (their letters are set round the aisles, b-pics › standWords; an
+   *  aisle at a syllable reads as the word parted by the stand, as the thesis's ANY|ONE does); an aisle anywhere
+   *  else inside a word costs more (sweep 2026-10-31 #48) */
+  splits: ['TREA|TY', 'PROM|ISE', 'CARE|FUL', 'IM|ME|DI|ATE', 'RE|LEASE', 'SOM|BER|LY', 'WRIT|TEN', 'LET|TER', 'PAU|SED'],
 };
 
 

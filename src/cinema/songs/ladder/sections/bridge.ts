@@ -11,7 +11,7 @@ import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, RING, lampOn, 
 import { move } from '../../../kit/motion.ts';
 import { hit, seg, smooth, easeInOutCubic, hash } from '../../../kit/anim.ts';
 import { LabWindow, FlagSpinner, windowNeon, flagFlicker, brickFacade } from './d-lab.ts';
-import { CREW, FLAG_RUNGS, WORLD_W, PENNANT_AT, STILE_FLAG_W } from './e-world.ts';
+import { CREW, FLAG_RUNGS, WORLD_W, PENNANT_AT, STILE_FLAG_W, SPINNER } from './e-world.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { ease, dip, kickAt } from './cam.ts';
 import { checkClimber } from './c-row.ts';
@@ -92,12 +92,11 @@ const BAY_B_X = 3.6;
 const BAY = { y: 1.45, w: 4.4, h: 2.1 };
 /** the wet brick patch round the bays (m): its width and height down from the roof */
 const BRICK = { w: 19, h: 4.6 };
-/** the spinner stands on rung 1 (the top lit rung) at this x (ladder-local), in front of the crew; its rate peaks on
- *  "flag" and stops this long after "rung" */
-const SPIN_X = -2.25;
-const SPIN_W = 0.95;
-/** it stands on rung 1 in front of the crew, between the first two climbers' legs (z: out from the rung) */
-const SPIN_Z = 0.42;
+/** the spinner stands on rung 1 (the top lit rung) in front of the crew, between the first two climbers' legs: its
+ *  spot (ladder-local x, z out from the rung), width and designs are e-world's SPINNER (hook 3 and the outro keep it
+ *  there); its rate peaks on "flag" and stops this long after "rung" */
+const SPIN_X = SPINNER.x;
+const SPIN_Z = SPINNER.z;
 const SPIN_STOP_LAG = 0.25;
 /** the TOP RUNG? whose `??` sputters in the cloud from "top" (the crane ends on it) */
 const FAR_TOP = 7;
@@ -224,7 +223,7 @@ const section: CinemaSection = {
       }
     }
     // the spinner on rung 1's left mid-rail: every flag in turn, ending on design 0
-    spinner = new FlagSpinner({ width: SPIN_W, designs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0] });
+    spinner = new FlagSpinner({ width: SPINNER.w, designs: SPINNER.designs });
     // standing on rung 1 on its spindle (the mount's foot on the rung's tube, the flag at the climbers' knees)
     spinner.group.position.set(SPIN_X, 1 + 0.03, SPIN_Z);
     world.group.add(spinner.group);

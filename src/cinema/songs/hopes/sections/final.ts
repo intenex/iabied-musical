@@ -86,9 +86,12 @@ const SWIRL_CAM = { l: new THREE.Vector3(0.88, 0.5, 1.45), p: new THREE.Vector3(
  *  room that whipped at ~130 px a frame); the stage view pushes in STAGE_PUSH of the way meanwhile */
 const SWIRL_CUT = 0.06;
 const STAGE_PUSH = 0.18;
-/** A (9:16): how much of the frame's width the stage opening fills before the cut to the swirl, and the aim's height
- *  (a fraction of the opening's: low enough that the limelit header leaves the top of the frame) */
-const STAGE_AIM_P = 0.22;
+/** A (9:16): how much of the frame's width the stage opening fills before the cut to the swirl, the aim's height
+ *  (a fraction of the opening's) and how far the lens sits above it (m): looking a little down, so the limelit
+ *  header's letters stay above the frame from the first frame and the letter-strewn desk fills the bottom (at lift
+ *  0.03 THE THEATRE OF PROOFS showed cut at both sides along the top until the push lifted it out, 136.9-137.8) */
+const STAGE_AIM_P = -0.06;
+const STAGE_LIFT_P = 0.24;
 const STAGE_FILL_P = 1.08;
 /** A: before the first "We" the company draws breath: each figure rocks back BREATH rad and settles, a beat
  *  apart (BREATH_STEP s), led by BREATH_LEAD s */
@@ -224,7 +227,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
     const k = craneK(frameT);
     // 9:16: the stage opening fills the frame's width, the company at a readable size (review r2: it was tiny under
     // its header); 16:9 as before
-    const fs = P ? W.theatre.frontShot({ portrait: true, fill: STAGE_FILL_P, aim: STAGE_AIM_P }) : null;
+    const fs = P ? W.theatre.frontShot({ portrait: true, fill: STAGE_FILL_P, aim: STAGE_AIM_P, lift: STAGE_LIFT_P }) : null;
     const stage = fs ? fs.target.clone() : W.theatre.stageWorld(V(0, 0.06, 0));
     const p0 = (fs ? fs.pos.clone() : V(-0.06, 0.1, 0.78)).lerp(stage, STAGE_PUSH * easeInOutCubic(seg(t, T.t0, T.we - SWIRL_CUT)));
     const p1 = P ? SWIRL_CAM.p : SWIRL_CAM.l;

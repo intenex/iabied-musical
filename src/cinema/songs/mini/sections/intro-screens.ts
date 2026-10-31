@@ -121,9 +121,11 @@ function tileFace(c: CanvasRenderingContext2D, r: { x: number; y: number; w: num
 }
 
 /** I4: the businesses running Sable; the copies wake along the channels Sable carved overnight */
-/** I4: the nine businesses' tiles come up this long after "Galvanic's" (s), under the news (they waited for
- *  "Sable", leaving the screen empty below the banner for over a second) */
-const TILES_AFTER = 0.45;
+/** I4: the nine businesses' tiles come up this long after "Galvanic's" (s), each 0.05 s after the one before, over
+ *  0.4 s. Negative: they are (nearly all) up on the cut's first frame and the news slides in over them on "Galvanic's"
+ *  (sweep 2026-10-31: at +0.45 the phone showed an empty black screen for half a second under GALVANIC'S NEW AI,
+ *  9.0-9.6; before that they waited for "Sable", over a second) */
+const TILES_AFTER = -0.5;
 
 export function drawMontage(c: CanvasRenderingContext2D, t: number, T: IntroTimes) {
   c.fillStyle = '#07060B';

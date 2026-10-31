@@ -89,6 +89,10 @@ import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_
 /** a stile flag's centre sits this far outside the stile (m): a 0.56 m flag then clears the stile, the climbers'
  *  fists on it and the plates beyond (the polish pass, 2026-10-23: it straddled the stile, through the fists) */
 export const FLAG_OUT = 0.42;
+/** the SMARTER AI tag under each rung: its words' width (m; the steel tag is 8 cm wider). Narrow enough that the cage's
+ *  front bars (x ±0.47, 0.9 m out) never stand over its last letter: at 0.98 the I hid behind the right bar and the
+ *  tags read SMARTER A (16:9 ~42; mv-sweep-3) */
+export const TAG_W = 0.8;
 export const LADDER = {
   spacing: 1.0,
   width: 1.4,
@@ -553,13 +557,14 @@ export class Ladder {
       // SMARTER AI tag hanging under the rung
       if (this.o.tags !== false) {
         const ty = this.rungY(i) - 0.36;
-        box(1.06, 0.24, 0.03, 0, ty, 0.02);
-        cyl(0.004, 0.11, 'y', -0.42, ty + 0.17, 0.03, steel, 4);
-        cyl(0.004, 0.11, 'y', 0.42, ty + 0.17, 0.03, steel, 4);
+        const tw = TAG_W;
+        box(tw + 0.08, 0.24, 0.03, 0, ty, 0.02);
+        cyl(0.004, 0.11, 'y', -(tw / 2 - 0.07), ty + 0.17, 0.03, steel, 4);
+        cyl(0.004, 0.11, 'y', tw / 2 - 0.07, ty + 0.17, 0.03, steel, 4);
         const tg = neon.text(SHARED.plates.smarter, {
           id: `ladder/smarter-${i}`,
           frame: neonFrame({ x: 0, y: ty, z: 0.035 }),
-          box: { w: 0.98, h: 0.2 },
+          box: { w: tw, h: 0.2 },
           padding: 0.006,
           gas: 'rung',
           radius: 0.0058,

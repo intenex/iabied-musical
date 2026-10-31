@@ -79,8 +79,11 @@ const FRAMES: Record<'row' | 'back' | 'sign' | 'gold', { land: { a: Rect; b: Rec
   // the back: held on its label and the last houses (a), then along the thread back up the row (b; the back is
   // mirrored); the move is shorter since it starts on BACK_TRUCK_WORD, so it stays as calm (~22 px/f)
   back: { land: { a: [2.15, 0.23, 0.85, 0.24, 14], b: [1.4, 0.23, 1.0, 0.26, 8] }, por: { a: [2.2, 0.21, 0.42, 0.26, 12], b: [1.68, 0.21, 0.46, 0.27, 6] } },
-  // the letter and the first signatures (a), the field of a thousand (b)
-  sign: { land: { a: [2.95, 0.25, 0.64, 0.23, -12], b: [3.75, 0.25, 2.3, 0.34, -4] }, por: { a: [2.95, 0.25, 0.6, 0.24], b: [3.3, 0.25, 0.95, 0.34] } },
+  // the letter and the first signatures (a), the field of a thousand (b); 9:16 trucks from the letter to the field as
+  // HERE OVER A THOUSAND … is stitched over them, landing on WHO BUILD AI SIGN THEIR NAMES whole (the frame's left
+  // edge in the gap after THOUSAND) and the eye higher, so the cloth sits in the frame's middle over the read-along
+  // (mv-sweep-3: b at 3.3, 0.95 wide cut the caption at both edges, the panel in the top third over bare floor)
+  sign: { land: { a: [2.95, 0.25, 0.64, 0.23, -12], b: [3.75, 0.25, 2.3, 0.34, -4] }, por: { a: [2.95, 0.34, 0.6, 0.24], b: [3.89, 0.5, 1.0, 0.34] } },
   // the reveal, 9:16: along the gold band, THEY WERE (a) → NOT ALONE (b) (16:9: REVEAL_FROM → REVEAL_END); window 4:
   // nearer (w 0.65, was 0.84) and the eye a little higher on the cloth (cy 0.43, was 0.33), so the band sits in the
   // tall frame's middle just over the read-along, not in its top third over bare floor

@@ -137,6 +137,24 @@ const ECHO1_RIFFLE_STYLE = Style.Easy;
  * 183.8-184.9; at 30 it is 1.5 and 2.5). Keep it at the film's fps
  */
 const ECHO1_CH3_RATE = 30;
+/**
+ * 9:16 framings of ch3's decision (mv-sweep-3): every word on the board whole (they read "ES", "DE…", "VERYONE DIES",
+ * "TILL OURS" and "EASY CAL" at 204-212).
+ *   STATUS_P   the close as the SI row's STATUS flips to NOT BUILT holds the whole row, EVERYONE DIES | NOT BUILT: the
+ *              frame's centre `x`, the lens `z` off the board pushing in to `push` of it, `off` to the right looking
+ *              across (it held only STATUS and "ES": the gap between the two words is too narrow to frame on)
+ *   NOW_P      the echo's whip lands on NOW | DECISION: (the frame's centre x, the lens's distance d)
+ *   CALL3_P    call3's near framing before its pull-back, DESTINATION and STATUS whole (the lens's distance x `scale`,
+ *              moved `dx`)
+ */
+const STATUS_P = { x: 6.7, z: 16.4, push: 0.92, off: 1.0 };
+/** 9:16 'not' (ch1 and ch2: METAPHOR, SCARE and SOMEDAY, MAYBE-SO struck through): the FROM column whole, its left
+ *  edge in the gap after DEPARTS and its right in the gap before ROUTE (the frame's centre x, aim y, the lens's
+ *  distance z pushing in to `push` of it); at 13.5 m every row lost its first letter or two ("MEDAY, MAYBE-SO",
+ *  "UPERINTELLIGENCE", 66-70, 130-134; mv-sweep-3), and aimed lower the header stays above the frame */
+const NOT_P = { x: -3.65, y: 3.5, z: 16.2, push: 0.985 };
+const NOW_P = { x: -7.6, d: 12.5 };
+const CALL3_P = { scale: 1.18, dx: 0.05 };
 /** the board's base grade (shots tweak bloom, flash, vignette on top) */
 const GRADE = { exposure: 1.0, bloom: 0.38, halation: 0.25, vignette: 0.45, grain: 0.06, lift: [0.002, 0.003, 0.006] as [number, number, number], contrast: 1.08 };
 
@@ -717,8 +735,10 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
     }
     case 'not': {
       if (P) {
-        const c: Cam = { pos: mix3(V3(-3.9, 4.7, 13.5), V3(-3.7, 4.6, 12.6), e), tgt: V3(-3.6, 4.55, 0), fov: 50, ap: 0.03 };
-        c.focus = c.pos.distanceTo(V3(-3.6, 4.6, 0));
+        // 9:16: the FROM column whole, struck rows and all (NOT_P)
+        const { x, y, z, push } = NOT_P;
+        const c: Cam = { pos: mix3(V3(x - 0.3, y + 0.15, z), V3(x - 0.1, y + 0.05, z * push), e), tgt: V3(x, y, 0), fov: 50, ap: 0.03 };
+        c.focus = c.pos.distanceTo(V3(x, 4.6, 0));
         return c;
       }
       const c: Cam = v === 0
@@ -738,9 +758,9 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         const c: Cam = { pos: mix3(near, V3(0, 1.7, 47), k), tgt: mix3(V3(0.0, 7.3, 0), V3(0, 10.0, 0), k), fov: lerp(38, 46, k), ap: 0.02 };
         c.pos.add(V3(0.6 * Math.sin(t * 0.3), 0.2 * Math.sin(t * 0.4), 0));
         if (P) {
-          const nearP = mix3(V3(6.4, 5.6, 14.5), V3(6.6, 5.8, 13.4), a0);
+          const nearP = mix3(V3(6.4 + CALL3_P.dx, 5.6, 14.5 * CALL3_P.scale), V3(6.6 + CALL3_P.dx, 5.8, 13.4 * CALL3_P.scale), a0);
           c.pos = mix3(nearP, V3(0, 2.2, 46), k);
-          c.tgt = mix3(V3(6.6, 6.2, 0), V3(0, 11.6, 0), k);
+          c.tgt = mix3(V3(6.6 + CALL3_P.dx, 6.2, 0), V3(0, 11.6, 0), k);
           c.fov = lerp(50, 66, k);
         }
         c.focus = c.pos.distanceTo(V3(0, 7, 0));
@@ -812,8 +832,10 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         // EVERYONE DIES | NOT BUILT, against the right edge: the wall there carries the verdict
         const c: Cam = { pos: mix3(V3(sp0.x - 0.9, sp0.y - 0.55, 7.4), V3(sp0.x - 0.6, sp0.y - 0.45, 6.9), k), tgt: mix3(V3(sp0.x + 0.3, sp0.y + 0.05, 0), V3(sp0.x + 0.45, sp0.y, 0), k), fov: 34, ap: 0.026 };
         if (P) {
-          c.pos = mix3(V3(sp0.x + 1.0, sp0.y - 0.6, 7.2), V3(sp0.x + 0.8, sp0.y - 0.45, 6.6), k);
-          c.tgt = V3(sp0.x - 0.4, sp0.y + 0.1, 0);
+          // 9:16: the whole row, EVERYONE DIES | NOT BUILT (STATUS_P)
+          const { x, z, push, off } = STATUS_P;
+          c.pos = mix3(V3(x + off, sp0.y - 0.6, z), V3(x + off * 0.85, sp0.y - 0.45, z * push), k);
+          c.tgt = V3(x, sp0.y + 0.1, 0);
           c.fov = 52;
         }
         c.focus = c.pos.distanceTo(sp0);
@@ -825,9 +847,9 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
       const whip = easeInOutCubic(seg(t, echoT - 0.22, echoT + 0.02));
       const back = smooth(seg(t, echoT + 0.6, sp.t1));
       const xMid = P ? fieldPos(8, "dest", 0.4).x : -0.4;
-      const xDep = P ? fieldPos(8, 'departs', 0.5).x : -7.2;
+      const xDep = P ? NOW_P.x : -7.2;
       const dMid = P ? 9.5 : 13.4;
-      const dDep = P ? 7.0 : 7.0;
+      const dDep = P ? NOW_P.d : 7.0;
       const xc = lerp(xMid, xDep, whip) + 0.3 * seg(t, decideT, echoT - 0.22);
       const dd = lerp(dMid, dDep, whip);
       const near = V3(xc - 0.3, y8 - 0.45, dd);

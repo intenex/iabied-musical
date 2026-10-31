@@ -71,8 +71,10 @@ type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitc
 const FRAMES: Record<'houses' | 'forms' | 'find' | 'voice' | 'edge' | 'win', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
   // the houses and the people stepping out, a slow drift east
   houses: { land: { a: [0.6, 0.255, 1.25, 0.33, -6], b: [0.72, 0.255, 1.18, 0.33, -4] }, por: { a: [0.4, 0.25, 0.6, 0.33, -6], b: [0.85, 0.25, 0.6, 0.33, -4] } },
-  // the procession forming (the needle crossing from the tail toward the middle)
-  forms: { land: { a: [1.75, 0.25, 1.55, 0.33, -8], b: [2.35, 0.25, 1.55, 0.33, -6] }, por: { a: [1.7, 0.25, 0.62, 0.33, -8], b: [2.4, 0.25, 0.62, 0.33, -6] } },
+  // the procession forming (the needle crossing from the tail toward the middle); 9:16 opens on the tail's first walker
+  // (P6.x0), stitched from the cut, and drifts east after the needle (mv-sweep-3: it opened at 1.7, east of the
+  // needle, on 0.5-0.7 s of bare linen)
+  forms: { land: { a: [1.75, 0.25, 1.55, 0.33, -8], b: [2.35, 0.25, 1.55, 0.33, -6] }, por: { a: [1.45, 0.25, 0.62, 0.33, -8], b: [2.45, 0.25, 0.62, 0.33, -6] } },
   // the middle: HERE THEY FIND EACH OTHER and the groups' names
   find: { land: { a: [3.0, 0.26, 1.6, 0.34, -6], b: [3.25, 0.26, 1.6, 0.34, -4] }, por: { a: [2.85, 0.26, 0.7, 0.34, -6], b: [3.45, 0.26, 0.7, 0.34, -4] } },
   // the head: the banners rise; the caption over them

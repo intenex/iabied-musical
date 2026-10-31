@@ -4,7 +4,7 @@ import { mapLayer, paintWorld, type CountTimes, type WorldOpts } from '../../../
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SEATS, VIEWS } from '../../../heroes/sd-stadium.ts';
 import type { ChorusTimes } from './b-time.ts';
-import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic, laidOut, layoutOf } from './b-pics.ts';
+import { chantPic, treatyPic, signaturePic, sealsPic, tickPic, sealOfSeat, oceanOfSeat, pausePic, promisePic, releasePic, letterPic, meterPic, laidOut, layoutOf, seatInks } from './b-pics.ts';
 import { eye, framed } from './a-cams.ts';
 import { FAR_SPAN_P, moneyShot } from './b-cam.ts';
 import { B_CHORUS } from '../copy.ts';
@@ -127,14 +127,32 @@ export interface ChorusPictures {
   meter: (t: number) => Picture;
 }
 
+/**
+ * 9:16 letters the pictures' words in SEAT space (b-pics › standWords, seatInks; sweep 2026-10-31 #48): the far
+ * stand's and the north end's pictures are painted without them and keep every seat's ink here, and their layers take
+ * it as `fn` (seatFace). false = the words drawn into the 9:16 pictures in the typeface, as before
+ */
+const SEAT_WORDS_P = true;
+const SEAT_INKS = new WeakMap<Picture, Uint8Array>();
+function seated(cards: CardSection, R: Region, p: Picture) {
+  const inks = seatInks(cards, R, p);
+  if (inks) SEAT_INKS.set(p, inks);
+  return p;
+}
+/** a picture as a layer's face: its seat inks when it has them (9:16's lettered words), else the picture itself */
+export function seatFace(p: Picture): Pick<Layer, 'picture' | 'fn'> {
+  const inks = SEAT_INKS.get(p);
+  return inks ? { fn: (i: number) => inks[i] } : { picture: p };
+}
+
 export interface Chorus2Pictures {
   north: { pause: Picture; promise: Picture; release: Picture; stock: Picture; meter: (t: number) => Picture };
 }
 /** chorus 2's extra pictures on the north end (under the scoreboard): the power meter and the three gestures */
 export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [number, number], portrait = false): Chorus2Pictures {
-  const L = layoutOf(cards.regionMap(R.north), portrait);
+  const L = layoutOf(cards.regionMap(R.north), portrait, portrait && SEAT_WORDS_P);
   const blank = () => laidOut(cards.picture(R.north), L);
-  const n = (fn: (p: Picture) => Picture) => fn(blank());
+  const n = (fn: (p: Picture) => Picture) => seated(cards, R.north, fn(blank()));
   const base = blank();
   const [m0, m1] = meter;
   return {
@@ -154,9 +172,9 @@ export function chorus2Pictures(cards: CardSection, R: ChorusRegions, meter: [nu
 }
 
 export function chorusPictures(cards: CardSection, R: ChorusRegions, T: CountTimes, o: { only: 1 | 2; flash: number; redUntil: number; meter?: [number, number] }, portrait = false): ChorusPictures {
-  const L = layoutOf(cards.regionMap(R.far), portrait);
+  const L = layoutOf(cards.regionMap(R.far), portrait, portrait && SEAT_WORDS_P);
   const blank = () => laidOut(cards.picture(R.far), L);
-  const far = (fn: (p: Picture) => Picture) => fn(blank());
+  const far = (fn: (p: Picture) => Picture) => seated(cards, R.far, fn(blank()));
   const meterBase = blank();
   const [m0, m1] = o.meter ?? [0, 0];
   const win = portrait ? MAP_WIN.p : MAP_WIN.l;
@@ -193,16 +211,16 @@ export function chorusLayers(R: ChorusRegions, P: ChorusPictures, C: ChorusTimes
     { t0: C.every - 0.05, region: R.map, picture: P.map, flip: { kind: 'wipe', dir: 'right', dur: 0.5 } },
     // the treaty: every section's seal round the bowl; the far stand is the page
     { t0: C.nationEvery - 0.08, region: R.others, fn: (s) => { const k = sealOfSeat(s); return k === CLEAR ? INK.white : k; }, flip: { kind: 'round', from: FAR_C, dur: SEALS_ROUND, both: true } },
-    { t0: C.nationEvery - 0.08, region: R.far, picture: P.treaty, flip: { kind: 'wipe', dir: 'down', dur: 0.35 }, clean: true },
+    { t0: C.nationEvery - 0.08, region: R.far, ...seatFace(P.treaty), flip: { kind: 'wipe', dir: 'down', dur: 0.35 }, clean: true },
     { t0: C.sign - 0.06, region: R.far, picture: P.signature, flip: { kind: 'wipe', dir: 'right', dur: 0.45 }, clean: true },
     { t0: C.mean - 0.04, region: R.far, picture: P.seals, flip: { kind: 'cut', jitter: 0.03 }, clean: true, tight: true },
     { t0: C.meanIt - 0.05, region: R.far, picture: P.tick, flip: { kind: 'wipe', dir: 'right', dur: 0.18 }, clean: true },
     // not a pause, not a promise, not a press release: each up by its word, face down on the next stomp
-    { t0: C.pause - LEAD, region: R.far, picture: P.pause, flip: ripple(0.24), clean: true },
+    { t0: C.pause - LEAD, region: R.far, ...seatFace(P.pause), flip: ripple(0.24), clean: true },
     faceDown(C.not2 - 0.1),
-    { t0: C.promise - LEAD, region: R.far, picture: P.promise, flip: ripple(0.24), clean: true },
+    { t0: C.promise - LEAD, region: R.far, ...seatFace(P.promise), flip: ripple(0.24), clean: true },
     faceDown(C.not3 - 0.1),
-    { t0: C.press - LEAD, region: R.far, picture: P.release, flip: ripple(0.24), clean: true },
+    { t0: C.press - LEAD, region: R.far, ...seatFace(P.release), flip: ripple(0.24), clean: true },
     faceDown((C.release + C.shut3[0]) / 2),
     // the third chant
     { t0: C.shut3[0], region: R.far, picture: P.chant, flip: ripple(CHANT_RIPPLE), clean: true },
@@ -247,12 +265,12 @@ export function chorus2Layers(R: ChorusRegions, P: ChorusPictures, P2: Chorus2Pi
     { t0: C.nationEvery - 0.2, region: R.north, picture: N.meter, flip: { kind: 'wipe', dir: 'up', dur: 0.3 }, clean: true },
     // not a pause, not a promise, not a press release: the north end flips each up and face down; the far stand writes
     // the letter
-    { t0: C.not - 0.05, region: R.far, picture: P.letter, flip: { kind: 'wipe', dir: 'down', dur: 0.4 }, clean: true },
-    { t0: C.pause - LEAD, region: R.north, picture: N.pause, flip: ripple(0.24), clean: true },
+    { t0: C.not - 0.05, region: R.far, ...seatFace(P.letter), flip: { kind: 'wipe', dir: 'down', dur: 0.4 }, clean: true },
+    { t0: C.pause - LEAD, region: R.north, ...seatFace(N.pause), flip: ripple(0.24), clean: true },
     northDown(C.not2 - 0.1),
-    { t0: C.promise - LEAD, region: R.north, picture: N.promise, flip: ripple(0.24), clean: true },
+    { t0: C.promise - LEAD, region: R.north, ...seatFace(N.promise), flip: ripple(0.24), clean: true },
     northDown(C.not3 - 0.1),
-    { t0: C.press - LEAD, region: R.north, picture: N.release, flip: ripple(0.24), clean: true },
+    { t0: C.press - LEAD, region: R.north, ...seatFace(N.release), flip: ripple(0.24), clean: true },
     northDown((C.release + C.shut3[0]) / 2),
     // the third chant: the map back on the far stand (the island ringed red on the last "down!)"), the bowl red
     { t0: C.shut3[0], region: R.map, picture: P.map, flip: ripple(CHANT_RIPPLE) },

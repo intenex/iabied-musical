@@ -43,7 +43,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | "A" → "One" | I2 banner page (B's canonical) | intro.ts | — | `ROOM_ON_LAG`, `CAM.I2` |
 | "One" → "Galvanic" | I3 framing line: square on the printer, low, a slow pull back against the dark glass | intro.ts | `INTRO.framing` | `PRINT_LAG`, `CAM.I3` |
 | "Galvanic" → "New" | I4 the lab, car trails | `intro-exterior.ts` | `INTRO.sign`, `INTRO.galvanic` | `EXT.cams.park/door`, `EXT_AT` |
-| "New" → "Two" | I5 SABLE LOADED | intro.ts | `INTRO.modelLine`, `INTRO.sable` | `CAM.I5` |
+| "New" → "Two" | I5 SABLE LOADED (9:16: the panel's first column alone, SABLE LOADED / ALARMS 0 / RIEMANN: IN PROGRESS, the next column just past the right edge; it showed cut in half, mv-sweep-3; dx 0.22 keeps even a sliver of it out of the shot's first second, sweep 2026-10-31) | intro.ts | `INTRO.modelLine`, `INTRO.sable` | `CAM.I5`, 9:16 `I5_P` (dx, fov) |
 | "Two" → "Sixteen" | I6 hall reveal, banks on | intro.ts | `INTRO.chips` | `BANK_STUTTER`, `CAM.I6` |
 | "Sixteen" → +0.55 | I7 a ghost's hand winds the timer's key (pinch, a turn of the forearm, away) as the index sweeps to 16 | intro.ts, `intro-hand.ts` (`TimerHand`) | `INTRO.shutter` | `HAND_IN`, `HAND_REACH`, `HAND_LEAVE`, `KEY_TURN` (= `TIMER.wound` in sh-hall-tripod.ts), `HAND_ALPHA`, `CAM.I7` (`up`: the key in frame); the hand's approach `AWAY` in intro-hand.ts |
 | → "The" | I7b stars through the skylight | intro.ts | `INTRO.shutter` | `SKY_CUT_LAG`, `CAM.I7b` |
@@ -103,7 +103,7 @@ Shots are picked by the frame's time (`shotAt` in each file); cuts key to words 
 |---|---|---|---|---|
 | 45.8 → "lights" − 0.04 | S1 the lit control room through the glass from the hall's front gap; three ghosts out through the door on "lab", "on", "tonight" (9:16, round 3: the lens stands back near 16:9's spot and the smear is shorter, `GHOST_SMEAR.p`, so they read as small figures walking out, not a beige blur across half the frame) | `sections/v1.ts` | (panel: `LOG.staff`) | `S1_CAM`, `S1_DOLLY`, `GHOST_SPEED`, `GHOST_SMEAR` (l / p), `DOOR_OPEN/CLOSE` |
 | "lights" → "on" + 0.62 | S2a the printer alone on its stand, the hall's blue behind | v1.ts | (SHARED.log ALARMS RUNG) | `S2A_CAM` |
-| → "Set" − 0.06 | S2b STAFF ON SITE counts to 0 | v1.ts | `LOG.staff` | `S2B_AFTER_ON`, `S2B_CAM` |
+| → "Set" − 0.06 | S2b STAFF ON SITE counts to 0 (9:16: the tile's column whole from just under the SABLE-RUN-1 · STATUS plate, which runs past the tall frame's sides and read "ABLE-RUN-1 · STATU"; the read-along on the dark cabinet under the column; sweep 2026-10-31) | v1.ts | `LOG.staff` | `S2B_AFTER_ON`, `S2B_CAM` (`down`, `push` per aspect) |
 | "Set" → "A" − 0.1 | S3 the ten banks go out near to far, low in the main aisle | v1.ts | — | `S3_CAM`; bank times in `setup` (`banks`, "Set" → "light") |
 | "A" → "times" − 0.08 | S4 macro: one server's LED rail, 100 Hz dashes | v1.ts, `v1-trails.ts` (`railDashes`, `railBezel`, `RAIL`, `HERO_LED`) | `V1.thought`, `V1.rail` | `S4_OFF`, `S4_TRACK`, `S4_FOV` |
 | "times" → "Fourteen" − 0.12 | S5 a cut to the whole field from high over the hall, one slow rise; the web of links builds GPU to GPU | v1.ts, v1-trails.ts (`nerves`) | `V1.minds` | `S5_END`, `S5_RISE`; arc count/width in `nerves()` |
@@ -204,7 +204,7 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 ### PRE2 shot table (`sections/pre2.ts`, `pre2-map.ts`)
 | time (take) | shot | what | constants / copy |
 |---|---|---|---|
-| ≈144.4 → "It's"(2) | P1 | high over the floor strip in front of the glass: plans fan out as light-paths from `ORIGIN`; Galvanic's box is floor tape | `ORIGIN`, `PATH_LEAD`, `PATH_EVERY`, `CAM.P1a/P1b`, `MAP` (pre2-map); `PRE2.plans`, `box`, `tape` |
+| ≈144.4 → "It's"(2) | P1 | high over the floor strip in front of the glass: plans fan out as light-paths from `ORIGIN`; Galvanic's box is floor tape. 16:9 aims short of the glass (`CAM.P1a/P1b` l tgt z −2.85) so the printer stays out of the frame's top (it hung there cut, a white block from above; sweep 2026-10-31); 9:16's tall frame holds it whatever the aim | `ORIGIN`, `PATH_LEAD`, `PATH_EVERY`, `CAM.P1a/P1b`, `MAP` (pre2-map); `PRE2.plans`, `box`, `tape` |
 | → "I" | P2 | over the tape's left edge: inside paths end dim, outside paths brighten and end bright; endpoints flare on "fact" (9:16, round 3: higher and wider over the box's middle, the whole box and its stencil left of the tape) | `CAM.P2a/P2b`; `PRE2.caption`, `legend` |
 | → "If" | P3 | along the strip at the goal: the brightest endpoint swells into a box of light, `?` light-painted on it ("want") | `GOAL`, `MARK`, `CAM.P3a/P3b` (keep z > −3.8: the racks start at −4); `PRE2.goal`, `goalCaption` |
 | → ≈154.5 | P4 | up and back over the map: the tape thins on each beat, inside paths lean out | `THIN_STEP`, `CAM.P4a/P4b` |

@@ -54,9 +54,12 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** cameras: high portrait cameras stay in front of the first overhead fixture (x = 0, y = 6.4, z −4.35 … −7.65): above
  *  or behind it, its dark housing crosses the frame */
 const CAM = {
-  // P1: high over the strip in front of the glass (landscape: from down the aisle; portrait: along the strip)
-  P1a: { l: { pos: V(0.3, 6.9, -6.7), tgt: V(-0.05, 0, -1.75), fov: 42 }, p: { pos: V(0.3, 7.7, -4.15), tgt: V(0.15, 0, -1.3), fov: 62 } },
-  P1b: { l: { pos: V(0.2, 6.2, -6.2), tgt: V(-0.1, 0, -1.75), fov: 42 }, p: { pos: V(0.25, 7.3, -4.12), tgt: V(0.1, 0, -1.35), fov: 62 } },
+  // P1: high over the strip in front of the glass (landscape: from down the aisle; portrait: along the strip); 16:9 aims
+  // short of the glass (tgt z -2.85, was -1.75), so the printer on its stand by the glass stays out of the frame's top
+  // (it hung there cut, an unlit white block seen from above, 144.4-146.5; sweep 2026-10-31). 9:16's tall frame holds
+  // the printer whatever the aim (aimed short it only adds the dark racks under the box), so it keeps its framing
+  P1a: { l: { pos: V(0.3, 6.9, -6.7), tgt: V(-0.05, 0, -2.85), fov: 42 }, p: { pos: V(0.3, 7.7, -4.15), tgt: V(0.15, 0, -1.3), fov: 62 } },
+  P1b: { l: { pos: V(0.2, 6.2, -6.2), tgt: V(-0.1, 0, -2.85), fov: 42 }, p: { pos: V(0.25, 7.3, -4.12), tgt: V(0.1, 0, -1.35), fov: 62 } },
   // P2: over the box's left edge: inside (right, dim) against outside (left, bright)
   // high in the aisle over the box's left edge, looking down toward the glass: the tape runs up the middle of
   // the frame, inside (dim) to its left, outside (bright) to its right

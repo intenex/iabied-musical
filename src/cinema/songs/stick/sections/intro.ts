@@ -52,10 +52,11 @@ const FLINT = [3.58, 4.22, 4.87];
 /** I1: the fire catches on the drum (the take's kick at 6.26) and the circle opens over CIRCLE_OPEN s */
 const CATCH = 6.26;
 const CIRCLE_OPEN = 2.4;
-/** I1: the camera starts its pull back this long before the catch (on the third flint strike, creeping at first;
- *  it lands on the cut to "Fifteen"). Round 3: 0.4 -> 0.8, the 9:16 pull-back peaked at 79 px/frame (16:9 50);
- *  0.8 -> 1.5 with PULL_SHAPE (mv-08g): 64 -> 46.5 9:16, 41 -> 34 16:9, no kink at the cut */
-const PULL_LEAD = 1.5;
+/** I1: the camera starts its pull back this long before the catch (creeping at first; it lands on the cut to
+ *  "Fifteen"). Round 3: 0.4 -> 0.8, the 9:16 pull-back peaked at 79 px/frame (16:9 50); 0.8 -> 1.5 with PULL_SHAPE
+ *  (mv-08g): 64 -> 46.5 9:16, 41 -> 34 16:9, no kink at the cut; 1.5 -> 2.0 (sweep 2026-10-31: still quick in 9:16):
+ *  it starts just after the second flint strike (4.22), the brazier still large on the third (4.87) */
+const PULL_LEAD = 2.0;
 /** I1: the pull-back's distance grows geometrically on smooth(w) of its time x, w = x (1 + PULL_SHAPE (1 - x)): the
  *  growth comes a little earlier, so the move has slowed by the time the near warriors fill the wide (with plain
  *  smooth(x) the zoom-out peaked in its last half second, 64 px/frame 9:16, and was still moving at the cut) */

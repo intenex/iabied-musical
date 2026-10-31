@@ -44,9 +44,11 @@ export const CREW: { x: number; role: 'climber' | 'leader'; co?: number; flag?: 
 ];
 /** the world ladder's overall neon gain in hook 3 (the plates bloom into each other above ~0.9) */
 export const PLATE_GAIN = 0.85;
-/** D's flag spinner as the bridge leaves it: standing on rung 1 in front of the crew, still, on design 0 (d-lab.ts;
- *  the same width, designs and ladder-local spot as bridge.ts) */
-export const SPINNER = { w: 0.95, x: -2.25, z: 0.42, designs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0] };
+/** D's flag spinner (d-lab.ts), the bridge's and hook 3's: standing on rung 1 in front of the crew, between the first
+ *  two climbers' legs (ladder-local x, z out from the rung), still on design 0 after the bridge. `w` keeps a flag
+ *  turned face-on inside the gap between their legs (mv-sweep-3: at 0.95 m it sat across both climbers' legs in the
+ *  bridge's flag shot, 146-150) */
+export const SPINNER = { w: 0.7, x: -2.25, z: 0.42, designs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0] };
 /** the payout plates' strike lag after their rung's word (s) */
 export const PAYOUT_LAG = 0.3;
 /** D's flags along the stiles: rungs that carry a flag on each side */
