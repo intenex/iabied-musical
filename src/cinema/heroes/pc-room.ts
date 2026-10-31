@@ -182,8 +182,11 @@ export const ROOM = {
  *  the wall (the inspection window's chrome frame stands 16 mm proud; mv7-14: the twin's back ran flush at z = 0 and
  *  slid through it at 30.8-31.4) */
 const CURSE_STANDOFF = 0.025;
-/** the curse panels' rail (m: radius; height over the panels' tops; z off the face) */
-const CURSE_RAIL = { r: 0.012, y: 0.1, z: 0.09 };
+/** the curse panels' rail (m: radius; height over the panels' tops; z off the face; the trolley wheels' radius). The
+ *  wheels ride on its top and must pass under the curse sign's housing (its bottom is 0.145 over the panels' tops):
+ *  mv7-14, the wheels set on the rail (they sat half inside it) rose 2.3 cm into the sign's housing; the rail now
+ *  runs 3 cm lower on smaller wheels, 1.5 cm clear */
+const CURSE_RAIL = { r: 0.012, y: 0.07, z: 0.09, wheel: 0.024 };
 
 export type PerIndex = number | readonly number[] | ((i: number) => number);
 const per = (v: PerIndex | undefined, i: number, def: number) =>
@@ -420,6 +423,14 @@ const PAINT = {
   /** how dark the soft shadow round each instrument is */
   ao: 0.22,
 };
+
+/** the AI twin's bay (right of REACTOR), painted ready for it before it arrives (intro S6 looks at it for ~8 s): the
+ *  old instruments' holes blanked and painted over, the twin's outline masked off and resprayed fresh, the fitters'
+ *  grease-pencil marks at its corners and centre. All paint (nothing proud of the face: the twin rolls over it), all
+ *  inside the twin's outline by `inset` (m), so the installed twin hides it. `fresh` = how far the new coat covers
+ *  the old mottling (0..1), `gloss` how much smoother it is, `marks` the pencil's strength, `blanks` the blanking
+ *  plates' edges under the paint */
+const AI_BAY = { inset: 0.012, fresh: 0.55, gloss: 0.16, marks: 0.42, blanks: 0.16 };
 
 function paintEnamel(c: CanvasRenderingContext2D, r: CanvasRenderingContext2D, W: number, H: number, PPM: number, seed: number, base: string = PC.enamel) {
   c.fillStyle = base;
@@ -1404,6 +1415,120 @@ export class PcRoom {
     return { face, desk };
   }
 
+  /** AI_BAY: the twin's bay on the face canvas (X, Y map metres to its px) */
+  private paintAiBay(c: CanvasRenderingContext2D, r: CanvasRenderingContext2D, X: (x: number) => number, Y: (y: number) => number) {
+    const B = ROOM.board, PPM = PAINT.ppm, A = AI_BAY;
+    const cx = ROOM.at.cursesAI, top = B.faceY1 + 0.02; // the twin hangs from the rail: 0.84 × 1.0 m below its top
+    const x0 = X(cx - 0.42 + A.inset), x1 = X(cx + 0.42 - A.inset), y0 = Y(B.faceY1), y1 = Y(top - 1.0 + A.inset);
+    const w = x1 - x0, h = y1 - y0, px = (m: number) => m * PPM;
+    // the old instruments' cut-outs, blanked with plates and painted over: their edges and rivets ghost through
+    const blank = (bx: number, by: number, bw: number, bh: number, round: boolean, seed: number) => {
+      const ex = X(bx), ey = Y(by), ew = px(bw), eh = px(bh);
+      const outline = (g: CanvasRenderingContext2D, dx: number, dy: number) => {
+        g.beginPath();
+        if (round) g.ellipse(ex + dx, ey + dy, ew / 2, eh / 2, 0, 0, Math.PI * 2);
+        else g.rect(ex - ew / 2 + dx, ey - eh / 2 + dy, ew, eh);
+      };
+      c.lineWidth = 2;
+      c.strokeStyle = `rgba(10,16,14,${A.blanks})`; // the plate's lower edge in shadow (lit from above)
+      outline(c, 0, 1.2);
+      c.stroke();
+      c.strokeStyle = `rgba(255,255,248,${A.blanks * 0.8})`;
+      outline(c, 0, -1);
+      c.stroke();
+      const n = round ? 4 : 6;
+      for (let k = 0; k < n; k++) {
+        const a = round ? Math.PI / 4 + (k * Math.PI) / 2 : 0;
+        const rx = round ? ex + Math.cos(a) * (ew / 2 + px(0.012)) : ex + (k % 3 - 1) * (ew / 2 + px(0.012)) * (k % 3 === 1 ? 0 : 1);
+        const ry = round ? ey + Math.sin(a) * (eh / 2 + px(0.012)) : ey + (k < 3 ? -1 : 1) * (eh / 2 + px(0.014));
+        const rr = px(0.0035) * (0.9 + 0.2 * h2(seed, k));
+        c.fillStyle = `rgba(10,16,14,${A.blanks * 1.4})`;
+        c.beginPath();
+        c.arc(rx, ry + 1, rr, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = `rgba(250,250,240,${A.blanks * 1.1})`;
+        c.beginPath();
+        c.arc(rx - 0.4, ry - 0.5, rr * 0.8, 0, Math.PI * 2);
+        c.fill();
+      }
+    };
+    // the new coat: covers most of the old mottling, a touch cleaner and glossier
+    c.save();
+    c.beginPath();
+    c.rect(x0, y0, w, h);
+    c.clip();
+    c.fillStyle = PC.enamel;
+    c.globalAlpha = A.fresh;
+    c.fillRect(x0, y0, w, h);
+    c.globalAlpha = 1;
+    const sheen = c.createLinearGradient(x0, y0, x0, y1);
+    sheen.addColorStop(0, 'rgba(255,255,246,0.05)');
+    sheen.addColorStop(1, 'rgba(255,255,246,0.02)');
+    c.fillStyle = sheen;
+    c.fillRect(x0, y0, w, h);
+    // a few soft runs of the spray (lighter and darker passes)
+    for (let k = 0; k < 7; k++) {
+      const yy = y0 + h * h2(k, 61), hh = px(0.04 + 0.08 * h2(k, 62));
+      c.fillStyle = h2(k, 63) > 0.5 ? 'rgba(255,255,248,0.018)' : 'rgba(20,30,26,0.02)';
+      c.fillRect(x0, yy, w, hh);
+    }
+    blank(cx - 0.2, B.faceY1 - 0.4, 0.13, 0.13, true, 1);
+    blank(cx + 0.2, B.faceY1 - 0.4, 0.13, 0.13, true, 2);
+    blank(cx, B.faceY1 - 0.7, 0.34, 0.11, false, 3);
+    c.restore();
+    r.fillStyle = `rgba(0,0,0,${A.gloss})`;
+    r.fillRect(x0, y0, w, h);
+    // the masking tape's edge: a fine ridge of paint, lit on top, shadowed under
+    c.lineWidth = 1.5;
+    c.strokeStyle = 'rgba(255,255,248,0.16)';
+    c.beginPath();
+    c.moveTo(x0, y1);
+    c.lineTo(x0, y0);
+    c.moveTo(x1, y0);
+    c.lineTo(x1, y1);
+    c.stroke();
+    c.strokeStyle = 'rgba(8,12,10,0.28)';
+    c.beginPath();
+    c.moveTo(x0, y1 + 1);
+    c.lineTo(x1, y1 + 1);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,248,0.12)';
+    c.beginPath();
+    c.moveTo(x0, y1 - 1);
+    c.lineTo(x1, y1 - 1);
+    c.stroke();
+    r.strokeStyle = 'rgba(255,255,255,0.3)';
+    r.lineWidth = 3;
+    r.strokeRect(x0, y0, w, h);
+    // the fitters' grease pencil: an L at each lower corner, ticks on the centre line, a cross where the twin's centre
+    // lands (slightly wobbly, pressed harder at the start of each stroke)
+    const pencil = (pts: [number, number][], seed: number) => {
+      for (let pass = 0; pass < 2; pass++) {
+        c.strokeStyle = `rgba(226,232,226,${A.marks * (pass ? 0.45 : 1)})`;
+        c.lineWidth = pass ? 3.4 : 2;
+        c.lineCap = 'round';
+        c.beginPath();
+        pts.forEach(([mx, my], k) => {
+          const jx = (h2(seed, k, 71) - 0.5) * 1.6, jy = (h2(seed, k, 72) - 0.5) * 1.6;
+          if (k === 0) c.moveTo(mx + jx, my + jy);
+          else c.lineTo(mx + jx, my + jy);
+        });
+        c.stroke();
+      }
+    };
+    const m = px(0.012), L = px(0.06);
+    pencil([[x0 + m, y1 - m - L], [x0 + m, y1 - m], [x0 + m + L, y1 - m]], 1);
+    pencil([[x1 - m - L, y1 - m], [x1 - m, y1 - m], [x1 - m, y1 - m - L]], 2);
+    pencil([[x0 + m, y0 + m + L * 0.6], [x0 + m, y0 + m], [x0 + m + L, y0 + m]], 3);
+    pencil([[x1 - m - L, y0 + m], [x1 - m, y0 + m], [x1 - m, y0 + m + L * 0.6]], 4);
+    const mx = (x0 + x1) / 2;
+    pencil([[mx, y0 + m], [mx, y0 + m + px(0.035)]], 5);
+    pencil([[mx, y1 - m], [mx, y1 - m - px(0.035)]], 6);
+    const my = Y(top - 0.5);
+    pencil([[mx - px(0.025), my], [mx + px(0.025), my]], 7);
+    pencil([[mx, my - px(0.025)], [mx, my + px(0.025)]], 8);
+  }
+
   private paintSurfaces() {
     const B = ROOM.board;
     const M = this.mats;
@@ -1458,6 +1583,7 @@ export class PcRoom {
           }
         }
       }
+      this.paintAiBay(c, r, X, Y);
       // seams between cabinets, screws at their corners, chips along edges
       for (let k = 0; k <= len / SEC + 1e-6; k++) {
         const x = X(B.x0 + k * SEC);
@@ -2074,7 +2200,7 @@ export class PcRoom {
     // a strap down the rail's front side to the panel's top (the wall side would hit the rail's brackets). The panel
     // hangs CURSE_STANDOFF off the face, so root z = world z - CURSE_STANDOFF
     {
-      const rz = CURSE_RAIL.z - CURSE_STANDOFF, wr = 0.028, wy = CURSE_RAIL.y + CURSE_RAIL.r + wr;
+      const rz = CURSE_RAIL.z - CURSE_STANDOFF, wr = CURSE_RAIL.wheel, wy = CURSE_RAIL.y + CURSE_RAIL.r + wr;
       for (const sx of [-0.3, 0.3]) {
         const wh = this.addMesh(new THREE.CylinderGeometry(wr, wr, 0.02, 24), M.chrome, root, sx, wy, rz);
         wh.rotation.x = Math.PI / 2;
@@ -2229,6 +2355,9 @@ export class PcRoom {
     // OFF: one big black lever switch under the curse panel
     const off = this.onDesk(ROOM.at.curses, 0.5, 0);
     this.addMesh(new RoundedBoxGeometry(0.12, 0.03, 0.16, 2, 0.008), M.bakelite, off, 0, 0.015, 0);
+    // the slot the lever pivots in (along its throw): the shaft's foot dips into it as it swings (mv7-14: it sank into
+    // the solid bakelite top)
+    this.addMesh(new RoundedBoxGeometry(0.03, 0.002, 0.118, 2, 0.0009), M.black, off, 0, 0.0302, 0);
     this.offLever = new THREE.Group();
     this.offLever.position.set(0, 0.03, 0);
     off.add(this.offLever);

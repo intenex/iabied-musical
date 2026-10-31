@@ -1136,6 +1136,8 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const capTop0 = room.anchor('estopCap').addScaledVector(yE, capPressAt(T, t) * 0.016);
   const cocked = heelFrame(capTop0.clone().addScaledVector(yE, E.poiseH), E.cock);
   let pos: THREE.Vector3, quat: THREE.Quaternion, pose = 0;
+  /** the hand bent back from the forearm (rad): the sleeve keeps the forearm's line (build-hand apply) */
+  let wristBend = 0;
   const curl = [0, 0, 0, 0, 0];
   if (t < tR1) {
     // the reach: in from the operator's side on a low arc, a quick start and a long soft landing on the lip
@@ -1165,7 +1167,9 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
       { t: tP1, p: cocked.pos },
     ]);
     const tTurn = tL1 + E.poiseTurn * (tP1 - tL1);
-    quat = a.quat.clone().slerp(cocked.quat, easeIO(seg(t, tL1, tTurn), 1.6, 2.2));
+    const turn = easeIO(seg(t, tL1, tTurn), 1.6, 2.2);
+    quat = a.quat.clone().slerp(cocked.quat, turn);
+    wristBend = E.cock * turn;
     pose = minJerk(seg(t, tL1, tTurn));
     // the hooked fingers open as they let go (they trail the hand)
     curl.fill(-0.12 * Math.sin(Math.PI * seg(t, tL1, tL1 + 0.3)));
@@ -1174,7 +1178,8 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
     // fingers lag up a little
     const u = seg(t, tS0, tTouch);
     const e = Math.pow(u, 2.2);
-    const f = heelFrame(capTop0.clone().addScaledVector(yE, E.poiseH * (1 - e)), E.cock * (1 - e) - E.squash * 0.4 * e);
+    wristBend = E.cock * (1 - e) - E.squash * 0.4 * e;
+    const f = heelFrame(capTop0.clone().addScaledVector(yE, E.poiseH * (1 - e)), wristBend);
     pos = f.pos;
     quat = f.quat;
     pose = 1;
@@ -1186,6 +1191,7 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
     const rec = E.recoil * Math.max(0, springKick(t, T.stop + 0.01, 5, 0.5));
     const wrist = -E.squash * 0.4 * Math.exp(-a / 0.08) - E.squash * 0.6 * springKick(t, tTouch, 7, 0.5) - E.lean * minJerk(seg(a, 0, 0.35));
     const f = heelFrame(room.anchor('estopCap').addScaledVector(yE, rec), wrist);
+    wristBend = wrist;
     pos = f.pos;
     quat = f.quat;
     pose = 1;
@@ -1200,7 +1206,7 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const guardBoxes = boxes.filter((b) => b.name.startsWith('guard'));
   const restBoxes = boxes.filter((b) => !b.name.startsWith('guard'));
   const guardN = zE.clone().applyAxisAngle(X, -g * 1.9);
-  hand.apply(pos, quat, pose, true, curl);
+  hand.apply(pos, quat, pose, true, curl, wristBend);
   // while the fingers carry the edge, and just after they let go (the guard flies on up past them), clear the guard
   // along its front's normal; from then on clear the cap, collar and desk along the desk's normal
   const stages: [Box[], THREE.Vector3][] = lifting || t < tL1 + 0.15 ? [[guardBoxes, guardN]] : [];
@@ -1218,7 +1224,7 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
       }
       if (pen <= 0) break;
       pos = pos.clone().addScaledVector(dir, pen + 0.0003);
-      hand.apply(pos, quat, pose, true, curl);
+      hand.apply(pos, quat, pose, true, curl, wristBend);
     }
   // contact QA (render/qa-contact.ts; free outside it): the hand against the guard's four faces, the cap (its dome:
   // a slab tangent to it under whichever part of the hand comes closest), the collar and the desk; while the guard is

@@ -310,7 +310,7 @@ export class Plans {
   readonly group = new THREE.Group();
   private sheets: Sheet[] = [];
   /** per machine, per arm */
-  private arms: { root: THREE.Group; shoulder: THREE.Group; elbow: THREE.Group; pen: THREE.Group; tip: THREE.Object3D; l1: number; l2: number; bx: number; bz: number; h: number; scale: number }[][] = [];
+  private arms: { root: THREE.Group; shoulder: THREE.Group; elbow: THREE.Group; pen: THREE.Group; body: THREE.Group; tip: THREE.Object3D; l1: number; l2: number; bx: number; bz: number; h: number; scale: number }[][] = [];
   private grilles: THREE.MeshStandardMaterial[] = [];
   private lamps: THREE.SpotLight[] = [];
   readonly light: THREE.PointLight;
@@ -495,7 +495,9 @@ export class Plans {
         holder.castShadow = true;
         const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.0028 * s, 0.0028 * s, 0.009 * s, 12), steel);
         thumb.rotation.z = Math.PI / 2;
-        thumb.position.set(0.0105 * s, -0.004 * s, 0);
+        // under the arm's link, so it never sweeps through it as the pen turns (mv7-14: at the link's height it cut
+        // 2-4 mm into the brass)
+        thumb.position.set(0.0105 * s, -0.0122 * s, 0);
         pen.add(holder, thumb);
         const nibL = 0.007 * s, coneL = 0.008 * s, barTop = -0.015 * s;
         const barL = reach + barTop - nibL - coneL;
@@ -508,11 +510,15 @@ export class Plans {
         cone.position.y = barTop - barL - coneL / 2;
         const nib = new THREE.Mesh(new THREE.CylinderGeometry(0.0006 * s, 0.0007 * s, nibL, 10), steel);
         nib.position.y = barTop - barL - coneL - nibL / 2;
-        pen.add(barrel, ring, cone, nib);
+        // the collar and its thumbscrew are fixed on the link's end; the pen itself slides up and down in the collar
+        // (mv7-14: the whole pen lifted, collar and all, and the thumbscrew rose through the link)
+        const body = new THREE.Group();
+        body.add(barrel, ring, cone, nib);
+        pen.add(body);
         const tip = new THREE.Object3D();
         tip.position.y = -reach;
-        pen.add(tip);
-        list.push({ root, shoulder, elbow, pen, tip, l1: A.l1, l2: A.l2, bx: Mc.x + A.dx * s, bz: Mc.z, h, scale: s });
+        body.add(tip);
+        list.push({ root, shoulder, elbow, pen, body, tip, l1: A.l1, l2: A.l2, bx: Mc.x + A.dx * s, bz: Mc.z, h, scale: s });
       });
       this.arms.push(list);
     });
@@ -628,7 +634,7 @@ export class Plans {
         arm.shoulder.rotation.y = -th1;
         arm.elbow.rotation.y = -th2;
         arm.pen.rotation.y = th1 + th2;
-        arm.pen.position.y = at.lift * PLANS.lift * arm.scale;
+        arm.body.position.y = at.lift * PLANS.lift * arm.scale;
       });
     });
   }

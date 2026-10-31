@@ -82,6 +82,9 @@ const S1_MOVE = [0.5, 1.4];
 /** S5b: the pull back from AI No. 1 to both sheets runs from PLANS_PULL[0] before L15 to PLANS_PULL[1] after its
  *  "smarter" (s) */
 const PLANS_PULL = [0.7, 0.95];
+/** 9:16's pull goes further across (to AI No. 2's bigger sheet), so it takes longer (mv7-14: it peaked at 42 px a
+ *  frame in 2.5 s) */
+const PLANS_PULL_P = [1.0, 1.25];
 /** S6b: the window is held still from the cut (its glow comes up); a CUT in to the museum label (WIRING DIAGRAM: NONE)
  *  SPEC_CUT s before the first "piece", held; then one slow pull back to the whole specimen from back[0] before "grown"
  *  to back[1] after "nobody" (s). mv-cam-c: it was a push in from before the cut and straight back out, the label held
@@ -184,6 +187,9 @@ const LAMP_SHOT = {
 const CHART_LIGHT = 0.5;
 /** where the read-along sits in the lamp close-ups (share of the frame height): between two rows of the panel */
 const LAMP_LYRIC = { l: 0.64, p: 0.57 };
+/** the lamp close-ups' slow drift (m) runs over the whole shot; a shot shorter than this drifts that much less, so
+ *  every lamp shot moves at the same calm speed (mv7-14: S3a's 0.6 s shot rushed it and stopped on a corner) */
+const LAMP_DRIFT_DUR = 1.0;
 /** the read-along's size in 9:16 (phone-legible) */
 const LYRIC_P = 1.18;
 /** …and where it sits in the 9:16 hand shots (below the BRAKE RODS and OFF plates) */
@@ -451,7 +457,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const lamp = room.anchor(`aiLamp${k}`);
       const worse = room.anchor(`aiWorse${k}`);
       const D = LAMP_SHOT[P ? 'p' : 'l'];
-      const drift = minJerk(seg(t, sh.a, sh.b));
+      const drift = minJerk(seg(t, sh.a, sh.b)) * Math.min(1, (sh.b - sh.a) / LAMP_DRIFT_DUR);
       const pos = lamp.clone().add(V(D.back.x - 0.03 * drift, D.back.y + 0.012 * drift, D.back.z - 0.05 * drift));
       const target = lamp.clone().lerp(worse, D.aim).add(V(0, D.drop, -0.03));
       const fLamp = pos.distanceTo(lamp), fWorse = pos.distanceTo(worse);
@@ -491,7 +497,8 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const near = { pos: s1.clone().add(up.clone().multiplyScalar(PLANS_CAM.near)).add(V(-0.04, 0, 0.02)), target: s1.clone().add(PLANS_CAM.nearAim), fov: P ? 46 : 34, aperture: AP_MACRO };
       const mid = s1.clone().lerp(s2, P ? 0.82 : 0.55);
       const far = { pos: mid.clone().add(up.clone().multiplyScalar(P ? PLANS_CAM.farP : PLANS_CAM.far)).add(V(0, 0.05, 0.05)), target: mid.clone().add(P ? PLANS_CAM.farAimP : PLANS_CAM.farAim), fov: P ? 50 : 36, aperture: AP_MACRO };
-      return mixV(near, far, minJerk(seg(t, T.l15 - PLANS_PULL[0], T.smarter15 + PLANS_PULL[1])));
+      const pull = P ? PLANS_PULL_P : PLANS_PULL;
+      return mixV(near, far, minJerk(seg(t, T.l15 - pull[0], T.smarter15 + pull[1])));
     }
     case 'S6b': {
       // the window: the shutter rises; in to the museum label on "piece by piece" (WIRING DIAGRAM: NONE); up the
@@ -521,7 +528,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       // knob as if to pull it, and goes away
       const k = room.anchor(`leverTip${LEVER_K}`);
       const D = camTrial(S7A_CAM[P ? 'p' : 'l']);
-      const drift = minJerk(seg(t, sh.a, sh.b));
+      const drift = minJerk(seg(t, sh.a, sh.b)) * Math.min(1, (sh.b - sh.a) / LAMP_DRIFT_DUR);
       return { pos: k.clone().add(D.pos).add(V(0.03 * drift, 0, 0)), target: k.clone().add(D.aim), fov: D.fov, aperture: AP_MACRO * 1.5 };
     }
     case 'S7b': {
