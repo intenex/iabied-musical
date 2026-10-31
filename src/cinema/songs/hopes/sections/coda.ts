@@ -163,6 +163,14 @@ const A_TWO = {
   l: { pos: V(0.2, 0.27, 0.54), tgt: V(0.235, 0.09, -0.01), fov: 30 },
   p: { pos: V(0.24, 0.33, 0.66), tgt: V(0.25, 0.1, -0.01), fov: 46 },
 };
+/** I/J: the NO, from in front of him: the young man whole on his block (head to shoes), his card at his feet, the stamp
+ *  coming down beside him (offsets from CARD_REST; l / p; sweep 7: it was close above the card and cut him at the knees);
+ *  focus sits between him and the card */
+const I_CAM = {
+  l: { pos: V(0.035, 0.16, 0.4), tgt: V(-0.04, 0.075, 0.0), fov: 36 },
+  p: { pos: V(0.0, 0.2, 0.5), tgt: V(-0.035, 0.085, 0.0), fov: 50 },
+};
+const I_FOCUS = V(-0.045, 0.04, 0.01);
 /** where the held cards sit in the blue light (world) */
 const HOLD = rel(BLOT, -0.08, 0.19, -0.16);
 /** the paper hand's height (m; most of it is the sleeve running down out of frame) */
@@ -465,10 +473,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
     case 'I':
     case 'J':
     default: {
-      // close above his card: the stamp comes down into frame
-      const pos = CARD_REST.clone().add(P ? V(-0.03, 0.26, 0.26) : V(-0.03, 0.15, 0.22));
-      const tgt = CARD_REST.clone().add(V(0.0, 0.005, -0.01));
-      return { pos, tgt, fov: P ? 50 : 36, focus: pos.distanceTo(tgt), ap: 0.003 };
+      // him and his card: the stamp comes down into frame beside him (sweep 7: it was close above the card and cut him
+      // at the knees; now he stands whole on his block, his card at his feet, I_CAM)
+      const c = I_CAM[P ? 'p' : 'l'];
+      const pos = CARD_REST.clone().add(c.pos);
+      const tgt = CARD_REST.clone().add(c.tgt);
+      return { pos, tgt, fov: c.fov, focus: pos.distanceTo(CARD_REST.clone().add(I_FOCUS)), ap: 0.003 };
     }
   }
 }

@@ -18,6 +18,7 @@ import { Animal, ClockworkHound, Cushion, Couch, Pawprints, FlownCard, SoldTag, 
 import { catVignette, parlour, showHall } from './v3-art.ts';
 import { slamShutter } from './slam-shutter.ts';
 import { easeIO } from '../../../kit/motion.ts';
+import { contactCheck, boxOf, slabSpheres, planeBox, type Sphere } from '../../../kit/contact.ts';
 
 /**
  * VERSE 3 · 52.5–66.2 · Proposition No. 3, IT WILL KEEP US AS PETS (builder B).
@@ -65,6 +66,9 @@ const HOUND_H = 0.08;
 /** B: the wolf prowls from WOLF_FROM to WOLF_TO (x), the cat leaves to CAT_EXIT; the spin lasts SPIN s round "dog" */
 const WOLF_FROM = -0.4;
 const WOLF_TO = -0.16;
+/** B: the wolf starts on from the wings this long after the cut (s) */
+const WOLF_ENTER = 0.05;
+const easeOutCubic = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
 const CAT_EXIT = 0.42;
 /** B: the cat bounds off from CAT_GO[0] after "We" to CAT_GO[1] after "dog" (s) */
 const CAT_GO = [0.05, 0.3] as const;
@@ -99,6 +103,29 @@ const TICKET_W = 0.072;
 const MAN_HAND = new THREE.Vector3(MAN_X + 0.003, 0.075, 0.021);
 const TICKET_AT = new THREE.Vector3(MAN_X + 0.012, 0.047, 0.034);
 const TICKET_STRING_R = 0.00055;
+/** QA: the ticket's face and its string as spheres (world) */
+function ticketSpheres(s: { manCard: THREE.Mesh }): Sphere[] {
+  const out = slabSpheres(boxOf(s.manCard, { x: TICKET_W, y: TICKET_W / 2, z: 0.0004 }, 'ticket'), 8);
+  s.manCard.updateWorldMatrix(true, false);
+  const top = TICKET_AT.clone().add(new THREE.Vector3(0, TICKET_W / 4, 0));
+  const stage = s.manCard.parent!;
+  for (let k = 0; k <= 8; k++) {
+    const p = stage.localToWorld(MAN_HAND.clone().lerp(top, k / 8));
+    out.push({ c: p, r: TICKET_STRING_R, part: k === 0 ? 'string.top' : 'string' });
+  }
+  return out;
+}
+/** QA: his figure's card, his foot block (hc-silhouette buildStandee) and the boards, as boxes (world) */
+function manBoxes(s: { man: Silhouette; manCard: THREE.Mesh }) {
+  const h = s.man.size.h;
+  const w = Math.max(s.man.size.w * 0.9, h * 0.22);
+  const floorY = s.manCard.parent!.localToWorld(new THREE.Vector3(0, 0, 0)).y;
+  return [
+    boxOf(s.man.root, { x: s.man.size.w * 1.2, y: h, z: 0.002 }, 'figure', { x: 0, y: h * 0.057 + h / 2, z: 0 }),
+    boxOf(s.man.root, { x: w, y: h * 0.063, z: h * 0.12 }, 'block', { x: 0, y: h * 0.0315, z: 0 }),
+    planeBox(floorY, 'boards'),
+  ];
+}
 /** E: the verdict lands in the card's clear field (VERDICT_FIELD), turned a touch, this size; the slam is quick (the
  *  section ends 0.4 s after "need"), and the camera looks down on the print as in v2 G */
 const E_PRINT = VERDICT_FIELD.clone();
@@ -374,7 +401,10 @@ const section: CinemaSection = {
     // B: the wolf prowls on; the spin; the Labrador; the hound rolls on
     const spinMid = T.dog;
     const sp = clamp01((t - (spinMid - SPIN / 2)) / SPIN);
-    const wolfX = lerp(WOLF_FROM, WOLF_TO, easeOutExpo(seg(t, C.B - 0.25, spinMid - SPIN / 2) * 0.95));
+    // (sweep 7: it came on with an expo ease from before the cut, so it was nearly at its mark while the cat was still
+    // getting up, and its muzzle went into the cat's rump, 56.0-56.3; now it prowls on from the wings after the cut,
+    // WOLF_ENTER, easing to its mark, and stays a body's length behind the bounding cat)
+    const wolfX = lerp(WOLF_FROM, WOLF_TO, easeOutCubic(seg(t, C.B + WOLF_ENTER, spinMid - SPIN / 2)));
     const spinAng = sp * Math.PI * 3;
     const isWolf = t < spinMid;
     s.wolf.group.position.set(wolfX, 0, 0.0);
@@ -431,6 +461,9 @@ const section: CinemaSection = {
     s.podium.group.visible = s.man.root.visible = s.manCard.visible = dOn;
     s.podium.update(t, [smooth(seg(t, T.best - 0.05, T.best + 0.25)), smooth(seg(t, T.anything - 0.1, T.anything + 0.2)), smooth(seg(t, T.anything + 0.15, T.anything + 0.45))], 1 + 0.6 * smooth(seg(t, T.starsized, T.mind)));
     s.man.update({ t });
+    // QA (render/qa-contact.ts, ?qacontact=1 only): the ticket and its string never pass through his figure, his foot
+    // block or the boards; the string's top is in his hand (it may touch the figure's card there)
+    if (dOn) contactCheck('v3 D ticket', t, () => ticketSpheres(s), () => manBoxes(s), { allow: [{ box: 'figure', parts: ['string.top'], depth: 0.002 }] });
 
     // ---- light
     office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, show: { tray: false } }, sub);
