@@ -286,3 +286,22 @@ no individual company can stop the field, and footnote i's least-bad executive; 
 the ASI wins); one in five said out loud; national security; 257,000 GPUs (Chapter 12) and nothing magic about
 100,000 (Chapter 13); the 2025 CERN-style proposal; no country, billionaire or military exempt; the easy call and
 the hard call; "back off" and asking only that capabilities not be escalated further (Chapter 13, footnote vi).
+
+### No. 18 Shut It Down (Chapters 13 and 14, their footnotes and endnotes)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| analogy row 3, in AI | "so the line is set low: eight of 2024’s best data-center chips" → "so the book would set the line low, say at eight" | Chapter 13: "the safest bet would be to set the threshold low—say, at the level of eight" |
+| footnote "sign it, mean it" | "a suspected hidden data center would get a somber warning" → "a country that refused to let inspectors check a suspected hidden data center would get" | Chapter 13: the letter from several nuclear powers comes if that country refuses to let international observers investigate |
+| footnote "not a press release" | "and get thrown out by lawmakers" → "and can get thrown out" | Chapter 13, hedged proposals: the authors have watched lawmakers throw such packages out; they also allow that some may pass |
+
+Checked and kept: the why's "less than 1 percent of what the Allies spent" (Chapter 14 says a halt would not be even
+1 percent as costly as fighting and winning World War II; Chapter 13 makes the same comparison about caring, as the
+WWII footnote here says); only that capabilities not be escalated, and AI tools not given up; a superintelligence
+won't just do what its makers want; not a regional problem; "If not now, when?" (Hillel: outside fact, correct);
+awareness and the will to live, nothing easy or cheap; equal terms, nonproliferation as the precedent, a datacenter
+destroyed as a last resort; the moratorium groups as exceptions (endnote 6), a first step; 60 to 80 million, 600,000
+aircraft, 200,000 tanks, $6 trillion; the transformer paper; the one-issue coalition (footnote vi); a quarter and a
+sixteenth; the citizens' list and the caution against violence (footnote ii); the open.
