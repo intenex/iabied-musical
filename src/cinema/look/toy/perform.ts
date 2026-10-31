@@ -16,7 +16,7 @@ import { ACTING_TIMES, actingOf, wordTimes, type Phrase } from './acting.ts';
 import { AIM_POINT, aimPointArm, phraseArm, templeShare, type PointLive } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
 import { FINGER_WAVE, fingerJoints, handCapsules } from './hands.ts';
-import { animOn } from './anim.ts';
+import { animOn, anim2On } from './anim.ts';
 import { headExact } from './sculpt-face.ts';
 import { eyeTurn } from './face.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
@@ -597,6 +597,16 @@ const WALK_SIDE = { on: 0.3 };
  * look is already round from the front, or `min` rad, a small cheat to a lost profile (`__toyAB.cheatback`)
  */
 const CHEAT_BACK = { behind: [2.3, 2.6] as const, lens: [2.2, 2.8] as const, off: [1.75, 2.1] as const, prop: 0.6, min: 0.35 };
+/**
+ * CHEAT_STILL (anim-r2, `&toyoff=cheatstill`): sitting or standing still, the lens cheat lets go of someone walking close by
+ * (within `near` m, by their walk's own envelope) and of someone round behind (`behind` rad from the front: LOOK_BACK holds
+ * that look over a shoulder, and swings it across through the front as they cross straight behind). The cheat lerps the
+ * eye-line toward the lens in space, and with the one looked at walking round close behind and the lens on the other side,
+ * the lerped point passed within 0.26 m of the eyes and swept round the head with each step: June watching Ada leave behind her chair turned her head 137 deg in two frames
+ * and back 140 in one, 20 at 4.20 and 4.62 (both aspects, on main since the curtain call). A walker's own look keeps it (it
+ * carries the look across, WALK_SIDE), and so does a look at someone standing or seated (06's two-shot profile)
+ */
+const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const, behind: [1.95, 2.25] as const };
 const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5, sideFrom: [0.5, 0.85] as const };
 /** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
  *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
@@ -7024,6 +7034,21 @@ export class Performer {
             const gap = Math.abs(lerpAngle(0, camYaw - Math.atan2(p0.x - eyeC.x, p0.z - eyeC.z), 1));
             fade = ss(CHEAT_BACK.lens[0], CHEAT_BACK.lens[1], gap);
             ch *= 1 - fade * wOff;
+          }
+          // (CHEAT_STILL: still, not on someone round behind or walking close by: the lerp's point swept round the head, 20 at 4.20)
+          if (CHEAT_STILL.on && ch > 0) {
+            const env = (id: CastId) => {
+              let k = 0;
+              for (const w of this.walks.get(id) ?? []) {
+                if (t < w.t0 || t > w.t1) continue;
+                const dw = w.t1 - w.t0;
+                k = Math.max(k, ss(w.t0, w.t0 + 0.2 * dw, t) * (1 - ss(w.t1 - 0.2 * dw, w.t1, t)));
+              }
+              return k;
+            };
+            const near = 1 - ss(CHEAT_STILL.near[0], CHEAT_STILL.near[1], Math.hypot(p0.x - eyeC.x, p0.z - eyeC.z));
+            const behind = ss(CHEAT_STILL.behind[0], CHEAT_STILL.behind[1], Math.abs(lerpAngle(0, Math.atan2(p0.x - eyeC.x, p0.z - eyeC.z) - body.yaw, 1)));
+            ch *= 1 - (1 - env(plan.id)) * Math.max(behind, env(name as CastId) * near);
           }
           p.lerp(ctx.cam, ch);
           // (CHEAT_BACK.prop: with the lens round behind the body no cheat can open the face, it only turns the head from the one

@@ -1,0 +1,96 @@
+# anim-r2 (2026-10-31), PARKED: 20 at 0.63, Felix's head turning 69 deg in a frame as he sets off for the door (on main since
+# the curtain call; the release QA's "teleport at the door"). Apply on top of anim-r2 with `git apply`; both switches are
+# off-able (&toyoff=glanceback,lookcue).
+#
+# The diagnosis (tools/toyanim/animprobe.mts at 60 fps, plus temporary logs of perform.ts' GLANCE lens limit and lookTurn):
+# - GLANCE's limit on the head (faceFor, "the head turns the face at most GLANCE.away further from the lens"): rB, the bare
+#   look's angle from the lens, sat at -2.6..-3.1 rad (his back to the camera); the glance to the door handle turns the head
+#   a further -1.86 rad, which in the limit's unwrapped measure is "away from the lens" (rH -4.96), so the head was held at
+#   the bare look. As the walk turned his body, rB crossed -pi to +3.14 at 0.633, rH became +1.33 (the same direction) and the
+#   limit let the glance through in one frame: 69 deg.
+# - GLANCE_BACK below lets the limit go as rB nears straight away from the lens (any glance shows more face there). That
+#   moved the whip, not removed it: the head now followed the raw head look, which itself sweeps 178 deg in 0.13 s at
+#   0.40-0.53 (75 deg in four frames at 0.45-0.52): the eased look's chain (null -> @go:door-handle @0.11 -> null @0.86)
+#   is paced and turned round the walker's facing NOW (lookTurn/paceYaw: walking = the body's facing now), and LOOK_BACK's
+#   walk envelope (kBack) lets the held point go over the walk's first fifth, so the turn's own start time and target slide
+#   while the body turns under them.
+# - LOOK_CUE below (pace a change on the facing at its cue when a walk is near) did not change the sweep: the slide is in
+#   LOOK_BACK's kBack take-down at the walk's start and the null look's forward turning with the body, not only the pace.
+# Next try: hold the glance's target (a fixed mark) through the walk's first fifth instead of LOOK_BACK's take-down, or
+# give a walk-start glance its own turn round the front over GLANCE.walk's lead; judge by eye in the 16:9 establish (his back
+# to the lens) and the 9:16, where the QA flags the snap. Not landed: neither version removes the fast turn.
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -600,13 +600,30 @@
+ /**
+  * CHEAT_STILL (anim-r2, `&toyoff=cheatstill`): sitting or standing still, the lens cheat lets go of someone walking close by
+  * (within `near` m, by their walk's own envelope) and of someone round behind (`behind` rad from the front: LOOK_BACK holds
+- * that look over a shoulder, and swings it across through the front as they cross straight behind). The cheat lerps the
+- * eye-line toward the lens in space, and with the one looked at walking round close behind and the lens on the other side,
+- * the lerped point passed within 0.26 m of the eyes and swept round the head with each step: June watching Ada leave behind her chair turned her head 137 deg in two frames
++ * that look over a shoulder, and swings it across through the front as they cross straight behind). The cheat lerps the eye-line toward the lens in space, and with the one
++ * looked at walking round close behind and the lens on the other side, the lerped point passed within 0.26 m of the eyes
++ * and swept round the head with each step: June watching Ada leave behind her chair turned her head 137 deg in two frames
+  * and back 140 in one, 20 at 4.20 and 4.62 (both aspects, on main since the curtain call). A walker's own look keeps it (it
+  * carries the look across, WALK_SIDE), and so does a look at someone standing or seated (06's two-shot profile)
+  */
+ const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const, behind: [1.95, 2.25] as const };
++/**
++ * GLANCE_BACK (anim-r2, `&toyoff=glanceback`): GLANCE's limit on the face's turn from the lens is let go of as the look
++ * without the glance goes round from `back`[0] to [1] rad from the lens: with the back of the head to the lens any glance
++ * shows more face, but the limit, measured round from the bare look's side, held such a glance at the bare look until the
++ * body's turn carried the bare look across straight away from the lens and the side flipped: Felix setting off for the door
++ * turned his head 69 deg in a frame to the handle he had been glancing at for half a second, 20 at 0.63 (both aspects)
++ */
++const GLANCE_BACK = { on: anim2On('glanceback'), back: [1.9, 3.0] as const };
++/**
++ * LOOK_CUE (anim-r2, `&toyoff=lookcue`): walking at its cue, an eye-line change is paced on the turn it asks for there (the
++ * look before it against the walker's facing at the cue, approxWalkYawPure; a look ahead, null, straight ahead then), not on
++ * the facing now: as a walk turned the body under a held look, the change's pace grew with the turn and its start (which
++ * a longer change moves earlier) slid back 0.5 s in four frames, the eye-line jumping into it: Felix glancing at the door
++ * as he set off, his head 75 deg in four frames, 20 at 0.45 (behind GLANCE_BACK; on main, held off till 0.63 and then 69 deg
++ * in one)
++ */
++const LOOK_CUE = { on: anim2On('lookcue') };
+ const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5, sideFrom: [0.5, 0.85] as const };
+ /** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
+  *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
+@@ -6786,7 +6803,17 @@
+     // as the whole way round, 1.2 s, while the body turned under it and took the old point past straight behind, which
+     // flipped the way round the front and the face 17 cm between two frames: Felix's in 10 at 33.8 s, Okafor gone)
+     const shown = (r: number) => r * (1 - ss(LOOK_BEHIND, Math.PI, Math.abs(r)));
+-    const turn = Math.hypot(Math.abs(shown(rb) - shown(ra)) * kF + Math.abs(lerpAngle(0, rb - ra, 1)) * (1 - kF), pb - pa);
++    // (LOOK_CUE: walking at the cue, the turn as it stands at the cue)
++    // (a walk round the change: the facing at its cue, the walker's or the pace's; a look ahead, null, straight ahead then)
++    let raP = ra, rbP = rb, kFP = kF;
++    const tc = tr[i].t;
++    if (LOOK_CUE.on && (this.walks.get(plan.id) ?? []).some((w) => w.t1 > tc - LOOK_TURN_MAX && w.t0 < tc + LOOK_TURN_MAX)) {
++      const yc = approxWalkYawPure(this.scene, plan.id, tc) ?? yaw;
++      raP = tr[i - 1]?.name === null ? 0 : lerpAngle(0, ya - yc, 1);
++      rbP = tr[i].name === null ? 0 : lerpAngle(0, yb - yc, 1);
++      kFP = 1 - ss(LOOK_FRONT[0], LOOK_FRONT[1], Math.abs(rbP - raP));
++    }
++    const turn = Math.hypot(Math.abs(shown(rbP) - shown(raP)) * kFP + Math.abs(lerpAngle(0, rbP - raP, 1)) * (1 - kFP), pb - pa);
+     const rate = this.lookSnapAt(plan, tr[i].t) ? LOOK_SNAP : LOOK_RATE;
+     const share = this.isPlace(tr[i].name) ? LOOK_PLACE_SHARE : LOOK_HEAD_SHARE;
+     const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / rate));
+@@ -7035,7 +7062,7 @@
+             fade = ss(CHEAT_BACK.lens[0], CHEAT_BACK.lens[1], gap);
+             ch *= 1 - fade * wOff;
+           }
+-          // (CHEAT_STILL: still, not on someone round behind or walking close by: the lerp's point swept round the head, 20 at 4.20)
++          // (CHEAT_STILL: still, not on someone walking close by: the lerp's point swept round the head, 20 at 4.20)
+           if (CHEAT_STILL.on && ch > 0) {
+             const env = (id: CastId) => {
+               let k = 0;
+@@ -7276,7 +7303,9 @@
+       const rB = lerpAngle(0, aB - a0, 1);
+       const rH = rB + lerpAngle(0, yawTo(headLook) - aB, 1);
+       const lim = Math.max(Math.abs(rB), Math.min(Math.abs(rB) + GLANCE.away, Math.PI / 2));
+-      const rC = clamp(rH, -lim, lim);
++      let rC = clamp(rH, -lim, lim);
++      // (GLANCE_BACK: let go of with the bare look's back to the lens, where its side is no side)
++      if (GLANCE_BACK.on) rC += (rH - rC) * ss(GLANCE_BACK.back[0], GLANCE_BACK.back[1], Math.abs(rB));
+       if (rC !== rH) headLook.sub(eye).applyAxisAngle(UP, rC - rH).add(eye);
+     }
+     const gw = this.glanceW(plan, t);
