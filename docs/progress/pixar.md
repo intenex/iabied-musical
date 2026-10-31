@@ -1,5 +1,11 @@
 # The Pixar pass: live checklist
 
+**State on 2026-10-31:** the gauntlet runs are history. Read THE USER'S VERDICT below; it still sets the bar for all of June and Felix's animation. Since then:
+- lips-r1, lips-r2 and anim-r1 were merged and released as book-film releases 1 and 2 ([show-notes/pixar/pixar-release.md](show-notes/pixar/pixar-release.md));
+- round 2 of the animation is on branch `anim-r2` ([show-notes/pixar/pixar-anim.md](show-notes/pixar/pixar-anim.md) on that branch).
+
+The RESUME HERE blocks below are each run's record. The current state is in docs/13-handoff.md › RESUME HERE.
+
 Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubric) and [pixar-briefs.md](pixar-briefs.md) (the builders, the critic, the smoothing agent).
 
 ## THE USER'S VERDICT ON THE PIXAR PASS (2026-10-19 evening) — read this first

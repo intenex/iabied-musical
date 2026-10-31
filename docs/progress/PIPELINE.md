@@ -1,5 +1,7 @@
 # The overnight pipeline (started 2026-10-02 evening)
 
+**State on 2026-10-31: history.** All 19 songs were built and released by 2026-10-06. The current state and the next steps are in docs/13-handoff.md › RESUME HERE.
+
 **The user's request (2026-10-02, ~20:05 PDT):** keep working until the usage limit truly runs out, resume as soon as it resets, and keep a pipeline going all night across every reset. The queue:
 
 | order | film | take | state |

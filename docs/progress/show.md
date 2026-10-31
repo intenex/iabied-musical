@@ -1,5 +1,7 @@
 # The Show: live checklist
 
+**State on 2026-10-31: the RESUME HERE below is history (2026-10-13).** The Show is live in three languages, with all 36 book films at release 2 and book-01 at r9. The current state and the next steps are in docs/13-handoff.md › RESUME HERE. The book films' release record is [show-notes/pixar/pixar-release.md](show-notes/pixar/pixar-release.md), and the Show's QA is [show-qa.md](show-qa.md). The release steps below still describe the scripts (render/queue.sh, render/release.sh).
+
 Read first: [docs/16-the-show.md](../16-the-show.md), the plan and the scene engine.
 
 ## RESUME HERE (resumed on the new Mac 2026-10-13 ~17:00 UTC)
