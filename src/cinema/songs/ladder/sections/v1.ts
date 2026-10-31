@@ -44,7 +44,9 @@ const FOREST_N = 64;
 /** forest towers within this distance (m) of the set roof carry rung plates */
 const PLATED = 140;
 /** F1: the skyline from above the parapet (world) */
-const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 12, -220), drift: 3.0, fov: 50, ppos: new THREE.Vector3(-15, 4.6, -27), ptarget: new THREE.Vector3(9, 7.2, -63), pdrift: 1.2, pfov: 60 };
+// (sweep 7: the 16:9 wide was a thin band of small labs under black at fov 50; at 34 the forest stacks up bigger in
+//  depth, and the cloud lid (CLOUD.f1, lower, lit by GLOW.f1) swallows the towers' tops across the whole skyline)
+const SKY = { pos: new THREE.Vector3(3, 9.5, -9), target: new THREE.Vector3(-6, 15, -220), drift: 3.0, fov: 34, ppos: new THREE.Vector3(-15, 4.6, -27), ptarget: new THREE.Vector3(9, 7.2, -63), pdrift: 1.2, pfov: 60 };
 /** the forest climbers step on beats where hash < STEP_P (an animated sign's loop, each lab on its own phase) */
 const STEP_P = 0.4;
 /** F2: the nearest climber's look: lookL from "see", lookR LOOK_R s later, back to 'stop' at "thing" end */
@@ -76,8 +78,8 @@ const UP_CALM = { lead: 0.8, land: 0.12 };
 /** the ?? plates above rung 4 strike this far apart (s), upward from "Which" */
 const QSTEP = 0.11;
 /** cloud base (world y) per shot, and the city's glow */
-const CLOUD = { f1: 30, near: 14.5 };
-const GLOW = { f1: 1.5, near: 1.2 };
+const CLOUD = { f1: 22, near: 14.5 };
+const GLOW = { f1: 2.1, near: 1.2 };
 
 // ---------------------------------------------------------------- state
 let night: Night;
