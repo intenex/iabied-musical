@@ -43,19 +43,68 @@ const OPEN = 0.55;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-function capsule(a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material) {
-  const d = b.clone().sub(a);
-  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, d.length()), 4, 10), mat);
-  m.position.copy(a).add(b).multiplyScalar(0.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-  return m;
+/**
+ * (sweep 7) a sculpted limb: one smooth tube through its joints (a Catmull-Rom spine), its radius tapering joint to
+ * joint with a slight swell at each knuckle, a cross-section a little wider than deep, and rounded ends: the tip's
+ * pad is a cap beyond the last point (so a fingertip's centre stays where the pinch puts it), the base tucks back into
+ * the palm. It replaced chains of plain capsules (the fingers read as sausages in I7's close).
+ */
+function limb(pts: THREE.Vector3[], radii: number[], o: { tip?: number; base?: number; flat?: number; swell?: number } = {}) {
+  const n = pts.length;
+  const t0 = pts[1].clone().sub(pts[0]).normalize();
+  const t1 = pts[n - 1].clone().sub(pts[n - 2]).normalize();
+  const base = o.base ?? radii[0];
+  const tip = o.tip ?? radii[n - 1];
+  const spine = [pts[0].clone().addScaledVector(t0, -base), ...pts.map((p) => p.clone()), pts[n - 1].clone().addScaledVector(t1, tip)];
+  const curve = new THREE.CatmullRomCurve3(spine, false, 'centripetal');
+  const S = 28, M = 14;
+  const frames = curve.computeFrenetFrames(S, false);
+  // the arc-length share of each control point, so radii follow the joints
+  const lens = [0];
+  for (let i = 1; i < spine.length; i++) lens.push(lens[i - 1] + spine[i].distanceTo(spine[i - 1]));
+  const L = lens[lens.length - 1];
+  const rAt = (u: number) => {
+    const d = u * L;
+    if (d <= lens[1]) return radii[0] * Math.sqrt(Math.max(0, 1 - Math.pow(1 - d / lens[1], 2))); // the rounded base
+    if (d >= lens[n]) return radii[n - 1] * Math.sqrt(Math.max(0, 1 - Math.pow((d - lens[n]) / (L - lens[n]), 2))); // the pad
+    let i = 1;
+    while (i < n && lens[i + 1] < d) i++;
+    const f = (d - lens[i]) / (lens[i + 1] - lens[i]);
+    const r = radii[i - 1] + (radii[Math.min(i, n - 1)] - radii[i - 1]) * f;
+    // a knuckle's swell at each joint (strongest on the joint itself)
+    return r * (1 + (o.swell ?? 0.07) * Math.pow(Math.cos(Math.PI * f), 8));
+  };
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const P = new THREE.Vector3();
+  for (let i = 0; i <= S; i++) {
+    const u = i / S;
+    curve.getPointAt(u, P);
+    const r = Math.max(1e-5, rAt(u));
+    const N = frames.normals[i], B = frames.binormals[i];
+    for (let j = 0; j < M; j++) {
+      const a = (j / M) * Math.PI * 2;
+      const cx = Math.cos(a) * r * (o.flat ?? 0.92), cy = Math.sin(a) * r * 1.06;
+      pos.push(P.x + N.x * cx + B.x * cy, P.y + N.y * cx + B.y * cy, P.z + N.z * cx + B.z * cy);
+    }
+  }
+  for (let i = 0; i < S; i++)
+    for (let j = 0; j < M; j++) {
+      const a = i * M + j, b = i * M + ((j + 1) % M), c = (i + 1) * M + j, d = (i + 1) * M + ((j + 1) % M);
+      idx.push(a, c, b, b, c, d);
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
 }
 
-/** a finger as a group pivoting at its knuckle (so it can open), with its bones from the knuckle through the joints */
+/** a finger as a group pivoting at its knuckle (so it can open): one sculpted limb from the knuckle through the joints */
 function finger(pts: THREE.Vector3[], r: number[], mat: THREE.Material) {
   const g = new THREE.Group();
   g.position.copy(pts[0]);
-  for (let i = 0; i + 1 < pts.length; i++) g.add(capsule(pts[i].clone().sub(pts[0]), pts[i + 1].clone().sub(pts[0]), r[i], mat));
+  g.add(new THREE.Mesh(limb(pts.map((p) => p.clone().sub(pts[0])), r), mat));
   return g;
 }
 
@@ -79,19 +128,23 @@ export class TimerHand {
     });
     const m = this.mat;
     // the pinch: index tip behind the key, thumb tip in front of it (box frame, origin = the key's centre)
-    this.index = finger([V(0.03, 0.05, -0.014), V(0.014, 0.03, -0.013), V(0.0, 0.004, -TIP_Z)], [0.0085, TIP_R], m);
-    this.thumb = finger([V(0.036, 0.032, 0.026), V(0.016, 0.014, 0.017), V(0.0, 0.004, TIP_Z)], [0.0095, TIP_R], m);
-    // the other three fingers curled into the palm
-    const middle = finger([V(0.036, 0.05, -0.028), V(0.024, 0.032, -0.03), V(0.03, 0.02, -0.022)], [0.0085, 0.008], m);
-    const ring = finger([V(0.04, 0.054, -0.04), V(0.03, 0.036, -0.041), V(0.036, 0.026, -0.033)], [0.008, 0.0075], m);
-    const pinky = finger([V(0.044, 0.058, -0.05), V(0.037, 0.043, -0.051), V(0.041, 0.035, -0.045)], [0.007, 0.0065], m);
-    // the palm (two pads) and the wrist, the forearm rising nearly straight up out of the frame (its axis is the key's,
-    // so turning the key is a turn of the forearm)
-    const palmA = capsule(V(0.044, 0.062, -0.042), V(0.04, 0.056, -0.008), 0.02, m);
-    const palmB = capsule(V(0.05, 0.08, -0.03), V(0.046, 0.074, 0.006), 0.021, m);
-    const wrist = capsule(V(0.05, 0.1, -0.016), V(0.045, 0.13, -0.012), 0.024, m);
-    const forearm = capsule(V(0.045, 0.13, -0.012), V(0.035, 0.42, 0.04), 0.03, m);
-    this.hand.add(this.index, this.thumb, middle, ring, pinky, palmA, palmB, wrist, forearm);
+    // (the tip points and TIP_R are the pinch's contact: unchanged; the joints between are the fingers' own)
+    this.index = finger([V(0.03, 0.05, -0.014), V(0.02, 0.037, -0.0135), V(0.0095, 0.019, -0.0125), V(0.0, 0.004, -TIP_Z)], [0.0094, 0.0086, 0.008, TIP_R], m);
+    this.thumb = finger([V(0.036, 0.032, 0.026), V(0.016, 0.014, 0.017), V(0.0, 0.004, TIP_Z)], [0.0105, 0.0092, TIP_R], m);
+    // the other three fingers curled into the palm, each a little shorter and slimmer
+    const middle = finger([V(0.036, 0.05, -0.028), V(0.026, 0.035, -0.03), V(0.025, 0.022, -0.027), V(0.031, 0.016, -0.022)], [0.0094, 0.0087, 0.008, 0.0074], m);
+    const ring = finger([V(0.04, 0.054, -0.04), V(0.031, 0.04, -0.041), V(0.03, 0.028, -0.038), V(0.036, 0.022, -0.033)], [0.0088, 0.0082, 0.0076, 0.007], m);
+    const pinky = finger([V(0.044, 0.058, -0.05), V(0.037, 0.046, -0.051), V(0.037, 0.037, -0.048), V(0.041, 0.032, -0.044)], [0.0076, 0.0071, 0.0066, 0.006], m);
+    // the palm: a flattened pad from the knuckles to the wrist (wider across the knuckles), the thumb's ball joining
+    // it to the thumb, then the wrist narrowing into the forearm, which rises nearly straight up out of the frame (its
+    // axis is the key's, so turning the key is a turn of the forearm)
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), m);
+    palm.scale.set(0.017, 0.033, 0.036);
+    palm.position.set(0.045, 0.073, -0.029);
+    palm.rotation.set(0, 0, -0.27);
+    const thenar = new THREE.Mesh(limb([V(0.05, 0.086, -0.006), V(0.045, 0.06, 0.012), V(0.036, 0.032, 0.026)], [0.016, 0.014, 0.0105], { swell: 0.0, flat: 0.8 }), m);
+    const arm = new THREE.Mesh(limb([V(0.047, 0.09, -0.022), V(0.048, 0.112, -0.017), V(0.045, 0.16, -0.008), V(0.04, 0.3, 0.02), V(0.035, 0.42, 0.04)], [0.021, 0.02, 0.024, 0.031, 0.033], { swell: 0.0, flat: 0.78 }), m);
+    this.hand.add(this.index, this.thumb, middle, ring, pinky, palm, thenar, arm);
     this.hand.renderOrder = 3;
     this.group.add(this.hand);
     this.group.rotation.y = TIMER.yaw;
