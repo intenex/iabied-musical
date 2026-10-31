@@ -25,16 +25,9 @@ against the book and fixed in all three languages, one commit per file group, al
 scope; not merged, nothing deployed. A later pass could take Backstage (/explore/) and the show's spoken scenes,
 which were outside this one.
 
-**Lyrics flagged**.
-
-**Checks:** `npx tsc --noEmit -p .`, `npx tsx tools/i18n/notes-check.ts`, `npx tsx tools/site/check-notes.ts`.
-
-## RESUME HERE
-
-State (2026-10-31): all 19 songs' programme notes checked against the book, fixed in all three languages, committed
-and pushed (one commit per song), and The Argument and What Now too. Left to check: **the homepage is next** (src/site/copy/home.ts, src/site/home/programme.ts,
-the catalog's claim and logline lines in src/content/catalog.ts). Method and checks as above; log each file's
-findings under its own heading below, then commit and push. Not merged, nothing deployed.
+**Totals:** 517 fields checked (379 in the 19 notes, 64 in The Argument, 22 in What Now, 52 on the homepage);
+67 fixes, each a row below, every one made the same way in Japanese and Chinese where the line is translated.
+The branch merges cleanly into origin/main as of the last check (only src/content/catalog.ts is touched on both).
 
 **Lyrics flagged** (sung in the films, so not changed here; the notes already carry the book's version):
 - No. 09, "Back in two thousand eight, the experts swore, “Predict the shape a protein folds? Never!”": the book
@@ -395,7 +388,7 @@ Lewis; the closing prayer and "Rise to the occasion, humanity, and win."
 
 Checked: the lede, the premise, the dawn line, the five acts' lines, the six ideas, and each song's catalog claim
 and logline (19 + 19; the claim is English-only, shown only when a song has no programme note, so on no page today):
-51 fields.
+52 fields.
 
 | where | before → after | book |
 |---|---|---|
