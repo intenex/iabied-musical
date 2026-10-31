@@ -178,6 +178,12 @@ export const ROOM = {
     return out;
   })(),
 };
+/** the curse panels hang from their rail this far off the face (m): as the AI twin rolls in it must clear what is on
+ *  the wall (the inspection window's chrome frame stands 16 mm proud; mv7-14: the twin's back ran flush at z = 0 and
+ *  slid through it at 30.8-31.4) */
+const CURSE_STANDOFF = 0.025;
+/** the curse panels' rail (m: radius; height over the panels' tops; z off the face) */
+const CURSE_RAIL = { r: 0.012, y: 0.1, z: 0.09 };
 
 export type PerIndex = number | readonly number[] | ((i: number) => number);
 const per = (v: PerIndex | undefined, i: number, def: number) =>
@@ -2064,11 +2070,20 @@ export class PcRoom {
       this.addMesh(new THREE.BoxGeometry(ew - 0.008, 0.075, 0.012), [M.black, M.black, M.black, M.black, em, M.black] as any, root, -(W - 0.1) / 2 + ew * (k + 0.5), -H + 0.07, D + 0.006);
     }
     const extraLocal = new THREE.Vector3(0, -H + 0.07, D + 0.013);
-    // the trolley on the rail (two wheels on top)
-    for (const sx of [-0.3, 0.3]) {
-      this.addMesh(new THREE.BoxGeometry(0.03, 0.07, 0.03), M.chrome, root, sx, 0.035, 0.06);
-      const wh = this.addMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.02, 20), M.chrome, root, sx, 0.08, 0.09);
-      wh.rotation.x = Math.PI / 2;
+    // the trolley on the rail: two wheels riding ON the rail's top (they sat half inside it), each on an axle held by
+    // a strap down the rail's front side to the panel's top (the wall side would hit the rail's brackets). The panel
+    // hangs CURSE_STANDOFF off the face, so root z = world z - CURSE_STANDOFF
+    {
+      const rz = CURSE_RAIL.z - CURSE_STANDOFF, wr = 0.028, wy = CURSE_RAIL.y + CURSE_RAIL.r + wr;
+      for (const sx of [-0.3, 0.3]) {
+        const wh = this.addMesh(new THREE.CylinderGeometry(wr, wr, 0.02, 24), M.chrome, root, sx, wy, rz);
+        wh.rotation.x = Math.PI / 2;
+        const sz = rz + CURSE_RAIL.r + 0.006;
+        this.addMesh(new THREE.BoxGeometry(0.026, wy + 0.012, 0.006), M.chrome, root, sx, (wy + 0.012) / 2, sz);
+        const ax = this.addMesh(new THREE.CylinderGeometry(0.006, 0.006, sz - rz + 0.012, 12), M.chrome, root, sx, wy, (sz + rz) / 2);
+        ax.rotation.x = Math.PI / 2;
+        this.addMesh(new THREE.BoxGeometry(0.05, 0.012, D * 0.6), M.chrome, root, sx, 0.006, Math.min(sz, D * 0.7));
+      }
     }
     let stamp: THREE.Mesh | undefined;
     if (ai) {
@@ -2098,14 +2113,15 @@ export class PcRoom {
     const railY = B.faceY1 + 0.02;
     // the rail: a chrome bar on brackets from the REACTOR panel off to the right end of the hall
     const x0 = ROOM.at.curses - 0.5, x1 = 8.4;
-    const rail = this.addMesh(new THREE.CylinderGeometry(0.012, 0.012, x1 - x0, 12), M.chrome, this.group, (x0 + x1) / 2, railY + 0.1, 0.09);
+    const rail = this.addMesh(new THREE.CylinderGeometry(CURSE_RAIL.r, CURSE_RAIL.r, x1 - x0, 12), M.chrome, this.group, (x0 + x1) / 2, railY + CURSE_RAIL.y, CURSE_RAIL.z);
     rail.rotation.z = Math.PI / 2;
-    for (let x = x0 + 0.1; x < x1; x += 0.9) this.addMesh(new THREE.BoxGeometry(0.02, 0.05, 0.1), M.chrome, this.group, x, railY + 0.1, 0.05);
+    // its brackets hold it from behind and below, never above its running top (the twin's wheels roll over them)
+    for (let x = x0 + 0.1; x < x1; x += 0.9) this.addMesh(new THREE.BoxGeometry(0.02, 0.03, CURSE_RAIL.z), M.chrome, this.group, x, railY + CURSE_RAIL.y - 0.008, CURSE_RAIL.z / 2);
     this.reactorPanel = this.buildCursePanel(SHARED.curses.reactorPanel, false);
-    this.reactorPanel.root.position.set(ROOM.at.curses, railY, 0.0);
+    this.reactorPanel.root.position.set(ROOM.at.curses, railY, CURSE_STANDOFF);
     this.group.add(this.reactorPanel.root);
     this.aiPanel = this.buildCursePanel(SHARED.curses.aiPanel, true);
-    this.aiPanel.root.position.set(ROOM.aiOffX, railY, 0.0);
+    this.aiPanel.root.position.set(ROOM.aiOffX, railY, CURSE_STANDOFF);
     this.group.add(this.aiPanel.root);
     // the illuminated sign over both curse panels: SHARED.curses.caption (state.curseSign lights it)
     const sw = SEC * 2 - 0.1, sh = 0.17;
@@ -2236,14 +2252,14 @@ export class PcRoom {
     const m = name.match(/^([a-zA-Z]+)(\d*)$/);
     const base = m ? m[1] : name;
     const i = m && m[2] ? Number(m[2]) : 0;
-    const panelPt = (p: CursePanel, x: number, local: THREE.Vector3) => new THREE.Vector3(x + local.x, railY + local.y, local.z);
+    const panelPt = (p: CursePanel, x: number, local: THREE.Vector3) => new THREE.Vector3(x + local.x, railY + local.y, CURSE_STANDOFF + local.z);
     switch (base) {
       case 'curses':
-        return new THREE.Vector3(ROOM.at.curses, railY - 0.5, 0.12);
+        return new THREE.Vector3(ROOM.at.curses, railY - 0.5, CURSE_STANDOFF + 0.12);
       case 'cursesAI':
-        return new THREE.Vector3(aiX, railY - 0.5, 0.12);
+        return new THREE.Vector3(aiX, railY - 0.5, CURSE_STANDOFF + 0.12);
       case 'cursesBoth':
-        return new THREE.Vector3((ROOM.at.curses + ROOM.at.cursesAI) / 2, railY - 0.5, 0.12);
+        return new THREE.Vector3((ROOM.at.curses + ROOM.at.cursesAI) / 2, railY - 0.5, CURSE_STANDOFF + 0.12);
       case 'curseLamp':
         return panelPt(this.reactorPanel, ROOM.at.curses, this.reactorPanel.lampLocal[i]);
       case 'aiLamp':
