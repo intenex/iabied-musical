@@ -24,6 +24,9 @@ import { fillFitted } from '../../../kit/fit.ts';
  *  width (clinker laps, m) and the ribs' spacing inside, the bow lantern (boat-local x, height over the gunwale,
  *  its light's power and range, the flame's brightness) */
 export const BOAT = { floor: 0.62, strake: 0.13, rib: 0.34, lantern: { x: 3.55, y: 0.95, power: 2.6, range: 7, glow: 3.2 } };
+/** (mv7) the top row of lit portholes under the rail (m; rows 2.6 m apart): in the white sheer strake, so the
+ *  descent passes lit windows (r3's top row at −4.2 never came into view) */
+const PORT_Y = -1.5;
 export const DECK = { length: 22, depth: 6, wallH: 3.1, railH: 1.06, drop: 19.5, davitX: 3.9, boatOut: 1.55, boatHang: 1.25 };
 
 const h1 = (n: number) => {
@@ -138,6 +141,36 @@ function wallTextures(len: number) {
     t.anisotropy = 8;
   }
   return { map: tb, emissive: te };
+}
+
+/** (mv7) a ship's side plating, 7.2 m × 2.6 m a tile: four plates with butt seams, a lap along the top and bottom,
+ *  rivet rows along every seam, a little unevenness per plate */
+function platingTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 370;
+  const g = c.getContext('2d')!;
+  for (let i = 0; i < 4; i++) {
+    const v = 236 - Math.floor(h1(i * 5.3) * 14);
+    g.fillStyle = `rgb(${v},${v},${v - 3})`;
+    g.fillRect(i * 256, 0, 256, 370);
+  }
+  g.fillStyle = 'rgba(0,0,0,0.42)';
+  for (let i = 0; i < 4; i++) g.fillRect(i * 256, 0, 3, 370);
+  g.fillRect(0, 0, 1024, 4);
+  g.fillStyle = 'rgba(0,0,0,0.22)';
+  g.fillRect(0, 364, 1024, 6);
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  for (let x = 6; x < 1024; x += 11) {
+    g.fillRect(x, 10, 3, 3);
+    g.fillRect(x, 354, 3, 3);
+  }
+  for (let i = 0; i < 4; i++) for (let y = 16; y < 352; y += 11) g.fillRect(i * 256 + 9, y, 3, 3);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
 }
 
 /** a lifebuoy's lettering around the ring (the ship's name and port) */
@@ -360,11 +393,16 @@ export class BoatDeck {
       g.add(buoy);
     }
     // ---- the hull side below the rail: black plating, a white sheer strake, portholes
-    const hull = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, DECK.drop + 4), mat(cin, 0.1, { roughness: 0.4 }));
+    // (mv7) riveted plating: butt seams, laps and rivet rows (r3's sheer strake was a blank white band)
+    const plate = platingTexture();
+    const hullPlate = plate.clone();
+    hullPlate.repeat.set((L * 3) / 7.2, (DECK.drop + 4) / 2.6);
+    plate.repeat.set((L * 3) / 7.2, 1);
+    const hull = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, DECK.drop + 4), mat(cin, 0.1, { roughness: 0.4, map: hullPlate }));
     hull.position.set(0, -(DECK.drop + 4) / 2, 0.02);
     hull.rotation.y = 0;
     g.add(hull);
-    const strake = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, 2.6), mat(cin, 0.74));
+    const strake = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, 2.6), mat(cin, 0.74, { map: plate }));
     strake.position.set(0, -1.3, 0.025);
     g.add(strake);
     {
@@ -376,7 +414,7 @@ export class BoatDeck {
       for (let r = 0; r < 3; r++)
         for (let i = 0; i < 26; i++) {
           const on = h1(r * 99 + i) < 0.8;
-          M.compose(new THREE.Vector3(-L * 1.4 + i * 2.6 + r * 0.9, -4.2 - r * 2.6, 0.03), new THREE.Quaternion(), new THREE.Vector3(on ? 1 : 1e-4, on ? 1 : 1e-4, 1));
+          M.compose(new THREE.Vector3(-L * 1.4 + i * 2.6 + r * 0.9, PORT_Y - r * 2.6, 0.03), new THREE.Quaternion(), new THREE.Vector3(on ? 1 : 1e-4, on ? 1 : 1e-4, 1));
           inst.setMatrixAt(k++, M);
         }
       g.add(inst);
