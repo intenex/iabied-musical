@@ -124,6 +124,10 @@ const LEAF_START = 0.12;
 const LEAF_GAP = 0.25;
 /** the swarm: doublings (2^n machines), done by "then" + SWARM_END */
 const DOUBLINGS = 7;
+/** the swarm keeps its machines this far (share of a slot's spacing) clear of the counter label's box */
+const SWARM_CLEAR = 0.3;
+/** the swarm: a copy buds at its parent's rim this size (share of full) and grows as it slides to its slot */
+const BUD_FROM = 0.15;
 const SWARM_END = 0.15;
 /** the swarm into the coils: each machine's flight (s), the stagger across the swarm (s) */
 const FLY_DUR = 0.9;
@@ -169,6 +173,8 @@ let coils: CoilFig;
 const coilHolder = new THREE.Group();
 let leader: THREE.Mesh;
 const N_SWARM = 1 << DOUBLINGS;
+/** the swarm machine's reach (its spikes' tips, model units; set in setup) */
+let swarmR = 1;
 
 type Shot = 'IN' | 'PLATE' | 'OUT';
 const shotAt = (t: number): Shot => (t < cutIn ? 'IN' : t < cutOut ? 'PLATE' : 'OUT');
@@ -470,9 +476,14 @@ function buildSlots() {
     if (y > y1) break;
     for (let x = x0 + (r % 2 ? sp / 2 : 0); x <= x1; x += sp) pts.push(new THREE.Vector2(x, y));
   }
+  // no slot under the HOUR / MACHINES counter (sweep 7: the swarm grew over it and hid the count it was counting);
+  // a slot is out if a machine there would reach into the label's box
+  const B = L.labels.swarm;
+  const r = SWARM_CLEAR * sp;
+  const free = pts.filter((p) => p.x < B.x - r || p.x > B.x + B.w + r || p.y < B.y - r || p.y > B.y + B.h + r);
   const c = new THREE.Vector2(L.machine.x, L.machine.y);
-  pts.sort((a, b) => a.distanceTo(c) - b.distanceTo(c));
-  return pts.slice(0, N_SWARM);
+  free.sort((a, b) => a.distanceTo(c) - b.distanceTo(c));
+  return free.slice(0, N_SWARM);
 }
 
 /**
@@ -521,10 +532,18 @@ function poseSwarm(t: number) {
     const parent = swarmParent[k] ?? 0;
     const from = swarmSlots[parent];
     const to = swarmSlots[k];
-    let x = lerp(from.x, to.x, u);
-    let y = lerp(from.y, to.y, u);
+    // a copy buds at its parent's rim (their spikes' tips touching) and grows as it slides to its slot (sweep 7: it
+    // was born half-size inside the parent and slid out through its shell)
+    const grow = BUD_FROM + (1 - BUD_FROM) * u;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const r0 = swarmR * L.swarm.s * (1 + BUD_FROM);
+    const along = k === 0 ? 0 : lerp(Math.min(r0, dist), dist, u);
+    let x = k === 0 ? to.x : from.x + (dx / dist) * along;
+    let y = k === 0 ? to.y : from.y + (dy / dist) * along;
     let z = 0;
-    let s = L.swarm.s * (k === 0 || h >= born ? 0.55 + 0.45 * u : 0);
+    let s = L.swarm.s * (k === 0 || h >= born ? grow : 0);
     if (k > 0 && h < born) s = 0;
     // into the coils: each flies to a point on a coil, shrinking as it arrives
     const fs = flyStart + (k / N_SWARM) * FLY_STAGGER;
@@ -839,7 +858,10 @@ const section: CinemaSection = {
     cmachine = figMesh(machineGeo({ regular: 1, detail: 1, seed: 8, atoms: true }), MACHINE_STONES, { width: 1.1 });
     place(cmachine.mesh, L.cmachine);
     // the swarm: the hourly machine, 2^DOUBLINGS of them, drawn in front of everything on the plate
-    swarm = figInstanced(machineGeo({ regular: 1, detail: 1, seed: 9, atoms: true }), N_SWARM, { ...MACHINE_STONES, plateZ: 0.9 }, { width: 1.0 });
+    const swarmGeo = machineGeo({ regular: 1, detail: 1, seed: 9, atoms: true });
+    swarmGeo.computeBoundingSphere();
+    swarmR = swarmGeo.boundingSphere!.radius * 0.92;
+    swarm = figInstanced(swarmGeo, N_SWARM, { ...MACHINE_STONES, plateZ: 0.9 }, { width: 1.0 });
     for (const m of swarm.mats) m.uniforms.uPlateZ.value = 0.9;
     swarmSlots = buildSlots();
     swarmParent = buildParents(swarmSlots);
