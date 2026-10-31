@@ -108,6 +108,9 @@ const ROW_BEATS = { moms: 1, dads: 2, cops: 4, soldiers: 5 };
  * their word). It was a stop-start step per word (0.42 s each, 100+ px a frame), the polish pass
  */
 const ROW_CAM = { back: 2.3, up: 2.0, aimUp: 2.0, fov: 40, fovP: 56, land: [2.6, 3.4], port: [1.25, 4.75] };
+/** the dad's head turned (rad, toward his left) as he looks round and up at his daughter: from behind, her body
+ *  on his shoulders hid his head straight on and he read as headless (sweep 7); always a little, more on his word */
+const DAD_TURN = { rest: 0.35, beat: 0.35 };
 /** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
 const ROW_CARD = 0.97;
 /**
@@ -592,7 +595,7 @@ const section: CinemaSection = {
         card: ROW_CARD + 0.05 * Math.sin(t * 1.3 + k),
         cardOn: role !== 'dad',
         baby: mom,
-        turn: -0.5 * mom,
+        turn: -0.5 * mom + (role === 'dad' ? DAD_TURN.rest + DAD_TURN.beat * dad : 0),
         nod: -0.22 * dad,
         sway: Math.sin(t * 0.8 + k * 1.7) * 0.05,
         child: { card: 1.45 + 0.08 * Math.sin(t * 5.2) * dad, laugh: dad },
