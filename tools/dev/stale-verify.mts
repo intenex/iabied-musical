@@ -9,7 +9,7 @@
  *
  * A flag can also be the ENCODER's: the film grain changes 12 times a second (cinema.ts post(): uSeed = floor(t * 12)),
  * so three frames in five share their grain with the one before ("grain-shared"), and where the picture moves less than a
- * pixel (a slow push), x264 codes such a frame as a copy of the one before. Every frame stale-scan flagged in the cadf359a
+ * pixel (a slow push), x264 may code the two as one picture (a B-frame copying its P-frame). Every frame stale-scan flagged in the cadf359a
  * and cd0d1ab2 masters was grain-shared (No. 09 2014 in both aspects: F1's 0.15 m dolly moves the case's edges 0.2 px
  * a frame; a sequential render from the release lane's first frame, 1437, does not repeat it, the release's x264
  * settings on those frames do; sweep 2026-10-31). --encode tells them apart: it renders k-6..k+6 in sequence, codes
