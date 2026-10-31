@@ -607,6 +607,17 @@ const CHEAT_BACK = { behind: [2.3, 2.6] as const, lens: [2.2, 2.8] as const, off
  * carries the look across, WALK_SIDE), and so does a look at someone standing or seated (06's two-shot profile)
  */
 const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const, behind: [1.95, 2.25] as const };
+/**
+ * BREATH_TALK (anim-r2, `&toyoff=breathtalk`): the body's breath (chest and shoulders, body.breath 0-1) is taken before each
+ * phrase and spent through it, as speech is: over `lead` s before a phrase's first word (the acting's BREATH: the lips part and
+ * the head lifts in the same moment) it rises to `deep` (a short phrase `shallow`, deeper by `perS` a second of phrase; past
+ * the resting cycle's 1 for a long one, a breath seen in the shoulders: ~4 mm, the chest 1.4 deg), falls to `low` by the
+ * phrase's end, and goes back to the resting cycle over `back` s after it; between phrases closer than that the next breath
+ * starts from where the last one left off. A phrase is a line's words up to a pause of `pause` s (acting's LIFE.pause, where
+ * it breathes again). Before, the chest rose and fell on a fixed 3.6 s cycle straight through the lines, a breath out of step
+ * with the voice (pixar-anim run 1's parked item)
+ */
+const BREATH_TALK = { on: anim2On('breathtalk'), lead: 0.45, shallow: 0.7, deep: 1.25, perS: 0.15, low: 0.1, back: 0.8, pause: 0.6, rest: 3.6 };
 const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5, sideFrom: [0.5, 0.85] as const };
 /** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
  *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
@@ -3354,7 +3365,7 @@ export class Performer {
     this.preSit(plan, body, st, t);
     const trace = POSE_LOG ? this.traceFor(plan.id) : null;
     trace?.('base', body);
-    body.breath = 0.5 + 0.5 * Math.sin((t + plan.seed) * Math.PI * 2 / 3.6);
+    body.breath = BREATH_TALK.on ? this.breathAt(plan, t) : 0.5 + 0.5 * Math.sin((t + plan.seed) * Math.PI * 2 / 3.6);
     // talking hands, gestures and holds (in that order: a held prop overrides a beat)
     // (the words' gestures, acting.ts: a palm on "I", a hand toward "you", a count on "two"; the old one-shape talking beat is gone)
     this.actingHands(plan, body, t, f, sitBlend > 0.98 && !walking, sitBlend);
@@ -6542,6 +6553,53 @@ export class Performer {
   private walkLookAt(plan: ActorPlan, t: number): string | null {
     for (const g of this.walkLooks(plan)) if (t >= g.a && t < g.b) return g.name;
     return null;
+  }
+  /** BREATH_TALK: each actor's spoken phrases ([first word's start, last word's end], in order; once per scene, lazily) */
+  private phraseLists = new Map<CastId, [number, number][]>();
+  private speechPhrases(id: CastId) {
+    let out = this.phraseLists.get(id);
+    if (out) return out;
+    out = [];
+    for (const l of this.scene.timing.lines) {
+      if (l.speaker !== id) continue;
+      const ws = wordTimes(l);
+      if (!ws.length) {
+        out.push([l.t0, l.t1]);
+        continue;
+      }
+      // (the line's first phrase from the voice's own start, a performed tag before its words included)
+      let a = Math.min(l.t0, ws[0][0]), b = ws[0][1];
+      for (let k = 1; k < ws.length; k++) {
+        if (ws[k][0] - b >= BREATH_TALK.pause) {
+          out.push([a, b]);
+          a = ws[k][0];
+        }
+        b = Math.max(b, ws[k][1]);
+      }
+      out.push([a, Math.max(b, l.t1 > b && l.t1 - b < BREATH_TALK.pause ? l.t1 : b)]);
+    }
+    out.sort((x, y) => x[0] - y[0]);
+    this.phraseLists.set(id, out);
+    return out;
+  }
+  /** BREATH_TALK: the breath at t, 0-1 (the resting cycle away from speech) */
+  private breathAt(plan: ActorPlan, t: number) {
+    const B = BREATH_TALK;
+    const rest = (x: number) => 0.5 + 0.5 * Math.sin((x + plan.seed) * Math.PI * 2 / B.rest);
+    const ph = this.speechPhrases(plan.id);
+    // (the phrase whose breath is in: the latest whose inhale has begun, its start no earlier than the one before's end)
+    const startOf = (i: number) => Math.max(ph[i][0] - B.lead, i > 0 ? ph[i - 1][1] : -Infinity);
+    let i = -1;
+    for (let k = 0; k < ph.length && startOf(k) <= t; k++) i = k;
+    /** after phrase j's end, back to the resting cycle */
+    const after = (j: number, x: number) => B.low + (rest(x) - B.low) * ss(ph[j][1], ph[j][1] + B.back, x);
+    if (i < 0) return rest(t);
+    const [a, b] = ph[i], s0 = startOf(i);
+    const v0 = i > 0 ? after(i - 1, s0) : rest(s0);
+    const deep = Math.min(B.deep, B.shallow + B.perS * (b - a));
+    if (t < a) return v0 + (deep - v0) * ss(s0, a, t);
+    if (t <= b) return deep - (deep - B.low) * Math.pow(clamp((t - a) / Math.max(0.05, b - a), 0, 1), 0.85);
+    return after(i, t);
   }
   /** GLANCE: each actor's glances as the rules leave them (once per scene, lazily): when, at what, and whether in their own close */
   private glanceLists = new Map<CastId, { a: number; b: number; name: string; walk: number; seat: boolean; subj: boolean }[]>();
