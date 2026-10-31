@@ -53,7 +53,7 @@ Metres: stage floor y = 1.05 (`HOUSE.stageY`), the proscenium opening 12.4 × 8.
 | "the" 7.42 | PREMISE: the fact card, ≈5 s | none | `SHARED.premise.card` | `PREMISE_OUT` |
 | "Oh," −0.24 | PINCH: close on him, finger and thumb pinched on "teeny" (the hand comes up over `PINCH_LEAD`) | amber | none | `PINCH_LEAD` |
 | "one!" −0.06 | TINY: the vast frame, the tiniest type | none | `SHARED.premise.teeny` | `TINY` |
-| "Why," +0.36 | PAD: the reel runs backwards: leaves fly back onto the pad, a year earlier each; 1921 slaps down on "ones." (r3: the slap dips the camera once and it settles, no shake) | sepia | `A_INTRO.years`, `padHead`, `padFoot` | `PAD_LAND`, `PAD_SLAP`; `a-calendar.ts` › `PAD` |
+| "Why," +0.36 | PAD: the reel runs backwards: leaves fly back onto the pad, a year earlier each; 1921 slaps down on "ones." (r3: the slap dips the camera once and it settles, no shake) | sepia | `A_INTRO.years`, `padHead`, `padFoot` | `PAD_LAND`, `PAD_SLAP`; `a-calendar.ts` › `PAD`, `PAD_LAMP` (the desk lamp's pool on the pad: lit by the stage's faint fill alone it read as dark brown paper, L 0.04 against 0.07-0.09 either side; now ~0.11, mv-sweep-5) |
 | "history's", "full" | FLASH: a reel card for 4 film frames each | sepia | `SHARED.newsreel.reels[A_INTRO.flashReels]` | `FLASH_FRAMES` |
 | "Maestro!" −0.16 | MAESTRO: the finger snap (r3: one small eased dip of the camera, `MAESTRO.dip`, no shake; a splice-jump); the iris closes on his smile; the cue dot before 19.95 | amber | none | `MAESTRO`, `IRIS` |
 
