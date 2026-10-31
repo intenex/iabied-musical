@@ -184,6 +184,11 @@ const LEAN_ORDER: GodId[] = ['bacteria', 'whale', 'scorpion', 'redwood', 'tiger'
 const PEER_AT = 30.5;
 /** the orbit runs to RISE_AT, then the camera rises to the top-down by the section's end */
 const ORBIT_FROM = 21.75;
+/** the orbit's lens (vertical fov, deg) and how high it aims past the piece (m above the board 3.5 m beyond it, at the
+ *  orbit's start and end), per aspect. 16:9 is wider and aims lower with the frame's top where it was, so the piece
+ *  sits in the frame's lower part (at fov 40, aim 0.62-0.8 it was a soft blob cut by the bottom edge, 24-31.6; sweep
+ *  2026-10-31) */
+const ORBIT_LENS = { l: { fov: 46, aim: [0.38, 0.56] }, p: { fov: 58, aim: [0.62, 0.8] } };
 const RISE_AT = 31.6;
 /** sizes (the pieces hero is ~1 unit tall; the hand ~1.7 units long) */
 const APE_S = 0.38;
@@ -621,11 +626,12 @@ function camera(T: T, t: number, P: boolean, sh: Shot): CamPose {
     const y = lerp(0.24, 0.34, u);
     const pos = p.clone().add(V(Math.sin(az) * R, y, Math.cos(az) * R));
     // look past the piece, up at the faces
-    const tgt = p.clone().add(V(-Math.sin(az) * 3.5, lerp(0.62, 0.8, u), -Math.cos(az) * 3.5));
+    const L = P ? ORBIT_LENS.p : ORBIT_LENS.l;
+    const tgt = p.clone().add(V(-Math.sin(az) * 3.5, lerp(L.aim[0], L.aim[1], u), -Math.cos(az) * 3.5));
     // focus racks from the piece to the masks and back
     const toMask = smooth(seg(tt, ORBIT_FROM + 1.0, ORBIT_FROM + 3.0)) * (1 - smooth(seg(tt, PEER_AT - 0.5, PEER_AT + 0.8)));
     const focus = lerp(R, 5.6, toMask);
-    return pose(pos, tgt, P ? 58 : 40, 0.014, focus);
+    return pose(pos, tgt, L.fov, 0.014, focus);
   };
   if (sh === 'peer') return orbit(t);
   // rise to the top-down: the whole board, the ape piece small at the rim
