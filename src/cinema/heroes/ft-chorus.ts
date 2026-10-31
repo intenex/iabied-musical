@@ -76,7 +76,7 @@ import { SHARED, CHORUS_KIT } from '../songs/try/copy.ts';
  *   zineArt(src, { seed?, marker?, marks?, tape?, colophon? }) → canvas   xerox + the zine's red marker, gaffer tape and colophon;
  *                                           marks = where the marker goes (fractions of the sheet): ring [cx, cy, rx, ry]
  *                                           (round the right counter), under [x0, x1, y] (under AFTER), scrawl [x, y] (its centre)
- *   const sheet = await ZineSheet.create(cin, { w?, h?, art: canvas, curl?, staple?, back? })
+ *   const sheet = await ZineSheet.create(cin, { w?, h?, art: canvas, curl?, staple?, back?, flat?: [sx, sz] })
  *     sheet.group                           origin = sheet centre, lying in the xz plane, face up (+y), top edge −z
  *     sheet.update({ t, scan?: 0..1 a band of copier light across the face (for the under-glass view), scanGlow?,
  *                    lift?: m, tilt?: rad, show?: 0..1 })
@@ -723,7 +723,9 @@ export class ZineSheet {
   private shadow!: THREE.Mesh;
   w = 0.21;
   h = 0.297;
-  static async create(cin: Cinema, o: { w?: number; h?: number; art: HTMLCanvasElement; curl?: number; staple?: boolean; back?: string }) {
+  /** `flat` = [sx, sz]: the corner (signs of local x, z) that lies flat, because another sheet lands on it (the zine's
+   *  lower right under the echo copy: curled 1 cm, it came up through the echo, sweep 7) */
+  static async create(cin: Cinema, o: { w?: number; h?: number; art: HTMLCanvasElement; curl?: number; staple?: boolean; back?: string; flat?: [number, number] }) {
     await chorusReady();
     const s = new ZineSheet();
     s.w = o.w ?? 0.21;
@@ -736,7 +738,8 @@ export class ZineSheet {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) / (s.w / 2), z = p.getZ(i) / (s.h / 2);
       const cock = 0.0009 + 0.0008 * Math.sin(x * 7.3 + z * 3.1) * Math.sin(z * 5.7); // always above its shadow
-      const lift = curl * 0.006 * Math.pow(Math.max(0, Math.abs(x) * Math.abs(z) - 0.35), 2) * 4;
+      const pressed = o.flat && x * o.flat[0] > 0 && z * o.flat[1] > 0;
+      const lift = pressed ? 0 : curl * 0.006 * Math.pow(Math.max(0, Math.abs(x) * Math.abs(z) - 0.35), 2) * 4;
       p.setY(i, cock + lift);
     }
     geo.computeVertexNormals();

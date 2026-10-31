@@ -421,10 +421,18 @@ export function dropPose(t: number, tLand: number, rest: THREE.Vector3, o: { h?:
 
 /**
  * A sort tumbling over an edge: from `a` (on the rim) over to `b` (its square on the paper), one forward flip,
- * landing face up at t1 and settling. Before t0 it rests at `a`.
+ * landing face up at t1 and settling. Before t0 it rests at `a`. `twist` = its turn on the paper once it lies there
+ * (radians about the vertical; default a small random one): the flight turns into it, so nothing snaps on landing.
+ *
+ * Sweep 7: it turns round its MIDDLE (a real sort tumbles round its centre of mass). It used to turn round its foot,
+ * which swung half the body down through the tray's rim on the way over; and its middle runs forward fast (ease out)
+ * so it is past the rim's face before it drops. Its sideways roll and twist are small, so a sort never swings into
+ * its neighbour's column (the squares are TYPE.pitch apart, 0.14 cm between bodies).
  */
-export function tumblePose(t: number, t0: number, t1: number, a: THREE.Vector3, b: THREE.Vector3, o: { arc?: number; seed?: number; flips?: number } = {}) {
+export function tumblePose(t: number, t0: number, t1: number, a: THREE.Vector3, b: THREE.Vector3, o: { arc?: number; seed?: number; flips?: number; twist?: number } = {}) {
   const seed = o.seed ?? 0;
+  const half = TYPE.high / 2;
+  const rest = o.twist ?? (h2(seed, 3) - 0.5) * 0.18;
   const pos = new THREE.Vector3();
   let rx = 0, ry = 0, rz = 0;
   if (t <= t0) {
@@ -432,21 +440,38 @@ export function tumblePose(t: number, t0: number, t1: number, a: THREE.Vector3, 
     rx = -0.06 * Math.sin(t * 30 + seed);
   } else if (t < t1) {
     const u = seg(t, t0, t1);
-    pos.lerpVectors(a, b, u);
-    // up and over the edge, then down faster (gravity)
-    pos.z = a.z + (b.z - a.z) * u * u + (o.arc ?? 1.6) * 4 * u * (1 - u) * (1 - u);
-    rx = -(o.flips ?? 1) * Math.PI * 2 * (u * u * (3 - 2 * u));
-    ry = (h2(seed, 1) - 0.5) * 1.2 * Math.sin(u * Math.PI);
-    rz = (h2(seed, 2) - 0.5) * 1.6 * u;
+    // the middle: forward fast and over the lip, up a little, then down faster (gravity)
+    const uf = 1 - (1 - u) * (1 - u);
+    const c = new THREE.Vector3(a.x + (b.x - a.x) * uf, a.y + (b.y - a.y) * uf, a.z + (b.z - a.z) * u * u + (o.arc ?? 1.6) * 4 * u * (1 - u) * (1 - u) + half);
+    // the flip turns its top toward where it is going (+x turns +z toward −y)
+    const dir = b.y < a.y ? 1 : -1;
+    rx = dir * (o.flips ?? 1) * Math.PI * 2 * (u * u * (3 - 2 * u));
+    ry = (h2(seed, 1) - 0.5) * 0.3 * Math.sin(u * Math.PI);
+    rz = rest * u + (h2(seed, 2) - 0.5) * 0.4 * Math.sin(u * Math.PI);
+    const q = _q.setFromEuler(_e.set(rx, ry, rz)).clone();
+    pos.copy(c).sub(new THREE.Vector3(0, 0, half).applyQuaternion(q));
+    return { pos, q };
   } else {
     const d = t - t1;
     const bnc = Math.exp(-d / 0.06);
     pos.copy(b);
     pos.z += 0.25 * Math.abs(Math.sin(d * 30)) * bnc;
-    rx = 0.25 * bnc * Math.sin(d * 44);
-    rz = (h2(seed, 3) - 0.5) * 0.18;
+    rx = 0.25 * bnc * Math.sin(d * 44) * Math.min(1, Math.abs(Math.sin(d * 30)) * 3); // (no deeper than its bounce: its edge never dips into the paper)
+    rz = rest;
   }
   return { pos, q: _q.setFromEuler(_e.set(rx, ry, rz)).clone() };
+}
+
+/** a sort turned `angle` about its own x axis round its MIDDLE (not its foot, which put half of it through the paper),
+ *  lifted `lift` cm: the NEXT re-rolls (sweep 7). Edits pose in place. */
+export function flipAboutMiddle(pose: { pos: THREE.Vector3; q: THREE.Quaternion }, angle: number, lift = 0) {
+  const half = TYPE.high / 2;
+  const before = new THREE.Vector3(0, 0, half).applyQuaternion(pose.q);
+  pose.q.multiply(_q.setFromEuler(_e.set(angle, 0, 0)));
+  const after = new THREE.Vector3(0, 0, half).applyQuaternion(pose.q);
+  pose.pos.add(before).sub(after);
+  pose.pos.z += lift;
+  return pose;
 }
 
 // ---------------------------------------------------------------- a typed card (the tray's label)
