@@ -32,7 +32,7 @@ export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('an
  *              (lipsync.ts FV_HISS: Felix's "Fine." 01 82.2 opened 0.15 s into the "fff")
  *   hiatus     two vowels side by side said as two syllables where the voice does ("liar" was "leer", "nuclear" "nah-clear"):
  *              their own jaw beats on the voice's fit of the split (lipsync.ts HIATUS, the generator's ALT.H)
- *   cheatstill sitting or standing still, the eye-line's lens cheat lets go of someone round behind or walking close by
+ *   cheatstill sitting or standing still, the eye-line's lens cheat lets go of someone walking close by
  *              (perform.ts CHEAT_STILL: June's head whipped 137 deg in two frames as Ada left behind her chair, 20 at 4.20)
  *   breathtalk the chest and shoulders breathe in before each phrase and out through it, not on a fixed cycle (perform.ts
  *              BREATH_TALK)

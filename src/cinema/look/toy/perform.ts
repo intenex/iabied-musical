@@ -599,14 +599,15 @@ const WALK_SIDE = { on: 0.3 };
 const CHEAT_BACK = { behind: [2.3, 2.6] as const, lens: [2.2, 2.8] as const, off: [1.75, 2.1] as const, prop: 0.6, min: 0.35 };
 /**
  * CHEAT_STILL (anim-r2, `&toyoff=cheatstill`): sitting or standing still, the lens cheat lets go of someone walking close by
- * (within `near` m, by their walk's own envelope) and of someone round behind (`behind` rad from the front: LOOK_BACK holds
- * that look over a shoulder, and swings it across through the front as they cross straight behind). The cheat lerps the
- * eye-line toward the lens in space, and with the one looked at walking round close behind and the lens on the other side,
- * the lerped point passed within 0.26 m of the eyes and swept round the head with each step: June watching Ada leave behind her chair turned her head 137 deg in two frames
+ * (within `near` m, by their walk's own envelope; LOOK_BACK holds a look round behind over a shoulder and swings it across
+ * through the front as they cross straight behind). The cheat lerps the eye-line toward the lens in space, and with the one
+ * looked at walking round close behind and the lens on the other side, the lerped point passed within 0.26 m of the eyes
+ * and swept round the head with each step: June watching Ada leave behind her chair turned her head 137 deg in two frames
  * and back 140 in one, 20 at 4.20 and 4.62 (both aspects, on main since the curtain call). A walker's own look keeps it (it
- * carries the look across, WALK_SIDE), and so does a look at someone standing or seated (06's two-shot profile)
+ * carries the look across, WALK_SIDE), and so does a look at someone standing or seated (06's two-shot profile). (Letting
+ * go of anyone round behind as well changed the looks in 14 of 36 films, Felix's face 33 cm in 01's opening: not taken)
  */
-const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const, behind: [1.95, 2.25] as const };
+const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const };
 /**
  * BREATH_TALK (anim-r2, `&toyoff=breathtalk`): the body's breath (chest and shoulders, body.breath 0-1) is taken before each
  * phrase and spent through it, as speech is: over `lead` s before a phrase's first word (the acting's BREATH: the lips part and
@@ -7114,7 +7115,7 @@ export class Performer {
             fade = ss(CHEAT_BACK.lens[0], CHEAT_BACK.lens[1], gap);
             ch *= 1 - fade * wOff;
           }
-          // (CHEAT_STILL: still, not on someone round behind or walking close by: the lerp's point swept round the head, 20 at 4.20)
+          // (CHEAT_STILL: still, not on someone walking close by: the lerp's point swept round the head, 20 at 4.20)
           if (CHEAT_STILL.on && ch > 0) {
             const env = (id: CastId) => {
               let k = 0;
@@ -7126,8 +7127,7 @@ export class Performer {
               return k;
             };
             const near = 1 - ss(CHEAT_STILL.near[0], CHEAT_STILL.near[1], Math.hypot(p0.x - eyeC.x, p0.z - eyeC.z));
-            const behind = ss(CHEAT_STILL.behind[0], CHEAT_STILL.behind[1], Math.abs(lerpAngle(0, Math.atan2(p0.x - eyeC.x, p0.z - eyeC.z) - body.yaw, 1)));
-            ch *= 1 - (1 - env(plan.id)) * Math.max(behind, env(name as CastId) * near);
+            if (near > 0) ch *= 1 - (1 - env(plan.id)) * env(name as CastId) * near;
           }
           p.lerp(ctx.cam, ch);
           // (CHEAT_BACK.prop: with the lens round behind the body no cheat can open the face, it only turns the head from the one
