@@ -41,9 +41,9 @@ let STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
 /** the stamp: how high it hovers before the blow, its turn (matches the impression's), the knob's top above its face */
 const STAMP = { hover: 0.2, yaw: -0.2, knobTop: 0.129 };
 /** the official: where he stands behind the desk (x from the report), his turn and his lean over the desk */
-const OFFICIAL = { dx: 0.26, z: -0.45, yaw: -0.15, lean: 0.55, scale: 1.0 };
+const OFFICIAL = { dx: 0.02, z: -0.45, yaw: -0.15, lean: 0.55, scale: 1.0 };
 /** the brush aside: how far the palm pushes the report (m) in how long (s), its speed when let go (m/s), friction (m/s²) */
-const SWEEP = { push: 0.3, contact: 0.32, friction: 1.6, follow: 0.3, touch: 0.62, lean: 0.24, twist: -0.32 };
+const SWEEP = { push: 0.12, contact: 0.16, friction: 1.0, follow: 0.3, touch: 0.62, lean: 0.36, twist: -0.46, arc: 0.2 };
 /** (mv7) the sweep's palm: flat on the report's top, this far in from its right edge (m), fingers forward and to his
  *  right. r3's backhand stood the palm on its edge 5 cm up and the arm couldn't reach it: the hand swept past a hand's
  *  length above and behind the paper and the report slid off by itself (sweep 7, lens A). Now he leans and turns into
@@ -203,7 +203,7 @@ export class Desk {
     const handX = t < tR ? SWEEP.push * uC * uC : SWEEP.push + vRel * tau - (0.5 * vRel * tau * tau) / SWEEP.follow;
     const descend = 1 - minJerk(seg(t, tB - 0.35, tB));
     const rise = minJerk(seg(t, tR, tR + SWEEP.follow + 0.15));
-    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.105 - PALM.inset - handX, TOP + 0.006 + PALM.above + 0.1 * descend + 0.14 * rise, REPORT_AT.z + 0.02 + 0.06 * clamp01(handX / SWEEP.push));
+    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.105 - PALM.inset - handX, TOP + 0.006 + PALM.above + SWEEP.arc * descend + 0.14 * rise, REPORT_AT.z + 0.02 + 0.06 * clamp01(handX / SWEEP.push));
     // ---- the official's right hand
     const stampW = clamp01(seg(t, tS - 1.45, tS - 1.0)) * (1 - clamp01(seg(t, tS + 0.7, tS + 1.6)));
     const sweepW = clamp01(seg(t, T.sweepAt - 0.4, T.sweepAt - 0.06)) * (1 - clamp01(seg(t, T.sweepEnd + 0.1, T.sweepEnd + 0.5)));

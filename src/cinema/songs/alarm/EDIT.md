@@ -66,7 +66,7 @@ Metres: stage floor y = 1.05 (`HOUSE.stageY`), the proscenium opening 12.4 × 8.
 | "motor" −0.68 | SLIDE: the ETHYL lantern slide (the lantern's own colours) and its small print | lantern | `A_V1.ethyl` | `SLIDE_LEAD`, `SLIDE_FILL`, `SLIDE_UP`; `v1-art.ts` › `ethylInk`, `ethylDye` |
 | "poison" −0.3 | GAUGE: red to POISON on "poison"; a gloved hand turns ALARM, black to NOT PROVEN on "proven" | sepia | `SHARED.gauge.faces.lead` | `GAUGE_LEAD`, `KNOB`; gauge calls in `setup()` |
 | "proven" +0.45 | TOLL: the toll card, what lead in the air cost (kept clear of the lyric handover under it) | none | `A_V1.toll` | `TOLL_AFTER`, `TOLL_RESERVE` |
-| "gasoline"(2) +0.22 | BASIN: he rubs his hands in the basin of TETRAETHYL LEAD; the flash pans fire on "press" (flash, smoke) | sepia | `A_V1.basin` | `BASIN_AFTER`; `Smoke` |
+| "gasoline"(2) +0.22 | BASIN: he rubs his hands in the basin of TETRAETHYL LEAD; the flash pans fire on "press" (flash, smoke); (mv7) the photographers hold the lamps like torches (`al-people.ts` › `ARMS.flash`, `al-people-parts.ts` › `FLASH_PAN`) | sepia | `A_V1.basin` | `BASIN_AFTER`; `Smoke` |
 | "safe" −0.28 | SAFE: the black hand to SAFE AS CAN BE; red stays on POISON | sepia | (the gauge) | `SAFE_LEAD` |
 | "be" −0.24 | PAGE: THE EVENING UNDERSTATEMENT spins in | sepia | `A_V1.page` | `PAGE` |
 | "(Then" −0.05 | CAL: the 1923 leaf stamped LEAD POISONING (VACATION) tears off to LATER; AGAIN slams down on "second" (r3: the slam dips the camera once and it settles, no shake) | sepia | `SHARED.facts.vacation`, `A_V1.calendar` | `CAL_AT`, `TEAR`, `STAMP`, `SLAM_DIP` |
@@ -174,7 +174,7 @@ Section: `sections/v2.ts`. Helpers: `c-time.ts` (every word time, by line and wo
 - **Move a cut:** the `shots` table in `setup` (each cut is a word time minus `LEAD`); the reel card's length is `REEL_HOLD`.
 - **The gauge's needles:** the `gauge.set / ease / tremble` calls in `setup` (stops by label from `SHARED.gauge.faces.ship`).
 - **The ship:** dimensions, tones and the list in `c-ship.ts` (`SHIP`, `TONES`, `LIST`); the wide shot's framing `SHIP_CAM` (ship units, filmed at `SHIP_SCALE`).
-- **The deck set:** `c-deck.ts` (`DECK`); the rail's opening is `RAIL_GAP`.
+- **The deck set:** `c-deck.ts` (`DECK`); the rail's opening is `RAIL_GAP`. (mv7) Every lifeboat (the split's dinghy too) has clinker strakes and ribs (`clinker()`, `BOAT.strake`, `BOAT.rib`), bottom boards at `BOAT.floor` (the lady stands on them in `board`) and a bow lantern (`BOAT.lantern`, `deck.lantern`).
 
 ### Re-render (v2)
 ```bash
@@ -232,7 +232,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 | v3On ≈116.35 | REEL3: A's reel card (`reel: 2`), framed by `shootCard` | none | `SHARED.newsreel.reels[2]` | ch2 flashes the cue dot before it (al-b) |
 | "Chernobyl" +0.42 ≈117.66 | TOWN: the park, the Ferris wheel against the station's glow and plume; the glow flares on "blew" | night | none | `TOWN_AFTER_CHERNOBYL`; `TOWN_CAM` (d-pripyat) |
 | "weddings" −0.14 ≈118.68 | WEDDING: the couple through the hall window; the flash on "weddings"; specks fall from "fallout" | night | none | `WED_LEAD`; `WED_CAM`; `Wedding.update` (flash, fallout) |
-| "Who" −0.16 ≈120.70 | DESK: the dose gauge pins OFF THE SCALE on "radiation"; the official's right fist brings the stamp down on "emotional" (HIGHLY EMOTIONAL); his left hand brushes the report off the desk on "Brushed", the ORDER under it | amber | `D_V3.desk` (report, order, stamp) | `DESK_LEAD`; `DESK_CAM`, `LAYOUT`, `STAMP`, `OFFICIAL`, `SWEEP` (d-desk) |
+| "Who" −0.16 ≈120.70 | DESK: the dose gauge pins OFF THE SCALE on "radiation"; the official's right fist brings the stamp down on "emotional" (HIGHLY EMOTIONAL); his left hand brushes the report off the desk on "Brushed", the ORDER under it | amber | `D_V3.desk` (report, order, stamp) | `DESK_LEAD`; `DESK_CAM`, `LAYOUT`, `STAMP`, `OFFICIAL`, `SWEEP`, `PALM` (d-desk). (mv7) The brush is a palm-down flick: the palm lands flat on the report (`PALM.inset` from its right edge), carries it `SWEEP.push` m in `SWEEP.contact` s and lets it slide on (`SWEEP.friction`); the report moves only while the palm is on it. If the palm floats, the arm can't reach: raise `SWEEP.lean`/`twist`, shorten `push`, or move him nearer with `OFFICIAL.dx`; probe with `?qadesk=1` (`window.__desk`: palm vs plan, onPaper) and `render/qa-contact.ts --from 120.7 --to 124.4` |
 | "aside" end ≈124.15 | REEL4: A's reel card (`reel: 3`); the cue dot flashes in the desk's last frames | none | `SHARED.newsreel.reels[3]` | `REEL4_AFTER_ASIDE` |
 | "AI" −0.34 ≈125.12 | STUDIO: the empty studio, the carbon microphone, the ON AIR lamp strikes on "AI" | amber | `D_V3.studio` | `STUDIO_LEAD`, `LAMP_AFTER_AI`; `STUDIO_CAM` |
 | "at" −0.05 ≈126.01 | SAID: dialogue title, "At least 10%." | none | `D_V3.said` | `SAID_LEAD` |
