@@ -36,6 +36,9 @@ const FUR_RUFF = 0.026;
 /** the slit of sun across the eyes (head-local y of its lower and upper edge, softness, slant) and the shade outside it */
 export const BAND = { lo: 0.014, hi: 0.066, soft: 0.008, slant: 0.1 };
 const SHADE = 0.1;
+/** the shut eye: the fur colour over the ball (matched to the lit face round it), the closed lid's almond (half-height
+ *  as a share of the open eye's) and its darkening, the seam's width, and the ball's vertical squash when shut */
+const SHUT_LID = { fur: [0.11, 0.058, 0.017], almond: 0.3, lid: 0.6, seam: 0.035, squash: 0.62 };
 /** the hand-placed blades in front of the face: their light outside the same slit (the slit is traced back along the sun to them) */
 const BLADE_SHADE = 0.07;
 /** the ear tips stand above the grass in a patch of sun: how much of the light they keep (0 = all shade, 1 = full sun) */
@@ -218,8 +221,18 @@ function eyeMaterial(side: number, u: { uOpen: { value: number }; uGlow: { value
         // the lids: open, black like the eyeliner round the opening; shut, a dim furred lid with a black seam
         float litL = 0.55 + 0.45 * max(0.0, dot(vN, uKey));
         float shut = 1.0 - smoothstep(0.0, 0.5, uOpen);
-        vec3 lid = mix(vec3(0.02, 0.014, 0.01), vec3(0.075, 0.042, 0.016) * litL * (0.7 + 0.3 * vn(q * vec2(30.0, 60.0))), smoothstep(hw + 0.04, hw + 0.16, abs(y)) * shut);
-        if (vP.z < 0.15) { gl_FragColor = vec4(0.02, 0.014, 0.01, 1.0); return; }
+        // shut (sweep 7: it read as a round brown disc with a black ring): the ball is furred like the face round it,
+        // an almond of lid a shade darker, its black seam curving down a little in the middle, and only a soft socket
+        // shade toward the ball's edge (no black ring), so the closed eye reads as an almond, not a disc
+        float span = max(0.0, 1.0 - pow(q.x / 0.93, 2.0));
+        vec3 fur = vec3(${SHUT_LID.fur.map((v) => v.toFixed(3)).join(', ')}) * litL * (0.75 + 0.25 * vn(q * vec2(40.0, 80.0)));
+        float almond = 1.0 - smoothstep(span * ${SHUT_LID.almond.toFixed(3)}, span * ${SHUT_LID.almond.toFixed(3)} + 0.08, abs(y));
+        vec3 shutC = mix(fur, fur * ${SHUT_LID.lid.toFixed(3)}, almond);
+        float seam = (1.0 - smoothstep(0.0, ${SHUT_LID.seam.toFixed(3)}, abs(y + 0.05 * span))) * step(abs(q.x), 0.93);
+        shutC = mix(shutC, vec3(0.02, 0.014, 0.01), seam);
+        shutC *= mix(0.3, 1.0, smoothstep(0.1, 0.6, vP.z));
+        vec3 lid = mix(vec3(0.02, 0.014, 0.01), shutC, smoothstep(hw, hw + 0.12, abs(y)) * shut);
+        if (vP.z < 0.15) { gl_FragColor = vec4(mix(vec3(0.02, 0.014, 0.01), shutC, shut), 1.0); return; }
         if (abs(y) > hw) { gl_FragColor = vec4(lid, 1.0); return; }
         // the iris lies behind the cornea: look it up where the view ray meets it (parallax)
         vec2 r2 = q - vVO.xy / max(0.35, vVO.z) * 0.14 - uLook * 0.22;
@@ -447,5 +460,8 @@ export class TigerFace {
     // the eyes shift a hair toward the bird
     this.eyeU.uLook.value.set(-0.25 * Math.min(1, o * 2), 0.0);
     for (const c of this.corneas) c.visible = o > 0.05 && this.eyesOn;
+    // shut, the ball is squashed to the lids' almond (its round silhouette read as a disc); it rounds out as they open
+    const sq = SHUT_LID.squash + (1 - SHUT_LID.squash) * Math.min(1, o / 0.6);
+    for (const e of this.eyes) e.scale.set(1, sq, 1);
   }
 }
