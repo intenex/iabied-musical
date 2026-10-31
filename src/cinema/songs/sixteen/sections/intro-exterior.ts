@@ -4,9 +4,10 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
 import { Trails } from '../../../heroes/sh-trails.ts';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { SH } from '../palette.ts';
 import { INTRO } from '../copy.ts';
+import { facade as facadeDepth, lobby, car, island, ISLANDS, SIGN_Z, LOBBY } from './exterior-dress.ts';
 
 /**
  * GALVANIC LABS FROM THE CAR PARK (builder A; intro "Galvanic Labs.", outro tail): the lab at night as one long
@@ -33,11 +34,20 @@ export const EXT = {
     /** high and wide in the morning: the whole site, the hall behind, the road out */
     // (portrait, round 3: aimed 2 m further right and wider, with outro.ts O8_PUSH, so the push no longer carries
     // the GALVANIC LABS sign off the frame's right edge; it ended at "GALVANIC LA")
-    morning: { l: { pos: new THREE.Vector3(-12, 1.8, 42), tgt: new THREE.Vector3(8.5, 3.0, 10), fov: 40 }, p: { pos: new THREE.Vector3(-8, 1.8, 44), tgt: new THREE.Vector3(7, 4.4, 14), fov: 70 } },
+    // (sweep 7: lower and nearer; the islands, the cars by the lit entrance and the sign fill what was empty asphalt)
+    morning: { l: { pos: new THREE.Vector3(-6, 1.5, 50), tgt: new THREE.Vector3(4, 3.2, 8), fov: 32 }, p: { pos: new THREE.Vector3(2, 1.4, 52), tgt: new THREE.Vector3(4.3, 3.9, 12), fov: 46 } },
   },
 };
 
 const lin = (h: string) => new THREE.Color(h);
+/** (sweep 7) the morning's three parked cars: bay centre x, z (the first row, nose to the building), yaw, paint */
+const PARKED = [
+  { x: -14.3, z: 6.5, yaw: 0.02, paint: '#5a1f1c', metal: 0.45 },
+  { x: -11.7, z: 6.75, yaw: -0.035, paint: '#22313f', metal: 0.55 },
+  { x: -9.1, z: 6.4, yaw: 0.05, paint: '#9a9da1', metal: 0.7 },
+];
+/** the sun's strength on the standard-material props at full morning (× dawn) */
+const SUN_POWER = 26;
 
 /** the Galvanic lab mark (copied from No. 05's heroes/ic-mink.ts drawGalvanicMark): a ring, and inside it a G
  *  made of one zig-zag spark */
@@ -70,10 +80,24 @@ export function drawGalvanicMark(c: CanvasRenderingContext2D, x: number, y: numb
  *  left the sky a flat grey); the clouds' strength; the morning mist over the car park (strength, bands' z) */
 const SKY_DAWN_K = 1.7;
 const CLOUDS = 0.85;
+/** the clouds' cover (fbm thresholds: higher = fewer, with the blue between) */
+const CLOUD_COVER = [0.55, 0.67];
 const MIST = { gain: 0.2, zs: [24, 6], h: 7, w: 220 };
 /** (sweep 7) the parked cars' long shadows at dawn (the low sun behind the site to the right throws them toward the
  *  lens and left; the cars stood on the asphalt with no contact at all): length (m) and darkness */
-const CAR_SHADOW = { len: 6.5, dark: 0.62 };
+const CAR_SHADOW = { len: 4.9, dark: 0.55 };
+/** (sweep 7) the dawn sun: low in the east, off to the right and a little in front of the building, so it rakes the
+ *  facade (the fins stripe the spandrel band with shadow, the end wall glows) and every post, tree, car and the sign
+ *  throws a long shadow left across the car park (it stood behind the building, which left the whole front in its
+ *  own shade) */
+export const SUN_DIR = new THREE.Vector3(0.9, 0.21, 0.22).normalize();
+/** the sun's shadow map over the site (half-size in m, texels) and the shadows' strength and tint on the asphalt */
+const SUN_SHADOW = { half: 46, map: 4096, opacity: 0.74, tint: '#141c2e' };
+/** (sweep 7) the wet morning asphalt: puddle mask thresholds (fbm), the damp reflection's strength outside them, how
+ *  far a damp reflection streaks toward the lens (reflection-texture texels per tap), how much darker wet asphalt is,
+ *  the reflection's resolution (share of the frame) */
+const WET = { puddle: [0.635, 0.66], damp: 0.14, streak: 11, darken: 0.3, res: 0.5, mirror: 0.72 };
+const SUNV = `vec3(${SUN_DIR.x.toFixed(4)}, ${SUN_DIR.y.toFixed(4)}, ${SUN_DIR.z.toFixed(4)})`;
 const SKY_FRAG = /* glsl */ `
   ${NOISE}
   uniform float uDawn, uArc;
@@ -82,20 +106,27 @@ const SKY_FRAG = /* glsl */ `
     vec3 d = normalize(vW - cameraPosition);
     float h = clamp(d.y, -0.1, 1.0);
     vec3 night = mix(vec3(0.030, 0.026, 0.032), vec3(0.004, 0.006, 0.014), smoothstep(0.0, 0.5, h));
-    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    vec3 sunD = ${SUNV};
     float sd = max(dot(d, sunD), 0.0);
-    vec3 dawn = mix(vec3(0.95, 0.55, 0.32), mix(vec3(0.55, 0.62, 0.78), vec3(0.16, 0.26, 0.48), smoothstep(0.12, 0.6, h)), smoothstep(-0.02, 0.22, h));
+    // (sweep 7) the dawn's gradient: warm peach low on the sun's side, lavender-grey low opposite, a clear blue zenith
+    float sh2 = max(dot(normalize(d.xz + vec2(1e-4)), normalize(sunD.xz)), 0.0);
+    // away from the sun: the earth's blue-grey shadow on the horizon and the pink band above it (the belt of Venus)
+    float anti = max(dot(normalize(d.xz + vec2(1e-4)), -normalize(sunD.xz)), 0.0);
+    vec3 horizon = mix(vec3(0.42, 0.45, 0.58), vec3(1.0, 0.66, 0.42), pow(sh2, 2.5));
+    vec3 mid = mix(vec3(0.3, 0.42, 0.7), vec3(0.62, 0.6, 0.66), pow(sh2, 3.0));
+    vec3 dawn = mix(horizon, mix(mid, vec3(0.08, 0.19, 0.46), smoothstep(0.12, 0.5, h)), smoothstep(-0.02, 0.1, h));
+    dawn = mix(dawn, vec3(0.95, 0.62, 0.62), exp(-pow((h - 0.1) / 0.06, 2.0)) * (0.25 + 0.4 * anti));
     dawn += vec3(1.0, 0.62, 0.3) * pow(sd, 6.0) * 0.9 + vec3(1.0, 0.85, 0.6) * pow(sd, 120.0) * 6.0;
     // (sweep 7) the morning's clouds: long stratus bands low over the site, their undersides lit gold toward the sun and
     // rose further off, slate where the light doesn't reach; the sky itself comes up faster than the ground (SKY_DAWN_K)
     float dw = clamp(uDawn * ${SKY_DAWN_K.toFixed(2)}, 0.0, 1.0);
     vec2 cp = d.xz / max(d.y + 0.06, 0.04);
     float band = fbm3(vec3(cp.x * 0.22, cp.y * 0.9, 1.7)) * 0.75 + fbm3(vec3(cp * 0.9, 4.2)) * 0.25;
-    float cloud = smoothstep(0.44, 0.62, band) * smoothstep(0.015, 0.07, h) * (1.0 - smoothstep(0.32, 0.55, h));
-    vec3 lit = mix(vec3(0.42, 0.36, 0.44), vec3(1.0, 0.6, 0.38), pow(sd, 2.0));
+    float cloud = smoothstep(${CLOUD_COVER[0].toFixed(2)}, ${CLOUD_COVER[1].toFixed(2)}, band) * smoothstep(0.015, 0.07, h) * (1.0 - smoothstep(0.32, 0.55, h));
+    vec3 lit = mix(vec3(0.95, 0.66, 0.6), vec3(1.0, 0.6, 0.38), pow(sd, 2.0));
     lit = mix(lit, vec3(1.0, 0.82, 0.58), pow(sd, 10.0));
     float under = smoothstep(0.5, 0.72, band);
-    vec3 cloudC = mix(lit * 1.15, lit * 0.62, under);
+    vec3 cloudC = mix(lit * 1.1, vec3(0.36, 0.36, 0.46), under);
     dawn = mix(dawn, cloudC, cloud * ${CLOUDS.toFixed(2)});
     vec3 col = mix(night, dawn, dw);
     // short star trails (a few minutes' exposure) around a pole up and to the left
@@ -127,7 +158,7 @@ const MIST_FRAG = /* glsl */ `
   varying vec3 vW; varying vec2 vUv;
   void main(){
     vec3 d = normalize(vW - cameraPosition);
-    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    vec3 sunD = ${SUNV};
     float sd = max(dot(d, sunD), 0.0);
     float y = vUv.y;
     float n = fbm3(vec3(vW.x * 0.035, y * 1.4, vW.z * 0.05 + 3.0));
@@ -142,6 +173,9 @@ const GROUND_FRAG = /* glsl */ `
   uniform vec4 uPools[10]; // xyz, radius
   uniform float uDawn, uLamp;
   uniform vec3 uOrigin;
+  uniform vec4 uLobby; // x, z, radius, gain
+  uniform sampler2D tDiffuse; uniform vec3 color; uniform vec2 uRTexel; uniform float uWet;
+  varying vec4 vRUv;
   varying vec3 vW;
   void main(){
     vec3 P = vW - uOrigin; // the set's own coordinates (it sits far from the hall)
@@ -150,7 +184,7 @@ const GROUND_FRAG = /* glsl */ `
     float g = 0.75 + 0.25 * vnoise(vec3(q * 9.0, 1.0)) + 0.15 * (fbm3(vec3(q * 0.12, 3.0)) - 0.5);
     vec3 base = vec3(0.055, 0.056, 0.06) * g;
     // the car park: painted bays (white lines) in rows, and the road's centre line
-    float park = step(0.0, P.z) * step(P.z, 40.0) * step(-30.0, P.x) * step(P.x, 26.0);
+    float park = step(0.0, P.z) * step(P.z, 48.0) * step(-30.0, P.x) * step(P.x, 26.0); // (sweep 7: to z 48, under O8's lens)
     float row = mod(P.z - 4.0, 13.0);
     float inRow = step(0.0, row) * step(row, 5.0) + step(8.0, row) * step(row, 13.0);
     float bay = abs(fract(P.x / 2.6) - 0.5) * 2.6;
@@ -164,7 +198,7 @@ const GROUND_FRAG = /* glsl */ `
       float d = length(P.xz - uPools[i].xz);
       lit += vec3(1.0, 0.62, 0.3) * 0.22 * uLamp * exp(-d * d / (uPools[i].w * uPools[i].w));
     }
-    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    vec3 sunD = ${SUNV};
     // walk toward the sun: blocked by the office block (z −14..0, y < 7.4, |x| < 34) or the hall (z −89..−15, y < 11)?
     float sh = 1.0;
     // ray toward the sun against the office block and the hall (slab tests)
@@ -178,15 +212,10 @@ const GROUND_FRAG = /* glsl */ `
       float n0 = max(max(tn.x, tn.y), tn.z), f0 = min(min(tf.x, tf.y), tf.z);
       if (f0 > max(n0, 0.0)) sh = 0.0;
     }
-    // the lamp posts' long thin shadows
-    for (int i = 0; i < 10; i++) {
-      vec2 rel = P.xz - uPools[i].xz;
-      vec2 dir = -normalize(sunD.xz);
-      float along = dot(rel, dir);
-      float across = abs(rel.x * dir.y - rel.y * dir.x);
-      float len = 8.0 * length(sunD.xz) / sunD.y;
-      if (along > 0.0 && along < len) sh *= mix(1.0, 0.25, (1.0 - smoothstep(0.08, 0.2, across)) * (1.0 - along / len * 0.5));
-    }
+    // (the posts, cars, trees and kerbs throw theirs through the sun's shadow map onto a catcher over this ground)
+    // the entrance hall's warm light spilling out under the canopy
+    float dl = length((P.xz - uLobby.xy) * vec2(0.55, 1.0));
+    lit += vec3(1.0, 0.8, 0.55) * uLobby.w * exp(-dl * dl / (uLobby.z * uLobby.z));
     vec3 sky = mix(vec3(0.3, 0.38, 0.55), vec3(0.55, 0.5, 0.48), 0.3) * 0.55;
     lit += (sky * 0.7 + vec3(1.0, 0.66, 0.4) * 5.0 * sunD.y * sh) * uDawn;
     // asphalt detail: sealed crack lines (tar snakes) and patched rectangles
@@ -196,15 +225,26 @@ const GROUND_FRAG = /* glsl */ `
     float patchA = step(0.86, hash12(pc)) * step(0.15, fract(q.x / 7.0)) * step(fract(q.x / 7.0), 0.75) * step(0.2, fract(q.y / 4.0)) * step(fract(q.y / 4.0), 0.8);
     base *= 1.0 - 0.25 * patchA;
     vec3 col = base * lit * 3.0;
-    // morning dew and a few puddles: the low sun glints off the wet asphalt toward the camera
+    // (sweep 7) the night's rain: the asphalt is damp (a soft reflection drawn out toward the lens, strongest at
+    // grazing angles) and lies in puddles (sharp mirrors) in the low spots; the reflections are the scene's own
+    // (a Reflector at half resolution): the building, the lit entrance, the trees, the sign, the sky. Morning only.
     vec3 Vd = normalize(cameraPosition - vW);
-    vec3 Rd = reflect(-Vd, vec3(0.0, 1.0, 0.0));
-    float puddle = smoothstep(0.62, 0.68, fbm3(vec3(q * 0.18, 2.0)));
-    float wet = 0.1 + 0.9 * puddle;
-    float glint = pow(max(dot(Rd, normalize(vec3(0.82, 0.22, -0.53))), 0.0), mix(60.0, 400.0, puddle));
-    vec3 skyR = mix(vec3(0.75, 0.55, 0.4), vec3(0.3, 0.38, 0.55), smoothstep(0.0, 0.5, Rd.y));
-    col = mix(col, skyR * 0.35 * uDawn, puddle * 0.7 * uDawn);
-    col += vec3(1.0, 0.75, 0.5) * glint * wet * uDawn * mix(0.15, 2.0, puddle);
+    float fres = 0.03 + 0.97 * pow(1.0 - max(Vd.y, 0.0), 5.0);
+    float puddle = smoothstep(${WET.puddle[0].toFixed(3)}, ${WET.puddle[1].toFixed(3)}, fbm3(vec3(q * 0.16, 2.0)) + 0.06 * vnoise(vec3(q * 1.3, 5.0)));
+    float rough = 1.0 - puddle;
+    vec2 jit = vec2(vnoise(vec3(q * 2.6, 1.0)) - 0.5, vnoise(vec3(q * 2.6, 8.0)) - 0.5) * uRTexel * 6.0 * rough;
+    vec3 R = vec3(0.0);
+    for (int k = -3; k <= 3; k++) {
+      vec4 u = vRUv;
+      u.xy += (jit + vec2(0.0, float(k) * uRTexel.y * mix(0.4, ${WET.streak.toFixed(1)}, rough))) * vRUv.w;
+      R += texture2DProj(tDiffuse, u).rgb;
+    }
+    R /= 7.0;
+    float wet = uWet * smoothstep(0.25, 0.5, uDawn);
+    col *= 1.0 - ${WET.darken.toFixed(2)} * wet * (0.5 + 0.5 * puddle);
+    // a breath of wind on the puddles
+    R *= 1.0 + 0.1 * (vnoise(vec3(q.x * 9.0, q.y * 30.0, 3.0)) - 0.5) * puddle;
+    col = mix(col, R, wet * fres * mix(${WET.damp.toFixed(2)}, ${WET.mirror.toFixed(2)}, puddle));
     // a faint dew sheen toward the lamps
     vec3 V = normalize(cameraPosition - vW);
     col += vec3(1.0, 0.6, 0.3) * pow(1.0 - V.y, 6.0) * 0.02 * uLamp;
@@ -232,13 +272,14 @@ const FACADE_FRAG = /* glsl */ `
     vec3 R = reflect(-V, N);
     vec3 skyN = vec3(0.01, 0.014, 0.03);
     vec3 skyD = mix(vec3(0.75, 0.5, 0.36), vec3(0.2, 0.3, 0.52), smoothstep(-0.05, 0.5, R.y));
-    vec3 sky = mix(skyN, skyD * 0.75, uDawn);
+    skyD += vec3(1.0, 0.62, 0.38) * pow(max(dot(R, ${SUNV}), 0.0), 2.5) * 0.8; // (sweep 7) the sun's side of the sky
+    vec3 sky = mix(skyN, skyD * 0.56 * (0.82 + 0.36 * f.y), uDawn); // (sweep 7: darker, each pane brighter toward its top)
     vec3 glass = sky * (0.55 + 0.6 * pow(1.0 - abs(dot(N, V)), 2.0)) * (0.8 + 0.2 * rnd);
     // a few offices still lit (warm), and one floor of cool monitors; the control room's green strip
     // office blinds: some panes half or fully down (light slatted bands), the rest show the dim office behind
-    float blind = step(0.55, hash12(id + 31.0)) * (0.35 + 0.65 * hash12(id + 47.0));
+    float blind = step(0.72, hash12(id + 31.0)) * (0.35 + 0.65 * hash12(id + 47.0));
     float slats = 0.85 + 0.15 * step(0.5, fract(f.y * 22.0));
-    vec3 blindC = mix(vec3(0.02, 0.02, 0.022), vec3(0.42, 0.38, 0.32) * (0.4 + 0.8 * uDawn), 1.0) * slats;
+    vec3 blindC = vec3(0.42, 0.38, 0.32) * (0.4 + 0.45 * uDawn) * slats;
     float inBlind = step(1.0 - blind, 1.0 - f.y) * step(0.22, f.y);
     vec3 office = vec3(0.02, 0.022, 0.024) + vec3(0.18, 0.2, 0.22) * step(0.82, f.y) * step(0.3, fract(f.x * 3.0)) * uDawn * 0.4;
     glass = mix(glass + office * 0.6, blindC, inBlind * 0.9);
@@ -248,13 +289,22 @@ const FACADE_FRAG = /* glsl */ `
     vec3 col = glass;
     col = mix(col, warm, lit);
     col = mix(col, uGreen * 0.9, green * (1.0 - span) * step(0.3, f.y));
-    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    vec3 sunD = ${SUNV};
     float sunF = max(dot(N, sunD), 0.0);
     vec3 conc = vec3(0.05, 0.05, 0.052) * (0.85 + 0.3 * hash12(floor(vW.xy * 3.0)));
     vec3 amb = vec3(0.25, 0.3, 0.4) * uDawn + 0.05;
     col = mix(col, conc * (amb * 2.0 + vec3(1.0, 0.7, 0.45) * sunF * 3.0 * uDawn), span);
     col = mix(col, vec3(0.08, 0.085, 0.09) * (amb * 2.0 + vec3(1.0, 0.7, 0.45) * sunF * 2.0 * uDawn), mull);
     if (N.y > 0.5) col = conc * (amb * 2.5 + vec3(1.0, 0.7, 0.45) * 3.5 * uDawn * sunD.y);
+    // (sweep 7) the end walls are precast panels (3 m x 1.8 m, dark joints), not curtain wall
+    if (abs(N.x) > 0.5) {
+      vec2 pc = vec2(vW.z / 3.0, vW.y / 1.8);
+      vec2 pf = fract(pc);
+      float aj = fwidth(pc.y) * 1.5 + 0.004;
+      float joint = max(1.0 - smoothstep(0.0, 0.012 + aj, min(pf.x, 1.0 - pf.x)), 1.0 - smoothstep(0.0, 0.02 + aj, min(pf.y, 1.0 - pf.y)));
+      vec3 panel = vec3(0.30, 0.29, 0.27) * (0.9 + 0.2 * hash12(floor(pc) + 5.0)) * (0.92 + 0.08 * vnoise(vec3(vW.zy * 6.0, 2.0)));
+      col = panel * (1.0 - 0.6 * joint) * (amb * 0.9 + vec3(1.0, 0.72, 0.48) * sunF * 2.6 * uDawn) + vec3(0.004);
+    }
     float d = length(vW - cameraPosition);
     col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.22, 0.24, 0.3), uDawn), 1.0 - exp(-d * 0.005));
     gl_FragColor = vec4(col, 1.0);
@@ -270,7 +320,7 @@ const HALLBOX_FRAG = /* glsl */ `
     float c = abs(N.x) > 0.5 ? vW.z : vW.x;
     float rib = 0.75 + 0.25 * smoothstep(0.2, 0.5, abs(fract(c / 0.3) - 0.5) * 2.0);
     vec3 col = vec3(0.022, 0.025, 0.03) * rib;
-    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    vec3 sunD = ${SUNV};
     vec3 amb = vec3(0.3, 0.35, 0.45);
     float roof = step(0.5, N.y);
     if (roof > 0.5) col = vec3(0.02, 0.021, 0.024) * (0.7 + 0.3 * smoothstep(0.3, 0.5, abs(fract(vW.x / 4.0) - 0.5) * 2.0));
@@ -279,6 +329,11 @@ const HALLBOX_FRAG = /* glsl */ `
     col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.22, 0.24, 0.3), uDawn), 1.0 - exp(-d * 0.005));
     gl_FragColor = vec4(col, 1.0);
   }`;
+
+const GROUND_VERT = /* glsl */ `
+  uniform mat4 textureMatrix;
+  varying vec3 vW; varying vec4 vRUv;
+  void main(){ vRUv = textureMatrix * vec4(position, 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 const VERT = /* glsl */ `
   varying vec3 vW; varying vec3 vN; varying vec2 vUv;
@@ -305,6 +360,9 @@ export class Exterior {
   private hemi!: THREE.HemisphereLight;
   private cars!: THREE.Group;
   private sun!: THREE.DirectionalLight;
+  private catcher!: THREE.Mesh;
+  private dress!: THREE.Group;
+  private envBase = new Map<THREE.MeshStandardMaterial, number>();
 
   static async create(cin: Cinema) {
     await loadCanvasFonts();
@@ -345,8 +403,22 @@ export class Exterior {
       poles.push(new THREE.Vector3(x, 0, z));
       pools.push(new THREE.Vector4(x, 0, z, 6.5));
     }
-    const ground = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: GROUND_FRAG, uniforms: { ...uni(), uPools: { value: pools }, uLamp: { value: 1 }, uOrigin: { value: new THREE.Vector3() } } });
-    const gm = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), ground);
+    // (sweep 7) the ground is a Reflector (its wet asphalt reflects the scene; see GROUND_FRAG)
+    const tw = Math.round(cin.pxW * WET.res), th = Math.round(cin.pxH * WET.res);
+    const gm = new Reflector(new THREE.PlaneGeometry(800, 800), {
+      textureWidth: tw,
+      textureHeight: th,
+      clipBias: 0.003,
+      multisample: 0,
+      color: 0xffffff,
+      shader: {
+        name: 'ExteriorGround',
+        vertexShader: GROUND_VERT,
+        fragmentShader: GROUND_FRAG,
+        uniforms: { ...uni(), uPools: { value: pools }, uLamp: { value: 1 }, uOrigin: { value: new THREE.Vector3() }, uLobby: { value: new THREE.Vector4((LOBBY.x0 + LOBBY.x1) / 2, LOBBY.d + 1.2, 3.2, 0.12) }, tDiffuse: { value: null }, color: { value: new THREE.Color() }, textureMatrix: { value: new THREE.Matrix4() }, uRTexel: { value: new THREE.Vector2(1 / tw, 1 / th) }, uWet: { value: 1 } },
+      } as never,
+    });
+    const ground = gm.material as THREE.ShaderMaterial;
     gm.rotation.x = -Math.PI / 2;
     G.add(gm);
     this.mats.push(ground);
@@ -364,8 +436,33 @@ export class Exterior {
     // real light for the standard-material props (posts, canopy, plinth, chillers): sky and the low sun
     this.hemi = new THREE.HemisphereLight('#7f93b8', '#2a2018', 0);
     this.sun = new THREE.DirectionalLight('#ffb070', 0);
-    this.sun.position.set(82, 22, -53);
-    G.add(this.hemi, this.sun);
+    // (sweep 7) aimed at the site (its target sat at the world's origin, 3 km away, so the light came from behind the
+    // lens); its shadow map covers the car park and the facade
+    const aim = new THREE.Vector3(2, 0, 14);
+    this.sun.target.position.copy(aim);
+    this.sun.position.copy(aim).addScaledVector(SUN_DIR, 90);
+    this.sun.shadow.mapSize.set(SUN_SHADOW.map, SUN_SHADOW.map);
+    const sc = this.sun.shadow.camera as THREE.OrthographicCamera;
+    sc.left = sc.bottom = -SUN_SHADOW.half;
+    sc.right = sc.top = SUN_SHADOW.half;
+    sc.near = 20;
+    sc.far = 180;
+    sc.updateProjectionMatrix(); // (the shadow pass never does: without it the map covered only its default ±5 m)
+    this.sun.shadow.bias = -0.0003;
+    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.radius = 2;
+    G.add(this.hemi, this.sun, this.sun.target);
+    // the shadows' catcher over the shader ground (it can't take the shadow map itself)
+    this.catcher = new THREE.Mesh(new THREE.PlaneGeometry(130, 90), new THREE.ShadowMaterial({ color: SUN_SHADOW.tint, opacity: SUN_SHADOW.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    this.catcher.rotation.x = -Math.PI / 2;
+    this.catcher.position.set(2, 0.006, 22);
+    this.catcher.receiveShadow = true;
+    G.add(this.catcher);
+    // (sweep 7) the facade's real depth (fins, bands, coping), the entrance hall, the planted islands
+    this.dress = new THREE.Group();
+    this.dress.add(facadeDepth(cin), lobby(cin));
+    for (const sp of ISLANDS) this.dress.add(island(cin, sp));
+    G.add(this.dress);
     // rooftop chillers with red beacons
     this.beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(SH.standby).multiplyScalar(5), toneMapped: false });
     const chillerM = new THREE.MeshStandardMaterial({ color: '#1a1d21', roughness: 0.7 });
@@ -381,36 +478,6 @@ export class Exterior {
         G.add(b);
       }
     }
-    // the entrance canopy and the door glass with the mark
-    const canopyM = new THREE.MeshStandardMaterial({ color: '#2a2f35', roughness: 0.5, metalness: 0.5 });
-    canopyM.envMap = cin.envMap;
-    canopyM.envMapIntensity = 0.05;
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(9, 0.35, 4), canopyM);
-    canopy.position.set(-2, 3.6, 2);
-    G.add(canopy);
-    const doorTex = canvasTex(1024, 512, (c) => {
-      c.fillStyle = '#0d1a1e';
-      c.fillRect(0, 0, 1024, 512);
-      // the lobby beyond, softly lit
-      const gr = c.createLinearGradient(0, 0, 0, 512);
-      gr.addColorStop(0, '#3a3226');
-      gr.addColorStop(1, '#14110d');
-      c.fillStyle = gr;
-      c.fillRect(0, 0, 1024, 512);
-      c.strokeStyle = '#0a0a0a';
-      c.lineWidth = 14;
-      for (const x of [8, 256, 512, 768, 1016]) {
-        c.beginPath();
-        c.moveTo(x, 0);
-        c.lineTo(x, 512);
-        c.stroke();
-      }
-      drawGalvanicMark(c, 384, 200, 70, 'rgba(235,235,225,0.85)');
-      drawGalvanicMark(c, 640, 200, 70, 'rgba(235,235,225,0.85)');
-    });
-    const doors = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshBasicMaterial({ map: doorTex, toneMapped: true }));
-    doors.position.set(-2, 1.5, 0.02);
-    G.add(doors);
     // the monument sign: the mark and GALVANIC LABS, backlit
     const signTex = canvasTex(2048, 512, (c) => {
       c.fillStyle = '#000000';
@@ -425,7 +492,8 @@ export class Exterior {
     plinthM.envMap = cin.envMap;
     plinthM.envMapIntensity = 0.02;
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.8, 0.6), plinthM);
-    plinth.position.set(5, 0.9, 27);
+    plinth.position.set(5, 0.9, SIGN_Z);
+    plinth.castShadow = plinth.receiveShadow = true;
     plinth.rotation.y = -0.9;
     G.add(plinth);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 1.5), this.signMat);
@@ -446,38 +514,23 @@ export class Exterior {
       arm.position.set(p.x + 0.5, 8, p.z);
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.32), this.lampMat);
       head.position.set(p.x + 0.85, 7.92, p.z);
+      pole.castShadow = arm.castShadow = true;
       G.add(pole, arm, head);
     }
     // three cars parked by the entrance: the first engineers are back in the morning (hidden at night)
     this.cars = new THREE.Group();
-    const paint = ['#5a1f1c', '#22313f', '#8c8f93'];
-    for (let i = 0; i < 3; i++) {
-      const car = new THREE.Group();
-      const body = std2(cin, paint[i], 0.35, 0.6);
-      const glassM = std2(cin, '#0d1014', 0.08, 0.2, 0.9);
-      const lower = new THREE.Mesh(new RoundedBoxGeometry(1.8, 0.62, 4.4, 4, 0.18), body);
-      lower.position.y = 0.58;
-      const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.62, 0.55, 2.3, 4, 0.2), glassM);
-      cabin.position.set(0, 1.12, -0.2);
-      car.add(lower, cabin);
-      for (const [x, z] of [[-0.82, 1.4], [0.82, 1.4], [-0.82, -1.4], [0.82, -1.4]]) {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 18), std2(cin, '#0b0b0b', 0.7, 0.1));
-        w.rotation.z = Math.PI / 2;
-        w.position.set(x, 0.33, z);
-        car.add(w);
-      }
-      // its shadow on the asphalt: dark at the tyres, a long soft fall away from the sun (a decal: the ground is a shader)
-      const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, CAR_SHADOW.len), new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: this.carShadowTex(), transparent: true, opacity: CAR_SHADOW.dark, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      sh.rotation.x = -Math.PI / 2;
-      const away = new THREE.Vector2(-0.82, 0.53).normalize();
-      const sg = new THREE.Group();
-      sg.rotation.y = Math.atan2(away.x, away.y);
-      sh.position.set(0, 0.015, CAR_SHADOW.len / 2 - 1.6);
-      sg.add(sh);
-      car.add(sg);
-      car.position.set(-9.1 + i * 2.6, 0, 11 + (i % 2) * 0.3);
-      car.rotation.y = (i - 1) * 0.04;
-      this.cars.add(car);
+    // (sweep 7) sculpted saloons nose-in in the first row west of the entrance (they were rounded boxes standing in the
+    // aisle), each with a soft contact shadow under it (the sun's shadow map throws the long one)
+    for (let i = 0; i < PARKED.length; i++) {
+      const p = PARKED[i];
+      const c = car(cin, p.paint, p.metal);
+      const ao = new THREE.Mesh(new THREE.PlaneGeometry(2.3, CAR_SHADOW.len), new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: this.carShadowTex(), transparent: true, opacity: CAR_SHADOW.dark, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      ao.rotation.x = -Math.PI / 2;
+      ao.position.y = 0.012;
+      c.add(ao);
+      c.position.set(p.x, 0, p.z);
+      c.rotation.y = p.yaw;
+      this.cars.add(c);
     }
     G.add(this.cars);
     // a tree line behind the site (silhouettes)
@@ -495,8 +548,8 @@ export class Exterior {
       const bayZ = i % 2 ? 9 : 22;
       const pts = [
         new THREE.Vector3(bayX, 0, bayZ),
-        new THREE.Vector3(bayX + 1.5, 0, bayZ + 3.4),
-        new THREE.Vector3(bayX + 8, 0, bayZ + 4.6 + (i % 3) * 0.4),
+        new THREE.Vector3(bayX + 1.5, 0, bayZ + 1.3),
+        new THREE.Vector3(bayX + 8, 0, bayZ + 1.6 + (i % 3) * 0.25),
         new THREE.Vector3(15, 0, 15 + (i % 2) * 0.6),
         new THREE.Vector3(22, 0, 21),
         new THREE.Vector3(27.5, 0, 33),
@@ -537,23 +590,26 @@ export class Exterior {
    * trails keep everything since each car left); windows 0..1 the lit offices; sign 0..1 the sign's light.
    */
   private shadowTex?: THREE.CanvasTexture;
-  /** a car's dawn shadow: alpha (green channel) dense under the car, fading along its length, soft at the sides */
+  /** a car's contact shadow: a soft rounded footprint, densest between the wheels */
   private carShadowTex() {
     if (this.shadowTex) return this.shadowTex;
     const cv = document.createElement('canvas');
     cv.width = 128;
-    cv.height = 512;
+    cv.height = 256;
     const c = cv.getContext('2d')!;
-    for (let y = 0; y < 512; y++) {
-      const v = 1 - y / 511; // canvas top (uv v = 1, the plane end at the car) dense .. bottom (the far end) clear
-      const a = Math.pow(v, 1.6) * 0.75 + (v > 0.68 ? 0.25 : 0);
-      const g = c.createLinearGradient(0, 0, 128, 0);
-      g.addColorStop(0, 'rgba(0,0,0,1)');
-      g.addColorStop(0.18, `rgb(${(a * 255) | 0},${(a * 255) | 0},${(a * 255) | 0})`);
-      g.addColorStop(0.82, `rgb(${(a * 255) | 0},${(a * 255) | 0},${(a * 255) | 0})`);
-      g.addColorStop(1, 'rgba(0,0,0,1)');
-      c.fillStyle = g;
-      c.fillRect(0, y, 128, 1);
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, 128, 256);
+    c.filter = 'blur(10px)';
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.roundRect(22, 26, 84, 204, 30);
+    c.fill();
+    c.filter = 'blur(4px)';
+    c.fillStyle = 'rgba(255,255,255,0.8)';
+    for (const [x, y] of [[30, 54], [98, 54], [30, 202], [98, 202]]) {
+      c.beginPath();
+      c.ellipse(x, y, 9, 18, 0, 0, Math.PI * 2);
+      c.fill();
     }
     this.shadowTex = new THREE.CanvasTexture(cv);
     return this.shadowTex;
@@ -564,7 +620,19 @@ export class Exterior {
     this.mist.uniforms.uDawn.value = d;
     this.hemi.intensity = 1.2 * d;
     this.cars.visible = d > 0.2;
-    this.sun.intensity = 2.5 * d;
+    this.sun.intensity = SUN_POWER * d;
+    this.sun.castShadow = d > 0.05;
+    this.catcher.visible = d > 0.05;
+    // the props' reflections of the (studio) environment fade with the light at night
+    if (!this.envBase.size)
+      this.group.traverse((m) => {
+        const mat = (m as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        if (mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !this.envBase.has(mat)) this.envBase.set(mat, mat.envMapIntensity);
+      });
+    const envK = Math.min(1, 0.06 + d * 2);
+    for (const [mat, base] of this.envBase) mat.envMapIntensity = base * envK;
+    const lob = this.mats.find((m) => m.uniforms.uLobby);
+    if (lob) lob.uniforms.uLobby.value.w = 0.05 + 0.25 * (1 - d);
     const fac = this.mats.find((m) => m.uniforms.uWindows);
     if (fac) fac.uniforms.uWindows.value = o.windows ?? 1;
     const gm = this.mats.find((m) => m.uniforms.uLamp);
