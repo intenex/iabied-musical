@@ -1123,6 +1123,90 @@ function lcdCanvas(text: string) {
   return c;
 }
 
+/** THE COPIER'S SHELL (sweep 7: it was flat, untextured plastic that blew out to white under the lamp). Moulded ABS:
+ *  a fine orange-peel texture (its bump), a little mottling and wear, dust specks, scuffs; `tone` scales its colour.
+ *  COPIER_LOOK: `upper` / `lower` the two body colours (a two-tone office machine), `rough` the plastic's roughness,
+ *  `peel` the texture's bump, `env` its reflection of the room */
+export const COPIER_LOOK = { upper: '#CBC5B7', lower: '#A9A396', rough: 0.66, peel: 0.9, env: 0.22 };
+let shellTex: { map: THREE.Texture; bump: THREE.Texture } | null = null;
+function copierShell() {
+  if (shellTex) return shellTex;
+  const N = 512;
+  const r = rng(37);
+  const cm = mkCanvas(N, N), cb = mkCanvas(N, N);
+  const gm = cm.getContext('2d')!, gb = cb.getContext('2d')!;
+  // the colour map: white (tinted by the material's colour), a soft mottle, a little grime toward one edge
+  gm.fillStyle = '#FFFFFF';
+  gm.fillRect(0, 0, N, N);
+  for (let i = 0; i < 260; i++) {
+    const x = r() * N, y = r() * N, rr = 10 + r() * 60;
+    const g = gm.createRadialGradient(x, y, 0, x, y, rr);
+    const a = 0.025 + r() * 0.035;
+    g.addColorStop(0, `rgba(120,108,88,${a})`);
+    g.addColorStop(1, 'rgba(120,108,88,0)');
+    gm.fillStyle = g;
+    gm.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+  // dust specks and a few fine scuffs
+  for (let i = 0; i < 900; i++) {
+    gm.fillStyle = `rgba(60,55,48,${0.08 + r() * 0.2})`;
+    gm.fillRect(r() * N, r() * N, 1 + r() * 1.2, 1 + r() * 1.2);
+  }
+  gm.lineCap = 'round';
+  for (let i = 0; i < 40; i++) {
+    const x = r() * N, y = r() * N, a = r() * Math.PI, l = 6 + r() * 26;
+    gm.strokeStyle = `rgba(${r() < 0.5 ? '255,255,255' : '70,64,56'},${0.12 + r() * 0.15})`;
+    gm.lineWidth = 0.6 + r() * 0.8;
+    gm.beginPath();
+    gm.moveTo(x, y);
+    gm.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    gm.stroke();
+  }
+  // the bump: an orange peel (dense small dimples), tileable enough at this size
+  const img = gb.createImageData(N, N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      const v = 128 + 60 * (r() - 0.5) + 30 * Math.sin(x * 0.9 + Math.sin(y * 0.7) * 2) * Math.sin(y * 0.85 + Math.sin(x * 0.6) * 2);
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+  gb.putImageData(img, 0, 0);
+  gb.filter = 'blur(1.2px)';
+  gb.drawImage(cb, 0, 0);
+  const map = tex(cm), bump = tex(cb, false);
+  for (const t of [map, bump]) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+  }
+  shellTex = { map, bump };
+  return shellTex;
+}
+/** a little pictogram sticker (no words): a yellow hot-surface triangle */
+function hotSticker() {
+  const c = mkCanvas(128, 112);
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#F2C230';
+  g.strokeStyle = '#141414';
+  g.lineWidth = 8;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(64, 8);
+  g.lineTo(122, 106);
+  g.lineTo(6, 106);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.lineWidth = 5;
+  for (const dx of [-16, 0, 16]) {
+    g.beginPath();
+    g.moveTo(64 + dx, 92);
+    g.bezierCurveTo(56 + dx, 80, 72 + dx, 70, 64 + dx, 50);
+    g.stroke();
+  }
+  return tex(c);
+}
+
 export class Copier {
   static W = 0.64;
   static H = 0.3;
@@ -1151,8 +1235,9 @@ export class Copier {
     await chorusReady();
     const k = new Copier();
     const { W, H, D, GX, GZ, GW, GD } = Copier;
-    const plastic = stdMat(cin, { color: '#DCD7CB', roughness: 0.5, env: 0.3 });
-    const lower = stdMat(cin, { color: '#B9B3A6', roughness: 0.55, env: 0.25 });
+    const sh = copierShell();
+    const plastic = stdMat(cin, { color: COPIER_LOOK.upper, map: sh.map, bumpMap: sh.bump, bumpScale: COPIER_LOOK.peel, roughness: COPIER_LOOK.rough, env: COPIER_LOOK.env });
+    const lower = stdMat(cin, { color: COPIER_LOOK.lower, map: sh.map, bumpMap: sh.bump, bumpScale: COPIER_LOOK.peel, roughness: COPIER_LOOK.rough + 0.04, env: COPIER_LOOK.env * 0.8 });
     const dark = stdMat(cin, { color: '#25272A', roughness: 0.42, env: 0.25 });
     const black = stdMat(cin, { color: '#08090A', roughness: 0.8 });
     // the cabinet (paper drawers) and the upper body, a dark seam between
@@ -1269,6 +1354,56 @@ export class Copier {
     const badgeM = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.032), stdMat(cin, { map: tex(badge), roughness: 0.4, env: 0.2 }));
     badgeM.position.set(-0.16, 0.24, D / 2 + 0.0008);
     k.group.add(badgeM);
+    // the details a real office machine has (sweep 7): a dark kick strip at the foot, the front door's seams and its
+    // finger pull, the model plate (CHORUS_KIT.copier.model) on brushed aluminium, a hot-surface pictogram, START
+    // printed under the button, screws on the side panels
+    const kick = new THREE.Mesh(new THREE.BoxGeometry(W * 0.97, 0.012, 0.004), black);
+    kick.position.set(0, 0.006, D / 2 + 0.002);
+    k.group.add(kick);
+    for (const x of [W * 0.12, W * 0.46]) {
+      const seamV = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.112, 0.002), dark);
+      seamV.position.set(x, 0.23, D / 2 + 0.0009);
+      k.group.add(seamV);
+    }
+    const pull = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.008, 0.006, 2, 0.003), dark);
+    pull.position.set(W * 0.29, 0.188, D / 2 + 0.003);
+    k.group.add(pull);
+    const plate = mkCanvas(384, 64);
+    const pg = plate.getContext('2d')!;
+    const pgr = pg.createLinearGradient(0, 0, 0, 64);
+    pgr.addColorStop(0, '#D9DBDD');
+    pgr.addColorStop(0.5, '#A9ACB0');
+    pgr.addColorStop(1, '#C8CACD');
+    pg.fillStyle = pgr;
+    pg.fillRect(0, 0, 384, 64);
+    for (let i = 0; i < 64; i += 2) {
+      pg.fillStyle = `rgba(255,255,255,${0.04 + 0.05 * ((i * 7) % 3)})`;
+      pg.fillRect(0, i, 384, 1);
+    }
+    pg.fillStyle = '#26282B';
+    drawFitted(pg, fitText(pg, CHORUS_KIT.copier.model, { x: 12, y: 8, w: 360, h: 48 }, { id: 'try/chorus/copier-model', family: 'Inter Tight', weight: 700, maxSize: 34, minSize: 10, upper: true, align: 'center', valign: 'middle', tracking: 0.3 }));
+    const plateM = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.0167), stdMat(cin, { map: tex(plate), metalness: 0.7, roughness: 0.35, env: 0.6 }));
+    plateM.position.set(-W * 0.3, 0.1, D / 2 + 0.0075);
+    k.group.add(plateM);
+    const hot = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.026), stdMat(cin, { map: hotSticker(), roughness: 0.4, transparent: true, alphaTest: 0.1 }));
+    hot.position.set(-W * 0.4, 0.276, D / 2 + 0.0009);
+    k.group.add(hot);
+    const startLab = mkCanvas(128, 48);
+    const sg2 = startLab.getContext('2d')!;
+    sg2.fillStyle = '#D8D3C6';
+    drawFitted(sg2, fitText(sg2, CHORUS_KIT.copier.start, { x: 4, y: 4, w: 120, h: 40 }, { id: 'try/chorus/copier-start', family: 'Inter Tight', weight: 700, maxSize: 30, minSize: 8, upper: true, align: 'center', valign: 'middle', tracking: 0.2 }));
+    const startM = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.011), new THREE.MeshBasicMaterial({ map: tex(startLab), transparent: true, depthWrite: false, color: new THREE.Color(0.55, 0.55, 0.55) }));
+    startM.rotation.x = -Math.PI / 2;
+    startM.position.set(cw * 0.3, 0.0277, 0.068);
+    console_.add(startM);
+    const screwM = stdMat(cin, { color: '#8E9196', metalness: 0.9, roughness: 0.35, env: 0.5 });
+    for (const sx of [1, -1])
+      for (const [y, z] of [[0.03, D * 0.4], [0.03, -D * 0.4], [0.15, D * 0.4], [0.15, -D * 0.4]]) {
+        const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.002, 12), screwM);
+        sc.rotation.z = Math.PI / 2;
+        sc.position.set(sx * (W / 2 + 0.0008), y, z);
+        k.group.add(sc);
+      }
     // the sheet sliding out of the slot
     const sg = new THREE.PlaneGeometry(0.297, 0.21);
     sg.rotateX(-Math.PI / 2);
