@@ -204,7 +204,7 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 ### PRE2 shot table (`sections/pre2.ts`, `pre2-map.ts`)
 | time (take) | shot | what | constants / copy |
 |---|---|---|---|
-| ≈144.4 → "It's"(2) | P1 | high over the floor strip in front of the glass: plans fan out as light-paths from `ORIGIN`; Galvanic's box is floor tape | `ORIGIN`, `PATH_LEAD`, `PATH_EVERY`, `CAM.P1a/P1b`, `MAP` (pre2-map); `PRE2.plans`, `box`, `tape` |
+| ≈144.4 → "It's"(2) | P1 | high over the floor strip in front of the glass: plans fan out as light-paths from `ORIGIN`; Galvanic's box is floor tape. 16:9 aims short of the glass (`CAM.P1a/P1b` l tgt z −2.85) so the printer stays out of the frame's top (it hung there cut, a white block from above; sweep 2026-10-31); 9:16's tall frame holds it whatever the aim | `ORIGIN`, `PATH_LEAD`, `PATH_EVERY`, `CAM.P1a/P1b`, `MAP` (pre2-map); `PRE2.plans`, `box`, `tape` |
 | → "I" | P2 | over the tape's left edge: inside paths end dim, outside paths brighten and end bright; endpoints flare on "fact" (9:16, round 3: higher and wider over the box's middle, the whole box and its stencil left of the tape) | `CAM.P2a/P2b`; `PRE2.caption`, `legend` |
 | → "If" | P3 | along the strip at the goal: the brightest endpoint swells into a box of light, `?` light-painted on it ("want") | `GOAL`, `MARK`, `CAM.P3a/P3b` (keep z > −3.8: the racks start at −4); `PRE2.goal`, `goalCaption` |
 | → ≈154.5 | P4 | up and back over the map: the tape thins on each beat, inside paths lean out | `THIN_STEP`, `CAM.P4a/P4b` |
