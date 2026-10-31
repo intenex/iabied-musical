@@ -19,7 +19,7 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
    - merges `origin/mv-sweep-4`, which contains mv-sweep-3 (a dry-run merge is clean), runs tsc and pushes;
    - archives the 13 films' superseded revs to the Dropbox `out/films-archive`;
    - re-releases 01 02 03 05 07 08 10 11 12 15 17 18 19 from the merge (`out/release/mv/<merge sha8>/release.log`);
-   - re-cuts their clean cuts at CLEAN_LIVE + 1 (`out/queue/clean5.log`), deploys iabied-clean, bumps CLEAN_LIVE, commits and deploys the site.
+   - re-cuts their clean cuts at CLEAN_LIVE + 1 (`out/queue/clean5.log`), deploys iabied-clean, bumps CLEAN_LIVE, commits and deploys the site. The clean revs below CLEAN_LIVE were moved to the Dropbox `out/clean-archive` at 21:50 JST, so the iabied-clean deploy fits under the 20,000-file cap: about 11,465 files, where 21,060 would have failed.
 
    It ends with "done" or "STOP <why>".
    - **If a queue dies mid-release,** don't rerun the queue script: it rebases onto the newer main and would start a new release at the new commit. Resume the release itself, which skips finished steps: `ONLY="02 08 09 13 14 17 18" nohup bash tools/mvqa/releasesome.sh 09dee62f 3 > out/queue/release-q4.out 2>&1 &` (queue5: its film list and the sha of its release folder). Then run the queue's remaining steps (see [How to continue](#how-to-continue)).
