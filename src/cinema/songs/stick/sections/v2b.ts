@@ -9,8 +9,8 @@ import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-b
 import { Forge, FORGE, forgeReady } from '../../../heroes/ps-forge.ts';
 import { PS } from '../palette.ts';
 import { readout } from './v2b-hud.ts';
-import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { WorldGrid } from './v2b-world.ts';
+import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
+import { NightBoard } from './final-board.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
 import { voiceWords } from './talk.ts';
@@ -100,10 +100,15 @@ const CRANE_RISE = { l: 1.7, p: 1.45 };
 /** W: the rise lands this long after "stage" ends, at rest just before the cut to chorus 2 (round 3, mv-08g: 0.3 ran
  *  past the cut, so the crane was still moving when the chessboard cut in) */
 const W_RISE_END = 0.15;
-/** W: as builder D's final overhead: the night-tinted overhead fill, the faint rulings, the board's checker, bloom cut */
-const SKY_FILL = 0.5;
-const BOARD_LINES = 0.42;
-const BOARD_DARK = 0.22;
+/** W: as builder D's final overhead (sweep 7: the same board, painted on the world in codex ink, final-board.ts):
+ *  the moonlit overhead fill, the ink's strength, the checker's wash, the moon on the paper sea, bloom cut */
+const SKY_FILL = 1.6;
+const BOARD_LINES = 1.0;
+const BOARD_DARK = 0.62;
+const BOARD_MOON = 3.0;
+/** W: the sea half of the board rides just over the paper wave crests (as final.ts SEA_Y / SEA_SLOPE) */
+const SEA_Y = 0.05;
+const SEA_SLOPE = 0.0125;
 const HIGH_BLOOM = 0.12;
 const HIGH_HALATION = 0.08;
 /** W: the people on the beach (seen from above: tiny figures and their long shadows in the lit square) */
@@ -151,7 +156,7 @@ interface State {
   ladder: Ladder;
   forge: Forge;
   shore: PsShore;
-  grid: WorldGrid;
+  grid: [NightBoard, NightBoard];
   people: CodexFigure[];
   T: V2bTimes;
 }
@@ -203,10 +208,13 @@ const section: CinemaSection = {
     const shore = new PsShore(ctx.cin, { rows: 26, sparks: 40 });
     shore.group.visible = false;
     ctx.group.add(shore.group);
-    const grid = new WorldGrid({ square: WORLD_SQUARE });
-    ctx.group.add(grid.mesh);
-    // from above, a night-tinted overhead fill lets the dark sand and the paper sea read under the board (W only)
-    const skyFill = new THREE.DirectionalLight(new THREE.Color(PS.moon).lerp(new THREE.Color(PS.night), 0.35), 0);
+    // the board painted on the world: the sand half on the crumpled sand itself, the sea half over the wave crests
+    const gridSand = new NightBoard({ square: WORLD_SQUARE, centre: SHORE.fire, radius: 1500, zMin: SHORE.waterZ - 0.4, ground: shore.sand.geometry, lift: 0.03 });
+    const gridSea = new NightBoard({ square: WORLD_SQUARE, centre: SHORE.fire, radius: 1500, y: SEA_Y, zMax: SHORE.waterZ - 0.4, slope: SEA_SLOPE });
+    const grid: [NightBoard, NightBoard] = [gridSand, gridSea];
+    for (const g of grid) shore.group.add(g.mesh, g.glowMesh);
+    // from above, a moonlit overhead fill lets the paper sand and sea read under the board (W only)
+    const skyFill = new THREE.DirectionalLight(new THREE.Color(PS.moon).lerp(new THREE.Color(PS.cotton), 0.45), 0);
     skyFill.position.set(-20, 120, 30);
     skyFill.target.position.set(0, 0, -20);
     shore.group.add(skyFill, skyFill.target);
@@ -260,7 +268,7 @@ const section: CinemaSection = {
     // the forge diorama (only seen in L): frosted, the smith staring at his hand, the tear glowing on "mind"
     const F = S.forge;
     F.group.visible = shot === 'L';
-    S.grid.set({ glow: world ? BOARD_LINES : 0, dark: world ? BOARD_DARK : 0, fire: world ? 1 : 0, centre: new THREE.Vector3(0, 0, 0) });
+    for (const g of S.grid) g.update({ reveal: world ? 1 : 0, glow: BOARD_LINES, dark: BOARD_DARK, fire: world ? 1 : 0 });
     if (world) S.people.forEach((f, i) => f.pose({ t, pos: BEACH_PEOPLE[i].at, face: BEACH_PEOPLE[i].face, yaw: BEACH_PEOPLE[i].yaw }));
     if (shot === 'L') {
       const sm = { pos: FORGE.smith.clone().add(new THREE.Vector3(0.1, 0, 0)), lean: 0.02, head: 0.32, tongs: 0, hammer: 0, armF: [0, 0, 0] as [number, number, number], armB: [0, 0, 0] as [number, number, number] };
@@ -355,7 +363,7 @@ const section: CinemaSection = {
     if (shot === 'E' && sub.frameT >= T.now - NOW_CUT_LEAD) cin.grade.exposure = NOW_EXPOSURE[k];
     if (world) {
       // from above: the fire swells so its circle fills its square (as builder D's final), the moon lifts the paper sea
-      S.shore.update(cin, { t, fire: 1, intensity: 4, radius: 7.2, sparks: 0, smoke: 0.2, moon: 1.6, glade: 0.6 });
+      S.shore.update(cin, { t, fire: 1, intensity: 4, radius: 7.2, sparks: 0, smoke: 0.2, moon: BOARD_MOON, glade: 0.6 });
       (S.shore.group.userData.skyFill as THREE.DirectionalLight).intensity = SKY_FILL;
       gradeShore(cin, { vignette: 0.55 });
       cin.grade.bloom = HIGH_BLOOM;
