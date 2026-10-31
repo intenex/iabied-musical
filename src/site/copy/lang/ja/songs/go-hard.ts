@@ -52,7 +52,7 @@ export default {
     },
     // "Every practice round, it got rewarded when the job got done"
     "it got rewarded when the job got done": {
-      gloss: "今のAI訓練を一文で言うと、こうなる。AIはひとつの問題に何度も挑む。成功につながった考え方が強められ、次の問題へ。「絶対にあきらめるな」と書きこむ人はいない。それでもその性質が強まっていくのは、あきらめない考え方こそが成功する考え方だからだ。",
+      gloss: "今の「考えるAI」の訓練を一文で言うと、こうなる。AIはひとつの問題に何度も挑む。成功につながった考え方が強められ、次の問題へ。「絶対にあきらめるな」と書きこむ人はいない。それでもその性質が強まっていくのは、あきらめない考え方こそが成功する考え方だからだ。",
       book: "第3章、推論モデル",
     },
     // "The caveman who kept chasing ate. The one who quit? Gone."

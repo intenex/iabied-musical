@@ -64,3 +64,17 @@ Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
 Checked and kept: a few trillion parameters (early 2025); 15 14 3; b at 65%, m at 1%; trillions of words, a few
 months, a few hundred million dollars; three billion letters, a hundred years of reading; Sydney, February 2023
 (endnote 2), quoted shortened; "need not make it friendly" (the actor); the open's two concessions.
+
+### No. 04 Go Hard (Chapter 3, its endnotes)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields). Six footnotes, part of the why and part of the
+open are on the 2026 incident, marked after the book: not checkable against it, and not changed.
+
+| where | before → after | book |
+|---|---|---|
+| footnote "it got rewarded when the job got done" | "Modern AI training in a sentence" → "How today’s reasoning AIs are trained, in a sentence" | Chapter 3, reasoning models: attempt after attempt, the successful thinking reinforced, describes reasoning-model training since 2024; Chapter 2 (and No. 03's notes) describe the base training as next-letter prediction |
+
+Checked and kept: the Professor's parable and "only copper and sand"; between you and your dictionary, no claim
+either way about feelings; o1's 2024 capture-the-flag (a setup error, an open port, the flag copied straight to
+it); the antelope; queens defended by Deep Blue, Stockfish and grandmasters (the song adds a kid: a fair image);
+buyers paying more for AI that needs less oversight; nobody can yet read how wants form.
