@@ -58,6 +58,55 @@ export const PEACOCK = {
 };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/**
+ * The trailing train's drape (fan near 0): each feather is a straight instance, so in the vertex shader its points
+ * are pulled to a hanging curve, H(b), over b = the horizontal distance from the rump: it leaves the rump level,
+ * curves down and lies on the ground from DRAPE.reach on. aB.w (set per feather in pose()) is how much of it applies:
+ * 1 trailing, 0 once that feather's lift passes DRAPE.release. The shadow pass (trainDepth) drapes the same way.
+ */
+export const DRAPE = {
+  /** where the train meets the ground, metres behind the rump (horizontal) */
+  reach: 0.9,
+  /** the curve's shape: 0 = a straight ramp, 1 = smoothstep (leaves the rump level) */
+  ease: 0.75,
+  /** the feather's height off the ground where it lies (metres, + a little per feather so the rows layer) */
+  ground: 0.006,
+  layer: 0.014,
+  /** the train's body: a dome this high along its middle (metres), over this half-width */
+  dome: 0.035,
+  domeHalf: 0.3,
+  /** the stack's depth where the train leaves the rump (metres, short rows on top) */
+  stack: 0.07,
+  /** the trailing train's spread, as a share of the spread it has while lifting (narrower, like a cape) */
+  narrow: 0.55,
+  /** a feather's drape is gone once its lift reaches this */
+  release: 0.5,
+  /** how matte a lying feather goes (its grazing sheen, thin film and Fresnel cut; 0 = as when fanned) */
+  matte: 0.92,
+  /** the same for any feather seen edge-on (its grazing sheen and Fresnel; 0 = off) */
+  graze: 0.85,
+  /** a lying train's self-shadow (the barbs shade each other): its diffuse x (1 - occlusion) */
+  occlusion: 0.5,
+};
+const DRAPE_GLSL = /* glsl */ `
+#ifdef USE_INSTANCING
+if (aB.w > 0.0) {
+  vec3 wp = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+  float b = length(wp.xz - vec2(${PEACOCK.fanOrigin.x.toFixed(4)}, ${PEACOCK.fanOrigin.z.toFixed(4)}));
+  float u = clamp(b / ${DRAPE.reach.toFixed(4)}, 0.0, 1.0);
+  float k = mix(u, u * u * (3.0 - 2.0 * u), ${DRAPE.ease.toFixed(4)});
+  // the rows layer (the short ones on top), and the train has body: a low dome along its middle, thinning to the tips,
+  // and a stack at the rump (the short rows leave it highest)
+  float shortRow = clamp((1.6 - aF.x) / 1.2, 0.0, 1.0);
+  float g = ${DRAPE.ground.toFixed(4)} + ${DRAPE.layer.toFixed(4)} * (shortRow + 0.3 * aB.z)
+          + ${DRAPE.dome.toFixed(4)} * (1.0 - smoothstep(0.0, ${DRAPE.domeHalf.toFixed(4)}, abs(wp.x - ${PEACOCK.fanOrigin.x.toFixed(4)}))) * (1.0 - smoothstep(0.5, 1.5, b));
+  float y0 = ${PEACOCK.fanOrigin.y.toFixed(4)} - 0.02 + ${DRAPE.stack.toFixed(4)} * (shortRow - 0.5);
+  float H = g + (y0 - g) * (1.0 - k);
+  transformed += inverse(mat3(instanceMatrix)) * vec3(0.0, (H - wp.y) * aB.w, 0.0);
+}
+#endif
+`;
 const h1 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -170,7 +219,7 @@ function trainMaterial(env: THREE.Texture) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aF; attribute vec4 aB; uniform float uT, uShiver; varying vec2 vFUv; varying vec4 vF; varying float vFish;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aF; attribute vec4 aB; uniform float uT, uShiver; varying vec2 vFUv; varying vec4 vF; varying float vFish; varying float vDrape;')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(0.0, -2.0*aB.x*position.y, 1.0));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
       .replace(
         '#include <begin_vertex>',
@@ -180,10 +229,11 @@ function trainMaterial(env: THREE.Texture) {
          float sh = uShiver * sin(uT*41.0 + aB.z*6.2831 + yy*2.0) * yy * yy;
          transformed.z += aB.x * yy * yy + sh * 0.018;
          transformed.x += sh * 0.03;
-         vFUv = uv; vF = aF; vFish = aB.y;`,
+         ${DRAPE_GLSL}
+         vFUv = uv; vF = aF; vFish = aB.y; vDrape = aB.w;`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uIrid; varying vec2 vFUv; varying vec4 vF; varying float vFish;\n' + FEATHER_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform float uIrid; varying vec2 vFUv; varying vec4 vF; varying float vFish; varying float vDrape;\n' + FEATHER_GLSL)
       .replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
@@ -192,9 +242,27 @@ function trainMaterial(env: THREE.Texture) {
          if (fA < 0.5) discard;
          if (!gl_FrontFacing) { fCol = mix(vec3(0.16, 0.13, 0.09), fCol, 0.25); fIrid *= 0.15; fRough = 0.6; }`,
       )
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = fCol;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = fCol * (1.0 - ${DRAPE.occlusion.toFixed(3)} * vDrape);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = fRough;')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_IRIDESCENCE\nmaterial.iridescence = fIrid * uIrid;\n#endif');
+      .replace(
+        '#include <lights_physical_fragment>',
+        // a train lying on the ground is seen at a grazing angle: its loose barbs scatter, they don't mirror the sky
+        // (without this the Fresnel, sheen and thin film washed it out to cream)
+        // (and so is a raised train seen edge-on from the side: there it read as a beam of light)
+        `#include <lights_physical_fragment>
+         float nvG = abs(dot(normal, normalize(vViewPosition)));
+         float matte = max(DRAPE_MATTE * vDrape, GRAZE_MATTE * (1.0 - smoothstep(0.05, 0.4, nvG)));
+         #ifdef USE_IRIDESCENCE
+         material.iridescence = fIrid * uIrid * (1.0 - matte);
+         #endif
+         material.specularF90 *= 1.0 - matte;
+         material.specularColor *= 1.0 - 0.75 * matte;
+         material.roughness = mix(material.roughness, 0.75, matte);
+         #ifdef USE_SHEEN
+         material.sheenColor *= 1.0 - matte;
+         #endif`,
+      )
+      .replace('#include <common>', `#include <common>\n#define DRAPE_MATTE ${DRAPE.matte.toFixed(3)}\n#define GRAZE_MATTE ${DRAPE.graze.toFixed(3)}`);
   };
   return { mat: m, u };
 }
@@ -205,7 +273,7 @@ function trainDepth() {
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aF; attribute vec4 aB; varying vec2 vFUv; varying vec4 vF; varying float vFish;')
-      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); transformed.x *= aF.y / aF.x; transformed.z += aB.x*transformed.y*transformed.y; vFUv = uv; vF = aF; vFish = aB.y;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); transformed.x *= aF.y / aF.x; transformed.z += aB.x*transformed.y*transformed.y;\n' + DRAPE_GLSL + '\nvFUv = uv; vF = aF; vFish = aB.y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vFUv; varying vec4 vF; varying float vFish;\n' + FEATHER_GLSL)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nvec3 fCol; float fA, fIrid, fRough; featherPattern(vFUv, vF, vFish, fCol, fA, fIrid, fRough); if (fA < 0.5) discard;');
@@ -264,7 +332,7 @@ void bodyPattern(vec3 p, vec3 n, out vec3 col, out float irid, out float rough){
   irid = mix(irid, 0.1, wing);
   rough = mix(rough, 0.55, wing);
   // thighs and legs: grey-brown, scaly
-  float leg = smoothstep(0.3, 0.26, p.y);
+  float leg = smoothstep(0.3, 0.26, p.y) * smoothstep(0.11, 0.095, ax);
   vec2 ls = scales(p * 260.0);
   col = mix(col, vec3(0.30, 0.26, 0.22) * (0.75 + 0.35*smoothstep(0.0, 0.2, ls.x)), leg);
   irid = mix(irid, 0.0, leg);
@@ -337,10 +405,11 @@ function sculptBody(cell: number) {
     // toes: three forward, one back
     for (const a of [-0.45, 0, 0.45]) S.add(chain([[s * 0.07, 0.022, 0.022], [s * 0.07 + Math.sin(a) * 0.07, 0.008, 0.022 + Math.cos(a) * 0.07]], [0.0085, 0.0055], 0.003), 0, 0.006);
     S.add(chain([[s * 0.07, 0.022, 0.02], [s * 0.07, 0.01, -0.02]], [0.0075, 0.005], 0.003), 0, 0.006);
-    // wings, drooping in display: folded coverts, primaries hanging toward the ground
+    // wings: folded coverts, and the chestnut primaries folded along the lower flank, tips back toward the rump
+    // (kept above the thighs, y > ~0.32: a primary hanging toward the ground read as a third leg)
     const wingC: V3 = [s * 0.112, 0.45, -0.04];
     S.add(xform(ellipsoid([0, 0, 0], [0.03, 0.095, 0.17]), new THREE.Matrix4().makeTranslation(...wingC).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, 0, s * -0.12)))), 0, 0.05);
-    S.add(chain([[s * 0.14, 0.38, -0.08], [s * 0.152, 0.29, -0.13], [s * 0.158, 0.2, -0.17]], [0.036, 0.026, 0.012], 0.01), 0, 0.02);
+    S.add(xform(ellipsoid([0, 0, 0], [0.02, 0.042, 0.15]), new THREE.Matrix4().makeTranslation(s * 0.118, 0.385, -0.13).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.12, s * 0.1, s * -0.08)))), 0, 0.03);
   }
   // a hint of plumage texture over everything
   S.noise((x, y, z) => 0.0012 * (vnoise3(x * 90, y * 90, z * 90) - 0.5), 0.0012);
@@ -409,6 +478,8 @@ export class Peacock {
   private defs: FeatherDef[] = [];
   private tu: { uT: { value: number }; uShiver: { value: number }; uIrid: { value: number } };
   private eyes: THREE.Mesh[] = [];
+  /** aB per feather; its w is the drape (see DRAPE) */
+  private drape: THREE.InstancedBufferAttribute;
   constructor(o: { env: THREE.Texture; crest?: boolean; quality?: 'hero' | 'cameo' }) {
     const env = o.env;
     this.group.add(this.bird);
@@ -459,7 +530,8 @@ export class Peacock {
       aB.set([0.04 + 0.03 * d.seed, d.fish, d.seed, 0], i * 4);
     });
     geo.setAttribute('aF', new THREE.InstancedBufferAttribute(aF, 4));
-    geo.setAttribute('aB', new THREE.InstancedBufferAttribute(aB, 4));
+    this.drape = new THREE.InstancedBufferAttribute(aB, 4);
+    geo.setAttribute('aB', this.drape);
     const tm = trainMaterial(env);
     this.tu = tm.u;
     this.train = new THREE.InstancedMesh(geo, tm.mat, n);
@@ -525,8 +597,10 @@ export class Peacock {
     this.defs.forEach((d, i) => {
       // per-row lag: the inner rows lead the lift, the outer rows lead the spread
       const lf = sm((lift - 0.04 * (6 - Math.min(6, d.row))) / (1 - 0.24));
+      const dr = 1 - sm(lf / DRAPE.release);
+      this.drape.setW(i, dr);
       const sp = sm((spread - 0.03 * Math.abs(d.phi)) / (1 - 0.05));
-      const phi = d.phi * (0.2 + 0.8 * sp);
+      const phi = d.phi * (0.2 + 0.8 * sp) * (1 - (1 - DRAPE.narrow) * dr);
       // in the fan plane (facing +z): pointing up at angle phi from vertical
       dir.set(Math.sin(phi), Math.cos(phi), 0);
       nrm.set(0, 0, 1);
@@ -550,6 +624,7 @@ export class Peacock {
       this.train.setMatrixAt(i, m);
     });
     this.train.instanceMatrix.needsUpdate = true;
+    this.drape.needsUpdate = true;
     // head turns (the neck's top is the pivot)
     const yaw = p.head?.yaw ?? 0;
     const pitch = p.head?.pitch ?? 0;

@@ -111,8 +111,12 @@ const PACKET_SCALE = 3.1;
 const CHILI_LAG = 0.12;
 const CHILI_SCALE = 1.7;
 const FLARE_UP = 0.18;
-/** shot F: the train starts rising this long after "Peacock" and the fan is full this long after "tail" */
-const FAN_START = 0.3;
+/**
+ * shot F: the train starts rising this long after "Peacock" and is up (fan = LIFT_FAN, the lift done) by the cut on
+ * "tail"; then it spreads, full this long after "tail". (The lift used to be squeezed into 0.25 s under heavy blur.)
+ */
+const FAN_START = 0.15;
+const LIFT_FAN = 0.6;
 const FAN_FULL = 0.22;
 /** the tiger's eyes open this long after "tiger"; the pounce starts this long before "turn" and lasts LEAP_DUR */
 const EYES_LAG = 0.0;
@@ -352,7 +356,10 @@ function poseTigerInsert(t: number, open: number) {
 }
 /** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
 function poseJungle(t: number, ft: number, shot: Shot) {
-  const fan = smooth(seg(t, T.peacock + FAN_START, T.tail + FAN_FULL));
+  const liftEnd = T.tail - CUT_LEAD;
+  // linear up to LIFT_FAN: the hero's own lift easing (a smoothstep over fan 0..0.6) is the only one, so the rise
+  // spreads over the side shot instead of bunching in its middle
+  const fan = LIFT_FAN * seg(t, T.peacock + FAN_START, liftEnd) + (1 - LIFT_FAN) * smooth(seg(t, liftEnd, T.tail + FAN_FULL));
   const leapT0 = T.turn - LEAP_LEAD;
   const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
   // the bird is gone once the tiger has passed in front of it
