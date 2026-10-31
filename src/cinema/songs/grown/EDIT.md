@@ -211,7 +211,7 @@ Lines take the look of the section that owns them, so a pickup pre-rolling under
 
 | section | how its `lyrics()` look is set |
 |---|---|
-| v1 | switches `LYRIC_LEAD` (0.4 s) before each new line |
+| v1 | switches `LYRIC_LEAD` (0.4 s) before each new line, but not before the line it replaces is sung out (`upEnd`, `zeroEnd`: the gaps after "Multiply 'em" and "Every negative" are shorter than the lead); 9:16 keeps "Every negative to zero" up with its neighbours (the read-along bounced top-bottom-top in one shot) |
 | chorus | one placement; `quiet` during BUILD/GREW, GROWN and the panel |
 | drop | `quiet` (the lockups and tiers spell the words) |
 | v2, pre2, bridge | per shot |

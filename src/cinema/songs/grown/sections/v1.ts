@@ -41,7 +41,9 @@ const SAMPLES_STACK = 20;
 /** S1-S2 (the field of cards, until "Fill"): the near cards are deep out of focus and showed as 5-6 stepped copies at 16
  * lens samples, so these shots get more (No. 03 polish) */
 const SAMPLES_FIELD = 40;
-/** the read-along switches placement this long before each new line's first word */
+/** the read-along switches placement this long before each new line's first word, but never before the line it
+ * replaces has been sung out (the new line arrives 0.4 s early; "Multiply 'em" and "Every negative" leave gaps
+ * shorter than that, and their sung last words jumped across the frame: mv-sweep-5) */
 const LYRIC_LEAD = 0.4;
 /** the S1 drift hands over to the S2 orbit over this lead before "turn" (+0.8 s after): fov and aperture ease across too */
 const S2_BLEND_LEAD = 0.1;
@@ -112,10 +114,12 @@ function words(ctx: SectionCtx) {
     add: w(4, 2, 20.32),
     em2: w(4, 3, 20.44),
     up: w(4, 4, 20.58),
+    upEnd: L[4]?.words[4]?.t1 ?? 20.72,
     every: w(5, 0, 21.04),
     neg: w(5, 1, 21.3),
     to: w(5, 2, 21.78),
     zero: w(5, 3, 21.92),
+    zeroEnd: L[5]?.words[3]?.t1 ?? 22.62,
     out: w(6, 0, 22.72),
     pops: w(6, 1, 22.88),
     guess: w(6, 3, 23.26),
@@ -584,10 +588,13 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const portrait = ctx.cin.portrait;
     const pulse = 0.7 * ctx.clock.audio.kickP(t, 0.2);
-    const arrive = (w: number) => w - LYRIC_LEAD;
+    // a new line's placement takes over as it arrives, or once the line before it is sung out if that's later
+    const arrive = (w: number, prevEnd = -Infinity) => Math.max(w - LYRIC_LEAD, prevEnd);
     if (t < arrive(Wt.fill)) return { place: portrait ? 0.8 : 0.875, theme: 'night', pulse, scale: 1.06 };
-    if (t < arrive(Wt.every)) return { place: 'high', theme: t < arrive(Wt.mult) ? 'night' : 'blue', pulse, scale: 1.06 };
-    if (t < arrive(Wt.out)) return { place: portrait ? 0.82 : 0.875, theme: 'blue', pulse, scale: 1.06 };
+    if (t < arrive(Wt.every, Wt.upEnd)) return { place: 'high', theme: t < arrive(Wt.mult) ? 'night' : 'blue', pulse, scale: 1.06 };
+    // (9:16: "Every negative to zero" stays up with the lines either side of it, over the dark above the panes; it
+    // dropped to the bottom for this one line and the read-along bounced top-bottom-top inside one shot)
+    if (t < arrive(Wt.out, Wt.zeroEnd)) return { place: portrait ? 'high' : 0.875, theme: 'blue', pulse, scale: 1.06 };
     const theme = t >= Wt.wrong ? 'red' : 'night';
     if (portrait) return { place: 0.19, theme, pulse, scale: 1.02 };
     return { place: 0.875, x: 0.35, theme, pulse, scale: 1.06, width: 0.56 };
