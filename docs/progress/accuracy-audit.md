@@ -21,8 +21,7 @@ changed here: an inaccurate lyric is listed under **Lyrics flagged**.
 ## RESUME HERE
 
 State (2026-10-31): all 19 songs' programme notes checked against the book, fixed in all three languages, committed
-and pushed (one commit per song), and The Argument too. Left to check, in this order: **What Now
-(src/site/copy/now.ts) is next**, then the homepage (src/site/copy/home.ts, src/site/home/programme.ts,
+and pushed (one commit per song), and The Argument and What Now too. Left to check: **the homepage is next** (src/site/copy/home.ts, src/site/home/programme.ts,
 the catalog's claim and logline lines in src/content/catalog.ts). Method and checks as above; log each file's
 findings under its own heading below, then commit and push. Not merged, nothing deployed.
 
@@ -365,3 +364,18 @@ statement; the doctor's report; the DNA printout; o1's 2024 test; ice cream and 
 horses, 100 watts and 0.2 percent; the boiling oceans and the authors' bet; @Truth_Terminal's $50,000; the power
 light and plants; the curses; the alchemists; the CERN-free race answer; the cures dream and walking slowly; the
 sources (each doubt's chapters match).
+
+### What Now (src/site/copy/now.ts)
+
+Checked: the dawn's deck, ask and not-asked lines, the five actions' lines (the note and the candidate question are
+the visitor's own words, read only for consistency), live well and the sunrise (22 fields).
+
+| where | before → after | book |
+|---|---|---|
+| march, never | "violence and damage don’t work" → "they don’t think violence or damage works" | Chapter 14, footnote ii: "We don't think they work"; unlawful behavior makes the coalition harder |
+
+Checked and kept: a quarter of it; the one ask (capabilities not escalated further, chips counted and watched as with
+nuclear treaties); AI tools not given up; officials who find it too strange to say (Chapter 14); primaries, money or
+vote; large and lawful marches, the open support that helps presidents and diplomats; marches that only happen at a
+critical mass; pollsters, friends and family; the one-issue coalition (Chapter 13); "the shadow of annihilation" and
+Lewis; the closing prayer and "Rise to the occasion, humanity, and win."
