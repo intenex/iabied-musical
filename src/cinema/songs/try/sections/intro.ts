@@ -5,7 +5,7 @@ import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
-import { FtPage, deskGrade, FT_CAM, HEADER, type Ink } from '../../../heroes/ft-page.ts';
+import { FtPage, deskGrade, FT_CAM, HEADER, PAPER_FROM_SIDE, type Ink } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { introTimes, v1Times, type IntroTimes } from './a-time.ts';
 import { region, apply, push, type View } from './a-cam.ts';
@@ -114,7 +114,7 @@ const section: CinemaSection = {
     const header = page.writeHeader(HEADER_T0, HEADER_T1, WRITE).filter((_, i) => (WRITE as readonly string[]).includes(FIELDS[i]));
     // the pen writes each value, then lies down (it is found lying on the page in S5)
     for (const ink of header) page.penFollow(ink, { lead: 0.12, tail: 0.1 });
-    page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t: T.four + SLIP_AFTER_FOUR, tape: 'none', curl: 0.03, drop: 0.25 });
+    page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t: T.four + SLIP_AFTER_FOUR, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE });
     page.penRest(11.6, -6.5, 2.3, -1e9, HEADER_T0 - 0.2);
     page.penRest(11.6, -6.5, 2.3, HEADER_T1 + 0.15);
     ctx.group.add(page.group);

@@ -5,7 +5,7 @@ import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { VOICES, SPACE } from '../look.ts';
 import { V1 } from '../copy.ts';
-import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
+import { FtPage, deskGrade, FT_CAM, warpZ, PAPER_FROM_SIDE, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { v1Times, introTimes, type V1Times } from './a-time.ts';
 import { region, apply, push, cuts, type View } from './a-cam.ts';
@@ -126,7 +126,7 @@ function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
 export function v1Page(page: FtPage, T: V1Times) {
   page.writeHeader(-20, -10);
   // ROW 1
-  page.paper(clippingDraw(V1.bridge), { ...CLIP, t: T.bridge + LAND, px: 90, stock: 'newsprint', tape: 'top', curl: 0.12 });
+  page.paper(clippingDraw(V1.bridge), { ...CLIP, t: T.bridge + LAND, px: 90, stock: 'newsprint', tape: 'top', curl: 0.12, from: PAPER_FROM_SIDE });
   const bridge = bridgeStrokes(REDRAW.w).map((s) => s.map(([x, y]) => [x + REDRAW.x, y + REDRAW.y] as [number, number]));
   page.ink(bridge, { t0: T.some - 0.05, t1: T.before + 0.25, weight: 0.045 });
   page.ink(V1.bridge.redraw, { x: REDRAW.label.x, y: REDRAW.label.y, size: REDRAW.label.size, align: 'center', t0: T.before + 0.1, t1: T.l1End + 0.15, color: 'red', weight: 0.055 });
