@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { CLIMB } from '../look.ts';
+import { CLIMB, NOBODY_ARRIVE } from '../look.ts';
 import { ease, dip, kickAt } from './cam.ts';
 import { hit, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { levelShot } from '../../../heroes/ld-night.ts';
@@ -234,7 +234,8 @@ const section: CinemaSection = {
     // never over a plate's numbers or the ring's lettering: low under the ladder's foot in the opening; high over the
     // dark rungs at the right in the trillion shot; high in the black sky at the left in the rung-7 hold; low-right
     // over the rungs in the price-list climb and the payoff; centred in the black
-    if (id === 'black') return { ...CLIMB, place: 'mid' };
+    // (until "Nobody knows…" arrives: it comes in where the payoff keeps it)
+    if (id === 'black' && !(T && t >= T.nobody2 - NOBODY_ARRIVE)) return { ...CLIMB, place: 'mid' };
     if (id === 'open') return { ...CLIMB, place: P ? 0.88 : 'low' };
     if (id === 'trillion') return P ? { ...CLIMB, place: 0.1 } : { ...CLIMB, place: 'low', x: 0.77, width: 0.38 };
     if (id === 'column') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.76, width: 0.4 };
@@ -242,7 +243,7 @@ const section: CinemaSection = {
     // goes high-right, over the tower, and stays there through "In the dark", the same shot: it slid to the middle
     // on "ends" while the line was still sung, mv-sweep-5)
     if (id === 'past' || id === 'dark') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'high', ...PAST_LYRIC_L };
-    if (id === 'payoff' || id === 'x5') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.66 };
+    if (id === 'payoff' || id === 'x5' || id === 'black') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.66 };
     return { ...CLIMB, place: 'high' };
   },
 };

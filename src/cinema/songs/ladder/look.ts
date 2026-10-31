@@ -20,6 +20,11 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * above the ladder or low over the wet roof, never over a rung plate's
  * numbers, a figure's bubble or an enamel plate's text.
  */
+/** a hook's black beat hands "Nobody knows which one's the top one" to the next shot's placement this long before
+ *  its first word: the kit draws a line 0.4 s early, so the line arrives where it is sung (it arrived centred in the
+ *  black and jumped on its first word as the shot cut, mv-sweep-5) */
+export const NOBODY_ARRIVE = 0.45;
+
 export const CLIMB: LyricLook = {
   voices: {
     spoken: { font: 'display', theme: 'enamel' },

@@ -134,7 +134,7 @@ Full API in the file header (stable; it only grows).
 - **A hit lands early or late:** the leads are in `b-hook.ts` (`TOP_LAG`, `TAG_LAG`, `DOLLAR_LAG`, `KEEP_LAG`) and each hook's `plan()` (which word strikes which PAYOUT). Words are found by text in `b-time.ts`, so a re-aligned take moves every hit.
 - **Change a plate's words or a payout:** `copy.ts` › SHARED (director) or `LADDER_COPY` (B); the plates are built at load (reload).
 - **Move a shot:** each shot is one `case` in `camera()` (ladder-local metres: x right, y up the ladder, z out of its face); the focus subject is `focusPoint()`. The camera rule (never look down) is enforced after.
-- **Lyrics placement:** each section's `lyrics()`; the line sits high in the black, mid in the blackout.
+- **Lyrics placement:** each section's `lyrics()`; the line sits high in the black, mid in the blackout. Each hook's "Nobody knows which one's the top one" arrives where the shot after the blackout keeps it (`NOBODY_ARRIVE` in look.ts, 0.45 s before "Nobody"): it used to arrive centred and jump on its first word as the shot cut (hooks 1-3, mv-sweep-5).
 - **QA:** `npx tsx render/qa-fit.ts --video ladder-3d --from 31.5 --to 56.6` and `--from 87.8 --to 112.9` (both aspects); `npx tsx render/qa-contact.ts --video ladder-3d --from 31.5 --to 44.7` and `--from 87.9 --to 100.8` (the climbs; hook 1 logs `hook1/climber`, hook 2 the hero tower's `hook2/climber`). Run them from a snapshot build (`--base`).
 - **Re-render:** `npx tsx render/frames.ts --video ladder-3d --at 33.8,45.3,53.0,55.9 --out /tmp/b` and again with `--w 1080 --h 1920`; hook 2: `--at 90.3,95.9,98.6,101.9,107.1,109.8,111.9`.
 
@@ -261,7 +261,7 @@ Files: `sections/hook3.ts`, `sections/outro.ts`, and E's helpers `sections/e-*.t
 | W8 black | → "Nobody" | Black on one frame. From 0.4 s after "(boom)" every `??` sputters red in the black (`keep: 'all'`). | `camera('black')` |
 | W9 payoff | → 178.27 | The lights come back on "Nobody" as neon does: the ring, then the plates rung by rung, the crew, the flags, each on its own stutter, the night in one smooth ramp (`World.update({ back })`, ld-ladder `BACK`); the whole ladder from the front-left, every PAYOUT readable to the dollar, every TOP RUNG? still `??`; 16:9 pans to the TOP RUNG? column (`PAYOFF_PAN`), 9:16 cuts to it on "which". | `camera('payoff')`, `PAYOFF_PAN`, `PAN_SHUTTER` |
 
-Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes high in the black, low-right over the rungs in W4–W6 and W9 (never over a plate's numbers), and centred in the black.
+Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes high in the black, low-right over the rungs in W4–W6 and W9 (never over a plate's numbers), and centred in the black until "Nobody knows…" arrives (`NOBODY_ARRIVE`: it comes in low-right, as W9 keeps it; in 16:9 it sits over the lowest `??` for those 0.45 s).
 
 ### Outro · 178.27–207.21 (`outro.ts`): the verdict, "Climb down.", the people
 | shot | frame time | what's on screen | constants |
