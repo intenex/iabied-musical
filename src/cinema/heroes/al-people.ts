@@ -254,7 +254,11 @@ export const ARM_DEFS: Record<ArmPose, PoseDef> = {
   hold: both({ w: [0.11, -0.04, 0.3], fing: [-0.35, 0.6, 0.5], palm: [-1, 0, 0], pole: [0.7, -0.6, -0.3], hand: 'pinch' }),
   flash: {
     L: { w: [0.1, -0.03, 0.29], fing: [-0.5, 0, 0.85], palm: [-0.2, -0.9, 0], pole: [0.7, -0.6, -0.3], hand: 'grip' },
-    R: { w: [-0.3, 0.56, 0.16], fing: [0.05, 1, 0.15], palm: [1, 0, 0], pole: [-0.9, -0.2, -0.3], hand: 'fist' },
+    // (mv7) held up like a torch: a thumbs-up fist (fingers forward, the palm toward the midline), so the flash pan's
+    // handle stands straight up through the fist and its trough sits over the thumb. r3 raised the fist fingers-up
+    // and the pan's handle ran down the forearm with the trough under the fist (upside down; the flash burst above
+    // an empty fist)
+    R: { w: [-0.29, 0.47, 0.2], fing: [0.12, 0.2, 1], palm: [1, 0, 0], pole: [-0.9, -0.2, -0.3], hand: 'fist' },
   },
   wash: both({ w: [0.1, -0.29, 0.36], fing: [0, -0.5, 1], palm: [0, -1, 0.1], pole: [0.6, -0.4, -0.6], hand: 'flat' }),
   stamp: { L: restL, R: { w: [-0.14, -0.12, 0.42], fing: [0, -1, 0.1], palm: [1, 0, 0], pole: [-0.7, -0.4, -0.5], hand: 'fist' } },

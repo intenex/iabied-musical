@@ -623,12 +623,19 @@ function megaphone(mode: Mode, env?: THREE.Texture) {
   g.add(mesh(new THREE.TubeGeometry(curve, 20, 0.0095, 10), W('wood', mode, env)));
   return g;
 }
+/** the photographer's flash lamp (right hand): a handle standing up through the fist along the hand's x (its thumb
+ *  end is local −x on the right hand) and the powder trough across its top, over the thumb (FLASH_PAN, hand units) */
+export const FLASH_PAN = { grip: [-0.004, -0.078, 0.03] as const, below: 0.05, above: 0.17, trough: [0.22, 0.05] as const };
 function flashPan(mode: Mode, env?: THREE.Texture) {
   const g = new THREE.Group();
   const met = W('metal', mode, env);
-  g.add(mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.16, 10), met, [0, 0.06, 0]));
-  g.add(mesh(new THREE.BoxGeometry(0.22, 0.014, 0.06), met, [0, 0.145, 0.0]));
-  g.add(mesh(new THREE.BoxGeometry(0.21, 0.01, 0.05), W('band', mode, env), [0, 0.153, 0.0]));
+  const F = FLASH_PAN;
+  const [gx, gy, gz] = F.grip;
+  const len = F.below + F.above;
+  g.add(mesh(new THREE.CylinderGeometry(0.009, 0.009, len, 10), met, [gx + (F.below - F.above) / 2, gy, gz], [0, 0, Math.PI / 2]));
+  // the trough: long across the body (hand z), shallow, its open side up (−x)
+  g.add(mesh(new THREE.BoxGeometry(0.014, F.trough[1], F.trough[0]), met, [gx - F.above - 0.007, gy, gz]));
+  g.add(mesh(new THREE.BoxGeometry(0.01, F.trough[1] - 0.01, F.trough[0] - 0.01), W('band', mode, env), [gx - F.above - 0.015, gy, gz]));
   return g;
 }
 function hanky(mode: Mode, env?: THREE.Texture) {

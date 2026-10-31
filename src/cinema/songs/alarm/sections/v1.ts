@@ -460,7 +460,8 @@ const section: CinemaSection = {
     smokes.forEach((sm, i) => {
       sm.group.visible = s === 'basin';
       if (!sm.group.visible) return;
-      const pan = lab.group.worldToLocal(photogs[i].anchor('handR').add(new THREE.Vector3(0, 0.08, 0)));
+      // the powder burns in the trough over the fist (al-people-parts FLASH_PAN.above over the grip)
+      const pan = lab.group.worldToLocal(photogs[i].anchor('handR').add(new THREE.Vector3(0, 0.2, 0)));
       sm.pose(t, T.press + i * 0.04, pan, pos, { rise: 0.7, spread: 0.3, life: 2.4, amt: 0.65, size: 0.16 });
     });
     let iris = null;
