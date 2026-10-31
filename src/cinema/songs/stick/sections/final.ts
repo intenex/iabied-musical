@@ -92,7 +92,7 @@ const BOARD_R = 1500;
 /** the checker: the Maya-blue wash on alternate squares (0..1; final-board.ts BOARD_INK has the look) */
 const BOARD_DARK = 0.62;
 /** the moon lifts a little as we rise, so the dark sand and the paper sea still read under the board */
-const BOARD_MOON = 3.0;
+const BOARD_MOON = 5.5;
 /** …and a cool light from overhead fills the paper sand and sea seen from above (intensity) */
 const SKY_FILL = 1.6;
 /** the board's ink strength (0..1): painted rulings, wash and day counts that multiply the lit paper (sweep 7: it was
