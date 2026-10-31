@@ -15,13 +15,16 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 - `mv7-probe` builds `tools/mvqa/collide.mts`, an interpenetration probe, on `mv7-base`, then writes per-film candidate lists to `docs/progress/mv/sweep7/collide/NN.md`.
 - Scouts `mv7-scout-a` (01-03, 05) and `mv7-scout-b` (06-09) write `docs/progress/mv/sweep7/scout-{a,b}.md`; wave 2 fixes those films.
 - Records: `docs/progress/mv/sweep7/NN.md` on each branch (RESUME HERE first). Nothing goes to main while queue5 runs.
-- **When the builders finish:** merge the `mv7-NN` branches into main (after queue5 and queue6 say "done"), release the changed films with releasesome.sh, re-cut their clean cuts and looks (copy out/queue/queue6.sh), then rebuild the trailer if No. 04's globe or another trailer shot changed (tools/trailer, `e-escape`).
+- **When the builders finish:** queue7 (below) merges the `mv7-NN` branches into main and releases their films; then rebuild the trailer.
 
-**queue6** (`out/queue/queue6.sh`, log `out/queue/queue6.log`, started 23:13 JST) waits for queue5's "done", then:
-- merges mv7-base at eb7b853d (mv-sweep-6) into main;
-- releases Nos. 10 and 12, then re-exports their looks, re-cuts their clean cuts, deploys iabied-clean, commits CLEAN_LIVE and deploys the site.
+**Window 2 (from 19:00 UTC, 2026-10-31):** 12 builders on 01, 04, 05, 06, 07, 08, 09, 12, 13, 15, 18, 19 (ports 5320+NN; worktrees `out/wt-mv7-NN`; 06-09 are new branches). Waiting for a slot: 10, 11, 14, 16, 17, 02, 03. The director's log with every branch head and open item: `docs/progress/mv/sweep7/README.md` on `mv7-base`. Probe tables: `docs/progress/mv/sweep7/collide/NN.md` (the all-films run is still going for 11-14 and 16-19 in out/wt-mv7-probe2 on :5312, results in `out/wt-mv7-probe2/out/collide/`; 05 crashed and 09 timed out, so their builders probe per section).
 
-It ends "done" or "STOP <why>"; rerun it to resume. This replaces item 3's "quickest is a copy of queue5" below.
+**queue7 replaces queue6** (stopped 19:45 UTC before it did anything; its log ends "STOP superseded"). `out/queue/queue7.sh` (log `out/queue/queue7.log`, running) waits for queue5's "done" AND for the director's go:
+- `out/queue/queue7-pins.txt`: `<name> <sha>` per line, `mv7-base` first, then each `mv7-NN` at a verified head;
+- `out/queue/queue7-go`: the film numbers to release (10 and 12 always: mv-sweep-6 is in mv7-base).
+- Then: merges them into main from out/wt-merge7 (a docs/progress conflict keeps both sides; any other conflict skips that branch and drops its film), tsc, push; releases the films with releasesome.sh; their looks; their clean cuts; deploys; CLEAN_LIVE; site.
+- It holds provisional pins now (mv7-base 4293e0bc, films "10 12": exactly queue6's job). The director overwrites both files with the window-2 branch heads before queue5 ends (~03:00 UTC). If this session died first, a new one should do that, after checking each branch's `git diff --stat origin/mv7-base...origin/mv7-NN` touches only its own film's paths.
+- After it: rebuild the trailer (r8) where a film shot changed (No. 04's `e-escape` from 58.0 ends on the new globe; delete those films' stale plates in out/trailer/plates first), per out/trailer/build7.sh.
 
 ## Earlier RESUME HERE (2026-10-31 22:20 JST; still accurate for queue5 and the branches)
 
