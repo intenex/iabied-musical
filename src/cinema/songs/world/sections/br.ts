@@ -264,6 +264,7 @@ function poseA(ctx: SectionCtx, t: number) {
     fast: minJerk(seg(t, T.faster - 0.1, T.faster + 0.5)),
     machines: 3 + 13 * seg(t, T.heat1, T.l1End),
     between: minJerk(seg(t, T.hotter - 0.25, T.hotter + 0.45)),
+    since: t - T.start,
   });
   const p = diagram.cam(cin.portrait, A_PUSH * minJerk(seg(t, T.start, T.so)));
   shoot(cin, p);
