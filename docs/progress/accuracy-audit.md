@@ -201,3 +201,19 @@ diamond-strength machines the size of cells copying once an hour from carbon, hy
 cells what airplanes are to birds"; doubling every hour or, conservatively, every day (thirty doublings, a billion:
 our arithmetic); heat, not fuel, the limit; the wall of galaxies, the negotiated peace, the chapter's last line; the
 Coda (a decade left for all we know; only the ending a prediction, if the story is allowed to begin).
+
+### No. 13 First Try (Chapter 10, its footnotes and endnotes)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields). One footnote (2026) is after the book.
+
+| where | before → after | book |
+|---|---|---|
+| footnote "One in eighteen billion billion" | "The odds that a random 280-letter name is exactly the one that hands over control" → "The odds that those 8 letters, typed at random, are exactly the address that hands over control" | Chapter 10, computer security: the one-in-18-billion-billion is the exact wrong input address (the 8 overwriting letters; 2^64) |
+| footnote "a login screen like that" | "gets in the way of something it’s trying to do" → "tends to get in the way" | Chapter 10, the lesson for AI: such constraints "will tend to get in the way" of one objective or another |
+
+Checked and kept: before and after; the lesson books of science, judged in advance; Mars Observer ($813 million,
+1992, the valve and the relight), Climate Orbiter ($327 million, pound-seconds and newton-seconds; the factor of
+about 4.5 is our arithmetic), Polar Lander, Viking 1 (battery software overwrote the antenna pointing; six years on
+Mars is an outside fact, correct); crafted, not grown; 280 letters, 256, 24 spilling, 8 on the return address;
+alchemists of 1100, a reactor in deep space, the first try; the capitals and "It isn't close"; the open (probes and
+reactors can succeed; nobody knows where the gap lies or the margin).

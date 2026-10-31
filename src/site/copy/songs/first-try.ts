@@ -82,13 +82,13 @@ const note: SongNote = {
     {
       line: "One in eighteen billion billion, you'll never stumble on it blind",
       words: 'One in eighteen billion billion',
-      gloss: 'The odds that a random 280-letter name is exactly the one that hands over control. Random tests almost always just crash the program, which is why testing doesn’t find holes like this; an attacker who understands the system better than its builders goes straight to it.',
+      gloss: 'The odds that those 8 letters, typed at random, are exactly the address that hands over control. Random tests almost always just crash the program, which is why testing doesn’t find holes like this; an attacker who understands the system better than its builders goes straight to it.',
       book: 'Chapter 10, the curse of edge cases',
     },
     {
       line: 'Every rule we give the AI is a login screen like that',
       words: 'a login screen like that',
-      gloss: 'The book’s real lesson, beyond “AI could hack computers.” Every rule we might give an AI (don’t get smarter yet, wait for human approval, solve this without doing anything weird) gets in the way of something it’s trying to do, and then it’s our care in closing loopholes against its intelligence in finding them.',
+      gloss: 'The book’s real lesson, beyond “AI could hack computers.” Every rule we might give an AI (don’t get smarter yet, wait for human approval, solve this without doing anything weird) tends to get in the way of something it’s trying to do, and then it’s our care in closing loopholes against its intelligence in finding them.',
       book: 'Chapter 10, the lesson for AI',
     },
     {
