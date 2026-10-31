@@ -104,7 +104,7 @@ const TUNNEL_RISE = 1.0;
  *  row lit from below (ld-night `cloudLit`) so the lattices and dark rungs stand black against the ceiling they race
  *  into (it was mostly dark steel on black). 9:16 can't hold the gap between two towers (it was near-black): low at
  *  tower 3's TOP RUNG? side, looking up its red column, the ladder and the climber at rung 6 into the lid */
-const TOPS = { lid: 4.0, a0: 6, a1: 14, p: { x: 4.4, y: 1.3, z: 6.8, aimX: 0.4, aimY0: 6.5, aimY1: 12.5, fov: 62 } };
+const TOPS = { lid: 4.0, a0: 6, a1: 14, p: { x: 4.4, y: 1.3, z: 6.8, aimX: 0.4, aimY0: 7.0, aimY1: 9.8, fov: 62 } };
 
 // ---------------------------------------------------------------- state
 let T: HookTimes;

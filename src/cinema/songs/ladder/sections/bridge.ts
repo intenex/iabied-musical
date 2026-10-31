@@ -74,13 +74,15 @@ const TERRACE = [
   { x0: 36, x1: 61, floorH: 3.4, bay: 2.9 },
 ];
 /** the slide's camera (sweep 7: it looked down from over the set roof's edge, the towers small at the top of the frame
- *  and the street black below): low over the street, a little above the lab's roof, looking up at the towers as they
- *  slide together along the terrace, their foot signs above the read-along; one slow push of `push` m; the cloud lid
- *  over them lit (`lid`, ld-night `cloudLit`). `l` 16:9, `p` 9:16 (world) */
+ *  and the street black below): low over the street from the left, a little above the lab's roof, ~30° along the
+ *  terrace: the towers recede to the right and slide in across the frame, their foot signs above the read-along, the
+ *  cloud lid over them lit (`lid`, ld-night `cloudLit`); one slow push of `push` m along the aim. The angle is what
+ *  makes "lab" a cut to the frontal land shot (from the front it was the land shot's own frame: a 115 px jump, not a
+ *  cut). `l` 16:9, `p` 9:16 (world) */
 const SLIDE_CAM = {
-  l: { pos: [0, 4.4, -18.5], tg: [0, 8.6, -40], fov: 50 },
-  p: { pos: [0, 4.6, -17.5], tg: [0, 9.5, -40], fov: 66 },
-  push: 1.6,
+  l: { pos: [-14, 4.2, -19], tg: [-2, 8.8, -40], fov: 50 },
+  p: { pos: [-10, 4.4, -18], tg: [2, 9.6, -40], fov: 66 },
+  push: 1.4,
   lid: 3.0,
 };
 /** the flash as they fuse (grade.flash) and its decay (s) */
@@ -415,8 +417,9 @@ const section: CinemaSection = {
         // a crane over the set roof, level with the towers' lit rungs, pushing in as they slide together
         const e = ease(t, T.bridgeOn - 0.2, T.lab + 0.2);
         const C = portrait ? SLIDE_CAM.p : SLIDE_CAM.l;
-        pos = V(C.pos[0], C.pos[1], C.pos[2] - SLIDE_CAM.push * e);
         tg = V(C.tg[0], C.tg[1], C.tg[2]);
+        pos = V(C.pos[0], C.pos[1], C.pos[2]);
+        pos.addScaledVector(tg.clone().sub(pos).setY(0).normalize(), SLIDE_CAM.push * e);
         fov = C.fov;
         ap = 0.03;
         cloudLocal = CLOUD.merge;
