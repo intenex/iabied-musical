@@ -35,9 +35,15 @@ export const STAGE = {
   dial: { x: 0, y: 12.0, scale: 0.74 },
   /** the banner over the dial: THE KEYNOTE (fold-local centre height, width) */
   banner: { y: 16.55, w: 9.0, h: 1.25 },
-  /** the slips' pins on the backdrop (fold-local, from the hinge up), in the order they're sung */
+  /** the slips' pins on the backdrop (fold-local, from the hinge up), in the order they're sung; each slip's size and
+   *  lines of type */
   slips: [[-7.25, 14.9], [7.25, 14.9], [-7.25, 11.4], [7.25, 11.4]] as C2[],
-  slip: { w: 5.6, h: 1.95 },
+  slip: { w: 5.6, h: 1.95, lines: 2 },
+  /** 9:16: the keynote's frame holds about 15.5 cm of the backdrop across, so the slips are narrower and taller (three
+   *  lines) and pinned between the dial's board (r 4.35) and the frame's edges, two each side, whole in the tall frame
+   *  (on 16:9's corner pins it cut them: "WILL / T OBEY", ~141; sweep 2026-10-31) */
+  slipsP: [[-5.8, 15.35], [5.8, 15.35], [-5.8, 11.55], [5.8, 11.55]] as C2[],
+  slipP: { w: 3.0, h: 2.55, lines: 3 },
   /** the proscenium's two side wings (in front: columns and drawn-back curtains; no lintel, so the dial shows) */
   prosc: { y: -6.6, w: 21.6, h: 13.0, openW: 15.6, openH: 13.0 },
   /** the audience strip nearest the lens */
@@ -142,6 +148,10 @@ function printFloor(page: GdPage) {
 }
 
 // ---------------------------------------------------------------- the backdrop (a standing fold)
+/** the slips' pins and size for the aspect being built (buildStage: 16:9 STAGE.slips/slip, 9:16 slipsP/slipP) */
+let slipPins: C2[] = STAGE.slips;
+let slipSize: { w: number; h: number; lines: number } = STAGE.slip;
+
 function backdropDraw(c: CanvasRenderingContext2D, S: Scale) {
   const { w, h } = STAGE.backdrop;
   const top = h / 2, bot = -h / 2;
@@ -207,7 +217,7 @@ function backdropDraw(c: CanvasRenderingContext2D, S: Scale) {
   G.outline(c, S, board, 0.08);
   G.outline(c, S, G.ellipsePts(D.x, D.y - h / 2, r + 0.25, r + 0.25, 72), 0.03);
   // the slips' pins: brass heads printed? (no: real pins, see below); small spared roundels where they hang
-  for (const [x, y] of STAGE.slips) {
+  for (const [x, y] of slipPins) {
     const p = G.ellipsePts(x, y - h / 2 + 0.05, 0.28, 0.28, 16);
     c.save();
     c.globalCompositeOperation = 'source-over';
@@ -411,19 +421,24 @@ function audienceDraw(c: CanvasRenderingContext2D, S: Scale, cut = false) {
 }
 
 // ---------------------------------------------------------------- the slogans' slips
+/** a banderole: its ends notched (the notch's depth: 16:9's 2-line slip, 0.42 of the height × 0.7; never deeper than
+ *  0.82 × 0.7, so a tall 9:16 slip keeps its width for the type) */
+const slipNotch = (h: number) => Math.min(h * 0.42, 0.82) * 0.7;
 function slipShape(w: number, h: number): C2[] {
-  const t = h * 0.42;
-  return [[-w / 2, h / 2], [w / 2, h / 2], [w / 2 - t * 0.7, 0], [w / 2, -h / 2], [-w / 2, -h / 2], [-w / 2 + t * 0.7, 0]];
+  const n = slipNotch(h);
+  return [[-w / 2, h / 2], [w / 2, h / 2], [w / 2 - n, 0], [w / 2, -h / 2], [-w / 2, -h / 2], [-w / 2 + n, 0]];
 }
-function slipDraw(text: string, k: number) {
-  const { w, h } = STAGE.slip;
+function slipDraw(text: string, k: number, SL: { w: number; h: number; lines: number }) {
+  const { w, h } = SL;
+  // the type clear of the notches (16:9: 0.75 cm each side)
+  const side = slipNotch(h) + 0.18;
   return (c: CanvasRenderingContext2D, S: Scale) => {
     const sh = slipShape(w, h);
     G.outline(c, S, sh, 0.05);
     G.outline(c, S, sh.map(([x, y]) => [x * 0.94, y * 0.82] as C2), 0.015);
     // a pin hole at the top centre
     G.outline(c, S, G.ellipsePts(0, h / 2 - 0.22, 0.07, 0.07, 10), 0.02);
-    G.setType(c, S, text, { x: -w / 2 + 0.75, y: h / 2 - 0.35, w: w - 1.5, h: h - 0.6 }, { caps: true, size: 0.4, weight: 680, lines: 2, lineHeight: 1.12, tracking: 0.06, id: `gold/alch/slip-${k}` });
+    G.setType(c, S, text, { x: -w / 2 + side, y: h / 2 - 0.35, w: w - 2 * side, h: h - 0.6 }, { caps: true, size: 0.4, weight: 680, lines: SL.lines, lineHeight: 1.12, tracking: 0.06, id: `gold/alch/slip-${k}` });
   };
 }
 
@@ -623,6 +638,8 @@ function armArt(c: CanvasRenderingContext2D, S: Scale, cut: boolean) {
 
 // ---------------------------------------------------------------- build
 export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Promise<Stage> {
+  slipPins = book.cin.portrait ? STAGE.slipsP : STAGE.slips;
+  slipSize = book.cin.portrait ? STAGE.slipP : STAGE.slip;
   printFloor(right);
   drawEmblem(left);
   // the movable arm on the emblem: pinned at the big automaton's shoulder
@@ -731,12 +748,12 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     return f;
   });
 
-  // the four slips: printed, azurite-washed paper banderoles hanging on brass pins
-  const SL = STAGE.slip;
+  // the four slips: printed, azurite-washed paper banderoles hanging on brass pins (9:16 its own pins and size)
+  const SL = slipSize;
   const slips = D_ALCH.stage.slips.map((text, k) => {
     const pc = book.piece(SL.w, SL.h, {
       px: 120,
-      draw: slipDraw(text, k),
+      draw: slipDraw(text, k, SL),
       paint: (c, S) => G.washPath(c, S, slipShape(SL.w, SL.h), GD.azurite, { alpha: 0.57, stray: 0.08, seed: 80 + k }),
       cut: (c, S) => c.fill(G.pathCm(S, slipShape(SL.w, SL.h))),
       seed: k,
@@ -760,7 +777,7 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     };
     const a = mk();
     const pinned = new THREE.Group();
-    pinned.position.set(STAGE.slips[k][0], STAGE.slips[k][1], 0.05);
+    pinned.position.set(slipPins[k][0], slipPins[k][1], 0.05);
     pinned.add(a.g);
     const brass = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 8), new THREE.MeshStandardMaterial({ color: 0xc09a40, roughness: 0.3, metalness: 0.9 }));
     brass.position.z = 0.08;
