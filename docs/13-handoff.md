@@ -34,7 +34,7 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 
 **Branches being worked, in merge order.** All three merge cleanly with main today (dry runs at 22:15 JST). **Don't merge a branch that changes films (mv-sweep-6, anim-r2) into main until queue5.log says "done":** the site deploys from main, so a film change merged mid-queue would go out with the wrong clean cuts. accuracy-audit changes copy only and is safe to merge at any time. An agent's work exists only as its pushed commits: if its session is gone, read its record, check `git log origin/<branch>`, then finish or merge what's there. (mv-sweep-3, -4 and -5 are merged and releasing.)
 3. **mv-sweep-6** (`out/wt-mv-sweep-6`, from mv-sweep-4 6416d7a5) touches Nos. 10 and 12 only: No. 12's algae flagella cut by the 16:9 top, and No. 10's printer seen from above in 9:16 and its banner close (#33). Its record is the sweep note's sixth-pass section. Merge it after queue5's "done". Then run its own small release of 10 and 12, and their clean cuts (How to continue, steps 2-4), and re-export their lyric looks if it moved a read-along line.
-4. **accuracy-audit** (`out/wt-accuracy`, from main 586b6482) checks the site's English copy against the book and changes the Japanese and Chinese lines to match. Its record is `docs/progress/accuracy-audit.md`. It's text only, so it can merge at any time, even while queue5 runs: merge it (tsc and `npx tsx tools/i18n/notes-check.ts` pass), then deploy the site, with no render. Any lyric it finds inaccurate is listed there, not changed.
+4. **accuracy-audit: MERGED** (2026-10-31 ~22:45 JST, branch head d8d7a85f). About 517 claims were checked against the book and 49 fixed, in English, Japanese and Chinese, across the song notes, The Argument, What Now and the homepage. The record is `docs/progress/accuracy-audit.md`. No separate deploy: queue5's site deploys ship it (the release's own at its end, then queue5's last). The 2026 "after the book" footnotes in 04, 05, 13, 16 and 19 weren't checked against a source.
 5. **anim-r2** (head 1df43b80, from main 586b6482; its builder finished at 22:35 JST and removed its worktrees) is round 2 of June and Felix's animation, five fixes, each behind a switch (all off = main, checked frame for frame):
    - `fvhiss`: Felix's "Fine." holds the F bite until the vowel;
    - `hiatus`: "liar", "nuclear" and "idiot" get both syllables;
@@ -54,6 +54,7 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 - a real-iPhone check of the Show's auto-advance;
 - Vercel serving about 1 Mbps to this Mac (check from another network);
 - mainland China access (Google Fonts, and probably the hosts, are blocked);
+- the lyrics the accuracy audit found stronger than the book (a change means a new take; details in docs/progress/accuracy-audit.md): No. 09's "the experts swore ... Never!" on protein folding (the book: no consensus, and the usual objection was "slow"), plus minor ones in 15, 10 and 02;
 - the final 4K pass.
 
 ## How to continue
