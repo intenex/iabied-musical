@@ -217,3 +217,20 @@ about 4.5 is our arithmetic), Polar Lander, Viking 1 (battery software overwrote
 Mars is an outside fact, correct); crafted, not grown; 280 letters, 256, 24 spilling, 8 on the return address;
 alchemists of 1100, a reactor in deep space, the first try; the capitals and "It isn't close"; the open (probes and
 reactors can succeed; nobody knows where the gap lies or the margin).
+
+### No. 14 Prompt Critical (Chapter 10, its footnotes and endnotes; Chapter 12)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "a tip on the end that speeds it up" | "and nobody realized it mattered" → "and it wasn’t obvious that this would matter" | Chapter 10, the curse of complications: it "was not immediately obvious to the Soviets" that the shorter graphite would matter |
+
+Checked and kept: 26 April 1986, 31 dead in the immediate aftermath (237 hospitalized), mostly firefighters and crew;
+the leaders', engineers' and crew's incentives; 0.65 percent delayed neutrons, doubling in minutes rather than
+milliseconds; 100.06 percent at Chicago Pile-1 and the 100.65 percent prompt-critical line (the book's apology to the
+physicists, endnote 6); Fermi's calculation and the imagined Chicago exclusion zone; water as a brake with graphite;
+eight rods left against a margin of fifteen (endnote 10), the test aborted three times, fired for skipping one;
+eighteen seconds for the rods; a reactor that can't redesign itself or lull its crew; the apes and the office
+workers; shut it down the moment it acts strange; the teakettle and the denial (Chapter 12); the open (supporters of
+nuclear power, footnote i). Outside facts (delayed neutrons seconds late; 1942) are correct.
