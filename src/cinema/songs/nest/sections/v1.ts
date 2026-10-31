@@ -92,8 +92,12 @@ const C_NESTS: { n: number; at: THREE.Vector3 }[] = [
   { n: 7, at: new THREE.Vector3(-0.46, 0.06, -1.76) },
   { n: 11, at: new THREE.Vector3(-0.94, 0.15, -2.1) },
 ];
-/** C: each nest tips toward the camera (radians); lights this long after its word (0 = on the onset) */
-const C_TIP = 0.55;
+/** C: each nest tips toward the camera (0..1 of the way from upright; 0.55 showed them as face-on discs: 0.38 keeps
+ *  the woven rim's depth in profile); lights this long after its word (0 = on the onset) */
+const C_TIP = 0.38;
+/** C: the nests' size (× builder A's default): at 1 neighbours' rims touched or overlapped in frame along the arc
+ *  (44.9-47.1); smaller, the sky shows between them (the camera path is unchanged) */
+const C_NEST_SCALE = 0.84;
 const LIGHT_LAG = 0.0;
 /** C: how bright a lit nest glows (builder A's nest glow is tuned for the hill at a distance) */
 const C_GLOW = 0.9;
@@ -433,6 +437,7 @@ const section: CinemaSection = {
       W.nests.forEach((n, i) => {
         const g = smooth(seg(t, nt[i] + LIGHT_LAG - 0.04, nt[i] + LIGHT_LAG + 0.2));
         n.group.position.copy(C_NESTS[i].at).add(V3(0, 0.006 * Math.sin(t * 0.9 + i), 0));
+        n.group.scale.setScalar(C_NEST_SCALE);
         // tip the bowl toward the camera (which sits at C_CAM_OFF from whichever nest it's on)
         const toCam = (cin.portrait ? C_CAM_OFF.p : C_CAM_OFF.l).clone().normalize();
         const up = V3(0, 1, 0).lerp(toCam, C_TIP).normalize();
