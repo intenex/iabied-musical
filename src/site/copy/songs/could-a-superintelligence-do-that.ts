@@ -63,7 +63,7 @@ const note: SongNote = {
     {
       line: '"Predict the shape a protein folds? Never!',
       words: 'the shape a protein folds',
-      gloss: 'Proteins, the working parts of every living cell, are long chains that fold into precise shapes, and the shape decides what they do. In 2006 one of the book’s authors wrote that a superintelligence could learn to predict those folds; in 2008 many critics called that fantasy, saying it might need quantum computers or a thousand years of experiments.',
+      gloss: 'Proteins, the working parts of every living cell, are long chains that fold into precise shapes, and the shape decides what they do. In 2006 one of the book’s authors wrote that a superintelligence could learn to predict those folds; in 2008 critics called that fantasy, saying it might need quantum computers or a thousand years of experiments.',
       book: 'Chapter 6, the protein-folding prediction',
     },
     {

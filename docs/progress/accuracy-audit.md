@@ -137,3 +137,20 @@ Checked and kept: the skeptic's "spell out all the details" (the book gives the 
 @Truth_Terminal ($50,000 in Bitcoin, about $51 million on paper, 250,000 followers, some doing its bidding for the
 laughs); physics, biology, the brain; reasoning illusions, "maybe, maybe not"; the guns in the big boat. Outside
 facts (1519 on the Gulf coast; the allies and smallpox) are correct.
+
+### No. 09 Could a Superintelligence Do That? (Chapter 6, its footnotes and endnotes)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "the shape a protein folds" | "in 2008 many critics called that fantasy" → "in 2008 critics called that fantasy" | Chapter 6, the protein-folding prediction: "people responded" that it was fantasy; there was no consensus, and the most common response was that it would take a long, incremental process |
+
+Checked and kept: the power-light key (2023; a phone on a USB hub with a speaker's light; about an hour of signing,
+footnote i and endnote 6); memory chips as a radio (2015, endnote 7; drives spun for noise, microphones run in
+reverse); grass and algae (a few microns, some species in hours, ribosomes); the skeptic's ten meters and a week
+(the song's "years" is flagged in the note itself); trees half water, the rest mostly carbon from the air; AlphaFold
+(2018-2022 as the book dates it; a share of the 2024 chemistry prize; almost all folds, not hand-picked ones);
+nature as a lower bound, physics the only ceiling; the open (the later steps still debated, not a hard call).
+"Mr. Soberskeptic, wrong every time" describes the song, where he also misses question two (in the book he gets that
+one right).
