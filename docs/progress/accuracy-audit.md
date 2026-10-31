@@ -51,3 +51,16 @@ subway film slowed about fifty times, an AI's view two hundred times slower stil
 twenty years to raise a human; the 2021 hands; the forecasts (Chapter 12: hundreds of years in 2015, probably a few
 decades in 2020, at least five to ten years by the skeptics in 2025); smallpox declared eradicated in 1980 (outside
 fact, correct).
+
+### No. 03 Grown, Not Crafted (Chapter 2, its footnotes and endnotes)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "on the period" | "found it sums up a sentence in its “thoughts” about the final full stop" → "found that its “thoughts” on the final full stop probably do much of the work of summing up the sentence" | Chapter 2, alien insides: at least in GPT-2 Small, the thoughts on a period "probably do a lot of the work" of summarizing |
+| the same footnote, Japanese and Chinese | fcda731a's English parenthetical (eased somewhat, partly because the makers add an end-of-input marker) had not reached the translations: Japanese said only that it has weakened; both now say "somewhat" and give the reason | Chapter 2, footnote iii |
+
+Checked and kept: a few trillion parameters (early 2025); 15 14 3; b at 65%, m at 1%; trillions of words, a few
+months, a few hundred million dollars; three billion letters, a hundred years of reading; Sydney, February 2023
+(endnote 2), quoted shortened; "need not make it friendly" (the actor); the open's two concessions.
