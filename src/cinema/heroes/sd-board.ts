@@ -5,6 +5,7 @@ import { hash, seg, smooth, clamp01 } from '../kit/anim.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { SD } from '../songs/shut/palette.ts';
 import { boardFrame } from './sd-stadium.ts';
+import { SDL_U, PYLON_COUNT, EXTRA } from './sd-stadium-light.ts';
 
 /**
  * THE SCOREBOARD (No. 18 "Shut It Down"; builder C owns it; A, B, D and E use it).
@@ -496,6 +497,57 @@ export const splitWords = (text: string) =>
 const forcedLines = (text: string) => text.split('\n').map((l) => splitWords(l)).filter((l) => l.length);
 const DOT = '·';
 
+/**
+ * THE BOARD'S LIGHT (sweep 7: the face read flat, evenly green, like an illustration: A's pylons lit it from across
+ * the bowl with no falloff and the four gooseneck lamps barely reached it). Now the far floods only wash the board
+ * (`fill`, a share of their light on everything else) and the work lamps over the top edge throw real pools down
+ * the face: warm and bright under each lamp at the top, falling off toward the caption row, which the floods' wash
+ * keeps legible.
+ */
+export const BOARD_LIGHT = {
+  /** the floodlight pylons' light on the board's steel, boards and plates (× what it is on everything else) */
+  fill: 0.55,
+  /** the gooseneck work lamps: candela at full, their cone (rad) and its soft edge, and the height on the face (m)
+   *  each lamp aims at, straight down under it */
+  lampPower: 260,
+  /** the lamps' candela with the floods off (the quarter's dark, the outro's full time): there they are the board's
+   *  only light, and the pools that read against the floods' wash would burn the top row out; the lamps follow
+   *  the pylons' level between the two (read from A's shared light in the shader, so it's the frame's own) */
+  darkPower: 40,
+  lampAngle: 0.72,
+  lampPenumbra: 0.55,
+  aimY: 8.5,
+};
+const BOARD_FILL_U = { value: BOARD_LIGHT.fill };
+const BOARD_DARK_U = { value: BOARD_LIGHT.darkPower / BOARD_LIGHT.lampPower };
+/** the four pylons' summed light (r + g + b of SDL_U.sdlC) with every bank on */
+const PYLONS_FULL = 26;
+/** a board material lit like the board: the pylons' light (three.js SpotLights without decay: A's) scaled by `fill` */
+function boardLit<T extends THREE.MeshStandardMaterial>(m: T): T {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uBoardFill = BOARD_FILL_U;
+    sh.uniforms.uLampDark = BOARD_DARK_U;
+    sh.uniforms.sdlC = SDL_U.sdlC;
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uBoardFill, uLampDark; uniform vec3 sdlC[${PYLON_COUNT + EXTRA}];
+        float boardFloods(){ vec3 a = vec3(0.0); for (int i = 0; i < ${PYLON_COUNT}; i++) a += sdlC[i]; return clamp((a.x + a.y + a.z) / ${PYLONS_FULL.toFixed(1)}, 0.0, 1.0); }`,
+      )
+      .replace(
+        '#include <lights_fragment_begin>',
+        'float bFl = boardFloods();\n' +
+          THREE.ShaderChunk.lights_fragment_begin.replace(
+            'getSpotLightInfo( spotLight, geometryPosition, directLight );',
+            'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tdirectLight.color *= spotLight.decay < 0.5 ? uBoardFill : mix( uLampDark, 1.0, bFl );',
+          ),
+      );
+  };
+  m.customProgramCacheKey = () => 'sd-board-lit';
+  return m;
+}
+
 /** the boards' paint under A's floods: SD.plate dulled by weather and grime (white paint ≈ 0.7 albedo, so a white
  *  board under the floods and the work lamps stays below clipping and its black letters keep their bite) */
 const BOARD_WHITE = '#DAD5C8';
@@ -680,12 +732,14 @@ function rowArt(slotId: SlotId, text: string, ink: Ink, tone: Tone, maxLines: nu
       x += w + gapX;
     });
   });
-  const material = new THREE.MeshStandardMaterial({
-    map: tex(col),
-    roughnessMap: tex(dat, false),
-    roughness: 1,
-    metalness: 0,
-  });
+  const material = boardLit(
+    new THREE.MeshStandardMaterial({
+      map: tex(col),
+      roughnessMap: tex(dat, false),
+      roughness: 1,
+      metalness: 0,
+    }),
+  );
   const width = boards.length ? Math.max(...boards.map((b) => b.x + b.w / 2)) - Math.min(...boards.map((b) => b.x - b.w / 2)) : 0;
   const art = { boards, material, width };
   rowCache.set(key, art);
@@ -739,7 +793,7 @@ function plateMaterial(text: string, ink: Ink, idBase: string, slotId: SlotId) {
   d.fillStyle = 'rgb(150,170,0)';
   drawFitted(d, r);
   paintBoardWear(c, d, 0, 0, CW, CH, R);
-  const m = new THREE.MeshStandardMaterial({ map: tex(col), roughnessMap: tex(dat, false), roughness: 1, metalness: 0 });
+  const m = boardLit(new THREE.MeshStandardMaterial({ map: tex(col), roughnessMap: tex(dat, false), roughness: 1, metalness: 0 }));
   plateCache.set(key, m);
   return m;
 }
@@ -994,7 +1048,7 @@ export interface BoardOpts {
   envIntensity?: number;
   /** steel legs below the face (m; default 0) */
   legs?: number;
-  /** work lamps' light (candela at full; default 30: a pool on the face under A's floods, the board's only light with them off) */
+  /** work lamps' light (candela at full; default BOARD_LIGHT.lampPower: the pools down the face under A's floods, the board's only light with them off) */
   lampPower?: number;
 }
 export interface BoardLight {
@@ -1139,7 +1193,7 @@ export class Scoreboard {
         m.envMap = env;
         m.envMapIntensity = ei;
       }
-      return m;
+      return boardLit(m);
     };
     /** a steel panel (face) with its slots cut through, painted (PanelSpec) */
     const panelMesh = (P: PanelSpec) => {
@@ -1344,7 +1398,7 @@ export class Scoreboard {
     const shadeMat = darkMat;
     const bulbFace = envd(new THREE.MeshStandardMaterial({ color: '#222', emissive: new THREE.Color(SD.floodWarm), emissiveIntensity: 0 }));
     this.bulbs.push(...[]);
-    const power = this.o.lampPower ?? 30;
+    const power = this.o.lampPower ?? BOARD_LIGHT.lampPower;
     for (const x of lampXs) {
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(x, BOARD.h + frameT + 0.4, -0.6),
@@ -1362,9 +1416,9 @@ export class Scoreboard {
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), bulbFace);
       bulb.position.set(x, BOARD.h + 0.72, 2.12);
       B.add(bulb);
-      const sp = new THREE.SpotLight(SD.floodWarm, power, 0, 1.05, 0.8, 2);
+      const sp = new THREE.SpotLight(SD.floodWarm, power, 0, BOARD_LIGHT.lampAngle, BOARD_LIGHT.lampPenumbra, 2);
       sp.position.set(x, BOARD.h + 0.7, 2.3);
-      sp.target.position.set(x * 0.95, BOARD.h * 0.18, 0);
+      sp.target.position.set(x, BOARD_LIGHT.aimY, 0);
       B.add(sp, sp.target);
       this.floods.push(sp);
     }
@@ -1433,7 +1487,7 @@ export class Scoreboard {
     if (!this.built) return;
     const lvl = light.level ?? 1;
     const fl = (light.floods ?? 1) * lvl;
-    const power = this.o.lampPower ?? 30;
+    const power = this.o.lampPower ?? BOARD_LIGHT.lampPower;
     for (const sp of this.floods) sp.intensity = power * fl;
     this.lampBulbMat.emissiveIntensity = 6 * fl;
     const win = light.windows ?? [1, 1];
