@@ -17,7 +17,7 @@ export default {
   notes: {
     // "Folks, I don't want to be alarmist, but... the very people building AI say there's a chance it kills us all."
     "I don't want to be alarmist": {
-      gloss: "実際に語られた言葉だ。2023年、ある国の首脳が演説で、人類がAIを完全に制御できなくなるおそれがあると警告し、その数文あとに「不安をあおる気はない」と付け加えた。本は、そもそもこの問題に触れた彼の勇気を称えている。歌の標的はこの口ぐせのほうで、本人ではない。",
+      gloss: "実際に語られた言葉だ。2023年、ある国の首脳が演説で、「可能性はきわめて低いが極端な場合には」人類がAIを完全に制御できなくなるおそれもあると警告し、その数文あとに「不安をあおる気はない」と付け加えた。本は、そもそもこの問題に触れた彼の勇気を称えている。歌の標的はこの口ぐせのほうで、本人ではない。",
       book: "第12章、ある国の首脳の演説",
     },
     // "Thomas Midgley had a notion back in nineteen twenty-one"
@@ -67,7 +67,7 @@ export default {
     },
     // "To cure the sick, to reach the stars, to see what we could be"
     "To cure the sick, to reach the stars": {
-      gloss: "その夢は本物で、本もそれに敬意を払っている。AIを造る人の多くは、病気や老化をなくすことや、生命が栄える銀河を夢見ている。著者たちにはそれがわかる。かつて自分たちもそうだったからだ。けれど、どんなに誠実な理想も、私たちより賢い知性を安全にはしてくれない。それには成熟した科学が要る。",
+      gloss: "その夢は多くの場合本物で、本もそれに敬意を払っている。AIを造る人の多くがその夢を追い、なかでもいちばん心優しい人たちは、病気や老化さえなくすことや、生命が栄える銀河を夢見ている。著者たちにはそれがわかる。かつて自分たちもそうだったからだ。けれど、どんなに誠実な理想も、私たちより賢い知性を安全にはしてくれない。それには成熟した科学が要る。",
       book: "第12章、作り手たちの夢",
     },
     // "Took the whole world banning it to fix that one."

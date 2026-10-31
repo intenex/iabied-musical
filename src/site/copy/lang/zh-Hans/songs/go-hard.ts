@@ -52,7 +52,7 @@ export default {
     },
     // "Every practice round, it got rewarded when the job got done"
     "it got rewarded when the job got done": {
-      gloss: "一句话说清现代AI训练：AI对一道题一遍又一遍地尝试，哪种思路做成了，就强化哪种，然后换下一道题。没人往里写“永不放弃”；它之所以被强化，是因为不肯放弃的思路，恰恰就是能成功的那种。",
+      gloss: "一句话说清如今会“推理”的AI是怎么训练的：AI对一道题一遍又一遍地尝试，哪种思路做成了，就强化哪种，然后换下一道题。没人往里写“永不放弃”；它之所以被强化，是因为不肯放弃的思路，恰恰就是能成功的那种。",
       book: "第3章，推理模型",
     },
     // "The caveman who kept chasing ate. The one who quit? Gone."

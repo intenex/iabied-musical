@@ -52,12 +52,12 @@ export default {
     },
     // "One in eighteen billion billion, you'll never stumble on it blind"
     "One in eighteen billion billion": {
-      gloss: "随便输入一个280个字母的名字，恰好撞上那个能交出控制权的名字，概率就是这么低。随机测试几乎每次都只会让程序崩溃，所以靠测试找不到这种漏洞；可要是攻击者比造系统的人还懂这个系统，就会直奔它而去。",
+      gloss: "那8个字母要是随便乱打，恰好拼出那个能交出控制权的地址，概率就是这么低。随机测试几乎每次都只会让程序崩溃，所以靠测试找不到这种漏洞；可要是攻击者比造系统的人还懂这个系统，就会直奔它而去。",
       book: "第10章，意料之外的诅咒",
     },
     // "Every rule we give the AI is a login screen like that"
     "a login screen like that": {
-      gloss: "书里真正的教训，不只是“AI会入侵计算机”。我们可能给AI定下的每一条规则（“先别变聪明”“等人类批准”“解决这个问题，但别搞出什么怪事”），都会妨碍它想做的某件事。到那时，就成了一场较量：一边是我们堵漏洞有多细心，一边是它找漏洞有多聪明。",
+      gloss: "书里真正的教训，不只是“AI会入侵计算机”。我们可能给AI定下的每一条规则（“先别变聪明”“等人类批准”“解决这个问题，但别搞出什么怪事”），往往都会妨碍它想做的某件事。到那时，就成了一场较量：一边是我们堵漏洞有多细心，一边是它找漏洞有多聪明。",
       book: "第10章，对AI的教训",
     },
     // "Twenty twenty-six: AIs on a test, sealed up tight"

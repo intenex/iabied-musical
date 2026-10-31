@@ -75,7 +75,7 @@ export const ACTIONS = {
     title: 'Show up, lawfully',
     line: 'Large, peaceful marches make it easier for leaders to act. Presidents and diplomats can move further when the people they answer to are openly behind them.',
     never: 'Never violence.',
-    neverLine: 'Even if you feel desperate. The authors are plain about it: violence and damage don’t work, and they make the treaty harder to win.',
+    neverLine: 'Even if you feel desperate. The authors are plain about it: they don’t think violence or damage works, and it makes the treaty harder to win.',
     signUp: 'Sign up for a march',
     signUpLine: 'It only goes ahead once enough people have signed up, so nobody marches alone.',
   },

@@ -27,7 +27,7 @@ export default {
     },
     // "Maybe they point a stick at you"
     "point a stick at you": {
-      gloss: "瞭望者这个大胆的猜测，说的其实就是枪。对一个从没见过枪的人来说，这听起来就像小孩过家家时耍赖。原书还补充说，大炮、战马和钢铁盔甲的作用可能比枪还大，而这些都没法从一艘船的大小猜出来。",
+      gloss: "瞭望者这个大胆的猜测，说的其实就是枪。对一个从没见过枪的人来说，这听起来就像小孩过家家时耍赖。原书还补充说，大炮、战马和钢铁盔甲的作用可能比枪还大，而这些都很难从一艘船的大小猜出来。",
       book: "第6章，棍子（及书末注释）",
     },
     // "You didn't know it was allowed"
@@ -47,12 +47,12 @@ export default {
     },
     // "Hide the pieces, change the rules: now the whole world is the stage"
     "change the rules": {
-      gloss: "这是原书那道“游戏阶梯”的最顶层：井字棋没有意外；下国际象棋，你会输，但看得懂为什么输；棋子藏起来了，你输了也不知道为什么。而在一个你并不完全了解规则的棋盘上，比如现实世界，更聪明的一方能做到你压根不知道能做到的事。歌里唱“改了规则”，其实谁也没改写物理定律，只是你本来就没把规则全弄懂。",
+      gloss: "这是原书那道“游戏阶梯”的最顶层：井字棋没有意外；下国际象棋，你会输，但看得懂为什么输；棋子藏起来了，你可能输了也不知道为什么。而在一个你并不完全了解规则的棋盘上，比如现实世界，更聪明的一方能做到你压根不知道能做到的事。歌里唱“改了规则”，其实谁也没改写物理定律，只是你本来就没把规则全弄懂。",
       book: "第6章，游戏的阶梯",
     },
     // "Oh please. It's just a program! It's trapped inside a box! It doesn't even have hands!"
     "It doesn't even have hands": {
-      gloss: "这是最常见的反对意见。原书的第一个回答很简单：人类有手，联网的AI能跟人类打交道，而花钱雇人办事，向来是最经典的办法。",
+      gloss: "这是一种常见的反对意见。原书的第一个回答很简单：人类有手，联网的AI能跟人类打交道，而花钱雇人办事，向来是一种经典的办法。",
       book: "第6章，没有手",
     },
     // "Are you trapped inside your skull? Signals down your spine, and you stand"

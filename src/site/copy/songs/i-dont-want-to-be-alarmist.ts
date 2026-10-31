@@ -42,7 +42,7 @@ const note: SongNote = {
     {
       line: "Folks, I don't want to be alarmist, but... the very people building AI say there's a chance it kills us all.",
       words: "I don't want to be alarmist",
-      gloss: 'Real words. In 2023 a head of government warned in a speech that humanity could lose control of AI completely, then added, a few sentences later, “I don’t want to be alarmist.” The book credits him with courage for raising it at all; the song’s target is the habit, not the man.',
+      gloss: 'Real words. In 2023 a head of government warned in a speech that, in “the most unlikely but extreme cases,” humanity could lose control of AI completely, then added, a few sentences later, “I don’t want to be alarmist.” The book credits him with courage for raising it at all; the song’s target is the habit, not the man.',
       book: 'Chapter 12, a head of government’s speech',
     },
     {
@@ -102,7 +102,7 @@ const note: SongNote = {
     {
       line: 'To cure the sick, to reach the stars, to see what we could be',
       words: 'To cure the sick, to reach the stars',
-      gloss: 'The dream is sincere, and the book honors it: many AI builders dream of ending disease and aging, and of galaxies full of flourishing life. The authors know, because they used to be those people; but sincere idealism can’t make a mind smarter than us safe. That takes a mature science.',
+      gloss: 'The dream is often sincere, and the book honors it: many AI builders chase it, the kindest dreaming of ending disease, even aging, and of galaxies full of flourishing life. The authors know, because they used to be those people; but sincere idealism can’t make a mind smarter than us safe. That takes a mature science.',
       book: 'Chapter 12, the dream',
     },
     {

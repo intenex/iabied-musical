@@ -23,7 +23,7 @@ const note: SongNote = {
     },
     {
       inSong: 'The boss who’s “eighty percent sure” he can tame the blast',
-      inAI: 'Each company’s leader believes his own hands are the safe ones, so he feels he must get there first.',
+      inAI: 'A leader convinced his own hands are the safe ones feels he must get there first.',
       at: 75.26,
     },
     {
@@ -83,13 +83,13 @@ const note: SongNote = {
     {
       line: 'Build one world lab, put every nation on the ladder',
       words: 'one world lab',
-      gloss: 'A real proposal: in 2025 the head of a leading AI lab suggested an international AI project like CERN, the shared physics lab near Geneva. The book says it would help a little if AI development were banned everywhere else, but not if it kept building stronger AI: an alliance of nations in the year 1100 couldn’t have overseen a nuclear power plant either.',
+      gloss: 'A real proposal: in 2025 the head of a leading AI lab suggested an international AI project like CERN, the shared physics lab near Geneva. The book says it would help a little if AI development were banned everywhere else, but wouldn’t solve the problem if it kept building stronger AI: an alliance of nations in the year 1100 couldn’t have overseen a nuclear power plant either.',
       book: 'Chapter 12, the CERN proposal',
     },
     {
       line: "It doesn't matter who's in charge",
       words: "It doesn't matter who's in charge",
-      gloss: 'How the book’s chapter opens its last paragraph, said again two chapters later: it doesn’t matter whether an AI smarter than us is built by kind companies or selfish ones, in the East or the West, by reckless optimists or careful people. Nobody has the knowledge to make one that does their bidding.',
+      gloss: 'How the book’s chapter opens its last paragraph, said again two chapters later: it doesn’t matter whether an AI smarter than us is built by kind companies or selfish ones, in the East or the West, by reckless optimists or people who say they respect the problem. Nobody has the knowledge to make one that does their bidding.',
       book: 'Chapter 12, its last paragraph; Chapter 14, the restatement',
     },
     {

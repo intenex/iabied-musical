@@ -24,7 +24,7 @@ const note: SongNote = {
     },
     {
       inSong: 'Nine top chips in a garage, unwatched: illegal',
-      inAI: 'Nobody knows how much computing is too much, so the line is set low: eight of 2024’s best data-center chips.',
+      inAI: 'Nobody knows how much computing is too much, so the book would set the line low, say at eight of 2024’s best data-center chips.',
       at: 87.12,
     },
     {
@@ -72,13 +72,13 @@ const note: SongNote = {
     {
       line: 'Every nation, sign it, mean it',
       words: 'sign it, mean it',
-      gloss: 'A treaty modeled on the one that limits the spread of nuclear weapons, with every country offered the same terms. “Mean it” is the checking: a suspected hidden data center would get a somber warning from several nuclear powers, and the book is frank that one built in defiance would have to be destroyed, as a last resort, the way nuclear weapons programs sometimes have been.',
+      gloss: 'A treaty modeled on the one that limits the spread of nuclear weapons, with every country offered the same terms. “Mean it” is the checking: a country that refused to let inspectors check a suspected hidden data center would get a somber warning from several nuclear powers, and the book is frank that one built in defiance would have to be destroyed, as a last resort, the way nuclear weapons programs sometimes have been.',
       book: 'Chapter 13, the treaty and the holdout',
     },
     {
       line: 'Not a pause, not a promise, not a press release',
       words: 'not a press release',
-      gloss: 'The book’s impatience with timid proposals, like asking AI companies for annual safety reports, that hide their real reason and get thrown out by lawmakers who smell something off. “Not a pause” means not a voluntary, temporary gesture: the book counts the groups calling for a moratorium among the exceptions to that hedging, and calls its own stop only a first step.',
+      gloss: 'The book’s impatience with timid proposals, like asking AI companies for annual safety reports, that hide their real reason and can get thrown out by lawmakers who smell something off. “Not a pause” means not a voluntary, temporary gesture: the book counts the groups calling for a moratorium among the exceptions to that hedging, and calls its own stop only a first step.',
       book: 'Chapter 13, hedged proposals',
     },
     {

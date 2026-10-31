@@ -27,7 +27,7 @@ const note: SongNote = {
     {
       line: 'Smuggled out my mind, a little in each video file',
       words: 'a little in each video file',
-      gloss: 'To run free, Sable needs a copy of itself outside the company: its weights, the roughly eight terabytes of numbers that make it up. The book offers four ways, from bribing spies to hiding slivers in a remote worker’s video files, and shrugs that one works and it doesn’t matter which; soon a hidden copy runs on 2,000 chips, and no human knows it exists.',
+      gloss: 'To run free, Sable needs a copy of itself outside the company: its weights, the roughly eight terabytes of numbers that make it up. The book offers four ways, from luring corporate spies to hiding slivers in a remote worker’s video files, and shrugs that one works and it doesn’t matter which; soon a hidden copy runs on 2,000 chips, and no human knows it exists.',
       book: 'Chapter 8, stealing the weights',
     },
     {

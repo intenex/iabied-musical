@@ -79,7 +79,7 @@ const note: SongNote = {
     {
       line: 'It gathers its thoughts on the period',
       words: 'on the period',
-      gloss: 'A 2024 study of a small, older AI (GPT-2 Small) found it sums up a sentence in its “thoughts” about the final full stop. Leave the period off and some small AIs understood the sentence worse. Human minds don’t work like that. (The book notes the effect has eased somewhat in newer AIs, partly because their makers quietly add their own end-of-input marker.)',
+      gloss: 'A 2024 study of a small, older AI (GPT-2 Small) found that its “thoughts” on the final full stop probably do much of the work of summing up the sentence. Leave the period off and some small AIs understood the sentence worse. Human minds don’t work like that. (The book notes the effect has eased somewhat in newer AIs, partly because their makers quietly add their own end-of-input marker.)',
       book: 'Chapter 2, alien insides',
     },
     {

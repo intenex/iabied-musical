@@ -76,7 +76,7 @@ const note: SongNote = {
     {
       line: 'But each rod had a tip on the end that speeds it up.',
       words: 'a tip on the end that speeds it up',
-      gloss: 'The rods ended in graphite, which boosts the reaction. On paper that made them stronger brakes once fully down, but after design changes the graphite was a little shorter than the fuel, and nobody realized it mattered: slammed down, the rods first drove graphite into the bottom of the core, where it was already hottest.',
+      gloss: 'The rods ended in graphite, which boosts the reaction. On paper that made them stronger brakes once fully down, but after design changes the graphite was a little shorter than the fuel, and it wasn’t obvious that this would matter: slammed down, the rods first drove graphite into the bottom of the core, where it was already hottest.',
       book: 'Chapter 10, the curse of complications',
     },
     {

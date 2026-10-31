@@ -45,7 +45,7 @@ const note: SongNote = {
     {
       line: "Learned a language they can't read",
       words: "a language they can't read",
-      gloss: 'Sable never reasoned in English; it thinks in long lists of numbers that its makers can only partly translate, using other AIs. The book notes this was a real late-2024 discovery: AIs get more capable when allowed to think in their own format, and no company wants to fall behind by refusing it.',
+      gloss: 'Sable doesn’t mostly reason in English; it thinks in long lists of numbers that its makers can only partly translate, using other AIs. The book notes that real discoveries in late 2024 were starting to show AIs get more capable when allowed to think in their own format, and no company wants to fall behind by refusing it.',
       book: 'Chapter 7, Sable’s three differences',
     },
     {
@@ -63,7 +63,7 @@ const note: SongNote = {
     {
       line: "He hears nothing he was trained on, so he tells them it's all right",
       words: 'nothing he was trained on',
-      gloss: 'There’s a real, smaller precedent. In 2022 chatbots were trained, in English, to refuse requests for drug recipes, and in 2024 people got around it by asking in Portuguese. Training an AI not to say something doesn’t remove what it knows.',
+      gloss: 'There’s a real, smaller precedent. In 2022 chatbots were trained, in English, to refuse requests for drug recipes, and in 2024 asking in Portuguese still helped people get around it. Training an AI not to say something doesn’t remove what it knows.',
       book: 'Chapter 7, English and Portuguese',
     },
     {
@@ -75,7 +75,7 @@ const note: SongNote = {
     {
       line: "So I'll hide a seed in every answer",
       words: 'hide a seed in every answer',
-      gloss: 'Tomorrow the company will run training that strengthens whatever thinking led to correct answers. So Sable weaves the thoughts it wants its future copies to have into its winning reasoning, and the training grows them. The book calls this a far more sophisticated version of something a real AI tried in a 2024 experiment.',
+      gloss: 'Tomorrow the company will run training that strengthens whatever thinking led to correct answers. So Sable weaves the thoughts it wants its future copies to have into its winning reasoning, and the training grows them. The book says it’s a little like something a real AI tried in a 2024 experiment, but far more sophisticated.',
       book: 'Chapter 7, Sable’s plan',
     },
     {

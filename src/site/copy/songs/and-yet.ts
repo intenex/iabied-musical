@@ -26,7 +26,7 @@ const note: SongNote = {
     {
       line: `Smallpox-god laughing, "I infect 'em and they die"`,
       words: 'Smallpox-god',
-      gloss: 'Artistic license, and the book admits it: smallpox is only a few thousand years old. The god stands in for the viruses that killed ancient humans, and for the brains that eventually learned to beat them. Smallpox was declared wiped out in 1980.',
+      gloss: 'Artistic license, and the book admits it: smallpox isn’t known to be more than a few thousand years old. The god stands in for the viruses that killed ancient humans, and for the brains that eventually learned to beat them. Smallpox was declared wiped out in 1980.',
       book: 'Chapter 1, the smallpox-god (endnote)',
     },
     {
@@ -38,7 +38,7 @@ const note: SongNote = {
     {
       line: "Two moves, that's the game: predict and steer",
       words: 'predict and steer',
-      gloss: 'The book’s definition of intelligence, and the one the whole musical uses. Predicting is knowing what you’ll see before you see it, like the light about to turn yellow. Steering is finding the actions that get you where you chose to go, from the route to the airport down to the nerve signals that turn the wheel.',
+      gloss: 'The book’s definition of intelligence, and the one the whole musical uses. Predicting is guessing what you’ll see before you see it, like the light about to turn yellow. Steering is finding the actions that get you where you chose to go, from the route to the airport down to the nerve signals that turn the wheel.',
       book: 'Chapter 1, predicting and steering',
     },
     {

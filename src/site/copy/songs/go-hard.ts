@@ -64,7 +64,7 @@ const note: SongNote = {
     {
       line: 'Every practice round, it got rewarded when the job got done',
       words: 'it got rewarded when the job got done',
-      gloss: 'Modern AI training in a sentence: the AI makes attempt after attempt at a problem, the thinking that produced a success gets strengthened, and on to the next problem. Nobody writes in “never give up”; it gets reinforced because thinking that doesn’t quit is the kind that succeeds.',
+      gloss: 'How today’s reasoning AIs are trained, in a sentence: the AI makes attempt after attempt at a problem, the thinking that produced a success gets strengthened, and on to the next problem. Nobody writes in “never give up”; it gets reinforced because thinking that doesn’t quit is the kind that succeeds.',
       book: 'Chapter 3, reasoning models',
     },
     {

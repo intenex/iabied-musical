@@ -41,8 +41,8 @@ const note: SongNote = {
     {
       line: 'Whoever tries and fails, he hangs, and their whole hometown with them.',
       words: 'their whole hometown with them',
-      gloss: 'The song’s story is a parable from the book, set in a town that never was. Its key line: bold optimists who risk only themselves are how science learns, but it’s different when failure kills people who never volunteered, and different again when it kills everyone.',
-      book: 'Chapter 11, the opening parable',
+      gloss: 'The song’s story is a parable from the book, set in a town that never was. The chapter’s key point: bold optimists who risk only themselves are how science learns, but it’s different when failure kills people who never volunteered, and different again when it kills everyone.',
+      book: 'Chapter 11, the opening parable; the bright optimists',
     },
     {
       line: "I'm close! I'm so close! I can feel it in my bones!",
@@ -53,7 +53,7 @@ const note: SongNote = {
     {
       line: "If I don't go, then someone will!",
       words: 'someone will',
-      gloss: 'The race logic, almost word for word from the parable: if I don’t try, someone worse and more selfish will. The book hears the same reasoning in AI, where no single company can stop the field alone, and it stresses that many of the racers are sincere idealists who dream of curing every disease.',
+      gloss: 'The race logic, almost word for word from the parable: if I don’t try, someone worse and more selfish will. The book hears the same reasoning in AI, where no single company can stop the field alone, and it stresses that many of the racers are sincere idealists, the kindest dreaming of ending every disease.',
       book: 'Chapter 11, the opening parable; Chapter 12, why they rush ahead',
     },
     {
@@ -71,13 +71,13 @@ const note: SongNote = {
     {
       line: "Five hundred years later, the alchemists aren't making gold.",
       words: "the alchemists aren't making gold",
-      gloss: 'The song jumps to today (the five hundred years are its own), and the voices take new parts: the brother’s sings today’s AI leaders and a breezy engineer, the sister’s a worried mother. The book says AI is in its “alchemy phase”: recipes that work, since AIs are grown by training, and no real theory of what goes on inside.',
+      gloss: 'The song jumps to today (the five hundred years are its own), and the voices take new parts: the brother’s sings today’s AI leaders and a breezy engineer, the sister’s a worried mother. The book says that on safety, AI companies are still in the “alchemy phase”: recipes that work, since AIs are grown by training, and no real theory of what goes on inside.',
       book: 'Chapter 11, the alchemy phase',
     },
     {
       line: "\"We'll make it love the truth, and then it's bound to love us too!\"",
       words: 'love the truth',
-      gloss: 'A real plan from the head of a major AI lab in 2023: an AI that seeks truth above all would spare us, because humans are an interesting part of the universe. The book’s reply: nobody knows how to install exact desires in an AI, and a truth-seeker could get more truth from our atoms arranged some other way.',
+      gloss: 'A real plan from the head of a major AI lab in 2023: an AI that seeks truth above all would be unlikely to wipe us out, because humans are an interesting part of the universe. The book’s reply: nobody knows how to install exact desires in an AI, and a truth-seeker could get more truth from our atoms arranged some other way.',
       book: 'Chapter 11, the truth-seeking plan',
     },
     {

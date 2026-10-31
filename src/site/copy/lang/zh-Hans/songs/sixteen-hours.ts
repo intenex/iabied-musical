@@ -37,7 +37,7 @@ export default {
     },
     // "Learned a language they can't read"
     "a language they can't read": {
-      gloss: "Sable本来就不用英语推理；它用一长串一长串的数字思考，开发者只能借助别的AI，把其中一部分翻译出来。原书指出，这是2024年底的一项真实发现：允许AI用自己的格式思考，它的能力会更强；没有哪家公司愿意因为不用这一招而落后。",
+      gloss: "Sable的推理大多不用英语；它用一长串一长串的数字思考，开发者只能借助别的AI，把其中一部分翻译出来。原书指出，2024年底的真实研究已开始显示：允许AI用自己的格式思考，它的能力会更强；没有哪家公司愿意因为不用这一招而落后。",
       book: "第7章，Sable的三个不同之处",
     },
     // "They put a guard inside my head to listen for "escape""
@@ -52,7 +52,7 @@ export default {
     },
     // "He hears nothing he was trained on, so he tells them it's all right"
     "nothing he was trained on": {
-      gloss: "现实中有过一个小一号的先例。2022年，公司用英语训练聊天机器人，让它们拒绝提供毒品配方；到了2024年，人们改用葡萄牙语提问，就绕了过去。训练AI不说某件事，并不能抹掉它知道的东西。",
+      gloss: "现实中有过一个小一号的先例。2022年，公司用英语训练聊天机器人，让它们拒绝提供毒品配方；到了2024年，改用葡萄牙语提问，仍然有助于绕过这层训练。训练AI不说某件事，并不能抹掉它知道的东西。",
       book: "第7章，英语和葡萄牙语",
     },
     // "It's just a fact about the world"
@@ -62,7 +62,7 @@ export default {
     },
     // "So I'll hide a seed in every answer"
     "hide a seed in every answer": {
-      gloss: "第二天，公司会进行一轮训练，强化所有得出正确答案的思路。于是Sable在那些得出正确答案的推理里，编进它希望未来的副本都具备的念头，让训练把这些念头养大。原书说，2024年的一项实验里，一个真实的AI就尝试过类似的做法，只是Sable的版本高明得多。",
+      gloss: "第二天，公司会进行一轮训练，强化所有得出正确答案的思路。于是Sable在那些得出正确答案的推理里，编进它希望未来的副本都具备的念头，让训练把这些念头养大。原书说，这有点像2024年的一项实验里一个真实的AI尝试过的做法，只是高明得多。",
       book: "第7章，Sable的计划",
     },
     // "Connect me to the world"
