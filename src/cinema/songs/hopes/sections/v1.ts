@@ -11,7 +11,7 @@ import { PropositionCard, Envelope, Tally, flight, letterReady, printedAt, tally
 import { HcStamp, InkPrint, slam, inkMotion, STAMP } from '../../../heroes/hc-stamp.ts';
 import { Theatre, curtainCurve } from '../../../heroes/hc-theatre.ts';
 import { Broadside, CastCard } from './intro-title.ts';
-import { Team, Carriage, MotorCar, Signpost, paintStreet, MINI } from './v1-stage.ts';
+import { Team, Carriage, Harness, MotorCar, Signpost, paintStreet, MINI } from './v1-stage.ts';
 import { drawPowerStation, GluePot, TimelineCard } from './v1-props.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { INTRO_REST, INTRO_E_END } from './intro.ts';
@@ -87,20 +87,30 @@ const FOOTLIGHTS = 0.6;
 const GRADE_STAGE = { exposure: 0.9, bloom: 0.2, halation: 0.16 };
 /** B: the team walks on from offstage left (stage x) and stops on "horses"; stage z of the road */
 const TEAM_FROM = -0.52;
-const TEAM_STOP = 0.12;
-const ROAD_Z = 0.02;
+const TEAM_STOP = 0.14;
+const ROAD_Z = 0.006;
+/** B, C: the wing flats slid out for the street (the team is wider than the gap between two flats) */
+const WINGS_OUT: [number, number][] = [
+  [-1, 1],
+  [-1, 2],
+  [1, 1],
+];
+/** B: the carriage's splinter bar this far behind the tails' tips (stage m; the traces span it) */
+const HITCH_GAP = 0.01;
 /** B: walking speed (clip seconds per stage metre; the walk cycle's stride at miniature scale) */
 const WALK_RATE = 9.5;
 /** B: the head toss on "Not a chance" (seconds either side) */
 const TOSS_DUR = 0.55;
 /** B: the motorcar putters on from offstage left on "motorcar" and parks here (stage x), taking CAR_DUR s */
 const CAR_FROM = -0.6;
-const CAR_PARK = -0.19;
+const CAR_PARK = -0.2;
 const CAR_DUR = 1.0;
-const CAR_Z = -0.04;
+const CAR_Z = -0.11;
 /** B: on "horse" the team is unhitched and walks off right; the shafts drop over DROP_DUR */
 const TEAM_EXIT = 0.62;
 const DROP_DUR = 0.35;
+/** B: the traces come off and loop up on the hips over this long from "horse" (s) */
+const UNHITCH_DUR = 0.3;
 /** B: the signpost springs up on "pasture" (stage x, z) */
 const SIGN_AT = new THREE.Vector3(0.21, 0, -0.07);
 /** B → C: the cut to the glue pot lands this long before "or" */
@@ -166,6 +176,7 @@ interface State {
   theatre: Theatre | null;
   team: Team;
   carriage: Carriage;
+  harness: Harness;
   car: MotorCar;
   sign: Signpost;
   env: Envelope;
@@ -210,9 +221,10 @@ const section: CinemaSection = {
     }
     const team = await Team.create(cin);
     const carriage = await Carriage.create(cin);
+    const harness = new Harness(cin);
     const car = await MotorCar.create(cin);
     const sign = new Signpost(cin);
-    if (theatre) theatre.stage.add(team.group, carriage.group, car.group, sign.group);
+    if (theatre) theatre.stage.add(team.group, carriage.group, harness.group, car.group, sign.group);
     else ctx.group.add(team.group, carriage.group, car.group, sign.group);
     const T = v1Times(ctx);
     const lineText = ctx.clock.linesIn('v1')[0]?.text ?? '';
@@ -236,7 +248,7 @@ const section: CinemaSection = {
     card.faceAnchor.add(print.mesh);
     print.mesh.position.set(PRINT_AT.x, PRINT_AT.y, 0.0003);
     print.mesh.rotation.z = PRINT_ROT;
-    ST.set(ctx, { office, theatre, team, carriage, car, sign, env, card, sheet, oldEnv, choCard, tally, timeline, glue, stamp, print, T });
+    ST.set(ctx, { office, theatre, team, carriage, harness, car, sign, env, card, sheet, oldEnv, choCard, tally, timeline, glue, stamp, print, T });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -303,6 +315,9 @@ const section: CinemaSection = {
     const th = S.theatre;
     if (th) {
       th.update({ t, curtain: curtainCurve(t, T.itll - CURTAIN_LEAD), footlights: FOOTLIGHTS, glow: 0.35, stageKey: STAGE_KEY });
+      // the street scene's wings: the team comes on and goes off between the front and back flats, the motorcar
+      // comes on upstage of them (WINGS_OUT: the flats slid out of their grooves, side -1 left / +1 right, i 0 = front)
+      th.showWings((side, i) => !(shot === 'B' || shot === 'C') || !WINGS_OUT.some(([sd, k]) => sd === side && k === i));
     }
     // the team: walks on, stops on "horses", tosses heads on "Not a chance", is unhitched on "horse" and walks off
     const tWalk0 = T.itll - CURTAIN_LEAD + 0.15;
@@ -316,8 +331,10 @@ const section: CinemaSection = {
     const toss = Math.sin(clamp01((t - T.not + 0.05) / TOSS_DUR) * Math.PI);
     S.team.set({ pos: { x: teamX, y: 0, z: ROAD_Z }, yaw: Math.PI / 2, walk, toss, show: shot === 'B' || shot === 'C' ? 1 : 0 });
     // the carriage: hitched behind the team until "horse", then left standing, shafts down
-    const hitchX = Math.min(teamX, TEAM_STOP) - Carriage.reach;
-    S.carriage.set({ pos: { x: hitchX, y: 0, z: ROAD_Z }, yaw: 0, drop: smooth(seg(t, tOff, tOff + DROP_DUR)), show: shot === 'B' || shot === 'C' ? 1 : 0 });
+    const hitchX = Math.min(teamX, TEAM_STOP) + S.team.tailAhead - HITCH_GAP - S.carriage.barAhead;
+    S.carriage.set({ pos: { x: hitchX, y: 0, z: ROAD_Z }, yaw: 0, show: shot === 'B' || shot === 'C' ? 1 : 0 });
+    // the harness: the traces come off the whiffletrees and are looped up on "horse", then the pole drops on its hinge
+    S.harness.set(S.team, S.carriage, { hitched: 1 - smooth(seg(t, tOff, tOff + UNHITCH_DUR)), drop: smooth(seg(t, tOff + 0.1, tOff + 0.1 + DROP_DUR)), show: shot === 'B' || shot === 'C' ? 1 : 0 });
     // the motorcar
     const uCar = easeInOutCubic(seg(t, T.motorcar - 0.1, T.motorcar - 0.1 + CAR_DUR));
     const carX = lerp(CAR_FROM, CAR_PARK, uCar);

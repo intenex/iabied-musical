@@ -988,6 +988,11 @@ export class Theatre {
     this.paintWings((c, w2, h2, side, i) => drapery(c, w2, h2, 'leg', i, side));
   }
 
+  /** which wing flats stand in their grooves (side -1 left / +1 right, i 0 = front); a toy theatre's wings slide out
+   *  so a wide piece (the v1 team, the motorcar) can come on between the flats that stay, never through one */
+  showWings(f: (side: number, i: number) => boolean) {
+    for (const wg of this.wings) wg.mesh.visible = f(wg.side, wg.i);
+  }
   /** repaint every wing flat (transparent canvas: what you leave clear is cut away) */
   paintWings(draw: (c: CanvasRenderingContext2D, w: number, h: number, side: number, i: number) => void) {
     for (const wg of this.wings) {

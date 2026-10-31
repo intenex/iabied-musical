@@ -105,7 +105,10 @@ const PUMP = { hover: 0.16, windup: 0.12, drop: 0.05, hold: 0.06, lift: 0.18 };
 /** G: around each drop the shutter closes down to this, so the slam reads as one crisp stamp (s before, after) */
 const PUMP_SHUTTER = { shutter: 0.12, before: 0.08, after: 0.03 };
 /** H: how far the last letter gets out of the tube (fraction of its length) */
-const LAST_OUT = 0.58;
+const LAST_OUT = 0.66;
+/** H: the last letter comes out of the tube rolled: the roll's radius in the bore (m), how fast it opens past the mouth
+ *  (radius × e^(distance/lambda)), how much tighter its inner turns are */
+const LAST_ROLL = { r: 0.021, lambda: 0.45, spiral: 0.4 };
 /** H: the tube's flap, pushed up by the last letter (0 shut .. 1 wide) */
 const LAST_FLAP = 1;
 /** H: the shot before the hit begins this long before "Won't" (4) */
@@ -625,6 +628,8 @@ const section: CinemaSection = {
       const yaw = Math.atan2(d.x, d.z);
       const pos = mouth.pos.clone().addScaledVector(d, -LETTER.env.h * 0.5 + out * LETTER.env.h).add(V3(0, -0.006, 0));
       W.last.set({ pos, yaw, tiltX: Math.asin(-d.y), show: 1 });
+      // it travels the tube rolled (the bore is 56 mm, the envelope 235 mm wide) and springs open as it clears the mouth
+      W.last.curl({ mouthZ: (0.5 - out) * LETTER.env.h, ...LAST_ROLL });
     }
     // ---- the stamp
     const st = stampState(t, s);

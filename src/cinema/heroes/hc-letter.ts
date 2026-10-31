@@ -572,6 +572,89 @@ export class Envelope {
     this.body.rotation.z = (p.flip ?? 0) * Math.PI;
     this.flapPivot.rotation.x = -(p.open ?? 0) * Math.PI * 0.95;
   }
+  private flatGeo: { f: THREE.BufferGeometry; b: THREE.BufferGeometry } | null = null;
+  private rollGeo: { f: THREE.PlaneGeometry; b: THREE.PlaneGeometry } | null = null;
+  /**
+   * Roll the letter, the way a pneumatic tube carries it (sweep 7: the last letter came out of a 56 mm bore
+   * as a flat 235 mm sheet): behind `mouthZ` (envelope-local z; its +z edge comes out first) it is a tight roll of
+   * radius `r` about the exit axis, the address outside; past the mouth the roll springs open with distance
+   * (radius r·e^(d/λ)), so the sheet uncurls as it clears the mouth. `spiral` tightens the inner turns so the
+   * layers never cross. null = flat again.
+   */
+  curl(c: { mouthZ: number; r: number; lambda: number; spiral?: number } | null) {
+    const W = LETTER.env.w, H = LETTER.env.h;
+    if (!c) {
+      if (this.flatGeo) {
+        this.front.geometry = this.flatGeo.f;
+        this.back.geometry = this.flatGeo.b;
+        this.front.rotation.x = -Math.PI / 2;
+        this.back.rotation.x = Math.PI / 2;
+        this.front.position.set(0, 0, 0);
+        this.back.position.set(0, -0.0006, 0);
+        this.flapPivot.visible = true;
+        this.flatGeo = null;
+      }
+      return;
+    }
+    const NU = 72, NV = 28;
+    if (!this.rollGeo) this.rollGeo = { f: new THREE.PlaneGeometry(W, H, NU, NV), b: new THREE.PlaneGeometry(W, H, NU, NV) };
+    if (!this.flatGeo) {
+      this.flatGeo = { f: this.front.geometry, b: this.back.geometry };
+      this.front.geometry = this.rollGeo.f;
+      this.back.geometry = this.rollGeo.b;
+      this.front.rotation.set(0, 0, 0);
+      this.back.rotation.set(0, 0, 0);
+      this.front.position.set(0, 0, 0);
+      this.back.position.set(0, 0, 0);
+      this.flapPivot.visible = false;
+    }
+    const sp = c.spiral ?? 0.35;
+    // each row (body z, j = 0 at -H/2): the cross-section, from the left edge (s = 0) across, centred on the axis
+    const grid: THREE.Vector3[][] = [];
+    const ds = W / NU;
+    for (let j = 0; j <= NV; j++) {
+      const z = -H / 2 + (j * H) / NV;
+      const R = Math.min(4, z <= c.mouthZ ? c.r : c.r * Math.exp((z - c.mouthZ) / c.lambda));
+      // from the right edge (u = 0, the roll's outside) inward: it heads left and curls under, the address outward
+      const byU: THREE.Vector3[] = [];
+      let x = 0, y = 0;
+      for (let k = 0; k <= NU; k++) {
+        if (k > 0) {
+          const u = (k - 0.5) * ds;
+          const phi = (u + (sp * u * u) / (2 * W)) / R;
+          x -= Math.cos(phi) * ds;
+          y -= Math.sin(phi) * ds;
+        }
+        byU.push(new THREE.Vector3(x, y, z));
+      }
+      const row = byU.reverse();
+      // centred on the exit axis (a flat sheet runs from -W/2 to +W/2)
+      const cx = row.reduce((a, p) => a + p.x, 0) / row.length;
+      const cy = row.reduce((a, p) => a + p.y, 0) / row.length;
+      for (const p of row) p.set(p.x - cx, p.y - cy, z);
+      grid.push(row);
+    }
+    const fp = this.rollGeo.f.getAttribute('position') as THREE.BufferAttribute;
+    for (let r = 0; r <= NV; r++)
+      for (let i = 0; i <= NU; i++) {
+        const q = grid[NV - r][i];
+        fp.setXYZ(r * (NU + 1) + i, q.x, q.y, q.z);
+      }
+    fp.needsUpdate = true;
+    this.rollGeo.f.computeVertexNormals();
+    const fn = this.rollGeo.f.getAttribute('normal') as THREE.BufferAttribute;
+    const bp = this.rollGeo.b.getAttribute('position') as THREE.BufferAttribute;
+    // the back plane's row r sits at body z = H/2 - r·H/NV (row NV - r of the front's order reversed)
+    for (let r = 0; r <= NV; r++)
+      for (let i = 0; i <= NU; i++) {
+        const fi = (NV - r) * (NU + 1) + i;
+        bp.setXYZ(r * (NU + 1) + i, fp.getX(fi) - fn.getX(fi) * 0.0012, fp.getY(fi) - fn.getY(fi) * 0.0012, fp.getZ(fi) - fn.getZ(fi) * 0.0012);
+      }
+    bp.needsUpdate = true;
+    this.rollGeo.b.computeVertexNormals();
+    this.rollGeo.f.computeBoundingSphere();
+    this.rollGeo.b.computeBoundingSphere();
+  }
   /** where a card sits as it slides out of the top edge (envelope-local) */
   cardSlot(out: number): { pos: THREE.Vector3; lift: number } {
     const u = clamp01(out);
