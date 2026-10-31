@@ -203,22 +203,27 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       { t: t.t0, v: 0.5, s: 1100, yaw: 10, pitch: -6, fx: 0.33 },
       { t: t.found - 0.4, v: 0.47, s: 430, yaw: 3, d: 2.0 },
     ],
-    // the aces flip on "win" in a close framing; then one slow widen to YOU WIN and the streak
+    // the aces flip on "win" in a close framing; then one slow widen to YOU WIN and the streak. Both framings keep the
+    // screen's top in: the app's title over the table at first, then the caption box and the RESOURCES widget over
+    // YOU WIN (sweep 2026-10-31: at v 0.33 / 0.455 the title was cut and the caption and widget slid off the top,
+    // 83.6-85.3)
     cards: [
-      { t: t.let - 0.1, v: 0.33, s: 430, yaw: -7, pitch: 4 },
-      { t: t.win + 0.12, v: 0.455, s: 540, yaw: -3, pitch: 1, d: CALM_D },
+      { t: t.let - 0.1, v: 0.3, s: 430, yaw: -7, pitch: 4 },
+      { t: t.win + 0.12, v: 0.425, s: 625, yaw: -3, pitch: 1, d: CALM_D },
     ],
-    // the barn feed: a slow push onto the robots as they're boxed; on "never" a cut down to the readout
+    // the barn feed: a slow push onto the robots as they're boxed; on "never" a cut down to the readout (it opens
+    // with the app's title whole: at v 0.29 it was cut by the frame's top; sweep 2026-10-31)
     cam: [
-      { t: t.now - 0.1, v: 0.29, s: 350, yaw: 5, pitch: -2 },
+      { t: t.now - 0.1, v: 0.27, s: 350, yaw: 5, pitch: -2 },
       { t: t.six - 0.35, v: 0.3, s: 285, cx: 190, yaw: 3, d: 1.6 },
       { t: t.never1 - 0.08, v: 0.6, s: 390, yaw: 1, cut: true },
     ],
     // the album, the tap on "built", then one slow widen so the window, the group's message and the caption share
     // the frame from "didn't"
+    // (the album's header whole in both: at v 0.32 / 0.335 it was cut by the frame's top, 89.0-90.4; sweep 2026-10-31)
     chapel: [
-      { t: t.some - 0.1, v: 0.32, s: 400, yaw: -5 },
-      { t: t.church - 0.35, v: 0.335, s: 480, yaw: 1, d: 1.0 },
+      { t: t.some - 0.1, v: 0.295, s: 400, yaw: -5 },
+      { t: t.church - 0.35, v: 0.305, s: 480, yaw: 1, d: 1.0 },
     ],
     // the three notes: it holds on the newest (each lands on top: crypto, "coffee with a lobbyist", freelance), then
     // one slow pull out from "freelance" to all three (1.6 s, peak ~25 px/frame; 1.4 s to a wider frame peaked at
