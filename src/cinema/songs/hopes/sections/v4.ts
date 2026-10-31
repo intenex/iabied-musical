@@ -81,6 +81,10 @@ const B_PIE_YAW = -0.15;
 /** C: how much of the frame width the stage opening fills before the insert [landscape, portrait]
  *  (portrait shows the whole proscenium, header included, rather than cropping its lettering) */
 const C_FILL = { near: [1.15, 0.7] };
+/** C (9:16): once the curtain is up, the camera pushes in from the whole proscenium on the gentleman, landing as the
+ *  insert cuts in, so "a fifty-billionaire" is seen (he stood ~30x70 px in the wide; mv-sweep-5): the opening's fill
+ *  at the push's end, the aim's height (share of the opening's height), and how long after the shot opens it starts */
+const C_PUSH_P = { fill: 1.55, aim: 0.36, after: 0.55 };
 /**
  * C: the SAME SLIVER insert on "hundred": the two pie cards at the foot of the stage, big enough to read.
  * Positions are [x from the theatre's centre, z]; look = the camera's target [x, y, z]; cam = the camera's
@@ -289,6 +293,12 @@ function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   // camera: from the stalls, close on the stage and the gentleman; on "hundred" it pushes down onto the
   // two pies (the insert), him soft on the stage behind them
   const near = w.theatre.frontShot({ portrait: P, fill: P ? C_FILL.near[1] : C_FILL.near[0], lift: 0.02 });
+  if (P) {
+    const close = w.theatre.frontShot({ portrait: true, fill: C_PUSH_P.fill, lift: 0.02, aim: C_PUSH_P.aim });
+    const k = easeInOutCubic(seg(t, sp.t0 + C_PUSH_P.after, T.hundred - C_INSERT.lead));
+    near.pos.lerp(close.pos, k);
+    near.target.lerp(close.target, k);
+  }
   const drift = easeInOutCubic(seg(t, sp.t0, T.hundred - C_INSERT.lead));
   const nPos = near.pos.clone().add(V(0.01, 0, -0.03).multiplyScalar(drift));
   const iTgt = V(th.x + ins.look[0], ins.look[1], ins.look[2]);

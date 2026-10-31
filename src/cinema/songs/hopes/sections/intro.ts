@@ -116,6 +116,12 @@ const E_TGT = { l: new THREE.Vector3(0.27, 0.0, 0.12), p: new THREE.Vector3(0.24
 const E_TGT_DRIFT = { l: new THREE.Vector3(0.08, 0, 0.04), p: new THREE.Vector3(0.02, 0, 0.06) };
 const E_FOV = { l: 40, p: 56 };
 const E_APERTURE = 0.0016;
+/** E's last frame (the pull back's end, `T.end`): v1 A opens on exactly this framing, so the cut into verse 1 is one
+ *  continuous move (it jumped ~10 cm along the desk when the pull back gained its drift; mv-sweep-5) */
+export const INTRO_E_END = {
+  l: { cam: E_CAM.l[1], tgt: E_TGT.l.clone().add(E_TGT_DRIFT.l), fov: E_FOV.l, aperture: E_APERTURE },
+  p: { cam: E_CAM.p[1], tgt: E_TGT.p.clone().add(E_TGT_DRIFT.p), fov: E_FOV.p, aperture: E_APERTURE },
+};
 /** E: HOPES presses in letter by letter, this far apart (s); each press takes PRESS s */
 const LETTER_STAGGER = 0.06;
 const PRESS = 0.14;

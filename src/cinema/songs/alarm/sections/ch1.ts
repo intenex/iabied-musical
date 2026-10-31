@@ -55,8 +55,6 @@ const REACH_ARC = { in: new THREE.Vector3(0.04, -0.03, 0.12), out: new THREE.Vec
 /** how far his shoulders turn (rad, + toward his left) and his body leans (+ toward his left) into the reach */
 const REACH_TWIST = 0.36;
 const REACH_SWAY = 0.05;
-/** how early the kit draws a line before its first word (so a placement change lands before the line does) */
-const LYRIC_ARRIVE = 0.5;
 /** the establishing shot's push in toward him (m) */
 const EST_PUSH = 1.0;
 /** the opening iris: it starts opening this long before his first word and is open this long after */
@@ -366,11 +364,12 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     if (GAUGE_LAB) return { ...REEL, place: 0.95 };
     // one place for the sing-along through the chorus (a line never jumps when the shot cuts under it), except
-    // round the knob: from the moment "Wouldn't want to make a scene" arrives it sits bottom left in 16:9,
-    // clear of the dial and of his hand on ALARM
+    // in the knob shot: it sits bottom left in 16:9, clear of the dial and of his hand on ALARM. The move lands on
+    // the cut into the knob, under the new picture (it used to land as "Wouldn't want to make a scene" arrived, and
+    // the card slid left inside the quartet's shot while "(no, no)" was sung: mv-sweep-5)
     const P = ctx.cin.portrait;
     const knob = SHOTS.find((x) => x.id === 'knob');
-    if (!P && knob && t >= T.wouldnt - LYRIC_ARRIVE && t < knob.t1) return { ...REEL, place: 0.9, x: 0.28 };
+    if (!P && knob && t >= knob.t0 && t < knob.t1) return { ...REEL, place: 0.9, x: 0.28 };
     return { ...REEL, place: P ? 0.86 : 0.88 };
   },
 };

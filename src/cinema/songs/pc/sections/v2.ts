@@ -40,6 +40,8 @@ import { Manual, PAGE, PAGE_REGION } from './v2-manual.ts';
 // ---------------------------------------------------------------- tweakables (seconds; cm on the core; 0..1)
 /** cuts land this long before the line that opens the next shot */
 const CUT_LEAD = 0.1;
+/** how long video.ts's sectionAt keeps v2 on screen after its last line (its 0.25 s hold): the cut into build */
+const HANDOFF_HOLD = 0.25;
 /** how much of the case's glass shows in the close core shots (0..1) */
 const CLOSE_GLASS = 0.2;
 /** the lamps light over this long from their word (a filament warming) */
@@ -385,9 +387,14 @@ const section: CinemaSection = {
     // low everywhere (so a line handed across a cut never jumps), the shots composed to keep the band clear;
     // 16:9's FIG. 7 sits right of centre with the lyric low on the left, over the binder's open board
     const P = ctx.cin.portrait;
-    if (s === 'S3') return { ...MANUAL_LOOK, place: 'low' };
-    if (s === 'S7') return P ? { ...MANUAL_LOOK, place: 'low' } : { ...ROOM_LOOK, place: 'low', x: 0.06, align: 'left', width: 0.32 };
-    return { ...ROOM_LOOK, place: 'low' };
+    // 9:16: the last line ("...the speed-up tip.") is gone by the cut into build's clock shot, where the band sits on
+    // UNIT 4's big letters (it lingered 0.7 s after "tip." across them; mv-sweep-5). The cut: video.ts sectionAt
+    // holds v2 for HANDOFF_HOLD after its last line
+    const L = ctx.clock.linesIn('v2');
+    const goneBy = P && L.length ? L[L.length - 1].t1 + HANDOFF_HOLD : undefined;
+    if (s === 'S3') return { ...MANUAL_LOOK, place: 'low', goneBy };
+    if (s === 'S7') return P ? { ...MANUAL_LOOK, place: 'low', goneBy } : { ...ROOM_LOOK, place: 'low', x: 0.06, align: 'left', width: 0.32 };
+    return { ...ROOM_LOOK, place: 'low', goneBy };
   },
 };
 export default section;

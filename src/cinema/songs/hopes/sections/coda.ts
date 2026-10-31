@@ -218,6 +218,9 @@ const BEHIND_GLOW_B = 0.03;
 /** E: the candle's strength and the room's fill over the specification (keeps the near side from burning out) */
 const CANDLE_E = 0.35;
 const FILL_E = 1.35;
+/** E (9:16): the line moves from above the sheet to below it at the sentence break, this long before "But" (it moved
+ *  on the sung "how.", mid-sentence; the lower page is clear by then; mv-sweep-5) */
+const E_LYRIC_SWITCH = 0.03;
 /** I: the NO print's tilt on the card (rad) */
 const NO_TILT = -0.1;
 /** I: the crack's light is held down so the vermilion NO reads in the candle's warm light */
@@ -782,8 +785,11 @@ const section: CinemaSection = {
     if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? 0.86 : 0.88 };
     if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'high' };
     // on the specification: dark ink on the paper; in portrait, above the sheet while the camera is on the
-    // title, below it once the camera reaches the foot (where the pencil writes)
-    if (s === 'E') return P ? { ...(t < T.so - 0.3 ? VOICES : VOICES_ON_PAPER), place: t < T.so - 0.3 ? 0.12 : 0.86 } : { ...VOICES_ON_PAPER, place: 0.87 };
+    // title, below it from the sentence break before "But" (the camera is on the foot, where the pencil writes)
+    if (s === 'E') {
+      const below = t >= T.but2 - E_LYRIC_SWITCH;
+      return P ? { ...(below ? VOICES_ON_PAPER : VOICES), place: below ? 0.86 : 0.12 } : { ...VOICES_ON_PAPER, place: 0.87 };
+    }
     if (s === 'F') return { ...VOICES, place: P ? 0.14 : 'high' };
     if (s === 'G' || s === 'H') return { ...VOICES, place: P ? 0.86 : 'low' };
     // NO!: the last line, held a little; high over the stamp and the end card

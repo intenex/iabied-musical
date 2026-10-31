@@ -17,6 +17,10 @@ import { A_INTRO } from '../copy.ts';
  */
 
 export const PAD = { w: 0.24, h: 0.32, leaf: 0.0012, fly: 0.62 };
+/** the desk lamp over the pad (pad-local m, high front-left, out of frame): the pad sits far from the stage's lights
+ *  and, lit by the stage's faint fill alone, read as dark brown paper with the years barely there (L 0.04 against the
+ *  stage's 0.07-0.09 either side; mv-sweep-5). A pool of lamplight on the leaves, the desk falling off into the dark */
+export const PAD_LAMP = { pos: [-0.42, 0.85, 0.5] as const, intensity: 2.1, dist: 4, angle: 0.3, penumbra: 0.85, decay: 1.8 };
 
 function leafCanvas(year: string, i: number): HTMLCanvasElement {
   const W = 720;
@@ -73,6 +77,11 @@ export class YearPad {
     const stack = new THREE.Mesh(new THREE.BoxGeometry(PAD.w, 0.03, PAD.h), silverMat(cin, 0.8, { rough: 0.9 }));
     stack.position.y = 0.015 + 0.004;
     G.add(stack);
+    // the desk lamp's pool (PAD_LAMP): on only while the pad's group is (the intro hides it outside its shot)
+    const lamp = new THREE.SpotLight(0xffffff, PAD_LAMP.intensity, PAD_LAMP.dist, PAD_LAMP.angle, PAD_LAMP.penumbra, PAD_LAMP.decay);
+    lamp.position.set(...PAD_LAMP.pos);
+    lamp.target.position.set(0.02, 0.03, 0);
+    G.add(lamp, lamp.target);
     // an inkwell and a pen beside it
     const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.06, 24), silverMat(cin, 0.12, { rough: 0.15, clearcoat: 1 }));
     ink.position.set(-0.34, 0.03, -0.12);

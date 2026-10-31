@@ -179,7 +179,7 @@ npx tsx render/qa-fit.ts --video pc-3d --from 79 --to 117     # and --from 235 -
 | time (word) | shot | what | copy | constants |
 |---|---|---|---|---|
 | start 146.2 → "safety" | S0 CLOCK | the wall clock over UNIT 4 at night, a slow tilt | – | `clock` in the room state |
-| start → "safety" (9:16) | S0 | 9:16: the clock over UNIT 4, both whole; the read-along strip on the dark wall above them (`place: 'high'`) | – | `S0_P_MID`, `S0_P_H` |
+| start → "safety" (9:16) | S0 | 9:16: the clock over UNIT 4, both whole; the read-along strip on the dark wall above them (`place: 'high'`); v2's last line ("...the speed-up tip.") is gone by the cut into it (v2 `lyrics()` `goneBy`, `HANDOFF_HOLD`: it lingered low across UNIT 4's big letters, mv-sweep-5) | – | `S0_P_MID`, `S0_P_H` |
 | "safety" → "The reactor's" | S1 CLIPBOARD | the test sheet; push onto SAFETY TEST | `BUILD.sheet`, `SHARED.night.test`, `SHARED.room.date` | `SHEET` |
 | "The reactor's" → "The test has" | S2 STALL | the core: C's xenon blanket on top, embers pooled low; placards 1 XENON, 2 STILL BURNING | `BUILD.stall` | `RODS_BEFORE`, `STALL_GLOW`, `STALL_FLARE`, `CORE_RAISE_L/P` |
 | "The test has" → "So" | S3 ATTEMPTS | strikes on "failed", "three", "times"; ATTEMPT 4 stamp on "fourth" (a flash; the camera holds) | `BUILD.sheet.attempts`, `SHARED.night.attempt` | `SHEET.stamp` |

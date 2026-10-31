@@ -14,7 +14,7 @@ import { Broadside, CastCard } from './intro-title.ts';
 import { Team, Carriage, MotorCar, Signpost, paintStreet, MINI } from './v1-stage.ts';
 import { drawPowerStation, GluePot, TimelineCard } from './v1-props.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
-import { INTRO_REST } from './intro.ts';
+import { INTRO_REST, INTRO_E_END } from './intro.ts';
 import { slamShutter } from './slam-shutter.ts';
 import { easeIO } from '../../../kit/motion.ts';
 
@@ -59,10 +59,11 @@ const CARD_YAW = { l: 0.06, p: 0.03 };
 /** A: each word presses into the card over PRESS s from its sung onset; the pencil note writes on over NOTE_DUR from "power" */
 const PRESS = 0.12;
 const NOTE_DUR = 0.6;
-/** A: camera: from the intro's last frame, pushing in on the card (landscape / portrait) */
-const A_CAM = { l: [new THREE.Vector3(0.3, 0.46, 0.44), new THREE.Vector3(0.425, 0.3, 0.36)], p: [new THREE.Vector3(0.25, 0.58, 0.46), new THREE.Vector3(0.36, 0.4, 0.42)] };
-const A_TGT = { l: [new THREE.Vector3(0.27, 0.0, 0.12), new THREE.Vector3(0.42, 0.0, 0.15)], p: [new THREE.Vector3(0.245, 0.0, 0.12), new THREE.Vector3(0.36, 0.0, 0.2)] };
-const A_FOV = { l: [40, 38], p: [56, 54] };
+/** A: camera: from the intro's last frame (`INTRO_E_END`, so the cut doesn't jump), pushing in on the card
+ *  (landscape / portrait) */
+const A_CAM = { l: [INTRO_E_END.l.cam, new THREE.Vector3(0.425, 0.3, 0.36)], p: [INTRO_E_END.p.cam, new THREE.Vector3(0.36, 0.4, 0.42)] };
+const A_TGT = { l: [INTRO_E_END.l.tgt, new THREE.Vector3(0.42, 0.0, 0.15)], p: [INTRO_E_END.p.tgt, new THREE.Vector3(0.36, 0.0, 0.2)] };
+const A_FOV = { l: [INTRO_E_END.l.fov, 38], p: [INTRO_E_END.p.fov, 54] };
 /** A: the push lands this long before "It'll" */
 const A_PUSH_END = 0.35;
 /** B (9:16): each pan between the held framings takes this long (s) */
@@ -333,7 +334,10 @@ const section: CinemaSection = {
       const cam = A_CAM[k][0].clone().lerp(A_CAM[k][1], u);
       const tgt = A_TGT[k][0].clone().lerp(A_TGT[k][1], u);
       cam.y -= tubeThunk(t, [tShoot]) * 0.002;
-      cin.shot(cam, tgt, { fov: lerp(A_FOV[k][0], A_FOV[k][1], u), aperture: A_APERTURE, focus: cam.distanceTo(cardPos) });
+      // the lens and focus carry over from the intro's last frame too (its aperture, focused on the broadside) and
+      // settle on the card over the same push
+      const focus = lerp(cam.distanceTo(INTRO_REST[k].sheet), cam.distanceTo(cardPos), u);
+      cin.shot(cam, tgt, { fov: lerp(A_FOV[k][0], A_FOV[k][1], u), aperture: lerp(INTRO_E_END[k].aperture, A_APERTURE, u), focus });
       gradeOffice(cin, GRADE_DESK);
     } else if (shot === 'B' && th) {
       const fs = th.frontShot({ portrait: P, fill: B_FILL[k], lift: 0.04 });

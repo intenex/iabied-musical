@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { CLIMB } from '../look.ts';
+import { CLIMB, NOBODY_ARRIVE } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { Ladder, LADDER, boom, boomBack, boomAmbient, BACK, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
@@ -328,8 +328,10 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => (T && (shotId(t) === 'tunnel' || shotId(t) === 'race') ? FAST_SHUTTER : 0.5),
   lyrics: (_ctx, t) => {
     const id = T ? shotId(t) : 'row';
-    // in the black the line sits mid in 16:9, high in 9:16 (clear of the red line of `??`s)
-    return { ...CLIMB, place: id === 'redline' && !_ctx.cin.portrait ? 'mid' : 'high' };
+    // in the black the line sits mid in 16:9, high in 9:16 (clear of the red line of `??`s), until "Nobody knows…"
+    // arrives: it comes in high, where the next shot keeps it
+    const centred = id === 'redline' && !_ctx.cin.portrait && !(T && t >= T.nobody2 - NOBODY_ARRIVE);
+    return { ...CLIMB, place: centred ? 'mid' : 'high' };
   },
 };
 export default section;
