@@ -76,6 +76,15 @@ const CAM = {
   P4b: { l: { pos: V(0.1, 5.9, -7.0), tgt: V(-0.7, 0.6, -1.7), fov: 50 }, p: { pos: V(-0.2, 7.6, -4.15), tgt: V(-0.5, 0.4, -1.2), fov: 72 } },
 };
 type CamKey = keyof typeof CAM;
+/**
+ * 9:16 P1: a warm lamp over the printer in the control room (the tall frame holds it from ~7 m up, top left, whatever the
+ * aim: it was an unlit flat T of pale blocks there, 144.4-146.5, sweep 2026-10-31): `at` its place from the printer's
+ * stand (m: +x the frame's left, -z toward the camera), `aim` the point it lights, colour, intensity, reach, cone and
+ * softness. Nearly overhead, so the lid and the stack catch it brighter than the paper's slope and the stand stands in a
+ * soft warm pool on the dark floor (at 9 the paper clipped white; from the front or the side it stayed flat). On only in
+ * 9:16's P1 (16:9 aims short of the glass and never sees the printer).
+ */
+const PRINTER_LAMP = { at: V(0.2, 1.9, -0.3), aim: V(0, 0.6, -0.2), color: 0xffd6a0, intensity: 4, reach: 4, angle: 0.55, penumbra: 0.8 };
 
 type Shot = 'P1' | 'P2' | 'P3' | 'P4';
 interface State {
@@ -84,6 +93,7 @@ interface State {
   log: ShLog;
   map: PlanMap;
   beats: number[];
+  lamp: THREE.SpotLight;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -120,6 +130,11 @@ const section: CinemaSection = {
     spill.position.set(-0.6, 2.7, 1.2);
     spill.target.position.set(-1.6, 0, -2.6);
     ctx.group.add(spill, spill.target);
+    // 9:16 P1: the lamp over the printer (PRINTER_LAMP)
+    const lamp = new THREE.SpotLight(PRINTER_LAMP.color, 0, PRINTER_LAMP.reach, PRINTER_LAMP.angle, PRINTER_LAMP.penumbra, 1.5);
+    lamp.position.copy(HALL.slots.printer).add(PRINTER_LAMP.at);
+    lamp.target.position.copy(HALL.slots.printer).add(PRINTER_LAMP.aim);
+    ctx.group.add(lamp, lamp.target);
     const map = new PlanMap(chorusEnv(cin.renderer), { origin: ORIGIN, start: T.its1 - PATH_LEAD, every: PATH_EVERY, goalAt: GOAL });
     map.writeGoal(T.what - MARK.lead, T.what - MARK.lead + MARK.dur, camOf('P3b', false).pos, 0.72);
     ctx.group.add(map.group);
@@ -131,7 +146,7 @@ const section: CinemaSection = {
       if (tt > T.t1) break;
       beats.push(tt);
     }
-    ST.set(ctx, { T, hall, log, map, beats });
+    ST.set(ctx, { T, hall, log, map, beats, lamp });
   },
 
   prepare(ctx, t) {
@@ -172,6 +187,7 @@ const section: CinemaSection = {
     }
     // (no handheld shake and no kick on "loose": the frame holds still; the tape thins on the beats)
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, focus });
+    S.lamp.intensity = P && shot === 'P1' ? PRINTER_LAMP.intensity : 0;
 
     // the map: endpoints flare on "fact"; the goal swells from "more"; the tape thins on each beat of the last line
     let thin = 0;
