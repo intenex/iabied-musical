@@ -108,6 +108,28 @@ const P3_CAM = { land: [new THREE.Vector3(0.25, 1.3, 4.9), new THREE.Vector3(-0.
 /** P4: the blank sheet: held at his chest, slammed onto the sand at PLACES.sheet on "out" */
 const SHEET_SCALE = 1.75;
 const SLAM_FALL = 0.16;
+/** P4 (sweep 7): where his near fist grips the sheet's top edge (drawing cm: feet at (0, 0), facing her): held low as
+ *  the shot opens, raised at her on "spell", driven down to the sand on "out" (with his lean); the sheet hangs from the
+ *  fist (its top edge GRIP_DROP m under the fist's centre, a hair behind it, so the fist reads in front of the edge).
+ *  It used to float in front of his face with his arms raised behind it, no hand on it. */
+const P4_GRIP = { low: [36, 108] as [number, number], high: [48, 140] as [number, number], slam: [50, 95] as [number, number] };
+/** P4: where along the sheet's top edge he grips it (0 = its end nearest him, 0.5 = the middle): it hangs out toward her, clear of his face and chest */
+const GRIP_ALONG = 0.25;
+const GRIP_DROP = 0.035;
+/** P3-P8 (sweep 7): he drives his shield into the sand at his back on "do" (the plant lands on the word, over
+ *  SHIELD_DOWN.dur), freeing his near hand for the sheet; it stands there (world offset from PLACES.skeptic) until the
+ *  laugh (P9), which keeps his old framing with it on his arm. The shield rides on the near forearm and hid any fist
+ *  that held the sheet. */
+const SHIELD_DOWN = { at: new THREE.Vector3(0.5, 0, -0.3), dur: 0.35 };
+/** P5: he drops to one knee at the sheet's edge and jabs his near hand down at it (the hand stops this far over the
+ *  paper, m: a codex arm can't reach the sand from a knee) under the moon over the sea at the camera's back, lifted
+ *  to key his front (× the shore's moonlight; the fire behind him left him a near-black shape) */
+const P5_KNEEL = 1;
+/** P5: he knelt this much nearer the sheet (m, toward it) after the cut */
+const P5_STEP = 0.15;
+const P5_MOON = 3.2;
+/** P4: the sheet's size in his hand (x SHEET_SCALE; it's laid out at the full size from P5 on, after the cut) */
+const HELD_SCALE = 0.8;
 const P4_CAM = { land: [new THREE.Vector3(1.3, 0.62, 2.05), new THREE.Vector3(1.45, 0.86, -1.55)], port: [new THREE.Vector3(0.75, 0.65, 2.3), new THREE.Vector3(1.25, 0.9, -1.55)] };
 /** P5 over the sheet; P6 medium on him */
 /** (from the sea side: the fire glows beyond the blank sheet, he leans in over it) */
@@ -286,6 +308,8 @@ const section: CinemaSection = {
 
     const fig = (f: CodexFigure, pos: THREE.Vector3, cam: THREE.Vector3, look: THREE.Vector3, extra: Partial<FigurePose> = {}) =>
       f.pose({ ...FIGURE_POSES.idle, t, pos, ...turnTo(pos, cam, look), lift2: 0.04, ...extra });
+    // the skeptic's shield, driven into the sand at his back on "do" (SHIELD_DOWN)
+    const shieldDown = (tt: number): Partial<FigurePose> => ({ shieldPlant: smooth(seg(tt, T.do - SHIELD_DOWN.dur, T.do)), shieldAt: PLACES.skeptic.clone().add(SHIELD_DOWN.at) });
     let cam = new THREE.Vector3();
     let look = new THREE.Vector3();
     let fov = 38;
@@ -336,7 +360,7 @@ const section: CinemaSection = {
       fov = P ? 50 : 36;
       aperture = 0.014;
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, { ...FIGURE_POSES.point, arm: [1.15, 0.25] });
-      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [0.3, 1.6], backArm: [0.4, 1.8], head: -0.05 });
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [0.3, 1.6], backArm: [0.4, 1.8], head: -0.05, ...shieldDown(t) });
       S.sheet.set({ show: 0 });
     } else if (sp.shot === 'P4') {
       // he slams the blank sheet down
@@ -347,7 +371,19 @@ const section: CinemaSection = {
       aperture = 0.014;
       const raise = smooth(seg(t, sp.t0, T.spell));
       const down = smooth(seg(t, slamT - SLAM_FALL, slamT));
-      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [lerp(0.4, 1.9, raise) * (1 - down) + 0.35 * down, 0.3], backArm: [lerp(0.4, 2.1, raise) * (1 - down) + 0.5 * down, 0.4], lean: 0.32 * down, head: 0.15 * down });
+      // his near fist on the sheet's top edge: low, raised at her on "spell", driven down on "out", then it lets go
+      // and the arm comes back up a little
+      const f = seg(t, slamT - SLAM_FALL, slamT);
+      const held = P4_GRIP.low.map((v, i) => lerp(v, P4_GRIP.high[i], raise)) as [number, number];
+      const grip = held.map((v, i) => lerp(v, P4_GRIP.slam[i], f * f)) as [number, number];
+      const after = smooth(seg(t, slamT, slamT + 0.5));
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, {
+        ...(t < slamT ? { armTo: grip, hold: 'fist' as const } : { arm: [lerp(0.75, 0.45, after), lerp(0.5, 0.35, after)] as [number, number] }),
+        backArm: [lerp(0.3, 0.8, raise) * (1 - down) + 0.4 * down, 0.55],
+        lean: 0.32 * down * (1 - 0.4 * after),
+        head: 0.15 * down,
+        ...shieldDown(t),
+      });
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, {});
       placeSheet(t, slamT, cam);
     } else if (sp.shot === 'P5') {
@@ -357,10 +393,13 @@ const section: CinemaSection = {
       look = C[1];
       fov = P ? 50 : 38;
       aperture = 0.012;
-      // taps on "Ev-", "de-" and "-tail" (P5_JAB): down to the sheet on the word, then up
+      // jabs on "Ev-", "de-" and "-tail" (P5_JAB): his near hand (the shield is in the sand now) drives down at the
+      // sheet's near edge on the word, then up; he's down on one knee at the edge
       const jab = Math.max(...[T.every, T.detail, T.detail + P5_JAB.tail].map((w) => accent(t - (w - P5_JAB.rise), P5_JAB.rise)));
-      const tap = S.sheet.world(14 - 10 * Math.min(1, (t - T.every) / 1.2), 4 - 6 * Math.min(1, (t - T.every) / 1.2)).add(new THREE.Vector3(0, 0.05 + P5_JAB.lift * (1 - jab), 0));
-      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { backArmToWorld: tap.clone().add(new THREE.Vector3(0, 0.28, 0)), bend: -1, arm: [0.5, 0.9], lean: 0.45, head: 0.32 });
+      const k = Math.min(1, Math.max(0, (t - T.every) / 1.2));
+      const tap = S.sheet.world(8 - 6 * k, 4 - 8 * k).add(new THREE.Vector3(0, 0.05 + P5_JAB.lift * (1 - jab), 0));
+      const kneelAt = PLACES.skeptic.clone().lerp(PLACES.sheet, P5_STEP / PLACES.skeptic.distanceTo(PLACES.sheet));
+      fig(S.skeptic, kneelAt, cam, PLACES.lookout, { kneel: P5_KNEEL, armToWorld: tap, hold: 'fist', bend: -1, backArm: [0.3, 0.6], lean: 0.62 + 0.08 * jab, head: 0.3, ...shieldDown(t) });
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, {});
       placeSheet(t, slamT, cam);
     } else if (sp.shot === 'P6') {
@@ -371,7 +410,7 @@ const section: CinemaSection = {
       fov = P ? 48 : 34;
       aperture = 0.012;
       const open = easeOutExpo(seg(t, T.show - 0.1, T.how + 0.2));
-      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [lerp(0.5, 1.75, open), 0.25], backArm: [lerp(0.4, 1.95, open), 0.35], lean: -0.06 * open, head: -0.08 * open });
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [lerp(0.5, 1.75, open), 0.25], backArm: [lerp(0.4, 1.95, open), 0.35], lean: -0.06 * open, head: -0.08 * open, ...shieldDown(t) });
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, {});
       placeSheet(t, slamT, cam);
     } else if (sp.shot === 'P7' || sp.shot === 'P8') {
@@ -412,7 +451,7 @@ const section: CinemaSection = {
         ...(tip ? { propTipToWorld: tip, propAngle: Math.PI + BRUSH_TILT } : { arm: [0.55, 1.25] as [number, number], propGrip: Math.PI - 0.4 }),
         bend: 1,
       });
-      fig(S.skeptic, SKEPTIC_WATCH, cam, PLACES.sheet, { arm: [0.3, 1.6], backArm: [0.4, 1.8], lean: 0.1, head: 0.15 });
+      fig(S.skeptic, SKEPTIC_WATCH, cam, PLACES.sheet, { arm: [0.3, 1.6], backArm: [0.4, 1.8], lean: 0.1, head: 0.15, ...shieldDown(t) });
       placeSheet(t, slamT, cam);
     } else {
       // P9: he laughs: "A stick!"
@@ -430,25 +469,37 @@ const section: CinemaSection = {
     }
     void sheetDown;
     cin.shot(cam, look, { fov, aperture, focus });
-    S.W.update(cin, { t, radius, intensity: fireI, ship: S.ship.lightInfo() });
+    S.W.update(cin, { t, radius, intensity: fireI, ship: S.ship.lightInfo(), moon: sp.shot === 'P5' ? P5_MOON : 1 });
 
     function placeSheet(tt: number, slam: number, camPos: THREE.Vector3) {
       void camPos;
-      if (tt < slam - SLAM_FALL) {
-        // held at his chest, upright, turned to the camera
-        const hand = S.skeptic.handWorld('front');
-        const tr = turnTo(PLACES.skeptic, cam, PLACES.lookout);
-        S.sheet.set({ pos: hand.clone().add(new THREE.Vector3(0, -0.2, 0.05)), yaw: tr.yaw, tilt: 0, scale: SHEET_SCALE * 0.8 });
+      const tr = turnTo(PLACES.skeptic, cam, PLACES.lookout);
+      const sc = SHEET_SCALE * HELD_SCALE;
+      // in his fist: hanging from its top edge, upright, turned to the camera, a hair behind the fist
+      const n = new THREE.Vector3(Math.sin(tr.yaw), 0, Math.cos(tr.yaw));
+      const fwd = new THREE.Vector3(Math.cos(tr.yaw), 0, -Math.sin(tr.yaw)).multiplyScalar(tr.face);
+      const heldPos = () =>
+        S.skeptic
+          .handWorld('front')
+          .add(new THREE.Vector3(0, -(0.22 * sc - GRIP_DROP), 0))
+          .addScaledVector(fwd, (0.5 - GRIP_ALONG) * 0.64 * sc)
+          .addScaledVector(n, -0.012);
+      if (sp.shot !== 'P4' && tt < slam) {
+        S.sheet.set({ show: 0 });
         return;
       }
-      // falls flat, slaps, a small bounce
+      if (tt < slam - SLAM_FALL) {
+        S.sheet.set({ pos: heldPos(), yaw: tr.yaw, tilt: 0, scale: sc });
+        return;
+      }
+      // driven down in his fist, tipping flat as it goes; it slaps the sand on "out" with a small bounce
       const f = seg(tt, slam - SLAM_FALL, slam);
       const bounce = tt > slam ? Math.exp(-(tt - slam) / 0.08) * Math.sin((tt - slam) * 40) * 0.04 : 0;
-      const hand = S.skeptic.handWorld('front');
-      const from = hand.clone().add(new THREE.Vector3(0, -0.2, 0.05));
-      const pos = from.clone().lerp(PLACES.sheet.clone().setY(0.006), f * f);
+      const landed = PLACES.sheet.clone().setY(0.006);
+      const pos = tt < slam ? heldPos().lerp(landed, f * f) : landed;
       pos.y += Math.abs(bounce) * 0.5;
-      S.sheet.set({ pos, yaw: 0, tilt: lerp(0, -Math.PI / 2, f) + bounce, scale: lerp(SHEET_SCALE * 0.8, SHEET_SCALE, f) });
+      // (P4 keeps the size he held; the shots after the cut have it laid out at the full size)
+      S.sheet.set({ pos, yaw: lerp(tr.yaw, 0, f), tilt: lerp(0, -Math.PI / 2, f) + bounce, scale: sp.shot === 'P4' ? sc : SHEET_SCALE });
     }
     void path;
     void STRIP;

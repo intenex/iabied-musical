@@ -160,7 +160,7 @@ const HOW_LEAN = 0.32;
 const HOW_GLOW = 0.6;
 /** E: the converging lines: how many, the ring they start from (m), their core width (px at 1080) */
 const CONVERGE_N = 22;
-const CONVERGE_R: [number, number] = [34, 96];
+const CONVERGE_R: [number, number] = [21, 58];
 const CONVERGE_W = 1.0;
 /** E: the lines run this high over the paper (m), and end this far from the fire (m: at the circle's edge) */
 const CONVERGE_Y = 0.35;
