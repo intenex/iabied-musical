@@ -58,7 +58,7 @@ cd ~/code/iabied-musical && git fetch -q && git log --oneline -15 origin/main
 tail -3 out/queue/queue5.log                                 # a queue ends with "done" or "STOP <why>"
 pgrep -f queue5.sh; pgrep -f releasesome.sh; pgrep -f render/render.ts; pgrep -f tools/i18n/clean.sh   # pids only
 ls -t out/release/mv | head -3                               # the newest release folders; tail -5 <folder>/release.log (UTC)
-for b in mv-sweep-5 mv-sweep-6 accuracy-audit anim-r2; do git log -1 --date=short --format="$b %h %ad %s" origin/$b; done
+for b in mv-sweep-6 accuracy-audit anim-r2; do git log -1 --date=short --format="$b %h %ad %s" origin/$b; git merge-base --is-ancestor origin/$b origin/main && echo "  (merged)"; done
 ```
 
 **1. A queue that died** (no pid, and its log doesn't end in "done" or "STOP"):
