@@ -8,7 +8,8 @@ import { crane, kick } from './stage-anim.ts';
 import { easeIO, minJerk } from '../../../kit/motion.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Pawns, hopGait, turnTo, study, squeeze, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
-import { Vault, WebGlobe, applyEnv } from '../../../heroes/gh-vault.ts';
+import { Vault, applyEnv } from '../../../heroes/gh-vault.ts';
+import { OpenWeb } from '../../../heroes/gh-web.ts';
 import { ChessLights, ChessPiece, SpotBeam } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
 import { Placard, slate, chip, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
@@ -20,7 +21,7 @@ import { SHARED, V1 } from '../copy.ts';
  * VERSE 1 · 38.45–62.04 · "The vault" (builder C). Storyboard: docs/storyboard-04.md
  * (VERSE 1). The documented July 2026 breakout (brief "2026 update" + METR), told
  * as a Saul Bass caper. Heroes: gh-pawns.ts (the 1,200 agents), gh-vault.ts (the
- * sandbox, the pipe, the crack, the safes, the open-web globe).
+ * sandbox, the pipe, the crack, the safes) and gh-web.ts (the open web: No. 01's Earth).
  *
  * Shots (each cuts CUT_LEAD before its line's first word; B ends on the slam):
  *   A  38.45–42.54  the lab at night, the title card            "Summer twenty-six, OpenAI runs an exam"      (v1-lab.ts)
@@ -35,8 +36,8 @@ import { SHARED, V1 } from '../copy.ts';
  *                   blank safe, shakes its head, tips over               "Normal program hits that wall, says 'can't be done,' gives in"
  *   G  56.56–59.50  all 1,200 turn to the pipe at once, lean in; the
  *                   hairline crack glows: ZERO-DAY                       "Not these. They studied that pipe, found a crack no human knew"
- *   H  59.50–62.04  they pour through the crack as light and out over the
- *                   globe of the internet                                "Squeezed out to the open web. Now watch what they do"
+ *   H  59.50–62.04  they pour into the crack as light; out of the slit beside
+ *                   the pipe, one jet splays into comets over the night Earth  "Squeezed out to the open web. Now watch what they do"
  * Words: copy.ts V1. Word times: v1-time.ts. Edit map: ../EDIT.md (Verse 1).
  */
 
@@ -71,19 +72,36 @@ const COUNTER_PAD_Y = 0.22;
 /** placard leads (s before their word) */
 const EXAM_LEAD = 0.02;
 const ZERO_LEAD = 0.14;
-/** the pour: rush speed to the crack (units/s), time out to the globe */
+/** the pour: rush speed to the crack (units/s) */
 const POUR_V = 16;
-const POUR_OUT = 0.7;
 /** departures spread over this long (nearest first), so the stream is still pouring at the cut */
 const POUR_SPREAD = 1.7;
-/** how fast the streaks run along the globe's routes once out (route lengths per second) */
-const ROUTE_V = 0.22;
-/** the stream's brightness (inner light of a pawn in flight) */
+/** the stream's brightness (inner light of a pawn rushing the crack) */
 const POUR_GLOW = 1.05;
-/** the globe */
-const GLOBE_R = 90;
-/** how fast the lit network spreads over the globe once they are out (radians/s) */
-const NET_SPREAD = 0.55;
+/** how thin a pawn draws as it streaks into the crack (1 = gh-pawns' own) */
+const POUR_THIN = 0.6;
+/** the open web (heroes/gh-web.ts): No. 01's engraved Earth under the vault, radius (units) and where the vault
+ *  stands (lon, lat: the night Pacific off California); world -z points to WEB_BEARING (degrees from north) */
+const WEB_R = 450;
+const VAULT_LL: [number, number] = [-127.0, 36.6];
+const WEB_BEARING = 50;
+/** the jet: the first agent leaves the slit beside the pipe this long after "Squeezed" (s); comets start at JET_V0
+ *  (units/s) and accelerate at JET_ACC, one every JET_GAP s on each route (so the stream is still pouring at the cut) */
+const JET_LEAD = 0.26;
+const JET_V0 = 22;
+const JET_ACC = 150;
+const JET_GAP = 0.2;
+/** the jet leaves the slit in this direction (world: out over the pipe, rising) and runs together this far (units) */
+const JET_DIR = { x: 1, y: 0.95, z: 0.3 };
+const JET_RUN = 13;
+/** the night's light on the open web (world directions): the moon over the camera's left shoulder, the sun just under
+ *  the horizon ahead (the dawn line on the limb) */
+const WEB_MOON = { x: -0.45, y: 0.62, z: 0.64 };
+const WEB_SUN = { x: 0.25, y: -0.06, z: -1 };
+/** the planet's air (1 = No. 01's): a thinner haze over the sea near the vault */
+const WEB_ATMO = 0.7;
+/** the moonlight on the planet: the land's bone engraving reads from orbit (No. 01 uses 0.9-1) */
+const WEB_MOON_I = 1.6;
 /** base grade (shots add to it) */
 const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.7, halation: 0.18, vignette: 0.45, grain: 0.07, contrast: 1.08, saturation: 1.12 };
 /** the jump every agent makes as they all turn to the pipe on "Not" (world units at pawn scale 1) */
@@ -132,7 +150,7 @@ type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 interface World {
   lab: LabSet;
   vault: Vault;
-  globe: WebGlobe;
+  web: OpenWeb;
   pawns: Pawns;
   normal: ChessPiece;
   lights: ChessLights;
@@ -144,7 +162,7 @@ interface World {
   zero: Placard;
   noWay: Placard;
   pedestal: THREE.Mesh;
-  pour: { routes: THREE.CatmullRomCurve3[]; rank: Int16Array; dist: Float32Array };
+  pour: { rank: Int16Array; dist: Float32Array };
   sweep: SpotBeam;
   set: THREE.Group;
   atmo: Atmosphere;
@@ -275,61 +293,31 @@ function poseAgent(i: number, s: PawnState, t: number, shot: Shot) {
     s.beamPitch = -Math.atan2(crack.y - PS * 0.83, dist) * 0.9;
     study(s, i, t, { t0: T.studied, target: { x: crack.x, z: crack.z }, amount: 0.42 });
   }
-  // "Squeezed out": the rush to the crack, a streak through it, out onto the globe's routes
+  // "Squeezed out": the rush to the crack (nearest first) and a streak into it; once through the wall they are the
+  // open web's jet of light (gh-web.ts), so the pawns go
   if (t >= T.squeezed - 0.2) {
     const P = W.pour;
     const k = P.rank[i];
     const depart = T.squeezed - 0.12 + (k / 1200) * POUR_SPREAD + pawnSeed(i, 11) * 0.08;
     const approach = Math.min(3.6, Math.max(0.25, P.dist[i] / POUR_V));
-    const route = P.routes[k % P.routes.length];
-    const u0 = 0.02 + 0.05 * pawnSeed(i, 12);
-    route.getPointAt(u0, _v);
     const ph = squeeze(s, i, t, {
       depart,
       start: { x: s.x, y: 0, z: s.z },
       entry: crack,
       exit: V.A.crackOut,
-      dest: _v,
+      dest: V.A.crackOut,
       approach,
       through: 0.1,
-      out: POUR_OUT,
+      out: 0.3,
       stretch: 7,
       reform: false,
     });
+    if (ph >= 2) return false;
+    // a stream of light, not a blowout: cap the heat (POUR_GLOW)
     if (ph >= 1) {
-      s.beam = 0;
-      s.lean = 0;
-      // a stream of light, not a blowout: cap the heat (POUR_GLOW)
-      s.glow = Math.min(s.glow, POUR_GLOW);
-      s.hot = Math.min(s.hot, 0.18);
-    }
-    // arrived: run on along the route as a comet of light
-    const tArr = depart + approach + 0.1 + POUR_OUT;
-    if (t > tArr) {
-      const u = u0 + (t - tArr) * (ROUTE_V + 0.1 * pawnSeed(i, 13));
-      if (u > 1) return false;
-      route.getPointAt(u, _v);
-      const tg = route.getTangentAt(u);
-      const up = W.globe.up(_v);
-      s.x = _v.x + up.x * 0.15;
-      s.y = _v.y + up.y * 0.15;
-      s.z = _v.z + up.z * 0.15;
-      s.ux = up.x;
-      s.uy = up.y;
-      s.uz = up.z;
-      s.fx = tg.x;
-      s.fy = tg.y;
-      s.fz = tg.z;
-      s.yaw = 0;
-      s.stream = 0.85;
-      s.stretch = 2.2;
-      s.sx = tg.x;
-      s.sy = tg.y;
-      s.sz = tg.z;
-      s.thin = 0.6;
-      s.glow = POUR_GLOW;
-      s.hot = 0.2;
-      s.scale = PS * 1.4;
+      s.glow = Math.min(s.glow, POUR_GLOW * 1.6);
+      // fine streaks of light, the open web's comets in the making (they were fat teardrops)
+      s.thin *= POUR_THIN;
     }
   }
   return true;
@@ -375,10 +363,24 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
  *  (a multiple of r1's close framing's distance) and pushes in to it */
 const G_CUT_LEAD = 0.08;
 const G_CLOSE_FROM = 1.12;
-/** H: the cut from the funnel to the globe lands this long before "open"; where on r2's flight (0 over the funnel,
- *  1 over the globe) each held framing starts and ends its slow push */
+/** H: the cut from the funnel to the open web lands this long before "open"; H1 (the funnel) is one slow push along
+ *  r2's flight (H_PATH: where on it the framing starts and ends) */
 const H_CUT_LEAD = 0.08;
-const H_PATH = { funnel: [0.0, 0.06] as const, globe: [0.86, 1.0] as const };
+const H_PATH = { funnel: [0.0, 0.06] as const };
+/** H2, the open web (from "open" to the cut): high off the vault's right shoulder, looking out past the slit over the
+ *  night coast to the limb; one slow eased push from `from` to `to` (lens positions, world), aimed at `look` (16:9 /
+ *  9:16), lens fov (16:9 vertical degrees; 9:16 keeps H2_KEEP of its width) and aperture */
+const H2_CAM = {
+  from: V3(60, 34, 34),
+  to: V3(56, 31, 29),
+  look: V3(12, -12, -60),
+  fromP: V3(50, 62, 52),
+  toP: V3(46, 57, 46),
+  lookP: V3(16, -30, -50),
+  fov: 40,
+  keep: 0.62,
+  aperture: 0.004,
+};
 /** camera kicks (world units): the title slams (A), the vault door's slam (B into C) */
 const SLAM_KICK = 0.05;
 const DOOR_KICK = 0.12;
@@ -523,22 +525,32 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft = t) {
     }
     case 'H':
     default: {
-      // round 3: two held framings joined by a cut on "open" (r2 flew from the funnel up over the right wall to the
-      // globe in about a second: a whip, with the wall sweeping through the foreground as a grey slab; review-c No. 04
-      // item 2). H1 looks down on the funnel as they rush the crack, H2 (from "open") looks over the globe as they
-      // fan out along its routes; each is one slow eased push along r2's path (H_PATH: where on it each framing sits).
-      const globe = ft >= T.open - H_CUT_LEAD;
-      const pts = P
-        ? [V3(4, 18, 10), V3(20, 27, 13), V3(36, 34, 24), V3(58, 44, 40)]
-        : [V3(5, 16, 8), V3(21, 25, 11), V3(38, 30, 20), V3(62, 40, 36)];
-      const tg = [V3(13, 0.8, -3), V3(19, 0, -3.2), V3(26, -6, -4), V3(26, -14, -6)];
-      const [k0, k1] = globe ? H_PATH.globe : H_PATH.funnel;
-      const e = lerp(k0, k1, globe ? smooth(seg(t, T.open - H_CUT_LEAD, b)) : smooth(seg(t, a, T.open - H_CUT_LEAD)));
-      pos = path(pts, e);
-      tgt = path(tg, e);
-      fov = fovFor(ctx, lerp(44, 40, e), 0.8);
-      ap = 0.01;
-      focus = pos.distanceTo(tgt);
+      // two held framings joined by a cut on "open" (round 3: r2 flew from the funnel over the right wall in a second,
+      // a whip). H1 looks down on the funnel as they rush the crack (one slow push along r2's path, H_PATH); H2 looks
+      // out from high off the vault's right shoulder past the slit, over the night coast to the limb, as the jet
+      // splays into comets over the open web (one slow eased push, H2_CAM)
+      const web = ft >= T.open - H_CUT_LEAD;
+      if (web) {
+        const e = minJerk(seg(t, T.open - H_CUT_LEAD, b + 0.6));
+        const C = H2_CAM;
+        pos = P ? C.fromP.clone().lerp(C.toP, e) : C.from.clone().lerp(C.to, e);
+        tgt = P ? C.lookP.clone() : C.look.clone();
+        fov = P ? fovFor(ctx, C.fov, C.keep) : C.fov;
+        ap = C.aperture;
+        focus = pos.distanceTo(W.vault.A.pipeWallOut);
+      } else {
+        const pts = P
+          ? [V3(4, 18, 10), V3(20, 27, 13), V3(36, 34, 24), V3(58, 44, 40)]
+          : [V3(5, 16, 8), V3(21, 25, 11), V3(38, 30, 20), V3(62, 40, 36)];
+        const tg = [V3(13, 0.8, -3), V3(19, 0, -3.2), V3(26, -6, -4), V3(26, -14, -6)];
+        const [k0, k1] = H_PATH.funnel;
+        const e = lerp(k0, k1, smooth(seg(t, a, T.open - H_CUT_LEAD)));
+        pos = path(pts, e);
+        tgt = path(tg, e);
+        fov = fovFor(ctx, lerp(44, 40, e), 0.8);
+        ap = 0.01;
+        focus = pos.distanceTo(tgt);
+      }
       void u;
       break;
     }
@@ -656,9 +668,23 @@ const section: CinemaSection = {
     const vault = new Vault({ store: V1.store });
     vault.park = DOOR_PARK;
     set.add(vault.group);
-    const globe = new WebGlobe({ radius: GLOBE_R, center: V3(0, -1.6 - GLOBE_R + 0.6, 0), cities: 72, seed: 4, routeWidth: 0.2 });
-    set.add(globe.group);
-    // a pedestal under the plinth, into the globe
+    // the open web: No. 01's Earth under the plinth (its top just under the plinth's foot), the jet out of the slit
+    const exit = vault.A.pipeWallOut.clone().add(V3(0.12, 0.43, 0));
+    const web = new OpenWeb(ctx.cin, {
+      radius: WEB_R,
+      center: V3(0, -1.6 - WEB_R + 0.5, 0),
+      vaultLL: VAULT_LL,
+      bearing: WEB_BEARING,
+      exit,
+      exitDir: V3(JET_DIR.x, JET_DIR.y, JET_DIR.z),
+      v0: JET_V0,
+      acc: JET_ACC,
+      gap: JET_GAP,
+      jet: JET_RUN,
+    });
+    web.group.visible = false;
+    ctx.group.add(web.group);
+    // a pedestal under the plinth, down into the sea
     const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(24, 26, 8, 64), new THREE.MeshStandardMaterial({ color: 0x0b0f11, roughness: 0.85, envMapIntensity: 0.2 }));
     pedestal.position.y = -1.6 - 4;
     set.add(pedestal);
@@ -733,24 +759,6 @@ const section: CinemaSection = {
     noWay.group.scale.setScalar(nwk);
     noWay.group.position.set(vault.A.safes[BLANK].x, 2.5 + 1.25 * nwk, -vault.D.halfZ + 0.12);
     set.add(noWay.group);
-    // the pour: routes over the globe from just past the plinth's right edge to the cities on that side
-    const start = V3(0.42, 1, -0.06).normalize();
-    const cities = globe.cities
-      .map((p) => globe.up(p.clone()))
-      .filter((d) => d.angleTo(V3(0, 1, 0)) > 0.5 && d.x > -0.15)
-      .sort((p, q) => p.angleTo(start) - q.angleTo(start))
-      .slice(0, 14);
-    const routes = cities.map((d) => {
-      const om = start.angleTo(d);
-      const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 40; i++) {
-        const k = i / 40;
-        const sn = Math.sin(om);
-        const q = start.clone().multiplyScalar(Math.sin((1 - k) * om) / sn).addScaledVector(d, Math.sin(k * om) / sn).normalize();
-        pts.push(globe.point(q).addScaledVector(q, 0.12));
-      }
-      return new THREE.CatmullRomCurve3(pts);
-    });
     const crackP = vault.A.crackIn;
     const dist = new Float32Array(1200);
     const order: number[] = [];
@@ -766,7 +774,7 @@ const section: CinemaSection = {
     // env light under control (docs/07-cinema.md)
     applyEnv(set, ctx.cin.envMap, 0.08);
     applyEnv(lab.group, ctx.cin.envMap, 0.08);
-    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], zero, noWay, pedestal, pour: { routes, rank, dist }, sweep, set, atmo };
+    W = { lab, vault, web, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], zero, noWay, pedestal, pour: { rank, dist }, sweep, set, atmo };
   },
 
   prepare(_ctx, t) {
@@ -782,7 +790,7 @@ const section: CinemaSection = {
     const ext = s === 'A';
     W.lab.group.visible = ext;
     W.set.visible = !ext;
-    W.atmo.mesh.visible = !ext;
+    W.atmo.mesh.visible = !ext && s !== 'H';
     W.atmo.update(t);
     const G = cin.grade;
     Object.assign(G, GRADE);
@@ -815,7 +823,8 @@ const section: CinemaSection = {
       crate: { u: 1, drop: crateDrop },
       wheel: WHEEL_TURNS * easeInOutCubic(seg(t, T.sealed + 0.1, T.sandbox + 0.05)),
     });
-    W.globe.update(t, { lit: 0.3 + Math.max(0, t - (T.squeezed + 0.55)) * NET_SPREAD, cut: 0, glow: 1 });
+    W.web.group.visible = s === 'H';
+    if (s === 'H') W.web.update(t, { t0: T.squeezed + JET_LEAD, atmo: WEB_ATMO, moonI: WEB_MOON_I, moon: V3(WEB_MOON.x, WEB_MOON.y, WEB_MOON.z), sun: V3(WEB_SUN.x, WEB_SUN.y, WEB_SUN.z) });
     W.pawns.pose(t, (i, st) => poseAgent(i, st, t, s));
     poseNormal(t);
     // placards
