@@ -73,3 +73,16 @@ Checked and fine: the blacksmith's hammer and tongs (98-100.4: sparks on each bl
 **Plainest shots, ranked:** final D-E's grid and streaks (214-227) < v2b's lit square (130-133) < the wireframe brain (164-167) < the black haze cones (116-119) < P4/P5's floating sheet (54-58). **Weakest section, rubric guess:**
 - **final (206.8-229), both aspects:** Form 3, Light 3, Depth 3, Camera 4, Type 4, Sync 5, Idea 4, Lyrics 4, Clarity 4, Style 2 (the ending leaves the codex for a stock grid).
 - **pre P4-P5 (53.9-58):** Lens A (the floating sheet, the tap that never lands), with Light 3.
+
+## No. 09 Could a Superintelligence Do That? (`quiz-3d`, `src/cinema/songs/quiz/`): NOT YET REVIEWED
+
+The scout stopped here when the director sent WRAP UP (usage window). There are no strips or crops of No. 09 yet. A fresh scout should start with:
+- **the known item:** the hostess's raised forearm reads as a dark grey tube with stacked rings at "Question three!" (87.5-90.0, v3; `heroes/qz-puppets*.ts`);
+- the standard pass: the puppets' hands on cards and levers, the plaques slamming onto the apron, the parts springing into the wire bin (v2 B), and both aspects from `out/release/mv/09dee62f/`.
+
+## Hand-off
+Nos. 06, 07 and 08 are reviewed in both aspects. Wave 2's order from this scout:
+1. No. 08's sheet with no hands on it (P4-P5).
+2. No. 07's unhitched team and the last letter in the tube.
+3. No. 06's nuzzle heads and the instrument in his tail.
+4. Lens B: No. 08's grid ending, No. 06's bullfinch model at close range, and No. 07's flat young man.
