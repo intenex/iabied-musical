@@ -32,7 +32,7 @@ export default {
     },
     // "Two moves, that's the game: predict and steer"
     "predict and steer": {
-      gloss: "这是原书给智能下的定义，整部音乐剧用的也是它。预测，就是在看到之前就知道会看到什么，比如知道黄灯马上要亮。掌舵，就是找到一连串行动，把你带到你想去的地方：大到去机场的路线，小到让手转动方向盘的神经信号。",
+      gloss: "这是原书给智能下的定义，整部音乐剧用的也是它。预测，就是在看到之前先猜到会看到什么，比如料到黄灯马上要亮。掌舵，就是找到一连串行动，把你带到你想去的地方：大到去机场的路线，小到让手转动方向盘的神经信号。",
       book: "第1章，预测与掌舵",
     },
     // "Zillion wrong twitches, you pick the right one. Understand?"

@@ -36,3 +36,18 @@ Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
 Checked and kept: "30 to 50 years" (the book: thirty or fifty, as what most computer scientists in 2015 would have
 said); "powered flight" for the book's heavier-than-air flight (the Wright brothers' 1903 flight; a fair plain
 word); "the title of its last chapter" (Chapter 14 is the last numbered chapter; Closing Words is a short coda).
+
+### No. 02 And Yet (Chapter 1, its endnotes; Chapter 12)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "Smallpox-god" | "smallpox is only a few thousand years old" → "smallpox isn’t known to be more than a few thousand years old" (English only: the Japanese and Chinese already kept the hedge) | Chapter 1, endnote on the smallpox-god: it is not known to have existed for more than a few thousand years |
+| footnote "predict and steer" | "Predicting is knowing what you’ll see" → "guessing what you’ll see" | Chapter 1, predicting and steering: prediction is defined as guessing what you will sense before you sense it |
+
+Checked and kept: 10,000 times faster (the book's own lowballed arithmetic, "at least" in its statue line); the
+subway film slowed about fifty times, an AI's view two hundred times slower still (endnote 2); Deep Blue, 1997;
+twenty years to raise a human; the 2021 hands; the forecasts (Chapter 12: hundreds of years in 2015, probably a few
+decades in 2020, at least five to ten years by the skeptics in 2025); smallpox declared eradicated in 1980 (outside
+fact, correct).
