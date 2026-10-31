@@ -113,6 +113,9 @@ export const AIR: Record<string, number> = { default: 0.014, if: 0.002, thesis: 
 export const RISE_BLOOM = 0.5;
 /** the sun through the linen on "Rise" (× physical): enough to glow, not so much the cloth goes milky */
 export const RISE_BACK = 0.4;
+/** the sun's disc seen through the cloth behind the gold IF on "Rise" (wl-frame's bloom, × FRAME.bloom.k): a warm
+ *  glow between the I and the F, not a white hot spot (mv-sweep-3: at 1 it burned white there, large in 9:16, 263-271) */
+export const RISE_SUN = 0.4;
 
 interface St {
   T: ETimes;
@@ -218,7 +221,7 @@ const section: CinemaSection = {
     if (shot === 'thesis') needle = { mode: 'work', at: 'thesis' };
     if (shot === 'win' && t < T.win8 + REST_STITCH + 0.2) needle = { mode: 'work', at: 'rest' };
     const glint = shot === 'rise' ? smooth(seg(t, T.humanity - 0.5, T.humanity + 1.5)) * 0.8 : 0;
-    frame.update(sub.frameT, { ...fs, needle, glint, bloom: 1, back: shot === 'rise' || shot === 'win' ? RISE_BACK : 0.7 });
+    frame.update(sub.frameT, { ...fs, needle, glint, bloom: shot === 'rise' ? RISE_SUN : 1, back: shot === 'rise' || shot === 'win' ? RISE_BACK : 0.7 });
 
     let f: Framing;
     let ap = 0.006;
