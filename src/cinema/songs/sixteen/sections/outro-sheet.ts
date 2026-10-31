@@ -375,7 +375,10 @@ const WIN_FRAG = /* glsl */ `
     vec2 id = floor(g); vec2 f = fract(g);
     float mull = step(0.06, f.x) * step(f.x, 0.94) * step(0.1, f.y) * step(f.y, 0.92);
     vec3 glass = mix(vec3(0.09, 0.12, 0.16), vec3(0.55, 0.62, 0.7), uDawn * (0.6 + 0.4 * vUv.y));
-    vec3 col = glass * (0.85 + 0.3 * h12(id));
+    // (sweep 7) the glass reflects the morning sky: warm low, blue high, a soft diagonal sun glare across the face
+    glass = mix(glass, mix(vec3(0.78, 0.62, 0.48), vec3(0.42, 0.55, 0.72), vUv.y), 0.35 * uDawn);
+    float glare = exp(-pow(vUv.x * 0.8 + vUv.y * 0.6 - 0.62, 2.0) / 0.012);
+    vec3 col = glass * (0.85 + 0.3 * h12(id)) + vec3(1.0, 0.85, 0.65) * glare * 0.35 * uDawn;
     // the monitor in each window: a generic mark (two bars) before, UPGRADED after its own moment
     vec2 m = (f - vec2(0.5, 0.42)) / vec2(0.62, 0.42);
     float scr = step(abs(m.x), 0.5) * step(abs(m.y), 0.5);
@@ -388,6 +391,12 @@ const WIN_FRAG = /* glsl */ `
     float wipe = smoothstep(0.02, 0.0, abs(uFlip - at)) * step(abs(m.x), 0.5);
     col = mix(col, screen + wipe * 1.5, scr * 0.95);
     col *= mix(0.25, 1.0, mull);
+    // (sweep 7) the floor slabs: a sunlit spandrel band under each row of windows, and a fin at each bay
+    float slab = 1.0 - step(0.1, f.y);
+    float fin = 1.0 - step(0.035, f.x);
+    vec3 stone = vec3(0.74, 0.68, 0.6) * (0.75 + 0.25 * vUv.y) * (0.92 + 0.08 * h12(id + 3.0));
+    col = mix(col, stone, slab * 0.9);
+    col = mix(col, vec3(0.16, 0.17, 0.19), fin * 0.8);
     gl_FragColor = vec4(col, 1.0);
   }`;
 
