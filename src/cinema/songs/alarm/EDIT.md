@@ -97,7 +97,7 @@ Sections: `sections/ch1.ts`, `sections/ch2.ts`. Helpers: `b-parlour.ts` (the set
 |---|---|---|---|---|
 | 41.69–44.54 | `est` | the parlour, medium wide, slow push; the barometer at his left, the window at his back | "I don't want to be alarmist" | camera in `case 'est'` |
 | 44.54–45.85 | `no1` | the quartet pops up behind the spindled rail (square on) | (no, no) | `QUARTET_SPREAD` |
-| 45.85–48.11 | `knob` | he reaches back for ALARM without looking; black hand to TEENY on "scene" | make, scene | `REACH_LEAD`, `REACH_HOLD`; `g.knob(...)` in setup |
+| 45.85–48.11 | `knob` | he reaches back for ALARM without looking; black hand to TEENY on "scene"; 16:9: the read-along's card sits bottom left for this shot only, moving on the cut in and out (ch1 `lyrics()`; it used to slide left inside the quartet's shot under "(no, no)") | make, scene | `REACH_LEAD`, `REACH_HOLD`; `g.knob(...)` in setup |
 | 48.11–49.04 | `no2` | the quartet, closer from the right | (no, no) | |
 | 49.04–57.41 | `slides` | the lantern: the irony slide (dissolving view to KILLS US ALL on "kills"), pushed to the 10% ad on "Say", to who-says-what on "twenty" | kills, Say, twenty | `GAIN`, `SLIDE_FILL`, `PUSH`, `DISSOLVE`, `TINT_SLIDE` |
 | 57.41–58.96 | `mcu` | his medium close-up from the right; (r3) the knob shot's short key on his face and less diffusion, so his mouth reads against the bright window | alarmist (2nd) | `MCU_HALATION`, `KNOB_KEY` |
