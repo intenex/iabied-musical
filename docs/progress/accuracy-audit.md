@@ -21,8 +21,8 @@ changed here: an inaccurate lyric is listed under **Lyrics flagged**.
 ## RESUME HERE
 
 State (2026-10-31): all 19 songs' programme notes checked against the book, fixed in all three languages, committed
-and pushed (one commit per song). Left to check, in this order: **The Argument (src/site/copy/argument.ts) is
-next**, then What Now (src/site/copy/now.ts), then the homepage (src/site/copy/home.ts, src/site/home/programme.ts,
+and pushed (one commit per song), and The Argument too. Left to check, in this order: **What Now
+(src/site/copy/now.ts) is next**, then the homepage (src/site/copy/home.ts, src/site/home/programme.ts,
 the catalog's claim and logline lines in src/content/catalog.ts). Method and checks as above; log each file's
 findings under its own heading below, then commit and push. Not merged, nothing deployed.
 
@@ -344,3 +344,24 @@ correct); Ecclesiastes, 450 to 180 BCE (9:4: outside fact); fusion bombs a thous
 about the ability to decide not to die; no refuge in "maybe", the rocket standard; negotiators, arms agreements,
 monitors, the direct line; the last prayer and Chapter 13's WWII parable; the elected officials who see it and
 can't say so; 60 percent of surveyed UK voters in 2025; C. S. Lewis; Closing Words; perhaps, perhaps not.
+
+### The Argument (src/site/copy/argument.ts)
+
+Checked: the page's lede and end line, the claim and six steps' glosses, and the 18 doubts' answer, open and source
+(the "at its strongest" lines are the skeptic's case, not the book's, and were read only for fairness): 64 fields.
+
+| where | before → after | book |
+|---|---|---|
+| alarmist, answer | "a familiar script … in which the people who know the most play their fears down" → "in which warnings get brushed aside and the people who know the most play their fears down" | Chapter 12: leaded gasoline's warnings were dismissed and Chernobyl's correct reading brushed off; the downplaying by the best informed is the Sunak, Hinton and Ord phase |
+| train-it-nice, open | "The authors grant that today’s AIs mostly behave well" → "that AIs may mostly behave well in training" | Chapter 4: the AIs "might mostly act helpful in the training environment", like ancestors who mostly ate healthy |
+| smart-is-kind, answer | "almost any other mind could tell which numbers are prime and not care" → "most other minds" (the Japanese already said たいていの) | Chapter 5: most alien species probably would not choose prime nests |
+| race, open | "getting the major powers to agree is the hard part" → "the hard part is enforcing it everywhere, which needs the major powers on board" | Chapter 13: small changes can solve it; "the hard part will be enforcing them everywhere"; it needs major powers to take it seriously |
+| hopeless, answer | "in the 1950s nuclear war looked close to certain" → "many expected a nuclear war"; "Many officials privately see the danger but think they’re alone" → "A surprising number of officials privately see the danger but fear saying so" | Introduction and Chapter 14: many expected it, a lot thought it likely; officials told the authors they see it but can't say so (thinking they're alone is the book's "wouldn't it be silly" question) |
+
+Checked and kept: cant-stop's 1 percent (fcda731a's caring reading is Chapter 13's; Chapter 14 also says a halt would
+not be even 1 percent as costly as WWII, so the earlier cost reading was in the book too: either is accurate, and No.
+18 uses both); "nuclear war looked unstoppable too" (the book's "a fate already written"); the 2023 one-sentence
+statement; the doctor's report; the DNA printout; o1's 2024 test; ice cream and the cheating assistant; the
+horses, 100 watts and 0.2 percent; the boiling oceans and the authors' bet; @Truth_Terminal's $50,000; the power
+light and plants; the curses; the alchemists; the CERN-free race answer; the cures dream and walking slowly; the
+sources (each doubt's chapters match).
