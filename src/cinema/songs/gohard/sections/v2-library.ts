@@ -502,6 +502,88 @@ function sideWallArt() {
   });
 }
 
+/** the warehouse that closes the side alley (sweep 7): its size and its centre's offset (x) from the bay */
+const ALLEY_END = { w: 12, h: 6.4, dx: 2.4 };
+/** warm light pools on the alley's ground: x, z, radius, strength (in front of the bay, under the alley lamp) */
+const ALLEY_POOLS: [number, number, number, number][] = [
+  [FAC.corner.x + 2.2, FAC.wallZ - 11.4, 2.6, 0.55],
+  [FAC.alleyLamp.x + 0.5, FAC.alleyLamp.z, 2.2, 0.32],
+];
+
+/** the warehouse wall: cut-paper brick courses, a stepped parapet, a cream frame round the bay, two dim windows */
+function alleyEndArt(lit: boolean) {
+  const { w: W, h: H, dx } = ALLEY_END;
+  const S = 64;
+  return art(W * S, H * S, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    const bayL = (W / 2 - dx - 1.6) * S;
+    const bayR = (W / 2 - dx + 1.6) * S;
+    const bayT = h - 2.4 * S;
+    if (lit) {
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, w, h);
+      // the bay's light spills on the wall round the door, and two windows glow dimly
+      const g = c.createRadialGradient((bayL + bayR) / 2, bayT + 30, 10, (bayL + bayR) / 2, bayT + 30, 3.4 * S);
+      g.addColorStop(0, 'rgba(255,170,80,0.55)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(255,190,110,0.32)';
+      for (const wx of [0.12, 0.78]) c.fillRect(wx * w, h * 0.22, 0.9 * S, 1.2 * S);
+      return;
+    }
+    // the silhouette: a stepped parapet
+    c.fillStyle = '#16302f';
+    cutPath(c, [[0, h * 0.12], [w * 0.3, h * 0.12], [w * 0.3, h * 0.05], [w * 0.62, h * 0.05], [w * 0.62, h * 0.1], [w, h * 0.1], [w, h], [0, h]], 1.4, 71);
+    c.fill();
+    // brick courses: darker joints, staggered
+    c.fillStyle = 'rgba(5,14,14,0.55)';
+    const bh = 0.26 * S;
+    for (let y = h * 0.14, r = 0; y < h; y += bh, r++) {
+      c.fillRect(0, y, w, 3);
+      for (let x = (r % 2) * 0.32 * S; x < w; x += 0.64 * S) c.fillRect(x, y, 3, bh);
+    }
+    // a cream coping line under the parapet
+    c.fillStyle = PAL.creamDim;
+    c.fillRect(0, h * 0.13, w, 5);
+    // the windows (frames), the bay's cream frame
+    for (const wx of [0.12, 0.78]) {
+      c.fillStyle = PAL.creamDim;
+      c.fillRect(wx * w - 6, h * 0.22 - 6, 0.9 * S + 12, 1.2 * S + 12);
+      c.fillStyle = '#0b1a1a';
+      c.fillRect(wx * w, h * 0.22, 0.9 * S, 1.2 * S);
+    }
+    c.fillStyle = PAL.creamDim;
+    c.fillRect(bayL - 14, bayT - 14, bayR - bayL + 28, h - bayT + 14);
+    c.fillStyle = '#120d08';
+    c.fillRect(bayL, bayT, bayR - bayL, h - bayT);
+  });
+}
+/** the hooded lamp over the bay: a dark cone shade, a warm bulb under it */
+function lampHoodArt(lit: boolean) {
+  return art(180, 124, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    if (lit) {
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, w, h);
+      const g = c.createRadialGradient(w / 2, h * 0.78, 2, w / 2, h * 0.78, 40);
+      g.addColorStop(0, 'rgba(255,220,150,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+      return;
+    }
+    c.fillStyle = '#0d0c0b';
+    c.fillRect(w / 2 - 3, 0, 6, h * 0.35);
+    cutPath(c, [[w / 2 - 14, h * 0.3], [w / 2 + 14, h * 0.3], [w - 8, h * 0.72], [8, h * 0.72]], 1, 81);
+    c.fill();
+    c.fillStyle = '#F4D79A';
+    c.beginPath();
+    c.ellipse(w / 2, h * 0.78, 16, 9, 0, 0, Math.PI * 2);
+    c.fill();
+  });
+}
+
 export function buildFacade(U: RigU): Facade {
   const group = new THREE.Group();
   const add = <T extends { mesh: THREE.Object3D }>(o: T) => {
@@ -604,6 +686,39 @@ export function buildFacade(U: RigU): Facade {
   }), anchor: 'bottom', cast: false }));
   bay.at(FAC.corner.x + 2.2, 0, FAC.wallZ - 12.6);
   bay.u.uEmitGain.value = 1.6;
+  // sweep 7: the alley's end was a lit door floating in the dark. Now it is set in the warehouse that closes the
+  // alley (a cut-paper brick wall with a stepped parapet, a cream door frame, an awning and a hooded lamp over the
+  // bay, two dim windows), and the light lands: warm pools on the ground under the bay and the alley lamp
+  const bx = FAC.corner.x + 2.2;
+  const bz = FAC.wallZ - 12.6;
+  const back = add(new Cut(U, { w: ALLEY_END.w, h: ALLEY_END.h, map: alleyEndArt(false), emit: alleyEndArt(true), anchor: 'bottom' }));
+  back.at(bx + ALLEY_END.dx, 0, bz - 0.12);
+  back.u.uEmitGain.value = 1.3;
+  const awn = add(new Cut(U, { w: 4.2, h: 0.9, map: art(512, 128, (c, w, h) => {
+    c.fillStyle = PAL.tealDeep;
+    cutPath(c, [[0, 0], [w, 0], [w - 8, h * 0.78], [8, h * 0.78]], 1.2, 61);
+    c.fill();
+    c.fillStyle = PAL.cream;
+    for (let x = 14; x < w - 14; x += 44) c.fillRect(x, h * 0.78 - 2, 22, 8);
+  }) }));
+  awn.at(bx, 2.75, bz + 0.38, 0, -0.95);
+  const hood = add(new Cut(U, { w: 0.9, h: 0.62, map: lampHoodArt(false), emit: lampHoodArt(true) }));
+  hood.at(bx, 3.45, bz + 0.12);
+  hood.u.uEmitGain.value = 2.6;
+  for (const [x, z, r, k] of ALLEY_POOLS) {
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 1.4), new THREE.ShaderMaterial({
+      uniforms: { uK: { value: k } },
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uK; varying vec2 vU; void main(){ float d = dot(vU, vU); vec3 c = vec3(1.0, 0.62, 0.26) * exp(-d * 3.2) * (1.0 - smoothstep(0.55, 1.0, d)) * uK; gl_FragColor = vec4(c, 1.0); }',
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(x, 0.02, z);
+    pool.renderOrder = 2;
+    group.add(pool);
+  }
   return { group, frieze, banner, book, bookRoom, lamps, wall, side, ground };
 }
 
