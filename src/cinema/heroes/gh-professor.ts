@@ -577,6 +577,10 @@ export class Professor {
     handle.rotation.z = 0.8;
     ring.castShadow = handle.castShadow = true;
     this.loupe.add(ring, this.loupeLens, handle);
+    // the whole loupe stands LOUPE_FRONT in front of the hand's layer, so its ring (0.038 m, turned to face her gaze)
+    // stays in front of her head's card when she holds it to her eye (sweep 7: centred on the hand's layer, its back
+    // half went through her cheek, eyelid and nose in O1, up to 150 px at 190.53)
+    this.loupe.position.z = LOUPE_FRONT;
     const prop = this.puppet.parts.prop;
     prop.add(this.pointer, this.loupe);
     // fluster strands: three loose hairs that spring out of the bun
@@ -688,6 +692,9 @@ export class Professor {
     return this.puppet.world('head', 2, 134, out);
   }
 }
+
+/** how far (m) the loupe stands in front of the hand's paper layer (toward the house): more than its ring's radius */
+const LOUPE_FRONT = 0.05;
 
 // ---------------------------------------------------------------- the Student
 const STU_SPECS: PartSpec[] = [

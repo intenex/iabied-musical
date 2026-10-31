@@ -45,6 +45,9 @@ const ARRIVE_NEAR = [2.0, 5.0] as const;
 const ARRIVE_SKIP = 3.0;
 /** an agent's centre stays this far (units) from a big piece's centre: its base plus the agent's (sweep 7) */
 const PIECE_CLEAR = 0.42;
+/** and this far beyond a toppled piece's body (its radius + the agent's), all along it as it lies on the board (sweep 7,
+ *  pass 3: the rush ran through the mated cream king lying on g8-g6 in ch2, 41 px at 83.0) */
+const BODY_CLEAR = 0.04;
 /** the crowd's home rows run from HOME_Z0 (nearest the far wall) to HOME_Z1 (see the constructor) */
 const HOME_Z0 = 0.95;
 const HOME_Z1 = 3.85;
@@ -140,8 +143,8 @@ export class Swarm {
     const queenNow = (tt: number) => xz(game.posOf('d4', tt));
     const kingPos = xz(sq('g8'));
     const farZ = -4.5;
-    // the big pieces where they stand now (captured ones fly off the board)
-    const big = [...game.pieces.keys()].map((id) => xz(game.posOf(id, t)));
+    // the big pieces where they stand (or lie) now; captured ones flying off the board don't count
+    const big = [...game.pieces.keys()].map((id) => game.footprint(id, t)).filter((f) => f.visible && f.lift < 0.4);
     this.pawns.pose(t, (i: number, s: PawnState) => {
       const A = this.agents[i];
       if (!A) return false;
@@ -220,14 +223,22 @@ export class Swarm {
       const look = moving ? (A.group === 'stream' && t < T.gap + 0.8 ? V2(0, -1) : V2(0, -1)) : q.clone().sub(p);
       if (o.rush > 0 && t > o.rush) face = V2(0, -1);
       else face = look.lengthSq() > 1e-4 ? look.normalize() : face;
-      // never inside a big piece: an agent that would stand in one's footprint steps round its edge
+      // never inside a big piece: an agent that would stand in one's footprint steps round its edge (a toppled piece's
+      // footprint is its foot plus its body lying along the board: the nearest point on that segment)
       for (const b of big) {
-        const dx = p.x - b.x;
-        const dz = p.y - b.y;
+        const ux = Math.sin(b.dir);
+        const uz = Math.cos(b.dir);
+        const along = b.reach > 0 ? Math.min(b.reach, Math.max(0, (p.x - b.x) * ux + (p.y - b.z) * uz)) : 0;
+        const cx = b.x + ux * along;
+        const cz = b.z + uz * along;
+        // the clearance: the foot's near its centre, the body's (thinner) further along
+        const clear = along < b.foot ? PIECE_CLEAR : b.body + BODY_CLEAR + AGENT_SCALE * 0.3;
+        const dx = p.x - cx;
+        const dz = p.y - cz;
         const d = Math.hypot(dx, dz);
-        if (d < PIECE_CLEAR) {
-          const k = d > 1e-4 ? PIECE_CLEAR / d : 0;
-          p = d > 1e-4 ? V2(b.x + dx * k, b.y + dz * k) : V2(b.x, b.y + PIECE_CLEAR);
+        if (d < clear) {
+          const k = d > 1e-4 ? clear / d : 0;
+          p = d > 1e-4 ? V2(cx + dx * k, cz + dz * k) : V2(cx - uz * clear, cz + ux * clear);
         }
       }
       s.x = p.x;

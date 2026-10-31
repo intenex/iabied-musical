@@ -959,6 +959,19 @@ export class ChessGame {
   posOf(id: string, t: number): THREE.Vector3 {
     return this.poseOf(id, t).pos as THREE.Vector3;
   }
+  /** what a piece covers on the board at t (board space; before mods): its foot's centre (x, z), and, once it tips
+   *  over, how far its body reaches along the board from there (reach, toward dir: 0 = +z) and its body's radius;
+   *  lift = how high its foot is off the board (a captured piece flies off). Sweep 7: the agents keep clear of a
+   *  toppled king's whole body, not just its square */
+  footprint(id: string, t: number) {
+    const P = this.poseOf(id, t);
+    const piece = this.pieces.get(id)!;
+    const kind = piece.kind;
+    const pr = PROFILES[kind];
+    const th = P.topple * REST[kind];
+    const reach = P.topple > 0 ? (pr.pts[3][0] * (1 - Math.cos(th)) + pr.top * Math.sin(th)) * P.scale : 0;
+    return { x: P.pos.x, z: P.pos.z, dir: P.toppleYaw, reach, body: 0.21 * P.scale, foot: pr.pts[3][0] * P.scale, lift: P.lift, visible: P.visible };
+  }
   private poseOf(id: string, t: number): PiecePose {
     const P = POSE0();
     P.time = t;

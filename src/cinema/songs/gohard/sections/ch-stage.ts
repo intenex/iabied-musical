@@ -93,6 +93,14 @@ export class Stage {
 // ---------------------------------------------------------------- the vault
 const WALL_H = 2.9;
 const WALL_T = 0.22;
+/** the breach's burst (ch2, ch3; sweep 7 pass 3): a panel flies out at BURST_OUT[0] + BURST_OUT[1] x (1 - its distance
+ *  from the burst's centre / radius) units/s, so even the edge ones lead the agents pouring after them (r3: 2-9, the
+ *  agents overtook the edge panels as they fell and ran through them); it spreads away from the centre in the wall's
+ *  plane at BURST_SPREAD units/s, and its tumble eases in over BURST_SPIN_IN s, so neighbours part before they turn
+ *  (r3 tumbled from the first frame and the panels cut through each other, 15 px at 82.8) */
+const BURST_OUT = [5, 7] as const;
+const BURST_SPREAD = 2.4;
+const BURST_SPIN_IN = 0.18;
 const panelCache = new Map<string, THREE.BufferGeometry>();
 /** a steel wall panel with a rivet in each corner (shared geometry) */
 function panelGeo(w: number, h: number) {
@@ -239,10 +247,22 @@ export class Vault {
         if (d > R) continue;
         const k = t - b.t0 - d * 0.12;
         if (k <= 0) continue;
-        const sp = 7 * (1 - d / R) + 2;
-        pos = pos.clone().addScaledVector(P.out, sp * k).add(new THREE.Vector3(0, 3.2 * k - 6 * k * k, 0));
-        rx = k * 7 * (hash(P.u * 91 + P.v * 13) - 0.5) * 2;
-        ry = k * 5 * (hash(P.u * 37 + P.v * 71) - 0.5) * 2;
+        const sp = BURST_OUT[1] * (1 - d / R) + BURST_OUT[0];
+        // away from the burst's centre in the wall's plane (u runs along the wall's local x)
+        const du = (P.u - b.u) * 2.2;
+        // never down: the lowest panels would spread into the agents pouring out along the floor
+        const dv = Math.max(0, P.v - (b.v ?? 0.3));
+        const dl = Math.hypot(du, dv) || 1;
+        const along = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -(P.wall * Math.PI) / 2);
+        pos = pos
+          .clone()
+          .addScaledVector(P.out, sp * k)
+          .addScaledVector(along, (BURST_SPREAD * k * du) / dl)
+          .add(new THREE.Vector3(0, 3.2 * k - 6 * k * k + (BURST_SPREAD * k * dv) / dl, 0));
+        // the tumble's angle grows as k^2 / (k + BURST_SPIN_IN): still at first, then the full rate
+        const spin = (k * k) / (k + BURST_SPIN_IN);
+        rx = spin * 7 * (hash(P.u * 91 + P.v * 13) - 0.5) * 2;
+        ry = spin * 5 * (hash(P.u * 37 + P.v * 71) - 0.5) * 2;
         if (k > 1.6) vis = false;
       }
       P.mesh.position.copy(pos);
