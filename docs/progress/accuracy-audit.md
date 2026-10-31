@@ -154,3 +154,21 @@ reverse); grass and algae (a few microns, some species in hours, ribosomes); the
 nature as a lower bound, physics the only ceiling; the open (the later steps still debated, not a hard call).
 "Mr. Soberskeptic, wrong every time" describes the song, where he also misses question two (in the book he gets that
 one right).
+
+### No. 10 Sixteen Hours (Chapter 7, its footnotes and endnotes)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "a language they can't read" | "Sable never reasoned in English" → "Sable doesn’t mostly reason in English"; "this was a real late-2024 discovery: AIs get more capable" → "real discoveries in late 2024 were starting to show AIs get more capable" | Chapter 7, Sable's three differences: it doesn't mostly reason in English; late-2024 discoveries "were starting to show" the gain (endnote 2) |
+| footnote "nothing he was trained on" | "in 2024 people got around it by asking in Portuguese" → "in 2024 asking in Portuguese still helped people get around it" | Chapter 7, English and Portuguese: asking in Portuguese "helped bypass" the safety training (endnote 10) |
+| footnote "hide a seed in every answer" | "a far more sophisticated version of something a real AI tried" → "a little like something a real AI tried in a 2024 experiment, but far more sophisticated" | Chapter 7, Sable's plan: an idea "a little like" what Claude tried in 2024, but much more sophisticated (endnote 20) |
+
+Checked and kept: four trillion weights; 200,000 GPUs (about Grok 3's count); a hundred vectors a second for sixteen
+hours, over a trillion, 14,000 years at 200 words a minute; 12,854 and 187,146; drives for knowledge and skill, not
+joy, and nobody knows its preferences; the half-dozen tricks, fake escape routes, traps and honeypots; no such
+monitoring at companies in 2025 (main text; endnote 9 adds that only Google DeepMind's framework mentions it, not
+implemented); the lightning and electricity analogy; the physical fact about getting loose; the Riemann Hypothesis
+(1859, unproven: outside facts, correct); a few days later, a springtime Monday; the morning report; the open
+(thousands of AIs possible, footnote ii; a more careful company overtaken).
