@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { fitText, drawFitted, type FitOptions } from '../../../kit/fit.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 import { V3 } from '../copy.ts';
 import { mkCanvas, mkTexture, h2, vnoise2, plateCanvas } from './e-art.ts';
@@ -34,13 +36,15 @@ export const PLANS = {
   ],
   /** each machine k (AI No. k+1) draws sheet k: where its brain box sits (x, z on the desk, toward the panel), its
    *  scale, its arms (base x offsets on the box, link lengths) and the height the arms run at */
+  // h clears the brain box: the lower link's underside rides ≥ 1 cm over the box's lid (mv7-14: at 0.075 / 0.11
+  // the links swept through the lids)
   machines: [
-    { x: -0.24, z: -0.16, scale: 1, h: 0.075, arms: [{ dx: 0, l1: 0.15, l2: 0.15 }] },
+    { x: -0.24, z: -0.16, scale: 1, h: 0.09, arms: [{ dx: 0, l1: 0.15, l2: 0.15 }] },
     {
       x: 0.27,
       z: -0.215,
       scale: 1.55,
-      h: 0.11,
+      h: 0.135,
       arms: [
         { dx: -0.07, l1: 0.24, l2: 0.24 },
         { dx: 0.07, l1: 0.24, l2: 0.24 },
@@ -60,7 +64,21 @@ export const PLANS = {
   /** each sheet's drafting lamp (a spot hung `height` m over it): colour, cone, level per sheet; and the faint blue
    *  ambience from the AI twin above */
   lamp: { colour: 0xeef2ff, angle: 0.42, height: 0.85, level: [1.6, 2.4], ambience: 0.25 },
+  /** a two-arm machine's second arm runs this much higher (× scale), so the arms pass over each other, never through
+   *  (mv7-14: both ran at one height and crossed in an X through each other) */
+  stack: 0.02,
+  /** pen-up travel between strokes: it costs `base` + `perUnit` × the distance in drawing length (so a long hop takes
+   *  longer, eased from rest to rest, never a jump); the pen lifts and lowers over `liftShare` of each hop. It was a
+   *  fixed 0.04, so long hops whipped across in a frame or two (a fan of ghost arms at 220.5) */
+  travel: { base: 0.03, perUnit: 0.6, liftShare: 0.3 },
+  /** the self-healing drafting mat under the sheets and machines (m: centre x/z, size, thickness, colours) */
+  mat: { x: 0.06, z: -0.02, w: 0.98, d: 0.53, t: 0.003, ground: '#24392f', grid: 'rgba(214,232,214,0.16)', major: 'rgba(214,232,214,0.32)' },
+  /** each sheet's paper thickness (m) and the masking tape at its corners (m: strip length, width) */
+  paper: 0.00035,
+  tape: { l: 0.038, w: 0.0125, colour: '#d6c9a2' },
 };
+/** the links' brass: roughness, brushing (anisotropy) and how much of the room it reflects */
+const BRASS = { roughness: 0.48, anisotropy: 0.3, env: 0.45 };
 
 const BP_W = [1536, 2048];
 
@@ -68,9 +86,12 @@ const BP_W = [1536, 2048];
 type Pt = [number, number];
 interface Drawing {
   strokes: Pt[][];
-  /** cumulative arc length per stroke start (in sheet units 0..1 of the width) and total */
+  /** drawing length (sheet units 0..1 of the width) where each stroke's pen goes down (`len`) and lifts (`end`), and
+   *  the total; the pen-up hops from `park`, between strokes and back to `park` are counted in */
   len: number[];
+  end: number[];
   total: number;
+  park: Pt;
 }
 
 /**
@@ -189,41 +210,85 @@ function sheetArt(k: number): SheetArt {
   return { strokes: S, ghosts, dim: { x: dx, y0, y1, doneAt: S.length } };
 }
 
-function prep(strokes: Pt[][]): Drawing {
+const hop = (a: Pt, b: Pt) => PLANS.travel.base + PLANS.travel.perUnit * Math.hypot(b[0] - a[0], b[1] - a[1]);
+const strokeLen = (s: Pt[]) => s.reduce((L, p, i) => (i ? L + Math.hypot(p[0] - s[i - 1][0], p[1] - s[i - 1][1]) : 0), 0);
+
+function prep(strokes: Pt[][], park: Pt): Drawing {
   const len: number[] = [];
+  const end: number[] = [];
   let total = 0;
+  let at = park;
   for (const s of strokes) {
+    total += hop(at, s[0]);
     len.push(total);
-    for (let i = 1; i < s.length; i++) total += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
-    total += 0.04; // pen-up travel counts as a little time
+    total += strokeLen(s);
+    end.push(total);
+    at = s[s.length - 1];
   }
-  return { strokes, len, total };
+  total += hop(at, park);
+  return { strokes, len, end, total, park };
 }
 
-/** the point the pen is at after `d` of the drawing's length, and whether it is down */
-function penAt(D: Drawing, d: number): { p: Pt; down: boolean } {
-  for (let k = 0; k < D.strokes.length; k++) {
-    const s = D.strokes[k];
-    let acc = D.len[k];
-    const next = k + 1 < D.strokes.length ? D.len[k + 1] : D.total;
-    if (d > next) continue;
-    for (let i = 1; i < s.length; i++) {
-      const l = Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
-      if (d <= acc + l) {
-        const f = l > 0 ? (d - acc) / l : 0;
-        return { p: [s[i - 1][0] + (s[i][0] - s[i - 1][0]) * f, s[i - 1][1] + (s[i][1] - s[i - 1][1]) * f], down: true };
-      }
-      acc += l;
+/** the point the pen is at after `d` of the drawing's length, and how far it is lifted (0 down … 1 up). Parked it is
+ *  up; each hop eases from rest to rest (minJerk), lifting over its first `liftShare` and lowering over its last */
+function penAt(D: Drawing, d: number): { p: Pt; lift: number } {
+  const L = PLANS.travel.liftShare;
+  const n = D.strokes.length;
+  for (let k = 0; k <= n; k++) {
+    const from = k === 0 ? D.park : D.strokes[k - 1][D.strokes[k - 1].length - 1];
+    const to = k < n ? D.strokes[k][0] : D.park;
+    const h0 = k === 0 ? 0 : D.end[k - 1];
+    const h1 = k < n ? D.len[k] : D.total;
+    if (d <= h1 || k === n) {
+      const f = clamp01((d - h0) / Math.max(1e-6, h1 - h0));
+      const m = minJerk(f);
+      const up = k === 0 ? 1 : minJerk(clamp01(f / L));
+      const down = k === n ? 1 : minJerk(clamp01((1 - f) / L));
+      return { p: [from[0] + (to[0] - from[0]) * m, from[1] + (to[1] - from[1]) * m], lift: Math.min(up, down) };
     }
-    // travelling to the next stroke (pen up)
-    const a = s[s.length - 1];
-    const b = D.strokes[k + 1]?.[0] ?? a;
-    const f = clamp01((d - acc) / 0.04);
-    return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], down: false };
+    if (d <= D.end[k]) {
+      const s = D.strokes[k];
+      let acc = D.len[k];
+      for (let i = 1; i < s.length; i++) {
+        const l = Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
+        if (d <= acc + l) {
+          const g = l > 0 ? (d - acc) / l : 0;
+          return { p: [s[i - 1][0] + (s[i][0] - s[i - 1][0]) * g, s[i - 1][1] + (s[i][1] - s[i - 1][1]) * g], lift: 0 };
+        }
+        acc += l;
+      }
+      return { p: s[s.length - 1], lift: 0 };
+    }
   }
-  const last = D.strokes[D.strokes.length - 1];
-  return { p: last[last.length - 1], down: false };
+  return { p: D.park, lift: 1 };
 }
+
+/** split a sheet's strokes between a machine's arms by side (left to right, about equal ink each), so each arm keeps
+ *  to its own half and the arms never reach across each other; returns each stroke's [arm, index in its list] */
+function splitBySide(strokes: Pt[][], nA: number): { lists: Pt[][][]; owner: [number, number][] } {
+  const lists: Pt[][][] = Array.from({ length: nA }, () => []);
+  const owner: [number, number][] = [];
+  if (nA === 1) {
+    strokes.forEach((s, i) => (lists[0].push(s), owner.push([0, i])));
+    return { lists, owner };
+  }
+  const cx = strokes.map((s) => s.reduce((a, p) => a + p[0], 0) / s.length);
+  const order = strokes.map((_, i) => i).sort((a, b) => cx[a] - cx[b]);
+  const total = strokes.reduce((a, s) => a + strokeLen(s), 0);
+  const armOf: number[] = [];
+  let acc = 0;
+  for (const i of order) {
+    armOf[i] = Math.min(nA - 1, Math.floor((acc / total) * nA));
+    acc += strokeLen(strokes[i]);
+  }
+  strokes.forEach((s, i) => {
+    owner.push([armOf[i], lists[armOf[i]].length]);
+    lists[armOf[i]].push(s);
+  });
+  return { lists, owner };
+}
+/** where arm j of an n-arm machine rests, pen up, in sheet units (toward its own side) */
+const parkOf = (j: number, nA: number): Pt => [nA === 1 || j > 0 ? 0.88 : 0.12, 0.1];
 
 // ---------------------------------------------------------------- the sheets
 interface Sheet {
@@ -233,8 +298,9 @@ interface Sheet {
   ground: HTMLCanvasElement;
   mesh: THREE.Mesh;
   D: Drawing;
-  /** the drawing split between the machine's arms (stroke i → arm i mod n) */
+  /** the drawing split between the machine's arms by side (`splitBySide`); `owner[i]` = stroke i's [arm, index] */
   parts: Drawing[];
+  owner: [number, number][];
   /** sheet aspect (d / w) */
   asp: number;
   art: SheetArt;
@@ -251,6 +317,25 @@ export class Plans {
 
   constructor(cin: Cinema) {
     const env = cin.envMap;
+    const fibreTex = mkTexture(grainCanvas(512, 'fibre'), false, true);
+    fibreTex.repeat.set(3, 3);
+    const crinkleTex = mkTexture(grainCanvas(256, 'crinkle'), false, true);
+    crinkleTex.repeat.set(2, 2);
+    const MT = PLANS.mat;
+    // the self-healing drafting mat everything stands on (dark green, a printed centimetre grid, a ruler edge)
+    {
+      const matMat = new THREE.MeshPhysicalMaterial({ map: mkTexture(matCanvas()), roughness: 0.78, sheen: 0.3, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x6f8a78) });
+      matMat.envMap = env;
+      matMat.envMapIntensity = 0.04;
+      const mat = new THREE.Mesh(new RoundedBoxGeometry(MT.w, MT.t, MT.d, 2, MT.t * 0.45), matMat);
+      mat.position.set(MT.x, MT.t / 2, MT.z);
+      mat.receiveShadow = true;
+      this.group.add(mat);
+    }
+    const paperEdge = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.9 });
+    const tapeMat = new THREE.MeshStandardMaterial({ map: mkTexture(tapeCanvas()), color: 0xffffff, roughness: 0.62, transparent: true, opacity: 0.93 });
+    tapeMat.envMap = env;
+    tapeMat.envMapIntensity = 0.06;
     PLANS.sheets.forEach((S, k) => {
       const W = BP_W[k], H = Math.round((W * S.d) / S.w);
       const asp = S.d / S.w;
@@ -260,50 +345,95 @@ export class Plans {
       // pre-printed: the title block (who drew it, what it is), the big name and the notes: the sheet tells its story
       // before the pen is done
       ground.getContext('2d')!.drawImage(titleBlock(k, W, H), 0, 0);
-      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.05 });
+      // cyanotype on rag paper: the paper's tooth in the bump, a little sheen where the emulsion is thick
+      const mat = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.86, bumpMap: fibreTex, bumpScale: 0.35, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.05, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x5b78c8) });
       mat.envMap = env;
       mat.envMapIntensity = 0.02;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.d), mat);
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.position.set(S.x, 0.0015 + k * 0.0005, S.z);
+      // a real sheet: a thin board of paper (white core at the edges) lying on the mat
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(S.w, PLANS.paper, S.d), [paperEdge, paperEdge, mat, paperEdge, paperEdge, paperEdge]);
+      mesh.position.set(S.x, sheetY(k) - PLANS.paper / 2, S.z);
+      mesh.receiveShadow = true;
       this.group.add(mesh);
+      // masking tape across each corner, lying over the paper and the mat
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+        const tp = new THREE.Mesh(new THREE.PlaneGeometry(PLANS.tape.l, PLANS.tape.w), tapeMat);
+        tp.rotation.set(-Math.PI / 2, 0, sx * sz > 0 ? -Math.PI / 4 : Math.PI / 4);
+        tp.position.set(S.x + sx * (S.w / 2 - 0.004), sheetY(k) + 0.00025 + k * 0.00005, S.z + sz * (S.d / 2 - 0.004));
+        tp.receiveShadow = true;
+        this.group.add(tp);
+      }
       // the machine it shows (sheet 1 = AI No. 2, two arms; sheet 2 = AI No. 3, four arms), beside dashed outlines of
       // the machines before it, and the dimension arrow between their heights
       const art = sheetArt(k);
-      // the drawing is shared out between the machine's arms (stroke i → arm i mod n): they ink at once
+      // the drawing is shared out between the machine's arms by side: they ink at once, each in its own half
       const nA = PLANS.machines[k].arms.length;
-      const parts = Array.from({ length: nA }, (_, j) => prep(art.strokes.filter((_, i) => i % nA === j)));
-      this.sheets.push({ canvas: cv, c, tex, ground, mesh, D: prep(art.strokes), parts, asp, art });
+      const { lists, owner } = splitBySide(art.strokes, nA);
+      const parts = lists.map((L, j) => prep(L, parkOf(j, nA)));
+      this.sheets.push({ canvas: cv, c, tex, ground, mesh, D: prep(art.strokes, parkOf(0, 1)), parts, owner, asp, art });
     });
-    // the arms (brass links on black-enamel bases; arm 2 is the machine sheet 1 drew, built big)
-    const brass = new THREE.MeshPhysicalMaterial({ color: 0xa8824a, roughness: 0.5, metalness: 1 });
+    // the machines: machined brass links with round ends (brushed along their length, bevelled edges that catch the
+    // lamp), steel pivot screws, black crinkle-enamel brain boxes with a chrome bezel round the glowing grille, on
+    // brushed steel base plates; each pen a black technical pen in a brass collar
+    // satin, not mirror: at roughness 0.3 the lamp straight overhead mirrored in the links' flat tops as a glowing tube
+    const brass = new THREE.MeshPhysicalMaterial({ color: 0xa88550, roughness: BRASS.roughness, metalness: 1, anisotropy: BRASS.anisotropy });
     brass.envMap = env;
-    brass.envMapIntensity = 0.15;
-    const black = new THREE.MeshPhysicalMaterial({ color: 0x101113, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+    brass.envMapIntensity = BRASS.env;
+    const black = new THREE.MeshPhysicalMaterial({ color: 0x141517, roughness: 0.55, bumpMap: crinkleTex, bumpScale: 0.6, clearcoat: 0.35, clearcoatRoughness: 0.45 });
     black.envMap = env;
-    black.envMapIntensity = 0.05;
-    const steel = new THREE.MeshPhysicalMaterial({ color: 0x9aa0a6, roughness: 0.25, metalness: 1 });
+    black.envMapIntensity = 0.12;
+    const steel = new THREE.MeshPhysicalMaterial({ color: 0xb4b8bd, roughness: 0.26, metalness: 1, anisotropy: 0.4 });
     steel.envMap = env;
-    steel.envMapIntensity = 0.12;
+    steel.envMapIntensity = 0.45;
+    const chrome = new THREE.MeshPhysicalMaterial({ color: 0xdfe3e8, roughness: 0.12, metalness: 1 });
+    chrome.envMap = env;
+    chrome.envMapIntensity = 0.7;
+    const penBlack = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.15 });
+    penBlack.envMap = env;
+    penBlack.envMapIntensity = 0.3;
+    const slotMat = new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 0.8 });
+    /** a slotted steel screw head with its washer, on top at height y (local), radius r */
+    const screw = (parent: THREE.Object3D, x: number, y: number, z: number, r: number, turn: number) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.45, r * 1.45, r * 0.22, 24), steel);
+      w.position.set(x, y + r * 0.11, z);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), steel);
+      hd.scale.y = 0.45;
+      hd.position.set(x, y + r * 0.22, z);
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(r * 2.02, r * 0.3, r * 0.26), slotMat);
+      sl.position.set(x, y + r * 0.22 + r * 0.38, z);
+      sl.rotation.y = turn;
+      parent.add(w, hd, sl);
+    };
     PLANS.machines.forEach((Mc, k) => {
       const s = Mc.scale;
+      const nA = Mc.arms.length;
       const root = new THREE.Group();
-      root.position.set(Mc.x, 0, Mc.z);
+      root.position.set(Mc.x, MT.t, Mc.z);
       this.group.add(root);
       // the base plate and the brain box with its glowing grille (as drawn: plate, box, four slots)
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.16 * s, 0.008 * s, 0.07 * s), black);
+      const plate = new THREE.Mesh(new RoundedBoxGeometry(0.16 * s, 0.008 * s, 0.07 * s, 2, 0.0025 * s), steel);
       plate.position.y = 0.004 * s;
-      const boxM = new THREE.Mesh(new THREE.BoxGeometry(0.1 * s, 0.06 * s, 0.05 * s), black);
+      plate.castShadow = plate.receiveShadow = true;
+      const boxM = new THREE.Mesh(new RoundedBoxGeometry(0.1 * s, 0.06 * s, 0.05 * s, 3, 0.005 * s), black);
       boxM.position.y = 0.008 * s + 0.03 * s;
+      boxM.castShadow = boxM.receiveShadow = true;
       root.add(plate, boxM);
+      for (const [px, pz] of [[-0.07, -0.028], [0.07, -0.028], [-0.07, 0.028], [0.07, 0.028]]) screw(root, px * s, 0.008 * s, pz * s, 0.0032 * s, px * 7 + pz * 13);
       const grille = new THREE.MeshStandardMaterial({ color: 0x050810, emissive: 0x3d7bff, emissiveIntensity: 0, roughness: 0.4 });
       grille.envMap = env;
       grille.envMapIntensity = 0.02;
       this.grilles.push(grille);
+      const gy0 = 0.008 * s + 0.026 * s, fz = 0.025 * s;
       for (let g = 0; g < 4; g++) {
         const slot = new THREE.Mesh(new THREE.BoxGeometry(0.07 * s, 0.004 * s, 0.002), grille);
-        slot.position.set(0, 0.008 * s + 0.026 * s + g * 0.009 * s, 0.025 * s + 0.0012);
+        slot.position.set(0, gy0 + g * 0.009 * s, fz + 0.0012);
         root.add(slot);
+      }
+      // the chrome bezel round the grille (four bars, proud of the face)
+      const bw = 0.078 * s, bh = 0.036 * s, bt = 0.0026 * s, gyc = gy0 + 0.0135 * s;
+      for (const [w, h, x, y] of [[bw, bt, 0, gyc + bh / 2], [bw, bt, 0, gyc - bh / 2], [bt, bh, -bw / 2, gyc], [bt, bh, bw / 2, gyc]]) {
+        const bar = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.003 * s, 2, 0.0009 * s), chrome);
+        bar.position.set(x, y, fz + 0.0015);
+        root.add(bar);
       }
       // its engraved name plate under the grille (what it is, in the same words as the sheets)
       const npc = plateCanvas(V3.plans.names[k], { w: 640, h: 140, id: `pc/v3/plan-machine${k}`, screws: true });
@@ -323,42 +453,66 @@ export class Plans {
       this.group.add(lamp, lamp.target);
       this.lamps.push(lamp);
       const list: Plans['arms'][number] = [];
-      Mc.arms.forEach((A) => {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * s, 0.008 * s, Mc.h - 0.068 * s, 16), steel);
-        post.position.set(A.dx * s, 0.068 * s + (Mc.h - 0.068 * s) / 2, 0);
-        root.add(post);
+      const boxTop = 0.068 * s;
+      Mc.arms.forEach((A, j) => {
+        // arm j's shoulder height above the mat (the second arm of a pair rides higher: they pass over each other)
+        const h = Mc.h + (nA > 1 ? j * PLANS.stack * s : 0);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * s, 0.008 * s, h - boxTop, 20), steel);
+        post.position.set(A.dx * s, boxTop + (h - boxTop) / 2, 0);
+        post.castShadow = true;
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0105 * s, 0.0105 * s, 0.006 * s, 24), steel);
+        collar.position.set(A.dx * s, boxTop + 0.003 * s, 0);
+        root.add(post, collar);
         const shoulder = new THREE.Group();
-        shoulder.position.set(A.dx * s, Mc.h, 0);
+        shoulder.position.set(A.dx * s, h, 0);
         root.add(shoulder);
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.012 * s, 0.012 * s, 0.012 * s, 24), brass);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.012 * s, 0.012 * s, 0.012 * s, 28), brass);
+        hub.castShadow = true;
         shoulder.add(hub);
-        const link1 = new THREE.Mesh(new THREE.BoxGeometry(A.l1, 0.006 * s, 0.012 * s), brass);
-        link1.position.x = A.l1 / 2;
+        screw(shoulder, 0, 0.006 * s, 0, 0.0045 * s, 0.6 + j);
+        const link1 = new THREE.Mesh(linkGeo(A.l1, 0.016 * s, 0.006 * s), brass);
+        link1.castShadow = true;
         shoulder.add(link1);
         const elbow = new THREE.Group();
         elbow.position.x = A.l1;
         shoulder.add(elbow);
-        const hub2 = new THREE.Mesh(new THREE.CylinderGeometry(0.011 * s, 0.011 * s, 0.014 * s, 24), brass);
+        const hub2 = new THREE.Mesh(new THREE.CylinderGeometry(0.011 * s, 0.011 * s, 0.014 * s, 28), brass);
+        hub2.castShadow = true;
         elbow.add(hub2);
-        const link2 = new THREE.Mesh(new THREE.BoxGeometry(A.l2, 0.006 * s, 0.01 * s), brass);
-        link2.position.set(A.l2 / 2, -0.006 * s, 0);
+        screw(elbow, 0, 0.007 * s, 0, 0.004 * s, 1.9 + j);
+        const link2 = new THREE.Mesh(linkGeo(A.l2, 0.014 * s, 0.006 * s), brass);
+        link2.position.y = -0.006 * s;
+        link2.castShadow = true;
         elbow.add(link2);
         const pen = new THREE.Group();
         pen.position.set(A.l2, 0, 0);
         elbow.add(pen);
-        const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.007 * s, 0.007 * s, 0.018 * s, 16), black);
-        pen.add(holder);
-        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.003 * s, 0.003 * s, Mc.h * 0.9, 12), steel);
-        barrel.position.y = -Mc.h * 0.45;
-        pen.add(barrel);
-        const nib = new THREE.Mesh(new THREE.ConeGeometry(0.003 * s, 0.008 * s, 12), black);
-        nib.rotation.x = Math.PI;
-        nib.position.y = -Mc.h * 0.9 - 0.004 * s;
-        pen.add(nib);
+        // the pen: a brass collar with a thumbscrew, a black technical pen down to a steel tube nib that, pen down,
+        // stands exactly on the sheet's face (it sank 2-3 mm into it)
+        const reach = h - (sheetY(k) - MT.t);
+        const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.0075 * s, 0.0075 * s, 0.018 * s, 24), brass);
+        holder.position.y = -0.006 * s;
+        holder.castShadow = true;
+        const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.0028 * s, 0.0028 * s, 0.009 * s, 12), steel);
+        thumb.rotation.z = Math.PI / 2;
+        thumb.position.set(0.0105 * s, -0.004 * s, 0);
+        pen.add(holder, thumb);
+        const nibL = 0.007 * s, coneL = 0.008 * s, barTop = -0.015 * s;
+        const barL = reach + barTop - nibL - coneL;
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0042 * s, 0.0042 * s, barL, 20), penBlack);
+        barrel.position.y = barTop - barL / 2;
+        barrel.castShadow = true;
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0045 * s, 0.0045 * s, 0.003 * s, 20), chrome);
+        ring.position.y = barTop - barL + 0.0035 * s;
+        const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.0012 * s, 0.0042 * s, coneL, 20), chrome);
+        cone.position.y = barTop - barL - coneL / 2;
+        const nib = new THREE.Mesh(new THREE.CylinderGeometry(0.0006 * s, 0.0007 * s, nibL, 10), steel);
+        nib.position.y = barTop - barL - coneL - nibL / 2;
+        pen.add(barrel, ring, cone, nib);
         const tip = new THREE.Object3D();
-        tip.position.y = -Mc.h * 0.9 - 0.008 * s;
+        tip.position.y = -reach;
         pen.add(tip);
-        list.push({ root, shoulder, elbow, pen, tip, l1: A.l1, l2: A.l2, bx: Mc.x + A.dx * s, bz: Mc.z, h: Mc.h, scale: s });
+        list.push({ root, shoulder, elbow, pen, tip, l1: A.l1, l2: A.l2, bx: Mc.x + A.dx * s, bz: Mc.z, h, scale: s });
       });
       this.arms.push(list);
     });
@@ -418,10 +572,9 @@ export class Plans {
       }
       c.globalAlpha = 1;
       // the hand-lettered labels, each once the pen has drawn what it names
-      const nA = S.parts.length;
       const done = (i: number) => {
-        const D = S.parts[i % nA], j = Math.floor(i / nA);
-        return clamp01((p * Lmax - (j + 1 < D.len.length ? D.len[j + 1] : D.total) + 0.02) / 0.03);
+        const [a, j] = S.owner[i];
+        return clamp01((p * Lmax - S.parts[a].end[j] + 0.01) / 0.03);
       };
       const P = V3.plans;
       for (const g of S.art.ghosts) {
@@ -458,25 +611,24 @@ export class Plans {
       this.lamps[k].intensity = PLANS.lamp.level[k] * (p > 0 ? 1 : 0.55);
       const Lmax = Math.max(...S.parts.map((d) => d.total));
       this.arms[k].forEach((arm, j) => {
-        const D = S.parts[j];
-        const d = p * Lmax;
-        const at = penAt(D, Math.min(d, D.total));
-        const mine = busy && d < D.total;
-        // parked: the pen up, off the drawing, toward its own side
-        const park: Pt = [j === 0 ? 0.88 : 0.12, 0.1];
-        const pt = mine ? at.p : park;
+        // every arm runs its own list from its park and back, eased hop by hop (penAt); before and after, parked
+        const at = penAt(S.parts[j], Math.min(p * Lmax, S.parts[j].total));
+        const pt = at.p;
         const lx = SH.x - SH.w / 2 + pt[0] * SH.w;
         const lz = SH.z - SH.d / 2 + (pt[1] / S.asp) * SH.d;
         const dx = lx - arm.bx, dz = lz - arm.bz;
         const r = Math.min(Math.hypot(dx, dz), arm.l1 + arm.l2 - 1e-4);
         const cos2 = (r * r - arm.l1 * arm.l1 - arm.l2 * arm.l2) / (2 * arm.l1 * arm.l2);
-        const th2 = Math.acos(Math.max(-1, Math.min(1, cos2))) * (j % 2 ? -1 : 1);
+        // the elbow bends outward, away from the machine's other arm (left arm's elbow left, right arm's right), so a
+        // pair never folds across itself
+        const outward = this.arms[k].length > 1 ? (j ? 1 : -1) : 1;
+        const th2 = Math.acos(Math.max(-1, Math.min(1, cos2))) * outward;
         const phi = Math.atan2(dz, dx);
         const th1 = phi - Math.atan2(arm.l2 * Math.sin(th2), arm.l1 + arm.l2 * Math.cos(th2));
         arm.shoulder.rotation.y = -th1;
         arm.elbow.rotation.y = -th2;
         arm.pen.rotation.y = th1 + th2;
-        arm.pen.position.y = (mine && at.down ? 0 : 1) * PLANS.lift * arm.scale;
+        arm.pen.position.y = at.lift * PLANS.lift * arm.scale;
       });
     });
   }
@@ -488,6 +640,143 @@ export class Plans {
     if (name.startsWith('arm')) return this.arms[k][0].root.localToWorld(new THREE.Vector3(0, PLANS.machines[k].h, 0));
     return this.arms[k][0].tip.getWorldPosition(new THREE.Vector3());
   }
+}
+
+/** the face of sheet k above the desk (m): on the mat, one paper thick */
+const sheetY = (_k: number) => PLANS.mat.t + PLANS.paper;
+
+/** a linkage bar from x = 0 to `len` with round ends (width w, thickness t, centred on y = 0), bevelled so its edges
+ *  catch the lamp; UVs run along its length (the brushing) */
+function linkGeo(len: number, w: number, t: number) {
+  const r = w / 2;
+  const sh = new THREE.Shape();
+  sh.moveTo(0, -r);
+  sh.lineTo(len, -r);
+  sh.absarc(len, 0, r, -Math.PI / 2, Math.PI / 2, false);
+  sh.lineTo(0, r);
+  sh.absarc(0, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+  const bev = t * 0.2;
+  const g = new THREE.ExtrudeGeometry(sh, { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev * 0.8, bevelSegments: 3, curveSegments: 18 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, -(t - 2 * bev) / 2, 0);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** tileable grain for bump maps: 'fibre' (rag paper's tooth: short crossing fibres over a soft mottle) or 'crinkle'
+ *  (crinkle enamel's wrinkled skin) */
+function grainCanvas(n: number, kind: 'fibre' | 'crinkle') {
+  const [cv, c] = mkCanvas(n, n);
+  const img = c.createImageData(n, n);
+  const d = img.data;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4;
+      let v: number;
+      if (kind === 'fibre') v = 0.55 * vnoise2(x / 24, y / 24) + 0.3 * vnoise2(x / 5, y / 5) + 0.15 * h2(x, y);
+      else {
+        const w = vnoise2(x / 7 + 3 * vnoise2(x / 31, y / 31), y / 7);
+        v = 0.5 + 0.5 * Math.sin(w * 18) * (0.6 + 0.4 * vnoise2(x / 13, y / 13));
+      }
+      const g = Math.max(0, Math.min(255, v * 255));
+      d[i] = d[i + 1] = d[i + 2] = g;
+      d[i + 3] = 255;
+    }
+  c.putImageData(img, 0, 0);
+  if (kind === 'fibre') {
+    c.globalAlpha = 0.18;
+    c.lineWidth = 1;
+    for (let k = 0; k < 900; k++) {
+      const x = h2(k, 1) * n, y = h2(k, 2) * n, a = h2(k, 3) * Math.PI, l = 4 + 14 * h2(k, 4);
+      c.strokeStyle = h2(k, 5) > 0.5 ? '#fff' : '#000';
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  return cv;
+}
+
+/** the drafting mat: dark green with a soft mottle, a printed centimetre grid (every 5 cm bolder), 45° and 60° guide
+ *  lines faint across it, and ruler ticks with numbers along its top and left edges */
+function matCanvas() {
+  const M = PLANS.mat;
+  const W = 2048, H = Math.round((W * M.d) / M.w);
+  const pxm = W / M.w;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = M.ground;
+  c.fillRect(0, 0, W, H);
+  const img = c.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const e = (0.7 * vnoise2(x / 160, y / 160) + 0.3 * h2(x, y) - 0.5) * 14;
+      d[i] += e;
+      d[i + 1] += e;
+      d[i + 2] += e;
+    }
+  c.putImageData(img, 0, 0);
+  const x0 = 0.03 * pxm, y0 = 0.03 * pxm;
+  for (let k = 0; ; k++) {
+    const x = x0 + k * 0.01 * pxm;
+    if (x > W) break;
+    c.strokeStyle = k % 5 ? M.grid : M.major;
+    c.lineWidth = k % 5 ? 1.2 : 2;
+    c.beginPath();
+    c.moveTo(x, y0);
+    c.lineTo(x, H);
+    c.stroke();
+    if (k % 5 === 0) {
+      c.fillStyle = M.major;
+      c.font = `600 ${Math.round(0.011 * pxm)}px "IBM Plex Mono", monospace`;
+      c.textAlign = 'center';
+      c.fillText(String(k), x, y0 - 0.008 * pxm);
+    }
+  }
+  for (let k = 0; ; k++) {
+    const y = y0 + k * 0.01 * pxm;
+    if (y > H) break;
+    c.strokeStyle = k % 5 ? M.grid : M.major;
+    c.lineWidth = k % 5 ? 1.2 : 2;
+    c.beginPath();
+    c.moveTo(x0, y);
+    c.lineTo(W, y);
+    c.stroke();
+  }
+  c.strokeStyle = M.grid;
+  c.lineWidth = 1.4;
+  for (const a of [Math.PI / 4, Math.PI / 3]) {
+    c.beginPath();
+    c.moveTo(x0, y0);
+    c.lineTo(x0 + Math.cos(a) * W * 2, y0 + Math.sin(a) * W * 2);
+    c.stroke();
+  }
+  return cv;
+}
+
+/** masking tape: cream crepe paper, a little darker at its torn ends */
+function tapeCanvas() {
+  const W = 256, H = 84;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = PLANS.tape.colour;
+  c.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += 2) {
+    c.fillStyle = `rgba(120,100,60,${0.05 + 0.06 * h2(x, 7)})`;
+    c.fillRect(x, 0, 1, H);
+  }
+  c.globalCompositeOperation = 'destination-out';
+  for (const e of [0, 1]) {
+    c.beginPath();
+    c.moveTo(e ? W : 0, 0);
+    for (let y = 0; y <= H; y += 6) c.lineTo(e ? W - 4 - 6 * h2(y, 11 + e) : 4 + 6 * h2(y, 11 + e), y);
+    c.lineTo(e ? W : 0, H);
+    c.fill();
+  }
+  c.globalCompositeOperation = 'source-over';
+  return cv;
 }
 
 /** the blueprint ground: Prussian blue with the paper's tooth, uneven exposure, a faint grid, fold creases, border */
