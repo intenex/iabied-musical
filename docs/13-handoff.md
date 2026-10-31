@@ -15,12 +15,12 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 - **Trailer r7 and hero r6** (`src/site/home/media.ts`; the trailer in English, Japanese and Chinese).
 - **The site** in three languages (song notes, The Argument, Credits, evidence, Sources: b408dd82), with the Show's watch-through fixes (ce326240, 45269759).
 
-**Running unattended** (check with `tail -3 out/queue/queue4.log out/queue/queue5.log` and `pgrep -f queue4.sh; pgrep -f queue5.sh`; never start a second copy):
+**Running unattended** (check with `tail -3 out/queue/queue5.log out/release/mv/3534e994/release.log` and `pgrep -f queue5.sh`; never start a second copy):
 1. **queue4 is DONE** (`out/queue/queue4.sh`, 22:04 JST). It released 02 08 09 13 14 17 18 from 09dee62f with `tools/mvqa/releasesome.sh` (`out/release/mv/09dee62f/release.log`, times in UTC). Live checked.
 2. **queue5** (`out/queue/queue5.sh`, log `out/queue/queue5.log`) is running. Since 22:06 JST it has merged mv-sweep-4 into main at **3534e994**, archived 13 folders (the films site is at 13,750 files) and started the release (`out/release/mv/3534e994/release.log`, about 5 h of renders). Its steps:
    - merges `origin/mv-sweep-4`, which contains mv-sweep-3, runs tsc and pushes (done);
    - archives the 13 films' superseded revs to the Dropbox `out/films-archive` (done);
-   - re-releases 01 02 03 05 07 08 10 11 12 15 17 18 19 from the merge (`out/release/mv/<merge sha8>/release.log`);
+   - re-releases 01 02 03 05 07 08 10 11 12 15 17 18 19 from the merge (`out/release/mv/3534e994/release.log`);
    - re-cuts their clean cuts at CLEAN_LIVE + 1 (`out/queue/clean5.log`), deploys iabied-clean, bumps CLEAN_LIVE, commits and deploys the site. The clean revs below CLEAN_LIVE were moved to the Dropbox `out/clean-archive` at 21:50 JST, so the iabied-clean deploy fits under the 20,000-file cap: about 11,465 files, where 21,060 would have failed.
 
    It ends with "done" or "STOP <why>".
@@ -50,7 +50,7 @@ Work in `~/code/iabied-musical`. Never run git in the Dropbox copy; only `out/fi
 **0. Look first.**
 ```
 cd ~/code/iabied-musical && git fetch -q && git log --oneline -15 origin/main
-tail -3 out/queue/queue4.log out/queue/queue5.log            # a queue ends with "done" or "STOP <why>"
+tail -3 out/queue/queue5.log                                 # a queue ends with "done" or "STOP <why>"
 pgrep -f queue5.sh; pgrep -f releasesome.sh; pgrep -f render/render.ts; pgrep -f tools/i18n/clean.sh   # pids only
 ls -t out/release/mv | head -3                               # the newest release folders; tail -5 <folder>/release.log (UTC)
 for b in mv-sweep-5 mv-sweep-6 accuracy-audit anim-r2; do git log -1 --date=short --format="$b %h %ad %s" origin/$b; done
@@ -77,7 +77,7 @@ git push origin HEAD:main
 The films whose pixels change are listed in the branch's section of the sweep note. Release them (step 3) and re-cut their clean cuts (step 4). Copying `out/queue/queue5.sh` with a new wait line, branch and film lists does steps 2 to 4 unattended.
 
 **3. Release music videos,** at 1080p:
-- **Make room first.** `find out/films-site/ -type f | wc -l` must stay under Cloudflare's 20,000 per deploy. It was 18,420 at 21:50 JST on 2026-10-31, about 1,580 of headroom, and a song's rev is 280-470 files. So before it packages, a release moves its films' non-live revs to `~/Dropbox/code/iabied-musical/out/films-archive/<slug>/<rev>`. Move, never delete. Never move the rev `src/content/catalog.ts` points at, and keep `book-01/r5`: the release scripts check it. The python block in `out/queue/queue5.sh` does this for a list of slugs.
+- **Make room first.** `find out/films-site/ -type f | wc -l` must stay under Cloudflare's 20,000 per deploy. queue5's archive left 13,750 files at 22:06 JST on 2026-10-31, and its 13 new revs bring it back to about 18,400, leaving about 1,600 of headroom. A song's rev is 280-470 files. So before it packages, a release moves its films' non-live revs to `~/Dropbox/code/iabied-musical/out/films-archive/<slug>/<rev>`. Move, never delete. Never move the rev `src/content/catalog.ts` points at, and keep `book-01/r5`: the release scripts check it. The python block in `out/queue/queue5.sh` does this for a list of slugs.
 - `ONLY="03 07 14 16 17" nohup bash tools/mvqa/releasesome.sh $(git rev-parse HEAD) 3 > out/queue/release-<name>.out 2>&1 &`
 - Watch `out/release/mv/<sha8>/release.log`. The steps are the renders (each film and aspect about 35-40 min with 3 jobs), the checks, HLS and the 720p fallbacks, the films deploy (wrangler, never `--force`), every master answering 200, the catalog commit and push, the site deploy and the live-bundle check. It ends with "done: all N released"; rerun the same command to resume. A failed render's log is `logs/<NN>-<WxH>.log`.
 
@@ -87,7 +87,7 @@ The films whose pixels change are listed in the branch's section of the sweep no
 - For each film, move its old masters aside, because clean.sh reuses a master that exists: `mkdir -p out/i18n/masters/superseded; for wh in 1920x1080 1080x1920; do mv out/i18n/masters/<id>-$wh.mp4 out/i18n/masters/superseded/<id>-$wh.before-<rev>.mp4; done`. Then cut it: `REV=<CLEAN_LIVE rev + 1> SPP=<3 for and-yet, else empty> WORKERS=3 BASE=http://127.0.0.1:5263 bash tools/i18n/clean.sh <id>`.
 - Deploy with `npx wrangler pages deploy out/i18n/films --project-name iabied-clean --branch main --commit-dirty=true`. Check that both `https://iabied-clean.pages.dev/<id>/<rev>/{landscape,portrait}/master.m3u8` answer 200.
 - Set the revs in `CLEAN_LIVE` (`src/i18n/films.ts`), run tsc, then `git commit -m "Read-along: …" -- src/i18n/films.ts`, push, and run `bash render/show-release.sh site`.
-- **If a film's read-along moved,** re-export its lyric looks before the site deploy. A changed section `lyrics()` hook, lyric look or timing all count. The live overlay places the Japanese and Chinese lines from `public/lyrics/looks/<song-id>.json`, last exported 2026-10-28. Run `npx tsx tools/i18n/looks.ts <song-id …> --base http://127.0.0.1:<port>` against a dev server for the merged tree (about 1-3 min a film), then commit the JSON.
+- **If a film's read-along moved,** re-export its lyric looks before the site deploy. A changed section `lyrics()` hook, lyric look or timing all count. The live overlay places the Japanese and Chinese lines from `public/lyrics/looks/<song-id>.json`; `git log -- public/lyrics/looks` shows when each was last exported. Run `npx tsx tools/i18n/looks.ts <song-id …> --base http://127.0.0.1:<port>` against a dev server for the merged tree (about 1-3 min a film), then commit the JSON.
 
 **5. A site-only change** (accuracy-audit): merge it, run `npx tsc --noEmit -p .` and `npx tsx tools/i18n/notes-check.ts`, push, then `bash render/show-release.sh site` (it builds from a clean worktree at HEAD and prints SITE DEPLOYED; retry once). Check the changed pages live in all three languages.
 
