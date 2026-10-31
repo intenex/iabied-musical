@@ -546,10 +546,10 @@ const SLEEVE = { cuff: 0.022, flat: 0.8, r: 0.04 };
  * A lost wrench (plan.lose), in order: the fingers let go over `open` s (from the grip, never a snap); after
  * `pullDelay` the glow pulls the wrench out along the reach (accelerating at `pullAccel` cm/s², at the hand's scale
  * 100), so it is clear of the fingertips before they curl loosely (`relax` of the way to a fist, between relax0 and
- * relax1 s); only once clear does it rise off the paper (`rise` cm/s from `clear` s) and turn (`spin` rad/s); it
+ * relax1 s); only once clear does it rise off the paper (`rise` cm/s from `clear` s) and, `spinDelay` s later, turn (`spin` rad/s); it
  * dwindles between fade0 and fade1 s after the release.
  */
-const LOSE = { open: 0.22, pullDelay: 0.08, pullAccel: 360, clear: 0.4, relax0: 0.45, relax1: 0.95, relax: 0.55, rise: 3, spin: 1.2, fade0: 0.4, fade1: 1.2 };
+const LOSE = { open: 0.22, pullDelay: 0.08, pullAccel: 360, clear: 0.4, relax0: 0.45, relax1: 0.95, relax: 0.55, rise: 5, spinDelay: 0.15, spin: 1.2, fade0: 0.4, fade1: 1.2 };
 const WRENCH_GRIP = new THREE.Vector3(0.115, -0.026, -0.012);
 /** the wrench's axes in the hand frame: its long axis along the fingers (open end forward), lying flat (thickness along the back of the hand) */
 const WRENCH_BASIS = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
@@ -608,6 +608,9 @@ export interface HandPlan {
   palm?: 'down' | 'side';
   /** the parent space's up (default +y; on page.sheet use (0, 0, 1)) */
   up?: THREE.Vector3;
+  /** how far the wrist lifts (parent units) as it starts back at t2: the empty fingers relax and curl down after the
+   *  release, so without it their tips dip through the paper on the way home (sweep 7: pre's reach, 29.5 s) */
+  lift?: number;
 }
 
 export class FtHand {
@@ -707,6 +710,8 @@ export class FtHand {
     out.lerpVectors(p.from, p.to, u);
     // a slight arc up out of the paper on the way
     out.addScaledVector(p.up ?? Y_UP, Math.sin(u * Math.PI) * 0.06 * p.from.distanceTo(p.to) * (t < p.t2 ? 1 : 0.5));
+    // lifted off the paper as it starts home, before the empty fingers curl (p.lift)
+    if (p.lift) out.addScaledVector(p.up ?? Y_UP, p.lift * minJerk(seg(t, p.t2 - 0.15, p.t2 + 0.3)));
     return out;
   }
 
@@ -776,7 +781,9 @@ export class FtHand {
           const L = LOSE;
           const ap = Math.max(0, a - L.pullDelay), ac = Math.max(0, a - L.clear);
           this.wrench.position.copy(h.pos).addScaledVector(dir, (0.5 * L.pullAccel * ap * ap * this.scale) / 100).addScaledVector(up, (L.rise * ac * this.scale) / 100);
-          this.wrench.quaternion.copy(h.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(ac * L.spin, ac * L.spin * 0.6, 0)));
+          // (it turns only once it has risen a little: turning as it lifted dipped its open end into the paper, sweep 7)
+          const as = Math.max(0, ac - L.spinDelay);
+          this.wrench.quaternion.copy(h.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(as * L.spin, as * L.spin * 0.6, 0)));
           this.wrench.scale.setScalar(Math.max(0.001, 1 - minJerk(seg(a, L.fade0, L.fade1))));
         } else {
           this.wrench.position.copy(h.pos).addScaledVector(up, -Math.min(a * a * 400, Math.max(0, h.pos.dot(up) - 0.3)));

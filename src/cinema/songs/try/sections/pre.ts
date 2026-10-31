@@ -57,8 +57,10 @@ const BIG_RACK = { x: 1.6, y: -17.2, w: 12.0, h: 20.2 };
 const BIG_GLOW = { x: 7.6, y: -7.0, size: 34, gain: 0.24, layers: 6, rise: 1.6, back: 11, pool: { w: 26, h: 34, gain: 0.38 } };
 /** S2a's cut in on "smarter" (page cm framed: the vast rack's upper half, where a label once slammed), held with a slow push to the reach */
 const LABEL_CAM = { cx: 7.4, cy: -1.6, w: 15.5, h: 6.0, tilt: 0.7, yaw: -0.22 };
-/** the reach (page-local cm): from off the bottom-left into the glow */
-const REACH = { from: new THREE.Vector3(-36, -6, 4.6), to: new THREE.Vector3(-7, -6, 4.2) };
+/** the reach (page-local cm): from off the bottom-left into the glow; the wrist's height over the paper keeps the fist
+ *  and the wrench in it clear of the page (sweep 7: at 4.2 cm the lower knuckles ran 1-1.4 cm into the paper, 28.2-29.7
+ *  s); `lift` = how far it rises as it starts home, so the empty fingers' curl never dips through the page */
+const REACH = { from: new THREE.Vector3(-36, -6, 5.8), to: new THREE.Vector3(-7, -6, 5.4), lift: 3 };
 /** a warm light from the lamp's side on the reaching hand (so it reads as skin, not a silhouette) */
 const HAND_LIGHT = { pos: new THREE.Vector3(-26, -34, 30), intensity: 2600, angle: 0.32 };
 /** S2 cameras (page cm): the vast side (from the left, across the line) */
@@ -227,7 +229,7 @@ const section: CinemaSection = {
     page.sheet.add(handLight, handLight.target);
     if (gap.hand) {
       page.sheet.add(gap.hand.group);
-      gap.hand.plan({ from: REACH.from, to: REACH.to, t0: T.all - 0.35, t1: T.late + 0.3, t2: T.change + 0.35, t3: T.ways + 0.3, prop: 'wrench', release: T.change, lose: true, up: new THREE.Vector3(0, 0, 1) });
+      gap.hand.plan({ from: REACH.from, to: REACH.to, t0: T.all - 0.35, t1: T.late + 0.3, t2: T.change + 0.35, t3: T.ways + 0.3, prop: 'wrench', release: T.change, lose: true, up: new THREE.Vector3(0, 0, 1), lift: REACH.lift });
     }
 
     ST.set(ctx, { T, page, gap, small, big, smallLight, bigLight, wrench, stamps, pool, handLight });
