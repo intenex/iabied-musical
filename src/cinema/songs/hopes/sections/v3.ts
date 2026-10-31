@@ -92,9 +92,13 @@ const SHOP_AT = new THREE.Vector3(0.135, 0.15, -0.035);
 const PODIUM_X = 0.05;
 const MAN_X = -0.14;
 const MAN_H = 0.16;
-/** D: his ticket HUMAN · not placed: width (m) and where it hangs (stage-local), out in front of him on a string from his hand */
+/** D: his ticket HUMAN · not placed: width (m); his hand (stage-local: the standee's hanging hand, MAN_H tall at 7.6 heads
+ *  with the top hat); the ticket hangs from it on a string, in front of his legs (sweep 7: it stood on the floor, the
+ *  string ran from his hip and was too thin to see) */
 const TICKET_W = 0.072;
-const TICKET_AT = new THREE.Vector3(MAN_X + 0.045, 0.058, 0.04);
+const MAN_HAND = new THREE.Vector3(MAN_X + 0.003, 0.075, 0.021);
+const TICKET_AT = new THREE.Vector3(MAN_X + 0.012, 0.047, 0.034);
+const TICKET_STRING_R = 0.00055;
 /** E: the verdict lands in the card's clear field (VERDICT_FIELD), turned a touch, this size; the slam is quick (the
  *  section ends 0.4 s after "need"), and the camera looks down on the print as in v2 G */
 const E_PRINT = VERDICT_FIELD.clone();
@@ -295,10 +299,10 @@ const section: CinemaSection = {
     manCard.position.copy(TICKET_AT);
     manCard.rotation.set(0, 0.0, 0.03);
     manCard.castShadow = true;
-    const hand = new THREE.Vector3(MAN_X + 0.004, MAN_H * 0.48, TICKET_AT.z - 0.004);
+    const hand = MAN_HAND.clone();
     const top = TICKET_AT.clone().add(new THREE.Vector3(0, TICKET_W / 4, 0));
     const strLen = hand.distanceTo(top);
-    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.0003, 0.0003, strLen, 4), new THREE.MeshStandardMaterial({ color: '#2a2018', roughness: 0.9 }));
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(TICKET_STRING_R, TICKET_STRING_R, strLen, 6), new THREE.MeshStandardMaterial({ color: '#d8cdb4', roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.05 }));
     str.position.copy(hand).add(top).multiplyScalar(0.5);
     str.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(hand).normalize());
     manCard.add(str);
