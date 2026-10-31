@@ -63,8 +63,9 @@ const I2_CUT = 1.1;
 /** I5 (9:16): the panel's first column alone (SABLE LOADED, ALARMS 0, RIEMANN: IN PROGRESS), the next column just
  *  past the frame's right edge: the aim moved `dx` (world m) along the wall from the SABLE LOADED tile and the lens's
  *  vertical fov (deg). At the fov of CAM.I5.p the second column showed cut in half ("GPUS 200", "HONE UNTO",
- *  "CAPA AS EX", 13-15; mv-sweep-3) */
-const I5_P = { dx: 0.185, fov: 37 };
+ *  "CAPA AS EX", 13-15; mv-sweep-3); at dx 0.185 a sliver of the next column's tiles showed at the right edge in the
+ *  shot's first second (sweep 2026-10-31) */
+const I5_P = { dx: 0.22, fov: 37 };
 /** I5 (landscape): the read-along's centre x (fraction of the frame width), on the wall left of the panel */
 const I5_LYRIC_X = 0.22;
 /** I3/I5: my own print cues follow the spoken line's last word by this much */

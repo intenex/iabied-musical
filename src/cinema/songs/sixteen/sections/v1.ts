@@ -69,8 +69,12 @@ const S2A_CAM = {
 };
 const S2B_AFTER_ON = 0.62;
 const S2B_CAM = {
-  l: { pos: new THREE.Vector3(1.25, 1.95, 4.75), fov: 26 },
-  p: { pos: new THREE.Vector3(0.9, 1.95, 4.6), fov: 40 },
+  l: { pos: new THREE.Vector3(1.25, 1.95, 4.75), fov: 26, down: 0, push: 0.35 },
+  // 9:16 aims `down` m under the STAFF tile and pushes in less: the panel's SABLE-RUN-1 · STATUS plate runs the panel's
+  // width, past the tall frame's sides, so the frame holds the tile's column from just under the plate (start) to just
+  // over the STAFF tile (end of the push), the read-along on the dark cabinet under it (it read "ABLE-RUN-1 ·
+  // STATU" over the column, the lyric on the pale tiles, 52-54; sweep 2026-10-31)
+  p: { pos: new THREE.Vector3(0.9, 1.95, 4.6), fov: 40, down: 0.54, push: 0.08 },
 };
 /** S3: the crane (start → end) */
 const S3_CAM = {
@@ -283,8 +287,9 @@ const section: CinemaSection = {
     } else if (s === 'S2b') {
       const c = S2B_CAM[k];
       const tgt = log.panel.anchor('staff');
+      tgt.y -= c.down;
       const dir = tgt.clone().sub(c.pos).normalize();
-      const pos = c.pos.clone().addScaledVector(dir, 0.35 * glide(seg(t, a, b)));
+      const pos = c.pos.clone().addScaledVector(dir, c.push * glide(seg(t, a, b)));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.01, focus: pos.distanceTo(tgt) });
     } else if (s === 'S3') {
       const c = S3_CAM[k];
