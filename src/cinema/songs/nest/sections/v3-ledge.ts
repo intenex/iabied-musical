@@ -63,7 +63,10 @@ export const LEDGE = {
   sky: [0.15, 0.19, 0.3] as [number, number, number],
   bounce: [0.1, 0.12, 0.1] as [number, number, number],
   /** the warm pool at a settled compass's foot: colour (linear), radius (m), peak (× albedo) */
-  pool: { color: [1.0, 0.52, 0.2] as [number, number, number], r: 0.12, k: 1.2 },
+  pool: { color: [1.0, 0.52, 0.2] as [number, number, number], r: 0.12, k: 3.0 },
+  /** damp streaks down the front face: how many across a metre (the noise's frequency), each one's length range down
+   *  from the lip (m), how much darker at its heart */
+  streak: { freq: 9, len: [0.1, 0.42] as [number, number], k: 0.26 },
   /** the stone's wet coat (v3-set's rock has 0.15) */
   coat: 0.0,
   /** its specular (1 = the default): the top seen at a grazing angle against the moon went to one white sheen */
@@ -302,8 +305,12 @@ export function ledgeMaterial(env: THREE.Texture) {
            float bd = -vSO.y + 0.035 * vSO.x * 0.5 + 0.01 * v3n(vSO * 2.0);
            float band = v3n(vec3(bd * 26.0, 0.0, 1.7));
            diffuseColor.rgb *= 0.93 + 0.14 * band;
-           float streak = smoothstep(0.55, 0.85, v3n(vec3(vSO.x * 24.0, vSO.y * 1.6, 3.1))) * smoothstep(0.02, 0.12, -vSO.y);
-           diffuseColor.rgb *= 1.0 - 0.35 * streak;
+           // damp streaks: a few, wandering, each running down from the lip to its own length and fading (they were
+           // full-height dark bars every ~20 cm, so 9:16's face read as a barred wall)
+           float sx = vSO.x * ${LEDGE.streak.freq.toFixed(2)} + 0.7 * v3n(vec3(vSO.x * 3.0, vSO.y * 5.0, 7.3));
+           float slen = ${LEDGE.streak.len[0].toFixed(3)} + ${(LEDGE.streak.len[1] - LEDGE.streak.len[0]).toFixed(3)} * v3n(vec3(floor(sx), 0.0, 5.9));
+           float streak = smoothstep(0.66, 0.9, v3n(vec3(sx, vSO.y * 1.2, 3.1))) * smoothstep(0.02, 0.07, -vSO.y) * (1.0 - smoothstep(slen * 0.45, slen, -vSO.y));
+           diffuseColor.rgb *= 1.0 - ${LEDGE.streak.k.toFixed(3)} * streak;
            float moss = smoothstep(-0.36, -0.5, vSO.y) * (0.6 + 0.4 * v3n(vSO * 14.0));
            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.065, 0.035), moss * 0.7);
          }`,
