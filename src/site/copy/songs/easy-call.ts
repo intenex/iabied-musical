@@ -19,13 +19,13 @@ const note: SongNote = {
     {
       line: "Some things about the future, you can't know.",
       words: 'Some things about the future',
-      gloss: 'The book opens with a distinction, not a prophecy. Some questions about the future are hard (which path, and when) and some are easy (where nearly every path ends). Good forecasting is knowing which is which.',
+      gloss: 'The book’s introduction turns on a distinction, not a prophecy. Some questions about the future are hard (which path, and when) and some are easy (where nearly every path ends). Good forecasting is knowing which is which.',
       book: 'Introduction, Hard Calls and Easy Calls',
     },
     {
       line: 'Drop an ice cube in the water',
       words: 'ice cube',
-      gloss: 'The book’s second example: nobody can work out where each molecule goes in a glass of hot water, but anyone can call that the ice melts. Uncertain details can add up to a certain outcome. (Its first is the lottery: you can’t know the numbers, but you can call that your ticket loses.)',
+      gloss: 'The book’s second example: nobody can work out where each molecule goes in a glass of hot water, but anyone can call that the ice melts. Uncertain details can add up to a near-certain outcome. (Its first is the lottery: you can’t know the numbers, but you can call that your ticket loses.)',
       book: 'Introduction, the ice cube and the lottery ticket',
     },
     {
@@ -79,7 +79,7 @@ const note: SongNote = {
     {
       line: "But nobody's built it yet",
       words: "nobody's built it yet",
-      gloss: 'The turn of the song, and of the book: superintelligence doesn’t exist yet, and humanity could decide not to build it. In the 1950s many expected a nuclear war; it never came, because people worked hard to prevent it.',
+      gloss: 'The turn of the song, and of the book: superintelligence doesn’t exist yet, and humanity could decide not to build it. In the 1950s many expected a nuclear war; so far it hasn’t happened, because people have worked hard to prevent it.',
       book: 'Introduction, the closing pages',
     },
     {
