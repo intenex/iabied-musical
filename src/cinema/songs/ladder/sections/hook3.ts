@@ -61,7 +61,7 @@ const PAYOFF_PAN = { lead: 0.1, land: 0.35 };
 const pitchY = (y0: number, y1: number, flat: number, u: number) => flat * Math.tan(Math.atan2(y0, flat) + (Math.atan2(y1, flat) - Math.atan2(y0, flat)) * u);
 /** apertures (world m) */
 const AP = { wide: 0.03, mid: 0.045, rack: 0.07 };
-/** W4 16:9, while the crane still rises past rungs 5-6 (to "ladder" + PAST_LAND): the line sits high at the right,
+/** W4 16:9, as the crane rises past rungs 5-6 and through "In the dark" (one shot): the line sits high at the right,
  *  centred at `x` (fraction of the frame's width) and `width` wide, clear of the enamel "OUR ARITHMETIC" plate as
  *  it comes down into frame left of centre. Round 3 (review-c 164.5): it was x 0.73, width 0.48, and its left end
  *  lay over the plate's right end for ~0.6 s before "ends" */
@@ -238,9 +238,10 @@ const section: CinemaSection = {
     if (id === 'open') return { ...CLIMB, place: P ? 0.88 : 'low' };
     if (id === 'trillion') return P ? { ...CLIMB, place: 0.1 } : { ...CLIMB, place: 'low', x: 0.77, width: 0.38 };
     if (id === 'column') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.76, width: 0.4 };
-    // (while the camera still cranes up past rungs 5–6, the enamel plates sit high-left and the prices low-left: the line goes high-right, over the tower)
-    if (id === 'past' && T && t < T.ladder + 0.8) return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'high', ...PAST_LYRIC_L };
-    if (id === 'past' || id === 'dark') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'high', x: 0.44 };
+    // (while the camera cranes up past rungs 5–6, the enamel plates sit high-left and the prices low-left: the line
+    // goes high-right, over the tower, and stays there through "In the dark", the same shot: it slid to the middle
+    // on "ends" while the line was still sung, mv-sweep-5)
+    if (id === 'past' || id === 'dark') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'high', ...PAST_LYRIC_L };
     if (id === 'payoff' || id === 'x5') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.66 };
     return { ...CLIMB, place: 'high' };
   },
