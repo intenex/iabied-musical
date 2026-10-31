@@ -109,3 +109,15 @@ Checked and kept: 2, 3, 5, 7, 11; right for 2 + 2 = 4 and for saving a child; th
 in an instant if they asked); wonder understood and stirred but not aimed at; shared genes, shared inner questions;
 most powerful AIs by anything like current methods would not choose a future of happy, free people, an easy call
 like the lottery; the open (a mind could value joy if carefully crafted to).
+
+### No. 07 Hopes and Copes (Chapter 5)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields). No change: each claim matches the chapter.
+
+Checked and kept: more than a hundred hopes and copes; the power plants (granted while humans run them; machines
+preferred: slow, costly, fallible, and we might switch it off); comparative advantage and its premise that both
+sides go on existing; 100 watts (the book: a minimum; "about" is softer, not stronger); Earth 0.2 percent of the mass
+outside the Sun, the most convenient planet to use first, at least one open-ended preference likely; a hundred
+million of fifty billion, and the hundred letters; "We would not be its favorite things" (the pets passage); love,
+morals and the law; the atoms (one way it could end sooner); the heat limit (a few hundred degrees, enough to boil
+the oceans); joy and wonder only if carefully crafted.
