@@ -30,6 +30,10 @@ export const PACK = {
   dialStill: 3.7,
 };
 
+/** the curl of the pack's leaf as it turns to Death's woodcut (58.5): it carries the standing crucible and dial, so it
+ * turns as stiff card (0); with the book's usual curl (1) the leaf bent through the dial's page and the notebook flap */
+export const PACK_LEAF_CURL = 0;
+
 export interface Pack {
   left: GdPage;
   right: GdPage;

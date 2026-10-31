@@ -27,7 +27,10 @@ import type { ETimes } from './e-time.ts';
 /** the dials' pivots on their pages */
 export const DIAL_AT = { x: 0, y: 3.4 };
 /** turning over: starts this long before the word, takes this long (≥ 1.2 s with rest) */
-export const FLIP = { lead: 0.25, dur: 1.45 };
+/** the dials' flips on "never" / "neither": lift (cm) is how high the hand lifts the disc to turn it over; it clears the
+ * disc's radius (3.05 cm) edge-on mid-turn (2.4, the default, dipped the disc 0.7 cm through the page for a frame at
+ * 211.7 and 219.1) */
+export const FLIP = { lead: 0.25, dur: 1.45, lift: 3.4 };
 /** the errata slip: where it is pasted (left page of e-end, page cm), its size; it drops from this high (cm) */
 export const ERRATA = { x: 0, y: 2.6, w: 14.6, h: 3.2, drop: 9, dur: 0.55 };
 
@@ -108,8 +111,8 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
   gold.set(-1e9, 4);
   safe.set(-1e9, 4);
   const goldFlip = T.never - FLIP.lead, safeFlip = T.neither - FLIP.lead;
-  gold.flip(goldFlip, goldFlip + FLIP.dur, { rest: true });
-  safe.flip(safeFlip, safeFlip + FLIP.dur, { rest: true });
+  gold.flip(goldFlip, goldFlip + FLIP.dur, { rest: true, lift: FLIP.lift });
+  safe.flip(safeFlip, safeFlip + FLIP.dur, { rest: true, lift: FLIP.lift });
 
   // ---------- the end
   const end = book.spread('e-end', { px: 84 });

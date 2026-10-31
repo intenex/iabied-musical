@@ -93,6 +93,24 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 
 **Check a change to the flap or the people** with the clearance sum in `docs/progress/mv/sweep7/15.md` (the head's path against the flap's curl) and frames at 38.3, 38.6, 39.0, 39.6, 40.5, 40.9, 43.0 in both aspects: no head under or through the standing flap, no figure over the closed one.
 
+**Sweep 7, pass 3 (2026-11-01, mv7-15): every page turn's contacts (the collision probe's list) and the plain shots.**
+
+| file | constants (top of the file) | what they do |
+|---|---|---|
+| `heroes/gd-book.ts` | `LEAF_CURL` (0.42); a turn step's `curl` (`book.schedule([{ t, show, dur, curl }])`, default 1) | how far a turning leaf's free edge leads as it lifts and lags as it lands. A leaf that carries standing folds or a mounted part turns as stiff card (`curl: 0`): with the curl, the rigid folds glued across the page cut through the bending leaf and through both pages. Used on the keynote stage's leaf (143.35), the well's (147.3), the pack's (crucible and dial, 58.5), the riffle's last leaf (the gold dial on its back, 209.9) and the dials' leaf (220.8) |
+| `sections/d-bridge.ts` | `POPUP_LEAF_CURL` (0) | the curl of the stage's and the well's leaves (wishes and rocket turns) |
+| `sections/b-pack.ts` | `PACK_LEAF_CURL` (0) | the curl of the pack's leaf on the turn to Death's woodcut (ch1 and death1 share it) |
+| `sections/e-book.ts` | `TURN_END.curl` (0) | the dials' leaf on the turn to the end, and the riffle's last leaf (landing as the dials' left page) |
+| `sections/alch-stage.ts` | `STAGE.prosc.w`, `STAGE.audience.w` (19.4, were 21.6) | the two front folds stop 1.3 cm short of the gutter's curve: their straight base, glued across it, swung into the left page as the leaf turned (143.5-143.7) |
+| `sections/d-bridge.ts` | `FLAP_SHUT` (0.05, 0.5 of `TURN_STAGE_DUR`) | the lab flap (the old crucible under its cobweb) shuts as the stage's turn lifts the leaf, so the leaf lands on a closed flap (it stood open and the landing leaf cut through it, 129.4) |
+| `sections/d-bridge.ts` | `SLIP_LETGO` (0.48, was 0.3), `SLIP_POP` (y 1.2, z -2.6, dur 0.3), `SLIP_RISE` (x 0.8, y 3.2, z -2 cm) | the wishes slips let go once the backdrop lies folded flat on the near-upright leaf (they lie past its head there) and are blown up and back, clear of its sweep (the leaf's head swept through the lowest slip, 143.7-143.9); then they float over to the well |
+| `sections/e-dials.ts` | `FLIP.lift` (3.4 cm) | how high the hand lifts a dial's disc to turn it over on "never" / "neither": it clears the disc's radius (3.05) edge-on (2.4 dipped it through the page for a frame, 211.7 and 219.1) |
+| `sections/e-fold.ts` | `BACK_SHOW_THROUGH` (0.1, was 0.18), `BACK_TINT` (#E8D2A6, 0.42), `BACK_WASH_THROUGH` (0.3); `book.piece(..., { backPaint })` | the fold-out panels' backs are warm laid paper with the plate's colours faintly through (they read as a cool grey card, 197.5-198.8) |
+| `sections/b-road.ts` | `MAP_COLOUR` (ground 0.3, wood 0.5, hill 0.36, roofs 0.55); `scatter()` | ch2's map hand-coloured as the period did it: a fuller ground, every wood a deeper green, every hill umber-ochre, each town's roofs vermilion (it read washed out, 97-106) |
+| `sections/b-dance.ts`, `death1.ts` | `MARBLE` (row, wave, period, alpha, cols); `COVER_GLOW` (0.22); `book.flap(..., { backPaint })` | the notebook's open cover shows a combed marbled endpaper inside its calf turn-in, lit by the bounce off the page as it opens (a dark hatched slab before, 65-68) |
+
+**Check a turn's contacts** with the probe over it (`npx tsx tools/mvqa/collide.mts --video gold-3d --base http://127.0.0.1:<port> --from <t0> --to <t1> [--w 1080 --h 1920] --png <dir>`); a fold glued near the gutter or a curl above 0 on a leaf that carries parts shows up there first.
+
 ## A · INTRO + V1 (builder A)
 
 Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the gate, the broadside and its woodcut border, the wax seal, the purse, the marbled pastedown), `v1.ts`, `v1-art.ts` (the workshop room, jars, decree on the wall, furnace wall), `a-time.ts` (word times), `a-town.ts` (THE TOWN, shared), `a-art.ts` (facades, bird's-eye houses, walls, trees, fields, river, ashlar). Shared heroes: `heroes/gd-book.ts`, `heroes/gd-print.ts`. Words: `copy.ts` › `A_BOOK`, `A_TOWN`, `A_INTRO`, `A_V1` (+ `SHARED.book`, `.decree`, `.protons.note`, `.town`).

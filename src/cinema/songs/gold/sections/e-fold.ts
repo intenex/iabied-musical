@@ -58,7 +58,12 @@ export const P1 = {
 /** the panels' canvas resolution (px per cm) */
 const PANEL_PX = 84;
 /** how much of the plate's print shows through the back of its folded panels (thin laid paper) */
-const BACK_SHOW_THROUGH = 0.18;
+const BACK_SHOW_THROUGH = 0.1;
+/** the panels' backs are tinted warm laid paper (a multiply wash of this colour and alpha), with the plate's colours
+ * showing through faintly (BACK_WASH_THROUGH of its wash, mirrored): they read as the book's paper, never a cool grey
+ * card in the window's fill (197.5-198.8; before, 0.18 of the dense engraving's ink alone greyed them) */
+const BACK_TINT = { color: '#E8D2A6', alpha: 0.42 };
+const BACK_WASH_THROUGH = 0.3;
 /**
  * the candle through a swinging panel (thin paper is translucent): while a panel stands up off the page its shaded
  * side glows warm instead of going blue-grey in the cool fill (peak at upright; the book's turning leaf does the same
@@ -630,6 +635,17 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
         frontInk = c.canvas;
       },
       paint: (c, S) => c.drawImage(Wp.cv, S.x(-11), S.y(16), S.s(22), S.s(32)),
+      backPaint: (c, S) => {
+        c.save();
+        c.globalAlpha = BACK_TINT.alpha;
+        c.fillStyle = BACK_TINT.color;
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+        c.globalAlpha = BACK_WASH_THROUGH;
+        c.translate(c.canvas.width, 0);
+        c.scale(-1, 1);
+        c.drawImage(Wp.cv, S.x(-11), S.y(16), S.s(22), S.s(32));
+        c.restore();
+      },
       // the back: thin laid paper with the plate's print showing through, mirrored and faint (no flat grey card while
       // the plate swings open), then whatever is printed on the back
       back: (c, S) => {

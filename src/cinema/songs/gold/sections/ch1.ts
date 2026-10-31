@@ -11,7 +11,7 @@ import { TownPlate } from './a-town.ts';
 import { chorusTimes, deathTimes, beatAt, findLine, LINES, type ChorusTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
 import { buildDream, type Dream } from './b-dream.ts';
-import { buildPack, schedulePack, PACK, type Pack } from './b-pack.ts';
+import { buildPack, schedulePack, PACK, PACK_LEAF_CURL, type Pack } from './b-pack.ts';
 import { buildDance, scheduleDeath1, turnTime, turnShot, TURN_DUR, DEATH1_WALKERS, type Dance } from './b-dance.ts';
 
 /**
@@ -155,7 +155,7 @@ const section: CinemaSection = {
       { t: -1e9, show: 'rivals' },
       { t: turn1, show: 'dream', dur: TURN_D },
       { t: turn2, show: 'pack', dur: TURN_D },
-      { t: turn3, show: 'dance', dur: TURN_DUR },
+      { t: turn3, show: 'dance', dur: TURN_DUR, curl: PACK_LEAF_CURL },
     ]);
     for (const f of [...rivals, brother]) f.lower(turn1 - 0.15, TURN_D * 0.7);
     ST.set(ctx, { T, book, town, rivals, brother, dream, pack, dance, turn1, turn2, turn3 });

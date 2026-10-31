@@ -199,13 +199,9 @@ export function drawMap(c: CanvasRenderingContext2D, S: Scale, side: -1 | 1 = 1)
     }
   }
   // hills and woods, scattered where the map is open
-  for (let i = 0; i < 150; i++) {
-    const X = R.x0 + 1 + hash(i * 1.3) * (R.x1 - R.x0 - 2), Y = R.y0 + 1 + hash(i * 2.9) * (R.y1 - R.y0 - 2);
-    if (!clearOf(X, Y, 1.0)) continue;
-    if (Math.abs(Y - 2.2) < 1.5 && Math.abs(X) < 20) continue;
-    if (TOWNS.some(([tx, ty]) => Math.hypot(X - tx, Y - ty) < 1.8) || Math.hypot(X - ROAD.home[0], Y - ROAD.home[1]) < 2.4) continue;
-    if (i % 3) molehill(c, S, X, Y, 1.0 + 0.5 * hash(i));
-    else for (let k = 0; k < 6; k++) tree(c, S, X + (k % 3) * 0.5 - 0.5, Y + Math.floor(k / 3) * 0.42 + (k % 2) * 0.12, 0.95);
+  for (const m of scatter()) {
+    if (m.wood) for (let k = 0; k < 6; k++) tree(c, S, m.X + (k % 3) * 0.5 - 0.5, m.Y + Math.floor(k / 3) * 0.42 + (k % 2) * 0.12, 0.95);
+    else molehill(c, S, m.X, m.Y, m.k);
   }
   // the bounds of the shires: dotted lines (each hand-coloured along its edge in the paint)
   for (const b of BOUNDS) for (let i = 0; i + 1 < b.length; i += 2) line(c, S, [b[i], b[i + 1]], 0.035);
@@ -246,9 +242,34 @@ export function drawMap(c: CanvasRenderingContext2D, S: Scale, side: -1 | 1 = 1)
 }
 
 /** the map's hand-colour: green country, the river blue, the city's roofs red, home warm */
+/** the map's hills and woods (map cm): where the map is open, clear of roads, the river and the towns */
+function scatter() {
+  const R = ROAD.plate;
+  const out: { X: number; Y: number; wood: boolean; k: number }[] = [];
+  for (let i = 0; i < 150; i++) {
+    const X = R.x0 + 1 + hash(i * 1.3) * (R.x1 - R.x0 - 2), Y = R.y0 + 1 + hash(i * 2.9) * (R.y1 - R.y0 - 2);
+    if (!clearOf(X, Y, 1.0)) continue;
+    if (Math.abs(Y - 2.2) < 1.5 && Math.abs(X) < 20) continue;
+    if (TOWNS.some(([tx, ty]) => Math.hypot(X - tx, Y - ty) < 1.8) || Math.hypot(X - ROAD.home[0], Y - ROAD.home[1]) < 2.4) continue;
+    out.push({ X, Y, wood: i % 3 === 0, k: 1.0 + 0.5 * hash(i) });
+  }
+  return out;
+}
+
+/**
+ * the map's hand-colouring (sweep 7: it read washed out, 97-106): the ground a fuller verdigris, every wood a deeper
+ * green, every hill an umber-ochre and every town's roofs a dab of vermilion, as a colourist of
+ * the period laid them. MAP_COLOUR scales the washes (alpha) for a quick lighter / richer pass.
+ */
+const MAP_COLOUR = { ground: 0.3, wood: 0.5, hill: 0.36, roofs: 0.55 };
 export function paintMap(c: CanvasRenderingContext2D, S: Scale) {
   const R = ROAD.plate;
-  washPath(c, S, rectPts(R.x0 + 0.5, R.y0 + 0.5, R.x1 - 0.5, R.y1 - 0.5), GD.verdigris, { alpha: 0.2, stray: 0.3, seed: 1 });
+  washPath(c, S, rectPts(R.x0 + 0.5, R.y0 + 0.5, R.x1 - 0.5, R.y1 - 0.5), GD.verdigris, { alpha: MAP_COLOUR.ground, stray: 0.3, seed: 1 });
+  scatter().forEach((m, i) => {
+    if (m.wood) washPath(c, S, ellipsePts(m.X, m.Y + 0.3, 1.05, 0.62, 16), '#3F6B45', { alpha: MAP_COLOUR.wood, stray: 0.18, seed: 300 + i });
+    else washPath(c, S, ellipsePts(m.X, m.Y + 0.12 * m.k, 0.62 * m.k, 0.34 * m.k, 14), '#A87C44', { alpha: MAP_COLOUR.hill, stray: 0.2, seed: 300 + i });
+  });
+  for (const [X, Y] of TOWNS) washPath(c, S, ellipsePts(X, Y + 0.25, 0.85, 0.5, 14), GD.vermilion, { alpha: MAP_COLOUR.roofs, stray: 0.15, seed: 400 + X * 7 });
   // the shires' bounds coloured in bands along their edges (the period's way of colouring a map)
   const bandCols = [GD.vermilion, GD.ochre, GD.azurite];
   BOUNDS.forEach((b, i) => {

@@ -9,7 +9,7 @@ import { DEATH1 } from '../copy.ts';
 import { deathTimes, beatAt, type DeathTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
 import { buildDance, scheduleDeath1, turnTime, turnShot, TURN_DUR, NOTEBOOK, DEATH1_WALKERS, type Dance } from './b-dance.ts';
-import { buildPack, schedulePack, type Pack } from './b-pack.ts';
+import { buildPack, schedulePack, PACK_LEAF_CURL, type Pack } from './b-pack.ts';
 import { chorusTimes } from './b-time.ts';
 
 /**
@@ -36,6 +36,9 @@ import { chorusTimes } from './b-time.ts';
 // (the leaf's turn from the brother's PACK spread to the woodcut: b-dance.ts › turnTime, TURN_DUR)
 /** the notebook's cover lifts on "how" over this long */
 const FLAP_OPEN = 0.75;
+/** the open cover's marbled inside catches the candle's bounce off the lit page (gd paper uGdGlow), eased in as it
+ * opens: lying open toward the candle it read as a dark slab (65-68) */
+const COVER_GLOW = 0.22;
 /** how far the notebook shot creeps in while it holds (fraction of the distance) */
 const W2_CREEP = 0.05;
 /** the camera: W1 opens wide on the plate and settles on the grave; W2 the notebook; W3 Death */
@@ -78,7 +81,7 @@ const section: CinemaSection = {
     const d = await buildDance(book, 'dance', { walkers: DEATH1_WALKERS, start: 0 });
     scheduleDeath1(d, T, beatAt(ctx, T.there1));
     const turn = turnTime(ctx);
-    book.schedule([{ t: -1e9, show: 'pack' }, { t: turn, show: 'dance', dur: TURN_DUR }]);
+    book.schedule([{ t: -1e9, show: 'pack' }, { t: turn, show: 'dance', dur: TURN_DUR, curl: PACK_LEAF_CURL }]);
     // the reader's notes
     d.right.note(DEATH1.noteRace, { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.9, size: 0.5, lines: 2 });
     // the brother's title, written long ago at the head of his notebook's first leaf
@@ -101,7 +104,9 @@ const section: CinemaSection = {
     d.proc.update(t);
     st.p.rig.update(t);
     st.p.brother.update(t);
-    d.flap?.set(minJerk(seg(t, T.how - 0.1, T.how - 0.1 + FLAP_OPEN)));
+    const open = minJerk(seg(t, T.how - 0.1, T.how - 0.1 + FLAP_OPEN));
+    d.flap?.set(open);
+    d.flap?.glow(0, COVER_GLOW * open);
     // ---- camera
     const P = cin.portrait;
     const aspect = cin.W / cin.H;

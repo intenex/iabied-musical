@@ -949,14 +949,17 @@ function sampleProf(P: Profile, s: number) {
   return { x: P.x[i] + (P.x[i + 1] - P.x[i]) * u, y: P.y[i] + (P.y[i + 1] - P.y[i]) * u, a: P.a[i] + (P.a[i + 1] - P.a[i]) * u };
 }
 
-/** the leaf's swing (0 lying right … 1 lying left) at arc length s from the spine and page height y, pose u (as poseLeaf) */
-function leafW(u: number, s: number, y: number) {
-  const beta = 0.42 * Math.sin(2 * Math.PI * clamp01(u));
+/** the leaf's swing (0 lying right … 1 lying left) at arc length s from the spine and page height y, pose u and curl (as poseLeaf) */
+function leafW(u: number, s: number, y: number, curl = 1) {
+  const beta = LEAF_CURL * curl * Math.sin(2 * Math.PI * clamp01(u));
   const corner = 1 + 0.35 * (0.5 - y / H);
   const w = clamp01(u + beta * (s / W) * corner);
   return w * w * (3 - 2 * w);
 }
 
+/** how far a turning leaf's free edge leads as it lifts and lags as it lands (of the swing; a turn's `curl` scales it:
+ * a page bearing pop-up folds is stiff card and turns with `curl` near 0, so a fold glued across it stays on the paper) */
+const LEAF_CURL = 0.42;
 /** a mount on the page a turning leaf is landing on hides once the leaf's swing over it passes this (0..1) */
 const COVERED_HIDE = 0.97;
 
@@ -1057,6 +1060,8 @@ interface Step {
   t: number;
   show: string;
   dur?: number;
+  /** how much the leaf curls as it turns (default 1; 0 = a stiff board page, for a leaf carrying standing folds) */
+  curl?: number;
 }
 type Spread = { name: string; index: number; left: GdPage; right: GdPage };
 
@@ -1079,7 +1084,7 @@ export class GdBook {
   private envMats: THREE.MeshStandardMaterial[] = [];
   private flameMat!: THREE.MeshBasicMaterial;
   private flameCore!: THREE.MeshBasicMaterial;
-  private leafState: { from: Spread; to: Spread; u: number; fwd: boolean } | null = null;
+  private leafState: { from: Spread; to: Spread; u: number; fwd: boolean; curl: number } | null = null;
   /** the left and right side groups (board, block edges, page); the left one swings when the cover opens */
   private sideL = new THREE.Group();
   private sideR = new THREE.Group();
@@ -1248,12 +1253,12 @@ export class GdBook {
   }
 
   /** pose the turning leaf at progress u (0 = lying on the right, 1 = on the left; mirrored for backward) */
-  private poseLeaf(u: number) {
+  private poseLeaf(u: number, curl = 1) {
     const { pos } = this.leafGeo;
     const NX = 65, NY = 25;
     const R = this.profR, L = this.profL;
     // the free edge leads while the leaf lifts (the reader holds the fore-edge) and lags as it lands
-    const beta = 0.42 * Math.sin(2 * Math.PI * clamp01(u));
+    const beta = LEAF_CURL * curl * Math.sin(2 * Math.PI * clamp01(u));
     const ease = (w: number) => w * w * (3 - 2 * w);
     for (let j = 0; j < NY; j++) {
       // PlaneGeometry rows run from +H/2 (j = 0) down to −H/2
@@ -1592,9 +1597,9 @@ export class GdBook {
     const to = this.spreads.get(cur?.show ?? '') ?? this.order[0];
     if (i > 0 && cur.dur && t < cur.t + cur.dur) {
       const from = this.spreads.get(st[i - 1].show) ?? this.order[0];
-      return { from, to, u: clamp01((t - cur.t) / cur.dur) };
+      return { from, to, u: clamp01((t - cur.t) / cur.dur), curl: cur.curl ?? 1 };
     }
-    return { from: to, to, u: 1 };
+    return { from: to, to, u: 1, curl: 1 };
   }
 
   // -------------------------------------------------------------- per sub-frame
@@ -1623,13 +1628,13 @@ export class GdBook {
         this.pageR.material = B.right.material;
         this.leafF.material = A.right.material;
         this.leafB.material = B.left.backMaterial;
-        this.poseLeaf(sh.u);
+        this.poseLeaf(sh.u, sh.curl);
       } else {
         this.pageL.material = B.left.material;
         this.pageR.material = A.right.material;
         this.leafF.material = B.right.material;
         this.leafB.material = A.left.backMaterial;
-        this.poseLeaf(1 - sh.u);
+        this.poseLeaf(1 - sh.u, sh.curl);
       }
       this.leafF.visible = this.leafB.visible = true;
       // the lifted leaf is lit through by the candle (paper is translucent): it never goes cold and dark
@@ -1658,7 +1663,7 @@ export class GdBook {
         U.uGdDecay.value = LIGHT.candleDecay;
       }
       this.glowing = [this.leafF.material as THREE.MeshStandardMaterial, this.leafB.material as THREE.MeshStandardMaterial];
-      this.leafState = { from: A, to: B, u: sh.u, fwd };
+      this.leafState = { from: A, to: B, u: sh.u, fwd, curl: sh.curl };
       this.shownSpread = null;
     }
     this.placeMounts();
@@ -1702,17 +1707,17 @@ export class GdBook {
               // what's on the page being covered hides as the leaf comes down onto it (a flat figure stands a hair
               // proud of the paper and would poke through the landed leaf in the last frame)
               const sx = pg.side > 0 ? mt.x + W / 2 : W / 2 - mt.x;
-              const w = leafW(pu, sx, mt.y);
+              const w = leafW(pu, sx, mt.y, ls.curl);
               if (revealed) vis = pg.side > 0 ? w > 0.32 : w < 0.68;
               else vis = pg.side > 0 ? w > 1 - COVERED_HIDE : w < COVERED_HIDE;
             } else if (onLeafF) {
               this.leafFrame(mt.x, mt.y, false, m4);
               // on the leaf's face: shown until the face turns down past upright
-              vis = leafW(pu, mt.x + W / 2, mt.y) < 0.55;
+              vis = leafW(pu, mt.x + W / 2, mt.y, ls.curl) < 0.55;
             } else if (onLeafB) {
               // the back face: page-local x mirrors across the leaf (leafFrame's back basis already faces away)
               this.leafFrame(-mt.x, mt.y, true, m4);
-              vis = leafW(pu, -mt.x + W / 2, mt.y) > 0.45;
+              vis = leafW(pu, -mt.x + W / 2, mt.y, ls.curl) > 0.45;
             }
           }
           mt.g.visible = vis;
@@ -1812,7 +1817,7 @@ export class GdBook {
 
   // -------------------------------------------------------------- movable parts
   /** a paper piece (its own small canvases): the base of every movable part */
-  piece(w: number, h: number, o: { px?: number; draw?: Drawer; paint?: Drawer; back?: Drawer; cut?: Drawer; seed?: number } = {}) {
+  piece(w: number, h: number, o: { px?: number; draw?: Drawer; paint?: Drawer; back?: Drawer; backPaint?: Drawer; cut?: Drawer; seed?: number } = {}) {
     const px = o.px ?? 80;
     const S = scaleFor(w, h, px);
     const SW = scaleFor(w, h, Math.max(16, px / 3));
@@ -1836,6 +1841,15 @@ export class GdBook {
       cutT = mkTexture(cc, false);
     }
     const seed = 20 + ((w * 13.7 + h * 7.1 + (o.seed ?? 0)) % 50);
+    // the back's wash (multiply, as `paint`): a tint for a back that should read as warm paper
+    let backWashT: THREE.CanvasTexture | null = null;
+    if (o.backPaint) {
+      const [bw, bwctx] = mkCanvas(w * SW.px, h * SW.px);
+      bwctx.globalCompositeOperation = 'multiply';
+      o.backPaint(bwctx, SW);
+      backWashT = mkTexture(bw, false);
+      backWashT.premultiplyAlpha = true;
+    }
     const front = this.envMat(gdPaperMaterial({ size: [w, h], ink: inkT, wash: washT, cut: cutT, seed, age: 0.7 }), 0.02);
     let backMat: THREE.MeshStandardMaterial;
     if (o.back) {
@@ -1845,8 +1859,8 @@ export class GdBook {
       bctx.globalCompositeOperation = 'lighter';
       bctx.fillStyle = bctx.strokeStyle = INKC.black;
       o.back(bctx, S);
-      backMat = this.envMat(gdPaperMaterial({ size: [w, h], ink: mkTexture(bc, false), cut: cutT, seed: seed + 3, age: 0.8, side: THREE.BackSide, flipU: true }), 0.02);
-    } else backMat = this.envMat(gdPaperMaterial({ size: [w, h], cut: cutT, seed: seed + 3, age: 0.8, side: THREE.BackSide, flipU: true }), 0.02);
+      backMat = this.envMat(gdPaperMaterial({ size: [w, h], ink: mkTexture(bc, false), wash: backWashT, cut: cutT, seed: seed + 3, age: 0.8, side: THREE.BackSide, flipU: true }), 0.02);
+    } else backMat = this.envMat(gdPaperMaterial({ size: [w, h], wash: backWashT, cut: cutT, seed: seed + 3, age: 0.8, side: THREE.BackSide, flipU: true }), 0.02);
     return { front, back: backMat, S, ink: ic, wash: wc, inkT, washT, cutT };
   }
 
@@ -1897,12 +1911,12 @@ export class GdBook {
   }
 
   /** a flap glued along one edge (see the header) */
-  flap(page: GdPage, o: { x: number; y: number; w: number; h: number; hinge: 'top' | 'bottom' | 'left' | 'right'; draw: Drawer; paint?: Drawer; back?: Drawer; px?: number; z?: number }) {
+  flap(page: GdPage, o: { x: number; y: number; w: number; h: number; hinge: 'top' | 'bottom' | 'left' | 'right'; draw: Drawer; paint?: Drawer; back?: Drawer; backPaint?: Drawer; px?: number; z?: number }) {
     // z: the flap's hinge height off the page (cm; default 0.02). A flap lying over flat pieces (pressed figures)
     // sits on them, so it's raised to clear their stack; its contact shadow stays on the page under them.
     const z0 = o.z ?? 0.02;
     const root = page.mount(o.x, o.y, z0);
-    const p = this.piece(o.w, o.h, { px: o.px ?? 80, draw: o.draw, paint: o.paint, back: o.back });
+    const p = this.piece(o.w, o.h, { px: o.px ?? 80, draw: o.draw, paint: o.paint, back: o.back, backPaint: o.backPaint });
     const csh = contactShadow(o.w + 0.2, o.h + 0.2, false, 0.38, o.z === undefined ? -0.017 : 0.003 - z0);
     root.add(csh);
     const geo = new THREE.PlaneGeometry(o.w, o.h, 24, 24);
