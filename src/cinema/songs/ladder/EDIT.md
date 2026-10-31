@@ -287,6 +287,7 @@ Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes hi
 - **Change the end card:** `SHARED.endCard` (lines 1–2 on the NOTICE plate; next, title and sub on the rider). The header word is `E_OUTRO.notice`. Plate sizes and placement are in `e-coda.ts › DOOR.plate / DOOR.rider`, and the hold framing in `DESCENT.end`.
 - **Change who is in a window:** edit that room's builder in `e-rooms.ts` (`oldman`, `baby`, `dance`, `homework`, `nurse`, `supper`): Folk specs (clothes, hair) and the `tick(t)` pose. Move a room with `ROOM_CELLS`; the street shader opens those windows automatically.
 - **The descent's rhythm:** `CODA_CUTS` in e-coda.ts (each cut as [bar, beats] on the outro's downbeats `T.bars`), `DOWN_LAND` (when the tilt lands on the reveal), `DESCENT.hold` (distances).
+- **The SMARTER AI tags under the rungs:** ld-ladder `TAG_W` (0.8 m of words; the steel tag 8 cm wider): narrow enough that the cage's front bars (x ±0.47, 0.9 m out) never stand over the last letter (at 0.98 the I hid behind the right bar and every tag read SMARTER A; mv-sweep-3).
 - **The flags and pennants on the world ladder:** `e-world.ts › STILE_FLAG_W`, `PENNANT_AT` (both the bridge and hook 3/outro); a stile flag's distance outside the stile is ld-ladder `FLAG_OUT`.
 
 ### Re-render (both aspects)
