@@ -34,11 +34,17 @@ const std = (env: THREE.Texture, color: THREE.ColorRepresentation, rough = 0.7, 
  * soft red pool on the floor. Origin = the door's centre at floor level (world: HALL.slots.darkroom.pos), +z = out
  * into the hall (−z world: rotate the group by π).
  */
+/** the IN USE lamp's wash on the wall round the darkroom door (sweep 7): the patch's size (m), the light's falloff
+ *  (1 / (1 + falloff r²)), its strength, and the concrete block (m) */
+const WALL_WASH = { w: 5.2, h: 3.4, falloff: 1.6, gain: 0.16, block: [0.4, 0.2] as [number, number] };
+/** the light leaking under the door onto the floor (its pool's strength) */
+const POOL_GAIN = 0.3;
 export class DoorSeam {
   readonly group = new THREE.Group();
   private line: THREE.MeshBasicMaterial;
   private pool: THREE.ShaderMaterial;
   private haze: THREE.ShaderMaterial;
+  private wash: THREE.ShaderMaterial;
   constructor(w = 0.9, env?: THREE.Texture, h = 2.1) {
     this.line = new THREE.MeshBasicMaterial({ color: new THREE.Color(SH.safelight).multiplyScalar(6) });
     const l = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.008), this.line);
@@ -49,7 +55,7 @@ export class DoorSeam {
       vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `uniform vec3 uCol; uniform float uK; varying vec2 vUv;
         void main(){ vec2 q = vec2((vUv.x - 0.5) * 2.0, vUv.y); float a = exp(-q.y * 5.0) * (1.0 - smoothstep(0.55, 1.0, abs(q.x))) * (0.6 + 0.4 * exp(-q.y * 30.0));
-          gl_FragColor = vec4(uCol * a * 0.12 * uK, 1.0); }`,
+          gl_FragColor = vec4(uCol * a * ${POOL_GAIN.toFixed(3)} * uK, 1.0); }`,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -104,10 +110,44 @@ export class DoorSeam {
     const hz = new THREE.Mesh(new THREE.PlaneGeometry(1.6, h + 0.2), this.haze);
     hz.position.set(0, (h + 0.2) / 2, 0.45);
     this.group.add(hz);
+    // (sweep 7) the IN USE lamp's wash on the painted block wall round the door: it fell on a near-black wall and the
+    // door floated in a black frame (br S1, 178.9-182.6, the plainest shot of the bridge). A plane just off the wall
+    // adds the lamp's light with its falloff, brighter under the lamp, the block courses and mortar joints catching it;
+    // the door and its frame are cut out (they are lit by their own materials). WALL_WASH: size, strength, block size
+    const W = WALL_WASH;
+    this.wash = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(SH.safelight) }, uK: { value: 1 }, uLamp: { value: new THREE.Vector2(0, h + 0.12) }, uDoor: { value: new THREE.Vector2(w / 2 + 0.08, h + 0.08) } },
+      vertexShader: /* glsl */ `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `uniform vec3 uCol; uniform float uK; uniform vec2 uLamp, uDoor; varying vec2 vP;
+        float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+        void main(){
+          vec2 p = vP + vec2(0.0, ${(W.h / 2).toFixed(3)});        // wall coords: x across, y up from the floor
+          vec2 d = p - uLamp;
+          float r2 = dot(d * vec2(1.0, 1.15), d * vec2(1.0, 1.15));
+          float a = 1.0 / (1.0 + ${W.falloff.toFixed(2)} * r2);
+          a *= mix(0.45, 1.0, smoothstep(0.35, -0.9, d.y));         // the lamp's hood throws it downward
+          a *= smoothstep(${(W.w / 2).toFixed(2)}, ${(W.w / 2 - 0.9).toFixed(2)}, abs(p.x)) * smoothstep(${W.h.toFixed(2)}, ${(W.h - 0.7).toFixed(2)}, p.y);
+          // painted concrete block: running bond, mortar joints a little darker, each block its own shade
+          vec2 b = vec2(p.x / ${W.block[0].toFixed(2)} + 0.5 * step(0.5, fract(p.y / ${(W.block[1] * 2).toFixed(2)})), p.y / ${W.block[1].toFixed(2)});
+          vec2 fb = fract(b);
+          float joint = smoothstep(0.0, 0.035, min(fb.x, 1.0 - fb.x)) * smoothstep(0.0, 0.07, min(fb.y, 1.0 - fb.y));
+          a *= (0.62 + 0.38 * joint) * (0.88 + 0.12 * h12(floor(b)));
+          // not on the door and its frame
+          a *= 1.0 - (1.0 - smoothstep(0.0, 0.03, abs(p.x) - uDoor.x)) * (1.0 - smoothstep(0.0, 0.03, p.y - uDoor.y));
+          gl_FragColor = vec4(uCol * a * ${W.gain.toFixed(3)} * uK, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(W.w, W.h), this.wash);
+    wash.position.set(0, W.h / 2, -0.06);
+    this.group.add(wash);
   }
   update(level: number) {
     this.line.color.copy(new THREE.Color(SH.safelight)).multiplyScalar(6 * level);
     this.pool.uniforms.uK.value = level;
+    this.wash.uniforms.uK.value = level;
     this.haze.uniforms.uK.value = level;
   }
 }
