@@ -8,7 +8,21 @@ The user's ask (2026-10-28): "make the absolute best banger trailer that maximal
 
 This replaces an earlier silent homepage preview (`public/landing/musical-*`, `src/site/MainLanding.tsx`, `MusicalInvitation.tsx`). Those files are still in the repo, but the homepage no longer uses them.
 
-## State
+## RESUME HERE (2026-10-31)
+
+- **Live:** trailer **r7** and hero **r6**, both since 2026-10-30.
+  - The trailer runs 2:30 in English, Japanese and Chinese, from films site `trailer/r7` (site 1146405d).
+  - The hero is the 82.5 s loop at 1080p, single takes and dissolves only, with the bullfinch flock in the moon shot. It's served from `trailer/r6`.
+  - In `src/site/home/media.ts`: `TRAILER_REV = 'r7'`, `TRAILER_LENGTH = '2:30'`, `HERO_REV = 'r6'`, `TRAILER_LANGS = ['ja', 'zh-Hans']`. `index.html`'s og:image points at r7.
+  - The films site holds `trailer/r6` (the rollback, and the live hero) and `trailer/r7`: keep both. r5 and older are in the Dropbox `out/films-archive/trailer/`.
+- **Nothing is pending.** Round 5's list is done (r5 to r7, below). The last build is `out/trailer/build7.sh`, with the shots and caption styles in `tools/trailer/edit5.json` and the hero in `tools/trailer/hero.json`.
+- **A film's later fixes don't reach the trailer** until it's rebuilt and packaged as a new rev (tools/trailer/README.md). Rebuild only if a shot it uses got a visible fix.
+- **Open, only if the user asks:**
+  - 30 s and 15 s cuts for social (a new edit file reusing the shots);
+  - the final 4K pass, on the user's word only. Branch `bloom-4k` (c5002447) merges for it, then every 4K plate is re-rendered; the hero takes about 2.5–3 h at 4K.
+- **To ship a new rev,** follow "To release a new version" below.
+
+## State at r1 (2026-10-28; history: the RESUME HERE above is current)
 
 - **RELEASED 2026-10-28 (the user's go).** Films site deploy `16c615f7` added `trailer/r1` (241 files; the site now holds 16,701). The site was deployed from 86aafce6 via `render/show-release.sh site`: the first try failed with `fetch failed`, and a retry of the prebuilt upload from `out/wtsite` went through. Verified live: the homepage loop, the 19 tiles, `og:image`, and trailer playback with sound over HLS. Logs: `out/release/trailer-r1/`.
 
@@ -24,12 +38,15 @@ This replaces an earlier silent homepage preview (`public/landing/musical-*`, `s
   - The finale is "Where there's life, there's hope", with the sky warming from midnight to dawn as you scroll.
 - **Media** are packaged in `out/trailer/site/r1/` by `tools/trailer/package.sh`. They're served in production from `https://iabied-films.pages.dev/trailer/r1/`.
 
-## To release a new version (needs the user's word)
+## To release a new version
 
-1. `cp -R out/trailer/site/r1 out/films-site/trailer/` (about 250 files; the films site holds 16,460 of its 20,000).
-2. Deploy the films site the way `tools/mvqa/releaseall.sh` does. Never use `--force`.
-3. Check that `https://iabied-films.pages.dev/trailer/r1/landscape/master.m3u8` returns 200.
-4. Deploy the site with `npm run deploy`. This also ships everything else on main since the last site deploy.
+Deploys need no review (the user, 2026-10-29: rollback is the net).
+1. Package it: `bash tools/trailer/package_trailer.sh <name> <rev>`, plus `… <rev> ja` and `… <rev> zh-Hans` (tools/trailer/README.md).
+2. Copy it into `out/films-site/trailer/<rev>`. Check that `find out/films-site/ -type f | wc -l` stays under 20,000; if not, archive superseded folders (docs/13-handoff.md, the file caps).
+3. Deploy the films site: `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main`. Never use `--force`, and never deploy while a release's own films deploy runs.
+4. Check that `https://iabied-films.pages.dev/trailer/<rev>/landscape/master.m3u8` returns 200.
+5. Set `TRAILER_REV`, `TRAILER_LENGTH` and `HERO_REV` in `src/site/home/media.ts`, and the og:image in `index.html` and `scripts/og-cards.ts`. Commit and push.
+6. Deploy the site with `bash render/show-release.sh site`, then check the live bundle.
 
 ## Next, if the user wants more
 
@@ -40,7 +57,7 @@ This replaces an earlier silent homepage preview (`public/landing/musical-*`, `s
 - The hero loop is `loop.json`.
 
 
-## Round 2 (2026-10-28, the user's notes on r1): RESUME HERE
+## Round 2 (2026-10-28, the user's notes on r1)
 
 The user loved the homepage and asked for six things, in this order:
 
@@ -149,7 +166,7 @@ Pause at about 98% of each 5-hour window and resume at the reset.
   2. Package the trailer3 masters into the site media rev: `package2.sh` uses `trailer2-*`, so point it at `trailer3-*` and bump the rev to r3.
   3. Test locally, then ask the user before deploying.
 
-### State 2026-10-29 00:05 JST (RESUME HERE)
+### State 2026-10-29 00:05 JST
 
 - **Trailer r3 masters are done:** `out/trailer/trailer3-1920x1080.mp4` and `trailer3-1080x1920.mp4`. The r3 720p phone copy was sent to the user. The 9:16 phone copy is still to make (two-pass, about 28 MB, as before).
 - **Hero 4K:** the first run hung on plate 14 (pc 179.5 at 4K). It was restarted with `hero.py` (log `out/trailer/hero.log`), with 11 of 15 plates cached.
@@ -162,7 +179,7 @@ Pause at about 98% of each 5-hour window and resume at the reset.
 - **Branch `site-kit`** (worktree `out/wt-site-kit`) is ready to merge: the design kit, the header and menu, the Show lobby and a Songs page. Expect small conflicts in Home.tsx/home.css (the hero film and tile moved into the kit). Notes in `docs/progress/site-rebuild.md`.
 - **Branch from agent i18n-lyrics:** still running.
 
-### RESUME HERE (2026-10-29 ~00:50 JST): exact next steps
+### 2026-10-29 ~00:50 JST: the next steps then
 
 1. **Hero:** `hero.py` is running (log `out/trailer/hero.log`).
    - The 4K landscape plates are all cached. The finale's two shots (life 241.7 and 244.8) hang at 4K, so they were rendered at 2560x1440 and upscaled into the 4K plate names.
@@ -197,7 +214,7 @@ Pause at about 98% of each 5-hour window and resume at the reset.
   - The Observatory decision.
   - Go for the i18n hosting and renders.
 
-### RESUME HERE (2026-10-29 ~04:30 JST): r3 is live; r4 and hero r4 in progress
+### 2026-10-29 ~04:30 JST: r3 is live; r4 and hero r4 in progress
 
 The user, 2026-10-29: make executive decisions, never stop to wait, deploy the latest of everything (rollback is the net), re-render the 4K finale instead of upscaling, take over the Observatory (Codex is idle), create the clean-films project.
 
@@ -260,7 +277,7 @@ The user's notes on r3, and the fix for each:
 2. After the Easy Call fix lands, delete its trailer plates and rebuild.
 3. Package to `out/trailer/site/r4` (HLS, fallbacks, posters, og), set `TRAILER_REV='r4'` and `TRAILER_LENGTH='2:34'`, deploy the films site and the site.
 
-### RESUME HERE (2026-10-29 ~09:30 JST)
+### 2026-10-29 ~09:30 JST
 
 **Running:**
 - **The all-film release:** `tools/mvqa/releaseall.sh 406a5ade 3`, log `out/release/mv/406a5ade/release.log`. It renders 38 masters, then packages HLS, deploys the films site, repoints the catalog and deploys the site.
@@ -280,7 +297,7 @@ The user's notes on r3, and the fix for each:
 6. Merge site-hardening when it reports, then deploy.
 7. Storage cleanup: out/trailer/shots, old plates and the scan videos.
 
-### RESUME HERE (2026-10-29 ~14:15 JST)
+### 2026-10-29 ~14:15 JST
 
 **Frame review of the r4 masters found five problems; all are fixed in the edit, and the rebuild is running** (`build2.py --edit tools/trailer/edit4.json --name trailer4`, log `out/trailer/trailer4-build.log`, PLATE_FRAME_TIMEOUT=600):
 - e-log2 cut away before "We should continue." finished typing: it now plays at 1.15x and ends on the typed line (the voice lands on it).
@@ -297,7 +314,7 @@ Checked fine: no black frames, the glass bursts on the 14.87 sound, the ice melt
 
 **Then:** QA the rebuilt masters (contact sheets for both aspects, the five fixes at full size), `bash tools/trailer/package_trailer.sh trailer4 r4`, then once the hero lands, follow steps 3-4 above (the r4 copy, the films deploy, media.ts to r4 with TRAILER_LENGTH 2:30, the og:image, the site deploy).
 
-## Round 5 (2026-10-29 evening, the user's notes on r4): RESUME HERE
+## Round 5 (2026-10-29 evening, the user's notes on r4)
 
 The user called r4 "an absolute banger" and listed fixes:
 - the glass fall is unnatural, the water stilted, and the fall is too slowed down;
