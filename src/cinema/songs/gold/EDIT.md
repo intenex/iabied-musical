@@ -109,6 +109,17 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `sections/b-road.ts` | `MAP_COLOUR` (ground 0.3, wood 0.5, hill 0.36, roofs 0.55); `scatter()` | ch2's map hand-coloured as the period did it: a fuller ground, every wood a deeper green, every hill umber-ochre, each town's roofs vermilion (it read washed out, 97-106) |
 | `sections/b-dance.ts`, `death1.ts` | `MARBLE` (row, wave, period, alpha, cols); `COVER_GLOW` (0.22); `book.flap(..., { backPaint })` | the notebook's open cover shows a combed marbled endpaper inside its calf turn-in, lit by the bounce off the page as it opens (a dark hatched slab before, 65-68) |
 
+**Sweep 7, pass 4 (2026-11-01, mv7-15): Lens B on the rocket's left page (the table and HER QUESTIONS were flat print).**
+
+| file | constants (top of the file) | what they do |
+|---|---|---|
+| `sections/rocket-spread.ts` | `FLIP` (spread 0.55, dur 0.42, to 2.3, zeta 0.62, z, card 0.96, fat 0.74, px 260) | the table's bursts are die-cut card stars lying over their cells, a tiny rocket printed on their backs; on the row's word ("Rockets BLOW up all the TIME when no one WANTS them to") the row's cards flip up on their top edges, left to right over `spread` s, with a hair of spring, and lean back up the page so the red burst faces the camera; the cell under each prints where the rocket blew up (`rocket-art.ts` › `scorch`). Row 2's single burst sits at cell 78 (x 8.04), clear of the stamp's footprint |
+| `sections/rocket-art.ts` | `ROW_BURSTS` (30, 7, 1), `stripOrder`, `stripAt`, `cellXY`, `tinyRocket`, `scorch`, `regBurst`; `hundred(…, flip)` | the strips' drawing, shared by the page and the flip cards (the same scattered order) |
+| `sections/rocket-art.ts` | `QB` (x 4.7, y 8.45, w 8.8, h 4.6; `sheet` w 7.7, h 3.55, y 0.42); `qBoardDraw`, `qBoardPaint`, `qSheetDraw` | HER QUESTIONS on a little drafting board (engraved grain, an oak wash, a ledge with her boxwood slide rule) with the sheet of questions pinned on it by two brass pins (its foot lifts a hair off the board); the ids `gold/rocket/q-head`, `q-0..2` are now on the sheet |
+| `sections/rocket-spread.ts` | `QRISE` (from 0.1, dur 0.8, lean 0.7) | the board rises on its foot once the leaf is down (`from` s after the landing; rising earlier it would poke from the landing leaf's underside), leaning back `lean` rad from upright |
+| `sections/rocket.ts` | `TABLE_ELEV` 36 (was 58), `TABLE_SIZE` 11.2 (was 13.5), `TABLE_X` -0.8; `TABLE_ELEV_P` 42, `TABLE_UP_P` 2.6 | R3 comes in low and close, so the flipped bursts stand with their shadows and the rows beyond fall soft; 9:16 keeps the table's width, lower, aimed up so the mother and her board stand whole above it |
+| `sections/rocket.ts` | `NOTE_L` (up 1.5, size 13.2) | 16:9: the expert's-note shots ("experts", "crazy") aim higher and a touch wider so the questions' board is whole above the note |
+
 **Check a turn's contacts** with the probe over it (`npx tsx tools/mvqa/collide.mts --video gold-3d --base http://127.0.0.1:<port> --from <t0> --to <t1> [--w 1080 --h 1920] --png <dir>`); a fold glued near the gutter or a curl above 0 on a leaf that carries parts shows up there first.
 
 ## A · INTRO + V1 (builder A)

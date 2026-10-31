@@ -26,6 +26,8 @@ const RED = INKC.red;
 /** the width of a row's strip of 100 rockets (20 × 5) */
 const STRIP_W = 9.4;
 const BLK = INKC.black;
+/** how many of each row's 100 rockets burst (SHARED.rocket.rows: about 30, 6 to 8, about 1) */
+export const ROW_BURSTS = [30, 7, 1];
 
 export const RK = {
   /** the table on the left page (page cm) */
@@ -40,26 +42,86 @@ export const RK = {
 };
 
 // ---------------------------------------------------------------- the 100-rocket blocks
-/** a block of 100 tiny rockets (10 × 10) in a box (cm); `burst` of them burst in red, `maybe` more hatched */
-export function hundred(c: CanvasRenderingContext2D, S: Scale, x0: number, y1: number, size: number, burst: number, maybe = 0, seed = 1, inkAll?: string) {
-  // a strip of 20 × 5 (size = its width): long enough to read the count at a glance
-  const COLS = 20;
-  const cell = size / COLS;
-  // which cells burst: scattered, deterministic
-  const order = Array.from({ length: 100 }, (_, i) => i).sort((a, b) => h1(a * 3.7 + seed) - h1(b * 3.7 + seed));
+/** the cells of a strip that burst: scattered, deterministic (the first `burst` of this order) */
+export function stripOrder(seed: number) {
+  return Array.from({ length: 100 }, (_, i) => i).sort((a, b) => h1(a * 3.7 + seed) - h1(b * 3.7 + seed));
+}
+/** a table row's strip of 100 on the left page: its left edge, its top and its cell (page cm) */
+export function stripAt(row: number) {
+  const T = RK.table;
+  const y1 = T.y1 - 0.35 - 1.55 - row * RK.rowH;
+  return { x0: T.x1 - 0.45 - STRIP_W, y1: y1 - 0.15, cell: STRIP_W / 20 };
+}
+/** cell i's centre in a strip of 20 x 5 (x0 its left edge, y1 its top, cm) */
+export const cellXY = (x0: number, y1: number, cell: number, i: number): C2 => [x0 + ((i % 20) + 0.5) * cell, y1 - (Math.floor(i / 20) + 0.5) * cell];
+/** a burst: an eight-pointed star round (cx, cy), outer radius r; `fat` lifts its notches (a die-cut card's outline) */
+export function burstPts(cx: number, cy: number, r: number, i: number, seed: number, fat = 0.42): C2[] {
+  return Array.from({ length: 16 }, (_, k) => {
+    const a = (k / 16) * Math.PI * 2 + 0.2 + h1(i * 1.3 + seed) * 0.4;
+    const rr = k % 2 ? r * fat : r * (0.85 + 0.25 * h1(i * 7.1 + k));
+    return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr] as C2;
+  });
+}
+/** a tiny engraved rocket: a slim body, a pointed nose, two fins, centred on (cx, cy) in a cell */
+export function tinyRocket(c: CanvasRenderingContext2D, S: Scale, cx: number, cy: number, cell: number, ink: string) {
+  const w = cell * 0.26, hgt = cell * 0.7;
+  c.save();
+  c.fillStyle = ink;
+  c.beginPath();
+  c.moveTo(S.x(cx), S.y(cy + hgt / 2 + cell * 0.12));
+  c.lineTo(S.x(cx + w / 2), S.y(cy + hgt / 2 - cell * 0.06));
+  c.lineTo(S.x(cx + w / 2), S.y(cy - hgt / 2));
+  c.lineTo(S.x(cx + w), S.y(cy - hgt / 2 - cell * 0.1));
+  c.lineTo(S.x(cx - w), S.y(cy - hgt / 2 - cell * 0.1));
+  c.lineTo(S.x(cx - w / 2), S.y(cy - hgt / 2));
+  c.lineTo(S.x(cx - w / 2), S.y(cy + hgt / 2 - cell * 0.06));
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+/** where a rocket blew up (under a flipped burst card): a sooty blot and a ring of blast flicks, all inside the card's
+ *  die-cut outline (FLIP: so nothing shows round a card still lying flat) */
+export function scorch(c: CanvasRenderingContext2D, S: Scale, cx: number, cy: number, cell: number, seed: number) {
+  const blot: C2[] = Array.from({ length: 10 }, (_, k) => {
+    const a = (k / 10) * Math.PI * 2, r = cell * (0.09 + 0.05 * h1(seed * 1.9 + k));
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as C2;
+  });
+  c.save();
+  c.fillStyle = BLK;
+  c.fill(G.pathCm(S, blot));
+  c.restore();
+  for (let k = 0; k < 9; k++) {
+    const a = (k / 9) * Math.PI * 2 + h1(seed * 3.1 + k) * 0.5;
+    const r0 = cell * (0.15 + 0.03 * h1(seed + k * 1.7)), r1 = cell * (0.26 + 0.05 * h1(seed * 2.3 + k));
+    burinD(c, S, [[cx + Math.cos(a) * r0, cy + Math.sin(a) * r0], [cx + Math.cos(a) * r1, cy + Math.sin(a) * r1]], cell * 0.045, { taper: 0.6 });
+  }
+}
+/** a regular eight-pointed burst (outer radius r, notches at `fat` of it), a point due right: the same mirrored */
+export const regBurst = (r: number, fat: number): C2[] => Array.from({ length: 16 }, (_, k) => {
+  const a = (k / 16) * Math.PI * 2, rr = k % 2 ? r * fat : r;
+  return [Math.cos(a) * rr, Math.sin(a) * rr] as C2;
+});
+
+/**
+ * a block of 100 tiny rockets (20 x 5) in a box (cm); `burst` of them burst in red, `maybe` more hatched. With `flip`
+ * the burst cells print where a rocket blew up (scorch): a die-cut burst card lies over each, a rocket printed on its
+ * back, and flips up on the row's word (rocket-spread.ts › FLIP)
+ */
+export function hundred(c: CanvasRenderingContext2D, S: Scale, x0: number, y1: number, size: number, burst: number, maybe = 0, seed = 1, inkAll?: string, flip = false) {
+  const cell = size / 20;
+  const order = stripOrder(seed);
   const bursts = new Set(order.slice(0, burst));
   const maybes = new Set(order.slice(burst, burst + maybe));
   for (let i = 0; i < 100; i++) {
-    const cx = x0 + ((i % COLS) + 0.5) * cell, cy = y1 - (Math.floor(i / COLS) + 0.5) * cell;
+    const [cx, cy] = cellXY(x0, y1, cell, i);
+    if (flip && bursts.has(i)) {
+      scorch(c, S, cx, cy, cell, seed * 31 + i);
+      continue;
+    }
     if (bursts.has(i) || maybes.has(i)) {
       // a burst: a solid eight-pointed star (a "maybe" is the same star in outline only)
-      const r = cell * 0.5;
+      const star = burstPts(cx, cy, cell * 0.5, i, seed);
       const ink = inkAll ?? RED;
-      const star: C2[] = Array.from({ length: 16 }, (_, k) => {
-        const a = (k / 16) * Math.PI * 2 + 0.2 + h1(i * 1.3 + seed) * 0.4;
-        const rr = k % 2 ? r * 0.42 : r * (0.85 + 0.25 * h1(i * 7.1 + k));
-        return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr] as C2;
-      });
       if (!maybes.has(i)) {
         c.save();
         c.fillStyle = ink;
@@ -68,22 +130,7 @@ export function hundred(c: CanvasRenderingContext2D, S: Scale, x0: number, y1: n
       } else G.outline(c, S, star, cell * 0.07, { ink });
       continue;
     }
-    // a tiny rocket: a slim body, a pointed nose, two fins
-    const w = cell * 0.26, hgt = cell * 0.7;
-    const ink = inkAll ?? BLK;
-    c.save();
-    c.fillStyle = ink;
-    c.beginPath();
-    c.moveTo(S.x(cx), S.y(cy + hgt / 2 + cell * 0.12));
-    c.lineTo(S.x(cx + w / 2), S.y(cy + hgt / 2 - cell * 0.06));
-    c.lineTo(S.x(cx + w / 2), S.y(cy - hgt / 2));
-    c.lineTo(S.x(cx + w), S.y(cy - hgt / 2 - cell * 0.1));
-    c.lineTo(S.x(cx - w), S.y(cy - hgt / 2 - cell * 0.1));
-    c.lineTo(S.x(cx - w / 2), S.y(cy - hgt / 2));
-    c.lineTo(S.x(cx - w / 2), S.y(cy + hgt / 2 - cell * 0.06));
-    c.closePath();
-    c.fill();
-    c.restore();
+    tinyRocket(c, S, cx, cy, cell, inkAll ?? BLK);
   }
 }
 
@@ -92,9 +139,8 @@ export function drawRocketLeft(page: GdPage) {
   const L = D_ROCKET.left;
   page.text(L.head, { x: -6, y: 15.1, w: 12, h: 0.7 }, { italic: true, size: 0.36, lines: 1, id: 'gold/rocket/left-head' });
   page.text('53', { x: -9.6, y: 15.1, w: 2, h: 0.7 }, { size: 0.34, align: 'left', lines: 1, id: 'gold/rocket/left-folio' });
-  // her questions, printed beside where she stands
-  page.text(L.questionsHead, { x: 0.4, y: 12.6, w: 8.6, h: 0.8 }, { caps: true, size: 0.36, weight: 650, lines: 1, align: 'left', id: 'gold/rocket/q-head' });
-  L.questions.forEach((q, i) => page.text(`${i + 1}. ${q}`, { x: 0.4, y: 11.5 - i * 1.2, w: 8.6, h: 1.0 }, { italic: true, size: 0.42, lines: 1, align: 'left', id: `gold/rocket/q-${i}` }));
+  // her questions stand beside her on a drafting board (QB; rocket-spread.ts builds it): the page under it carries
+  // only the board's glued foot
   page.text(L.mother, { x: -9.2, y: 2.0, w: 9.2, h: 0.9 }, { italic: true, size: 0.38, lines: 1, id: 'gold/rocket/mother-cap' });
   // the table
   const T = RK.table;
@@ -108,8 +154,7 @@ export function drawRocketLeft(page: GdPage) {
       const y1 = tb - 1.55 - i * RK.rowH;
       G.setType(c, S, r.what, { x: T.x0 + 0.5, y: y1 - 0.1, w: 7.6, h: 0.95 }, { italic: true, size: 0.46, lines: 1, align: 'left', id: `gold/rocket/row-${i}-what` });
       G.setType(c, S, r.n, { x: T.x0 + 0.5, y: y1 - 1.0, w: 7.7, h: 1.3 }, { caps: true, size: 0.62, weight: 760, lines: 1, align: 'left', tracking: 0.04, id: `gold/rocket/row-${i}-n` });
-      const counts = [30, 7, 1];
-      hundred(c, S, T.x1 - 0.45 - STRIP_W, y1 - 0.15, STRIP_W, counts[i], 0, i + 1);
+      hundred(c, S, T.x1 - 0.45 - STRIP_W, y1 - 0.15, STRIP_W, ROW_BURSTS[i], 0, i + 1, undefined, true);
       if (i < 2) burinD(c, S, [[T.x0 + 0.4, y1 - RK.rowH + 0.12], [T.x1 - 0.4, y1 - RK.rowH + 0.12]], 0.02, { taper: 0.05 });
     });
   });
@@ -147,6 +192,73 @@ export function stampImpression(c: CanvasRenderingContext2D, S: Scale, k: number
     c.fill();
   }
   c.restore();
+}
+
+// ---------------------------------------------------------------- HER QUESTIONS: her list pinned to a drafting board
+/**
+ * the board (card cm, centred: x right, y up the board): a little drafting board cut from card, its grain engraved
+ * and washed oak-brown, a ledge along its foot with her slide rule lying on it; the sheet of questions is a second
+ * card pinned on it (QB.sheet, its own piece, a hair in front, rocket-spread.ts)
+ */
+export const QB = {
+  /** the board's foot on the left page (page cm), its size (cm) */
+  x: 4.7,
+  y: 8.45,
+  w: 8.8,
+  h: 4.6,
+  /** the sheet on it: size and centre on the board (cm) */
+  sheet: { w: 7.7, h: 3.55, y: 0.42 },
+};
+export function qBoardDraw(c: CanvasRenderingContext2D, S: Scale) {
+  const w = QB.w / 2, h = QB.h / 2;
+  G.outline(c, S, G.rectPts(-w + 0.08, -h + 0.08, w - 0.08, h - 0.08), 0.035);
+  // the board's grain: long, slightly wandering burin lines, closer toward the edges
+  for (let k = 0; k < 34; k++) {
+    const y0 = -h + 0.2 + (k / 33) * (QB.h - 0.4);
+    const pts: C2[] = Array.from({ length: 9 }, (_, j) => [-w + 0.15 + (j / 8) * (QB.w - 0.3), y0 + 0.05 * Math.sin(j * 0.9 + k * 1.7) + 0.03 * (h1(k * 3.3 + j) - 0.5)] as C2);
+    burinD(c, S, pts, 0.012 + 0.012 * h1(k * 5.1), { taper: 0.2 });
+  }
+  // the ledge along its foot, and her slide rule lying on it: two scales, the cursor
+  const ly = -h + 0.42;
+  G.outline(c, S, G.rectPts(-w + 0.08, -h + 0.08, w - 0.08, ly), 0.03);
+  G.hatch(c, S, G.pathCm(S, G.rectPts(-w + 0.08, -h + 0.08, w - 0.08, ly)), { box: { x0: -w, y0: -h, x1: w, y1: ly }, gap: 0.05, angle: 0, tone: () => 0.6 });
+  const r0 = ly + 0.04, r1 = ly + 0.36, rx0 = -w + 0.5, rx1 = w - 0.9;
+  c.save();
+  c.fillStyle = '#000';
+  c.globalCompositeOperation = 'destination-out';
+  c.fillRect(S.x(rx0), S.y(r1), S.s(rx1 - rx0), S.s(r1 - r0));
+  c.restore();
+  G.outline(c, S, G.rectPts(rx0, r0, rx1, r1), 0.022);
+  burinD(c, S, [[rx0, (r0 + r1) / 2], [rx1, (r0 + r1) / 2]], 0.012);
+  for (let k = 0; k <= 60; k++) {
+    const x = rx0 + 0.15 + (Math.log10(1 + (k / 60) * 9)) * (rx1 - rx0 - 0.3);
+    const tl = k % 10 === 0 ? 0.11 : k % 5 === 0 ? 0.075 : 0.045;
+    burinD(c, S, [[x, r1 - 0.01], [x, r1 - 0.01 - tl]], 0.008);
+    burinD(c, S, [[x, r0 + 0.01], [x, r0 + 0.01 + tl]], 0.008);
+  }
+  const cx = rx0 + (rx1 - rx0) * 0.62;
+  G.outline(c, S, G.rectPts(cx - 0.18, r0 - 0.04, cx + 0.18, r1 + 0.04), 0.022);
+  burinD(c, S, [[cx, r0 - 0.03], [cx, r1 + 0.03]], 0.01, { ink: RED });
+}
+export function qBoardPaint(c: CanvasRenderingContext2D, S: Scale) {
+  const w = QB.w / 2, h = QB.h / 2;
+  G.washPath(c, S, G.rectPts(-w, -h, w, h), '#9C6A3A', { alpha: 0.62, stray: 0.05, seed: 171 });
+  // the slide rule is boxwood: the board's brown lifted out under it, a pale ochre laid in
+  const ly = -h + 0.42, rx0 = -w + 0.5, rx1 = w - 0.9;
+  c.save();
+  c.globalCompositeOperation = 'destination-out';
+  c.fillStyle = '#000';
+  c.fillRect(S.x(rx0), S.y(ly + 0.36), S.s(rx1 - rx0), S.s(0.32));
+  c.restore();
+  G.washPath(c, S, G.rectPts(rx0, ly + 0.04, rx1, ly + 0.36), GD.ochre, { alpha: 0.42, stray: 0.02, seed: 172 });
+}
+/** the sheet of her questions (sheet cm, centred): the heading in spaced capitals, the three questions in italic */
+export function qSheetDraw(c: CanvasRenderingContext2D, S: Scale) {
+  const L = D_ROCKET.left;
+  const w = QB.sheet.w / 2, h = QB.sheet.h / 2;
+  G.setType(c, S, L.questionsHead, { x: -w + 0.35, y: h - 0.22, w: 2 * w - 0.7, h: 0.62 }, { caps: true, size: 0.34, weight: 650, lines: 1, align: 'left', id: 'gold/rocket/q-head' });
+  burinD(c, S, [[-w + 0.35, h - 0.9], [w - 0.35, h - 0.9]], 0.014, { taper: 0.1 });
+  L.questions.forEach((q, i) => G.setType(c, S, `${i + 1}. ${q}`, { x: -w + 0.35, y: h - 1.0 - i * 0.84, w: 2 * w - 0.7, h: 0.8 }, { italic: true, size: 0.4, lines: 1, align: 'left', id: `gold/rocket/q-${i}` }));
 }
 
 // ---------------------------------------------------------------- the right page: the launch field from above
