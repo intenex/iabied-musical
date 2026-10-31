@@ -167,7 +167,7 @@ const A_TWO = {
  *  coming down beside him (offsets from CARD_REST; l / p; sweep 7: it was close above the card and cut him at the knees);
  *  focus sits between him and the card */
 const I_CAM = {
-  l: { pos: V(0.035, 0.16, 0.4), tgt: V(-0.04, 0.075, 0.0), fov: 36 },
+  l: { pos: V(0.035, 0.175, 0.47), tgt: V(-0.04, 0.1, 0.0), fov: 36 },
   p: { pos: V(0.0, 0.2, 0.5), tgt: V(-0.035, 0.085, 0.0), fov: 50 },
 };
 const I_FOCUS = V(-0.045, 0.04, 0.01);

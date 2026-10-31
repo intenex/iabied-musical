@@ -89,8 +89,10 @@ const E_SPRING = 0.5;
 /** F: the balance; the goods drop in from "something" to "would"; the beam tips by "would" */
 const F_SPAN = 0.12;
 const F_HEIGHT = 0.17;
-/** F, 9:16: the camera's distance (stage z, start → end; sweep 7: was 0.9 → 0.8 and cut both pans' tags at the frame's edges) */
-const F_BACK_P = [1.04, 0.93] as const;
+/** F, 9:16: the camera's distance (stage z, start → end; sweep 7: was 0.9 → 0.8 and cut both pans' tags at the frame's edges; 1.04 put the marquee's letters in at the top) */
+const F_BACK_P = [0.95, 0.93] as const;
+/** F, 9:16: the camera's drift across (stage x, start → end; 16:9 keeps 0.05 → -0.02) */
+const F_DRIFT_P = [0.02, -0.02] as const;
 const F_GOODS = 30;
 const F_TILT = 0.32;
 /** G: the verdict lands in the card's clear field (the vignette box, VERDICT_FIELD in v2-letter.ts), turned a touch, this
@@ -446,7 +448,7 @@ const section: CinemaSection = {
       // the whole balance, slowly closer as the goods pile up and her pan rises
       const u = easeInOutCubic(seg(t, C.F, C.G));
       const aim = th.stageWorld({ x: 0, y: (P ? PORTRAIT_LIFT * 0.5 : 0) + 0.105, z: 0 });
-      const cam = th.stageWorld({ x: lerp(0.05, -0.02, u), y: lerp(0.11, 0.13, u), z: P ? lerp(F_BACK_P[0], F_BACK_P[1], u) : lerp(0.56, 0.48, u) }).add(shk);
+      const cam = th.stageWorld({ x: P ? lerp(F_DRIFT_P[0], F_DRIFT_P[1], u) : lerp(0.05, -0.02, u), y: lerp(0.11, 0.13, u), z: P ? lerp(F_BACK_P[0], F_BACK_P[1], u) : lerp(0.56, 0.48, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {
       s.letter.cameraG(cin, P ? G_DIST.p : G_DIST.l, G_ELEV, 0.06 - 0.03 * seg(t, C.G, T.t1), P ? G_FOV.p : G_FOV.l, P ? G_RAISE.p : G_RAISE.l, shk);

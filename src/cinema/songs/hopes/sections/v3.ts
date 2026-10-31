@@ -68,7 +68,8 @@ const WOLF_FROM = -0.4;
 const WOLF_TO = -0.16;
 /** B: the wolf starts on from the wings this long after the cut (s) */
 const WOLF_ENTER = 0.05;
-const easeOutCubic = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
+/** B: the wolf's walk on (a sine ease-out: it comes on at a steady prowl, half the cubic's first speed, and settles) */
+const wolfWalk = (x: number) => Math.sin((Math.PI / 2) * clamp01(x));
 const CAT_EXIT = 0.42;
 /** B: the cat bounds off from CAT_GO[0] after "We" to CAT_GO[1] after "dog" (s) */
 const CAT_GO = [0.05, 0.3] as const;
@@ -404,7 +405,7 @@ const section: CinemaSection = {
     // (sweep 7: it came on with an expo ease from before the cut, so it was nearly at its mark while the cat was still
     // getting up, and its muzzle went into the cat's rump, 56.0-56.3; now it prowls on from the wings after the cut,
     // WOLF_ENTER, easing to its mark, and stays a body's length behind the bounding cat)
-    const wolfX = lerp(WOLF_FROM, WOLF_TO, easeOutCubic(seg(t, C.B + WOLF_ENTER, spinMid - SPIN / 2)));
+    const wolfX = lerp(WOLF_FROM, WOLF_TO, wolfWalk(seg(t, C.B + WOLF_ENTER, spinMid - SPIN / 2)));
     const spinAng = sp * Math.PI * 3;
     const isWolf = t < spinMid;
     s.wolf.group.position.set(wolfX, 0, 0.0);
