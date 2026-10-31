@@ -11,6 +11,7 @@ import type { SdBodySpec } from './sd-people-sculpt.ts';
 export { SD_ROLE_NAMES, type SdRole } from './sd-people-cast.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { boxOf } from '../kit/contact.ts';
+import { SDL_U, SDL_GLSL } from './sd-stadium-light.ts';
 
 /**
  * THE PEOPLE (No. 18 "Shut It Down", builder D; used by C's pre-chorus 2, D's bridge and quarter, E's chorus 3
@@ -1330,6 +1331,9 @@ export interface Marcher {
   /** the card's FRONT and BACK colours (linear 0..1) */
   color: [number, number, number];
   back: [number, number, number];
+  /** the ground's height under the feet, where the shadows fall (default y: a marcher stepping down a stair is
+   *  above it for a moment) */
+  ground?: number;
   visible: boolean;
 }
 
@@ -1504,12 +1508,203 @@ function crowdGeometry(far = false) {
   return { clothes: merge(clothes), skin: merge(skin), hair: merge(hairG) };
 }
 
+/**
+ * THE CROWD'S SHADOWS ON THE GROUND (sweep 7 #4: the marchers floated, pasted on the track, the stairs and the
+ * field: the ground's shaders take no shadow maps). Under every marcher, two things drawn on the ground they stand
+ * on and multiplied into it (they only darken):
+ *   - the contact: a soft dark ellipse round the feet (the occlusion where shoes meet the ground; every light);
+ *   - a cast shadow from each floodlight pylon (and a far light such as the quarter's moon: the first extra light
+ *     whose range is over FAR_RANGE), laid away from it, as long as the body's height over the lamp's height above
+ *     the horizon, as dark as that lamp's share of the light at the feet: a stadium player's four faint shadows.
+ * The shadows follow the banks (a pylon switched off casts none) and the haze (they fade with the bowl's fog).
+ */
+export const CROWD_SHADOW = {
+  /** the contact: radius across and along the feet (m, before the marcher's own scale) and darkness at its heart */
+  blobX: 0.34,
+  blobZ: 0.42,
+  blob: 0.6,
+  /** a cast shadow: the body's width (m) and its darkness at the feet where its lamp is the only light */
+  castW: 0.46,
+  cast: 0.78,
+  /** the body's height it falls from (m) and the longest a shadow gets (m: a low moon's) */
+  height: 1.72,
+  maxLen: 7,
+  /** an extra light counts as far (it casts) when its range is over this (m) */
+  farRange: 200,
+  /** lift off the ground (m) */
+  lift: 0.02,
+};
+/** pylons 0..3 and the first extra light (index 4) cast; slot 0 is the contact */
+const SHADOW_SLOTS = 6;
+
+function crowdShadowGeometry() {
+  const pos: number[] = [];
+  const q: number[] = [];
+  const idx: number[] = [];
+  for (let s = 0; s < SHADOW_SLOTS; s++) {
+    const base = pos.length / 3;
+    // slot 0: x, z in −1..1 round the feet; casts: x across −1..1, z along 0..1 from the heel
+    const z0 = s === 0 ? -1 : -0.04;
+    for (const [x, z] of [
+      [-1, z0],
+      [1, z0],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      pos.push(0, 0, 0);
+      q.push(s, x, z);
+    }
+    idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+function crowdShadowMaterial() {
+  const S = CROWD_SHADOW;
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...SDL_U,
+      uBlob: { value: new THREE.Vector3(S.blobX, S.blobZ, S.blob) },
+      uCast: { value: new THREE.Vector4(S.castW, S.cast, S.height, S.maxLen) },
+      uFar: { value: S.farRange },
+      uLift: { value: S.lift },
+    },
+    vertexShader: /* glsl */ `
+      ${SDL_GLSL}
+      attribute vec3 aQ;
+      uniform vec3 uBlob; uniform vec4 uCast; uniform float uFar, uLift;
+      varying vec2 vQ; varying float vK; varying float vSlot;
+      float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+      void main(){
+        mat4 M = modelMatrix * instanceMatrix;
+        vec3 foot = (M * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        float hs = length(M[0].xyz);
+        int slot = int(aQ.x + 0.5);
+        vSlot = aQ.x; vQ = aQ.yz; vK = 0.0;
+        if (hs < 1e-4) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+        // the ground's light at the feet: every lamp's irradiance on an upward face, and the ambient
+        vec3 here = foot + vec3(0.0, 0.05, 0.0);
+        float tot = lum(sdlAmb);
+        for (int j = 0; j < SDL_N; j++) {
+          if (sdlC[j].x + sdlC[j].y + sdlC[j].z <= 0.0) continue;
+          vec3 Lj; vec3 Ej = sdlE(j, here, Lj);
+          tot += lum(Ej) * max(Lj.y, 0.0);
+        }
+        vec3 p;
+        if (slot == 0) {
+          // the contact, turned with the marcher (its long axis along the feet)
+          vec3 ax = normalize(M[0].xyz), az = normalize(M[2].xyz);
+          p = foot + (ax * aQ.y * uBlob.x + az * aQ.z * uBlob.y) * hs;
+          vK = 1.0;
+        } else {
+          int i = slot - 1;
+          vec3 L = vec3(0.0, 1.0, 0.0);
+          float share = 0.0;
+          if (sdlC[i].x + sdlC[i].y + sdlC[i].z > 0.0 && (i < SDL_PYL || sdlR[i] > uFar)) {
+            vec3 E = sdlE(i, here, L);
+            share = lum(E) * max(L.y, 0.0) / max(tot, 1e-6);
+          }
+          vec2 h = L.xz; float hl = length(h);
+          vec2 dir = hl > 1e-4 ? -h / hl : vec2(0.0, 1.0);
+          float len = min(uCast.z * hs * hl / max(L.y, 0.02), uCast.w);
+          vec2 side = vec2(-dir.y, dir.x);
+          // the shadow widens a little with distance from the feet (the lamp head is metres across: a penumbra)
+          float w = uCast.x * hs * 0.5 * (1.0 + 0.5 * aQ.z) + 0.04 * len * aQ.z;
+          vec2 xz = foot.xz + dir * aQ.z * len + side * aQ.y * w;
+          p = vec3(xz.x, foot.y, xz.y);
+          vK = share * step(0.002, share);
+        }
+        p.y += uLift;
+        vec4 wp = vec4(p, 1.0);
+        vK *= exp(-length(cameraPosition - p) * sdlFogD);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+        if (vK <= 0.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uBlob; uniform vec4 uCast;
+      varying vec2 vQ; varying float vK; varying float vSlot;
+      void main(){
+        float a;
+        if (vSlot < 0.5) {
+          float r = length(vQ);
+          a = uBlob.z * (1.0 - smoothstep(0.15, 1.0, r));
+        } else {
+          // a body lying along the ground from the heels: legs, the shoulders' width, the head
+          float y = clamp(vQ.y, 0.0, 1.0);
+          float hw = mix(0.42, 1.0, smoothstep(0.08, 0.55, y));
+          hw = mix(hw, 0.42, smoothstep(0.8, 0.88, y));
+          float soft = 0.18 + 0.45 * y;
+          float across = 1.0 - smoothstep(hw - soft, hw + soft * 0.3, abs(vQ.x));
+          float along = smoothstep(-0.04, 0.03, vQ.y) * (1.0 - smoothstep(0.9, 1.0, vQ.y));
+          a = uCast.y * across * along * (1.0 - 0.45 * y);
+        }
+        a = clamp(a * vK, 0.0, 0.95);
+        gl_FragColor = vec4(vec3(1.0 - a), 1.0);
+      }`,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.ZeroFactor,
+    blendDst: THREE.SrcColorFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -4,
+  });
+}
+
+/**
+ * Shadows on the ground (CROWD_SHADOW) for n people: SdCrowd has its own; a section adds one for its hero
+ * SdPersons (the walk's walkers, the row): `const sh = new SdShadows(8); group.add(sh.mesh);` then each sub-frame
+ * `sh.set(i, x, groundY, z, yaw, scale)` or `sh.hide(i)`, and `sh.commit()`.
+ */
+export class SdShadows {
+  readonly mesh: THREE.InstancedMesh;
+  private m4 = new THREE.Matrix4();
+  private q = new THREE.Quaternion();
+  private e = new THREE.Euler();
+  private p = new THREE.Vector3();
+  private s = new THREE.Vector3();
+  constructor(n: number) {
+    const sh = new THREE.InstancedMesh(crowdShadowGeometry(), crowdShadowMaterial(), n);
+    sh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // never frustum-culled: an instanced mesh's bounding sphere is computed once, from its first frame's instances
+    sh.frustumCulled = false;
+    // first among the see-through things (before the haze and the beams)
+    sh.renderOrder = -1;
+    sh.name = 'sd-shadows';
+    this.mesh = sh;
+    for (let i = 0; i < n; i++) this.hide(i);
+  }
+  /** person i stands with their feet at (x, ground, z), facing yaw, at scale (1 = a 1.72 m body) */
+  set(i: number, x: number, ground: number, z: number, yaw = 0, scale = 1) {
+    this.q.setFromEuler(this.e.set(0, yaw, 0));
+    this.mesh.setMatrixAt(i, this.m4.compose(this.p.set(x, ground, z), this.q, this.s.set(scale, scale, scale)));
+  }
+  hide(i: number) {
+    this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0));
+  }
+  commit() {
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
 export interface SdCrowdOpts {
   n: number;
   seed?: number;
   env?: THREE.Texture;
   /** 'far': a lighter figure for aerials and the far side (default 'near') */
   detail?: 'near' | 'far';
+  /** the shadows on the ground under every marcher (CROWD_SHADOW; default true) */
+  shadows?: boolean;
 }
 
 /** thousands of simple marchers (instanced), each posed by the caller per sub-frame */
@@ -1519,6 +1714,7 @@ export class SdCrowd {
   private meshes: THREE.InstancedMesh[] = [];
   private card: THREE.InstancedMesh;
   private cardBack: THREE.InstancedMesh;
+  private shadow: SdShadows | null = null;
   private anim: THREE.InstancedBufferAttribute;
   private seeds: Float32Array;
   private st: Marcher = { x: 0, y: 0, z: 0, yaw: 0, walk: 0, walkAmt: 0, up: 0, sky: 0, flip: 0, color: [0.7, 0.05, 0.05], back: [0.85, 0.83, 0.78], visible: true };
@@ -1589,6 +1785,10 @@ export class SdCrowd {
     };
     this.card = face(false);
     this.cardBack = face(true);
+    if (o.shadows !== false) {
+      this.shadow = new SdShadows(o.n);
+      this.group.add(this.shadow.mesh);
+    }
   }
 
   /** a stable random 0..1 per marcher */
@@ -1613,6 +1813,7 @@ export class SdCrowd {
       m.color = [0.7, 0.05, 0.05];
       m.back = [0.85, 0.83, 0.78];
       m.visible = true;
+      m.ground = undefined;
       fn(i, m);
       const hs = 0.9 + this.seeds[i] * 0.16;
       if (!m.visible) {
@@ -1620,11 +1821,16 @@ export class SdCrowd {
         for (const im of this.meshes) im.setMatrixAt(i, this.m4);
         this.card.setMatrixAt(i, this.m4);
         this.cardBack.setMatrixAt(i, this.m4);
+        this.shadow?.mesh.setMatrixAt(i, this.m4);
         continue;
       }
       this.q.setFromEuler(this.e.set(0, m.yaw, 0));
       this.m4.compose(this.p.set(m.x, m.y, m.z), this.q, this.s.set(hs, hs, hs));
       for (const im of this.meshes) im.setMatrixAt(i, this.m4);
+      if (this.shadow) {
+        this.m4.elements[13] = m.ground ?? m.y;
+        this.shadow.mesh.setMatrixAt(i, this.m4);
+      }
       A[i * 4] = m.walk;
       A[i * 4 + 1] = m.walkAmt;
       A[i * 4 + 2] = m.up;
@@ -1651,6 +1857,7 @@ export class SdCrowd {
       this.cardBack.setColorAt(i, this.c.setRGB(m.back[0], m.back[1], m.back[2]));
     }
     for (const im of this.meshes) im.instanceMatrix.needsUpdate = true;
+    if (this.shadow) this.shadow.mesh.instanceMatrix.needsUpdate = true;
     for (const im of [this.card, this.cardBack]) {
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;

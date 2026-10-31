@@ -6,7 +6,7 @@ import { SD } from '../palette.ts';
 import { Stadium, VIEWS, SEATS, SECTIONS, BOWL, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, PYLON_COUNT, BANKS, type BankState } from '../../../heroes/sd-stadium.ts';
 import { CardSection, INK, CLEAR, hs, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
-import { SdPerson, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
+import { SdPerson, SdShadows, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { minJerk, curve } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
@@ -198,6 +198,8 @@ let behindHer: number[] = [];
 let march: March;
 let walkers: SdPerson[] = [];
 let stranger: SdPerson;
+/** the walkers' and the stranger's shadows on the track (sweep 7: the sculpted walkers had none; the marchers round them do) */
+let walkShadows: SdShadows;
 let moon: THREE.DirectionalLight;
 let rowRim: THREE.SpotLight;
 let walkRim: THREE.SpotLight;
@@ -384,6 +386,8 @@ const section: CinemaSection = {
     });
     stranger = new SdPerson(STRANGER.role, { env, variant: STRANGER.variant, seat: null, card: { front: SD.cardRed, back: SD.cardWhite } });
     ctx.group.add(stranger.group);
+    walkShadows = new SdShadows(WALKERS.length + 1);
+    ctx.group.add(walkShadows.mesh);
     lap('built');
     await Promise.all([alone.ready, ...row.map((r) => r.p.ready), ...walkers.map((w) => w.ready), stranger.ready]);
     lap('people ready');
@@ -609,6 +613,8 @@ const section: CinemaSection = {
       p.y = 0;
       const stepS = camS + ahead + k * 0.37;
       w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: WALK_CARD + WALK_CARD_SPREAD * Math.sin(k * 2.7), frameT: sub.frameT, visible: s.id === 'K' });
+      if (s.id === 'K') walkShadows.set(k, p.x, 0, p.z, camP.yaw ?? 0);
+      else walkShadows.hide(k);
     });
     const SP = portrait ? STRANGER.port : STRANGER.land;
     const sU = seg(t, T.you4 + STRANGER.after - STRANGER.dur, T.you4 + STRANGER.after);
@@ -619,6 +625,9 @@ const section: CinemaSection = {
     sp.y = 0;
     const sYaw = (camP.yaw ?? 0) + STRANGER.turnIn * Math.sin(Math.PI * sIn);
     stranger.update(t, { pos: sp, yaw: sYaw, walk: (camS + sAhead) / 0.72, card: STRANGER_CARD, look: pos2(camP, fwd, left), lookAmt: 0.35 * sIn, frameT: sub.frameT, visible: s.id === 'K' });
+    if (s.id === 'K') walkShadows.set(WALKERS.length, sp.x, 0, sp.z, sYaw);
+    else walkShadows.hide(WALKERS.length);
+    walkShadows.commit();
     void PYLON_COUNT;
     void TRACK;
   },
