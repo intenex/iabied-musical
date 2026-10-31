@@ -115,7 +115,11 @@ const P_VOICE_HOLD = 0.45;
  * the frame (round 3: at 0.62 / 0.42 the living were small at the top of the frame over a bare half of wall; now
  * closer and lower, the hem just over the lyric tape, held still at panel-x `x` with two voices whole, as the final's
  * 9:16 voices) */
-const P_BORDER = { x: 4.55, portraitW: 0.5, top: 0.52 };
+const P_BORDER = { x: 4.55, portraitW: 0.42, top: 0.58 };
+/** 16:9 L4: where the border's centre sits down the frame (sweep 7: at 0.42 the hem stood at two thirds of the frame
+ * over a bare band of wall above the read-along, both aspects; now the cloth comes down to just over the read-along,
+ * and 9:16 is nearer: the voices larger, no bare wall) */
+const L_BORDER_TOP = 0.52;
 const P_COUNT: Region = { panel: 'p2', x: 5.5, y: 0.23, w: 0.62, h: 0.22 };
 const P_AFTER: Region = { panel: 'p2', x: 5.0, y: 0.37, w: 0.7, h: 0.13 };
 const PFULL = { portraitW: 1, top: 0.44 };
@@ -221,7 +225,7 @@ const section: CinemaSection = {
     } else if (k === 3) {
       if (cin.portrait && ft >= T.voice + P_VOICE_HOLD) shootRegion(cin, P_COUNT, { ...SHOT, ...PFULL, sideK: ANGLE.l5 });
       else if (cin.portrait) shootRegion(cin, { ...R_BORDER, x: P_BORDER.x }, { ...SHOT, top: P_BORDER.top, sideK: ANGLE.l4, aperture: 0.003, portraitW: P_BORDER.portraitW });
-      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.42, sideK: ANGLE.l4, aperture: 0.003 });
+      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: L_BORDER_TOP, sideK: ANGLE.l4, aperture: 0.003 });
     } else if (k === 4) {
       if (!cin.portrait) shootRegion(cin, lerpRegion(R_SIGN, R_AFTER, t, T.where2 - 0.1, T.its - 0.1), { ...SHOT, sideK: ANGLE.l5 });
       else shootRegion(cin, P_AFTER, { ...SHOT, ...PFULL });

@@ -76,12 +76,25 @@ export const RISE_OFF = { after: 2.2, dur: 5.1, ramp: 0.2 };
  *  3, mv-19e: at RISE_OFF's timing it peaked 38.9 px/frame at 1920 tall; then 29.7; sweep 7 a touch earlier with
  *  shorter ramps for a slower cruise) */
 export const RISE_OFF_P = { after: 1.9, dur: 5.4, ramp: 0.16 };
+/** the rise off the frame ends looking into the east window (sweep 7: metered on the IF all the way, the window filled
+ *  the frame blown to a peach haze): as the camera leaves the frame the exposure eases from EXPOSURE.win toward the
+ *  window's (× the metered one, over the last 65% of the rise), so the land and the morning sky read through the bars
+ *  and the cut to the outro's sill (exposed for the window) keeps its light */
+export const RISE_OFF_WINDOW = { exposure: 0.42 };
+/** the hall shot on the key change (sweep 7: from the west end at 30° the full-morning hall was an empty bright floor,
+ *  the frame a speck in a milky haze 44 m off, the crossing screen's post in front of it; a long lens from there put
+ *  the post across the frame): the eye stays low over the floor on the hall's axis, now just east of the crossing
+ *  screen (HALL_EAST), on a longer lens that makes the frame the subject, standing on its trestles against the great
+ *  east window, the hanging of Panels 6 and 7 leading to it on the left: the width framed at the frame (m; 16:9,
+ *  9:16), the aim's lift above the frame's working area (m), and the hall's sunlit air in the shot (A's default
+ *  0.014 is a veil at this depth) */
+export const HALL_LONG = { width: [8.0, 3.6] as [number, number], lift: 0.35, air: 0.006 };
 /** the voices' time-lapse along Panel 2's lower border (s after "If"; over) and the truck's span (panel-x, m) */
 export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.8, x1: 4.25 };
-/** the hall wide on the key change: the intro's first image (intro.ts S1) in full morning: low at the west end,
- * looking east down the hall; one slow push from → to over the shot (world m; round 3: the shot ends on "Where", so
- * the push is a third of its old length at the same pace); fov 16:9, 9:16; exposure trim */
-export const HALL_EAST = { from: new THREE.Vector3(3.1, 0.42, 7.05), to: new THREE.Vector3(3.75, 0.44, 6.94), target: new THREE.Vector3(47.5, 2.6, 5.6), fov: [30, 54] as [number, number], focus: 22 };
+/** the hall shot on the key change: low over the floor on the hall's axis, looking east to the frame and the great
+ * east window (the intro's first image in full morning); one slow push from → to over the shot (world m; round 3: the
+ * shot ends on "Where", so the push is short). The lens and the aim: HALL_LONG */
+export const HALL_EAST = { from: new THREE.Vector3(30.7, 0.42, 6.85), to: new THREE.Vector3(31.35, 0.44, 6.78) };
 /** S1b, from "Where (life)": the chronicle along the north wall (R1) in the morning sun, Panel 2 at the frame's near
  * edge receding to the far end; one slow push from → to (world m) over the shot, the lens aimed at `target`; per
  * aspect (16:9, 9:16); `focus` (m, the middle of the visible hanging), aperture. 9:16 (mv-19e): a longer lens from
@@ -94,9 +107,11 @@ export const CHRON = {
   ap: 0.0015,
 };
 /** S3: Panel 2's un-write caption (its bounds from B's plan in setup): the frame's width around it (16:9, 9:16 m),
- * a slow push (fraction of the distance), the lens, and how far west of the caption's centre it aims (m: HERE A
- * HOTLINE IS STRUNG sits just west of it) */
-export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [28, 32] as [number, number], id: 'work.cap.unwrite', dx: 0.18 };
+ * a slow push (fraction of the distance), the lens, how far west of the caption's centre it aims (m: HERE A
+ * HOTLINE IS STRUNG sits just west of it) and how far under it (m, per aspect; sweep 7: at 0.03 the read-along slip
+ * lay over HERE THEY TALK FOR FORTY YEARS on the table's front in 16:9; now the cloth sits higher, the slip over the
+ * lower border) */
+export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [28, 32] as [number, number], id: 'work.cap.unwrite', dx: 0.18, dy: [0.072, 0.03] as [number, number] };
 /** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16), a slow push. Both sit
  * east of the signing table, west of the counting (round 3: at x 4.0 the table and its signer filled the tall frame
  * above two small voices, one cut at the edge; in 16:9 its yellow cloth and legs were cut by the frame's top, under
@@ -213,7 +228,7 @@ const section: CinemaSection = {
     const u = t - shotStart(T, shot);
     hall.update(t, cin);
     // the sunlit air frames the windows, but never veils the gold IF or the thesis
-    hall.air = AIR[shot] ?? AIR.default;
+    hall.air = shot === 'hall' ? HALL_LONG.air : (AIR[shot] ?? AIR.default);
     for (const w of Object.values(H.works)) w?.update(sub.frameT);
 
     const fs = frameState(T, sub.frameT);
@@ -229,12 +244,19 @@ const section: CinemaSection = {
     let ap = 0.006;
     const nrm = frame.normal();
     let meter: { p: THREE.Vector3; n: THREE.Vector3 } | undefined = { p: frame.anchor('if'), n: nrm };
+    // the exposure trim, eased toward the window's as the rise leaves the frame
+    let exposure = EXPOSURE[shot] ?? 1;
     switch (shot) {
       case 'hall': {
         // the film's first image in full morning: low at the west end, down the hall to the great east window
         const k = mj(seg(u, 0, shotStart(T, 'chron') - T.finalStart));
-        f = F(HALL_EAST.from.clone().lerp(HALL_EAST.to, k), HALL_EAST.target.clone(), P ? HALL_EAST.fov[1] : HALL_EAST.fov[0]);
-        f.focus = HALL_EAST.focus;
+        const eye = HALL_EAST.from.clone().lerp(HALL_EAST.to, k);
+        const aim = frame.anchor('panel').add(new THREE.Vector3(0, HALL_LONG.lift, 0));
+        const dist = eye.distanceTo(aim);
+        const halfW = (P ? HALL_LONG.width[1] : HALL_LONG.width[0]) / 2;
+        const fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfW / dist / cin.aspect));
+        f = F(eye, aim, fov);
+        f.focus = dist;
         ap = 0.003;
         meter = undefined;
         break;
@@ -259,7 +281,7 @@ const section: CinemaSection = {
       case 'holes': {
         // Panel 2 in the sun: HERE THEY UN-WRITE A FATE ALREADY WRITTEN over the unpicked war's holes and ink
         const fr = panelFrame('p2');
-        const target = panelPoint('p2', st.holesAt[0] - (P ? 0 : UNWRITE.dx), st.holesAt[1] - 0.03);
+        const target = panelPoint('p2', st.holesAt[0] - (P ? 0 : UNWRITE.dx), st.holesAt[1] - UNWRITE.dy[P ? 1 : 0]);
         const fov = P ? UNWRITE.fov[1] : UNWRITE.fov[0];
         const w = P ? UNWRITE.w[1] : UNWRITE.w[0];
         const dist = (w / cin.aspect / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2)) * (1 - UNWRITE.push * mj(seg(u, 0, shotStart(T, 'ink') - shotStart(T, 'holes'))));
@@ -348,6 +370,8 @@ const section: CinemaSection = {
         const k = evenK(st.riseS.S, cruise(seg(t, T.win8 + RO.after, T.win8 + RO.after + RO.dur), RO.ramp));
         f = mixF(rest, off, k);
         ap = lerp(0.003, 0.0, k);
+        const kw = smooth(seg(k, 0.35, 1));
+        exposure = lerp(exposure, RISE_OFF_WINDOW.exposure, kw);
         break;
       }
     }
@@ -356,7 +380,7 @@ const section: CinemaSection = {
     // detail levels for the eye (the frame's work sits outside the hall; the hall's own works too)
     frame.work.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
-    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: EXPOSURE[shot] ?? 1, bloom: shot === 'rise' ? RISE_BLOOM : 1 });
+    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure, bloom: shot === 'rise' ? RISE_BLOOM : 1 });
     cin.grade.contrast = Math.max(cin.grade.contrast, GRADE.contrast);
     cin.grade.saturation = Math.max(cin.grade.saturation, GRADE.saturation);
   },

@@ -81,12 +81,21 @@ export function houseSpots() {
 
 // ------------------------------------------------------------------ the signatures
 
+/** a signature's shape (× its x-height h): the capital's loop and a tall hump (base + random), the flourish's dip
+ *  under the name; and its size in its cell (x-height and width × the cell's, jitter × the cell's). Sweep 7: the
+ *  loops of one row reached into the next (a capital 1.8 h over a flourish 0.3 h under, h 0.62 of the row pitch), so
+ *  the names touched like a crammed petition; now a name's whole height, stroke and jitter fit inside its row and its
+ *  width inside its column, so every one stands apart (a finer stroke, 1.2 mm, was 1.6: the small loops stay open) */
+const SIG_SHAPE = { cap: [1.15, 0.25], tall: [1.0, 0.25], under: 0.16 };
+const SIG_CELL = { h: 0.5, w: [0.62, 0.16], jx: 0.06, jy: 0.08, stroke: 0.0012 };
+
 /** one illegible signature: a capital loop, a run of humps with the odd ascender, a flourish (slanted cursive) */
 function scribble(seed: number, w: number, h: number): P2[] {
   const r = (k: number) => h1(seed * 13.7 + k * 3.1);
   const pts: P2[] = [];
+  const S = SIG_SHAPE;
   // the capital: a tall loop
-  const capH = h * (1.3 + 0.5 * r(1));
+  const capH = h * (S.cap[0] + S.cap[1] * r(1));
   const cx = 0.12 * w;
   pts.push([0.02 * w, 0.2 * h], [cx - 0.06 * w, capH * 0.9], [cx + 0.02 * w, capH], [cx + 0.06 * w, capH * 0.5], [cx - 0.02 * w, 0.05 * h], [cx + 0.1 * w, 0.4 * h]);
   // the humps
@@ -95,12 +104,12 @@ function scribble(seed: number, w: number, h: number): P2[] {
   const step = (0.72 * w) / n;
   for (let k = 0; k < n; k++) {
     const tall = r(10 + k) < 0.22;
-    const top = tall ? h * (1.2 + 0.4 * r(20 + k)) : h * (0.45 + 0.35 * r(30 + k));
+    const top = tall ? h * (S.tall[0] + S.tall[1] * r(20 + k)) : h * (0.45 + 0.35 * r(30 + k));
     pts.push([x + step * 0.35, top], [x + step * 0.7, 0.02 * h + 0.1 * h * r(40 + k)]);
     x += step;
   }
   // the flourish: a stroke back under the name, or a tail
-  if (r(3) < 0.55) pts.push([x + 0.05 * w, 0.25 * h], [x - 0.15 * w, -0.25 * h], [0.15 * w, -0.2 * h * (0.5 + r(4))]);
+  if (r(3) < 0.55) pts.push([x + 0.05 * w, 0.25 * h], [x - 0.15 * w, -S.under * h], [0.15 * w, -S.under * 0.8 * h * (0.5 + r(4))]);
   else pts.push([x + 0.08 * w, 0.6 * h], [x + 0.12 * w, 0.1 * h]);
   const sl = 0.28;
   return spline(pts.map(([px, py]) => [px + py * sl, py] as P2), 5);
@@ -117,15 +126,15 @@ export function signatureSpots() {
     const ox = x0 + (x1 - x0 - cols * cw) / 2, oy = y0 + (y1 - y0 - rows * ch) / 2;
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
-        const jx = (h1(cells.length * 2.3 + 1) - 0.5) * cw * 0.25;
-        const jy = (h1(cells.length * 3.9 + 2) - 0.5) * ch * 0.3;
+        const jx = (h1(cells.length * 2.3 + 1) - 0.5) * cw * SIG_CELL.jx;
+        const jy = (h1(cells.length * 3.9 + 2) - 0.5) * ch * SIG_CELL.jy;
         const x = ox + c * cw + (r % 2 ? cw * 0.5 : 0) * 0.5 + jx;
         if (x + cw > x1 + 0.004) continue;
         const y = oy + r * ch + jy;
         // distance from the letter's foot-right corner (y stretched: the field grows along the cloth)
         const L = P5.letter;
         const dx = x - (L.x + L.w), dy = (y - L.y) * 2.2;
-        cells.push({ x, y, w: cw * (0.72 + 0.2 * h1(cells.length * 1.3)), h: ch * 0.62, d: Math.hypot(dx, dy), a: Math.atan2(dy, dx) });
+        cells.push({ x, y, w: cw * (SIG_CELL.w[0] + SIG_CELL.w[1] * h1(cells.length * 1.3)), h: ch * SIG_CELL.h, d: Math.hypot(dx, dy), a: Math.atan2(dy, dx) });
       }
   }
   // signing order: rings out from the letter, each swept by angle, alternating direction, so neighbours sign in
@@ -192,7 +201,7 @@ export function panel5(): StitchPlan {
   // ---- THE SIGNATURES: a thousand scribbles (ids p5.sig.<n>, n in signing order)
   signatureSpots().forEach((c, n) => {
     const pts = scribble(n + 1, c.w, c.h).map(([x, y]) => [c.x + x, c.y + y] as P2);
-    items.push({ kind: 'stem', color: SIG_WOOLS[Math.floor(h1(n * 5.3 + 7) * SIG_WOOLS.length)], id: `p5.sig.${n}.line`, path: pts, width: 0.0016 });
+    items.push({ kind: 'stem', color: SIG_WOOLS[Math.floor(h1(n * 5.3 + 7) * SIG_WOOLS.length)], id: `p5.sig.${n}.line`, path: pts, width: SIG_CELL.stroke });
   });
   items.push({ kind: 'text', color: WL.walnut, id: 'p5.cap2', text: SHARED.panels.alone.signed, box: { x: 2.66, y: P5.capY0, w: 2.26, h: P5.capY1 - P5.capY0 }, style: 'stem', align: 'left' });
   // no fill under another: each house's wall round its window and door, the window round the person in it

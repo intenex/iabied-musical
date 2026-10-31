@@ -68,6 +68,10 @@ const REVEAL_EXPOSURE = 0.8;
 /** lens */
 const FOV = 30;
 const APERTURE = 0.006;
+/** S5, 16:9: the label read from a little below square-on (m in the card's plane: a slight angle, so the lectern's oak
+ * top and the brass ledge under the card read as a thing, not a flat brown ground; sideways it turned the card's
+ * lines aslant; sweep 7) and how much of the frame the card fills */
+const LABEL_VIEW = { offset: [0.015, -0.07] as [number, number], fill: 0.62 };
 /** the lectern by the screen's free (south) end, out of the reveal's view (world: floor point; its reader stands to the west) */
 const LECTERN_AT = new THREE.Vector3(28.15, 0, 6.5);
 
@@ -158,7 +162,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     case 'label': {
       const blocks = label.blockCount;
       // 16:9: the whole card; 9:16: the card edge to edge (its width binds), drifting down it as it's read
-      if (!por) pose = labelPose(cin.aspect, 0.66);
+      if (!por) pose = labelPose(cin.aspect, LABEL_VIEW.fill, undefined, LABEL_VIEW.offset);
       else {
         const a = labelPose(cin.aspect, 0.94, [0, Math.min(2, blocks - 1)]);
         const b = labelPose(cin.aspect, 0.94, [Math.max(0, blocks - 3), blocks - 1]);
@@ -178,13 +182,13 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
 }
 
 /** the label on its lectern, square-on, the card in the frame's upper part (the read-along line under it) */
-function labelPose(aspect: number, fill: number, blocks?: readonly [number, number]): Pose {
+function labelPose(aspect: number, fill: number, blocks?: readonly [number, number], offset?: [number, number]): Pose {
   let box: { u0: number; v0: number; u1: number; v1: number } | undefined;
   if (blocks) {
     const a = label.blockAt(blocks[0]), b = label.blockAt(blocks[1]);
     box = { u0: Math.min(a.u0, b.u0), u1: Math.max(a.u1, b.u1), v0: Math.min(a.v0, b.v0), v1: Math.max(a.v1, b.v1) };
   }
-  const p = label.frameOn({ fov: FOV, aspect, fill, box });
+  const p = label.frameOn({ fov: FOV, aspect, fill, box, offset });
   // lift the card above the lyric's band: move the eye and the target down the card's up axis
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(label.group.quaternion);
   const th = Math.tan(((FOV / 2) * Math.PI) / 180) * p.focus;
@@ -214,7 +218,8 @@ const section: CinemaSection = {
     const lec = lectern(ctx.cin, LECTERN_AT, -Math.PI / 2);
     ctx.group.add(lec.group);
     label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', width: 0.3 });
-    label.set({ pos: lec.labelPos, yaw: lec.labelYaw, pitch: lec.labelPitch });
+    // the card stands on the lectern's brass ledge
+    label.set({ pos: lec.labelPos.clone().addScaledVector(lec.down, lec.ledgeS - label.h / 2), yaw: lec.labelYaw, pitch: lec.labelPitch });
     ctx.group.add(label.group);
     // the back's own label, on the east face of the cloth: the card's plane at the cloth's most eastward point under
     // it (the hanging's gentle wave curves away behind its edges, never through it), its face to the east

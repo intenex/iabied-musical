@@ -41,10 +41,11 @@ export const P3 = {
   /** the three officers' feet x (the third faces the other two) and standing height */
   officers: [2.33, 2.49, 2.71] as const,
   offH: 0.113,
-  /** the banderoles in the sky band: centre x, centre y, width */
+  /** the banderoles in the sky band: centre x, centre y, width (sweep 7: the second sat at 0.357 and its top roll
+   *  touched the caption's THREE over it; now it stands a shade higher than the first, clear of the caption) */
   scrolls: [
     [2.31, 0.35, 0.15],
-    [2.5, 0.357, 0.15],
+    [2.5, 0.3515, 0.15],
     [2.72, 0.35, 0.1],
   ] as const,
   scrollH: 0.03,
