@@ -52,6 +52,18 @@ const CARD_FILL = 0.84;
 /** the 16:9 card shot's centre this far left of the card (page units): the brother's pointing hand in frame, the sister
  *  out of it (at 2.2 she stood sliced in half by the right edge, her face at the edge, 87.3-90.8) */
 const CARD_SHIFT = 4.0;
+/**
+ * 9:16 'name' shot ("Why are you so sure I'll fail?", 85.05-87.34): the brother alone and whole, from his front-left
+ * and a little above, the principles card just past the frame's right edge (a medium from the front always cut the
+ * card at the right edge, "THE PRINCI", and holding it whole made a twin of the card two-shot cut to on "Name"). The
+ * frame's centre sits `x` cm toward the gutter from his feet (he leans that way on the page's curve) and `up` cm over
+ * the page; the lens is `dist` cm off at `az` deg round (- = toward the gutter) and `el` deg up, and creeps in by
+ * `creep` of that over the shot; `fov` vertical deg. More `az` toward 0 or a wider `fov` brings the card's edge in
+ */
+const NAME_P = { x: -2.3, up: 6.4, az: -20, el: 20, dist: 12, fov: 42, creep: 0.04 };
+/** the principles card stands up `at` s after the leaf starts to turn, over `dur` s (16:9 l, 9:16 p): in 9:16 it is
+ *  up before the cut to that close on the brother (rising, its top swept through the close's top-right corner) */
+const CARD_RISE = { l: { at: 0.45, dur: 0.6 }, p: { at: 0.25, dur: 0.45 } };
 /** the card's half turn (s); it lands on "won't" */
 const CARD_TURN = 0.7;
 /** how long a figure takes to fold flat ("stop every alchemist") */
@@ -248,7 +260,8 @@ const section: CinemaSection = {
     // ---- principles
     const KP = LAYOUT.principles;
     // the card turns round as she sings "won't" (it lands on the word), then holds still to be read
-    card = new PrinciplesCard(book, R3, KP.card[0], KP.card[1]).raise(TURN_PRIN.at + 0.45, 0.6).turn(T.wont - CARD_TURN, CARD_TURN);
+    const rise = ctx.cin.portrait ? CARD_RISE.p : CARD_RISE.l;
+    card = new PrinciplesCard(book, R3, KP.card[0], KP.card[1]).raise(TURN_PRIN.at + rise.at, rise.dur).turn(T.wont - CARD_TURN, CARD_TURN);
     brother3 = add(new GdFigure({ role: 'brother', height: FIG_H, facing: 1, raised: 0 }), R3, KP.brother[0], KP.brother[1], TO_CANDLE);
     brother3.raise(TURN_PRIN.at + 0.3, 0.5);
     brother3.pose(T.nWhy, 'hips', 0.4).pose(T.name - 0.1, 'point', 0.3, 'spring').pose(T.cant, 'boast', 0.3, 'spring').pose(T.wont, 'recoil', 0.4);
@@ -339,14 +352,23 @@ const section: CinemaSection = {
         break;
       }
       case 'name': {
-        // the page lands; a medium on the brother (hands on hips, then demanding), the card rising behind him;
-        // the reader's note writes itself at his feet after "fail?"
+        // 16:9: the page lands; a medium on the brother (hands on hips, then demanding), the card rising behind him,
+        // the sister beyond; the reader's note writes itself at his feet after "fail?". 9:16: the close of NAME_P
         const k = u(shot.t0 + 0.4, shot.t1);
         const KP = LAYOUT.principles;
-        pos = over(R3, KP.brother[0] - (P ? 1.5 : 3.0), KP.brother[1], P ? 9.0 : 8.0, P ? 20 : 17.5).lerp(over(R3, KP.brother[0] - (P ? 1.2 : 2.6), KP.brother[1], P ? 9.0 : 8.0, P ? 19 : 16.8), k);
-        tgt = over(R3, KP.brother[0] + (P ? 1.6 : 3.6), KP.brother[1] - 0.6, P ? 5.2 : 5.0);
+        if (P) {
+          // 9:16: the brother alone and whole, from his front-left and a little above, the card behind the lens's
+          // right edge (NAME_P); a slow creep in
+          tgt = over(R3, KP.brother[0] + NAME_P.x, KP.brother[1], NAME_P.up);
+          const a = THREE.MathUtils.degToRad(NAME_P.az), e = THREE.MathUtils.degToRad(NAME_P.el);
+          pos = tgt.clone().add(V(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(NAME_P.dist * (1 - NAME_P.creep * k)));
+          fov = NAME_P.fov;
+          break;
+        }
+        pos = over(R3, KP.brother[0] - 3.0, KP.brother[1], 8.0, 17.5).lerp(over(R3, KP.brother[0] - 2.6, KP.brother[1], 8.0, 16.8), k);
+        tgt = over(R3, KP.brother[0] + 3.6, KP.brother[1] - 0.6, 5.0);
         focus = over(R3, KP.brother[0], KP.brother[1], 3.5);
-        fov = P ? 56 : 40;
+        fov = 40;
         break;
       }
       case 'card': {
@@ -437,7 +459,10 @@ const section: CinemaSection = {
       case 'scales':
         return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.6 };
       case 'name':
-        return { ...BOOK, ...bandAbove(ctx.cin, brother3, { width: P ? 0.7 : 0.46, place: P ? 0.15 : 0.18 }) };
+        // 9:16: high and centred, where the card two-shot after it keeps it (the close on the brother has no room
+        // beside him); 16:9: in the band above, beside the brother
+        if (P) return { ...BOOK, place: 0.14, x: 0.5, width: 0.86 };
+        return { ...BOOK, ...bandAbove(ctx.cin, brother3, { width: 0.46, place: 0.18 }) };
       case 'card':
       case 'swivel':
         // over the card's head, never over its words
