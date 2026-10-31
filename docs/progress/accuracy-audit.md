@@ -234,3 +234,21 @@ eight rods left against a margin of fifteen (endnote 10), the test aborted three
 eighteen seconds for the rods; a reactor that can't redesign itself or lull its crew; the apes and the office
 workers; shut it down the moment it acts strange; the teakettle and the denial (Chapter 12); the open (supporters of
 nuclear power, footnote i). Outside facts (delayed neutrons seconds late; 1942) are correct.
+
+### No. 15 Lead into Gold (Chapter 11, its footnotes and endnotes; Chapter 12)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "their whole hometown with them" | "Its key line: bold optimists …" → "The chapter’s key point: …"; source "Chapter 11, the opening parable" → "the opening parable; the bright optimists" | Chapter 11: the point about optimists who risk only themselves, then non-volunteers, then everyone, comes after the parable, not in it |
+| footnote "someone will" | "many of the racers are sincere idealists who dream of curing every disease" → "sincere idealists, the kindest dreaming of ending every disease" | Chapter 12, why they rush ahead: many true idealists; "the kindest among them" dream of ending every disease |
+| footnote "the alchemists aren't making gold" | "The book says AI is in its “alchemy phase”" → "that on safety, AI companies are still in the “alchemy phase”" | Chapter 11, the closing pages: "When it comes to AI alignment, companies are still in the alchemy phase" |
+| footnote "love the truth" | "an AI that seeks truth above all would spare us" → "would be unlikely to wipe us out" | Chapter 11, the truth-seeking plan: the 2023 interview says such an AI "is unlikely to annihilate humans" |
+
+Checked and kept: calamine and the brassy look; urine and sulfur, the yellow sheen; the race logic (no individual
+company can stop the field, Chapter 12); "no winner … except Death"; the parable's last line; LeCun's posts (endnotes
+4-7) paraphrased; superalignment, OpenAI's flagship plan in 2023, the strong version too dangerous to trust; the
+rocket dialogue; 10 to 20 percent, the ten-year and modesty explanations (endnotes 10-12); crewed flights failing
+above 1 percent (endnote 9); lead into gold by nuclear physics at more than it's worth; the open (interpretability
+researchers as heroes; one careless company is enough). Outside facts (82 and 79 protons) are correct.
