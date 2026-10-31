@@ -1461,7 +1461,10 @@ export class View {
       if (m.uniforms.uTime) m.uniforms.uTime.value = t;
       if (m.uniforms.uInkOver) m.uniforms.uInkOver.value = ink;
       setHeat(m, this.machineLight.includes(m) ? 0 : p.heat);
-      const k = this.blocks.birds.includes(m) || this.keyParts.keyBirds.includes(m) ? p.inkBirds : ink;
+      // the birds' colour blocks go under the black with inkBirds; their KEY lines (outline, feet) take the view's
+      // ink like every other key line, so on View 7's black sheet a swallow printed back in colour still shows its
+      // feet gripping the wire in the key's grey (sumi on the black sheet left it floating over the wire; sweep 7)
+      const k = this.blocks.birds.includes(m) ? p.inkBirds : ink;
       if (m.uniforms.uOver && !(m.uniforms.uInkOver)) setOver(m, this.keys.includes(m) ? '#3A342C' : WD.ink, k);
     }
     // the foreground grass dries in the heat
