@@ -2,7 +2,28 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
-## RESUME HERE (2026-10-31 22:20 JST; for any session or account)
+## RESUME HERE (2026-10-31 23:15 JST = 14:15 UTC; sweep 7 on a new account)
+
+**The user's new notes (2026-10-31, first message on the new account):** use the whole new week (weekly resets 2026-11-02 10:00 UTC) on the highest-value polish, every film to **5 on every rubric row**, later films first. Pause at 97% of each 5-hour window and resume at its reset. Their examples:
+- No. 15 at ~38.9-42.8 s: pop-up figures bow with their heads buried under the upright page behind them.
+- Unnatural collisions between objects across many films are "one of the main things that don't look natural".
+- No. 04's pour-out onto the globe (59.5-62.0 s, and the trailer's `e-escape` shot from 58.0) is "very simplistic": make it "insanely sleek and impressive".
+
+**Sweep 7** (brief: [progress/mv/sweep7/brief.md](progress/mv/sweep7/brief.md) on branch `mv7-base`):
+- `mv7-base` = main f410ef68 + mv-sweep-6 (b1445032) + the brief (eb7b853d).
+- Builders `mv7-NN` work on branches `mv7-NN` in `out/wt-mv7-NN` (ports 5301-5311) on Nos. 04, 15, 10-14, 16-19.
+- `mv7-probe` builds `tools/mvqa/collide.mts`, an interpenetration probe, on `mv7-base`, then writes per-film candidate lists to `docs/progress/mv/sweep7/collide/NN.md`.
+- Scouts `mv7-scout-a` (01-03, 05) and `mv7-scout-b` (06-09) write `docs/progress/mv/sweep7/scout-{a,b}.md`; wave 2 fixes those films.
+- Records: `docs/progress/mv/sweep7/NN.md` on each branch (RESUME HERE first). Nothing goes to main while queue5 runs.
+- **When the builders finish:** merge the `mv7-NN` branches into main (after queue5 and queue6 say "done"), release the changed films with releasesome.sh, re-cut their clean cuts and looks (copy out/queue/queue6.sh), then rebuild the trailer if No. 04's globe or another trailer shot changed (tools/trailer, `e-escape`).
+
+**queue6** (`out/queue/queue6.sh`, log `out/queue/queue6.log`, started 23:13 JST) waits for queue5's "done", then:
+- merges mv7-base at eb7b853d (mv-sweep-6) into main;
+- releases Nos. 10 and 12, then re-exports their looks, re-cuts their clean cuts, deploys iabied-clean, commits CLEAN_LIVE and deploys the site.
+
+It ends "done" or "STOP <why>"; rerun it to resume. This replaces item 3's "quickest is a copy of queue5" below.
+
+## Earlier RESUME HERE (2026-10-31 22:20 JST; still accurate for queue5 and the branches)
 
 **The user's standing ask (2026-10-30/31):** keep improving the music videos and June and Felix's animation ("hill climbing until everything is as perfect as possible"), use the weekly budget to 100%, and make it easy for another Claude Code account to continue. Never stall between steps; deploys need no review; 1080p only until the user calls the 4K pass. The commands are in [How to continue](#how-to-continue) below.
 
