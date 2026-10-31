@@ -89,7 +89,7 @@ const BLUE = { hover: 0.26, rise: 0.4, wind: 0.22, drop: 0.08, hold: 0.12, lift:
 const BLUE_IN = 0.6;
 const BLUE_OUT = 0.62;
 /** the great stamp: high above NOW when the held chord starts; it touches LAND_BEFORE_END s before the cut */
-const GREAT = { startY: 2.6, landBeforeEnd: 2.3, scale: 1.8, liftAfter: 0.35, liftDur: 0.9, /** it lands this far in front of NOW (our side), so the pieces stand just behind the words */ ahead: 0.6 };
+const GREAT = { startY: 2.6, landBeforeEnd: 2.3, scale: 1.8, liftAfter: 0.35, liftDur: 0.9, /** the camera frames this point, this far in front of NOW (our side) */ ahead: 0.6, /** the stamp (and the blue AND YET it presses) lands this much further toward us than the framed point, so its block comes down in front of the AI's cube instead of over it (sweep 7: at 0.6 the descending block swallowed the cube, 165-171 s) */ clear: 0.25, /** and this far to the side away from the cube (screen right; m) */ side: 0.15 };
 /** the push-in on the forecasts card starts this long after the third "And" (so its back can be read) */
 const FORECAST_AFTER = 0.3;
 /**
@@ -362,8 +362,10 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   });
   // the blue AND YET pressed into the board at the end
   C.decal.visible = t > landT - 0.05;
+  // L: the point the 'last' camera frames (unchanged); LS: where the great stamp lands and presses AND YET
   const L = C.now.clone().addScaledVector(toP, -GREAT.ahead);
-  C.decal.position.copy(L).setY(GT.tileY + 0.014);
+  const LS = L.clone().addScaledVector(toP, -GREAT.clear).addScaledVector(sideP, -GREAT.side);
+  C.decal.position.copy(LS).setY(GT.tileY + 0.014);
   C.decal.rotation.y = PA + Math.PI;
   C.decal.material.uniforms.uAmt.value = smooth(seg(t, landT, landT + 0.5)) * (1 - 0.75 * fade);
   C.decal.material.uniforms.uSpread.value = smooth(seg(t, landT, landT + 1.2));
@@ -426,7 +428,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     big.group.visible = true;
     // after the press it lifts off and fades, leaving the blue AND YET on the board
     const off = smooth(seg(t, landT + GREAT.liftAfter, landT + GREAT.liftAfter + GREAT.liftDur));
-    big.set({ pos: { x: L.x, y: GT.tileY + 0.004 + Math.max(0, yy) + 0.5 * off, z: L.z }, yaw: PA + Math.PI, time: t, glow: 0.4 + 0.5 * smooth(seg(t, landT - 0.2, landT + 0.1)) * (1 - off), squash: t > landT ? 0.25 * Math.exp(-(t - landT) / 0.3) : 0, opacity: 1 - off });
+    big.set({ pos: { x: LS.x, y: GT.tileY + 0.004 + Math.max(0, yy) + 0.5 * off, z: LS.z }, yaw: PA + Math.PI, time: t, glow: 0.4 + 0.5 * smooth(seg(t, landT - 0.2, landT + 0.1)) * (1 - off), squash: t > landT ? 0.25 * Math.exp(-(t - landT) / 0.3) : 0, opacity: 1 - off });
     big.group.scale.setScalar(GREAT.scale);
     const grip = big.group.position.clone().add(V(0, 0.62 * GREAT.scale, 0));
     lpArm = { target: grip, amt: smooth(seg(t, sp.t0, T.ay + 0.6)) * (1 - fade), grip: 1 };
