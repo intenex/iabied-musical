@@ -32,14 +32,10 @@ export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('an
  *              (lipsync.ts FV_HISS: Felix's "Fine." 01 82.2 opened 0.15 s into the "fff")
  *   hiatus     two vowels side by side said as two syllables where the voice does ("liar" was "leer", "nuclear" "nah-clear"):
  *              their own jaw beats on the voice's fit of the split (lipsync.ts HIATUS, the generator's ALT.H)
- *   cheatstill sitting or standing still, the eye-line's lens cheat lets go of someone walking close by
- *              (perform.ts CHEAT_STILL: June's head whipped 137 deg in two frames as Ada left behind her chair, 20 at 4.20)
  *   breathtalk the chest and shoulders breathe in before each phrase and out through it, not on a fixed cycle (perform.ts
  *              BREATH_TALK)
  *   cheatwalk  walking, the lens cheat never takes a look further round than 2.1 rad from the front unless it truly is (perform.ts
  *              CHEAT_WALK: Felix's head turned the back of its head to the lens on his line, 06 at 1.5)
- *   glancereach GLANCE's limit on the head compares like with like: the look without the glance held in reach as the head's
- *              is (perform.ts GLANCE_REACH: June's head 6.9 deg in 0.5 ms as the bare look crossed away from the lens, 20 at 4.068)
  *   otheraim   a gesture aims at someone not yet posed this frame by the Blocking's estimate of their head, not their mark
  *              or seat (perform.ts OTHER_EST: Felix's reaching hand jumped 8.5 cm as June's sit was cued, 01 at 36.31)
  */
