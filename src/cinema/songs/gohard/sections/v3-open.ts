@@ -31,8 +31,11 @@ const QM_FALL = 0.28;
 const STAMP_LAG = 0.02;
 /** hero pawn size */
 const PAWN_S = 0.55;
-/** the lesson card on the wall: size and where it is pinned */
-const CARD = { w: 0.95, h: 0.66, at: new THREE.Vector3(1.25, 0.98, -1.62) };
+/** the lesson card on the wall: size and where it is pinned (sweep 7 pass 3: flat on the wall's face at z -1.7, under its
+ *  pin; it stood 8 cm off the wall, turned 0.12 rad, with the wall unlit behind it, so it read as floating) */
+const CARD = { w: 0.95, h: 0.66, at: new THREE.Vector3(1.25, 0.98, -1.7 + 0.008) };
+/** a narrow warm lamp on the evidence: the card, its pin's shadow and a soft pool of the teal wall round it */
+const EVIDENCE = { power: 12, from: new THREE.Vector3(2.7, 2.7, 0.7), angle: 0.34, penumbra: 0.9, color: 0xffe0b0 };
 /** the key through the blinds */
 const KEY_POWER = 11;
 
@@ -114,8 +117,19 @@ export function buildOpen(font: BlockFont, parent: THREE.Group): OpenSet {
   stampHolder.rotation.z = 0.16;
   card.add(stampHolder);
   card.position.copy(CARD.at);
-  card.rotation.set(0, -0.12, -0.04);
+  card.rotation.set(0, 0, -0.04);
   group.add(card);
+  const evid = new THREE.SpotLight(EVIDENCE.color, EVIDENCE.power, 0, EVIDENCE.angle, EVIDENCE.penumbra, 1.5);
+  evid.position.copy(EVIDENCE.from);
+  evid.target.position.copy(CARD.at);
+  evid.castShadow = true;
+  evid.shadow.mapSize.set(1024, 1024);
+  evid.shadow.radius = 3;
+  evid.shadow.bias = -0.0004;
+  evid.shadow.normalBias = 0.01;
+  evid.shadow.camera.near = 0.5;
+  evid.shadow.camera.far = 8;
+  group.add(evid, evid.target);
 
   // the swarm of streaks (builder C's pawns, dissolved into light)
   const swarm = new Pawns({ count: SWARM_N, beams: false, pools: false, radial: 16 });
