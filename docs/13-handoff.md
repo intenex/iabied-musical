@@ -69,7 +69,7 @@ for b in mv-sweep-5 mv-sweep-6 accuracy-audit anim-r2; do git log -1 --date=shor
   - queue5's merge push falls back to merging origin/main and pushing again (that step is done);
   - releasesome.sh's catalog push retries five times;
   - queue5's CLEAN_LIVE push has one try. If queue5.log says "FAIL commit or push", rebase the main tree and push its commit by hand: `git -C ~/code/iabied-musical fetch -q && git -C ~/code/iabied-musical rebase -q origin/main && git -C ~/code/iabied-musical push origin HEAD:main`.
-- queue5 keeps its film list and revs in `out/queue/queue5-films.txt`, marks the looks export with `out/queue/queue5-looks.done`, and skips finished cuts. Its clean cuts render from out/wt-clean5, pinned at the sha, so main can move meanwhile.
+- queue5 keeps its film list and revs in `out/queue/queue5-films.txt`, marks the looks export with `out/queue/queue5-looks.done`, and skips finished cuts. Run as v2.1, it renders the clean cuts from out/wt-clean5, pinned at the sha. The copy running now started as v2, though, and renders them and the looks from the main checkout. So until queue5 says "done", change `~/code/iabied-musical` only with docs or copy-only commits; nothing that changes films.
 
 **2. Merge a branch.** A branch that changes films waits until queue5.log (or the queue before it) says "done": the site deploys from main, and a film change merged mid-queue would ship with the wrong clean cuts. A copy-only branch can merge at any time.
 ```
