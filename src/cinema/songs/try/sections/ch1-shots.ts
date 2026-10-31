@@ -31,6 +31,9 @@ import { ChorusSet, PLACE } from './ch1-set.ts';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** S1: under the glass, looking up at the page (a → b drift with the bar); 16:9 / 9:16 */
 // (tilt must stay larger than drift: the camera must never pass under the page's centre, or lookAt flips the view)
+/** S1's grade under the glass (sweep 7: bloom 0.9 smeared the bar into a wide white column and washed the page's
+ *  type green and faint, ch2's reports most of all) */
+const S1_GRADE = { bloom: 0.42, contrast: 1.3, exposure: 1.0 };
 const S1_CAM = { l: { dist: 0.26, fov: 56, roll: 0, drift: 0.01, tilt: 0.03 }, p: { dist: 0.3, fov: 62, roll: 0, drift: 0.01, tilt: 0.03 } };
 /** S2: over the zine page (a → b creep) */
 const S2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 0, 0.26), fov: 34 }, p: { a: V(0.3, 0.5, 0.62), b: V(0.31, 0.44, 0.56), tgt: V(0.3, 0, 0.28), fov: 46 } };
@@ -196,9 +199,9 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const pos = V(g.x, g.y - C.dist, g.z + C.tilt - C.drift + 2 * C.drift * u);
       cin.shot(pos, g, { fov: C.fov, focus: C.dist, aperture: 0.0015, roll: C.roll });
       cin.scene.background = new THREE.Color('#020403');
-      G.bloom = 0.9;
-      G.contrast = 1.15;
-      G.exposure = 1.1;
+      G.bloom = S1_GRADE.bloom;
+      G.contrast = S1_GRADE.contrast;
+      G.exposure = S1_GRADE.exposure;
       S.lamp.intensity = 0;
       S.copierFill.intensity = 0;
     } else {

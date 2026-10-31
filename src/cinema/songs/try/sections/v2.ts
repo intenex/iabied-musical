@@ -96,10 +96,10 @@ export const METER = { x: -7.0, y: -3.6, drop: 0.32 };
 /** the meter's reading: up to 100 this long after "Crafted", down to 0 from "grown" (it swings, overshoots, settles) */
 const METER_UP = 0.1;
 /** S8: the tangle's mound over the AFTER side (page cm), grown from "grown" to "Nobody" + GROW_TAIL */
-export const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 7.0 };
+export const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 5.2 };
 export const GROW_TAIL = 0.5;
 /** how much extra bloom the grade takes as the tangle glows */
-const TANGLE_BLOOM = 0.35;
+const TANGLE_BLOOM = 0.22;
 /** how far the lamp dims so the tangle's blue light reads */
 const TANGLE_DIM = 0.78;
 /** S8: the red 0.000% stamp (page cm) on "knows" */

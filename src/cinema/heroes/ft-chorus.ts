@@ -709,7 +709,7 @@ function scanMaterial(cin: Cinema, map: THREE.Texture) {
           float core = exp(-dx*dx/0.0006);
           float halo = exp(-dx*dx/0.003);
           vec3 base = diffuseColor.rgb;
-          totalEmissiveRadiance += uScanGlow * (base * (core * 3.0 + halo * 0.6) + uScanCol * (core * 0.6 + halo * 0.35)); }`,
+          totalEmissiveRadiance += uScanGlow * (base * (core * 3.0 + halo * 0.6) + uScanCol * (core * 0.6 + halo * 0.16)); }`,
       );
   };
   return { m, u };
@@ -1297,7 +1297,7 @@ export class Copier {
     k.bar = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.003, GD * 0.98), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 4, 3.4) }));
     k.bar.position.set(0, H - 0.008, GZ);
     k.group.add(k.bar);
-    k.barGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.04, GD * 1.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.copier).multiplyScalar(1.0), transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+    k.barGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.04, GD * 1.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.copier).multiplyScalar(1.0), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false }));
     k.barGlow.rotation.x = -Math.PI / 2;
     k.barGlow.position.set(0, H - 0.005, GZ);
     k.group.add(k.barGlow);
