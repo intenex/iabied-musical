@@ -110,7 +110,7 @@ export const SONGS: Song[] = [
   },
   {
     id: 'grown-not-crafted', n: 3, title: 'Grown, Not Crafted', act: 'act1', book: 'Ch. 2 · Grown, Not Crafted',
-    claim: 'Nobody designs modern AI. It is grown by gradient descent, and nobody knows how the numbers think.',
+    claim: 'Nobody designs how modern AI thinks. It is grown by gradient descent, and nobody knows how the numbers think.',
     logline: 'We know how to make it. We don’t know what we made.',
     hook: "We didn't build it, we grew it.",
     genre: 'Dark electropop / hyperpop', engines: ['SIGNAL', 'LATTICE', 'GLOW'], minutes: 3.5,

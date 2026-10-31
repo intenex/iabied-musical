@@ -20,6 +20,17 @@ changed here: an inaccurate lyric is listed under **Lyrics flagged**.
 
 ## RESUME HERE
 
+State (2026-10-31): **done.** All 19 songs' programme notes, The Argument, What Now and the homepage are checked
+against the book and fixed in all three languages, one commit per file group, all pushed. Nothing is left in
+scope; not merged, nothing deployed. A later pass could take Backstage (/explore/) and the show's spoken scenes,
+which were outside this one.
+
+**Lyrics flagged**.
+
+**Checks:** `npx tsc --noEmit -p .`, `npx tsx tools/i18n/notes-check.ts`, `npx tsx tools/site/check-notes.ts`.
+
+## RESUME HERE
+
 State (2026-10-31): all 19 songs' programme notes checked against the book, fixed in all three languages, committed
 and pushed (one commit per song), and The Argument and What Now too. Left to check: **the homepage is next** (src/site/copy/home.ts, src/site/home/programme.ts,
 the catalog's claim and logline lines in src/content/catalog.ts). Method and checks as above; log each file's
@@ -379,3 +390,19 @@ nuclear treaties); AI tools not given up; officials who find it too strange to s
 vote; large and lawful marches, the open support that helps presidents and diplomats; marches that only happen at a
 critical mass; pollsters, friends and family; the one-issue coalition (Chapter 13); "the shadow of annihilation" and
 Lewis; the closing prayer and "Rise to the occasion, humanity, and win."
+
+### The homepage (src/site/copy/home.ts, src/site/home/programme.ts, the catalog's claim and logline lines)
+
+Checked: the lede, the premise, the dawn line, the five acts' lines, the six ideas, and each song's catalog claim
+and logline (19 + 19; the claim is English-only, shown only when a song has no programme note, so on no page today):
+51 fields.
+
+| where | before → after | book |
+|---|---|---|
+| catalog, No. 03's claim | "Nobody designs modern AI." → "Nobody designs how modern AI thinks." | Chapter 2: engineers do choose the architecture and build the training; what grows inside is not designed |
+
+Checked and kept: "nobody, including them, knows how to make it want what we want"; "we don’t get a second try"
+(Chapters 10 and 12: no second time); the six ideas (grown, not built; wanting; smart isn't kind; no fair fight; one
+try; it hasn't been built and there's a way to stop it); the loglines (No. 04's 2026 incident is after the book; No.
+13's every-bridge line is the song's own image). Backstage's claim summaries (src/observatory/content.ts, shown with
+a song's evidence) were read too: all hedge at or below the book, nothing to fix.
