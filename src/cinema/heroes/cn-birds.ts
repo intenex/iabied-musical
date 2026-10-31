@@ -79,6 +79,8 @@ export const BIRD = {
 
 const NOFOLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnnofold') === '1';
 const DBG_ALBEDO = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbirddbg') === '1';
+/** look-dev: `?cnuvmark=u0,v0,u1,v1` paints the bullfinch's texels in that uv box red (which part of the model is that?) */
+const DBG_UVMARK = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnuvmark') : null;
 /** plumage correction over the feather texture: pale → buff, red patches → chestnut (0..1), overall gain */
 const PLUMAGE = { buff: 1.0, buffRGB: [0.066, 0.047, 0.03], streakRGB: [0.03, 0.019, 0.012], chestnut: 1.0, gain: 1.0 };
 /** edge padding passes for alpha cut-out feather textures (texels) */
@@ -96,6 +98,9 @@ export const DOVE = {
   shin: 0.55,
   sitLeg: 2.2,
   sitSink: 0.035,
+  /** 'sit' / 'nuzzle': the legs tuck up into the belly feathers (the knee chain's scale; 1 = legs out). A brooding
+   *  bird shows no legs: sat on the seven stones, hers stuck out in front of her belly (24.3-28.2) */
+  sitTuck: 0.2,
   lieSink: 0.06,
   hum: [1.0, 0.2, 0.08],
   fore: [1.0, 0.1, 0.0],
@@ -129,11 +134,29 @@ export const JAWS: Record<'bird' | 'dove', { close: number; open: number }> = { 
 const TAIL_REST = 0.68;
 /** Loop subdivision levels for the sparrow's body (rounder silhouette in close-ups) */
 const SUBDIV = 1;
+/** Loop subdivision levels for the bullfinch (`dove`, ~2.5k faces as modelled): one level smooths the faceted breast,
+ *  cap and wing planes that read as folded card at full size (sweep 7: 23.6-28.2, 186, 198, 234.9). Look-dev:
+ *  `?cnsubdiv=0` shows the model as it ships. */
+const DOVE_SUBDIV = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnsubdiv') !== null ? Number(new URLSearchParams(location.search).get('cnsubdiv')) : 1;
+/** subdivided geometry per source geometry (every bullfinch of a flock shares one) */
+const subCache = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 /** the eye: its spot in the feather texture (uv), how far it sits out of the head and its radius (mesh units) */
 const EYES = {
   bird: { uv: [0.711, 0.318], out: -0.12, r: 0.36, catch: 0.2 },
   dove: { uv: [0.371, 0.254], out: -0.04, r: 0.16, catch: 0.22 },
 };
+/** the bullfinch's eye, a wet bead set exactly over the texture's painted eye (uv `uv`: its pupil) and carried by the
+ *  SKIN there (the face's vertices follow the head and the neck, about 2:1, so a bead fixed to the head bone slid off the
+ *  painted iris whenever the head turned: two eyes a side, 235.4). `iris`: the painted iris's uv radius; the bead's
+ *  visible disc is `disc` × that; `embed`: how deep its centre sits (× radius: 0.7 leaves a low dome, no goggle);
+ *  its iris: a dark chestnut-brown ring (`pupil`..`ring`, fractions of the visible cap) round a black pupil.
+ *  The painted iris itself (an orange ring twice a real eye's size) is inked out to the face's black out to
+ *  `surround` × its radius, so the bead is the only eye */
+/** the bullfinch's belly fringe (its lower feather fan, this uv box [u0, v0, u1, v1]): toned to a soft grey (luminance
+ *  capped at `cap`, × `gain`, blended `k`) and its alpha scallops trimmed (`trim`: the alpha remapped before the
+ *  0.5 cut-out), so it reads as down under the belly, not a bright scalloped hem */
+const FRINGE = { box: [0.34, 0.7, 0.68, 1.0], cap: 0.4, gain: 0.62, k: 0.95, trim: [0.5, 0.95] };
+const DOVE_EYE = { uv: [0.3757, 0.2581], iris: 0.0257, disc: 0.62, embed: 0.6, pupil: 0.4, ring: 0.94, irisRGB: [0.17, 0.085, 0.045], surround: 1.15 };
 const CATCH_GEO = new THREE.SphereGeometry(1, 10, 8);
 const CATCH_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.55, 1.7) });
 /** the 'lie' pose: chest raised (rad), sunk into the grass / shifted back (× length), legs folded, head tipped back */
@@ -244,23 +267,43 @@ function boneLike(inst: ModelInstance, frag: string) {
   return undefined;
 }
 
-/** average normals across UV seams (the sparrow is low-poly: no hard creases) */
+/**
+ * average normals across UV seams (the models are low-poly: no hard creases). Only normals facing the same way
+ * are averaged: the bullfinch has thin two-sided sheets (feather cards whose two faces share their edge vertices),
+ * and summing a front with its back cancels to a garbage normal (a black speck).
+ */
 function smoothSeams(geo: THREE.BufferGeometry) {
   const p = geo.getAttribute('position') as THREE.BufferAttribute;
   const n = geo.getAttribute('normal') as THREE.BufferAttribute;
   if (!n) return;
   const key = (i: number) => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
-  const acc = new Map<string, THREE.Vector3>();
+  const groups = new Map<string, number[]>();
   for (let i = 0; i < p.count; i++) {
     const k = key(i);
-    const v = acc.get(k) ?? V(0, 0, 0);
-    v.add(V(n.getX(i), n.getY(i), n.getZ(i)));
-    acc.set(k, v);
+    const g = groups.get(k);
+    if (g) g.push(i);
+    else groups.set(k, [i]);
   }
-  for (let i = 0; i < p.count; i++) {
-    const v = acc.get(key(i))!.clone().normalize();
-    n.setXYZ(i, v.x, v.y, v.z);
+  const out: number[] = new Array(p.count * 3);
+  const a = V(0, 0, 0);
+  const b = V(0, 0, 0);
+  const sum = V(0, 0, 0);
+  for (const g of groups.values()) {
+    for (const i of g) {
+      a.fromBufferAttribute(n, i);
+      sum.set(0, 0, 0);
+      for (const j of g) {
+        b.fromBufferAttribute(n, j);
+        if (a.dot(b) > 0.2) sum.add(b);
+      }
+      if (sum.lengthSq() < 1e-10) sum.copy(a);
+      sum.normalize();
+      out[i * 3] = sum.x;
+      out[i * 3 + 1] = sum.y;
+      out[i * 3 + 2] = sum.z;
+    }
   }
+  for (let i = 0; i < p.count; i++) n.setXYZ(i, out[i * 3], out[i * 3 + 1], out[i * 3 + 2]);
   n.needsUpdate = true;
 }
 
@@ -405,6 +448,98 @@ function subdivideSkinned(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   return out;
 }
 
+/**
+ * where a uv lands on the mesh (bind space), on one side (sgn: the sign of x): the point, the outward surface normal and
+ * the uv → mesh scale there (mesh units per uv unit). Null if no triangle on that side holds the uv.
+ */
+function uvPoint(g: THREE.BufferGeometry, u: number, v: number, sgn: number) {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  const index = g.getIndex();
+  if (!index || !uv) return null;
+  const I = index.array as ArrayLike<number>;
+  const A = V(0, 0, 0);
+  const B = V(0, 0, 0);
+  const C = V(0, 0, 0);
+  for (let f = 0; f < I.length; f += 3) {
+    const a = I[f];
+    const b = I[f + 1];
+    const c = I[f + 2];
+    A.fromBufferAttribute(pos, a);
+    B.fromBufferAttribute(pos, b);
+    C.fromBufferAttribute(pos, c);
+    if (Math.sign(A.x + B.x + C.x) !== sgn) continue;
+    const ax = uv.getX(a);
+    const ay = uv.getY(a);
+    const bx = uv.getX(b) - ax;
+    const by = uv.getY(b) - ay;
+    const cx = uv.getX(c) - ax;
+    const cy = uv.getY(c) - ay;
+    const det = bx * cy - by * cx;
+    if (Math.abs(det) < 1e-12) continue;
+    const px = u - ax;
+    const py = v - ay;
+    const wb = (px * cy - py * cx) / det;
+    const wc = (bx * py - by * px) / det;
+    const wa = 1 - wb - wc;
+    if (wa < -1e-4 || wb < -1e-4 || wc < -1e-4) continue;
+    const p = A.clone().multiplyScalar(wa).addScaledVector(B, wb).addScaledVector(C, wc);
+    const e1 = B.clone().sub(A);
+    const e2 = C.clone().sub(A);
+    const n = e1.clone().cross(e2);
+    const area3 = n.length() / 2;
+    n.normalize();
+    if (n.x * sgn < 0) n.negate();
+    return { p, n, scale: Math.sqrt(area3 / (Math.abs(det) / 2)), tri: [a, b, c] as const, w: [wa, wb, wc] as const };
+  }
+  return null;
+}
+
+let eyeTex: THREE.Texture | null = null;
+/** the bullfinch's eye in the sphere's own uv (its +y pole is the eye's centre): a black pupil, a dark chestnut iris with
+ *  fine radial fibres, a darker limbal ring, black beyond (a songbird shows no white) */
+function eyeTexture(): THREE.Texture | null {
+  if (eyeTex) return eyeTex;
+  if (typeof document === 'undefined') return null;
+  const W = 256;
+  const H = 128;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  const img = c.createImageData(W, H);
+  // the cap that stands out of the socket spans the pole to about acos(-embed) from it
+  const capRows = (Math.acos(-DOVE_EYE.embed) / Math.PI) * H;
+  const [ir, ig, ib] = DOVE_EYE.irisRGB;
+  for (let y = 0; y < H; y++) {
+    const f = y / capRows; // 0 at the pupil's centre, 1 at the socket's edge
+    for (let x = 0; x < W; x++) {
+      const a = (x / W) * Math.PI * 2;
+      const fib = 0.75 + 0.25 * Math.sin(a * 37 + Math.sin(a * 11) * 2) * Math.sin(a * 23 + 1.3);
+      let r = 0.012;
+      let gg = 0.009;
+      let b = 0.008;
+      if (f > DOVE_EYE.pupil && f < DOVE_EYE.ring) {
+        const k = (f - DOVE_EYE.pupil) / (DOVE_EYE.ring - DOVE_EYE.pupil);
+        const shade = fib * (0.75 + 0.5 * Math.sin(k * Math.PI)) * (1 - 0.35 * k);
+        r = ir * shade;
+        gg = ig * shade;
+        b = ib * shade;
+      }
+      const i = (y * W + x) * 4;
+      img.data[i] = Math.round(Math.min(1, r) * 255);
+      img.data[i + 1] = Math.round(Math.min(1, gg) * 255);
+      img.data[i + 2] = Math.round(Math.min(1, b) * 255);
+      img.data[i + 3] = 255;
+    }
+  }
+  c.putImageData(img, 0, 0);
+  eyeTex = new THREE.CanvasTexture(cv);
+  eyeTex.colorSpace = THREE.SRGBColorSpace;
+  eyeTex.anisotropy = 4;
+  return eyeTex;
+}
+
 const padCache = new WeakMap<THREE.Texture, THREE.Texture>();
 /**
  * the bullfinch's feather texture is cut out with alpha, and its transparent texels are white: filtering
@@ -513,6 +648,8 @@ export class Bird {
   /** wing bone rotations at the flight clip's most open moment */
   private extQ = new Map<THREE.Bone, THREE.Quaternion>();
   private restS = new Map<THREE.Bone, THREE.Vector3>();
+  /** the bullfinch's eyes: each bead and the skinned triangle (corners, barycentric weights) under its painted eye */
+  private skinEyes: { eye: THREE.Mesh; mesh: THREE.SkinnedMesh; tri: readonly [number, number, number]; w: readonly [number, number, number]; r: number }[] = [];
   /** every bone back to its bind pose (bones a clip doesn't animate must not keep last frame's tweaks) */
   private resetBones() {
     for (const [b, q] of this.rig.rest) {
@@ -624,7 +761,18 @@ export class Bird {
           mesh.geometry = g;
           this.addEyes(mesh as THREE.SkinnedMesh, o.env);
           this.markBeak(mesh as THREE.SkinnedMesh);
-        } else if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) this.addEyes(mesh as THREE.SkinnedMesh, o.env);
+        } else if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+          // the bullfinch: Loop-subdivided once (shared per source geometry), smooth normals across its seams
+          const src0 = mesh.geometry as THREE.BufferGeometry;
+          let g = subCache.get(src0);
+          if (!g) {
+            g = src0;
+            for (let k = 0; k < DOVE_SUBDIV; k++) g = subdivideSkinned(g);
+            subCache.set(src0, g);
+          }
+          mesh.geometry = g;
+          this.addEyes(mesh as THREE.SkinnedMesh, o.env);
+        }
         const pm = new THREE.MeshPhysicalMaterial({
           map: src.map && src.transparent ? padTexture(src.map) : (src.map ?? null),
           color: tint,
@@ -648,7 +796,7 @@ export class Bird {
         const ds = L.desat;
         const remap = this.rigId === 'bird';
         // the shader text is the same for every bird; the values baked into it differ, so each look gets its own program
-        pm.customProgramCacheKey = () => `cn-bird:${this.rigId}:${who}:${who === 'flock' ? this.seed % 2 : 0}:${ds}:${DBG_ALBEDO ? 1 : 0}`;
+        pm.customProgramCacheKey = () => `cn-bird:${this.rigId}:${who}:${who === 'flock' ? this.seed % 2 : 0}:${ds}:${DBG_ALBEDO ? 1 : 0}:${DBG_UVMARK ?? ''}`;
         pm.onBeforeCompile = (sh) => {
           if (!remap) {
             // the bullfinch: he keeps the male's orange-red breast; she has the female's soft grey-buff
@@ -663,8 +811,26 @@ export class Bird {
                  float orange = smoothstep(0.08, 0.25, c.r - c.b) * smoothstep(0.03, 0.12, c.r - c.g);
                  c = mix(c, lum * vec3(${FEMALE.join(', ')}), orange * ${fem.toFixed(1)});
                  diffuseColor.rgb = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), ${ds.toFixed(3)});
+                 // the belly fringe (the model's lower feather fan): a bright white scalloped hem under the breast at close
+                 // range, like a doily (235.4). Toned to a soft grey under the belly and its scallops trimmed back
+                 float fr = step(${FRINGE.box[0].toFixed(3)}, vMapUv.x) * step(vMapUv.x, ${FRINGE.box[2].toFixed(3)}) * step(${FRINGE.box[1].toFixed(3)}, vMapUv.y) * step(vMapUv.y, ${FRINGE.box[3].toFixed(3)});
+                 float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                 diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(fl), vec3(${FRINGE.cap.toFixed(3)})) * ${FRINGE.gain.toFixed(3)} * vec3(1.0, 0.97, 0.93), fr * ${FRINGE.k.toFixed(3)});
+                 diffuseColor.a = mix(diffuseColor.a, smoothstep(${FRINGE.trim[0].toFixed(3)}, ${FRINGE.trim[1].toFixed(3)}, diffuseColor.a), fr);
+                 // the painted iris (a cartoon orange ring, twice a real eye's size) goes to the black of the face mask
+                 // round the wet bead that is the eye
+                 float de = distance(vMapUv, vec2(${DOVE_EYE.uv[0].toFixed(4)}, ${DOVE_EYE.uv[1].toFixed(4)}));
+                 float er = ${(DOVE_EYE.iris * DOVE_EYE.surround).toFixed(4)};
+                 diffuseColor.rgb = mix(vec3(0.016, 0.014, 0.014), diffuseColor.rgb, smoothstep(er * 0.8, er * 1.15, de));
                }`,
             );
+            if (DBG_UVMARK) {
+              const cols = ['1.0, 0.0, 0.0', '0.0, 1.0, 0.0', '0.0, 0.3, 1.0', '1.0, 1.0, 0.0'];
+              DBG_UVMARK.split(';').forEach((box, j) => {
+                const [u0, v0, u1, v1] = box.split(',').map((x) => Number(x).toFixed(4));
+                sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n if (vMapUv.x > ${u0} && vMapUv.x < ${u1} && vMapUv.y > ${v0} && vMapUv.y < ${v1}) diffuseColor.rgb = vec3(${cols[j % 4]});`);
+              });
+            }
             return;
           }
           sh.vertexShader = sh.vertexShader
@@ -743,24 +909,58 @@ export class Bird {
     const bi = mesh.skeleton.bones.indexOf(head);
     if (bi < 0) return;
     const toBone = new THREE.Matrix4().multiplyMatrices(mesh.skeleton.boneInverses[bi], mesh.bindMatrix);
-    const mat = new THREE.MeshPhysicalMaterial({ color: '#050302', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env, envMapIntensity: 0.12 });
+    const unit = new THREE.Vector3(1, 0, 0).applyMatrix4(toBone).sub(new THREE.Vector3(0, 0, 0).applyMatrix4(toBone)).length();
+    const dove = this.rigId === 'dove';
+    const mat = dove
+      ? new THREE.MeshPhysicalMaterial({ map: eyeTexture(), roughness: 0.35, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMap: env, envMapIntensity: 0.05 })
+      : new THREE.MeshPhysicalMaterial({ color: '#050302', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env, envMapIntensity: 0.12 });
     for (const sgn of [1, -1]) {
-      const acc = new THREE.Vector3();
-      let wsum = 0;
-      for (let i = 0; i < pos.count; i++) {
-        if (Math.sign(pos.getX(i)) !== sgn) continue;
-        const d = Math.hypot(uv.getX(i) - EYE.uv[0], uv.getY(i) - EYE.uv[1]);
-        if (d > 0.025) continue;
-        const w = 1 / (d + 0.003);
-        acc.add(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).multiplyScalar(w));
-        wsum += w;
+      let local: THREE.Vector3 | null = null;
+      const er = EYE.r * unit;
+      const hit = dove ? uvPoint(g, DOVE_EYE.uv[0], DOVE_EYE.uv[1], sgn) : null;
+      if (hit) {
+        // the bead rides the skin: placed after every pose from its triangle's skinned corners (placeEyes)
+        const r = (DOVE_EYE.iris * DOVE_EYE.disc * hit.scale) / Math.sqrt(1 - DOVE_EYE.embed * DOVE_EYE.embed);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), mat);
+        eye.castShadow = false;
+        this.group.add(eye);
+        this.skinEyes.push({ eye, mesh, tri: hit.tri, w: hit.w, r });
+        const dot = new THREE.Mesh(CATCH_GEO, CATCH_MAT);
+        dot.castShadow = false;
+        dot.frustumCulled = false;
+        // placed per render (below); until then a speck at the eye, so contact checks never see a unit sphere
+        dot.scale.setScalar(1e-5);
+        eye.add(dot);
+        const c = new THREE.Vector3();
+        const n = new THREE.Vector3();
+        const sc = new THREE.Vector3();
+        dot.onBeforeRender = (_r, _s, cam) => {
+          eye.getWorldPosition(c);
+          eye.matrixWorld.decompose(n, new THREE.Quaternion(), sc);
+          const erw = r * sc.x;
+          n.copy(cam.position).sub(c).normalize().add(SKY.moonA).normalize();
+          c.addScaledVector(n, erw * 0.97);
+          dot.matrixWorld.makeScale(erw * EYE.catch * 0.6, erw * EYE.catch * 0.6, erw * EYE.catch * 0.6).setPosition(c);
+        };
+        continue;
       }
-      if (!wsum) continue;
-      acc.multiplyScalar(1 / wsum);
-      acc.x += sgn * EYE.out;
-      const local = acc.clone().applyMatrix4(toBone);
-      const unit = new THREE.Vector3(1, 0, 0).applyMatrix4(toBone).sub(new THREE.Vector3(0, 0, 0).applyMatrix4(toBone)).length();
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(EYE.r * unit, 24, 16), mat);
+      {
+        const acc = new THREE.Vector3();
+        let wsum = 0;
+        for (let i = 0; i < pos.count; i++) {
+          if (Math.sign(pos.getX(i)) !== sgn) continue;
+          const d = Math.hypot(uv.getX(i) - EYE.uv[0], uv.getY(i) - EYE.uv[1]);
+          if (d > 0.025) continue;
+          const w = 1 / (d + 0.003);
+          acc.add(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).multiplyScalar(w));
+          wsum += w;
+        }
+        if (!wsum) continue;
+        acc.multiplyScalar(1 / wsum);
+        acc.x += sgn * EYE.out;
+        local = acc.clone().applyMatrix4(toBone);
+      }
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(er, 32, 20), mat);
       eye.position.copy(local);
       eye.castShadow = false;
       head.add(eye);
@@ -775,10 +975,10 @@ export class Bird {
       dot.onBeforeRender = (_r, _s, cam) => {
         eye.getWorldPosition(c);
         eye.matrixWorld.decompose(n, new THREE.Quaternion(), sc);
-        const er = EYE.r * unit * sc.x;
+        const erw = er * sc.x;
         n.copy(cam.position).sub(c).normalize().add(SKY.moonA).normalize();
-        c.addScaledVector(n, er * 0.95);
-        dot.matrixWorld.makeScale(er * EYE.catch, er * EYE.catch, er * EYE.catch).setPosition(c);
+        c.addScaledVector(n, erw * 0.95);
+        dot.matrixWorld.makeScale(erw * EYE.catch, erw * EYE.catch, erw * EYE.catch).setPosition(c);
       };
       head.add(dot);
     }
@@ -945,6 +1145,8 @@ export class Bird {
     for (const e of this.rig.toeEnds) minY = Math.min(minY, this.group.worldToLocal(e.getWorldPosition(V(0, 0, 0))).y);
     if (Number.isFinite(minY)) this.body.position.y -= minY - BIRD.length * 0.01;
     if (low) this.body.position.y -= BIRD.length * (act === 'lie' ? D.lieSink : D.sitSink);
+    // settled: the legs fold away into the belly feathers (after the grounding, so the settled height is unchanged)
+    if (low && act !== 'lie' && D.sitTuck < 1) for (const k of this.rig.knees) k.scale.multiplyScalar(D.sitTuck);
     this.group.updateMatrixWorld(true);
   }
 
@@ -1116,6 +1318,36 @@ export class Bird {
       this.body.quaternion.premultiply(q);
     }
     this.group.updateMatrixWorld(true);
+    this.placeEyes();
+  }
+
+  /**
+   * set each bullfinch eye on its painted eye as the skin has it now (CPU-skinned triangle corners, after the bones moved):
+   * the bead's centre a little inside the surface along its normal, its iris (+y pole) facing out
+   */
+  private placeEyes() {
+    if (!this.skinEyes.length) return;
+    this.group.updateMatrixWorld(true);
+    const A = new THREE.Vector3();
+    const B = new THREE.Vector3();
+    const C = new THREE.Vector3();
+    const inv = new THREE.Matrix4().copy(this.group.matrixWorld).invert();
+    const head = this.headWorld().applyMatrix4(inv);
+    for (const e of this.skinEyes) {
+      const m = e.mesh;
+      // mesh units → the group's units (the pivot's scale and the model's own root scale)
+      const f = m.matrixWorld.getMaxScaleOnAxis() / Math.max(1e-9, this.group.matrixWorld.getMaxScaleOnAxis());
+      m.getVertexPosition(e.tri[0], A).applyMatrix4(m.matrixWorld).applyMatrix4(inv);
+      m.getVertexPosition(e.tri[1], B).applyMatrix4(m.matrixWorld).applyMatrix4(inv);
+      m.getVertexPosition(e.tri[2], C).applyMatrix4(m.matrixWorld).applyMatrix4(inv);
+      const p = A.clone().multiplyScalar(e.w[0]).addScaledVector(B, e.w[1]).addScaledVector(C, e.w[2]);
+      const n = B.clone().sub(A).cross(C.clone().sub(A)).normalize();
+      if (n.dot(p.clone().sub(head)) < 0) n.negate();
+      e.eye.position.copy(p).addScaledVector(n, -e.r * DOVE_EYE.embed * f);
+      e.eye.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      e.eye.scale.setScalar(f);
+      e.eye.updateMatrixWorld(true);
+    }
   }
 
   /** every bone's local transform plus the body and placement: what pose() produced (for poseBlend) */
@@ -1157,6 +1389,7 @@ export class Bird {
     this.group.quaternion.copy(A.group[1]).slerp(B.group[1], w);
     this.group.scale.copy(A.group[2]).lerp(B.group[2], w);
     this.group.updateMatrixWorld(true);
+    this.placeEyes();
   }
   /**
    * world positions of every `step`-th skinned vertex of the bird (after pose()): for contact checks

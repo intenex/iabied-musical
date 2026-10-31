@@ -166,10 +166,11 @@ const HERE_GLOW = { core: [16, 26], coreK: [0.9, 2.2], halo: [90, 70], haloK: [0
 /** the GlowPoints slot used for the nest's halo (slots 1.. are the comets) */
 const HALO_SLOT = 40;
 /** ch3 HERE: the birds' instrument on a stone by their nest (world offset from the nest, its size) and the macro start.
- *  It stands clear in front of him (it used to stand against his breast: its dial read as pushed into him) */
-const BIRDS_INST = { at: new THREE.Vector3(-0.56, 0.0, 0.42), size: 0.3 };
+ *  It stands clear in front of him (it used to stand against his breast: its dial read as pushed into him; then its
+ *  SMART quadrant stood in his tail and feet in frame, 223.3-225.2: it moved 9 cm further left, the macro with it) */
+const BIRDS_INST = { at: new THREE.Vector3(-0.65, 0.0, 0.42), size: 0.3 };
 /** ch3 HERE: how far the macro camera follows the instrument's move from its old spot (the framing is kept) */
-const BIRDS_INST_SHIFT = new THREE.Vector3(-0.14, 0, 0.1);
+const BIRDS_INST_SHIFT = new THREE.Vector3(-0.23, 0, 0.1);
 /** ch3 HERE: the crane's height above the grass [start, end] (m) and the extra tilt up to the sky (m at the target) */
 const HERE3_CLEAR = [0.9, 0.4];
 /** ch3 HERE: the hand-over from the macro to the crane (s after the shot starts): one slow blend (it was 0.6-1.6,
