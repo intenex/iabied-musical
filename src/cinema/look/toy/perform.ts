@@ -614,9 +614,11 @@ const CHEAT_BACK = { behind: [2.3, 2.6] as const, lens: [2.2, 2.8] as const, off
  * 2.8-3.2), and with the lens behind a walker the cheat turned his look 92 deg round toward it, 120-152 deg from his front;
  * the behind-fade then turned his head back to the front, the back of his head to the lens on his line, 141 deg: Felix
  * walking to June at the window, 06 at 1.4-1.7 (the release QA's face-away). Held at `cap`, his head stays round toward the
- * lens at the neck's limit, a lost profile
+ * lens at the neck's limit, a lost profile. Only for someone in front (the true look under `front` rad round): for someone
+ * round behind the cheat carries the look across as they cross, and capped it flipped June's head from one shoulder to the
+ * other and back (13 at 2.6-3.4, 1,400 deg/s)
  */
-const CHEAT_WALK = { on: anim2On('cheatwalk'), cap: 2.1 };
+const CHEAT_WALK = { on: anim2On('cheatwalk'), cap: 2.1, front: [1.5, 1.9] as const };
 /**
  * OTHER_EST (anim-r2, `&toyoff=otheraim`): a person not yet posed this frame (the cast is posed one by one, so the first
  * one's gestures aim at the others before their bodies exist) is aimed at by the Blocking's estimate of their head
@@ -7156,7 +7158,10 @@ export class Performer {
                 envW = Math.max(envW, ss(w.t0, w.t0 + 0.2 * dw, t) * (1 - ss(w.t1 - 0.2 * dw, w.t1, t)));
               }
               const dN = lerpAngle(0, Math.atan2(p.x - eye.x, p.z - eye.z) - a0, 1), capW = Math.max(Math.abs(r0), CHEAT_WALK.cap);
-              if (envW > 0 && Math.abs(r0 + dN) > capW) p.sub(eye).applyAxisAngle(UP, (Math.sign(r0 + dN) * capW - r0 - dN) * envW).add(eye);
+              // (not for someone round behind: there the cheat carries the look across as they cross, 13 at 2.8-3.4, and the cap
+              // flipped June's head from one shoulder to the other and back, 1,400 deg/s)
+              const kW = envW * (1 - ss(CHEAT_WALK.front[0], CHEAT_WALK.front[1], Math.abs(r0)));
+              if (kW > 0 && Math.abs(r0 + dN) > capW) p.sub(eye).applyAxisAngle(UP, (Math.sign(r0 + dN) * capW - r0 - dN) * kW).add(eye);
             }
           }
         }
