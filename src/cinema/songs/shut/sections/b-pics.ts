@@ -1,7 +1,9 @@
-import { INK, CLEAR, Picture, type Ink } from '../../../heroes/sd-cards.ts';
+import { INK, CLEAR, Picture, type Ink, type CardSection, type Region } from '../../../heroes/sd-cards.ts';
 import { NATIONS, NATION_COUNT, NATIONS_SPREAD, nationOfSection, drawEmblem, sealPixels } from '../../../heroes/sd-seals.ts';
 import { SEATS } from '../../../heroes/sd-stadium.ts';
 import { B_CHORUS } from '../copy.ts';
+import { LINE, stuntPlan, type StuntSpacing } from './a-pics.ts';
+import { SEAT_LINE, markSplits, seatLinePlan, seatWords } from './a-font.ts';
 
 /**
  * THE CHORUS's PICTURES (builder B; chorus1, chorus2; E's chorus 3 may import them). Each painter fills a picture
@@ -52,6 +54,12 @@ export interface Layout {
   /** each band's full sections, left to right: [x0, x1] in cells (the aisles lie between them); measured when the
    *  region map carries x (layoutOf), so a painter can keep its letters off the aisles */
   secs?: Record<0 | 1 | 2, [number, number][]>;
+  /** per picture cell, 1 where a seat's card lands (measured with `secs`): a wide picture's words are set letter by
+   *  letter round the cells with no card (standWords) */
+  cells?: Uint8Array;
+  /** the caller letters this picture's words in SEAT space (9:16: b-chorus › seatFace): the painters leave them out
+   *  of the picture and list them (seatInks) */
+  seat?: boolean;
 }
 /** a section counts (for `secs`) when it has at least this fraction of its band's fullest section's seats */
 const SEC_MIN = 0.4;
@@ -61,8 +69,9 @@ export function laidOut<T extends Picture>(p: T, L: Layout): T {
   return p;
 }
 export const layOf = (p: Picture): Layout => LAYOUT.get(p) ?? { bands: BANDS_Y, text: BANDS_Y, content: CONTENT, narrow: false };
-/** measure a region's layout (its seats' bands in picture rows); `narrow` for a 9:16 slice */
-export function layoutOf(m: { idx: Int32Array; py: Float32Array; h: number; px?: Float32Array; w?: number }, narrow: boolean): Layout {
+/** measure a region's layout (its seats' bands in picture rows); `narrow` for a 9:16 slice; `seat` when the caller
+ *  letters the words in seat space (seatInks) */
+export function layoutOf(m: { idx: Int32Array; py: Float32Array; h: number; px?: Float32Array; w?: number }, narrow: boolean, seat = false): Layout {
   const b: Record<0 | 1 | 2, [number, number]> = { 0: [1e9, -1e9], 1: [1e9, -1e9], 2: [1e9, -1e9] };
   for (let k = 0; k < m.idx.length; k++) {
     const band = SEATS.band[m.idx[k]] as 0 | 1 | 2;
@@ -72,7 +81,18 @@ export function layoutOf(m: { idx: Int32Array; py: Float32Array; h: number; px?:
   }
   for (const k of [0, 1, 2] as const) b[k] = [Math.floor(b[k][0]), Math.ceil(b[k][1])];
   const text = { ...b, 1: [b[1][0], Math.round(b[1][1] - (b[1][1] - b[1][0]) * BAND1_TUNNEL)] as [number, number] };
-  return { bands: b, text, content: narrow ? CONTENT_NARROW : CONTENT_WIDE, narrow, secs: m.px && m.w ? sectionsOf(m.idx, m.px, m.w, m.py, m.h) : undefined };
+  const measured = m.px && m.w ? { secs: sectionsOf(m.idx, m.px, m.w, m.py, m.h), cells: cellsOf(m.px, m.py, m.w, m.h) } : {};
+  return { bands: b, text, content: narrow ? CONTENT_NARROW : CONTENT_WIDE, narrow, seat, ...measured };
+}
+/** 1 in every picture cell a seat's card lands in */
+function cellsOf(px: Float32Array, py: Float32Array, w: number, h: number) {
+  const cells = new Uint8Array(w * h);
+  for (let k = 0; k < px.length; k++) {
+    const x = Math.min(w - 1, Math.max(0, Math.floor(px[k] * w)));
+    const y = Math.min(h - 1, Math.max(0, Math.floor(py[k] * h)));
+    cells[y * w + x] = 1;
+  }
+  return cells;
 }
 /** each band's sections in picture cells, left to right (slivers at the region's edges dropped: SEC_MIN). Each is the
  *  span every one of its rows covers (the inner edges: seen in perspective an aisle runs on a slant, so the outer
@@ -120,6 +140,181 @@ const cxAt = (p: Picture, f: number) => {
   const c = layOf(p).content;
   return p.w * (c[0] + (c[1] - c[0]) * f);
 };
+
+// ---------------------------------------------------------------- the stunts' words round the aisles
+/**
+ * THE STUNTS' WORDS ROUND THE AISLES (sweep 2026-10-31 #48), as the chant and the thesis got: THE TREATY, WE PROMISE /
+ * TO BE CAREFUL, FOR IMMEDIATE RELEASE and A SOMBERLY / WRITTEN LETTER were set in the typeface across their band,
+ * and the aisles and tunnel mouths ate letters wherever they fell (THE TREA▮TY, PROM▮ISE, REL▮ASE, A S▮MBERLY).
+ *  - a wide picture with a measured layout (16:9): set LETTER BY LETTER as the thesis (a-pics › stuntPlan): every
+ *    letter's box on cards only, the aisles in the word gaps and at copy.ts's B_CHORUS.splits (syllables) only. These
+ *    lines are longer than the thesis's, so their letters keep a tight gap (STAND_LINE) and each line takes the
+ *    biggest letters (STAND_ROWS, STAND_STRETCH) at which that holds; the press release's heading takes two bands
+ *    (B_CHORUS.releaseTall).
+ *  - a 9:16 slice (`seat` set by the caller): the words are left out of the picture and lettered on the band's seats
+ *    in the stunt's block capitals (a-font › seatLinePlan, as 9:16's thesis and bridge), over the picture (seatInks);
+ *    the caller's layer takes them as `fn` (b-chorus › seatFace).
+ * false = the typeface across the band, as before.
+ */
+const STAND_LETTERS = true;
+/** 16:9: the spacing (the thesis's a-pics LINE, but a fixed letter gap of `gap` cells: an aisle inside a word parts it
+ *  whatever the gap round it, so these long lines keep their words tight and short and put the aisles in the word
+ *  gaps and at the splits, B_CHORUS.splits (syllables: kept to a letter gap's width, not opened like the thesis's
+ *  ANY|ONE); an aisle anywhere else inside a word costs `letterCost` per cell² of it; holes only straight up and down
+ *  (the far stand's front rows step across the picture's rows in diagonal seams, which are no aisle)) */
+const STAND_LINE: StuntSpacing = { ...LINE, gap: 3, even: 0, word: 10, wordGaps: 3, letterCost: 4, splitSoft: false, holeDiag: false };
+/** 16:9: the letters' heights tried, from the box's rows down to `min` of them, and their widths (stretch over the
+ *  typeface's own). A line takes the layout with the lowest score: each aisle inside a word 1 (`nonSplit` away from a
+ *  split), less `size` × its height's share of the box and `width` × its stretch's share of the widest (so a word is
+ *  parted once more only for letters about `1 / size` taller, and never off a split while a smaller size avoids it),
+ *  plus `cost` × the layout's own price (its gaps off their aims: a line strung out round a stand's curve) */
+const STAND_ROWS = { min: 0.5, nonSplit: 10, size: 3.5, width: 0.5, cost: 0.02 };
+const STAND_STRETCH = [2.0, 1.8, 1.6, 1.4, 1.2, 1.0, 0.8];
+/** 9:16: the seat-space spacings tried in turn, every letter a card per stroke (px 1, as the thesis's): SEAT_LINE's
+ *  (splits kept to a letter gap's width, as STAND_LINE's), then the font's one-card letter gap and a narrower word gap,
+ *  then that in the alphabet's narrow cut (a-font G4: TO BE CAREFUL); else the plain pushed layout (seatWords) */
+const STAND_SEAT: { sp: typeof SEAT_LINE; narrow: boolean }[] = [
+  { sp: { ...SEAT_LINE, splitSoft: false }, narrow: false },
+  { sp: { ...SEAT_LINE, gap: 1, word: 4, splitSoft: false }, narrow: false },
+  { sp: { ...SEAT_LINE, gap: 1, word: 4, splitSoft: false }, narrow: true },
+];
+
+/** the words a seat-lettered picture leaves out (band, text with `|` split marks, ink; `span`: lettered only on the
+ *  seats in these picture columns, e.g. a sign's or a door's sections) */
+interface SeatWord {
+  band: 0 | 1 | 2;
+  text: string;
+  ink: Ink;
+  span?: [number, number];
+}
+const SEAT_WORDS = new WeakMap<Picture, SeatWord[]>();
+
+/** one line of a stunt's words in a band (box in cells): lettered round the aisles (see STAND_LETTERS), else the
+ *  typeface as before (`o` as Picture.text's) */
+function standWords(p: Picture, band: 0 | 1 | 2, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink, id: string, o: { stretch?: number; weight?: number; maxLines?: number } = {}, span?: [number, number]) {
+  const L = layOf(p);
+  const t = markSplits(text, B_CHORUS.splits);
+  if (STAND_LETTERS && L.seat) {
+    let list = SEAT_WORDS.get(p);
+    if (!list) SEAT_WORDS.set(p, (list = []));
+    list.push({ band, text: t, ink, span });
+    return;
+  }
+  if (STAND_LETTERS && L.cells && !L.narrow && standLine(p, L, band, t, box, ink)) return;
+  p.text(text, box, ink, { id, ...o });
+}
+
+/** 16:9: the line set letter by letter (a-pics › stuntPlan) in the layout STAND_ROWS scores best: the fewest aisles
+ *  inside its words for the biggest letters (the span centred on the box before the band's whole sections). False if
+ *  nothing fits */
+function standLine(p: Picture, L: Layout, band: 0 | 1 | 2, text: string, box: { x: number; y: number; w: number; h: number }, ink: Ink) {
+  const S = L.secs?.[band];
+  const c = box.x + box.w / 2;
+  const spans: [number, number][] = [];
+  if (S?.length) {
+    const a = S[0][0],
+      b = S[S.length - 1][1] + 1;
+    const half = Math.max(box.w / 2, Math.min(c - a, b - c));
+    spans.push([c - half, c + half]);
+    if (b - a > 2 * half + 2) spans.push([a, b]);
+  } else spans.push([box.x, box.x + box.w]);
+  const full = Math.floor(box.h);
+  // the letters centred on the box, and on the band's rows that run the whole span (a curved stand's back rows stop
+  // short of its ends and its front rows of its middle, seen from the pitch: the north end's are an arch)
+  const [a, b] = [Math.max(0, Math.floor(spans[spans.length - 1][0])), Math.min(p.w, Math.ceil(spans[spans.length - 1][1]))];
+  const count = (y: number) => {
+    let n = 0;
+    for (let x = a; x < b; x++) n += L.cells![y * p.w + x];
+    return n;
+  };
+  const ys: number[] = [];
+  for (let y = Math.ceil(box.y); y < Math.floor(box.y + box.h); y++) ys.push(y);
+  const most = Math.max(0, ...ys.map(count));
+  const whole = ys.filter((y) => count(y) >= most * 0.9);
+  const mids = [box.y + box.h / 2];
+  if (whole.length && Math.abs((whole[0] + whole[whole.length - 1] + 1) / 2 - mids[0]) >= 1) mids.push((whole[0] + whole[whole.length - 1] + 1) / 2);
+  let fewest: { bad: number; draw: () => void } | null = null;
+  for (let rows = full; rows >= Math.max(4, Math.ceil(full * STAND_ROWS.min)); rows--)
+    for (const sx of STAND_STRETCH)
+      for (const mid of mids)
+        for (const [x0, x1] of spans) {
+          const y = Math.max(box.y, Math.min(box.y + box.h - rows, mid - rows / 2));
+          const plan = stuntPlan(p, { cells: L.cells! }, text, { x: x0, y, w: x1 - x0, h: rows }, ink, { ...STAND_LINE, stretch: [sx, sx, 1] });
+          if (!plan) continue;
+          // the aisles inside words (one away from a split counts more), less the letters' size, plus the layout's price
+          const parts = plan.kinds.reduce((n, k, i) => n + (plan.f[i] > 0 ? (k === 'letter' ? STAND_ROWS.nonSplit : k === 'split' ? 1 : 0) : 0), 0);
+          const bad = parts - STAND_ROWS.size * (rows / full) - STAND_ROWS.width * (sx / STAND_STRETCH[0]) + STAND_ROWS.cost * plan.cost;
+          if (!fewest || bad < fewest.bad - 1e-9) fewest = { bad, draw: plan.draw };
+        }
+  fewest?.draw();
+  return !!fewest;
+}
+
+/**
+ * 9:16: every seat's ink for a seat-lettered picture (the picture where its region's seats read it, its words
+ * lettered over it on their bands' seats), or undefined when it has no words. Each band's words are set on the seats
+ * every one of its rows has across the same span of u (so a letter's columns line up row to row) and only on whole
+ * rows (a row a tunnel mouth shortens would shift the letters after it), in the first of STAND_SEAT's spacings where
+ * no aisle parts a word away from a split (else the one with the fewest).
+ */
+export function seatInks(cards: CardSection, R: Region, p: Picture): Uint8Array | undefined {
+  const words = SEAT_WORDS.get(p);
+  if (!words?.length) return undefined;
+  const m = cards.regionMap(R);
+  const inks = new Uint8Array(SEATS.count).fill(CLEAR);
+  for (let q = 0; q < m.idx.length; q++) inks[m.idx[q]] = p.at(m.px[q], m.py[q]);
+  // u unwrapped round the region's middle (the north end runs through u 0) and signed to run left to right in the
+  // picture (seen from the pitch the north end's u runs the other way)
+  let cx = 0,
+    cy = 0;
+  for (const x of m.idx) (cx += Math.cos(SEATS.u[x] * 2 * Math.PI)), (cy += Math.sin(SEATS.u[x] * 2 * Math.PI));
+  const uc = Math.atan2(cy, cx) / (2 * Math.PI);
+  const du = (x: number) => ((((SEATS.u[x] - uc) % 1) + 1.5) % 1) - 0.5;
+  let mu = 0,
+    mx = 0,
+    cov = 0;
+  for (let q = 0; q < m.idx.length; q++) (mu += du(m.idx[q])), (mx += m.px[q]);
+  (mu /= Math.max(1, m.idx.length)), (mx /= Math.max(1, m.idx.length));
+  for (let q = 0; q < m.idx.length; q++) cov += (du(m.idx[q]) - mu) * (m.px[q] - mx);
+  const dir = cov < 0 ? -1 : 1;
+  const uOf = (x: number) => dir * du(x);
+  const acc = { rowOf: (x: number) => Math.round(SEATS.v[x] * 84), uOf, secOf: (x: number) => SEATS.sec[x] };
+  const cellX = new Map<number, number>();
+  for (let q = 0; q < m.idx.length; q++) cellX.set(m.idx[q], m.px[q] * m.w);
+  for (const w of words) {
+    const all = Array.from(m.idx).filter((x) => SEATS.band[x] === w.band && (!w.span || (cellX.get(x)! >= w.span[0] && cellX.get(x)! <= w.span[1])));
+    const rows = new Map<number, number[]>();
+    for (const x of all) {
+      const r = acc.rowOf(x);
+      const a = rows.get(r);
+      if (a) a.push(x);
+      else rows.set(r, [x]);
+    }
+    let ua = -1e9,
+      ub = 1e9;
+    for (const a of rows.values()) {
+      let lo = 1e9,
+        hi = -1e9;
+      for (const x of a) (lo = Math.min(lo, uOf(x))), (hi = Math.max(hi, uOf(x)));
+      (ua = Math.max(ua, lo)), (ub = Math.min(ub, hi));
+    }
+    const span = new Map<number, number[]>();
+    for (const [r, a] of rows) span.set(r, a.filter((x) => uOf(x) >= ua - 1e-6 && uOf(x) <= ub + 1e-6));
+    const most = Math.max(0, ...[...span.values()].map((a) => a.length));
+    const seats = [...span.values()].filter((a) => a.length === most).flat();
+    const plain = w.text.replace(/\|/g, '');
+    // the first spacing with no aisle inside a word away from a split (else the one with the fewest)
+    let best: { map: Map<number, Ink>; nonSplit: number } | null = null;
+    for (const t of STAND_SEAT) {
+      if (best && !best.nonSplit) break;
+      const plan = seatLinePlan(seats, w.text, w.ink, acc, t.sp, { px: 1, narrow: t.narrow });
+      if (plan && (!best || plan.nonSplit < best.nonSplit)) best = plan;
+    }
+    const out = best?.map ?? seatWords(seats, plain, w.ink, acc);
+    for (const [seat, k] of out) inks[seat] = k;
+  }
+  return inks;
+}
 
 const FIELD_INK: Record<string, Ink> = { cardGold: INK.gold, cardGreen: INK.green, cardOrange: INK.orange, cardViolet: INK.violet, cardWhite: INK.white };
 const fieldInk = (n: number) => FIELD_INK[NATIONS[n].fieldKey] ?? INK.white;
@@ -190,7 +385,7 @@ function dodgeAisles(p: Picture, word: string, box: { x: number; y: number; w: n
 /** the page: white, THE TREATY over its terms */
 export function treatyPic(p: Picture) {
   p.fill(INK.white);
-  p.text(B_CHORUS.treaty.title, bandBox(p, 2, layOf(p).narrow ? 1 : 10, 2), INK.black, { id: 'b/treaty/title', stretch: 1.8, maxLines: layOf(p).narrow ? 2 : 1 });
+  standWords(p, 2, B_CHORUS.treaty.title, bandBox(p, 2, layOf(p).narrow ? 1 : 10, 2), INK.black, 'b/treaty/title', { stretch: 1.8, maxLines: layOf(p).narrow ? 2 : 1 });
   // the signature line (a black rule) across the bottom of band 1 (the terms are on the scoreboard: SHARED.treaty.line)
   const b1 = bandBox(p, 1, 8, 1);
   const yRule = Math.round(b1.y + b1.h * 0.9);
@@ -338,7 +533,10 @@ export function pausePic(p: Picture) {
   // the door: black, down the middle of every band; a knob; the hanger's string from a nail at the top of band 2
   const B = layOf(p).bands;
   const Lay = layOf(p);
-  const door = PAUSE_ON_SECTIONS && !Lay.narrow ? middlePair(p, Lay.secs?.[0]) : null;
+  // 9:16 lettered on the seats: the door and the sign on whole sections too (the words go on their seats, aisle to
+  // aisle: PAUSED read PA▮SED and BACK SOON lost letters to the slice's aisles), the sign the band's full height
+  const seat = STAND_LETTERS && !!Lay.seat;
+  const door = PAUSE_ON_SECTIONS && (!Lay.narrow || seat) ? middlePair(p, Lay.secs?.[0]) : null;
   // the sign over band 1's aisle nearest the door's (the bands' aisles need not line up)
   const sign = door ? middlePair(p, Lay.secs?.[1], (door[0][1] + door[1][0]) / 2) : null;
   const x0 = door ? door[0][0] - 1 : cxAt(p, PAUSE_DOOR.x0),
@@ -356,11 +554,14 @@ export function pausePic(p: Picture) {
     // the sign over the two sections round band 1's middle aisle: PAU | SED
     const bx0 = sign[0][0] - 1,
       bx1 = sign[1][1] + 1;
-    p.rect(bx0, b1.y, bx1, b1.y + b1.h, INK.gold);
-    p.rect(bx0 + 2, b1.y + 1, bx1 - 2, b1.y + b1.h - 1, INK.black);
+    const by0 = seat ? B[1][0] : b1.y,
+      by1 = seat ? B[1][1] + 1 : b1.y + b1.h;
+    p.rect(bx0, by0, bx1, by1, INK.gold);
+    p.rect(bx0 + 2, by0 + 1, bx1 - 2, by1 - 1, INK.black);
     const w = B_CHORUS.pause.sign;
     const k = Math.ceil(w.length / 2);
-    pairWords(p, [sign[0][0] + 1, sign[0][1]], [sign[1][0], sign[1][1] - 1], b1.y + 1.5, b1.h - 3, [w.slice(0, k), w.slice(k)], INK.gold, 'b/pause/sign', { stretch: 1.4 });
+    if (seat) standWords(p, 1, w, b1, INK.gold, 'b/pause/sign', {}, [bx0 + 2, bx1 - 2]);
+    else pairWords(p, [sign[0][0] + 1, sign[0][1]], [sign[1][0], sign[1][1] - 1], b1.y + 1.5, b1.h - 3, [w.slice(0, k), w.slice(k)], INK.gold, 'b/pause/sign', { stretch: 1.4 });
   } else {
     p.rect(b1.x, b1.y, b1.x + b1.w, b1.y + b1.h, INK.gold);
     p.rect(b1.x + 2, b1.y + 1, b1.x + b1.w - 2, b1.y + b1.h - 1, INK.black);
@@ -370,7 +571,8 @@ export function pausePic(p: Picture) {
   const sub = B_CHORUS.pause.sub.split(' ');
   if (door && sub.length === 2) {
     const t0 = bandBox(p, 0, 2, 2);
-    pairWords(p, door[0], door[1], t0.y, t0.h, [sub[0], sub[1]], INK.white, 'b/pause/sub', { stretch: 1.3, weight: 900 });
+    if (seat) standWords(p, 0, B_CHORUS.pause.sub, t0, INK.white, 'b/pause/sub', {}, [x0, x1]);
+    else pairWords(p, door[0], door[1], t0.y, t0.h, [sub[0], sub[1]], INK.white, 'b/pause/sub', { stretch: 1.3, weight: 900 });
   } else p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, PAUSE_SUB.x0, PAUSE_SUB.x1), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900, maxLines: narrow ? 2 : 1 });
   return p;
 }
@@ -381,8 +583,8 @@ const PROMISE_HAND = { size: 0.36, drop: 4, len: 1.45, finger: 0.3, edge: 0.15 }
 export function promisePic(p: Picture) {
   p.fill(INK.white);
   const ix = layOf(p).narrow ? 1 : 6;
-  p.text(B_CHORUS.promise[0], bandBox(p, 2, ix, 1.5, 0.05, 0.95), INK.black, { id: 'b/promise/0', stretch: 1.6 });
-  p.text(B_CHORUS.promise[1], bandBox(p, 1, ix, 1.5, 0.05, 0.95), INK.black, { id: 'b/promise/1', stretch: 1.6 });
+  standWords(p, 2, B_CHORUS.promise[0], bandBox(p, 2, ix, 1.5, 0.05, 0.95), INK.black, 'b/promise/0', { stretch: 1.6 });
+  standWords(p, 1, B_CHORUS.promise[1], bandBox(p, 1, ix, 1.5, 0.05, 0.95), INK.black, 'b/promise/1', { stretch: 1.6 });
   // band 0: a hand held behind a back (a gold jacket's hem across the band), its first two fingers crossed: a black
   // silhouette, the front finger edged in white so the cross reads from across the field (it was a gold blob on white:
   // the polish pass; PROMISE_HAND sizes it)
@@ -440,8 +642,12 @@ export function promisePic(p: Picture) {
 export function releasePic(p: Picture) {
   p.fill(INK.white);
   const narrow = layOf(p).narrow;
-  p.text(B_CHORUS.release, bandBox(p, 2, narrow ? 1 : 4, narrow ? 1 : 2, 0.03, 0.97), INK.black, { id: 'b/release/head', stretch: 1.5, maxLines: narrow ? 2 : 1 });
-  for (const band of [1, 0] as const) {
+  // lettered round the aisles (both aspects on a measured layout): the heading over two bands (B_CHORUS.releaseTall:
+  // one line can't be spaced round the aisles at a legible size), the type under it in the third
+  const tall = STAND_LETTERS && (layOf(p).seat || (!!layOf(p).cells && !narrow));
+  if (tall) B_CHORUS.releaseTall.forEach((line, k) => standWords(p, (2 - k) as 2 | 1, line, bandBox(p, (2 - k) as 2 | 1, 1, 1), INK.black, `b/release/head${k}`));
+  else standWords(p, 2, B_CHORUS.release, bandBox(p, 2, narrow ? 1 : 4, narrow ? 1 : 2, 0.03, 0.97), INK.black, 'b/release/head', { stretch: 1.5, maxLines: narrow ? 2 : 1 });
+  for (const band of tall ? ([0] as const) : ([1, 0] as const)) {
     const [a, b] = layOf(p).bands[band];
     for (let y = a + 2, k = 0; y < b - 2; y += 4, k++) {
       const end = 0.98 - ((k * 37 + band * 11) % 23) / 100 - (y + 4 >= b - 2 && band === 0 ? 0.4 : 0);
@@ -470,7 +676,7 @@ export function letterPic(p: Picture, nations = NATIONS_SPREAD(5, 2)) {
   // the label: the picture names itself (the board too)
   B_CHORUS.letterLines.forEach((line, k) => {
     const band = (k === 0 ? 1 : 0) as 0 | 1;
-    p.text(line, bandBox(p, band, narrow ? 1 : 4, 1.5, 0.02, 0.98), INK.black, { id: `b/letter/label${k}`, stretch: 1.5, maxLines: narrow ? 2 : 1 });
+    standWords(p, band, line, bandBox(p, band, narrow ? 1 : 4, 1.5, 0.02, 0.98), INK.black, `b/letter/label${k}`, { stretch: 1.5, maxLines: narrow ? 2 : 1 });
   });
   return p;
 }

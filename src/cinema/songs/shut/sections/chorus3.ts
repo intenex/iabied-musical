@@ -10,10 +10,10 @@ import { VIEWS, PYLONS, bowlPoint, bankOn, type BankState } from '../../../heroe
 import { eTimes, type ETimes } from './e-time.ts';
 import { chorusShot, chorusShotStart, CUT, type ChorusShot } from './e-shots.ts';
 import { EWorld, type FieldCard } from './e-world.ts';
-import { INK, CARD_GRADE, type CardFrame, type Layer, type Picture, type Wave } from '../../../heroes/sd-cards.ts';
+import { INK, CARD_GRADE, type CardFrame, type Layer, type Picture, type Region, type Wave } from '../../../heroes/sd-cards.ts';
 import { countTimes, mapLayer } from '../../../heroes/sd-map.ts';
 import { FAR, FAR_U, FAR_PIC, REST, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
-import { chantPic, pausePic, promisePic, releasePic, laidOut, layoutOf } from './b-pics.ts';
+import { chantPic, pausePic, promisePic, releasePic, laidOut, layoutOf, seatInks } from './b-pics.ts';
 
 /**
  * CHORUS 3 · ≈157.59–182.07 · UNWATCHED 0; THE WHOLE WORLD BREATHES (builder E). Storyboard: docs/storyboard-18.md ›
@@ -93,6 +93,12 @@ export const GESTURE = { pauseUp: -0.15, pauseDown: 0.3, up: -0.3, down: -0.32, 
  *  choruses 1 and 2, so its black door spans whole sections aisle to aisle (round 3: on the default span an aisle ran
  *  through the B of BACK, 165.6-166.6). false = the default layout */
 export const PAUSE_MEASURED = true;
+/** the gestures' words lettered round the aisles, as choruses 1 and 2 (b-pics › standWords; sweep 2026-10-31 #48):
+ *  16:9 every gesture on the far stand's measured layout (WE PROMISE / TO BE CAREFUL and FOR IMMEDIATE RELEASE lost
+ *  letters to the aisles: "WE PROMI▮SE", "REL▮EASE"); 9:16 laid out in the 9:16 money shot's own frame (a view region,
+ *  FAR_PIC_P: they were laid out for 16:9's wider view and ran off the tall frame, "VVE PROMISE", "FOR IMM▮EDIATE
+ *  RELEA") with the words lettered on the seats. false = PAUSE_MEASURED alone, one layout for both aspects */
+export const GESTURES_LETTERED = true;
 /** the shots whose card pictures must read (B's CARD_GRADE), and the a cappella's half-light lift on top of it */
 const CARD_SHOTS = new Set<ChorusShot>(['voices', 'echo', 'map', 'nations', 'gestures', 'gestures2', 'waves', 'breathe']);
 export const GRADE_CARDS_HALF = { exposure: 1.0 };
@@ -117,6 +123,8 @@ let W: EWorld;
 let CHANT: Picture;
 let MAP: (t: number) => Picture;
 let GESTURES: Picture[];
+/** 9:16's gestures (GESTURES_LETTERED): each one's region and every seat's ink */
+let GESTURES_P: { region: Region; inks: Uint8Array | undefined; pic: Picture }[] | null = null;
 
 type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; focus?: number; near?: number };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -195,7 +203,14 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
 
 /** every card in the bowl at frame time ft: the chant, the echo, the map, the 0, the seals, the gestures face
  *  down, the three red waves, the red lifting off and the breath round the white stands */
-function cardFrame(ft: number): CardFrame {
+function cardFrame(ft: number, P = false): CardFrame {
+  // a gesture's face: 9:16's own layout (its words on the seats), else the far stand's picture
+  const face = (k: number): Pick<Layer, 'region' | 'picture' | 'fn'> => {
+    const g = P ? GESTURES_P?.[k] : undefined;
+    if (!g) return { region: FAR_PIC, picture: GESTURES[k] };
+    const inks = g.inks;
+    return inks ? { region: g.region, fn: (i: number) => inks[i] } : { region: g.region, picture: g.pic };
+  };
   const layers: Layer[] = [
     // E1: the far stand from its centre out, by voice alone
     { t0: T.shut1 - 0.04, region: FAR_PIC, picture: CHANT, flip: { kind: 'ripple', at: [0.5, 0.5], dur: SPREAD.far }, clean: true },
@@ -211,11 +226,11 @@ function cardFrame(ft: number): CardFrame {
     // E6–E7: the three gestures on the far stand; each turned face down (the cards' blank backs) on its word
     // E6–E7: the three company gestures flip by on the far stand, one on each stress, each turned face down (the
     // cards' blank backs) on the next beat: for good
-    { t0: T.not1 + GESTURE.pauseUp, region: FAR_PIC, picture: GESTURES[0], flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
+    { t0: T.not1 + GESTURE.pauseUp, ...face(0), flip: { kind: 'wipe', dir: 'right', dur: 0.3 }, clean: true },
     { t0: T.band + GESTURE.pauseDown, region: FAR_PIC, ink: INK.stock, flip: { kind: 'wipe', dir: 'down', dur: 0.2 }, clean: true },
-    { t0: T.promise + GESTURE.up, region: FAR_PIC, picture: GESTURES[1], flip: { kind: 'wipe', dir: 'right', dur: 0.25 }, clean: true },
+    { t0: T.promise + GESTURE.up, ...face(1), flip: { kind: 'wipe', dir: 'right', dur: 0.25 }, clean: true },
     { t0: T.press + GESTURE.down, region: FAR_PIC, ink: INK.stock, flip: { kind: 'wipe', dir: 'down', dur: 0.18 }, clean: true },
-    { t0: T.press + GESTURE.releaseUp, region: FAR_PIC, picture: GESTURES[2], flip: { kind: 'wipe', dir: 'right', dur: 0.22 }, clean: true },
+    { t0: T.press + GESTURE.releaseUp, ...face(2), flip: { kind: 'wipe', dir: 'right', dur: 0.22 }, clean: true },
     { t0: T.release + GESTURE.releaseDown, region: FAR_PIC, ink: INK.stock, flip: { kind: 'wipe', dir: 'down', dur: 0.2 }, clean: true },
     // E8: the bowl to white for the waves, then red after the third "down!)"
     { t0: T.shut3 - 0.35, ink: INK.white, flip: { kind: 'round', from: FAR_U.uc, dur: SPREAD.white, both: true } },
@@ -234,9 +249,9 @@ function cardFrame(ft: number): CardFrame {
 
 /** the card frame is the same for every sub-frame of an output frame: build it once (B's card section recomputes
  *  the seats whenever the frame time or the layers array changes) */
-let cardsCache: { ft: number; f: CardFrame } | null = null;
-function frameCards(ft: number) {
-  if (!cardsCache || cardsCache.ft !== ft) cardsCache = { ft, f: cardFrame(ft) };
+let cardsCache: { ft: number; P: boolean; f: CardFrame } | null = null;
+function frameCards(ft: number, P = false) {
+  if (!cardsCache || cardsCache.ft !== ft || cardsCache.P !== P) cardsCache = { ft, P, f: cardFrame(ft, P) };
   return cardsCache.f;
 }
 
@@ -314,9 +329,20 @@ const section: CinemaSection = {
     CHANT = W.cards.picture(FAR_PIC, (p) => chantPic(p));
     // B's map, the whole story to its end: the last three clusters slide in and are ringed on chorus 3's "see"
     MAP = mapLayer(W.cards.picture(FAR), countTimes(ctx.clock), { only: 3 });
+    const lay = layoutOf(W.cards.regionMap(FAR_PIC), false);
     GESTURES = [pausePic, promisePic, releasePic].map((paint) =>
-      W.cards.picture(FAR_PIC, (p) => paint(paint === pausePic && PAUSE_MEASURED ? laidOut(p, layoutOf(W.cards.regionMap(FAR_PIC), false)) : p)),
+      W.cards.picture(FAR_PIC, (p) => paint(GESTURES_LETTERED || (paint === pausePic && PAUSE_MEASURED) ? laidOut(p, lay) : p)),
     );
+    if (GESTURES_LETTERED) {
+      // 9:16: laid out in the gestures shot's own frame (its camera at the push's middle), the words on the seats
+      const v = VIEWS.opposite({ u: FAR_U.uc, portrait: true, fov: OPP_FOV_P });
+      const region: Region = { u0: FAR_U.u0, u1: FAR_U.u1, view: { pos: v.pos, target: v.target, fov: v.fov, aspect: 9 / 16 }, name: 'chorus3/far-p' };
+      const layP = layoutOf(W.cards.regionMap(region), true, true);
+      GESTURES_P = [pausePic, promisePic, releasePic].map((paint) => {
+        const pic = paint(laidOut(W.cards.picture(region), layP));
+        return { region, inks: seatInks(W.cards, region, pic), pic };
+      });
+    }
     // the board as chorus 2 left it: WATCHED 21 · UNWATCHED 3
     const B = W.board;
     const steps = SHARED.count.steps;
@@ -344,7 +370,7 @@ const section: CinemaSection = {
     W.update(cin, ctx, sub, {
       banks: () => bank(t),
       stadium: { near: c.near ?? 0.2 },
-      cards: frameCards(ft),
+      cards: frameCards(ft, P),
       field: (i, x, z, f) => fieldCard(i, x, z, ft, P, f, c.p, id === 'voices' ? VOICES_CLEAR : 0),
       fieldKey: `${ft}/${id}`,
       board: { level: 1 },
