@@ -618,6 +618,16 @@ const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const, behi
  * with the voice (pixar-anim run 1's parked item)
  */
 /**
+ * CHEAT_WALK (anim-r2, `&toyoff=cheatwalk`): walking (by the walk's own envelope), the lens cheat never takes a look on
+ * someone further round from the front than `cap` rad (short of the rig's behind-fade, BEHIND_FADE.walk) unless the look
+ * truly is: CHEAT_BACK's cap is let go of through a walk (where the cheat carries a look across straight behind, 13 at
+ * 2.8-3.2), and with the lens behind a walker the cheat turned his look 92 deg round toward it, 120-152 deg from his front;
+ * the behind-fade then turned his head back to the front, the back of his head to the lens on his line, 141 deg: Felix
+ * walking to June at the window, 06 at 1.4-1.7 (the release QA's face-away). Held at `cap`, his head stays round toward the
+ * lens at the neck's limit, a lost profile
+ */
+const CHEAT_WALK = { on: anim2On('cheatwalk'), cap: 2.1 };
+/**
  * OTHER_EST (anim-r2, `&toyoff=otheraim`): a person not yet posed this frame (the cast is posed one by one, so the first
  * one's gestures aim at the others before their bodies exist) is aimed at by the Blocking's estimate of their head
  * (approxHeadPure: through walks, sits and stands as they go), not their state's mark or seat: as June's sit was cued, the
@@ -7161,6 +7171,17 @@ export class Performer {
             if (wG > 0 && Math.abs(r0 + d) > cap) {
               const d2 = Math.sign(r0 + d) * cap - r0;
               p.sub(eye).applyAxisAngle(UP, (d2 - d) * wG).add(eye);
+            }
+            // (CHEAT_WALK: through a walk, no further round than CHEAT_WALK.cap unless the look truly is)
+            if (CHEAT_WALK.on) {
+              let envW = 0;
+              for (const w of this.walks.get(plan.id) ?? []) {
+                if (t < w.t0 || t > w.t1) continue;
+                const dw = w.t1 - w.t0;
+                envW = Math.max(envW, ss(w.t0, w.t0 + 0.2 * dw, t) * (1 - ss(w.t1 - 0.2 * dw, w.t1, t)));
+              }
+              const dN = lerpAngle(0, Math.atan2(p.x - eye.x, p.z - eye.z) - a0, 1), capW = Math.max(Math.abs(r0), CHEAT_WALK.cap);
+              if (envW > 0 && Math.abs(r0 + dN) > capW) p.sub(eye).applyAxisAngle(UP, (Math.sign(r0 + dN) * capW - r0 - dN) * envW).add(eye);
             }
           }
         }
