@@ -4,6 +4,7 @@ import { clamp01, hash, seg } from '../../../kit/anim.ts';
 import { fernAtlas, mountainsArt, treeAtlas } from './bridge-art.ts';
 import { lockKick, rise, type PieceDef } from './bridge-shore.ts';
 import type { BT } from './bridge-time.ts';
+import { foldLeans, forwardOpen, foldBow } from './bridge-fold.ts';
 
 /**
  * PAGE 2 · 470,000,000 YEARS AGO · "the stone turned to forest".
@@ -59,7 +60,7 @@ export class Forest {
       { tex: m4, w: 1.5, h: 0.36, xc: 1.2, s: 1.46, d0: 0.22 },
     ];
     for (const p of this.pieces) {
-      p.card = new Card(U, { w: p.w, h: p.h, ink: p.tex.ink, wash: p.tex.wash, phase: p.tex.phase, freq: 86, trans: 0.32, seg: [16, 6] });
+      p.card = new Card(U, { w: p.w, h: p.h, ink: p.tex.ink, wash: p.tex.wash, phase: p.tex.phase, freq: 86, trans: 0.32, seg: [16, 6], back: 'print' });
       p.card.u.uBow.value = 0.5;
       this.mossify(p.card.au);
       this.group.add(p.card.mesh);
@@ -123,7 +124,7 @@ export class Forest {
     return (this.x1 - this.x0 + 0.8) * seg(t, this.tA, this.tB);
   }
 
-  update(t: number, o: number, leaf: Leaf, sub: { flat: number }) {
+  update(t: number, o: number, leaf: Leaf, sub: { flat: number; face?: LeafPose }) {
     const vis = o > 0.002;
     this.group.visible = vis;
     const R = this.frontR(t);
@@ -133,16 +134,23 @@ export class Forest {
     leaf.au.uAnimGlow.value.setRGB(0.34, 0.85, 0.16).multiplyScalar(g);
     if (!vis) return;
     const pose: LeafPose = leaf.pose;
-    for (const p of this.pieces) {
+    // each piece folds forward and lies flat before the facing page reaches it (bridge-fold.ts)
+    const want = this.pieces.map((p) => {
       const r = rise(o, p.d0);
-      const phi = (Math.PI / 2) * r + lockKick(t, this.T.same2, 0.05) * r + sub.flat;
-      p.card!.onPage(pose, p.xc, p.s, Math.max(0, phi), 0.002);
+      return (Math.PI / 2) * r + lockKick(t, this.T.same2, 0.05) * r + sub.flat;
+    });
+    const beta = foldLeans(pose, sub.face, this.pieces, want);
+    this.pieces.forEach((p, i) => {
+      p.card!.onPage(pose, p.xc, p.s, Math.PI - beta[i], 0.002);
+      foldBow(p.card!.u as never, beta[i]);
       p.card!.au.uAnimR.value = R;
       p.card!.au.uAnimGlow.value.setRGB(0.34, 0.85, 0.16).multiplyScalar(g);
-    }
+    });
+    // the trees and ferns lean forward with the layers, never steeper than the flattest
+    const layers = Math.min(...beta) / (Math.PI / 2);
     for (const ic of [this.trees, this.ferns]) {
       leaf.pose.apply(ic.lu);
-      ic.u.uOpen.value = clamp01((o - 0.25) / 0.6);
+      ic.u.uOpen.value = forwardOpen(Math.min(clamp01((o - 0.25) / 0.6), layers));
     }
   }
 }

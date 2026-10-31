@@ -309,9 +309,10 @@ class Bridge {
     L[0].au.uAnimO.value.copy(so.P);
     L[0].au.uAnimR.value = lerp(-0.6, 4.2, Math.pow(seg(t, T.poison - 0.05, T.never1 + 0.3), 0.85));
     const open = this.book.open;
-    this.shore.update(t, open[1], L[1].pose, { flat: 0 });
-    this.forest.update(t, open[2], L[2], { flat: 0 });
-    this.barley.update(t, open[3], L[3], { flat: 0 });
+    // each spread's pop-ups fold flat before the facing page (the leaf before) meets them, and rise as it lifts off (bridge-fold.ts)
+    this.shore.update(t, open[1], L[1].pose, { flat: 0, face: L[0].pose });
+    this.forest.update(t, open[2], L[2], { flat: 0, face: L[1].pose });
+    this.barley.update(t, open[3], L[3], { flat: 0, face: L[2].pose });
     const lat = this.lattice.update(t, open[4], L[4].pose);
     // the ghost of the city stands just behind the mind, at the same footing
     this.ghost.onPage(L[4].pose, 0, this.lattice.ss - 0.04, (Math.PI / 2) * smooth(clamp01((open[4] - 0.05) / 0.9)));

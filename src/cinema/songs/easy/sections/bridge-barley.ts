@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { Boxes, Card, InstCards, type BoxDef, type InstCardDef, type Leaf, type PopupU } from '../../../heroes/popup.ts';
+import { Boxes, Card, InstCards, type BoxDef, type InstCardDef, type Leaf, type LeafPose, type PopupU } from '../../../heroes/popup.ts';
 import { clamp01, easeOutBack, hash, seg, smooth } from '../../../kit/anim.ts';
 import { barleyAtlas, hillsArt, skylineArt, type Tower } from './bridge-art.ts';
 import { lockKick, rise, type PieceDef } from './bridge-shore.ts';
 import type { BT } from './bridge-time.ts';
+import { foldLeans, forwardOpen, foldBow } from './bridge-fold.ts';
 
 /**
  * PAGE 3 · 10,000 YEARS AGO · "we planted the barley".
@@ -27,7 +28,7 @@ export class Barley {
   constructor(readonly U: PopupU, readonly T: BT) {
     const h = hillsArt(4.1, 0.5, 2, '#a89a55');
     this.hills = { tex: h, w: 4.1, h: 0.5, xc: 0, s: 0.2, d0: 0 };
-    this.hills.card = new Card(U, { w: 4.1, h: 0.5, ink: h.ink, wash: h.wash, phase: h.phase, freq: 62, trans: 0.32, seg: [16, 6] });
+    this.hills.card = new Card(U, { w: 4.1, h: 0.5, ink: h.ink, wash: h.wash, phase: h.phase, freq: 62, trans: 0.32, seg: [16, 6], back: 'print' });
     this.group.add(this.hills.card.mesh);
     // the skyline grows on the words: town (world), old city (never), modern towers (same)
     const towersModern: Tower[] = [];
@@ -57,7 +58,7 @@ export class Barley {
       { tex: st, w: 3.8, h: 0.58, xc: -0.05, s: 0.54, d0: 0, cue: T.world3 - 0.05 },
     ];
     for (const p of this.city) {
-      p.card = new Card(U, { w: p.w, h: p.h, ink: p.tex.ink, wash: p.tex.wash, phase: p.tex.phase, freq: 70, trans: 0.3, seg: [16, 8] });
+      p.card = new Card(U, { w: p.w, h: p.h, ink: p.tex.ink, wash: p.tex.wash, phase: p.tex.phase, freq: 70, trans: 0.3, seg: [16, 8], back: 'print' });
       p.card.u.uBow.value = 0.4;
       this.group.add(p.card.mesh);
     }
@@ -101,32 +102,36 @@ export class Barley {
     this.group.add(this.field.mesh);
   }
 
-  update(t: number, o: number, leaf: Leaf, sub: { flat: number }) {
+  update(t: number, o: number, leaf: Leaf, sub: { flat: number; face?: LeafPose }) {
     const vis = o > 0.002;
     this.group.visible = vis;
     if (!vis) return;
     const T = this.T;
     const pose = leaf.pose;
-    {
-      const r = rise(o, 0);
-      this.hills.card!.onPage(pose, this.hills.xc, this.hills.s, (Math.PI / 2) * r + sub.flat, 0.002);
-    }
-    for (const p of this.city) {
+    // the hills and the skyline fold forward as one stack and lie flat before the facing page reaches them (bridge-fold.ts)
+    const stack = [this.hills, ...this.city];
+    const want = [(Math.PI / 2) * rise(o, 0) + sub.flat, ...this.city.map(() => (Math.PI / 2) * rise(o, 0.1) + lockKick(t, T.same3, 0.03) + sub.flat)];
+    const beta = foldLeans(pose, sub.face, stack, want);
+    this.hills.card!.onPage(pose, this.hills.xc, this.hills.s, Math.PI - beta[0], 0.002);
+    this.city.forEach((p, i) => {
       // the city rises out of slits in the page (a slide pop-up), with a springy overshoot
       const cue = seg(t, p.cue, p.cue + 0.38);
       const up = Math.min(1.06, easeOutBack(cue, 1.8));
-      const phi = (Math.PI / 2) * rise(o, 0.1) + lockKick(t, T.same3, 0.03) + sub.flat;
-      p.card!.onPage(pose, p.xc, p.s, Math.max(0, phi), 0.002 - (1 - up) * p.h);
+      p.card!.onPage(pose, p.xc, p.s, Math.PI - beta[i + 1], 0.002 - (1 - up) * p.h);
+      foldBow(p.card!.u as never, beta[i + 1]);
       p.card!.mesh.visible = cue > 0;
-    }
+    });
+    // the village, the towers and the barley lean forward with the skyline, never steeper than it
+    const layers = Math.min(...beta) / (Math.PI / 2);
+    const f = Math.min(clamp01((o - 0.3) / 0.6), layers);
     for (const b of [this.village, this.towers]) {
       pose.apply(b.lu);
-      b.u.uOpen.value = clamp01((o - 0.3) / 0.6);
+      b.u.uOpen.value = forwardOpen(f);
     }
     this.towers.u.uWinAmt.value = 1.6 * smooth(seg(t, T.same3, T.same3 + 0.4));
     pose.apply(this.field.lu);
     // planted: rows rise leaning; on "barley" they stand up straight (and sway)
-    this.field.u.uOpen.value = clamp01((o - 0.3) / 0.6) * (0.5 + 0.5 * smooth(seg(t, T.barley - 0.05, T.barley + 0.45)));
+    this.field.u.uOpen.value = forwardOpen(f, 0.5 + 0.5 * smooth(seg(t, T.barley - 0.05, T.barley + 0.45)));
     this.field.u.uSway.value = 1.0 + 1.5 * Math.exp(-Math.max(0, t - T.barley) / 0.8) * (t > T.barley ? 1 : 0);
   }
 }
