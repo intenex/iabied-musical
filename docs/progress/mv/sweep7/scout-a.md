@@ -70,3 +70,43 @@ The only contact nit is in the tower, and the lens-B items are relative to the f
 **Plainest shots, ranked:** ch1 panel < ch1 write < theatre < city (all mild). **Weakest section, rubric guess:**
 - **ch1's back half (57.9-66.5), both aspects:** Form 4, Light 4, Depth 3, Camera 4, Type 5, Sync 5, Idea 5, Lyrics 5, Clarity 5, Style 4.
 - Everything else reads 5 on most rows.
+
+## No. 05 Ice Cream (`icecream-3d`, `src/cinema/songs/icecream/`)
+
+The candy and toy world is consistent and mostly clean. I checked these and they hold up:
+- the music box (the cone pops up, the figurine sinks, the lid shuts)
+- the jet-fuel pour, the honey and salt
+- the bubbles in the aisle, the scoop tower
+- the capsule machine, the packets, the chili
+- the clipboard, and the cones with their tag
+- the report card, the puppets, the flood's doors
+
+The weak spot is v2's jungle (59-63 s), where the most viewers will notice.
+
+| # | aspect | time (s) | lens | what a viewer sees | notice | likely file / constant |
+|---|---|---|---|---|---|---|
+| 1 | both | 61.1-62.0 | B | **V2 F2, the tiger's eyes: the plainest frame in the film.** The downloaded tiger model, framed this close, is a faceted low-poly head with a stretched photo texture and two flat, pasted-on disc eyes. The "screen of grass" in front is three flat green bars. It reads as a placeholder, like No. 04's globe. Rebuild it as a sculpted, lit close-up: real fur and stripe shading, eyes set in sockets with a wet highlight, grass blades with depth of field. | 4 | `v2-jungle.ts` `TigerHead` (or `poseTigerInsert` framing the `ModelTiger` model), `JUNGLE`; `v2.ts` `camera('F2')`, `light('F2')` |
+| 2 | both | 59.2-60.2 | A | **V2 F, the peacock in profile: a "third leg" and a floating train.** A pink-grey limb sticks out of the bird's breast down toward the ground, beside its two real legs; it reads as a leg through the body. The "long train trailing on the ground" is a stiff thin streak held straight out above the dirt; in 9:16 it reads as a beam of light, and its shadow lies far off on the ground. | 3 | `heroes/ic-peacock.ts` (profile pose: the wing or leg part, the folded train); `v2.ts` `poseJungle`, `camera('F')` |
+| 3 | both | 62.0-63.1 | B | **V2 F3, the pounce.** The tiger model runs through with heavy blur; the bird vanishes and loose feathers fall. Readable, but the run and leap look rough next to the toy-box polish around it. | 2 | `v2.ts` `tigerPose` (path, arc, pitch); `v2-jungle.ts` `TigerLeap` |
+| 4 | 16:9 | 128.3-136.0 | B | **Bridge B-C, the wall of smiles and the caged smilers.** Rows of flat cartoon smiles in wire cages, very dark and hard to read. It's the murkiest stretch of the film; a key on the cages and more depth would help. | 2 | `bridge.ts` `walkCam` (pair 0); `bridge-rungs.ts` |
+| 5 | both | 119.9-126.9 | B | **Aside S2-S4, the desk and monitor.** A plain grey monitor on a desk with a plant, and a flat 2D cheat-detector drawing. It's documentary on purpose, but plainer than the report and sticker shots before it. | 1-2 | `aside.ts` S2-S4; `aside-print.ts` `drawDetector` |
+
+**Plainest shots, ranked:** the tiger's eyes (61.1) < the peacock in profile (59.2) < the pounce (62.0) < the bridge's smiles and cages (128-136) < the aside's desk (120-127). **Weakest section, rubric guess:**
+- **v2's jungle (59.2-63.1), both aspects:** Form 2, Light 3, Depth 3, Camera 4, Type 4, Sync 5, Idea 4, Lyrics 4, Clarity 4, Style 2 (the tiger and the peacock break the toy-box medium).
+- The rest of the film reads 4-5.
+
+## Summary for wave 2 (ranked across the four films)
+
+1. **05, 61.1-62.0: the tiger insert.** A placeholder low-poly head with disc eyes. Rebuild it (B, notice 4).
+2. **01, 145, 153 and 161: the pop-up book's turns.** The pop-ups don't fold as their leaf turns, so the shore, forest and city go through the facing page (A, notice 3). One fix covers all three: drive each spread's pop-up power to 0 as its leaf lifts, before the leaf passes 90°.
+3. **05, 59.2-60.2: the peacock in profile.** A third limb through the breast, and a stiff floating train (A, notice 3).
+4. **02, 154.0 and 184-207: ch3's swap and the outro's long hold.** Flat grey masks in black, the plainest long stretch of the bar films (B, notice 3).
+5. **02, 92.7-97.8: v2's bone board.** The generic man and the beaver under flat high-key light (B, notice 3).
+6. **01, 88.5-94.4: the Tron-grid corridor and the prints on black** (B, notice 2-3).
+7. **02, 165-171: the light stamp engulfs the AI's cube** (A, notice 2-3).
+8. Minor:
+   - 02's crown tap (a dark hand that stops short) and the brain sitting on the ape's head
+   - 02's stick redwood
+   - 03's tower rings clipping in 9:16
+   - 03's ch1 panel
+   - 01's glider half-sunk in the dune
