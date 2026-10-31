@@ -24,7 +24,6 @@ released, and `animr1` turns them off with round 1's):
 |---|---|---|
 | a word's first vowel after its F/V starts where the voice starts it (the bite holds through the hiss) | `fvhiss` | lipsync.ts FV_HISS, fitWord's `fvK` |
 | two vowels side by side said as two syllables where the voice does | `hiatus` | lipsync.ts HIATUS, hiatusOf; speechalign.mts ALT.H / ALT.HS |
-| still, the lens cheat lets go of someone walking close by | `cheatstill` | perform.ts CHEAT_STILL (pointOf's cheat) |
 | the chest and shoulders breathe in before each phrase and out through it | `breathtalk` | perform.ts BREATH_TALK, speechPhrases, breathAt |
 | a gesture aims at someone not yet posed by their estimated head, not their mark | `otheraim` | perform.ts OTHER_EST (targetPoint) |
 | walking, the lens cheat stops short of the head's behind-fade | `cheatwalk` | perform.ts CHEAT_WALK (pointOf's cheat) |
@@ -53,16 +52,22 @@ released, and `animr1` turns them off with round 1's):
    "idiot" gets its "ee" before the "uh". Clips (1920x1080 lipspair, the mouth enlarged):
    `out/review/anim-r2-hiatus-book-17~china-9.2-10.2-land-pair.mp4`, `-book-13~ai-checks-ai-8.9-9.9-land-pair.mp4`,
    `-book-15-59.2-60.1-land-pair.mp4` (and their -before/-after).
-3. **20 at 4.20, June's head whip (`cheatstill`).** In the curtain call June sits watching Ada (her look ADA 1.0-7.0) as
-   Ada leaves behind her chair. The eye-line cheat (EYE_CHEAT 0.35 in the establish) lerps the look toward the lens in
-   space; with Ada walking round close behind June and the lens on her other side, the lerped point came within 0.26 m of
-   her eyes and swept round her head with each step (the cheat turned the look 77-179 deg): her head turned 63 then 74 deg
-   in two 1/60 s steps at 4.20 (both aspects) and 140 deg back in one at 4.617 (8,400 deg/s). Still, the cheat now lets go
-   of someone walking within 1.4-2 m (by their walk's own envelope). June's head through 1-7 s: the same as main to 3.65,
-   then one turn from her right shoulder to her left as Ada crosses behind her (LOOK_BACK's band), 3.8-4.1, then following
-   Ada round (the peak 17.5 deg in one 1/60 s step at 3.817, 1,050 deg/s: the QA's head-whip line is 9 rad/s, so expect it
-   flagged there; main's was 147 rad/s). Tried and not taken: letting the cheat go for anyone round behind a still actor too
-   (smooth here, 726 deg/s peak) changed the looks in 14 of 36 films (Felix's face 33 cm in 01's opening).
+3. **20 at 4.20, June's head whip (PARKED, `patches/anim2-cheat-still.patch`).** In the curtain call June sits watching Ada
+   (her look ADA 1.0-7.0) as Ada leaves behind her chair. The eye-line cheat (EYE_CHEAT 0.35 in the establish) lerps the look
+   toward the lens in space; with Ada walking round close behind June and the lens on her other side, the cheat turned the
+   look 77-179 deg and its point came within 0.26 m of her eyes. At 4.1-4.27 CHEAT_BACK's cap let go of a 1.5 rad cheat as
+   Ada's true bearing fell through CHEAT_BACK.behind, the cheated bearing moved 8 rad/s, and LOOK_BACK's band turned that
+   into a 3.9 rad swing of the held point in three frames (63 + 74 deg at 4.20, both aspects); at 4.617 the lerped point
+   passed through her head and the cap released, 140 deg back in one frame. The patch's CHEAT_STILL (still, the cheat lets
+   go of someone walking within 1.4-2 m where the lerp's point comes near the eyes or they're round behind) makes it one
+   turn from her right shoulder to her left at 3.8-4.1 (LOOK_BACK's band at Ada's pace, peak 23 rad/s for ~10 ms), with
+   GLANCE_REACH (the GLANCE lens limit compared the head's reach-held look with the bare look unheld: a 6.9 deg step in
+   0.5 ms at 4.068 once the cheat was gone). Parked because its "round behind" test also lets go of the cheat that keeps a
+   seated watcher's face to the lens as the other walks in behind them: Felix's head turned away, blurred, as June walked
+   in, 01 at 1.33 (frames `<S2>/sc2/`); broader versions turned faces away in 04 1.0, 08 1.7, 16 6.7 and changed looks in
+   14 of 36 films; without the "behind" test the 4.20 whip stays. Next try in the patch header (the cheat as a turn round
+   the front for a target behind, or LOOK_BACK's band eased by the target's angular speed). Clips of the parked option:
+   `out/review/anim-r2-cheatstill-book-20-2.8-5.6-{land,port}.mp4` (before | the patch, at cad61788).
 4. **20 at 0.63, Felix's "teleport at the door" (PARKED, `patches/anim2-glance-back.patch`).** The head turns 69 deg in a
    frame as he sets off for the door. GLANCE's limit on the head (the face no further from the lens than the bare look) is
    measured unwrapped; with his back to the lens (rB -2.6..-3.1 rad) the glance to the door handle counts as "away" and is
@@ -98,9 +103,20 @@ released, and `animr1` turns them off with round 1's):
    SMILE_BUILD, reacts); a listener that moves on a clock is what the user rejected in run 4. No change found that wasn't
    either already there or busier.
 
-**Proofs and QA:** see "Round 2's proofs" below (filled in at the wrap).
+**Proofs and QA (2026-10-31):**
+- **Off = main.** The lips: lipstrace + lipsdiff, every channel of every speaker of the 37 timing files at 30 fps (45,907
+  frames), `TOY_OFF=animr2` against origin/main 586b6482: IDENTICAL (checked after fvhiss, hiatus and again at HEAD). The
+  bodies: probeall + animdiff (every joint, head and face point, follow-through turn, face channel and the camera) of all 36
+  book films at 3 fps in 16:9, the branch at cad61788 with `&toyoff=animr2` (:5434) against main (:5431): 36 of 36
+  IDENTICAL; in 9:16 01, 06 and 20 at HEAD (see below). Every round-2 path is gated on its anim2On switch, so the switches
+  removed since cad61788 (cheatstill, glancereach) and cheatwalk's after it don't touch the off state.
+- **Window QA** (render/toy-qa.ts, every kind, the continuity and skin passes in both aspects and the 9:16 scan, all on
+  against `&toyoff=animr2`, qadiff): the lips' windows (01 80.5-86.5, 17~china 9.0-10.4, 13~ai-checks-ai 8.7-10.1, 15
+  59.0-60.4): nothing new or worse, no face record (teeth, lids, lips). 01 35.5-37.2 (otheraim): jump 2 -> 0 (the hand), one
+  NEW 9:16 occluder, the glass on 2.8% of the frame in Felix's single at 36.50-36.62 (the class release 2 accepted). 06
+  0.3-2.6 and 20 0-6.5 ran with cheatstill in (see the scope note below).
 
-**Next:** the director's look at the clips; then the release recipe (freeze, the full QA of every film against the live
+**Next:** the director's look at the clips (each item's above); then the release recipe (freeze, the full QA of every film against the live
 release, the camera finaldiff and re-pin: the breath and the cheats move heads by mm-cm, so expect small framing moves),
 renders at 1080p, release.sh. Parked for later: 20 at 0.63 (the patch), 20's June turn at 3.8 (one fast turn, LOOK_BACK's
 band), 20 7.55 and 8.33-8.85 (Felix's door close and walk to the window: 24-36 deg steps in a frame, on main, not looked at).
