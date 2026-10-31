@@ -102,7 +102,7 @@ released, and `animr1` turns them off with round 1's):
    fastest turn there 173 deg/s (662). Its own scope run (on against `&toyoff=cheatwalk`, 16:9, 3 fps, at e9ab6121) changed
    06, 08 (Felix 3.7 cm of the face point at 14.0, not looked at), 15 (2 mm) and 13: June at 2.6-3.4 walking with Felix
    crossing behind her, where the cap flipped her head shoulder to shoulder at 1,400 deg/s; hence the "in front" condition
-   (5616a030): 13 is now identical to cheatwalk off. Rerun the scope at 5616a030 before the release (08 at 14.0 by eye). Tried first and dropped: fading the cheat out through such a walk (the
+   (5616a030): 13 and 08 (13-15 s) are now identical to cheatwalk off; 06 keeps its fix. Tried first and dropped: fading the cheat out through such a walk (the
    way's direction against the lens): no cheat at all turned his head to June, 133-146 deg from the lens at 1.0-1.4.
    Clips: `out/review/anim-r2-cheatwalk-book-06-0.4-2.4-{land,port}.mp4`.
 7. **Breath tied to speech (`breathtalk`).** The chest and shoulders (body.breath) were a fixed 3.6 s sine straight through
@@ -135,9 +135,9 @@ released, and `animr1` turns them off with round 1's):
 - **Scope** (all on against off, 36 films 16:9 at 3 fps, at cad61788 with cheatstill still in): the lips' words, every
   speaking frame by mm (breath), the first-posed actor's aimed gestures by <= 1 cm (otheraim; 01 36.3-37.3 16.8 cm, the
   intended reach), and head turns of 8-29 cm of the face point in 01, 04, 05, 06, 08, 09, 10, 13, 14, 15, 16, 20, plus a
-  camera change in 14 at 12.67: those were cheatstill's (frames: it turned faces from the lens), since parked. The run at
-  HEAD (`on` against `&toyoff=cheatwalk` for cheatwalk alone) was still going at the checkpoint: rerun it to size
-  cheatwalk's reach before the release.
+  camera change in 14 at 12.67: those were cheatstill's (frames: it turned faces from the lens), since parked. At HEAD the
+  body changes are the breath (mm, every speaking frame), otheraim (<= 1 cm but 01's reach) and cheatwalk (06's walk; see
+  item 6); the release's full finalqa5 + finaldiff of all 36 films is the check of that.
 
 **Next:** the director's look at the clips (each item's above); then the release recipe (freeze, the full QA of every film against the live
 release, the camera finaldiff and re-pin: the breath and the cheats move heads by mm-cm, so expect small framing moves),
