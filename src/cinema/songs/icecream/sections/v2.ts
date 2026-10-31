@@ -120,12 +120,13 @@ const LIFT_FAN = 0.6;
 const FAN_FULL = 0.22;
 /** the tiger's eyes open this long after "tiger"; the pounce starts this long before "turn" and lasts LEAP_DUR */
 const EYES_LAG = 0.0;
-/** the pounce: it leaves the grass this long before "turn" and crosses the clearing in front of the bird in LEAP_DUR */
-const LEAP_LEAD = 0.28;
+/** the pounce: it leaves the grass this long before "turn" and crosses the clearing in LEAP_DUR (0.2: its jaws reach
+ *  the bird on "turn"; see GRAB) */
+const LEAP_LEAD = 0.2;
 const LEAP_DUR = 0.65;
 /** the pounce path (world, metres): from the grass bank on the right, across in front of the bird, out left */
-const LEAP_FROM = new THREE.Vector3(3.4, 0, 0.45);
-const LEAP_TO = new THREE.Vector3(-3.4, 0, 0.85);
+const LEAP_FROM = new THREE.Vector3(3.4, 0, 0.2);
+const LEAP_TO = new THREE.Vector3(-3.4, 0, 0.5);
 /** the leap's arc height (m) and the tiger's body-centre height while running (m) */
 const LEAP_ARC = 0.45;
 const RUN_Y = 0.62;
@@ -151,15 +152,27 @@ const INSERT_GRASS_DIM = 0.1;
 /** F2: the camera's distance from the tiger's eyes, start → end of the creep (m; landscape / portrait). The 9:16
  *  start was 2.3, behind the jungle's dark foreground (the first 0.3 s of the insert were black frames, mv-05) */
 const INSERT_DIST = { l: [1.3, 1.12], p: [2.15, 2.0] };
-/** the bird vanishes (feathers burst) when the tiger is this far along its pounce (in front of it) */
-const BIRD_GONE_U = 0.52;
+/**
+ * The snatch (sweep 7: the bird used to vanish in plain view, its 3 m fan with it, as the cat passed in front).
+ * The startled train drops and closes as the cat bursts out (to FAN_STARTLED over FAN_DROP s from the leap's start),
+ * so nothing is in the cat's way; its jaws take the bird by the neck when they reach GRAB.x, and it is carried off on
+ * the cat's far side (its neck at the jaw + GRAB.pin, tilted by GRAB.tilt, the body hanging beyond the cat), the
+ * loose feathers bursting there. MOUTH places the jaw from the model's face point (along the heading, down).
+ */
+const FAN_STARTLED = 0.3;
+const FAN_DROP = 0.24;
+const GRAB = { x: 0.12, snap: 0.05, pin: new THREE.Vector3(0, -0.04, -0.16), tilt: { x: 0.3, z: 0.35 } };
+const MOUTH = { fwd: 0.1, down: 0.12 };
+/** where the bird is held (its neck, bird space) */
+const BIRD_NECK = new THREE.Vector3(0, 0.88, 0.17);
 /** shot F2 (the tiger's eyes in the grass) cuts in this long before "tiger"; F3 (the pounce) this long before "turn" */
 const EYES_CUT = 0.2;
 const POUNCE_CUT = 0.28;
 /** the shutter during the pounce (shorter: a blur, not a row of copies) */
 const LEAP_SHUTTER = 0.28;
-/** the loose feathers left drifting after the pounce */
+/** the loose feathers left drifting after the pounce, and the depth between their layers (m) */
 const FEATHERS = 7;
+const FEATHER_LAYER = 0.13;
 /** shots G–H: where the door set stands (world); the stork arrives at the door this long after "babies" */
 const DOOR_AT = new THREE.Vector3(30, 0, 0);
 const ARRIVE_LAG = 0.35;
@@ -354,6 +367,28 @@ function poseTigerInsert(t: number, open: number) {
   H.rotation.set(0, Math.atan2(f.x, f.z), 0);
   H.position.copy(JUNGLE.EYES).sub(V3(0, 0.035, 0.13).applyAxisAngle(V3(0, 1, 0), H.rotation.y));
 }
+/** the jaw (world): the model's face point, MOUTH.fwd along the heading and MOUTH.down below (the cat must be posed) */
+function mouthWorld(yaw: number) {
+  const fwd = V3(-Math.cos(yaw), 0, Math.sin(yaw));
+  return W.mtiger.faceWorld().addScaledVector(fwd, MOUTH.fwd).add(V3(0, -MOUTH.down, 0));
+}
+/**
+ * When the jaws reach the bird (GRAB.x): the jaw's lead on the body is measured once from the posed model, then the
+ * straight path gives the time. (Measured, not stepped frame to frame, so any frame renders the same on its own.)
+ */
+let grabCache: { t: number; u: number; key: number } | undefined;
+function grabAt() {
+  const leapT0 = T.turn - LEAP_LEAD;
+  if (grabCache && grabCache.key === leapT0) return grabCache;
+  const tg = tigerPose(leapT0 + LEAP_DUR * 0.55);
+  W.mtiger.pose({ t: 0, pos: tg.pos, yaw: tg.yaw, pitch: tg.pitch, clipT: tg.clipT });
+  W.mtiger.group.updateMatrixWorld(true);
+  const lead = mouthWorld(tg.yaw).x - tg.pos.x;
+  const u = clamp01((LEAP_FROM.x + lead - GRAB.x) / (LEAP_FROM.x - LEAP_TO.x));
+  grabCache = { t: leapT0 + LEAP_DUR * u, u, key: leapT0 };
+  console.warn(`[ic v2] the snatch: jaw lead ${lead.toFixed(3)} m, grab at u ${u.toFixed(3)} (t ${grabCache.t.toFixed(3)})`);
+  return grabCache;
+}
 /** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
 function poseJungle(t: number, ft: number, shot: Shot) {
   const liftEnd = T.tail - CUT_LEAD;
@@ -362,10 +397,20 @@ function poseJungle(t: number, ft: number, shot: Shot) {
   const fan = LIFT_FAN * seg(t, T.peacock + FAN_START, liftEnd) + (1 - LIFT_FAN) * smooth(seg(t, liftEnd, T.tail + FAN_FULL));
   const leapT0 = T.turn - LEAP_LEAD;
   const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
-  // the bird is gone once the tiger has passed in front of it
-  const gone = lu > BIRD_GONE_U;
-  W.peacock.group.visible = !gone;
-  W.peacock.pose({ t, fan, shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)), head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) } });
+  const grab = grabAt();
+  // startled: the train drops and closes as the cat bursts out
+  const startle = smooth(seg(t, leapT0, leapT0 + FAN_DROP));
+  const fanNow = lerp(fan, FAN_STARTLED, startle);
+  // carried: from the grab until the cat is out of the frame (the leap's end)
+  const held = t >= grab.t ? smooth(seg(t, grab.t, grab.t + GRAB.snap)) : 0;
+  W.peacock.group.visible = lu < 1;
+  W.peacock.pose({
+    t,
+    fan: fanNow,
+    drape: 1 - held,
+    shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)) * (1 - startle),
+    head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) },
+  });
   const tg = tigerPose(t, ft);
   W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)), dim: shot === 'F2' ? INSERT_GRASS_DIM : 1 });
   W.jungle.tigerHead.group.visible = tg.headVisible;
@@ -378,8 +423,19 @@ function poseJungle(t: number, ft: number, shot: Shot) {
   W.mtiger.group.visible = leaping || (MODEL_FACE && tg.headVisible);
   if (leaping) W.mtiger.pose({ t, pos: tg.pos, yaw: tg.yaw, pitch: tg.pitch, clipT: tg.clipT });
   else if (MODEL_FACE && tg.headVisible) poseTigerInsert(t, tg.eyesOpen);
+  // the bird in the jaws: its neck pinned at the jaw (+ GRAB.pin, in the cat's heading frame), the body beyond the cat
+  const B = W.peacock.group;
+  B.position.set(0, 0, 0);
+  B.rotation.set(0, 0, 0);
+  if (held > 0 && leaping) {
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(GRAB.tilt.x * held, 0, GRAB.tilt.z * held, 'ZXY'));
+    const pin = mouthWorld(tg.yaw).add(GRAB.pin.clone().applyAxisAngle(V3(0, 1, 0), tg.yaw));
+    const to = pin.sub(BIRD_NECK.clone().applyQuaternion(q));
+    B.quaternion.copy(q);
+    B.position.copy(to.multiplyScalar(held));
+  }
   // the loose feathers: shaken loose at the strike, rocking down through the sun, eyes to the lens
-  const t0 = leapT0 + LEAP_DUR * BIRD_GONE_U;
+  const t0 = grab.t;
   const cam = V3(0.2, 0.9, 4.0);
   W.feathers.forEach((f, i) => {
     const a = t - t0 - i * 0.025;
@@ -388,11 +444,13 @@ function poseJungle(t: number, ft: number, shot: Shot) {
     const s1 = ((i * 0.618) % 1) - 0.5;
     const s2 = ((i * 0.377) % 1) - 0.5;
     const burst = 1 - Math.exp(-a * 6);
-    const p = V3(s1 * 1.3 * burst + Math.sin(a * 2.4 + i) * 0.06, 0.85 + s2 * 0.5 + 0.4 * burst - 0.26 * a, 0.2 + 0.5 * ((i * 0.29) % 1) * burst);
+    // each feather keeps its own depth layer (FEATHER_LAYER apart, toward the lens) and rocks mostly about the view
+    // axis, so two never pass through each other as they fall (the probe found them crossing by up to 46 px)
+    const p = V3(s1 * 1.3 * burst + Math.sin(a * 2.4 + i) * 0.06, 0.85 + s2 * 0.5 + 0.4 * burst - 0.26 * a, 0.2 + i * FEATHER_LAYER * burst);
     // face the lens (its +z toward the camera), rocking as it falls, its length pointing down-ish
     const look = new THREE.Matrix4().lookAt(cam, p, V3(0, 1, 0));
     const q = new THREE.Quaternion().setFromRotationMatrix(look);
-    q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.4 * Math.sin(a * 2.6 + i), 0.5 * Math.sin(a * 1.7 + i * 1.3), Math.PI + s1 * 1.2 + 0.45 * Math.sin(a * 1.9 + i * 2))));
+    q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12 * Math.sin(a * 2.6 + i), 0.15 * Math.sin(a * 1.7 + i * 1.3), Math.PI + s1 * 1.2 + 0.45 * Math.sin(a * 1.9 + i * 2))));
     f.pose({ pos: p, quat: q, curl: 0.18 + 0.12 * Math.sin(a * 3 + i), t, flutter: 0.4 });
   });
 }

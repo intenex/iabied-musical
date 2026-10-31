@@ -40,6 +40,7 @@ import { applyStudioEnv } from './ic-studio.ts';
  *     shiver  0..1 the train rattle (a fast shimmer of the whole fan)
  *     head    { yaw, pitch } radians (small turns of the neck and head)
  *     show    { body?: boolean, train?: boolean } (e.g. a tail-only door cameo)
+ *     drape   0..1 (default 1) how much a trailing train lies on the ground (0 = the bird is off it, e.g. carried)
  *   p.anchors() -> world points { head, eye, breast, fanCenter, fanTop, fanLeft, fanRight }
  *   p.featherTips(n) -> world positions of the eyes of n train feathers (for
  *     drifting-feather hand-offs)
@@ -582,7 +583,8 @@ export class Peacock {
     })();
   }
 
-  pose(p: { t: number; fan: number; shiver?: number; head?: { yaw?: number; pitch?: number }; show?: { body?: boolean; train?: boolean } }) {
+  pose(p: { t: number; fan: number; shiver?: number; head?: { yaw?: number; pitch?: number }; show?: { body?: boolean; train?: boolean }; drape?: number }) {
+    const drapeK = clamp01(p.drape ?? 1);
     const f = clamp01(p.fan);
     const lift = sm(f / 0.6);
     const spread = sm((f - 0.25) / 0.75);
@@ -597,7 +599,7 @@ export class Peacock {
     this.defs.forEach((d, i) => {
       // per-row lag: the inner rows lead the lift, the outer rows lead the spread
       const lf = sm((lift - 0.04 * (6 - Math.min(6, d.row))) / (1 - 0.24));
-      const dr = 1 - sm(lf / DRAPE.release);
+      const dr = (1 - sm(lf / DRAPE.release)) * drapeK;
       this.drape.setW(i, dr);
       const sp = sm((spread - 0.03 * Math.abs(d.phi)) / (1 - 0.05));
       const phi = d.phi * (0.2 + 0.8 * sp) * (1 - (1 - DRAPE.narrow) * dr);
