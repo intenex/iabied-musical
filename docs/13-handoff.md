@@ -376,7 +376,7 @@ When the user sends a take and says "here's the next song, please continue", do 
 - **Long renders:** a single background command stops at 2 h, and a long headless render can lose its browser. Render in resumable chunks (`render.ts --from/--to` with `--audio /nonexistent`, then `ffmpeg -f concat` and add the audio): see `out/render-pc-port-chunks.sh` / `out/render-gold-chunks.sh` and EDIT.md › Release of Nos. 14–15. Takes recorded from playback as mp3 have no Suno line stamps: take line starts from a Whisper pass over the vocal stem (No. 16).
 - **Frozen frames** came from reading the canvas before the GPU finished (fixed with a GPU fence in studio/main.ts, 1a884104).
   - Find them with `tools/dev/stale-scan.py`.
-  - Tell a film's own hold from a stale grab with `tools/dev/stale-verify.mts`: use `--q '&grain=0.6&lyrics=0'` for clean cuts. `--encode` spots the encoder's own copies; it's on mv-sweep-4 until queue5 merges it.
+  - Tell a film's own hold from a stale grab with `tools/dev/stale-verify.mts`: use `--q '&grain=0.6&lyrics=0'` for clean cuts. `--encode` spots the encoder's own copies (merged with mv-sweep-4 at 3534e994).
 - **A frozen render makes no error and never exits.**
   - render/render.ts has a per-frame watchdog: a frame with no answer in `RENDER_FRAME_TIMEOUT` (default 300 s; queue5 sets 900) relaunches that worker's browser.
   - A worktree at an older commit lacks the watchdog. Pair it with a log-staleness watchdog and a resume loop (templates: `out/release/mv/cadf359a/{watchdog,resume}.sh`).
