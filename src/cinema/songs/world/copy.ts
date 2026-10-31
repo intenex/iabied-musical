@@ -185,17 +185,19 @@ export const C_PLATE = {
 };
 
 /** SETUP · the plate's figures, printed beside each one: number, Latin name, plain English */
+/** (a caption's last words are joined by non-breaking spaces, \u00a0, where a two-line wrap would leave one alone:
+ *  REPLACING THE LAST, EVERY CELL; sweep 2026-10-31: "…REPLACING THE / LAST", "…IN EVERY / CELL") */
 export const C_FIGS = {
   /** the cut onto the plate (≈118.2): the blade of grass the camera dived into (No. 09's "Look outside! A blade of grass!") */
   grass: { n: 'Fig. 1.', latin: 'Gramen.', en: 'A BLADE OF GRASS' },
   /** ≈119.5 → "A": one algae cell dividing (No. 09; src: book Ch. 6, algae copy themselves in hours) */
   alga: { n: 'Fig. 2.', latin: 'Alga viridis, dividing.', en: 'ONE ALGAE CELL, ×2,000' },
   /** "A week with ribosomes, the tiny factories in cells" (src: book Ch. 9: ribosomes turn RNA into proteins) */
-  ribosome: { n: 'Fig. 3.', latin: 'Ribosoma vulgare.', en: 'THE RIBOSOME: THE TINY FACTORY IN EVERY CELL' },
+  ribosome: { n: 'Fig. 3.', latin: 'Ribosoma vulgare.', en: 'THE RIBOSOME: THE TINY FACTORY IN EVERY\u00a0CELL' },
   /** the gap after "cells": the week of experiments (src: book Ch. 9, "an entire week"; Latin hebdomas = a week) */
   week: { n: 'Fig. 4.', latin: 'Hebdomas.', en: 'ONE WEEK OF EXPERIMENTS' },
   /** "then it never needs them again" → the instrumental (src: book Ch. 9: its own neo-ribosomes, each generation discarded for the next) */
-  tools: { n: 'Fig. 5.', latin: 'Instrumenta nova, gen. I–IV.', en: 'ITS OWN TOOLS, EACH GENERATION REPLACING THE LAST' },
+  tools: { n: 'Fig. 5.', latin: 'Instrumenta nova, gen. I–IV.', en: 'ITS OWN TOOLS, EACH GENERATION REPLACING\u00a0THE\u00a0LAST' },
   /** "Diamond-hard machines the size of cells" (src: book Ch. 9; adamantina = of adamant, diamond-hard; horaria = hourly) */
   machine: { n: 'Fig. 6.', latin: 'Machina adamantina horaria.', en: 'DIAMOND-HARD, THE SIZE OF A CELL' },
   /** "the size of cells": the book's analogy as a comparison figure */
