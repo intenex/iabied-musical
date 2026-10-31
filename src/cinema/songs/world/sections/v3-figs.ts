@@ -239,6 +239,11 @@ export function grassTuft(len = 6.4): Fig {
 
 // ───────────────────────────────────────────────────────────── Fig. 2 · the algae cell
 
+/** the algae's division: the gap the daughters ease to after each split (cell units: x after the first, y after the
+ * second), and how far the lower pair turn (radians from upright: their flagella sweep out to the sides) */
+const ALGA_GAP = { x: 0.43, y: 0.3 };
+const ALGA_TURN = Math.PI * 0.62;
+
 export class Alga implements Fig {
   group = new THREE.Group();
   mats: Mats = [];
@@ -312,23 +317,35 @@ export class Alga implements Fig {
     const d1 = Math.min(1, Math.max(0, divide));
     const d2 = Math.min(1, Math.max(0, divide - 1));
     const e = (u: number) => u * u * (3 - 2 * u);
-    // positions: the first split along x, the second along y
-    const sep1 = e(d1) * 0.7;
-    const sep2 = e(d2) * 0.78;
+    // Each daughter grows out of its mother's side, its wall just touching hers, and the two ease apart (sweep 7: the
+    // daughters were born inside the mother and slid out through her, wall through wall, and the lower pair's flagella
+    // pointed up through the upper cells). The first daughter buds from the right side; the second split buds a
+    // daughter from each one's underside, turned so her flagella sweep out sideways, clear of the cells above and of
+    // the figure's label below. Half-widths and half-heights carry a little margin for the tilt and the sway.
     const s = 1 - 0.22 * e(d1) - 0.14 * e(d2);
-    const P = [
-      [-sep1, sep2],
-      [sep1, sep2],
-      [-sep1, -sep2],
-      [sep1, -sep2],
+    const R = 0.62;
+    const s1 = s * e(d1);
+    const s2 = s * e(d2);
+    const g1 = e(d1) * ALGA_GAP.x;
+    const g2 = e(d2) * ALGA_GAP.y;
+    const xL = -(R * 1.04 * s1 + g1 / 2);
+    const xR = R * 1.04 * s + g1 / 2;
+    const yTop = R * 1.05 * s2 + g2 / 2;
+    const yBot = -(R * 1.24 * s + g2 / 2);
+    const tilt = 0.12 * e(d1) + 0.14 * Math.sin(Math.PI * d1);
+    const P: [number, number, number, number][] = [
+      // x, y, scale, turn
+      [xL, yTop, s, tilt],
+      [xR, yTop, s1, -tilt],
+      [xL, yBot, s2, ALGA_TURN],
+      [xR, yBot, s2, -ALGA_TURN],
     ];
     this.cells.forEach((c, k) => {
-      const show = k === 0 ? 1 : k === 1 ? (d1 > 0.02 ? 1 : 0) : d2 > 0.02 ? 1 : 0;
-      c.visible = show > 0;
-      const [x, y] = k < 2 && d2 <= 0.02 ? [P[k][0], 0] : P[k];
+      const [x, y, sc, turn] = P[k];
+      c.visible = k === 0 || (k === 1 ? d1 > 0.02 : d2 > 0.02);
       c.position.set(x, y, 0);
-      c.scale.setScalar(s * (k >= 2 ? 0.6 + 0.4 * e(d2) : k === 1 ? 0.7 + 0.3 * e(d1) : 1));
-      c.rotation.z = (k % 2 ? -1 : 1) * 0.12 * e(d1) + Math.sin(t * 0.7 + k) * 0.04;
+      c.scale.setScalar(Math.max(1e-3, sc));
+      c.rotation.z = turn + Math.sin(t * 0.7 + k) * 0.04;
     });
   }
 }
