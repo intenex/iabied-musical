@@ -26,7 +26,12 @@ export interface CityLook {
   line: string;
   park: string;
   theater: string;
+  /** cut-paper skyline layers behind the far edge, nearest first (each further layer stands taller) */
   skyline: string[];
+  /** lit windows on the skyline (colour; none if absent) and the share of them lit */
+  windows?: { color: string; lit: number };
+  /** a painted sky behind it all: zenith, horizon glow (none if absent) */
+  sky?: [string, string];
 }
 
 export const DAY: CityLook = {
@@ -56,7 +61,11 @@ export const NIGHT: CityLook = {
   line: '#5E8A8E',
   park: '#2F7A4E',
   theater: PAL.red,
-  skyline: [],
+  // sweep 7 pass 3: shot E's city stood in a black void; now a night skyline (darkest nearest), warm windows, and a
+  // painted sky with a low teal glow on the horizon
+  skyline: ['#0D1419', '#131D25', '#1A2731'],
+  windows: { color: '#FFC872', lit: 0.17 },
+  sky: ['#03060A', '#1B3640'],
 };
 
 export interface CityWords {
@@ -64,6 +73,16 @@ export interface CityWords {
   theater: string;
   gas?: string;
 }
+
+/** the skyline's nearest layer stands this far behind the ground's far edge, the next ones SKY_STEP further; the painted
+ *  sky is SKY_H tall */
+const SKY_BACK = 0.6;
+const SKY_STEP = 0.9;
+const SKY_H = 9;
+/** the skyline runs this far past the map on each side (the wide shot looks across the city on a diagonal), and its
+ *  windows glow at this gain (calm: a few warm lights, not a pattern) */
+const SKY_WIDE = 7;
+const WIN_GAIN = 0.95;
 
 // ---------------------------------------------------------------- polygon helpers
 type P2 = THREE.Vector2;
@@ -298,6 +317,9 @@ export interface CityScene {
   blockTop: Map<string, number>;
   /** bulbs on the theater marquee (emissive material to animate) */
   bulbMat: THREE.MeshStandardMaterial;
+  /** the skyline's lit windows (night look only) and their full colour */
+  windowMat?: THREE.MeshBasicMaterial;
+  windowColor?: THREE.Color;
   marqueeMat: THREE.MeshStandardMaterial;
   /** park and theater anchor points (world) */
   parkAt: THREE.Vector3;
@@ -533,29 +555,78 @@ export function buildCity(G: CityGraph, o: CityBuildOpts): CityScene {
     group.add(sign);
   }
 
-  // ---- skyline: three layers of cut-paper buildings behind the far edge
+  // ---- skyline: three layers of cut-paper buildings behind the far edge (each further layer taller and paler, as in
+  // night haze), SKY_BACK behind the ground's far edge so nothing on the map stands in it; lit windows; a painted sky
+  const winQ: THREE.Matrix4[] = [];
+  let windowMat: THREE.MeshBasicMaterial | undefined;
+  const winLook = o.look.windows;
   o.look.skyline.forEach((col, layer) => {
     const pts: P2[] = [];
-    const x0 = minX + 0.2;
-    const x1 = maxX - 0.2;
+    const x0 = minX - SKY_WIDE - layer * 1.5;
+    const x1 = maxX + SKY_WIDE + layer * 1.5;
+    const z = minZ - SKY_BACK - layer * SKY_STEP;
     pts.push(V(x0, 0));
     let x = x0;
     const rr = rng(o.seed * 31 + layer);
     while (x < x1) {
-      const w = 0.25 + rr() * 0.45;
-      const h = (0.35 + rr() * 0.55) * (1 - layer * 0.22);
+      const w = 0.3 + rr() * 0.55;
+      const h = (0.45 + rr() * 0.85) * (1 + layer * 0.45);
       pts.push(V(x, h));
+      let roof = h;
       if (rr() < 0.3) {
-        pts.push(V(x + w * 0.4, h), V(x + w * 0.4, h + 0.12), V(x + w * 0.6, h + 0.12), V(x + w * 0.6, h));
+        pts.push(V(x + w * 0.4, h), V(x + w * 0.4, h + 0.14), V(x + w * 0.6, h + 0.14), V(x + w * 0.6, h));
+        roof = h;
       }
-      pts.push(V(Math.min(x1, x + w), h));
+      const xe = Math.min(x1, x + w);
+      pts.push(V(xe, h));
+      // windows in a grid inside the facade, some lit
+      if (winLook) {
+        for (let wx = x + 0.06; wx < xe - 0.05; wx += 0.085)
+          for (let wy = 0.08; wy < roof - 0.07; wy += 0.11)
+            if (rr() < winLook.lit) winQ.push(new THREE.Matrix4().makeTranslation(wx + 0.02, wy, z + 0.004));
+      }
       x += w;
     }
     pts.push(V(x1, 0));
     const sk = cutSheet(pts, 0.02, col, { seed: 200 + layer, ragAmp: 0.004, receiveShadow: true });
-    sk.position.set(0, -0.01, minZ + 0.5 - layer * 0.35);
+    sk.position.set(0, -0.01, z);
     group.add(sk);
   });
+  if (winLook && winQ.length) {
+    const wm = (windowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(winLook.color).multiplyScalar(WIN_GAIN) }));
+    const win = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.03, 0.042), wm, winQ.length);
+    winQ.forEach((m, i) => win.setMatrixAt(i, m));
+    win.castShadow = win.receiveShadow = false;
+    group.add(win);
+  }
+  if (o.look.skyline.length) {
+    // the ground runs on under the skyline (no void between the map's far edge and the buildings)
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry((maxX - minX) * 4 + 4 * SKY_WIDE, 8), new THREE.MeshStandardMaterial({ color: o.look.ground, roughness: 1, envMapIntensity: 0 }));
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set((minX + maxX) / 2, -0.03, minZ - 4);
+    apron.receiveShadow = true;
+    group.add(apron);
+  }
+  if (o.look.sky) {
+    const sc = document.createElement('canvas');
+    sc.width = 4;
+    sc.height = 256;
+    const g2 = sc.getContext('2d')!;
+    const gr = g2.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, o.look.sky[0]);
+    gr.addColorStop(0.62, o.look.sky[0]);
+    gr.addColorStop(0.93, o.look.sky[1]);
+    gr.addColorStop(1, o.look.sky[1]);
+    g2.fillStyle = gr;
+    g2.fillRect(0, 0, 4, 256);
+    const st = new THREE.CanvasTexture(sc);
+    st.colorSpace = THREE.SRGBColorSpace;
+    const W = (maxX - minX) * 4 + 4 * SKY_WIDE;
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(W, SKY_H), new THREE.MeshBasicMaterial({ map: st, fog: false, depthWrite: false }));
+    sky.position.set((minX + maxX) / 2, SKY_H / 2 - 0.3, minZ - SKY_BACK - 2 * SKY_STEP - 2.5);
+    sky.renderOrder = -1;
+    group.add(sky);
+  }
 
   // ---- the city's own map (top view, blue lines), drawn for the pawn's head map
   const cv = document.createElement('canvas');
@@ -597,7 +668,7 @@ export function buildCity(G: CityGraph, o: CityBuildOpts): CityScene {
   const mapTexture = new THREE.CanvasTexture(cv);
   mapTexture.colorSpace = THREE.SRGBColorSpace;
 
-  return { G, group, blockTop, bulbMat, marqueeMat: marqueeMats[0], parkAt, theaterAt, mapTexture, theater };
+  return { G, group, blockTop, bulbMat, marqueeMat: marqueeMats[0], parkAt, theaterAt, mapTexture, theater, windowMat, windowColor: windowMat?.color.clone() };
 }
 
 /** chase the theater bulbs (time t, rate in bulbs/s) */
