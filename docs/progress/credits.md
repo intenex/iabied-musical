@@ -2,7 +2,17 @@
 
 The ask: before the public launch, build the separate credit screen that CLAUDE.md promises ("no credits inside the films… a separate credit screen"), audit every credit, deal with the 3D model whose page said "personal use only", and give the user a rights checklist. This note is the record and the checklist. Nothing here is legal advice: it states what was found and what to ask.
 
-## RESUME HERE
+## RESUME HERE (2026-10-31)
+
+- **`/credits` is live.** `credits-r1` was merged into main (4f337abd, 2026-10-30) and deployed. The CC BY models now carry their attribution in public, and the page is in Japanese and Chinese too (i18n-notes, b408dd82).
+- **The sparrow swap (§2) is done, option A.**
+  - No. 06's moon flock is the film's bullfinch (2ea9cec4), live as correct-nest r5 on 2026-10-30, and r6 now.
+  - The hero loop moved to r6 with the bullfinch (890ad6b1), and No. 06's clean cut was re-cut (r2, then r3).
+  - `assets/models.json` marks `bird` replaced with `appears: []`, so `/credits` no longer lists it. Nothing live uses the model.
+- **Waiting on the user:** §3's questions (the ❓ items). Edit the page's words in `src/site/copy/credits.ts` to match their answers, and the Japanese and Chinese lines in `src/site/copy/lang/<lang>/`.
+- **When a model is added or dropped,** update `assets/models.json` (its `appears` and `status`) and docs/models.md: /credits reads them. Data checks: `npx tsx --test src/site/credits/credits.test.ts`.
+
+## The branch at its end (2026-10-30; merged since, history)
 
 - **State:** branch `credits-r1` (worktree `out/wt-credits`, now removed), pushed, **not merged or deployed**. The main session reviews, merges and deploys.
   - `/credits` is built and checked at phone and desktop sizes (below).

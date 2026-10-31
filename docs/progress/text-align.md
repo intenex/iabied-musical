@@ -4,7 +4,17 @@
 1. No. 01 Easy Call: "the top of the EASY CALL letters on the screen with all the letters is cut off at the top; this happens in several places" (the departure board's big split-flap header).
 2. The read-along lyrics in many films: "the text is not perfectly aligned to the background", e.g. No. 15's "There is no winner but Death" riding high on its cream ribbon. "Please make sure you have a system that makes sure all subtitles in all languages are perfectly aligned and not off in some way, figure out why this happens and make sure it's fixed in all films."
 
-## RESUME HERE
+## RESUME HERE (2026-10-31)
+
+- **Done and live.** `text-align` was merged into main (cd0d1ab2).
+  - All 19 films were re-released at 1080p from cadf359a, which also holds the overnight sweep, and went live 2026-10-31 09:25 JST (catalog ace39e36; docs/13-handoff.md's song table).
+  - The site's live ja / zh-Hans / en lyrics were deployed with the fixed kit.
+  - out/queue/queue3.sh re-cut 18 clean cuts from that code (all but No. 07, whose clean picture didn't change), and they went live with `CLEAN_LIVE` 09dee62f.
+- **The check stays in use:** every polish branch keeps `npx tsx tools/mvqa/textfit.mts --base <no-reload server> --video <id>` at 0 failing on the films it touches.
+- **Open:** "Not covered / left" below.
+- The evidence is still in `out/text-align/` (16 MB, untracked).
+
+## The branch at its end (2026-10-30; merged and released since, history)
 
 - **Branch** `text-align` (from main f5fbf2ad), pushed, **not merged, not released**. The head is `git log -1 origin/text-align`.
 - **State: DONE, waiting for review.** In all 19 films and both aspects, every lyric line sits centred on its ground: 0 failing, down from 2,169 of 2,938 measured lines. The site's live ja / zh-Hans / en lyrics pass at five screen sizes: 0 failing, down from 16,907 of 20,605. No. 01's header and No. 03's flap cards pass the flap check. Fitted plates, boards and chips: 0 off centre, down from 2,368 of 2,912.
