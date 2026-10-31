@@ -42,7 +42,7 @@ const note: SongNote = {
     {
       line: 'Peacock with a tail so big the tiger gets a turn',
       words: 'Peacock',
-      gloss: 'A prey bird grew a huge, heavy tail that makes it easier to catch, because peahens prefer big tails. Evolution’s “training” produced something that works against plain survival. (The tiger is the song’s; the book names no predator.)',
+      gloss: 'A prey bird grew a huge, heavy tail that makes it easier to catch, because peahens prefer big tails. Evolution’s “training” produced something that works against plain survival. (The tiger is the song’s, and the book’s endnote admits the survival cost is less clear for peacocks than for the long-tailed widowbird.)',
       book: 'Chapter 4, the peacock',
     },
     {

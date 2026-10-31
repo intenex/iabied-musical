@@ -78,3 +78,18 @@ Checked and kept: the Professor's parable and "only copper and sand"; between yo
 either way about feelings; o1's 2024 capture-the-flag (a setup error, an open port, the flag copied straight to
 it); the antelope; queens defended by Deep Blue, Stockfish and grandmasters (the song adds a kid: a fair image);
 buyers paying more for AI that needs less oversight; nobody can yet read how wants form.
+
+### No. 05 Ice Cream (Chapter 4, its footnotes and endnotes)
+
+Checked: idea, why, 4 analogy rows, 12 footnotes, open (19 fields). One footnote (the November 2025 case) is after
+the book.
+
+| where | before → after | book |
+|---|---|---|
+| footnote "Peacock" | "(The tiger is the song’s; the book names no predator.)" → "(The tiger is the song’s, and the book’s endnote admits the survival cost is less clear for peacocks than for the long-tailed widowbird.)" | Chapter 4, endnote 1: peahens do prefer elaborate trains, but it is less clear the tails hurt survival; the widowbird is the clearer case, peacocks kept as the familiar one |
+
+Checked and kept: the bear fat as the best blind guess that still fails; frozen, not melted, at the same
+nourishment; sucralose (the body gets little from it) and capsaicin; "They would know, but would they care?"
+(the opening parable, paraphrased); Mink and Galvanic, none of the vignettes predictions; zero complications (the
+book: kept on drugs, or bred and kept in cheap cages; "in cages on drugs" merges the two, kept as a fair summary);
+SolidGoldMagikarp (2023); the 2025 Claude case (a Chapter 4 footnote, its sources in endnote 7).
