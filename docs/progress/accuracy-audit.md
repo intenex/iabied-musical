@@ -252,3 +252,18 @@ company can stop the field, Chapter 12); "no winner … except Death"; the parab
 rocket dialogue; 10 to 20 percent, the ten-year and modesty explanations (endnotes 10-12); crewed flights failing
 above 1 percent (endnote 9); lead into gold by nuclear physics at more than it's worth; the open (interpretability
 researchers as heroes; one careless company is enough). Outside facts (82 and 79 protons) are correct.
+
+### No. 16 I Don't Want to Be Alarmist (Chapter 12; Chapter 10)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields). One footnote (2026) is after the book.
+
+| where | before → after | book |
+|---|---|---|
+| footnote "I don't want to be alarmist" | "warned in a speech that humanity could lose control of AI completely" → "warned … that, in “the most unlikely but extreme cases,” humanity could lose control" | Chapter 12, the October 2023 speech: the warning came hedged as the most unlikely but extreme cases, which is the song's point |
+| footnote "To cure the sick, to reach the stars" | "The dream is sincere … many AI builders dream of ending disease and aging" → "The dream is often sincere … many AI builders chase it, the kindest dreaming of ending disease, even aging" | Chapter 12, the dream: real "in a substantial fraction of cases"; "the kindest among them" dream of ending disease and aging |
+
+Checked and kept: Midgley (born 1889, General Motors 1921; alternatives somewhat more expensive; an estimated 7.4 IQ
+points depending on dose; the doorknob); lead known neurotoxic in the 1920s, New Jersey's brief ban; the 1923
+vacation and the hand-washing stunt; Ord's 10 percent (if we get our act together), Hinton's "at least 10" and his
+more-than-half, executives' one in five; the Titanic (the first boats refused, Astor, the pass); Pripyat, "highly
+emotional", "spread panic"; Upton Sinclair and the caution about incentives; Freon (1928) and the ozone ban; the open.

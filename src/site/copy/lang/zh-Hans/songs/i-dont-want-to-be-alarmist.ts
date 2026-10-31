@@ -17,7 +17,7 @@ export default {
   notes: {
     // "Folks, I don't want to be alarmist, but... the very people building AI say there's a chance it kills us all."
     "I don't want to be alarmist": {
-      gloss: "真有人这么说过。2023年，一位政府首脑在演讲中警告，人类可能彻底失去对AI的控制；隔了几句，他又补上一句：“我不想危言耸听。”书中称赞他有勇气，肯把这件事提出来；这首歌讽刺的是这种说话习惯，而不是他本人。",
+      gloss: "真有人这么说过。2023年，一位政府首脑在演讲中警告，在“可能性极低但极端的情况下”，人类甚至可能彻底失去对AI的控制；隔了几句，他又补上一句：“我不想危言耸听。”书中称赞他有勇气，肯把这件事提出来；这首歌讽刺的是这种说话习惯，而不是他本人。",
       book: "第12章，一位政府首脑的演讲",
     },
     // "Thomas Midgley had a notion back in nineteen twenty-one"
@@ -67,7 +67,7 @@ export default {
     },
     // "To cure the sick, to reach the stars, to see what we could be"
     "To cure the sick, to reach the stars": {
-      gloss: "这个梦想是真诚的，书里也对它怀有敬意：许多造AI的人梦想着消灭疾病和衰老，梦想着星系里遍布欣欣向荣的生命。两位作者懂这种心情，因为他们自己曾经就是这样的人；可是，再真诚的理想主义，也没法让一个比我们更聪明的头脑变得安全。那需要一门成熟的科学。",
+      gloss: "这个梦想往往是真诚的，书里也对它怀有敬意：许多造AI的人都在追逐它，其中最善良的那些，梦想着消灭疾病乃至衰老，梦想着星系里遍布欣欣向荣的生命。两位作者懂这种心情，因为他们自己曾经就是这样的人；可是，再真诚的理想主义，也没法让一个比我们更聪明的头脑变得安全。那需要一门成熟的科学。",
       book: "第12章，梦想",
     },
     // "Took the whole world banning it to fix that one."
