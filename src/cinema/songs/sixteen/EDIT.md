@@ -43,7 +43,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | "A" → "One" | I2 banner page (B's canonical) | intro.ts | — | `ROOM_ON_LAG`, `CAM.I2` |
 | "One" → "Galvanic" | I3 framing line: square on the printer, low, a slow pull back against the dark glass | intro.ts | `INTRO.framing` | `PRINT_LAG`, `CAM.I3` |
 | "Galvanic" → "New" | I4 the lab, car trails | `intro-exterior.ts` | `INTRO.sign`, `INTRO.galvanic` | `EXT.cams.park/door`, `EXT_AT` |
-| "New" → "Two" | I5 SABLE LOADED | intro.ts | `INTRO.modelLine`, `INTRO.sable` | `CAM.I5` |
+| "New" → "Two" | I5 SABLE LOADED (9:16: the panel's first column alone, SABLE LOADED / ALARMS 0 / RIEMANN: IN PROGRESS, the next column just past the right edge; it showed cut in half, mv-sweep-3) | intro.ts | `INTRO.modelLine`, `INTRO.sable` | `CAM.I5`, 9:16 `I5_P` (dx, fov) |
 | "Two" → "Sixteen" | I6 hall reveal, banks on | intro.ts | `INTRO.chips` | `BANK_STUTTER`, `CAM.I6` |
 | "Sixteen" → +0.55 | I7 a ghost's hand winds the timer's key (pinch, a turn of the forearm, away) as the index sweeps to 16 | intro.ts, `intro-hand.ts` (`TimerHand`) | `INTRO.shutter` | `HAND_IN`, `HAND_REACH`, `HAND_LEAVE`, `KEY_TURN` (= `TIMER.wound` in sh-hall-tripod.ts), `HAND_ALPHA`, `CAM.I7` (`up`: the key in frame); the hand's approach `AWAY` in intro-hand.ts |
 | → "The" | I7b stars through the skylight | intro.ts | `INTRO.shutter` | `SKY_CUT_LAG`, `CAM.I7b` |
