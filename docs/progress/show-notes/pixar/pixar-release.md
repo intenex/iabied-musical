@@ -9,7 +9,19 @@ release recipe". The user's bar: [../../pixar.md](../../pixar.md) › "THE USER'
 rubric scores; faces never scary; no camera jitter). 1080p only (1920x1080 and 1080x1920); no 4K until the user's final
 pass.
 
-## RESUME HERE (2026-10-30 ~13:15 UTC: release 2 is LIVE; nothing of this release is pending)
+## RESUME HERE (2026-10-31 ~13:00 UTC: release 2 and book-01 r9 live; release 3 waits on anim-r2)
+
+- **Live:** all 36 at release 2 (scene-films.ts de3dbf51, rendered from P3 7defc9c1). book-01 is at r9 (2aee2a8c, from P4 6fafaf08). In `tools/toycam/released.json`, every film's live is 7defc9c1 and book-01's is 6fafaf08.
+- **The films site holds only the live revs now,** plus book-01's r8 (the r9 rollback) and r5 (tools/mvqa's deploy check). Release 1's revs and older are in the Dropbox `out/films-archive/<film>/<rev>`, so a rollback moves them back first.
+- **Next: release 3, from branch `anim-r2`** (June and Felix round 2, each item behind a switch; its record is in pixar-anim.md on that branch). Run it once the branch is merged, through the same gates as release 2 (the sections below; the recipe in [pixar-keeper.md](pixar-keeper.md) › "The release recipe"):
+  1. The freeze F5 is the merge.
+  2. The full QA of all 36 at F5 and at live. Release 2's baselines were in a session scratchpad that is gone (`<B>`), so run the live baseline afresh: finalqa5.sh at 7defc9c1, and at 6fafaf08 for book-01.
+  3. The camera finaldiff from live to F5, then the re-pin P5.
+  4. The renders at 1080p: `render/queue.sh` from out/wtshow on :5182, each film at its live rev + 1 (book-00 r8, book-01 r10, …). That's about 10 h.
+  5. Stale-scan the masters, run `render/release.sh`, and set released.json's live to P5.
+- **Room first:** the films site held 18,420 files on 2026-10-31 (13:00 UTC) against Cloudflare's 20,000. Release 3 adds about 2,700, so archive before the renders write into out/films-site. Move the music videos' rollback revs or superseded book revs, never a live rev, and keep book-01/r5 (docs/13-handoff.md, the file caps).
+
+## 2026-10-30 ~13:15 UTC: release 2 is LIVE (history)
 
 - **Release 2 is live:** scene-films.ts de3dbf51 (all 36 at release 1's rev + 1: book-00 r7, book-01 r8, book-02 r6, ...
   `<B>/revs2.txt`), rendered from P3 7defc9c1 (the re-pin at F3 c2ad3f7c: anim-r1 on top of release 1); films deployed,

@@ -1,5 +1,7 @@
 # pixar-anim: the rest of June and Felix's animation (resume note)
 
+**State on 2026-10-31:** the RESUME HERE below is round 1's (branch `anim-r1`). That round is merged into main (fe6b6b7b) and live in book-film release 2 (de3dbf51). Round 2 is branch `anim-r2`, and its RESUME HERE lands above round 1's when it merges. Until then, read it on the branch: `git show origin/anim-r2:docs/progress/show-notes/pixar/pixar-anim.md`.
+
 The user (2026-10-29), after the mouths: "also raise the rest of their animation toward Toy Story or Moana 2". The items are
 [docs/research/lipsync-pro.md](../../../research/lipsync-pro.md) §4 "Beyond the mouth": overlap, weight, moving holds, hands
 and two-shots. The standard is the user's verdict in [../../pixar.md](../../pixar.md): calm, natural, appealing; felt rather
