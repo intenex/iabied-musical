@@ -62,7 +62,10 @@ const CLIMB_GLIDE = 0.3;
 const POSE_EASE = 0.1;
 /** the badge: radius (m), how far in front of the chest it hangs (m) and how far below the chest slot, its spin on "Flip" (s) */
 const BADGE_R = 0.42;
-const BADGE_OUT = 0.34;
+// (sweep 7: BADGE_OUT was 0.34, less than the radius, so as it spun on "Flip" its back edge swept 8 cm through his tie
+//  and collar; now it clears his chest by BADGE_CLEAR all the way round)
+const BADGE_CLEAR = 0.08;
+const BADGE_OUT = BADGE_R + BADGE_CLEAR;
 const BADGE_DROP = 0.24;
 const FLIP_DUR = 0.45;
 /** the back starts sputtering this long after "Flip" (as it comes round), fully lit on "five," */
@@ -97,6 +100,11 @@ const CAM_X_OFF = 0;
 const RIVAL_CHEST_Y = 1.25;
 /** S5's lyric in 16:9: its anchor (fraction of the frame's height; 'low' is 0.86) and width (fraction; default 0.72) */
 const S5_LYRIC = { place: 0.9, width: 0.82 };
+/** S5's 16:9 framing: the push in (m) and the aim's height over the badge's centre (m). Sweep 7: at 0.2 / +0.06 the
+ *  push grew the badge until the two-row read-ahead's plate touched EVERYONE's bottom at 84.2; now the badge sits
+ *  higher and nearer its own size, EVERYONE well clear of the plate; in 9:16 (`paimY`, was +0.06) the badge rises
+ *  above the four-row read-ahead */
+const S5_FRAME = { push: 0.1, aimY: -0.03, paimY: -0.1 };
 /** lens: aperture per shot */
 const AP = { close: 0.014, mid: 0.022, wide: 0.01 };
 
@@ -408,8 +416,8 @@ const section: CinemaSection = {
         // close on the badge as it turns
         const u = minJerk(seg(t, T.flip, T.and));
         const b = badge.group.position;
-        pos = new THREE.Vector3(b.x + 0.3 - u * 0.15, b.y - 0.3, b.z + (portrait ? 2.8 : 2.2) - u * 0.2);
-        tgt = new THREE.Vector3(b.x + 0.04, b.y + 0.06, b.z);
+        pos = new THREE.Vector3(b.x + 0.3 - u * 0.15, b.y - 0.3, b.z + (portrait ? 2.8 : 2.2) - u * S5_FRAME.push);
+        tgt = new THREE.Vector3(b.x + 0.04, b.y + (portrait ? S5_FRAME.paimY : S5_FRAME.aimY), b.z);
         fov = portrait ? 46 : 32;
         ap = AP.close;
         break;

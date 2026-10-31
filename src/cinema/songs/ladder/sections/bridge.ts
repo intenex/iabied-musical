@@ -86,6 +86,9 @@ const FLAG_STEP = 0.07;
 /** the race plate (ladder-local centre, size) and its rider below; their lamps click on at "ladder" and "Doesn't" */
 const RACE = { x: 0, y: 0.42, z: 1.0, w: 2.6, h: 1.05 };
 const RIDER = { x: 0, y: -0.5, z: 1.0, w: 2.1, h: 0.6 };
+/** the NOTICE and rider plates' work lamps always light them (ld-neon NightLight.pin): ranked against ~100 neon
+ *  tubes they fell in and out of the night's 24 lights frame to frame, so in 9:16 STILL CLIMBING strobed (sweep 7) */
+const PIN_PLATE_LAMPS = true;
 /** the lab's two top-floor bays on the centre block's south face (world x; the glass's centre height; size) */
 const BAY_A_X = -3.6;
 const BAY_B_X = 3.6;
@@ -233,6 +236,9 @@ const section: CinemaSection = {
     world.group.add(race.group);
     rider = await EnamelPlate.create({ id: 'ladder/bridge/rider', style: 'caption', lines: [SHARED.worldLab.race[1]], width: RIDER.w, height: RIDER.h, seed: 22, wear: 0.45, maxLines: 1, lampSide: 'bottom' });
     rider.group.position.set(RIDER.x, RIDER.y, RIDER.z);
+    // the two plates' work lamps are the plates shot's key lights: pinned in the night's light set, so they never
+    // drop out of it for a frame as the flags and the crew's neon change (the 9:16 rider strobed, sweep 7)
+    if (PIN_PLATE_LAMPS) for (const p of [race, rider]) if (p.lamp) p.lamp.pin = true;
     world.group.add(rider.group);
 
     // the eight companies' towers that slide in and fuse (A's lattice, B's ladders, C's climbers)
