@@ -147,15 +147,17 @@ const S7B_CAM = {
 /** S7b: focus on the lever's pivot (the hand, the handle and the plate sharp; the panels soft), at this aperture */
 const AP_OFF = 0.0018;
 /** S7b: the hand arrives on the OFF handle this long before "Shut" (and closes round it); the throw starts THROW_LEAD
- *  before "Shut" and is home just before "down"; the AI dies ON "down", cooling over AI_DIE (lamps, tiles, back-light) */
-const HOOK_ARRIVE = 0.12;
-const THROW_LEAD = 0.02;
+ *  before "Shut" and is home just before "down"; the AI dies ON "down", cooling over AI_DIE (lamps, tiles, back-light).
+ *  mv7-14: the hand used to close 0.04 s before a 0.34 s throw (a snap: the arm swung down in two frames); now it is
+ *  seated and closed a beat early, takes its grip, and the throw runs 0.46 s from just before "Shut" */
+const HOOK_ARRIVE = 0.3;
+const THROW_LEAD = 0.12;
 const AI_DIE = 0.1;
 /** S7: the forearm's world direction (wrist → elbow): from the operator standing in front (S7a), a little to the
  *  left of OFF (S7b); during the throw the arm follows the lever this much (the rest is the wrist bending) */
 const ARM_A = V(0.5, -0.35, 0.8);
 const ARM_B = V(0.42, -0.5, 0.76);
-const ARM_FOLLOW = 0.35;
+const ARM_FOLLOW = 0.55;
 /** S7b: the hand comes in along the arm from this far out (m) */
 const HOOK_FROM = 0.5;
 /** S7a: the hand's own fill (so skin reads as skin under the amber lamps): colour, level, offset from the knob */
