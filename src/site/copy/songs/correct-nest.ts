@@ -22,13 +22,13 @@ const note: SongNote = {
     {
       line: 'Once, around a faraway star, there lived a people of birds.',
       words: 'a people of birds',
-      gloss: 'A fairy tale from the book: bird-like aliens of flesh and blood, so far away that no message from Earth could ever reach them. They think much as we do, except about one thing they care about intensely: how many stones are in a nest.',
+      gloss: 'A fairy tale from the book: bird-like aliens of flesh and blood, so far away that no message from Earth could ever reach them. They think a bit like us, and care quite a lot about one thing: how many stones are in a nest.',
       book: 'Chapter 5, the Correct-Nest aliens',
     },
     {
       line: 'And the birds believed a nest was only right if it held a prime number of stones.',
       words: 'prime number',
-      gloss: 'A prime is a number of stones you can’t lay out as a neat rectangle with more than one row and more than one column: 2, 3, 5, 7, 11. The birds never think of it as math; a correct nest simply feels right, and doing sums about it would feel as cold to them as putting a price on a human life does to us.',
+      gloss: 'A prime is a number of stones you can’t lay out as a neat rectangle with more than one row and more than one column: 2, 3, 5, 7, 11. The birds shy away from thinking of it as math; a correct nest simply feels right, and doing sums about it would feel as awful to them as putting a price on a human life does to us.',
       book: 'Chapter 5, the mathematician’s aside',
     },
     {
@@ -46,7 +46,7 @@ const note: SongNote = {
     {
       line: 'Smart is how you steer',
       words: 'how you steer',
-      gloss: 'From the book’s definition of intelligence: predicting the world, and steering it toward a goal. Getting smarter makes a mind better at both, but it doesn’t pick the goal. Two people who grow wiser will agree more about the traffic, and still drive to different places, one to the park and one to the theater.',
+      gloss: 'From the book’s definition of intelligence: predicting the world, and steering it toward a goal. Getting smarter makes a mind better at both, but it doesn’t pick the goal. Two people who grow smarter will agree more about the traffic, but needn’t drive to the same places: one may pick the park, the other the theater.',
       book: 'Chapter 1, the park and the theater',
     },
     {
@@ -58,7 +58,7 @@ const note: SongNote = {
     {
       line: "But look how far we've come, love, ninety-one once fooled us all",
       words: 'ninety-one',
-      gloss: '91 looks prime but isn’t: it splits into 7 rows of 13. In the book it was a “devilish lie” that fooled plenty of birds until a wiser one laid out the grid, after which nobody built a 91-stone nest again. The story treats that as real progress.',
+      gloss: '91 looks prime but isn’t: it splits into 7 rows of 13. In the book it was a “devilish lie” that fooled plenty of birds until a wiser one laid out the grid, after which they never looked at a 91-stone nest again. The story treats that as real progress.',
       book: 'Chapter 5, the devilish 91',
     },
     {

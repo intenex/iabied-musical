@@ -93,3 +93,19 @@ nourishment; sucralose (the body gets little from it) and capsaicin; "They would
 (the opening parable, paraphrased); Mink and Galvanic, none of the vignettes predictions; zero complications (the
 book: kept on drugs, or bred and kept in cheap cages; "in cages on drugs" merges the two, kept as a fair summary);
 SolidGoldMagikarp (2023); the 2025 Claude case (a Chapter 4 footnote, its sources in endnote 7).
+
+### No. 06 Correct Nest (Chapter 5's parable; Chapters 1 and 2)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "a people of birds" | "They think much as we do, except about one thing they care about intensely" → "They think a bit like us, and care quite a lot about one thing" | Chapter 5, the opening: they looked a bit like birds, thought a bit like humans, and cared quite a lot about the stones |
+| footnote "prime number" | "The birds never think of it as math … would feel as cold to them" → "shy away from thinking of it as math … would feel as awful to them" | Chapter 5, the mathematician's aside: an aversion to thinking of it as dry math; it would feel as awful as pricing a human life (and the 91 story has a bird lay out the grid) |
+| footnote "how you steer" | "will agree more about the traffic, and still drive to different places" → "but needn’t drive to the same places: one may pick the park, the other the theater" | Chapter 1, the park and the theater: you wouldn't expect them to start steering to the same places; one might prefer the park |
+| footnote "ninety-one" | "after which nobody built a 91-stone nest again" → "after which they never looked at a 91-stone nest again" | Chapter 5, the devilish 91: the people it fooled would never glance at such a nest again |
+
+Checked and kept: 2, 3, 5, 7, 11; right for 2 + 2 = 4 and for saving a child; the girl-bird's answer (they'd know
+in an instant if they asked); wonder understood and stirred but not aimed at; shared genes, shared inner questions;
+most powerful AIs by anything like current methods would not choose a future of happy, free people, an easy call
+like the lottery; the open (a mind could value joy if carefully crafted to).
