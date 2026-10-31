@@ -104,6 +104,9 @@ const CITY2_CAM = { l: { a: V(9, 3.0, 36), b: V(7.5, 3.6, 33.5), lookX: -0.45, l
  *  the frame), its fly-in (s: an arc that eases in, no overshoot or spin-up) and the soft press as it pins on (spring
  *  frequency, damping, how much it squashes: one gentle bump, it used to wobble at 7 Hz) */
 const BADGE = { size: 0.21, dir: V(0.25, 0.04, 0.97), proud: 1.08, fly: 0.5, spin: 1.1, press: { freq: 4, zeta: 0.6, scale: 0.04 } };
+/** TOOL: the badge's contact shadow on the orb's glass (sweep 7: it read as floating): strength, its angular radius
+ *  (rad, the badge covers ~0.2), and how far it falls away from the key (camera right, down: share of R) */
+const BADGE_SHADOW = { k: 0.6, ang: 0.34, off: [0.05, -0.07] as [number, number] };
 /** CHIP: camera (screen framing fill and aim, UI points) */
 /** CHIP: the whole screen (the news banner up top says what the chip explains away); in 16:9 the phone sits
  *  right of centre (shift, a share of the half-frame) and the read-along on the left */
@@ -479,7 +482,10 @@ export function hookSection(cfg: HookCfg): CinemaSection {
           badge.group.quaternion.copy(q);
           badge.group.scale.setScalar(R * BADGE.size * (u > 0 ? 1 : 0.0001) * (1 - BADGE.press.scale * badgeHit));
           badge.group.visible = u > 0;
-        }
+          // its shadow on the glass grows in as it lands (it was a badge floating over the orb)
+          const sd = d.clone().addScaledVector(cRight, BADGE_SHADOW.off[0]).addScaledVector(cUp, BADGE_SHADOW.off[1]);
+          orb.contact(sd, BADGE_SHADOW.ang, BADGE_SHADOW.k * smooth(seg(e, 0.55, 1)));
+        } else orb.contact(null);
       } else if (shot === 'POCKET') {
         // the phone drops into the pocket: falls, lands on "pocket", settles
         const tLand = T.pocket + 0.06;
