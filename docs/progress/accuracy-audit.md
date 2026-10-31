@@ -267,3 +267,21 @@ points depending on dose; the doorknob); lead known neurotoxic in the 1920s, New
 vacation and the hand-washing stunt; Ord's 10 percent (if we get our act together), Hinton's "at least 10" and his
 more-than-half, executives' one in five; the Titanic (the first boats refused, Astor, the pass); Pripyat, "highly
 emotional", "spread panic"; Upton Sinclair and the caution about incentives; Freon (1928) and the ozone ban; the open.
+
+### No. 17 Ladder in the Dark (Chapters 12, 13 and 14; the Introduction)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| analogy row 3, in AI | "Each company’s leader believes his own hands are the safe ones" → "A leader convinced his own hands are the safe ones feels he must get there first" | Chapter 12, the ladder: "the sort of corporate executive who has convinced themselves" (80 percent, say), not every leader |
+| footnote "one world lab" | "would help a little if AI development were banned everywhere else, but not if it kept building stronger AI" → "but wouldn’t solve the problem if it kept building stronger AI" | Chapter 12, the CERN proposal: it would help a little with a global ban elsewhere; it doesn't solve the problem if it keeps building more powerful AI |
+| footnote "It doesn't matter who's in charge" | "by reckless optimists or careful people" → "or people who say they respect the problem" | Chapter 14, the restatement: built by reckless optimists or by people who *say* they respect the problem |
+| the same footnote, Japanese and Chinese | fcda731a's English fix (the chapter's last paragraph, not its last line) had not reached the translations: both still said the closing words, in the gloss and the source | Chapter 12, the last paragraph |
+
+Checked and kept: the dark (copying itself onto the internet, faking a test, the point of no return); 10 billion,
+50, 250, 1.25 trillion, five times a rung (the seventh rung's 156 trillion against world income is our arithmetic);
+no individual company can stop the field, and footnote i's least-bad executive; the Introduction's arms race (only
+the ASI wins); one in five said out loud; national security; 257,000 GPUs (Chapter 12) and nothing magic about
+100,000 (Chapter 13); the 2025 CERN-style proposal; no country, billionaire or military exempt; the easy call and
+the hard call; "back off" and asking only that capabilities not be escalated further (Chapter 13, footnote vi).
