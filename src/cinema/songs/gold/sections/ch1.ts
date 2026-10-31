@@ -36,11 +36,17 @@ import { buildDance, scheduleDeath1, turnTime, turnShot, TURN_DUR, DEATH1_WALKER
 
 // ---------------------------------------------------------------- tweakables (page cm, s, rad)
 /** the rivals: town spot, variant (0 neat … 3 the shabbiest), the word they rise on, a turn toward the candle */
-const RIVALS: { spot: string; variant: number; word: keyof ChorusTimes; facing: 1 | -1; turn: number }[] = [
-  { spot: 'lane1', variant: 0, word: 'someone', facing: -1, turn: -0.4 },
-  { spot: 'lane2', variant: 1, word: 'will', facing: -1, turn: -0.4 },
-  { spot: 'lane3', variant: 1, word: 'somebody', facing: 1, turn: -0.4 },
-  { spot: 'squareL', variant: 2, word: 'worse', facing: 1, turn: -0.4 },
+/**
+ * `at` (spread cm, the feet's fold line) overrides `spot`: a rival lies flat with its head toward the page's head
+ * (turned by `turn`) until its word, so the 4.4 cm it lies across must be clear of every standing fold's base, the
+ * gutter's curve and the other rivals. At lane1, lane2, lane3 and squareL they lay under house1, across the gutter
+ * and under house3, and rose up through the houses (sweep 7): these fold lines clear every base by 0.75 cm or more.
+ */
+const RIVALS: { spot: string; at?: [number, number]; variant: number; word: keyof ChorusTimes; facing: 1 | -1; turn: number }[] = [
+  { spot: 'lane1', at: [-3.6, -3.0], variant: 0, word: 'someone', facing: -1, turn: -0.4 },
+  { spot: 'lane2', at: [1.8, 0.1], variant: 1, word: 'will', facing: -1, turn: -0.6 },
+  { spot: 'lane3', at: [1.9, 3.0], variant: 1, word: 'somebody', facing: 1, turn: -0.4 },
+  { spot: 'squareL', at: [4.2, -0.3], variant: 2, word: 'worse', facing: 1, turn: -0.4 },
   { spot: 'square', variant: 3, word: 'half', facing: 1, turn: -0.45 },
 ];
 /** the rivals' height on the town plate (cm; the town's own folk are 2.7) */
@@ -114,7 +120,7 @@ const section: CinemaSection = {
     const town = TownPlate.build(book, 'rivals');
     const rivals = RIVALS.map((r) => {
       const f = new GdFigure({ role: 'alchemist', variant: r.variant, height: RIVAL_H, facing: r.facing, raised: 0 });
-      const sp = town.spot(r.spot);
+      const sp = r.at ? (() => { const a = TownPlate.at(r.at![0]); return { page: a.side < 0 ? town.left : town.right, x: a.x, y: r.at![1] }; })() : town.spot(r.spot);
       sp.page.mount(sp.x, sp.y).add(f.group);
       f.group.rotation.z = r.turn;
       book.adopt(f.group);

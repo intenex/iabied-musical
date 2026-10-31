@@ -301,7 +301,7 @@ export interface TownFold {
 
 export class TownPlate {
   readonly folds: TownFold[] = [];
-  flap: { group: THREE.Group; set: (open: number) => void } | null = null;
+  flap: { group: THREE.Group; set: (open: number) => void; glow: (front: number, back: number) => void } | null = null;
   readonly left: GdPage;
   readonly right: GdPage;
 
@@ -456,12 +456,16 @@ export class TownPlate {
   }
 
   /** raise: 0 flat … 1 standing, for all folds or per fold name */
-  update(_t: number, o: { raise?: number | ((name: string) => number); flap?: number } = {}) {
+  /** flapGlow: the flap's back (the street) lit warm by the bounce off the page in front of it (0 = off) */
+  update(_t: number, o: { raise?: number | ((name: string) => number); flap?: number; flapGlow?: number } = {}) {
     for (const f of this.folds) {
       const r = typeof o.raise === 'function' ? o.raise(f.name) : o.raise ?? 1;
       f.set(r);
     }
-    if (this.flap) this.flap.set(o.flap ?? 0);
+    if (this.flap) {
+      this.flap.set(o.flap ?? 0);
+      this.flap.glow(0, o.flapGlow ?? 0);
+    }
   }
 }
 

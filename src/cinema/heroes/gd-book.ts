@@ -1941,7 +1941,14 @@ export class GdBook {
       (csh.material as THREE.MeshBasicMaterial).opacity = 0.38 * (1 - clamp01(open * 4));
     };
     set(0);
-    return { group: root, set };
+    /** glow(front, back): the paper lit warm (gd paper shader's uGdGlow, 0 = off), e.g. the bounce off a lit page */
+    const glow = (front: number, back: number) => {
+      for (const [m, v] of [[p.front, front], [p.back, back]] as const) {
+        const u = (m as THREE.MeshStandardMaterial).userData.gd?.uGdGlow as { value: number } | undefined;
+        if (u) u.value = v;
+      }
+    };
+    return { group: root, set, glow };
   }
 
   /** a pull-tab: a paper strip sliding through two slits (see the header) */

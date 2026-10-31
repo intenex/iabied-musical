@@ -55,6 +55,13 @@ const FLAP = { lead: 0.8, dur: 0.75, open: 0.5 };
  * under the fold line (clear of the foot-tab, above a-town › TOWN_NOTE).
  */
 const PEOPLE = { lead: 0.3, rise: 0.55, name: 0.7, feetIn: 0.35, press: 0.4, nameDrop: 0.32 };
+/**
+ * the flap's back (the people's street) stands facing the reader, the candle grazing it from far left: it read a cool
+ * grey card, and its underside a black slab as it swung up. It glows warm with the light bouncing off the lit page in
+ * front of it, up to FLAP_GLOW (gd paper uGdGlow), eased in with the lift (FLAP_GLOW_IN: of the way up it's whole)
+ */
+const FLAP_GLOW = 0.18;
+const FLAP_GLOW_IN = 0.35;
 /** the right-hand people (facing the sister) turn their cards this far toward the candle (rad; it stands far left):
  * turned away from it they stood unlit, dark cut-outs (39.6-45.6) */
 const PEOPLE_TURN = { left: -0.25, right: -0.15 };
@@ -295,7 +302,8 @@ const section: CinemaSection = {
     const back = V.ifYou - TURN_T.lead + TURN_T.dur;
     const again = minJerk(clamp01((t - (back - 0.2)) / 0.7));
     const r = t < back - 0.25 ? lift : again;
-    town.update(t, { raise: r, flap: FLAP.open * minJerk(clamp01((t - (V.me - FLAP.lead)) / FLAP.dur)) });
+    const flapUp = minJerk(clamp01((t - (V.me - FLAP.lead)) / FLAP.dur));
+    town.update(t, { raise: r, flap: FLAP.open * flapUp, flapGlow: FLAP_GLOW * minJerk(clamp01(flapUp / FLAP_GLOW_IN)) });
     folk.update(t, r);
     for (const p of row) {
       p.f.group.visible = t > V.me - FLAP.lead - 0.05;
