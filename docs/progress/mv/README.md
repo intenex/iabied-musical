@@ -13,11 +13,14 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 
 Every pass is recorded in [sweep-2026-10-30.md](sweep-2026-10-30.md): what was found, ranked, FIXED with its commit or OPEN with why, and the films whose pixels change. The later passes are in that file's copy on their branch until they merge.
 
-**Where it stands (22:10 JST):**
+**Where it stands (22:20 JST):**
 - **Live:** all 19 films at 1080p. Twelve come from cadf359a (2026-10-31 09:25 JST: the text alignment, [../text-align.md](../text-align.md), plus the first sweep). 02, 08, 09, 13, 14, 17 and 18 come from 09dee62f, which adds mv-sweep-2 (22:02 JST, queue4). The revs are in docs/13-handoff.md's song table.
-- **Merged into main:** `mv-sweep` (cadf359a), `mv-sweep-2` (bfb810c1), and `mv-sweep-3` with `mv-sweep-4` (3534e994, merged by out/queue/queue5.sh at 22:06 JST).
-- **Releasing:** queue5 re-releases 01 02 03 05 07 08 10 11 12 15 17 18 19 from 3534e994, then their clean cuts.
-- **Then, in order:** `mv-sweep-5` (03 04 05 06 07 13 14 16 17 19), then `mv-sweep-6` (10 and 12). The commands, the file caps and the resume steps are in docs/13-handoff.md › RESUME HERE and How to continue.
+- **Merged into main:**
+  - `mv-sweep` (cadf359a) and `mv-sweep-2` (bfb810c1);
+  - `mv-sweep-3` with `mv-sweep-4` (3534e994);
+  - `mv-sweep-5` (eda55fa3, by out/queue/queue5.sh v2).
+- **Releasing:** queue5 v2 re-releases 01 02 03 05 07 08 10 11 12 14 15 16 17 18 19 from eda55fa3. Then come all 19 films' lyric looks, the 15 clean cuts and the deploys. The v1 release from 3534e994 was stopped and abandoned.
+- **Next:** `mv-sweep-6` (10 and 12) merges after queue5's "done", with its own small release and clean cuts. The commands, the file caps and the resume steps are in docs/13-handoff.md › RESUME HERE and How to continue.
 
 **The per-film notes** (`NN.md`) carry round 3's RESUME HERE (2026-10-26). A film's newer fixes are in the sweep note and in its `EDIT.md`. The user's own notes, if any, come first: `out/review/mv/feedback.md` (the review site, `python3 tools/mvqa/review_server.py 8765`).
 
