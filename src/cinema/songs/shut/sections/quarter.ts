@@ -150,8 +150,14 @@ const WALKERS: [SdRole, number, number, number][] = [
 const WALK_CLEAR = 6.4;
 /** the walk's shutter (fraction of a frame) */
 const WALK_SHUTTER = 0.2;
-/** how high the walkers hold their cards (1 face … 1.5 overhead) */
-const WALK_CARD = 1.2;
+/** how high the walkers hold their cards (1 face … 1.5 overhead; each walker ±0.12 round it). Sweep 7: 1.2 held
+ *  every card just in front of the face, so from behind the head hid it and the walkers read as raised empty hands
+ *  (hands up, no card); overhead, every card shows over its walker's head between the hands that hold it */
+const WALK_CARD = 1.42;
+/** the stranger's card height (as WALK_CARD) */
+const STRANGER_CARD = 1.45;
+/** each walker's card height varies this much round WALK_CARD (±; at 0.12 the lowest still hid behind its head) */
+const WALK_CARD_SPREAD = 0.05;
 /**
  * the stranger who falls in step on "you" (the hi-vis builder): walking with the march just ahead of the lens, he
  * angles in from off the frame's right edge to beside it, one min-jerk drift of `dur` s ending `after` s past "you",
@@ -602,7 +608,7 @@ const section: CinemaSection = {
       const p = camP.clone().addScaledVector(left, side + drift * 0.3).addScaledVector(fwd, ahead + drift);
       p.y = 0;
       const stepS = camS + ahead + k * 0.37;
-      w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: WALK_CARD + 0.12 * Math.sin(k * 2.7), frameT: sub.frameT, visible: s.id === 'K' });
+      w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: WALK_CARD + WALK_CARD_SPREAD * Math.sin(k * 2.7), frameT: sub.frameT, visible: s.id === 'K' });
     });
     const SP = portrait ? STRANGER.port : STRANGER.land;
     const sU = seg(t, T.you4 + STRANGER.after - STRANGER.dur, T.you4 + STRANGER.after);
@@ -612,7 +618,7 @@ const section: CinemaSection = {
     const sp = camP.clone().addScaledVector(left, sSide).addScaledVector(fwd, sAhead);
     sp.y = 0;
     const sYaw = (camP.yaw ?? 0) + STRANGER.turnIn * Math.sin(Math.PI * sIn);
-    stranger.update(t, { pos: sp, yaw: sYaw, walk: (camS + sAhead) / 0.72, card: 1.3, look: pos2(camP, fwd, left), lookAmt: 0.35 * sIn, frameT: sub.frameT, visible: s.id === 'K' });
+    stranger.update(t, { pos: sp, yaw: sYaw, walk: (camS + sAhead) / 0.72, card: STRANGER_CARD, look: pos2(camP, fwd, left), lookAmt: 0.35 * sIn, frameT: sub.frameT, visible: s.id === 'K' });
     void PYLON_COUNT;
     void TRACK;
   },

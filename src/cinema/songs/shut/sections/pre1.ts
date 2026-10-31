@@ -86,7 +86,10 @@ const MONEY = { drop: -5.5, fov: 21, pfov: 40 };
 const FIND = { zoom: 1.45, toGap: 0.5, pzoom: 1.25, ptoGap: 0.3 };
 /** C7: the close on YOUR seat (seat coords: in front of it and above, looking down at the card) */
 /** (from above and behind, over the row behind: you see the neighbours' backs and the backs of their cards, never a face) */
-const GAPCAM = { pos: new THREE.Vector3(0.05, 1.08, -0.36), ppos: new THREE.Vector3(0.04, 1.12, -0.3), tgt: new THREE.Vector3(0.0, 0.05, 0.06), fov: 40, pfov: 54, push: 0.18 };
+/** (sweep 7: at fov 40 / 54 the neighbours' near shoulders filled both thirds of the frame as two out-of-focus grey
+ *  blobs; a tighter lens keeps the seat, its card and the row in front, the neighbours just at the edges. Reframes
+ *  from further back or straight down failed: YOUR seat's own back hides the card from any eye behind and lower) */
+const GAPCAM = { pos: new THREE.Vector3(0.05, 1.08, -0.36), ppos: new THREE.Vector3(0.04, 1.12, -0.3), tgt: new THREE.Vector3(0.0, 0.05, 0.06), fov: 29, pfov: 44, push: 0.18 };
 /** C7–C8: YOUR neighbours (D's people; [row, seat] in sec 37), holding their Earth cards up */
 const NEIGHBOURS: [number, number][] = [
   [12, 8],

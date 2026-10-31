@@ -355,8 +355,19 @@ function knit(hex: number, env?: THREE.Texture) {
 
 // ====================================================================== props (geometry builders)
 function lathe(profile: [number, number][], depth = HAT_DEPTH, seg = 40) {
+  // a lathe faces outward only when its profile runs counter-clockwise in (r, y) (up the outside, like the toque);
+  // the hard hat's and the police cap's ran top-down, clockwise, so their shells were inside out: culled from
+  // outside, the near wall vanished and the far wall's inside showed BEHIND the head, the hair poking "through" the
+  // hat (sweep 7, the stranger's hard hat in the walk). Any clockwise profile is reversed here.
+  let area = 0;
+  for (let i = 0; i < profile.length; i++) {
+    const [x0, y0] = profile[i];
+    const [x1, y1] = profile[(i + 1) % profile.length];
+    area += x0 * y1 - x1 * y0;
+  }
+  const prof = area < 0 ? [...profile].reverse() : profile;
   const g = new THREE.LatheGeometry(
-    profile.map(([r, y]) => new THREE.Vector2(Math.max(1e-4, r), y)),
+    prof.map(([r, y]) => new THREE.Vector2(Math.max(1e-4, r), y)),
     seg,
   );
   g.scale(1, 1, depth);
