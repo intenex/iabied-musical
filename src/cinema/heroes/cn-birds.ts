@@ -163,6 +163,37 @@ const CATCH_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.55
 export const LIE = { recline: 0.12, lift: 0.24, back: 0.0, leg: 0.9, knee: 1.2, chin: 0.35, lean: 0.2 };
 /** how a wing folds against the body (tuned by eye against the sparrow) */
 export const FOLD = { back: 0.95, down: 0.65, out: -0.05, roll: 0.9, len: 0.28, elbow: 0.0 };
+/**
+ * the bullfinch's folded wing shades as a curved surface, not a flat feather card (sweep 7: at close range the wing was
+ * one evenly lit plane, 186, 198, 235.6). In the vertex shader each wing vertex's normal bends toward the body's
+ * outward direction there (radial from the body's axis, hips to neck, as posed this frame), by `k` × how much the
+ * vertex follows the wing bones (`bones`: skin weight per bone-name pattern; the scapulars on the back half). Each of a
+ * feather card's two faces keeps its own side (the bend never turns a normal through the card). Look-dev:
+ * `?cnwingbend=0` shows the flat cards.
+ */
+export const WING_BEND = {
+  k: typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnwingbend') !== null ? Number(new URLSearchParams(location.search).get('cnwingbend')) : 0,
+  bones: [
+    [/Shoulder|Elbow|Wrist|Finger/, 1],
+    [/Scapula/, 0.5],
+  ] as [RegExp, number][],
+};
+/** the per-vertex wing weight (`aWing`, 0..1) from the skin weights (once per shared geometry) */
+function markWing(mesh: THREE.SkinnedMesh) {
+  const g = mesh.geometry as THREE.BufferGeometry;
+  if (g.getAttribute('aWing')) return;
+  const si = g.getAttribute('skinIndex') as THREE.BufferAttribute;
+  const sw = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+  if (!si || !sw) return;
+  const per = mesh.skeleton.bones.map((b) => WING_BEND.bones.find(([re]) => re.test(b.name))?.[1] ?? 0);
+  const a = new Float32Array(si.count);
+  for (let i = 0; i < si.count; i++) {
+    let s = 0;
+    for (let c = 0; c < 4; c++) s += (per[si.getComponent(i, c)] ?? 0) * sw.getComponent(i, c);
+    a[i] = Math.min(1, s);
+  }
+  g.setAttribute('aWing', new THREE.BufferAttribute(a, 1));
+}
 
 export type BirdWho = 'him' | 'her' | 'elder' | 'flock';
 export type BirdAction = 'idle' | 'peck' | 'carry' | 'shake' | 'sit' | 'lie' | 'nuzzle' | 'point' | 'liftoff' | 'fly' | 'glide' | 'land';
@@ -650,6 +681,8 @@ export class Bird {
   private restS = new Map<THREE.Bone, THREE.Vector3>();
   /** the bullfinch's eyes: each bead and the skinned triangle (corners, barycentric weights) under its painted eye */
   private skinEyes: { eye: THREE.Mesh; mesh: THREE.SkinnedMesh; tri: readonly [number, number, number]; w: readonly [number, number, number]; r: number }[] = [];
+  /** the bullfinch's wing bend (WING_BEND): per skinned mesh, the body's axis in that mesh's space, set after each pose */
+  private wingAxes: { mesh: THREE.SkinnedMesh; a: THREE.Vector3; b: THREE.Vector3 }[] = [];
   /** every bone back to its bind pose (bones a clip doesn't animate must not keep last frame's tweaks) */
   private resetBones() {
     for (const [b, q] of this.rig.rest) {
@@ -773,6 +806,13 @@ export class Bird {
           mesh.geometry = g;
           this.addEyes(mesh as THREE.SkinnedMesh, o.env);
         }
+        // the bullfinch's folded wings shade round (WING_BEND): the wing weight per vertex, the body's axis per frame
+        let wingAx: { mesh: THREE.SkinnedMesh; a: THREE.Vector3; b: THREE.Vector3 } | null = null;
+        if ((mesh as THREE.SkinnedMesh).isSkinnedMesh && this.rigId === 'dove' && WING_BEND.k > 0) {
+          markWing(mesh as THREE.SkinnedMesh);
+          wingAx = { mesh: mesh as THREE.SkinnedMesh, a: V(0, 0, 0), b: V(0, 1, 0) };
+          this.wingAxes.push(wingAx);
+        }
         const pm = new THREE.MeshPhysicalMaterial({
           map: src.map && src.transparent ? padTexture(src.map) : (src.map ?? null),
           color: tint,
@@ -796,8 +836,34 @@ export class Bird {
         const ds = L.desat;
         const remap = this.rigId === 'bird';
         // the shader text is the same for every bird; the values baked into it differ, so each look gets its own program
-        pm.customProgramCacheKey = () => `cn-bird:${this.rigId}:${who}:${who === 'flock' ? this.seed % 2 : 0}:${ds}:${DBG_ALBEDO ? 1 : 0}:${DBG_UVMARK ?? ''}`;
+        pm.customProgramCacheKey = () => `cn-bird:${this.rigId}:${who}:${who === 'flock' ? this.seed % 2 : 0}:${ds}:${DBG_ALBEDO ? 1 : 0}:${DBG_UVMARK ?? ''}:${wingAx ? 1 : 0}`;
         pm.onBeforeCompile = (sh) => {
+          if (wingAx) {
+            // the folded wing's normals bend toward the body's outward direction (radial from its axis), each card
+            // face keeping its own side (after skinning: mesh space, as the axis uniforms are)
+            sh.uniforms.uWingA = { value: wingAx.a };
+            sh.uniforms.uWingB = { value: wingAx.b };
+            sh.vertexShader = sh.vertexShader
+              .replace('#include <common>', '#include <common>\nattribute float aWing; uniform vec3 uWingA, uWingB;')
+              .replace(
+                '#include <defaultnormal_vertex>',
+                `#ifdef USE_SKINNING
+                 if (aWing > 0.001) {
+                   vec3 skp = (skinMatrix * vec4(position, 1.0)).xyz;
+                   vec3 ax = normalize(uWingB - uWingA);
+                   vec3 r = skp - uWingA;
+                   r -= dot(r, ax) * ax;
+                   float rl = length(r);
+                   if (rl > 1e-6) {
+                     vec3 od = r / rl;
+                     vec3 n0 = normalize(objectNormal);
+                     objectNormal = normalize(mix(n0, od * (dot(n0, od) >= 0.0 ? 1.0 : -1.0), aWing * ${WING_BEND.k.toFixed(3)}));
+                   }
+                 }
+                 #endif
+                 #include <defaultnormal_vertex>`,
+              );
+          }
           if (!remap) {
             // the bullfinch: he keeps the male's orange-red breast; she has the female's soft grey-buff
             // breast (real dimorphism: his warmer, hers cooler)
@@ -1319,6 +1385,20 @@ export class Bird {
     }
     this.group.updateMatrixWorld(true);
     this.placeEyes();
+    this.placeWingAxis();
+  }
+
+  /** the body's axis (hips to neck) in each bullfinch mesh's space, as posed now: the wing bend's centre line */
+  private placeWingAxis() {
+    if (!this.wingAxes.length || !this.rig.hips || !this.rig.neck) return;
+    const h = this.rig.hips.getWorldPosition(V(0, 0, 0));
+    const n = this.rig.neck.getWorldPosition(V(0, 0, 0));
+    for (const w of this.wingAxes) {
+      w.a.copy(h);
+      w.mesh.worldToLocal(w.a);
+      w.b.copy(n);
+      w.mesh.worldToLocal(w.b);
+    }
   }
 
   /**
@@ -1390,6 +1470,7 @@ export class Bird {
     this.group.scale.copy(A.group[2]).lerp(B.group[2], w);
     this.group.updateMatrixWorld(true);
     this.placeEyes();
+    this.placeWingAxis();
   }
   /**
    * world positions of every `step`-th skinned vertex of the bird (after pose()): for contact checks
