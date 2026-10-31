@@ -5,7 +5,18 @@ flaw a viewer would hit in https://iabied-musical.vercel.app/show, on desktop an
 and Chinese; fix the site bugs on branch `show-qa`; list film, audio and script problems without re-rendering or
 re-voicing anything.
 
-## RESUME HERE
+## RESUME HERE (2026-10-31)
+
+- **Both branches are merged and live:** `show-qa` (ce326240, the nine fixes) and `show-qa-2` (45269759, the seek stall in the curtain call and the radio plays). The site has been deployed from main since (de3dbf51 on, 2026-10-30 21:55 JST).
+- **Still open** (details under "Open"):
+  - a real-iPhone check of the hand-offs (it waits on the user);
+  - a song's MP4 fallback on a far seek (low);
+  - Chrome's native HLS climbing to 1080p on phones (low);
+  - No. 18 ending on a cut: a 1-1.5 s fade in its audio would soften it, at its next re-release;
+  - two script slips that need re-voicing, which waits on the user: scene 16's "that plane", and scene 14's "a real company" where No. 04 sings two. Never run `voice.ts scene NN` for them.
+- **Fixed since this note was written:** No. 12's first line now says 予測 / 预测, as the notes do (fcda731a). No Chinese lyric file uses 「」 any more: all quote with “” (checked 2026-10-31).
+
+## The state when the branches ended (2026-10-30; history)
 
 - **Branch `show-qa`** (the nine fixes below) is merged into main (ce326240).
 - **Branch `show-qa-2`** (cut from main ce326240, pushed, not merged, nothing deployed): the follow-up for the seek

@@ -2,7 +2,13 @@
 
 The ask: make the site "extremely polished in every regard and ready for launch", without redesigning anything. Six items, in order of value: SEO and sharing basics, the site's origin in one place (for the move to everyonewilldie.com), performance, robustness, accessibility, and every page at phone, tablet and desktop sizes. Then (the coordinator, same day): merge main's credits page and the Japanese and Chinese site, add /credits to the sitemap, and make the per-page metadata language-aware.
 
-## RESUME HERE
+## RESUME HERE (2026-10-31)
+
+- **Done and live.** `launch-r1` was merged into main (408394ef, 2026-10-30 07:52 JST) and deployed with site 61781b3c; every site deploy since carries it. Nothing on the branch is pending.
+- **Open:** the items under "Left for later" (below). The move to everyonewilldie.com waits on the user; its recipe is in docs/13-handoff.md › "Moving to everyonewilldie.com". Analytics too, if the user wants them.
+- The commands below still apply: typecheck, the Vercel-like preview, the viewport sweep, Lighthouse with Chrome for Testing.
+
+## The branch at its end (2026-10-30; merged since, history)
 
 - **Branch `launch-r1`**, pushed to origin, not merged to main, not deployed. Cut from origin/main 79e36fcd; origin/main is merged in up to 836b64b7 (the credits page and the Japanese and Chinese site). The worktree `out/wt-launch` was removed at the end; check the branch out anew to work on it.
 - **Done:** all six items and the language-aware heads (below). Typecheck and the production build pass at every commit.
