@@ -80,6 +80,9 @@ const QSTEP = 0.11;
 /** cloud base (world y) per shot, and the city's glow */
 const CLOUD = { f1: 22, near: 14.5 };
 const GLOW = { f1: 2.1, near: 1.2 };
+/** F1's cloud lid lit from below by the whole city (ld-night `cloudLit`; sweep 7: at the night's default it read as
+ *  near-black over the labs, not a ceiling every lab climbs into) */
+const LID = { f1: 2.6 };
 
 // ---------------------------------------------------------------- state
 let night: Night;
@@ -233,7 +236,7 @@ const section: CinemaSection = {
     register.update(ft, { on: T.every - 1, ring: T.ring, cin: ctx.cin });
     // the camera after the figures (F3 aims at the hand's slot), the night after the camera (the sky follows the lens)
     camera(ctx, sub, shot);
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + CLOUD.near, glow: far ? GLOW.f1 : GLOW.near });
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + CLOUD.near, glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : 1 });
     const g = ctx.cin.grade;
     g.bloom = 0.42;
     g.bloomRadius = 0.85;

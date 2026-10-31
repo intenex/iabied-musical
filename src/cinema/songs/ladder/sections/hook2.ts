@@ -100,6 +100,11 @@ const DARKROW = {
   p: { x: 11, y: 3.6, z: 7.5, ang: 22, aimY: 7.8, fov: 62 },
 };
 const TUNNEL_RISE = 1.0;
+/** R8 tops (sweep 7): under the row, the lens's pitch eased from `a0` to `a1` m up at 16 m; the cloud lid over the
+ *  row lit from below (ld-night `cloudLit`) so the lattices and dark rungs stand black against the ceiling they race
+ *  into (it was mostly dark steel on black). 9:16 can't hold the gap between two towers (it was near-black): low at
+ *  tower 3's TOP RUNG? side, looking up its red column, the ladder and the climber at rung 6 into the lid */
+const TOPS = { lid: 4.0, a0: 6, a1: 14, p: { x: 4.4, y: 1.3, z: 6.8, aimX: 0.4, aimY0: 6.5, aimY1: 12.5, fov: 62 } };
 
 // ---------------------------------------------------------------- state
 let T: HookTimes;
@@ -209,10 +214,16 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     case 'tops': {
       // low under the row, looking up its dark tops into the cloud (a slow tilt up toward "(boom)")
       const e = ease(t, T.and, T.boom);
+      if (portrait) {
+        const P = TOPS.p;
+        const flat = Math.hypot(P.x - P.aimX, P.z);
+        const a = Math.atan2(P.aimY0 - P.y, flat) + (Math.atan2(P.aimY1 - P.y, flat) - Math.atan2(P.aimY0 - P.y, flat)) * e;
+        return { pos: L(HERO, [P.x, P.y, P.z]), tg: L(HERO, [P.aimX, P.y + flat * Math.tan(a), 0]), fov: P.fov, ap: 0.03 };
+      }
       const pos = L(HERO, [8, 1.0, 14]);
-      // (the lens's pitch eased evenly from aiming 6 m up to 14 m up at 16 m)
-      const tg = L(HERO, [8, 1.0 + 16 * Math.tan(Math.atan2(6, 16) + (Math.atan2(14, 16) - Math.atan2(6, 16)) * e), -2]);
-      return portrait ? { pos: L(HERO, [8, 1.0, 16]), tg, fov: 66, ap: 0.03 } : { pos, tg, fov: 56, ap: 0.03 };
+      // (the lens's pitch eased evenly from aiming a0 m up to a1 m up at 16 m)
+      const tg = L(HERO, [8, 1.0 + 16 * Math.tan(Math.atan2(TOPS.a0, 16) + (Math.atan2(TOPS.a1, 16) - Math.atan2(TOPS.a0, 16)) * e), -2]);
+      return { pos, tg, fov: 56, ap: 0.03 };
     }
     case 'redline': {
       // from the front left, down the row at the top lit rung's height: the eight TOP RUNG? signs in a receding line
@@ -236,7 +247,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
 }
 
 /** what each shot focuses on (world): the subject, not the look-at point */
-function focusPoint(id: string, ft: number): THREE.Vector3 {
+function focusPoint(id: string, ft: number, _portrait = false): THREE.Vector3 {
   const pay = (i: number, r: number) => ladders[i].plateFrame(r, 'payout').center;
   const top = (i: number, r: number) => ladders[i].plateFrame(r, 'top').center;
   switch (id) {
@@ -257,7 +268,7 @@ function focusPoint(id: string, ft: number): THREE.Vector3 {
     case 'race':
       return L(HERO, [-1.05, 1.6 + 2.5, 0]);
     case 'tops':
-      return L(HERO, [8, 6, -2]);
+      return _portrait ? L(HERO, [0, 6.5, 0]) : L(HERO, [8, 6, -2]);
     case 'redline':
       return top(2, 6);
     case 'qrow':
@@ -307,7 +318,7 @@ const section: CinemaSection = {
     const pos = c.pos.clone().add(dip(k, KICK));
     const tg = c.tg.clone();
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
-    cin.shot(pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(focusPoint(id, ft)), aperture: c.ap });
+    cin.shot(pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(focusPoint(id, ft, cin.portrait)), aperture: c.ap });
 
     // eight ladders in lockstep; the eight top `??`s sputter one after another in the black
     const st = hookLadder(T, P, ft, 2);
@@ -334,7 +345,7 @@ const section: CinemaSection = {
     // (R6: more haze and the city's glow up, so the row fades into the rain with distance and the cloud's underside
     //  reads as a lid over every column, coming down on each "dark")
     const dr = id === 'darkrow';
-    night.update(cin, t, { frameT: ft, cloudBase: ladders[HERO].local(0, cloud, 0).y, blackout: 1 - boomAmbient(ft, T.boom, T.nobody2), haze: dr ? DARKROW.haze : HAZE, glow: dr ? DARKROW.glow : 1 });
+    night.update(cin, t, { frameT: ft, cloudBase: ladders[HERO].local(0, cloud, 0).y, blackout: 1 - boomAmbient(ft, T.boom, T.nobody2), haze: dr ? DARKROW.haze : HAZE, glow: dr ? DARKROW.glow : 1, cloudLit: id === 'tops' ? TOPS.lid : 1 });
 
     const g = cin.grade;
     // in the black the eye opens up: only the sputtering `??` is there to see

@@ -63,6 +63,26 @@ const RACE_RUNG = 6;
 const SLIDE_LEAD = 0.1;
 const SLIDE_SETTLE = 0.06;
 const SLIDE_END = 11.4;
+/** the roofline the towers slide along (sweep 7): only towers 3 and 4 stood on the lab's block, the other six slid
+ *  through the air over the street (up to 7 m over the next roofs). Now the lab's block has neighbours on both sides
+ *  at its roof height, a terrace of blocks (world x0…x1 each, floor height, bay) from the lab's walls out past the
+ *  outermost tower's start */
+const TERRACE = [
+  { x0: -61, x1: -37, floorH: 3.0, bay: 2.5 },
+  { x0: -37, x1: -14, floorH: 3.5, bay: 3.0 },
+  { x0: 14, x1: 36, floorH: 3.1, bay: 2.6 },
+  { x0: 36, x1: 61, floorH: 3.4, bay: 2.9 },
+];
+/** the slide's camera (sweep 7: it looked down from over the set roof's edge, the towers small at the top of the frame
+ *  and the street black below): low over the street, a little above the lab's roof, looking up at the towers as they
+ *  slide together along the terrace, their foot signs above the read-along; one slow push of `push` m; the cloud lid
+ *  over them lit (`lid`, ld-night `cloudLit`). `l` 16:9, `p` 9:16 (world) */
+const SLIDE_CAM = {
+  l: { pos: [0, 4.4, -18.5], tg: [0, 8.6, -40], fov: 50 },
+  p: { pos: [0, 4.6, -17.5], tg: [0, 9.5, -40], fov: 66 },
+  push: 1.6,
+  lid: 3.0,
+};
 /** the flash as they fuse (grade.flash) and its decay (s) */
 const FUSE_FLASH = 0.05;
 /** the towers vanish this long after "lab"; the world ladder, its ring and the signs start striking this long before */
@@ -187,7 +207,7 @@ const section: CinemaSection = {
     T = dTimes(ctx);
     const cin = ctx.cin;
     await signShopReady();
-    night = await Night.create(cin, { layout: 'centre' });
+    night = await Night.create(cin, { layout: 'centre', blocks: TERRACE.map((b) => ({ x: (b.x0 + b.x1) / 2, z: (CENTRE.south + CENTRE.north) / 2, w: b.x1 - b.x0, d: CENTRE.south - CENTRE.north, top: CENTRE.roofY, floorH: b.floorH, bay: b.bay })) });
     ctx.group.add(night.group);
     // THE WORLD LADDER (E's: same options) and its ring
     world = new Ladder({ env: cin.envMap, seed: WORLD_SEED, world: true, width: WORLD_W, plates: WORLD_PLATES } as ConstructorParameters<typeof Ladder>[0]);
@@ -388,16 +408,19 @@ const section: CinemaSection = {
     // ---- the camera
     let pos: THREE.Vector3, tg: THREE.Vector3, fov: number, ap = 0.04, focus: number | undefined;
     let cloudLocal = CLOUD.still;
+    let lid = 1;
     let kick = 0;
     switch (id) {
       case 'slide': {
         // a crane over the set roof, level with the towers' lit rungs, pushing in as they slide together
-        const e = easeInOutCubic(seg(t, T.bridgeOn, T.lab));
-        pos = portrait ? V(0, 8.5, -13 - 2 * e) : V(0, 8.0, -14 - 2.5 * e);
-        tg = portrait ? V(0, 11.0, -40) : V(0, 10.0, -40);
-        fov = portrait ? 68 : 52;
+        const e = ease(t, T.bridgeOn - 0.2, T.lab + 0.2);
+        const C = portrait ? SLIDE_CAM.p : SLIDE_CAM.l;
+        pos = V(C.pos[0], C.pos[1], C.pos[2] - SLIDE_CAM.push * e);
+        tg = V(C.tg[0], C.tg[1], C.tg[2]);
+        fov = C.fov;
         ap = 0.03;
         cloudLocal = CLOUD.merge;
+        lid = SLIDE_CAM.lid;
         break;
       }
       case 'land': {
@@ -494,7 +517,7 @@ const section: CinemaSection = {
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
     cin.shot(pos, tg, { fov, focus: focus ?? pos.distanceTo(tg), aperture: ap });
 
-    night.update(cin, t, { frameT: ft, cloudBase: world.local(0, cloudLocal, 0).y });
+    night.update(cin, t, { frameT: ft, cloudBase: world.local(0, cloudLocal, 0).y, cloudLit: lid });
     const g = cin.grade;
     Object.assign(g, { exposure: GRADE.exposure, bloom: GRADE.bloom, bloomRadius: GRADE.bloomRadius, halation: GRADE.halation, saturation: GRADE.saturation, contrast: GRADE.contrast, vignette: GRADE.vignette });
     g.flash = FUSE_FLASH * hit(ft, T.lab, FUSE_TAU);
