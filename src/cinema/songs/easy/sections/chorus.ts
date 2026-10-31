@@ -148,6 +148,11 @@ const ECHO1_CH3_RATE = 30;
  *              moved `dx`)
  */
 const STATUS_P = { x: 6.7, z: 16.4, push: 0.92, off: 1.0 };
+/** 9:16 'not' (ch1 and ch2: METAPHOR, SCARE and SOMEDAY, MAYBE-SO struck through): the FROM column whole, its left
+ *  edge in the gap after DEPARTS and its right in the gap before ROUTE (the frame's centre x, aim y, the lens's
+ *  distance z pushing in to `push` of it); at 13.5 m every row lost its first letter or two ("MEDAY, MAYBE-SO",
+ *  "UPERINTELLIGENCE", 66-70, 130-134; mv-sweep-3), and aimed lower the header stays above the frame */
+const NOT_P = { x: -3.65, y: 3.5, z: 16.2, push: 0.985 };
 const NOW_P = { x: -7.6, d: 12.5 };
 const CALL3_P = { scale: 1.18, dx: 0.05 };
 /** the board's base grade (shots tweak bloom, flash, vignette on top) */
@@ -730,8 +735,10 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
     }
     case 'not': {
       if (P) {
-        const c: Cam = { pos: mix3(V3(-3.9, 4.7, 13.5), V3(-3.7, 4.6, 12.6), e), tgt: V3(-3.6, 4.55, 0), fov: 50, ap: 0.03 };
-        c.focus = c.pos.distanceTo(V3(-3.6, 4.6, 0));
+        // 9:16: the FROM column whole, struck rows and all (NOT_P)
+        const { x, y, z, push } = NOT_P;
+        const c: Cam = { pos: mix3(V3(x - 0.3, y + 0.15, z), V3(x - 0.1, y + 0.05, z * push), e), tgt: V3(x, y, 0), fov: 50, ap: 0.03 };
+        c.focus = c.pos.distanceTo(V3(x, 4.6, 0));
         return c;
       }
       const c: Cam = v === 0
