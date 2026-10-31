@@ -123,8 +123,13 @@ const S7_LAND_DIP = { amt: 0.02, lead: 0.03, rise: 0.1 };
 const VERDICT_LAG = 0.1;
 /** S6: the macro along the blade (the skeptic holds it up before the fire): blade glint sweep window */
 const S6_POSE = { backArmTo: [22, 128] as [number, number], grip: 2.3 };
-/** the camera sits off the blade's middle (world offset), looking at it; it slides along the blade with the glint */
-const S6_CAM = { l: { off: new THREE.Vector3(0.35, -0.12, 1.35), fov: 32 }, p: { off: new THREE.Vector3(0.25, -0.1, 1.9), fov: 46 } };
+/**
+ * the camera sits off the blade (world offset), looking at it; it slides along the blade with the glint, from `from` to
+ * `to` of its length (0 the hilt, 1 the tip). 9:16 sits further back and barely slides, so the skeptic's face and hands
+ * stay at the frame's left and the whole blade is in it (mv-sweep-3: sliding 0.3 -> 0.7 at 1.9 m, he left the frame
+ * by 40.8 and the blade floated with no one holding it)
+ */
+const S6_CAM = { l: { off: new THREE.Vector3(0.35, -0.12, 1.35), fov: 32, from: 0.3, to: 0.7 }, p: { off: new THREE.Vector3(0.25, -0.1, 2.65), fov: 46, from: 0.35, to: 0.43 } };
 const GLINT = 1.6;
 /** S7: low at the waterline: the skeptic plants his shield (it lands on "land"), the ship beyond */
 const S7_SKEPTIC = new THREE.Vector3(3.55, 0, -4.35);
@@ -314,7 +319,7 @@ const section: CinemaSection = {
     } else if (shot === 'S6') {
       const c = S6_CAM[k];
       const u = easeInOutCubic(seg(t, T.sharpen - 0.12, T.we2));
-      const mid = S.skeptic.bladeWorld(lerp(0.3, 0.7, u));
+      const mid = S.skeptic.bladeWorld(lerp(c.from, c.to, u));
       const pos = mid.clone().add(c.off);
       cin.shot(pos, mid, { fov: c.fov, aperture: 0.0035, focus: pos.distanceTo(mid) });
     } else {
