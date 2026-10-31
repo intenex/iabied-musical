@@ -499,8 +499,10 @@ const section: CinemaSection = {
   lyrics: (_ctx, t) => {
     const id = T ? shotId(t) : 'merge';
     // over the black and the cloud above the ladder; low over the parapet's coping when facing the lab's windows
-    // in 9:16 the ring's lettering sits mid-frame with the crew under it: the line goes into the black above
-    if (id === 'letters' && _ctx.cin.portrait) return { ...CLIMB, place: 'high' };
+    // in 9:16 the ring's lettering sits mid-frame with the crew under it: the line goes into the black above, and
+    // stays there through the pull back (one shot with 'letters': it dropped to the bottom on "nation" while "put
+    // every nation on the ladder" was sung, then rose again on the cut, mv-sweep-5)
+    if ((id === 'letters' || id === 'widen') && _ctx.cin.portrait) return { ...CLIMB, place: 'high' };
     return { ...CLIMB, place: id === 'window' || id === 'hiring' || id === 'slide' || id === 'land' || id === 'letters' || id === 'widen' ? 'low' : 'high' };
   },
 };
