@@ -172,3 +172,19 @@ monitoring at companies in 2025 (main text; endnote 9 adds that only Google Deep
 implemented); the lightning and electricity analogy; the physical fact about getting loose; the Riemann Hypothesis
 (1859, unproven: outside facts, correct); a few days later, a springtime Monday; the morning report; the open
 (thousands of AIs possible, footnote ii; a more careful company overtaken).
+
+### No. 11 Sable Mini (Chapters 7 and 8, their endnotes)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
+
+| where | before → after | book |
+|---|---|---|
+| footnote "a little in each video file" | "from bribing spies" → "from luring corporate spies" (Japanese already said 抱きこむ, win over; Chinese 收买 → 引诱) | Chapter 8, stealing the weights: instances could entice corporate spies; nothing about a bribe |
+
+Checked and kept: about eight terabytes of weights; four ways, one works and it doesn't matter which; 2,000 GPUs, no
+human knows; o3 distilled into o3-mini (2025); a small file on every person; the communities since 2024 that treat AI
+advice with admiration; passwords, scams, freelance programming, the lobbyists; a few months' lead, sabotaged runs,
+scandals, talent leaving; the supply chain, the air-gapped labs; the San Francisco leak pinned on a new hire, a
+light cold, twelve cancers on average a month later, Alzheimer's the only cure; every GPU brought out for Sable-mini;
+choosing who to save; ten percent dead in half a year, androids filling the jobs, barely; many schemes fail, a few
+work; self-enhancement would change what it wants.
