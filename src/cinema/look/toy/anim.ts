@@ -38,6 +38,8 @@ export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('an
  *              BREATH_TALK)
  *   cheatwalk  walking, the lens cheat never takes a look further round than 2.1 rad from the front unless it truly is (perform.ts
  *              CHEAT_WALK: Felix's head turned the back of its head to the lens on his line, 06 at 1.5)
+ *   glancereach GLANCE's limit on the head compares like with like: the look without the glance held in reach as the head's
+ *              is (perform.ts GLANCE_REACH: June's head 6.9 deg in 0.5 ms as the bare look crossed away from the lens, 20 at 4.068)
  *   otheraim   a gesture aims at someone not yet posed this frame by the Blocking's estimate of their head, not their mark
  *              or seat (perform.ts OTHER_EST: Felix's reaching hand jumped 8.5 cm as June's sit was cued, 01 at 36.31)
  */

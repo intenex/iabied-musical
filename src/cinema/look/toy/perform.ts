@@ -629,6 +629,14 @@ const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const };
  */
 const CHEAT_WALK = { on: anim2On('cheatwalk'), cap: 2.1 };
 /**
+ * GLANCE_REACH (anim-r2, `&toyoff=glancereach`): GLANCE's limit on the head's turn from the lens (faceFor) compares the head's
+ * look with the look without the glance held in reach the same way (SEAT_TWIST.reach, TURN_SIT: holdReach); it was compared
+ * with the bare look unheld, so a seated look held 14 deg short of someone behind counted as a glance turning the face, and
+ * as the bare look crossed straight away from the lens (the limit's side flips there) the hold was clamped off in a
+ * sub-frame: June watching Ada behind her, her head 6.9 deg in 0.5 ms (245 rad/s, the QA's head-whip), 20 at 4.068
+ */
+const GLANCE_REACH = { on: anim2On('glancereach') };
+/**
  * OTHER_EST (anim-r2, `&toyoff=otheraim`): a person not yet posed this frame (the cast is posed one by one, so the first
  * one's gestures aim at the others before their bodies exist) is aimed at by the Blocking's estimate of their head
  * (approxHeadPure: through walks, sits and stands as they go), not their state's mark or seat: as June's sit was cued, the
@@ -7361,6 +7369,8 @@ export class Performer {
     {
       const eye = approxHead(c, body);
       const bare = this.lookPoint(plan, t - LAG.head, eye, body.yaw, pointOf, true, false, f);
+      // (GLANCE_REACH: the bare look held in reach as the head's is, so the limit measures the glance alone)
+      if (GLANCE_REACH.on) holdReach(bare);
       const yawTo = (q: THREE.Vector3) => Math.atan2(q.x - eye.x, q.z - eye.z);
       const a0 = yawTo(ctx.cam), aB = yawTo(bare);
       const rB = lerpAngle(0, aB - a0, 1);
