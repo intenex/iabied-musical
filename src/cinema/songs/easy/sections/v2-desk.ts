@@ -21,8 +21,9 @@ export const DESK_OCC = 4;
 export const DESK_LAMP = {
   pos: new THREE.Vector3(-0.6, 3.2, 1.2),
   aim: new THREE.Vector3(0.15, 0, -0.1),
-  /** cos of the inner and outer cone angles (radians 0.24 / 0.66): the pool holds the four prints, the board falls off to dark */
-  cone: new THREE.Vector2(Math.cos(0.24), Math.cos(0.66)),
+  /** cos of the inner and outer cone angles (radians 0.12 / 0.9): the pool holds the four prints and fades slowly to dark
+   *  (0.24 / 0.66 drew a hard stage-spotlight circle when the camera starts high, 92.3) */
+  cone: new THREE.Vector2(Math.cos(0.12), Math.cos(0.9)),
   intensity: 3.0,
   color: new THREE.Color(1.0, 0.86, 0.68),
 };
@@ -110,7 +111,7 @@ export function deskMaterial() {
       uLampCone: { value: DESK_LAMP.cone.clone() },
       uLampI: { value: DESK_LAMP.intensity },
       uLampCol: { value: DESK_LAMP.color.clone() },
-      uAmb: { value: new THREE.Color(0.012, 0.013, 0.018) },
+      uAmb: { value: new THREE.Color(0.022, 0.022, 0.028) },
     },
     vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
@@ -137,6 +138,7 @@ export function deskMaterial() {
         vec3 n = vec3(0.0, 1.0, 0.0);
         vec3 Ld = uLamp - vW; float ld = length(Ld); vec3 L = Ld / ld;
         float spot = smoothstep(uLampCone.y, uLampCone.x, dot(-L, normalize(uLampAim - uLamp)));
+        spot = spot * spot * (0.35 + 0.65 * spot);
         float sh = occLit(vW);
         float ao = occAO(vW);
         vec3 E = uLampCol * uLampI * spot / (1.0 + 0.08 * ld * ld);

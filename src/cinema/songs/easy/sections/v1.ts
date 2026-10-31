@@ -38,6 +38,12 @@ const F_LYRIC = { place: 0.58, x: 0.81, width: 0.3 };
  * (mv-01r3, 2026-10-26: the softer, longer gust of v1-molecules.ts GUST_FLOW showed 12-sample steps)
  */
 const GUST_LOOK = { from: 0.15, to: 0.9, samples: 24, shutter: 0.35 };
+/**
+ * shot A's pull-back passes the glass rim's level (the rim sweeps through the frame edge-on, ~16.93 s): from `from` s
+ * to `to` s before "water" the frame gets this many sub-frames, so the rim's blur is one smooth band instead of six
+ * stepped copies (sweep 7, scout-a #7: a dark saw-toothed band at 16.87-16.93)
+ */
+const RIM_PASS = { from: 0.95, to: 0.55, samples: 24 };
 
 interface World {
   atmo: Atmosphere;
@@ -64,7 +70,7 @@ function shotAt(t: number): Shot {
 const section: CinemaSection = {
   // the raymarched ice shots are heavy: 6 sub-frames (short shutter on the drop); swarm and drum get 12 for smooth streaks
   samples: (ctx, t) =>
-    !T ? 8 : t > T.storm - GUST_LOOK.from && t < T.storm + GUST_LOOK.to ? GUST_LOOK.samples : t < T.db[1] || (t >= T.db[3] && t < T.db[4]) ? 6 : (t >= T.db[1] && t < T.db[3]) || (t >= T.db[6] && t < T.db[7]) ? 12 : 8,
+    !T ? 8 : t > T.storm - GUST_LOOK.from && t < T.storm + GUST_LOOK.to ? GUST_LOOK.samples : t > T.water - RIM_PASS.from && t < T.water - RIM_PASS.to ? RIM_PASS.samples : t < T.db[1] || (t >= T.db[3] && t < T.db[4]) ? 6 : (t >= T.db[1] && t < T.db[3]) || (t >= T.db[6] && t < T.db[7]) ? 12 : 8,
   async setup(ctx) {
     T = v1Times(ctx);
     const atmo = new Atmosphere();
