@@ -77,7 +77,7 @@ import { GD } from '../songs/gold/palette.ts';
  * { group, set(…) } that the caller drives per sub-frame from song time:
  *   book.volvelle(page, { x, y, r, draw, paint?, back?, under? }) → v.set(angleRad)   a paper disc turning on a
  *       knotted thread through the page; `under(c, S)` draws the page beneath it (ink).
- *   book.flap(page, { x, y, w, h, hinge: 'top'|'bottom'|'left'|'right', draw, paint?, back? }) → f.set(open 0..1)
+ *   book.flap(page, { x, y, w, h, hinge: 'top'|'bottom'|'left'|'right', draw, paint?, back?, z? }) → f.set(open 0..1)  (z: hinge height off the page, default 0.02)
  *       paper glued along one edge, lifting with a curl; the page beneath shows when it opens.
  *   book.pullTab(page, { x, y, w, len, dir: [dx, dy], travel, draw, paint? }) → p.set(u 0..1)   a strip through
  *       two slits; it slides `travel` cm along dir.
@@ -1897,10 +1897,13 @@ export class GdBook {
   }
 
   /** a flap glued along one edge (see the header) */
-  flap(page: GdPage, o: { x: number; y: number; w: number; h: number; hinge: 'top' | 'bottom' | 'left' | 'right'; draw: Drawer; paint?: Drawer; back?: Drawer; px?: number }) {
-    const root = page.mount(o.x, o.y, 0.02);
+  flap(page: GdPage, o: { x: number; y: number; w: number; h: number; hinge: 'top' | 'bottom' | 'left' | 'right'; draw: Drawer; paint?: Drawer; back?: Drawer; px?: number; z?: number }) {
+    // z: the flap's hinge height off the page (cm; default 0.02). A flap lying over flat pieces (pressed figures)
+    // sits on them, so it's raised to clear their stack; its contact shadow stays on the page under them.
+    const z0 = o.z ?? 0.02;
+    const root = page.mount(o.x, o.y, z0);
     const p = this.piece(o.w, o.h, { px: o.px ?? 80, draw: o.draw, paint: o.paint, back: o.back });
-    const csh = contactShadow(o.w + 0.2, o.h + 0.2, false, 0.38, -0.017);
+    const csh = contactShadow(o.w + 0.2, o.h + 0.2, false, 0.38, o.z === undefined ? -0.017 : 0.003 - z0);
     root.add(csh);
     const geo = new THREE.PlaneGeometry(o.w, o.h, 24, 24);
     const base = (geo.getAttribute('position') as THREE.BufferAttribute).clone();

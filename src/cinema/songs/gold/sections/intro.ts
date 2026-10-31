@@ -8,7 +8,7 @@ import { GdFigure, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { minJerk, curveV3 } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { TownPlate, townFolk } from './a-town.ts';
+import { TownPlate, townFolk, TOWN_NOTE } from './a-town.ts';
 import { drawTitlePage, paintTitlePage, TITLE_KING, TITLE_PLATE, drawTextPage, drawGatePlate, paintGatePlate, GATE_PLATE, drawBroadside, paintBroadside, BROADSIDE, RULE_BOX, SEAL_AT, WaxSeal, drawPurse, paintPurse, cutPurse, paintMarbled, drawMarbledVeins } from './intro-art.ts';
 
 /**
@@ -219,7 +219,7 @@ const section: CinemaSection = {
     // 3. the town (its folds and its people rise as the leaf lands); a reader's note under the plate
     town = TownPlate.build(book, 'town', { flap: true });
     folk = townFolk(book, town);
-    town.right.note(SHARED.decree.note, { x: -9.4, y: -11.95, w: 18.8, h: 1.45 }, { t0: T.themEnd + NOTE.after, t1: T.themEnd + NOTE.after + NOTE.dur, size: 0.56, lines: 1 });
+    town.right.note(SHARED.decree.note, TOWN_NOTE, { t0: T.themEnd + NOTE.after, t1: T.themEnd + NOTE.after + NOTE.dur, size: 0.56, lines: 1 });
 
     book.schedule([
       { t: -1e9, show: 'title' },
@@ -241,7 +241,7 @@ const section: CinemaSection = {
     P.bsPrize = R(0, bsy + 2.6);
     P.bsRule = R(RULE_BOX.x + RULE_BOX.w / 2, bsy + RULE_BOX.y - RULE_BOX.h / 2 - 0.3);
     P.bsFull = R(0, bsy);
-    P.noteTgt = R(0.0, -12.6);
+    P.noteTgt = R(0.0, TOWN_NOTE.y - 0.65);
     P.townMid = new THREE.Vector3(0, 2.5, 1.5);
     P.townR = town.right.point(-1.0, -1.5, 1.0);
     P.workshop = town.point('workshop', 0.5);

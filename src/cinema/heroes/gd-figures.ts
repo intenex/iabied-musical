@@ -53,7 +53,9 @@ export { ROLES } from './gd-figures-costume.ts';
  *                     both sides) | 'plain'; env?: THREE.Texture (cin.envMap; or call book.adopt); seed?: number;
  *                     through?: number (the card's translucency, default 0 = opaque: lit from behind, its face
  *                     glows with this share of the light coming through the paper; give it to a figure that turns
- *                     on its fold past a side light, or it goes a black silhouette mid-turn) }
+ *                     on its fold past a side light, or it goes a black silhouette mid-turn); press?: number (lying
+ *                     flat, its jointed layers close up to this share of their depth, so a flap can lie over it; they
+ *                     open out over the first PRESS_OPEN of a rise; default 1 = as built) }
  *   fig.group               the figure (see the frame above); fig.role, fig.variant
  *   fig.parts               { body, head, armN, foreN, armF, foreF, baby?, satchel?, lectern? } THREE.Group per part,
  *                           each turning about its pin (z in the figure's own plane)
@@ -157,6 +159,8 @@ export const TALK = {
 /** the joints that follow the upper arm a beat later in every pose change (s), with a little overshoot as they land;
  *  zeta: the damping of a 'spring' pose (lower flops more on its pins; 0.58 overshoots about a tenth) */
 const FOLLOW = { elbow: 0.055, head: 0.075, baby: 0.11, over: 0.22, zeta: 0.58 };
+/** FigOpts.press (a figure lying flat under a flap): its stack opens back out over this much of the rise (0..1 raised) */
+const PRESS_OPEN = 0.25;
 
 export interface FigPose {
   armN?: number;
@@ -515,6 +519,7 @@ export interface FigOpts {
   env?: THREE.Texture;
   seed?: number;
   through?: number;
+  press?: number;
 }
 
 type PoseKey = { t0: number; dur: number; p: FigPose; ease: 'smooth' | 'spring' };
@@ -550,6 +555,10 @@ export class GdFigure {
   private poses: PoseKey[] = [];
   private raises: { t0: number; dur: number; to: number }[] = [];
   private raised0: number;
+  /** the layer stack's depth while lying flat (FigOpts.press; 1 = as built) and the stack's own z offset (cm) */
+  private press = 1;
+  private stackZ = 0;
+  private stackK = 1;
   private turns: { t0: number; dur: number }[] = [];
   private sinks: { t0: number; dur: number; depth: number }[] = [];
   private sings: { t0: number; t1: number; amp: number }[] = [];
@@ -589,6 +598,9 @@ export class GdFigure {
     const dz = T + G;
     // the back-most layer (the far forearm, 2.6 layers behind the body) rests on the paper, not under it
     this.leanG.position.z = (2.6 * dz + T / 2) * cmPerUnit + 0.004;
+    this.press = clamp01(o.press ?? 1);
+    this.stackZ = (2.6 * dz + T / 2) * cmPerUnit;
+    this.stackK = cmPerUnit;
     const back = o.back ?? 'print';
     const through = o.through ?? 0;
     const J = this.J;
@@ -873,6 +885,13 @@ export class GdFigure {
     const r = this.raisedAt(t);
     const th = clamp01(r) * Math.PI / 2 + (r - clamp01(r)) * Math.PI / 2;
     this.stand.rotation.x = th;
+    // pressed flat (press < 1): lying on the page the jointed layers close up (a flap lies over them), and open out
+    // again over the first PRESS_OPEN of the rise
+    if (this.press < 1) {
+      const k = this.press + (1 - this.press) * minJerk(clamp01(r / PRESS_OPEN));
+      this.leanG.scale.z = this.stackK * k;
+      this.leanG.position.z = this.stackZ * k + 0.004;
+    }
     this.yawG.rotation.y = this.turnsAt(t) * Math.PI;
     // slid down through its slit in the page (sink): wholly under the paper, it isn't drawn
     const sunk = this.sunkAt(t);

@@ -77,6 +77,19 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `heroes/gd-book.ts` | `LEAF_CAP` (1.15; 0 = off), `LEAF_CAP_EASE` (0.3); the paper shader's `PAPER_FRAG_CAP` | mv-1516 (review-c item 2): a turning leaf rising toward the candle, above all its lagging free edge as it lands, turned square on to the flame, burned out white and its bloom hazed over the cream banner (84.5 "Why are you so sure", 110.5 "There is no winner", both aspects). Now, on the turning leaf only, each point's candle light is held to `LEAF_CAP` x what the open page gets at the same place (Lambert over distance^decay, per pixel; the whole outgoing light scaled), eased in over the turn's first and last `LEAF_CAP_EASE` of sin(pi u); off on a leaf lit through (`through` > 0: the riffle, ch1's turns, balanced for photosensitivity). Every turn is warm lit paper a touch brighter than the page, its edge crisp, the bloom untouched. Raise `LEAF_CAP` for a brighter leaf |
 | (shared, for the director) | `kit/lyrics.ts` | blank slips at hand-offs (4.17–4.27, 7.63–7.73, 16.2–16.3): on the slip and banderole grounds the words fade out a frame or two before their ground does, and the next line's dim words ink in after its ground appears; a kit fix (the ground's fade following the words') would clear them in every film |
 
+**Sweep 7 (2026-11-01, mv7-15): the pop-up people under the town's flap (the user's note, 38.9-42.8).**
+
+| file | constants (top of the file) | what they do |
+|---|---|---|
+| `sections/v1.ts` | `FLAP` (lead 0.8, dur 0.75, open 0.5) | the flap is all the way up before the sister starts to rise ("Me"), its foot upright and its top curled back a little, so every head comes up in front of it (it used to lift with her, its foot at 76°) |
+| `sections/v1.ts` | `PEOPLE.feetIn` (0.35), `PEOPLE.press` (0.4), `PEOPLE.nameDrop` (0.32) | the people's fold lines sit `feetIn` cm in from the flap's front edge (were 1.6): lying flat, heads toward the hinge, they fit wholly under the flap; rising, they swing up in front of the standing flap with 2-3 mm to spare (their heads used to lie past the hinge, under the standing page, and rise up through it). Lying flat their jointed layers close up (`press`) under the flap's hinge height. The names write `nameDrop` under the fold line |
+| `sections/v1.ts` | `PEOPLE_TURN` (left -0.25, right -0.15) | every card is turned toward the candle (far left): the three on the right were turned away from it and stood as dark cut-outs |
+| `sections/a-town.ts` | `TOWN_FLAP.z` (0.1), `TOWN_NOTE` | the flap's hinge height off the page (it lies over the pressed people, so nothing pokes through it as it lifts); the reader's note under the town (intro and v1 share it) moved 0.5 cm down, clear of the names |
+| `heroes/gd-book.ts` | `book.flap(..., { z })` | a flap's hinge height off the page (default 0.02); with `z` its contact shadow stays on the page |
+| `heroes/gd-figures.ts` | `FigOpts.press`, `PRESS_OPEN` (0.25) | a figure lying flat closes its jointed layers up to `press` of their depth (so a flap can lie over it); they open out over the first `PRESS_OPEN` of a rise |
+
+**Check a change to the flap or the people** with the clearance sum in `docs/progress/mv/sweep7/15.md` (the head's path against the flap's curl) and frames at 38.3, 38.6, 39.0, 39.6, 40.5, 40.9, 43.0 in both aspects: no head under or through the standing flap, no figure over the closed one.
+
 ## A · INTRO + V1 (builder A)
 
 Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the gate, the broadside and its woodcut border, the wax seal, the purse, the marbled pastedown), `v1.ts`, `v1-art.ts` (the workshop room, jars, decree on the wall, furnace wall), `a-time.ts` (word times), `a-town.ts` (THE TOWN, shared), `a-art.ts` (facades, bird's-eye houses, walls, trees, fields, river, ashlar). Shared heroes: `heroes/gd-book.ts`, `heroes/gd-print.ts`. Words: `copy.ts` › `A_BOOK`, `A_TOWN`, `A_INTRO`, `A_V1` (+ `SHARED.book`, `.decree`, `.protons.note`, `.town`).
@@ -98,7 +111,7 @@ Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the g
 | 28.34 → 31.7 | CLOSE! on "close", nudged on "so close"; PROTONS 82; the note writes from "feel" | `v1.ts` | `SHARED.protons.note` | `DIAL`, `PNOTE` |
 | 31.94 / 33.28 | a cut to the two singers: the sister stands up in the doorway: "And if you fail?"; "I won't fail!" (9:16 cuts between them; his scroll high, over his cap) | `v1.ts` (sister, brother) | — | `WS.sister`, `WS.brother`, `CUT.pair/wont` |
 | 33.8 → 34.66 | the leaf turns back to the town | schedule | — | `TURN_T` |
-| 38.88 → 43.7 | the flap lifts; the people stand as she names them; a reader's hand writes "his sister" (on "Me") and "the neighbours" | `v1.ts` (row) | `SHARED.town` | `FLAP`, `PEOPLE` |
+| 38.08 → 43.7 | the flap lifts all the way (by "Me"); the people, lying flat under it with their heads toward its hinge, stand up in front of it one by one as she names them; a reader's hand writes "his sister" (on "Me") and "the neighbours" under their feet | `v1.ts` (row) | `SHARED.town` | `FLAP`, `PEOPLE` (feetIn, press, nameDrop), `PEOPLE_TURN`, a-town `TOWN_FLAP.z`, `TOWN_NOTE` |
 | 43.7 → 45.64 | the whole town (ch1's rivals rise from here) | `v1.ts` | — | — |
 
 ### Recipes
@@ -106,7 +119,7 @@ Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the g
 - **Move a hit**: everything keys to words in `a-time.ts` (`introTimes`, `v1Times`): change the word or the offset constant at the top of `intro.ts` / `v1.ts`, never a number in the shot code.
 - **Re-frame a shot**: `cams()` in `intro.ts` / `v1.ts` (each a `view(target, dist, elev°, azim°)`; 9:16 has its own values). Targets are fixed points set at the end of setup (`P.*`).
 - **The dial's readings**: `v1.ts` setup, `rig.dial.turn(...)` (stops 0 GREY … 4 SO CLOSE). PROTONS never moves in v1.
-- **Who stands under the flap**: `v1.ts` setup, `names` (role, x, word time, label).
+- **Who stands under the flap**: `v1.ts` setup, `names` (role, x, word time, label). Their fold lines (`PEOPLE.feetIn`) and height are set so they fit under the flap and rise in front of it: re-check (sweep 7 block) if you change either, or the flap's size or opening.
 - **The town's people / pop-ups**: `a-town.ts` › `TOWN_FOLK`, `FOLDS`, `TOWN_SPOTS`.
 - **Light and grade (film-wide)**: `gd-book.ts` › `LIGHT`, `bookGrade`.
 
