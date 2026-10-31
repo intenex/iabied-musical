@@ -925,6 +925,9 @@ export interface PaperOpts {
    *  PAPER_FROM, from up the page). A paper landing just in front of a counter comes from the side instead
    *  (PAPER_FROM_SIDE), or its fall sweeps through the counter (sweep 7, lens A) */
   from?: readonly [number, number];
+  /** how far it is turned in the paper's plane at the top of its fall (rad, default 0.4: its right end swings up the
+   *  page). A wide slip in front of a counter turns the other way (−), or its right end swings in behind the counter */
+  spin?: number;
   lift?: number;
   curl?: number;
   tape?: 'corners' | 'top' | 'none';
@@ -1593,7 +1596,7 @@ export class FtPage {
         const [fx, fy] = o.from ?? PAPER_FROM;
         const z = warpZ(o.x, o.y) + lift + fall * 10 * hf + Math.abs(settle);
         group.position.set(o.x + fall * fx * hf, o.y + fall * fy * hf, z);
-        group.rotation.set(fall * 0.5, -fall * 0.3, rot + fall * 0.4);
+        group.rotation.set(fall * 0.5, -fall * 0.3, rot + fall * (o.spin ?? 0.4));
         for (const tm of tapes) tm.visible = o.t === undefined || t >= o.t + 0.12;
         sh.position.set(o.x + fall * fx * 0.48, o.y + fall * fy * 0.5, warpZ(o.x, o.y) + 0.003);
         sh.rotation.z = rot;
