@@ -62,6 +62,13 @@ export const SLIP_LETGO = 0.3;
 export const SLIP_IN_GAP = 0.24;
 /** how high the slips float over the wishes spread (cm above the page) before they sink */
 export const SLIP_FLOAT = 7.5;
+/** the slips settle over the well's mouth one above another (cm apart: the next to drop lowest) and rock less as they
+ * settle (the rock's share left at rest), so a waiting slip never cuts through the one below it (sweep 7: at 145.5-146.8
+ * all four converged on one height, rocking, and sliced through each other) */
+export const SLIP_STACK = 1.3;
+export const SLIP_ROCK_REST = 0.35;
+/** each later slip floats this share of SLIP_FLOAT higher on its way over */
+export const SLIP_HOVER_STEP = 0.12;
 
 export interface Turns {
   ch2: number;
@@ -238,10 +245,10 @@ export class Bridge {
       if (!on || !F) return;
       const u = clamp01((t - td) / (F.tIn - td));
       // a path: up and over with the leaf's draft, drifting over the well, then down into it
-      const hover = F.mouth.clone().add(new THREE.Vector3(0, SLIP_FLOAT * (0.55 + 0.12 * k), 0));
+      const hover = F.mouth.clone().add(new THREE.Vector3(0, SLIP_FLOAT * (0.55 + SLIP_HOVER_STEP * k), 0));
       const lift = F.p0.clone().add(new THREE.Vector3(2.5 - k, 2.0, 4));
       const e = minJerk(u);
-      const a = F.p0.clone().lerp(lift, e), b = lift.clone().lerp(hover, e), c2 = hover.clone().lerp(F.mouth.clone().add(new THREE.Vector3(0, 2, 0)), e);
+      const a = F.p0.clone().lerp(lift, e), b = lift.clone().lerp(hover, e), c2 = hover.clone().lerp(F.mouth.clone().add(new THREE.Vector3(0, 2 + k * SLIP_STACK, 0)), e);
       const ab = a.lerp(b, e), bc = b.lerp(c2, e);
       const p = ab.lerp(bc, e);
       // flutter: a sway that dies out as it settles toward the mouth
@@ -253,7 +260,8 @@ export class Bridge {
       p.y -= 2 * minJerk(clamp01(u * 1.0)) * 0 + (2 + 6) * sink * sink;
       s.free.position.copy(p);
       // turning from its pinned pose to lying nearly flat, rocking like a falling leaf
-      const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.35 * Math.sin(t * 2.7 + k), 0.6 * Math.sin(t * 1.9 + k * 2), 0.5 * Math.sin(t * 1.3 + k)));
+      const rock = 1 - (1 - SLIP_ROCK_REST) * e;
+      const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.35 * rock * Math.sin(t * 2.7 + k), 0.6 * rock * Math.sin(t * 1.9 + k * 2), 0.5 * rock * Math.sin(t * 1.3 + k)));
       s.free.quaternion.copy(F.q0).slerp(flat, minJerk(clamp01(u * 1.6)));
       void noise1;
     });
