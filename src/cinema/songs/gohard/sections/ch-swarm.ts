@@ -43,6 +43,16 @@ const ARRIVE_NEAR = [2.0, 5.0] as const;
  *  the shot fades up, so no fall passes right in front of the lens (round 3: dimmed, they still crossed the 9:16 frame
  *  as a frame-high dark smear for two frames at 62.1) */
 const ARRIVE_SKIP = 3.0;
+/** an agent's centre stays this far (units) from a big piece's centre: its base plus the agent's (sweep 7) */
+const PIECE_CLEAR = 0.42;
+/** the crowd's home rows run from HOME_Z0 (nearest the far wall) to HOME_Z1 (see the constructor) */
+const HOME_Z0 = 0.95;
+const HOME_Z1 = 3.85;
+/** the rush to the far wall keeps the formation: lanes at home x times RUSH_SPREAD, rows pressed to RUSH_PRESS of
+ *  their spacing, the rows leaving in turn over RUSH_ROWS s (nearest the wall first) */
+const RUSH_SPREAD = 0.96;
+const RUSH_PRESS = 0.76;
+const RUSH_ROWS = 0.35;
 /** the far-wall breach: where it opens (x) and how far the agents fan out beyond it */
 export const BREACH_X = 0.3;
 
@@ -73,9 +83,9 @@ export class Swarm {
     // home slots: a dense crowd over the AI's three ranks, clear of the big pieces
     const homes: THREE.Vector2[] = [];
     const blocked = [...occupied.map((s) => xz(sq(s))), ...extraClear];
-    for (let z = 3.85; z > 0.95; z -= SPACING * 0.87)
+    for (let z = HOME_Z1; z > HOME_Z0; z -= SPACING * 0.87)
       for (let x = -3.85; x < 3.9; x += SPACING) {
-        const row = Math.round((3.85 - z) / (SPACING * 0.87));
+        const row = Math.round((HOME_Z1 - z) / (SPACING * 0.87));
         const p = V2(x + (row % 2 ? SPACING / 2 : 0) + (pawnSeed(homes.length, 1) - 0.5) * 0.05, z + (pawnSeed(homes.length, 2) - 0.5) * 0.05);
         if (p.x > 3.9) continue;
         if (blocked.some((b) => b.distanceTo(p) < 0.42)) continue;
@@ -130,6 +140,8 @@ export class Swarm {
     const queenNow = (tt: number) => xz(game.posOf('d4', tt));
     const kingPos = xz(sq('g8'));
     const farZ = -4.5;
+    // the big pieces where they stand now (captured ones fly off the board)
+    const big = [...game.pieces.keys()].map((id) => xz(game.posOf(id, t)));
     this.pawns.pose(t, (i: number, s: PawnState) => {
       const A = this.agents[i];
       if (!A) return false;
@@ -174,10 +186,14 @@ export class Swarm {
       }
       // ---- the vault: everyone rushes the far wall, then pours out through the breach
       if (o.rush > 0) {
-        const lane = (pawnSeed(i, 7) - 0.5) * 7.4;
-        const depth = farZ + 0.15 + pawnSeed(i, 8) * 2.2;
+        // sweep 7: the crowd keeps its formation as it runs (its home grid moved to the wall and pressed shallower,
+        // the rows nearest the wall leaving first), so no agent runs through another; r3 sent each to a random spot
+        // over the same strip, through its neighbours and into the big pieces on the back ranks
+        const lane = A.home.x * RUSH_SPREAD;
+        const depth = farZ + 0.15 + (A.home.y - HOME_Z0) * RUSH_PRESS;
         const wallSpot = V2(lane, depth);
-        const r = smooth(seg(t, o.rush + sd * 0.35, o.rush + sd * 0.35 + 0.8));
+        const r0 = o.rush + ((A.home.y - HOME_Z0) / (HOME_Z1 - HOME_Z0)) * RUSH_ROWS + sd * 0.02;
+        const r = smooth(seg(t, r0, r0 + 0.8));
         if (r > 0 && r < 1) moving = 1;
         p = p.clone().lerp(wallSpot, r);
         if (t > o.breach) {
@@ -204,6 +220,16 @@ export class Swarm {
       const look = moving ? (A.group === 'stream' && t < T.gap + 0.8 ? V2(0, -1) : V2(0, -1)) : q.clone().sub(p);
       if (o.rush > 0 && t > o.rush) face = V2(0, -1);
       else face = look.lengthSq() > 1e-4 ? look.normalize() : face;
+      // never inside a big piece: an agent that would stand in one's footprint steps round its edge
+      for (const b of big) {
+        const dx = p.x - b.x;
+        const dz = p.y - b.y;
+        const d = Math.hypot(dx, dz);
+        if (d < PIECE_CLEAR) {
+          const k = d > 1e-4 ? PIECE_CLEAR / d : 0;
+          p = d > 1e-4 ? V2(b.x + dx * k, b.y + dz * k) : V2(b.x, b.y + PIECE_CLEAR);
+        }
+      }
       s.x = p.x;
       s.z = p.y;
       s.y = 0;
