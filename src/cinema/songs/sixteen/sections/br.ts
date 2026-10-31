@@ -75,7 +75,7 @@ const ANSWERS_AT = V(-3.45, 0.765, 0.62);
  *  used to start far back, a small red lamp in a black frame that read as nothing at phone size) */
 const S1 = { l: { a: V(-9.1, 1.05, -3.15), b: V(-10.0, 1.1, -2.35), tgt: V(-12, 1.38, 0), fov: 36 }, p: { a: V(-9.6, 1.05, -3.0), b: V(-10.7, 1.12, -1.9), tgt: V(-12, 1.3, 0), fov: 52 } };
 /** S1: the dark hall's exposure, and the IN USE lamp's power (its red spill on the wall and floor carries the frame) */
-const S1_EXPOSURE = 1.1;
+const S1_EXPOSURE = 1.25;
 const DOOR_LAMP_POWER = 7;
 /** S1: the IN USE lamp's red light on the door (world) */
 const DOOR_LAMP = V(-12, 2.2, -0.45);
@@ -91,6 +91,9 @@ const ROOM_S2 = 0.12;
 const S3 = { l: { a: V(-0.7, 1.62, -3.3), b: V(-0.95, 1.58, -2.9), tgt: V(-3.6, 1.3, -1.3), fov: 36, focus: 2.6 }, p: { a: V(-0.55, 1.62, -3.5), b: V(-0.8, 1.58, -3.1), tgt: V(-3.6, 1.36, -1.4), fov: 54, focus: 2.8 } };
 /** S4: from the 3/4 tray framing sinking into the macro over the developer (blend 0 → 1 over this part of the shot) */
 const S4 = { sink: [0.35, 1.0] as [number, number] };
+/** S4: after the slide the hand lays the tongs on the developer's rim over this long (s; they used to jump there in one
+ *  frame, ~187.9, sweep 7) */
+const TONGS_DOWN_DUR = 0.8;
 /** S5: across the proof prints on the darkroom line (local to the darkroom: x of the middle print; camera a → b) */
 const S5 = { x0: 0.02, l: { a: V(-0.32, 1.66, 0.98), b: V(0.18, 1.7, 0.92), tgt: V(0.02, 1.8, 0.35), fov: 30 }, p: { a: V(-0.16, 1.6, 1.32), b: V(0.08, 1.63, 1.26), tgt: V(0.02, 1.73, 0.35), fov: 56 } };
 /** S6: the critical line (as C places it in ch1: foot over the task cluster, height to the Q.E.D. box) and where the pen stops */
@@ -362,7 +365,8 @@ const section: CinemaSection = {
     // the darkroom: slide on "And" → "training", develop from "grow" (the seeds first), the sheet stays in
     const slide = seg(t, T.and - 0.05, T.training + 0.15);
     const develop = 0.34 * seg(t, T.grow - 0.1, T.a - 0.1) ** 0.8;
-    st.dr.update(t, { slide, develop, seeds: 1, seedGlow: 0.9, rock: 0.35 + 0.3 * seg(t, T.training, T.grow), timer: Math.max(0, t - T.and) });
+    const setDown = seg(t, T.training + 0.15, T.training + 0.15 + TONGS_DOWN_DUR);
+    st.dr.update(t, { slide, setDown, develop, seeds: 1, seedGlow: 0.9, rock: 0.35 + 0.3 * seg(t, T.training, T.grow), timer: Math.max(0, t - T.and) });
     st.proofs.update(t, {
       show: [1, 1, 1],
       ticks: [seg(t, T.few, T.few + 0.25), seg(t, T.small, T.small + 0.25), seg(t, T.proofs, T.proofs + 0.3)],
