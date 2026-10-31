@@ -124,7 +124,8 @@ Each line is a finished step; the records are in the notes it names.
 - **2026-10-31:**
   - All 19 films were re-released at 1080p from cadf359a (the text alignment, merge cd0d1ab2, plus the overnight sweep's 27 fixes) and went live at 09:25 JST (catalog ace39e36). Records: [progress/text-align.md](progress/text-align.md), [progress/mv/sweep-2026-10-30.md](progress/mv/sweep-2026-10-30.md).
   - mv-sweep-2 was merged (bfb810c1), and queue3 re-cut 18 clean cuts (CLEAN_LIVE 09dee62f, 18:13 JST).
-  - queue4 and queue5 started, and the branches mv-sweep-3 to mv-sweep-6, anim-r2 and accuracy-audit were cut (RESUME HERE).
+  - queue4 released mv-sweep-2's films (22:02 JST). queue5 merged mv-sweep-3 and mv-sweep-4 (3534e994), then, as v2, mv-sweep-5 (eda55fa3), and is releasing 15 films (RESUME HERE).
+  - mv-sweep-6, anim-r2 and accuracy-audit were cut and are being worked.
   - The cadf359a masters showed one-frame hitches at No. 02's 9:16 frame 3631 and at No. 09's frame 2014 in both aspects. No. 09's is the encoder's own copy (mv-sweep-4).
 - **2026-10-30, evening:**
   - book-01 r9, Felix's re-recorded "A fleece vest!" (2aee2a8c);

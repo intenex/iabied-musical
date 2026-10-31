@@ -19,7 +19,7 @@ pass.
   3. The camera finaldiff from live to F5, then the re-pin P5.
   4. The renders at 1080p: `render/queue.sh` from out/wtshow on :5182, each film at its live rev + 1 (book-00 r8, book-01 r10, …). That's about 10 h.
   5. Stale-scan the masters, run `render/release.sh`, and set released.json's live to P5.
-- **Room first:** the films site held 18,420 files on 2026-10-31 (13:00 UTC) against Cloudflare's 20,000. Release 3 adds about 2,700, so archive before the renders write into out/films-site. Move the music videos' rollback revs or superseded book revs, never a live rev, and keep book-01/r5 (docs/13-handoff.md, the file caps).
+- **Room first:** queue5 left the films site at 11,626 files on 2026-10-31 (13:09 UTC), and its 15-film release brings it to about 17,000, against Cloudflare's 20,000. Release 3 adds about 2,700 and mv-sweep-6's two films about 900, so count and archive before the renders write into out/films-site. Move the music videos' rollback revs or superseded book revs, never a live rev, and keep book-01/r5 (docs/13-handoff.md, the file caps).
 
 ## 2026-10-30 ~13:15 UTC: release 2 is LIVE (history)
 
