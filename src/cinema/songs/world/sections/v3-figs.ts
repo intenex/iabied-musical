@@ -623,6 +623,16 @@ export interface CoilFig extends Fig {
   targets: THREE.Vector3[];
 }
 
+/**
+ * The coils' build: how far each coil's own warp swings it along the torus (1 = the r1 design), and the tube's
+ * radius. At 1 and 0.032 neighbouring coils ran through each other on the torus's inner side (centrelines 0.050
+ * apart where the tubes are 0.064 thick: coils 0/1, 20/21, 40/41, 42/43); a real stellarator's coils never touch.
+ * At 0.8 and 0.027 the closest pair is 0.066 apart, 0.012 clear (sweep 7). Check a change with the clearance sum
+ * in docs/progress/mv/sweep7/12.md.
+ */
+const COIL_WARP = 0.8;
+const COIL_R = 0.027;
+
 /** a twisted torus of plasma (five field periods) inside fifty modular coils, no two alike */
 export function coilTorus(): CoilFig {
   const group = new THREE.Group();
@@ -670,8 +680,8 @@ export function coilTorus(): CoilFig {
     // each coil's warp is smooth (a few low harmonics, set once per coil) and follows the field period, so the
     // fifty read as one designed family, every one different (as a stellarator's are)
     const u = (k % (NC / NP)) / (NC / NP);
-    const h1 = 0.06 + 0.05 * Math.sin(u * Math.PI * 2) + R() * 0.015;
-    const h2 = 0.03 * Math.cos(u * Math.PI * 2) + R() * 0.01;
+    const h1 = (0.06 + 0.05 * Math.sin(u * Math.PI * 2) + R() * 0.015) * COIL_WARP;
+    const h2 = (0.03 * Math.cos(u * Math.PI * 2) + R() * 0.01) * COIL_WARP;
     const ph = u * Math.PI * 2;
     const sw = 0.1 + 0.06 * Math.sin(u * Math.PI * 4 + 1.0);
     const pts: THREE.Vector3[] = [];
@@ -682,7 +692,7 @@ export function coilTorus(): CoilFig {
       pts.push(surf(phi, th, 0.62 * swell, 0.42 * swell));
     }
     const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-    const tg = new THREE.TubeGeometry(curve, 128, 0.032, 8, true);
+    const tg = new THREE.TubeGeometry(curve, 128, COIL_R, 8, true);
     const col = k % 2 ? LITHO.copper : '#C27A3C';
     coils.push(prep(tg, tint(col)));
     for (let s = 0; s < 6; s++) targets.push(curve.getPoint(s / 6));
