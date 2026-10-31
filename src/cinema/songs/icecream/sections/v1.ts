@@ -91,6 +91,9 @@ const POUR_LEAD = 0.36;
 /** the hologram (space local) and its scale */
 const SCAN_AT = new THREE.Vector3(1.25, 1.2, 0.9);
 const SCAN_S = 0.6;
+/** 9:16: the taste scan's lens distance (m) and its aim's x offset: SUGAR pops to 1.35x on "sugar" at the frame's right,
+ *  and at 1.7 m, -0.1 it ran past the edge ("SUGA", 20.8; mv-sweep-3) */
+const SCAN_P = { d: 1.8, x: -0.06 };
 /** shot B: the orbit round the canopy (radians, start → end) */
 const B_ORBIT: [number, number] = [-0.42, 0.12];
 /** shot E: how far toward the bubble the push goes (0..1 of the way to its close-up) */
@@ -280,9 +283,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
       // close on the hologram, a slow arc
       const c = sp(SCAN_AT).add(V3(0, 0.12, 0));
       const ang = lerp(0.12, 0.3, u);
-      const d = P ? 1.7 : 1.3;
+      // (9:16: SCAN_P a touch further back and right, so SUGAR's pop on "sugar" stays inside the right edge)
+      const d = P ? SCAN_P.d : 1.3;
       const pos = c.clone().add(V3(Math.sin(ang) * d, 0.22, Math.cos(ang) * d));
-      return { pos, tgt: c.clone().add(V3(-0.1, P ? -0.02 : -0.16, 0)), fov: fovP(ctx, 38, 56), focus: pos.distanceTo(c), ap: 0.008 };
+      return { pos, tgt: c.clone().add(V3(P ? SCAN_P.x : -0.1, P ? -0.02 : -0.16, 0)), fov: fovP(ctx, 38, 56), focus: pos.distanceTo(c), ap: 0.008 };
     }
     case 'G': {
       // the smarter alien and its bubble growing; a cut on "bear" into the bubble, close: a product shot of the
