@@ -23,3 +23,23 @@ Nearly everything holds up at full size: the ice, the molecules, the ticket and 
 **Plainest shots, ranked:** prints (92.2) < corridor (88.5) < page 4 / the mind (162-171) < ridge (32.4). **Weakest section, rubric guess:**
 - **bridge (138-174), both aspects:** Form 4, Light 4, Depth 4, Camera 4, Type 4, Sync 5, Idea 5, Lyrics 4, Clarity 5, Style 3 (the pop-ups don't fold on the turns, and page 4 is thin).
 - **v2's back half (88-96):** Depth 3 and Style 3 (the void and the grid).
+
+## No. 02 And Yet (`andyet-3d`, `src/cinema/songs/andyet/`)
+
+The hands are clean. The ape-god's pinch and carry (13.4-19.0), the taps on "game" and "bag", the porcelain hands dealing the objection cards, the stamp slams, the card flips and the wheel all hold up at 10-12 fps and in crops, in both aspects (`qa-contact.ts` has done its job). What's left is mostly lens B: the cold scenes (ch3's swap, the outro) and the middle of verse 2 are much plainer than the candlelit table.
+
+| # | aspect | time (s) | lens | what a viewer sees | notice | likely file / constant |
+|---|---|---|---|---|---|---|
+| 1 | both | 154.0-155.5 | B | **ch3 swap: "Now we're the gods who laugh".** One flat blue-grey human mask hangs in black between the scorpion and the whale. It's dim and nearly empty, the mask reads as a stock face, and the laugh doesn't land. It's the weakest frame of the choruses. | 3 | `sections/ch-three.ts` 'swap' |
+| 2 | both | 184.1-207.4 | B | **Outro peer and crane.** About 20 s of the same grey human masks floating over a dim ring board around a glowing cube. It's the plainest long hold in the film; the intro's mirror shot has warm candles, gods and brass. | 3 | `outro.ts` `humanPoses`, `camera` (orbit / crane), `ai.update({ light })` |
+| 3 | both | 95.3-97.8 (and 92.7-95.3) | B | **v2 human.** A generic CG man stands alone on a bare white board under a black sky, the beaver and a stick pile small at the left. It's flat high-key light with no depth, the thinnest set in the film. | 3 | `v2.ts` `poseRiver` (beaver / human); `v2-river.ts` |
+| 4 | 16:9 | 165.3-171.0 | A | **ch3 last: the light stamp swallows the AI's cube.** The held blue AND YET stamp comes down over NOW and engulfs the glowing AI cube and its piece. At 169.06 the cube sits inside the stamp's body, and the overlapping translucent boxes read as a muddle rather than a stamp landing. | 2-3 | `ch-three.ts` 'last' (the stamp's landing point, or the cube stepping aside) |
+| 5 | both | 105.1-107.1, 110.65-113.2 | B | **Routes and the special power read as flat infographics.** Routes is a grey grid of blocks from straight above. The special power is labelled discs and lines on bone. | 2 | `v2.ts` `poseTown` (routes) / `v2-town.ts` `makeRoutes`; `posePower` / `v2-power.ts` |
+| 6 | both (9:16 clearer) | 54.4-55.0 | A / B | **The tap on the crown ("For now").** The gold-ringed hand comes down as an unlit navy silhouette, and in 9:16 at 54.51 its fingertip stops about 130 px above the ape's head. It reads as a shadow pointing, not a knock. | 2 | `v1.ts` `tapHand`, `tapFrame`, hand block |
+| 7 | both | 55.3-56.9 | A | **The brain sits on the ape's head.** "The brain behind their eyes" is a glittering ball bigger than the skull, perched on the head like a sequined cap rather than inside it. | 2 | `v1.ts` H (the brain block) |
+| 8 | both | 36.4-38.5, 62.9-64.3 | B | **The redwood is a stick.** "The whole towering redwood" is a thin red pole with a small cone on top, in a black sky. It reads as a placeholder next to the bronze tiger and the obsidian scorpion. | 2 | `v1-stage.ts` `treeFrame`, `redwoodTop`; `pre.ts` `poseCamera` (redwood beat) |
+| 9 | 16:9 | 93.0-94.2 | A | **The beaver's stick and the helix.** The beaver tosses its stick onto the dam (it flies like a dart rather than being laid), and the brass helix rises straight up through the beaver's body. | 1-2 | `v2.ts` `poseRiver` (beaver), `riverState` |
+
+**Plainest shots, ranked:** ch3 swap (154.0) < outro peer and crane (184-207) < v2 human and beaver (92.7-97.8) < routes and power (105-113) < the redwood (62.9). **Weakest section, rubric guess:**
+- **v2's middle (92.7-113.2), both aspects:** Form 3, Light 3 (flat high-key bone), Depth 3, Camera 4, Type 4, Sync 5, Idea 4, Lyrics 4, Clarity 5, Style 3.
+- **The outro's long hold** would score Light 3 and Style 3 for the same reasons.
