@@ -45,6 +45,7 @@ Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields).
 |---|---|---|
 | footnote "Smallpox-god" | "smallpox is only a few thousand years old" → "smallpox isn’t known to be more than a few thousand years old" (English only: the Japanese and Chinese already kept the hedge) | Chapter 1, endnote on the smallpox-god: it is not known to have existed for more than a few thousand years |
 | footnote "predict and steer" | "Predicting is knowing what you’ll see" → "guessing what you’ll see" | Chapter 1, predicting and steering: prediction is defined as guessing what you will sense before you sense it |
+| footnote "decades away", Japanese | fcda731a's "at least five to ten years" had not reached the Japanese (5〜10年 → 少なくとも5〜10年; the Chinese already said 至少) | Chapter 12: the 2025 skeptics said it would probably take at least five to ten years |
 
 Checked and kept: 10,000 times faster (the book's own lowballed arithmetic, "at least" in its statue line); the
 subway film slowed about fifty times, an AI's view two hundred times slower still (endnote 2); Deep Blue, 1997;
