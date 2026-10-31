@@ -2,7 +2,7 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
-## RESUME HERE (2026-10-31 22:10 JST; for any session or account)
+## RESUME HERE (2026-10-31 22:20 JST; for any session or account)
 
 **The user's standing ask (2026-10-30/31):** keep improving the music videos and June and Felix's animation ("hill climbing until everything is as perfect as possible"), use the weekly budget to 100%, and make it easy for another Claude Code account to continue. Never stall between steps; deploys need no review; 1080p only until the user calls the 4K pass. The commands are in [How to continue](#how-to-continue) below.
 
@@ -15,22 +15,27 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 - **Trailer r7 and hero r6** (`src/site/home/media.ts`; the trailer in English, Japanese and Chinese).
 - **The site** in three languages (song notes, The Argument, Credits, evidence, Sources: b408dd82), with the Show's watch-through fixes (ce326240, 45269759).
 
-**Running unattended** (check with `tail -3 out/queue/queue5.log out/release/mv/3534e994/release.log` and `pgrep -f queue5.sh`; never start a second copy):
+**Running unattended** (check with `tail -3 out/queue/queue5.log out/release/mv/eda55fa3/release.log` and `pgrep -f queue5.sh`; never start a second copy):
 1. **queue4 is DONE** (`out/queue/queue4.sh`, 22:04 JST). It released 02 08 09 13 14 17 18 from 09dee62f with `tools/mvqa/releasesome.sh` (`out/release/mv/09dee62f/release.log`, times in UTC). Live checked.
-2. **queue5** (`out/queue/queue5.sh`, log `out/queue/queue5.log`) is running. Since 22:06 JST it has merged mv-sweep-4 into main at **3534e994**, archived 13 folders (the films site is at 13,750 files) and started the release (`out/release/mv/3534e994/release.log`, about 5 h of renders). Its steps:
-   - merges `origin/mv-sweep-4`, which contains mv-sweep-3, runs tsc and pushes (done);
-   - archives the 13 films' superseded revs to the Dropbox `out/films-archive` (done);
-   - re-releases 01 02 03 05 07 08 10 11 12 15 17 18 19 from the merge (`out/release/mv/3534e994/release.log`);
-   - re-cuts their clean cuts at CLEAN_LIVE + 1 (`out/queue/clean5.log`), deploys iabied-clean, bumps CLEAN_LIVE, commits and deploys the site. The clean revs below CLEAN_LIVE were moved to the Dropbox `out/clean-archive` at 21:50 JST, so the iabied-clean deploy fits under the 20,000-file cap: about 11,465 files, where 21,060 would have failed.
+2. **queue5 v2** (`out/queue/queue5.sh`, log `out/queue/queue5.log`) has been running since 22:08 JST.
+   - v1 merged mv-sweep-4 (with mv-sweep-3) at 3534e994 and was stopped a minute into its release. `out/release/mv/3534e994` is abandoned.
+   - v2 merged mv-sweep-5 in a scratch worktree (out/wt-merge5). The sweep note's conflict was resolved by keeping both sections (`git merge-file --union`; a conflict anywhere else STOPs). tsc passed, and main is at **eda55fa3**.
+   - It moved every music video's non-live revs to the Dropbox `out/films-archive`, leaving the films site at 11,626 files.
+
+   Its steps from here:
+   - re-release 01 02 03 05 07 08 10 11 12 14 15 16 17 18 19 at 1080p from eda55fa3 (`out/release/mv/eda55fa3/release.log`, about 6 h of renders);
+   - start a no-reload server on the released code (:5263) and re-export all 19 films' ja/zh lyric looks (`out/queue/looks5.log`);
+   - re-cut the 15 clean cuts at CLEAN_LIVE + 1 (`out/queue/clean5.log`);
+   - move the clean revs below CLEAN_LIVE to the Dropbox `out/clean-archive` (it STOPs above 19,900 files) and deploy iabied-clean. The older clean revs were archived by hand at 21:50 JST, 9,594 files;
+   - commit CLEAN_LIVE with `public/lyrics/looks`, push, and deploy the site.
 
    It ends with "done" or "STOP <why>".
-   - **If a queue dies mid-release,** don't rerun the queue script: it rebases onto the newer main and would start a new release at the new commit. Resume the release itself, which skips finished steps: `ONLY="01 02 03 05 07 08 10 11 12 15 17 18 19" nohup bash tools/mvqa/releasesome.sh 3534e994 3 > out/queue/release-q5.out 2>&1 &`. Then run the queue's remaining steps (see [How to continue](#how-to-continue)).
+   - **If queue5 dies,** don't just rerun it. It rebases onto the newer main (docs commits land there too) and would start a new release at a new sha. Resume the release itself, which skips finished steps: `ONLY="01 02 03 05 07 08 10 11 12 14 15 16 17 18 19" nohup bash tools/mvqa/releasesome.sh eda55fa3 3 > out/queue/release-q5.out 2>&1 &`. Then run its steps 4-6 from a copy of queue5.sh with steps 1-3 deleted. If the script's header says it pins its sha (`out/queue/queue5-sha.txt`), a plain rerun is fine.
 
-**Branches being worked, in merge order.** Each merges after the one before it is released. An agent's work exists only as its pushed commits: if its session is gone, read its record, check `git log origin/<branch>`, then finish or merge what's there.
-3. **mv-sweep-5** (`out/wt-mv-sweep-5`, from mv-sweep-3) is the fifth pass on 03 04 05 06 07 13 14 16 17 19 (code so far in 03, 07, 14, 16 and 17). Its record is the fifth-pass section of `docs/progress/mv/sweep-2026-10-30.md` on the branch. Merge it after queue5's "done". The merge conflicts only in that sweep note, because both branches append a pass: keep both sections. Then re-release the films whose pixels it changes and re-cut their clean cuts. It also moves read-along lines, so it carries its films' re-exported lyric looks for the live Japanese and Chinese overlay (`public/lyrics/looks/`: 03, 07, 14, 16 and 17 at c0a3c80a). After the merge, check `git diff --stat ORIG_HEAD..HEAD -- public/lyrics/looks`. Re-export any film whose read-along moved without a new file (`npx tsx tools/i18n/looks.ts <song-id …> --base http://127.0.0.1:<a dev server for main>`), commit it and deploy the site.
-4. **mv-sweep-6** (`out/wt-mv-sweep-6`, from mv-sweep-4 6416d7a5) touches Nos. 10 and 12 only: No. 12's algae flagella cut by the 16:9 top, and No. 10's printer seen from above in 9:16 and its banner close (#33). Its record is the sweep note's sixth-pass section. Merge it after mv-sweep-5. One release for both is fine, since they touch different films.
-5. **accuracy-audit** (`out/wt-accuracy`, from main 586b6482) checks the site's English copy against the book and changes the Japanese and Chinese lines to match. Its record is `docs/progress/accuracy-audit.md`. It's text only: merge it (tsc and `npx tsx tools/i18n/notes-check.ts` pass), then deploy the site, with no render. Any lyric it finds inaccurate is listed there, not changed.
-6. **anim-r2** (`out/wt-anim-r2`, from main 586b6482) is round 2 of June and Felix's animation, each item behind a switch: the parked lip and body items, breath, eye darts, listeners. Its record is the round-2 RESUME HERE in pixar-anim.md on the branch (`git show origin/anim-r2:docs/progress/show-notes/pixar/pixar-anim.md`). It merges cleanly with main and ships as book-film release 3 through the keeper's gates ([pixar-release.md](progress/show-notes/pixar/pixar-release.md): freeze, QA against live, finaldiff, re-pin, render at 1080p, release.sh).
+**Branches being worked, in merge order.** Each merges after the one before it is released, and all three merge cleanly with main today (dry runs at 22:15 JST). An agent's work exists only as its pushed commits: if its session is gone, read its record, check `git log origin/<branch>`, then finish or merge what's there. (mv-sweep-3, -4 and -5 are merged and releasing.)
+3. **mv-sweep-6** (`out/wt-mv-sweep-6`, from mv-sweep-4 6416d7a5) touches Nos. 10 and 12 only: No. 12's algae flagella cut by the 16:9 top, and No. 10's printer seen from above in 9:16 and its banner close (#33). Its record is the sweep note's sixth-pass section. Merge it after queue5's "done". Then run its own small release of 10 and 12, and their clean cuts (How to continue, steps 2-4), and re-export their lyric looks if it moved a read-along line.
+4. **accuracy-audit** (`out/wt-accuracy`, from main 586b6482) checks the site's English copy against the book and changes the Japanese and Chinese lines to match. Its record is `docs/progress/accuracy-audit.md`. It's text only: merge it (tsc and `npx tsx tools/i18n/notes-check.ts` pass), then deploy the site, with no render. Any lyric it finds inaccurate is listed there, not changed.
+5. **anim-r2** (`out/wt-anim-r2`, from main 586b6482) is round 2 of June and Felix's animation, each item behind a switch: the parked lip and body items, breath, eye darts, listeners. Its record is the round-2 RESUME HERE in pixar-anim.md on the branch (`git show origin/anim-r2:docs/progress/show-notes/pixar/pixar-anim.md`). It merges cleanly with main and ships as book-film release 3 through the keeper's gates ([pixar-release.md](progress/show-notes/pixar/pixar-release.md): freeze, QA against live, finaldiff, re-pin, render at 1080p, release.sh).
 
 **Then** keep hill-climbing the music videos. Sweep each film at full size in both aspects for anything a viewer would notice (text fit, clipping, glitches, frozen frames, timing against the lyrics), fix in batches on a branch, re-release at 1080p, deploy and check live. The process and the per-film notes are in docs/progress/mv/.
 
@@ -57,19 +62,19 @@ for b in mv-sweep-5 mv-sweep-6 accuracy-audit anim-r2; do git log -1 --date=shor
 ```
 
 **1. A queue that died** (no pid, and its log doesn't end in "done" or "STOP"):
-- The release step is keyed to its commit (`out/release/mv/<sha8>/`), so resume it with the same sha, never by rerunning the queue: `ONLY="<NN NN …>" nohup bash tools/mvqa/releasesome.sh <sha> 3 > out/queue/release-resume.out 2>&1 &`. For queue5 that's the 13 films and 3534e994, the sha on its "ok merged mv-sweep-4" line. It ends with "done: all N released".
+- The release step is keyed to its commit (`out/release/mv/<sha8>/`), so resume it with the same sha, never by rerunning the queue: `ONLY="<NN NN …>" nohup bash tools/mvqa/releasesome.sh <sha> 3 > out/queue/release-resume.out 2>&1 &`. For queue5 v2 that's the 15 films and eda55fa3, the sha on its "ok releasing from" line. It ends with "done: all N released".
 - Then mark the queue done, so anything waiting on it goes on: `echo "$(date +%H:%M) done (finished by hand)" >> out/queue/queue5.log`.
 - **Mind a queue's git steps when you push.** A queue fetches, then pushes a moment later. A push to main in between makes its push fail:
-  - queue5's merge push would STOP the queue (that step is done);
+  - queue5's merge push falls back to merging origin/main and pushing again (that step is done);
   - releasesome.sh's catalog push retries five times;
   - queue5's CLEAN_LIVE push has one try. If queue5.log says "FAIL commit or push", rebase the main tree and push its commit by hand: `git -C ~/code/iabied-musical fetch -q && git -C ~/code/iabied-musical rebase -q origin/main && git -C ~/code/iabied-musical push origin HEAD:main`.
-- For queue5's steps after the release (clean cuts, iabied-clean, CLEAN_LIVE, the site), copy queue5.sh and delete its wait, merge, archive and release blocks. `out/queue/queue5-films.txt` keeps its film list and revs, and finished cuts are skipped. The main tree must still hold the released code: clean cuts render it through :5263.
+- For queue5's steps after the release (the looks, clean cuts, iabied-clean, CLEAN_LIVE, the site), copy queue5.sh and delete its steps 1-3. `out/queue/queue5-films.txt` keeps its film list and revs, `out/queue/queue5-looks.done` marks the looks export, and finished cuts are skipped. The main tree must still hold the released code, because the clean cuts render it through :5263.
 
 **2. Merge a branch,** after the queue before it says "done". Never merge film code while a queue renders clean cuts from the main tree.
 ```
 cd ~/code/iabied-musical && git fetch -q && git status --short && git rebase -q origin/main
 git merge --no-ff origin/<branch> -m "Merge <branch>: <what it fixes>"
-#   mv-sweep-5 conflicts only in docs/progress/mv/sweep-2026-10-30.md: keep both passes' sections, git add it, git commit
+#   a sweep branch may conflict in docs/progress/mv/sweep-2026-10-30.md: keep both passes' sections, git add it, git commit
 npx tsc --noEmit -p .
 npx tsx tools/mvqa/textfit.mts --base http://127.0.0.1:<no-reload port> --video <video id, e.g. grown-3d>   # 0 failing per film touched
 git push origin HEAD:main
@@ -77,8 +82,8 @@ git push origin HEAD:main
 The films whose pixels change are listed in the branch's section of the sweep note. Release them (step 3) and re-cut their clean cuts (step 4). Copying `out/queue/queue5.sh` with a new wait line, branch and film lists does steps 2 to 4 unattended.
 
 **3. Release music videos,** at 1080p:
-- **Make room first.** `find out/films-site/ -type f | wc -l` must stay under Cloudflare's 20,000 per deploy. queue5's archive left 13,750 files at 22:06 JST on 2026-10-31, and its 13 new revs bring it back to about 18,400, leaving about 1,600 of headroom. A song's rev is 280-470 files. So before it packages, a release moves its films' non-live revs to `~/Dropbox/code/iabied-musical/out/films-archive/<slug>/<rev>`. Move, never delete. Never move the rev `src/content/catalog.ts` points at, and keep `book-01/r5`: the release scripts check it. The python block in `out/queue/queue5.sh` does this for a list of slugs.
-- `ONLY="03 07 14 16 17" nohup bash tools/mvqa/releasesome.sh $(git rev-parse HEAD) 3 > out/queue/release-<name>.out 2>&1 &`
+- **Make room first.** `find out/films-site/ -type f | wc -l` must stay under Cloudflare's 20,000 per deploy. queue5 v2's archive left 11,626 files at 22:09 JST on 2026-10-31, and its 15 new revs bring it to about 17,000. A song's rev is 280-470 files. So before it packages, a release moves its films' non-live revs to `~/Dropbox/code/iabied-musical/out/films-archive/<slug>/<rev>`. Move, never delete. Never move the rev `src/content/catalog.ts` points at, and keep `book-01/r5`: the release scripts check it. The python block in `out/queue/queue5.sh` does this for a list of slugs.
+- `ONLY="10 12" nohup bash tools/mvqa/releasesome.sh $(git rev-parse HEAD) 3 > out/queue/release-<name>.out 2>&1 &` (the films by number)
 - Watch `out/release/mv/<sha8>/release.log`. The steps are the renders (each film and aspect about 35-40 min with 3 jobs), the checks, HLS and the 720p fallbacks, the films deploy (wrangler, never `--force`), every master answering 200, the catalog commit and push, the site deploy and the live-bundle check. It ends with "done: all N released"; rerun the same command to resume. A failed render's log is `logs/<NN>-<WxH>.log`.
 
 **4. Clean cuts** (the Japanese and Chinese read-along), for every re-released film, from the same code:
