@@ -41,6 +41,70 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 - mainland China access (Google Fonts, and probably the hosts, are blocked);
 - the final 4K pass.
 
+## How to continue
+
+Work in `~/code/iabied-musical`. Never run git in the Dropbox copy; only `out/films-site`, `out/films-archive` and `out/clean-archive` live there, reached by path. Every step below is resumable: read its log before rerunning anything.
+
+**0. Look first.**
+```
+cd ~/code/iabied-musical && git fetch -q && git log --oneline -15 origin/main
+tail -3 out/queue/queue4.log out/queue/queue5.log            # a queue ends with "done" or "STOP <why>"
+pgrep -f queue5.sh; pgrep -f releasesome.sh; pgrep -f render/render.ts; pgrep -f tools/i18n/clean.sh   # pids only
+ls -t out/release/mv | head -3                               # the newest release folders; tail -5 <folder>/release.log (UTC)
+for b in mv-sweep-5 mv-sweep-6 accuracy-audit anim-r2; do git log -1 --date=short --format="$b %h %ad %s" origin/$b; done
+```
+
+**1. A queue that died** (no pid, and its log doesn't end in "done" or "STOP"):
+- The release step is keyed to its commit (`out/release/mv/<sha8>/`), so resume it with the same sha, never by rerunning the queue: `ONLY="<NN NN …>" nohup bash tools/mvqa/releasesome.sh <sha> 3 > out/queue/release-resume.out 2>&1 &`. For queue4 that's `ONLY="02 08 09 13 14 17 18"` and 09dee62f; for queue5, the 13 films and the sha on its "ok merged mv-sweep-4" line. It ends with "done: all N released".
+- Then mark the queue done, so the next queue's wait ends: `echo "$(date +%H:%M) done (finished by hand)" >> out/queue/queue4.log`.
+- For queue5's steps after the release (clean cuts, iabied-clean, CLEAN_LIVE, the site), copy queue5.sh and delete its wait, merge, archive and release blocks. `out/queue/queue5-films.txt` keeps its film list and revs, and finished cuts are skipped. The main tree must still hold the released code: clean cuts render it through :5263.
+
+**2. Merge a branch,** after the queue before it says "done". Never merge film code while a queue renders clean cuts from the main tree.
+```
+cd ~/code/iabied-musical && git fetch -q && git status --short && git rebase -q origin/main
+git merge --no-ff origin/<branch> -m "Merge <branch>: <what it fixes>"
+#   mv-sweep-5 conflicts only in docs/progress/mv/sweep-2026-10-30.md: keep both passes' sections, git add it, git commit
+npx tsc --noEmit -p .
+npx tsx tools/mvqa/textfit.mts --base http://127.0.0.1:<no-reload port> --video <video id, e.g. grown-3d>   # 0 failing per film touched
+git push origin HEAD:main
+```
+The films whose pixels change are listed in the branch's section of the sweep note. Release them (step 3) and re-cut their clean cuts (step 4). Copying `out/queue/queue5.sh` with a new wait line, branch and film lists does steps 2 to 4 unattended.
+
+**3. Release music videos,** at 1080p:
+- **Make room first.** `find out/films-site/ -type f | wc -l` must stay under Cloudflare's 20,000 per deploy. It was 18,420 at 21:50 JST on 2026-10-31, about 1,580 of headroom, and a song's rev is 280-470 files. So before it packages, a release moves its films' non-live revs to `~/Dropbox/code/iabied-musical/out/films-archive/<slug>/<rev>`. Move, never delete. Never move the rev `src/content/catalog.ts` points at, and keep `book-01/r5`: the release scripts check it. The python block in `out/queue/queue5.sh` does this for a list of slugs.
+- `ONLY="03 07 14 16 17" nohup bash tools/mvqa/releasesome.sh $(git rev-parse HEAD) 3 > out/queue/release-<name>.out 2>&1 &`
+- Watch `out/release/mv/<sha8>/release.log`. The steps are the renders (each film and aspect about 35-40 min with 3 jobs), the checks, HLS and the 720p fallbacks, the films deploy (wrangler, never `--force`), every master answering 200, the catalog commit and push, the site deploy and the live-bundle check. It ends with "done: all N released"; rerun the same command to resume. A failed render's log is `logs/<NN>-<WxH>.log`.
+
+**4. Clean cuts** (the Japanese and Chinese read-along), for every re-released film, from the same code:
+- **Make room first.** Move the clean revs below CLEAN_LIVE from `out/i18n/films/<id>/<rev>` to `~/Dropbox/code/iabied-musical/out/clean-archive/<id>/<rev>` (move, never delete; the same 20,000 cap). This was done for queue5 at 21:50 JST on 2026-10-31: 27 revs and 9,594 files moved, leaving out/i18n/films at 6,795 files (about 11,465 after queue5's 13 cuts).
+- Start a server that never reloads: `nohup npx vite --config tools/i18n/vite.norld.config.ts --port 5263 --strictPort --host 127.0.0.1 > out/i18n/norld-5263.log 2>&1 &`.
+- For each film, move its old masters aside, because clean.sh reuses a master that exists: `mkdir -p out/i18n/masters/superseded; for wh in 1920x1080 1080x1920; do mv out/i18n/masters/<id>-$wh.mp4 out/i18n/masters/superseded/<id>-$wh.before-<rev>.mp4; done`. Then cut it: `REV=<CLEAN_LIVE rev + 1> SPP=<3 for and-yet, else empty> WORKERS=3 BASE=http://127.0.0.1:5263 bash tools/i18n/clean.sh <id>`.
+- Deploy with `npx wrangler pages deploy out/i18n/films --project-name iabied-clean --branch main --commit-dirty=true`. Check that both `https://iabied-clean.pages.dev/<id>/<rev>/{landscape,portrait}/master.m3u8` answer 200.
+- Set the revs in `CLEAN_LIVE` (`src/i18n/films.ts`), run tsc, then `git commit -m "Read-along: …" -- src/i18n/films.ts`, push, and run `bash render/show-release.sh site`.
+
+**5. A site-only change** (accuracy-audit): merge it, run `npx tsc --noEmit -p .` and `npx tsx tools/i18n/notes-check.ts`, push, then `bash render/show-release.sh site` (it builds from a clean worktree at HEAD and prints SITE DEPLOYED; retry once). Check the changed pages live in all three languages.
+
+**6. Book films** (anim-r2 is release 3). The recipe is [pixar-keeper.md](progress/show-notes/pixar/pixar-keeper.md) › "The release recipe"; the last run's record is [pixar-release.md](progress/show-notes/pixar/pixar-release.md).
+1. `bash tools/toyqa/preflight.sh`. Merge anim-r2 (step 2); the freeze F is the merge.
+2. The QA worktree `out/wt-props` at F, with vite on :5188. Run the full QA of all 36 at F and at live (`tools/toycam/released.json`'s live: 7defc9c1, and 6fafaf08 for book-01) with `tools/toyqa/finalqa5.sh`, then `python3 tools/toyqa/qadiff.py <live out> <F out> <films>`. Judge every NEW or WORSE item at full size; the accepted classes are in docs/progress/show-notes/toy-props.md. The last baselines were in a session scratchpad, so expect to rerun live.
+3. The cameras: `tools/toycam/finaldiff.sh` from live (`out/wt-rel`, :5189) to F (:5188). Judge every moved shot.
+4. The re-pin: `tools/toycam/readback.sh`, released.json, `python3 -I tools/toycam/genapproved.py`, tsc, commit P. A finaldiff from P to F must move 0 shots.
+5. Make room: a full book release adds about 2,700 files to out/films-site (step 3's rule). Then render: `bash render/show-release.sh worktree <P>` (out/wtshow, the "show-release" preview on :5182), then `bash render/queue.sh A <P> book-NN:<live rev + 1> …`. All 36 take about 10 h at 1080p. Stale-scan the masters with `tools/dev/stale-scan.py`, and run `tools/dev/stale-verify.mts` on any flag.
+6. `bash render/release.sh "<why>" book-NN:<rev> …`. It sets scene-films.ts, commits, deploys the films and then the site, and makes the phone cuts. Then set released.json's live to P and check live (masters 200, the bundle holds every rev).
+
+**7. Standing rules** (the user's; every session and agent):
+- Render at 1080p (1920x1080 and 1080x1920) until the user calls the final 4K pass.
+- Never pass `--force` to wrangler. Never delete a release folder: move it to `out/films-archive` or `out/clean-archive` in the Dropbox folder.
+- Use `pgrep -f <pattern>` for pids only. Never `pgrep -fl` or `ps e`: they print command lines and environments with keys. Never print `.env.local`.
+- Never run `tools/voice/voice.ts scene NN`. Without the voice key it silently overwrites a scene's mix with scratch voices, and re-voicing waits on the user.
+- Use Chrome for Testing only (render/browser.ts; `bash tools/dev/cft.sh <tree>` after checking out an old commit), never the user's Chrome.
+- Commit small, `git fetch && git rebase origin/main`, and push to main after every commit: queues and other sessions push too.
+  - Commit only your own paths (`git commit -m … -- <paths>`). Never use `git add -A`, `commit -a`, `stash` or `reset --hard`.
+  - No attribution lines or AI model names.
+- The unattended queues own ports 5263, 5291 and 5292 and the worktrees `out/wt-release` and `out/wt-release2`. Leave them alone while a queue runs.
+- Run every session and agent on the newest Opus (`model: "opus"`).
+- Decide yourself and keep going: deploys need no review, and rollback is the net. The user signs in to Cloudflare, Vercel and GitHub themselves.
+
 ## Newest (2026-10-30 ~16:30 JST): hero r6 and the whole site in three languages live; the book films releasing
 
 - **Since (site 1146405d, 20:50 JST):** trailer r7 (one portrait caption below the c-try poster's sticker); the full-show watch-through's nine fixes (merge ce326240: one film per item on phones, resume after reload, the Menu on phones, tablet controls, radio-play fallback for scenes, and more; docs/progress/show-qa.md); book films release 1 (the new lip-sync) live, scene-films c461302b.
