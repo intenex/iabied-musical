@@ -8,6 +8,7 @@ import { seg } from '../../../kit/anim.ts';
 import { ease, glide, steady, cutAt } from './cam.ts';
 import { WL } from '../palette.ts';
 import { panel7, type Vignette } from './bridge-panel.ts';
+import { stitchInOrder, type StitchGroup } from './stitch-order.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { LabelShot, P7_LABEL_X } from './d-label-shot.ts';
 import { labelGrade } from '../../../heroes/wl-label.ts';
@@ -63,6 +64,12 @@ const LEAN = 0.8;
 const PUSH = 0.05;
 /** how long a vignette's caption takes to stitch from its word (s) */
 const CAP_DUR = 0.42;
+/** sweep 7, the contact lens (stitch-order.ts): what holds a figure up is stitched before the figure. The bath: the
+ *  father kneeling, the tub, the children in it, the jug in his hand (shares of the bath's window around "Bathe") */
+const BATHE_ORDER: StitchGroup[] = [['life.bathe.dad', 1], ['life.bathe.tub', 0.7], ['life.bathe.child', 1], ['life.bathe.jug', 0.3]];
+/** the pub: the table from before "Laugh" to `friendsLead` before "friends"; the friends, one after another, from
+ *  there to `friendsTail` after "table"; the pints from `pintLead` before "pint" */
+const PUB_ORDER = { friendsLead: 0.1, friendsTail: 0.1, pintLead: 0.25 };
 /** IT draws itself in ink beside the old man and his cat from this word, over `dur` s (window 4: "Let what comes find
  * us": the thing that comes, the film's inked IT, never stitched; bridge-panel FINDS_IT places it) */
 const IT_INK = { word: 'comes', dur: 1.1 } as const;
@@ -191,12 +198,19 @@ const section: CinemaSection = {
       work.schedule(`life.${id}.cap`, w - 0.12, w + CAP_DUR);
     };
     vig('bathe', T.bathe);
+    // the tub before the children in it (sweep 7: their tops were stitched floating, the tub under them after)
+    stitchInOrder(work, T.bathe - 0.3, T.bathe + 0.8, BATHE_ORDER);
     vig('read', T.read, 0.25, 0.7);
     vig('tennis', T.play, 0.3, 0.55);
     work.schedule('life.tennis.ball', T.play + 0.1, T.tennis + 0.35);
     vig('teach', T.teach, 0.3, 0.5);
     vig('sing', T.sing, 0.25, 0.5);
     work.schedule('life.pub', T.laugh - 0.35, T.pint + 0.2);
+    // the table on "Laugh", the friends behind it on "friends", the pints on "pint" (sweep 7: the three friends were
+    // stitched as torsos floating over nothing, the table under them after)
+    work.schedule('life.pub.table', T.laugh - 0.35, T.friends - PUB_ORDER.friendsLead);
+    stitchInOrder(work, T.friends - PUB_ORDER.friendsLead, T.table + PUB_ORDER.friendsTail, [['life.pub.a.', 1], ['life.pub.b.', 1], ['life.pub.c.', 1]]);
+    work.schedule('life.pub.pint', T.pint - PUB_ORDER.pintLead, T.pint + 0.15);
     work.schedule('life.pub.cap', T.laugh - 0.1, T.laugh + 0.6);
     // 9:16 only: the caption's second half over the darts, stitched as the lens arrives on "game"
     work.schedule('life.pub.game.cap', T.game - 0.1, T.game + CAP_DUR);

@@ -103,7 +103,7 @@ export interface DTimes {
   spoken: number; up: number; done: number; doEnd: number;
   live: number; well: number; wellEnd: number;
   bathe: number; read: number; play: number; tennis: number; teach: number; sing: number; singEnd: number;
-  laugh: number; table: number; pint: number; game: number; darts: number; dartsEnd: number;
+  laugh: number; friends: number; table: number; pint: number; game: number; darts: number; dartsEnd: number;
   let: number; comes: number; find: number; doing: number; human: number; things: number; thingsEnd: number;
   not: number; huddled: number; frightened: number; inW: number; dark: number; darkEnd: number;
   // prayer
@@ -166,6 +166,7 @@ export function dTimes(ctx: SectionCtx): DTimes {
     sing: wordT(b3, 'sing', FB.sing),
     singEnd: wordEnd(b3, 'sing', FB.singEnd),
     laugh: wordT(b4, 'Laugh', FB.laugh),
+    friends: wordT(b4, 'friends', FB.friends),
     table: wordT(b4, 'table', FB.table),
     pint: wordT(b4, 'pint', FB.pint),
     game: wordT(b4, 'game', FB.game),

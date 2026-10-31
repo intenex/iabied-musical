@@ -16,6 +16,7 @@ import {
   flames,
   cloud,
   longTable,
+  stool,
   treaty,
   torpedo,
   pose,
@@ -104,6 +105,8 @@ export const P2X = {
   table: { x0: 1.0, x1: 2.46, base: 0.1, h: 0.072 },
   /** how far the table's cloth hangs (× its height): deep enough for HERE THEY TALK FOR FORTY YEARS on it */
   tableDrop: 0.6,
+  /** the signers' chair backs (m; 0 = plain stools): sweep 7 seats them, they sat on air */
+  signBack: 0.05,
   sign: { x0: 3.66, x1: 4.62 },
   count: { x0: 4.76, x1: 6.32 },
   /** the gold caption's band (over the fields, where the fallout's tag was) */
@@ -311,8 +314,13 @@ export function panel2Work(): StitchPlan {
   const S = P2X.sign;
   const sm = (S.x0 + S.x1) / 2;
   const small = longTable({ len: 0.2, h: T.h, id: 'work.sign.table', cloth: WL.weld });
-  plans.push(place(figure({ role: 'signer', pose: 'sign', hold: 'pen', id: 'work.sign.a', seed: 160 }), { at: [sm - 0.13, g] }));
-  plans.push(place(figure({ role: 'negotiator', pose: 'sign', hold: 'pen', id: 'work.sign.b', seed: 161, facing: -1, colors: { tunic: WL.sage, sleeve: WL.sage } }), { at: [sm + 0.13, g] }));
+  // each signer on a stool (sweep 7: they sat on air at the table's ends), stitched before them (ch1 SIGN_ORDER)
+  const signA = figure({ role: 'signer', pose: 'sign', hold: 'pen', id: 'work.sign.a', seed: 160 });
+  const signB = figure({ role: 'negotiator', pose: 'sign', hold: 'pen', id: 'work.sign.b', seed: 161, facing: -1, colors: { tunic: WL.sage, sleeve: WL.sage } });
+  plans.push(place(stool({ seat: signA.anchors.hip[1], id: 'work.sign.a.stool', facing: 1, back: P2X.signBack }), { at: [sm - 0.13 + signA.anchors.hip[0], g] }));
+  plans.push(place(signA, { at: [sm - 0.13, g] }));
+  plans.push(place(stool({ seat: signB.anchors.hip[1], id: 'work.sign.b.stool', facing: -1, back: P2X.signBack }), { at: [sm + 0.13 + signB.anchors.hip[0], g] }));
+  plans.push(place(signB, { at: [sm + 0.13, g] }));
   plans.push(place(small, { at: [sm - 0.1, g] }));
   plans.push(place(treaty({ w: 0.07, h: 0.05, id: 'work.sign.treaty' }), { at: [sm, g + T.h + 0.03] }));
   plans.push({ items: [text('work.sign.cap', SHARED.panels.war.work[1], { x: S.x0, y: 0.3, w: S.x1 - S.x0, h: 0.034 }, { maxCap: 0.022 })] });

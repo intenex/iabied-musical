@@ -1894,6 +1894,27 @@ export function longTable(o: { len?: number; h?: number; id?: string; cloth?: st
   return { items, anchors: { top: [0, h + h * 0.12], right: [L, h + h * 0.12], seat: [0, fh * 0.27] } };
 }
 
+/**
+ * A stool (or, with `back`, a chair) for a seated figure, so nobody sits on air (sweep 7: Panel 2's signers and
+ * Panel 7's child at her homework sat on nothing). The seat's top is at `seat` (a seated figure's hip: pass
+ * `figure(...).anchors.hip[1]`), its board `w` wide, two splayed legs; `back` (m) adds a chair's back on the side away
+ * from `facing`. Place it at the figure's own `at` and stitch it BEFORE the figure, so the figure's fills lie over it.
+ * Origin: under the seat's centre on the ground. ids .leg .seat .back
+ */
+export function stool(o: { seat: number; w?: number; id?: string; facing?: 1 | -1; back?: number }): PropPlan {
+  const s = o.seat, w = o.w ?? s * 0.85;
+  const id = o.id ?? 'stool';
+  const t = Math.max(0.004, s * 0.14);
+  const items: Stitch[] = [];
+  for (const k of [-1, 1]) items.push({ kind: 'stem', color: W.oak, id: `${id}.leg`, path: [[k * w * 0.48, 0], [k * w * 0.36, s - t]] });
+  items.push(...shape(`${id}.seat`, rectP(-w / 2, s - t, w / 2, s), W.oak, W.walnut, 0));
+  if (o.back) {
+    const bx = -(o.facing ?? 1) * (w / 2 - t * 0.5);
+    items.push(...shape(`${id}.back`, rectP(bx - t * 0.5, s, bx + t * 0.5, s + o.back), W.oak, W.walnut, Math.PI / 2));
+  }
+  return { items, anchors: { seat: [0, s] } };
+}
+
 /** a teletype on its stand (a box, a sloped keyboard, the paper rising off its platen and curling). Origin: its foot. */
 export function teletype(o: { w?: number; id?: string } = {}): PropPlan {
   const w = o.w ?? 0.06;
