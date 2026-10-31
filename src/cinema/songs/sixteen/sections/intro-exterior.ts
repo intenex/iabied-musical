@@ -66,6 +66,14 @@ export function drawGalvanicMark(c: CanvasRenderingContext2D, x: number, y: numb
 }
 
 // ---------------------------------------------------------------- shaders
+/** (sweep 7) the dawn sky comes up this much faster than the ground and the facade (O8 runs at EXT_DAWN 0.5, which
+ *  left the sky a flat grey); the clouds' strength; the morning mist over the car park (strength, bands' z) */
+const SKY_DAWN_K = 1.7;
+const CLOUDS = 0.85;
+const MIST = { gain: 0.2, zs: [24, 6], h: 7, w: 220 };
+/** (sweep 7) the parked cars' long shadows at dawn (the low sun behind the site to the right throws them toward the
+ *  lens and left; the cars stood on the asphalt with no contact at all): length (m) and darkness */
+const CAR_SHADOW = { len: 6.5, dark: 0.62 };
 const SKY_FRAG = /* glsl */ `
   ${NOISE}
   uniform float uDawn, uArc;
@@ -78,7 +86,18 @@ const SKY_FRAG = /* glsl */ `
     float sd = max(dot(d, sunD), 0.0);
     vec3 dawn = mix(vec3(0.95, 0.55, 0.32), mix(vec3(0.55, 0.62, 0.78), vec3(0.16, 0.26, 0.48), smoothstep(0.12, 0.6, h)), smoothstep(-0.02, 0.22, h));
     dawn += vec3(1.0, 0.62, 0.3) * pow(sd, 6.0) * 0.9 + vec3(1.0, 0.85, 0.6) * pow(sd, 120.0) * 6.0;
-    vec3 col = mix(night, dawn, uDawn);
+    // (sweep 7) the morning's clouds: long stratus bands low over the site, their undersides lit gold toward the sun and
+    // rose further off, slate where the light doesn't reach; the sky itself comes up faster than the ground (SKY_DAWN_K)
+    float dw = clamp(uDawn * ${SKY_DAWN_K.toFixed(2)}, 0.0, 1.0);
+    vec2 cp = d.xz / max(d.y + 0.06, 0.04);
+    float band = fbm3(vec3(cp.x * 0.22, cp.y * 0.9, 1.7)) * 0.75 + fbm3(vec3(cp * 0.9, 4.2)) * 0.25;
+    float cloud = smoothstep(0.44, 0.62, band) * smoothstep(0.015, 0.07, h) * (1.0 - smoothstep(0.32, 0.55, h));
+    vec3 lit = mix(vec3(0.42, 0.36, 0.44), vec3(1.0, 0.6, 0.38), pow(sd, 2.0));
+    lit = mix(lit, vec3(1.0, 0.82, 0.58), pow(sd, 10.0));
+    float under = smoothstep(0.5, 0.72, band);
+    vec3 cloudC = mix(lit * 1.15, lit * 0.62, under);
+    dawn = mix(dawn, cloudC, cloud * ${CLOUDS.toFixed(2)});
+    vec3 col = mix(night, dawn, dw);
     // short star trails (a few minutes' exposure) around a pole up and to the left
     vec3 P = normalize(vec3(-0.4, 0.62, -0.68));
     vec3 e1 = normalize(cross(P, vec3(1.0, 0.0, 0.0))); vec3 e2 = cross(P, e1);
@@ -100,6 +119,22 @@ const SKY_FRAG = /* glsl */ `
     // the town's glow low on the horizon
     col += vec3(0.05, 0.03, 0.015) * exp(-max(h, 0.0) * 14.0) * (1.0 - uDawn);
     gl_FragColor = vec4(col + stars * 1.4, 1.0);
+  }`;
+
+const MIST_FRAG = /* glsl */ `
+  ${NOISE}
+  uniform float uDawn, uGain, uH;
+  varying vec3 vW; varying vec2 vUv;
+  void main(){
+    vec3 d = normalize(vW - cameraPosition);
+    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    float sd = max(dot(d, sunD), 0.0);
+    float y = vUv.y;
+    float n = fbm3(vec3(vW.x * 0.035, y * 1.4, vW.z * 0.05 + 3.0));
+    float a = smoothstep(0.35, 0.75, n) * (1.0 - smoothstep(0.0, 0.85, y)) * smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+    vec3 c = mix(vec3(0.62, 0.62, 0.7), vec3(1.0, 0.72, 0.45), pow(sd, 3.0)) * (0.6 + 1.4 * pow(sd, 4.0));
+    a *= uGain * smoothstep(0.25, 0.5, uDawn);
+    gl_FragColor = vec4(c * a, a);
   }`;
 
 const GROUND_FRAG = /* glsl */ `
@@ -266,6 +301,7 @@ export class Exterior {
   private beaconMat: THREE.MeshBasicMaterial;
   private trails: Trails;
   private sky: THREE.ShaderMaterial;
+  private mist: THREE.ShaderMaterial;
   private hemi!: THREE.HemisphereLight;
   private cars!: THREE.Group;
   private sun!: THREE.DirectionalLight;
@@ -285,6 +321,20 @@ export class Exterior {
     sky.frustumCulled = false;
     G.add(sky);
     this.mats.push(this.sky);
+    // (sweep 7) the morning mist: low bands across the car park lit warm toward the sun (only at dawn)
+    this.mist = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: MIST_FRAG,
+      uniforms: { uDawn: { value: 0 }, uGain: { value: MIST.gain }, uH: { value: MIST.h } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    for (const z of MIST.zs) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(MIST.w, MIST.h), this.mist);
+      m.position.set(0, MIST.h / 2, z);
+      G.add(m);
+    }
     // ground with lamp pools
     const pools: THREE.Vector4[] = [];
     const poles: THREE.Vector3[] = [];
@@ -416,6 +466,15 @@ export class Exterior {
         w.position.set(x, 0.33, z);
         car.add(w);
       }
+      // its shadow on the asphalt: dark at the tyres, a long soft fall away from the sun (a decal: the ground is a shader)
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, CAR_SHADOW.len), new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: this.carShadowTex(), transparent: true, opacity: CAR_SHADOW.dark, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      sh.rotation.x = -Math.PI / 2;
+      const away = new THREE.Vector2(-0.82, 0.53).normalize();
+      const sg = new THREE.Group();
+      sg.rotation.y = Math.atan2(away.x, away.y);
+      sh.position.set(0, 0.015, CAR_SHADOW.len / 2 - 1.6);
+      sg.add(sh);
+      car.add(sg);
       car.position.set(-9.1 + i * 2.6, 0, 11 + (i % 2) * 0.3);
       car.rotation.y = (i - 1) * 0.04;
       this.cars.add(car);
@@ -477,9 +536,32 @@ export class Exterior {
    * dawn 0 night .. 1 morning; cars.t = the exposure's own clock (seconds since the first car set off; the
    * trails keep everything since each car left); windows 0..1 the lit offices; sign 0..1 the sign's light.
    */
+  private shadowTex?: THREE.CanvasTexture;
+  /** a car's dawn shadow: alpha (green channel) dense under the car, fading along its length, soft at the sides */
+  private carShadowTex() {
+    if (this.shadowTex) return this.shadowTex;
+    const cv = document.createElement('canvas');
+    cv.width = 128;
+    cv.height = 512;
+    const c = cv.getContext('2d')!;
+    for (let y = 0; y < 512; y++) {
+      const v = 1 - y / 511; // canvas top (uv v = 1, the plane end at the car) dense .. bottom (the far end) clear
+      const a = Math.pow(v, 1.6) * 0.75 + (v > 0.68 ? 0.25 : 0);
+      const g = c.createLinearGradient(0, 0, 128, 0);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(0.18, `rgb(${(a * 255) | 0},${(a * 255) | 0},${(a * 255) | 0})`);
+      g.addColorStop(0.82, `rgb(${(a * 255) | 0},${(a * 255) | 0},${(a * 255) | 0})`);
+      g.addColorStop(1, 'rgba(0,0,0,1)');
+      c.fillStyle = g;
+      c.fillRect(0, y, 128, 1);
+    }
+    this.shadowTex = new THREE.CanvasTexture(cv);
+    return this.shadowTex;
+  }
   update(o: { dawn?: number; carsT?: number; windows?: number; sign?: number; pxH?: number }) {
     const d = o.dawn ?? 0;
     for (const m of this.mats) m.uniforms.uDawn.value = d;
+    this.mist.uniforms.uDawn.value = d;
     this.hemi.intensity = 1.2 * d;
     this.cars.visible = d > 0.2;
     this.sun.intensity = 2.5 * d;
