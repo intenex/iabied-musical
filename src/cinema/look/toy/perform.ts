@@ -617,6 +617,14 @@ const CHEAT_STILL = { on: anim2On('cheatstill'), near: [1.4, 2.0] as const, behi
  * it breathes again). Before, the chest rose and fell on a fixed 3.6 s cycle straight through the lines, a breath out of step
  * with the voice (pixar-anim run 1's parked item)
  */
+/**
+ * OTHER_EST (anim-r2, `&toyoff=otheraim`): a person not yet posed this frame (the cast is posed one by one, so the first
+ * one's gestures aim at the others before their bodies exist) is aimed at by the Blocking's estimate of their head
+ * (approxHeadPure: through walks, sits and stands as they go), not their state's mark or seat: as June's sit was cued, the
+ * point Felix's "You quit?" offer aimed at went from where she stood at the box to her chair 0.9 m away in a frame, and his
+ * reaching hand jumped 8.5 cm, at the 9:16 frame's bottom edge in her OTS (01 at 36.31, both aspects; the release QA's item)
+ */
+const OTHER_EST = { on: anim2On('otheraim') };
 const BREATH_TALK = { on: anim2On('breathtalk'), lead: 0.45, shallow: 0.7, deep: 1.25, perS: 0.15, low: 0.1, back: 0.8, pause: 0.6, rest: 3.6 };
 const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5, sideFrom: [0.5, 0.85] as const };
 /** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
@@ -6370,6 +6378,9 @@ export class Performer {
       const b = this.bodies.get(name);
       const p = precise ? plan.c.faceWorld() : b ? approxHead(plan.c, b) : null;
       if (p) return est ? p.lerp(est, kx) : p;
+      // (OTHER_EST: not posed yet this frame, the Blocking's estimate of the head as it moves)
+      const pe = OTHER_EST.on ? approxHeadPure(this.scene, name, f.t) : null;
+      if (pe) return pe;
       const st = f.state.actors[name];
       if (!st) return null;
       const at = this.place(st);

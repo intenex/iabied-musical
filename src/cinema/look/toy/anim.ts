@@ -34,5 +34,9 @@ export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('an
  *              their own jaw beats on the voice's fit of the split (lipsync.ts HIATUS, the generator's ALT.H)
  *   cheatstill sitting or standing still, the eye-line's lens cheat lets go of someone round behind or walking close by
  *              (perform.ts CHEAT_STILL: June's head whipped 137 deg in two frames as Ada left behind her chair, 20 at 4.20)
+ *   breathtalk the chest and shoulders breathe in before each phrase and out through it, not on a fixed cycle (perform.ts
+ *              BREATH_TALK)
+ *   otheraim   a gesture aims at someone not yet posed this frame by the Blocking's estimate of their head, not their mark
+ *              or seat (perform.ts OTHER_EST: Felix's reaching hand jumped 8.5 cm as June's sit was cued, 01 at 36.31)
  */
 export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2');
