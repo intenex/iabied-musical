@@ -10,7 +10,8 @@ import { V3 } from '../copy.ts';
 import { CN } from '../palette.ts';
 import { v3Times, eighthsFrom, type V3Times } from './v3-time.ts';
 import { tag, dashed, safeNote, EDGE } from './v3-hud.ts';
-import { slabGeometry, boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.ts';
+import { boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.ts';
+import { FlockLedge, ledgeTopAt } from './v3-ledge.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Festival, GRID, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
 import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, DEST_AHEAD, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
@@ -157,6 +158,12 @@ const FLOCK_FACE = -Math.PI / 2;
 const FLOCK_COMPASS_AT = V(-0.2, 0, 0.13);
 /** F: the compasses' size (m tall) */
 const FLOCK_COMPASS = 0.12;
+/** F: each compass's warm pool on the ledge comes up over this long as its needle settles (s) */
+const POOL_IN = 0.6;
+/** F: the grass lies flat under the ledge (circles along the row at these x offsets, behind its line) */
+const LEDGE_CLEAR = [-2.0, -1.2, -0.4, 0.4, 1.2, 2.0];
+/** F: the turf a little longer here, so it stands up in front of the ledge's face in both aspects (× the hill's) */
+const F_GRASS = 1.3;
 /** F: the cut from the compasses to the wide under the warm star lands this long before "inside" */
 const F_CUT_LEAD = 0.05;
 /** G: lens aperture (the grid behind the instrument falls soft until "sharpens") */
@@ -207,7 +214,7 @@ interface World {
   trailHim: MindTrail;
   trailHer: MindTrail;
   star: WarmStar;
-  ledge: THREE.Mesh;
+  ledge: FlockLedge;
   /** a soft cool fill from the camera's side (the moon backlights B and F: without it the birds are black blobs) */
   camFill: THREE.DirectionalLight;
 }
@@ -266,11 +273,16 @@ function flockLedgeTop() {
 function flockSpot(i: number) {
   const c = flockLedgeTop();
   const across = (i - (FLOCK_N - 1) / 2) * FLOCK_GAP + (h1(i * 3.7) - 0.5) * 0.06;
-  return c.clone().addScaledVector(FLOCK_ROW, across).add(V(0, 0, (h1(i * 5.1) - 0.5) * 0.08 - 0.04));
+  const z = (h1(i * 5.1) - 0.5) * 0.08 - 0.04;
+  // feet on the top of the block it stands on (the ledge's blocks sit a little higher or lower: v3-ledge.ts)
+  return c.clone().addScaledVector(FLOCK_ROW, across).add(V(0, ledgeTopAt(across, z), z));
 }
-/** F: compass i's place (in front of its bird) */
+/** F: compass i's place (in front of its bird), its foot on the top there */
 function flockCompass(i: number) {
-  return flockSpot(i).add(FLOCK_COMPASS_AT);
+  const p = flockSpot(i).add(FLOCK_COMPASS_AT);
+  const c = flockLedgeTop();
+  p.y = c.y + ledgeTopAt(p.x - c.x, p.z - c.z);
+  return p;
 }
 function farStar(cam: THREE.Vector3) {
   return cam.clone().addScaledVector(BIRD_STAR, 1000);
@@ -478,12 +490,9 @@ const section: CinemaSection = {
     inst.group.scale.setScalar(INST_H);
     ctx.group.add(inst.group);
     // F: the flock of compasses and their birds
-    const ledge = new THREE.Mesh(slabGeometry(1, 1, 5.3, 5), stoneMaterial(env, '#57534c', 0.82, 2.6, 1));
-    ledge.position.copy(flockLedgeTop()).add(V(0, -FLOCK_LEDGE * 0.5 - 0.01, 0));
-    ledge.scale.set(FLOCK_N * FLOCK_GAP * 0.62 + 0.3, FLOCK_LEDGE * 0.5 + 0.02, 0.5);
-    ledge.rotation.y = 0;
-    ledge.castShadow = ledge.receiveShadow = true;
-    ctx.group.add(ledge);
+    // F: the outcrop of bedded stone the flock stands on (v3-ledge.ts: its form, bedding, lip, sky fill and warm pools)
+    const ledge = new FlockLedge(env, flockLedgeTop());
+    ctx.group.add(ledge.mesh);
     const flock = new CompassFlock(FLOCK_N, { variant: 'birds' });
     await flock.ready;
     flock.setEnv(menv, 1);
@@ -525,7 +534,7 @@ const section: CinemaSection = {
     W.histRock.visible = s === 'C';
     W.inst.group.visible = s === 'C' || s === 'G';
     W.flock.group.visible = s === 'F';
-    W.ledge.visible = s === 'F';
+    W.ledge.mesh.visible = s === 'F';
     W.flockBirds.group.visible = s === 'F';
     W.him.group.visible = W.her.group.visible = s === 'D' || s === 'E';
     W.trailHim.mesh.visible = W.trailHer.mesh.visible = s === 'E';
@@ -651,6 +660,7 @@ const section: CinemaSection = {
         const up = smooth(seg(t, T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER, T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER + 0.4));
         return { t: t + i * 0.53, pos: p, yaw: FLOCK_FACE + (h1(i * 2.2) - 0.5) * 0.35, action: 'idle', look: up > 0.05 ? starLook(p) : null, scale: 0.95 + 0.1 * h1(i) };
       });
+      const pools: { at: THREE.Vector3; k: number }[] = [];
       for (let i = 0; i < FLOCK_N; i++) {
         const cp = flockCompass(i);
         // the settle order: one by one along the row on "same hearts"
@@ -663,8 +673,10 @@ const section: CinemaSection = {
         // the needle's bearing in the compass's own frame: the star's bearing minus the body's yaw
         const bearing = Math.atan2(far.x - cp.x, far.z - cp.z) - yaw;
         W.flock.set(i, { pos: cp, scale: FLOCK_COMPASS, yaw, wants: bearing + jitter, visible: true, smart: 0.3 + 0.4 * h1(i) });
+        pools.push({ at: cp, k: smooth(seg(t, ts, ts + POOL_IN)) });
       }
       W.flock.commit();
+      W.ledge.update(pools);
     }
 
     // ---- the camera-side fill (a bounce off the sky behind the lens), aimed at the camera's focus
@@ -683,6 +695,7 @@ const section: CinemaSection = {
     let grassAt: { x: number; z: number } | undefined;
     let shadowAt: { x: number; z: number } | undefined;
     let shadowSize = 3;
+    let grassH: number | undefined;
     if (inFest) {
       const F = W.fest.origin;
       // the festival ground: trampled flat round the plinth by the crowd
@@ -709,16 +722,21 @@ const section: CinemaSection = {
       shadowSize = s === 'D' ? 1.6 : 9;
     } else if (s === 'F') {
       const c = { x: FLOCK_AT.x, z: FLOCK_AT.z };
-      clear.push({ x: c.x, z: c.z + 1.2, r: 2.4, press: 0.95 });
+      // the turf grows up to the ledge's face (the foreground's depth); under the rock the blades lie flat (never
+      // through its top), and round the wide's low lens
+      for (const dx of LEDGE_CLEAR) clear.push({ x: c.x + dx, z: c.z - 0.35, r: 0.6, press: 1 });
+      clear.push({ x: c.x + 0.75, z: c.z + 1.9, r: 0.55, press: 1 });
       grassAt = c;
       shadowAt = c;
       shadowSize = 2.4;
+      grassH = F_GRASS;
     }
     W.world.update(cin, {
       t,
       wind: s === 'D' ? 1.6 : 1,
       windDir: s === 'D' || s === 'E' ? [1, -0.15] : undefined,
       grassAt,
+      grassHeight: grassH,
       clear,
       shadowAt,
       shadowSize,
