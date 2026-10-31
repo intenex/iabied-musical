@@ -97,9 +97,12 @@ released, and `animr1` turns them off with round 1's):
    CHEAT_BACK's cap and lens fade are let go of through a walk (they swept in a frame as a walker's body turned), so the
    cheat turned his look 92 deg toward the lens behind him, 120-152 deg from his front, and the rig's behind-fade
    (BEHIND_FADE.walk 2.5 rad) turned his head back to the front: the back of his head to the lens, 141 deg from it at 1.6
-   (the release QA's face-away). Walking, the cheated look is now held to 2.1 rad from the front unless the look truly is
-   round further (13's crossing behind keeps its cheat): his face 93-112 deg from the lens through 1.0-1.7, a lost profile, and
-   his head's fastest turn there 173 deg/s (662). Tried first and dropped: fading the cheat out through such a walk (the
+   (the release QA's face-away). Walking, the cheated look on someone in front (the true look under 1.5-1.9 rad round) is
+   now held to 2.1 rad from the front: his face 93-112 deg from the lens through 1.0-1.7, a lost profile, and his head's
+   fastest turn there 173 deg/s (662). Its own scope run (on against `&toyoff=cheatwalk`, 16:9, 3 fps, at e9ab6121) changed
+   06, 08 (Felix 3.7 cm of the face point at 14.0, not looked at), 15 (2 mm) and 13: June at 2.6-3.4 walking with Felix
+   crossing behind her, where the cap flipped her head shoulder to shoulder at 1,400 deg/s; hence the "in front" condition
+   (5616a030): 13 is now identical to cheatwalk off. Rerun the scope at 5616a030 before the release (08 at 14.0 by eye). Tried first and dropped: fading the cheat out through such a walk (the
    way's direction against the lens): no cheat at all turned his head to June, 133-146 deg from the lens at 1.0-1.4.
    Clips: `out/review/anim-r2-cheatwalk-book-06-0.4-2.4-{land,port}.mp4`.
 7. **Breath tied to speech (`breathtalk`).** The chest and shoulders (body.breath) were a fixed 3.6 s sine straight through
