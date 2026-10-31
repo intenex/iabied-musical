@@ -150,7 +150,10 @@ const KICK_ANGLE = 0.24;
  */
 const CAM: Record<'A' | 'B' | 'C', { p: V3; aim: number; lift: number; fov: number }> = {
   A: { p: [0.34, 0.34, 0.47], aim: 0.8, lift: 0, fov: 34 },
-  B: { p: [0.2, 0.32, 0.8], aim: 0.5, lift: 0, fov: 34 },
+  // B's lens is wider and aims higher than A's and C's so the ghost hands reaching up over the far rim stay in the
+  // frame (at fov 34, lift 0 their tops ran off the frame's top as a red striped smear, 108.2-109.5; sweep 2026-10-31);
+  // its place is as before, so the moves in and out of it don't travel further
+  B: { p: [0.2, 0.32, 0.8], aim: 0.5, lift: 0.07, fov: 41 },
   C: { p: [0.3, 0.3, 0.58], aim: 0.8, lift: -0.06, fov: 34 },
 };
 /** the same for 9:16: the hub, most of the rim and the hand together (the wheel centre, the hand right, the plate above) */
