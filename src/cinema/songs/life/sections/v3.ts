@@ -61,8 +61,14 @@ const APERTURE_CLOSE = 0.006;
 /** stopped down for words that must read across the frame */
 const APERTURE_READ = 0.002;
 const APERTURE_WIDE = 0.012;
-/** S6: where the pull back lands (world m): by the wall at eye level, looking east along the hanging, past the crossing screen, to the great east window and the dawn */
-const HALL_END = { pos: new THREE.Vector3(15.6, 1.65, 2.4), target: new THREE.Vector3(38.0, 1.8, 0.9), fov: 34 };
+/** S6 the hall along the hanging (sweep 7): stopped down from APERTURE_WIDE, so the near floor's sun patch doesn't
+ *  smear across the frame's foot and the near panels stay readable */
+const HALL_APERTURE = 0.006;
+/** S6: where the push lands (world m): close by the north wall at the hanging's height, looking east along it, so the
+ * chronicle runs from the near left into the distance (Panels 3 and 4 large, then the corner), Panel 5's screen across
+ * the far end and the great east window's dawn over it (sweep 7, lens B: from the middle of the floor at 2.4 m off
+ * the wall the hanging was a sliver at the frame's edge in a washed-out hall) */
+const HALL_END = { pos: new THREE.Vector3(15.2, 1.52, 1.05), target: new THREE.Vector3(30.5, 1.66, 0.3), fov: 34 };
 
 /**
  * Each shot's framing: a rectangle on Panel 3 (panel-local m: centre x, centre y, width, height, then the eye's
@@ -158,7 +164,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number, ftNow: number) {
       const dir = HALL_END.target.clone().sub(HALL_END.pos).normalize();
       const pos = HALL_END.pos.clone().addScaledVector(dir, -HALL_PUSH * (1 - k));
       pose = { pos, target: HALL_END.target.clone(), focus: HALL_END.pos.distanceTo(HALL_END.target) * 0.55, fov: por ? HALL_END.fov + 14 : HALL_END.fov };
-      aperture = APERTURE_WIDE;
+      aperture = HALL_APERTURE;
       break;
     }
   }

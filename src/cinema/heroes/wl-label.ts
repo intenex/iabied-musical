@@ -161,7 +161,7 @@ function measure(c: CanvasRenderingContext2D, blocks: Block[], mw: number, size:
   return { blocks: laid, total: y };
 }
 
-function cardCanvas(w: number, h: number, seed: number, base: string = CARD) {
+function cardCanvas(w: number, h: number, seed: number, base: string = CARD, mottle = 1) {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -182,7 +182,7 @@ function cardCanvas(w: number, h: number, seed: number, base: string = CARD) {
     const y = R() * h;
     const r = (0.08 + R() * 0.3) * Math.max(w, h);
     const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, R() < 0.5 ? 'rgba(120,104,80,0.025)' : 'rgba(255,255,250,0.03)');
+    g.addColorStop(0, R() < 0.5 ? `rgba(120,104,80,${0.025 * mottle})` : `rgba(255,255,250,${0.03 * mottle})`);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = g;
     c.fillRect(x - r, y - r, r * 2, r * 2);
@@ -364,10 +364,10 @@ export class WlLabel {
   }
 
   /** a board with your own drawing (the title board uses it) */
-  static async custom(cin: Cinema, o: { width: number; height: number; res: number; thick?: number; standoff?: number; seed?: number; base?: string }, draw: Draw) {
+  static async custom(cin: Cinema, o: { width: number; height: number; res: number; thick?: number; standoff?: number; seed?: number; base?: string; mottle?: number }, draw: Draw) {
     const pxW = Math.round(o.width * o.res);
     const pxH = Math.round(o.height * o.res);
-    const tex = await bake(cin, pxW, pxH, draw, o.seed ?? 3, o.base);
+    const tex = await bake(cin, pxW, pxH, draw, o.seed ?? 3, o.base, o.mottle);
     return new WlLabel(o.width, o.height, cin.envMap, tex, o.thick ?? 0.018, o.standoff ?? 0.008, []);
   }
 
@@ -425,8 +425,8 @@ export class WlLabel {
   }
 }
 
-async function bake(cin: Cinema, pxW: number, pxH: number, draw: Draw, seed: number, base?: string) {
-  const { cv, c } = cardCanvas(pxW, pxH, seed, base);
+async function bake(cin: Cinema, pxW: number, pxH: number, draw: Draw, seed: number, base?: string, mottle?: number) {
+  const { cv, c } = cardCanvas(pxW, pxH, seed, base, mottle);
   draw(c, pxW, pxH);
   const tex = new THREE.CanvasTexture(cv);
   // display-encoded: the shader's LUT maps printed display colours to the hall's albedos
@@ -443,13 +443,16 @@ async function bake(cin: Cinema, pxW: number, pxH: number, draw: Draw, seed: num
  * 18 mm thick, the name in large tracked capitals, the subtitle in italic, a
  * rule, the three lines, and the gallery's foot line at the bottom.
  */
+/** the title board's coating mottle (× the labels'): sweep 7 */
+export const TITLE_MOTTLE = 0.2;
 export async function titleBoard(cin: Cinema, o: { width?: number; height?: number; res?: number } = {}) {
   await document.fonts.ready;
   const W = o.width ?? 1.0;
   const H = o.height ?? 0.7;
   const res = o.res ?? 2600;
   const T = SHARED.title;
-  return WlLabel.custom(cin, { width: W, height: H, res, thick: 0.018, standoff: 0.01, seed: 19 }, (c, pw, ph) => {
+  // the coating's mottle at a fifth (sweep 7: under the pre-dawn light, metered up, it read as grey smudges on the board)
+  return WlLabel.custom(cin, { width: W, height: H, res, thick: 0.018, standoff: 0.01, seed: 19, mottle: TITLE_MOTTLE }, (c, pw, ph) => {
     const m = Math.round(pw * 0.08);
     const mw = pw - m * 2;
     // the name: one line of tracked capitals across the measure
