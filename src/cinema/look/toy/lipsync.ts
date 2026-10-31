@@ -680,11 +680,24 @@ const WORD_SPAN = { on: on2('wordspan') };
  */
 const SPELL2 = { on: on2('spell2'), hetero: { lead: { re: /\bturn lead into\b/i, ph: 'EH1' }, live: { re: /^\W*live!/i, ph: 'AY1' } } as Record<string, { re: RegExp; ph: string }> };
 /**
+ * HIATUS (anim-r2, `&toyoff=hiatus`): two vowels side by side that the voice says as two syllables where the spelling groups
+ * them as one: "nuclear" (nu-clee-er), "idiot" (i-dee-ot), "liar" (li-er), "whoever" (who-ev-er), "obviously" (ob-vee-ous-ly),
+ * "layer" (lay-er), "unfalsifiable" (-fi-a-ble). Each gets SPELL.hiatus's split (`words`: the letter, in the word as said, that
+ * starts the second), so each syllable is its own jaw beat with the dictionary's vowel and stress; one beat said both ("liar"
+ * one "ya", lips-r2's parked list). A new syllable count needs the voice's fit for it, as SYLLABIC's: the generator
+ * (speechalign.mts) fits the split word to the voice's own peaks as the alternative fit `ALT.H` (`ALT.HS` with its syllabic
+ * consonant too); where the voice gives the split no peak of its own, or WORD_SPAN moves the word, it stays as it was
+ */
+const HIATUS = { on: anim2On('hiatus'), words: { nuclear: [5], whoever: [3], obviously: [4], liar: [2], idiot: [3], layer: [3], unfalsifiable: [9] } as Record<string, number[]> };
+/** the word's HIATUS split, if it has one (for the generator: its alternative fit) */
+export const hiatusOf = (text: string) => !!HIATUS.words[text.toLowerCase().replace(/[^a-z']/g, '').replace(/'s$/, '')];
+/**
  * the alternative fits the generator writes for round 2 (speechalign.mts), each under the word's first character's index +
  * its key: `S` a word with its syllabic consonant as a syllable (SYLLABIC), `W` a word moved to the voice's own time
- * (WORD_SPAN), `SW` both, `L` letters said by name (LETTERS), `N` + 10000 x j a number's j-th word (NUMBERS)
+ * (WORD_SPAN), `SW` both, `L` letters said by name (LETTERS), `N` + 10000 x j a number's j-th word (NUMBERS); anim-r2's `H` a
+ * word with its HIATUS split, `HS` with its syllabic consonant too
  */
-export const ALT = { S: 10000, W: 20000, SW: 30000, N: 40000, L: 90000 };
+export const ALT = { S: 10000, W: 20000, SW: 30000, N: 40000, L: 90000, H: 100000, HS: 110000 };
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 const under100 = (n: number): string[] => (n < 20 ? [ONES[n]] : n % 10 ? [TENS[Math.floor(n / 10)], ONES[n % 10]] : [TENS[n / 10]]);
@@ -886,7 +899,7 @@ export function lettersSaid(word: string): { c: string[]; spans: [number, number
 /** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time); round 2's `opt`:
  *  `letters` said by name over each letter's own span (LETTERS), `syl` a syllabic consonant's index in the text, one more
  *  syllable in the fit (SYLLABIC) */
-function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: number, hi?: number, nextC?: number, opt?: { letters?: boolean; syl?: number }): Letter[] {
+function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: number, hi?: number, nextC?: number, opt?: { letters?: boolean; syl?: number; hiatus?: boolean }): Letter[] {
   // (LETTERS: each letter's name over its own letter's span, its letters evenly; the voice's fit of the names' vowels)
   if (opt?.letters) {
     const S = lettersSaid(text);
@@ -952,7 +965,7 @@ function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: n
   const kept: number[] = [];
   for (let k = 0; k < text.length; k++) if (!sil.has(k) && isL(text[k].toLowerCase())) kept.push(k);
   const bareS = text.toLowerCase().replace(/[^a-z']/g, '').replace(/'s$/, '');
-  const groups = vowelGroups(kept.map((k) => text[k].toLowerCase()), bareS);
+  const groups = vowelGroups(kept.map((k) => text[k].toLowerCase()), bareS, !!opt?.hiatus);
   const weak = new Set<number>();
   for (const g of groups) if (g.weak) for (let q = g.i; q < g.j; q++) weak.add(kept[q]);
   let rw = plain ? reweigh(text, t0, t1, sil, weak) : { t0, t1 };
@@ -1113,13 +1126,13 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
   return { t0: rw.t0.map(warp), t1: rw.t1.map(warp) };
 }
 /** a plain word's syllables as spoken() reads them: each group's first and last letter (indices in the word), for the generator */
-export function syllableSpans(text: string): [number, number][] | null {
+export function syllableSpans(text: string, hi = false): [number, number][] | null {
   if (!/^[A-Za-z']+$/.test(text) || (text.length <= 4 && text === text.toUpperCase() && /[A-Z]/.test(text) && text.replace(/'/g, '').length >= 2)) return null;
   const lc = text.toLowerCase();
   const sil = silentEs(lc);
   const kept: number[] = [];
   for (let k = 0; k < text.length; k++) if (!sil.has(k) && isL(lc[k])) kept.push(k);
-  return vowelGroups(kept.map((k) => lc[k]), lc.replace(/'s$/, '')).map((g) => [kept[g.i], kept[g.j - 1]]);
+  return vowelGroups(kept.map((k) => lc[k]), lc.replace(/'s$/, ''), hi).map((g) => [kept[g.i], kept[g.j - 1]]);
 }
 type Syllable = { i: number; j: number; weak: boolean; prim: boolean; ph?: string };
 
@@ -1129,7 +1142,8 @@ type Syllable = { i: number; j: number; weak: boolean; prim: boolean; ph?: strin
  * (every syllable of a listed word but its stressed ones); `prim`: STRESS's primary stress (its jaw STRESS.prim more). The
  * time (reweigh: SOUND_W.weak) and the jaw (UNSTRESSED.jaw) both read it
  */
-function vowelGroups(c: string[], bareS: string): Syllable[] {
+// (`hi`: with the word's HIATUS split, when its fit is the voice's for it)
+function vowelGroups(c: string[], bareS: string, hi = false): Syllable[] {
   const out: Syllable[] = [];
   const isV = (x: string | undefined) => !!x && VOWELS.includes(x);
   let i = 0;
@@ -1148,6 +1162,7 @@ function vowelGroups(c: string[], bareS: string): Syllable[] {
     if (i > 0 && c[i] === 'y' && j > i + 1) j = i + 1;
     if (j - i >= 2 && c[j - 1] === 'i' && c[j] === 'n' && c[j + 1] === 'g') j--;
     for (const h of SPELL.hiatus[bareS] ?? []) if (h > i && h < j) j = h;
+    if (hi) for (const h of HIATUS.words[bareS] ?? []) if (h > i && h < j) j = h;
     const grp = c.slice(i, j).join('');
     const before = c.slice(0, i).some((x) => isV(x));
     if (grp === 'e' && j === c.length && i > 1 && before && !SPELL.saidE.has(bareS)) break;
@@ -1601,7 +1616,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     // the words' own spans in the character timing (or spread over the words when there are none)
     // (`fit`: the word's own key in SPEECH_ALIGN when round 2 says it differently (ALT); `raw`: its span in the line's own
     // character timing when its letters aren't the line's (NUMBERS, LETTERS, WORD_SPAN); `letters`: said by name, LETTERS)
-    const words: { text: string; t0: number[]; t1: number[]; at: number; fit?: number; raw?: [number, number]; letters?: boolean; syl?: number }[] = [];
+    const words: { text: string; t0: number[]; t1: number[]; at: number; fit?: number; raw?: [number, number]; letters?: boolean; syl?: number; hiatus?: boolean }[] = [];
     if (l.chars && l.chars.text.length) {
       const { text, t0, t1 } = l.chars;
       for (const sw of speechWords(text)) {
@@ -1647,6 +1662,16 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           w.t1 = w.t1.map((x) => s0 + (x - A) * k);
           w.raw = [s0, s1];
         }
+      }
+    // (HIATUS: a word whose two vowels side by side the voice says as two syllables, on the voice's fit of the split: ALT.HS
+    // where SYLLABIC already took its syllabic consonant's fit, else ALT.H; never a word WORD_SPAN moved)
+    if (fits && HIATUS.on)
+      for (const w of words) {
+        if (!Number.isFinite(w.at) || !hiatusOf(w.text)) continue;
+        const k = w.fit === undefined ? (fits[w.at + ALT.H] ? ALT.H : 0) : w.fit === w.at + ALT.S && fits[w.at + ALT.HS] ? ALT.HS : 0;
+        if (!k) continue;
+        w.fit = w.at + k;
+        w.hiatus = true;
       }
     // (MIN_WORD.run: two or more squeezed words in a row ("How does" 12 48.31, 24 ms for both after a 0.7 s pause) start
     // earlier together, each its share of the run by its letters)
@@ -1724,7 +1749,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       const hi = wi + 1 < words.length ? words[wi + 1].t0[0] - ALIGN.gap : l.t1 + MIN_WORD.lineLead;
       // (SYLLABIC: the word's syllabic consonant, its own beat below, where the voice says it: the generator found its peak)
       const sylP = w.syl ?? null;
-      const ls = spoken(w.text, w.t0, w.t1, fits?.[w.fit ?? w.at], lo, hi, wi + 1 < words.length ? fits?.[words[wi + 1].fit ?? words[wi + 1].at]?.[0] : undefined, w.letters || w.syl !== undefined || sylP !== null ? { letters: w.letters, syl: w.syl } : undefined);
+      const ls = spoken(w.text, w.t0, w.t1, fits?.[w.fit ?? w.at], lo, hi, wi + 1 < words.length ? fits?.[words[wi + 1].fit ?? words[wi + 1].at]?.[0] : undefined, w.letters || w.syl !== undefined || sylP !== null || w.hiatus ? { letters: w.letters, syl: w.syl, hiatus: w.hiatus } : undefined);
       if (!ls.length) continue;
       // (STOP_GAP: a B or a P's closure is the gap before its word)
       if (wi > 0 && 'bp'.includes(ls[0].c)) {
@@ -1825,6 +1850,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (j - i >= 2 && ls[j - 1].c === 'i' && ls[j]?.c === 'n' && ls[j + 1]?.c === 'g') j--;
         // (SPELL.hiatus: two vowels said as two syllables, "re|act", "i|de|a")
         for (const h of SPELL.hiatus[bareS] ?? []) if (h > i && h < j) j = h;
+        // (HIATUS: and the word's own split, on the voice's fit of it)
+        if (w.hiatus) for (const h of HIATUS.words[bareS] ?? []) if (h > i && h < j) j = h;
         const grp = ls.slice(i, j).map((x) => x.c).join('');
         // (only when the word has a vowel before it: "the" and "she" were said with no vowel, the jaw held at the TH's or the
         // SH's through "thuh", 01 41.17-41.29)

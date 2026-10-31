@@ -30,5 +30,7 @@ export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('an
  * `animr1` turns them off with round 1's. The names:
  *   fvhiss     a word's first vowel after its F or V starts where the voice starts it, so the bite holds through the hiss
  *              (lipsync.ts FV_HISS: Felix's "Fine." 01 82.2 opened 0.15 s into the "fff")
+ *   hiatus     two vowels side by side said as two syllables where the voice does ("liar" was "leer", "nuclear" "nah-clear"):
+ *              their own jaw beats on the voice's fit of the split (lipsync.ts HIATUS, the generator's ALT.H)
  */
 export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2');
