@@ -52,3 +52,24 @@ Checked and fine: the Labrador on the cushion and on the couch (57-61: the paws 
 **Plainest shots, ranked:** the young man in coda A and the NO close-up (147, 181) < v2 E/F's bare wall and blue cubes (45-51) < v3 D's show (63) < v1 B's horse (20.6). **Weakest section, rubric guess:**
 - **coda (147.5-184), both aspects:** Form 3, Light 3, Depth 4, Camera 4, Type 4, Sync 5, Idea 4, Lyrics 4, Clarity 4, Style 3 (the flat cut-out man).
 - **v2 E/F (45-51.5):** Form 3, Depth 3, Style 3.
+
+## No. 08 Point a Stick (`stick-3d`, `src/cinema/songs/stick/`)
+
+The codex medium carries well on the beach, the boards and the lattice ship. The hammer blows, the brush on the sheet (61), the shield planted in the sand (43.5) and the chess fog are clean. The weak spots are the skeptic's sheet, which floats with no hands on it, and the stretches where the film leaves the paper medium for a dark grid with glowing lines. Those read as stock CG, like No. 01's corridor.
+
+| # | aspect | time (s) | lens | what a viewer sees | notice | likely file / constant |
+|---|---|---|---|---|---|---|
+| 1 | both | 54.4-55.4 | A | **P4 SLAM: the blank sheet floats in front of his face with no hands on it.** It comes in from the side and hangs over his head and shoulders. No arm or fingers grip it, and then it's on the sand. The sheet is also a flat beige rounded rectangle with no amate fibre, the plainest paper in a paper film. | 3 | `sections/pre.ts` P4 SLAM: `SHEET_SCALE`, `SLAM_FALL`, `PLACES.sheet`; parent the sheet to his hands (A's `hold` / `propTipToWorld`, as P7 does for the brush) |
+| 2 | 16:9 | 56.4-57.9 | A / B | **P5 DETAIL: he "taps" the sheet, but his hands never reach it.** He bobs forward on "Ev-", "de-", "-tail", with both arms hidden behind his shield. The sheet lies about a body length in front of him, untouched. The shot is also very dark: a near-black figure against the fire. | 3 | `sections/pre.ts` P5: `P5_CAM`, `P5_JAB` {rise, lift, tail} (bring a hand down to the sheet, or move the sheet under his hand) |
+| 3 | both | 214.0-227.0 | B | **Final D-E: a lit square on a dark blue grid, with white streaks converging on it.** It's the film's ending image, and it reads as generic "Tron" CG: no paper, no ink, no codex. HOW WAS THAT ALLOWED? on unlit cards (216-221) is the only codex element. | 3 | `sections/final.ts` D / E: `E_SWOOP`, `E_SINK`, `CONVERGE_N`; the lattice board (v2b's `THE WORLD` grid) |
+| 4 | both | 130.0-133.5 | B | **v2b E/W: THE BEACH · one lit square on the same dark grid.** It's an important idea (the whole world is the board), but it's drawn as a blurred orange glow on blue lines, with the codex figures as specks. | 3 | `sections/v2b.ts` E EDGELESS / W THE WORLD |
+| 5 | both | 164.0-167.6 | B | **br1: the ship folds into a "mind", a white wireframe brain floating over the sea.** Thin, generic and close to clip-art next to the engraved lattice ship it came from. | 2-3 | `heroes/` the ship's `toMind` (`SHIP.brainCentre`); `sections/br1.ts` |
+| 6 | both | 140.0-141.7 | A | **v2b C CHESS: a flat paper hand pinches a round 3D piece.** The two flat fingers come down in front of the black piece, and its head shows through the gap between them; the fingers never wrap it. A flat card can't grip, so it reads as the piece sliding behind the hand. | 2 | `sections/v2b.ts` C (`ROOK_*`): put the fingertips at the piece's sides, with the piece's head in front of the far finger |
+| 7 | both | 116.0-119.0 | B | **v2b L / T: two haze cones on black, with pale boards at the bottom of frame.** Most of the frame is empty black for 3 s. | 2 | `sections/v2b.ts` L LADDER (`CAM.L`), T TIC-TAC-TOE (`CAM.T`) |
+| 8 | both | 194.5-197.0 | B | **br2: "hands for hire everywhere" is blue streaks over a dark map**, in the same generic glow language as #3. | 2 | `sections/br2.ts` |
+
+Checked and fine: the blacksmith's hammer and tongs (98-100.4: sparks on each blow at the bar); the pump hand (107.8); the brush point on the sheet (60-62.5); the shield planted at the waterline (43.2-44.0); the line striking the shield (68.2); the dodge leap (81.6-84.1); the skeptic seated on the rock with the phone (231-234).
+
+**Plainest shots, ranked:** final D-E's grid and streaks (214-227) < v2b's lit square (130-133) < the wireframe brain (164-167) < the black haze cones (116-119) < P4/P5's floating sheet (54-58). **Weakest section, rubric guess:**
+- **final (206.8-229), both aspects:** Form 3, Light 3, Depth 3, Camera 4, Type 4, Sync 5, Idea 4, Lyrics 4, Clarity 4, Style 2 (the ending leaves the codex for a stock grid).
+- **pre P4-P5 (53.9-58):** Lens A (the floating sheet, the tap that never lands), with Light 3.
