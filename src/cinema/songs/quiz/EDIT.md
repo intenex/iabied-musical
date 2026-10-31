@@ -47,6 +47,7 @@ Each is named at the top of its file with the reason in its comment; the progres
 | `openK`, `vowelOf()`, `LOOK_EASE`, `CROSS_LEAD`, `ARM_LAG` | `heroes/qz-puppets.ts`, `heroes/qz-perform.ts`, v1/v2/v3/bonus | how wide each puppet opens, which mouth a vowel takes, the eased head turns (eyes first), the arms folding back, the hand trailing the arm | |
 | `GLOVE_GATHERS` | `heroes/qz-puppets-sculpt.ts` | wrinkle rings where the hostess's opera glove gathers at the wrist (sweep 7: 0; three crisp tori read as machined rings on a raised forearm) | keep 0; any gather must be soft and irregular |
 | `STUB_TWIST` | `heroes/qz-puppets-parts.ts` | the hand's forearm stub keeps the wrist's twist about the forearm and undoes only its bend (sweep 7: undoing the twist too slid the stub's skin off the forearm as a second thin tube when she held a card up) | false restores the old stub |
+| `B1_FOLLOW` | `sections/v3.ts` | v3 A and B1: the follow spot finds the hostess at her lectern (level, aim height, pool radius); under the left FOH alone her beehive shadowed the raised card arm into a dark grey tube (sweep 7) | level 0 for none; it changes only at the cuts |
 | `BARK_LOOK`, the bark shader | `sections/bonus-tree.ts` | the oak's furrow network (frequency round a branch and up it), drawn in the branch's own frame so it stays put while the trunk thickens (sweep 7: it read as a glossy black tube); `uBarkA/B` furrow and plate colours, `hb` the bump depth (m) | lower `furrows` for broader plates; check 110.6 and 118.6 |
 
 ## A · INTRO + CH1 (builder A)

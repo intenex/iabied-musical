@@ -117,6 +117,12 @@ const CAM = {
 const APERTURE = { wide: 0.016, close: 0.006, macro: 0.0012 };
 
 // ---------------------------------------------------------------- state
+/**
+ * A and B1 (sweep 7): the follow spot finds the hostess at her lectern (from the front of house, right). Under the
+ * left FOH alone her beehive shadowed the raised arm, and the card-holding forearm read as a dark grey tube.
+ * level multiplies the follow lamp (heroes/qz-studio.ts LAMPS.follow); y is the pool's aim height (m), radius its size.
+ */
+const B1_FOLLOW = { level: 0.55, y: 1.45, radius: 0.75 };
 type Shot = 'A' | 'B1' | 'B2' | 'C1' | 'C2' | 'D1' | 'D2' | 'E' | 'F' | 'F2';
 interface State {
   T: V3Times;
@@ -340,7 +346,8 @@ const section: CinemaSection = {
       t,
       ...studioBeat(ctx.clock, t),
       // as the door opens the tungsten banks dim and the daylight takes over: a warm key from the sun's direction
-      lights: { foh: lerp(chartFocus ? 0.45 : 0.9, SUN_STUDIO.foh, sun), down: lerp(0.85, SUN_STUDIO.down, sun), mid: lerp(0.8, SUN_STUDIO.mid, sun), up: lerp(0.7, SUN_STUDIO.up, sun), back: lerp(1, SUN_STUDIO.back, sun), spill: lerp(0.8, 0.3, sun) },
+      lights: { foh: lerp(chartFocus ? 0.45 : 0.9, SUN_STUDIO.foh, sun), down: lerp(0.85, SUN_STUDIO.down, sun), mid: lerp(0.8, SUN_STUDIO.mid, sun), up: lerp(0.7, SUN_STUDIO.up, sun), back: lerp(1, SUN_STUDIO.back, sun), spill: lerp(0.8, 0.3, sun), follow: shot === 'A' || shot === 'B1' ? B1_FOLLOW.level : 0 },
+      follow: { target: behind(SL.lectern, SL.lecternYaw).setY(B1_FOLLOW.y), radius: B1_FOLLOW.radius },
       special: { pos: new THREE.Vector3(-2.2, 12.0, -17), target: new THREE.Vector3(0.2, 0, -1.5), color: 0xfff1d6, power: (shot === 'F' ? 0 : 150) * sun, angle: 0.26 },
       plinth: { rise: 0, glow: 0 },
       curtain,
