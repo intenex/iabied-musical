@@ -405,6 +405,8 @@ function marker(b: THREE.Object3D, fig: V3) {
 }
 
 // ---------------------------------------------------------------- the anatomical hand on a wrist
+/** the hand's forearm stub keeps the wrist's twist about the forearm (sweep 7; false: the stub undoes it too) */
+const STUB_TWIST = true;
 interface HandRig {
   root: THREE.Group;
   bones: THREE.Bone[];
@@ -454,9 +456,16 @@ function buildHandRig(geo: THREE.BufferGeometry, mat: THREE.Material, side: Side
       });
       // the forearm stub (bone 0) stays along the puppet's forearm whatever the wrist does:
       // R = M⁻¹ · wrist⁻¹ · M in the hand root's frame (M = the root's fixed orientation)
+      // (sweep 7) only the wrist's SWING is undone: its twist about the forearm (Y) rides with the stub. The elbow is
+      // a hinge, so a held-up card puts the whole pronation in the wrist; undoing it too left the stub and the palm a
+      // big twist apart, and their blended skin slid off the forearm's axis as a second thin tube beside it (v3 B1).
+      // The stub is round enough inside the glove's cuff that its twist never shows.
       if (wrist) {
         const M = root.quaternion;
-        const R = M.clone().invert().multiply(wrist.clone().invert()).multiply(M);
+        const tw = STUB_TWIST ? new THREE.Quaternion(0, wrist.y, 0, wrist.w) : new THREE.Quaternion();
+        if (tw.lengthSq() < 1e-10) tw.identity();
+        else tw.normalize();
+        const R = M.clone().invert().multiply(wrist.clone().invert()).multiply(tw).multiply(M);
         bones[0].matrix.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(R));
       }
     },
