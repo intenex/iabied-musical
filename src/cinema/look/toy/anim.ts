@@ -24,3 +24,11 @@ const ANIM_OFF = new Set(
 );
 /** is the animation pass's change `name` on (ANIM_OFF; `animr1` = all off) */
 export const animOn = (name: string) => !ANIM_OFF.has(name) && !ANIM_OFF.has('animr1');
+/**
+ * ROUND 2 (anim-r2, 2026-10-31; pixar-anim.md "run 2 of round 2"): the parked lip and body items and the small feature-quality
+ * touches, each behind its own switch as above; `animr2` switches every one of them off (main as released with anim-r1), and
+ * `animr1` turns them off with round 1's. The names:
+ *   fvhiss     a word's first vowel after its F or V starts where the voice starts it, so the bite holds through the hiss
+ *              (lipsync.ts FV_HISS: Felix's "Fine." 01 82.2 opened 0.15 s into the "fff")
+ */
+export const anim2On = (name: string) => animOn(name) && !ANIM_OFF.has('animr2');

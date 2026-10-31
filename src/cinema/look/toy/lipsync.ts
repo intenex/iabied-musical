@@ -4,6 +4,7 @@ import { VISEME_CH, lipsOn, type Channel, type ChannelPose, type VisemeCh } from
 import { wordStress } from './acting.ts';
 import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
 import { CMU_LEXICON } from '../../../show/cmu-lexicon.ts';
+import { anim2On } from './anim.ts';
 
 /**
  * DESIGNER TOY · LIP-SYNC on the face rig's channels (face-rig.ts), from the voice's character timings. Built once per
@@ -968,7 +969,10 @@ function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: n
   const nS = sp.length;
   if (fit && nextC !== undefined && nS && fit[nS - 1] > t1[t1.length - 1] && fit[nS - 1] > nextC - ALIGN.share) fit = undefined;
   // (SPEECH_ALIGN: the syllables' centres from the clean voice clip; the letters warped onto them, the word's ends kept)
-  if (fit && fit.length >= nS && (fit.length - nS) % 2 === 0 && nS) rw = fitWord(rw, sp, fit, lo, hi);
+  // (FV_HISS: a word that starts on an F or a V, its first vowel's letter)
+  const fa = text.search(/[A-Za-z]/);
+  const fvK = FV_HISS.on && nS && fa >= 0 && /^(f|v|ph)/i.test(text.slice(fa)) && sp[0][0] > fa ? sp[0][0] : -1;
+  if (fit && fit.length >= nS && (fit.length - nS) % 2 === 0 && nS) rw = fitWord(rw, sp, fit, lo, hi, fvK);
   // (SILENT_E: the letter before a silent e ends a stem: the vowel before it reads it, "base" in "basement")
   for (let k = 0; k < text.length; k++) {
     if (sil.has(k)) {
@@ -1041,7 +1045,17 @@ const SPEECH_VOWEL_ON = (() => {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
   return env?.TOY_VOWEL !== '0';
 })();
-function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], fit: number[], lo = -Infinity, hi = Infinity) {
+/**
+ * FV_HISS (anim-r2, `&toyoff=fvhiss`): a word that starts on an F or a V ("Fine", "very", "phone") starts its first vowel where
+ * the voice starts it (the generator's vowel span, SPEECH_VOWEL's start anchor) also when that's later than the syllables'
+ * warp has it, so the bite holds through the voice's "fff" and lets go into the vowel. The warp runs a word's onset straight to
+ * its first syllable's energy peak, so a long hiss before a vowel whose peak comes early ("Fine." after Felix's sigh, 01 82.15
+ * to 82.38) put the vowel 0.08 s early: the lip let go 0.07 s into the hiss and the open "ah" showed for 0.15 s of "fff"
+ * (pixar-release's parked item). Only that one anchor, and the vowel keeps at least `share` of its warped length
+ */
+const FV_HISS = { on: anim2On('fvhiss'), share: 0.5 };
+/** `fvK`: the letter (in the word) that starts its first vowel, if the word starts on an F or V (FV_HISS), else -1 */
+function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], fit: number[], lo = -Infinity, hi = Infinity, fvK = -1) {
   const n = rw.t0.length, a = rw.t0[0], b = rw.t1[n - 1];
   const cs = spans.map(([k0, k1]) => (rw.t0[k0] + rw.t1[k1]) / 2);
   // (after the syllables, a closure's letter index and time: its anchors join the syllables', in order; a vowel group's first
@@ -1088,6 +1102,8 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
       const w = w0(x);
       if (s < 0 && k > 0 && y < w - 0.005) ext.push([x, Math.max(y, w - SPEECH_VOWEL_TAKE * (w - w0(rw.t0[k - 1])))]);
       else if (s > 0 && k < n - 1 && y > w + 0.005) ext.push([x, Math.min(y, w + SPEECH_VOWEL_TAKE * (w0(rw.t1[k + 1]) - w))]);
+      // (FV_HISS: the first vowel after a word's F/V starts later, where the voice starts it, keeping `share` of its length)
+      else if (FV_HISS.on && s < 0 && k === fvK && k === spans[0][0] && y > w + 0.005) ext.push([x, Math.min(y, w + FV_HISS.share * (w0(rw.t1[spans[0][1]]) - w))]);
     }
   // (PHONETIME: the consonants' anchors with the vowels', each kept only where the warp stays in order and within ALIGN.max;
   // one out of order drops the CTC's alone, never the fit)
