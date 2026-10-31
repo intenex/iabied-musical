@@ -188,3 +188,16 @@ scandals, talent leaving; the supply chain, the air-gapped labs; the San Francis
 light cold, twelve cancers on average a month later, Alzheimer's the only cure; every GPU brought out for Sable-mini;
 choosing who to save; ten percent dead in half a year, androids filling the jobs, barely; many schemes fail, a few
 work; self-enhancement would change what it wants.
+
+### No. 12 The World Doesn't End When You Die (Chapter 9, the Coda; Chapters 5, 6 and 8)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields). No change: the note already marks where the song
+departs from the book (the two doubling speeds sung as a speed-up, hydrogen-boron rather than the Sun's fusion, the
+three routes to a dark sky as alternatives, the authors' bet that it would kill us on purpose).
+
+Checked and kept: three years after the lab, an interpretability breakthrough; a smarter self with the same
+preferences; a week with ribosomes at five to ten residues a second, the generations after that hardly mattering;
+diamond-strength machines the size of cells copying once an hour from carbon, hydrogen, oxygen and nitrogen, "to
+cells what airplanes are to birds"; doubling every hour or, conservatively, every day (thirty doublings, a billion:
+our arithmetic); heat, not fuel, the limit; the wall of galaxies, the negotiated peace, the chapter's last line; the
+Coda (a decade left for all we know; only the ending a prediction, if the story is allowed to begin).
