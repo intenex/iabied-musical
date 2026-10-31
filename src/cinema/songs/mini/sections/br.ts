@@ -139,9 +139,11 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
       { u: 0.5, v: 0.48, size: 820, off: [0.25, 0], tilt: [0.1, 0.2], fov: 32 },
       { u: 0.5, v: 0.52, size: 640, off: [0.25, 0], tilt: [0.06, 0.18], fov: 32 },
     ],
+    // (9:16: the push ends with the whole grid between the caption box and the read-along: at 760 pt, centred on 0.52,
+    // the HALF A YEAR LATER caption covered the top row's heads, 160.4-161.6)
     p: [
       { u: 0.5, v: 0.5, size: 900, off: [0, 0.04], tilt: [0.08, 0.2], fov: 40 },
-      { u: 0.5, v: 0.52, size: 760, off: [0, 0.04], tilt: [0.05, 0.18], fov: 40 },
+      { u: 0.5, v: 0.49, size: 810, off: [0, 0], tilt: [0.05, 0.18], fov: 40 },
     ],
   },
   jobs: {
