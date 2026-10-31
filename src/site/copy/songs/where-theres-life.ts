@@ -9,7 +9,7 @@ import type { SongNote } from './types.ts';
  * Footnote lines are spelled exactly as songs/19-where-theres-life/timing.json.
  */
 const note: SongNote = {
-  idea: 'Nuclear war looked certain once, and we decided otherwise.',
+  idea: 'Nuclear war once looked like fate, and we decided otherwise.',
   why: 'The book doesn’t soften its warning: if anyone builds an AI smarter than all of us, everyone dies. But nobody has built it yet, and humanity has turned back a written fate before: the nuclear war so many saw coming never came, because people worked for decades to prevent it.',
   analogy: [
     {
@@ -29,7 +29,7 @@ const note: SongNote = {
     },
     {
       inSong: 'Three officers on a submarine, and one who said no',
-      inAI: 'How close it came. The book credits shared stakes and decades of patient negotiation, not lucky heroes.',
+      inAI: 'How close it came. The book credits decades of patient work, driven (it guesses) by shared stakes, not lucky heroes.',
       at: 130.76,
     },
     {
@@ -84,7 +84,7 @@ const note: SongNote = {
     {
       line: 'Cuban Missile Crisis, a sub with a nuke: three officers had to agree',
       words: 'three officers had to agree',
-      gloss: 'In October 1962 an American ship dropped depth charges to force a Soviet submarine to surface, and its crew believed war had begun. Firing its nuclear torpedo needed all three senior officers to agree; one of them, Vasily Arkhipov, refused. The book tells it as one of the close calls, and credits the escape to decades of systematic work.',
+      gloss: 'In October 1962 an American ship dropped depth charges to force a Soviet submarine to surface, and its crew believed war had begun. Firing its nuclear torpedo needed all three senior officers to agree; one of them, Vasily Arkhipov, refused. The book tells it as one of the close calls, and credits avoiding nuclear war to decades of systematic work.',
       book: 'Chapter 14, the close calls',
     },
     {
@@ -112,7 +112,7 @@ const note: SongNote = {
       book: 'Closing Words, the prayer',
     },
   ],
-  open: 'The book doesn’t promise a happy ending: whether Earth survives if only some people do their part is, it says, perhaps, perhaps not. And it admits that public pressure alone didn’t prevent nuclear war and won’t prevent this; what it does is make things easier for the leaders who must act.',
+  open: 'The book doesn’t promise a happy ending: whether Earth survives if only some people do their part is, it says, perhaps, perhaps not. And it admits that many people speaking with one voice wouldn’t by itself prevent this, any more than opposition alone prevented nuclear war; what it does is make things easier for the leaders who must act.',
   voices: { lead: 'The narrator', duet: 'The skeptic, the show’s doubter', choir: 'Everyone', spoken: 'The narrator', whisper: 'The narrator' },
 };
 

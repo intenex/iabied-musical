@@ -18,6 +18,28 @@ changed here: an inaccurate lyric is listed under **Lyrics flagged**.
 
 **Checks:** `npx tsc --noEmit -p .`, `npx tsx tools/i18n/notes-check.ts`, `npx tsx tools/site/check-notes.ts`.
 
+## RESUME HERE
+
+State (2026-10-31): all 19 songs' programme notes checked against the book, fixed in all three languages, committed
+and pushed (one commit per song). Left to check, in this order: **The Argument (src/site/copy/argument.ts) is
+next**, then What Now (src/site/copy/now.ts), then the homepage (src/site/copy/home.ts, src/site/home/programme.ts,
+the catalog's claim and logline lines in src/content/catalog.ts). Method and checks as above; log each file's
+findings under its own heading below, then commit and push. Not merged, nothing deployed.
+
+**Lyrics flagged** (sung in the films, so not changed here; the notes already carry the book's version):
+- No. 09, "Back in two thousand eight, the experts swore, “Predict the shape a protein folds? Never!”": the book
+  says people and skeptics responded, with no consensus; the most common response was that it would be slow, not
+  never, and the technically expert saw the NP-hard paper was off point (Chapter 6).
+- Minor: No. 15, "We'll make it love the truth, and then it's bound to love us too!" (the 2023 interview said such an
+  AI is "unlikely to annihilate humans"; the book's own paraphrase is "then we'll be okay", Chapter 11); No. 15,
+  "the experts say the risk's just ten or twenty percent" (the book: some well-regarded figures); No. 10, "The task,
+  the most famous unsolved problem in mathematics" (the Riemann Hypothesis was one of several problems set,
+  "perhaps the most famous open pure-math conjecture", Chapter 7); No. 02, "Predict: know the yellow light's about
+  to appear" (the book defines prediction as guessing, Chapter 1).
+
+**Translations that had missed fcda731a** (now fixed): Grown's eased-somewhat reason, Ladder's last paragraph,
+And Yet's "at least" in Japanese.
+
 ## Findings
 
 Each row: where (field, and the footnote's marked words), before → after (the changed words only), and the passage
@@ -305,3 +327,20 @@ awareness and the will to live, nothing easy or cheap; equal terms, nonprolifera
 destroyed as a last resort; the moratorium groups as exceptions (endnote 6), a first step; 60 to 80 million, 600,000
 aircraft, 200,000 tanks, $6 trillion; the transformer paper; the one-issue coalition (footnote vi); a quarter and a
 sixteenth; the citizens' list and the caution against violence (footnote ii); the open.
+
+### No. 19 Where There's Life (Chapter 14, Closing Words; Chapter 13)
+
+Checked: idea, why, 5 analogy rows, 12 footnotes, open (20 fields). One footnote (2026) is after the book.
+
+| where | before → after | book |
+|---|---|---|
+| idea | "Nuclear war looked certain once" → "Nuclear war once looked like fate" | Chapter 14: many "thought it likely"; the book's own phrase is "a fate already written" |
+| analogy row 4, in AI | "The book credits shared stakes and decades of patient negotiation" → "credits decades of patient work, driven (it guesses) by shared stakes" | Chapter 14: people worked hard to change tracks (stated); why they grew wiser, the shared stakes, is "our guess" |
+| footnote "three officers had to agree" | "credits the escape to decades of systematic work" → "credits avoiding nuclear war to" | Chapter 14: Arkhipov dissented on B-59; the decades of work are credited for there being no nuclear war, not for that night |
+| open | "public pressure alone didn’t prevent nuclear war and won’t prevent this" → "many people speaking with one voice wouldn’t by itself prevent this, any more than opposition alone prevented nuclear war" | Chapter 14: one voice from many people would not itself prevent the disaster; but "if everyone did their part, votes and protests and speaking up would be enough" |
+
+Checked and kept: JAT 367, 26 January 1972, 6.3 miles, she lived and limped (sole survivor of 28: outside fact,
+correct); Ecclesiastes, 450 to 180 BCE (9:4: outside fact); fusion bombs a thousand times stronger, 1952; wrong only
+about the ability to decide not to die; no refuge in "maybe", the rocket standard; negotiators, arms agreements,
+monitors, the direct line; the last prayer and Chapter 13's WWII parable; the elected officials who see it and
+can't say so; 60 percent of surveyed UK voters in 2025; C. S. Lewis; Closing Words; perhaps, perhaps not.
