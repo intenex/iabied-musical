@@ -210,7 +210,7 @@ Lyrics: `low` in the jackpot and the cycles (over the oldest numbers), `high` in
 | P plates | "Doesn't" → "It" (143.10) | the rider plate's lamp (under it) clicks on: STILL CLIMBING. | `RIDER` |
 | W window | "It" → "Nobody" (144.78) | across the street, the lab's top-floor bay A: a flag sign flickering through nations, UNDER NEW MANAGEMENT strikes in violet on "charge" | `BAY_A_X`, `BAY`, `managerFlags` designs |
 | H hiring | "Nobody" → "It" (146.96) | a CUT to bay B on "Nobody" (the long lens made a dolly a whip): NOW HIRING strikes on "Nobody"; the enamel card SOMEONE WHO KNOWS HOW TO TAME THE BLAST; `APPLICANTS ALIVE:` and a Nixie rolling from "alive" to 0 on "tame" | `BAY_B_X`, ALIVE_LABEL/ALIVE_N (split from SHARED) |
-| F flag | "It" → "If" (149.68) | locked off, level with the flag sign standing on rung 1 (the top lit rung) in front of the crew: it spins through every flag (one per half-turn), fastest on "flag", settling after "rung"; the dark above unchanged | `SPIN_X`, `SPIN_W`, `SPIN_Z`, `SPIN_STOP_LAG`, `FLAG_SHUTTER`, `CLOUD.flag` |
+| F flag | "It" → "If" (149.68) | locked off, level with the flag sign standing on rung 1 (the top lit rung) in front of the crew, in the gap between the first two climbers' legs: it spins through every flag (one per half-turn), fastest on "flag", settling after "rung"; the dark above unchanged | e-world `SPINNER` (x, z, `w` 0.7: a flag turned face-on fits inside the gap; at 0.95 it sat across both climbers' legs, mv-sweep-3; hook 3 and the outro share it), `SPIN_STOP_LAG`, `FLAG_SHUTTER`, `CLOUD.flag` |
 | C crane | "If" → end | one crane up the world ladder into the black, landing after "done" | `CLOUD.flag`, `CRANE_LAND` |
 
 End state = E's hook 3 start (agreed with ld-e): rung 1 lit (payout, tag, `??`), the crew in 'stop' on rung 1, every flag lit, the ring lit with its beam running (no `on`), the spinner on design 0. Lyrics: `low` in the merge and the window shots, `high` elsewhere.
@@ -233,7 +233,7 @@ Built on A's neon kit and THE NIGHT's light model. Call `NIGHT.hook(ctx.group)` 
 - **The jackpot lands earlier/later:** PAYOUT 5 strikes on "fine" (`heroState`), `Rich!` on "somebody" (`RICH_BLINKS`, `RICH_BLINK_HZ`), the coins on "rich" (`COIN_LAG`, `COIN_POUR`).
 - **The cycles' move:** `CRANE_IN` / `CRANE_LAND` (when the one-rung crane starts and lands), `CYCLE_EYE` / `CYCLE_AIM` (height and tilt), `CYCLE_RIGHT(_P)` (how much right of the ladder is in frame; the left edge is PAYOUT 9's end).
 - **The merge's pace:** `SLIDE_LEAD` (before "Build"), the fuse on "lab" (`FUSE_LEAD`, `FUSE_HANDOVER`, `FUSE_FLASH`); the flags' cascade `FLAG_STEP`.
-- **The spinner:** its designs list (setup), `SPIN_STOP_LAG`; the rate peaks on "flag" (FlagSpinner.turns).
+- **The spinner:** its spot, width and designs list (e-world `SPINNER`, shared with hook 3 and the outro), `SPIN_STOP_LAG`; the rate peaks on "flag" (FlagSpinner.turns).
 - **The lab's windows:** `BAY_A_X`, `BAY_B_X`, `BAY`; signs hang in `bayA.inside` / `bayB.inside` (z between the facade and the glass at `proud`).
 
 ### Re-render (both aspects)
