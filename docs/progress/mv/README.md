@@ -2,7 +2,24 @@
 
 The user's direction and the builders' brief: [brief.md](brief.md). One progress file per film: `NN.md` (each opens with its builder's RESUME HERE). **The user's review page: `out/review/mv/index.html`** (every before/after pair with its sentence, and each whole polished film when rendered); rebuild it with `python3 tools/mvqa/mkpage.py` after builders add clips. Before/after clips and whole-film renders for the user: `out/review/mv/` (gitignored), one-line descriptions in `out/review/mv/<NN>.txt`.
 
-The user's rule for this pass: run each 5-hour window to about 98%, pause, resume as soon as it resets, until the weekly limit hits 100%. Nothing is released or deployed without the user's word.
+The user's rule for this pass: run each 5-hour window to about 98%, pause, resume as soon as it resets, until the weekly limit hits 100%. ~~Nothing is released or deployed without the user's word.~~ Superseded on 2026-10-29: make the calls yourself and deploy the latest; rollback is the net (RESUME HERE below).
+
+## RESUME HERE (2026-10-31)
+
+**The pass now runs as sweeps on branches.** Since 2026-10-30 night the user's ask is to keep "hill climbing until everything is as perfect as possible". Each sweep follows the same recipe:
+- builders review the live 1080p masters at full size in both aspects;
+- they fix in small commits on a branch (`mv-sweep`, then `mv-sweep-2` to `mv-sweep-6`), each fix checked with full-size frames from a no-reload dev server, tsc, EDIT.md, and `tools/mvqa/textfit.mts` at 0 failing;
+- the director merges the branch and re-releases the films whose pixels change at 1080p with `tools/mvqa/releasesome.sh`, then re-cuts their clean cuts.
+
+Every pass is recorded in [sweep-2026-10-30.md](sweep-2026-10-30.md): what was found, ranked, FIXED with its commit or OPEN with why, and the films whose pixels change. The later passes are in that file's copy on their branch until they merge.
+
+**Where it stands:**
+- **Live:** all 19 films from cadf359a (2026-10-31 09:25 JST: the text alignment, [../text-align.md](../text-align.md), plus the first sweep). The revs are in docs/13-handoff.md's song table.
+- **Merged into main:** `mv-sweep` (cadf359a) and `mv-sweep-2` (bfb810c1).
+- **Releasing:** out/queue/queue4.sh puts mv-sweep-2's films out (02 08 09 13 14 17 18 from 09dee62f). Then out/queue/queue5.sh merges `mv-sweep-4`, which contains `mv-sweep-3`, and re-releases 13 films with their clean cuts.
+- **Then, in order:** `mv-sweep-5` (03 04 05 06 07 13 14 16 17 19), `mv-sweep-6` (10 and 12). The commands, the file caps and the resume steps are in docs/13-handoff.md › RESUME HERE and How to continue.
+
+**The per-film notes** (`NN.md`) carry round 3's RESUME HERE (2026-10-26). A film's newer fixes are in the sweep note and in its `EDIT.md`. The user's own notes, if any, come first: `out/review/mv/feedback.md` (the review site, `python3 tools/mvqa/review_server.py 8765`).
 
 ## Wave 1 (started ~20:50 UTC 2026-10-22): Act III and No. 08
 
@@ -191,7 +208,7 @@ The user said to deploy all the polished films. `tools/mvqa/releaseall.sh` runs 
   - Optionally make phone cuts with `render/phone.sh` from `out/release/mv/d8e0d942/NN-<id>-1920x1080.mp4`.
   - Then storage: once the user is happy, the 1080p masters (out/release/mv/d8e0d942/*.mp4) can be compressed or removed (HLS keeps the 1080p).
 
-## STATE AT THE WEEKLY LIMIT (2026-10-23 ~16:45 UTC; the week resets 2026-10-24 16:00 UTC)
+## STATE AT THE WEEKLY LIMIT (2026-10-23 ~16:45 UTC; the week resets 2026-10-24 16:00 UTC) (history: the RESUME HERE at the top is current)
 
 **First: read the user's notes in `out/review/mv/feedback.md`** (written by the review site). They outrank everything below.
 
