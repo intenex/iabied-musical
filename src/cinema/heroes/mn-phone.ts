@@ -140,6 +140,11 @@ export interface PhoneState {
    * behind close phone shots instead of pure black. Default 0.
    */
   backdrop?: number;
+  /**
+   * the room's own window wall, its night sky and its city bokeh (default true). ch1/ch2 ONE turns them off and
+   * draws its own defocused window behind the phone (sections/one-window.ts).
+   */
+  roomWindow?: boolean;
 }
 
 export interface Framing {
@@ -373,6 +378,8 @@ export class MnPhone {
   readonly screen: PhoneScreen;
   readonly hand: MnHand | null;
   readonly room = new THREE.Group();
+  /** the room's window wall, sky, curtain and city bokeh (state.roomWindow) */
+  private winSet = new THREE.Group();
   readonly glassMat: THREE.ShaderMaterial;
   /** the screen as an area light (its average colour): bounded near the glass, so a thumb on it is lit, never blown out */
   readonly screenLight: THREE.RectAreaLight;
@@ -385,7 +392,7 @@ export class MnPhone {
   private backAmt = 0;
   private bokehMat: THREE.ShaderMaterial;
   private avgCv: HTMLCanvasElement;
-  private state: Required<Omit<PhoneState, 'pose' | 'thumb' | 'rest' | 'backdrop'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
+  private state: Required<Omit<PhoneState, 'pose' | 'thumb' | 'rest' | 'backdrop' | 'roomWindow'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
   private glassZ = PHONE.d / 2 + 0.0005;
   /** the phone's pose without the handheld drift and the haptic buzz (the rest* anchors): a camera framed on it
    *  stays still while the phone floats and buzzes inside the frame */
@@ -509,6 +516,7 @@ export class MnPhone {
     this.group.add(this.windowLight);
 
     // ---- the room
+    this.room.add(this.winSet);
     if (o.room) this.buildRoom();
     this.room.visible = o.room;
     this.group.add(this.room);
@@ -571,7 +579,7 @@ export class MnPhone {
     });
     this.bokeh = new THREE.Points(bg, this.bokehMat);
     this.bokeh.frustumCulled = false;
-    this.room.add(this.bokeh);
+    this.winSet.add(this.bokeh);
     // the camera-facing backdrop bokeh (a disc of soft lights in its own plane, placed behind the phone at render time)
     {
       const NB = 70;
@@ -696,12 +704,12 @@ export class MnPhone {
     wallShape.holes.push(hole);
     const wall = new THREE.Mesh(new THREE.ShapeGeometry(wallShape), wallMat);
     wall.position.z = -30;
-    this.room.add(wall);
+    this.winSet.add(wall);
     const frameMat = new THREE.MeshStandardMaterial({ color: lin('#1A1722'), roughness: 0.7, envMap: this.cin.envMap, envMapIntensity: 0.02 });
     const bar = (w: number, h: number, x: number, y: number) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.5), frameMat);
       m.position.set(x, y, -29.8);
-      this.room.add(m);
+      this.winSet.add(m);
     };
     bar(14.6, 0.5, 9, 5);
     bar(14.6, 0.5, 9, 22);
@@ -724,7 +732,7 @@ export class MnPhone {
     });
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), skyMat);
     sky.position.set(9, 12, -58);
-    this.room.add(sky);
+    this.winSet.add(sky);
     // a curtain edge (a soft dark drape at the window's left)
     const cg = new THREE.PlaneGeometry(4, 22, 40, 1);
     const cp = cg.getAttribute('position');
@@ -732,7 +740,7 @@ export class MnPhone {
     cg.computeVertexNormals();
     const curtain = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: lin('#0E0C14'), roughness: 1, side: THREE.DoubleSide, envMap: this.cin.envMap, envMapIntensity: 0.005 }));
     curtain.position.set(2.6, 13, -29);
-    this.room.add(curtain);
+    this.winSet.add(curtain);
     // the bedside table and the lamp (off): silhouettes catching a little light
     const wood = new THREE.MeshStandardMaterial({ color: lin('#17131A'), roughness: 0.6, envMap: this.cin.envMap, envMapIntensity: 0.02 });
     const table = new THREE.Mesh(new THREE.BoxGeometry(5, 6, 4.5), wood);
@@ -858,6 +866,7 @@ export class MnPhone {
     this.lampLight.intensity = S.lamp * 120;
     this.windowLight.intensity = 0.16 * S.room;
     this.room.visible = S.room > 0.001;
+    this.winSet.visible = st.roomWindow ?? true;
     this.bokehMat.uniforms.uTime.value = t;
     this.bokehMat.uniforms.uAmt.value = S.room;
     this.backAmt = (st.backdrop ?? 0) * 0.55;

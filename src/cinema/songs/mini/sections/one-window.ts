@@ -1,0 +1,363 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import { MN } from '../palette.ts';
+
+/**
+ * THE BEDROOM WINDOW (ch1/ch2 ONE, sweep 7): the wall across your dark room, its window and the city beyond, as
+ * the phone's lens sees them behind your hand: far out of focus. It replaces the black void behind "I'm here for
+ * you." (the phone used to end small in an empty frame).
+ *
+ * The 3D cinema renders depth of field with 8 lens samples, which would smear far geometry into 8 ghosts, so the
+ * window defocuses itself (as the room's bokeh points do): the wall is one plane drawn from the un-jittered camera
+ * with every edge blurred analytically by its own circle of confusion (2·A·|1 − z/f| world units at depth z, A =
+ * WINDOW_LENS.aperture), and the city's lights are point sprites the size of their circle of confusion, each disc
+ * cut by the mullions, the sheer and the drape where its rays cross the wall (so a disc behind a mullion is
+ * clipped, softly, as a real lens clips it) and squeezed to a cat's eye toward the frame's edges.
+ *
+ * What's in it (all in WINDOW; world units are 10 cm, as the phone's):
+ *   the opening, a painted frame with a centre mullion and a transom, the lit reveal round the glass, a sill whose
+ *   top catches the sky, a sheer curtain gathered on the left (it scatters the city's light: folds glow), a heavy
+ *   drape beyond it with a rim where the window grazes its folds, the city's spill on the wall (falling off from the
+ *   opening);
+ *   beyond the glass: the city-lit cloud deck (amber low, violet high), the towers' soft bodies, and the lights:
+ *   warm and white windows, a few teal, a share in Sable-mini's lilac that breathe with the orb on your screen (every
+ *   window has the same friend), and one red aviation light on the tallest mast, pulsing slowly as in the city shots.
+ *
+ * API
+ *   const win = new NightWindow(cin)                    add win.group to the scene (hidden until placed)
+ *   win.place(camEnd, targetEnd, fov, aspect)           put the wall behind the subject, framed for the shot's END
+ *                                                       camera (call each frame; cheap)
+ *   win.update({ t, amt, breath, aviation })            amt 0..1 dims it all (ch2's beat cut); breath = orbBreath
+ */
+export const WINDOW = {
+  /** the opening's half width and half height (1.1 × 1.4 m) */
+  half: [5.5, 7.0] as [number, number],
+  /** the frame's face round the opening, the centre mullion's and the transom's widths, where the transom sits
+   *  (0 = the opening's bottom, 1 = its top) */
+  frame: 1.1,
+  mullion: 0.75,
+  transomAt: 0.62,
+  /** the sill under the frame: its height and how far it runs past the frame each side */
+  sill: { h: 0.45, over: 0.9 },
+  /** the sheer on the left: how far it reaches across the opening (share of the width), its fold count per unit and
+   *  how much light it lets through (between folds, in a fold) */
+  sheer: { reach: 0.34, folds: 3.2, through: [0.42, 0.22] as [number, number] },
+  /** the heavy drape at the far left (its edge is this far inside the opening's left edge) */
+  drape: { inside: 0.5 },
+  /** the wall: base colour (linear), the city's spill on it and how fast it falls off (units) */
+  wall: [0.006, 0.0055, 0.009] as [number, number, number],
+  spill: 0.035,
+  spillFall: 4.5,
+};
+
+/** where the wall stands and how the window sits in the END frame of the shot (per aspect): `behind` = units behind
+ *  the camera's target; `at` = the opening's centre in the frame (x, y: -1..1 of the half-frame) */
+export const WINDOW_PLACE = { l: { behind: 38, at: [-0.4, 0.12] as [number, number] }, p: { behind: 38, at: [-0.1, 0.3] as [number, number] } };
+
+/** the window's own lens (it defocuses itself): aperture radius (world units) and the largest disc (px at 1080) */
+export const WINDOW_LENS = { aperture: 0.06, maxDisc: 90 };
+
+/** the city's lights beyond the glass: how many, the share in each colour (warm, white, teal, lilac) and their
+ *  brightness; the lilac ones breathe with the orb (how much) */
+export const CITY_LIGHTS = { n: 300, share: [0.52, 0.22, 0.12, 0.14], gain: 0.75, breathe: 0.45 };
+
+/** the cloud deck and the towers seen through the glass (linear RGB) */
+const SKY = { low: [0.085, 0.045, 0.032], mid: [0.032, 0.022, 0.05], high: [0.008, 0.008, 0.02] };
+
+const MASK_GLSL = /* glsl */ `
+  uniform vec2 uHalf; uniform float uFrame, uMull, uTransom, uSheerReach, uSheerFolds, uDrapeIn;
+  uniform vec2 uSheerThrough; uniform vec2 uSill;
+  float sb(float x, float lo, float hi, float b){ b = max(b, 1e-3); return smoothstep(lo - b*0.5, lo + b*0.5, x) - smoothstep(hi - b*0.5, hi + b*0.5, x); }
+  float box2(vec2 p, vec2 lo, vec2 hi, float b){ return sb(p.x, lo.x, hi.x, b) * sb(p.y, lo.y, hi.y, b); }
+  float transomY(){ return -uHalf.y + 2.0*uHalf.y*uTransom; }
+  // the glass: the opening less the mullion and the transom
+  float glassM(vec2 p, float b){
+    float o = box2(p, -uHalf, uHalf, b);
+    float v = sb(p.x, -uMull*0.5, uMull*0.5, b);
+    float ty = transomY();
+    float h = sb(p.y, ty - uMull*0.5, ty + uMull*0.5, b);
+    return o * (1.0 - v) * (1.0 - h);
+  }
+  // the sheer's edge (gathered, a little wavy) and its cover
+  float sheerEdge(float y){ return -uHalf.x + 2.0*uHalf.x*uSheerReach + 0.45*sin(y*0.42 + 1.3) + 0.2*sin(y*1.1); }
+  float sheerC(vec2 p, float b){ return 1.0 - smoothstep(sheerEdge(p.y) - b*0.5 - 0.15, sheerEdge(p.y) + b*0.5 + 0.15, p.x); }
+  float folds(vec2 p){ float a = p.x*uSheerFolds*2.0944 + 0.8*sin(p.y*0.31) + 1.1*sin(p.x*0.83 + 0.4) + 0.5*sin(p.x*2.9 + p.y*0.05); return 0.5 + 0.5*cos(a); }
+  float sheerT(vec2 p, float b){ float c = sheerC(p, b); return mix(1.0, mix(uSheerThrough.x, uSheerThrough.y, folds(p)), c); }
+  float drapeEdge(float y){ return -uHalf.x + uDrapeIn + 0.3*sin(y*0.33 + 0.4); }
+  float drapeC(vec2 p, float b){ return 1.0 - smoothstep(drapeEdge(p.y) - b*0.5 - 0.1, drapeEdge(p.y) + b*0.5 + 0.1, p.x); }
+`;
+
+const lin3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+
+export class NightWindow {
+  readonly group = new THREE.Group();
+  private plate: THREE.Mesh;
+  private lights: THREE.Points;
+  private plateMat: THREE.ShaderMaterial;
+  private lightMat: THREE.ShaderMaterial;
+  /** the wall's frame (world): centre, right, up, normal toward the camera */
+  private W = { c: new THREE.Vector3(), x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), n: new THREE.Vector3(0, 0, 1) };
+
+  constructor(private cin: Cinema) {
+    const shared = {
+      uHalf: { value: new THREE.Vector2(WINDOW.half[0], WINDOW.half[1]) },
+      uFrame: { value: WINDOW.frame },
+      uMull: { value: WINDOW.mullion },
+      uTransom: { value: WINDOW.transomAt },
+      uSheerReach: { value: WINDOW.sheer.reach },
+      uSheerFolds: { value: WINDOW.sheer.folds },
+      uSheerThrough: { value: new THREE.Vector2(WINDOW.sheer.through[0], WINDOW.sheer.through[1]) },
+      uDrapeIn: { value: WINDOW.drape.inside },
+      uSill: { value: new THREE.Vector2(WINDOW.sill.h, WINDOW.sill.over) },
+      uWc: { value: new THREE.Vector3() },
+      uWX: { value: new THREE.Vector3(1, 0, 0) },
+      uWY: { value: new THREE.Vector3(0, 1, 0) },
+      uCam: { value: new THREE.Vector3() },
+      uAp: { value: WINDOW_LENS.aperture },
+      uAmt: { value: 1 },
+      uTime: { value: 0 },
+    };
+    // ---- the wall plate (drawn from the un-jittered camera; every edge pre-blurred by its circle of confusion)
+    this.plateMat = new THREE.ShaderMaterial({
+      uniforms: {
+        ...cin.lensUniforms,
+        ...shared,
+        uWall: { value: lin3(WINDOW.wall) },
+        uSpill: { value: WINDOW.spill },
+        uSpillFall: { value: WINDOW.spillFall },
+        uSkyLow: { value: lin3(SKY.low) },
+        uSkyMid: { value: lin3(SKY.mid) },
+        uSkyHigh: { value: lin3(SKY.high) },
+        uAmber: { value: new THREE.Color(MN.amber) },
+      },
+      vertexShader: /* glsl */ `
+        uniform mat4 uBaseView, uBaseProj; varying vec3 vW;
+        void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = uBaseProj * uBaseView * w; }`,
+      fragmentShader: /* glsl */ `
+        uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall;
+        uniform vec3 uWc, uWX, uWY, uCam, uWall, uSkyLow, uSkyMid, uSkyHigh, uAmber;
+        varying vec3 vW;
+        ${MASK_GLSL}
+        // the towers beyond: soft bodies (a dim wash of countless windows), tops at these heights (share of the opening)
+        float towers(vec2 p, float b){
+          float s = 0.0;
+          for (int i = 0; i < 9; i++) {
+            float fi = float(i);
+            float x0 = -uHalf.x*1.9 + fi*uHalf.x*0.47 + 0.6*sin(fi*3.1);
+            float w = uHalf.x*(0.16 + 0.12*fract(sin(fi*12.9)*437.5));
+            float top = -uHalf.y + uHalf.y*(0.35 + 0.9*fract(sin(fi*7.7)*913.1));
+            float body = sb(p.x, x0, x0 + w, b) * (1.0 - smoothstep(top - b*0.5, top + b*0.5, p.y));
+            s = max(s, body * (0.55 + 0.45*fract(sin(fi*3.3)*71.7)));
+          }
+          return s;
+        }
+        void main(){
+          vec3 d = vW - uWc;
+          vec2 p = vec2(dot(d, uWX), dot(d, uWY));
+          float z = length(vW - uCam);
+          // the wall's blur (world units at the wall) and the city's (at infinity, projected on the wall)
+          float b = 2.0*uAp*abs(1.0 - z/uFocus);
+          float bInf = 2.0*uAp*z/uFocus;
+          // ---- beyond the glass: the cloud deck lit by the city, the towers' soft bodies
+          float v = (p.y + uHalf.y) / (2.0*uHalf.y);
+          vec3 sky = mix(uSkyLow, uSkyMid, smoothstep(0.0, 0.55, v));
+          sky = mix(sky, uSkyHigh, smoothstep(0.5, 1.15, v));
+          sky *= 0.9 + 0.1*sin(p.x*0.21 + 1.7) * sin(p.y*0.17 + uTime*0.03);
+          float tw = towers(p, bInf);
+          vec3 city = sky * (1.0 - 0.55*tw) + uAmber * 0.016 * tw * (0.7 + 0.3*smoothstep(0.6, -0.4, v));
+          // ---- the sheer scatters the city's light: its folds glow, it dims what's behind
+          float sc = sheerC(p, b);
+          float fo = folds(p);
+          float st = sheerT(p, b);
+          vec3 sheerGlow = (uSkyLow*0.9 + uAmber*0.012) * (0.55 + 0.6*fo) * smoothstep(-uHalf.y*1.2, uHalf.y*0.4, p.y);
+          vec3 glass = city*st + sc*sheerGlow;
+          // a faint sheen on the glass (the room's dark reflected, a cool slant)
+          glass += vec3(0.002, 0.003, 0.006) * smoothstep(0.0, 1.0, sin((p.x + p.y)*0.35)*0.5 + 0.5);
+          // ---- the wall, the city's spill falling off from the opening
+          vec2 q = max(abs(p) - uHalf - vec2(uFrame), 0.0);
+          float dist = length(q);
+          float under = smoothstep(0.0, -uHalf.y*2.5, p.y - (-uHalf.y));
+          vec3 wall = uWall + (uSkyLow + uAmber*0.01) * uSpill * exp(-dist/uSpillFall) * (1.0 + 0.4*under);
+          // ---- the frame's face: dark paint; its inner edge (the reveal) catches the sky
+          float outer = box2(p, -uHalf - vec2(uFrame), uHalf + vec2(uFrame), b);
+          float g = glassM(p, b);
+          // (the reveal: a narrow band at the glass's edge, lit by the sky through it; the frame's face is backlit)
+          float reveal = clamp(box2(p, -uHalf - vec2(0.18), uHalf + vec2(0.18), b) - box2(p, -uHalf, uHalf, b), 0.0, 1.0);
+          vec3 frameCol = uWall*0.8 + (uSkyLow*0.35 + uAmber*0.002) * reveal * (0.5 + 0.5*v);
+          // the sill under the frame: its front dark, its top edge lit by the sky above it
+          float sy0 = -uHalf.y - uFrame - uSill.x;
+          float sill = box2(p, vec2(-uHalf.x - uFrame - uSill.y, sy0), vec2(uHalf.x + uFrame + uSill.y, -uHalf.y - uFrame + 0.05), b);
+          float sillTop = sb(p.y, -uHalf.y - uFrame - 0.12, -uHalf.y - uFrame + 0.04, b + 0.05) * sb(p.x, -uHalf.x - uFrame - uSill.y, uHalf.x + uFrame + uSill.y, b);
+          vec3 col = wall;
+          col = mix(col, frameCol, outer);
+          col = mix(col, uWall*1.1, sill);
+          col += (uSkyLow*0.45 + uSkyMid*0.4) * sillTop;
+          col = mix(col, glass, g);
+          // ---- the heavy drape beyond the sheer: dark folds, a rim where the window light grazes them
+          float dc = drapeC(p, b);
+          float dfo = 0.5 + 0.5*cos(p.x*2.4 + 0.7*sin(p.y*0.25));
+          float rim = exp(-max(0.0, drapeEdge(p.y) - p.x)/0.6) * smoothstep(-uHalf.y - uFrame, uHalf.y*0.5, p.y);
+          vec3 drape = uWall*(0.5 + 0.5*dfo) + (uSkyLow*0.45 + uAmber*0.004) * rim * (0.5 + 0.5*dfo);
+          col = mix(col, drape, dc);
+          gl_FragColor = vec4(col * uAmt, 1.0);
+        }`,
+      depthWrite: false,
+    });
+    this.plate = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.plateMat);
+    this.plate.frustumCulled = false;
+    this.plate.renderOrder = -10;
+    this.plate.matrixAutoUpdate = false;
+    this.group.add(this.plate);
+
+    // ---- the city's lights: discs the size of their circle of confusion, clipped by what's in front of them
+    const N = CITY_LIGHTS.n;
+    const uvd = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    const seed = new Float32Array(N);
+    const kind = new Float32Array(N);
+    const h = (i: number, k: number) => {
+      const x = Math.sin((i + 3) * 78.233 + k * 12.9898) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    const warm = new THREE.Color(MN.amber);
+    const white = new THREE.Color(1, 0.9, 0.78);
+    const teal = new THREE.Color(MN.teal).multiplyScalar(1.6);
+    const lilac = new THREE.Color(MN.lilac);
+    const red = new THREE.Color(1, 0.12, 0.06);
+    const sh = CITY_LIGHTS.share;
+    for (let i = 0; i < N; i++) {
+      // u across (a little wider than the opening, for the camera's move), v up: most lights low (the city), fewer
+      // up the towers, a handful high
+      const u = (h(i, 1) * 2 - 1) * 1.7;
+      const vv = Math.pow(h(i, 2), 1.7);
+      const v = -1.15 + vv * 1.75;
+      uvd.set([u, v, 120 + Math.pow(h(i, 3), 0.6) * 2500], i * 3);
+      seed[i] = h(i, 4);
+      const pk = h(i, 5);
+      let c = warm;
+      let k = 0;
+      if (pk < sh[0]) c = warm;
+      else if (pk < sh[0] + sh[1]) c = white;
+      else if (pk < sh[0] + sh[1] + sh[2]) c = teal;
+      else {
+        c = lilac;
+        k = 1;
+      }
+      col.set([c.r, c.g, c.b], i * 3);
+      kind[i] = k;
+    }
+    // the aviation light: high in the upper right pane, the tallest mast
+    uvd.set([0.55, 0.72, 2400], 0);
+    col.set([red.r, red.g, red.b], 0);
+    kind[0] = 2;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    g.setAttribute('uvd', new THREE.BufferAttribute(uvd, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    g.setAttribute('kind', new THREE.BufferAttribute(kind, 1));
+    this.lightMat = new THREE.ShaderMaterial({
+      uniforms: { ...cin.lensUniforms, ...shared, uGain: { value: CITY_LIGHTS.gain }, uBreath: { value: 0 }, uBreathe: { value: CITY_LIGHTS.breathe }, uAvi: { value: 1 }, uMaxDisc: { value: WINDOW_LENS.maxDisc }, uAspect: { value: 16 / 9 }, uFovT: { value: 0.27 } },
+      vertexShader: /* glsl */ `
+        attribute vec3 uvd; attribute vec3 color; attribute float seed; attribute float kind;
+        uniform mat4 uBaseView, uBaseProj; uniform float uFocus, uPxH, uAp, uTime, uGain, uBreath, uBreathe, uAvi, uMaxDisc, uFovT;
+        uniform vec3 uWc, uWX, uWY, uCam; uniform vec2 uHalf;
+        varying vec3 vCol; varying vec2 vUV; varying float vK; varying float vSize; varying vec2 vNdc;
+        void main(){
+          vec3 onWall = uWc + uWX*(uvd.x*uHalf.x) + uWY*(uvd.y*uHalf.y);
+          float dW = length(onWall - uCam);
+          float dL = dW + uvd.z;
+          gl_Position = uBaseProj * uBaseView * vec4(onWall, 1.0);
+          vNdc = gl_Position.xy / gl_Position.w;
+          // its circle of confusion (px): the window's own aperture, the camera's focus
+          float coc = uAp * uPxH / uFovT * abs(1.0/dL - 1.0/uFocus);
+          float sz = clamp(coc * (0.8 + 0.4*seed), 2.0, uMaxDisc * uPxH / 1080.0);
+          gl_PointSize = sz;
+          vSize = sz;
+          vUV = vec2(uvd.x*uHalf.x, uvd.y*uHalf.y);
+          // how far across the wall a ray through the aperture's edge lands from the line of sight (world units)
+          vK = uAp * (uvd.z / dL);
+          float tw = 0.82 + 0.18*sin(uTime*(0.4 + seed*1.3) + seed*31.0);
+          // most windows dim, a few bright
+          float a = (0.12 + 0.88*pow(fract(seed*7.31), 2.4)) * tw;
+          if (kind > 1.5) a = 0.75 * uAvi;
+          else if (kind > 0.5) a *= 1.0 + uBreathe*(uBreath - 0.5);
+          // a defocused light spreads its energy over the disc: bigger discs read dimmer (gently)
+          float ref = 46.0 * uPxH / 1080.0;
+          vCol = color * a * uGain * clamp(pow(ref/sz, 1.4), 0.25, 1.4);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float uAmt, uAspect; varying vec3 vCol; varying vec2 vUV; varying float vK; varying float vSize; varying vec2 vNdc;
+        ${MASK_GLSL}
+        void main(){
+          vec2 q = (gl_PointCoord - 0.5) * vec2(2.0, -2.0);
+          float r = length(q);
+          float aa = 2.0 / max(vSize, 2.0);
+          float disc = 1.0 - smoothstep(1.0 - aa, 1.0, r);
+          // the cat's eye toward the frame's edges (the lens barrel clips the outer side)
+          vec2 o = -vec2(vNdc.x * uAspect, vNdc.y) / max(uAspect, 1.0) * 0.42;
+          disc *= 1.0 - smoothstep(1.0 - aa, 1.0, length(q - o));
+          if (disc <= 0.0) discard;
+          // where this part of the disc's light crossed the wall (inverted: the light is beyond the focus)
+          vec2 pw = vUV - q * vK;
+          float b = 0.02;
+          float m = glassM(pw, b) * sheerT(pw, b) * (1.0 - drapeC(pw, b));
+          // a real lens's disc: a slightly brighter rim, a soft centre
+          float prof = mix(0.82, 1.0, smoothstep(0.45, 0.97, r));
+          gl_FragColor = vec4(vCol * disc * m * prof * uAmt, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.lights = new THREE.Points(g, this.lightMat);
+    this.lights.frustumCulled = false;
+    this.lights.renderOrder = -9;
+    this.group.add(this.lights);
+    this.group.visible = false;
+  }
+
+  /** put the wall behind the subject for a shot whose END camera is at camEnd looking at targetEnd */
+  place(camEnd: THREE.Vector3, targetEnd: THREE.Vector3, fov: number, aspect: number, portrait: boolean) {
+    const P = WINDOW_PLACE[portrait ? 'p' : 'l'];
+    const d = targetEnd.clone().sub(camEnd);
+    const D = d.length() + P.behind;
+    d.normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(d, up).normalize();
+    const camUp = new THREE.Vector3().crossVectors(right, d).normalize();
+    const tH = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+    const c = camEnd.clone().addScaledVector(d, D).addScaledVector(right, P.at[0] * D * tH * aspect).addScaledVector(camUp, P.at[1] * D * tH);
+    // a vertical wall facing back along the view's level direction
+    const n = new THREE.Vector3(-d.x, 0, -d.z).normalize();
+    const x = new THREE.Vector3().crossVectors(up, n).normalize();
+    this.W.c.copy(c);
+    this.W.x.copy(x);
+    this.W.y.copy(up);
+    this.W.n.copy(n);
+    const S = 220;
+    const m = new THREE.Matrix4().makeBasis(x, up, n).scale(new THREE.Vector3(S, S, 1)).setPosition(c);
+    this.plate.matrix.copy(m);
+    this.plate.matrixWorldNeedsUpdate = true;
+    for (const mat of [this.plateMat, this.lightMat]) {
+      mat.uniforms.uWc.value.copy(c);
+      mat.uniforms.uWX.value.copy(x);
+      mat.uniforms.uWY.value.copy(up);
+    }
+    this.lightMat.uniforms.uAspect.value = aspect;
+    this.group.visible = true;
+  }
+
+  /** per sub-frame, after cin.shot(): the camera's position and focus feed the self-defocus */
+  update(o: { t: number; amt?: number; breath?: number; aviation?: number }) {
+    const cam = this.cin.camera;
+    for (const mat of [this.plateMat, this.lightMat]) {
+      mat.uniforms.uCam.value.copy(cam.position);
+      mat.uniforms.uAmt.value = o.amt ?? 1;
+      mat.uniforms.uTime.value = o.t;
+    }
+    this.lightMat.uniforms.uBreath.value = o.breath ?? 0.5;
+    this.lightMat.uniforms.uAvi.value = o.aviation ?? 1;
+    this.lightMat.uniforms.uFovT.value = Math.tan(THREE.MathUtils.degToRad(this.cin.lens.fov) / 2);
+  }
+}
