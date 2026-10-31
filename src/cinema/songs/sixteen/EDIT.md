@@ -40,7 +40,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | time | shot | file | copy | constants |
 |---|---|---|---|---|
 | 0 → "A" | I1 dark room, one tile | `sections/intro.ts` | — | `FIRST_TILE`, `FIRST_TILE_AT`, `CAM.I1` |
-| "A" → "One" | I2 banner page (B's canonical) | intro.ts | — | `ROOM_ON_LAG`, `CAM.I2` |
+| "A" → "One" | I2a the printer from front-left as the head starts; I2 the banner close (B's canonical): 16:9 down the print line from above its left end, A STORY. in perspective with the A and S large and the head sharp in front; 9:16 the first letter alone, the big A built of small A's (a square-on frame of the whole banner read as blank paper over a grey platen until ~6.0: #33, sweep 2026-10-31, mv-sweep-6) | intro.ts | — | `ROOM_ON_LAG`, `I2_CUT`, `CAM.I2a`, `CAM.I2` (`a`/`b` the camera's offsets from the print line, `tx`/`up` the aim along and above it, `ap` the aperture) |
 | "One" → "Galvanic" | I3 framing line: square on the printer, low, a slow pull back against the dark glass | intro.ts | `INTRO.framing` | `PRINT_LAG`, `CAM.I3` |
 | "Galvanic" → "New" | I4 the lab, car trails | `intro-exterior.ts` | `INTRO.sign`, `INTRO.galvanic` | `EXT.cams.park/door`, `EXT_AT` |
 | "New" → "Two" | I5 SABLE LOADED (9:16: the panel's first column alone, SABLE LOADED / ALARMS 0 / RIEMANN: IN PROGRESS, the next column just past the right edge; it showed cut in half, mv-sweep-3; dx 0.22 keeps even a sliver of it out of the shot's first second, sweep 2026-10-31) | intro.ts | `INTRO.modelLine`, `INTRO.sable` | `CAM.I5`, 9:16 `I5_P` (dx, fov) |

@@ -108,8 +108,16 @@ const CAM = {
   I1: { l: { a: V3(3.0, 1.3, 3.6), b: V3(2.8, 1.25, 3.3), tgt: V3(1.6, 0.95, 1.4), fov: 34 }, p: { a: V3(2.9, 1.35, 3.9), b: V3(2.7, 1.3, 3.6), tgt: V3(1.65, 1.0, 1.4), fov: 52 } },
   /** I2a: a medium shot of the printer from front-left as the head starts zipping (offsets from the print line) */
   I2a: { l: { a: V3(-0.42, 0.12, 0.72), b: V3(-0.36, 0.1, 0.62), up: [0.02, 0.03], fov: 32 }, p: { a: V3(-0.36, 0.14, 0.95), b: V3(-0.3, 0.12, 0.82), up: [0.04, 0.05], fov: 48 } },
-  /** I2: offsets from the print line (log.anchor('print')), looking at a point PRINT_UP above it */
-  I2: { l: { a: V3(0.05, 0.0, 0.34), b: V3(0.02, 0.03, 0.27), up: [-0.005, 0.025], fov: 30 }, p: { a: V3(0.04, 0.01, 0.46), b: V3(0.02, 0.04, 0.38), up: [0.0, 0.035], fov: 44 } },
+  /** I2: THE BANNER PAGE close, offsets from the print line (log.anchor('print')), looking at a point `tx` along the line
+   *  and `up` above it, `ap` the aperture. The rows of block letters rise out of the print line one at a time, so a
+   *  square-on frame of the whole banner was mostly blank paper over a flat grey platen and a blurred head until ~6.0
+   *  (#33, sweep 2026-10-31). 16:9 looks down the line from above its left end: A STORY. in perspective, the A and the S
+   *  large, the head sharp in the foreground, the aim rising as the letters grow. 9:16 holds the first letter alone,
+   *  square on from a little above: the big A built of small A's, whole and centred (the word reads whole in I3) */
+  I2: {
+    l: { a: V3(-0.15, 0.075, 0.17), b: V3(-0.14, 0.075, 0.155), tx: [-0.064, -0.059], up: [0.005, 0.018], fov: 24, ap: 0.003 },
+    p: { a: V3(-0.107, 0.085, 0.125), b: V3(-0.107, 0.085, 0.112), tx: [-0.107, -0.107], up: [0.008, 0.018], fov: 34, ap: 0.003 },
+  },
   /** I3: square on the printer's front, low, a slow pull back and up: the printer and its paper against the dark
    *  hall through the glass behind it (it used to pull back to the front-right, ending on I1's framing again) */
   I3: { l: { a: V3(0.06, 0.14, 0.8), b: V3(0.05, 0.3, 1.4), up: [0.12, 0.14], fov: 34 }, p: { a: V3(0.05, 0.16, 1.05), b: V3(0.05, 0.36, 1.85), up: [0.18, 0.2], fov: 50 } },
@@ -314,13 +322,14 @@ const section: CinemaSection = {
       fov = c.fov;
       aperture = 0.012;
     } else if (shot === 'I2a' || shot === 'I2' || shot === 'I3') {
-      const c = CAM[shot][k];
+      const c: { a: THREE.Vector3; b: THREE.Vector3; up: number[]; fov: number; tx?: number[]; ap?: number } = CAM[shot][k];
       const pr = log.anchor('print');
       const up = lerp(c.up[0], c.up[1], u);
+      const tx = c.tx ? lerp(c.tx[0], c.tx[1], u) : 0;
       pos = pr.clone().add(c.a.clone().lerp(c.b, u));
-      tgt = pr.clone().add(V3(0, up, 0));
+      tgt = pr.clone().add(V3(tx, up, 0));
       fov = c.fov;
-      aperture = 0.006;
+      aperture = c.ap ?? 0.006;
       focus = pos.distanceTo(tgt);
     } else if (shot === 'I4') {
       const a = EXT.cams.park[k];
