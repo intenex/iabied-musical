@@ -34,8 +34,14 @@ const HAIR = 0.0011;
 const FUR_FACE = 0.0045;
 const FUR_RUFF = 0.026;
 /** the slit of sun across the eyes (head-local y of its lower and upper edge, softness, slant) and the shade outside it */
-export const BAND = { lo: 0.006, hi: 0.078, soft: 0.016, slant: 0.1 };
-const SHADE = 0.2;
+export const BAND = { lo: 0.014, hi: 0.066, soft: 0.008, slant: 0.1 };
+const SHADE = 0.1;
+/** the hand-placed blades in front of the face: their light outside the same slit (the slit is traced back along the sun to them) */
+const BLADE_SHADE = 0.07;
+/** the ear tips stand above the grass in a patch of sun: how much of the light they keep (0 = all shade, 1 = full sun) */
+const EAR_SUN = 0.32;
+/** the forehead's vertical bars: how many per metre (the stripes' angular frequency) and the sharpness window */
+const FBAR = { freq: 265, lo: 0.42, hi: 0.72 };
 /** the warm back rim through the fur's edges (colour, strength) */
 const RIM = { color: new THREE.Color(1.0, 0.62, 0.3), amt: 0.55 };
 /** where the sun comes from, in the head's frame (v2.ts light('F2') puts the key there) */
@@ -50,6 +56,9 @@ vec3 th3(vec3 p){ return vec3(th(p), th(p + 17.31), th(p + 41.7)); }
 float tvn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
   return mix(mix(mix(th(i), th(i+vec3(1,0,0)), f.x), mix(th(i+vec3(0,1,0)), th(i+vec3(1,1,0)), f.x), f.y),
              mix(mix(th(i+vec3(0,0,1)), th(i+vec3(1,0,1)), f.x), mix(th(i+vec3(0,1,1)), th(i+vec3(1,1,1)), f.x), f.y), f.z); }
+// the ear's own radius (0 at the cavity's centre, 1 at the rim) and the front side (the cavity faces +z)
+float earR(vec3 p){ return length(vec2((abs(p.x) - 0.105) / 0.048, (p.y - 0.158) / 0.05)); }
+float earM(vec3 p){ return (1.0 - smoothstep(0.98, 1.12, earR(p))) * smoothstep(0.112, 0.128, p.y); }
 // returns the fur colour at a skin point (head-local metres)
 vec3 tigerMarks(vec3 p){
   float ax = abs(p.x);
@@ -68,8 +77,13 @@ vec3 tigerMarks(vec3 p){
   col = mix(col, mix(vec3(0.86, 0.82, 0.74), vec3(0.95, 0.92, 0.86), n1), white);
   // black: the forehead's bars (vertical, wavy, broken), the bands over the crown, the cheek stripes sweeping
   // back from the outer eye corner, the eyeliner, the tear lines, the whisker-spot rows, the lip line
-  float fh = smoothstep(0.03, 0.06, p.y) * (1.0 - smoothstep(0.075, 0.1, ax));
-  float fbar = smoothstep(0.25, 0.6, sin(ax*175.0 + sin(p.y*60.0)*1.6 + 0.6) * (0.55 + 0.6*tvn(p*vec3(30.0, 70.0, 30.0)))) * fh * smoothstep(0.004, 0.012, ax);
+  float fh = smoothstep(0.035, 0.065, p.y) * (1.0 - smoothstep(0.05, 0.07, ax));
+  float fbar = smoothstep(${FBAR.lo.toFixed(2)}, ${FBAR.hi.toFixed(2)}, sin(ax*${FBAR.freq.toFixed(1)} + sin(p.y*70.0)*1.3 + 0.6) * (0.55 + 0.6*tvn(p*vec3(40.0, 90.0, 40.0)))) * fh * smoothstep(0.004, 0.01, ax);
+  // the paired bars arching over each brow (two thin broken arcs above the white brow spot)
+  float rho = length(vec2(ax - 0.064, (p.y - 0.068) * 1.5));
+  float arcs = max(1.0 - smoothstep(0.0, 0.0034, abs(rho - 0.03)), 1.0 - smoothstep(0.0, 0.003, abs(rho - 0.043)));
+  arcs *= smoothstep(0.079, 0.09, p.y) * smoothstep(0.03, 0.045, ax) * (1.0 - smoothstep(0.1, 0.115, ax)) * smoothstep(0.3, 0.5, tvn(p*vec3(60.0, 40.0, 60.0) + 5.0));
+  fbar = max(fbar, arcs);
   float crown = smoothstep(0.3, 0.65, sin(p.y*120.0 + ax*35.0 + n1*2.0)) * smoothstep(0.1, 0.13, p.y) * smoothstep(0.02, 0.05, ax) * smoothstep(0.2, 0.5, tvn(p*24.0 + 3.0));
   float cs = smoothstep(0.2, 0.55, sin((p.y + ax*0.62)*150.0 + tvn(p*16.0)*2.4)) * smoothstep(0.085, 0.105, ax) * smoothstep(0.06, 0.0, p.y) * smoothstep(-0.09, -0.04, p.y);
   cs *= smoothstep(0.15, 0.45, tvn(p*vec3(14.0, 40.0, 14.0) + 9.0));
@@ -86,10 +100,13 @@ vec3 tigerMarks(vec3 p){
   float lip = (1.0 - smoothstep(0.0, 0.004, abs(p.y + 0.071 + ax*ax*3.0))) * step(0.15, p.z) * step(ax, 0.06);
   float black = max(max(fbar, crown), max(cs*(1.0 - muzzle*0.8), max(liner, max(tear, max(spots, lip)))));
   col = mix(col, vec3(0.018, 0.012, 0.009), black);
-  // the ears: white rims inside, black backs
-  float ear = smoothstep(0.125, 0.14, p.y) * smoothstep(0.07, 0.09, ax);
-  col = mix(col, vec3(0.03, 0.02, 0.015), ear * step(p.z, -0.03));
-  col = mix(col, vec3(0.8, 0.76, 0.68), ear * step(-0.03, p.z) * 0.7);
+  // the ears: from the front a dark cavity, a thick rim of white hair, a black edge; behind, black with the white spot
+  float ear = earM(p), er = earR(p);
+  float front = smoothstep(-0.034, -0.022, p.z);
+  vec3 earF = mix(vec3(0.16, 0.11, 0.08), mix(vec3(0.86, 0.82, 0.74), vec3(0.95, 0.92, 0.86), n2), smoothstep(0.42, 0.62, er + (n2 - 0.5)*0.12));
+  earF = mix(earF, vec3(0.03, 0.02, 0.015), smoothstep(0.84, 0.95, er));
+  vec3 earB = mix(vec3(0.025, 0.018, 0.012), vec3(0.88, 0.85, 0.78), 1.0 - smoothstep(0.32, 0.42, er));
+  col = mix(col, mix(earB, earF, front), ear);
   return col;
 }
 float furLen(vec3 p){
@@ -99,7 +116,9 @@ float furLen(vec3 p){
   float back = smoothstep(0.02, -0.08, p.z) * 0.35;
   float nose = smoothstep(0.17, 0.21, p.z) * smoothstep(0.03, 0.0, ax);
   float base = mix(${FUR_FACE.toFixed(4)}, ${FUR_RUFF.toFixed(4)}, clamp(ruff + jaw + back, 0.0, 1.0));
-  return base * (1.0 - nose*0.85);
+  // the long white hairs in the ear's cavity
+  float tuft = earM(p) * smoothstep(-0.03, -0.015, p.z) * (1.0 - smoothstep(0.5, 0.85, earR(p)));
+  return max(base * (1.0 - nose*0.85), 0.011 * tuft);
 }
 float sunBand(vec3 p){
   float y = p.y + p.x*${BAND.slant.toFixed(3)} + (tvn(p*vec3(30.0, 6.0, 30.0)) - 0.5)*0.012;
@@ -159,7 +178,7 @@ function furMaterial(env: THREE.Texture, shells: number, u: { uRim: { value: THR
       .replace(
         '#include <opaque_fragment>',
         `// the slit of sun through the grass: everything outside the band falls to uShade of the light
-         float band = sunBand(vBase);
+         float band = max(sunBand(vBase), ${EAR_SUN.toFixed(2)} * earM(vBase) * smoothstep(0.13, 0.17, vBase.y));
          outgoingLight *= mix(uShade, 1.0, band);
          // the warm back rim: light through the fur's edges, strongest at the tips
          vec3 Vv = normalize(vViewPosition);
@@ -196,8 +215,12 @@ function eyeMaterial(side: number, u: { uOpen: { value: number }; uGlow: { value
         float xo = q.x * uSide;                  // + toward the outer corner
         float hw = max(0.0, 1.0 - pow(q.x / 0.93, 2.0)) * 0.56 * uOpen;
         float y = q.y - xo * 0.16 - 0.02;
-        vec3 lid = vec3(0.02, 0.014, 0.01);
-        if (vP.z < 0.15 || abs(y) > hw) { gl_FragColor = vec4(lid, 1.0); return; }
+        // the lids: open, black like the eyeliner round the opening; shut, a dim furred lid with a black seam
+        float litL = 0.55 + 0.45 * max(0.0, dot(vN, uKey));
+        float shut = 1.0 - smoothstep(0.0, 0.5, uOpen);
+        vec3 lid = mix(vec3(0.02, 0.014, 0.01), vec3(0.075, 0.042, 0.016) * litL * (0.7 + 0.3 * vn(q * vec2(30.0, 60.0))), smoothstep(hw + 0.04, hw + 0.16, abs(y)) * shut);
+        if (vP.z < 0.15) { gl_FragColor = vec4(0.02, 0.014, 0.01, 1.0); return; }
+        if (abs(y) > hw) { gl_FragColor = vec4(lid, 1.0); return; }
         // the iris lies behind the cornea: look it up where the view ray meets it (parallax)
         vec2 r2 = q - vVO.xy / max(0.35, vVO.z) * 0.14 - uLook * 0.22;
         float r = length(r2) / 0.8;
@@ -297,6 +320,7 @@ export class TigerFace {
   private eyes: THREE.Mesh[] = [];
   private corneas: THREE.Mesh[] = [];
   private head = new THREE.Group();
+  private bladeU = { uGroupInv: { value: new THREE.Matrix4() } };
   private faceOn = true;
   private eyesOn = true;
   showFace(head: boolean, eyes = head) {
@@ -328,6 +352,25 @@ export class TigerFace {
     }
     // the grass in front: real blades, lit by the scene (dark against the lit face, the tips catching the sun)
     const bladeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.25, emissive: new THREE.Color(0x0b1806), emissiveIntensity: 1 });
+    // the blades sit in the grass's shade too, except where the face's slit of sun, traced back along the sun, crosses them
+    const kx = -TIGER_KEY_LOCAL.x / TIGER_KEY_LOCAL.z;
+    const ky = -TIGER_KEY_LOCAL.y / TIGER_KEY_LOCAL.z;
+    bladeM.customProgramCacheKey = () => 'ic-tigerblade';
+    bladeM.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.bladeU);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform mat4 uGroupInv; varying vec3 vHL;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHL = (uGroupInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vHL;\n${MARK_GLSL}`)
+        .replace(
+          '#include <opaque_fragment>',
+          `float dz = vHL.z - ${EYE.z.toFixed(3)};
+           float bandB = sunBand(vec3(vHL.x + ${kx.toFixed(3)} * dz, vHL.y + ${ky.toFixed(3)} * dz, ${EYE.z.toFixed(3)}));
+           outgoingLight *= mix(${BLADE_SHADE.toFixed(2)}, 1.0, bandB);
+           #include <opaque_fragment>`,
+        );
+    };
     for (const b of BLADES) {
       const m = blade(...b);
       m.material = bladeM;
@@ -397,6 +440,8 @@ export class TigerFace {
   }
   pose(p: { open: number; glow: number; t: number }) {
     const o = Math.max(0, Math.min(1, p.open));
+    this.group.updateMatrixWorld();
+    this.bladeU.uGroupInv.value.copy(this.group.matrixWorld).invert();
     this.eyeU.uOpen.value = o;
     this.eyeU.uGlow.value = p.glow;
     // the eyes shift a hair toward the bird

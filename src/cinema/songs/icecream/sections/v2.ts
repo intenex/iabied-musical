@@ -141,7 +141,9 @@ const MODEL_FACE = false;
 /** F2: the insert's lens (vertical fov, degrees) */
 const INSERT_FOV = 13;
 /** F2: the sun on the face (distance from the eyes, m; power) */
-const INSERT_KEY = { dist: 1.4, power: 2.6 };
+const INSERT_KEY = { dist: 1.4, power: 3.4 };
+/** F2: the jungle's instanced grass light in the insert (1 = as lit; lower sinks the near blades at the frame's edges into shade) */
+const INSERT_GRASS_DIM = 0.1;
 /** F2: the camera's distance from the tiger's eyes, start → end of the creep (m; landscape / portrait). The 9:16
  *  start was 2.3, behind the jungle's dark foreground (the first 0.3 s of the insert were black frames, mv-05) */
 const INSERT_DIST = { l: [1.3, 1.12], p: [2.15, 2.0] };
@@ -349,7 +351,7 @@ function poseTigerInsert(t: number, open: number) {
   H.position.copy(JUNGLE.EYES).sub(V3(0, 0.035, 0.13).applyAxisAngle(V3(0, 1, 0), H.rotation.y));
 }
 /** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
-function poseJungle(t: number, ft: number) {
+function poseJungle(t: number, ft: number, shot: Shot) {
   const fan = smooth(seg(t, T.peacock + FAN_START, T.tail + FAN_FULL));
   const leapT0 = T.turn - LEAP_LEAD;
   const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
@@ -357,8 +359,8 @@ function poseJungle(t: number, ft: number) {
   const gone = lu > BIRD_GONE_U;
   W.peacock.group.visible = !gone;
   W.peacock.pose({ t, fan, shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)), head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) } });
-  W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)) });
   const tg = tigerPose(t, ft);
+  W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)), dim: shot === 'F2' ? INSERT_GRASS_DIM : 1 });
   W.jungle.tigerHead.group.visible = tg.headVisible;
   W.jungle.tigerHead.showFace(!MODEL_FACE, true);
   if (MODEL_FACE) W.jungle.tigerHead.placeEyes(EYE_SET.half, EYE_SET.fwd, EYE_SET.up, EYE_SET.size);
@@ -879,7 +881,7 @@ const section: CinemaSection = {
     W.jungleSet.visible = inF;
     W.doorSet.visible = inDoor;
     W.showroom.visible = !inF && !inDoor;
-    if (inF) poseJungle(t, sub.frameT);
+    if (inF) poseJungle(t, sub.frameT, s);
     if (inDoor) poseDoor(t);
     poseRowProps(t, s);
     const on = s === 'A' ? smooth(seg(t, T.evolution - LIGHTS_LEAD, T.evolution - LIGHTS_LEAD + 0.14)) : 1;

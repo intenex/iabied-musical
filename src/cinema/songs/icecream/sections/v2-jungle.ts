@@ -43,7 +43,7 @@ const GRASS_VS = /* glsl */ `
 
 function grassMaterial(env: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.25 });
-  const u = { uT: { value: 0 }, uWind: { value: 1 }, uPart: { value: 0 }, uGap: { value: JUNGLE.EYES.clone() } };
+  const u = { uT: { value: 0 }, uWind: { value: 1 }, uPart: { value: 0 }, uDim: { value: 1 }, uGap: { value: JUNGLE.EYES.clone() } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
@@ -74,7 +74,7 @@ function grassMaterial(env: THREE.Texture) {
       )
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(sin(aG.w*6.2831+1.57), 0.25, cos(aG.w*6.2831+1.57));');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vH; varying float vSeed; varying vec3 vWP;')
+      .replace('#include <common>', '#include <common>\nuniform float uDim; varying float vH; varying float vSeed; varying vec3 vWP;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -82,7 +82,9 @@ function grassMaterial(env: THREE.Texture) {
          vec3 tip = mix(vec3(0.32, 0.42, 0.10), vec3(0.20, 0.36, 0.08), vSeed);
          diffuseColor.rgb = mix(base, tip, smoothstep(0.4, 1.0, vH)) * (0.75 + 0.5*vSeed);`,
       )
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(0.05, 0.09, 0.01) * smoothstep(0.6, 1.0, vH) * 0.4;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(0.05, 0.09, 0.01) * smoothstep(0.6, 1.0, vH) * 0.4;')
+      // the whole blade's light, scaled (the tiger insert F2 sinks the near grass into shade so no flat bright blade frames the face)
+      .replace('#include <opaque_fragment>', 'outgoingLight *= uDim;\n#include <opaque_fragment>');
   };
   return { mat: m, u };
 }
@@ -371,7 +373,7 @@ export class Jungle {
   readonly tiger: TigerLeap;
   readonly dust: Dust;
   readonly motes: Dust;
-  private grass: { mesh: THREE.InstancedMesh; u: { uT: { value: number }; uWind: { value: number }; uPart: { value: number } } }[] = [];
+  private grass: { mesh: THREE.InstancedMesh; u: { uT: { value: number }; uWind: { value: number }; uPart: { value: number }; uDim: { value: number } } }[] = [];
   private leaves: THREE.InstancedMesh;
   constructor(env: THREE.Texture, lens: Record<string, THREE.IUniform>) {
     // the ground: dark soil with dry leaf litter (a procedural shader)
@@ -473,9 +475,10 @@ export class Jungle {
     this.group.add(this.tiger.group);
     this.ready = Promise.all([this.tigerHead.ready, this.tiger.ready]).then(() => applyStudioEnv(this.group, env, 0.5));
   }
-  update(t: number, o: { wind?: number; part?: number } = {}) {
+  update(t: number, o: { wind?: number; part?: number; dim?: number } = {}) {
     for (const g of this.grass) {
       g.u.uT.value = t;
+      g.u.uDim.value = o.dim ?? 1;
       g.u.uWind.value = o.wind ?? 1;
       g.u.uPart.value = o.part ?? 0;
     }
