@@ -239,6 +239,7 @@ export class Balance {
   private beam = new THREE.Group();
   private hangers: { g: THREE.Group; side: number }[] = [];
   private goods: THREE.InstancedMesh;
+  private goodsKinds: THREE.InstancedMesh[] = [];
   private goodsN: number;
   private goodsLight: THREE.PointLight;
   readonly span: number;
@@ -289,14 +290,38 @@ export class Balance {
       this.group.add(g);
       this.hangers.push({ g, side });
     }
-    // the machine's goods: little blue-lit cubes, gems and spheres
+    // the machine's goods (sweep 7: they were plain translucent cubes): small made things in its blue: cogs of
+    // blued steel, cut crystals and faceted lattice orbs, each lying on its flat as it lands in the pan
     this.goodsN = n;
-    const geo = new RoundedBoxGeometry(0.013, 0.013, 0.013, 2, 0.0018);
-    const gm = new THREE.MeshStandardMaterial({ color: '#16264a', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 1.1, roughness: 0.2, metalness: 0.3, envMap: cin.envMap, envMapIntensity: 0.6 });
-    this.goods = new THREE.InstancedMesh(geo, gm, n);
-    this.goods.castShadow = true;
-    this.goods.frustumCulled = false;
-    this.right.add(this.goods);
+    const cog = new THREE.Shape();
+    const teeth = 10, ro = 0.0078, ri = 0.0062;
+    for (let k = 0; k < teeth * 4; k++) {
+      const a = (k / (teeth * 4)) * Math.PI * 2;
+      const r = k % 4 === 1 || k % 4 === 2 ? ro : ri;
+      if (k === 0) cog.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else cog.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    cog.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, 0.0021, 0, Math.PI * 2, true);
+    cog.holes.push(hole);
+    const cogGeo = new THREE.ExtrudeGeometry(cog, { depth: 0.0024, bevelEnabled: true, bevelThickness: 0.0004, bevelSize: 0.0003, bevelSegments: 1, curveSegments: 4 });
+    cogGeo.rotateX(-Math.PI / 2);
+    cogGeo.translate(0, -0.0012, 0);
+    const gemGeo = new THREE.CylinderGeometry(0.0046, 0.0074, 0.0052, 8, 1).toNonIndexed();
+    gemGeo.computeVertexNormals();
+    const orbGeo = new THREE.IcosahedronGeometry(0.0062, 1);
+    const steel = new THREE.MeshStandardMaterial({ color: '#2b3f73', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.85, envMap: cin.envMap, envMapIntensity: 0.9 });
+    const glass = new THREE.MeshStandardMaterial({ color: '#2a4ea8', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 1.0, roughness: 0.08, metalness: 0.1, flatShading: true, envMap: cin.envMap, envMapIntensity: 1.1 });
+    const orb = new THREE.MeshStandardMaterial({ color: '#1c2f66', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 0.8, roughness: 0.3, metalness: 0.4, flatShading: true, envMap: cin.envMap, envMapIntensity: 0.7 });
+    this.goodsKinds = [cogGeo, gemGeo, orbGeo].map((geo, k) => {
+      const im = new THREE.InstancedMesh(geo, [steel, glass, orb][k], n);
+      im.castShadow = true;
+      im.frustumCulled = false;
+      this.right.add(im);
+      return im;
+    });
+    this.goods = this.goodsKinds[0];
     this.goodsLight = new THREE.PointLight(HC.cherenkov, 0, 0.5, 2);
     this.goodsLight.position.y = 0.03;
     this.right.add(this.goodsLight);
@@ -352,17 +377,32 @@ export class Balance {
       const yy = [0.006, 0.006, 0.019, 0.031][ring];
       const land = clamp01(goods - i);
       const drop = 1 - easeOutBack(land, 1.2);
-      p.set(Math.cos(a) * rr + (hash(i) - 0.5) * 0.004, yy + drop * 0.09, Math.sin(a) * rr + (hash(i * 3) - 0.5) * 0.004);
-      e.set(hash(i * 5) * 3, hash(i * 7) * 3 + t * 0.2 * (1 - land), hash(i * 11) * 3);
+      // each kind rests on its own height: on the pan (rings 0, 1) or on the goods below (2, 3)
+      const sc0 = 0.8 + hash(i * 13) * 0.4;
+      const rest = GOODS_BASE[ring] + GOODS_HALF[i % 3] * sc0;
+      void yy;
+      p.set(Math.cos(a) * rr + (hash(i) - 0.5) * 0.004, rest + drop * 0.09, Math.sin(a) * rr + (hash(i * 3) - 0.5) * 0.004);
+      // it tumbles as it drops and lands on its flat, a little canted where it lies on the ones below
+      const tumble = 1 - land;
+      const cant = ring === 0 ? 0.06 : 0.22;
+      e.set((hash(i * 5) - 0.5) * 2 * cant + tumble * hash(i * 5) * 3, hash(i * 7) * 6.3, (hash(i * 11) - 0.5) * 2 * cant + tumble * hash(i * 11) * 3);
       q.setFromEuler(e);
-      const sc = land > 0 ? 0.75 + hash(i * 13) * 0.6 : 0;
-      s.setScalar(sc);
-      m.compose(p, q, s);
-      this.goods.setMatrixAt(i, m);
+      const sc = land > 0 ? sc0 : 0;
+      const kind = i % 3;
+      for (let k = 0; k < this.goodsKinds.length; k++) {
+        s.setScalar(k === kind ? sc : 0);
+        m.compose(p, q, s);
+        this.goodsKinds[k].setMatrixAt(i, m);
+      }
     }
+    for (const im of this.goodsKinds) im.instanceMatrix.needsUpdate = true;
     this.goods.instanceMatrix.needsUpdate = true;
     this.goodsLight.intensity = 0.05 * clamp01(goods / 10);
   }
 }
+
+/** the goods' resting heights: each ring's floor (on the pan, then on the goods below; m) and each kind's half height (cog, crystal, orb) */
+const GOODS_BASE = [0, 0, 0.0075, 0.0135];
+const GOODS_HALF = [0.0016, 0.0026, 0.0059];
 
 export { smooth };

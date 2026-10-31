@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { kickAt, kickDip, kickEnv } from './kick.ts';
 import { gradeOffice, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
-import { hatch } from '../../../heroes/hc-art.ts';
+import { hatch, fleuron } from '../../../heroes/hc-art.ts';
 import { curtainCurve, PAINT } from '../../../heroes/hc-theatre.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { VOICES } from '../look.ts';
@@ -201,25 +201,84 @@ function nightCloth(c: CanvasRenderingContext2D, w: number, h: number) {
   PAINT.vignette(c, w, h, 0.5);
 }
 
-/** E's backcloth: a pale washed sky on cream paper, so the black paper woman reads as a true silhouette */
+/** E/F's backcloth (sweep 7: it read as a bare beige wall): a parlour wall painted on cream paper in the house's
+ *  engraved line, pale so the black paper woman still reads as a true silhouette: a damask paper on an ogee lattice
+ *  under a picture rail, a dado rail, panelled wainscot to the floor, and a warm pool where the stage lamp falls */
+export const PARLOUR = { ink: '22,18,14', damask: 0.13, lattice: 0.12, cols: 8, dado: 0.74, rail: 0.07, pool: 0.24 };
 function paperSky(c: CanvasRenderingContext2D, w: number, h: number) {
   PAINT.ground(c, w, h, 9);
+  const P = PARLOUR;
+  const ink = (a: number) => `rgba(${P.ink},${a})`;
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(120,96,64,0.55)');
-  g.addColorStop(0.75, 'rgba(200,170,120,0.1)');
+  g.addColorStop(0, 'rgba(120,96,64,0.5)');
+  g.addColorStop(0.75, 'rgba(200,170,120,0.08)');
   c.fillStyle = g;
   c.fillRect(0, 0, w, h);
-  // a faint engraved horizon and floorline
-  c.strokeStyle = 'rgba(22,18,14,0.25)';
-  c.lineWidth = 2;
-  for (let y = 40; y < h * 0.45; y += 14 + y * 0.02) {
-    c.globalAlpha = 0.25 * (1 - y / (h * 0.45));
-    c.beginPath();
-    c.moveTo(0, y);
-    c.lineTo(w, y);
-    c.stroke();
+  const top = h * P.rail, dado = h * P.dado;
+  // the damask: an ogee lattice with a fleuron in every cell, staggered
+  const sx = w / P.cols, sy = sx * 1.3;
+  c.save();
+  c.beginPath();
+  c.rect(0, top, w, dado - top);
+  c.clip();
+  c.lineWidth = Math.max(1.2, w * 0.0016);
+  c.strokeStyle = ink(P.lattice);
+  for (let col = -1; col <= P.cols + 1; col++) {
+    const x = col * sx;
+    for (const dir of [1, -1]) {
+      c.beginPath();
+      for (let y = top - sy; y <= dado + sy; y += 4) {
+        const k = (y - top) / sy;
+        const xx = x + dir * Math.sin(k * Math.PI) * sx * 0.5 * Math.abs(Math.sin(k * Math.PI));
+        if (y === top - sy) c.moveTo(xx, y);
+        else c.lineTo(xx, y);
+      }
+      c.stroke();
+    }
   }
-  c.globalAlpha = 1;
+  for (let row = 0; top + row * sy * 0.5 < dado + sy; row++)
+    for (let col = 0; col <= P.cols; col++) {
+      const x = col * sx + (row % 2 ? 0 : sx * 0.5), y = top + row * sy * 0.5 + sy * 0.25;
+      fleuron(c, x, y, sx * 0.42, ink(P.damask), 0);
+      fleuron(c, x, y + sx * 0.3, sx * 0.16, ink(P.damask * 0.8), Math.PI);
+    }
+  c.restore();
+  // the picture rail and the dado rail: engraved mouldings, shaded underneath
+  const moulding = (y: number, hh: number) => {
+    c.fillStyle = 'rgba(160,126,84,0.35)';
+    c.fillRect(0, y, w, hh);
+    c.strokeStyle = ink(0.45);
+    c.lineWidth = Math.max(1.5, w * 0.0018);
+    for (const f of [0, 0.35, 1]) {
+      c.beginPath();
+      c.moveTo(0, y + hh * f);
+      c.lineTo(w, y + hh * f);
+      c.stroke();
+    }
+    hatch(c, [0, y + hh * 0.35, w, y + hh], 0, Math.max(3, w * 0.004), 0.45);
+    hatch(c, [0, y + hh, w, y + hh * 1.6], 0, Math.max(4, w * 0.006), 0.18);
+  };
+  moulding(top - h * 0.02, h * 0.02);
+  moulding(dado, h * 0.025);
+  // the wainscot: raised panels, the bevels hatched on their shadow sides
+  const wy = dado + h * 0.04, wh = h - wy - h * 0.035, pw = w / 6;
+  c.fillStyle = 'rgba(120,88,56,0.16)';
+  c.fillRect(0, dado + h * 0.025, w, h - dado);
+  for (let i = 0; i < 6; i++) {
+    const x = i * pw + pw * 0.1, ww = pw * 0.8;
+    c.strokeStyle = ink(0.4);
+    c.lineWidth = Math.max(1.2, w * 0.0014);
+    c.strokeRect(x, wy, ww, wh);
+    c.strokeRect(x + pw * 0.06, wy + wh * 0.12, ww - pw * 0.12, wh * 0.76);
+    hatch(c, [x, wy + wh * 0.88, x + ww, wy + wh], 0, Math.max(3, w * 0.004), 0.35);
+    hatch(c, [x + ww - pw * 0.06, wy, x + ww, wy + wh], Math.PI / 2, Math.max(3, w * 0.004), 0.3);
+  }
+  // the lamp's warm pool on the wall
+  const pg = c.createRadialGradient(w * 0.5, h * 0.55, 10, w * 0.5, h * 0.55, w * 0.42);
+  pg.addColorStop(0, `rgba(255,214,150,${P.pool})`);
+  pg.addColorStop(1, 'rgba(255,214,150,0)');
+  c.fillStyle = pg;
+  c.fillRect(0, 0, w, h);
   PAINT.vignette(c, w, h, 0.75);
 }
 
