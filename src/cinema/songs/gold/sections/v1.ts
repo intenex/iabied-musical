@@ -79,6 +79,9 @@ const CUT = { dial: 0.3, shelf: 0.05, yellow: 0.3, decree: 0.1, both: 0.15, pair
 const CREEP = 0.04;
 /** 16:9: the first line's scroll sits this high (0..1 of the frame) over the dark desk while the camera glides to the furnace (the plate's caption and his feet are at the foot) */
 const LINE1_PLACE = 0.09;
+/** 16:9, "I won't fail!" in the wide of both singers: the brother's scroll is centred over his cap, its foot this far
+ * (0..1 of the frame) above the cap's top (beside his mouth, clamped in from the frame's middle, it sat over his head) */
+const BAND_OVER_CAP = 0.035;
 const PEOPLE_GLIDE = 3.6;
 /** the workshop's grade on top of bookGrade (the close shots sit in the candle's pool) */
 const WORKSHOP_GRADE = { exposure: 0.9, contrast: 1.06, bloom: 0.5 };
@@ -346,7 +349,12 @@ const section: CinemaSection = {
     if (t < tPair) return { ...BOOK, scale: 0.8, place: 0.9 };
     if (t < tWont) return band(sister);
     // 9:16, his close: the scroll above his cap, never on it
-    if (t < V.ifYou - 0.3) return pt ? { ...BOOK, scale: 0.9, place: 0.09 } : band(brother);
+    // 16:9, the wide of both: above his cap too (beside his mouth it was clamped in over his head)
+    if (t < V.ifYou - 0.3) {
+      if (pt) return { ...BOOK, scale: 0.9, place: 0.09 };
+      const top = ctx.cin.project(brother.world('top'));
+      return { ...BOOK, scale: 0.8, place: Math.max(0.12, top.y / ctx.cin.H - BAND_OVER_CAP), x: top.x / ctx.cin.W, align: 'center' as const, width: 0.42 };
+    }
     // in the town: high over the sky until she stands under the flap, then beside her
     // the town, and the people under the flap: the scroll rides high, over the roofs, never over their faces
     return { ...BOOK, scale: pt ? 0.9 : 0.8, place: pt ? 0.1 : 0.1 };
