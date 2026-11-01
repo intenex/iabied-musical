@@ -8,7 +8,7 @@ import { countTimes, unwatchedAt, project, type CountTimes } from '../../../hero
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { chorusRegions, chorusPictures, chorusLayers, chorusBoard, FAR_C, MAP_WIN, type ChorusRegions, type ChorusPictures } from './b-chorus.ts';
-import { ease, lerp, lerp3, withHeadroom, moneyShot, crowdShot, CROWD } from './b-cam.ts';
+import { ease, lerp, lerp3, withHeadroom, moneyShot, crowdShot, CROWD, boardArc } from './b-cam.ts';
 import { minJerk } from '../../../kit/motion.ts';
 /** 0..1 through [a, b] */
 const seg01 = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
@@ -45,6 +45,15 @@ const seg01 = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - 
 // ---------------------------------------------------------------- tweakables
 /** the map holds this long past "chip" (its flash) before the cut to the board */
 const MAP_HOLD = 0.28;
+/** S3b board (the whole face) and S5 hang (the score row): where on the face the camera aims (board metres, y up
+ *  from the face's foot), its lens, and its three-quarter arc from the field's north-east (b-cam `boardArc`: yaw
+ *  degrees off square-on, the swing toward it, distance and push in m, how far below the aim; per aspect). Sweep 7:
+ *  square-on from 50 m with a 1.2 m slide it read as a flat insert; the arc's dolly slides the stand's rows and the
+ *  city past the board */
+const BOARD_CAM = {
+  face: { y: 6.6, fov: 32, fovP: 32, land: { yaw: 22, swing: 2.5, dist: 52, push: 2, below: 6 }, port: { yaw: 18, swing: 2, dist: 100, push: 3, below: 8 } },
+  hang: { y: 4.2, fov: 28, fovP: 28, land: { yaw: 18, swing: 3, dist: 40, push: 2, below: 4 }, port: { yaw: 15, swing: 2.5, dist: 106, push: 4, below: 7 } },
+};
 /** the rings shot starts this long before "see" and ends when the rings have closed (≈ "see" + 1.05) */
 const RINGS_LEAD = 0.12;
 const RINGS_END = (C: ChorusTimes) => C.see + 1.2;
@@ -176,13 +185,11 @@ const section: CinemaSection = {
       case 'board':
       case 'hang': {
         // the board from the field: its face (the caption names the map) or its score row (UNWATCHED's window being
-        // changed), square-on, the north stand's red cards under it (the lyrics sit there, off the plates)
-        const face = sh.id === 'board';
-        const ty = face ? 6.6 : 4.2;
-        const dist = face ? (por ? 98 : 50) : por ? 104 : 38;
-        const tg = board.world(0, ty, 0);
-        const pos = board.world(-1.2 * (1 - ease(u)), ty - (face ? 6 : 4), dist);
-        cin.shot(pos, tg, { fov: face ? 32 : 28, aperture: 0 });
+        // changed), three-quarter from the north-east with one slow dolly in (BOARD_CAM), the north stand's red cards
+        // under it (the lyrics sit there, off the plates)
+        const b = sh.id === 'board' ? BOARD_CAM.face : BOARD_CAM.hang;
+        const a = boardArc(board, { x: 0, y: b.y }, por ? b.port : b.land, ease(u));
+        cin.shot(a.pos, a.target, { fov: por ? b.fovP : b.fov, aperture: 0 });
         break;
       }
       case 'rings': {
