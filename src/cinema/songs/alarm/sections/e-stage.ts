@@ -186,8 +186,9 @@ export const KNOB = {
    *  (collide/16.md rows 20, 23, 24, 34) */
   pole: { fwd: 0.65, down: 0.7, out: 0.15 },
 };
-/** "whisper": how long the megaphone takes to turn round at his lips (s) */
-export const MEGA_TURN = 0.45;
+/** "whisper": how long the megaphone takes to turn round (s): off his lips, out and down in front of him, round, up
+ *  and back in (al-people MEGA_PATH; mv7 w7: was 0.45 s at his lips, the cone across his chin) */
+export const MEGA_TURN = 0.9;
 /** the bow on "words": how deep (lean, rad) and how long it takes to go down */
 export const BOW = { lean: 0.62, down: 0.55, hold: 0.5 };
 /** the boater tip on "Imagine that!" and his exit (walking off to the house's right) */
@@ -630,7 +631,7 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
   const mega = t < T.i1 - 0.3 ? 0.2 : t < T.oh - 0.2 ? 0.85 : 0.1;
   // (r2: turned round in one eased spin arriving on "whisper", and turned back the same way after "fire"; r1 ramped it
   // linearly and snapped it back)
-  const rev = hold(t, T.whisper - MEGA_TURN, T.whisper, T.fireEnd + 0.2, T.fireEnd + 0.2 + MEGA_TURN);
+  const rev = hold(t, T.whisper - MEGA_TURN, T.whisper, T.fireEnd + 0.2, T.fireEnd + 0.2 + MEGA_TURN, (u) => u);
   // the knob: the left hand onto the parlour gauge's ALARM knob
   const [k0, k1] = st.knob;
   const reachIn = Math.min(1, Math.max(0, (t - (k0 - KNOB.reach)) / KNOB.reach));
