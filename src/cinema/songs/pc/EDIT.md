@@ -50,7 +50,7 @@ Numbers: `SPARKS` (10,000 · 65 · 10,006 · 10,065, `withoutSlow`), `population
 | "AI" → "Worse" | S7 AI | the AI twin rolls in on its rail (enters frame on "AI", one smooth deceleration into place by "four"); the camera eases left with it from AI_PAN right of the both-panels framing | `SHARED.curses.aiPanel` | `AI_CUT_LEAD` (the cut comes before "AI HAS ALL FOUR." appears, 0.4 s before its first word, so it never prints at S6's place and hops), `AI_RUN_IN`, `AI_ENTER_X`, `AI_PAN`, `AI_PAN_LEAD`, `AI_PAN_DUR` |
 | "Worse" → end | S8 WORSE | the red WORSE stamp slams onto the AI panel beside its name plate (the camera holds still: no kick) | `SHARED.curses.worse` | – |
 
-Light per shot: `SHOT_LIGHT` at the top of `intro.ts` (each shot's even fill, the pool's lux and cone, and its fixture if not straight above); `subject()` says where each pool lands. The hall: `HALL_POOLS`, `HALL_FILL`, `HALL_CONTRAST`, `HALL_DUST`; the ceiling's glow `CEILING_GLOW`. The pencil by the log: `PENCIL_AT`, `PENCIL_TURN`. The lamp test's brightness: `LAMP_TEST_LEVEL`.
+Light per shot: `SHOT_LIGHT` at the top of `intro.ts` (each shot's even fill, the pool's lux and cone, and its fixture if not straight above); `subject()` says where each pool lands. The hall: `HALL_POOLS`, `HALL_FILL`, `HALL_CONTRAST`, `HALL_DUST`; the ceiling's glow `CEILING_GLOW`. The pencil by the log: `PENCIL_AT`, `PENCIL_TURN`, `PENCIL_SINK` (sweep 7: it lies on the desk clear of the clipboard; at 0.165 its back end lay over the board, through its 6 mm edge, 1.5 mm above the desk). The lamp test's brightness: `LAMP_TEST_LEVEL`.
 
 ### V1 (36.4–80.1)
 | time (word) | shot | what | copy | constants |
