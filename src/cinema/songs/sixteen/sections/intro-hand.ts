@@ -1,14 +1,16 @@
 import * as THREE from 'three';
-import { TIMER } from '../../../heroes/sh-hall-tripod.ts';
+import { TIMER, legRails, timerBoxAt } from '../../../heroes/sh-hall-tripod.ts';
 import { easeIO } from '../../../kit/motion.ts';
 import { boxOf, contactCheck, type Sphere } from '../../../kit/contact.ts';
 
 /**
  * THE GHOST'S HAND that winds the tripod's timer in the intro's I7 ("Sixteen hours, overnight."). A person in a long
  * exposure: translucent, lit at its edges (the same look as the darkroom's ghost hand, heroes/sh-darkroom.ts), so the
- * one person we meet in the hall reads as a hand, not as a smear. It comes down from above, pinches the winding key on
- * the timer's top between thumb and index (one finger on each face of the key, never through it), turns it with the
- * forearm (the key's axis is the forearm's: a pronation, as a real wrist winds a key), lets go and lifts away.
+ * one person we meet in the hall reads as a hand, not as a smear. It reaches in along its forearm from outside the
+ * tripod (under the field camera, which overhangs the timer), pinches the winding key on the timer's top between thumb
+ * and index (one finger on each face of the key, never through it), turns it with the forearm (a pronation about the
+ * key's axis, as a real wrist winds a key), lets go and withdraws. Nothing but the two pads touches anything
+ * (render/qa-contact.ts; the probe is `spheres()`/`boxes()` below).
  * It replaced the full-body ghost there (polish pass 2026-10-23: the body filled half the close-up as a beige blur).
  *
  *   const h = new TimerHand(); group.add(h.group);
@@ -36,13 +38,22 @@ const HAND_COLOR = new THREE.Color(0.62, 0.5, 0.42);
  *  half thickness plus a hair), so the fingers touch its faces and never pass into it */
 const TIP_R = 0.0075;
 const TIP_Z = TIP_R + 0.002 + 0.0006;
-/** where the hand waits before and after (box frame, m from the key): up and out in front of the face, clear of the
- *  leg the timer is strapped to and of the tripod's head above it (both lie toward the box's −z) */
-const AWAY = new THREE.Vector3(0.06, 0.24, 0.12);
+/** where the hand waits before and after: this far (m) back along its own forearm (`ARM_DIR`, turned with the key), so it
+ *  comes in and withdraws the way a reaching arm does, from outside the tripod (sweep 7: it used to wait straight up,
+ *  inside the field camera that sits over the timer, and its forearm rose through the camera's base) */
+const AWAY = 0.22;
+/** the forearm (pose frame, at the key's turn 0): from the wrist it runs out and up to a person standing outside the
+ *  tripod, under the camera's base (the base overhangs the timer 0.19 m above the key, so the arm can't rise straight
+ *  up); its direction and length. The hand's turn swings it round with the key */
+const ARM_DIR = new THREE.Vector3(0.5, 0.6, -0.62).normalize();
+const ARM_LEN = 0.34;
+/** the hand fades in over this much of its reach (and out as it withdraws): a long exposure gathers a moving hand */
+const FADE_REACH = 0.3;
 /** how far the thumb and index open (rad about their knuckles) */
 const OPEN = 0.55;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const Y = new THREE.Vector3(0, 1, 0);
 
 /**
  * (sweep 7) a sculpted limb: one smooth tube through its joints (a Catmull-Rom spine), its radius tapering joint to
@@ -132,6 +143,10 @@ export class TimerHand {
   private mat: THREE.ShaderMaterial;
   /** the key's own frame (it turns with the key), for the contact probe */
   private keyFrame = new THREE.Object3D();
+  /** the tripod's parts near the hand (the front leg's two rails, the head plate, the camera's base), placed relative
+   *  to the key (the tripod's axes: the group's yaw undone), for the probe */
+  private rails: THREE.Object3D[] = [];
+  private railSize: THREE.Vector3[] = [];
   /** probe spheres per part, each in its object's local frame */
   private probes: [THREE.Object3D, Probe[]][] = [];
 
@@ -163,7 +178,10 @@ export class TimerHand {
     palm.position.set(0.045, 0.073, -0.029);
     palm.rotation.set(0, 0, -0.27);
     const thenar = new THREE.Mesh(limb([V(0.05, 0.086, -0.006), V(0.045, 0.06, 0.012), V(0.036, 0.032, 0.026)], [0.016, 0.014, 0.0105], { swell: 0.0, flat: 0.8 }), m);
-    const arm = new THREE.Mesh(limb([V(0.047, 0.09, -0.022), V(0.048, 0.112, -0.017), V(0.045, 0.16, -0.008), V(0.04, 0.3, 0.02), V(0.035, 0.42, 0.04)], [0.021, 0.02, 0.024, 0.031, 0.033], { swell: 0.0, flat: 0.78 }), m);
+    const wrist = V(0.05, 0.112, -0.024);
+    const armPts = [V(0.047, 0.09, -0.022), wrist, wrist.clone().addScaledVector(ARM_DIR, 0.06), wrist.clone().addScaledVector(ARM_DIR, ARM_LEN * 0.55), wrist.clone().addScaledVector(ARM_DIR, ARM_LEN)];
+    const armR = [0.021, 0.02, 0.024, 0.031, 0.033];
+    const arm = new THREE.Mesh(limb(armPts, armR, { swell: 0.0, flat: 0.78 }), m);
     this.hand.add(this.index, this.thumb, middle.g, ring.g, pinky.g, palm, thenar, arm);
     // the contact probe's spheres (render/qa-contact.ts): each finger's tip is its last joint
     const named = (sp: [THREE.Vector3, number][], part: string): Probe[] => sp.map(([c, r], i) => [c, r, i === sp.length - 1 ? `${part}.tip` : `${part}.${i}`]);
@@ -173,8 +191,28 @@ export class TimerHand {
     for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) palmP.push([V(0, u, v), 0.95 * Math.sqrt(1 - u * u - v * v), `palm.${palmP.length}`]);
     this.probes.push([palm, palmP]);
     this.probes.push([this.hand, spineSpheres([V(0.05, 0.086, -0.006), V(0.045, 0.06, 0.012), V(0.036, 0.032, 0.026)], [0.016, 0.014, 0.0105]).map(([c, r], i) => [c, r * 0.8, `thenar.${i}`] as Probe)]);
-    this.probes.push([this.hand, spineSpheres([V(0.047, 0.09, -0.022), V(0.048, 0.112, -0.017), V(0.045, 0.16, -0.008), V(0.04, 0.3, 0.02)], [0.021, 0.02, 0.024, 0.031]).map(([c, r], i) => [c, r * 0.78, `arm.${i}`] as Probe)]);
+    this.probes.push([this.hand, spineSpheres(armPts, armR).map(([c, r], i) => [c, r * 0.78, `arm.${i}`] as Probe)]);
     this.group.add(this.keyFrame);
+    const legs = new THREE.Object3D();
+    legs.rotation.y = -TIMER.yaw;
+    const key = timerBoxAt().add(TIMER.key);
+    const part = (pos: THREE.Vector3, quat: THREE.Quaternion, size: THREE.Vector3, name: string) => {
+      const o = new THREE.Object3D();
+      o.position.copy(pos).sub(key);
+      o.quaternion.copy(quat);
+      o.name = name;
+      legs.add(o);
+      this.rails.push(o);
+      this.railSize.push(size);
+    };
+    legRails(0).forEach((r, i) => part(r.pos, r.quat, r.size, `leg rail ${i}`));
+    // the head plate (a cylinder r 0.085-0.092 at y 1.3: two squares, square and at 45 degrees) and the camera's base
+    // board (it overhangs the timer, 0.19 m above the key), tripod-local as in sh-hall-tripod.ts
+    const q0 = new THREE.Quaternion();
+    part(V(0, 1.3, 0), q0, V(0.15, 0.045, 0.15), 'head plate');
+    part(V(0, 1.3, 0), new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 4), V(0.15, 0.045, 0.15), 'head plate 45');
+    part(V(0, 1.345, -0.03), q0, V(0.21, 0.022, 0.38), 'camera base');
+    this.group.add(legs);
     this.hand.renderOrder = 3;
     this.group.add(this.hand);
     this.group.rotation.y = TIMER.yaw;
@@ -189,11 +227,12 @@ export class TimerHand {
 
   update(keyWorld: THREE.Vector3, o: { reach: number; turn: number; pinch: number; alpha: number; t?: number }) {
     this.group.visible = o.alpha > 0.001 && o.reach > 0.001;
-    this.mat.uniforms.uA.value = o.alpha;
+    const fade = Math.min(1, Math.max(0, o.reach) / FADE_REACH);
+    this.mat.uniforms.uA.value = o.alpha * fade * fade * (3 - 2 * fade);
     this.group.position.copy(keyWorld);
-    // in from above on an arc: a quick start and a long soft landing on the key
+    // in along the forearm on a slight arc: a quick start and a long soft landing on the key
     const r = easeIO(Math.min(1, Math.max(0, o.reach)), 1.6, 2.6);
-    const p = AWAY.clone().multiplyScalar(1 - r);
+    const p = ARM_DIR.clone().applyAxisAngle(Y, o.turn).multiplyScalar(AWAY * (1 - r));
     p.y += 0.02 * Math.sin(Math.PI * r); // a slight arc over on the way
     this.hand.position.copy(p);
     this.hand.rotation.set(0, o.turn, 0);
@@ -217,7 +256,8 @@ export class TimerHand {
     return out;
   }
 
-  /** the key (it turns), the timer's box, its bezel and its strap (TIMER's frame: the key is at TIMER.key) */
+  /** the key (it turns), the timer's box, its bezel and its strap (TIMER's frame: the key is at TIMER.key), the front
+   *  leg's two rails the timer is strapped to, the head plate and the camera's base board above */
   private boxes() {
     const k = TIMER.key;
     return [
@@ -225,6 +265,7 @@ export class TimerHand {
       boxOf(this.group, { x: 0.115, y: 0.115, z: 0.05 }, 'timer box', { x: -k.x, y: -k.y, z: -k.z }),
       boxOf(this.group, { x: 0.102, y: 0.102, z: 0.01 }, 'bezel', { x: -k.x, y: -k.y, z: TIMER.face - k.z }),
       boxOf(this.group, { x: 0.13, y: 0.02, z: 0.06 }, 'strap', { x: -k.x, y: -k.y, z: -0.03 - k.z }),
+      ...this.rails.map((o, i) => boxOf(o, this.railSize[i], o.name)),
     ];
   }
 }

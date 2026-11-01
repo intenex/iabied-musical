@@ -92,6 +92,29 @@ function bellowsGeometry(r0: number, r1: number, L: number, folds: number) {
  *  ghost hand winds it from 0 to this; every later section shows it wound); a hand that winds it uses these */
 export const TIMER = { yaw: 0.55 + Math.PI, face: 0.026, key: new THREE.Vector3(0, 0.07, 0), wound: 2.1 };
 
+/** the tripod's head (tripod-local) */
+const TRIPOD_HEAD = new THREE.Vector3(0, 1.28, 0);
+/** where the upper legs split from the lower extensions (a share of the leg's length) */
+const LEG_SPLIT = 0.58;
+
+/** leg i's twin upper rails (tripod-local centre, turn, size): the tripod builds them from this, and the intro's ghost
+ *  hand probes against the front leg's (render/qa-contact.ts) */
+export function legRails(i: number) {
+  const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
+  const foot = new THREE.Vector3(Math.sin(a) * 0.58, 0, Math.cos(a) * 0.58);
+  const dir = foot.clone().sub(TRIPOD_HEAD);
+  const len = dir.length();
+  const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  const side = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(0.022);
+  return [-1, 1].map((sgn) => ({ pos: TRIPOD_HEAD.clone().lerp(foot, LEG_SPLIT / 2).addScaledVector(side, sgn), quat: quat.clone(), size: new THREE.Vector3(0.016, len * LEG_SPLIT, 0.028) }));
+}
+
+/** the timer box's centre (tripod-local): strapped round the front leg (leg 0) */
+export function timerBoxAt() {
+  const legA = Math.PI / 6;
+  return TRIPOD_HEAD.clone().lerp(new THREE.Vector3(Math.sin(legA) * 0.58, 0, Math.cos(legA) * 0.58), 0.16).add(new THREE.Vector3(0.05, 0, -0.05));
+}
+
 export interface TripodState {
   /** the winding key's turn (radians about the box's up axis) */
   wind?: number;
@@ -131,20 +154,19 @@ export class TripodCam {
     const blackM = std(cin, { color: '#0A0A0B', roughness: 0.45, env: 0.12 });
     const leather = std(cin, { color: '#4E1012', roughness: 0.62, env: 0.06 });
     // ---- the tripod: twin wooden rails per leg, brass hinge, clamp and spike
-    const head = new THREE.Vector3(0, 1.28, 0);
+    const head = TRIPOD_HEAD.clone();
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
       const foot = new THREE.Vector3(Math.sin(a) * 0.58, 0, Math.cos(a) * 0.58);
       const dir = foot.clone().sub(head);
       const len = dir.length();
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-      const side = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(0.022);
-      // upper twin rails (to the clamp), lower single extension
-      const split = 0.58;
-      for (const sgn of [-1, 1]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.016, len * split, 0.028), wood);
-        rail.position.copy(head.clone().lerp(foot, split / 2)).addScaledVector(side, sgn * (1 - 0.0));
-        rail.quaternion.copy(q);
+      // upper twin rails (to the clamp: legRails), lower single extension
+      const split = LEG_SPLIT;
+      for (const r of legRails(i)) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(r.size.x, r.size.y, r.size.z), wood);
+        rail.position.copy(r.pos);
+        rail.quaternion.copy(r.quat);
         G.add(rail);
       }
       const low = new THREE.Mesh(new THREE.BoxGeometry(0.02, len * (1 - split) + 0.08, 0.024), woodDark);
@@ -367,10 +389,8 @@ export class TripodCam {
     this.timerCv.height = 512;
     this.timerTex = new THREE.CanvasTexture(this.timerCv);
     this.timerTex.colorSpace = THREE.SRGBColorSpace;
-    const legA = Math.PI / 6;
-    const tp = head.clone().lerp(new THREE.Vector3(Math.sin(legA) * 0.58, 0, Math.cos(legA) * 0.58), 0.16);
     const tgroup = new THREE.Group();
-    tgroup.position.copy(tp).add(new THREE.Vector3(0.05, 0, -0.05));
+    tgroup.position.copy(timerBoxAt());
     tgroup.rotation.y = TIMER.yaw;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.115, 0.05), std(cin, { color: '#14100C', roughness: 0.35, env: 0.25 }));
     const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.005, 10, 48), brass);
