@@ -46,6 +46,39 @@ export const ROW_Y = [0.78, 0.33, 0.0, -0.33];
 const PANEL_Y = -0.86;
 const PANEL = { w: 3.4, h: 0.5 };
 const BODY_X0 = -0.17;
+const V2 = (x: number, y: number) => new THREE.Vector2(x, y);
+/** the DING lamps' brass cage (wire radius m, meridian ribs, the band's height as an angle up the dome) and how hot
+ *  the bulb inside and the amber glass flash (at 3.2 the glass burnt out to flat cream in the close shots) */
+const LAMP_CAGE = { wire: 0.0045, ribs: 6, band: 0.62, bulb: 3.5, flash: 1.1 };
+/** the bell: its dome's centre above the cabinet top and radius (m) */
+const BELL = { y: 0.38, r: 0.27 };
+/**
+ * the bell's striker, on the bell's left (the side the close shots look from: ch1 C4, final D): its pivot (x along the
+ * board, y above the cabinet top), the hammer ball's rest centre (same frame; 3 cm off the lip) and radius,
+ * and the swing (rad, + is anticlockwise seen from the front) that lays it on the lip on each "ding" (-0.137: within 0.5 mm)
+ */
+const STRIKER = { pivot: new THREE.Vector3(-0.4, 0.04, 0), ball: new THREE.Vector3(-0.335, 0.31, 0), r: 0.03, swing: -0.137 };
+/** the bell's turned profile (bell-local, the dome's centre at 0): crown boss, the dome, a sound bow, the rolled lip, back up inside */
+function bellProfile() {
+  const { r } = BELL;
+  const pts: THREE.Vector2[] = [V2(0, r + 0.006), V2(0.04, r + 0.004), V2(0.05, r - 0.004)];
+  const A1 = Math.PI * 0.55;
+  for (let i = 1; i <= 24; i++) {
+    const a = 0.19 + (i / 24) * (A1 - 0.19);
+    // the sound bow: a slight swell near the lip
+    const bow = 0.004 * Math.exp(-Math.pow((a - Math.PI * 0.47) / 0.05, 2));
+    pts.push(V2((r + bow) * Math.sin(a), (r + bow) * Math.cos(a)));
+  }
+  const lip = pts[pts.length - 1];
+  pts.push(V2(lip.x + 0.006, lip.y - 0.008), V2(lip.x + 0.009, lip.y - 0.016), V2(lip.x + 0.006, lip.y - 0.024), V2(lip.x - 0.002, lip.y - 0.026), V2(lip.x - 0.008, lip.y - 0.018));
+  const ri = r - 0.009;
+  for (let i = 24; i >= 0; i--) {
+    const a = 0.03 + (i / 24) * (A1 - 0.03);
+    pts.push(V2(ri * Math.sin(a), ri * Math.cos(a)));
+  }
+  pts.push(V2(0, ri));
+  return pts;
+}
 
 export type LampState = 'yes' | 'no' | 'off';
 export interface ToteWords {
@@ -175,6 +208,7 @@ export class ToteBoard {
   private lampKeys: LampKey[][] = [];
   private lamps: { yes: THREE.MeshStandardMaterial; no: THREE.MeshStandardMaterial; ring: THREE.Mesh }[] = [];
   private ding: THREE.MeshPhysicalMaterial[] = [];
+  private dingBulbs: THREE.MeshStandardMaterial[] = [];
   private hammer = new THREE.Group();
   private panel = new THREE.Group();
   private panelMats: THREE.MeshStandardMaterial[] = [];
@@ -275,8 +309,9 @@ export class ToteBoard {
     }
     // ---- DING lamps and the bell on top
     const topY = -0.06 + TOTE.h / 2;
+    const brassWire = qzGold(env, { roughness: 0.28 });
     for (const sx of [-1, 1]) {
-      // a big DING lamp: a gold-banded base and a faceted amber dome (a 1960s quiz-show bell lamp)
+      // a big DING lamp: a gold-banded base, a faceted amber dome in a brass wire cage, a bulb inside (a 1960s quiz-show bell lamp)
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.12, 32), gold);
       base.position.set(sx * 1.55, topY + 0.06, -0.12);
       this.group.add(base);
@@ -284,26 +319,70 @@ export class ToteBoard {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), m);
       dome.position.set(sx * 1.55, topY + 0.12, -0.12);
       this.group.add(dome);
-      const cage = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: lin('#C9A050'), metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 1.2, wireframe: true }));
+      // the cage: LAMP_CAGE.ribs brass wires over the dome to a turned finial, a band at its foot and one part-way up
+      const cage = new THREE.Group();
       cage.position.copy(dome.position);
+      const R = 0.252;
+      const rib = new THREE.TorusGeometry(R, LAMP_CAGE.wire, 6, 28, Math.PI / 2);
+      for (let k = 0; k < LAMP_CAGE.ribs; k++) {
+        const w = new THREE.Mesh(rib, brassWire);
+        w.rotation.y = (k / LAMP_CAGE.ribs) * Math.PI * 2 + 0.26;
+        cage.add(w);
+      }
+      for (const a of [0, LAMP_CAGE.band]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(R * Math.cos(a), LAMP_CAGE.wire * (a ? 1 : 1.6), 6, 48), brassWire);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = R * Math.sin(a);
+        cage.add(ring);
+      }
+      const fin = new THREE.Mesh(new THREE.LatheGeometry([V2(0, 0.06), V2(0.012, 0.058), V2(0.022, 0.04), V2(0.014, 0.022), V2(0.03, 0.01), V2(0.03, 0), V2(0, 0)], 20), gold);
+      fin.position.y = R - 0.004;
+      cage.add(fin);
       this.group.add(cage);
+      // the bulb inside: a pearl globe that glows with the flash (its emissive is the DING envelope)
+      const bulbM = new THREE.MeshStandardMaterial({ color: lin('#3A2A12'), roughness: 0.4, emissive: lin(QZ.goldHot), emissiveIntensity: 0 });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 14), bulbM);
+      bulb.position.set(sx * 1.55, topY + 0.2, -0.12);
+      this.group.add(bulb);
+      this.dingBulbs.push(bulbM);
       this.ding.push(m);
     }
-    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.27, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), qzGold(env, { roughness: 0.15 }));
-    bell.position.set(0, topY + 0.38, -0.12);
+    // the bell: a spun-brass gong (its profile turned: a crown boss, a sound bow and a rolled lip) on a post, a hex nut on top
+    const bell = new THREE.Mesh(new THREE.LatheGeometry(bellProfile(), 64), qzGold(env, { roughness: 0.15, side: THREE.DoubleSide }));
+    bell.position.set(0, topY + BELL.y, -0.12);
     this.group.add(bell);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), gold);
-    knob.position.set(0, topY + 0.68, -0.12);
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.026, 6), gold);
+    nut.position.set(0, topY + BELL.y + BELL.r + 0.012, -0.12);
+    this.group.add(nut);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 10), gold);
+    knob.position.set(0, topY + BELL.y + BELL.r + 0.03, -0.12);
     this.group.add(knob);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 8), gold);
-    post.position.set(0, topY + 0.2, -0.12);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, BELL.y + BELL.r, 16), gold);
+    post.position.set(0, topY + (BELL.y + BELL.r) / 2, -0.12);
     this.group.add(post);
-    const hb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), chrome);
-    hb.position.set(0, 0.0, 0.0);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.22, 6), chrome);
-    arm.position.set(0, 0.11, 0);
-    this.hammer.add(hb, arm);
-    this.hammer.position.set(0.32, topY + 0.16, -0.12);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.03, 32), gold);
+    foot.position.set(0, topY + 0.015, -0.12);
+    this.group.add(foot);
+    // the striker: a solenoid can beside the bell, its arm pivoting up to a chrome ball that rests STRIKER.gap off the lip
+    // and snaps against it on each "ding" (rotation about the board's z: update())
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 24), qzLacquer('#0A0B0E', env, { roughness: 0.35 }));
+    can.position.set(STRIKER.pivot.x, topY + 0.05, -0.12);
+    this.group.add(can);
+    const capR = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.006, 6, 24), chrome);
+    capR.rotation.x = Math.PI / 2;
+    capR.position.set(STRIKER.pivot.x, topY + 0.1, -0.12);
+    this.group.add(capR);
+    const ball = STRIKER.ball;
+    const arm = ball.clone().sub(STRIKER.pivot);
+    const armM = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, arm.length(), 8), chrome);
+    armM.position.copy(arm.clone().multiplyScalar(0.5));
+    armM.rotation.z = Math.atan2(-arm.x, arm.y);
+    const hb = new THREE.Mesh(new THREE.SphereGeometry(STRIKER.r, 20, 14), chrome);
+    hb.position.copy(arm);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 12), chrome);
+    hub.rotation.x = Math.PI / 2;
+    this.hammer.add(armM, hb, hub);
+    this.hammer.position.set(STRIKER.pivot.x, topY + STRIKER.pivot.y, -0.12);
     this.group.add(this.hammer);
 
     // ---- the WOULD IT? panel on its axle
@@ -422,8 +501,10 @@ export class ToteBoard {
       L.no.emissiveIntensity = st === 'no' ? on : 0;
     }
     const d = s.ding ?? 0;
-    for (const m of this.ding) m.emissiveIntensity = 0.1 * lit + 3.2 * d;
-    this.hammer.rotation.z = -0.5 * d * Math.sin(t * 60);
+    for (const m of this.ding) m.emissiveIntensity = 0.1 * lit + LAMP_CAGE.flash * d;
+    for (const m of this.dingBulbs) m.emissiveIntensity = 0.25 * lit + LAMP_CAGE.bulb * d;
+    // the striker snaps onto the lip on each "ding" (the envelope's attack) and springs straight back (d^4)
+    this.hammer.rotation.z = STRIKER.swing * Math.pow(d, 4);
     // the WOULD IT? panel: would 0 = front (WOULD IT?), 1 = turned over (NOT TONIGHT'S QUESTION)
     this.panel.rotation.x = -(s.would ?? 0) * Math.PI;
     for (const m of this.panelMats) m.emissiveIntensity = 0.06 + 0.5 * lit;

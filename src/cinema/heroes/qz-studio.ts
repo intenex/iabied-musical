@@ -117,6 +117,11 @@ const smooth = (x: number) => {
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** the stage house's side walls while the back door is open (stage-local m): their inner face (inside the fly tower's
+ *  walls, 10.5, and overlapping the back wall's ends), outer face (past the house walls at 11.35-11.65), downstage end
+ *  (the tower's front) and top (where the tower's walls begin) */
+const WINGS = { x0: 10.45, x1: 11.7, z1: 2.6, top: 8.4 };
+
 // ---------------------------------------------------------------- layout (the layout authority: builder A)
 export const STUDIO = {
   deckY: 0,
@@ -637,6 +642,7 @@ export class QzStudio {
   }
 
   private velour!: THREE.Mesh;
+  private wings: THREE.Mesh[] = [];
 
   /** a marquee channel letter: painted face, gold return, bulbs down every stroke (bulbs in group g) */
   private channelLetter(ttf: TTF, env: THREE.Texture, ch: string, cap: number, at: THREE.Vector3, parent: THREE.Group, face: THREE.MeshStandardMaterial, side: THREE.Material, g: number, i0: number, spacing = 0.15, bulbR = 0.026) {
@@ -998,6 +1004,16 @@ export class QzStudio {
     const top = new THREE.Mesh(new THREE.BoxGeometry(DR.w, H - DR.h, 0.3), wallM);
     top.position.set(0, DR.h + (H - DR.h) / 2 - 1, z - 0.15);
     this.stage.add(top);
+    // the stage house's side walls (WINGS), there only while the back door is open (shut, the wings beyond the portal
+    // are black anyway): without them the daylight's sky and lawn showed past the back wall's ends, either side of the
+    // proscenium, as if the studio had no walls (sweep 7, v3 D1 and F2)
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(WINGS.x1 - WINGS.x0, WINGS.top + 1, WINGS.z1 - (z - 0.3)), wallM);
+      w.position.set((sx * (WINGS.x0 + WINGS.x1)) / 2, (WINGS.top - 1) / 2, (WINGS.z1 + z - 0.3) / 2);
+      w.visible = false;
+      this.stage.add(w);
+      this.wings.push(w);
+    }
     // the roller door: slats in a frame, a drum housing at the top
     const n = 28;
     const sh = DR.h / n;
@@ -1459,6 +1475,7 @@ export class QzStudio {
       this.doorSlats.instanceMatrix.needsUpdate = true;
     }
     this.outside.visible = door > 0.001;
+    for (const w of this.wings) w.visible = door > 0.001;
     this.velour.visible = door < 0.001;
 
     // ---- the tower: battens and lanterns below the rising set fly out ahead of it (they stack up just above
