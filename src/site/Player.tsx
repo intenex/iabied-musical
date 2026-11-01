@@ -53,6 +53,11 @@ export function seekFilm(v: HTMLVideoElement, t: number) {
   pendingSeek.set(v, to);
 }
 
+/** films whose stream is all in (hls.js signalled its end): their duration is now the real end, not the playlist's */
+const complete = new WeakSet<HTMLVideoElement>();
+/** has an hls.js stream buffered its last fragment? (then the <video>'s duration is where it really ends) */
+export const streamComplete = (v: HTMLVideoElement) => complete.has(v);
+
 /** where a film is, counting a seek still waiting for its first frame */
 export const filmTime = (v: HTMLVideoElement) => pendingSeek.get(v) ?? v.currentTime;
 
@@ -360,6 +365,7 @@ export const FilmPlayer = forwardRef<
             autoStartLoad: wantLoad.current,
             ...(lastBandwidth > 0 ? { abrEwmaDefaultEstimate: lastBandwidth, testBandwidth: false } : {}),
           });
+          h.on(Hls.Events.BUFFER_EOS, () => complete.add(v));
           h.on(Hls.Events.FRAG_LOADED, () => {
             if (h.bandwidthEstimate > 0 && Number.isFinite(h.bandwidthEstimate)) lastBandwidth = h.bandwidthEstimate;
           });
@@ -378,6 +384,7 @@ export const FilmPlayer = forwardRef<
       tick();
       return () => {
         dead = true;
+        complete.delete(v);
         hlsRef.current = null;
         hls?.destroy();
         cancelAnimationFrame(raf);

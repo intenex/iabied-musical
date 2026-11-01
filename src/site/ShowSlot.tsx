@@ -5,7 +5,7 @@ import { sceneFilm } from '../show/scene-films.ts';
 import { cleanFilm } from '../i18n/films.ts';
 import { useLang } from './LangSwitch.tsx';
 import type { MediaPool } from './media-pool.ts';
-import { FilmPlayer, filmTime, seekFilm, type PlayerHandle, type PlayerState } from './Player.tsx';
+import { FilmPlayer, filmTime, seekFilm, streamComplete, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { Sky } from './kit/parts.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
 import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, sceneNumber, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
@@ -34,6 +34,8 @@ export interface SlotState extends PlayerState {
    * behind it, so the Show cuts straight to it with no dip to black
    */
   primed?: boolean;
+  /** its duration is where it really ends (a stream all buffered), so the next item's early start can be timed by it */
+  endKnown?: boolean;
 }
 const handoffOf = (t?: SceneTiming) => {
   const u = t?.music?.underscore;
@@ -255,15 +257,18 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
     const v = wrap.current?.querySelector('video');
     if (!v) return;
     const now = filmTime(v);
-    // the stream's real end, which the next item's early start is timed against. Safari's own HLS player reports the
-    // playlist's duration, off by up to ~0.15 s either way (it ended Easy Call 37 ms short of it, 01 48 ms past it):
-    // once it has buffered to the end, the buffer's end is the real one. hls.js (a blob: source) sets the real
-    // duration itself when the last fragment is in (the buffer there ends with the shorter track)
+    // the stream's real end, which the next item's early start is timed against: a playlist's duration is off by up
+    // to ~0.15 s either way (Safari ended Easy Call 37 ms short of it, Chrome 96 ms past it). Safari's own HLS
+    // player: once it has buffered to the end, the buffer's end is the real one. hls.js (a blob: source): the
+    // <video>'s duration becomes the real end when the last fragment is in (its buffer ends with the shorter track)
     const listed = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
-    const bEnd = !v.currentSrc.startsWith('blob:') && v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0;
-    const duration = listed && bEnd > now && Math.abs(listed - bEnd) < 0.3 ? bEnd : listed;
+    const native = !v.currentSrc.startsWith('blob:');
+    const bEnd = native && v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0;
+    const atEnd = listed > 0 && bEnd > now && Math.abs(listed - bEnd) < 0.3;
+    const duration = atEnd ? bEnd : listed;
+    const endKnown = native ? atEnd : streamComplete(v);
     const primed = v.readyState >= 3 && !v.seeking && now === v.currentTime && duration > 0;
-    st.current = { t: now, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing), primed };
+    st.current = { t: now, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing), primed, endKnown };
     kick.poll();
     if (p.timing) setT((x) => (Math.abs(x - now) < 0.008 ? x : now));
     cb.current.onState(p.k, { ...st.current, blocked: kick.blockedRef.current });

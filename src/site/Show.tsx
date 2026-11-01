@@ -65,12 +65,13 @@ const CC_KEY = 'iabied.show.cc';
 const SEAMLESS_INTO: Record<string, string> = { 'book-00': 'book-01' };
 const seamlessOut = (c: Cursor) => !c.side && SEAMLESS_INTO[ORDER[c.idx]?.id] !== undefined && SEAMLESS_INTO[ORDER[c.idx].id] === ORDER[c.idx + 1]?.id;
 /**
- * START_LAG: how long this browser takes from play() to the media's clock moving, to begin with (ms); every
- * hand-off measures it again. Chrome and Firefox start a buffered element within a frame or two; Safari's own HLS
- * player takes ~150 ms (WebKit, measured 2026-11-02).
+ * START_LAG: how long Safari's own HLS player takes from play() to the media's clock moving (~150 ms, WebKit
+ * 2026-11-02), to begin with; every hand-off measures it again, and the next item's play goes out that early. Chrome
+ * and Firefox (hls.js) start a buffered element at once, and their <video> plays on up to ~0.1 s past its listed
+ * duration (the longer track), so a play sent early overlapped by 30-90 ms: there the play goes out on `ended` (0).
  */
 const SAFARI = typeof navigator !== 'undefined' && /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-const START_LAG = SAFARI ? 150 : 25;
+const START_LAG = SAFARI ? 150 : 0;
 /** the most a measured start may count for (a stall isn't a start lag) */
 const START_LAG_MAX = 400;
 const readCc = () => {
@@ -286,7 +287,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     else if (go && go.key === key && s.playing && s.t > go.t + 0.001) {
       starting.current = null;
       const took = performance.now() - go.at - (s.t - go.t) * 1000;
-      if (took >= 0 && took < START_LAG_MAX) lag.current = Math.round(lag.current * 0.5 + took * 0.5);
+      if (SAFARI && took >= 0 && took < START_LAG_MAX) lag.current = Math.round(lag.current * 0.5 + took * 0.5);
     }
     if (key !== st.activeKey) return;
     const tail = s.duration > 0 && Number.isFinite(s.duration) ? s.duration - s.t : Infinity;
@@ -327,7 +328,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     // the next item is ready: send its play START_LAG before this one ends, so its sound starts as this one's stops
     // (the picture cuts over on this one's end). Undone if this one is paused or sent back meanwhile
     const pre = early.current;
-    if (!pre && tk && tk !== key && ts?.primed && !ts.playing && (ts.kind === 'film' || ts.kind === 'radio') && s.playing && tail * 1000 <= lag.current + 8) {
+    // (only when this one's end is known: a film still streaming may run on ~0.1 s past its listed duration)
+    if (!pre && lag.current > 0 && tk && tk !== key && s.endKnown !== false && ts?.primed && !ts.playing && (ts.kind === 'film' || ts.kind === 'radio') && s.playing && tail * 1000 <= lag.current + 8) {
       early.current = { key: tk, t: ts.t };
       startSlot(tk);
     } else if (pre && pre.key !== key && (tail * 1000 > lag.current + 150 || (!s.playing && tail > 0.05))) {
