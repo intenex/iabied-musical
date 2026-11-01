@@ -104,7 +104,13 @@ const GONE_PULL = 0.45;
 /** S2: the first move (the case in the room → the face) rests this long after "water" (s; sweep 7: 0.4 pushed in at
  *  28 px a frame in 16:9) */
 const FACE_LAND = 0.8;
-const BOIL_NEAR_P = { hw: 24, hh: 43 };
+/** 9:16's close frame on the boiling: hw × hh cm, and its own `lift` (the share of the frame the subject is raised by;
+ *  16:9 keeps 0.14). Sweep 7: at 0.14 the plinth's brass plate (REACTOR CORE · CUTAWAY MODEL, wider than this frame)
+ *  sat in the frame's foot cut off at both sides, under the lyric, for the whole push, hold and pull; at this lift it
+ *  drops out below the frame as the camera pushes in and comes back whole on the pull back, and the lyric falls on the
+ *  stand's legs. The camera now also travels down and up, so 9:16 takes its own, longer moves to stay calm: `push`
+ *  (as BOIL_PUSH), `pull` (as GONE_PULL) and the pull's end frame's lift `backLift` (16:9: 0.16) */
+const BOIL_NEAR_P = { hw: 24, hh: 43, lift: -0.03, push: [1.75, 0.5], pull: 0.6, backLift: 0.12 };
 /** S7: the push to ALL THE WAY DOWN runs from S7_PUSH[0] before "all" to S7_PUSH[1] after its "down" (s; sweep 7:
  *  [0.2, 0.2] made it a 0.9 s move, 26 px a frame in 9:16 with a hard start and stop) */
 const S7_PUSH = [0.5, 0.7];
@@ -287,11 +293,12 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       // boiling; D: back out, the whole core running hotter
       const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp, 0.04);
       const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, S2_VIEW.face, 5, 30, asp);
-      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, S2_VIEW.near, 3, 28, asp, 0.14);
-      const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + (P ? 6 : 10), H * 0.7, S2_VIEW.back, 6, 30, asp, 0.16);
+      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, S2_VIEW.near, 3, 28, asp, P ? BOIL_NEAR_P.lift : 0.14);
+      const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + (P ? 6 : 10), H * 0.7, S2_VIEW.back, 6, 30, asp, P ? BOIL_NEAR_P.backLift : 0.16);
+      const push = P ? BOIL_NEAR_P.push : BOIL_PUSH, pull = P ? BOIL_NEAR_P.pull : GONE_PULL;
       let f = blend(wide, face, minJerk(seg(t, sh.a, T.water + FACE_LAND)));
-      f = blend(f, near, minJerk(seg(t, T.boils - BOIL_PUSH[0], T.boils + BOIL_PUSH[1])));
-      f = blend(f, back, minJerk(seg(t, T.gone - GONE_PULL, sh.b - 0.05)));
+      f = blend(f, near, minJerk(seg(t, T.boils - push[0], T.boils + push[1])));
+      f = blend(f, back, minJerk(seg(t, T.gone - pull, sh.b - 0.05)));
       return { f, ap: APERTURE.core };
     }
     case 'S5': {
