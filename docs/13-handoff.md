@@ -9,6 +9,8 @@ This is the one page a fresh Claude session (any account, any machine) reads to 
 - Unnatural collisions between objects across many films are "one of the main things that don't look natural".
 - No. 04's pour-out onto the globe (59.5-62.0 s, and the trailer's `e-escape` shot from 58.0) is "very simplistic": make it "insanely sleek and impressive".
 
+**15:30 UTC, 2026-11-01 (backstop director w6):** queue7 is packaging main 4edb0492's 19 films (HLS 8/19 at 15:26). queue8's pins refreshed: 14 films (01 02 05 06 07 09 10 12 14 15 16 17 18 19) at their newest Gated heads, trial merge + tsc clean. Builders live: 05, 09, 14, 16, plus mv7-06g (the nuzzle) and mv7-15h (the banderole, the contact pass). This director stays on through the 20:00 UTC reset and the ~95% weekly handoff (no w7 backstop could be scheduled unattended). The sweep-7 log on mv7-base has the detail.
+
 **Sweep 7** (brief: [progress/mv/sweep7/brief.md](progress/mv/sweep7/brief.md) on branch `mv7-base`):
 - `mv7-base` = main f410ef68 + mv-sweep-6 (b1445032) + the brief (eb7b853d).
 - Builders `mv7-NN` work on branches `mv7-NN` in `out/wt-mv7-NN` (ports 5301-5311) on Nos. 04, 15, 10-14, 16-19.
