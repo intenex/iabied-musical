@@ -56,7 +56,7 @@ Files: `sections/intro.ts`, `sections/intro-chronicle.ts` (the chronicle before 
 | 0 | intro · S1 | low over the floor at the west end: the east window's hairline of dawn, E's frame silhouetted, a needle's glint; slow push (the final opens on the same image in full morning: final.ts `HALL_EAST`) | `S1`, `NEEDLE_GLINT` |
 | ≈7.2 (the swell) | intro · S2 | the rise to the title board (the eye stays on the board, so the cut lands with it whole), held still ≥ 2.5 s | `SWELL` (a-time.ts), `S2` (`aim` / `paim`: how much of the rise the aim makes) Sweep 7: seen a little from the west (`S2.off`/`poff`) so the board stands on the wall with the chronicle receding beyond it; `TITLE_FILL`; the board's coating mottle `TITLE_MOTTLE` (wl-label.ts). |
 | 11.0 | intro · S3 | the glide east along the chronicle (raiders by sea, a plague year, AND THE WORLD DID NOT END), far enough from the wall to stay calm, at an even pace with eased ends (≈25 px/frame; 9:16 27) | `GLIDE_T0`, `S3`, `GLIDE_RAMP` |
-| 16.73 (v1 downbeat) | v1 · S1 | Panel 4 square-on: the airliner whole, HERE A BOMB TEARS A PLANE APART; slow push | `S1` |
+| 16.73 (v1 downbeat) | v1 · S1 | Panel 4 seen a little from the west (sweep 7: S1-S7 at `ANGLE.yaw`°, the cloth receding east, the near and far cloth soft; they were square-on): the airliner whole, HERE A BOMB TEARS A PLANE APART; slow push | `S1`, `ANGLE` (yaw, pyaw, ap, pap) |
 | "tore" 20.36 | v1 · S2 | a cut to the airliner parted; its torn threads stitch in; a slow drift | `CUT`, `S2`, `CUT_IN` |
 | "A" 24.62 | v1 · S3 | down the cloth with the falling cabin (six steps), drifting on to the tag in the same glide | `S3`, `P4.fuse` |
 | "she'll" 29.36 | v1 · S4 | the verdict tag EASY CALL: SHE'LL DIE stitched with its needle (the glide arrives on it, no jump) | `S4`, `TAG` |
@@ -69,7 +69,7 @@ Files: `sections/intro.ts`, `sections/intro-chronicle.ts` (the chronicle before 
 - **Move a hit:** every time is a word from `a-time.ts` (`v1Times`) plus a named constant at the top of `v1.ts`.
 - **Change a word:** Panel 4's are `SHARED.panels.fall` (the director's); the chronicle's are `A_INTRO.chronicle`.
 - **Move or redraw a motif on Panel 4:** `v1-panel.ts` › `P4` (panel-local metres: x from the panel's west edge, y from the hem). Ids: `fall.plane.whole/parted`, `fall.fuse.<k>`, `fall.tag.*`, `fall.lived`, `fall.cap.*`, `fall.walk.<k>`. The dog and lion sit in wl-d's border (`BORDER_PANEL.p4`, panel x 3.95 = `P4.dogLion`).
-- **Re-frame a shot:** `squareEye(x, y, dist)` with the shot's constants; 16:9 / 9:16 distances side by side (`dist` / `pdist`).
+- **Re-frame a shot:** `clothEye(x, y, dist, …)` with the shot's constants; 16:9 / 9:16 distances side by side (`dist` / `pdist`). Sweep 7: every cloth shot (S1-S7) is seen from `ANGLE.yaw`° west of square-on (9:16 `pyaw`; 0 gives the old square-on `squareEye`), the aim moved west so the frame's edges land where the square-on shot's did, and the lens opened (`ANGLE.ap` / `pap`) so the near and far cloth soften. The labels (S8) stay square-on.
 - **The walk's pace:** `WALK.dur` (each figure's stitching) and `WALK.end`; figures start evenly from the cut on "limp" (`walkStart`). Her ageing along the row: `AGE` in v1-panel.ts.
 - **Look-dev the kit:** `npx tsx render/frames.ts --video life-3d --at 2 --q "&wlt=200&wlp=p7&wlx=2.0&wld=0.2" --out <dir>` (light at song time `wlt` on a test plan; `&wlplan=p4` for Panel 4; toggles `wlfz`, `wldec`, `wllin`, `wlmote`, `wlroom`, `wlsky`, `wlmeter`).
 
