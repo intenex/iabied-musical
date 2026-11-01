@@ -35,6 +35,19 @@ const FULL_AFTER_LAST = 0.1;
 /** the letters start to shake loose this long after the tower is complete, but never before SPILL_NOT_BEFORE */
 const SPILL_AFTER_FULL = 0.5;
 const SPILL_NOT_BEFORE = 215.0;
+/**
+ * How a letter falls into its ring (sweep 7, contact). It tips back (its top away from the
+ * tower, about its own baseline) and barely rolls: a ring's letters sit only the tracking apart,
+ * so the old free tumble (big rolls about the world axes) swung falling letters through their
+ * neighbours ("'T K", "WHAT" tangled mid-air), and the landing dip (0.25 below rest) sank each
+ * new ring into the one under it. Now it lands on the ring and rebounds up instead.
+ */
+const FALL_TIP = [0.45, 0.9]; // radians at the top of the fall (min, + hash x range), outward only
+const FALL_ROLL = 0.06; // radians either way at the top of the fall
+const LAND_REBOUND = 0.25; // the spring's overshoot, kept only above the rest line
+/** the tail: a letter shakes along its own radius, pops up and out, tips outward as it falls */
+const SPILL_POP = [0.9, 1.2]; // upward speed (min, + hash x range)
+const SPILL_OUT = [2.0, 2.5]; // outward speed (min, + hash x range)
 /** which shoggoth eye opens on each chant, in order (eye 0, the big one, last) */
 const EYE_ORDER = [1, 2, 4, 3, 5, 6, 7, 8, 0];
 /** the storm grade; kick, snare and the entrance hit ride on it in update */
@@ -244,7 +257,8 @@ export class Tower {
       const T = this.tiers[L.tier];
       for (let k = 0; k < 2; k++) {
         const sd = L.seed * 13 + k;
-        const phi = L.s / T.R;
+        // born at the landing letter's foot (where the ring has turned to when it lands)
+        const phi = this.rotAt(T, L.tLand) - (L.s * T.h) / T.R;
         const p0 = new THREE.Vector3(Math.cos(phi) * T.R, T.y + 0.1, Math.sin(phi) * T.R);
         const out = new THREE.Vector3(Math.cos(phi), 0, Math.sin(phi));
         const v0 = out.multiplyScalar(2 + 4 * hash(sd)).add(new THREE.Vector3((hash(sd + 1) - 0.5) * 3, 1.5 + 4 * hash(sd + 2), (hash(sd + 3) - 0.5) * 3));
@@ -283,6 +297,11 @@ export class Tower {
     void t;
   }
 
+  /** per-tier rotation: each ring turns, alternating, faster once complete */
+  rotAt(T: Tier, t: number) {
+    return T.dir * (0.05 * (t - this.t0) + 0.12 * Math.max(0, t - this.tFull) ** 1.5) + T.i * 0.7;
+  }
+
   /** the tower's live height (top of the highest landed tier) */
   builtY(t: number) {
     let y = this.tiers[0].h;
@@ -306,8 +325,7 @@ export class Tower {
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
     const v = new THREE.Vector3();
-    // per-tier rotation: each ring turns, alternating, faster once complete
-    const tierRot = (T: Tier) => T.dir * (0.05 * (t - this.t0) + 0.12 * Math.max(0, t - this.tFull) ** 1.5) + T.i * 0.7;
+    const tierRot = (T: Tier) => this.rotAt(T, t);
     // ---- letters
     let landingFlash = 0;
     for (const L of this.letters) {
@@ -326,8 +344,11 @@ export class Tower {
       const dropH = (1 - fall * fall) * (6 + 4 * hash(L.seed));
       let px = Math.cos(phi) * T.R;
       let pz = Math.sin(phi) * T.R;
-      let py = T.y + dropH + (t >= a ? (1 - settle) * -0.25 : 0);
-      e.set((1 - fall) * (hash(L.seed * 2.1) - 0.5) * 2.5, Math.PI / 2 - phi, (1 - fall) * (hash(L.seed * 4.7) - 0.5) * 2);
+      // lands on the ring below and rebounds up (never sinks into it)
+      let py = T.y + dropH + (t >= a ? Math.max(0, (settle - 1) * LAND_REBOUND) : 0);
+      // YXZ: x tips the letter about its own baseline (top outward), z rolls it in its own plane
+      let tip = (1 - fall) * (FALL_TIP[0] + FALL_TIP[1] * hash(L.seed * 2.1));
+      let roll = (1 - fall) * (hash(L.seed * 4.7) - 0.5) * 2 * FALL_ROLL;
       let sc = s;
       // tail: shake loose, turn into DNA, fall like a spark
       const dt = t - L.tDrop;
@@ -335,24 +356,28 @@ export class Tower {
       let hot = Math.exp(-Math.max(0, t - a) / 0.22) * (t >= a ? 1 : 0);
       if (t >= a && t < a + 0.05) landingFlash += 1;
       if (dt > -0.35) {
+        // shaken along its own radius and up, never sideways into its neighbours
         const shake = clamp01((dt + 0.35) / 0.35) * 0.05 * T.h;
-        px += (noise1(t * 30 + L.seed, 1)) * shake;
-        py += (noise1(t * 27 + L.seed, 2)) * shake;
+        const sr = noise1(t * 30 + L.seed, 1) * shake;
+        px += Math.cos(phi) * sr;
+        pz += Math.sin(phi) * sr;
+        py += Math.abs(noise1(t * 27 + L.seed, 2)) * shake;
       }
       if (dt > 0) {
         geo = L.dna;
         const out = new THREE.Vector3(Math.cos(phi), 0, Math.sin(phi));
-        const vv = 1.5 + 2.5 * hash(L.seed * 5.5);
+        const vv = SPILL_OUT[0] + SPILL_OUT[1] * hash(L.seed * 5.5);
         px += out.x * vv * dt;
         pz += out.z * vv * dt;
-        py += (1.2 * hash(L.seed * 6.6)) * dt - 4.9 * dt * dt;
-        e.x += dt * (2 + 4 * hash(L.seed * 7.7));
-        e.z += dt * (1 + 3 * hash(L.seed * 8.8));
+        // pops up and out first, so it clears the ring below before it falls past it
+        py += (SPILL_POP[0] + SPILL_POP[1] * hash(L.seed * 6.6)) * dt - 4.9 * dt * dt;
+        tip += dt * (2 + 4 * hash(L.seed * 7.7));
+        roll += dt * (hash(L.seed * 8.8) - 0.5) * 2 * (1 + 2 * clamp01(dt / 0.3));
         sc = s * lerp(1, 0.45, clamp01(dt / 0.6));
         hot = Math.max(hot, Math.exp(-dt / 0.5) * 2.2);
       }
       L.mesh.geometry = geo;
-      q.setFromEuler(e);
+      q.setFromEuler(e.set(tip, Math.PI / 2 - phi, roll, 'YXZ'));
       // letter origin is its left baseline: shift so the centre sits on the ring
       const center = new THREE.Vector3(px, py, pz);
       v.set(-L.w * sc * 0.5, 0, 0).applyQuaternion(q);
@@ -393,7 +418,7 @@ export class Tower {
       }
       const p = S.p0.clone().addScaledVector(S.v0, age);
       p.y -= 4.9 * age * age * 0.8;
-      q.setFromEuler(e.set(S.spin.x * age, S.spin.y * age, S.spin.z * age));
+      q.setFromEuler(e.set(S.spin.x * age, S.spin.y * age, S.spin.z * age, 'XYZ'));
       const sz = S.size * (1 - 0.5 * age / S.life);
       sm.compose(p, q, new THREE.Vector3(sz, sz, sz));
       im.setMatrixAt(idx, sm);
