@@ -227,13 +227,13 @@ interface Bld {
  * the low lens sees over the next roofs are the parts of them that stand in the low cloud, so they read as flat grey
  * boxes. With the skyline on: the cloud on the city is SKY.cloud of its density (the blocks fade upward into it), a lit
  * window's light carries further through it than the wall round it (SKY.glow of the cloud's depth: a glow in the
- * murk) and burns SKY.bright times the night's default (a lit room against the cloud's glow: at 1 they read darker
- * than the lid behind them), the windows are lit in irregular rows (runs of 2-6 on a floor lit together, SKY.run of a block's runs at
+ * murk) and burns up to SKY.bright times the night's default, ramping in over SKY.brightFrom m (a far lit room against
+ * the cloud's glow: at 1 they read darker than the lid behind them; a near one at 5 burned white under boss S1's sign), the windows are lit in irregular rows (runs of 2-6 on a floor lit together, SKY.run of a block's runs at
  * most, the block's own mood deciding how many; single windows besides, SKY.one), the office runs cool fluorescent;
  * and the roofs get their furniture (skylineProps: coping, stair bulkheads, water tanks on stands, plant boxes,
  * antenna masts) with red obstruction lights breathing slowly (SKY.beat s) on the masts and the tall blocks' corners.
  */
-export const SKY = { cloud: 0.4, glow: 0.35, bright: 5, run: 0.75, one: 1.6, beat: 3.2, beacon: 1.6 };
+export const SKY = { cloud: 0.4, glow: 0.35, bright: 5, brightFrom: [25, 90], run: 0.75, one: 1.6, beat: 3.2, beacon: 1.6 };
 const CITY_ATMOS = /* glsl */ `
   uniform float uSkyline;
   // ld-neon's ldAtmos with the skyline's cloud: the same sum, its cloud depth scaled by SKY.cloud (at uSkyline 1),
@@ -257,7 +257,8 @@ const CITY_ATMOS = /* glsl */ `
     float Th = exp(-odH), Tc = exp(-odC);
     vec3 cloudCol = ldCloudC + cl * 0.2 * ldGainInv;
     vec3 r = col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th * ldGainInv + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
-    return r + em * Th * mix(Tc, exp(-odC * ${SKY.glow.toFixed(3)}) * ${SKY.bright.toFixed(2)}, uSkyline);
+    float far = 1.0 + ${(SKY.bright - 1).toFixed(2)} * smoothstep(${SKY.brightFrom[0].toFixed(1)}, ${SKY.brightFrom[1].toFixed(1)}, tm);
+    return r + em * Th * mix(Tc, exp(-odC * ${SKY.glow.toFixed(3)}) * far, uSkyline);
   }
 `;
 const CITY_VERT = /* glsl */ `

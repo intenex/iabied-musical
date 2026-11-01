@@ -38,6 +38,10 @@ import { buildRow, rungTimes, rungAt, offsetFrom, checkClimber, type RowTower } 
  */
 
 // ---------------------------------------------------------------- tweakables
+/** the skyline behind the boss's row (ld-night `skyline`, as the intro's): the far blocks in the lit lid were flat grey
+ *  boxes (S1's wide most of all); with it they fade up into the lid, windows lit in irregular rows, tanks and masts on
+ *  their roofs, slow red obstruction lights (sweep 7). Every shot, so the city never changes across a cut */
+const SKYLINE = 1;
 /** the row's towers: THE BOSS's, the rivals beside him, and the far ones (A's row: x = −56 + 16·i) */
 const T_BOSS = 3;
 const T_LEFT = 2;
@@ -457,7 +461,7 @@ const section: CinemaSection = {
       }
     }
     levelShot(cin, pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: ap });
-    night.update(cin, t, { frameT: ft, cloudBase: boss.ladder.rungFrame(8).pos.y, cloudLit: LID });
+    night.update(cin, t, { frameT: ft, cloudBase: boss.ladder.rungFrame(8).pos.y, cloudLit: LID, skyline: SKYLINE });
     // close-ups sit right in the tubes' glow: less bloom and a touch less exposure keep the badge's words crisp
     const close = shot === 'S3' || shot === 'S5';
     cin.grade.exposure = close ? GRADE.closeExposure : GRADE.exposure;
