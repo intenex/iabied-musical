@@ -30,6 +30,13 @@ import { Chest, Balance, PrinciplesCard, BALANCE } from './c-props.ts';
 const TURN_IN = { at: 71.2, dur: 0.75 };
 const TURN_SCALES = { at: 79.5, dur: 0.75 };
 const TURN_PRIN = { at: 84.33, dur: 0.66 };
+/**
+ * the curl of the leaves turned to the scales and to the principles (sweep 7, defect 19): they carry the council's
+ * standing folds and chest, and the folded balance, so they turn as stiff card, like the other pop-up leaves
+ * (`PACK_LEAF_CURL`, `ROAD_LEAF_CURL`, `POPUP_LEAF_CURL`). With the usual curl (1) the scales' leaf lagged over the
+ * right page past upright and swept through the rising balance's left pan (79.87-80.13)
+ */
+const V2_LEAF_CURL = 0;
 /** the elders rise one after another from "elders" */
 const ELDERS_STAGGER = 0.11;
 /** the elders' heads on the pull-tab: first set (on "elders"), second set (on "thing") */
@@ -44,6 +51,8 @@ const ELDER_BACK = 2;
 /** the elders' paper lets the candle through (0..1): mid-turn, the face turned away from the candle glows warm with
  *  the print showing, instead of flashing a black silhouette */
 const ELDER_THROUGH = 0.45;
+/** the chest stands up (a pop-up box) this long after the leaf into the council lands, over this long (s) */
+const CHEST_RISE = [-0.05, 0.5];
 /** pop-ups fold flat before their page turns over them, and rise after a leaf lands (s) */
 const FOLD_BEFORE = 0.3;
 const RISE_AFTER = 0.05;
@@ -189,8 +198,8 @@ const section: CinemaSection = {
     book.schedule([
       { t: 0, show: 'c-prev' },
       { t: TURN_IN.at, show: 'c-council', dur: TURN_IN.dur },
-      { t: TURN_SCALES.at, show: 'c-scales', dur: TURN_SCALES.dur },
-      { t: TURN_PRIN.at, show: 'c-principles', dur: TURN_PRIN.dur },
+      { t: TURN_SCALES.at, show: 'c-scales', dur: TURN_SCALES.dur, curl: V2_LEAF_CURL },
+      { t: TURN_PRIN.at, show: 'c-principles', dur: TURN_PRIN.dur, curl: V2_LEAF_CURL },
     ]);
     const add = (f: GdFigure, p: GdPage, x: number, y: number, yaw = 0) => {
       const m = p.mount(x, y);
@@ -224,7 +233,8 @@ const section: CinemaSection = {
     wall = book.fold(R1, { x: 0, y: K.wallY, w: K.wallW, h: K.wallH, draw: cw.draw, paint: cw.paint, px: 60 });
     const tf = tableFront(K.tableW, K.tableH);
     table = book.fold(R1, { x: 0, y: K.tableY, w: K.tableW, h: K.tableH, draw: tf.draw, paint: tf.paint, px: 70 });
-    chest = new Chest(book, R1, K.chest[0], K.chest[1], -0.12).snapAt(T.lock + 0.05);
+    // the chest is a pop-up box: up with the chamber as the leaf lands, flat again before its leaf turns
+    chest = new Chest(book, R1, K.chest[0], K.chest[1], -0.12).snapAt(T.lock + 0.05).rise(TURN_IN.at + TURN_IN.dur + CHEST_RISE[0], CHEST_RISE[1]).fold(foldS, FOLD_BEFORE);
     const pf = pullFace(K.pull.len, K.pull.w);
     pull = book.pullTab(R1, { x: K.pull.x, y: K.pull.y, w: K.pull.w, len: K.pull.len, dir: [1, 0], travel: K.pull.travel, draw: pf.draw, paint: pf.paint });
     // ---- the row of the town's alchemists (left page); the brother is last, nearest the gutter
@@ -240,7 +250,8 @@ const section: CinemaSection = {
     brother1 = row[row.length - 1];
     // he won't stay down
     brother1.raise(T.eThe - 0.05, 0.45).lower(foldS, FOLD_BEFORE);
-    brother1.pose(T.eThe, 'shrug', 0.35, 'spring').pose(T.agree, 'present', 0.35).pose(T.eCost - 0.1, 'stop', 0.3, 'spring');
+    // his arms come in before he folds flat (lying in 'present', a hand stood off the page into the landing leaf, 80.0)
+    brother1.pose(T.eThe, 'shrug', 0.35, 'spring').pose(T.agree, 'present', 0.35).pose(foldS - 0.15, 'rest', 0.3);
     sung(brother1, T.brotherWords, [T.lines.E]);
     L1.note(GD_V2.council.note, K.note, { t0: T.every, t1: T.trying + 0.35, size: 0.62, lines: 2 });
     // ---- scales
