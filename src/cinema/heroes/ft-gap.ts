@@ -257,8 +257,10 @@ export class FtCounter {
     const wtex = wheelTexture();
     // matte black wheels (white digits): a satin paint that never washes grey under the lamp
     const wheelMat = new THREE.MeshStandardMaterial({ map: wtex, roughness: 0.82, metalness: 0.0 });
-    // the room's bounce off the page lights the digits (the window faces away from the lamp)
+    // the room's bounce off the page lights the digits (the window faces away from the lamp); `wheels` tells a
+    // section's restyle (final-set.ts satinCounters) to leave it alone
     wheelMat.envMapIntensity = 1.1;
+    wheelMat.userData.wheels = true;
     const wheelGeo = new THREE.CylinderGeometry(C.wheelR, C.wheelR, C.wheelW, 40, 1, false);
     for (let i = 0; i < this.digits; i++) {
       const w = new THREE.Mesh(wheelGeo, wheelMat);

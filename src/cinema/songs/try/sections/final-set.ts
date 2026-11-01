@@ -81,6 +81,9 @@ export function satinCounters(gap: FtGap, cin: Cinema) {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
     if (!m || !('envMapIntensity' in m) || seen.has(m)) return;
     seen.add(m);
+    // the digit wheels keep the page's bounce (ft-gap.ts): cut to 0.06 with the rest, the digits went black in the
+    // intro's opener and on the end card (sweep 7, defect 9)
+    if (m.userData.wheels) return;
     if (!m.envMap) m.envMap = cin.envMap;
     const metal = m.metalness > 0.5;
     m.envMapIntensity = metal ? PAD_STEEL.env : 0.06;
