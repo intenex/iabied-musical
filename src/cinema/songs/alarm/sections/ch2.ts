@@ -88,10 +88,8 @@ const MEGA_REST = 0.3;
  *  the 9:16 knob shot (record A5) */
 const REACH_MEGA = 0.04;
 /** "whisper" (r2): the megaphone rises to his lips over `lift` s, then turns round over `turn` s, the bell arriving on
- *  the word (r1 did both at once in 0.45 s and swapped the megaphone's two poses halfway: a white blur over his face).
- *  (mv7) It rises from his hip over `lift` s as the turn starts, and the turn (al-people MEGA_PATH) takes it round
- *  below his chin on the way up: r2's 0.45 s spin at his lips swept the cone across his chin (sweep 7 A8) */
-const WHISPER = { lift: 0.3, turn: 1.0 };
+ *  the word (r1 did both at once in 0.45 s and swapped the megaphone's two poses halfway: a white blur over his face) */
+const WHISPER = { lift: 0.4, turn: 0.45 };
 /** his head's resting nod (rad, + down): a crooner's easy, slightly lowered head (the words' own performance rides on it) */
 const CROONER_NOD = 0.04;
 /** the haze in front of the archway at each (no, no) */
@@ -208,8 +206,8 @@ const section: CinemaSection = {
     const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', pinchAt, fing, palm).addScaledVector(arc, Math.sin(Math.PI * reach) / reach) : undefined;
     // "whisper": up to his lips first, then turned round there (the bell arrives at his lips on the word); lowered
     // after "fire", turned back once it's down (see WHISPER)
-    const lift = hold(t, T.whisper - WHISPER.turn, T.whisper - WHISPER.turn + WHISPER.lift, T.fireEnd + 0.3, T.fireEnd + 0.8);
-    const megaRev = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + 0.9, T.fireEnd + 1.4, (u) => u);
+    const lift = hold(t, T.whisper - WHISPER.turn - WHISPER.lift, T.whisper - WHISPER.turn, T.fireEnd + 0.3, T.fireEnd + 0.8);
+    const megaRev = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + 0.9, T.fireEnd + 1.4);
     const mega = Math.max(MEGA_REST + (REACH_MEGA - MEGA_REST) * reach, lift, hold(t, T.just - 0.4, T.just, T.dearsEnd, T.dearsEnd + 0.4) * 0.6);
     K.crooner.update(t, {
       pos: CROONER,
