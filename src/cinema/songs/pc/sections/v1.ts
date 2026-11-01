@@ -54,9 +54,10 @@ const NAME_DIST = 0.3;
 const NAME_APERTURE = 0.022;
 /** sub-frames for the name card (the soft lamp needs more to stay smooth) */
 const NAME_SAMPLES = 20;
-/** S3: the lever the hand hovers over (0–7, left to right) and how far above its knob the fingertips stop (m) */
+/** S3: the lever the hand hovers over (0–7, left to right) and how far above its knob the fingertips stop (m; sweep 7:
+ *  0.05 lined the index fingertip up on the knob's top in 9:16, so it read as touching) */
 const STEER_LEVER = 3;
-const STEER_HOVER = 0.05;
+const STEER_HOVER = 0.075;
 /** S3: the hand arrives over the lever this long after "So" (s); then it hesitates once: it eases back HESITATE m
  *  (HESITATE_BACK s after arriving, over HESITATE_DUR s), holds, and creeps HESITATE_RETURN of the way in again
  *  (mv-14: it was a pure sine, back and forth like a piston) */
