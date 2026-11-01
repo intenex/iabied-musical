@@ -625,7 +625,7 @@ export const MACHINE_STONES: LithoOpts = { s1: '#EEF5F6', s2: LITHO.iceMid, s3: 
 /** Fig. 7's bird's wing (a swallow's): the primaries' direction at the inner one (θ, radians: 0 = straight out along
  *  the arm, π/2 = straight back) and how far they turn out to the outermost; the shaft's length (of the feather), width
  *  and ink; the light stone (its chalky flecks: r3's #C9D7EC printed white blotches that read as snow) */
-const WING = { inner: 0.75, turn: 0.5, shaft: 0.86, shaftW: 0.011, shaftCol: '#B7C8E4', stone: '#A9BEE0' };
+const WING = { inner: 0.95, turn: 0.72, shaft: 0.86, shaftW: 0.011, shaftCol: '#B7C8E4', stone: '#A9BEE0' };
 
 /** a swallow's wing: long, narrow and pointed; secondaries, primaries lying over one another, two rows of coverts (each
  *  feather a folded blade with a light shaft) */
@@ -666,7 +666,7 @@ export function birdWing(): Fig {
   for (let i = 0; i < 10; i++) {
     const u = i / 9;
     const [x, y] = L([0.84, 0.07], [1.32, 0.13], u);
-    fan(0.8 + 1.1 * Math.pow(u, 0.9), 0.18 - 0.05 * u, WING.inner - WING.turn * Math.pow(u, 0.8), x, y, 0.07 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep, Math.min(1, u * 1.4), true);
+    fan(0.8 + 1.1 * Math.pow(u, 0.9), 0.2 - 0.06 * u, WING.inner - WING.turn * Math.pow(u, 0.8), x, y, 0.07 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep, Math.min(1, u * 1.4), true);
   }
   // greater coverts over the bases, then the lesser coverts along the leading edge
   for (let i = 0; i < 14; i++) {
