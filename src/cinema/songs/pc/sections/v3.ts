@@ -196,6 +196,10 @@ const LAMP_SHOT = {
 };
 /** the strip-chart's own lamp (A's state.chart.light) */
 const CHART_LIGHT = 0.5;
+/** S4b (sweep 7, lens B): the paper glowed evenly from its own lamp (CHART_LIGHT), flat. In S4b a real key over the
+ *  recorder pools on the pens' row (pc-room state.chart.key, lux there; its place is pc-room's CHART_KEY), the paper
+ *  falls off down the window and the rail and pens throw soft shadows on it; the glow drops to `glow` to fill */
+const CHART_KEY = { lux: 1.2, glow: 0.25 };
 /** where the read-along sits in the lamp close-ups (share of the frame height): between two rows of the panel */
 const LAMP_LYRIC = { l: 0.64, p: 0.57 };
 /** the lamp close-ups' slow drift (m) runs over the whole shot; a shot shorter than this drifts that much less, so
@@ -622,7 +626,7 @@ const section: CinemaSection = {
     const s = roomState(t, T, sub.frameT);
     const sh = shotAt(T, sub.frameT).s;
     st.chart.portrait = cin.portrait;
-    if (sh === 'S4b') s.chart = { pens: st.chart.pens(t, T), scroll: st.chart.feed(t), light: CHART_LIGHT, inks: [CHART.inkBlue, CHART.inkRed] };
+    if (sh === 'S4b') s.chart = { pens: st.chart.pens(t, T), scroll: st.chart.feed(t), light: CHART_KEY.glow, key: CHART_KEY.lux, inks: [CHART.inkBlue, CHART.inkRed] };
     st.set.update(t, s);
     st.spec.update(t, specState(t, T));
     st.slips.update(t, [T.l2 + SLIP_LAG, T.l3 + SLIP_LAG]);
