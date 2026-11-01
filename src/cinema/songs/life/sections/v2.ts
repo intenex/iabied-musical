@@ -21,8 +21,8 @@ import { steady, cruise } from './cam.ts';
  *        soldiers walking home; a slow truck east.                                   ("Nineteen fifty-two,")
  *   S2 ["H-bomb" → "Anyone"]      Panel 1, 1952, the Bayeux comet: on "second" the SECOND SUN is stitched in
  *        time-lapse (its cloud rising from the sea, then the sun); a cut on "shore" to the ship, whose men shade
- *        their eyes, and THESE MEN WONDER AT A SECOND SUN is stitched over them (9:16 holds the ship and the caption
- *        whole: R_SHIP_P).
+ *        their eyes, and THESE MEN WONDER AT A SECOND SUN is stitched over them (9:16 trucks east with the needle
+ *        from THESE to SUN, the men in frame: SHIP_TRUCK_P).
  *   S3 ["Anyone" → "They were right"]  Panel 2, the war stitched in advance: missiles crossing the sea between two
  *        coasts' cities; the caption HERE COMES THE NUCLEAR WAR stitched as it's sung, its WAR finishing on "war",
  *        then · AS ANYONE COULD SEE.
@@ -58,7 +58,11 @@ const R_1945_P = [0.42, 1.18];
 /** 9:16: the truck along the 1945 caption runs at an even pace with eased ends (cam.ts cruise ramp; window 4: the
  * min-jerk truck peaked at 33.4 px/frame in the middle) */
 const R_1945_RAMP = 0.3;
-const R_SHIP_P = { x: 3.85, portraitW: 0.55 };
+/** 9:16 (sweep 7): the tall frame can't hold THESE MEN WONDER AT A SECOND SUN whole over the ship (held at x 3.85 it cut
+ * THESE and SUN, so the second sun was never named): it trucks east with the needle as the caption is stitched, from
+ * THESE to SUN with the men in frame throughout (as the 1945 caption's truck): the region's centre from `x0` to `x1`
+ * (panel-local m) over the shot, its share of R_SHIP's width, the cruise's ramps (cam.ts) */
+const SHIP_TRUCK_P = { x0: 3.62, x1: 4.04, portraitW: 0.62, ramp: 0.3 };
 /** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge;
  * `steady` (s): the follow is averaged over ± this window so it glides instead of stepping with each piece; 9:16
  * keeps `portraitW` of the width (wider than the default, so the follow is slower on screen) */
@@ -175,7 +179,13 @@ const section: CinemaSection = {
       workNeedle(0, w1, 'p1', 'p1.second', ft);
     } else if (k === 2) {
       // a cut on "shore" to the ship as THESE MEN WONDER AT A SECOND SUN is stitched over its men
-      shootRegion(cin, cin.portrait ? { ...R_SHIP, x: R_SHIP_P.x } : R_SHIP, { ...SHOT, sideK: ANGLE.s2, portraitW: R_SHIP_P.portraitW });
+      let r = R_SHIP;
+      if (cin.portrait) {
+        const t0 = T.shore - CUT, t1 = T.anyone - 0.15;
+        const u = cruise(Math.min(1, Math.max(0, (t - t0) / (t1 - t0))), SHIP_TRUCK_P.ramp);
+        r = { ...R_SHIP, x: SHIP_TRUCK_P.x0 + (SHIP_TRUCK_P.x1 - SHIP_TRUCK_P.x0) * u };
+      }
+      shootRegion(cin, r, { ...SHOT, sideK: ANGLE.s2, portraitW: cin.portrait ? SHIP_TRUCK_P.portraitW : undefined });
       workNeedle(0, w1, 'p1', 'p1.second', ft);
       workNeedle(1, w1, 'p1', 'p1.cap.wonder', ft);
     } else if (k === 3) {
