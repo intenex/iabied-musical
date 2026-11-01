@@ -87,6 +87,8 @@ const section: CinemaSection = {
     book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR, curl: ROAD_LEAF_CURL }]);
     // the map's walkers fold down flat as the leaf turns over them
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
+    // the King's city folds flat before the leaf turns (b-road.ts › CITY_FOLD)
+    road.city.foldAt(turn);
     ST.set(ctx, { T, book, road, dance, turn, m2: T.somebody - 0.45, m3: T.with - 0.4, m4: T.i - 0.45 });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
