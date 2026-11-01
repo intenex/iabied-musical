@@ -12,6 +12,27 @@ import { colonize, scatter, GrowthMesh, GrowthPoints, type Tree } from '../../..
  *   const g = buildTangle(cin);  page.sheet.add(g.group);
  *   g.update(t, grow 0..1, glow)
  */
+/**
+ * The tangle's look (sweep 7: it read as a pale wire blob, every strand glowing the same washed blue). Now a dark,
+ * glassy navy body lit by the lamp (`line` bands, `rim` light), the glow inside it: `emit` (the young growth),
+ * `signal` (pulses racing out from the roots at `sigSpeed`), `tips` (the hot growing ends); `points` = the size of
+ * the sparks on it, `act` their activity; `light` = its blue light on the cards.
+ */
+export const TANGLE_LOOK = {
+  base: [0.006, 0.014, 0.045] as [number, number, number],
+  line: [0.3, 0.42, 0.75] as [number, number, number],
+  rim: [0.1, 0.3, 1.5] as [number, number, number],
+  lineAmt: 0.45,
+  rings: 2,
+  emit: 0.42,
+  signal: 2.6,
+  sigSpeed: 6,
+  tips: 9,
+  points: 13,
+  act: 0.25,
+  light: 30,
+};
+
 export interface Tangle {
   group: THREE.Group;
   light: THREE.PointLight;
@@ -37,6 +58,7 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
   ];
   const tree: Tree = colonize({ attractors: att, roots, influence: 2.4, kill: 0.42, step: 0.16, rTip: 0.02, rMax: 0.3, rExp: 2.2, jitter: 0.3, seed: 13, maxNodes: 40000 });
   const mesh = new GrowthMesh(tree, { rings: 7, rTipMin: 0.35, cher: 0x3d7bff, line: 0xdfe8ff, base: 0x0b1a44 }, 6);
+  const L = TANGLE_LOOK;
   const u = mesh.u;
   u.uFogD.value = 0.0;
   u.uSway.value = 0.06;
@@ -44,16 +66,17 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
   u.uGrowR.value = 1.5;
   u.uSigSpeed.value = 9;
   u.uKey.value.set(-0.5, 0.3, 0.8).normalize();
-  // HDR blue, so the light blooms off the paper
+  // a dark glassy body (deep navy, key-lit bands, a blue rim) with the light INSIDE it: hot tips and pulses racing out
+  // along the branches (HDR blue, so they bloom off the paper)
   u.uCher.value.setRGB(0.07, 0.24, 1.6);
-  u.uLine.value.setRGB(0.45, 0.65, 1.25);
-  u.uBase.value.setRGB(0.015, 0.04, 0.14);
-  u.uRim.value.setRGB(0.12, 0.34, 1.7);
-  // few, soft bands (the light is inside it, not stripes on it)
-  u.uLineAmt.value = 0.1;
-  u.uRings.value = 1;
+  u.uLine.value.setRGB(...L.line);
+  u.uBase.value.setRGB(...L.base);
+  u.uRim.value.setRGB(...L.rim);
+  u.uLineAmt.value = L.lineAmt;
+  u.uRings.value = L.rings;
+  u.uSigSpeed.value = L.sigSpeed;
   const pts = new GrowthPoints(tree, cin.lensUniforms, 6);
-  pts.u.uScale.value = 34;
+  pts.u.uScale.value = L.points;
   pts.u.uSway.value = 0.06;
   pts.u.uWaveLen.value = 8;
   pts.u.uWaveSpeed.value = 10;
@@ -71,14 +94,14 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
       group.visible = grow > 0.001;
       u.uFront.value = F;
       u.uTime.value = t;
-      u.uEmit.value = 1.3 * glow;
-      u.uSignal.value = 0.9 * glow;
-      u.uTipHeat.value = 8 * glow;
+      u.uEmit.value = L.emit * glow;
+      u.uSignal.value = L.signal * glow;
+      u.uTipHeat.value = L.tips * glow;
       pts.u.uFront.value = F;
       pts.u.uTime.value = t;
       pts.u.uTips.value = 5 * glow;
-      pts.u.uAct.value = 0.45 * glow;
-      light.intensity = 28 * glow * Math.min(1, grow * 2);
+      pts.u.uAct.value = L.act * glow;
+      light.intensity = L.light * glow * Math.min(1, grow * 2);
     },
   };
 }

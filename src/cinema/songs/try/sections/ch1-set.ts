@@ -179,7 +179,8 @@ export class ChorusSet {
     S.copierL.group.add(S.interior);
 
     // the zine copy, after the line (the one real copy), and the echo copy that slides in
-    S.zine = await ZineSheet.create(cin, { art: S.zineCanvas, h: sheetH });
+    // (its lower-right corner lies flat: the echo copy lands over it, ch1-shots.ts)
+    S.zine = await ZineSheet.create(cin, { art: S.zineCanvas, h: sheetH, flat: [1, 1] });
     S.zine.group.position.copy(PLACE.zine).setY(0.0008);
     S.zine.group.rotation.y = -0.06;
     R.add(S.zine.group);

@@ -76,6 +76,8 @@ export class ProbeCard {
   /** the resting tilt on the patch once flipped (rad) */
   readonly rest: number;
   private patchT: number;
+  /** things fixed to the card's faces (the patch, Viking's paper antenna): they ride its bend in the flip */
+  private mounts: { obj: THREE.Object3D; c: number; z: number; ry: number }[] = [];
 
   constructor(readonly o: ProbeCardOpts) {
     const W = CARD.w, H = CARD.h;
@@ -110,6 +112,7 @@ export class ProbeCard {
     const px = -(HINGE_GAP + W - 0.35 - PATCH_R);
     this.patch.position.set(px, 0, THICK);
     this.pivot.add(this.patch);
+    this.mount(this.patch, -px - HINGE_GAP);
     this.rest = Math.atan2(pm.thick + THICK, -px);
     this.group.add(this.pivot);
     // a soft contact shadow on the page
@@ -124,6 +127,13 @@ export class ProbeCard {
     const p = new THREE.Vector3(-(HINGE_GAP + x), CARD.h / 2 - y, -z);
     p.applyAxisAngle(new THREE.Vector3(0, 1, 0), theta);
     return p;
+  }
+
+  /** fix obj (a child of the pivot, placed on a face at c cm from the hinge side) to the card, so it follows the paper's
+   *  bend in the flip (its height and its tilt there) instead of the bent card passing through it */
+  mount(obj: THREE.Object3D, c: number) {
+    this.mounts.push({ obj, c, z: obj.position.z, ry: obj.rotation.y });
+    return obj;
   }
 
   flipAt(t: number) {
@@ -211,7 +221,12 @@ export class ProbeCard {
     }
     pos.needsUpdate = true;
     this.body.geometry.computeVertexNormals();
-    this.patch.position.z = THICK - b * 0.55;
+    // the patch and the antenna sit on the bent paper: the card's drop and slope at their centres (the bend is −b·f², f = c/W)
+    for (const m of this.mounts) {
+      const f = clamp01(m.c / CARD.w);
+      m.obj.position.z = m.z - b * f * f;
+      m.obj.rotation.y = m.ry - Math.atan((2 * b * f) / CARD.w);
+    }
     // stamps: the ink soaks in as the stamp presses
     for (const s of this.stamps) {
       const on = t >= s.t && (s.until === undefined || t < s.until);

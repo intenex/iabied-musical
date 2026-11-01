@@ -85,8 +85,10 @@ const S1_CAM = {
 };
 /** S1: the lens (space metres): the line and Earth fall soft when the wrench is in focus */
 const S1_APERTURE = 0.016;
-/** S5: Earth drawn on the BEFORE side of Viking's row (under the card until it flips), the pin at its centre */
-export const EARTH = { x: -7.2, y: -15.0, r: 1.85 };
+/** S5: Earth drawn on the BEFORE side of Viking's row (under the card until it flips), the pin at its centre. The
+ *  twine runs from it over Viking's card back to the antenna: y sets where it crosses the typed report (at -14.72 the
+ *  turned antenna's twine lies in the gap above IT HAD WORKED…, not through it) */
+export const EARTH = { x: -7.2, y: -14.72, r: 1.85 };
 /** S5: the paper antenna turns away from Earth by this much (rad) on "turned … antenna" */
 export const DISH_TURN = 2.5;
 /** S6: the pen draws one bolt below the meter, every size on it, on "Crafted … bolt" (page cm: the bolt's axis centre) */
@@ -96,10 +98,10 @@ export const METER = { x: -7.0, y: -3.6, drop: 0.32 };
 /** the meter's reading: up to 100 this long after "Crafted", down to 0 from "grown" (it swings, overshoots, settles) */
 const METER_UP = 0.1;
 /** S8: the tangle's mound over the AFTER side (page cm), grown from "grown" to "Nobody" + GROW_TAIL */
-export const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 7.0 };
+export const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 5.2 };
 export const GROW_TAIL = 0.5;
 /** how much extra bloom the grade takes as the tangle glows */
-const TANGLE_BLOOM = 0.35;
+const TANGLE_BLOOM = 0.22;
 /** how far the lamp dims so the tangle's blue light reads */
 const TANGLE_DIM = 0.78;
 /** S8: the red 0.000% stamp (page cm) on "knows" */
@@ -225,6 +227,7 @@ const section: CinemaSection = {
     dish.group.position.set(-(HINGE_GAP + VIKING_DISH.x), CARD.h / 2 - VIKING_DISH.y, -0.012);
     dish.group.rotation.y = Math.PI;
     vk.pivot.add(dish.group);
+    vk.mount(dish.group, VIKING_DISH.x); // it rides the card's bend in the flip (the bent card went through it)
     const line = new LineHome({ pin: new THREE.Vector2(EARTH.x, EARTH.y), line: [V2.viking.line, V2.viking.lineSub], update: [V2.viking.update], envMap: cin.envMap, idBase: 'try/v2/line' });
     page.sheet.add(line.group);
 
@@ -408,7 +411,12 @@ function poseViking(s: St, t: number) {
   const out = clamp01((th - 0.15) / (Math.PI - 0.3));
   const slack = seg(t, T.round + 0.05, T.home + 0.15);
   const update = t < T.battery ? -1 : t < T.turned ? seg(t, T.battery, T.turned - 0.05) : t < T.turned + 0.16 ? 1 + 0.2 * seg(t, T.turned, T.turned + 0.15) : 2;
-  line.update(t, { feed, out, slack, update });
+  // the card's back where the twine crosses it (flat: the twine only lies on it once the card is down)
+  const tn = -Math.tan(th);
+  const lo = HINGE_GAP * -Math.cos(th);
+  const hi = (HINGE_GAP + CARD.w) * -Math.cos(th);
+  const over = (x: number, y: number) => (out >= 1 && x >= lo && x <= hi && Math.abs(y - vk.group.position.y) <= CARD.h / 2 + 0.1 ? vk.group.position.z + x * tn : null);
+  line.update(t, { feed, out, slack, update, over });
 }
 
 /** S6–S8: the meter lands and reads, the stamp tools, the tangle */

@@ -236,6 +236,50 @@ export interface FinalTimes {
   tapeT: number;
 }
 
+/** THE AI IN THE FINAL (sweep 7: it was a plain blue bloom ball that washed the close shots). A small knot of grown
+ *  light, the film's sign for the AI (v2's tangle, the bridge's): glowing filaments branching out from a hot core,
+ *  turning slowly, inside a tighter halo. AI_SEED: `r` its radius (m), `n` filaments, `steps` per filament, `gain`
+ *  the filaments' brightness, `halo` the glow sprite's size and `haloGain` its brightness, `spin` rad/s */
+export const AI_SEED = { r: 0.024, n: 46, steps: 9, gain: 2.4, halo: 0.075, haloGain: 1.5, spin: 0.35 };
+export function aiSeed() {
+  const g = new THREE.Group();
+  const R = rng(1313);
+  const pos: number[] = [], col: number[] = [];
+  const base = new THREE.Color(FT.machine);
+  for (let i = 0; i < AI_SEED.n; i++) {
+    // a filament: from near the core outward, wandering, thinning (dimmer) toward its tip; some fork once
+    const d = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
+    let p = d.clone().multiplyScalar(AI_SEED.r * 0.12);
+    const len = AI_SEED.r * (0.55 + 0.45 * R());
+    for (let k = 0; k < AI_SEED.steps; k++) {
+      const u = k / AI_SEED.steps;
+      d.add(new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(0.9)).normalize();
+      const q = p.clone().addScaledVector(d, len / AI_SEED.steps);
+      const b0 = 1 - u, b1 = 1 - (k + 1) / AI_SEED.steps;
+      pos.push(p.x, p.y, p.z, q.x, q.y, q.z);
+      const c0 = base.clone().lerp(new THREE.Color(1, 1, 1), 0.5 * b0 * b0).multiplyScalar(AI_SEED.gain * (0.25 + b0));
+      const c1 = base.clone().lerp(new THREE.Color(1, 1, 1), 0.5 * b1 * b1).multiplyScalar(AI_SEED.gain * (0.25 + b1));
+      col.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
+      if (k === 3 && R() < 0.5) {
+        // a fork: a short side branch
+        const e = d.clone().add(new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(1.6)).normalize();
+        const f = q.clone().addScaledVector(e, len * 0.3);
+        pos.push(q.x, q.y, q.z, f.x, f.y, f.z);
+        const cf = base.clone().multiplyScalar(AI_SEED.gain * 0.35);
+        col.push(c1.r, c1.g, c1.b, cf.r, cf.g, cf.b);
+      }
+      p = q;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  lines.renderOrder = 10;
+  g.add(lines);
+  return { group: g, lines };
+}
+
 export class FinalSet {
   S!: ChorusSet;
   root = new THREE.Group();
@@ -245,6 +289,8 @@ export class FinalSet {
   ai = new THREE.Group();
   aiLight!: THREE.PointLight;
   aiGlow!: THREE.Sprite;
+  /** the AI's knot of filaments (turned in final.ts) */
+  aiSeed!: THREE.Group;
   post!: THREE.Group;
   hookAfter!: RansomWord;
   /** the same hook stacked on two lines, for 9:16 */
@@ -298,10 +344,11 @@ export class FinalSet {
     F.root.add(F.tape);
 
     // the AI: a small blue light that lights the desk as it goes
-    F.aiGlow = glowSprite(FT.machine, 0.12, 2.6);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.008, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.machine).multiplyScalar(8) }));
+    F.aiGlow = glowSprite(FT.machine, AI_SEED.halo, AI_SEED.haloGain);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.003, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.machine).lerp(new THREE.Color(1, 1, 1), 0.4).multiplyScalar(4) }));
     F.aiLight = new THREE.PointLight(FT.machine, 0, 0.8, 1.6);
-    F.ai.add(F.aiGlow, core, F.aiLight);
+    F.aiSeed = aiSeed().group;
+    F.ai.add(F.aiGlow, F.aiSeed, core, F.aiLight);
     F.root.add(F.ai);
     // THE GAP standing up off the desk, where the AI crosses it
     F.post = ftRedLine({ height: 0.5, width: 0.004, labels: true, labelH: 0.022, glow: 0.4 });

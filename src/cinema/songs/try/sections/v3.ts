@@ -6,11 +6,11 @@ import { minJerk } from '../../../kit/motion.ts';
 import { VOICES, SPACE } from '../look.ts';
 import { SHARED, V3 } from '../copy.ts';
 import { FT } from '../palette.ts';
-import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, type Stamp } from '../../../heroes/ft-page.ts';
+import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, h2, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { slipDraw, glowSprite, glowMaterial, hazeTexture } from './a-art.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
-import { TYPE, TypeTray, Sorts, glyphAtlas, dropPose, tumblePose, cardCanvas, type GlyphAtlas } from './v3-type.ts';
+import { TYPE, TypeTray, Sorts, glyphAtlas, dropPose, tumblePose, flipAboutMiddle, cardCanvas, type GlyphAtlas } from './v3-type.ts';
 import { Odometer, ODO } from './v3-odometer.ts';
 import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, searchPath, exitPath, along } from './v3-art.ts';
 
@@ -270,6 +270,14 @@ function leftAtStart(ctx: SectionCtx) {
 }
 
 const _v = new THREE.Vector3();
+/** where a sort rests on the cockled page at (x, y): on the highest point under its foot, so the paper never comes up
+ *  through its base (sweep 7) */
+function restOnPaper(x: number, y: number) {
+  const r = TYPE.body / 2;
+  let z = warpZ(x, y);
+  for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) z = Math.max(z, warpZ(x + dx, y + dy));
+  return new THREE.Vector3(x, y, z + 0.005);
+}
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const UP = new THREE.Quaternion();
@@ -351,7 +359,7 @@ const section: CinemaSection = {
         t0: s0,
         t1: s0 + dur,
         from: new THREE.Vector3(colX(col), rimY + 0.05, tray.group.position.z + tray.topZ + 0.06),
-        to: new THREE.Vector3(colX(col) + (h2s(k, 1) - 0.5) * 0.04, toY, warpZ(colX(col), toY)),
+        to: restOnPaper(colX(col) + (h2s(k, 1) - 0.5) * 0.04, toY),
       });
     }
 
@@ -426,7 +434,7 @@ const section: CinemaSection = {
           x = RULES[j].x + ((k + 0.5) / 8 - 0.5) * W + jx * 2 * S.jx;
           y = front - S.top - jy * S.jy;
         }
-        return new THREE.Vector3(x, y, warpZ(x, y));
+        return restOnPaper(x, y);
       }),
     );
 
@@ -801,28 +809,19 @@ function poseMain(s: St, t: number) {
         const flip = guesses.map((gt) => seg(t, gt - 0.1, gt)).reduce((m, u) => (u > 0 && u < 1 ? u : m), 0);
         glyph = weird[Math.floor(h2s(j * 7 + g * 13, 5) * weird.length)];
         ink = 0;
-        if (flip > 0) {
-          _e.set(flip * Math.PI * 2, 0, 0);
-          pose.q.multiply(_q.setFromEuler(_e));
-          pose.pos.z += 0.5 * Math.sin(flip * Math.PI);
-        }
+        if (flip > 0) flipAboutMiddle(pose, flip * Math.PI * 2, 0.5 * Math.sin(flip * Math.PI));
         // between the guesses after "blind", they keep rolling until the searcher locks them
         if (t > T.l3End) {
           const r = (t * 9 + j * 0.37) % 1;
           glyph = weird[Math.floor(h2s(j * 3 + Math.floor(t * 9), 6) * weird.length)];
-          _e.set(r * Math.PI * 2, 0, 0);
-          pose.q.multiply(_q.setFromEuler(_e));
-          pose.pos.z += 0.35 * Math.sin(r * Math.PI);
+          flipAboutMiddle(pose, r * Math.PI * 2, 0.35 * Math.sin(r * Math.PI));
         }
       } else {
         const lk = s.lockT[s.lockT.length - 1] + 0.08;
         const u = seg(t, lk, lk + 0.12);
         glyph = payload[j];
         ink = 1;
-        if (u < 1) {
-          _e.set((1 - u) * Math.PI, 0, 0);
-          pose.q.multiply(_q.setFromEuler(_e));
-        }
+        if (u < 1) flipAboutMiddle(pose, (1 - u) * Math.PI, 0.35 * Math.sin((1 - u) * Math.PI));
       }
     }
     main.set(i, pose.pos, pose.q, glyph, ink);
@@ -907,13 +906,12 @@ function poseRules(s: St, t: number) {
       const n = j * RS + 64 + k;
       const t0 = f.spill + k * 0.035;
       const from = new THREE.Vector3(r0(tr, k), tr.group.position.y + tr.y0 + TYPE.rim / 2, tr.group.position.z + tr.topZ + 0.06);
-      const p = t < t0 - 0.12 ? null : t < t0 ? dropPose(t, t0, from, { seed: n, h: 2.5, fall: 0.12 }) : tumblePose(t, t0, t0 + 0.32, from, ruleSpillTo[j][k], { seed: n, arc: 0.8 });
+      // (its turn on the paper is the tumble's own landing twist, so it never snaps round as it lands)
+      const rot = j < 2 ? RULE_SPILL.rot : RULE_SPILL.oneRow.rot;
+      const twist = (h2(n, 3) - 0.5) * 0.18 + (h2s(n, 3) - 0.5) * 2 * rot;
+      const p = t < t0 - 0.12 ? null : t < t0 ? dropPose(t, t0, from, { seed: n, h: 2.5, fall: 0.12 }) : tumblePose(t, t0, t0 + 0.32, from, ruleSpillTo[j][k], { seed: n, arc: 0.8, twist });
       if (!p) ruleSorts.hide(n);
-      else {
-        const rot = j < 2 ? RULE_SPILL.rot : RULE_SPILL.oneRow.rot;
-        if (t > t0 + 0.32) p.q.multiply(_q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), (h2s(n, 3) - 0.5) * 2 * rot));
-        ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
-      }
+      else ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
     }
   });
   ruleSorts.commit();

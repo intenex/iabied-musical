@@ -905,6 +905,11 @@ function buildStampTool(w: number, h: number) {
 }
 
 // ---------------------------------------------------------------- paper objects
+/** a falling paper's drift (page cm at the top of a 10 cm fall): from up the page and a little left */
+export const PAPER_FROM = [-2.5, 4] as const;
+/** from the left, level with its landing spot: for a paper that lands just in front of a counter (the counters stand at
+ *  the top of the page, so a fall from up the page sweeps through them) */
+export const PAPER_FROM_SIDE = [-5.5, -0.4] as const;
 export interface PaperOpts {
   x: number;
   y: number;
@@ -916,6 +921,13 @@ export interface PaperOpts {
   drop?: number;
   /** how high above the page it starts falling (cm, default 10: lower it when the lens is close above the landing spot) */
   height?: number;
+  /** where it drifts in from (page cm off its landing spot at the top of the fall, per 10 cm of height; default
+   *  PAPER_FROM, from up the page). A paper landing just in front of a counter comes from the side instead
+   *  (PAPER_FROM_SIDE), or its fall sweeps through the counter (sweep 7, lens A) */
+  from?: readonly [number, number];
+  /** how far it is turned in the paper's plane at the top of its fall (rad, default 0.4: its right end swings up the
+   *  page). A wide slip in front of a counter turns the other way (−), or its right end swings in behind the counter */
+  spin?: number;
   lift?: number;
   curl?: number;
   tape?: 'corners' | 'top' | 'none';
@@ -1581,11 +1593,12 @@ export class FtPage {
         const fall = 1 - u * u;
         const settle = o.t === undefined ? 0 : t > o.t ? Math.exp(-(t - o.t) / 0.08) * Math.sin((t - o.t) * 40) * 0.08 : 0;
         const hf = (o.height ?? 10) / 10;
+        const [fx, fy] = o.from ?? PAPER_FROM;
         const z = warpZ(o.x, o.y) + lift + fall * 10 * hf + Math.abs(settle);
-        group.position.set(o.x - fall * 2.5 * hf, o.y + fall * 4 * hf, z);
-        group.rotation.set(fall * 0.5, -fall * 0.3, rot + fall * 0.4);
+        group.position.set(o.x + fall * fx * hf, o.y + fall * fy * hf, z);
+        group.rotation.set(fall * 0.5, -fall * 0.3, rot + fall * (o.spin ?? 0.4));
         for (const tm of tapes) tm.visible = o.t === undefined || t >= o.t + 0.12;
-        sh.position.set(o.x - fall * 1.2, o.y + fall * 2, warpZ(o.x, o.y) + 0.003);
+        sh.position.set(o.x + fall * fx * 0.48, o.y + fall * fy * 0.5, warpZ(o.x, o.y) + 0.003);
         sh.rotation.z = rot;
         (sh.material as THREE.MeshBasicMaterial).opacity = 0.32 * (1 - fall * 0.7);
         sh.scale.setScalar(1 + fall * 0.6);

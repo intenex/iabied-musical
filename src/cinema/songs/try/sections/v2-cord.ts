@@ -27,6 +27,10 @@ const SEGS = 72;
 const TAG_X = -0.7;
 /** how far below the twine the tag lies (cm) */
 const TAG_DROP = 1.05;
+/** the twine once it slips off the antenna ("There goes the line home!"): its free end recoils back across THE GAP
+ *  and comes to rest just on Earth's side (end = the share of the way from the pin to the feed, past TAG_X so the tag
+ *  keeps hanging on it; drop = cm down the page). On the card it would lie under the S6 stamps that come down next. */
+const SLACK = { end: 0.355, drop: 1.6 };
 
 function twineTex() {
   const W = 256, H = 32;
@@ -173,6 +177,9 @@ export interface LineState {
   slack: number;
   /** the update tag's progress along the twine (0 at Earth, 1 at the antenna; < 0 hidden) */
   update: number;
+  /** the height (page-local cm) of the card the twine runs onto at (x, y), or null off it: the twine lies over the
+   *  card's back instead of along the paper under it and up through it to the antenna */
+  over?: (x: number, y: number) => number | null;
 }
 
 export class LineHome {
@@ -250,7 +257,7 @@ export class LineHome {
       return p;
     };
     // slack: the free end recoils toward Earth and the twine lies in a loose S across the line
-    const end = new THREE.Vector3(A.x + (B.x - A.x) * 0.62, A.y - 1.6, 0);
+    const end = new THREE.Vector3(A.x + (B.x - A.x) * SLACK.end, A.y - SLACK.drop, 0);
     const slackP = (u: number) => {
       const p = A.clone().lerp(end, u);
       const w = Math.sin(u * Math.PI * 2.2) * 1.3 * u + Math.sin(u * Math.PI * 5.1 + 1) * 0.25 * u;
@@ -267,6 +274,9 @@ export class LineHome {
       // as it falls the free end lifts a little and whips
       p.z += recoil * u * u;
       // pulled out from under the card: only the part already out is shown (the rest coils at the pin)
+      // where it crosses the card, it lies on its back
+      const h = s.over?.(p.x, p.y);
+      if (h != null) p.z = Math.max(p.z, h + R + 0.005);
       pts.push(p);
     }
     void t;

@@ -10,7 +10,7 @@ import { CHORUS, chorusLyricW } from '../look.ts';
 import { SHARED, CHORUS_KIT, FINAL } from '../copy.ts';
 import { posterTimes, type PosterTimes } from './e-time.ts';
 import { Poster } from './final-poster.ts';
-import { FinalSet, FPLACE } from './final-set.ts';
+import { FinalSet, FPLACE, AI_SEED } from './final-set.ts';
 import { endSlips } from './final-end.ts';
 import { CH1_LEFT_BASE } from './ch1.ts';
 import { ECHO_SAMPLES, ECHO_WINDOW } from './ch1-shots.ts';
@@ -84,6 +84,8 @@ const AI_Z: [number, number][] = [[-0.95, 0.84], [-0.4, 0.86], [-0.16, 0.93], [0
 /** F5-F7: after "First" the AI eases (over `dur` s) to where it waits: a little above the desk, over and in front of
  *  the right counter (world x, y, z) */
 const AI_WAIT = { x: 0.2, y: 0.115, z: 0.8, dur: 0.8 };
+/** the AI's float: a slow bob (m, rad/s) */
+const AI_FLOAT = { amp: 0.0025, w: 2.4 };
 /** F4: the focus follows the AI, then racks to the right counter from "other" to "side" (this share of the way), so
  *  its new plate (TRY 1 OF 1 · RETRIES 0, on "side") reads sharp while the light passes in front of it */
 const F4_RACK = 1;
@@ -287,10 +289,13 @@ const section: CinemaSection = {
     const aiOn = smooth(seg(t, T.l3 - 0.3, T.l3)) * (shot === 'F4' || shot === 'F5' || shot === 'F6' || shot === 'F7' ? 1 : 0);
     const az = curve(ax, s.aiZ);
     const wait = smooth(seg(t, T.ft, T.ft + AI_WAIT.dur));
-    F.ai.position.set(lerp(ax, AI_WAIT.x, wait), lerp(FPLACE.aiFrom.y, AI_WAIT.y, wait) + 0.006 * Math.sin(t * 9), lerp(az, AI_WAIT.z, wait));
+    // a slow float and breath (it bobbed 6 mm at 1.4 Hz and flickered 15% at 1.75 Hz: busy in the close F5)
+    F.ai.position.set(lerp(ax, AI_WAIT.x, wait), lerp(FPLACE.aiFrom.y, AI_WAIT.y, wait) + AI_FLOAT.amp * Math.sin(t * AI_FLOAT.w), lerp(az, AI_WAIT.z, wait));
     F.ai.visible = aiOn > 0.01;
     F.aiLight.intensity = 0.25 * aiOn;
-    F.aiGlow.material.opacity = aiOn * (0.85 + 0.15 * Math.sin(t * 11));
+    F.aiGlow.material.opacity = aiOn * (0.92 + 0.08 * Math.sin(t * AI_FLOAT.w * 1.3));
+    F.aiSeed.rotation.set(0.4 * Math.sin(t * 0.21), t * AI_SEED.spin, 0.2);
+    F.aiSeed.scale.setScalar(Math.max(0.001, aiOn));
     F.post.visible = shot === 'F4' || shot === 'F7';
 
     // ---------------------------------------------------------------- grade

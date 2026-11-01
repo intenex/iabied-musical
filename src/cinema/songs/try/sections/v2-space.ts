@@ -28,6 +28,8 @@ export const SPACE_SET = {
   lineY0: -60,
   lineH: 64,
   earth: new THREE.Vector3(-34, -6, -110),
+  /** 9:16: Earth's x (the tall frame cut it in half at the left edge) */
+  earthXP: -27,
   earthR: 9,
   /** the sun's direction (toward the sun) */
   sun: new THREE.Vector3(-0.8, 0.45, 0.4).normalize(),
@@ -99,53 +101,116 @@ class Stars {
 }
 
 // ---------------------------------------------------------------- Earth
+/** Earth's look (sweep 7: it was a flat sphere of noise, lit in its own frame, so it never showed a night side).
+ *  Lit in WORLD space by the sun: from this lens a gibbous Earth, day on the left, the terminator and the night's
+ *  city lights on the side facing THE GAP. `cloud` = cover, `city` = how bright the night lights are, `twilight` =
+ *  the warm band along the terminator, `halo` = the atmosphere's glow past the limb (× the planet's radius). */
+export const EARTH_LOOK = { cloud: 0.42, city: 0.85, twilight: 0.55, glint: 0.9, halo: 1.11, haloGain: 1.15 };
 function earthMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: SPACE_SET.sun.clone() }, uTime: { value: 0 } },
+    uniforms: { uSun: { value: SPACE_SET.sun.clone() }, uTime: { value: 0 }, uCloud: { value: EARTH_LOOK.cloud }, uCity: { value: EARTH_LOOK.city }, uTw: { value: EARTH_LOOK.twilight }, uGlint: { value: EARTH_LOOK.glint } },
     vertexShader: /* glsl */ `
-      varying vec3 vN; varying vec3 vP; varying vec3 vW;
-      void main(){ vN = normalize(normal); vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uSun; uniform float uTime;
-      varying vec3 vN; varying vec3 vP; varying vec3 vW;
-      ${NOISE}
+      varying vec3 vWN; varying vec3 vP; varying vec3 vW; varying vec3 vT; varying vec3 vB;
       void main(){
-        vec3 n = normalize(vN);
+        vP = position;
+        vWN = normalize(mat3(modelMatrix) * normal);
+        // a tangent frame (world) for the relief's shading
+        vec3 up = abs(normal.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 t = normalize(cross(up, normal));
+        vT = normalize(mat3(modelMatrix) * t);
+        vB = normalize(mat3(modelMatrix) * cross(normal, t));
+        vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uSun; uniform float uTime, uCloud, uCity, uTw, uGlint;
+      varying vec3 vWN; varying vec3 vP; varying vec3 vW; varying vec3 vT; varying vec3 vB;
+      ${NOISE}
+      float fbm6(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<6;i++){ s += a*vnoise(p); p = p*2.02 + 11.3; a *= 0.5; } return s; }
+      // continents: domain-warped, so the coasts wander like real ones
+      float landH(vec3 p){
+        vec3 q = p * 1.9 + vec3(1.7, 0.3, 4.1);
+        q += 0.55 * vec3(fbm3(q * 1.3), fbm3(q * 1.3 + 7.1), fbm3(q * 1.3 + 3.3));
+        return fbm6(q);
+      }
+      void main(){
         vec3 p = normalize(vP);
-        float land = fbm3(p * 2.3 + vec3(1.7, 0.3, 4.1));
-        float isLand = smoothstep(0.52, 0.56, land);
-        float ice = smoothstep(0.82, 0.9, abs(p.y));
-        vec3 ocean = mix(vec3(0.01, 0.05, 0.16), vec3(0.02, 0.12, 0.3), smoothstep(0.3, 0.52, land));
-        vec3 ground = mix(vec3(0.12, 0.2, 0.06), vec3(0.36, 0.28, 0.16), smoothstep(0.56, 0.75, fbm3(p * 6.0)));
-        vec3 col = mix(ocean, ground, isLand);
-        col = mix(col, vec3(0.85), ice);
-        float cl = smoothstep(0.58, 0.8, fbm3(p * 4.0 + vec3(uTime * 0.01, 0.0, 0.0)) + 0.15 * fbm3(p * 13.0));
-        col = mix(col, vec3(0.9), cl * 0.85);
-        float ndl = dot(n, uSun);
-        float day = smoothstep(-0.08, 0.25, ndl);
-        // the sun's glint on the ocean
+        vec3 n = normalize(vWN);
         vec3 v = normalize(cameraPosition - vW);
-        vec3 h = normalize(uSun + v);
-        float spec = pow(max(dot(n, h), 0.0), 60.0) * (1.0 - isLand) * (1.0 - cl);
-        vec3 lit = col * (0.02 + 0.85 * day) + vec3(1.0, 0.9, 0.75) * spec * 0.6 * day;
-        // the thin blue atmosphere on the limb, brightest on the day side
-        float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-        lit += vec3(0.18, 0.4, 1.0) * fres * (0.08 + 0.7 * smoothstep(-0.3, 0.6, ndl));
+        float lat = abs(p.y);
+        float h = landH(p);
+        float land = smoothstep(0.515, 0.535, h);
+        // relief: the height's slope across the surface bends the normal (mountains catch the low sun)
+        float e = 0.012;
+        vec3 tp = normalize(p + e * normalize(cross(vec3(0.0, 1.0, 0.0), p) + 1e-4));
+        vec3 bp = normalize(p + e * normalize(cross(p, normalize(cross(vec3(0.0, 1.0, 0.0), p) + 1e-4))));
+        float dh1 = landH(tp) - h, dh2 = landH(bp) - h;
+        vec3 nl = normalize(n - (vT * dh1 + vB * dh2) * 9.0 * land);
+        // the ground: forest, grassland and desert by a moisture field and latitude, ice at the poles
+        float moist = fbm3(p * 4.2 + 9.0) + 0.25 * (1.0 - smoothstep(0.15, 0.45, abs(lat - 0.42)));
+        vec3 forest = vec3(0.045, 0.085, 0.035), grass = vec3(0.16, 0.17, 0.07), desert = vec3(0.42, 0.31, 0.17);
+        vec3 ground = mix(desert, mix(grass, forest, smoothstep(0.55, 0.75, moist)), smoothstep(0.38, 0.55, moist));
+        ground *= 0.75 + 0.5 * fbm3(p * 22.0);
+        float ice = smoothstep(0.8, 0.88, lat + 0.06 * fbm3(p * 9.0));
+        ground = mix(ground, vec3(0.82, 0.85, 0.88), ice);
+        // the sea: deep blue, lighter over the shelves near the coasts
+        float shelf = smoothstep(0.44, 0.515, h);
+        vec3 sea = mix(vec3(0.006, 0.026, 0.085), vec3(0.03, 0.15, 0.24), shelf * shelf);
+        sea = mix(sea, vec3(0.75, 0.8, 0.85), ice);
+        vec3 surf = mix(sea, ground, land);
+        // clouds: swirled bands, thicker at mid latitudes, thin over the subtropics
+        // stretched along the latitudes (the winds), swirled, finer than the continents
+        vec3 cq = vec3(p.x, p.y * 2.2, p.z) * 5.2 + vec3(uTime * 0.006, 0.0, 0.0);
+        cq += 0.9 * vec3(fbm3(cq * 0.7 + 2.0), fbm3(cq * 0.7 + 5.0), fbm3(cq * 0.7 + 8.0));
+        float band = 0.12 * smoothstep(0.2, 0.5, lat) - 0.1 * (1.0 - smoothstep(0.1, 0.3, abs(lat - 0.25)));
+        float cd = fbm6(cq) + band;
+        float cl = smoothstep(1.0 - uCloud * 0.8, 1.0 - uCloud * 0.8 + 0.18, cd) * (0.55 + 0.45 * fbm3(p * 40.0));
+        // the light: the sun in world space
+        float ndl = dot(n, uSun), ndlR = dot(nl, uSun);
+        float day = smoothstep(-0.06, 0.22, ndl);
+        float tw = exp(-pow(ndl / 0.14, 2.0));
+        vec3 sunC = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.5, 0.22), tw * uTw);
+        vec3 lit = surf * sunC * (0.03 + 0.95 * max(ndlR, 0.0) * day);
+        // the sea's glint, a sharp core in a broad sheen, dimmed under cloud
+        vec3 hv = normalize(uSun + v);
+        float sp = pow(max(dot(n, hv), 0.0), 140.0) * 2.2 + pow(max(dot(n, hv), 0.0), 18.0) * 0.12;
+        lit += vec3(1.0, 0.92, 0.78) * sp * (1.0 - land) * (1.0 - cl) * day * uGlint;
+        // clouds on top, lit a touch past the terminator (they stand high)
+        float cday = smoothstep(-0.12, 0.2, ndl);
+        vec3 cloudC = vec3(0.95, 0.96, 0.98) * sunC * (0.02 + 0.98 * cday * (0.55 + 0.45 * max(ndl, 0.0)));
+        lit = mix(lit, cloudC, cl * 0.92);
+        // the night: city lights along the coasts and plains, under thin cloud only
+        float night = 1.0 - smoothstep(-0.12, 0.02, ndl);
+        float town = smoothstep(0.62, 0.78, fbm3(p * 38.0)) * smoothstep(0.66, 0.9, fbm3(p * 9.0 + 4.0) + 0.3 * (1.0 - ice));
+        float coast = 1.0 - smoothstep(0.0, 0.06, h - 0.525);
+        lit += vec3(1.0, 0.62, 0.28) * town * land * (0.45 + 0.8 * coast) * night * (1.0 - cl * 0.85) * 0.5 * uCity;
+        // the atmosphere on the face: a blue veil thickening to the limb, warm along the terminator
+        float fres = pow(1.0 - max(dot(n, v), 0.0), 2.6);
+        vec3 sky = mix(vec3(0.16, 0.38, 1.0), vec3(1.0, 0.45, 0.2), tw * uTw * 0.8);
+        lit = lit * (1.0 - 0.35 * fres * day) + sky * fres * (0.04 + 0.9 * smoothstep(-0.2, 0.55, ndl));
         gl_FragColor = vec4(lit, 1.0);
       }`,
   });
 }
+/** the atmosphere's glow past the limb: a back-faced shell, brightest just off the planet's edge on the day side */
 function atmosphere() {
+  const k = EARTH_LOOK.halo;
+  const limb = Math.sqrt(1 - 1 / (k * k));
   return new THREE.ShaderMaterial({
-    uniforms: { uSun: { value: SPACE_SET.sun.clone() } },
+    uniforms: { uSun: { value: SPACE_SET.sun.clone() }, uLimb: { value: limb }, uGain: { value: EARTH_LOOK.haloGain } },
     vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uSun; varying vec3 vN; varying vec3 vW;
+      uniform vec3 uSun; uniform float uLimb, uGain; varying vec3 vN; varying vec3 vW;
       void main(){
         vec3 v = normalize(cameraPosition - vW);
-        float rim = pow(1.0 - abs(dot(normalize(vN), v)), 4.0);
-        float day = smoothstep(-0.4, 0.6, dot(normalize(vN), uSun));
-        gl_FragColor = vec4(vec3(0.2, 0.45, 1.1) * rim * (0.05 + 0.5 * day), 1.0);
+        vec3 n = normalize(vN);
+        // 0 at the shell's edge → 1 at the planet's limb
+        float r = clamp(-dot(n, v) / uLimb, 0.0, 1.0);
+        float g = pow(r, 3.2);
+        float ndl = dot(n, uSun);
+        float day = smoothstep(-0.35, 0.5, ndl);
+        float tw = exp(-pow(ndl / 0.2, 2.0));
+        vec3 c = mix(vec3(0.2, 0.48, 1.15), vec3(1.0, 0.5, 0.25), tw * 0.5);
+        gl_FragColor = vec4(c * g * (0.03 + 0.9 * day) * uGain, 1.0);
       }`,
     transparent: true,
     depthWrite: false,
@@ -154,80 +219,212 @@ function atmosphere() {
   });
 }
 
+// ---------------------------------------------------------------- the Milky Way
+/** the galaxy's glow behind the stars, along the stars' own dense band: a soft river of light with dark dust lanes.
+ *  Dim on purpose (the read-along lies on space): `gain` is its peak, `width` its spread (rad) */
+export const MILKY = { gain: 0.016, width: 0.15, dust: 0.55 };
+class MilkyWay {
+  readonly mesh: THREE.Mesh;
+  constructor(lens: Record<string, THREE.IUniform>) {
+    // the stars' band: the equator tilted 0.5 rad about z (Stars)
+    const bandN = new THREE.Vector3(-Math.sin(0.5), Math.cos(0.5), 0);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...lens, uN: { value: bandN }, uGain: { value: MILKY.gain }, uW: { value: MILKY.width }, uDust: { value: MILKY.dust }, uAmt: { value: 1 } },
+      vertexShader: /* glsl */ `
+        uniform mat4 uBaseView, uBaseProj; varying vec3 vD;
+        void main(){ vD = normalize(position); vec4 mv = uBaseView * vec4(position + cameraPosition, 1.0); gl_Position = uBaseProj * mv; gl_Position.z = gl_Position.w * 0.99999; }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uN; uniform float uGain, uW, uDust, uAmt; varying vec3 vD;
+        ${NOISE}
+        void main(){
+          vec3 d = normalize(vD);
+          float off = dot(d, uN);
+          float wob = 0.06 * (fbm3(d * 3.0) - 0.5);
+          float core = exp(-pow((off + wob) / uW, 2.0));
+          // grainy star clouds, not smoke: two fine octaves multiplied
+          float clouds = 0.35 + 1.6 * fbm3(d * 14.0 + 3.0) * fbm3(d * 31.0 + 1.0);
+          // the dust lanes: dark rifts down the middle of the band
+          float lane = smoothstep(0.55, 0.72, fbm3(d * 16.0 + 6.0)) * exp(-pow((off - 0.02) / (uW * 0.35), 2.0));
+          float k = core * clouds * (1.0 - uDust * lane);
+          vec3 c = mix(vec3(0.6, 0.68, 0.9), vec3(0.95, 0.92, 0.86), exp(-pow(off / (uW * 0.5), 2.0)));
+          gl_FragColor = vec4(c * k * uGain * uAmt, 1.0);
+        }`,
+      depthWrite: false,
+      depthTest: true,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+    });
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(250, 64, 32), mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = -20;
+  }
+}
+
 // ---------------------------------------------------------------- the probe
-/** crinkled gold foil (multi-layer insulation): a tile */
+/** crinkled gold foil (multi-layer insulation): a tile of soft pillows and sharp creases (it doubles as its bump) */
 function foilTex() {
-  const N = 256;
+  const N = 512;
   const [cv, c] = mkCanvas(N, N);
   const img = c.createImageData(N, N);
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
-      const n = vnoise2(x / 14, y / 14, 3) * 0.6 + vnoise2(x / 5, y / 5, 4) * 0.4;
-      const k = 0.55 + 0.6 * n;
+      const n = vnoise2(x / 30, y / 30, 3) * 0.55 + vnoise2(x / 11, y / 11, 4) * 0.3 + vnoise2(x / 4, y / 4, 7) * 0.15;
+      // creases: thin bright/dark ridges where a second field crosses its middle
+      const cr = Math.abs(vnoise2(x / 18 + 3, y / 23, 9) - 0.5);
+      const crease = Math.exp(-cr * cr * 900) * 0.45;
+      const k = 0.42 + 0.75 * n + crease;
       const i = (y * N + x) * 4;
-      img.data[i] = Math.min(255, 230 * k);
-      img.data[i + 1] = Math.min(255, 170 * k);
-      img.data[i + 2] = Math.min(255, 60 * k);
+      img.data[i] = Math.min(255, 236 * k);
+      img.data[i + 1] = Math.min(255, 168 * k);
+      img.data[i + 2] = Math.min(255, 58 * k);
       img.data[i + 3] = 255;
     }
   c.putImageData(img, 0, 0);
   return mkTexture(cv, true, true);
 }
-/** a solar wing's face: a silver frame, four panels, rows of blue-violet cells with silver bus lines between them
- *  (the cells read from across the frame: a big grid, not a fine one) */
+/** a solar wing's face: a silver frame, three panels, a fine grid of blue-violet cells with silver bus lines between
+ *  them and the faint diagonal of each cell's corner chamfers; a slight sheen varies cell to cell */
 function cellsTex() {
-  const W = 512, H = 144;
+  const W = 1024, H = 256;
   const [cv, c] = mkCanvas(W, H);
   c.fillStyle = '#C9CDD3';
   c.fillRect(0, 0, W, H);
-  const fr = 6, gapP = 8, panels = 4;
+  const fr = 8, gapP = 10, panels = 3;
   const pw = (W - 2 * fr - gapP * (panels - 1)) / panels;
   for (let p = 0; p < panels; p++) {
     const x0 = fr + p * (pw + gapP);
-    c.fillStyle = '#141C3C';
+    c.fillStyle = '#10162E';
     c.fillRect(x0, fr, pw, H - 2 * fr);
-    const nx = 6, ny = 4, cw = (pw - 4) / nx, ch = (H - 2 * fr - 4) / ny;
+    const nx = 14, ny = 8, cw = (pw - 4) / nx, ch = (H - 2 * fr - 4) / ny;
     for (let i = 0; i < nx; i++)
       for (let j = 0; j < ny; j++) {
         const k = h2(p * 31 + i, j, 5);
-        c.fillStyle = `rgb(${34 + 18 * k},${52 + 22 * k},${120 + 40 * k})`;
-        c.fillRect(x0 + 2 + i * cw + 1, fr + 2 + j * ch + 1, cw - 2, ch - 2);
+        const x = x0 + 2 + i * cw + 1, y = fr + 2 + j * ch + 1;
+        const g = c.createLinearGradient(x, y, x + cw, y + ch);
+        g.addColorStop(0, `rgb(${30 + 16 * k},${44 + 20 * k},${112 + 36 * k})`);
+        g.addColorStop(1, `rgb(${22 + 12 * k},${34 + 16 * k},${92 + 30 * k})`);
+        c.fillStyle = g;
+        c.fillRect(x, y, cw - 2, ch - 2);
+        // the cell's fingers: fine horizontal silver lines, and its two bus bars
+        c.fillStyle = 'rgba(190,200,220,0.16)';
+        for (let f = 1; f < 6; f++) c.fillRect(x, y + (f * (ch - 2)) / 6, cw - 2, 0.6);
+        c.fillStyle = 'rgba(205,212,225,0.5)';
+        c.fillRect(x + (cw - 2) * 0.3, y, 1.2, ch - 2);
+        c.fillRect(x + (cw - 2) * 0.7, y, 1.2, ch - 2);
       }
   }
   return mkTexture(cv);
 }
+/** the wing's back: a grey honeycomb substrate with its frame ribs */
+function wingBackTex() {
+  const W = 512, H = 128;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = '#5E6066';
+  c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(30,30,34,0.55)';
+  c.lineWidth = 3;
+  for (let i = 0; i <= 6; i++) c.strokeRect(4 + (i * (W - 8)) / 6, 4, 0.5, H - 8);
+  c.strokeRect(4, 4, W - 8, H - 8);
+  c.strokeRect(4, H / 2, W - 8, 0.5);
+  return mkTexture(cv);
+}
+/** the dish's face: a white reflector with its radial ribs and panel seams */
+function dishTex() {
+  const N = 256;
+  const [cv, c] = mkCanvas(N, N);
+  c.fillStyle = '#E9E7E1';
+  c.fillRect(0, 0, N, N);
+  c.strokeStyle = 'rgba(80,80,86,0.35)';
+  c.lineWidth = 2;
+  for (let i = 0; i < 12; i++) c.strokeRect((i * N) / 12, 0, 0.5, N);
+  for (const v of [0.35, 0.7]) c.strokeRect(0, v * N, N, 0.5);
+  return mkTexture(cv);
+}
+/** the probe (sweep 7: was a foil box between two flat wings). An octagonal bus in crinkled gold blanket with a white
+ *  radiator on its deck, two three-panel wings on yokes (cells on the face, a grey substrate on the back), a ribbed
+ *  high-gain dish with its feed on a tripod, a magnetometer boom and four thruster bells */
 function buildProbe(env: THREE.Texture) {
   const g = new THREE.Group();
-  const foil = new THREE.MeshPhysicalMaterial({ map: foilTex(), metalness: 0.7, roughness: 0.38, envMap: env, envMapIntensity: 1.4 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xe8e6e0, roughness: 0.5, envMap: env, envMapIntensity: 0.6 });
-  const cells = new THREE.MeshStandardMaterial({ map: cellsTex(), color: 0x9fb4ff, roughness: 0.35, metalness: 0.25, envMap: env, envMapIntensity: 1.0 });
+  const ft = foilTex();
+  const foil = new THREE.MeshPhysicalMaterial({ map: ft, bumpMap: ft, bumpScale: 2.2, metalness: 0.85, roughness: 0.3, envMap: env, envMapIntensity: 1.8, clearcoat: 0.3 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xe8e6e0, roughness: 0.55, envMap: env, envMapIntensity: 0.6 });
+  const dishM = new THREE.MeshStandardMaterial({ map: dishTex(), roughness: 0.6, envMap: env, envMapIntensity: 0.5, side: THREE.DoubleSide });
+  const cells = new THREE.MeshPhysicalMaterial({ map: cellsTex(), color: 0xaabaff, roughness: 0.22, metalness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1, envMap: env, envMapIntensity: 1.2 });
+  const back = new THREE.MeshStandardMaterial({ map: wingBackTex(), roughness: 0.7, metalness: 0.2, envMap: env, envMapIntensity: 0.4 });
   const strut = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 1, roughness: 0.3, envMap: env });
-  const bus = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 0.9), foil);
-  g.add(bus);
-  // two solar wings on struts (the classic silhouette: a foil box between two wings)
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2a2b2e, metalness: 0.6, roughness: 0.45, envMap: env, envMapIntensity: 0.6 });
+  const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.1, 8), foil);
+  bus.rotation.y = Math.PI / 8;
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 8), white);
+  deck.rotation.y = Math.PI / 8;
+  deck.position.y = 0.57;
+  g.add(bus, deck);
+  // two wings, each three panels on a yoke (cells face +y, toward the sun)
   for (const side of [1, -1]) {
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.04, 1.0), cells);
-    panel.position.set(side * 2.6, 0, 0);
-    g.add(panel);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), strut);
-    arm.rotation.z = Math.PI / 2;
-    arm.position.set(side * 0.8, 0, 0);
-    g.add(arm);
+    const yoke = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 10), strut);
+    yoke.rotation.z = Math.PI / 2;
+    yoke.position.set(side * 0.95, 0, 0);
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 12), dark);
+    hinge.position.set(side * 1.32, 0, 0);
+    g.add(yoke, hinge);
+    for (let i = 0; i < 3; i++) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.035, 1.05), [strut, strut, cells, back, strut, strut]);
+      panel.position.set(side * (1.98 + i * 1.2), 0, 0);
+      // flip the texture so both wings read the same way round
+      if (side < 0) panel.rotation.y = Math.PI;
+      g.add(panel);
+    }
   }
-  // a thruster bell under the bus, a magnetometer boom off its corner
-  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.26, 0.36, 20, 1, true), strut);
-  bell.position.set(0, -0.73, 0);
-  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.6, 6), strut);
+  // four thruster bells under the bus
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 0.2, 16, 1, true), strut);
+    bell.position.set(Math.cos(a) * 0.32, -0.66, Math.sin(a) * 0.32);
+    g.add(bell);
+  }
+  // a magnetometer boom off the corner, its sensor at the tip
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.8, 6), strut);
   boom.rotation.x = Math.PI / 2;
-  boom.position.set(0.35, 0.4, 1.2);
-  g.add(bell, boom);
-  const dish = new THREE.Mesh(new THREE.SphereGeometry(0.75, 32, 12, 0, Math.PI * 2, 0, 0.7), white);
-  dish.scale.set(1, 0.45, 1);
-  dish.rotation.x = Math.PI;
-  dish.position.set(-0.2, 0.95, 0);
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), strut);
-  mast.position.set(-0.2, 0.62, 0);
-  g.add(dish, mast);
+  boom.position.set(0.42, 0.3, 1.4);
+  const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 12), white);
+  sensor.rotation.x = Math.PI / 2;
+  sensor.position.set(0.42, 0.3, 2.32);
+  g.add(boom, sensor);
+  // the high-gain dish: a shallow paraboloid, its rim, the feed on a tripod
+  const prof: THREE.Vector2[] = [];
+  for (let i = 0; i <= 16; i++) {
+    const r = (i / 16) * 0.8;
+    prof.push(new THREE.Vector2(r, (r * r) / (4 * 0.55)));
+  }
+  // (on a pivot on the deck that keeps it pointed home at Earth, SpaceSet.update; the dish opens along the pivot's +z)
+  const aim = new THREE.Group();
+  aim.position.set(0, 0.72, 0);
+  const hga = new THREE.Group();
+  hga.rotation.x = Math.PI / 2;
+  aim.add(hga);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 10), strut);
+  mast.position.set(0, 0.64, 0);
+  g.add(aim, mast);
+  g.userData.aim = aim;
+  const dish = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), dishM);
+  dish.position.set(0, 0, 0);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.018, 8, 48), white);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.set(0, (0.8 * 0.8) / 2.2, 0);
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.14, 12), dark);
+  feed.position.set(0, 0.55, 0);
+  hga.add(dish, rim, feed);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const foot = new THREE.Vector3(Math.cos(a) * 0.62, (0.62 * 0.62) / 2.2, Math.sin(a) * 0.62);
+    const top = new THREE.Vector3(0, 0.5, 0);
+    const len = foot.distanceTo(top);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 5), strut);
+    leg.position.copy(foot).add(top).multiplyScalar(0.5);
+    leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(foot).normalize());
+    hga.add(leg);
+  }
   return g;
 }
 
@@ -280,18 +477,21 @@ export class SpaceSet {
   readonly sun: THREE.DirectionalLight;
   readonly env: THREE.Texture;
   private stars: Stars;
+  private milky: MilkyWay;
   private earthMat: THREE.ShaderMaterial;
 
   private constructor(cin: Cinema) {
     this.env = spaceEnv(cin);
     this.stars = new Stars(cin.lensUniforms);
-    this.group.add(this.stars.points);
+    this.milky = new MilkyWay(cin.lensUniforms);
+    this.group.add(this.milky.mesh, this.stars.points);
     this.earthMat = earthMaterial();
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(SPACE_SET.earthR, 96, 64), this.earthMat);
     this.earth.position.copy(SPACE_SET.earth);
+    if (cin.portrait) this.earth.position.x = SPACE_SET.earthXP;
     this.earth.rotation.set(0.35, 2.2, 0.1);
-    const atm = new THREE.Mesh(new THREE.SphereGeometry(SPACE_SET.earthR * 1.06, 64, 32), atmosphere());
-    atm.position.copy(SPACE_SET.earth);
+    const atm = new THREE.Mesh(new THREE.SphereGeometry(SPACE_SET.earthR * EARTH_LOOK.halo, 64, 32), atmosphere());
+    atm.position.copy(this.earth.position);
     this.group.add(this.earth, atm);
     this.line = ftRedLine({ height: SPACE_SET.lineH, width: 0.22, labelH: 1.8, glow: 0.55 });
     this.line.position.set(SPACE_SET.lineX, SPACE_SET.lineY0, SPACE_SET.lineZ);
@@ -341,9 +541,13 @@ export class SpaceSet {
     // the probe turns its solar wing to the sun (and to us)
     this.probe.rotation.set(1.25 + 0.05 * Math.sin(t * 0.4), -0.35 + t * 0.03, 0.15);
     this.probe.visible = s.probe < 0.999;
+    // the high-gain dish stays pointed home
+    this.probe.updateMatrixWorld(true);
+    (this.probe.userData.aim as THREE.Object3D).lookAt(this.earth.getWorldPosition(new THREE.Vector3()));
     this.wrench.visible = s.wrench.show;
     this.wrench.position.copy(s.wrench.pos);
     this.wrench.rotation.copy(s.wrench.rot);
     (this.stars.points.material as THREE.ShaderMaterial).uniforms.uAmt.value = s.stars ?? 1;
+    (this.milky.mesh.material as THREE.ShaderMaterial).uniforms.uAmt.value = s.stars ?? 1;
   }
 }
