@@ -135,9 +135,11 @@ const CAM = {
   E1b: { l: { pos: V(1.22, 1.8, -7.42), tgt: V(1.8, 2.16, -8.5), fov: 34 }, p: { pos: V(1.3, 1.78, -7.35), tgt: V(1.8, 2.12, -8.5), fov: 50 } },
   E2a: { l: { pos: V(0.15, 1.62, 5.55), tgt: V(0.6, 1.72, 6.87), fov: 34 }, p: { pos: V(0.25, 1.62, 5.4), tgt: V(0.6, 1.72, 6.87), fov: 52 } },
   E2b: { l: { pos: V(2.35, 1.35, 3.05), tgt: V(1.8, 0.98, 1.6), fov: 34 }, p: { pos: V(2.2, 1.4, 3.15), tgt: V(1.8, 0.98, 1.6), fov: 52 } },
-  // portrait: off-axis along the rack face, so the row recedes and the three that break (3–5) are big
-  Fa: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 34 }, p: { pos: V(-1.2, 1.38, -7.2), tgt: V(-1.98, 1.24, -7.72), fov: 48 } },
-  Fb: { l: { pos: V(-1.24, 1.42, -7.35), tgt: V(-1.98, 1.28, -7.85), fov: 35 }, p: { pos: V(-1.12, 1.42, -7.1), tgt: V(-1.97, 1.24, -7.95), fov: 50 } },
+  // portrait (sweep 7): back and square enough to the rack that all six locks and their tags stand in the tall frame
+  // ("Half the clever locks" needs the whole row: off-axis, the receding row lost HONEYPOTS and cut FAKE EXITS), the
+  // row centred at both ends of the drift
+  Fa: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 34 }, p: { pos: V(-0.43, 1.5, -6.96), tgt: V(-1.96, 1.24, -7.63), fov: 48 } },
+  Fb: { l: { pos: V(-1.24, 1.42, -7.35), tgt: V(-1.98, 1.28, -7.85), fov: 35 }, p: { pos: V(-0.51, 1.53, -6.81), tgt: V(-1.995, 1.24, -7.62), fov: 49 } },
   // three-quarter along the hero cable, a touch below it: the cuffs recede (0 near, slips on "chains"; 1 holds;
   // 2 far, slips on "hold"), the cable running diagonally through the frame
   Ga: { l: { pos: V(1.55, 2.45, -9.15), tgt: V(0.05, 2.95, -11.0), fov: 36 }, p: { pos: V(1.4, 2.4, -8.85), tgt: V(0.05, 2.95, -11.05), fov: 52 } },
