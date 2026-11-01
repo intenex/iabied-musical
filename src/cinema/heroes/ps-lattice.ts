@@ -79,7 +79,8 @@ interface Seg {
   s0: number;
   s1: number;
   /** the morph pose's own polyline: where this segment runs along it [from, to], its length and a phase 0..1 for
-   *  the thought pulses that travel along it (LatticeOpts.mindRadii; none: no pulses) */
+   *  the thought pulses that travel along it (+2 on the phase marks a sulcus, which fades when the mind is small;
+   *  LatticeOpts.mindRadii; none: no pulses) */
   mpath?: [number, number, number, number];
 }
 
@@ -177,13 +178,16 @@ export class SegBuilder {
 /** the thought pulses along the mind's folds (LatticeState.pulse): speed (brain units/s along a fold; the brain is
  *  2 units long), the bead's half-length (units) and its brightness over the line's */
 export const PULSE = { speed: 0.42, width: 0.05, gain: 1.7 };
+/** the mind small on screen (its length in px at the frame's height): below px[1] its sulci fade toward (1 - dim) of
+ *  their weight, fully by px[0] (the outline, the midline and the fissures keep theirs) */
+export const MIND_SMALL = { px: [260, 560], dim: 0.68 };
 
 const VERT = /* glsl */ `
   attribute vec2 corner;
   attribute vec3 aA; attribute vec3 aB; attribute vec3 aMA; attribute vec3 aMB;
   attribute vec4 aInfo;   // order, dur, kind, bright
   attribute vec3 aMorph;  // delay, arc, lod
-  attribute vec4 aPath;   // the morph pose's polyline: from, to, length, phase (phase < 0: no pulses)
+  attribute vec4 aPath;   // the morph pose's polyline: from, to, length, phase (phase < 0: no pulses; phase >= 2: a sulcus)
   uniform mat4 uBaseView, uBaseProj;
   uniform vec3 uMindR;     // the morph pose's radii (local); 0 = no mind shading
   uniform float uMindShade, uPulse, uPulseT;
@@ -262,13 +266,19 @@ const VERT = /* glsl */ `
       vec3 pv = (vm * vec4(midL, 1.0)).xyz;
       float facing = dot(nv, normalize(-pv));
       float surf = mix(0.2, 1.0, smoothstep(-0.32, 0.18, facing)) * (1.0 - 0.28 * smoothstep(0.45, 0.95, facing));
-      float shade = mix(0.5, surf, smoothstep(0.55, 0.85, length(dl)));
+      float shade = mix(0.36, surf, smoothstep(0.55, 0.85, length(dl)));
+      // small on screen, the sulci (aPath.w >= 2) step back to a faint texture and the outline and the fissures
+      // carry the shape (a labyrinth of full-weight lines in a small brain reads as a scribble)
+      float brainPx = (ppu / max(uDetail, 1e-3)) * 2.0 * uMindR.x;
+      float small = 1.0 - smoothstep(${MIND_SMALL.px[0].toFixed(1)}, ${MIND_SMALL.px[1].toFixed(1)}, brainPx);
+      float sulc = step(2.0, aPath.w);
+      shade *= 1.0 - ${MIND_SMALL.dim.toFixed(2)} * small * sulc;
       vB *= mix(1.0, shade, uMindShade * mt);
       // thoughts: a bead of light runs along each fold of the brain now and then (the gap is the polyline's length
       // again plus a pause, each with its own phase), slow and sparse
       if (aPath.w >= 0.0 && uPulse > 0.0) {
         float period = aPath.z * 3.0 + 1.6;
-        vPC = mod(uPulseT * ${PULSE.speed.toFixed(3)} + aPath.w * period, period) - 0.15;
+        vPC = mod(uPulseT * ${PULSE.speed.toFixed(3)} + fract(aPath.w) * period, period) - 0.15;
         vPS = corner.x < 0.5 ? aPath.x : aPath.y;
         vPOn = uPulse * mt * smoothstep(-0.2, 0.3, facing);
       }

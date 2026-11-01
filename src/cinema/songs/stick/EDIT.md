@@ -166,7 +166,8 @@ ship.light (PointLight, already in the group) · ship.lightInfo() → { pos, col
   - the masts and yards become neurons and the brain stem.
   - It reads as a solid: lines on the brain's far side dim, the near face sits a little under its rim, and beads of
     light ("thoughts") run slowly along the folds. Knobs: `MIND_LOOK` {shade, pulse} and `BRAIN_DRAW` {sulci (false =
-    the old profiles), wave (the gyri's spacing), warp} in ps-ship.ts; `PULSE` {speed, width, gain} in ps-lattice.ts;
+    the old profiles), wave (the gyri's spacing), warp} in ps-ship.ts; `PULSE` {speed, width, gain} and `MIND_SMALL` {px, dim} (small on screen, the sulci, the cells' dendrites and the
+    axons step back to a faint texture so the outline and the fissures carry the shape) in ps-lattice.ts;
     `ship.update({ mindShade, pulse })` overrides per shot.
 - The brain sits at `SHIP.brainCentre` (local (0, 12.5, 0)), about 23 m long.
 - `detail` is the level of detail: when the ship is small on screen, fine lines fade and far lines thin and dim, so it never blooms into a blob. 2 keeps more lines; it rises automatically with `toMind`.

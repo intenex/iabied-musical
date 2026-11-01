@@ -762,10 +762,15 @@ function buildBrainPolys() {
     // rigging, the crown's to the sails and the fine detail), so most of the mind's lines lie on its surface
     const sul = brainSulci();
     const w = (l: THREE.Vector3[]) => l.map((q) => W(q.x, q.y, q.z));
-    cortex.push(...sul.outline.map(w), ...sul.fissures.map(w), ...sul.lateral.filter((_, i) => i % 2 === 0).map(w));
-    sulciRig.push(...sul.lateral.filter((_, i) => i % 2 === 1).map(w));
-    slices.push(...sul.cap.filter((_, i) => i % 2 === 0).map(w));
-    sulciFine.push(...sul.cap.filter((_, i) => i % 2 === 1).map(w));
+    const ws = (l: THREE.Vector3[]) => {
+      const o = w(l);
+      SULCI.add(o);
+      return o;
+    };
+    cortex.push(...sul.outline.map(w), ...sul.fissures.map(w), ...sul.lateral.filter((_, i) => i % 2 === 0).map(ws));
+    sulciRig.push(...sul.lateral.filter((_, i) => i % 2 === 1).map(ws));
+    slices.push(...sul.cap.filter((_, i) => i % 2 === 0).map(ws));
+    sulciFine.push(...sul.cap.filter((_, i) => i % 2 === 1).map(ws));
   } else {
     // cortex: sagittal contours (z = const): the profile with its folds, nested toward the midline
     for (const z of [0.05, 0.13, 0.22, 0.31, 0.4, 0.49, 0.57, 0.64]) {
@@ -875,6 +880,9 @@ function buildBrainPolys() {
     if (Math.abs(i) <= 11) frame.push([W(-h, i * 0.1, 0), W(h, i * 0.1, 0)]);
   }
   if (BRAIN_DRAW.sulci) {
+    // the cells' dendrites step back with the sulci when the mind is small (the stem, the first 8, stays)
+    nerves.slice(8).forEach((l) => SULCI.add(l));
+    net.slice(-3).forEach((l) => SULCI.add(l));
     // the inner network keeps only its three axons (the cells' links); its other lines are folds now
     return { cortex, slices, nerves, net: [...sulciRig, ...net.slice(-3)], frame, syn: sulciFine };
   }
@@ -884,6 +892,8 @@ function buildBrainPolys() {
 /** resample polylines into exactly n segments (distributed by length; dropped shortest first if n is small); each
  *  carries where it runs along its polyline [from, to, length, phase] in brain units (for the thought pulses) */
 type MindSeg = [THREE.Vector3, THREE.Vector3, [number, number, number, number]?];
+/** the sulci's polylines (their segments' phase gets +2: they fade when the mind is small on screen) */
+const SULCI = new WeakSet<THREE.Vector3[]>();
 function resample(polys: THREE.Vector3[][], n: number): MindSeg[] {
   const out: MindSeg[] = [];
   if (n <= 0) return out;
@@ -909,7 +919,7 @@ function resample(polys: THREE.Vector3[][], n: number): MindSeg[] {
       return p[p.length - 1].clone();
     };
     const ph = Math.sin(pi * 91.7 + c * 3.3) * 43758.5453;
-    const phase = ph - Math.floor(ph);
+    const phase = ph - Math.floor(ph) + (SULCI.has(p) ? 2 : 0);
     for (let k = 0; k < c; k++) out.push([at((L * k) / c), at((L * (k + 1)) / c), [(L * k) / c / BR.s, (L * (k + 1)) / c / BR.s, L / BR.s, phase]]);
   });
   return out;
@@ -938,7 +948,7 @@ function assignMind(b: SegBuilder) {
       s.ma = ta;
       s.mb = tb;
       // thoughts run along the folds, the slices, the cells and the net (not the measuring frame or the synapse ticks)
-      if (path && k !== K.cons && k !== K.detail) s.mpath = path;
+      if (path && k !== K.cons && (k !== K.detail || BRAIN_DRAW.sulci)) s.mpath = path;
       // the fold sweeps from the bow back, with a little scatter
       const mx = (s.a.x + s.b.x) / 2;
       const h = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
