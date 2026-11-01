@@ -68,8 +68,10 @@ import { TripodCam } from './sh-hall-tripod.ts';
  *     stars?: { hour: number, open?: boolean, gain?: number },  // THE STAR CLOCK: arcs of 15° per night hour
  *                                          //   (pass nightHour(clock, t)); open = false draws stars as points
  *                                          //   (the shutter is closed, before "Begin."); default hour 0, open true
- *     room?: { light?: number, green?: number, door?: number },  // the control room: ceiling light 0..1 (1),
- *                                          //   the panel's green glow on the room (1), door swing 0 shut .. 1 open
+ *     room?: { light?: number, green?: number, door?: number, fill?: number },  // the control room: ceiling light 0..1 (1),
+ *                                          //   the panel's green glow on the room (1), door swing 0 shut .. 1 open,
+ *                                          //   fill = the troffer's even point light as a share of `light` (1; a
+ *                                          //   section that brings its own shaped key from the troffer lowers it)
  *     tripod?: { wind?: number (the timer key's turn), shutter?: number, timer?: string, limit?: number, press?: number, flash?: number, visible?: boolean },
  *                                          // THE TRIPOD CAMERA: shutter 0 closed .. 1 open; timer = the dial's
  *                                          //   readout ('16:00:00' or runClock(...)); limit = the red set index on
@@ -233,7 +235,7 @@ export interface HallState {
   haze?: number;
   dawn?: number;
   stars?: { hour: number; open?: boolean; gain?: number };
-  room?: { light?: number; green?: number; door?: number };
+  room?: { light?: number; green?: number; door?: number; fill?: number };
   tripod?: { wind?: number; shutter?: number; timer?: string; limit?: number; hand?: number; press?: number; flash?: number; visible?: boolean };
   darkroom?: { lamp?: number };
   floor?: { reflect?: number };
@@ -1311,7 +1313,7 @@ export class ShHall {
     const rm = s.room ?? {};
     const rl = rm.light ?? 1;
     this.roomLightMat.color.setScalar(3.5 * rl);
-    this.roomLight.intensity = 6 * rl;
+    this.roomLight.intensity = 6 * rl * (rm.fill ?? 1);
     this.roomGreen.intensity = 2.5 * (rm.green ?? 1);
     this.door.rotation.y = -(rm.door ?? 0) * 1.6;
     this.lampMat.color.setRGB(4 * (s.darkroom?.lamp ?? 1), 0.5 * (s.darkroom?.lamp ?? 1), 0.15 * (s.darkroom?.lamp ?? 1));

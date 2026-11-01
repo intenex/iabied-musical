@@ -126,6 +126,15 @@ const I1_APERTURE = 0.012;
 /** I1: the printer's image-based light (its materials' env reflections, which lit it evenly from everywhere) scaled
  *  to `dark` before the tile and `lit` once it's on, so the tile's key and the hall's rim model it */
 const I1_ENV = { dark: 0.06, lit: 0.3 };
+/** I2a, I2, I3: the room's light once the troffer stutters on (sweep 7: it was even, the troffer's point light and the
+ *  printer's env reflections lighting it from everywhere, so I3's square-on frame read flat against the dark glass).
+ *  The troffer over the room's middle (x 0: 1.8 m left of the printer, 1.65 m in front of it) is the key: a soft
+ *  downlight from its printer-side edge (`pos`), aimed `aim` above the print line, at the troffer's own level (it
+ *  stutters on with it), casting the paper rack's and the printer's soft shadows on the paper, the stand and the
+ *  floor. The troffer's even point light drops to `fill` of itself and the printer's env reflections to `env`; the
+ *  panel's green glow stays as the fill from behind the lens. (I1's red rim stays off here: from I3's square-on
+ *  camera it lit the mullion behind the printer as a red line and smeared pink across the printer's deck) */
+const TROFFER_KEY = { color: '#eef4ff', power: 30, pos: V3(0.35, 3.1, 3.3), aim: V3(0, 0.1, 0), angle: 0.42, penumbra: 0.9, fill: 0.12, env: 0.2 };
 
 /** camera framings per shot: l = 16:9, p = 9:16 */
 const CAM = {
@@ -298,6 +307,7 @@ const section: CinemaSection = {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       m.castShadow = true;
+      m.receiveShadow = true; // the paper rack's and the paper's shadows under the troffer's key (I2a-I3)
       for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
         const sm = mat as THREE.MeshStandardMaterial;
         if (sm.isMeshStandardMaterial && !envMats.includes(sm)) {
@@ -366,12 +376,29 @@ const section: CinemaSection = {
     // I1: the first tile's lamp, eased (the room's light swells with its flicker rather than strobing)
     let tileLit = 0;
     for (let i = 0; i < 4; i++) tileLit += log.panel.level(FIRST_TILE, t - (i * I1_KEY.lag) / 3) / 4;
-    st.key.visible = st.rim.visible = shot === 'I1';
-    st.key.intensity = I1_KEY.power * tileLit;
-    st.rim.intensity = I1_RIM.power;
+    // I2a-I3: the same spot moves to the troffer (one shadow-casting light; see TROFFER_KEY)
+    const troffer = shot === 'I2a' || shot === 'I2' || shot === 'I3';
+    st.key.visible = shot === 'I1' || troffer;
+    st.rim.visible = shot === 'I1';
+    if (troffer) {
+      st.key.position.copy(TROFFER_KEY.pos);
+      st.key.target.position.copy(log.anchor('print')).add(TROFFER_KEY.aim);
+      st.key.color.set(TROFFER_KEY.color);
+      st.key.angle = TROFFER_KEY.angle;
+      st.key.penumbra = TROFFER_KEY.penumbra;
+      st.key.intensity = TROFFER_KEY.power * roomLight;
+    } else {
+      st.rim.intensity = I1_RIM.power;
+      st.key.position.copy(log.panel.anchor(FIRST_TILE));
+      st.key.target.position.copy(log.anchor('print')).add(I1_KEY.aim);
+      st.key.color.set(I1_KEY.color);
+      st.key.angle = I1_KEY.angle;
+      st.key.penumbra = I1_KEY.penumbra;
+      st.key.intensity = I1_KEY.power * tileLit;
+    }
     st.refl.visible = shot === 'I1';
     (st.refl.material as THREE.MeshBasicMaterial).color.set(SH.logGreen).multiplyScalar(I1_REFLECT.gain * tileLit);
-    const envK = shot === 'I1' ? I1_ENV.dark + (I1_ENV.lit - I1_ENV.dark) * tileLit : 1;
+    const envK = shot === 'I1' ? I1_ENV.dark + (I1_ENV.lit - I1_ENV.dark) * tileLit : troffer ? TROFFER_KEY.env : 1;
     for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * envK;
 
     const inExt = shot === 'I4';
@@ -393,7 +420,7 @@ const section: CinemaSection = {
       },
       banks,
       stars: { hour: nightHour(ctx.clock, t), open: begun },
-      room: { light: roomLight, green: shot === 'I1' ? I1_GREEN.dark + (1 - I1_GREEN.dark) * tileLit : 1 },
+      room: { light: roomLight, green: shot === 'I1' ? I1_GREEN.dark + (1 - I1_GREEN.dark) * tileLit : 1, fill: troffer ? TROFFER_KEY.fill : 1 },
       tripod: { wind: t < T.begin ? KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
       streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.22, rise: 0.08, width: 1.1 },
     });
