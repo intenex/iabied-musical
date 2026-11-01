@@ -1918,6 +1918,10 @@ export class Needle {
       this.tail.mesh.visible = this.group.visible;
     } else this.tail.mesh.visible = false;
   }
+  /** re-thread: the tail's colour and kind (gilt or wool); the next pose() lays it at the new width */
+  thread(color: string, gilt: boolean) {
+    this.tail.style(color, gilt, gilt ? STITCH.gilt * 1.4 : STITCH.wool);
+  }
   /** the eye's world position */
   eye() {
     const d = new THREE.Vector3(0, 1, 0).applyQuaternion(this.body.quaternion);
@@ -1944,7 +1948,7 @@ void main(){
 export class Strand {
   readonly mesh: THREE.Mesh;
   private readonly mat: THREE.ShaderMaterial;
-  constructor(readonly o: { color: string; gilt?: boolean; width?: number; segments?: number }) {
+  constructor(private o: { color: string; gilt?: boolean; width?: number; segments?: number }) {
     this.mat = new THREE.ShaderMaterial({
       uniforms: { ...HALL_U, uCol: { value: alb(o.color) }, uGilt: { value: o.gilt ? 1 : 0 }, uW: { value: o.width ?? STITCH.wool } },
       vertexShader: SIMPLE_VERT,
@@ -1952,6 +1956,14 @@ export class Strand {
     });
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat);
     this.mesh.frustumCulled = false;
+  }
+  /** a new colour, kind and width (no-op when unchanged) */
+  style(color: string, gilt: boolean, width: number) {
+    if (this.o.color === color && !!this.o.gilt === gilt && this.o.width === width) return;
+    this.o = { ...this.o, color, gilt, width };
+    this.mat.uniforms.uCol.value = alb(color);
+    this.mat.uniforms.uGilt.value = gilt ? 1 : 0;
+    this.mat.uniforms.uW.value = width;
   }
   set(points: THREE.Vector3[]) {
     if (points.length < 2) {
