@@ -37,6 +37,11 @@ function sizeOf(root: THREE.Object3D) {
 export class Team {
   readonly group = new THREE.Group();
   inst: ModelInstance | null = null;
+  /** the team's size in model units (≈ m), centred: z from the tail's tips (zMin) to the noses (zMax); H tall; xh the half width of the pair */
+  dims = { zMin: -1.64, zMax: 1.64, L: 3.28, H: 2.38, xh: 1.0 };
+  private pose = { x: 0, y: 0, z: 0, yaw: 0 };
+  /** the reins' loose ends (skinned vertices), see reinEnd() */
+  reins: { mesh: THREE.SkinnedMesh; idx: number[] }[] = [];
   private neck: { b: THREE.Bone; q: THREE.Quaternion }[] = [];
   private clip = 'draft_Walk';
   static async create(cin: Cinema) {
@@ -64,6 +69,7 @@ export class Team {
       const c = meshB.getCenter(new THREE.Vector3());
       inst.root.position.set(-c.x, -meshB.min.y, -c.z);
       inner.scale.setScalar(MINI);
+      t.dims = { zMin: meshB.min.z - c.z, zMax: meshB.max.z - c.z, L: meshB.max.z - meshB.min.z, H: meshB.max.y - meshB.min.y, xh: (meshB.max.x - meshB.min.x) / 2 };
       restyle(inst.root, cin, { env: 0.18, clone: true });
       // the coats read too pale under the stage key: a touch deeper
       inst.root.traverse((o) => {
@@ -78,6 +84,26 @@ export class Team {
         }
       });
       t.group.add(inner);
+      // the reins' loose ends (they stop in the air over the rumps): the rear tips of the two top-harness meshes
+      inst.root.traverse((o) => {
+        const me = o as THREE.SkinnedMesh;
+        if (!me.isSkinnedMesh) return;
+        const g = me.geometry;
+        g.computeBoundingBox();
+        const bb = g.boundingBox!;
+        if (!(bb.min.y > 1.5 && bb.min.z < -0.95 && bb.max.z > 1.7)) return;
+        const pa = g.getAttribute('position');
+        const ends: number[] = [];
+        for (let i = 0; i < pa.count; i++) if (pa.getZ(i) < bb.min.z + 0.05) ends.push(i);
+        ends.sort((a, b) => pa.getX(a) - pa.getX(b));
+        // split into the left and right rein at the widest gap across
+        let cut = ends.length, gap = 0.06;
+        for (let i = 1; i < ends.length; i++) {
+          const d = pa.getX(ends[i]) - pa.getX(ends[i - 1]);
+          if (d > gap) (gap = d), (cut = i);
+        }
+        for (const part of [ends.slice(0, cut), ends.slice(cut)]) if (part.length) t.reins.push({ mesh: me, idx: part });
+      });
       inst.bones().forEach((bn, name) => {
         if (/^neck|^skull/i.test(name)) t.neck.push({ b: bn, q: bn.quaternion.clone() });
       });
@@ -93,18 +119,51 @@ export class Team {
     if (!this.group.visible || !this.inst) return;
     this.group.position.set(p.pos.x, p.pos.y, p.pos.z);
     this.group.rotation.y = p.yaw;
+    this.pose = { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw };
     // reset the neck to rest first (the walk may not animate it: nothing may carry over between frames)
     for (const n of this.neck) n.b.quaternion.copy(n.q);
     this.inst.pose(this.clip, p.walk);
     const toss = p.toss ?? 0;
     if (toss > 0) for (const n of this.neck) n.b.rotateX(-toss * 0.22);
   }
+  /** rein i's loose end (stage-local; call after set()) */
+  reinEnd(i: number, out = new THREE.Vector3()) {
+    const r = this.reins[i];
+    out.set(0, 0, 0);
+    if (!r) return out;
+    this.group.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    for (const k of r.idx) out.add(r.mesh.getVertexPosition(k, v).applyMatrix4(r.mesh.matrixWorld));
+    out.divideScalar(r.idx.length);
+    return this.group.parent ? this.group.parent.worldToLocal(out) : out;
+  }
+  /** the tails' tips ahead of the team's centre (stage m; negative: behind) */
+  get tailAhead() {
+    return this.dims.zMin * MINI;
+  }
+  /**
+   * a point on the team (stage-local): fz 0 at the tails' tips .. 1 at the noses, fy 0 the hooves .. 1 the ears,
+   * side ±1 the horse (+1 = the model's +x, upstage once turned to walk +x), off from that horse's centre line (model units, + outward)
+   */
+  at(fz: number, fy: number, side: number, off = 0, out = new THREE.Vector3()) {
+    const d = this.dims;
+    out.set(side * (HORSE_X * d.xh + off), fy * d.H, d.zMin + fz * d.L).multiplyScalar(MINI);
+    out.applyAxisAngle(UP, this.pose.yaw);
+    return out.add(new THREE.Vector3(this.pose.x, this.pose.y, this.pose.z));
+  }
 }
+const UP = new THREE.Vector3(0, 1, 0);
+/** each horse's centre line, as a fraction of the pair's half width */
+const HORSE_X = 0.59;
 
 // ---------------------------------------------------------------- the carriage
 export class Carriage {
   readonly group = new THREE.Group();
   private tilt = new THREE.Group();
+  /** the splinter bar (the crossbar the traces pull on) ahead of the rear axle, and its height (stage m) */
+  barAhead = 0.122;
+  barY = 0.048;
+  private raw = { rearX: 61.5, minY: -1.05, s: 0.01 * MINI };
   static async create(cin: Cinema) {
     const c = new Carriage();
     const m = await tryModel('carriage');
@@ -117,6 +176,27 @@ export class Carriage {
       inst.root.position.set(-rearX, -b.min.y, -ctr.z);
       // real coach ≈ 3.1 m long including shafts: model units are cm
       const s = 0.01 * MINI;
+      c.raw = { rearX, minY: b.min.y, s };
+      c.barAhead = (rearX - BAR_RAW.x) * s;
+      c.barY = (BAR_RAW.y - b.min.y) * s;
+      // the model's pole is a 0.5 m stub beyond the splinter bar (it ended in the air between the horses): cut it off;
+      // the Harness gives the team a full pole, neck yoke, whiffletrees and traces
+      inst.root.traverse((o) => {
+        const me = o as THREE.Mesh;
+        if (!me.isMesh) return;
+        const g = me.geometry.clone();
+        const pa = g.getAttribute('position');
+        const idx = g.getIndex();
+        if (!idx) return;
+        const keep: number[] = [];
+        for (let i = 0; i < idx.count; i += 3) {
+          const a = idx.getX(i), bb = idx.getX(i + 1), cc = idx.getX(i + 2);
+          if (Math.max(pa.getX(a), pa.getX(bb), pa.getX(cc)) < BAR_RAW.stub) continue;
+          keep.push(a, bb, cc);
+        }
+        g.setIndex(keep);
+        me.geometry = g;
+      });
       const inner = new THREE.Group();
       inner.add(inst.root);
       inner.scale.setScalar(s);
@@ -137,13 +217,171 @@ export class Carriage {
     this.group.visible = (p.show ?? 1) > 0.001;
     this.group.position.set(p.pos.x, p.pos.y, p.pos.z);
     this.group.rotation.y = p.yaw ?? 0;
-    // pitched about the rear axle: the shafts' tips come down onto the boards
-    this.tilt.rotation.z = -(p.drop ?? 0) * 0.16;
+    // the coach stays level: the pole drops on its own hinge (Harness)
+    this.tilt.rotation.z = 0;
+    void p.drop;
     void p.roll;
   }
-  /** the carriage's length ahead of the rear axle (stage m), for spacing the team */
-  static get reach() {
-    return 3.09 * 0.82 * MINI;
+  /** a point on the coach from the model's raw cm (x along it, y up) and a stage z offset across it */
+  point(rx: number, ry: number, dz = 0, out = new THREE.Vector3()) {
+    const g = this.group, r = this.raw;
+    return out.set((r.rearX - rx) * r.s, (ry - r.minY) * r.s, dz).applyAxisAngle(UP, g.rotation.y).add(g.position);
+  }
+  /** the splinter bar's centre (stage-local) */
+  bar(out = new THREE.Vector3()) {
+    const g = this.group;
+    return out.set(this.barAhead, this.barY, 0).applyAxisAngle(UP, g.rotation.y).add(g.position);
+  }
+}
+/** the carriage model's splinter bar (raw cm: its centre x, height) and where its pole stub starts (x below this is cut) */
+const BAR_RAW = { x: -133.5, y: 75.4, stub: -140.6 };
+
+// ---------------------------------------------------------------- the harness
+/**
+ * The team's harness to the carriage (sweep 7: the team read as unhitched): a pole from the splinter bar forward
+ * between the horses to a neck yoke strapped to both collars, a whiffletree per horse on the bar, and two leather
+ * traces per horse from the hames back along the flanks to its whiffletree, drawn taut while they pull.
+ * On the unhitch (`hitched` 1 → 0) the traces come off the whiffletrees and are looped up on the hips, the yoke's
+ * straps let go, and the pole drops on its hinge until its tip rests on the boards.
+ */
+export const HARNESS = {
+  /** on each horse (fractions of the team's length from the tails / of its height): the hames' trace hook, the back band, past the flank, past the rump */
+  hames: { fz: 0.75, fy: 0.6, off: 0.36 },
+  tug: { fz: 0.55, fy: 0.5, off: 0.47 },
+  flank: { fz: 0.3, fy: 0.46, off: 0.47 },
+  rump: { fz: 0.06, fy: 0.42, off: 0.48 },
+  /** where a loose trace is looped up on the hip, and the low point of its loop */
+  hook: { fz: 0.3, fy: 0.62, off: 0.56 },
+  loop: { fz: 0.18, fy: 0.5, off: 0.56 },
+  /** a let-go yoke strap hangs here from its collar (in front of the chest) */
+  strapHang: { fz: 0.88, fy: 0.5 },
+  /** the neck yoke ahead of the chests, the collars' bottoms its straps run to */
+  yoke: { fz: 0.865, fy: 0.52 },
+  collar: { fz: 0.835, fy: 0.57 },
+  /** the whiffletree's half length (model units) and how far it sits ahead of the bar (stage m) */
+  whiffleHalf: 0.36,
+  whiffleAhead: 0.003,
+  /** the reins: over the box's dashboard onto the driver's seat (the coach's raw cm), their spread across the seat (stage m),
+   *  how far they sag; let go, they are looped over the horse's back */
+  dash: { x: -118, y: 121 },
+  seat: { x: -92, y: 106 },
+  reinSpread: 0.006,
+  reinSag: 0.006,
+  reinDrape: [
+    { fz: 0.3, fy: 0.88, off: 0.15 },
+    { fz: 0.5, fy: 0.82, off: 0.45 },
+    { fz: 0.54, fy: 0.6, off: 0.56 },
+  ],
+  /** the loose ends' swing as they come off (model units): traces up and out, reins up over the rump */
+  swing: { up: 0.45, out: 0.25, reinUp: 1.0 },
+  /** radii (stage m): the pole at its hinge and its tip, a trace, a whiffletree, the yoke */
+  poleR: [0.0028, 0.0019] as [number, number],
+  traceR: 0.0011,
+  barR: 0.0013,
+};
+export class Harness {
+  readonly group = new THREE.Group();
+  private pole: THREE.Mesh;
+  private yoke: THREE.Mesh;
+  private whiffles: THREE.Mesh[] = [];
+  private straps: THREE.Mesh[] = [];
+  private leather: THREE.MeshStandardMaterial;
+  constructor(cin: Cinema) {
+    const env = cin.envMap;
+    const wood = new THREE.MeshStandardMaterial({ color: new THREE.Color('#4b2c18').multiply(VARNISH), roughness: 0.45, envMap: env, envMapIntensity: 0.14 });
+    this.leather = new THREE.MeshStandardMaterial({ color: new THREE.Color('#1d1510'), roughness: 0.48, envMap: env, envMapIntensity: 0.14 });
+    const H = HARNESS;
+    // unit-length bars along +y, set between two points each frame
+    this.pole = new THREE.Mesh(new THREE.CylinderGeometry(H.poleR[1], H.poleR[0], 1, 12, 1).translate(0, 0.5, 0), wood);
+    this.yoke = new THREE.Mesh(new THREE.CylinderGeometry(H.barR, H.barR, 1, 10, 1).translate(0, 0.5, 0), wood);
+    for (let i = 0; i < 2; i++) this.whiffles.push(new THREE.Mesh(new THREE.CylinderGeometry(H.barR, H.barR, 1, 10, 1).translate(0, 0.5, 0), wood));
+    for (const m of [this.pole, this.yoke, ...this.whiffles]) {
+      m.castShadow = m.receiveShadow = true;
+      this.group.add(m);
+    }
+    for (let i = 0; i < 10; i++) {
+      const m = new THREE.Mesh(new THREE.BufferGeometry(), this.leather);
+      m.castShadow = m.receiveShadow = true;
+      m.frustumCulled = false;
+      this.straps.push(m);
+      this.group.add(m);
+    }
+  }
+  private static span(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
+    const d = b.clone().sub(a);
+    const L = d.length() || 1e-6;
+    m.position.copy(a);
+    m.quaternion.setFromUnitVectors(UP, d.divideScalar(L));
+    m.scale.set(1, L, 1);
+  }
+  private strap(i: number, pts: THREE.Vector3[], r: number) {
+    const m = this.straps[i];
+    m.geometry.dispose();
+    m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 40, r, 6, false);
+  }
+  /** hitched 1 = in harness .. 0 = the traces looped up; drop 0..1 = the pole's tip down on the boards */
+  set(team: Team, carriage: Carriage, p: { hitched: number; drop: number; show: number }) {
+    this.group.visible = p.show > 0.001;
+    if (!this.group.visible) return;
+    const H = HARNESS;
+    const free = 1 - Math.max(0, Math.min(1, p.hitched));
+    const bar = carriage.bar();
+    const xh = team.dims.xh;
+    const fwd = new THREE.Vector3(1, 0, 0).applyAxisAngle(UP, carriage.group.rotation.y);
+    const side = (s: number) => new THREE.Vector3(0, 0, 1).applyAxisAngle(UP, carriage.group.rotation.y).multiplyScalar(-s);
+    // the pole: hinged at the bar, its tip at the yoke while hitched; dropped, it pitches down until the tip rests on the boards
+    const yokeAt = team.at(H.yoke.fz, H.yoke.fy, 0);
+    const toYoke = yokeAt.clone().sub(bar);
+    const len = toYoke.length();
+    const pitch0 = Math.asin(Math.max(-1, Math.min(1, toYoke.y / len)));
+    const pitch1 = -Math.asin(Math.min(1, (bar.y - H.poleR[1]) / len));
+    const pitch = pitch0 + (pitch1 - pitch0) * p.drop;
+    const flat = new THREE.Vector3(toYoke.x, 0, toYoke.z).normalize();
+    const tip = bar.clone().add(flat.multiplyScalar(len * Math.cos(pitch))).setY(bar.y + len * Math.sin(pitch));
+    Harness.span(this.pole, bar, tip);
+    // the neck yoke across the tip, its straps up to the collars (let go, they hang from the collars)
+    const across = side(1).normalize();
+    const yHalf = (HORSE_X + 0.08) * xh * MINI;
+    Harness.span(this.yoke, tip.clone().addScaledVector(across, -yHalf), tip.clone().addScaledVector(across, yHalf));
+    for (const [i, s] of [[0, 1], [1, -1]] as const) {
+      const collar = team.at(H.collar.fz, H.collar.fy, s);
+      const end = tip.clone().addScaledVector(across, s * HORSE_X * xh * MINI);
+      const hang = team.at(H.strapHang.fz, H.strapHang.fy, s);
+      const lo = end.lerp(hang, free);
+      this.strap(4 + i, [collar, collar.clone().lerp(lo, 0.5), lo], H.traceR * 0.8);
+    }
+    // the whiffletrees on the bar, one behind each horse; the traces from the hames to their ends
+    let k = 0;
+    for (const s of [1, -1]) {
+      const centre = bar.clone().addScaledVector(fwd, H.whiffleAhead).addScaledVector(side(s), HORSE_X * xh * MINI);
+      const half = side(s).multiplyScalar(H.whiffleHalf * xh * MINI);
+      Harness.span(this.whiffles[k], centre.clone().sub(half), centre.clone().add(half));
+      for (const o of [1, -1]) {
+        const at = (q: { fz: number; fy: number; off: number }) => team.at(q.fz, q.fy, s, o * q.off);
+        const hook = centre.clone().addScaledVector(side(s), o * H.whiffleHalf * xh * MINI);
+        // coming off, the ends swing up and out round the quarters (never through them)
+        const arc = Math.sin(Math.PI * free) * MINI;
+        const bump = new THREE.Vector3(0, H.swing.up * arc, 0).addScaledVector(side(s), o > 0 ? H.swing.out * arc : 0);
+        const pts = [at(H.hames), at(H.tug), at(H.flank), at(H.rump).lerp(at(H.loop), free).add(bump), hook.lerp(at(H.hook), free).add(bump)];
+        this.strap(k * 2 + (o > 0 ? 0 : 1), pts, H.traceR);
+      }
+      k++;
+    }
+    // the reins: from their loose ends over the rumps, down over the dashboard onto the box seat
+    for (let i = 0; i < Math.min(4, team.reins.length); i++) {
+      const end = team.reinEnd(i);
+      const dz = (end.z - bar.z) * 0.25;
+      const dash = carriage.point(H.dash.x, H.dash.y, dz);
+      const seat = carriage.point(H.seat.x, H.seat.y, dz + (i % 2 ? 1 : -1) * H.reinSpread);
+      const sideOf = end.z < bar.z ? 1 : -1;
+      const mid = end.clone().lerp(dash, 0.5);
+      mid.y -= H.reinSag;
+      // let go, the box ends are lifted over the rump and the reins drape over the back and down the outer flank
+      const lift = new THREE.Vector3(0, Math.sin(Math.PI * free) * H.swing.reinUp * MINI, 0);
+      const [a, b, c] = H.reinDrape.map((q) => team.at(q.fz, q.fy, sideOf, q.off));
+      const pts = [end, mid.lerp(a, free), dash.lerp(b, free).add(lift), seat.lerp(c, free).add(lift)];
+      this.strap(6 + i, pts, H.traceR * 0.55);
+    }
   }
 }
 

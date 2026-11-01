@@ -163,6 +163,16 @@ const A_TWO = {
   l: { pos: V(0.2, 0.27, 0.54), tgt: V(0.235, 0.09, -0.01), fov: 30 },
   p: { pos: V(0.24, 0.33, 0.66), tgt: V(0.25, 0.1, -0.01), fov: 46 },
 };
+/** I/J: the NO, from in front of him: the young man whole on his block (head to shoes), his card at his feet, the stamp
+ *  coming down beside him (offsets from CARD_REST; l / p; sweep 7: it was close above the card and cut him at the knees);
+ *  focus sits between him and the card */
+const I_CAM = {
+  l: { pos: V(0.035, 0.175, 0.47), tgt: V(-0.04, 0.1, 0.0), fov: 36 },
+  p: { pos: V(0.0, 0.2, 0.5), tgt: V(-0.035, 0.085, 0.0), fov: 50 },
+};
+const I_FOCUS = V(-0.045, 0.04, 0.01);
+/** B, 9:16: the card shot looks this far right of the card (m), so the young man's block and hand stay out of frame */
+const B_SIDE_P = 0.035;
 /** where the held cards sit in the blue light (world) */
 const HOLD = rel(BLOT, -0.08, 0.19, -0.16);
 /** the paper hand's height (m; most of it is the sleeve running down out of frame) */
@@ -387,9 +397,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       const latt = V(OFFICE.door.x, OFFICE.floorY + 1.0, OFFICE.wallZ).add(LATTICE_OFF);
       // (the polish pass: two framings joined by a cut on "something", picked on the frame's time)
       const cutAt = T.something - B_CUT_LEAD;
-      const p0 = rel(CARD_REST, P ? 0.02 : 0.04, P ? 0.26 : 0.22, P ? 0.3 : 0.26);
+      // (9:16 looks a little right of the card, B_SIDE_P, so his block and hand are out of frame rather than cut at its
+      // left edge; sweep 7)
+      const side = P ? B_SIDE_P : 0;
+      const p0 = rel(CARD_REST, (P ? 0.02 : 0.04) + side, P ? 0.26 : 0.22, P ? 0.3 : 0.26);
       const p1 = gap.clone().add(P ? V(-0.04, 0.02, CRACK_CAM_D + 0.2) : V(-0.06, 0.0, CRACK_CAM_D));
-      const t0 = rel(CARD_REST, 0, 0, -0.1);
+      const t0 = rel(CARD_REST, side, 0, -0.1);
       if (frameT < cutAt) {
         // the card on the blotter, the blade arriving across it; a slow creep in
         const c = easeInOutCubic(seg(t, a, cutAt));
@@ -465,10 +478,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
     case 'I':
     case 'J':
     default: {
-      // close above his card: the stamp comes down into frame
-      const pos = CARD_REST.clone().add(P ? V(-0.03, 0.26, 0.26) : V(-0.03, 0.15, 0.22));
-      const tgt = CARD_REST.clone().add(V(0.0, 0.005, -0.01));
-      return { pos, tgt, fov: P ? 50 : 36, focus: pos.distanceTo(tgt), ap: 0.003 };
+      // him and his card: the stamp comes down into frame beside him (sweep 7: it was close above the card and cut him
+      // at the knees; now he stands whole on his block, his card at his feet, I_CAM)
+      const c = I_CAM[P ? 'p' : 'l'];
+      const pos = CARD_REST.clone().add(c.pos);
+      const tgt = CARD_REST.clone().add(c.tgt);
+      return { pos, tgt, fov: c.fov, focus: pos.distanceTo(CARD_REST.clone().add(I_FOCUS)), ap: 0.003 };
     }
   }
 }
