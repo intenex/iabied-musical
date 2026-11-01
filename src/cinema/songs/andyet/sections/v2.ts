@@ -264,6 +264,9 @@ let FT = 0;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** 9:16, the beaver: the pull back (was 1.2) and a sideways shift of its keys (m, world x = screen left in that shot), so
+ *  the beaver stood cut by the frame's left edge at 93.6 no longer is (sweep 7) */
+const BEAVER_P = { pull: 1.32, shift: -0.015 };
 /** 9:16: pull the camera back along its line of sight (the narrow frame needs more room) and widen a little */
 function portraitPull(cam: { p: THREE.Vector3; q: THREE.Vector3; fov: number }, k: number, fovK: number) {
   cam.p = cam.q.clone().add(cam.p.clone().sub(cam.q).multiplyScalar(k));
@@ -410,8 +413,14 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     keys[5] = { t: w.done, p: L(0.98, 0.4 + up, 0.7), q: L(0.22, 0.3 + up, 0.18), fov: 36 };
     keys[6] = { ...keys[5], t: w.now };
   }
+  if (P) {
+    // 9:16: the beaver's keys sit a little further back and to its side (BEAVER_P), so it stands clear of the left edge
+    for (let i = 0; i < 4; i++) {
+      keys[i] = { ...keys[i], p: keys[i].p.clone().add(V(BEAVER_P.shift, 0, 0)), q: keys[i].q.clone().add(V(BEAVER_P.shift, 0, 0)) };
+    }
+  }
   let cam = keyCam(keys, t);
-  if (P && ph !== 'works') portraitPull(cam, ph === 'human' ? 1.0 : 1.2, ph === 'human' ? 1.25 : 1.3);
+  if (P && ph !== 'works') portraitPull(cam, ph === 'human' ? 1.0 : BEAVER_P.pull, ph === 'human' ? 1.25 : 1.3);
   if (ph === 'works') {
     // crane down-river: off the human, swinging out to catch the dam as it rises ("damming"),
     // then up and back to the whole works for "sun"
