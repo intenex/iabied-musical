@@ -124,7 +124,9 @@ const BOARD_LIGHT: Record<'house' | 'river' | 'routes' | 'power', { dir: [number
 /** the light blends from the human's lamp to the house light as the crane leaves for the works (ends this long after
  *  "damming"), and from the house light into the routes' raking lamp over this long as the chase cranes up to the map */
 const LIGHT_BLEND_WORKS = 0.3;
-const LIGHT_BLEND_ROUTES = 0.62;
+const LIGHT_BLEND_ROUTES = 0.85;
+/** routes: the crane from the chase up to the 3/4 look-down takes this long (s; it was 0.62, a whip) */
+const ROUTES_CRANE = 0.85;
 /** routes: the lens's aperture on the map (0 = all sharp) */
 const ROUTES_AP = 0.0022;
 const ROUTES_TOP = { p: [0.86, 2.95, 1.26], q: [0.3, 0, -0.5], pP: [0.9, 4.95, 2.0], qP: [0.7, 0, -0.7] };
@@ -487,7 +489,7 @@ function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     // steer: crane to the map from above, then dive back into the car
     const topP = P ? L(...(ROUTES_TOP.pP as [number, number, number])) : L(...(ROUTES_TOP.p as [number, number, number]));
     const topQ = P ? L(...(ROUTES_TOP.qP as [number, number, number])) : L(...(ROUTES_TOP.q as [number, number, number]));
-    const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + 0.62));
+    const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + ROUTES_CRANE));
     p = chaseP.clone().lerp(topP, u);
     q = chaseQ.clone().lerp(topQ, u);
     fov = lerp(fov, P ? 44 : 38, u);

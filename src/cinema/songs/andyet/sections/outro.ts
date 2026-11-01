@@ -134,6 +134,9 @@ const BLOOM_PEER = 0.6;
  * aimUp: the orbit aims this much higher (m, 16:9 / 9:16) so the leaning masks stand in the frame, not cut by its top.
  */
 const PEER_LOOK = { board: 1.6, moon: 0.8, fill: 0.55, in: 2.5, aimUp: [0.14, 0.1] as const };
+/** the crane's first leg (up off the orbit to the high mid pose) takes this share of the crane; it was 0.35 and peaked at
+ *  29 px a frame (16:9) and 47 (9:16); the longer leg keeps it calm */
+const CRANE_SPLIT = 0.5;
 /** the orbit runs until CRANE_AT, then the crane up and away until the end card */
 const ORBIT_LEAD = 0.45;
 const CRANE_AT = 194.5;
@@ -343,7 +346,7 @@ function camera(T: T, t: number, P: boolean): CamPose {
   const a = orbit(CRANE_AT);
   const mid = pose(at(ATN - 0.02, 4.8, 2.3), V(-0.3, 0.7, -0.9), P ? 54 : 44, 0.016);
   const far = P ? pose(at(ATN - 0.12, 8.4, 4.6), V(-0.6, 0.15, -1.0), 54, 0.012) : pose(at(ATN - 0.2, 6.9, 3.7), V(-0.7, 0.25, -1.0), 48, 0.014);
-  const c = u < 0.35 ? lerpCam(a, mid, smooth(u / 0.35)) : lerpCam(mid, far, smooth((u - 0.35) / 0.65));
+  const c = u < CRANE_SPLIT ? lerpCam(a, mid, smooth(u / CRANE_SPLIT)) : lerpCam(mid, far, smooth((u - CRANE_SPLIT) / (1 - CRANE_SPLIT)));
   // keep drifting away after "said"
   c.pos.addScaledVector(at(ATN, 1, 0.5).normalize(), 0.18 * Math.max(0, t - T.said));
   return c;
