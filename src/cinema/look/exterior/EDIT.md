@@ -30,9 +30,9 @@ The prologue's first moment, one unbroken shot that becomes the prologue's openi
 | 0.35 – 4.2 | The read: TERMS & CONDITIONS, 14, 15, then 16, the title; the lens glides down the page and leans in (all the clauses in frame at the start, the title clause at `OV_FILL.title` of the width at the end). | `OV_READ`, `OV_FILL`, `OV_LOOK`, `OV_MACRO_FOV`, `OV_MACRO_APERTURE`; the words in `OVERTURE.terms` |
 | 4.2 – 5.6 | The title holds, in the quiet. | the `sting` mark (`OV_STING` in medley.ts) |
 | 5.6 | THE MUSICAL pops on under it, on the bright piano run. | `OV_MUSICAL_Y`; `FOIL` and the size in cards.ts |
-| 6.65 – 10.5 | The pull-back off the page to the prologue's frame 0 (01's `openingCam`, the toy look's own lens), on the piano's phrase; THE MUSICAL goes over its first 0.7 s; Felix looks up at June. | `OV_PULL_FROM_PIANO`, `OV_PULL_LAG`, `OV_MUSICAL_OUT`, `OV_LAND_EARLY`; staging in medley.ts |
+| 5.3 – 10.5 | The pull-back off the page to the prologue's frame 0 (01's `openingCam`, the toy look's own lens): steady, eased ends, in log distance from the page, its fastest at the QA's camera limit; THE MUSICAL goes at 6.8-7.4; Felix looks up at June at 7.6. | `OV_PULL_FROM_STING`, `OV_PULL_EASE`, `OV_PULL_LOG`, `OV_PULL_LAG`, `OV_PULL_SAMPLES`, `OV_MUSICAL_OUT`, `OV_LAND_EARLY`; staging in medley.ts |
 | 8.2 – 9.3 | The fine print fades back to the letter's plain back (the prologue's letter has none). | `OV_TERMS_OUT` |
-| 8.8 – 10.5 | The cast settles into the prologue's frame-0 pose. | `HANDOFF_BLEND` (handoff.ts) |
+| 8.8 – 10.5 | The cast settles into the prologue's frame-0 pose; June's chair stands as 01 has it (pulled out) throughout. | `HANDOFF_BLEND`, `FREE_CHAIRS` (handoff.ts) |
 
 ### Curtain call (`book-20`)
 
@@ -66,5 +66,6 @@ The prologue's first moment, one unbroken shot that becomes the prologue's openi
 npx tsx tools/voice/medley.ts all                          # audio + timing
 npx tsx render/frames.ts --video book-00 --at 1.0,3.0,6.2,7.6,9.0,10.6 --out /tmp/ov      # stills (add --w 1080 --h 1920)
 npx tsx render/frames.ts --video book-20 --at 19,41,82,101 --out /tmp/cc
-render/scene.sh book-00 r1 && render/scene.sh book-20 r1  # both aspects + HLS; then add them to src/show/scene-films.ts
+render/scene.sh book-00 r8 && render/scene.sh book-20 r1  # both aspects + HLS (out/films-site/<id>/<rev>, out/scenes); then the rev in src/show/scene-films.ts
+npx tsx render/toy-qa.ts --video book-00 --out /tmp/qa00     # interaction QA (r8: no issues in either aspect)
 ```
