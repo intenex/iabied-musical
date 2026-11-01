@@ -20,12 +20,18 @@ export const OV_FADE_IN: [number, number] = [0.0, 0.7];
 /** the read: the lens glides down the page from the first clause to the title clause (s), min-jerk */
 export const OV_READ: [number, number] = [0.35, 4.2];
 /**
- * the pull-back off the page to the prologue's frame 0: it starts this long after the piano phrase's downbeat (the
- * `piano` mark) and lands on the scene's last frame
+ * the pull-back off the page to the prologue's frame 0: it starts this long after the bright run (the `sting` mark,
+ * THE MUSICAL; negative: before it), so the page has just begun to drift away as the words land, and lands at the
+ * scene's end. Long and steady: its fastest is about the QA's camera limit (1 rad/s apparent)
  */
-export const OV_PULL_FROM_PIANO = -0.35;
-/** THE MUSICAL: pops on the sting (as before), fades as the pull begins: [start, end] from the pull's start (s) */
-export const OV_MUSICAL_OUT: [number, number] = [0.0, 0.7];
+export const OV_PULL_FROM_STING = -0.3;
+/** THE MUSICAL: pops on the sting (as before), fades as the camera comes away: [start, end] from the pull's start (s) */
+export const OV_MUSICAL_OUT: [number, number] = [1.5, 2.1];
+/**
+ * the pull's pace: eased in and out over this share of it at each end and steady between (a cosine ramp; its peak is
+ * 1 / (1 − ease) of the mean, against min-jerk's 1.875)
+ */
+export const OV_PULL_EASE = 0.3;
 /**
  * the fine print leaves the back of the letter (s from the scene's end) while the camera is well back and the eyes are on
  * Felix's face: the prologue's letter has a plain back (set-tex letterBack)
@@ -48,6 +54,13 @@ export const OV_MACRO_APERTURE = 0.0011;
 export const OV_LOOK = { yFrom: 222, titleAt: { land: 0.36, port: 0.3 } };
 /** the pull-back's path: the target lags the position this share of the move (a crane that leaves before it looks up) */
 export const OV_PULL_LAG = 0.12;
+/**
+ * and it goes in log distance from the page: off the letter slowly, faster once the room is far (a straight min-jerk ran
+ * the lens past Felix's hand and face at 1.1 m/s, 135 deg/s across the frame at 8.5 s, QA cam-overspeed and strobe)
+ */
+export const OV_PULL_LOG = true;
+/** the shutter's sub-frames during the pull-back, at least (the strobe's depth probes see the room, not the letter in front) */
+export const OV_PULL_SAMPLES = 16;
 /** THE MUSICAL's place under the title (frame units from the centre: the frame is 10 tall) */
 export const OV_MUSICAL_Y = { land: -1.9, port: -1.05 };
 /** the camera lands (and the cast has settled into the prologue's frame 0) this long before the clip's end (s): the
@@ -274,9 +287,13 @@ export class OvertureShot {
     // (the letter moves a little as Felix breathes: the macro stays on it while it's the picture)
     if (t <= pull) return m;
     const mNow = this.macro(t, P, aspect);
-    const u = ss(pull, end, t);
-    const uT = ss(pull + OV_PULL_LAG * (end - pull), end, t);
-    const pos = mNow.pos.clone().lerp(land.pos, u);
+    const u = cruise((t - pull) / (end - pull), OV_PULL_EASE);
+    const uT = cruise((t - pull - OV_PULL_LAG * (end - pull)) / ((1 - OV_PULL_LAG) * (end - pull)), OV_PULL_EASE);
+    // (the share of the way in log distance from the page: the lens's distance to it grows by the same factor each moment)
+    const d0 = mNow.pos.distanceTo(mNow.target);
+    const d1 = Math.max(d0 * 1.01, land.pos.distanceTo(mNow.target));
+    const uP = OV_PULL_LOG ? (Math.exp(u * Math.log(d1 / d0)) - 1) / (d1 / d0 - 1) : u;
+    const pos = mNow.pos.clone().lerp(land.pos, uP);
     const target = mNow.target.clone().lerp(land.target, uT);
     const fov = THREE.MathUtils.lerp(m.fov, land.fov, u);
     // focus in log distance from the page to the room; the roll unwinds to level
@@ -289,6 +306,19 @@ export class OvertureShot {
   get title() {
     return this.titleY;
   }
+}
+
+/**
+ * a steady move with eased ends: 0..1 over u in 0..1, its speed rising on a cosine over the first `a`, flat, and falling
+ * over the last `a` (no jump in speed or acceleration)
+ */
+function cruise(u: number, a: number) {
+  const x = Math.min(1, Math.max(0, u));
+  const V = 1 / (1 - a);
+  const head = (v: number) => V * (v / 2 - (a / (2 * Math.PI)) * Math.sin((Math.PI * v) / a));
+  if (x < a) return head(x);
+  if (x > 1 - a) return 1 - head(1 - x);
+  return V * (a / 2 + (x - a));
 }
 
 /** the roll (rad, as Cinema.shot applies it: rotateZ after lookAt with world up) that makes `up` the frame's up */

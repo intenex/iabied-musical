@@ -63,8 +63,11 @@ function blendMatrix(a: THREE.Matrix4, b: THREE.Matrix4, w: number) {
   return new THREE.Matrix4().compose(pa.lerp(pb, w), qa.slerp(qb, w), sa.lerp(sb, w));
 }
 
-/** which hand of which actor holds each prop (the nearest hand within IN_HAND), and the prop's matrix in that hand */
-function handHolds(chars: Chars, root: THREE.Object3D) {
+/**
+ * which hand of which actor holds each prop (the nearest hand within IN_HAND, or the one `by` names), and the prop's
+ * matrix in that hand
+ */
+function handHolds(chars: Chars, root: THREE.Object3D, by?: Map<string, { id: string; side: 'L' | 'R' }>) {
   const out = new Map<string, { id: string; side: 'L' | 'R'; rel: THREE.Matrix4 }>();
   for (const name of HELD) {
     const p = root.getObjectByName(name);
@@ -72,15 +75,31 @@ function handHolds(chars: Chars, root: THREE.Object3D) {
     p.updateWorldMatrix(true, false);
     const at = new THREE.Vector3().setFromMatrixPosition(p.matrixWorld);
     let best: { id: string; side: 'L' | 'R'; d: number; hw: THREE.Matrix4 } | null = null;
+    const want = by?.get(name);
     for (const [id, c] of chars)
       for (const side of ['L', 'R'] as const) {
+        if (want && (want.id !== id || want.side !== side)) continue;
         const hw = c.handWorld(side);
         const d = new THREE.Vector3().setFromMatrixPosition(hw).distanceTo(at);
-        if (d < IN_HAND && (!best || d < best.d)) best = { id, side, d, hw: hw.clone() };
+        if ((want || d < IN_HAND) && (!best || d < best.d)) best = { id, side, d, hw: hw.clone() };
       }
     if (best) out.set(name, { id: best.id, side: best.side, rel: best.hw.clone().invert().multiply(p.matrixWorld) });
   }
   return out;
+}
+
+/**
+ * a hand that crosses the table to its place in the prologue's pose is carried over it: lifted at mid-way by a share of
+ * the way it goes (m), so the fingers don't drag through the top on the straight line (01's Felix's free hand, 7 cm)
+ */
+const HAND_ARC = { k: 0.6, max: 0.05 };
+function arcHands(a: BodyPose, b: BodyPose, P: BodyPose, w: number) {
+  for (const s of ['L', 'R'] as const) {
+    const wa = a.arms?.[s]?.wrist, wb = b.arms?.[s]?.wrist, wp = P.arms?.[s]?.wrist;
+    if (!wa || !wb || !wp) continue;
+    const d = Math.hypot(wb.x - wa.x, wb.z - wa.z);
+    wp.y += Math.min(HAND_ARC.max, HAND_ARC.k * d) * Math.sin(Math.PI * w);
+  }
 }
 
 export class Handoff {
@@ -140,7 +159,8 @@ export class Handoff {
     const T = this.targetFor(cin);
     const chars = charsOf(this.toy00);
     this.group00.updateMatrixWorld(true);
-    const holds = handHolds(chars, this.group00);
+    // (each prop stays in the hand the prologue holds it in: chosen by nearness, the box swapped hands mid-settle, 7.6 cm)
+    const holds = handHolds(chars, this.group00, T.holds);
     for (const [id, c] of chars) {
       const a = this.taps00.get(id);
       const b = T.poses.get(id);
@@ -149,7 +169,9 @@ export class Handoff {
       // it, June's head and Felix's face stood 2-4 px off 01's frame 0 at the cut. The cast is still for a second before
       // the settle (medley.ts staging), so there's no lag to lose when it goes)
       c.follow = null;
-      c.pose(blendPose(a, b, w) as BodyPose);
+      const P = blendPose(a, b, w) as BodyPose;
+      arcHands(a, b, P, w);
+      c.pose(P);
     }
     // the props go with the hands that hold them, their place in the hand blended to the prologue's
     for (const [name, h] of holds) {
@@ -157,7 +179,7 @@ export class Handoff {
       const c = chars.get(h.id);
       if (!p || !c) continue;
       const h1 = T.holds.get(name);
-      const rel = h1 && h1.id === h.id && h1.side === h.side ? blendMatrix(h.rel, h1.rel, w) : h.rel;
+      const rel = h1 ? blendMatrix(h.rel, h1.rel, w) : h.rel;
       const world = c.handWorld(h.side).clone().multiply(rel);
       p.parent!.updateWorldMatrix(true, false);
       const local = p.parent!.matrixWorld.clone().invert().multiply(world);

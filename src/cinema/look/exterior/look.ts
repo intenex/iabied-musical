@@ -15,7 +15,7 @@ import { buildWorld, lightWindows, winCenter, FACADE_Z, type World } from './wor
 import { buildRooms, type Room } from './rooms.ts';
 import { Cards } from './cards.ts';
 import { Handoff } from './handoff.ts';
-import { OvertureShot, OV_FADE_IN, OV_LAND_EARLY, OV_MUSICAL_OUT, OV_MUSICAL_Y, OV_PULL_FROM_PIANO } from './overture.ts';
+import { OvertureShot, OV_FADE_IN, OV_LAND_EARLY, OV_MUSICAL_OUT, OV_MUSICAL_Y, OV_PULL_FROM_STING, OV_PULL_SAMPLES } from './overture.ts';
 import { loadScene } from '../../../show/stage/scene-video.ts';
 import type { RoomName } from './world.ts';
 
@@ -234,6 +234,8 @@ class ExteriorLook implements Look {
   /** once per output frame, before its sub-frames: how many the shutter needs (STROBE) */
   prepare(cin: Cinema, f: StageFrame) {
     this.nSamples = STROBE_FIXED ?? this.strobe(cin, f);
+    // (the overture's pull-back passes close by the letter, Felix's hand and his face, nearer than the strobe's probes look)
+    if (!this.curtain && !STROBE_FIXED && f.frameT > this.pullAt() - 0.05 && f.frameT < this.scene.timing.duration) this.nSamples = Math.max(this.nSamples, OV_PULL_SAMPLES);
   }
   private strobe(cin: Cinema, f: StageFrame) {
     const half = (0.5 * (cin.shutter || 0.5)) / (cin.fps || 30);
@@ -423,9 +425,9 @@ class ExteriorLook implements Look {
     window.__toyQA?.shot(cin);
   }
 
-  /** the overture's pull-back from the page starts here (s): just before the piano phrase's downbeat */
+  /** the overture's pull-back from the page starts here (s): just after the bright run (THE MUSICAL) */
   private pullAt() {
-    return (this.marks.piano?.t0 ?? this.scene.timing.duration - 3.6) + OV_PULL_FROM_PIANO;
+    return (this.marks.sting?.t0 ?? this.scene.timing.duration - 5.0) + OV_PULL_FROM_STING;
   }
 
   private typeFocus(t: number) {
