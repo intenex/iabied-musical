@@ -207,13 +207,15 @@ function ballotBox(id: string, x: number): Stitch[] {
     stem(`${id}.mark`, [[x - 0.006, top + h + 0.022], [x + 0.006, top + h + 0.01]], WL.madder, 0.0018),
   ];
 }
-function tub(id: string, x: number, w = 0.17, h = 0.06): Stitch[] {
+/** the bath (sweep 7): the tub's height (m, from the ground line) and where its water line lies over the rim (m) */
+const TUB = { w: 0.17, h: 0.06, water: 0.0012 };
+function tub(id: string, x: number, w = TUB.w, h = TUB.h): Stitch[] {
   const bowl = chaikin([[x - w / 2, G + h], [x + w / 2, G + h], [x + w * 0.42, G + 0.008], [x - w * 0.42, G + 0.008]], 2);
   return [
     ...shape(`${id}.bowl`, bowl, WL.oak, Math.PI / 2),
     stem(`${id}.hoop`, [[x - w * 0.47, G + h * 0.72], [x + w * 0.47, G + h * 0.72]], WL.walnut, 0.003),
     stem(`${id}.hoop`, [[x - w * 0.44, G + h * 0.3], [x + w * 0.44, G + h * 0.3]], WL.walnut, 0.003),
-    run(`${id}.water`, [[x - w * 0.46, G + h + 0.004], [x + w * 0.46, G + h + 0.004]], WL.woadPale),
+    run(`${id}.water`, [[x - w * 0.46, G + h + TUB.water], [x + w * 0.46, G + h + TUB.water]], WL.woadPale),
     knots(`${id}.suds`, [[x - 0.05, G + h + 0.012], [x - 0.02, G + h + 0.018], [x + 0.03, G + h + 0.014], [x + 0.06, G + h + 0.01], [x + 0.005, G + h + 0.024]], WL.linen, 0.006),
   ];
 }
@@ -358,8 +360,9 @@ function bathe(): StitchPlan {
   const items: Stitch[] = [];
   const dad = fig(1.53, { role: 'dad', id: 'life.bathe.dad', pose: { ...pose('kneel'), armT: [0.3, 0.05], farArmT: [0.25, 0.0] }, seed: 31 });
   items.push(...dad.plan.items);
-  // the children in the tub: only what shows above the water is stitched
-  const water = G + 0.064;
+  // the children in the tub: only what shows above its rim is stitched (sweep 7: they were cut at a water line 4 mm
+  // over the rim, so they sat on the tub instead of in it; `TUB_WATER` lays the water on the rim)
+  const water = G + TUB.h;
   items.push(...clipAbove(fig(1.68, { role: 'child', id: 'life.bathe.childA', pose: { ...pose('sit'), farArmT: [0.1, 0.2], armT: [0.16, 0.22], open: true }, seed: 32 }, G + 0.012).plan, water).items);
   items.push(...clipAbove(fig(1.8, { role: 'child', id: 'life.bathe.childB', pose: { ...pose('sit'), armT: [0.14, 0.26], open: true }, facing: -1, seed: 33, colors: { hair: WL.walnut } }, G + 0.012).plan, water).items);
   items.push(...tub('life.bathe.tub', 1.74));
