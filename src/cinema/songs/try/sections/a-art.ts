@@ -583,23 +583,100 @@ export function tickStrokes(size: number): Strokes {
 }
 
 // ---------------------------------------------------------------- 3D props
-/** the LESSONS book: a cloth-bound ledger (cm), lying flat; `thick` scales the page block */
-/** the book's cloth cover with its paper label (512 × 640) */
-export function bookCover(label: string, id: string) {
-  const [cv, c] = mkCanvas(512, 640);
-  c.fillStyle = '#2B3A2F';
-  c.fillRect(0, 0, 512, 640);
-  for (let k = 0; k < 3000; k++) {
-    c.fillStyle = `rgba(${h2(k, 1) > 0.5 ? '255,255,255' : '0,0,0'},${0.05 * h2(k, 2)})`;
-    c.fillRect(h2(k, 3) * 512, h2(k, 4) * 640, 2, 2);
+/**
+ * The LESSONS book's materials (sweep 7, lens B: from v1 S3's low view the book is the shot's hero, so it is a real
+ * cloth-bound ledger, not a green box). `BOOK_LOOK`: the cloth's colour and weave (threads per cm on the cover's
+ * 512 px), the worn edges, the page block's edge (pages per cm), the ribbon.
+ */
+export const BOOK_LOOK = {
+  cloth: [43, 58, 47] as [number, number, number],
+  /** the worn edges and corners: lighter, the colour rubbed toward this */
+  wear: [92, 104, 84] as [number, number, number],
+  /** cover pixels per thread (the weave) */
+  thread: 3,
+  /** the weave's depth in the bump */
+  bump: 0.012,
+  /** cm of page block per tile of the edge texture (its lines are the pages) */
+  edgeTile: 0.5,
+  /** the ribbon marker: colour, width (cm), how far it lies out on the paper past the tail (cm), its x on the tail */
+  ribbon: { color: 0x5c0f13, w: 0.32, out: 1.0, x: 0.8 },
+};
+
+/** the bookcloth: a plain weave with mottle, lighter rubbed edges (rgb canvas and a grey bump canvas) */
+function clothCanvases(W: number, H: number, seed: number, edgeWear = true) {
+  const [cv, c] = mkCanvas(W, H);
+  const [bv, bc] = mkCanvas(W, H);
+  const img = c.createImageData(W, H), bimg = bc.createImageData(W, H);
+  const [r0, g0, b0] = BOOK_LOOK.cloth, [r1, g1, b1] = BOOK_LOOK.wear;
+  const th = BOOK_LOOK.thread;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const tx = Math.floor(x / th), ty = Math.floor(y / th);
+      const over = (tx + ty) & 1;
+      // the thread's round profile across its width, warp or weft
+      const fx = (x % th + 0.5) / th, fy = (y % th + 0.5) / th;
+      const prof = over ? Math.sin(Math.PI * fy) : Math.sin(Math.PI * fx);
+      const slub = 0.06 * (vnoise2(over ? x * 0.02 : tx * 0.7, over ? ty * 0.7 : y * 0.02, seed) - 0.5);
+      const mott = 0.08 * (vnoise2(x / 60, y / 60, seed + 3) - 0.5) + 0.04 * (vnoise2(x / 14, y / 14, seed + 5) - 0.5);
+      let k = 0.84 + 0.2 * prof + slub + mott;
+      // rubbed edges and corners
+      let w = 0;
+      if (edgeWear) {
+        const e = Math.min(x, y, W - 1 - x, H - 1 - y);
+        const cx = Math.min(x, W - 1 - x), cy = Math.min(y, H - 1 - y);
+        w = Math.max(0, 1 - e / 7) * 0.55 + Math.max(0, 1 - Math.hypot(cx, cy) / 26) * 0.5;
+        w *= 0.6 + 0.8 * vnoise2(x / 9, y / 9, seed + 7);
+        w = Math.min(1, w) * (0.5 + 0.5 * prof);
+      }
+      const i = (y * W + x) * 4;
+      img.data[i] = Math.min(255, (r0 + (r1 - r0) * w) * k);
+      img.data[i + 1] = Math.min(255, (g0 + (g1 - g0) * w) * k);
+      img.data[i + 2] = Math.min(255, (b0 + (b1 - b0) * w) * k);
+      img.data[i + 3] = 255;
+      const bv8 = 255 * (0.35 + 0.65 * prof);
+      bimg.data[i] = bimg.data[i + 1] = bimg.data[i + 2] = bv8;
+      bimg.data[i + 3] = 255;
+    }
   }
-  // a paper label on the cover
-  c.fillStyle = '#EDE5CF';
+  c.putImageData(img, 0, 0);
+  bc.putImageData(bimg, 0, 0);
+  return { cv, c, bv };
+}
+
+/** the book's cloth cover with its paper label (512 × 640): the weave, a blind-stamped double rule, worn corners */
+export function bookCover(label: string, id: string) {
+  const { cv, c } = clothCanvases(512, 640, 11);
+  // the blind-stamped rules: pressed in (dark), their lower-right lip catching the light
+  for (const [ins, lw] of [[26, 3], [36, 1.5]] as [number, number][]) {
+    c.strokeStyle = 'rgba(0,0,0,0.35)';
+    c.lineWidth = lw;
+    c.strokeRect(ins, ins, 512 - 2 * ins, 640 - 2 * ins);
+    c.strokeStyle = 'rgba(255,255,255,0.07)';
+    c.strokeRect(ins + 1.5, ins + 1.5, 512 - 2 * ins, 640 - 2 * ins);
+  }
+  // a paper label pasted on the cover, its edge lifting a hair (a soft shadow), the paper aged
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.55)';
+  c.shadowBlur = 6;
+  c.shadowOffsetY = 2;
+  c.fillStyle = '#E6DCC2';
+  c.fillRect(96, 220, 320, 130);
+  c.restore();
+  for (let k = 0; k < 1400; k++) {
+    c.fillStyle = `rgba(${h2(k, 21) > 0.5 ? '120,95,60' : '255,250,235'},${0.06 * h2(k, 22)})`;
+    c.fillRect(96 + h2(k, 23) * 318, 220 + h2(k, 24) * 128, 2, 2);
+  }
+  const lg = c.createRadialGradient(256, 285, 40, 256, 285, 200);
+  lg.addColorStop(0, 'rgba(0,0,0,0)');
+  lg.addColorStop(1, 'rgba(110,80,40,0.22)');
+  c.fillStyle = lg;
   c.fillRect(96, 220, 320, 130);
   c.strokeStyle = '#7A1418';
   c.lineWidth = 4;
   c.strokeRect(106, 230, 300, 110);
-  const r = fitText(c, label, { x: 110, y: 234, w: 292, h: 102 }, { id, family: 'Big Shoulders Display', weight: 900, maxSize: 90, minSize: 12, tracking: 0.14, align: 'center', valign: 'middle', upper: true });
+  c.lineWidth = 1.5;
+  c.strokeRect(113, 237, 286, 96);
+  const r = fitText(c, label, { x: 118, y: 241, w: 276, h: 88 }, { id, family: 'Big Shoulders Display', weight: 900, maxSize: 90, minSize: 12, tracking: 0.14, align: 'center', valign: 'middle', upper: true });
   c.fillStyle = '#1A1A1E';
   drawFitted(c, r);
   return cv;
@@ -631,35 +708,157 @@ export function drawBookArt(c: CanvasRenderingContext2D, S: PageArtSpace, x: num
   c.restore();
 }
 
+/** the page block's edge: cream, a fine wavering line per page, a little dust (v runs across the pages; tile =
+ *  BOOK_LOOK.edgeTile cm, so the lines keep their pitch as the block fattens) */
+function pageEdgeCanvas(seed: number) {
+  const W = 128, H = 256;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = '#E8DDC3';
+  c.fillRect(0, 0, W, H);
+  let y = 1.5, k = 0;
+  while (y < H - 1) {
+    const a = 0.16 + 0.3 * h2(k, seed);
+    c.strokeStyle = `rgba(92,74,48,${a})`;
+    c.lineWidth = 0.8 + 0.8 * h2(k, seed + 6);
+    c.beginPath();
+    for (let x = 0; x <= W; x += 16) c.lineTo(x, y + 0.9 * (vnoise2(x / 40, k * 0.37, seed + 8) - 0.5));
+    c.stroke();
+    // now and then a page sits proud: a lighter line under the dark one
+    if (h2(k, seed + 9) > 0.8) {
+      c.strokeStyle = 'rgba(255,250,236,0.35)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(0, y + 1.4);
+      c.lineTo(W, y + 1.4);
+      c.stroke();
+    }
+    y += 3.5 + 3 * h2(k, seed + 1);
+    k++;
+  }
+  for (let i = 0; i < 500; i++) {
+    c.fillStyle = `rgba(90,70,45,${0.06 * h2(i, seed + 2)})`;
+    c.fillRect(h2(i, seed + 3) * W, h2(i, seed + 4) * H, 1 + 5 * h2(i, seed + 5), 1);
+  }
+  return cv;
+}
+
+/** a blank page's face, shaded toward its gutter (u = 0 at the spine when `spineAtU0`) */
+function blankPageCanvas(spineAtU0: boolean) {
+  const [cv, c] = mkCanvas(256, 256);
+  c.fillStyle = '#F1EAD8';
+  c.fillRect(0, 0, 256, 256);
+  const g = c.createLinearGradient(spineAtU0 ? 0 : 256, 0, spineAtU0 ? 256 : 0, 0);
+  g.addColorStop(0, 'rgba(95,75,50,0.42)');
+  g.addColorStop(0.16, 'rgba(95,75,50,0.1)');
+  g.addColorStop(0.4, 'rgba(95,75,50,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) {
+    c.fillStyle = `rgba(${h2(i, 31) > 0.5 ? '255,255,255' : '120,100,70'},${0.05 * h2(i, 32)})`;
+    c.fillRect(h2(i, 33) * 256, h2(i, 34) * 256, 2, 2);
+  }
+  return cv;
+}
+
+/**
+ * The ribbon marker: it leaves the page block at its tail (local +z) at height `y0`, curls over the lower board's
+ * edge and lies out on the paper with a cut swallowtail (a strip mesh, rebuilt when the block thickens).
+ */
+function ribbonGeometry(g: THREE.BufferGeometry, x: number, y0: number, z0: number, wide: number, out: number) {
+  const pts: [number, number, number][] = [];
+  const N = 22;
+  for (let k = 0; k <= N; k++) {
+    const u = k / N;
+    // over the edge: a quarter-round from the block's tail down to the paper, then flat out with a slight drift
+    const bend = Math.min(1, u / 0.35);
+    const a = bend * Math.PI / 2;
+    const r = Math.max(0.05, y0 - 0.006);
+    const yy = u < 0.35 ? 0.006 + r * Math.cos(a) : 0.006;
+    const zz = u < 0.35 ? z0 + 0.02 + r * Math.sin(a) * 0.9 : z0 + 0.02 + r * 0.9 + (u - 0.35) / 0.65 * out;
+    const xx = x + 0.25 * Math.max(0, u - 0.35) ** 2;
+    pts.push([xx, yy, zz]);
+  }
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let k = 0; k <= N; k++) {
+    const [px, py, pz] = pts[k];
+    // the swallowtail: the last segment's centre is cut back
+    const last = k === N;
+    pos.push(px - wide / 2, py, pz, px, py, last ? pz - wide * 0.55 : pz, px + wide / 2, py, pz);
+    uv.push(0, k / N, 0.5, k / N, 1, k / N);
+    if (k < N) {
+      const i = k * 3;
+      idx.push(i, i + 3, i + 1, i + 1, i + 3, i + 4, i + 1, i + 4, i + 2, i + 2, i + 4, i + 5);
+    }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  g.attributes.position.needsUpdate = true;
+}
+
+/** the LESSONS book: a cloth-bound ledger (cm), lying flat (local y up off the paper, +z its tail); `setThick` sets the
+ *  page block (it fattens with every lesson); every part casts and takes shadows */
 export function buildBook(label: string, id: string, o: { w?: number; h?: number; open?: boolean } = {}) {
   const w = o.w ?? 6.5, h = o.h ?? 8.5;
   const g = new THREE.Group();
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x2b3a2f, roughness: 0.85 });
-  const pagesMat = new THREE.MeshStandardMaterial({ color: 0xeee7d4, roughness: 0.9 });
-  const coverMat = new THREE.MeshStandardMaterial({ map: mkTexture(bookCover(label, id)), roughness: 0.8 });
+  const cl = clothCanvases(256, 256, 5, false);
+  const clothMap = mkTexture(cl.cv, true, true);
+  const clothBump = mkTexture(cl.bv, false, true);
+  clothMap.repeat.set(w / 2.1, h / 2.1);
+  clothBump.repeat.copy(clothMap.repeat);
+  const cloth = new THREE.MeshStandardMaterial({ map: clothMap, bumpMap: clothBump, bumpScale: BOOK_LOOK.bump, roughness: 0.88, side: THREE.DoubleSide });
+  const cover = bookCover(label, id);
+  const coverBump = mkTexture(clothCanvases(512, 640, 11).bv, false);
+  const coverMat = new THREE.MeshStandardMaterial({ map: mkTexture(cover), bumpMap: coverBump, bumpScale: BOOK_LOOK.bump, roughness: 0.82 });
+  const edgeMap = mkTexture(pageEdgeCanvas(7), true, true);
+  const edgeMat = new THREE.MeshStandardMaterial({ map: edgeMap, roughness: 0.92 });
+  const ribbonMat = new THREE.MeshPhysicalMaterial({ color: BOOK_LOOK.ribbon.color, roughness: 0.5, sheen: 1, sheenColor: new THREE.Color(0xd04048), sheenRoughness: 0.35, side: THREE.DoubleSide });
+  const shadowy = (m: THREE.Object3D) => ((m.castShadow = true), (m.receiveShadow = true), m);
   if (!o.open) {
-    const block = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 1, h - 0.3), pagesMat);
-    const bottom = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, h), cloth);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, h), [cloth, cloth, coverMat, cloth, cloth, cloth]);
+    const B = 0.15;
+    // the page block sits inside the boards' squares at head, tail and fore-edge, against the spine
+    const blockW = w - 0.18, blockH = h - 0.3;
+    const block = shadowy(new THREE.Mesh(new THREE.BoxGeometry(blockW, 1, blockH), [edgeMat, edgeMat, edgeMat, edgeMat, edgeMat, edgeMat]));
+    block.position.x = -0.09 + 0.0;
+    const bottom = shadowy(new THREE.Mesh(new THREE.BoxGeometry(w, B, h), cloth));
+    const top = shadowy(new THREE.Mesh(new THREE.BoxGeometry(w, B, h), [cloth, cloth, coverMat, cloth, cloth, cloth]));
     // texture faces: BoxGeometry face order +x, -x, +y (top), -y, +z, -z; the cover's map is on +y
-    g.add(bottom, block, top);
+    // the rounded spine on the left (-x): a half round of cloth from board to board
+    const sg = new THREE.CylinderGeometry(1, 1, h, 20, 1, true, Math.PI, Math.PI);
+    sg.rotateX(Math.PI / 2);
+    const spine = shadowy(new THREE.Mesh(sg, cloth));
+    const ribbonGeo = new THREE.BufferGeometry();
+    const ribbon = shadowy(new THREE.Mesh(ribbonGeo, ribbonMat));
+    g.add(bottom, block, top, spine, ribbon);
     g.userData.setThick = (t: number) => {
       block.scale.y = t;
-      block.position.y = 0.15 + t / 2;
-      bottom.position.y = 0.075;
-      top.position.y = 0.15 + t + 0.075;
+      block.position.y = B + t / 2;
+      bottom.position.y = B / 2;
+      top.position.y = B + t + B / 2;
+      const H = t + 2 * B;
+      spine.scale.set(0.12 + 0.12 * Math.min(1, t), H / 2, 1);
+      spine.position.set(-w / 2, H / 2, 0);
+      edgeMap.repeat.set(1, t / BOOK_LOOK.edgeTile);
+      ribbonGeometry(ribbonGeo, BOOK_LOOK.ribbon.x, B + t * 0.55, blockH / 2, BOOK_LOOK.ribbon.w, BOOK_LOOK.ribbon.out);
     };
     (g.userData.setThick as (t: number) => void)(0.4);
   } else {
-    // open: two page blocks either side of the spine, blank pages
+    // open: two page blocks either side of the spine, blank pages shaded toward the gutter
     for (const s of [-1, 1]) {
-      const board = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, h), cloth);
+      const board = shadowy(new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, h), cloth));
       board.position.set((s * w) / 2, 0.075, 0);
-      const pages = new THREE.Mesh(new THREE.BoxGeometry(w - 0.25, 0.3, h - 0.3), pagesMat);
+      const face = new THREE.MeshStandardMaterial({ map: mkTexture(blankPageCanvas(s > 0)), roughness: 0.9 });
+      const em = new THREE.MeshStandardMaterial({ map: mkTexture(pageEdgeCanvas(9 + s)), roughness: 0.92 });
+      const pages = shadowy(new THREE.Mesh(new THREE.BoxGeometry(w - 0.25, 0.3, h - 0.3), [em, em, face, em, em, em]));
       pages.position.set((s * (w - 0.1)) / 2, 0.3, 0);
       pages.rotation.z = -s * 0.04;
       g.add(board, pages);
     }
+    // the spine's cloth under the gutter
+    const sp = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, h), cloth));
+    sp.position.y = 0.06;
+    g.add(sp);
   }
   return g;
 }

@@ -48,10 +48,16 @@ const REDRAW = { x: -6.7, y: 3.2, w: 5.4, label: { x: -4.0, y: 1.7, size: 0.42 }
 const CYAN = { x: -10.5, y: -5.0, w: 5.8, h: 5.4, rot: 0.03 };
 const WING = { x: -4.2, y: -3.2, w: 4.2, label: { x: -4.2, y: -4.3, size: 0.38 } };
 const FLYER = { x: -4.2, y: -6.6, w: 4.4, label: { x: -4.2, y: -8.25, size: 0.25 } };
-/** row 3: the loop's three stamps, the book. FIX sits up and left of the book's top-left corner (at -6.2, -12.6 its
- *  right end printed under the book's spine, which lay there first: sweep 7) */
-const LOOP = { break: { x: -12.0, y: -12.1 }, fix: { x: -6.85, y: -12.1 }, try: { x: -9.4, y: -16.4 }, w: 3.4, h: 1.45 };
-const BOOK = { x: -2.6, y: -15.6, rot: 0.12, thick0: 0.2, thick1: 1.4, w: 4.2, h: 5.4 };
+/** row 3: the loop's three stamps in front of the LESSONS book (sweep 7, lens B: S3 looks low up the page, so the book
+ *  stands at the back of the loop, its page block toward the lens, and BREAK, FIX and TRY land in front of it, clear of
+ *  its footprint; BREAK → FIX bows toward the reader under the book's tail, `ARROW_BOW`) */
+const LOOP = { break: { x: -12.2, y: -14.5 }, fix: { x: -2.8, y: -14.5 }, try: { x: -7.5, y: -17.2 }, w: 3.4, h: 1.45 };
+const ARROW_BOW = { breakFix: -1.3, fixTry: 0.6, tryBreak: 0.6 };
+const BOOK = { x: -7.5, y: -11.4, rot: 0.04, thick0: 0.2, thick1: 1.4, w: 4.4, h: 5.6 };
+/** the book is slapped down on "learn" (not lying there from the verse's start, where it sat under S2's lyric): it
+ *  falls `from` cm (above both aspects' S3 frames, so it never appears in mid-air) in `fall` s, tilted `tilt` rad,
+ *  lands flat and bounces `bounce` cm for `settle` s */
+const BOOK_DROP = { from: 30, fall: 0.25, tilt: 0.1, bounce: 0.15, settle: 0.14 };
 /** right, row 3 */
 const RBREAK = { x: 4.4, y: -12.6 };
 const PEN = { x: 1.6, y: -17.3, rot: 0.16 };
@@ -62,6 +68,17 @@ const SLIP3 = { x: 7.0, y: -9.9, w: 12.6, h: 1.35, rot: 0.012 };
 const LAND = 0.0;
 /** how high the wooden stamp hovers before and after each slam (cm; low keeps it out of the low shots) */
 const STAMP_HOVER = 6;
+/** the loop's three stamps come down from, and go back up to, above S3's low frame (the tool shows only from just before
+ *  its drop to the top of its lift: at 6 cm it appeared and vanished in mid-air in front of the book) */
+const LOOP_HOVER = 22;
+/**
+ * Row 3's key (S3 and S4, sweep 7 lens B): a low warm spot from the front left, raking across the loop so the paper's
+ * tooth, the stamps' wooden blocks and the fattening LESSONS book throw real shadows up the page, away from the lens,
+ * and the book's page block (toward the lens) is lit (the room lamp, dimmed, stays behind as the rim). It aims at the
+ * loop in S3 and at the right side (`aimS4`) in S4 (a cut between them). Sheet cm
+ * (x right, y up the page, z off the paper); `lampDim` lowers the room lamp while it is on, so the pool reads.
+ */
+const ROW3_KEY = { pos: [-22, -34, 13], aim: [-7, -13.5, 0], aimS4: [6.9, -13.6, 0], color: 0xffdcb4, intensity: 3200, angle: 0.5, penumbra: 0.7, lampDim: 0.55 };
 
 // ---------------------------------------------------------------- camera (page cm: cx, cy, w × h framed above the lyrics)
 /** [cx, cy, w, h, options]; in 9:16, options.pw replaces w and options.pdy shifts cy */
@@ -80,8 +97,15 @@ const CAM2: Record<string, Cam> = {
 };
 /** S3: the loop wide (BREAK, FIX, TRY and the LESSONS book), held while the stamps slam */
 const CAM3: Record<string, Cam> = {
-  wide: [-7.3, -14.4, 13.4, 8.4, { tilt: 0.3, yaw: 0.04, low: 0.38, fovL: 34, fovP: 54 }],
+  wide: [-7.4, -13.8, 14.4, 9.0, { tilt: 0.95, yaw: 0.16, low: 0.35, fovL: 30, fovP: 46, z: 0.4 }],
+  /** 9:16: steeper and closer, the page filling the frame's width (the loop at the foot, the book, the history and the
+   *  spinning TRIES counter above) instead of a far page over a black half-frame */
+  wideP: [-7.5, -10.5, 15.4, 17.0, { tilt: 0.62, yaw: 0.1, low: 0.2, fovP: 46, z: 0.4 }],
 };
+/** S3's slow push (share of the distance over the shot; more pushed TRY, at the loop's foot, into the lyric band) */
+const CAM3_PUSH = 0.045;
+/** S3's focus: the loop's middle (page cm), so the three stamps land sharp and the history up the page falls soft */
+const CAM3_FOCUS = { x: -7.5, y: -15.2 };
 /** S3b: TRIES spinning to SPIN_TO */
 const CAM_SPIN: Cam = [-7.25, 10.4, 8.4, 8.6, { tilt: 1.12, z: 1.7, low: 0.36, fovL: 28, fovP: 42, pw: 7.2 }];
 /** S3b in 16:9: the counter sits higher and left of centre, so the lyric band falls on the paper right of the
@@ -103,6 +127,7 @@ interface St {
   book: THREE.Group;
   rbook: THREE.Group;
   stamps: Stamp[];
+  key: THREE.SpotLight;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -145,12 +170,12 @@ export function v1Page(page: FtPage, T: V1Times) {
 
   // ROW 3: the loop
   const stamps: Stamp[] = [];
-  stamps.push(page.stamp(V1.loop.break, { ...LOOP.break, w: LOOP.w, h: LOOP.h, t: T.break, rot: -0.05, tool: true, hover: STAMP_HOVER }));
-  page.ink(arrowStrokes([LOOP.break.x + 1.9, LOOP.break.y + 0.5], [LOOP.fix.x - 1.9, LOOP.fix.y + 0.5], 0.7), { t0: T.break + 0.2, t1: T.fix - 0.05, weight: 0.04 });
-  stamps.push(page.stamp(V1.loop.fix, { ...LOOP.fix, w: LOOP.w, h: LOOP.h, t: T.fix, rot: 0.04, tool: true, seed: 11, hover: STAMP_HOVER }));
-  page.ink(arrowStrokes([LOOP.fix.x, LOOP.fix.y - 0.9], [LOOP.try.x + 1.9, LOOP.try.y + 0.3], 0.7), { t0: T.fix + 0.2, t1: T.try - 0.05, weight: 0.04 });
-  stamps.push(page.stamp(V1.loop.try, { ...LOOP.try, w: LOOP.w, h: LOOP.h, t: T.try, rot: -0.03, tool: true, seed: 17, hover: STAMP_HOVER }));
-  page.ink(arrowStrokes([LOOP.try.x - 1.9, LOOP.try.y + 0.3], [LOOP.break.x, LOOP.break.y - 0.9], 0.7), { t0: T.try + 0.2, t1: T.l3End + 0.1, weight: 0.04 });
+  stamps.push(page.stamp(V1.loop.break, { ...LOOP.break, w: LOOP.w, h: LOOP.h, t: T.break, rot: -0.05, tool: true, hover: LOOP_HOVER }));
+  page.ink(arrowStrokes([LOOP.break.x + 1.9, LOOP.break.y - 0.3], [LOOP.fix.x - 1.9, LOOP.fix.y - 0.3], ARROW_BOW.breakFix), { t0: T.break + 0.2, t1: T.fix - 0.05, weight: 0.04 });
+  stamps.push(page.stamp(V1.loop.fix, { ...LOOP.fix, w: LOOP.w, h: LOOP.h, t: T.fix, rot: 0.04, tool: true, seed: 11, hover: LOOP_HOVER }));
+  page.ink(arrowStrokes([LOOP.fix.x, LOOP.fix.y - 0.9], [LOOP.try.x + 1.9, LOOP.try.y + 0.3], ARROW_BOW.fixTry), { t0: T.fix + 0.2, t1: T.try - 0.05, weight: 0.04 });
+  stamps.push(page.stamp(V1.loop.try, { ...LOOP.try, w: LOOP.w, h: LOOP.h, t: T.try, rot: -0.03, tool: true, seed: 17, hover: LOOP_HOVER }));
+  page.ink(arrowStrokes([LOOP.try.x - 1.9, LOOP.try.y + 0.3], [LOOP.break.x, LOOP.break.y - 0.9], ARROW_BOW.tryBreak), { t0: T.try + 0.2, t1: T.l3End + 0.1, weight: 0.04 });
   const book = buildBook(V1.loop.book, 'try/v1/book', { w: BOOK.w, h: BOOK.h });
   page.sheet.add(book);
   book.position.set(BOOK.x, BOOK.y, warpZ(BOOK.x, BOOK.y) + 0.01);
@@ -166,7 +191,7 @@ export function v1Page(page: FtPage, T: V1Times) {
   page.paper(slipDraw(V1.after.slip, 'try/v1/slip3', { red: true }), { ...SLIP3, t: T.no, tape: 'none', curl: 0.03, drop: 0.3 });
 
   // the books are 3D; the page's art (page.art) draws them flat
-  page.artLayer((c, S) => drawBookArt(c, S, BOOK.x, BOOK.y, BOOK.rot, BOOK.w, BOOK.h, V1.loop.book, 'try/v1/book-art', false));
+  page.artLayer((c, S) => drawBookArt(c, S, BOOK.x, BOOK.y, BOOK.rot, BOOK.w, BOOK.h, V1.loop.book, 'try/v1/book-art', false), { t: T.learn });
   page.artLayer((c, S) => drawBookArt(c, S, RBOOK.x, RBOOK.y, RBOOK.rot, RBOOK.w, RBOOK.h, V1.after.book, 'try/v1/rbook-art', true));
   return { book, rbook, stamps };
 }
@@ -175,14 +200,33 @@ const section: CinemaSection = {
   async setup(ctx) {
     const T = v1Times(ctx);
     const I = introTimes(ctx);
-    const page = await FtPage.create(ctx.cin, {});
+    // the room lamp dims while row 3's key is on (S3, S4), so its pool and shadows read
+    const row3 = (t: number) => { const sh = shotAt(T, t).s; return sh === 'S3' || sh === 'S4'; };
+    const page = await FtPage.create(ctx.cin, { dim: (t) => (row3(t) ? ROW3_KEY.lampDim : 1) });
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
     aTries(gap, I, T);
     ctx.group.add(page.group);
     const { book, rbook, stamps } = v1Page(page, T);
 
-    ST.set(ctx, { T, page, gap, book, rbook, stamps });
+    // ------------------------------------------------ row 3's raking key (real shadows: the books, the stamps' blocks)
+    const key = new THREE.SpotLight(ROW3_KEY.color, 0, 0, ROW3_KEY.angle, ROW3_KEY.penumbra, 2);
+    key.position.set(ROW3_KEY.pos[0], ROW3_KEY.pos[1], ROW3_KEY.pos[2]);
+    key.target.position.set(ROW3_KEY.aim[0], ROW3_KEY.aim[1], ROW3_KEY.aim[2]);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.near = 5;
+    key.shadow.camera.far = 90;
+    key.shadow.bias = -0.0002;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 4;
+    page.sheet.add(key, key.target);
+    page.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.receiveShadow = true;
+    });
+    for (const st of stamps) st.tool?.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.castShadow = true) : 0));
+
+    ST.set(ctx, { T, page, gap, book, rbook, stamps, key });
   },
 
   update(ctx, sub: SubFrame) {
@@ -193,9 +237,20 @@ const section: CinemaSection = {
     cin.camera.near = FT_CAM.near;
     cin.camera.far = FT_CAM.far;
     cin.scene.background = new THREE.Color(0x020203);
+    cin.renderer.shadowMap.enabled = true;
     page.update(t);
     s.gap.update(t);
-    // the book fattens with every lesson (the spin)
+    const sh0 = shotAt(T, sub.frameT).s;
+    s.key.intensity = sh0 === 'S3' || sh0 === 'S4' ? ROW3_KEY.intensity * page.lamp(t) : 0;
+    const aim = sh0 === 'S4' ? ROW3_KEY.aimS4 : ROW3_KEY.aim;
+    s.key.target.position.set(aim[0], aim[1], aim[2]);
+    // the book is slapped down on "learn", then fattens with every lesson (the spin)
+    const a = t - T.learn;
+    s.book.visible = a > -BOOK_DROP.fall;
+    const fallU = clamp01(-a / BOOK_DROP.fall);
+    const lift = a < 0 ? BOOK_DROP.from * fallU * fallU : a < BOOK_DROP.settle ? BOOK_DROP.bounce * Math.sin((Math.PI * a) / BOOK_DROP.settle) : 0;
+    s.book.position.z = warpZ(BOOK.x, BOOK.y) + 0.01 + lift;
+    s.book.rotation.x = Math.PI / 2 + BOOK_DROP.tilt * fallU;
     (s.book.userData.setThick as (k: number) => void)(BOOK.thick0 + (BOOK.thick1 - BOOK.thick0) * clamp01((s.gap.left.value(t) - 4) / (SPIN_TO - 4)) ** 0.5);
 
     const sh = shotAt(T, sub.frameT);
@@ -213,7 +268,7 @@ const section: CinemaSection = {
       v = cuts([CAM2.wide, CAM2.flyer, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - L, T.hit, sh.b], ft, t, CAM_CREEP);
     } else if (sh.s === 'S3') {
       // the loop held wide while BREAK, FIX and TRY slam on their words
-      v = push(R(...CAM3.wide)(), t, sh.a, sh.b, CAM_CREEP * 1.6);
+      v = push(R(...(cin.portrait ? CAM3.wideP : CAM3.wide))(), t, sh.a, sh.b, CAM3_PUSH);
     } else if (sh.s === 'S3b') {
       // TRIES lands on 4,000 (framed above the lyric band), pushing in
       const [cx, cy, w, h, o] = CAM_SPIN;
@@ -222,18 +277,20 @@ const section: CinemaSection = {
       // across the line, the right side held with a slow push: BREAK lands on "breaks"; then the pen with no hand
       v = push(R(...CAM4.right)(), t, sh.a, sh.b, CAM4_PUSH);
     }
-    apply(cin, v, { aperture: sh.s === 'S3b' ? 0.05 : 0.11 });
+    const focus = sh.s === 'S3' ? v.pos.distanceTo(page.point(CAM3_FOCUS.x, CAM3_FOCUS.y, 0)) : undefined;
+    apply(cin, v, { aperture: sh.s === 'S3b' ? 0.05 : sh.s === 'S3' ? 0.16 : 0.11, focus });
     deskGrade(cin.grade, 1);
   },
 
-  // row 3 lies at the foot of the page, so in S3 and S4 the lyric band falls on the dark desk (light type, framed with
-  // low 0.38 so the page's edge stays above it); in S3b's TRIES close it lies on the paper below the counter (16:9,
+  // row 3 lies at the foot of the page, so in S4 the lyric band falls on the dark desk (light type, framed with
+  // low 0.38 so the page's edge stays above it), and in S3 (the low view) on the paper's foot in 16:9, the desk in 9:16; in S3b's TRIES close it lies on the paper below the counter (16:9,
   // ink) or, in 9:16, goes high over the dark desk beyond the pad (light type)
   lyrics: (ctx, t) => {
     const s = ST.get(ctx);
     const sh = s ? shotAt(s.T, t).s : 'S1';
     const P = ctx.cin.portrait;
-    const dark = sh === 'S3' || (sh === 'S3b' && P) || sh === 'S4';
+    // S3 looks low up the page: in 16:9 the band lies on the paper's foot (ink), in 9:16 on the desk below it (light)
+    const dark = (sh === 'S3' && P) || (sh === 'S3b' && P) || sh === 'S4';
     return { ...(dark ? SPACE : VOICES), place: sh === 'S3b' && P ? 'high' : 'low', scale: P ? 1.3 : 1.15 };
   },
 };
