@@ -98,6 +98,9 @@ const MERGE = [1.0, 0.06] as const; // from "Probes"(1) − a to "Probes"(1) −
 /** E → F: the three sheets' cartouches, seals and route slips leave over this long from the merge's start (r3: fading
  * across the whole merge, the pale slips greyed into blank bars over the inked sheets) */
 const MERGE_OUT = 0.14;
+/** E → F: the side sheets' key lines go under the ink over this long from the merge's start, so they slide off as plain
+ * black sheets (sweep 7: they slid off as ghost copies of the middle sheet's view, doubled wires and hills at the edges) */
+const SIDE_FADE = 0.4;
 /** F: the night print's cartouche prints down with its words over this long from "Probes"(1), as a wipe (r3: its pale
  * box faded in ahead of the words, a blank grey bar on the night sky for ~8 frames) */
 const NIGHT_CART_IN = 0.9;
@@ -280,6 +283,7 @@ function poseBCD(ctx: SectionCtx, t: number) {
   ctx.cin.scene.background = hdr(WD.washi);
 }
 
+const SHEET_INK = hdr(WD.ink);
 function poseE(ctx: SectionCtx, sub: SubFrame) {
   const cin = ctx.cin;
   const t = sub.t;
@@ -312,6 +316,8 @@ function poseE(ctx: SectionCtx, sub: SubFrame) {
     );
     const lens = sheetLens(cin, r);
     sh.render(cin.renderer, cin.scene, { pos: lens.pos, target: lens.target, fov: lens.fov }, r.w * px, r.h * px, sub.k, sub.n);
+    sh.mat.uniforms.uFade.value = i === 1 ? 0 : smooth(seg(t, T.probes1 - MERGE[0], T.probes1 - MERGE[0] + SIDE_FADE));
+    sh.mat.uniforms.uInk.value.copy(SHEET_INK);
   });
   steam.update(t, 0);
   // leave the view fully printed for anyone after us
