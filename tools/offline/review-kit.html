@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IABIED Review</title>
+<style>
+  :root { --bg:#111214; --panel:#1a1c20; --line:#2a2d33; --ink:#e9e6df; --dim:#9a968e; --accent:#e0b25a; --song:#7fb3e0; --scene:#c9a0dc; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  #app { display:grid; grid-template-columns: 300px 1fr 340px; height:100vh; }
+  aside, #notes { overflow:auto; background:var(--panel); }
+  aside { border-right:1px solid var(--line); }
+  #notes { border-left:1px solid var(--line); display:flex; flex-direction:column; }
+  header { padding:14px 16px 10px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0 0 2px; letter-spacing:.02em; }
+  header p { margin:0; color:var(--dim); font-size:12px; }
+  .act { padding:12px 16px 4px; color:var(--accent); font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
+  .it { display:flex; gap:8px; align-items:baseline; padding:6px 16px; cursor:pointer; border-left:3px solid transparent; }
+  .it:hover { background:#22252b; }
+  .it.on { background:#262a31; border-left-color:var(--accent); }
+  .it .k { font-size:10px; width:40px; flex:none; text-transform:uppercase; letter-spacing:.06em; }
+  .it.song .k { color:var(--song); } .it.scene .k, .it.side .k { color:var(--scene); }
+  .it.side { padding-left:28px; font-size:13px; color:#cfcac0; }
+  .it.break { color:var(--dim); font-style:italic; cursor:default; }
+  .it .t { flex:1; } .it .d { color:var(--dim); font-size:11px; font-variant-numeric:tabular-nums; }
+  .it .b { background:var(--accent); color:#111; border-radius:8px; font-size:10px; padding:0 6px; font-weight:600; }
+  main { display:flex; flex-direction:column; min-width:0; }
+  #stage { flex:1; position:relative; background:#000; display:flex; align-items:center; justify-content:center; min-height:0; }
+  #stage video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+  #stage video.hide { visibility:hidden; }
+  #bar { display:flex; gap:8px; align-items:center; padding:10px 14px; border-top:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+  #bar .title { flex:1; min-width:200px; font-weight:600; }
+  #bar .title small { display:block; font-weight:400; color:var(--dim); font-size:12px; }
+  button { background:#2a2e35; color:var(--ink); border:1px solid #3a3f47; border-radius:6px; padding:6px 10px; font:inherit; font-size:13px; cursor:pointer; }
+  button:hover { background:#333842; } button.on { background:var(--accent); color:#111; border-color:var(--accent); }
+  #nh { padding:14px 16px 10px; border-bottom:1px solid var(--line); }
+  #nh h2 { margin:0; font-size:14px; } #nh p { margin:2px 0 0; color:var(--dim); font-size:12px; }
+  #list { flex:1; overflow:auto; padding:8px 12px; }
+  .note { background:#22252b; border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin-bottom:6px; }
+  .note .ts { color:var(--accent); cursor:pointer; font-variant-numeric:tabular-nums; font-size:12px; margin-right:6px; }
+  .note .x { float:right; color:var(--dim); cursor:pointer; font-size:12px; }
+  .note textarea, #general { width:100%; background:transparent; color:var(--ink); border:none; resize:vertical; font:inherit; outline:none; min-height:38px; }
+  #gwrap { padding:8px 12px; border-top:1px solid var(--line); } #gwrap label { color:var(--dim); font-size:12px; }
+  #general { background:#22252b; border:1px solid var(--line); border-radius:6px; padding:6px 8px; min-height:60px; }
+  #tools { display:flex; gap:6px; flex-wrap:wrap; padding:10px 12px; border-top:1px solid var(--line); }
+  #help { color:var(--dim); font-size:11px; padding:0 12px 12px; }
+  #cardbreak { color:var(--dim); font-size:22px; letter-spacing:.2em; text-transform:uppercase; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <header><h1>IABIED · the whole show</h1><p>Offline review kit · built {{BUILT}}</p></header>
+    <div id="ro"></div>
+  </aside>
+  <main>
+    <div id="stage"><video id="va" playsinline preload="auto"></video><video id="vb" class="hide" playsinline preload="auto" muted></video><div id="cardbreak" hidden>Intermission</div></div>
+    <div id="bar">
+      <div class="title" id="now">—<small></small></div>
+      <button id="prev" title="Previous ([)">◀︎</button>
+      <button id="play" title="Play/pause (space)">Play</button>
+      <button id="next" title="Next (])">▶︎</button>
+      <button id="land" class="on" title="16:9">16:9</button>
+      <button id="port" title="9:16">9:16</button>
+      <button id="all" title="Play straight through the show">Play all</button>
+      <button id="note" title="Note at this moment (N)">+ Note</button>
+    </div>
+  </main>
+  <section id="notes">
+    <div id="nh"><h2 id="nt">Notes</h2><p>Time-stamped notes for the film on screen. Saved as you type.</p></div>
+    <div id="list"></div>
+    <div id="gwrap"><label for="general">General notes for this film</label><textarea id="general" placeholder="Anything not tied to a moment…"></textarea></div>
+    <div id="tools">
+      <button id="export" title="All notes, in running order, as one Markdown file">Export notes</button>
+      <button id="copy">Copy all</button>
+      <button id="backup" title="A JSON backup you can restore in another browser">Backup</button>
+      <button id="restore">Restore…</button><input id="rfile" type="file" accept=".json" hidden>
+    </div>
+    <div id="help">space play/pause · ←/→ 5 s · shift+←/→ 0.1 s · [ / ] prev/next · N note · F fullscreen</div>
+  </section>
+</div>
+<script>
+const ITEMS = /*ITEMS*/[];
+const KEY = 'iabied-review-notes-v1';
+const store = { get() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } },
+                set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} } };
+let notes = store.get();
+let cur = 0, aspect = (() => { try { return localStorage.getItem('iabied-aspect') || 'land'; } catch { return 'land'; } })(), playAll = false;
+let va = document.getElementById('va'), vb = document.getElementById('vb');
+const $ = id => document.getElementById(id);
+const fmt = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; };
+const playable = i => ITEMS[i] && ITEMS[i].kind !== 'break' && (ITEMS[i].land || ITEMS[i].port);
+const src = it => encodeURI((aspect === 'port' ? (it.port || it.land) : (it.land || it.port)) || '');
+const label = it => it.kind === 'song' ? `No. ${String(it.n).padStart(2, '0')} ${it.title}` : `${it.id} · ${it.title}`;
+
+function renderList() {
+  const ro = $('ro'); ro.innerHTML = ''; let act = '';
+  ITEMS.forEach((it, i) => {
+    const a = { overture: 'Overture', act1: 'Act I', act2: 'Act II', act3: 'Act III', finale: 'Finale' }[it.act] || '';
+    if (a !== act) { act = a; const h = document.createElement('div'); h.className = 'act'; h.textContent = a; ro.appendChild(h); }
+    const n = (notes[it.id]?.items?.length || 0) + (notes[it.id]?.general ? 1 : 0);
+    const d = document.createElement('div');
+    d.className = `it ${it.kind}${i === cur ? ' on' : ''}`;
+    d.innerHTML = `<span class="k">${it.kind === 'song' ? 'Song' : it.kind === 'break' ? '' : it.radio ? 'Radio' : 'Scene'}</span><span class="t"></span>${n ? `<span class="b">${n}</span>` : ''}<span class="d">${it.dur ? fmt(it.dur).replace(/\.\d$/, '') : ''}</span>`;
+    d.querySelector('.t').textContent = it.kind === 'song' ? `${String(it.n).padStart(2, '0')} ${it.title}` : it.title;
+    if (it.kind !== 'break') d.onclick = () => go(i, true);
+    ro.appendChild(d);
+  });
+}
+function renderNotes() {
+  const it = ITEMS[cur]; $('nt').textContent = it ? `Notes · ${label(it)}` : 'Notes';
+  const n = notes[it.id] || { items: [], general: '' }; const list = $('list'); list.innerHTML = '';
+  (n.items || []).slice().sort((a, b) => a.t - b.t).forEach(o => {
+    const d = document.createElement('div'); d.className = 'note';
+    d.innerHTML = `<span class="x" title="Delete">✕</span><span class="ts">${fmt(o.t)}</span><span class="asp" style="color:var(--dim);font-size:11px">${o.aspect === 'port' ? '9:16' : '16:9'}</span><textarea rows="2"></textarea>`;
+    const ta = d.querySelector('textarea'); ta.value = o.text || '';
+    ta.oninput = () => { o.text = ta.value; save(); };
+    d.querySelector('.ts').onclick = () => { if (o.aspect && o.aspect !== aspect) setAspect(o.aspect); va.currentTime = o.t; };
+    d.querySelector('.x').onclick = () => { if (!o.text || confirm('Delete this note?')) { n.items = n.items.filter(x => x !== o); notes[it.id] = n; save(); renderNotes(); renderList(); } };
+    list.appendChild(d);
+  });
+  $('general').value = n.general || '';
+}
+function save() { store.set(notes); }
+function addNote() {
+  const it = ITEMS[cur]; if (!it || it.kind === 'break') return;
+  va.pause();
+  const n = notes[it.id] || (notes[it.id] = { items: [], general: '' });
+  const o = { t: Math.round(va.currentTime * 10) / 10, aspect, text: '', at: new Date().toISOString() };
+  n.items.push(o); save(); renderNotes(); renderList();
+  const tas = [...document.querySelectorAll('#list .note')].find(el => el.querySelector('.ts').textContent === fmt(o.t));
+  (tas || document.querySelector('#list .note:last-child'))?.querySelector('textarea').focus();
+}
+$('general').oninput = e => { const it = ITEMS[cur]; const n = notes[it.id] || (notes[it.id] = { items: [], general: '' }); n.general = e.target.value; save(); renderList(); };
+
+function preloadNext() {
+  let j = cur + 1; while (j < ITEMS.length && !playable(j)) j++;
+  if (j < ITEMS.length) { const s = src(ITEMS[j]); if (vb.getAttribute('src') !== s) { vb.setAttribute('src', s); vb.load(); } }
+}
+function go(i, autoplay) {
+  if (i < 0 || i >= ITEMS.length) return;
+  cur = i; const it = ITEMS[i];
+  $('cardbreak').hidden = it.kind !== 'break';
+  $('now').firstChild.textContent = label(it);
+  $('now').querySelector('small').textContent = it.kind === 'song' ? `music video · release ${it.rev || ''}` : it.radio ? 'radio play (no film yet): audio only' : it.kind === 'break' ? '' : 'June & Felix book film';
+  if (it.kind === 'break') { va.pause(); va.removeAttribute('src'); va.load(); if (playAll) setTimeout(() => go(i + 1, true), 1500); }
+  else {
+    const s = src(it);
+    if (vb.getAttribute('src') === s && vb.readyState >= 2) {  // the preloaded one: swap, no gap
+      [va, vb] = [vb, va]; va.classList.remove('hide'); vb.classList.add('hide'); va.muted = false; vb.muted = true; vb.pause();
+      wire();
+    } else { va.setAttribute('src', s); va.load(); }
+    va.currentTime = 0; if (autoplay) va.play().catch(() => {});
+  }
+  renderList(); renderNotes(); preloadNext();
+  document.querySelector('.it.on')?.scrollIntoView({ block: 'nearest' });
+  try { localStorage.setItem('iabied-cur', it.id); } catch {}
+}
+function wire() {
+  va.onended = () => { if (playAll) { let j = cur + 1; go(j, true); } };
+  va.onplay = () => $('play').textContent = 'Pause'; va.onpause = () => $('play').textContent = 'Play';
+  vb.onended = vb.onplay = vb.onpause = null;
+}
+function setAspect(a) {
+  aspect = a; try { localStorage.setItem('iabied-aspect', a); } catch {}
+  $('land').classList.toggle('on', a === 'land'); $('port').classList.toggle('on', a === 'port');
+  const it = ITEMS[cur]; if (!it || it.kind === 'break') return;
+  const t = va.currentTime, playing = !va.paused; va.setAttribute('src', src(it)); va.load();
+  va.addEventListener('loadedmetadata', () => { va.currentTime = t; if (playing) va.play().catch(() => {}); }, { once: true });
+  vb.removeAttribute('src'); preloadNext();
+}
+function exportMd() {
+  let md = `# IABIED review notes\n\nExported ${new Date().toLocaleString()} from the offline kit built {{BUILT}}.\n`;
+  ITEMS.forEach(it => {
+    const n = notes[it.id]; if (!n || (!(n.items || []).length && !n.general)) return;
+    md += `\n## ${label(it)}${it.rev ? ` (release ${it.rev})` : ''}\n\n`;
+    if (n.general) md += `${n.general.trim()}\n\n`;
+    (n.items || []).slice().sort((a, b) => a.t - b.t).forEach(o => md += `- **${fmt(o.t)}** (${o.aspect === 'port' ? '9:16' : '16:9'}): ${(o.text || '').trim().replace(/\n/g, ' ')}\n`);
+  });
+  return md;
+}
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+$('export').onclick = () => download(`iabied-notes-${stamp()}.md`, exportMd(), 'text/markdown');
+$('copy').onclick = () => navigator.clipboard?.writeText(exportMd()).then(() => $('copy').textContent = 'Copied', () => alert('Copy failed: use Export'));
+$('backup').onclick = () => download(`iabied-notes-backup-${stamp()}.json`, JSON.stringify(notes, null, 1), 'application/json');
+$('restore').onclick = () => $('rfile').click();
+$('rfile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const v = JSON.parse(await f.text()); for (const k in v) { const n = notes[k] || (notes[k] = { items: [], general: '' }); n.items = [...(n.items || []), ...(v[k].items || [])]; if (v[k].general && !n.general.includes(v[k].general)) n.general = (n.general ? n.general + '\n' : '') + v[k].general; } save(); renderList(); renderNotes(); } catch { alert('Not a notes backup'); } };
+$('play').onclick = () => va.paused ? va.play() : va.pause();
+$('prev').onclick = () => { let j = cur - 1; while (j >= 0 && !playable(j)) j--; go(j, !va.paused); };
+$('next').onclick = () => { let j = cur + 1; while (j < ITEMS.length && !playable(j)) j++; go(j, !va.paused || playAll); };
+$('land').onclick = () => setAspect('land'); $('port').onclick = () => setAspect('port');
+$('all').onclick = () => { playAll = !playAll; $('all').classList.toggle('on', playAll); if (playAll && va.paused) va.play().catch(() => {}); };
+$('note').onclick = addNote;
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.key === ' ') { e.preventDefault(); $('play').click(); }
+  else if (e.key === 'ArrowRight') va.currentTime += e.shiftKey ? 0.1 : 5;
+  else if (e.key === 'ArrowLeft') va.currentTime -= e.shiftKey ? 0.1 : 5;
+  else if (e.key === ']') $('next').click(); else if (e.key === '[') $('prev').click();
+  else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); addNote(); }
+  else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen?.(); }
+});
+wire(); setAspect(aspect);
+let start = 0; try { const id = localStorage.getItem('iabied-cur'); const k = ITEMS.findIndex(x => x.id === id); if (k >= 0) start = k; } catch {}
+go(start, false);
+</script>
+</body>
+</html>
