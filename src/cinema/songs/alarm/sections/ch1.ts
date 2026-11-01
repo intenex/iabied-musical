@@ -93,6 +93,10 @@ const WISP = 0.18;
 const LICK = 0.85;
 /** the megaphone: held at his chest (0 hip … 1 at his lips); raised on the first line only */
 const MEGA_REST = 0.3;
+/** (mv7) the megaphone's level while he reaches for ALARM: lowered to his hip, the bell forward. At MEGA_REST his
+ *  shoulders' turn into the reach swung the cone across his belly, its narrow end and his hand lost in his waist in
+ *  the 9:16 knob shot (record A5) */
+const REACH_MEGA = 0.04;
 /** "whisper" (r2): the megaphone rises to his lips over `lift` s, then turns round over `turn` s, the bell arriving on
  *  the word (r1 did both at once in 0.45 s and swapped the megaphone's two poses halfway: a white blur over his face) */
 const WHISPER = { lift: 0.4, turn: 0.45 };
@@ -204,7 +208,7 @@ const section: CinemaSection = {
     // after "fire", turned back once it's down (see WHISPER)
     const lift = hold(t, T.whisper - WHISPER.turn - WHISPER.lift, T.whisper - WHISPER.turn, T.fireEnd + 0.3, T.fireEnd + 0.8);
     const megaRev = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + 0.9, T.fireEnd + 1.4);
-    const mega = Math.max(MEGA_REST, hold(t, T.i1 - 0.4, T.i1, T.alarmist1End, T.alarmist1End + 0.5) * MEGA_UP, lift);
+    const mega = Math.max(MEGA_REST + (REACH_MEGA - MEGA_REST) * reach, hold(t, T.i1 - 0.4, T.i1, T.alarmist1End, T.alarmist1End + 0.5) * MEGA_UP, lift);
     K.crooner.update(t, {
       pos: CROONER,
       yaw: 0,

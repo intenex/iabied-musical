@@ -58,9 +58,9 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  *     nod, tilt, turn                   head: nod (+ down), tilt (+ toward its left), turn (+ toward its left)
  *     arms                              a named pose or a weighted mix { sing: 0.7, rest: 0.3 } (ARM_POSES);
  *                                       use armsAt() for a performed timeline keyed on word times
- *     ik                                { L?, R?, wL?, wR?, fingL?, palmL?, fingR?, palmR? } world WRIST
- *                                       targets blended over the arms (weight 0..1), optional world finger
- *                                       and palm directions. To put a FINGERTIP or PALM on a point, use
+ *     ik                                { L?, R?, wL?, wR?, fingL?, palmL?, fingR?, palmR?, poleL?, poleR? }
+ *                                       world WRIST targets blended over the arms (weight 0..1), optional world
+ *                                       finger and palm directions and where the elbow points. To put a FINGERTIP or PALM on a point, use
  *                                       person.wristFor(side, 'pinch' | 'tip' | 'palm' | 'grip', point, fing, palm)
  *     hands                             { L?, R? } finger shapes overriding the pose's (HAND_SHAPES)
  *     smile                             0..1 (the crooner is 1, always; others default 0.25)
@@ -86,6 +86,7 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  *   sing      an open singer's gesture with the left hand (the crooner: the left hand opens out)
  *   heart     the left hand on the heart
  *   wave      a deprecating little wave, left hand up at the shoulder (the wave's waggle comes from t)
+ *   waveNear  the little wave kept in close by his shoulder (beside something that stands at his left hand)
  *   waveBig   the right arm up overhead, waving (the friend at the rail)
  *   tip       the left hand up at the hat brim (used by `hat`; you rarely need it directly)
  *   snap      the left hand thrust toward camera, finger and thumb ready to snap ("Maestro!")
@@ -138,7 +139,7 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  */
 
 // ====================================================================== types
-export const ARM_POSES = ['rest', 'sing', 'heart', 'wave', 'waveBig', 'tip', 'snap', 'pinch', 'present', 'shrug', 'point', 'hips', 'rail', 'hold', 'flash', 'wash', 'stamp', 'sweep', 'bow', 'offer'] as const;
+export const ARM_POSES = ['rest', 'sing', 'heart', 'wave', 'waveBig', 'tip', 'snap', 'pinch', 'present', 'shrug', 'point', 'hips', 'rail', 'hold', 'flash', 'wash', 'stamp', 'sweep', 'bow', 'offer', 'waveNear'] as const;
 export type ArmPose = (typeof ARM_POSES)[number];
 export type ArmMix = Partial<Record<ArmPose, number>>;
 export type MouthShape = 'closed' | 'A' | 'E' | 'O' | 'F' | 'smile';
@@ -154,6 +155,10 @@ export interface IkTargets {
   palmL?: THREE.Vector3Like;
   fingR?: THREE.Vector3Like;
   palmR?: THREE.Vector3Like;
+  /** where the elbow points (world direction), blended in by wL/wR: an arm that must go round something (the final's
+   *  knob reach goes round the barometer's case with the elbow forward and low) */
+  poleL?: THREE.Vector3Like;
+  poleR?: THREE.Vector3Like;
 }
 
 export interface PersonPose {
@@ -268,6 +273,9 @@ export const ARM_DEFS: Record<ArmPose, PoseDef> = {
   // (mv7, No. 16 only) 'present' held forward, toward the house: the open palm offered in front of him rather than out
   // to his side (where the parlour barometer stands at his left hand in the final)
   offer: { L: { w: [0.26, -0.08, 0.42], fing: [0.45, 0.05, 0.9], palm: [0, 1, 0.05], pole: [0.25, -1, -0.3], hand: 'open' }, R: restR },
+  // (mv7) a small wave by his shoulder, the hand kept in close: the final's barometer stands at his left hand, 0.5 m
+  // out and 0.28 m forward, and 'wave' put his fingers on its case (No. 16 collide rows 33, 38, 39)
+  waveNear: { L: { w: [0.235, 0.12, 0.12], fing: [0.06, 1, 0.08], palm: [0.2, 0, 1], pole: [0.6, -0.8, -0.3], hand: 'open' }, R: restR },
 };
 /** the crooner's right hand between lines: the megaphone held by its handle at his hip, pointing forward */
 export const CROONER_REST: ArmDef = { w: [-0.2, -0.24, 0.2], fing: [1, -0.05, 0.08], palm: [0.05, 1, 0.05], pole: [-0.6, -0.4, -0.6], hand: 'grip' };
@@ -795,10 +803,13 @@ export class AlPerson {
         const pm = s === 'L' ? ik.palmL : ik.palmR;
         if (fg) solved[s].fing.lerp(this.dirToChest(vec(fg)), wgt).normalize();
         if (pm) solved[s].palm.lerp(this.dirToChest(vec(pm)), wgt).normalize();
+        const pl = s === 'L' ? ik.poleL : ik.poleR;
+        if (pl) solved[s].pole.lerp(this.dirToChest(vec(pl)), wgt).normalize();
       }
     }
     // the waves' waggle (about the forearm's axis, at the wrist)
-    const wag = (mix.wave ?? 0) > 0.01 ? Math.sin(t * Math.PI * 2 * 2.4) * 0.3 * Math.min(1, mix.wave ?? 0) : 0;
+    const wv = (mix.wave ?? 0) + (mix.waveNear ?? 0);
+    const wag = wv > 0.01 ? Math.sin(t * Math.PI * 2 * 2.4) * 0.3 * Math.min(1, wv) : 0;
     const wagR = (mix.waveBig ?? 0) > 0.01 ? Math.sin(t * Math.PI * 2 * 1.8) * 0.42 * Math.min(1, mix.waveBig ?? 0) : 0;
     this.solveArm('L', solved.L, wag);
     this.solveArm('R', solved.R, wagR);

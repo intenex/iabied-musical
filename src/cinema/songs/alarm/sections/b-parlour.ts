@@ -600,6 +600,9 @@ export class Parlour {
     /** (mv7) the drapes' tie-backs: the cord's radius round the gathered velvet (m), its depth (fraction of r) and
      *  how far out from the drape's centre its rosette hook sits on the wall */
     const TIEBACK = { r: 0.068, depth: 0.78, hook: 0.07 };
+    /** (mv7) the drapes' centres, out from the window's edge (m): at 0.12 his left upper arm went through the right-hand
+     *  drape on the reach for ALARM in ch1 and ch2 (collide/16.md rows 29, 31); now they overlap the architrave */
+    const DRAPE_OUT = 0.065;
     const G = this.group;
     const z = ROOM.wallZ;
     const { x, w, sill, head } = WINDOW;
@@ -700,16 +703,16 @@ export class Parlour {
       }
       geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, velvet);
-      m.position.set(x + sx * (w / 2 + 0.12), dh / 2, z + 0.13);
+      m.position.set(x + sx * (w / 2 + DRAPE_OUT), dh / 2, z + 0.13);
       G.add(m);
       // (mv7) the tie-back: a velvet cord round the gathered drape (r3's brass ring hung 6 cm in front of the
       // velvet, touching nothing: it floated at his hip in the knob shots), hooked to a brass rosette on the wall
       const tie = new THREE.Mesh(new THREE.TorusGeometry(TIEBACK.r, 0.009, 8, 40).rotateX(Math.PI / 2), velvet);
       tie.scale.set(1, 1, TIEBACK.depth);
-      tie.position.set(x + sx * (w / 2 + 0.12), 1.0, z + 0.16);
+      tie.position.set(x + sx * (w / 2 + DRAPE_OUT), 1.0, z + 0.16);
       G.add(tie);
       const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.012, 20).rotateX(Math.PI / 2), brass);
-      rose.position.set(x + sx * (w / 2 + 0.12 + TIEBACK.hook), 1.0, z + 0.006);
+      rose.position.set(x + sx * (w / 2 + DRAPE_OUT + TIEBACK.hook), 1.0, z + 0.006);
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 8).rotateX(Math.PI / 2), brass);
       arm.position.set(rose.position.x, 1.0, z + 0.085);
       G.add(rose, arm);

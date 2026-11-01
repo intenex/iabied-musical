@@ -789,7 +789,11 @@ export class House {
       base.position.set(col.position.x, H.stageY + 0.17, P.z + 0.35);
       this.group.add(col, cap, base);
     }
-    // the valance: velvet swags across the top of the opening, with a gold fringe
+    // the valance: velvet swags across the top of the opening, with a gold fringe. (mv7) The swags and the pelmet sit
+    // in the 0.18 m between the proscenium wall (P.z) and No. 16's fire-curtain line (fireZ, 0.2 m behind it), so the
+    // safety curtain drops down behind them; r3's swags hung 0.13 m deep either side of P.z - 0.15 and the curtain
+    // came down through them (No. 16 collide row 22)
+    const SWAG = { z: P.z - 0.1, depth: 0.36, pelmetD: 0.16 };
     const val = new THREE.Group();
     const vm = velvet(this.cin);
     const nSw = 6;
@@ -797,8 +801,8 @@ export class House {
     for (let i = 0; i < nSw; i++) {
       const tor = new THREE.Mesh(new THREE.TorusGeometry(sw * 0.55, 0.22, 12, 32, Math.PI), vm);
       tor.rotation.z = Math.PI;
-      tor.scale.set(1, 0.55, 0.6);
-      tor.position.set(-P.w / 2 + sw * (i + 0.5), H.stageY + P.h - 0.1, P.z - 0.15);
+      tor.scale.set(1, 0.55, SWAG.depth);
+      tor.position.set(-P.w / 2 + sw * (i + 0.5), H.stageY + P.h - 0.1, SWAG.z);
       val.add(tor);
       const fr = new THREE.Mesh(new THREE.TorusGeometry(sw * 0.55, 0.035, 6, 32, Math.PI), gilt(this.cin, { rough: 0.45 }));
       fr.rotation.z = Math.PI;
@@ -806,8 +810,8 @@ export class House {
       fr.position.copy(tor.position).add(new THREE.Vector3(0, -0.2, 0.05));
       val.add(fr);
     }
-    const pelmet = new THREE.Mesh(new THREE.BoxGeometry(P.w + 0.4, 0.9, 0.3), vm);
-    pelmet.position.set(0, H.stageY + P.h + 0.25, P.z - 0.15);
+    const pelmet = new THREE.Mesh(new THREE.BoxGeometry(P.w + 0.4, 0.9, SWAG.pelmetD), vm);
+    pelmet.position.set(0, H.stageY + P.h + 0.25, SWAG.z);
     val.add(pelmet);
     this.group.add(val);
     this.mounts.valance = val;

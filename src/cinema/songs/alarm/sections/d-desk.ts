@@ -56,8 +56,10 @@ const PALM = { inset: 0.05, above: 0.012, fing: new THREE.Vector3(-0.45, -0.05, 
 
 export const DESK_CAM = {
   land: { pos: new THREE.Vector3(0.06, 1.42, 0.62), look: new THREE.Vector3(0.0, 0.84, -0.14), fov: 36, push: 0.06 },
-  // (mv7 w4) 5 cm left with the 9:16 layout, so the gauge's face is whole at the left edge (was pos x 0.02, look x 0.0)
-  port: { pos: new THREE.Vector3(-0.03, 1.5, 0.72), look: new THREE.Vector3(-0.05, 0.88, -0.14), fov: 50, push: 0.05 },
+  // (mv7 w4) 5 cm left with the 9:16 layout, so the gauge's face is whole at the left edge (was pos x 0.02, look x 0.0).
+  // (mv7 w5) 0.18 m further back and a little higher, centred between the gauge and the report: at z 0.72 the frame
+  // was 0.55 m wide for a 0.5 m layout and the report was cut ~2 cm at the right edge, the stamp's impression with it
+  port: { pos: new THREE.Vector3(-0.02, 1.6, 0.9), look: new THREE.Vector3(-0.02, 0.88, -0.14), fov: 50, push: 0.05 },
 };
 
 export class Desk {
