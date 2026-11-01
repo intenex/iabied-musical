@@ -917,7 +917,7 @@ vec2 humanPattern(vec3 p){
     sh.fragmentShader = need(sh.fragmentShader, 'diffuseColor.rgb = mix(diffuseColor.rgb, uInk, clamp(gPat.y * uInkAmt, 0.0, 1.0));', 'diffuseColor.rgb = mix(diffuseColor.rgb, hInk, clamp(gPat.y * hInkA, 0.0, 1.0));');
     sh.fragmentShader = need(
       sh.fragmentShader,
-      'totalEmissiveRadiance += uBrainCol * uBrainAmt * spot * (0.07 + 1.8 * wire);',
+      'totalEmissiveRadiance += uBrainCol * uBrainAmt * spot * (uBrainSoft + 1.8 * wire);',
       /* glsl */ `{
             vec3 hq = (vObj - ${v3c(BRAIN_GLOW.c)}) / ${v3c(BRAIN_GLOW.r)};
             float above = vObj.y - (${f1(HAIRLINE.frontY)} + ${f1(HAIRLINE.slope)} * (vObj.z - ${f1(HAIRLINE.frontZ)}));
