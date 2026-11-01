@@ -55,6 +55,12 @@ const GRADE = {
 };
 
 const HEAD_REST = new THREE.Vector3(0, 1.585, -0.005);
+/**
+ * the house: a dim work light from the flies that keeps the velvet's engraved folds, the wings' lit edges, the back
+ * curtain's wash and the boards' grain legible round the spot (the hero's `fill`). At 1 the set read as a bare black
+ * stage (sweep 7); it comes up with the spot's strike on "actor".
+ */
+const HOUSE_FILL = 1.6;
 
 /** dust motes that only show inside the spotlight cone (and defocus like Dust) */
 class ConeDust {
@@ -344,7 +350,7 @@ export class TheatreShot {
       s2Cos: Math.cos(0.3),
       s2: 0.16 + 0.6 * racked,
       haze: 1.25,
-      fill: 1,
+      fill: lerp(1, HOUSE_FILL, strike),
       t,
     });
     const du = this.dust.mat.uniforms;

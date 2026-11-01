@@ -199,6 +199,25 @@ const GROWN_POS = new THREE.Vector3(0, 0, 36);
 const CODE_POS = new THREE.Vector3(-70, 0, 0);
 const PANEL_POS = new THREE.Vector3(0, 0.35, 10.5);
 const SHOG_POS = new THREE.Vector3(0, 0.5, -0.8);
+/** the chorus sky's own glow (atmosphere): every shot starts from it; ch1's panel lifts it (PANEL_CH1) */
+const ATMO_GLOW_DIR = new THREE.Vector3(0.2, 0.3, -1).normalize();
+const ATMO_GLOW_COL = new THREE.Color(0.0025, 0.005, 0.012);
+/**
+ * ch1's panel (sweep 7): the creature stands right behind the glass, as in ch2, in ch1's own light (key from
+ * behind, a hard rim, two eyes): a cold glow behind it in the murk turns it into a readable silhouette, its rim
+ * and crevices are lifted, and it stands a little nearer the glass. Before, it was 21 units back at glow 0.25 and
+ * read as two faint eyes on black.
+ */
+const PANEL_CH1 = {
+  /** creature: offset from SHOG_POS, scale, Cherenkov glow, rim colour */
+  pos: new THREE.Vector3(0.35, -0.45, 1.6),
+  scale: 1.7,
+  glow: 0.55,
+  rim: [0.24, 0.5, 1.7] as [number, number, number],
+  /** the glow behind it: colour, and its aim (a little above the creature, from the camera) */
+  backGlow: [0.011, 0.023, 0.062] as [number, number, number],
+  backGlowUp: 1.6,
+};
 
 interface World {
   root: THREE.Group;
@@ -253,7 +272,8 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const au = atmo.mat.uniforms;
   au.uTop.value.setRGB(0.0035, 0.0045, 0.008);
   au.uBottom.value.setRGB(0.0006, 0.0008, 0.0015);
-  au.uGlowCol.value.setRGB(0.0025, 0.005, 0.012);
+  au.uGlowCol.value.copy(ATMO_GLOW_COL);
+  au.uGlowDir.value.copy(ATMO_GLOW_DIR);
   au.uMurk.value = 0.5;
   root.add(atmo.mesh);
   const dust = new Dust(ctx.cin.lensUniforms, 2600, new THREE.Vector3(30, 18, 34));
@@ -777,11 +797,12 @@ function shotPanel(ctx: SectionCtx, W: World, T: Times, t: number) {
   P.stamp.scale.setScalar(1 + 0.3 * hit(t, T.wk[5], 0.12));
   // the thing waits behind the glass, out of focus
   W.shog.mesh.visible = true;
-  const sc = [1.55, 1.9, 3.3][v];
+  const sc = v === 0 ? PANEL_CH1.scale : [1.55, 1.9, 3.3][v];
   // ch3: colossal, looming beside and behind the glass (never under the rows or the sung line)
-  const sp = v === 2 ? SHOG_POS.clone().add(cin.portrait ? new THREE.Vector3(4.2, -2.4, -7) : new THREE.Vector3(5.5, -1.8, -6)) : SHOG_POS.clone().add(new THREE.Vector3(0, -0.5, 0));
-  W.shog.update(t, { grow: 1, agitation: 0.4 + 0.2 * v, pulse: ctx.clock.audio.kickP(t) * 0.5, eyesOpen: 1, gaze: cin.camera.position, mask: 0, glow: v === 0 ? 0.25 : 0.8, pos: sp, scale: sc, yaw: 0.15 });
+  const sp = v === 2 ? SHOG_POS.clone().add(cin.portrait ? new THREE.Vector3(4.2, -2.4, -7) : new THREE.Vector3(5.5, -1.8, -6)) : v === 0 ? SHOG_POS.clone().add(PANEL_CH1.pos) : SHOG_POS.clone().add(new THREE.Vector3(0, -0.5, 0));
+  W.shog.update(t, { grow: 1, agitation: 0.4 + 0.2 * v, pulse: ctx.clock.audio.kickP(t) * 0.5, eyesOpen: 1, gaze: cin.camera.position, mask: 0, glow: v === 0 ? PANEL_CH1.glow : 0.8, pos: sp, scale: sc, yaw: 0.15 });
   shogLight(W, v);
+  if (v === 0) W.shog.mat.uniforms.uRimCol.value.set(...PANEL_CH1.rim);
   const order = v === 0 ? [0, 2] : v === 1 ? [0, 2, 1, 3, 5, 4] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   shogEyes(W, (i) => (order.includes(i) ? 1 : 0), cin.camera.position, 0.4);
   const portrait = cin.portrait;
@@ -793,6 +814,12 @@ function shotPanel(ctx: SectionCtx, W: World, T: Times, t: number) {
   const tgt = pc.clone().add(new THREE.Vector3(lerp(0.3, 0, k), lerp(0.75, 0.6, k) * (portrait ? 1.3 : 1), 0));
   pos.add(shake(t, 0.004, 13));
   cin.shot(pos, tgt, { fov, focus: pos.distanceTo(pc), aperture: 0.07, roll: -0.03 + 0.01 * Math.sin(t) });
+  if (v === 0) {
+    // ch1: a cold glow in the murk behind the thing, so it stands against it
+    const au = W.atmo.mat.uniforms;
+    au.uGlowDir.value.copy(sp).add(new THREE.Vector3(0, PANEL_CH1.backGlowUp * sc, 0)).sub(pos).normalize();
+    au.uGlowCol.value.setRGB(...PANEL_CH1.backGlow).multiplyScalar(on);
+  }
   const G = baseGrade(ctx);
   G.saturation = 0.85;
 }
@@ -877,6 +904,8 @@ const section: CinemaSection = {
     const t = lockToShot(sub.t, sub.frameT, (x) => shotAt(T, x));
     ctx.cin.scene.background = new THREE.Color(0x010204);
     W.atmo.update(t);
+    W.atmo.mat.uniforms.uGlowDir.value.copy(ATMO_GLOW_DIR);
+    W.atmo.mat.uniforms.uGlowCol.value.copy(ATMO_GLOW_COL);
     W.dust.update(t);
     hideAll(W);
     const s = shotAt(T, t);
