@@ -192,8 +192,16 @@ function pillarBox(id: string, x: number): Stitch[] {
     ...shape(`${id}.cap`, chaikin([[x - w * 0.56, G + h * 0.8], [x + w * 0.56, G + h * 0.8], [x + w * 0.5, G + h * 0.86], [x - w * 0.5, G + h * 0.86]], 1), WL.madderDeep, 0),
     stem(`${id}.slot`, [[x - w * 0.28, G + h * 0.7], [x + w * 0.28, G + h * 0.7]], WL.walnut, 0.003),
     ...shape(`${id}.base`, rect(x - w * 0.56, G, x + w * 0.56, G + 0.012), WL.walnut, 0),
+    // the letter going in: standing in the slot, its lower half already inside (sweep 7, LETTER)
+    ...shape(`${id}.letter`, rect(x + LETTER.x0, G + h * 0.7 - 0.002, x + LETTER.x0 + LETTER.w, G + h * 0.7 + LETTER.up), WL.linen, 0),
+    stem(`${id}.letter.edge`, [[x + LETTER.x0, G + h * 0.7], [x + LETTER.x0, G + h * 0.7 + LETTER.up], [x + LETTER.x0 + LETTER.w, G + h * 0.7 + LETTER.up], [x + LETTER.x0 + LETTER.w, G + h * 0.7]], WL.walnut, 0.0016),
   ];
 }
+/** the mother posts her letter (sweep 7): it stands in the pillar box's slot (`x0` from the box's centre, `w` wide, `up`
+ * m showing above the slot), her hand gripping its left edge; she stands at `momX` with her arm at `arm` (wl-figures
+ * armT) so the hand reaches it; she is stitched after the box, so her hand lies over its face on the letter's edge. It
+ * was held at the box's cap beside the slot, in nothing. */
+const LETTER = { x0: -0.013, w: 0.026, up: 0.013, momX: 0.463, arm: [0.4, -0.2] as [number, number] };
 /** the voter's arm (wl-figures armT: shoulder, elbow; sweep 7): his hand grips the ballot's left edge as it goes into
  * the slot (at [0.34, -0.28] the hand hung at the box's side under its lid, hidden by the box: a hand gripping
  * nothing, the ballot standing in the slot on its own) */
@@ -337,10 +345,10 @@ function speak(): StitchPlan {
   // in the caption's order: two talking (speak up), a letter posted (write), a ballot cast (vote)
   const a = fig(0.12, { role: 'citizen', id: 'life.speak.talkA', pose: 'talk', seed: 11 });
   const b = fig(0.27, { role: 'elder', id: 'life.speak.talkB', pose: 'talk', facing: -1, seed: 4 });
-  const mom = fig(0.43, { role: 'mom', id: 'life.speak.letter', pose: { ...pose('stand'), armT: [0.36, -0.08], hand: 'grip' }, hold: 'paper', seed: 2 });
+  const mom = fig(LETTER.momX, { role: 'mom', id: 'life.speak.letter', pose: { ...pose('stand'), armT: LETTER.arm, hand: 'grip' }, seed: 2 });
   const voter = fig(0.65, { role: 'dad', id: 'life.speak.voter', pose: { ...pose('stand'), lean: 0.12, armT: VOTE_ARM, hand: 'grip' }, seed: 5 });
   items.push(...a.plan.items, ...b.plan.items);
-  items.push(...mom.plan.items, ...pillarBox('life.speak.pillar', 0.535));
+  items.push(...pillarBox('life.speak.pillar', 0.535), ...mom.plan.items);
   items.push(...voter.plan.items, ...ballotBox('life.speak.ballot', 0.725));
   if (PORTRAIT) {
     // 9:16: over the talkers, then over the letter and the ballot
