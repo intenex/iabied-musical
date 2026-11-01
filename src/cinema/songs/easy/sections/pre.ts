@@ -20,6 +20,7 @@ import { text3d, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { Dust } from '../../../dust.ts';
+import { Wisps } from './pre-wisps.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { FoldPaper, paperTexture, stampTexture } from './pre-map.ts';
 import { glide } from './glide.ts';
@@ -190,6 +191,8 @@ interface World {
   basinLabel: Text3D | null;
   basinSub: Text3D | null;
   dust: Dust;
+  /** the ridge shot's drifting banks of cloud (pre-wisps.ts) */
+  wisps: Wisps;
 }
 const worlds = new Map<string, World>();
 const times = new Map<string, Times>();
@@ -355,6 +358,8 @@ async function build(ctx: SectionCtx): Promise<World> {
   dust.mat.uniforms.uAmt.value = 0.35;
   dust.mat.uniforms.uRise.value = -0.03;
   root.add(dust.points);
+  const wisps = new Wisps(fog.uFogCol.value);
+  root.add(wisps.group);
 
   // ---- the map
   const paper = new FoldPaper(paperTexture(night ? 'roadmap' : 'map', ws), 1.0, 0.667, 96, 64, stampTexture(PRE.mapStamp));
@@ -406,7 +411,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   }
 
   const drop2: Drop = { P, crest, drop, dropMat, crown, crownMat, ring, ringMat, halo, haloMat, split, splitMat, paths, heads };
-  return { night, ws, root, fog, sky, terrain, patch, tmats: [tmat, pmat], rivers, rivulets, sea, drop: drop2, paper, dive, routes, routeMesh, basinLabel, basinSub, dust };
+  return { night, ws, root, fog, sky, terrain, patch, tmats: [tmat, pmat], rivers, rivulets, sea, drop: drop2, paper, dive, routes, routeMesh, basinLabel, basinSub, dust, wisps };
 }
 
 // ---------------------------------------------------------------- helpers
@@ -536,6 +541,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
   setAll(W, 'uWaveAmt', 0);
   W.dust.points.visible = shot === 'ridge' || (shot === 'crane' && t < T.cCrane + 0.7);
   W.dust.update(t);
+  // inside the cloud on the crest, banks of it drift past; they thin away as the crane rises out of it
+  W.wisps.update(t - T.D0, D.P, D.crest, shot === 'ridge' ? 1 : shot === 'crane' ? 1 - smooth(seg(t, T.cCrane, T.cCrane + 0.8)) : 0);
 
   let pos: THREE.Vector3;
   let tgt: THREE.Vector3;
