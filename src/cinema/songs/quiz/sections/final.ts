@@ -137,9 +137,11 @@ const CAM: Record<string, Cam> = {
  * rings twice, the far lamp beyond. Offsets from the bell in the board's frame (m: along it toward the far lamp, up,
  * out toward the house), at the cut and at the end (one slow eased drift in), the aim (the same frame), the lens and
  * the focus on the bell. (Was square on the whole board from 5 m: empty rows with the lamps cropped off the top.)
+ * 16:9 sits 1.5 m out so the logo's far sputnik ball stays hidden behind the bell's dome (at 1.0 it peeked over the
+ * dome's left shoulder like an ear), the aim a little high so "Ding ding!" clears the bell's knob.
  */
 const D_CAM = {
-  l: { p0: new THREE.Vector3(-3.0, -0.34, 1.0), p1: new THREE.Vector3(-2.85, -0.32, 0.95), aim: new THREE.Vector3(-0.32, -0.04, 0), fov: 30, ap: 0.018 },
+  l: { p0: new THREE.Vector3(-3.0, -0.34, 1.5), p1: new THREE.Vector3(-2.85, -0.32, 1.45), aim: new THREE.Vector3(-0.32, 0.03, 0), fov: 30, ap: 0.018 },
   p: { p0: new THREE.Vector3(-3.4, -0.5, 0.95), p1: new THREE.Vector3(-3.25, -0.47, 0.9), aim: new THREE.Vector3(-0.45, 0.06, 0), fov: 46, ap: 0.016 },
 };
 
