@@ -418,7 +418,8 @@ const section: CinemaSection = {
     const sirenOn = 1 - smooth(seg(t, T.tree - 0.4, T.tree + 0.3));
     W.sirens.update(t, sirenOn);
     // the canopy shot keeps one clear hero: the other molecules stay out of the lens's near space
-    W.co2.update(t, s === 'B6' ? { cam: camFor(ctx, 'B6', t).pos, near: CANOPY_CLEAR, keep: 0 } : undefined);
+    // (the carbons on their rings ride the slice home as it slides back in: its offset from fully out, along +z)
+    W.co2.update(t, s === 'B6' ? { cam: camFor(ctx, 'B6', t).pos, near: CANOPY_CLEAR, keep: 0 } : undefined, V(0, 0, (slide - 1) * CUT.out));
     W.co2.group.visible = s === 'B6' || s === 'B7' || s === 'B8';
     // ---- THE FLOOR row (plaque 4 lands on "sun!" by itself)
     const rowOut = W.row.update(t, { chase: 0.6 });
