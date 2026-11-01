@@ -71,6 +71,9 @@ export const SLIP_LETGO = 0.48;
  * the flight): the leaf never sweeps through one (letting go earlier, at 0.3, the turning leaf caught them, 143.7-143.9) */
 export const SLIP_POP = { y: 1.2, z: -2.6, dur: 0.3 };
 export const SLIP_IN_GAP = 0.24;
+/** the slips drop side by side this far apart (cm): all four inside the well's stone curb (alch-well.ts › CURB.rIn;
+ *  at 0.9 the outer two reached 4.3 cm off the shaft's centre, pass 10) */
+export const SLIP_SPREAD = 0.7;
 /** how high the slips float over the wishes spread (cm above the page) before they sink */
 export const SLIP_FLOAT = 7.5;
 /** the first leg of a slip's flight off the lifting leaf (book cm: x toward the fore-edge, y up, z toward the reader):
@@ -217,7 +220,7 @@ export class Bridge {
       const m = new THREE.Matrix4().multiplyMatrices(inv, s.pinned.children[0].matrixWorld);
       const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3();
       m.decompose(p0, q0, sc);
-      return { p0, q0, mouth: mouth.clone().add(new THREE.Vector3((k - 1.5) * 0.9, 0, (k % 2 ? 0.5 : -0.5))), tIn: T.those2 + k * SLIP_IN_GAP };
+      return { p0, q0, mouth: mouth.clone().add(new THREE.Vector3((k - 1.5) * SLIP_SPREAD, 0, (k % 2 ? 0.5 : -0.5))), tIn: T.those2 + k * SLIP_IN_GAP };
     });
     b.update(0);
   }

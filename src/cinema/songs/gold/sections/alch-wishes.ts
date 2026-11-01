@@ -8,6 +8,7 @@ import { GD } from '../palette.ts';
 import { D_ALCH } from '../copy.ts';
 import { h1 } from './d-art.ts';
 import { burinD, type C2 } from './d-engrave.ts';
+import { WellCurb, CURB, CURB_OUT } from './alch-well.ts';
 
 /**
  * THE WISHES SPREAD (builder D, alch A8: "Those aren't blueprints. Those are wishes.").
@@ -15,8 +16,8 @@ import { burinD, type C2 } from './d-engrave.ts';
  *         scale, dimension lines with their arrows and figures, lettered parts and their key, a scale of feet), the
  *         whole plate washed blue by the colourist: a blue print. It is printed on the back of the keynote's page,
  *         so it lands face up as that leaf turns over.
- *   RIGHT THE WISHING WELL: a pop-up well (its near wall a fold in front, its far wall with posts, roof, winch and
- *         bucket a taller fold behind, the dark shaft printed between them). The slogans' slips, shaken loose by the
+ *   RIGHT THE WISHING WELL: a pop-up well (a round curb of engraved stone rising as a parallelogram fold, alch-well.ts;
+ *         its posts, roof, winch and bucket a taller fold behind it, the dark shaft printed inside the curb). The slogans' slips, shaken loose by the
  *         turning leaf, float down and drop into it one by one on "Those are wishes"; the reader's hand writes the
  *         reason beneath.
  *   buildWishes(book, left, right) → { well: { set(r) }, mouth: page cm, note(t0, t1) }
@@ -27,10 +28,12 @@ export const WELL = {
   /** the shaft's centre and radius on the page (cm) */
   x: 0.4,
   y: -1.2,
-  r: 3.5,
-  /** the near wall (a fold standing at the shaft's front edge) and the far wall with its roof (behind) */
-  front: { w: 9.2, h: 4.4 },
+  /** the shaft's radius: the curb's inside (alch-well.ts › CURB; it was 3.5 inside a flat front card, pass 10) */
+  r: CURB.rIn,
+  /** the far wall with its posts and roof (a fold standing just behind the curb) */
   back: { w: 9.6, h: 12.6 },
+  /** the back fold's line behind the curb's outside (cm) */
+  backGap: 0.15,
 };
 
 const RED = INKC.black;
@@ -191,49 +194,6 @@ function drawBlueprint(page: GdPage) {
 }
 
 // ---------------------------------------------------------------- the well (right)
-function frontDraw(c: CanvasRenderingContext2D, S: Scale) {
-  const { w, h } = WELL.front;
-  // the near half of the round stone wall, seen a little from above: courses curve down at the sides
-  const top = h / 2, bot = -h / 2;
-  const wallPts: C2[] = [[-w / 2, bot], [w / 2, bot], [w / 2, top - 0.6], ...Array.from({ length: 31 }, (_, i) => {
-    const u = i / 30;
-    return [w / 2 - u * w, top - 0.6 + Math.sin(u * Math.PI) * 0.6] as C2;
-  })];
-  for (let k = 0; k < 6; k++) {
-    const y0 = bot + k * ((h - 0.6) / 6);
-    const y1 = y0 + (h - 0.6) / 6;
-    for (let j = 0; j < 7; j++) {
-      const off = (k % 2) * 0.5;
-      const u0 = (j + off) / 7, u1 = (j + 1 + off) / 7;
-      if (u0 >= 1) continue;
-      const a = Math.min(u1, 1);
-      const sag = (u: number) => Math.sin(u * Math.PI) * 0.45;
-      const stone: C2[] = [[-w / 2 + u0 * w + 0.04, y0 + sag(u0) + 0.04], [-w / 2 + a * w - 0.04, y0 + sag(a) + 0.04], [-w / 2 + a * w - 0.04, y1 + sag(a) - 0.04], [-w / 2 + u0 * w + 0.04, y1 + sag(u0) - 0.04]];
-      const nx = (u0 + a) / 2 - 0.5;
-      G.hatch(c, S, G.pathCm(S, stone), { box: G.bboxOf(stone), gap: 0.06, kind: 'bend', bend: -0.12, angle: 0, tone: () => 0.25 + 0.6 * clamp01(nx * 1.4 + 0.45) + 0.1 * h1(k * 7 + j), cross: 0.65 });
-      G.outline(c, S, stone, 0.04);
-    }
-  }
-  // the coping (top rim): a lit band
-  G.outline(c, S, wallPts, 0.07);
-  // a carved plaque: WISHES
-  const pl: C2[] = G.rectPts(-2.2, bot + 1.1, 2.2, bot + 2.3);
-  c.save();
-  c.globalCompositeOperation = 'source-over';
-  c.fillStyle = '#000';
-  c.fill(G.pathCm(S, pl));
-  c.restore();
-  G.outline(c, S, pl, 0.06);
-  G.setType(c, S, 'WISHES', { x: -2.0, y: bot + 2.2, w: 4.0, h: 1.0 }, { caps: true, size: 0.55, weight: 720, lines: 1, id: 'gold/alch/well-plaque' });
-}
-function frontCut(c: CanvasRenderingContext2D, S: Scale) {
-  const { w, h } = WELL.front;
-  const top = h / 2, bot = -h / 2;
-  c.fill(G.pathCm(S, [[-w / 2, bot], [w / 2, bot], [w / 2, top - 0.6], ...Array.from({ length: 31 }, (_, i) => {
-    const u = i / 30;
-    return [w / 2 - u * w, top - 0.6 + Math.sin(u * Math.PI) * 0.6] as C2;
-  })]));
-}
 function backDraw(c: CanvasRenderingContext2D, S: Scale) {
   const { w, h } = WELL.back;
   const bot = -h / 2;
@@ -378,10 +338,10 @@ function drawWellPage(page: GdPage) {
 export function buildWishes(book: GdBook, left: GdPage, right: GdPage) {
   drawBlueprint(left);
   drawWellPage(right);
-  const F = WELL.front, B = WELL.back;
+  const B = WELL.back;
   const back = book.fold(right, {
     x: WELL.x,
-    y: WELL.y + WELL.r * 0.55,
+    y: WELL.y + CURB_OUT + WELL.backGap,
     w: B.w,
     h: B.h,
     px: 100,
@@ -392,24 +352,15 @@ export function buildWishes(book: GdBook, left: GdPage, right: GdPage) {
       G.washPath(c, S, G.rectPts(-B.w / 2, -B.h / 2, B.w / 2, -B.h / 2 + 3.4), '#8F8470', { alpha: 0.57, stray: 0.08, seed: 98 });
     },
   });
-  const front = book.fold(right, {
-    x: WELL.x,
-    y: WELL.y - WELL.r * 0.92,
-    w: F.w,
-    h: F.h,
-    px: 110,
-    draw: frontDraw,
-    cut: frontCut,
-    paint: (c, S) => G.washPath(c, S, G.rectPts(-F.w / 2, -F.h / 2, F.w / 2, F.h / 2), '#9C8E74', { alpha: 0.61, stray: 0.08, seed: 99 }),
-  });
+  const curb = new WellCurb(book, right, WELL.x, WELL.y, D_ALCH.wishes.plaque);
   return {
     back,
-    front,
+    curb,
     /** the well's mouth (page cm) */
     mouth: { x: WELL.x, y: WELL.y },
     set(r: number) {
       back.set(r);
-      front.set(clamp01(r * 1.1 - 0.05));
+      curb.set(clamp01(r * 1.1 - 0.05));
     },
   };
 }
