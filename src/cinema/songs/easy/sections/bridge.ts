@@ -12,6 +12,7 @@ import { Book } from './bridge-book.ts';
 import { Forest } from './bridge-forest.ts';
 import { callout, counter, frameMarks, heightLine, hudScrim, ruler } from './bridge-hud.ts';
 import { Lattice } from './bridge-lattice.ts';
+import { PaperMind, MIND } from './bridge-mind.ts';
 import { Shore, SHORE_SKY } from './bridge-shore.ts';
 import { TURNS, bridgeTimes, type BT } from './bridge-time.ts';
 import { BRIDGE } from '../copy.ts';
@@ -60,6 +61,9 @@ const P2_CALLOUTS = { plantsUntil: 152.4, plantsOut: 152.1 };
 const P3_CALLOUTS = { farmsUntil: 160.5, farmsOut: 160.2 };
 /** the blank page (page 4) is up: the lyric moves to the top of frame */
 const BLANK_PAGE_AT = 161.3;
+/** page 4: where the ghost of the city stands (behind the mind's back strip) and the mind's inner light (page s) */
+const MIND_GHOST_S = 0.55;
+const MIND_GLOW_S = 0.73;
 /** the grade (bloom rises as the mind grows; a flash kicks on each page's stamp) */
 const GRADE = { exposure: 1.0, bloom: 0.14, bloomRadius: 0.7, halation: 0.1, vignette: 0.6, aberration: 0.35, grain: 0.055, saturation: 1.0, contrast: 1.18, lift: [0.002, 0.002, 0.004] as [number, number, number] };
 
@@ -91,6 +95,8 @@ class Bridge {
   barley!: Barley;
   lattice!: Lattice;
   ghost!: Ghost;
+  /** page 4's mind: pleated paper strips that unfold from behind the chip (bridge-mind.ts) */
+  mind!: PaperMind;
   dust!: Dust;
   T!: BT;
   /** per-frame state for the HUD (from the frame's centre sub-frame) */
@@ -171,6 +177,10 @@ class Bridge {
     ctx.group.add(this.barley.group);
     this.lattice = new Lattice(this.U, cin.lensUniforms, T);
     ctx.group.add(this.lattice.group);
+    // the lattice keeps the chip, the clock and the height curve; the mind itself is paper now
+    this.lattice.edges.visible = this.lattice.nodes.visible = this.lattice.dendFrame.visible = false;
+    this.mind = new PaperMind(this.U);
+    ctx.group.add(this.mind.group);
     // the city from the page before shows through the blank page as a pencil trace
     const city = this.barley.city[0];
     this.ghost = new Ghost(city.tex.ink, city.w, city.h);
@@ -324,9 +334,11 @@ class Bridge {
     this.shore.update(t, open[1], L[1].pose, { flat: 0, face: L[0].pose, cam: c.pos });
     this.forest.update(t, open[2], L[2], { flat: 0, face: L[1].pose, cam: c.pos });
     this.barley.update(t, open[3], L[3], { flat: 0, face: L[2].pose, cam: c.pos });
-    const lat = this.lattice.update(t, open[4], L[4].pose);
+    const lit = this.lattice.update(t, open[4], L[4].pose);
+    const pm = this.mind.update(open[4], L[4].pose, this.lattice.heightAt(t), this.lattice.clockAt(t) / 12.6, clamp01((t - T.itself) / 0.15), smooth(seg(t, T.humanity - 0.1, T.humanity + 0.35)));
+    const lat = { ...lit, h: pm.h, top: pm.top, base: pm.base, up: pm.up, glow: lit.glow };
     // the ghost of the city stands just behind the mind, at the same footing
-    this.ghost.onPage(L[4].pose, 0, this.lattice.ss - 0.04, (Math.PI / 2) * smooth(clamp01((open[4] - 0.05) / 0.9)));
+    this.ghost.onPage(L[4].pose, 0, MIND_GHOST_S, (Math.PI / 2) * smooth(clamp01((open[4] - 0.05) / 0.9)));
     this.ghost.u.uAmt.value = 0.6 * smooth(seg(t, T.mind - 0.7, T.mind - 0.1)) * (1 - 0.4 * smooth(seg(t, T.itself + 0.4, T.itself + 1.5)));
     this.ghost.mesh.visible = open[4] > 0.01;
     if (sub.k === Math.floor(sub.n / 2)) this.lat = { h: lat.h, glow: lat.glow, top: lat.top.clone(), base: lat.base.clone(), up: lat.up.clone() };
@@ -341,7 +353,9 @@ class Bridge {
     U.uBackDir.value.set(0.55, 0.55, -1).normalize();
     U.uBackCol.value.set(0.24, 0.48, 1.0).multiplyScalar(0.45);
     if (open[4] > 0.01) {
+      // inside the mind: between its middle and back strips, half way up
       U.uGlowPos.value.copy(lat.top).lerp(lat.base, 0.55);
+      U.uGlowPos.value.addScaledVector(L[4].pose.frame(0, 1).T, MIND_GLOW_S - MIND.strips[0].s);
       U.uGlowCol.value.set(0.24, 0.48, 1.0).multiplyScalar(lat.glow * 0.8);
       U.uGlowRange.value = 0.45 + lat.h * 0.45;
     } else U.uGlowCol.value.set(0, 0, 0);
