@@ -75,7 +75,7 @@ const BOARD100_HEADROOM = 0.15;
 /** O (16:9): the lens backs off this × its fitted distance, so the board, the clock and the lyric all fit */
 const BOARD100_BACK = 1.06;
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
-const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.5, walk: 0.95 };
+const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.6, walk: 0.95 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -133,14 +133,25 @@ const BACKLIT = {
   row: { dim: [0, 1], level: 0.12, cards: 3.4, rim: { ahead: 8, up: 3.5, power: 260 } },
   // (the walk's rim stands high over the march: a held card within centimetres of a spot's apex blows to infinity)
   walk: { dim: [1, 2], level: 0.08, cards: 2.4, rim: { ahead: 16, up: 9, power: 1500 } },
+  // the aisles (sweep 7, as F2's TRACK_LIGHT and the walk's): the lens looks north up the track, so the two south
+  // pylons behind it (SE 1, SW 2) dim and the north ones light the river of people from ahead: rimmed, the shadows
+  // laid back toward the lens; the bowl's haze and the beams up (`haze`, `beams`) so the north pylons' beams read;
+  // the concrete drier (`wet`: the north pylons' sheen on the apron below the lens was a white smear)
+  aisles: { dim: [1, 2], level: 0.12, cards: 1.6, haze: 1.5, beams: 1.8, wet: 0.1 },
 };
 /** how long the mum's turn to the baby and the dad's look up at his daughter hold after their word (s) */
 const ROW_BEAT_HOLD = 0.9;
 /** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
 const MARCH_U: [number, number] = [0.12, 0.38];
 const MARCH_N = 2200;
-/** the aisles shot: a crane over the track at u0 (d m out from the wall, y m up), looking along the stand to u1 */
-const AISLES_CAM = { u0: 0.175, u1: 0.255, d: -9, y: 15, fov: 38 };
+/**
+ * the aisles shot (sweep 7: it was a plain high wide looking south, evenly lit): a crane over the track at the south
+ * end of the east straight (u0, d m from the wall; −: toward the field), coming down from y[0] to y[1] m over the
+ * shot (one min-jerk move), looking NORTH up the track (to u1, aimD, aimY) the way the march goes and the walk then
+ * walks: the rivers pour down the aisles on the right and flow away up the track toward the scoreboard, backlit by the
+ * north pylons (BACKLIT.aisles, the walk's light), every marcher's shadow laid back toward the lens
+ */
+const AISLES_CAM = { u0: 0.33, u1: 0.23, d: -10, y: [12.5, 8.5], aimD: -5, aimY: 0.5, fov: 38, fovP: 50 };
 const MARCH_T0 = 96;
 /** the walking camera: lane, shoulder height, how far it has come by "right" (m along the track), its pace */
 /** (a small aperture: 8 lens samples step a far, rim-lit edge into ghost outlines) */
@@ -499,13 +510,13 @@ const section: CinemaSection = {
         break;
       }
       case 'A': {
-        // a crane over the track in front of the east stand, looking along its front: every aisle a river of people
-        // coming down through the gates onto the track
+        // a crane coming down over the track at the south of the east straight, looking north up it: every aisle a
+        // river of people coming down through the gates and away up the track into the light (AISLES_CAM)
         const a = pathPoint(AISLES_CAM.u0, AISLES_CAM.d);
-        const b = pathPoint(AISLES_CAM.u1, 4);
-        const pos = new THREE.Vector3(a.x, AISLES_CAM.y - smooth(u) * 2, a.z);
-        const target = new THREE.Vector3(b.x, 3.5, b.z);
-        cin.shot(pos, target, { fov: portrait ? 50 : AISLES_CAM.fov, focus: pos.distanceTo(target), aperture: 0 });
+        const b = pathPoint(AISLES_CAM.u1, AISLES_CAM.aimD);
+        const pos = new THREE.Vector3(a.x, AISLES_CAM.y[0] + (AISLES_CAM.y[1] - AISLES_CAM.y[0]) * minJerk(u), a.z);
+        const target = new THREE.Vector3(b.x, AISLES_CAM.aimY, b.z);
+        cin.shot(pos, target, { fov: portrait ? AISLES_CAM.fovP : AISLES_CAM.fov, focus: pos.distanceTo(target), aperture: 0 });
         exposure = EXPOSURE.aisles;
         near = 0.5;
         break;
@@ -525,14 +536,15 @@ const section: CinemaSection = {
     }
     const dark = smooth(seg(t, T.if, T.if + 0.8)) * (1 - smooth(seg(t, T.else, T.else + 1.2)));
     // backlit shots: the banks behind the camera dim, the cards take a boost so the stunt stays bright
-    const back = s.id === 'R' ? BACKLIT.row : s.id === 'K' ? BACKLIT.walk : null;
+    const back = s.id === 'R' ? BACKLIT.row : s.id === 'K' ? BACKLIT.walk : s.id === 'A' ? BACKLIT.aisles : null;
     const bk = banks(t);
     const bankFn = back ? (p: number, b: number): BankState => {
       const v = bk(p, b);
       if (!back.dim.includes(p)) return v;
       return typeof v === 'number' ? v * back.level : { ...v, level: v.level * back.level };
     } : bk;
-    st.pose(cin, t, { banks: bankFn, near, sky: 1 + (DARK_SKY - 1) * dark });
+    const hz = s.id === 'A' ? BACKLIT.aisles : null;
+    st.pose(cin, t, { banks: bankFn, near, sky: 1 + (DARK_SKY - 1) * dark, haze: hz?.haze, beams: hz?.beams, wet: hz?.wet });
     rowRim.intensity = 0;
     walkRim.intensity = 0;
     // no moonlight in the backlit shots (it fills the backs from the east)
