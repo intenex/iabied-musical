@@ -713,7 +713,8 @@ export class PsShore {
   private coals: THREE.Mesh<THREE.CircleGeometry, THREE.MeshStandardMaterial>;
   private waveU: Record<string, THREE.IUniform>;
   private rowMats: THREE.MeshStandardMaterial[] = [];
-  private sand: THREE.Mesh;
+  /** the crumpled amate sand (read-only outside: the final's painted board follows its surface) */
+  readonly sand: THREE.Mesh;
   private lens: Cinema['lensUniforms'];
 
   constructor(cin: Cinema, o: { shadows?: boolean; rows?: number; sparks?: number } = {}) {

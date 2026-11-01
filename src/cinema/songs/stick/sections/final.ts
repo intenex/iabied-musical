@@ -89,14 +89,15 @@ const MIND_D = 0.55;
 /** the board: one square's side (m; the lit circle, radius 6.5, fits in one square) and how far it runs */
 const SQUARE = 14;
 const BOARD_R = 1500;
-/** how much the alternate squares sink into the dark (the board's checker) */
-const BOARD_DARK = 0.22;
+/** the checker: the Maya-blue wash on alternate squares (0..1; final-board.ts BOARD_INK has the look) */
+const BOARD_DARK = 0.62;
 /** the moon lifts a little as we rise, so the dark sand and the paper sea still read under the board */
-const BOARD_MOON = 1.1;
+const BOARD_MOON = 5.5;
 /** …and a cool light from overhead fills the paper sand and sea seen from above (intensity) */
-const SKY_FILL = 0.5;
-/** the board's lines (× their base brightness): faint rulings over the paper world, not a glowing floor */
-const BOARD_LINES = 0.42;
+const SKY_FILL = 1.6;
+/** the board's ink strength (0..1): painted rulings, wash and day counts that multiply the lit paper (sweep 7: it was
+ *  0.42 x a glowing lattice grid) */
+const BOARD_LINES = 1.0;
 /** the sea half of the board rides just above the paper wave crests (builder A's rows grow taller with distance:
  *  0.55 m + 1.2 cm per metre out), so it starts at SEA_Y and rises SEA_SLOPE m per metre toward the horizon */
 const SEA_Y = 0.05;
@@ -158,9 +159,14 @@ const HOW_LEAN = 0.32;
 /** the strikes' brightness (the struck words must stay readable) */
 const HOW_GLOW = 0.6;
 /** E: the converging lines: how many, the ring they start from (m), their core width (px at 1080) */
-const CONVERGE_N = 30;
-const CONVERGE_R: [number, number] = [27, 72];
-const CONVERGE_W = 1.4;
+const CONVERGE_N = 22;
+const CONVERGE_R: [number, number] = [21, 58];
+const CONVERGE_W = 1.0;
+/** E: the lines run this high over the paper (m), and end this far from the fire (m: at the circle's edge) */
+const CONVERGE_Y = 0.35;
+const CONVERGE_END = 6.6;
+/** E: the lines' brightness (the film's stick, thinner: the board must stay the image) */
+const CONVERGE_GLOW = 0.75;
 /** E: the lines set off between "You"³ and this long after "can't" (then all rule on to arrive on the last "allowed") */
 const CONVERGE_SPREAD = 1.2;
 /** cameras (16:9 / 9:16) */
@@ -251,7 +257,7 @@ const unInkOf = (t: number, k: WKey) => {
 const convSpecs = (): StickSpec[] =>
   W.conv.map((c) => {
     const st = lerp(T.you3 - 0.2, T.cant + CONVERGE_SPREAD, c.start);
-    return { from: c.from, to: c.to, t0: st, dur: T.allowedQ3 - st, hold: 2, fade: 0.3, width: CONVERGE_W, flash: 0.7, ticks: 6 };
+    return { from: c.from, to: c.to, t0: st, dur: T.allowedQ3 - st, hold: 2, fade: 0.3, width: CONVERGE_W, glow: CONVERGE_GLOW, flash: 0.35, ticks: SQUARE / 7 };
   });
 /** C: the rise 0..1 (from "You"¹ to just after "on") */
 const riseClock = (t: number) => seg(t, T.you1 - C_LEAD, T.on - RISE_LAND);
@@ -398,9 +404,9 @@ const section: CinemaSection = {
     const sticks = new StickSet(cin, 3);
     ctx.group.add(sticks.group);
     // the board of night: the sand half on the sand, the sea half riding over the wave crests
-    const sand = new NightBoard({ square: SQUARE, centre: SHORE.fire, radius: BOARD_R, y: 0.05, zMin: SHORE.waterZ - 0.4 });
+    const sand = new NightBoard({ square: SQUARE, centre: SHORE.fire, radius: BOARD_R, y: 0.05, zMin: SHORE.waterZ - 0.4, ground: shore.sand.geometry, lift: 0.03 });
     const sea = new NightBoard({ square: SQUARE, centre: SHORE.fire, radius: BOARD_R, y: SEA_Y, zMax: SHORE.waterZ - 0.4, slope: SEA_SLOPE });
-    ctx.group.add(sand.mesh, sea.mesh);
+    ctx.group.add(sand.mesh, sea.mesh, sand.glowMesh, sea.glowMesh);
     // unlit cards (out on the dark board, far from the fire, they must still read)
     const how = new AllowedCards(cin, { words: FINAL.how, lit: false });
     await how.ready;
@@ -408,15 +414,23 @@ const section: CinemaSection = {
     const converge = new StickSet(cin, CONVERGE_N);
     ctx.group.add(converge.group);
     const conv = Array.from({ length: CONVERGE_N }, (_, i) => {
-      const a = (i / CONVERGE_N) * Math.PI * 2 + 0.3 * hash(i * 1.7);
+      // sweep 7: the lines are ruled ACROSS the painted board (just over the paper, along the ground), each from a
+      // far intersection of its rulings, all aimed at the lit square, like the attack lines of a game diagram (they
+      // were streaks in the air from a ring round the camp, which read as a warp-speed effect)
+      const a = (i / CONVERGE_N) * Math.PI * 2 + 0.35 * (hash(i * 1.7) - 0.5);
       const R = lerp(CONVERGE_R[0], CONVERGE_R[1], hash(i * 4.1));
-      // from the dark all round (low over the board), never from behind the camera's shoulder
-      const from = V(Math.cos(a) * R, 1.5 + 4 * hash(i * 2.9), Math.sin(a) * R);
-      const to = V(Math.cos(a) * 6.2, 1.1, Math.sin(a) * 6.2);
+      const sx = Math.round((Math.cos(a) * R) / SQUARE) * SQUARE;
+      const sz = Math.round((Math.sin(a) * R) / SQUARE) * SQUARE;
+      // (over the sea the board rides up over the wave crests, so the line rides over it there)
+      const overBoard = (x: number, z: number) => V(x, CONVERGE_Y + (z < SHORE.waterZ - 0.4 ? SEA_Y + SEA_SLOPE * (SHORE.waterZ - 0.4 - z) : 0.05), z);
+      const from = overBoard(SHORE.fire.x + sx + SQUARE / 2, SHORE.fire.z + sz + SQUARE / 2);
+      const toA = Math.atan2(from.z - SHORE.fire.z, from.x - SHORE.fire.x);
+      const to = overBoard(SHORE.fire.x + Math.cos(toA) * CONVERGE_END, SHORE.fire.z + Math.sin(toA) * CONVERGE_END);
+      to.y += 0.4;
       return { from, to, start: hash(i * 6.3) };
     });
     // the overhead fill for the high shots (the paper world must still read from above)
-    const fill = new THREE.DirectionalLight(new THREE.Color(PS.moon).lerp(new THREE.Color(PS.night), 0.35), 0);
+    const fill = new THREE.DirectionalLight(new THREE.Color(PS.moon).lerp(new THREE.Color(PS.cotton), 0.45), 0);
     fill.position.set(-20, 120, 30);
     fill.target.position.set(0, 0, -20);
     ctx.group.add(fill, fill.target);
@@ -471,7 +485,8 @@ const section: CinemaSection = {
     // ---- the board
     const flare = hit(t, T.game, 0.35);
     const boardOn = s === 'C' || s === 'D' || s === 'E';
-    const bs = { reveal: boardOn ? revealK(t) : 0, glow: BOARD_LINES * (1 + 1.4 * flare), dark: boardOn ? BOARD_DARK * smooth(seg(t, T.you1 + 0.5, T.on)) : 0, fire: smooth(seg(t, T.know1, T.game)) };
+    // (the ink is lit by the world, so "game"'s accent is the lit square's border warming, not a flash of the lines)
+    const bs = { reveal: boardOn ? revealK(t) : 0, glow: BOARD_LINES, dark: boardOn ? BOARD_DARK * smooth(seg(t, T.you1 + 0.5, T.on)) : 0, fire: smooth(seg(t, T.know1, T.game)) * (1 + 0.8 * flare) };
     W.sand.update(bs);
     W.sea.update(bs);
     // ---- the cards: the quick line drops them onto the board, the held line strikes each on its word
@@ -491,8 +506,6 @@ const section: CinemaSection = {
     const over = s === 'C' || s === 'E' ? hi : 0;
     cin.grade.bloom = lerp(cin.grade.bloom, HIGH_BLOOM, over);
     cin.grade.halation = lerp(cin.grade.halation, HIGH_HALATION, over);
-    cin.grade.flash = 0.18 * flare * (s === 'C' ? 1 : 0);
-    cin.grade.flashColor = [0.6, 0.75, 1.0];
     // X: black (exposure, so the read-along still finishes over it)
     if (s === 'X') {
       cin.grade.exposure = 0;

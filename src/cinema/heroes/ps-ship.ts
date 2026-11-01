@@ -532,6 +532,140 @@ function cerebellum(x: number, y: number, z: number) {
   return d + 0.006 * Math.sin(70 * y + 6 * x);
 }
 
+/** the mind's drawing (sweep 7): sulci on (true) or the old nested profiles; the labyrinth's wavelength (unit brain
+ *  space: the brain is 2 long, a real gyrus about a ninth of it) and how far it is warped */
+export const BRAIN_DRAW = { sulci: true, wave: 0.22, warp: 0.04 };
+
+/** a labyrinth on the cortex: the zero set of a sum of plane waves of one wavelength in many directions (a Turing
+ *  pattern), lightly warped */
+const LAB_DIRS = Array.from({ length: 21 }, (_, i) => {
+  const h = (n: number) => {
+    const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const u = 2 * h(i * 3.1 + 1) - 1;
+  const a = 2 * Math.PI * h(i * 7.7 + 2);
+  const r = Math.sqrt(1 - u * u);
+  return { d: new THREE.Vector3(r * Math.cos(a), u, r * Math.sin(a)), ph: 2 * Math.PI * h(i * 5.3 + 3) };
+});
+function labyrinth(x: number, y: number, z: number) {
+  const k = (2 * Math.PI) / BRAIN_DRAW.wave;
+  const w = BRAIN_DRAW.warp;
+  const X = x + w * Math.sin(5.1 * y + 2.3 * z);
+  const Y = y + w * Math.sin(4.7 * z + 1.9 * x + 1.0);
+  const Z = z + w * Math.sin(5.3 * x + 2.1 * y + 2.0);
+  let g = 0;
+  for (const { d, ph } of LAB_DIRS) g += Math.cos(k * (d.x * X + d.y * Y + d.z * Z) + ph);
+  return g;
+}
+
+/** the surface's polylines in unit brain space: the outline seen from the side and from above, the sulci on each
+ *  hemisphere's side (lateral) and on its crown and underside (cap), and the lateral and central fissures */
+function brainSulci() {
+  const outline: THREE.Vector3[][] = [];
+  const lateral: THREE.Vector3[][] = [];
+  const cap: THREE.Vector3[][] = [];
+  const fissures: THREE.Vector3[][] = [];
+  const grad = (x: number, y: number, z: number) => {
+    const e = 0.004;
+    return new THREE.Vector3(cerebrum(x + e, y, z) - cerebrum(x - e, y, z), cerebrum(x, y + e, z) - cerebrum(x, y - e, z), cerebrum(x, y, z + e) - cerebrum(x, y, z - e)).normalize();
+  };
+  // the outermost surface point along an axis through (a, b): 'z' from the side (sign = hemisphere), 'y' from above/below
+  const surf = (a: number, b: number, axis: 'z' | 'y', sign: number) => {
+    const at = (c: number) => (axis === 'z' ? cerebrum(a, b, c * sign) : cerebrum(a, c * sign, b));
+    let prev = at(0.95);
+    for (let c = 0.95; c > 0.0; c -= 0.012) {
+      const v = at(c - 0.012);
+      if (v < 0 && prev >= 0) {
+        const cc = c - 0.012 * (prev / (prev - v));
+        return axis === 'z' ? new THREE.Vector3(a, b, cc * sign) : new THREE.Vector3(a, cc * sign, b);
+      }
+      prev = v;
+    }
+    return null;
+  };
+  // sample each projection once, then contour the labyrinth over the part of the surface that faces that axis
+  const project = (axis: 'z' | 'y', sign: number, out: THREE.Vector3[][]) => {
+    const [a0, a1, b0, b1, na, nb] = axis === 'z' ? [-1.12, 1.08, -0.72, 0.72, 176, 116] : [-1.12, 1.08, -0.8, 0.8, 176, 128];
+    const P: (THREE.Vector3 | null)[] = [];
+    const own: boolean[] = [];
+    for (let j = 0; j <= nb; j++)
+      for (let i = 0; i <= na; i++) {
+        const q = surf(a0 + ((a1 - a0) * i) / na, b0 + ((b1 - b0) * j) / nb, axis, sign);
+        P.push(q);
+        if (!q) {
+          own.push(false);
+          continue;
+        }
+        const n = grad(q.x, q.y, q.z);
+        // this projection owns the surface where it faces its axis most (the side if |nz| >= |ny|), away from the
+        // midline's fissure
+        const mine = axis === 'z' ? Math.abs(n.z) >= Math.abs(n.y) * 0.95 : Math.abs(n.y) > Math.abs(n.z) * 0.95 && Math.abs(q.z) > 0.04;
+        own.push(mine);
+      }
+    const idx = (a: number, b: number) => {
+      const i = Math.round(((a - a0) / (a1 - a0)) * na);
+      const j = Math.round(((b - b0) / (b1 - b0)) * nb);
+      return i < 0 || j < 0 || i > na || j > nb ? -1 : j * (na + 1) + i;
+    };
+    const g = (a: number, b: number) => {
+      const k = idx(a, b);
+      const q = k < 0 ? null : P[k];
+      return q ? labyrinth(q.x, q.y, q.z) : 1;
+    };
+    for (const l of contours(g, a0, a1, b0, b1, na, nb)) {
+      // lift onto the surface, split where the line leaves the part this projection owns
+      let run: THREE.Vector3[] = [];
+      const flush = () => {
+        if (run.length > 3) out.push(run);
+        run = [];
+      };
+      for (const [a, b] of l) {
+        const k = idx(a, b);
+        if (k < 0 || !own[k]) {
+          flush();
+          continue;
+        }
+        const q = surf(a, b, axis, sign);
+        if (!q) {
+          flush();
+          continue;
+        }
+        run.push(q);
+      }
+      flush();
+    }
+  };
+  for (const sg of [1, -1]) {
+    project('z', sg, lateral);
+    project('y', sg, cap);
+  }
+  // the outline from the side (the silhouette: the deepest of the hemisphere) and the midline profile
+  const side = (x: number, y: number) => {
+    let m = 1;
+    for (let z = 0; z <= 0.9; z += 0.03) m = Math.min(m, cerebrum(x, y, z));
+    return m;
+  };
+  for (const l of contours(side, -1.15, 1.1, -0.75, 0.75, 150, 100)) for (const sg of [1, -1]) outline.push(l.map(([x, y]) => surf(x, y, 'z', sg) ?? new THREE.Vector3(x, y, 0.36 * sg)));
+  for (const l of contours((x, y) => cerebrum(x, y, 0.03), -1.15, 1.1, -0.75, 0.75, 150, 100)) for (const sg of [1, -1]) outline.push(l.map(([x, y]) => new THREE.Vector3(x, y, 0.03 * sg)));
+  // the lateral (Sylvian) fissure, rising toward the back above the temporal lobe, and the central sulcus
+  for (const sg of [1, -1]) {
+    const syl: THREE.Vector3[] = [];
+    for (let x = 0.4; x >= -0.46; x -= 0.02) {
+      const q = surf(x, -0.08 + 0.38 * (0.15 - x), 'z', sg);
+      if (q) syl.push(q);
+    }
+    const cen: THREE.Vector3[] = [];
+    for (let y = -0.04; y <= 0.66; y += 0.02) {
+      const q = surf(-0.02 + 0.22 * (y - 0.1), y, 'z', sg);
+      if (q) cen.push(q);
+    }
+    if (syl.length > 3) fissures.push(syl);
+    if (cen.length > 3) fissures.push(cen);
+  }
+  return { outline, lateral, cap, fissures };
+}
+
 /** iso-contours of f(a, b) = 0 on a grid, chained into polylines (marching squares) */
 function contours(f: (a: number, b: number) => number, a0: number, a1: number, b0: number, b1: number, na: number, nb: number) {
   const vals = new Float32Array((na + 1) * (nb + 1));
@@ -617,15 +751,37 @@ function buildBrainPolys() {
   const net: THREE.Vector3[][] = [];
   const frame: THREE.Vector3[][] = [];
   const syn: THREE.Vector3[][] = [];
-  // cortex: sagittal contours (z = const): the profile with its folds, nested toward the midline
-  for (const z of [0.05, 0.13, 0.22, 0.31, 0.4, 0.49, 0.57, 0.64]) {
-    for (const sz of [1, -1]) {
-      for (const l of contours((x, y) => cerebrum(x, y, z * sz), -1.15, 1.1, -0.75, 0.75, 150, 100)) cortex.push(l.map(([x, y]) => W(x, y, z * sz)));
+  const sulciRig: THREE.Vector3[][] = [];
+  const sulciFine: THREE.Vector3[][] = [];
+  if (BRAIN_DRAW.sulci) {
+    // sweep 7: an anatomical engraving in light. The folds are drawn ON the surface as an anatomist draws them: the
+    // sulci (a labyrinth of grooves between the gyri) over each hemisphere, the two great fissures, the outline and
+    // the midline; the cerebellum keeps its folia. (It was 8 nested sagittal profiles and 8 horizontal slices,
+    // which from the side read as a wire tangle with stripes.)
+    // The ship's line families share the sulci (each fold drawn by one family; alternate folds go to the hull and the
+    // rigging, the crown's to the sails and the fine detail), so most of the mind's lines lie on its surface
+    const sul = brainSulci();
+    const w = (l: THREE.Vector3[]) => l.map((q) => W(q.x, q.y, q.z));
+    const ws = (l: THREE.Vector3[]) => {
+      const o = w(l);
+      SULCI.add(o);
+      return o;
+    };
+    cortex.push(...sul.outline.map(w), ...sul.fissures.map(w), ...sul.lateral.filter((_, i) => i % 2 === 0).map(ws));
+    sulciRig.push(...sul.lateral.filter((_, i) => i % 2 === 1).map(ws));
+    slices.push(...sul.cap.filter((_, i) => i % 2 === 0).map(ws));
+    sulciFine.push(...sul.cap.filter((_, i) => i % 2 === 1).map(ws));
+  } else {
+    // cortex: sagittal contours (z = const): the profile with its folds, nested toward the midline
+    for (const z of [0.05, 0.13, 0.22, 0.31, 0.4, 0.49, 0.57, 0.64]) {
+      for (const sz of [1, -1]) {
+        for (const l of contours((x, y) => cerebrum(x, y, z * sz), -1.15, 1.1, -0.75, 0.75, 150, 100)) cortex.push(l.map(([x, y]) => W(x, y, z * sz)));
+      }
     }
-  }
-  // horizontal slices of the cerebrum
-  for (const y of [-0.3, -0.18, -0.06, 0.06, 0.18, 0.3, 0.42, 0.52]) {
-    for (const l of contours((x, z) => cerebrum(x, y, z), -1.15, 1.1, -0.85, 0.85, 120, 90)) slices.push(l.map(([x, z]) => W(x, y, z)));
+    // horizontal slices of the cerebrum
+    for (const y of [-0.3, -0.18, -0.06, 0.06, 0.18, 0.3, 0.42, 0.52]) {
+      for (const l of contours((x, z) => cerebrum(x, y, z), -1.15, 1.1, -0.85, 0.85, 120, 90)) slices.push(l.map(([x, z]) => W(x, y, z)));
+    }
   }
   // the cerebellum's folia: tight horizontal slices
   for (let y = -0.64; y <= -0.3; y += 0.028) {
@@ -723,12 +879,23 @@ function buildBrainPolys() {
     frame.push([W(i * 0.1, -h, 0), W(i * 0.1, h, 0)]);
     if (Math.abs(i) <= 11) frame.push([W(-h, i * 0.1, 0), W(h, i * 0.1, 0)]);
   }
+  if (BRAIN_DRAW.sulci) {
+    // the cells' dendrites step back with the sulci when the mind is small (the stem, the first 8, stays)
+    nerves.slice(8).forEach((l) => SULCI.add(l));
+    net.slice(-3).forEach((l) => SULCI.add(l));
+    // the inner network keeps only its three axons (the cells' links); its other lines are folds now
+    return { cortex, slices, nerves, net: [...sulciRig, ...net.slice(-3)], frame, syn: sulciFine };
+  }
   return { cortex, slices, nerves, net, frame, syn };
 }
 
-/** resample polylines into exactly n segments (distributed by length; dropped shortest first if n is small) */
-function resample(polys: THREE.Vector3[][], n: number): [THREE.Vector3, THREE.Vector3][] {
-  const out: [THREE.Vector3, THREE.Vector3][] = [];
+/** resample polylines into exactly n segments (distributed by length; dropped shortest first if n is small); each
+ *  carries where it runs along its polyline [from, to, length, phase] in brain units (for the thought pulses) */
+type MindSeg = [THREE.Vector3, THREE.Vector3, [number, number, number, number]?];
+/** the sulci's polylines (their segments' phase gets +2: they fade when the mind is small on screen) */
+const SULCI = new WeakSet<THREE.Vector3[]>();
+function resample(polys: THREE.Vector3[][], n: number): MindSeg[] {
+  const out: MindSeg[] = [];
   if (n <= 0) return out;
   const lens = polys.map((p) => p.reduce((s, q, i) => (i ? s + q.distanceTo(p[i - 1]) : 0), 0));
   let order = polys.map((_, i) => i).sort((a, b) => lens[b] - lens[a]);
@@ -751,7 +918,9 @@ function resample(polys: THREE.Vector3[][], n: number): [THREE.Vector3, THREE.Ve
       }
       return p[p.length - 1].clone();
     };
-    for (let k = 0; k < c; k++) out.push([at((L * k) / c), at((L * (k + 1)) / c)]);
+    const ph = Math.sin(pi * 91.7 + c * 3.3) * 43758.5453;
+    const phase = ph - Math.floor(ph) + (SULCI.has(p) ? 2 : 0);
+    for (let k = 0; k < c; k++) out.push([at((L * k) / c), at((L * (k + 1)) / c), [(L * k) / c / BR.s, (L * (k + 1)) / c / BR.s, L / BR.s, phase]]);
   });
   return out;
 }
@@ -771,13 +940,15 @@ function assignMind(b: SegBuilder) {
   for (const k of Object.values(K)) {
     const mine = b.segs.map((s, i) => [s, i] as const).filter(([s]) => s.kind === k);
     const tg = resample(target[k] ?? [], mine.length);
-    while (tg.length < mine.length) tg.push(tg[tg.length - 1] ?? [BR.c.clone(), BR.c.clone()]);
+    while (tg.length < mine.length) tg.push(tg[tg.length - 1] ?? [BR.c.clone(), BR.c.clone(), undefined]);
     const ms = [...mine].sort((p, q) => key(p[0].a, p[0].b, 1, 0.35) - key(q[0].a, q[0].b, 1, 0.35));
     const ts = tg.map((t, i) => [t, i] as const).sort((p, q) => key(p[0][0], p[0][1], BR.s / SHIP.length, 0.35 * BR.s / SHIP.length) - key(q[0][0], q[0][1], BR.s / SHIP.length, 0.35 * BR.s / SHIP.length));
     ms.forEach(([s], i) => {
-      const [ta, tb] = ts[i][0];
+      const [ta, tb, path] = ts[i][0];
       s.ma = ta;
       s.mb = tb;
+      // thoughts run along the folds, the slices, the cells and the net (not the measuring frame or the synapse ticks)
+      if (path && k !== K.cons && (k !== K.detail || BRAIN_DRAW.sulci)) s.mpath = path;
       // the fold sweeps from the bow back, with a little scatter
       const mx = (s.a.x + s.b.x) / 2;
       const h = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
@@ -788,7 +959,13 @@ function assignMind(b: SegBuilder) {
 }
 
 // ---------------------------------------------------------------- the hero
+/** the mind as a solid of light (sweep 7): the far side of the brain dims (shade 0..1) and beads of light run along
+ *  its folds (pulse 0..1; PULSE in ps-lattice.ts sets their speed, length and brightness). ShipParams override them */
+export const MIND_LOOK = { shade: 1, pulse: 1 };
 export interface ShipParams {
+  /** see MIND_LOOK */
+  mindShade?: number;
+  pulse?: number;
   draw?: number;
   glow?: number;
   toMind?: number;
@@ -839,6 +1016,7 @@ export class LatticeShip {
       defocus: o.defocus ?? 0.4,
       arc: 3.0,
       mindCentre: SHIP.brainCentre,
+      mindRadii: new THREE.Vector3(1.0, 0.64, 0.74).multiplyScalar(SHIP.brainScale),
     });
     this.hull.add(this.lines.mesh);
     this.group.add(this.hull);
@@ -860,7 +1038,7 @@ export class LatticeShip {
     this.hull.rotation.set(bob * (0.025 * Math.sin(t * 0.53 + 0.4) + 0.008 * Math.sin(t * 1.21)), 0, bob * 0.014 * Math.sin(t * 0.61 + 2.0));
     const cons = p.construction ?? (draw < 1 ? 1 : 0.4);
     // construction lines fade as the mind takes over (the frame around the brain stays faint)
-    this.lines.set({ draw, glow: p.glow ?? 1, toMind, kindVis: [cons * (1 - 0.4 * toMind), 1, 1, 1, 1, 1], width: p.width, detail: (p.detail ?? 1) * (1 + 0.8 * toMind) });
+    this.lines.set({ draw, glow: p.glow ?? 1, toMind, kindVis: [cons * (1 - 0.4 * toMind), 1, 1, 1, 1, 1], width: p.width, detail: (p.detail ?? 1) * (1 + 0.8 * toMind), mindShade: p.mindShade ?? MIND_LOOK.shade, pulse: p.pulse ?? MIND_LOOK.pulse, t });
     const li = (p.light ?? 1) * (p.glow ?? 1) * Math.min(1, draw * 1.6);
     this.lastLight = 900 * li * scale * scale;
     this.light.intensity = this.lastLight;

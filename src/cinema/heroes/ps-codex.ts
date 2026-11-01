@@ -1900,7 +1900,7 @@ export interface FigurePose {
   grip?: number;
   /** what the near hand holds: 'none' (open hand), 'conch' (lookout's default), 'brush' (lookout), 'stick'
    *  (skeptic's driftwood), 'whetstone' (skeptic; the seated default) */
-  hold?: 'none' | 'conch' | 'brush' | 'stick' | 'whetstone';
+  hold?: 'none' | 'conch' | 'brush' | 'stick' | 'whetstone' | 'fist';
   /** the held prop's angle in the hand (rad, like grip; default continues the forearm) */
   propGrip?: number;
   /** the held prop's absolute angle in the drawing (rad; 0 points it straight up, PI straight down): overrides
@@ -1948,7 +1948,7 @@ function ik2(S: P2, L1: number, L2: number, T: P2, bend: number): [number, numbe
 const ARM_L1 = 26;
 const ARM_L2 = 26.5;
 /** a held prop's tip, cm from the grip along it (propTipToWorld) */
-const PROP_TIP: Record<string, number> = { brush: 32, stick: 108, conch: 0, whetstone: 0, none: 0 };
+const PROP_TIP: Record<string, number> = { brush: 32, stick: 108, conch: 0, whetstone: 0, none: 0, fist: 0 };
 /** how far the body drops to sit on the stone / to kneel (m) */
 const SEAT_DROP = 0.44;
 const KNEEL_DROP = 0.38;
@@ -2175,8 +2175,9 @@ export class CodexFigure {
     // the near hand: what it holds
     const hold = p.hold ?? holdAuto ?? (this.kind === 'lookout' ? 'conch' : 'none');
     for (const id of ['conch', 'brush', 'stick', 'whetstone']) if (Pt[id]) Pt[id].visible = hold === id;
-    if (Pt.armFHo) Pt.armFHo.visible = !knap && (hold === 'none' || !Pt[hold]);
-    if (Pt.armFHf) Pt.armFHf.visible = !!knap || (hold !== 'none' && !!Pt[hold]);
+    // ('fist': the closed hand with no prop, gripping something posed outside the figure, e.g. pre's blank sheet)
+    if (Pt.armFHo) Pt.armFHo.visible = !knap && hold !== 'fist' && (hold === 'none' || !Pt[hold]);
+    if (Pt.armFHf) Pt.armFHf.visible = !!knap || hold === 'fist' || (hold !== 'none' && !!Pt[hold]);
     const propDef = hold === 'conch' ? -Math.PI / 2 : hold === 'stick' ? Math.PI - 0.35 : Math.PI;
     if (Pt[hold]) Pt[hold].rotation.z = p.propAngle !== undefined ? p.propAngle - torsoRot - Pt.armFU.rotation.z - Pt.armFF.rotation.z : p.propGrip ?? propDef;
     if (knap && Pt.hammer) {

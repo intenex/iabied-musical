@@ -78,6 +78,10 @@ interface Seg {
   stroke: number;
   s0: number;
   s1: number;
+  /** the morph pose's own polyline: where this segment runs along it [from, to], its length and a phase 0..1 for
+   *  the thought pulses that travel along it (+2 on the phase marks a sulcus, which fades when the mind is small;
+   *  LatticeOpts.mindRadii; none: no pulses) */
+  mpath?: [number, number, number, number];
 }
 
 /** collects ruled segments; LatticeLines turns them into one GPU mesh */
@@ -171,12 +175,22 @@ export class SegBuilder {
   }
 }
 
+/** the thought pulses along the mind's folds (LatticeState.pulse): speed (brain units/s along a fold; the brain is
+ *  2 units long), the bead's half-length (units) and its brightness over the line's */
+export const PULSE = { speed: 0.42, width: 0.05, gain: 1.7 };
+/** the mind small on screen (its length in px at the frame's height): below px[1] its sulci fade toward (1 - dim) of
+ *  their weight, fully by px[0] (the outline, the midline and the fissures keep theirs) */
+export const MIND_SMALL = { px: [260, 560], dim: 0.68 };
+
 const VERT = /* glsl */ `
   attribute vec2 corner;
   attribute vec3 aA; attribute vec3 aB; attribute vec3 aMA; attribute vec3 aMB;
   attribute vec4 aInfo;   // order, dur, kind, bright
   attribute vec3 aMorph;  // delay, arc, lod
+  attribute vec4 aPath;   // the morph pose's polyline: from, to, length, phase (phase < 0: no pulses; phase >= 2: a sulcus)
   uniform mat4 uBaseView, uBaseProj;
+  uniform vec3 uMindR;     // the morph pose's radii (local); 0 = no mind shading
+  uniform float uMindShade, uPulse, uPulseT;
   uniform float uPxH, uFocus, uCoC, uDefocus;
   uniform float uDraw, uToMind, uSpread, uArc, uWidth, uHaloPx;
   uniform float uKindVis[${LATTICE_KINDS}];
@@ -187,6 +201,7 @@ const VERT = /* glsl */ `
 
   varying float vSide; varying float vHw; varying float vW; varying float vE; varying float vB;
   varying float vHead; varying float vAlong; varying float vHaloR;
+  varying float vPS; varying float vPC; varying float vPOn;
   vec3 toNear(vec3 a, vec3 b, float zc) { return a + (b - a) * clamp((zc - a.z) / (b.z - a.z), 0.0, 1.0); }
   void main(){
     int kind = int(aInfo.z + 0.5);
@@ -241,6 +256,33 @@ const VERT = /* glsl */ `
     c.xy += off * c.w;
     gl_Position = c;
     vSide = corner.y; vHw = hw; vW = we; vB = aInfo.w * kv * lodVis * mix(0.45, 1.0, dens); vAlong = corner.x;
+    vPS = 0.0; vPC = -10.0; vPOn = 0.0;
+    if (uMindR.x > 0.0 && mt > 0.0) {
+      // the mind reads as a solid of light: lines on the far side of the brain dim, the near face a little less
+      // bright than its rim (where the surface turns away), the inside (cells, the net) in between
+      vec3 midL = 0.5 * (A + Bd);
+      vec3 dl = (midL - uMindC) / uMindR;
+      vec3 nv = normalize(mat3(vm) * normalize(dl / uMindR));
+      vec3 pv = (vm * vec4(midL, 1.0)).xyz;
+      float facing = dot(nv, normalize(-pv));
+      float surf = mix(0.2, 1.0, smoothstep(-0.32, 0.18, facing)) * (1.0 - 0.28 * smoothstep(0.45, 0.95, facing));
+      float shade = mix(0.36, surf, smoothstep(0.55, 0.85, length(dl)));
+      // small on screen, the sulci (aPath.w >= 2) step back to a faint texture and the outline and the fissures
+      // carry the shape (a labyrinth of full-weight lines in a small brain reads as a scribble)
+      float brainPx = (ppu / max(uDetail, 1e-3)) * 2.0 * uMindR.x;
+      float small = 1.0 - smoothstep(${MIND_SMALL.px[0].toFixed(1)}, ${MIND_SMALL.px[1].toFixed(1)}, brainPx);
+      float sulc = step(2.0, aPath.w);
+      shade *= 1.0 - ${MIND_SMALL.dim.toFixed(2)} * small * sulc;
+      vB *= mix(1.0, shade, uMindShade * mt);
+      // thoughts: a bead of light runs along each fold of the brain now and then (the gap is the polyline's length
+      // again plus a pause, each with its own phase), slow and sparse
+      if (aPath.w >= 0.0 && uPulse > 0.0) {
+        float period = aPath.z * 3.0 + 1.6;
+        vPC = mod(uPulseT * ${PULSE.speed.toFixed(3)} + fract(aPath.w) * period, period) - 0.15;
+        vPS = corner.x < 0.5 ? aPath.x : aPath.y;
+        vPOn = uPulse * mt * smoothstep(-0.2, 0.3, facing);
+      }
+    }
     if (vB <= 0.002) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vHead = (f < 0.999) ? 1.0 : 0.0;
     vHaloR = max(haloR, 0.5);
@@ -250,14 +292,17 @@ const FRAG = /* glsl */ `
   uniform vec3 uColor, uCore; uniform float uGlow, uHalo, uHeadGain;
   varying float vSide; varying float vHw; varying float vW; varying float vE; varying float vB;
   varying float vHead; varying float vAlong; varying float vHaloR;
+  varying float vPS; varying float vPC; varying float vPOn;
   void main(){
     if (vB <= 0.0) discard;
+    float dp = (vPS - vPC) / ${PULSE.width.toFixed(3)};
+    float bead = vPOn * exp(-dp * dp) * ${PULSE.gain.toFixed(2)};
     float d = abs(vSide) * vHw;
     float hwc = max(vW, 0.9) * 0.5;
     float core = 1.0 - smoothstep(hwc - 0.55, hwc + 0.65, d);
     core *= min(1.0, vW / 0.9);
     float halo = exp(-(d * d) / (vHaloR * vHaloR * 2.0)) * uHalo;
-    float head = vHead * smoothstep(0.55, 1.0, vAlong) * uHeadGain;
+    float head = vHead * smoothstep(0.55, 1.0, vAlong) * uHeadGain + bead;
     vec3 col = (uColor * core * (1.0 + head) + uCore * halo * (1.0 + 0.5 * head)) * vE * vB * uGlow;
     col = mix(col, vec3(1.0) * length(col) * 0.75, clamp(head * core * 0.5, 0.0, 0.6));
     gl_FragColor = vec4(col, 1.0);
@@ -281,6 +326,8 @@ export interface LatticeOpts {
   /** morph arc height (local units) and the point the arc pulls toward */
   arc?: number;
   mindCentre?: THREE.Vector3;
+  /** the morph pose's radii round mindCentre (local units): turns on the mind's shading (far side dim) and pulses */
+  mindRadii?: THREE.Vector3;
   /** morph stagger: how much of toMind's range the per-segment delays spread over (default 0.8) */
   spread?: number;
   /** [density reference, lod-1 threshold, lod-2 threshold] in px per local unit (default [14, 9, 20]) */
@@ -305,6 +352,11 @@ export interface LatticeState {
   width?: number;
   /** level-of-detail multiplier (default 1; 2 keeps lod-1 and lod-2 lines out to twice the distance) */
   detail?: number;
+  /** the morph pose seen as a solid: 0 flat (every line alike), 1 the far side dims (needs mindRadii; default 0) */
+  mindShade?: number;
+  /** thought pulses along the morph pose's polylines 0..1 (needs mindRadii and Seg.mpath; default 0), at time t */
+  pulse?: number;
+  t?: number;
 }
 
 /** one GPU mesh of ruled lattice segments (instanced ribbons) */
@@ -319,7 +371,7 @@ export class LatticeLines {
   private MB: Float32Array;
   private info: Float32Array;
   private morph: Float32Array;
-  private state: Required<Omit<LatticeState, 'width' | 'detail'>> & { width?: number } = { draw: 1, glow: 1, toMind: 0, kindVis: new Array(LATTICE_KINDS).fill(1) };
+  private state: Required<Omit<LatticeState, 'width' | 'detail' | 'mindShade' | 'pulse' | 't'>> & { width?: number } = { draw: 1, glow: 1, toMind: 0, kindVis: new Array(LATTICE_KINDS).fill(1) };
 
   constructor(cin: Cinema, b: SegBuilder, o: LatticeOpts = {}) {
     b.finish();
@@ -334,7 +386,9 @@ export class LatticeLines {
     this.MB = new Float32Array(n * 3);
     this.info = new Float32Array(n * 4);
     this.morph = new Float32Array(n * 3);
+    const path = new Float32Array(n * 4);
     b.segs.forEach((s, i) => {
+      path.set(s.mpath ?? [0, 0, 0, -1], i * 4);
       s.a.toArray(this.A, i * 3);
       s.b.toArray(this.B, i * 3);
       (s.ma ?? s.a).toArray(this.MA, i * 3);
@@ -348,6 +402,7 @@ export class LatticeLines {
     g.setAttribute('aMB', new THREE.InstancedBufferAttribute(this.MB, 3));
     g.setAttribute('aInfo', new THREE.InstancedBufferAttribute(this.info, 4));
     g.setAttribute('aMorph', new THREE.InstancedBufferAttribute(this.morph, 3));
+    g.setAttribute('aPath', new THREE.InstancedBufferAttribute(path, 4));
     g.instanceCount = n;
     const L = cin.lensUniforms;
     const kw = new Array(LATTICE_KINDS).fill(1);
@@ -367,6 +422,10 @@ export class LatticeLines {
         uSpread: { value: o.spread ?? 0.8 },
         uArc: { value: o.arc ?? 0 },
         uMindC: { value: (o.mindCentre ?? new THREE.Vector3()).clone() },
+        uMindR: { value: (o.mindRadii ?? new THREE.Vector3()).clone() },
+        uMindShade: { value: 0 },
+        uPulse: { value: 0 },
+        uPulseT: { value: 0 },
         uWidth: { value: o.width ?? 1.6 },
         uHaloPx: { value: o.haloPx ?? 2.2 },
         uLodPx: { value: new THREE.Vector3(...(o.lodPx ?? [14, 9, 20])) },
@@ -406,6 +465,9 @@ export class LatticeLines {
     (u.uKindVis.value as number[]).splice(0, LATTICE_KINDS, ...kv);
     if (s.width !== undefined) u.uWidth.value = s.width;
     u.uDetail.value = s.detail ?? 1;
+    u.uMindShade.value = s.mindShade ?? 0;
+    u.uPulse.value = s.pulse ?? 0;
+    u.uPulseT.value = s.t ?? 0;
   }
 
   /** CPU replica of the shader: segment i's current local endpoints; false if not visible */
