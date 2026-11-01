@@ -8,6 +8,7 @@ import { dragSeek } from './drag-seek.ts';
 import { dawnAt, itemClock, nightPos, skyAt } from './kit/night.ts';
 import { setPageMeta } from './kit/page.ts';
 import { Sky } from './kit/parts.tsx';
+import { MediaPool } from './media-pool.ts';
 import { ShowLobby } from './ShowLobby.tsx';
 import type { PlayerHandle } from './Player.tsx';
 import { AfterCard, BlockedCard, EndCard, ResumeCard, SideChips } from './ShowCards.tsx';
@@ -44,8 +45,14 @@ import { go, markWatched, rememberRoute, routeAt } from './state.ts';
  *            title card for a few seconds
  *   break  → the intermission card (Watch: moves on; Play along: a lobby)
  *
- * Hand-offs dip to black for DIP_MS; the next item mounts hidden PRELOAD_S
- * before the current one ends so its media is already buffered. The position
+ * Seamless hand-offs: the next item mounts hidden PRELOAD_S before the current
+ * one ends, in one of the Show's reusable media elements (media-pool.ts), and
+ * buffers there with its first frame decoded where it will start. When the
+ * current item ends the player cuts straight to it, like a film's edit: no dip,
+ * no spinner, and its sound starts on the frame the last one stops (the play is
+ * sent START_LAG early, the time this browser takes from play() to sound,
+ * measured on every hand-off). Only an item that isn't ready yet (a slow link)
+ * or a jump (the chapters, previous/next) dips to black for DIP_MS. The position
  * is kept in localStorage and offered back as "Resume".
  *
  * Keys: space play/pause · ←/→ 5 s · shift+←/→ previous/next item · c subtitles · f full screen
@@ -56,7 +63,19 @@ const CC_KEY = 'iabied.show.cc';
  * prologue's frame 0, its cast settled into the prologue's opening pose, the prologue's room tone already playing)
  */
 const SEAMLESS_INTO: Record<string, string> = { 'book-00': 'book-01' };
+/** how long a SEAMLESS_INTO hand-off holds the last frame for a next item that isn't ready, before cutting anyway */
+const SEAMLESS_HOLD_MS = 12000;
 const seamlessOut = (c: Cursor) => !c.side && SEAMLESS_INTO[ORDER[c.idx]?.id] !== undefined && SEAMLESS_INTO[ORDER[c.idx].id] === ORDER[c.idx + 1]?.id;
+/**
+ * START_LAG: how long Safari's own HLS player takes from play() to the media's clock moving (~150 ms, WebKit
+ * 2026-11-02), to begin with; every hand-off measures it again, and the next item's play goes out that early. Chrome
+ * and Firefox (hls.js) start a buffered element at once, and their <video> plays on up to ~0.1 s past its listed
+ * duration (the longer track), so a play sent early overlapped by 30-90 ms: there the play goes out on `ended` (0).
+ */
+const SAFARI = typeof navigator !== 'undefined' && /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+const START_LAG = SAFARI ? 150 : 0;
+/** the most a measured start may count for (a stall isn't a start lag) */
+const START_LAG_MAX = 400;
 const readCc = () => {
   try {
     return localStorage.getItem(CC_KEY) !== '0';
@@ -88,6 +107,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const [ps, setPs] = useState<SlotState | null>(null);
   const [dip, setDip] = useState(true);
   const [preload, setPreload] = useState<number | null>(null);
+  /** the slot the show will cut to next by itself: drawn under the one on stage while it waits (show.css) */
+  const [warm, setWarm] = useState<string | null>(null);
   const [after, setAfter] = useState<number | null>(null);
   const [sideFrom, setSideFrom] = useState<'scene' | 'after' | null>(null);
   const [asked, setAsked] = useState<Set<string>>(() => new Set());
@@ -96,6 +117,16 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   const [toast, setToast] = useState<string | null>(null);
   const [durs, setDurs] = useState<Record<string, number>>({});
   const handles = useRef(new Map<string, PlayerHandle>());
+  /** every mounted slot's latest state (the hidden next item's too: is it primed for a straight cut?) */
+  const states = useRef(new Map<string, SlotState>());
+  /** the Show's media elements, reused by every item (phones let an unlocked element load and play without a tap) */
+  const [pool] = useState(() => new MediaPool(4));
+  /** play() → the clock moving, in this browser (ms; measured on every hand-off) */
+  const lag = useRef(START_LAG);
+  /** a slot asked to play for a hand-off: when, and from where (to measure the lag) */
+  const starting = useRef<{ key: string; at: number; t: number } | null>(null);
+  /** the next item's play, sent START_LAG before the current one's end (undone if the viewer pauses or seeks back) */
+  const early = useRef<{ key: string; t: number } | null>(null);
   const root = useRef<HTMLElement>(null);
   const activeKey = cursorKey(cursor);
   const S = useRef({ cursor, mode, after, sideFrom, asked, scripts, ps, activeKey, offer, ended, lobby });
@@ -123,12 +154,32 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   // ---------------------------------------------------------------- moving through the show
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
-  const transition = (next: Cursor | 'end', o: { after?: boolean; now?: boolean; seamless?: boolean } = {}) => {
+  /** ask a slot to play for a hand-off, and time how long it takes to start */
+  const startSlot = (key: string) => {
+    const s = states.current.get(key);
+    starting.current = { key, at: performance.now(), t: s?.t ?? 0 };
+    handles.current.get(key)?.play();
+  };
+  const transition = (next: Cursor | 'end', o: { after?: boolean; now?: boolean; auto?: boolean; seamless?: boolean; held?: number } = {}) => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    const nk = next === 'end' ? null : cursorKey(next);
+    const ns = nk ? states.current.get(nk) : undefined;
+    // the show moving on by itself to an item that's mounted and ready (or already started early): a straight cut.
+    // SEAMLESS_INTO (the overture into the prologue) cuts straight even when asked by hand, and never dips
+    const seamless = !!o.seamless && !!nk;
+    const cut = (!!o.auto || seamless) && !!nk && ready(ns);
+    // the prologue not ready yet (a slow link): the overture holds its last frame, which is the prologue's first,
+    // until it is (up to SEAMLESS_HOLD_MS); any other move cancels the wait (it clears the timers)
+    if (seamless && !cut && states.current.has(nk!) && (o.held ?? 0) < SEAMLESS_HOLD_MS) {
+      later(() => transition(next, { ...o, held: (o.held ?? 0) + 100 }), 100);
+      return;
+    }
+    const started = !!nk && early.current?.key === nk;
+    early.current = null;
     predip.current = null;
-    // (a seamless hand-off has no dip: the next film opens on the frame this one ended on)
-    if (!o.seamless) setDip(true);
+    // (the overture → prologue hand-off never dips, ready or not: the prologue opens on the frame the overture ends on)
+    if (!cut && !seamless) setDip(true);
     const swap = () => {
       if (next === 'end') {
         setEnded(true);
@@ -141,23 +192,43 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
       setAfter(o.after ? next.idx : null);
       setOffer(null);
       seekOnReady.current = null;
-      setPs(null);
       setIntent(true);
       if (!next.side) setSideFrom(null);
       setPreload((p) => (p === next.idx + 1 ? p : null));
       setCursor(next);
+      // on stage from now: the outgoing slot's last reports (it stays mounted until the re-render) no longer count
+      S.current = { ...S.current, cursor: next, activeKey: cursorKey(next) };
       failed.current = null;
+      if (cut) {
+        // it's playing already (sent START_LAG early) or starts now, inside this event: no frame waits on the
+        // re-render. The transport carries straight over, so the hidden chrome stays hidden
+        // (back to a scene at its end for the play-along card: it stays where it is)
+        if (!o.after && !started) startSlot(nk!);
+        setPs({ ...ns!, playing: !o.after });
+        revealKey.current = null;
+        setDip(false);
+        return;
+      }
+      if (seamless) {
+        // not ready yet (a slow link): no dip all the same; it starts the moment it can (its slot's kick), and the
+        // transport stays as it was so the hidden chrome stays hidden
+        setPs((p) => (p ? { ...p, t: 0, playing: true } : p));
+        revealKey.current = null;
+        setDip(false);
+        return;
+      }
+      setPs(null);
       revealKey.current = cursorKey(next);
       later(() => setDip(false), 1500);
     };
-    // already black (the dip began in the item's last moments): hand off at once, no gap in the music
-    if (o.now) swap();
+    // already black (the dip began in the item's last moments), or a straight cut: hand off at once
+    if (o.now || cut) swap();
     else later(swap, DIP_MS / 2);
   };
-  const advance = (now = false) => {
+  const advance = (now = false, auto = false) => {
     const n = S.current.cursor.idx + 1;
     const seamless = seamlessOut(S.current.cursor);
-    transition(n < ORDER.length ? { idx: n } : 'end', { now: now || seamless, seamless });
+    transition(n < ORDER.length ? { idx: n } : 'end', { now: now || seamless, auto, seamless });
   };
   /** will the active item's end move straight on (rather than stop on the play-along card)? */
   const movesOn = () => {
@@ -186,9 +257,9 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     const c = st.cursor;
     const it = ORDER[c.idx];
     if (c.side) {
-      if (st.sideFrom === 'scene') transition({ idx: c.idx }, { now });
-      else if (st.mode === 'play' && sidesLeft(c.idx).length) transition({ idx: c.idx }, { after: true, now });
-      else advance(now);
+      if (st.sideFrom === 'scene') transition({ idx: c.idx }, { now, auto: true });
+      else if (st.mode === 'play' && sidesLeft(c.idx).length) transition({ idx: c.idx }, { after: true, now, auto: true });
+      else advance(now, true);
       return;
     }
     if (it.kind === 'song') markWatched(it.id);
@@ -196,8 +267,18 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
       setAfter(c.idx);
       return;
     }
-    advance(now);
+    advance(now, true);
   }, []);
+  /** a slot the show can cut to this instant: primed, or already playing (Safari's readyState dips as a play starts) */
+  const ready = (s?: SlotState) => !!s && (!!s.primed || (s.playing && s.ready));
+  /** where the active item's end will take the show by itself (null: it stops on the play-along card) */
+  const autoNext = (): Cursor | 'end' | null => {
+    const st = S.current;
+    const c = st.cursor;
+    if (c.side) return st.sideFrom === 'scene' || (st.mode === 'play' && sidesLeft(c.idx).length) ? { idx: c.idx } : c.idx + 1 < ORDER.length ? { idx: c.idx + 1 } : 'end';
+    if (!movesOn()) return null;
+    return c.idx + 1 < ORDER.length ? { idx: c.idx + 1 } : 'end';
+  };
 
   const onState = useCallback((key: string, s: SlotState) => {
     const st = S.current;
@@ -205,14 +286,31 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     if (q != null && s.ready) {
       cue.current.delete(key);
       handles.current.get(key)?.seek(q);
+      s = { ...s, primed: false };
+    }
+    states.current.set(key, s);
+    // a hand-off's start: how long from play() to the clock moving (the next hand-off sends its play that early)
+    const go = starting.current;
+    if (go && performance.now() - go.at > 3000) starting.current = null;
+    else if (go && go.key === key && s.playing && s.t > go.t + 0.001) {
+      starting.current = null;
+      const took = performance.now() - go.at - (s.t - go.t) * 1000;
+      if (SAFARI && took >= 0 && took < START_LAG_MAX) lag.current = Math.round(lag.current * 0.5 + took * 0.5);
     }
     if (key !== st.activeKey) return;
+    const tail = s.duration > 0 && Number.isFinite(s.duration) ? s.duration - s.t : Infinity;
+    const to = autoNext();
+    const tk = to && to !== 'end' ? cursorKey(to) : null;
+    // an item at its end that moves on by itself still counts as playing: Safari reports the stop a moment before its
+    // 'ended' event, and the transport going "paused" for that moment woke the hidden chrome at every hand-off
+    const shown = !s.playing && to && tail <= 0.25 ? { ...s, playing: true } : s;
     // the transport only needs to move when it would show (the slots animate their own words)
     setPs((p) =>
-      p && p.kind === s.kind && p.playing === s.playing && p.ready === s.ready && p.blocked === s.blocked && p.duration === s.duration && p.sections.length === s.sections.length && Math.abs(p.t - s.t) < Math.max(0.04, p.duration / 2500)
+      p && p.kind === shown.kind && p.playing === shown.playing && p.ready === shown.ready && p.blocked === shown.blocked && p.duration === shown.duration && p.sections.length === shown.sections.length && Math.abs(p.t - shown.t) < Math.max(0.04, p.duration / 2500)
         ? p
-        : s,
+        : shown,
     );
+    setWarm((x) => (x === tk ? x : tk));
     if (revealKey.current === key && s.ready) {
       revealKey.current = null;
       setDip(false);
@@ -234,12 +332,24 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
         return c.idx + 1;
       });
     }
-    // dip to black in the item's last moments, so the next one starts the instant this one ends
-    const tail = s.duration > 0 && Number.isFinite(s.duration) ? s.duration - s.t : Infinity;
-    if (predip.current !== key && s.playing && tail <= DIP_MS / 2000 + 0.02 && movesOn() && !seamlessOut(c)) {
+    const ts = tk ? states.current.get(tk) : undefined;
+    // the next item is ready: send its play START_LAG before this one ends, so its sound starts as this one's stops
+    // (the picture cuts over on this one's end). Undone if this one is paused or sent back meanwhile
+    const pre = early.current;
+    // (only when this one's end is known: a film still streaming may run on ~0.1 s past its listed duration)
+    if (!pre && lag.current > 0 && tk && tk !== key && s.endKnown !== false && ts?.primed && !ts.playing && (ts.kind === 'film' || ts.kind === 'radio') && s.playing && tail * 1000 <= lag.current + 8) {
+      early.current = { key: tk, t: ts.t };
+      startSlot(tk);
+    } else if (pre && pre.key !== key && (tail * 1000 > lag.current + 150 || (!s.playing && tail > 0.05))) {
+      early.current = null;
+      handles.current.get(pre.key)?.pause();
+      handles.current.get(pre.key)?.seek(pre.t);
+    }
+    // the next item isn't ready (a slow link): dip to black in this one's last moments, and it comes up from black
+    if (predip.current !== key && s.playing && tail <= DIP_MS / 2000 + 0.02 && to && !ready(ts) && !seamlessOut(c)) {
       predip.current = key;
       setDip(true);
-    } else if (predip.current === key && tail > DIP_MS / 2000 + 0.25) {
+    } else if (predip.current === key && (tail > DIP_MS / 2000 + 0.25 || ready(ts))) {
       predip.current = null;
       setDip(false);
     }
@@ -267,7 +377,18 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
 
   const setHandle = useCallback((key: string, h: PlayerHandle | null) => {
     if (h) handles.current.set(key, h);
-    else handles.current.delete(key);
+    else {
+      handles.current.delete(key);
+      states.current.delete(key);
+    }
+  }, []);
+  // the first tap or key press anywhere unlocks the pool's elements (iOS and Safari: the next item may then load
+  // ahead and start with sound on its own). Capture phase, so it runs inside the gesture before anything else
+  useEffect(() => {
+    const on = () => pool.unlock();
+    const types = ['click', 'touchend', 'keydown'] as const;
+    types.forEach((ty) => document.addEventListener(ty, on, true));
+    return () => types.forEach((ty) => document.removeEventListener(ty, on, true));
   }, []);
 
   const handle = () => handles.current.get(S.current.activeKey);
@@ -508,6 +629,9 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
               cc={cc}
               lift={!hidden}
               scripts={scripts}
+              pool={pool}
+              warm={k === warm}
+              backdrop={k === activeKey && warm != null}
               setHandle={setHandle}
               onState={onState}
               onEnded={onEnded}
