@@ -90,10 +90,16 @@ const CAPTION = { w: 2.7, h: 0.95, at: new THREE.Vector3(0, 2.15, 1.12) };
 const REACH = 2;
 /** the grade: wide and medium shots, and the close-ups on the badge */
 const GRADE = { exposure: 1.0, bloom: 0.5, closeExposure: 0.78, closeBloom: 0.26 };
-/** S1's pull back (the calm pass): it starts `lead` s before "stop," and lands `land` s before "Better" (≈2.4 s; was
- *  2 s); 9:16 swings `pswing` m out to his left and aims `paim` m down the row (were 8 and 10: a 75 px/frame sweep);
- *  he stays inside the frame's left third */
-const S1_PULL = { lead: 0.5, land: 0.05, pswing: 6.5, paim: 8 };
+/** S1's pull back (the calm pass): 16:9 starts `lead` s before "stop," (on "Boss") and lands `land` s before
+ *  "Better", one 3 s pull (sweep 7: from 0.5 s before "stop," it peaked at 31 px a frame). 9:16 can't pull back to
+ *  three towers, so it holds tight on him through "stop," and CUTS on "somebody" to `pswing` m out to his left, aimed
+ *  `paim` m down the row (him near in the frame's left third, the right rival beyond), and eases back `pdrift` m
+ *  along its line to "Better" (sweep 7: one 2.4 s swing out there peaked at 55 px a frame, over the calm line) */
+const S1_PULL = { lead: 1.1, land: 0.05, pswing: 6.5, paim: 8, pdrift: 0.9 };
+/** the cloud lid over the boss's row, lit from below by the city (ld-night `cloudLit`, as v1 F1, hook 2's tops and the
+ *  bridge): the towers' lattices read black against a low glowing ceiling and S1's wide of three towers is no longer
+ *  small lights under black (sweep 7); one value for the whole section, so the sky never changes across its cuts */
+const LID = 1.8;
 /** the camera's aim keys on the boss's ladder plus this (m): where his chest sits on average between poses */
 const CAM_X_OFF = 0;
 /** S6: the right rival's chest above his rung (m), for the camera's aim (his figure's chest moves with his poses) */
@@ -373,10 +379,20 @@ const section: CinemaSection = {
         // row, THE BOSS near at the left, the right-hand rival beyond him climbing past)
         const p1 = portrait ? new THREE.Vector3(bx - S1_PULL.pswing, chestY + 0.6, face + 6.5) : new THREE.Vector3(bx, chestY + 0.9, face + 27);
         const t1 = portrait ? new THREE.Vector3(bx + S1_PULL.paim, chestY + 2.4, face - 2.4) : new THREE.Vector3(bx, chestY + 2.4, face);
+        void bossChest;
+        if (portrait) {
+          // 9:16: held on him to "somebody", then the cut along the row and a slow ease back to "Better"
+          const v = shot === 'S1b' ? minJerk(seg(t, T.somebody, T.better - S1_PULL.land)) : 0;
+          const back = p1.clone().sub(t1).normalize();
+          pos = shot === 'S1a' ? p0 : p1.clone().addScaledVector(back, -S1_PULL.pdrift * (1 - v));
+          tgt = shot === 'S1a' ? t0 : t1;
+          fov = shot === 'S1a' ? 56 : 66;
+          ap = shot === 'S1a' ? AP.mid : AP.wide;
+          break;
+        }
         pos = p0.lerp(p1, u);
         tgt = t0.lerp(t1, u);
-        fov = portrait ? 56 + u * 10 : 38 + u * 6;
-        void bossChest;
+        fov = 38 + u * 6;
         ap = AP.mid * (1 - u) + AP.wide * u;
         break;
       }
@@ -436,7 +452,7 @@ const section: CinemaSection = {
       }
     }
     levelShot(cin, pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: ap });
-    night.update(cin, t, { frameT: ft, cloudBase: boss.ladder.rungFrame(8).pos.y });
+    night.update(cin, t, { frameT: ft, cloudBase: boss.ladder.rungFrame(8).pos.y, cloudLit: LID });
     // close-ups sit right in the tubes' glow: less bloom and a touch less exposure keep the badge's words crisp
     const close = shot === 'S3' || shot === 'S5';
     cin.grade.exposure = close ? GRADE.closeExposure : GRADE.exposure;

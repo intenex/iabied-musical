@@ -115,6 +115,11 @@ const PIN_PLATE_LAMPS = true;
 const BAY_A_X = -3.6;
 const BAY_B_X = 3.6;
 const BAY = { y: 1.45, w: 4.4, h: 2.1 };
+/** the bays' shots ("It doesn't matter who's in charge" / "Nobody alive knows"): the camera sits `off` m to the right
+ *  of the bay it looks at, from the set roof 14 m across the street (sweep 7: 0.6, near front-on, read as a flat sign
+ *  in a window on brick; ~12° off the axis the steel box's reveal, the sash and the room behind the glass read in
+ *  depth) */
+const BAY_CAM = { off: 3.0 };
 /** the wet brick patch round the bays (m): its width and height down from the roof */
 const BRICK = { w: 19, h: 4.6 };
 /** the spinner stands on rung 1 (the top lit rung) in front of the crew, between the first two climbers' legs: its
@@ -482,7 +487,7 @@ const section: CinemaSection = {
         const toB = ft >= T.nobody ? 1 : 0;
         const x = BAY_A_X + (BAY_B_X - BAY_A_X) * toB;
         const push = smooth(seg(t, T.it3, T.it5));
-        pos = V(x + 0.6, 1.3, -13.2 - 1.2 * push);
+        pos = V(x + BAY_CAM.off, 1.3, -13.2 - 1.2 * push);
         tg = V(x, BAY.y, CENTRE.south);
         fov = portrait ? 40 : 21;
         ap = 0.05;
