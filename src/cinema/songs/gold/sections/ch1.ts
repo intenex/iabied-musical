@@ -64,6 +64,13 @@ const GESTURE = { lead: 0.1, dur: 0.7 };
 const TURN1_LEAD = 0.15;
 const TURN2_LEAD = 0.3;
 const TURN_D = 0.62;
+/** the leaf off the town (turn 1) turns as stiff card (gd-book's curl 0): it carries the town's right-page folds as they
+ *  fold flat, and with the usual curl they crossed its bend (probe 51.93-52.13, sweep 7) */
+const TOWN_LEAF_CURL = 0;
+/** lying flat as the leaf lands on them, the rivals and the brother are pressed into the paper (GdFigure sink, `depth` cm,
+ *  from `at` of the turn over `dur` s, once flat): their layer stack stood 3 mm off the page and a corner poked up
+ *  through the landing leaf (52.33-52.4) */
+const LIE_PRESS = { at: 0.5, dur: 0.12, depth: 0.4 };
 /** the leaf is thin paper (gd-book update's `through`): around each of the two turns (eased in and out over `ramp` s)
  *  the candle shines through its far face and the shadows lift to `shadow` of full (mv-flash, photosensitivity: the
  *  wide for turn 1 sits between two cuts 0.9 s apart, and the leaf's dark face and landing shadow on top of them made
@@ -153,11 +160,11 @@ const section: CinemaSection = {
     const turn1 = T.with - TURN1_LEAD, turn2 = T.i - TURN2_LEAD, turn3 = turnTime(ctx);
     book.schedule([
       { t: -1e9, show: 'rivals' },
-      { t: turn1, show: 'dream', dur: TURN_D },
+      { t: turn1, show: 'dream', dur: TURN_D, curl: TOWN_LEAF_CURL },
       { t: turn2, show: 'pack', dur: TURN_D },
       { t: turn3, show: 'dance', dur: TURN_DUR, curl: PACK_LEAF_CURL },
     ]);
-    for (const f of [...rivals, brother]) f.lower(turn1 - 0.15, TURN_D * 0.7);
+    for (const f of [...rivals, brother]) f.lower(turn1 - 0.15, TURN_D * 0.7).sink(turn1 + TURN_D * LIE_PRESS.at, LIE_PRESS.dur, LIE_PRESS.depth);
     ST.set(ctx, { T, book, town, rivals, brother, dream, pack, dance, turn1, turn2, turn3 });
   },
   prepare(ctx, t) {
