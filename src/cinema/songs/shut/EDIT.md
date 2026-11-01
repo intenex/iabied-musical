@@ -112,7 +112,7 @@ Files: `sections/chorus1.ts`, `sections/chorus2.ts`, and B's helpers `sections/b
 | S1 chant | 52.06 → "(Shut" − 0.08 | The money shot: the far stand flips from the Earth to SHUT / IT / DOWN! from its centre out on "Shut", by "down!" | `moneyShot`, `HEADROOM`; b-chorus `CHANT_RIPPLE` |
 | S2 echo | → "Every" − 0.12 | From the NW pylon: the echo runs the red round the bowl both ways, the whole bowl red by "down!)" | `VIEWS.pylon(3)`; `ECHO_ROUND` |
 | S3 map | → "chip" + `MAP_HOLD` | The money shot from higher: the far stand wipes into the world map, 24 chip clusters haloed red; they flash on "chip" | `MAP_HOLD`; sd-map `FLASH` |
-| S3b board | → "see" − `RINGS_LEAD` | The board square-on: EVERY AI CHIP THAT COULD BUILD A SMARTER AI · WATCHED 0 · UNWATCHED 24 | board framing in `update` |
+| S3b board | → "see" − `RINGS_LEAD` | The board square-on, every row filled (sweep 7: the head and both long rows stood empty, an unfinished panel): THE COUNT · EVERY AI CHIP THAT COULD BUILD A SMARTER AI · GOAL: UNWATCHED 0 · WATCHED 0 · UNWATCHED 24 · COUNTED BY WATCHERS FROM MANY NATIONS | board framing in `update`; the program `b-chorus › chorusBoard` (`BOARD_RINGS_LAG`), words copy.ts `B_CHORUS.board1` (`head`, `goal`, `map`, `rings`) |
 | S4 rings | → `RINGS_END` | Long lens on the map's east: clusters slide into their sites on "see", the watchers' rings close seat by seat | `RINGS_AT`, `RINGS_FOV`; sd-map `SLIDE` |
 | S5 hang | → "Every" (nation) − 0.1 | The board's score row: 24 lifted, 12 hung on the crowd's "down!)"; WATCHED 12; COUNTED BY WATCHERS FROM MANY NATIONS | b-chorus › `chorusBoard` |
 | S6 seals | → "sign" − 0.12 | From the SW pylon: every section raises its own nation's seal, round from the far stand | `SEALS_ROUND` |
@@ -127,7 +127,7 @@ Files: `sections/chorus1.ts`, `sections/chorus2.ts`, and B's helpers `sections/b
 | S1 chant | 103.97 → "(Shut" − 0.08 | From the SW pylon's platform: SHUT / IT / DOWN! | `VIEWS.pylon(2)` |
 | S2 echo | → "Every" − 0.12 | From the NE pylon looking south: the red runs away round both sides | `VIEWS.pylon(0)` |
 | S3 map | → "chip" + `MAP_HOLD` | High over the west rim: the map wipes in (right to left), the clusters flash | `moneyShot(from v 0.98)` |
-| S4 board | → "see" − `RINGS_LEAD` | The board from low in the corner: the map named, UNWATCHED 12 | board framing |
+| S4 board | → "see" − `RINGS_LEAD` | The board square-on, every row filled as in chorus 1 (THE COUNT, the map's name, GOAL: UNWATCHED 0, WATCHED 12 · UNWATCHED 12, who counts) | `BOARD_CAM.face`; the program `b-chorus › chorusBoard` |
 | S5 rings | → `RINGS_END` | The map's west (lines low over the track): the Americas', Europe's and Africa's clusters into their sites | `RINGS_AT`, `RINGS_FOV` |
 | S6 hang | → "Every" (nation) − 0.1 | The score row from the side: the 3 hung crooked; WATCHED 21 | `CROOKED` |
 | S7 meter | → "mean" − 0.1 | From a crane over the pitch looking north (9:16 its narrower slice): UNEXPLAINED POWER DRAW on the board over the north end's meter, needle into the red | `NORTH_SHOT`, `METER`; b-chorus `NORTH_EYE`, `NORTH_U` |
@@ -188,7 +188,7 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 ### V2 · ≈72.20–79.94 (`v2.ts`)
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
-| V1 poster | → "sixty" 73.30 | The south platform on the north end and the board: a home-front poster (white aircraft on sea blue, a step a beat) on "World"; WORLD WAR II on "Two". | `POSTER`, `POSTER_RIPPLE`; `c-pics › PLANES` |
+| V1 poster | → "sixty" 73.30 | The south platform on the north end and the board: a home-front poster (white aircraft on sea blue, a step a beat) on "World"; WORLD WAR II on "Two". Searchlights (sweep 7: the board stood small in a flat empty sky, the plainest board in the film): four wartime searchlight beams stand up into the haze from the city beyond the north end through the whole verse, the inner pair either side of the board, the outer pair leaning in to cross high over it, each sweeping slowly. | `POSTER`, `POSTER_RIPPLE`; `c-pics › PLANES`; `SEARCHLIGHTS` (heroes/sd-searchlights.ts: `beams`, `width`, `power`) |
 | V2 numbers | → "planes" 75.76 | V1's camera, one min-jerk push from "World" to "million" + `POSTER.settle` (2.4 s, round 3): 60–80 MILLION MOBILIZED on "million", 600,000 AIRCRAFT on "thousand". | `POSTER` (boardFov, settle), `CUE` |
 | V3 bowl | → "war." 76.82 | High over the south rim: the formation spreads round the whole bowl on "planes" (a card a plane). | `AERIAL`, `SPREAD` |
 | V4 whole | → "one" 78.40 | The platform wide: 600,000 PLANES = THIS STADIUM FULL, SIX TIMES OVER (cap), OUR ARITHMETIC ON THE BOOK'S FIGURES (the NEXT panel), THE WHOLE STADIUM = WORLD WAR II on "war.". | `WIDE`, `CUE` |
@@ -213,7 +213,7 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | Q4 us | → "It" 96.48 | Q3's camera, still pushing slowly in: US with an arrow either side pointing down at the stand itself. | `MONEY.push`, `US_AT` |
 | Q5 board | → "world" − 0.05 | Up at the board from the track: NOT EASY. JUST EVERYONE. | `BOARDUP` |
 | Q6 earth | → "means" 100.48 | From high in the west stand: the Earth (the Americas) full of empty seats. | `EARTH`, `HIGH`, `GAPS` |
-| Q7 sit | → "you" + 0.08 | From behind: a nurse, a kid and their mum, a farmer sit down into the gaps (min-jerk drops, staggered) and lift their cards round "you" (a touch of overshoot). | `SITTERS`, `SITCAM`, `SIT` |
+| Q7 sit | → "you" + 0.08 | From behind: a nurse, a kid and their mum, a farmer sit down into the gaps (min-jerk drops, staggered), carrying their cards at the chest, and lift them round "you" (a touch of overshoot). Sweep 7: the card used to lie on a lap fixed to the chest while the body folded (the thighs swung up through it, the hands held nothing), and the kid's card sat between his neighbours' raised forearms: the adults either side sit a little wide (`SIT.spread`). | `SITTERS`, `SITCAM`, `SIT` (`carry`, `spread`) |
 | Q8 whole | → chorus 2 | Every gap fills at once (`fillEmpty`) and the Earth is whole; a slow pull back. | `PULL` |
 
 ### Shared heroes (C): THE SCOREBOARD and THE SEAT CARD
@@ -226,6 +226,8 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 - **Move a hit:** the word lookups are in `c-time.ts`; the shot edges and leads are the constants at the top of each section file (e.g. `US_CUT`, `MIRACLE_AT`, `CUE.*`, `NINE_DUR`).
 - **Change a caption or a picture's words:** copy.ts › `C_PRE1` / `C_V2` / `C_RULES` / `C_PRE2` / `C_SEATCARD` (the facts read `SHARED`). The board picks the type size itself (kit/fit.ts); a two-line slot takes `\n` to force the break.
 - **A picture reads wrong:** its painter is in `c-pics.ts` (apparent space: x cells across, y cells × aspect down); the north end and the east stand are drawn as three bands (gaps closed), one idea per band; keep words in the top band within `TOP_INSET`; round shapes want a region with gaps kept (`FAR_ROUND`). A word cut off at the frame's edge: the shot's lens comes from `regionFov` (raise its margin).
+- **Verse 2's searchlights:** `v2.ts › SEARCHLIGHTS` (each beam's lamp, lean, tilt and slow sweep; `power` brighter or dimmer, `width` thinner); the shaft is drawn by `heroes/sd-searchlights.ts` (lit haze round the beam's axis, fading with height). `LIGHTS.pose(t, 0)` turns them off.
+- **The count's board (choruses 1 and 2):** `b-chorus › chorusBoard`; its words copy.ts `SHARED.count` (`title` THE COUNT, `goal` GOAL: UNWATCHED 0) through `B_CHORUS.board1`.
 - **YOUR seat:** `C_SEATCARD.sec/row/seat` (and `GAP` in `c-world.ts` follows it); the card's front colour is the Earth's ink at that seat (`cellOf`).
 - **Re-render C's moments:** `npx tsx render/frames.ts --video shut-3d --at 40.5,41.9,42.4,43.0,44.3,45.9,47.3,48.3,49.0,50.5 --out <dir>`, `--at 72.4,73.3,74.6,75.95,76.5,77.5,79.0,79.7`, `--at 80.8,82.6,83.3,85.6,86.5,87.5,89.8,91.5`, `--at 93.0,94.2,95.2,96.0,97.0,99.5,100.7,102.5`; add `--w 1080 --h 1920`. Long runs: a snapshot on port 5243 (`npx vite build --outDir <dir> --emptyOutDir`, `npx vite preview --outDir <dir> --port 5243 --strictPort --host 127.0.0.1`, then `--base http://127.0.0.1:5243`).
 
