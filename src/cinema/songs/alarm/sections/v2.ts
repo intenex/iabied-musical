@@ -133,13 +133,20 @@ const CAM_SPAN = { ship: [0, 0] as [number, number], lower: [0, 0] as [number, n
  *  distance), from "tomorrow" + PASS_PUSH.after to the cut (r2: 5 % running 0.3 s past the cut) */
 const PASS_PUSH = { amount: 0.03, after: 0.12 };
 /** the pass insert: camera distance (m) in each aspect */
-const PASS_DIST = { land: 0.3, port: 0.6 };
+const PASS_DIST = { land: 0.4, port: 0.7 };
 /** (mv7) the pass lies on the rail's teak cap by the opening (deck x, the cap's top), text toward the deck; the
  *  insert looks down over it (elev, rad above the cap; az, rad round from straight outboard) at No. 8 hanging below
  *  with the lady and the boat's lantern soft beyond; `low` lifts the card into the upper frame (fraction of the
  *  distance), `aperture` the lens. r3 shot it on black, a flat card in a void. (mv7 w8) aperture 0.0025 (was 0.0035: the
  *  boat below was one big soft blob) */
-const PASS_AT = { x: 1.55, y: DECK.railH + 0.0306, elev: 0.5, az: -0.45, low: 0.1, aperture: 0.0025 };
+const PASS_AT = { x: 1.55, y: DECK.railH + 0.0306, elev: 0.32, az: 0.55, low: 0.1, aperture: 0.0045 };
+/** (mv7 w9) the friend's hand passing the ticket: he stands at the rail just past its stub (`at`, deck frame; `yaw`
+ *  toward the lady in the boat below, `lean` over the rail) at the opening's end, his left hand along the cap with its
+ *  index tip on the stub (`stub`, the card's own x from its centre), fingers down onto it (`fing`, deck frame: along
+ *  the rail toward the card and a little outboard), the rest of the hand off the card, elbow down (`pole`), and
+ *  slides it `slide` (m, the card's z on the cap) outboard toward her over `t` (s from "pass", film clock). r3-w8
+ *  shot the card lying alone on the rail: a still life with nobody passing it */
+const PASS_HAND = { at: new THREE.Vector3(0.95, 0, -0.38), yaw: -0.2, lean: 0.12, stub: 0.062, fing: new THREE.Vector3(0.75, -0.3, 0.45), pole: new THREE.Vector3(0.3, -0.7, -0.6), slide: [-0.012, 0.012] as [number, number], t: [0.05, 0.75] as [number, number] };
 /** (mv7) the insert's key: the wall lamps' light from behind the lens (deck frame), power and range; the deck's
  *  arc key and rim drop to `spill` of themselves for the insert, so the card sits in its own pool of light (`cone`,
  *  rad: the pool takes the card and the cap, not the deck below). (mv7 w8) power 11 (was 8), spill 0.12 (was 0.4: the deck's
@@ -514,17 +521,31 @@ const section: CinemaSection = {
       lookAmt: inBoat || turnK > 0.4 ? 0.7 : 0.5,
     });
     const waving = seg(tf, T.friend - 0.25, T.friend + 0.1);
-    pm.friend.update(t, {
+    const passing = shot.id === 'pass';
+    const friendPose = {
       ...uc,
-      visible: shot.id === 'board' || shot.id === 'down',
-      pos: { x: 1.65, y: 0, z: -0.45 },
-      yaw: -0.35,
-      arms: waving > 0 ? { waveBig: waving, rest: 1 - waving } : 'rest',
-      lean: shot.id === 'down' ? 0.12 : 0,
+      visible: shot.id === 'board' || shot.id === 'down' || passing,
+      pos: passing ? PASS_HAND.at : { x: 1.65, y: 0, z: -0.45 },
+      yaw: passing ? PASS_HAND.yaw : -0.35,
+      arms: (waving > 0 ? { waveBig: waving, rest: 1 - waving } : 'rest') as 'rest' | { waveBig: number; rest: number },
+      lean: shot.id === 'down' ? 0.12 : passing ? PASS_HAND.lean : 0,
       smile: tf > T.glee - 0.2 ? 0.9 : 0.6,
       look: W(new THREE.Vector3(0.4, boatY, DECK.boatOut)),
       lookAmt: 0.7,
-    });
+    };
+    if (passing) {
+      // (mv7 w9) his left hand's index tip on the ticket's stub, sliding it outboard toward her (PASS_HAND)
+      passRest.position.z = lerp(PASS_HAND.slide[0], PASS_HAND.slide[1], minJerk(seg(tf, T.pass + PASS_HAND.t[0], T.pass + PASS_HAND.t[1])));
+      passRest.updateMatrixWorld(true);
+      const tip = pass.group.localToWorld(new THREE.Vector3(PASS_HAND.stub, 0, 0.004));
+      const fW = PASS_HAND.fing.clone().normalize();
+      const pW = new THREE.Vector3(0, -1, 0);
+      const ik = { L: pm.friend.wristFor('L', 'tip', tip, fW, pW), fingL: fW, palmL: pW, wL: 1, poleL: PASS_HAND.pole.clone().normalize() };
+      pm.friend.update(t, { ...friendPose, ik, hands: { L: 'flat' } });
+      // one correction: the solved index tip onto the stub (the IK's wrist error and the shape's own tip)
+      ik.L = ik.L.add(tip.clone().sub(pm.friend.anchor('tipL')));
+      pm.friend.update(t, { ...friendPose, ik, hands: { L: 'flat' } });
+    } else pm.friend.update(t, friendPose);
     const crew = shot.id === 'lower' || shot.id === 'board' || shot.id === 'down';
     // the sailors pay out the falls' hauling parts hand over hand (undercranked jerks while the boat goes down)
     const paying = shot.id === 'lower' ? 1 : 0;
