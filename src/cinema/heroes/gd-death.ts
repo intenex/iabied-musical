@@ -207,6 +207,8 @@ export class GdDeath {
 }
 
 // ---------------------------------------------------------------- the procession
+/** a walker is hidden once its box (plus this, cm: its rock and pitch) is wholly past the plate's edge or the earth */
+const WALKER_CUT_MARGIN = 0.6;
 /** a march's speed ramps up and down over this fraction of it at each end */
 const MARCH_EASE = 0.15;
 /** progress 0..1 with a trapezoid speed profile (ramps of a at each end) and its speed (per unit u) */
@@ -223,7 +225,8 @@ function trapV(u: number, a: number) {
 
 export class GdProcession {
   readonly group: THREE.Group;
-  private walkers: { g: THREE.Group; spec: WalkerSpec }[] = [];
+  /** each walker's group, spec and box (figure cm: [x0, y0, x1, y1]) */
+  private walkers: { g: THREE.Group; spec: WalkerSpec; box: [number, number, number, number] }[] = [];
   private steps: { t0: number; dur: number; n: number; march: boolean }[] = [];
   private page?: GdPage;
   private o: { ground: number; entry: number; grave: number; spacing: number; start: number; depth: number; floor: number };
@@ -240,7 +243,8 @@ export class GdProcession {
     const p = new GdProcession(o.page, { ground: o.ground, entry: o.entry, grave: o.grave, spacing: o.spacing ?? 3.3, start: o.start ?? 1, depth: o.depth ?? 7, floor: o.floor ?? o.ground - 0.05 });
     o.walkers.forEach((spec, i) => {
       const s = { ...spec, seed: spec.seed ?? i * 7 + 3 };
-      const wp = woodPiece(o.book, walkerBox(s), (c, S) => person(c, S, s), { paint: (c, S) => personPaint(c, S, s), px: 100 });
+      const box = walkerBox(s);
+      const wp = woodPiece(o.book, box, (c, S) => person(c, S, s), { paint: (c, S) => personPaint(c, S, s), px: 100 });
       const g = new THREE.Group();
       g.add(wp.group);
       g.position.z = 0.01 + (i % 2) * 0.012;
@@ -249,7 +253,7 @@ export class GdProcession {
         m.clippingPlanes = p.planes;
         m.clipShadows = true;
       }
-      p.walkers.push({ g, spec: s });
+      p.walkers.push({ g, spec: s, box });
     });
     o.book.adopt(p.group, 0.02);
     p.update(0);
@@ -304,6 +308,9 @@ export class GdProcession {
       // paper walkers rock on their tabs as the strip pushes them; at the grave they pitch forward
       const rock = Math.min(1, v * 1.5) * 0.07 * Math.sin(t * 9 + i * 1.7);
       w.g.rotation.z = rock - (p.x > this.o.grave ? 0.18 * clamp01((p.x - this.o.grave) / 1.2) : 0);
+      // a walker still queued wholly left of the plate's edge, or wholly down in the earth, is cut away entirely:
+      // hide it (the clipping hid it already; hidden, it no longer lies flat under the gutter's curve for the probe)
+      w.g.visible = p.x + w.box[2] + WALKER_CUT_MARGIN > this.o.entry && p.y + w.box[3] + WALKER_CUT_MARGIN > this.o.floor;
     });
     // the earth and the plate's edge cut them: keep what is above the slot and right of the entry
     if (this.page) {
