@@ -51,6 +51,12 @@ import { go, markWatched, rememberRoute, routeAt } from './state.ts';
  * Keys: space play/pause · ←/→ 5 s · shift+←/→ previous/next item · c subtitles · f full screen
  */
 const CC_KEY = 'iabied.show.cc';
+/**
+ * films whose last frame is the next item's first: the hand-off has no dip to black (the overture's camera lands on the
+ * prologue's frame 0, its cast settled into the prologue's opening pose, the prologue's room tone already playing)
+ */
+const SEAMLESS_INTO: Record<string, string> = { 'book-00': 'book-01' };
+const seamlessOut = (c: Cursor) => !c.side && SEAMLESS_INTO[ORDER[c.idx]?.id] !== undefined && SEAMLESS_INTO[ORDER[c.idx].id] === ORDER[c.idx + 1]?.id;
 const readCc = () => {
   try {
     return localStorage.getItem(CC_KEY) !== '0';
@@ -117,11 +123,12 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   // ---------------------------------------------------------------- moving through the show
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
-  const transition = (next: Cursor | 'end', o: { after?: boolean; now?: boolean } = {}) => {
+  const transition = (next: Cursor | 'end', o: { after?: boolean; now?: boolean; seamless?: boolean } = {}) => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
     predip.current = null;
-    setDip(true);
+    // (a seamless hand-off has no dip: the next film opens on the frame this one ended on)
+    if (!o.seamless) setDip(true);
     const swap = () => {
       if (next === 'end') {
         setEnded(true);
@@ -149,7 +156,8 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
   };
   const advance = (now = false) => {
     const n = S.current.cursor.idx + 1;
-    transition(n < ORDER.length ? { idx: n } : 'end', { now });
+    const seamless = seamlessOut(S.current.cursor);
+    transition(n < ORDER.length ? { idx: n } : 'end', { now: now || seamless, seamless });
   };
   /** will the active item's end move straight on (rather than stop on the play-along card)? */
   const movesOn = () => {
@@ -228,7 +236,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     }
     // dip to black in the item's last moments, so the next one starts the instant this one ends
     const tail = s.duration > 0 && Number.isFinite(s.duration) ? s.duration - s.t : Infinity;
-    if (predip.current !== key && s.playing && tail <= DIP_MS / 2000 + 0.02 && movesOn()) {
+    if (predip.current !== key && s.playing && tail <= DIP_MS / 2000 + 0.02 && movesOn() && !seamlessOut(c)) {
       predip.current = key;
       setDip(true);
     } else if (predip.current === key && tail > DIP_MS / 2000 + 0.25) {

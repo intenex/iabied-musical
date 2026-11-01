@@ -14,13 +14,16 @@ import { EX, MAX_PL, exMat } from './shade.ts';
 import { buildWorld, lightWindows, winCenter, FACADE_Z, type World } from './world.ts';
 import { buildRooms, type Room } from './rooms.ts';
 import { Cards } from './cards.ts';
+import { Handoff } from './handoff.ts';
+import { OvertureShot, OV_FADE_IN, OV_LAND_EARLY, OV_MUSICAL_OUT, OV_MUSICAL_Y, OV_PULL_FROM_STING, OV_PULL_SAMPLES } from './overture.ts';
 import { loadScene } from '../../../show/stage/scene-video.ts';
 import type { RoomName } from './world.ts';
 
 /**
- * THE EXTERIOR LOOK: the overture (book-00, 11:49 p.m., a quick lead-in: the
- * title, then the kitchen window) and the curtain call (book-20, 7:02 a.m.),
- * the two scenes that happen outside the kitchen window.
+ * THE EXTERIOR LOOK: the overture (book-00, r8: the fine print on the back of
+ * Felix's offer letter, then a pull-back to the prologue's first frame, all in
+ * the kitchen: overture.ts) and the curtain call (book-20, 7:02 a.m., outside
+ * the kitchen window).
  * It wraps the toy look (the kitchen, its cast, acted from the Blocking) and
  * adds the street (world.ts), the story windows (rooms.ts) and the words
  * (cards.ts, copy.ts), then flies its own camera.
@@ -31,24 +34,7 @@ import type { RoomName } from './world.ts';
  */
 
 // ════════════════════════════════════════════════════════════ tunables
-/** OVERTURE (≈6.5 s, the user 2026-10-19: "a simple lead in that's quick… No wasted space"): the title over black (s) */
-const TITLE_IN = 0.15;
-/** titles out, then the kitchen window fades up from black: seconds from the piano's first downbeat (the `piano` mark) */
-const TITLE_OUT: [number, number] = [-0.25, 0.3];
-/**
- * the window comes up from black under the fading title: one dissolve. It's a black veil drawn between the world and the
- * type (Cards.veil), clearing over CITY_IN; the grade's fade darkened the type with the world, so at CITY_IN's start the
- * half-faded title blinked to black and came back as a ghost over the window (00 at 2.87-3.25)
- */
-const CITY_IN: [number, number] = [-0.05, 0.7];
-/**
- * the overture's one shot: the kitchen window on the fourth floor, Felix at the table through the glass, pushing in at a
- * steady pace from the window fading up to the cut (the scene's end), where the prologue cuts in to the room
- */
-const WINDOW_PUSH: { pos: [number, number, number]; tgt: [number, number, number]; fov: number }[] = [
-  { pos: [-2.45, 2.1, -9.2], tgt: [-0.6, 1.38, 0.3], fov: 34 },
-  { pos: [-1.48, 1.75, -5.25], tgt: [-0.42, 1.3, 0.3], fov: 34 },
-];
+// (the overture's are in overture.ts: it plays in the kitchen, from the back of the letter to the prologue's frame 0)
 /** the exterior's light: the moon's and the sun's strength on the facades, the sky's fill */
 const KEY_NIGHT = 0.55;
 const KEY_DAY = 1.5;
@@ -59,13 +45,15 @@ const AP_EXT = 0.0012;
 const CARD_D = 3;
 /** portrait: fov factor (keeps about 60% of the 16:9 width) */
 const PORTRAIT_TAN = 1.9;
-/** the scene the overture cuts to: its first frame is the overture's last */
+/** the scene the overture runs into: its first frame is the overture's last */
 const PROLOGUE = 'book-01';
 /** Mr. Okafor's and Ada's direct light outside (the set's sun is tuned for the kitchen) */
 const OUTSIDE_DIRECT = 0.16;
 const OUTSIDE_ENV = 0.35;
 /** look-dev: &exwrap=0 leaves the kitchen on its own master in the overture (the before, for A/B checks) */
 const NO_WRAP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('exwrap') === '0';
+/** look-dev: &exhandoff=0 leaves the overture's cast as its own staging has it at the cut (the before, for A/B checks) */
+const NO_HANDOFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('exhandoff') === '0';
 
 /**
  * the shutter's sub-frames per output frame (as the toy look's STROBE, toy/look.ts, for the kitchen's own scenes): the
@@ -85,19 +73,6 @@ const FURNITURE = SOLIDS.filter((o) => o.name !== 'freezer-swing').map((o) => ne
 
 type Key = { t: number; pos: [number, number, number]; tgt: [number, number, number]; fov: number; hold?: boolean };
 type Marks = Record<string, { t0: number; t1: number }>;
-
-/**
- * the overture's camera: one steady push in on the kitchen window (WINDOW_PUSH), from just before the window fades up
- * to the cut. A key with `hold` drifts in a straight line to the next key.
- */
-function overtureKeys(M: Marks, end: number): Key[] {
-  const N = M.piano?.t0 ?? end - 3.6;
-  const [a, b] = WINDOW_PUSH;
-  return [
-    { t: N + CITY_IN[0] - 0.05, ...a, hold: true },
-    { t: end, ...b },
-  ];
-}
 
 /**
  * the curtain call's camera: out of the kitchen and down to Mr. Okafor (a oner), Ada on the pavement,
@@ -195,6 +170,10 @@ class ExteriorLook implements Look {
   private marks: Marks = {};
   private curtain = false;
   private okafor?: { c: ToyCharacter; wrap: THREE.Group; mug: THREE.Mesh };
+  /** the overture's shot: the fine print on the letter's back and the pull-back to the prologue's frame 0 */
+  private ov?: OvertureShot;
+  /** the overture's cast settling into the prologue's frame 0 over its last moments (handoff.ts) */
+  private handoff?: Handoff;
   private ada?: { c: ToyCharacter; wrap: THREE.Group };
 
   async setup(cin: Cinema, scene: SceneInfo, group: THREE.Group) {
@@ -207,8 +186,15 @@ class ExteriorLook implements Look {
     if (!this.curtain) {
       const pro = await loadScene(PROLOGUE);
       this.opening = (P, aspect) => openingCam(pro, P, aspect);
+      this.handoff = new Handoff(pro, this.toy, this.toyGroup);
+      await this.handoff.setup(cin);
     }
     await this.toy.setup(cin, scene, this.toyGroup);
+    if (!this.curtain) {
+      this.ov = new OvertureShot();
+      await this.ov.setup(this.toyGroup);
+      this.handoff!.tapAll();
+    }
     this.world = buildWorld();
     this.worldGroup.add(this.world.root);
     // (the interaction QA's strobe kind measures the camera's travel at the same depths: toy/qa.ts setDepth)
@@ -248,6 +234,8 @@ class ExteriorLook implements Look {
   /** once per output frame, before its sub-frames: how many the shutter needs (STROBE) */
   prepare(cin: Cinema, f: StageFrame) {
     this.nSamples = STROBE_FIXED ?? this.strobe(cin, f);
+    // (the overture's pull-back passes close by the letter, Felix's hand and his face, nearer than the strobe's probes look)
+    if (!this.curtain && !STROBE_FIXED && f.frameT > this.pullAt() - 0.05 && f.frameT < this.scene.timing.duration) this.nSamples = Math.max(this.nSamples, OV_PULL_SAMPLES);
   }
   private strobe(cin: Cinema, f: StageFrame) {
     const half = (0.5 * (cin.shutter || 0.5)) / (cin.fps || 30);
@@ -386,23 +374,14 @@ class ExteriorLook implements Look {
   }
 
   frame(cin: Cinema, f: StageFrame, sub: SubFrame) {
+    if (!this.curtain) return this.overtureFrame(cin, f, sub);
     const P = cin.portrait;
-    const cam = this.curtain ? this.curtainCam(f, P) : this.overtureCam(f, P);
-    // the kitchen and its cast, acted from the Blocking (its camera is replaced below). The overture hands it the
-    // prologue's first frame as its master (no push), so the eye-line cheat and the cast's camera-space face light are
-    // the ones 01 opens on: through the window at the cut, they already turn and light as in the room's first frame
-    if (!this.curtain && this.opening && !NO_WRAP) WRAPPED_MASTER.cam = (Pm) => {
-      const c = this.landing(Pm);
-      return { ...c, focus: c.pos.distanceTo(c.target) };
-    };
-    this.toy.frame(cin, this.curtain ? f : { ...f, shot: { ...f.shot, push: 0 } }, sub);
-    WRAPPED_MASTER.cam = null;
-    // while the words are the picture (the title, the credits), focus on the type and let the world go soft
-    // (in the overture the focus racks from the type to the window as it fades up, over TITLE_OUT's end to CITY_IN's end,
-    // in log distance: at once, the r2 overture's focus snapped from 3 m to the city's 60 m in one frame, a cam-jump)
+    const cam = this.curtainCam(f, P);
+    // the kitchen and its cast, acted from the Blocking (its camera is replaced below)
+    this.toy.frame(cin, f, sub);
+    // while the words are the picture (the credits), focus on the type and let the world go soft
     const dist = cam.pos.distanceTo(cam.target);
-    const ov = this.ovTimes();
-    const onType = this.curtain ? (this.typeFocus(f.frameT) ? 1 : 0) : 1 - ss(ov.titleOut[1], ov.cityIn[1], f.frameT);
+    const onType = this.typeFocus(f.frameT) ? 1 : 0;
     const focus = Math.exp(Math.log(dist) + onType * (Math.log(CARD_D) - Math.log(dist)));
     const inside = cam.pos.z > WINDOW.glassZ;
     cin.shot(cam.pos, cam.target, { fov: cam.fov, focus, aperture: inside ? 0.0024 : AP_EXT });
@@ -413,14 +392,51 @@ class ExteriorLook implements Look {
     window.__toyQA?.shot(cin);
   }
 
-  /** the overture's title-out and window-up times (s), from the piano's first downbeat */
-  private ovTimes() {
-    const N = this.marks.piano?.t0 ?? 2.9;
-    return { titleOut: [N + TITLE_OUT[0], N + TITLE_OUT[1]] as [number, number], cityIn: [N + CITY_IN[0], N + CITY_IN[1]] as [number, number] };
+  /**
+   * THE OVERTURE (overture.ts): the kitchen at the prologue's first moment, seen first through the fine print on the
+   * back of Felix's letter, then from the prologue's own frame 0, where the camera lands on the scene's last frame
+   */
+  private overtureFrame(cin: Cinema, f: StageFrame, sub: SubFrame) {
+    const P = cin.portrait;
+    // the kitchen and its cast, acted from the Blocking, with the prologue's first frame as its master (no push): the
+    // eye-line cheat and the cast's camera-space face light are the ones 01 opens on, so at the landing they already
+    // turn and light as in 01's frame 0. Its own lens (focus, aperture) for that frame is where the pull-back lands.
+    // (the prologue's frame 0, acted off screen once, first: handoff.ts)
+    if (!NO_HANDOFF) this.handoff?.prime(cin);
+    if (this.opening && !NO_WRAP) WRAPPED_MASTER.cam = (Pm) => {
+      const c = this.landing(Pm);
+      return { ...c, focus: c.pos.distanceTo(c.target) };
+    };
+    this.toy.frame(cin, { ...f, shot: { ...f.shot, push: 0 } }, sub);
+    WRAPPED_MASTER.cam = null;
+    const end = this.scene.timing.duration - OV_LAND_EARLY;
+    // the cast settles into the prologue's frame 0 over the last moments, and the room stands as 01 opens on it, so the
+    // cut doesn't jump; the camera lands on 01's own frame-0 lens
+    // (01's openingCam() and the wrapped kitchen's own lens: at the cut the set matches 01's frame 0 to the pixel in both
+    // aspects; 01's camera read back from the off-screen kitchen stood a hair off)
+    const lens = { focus: cin.lens.focus, aperture: cin.lens.aperture };
+    if (!NO_HANDOFF && this.handoff) {
+      this.handoff.settle(cin, f.t, end);
+      this.handoff.furniture(cin);
+    }
+    const cam = this.ov!.cam(f.t, P, cin.aspect, this.pullAt(), end, this.landing(P), lens);
+    cin.shot(cam.pos, cam.target, { fov: cam.fov, roll: cam.roll, focus: cam.focus, aperture: cam.aperture });
+    this.ov!.terms(f.t, end);
+    // the whole of it is inside: the toy look's own light and grade, no street
+    this.toyGroup.visible = true;
+    this.worldGroup.visible = false;
+    if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('ovdebug'))
+      (window as unknown as { __ovDebug?: unknown }).__ovDebug = { t: f.t, cam: { pos: cam.pos.toArray(), target: cam.target.toArray(), fov: cam.fov, roll: cam.roll, focus: cam.focus, aperture: cam.aperture }, land: { pos: this.landing(P).pos.toArray(), target: this.landing(P).target.toArray(), fov: this.landing(P).fov }, lens };
+    this.ovWords(cin, f, cam.fov, cam.focus);
+    window.__toyQA?.shot(cin);
+  }
+
+  /** the overture's pull-back from the page starts here (s): just after the bright run (THE MUSICAL) */
+  private pullAt() {
+    return (this.marks.sting?.t0 ?? this.scene.timing.duration - 5.0) + OV_PULL_FROM_STING;
   }
 
   private typeFocus(t: number) {
-    if (!this.curtain) return t < this.ovTimes().cityIn[1];
     const S = CURTAIN_SHOTS(this.marks);
     return t > S.rollAt[0] - 1;
   }
@@ -461,11 +477,6 @@ class ExteriorLook implements Look {
     if (this.opening) return this.opening(P, this.aspect);
     const c = CAMERAS.wide[P ? 'port' : 'land'];
     return { pos: V(...c.pos), target: V(...c.target), fov: c.fov };
-  }
-
-  private overtureCam(f: StageFrame, P: boolean): { pos: THREE.Vector3; target: THREE.Vector3; fov: number; focus?: number } {
-    // (landscape keys; along() widens them in portrait)
-    return this.along(overtureKeys(this.marks, this.scene.timing.duration), f.t, P);
   }
 
   private curtainCam(f: StageFrame, P: boolean): { pos: THREE.Vector3; target: THREE.Vector3; fov: number } {
@@ -525,23 +536,13 @@ class ExteriorLook implements Look {
       G.bloomRadius = 0.8;
       G.vignette = 0.32;
     }
-    // the overture's opening: black, the title, then the kitchen window up from black
-    if (!this.curtain) {
-      const [c0, c1] = this.ovTimes().cityIn;
-      const shown = f.frameT >= c0;
-      this.toyGroup.visible = shown;
-      this.worldGroup.visible = shown;
-      cin.scene.background = new THREE.Color(0x000000);
-      // (the fade up from black is the type's veil, words(): the grade's fade would take the title down with the world)
-    } else {
-      this.toyGroup.visible = true;
-      this.worldGroup.visible = true;
-      // the final card: the page fades up over the morning
-      const a = ss(CURTAIN_SHOTS(this.marks).actAt, CURTAIN_SHOTS(this.marks).actAt + 1.0, f.frameT);
-      if (a >= 1) {
-        this.toyGroup.visible = false;
-        this.worldGroup.visible = false;
-      }
+    this.toyGroup.visible = true;
+    this.worldGroup.visible = true;
+    // the final card: the page fades up over the morning
+    const a = ss(CURTAIN_SHOTS(this.marks).actAt, CURTAIN_SHOTS(this.marks).actAt + 1.0, f.frameT);
+    if (a >= 1) {
+      this.toyGroup.visible = false;
+      this.worldGroup.visible = false;
     }
   }
 
@@ -596,25 +597,6 @@ class ExteriorLook implements Look {
     const fit = P ? 0.56 : 1;
     C.place(cin.camera, CARD_D, fov);
     C.group.scale.multiplyScalar(fit);
-    if (!this.curtain) {
-      const sting = this.marks.sting?.t0 ?? 1.5;
-      const [o0, o1] = this.ovTimes().titleOut;
-      const out = 1 - ss(o0, o1, t);
-      Cards.alpha(C.title, ss(TITLE_IN, TITLE_IN + 0.7, t) * out);
-      // THE MUSICAL lands on the sting with a springy pop
-      const u = Math.max(0, t - sting);
-      const pop = u <= 0 ? 0 : 1 + 0.35 * Math.exp(-u * 9) * Math.sin(u * 30) - 0.35 * Math.exp(-u * 30);
-      Cards.alpha(C.musical, (t >= sting ? 1 : 0) * out);
-      // the window up from black behind the title as it goes (CITY_IN): the veil sits between the world and the type
-      const [c0, c1] = this.ovTimes().cityIn;
-      C.veil.visible = t >= c0 && t < c1;
-      (C.veil.material as THREE.MeshBasicMaterial).opacity = 1 - ss(c0, c1, t);
-      C.musical.scale.setScalar(Math.max(0.01, pop));
-      C.musical.position.y = -2.1;
-      C.title.position.y = 0.35 + 0.25 * ss(sting - 0.05, sting + 0.25, t);
-      // the camera sits at the city's first key during the title (hidden); keep the type sharp
-      return;
-    }
     const S = CURTAIN_SHOTS(this.marks);
     for (const b of S.bows) {
       const g = C.bows[b.card];
@@ -636,6 +618,32 @@ class ExteriorLook implements Look {
       (this.plate.material as THREE.MeshBasicMaterial).opacity = a;
       this.plate.visible = true;
     }
+  }
+  // ---------------------------------------------------------------- the overture's words
+  /**
+   * the overture's words: the title is the fine print on the letter (overture.ts); THE MUSICAL lands under it on the
+   * sting with a springy pop and goes as the camera pulls away. Up from black at the start (the veil, in front of the
+   * world and behind the type)
+   */
+  private ovWords(cin: Cinema, f: StageFrame, fov: number, focus: number) {
+    const C = this.cards;
+    const t = f.frameT;
+    C.clear();
+    const P = cin.portrait;
+    // (at the lens's focus, so the type is as sharp as the page it sits on)
+    C.place(cin.camera, focus, fov);
+    C.group.scale.multiplyScalar(P ? 0.56 : 1);
+    const sting = this.marks.sting?.t0 ?? 5.6;
+    const pull = this.pullAt();
+    const out = 1 - ss(pull + OV_MUSICAL_OUT[0], pull + OV_MUSICAL_OUT[1], t);
+    const u = Math.max(0, t - sting);
+    const pop = u <= 0 ? 0 : 1 + 0.35 * Math.exp(-u * 9) * Math.sin(u * 30) - 0.35 * Math.exp(-u * 30);
+    Cards.alpha(C.musical, (t >= sting ? 1 : 0) * out);
+    C.musical.scale.setScalar(Math.max(0.01, pop));
+    C.musical.position.y = (P ? OV_MUSICAL_Y.port : OV_MUSICAL_Y.land) / (P ? 0.56 : 1);
+    const [v0, v1] = OV_FADE_IN;
+    C.veil.visible = t < v1;
+    (C.veil.material as THREE.MeshBasicMaterial).opacity = 1 - ss(v0, v1, t);
   }
 }
 

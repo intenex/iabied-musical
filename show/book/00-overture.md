@@ -1,12 +1,12 @@
 ---
 title: Overture
-clock: 11:49 PM
+clock: 11:52 PM
 set: city
 act: overture
 before: easy-call
 audio: medley
 ---
-<!-- No dialogue: a quick lead-in, about 6.5 s (the user, 2026-10-19: "just a simple lead in that's quick to the first video… No wasted space at all"; it was a 44 s medley over a flight down the city). The music is Where There's Life's piano, cut in tools/voice/medley.ts: the title over a beat of silence, then THE MUSICAL on a bright piano run (the laugh), then the piano's phrase under one push in on the kitchen window. The prologue cuts in to the room as the phrase dies away. -->
+<!-- No dialogue: the overture is the prologue's first moment, seen first through the fine print on the back of Felix's offer letter (r8, about 10.6 s; the user, 2026-11-01: a better introduction that flows into the prologue; 2026-10-19: "just a simple lead in that's quick to the first video… No wasted space at all"). The camera reads the terms, whose last clause is the title; THE MUSICAL lands on Where There's Life's bright piano run; the camera pulls back off the page on the piano's phrase and lands on the prologue's frame 0, the cast settled into its opening pose, the prologue's room tone already playing. The look is src/cinema/look/exterior/overture.ts (words in its copy.ts), the music and staging tools/voice/medley.ts, the concepts and the choice docs/progress/show-notes/overture-r8.md. -->
 
-(Title, white on black: IF ANYONE BUILDS IT, EVERYONE DIES. A beat of silence. Then, on a bright piano run: THE MUSICAL.)
-(The titles go; a lit kitchen window on the fourth floor of a brick building fades up. Through the glass, FELIX at the table with a letter. The camera pushes in on the window as the piano phrase dies away, and the prologue cuts inside.)
+(11:52 p.m. So close that its type fills the frame: the back of a letter. TERMS & CONDITIONS. "14. One (1) fleece vest. Non-transferable." "15. You will help build the smartest AI on Earth." "16. If anyone builds it, everyone dies." A beat of silence. Then, on a bright piano run: THE MUSICAL.)
+(The camera pulls back off the page: it's FELIX's offer letter, in his hand at the kitchen table, and he's pleased with it. He looks up. JUNE is just inside the front door with a cardboard box, the door ajar behind her. The prologue goes on from here.)
