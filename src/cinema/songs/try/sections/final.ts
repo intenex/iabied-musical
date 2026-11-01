@@ -72,28 +72,39 @@ const REWIND_EVERY = 2;
 const REWIND_CLEAR = 0.3;
 /** F4: the crossing's caption lands this long after "You" (and stays to the cut) */
 const CROSS_CAP_IN = 0.25;
-/** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other"; by "side" it is past the right
- *  counter's right edge, so as the lens comes down it never sits on the counter's corner) */
-const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.2, ft: 0.22 };
-/** F4/F5: the AI's depth along its path (world z by its x; the counters stand at z 0.6, THE GAP's post at 0.86). It
- *  swings toward the lens as it nears the counters, so from the crossing's high lens it passes in front of TRIES and
- *  TRY 1 OF 1 with desk between them (it sat on their front corners, 158.6-159.2 and 159.6-160.3), crosses THE GAP
- *  just in front of the post, and past the right counter (x 0.2, on "First") curves back toward its wait (AI_WAIT), so
- *  F5 doesn't open on it right under the lens. Pairs of [x, z]; FPLACE.aiFrom gives its height. */
-const AI_Z: [number, number][] = [[-0.95, 0.84], [-0.4, 0.86], [-0.16, 0.93], [0.12, 0.95], [0.22, 0.86]];
-/** F5-F7: after "First" the AI eases (over `dur` s) to where it waits: a little above the desk, over and in front of
+/** F4: the AI's x along its path, keyed to the words (16:9 / 9:16): it floats in from the left on "want", crosses x = 0
+ *  on "other" and ends over the right counter by "side", moving one way through the frame while the lens trucks the
+ *  same way (9:16's narrow frame and shorter truck take a shorter path, or the lens outran it off the left edge) */
+const AI_X = {
+  l: { l3: -0.5, want: -0.36, counts: -0.18, other: 0.0, side: 0.17, ft: 0.2 },
+  p: { l3: -0.26, want: -0.2, counts: -0.11, other: 0.0, side: 0.11, ft: 0.15 },
+};
+/** F4/F5: the AI's depth along its path (world z by its x; the counters' faces are at z 0.63). Pairs of [x, z] */
+const AI_Z: [number, number][] = [[-0.95, 0.8], [0.22, 0.8]];
+/** F4: the AI's height over the desk by its x (m; pairs of [x, y], 16:9 / 9:16): a low arc that rises a little over
+ *  TRIES and settles past the line, so from the low lens it floats in the band between the counters' tops and the
+ *  caption (in 16:9 it sat on TRIES's corner at 0.1 m and read as a glint; 9:16's lens is taller, so its arc is too) */
+const AI_Y: Record<'l' | 'p', [number, number][]> = {
+  l: [[-0.6, 0.13], [-0.25, 0.145], [-0.05, 0.145], [0.1, 0.135], [0.2, 0.115]],
+  p: [[-0.6, 0.19], [-0.05, 0.19], [0.2, 0.15]],
+};
+/** F4: the AI's light on the desk and the counters' faces as it passes close over them (the other shots: 0.25) */
+const AI_F4_LIGHT = 0.6;
+/** F5-F7: where the AI waits from the cut on "First": a little above the desk, over and in front of
  *  the right counter (world x, y, z) */
-const AI_WAIT = { x: 0.2, y: 0.115, z: 0.8, dur: 0.8 };
+const AI_WAIT = { x: 0.2, y: 0.115, z: 0.8 };
 /** the AI's float: a slow bob (m, rad/s) */
 const AI_FLOAT = { amp: 0.0025, w: 2.4 };
 /** F4: the focus follows the AI, then racks to the right counter from "other" to "side" (this share of the way), so
  *  its new plate (TRY 1 OF 1 · RETRIES 0, on "side") reads sharp while the light passes in front of it */
 const F4_RACK = 1;
-/** F4: it opens wide and high over the BEFORE side (the pile of copies, COPIES: ∞, the deck, TRIES) with THE GAP and
- *  its post in the right third, and makes one slow move (from "You" to "First") down and across the line to the AFTER
- *  side (F4_END: low over the right counter), while the AI's light travels through the frame */
-const F4_WIDE = { l: { pos: V(-0.42, 0.36, 1.58), tgt: V(-0.34, -0.02, 0.52), fov: 42 }, p: { pos: V(-0.4, 0.7, 2.2), tgt: V(-0.34, -0.04, 0.6), fov: 60 } };
-const F4_END = { l: { pos: V(0.22, 0.22, 1.36), tgt: V(0.1, 0.02, 0.6), fov: 40 }, p: { pos: V(0.16, 0.42, 1.9), tgt: V(0.08, 0.0, 0.62), fov: 56 } };
+/** F4: the crossing, low and close: it opens beside TRIES (ticking on every beat: "test it all you want"), the deck and
+ *  the left copier soft behind it under the lamp, the right counter at the right, THE GAP's red strip running between
+ *  them, and makes one slow truck right (from "You" to "First") across the line to TRY 1 OF 1, while the AI's light
+ *  floats in from the left over the counters and crosses on "other". (Sweep 7: it opened a metre back and 36 cm up over
+ *  the whole BEFORE side, the copiers, deck and counters small on a dark desk and the AI a lone sparkle at the left.) */
+const F4_WIDE = { l: { pos: V(-0.3, 0.17, 1.3), tgt: V(-0.16, 0.05, 0.58), fov: 34 }, p: { pos: V(-0.12, 0.2, 1.3), tgt: V(-0.1, 0.1, 0.58), fov: 46 } };
+const F4_END = { l: { pos: V(0.2, 0.15, 1.22), tgt: V(0.1, 0.045, 0.6), fov: 32 }, p: { pos: V(0.1, 0.19, 1.26), tgt: V(0.1, 0.09, 0.6), fov: 44 } };
 /** F3: the camera creeps in over the stack by this share of its distance */
 const F3_CREEP = 0.05;
 /** F5: the right counter and the hook in front of it */
@@ -158,6 +169,8 @@ interface St {
   aiKeys: { t: number; v: number }[];
   /** the AI's depth by its x (AI_Z as curve keys: t = x, v = z) */
   aiZ: { t: number; v: number }[];
+  /** the AI's F4 height by its x (AI_Y, this aspect) */
+  aiY: { t: number; v: number }[];
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -198,9 +211,10 @@ const section: CinemaSection = {
     const lastWord = (T.tags[1]?.t1 ?? T.end);
     endSlips(page, tEnd, Math.max(tEnd + 0.55, lastWord + LAST_LINE_CLEAR));
     const lastStamp = page.stamp(CHORUS_KIT.stamp, { x: 7.4, y: 5.4, w: 11, h: 3.8, t: T.tags[1]?.nobody ?? T.end, rot: 0.08, tool: true, seed: 41 });
-    const aiKeys = (['l3', 'want', 'counts', 'other', 'side', 'ft'] as const).map((k) => ({ t: (T as unknown as Record<string, number>)[k], v: AI_X[k] }));
+    const aiKeys = (['l3', 'want', 'counts', 'other', 'side', 'ft'] as const).map((k) => ({ t: (T as unknown as Record<string, number>)[k], v: AI_X[ctx.cin.portrait ? 'p' : 'l'][k] }));
     const aiZ = AI_Z.map(([x, z]) => ({ t: x, v: z }));
-    ST.set(ctx, { T, PT, poster, F, rewindAt, leftAt, spin: [scat0, stop], lastStamp, aiKeys, aiZ });
+    const aiY = AI_Y[ctx.cin.portrait ? 'p' : 'l'].map(([x, y]) => ({ t: x, v: y }));
+    ST.set(ctx, { T, PT, poster, F, rewindAt, leftAt, spin: [scat0, stop], lastStamp, aiKeys, aiZ, aiY });
   },
 
   update(ctx, sub: SubFrame) {
@@ -288,15 +302,17 @@ const section: CinemaSection = {
     const ax = curve(t, s.aiKeys);
     const aiOn = smooth(seg(t, T.l3 - 0.3, T.l3)) * (shot === 'F4' || shot === 'F5' || shot === 'F6' || shot === 'F7' ? 1 : 0);
     const az = curve(ax, s.aiZ);
-    const wait = smooth(seg(t, T.ft, T.ft + AI_WAIT.dur));
+    // F4 brings it to its wait in 16:9 (9:16's narrow frame ends it 5 cm short: the cut's change of angle hides that);
+    // from F5's high lens an AI still easing over from F4 sat on the right counter's top corner
+    const wait = shot === 'F4' ? 0 : 1;
     // a slow float and breath (it bobbed 6 mm at 1.4 Hz and flickered 15% at 1.75 Hz: busy in the close F5)
-    F.ai.position.set(lerp(ax, AI_WAIT.x, wait), lerp(FPLACE.aiFrom.y, AI_WAIT.y, wait) + AI_FLOAT.amp * Math.sin(t * AI_FLOAT.w), lerp(az, AI_WAIT.z, wait));
+    F.ai.position.set(lerp(ax, AI_WAIT.x, wait), lerp(curve(ax, s.aiY), AI_WAIT.y, wait) + AI_FLOAT.amp * Math.sin(t * AI_FLOAT.w), lerp(az, AI_WAIT.z, wait));
     F.ai.visible = aiOn > 0.01;
-    F.aiLight.intensity = 0.25 * aiOn;
+    F.aiLight.intensity = (shot === 'F4' ? AI_F4_LIGHT : 0.25) * aiOn;
     F.aiGlow.material.opacity = aiOn * (0.92 + 0.08 * Math.sin(t * AI_FLOAT.w * 1.3));
     F.aiSeed.rotation.set(0.4 * Math.sin(t * 0.21), t * AI_SEED.spin, 0.2);
     F.aiSeed.scale.setScalar(Math.max(0.001, aiOn));
-    F.post.visible = shot === 'F4' || shot === 'F7';
+    F.post.visible = shot === 'F7';
 
     // ---------------------------------------------------------------- grade
     G.grain = 0.1;

@@ -13,7 +13,6 @@ import { aPageArt } from './a-pages.ts';
 import { v2PageArt } from './v2-pages.ts';
 import { drawPoster } from './final-poster.ts';
 import { drawSign, rng, canvas, texOf } from './br-art.ts';
-import { glowSprite } from './br-world.ts';
 
 /**
  * THE FINAL'S SET (builder E): B's chorus desk (ch1-set.ts: A's walnut desk and pad, the two copiers, the
@@ -247,6 +246,22 @@ export interface FinalTimes {
  *  turning slowly, inside a tighter halo. AI_SEED: `r` its radius (m), `n` filaments, `steps` per filament, `gain`
  *  the filaments' brightness, `halo` the glow sprite's size and `haloGain` its brightness, `spin` rad/s */
 export const AI_SEED = { r: 0.024, n: 46, steps: 9, gain: 2.4, halo: 0.075, haloGain: 1.5, spin: 0.35 };
+/** the AI's halo: a glow sprite whose light dies away smoothly (a gaussian tail). br-world's glowSprite falls linearly
+ *  to zero at its rim, which read as a hard-edged blue disc once F4's low lens passed close to the AI (sweep 7) */
+function aiHalo(color: THREE.ColorRepresentation, size: number, gain: number) {
+  const { cv, c } = canvas(256, 256);
+  const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (let i = 0; i <= 16; i++) {
+    const r = i / 16;
+    g.addColorStop(r, `rgba(255,255,255,${(Math.exp(-8 * r * r) * (1 - r * r)).toFixed(4)})`);
+  }
+  c.fillStyle = g;
+  c.fillRect(0, 0, 256, 256);
+  const m = new THREE.SpriteMaterial({ map: texOf(cv, false), color: new THREE.Color(color).multiplyScalar(gain), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  const sp = new THREE.Sprite(m);
+  sp.scale.setScalar(size);
+  return sp;
+}
 export function aiSeed() {
   const g = new THREE.Group();
   const R = rng(1313);
@@ -350,7 +365,7 @@ export class FinalSet {
     F.root.add(F.tape);
 
     // the AI: a small blue light that lights the desk as it goes
-    F.aiGlow = glowSprite(FT.machine, AI_SEED.halo, AI_SEED.haloGain);
+    F.aiGlow = aiHalo(FT.machine, AI_SEED.halo, AI_SEED.haloGain);
     const core = new THREE.Mesh(new THREE.SphereGeometry(0.003, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.machine).lerp(new THREE.Color(1, 1, 1), 0.4).multiplyScalar(4) }));
     F.aiLight = new THREE.PointLight(FT.machine, 0, 0.8, 1.6);
     F.aiSeed = aiSeed().group;
@@ -360,6 +375,7 @@ export class FinalSet {
     F.post = ftRedLine({ height: 0.5, width: 0.004, labels: true, labelH: 0.022, glow: 0.4 });
     F.post.position.copy(FPLACE.post);
     F.root.add(F.post);
+
 
     // the AFTER side: the hook again, a NOBODY stamp on the desk
     F.hookAfter = await RansomWord.create(cin, CHORUS_KIT.hook, { height: HOOK_AFTER.h, seed: 23 });
