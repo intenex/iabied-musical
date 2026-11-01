@@ -52,7 +52,7 @@
   {
    "t": 0,
    "kind": "do",
-   "text": "FELIX look letter 8.2",
+   "text": "FELIX look letter 7.6",
    "src": 8
   },
   {
@@ -62,9 +62,9 @@
    "src": 9
   },
   {
-   "t": 8.422,
+   "t": 7.622,
    "kind": "do",
-   "text": "FELIX look JUNE 3",
+   "text": "FELIX look JUNE 4",
    "src": 10
   }
  ],

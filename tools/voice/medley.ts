@@ -150,10 +150,12 @@ export const MEDLEYS: Record<string, Medley> = {
       { t: 0, kind: 'do', text: 'JUNE hold box' },
       { t: 0, kind: 'set', text: 'door ajar' },
       // he's reading his offer while the camera reads its back; she's looking at him as the camera comes away
-      { t: 0, kind: 'do', text: 'FELIX look letter 8.2' },
+      { t: 0, kind: 'do', text: 'FELIX look letter 7.6' },
       { t: -4.6, kind: 'do', text: 'JUNE look FELIX 5' },
-      // and he looks up at her over the last 2.2 s: his gaze at the cut is the prologue's frame 0's
-      { t: -2.2, kind: 'do', text: 'FELIX look JUNE 3' },
+      // and he looks up at her as the camera comes off the page: his head has turned before the cast settles into the
+      // prologue's frame 0 (the last 1.7 s)
+      { t: -3.0, kind: 'do', text: 'FELIX look JUNE 4' },
+      // (the last 1.7 s settle into the prologue's frame 0 exactly: src/cinema/look/exterior/handoff.ts)
     ],
   },
   'book-20': {

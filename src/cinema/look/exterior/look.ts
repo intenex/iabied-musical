@@ -14,6 +14,7 @@ import { EX, MAX_PL, exMat } from './shade.ts';
 import { buildWorld, lightWindows, winCenter, FACADE_Z, type World } from './world.ts';
 import { buildRooms, type Room } from './rooms.ts';
 import { Cards } from './cards.ts';
+import { Handoff } from './handoff.ts';
 import { OvertureShot, OV_FADE_IN, OV_MUSICAL_OUT, OV_MUSICAL_Y, OV_PULL_FROM_PIANO } from './overture.ts';
 import { loadScene } from '../../../show/stage/scene-video.ts';
 import type { RoomName } from './world.ts';
@@ -51,6 +52,8 @@ const OUTSIDE_DIRECT = 0.16;
 const OUTSIDE_ENV = 0.35;
 /** look-dev: &exwrap=0 leaves the kitchen on its own master in the overture (the before, for A/B checks) */
 const NO_WRAP = typeof location !== 'undefined' && new URLSearchParams(location.search).get('exwrap') === '0';
+/** look-dev: &exhandoff=0 leaves the overture's cast as its own staging has it at the cut (the before, for A/B checks) */
+const NO_HANDOFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('exhandoff') === '0';
 
 /**
  * the shutter's sub-frames per output frame (as the toy look's STROBE, toy/look.ts, for the kitchen's own scenes): the
@@ -169,6 +172,8 @@ class ExteriorLook implements Look {
   private okafor?: { c: ToyCharacter; wrap: THREE.Group; mug: THREE.Mesh };
   /** the overture's shot: the fine print on the letter's back and the pull-back to the prologue's frame 0 */
   private ov?: OvertureShot;
+  /** the overture's cast settling into the prologue's frame 0 over its last moments (handoff.ts) */
+  private handoff?: Handoff;
   private ada?: { c: ToyCharacter; wrap: THREE.Group };
 
   async setup(cin: Cinema, scene: SceneInfo, group: THREE.Group) {
@@ -181,11 +186,14 @@ class ExteriorLook implements Look {
     if (!this.curtain) {
       const pro = await loadScene(PROLOGUE);
       this.opening = (P, aspect) => openingCam(pro, P, aspect);
+      this.handoff = new Handoff(pro, this.toy, this.toyGroup);
+      await this.handoff.setup(cin);
     }
     await this.toy.setup(cin, scene, this.toyGroup);
     if (!this.curtain) {
       this.ov = new OvertureShot();
       await this.ov.setup(this.toyGroup);
+      this.handoff!.tapAll();
     }
     this.world = buildWorld();
     this.worldGroup.add(this.world.root);
@@ -390,7 +398,9 @@ class ExteriorLook implements Look {
     const P = cin.portrait;
     // the kitchen and its cast, acted from the Blocking, with the prologue's first frame as its master (no push): the
     // eye-line cheat and the cast's camera-space face light are the ones 01 opens on, so at the landing they already
-    // turn and light as in 01's frame 0. Its own lens (focus, aperture) for that frame is where the pull-back lands
+    // turn and light as in 01's frame 0. Its own lens (focus, aperture) for that frame is where the pull-back lands.
+    // (the prologue's frame 0, acted off screen once, first: handoff.ts)
+    if (!NO_HANDOFF) this.handoff?.prime(cin);
     if (this.opening && !NO_WRAP) WRAPPED_MASTER.cam = (Pm) => {
       const c = this.landing(Pm);
       return { ...c, focus: c.pos.distanceTo(c.target) };
@@ -399,6 +409,8 @@ class ExteriorLook implements Look {
     WRAPPED_MASTER.cam = null;
     const lens = { focus: cin.lens.focus, aperture: cin.lens.aperture };
     const end = this.scene.timing.duration;
+    // the cast settles into the prologue's frame 0 over the last moments, so the cut doesn't jump
+    if (!NO_HANDOFF) this.handoff?.settle(cin, f.t, end);
     const cam = this.ov!.cam(f.t, P, cin.aspect, this.pullAt(), end, this.landing(P), lens);
     cin.shot(cam.pos, cam.target, { fov: cam.fov, roll: cam.roll, focus: cam.focus, aperture: cam.aperture });
     this.ov!.terms(f.t, end);
