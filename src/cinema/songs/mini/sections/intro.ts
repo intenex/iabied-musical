@@ -64,6 +64,9 @@ const LYRIC_PLACE_P = 0.9;
  *  across the lit thumb as I6 opens close, 16.3-17.0, then on the window's bottom edge); a touch further right, so its
  *  first word clears the phone's band at 16.9 */
 const LYRIC_HERE = { place: 0.72, x: 0.76 };
+/** 9:16, I5 HI and I6 HERE: the quiet line sits this low, under the phone (at 0.9 "Hi." and "I'm here for you." lay
+ *  on the phone's lower bezel and home bar while the screen fills the frame, 15.0-17.0) */
+const LYRIC_PLACE_P_CLOSE = 0.955;
 /** the bedroom window across the room (one-window.ts), placed once for I2–I6: framed in I2's END camera per aspect
  *  (`behind` = units behind that camera's target; `at` = the opening's centre in that frame, -1..1 of the half-frame);
  *  its lens (the self-defocus aperture, world units) and its brightness */
@@ -240,7 +243,7 @@ const section: CinemaSection = {
     const shot = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, [st.T.the - CUT, st.T.one - CUT, st.T.galvanic - CUT, st.T.hi - 0.45, st.T.im - CUT])) : 'LOCK';
     // the banners and bubbles already show these words: the read-along stays, calmer
     const quiet = shot === 'LOCK' || shot === 'FRAMING' || shot === 'HI' || shot === 'HERE';
-    if (P) return { ...VOICES, place: LYRIC_PLACE_P, mode: quiet ? 'quiet' : 'full' };
+    if (P) return { ...VOICES, place: shot === 'HI' || shot === 'HERE' ? LYRIC_PLACE_P_CLOSE : LYRIC_PLACE_P, mode: quiet ? 'quiet' : 'full' };
     return { ...VOICES, place: shot === 'HERE' ? LYRIC_HERE.place : LYRIC_PLACE, x: shot === 'HERE' ? LYRIC_HERE.x : LYRIC_X, width: 0.36, mode: quiet ? 'quiet' : 'full' };
   },
 };
