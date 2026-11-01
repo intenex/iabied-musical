@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg, smooth, easeInOutCubic, easeOutExpo, lerp, hash } from '../../../kit/anim.ts';
 import { gradeOffice, OFFICE, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
 import { kickDip, kickEnv } from './kick.ts';
-import { pour, heapSlot } from '../../../heroes/hc-letter.ts';
+import { pour, heapSlot, LETTER } from '../../../heroes/hc-letter.ts';
 import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { VOICES } from '../look.ts';
 import { CHORUS, SHARED, V4 } from '../copy.ts';
@@ -56,7 +56,9 @@ const CUT_LEAD = 0.14;
 const A_CUT_LEAD = 0.06;
 const A_DRIFT = new THREE.Vector3(0.05, 0.04, 0.07);
 /** A: the avalanche: first letter leaves the tube this long after "Oh"; letters per second; where they land */
-const POUR = { lag: 0.15, rate: 62, centre: new THREE.Vector3(0.12, 0, 0.06), radius: 0.33, thick: 0.00045 };
+/** A: the avalanche: `slide` (s) is each rolled card's exit from the bore, one card's length a beat (1 / rate), so the
+ *  rolls never overlap in the bore (sweep 7: the cards came out full size through the 56 mm spout) */
+const POUR = { lag: 0.15, rate: 62, centre: new THREE.Vector3(0.12, 0, 0.06), radius: 0.33, thick: 0.00045, slide: 0.015 };
 /** A: the tally rolls from 4 to 100 between "hundred" and "copes"; the '+' lights on "copes" */
 const TALLY_FROM = 4;
 /** A: where the tally stands for the chorus (in the wide frame, front-right of the avalanche), turned to the camera */
@@ -203,7 +205,7 @@ function avalanche(t: number, T: ChTimes, show = true) {
   if (!show) return;
   const mouth = w.office.tubeMouth();
   const t0 = T.oh + POUR.lag;
-  for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, pour(t, i, t0, POUR.rate, mouth, { centre: POUR.centre, radius: POUR.radius }, { thick: POUR.thick }));
+  for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, pour(t, i, t0, POUR.rate, mouth, { centre: POUR.centre, radius: POUR.radius }, { thick: POUR.thick, roll: { len: LETTER.card.w, slide: POUR.slide } }));
   w.pile.commit();
 }
 

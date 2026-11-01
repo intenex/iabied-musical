@@ -88,6 +88,9 @@ const FLOOD_N = 180;
 const FLOOD_RATE: [number, number] = [7, 110];
 /** G: each flood letter's flight from the tube to the pile (s) */
 const FLOOD_FLIGHT = 0.34;
+/** G: each flood letter slides out of the bore rolled in this long (s): 0.9 of the gap to the next, so the rolls never
+ *  overlap in the bore (sweep 7: they came out full size through the 56 mm spout and the hovering stamp) */
+const FLOOD_SLIDE = (i: number) => Math.min(0.12, Math.max(0.008, 0.9 * (floodShot(i + 1) - floodShot(i))));
 /** G: the shots' cut points (s after the flood starts) */
 const G2_AT = 0.85;
 const G3_AT = 1.65;
@@ -268,7 +271,111 @@ function pumpAt(t: number) {
 }
 /** where pump k lands on the pile (offset from its centre) and its yaw */
 function pumpSpot(k: number) {
-  return { x: (hash(k * 3.1) - 0.5) * 0.14, z: (hash(k * 5.7) - 0.5) * 0.1, yaw: Math.PI / 2 + (hash(k) - 0.5) * 0.6 };
+  return { x: PUMP_SPOT.x + (hash(k * 3.1) - 0.5) * PUMP_SPOT.dx, z: PUMP_SPOT.z + (hash(k * 5.7) - 0.5) * PUMP_SPOT.dz, yaw: Math.PI / 2 + (hash(k) - 0.5) * 0.6 };
+}
+/**
+ * G: the flood's letters fly clear of the hovering stamp (sweep 7: they flew through its frame and base, 112.3-113.7).
+ * Each letter's landing spot turns round the pile (DODGE.turns, in order) until its whole flight, out of the bore to
+ * the pile, misses the stamp's bounds (DODGE.margin m round them) at every DODGE.samples step; picked once per letter.
+ */
+const DODGE = { turns: [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI], margin: 0.012, face: 0.004, samples: 18 } as const;
+/** G: the flood's arcs stay low and short, under and behind the hovering stamp (their control point's rise over the mouth
+ *  and reach along the bore, m: min, spread), into FLOOD_AREA, the pile's half by the tube; the stamp works the other
+ *  half (PUMP_SPOT) */
+const FLOOD_ARC = { lift: [0.02, 0.04] as [number, number], reach: [0.1, 0.08] as [number, number] };
+const FLOOD_AREA = { centre: PILE.centre.clone().add(new THREE.Vector3(0.05, 0, -0.05)), radius: 0.11 };
+/** G: where the stamp pumps (offset from the pile's centre, toward the front left, away from the stream) and its spread */
+const PUMP_SPOT = { x: -0.06, z: 0.06, dx: 0.1, dz: 0.07 };
+const dodgeTurn = new Map<number, number>();
+/** the points of a letter tested against the stamp (its long side x, short side z, -1..1): a 5 x 3 grid */
+const DODGE_PTS: [number, number][] = [];
+for (const x of [-1, -0.5, 0, 0.5, 1]) for (const z of [-1, 0, 1]) DODGE_PTS.push([x, z]);
+let stampBounds: THREE.Box3 | null = null;
+/** the stamp's own bounds, in its group's frame (scale 1, upright, height 0) */
+function stampLocalBounds(): THREE.Box3 {
+  if (stampBounds) return stampBounds;
+  const g = W.stamp.group;
+  g.updateWorldMatrix(true, true);
+  const inv = g.matrixWorld.clone().invert();
+  const box = new THREE.Box3();
+  const b = new THREE.Box3();
+  const m = new THREE.Matrix4();
+  g.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    box.union(b.copy(mesh.geometry.boundingBox!).applyMatrix4(m.multiplyMatrices(inv, mesh.matrixWorld)));
+  });
+  stampBounds = box;
+  return box;
+}
+const _sm = new THREE.Matrix4();
+const _sq = new THREE.Quaternion();
+const _se = new THREE.Euler();
+const _sp = new THREE.Vector3();
+const _ss = new THREE.Vector3();
+/** world -> the stamp's frame at time tt (null when no stamp is up then); mirrors HcStamp.set */
+function stampInverse(tt: number): { inv: THREE.Matrix4; sc: number } | null {
+  const sh = shotAt(tt);
+  if (sh !== 'G1' && sh !== 'G2' && sh !== 'G3') return null;
+  const st = stampState(tt, sh);
+  if (!st || (st.st.show ?? 1) <= 0.001) return null;
+  const sc = st.scale;
+  const sq = clamp01(st.st.squash ?? 0);
+  _sp.set(st.pos.x, st.pos.y + (st.st.height ?? 0) * Math.max(1, sc * 0.6), st.pos.z);
+  _sq.setFromEuler(_se.set(st.st.tilt ?? 0, st.yaw, 0, 'YXZ'));
+  _ss.set(sc * (1 + sq * 0.05), sc * (1 - sq * 0.08), sc * (1 + sq * 0.05));
+  return { inv: _sm.compose(_sp, _sq, _ss).clone().invert(), sc };
+}
+const _lp = new THREE.Vector3();
+const _lq = new THREE.Quaternion();
+/** does letter i's flight (with its spot turned by `turn`) touch the stamp? (its centre and four corners, the roll's
+ *  width when rolled) */
+function dodgeHits(i: number, ts: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, turn: number): number {
+  const box = stampLocalBounds();
+  if (box.isEmpty()) return 0;
+  const slide = FLOOD_SLIDE(i);
+  const t0 = ts - 0.03 - slide;
+  const t1 = ts + 0.03 + FLOOD_FLIGHT * 1.15;
+  let hits = 0;
+  for (let k = 0; k <= DODGE.samples; k++) {
+    const tt = lerp(t0, t1, k / DODGE.samples);
+    const S = stampInverse(tt);
+    if (!S) continue;
+    const p = pour(tt, i, ts - i / 10, 10, mouth, FLOOD_AREA, { dur: FLOOD_FLIGHT, thick: PILE_THICK, roll: { len: LETTER.env.w, slide, ...FLOOD_ARC }, turn });
+    if ((p.show ?? 1) <= 0) continue;
+    const q = p.quat ?? _lq.setFromEuler(_se.set(p.tiltX ?? 0, p.yaw ?? 0, (p.tiltZ ?? 0) + (p.flip ?? 0) * Math.PI, 'YXZ'));
+    const hw = (LETTER.env.w / 2) * (p.out ?? 1);
+    const hh = (LETTER.env.h / 2) * lerp(1, 1 / Math.PI, clamp01(p.curl ?? 0));
+    const m = DODGE.margin / S.sc;
+    const grown = box.clone().expandByScalar(m);
+    // (paper flat on the pile under the die is the stamp's work, not a collision: only what's over its face counts)
+    grown.min.y = Math.max(grown.min.y, DODGE.face / S.sc);
+    for (const [cx, cz] of DODGE_PTS) {
+      _lp.set(cx * hw, 0, cz * hh).applyQuaternion(q).add(p.pos as THREE.Vector3).applyMatrix4(S.inv);
+      if (grown.containsPoint(_lp)) {
+        hits++;
+        break;
+      }
+    }
+  }
+  return hits;
+}
+function floodTurn(i: number, ts: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }): number {
+  const c = dodgeTurn.get(i);
+  if (c !== undefined) return c;
+  let best = 0;
+  let bestHits = Infinity;
+  for (const turn of DODGE.turns) {
+    const h = dodgeHits(i, ts, mouth, turn);
+    if (h < bestHits) {
+      best = turn;
+      bestHits = h;
+    }
+    if (h === 0) break;
+  }
+  dodgeTurn.set(i, best);
+  return best;
 }
 /** the flood's shutter: PUMP_SHUTTER around each drop, else SHUTTER_FLOOD */
 function floodShutter(t: number) {
@@ -609,7 +716,7 @@ const section: CinemaSection = {
     if (flooding) {
       for (let i = 0; i < FLOOD_N; i++) {
         const ts = floodShot(i);
-        const p = pour(t, i, ts - i / 10, 10, mouth, PILE, { dur: FLOOD_FLIGHT, thick: PILE_THICK });
+        const p = pour(t, i, ts - i / 10, 10, mouth, FLOOD_AREA, { dur: FLOOD_FLIGHT, thick: PILE_THICK, roll: { len: LETTER.env.w, slide: FLOOD_SLIDE(i), ...FLOOD_ARC }, turn: floodTurn(i, ts, mouth) });
         // (the polish pass: in H the camera sits in front of the tube's mouth, so the flood's last letters, still in
         // flight at the cut, flew through the lens as a full-frame smear: they're gone in H)
         if (s === 'H' && t < ts + FLOOD_FLIGHT) p.show = 0;

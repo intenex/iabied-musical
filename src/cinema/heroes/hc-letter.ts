@@ -906,11 +906,50 @@ export interface LetterPose {
   flip?: number;
   scale?: number;
   show?: number;
+  /** the orientation, overriding yaw / tiltX / tiltZ / flip (pour's roll, aligned with the bore) */
+  quat?: THREE.Quaternion;
+  /** 0 = flat; 1 = rolled into one full turn about its long axis (radius h / 2pi), the printed face outward */
+  curl?: number;
+  /** the share of its long side out of the bore (0..1; pour's roll: the rest is still inside the tube) */
+  out?: number;
+}
+
+/**
+ * The letters' roll, in the vertex shader (sweep 7: the pour's full-size letters came straight out of the 56 mm bore,
+ * through the spout and the hovering stamp). The plane lies in local xz (x the long side, z the short); aCurl wraps z
+ * round a cylinder about the long axis, curvature 2pi·c / h (one turn at c = 1: radius 25 mm for an envelope, inside
+ * the bore's 28), centred on the letter's pose so the roll slides out along the bore's axis.
+ */
+const CURL_VERT = /* glsl */ `
+  attribute float aCurl;
+  uniform float uLetterH;
+  vec3 hcCurlPos(vec3 p) {
+    float a = 3.14159265 * aCurl;
+    if (a < 1e-4) return p;
+    float k = 2.0 * a / uLetterH;
+    float th = p.z * k;
+    return vec3(p.x, p.y - (1.0 - cos(th)) / k + (1.0 - sin(a) / a) / k, sin(th) / k);
+  }
+  vec3 hcCurlNrm(vec3 p, vec3 n) {
+    float a = 3.14159265 * aCurl;
+    if (a < 1e-4) return n;
+    float th = p.z * 2.0 * a / uLetterH;
+    return vec3(0.0, cos(th), sin(th)) * sign(n.y + 1e-6);
+  }
+`;
+function curlable(sh: THREE.WebGLProgramParametersWithUniforms, h: number) {
+  sh.uniforms.uLetterH = { value: h };
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', `#include <common>\n${CURL_VERT}`)
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = hcCurlPos(transformed);');
+  if (sh.vertexShader.includes('#include <beginnormal_vertex>'))
+    sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = hcCurlNrm(position, objectNormal);');
 }
 
 export class LetterPile {
   readonly mesh: THREE.InstancedMesh;
   readonly count: number;
+  private curl: THREE.InstancedBufferAttribute;
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private e = new THREE.Euler();
@@ -949,8 +988,12 @@ export class LetterPile {
     const map = texture(ac, true);
     const W = kind === 'envelope' ? LETTER.env.w : LETTER.card.w;
     const H = kind === 'envelope' ? LETTER.env.h : LETTER.card.h;
-    const geo = new THREE.PlaneGeometry(W, H);
+    // (16 rows across the short side, so the roll is round)
+    const geo = new THREE.PlaneGeometry(W, H, 1, 16);
     geo.rotateX(-Math.PI / 2);
+    this.curl = new THREE.InstancedBufferAttribute(new Float32Array(o.count), 1);
+    this.curl.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aCurl', this.curl);
     const cell = new Float32Array(o.count * 2);
     for (let i = 0; i < o.count; i++) {
       const k = i % (N * N) % Math.max(1, copes.length === 1 ? N * N : copes.length);
@@ -963,8 +1006,16 @@ export class LetterPile {
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec2 aCell;')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = vMapUv * 0.25 + aCell;\n#endif');
+      curlable(sh, H);
     };
     this.mesh = new THREE.InstancedMesh(geo, mat, o.count);
+    // the shadows roll with the letters
+    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+    depth.onBeforeCompile = (sh) => curlable(sh, H);
+    const dist = new THREE.MeshDistanceMaterial({ side: THREE.DoubleSide });
+    dist.onBeforeCompile = (sh) => curlable(sh, H);
+    this.mesh.customDepthMaterial = depth;
+    this.mesh.customDistanceMaterial = dist;
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
@@ -975,15 +1026,22 @@ export class LetterPile {
     if (i < 0 || i >= this.count) return;
     const show = p.show ?? 1;
     const sc = show > 0.001 ? (p.scale ?? 1) * (0.5 + 0.5 * clamp01(show)) : 0;
-    this.e.set(p.tiltX ?? 0, p.yaw ?? 0, (p.tiltZ ?? 0) + (p.flip ?? 0) * Math.PI, 'YXZ');
-    this.q.setFromEuler(this.e);
+    if (p.quat) this.q.copy(p.quat);
+    else {
+      this.e.set(p.tiltX ?? 0, p.yaw ?? 0, (p.tiltZ ?? 0) + (p.flip ?? 0) * Math.PI, 'YXZ');
+      this.q.setFromEuler(this.e);
+    }
     this.p.set(p.pos.x, p.pos.y, p.pos.z);
     this.s.setScalar(Math.max(sc, 1e-5));
+    // (only the part out of the bore is drawn: the inside of the tube is hidden from every camera)
+    if (p.out !== undefined) this.s.x *= Math.max(clamp01(p.out), 1e-3);
     this.m.compose(this.p, this.q, this.s);
     this.mesh.setMatrixAt(i, this.m);
+    this.curl.setX(i, clamp01(p.curl ?? 0));
   }
   commit() {
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.curl.needsUpdate = true;
   }
 }
 
@@ -1003,9 +1061,17 @@ export function heapSlot(i: number, centre: THREE.Vector3Like, o: { radius?: num
  * letter i of a stream from the tube: fired at t0 + i / rate, flies along an arc, lands in
  * `area` (centre, radius) on top of the ones before it. Before its shot it's hidden.
  */
-export function pour(t: number, i: number, t0: number, rate: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, area: { centre: THREE.Vector3Like; radius: number }, o: { dur?: number; thick?: number } = {}): LetterPose {
+export function pour(t: number, i: number, t0: number, rate: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, area: { centre: THREE.Vector3Like; radius: number }, o: { dur?: number; thick?: number; roll?: PourRoll; turn?: number } = {}): LetterPose {
   const ts = t0 + i / rate + (hash(i * 1.7) - 0.5) * (0.6 / rate);
   const slot = heapSlot(i, area.centre, { radius: area.radius, thick: o.thick ?? 0.0012 });
+  // (`turn`: its landing spot turned round the heap's centre, rad: the patter's flood steers its letters clear of the stamp)
+  if (o.turn) {
+    const dx = slot.pos.x - area.centre.x, dz = slot.pos.z - area.centre.z;
+    const c = Math.cos(o.turn), sn = Math.sin(o.turn);
+    slot.pos = { x: area.centre.x + dx * c - dz * sn, y: slot.pos.y, z: area.centre.z + dx * sn + dz * c };
+    slot.yaw = (slot.yaw ?? 0) - o.turn;
+  }
+  if (o.roll) return pourRolled(t, i, ts, mouth, slot, o.roll, o.dur ?? 0.38);
   if (t < ts) return { ...slot, show: 0 };
   const dur = (o.dur ?? 0.38) * (0.85 + hash(i * 6.1) * 0.3);
   const u = clamp01((t - ts) / dur);
@@ -1021,6 +1087,59 @@ export function pour(t: number, i: number, t0: number, rate: number, mouth: { po
     flip: fl * 2 * (hash(i * 3.3) > 0.5 ? 1 : -1),
     show: clamp01((t - ts) / 0.04),
   };
+}
+
+/** how a poured letter leaves the tube: rolled, its long side `len` (m) along the bore, sliding out in `slide` s (ending
+ *  at its shot time), then unrolling over the first `unroll` of its flight while it turns to its flight attitude */
+export interface PourRoll {
+  len: number;
+  slide?: number;
+  unroll?: number;
+  /** how high the arc's control point rises over the mouth (m, [min, spread]: min + spread·hash) */
+  lift?: [number, number];
+  /** how far out along the bore the arc's control point sits, past the letter's tail (m, [min, spread]) */
+  reach?: [number, number];
+}
+const _qa = new THREE.Quaternion();
+const _qf = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _m = new THREE.Matrix4();
+const _x = new THREE.Vector3();
+const _y = new THREE.Vector3();
+const _z = new THREE.Vector3();
+function pourRolled(t: number, i: number, ts: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, slot: LetterPose, r: PourRoll, dur0: number): LetterPose {
+  const slide = r.slide ?? 0.1;
+  const d = mouth.dir.clone().normalize();
+  if (t < ts - slide) return { ...slot, show: 0 };
+  // the roll's attitude in the bore: its long side (local x) along the bore, its face's normal (local y) as near
+  // world up as the bore allows, turned a little per letter
+  _x.copy(d);
+  _y.set(0, 1, 0).addScaledVector(_x, -_x.y);
+  if (_y.lengthSq() < 1e-6) _y.set(1, 0, 0);
+  _y.normalize().applyAxisAngle(_x, (hash(i * 4.9) - 0.5) * 2.4);
+  _z.crossVectors(_x, _y);
+  _qa.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+  if (t < ts) {
+    // sliding out of the bore, rolled: the part out of the mouth, from the mouth to its nose
+    const u = (t - ts + slide) / slide;
+    const pos = mouth.pos.clone().addScaledVector(d, r.len * u * 0.5);
+    return { pos, quat: _qa.clone(), curl: 1, out: u, show: 1 };
+  }
+  // in flight: from the mouth (its tail just clear) along the arc to its slot, unrolling and turning as it goes
+  const dur = dur0 * (0.85 + hash(i * 6.1) * 0.3);
+  const u = clamp01((t - ts) / dur);
+  const from = mouth.pos.clone().addScaledVector(d, r.len * 0.5);
+  const to = new THREE.Vector3(slot.pos.x, slot.pos.y, slot.pos.z);
+  const lift = r.lift ?? [0.1, 0.12];
+  const reach = r.reach ?? [0.22, 0.12];
+  const ctrl = mouth.pos.clone().addScaledVector(d, reach[0] + hash(i) * reach[1] + r.len * 0.5).add(new THREE.Vector3(0, lift[0] + hash(i * 2.3) * lift[1], 0));
+  const q = from.clone().multiplyScalar((1 - u) * (1 - u)).addScaledVector(ctrl, 2 * (1 - u) * u).addScaledVector(to, u * u);
+  const fl = 1 - smooth(u);
+  _e.set((slot.tiltX ?? 0) + fl * Math.sin(u * 9 + i) * 0.6, (slot.yaw ?? 0) + fl * (hash(i * 8.8) - 0.5) * 6, (slot.tiltZ ?? 0) + fl * Math.cos(u * 7 + i) * 0.6 + fl * 2 * (hash(i * 3.3) > 0.5 ? 1 : -1) * Math.PI, 'YXZ');
+  _qf.setFromEuler(_e);
+  const turn = smooth(seg(u, 0.04, 0.6));
+  const unroll = r.unroll ?? 0.45;
+  return { pos: q, quat: _qa.clone().slerp(_qf, turn), curl: 1 - smooth(seg(u, 0, unroll)), show: 1 };
 }
 
 /** a slow rising swirl round `centre` (the final chorus): letter i at time t */
