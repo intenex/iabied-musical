@@ -66,8 +66,39 @@ export const PART_IDS: PartId[] = ['wifi', 'mic', 'spk', 'hdd1', 'hdd2'];
 export const PC = { d: 0.42, h: 0.44, w: 0.2, wall: 0.004 };
 /** the bin: basket size, where it stands relative to nothing (the section places binRoot) */
 export const BIN = { w: 0.84, d: 0.28, h: 0.17, standH: 0.78, wire: 0.0022 };
-/** flight: the spring's pop before the part leaves, the flight time, the tag's drop after landing */
-export const FLIGHT = { pop: 0.07, fly: 0.5, lift: 0.22, tagLag: 0.04, tagDrop: 0.28 };
+/** flight: the spring's pop before the part leaves, the flight time; its tag catches on the rail tagLag + tagDrop after
+ *  it lands (sweep 7: 0.32 -> 0.12, so the DRIVES tag is on its hook before the cut to C at "can" - 0.12) */
+export const FLIGHT = { pop: 0.07, fly: 0.5, lift: 0.22, tagLag: 0.04, tagDrop: 0.08 };
+/**
+ * How the brass tags hang (sweep 7, item 12: they hung on nothing, a painted hole pressed into the bin's wires).
+ * Each tag has a real punched hole (v2-props PLATE_HOLE) and hangs on a brass S-hook: a loose top curl (centreline
+ * radius `curl`) over the bin's front tag rail, which stands `railOut` proud of the front wires on three standoffs;
+ * the shank runs down in front of the rail and the bottom curl (`low`) goes through the hole. Everything under the
+ * top curl is in front of the rail, so the tag and hook can fall straight down from the flies (`fall` m, out of frame
+ * in both aspects) with the curl straddling the rail. It catches at its part's landing + FLIGHT.tagLag +
+ * FLIGHT.tagDrop, hops once (`hop`), then swings about the curl's contact on the rail's top to where its weight
+ * hangs (a few degrees, bottom in), overshooting a little (`swingHz`, `swingTau`); it can't pass the bin's wires.
+ * It rocks a little on the hook (`sway`).
+ */
+export const TAG_HANG = {
+  railOut: 0.022,
+  wire: 0.0014,
+  curl: 0.0155,
+  tail: 0.004,
+  low: 0.0042,
+  lowTip: 0.5,
+  gap: 0.004,
+  depth: 0.0016,
+  fall: 1.8,
+  hop: 0.004,
+  hopT: 0.09,
+  swingHz: 1.6,
+  swingTau: 0.4,
+  sway: 0.04,
+  swayHz: 1.4,
+  swayTau: 0.7,
+};
+const G = 9.81;
 /** the X-ray film: the density's colour (bright = dense) and the film base */
 export const XRAY = { ink: '#CFE2FF', bg: '#0D1726' };
 
@@ -285,7 +316,7 @@ export class Computer {
   readonly partsRoot = new THREE.Group();
   readonly ready: Promise<void>;
   private parts = new Map<PartId, Part>();
-  private tags = new Map<PartId, { plate: Plate; hook: THREE.Vector3; root: THREE.Group }>();
+  private tags = new Map<PartId, { plate: Plate; hook: THREE.Vector3; root: THREE.Group; swing: THREE.Group; tag: THREE.Group; inLim: number; rest: number }>();
   private boardMat!: THREE.MeshStandardMaterial;
   private boardU = { uMind: { value: 0 }, uTime: { value: 0 } };
   private chips: THREE.MeshPhysicalMaterial[] = [];
@@ -548,9 +579,9 @@ export class Computer {
     // base grid
     for (let i = 0; i <= n; i++) rod(V(-w / 2 + (i / n) * w, y0, -d / 2), V(-w / 2 + (i / n) * w, y0, d / 2));
     for (let i = 0; i <= 6; i++) rod(V(-w / 2, y0, -d / 2 + (i / 6) * d), V(w / 2, y0, -d / 2 + (i / 6) * d));
-    // the tag rail along the front, just below the rim
-    rod(V(-w / 2, y1 - 0.012, d / 2 + 0.012), V(w / 2, y1 - 0.012, d / 2 + 0.012), wire * 2);
-    for (const x of [-w / 2, w / 2]) rod(V(x, y1 - 0.012, d / 2), V(x, y1 - 0.012, d / 2 + 0.012), wire * 2);
+    // the tag rail along the front, just below the rim, on standoffs at its ends and middle (TAG_HANG.railOut proud)
+    rod(V(-w / 2, y1 - 0.012, d / 2 + TAG_HANG.railOut), V(w / 2, y1 - 0.012, d / 2 + TAG_HANG.railOut), wire * 2);
+    for (const x of [-w / 2, 0, w / 2]) rod(V(x, y1 - 0.012, d / 2), V(x, y1 - 0.012, d / 2 + TAG_HANG.railOut), wire * 1.6);
     const basket = new THREE.Mesh(mergeGeometries(geos), wireMat);
     basket.castShadow = true;
     R.add(basket);
@@ -774,35 +805,103 @@ export class Computer {
     ];
     const tw = 0.185;
     const th = 0.14;
-    const y = BIN.standH + BIN.h - 0.012;
+    const H = TAG_HANG;
+    // the rail's axis (binRoot space) and radius
+    const railY = BIN.standH + BIN.h - 0.012;
+    const railZ = BIN.d / 2 + H.railOut;
+    const rr = BIN.wire * 2;
+    const hookMat = brass(env, { roughness: 0.28 });
     list.forEach(([id, title, sub], i) => {
-      const pl = plate(env, { id: `quiz/v2/tag-${id}`, title, sub, w: tw, h: th, style: 'brass', hole: true, split: 0.52 });
+      const pl = plate(env, { id: `quiz/v2/tag-${id}`, title, sub, w: tw, h: th, style: 'brass', hole: true, split: 0.52, depth: H.depth });
+      const hole = pl.hole!;
+      // the S-hook in the rail's frame (origin on the rail's axis; y up, z out of the bin), all in its x = 0 plane:
+      // a back tail, the loose top curl over the rail (its inner top resting on the rail's top), the shank down the
+      // front, the bottom curl through the tag's hole
+      const rc = H.curl;
+      const cy = rr + H.wire - rc;
+      // the tag's top edge sits H.gap under the rail; its hole's top rests on the bottom curl's wire
+      const tagTop = -(rr + H.gap);
+      const holeC = tagTop - (th / 2 - hole.y);
+      const ys = holeC + hole.r - H.wire + H.low;
+      const lowZ = rc - H.low;
+      const pts: THREE.Vector3[] = [];
+      const N = 18;
+      pts.push(V(0, cy - H.tail, -rc));
+      for (let k = 0; k <= N; k++) {
+        const a = Math.PI * (1 - k / N);
+        pts.push(V(0, cy + rc * Math.sin(a), rc * Math.cos(a)));
+      }
+      for (let k = 1; k <= 4; k++) pts.push(V(0, cy + (ys - cy) * (k / 4), rc));
+      for (let k = 1; k <= N; k++) {
+        const a = -(Math.PI + H.lowTip) * (k / N);
+        pts.push(V(0, ys + H.low * Math.sin(a), lowZ + H.low * Math.cos(a)));
+      }
+      // (all of it, the tag too, pivots about the curl's contact on the rail's top: the swing group sits there)
+      for (const q of pts) q.y -= rr;
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      const hook = new THREE.Mesh(new THREE.TubeGeometry(curve, 128, H.wire, 8, false), hookMat);
+      const capGeo = new THREE.SphereGeometry(H.wire, 8, 6);
+      for (const e of [pts[0], pts[pts.length - 1]]) {
+        const cap = new THREE.Mesh(capGeo, hookMat);
+        cap.position.copy(e);
+        hook.add(cap);
+      }
+      hook.castShadow = true;
+      // root: on the rail's axis (falls, hops) · swing: about the contact on the rail's top · tag: rocks about the hole's contact
       const root = new THREE.Group();
-      // hang from the rail: the tag's top hole at the rail
-      pl.group.position.set(0, -th / 2 + 0.006, 0.004);
-      root.add(pl.group);
-      // the S-hook (a small brass torus)
-      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.006, 0.0012, 6, 16), brass(env));
-      hook.position.set(0, 0.0, 0.002);
-      root.add(hook);
+      const swing = new THREE.Group();
+      swing.position.y = rr;
+      root.add(swing);
+      swing.add(hook);
+      const tag = new THREE.Group();
+      tag.position.set(0, holeC + hole.r - rr, lowZ);
+      swing.add(tag);
+      // the sheet's mid-plane on the bottom curl's lowest point
+      pl.group.position.set(0, -hole.r - hole.y, -(hole.front + hole.back) / 2);
+      tag.add(pl.group);
       const x = -BIN.w / 2 + 0.105 + i * ((BIN.w - 0.21) / 3);
-      const at = V(x, y, BIN.d / 2 + 0.016);
+      const at = V(x, railY, railZ);
       root.position.copy(at);
       root.visible = false;
       this.binRoot.add(root);
       pl.group.traverse((o) => ((o as THREE.Mesh).castShadow = true));
-      this.tags.set(id, { plate: pl, hook: at, root });
+      // where its weight hangs (the tag's centre under the contact) and the farthest in it can swing before its back
+      // bottom edge meets the front wires (both as the swing's rotation about x, bottom in)
+      const rest = Math.atan2(lowZ, rr - (tagTop - th / 2));
+      const zb = lowZ - (hole.front - hole.back) / 2;
+      const yb = tagTop - th - rr;
+      const zw = -(H.railOut - BIN.wire) + 0.001;
+      let inLim = 0.5;
+      for (let k = 0; k < 500; k++) {
+        const al = k * 0.001;
+        if (yb * Math.sin(al) + zb * Math.cos(al) <= zw) {
+          inLim = al;
+          break;
+        }
+      }
+      this.tags.set(id, { plate: pl, hook: at, root, swing, tag, inLim, rest });
     });
-    // the REMOVED sign: an enamel plate wired to the front, centred, above the tags? on the bin's left end
+    // the REMOVED sign: an enamel plate on two chrome posts that stand on the bin's top front rim, centred
+    const signTilt = -0.12;
+    const signY = BIN.standH + BIN.h + 0.06;
     const sign = plate(env, { id: 'quiz/v2/bin-sign', title: V2.bin, w: 0.24, h: 0.07, style: 'enamel' });
-    sign.group.position.set(0, BIN.standH + BIN.h + 0.06, BIN.d / 2 - 0.01);
-    sign.group.rotation.x = -0.12;
+    // its bottom edge's mid-plane right over the rim (the tilt swings the bottom edge forward)
+    const sDepth = 0.07 * 0.05;
+    const botZ = -0.035 * Math.sin(signTilt) + (-sDepth / 2) * Math.cos(signTilt);
+    sign.group.position.set(0, signY, BIN.d / 2 - botZ);
+    sign.group.rotation.x = signTilt;
     this.binRoot.add(sign.group);
-    // two little chrome posts holding the sign above the rim
+    // the posts: from the rim's top up into the sign's bottom edge, each clamped to the rim by a little chrome sleeve
+    const rimTop = BIN.standH + BIN.h + BIN.wire * 2.2;
+    const postTop = signY - 0.035 * Math.cos(signTilt) + 0.012;
     for (const x of [-0.09, 0.09]) {
-      const post = cyl(0.002, 0.002, 0.05, chrome(env), 8);
-      post.position.set(x, BIN.standH + BIN.h + 0.025, BIN.d / 2 - 0.01);
+      const post = cyl(0.002, 0.002, postTop - rimTop + 0.002, chrome(env), 8);
+      post.position.set(x, (postTop + rimTop - 0.002) / 2, BIN.d / 2);
       this.binRoot.add(post);
+      const sleeve = cyl(BIN.wire * 2.2 + 0.0012, BIN.wire * 2.2 + 0.0012, 0.012, chrome(env), 14);
+      sleeve.rotation.z = Math.PI / 2;
+      sleeve.position.set(x, BIN.standH + BIN.h, BIN.d / 2);
+      this.binRoot.add(sleeve);
     }
     // the exhibit's plate on the case's floor edge, facing out
     this.exhibitPlate = plate(env, { id: 'quiz/v2/exhibit', title: V2.exhibit.title, sub: V2.exhibit.sub, w: 0.16, h: 0.055, style: 'brass', split: 0.6 });
@@ -966,24 +1065,35 @@ export class Computer {
         p.spring.scale.set(1, Math.max(0.004, 0.045 * ext * boing), 1);
       } else p.spring.visible = false;
     }
-    // ---- the tags drop onto their hooks after their part lands
+    // ---- each tag and its S-hook fall from the flies and catch on the rail after its part lands (TAG_HANG)
+    const TH = TAG_HANG;
+    const fallT = Math.sqrt((2 * TH.fall) / G);
     for (const [id, tg] of this.tags) {
-      const tLand = this.landT(id);
-      const t0 = tLand + FLIGHT.tagLag;
-      if (t < t0) {
+      const tCatch = this.landT(id) + FLIGHT.tagLag + FLIGHT.tagDrop;
+      if (t < tCatch - fallT) {
         tg.root.visible = false;
         continue;
       }
       tg.root.visible = true;
-      const u = seg(t, t0, t0 + FLIGHT.tagDrop);
-      const fall = 1 - Math.pow(1 - u, 3);
       tg.root.position.copy(tg.hook);
-      tg.root.position.y += (1 - fall) * 0.12;
-      tg.root.rotation.set(0, 0, 0);
-      // swing after it catches the hook
-      const sw = wobble(t, t0 + FLIGHT.tagDrop, 2.2, 0.55);
-      tg.root.rotation.x = -0.35 * sw;
-      tg.root.rotation.z = 0.18 * sw * (hash(id.length) - 0.5) * 2;
+      tg.swing.rotation.set(0, 0, 0);
+      tg.tag.rotation.set(0, 0, 0);
+      if (t < tCatch) {
+        const dt = tCatch - t;
+        tg.root.position.y += 0.5 * G * dt * dt;
+        continue;
+      }
+      const x = t - tCatch;
+      // one small hop off the rail as the hook bites
+      if (x < TH.hopT) tg.root.position.y += TH.hop * Math.sin((Math.PI * x) / TH.hopT);
+      // the swing about the curl's contact: from hanging plumb (as it fell) in to where its weight hangs, overshooting a
+      // little; it can't pass the bin's front wires (it would rest against them)
+      let th = tg.rest * (1 - Math.exp(-x / TH.swingTau) * Math.cos(2 * Math.PI * TH.swingHz * x));
+      if (th > tg.inLim) th = tg.inLim;
+      tg.swing.rotation.x = th;
+      // the tag rocks a little on the hook, its hole's contact the pivot
+      const sgn = hash(id.length + 3) > 0.5 ? 1 : -1;
+      tg.tag.rotation.z = sgn * TH.sway * Math.exp(-x / TH.swayTau) * Math.sin(2 * Math.PI * TH.swayHz * x);
     }
     // ---- the mind
     const mind = s.mind ?? 0;

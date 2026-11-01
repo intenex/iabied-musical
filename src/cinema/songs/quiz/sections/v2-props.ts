@@ -222,9 +222,14 @@ export interface Plate {
   h: number;
   /** top centre (local), where a string attaches */
   top: THREE.Vector3;
+  /** with `hole`: the punched hole (local y of its centre, its open radius after the bevel) and the sheet's faces (local z) */
+  hole?: { y: number; r: number; front: number; back: number };
 }
 
 const INK = '#17110A';
+/** a tag's punched hole (sweep 7, item 12): a real hole through the sheet (radius as a fraction of the plate's short side),
+ *  with a thin brass eyelet pressed round it on both faces; the hook it hangs from passes through it */
+export const PLATE_HOLE = { r: 0.032, eyelet: 0.0006 };
 
 /** a printed plate (face toward +z). Await loadFonts() first (plates() does). */
 export function plate(env: THREE.Texture, o: PlateO): Plate {
@@ -305,16 +310,13 @@ export function plate(env: THREE.Texture, o: PlateO): Plate {
     const sr = fitText(c, o.sub, sb, { id: `${o.id}/sub`, family: 'Fraunces', weight: 500, italic: true, maxSize: Math.min(sb.h * 0.8, tr.size * 0.55), minSize: 8, align: 'center', valign: 'middle', padding: 2, maxLines: 2 });
     engrave(sr);
   }
-  // the hole
-  if (o.hole) {
-    c.fillStyle = '#000';
-    c.beginPath();
-    c.arc(W / 2, pad + holeH * 0.35, Math.min(W, H) * 0.045, 0, Math.PI * 2);
-    c.fill();
-  }
+  // the hole is punched through the sheet (below), centred where the text box leaves room for it
+  const holeY = o.h / 2 - (Math.min(o.w, o.h) * 0.075 + o.h * 0.2 * 0.35);
+  const holeR = Math.min(o.w, o.h) * PLATE_HOLE.r;
   const map = canvasTex(cv);
   const depth = o.depth ?? Math.min(o.w, o.h) * (style === 'card' ? 0.012 : 0.05);
   const shape = roundedRect(o.w, o.h, Math.min(o.w, o.h) * (o.hole ? 0.14 : 0.1));
+  if (o.hole) shape.holes.push(new THREE.Path().absarc(0, holeY, holeR, 0, Math.PI * 2, true));
   const geo = boxUV(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: style !== 'card', bevelThickness: depth * 0.4, bevelSize: depth * 0.4, bevelSegments: 2, curveSegments: 8 }), o.w, o.h);
   geo.translate(0, 0, -depth);
   let mat: THREE.Material;
@@ -339,7 +341,24 @@ export function plate(env: THREE.Texture, o: PlateO): Plate {
     rim.position.z = -depth * 1.3;
     group.add(rim);
   }
-  return { group, face, w: o.w, h: o.h, top: new THREE.Vector3(0, o.h / 2 - (o.hole ? o.h * 0.12 : 0), 0) };
+  let hole: Plate['hole'];
+  if (o.hole) {
+    const bevel = style !== 'card' ? depth * 0.4 : 0;
+    const front = bevel;
+    const back = -depth - bevel;
+    // the eyelet: a thin brass ring pressed round the hole on each face (it sits on the bevel, clear of the open hole)
+    const ey = PLATE_HOLE.eyelet;
+    const eGeo = new THREE.TorusGeometry(holeR + ey * 0.6, ey, 8, 28);
+    const eMat = brass(env, { roughness: 0.3 });
+    for (const z of [front, back]) {
+      const e = new THREE.Mesh(eGeo, eMat);
+      e.position.set(0, holeY, z);
+      e.castShadow = true;
+      group.add(e);
+    }
+    hole = { y: holeY, r: holeR - bevel, front: front + ey, back: back - ey };
+  }
+  return { group, face, w: o.w, h: o.h, top: new THREE.Vector3(0, o.h / 2 - (o.hole ? o.h * 0.12 : 0), 0), hole };
 }
 
 let fontsP: Promise<void> | null = null;
