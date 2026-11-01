@@ -97,10 +97,17 @@ const LAMP_PUSH_FROM = 0.72;
 const LAMP_PUSH_REST = 0.35;
 /** S2: the push in close on the boiling runs from BOIL_PUSH[0] before "boils" to BOIL_PUSH[1] after it (s); 9:16's close
  *  frame is a little wider (cm) so that push stays slow */
-const BOIL_PUSH = [0.9, 0.5];
-/** S2: the first move (the case in the room → the face) rests this long after "water" (s) */
-const FACE_LAND = 0.4;
-const BOIL_NEAR_P = { hw: 21, hh: 38 };
+const BOIL_PUSH = [1.3, 0.5];
+/** S2: the pull back out (the whole core running hotter) starts this long before "gone" (s; sweep 7: from "gone" it
+ *  pulled out at 30 px a frame in 9:16, and the push in at 33 with [0.9, 0.5] above) */
+const GONE_PULL = 0.45;
+/** S2: the first move (the case in the room → the face) rests this long after "water" (s; sweep 7: 0.4 pushed in at
+ *  28 px a frame in 16:9) */
+const FACE_LAND = 0.8;
+const BOIL_NEAR_P = { hw: 24, hh: 43 };
+/** S7: the push to ALL THE WAY DOWN runs from S7_PUSH[0] before "all" to S7_PUSH[1] after its "down" (s; sweep 7:
+ *  [0.2, 0.2] made it a 0.9 s move, 26 px a frame in 9:16 with a hard start and stop) */
+const S7_PUSH = [0.5, 0.7];
 /** S3: the tilt down to panel 3b runs from S3_TILT[0] before "switches" to S3_TILT[1] after "off" (s) */
 const S3_TILT = [0.6, 0.4];
 /** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
@@ -124,6 +131,16 @@ const CORE_KEY = { lux: 7, from: [-130, 35, 60] as const, angle: 0.42, penumbra:
 /** S5 RODS / S8 SLAM: three-quarters from the right (yaw °, + from the right; pitch ° above), opening at [0] and
  *  easing to [1] in the shot's one slow move (they were square-on, -20 → -8 and 16 → 8: flat bars) */
 const RODS_VIEW = { yaw: [30, 22], pitch: [8, 5] };
+/** S2 WATER (sweep 7): the same spot on the exhibit, rising over the first move (the case in the room → the face by
+ *  "water") while the room's fill eases down to CORE_KEY.fill, so the wide keeps the hall's even light and the close
+ *  shots take the raking key against a dimmer hall (under the full fill, the key greyed the darks). `yaw`: the face,
+ *  the push on the boiling and the pull back, all three-quarters from the right (deg; they were 14, 12, -10: the face
+ *  square-on, flat strips) */
+const S2_VIEW = { face: 24, near: 22, back: 18 };
+/** S2's key: `lux` (CORE_KEY's lamp), aimed `aim` cm below the core's centre, on the water's lower channels, so the
+ *  rods' red tips parked in the top of the core sit in the cone's soft edge (aimed at the centre, their lacquer's
+ *  gleam blew out) */
+const S2_KEY = { lux: 6, aim: -20, from: [-130, 70, 60] as const };
 const SLAM_VIEW = { yaw: [28, 18], pitch: [9, 4] };
 
 type ShotId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8';
@@ -269,12 +286,12 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       // A: the case in the room, high 3/4 → the face by "water"; B: on toward the lower channels; C: close on the
       // boiling; D: back out, the whole core running hotter
       const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp, 0.04);
-      const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, 14, 5, 30, asp);
-      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, 12, 3, 28, asp, 0.14);
-      const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + 10, H * 0.7, -10, 6, 30, asp, 0.16);
+      const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, S2_VIEW.face, 5, 30, asp);
+      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, S2_VIEW.near, 3, 28, asp, 0.14);
+      const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + (P ? 6 : 10), H * 0.7, S2_VIEW.back, 6, 30, asp, 0.16);
       let f = blend(wide, face, minJerk(seg(t, sh.a, T.water + FACE_LAND)));
       f = blend(f, near, minJerk(seg(t, T.boils - BOIL_PUSH[0], T.boils + BOIL_PUSH[1])));
-      f = blend(f, back, minJerk(seg(t, T.gone + 0.05, sh.b - 0.05)));
+      f = blend(f, back, minJerk(seg(t, T.gone - GONE_PULL, sh.b - 0.05)));
       return { f, ap: APERTURE.core };
     }
     case 'S5': {
@@ -311,10 +328,10 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       const R = PAGE_REGION.rod;
       if (P) {
         const a = onPage(manual, S7_FRAMES.pAll, 14, 30, asp, 1.0), b = onPage(manual, R.both, 12, 30, asp, 1.04);
-        return { f: blend(a, b, minJerk(seg(t, T.all - 0.2, T.down2 + 0.2))), ap: APERTURE.page };
+        return { f: blend(a, b, minJerk(seg(t, T.all - S7_PUSH[0], T.down2 + S7_PUSH[1]))), ap: APERTURE.page };
       }
       const a = onPage(manual, S7_FRAMES.l, 14, 30, asp, 1.0), b = onPage(manual, S7_FRAMES.down, 12, 30, asp, 1.0);
-      return { f: blend(a, b, minJerk(seg(t, T.all - 0.2, T.down2 + 0.2))), ap: APERTURE.page };
+      return { f: blend(a, b, minJerk(seg(t, T.all - S7_PUSH[0], T.down2 + S7_PUSH[1]))), ap: APERTURE.page };
     }
   }
 }
@@ -360,17 +377,22 @@ const section: CinemaSection = {
     const t = sub.t;
     const sh = shotAt(T, sub.frameT);
     const coreShot = sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8';
-    room.update(t, { ...roomState(T, t), fill: coreShot ? CORE_KEY.fill : 1 });
+    // S2: the key rises (and the fill eases down) over the first move, the case in the room → the face (S2_VIEW)
+    const keyK = coreShot ? 1 : sh.s === 'S2' ? minJerk(seg(t, sh.a, T.water + FACE_LAND)) : 0;
+    room.update(t, { ...roomState(T, t), fill: 1 - (1 - CORE_KEY.fill) * keyK });
     // the case's glass: on in the wide, faded for the close shots (its reflections of the tubes would veil the face)
     const glass = sh.s === 'S2' ? 1 - (1 - CLOSE_GLASS) * minJerk(seg(t, sh.a, T.water)) : CLOSE_GLASS;
     core.pose(t, { ...coreState(T, sh.s, t), glass });
     core.group.visible = sh.s === 'S2' || sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8';
     // the core's key in the rods shots (CORE_KEY)
-    if (coreShot) {
+    if (keyK > 0) {
       core.group.updateMatrixWorld(true);
       const c = core.anchor('center');
-      const from = core.group.localToWorld(c.clone().add(V(CORE_KEY.from[0], CORE_KEY.from[1], CORE_KEY.from[2])));
-      st.key.set(core.group.localToWorld(c.clone()), CORE_KEY.lux, { from, angle: CORE_KEY.angle, penumbra: CORE_KEY.penumbra });
+      const s2 = sh.s === 'S2';
+      const lf = s2 ? S2_KEY.from : CORE_KEY.from;
+      const from = core.group.localToWorld(c.clone().add(V(lf[0], lf[1], lf[2])));
+      const at = core.group.localToWorld(c.clone().add(V(0, s2 ? S2_KEY.aim : 0, 0)));
+      st.key.set(at, (s2 ? S2_KEY.lux : CORE_KEY.lux) * keyK, { from, angle: CORE_KEY.angle, penumbra: CORE_KEY.penumbra });
     } else st.key.off();
     const { f, ap, focus } = camera(st, sh, t, cin.camera.aspect);
     cin.shot(f.pos, f.target, { fov: f.fov, aperture: ap, focus });

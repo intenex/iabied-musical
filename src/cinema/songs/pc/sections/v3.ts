@@ -82,9 +82,20 @@ const S1_MOVE = [0.5, 1.4];
 /** S5b: the pull back from AI No. 1 to both sheets runs from PLANS_PULL[0] before L15 to PLANS_PULL[1] after its
  *  "smarter" (s) */
 const PLANS_PULL = [0.7, 0.95];
-/** 9:16's pull goes further across (to AI No. 2's bigger sheet), so it takes longer (mv7-14: it peaked at 42 px a
- *  frame in 2.5 s) */
-const PLANS_PULL_P = [1.0, 1.25];
+/** 9:16's pull goes further across (to AI No. 2's bigger sheet), so it takes longer, from before AI No. 1's line
+ *  ends (mv7-14: it peaked at 42 px a frame in 2.5 s) */
+const PLANS_PULL_P = [1.7, 1.25];
+/** …and it cruises: this share of it at each end eases in and out (velocity on a smoothstep ramp), the middle runs at
+ *  an even speed, so its peak is 1.43 × its mean instead of minJerk's 1.88 (mv7-14 sweep 7: 9:16 peaked at 34 px a
+ *  frame; [1.0, 1.25] under minJerk) */
+const PLANS_EASE_P = 0.3;
+/** an eased move that cruises: velocity ramps up (smoothstep) over the first `a` of it, holds, ramps down over the last */
+function cruise(u: number, a: number): number {
+  const x = clamp01(u);
+  const I = (v: number) => v * v * v - (v * v * v * v) / 2;
+  const p = x < a ? a * I(x / a) : x > 1 - a ? 1 - a - a * I((1 - x) / a) : a / 2 + (x - a);
+  return p / (1 - a);
+}
 /** S6b: the window is held still from the cut (its glow comes up); a CUT in to the museum label (WIRING DIAGRAM: NONE)
  *  SPEC_CUT s before the first "piece", held; then one slow pull back to the whole specimen from back[0] before "grown"
  *  to back[1] after "nobody" (s). mv-cam-c: it was a push in from before the cut and straight back out, the label held
@@ -498,7 +509,8 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const mid = s1.clone().lerp(s2, P ? 0.82 : 0.55);
       const far = { pos: mid.clone().add(up.clone().multiplyScalar(P ? PLANS_CAM.farP : PLANS_CAM.far)).add(V(0, 0.05, 0.05)), target: mid.clone().add(P ? PLANS_CAM.farAimP : PLANS_CAM.farAim), fov: P ? 50 : 36, aperture: AP_MACRO };
       const pull = P ? PLANS_PULL_P : PLANS_PULL;
-      return mixV(near, far, minJerk(seg(t, T.l15 - pull[0], T.smarter15 + pull[1])));
+      const u = seg(t, T.l15 - pull[0], T.smarter15 + pull[1]);
+      return mixV(near, far, P ? cruise(u, PLANS_EASE_P) : minJerk(u));
     }
     case 'S6b': {
       // the window: the shutter rises; in to the museum label on "piece by piece" (WIRING DIAGRAM: NONE); up the
