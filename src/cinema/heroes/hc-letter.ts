@@ -1061,7 +1061,7 @@ export function heapSlot(i: number, centre: THREE.Vector3Like, o: { radius?: num
  * letter i of a stream from the tube: fired at t0 + i / rate, flies along an arc, lands in
  * `area` (centre, radius) on top of the ones before it. Before its shot it's hidden.
  */
-export function pour(t: number, i: number, t0: number, rate: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, area: { centre: THREE.Vector3Like; radius: number }, o: { dur?: number; thick?: number; roll?: PourRoll; turn?: number } = {}): LetterPose {
+export function pour(t: number, i: number, t0: number, rate: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, area: { centre: THREE.Vector3Like; radius: number }, o: { dur?: number; thick?: number; roll?: PourRoll; turn?: number; settle?: (slot: LetterPose) => void } = {}): LetterPose {
   const ts = t0 + i / rate + (hash(i * 1.7) - 0.5) * (0.6 / rate);
   const slot = heapSlot(i, area.centre, { radius: area.radius, thick: o.thick ?? 0.0012 });
   // (`turn`: its landing spot turned round the heap's centre, rad: the patter's flood steers its letters clear of the stamp)
@@ -1071,6 +1071,8 @@ export function pour(t: number, i: number, t0: number, rate: number, mouth: { po
     slot.pos = { x: area.centre.x + dx * c - dz * sn, y: slot.pos.y, z: area.centre.z + dx * sn + dz * c };
     slot.yaw = (slot.yaw ?? 0) - o.turn;
   }
+  // (`settle`: the caller rests the landing spot on what's under it, e.g. a deed on the blotter)
+  o.settle?.(slot);
   if (o.roll) return pourRolled(t, i, ts, mouth, slot, o.roll, o.dur ?? 0.38);
   if (t < ts) return { ...slot, show: 0 };
   const dur = (o.dur ?? 0.38) * (0.85 + hash(i * 6.1) * 0.3);

@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, hash } from '../../../kit/anim.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
 import { kickAt, kickDip, kickEnv } from './kick.ts';
-import { PropositionCard, Envelope, LetterPile, Tally, flight, pour, printedAt, tallyRoll, letterReady, LETTER } from '../../../heroes/hc-letter.ts';
+import { PropositionCard, Envelope, LetterPile, Tally, flight, pour, printedAt, tallyRoll, letterReady, LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
 import { HcStamp, InkPrint, STAMP, slam, inkMotion, type SlamState } from '../../../heroes/hc-stamp.ts';
 import { MindInstrument, compassReady } from '../../../heroes/cn-compass.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
@@ -13,7 +13,7 @@ import { hatch, inkText, font } from '../../../heroes/hc-art.ts';
 import { VOICES } from '../look.ts';
 import { PATTER } from '../copy.ts';
 import { HC } from '../palette.ts';
-import { Valentine, Deed, SolidPrint, flutter, VAL } from './patter-props.ts';
+import { Valentine, Deed, SolidPrint, flutter, VAL, DEED } from './patter-props.ts';
 import { paperTag } from './patter-hud.ts';
 import { patterTimes, LINES_PATTER, type PatterTimes } from './patter-time.ts';
 import { slamShutter } from './slam-shutter.ts';
@@ -284,6 +284,20 @@ const DODGE = { turns: [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI], margin: 0.
  *  half (PUMP_SPOT) */
 const FLOOD_ARC = { lift: [0.02, 0.04] as [number, number], reach: [0.1, 0.08] as [number, number] };
 const FLOOD_AREA = { centre: PILE.centre.clone().add(new THREE.Vector3(0.05, 0, -0.05)), radius: 0.11 };
+/** G: a flood letter that lands over the deed rests on it: its spot is lifted this much (m) where its sheet overlaps the
+ *  deed's footprint (sweep 7: the heap's tilted edges dipped under the deed's back edge, 112.7) */
+const DEED_LIFT = 0.007;
+function settleOnDeed(slot: LetterPose) {
+  const d = REST.deed;
+  const dx = slot.pos.x - d.pos.x;
+  const dz = slot.pos.z - d.pos.z;
+  const c = Math.cos(d.yaw);
+  const sn = Math.sin(d.yaw);
+  const lx = dx * c - dz * sn;
+  const lz = dx * sn + dz * c;
+  const reach = Math.hypot(LETTER.env.w, LETTER.env.h) / 2;
+  if (Math.abs(lx) < DEED.w / 2 + reach * 0.8 && Math.abs(lz) < DEED.h / 2 + reach * 0.8) slot.pos = { x: slot.pos.x, y: slot.pos.y + DEED_LIFT, z: slot.pos.z };
+}
 /** G: where the stamp pumps (offset from the pile's centre, toward the front left, away from the stream) and its spread */
 const PUMP_SPOT = { x: -0.06, z: 0.06, dx: 0.1, dz: 0.07 };
 const dodgeTurn = new Map<number, number>();
@@ -342,7 +356,7 @@ function dodgeHits(i: number, ts: number, mouth: { pos: THREE.Vector3; dir: THRE
     const tt = lerp(t0, t1, k / DODGE.samples);
     const S = stampInverse(tt);
     if (!S) continue;
-    const p = pour(tt, i, ts - i / 10, 10, mouth, FLOOD_AREA, { dur: FLOOD_FLIGHT, thick: PILE_THICK, roll: { len: LETTER.env.w, slide, ...FLOOD_ARC }, turn });
+    const p = pour(tt, i, ts - i / 10, 10, mouth, FLOOD_AREA, { dur: FLOOD_FLIGHT, thick: PILE_THICK, roll: { len: LETTER.env.w, slide, ...FLOOD_ARC }, turn, settle: settleOnDeed });
     if ((p.show ?? 1) <= 0) continue;
     const q = p.quat ?? _lq.setFromEuler(_se.set(p.tiltX ?? 0, p.yaw ?? 0, (p.tiltZ ?? 0) + (p.flip ?? 0) * Math.PI, 'YXZ'));
     const hw = (LETTER.env.w / 2) * (p.out ?? 1);
@@ -716,7 +730,7 @@ const section: CinemaSection = {
     if (flooding) {
       for (let i = 0; i < FLOOD_N; i++) {
         const ts = floodShot(i);
-        const p = pour(t, i, ts - i / 10, 10, mouth, FLOOD_AREA, { dur: FLOOD_FLIGHT, thick: PILE_THICK, roll: { len: LETTER.env.w, slide: FLOOD_SLIDE(i), ...FLOOD_ARC }, turn: floodTurn(i, ts, mouth) });
+        const p = pour(t, i, ts - i / 10, 10, mouth, FLOOD_AREA, { dur: FLOOD_FLIGHT, thick: PILE_THICK, roll: { len: LETTER.env.w, slide: FLOOD_SLIDE(i), ...FLOOD_ARC }, turn: floodTurn(i, ts, mouth), settle: settleOnDeed });
         // (the polish pass: in H the camera sits in front of the tube's mouth, so the flood's last letters, still in
         // flight at the cut, flew through the lens as a full-frame smear: they're gone in H)
         if (s === 'H' && t < ts + FLOOD_FLIGHT) p.show = 0;
