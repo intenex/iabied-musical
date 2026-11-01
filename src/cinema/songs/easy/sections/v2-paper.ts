@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { V2 } from '../copy.ts';
 import { fitWidth } from '../../../kit/fit.ts';
+import { DESK_LAMP, OCC_GLSL, occUniforms } from './v2-desk.ts';
 
 /**
  * Verse 2's paper: the typed strip (Wilbur to Orville), the forecast cards
@@ -571,7 +572,8 @@ export function stampTexture(lines: string[], color = BONE) {
 export class Sheet {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
-  constructor(tex: THREE.Texture, readonly w = 1.4, readonly h = 1.0, opts: { seg?: number; transparent?: boolean; emissive?: number } = {}) {
+  /** opts.occ: on the drafting table (v2-desk.ts): the lamp's cone, and shadows from the sheets above it */
+  constructor(tex: THREE.Texture, readonly w = 1.4, readonly h = 1.0, opts: { seg?: number; transparent?: boolean; emissive?: number; occ?: boolean } = {}) {
     const seg = opts.seg ?? 24;
     const g = new THREE.PlaneGeometry(w, h, seg, Math.max(2, Math.round((seg * h) / w)));
     this.mat = new THREE.ShaderMaterial({
@@ -593,7 +595,9 @@ export class Sheet {
         uLampI: { value: 0 },
         uFogD: { value: 0 },
         uFog: { value: new THREE.Color(0.05, 0.06, 0.08) },
+        ...(opts.occ ? { ...occUniforms(), uLampAim: { value: DESK_LAMP.aim.clone() }, uLampCone: { value: DESK_LAMP.cone.clone() } } : {}),
       },
+      defines: opts.occ ? { OCC: 1 } : {},
       vertexShader: /* glsl */ `
         uniform float uCurl, uWave, uTime;
         varying vec2 vUv; varying vec3 vN; varying vec3 vW;
@@ -611,6 +615,10 @@ export class Sheet {
       fragmentShader: /* glsl */ `
         uniform sampler2D tMap; uniform vec3 uKey, uKeyCol, uAmb, uLamp, uFog; uniform float uKeyI, uAlpha, uEmis, uLampI, uFogD;
         varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+        #ifdef OCC
+        uniform vec3 uLampAim; uniform vec2 uLampCone;
+        ${OCC_GLSL}
+        #endif
         void main(){
           vec4 tx = texture2D(tMap, vUv);
           vec3 n = normalize(vN);
@@ -619,7 +627,13 @@ export class Sheet {
           float dif = max(dot(n, uKey), 0.0);
           vec3 Ld = uLamp - vW; float ld = length(Ld); Ld /= ld;
           float lamp = max(dot(n, Ld), 0.0) * uLampI / (1.0 + 0.15 * ld * ld);
+          #ifdef OCC
+          lamp *= smoothstep(uLampCone.y, uLampCone.x, dot(-Ld, normalize(uLampAim - uLamp))) * occLit(vW);
+          #endif
           vec3 col = tx.rgb * (uAmb + uKeyCol * (dif * uKeyI + lamp)) + tx.rgb * uEmis;
+          #ifdef OCC
+          col *= occAO(vW);
+          #endif
           col += vec3(0.2, 0.22, 0.25) * pow(1.0 - abs(dot(n, v)), 5.0) * 0.3;
           float d = length(cameraPosition - vW);
           col = mix(col, uFog, 1.0 - exp(-d * uFogD));

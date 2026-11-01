@@ -4,6 +4,7 @@ import { clamp01, hash, seg } from '../../../kit/anim.ts';
 import { fernAtlas, mountainsArt, treeAtlas } from './bridge-art.ts';
 import { lockKick, rise, type PieceDef } from './bridge-shore.ts';
 import type { BT } from './bridge-time.ts';
+import { foldLeans, forwardOpen, foldBow, viewUp, restLift, type FoldPiece } from './bridge-fold.ts';
 
 /**
  * PAGE 2 · 470,000,000 YEARS AGO · "the stone turned to forest".
@@ -13,6 +14,9 @@ import type { BT } from './bridge-time.ts';
  * then the first forests (archaeopteris, tree ferns, lycopsid poles). On
  * "never the same" the forest thickens.
  */
+
+/** the trees' envelope (the furthest row from the spine, the tallest tree) for the turning leaf's outline */
+const TREES_ENV: FoldPiece = { xc: 0, s: 1.86, w: 3.9, h: 0.44 };
 
 export const ROCK = new THREE.Color(0.42, 0.42, 0.41);
 export const MOSS = new THREE.Color(0.24, 0.44, 0.16);
@@ -59,7 +63,7 @@ export class Forest {
       { tex: m4, w: 1.5, h: 0.36, xc: 1.2, s: 1.46, d0: 0.22 },
     ];
     for (const p of this.pieces) {
-      p.card = new Card(U, { w: p.w, h: p.h, ink: p.tex.ink, wash: p.tex.wash, phase: p.tex.phase, freq: 86, trans: 0.32, seg: [16, 6] });
+      p.card = new Card(U, { w: p.w, h: p.h, ink: p.tex.ink, wash: p.tex.wash, phase: p.tex.phase, freq: 86, trans: 0.32, seg: [16, 6], back: 'print' });
       p.card.u.uBow.value = 0.5;
       this.mossify(p.card.au);
       this.group.add(p.card.mesh);
@@ -123,7 +127,7 @@ export class Forest {
     return (this.x1 - this.x0 + 0.8) * seg(t, this.tA, this.tB);
   }
 
-  update(t: number, o: number, leaf: Leaf, sub: { flat: number }) {
+  update(t: number, o: number, leaf: Leaf, sub: { flat: number; face?: LeafPose; cam?: THREE.Vector3 }) {
     const vis = o > 0.002;
     this.group.visible = vis;
     const R = this.frontR(t);
@@ -133,16 +137,26 @@ export class Forest {
     leaf.au.uAnimGlow.value.setRGB(0.34, 0.85, 0.16).multiplyScalar(g);
     if (!vis) return;
     const pose: LeafPose = leaf.pose;
-    for (const p of this.pieces) {
+    // each piece folds forward and lies flat before the facing page reaches it (bridge-fold.ts)
+    const want = this.pieces.map((p) => {
       const r = rise(o, p.d0);
-      const phi = (Math.PI / 2) * r + lockKick(t, this.T.same2, 0.05) * r + sub.flat;
-      p.card!.onPage(pose, p.xc, p.s, Math.max(0, phi), 0.002);
+      return (Math.PI / 2) * r + lockKick(t, this.T.same2, 0.05) * r + sub.flat;
+    });
+    const beta = foldLeans(pose, sub.face, this.pieces, want, sub.cam);
+    this.pieces.forEach((p, i) => {
+      p.card!.onPage(pose, p.xc, p.s, Math.PI - beta[i], restLift(pose, beta[i], p.h));
+      foldBow(p.card!.u as never, beta[i]);
       p.card!.au.uAnimR.value = R;
       p.card!.au.uAnimGlow.value.setRGB(0.34, 0.85, 0.16).multiplyScalar(g);
-    }
+    });
+    // the trees and ferns lean forward with the layers, never steeper than the flattest,
+    // and (while the leaf turns) inside its outline from the camera: TREES_ENV is the tallest tree furthest out
+    const layers = Math.min(Math.min(...beta) / (Math.PI / 2), viewUp(pose, sub.cam, TREES_ENV));
     for (const ic of [this.trees, this.ferns]) {
       leaf.pose.apply(ic.lu);
-      ic.u.uOpen.value = clamp01((o - 0.25) / 0.6);
+      const f = Math.min(clamp01((o - 0.25) / 0.6), layers);
+      ic.u.uOpen.value = forwardOpen(f);
+      ic.u.uRest.value = restLift(pose, (Math.PI / 2) * f, TREES_ENV.h) - 0.002;
     }
   }
 }

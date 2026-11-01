@@ -308,10 +308,22 @@ class Bridge {
     const so = L[0].pose.frame(SHORE_SKY.origin[0], SHORE_SKY.origin[1]);
     L[0].au.uAnimO.value.copy(so.P);
     L[0].au.uAnimR.value = lerp(-0.6, 4.2, Math.pow(seg(t, T.poison - 0.05, T.never1 + 0.3), 0.85));
+    // camera (look-dev override: &bcam=x,y,z,lx,ly,lz,fov); first, so a turning leaf's pop-ups can keep inside its outline
+    const c = this.cam(t, cin.portrait, sub.frameT);
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('bcam') : null;
+    if (dbg) {
+      const v = dbg.split(',').map(Number);
+      c.pos.set(v[0], v[1], v[2]);
+      c.look.set(v[3], v[4], v[5]);
+      c.fov = v[6] ?? 30;
+      c.ap = 0;
+      c.focus = undefined;
+    }
     const open = this.book.open;
-    this.shore.update(t, open[1], L[1].pose, { flat: 0 });
-    this.forest.update(t, open[2], L[2], { flat: 0 });
-    this.barley.update(t, open[3], L[3], { flat: 0 });
+    // each spread's pop-ups fold flat before the facing page (the leaf before) meets them, and rise as it lifts off (bridge-fold.ts)
+    this.shore.update(t, open[1], L[1].pose, { flat: 0, face: L[0].pose, cam: c.pos });
+    this.forest.update(t, open[2], L[2], { flat: 0, face: L[1].pose, cam: c.pos });
+    this.barley.update(t, open[3], L[3], { flat: 0, face: L[2].pose, cam: c.pos });
     const lat = this.lattice.update(t, open[4], L[4].pose);
     // the ghost of the city stands just behind the mind, at the same footing
     this.ghost.onPage(L[4].pose, 0, this.lattice.ss - 0.04, (Math.PI / 2) * smooth(clamp01((open[4] - 0.05) / 0.9)));
@@ -334,17 +346,6 @@ class Bridge {
       U.uGlowRange.value = 0.45 + lat.h * 0.45;
     } else U.uGlowCol.value.set(0, 0, 0);
     this.dust.update(t);
-    // camera (look-dev override: &bcam=x,y,z,lx,ly,lz,fov)
-    const c = this.cam(t, cin.portrait, sub.frameT);
-    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('bcam') : null;
-    if (dbg) {
-      const v = dbg.split(',').map(Number);
-      c.pos.set(v[0], v[1], v[2]);
-      c.look.set(v[3], v[4], v[5]);
-      c.fov = v[6] ?? 30;
-      c.ap = 0;
-      c.focus = undefined;
-    }
     // a macro rig: tiny drift; a kick on each lock / stamp
     const kick = hit(t, T.same1, 0.1) + hit(t, T.same2, 0.1) + hit(t, T.same3, 0.1);
     const sh = new THREE.Vector3(noise1(t * 0.8, 1), noise1(t * 0.7, 2), noise1(t * 0.6, 3)).multiplyScalar(0.005 + 0.02 * kick);

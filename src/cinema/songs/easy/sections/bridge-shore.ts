@@ -3,6 +3,7 @@ import { BOOK, Card, type LeafPose, type PopupU } from '../../../heroes/popup.ts
 import { clamp01, easeOutBack, hash, seg, smooth } from '../../../kit/anim.ts';
 import { matArt, plumeArt, stromatoliteArt, volcanoArt, wavesArt, type Dome, type Tex2 } from './bridge-art.ts';
 import type { BT } from './bridge-time.ts';
+import { foldLeans, foldBow, restLift } from './bridge-fold.ts';
 
 /**
  * PAGE 1 · 2,500,000,000 YEARS AGO · "the air turned to poison".
@@ -90,7 +91,7 @@ export class Shore {
       { tex: w3, w: 1.8, h: 0.12, xc: -1.2, s: 1.56, d0: 0.25 },
     ];
     for (const p of this.pieces) {
-      p.card = new Card(U, { w: p.w, h: p.h, ink: p.tex.ink, wash: p.tex.wash, phase: p.tex.phase, freq: p.freq ?? 66, trans: 0.32, seg: [16, 6] });
+      p.card = new Card(U, { w: p.w, h: p.h, ink: p.tex.ink, wash: p.tex.wash, phase: p.tex.phase, freq: p.freq ?? 66, trans: 0.32, seg: [16, 6], back: 'print' });
       p.card.u.uBow.value = 0.6;
       this.group.add(p.card.mesh);
     }
@@ -129,16 +130,21 @@ export class Shore {
     this.group.add(this.bubbles.points);
   }
 
-  update(t: number, o: number, pose: LeafPose, sub: { flat: number }) {
+  update(t: number, o: number, pose: LeafPose, sub: { flat: number; face?: LeafPose; cam?: THREE.Vector3 }) {
     const T = this.T;
     const vis = o > 0.002;
     this.group.visible = vis;
     if (!vis) return;
-    for (const p of this.pieces) {
+    // each piece folds forward and lies flat before the facing page reaches it (bridge-fold.ts)
+    const want = this.pieces.map((p) => {
       const r = rise(o, p.d0);
-      const phi = (Math.PI / 2) * r + lockKick(t, T.same1, 0.05) * r + sub.flat;
-      p.card!.onPage(pose, p.xc, p.s, Math.max(0.0, phi), 0.002);
-    }
+      return (Math.PI / 2) * r + lockKick(t, T.same1, 0.05) * r + sub.flat;
+    });
+    const beta = foldLeans(pose, sub.face, this.pieces, want, sub.cam);
+    this.pieces.forEach((p, i) => {
+      p.card!.onPage(pose, p.xc, p.s, Math.PI - beta[i], restLift(pose, beta[i], p.h));
+      foldBow(p.card!.u as never, beta[i]);
+    });
     // the old mats shrivel on "poison": cup and curl, darken
     this.mats.forEach((m) => {
       const k = m.old ? smooth(seg(t, T.poison + 0.08 * m.seed, T.poison + 1.3 + 0.1 * m.seed)) : 0;

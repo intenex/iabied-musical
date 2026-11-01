@@ -6,8 +6,10 @@ import { text3d, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, hit, shake, lerp, clamp01, hash } from '../../../kit/anim.ts';
 import { flyerUniforms, buildFlyer1903, buildGlider1901, buildRail, type WrightMachine, type FlyerU } from '../../../heroes/flyer.ts';
 import { duneUniforms, duneMesh, DuneSky, SandDrift, duneH, duneN, shadowCaster, HILL, CREST, type DuneU } from './v2-dunes.ts';
-import { tapeTexture, cardTexture, blueprintTexture, stampTexture, Sheet, canvasTex, type Tape, type CardSpec } from './v2-paper.ts';
+import { restGlider, clearWreck, SunShadow } from './v2-wreck.ts';
+import { tapeTexture, cardTexture, blueprintTexture, stampTexture, Sheet, type Tape, type CardSpec } from './v2-paper.ts';
 import { Build } from './v2-build.ts';
+import { DESK_LAMP, copyOcc, deskMaterial, setOcc, steelRule } from './v2-desk.ts';
 import { SHARED, V2 } from '../copy.ts';
 
 /**
@@ -31,6 +33,10 @@ import { SHARED, V2 } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning (seconds)
 /** each cut leads its line's first word by: tape ("Told"), quote ("Man"), flyer ("Nineteen-oh-three"), corridor ("Nobody"), prints ("But"), build ("Somebody") */
+/** the prints' light (v2-desk.ts has the lamp itself): the table's lamp, and on the blueprints the lamp, the soft key and their own glow */
+const PRINTS_LIGHT = { table: 3.0, sheetLamp: 3.2, sheetKey: 0.15, sheetEmis: 0.06 };
+/** the steel rule along the far edge of the prints (table units: x, z of its centre, length, yaw) */
+const PRINTS_RULE = { x: 0.15, z: -1.42, len: 2.7, yaw: 0.035 };
 const CUT_LEAD = { tape: 0.05, quote: 0.06, flyer: 0.04, corridor: 0.05, prints: 0.05, build: 0.05 };
 /** the build's EASY CALL chip starts riffling this long before "does", so it slams home on the word */
 const BUILD_CHIP_LEAD = 0.25;
@@ -115,6 +121,10 @@ function shotAt(T: Times, t: number): Shot {
 
 // ---------------------------------------------------------------- world
 const G_POS = new THREE.Vector3(-21, 0, -46);
+/** sub-frames (aperture samples) for the tape shot's shallow focus */
+const TAPE_SAMPLES = 40;
+/** half-size (m) of the fine sand patch under the wreck */
+const WRECK_PATCH = 10;
 const DUSK_SUN = new THREE.Vector3(-0.94, 0.17, -0.34).normalize();
 function pickGliderSpot() {
   // the most sun-facing gentle slope near the hill's foot (so the sand around the wreck catches the light)
@@ -142,7 +152,9 @@ interface World {
   sky: DuneSky;
   sand: SandDrift;
   glider: WrightMachine;
-  gShadow: ReturnType<typeof shadowCaster>;
+  /** the fine sand under the wreck (its furrows and heaps need a finer mesh than the dunes') */
+  patch: THREE.Mesh;
+  gShadow: SunShadow;
   figure: THREE.Mesh;
   flyer: WrightMachine;
   fShadow: ReturnType<typeof shadowCaster>;
@@ -151,8 +163,8 @@ interface World {
   quote: { words: Text3D[]; root: THREE.Group };
   space: THREE.Group;
   void: THREE.Mesh;
-  corridor: { root: THREE.Group; rail: THREE.Mesh; railMat: THREE.ShaderMaterial; cards: Sheet[]; hero: Sheet[]; marks: { beam: THREE.Mesh; mat: THREE.ShaderMaterial; label: Text3D; sub: Text3D }[]; fog: THREE.Mesh[]; fogMat: THREE.ShaderMaterial; years: Text3D[] };
-  prints: { root: THREE.Group; table: THREE.Mesh; sheets: Sheet[]; stamps: Sheet[] };
+  corridor: { root: THREE.Group; rail: THREE.Mesh; railMat: THREE.ShaderMaterial; floorMat: THREE.ShaderMaterial; cards: Sheet[]; hero: Sheet[]; marks: { beam: THREE.Mesh; mat: THREE.ShaderMaterial; label: Text3D; sub: Text3D }[]; fog: THREE.Mesh[]; fogMat: THREE.ShaderMaterial; years: Text3D[] };
+  prints: { root: THREE.Group; table: THREE.Mesh; rule: THREE.Mesh; sheets: Sheet[]; stamps: Sheet[] };
   build: Build;
 }
 let world: World | null = null;
@@ -272,9 +284,14 @@ async function build(ctx: SectionCtx): Promise<World> {
   // ---- the machines
   const fu = flyerUniforms();
   const glider = buildGlider1901(fu);
+  // nobody lies on the wreck: Wilbur has walked off to the crest (the HUD's WILBUR); the hero's prone pilot (its one
+  // dark mesh) showed through the backlit muslin and crossed the wing in the tape shot
+  const pilot = glider.group.children.find((o) => (o as THREE.Mesh).material === glider.mats[3]);
+  if (pilot) glider.group.remove(pilot);
   root.add(glider.group);
-  const gShadow = shadowCaster(glider.group, 0.55);
-  root.add(gShadow.group);
+  const gShadow = new SunShadow(glider.group);
+  const patch = duneMesh(du, 2 * WRECK_PATCH, 500, { x: G_POS.x, z: G_POS.z }, true);
+  root.add(patch);
   const figure = new THREE.Mesh(figureGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.006, 0.006, 0.008) }));
   figure.frustumCulled = false;
   root.add(figure);
@@ -361,18 +378,30 @@ async function build(ctx: SectionCtx): Promise<World> {
   const railMesh = new THREE.Mesh(new THREE.PlaneGeometry(40, 0.12, 400, 1).rotateX(-Math.PI / 2).translate(10, 0.002, 0), railMat);
   railMesh.frustumCulled = false;
   corr.add(railMesh);
-  // an engraved floor: a grid of years receding toward the wall, fading into the dark and the fog
+  // the floor: a dark engraved plate. White-line hatching along the timeline (the film's engraving), thicker where
+  // the light falls (the rail, each lit year), finer and darker toward the wall and the fog; it still mirrors the wall
   const floorMat = new THREE.ShaderMaterial({
-    uniforms: { uFogX: { value: FOG_X } },
+    uniforms: { uFogX: { value: FOG_X }, uMarks: { value: MILESTONES.map((m) => m.x) }, uLit: { value: MILESTONES.map(() => 0) } },
     vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `uniform float uFogX; varying vec3 vW;
+    fragmentShader: /* glsl */ `uniform float uFogX; uniform float uMarks[${MILESTONES.length}]; uniform float uLit[${MILESTONES.length}]; varying vec3 vW;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+      // an engraved line of width w (0..1 of the pitch); far away it melts into its average tone
       float ln(float f, float w){ float fw = max(fwidth(f), 1e-5); float x = abs(fract(f) - 0.5); float L = 1.0 - smoothstep(w * 0.5 - fw, w * 0.5 + fw, x); return mix(L, w, smoothstep(0.3, 0.7, fw)); }
       void main(){
-        float gx = ln(vW.x / 0.75 + 0.5, 0.04) * step(0.0, vW.x) + ln(vW.x / 0.65 + 0.5, 0.03) * step(vW.x, 0.0) * 0.6;
-        float gz = ln(vW.z / 0.75, 0.04);
-        float L = max(gx, gz * 0.7);
-        float fade = exp(-abs(vW.z) * 0.32) * exp(-max(0.0, vW.x - uFogX) * 0.5);
-        vec3 col = vec3(0.004, 0.006, 0.012) + vec3(0.2, 0.32, 0.6) * L * 0.16 * fade;
+        // the light on the plate: the rail's glow, and a pool under each AI jump once it is lit
+        float tone = 0.22 + 0.5 * exp(-abs(vW.z) * 0.8);
+        for(int i = 0; i < ${MILESTONES.length}; i++) tone += uLit[i] * 0.55 * exp(-pow((vW.x - uMarks[i]) / 0.9, 2.0)) * exp(-abs(vW.z) * 0.6);
+        tone *= exp(-max(0.0, vW.x - uFogX) * 0.5);
+        tone = clamp(tone, 0.0, 1.0);
+        // the burin wobbles a little: lines along x, pitch 0.05, width by tone
+        float wob = (vn(vec2(vW.x * 0.7, vW.z * 3.0)) - 0.5) * 0.35;
+        float L = ln(vW.z / 0.05 + wob, mix(0.05, 0.42, tone));
+        // in the darkest plate a second, finer cut across at a slant
+        L = max(L, ln((vW.x * 0.26 + vW.z) / 0.035, 0.08) * 0.35 * (1.0 - smoothstep(0.05, 0.3, tone)));
+        float fade = exp(-abs(vW.z) * 0.26) * exp(-max(0.0, vW.x - uFogX) * 0.5);
+        vec3 col = vec3(0.004, 0.006, 0.011) + vec3(0.42, 0.5, 0.66) * L * (0.1 + 0.3 * tone) * fade;
         // a glossy black floor: the mirrored wall shows through, more at grazing angles
         vec3 vd = normalize(cameraPosition - vW);
         float a = mix(0.62, 0.9, clamp(vd.y * 1.6, 0.0, 1.0));
@@ -475,33 +504,21 @@ async function build(ctx: SectionCtx): Promise<World> {
     corr.add(m);
     fog.push(m);
   }
-  // ---- the prints: a dark drafting table under a lamp
+  // ---- the prints: a walnut drafting table in a lamp's pool (v2-desk.ts), a steel rule along the far edge
   const prints = new THREE.Group();
   space.add(prints);
-  const tableTex = canvasTex(1024, 1024, (c) => {
-    c.fillStyle = '#0B0D11';
-    c.fillRect(0, 0, 1024, 1024);
-    let s = 3;
-    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 9000; i++) {
-      c.fillStyle = `rgba(160,170,190,${0.02 * r()})`;
-      c.fillRect(r() * 1024, r() * 1024, 1 + r() * 30, 1);
-    }
-    c.strokeStyle = 'rgba(160,180,220,0.08)';
-    for (let x = 0; x < 1024; x += 64) {
-      c.beginPath();
-      c.moveTo(x, 0);
-      c.lineTo(x, 1024);
-      c.stroke();
-    }
-  });
-  const table = new Sheet(tableTex, 8, 8, { seg: 2 });
-  table.mesh.rotation.x = -Math.PI / 2;
-  table.mesh.position.set(0, -0.005, 0);
-  prints.add(table.mesh);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), deskMaterial());
+  table.position.set(0, -0.005, 0);
+  table.frustumCulled = false;
+  prints.add(table);
+  const rule = steelRule(PRINTS_RULE.len, 0.1);
+  rule.position.set(PRINTS_RULE.x, -0.002, PRINTS_RULE.z);
+  rule.rotation.y = PRINTS_RULE.yaw;
+  prints.add(rule);
   const kinds = ['flight', 'nuclear', 'moon', 'brain'] as const;
-  const sheets = kinds.map((kd) => {
-    const s = new Sheet(blueprintTexture(kd), 1.4, 1.0, { seg: 20 });
+  const sheets = kinds.map((kd, i) => {
+    const s = new Sheet(blueprintTexture(kd), 1.4, 1.0, { seg: 20, occ: true });
+    s.u.uSelf.value = i;
     prints.add(s.mesh);
     return s;
   });
@@ -521,6 +538,7 @@ async function build(ctx: SectionCtx): Promise<World> {
     sky,
     sand,
     glider,
+    patch,
     gShadow,
     figure,
     flyer,
@@ -530,8 +548,8 @@ async function build(ctx: SectionCtx): Promise<World> {
     quote: { words, root: qroot },
     space,
     void: vmesh,
-    corridor: { root: corr, rail: railMesh, railMat, cards, hero, marks, fog, fogMat, years },
-    prints: { root: prints, table: table.mesh, sheets, stamps },
+    corridor: { root: corr, rail: railMesh, railMat, floorMat, cards, hero, marks, fog, fogMat, years },
+    prints: { root: prints, table, rule, sheets, stamps },
     build: buildObj,
   };
 }
@@ -596,32 +614,15 @@ function morningLook(W: World) {
 // ---------------------------------------------------------------- pose
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-function gliderPose(W: World) {
-  // nose-down in the sand after a bad hop, pointing at the low sun, one wingtip low
+function gliderPose(W: World, renderer: THREE.WebGLRenderer) {
+  // nose-down after a bad hop, pointing at the low sun: it rests on its skids and its uphill wingtip, which has
+  // ploughed into the sand (v2-wreck.ts: the rest, the furrows and heaps, the sun shadow)
   const g = W.glider.group;
-  const x = G_POS.x;
-  const z = G_POS.z;
   const sun = W.du.uSun.value;
   const yaw = Math.atan2(sun.z, -sun.x) + Math.PI + 0.35;
-  g.quaternion.setFromEuler(new THREE.Euler(0.13, yaw, -0.27, 'YXZ'));
-  g.position.set(x, 0, z);
-  g.updateMatrixWorld(true);
-  // drop it until the elevator's leading edge is buried 12 cm
-  const nose = g.localToWorld(new THREE.Vector3(2.55, 0.62, 0));
-  g.position.y = duneH(nose.x, nose.z) - 0.12 - (nose.y - 0);
-  g.updateMatrixWorld(true);
-  // the furrows it ploughed: from each skid's front back along the way it came
-  const back = g.localToWorld(new THREE.Vector3(-6.5, 0, 0)).sub(g.position).setY(0);
-  for (const [k, zz] of [
-    [0, 0.45],
-    [1, -0.45],
-  ] as const) {
-    const f = g.localToWorld(new THREE.Vector3(2.2, -0.2, zz));
-    const u = k === 0 ? W.du.uSkid0.value : W.du.uSkid1.value;
-    u.set(f.x, f.z, f.x + back.x, f.z + back.z);
-  }
-  W.du.uSkidAmt.value = 1;
-  return duneN(x, z);
+  restGlider(g, G_POS.x, G_POS.z, yaw, W.du);
+  W.du.uPatch.value.set(G_POS.x, G_POS.z, WRECK_PATCH, 1);
+  W.gShadow.render(renderer, W.du, sun, g.localToWorld(new THREE.Vector3(0.4, 0.7, 0)));
 }
 
 /** where the Flyer is along the rail (x), its height and pitch, at time t */
@@ -654,8 +655,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
   const outdoors = shot === 'glider' || shot === 'tape' || shot === 'quote' || shot === 'flyer';
   W.dunes.visible = W.sky.mesh.visible = W.sand.mesh.visible = outdoors;
   W.space.visible = !outdoors;
-  W.glider.group.visible = W.gShadow.group.visible = W.figure.visible = shot === 'glider' || shot === 'tape' || shot === 'quote';
-  W.du.uSkidAmt.value = 0;
+  W.glider.group.visible = W.patch.visible = W.figure.visible = shot === 'glider' || shot === 'tape' || shot === 'quote';
+  clearWreck(W.du);
   W.flyer.group.visible = W.fShadow.group.visible = W.rail.group.visible = shot === 'flyer';
   W.tape.mesh.visible = shot === 'tape';
   W.quote.root.visible = shot === 'quote';
@@ -684,9 +685,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
 
   if (shot === 'glider' || shot === 'tape' || shot === 'quote') {
     duskLook(W);
-    const n = gliderPose(W);
-    W.gShadow.update(n, v3(G_POS.x, duneH(G_POS.x, G_POS.z) + 0.02, G_POS.z), W.du.uSun.value);
-    W.gShadow.mat.opacity = 0.42;
+    gliderPose(W, cin.renderer);
     // the distant figure on a crest against the glow
     W.figure.position.set(FIG_POS.x, FIG_POS.y - 0.04, FIG_POS.z);
     W.figure.scale.setScalar(1.08);
@@ -881,6 +880,11 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
       C.marks[i].label.quaternion.copy(q);
       C.marks[i].sub.quaternion.copy(C.marks[i].label.quaternion);
     });
+    // each lit year warms the engraved floor under it
+    MILESTONES.forEach((_, i) => {
+      const t0 = ws[i] ?? ws[ws.length - 1];
+      C.floorMat.uniforms.uLit.value[i] = t >= t0 - 0.02 ? 0.7 + 0.6 * hit(t, t0, 0.35) : 0;
+    });
     C.railMat.uniforms.uTime.value = t;
     C.fogMat.uniforms.uTime.value = t;
     C.fogMat.uniforms.uAmt.value = 0.75 + 0.5 * seg(t, wf[2] ?? wf[0], wf[3] ?? wf[0] + 0.5);
@@ -910,20 +914,25 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     const homes = [v3(-1.15, 0.0, -0.45), v3(0.25, 0.002, -0.62), v3(1.25, 0.004, 0.25), v3(0.0, 0.006, 0.42)];
     const rots = [0.12, -0.08, 0.15, -0.03];
     const fromDir = [v3(-6, 0.6, -1), v3(1, 0.6, -6), v3(6, 0.6, 1), v3(0, 0.6, 6)];
+    const tb = W.prints.table.material as THREE.ShaderMaterial;
     P.sheets.forEach((s, i) => {
       const t0 = land[i] ?? ws[ws.length - 1];
       const k = easeOutExpo(seg(t, t0 - 0.32, t0));
       const p = homes[i].clone().add(fromDir[i].clone().multiplyScalar(1 - k));
+      const yaw = rots[i] + (1 - k) * 0.6;
       s.mesh.position.copy(p);
-      s.mesh.rotation.set(-Math.PI / 2, 0, rots[i] + (1 - k) * 0.6);
+      s.mesh.rotation.set(-Math.PI / 2, 0, yaw);
       s.mesh.visible = t > t0 - 0.34;
       s.u.uCurl.value = 0.25 * (1 - k) + 0.04;
-      s.u.uLamp.value.set(-0.6, 3.2, 1.2);
-      s.u.uLampI.value = 3.2;
-      s.u.uKeyI.value = 0.25;
-      s.u.uAmb.value.setRGB(0.04, 0.05, 0.08);
-      s.u.uEmis.value = 0.12;
+      s.u.uLamp.value.copy(DESK_LAMP.pos);
+      s.u.uLampI.value = PRINTS_LIGHT.sheetLamp;
+      s.u.uKeyI.value = PRINTS_LIGHT.sheetKey;
+      s.u.uAmb.value.setRGB(0.03, 0.035, 0.055);
+      s.u.uEmis.value = PRINTS_LIGHT.sheetEmis;
+      // each sheet shades the table and the sheets under it (a soft shadow while it flies in, a contact shade once down)
+      setOcc(tb.uniforms, i, p, 1.4, 1.0, yaw, s.mesh.visible ? 1 : 0);
     });
+    for (const m of [...P.sheets.map((s) => s.mat), W.prints.rule.material as THREE.ShaderMaterial]) copyOcc(tb.uniforms, m.uniforms);
     P.stamps.forEach((s, i) => {
       const t0 = (land[i] ?? ws[ws.length - 1]) + 0.1;
       const k = seg(t, t0 - 0.12, t0);
@@ -933,13 +942,10 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
       s.mesh.rotation.set(-Math.PI / 2, 0, rots[i] - 0.18);
       s.mesh.scale.setScalar(1 + 0.4 * (1 - k));
       s.u.uAlpha.value = k;
-      s.u.uLamp.value.set(-0.6, 3.2, 1.2);
+      s.u.uLamp.value.copy(DESK_LAMP.pos);
       s.u.uLampI.value = 2.0;
     });
-    const tb = W.prints.table.material as THREE.ShaderMaterial;
-    tb.uniforms.uLamp.value.set(-0.6, 3.2, 1.2);
-    tb.uniforms.uLampI.value = 3.0;
-    tb.uniforms.uKeyI.value = 0.1;
+    tb.uniforms.uLampI.value = PRINTS_LIGHT.table;
     // the build rises from the brain sheet
     const B = W.build;
     const bs = P.sheets[3];
@@ -979,7 +985,19 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
   }
   CREST.h = savedH;
   const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v2dbg') : null;
-  if (dbg) {
+  if (dbg === 'w') {
+    // look-dev: circle the wreck at its rest, in the shot's dusk (?v2dbg=w&v2a=<deg>&v2r=<m>&v2h=<m>)
+    const q = new URLSearchParams(location.search);
+    const a = THREE.MathUtils.degToRad(Number(q.get('v2a') ?? 0));
+    const r = Number(q.get('v2r') ?? 7);
+    const c = W.glider.group.localToWorld(new THREE.Vector3(0.4, 0.3, 1.2));
+    pos = c.clone().add(v3(Math.cos(a) * r, Number(q.get('v2h') ?? 2.2), Math.sin(a) * r));
+    tgt = c;
+    fov = portrait ? 60 : 40;
+    focus = pos.distanceTo(tgt);
+    aperture = 0;
+    roll = 0;
+  } else if (dbg) {
     // look-dev: orbit a machine (1 = Flyer, 2 = glider) in plain light
     morningLook(W);
     const tgtObj = dbg === '2' ? W.glider.group : W.flyer.group;
@@ -1283,7 +1301,9 @@ const section: CinemaSection = {
   samples(_ctx, t) {
     if (!TT) return 8;
     const s = shotAt(TT, t);
-    return s === 'flyer' ? 20 : s === 'corridor' ? 16 : s === 'build' ? 16 : 12;
+    // the tape: the wreck behind it is far out of focus, and its skids and pilot cross its bright wing; 12 aperture
+    // samples drew them as stepped copies (a torn-looking wing at 81.4)
+    return s === 'flyer' ? 20 : s === 'corridor' ? 16 : s === 'build' ? 16 : s === 'tape' ? TAPE_SAMPLES : 12;
   },
   lyrics(ctx, t) {
     if (!TT) return { place: 'low' };
