@@ -15,7 +15,7 @@ import { buildWorld, lightWindows, winCenter, FACADE_Z, type World } from './wor
 import { buildRooms, type Room } from './rooms.ts';
 import { Cards } from './cards.ts';
 import { Handoff } from './handoff.ts';
-import { OvertureShot, OV_FADE_IN, OV_MUSICAL_OUT, OV_MUSICAL_Y, OV_PULL_FROM_PIANO } from './overture.ts';
+import { OvertureShot, OV_FADE_IN, OV_LAND_EARLY, OV_MUSICAL_OUT, OV_MUSICAL_Y, OV_PULL_FROM_PIANO } from './overture.ts';
 import { loadScene } from '../../../show/stage/scene-video.ts';
 import type { RoomName } from './world.ts';
 
@@ -408,7 +408,7 @@ class ExteriorLook implements Look {
     this.toy.frame(cin, { ...f, shot: { ...f.shot, push: 0 } }, sub);
     WRAPPED_MASTER.cam = null;
     const lens = { focus: cin.lens.focus, aperture: cin.lens.aperture };
-    const end = this.scene.timing.duration;
+    const end = this.scene.timing.duration - OV_LAND_EARLY;
     // the cast settles into the prologue's frame 0 over the last moments, so the cut doesn't jump
     if (!NO_HANDOFF) this.handoff?.settle(cin, f.t, end);
     const cam = this.ov!.cam(f.t, P, cin.aspect, this.pullAt(), end, this.landing(P), lens);

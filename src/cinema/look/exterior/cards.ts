@@ -14,7 +14,7 @@ import { CURTAIN, OVERTURE } from './copy.ts';
 export const INK = 0x1b2338;
 export const PAPER = 0xf4ecdc;
 export const GOLD = 0xf2c46b;
-export const FOIL = 0x9c6b16;
+export const FOIL = 0x7f540f;
 
 interface Block {
   t: Text3D;
@@ -55,7 +55,7 @@ export class Cards {
     G.add(this.veil);
     // the overture's title is the fine print on Felix's letter (overture.ts); only THE MUSICAL rides on the lens
     // (a deep foil gold: it's printed over the cream page now, where the bright gold of the old black card washed out)
-    const mus = this.txt(OVERTURE.musical, { font: 'serifBold', size: 0.62, spacing: 0.32, color: FOIL });
+    const mus = this.txt(OVERTURE.musical, { font: 'serifBold', size: 0.7, spacing: 0.32, color: FOIL });
     this.musical.add(mus);
     // the bows: a lower third per held frame (names big, roles small)
     for (const [k, b] of Object.entries(CURTAIN.bows)) {

@@ -45,11 +45,14 @@ export const OV_MACRO_APERTURE = 0.0011;
  * the title clause, which then sits this high in the frame (frame units above the centre: the frame is 10 tall), with
  * THE MUSICAL under it. Across, the lens centres the title clause (its number to its longest line's end)
  */
-export const OV_LOOK = { yFrom: 222, titleAt: { land: 1.0, port: 0.9 } };
+export const OV_LOOK = { yFrom: 222, titleAt: { land: 0.36, port: 0.3 } };
 /** the pull-back's path: the target lags the position this share of the move (a crane that leaves before it looks up) */
 export const OV_PULL_LAG = 0.12;
 /** THE MUSICAL's place under the title (frame units from the centre: the frame is 10 tall) */
-export const OV_MUSICAL_Y = { land: -1.15, port: -0.75 };
+export const OV_MUSICAL_Y = { land: -1.9, port: -1.05 };
+/** the camera lands (and the cast has settled into the prologue's frame 0) this long before the clip's end (s): the
+ * muxed film can end a frame or two short of the timing's duration */
+export const OV_LAND_EARLY = 0.12;
 
 // ════════════════════════════════════════════════════════════ the page (A4, as set-props.ts builds the letter)
 const LW = 210;
@@ -126,7 +129,9 @@ async function termsTexture() {
     g.fillStyle = INK;
     g.font = `800 ${SIZE.clause * K}px ${FAM_B}`;
     g.fillText(`${n}.`, px(COL.num), py(y));
-    g.font = `500 ${SIZE.clause * K}px ${FAM}`;
+    // (the last clause, the title, in bold: the one line of the fine print that matters)
+    const last = i === all.length - 1;
+    g.font = last ? `800 ${SIZE.clause * K}px ${FAM_B}` : `500 ${SIZE.clause * K}px ${FAM}`;
     lines.forEach((l, k) => g.fillText(l, px(COL.text), py(y - k * PITCH)));
     blockW = Math.max(blockW, ...lines.map((l) => g.measureText(l).width / K));
     if (i === all.length - 1) {
@@ -242,15 +247,18 @@ export class OvertureShot {
     const k = P ? 'port' : 'land';
     const u = ss(OV_READ[0], OV_READ[1], t);
     // the frame's width on the page (mm): all the clauses at the start, the title clause at the end (in log, a steady lean)
+    // (never narrower than all the clauses: in 9:16 the ones above the title stay in frame, and must not be cut)
     const w0 = this.blockW / OV_FILL.read[k];
-    const w1 = this.titleW / OV_FILL.title[k];
+    const w1 = Math.max(this.titleW / OV_FILL.title[k], this.blockW / OV_FILL.read[k]);
     const frameW = Math.exp(THREE.MathUtils.lerp(Math.log(w0), Math.log(w1), u));
     // the read ends with the title clause OV_LOOK.titleAt above the frame's centre
     const yTo = this.titleY - (OV_LOOK.titleAt[k] / 10) * (w1 / aspect);
     // (and starts with the heading in frame, the page's top edge never in it: a tall 9:16 frame starts lower)
     const yFrom = Math.min(OV_LOOK.yFrom, LH - w0 / aspect / 2 - 8);
     const yMm = THREE.MathUtils.lerp(yFrom, yTo, u);
-    const target = this.pagePoint(THREE.MathUtils.lerp(this.blockX, this.titleX, u), yMm);
+    // (across: the title clause's centre in landscape, where it's alone; all the clauses' in 9:16, where they're all in)
+    const xTo = w1 > this.titleW / OV_FILL.title[k] + 1e-6 ? this.blockX : this.titleX;
+    const target = this.pagePoint(THREE.MathUtils.lerp(this.blockX, xTo, u), yMm);
     const ax = this.pageAxes();
     const d = frameW / 1000 / (2 * Math.tan(hfov / 2));
     const pos = target.clone().addScaledVector(ax.out, d);

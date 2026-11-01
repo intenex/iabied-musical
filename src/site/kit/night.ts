@@ -1,5 +1,5 @@
 /**
- * The night clock: the show runs one night, from the overture at 11:49 PM to the curtain call at 7:02 AM.
+ * The night clock: the show runs one night, from the overture at 11:52 PM to the curtain call at 7:02 AM.
  * Every scene carries a story time (the `clock:` in show/book/*.md), and every song plays at the hour of the
  * scene that leads into it. This file turns those hours into the site's light: `dawnAt` gives the --dawn
  * value (0 at midnight, 1 at sunrise) that the kit's sky reads, and `nightPos` places an hour on the
@@ -13,7 +13,7 @@ import type { ShowItem } from '../../show/types.ts';
 import { TOTAL_MINUTES } from '../home/programme.ts';
 
 export const SCENES: Record<string, { title: string; clock: string; seconds: number }> = {
-  'book-00': { title: 'Overture', clock: '11:49 PM', seconds: 7 },
+  'book-00': { title: 'Overture', clock: '11:52 PM', seconds: 11 },
   'book-01': { title: 'Prologue', clock: '11:52 PM', seconds: 109 },
   'book-02': { title: 'So Far', clock: '12:04 AM', seconds: 58 },
   'book-03': { title: 'The Greenhouse', clock: '12:19 AM', seconds: 56 },
