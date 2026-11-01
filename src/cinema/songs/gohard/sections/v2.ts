@@ -7,7 +7,7 @@ import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, hit, lerp, clamp
 import { Pawns, pawnSeed, hopGait, turnTo } from '../../../heroes/gh-pawns.ts';
 import { rigUniforms, KeyShadow, ensureFonts, pawnShadowTwin, type RigU } from './v2-paper.ts';
 import { buildFacade, buildBack, FAC, BACK, type Facade, type Back } from './v2-library.ts';
-import { buildClock, CLK, type ClockSet } from './v2-clock.ts';
+import { buildClock, CLK, DESK, KEYS_TIP, KEYS_SCALE, type ClockSet } from './v2-clock.ts';
 import { buildMap, MAP, type MapSet } from './v2-map.ts';
 import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
 import { Panel } from './v2-split.ts';
@@ -97,6 +97,23 @@ const NOTE_PUSH_AFTER = 0.55;
 const BACK_ROOM_DRIFT = 0.6;
 /** the clock shot's tilt down to the desk starts this long before "held" and lands with the keys */
 const CLOCK_TILT_LEAD = 0.35;
+/** the master keys (sweep 7: they landed standing on their tips, as if hung from an invisible hook). They fall tips
+ *  first from KEYS_FALL_FROM units over the desk, starting KEYS_FROM s before "master", land on "keys", hop
+ *  KEYS_BOUNCE, then tip back (slow, then faster, like anything toppling) over KEYS_TIP_DUR s until they lean on the
+ *  book stack's top edge (the lean is set by `DESK.booksBehind` in v2-clock.ts), knock back KEYS_KNOCK rad and settle */
+const KEYS_FROM = 0.15;
+const KEYS_FALL_FROM = 6.5;
+const KEYS_BOUNCE = 0.05;
+const KEYS_TIP_DUR = 0.3;
+const KEYS_KNOCK = 0.07;
+/** the banker's lamp on the desk: its cone (the rig's `lamp`, from the bulb under the shade) throws a warm pool on the
+ *  blotter, spread forward and toward the keys (LAMP_DIR), with a soft edge (LAMP_CONE: inner, outer half-angles);
+ *  LAMP_SPILL is the bulb's faint glow round it (glow2: the books' spines, the underside of the shade) */
+const LAMP_COL: [number, number, number] = [2.7, 1.8, 0.88];
+const LAMP_RANGE = 1.6;
+const LAMP_DIR = new THREE.Vector3(0.45, -1, 0.5);
+const LAMP_CONE: [number, number] = [0.5, 1.05];
+const LAMP_SPILL: [number, number, number] = [0.9, 0.6, 0.3];
 /** the HIJACKED stamp's size in front of the lens on "Hijacked." (landscape, portrait). Portrait was 0.44, wider
  *  than the tall frame, so the H and the D were cut at its edges: now the red band still bleeds off both edges
  *  but every letter sits inside (round 3) */
@@ -234,6 +251,8 @@ interface RigSpec {
   spot?: { pos: THREE.Vector3; dir: THREE.Vector3; col: [number, number, number]; cone: [number, number]; range: number };
   glow?: { pos: THREE.Vector3; col: [number, number, number]; range: number };
   glow2?: { pos: THREE.Vector3; col: [number, number, number]; range: number };
+  /** a practical lamp's cone (v2-paper.ts lampAt; unshadowed) */
+  lamp?: { pos: THREE.Vector3; dir: THREE.Vector3; col: [number, number, number]; cone: [number, number]; range: number; floor?: number };
   back: [number, number, number];
   backDir?: THREE.Vector3;
   rim: [number, number, number];
@@ -273,6 +292,14 @@ function rig(ctx: SectionCtx, w: World, t: number, r: RigSpec) {
     U.uGlow2Col.value.set(...r.glow2.col);
     U.uGlow2Range.value = r.glow2.range;
   } else U.uGlow2Col.value.set(0, 0, 0);
+  if (r.lamp) {
+    U.uLampPos.value.copy(r.lamp.pos);
+    U.uLampDir.value.copy(r.lamp.dir).normalize();
+    U.uLampCol.value.set(...r.lamp.col);
+    U.uLampCone.value.set(Math.cos(r.lamp.cone[0]), Math.cos(r.lamp.cone[1]));
+    U.uLampRange.value = r.lamp.range;
+    U.uLampFloor.value = r.lamp.floor ?? -1e4;
+  } else U.uLampCol.value.set(0, 0, 0);
   U.uBackCol.value.set(...r.back);
   U.uBackDir.value.copy(r.backDir ?? v3(-0.3, 0.5, -1)).normalize();
   U.uRimCol.value.set(...r.rim);
@@ -716,14 +743,29 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
   const mm = e >= 13 ? 0 : Math.floor((e % 1) * 60);
   const digs = [Math.floor(hh / 10), hh % 10, Math.floor(mm / 10), mm % 10];
   K.digits.forEach((d, i) => (d.u.uMap.value = K.digitTex[digs[i]]));
-  // the keys drop onto the desk on "keys"
+  // the keys fall tips first, land on "keys", hop, tip back against the book stack and settle (pivot: the middle
+  // key's tip; KEYS_* at the top)
   const R = CLK.keysRest;
-  const fall = seg(t, master - 0.15, keysT);
-  const restY = R.y + 1.95;
-  const y = fall < 1 ? lerp(9.5, restY, fall * fall) : restY + 0.14 * Math.abs(Math.sin((t - keysT) * 14)) * Math.exp(-(t - keysT) * 7);
-  K.keys.position.set(R.x, y, R.z);
-  K.keys.rotation.z = 0.25 * Math.sin((t - master) * 9) * Math.exp(-Math.max(0, t - keysT) * 4) + (fall < 1 ? 0.2 : 0);
-  K.keys.visible = t > master - 0.2;
+  const len = KEYS_TIP * KEYS_SCALE;
+  const lean = Math.atan2(DESK.booksBehind, K.booksTop);
+  const fall = seg(t, master - KEYS_FROM, keysT);
+  const tau = t - keysT;
+  let tipY = R.y;
+  let lt = 0.04;
+  let rz = 0.22 * (1 - fall) * Math.sin((t - master) * 9);
+  if (tau < 0) tipY = lerp(R.y + KEYS_FALL_FROM, R.y, fall * fall);
+  else {
+    tipY = R.y + KEYS_BOUNCE * Math.max(0, Math.sin((Math.PI * tau) / 0.12)) * (tau < 0.12 ? 1 : 0);
+    const v = clamp01(tau / KEYS_TIP_DUR);
+    lt = lerp(0.04, lean, v * v);
+    if (v >= 1) lt = lean - KEYS_KNOCK * Math.exp(-(tau - KEYS_TIP_DUR) * 9) * Math.abs(Math.sin((tau - KEYS_TIP_DUR) * 18));
+    rz = 0.05 * smooth(clamp01(tau / 0.4)) + 0.1 * Math.sin(tau * 15) * Math.exp(-tau * 6);
+  }
+  K.keys.rotation.set(-lt, 0, rz);
+  K.keys.position.set(R.x - len * Math.sin(rz), tipY + len * Math.cos(rz) * Math.cos(lt), R.z - len * Math.cos(rz) * Math.sin(lt));
+  K.keys.visible = t > master - KEYS_FROM - 0.02;
+  const near = smooth(clamp01(1 - (tipY - R.y) / 1.4));
+  (K.contact.material as THREE.MeshBasicMaterial).opacity = K.keys.visible ? 0.55 * near : 0;
   // HIJACKED: the stamp slams, the cabinets go red, an alarm beacon sweeps
   const red = smooth(seg(t, hij - 0.02, hij + 0.12));
   for (const r of K.racks) {
@@ -776,6 +818,9 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
     goboTilt: -0.25,
     spot: red > 0 ? { pos: at(O, 0, 7.8, 1.5), dir: v3(Math.cos(beacon) * 0.9, -0.6, Math.sin(beacon) * 0.5 - 0.3), col: [5 * red, 0.2 * red, 0.1 * red], cone: [0.25, 0.55], range: 14 } : undefined,
     glow: { pos: at(O, 0, 1.5, 0.6), col: [0.08 + 1.2 * red, 0.16, 0.4 * (1 - red)], range: 6 },
+    // the banker's lamp on the desk: a warm pool on the blotter, the books and the keys
+    lamp: { pos: K.bulb.clone().add(O), dir: LAMP_DIR.clone().setX(LAMP_DIR.x * Math.sign(CLK.keysRest.x - K.bulb.x)), col: LAMP_COL, cone: LAMP_CONE, range: LAMP_RANGE, floor: O.y + CLK.deskY - 0.01 },
+    glow2: { pos: K.bulb.clone().add(O), col: LAMP_SPILL, range: 1.2 },
     back: [0.05, 0.1, 0.12],
     rim: [0.03, 0.06, 0.08],
     amb: [0.02, 0.022, 0.024],
@@ -1067,26 +1112,33 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
 // ---------------------------------------------------------------- HUD
 const typeOn = (s: string, t: number, t0: number, cps = 60) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps)));
 
-function chip(c: CanvasRenderingContext2D, x: number, y: number, label: string, sub: string | null, a: number, col = HUD.bone, k = 1, align: 'left' | 'right' = 'left') {
+function chip(c: CanvasRenderingContext2D, x: number, y: number, label: string, sub: string | null, a: number, col = HUD.bone, k = 1, align: 'left' | 'right' = 'left', subW = Infinity) {
   if (a <= 0.01) return;
+  // never under the HUD floor (hud-type.ts: the label at body, the sub-line at fine; sweep 7, they were 15 / 13 px)
+  const lp = Math.round(Math.max(15 * k, HUD_TYPE.body));
+  const sp = Math.round(Math.max(13 * k, HUD_TYPE.fine));
+  const s = lp / 15;
   c.save();
   c.globalAlpha = a;
-  mono(c, Math.round(15 * k), 500);
+  mono(c, lp, 500);
   const tw = c.measureText(label).width;
-  const pd = 9 * k;
+  const pd = 9 * s;
   const bx = align === 'left' ? x : x - tw - pd * 2;
   c.fillStyle = col;
-  c.fillRect(bx, y - 14 * k, tw + pd * 2, 22 * k);
+  c.fillRect(bx, y - 14 * s, tw + pd * 2, 22 * s);
   c.fillStyle = '#05070b';
-  c.fillText(label, bx + pd, y + 3 * k);
+  c.fillText(label, bx + pd, y + 3 * s);
   if (sub) {
-    mono(c, Math.round(13 * k), 400);
-    const sw = c.measureText(sub).width;
+    mono(c, sp, 400);
+    // the sub-line wraps (at spaces) to subW
+    const rows = wrapHud(c, [sub], subW);
+    const sw = Math.max(...rows.map((r) => c.measureText(r).width));
     const sx = align === 'left' ? x : x - sw;
-    c.fillStyle = 'rgba(4,5,7,0.62)';
-    c.fillRect(sx - 6 * k, y + 14 * k, sw + 12 * k, 20 * k);
+    const y0 = y + 14 * s;
+    hudBacking(c, sx, y0, sx + sw, y0 + sp * 1.1 + (rows.length - 1) * sp * HUD_TYPE.lead);
     c.fillStyle = HUD.bone;
-    c.fillText(sub, sx, y + 28 * k);
+    c.textAlign = 'left';
+    rows.forEach((r, i) => c.fillText(r, align === 'left' ? sx : x - c.measureText(r).width, y0 + sp * 0.95 + i * sp * HUD_TYPE.lead));
   }
   c.restore();
 }
@@ -1220,13 +1272,25 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   if (shot === 'clock') {
     const keysT = T.w('thirteen', 'keys');
     const hij = T.w('thirteen', 'hijacked');
-    const kp = cin.project(w.clock.keys.position.clone().add(v3(0.1, -0.5, 0)).add(OFF.clock));
+    w.clock.keys.updateMatrixWorld(true);
+    const kp = cin.project(w.clock.keys.localToWorld(v3(0, -0.31, 0)));
     const ka = smooth(seg(t, keysT + 0.05, keysT + 0.3));
     if (kp.visible && ka > 0.01) {
-      const lx = kp.x + (P ? 60 : -330);
-      const ly = kp.y + (P ? 210 : 70);
-      leader(c, kp.x, kp.y, lx, ly, ka);
-      chip(c, lx + (P ? 8 : -8), ly, V2.clock.admin.label, V2.clock.admin.sub, ka, HUD.bone, k, P ? 'right' : 'right');
+      // to the right of the ring (sweep 7: the lamp stands to the left); 9:16 sets it against the right margin and
+      // wraps its sub-line clear of the ring
+      if (P) {
+        const rx = cin.W - M;
+        const ly = kp.y + 40;
+        mono(c, Math.max(Math.round(15 * k), HUD_TYPE.body), 500);
+        const lw = c.measureText(V2.clock.admin.label).width + 2 * 9 * (Math.max(15 * k, HUD_TYPE.body) / 15);
+        leader(c, kp.x, kp.y, rx - lw - 6, ly, ka);
+        chip(c, rx, ly, V2.clock.admin.label, V2.clock.admin.sub, ka, HUD.bone, k, 'right', rx - kp.x - 90);
+      } else {
+        const lx = kp.x + 300;
+        const ly = kp.y + 40;
+        leader(c, kp.x, kp.y, lx, ly, ka);
+        chip(c, lx + 8, ly, V2.clock.admin.label, V2.clock.admin.sub, ka, HUD.bone, k, 'left', cin.W - M - lx - 8);
+      }
     }
     receipt(c, cin, V2.clock.caught, smooth(seg(t, hij + 0.15, hij + 0.4)), k);
   }
