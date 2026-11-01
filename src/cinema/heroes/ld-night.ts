@@ -150,6 +150,9 @@ export interface NightUpdate {
   wet?: number;
   /** 0 hides every city block (E's street) */
   city?: number;
+  /** 0..1 the skyline (SKY): the far blocks fade up into a thinner cloud with their lit windows glowing through it, the
+   *  windows lit in irregular rows, the roofs' furniture and slow red obstruction lights (the intro; 0 = as before) */
+  skyline?: number;
   /** the drops near the lens that bokeh (multiplier; 0 = none, e.g. a macro) */
   lensDrops?: number;
 }
@@ -198,6 +201,8 @@ const lh = (n: number) => {
 // ================================================================ uniforms owned by the night
 const NU = {
   uWinLit: { value: 0.12 },
+  /** 0..1 the skyline treatment (update({ skyline })): irregular lit rows, the thinner far cloud, rooftop props */
+  uSkyline: { value: 0 },
   uBlack: { value: 0 },
   uRainK: { value: 1 },
   uFrameT: { value: 0 },
@@ -217,6 +222,44 @@ interface Bld {
   share: number;
 }
 
+/**
+ * THE SKYLINE (update({ skyline: 1 }); the intro's far blocks, sweep 7 #23). At the night's default the far blocks
+ * the low lens sees over the next roofs are the parts of them that stand in the low cloud, so they read as flat grey
+ * boxes. With the skyline on: the cloud on the city is SKY.cloud of its density (the blocks fade upward into it), a lit
+ * window's light carries further through it than the wall round it (SKY.glow of the cloud's depth: a glow in the
+ * murk) and burns SKY.bright times the night's default (a lit room against the cloud's glow: at 1 they read darker
+ * than the lid behind them), the windows are lit in irregular rows (runs of 2-6 on a floor lit together, SKY.run of a block's runs at
+ * most, the block's own mood deciding how many; single windows besides, SKY.one), the office runs cool fluorescent;
+ * and the roofs get their furniture (skylineProps: coping, stair bulkheads, water tanks on stands, plant boxes,
+ * antenna masts) with red obstruction lights breathing slowly (SKY.beat s) on the masts and the tall blocks' corners.
+ */
+export const SKY = { cloud: 0.4, glow: 0.35, bright: 5, run: 0.75, one: 1.6, beat: 3.2, beacon: 1.6 };
+const CITY_ATMOS = /* glsl */ `
+  uniform float uSkyline;
+  // ld-neon's ldAtmos with the skyline's cloud: the same sum, its cloud depth scaled by SKY.cloud (at uSkyline 1),
+  // and the emission (em) seen through SKY.glow of the cloud's depth; at uSkyline 0 it is ldAtmos(col + em, p)
+  vec3 cityAtmos(vec3 col, vec3 em, vec3 p){
+    vec3 o = cameraPosition; vec3 d = p - o; float tm = length(d); d /= max(tm, 1e-4);
+    float odH = ldHaze * tm;
+    float odC = ldCloudOD(o, d, tm) * mix(1.0, ${SKY.cloud.toFixed(3)}, uSkyline);
+    vec3 ins = vec3(0.0);
+    vec3 cl = vec3(0.0);
+    float sIn = d.y > 1e-4 ? max((ldCloudBase - o.y) / d.y, 0.0) : (o.y > ldCloudBase ? 0.0 : 1e9);
+    vec3 pe = o + d * min(sIn, tm);
+    for(int i = 0; i < LDN; i++){
+      if(i >= ldN) break;
+      vec3 q = ldSegRay(ldL0[i], ldL1[i], o, d);
+      vec3 oq = q - o; float b = dot(oq, d); float h = sqrt(max(dot(oq, oq) - b * b, 0.0) + 0.3);
+      ins += ldLC[i] * (atan((tm - b) / h) - atan(-b / h)) / h * exp(-h * 0.22);
+      vec3 qc = ldSeg(ldL0[i], ldL1[i], pe); vec3 dc = pe - qc;
+      cl += ldLC[i] / (dot(dc, dc) + 9.0);
+    }
+    float Th = exp(-odH), Tc = exp(-odC);
+    vec3 cloudCol = ldCloudC + cl * 0.2 * ldGainInv;
+    vec3 r = col * Th * Tc + ins * ldScatter * ldHaze * 4.0 * Th * ldGainInv + ldHazeC * (1.0 - Th) + cloudCol * (1.0 - Tc) * Th;
+    return r + em * Th * mix(Tc, exp(-odC * ${SKY.glow.toFixed(3)}) * ${SKY.bright.toFixed(2)}, uSkyline);
+  }
+`;
 const CITY_VERT = /* glsl */ `
   attribute vec4 aBld;   // id, floor height, bay width, lit share
   attribute vec3 aMin;   // the building's min corner (x, street y, z)
@@ -231,6 +274,7 @@ const CITY_FRAG = /* glsl */ `
   ${LD_GLSL}
   ${NOISE}
   ${GLSL_HASH}
+  ${CITY_ATMOS}
   uniform float uWinLit, uBlack;
   varying vec3 vW; varying vec3 vN; varying vec4 vBld; varying vec3 vMin; varying float vTop;
   void main(){
@@ -238,6 +282,7 @@ const CITY_FRAG = /* glsl */ `
     vec3 V = normalize(cameraPosition - vW);
     vec3 dif, spec;
     vec3 col;
+    vec3 em = vec3(0.0);
     if(N.y > 0.5){
       // a flat roof: wet tar
       ldShade(vW, N, V, 0.12, dif, spec);
@@ -273,6 +318,19 @@ const CITY_FRAG = /* glsl */ `
         vec3 lamp = mix(vec3(1.0, 0.55, 0.24), vec3(1.0, 0.7, 0.42), r1);
         if(r2 > 0.9) lamp = vec3(0.55, 0.7, 1.0) * 0.8;
         if(r2 > 0.97) lamp = vec3(0.35, 0.5, 1.0) * (0.6 + 0.4 * fract(sin(floor(ldTime * 9.0 + r1 * 40.0) * 12.9898) * 43758.5));
+        if(uSkyline > 0.0){
+          // the skyline: a floor's windows in runs of 2-6 lit or dark together (an office floor, a corridor, a flat's
+          // rooms); the block's mood decides how many; single windows besides
+          float mood = windowRnd(b, 0, -3, 0, 6);
+          float runW = 2.0 + floor(5.0 * windowRnd(b, face, fl, -5, 4));
+          int run = int(floor(float(cl) / runW));
+          float rr = windowRnd(b, face, fl, run + 400, 5);
+          float runLit = step(rr, uSkyline * ${SKY.run.toFixed(3)} * mood * mood);
+          float one = step(r0, uWinLit * vBld.w * (1.0 + uSkyline * ${SKY.one.toFixed(3)} * mood));
+          lit = max(one, runLit) * (1.0 - uBlack);
+          // an office run burns cool fluorescent, one tube colour along it
+          if(runLit > 0.5 && windowRnd(b, face, fl, run + 400, 7) < 0.45) lamp = vec3(0.62, 0.78, 1.0) * (0.85 + 0.15 * r1);
+        }
         vec2 wc = (cell - vec2(0.5, 0.5)) / vec2(0.22, 0.26);
         // the sash frames: a meeting rail across the middle, glazing bars, the frame round the edge (dark paint)
         float px = fwidth(wc.x) * 1.5 + 0.02;
@@ -284,12 +342,12 @@ const CITY_FRAG = /* glsl */ `
         float blinds = r1 > 0.62 ? 0.55 + 0.45 * smoothstep(0.35, 0.6, fract(wc.y * 9.0)) : 1.0;
         float curtain = r1 < 0.3 ? 1.0 - 0.75 * smoothstep(0.4, 0.75, abs(wc.x + (r2 - 0.5) * 0.2)) : 1.0;
         float shadow = r2 > 0.55 && r2 < 0.62 ? 1.0 - 0.7 * smoothstep(0.3, 0.1, length((wc - vec2(0.2, -0.3)) * vec2(1.6, 0.8))) : 1.0;
-        col += lamp * lamp * lit * room * blinds * curtain * shadow * glass * (0.25 + 0.75 * r2) * 0.075;
+        em += lamp * lamp * lit * room * blinds * curtain * shadow * glass * (0.25 + 0.75 * r2) * 0.075;
         col += ldEnv(reflect(-V, N)) * 0.25 * (1.0 - lit) * glass;
         col += alb * dif * 0.318 * (1.0 - glass);
       }
     }
-    gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
+    gl_FragColor = vec4(cityAtmos(col, em, vW), 1.0);
   }`;
 
 function cityMesh(blds: Bld[]) {
@@ -322,6 +380,164 @@ function cityMesh(blds: Bld[]) {
   m.frustumCulled = false;
   m.name = 'night-city';
   return m;
+}
+
+// ================================================================ the skyline's roofs (update({ skyline }))
+const PROP_FRAG = /* glsl */ `
+  ${LD_GLSL}
+  ${NOISE}
+  ${CITY_ATMOS}
+  varying vec3 vW; varying vec3 vN; varying vec3 vCol;
+  void main(){
+    vec3 N = normalize(vN);
+    vec3 V = normalize(cameraPosition - vW);
+    vec3 dif, spec;
+    ldShade(vW, N, V, 0.35, dif, spec);
+    vec3 alb = vCol * (0.75 + 0.5 * vnoise(vW * 1.7));
+    vec3 col = alb * dif * 0.318 + spec * 0.06 + ldEnv(reflect(-V, N)) * 0.06;
+    gl_FragColor = vec4(cityAtmos(col, vec3(0.0), vW), 1.0);
+  }`;
+const BEACON_VERT = /* glsl */ `
+  ${LD_GLSL}
+  uniform float uSkyline, uViewH, uBeatT;
+  attribute vec2 aB;   // phase (0..1), strength
+  varying float vK; varying float vHalo;
+  void main(){
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vec3 o = cameraPosition; vec3 d = w.xyz - o; float tm = length(d); d /= max(tm, 1e-4);
+    float odC = ldCloudOD(o, d, tm) * mix(1.0, ${SKY.cloud.toFixed(3)}, uSkyline);
+    // a slow breath (an obstruction light's steady burn, calm): 0.35 .. 1
+    float s = 0.5 + 0.5 * sin(6.28318 * (uBeatT / ${SKY.beat.toFixed(2)} + aB.x));
+    vK = aB.y * (0.35 + 0.65 * s * s * (3.0 - 2.0 * s)) * exp(-ldHaze * tm) * exp(-odC * ${SKY.glow.toFixed(3)}) * uSkyline;
+    vHalo = 1.0 - exp(-odC);
+    vec4 mv = viewMatrix * w;
+    gl_Position = projectionMatrix * mv;
+    // a 0.5 m glow, wider in the cloud (its light scattered round it)
+    float px = 0.5 * projectionMatrix[1][1] * uViewH * 0.5 / max(-mv.z, 0.1);
+    gl_PointSize = clamp(px * (1.0 + 5.0 * vHalo), 8.0, 72.0);
+  }`;
+const BEACON_FRAG = /* glsl */ `
+  varying float vK; varying float vHalo;
+  void main(){
+    vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q);
+    if(r2 > 1.0) discard;
+    float core = exp(-r2 * 10.0);
+    float halo = exp(-r2 * 4.0) * (0.12 + 0.3 * vHalo) * (1.0 - r2);
+    gl_FragColor = vec4(vec3(1.0, 0.07, 0.025) * vK * (core + halo), 1.0);
+  }`;
+
+/** the filler blocks' roofs (ids 200+): stone coping, stair bulkheads, water tanks on steel stands, plant boxes and,
+ *  on the tall blocks, antenna masts; red obstruction lights on the masts and the tallest blocks' corners */
+function skylineProps(blds: Bld[]) {
+  const parts: THREE.BufferGeometry[] = [];
+  const C = { brick: lin('#3a2620'), steel: lin('#1a1c20'), wood: lin('#2c2118'), stone: lin('#3c3a38') };
+  const paint = (g: THREE.BufferGeometry, c: THREE.Color) => {
+    g.deleteAttribute('uv');
+    const n = g.getAttribute('position').count;
+    const a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    parts.push(g);
+  };
+  const box = (c: THREE.Color, w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    g.translate(x, y + h / 2, z);
+    paint(g, c);
+  };
+  const cyl = (c: THREE.Color, r0: number, r1: number, h: number, x: number, y: number, z: number, seg = 14) => {
+    const g = new THREE.CylinderGeometry(r1, r0, h, seg, 1, false).toNonIndexed();
+    g.translate(x, y + h / 2, z);
+    paint(g, c);
+  };
+  const lights: number[] = [];
+  const beat: number[] = [];
+  for (const b of blds) {
+    if (b.id < 200) continue;
+    const q = (k: number) => lh(b.id * 13.7 + k * 1.31);
+    const y = b.top;
+    // the coping round the parapet
+    box(C.stone, b.w + 0.3, 0.14, 0.5, b.x, y, b.z - b.d / 2 + 0.1);
+    box(C.stone, b.w + 0.3, 0.14, 0.5, b.x, y, b.z + b.d / 2 - 0.1);
+    box(C.stone, 0.5, 0.14, b.d, b.x - b.w / 2 + 0.1, y, b.z);
+    box(C.stone, 0.5, 0.14, b.d, b.x + b.w / 2 - 0.1, y, b.z);
+    const sx = b.w / 2 - 3.2, sz = b.d / 2 - 3.2;
+    // the stair bulkhead (the −x half)
+    if (q(1) < 0.75) {
+      const w = 2.6 + 1.4 * q(2), h = 2.6 + 0.8 * q(3), d = 2.6 + 1.0 * q(4);
+      const x = b.x - sx * (0.3 + 0.6 * q(5)), z = b.z + (q(6) - 0.5) * 2 * sz;
+      box(C.brick, w, h, d, x, y, z);
+      box(C.steel, w + 0.25, 0.12, d + 0.25, x, y + h, z);
+    }
+    // the water tank on its stand (the +x half): a wooden barrel, a conical cap, steel legs and hoops
+    if (q(7) < 0.45) {
+      const r = 1.3 + 0.7 * q(8), legH = 2.2 + 1.4 * q(9), th = 2.8 + 1.2 * q(10);
+      const x = b.x + sx * (0.3 + 0.6 * q(11)), z = b.z + (q(12) - 0.5) * 2 * sz;
+      for (const lx of [-1, 1]) for (const lz of [-1, 1]) box(C.steel, 0.16, legH, 0.16, x + lx * r * 0.7, y, z + lz * r * 0.7);
+      box(C.steel, r * 1.8, 0.14, r * 1.8, x, y + legH, z);
+      cyl(C.wood, r, r, th, x, y + legH + 0.14, z, 18);
+      const cone = new THREE.ConeGeometry(r * 1.08, r * 0.7, 18, 1, false).toNonIndexed();
+      cone.translate(x, y + legH + 0.14 + th + r * 0.35, z);
+      paint(cone, C.wood);
+      for (let k = 1; k <= 3; k++) {
+        const hoop = new THREE.TorusGeometry(r + 0.03, 0.03, 4, 18).toNonIndexed();
+        hoop.rotateX(Math.PI / 2);
+        hoop.translate(x, y + legH + 0.14 + (th * k) / 4, z);
+        paint(hoop, C.steel);
+      }
+    }
+    // plant boxes (fans and ducts)
+    const nP = Math.floor(q(13) * 3.2);
+    for (let k = 0; k < nP; k++) box(C.steel, 1.4 + 0.8 * q(20 + k), 1.0 + 0.5 * q(24 + k), 1.1 + 0.6 * q(28 + k), b.x + (q(32 + k) - 0.5) * 2 * sx, y, b.z + (q(36 + k) - 0.5) * 2 * sz);
+    // the tall blocks: an antenna mast with its obstruction lights; the tallest also light their corners
+    const tall = y > 14 || q(40) > 0.86;
+    if (tall) {
+      const h = 6 + 9 * q(41), x = b.x + (q(42) - 0.5) * sx, z = b.z + (q(43) - 0.5) * sz;
+      cyl(C.steel, 0.2, 0.06, h, x, y, z, 8);
+      box(C.steel, 1.6, 0.08, 0.08, x, y + h * 0.62, z);
+      box(C.steel, 1.1, 0.08, 0.08, x, y + h * 0.82, z);
+      const ph = q(44);
+      lights.push(x, y + h + 0.1, z);
+      beat.push(ph, SKY.beacon);
+      if (h > 10) {
+        lights.push(x, y + h * 0.55, z);
+        beat.push(ph, SKY.beacon * 0.6);
+      }
+      if (y > 24) for (const cx of [-1, 1]) for (const cz of [-1, 1]) {
+        lights.push(b.x + cx * (b.w / 2 - 0.3), y + 0.35, b.z + cz * (b.d / 2 - 0.3));
+        beat.push(ph + 0.5, SKY.beacon * 0.5);
+      }
+    }
+  }
+  const props = new THREE.Mesh(
+    mergeNonIndexed(parts),
+    new THREE.ShaderMaterial({
+      uniforms: { ...LD_U, ...NU },
+      vertexColors: true,
+      vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN; varying vec3 vCol;
+        void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vCol = color; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: PROP_FRAG,
+    }),
+  );
+  props.frustumCulled = false;
+  props.name = 'night-skyline-props';
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(lights, 3));
+  g.setAttribute('aB', new THREE.Float32BufferAttribute(beat, 2));
+  const beacons = new THREE.Points(
+    g,
+    new THREE.ShaderMaterial({
+      uniforms: { ...LD_U, ...NU, uViewH: { value: 1080 }, uBeatT: { value: 0 } },
+      vertexShader: BEACON_VERT,
+      fragmentShader: BEACON_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  beacons.frustumCulled = false;
+  beacons.renderOrder = 25;
+  beacons.name = 'night-skyline-beacons';
+  return { props, beacons };
 }
 
 // ================================================================ the towers (open steel lattice)
@@ -854,6 +1070,9 @@ export class Night {
   private blds: Bld[] = [];
   /** every city block (hide it with update({ city: 0 })) */
   readonly cityGroup = new THREE.Group();
+  /** the skyline's roof furniture and obstruction lights (shown with update({ skyline > 0 })) */
+  readonly skylineGroup = new THREE.Group();
+  private beacons?: THREE.Points;
 
   private constructor() {
     this.sky = skyMesh();
@@ -928,6 +1147,11 @@ export class Night {
         }
       n.cityGroup.add(cityMesh(n.blds));
       n.group.add(n.cityGroup);
+      const sk = skylineProps(n.blds);
+      n.beacons = sk.beacons;
+      n.skylineGroup.add(sk.props, sk.beacons);
+      n.skylineGroup.visible = false;
+      n.cityGroup.add(n.skylineGroup);
     }
 
     // ---- the set roof
@@ -1015,6 +1239,14 @@ export class Night {
     U.ldHaze.value = 0.006 * (o.haze ?? 1);
     this.cityGroup.visible = (o.city ?? 1) > 0;
     NU.uWinLit.value = o.windows ?? 0.09;
+    const sky = Math.max(0, Math.min(1, o.skyline ?? 0));
+    NU.uSkyline.value = sky;
+    this.skylineGroup.visible = sky > 0;
+    if (this.beacons) {
+      const u = (this.beacons.material as THREE.ShaderMaterial).uniforms;
+      u.uViewH.value = cin.pxH;
+      u.uBeatT.value = ft;
+    }
     NU.uBlack.value = black;
     NU.uRainK.value = o.rain ?? 1;
     NU.uFrameT.value = ft;

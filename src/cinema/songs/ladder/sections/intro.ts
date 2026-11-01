@@ -82,6 +82,11 @@ const GLOW = { s1: 3.0, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 3.0 };
  *  slide): the ladder's unlit lattice climbs black into a glowing ceiling and its top is lost in it (sweep 7: at the
  *  night's default the end of the tilt was dark steel on near-black) */
 const LID = { s3: 2.2, s6: 2.0 };
+/** the skyline behind the row (ld-night `skyline`, sweep 7 #23): the far blocks right of the tower in S1 and behind
+ *  the row in S2/S3 were flat grey boxes (the parts of them standing in the low cloud). With it on they fade upward
+ *  into a thinner cloud, their windows lit in irregular rows and glowing through it, water tanks, bulkheads and masts
+ *  on their roofs, red obstruction lights breathing slowly; 0 = the night's default */
+const SKYLINE = 1;
 /** S5: the dark rungs above show their electrodes' embers on the way up (B's ladder `standby` 0..1) */
 const S5_STANDBY = 0.55;
 /** S6 keeps S5's embers on the dark rungs (sweep 7: they went out on the cut, so "First rung:" opened on near-black
@@ -265,7 +270,7 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     camera(ctx, sub, shot);
     const cloud = [0, CLOUD.s1, CLOUD.s2, CLOUD.s3, CLOUD.s4, CLOUD.s5, CLOUD.s6][shot];
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot], cloudLit: shot === 3 ? LID.s3 : shot === 6 ? LID.s6 : 1 });
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot], cloudLit: shot === 3 ? LID.s3 : shot === 6 ? LID.s6 : 1, skyline: SKYLINE });
     const off = T.blows; // the premise's rungs go dark while the camera is up at the DANGER plate
     ladders.forEach((l, i) => {
       if (i !== HERO) {
