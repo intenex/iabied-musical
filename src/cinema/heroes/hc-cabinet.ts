@@ -75,7 +75,7 @@ export interface CabinetParams {
   frost?: number;
 }
 
-type ItemId = 'lattice' | 'cube' | 'probe' | 'sphere' | 'knot' | 'shell' | 'cubes' | 'star' | 'fractal' | 'spiral' | 'crystal';
+export type ItemId = 'lattice' | 'cube' | 'probe' | 'sphere' | 'knot' | 'shell' | 'cubes' | 'star' | 'fractal' | 'spiral' | 'crystal';
 
 /** layout at the reference height (2.0 m); the body group is scaled for other heights */
 const L = {
@@ -326,7 +326,8 @@ function glassMaterial() {
 }
 
 // ---------------------------------------------------------------- the things
-interface Thing {
+/** one of the machine's favourite things (also the prize-winners at v3 D's show, v3-pets.ts Podium) */
+export interface Thing {
   id: ItemId;
   obj: THREE.Object3D;
   /** emissive materials whose colour follows glow */
@@ -355,7 +356,7 @@ function darkGlass(env: THREE.Texture, emissive = 0.15) {
   });
 }
 
-function makeThing(id: ItemId, env: THREE.Texture, seed: number): Thing {
+export function makeThing(id: ItemId, env: THREE.Texture, seed: number): Thing {
   const g = new THREE.Group();
   const glows: Thing['glows'] = [];
   const glowB = (col: THREE.Color) => {
