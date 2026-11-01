@@ -135,13 +135,21 @@ const TITLE_LAG_P = 0.3;
 const HEARTH = 0.75;
 /** E: the seven-stone nest's light while she sits on it (× default: her pale belly is right above it) */
 const E_LIGHT = 0.45;
-/** E: how far she settles down into the nest's bowl (m) */
+/** E: how far she settles down into the nest's bowl (m), before the seat below lifts her onto the stones */
 const NESTLE = 0.022;
+/** E: she sits ON the seven stones, the way a brooding bird sits on its clutch, never sunk among them (her belly went
+ *  below the stones' tops and they showed in front of it, 9:16 25.0): her lowest point over any stone rests this far
+ *  into its top (the belly feathers give a little). The lift is solved once per aspect from her sat pose (`seatLift`) */
+const SEAT_PRESS = 0.003;
+/** E: a stone's top above its centre and the radius of its footprint (× STONE, the half-length): flattened river stones */
+const STONE_TOP = 0.45;
+const STONE_FOOT = 0.85;
 /** E: where she stands before hopping in (offset from the seven-stone nest, m), the first hop's landing
- *  (fraction of the way), the nest's top (m above the ground: where her feet land), her heading in it */
+ *  (fraction of the way), the nest's top (m above the ground: where her feet land, on the stones' tops; at 0.028 her
+ *  toes landed among them, 23.7-23.9), her heading in it */
 const E_FROM = new THREE.Vector3(0.32, 0, 0.12);
 const E_HOP_MID = 0.5;
-const E_NEST_TOP = 0.028;
+const E_NEST_TOP = 0.036;
 const E_YAW = -1.93;
 /** E: the hops' takeoffs (s after "To" and after "bird"), the sit-down ([from, to] s after "bird") and the
  *  settling wiggle ([from, to] s after "bird", amplitude rad) */
@@ -209,6 +217,26 @@ const shotEnd = (s: Shot) => {
 function rowPos(i: number, portrait: boolean) {
   if (portrait) return G(ROW_P[i][0], ROW_P[i][1]);
   return G(ROW_X[i], 0.0);
+}
+/** E: the solved seat (per aspect): how far her sat pose must rise from `top - NESTLE` so her lowest point over the
+ *  seven stones rests SEAT_PRESS into their tops. Posed once at her final sit (deterministic, so every render worker
+ *  gets the same), then cached */
+const seatSolved: { l?: number; p?: number } = {};
+function seatLift(portrait: boolean, top: THREE.Vector3, nest: Nest): number {
+  const key = portrait ? 'p' : 'l';
+  const hit0 = seatSolved[key];
+  if (hit0 !== undefined) return hit0;
+  W.her.pose({ t: T.bird + E_SIT[1], pos: top.clone().add(V3(0, -NESTLE, 0)), yaw: E_YAW, action: 'sit' });
+  const pts = W.her.surfacePoints(1);
+  let lift = 0;
+  for (let i = 0; i < 7; i++) {
+    const c = nest.stoneWorld(i);
+    const cap = c.y + STONE * STONE_TOP - SEAT_PRESS;
+    for (const p of pts) if (Math.hypot(p.x - c.x, p.z - c.z) < STONE * STONE_FOOT) lift = Math.max(lift, cap - p.y);
+  }
+  seatSolved[key] = lift;
+  (globalThis as { __cnSeat?: Record<string, number> }).__cnSeat = seatSolved as Record<string, number>;
+  return lift;
 }
 /** when row nest i lights (its spoken number), or null for 4 and 6 */
 function rowWord(i: number): number | null {
@@ -577,7 +605,7 @@ const section: CinemaSection = {
           { t: T.bird + E_HOP2, to: top, h: 0.07, air: 0.24 },
         ]);
         const sitK = easeInOutCubic(seg(t, T.bird + E_SIT[0], T.bird + E_SIT[1]));
-        st.pos.y -= NESTLE * sitK;
+        st.pos.y += (seatLift(P, top, W.row[5]) - NESTLE) * sitK;
         const wig = seg(t, T.bird + E_WIGGLE[0], T.bird + E_WIGGLE[1]);
         const yaw = lerp(-2.45, E_YAW, smooth(seg(t, shotStart('E') + 0.1, T.to + E_HOP1))) + E_WIGGLE[2] * Math.sin(wig * Math.PI * 4) * (1 - wig) * (wig > 0 ? 1 : 0);
         const lookAt = sitK > 0.5 ? cin.camera.position.clone().lerp(n7, 0.5).add(V3(0, 0.15, 0)) : n7.clone().add(V3(0, 0.02, 0));

@@ -42,9 +42,24 @@ const CARD = 242.6;
 const PAIR = { x: 0, z: 0.1, gap: 0.21, yaw: Math.PI };
 /** she shifts at most this much toward him as she rests her head on his (m); the shift actually used is
  *  solved at setup so the two birds just touch (CONTACT) and never pass into each other */
-const NESTLE = 0.075;
+const NESTLE = 0.11;
 /** the gap left between the two birds' surfaces at full rest (m): her head just on his */
-const CONTACT = 0.004;
+const CONTACT = 0.005;
+/** C: at full rest the two lie cheek to cheek, the way a pair of bullfinches rests: their bodies turn in toward each
+ *  other (NUZZLE.herYaw / himYaw, rad: heads together, tails apart), each gazes ahead turned a little toward the other
+ *  (NUZZLE.turn, m sideways per m ahead, and NUZZLE.up), each head tips its crown toward the other's (her tilt, his tilt,
+ *  rad) and she leans her body toward him (roll, rad); `ahead` (m) would stagger her forward of him. The solved shift
+ *  then stops where her head meets his: side by
+ *  side, their tails met first and held the heads a head's width apart (235.6); each looking at the other's head put a
+ *  beak into a cheek (234.9-235.9) */
+const NUZZLE = { herYaw: 0.3, himYaw: 0.2, turn: 0.25, up: 0.12, herTilt: 0.45, himTilt: 0.25, roll: 0.22, ahead: 0 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnnuzzle') : null;
+  if (q) for (const kv of q.split(';')) (NUZZLE as Record<string, number>)[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
+/** C: their inner wings, reaching toward each other while they lie side by side, fold back this much as she rests on
+ *  him (0..1 of the reach), so the wings don't meet before the heads do */
+const NUZZLE_WING = 0.7;
 /** A: the low wide behind them (offset from the pair: right, up, back) and its fov (landscape, portrait) */
 const A_CAM = { off: new THREE.Vector3(0.38, 0.16, 1.15), fov: [50, 70] };
 /** B: over their shoulders (offset from the pair) */
@@ -194,15 +209,26 @@ function posePair(t: number) {
   const sol = solFrom(pairC(), 8);
   const turn = smooth(seg(t, T.think - 0.15, T.think + 0.45)) * (1 - 0.4 * smooth(seg(t, T.soEnd + 0.5, T.soEnd + 2.5)));
   const rest = smooth(seg(t, T.i - 0.25, T.hope + 0.15));
-  const herLie: BirdPose = { t, pos: sp, yaw: PAIR.yaw, action: 'lie', side: 'R', wing: 1, look: sol };
+  const wing = 1 - NUZZLE_WING * rest;
+  sp.add(V3(Math.sin(PAIR.yaw), 0, Math.cos(PAIR.yaw)).multiplyScalar(NUZZLE.ahead * rest));
+  const herLie: BirdPose = { t, pos: sp, yaw: PAIR.yaw + NUZZLE.herYaw * rest, action: 'lie', side: 'R', wing, look: sol };
   const himAt = hp.clone().add(V3(0.5 * herShift(t), 0, 0));
-  const himPose = (look: THREE.Vector3): BirdPose => ({ t, pos: himAt, yaw: PAIR.yaw, action: 'lie', side: 'L', wing: 1, look: sol.clone().lerp(look, Math.max(turn, rest)) });
-  // each looks at the other: pose her lying for a first guess of her head, him toward it, then her
-  // nuzzle toward his head, then him again toward hers (deterministic within the frame)
+  // at rest each gazes ahead, turned a little toward the other (cheek to crown, beaks past each other)
+  const fw = V3(Math.sin(PAIR.yaw), NUZZLE.up, Math.cos(PAIR.yaw));
+  const ahead = (from: Bird, to: Bird) => {
+    const a = from.headWorld();
+    const side = to.headWorld().sub(a).setY(0).normalize();
+    return a.add(fw.clone().addScaledVector(side, NUZZLE.turn));
+  };
+  // he turns to her on "think", then (as she rests on him) back to the shared gaze ahead
+  const himLook = (herHead: THREE.Vector3) => herHead.lerp(ahead(W.him, W.her), rest);
+  const himPose = (look: THREE.Vector3): BirdPose => ({ t, pos: himAt, yaw: PAIR.yaw - NUZZLE.himYaw * rest, action: 'lie', side: 'L', wing, look: sol.clone().lerp(look, Math.max(turn, rest)), head: { tilt: NUZZLE.himTilt * rest } });
+  // pose her lying for a first guess of her head, him toward it, then her nuzzle, then him again (deterministic
+  // within the frame)
   W.her.pose(herLie);
-  W.him.pose(himPose(W.her.headWorld()));
-  W.her.poseBlend(herLie, { ...herLie, action: 'nuzzle', look: W.him.headWorld().lerp(sol, 1 - rest) }, rest);
-  W.him.pose(himPose(W.her.headWorld()));
+  W.him.pose(himPose(himLook(W.her.headWorld())));
+  W.her.poseBlend(herLie, { ...herLie, action: 'nuzzle', look: ahead(W.her, W.him).lerp(sol, 1 - rest), roll: -NUZZLE.roll, head: { tilt: -NUZZLE.herTilt } }, rest);
+  W.him.pose(himPose(himLook(W.her.headWorld())));
   return { hp, sp };
 }
 /**
@@ -251,6 +277,25 @@ const section: CinemaSection = {
     posePair(T.hope + 0.3);
     restHeads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
     (globalThis as { __cnNestle?: number }).__cnNestle = shift;
+    // QA: the nuzzle at time t: the solved shift, the nearest gap between the birds, and between their heads (points
+    // within 3 cm of each head bone)
+    (globalThis as { __cnNuzzle?: unknown }).__cnNuzzle = (t: number) => {
+      posePair(t);
+      const a = W.her.surfacePoints(2);
+      const b = W.him.surfacePoints(2);
+      const ha = W.her.headWorld();
+      const hb = W.him.headWorld();
+      const near = (ps: THREE.Vector3[], c: THREE.Vector3) => ps.filter((p) => p.distanceTo(c) < 0.03);
+      let best = Infinity;
+      let pa = new THREE.Vector3();
+      let pb = new THREE.Vector3();
+      for (const p of a) for (const q of b) {
+        const d = p.distanceTo(q);
+        if (d < best) [best, pa, pb] = [d, p, q];
+      }
+      const r = (v: THREE.Vector3) => [v.x, v.y, v.z].map((x) => +x.toFixed(4));
+      return { shift, gap: best, at: [r(pa), r(pb)], herHead: r(ha), himHead: r(hb), heads: ha.distanceTo(hb), headGap: nearestGap(near(a, ha), near(b, hb)) };
+    };
   },
 
   update(ctx, sub: SubFrame) {
