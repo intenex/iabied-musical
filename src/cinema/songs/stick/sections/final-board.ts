@@ -135,6 +135,12 @@ export const BOARD_WATER = {
   curlR: 0.52,
   turns: 1.55,
   gapK: 1.25,
+  /** each line's dark under-stroke along its shore side: its offset (m), its width (x the line's) and darkness (0..1) */
+  underOff: 0.13,
+  underW: 1.4,
+  underK: 0.55,
+  /** the brush's strokes in the indigo ground along the shore (their contrast, 0..1) */
+  strokes: 0.35,
   /** the foam beads in each crest's wake: how many, their radius (m) and spacing (m) */
   beads: 3,
   beadR: 0.11,
@@ -166,14 +172,16 @@ export const CODEX_WATER_GLSL = /* glsl */ `
     best = min(best, length(p - c - R * 0.28 * vec2(cos(ae), sin(ae))));
     return best;
   }
-  // the paint's foam coverage (0 = the indigo ground, 1 = a line, a crest or a bead)
-  float cbWater(vec2 q, float mpp){
+  // the paint's foam coverage (x: 0 = the indigo ground, 1 = a line, a crest or a bead) and its dark under-stroke (y:
+  // each pale line has a deeper indigo stroke along its shore side, as the codices outline their water)
+  vec2 cbWater(vec2 q, float mpp){
     float G = ${BOARD_WATER.gap.toFixed(3)};
     float E = ${BOARD_WATER.every.toFixed(3)};
     float ph = 6.2831853 * cbN(q * 0.03);
     float s = q.y - ${BOARD_WATER.amp.toFixed(3)} * sin(6.2831853 * q.x / ${BOARD_WATER.wave.toFixed(3)} + ph);
     float id0 = floor(s / G + 0.5);
     float cov = 0.0;
+    float under = 0.0;
     float aa = max(mpp, 0.004);
     for (int jj = 0; jj < 2; jj++) {
       float id = id0 + float(jj);           // the crest sits on the -y side of its line: the line at or below the point
@@ -211,13 +219,18 @@ export const CODEX_WATER_GLSL = /* glsl */ `
         float we = max(w, 1.5 * aa);
         float dl = abs(q.y - cwLineY(q.x, id, ph));
         float line = (w / we) * (1.0 - smoothstep(we * 0.5 - aa, we * 0.5 + aa, dl)) * (1.0 - lineGap);
+        float du = abs(q.y - cwLineY(q.x, id, ph) - ${BOARD_WATER.underOff.toFixed(3)});
+        float wu = w * ${BOARD_WATER.underW.toFixed(3)};
+        float weu = max(wu, 1.5 * aa);
+        under = (wu / weu) * (1.0 - smoothstep(weu * 0.5 - aa, weu * 0.5 + aa, du)) * (1.0 - lineGap);
         // dry brush along the stroke
         line *= mix(0.55, 1.0, smoothstep(0.2, 0.65, cbN(vec2(q.x * 1.3, id * 5.0 + dl * 9.0))));
         cov = max(cov, line);
       }
     }
     // once the lines crowd closer than a few pixels apart the paint fades to its ground rather than shimmer
-    return cov * clamp((G / mpp - 3.0) / 3.0, 0.0, 1.0);
+    float lod = clamp((G / mpp - 3.0) / 3.0, 0.0, 1.0);
+    return vec2(cov, under * (1.0 - cov)) * lod;
   }
 `;
 
@@ -348,11 +361,14 @@ export class NightBoard {
             vec3 V = normalize(cameraPosition - vW);
             float a = smoothstep(uPitch.x, uPitch.y, V.y) * shownAt(q) * uWater;
             if (a < 0.002) discard;
-            float foam = cbWater(q, mppAt(q));
-            // the indigo ground deepens and lightens a little in broad washes, the paper's grain through it
+            vec2 wv = cbWater(q, mppAt(q));
+            // the indigo ground deepens and lightens a little in broad washes and in the brush's strokes along the
+            // shore, the paper's grain through it
             float grain = 0.86 + 0.1 * cbN(q * 2.3) + 0.04 * cbN(q * 13.0);
-            vec3 ground = uWaterGround * grain * (0.85 + 0.3 * cbN(q * 0.11));
-            vec3 alb = mix(ground, uWaterFoam * (0.92 + 0.08 * cbN(q * 5.0)), foam);
+            float strokes = 1.0 + ${BOARD_WATER.strokes.toFixed(3)} * (cbN(vec2(q.x * 0.11, q.y * 2.1)) - 0.5) + ${(BOARD_WATER.strokes * 0.5).toFixed(3)} * (cbN(vec2(q.x * 0.5, q.y * 7.0)) - 0.5);
+            vec3 ground = uWaterGround * grain * strokes * (0.85 + 0.3 * cbN(q * 0.11));
+            ground *= 1.0 - ${BOARD_WATER.underK.toFixed(3)} * wv.y;
+            vec3 alb = mix(ground, uWaterFoam * (0.92 + 0.08 * cbN(q * 5.0)), wv.x);
             // lit by the world: the moon's level, and the fire's warmth on the squares nearest the lit one
             float df = length(q);
             vec3 L = uWaterLight + uWaterFire / (1.0 + (df / uWaterFireR) * (df / uWaterFireR) * (df / uWaterFireR));
