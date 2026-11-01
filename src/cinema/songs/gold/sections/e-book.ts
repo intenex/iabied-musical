@@ -106,7 +106,7 @@ export class EBook {
     this.dials.schedule(U.end, TURN_END.dur);
     const steps = [
       { t: -1e9, show: 'e-pre' },
-      { t: U.land, show: 'e-split', dur: LAND.dur },
+      { t: U.land, show: 'e-split', dur: LAND.dur, curl: LAND.curl },
       { t: U.fold, show: 'e-fold', dur: TURN_FOLD.dur },
       ...this.riffle.names.map((name, i) => ({ t: U.riffle + i * RIFFLE.step, show: name, dur: RIFFLE.dur })),
       { t: U.dials, show: 'e-dials', dur: RIFFLE.dur, curl: TURN_END.curl },
