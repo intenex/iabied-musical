@@ -20,8 +20,12 @@ const CARD_W = 0.6;
 const CARD_H = 0.21;
 /** a card's flight time, s */
 export const FLIGHT = 1.5;
-/** the fan's shape (see Deck.update): the default path */
-export interface DeckShape { spread: number; rise: number; grow: number }
+/** the fan's shape (see Deck.update): the default path. `lean` = how far a card tips toward or away from you (radians,
+ *  ± half of it; default 0.5); `stagger` = how much nearer you each later card flies (units per card; default 0): in a
+ *  narrow fan the cards pass close, and two cards leaning opposite ways cut through each other (9:16 48.1-48.6, sweep 7:
+ *  the NOTES card sliced by the MESSAGES card); a smaller lean and a stagger keep each card on its own layer, the later
+ *  one on top, as a sprung deck lands */
+export interface DeckShape { spread: number; rise: number; grow: number; lean?: number; stagger?: number }
 export const DECK_SHAPE: DeckShape = { spread: 1, rise: 1, grow: 0.2 };
 
 export class Deck {
@@ -91,14 +95,15 @@ export class Deck {
       const arc = (0.9 * ee + 0.6 * e) * shape.rise;
       const side = (-(0.5 + 1.4 * h(i, 1)) * ee - 0.6 * e) * shape.spread + (i % 2 ? 0.2 : -0.2) * ee;
       const p = f.origin.clone().addScaledVector(f.n, lift).addScaledVector(f.up, arc).addScaledVector(f.right, side);
-      cd.mesh.position.copy(p);
       // flat on the glass at first, then it turns to face you, tilted like a card in a fan
       const toCam = cam.clone().sub(p).normalize();
+      p.addScaledVector(toCam, (shape.stagger ?? 0) * i * ee);
+      cd.mesh.position.copy(p);
       const r = new THREE.Vector3().crossVectors(f.up, toCam).normalize();
       const upv = new THREE.Vector3().crossVectors(toCam, r).normalize();
       const face = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, upv, toCam));
       face.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (h(i, 3) - 0.5) * 0.5 + 0.12));
-      face.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (h(i, 2) - 0.5) * 0.5));
+      face.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (h(i, 2) - 0.5) * (shape.lean ?? 0.5)));
       cd.mesh.quaternion.copy(flat).slerp(face, smooth(Math.min(1, ee * 1.6)));
       cd.mesh.scale.setScalar(1 + shape.grow * ee);
       cd.mat.color.setScalar(glow);
