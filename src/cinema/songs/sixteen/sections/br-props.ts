@@ -166,6 +166,8 @@ export class ProofPrints {
   static readonly STEP = 0.2;
   static readonly W = 0.11;
   static readonly H = 0.14;
+  /** each print's hang from its peg (it swings about the print's top edge) */
+  private swings: THREE.Group[] = [];
   constructor(env: THREE.Texture, lineY: (x: number) => number, x0: number) {
     BR.proofs.forEach((pf, i) => {
       const g = new THREE.Group();
@@ -196,7 +198,12 @@ export class ProofPrints {
       m.side = THREE.DoubleSide;
       const pm = new THREE.Mesh(new THREE.PlaneGeometry(ProofPrints.W, ProofPrints.H), m);
       pm.position.y = -ProofPrints.H / 2;
-      g.add(pm);
+      // (sweep 7) the print and its tick hang from the peg: they swing together about the print's top edge, in the
+      // peg's jaws (they swung about the print's middle, so its top edge left the peg and the tick slid off the print)
+      const swing = new THREE.Group();
+      swing.add(pm);
+      g.add(swing);
+      this.swings.push(swing);
       // its peg
       const peg = new THREE.Mesh(new RoundedBoxGeometry(0.011, 0.07, 0.013, 2, 0.003), std(env, '#b08c5c', 0.7, 0, 0.5));
       peg.position.set(0, 0.0, 0.002);
@@ -229,7 +236,7 @@ export class ProofPrints {
       });
       const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.035), tickMat);
       tick.position.set(ProofPrints.W * 0.3, -ProofPrints.H + 0.022, 0.0012);
-      g.add(tick);
+      swing.add(tick);
       this.ticks.push({ mesh: tick, mat: tickMat });
       this.prints.push(g);
       this.group.add(g);
@@ -242,7 +249,7 @@ export class ProofPrints {
       g.visible = s > 0.001;
       g.scale.setScalar(0.85 + 0.15 * sm(s));
       // a little swing as the peg lets go
-      g.children[0].rotation.x = (1 - sm(s)) * 0.6 + Math.sin(t * 5 + i) * 0.03 * Math.exp(-Math.max(0, s - 0.99) * 4);
+      this.swings[i].rotation.x = (1 - sm(s)) * 0.6 + Math.sin(t * 5 + i) * 0.03 * Math.exp(-Math.max(0, s - 0.99) * 4);
       this.ticks[i].mat.uniforms.uU.value = clamp01(o.ticks[i] ?? 0);
     });
   }
