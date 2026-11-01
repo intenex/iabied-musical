@@ -82,6 +82,8 @@ const B_AHEAD = 0.04;
 const B_FILL = { l: 1.15, p: 0.72 };
 const B_RISE = { l: 0.45, p: 0.8 };
 const F_PUSH = 0.06;
+/** A: the cable ends on the map this far in front of the envelope card's centre (m; at its foot, clear of its face) */
+const CABLE_FOOT = 0.009;
 /** A: the pulse leaves the fingertip this long before "email"; the cable takes CABLE_DUR to reach the envelope */
 const CABLE_LEAD = 0.45;
 const CABLE_DUR = 0.5;
@@ -419,12 +421,13 @@ const section: CinemaSection = {
     W.pointAt = V(STAGE.map.x - STAGE.map.w / 2 + 0.1, st.ground(F0.x + 1, F0.z), F0.z + 0.05);
     W.fig.update({ t: T.email, stand: 1, point: W.pointAt, pointAmt: 1, seat: true });
     const f = W.fig.finger();
-    // ---- A: the cable: fingertip → the sand → onto the map → across to the envelope
+    // ---- A: the cable: fingertip → the sand → onto the map → across to the envelope, ending on the map at the card's
+    // foot (sweep 7: its end climbed 3 cm up the card's face, across the EMAIL label)
     const env = ll(PLACE.veracruz, 0.0);
     // (on the drawn sand: the smooth formula dips under the mesh in hollows)
     const g = (x: number, z: number, y = 0.006) => V(x, sandMeshY(W.shore, x, z) + y, z);
     const edge = ll([-175, 4], 0.004);
-    const cablePts = [f.clone(), f.clone().lerp(W.pointAt, 0.5).add(V(0, -0.06, 0)), g(W.pointAt.x - 0.15, W.pointAt.z), edge, ll([-140, 12], 0.004), ll([-112, 18], 0.004), env.clone().add(V(-0.05, 0.004, 0.025)), env.clone().add(V(-0.012, 0.03, 0.006))];
+    const cablePts = [f.clone(), f.clone().lerp(W.pointAt, 0.5).add(V(0, -0.06, 0)), g(W.pointAt.x - 0.15, W.pointAt.z), edge, ll([-140, 12], 0.004), ll([-112, 18], 0.004), env.clone().add(V(-0.05, 0.004, 0.025)), env.clone().add(V(-0.012, 0.004, CABLE_FOOT))];
     W.cable = new Thread(cin, cablePts, { radius: 0.0028, color: SIG.gold, intensity: 1.2 });
     ctx.group.add(W.cable.mesh);
     W.envelope = envelopeCard(cin);
