@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
 import type { SectionCtx } from '../../../song.ts';
 import { Hall, PANELS, initDawn, hallGrade, hallWarm, panelFrame as hallPanelFrame, wlLit } from '../../../heroes/wl-hall.ts';
@@ -6,6 +7,7 @@ import type { StitchWork } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WL } from '../palette.ts';
 import type { Sched, Stitch, StitchPlan } from './c-plan.ts';
+import { h1 } from './c-plan.ts';
 
 /**
  * C's STAGE (builder C): the hall, its dawn and the panels' stitch work for C's sections, behind one small
@@ -132,36 +134,97 @@ export class CStage {
   }
 }
 
+/** the lectern's look (sweep 7: a flat dark-brown box read as a plain board round the card; now a honey oak top with
+ *  its grain and softened edges, deep enough that oak frames the card on every side, and a brass ledge the card stands
+ *  on): the oak's colour, its grain (1 on, 0 off), the edges' radius (m), the brass ledge's colour, height and
+ *  depth (m) */
+export const LECTERN_LOOK = { oak: '#9A7148', grain: 1, radius: 0.005, brass: '#B08A4A', ledge: [0.009, 0.007] as [number, number] };
+
+let oakTex: THREE.Texture | null = null;
+/** quarter-sawn oak's grain (fine streaks along the board, a few darker growth lines and silvery ray flecks), as a
+ *  grey multiplier on the oak's colour; made once */
+function oakGrain() {
+  if (oakTex) return oakTex;
+  const W = 512, H = 512;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#e8e8e8';
+  g.fillRect(0, 0, W, H);
+  // the streaks run along the board (u), each line wandering gently
+  for (let i = 0; i < 260; i++) {
+    const y0 = h1(i * 1.7) * H;
+    const dark = h1(i * 3.1 + 2) < 0.18;
+    const a = dark ? 0.16 + 0.12 * h1(i * 5.3) : 0.05 + 0.07 * h1(i * 7.9);
+    g.strokeStyle = `rgba(40,26,14,${a.toFixed(3)})`;
+    g.lineWidth = dark ? 1.2 + 1.6 * h1(i * 2.2) : 0.5 + 1.2 * h1(i * 4.4);
+    g.beginPath();
+    const ph = h1(i * 9.1) * 6.28, amp = 1.5 + 5 * h1(i * 6.6), fr = 0.004 + 0.01 * h1(i * 8.8);
+    for (let x = 0; x <= W; x += 8) {
+      const y = y0 + Math.sin(x * fr + ph) * amp;
+      if (x === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  // the medullary rays: short pale flecks across the grain
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = `rgba(255,248,236,${(0.08 + 0.1 * h1(i * 2.9)).toFixed(3)})`;
+    g.fillRect(h1(i * 4.7 + 1) * W, h1(i * 6.1 + 3) * H, 6 + 22 * h1(i * 1.9), 1.5 + 2 * h1(i * 3.3));
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  oakTex = t;
+  return t;
+}
+
 /**
  * A museum lectern (builder C's prop): an oak post on a foot, a sloped top that holds a label tilted up toward the
- * visitor. `at` is the floor point under its centre, `yaw` the direction its reader stands (0 = +z, −π/2 = −x).
- * Returns the group and where to put the label (its centre on the sloped top, and the label's yaw and pitch).
+ * visitor, the label standing on a brass ledge. `at` is the floor point under its centre, `yaw` the direction its
+ * reader stands (0 = +z, −π/2 = −x). Returns the group and where to put the label (its centre on the sloped top, and
+ * the label's yaw and pitch).
  */
 export function lectern(cin: Cinema, at: THREE.Vector3, yaw: number, o: { top?: number; tilt?: number; w?: number; d?: number } = {}) {
   const top = o.top ?? 1.02;
   const tilt = o.tilt ?? 0.62;
   const w = o.w ?? 0.4;
-  const d = o.d ?? 0.3;
+  const d = o.d ?? 0.44;
+  const L = LECTERN_LOOK;
   const g = new THREE.Group();
-  const m = wlLit(new THREE.MeshStandardMaterial({ color: WL.oak, roughness: 0.55 }));
+  // the grain map darkens on average (its ground is a light grey): lift the colour to keep the oak's tone
+  const col = new THREE.Color(L.oak).multiplyScalar(1.2);
+  const m = wlLit(new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, map: L.grain > 0 ? oakGrain() : null }));
   m.envMap = cin.envMap;
-  m.envMapIntensity = 0.04;
-  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.3), m);
+  m.envMapIntensity = 0.06;
+  const brass = wlLit(new THREE.MeshStandardMaterial({ color: L.brass, roughness: 0.32, metalness: 0.85 }));
+  brass.envMap = cin.envMap;
+  brass.envMapIntensity = 0.5;
+  const R = L.radius;
+  const foot = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.04, 0.3, 3, R), m);
   foot.position.y = 0.02;
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, top - 0.06, 0.07), m);
+  const post = new THREE.Mesh(new RoundedBoxGeometry(0.07, top - 0.06, 0.07, 3, R), m);
   post.position.y = (top - 0.06) / 2 + 0.04;
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, d), m);
+  const slab = new THREE.Mesh(new RoundedBoxGeometry(w, 0.025, d, 3, R), m);
   slab.position.set(0, top, 0);
   slab.rotation.x = tilt; // the near edge (toward +z, the reader) lower
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, 0.012), m);
-  lip.position.set(0, top - Math.sin(tilt) * d * 0.5 + 0.005, Math.cos(tilt) * d * 0.5);
+  // the brass ledge the label stands on, along the near edge of the top
+  const [lh, ld] = L.ledge;
+  const lip = new THREE.Mesh(new RoundedBoxGeometry(w * 0.86, lh, ld, 2, Math.min(lh, ld) * 0.35), brass);
+  const nearY = top - Math.sin(tilt) * d * 0.5, nearZ = Math.cos(tilt) * d * 0.5;
+  lip.position.set(0, nearY + 0.0125 * Math.cos(tilt) + Math.cos(tilt) * lh * 0.5 + Math.sin(tilt) * 0.03, nearZ + 0.0125 * Math.sin(tilt) + Math.sin(tilt) * lh * 0.5 - Math.cos(tilt) * 0.03);
   lip.rotation.x = tilt;
   g.add(foot, post, slab, lip);
   g.position.copy(at);
   g.rotation.y = yaw;
   g.updateMatrixWorld(true);
   const labelPos = new THREE.Vector3(0, top + 0.0125 * Math.cos(tilt), 0.0125 * Math.sin(tilt)).applyMatrix4(g.matrixWorld);
-  return { group: g, labelPos, labelYaw: yaw, labelPitch: -(Math.PI / 2 - tilt) };
+  // down the slope (world) and how far down it the ledge's upper face is from labelPos: a label of height h stands on
+  // the ledge at labelPos + down·(ledgeS − h/2)
+  const down = new THREE.Vector3(0, -Math.sin(tilt), Math.cos(tilt)).transformDirection(g.matrixWorld);
+  const ledgeS = d * 0.5 - 0.03 - ld * 0.5;
+  return { group: g, labelPos, labelYaw: yaw, labelPitch: -(Math.PI / 2 - tilt), down, ledgeS };
 }
 
 /**

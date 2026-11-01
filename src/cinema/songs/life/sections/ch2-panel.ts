@@ -43,8 +43,9 @@ export const P6 = {
   nameY1: 0.338,
   capY0: 0.376,
   capY1: 0.415,
-  /** how far each banner pole rises on "voice" (m; staggered), and the banners' size */
-  poleRise: [0.075, 0.04, 0.075],
+  /** how far each banner pole rises on "voice" (m; staggered), and the banners' size. Sweep 7: every banner hangs
+   * under the caption band (capY0); at 0.075 the outer two lay under HERE THEY LIFT UP THEIR VOICE's letters */
+  poleRise: [0.042, 0.028, 0.042],
   banner: { w: 0.19, h: 0.062 },
   /** ink walkers beyond the head */
   inkN: 3,

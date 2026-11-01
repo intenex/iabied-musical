@@ -42,7 +42,12 @@ const NEEDLE_GLINT = { t: [1.6, 4.4], dur: 1.1, gain: 1.4, size: 26 };
 /** S2: the title board framing: how much of the frame it fills, the rise (m below / back from its final eye), lens;
  * `aim` / `paim`: how much of the rise the aim point makes (16:9 / 9:16; round 3, mv-19e: at 0.45 the 16:9 cut
  * landed with the board's top cut off by the frame, then it eased down; now the eye stays on the board as it rises) */
-const S2 = { fill: 0.84, pfill: 0.9, fov: 32, pfov: 50, rise: 0.55, back: 0.3, riseDur: 1.35, drift: 0.012, aim: 0.15, paim: 0.45 };
+const S2 = { fill: 0.66, pfill: 0.86, fov: 32, pfov: 50, rise: 0.55, back: 0.3, riseDur: 1.35, drift: 0.012, aim: 0.15, paim: 0.45, off: [-0.55, 0.02] as [number, number], poff: [-0.3, 0.02] as [number, number] };
+/** S2 (sweep 7, lens B): the board is seen a little from the west (`off` / `poff`: the eye's shift along the board's
+ * right / up, m), so it stands on the lime-wash with its edge and shadow and the chronicle's first panel recedes beyond
+ * it (it was a flat grey card filling the frame); and lifted by a little skylight (`TITLE_FILL`, wl-label's `fill`) so
+ * the pre-dawn grey doesn't mottle the printing */
+const TITLE_FILL = 0.22;
 /** S3: the glide starts here (s); the eye's height, distance from the wall (16:9 / 9:16), the look ahead, x (world).
  * The polish pass (2026-10-23): further from the wall and a little shorter, so the glide peaks under ~30 px/frame */
 const GLIDE_T0 = 11.0;
@@ -97,7 +102,7 @@ const intro: CinemaSection = {
     hall.addWork(panel4(), 'p4');
     // the title board at the west end; the last panel on its frame before the east window
     board = await titleBoard(ctx.cin);
-    board.set({ pos: hallPlace('title').pos, yaw: 0 });
+    board.set({ pos: hallPlace('title').pos, yaw: 0, fill: TITLE_FILL });
     ctx.group.add(board.group);
     frame = await WlFrame.create(ctx.cin);
     ctx.group.add(frame.group);
@@ -120,7 +125,7 @@ const intro: CinemaSection = {
       hall.motes(new THREE.Box3(new THREE.Vector3(0.5, 0.0, 4.5), new THREE.Vector3(14, 3.2, 10.5)));
       hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.42 });
     } else if (shot === 2) {
-      const F = board.frameOn({ fov: P ? S2.pfov : S2.fov, aspect: cin.aspect, fill: P ? S2.pfill : S2.fill });
+      const F = board.frameOn({ fov: P ? S2.pfov : S2.fov, aspect: cin.aspect, fill: P ? S2.pfill : S2.fill, offset: P ? S2.poff : S2.off });
       const k = ease(T.swell, T.swell + S2.riseDur, t);
       const pos = F.pos.clone().add(new THREE.Vector3(0, -S2.rise * (1 - k), S2.back * (1 - k)));
       const target = F.target.clone().add(new THREE.Vector3(0, -S2.rise * (P ? S2.paim : S2.aim) * (1 - k), 0));

@@ -13,6 +13,7 @@ import { ch1Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, type Region } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { stitchInOrder, type StitchGroup } from './stitch-order.ts';
 
 /**
  * CH1 · 86.94–121.54 (builder B): BOTH sing chorus 1 (`choir`; organ and strings; the pickup "Where there's" lands
@@ -50,6 +51,12 @@ const UNWRITE_DUR = 1.6; // the un-write caption, from "un-write"
 const TALK_AT = 0.7, TALK_DUR = 2.5; // the table and its negotiators, from "We" + TALK_AT
 const HOTLINE_AT = 1.6, HOTLINE_DUR = 1.0;
 const VOICES_LEAD = 1.0; // the living in the border finish their raised hands on "voice"
+/** the order things are stitched in (sweep 7: the negotiators were stitched sitting on air, and the long table under
+ * them after; now the table first, then both coasts' negotiators at once, then HERE THEY TALK FOR FORTY YEARS on its
+ * cloth): groups and their shares of the TALK window (stitch-order.ts) */
+const TALK_ORDER: StitchGroup[] = [['work.talk.table', 0.7], [['work.talk.a', 'work.talk.b'], 1.4], ['work.talk.cap', 0.5]];
+/** the signing: the little table, the signers on their stools, the treaty between them, then HERE THEY SIGN */
+const SIGN_ORDER: StitchGroup[] = [['work.sign.table', 0.35], [['work.sign.a', 'work.sign.b'], 0.6], ['work.sign.treaty', 0.2], ['work.sign.cap', 0.35]];
 const SIGN_AT = -1.0, SIGN_DUR = 1.6; // from "Where" (the second): begun off screen under "voice", so L5 opens on it
 const COUNT_AT = -1.2, COUNT_DUR = 2.0; // begun under "voice": 9:16 cuts to it at voice + P_VOICE_HOLD
 const AFTER_AT = 0.55, AFTER_DUR = 1.45; // AND THERE WAS NO NUCLEAR WAR, from "Where" (the second) + AFTER_AT: done ≈102.4, held whole to the label
@@ -108,7 +115,11 @@ const P_VOICE_HOLD = 0.45;
  * the frame (round 3: at 0.62 / 0.42 the living were small at the top of the frame over a bare half of wall; now
  * closer and lower, the hem just over the lyric tape, held still at panel-x `x` with two voices whole, as the final's
  * 9:16 voices) */
-const P_BORDER = { x: 4.55, portraitW: 0.5, top: 0.52 };
+const P_BORDER = { x: 4.55, portraitW: 0.42, top: 0.58 };
+/** 16:9 L4: where the border's centre sits down the frame (sweep 7: at 0.42 the hem stood at two thirds of the frame
+ * over a bare band of wall above the read-along, both aspects; now the cloth comes down to just over the read-along,
+ * and 9:16 is nearer: the voices larger, no bare wall) */
+const L_BORDER_TOP = 0.52;
 const P_COUNT: Region = { panel: 'p2', x: 5.5, y: 0.23, w: 0.62, h: 0.22 };
 const P_AFTER: Region = { panel: 'p2', x: 5.0, y: 0.37, w: 0.7, h: 0.13 };
 const PFULL = { portraitW: 1, top: 0.44 };
@@ -154,11 +165,11 @@ const section: CinemaSection = {
     w2.unpick('war.tag.fallout', T.where2 - 0.4, T.where2 + 0.3);
     // THE WORK, stitched in its place
     w2k.schedule('work.cap.unwrite', T.unwrite, T.unwrite + UNWRITE_DUR);
-    w2k.schedule('work.talk', T.we + TALK_AT, T.we + TALK_AT + TALK_DUR);
+    stitchInOrder(w2k, T.we + TALK_AT, T.we + TALK_AT + TALK_DUR, TALK_ORDER);
     w2k.schedule('work.hotline', T.we + HOTLINE_AT, T.we + HOTLINE_AT + HOTLINE_DUR);
     w2k.schedule('work.cap.hotline', T.we + HOTLINE_AT + HOTLINE_DUR - 0.2, T.if - 0.05);
     w2k.schedule('work.voices', T.voice - VOICES_LEAD, T.voice);
-    w2k.schedule('work.sign', T.where2 + SIGN_AT, T.where2 + SIGN_AT + SIGN_DUR);
+    stitchInOrder(w2k, T.where2 + SIGN_AT, T.where2 + SIGN_AT + SIGN_DUR, SIGN_ORDER);
     w2k.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
     w2k.schedule('work.goldband', T.where2 + BAND_AT, T.where2 + AFTER_AT - 0.04);
     w2k.schedule('work.after', T.where2 + AFTER_AT, T.where2 + AFTER_AT + AFTER_DUR);
@@ -214,7 +225,7 @@ const section: CinemaSection = {
     } else if (k === 3) {
       if (cin.portrait && ft >= T.voice + P_VOICE_HOLD) shootRegion(cin, P_COUNT, { ...SHOT, ...PFULL, sideK: ANGLE.l5 });
       else if (cin.portrait) shootRegion(cin, { ...R_BORDER, x: P_BORDER.x }, { ...SHOT, top: P_BORDER.top, sideK: ANGLE.l4, aperture: 0.003, portraitW: P_BORDER.portraitW });
-      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.42, sideK: ANGLE.l4, aperture: 0.003 });
+      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: L_BORDER_TOP, sideK: ANGLE.l4, aperture: 0.003 });
     } else if (k === 4) {
       if (!cin.portrait) shootRegion(cin, lerpRegion(R_SIGN, R_AFTER, t, T.where2 - 0.1, T.its - 0.1), { ...SHOT, sideK: ANGLE.l5 });
       else shootRegion(cin, P_AFTER, { ...SHOT, ...PFULL });

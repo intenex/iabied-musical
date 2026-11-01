@@ -877,6 +877,9 @@ export class WlFrame {
       return;
     }
     const nrm = this.normal();
+    // the needle carries the thread of the work it's at: walnut wool for the thesis and THE REST, gold elsewhere
+    const wool = n.mode === 'work' && (n.at === 'thesis' || n.at === 'rest');
+    nd.thread(wool ? WL.walnut : WL.gold, !wool);
     if (n.mode === 'parked') {
       // in at one hole, under three threads of the linen, out at the other: the point shows past the second hole
       const [ha, hb] = this.needleHoles();
@@ -913,8 +916,10 @@ export class WlFrame {
       const tip = e.world.clone().addScaledVector(e.normal, 0.003).addScaledVector(dirW, 0.004);
       const eyeDir = e.normal.clone().multiplyScalar(0.75).addScaledVector(dirW, 0.55).add(new THREE.Vector3(0, 0.25, 0)).normalize();
       const eye = tip.clone().addScaledVector(eyeDir, nd.len * 0.93);
+      // the gold leaves the eye and sags in a curve down to the last stitch at the working edge (it was laid eye ->
+      // edge -> mid, so it ran back down inside the shaft and ended in the air: sweep 7, collide/19 row 1)
       const mid = e.world.clone().lerp(eye, 0.5).addScaledVector(e.normal, 0.004).add(new THREE.Vector3(0, -0.006, 0));
-      nd.pose({ tip, eyeDir, threadTo: [mid, e.world.clone().addScaledVector(e.normal, 0.0006)].reverse() });
+      nd.pose({ tip, eyeDir, threadTo: [mid, e.world.clone().addScaledVector(e.normal, 0.0006)] });
       return;
     }
     // pierce: the needle comes in at the IF's first stitch from the front, at an angle, and slides through
@@ -929,11 +934,13 @@ export class WlFrame {
     const eyeOut = eye.clone().sub(hole).dot(nrm) > 0;
     const second = this.cloth(this.plan.anchors.ifStart[0] + 0.0015, this.plan.anchors.ifStart[1] + 0.022);
     const slack = 1 - pull;
+    // while the eye is still in front the gold trails from it to the loop (it ran from the eye down the shaft into
+    // the hole, lying inside the needle: sweep 7, collide/19 row 24); once the eye is through, it comes out of the hole
     const thr: THREE.Vector3[] = [];
-    if (eyeOut) thr.push(hole.clone().addScaledVector(nrm, 0.0004));
+    if (!eyeOut) thr.push(hole.clone().addScaledVector(nrm, 0.0004));
     const loop = hole.clone().lerp(second, 0.5).addScaledVector(nrm, 0.012 * slack + 0.0006).add(new THREE.Vector3(0, -0.02 * slack, 0));
     thr.push(loop, second.clone().addScaledVector(nrm, 0.0006));
-    nd.pose({ tip, eyeDir, threadTo: eyeOut ? thr : thr, visible: p < 0.999 || eyeOut });
+    nd.pose({ tip, eyeDir, threadTo: thr, visible: p < 0.999 || eyeOut });
   }
 
   /** pose for time t (pure function of the state). Pass sub.frameT for stepped time-lapse. */

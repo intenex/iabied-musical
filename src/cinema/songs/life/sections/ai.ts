@@ -21,7 +21,8 @@ import { SHARED, LABEL_KIT } from '../copy.ts';
  *                             drawing itself in the designer's ink
  *   S3 it       "AI"          a track east along the race to IT, drawn in ink as she sings it: a vast shape, many eyes,
  *                             a smiling mask, labelled IT
- *   S4 thesis   "Build it"    pull back square-on: the thesis inked across the top, IF ANYONE BUILDS IT, EVERYONE DIES
+ *   S4 thesis   "Build it"    the thesis inked across the top, IF ANYONE BUILDS IT, EVERYONE DIES (16:9 near and a little from
+ *                             the west, `THESIS_L`: the IF whole, the race running off east under it)
  *   S5 macro    "But"         macro on IT: only ink on the weave, not one stitch ("built")
  *   S6 label    "yet,"        the museum label on its stand (SHARED.panels.last.label), held to read
  *   S7 needle   "decide"      the needle threaded with gold, parked in the linen beside the IF; held through the held
@@ -54,6 +55,11 @@ export const NEEDLE_L = { k: 0.6, dist: 0.46, lift: 0.02, side: 0.0 };
 /** S7, 9:16: the same idea in the tall frame: the aim toward the IF (0..1) and the frame's width (m). The hero's
  * IF-alone framing (0.24 m, aimed left of the IF's middle) cut the F and left the needle out of frame */
 export const NEEDLE_P = { k: 0.6, w: 0.31 };
+/** S4 thesis, 16:9 (sweep 7 lens B: the square-on wide of the whole frame was much blank linen with the thesis small
+ * and pale): nearer, on the line itself. The aim on the cloth (`x`, `y`, m from the working area's bottom-left), the
+ * frame's width at the cloth (m), the fov, a yaw from the west (deg: the panel recedes to the east, toward IT) and the
+ * slow push over the shot (m) */
+export const THESIS_L = { x: 0.46, y: 0.27, w: 1.15, fov: 30, yaw: 10, push: 0.06 };
 /** the racers' stitching in time-lapse through the section (fraction stitched: start → end) */
 export const RACE_STITCH = [0.38, 0.5] as const;
 
@@ -161,12 +167,24 @@ const section: CinemaSection = {
       case 'thesis': {
         // the thesis across the top as it's inked; in 9:16 the IF and the thesis's start
         const a = frame.framing('square', P);
+        let push = 0.08;
         if (P) {
           a.target = frame.cloth(0.5, 0.3);
           a.pos = a.target.clone().addScaledVector(nrm, 2.2);
           a.fov = 40;
+        } else {
+          const TL = THESIS_L;
+          const yaw = THREE.MathUtils.degToRad(TL.yaw);
+          const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(TL.fov / 2)) * (16 / 9));
+          const d = TL.w / 2 / Math.tan(hHalf);
+          a.target = frame.cloth(TL.x, TL.y);
+          const dir = nrm.clone().multiplyScalar(Math.cos(yaw)).addScaledVector(right, -Math.sin(yaw));
+          a.pos = a.target.clone().addScaledVector(dir, d);
+          a.fov = TL.fov;
+          push = TL.push;
         }
-        f = { ...a, pos: a.pos.clone().addScaledVector(nrm, -0.08 * smooth(seg(u, 0, 3.2))) };
+        const back = a.pos.clone().sub(a.target).normalize();
+        f = { ...a, pos: a.pos.clone().addScaledVector(back, -push * smooth(seg(u, 0, 3.2))) };
         f.focus = f.pos.distanceTo(f.target);
         ap = 0.006;
         break;

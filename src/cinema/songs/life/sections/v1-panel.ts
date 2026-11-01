@@ -24,6 +24,9 @@ import type { StitchPlan, Stitch, P2 } from '../../../heroes/wl-stitch.ts';
  */
 
 /** the panel's layout (panel-local metres) */
+/** the walk's ground line: its centre over the figures' origin (m); 0.0012 puts its top edge at their soles */
+export const WALK_LINE = 0.0012;
+
 export const P4 = {
   len: 5.0,
   capY: 0.352,
@@ -141,7 +144,9 @@ export function sceneC(): StitchPlan {
     steps.push(place(figure({ role: 'attendant', pose: 'limp', phase: k / W.n, hold: 'stick', id: `fall.walk.${k}`, height: W.h, seed: 3, colors }), { at: [W.x0 + W.dx * k, W.y] }));
   }
   const G = P4.walkGround;
-  return merge({ items: [{ kind: 'stem', id: 'fall.walkGround', color: WL.sage, path: [[G.x0, W.y - 0.004], [G.x1, W.y - 0.002]] }] }, ...steps);
+  // the ground line under her soles (they sit ~2.5 mm over the figure's origin): at W.y − 0.004 she walked ~5 mm over
+  // it (sweep 7); now its top edge meets her soles and her stick's tip is planted in it
+  return merge({ items: [{ kind: 'stem', id: 'fall.walkGround', color: WL.sage, path: [[G.x0, W.y + WALK_LINE], [G.x1, W.y + WALK_LINE]] }] }, ...steps);
 }
 
 /** Panel 4 as the film leaves it: everything stitched */

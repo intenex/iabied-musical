@@ -1,6 +1,6 @@
 import { WL } from '../palette.ts';
 import { SHARED, BRIDGE_COPY } from '../copy.ts';
-import { figure, pose, place, merge, asInk, tree, longTable, type StitchPlan, type P2, type Stitch } from '../../../heroes/wl-figures.ts';
+import { figure, pose, place, merge, asInk, tree, longTable, stool, type StitchPlan, type P2, type Stitch } from '../../../heroes/wl-figures.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { layout as lastLayout, itDrawing } from '../../../heroes/wl-frame-art.ts';
 
@@ -74,6 +74,8 @@ export const CAP9: Record<string, { x: number; w: number }> = {
 let PORTRAIT = false;
 
 const G = P7.ground;
+/** the homework child's chair back (m above the seat; 0 = a stool): sweep 7 seats her, she sat on air */
+export const HOMEWORK_CHAIR_BACK = 0.04;
 /**
  * "Let what comes find us doing human things" (window 4, review-c 212-213: nothing in the vignette was the thing that
  * comes, so HERE IT FINDS THEM had no IT): the last panel's IT, small, beside the old man and his cat at the panel's
@@ -441,7 +443,10 @@ function pub(): StitchPlan {
 function finds(): StitchPlan {
   const items: Stitch[] = [];
   // a child doing homework at a little table
-  items.push(...fig(5.01, { role: 'child', id: 'life.finds.homework', pose: 'sign', hold: 'pen', seed: 91 }).plan.items);
+  // on a little chair (sweep 7: she sat on air), stitched before her so her fills lie over it
+  const kid = fig(5.01, { role: 'child', id: 'life.finds.homework', pose: 'sign', hold: 'pen', seed: 91 });
+  items.push(...place(stool({ seat: kid.anchors.hip[1] - G, id: 'life.finds.homework.chair', facing: 1, back: HOMEWORK_CHAIR_BACK }), { at: [kid.anchors.hip[0], G] }).items);
+  items.push(...kid.plan.items);
   items.push(...shape('life.finds.desk.top', rect(5.04, G + 0.052, 5.13, G + 0.06), WL.oak, 0), stem('life.finds.desk.leg', [[5.05, G], [5.05, G + 0.052]], WL.oak), stem('life.finds.desk.leg', [[5.12, G], [5.12, G + 0.052]], WL.oak));
   items.push(...shape('life.finds.desk.book', rect(5.075, G + 0.06, 5.115, G + 0.066), WL.madder, 0));
   // two people dancing in a kitchen (a shelf of plates, a pot on the floor)
