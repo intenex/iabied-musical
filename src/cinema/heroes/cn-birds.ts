@@ -126,6 +126,9 @@ export const DOVE = {
   /** settled: the hands' roll (the primaries' fan turned flat against the flank, not out sideways) */
   lowRoll: 0.6,
   lowRollR: 0.6,
+  /** lying ('lie', 'nuzzle'): the right hand's roll (look-dev while it is tuned: the flared primaries held the outro
+   *  pair 7 cm apart at the heads) */
+  lieRollR: 0.6,
   peckNeck: 0.9,
   peckHead: 0.5,
 };
@@ -1264,7 +1267,7 @@ export class Bird {
       rollAbout(el, wr, D.rollFore);
       const hand = sideKey === 'R' ? (low ? D.lowHandR : D.handR) : low ? D.lowHand : D.hand;
       this.aimChain(wr, wr, tip, Fb.clone().multiplyScalar(-hand[0]).addScaledVector(Ub, hand[1]).addScaledVector(out, hand[2]), k);
-      rollAbout(wr, tip, sideKey === 'R' ? -(low ? D.lowRollR : D.rollR) : low ? D.lowRoll : D.roll);
+      rollAbout(wr, tip, sideKey === 'R' ? -(act === 'lie' || act === 'nuzzle' ? D.lieRollR : low ? D.lowRollR : D.rollR) : low ? D.lowRoll : D.roll);
     };
     fold('L', 1);
     fold('R', 1);
