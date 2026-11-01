@@ -48,8 +48,9 @@ const REDRAW = { x: -6.7, y: 3.2, w: 5.4, label: { x: -4.0, y: 1.7, size: 0.42 }
 const CYAN = { x: -10.5, y: -5.0, w: 5.8, h: 5.4, rot: 0.03 };
 const WING = { x: -4.2, y: -3.2, w: 4.2, label: { x: -4.2, y: -4.3, size: 0.38 } };
 const FLYER = { x: -4.2, y: -6.6, w: 4.4, label: { x: -4.2, y: -8.25, size: 0.25 } };
-/** row 3: the loop's three stamps, the book */
-const LOOP = { break: { x: -11.6, y: -12.6 }, fix: { x: -6.2, y: -12.6 }, try: { x: -8.9, y: -16.4 }, w: 3.4, h: 1.45 };
+/** row 3: the loop's three stamps, the book. FIX sits up and left of the book's top-left corner (at -6.2, -12.6 its
+ *  right end printed under the book's spine, which lay there first: sweep 7) */
+const LOOP = { break: { x: -12.0, y: -12.1 }, fix: { x: -6.85, y: -12.1 }, try: { x: -9.4, y: -16.4 }, w: 3.4, h: 1.45 };
 const BOOK = { x: -2.6, y: -15.6, rot: 0.12, thick0: 0.2, thick1: 1.4, w: 4.2, h: 5.4 };
 /** right, row 3 */
 const RBREAK = { x: 4.4, y: -12.6 };
