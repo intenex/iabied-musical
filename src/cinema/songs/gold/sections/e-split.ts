@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GdBook, INKC, contactShadow, vnoise2, type GdPage, type Scale } from '../../../heroes/gd-book.ts';
+import { GdBook, BOOK_SIZE, INKC, contactShadow, vnoise2, type GdPage, type Scale } from '../../../heroes/gd-book.ts';
 import { burin, hatch, outline, pathCm, smooth, ellipsePts, rectPts, setType, bboxOf, washPath, borderRules, gouge, type P } from '../../../heroes/gd-print.ts';
 import { GdFigure } from '../../../heroes/gd-figures.ts';
 import { GdDeath } from '../../../heroes/gd-death.ts';
@@ -45,6 +45,16 @@ export const SPOT = {
   /** the gutter's slip: page y of its foot on the road, its size */
   card: { y: -6.9, size: 1.25, raise: 1.0 },
 };
+/**
+ * the slip's easel across the gutter (cm; sweep 7, defect 18): the pages rise out of the gutter (1.1 cm on the right,
+ * 1.45 on the thicker left within the foot's span), so the easel's hinge sits `clear` above the highest page point
+ * under it and its foot is a card band cut to the gutter's own curve (sampled from the book), standing on both pages:
+ * `band` its height above the hinge, `slipIn` how far the slip's foot stands above the hinge, tucked behind the band.
+ * Folded flat, it bridges the gutter level; it swings up clear of the pages (the struts fold against its back).
+ */
+const EASEL = { clear: 0.12, band: 0.3, slipIn: 0.05 };
+/** the easel's struts lean back this far (rad) once it stands (folded flat against the slip's back while it lies) */
+const STRUT_LEAN = 0.42;
 /** the reader's note on the road beside the slip (right page cm: x, y = top-left), written on "how" */
 export const NOTE_BOX = { x: -10.0, y: -7.3, w: 8.2, h: 1.7 };
 /**
@@ -414,40 +424,93 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   const cardTilt = new THREE.Group();
   card.add(cardTilt);
   const C = { cy: -1.45, h: 5.75 };
-  const lift = -(C.cy - C.h / 2) * SPOT.card.size + SPOT.card.raise;
-  prot.group.position.set(0, lift, 0.02);
+  // the gutter's floor where the slip stands (book frame), and the pages' height across it from the book's own curve
+  book.group.updateMatrixWorld(true);
+  const base = book.group.worldToLocal(book.surfacePoint(1, -10.85, SPOT.card.y, 0.05)).setX(0);
+  const prof: [number, number][] = [];
+  for (const side of [-1, 1]) {
+    for (let s = 0; s <= 6; s += 0.05) {
+      const v = book.group.worldToLocal(book.surfacePoint(side, side < 0 ? BOOK_SIZE.pageW / 2 - s : s - BOOK_SIZE.pageW / 2, SPOT.card.y, 0));
+      prof.push([v.x, v.y - base.y]);
+    }
+  }
+  prof.sort((a, b) => a[0] - b[0]);
+  /** the page's height (above `base`) at book x */
+  const hPage = (x: number) => {
+    let i = 0;
+    while (i < prof.length - 2 && prof[i + 1][0] < x) i++;
+    const [x0, y0] = prof[i], [x1, y1] = prof[i + 1];
+    return y0 + ((y1 - y0) * clamp01((x - x0) / (x1 - x0 || 1)));
+  };
+  const footW = 4.9 * SPOT.card.size + 0.3;
+  let hMax = -Infinity;
+  for (let x = -footW / 2; x <= footW / 2 + 1e-6; x += 0.05) hMax = Math.max(hMax, hPage(x));
+  /** the easel's hinge above the gutter's floor */
+  const hinge = hMax + EASEL.clear;
+  // the slip's height from the old raise: the struts keep their old length
+  const lift0 = -(C.cy - C.h / 2) * SPOT.card.size + SPOT.card.raise;
+  prot.group.position.set(0, -(C.cy - C.h / 2) * SPOT.card.size + EASEL.slipIn, 0.02);
   cardTilt.add(prot.group);
-  // the easel: two paper struts behind the slip and a foot-tab across the gutter
+  // the easel: two paper struts behind the slip, standing on the pages, and a foot-band cut to the gutter's curve
+  const struts: THREE.Mesh[] = [];
   {
     const strutMat = new THREE.MeshStandardMaterial({ color: 0xe6d9b8, roughness: 0.92, side: THREE.DoubleSide });
     for (const sx of [-1, 1]) {
-      const g = new THREE.PlaneGeometry(0.9, lift * 0.85);
-      g.translate(0, lift * 0.42, 0);
-      const s = new THREE.Mesh(g, strutMat);
-      s.position.set(sx * 1.2, 0, -0.01);
-      s.rotation.x = -0.42;
+      // each strut leans back STRUT_LEAN from its foot; its foot edge is cut to the page's rise under it
+      const cx = sx * 1.2, hw = 0.45, L = lift0 * 0.85;
+      let hLow = Infinity;
+      for (let x = -hw; x <= hw + 1e-6; x += 0.05) hLow = Math.min(hLow, hPage(cx + x));
+      const sh = new THREE.Shape();
+      const N = 12;
+      for (let i = 0; i <= N; i++) {
+        const x = -hw + (2 * hw * i) / N;
+        const y = (hPage(cx + x) - hLow) / Math.cos(STRUT_LEAN) - 0.005;
+        if (i === 0) sh.moveTo(x, y);
+        else sh.lineTo(x, y);
+      }
+      sh.lineTo(hw, L);
+      sh.lineTo(-hw, L);
+      sh.closePath();
+      const s = new THREE.Mesh(new THREE.ShapeGeometry(sh), strutMat);
+      s.position.set(cx, hLow - hinge, -0.01);
       s.castShadow = true;
       cardTilt.add(s);
+      struts.push(s);
     }
-    // the easel's foot: a folded strip of card the slip stands in (it lifts the slip clear of the gutter's curl)
-    const footW = 4.9 * SPOT.card.size + 0.3;
-    const fg = new THREE.PlaneGeometry(footW, SPOT.card.raise + 0.25);
-    fg.translate(0, (SPOT.card.raise + 0.25) / 2, 0);
-    const foot = new THREE.Mesh(fg, strutMat);
+    // the easel's foot: a band of card the slip stands in, its lower edge cut to the gutter's curve
+    const band = new THREE.Shape();
+    const N = 48;
+    for (let i = 0; i <= N; i++) {
+      const x = -footW / 2 + (footW * i) / N;
+      const y = hPage(x) - hinge - 0.005;
+      if (i === 0) band.moveTo(x, y);
+      else band.lineTo(x, y);
+    }
+    band.lineTo(footW / 2, EASEL.band);
+    band.lineTo(-footW / 2, EASEL.band);
+    band.closePath();
+    const foot = new THREE.Mesh(new THREE.ShapeGeometry(band), strutMat);
     foot.position.z = 0.03;
     foot.castShadow = foot.receiveShadow = true;
     cardTilt.add(foot);
     const ledge = new THREE.Mesh(new THREE.BoxGeometry(footW, 0.05, 0.35), strutMat);
-    ledge.position.set(0, SPOT.card.raise + 0.25, 0.17);
+    ledge.position.set(0, EASEL.band, 0.17);
     ledge.castShadow = true;
     cardTilt.add(ledge);
     book.adopt(cardTilt);
   }
-  const gutterAt = book.surfacePoint(1, -10.85, SPOT.card.y, 0.05);
-  book.group.updateMatrixWorld(true);
-  book.group.worldToLocal(gutterAt);
-  card.position.copy(gutterAt).setX(0);
-  card.add(contactShadow(4.6, 1.2, false, 0.32, 0.001).rotateX(-Math.PI / 2));
+  card.position.copy(base).setY(base.y + hinge);
+  // its contact shade lies on the pages' curve under the foot
+  const shade = contactShadow(4.6, 1.2, false, 0.32, 0.001);
+  {
+    const g = new THREE.PlaneGeometry(4.6 / 0.8, 1.2 / 0.8, 40, 1);
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, hPage(pos.getX(i) + shade.position.x) - hinge + 0.004);
+    shade.geometry.dispose();
+    shade.geometry = g;
+    shade.position.y = 0;
+  }
+  card.add(shade.rotateX(-Math.PI / 2));
   book.group.add(card);
 
   // the reader's note by the slip, written on "how"
@@ -503,7 +566,7 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
     rivals: L.point(-3.2, -6.0, 0),
     sister: R.point(SPOT.sister.x, SPOT.sister.y, 0),
     death: R.point(SPOT.death.x + 1.5, SPOT.death.y - 1, 0),
-    card: book.group.localToWorld(card.position.clone()),
+    card: book.group.localToWorld(base.clone()),
     note: R.point(NOTE_BOX.x + NOTE_BOX.w / 2 - 1.5, NOTE_BOX.y, 0),
     cloud: L.point(VISION.x + 0.15, B.y, 0),
     spread: L.point(11, -4, 0).lerp(R.point(-11, -4, 0), 0.5),
@@ -532,6 +595,7 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
       vision.set(cloudOpen(t), sickUp(t));
       const cu = cardUp(t);
       cardTilt.rotation.x = -(Math.PI / 2) * (1 - cu);
+      for (const st of struts) st.rotation.x = -STRUT_LEAN * cu;
       card.visible = onSplit && cu > 0.001 && !(shown.from !== shown.to && shown.u < 1 && shown.to.name !== 'e-split' && cu < 0.02);
       void clamp01;
     },
