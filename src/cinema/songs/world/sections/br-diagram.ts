@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 import { WD } from '../palette.ts';
-import { PIGMENT, fillMaterial, keyMaterial, keyLine, printShape, circle, setInk, setAlpha, rng, type PrintMaterial } from '../../../heroes/wd-print.ts';
-import { discMaterial, setDisc, mixHex } from './br-print.ts';
+import { fillMaterial, keyMaterial, keyLine, printShape, setAlpha, rng, type PrintMaterial } from '../../../heroes/wd-print.ts';
+import { mixHex } from './br-print.ts';
+import { globeMaterial, setGlobe, type GlobeColours } from './br-globe.ts';
 
 /**
  * THE DIAGRAM PLATE (builder D, br shot A: "A hotter world sheds heat faster"): a woodblock-printed science
  * plate in the manner of the Edo prints of Western learning: two globes printed side by side (stacked in
- * 9:16), each an orthographic Earth with a graticule and its continents cut as flat blocks. Both start as
- * today's Earth; the second one HEATS on "hotter world" (its seas bleach to a dry ochre, the land browns, a
- * vermilion halo is wiped round it) and, on "sheds heat … faster", throws off more, fatter, faster heat
- * arrows (×16: twice the absolute temperature sheds sixteen times the heat), and fills with machines.
+ * 9:16), each a printed globe turning slowly (br-globe.ts: one shader: a bokashi sea with wave lines, leaf-green land
+ * with deserts and mountain marks, Hiroshige's cloud bands, the Arctic ice, a hand-wiped night side, the graticule;
+ * sweep 7: r1-r3's flat discs read as clip art). Both start as today's Earth; the second one HEATS on "hotter
+ * world" (the clouds and the ice go, its seas dry to a cracked ochre bed, the land burns, a printed flame halo
+ * grows round it) and, on "sheds heat … faster", throws off more, fatter, faster heat arrows (×16: twice the
+ * absolute temperature sheds sixteen times the heat), and fills with machines.
  * All flat print blocks (wd-print's materials), in the plane z = 0 of this group; the group sits at AT.
  *
  *   const d = new Diagram(); ctx.group.add(d.group)      // setup
@@ -25,8 +28,14 @@ export const AT = new THREE.Vector3(0, 600, 0);
 const R = 1;
 const LAYOUT = {
   land: [new THREE.Vector2(-1.6, -0.12), new THREE.Vector2(1.6, -0.12)],
-  port: [new THREE.Vector2(0, 1.32), new THREE.Vector2(0, -1.42)],
+  port: [new THREE.Vector2(0, 1.38), new THREE.Vector2(0, -1.55)],
 };
+/** each globe's label: its centre this far above the globe's top (world units; per aspect, per globe). They clear the
+ * flame halo (to 1.3 R); in 9:16 the hot Earth's sits in the gap between the stacked globes (sweep 7: r3's label hid
+ * the arrow between them) */
+const LABEL_UP = { land: [0.44, 0.44], port: [0.22, 0.65] };
+/** 16:9: the arrow between the globes, shifted left so its head stops short of the hot globe's flames */
+const BETWEEN_X_L = -0.1;
 /** camera distance, fov and aim height per aspect (9:16 stands back and aims low so the hot globe and its halo end
  * above the read-along slip; r1's slip covered the globe's lower third) */
 const CAM = { land: { d: 7.6, fov: 34, y: 0.05 }, port: { d: 9.2, fov: 52, y: -0.42 } };
@@ -34,8 +43,19 @@ const CAM = { land: { d: 7.6, fov: 34, y: 0.05 }, port: { d: 9.2, fov: 52, y: -0
 const ARROWS = 16;
 const COOL_ARROWS = 6;
 const TRAVEL = 0.7;
-/** the hot globe's arrows start this far further out (its halo's reach beyond the rim, world units) */
-const HALO_CLEAR = 0.3;
+/** the hot globe's arrows start this far further out (its flame halo's reach beyond the rim, world units) */
+const HALO_CLEAR = 0.4;
+/** the globes turn slowly eastward (degrees of longitude a second; both together: one planet, two states) */
+const SPIN = 4;
+/** the clouds drift a little faster than the land (degrees a second, on top of SPIN) */
+const CLOUD_DRIFT = 1.5;
+/** where the turn starts (degrees east of LON0 at the plate's first frame) */
+const SPIN_FROM = 10;
+/** the quad each globe is drawn on: half-size in globe radii (room for the flame halo) */
+const REACH = 1.5;
+/** 9:16: the arrow between the stacked globes stands to the left of the hot globe's label (x, world units; at the
+ * centre the label hid it) */
+const BETWEEN_X_P = -1.34;
 
 /** the globes' centre of view (orthographic): lat, lon (degrees) */
 const LAT0 = 12;
@@ -69,23 +89,24 @@ const SAMERICA: [number, number][] = [
   [-54.0, -70.0], [-50.0, -74.0], [-40.0, -74.0], [-30.0, -72.0], [-18.0, -71.0], [-5.0, -75.0], [5.0, -75.0], [11.0, -72.0],
 ];
 const LANDS = [AFRICA, MADAGASCAR, EURASIA, BRITAIN, IRELAND, SAMERICA];
-/** where the machines stand (lat, lon), in the order they appear on the hot Earth (the first three are on both) */
+/** where the machines stand (lat, lon), in the order they appear on the hot Earth (the first three are on both); no
+ * two icons overlap anywhere in the turn (sweep 7: Spain's and Botswana's printed over their neighbours) */
 const MACHINES: [number, number][] = [
-  [48, 9], [5, 22], [24, 44], [28, 2], [-12, 26], [52, 30], [18, 77], [-25, 23], [10, 0], [34, 52], [0, 34], [42, 0], [-3, 15], [20, 18], [60, 50], [-30, 28],
+  [48, 9], [5, 22], [24, 44], [28, 2], [-12, 26], [52, 30], [18, 77], [-25, 23], [10, 0], [34, 52], [0, 34], [40, -4], [-3, 15], [20, 18], [60, 50], [-16, 37],
 ];
 
 const D2R = Math.PI / 180;
-/** orthographic projection onto the unit disc; points behind the limb are pushed onto it */
-function ortho(lat: number, lon: number) {
+/** orthographic projection onto the unit disc (centre longitude lon0); points behind the limb are pushed onto it */
+function ortho(lat: number, lon: number, lon0 = LON0) {
   const la = lat * D2R;
-  const lo = (lon - LON0) * D2R;
+  const lo = (lon - lon0) * D2R;
   const l0 = LAT0 * D2R;
   const x = Math.cos(la) * Math.sin(lo);
   const y = Math.cos(l0) * Math.sin(la) - Math.sin(l0) * Math.cos(la) * Math.cos(lo);
   const c = Math.sin(l0) * Math.sin(la) + Math.cos(l0) * Math.cos(la) * Math.cos(lo);
   const v = new THREE.Vector2(x, y);
   if (c < 0) v.normalize();
-  return { v, front: c >= 0 };
+  return { v, front: c >= 0, c };
 }
 function densify(pts: [number, number][], step = 2) {
   const out: [number, number][] = [];
@@ -108,18 +129,26 @@ interface Arrow {
 
 interface Globe {
   g: THREE.Group;
-  sea: THREE.ShaderMaterial;
-  halo: THREE.ShaderMaterial;
-  haloMesh: THREE.Mesh;
-  land: PrintMaterial[];
-  grid: PrintMaterial;
-  rim: PrintMaterial;
+  mat: THREE.ShaderMaterial;
   arrows: Arrow[];
-  machines: { g: THREE.Group; mats: PrintMaterial[] }[];
+  machines: { g: THREE.Group; mats: PrintMaterial[]; lat: number; lon: number; s: number }[];
 }
 
-const COOL = { sea: PIGMENT.prussian, seaLit: '#6D8DB5', land: PIGMENT.leaf, landB: PIGMENT.leafPale };
-const HOT = { sea: '#D9B57A', seaLit: '#EBD5A6', land: '#8A4A2A', landB: '#B0663A', halo: WD.vermilion };
+/** the globes' pigments: today's Earth and the heated one (setGlobe mixes them by heat) */
+const COOL: GlobeColours = { sea: WD.prussian, seaLit: '#6D8DB5', seaDeep: '#14284A', land: WD.leaf, landB: '#9DB46A', dry: '#C9A45E', mount: '#3E3424', crack: '#7A4A26', night: [0.5, 0.55, 0.75] };
+const HOT: GlobeColours = { sea: '#D9B57A', seaLit: '#EBD5A6', seaDeep: '#B98B4E', land: '#8A4A2A', landB: '#B0663A', dry: '#C4733A', mount: '#4A2414', crack: '#7A4A26', night: [0.62, 0.42, 0.36] };
+/** the sea bleaches on its way from blue to ochre (the film's heat: the blue goes to white, then ochre), never through grey */
+const BLEACH = { sea: '#D8D3C2', seaLit: '#EEEADF', seaDeep: '#A9A796' };
+function mixColours(a: GlobeColours, b: GlobeColours, k: number): GlobeColours {
+  const m = (x: string, y: string) => mixHex(x, y, k);
+  const viaBleach = (x: string, w: string, y: string) => (k < 0.5 ? mixHex(x, w, k * 2) : mixHex(w, y, k * 2 - 1));
+  return {
+    sea: viaBleach(a.sea, BLEACH.sea, b.sea), seaLit: viaBleach(a.seaLit, BLEACH.seaLit, b.seaLit), seaDeep: viaBleach(a.seaDeep, BLEACH.seaDeep, b.seaDeep),
+    land: m(a.land, b.land), landB: m(a.landB, b.landB),
+    dry: m(a.dry, b.dry), mount: m(a.mount, b.mount), crack: m(a.crack, b.crack),
+    night: [0, 1, 2].map((i) => a.night[i] + (b.night[i] - a.night[i]) * Math.min(1, Math.max(0, k))) as [number, number, number],
+  };
+}
 
 export class Diagram {
   readonly group = new THREE.Group();
@@ -151,52 +180,11 @@ export class Diagram {
   private globe(i: number): Globe {
     const g = new THREE.Group();
     const R0 = rng(500 + i * 17);
-    // the halo (behind), the sea disc (radial bokashi: lit top-left, deep at the rim), the land blocks, the graticule, the rim
-    const halo = discMaterial({ inner: HOT.halo, outer: HOT.halo, r0: 1 / 1.55, r1: 1, radius: R * 1.55, ring: true, density: 0.85, seed: 3 + i, alpha: 0 });
-    const haloMesh = new THREE.Mesh(new THREE.CircleGeometry(R * 1.55, 96), halo);
-    haloMesh.position.z = -0.05;
-    haloMesh.renderOrder = 1;
-    g.add(haloMesh);
-    const sea = discMaterial({ inner: COOL.seaLit, outer: COOL.sea, r0: 0.05, r1: 0.95, radius: R, density: 1, seed: 7 + i });
-    const seaMesh = new THREE.Mesh(new THREE.CircleGeometry(R, 128), sea);
-    seaMesh.renderOrder = 2;
-    g.add(seaMesh);
-    const land: PrintMaterial[] = [];
-    const landKey = keyMaterial({ seed: 30 + i, rough: 0.3 });
-    LANDS.forEach((L, k) => {
-      const pts = densify(L, 1.5).map(([la, lo]) => ortho(la, lo).v.multiplyScalar(R * 0.995));
-      const m = fillMaterial({ ink: COOL.land, ink2: COOL.landB, bokashi: { axis: 'y', from: -0.9, to: 0.9, wobble: 0.2 }, grain: 0.45, grainScale: 9, seed: 40 + k + i * 9 });
-      const shp = printShape(pts, { fill: false, fillMaterial: m, z: 0.01, key: { width: 0.012, taper: [0, 0], pressure: 0.25, material: landKey } });
-      const fm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts)), m);
-      fm.position.z = 0.01;
-      fm.renderOrder = 3;
-      shp.add(fm);
-      shp.traverse((o) => { if (o !== fm) o.renderOrder = 4; });
-      g.add(shp);
-      land.push(m);
-    });
-    // graticule: parallels every 30°, meridians every 30° (front hemisphere only)
-    const grid = keyMaterial({ seed: 60 + i, rough: 0.2, voids: 0.45 });
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const pts: THREE.Vector3[] = [];
-      for (let lon = -180; lon <= 180; lon += 3) {
-        const o = ortho(lat, lon);
-        if (o.front) pts.push(new THREE.Vector3(o.v.x * R, o.v.y * R, 0.02));
-        else if (pts.length > 1) break;
-      }
-      if (pts.length > 2) g.add(Object.assign(keyLine(sortArc(pts), { width: 0.006, taper: [0.05, 0.05], pressure: 0.2, material: grid, smooth: false }), { renderOrder: 4 }));
-    }
-    for (let lon = LON0 - 90; lon <= LON0 + 90; lon += 30) {
-      const pts: THREE.Vector3[] = [];
-      for (let lat = -90; lat <= 90; lat += 3) {
-        const o = ortho(lat, lon);
-        if (o.front) pts.push(new THREE.Vector3(o.v.x * R, o.v.y * R, 0.02));
-      }
-      if (pts.length > 2) g.add(Object.assign(keyLine(pts, { width: 0.006, taper: [0.05, 0.05], pressure: 0.2, material: grid, smooth: false }), { renderOrder: 4 }));
-    }
-    // the rim: one confident keyblock line
-    const rim = keyMaterial({ seed: 70 + i });
-    g.add(Object.assign(keyLine(circle(R, 160).map((p) => new THREE.Vector3(p.x, p.y, 0.03)), { width: 0.028, closed: true, pressure: 0.35, material: rim }), { renderOrder: 5 }));
+    // the globe itself: one printed shader on a quad (sea, land, clouds, ice, night, graticule, rim, the flame halo)
+    const mat = globeMaterial({ reach: REACH, lat0: LAT0, seed: 3.1 + i * 5.7, lands: LANDS.map((L) => densify(L, 1.5)) });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2 * REACH * R, 2 * REACH * R), mat);
+    quad.renderOrder = 2;
+    g.add(quad);
     // heat arrows: a wavy shaft and a head, pointing out along +x in the arrow's local frame
     const arrows: Arrow[] = [];
     for (let a = 0; a < ARROWS; a++) {
@@ -222,11 +210,10 @@ export class Diagram {
       const angle = a < COOL_ARROWS ? (a / COOL_ARROWS) * Math.PI * 2 + 0.3 : ((a - COOL_ARROWS + 0.5) / (ARROWS - COOL_ARROWS)) * Math.PI * 2 + 0.3 + (R0() - 0.5) * 0.15;
       arrows.push({ g: ag, line, head, angle, phase: R0() });
     }
-    // machines: a sawtooth-roofed hall with a chimney, printed in sumi on the land
+    // machines: a sawtooth-roofed hall with a chimney, printed in sumi on the land (placed on the turning globe in update)
     const machines = MACHINES.map(([la, lo], k) => {
       const mg = new THREE.Group();
-      const o = ortho(la, lo);
-      const s = 0.075 * Math.sqrt(Math.max(0.3, 1 - o.v.lengthSq()));
+      const s = 0.075;
       const hall = [
         new THREE.Vector2(-1, 0), new THREE.Vector2(1, 0), new THREE.Vector2(1, 0.9), new THREE.Vector2(0.55, 0.55), new THREE.Vector2(0.55, 0.9), new THREE.Vector2(0.1, 0.55),
         new THREE.Vector2(0.1, 0.9), new THREE.Vector2(-0.35, 0.55), new THREE.Vector2(-0.35, 1.5), new THREE.Vector2(-0.6, 1.5), new THREE.Vector2(-0.6, 0.9), new THREE.Vector2(-1, 0.6),
@@ -235,12 +222,11 @@ export class Diagram {
       const hm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(hall)), m);
       hm.renderOrder = 5;
       mg.add(hm);
-      mg.position.set(o.v.x * R, o.v.y * R - s * 0.4, 0.035);
       g.add(mg);
-      return { g: mg, mats: [m] };
+      return { g: mg, mats: [m], lat: la, lon: lo, s };
     });
     this.group.add(g);
-    return { g, sea, halo, haloMesh, land, grid, rim, arrows, machines };
+    return { g, mat, arrows, machines };
   }
 
   layout(portrait: boolean) {
@@ -248,7 +234,7 @@ export class Diagram {
     const L = portrait ? LAYOUT.port : LAYOUT.land;
     this.globes.forEach((gl, i) => gl.g.position.set(L[i].x, L[i].y, 0));
     const mid = L[0].clone().add(L[1]).multiplyScalar(0.5);
-    this.between.position.set(mid.x, mid.y, 0.02);
+    this.between.position.set(portrait ? BETWEEN_X_P : mid.x + BETWEEN_X_L, mid.y, 0.02);
     this.between.rotation.z = portrait ? -Math.PI / 2 : 0;
   }
 
@@ -267,27 +253,30 @@ export class Diagram {
     if (what === 'centre') return new THREE.Vector3(c.x, c.y, 0).add(AT);
     // 9:16: up beside the hot globe's shoulder (below it is the lyric slip)
     if (what === 'times') return new THREE.Vector3(c.x + (this.portrait ? 1.3 : 1.15), c.y + (this.portrait ? 0.78 : -0.95), 0).add(AT);
-    return new THREE.Vector3(c.x, c.y + R + (this.portrait ? 0.3 : 0.36), 0).add(AT);
+    return new THREE.Vector3(c.x, c.y + R + LABEL_UP[this.portrait ? 'port' : 'land'][i], 0).add(AT);
   }
 
   /**
    * Pose the plate at time t. k.print: 0..1 the plate printing on (keylines and blocks); k.heat: 0..1 the
    * second globe heated; k.more: 0..1 its extra arrows; k.fast: 0..1 their speed and weight; k.machines:
    * how many machines stand on the hot Earth (0..16; the cool Earth keeps three); k.between: the arrow
-   * between them (0..1).
+   * between them (0..1); k.since: seconds since the plate came on (the globes' slow turn).
    */
-  update(t: number, k: { print: number; heat: number; more: number; fast: number; machines: number; between: number }) {
+  update(t: number, k: { print: number; heat: number; more: number; fast: number; machines: number; between: number; since?: number }) {
     this.globes.forEach((gl, i) => {
       const heat = i === 1 ? k.heat : 0;
-      setDisc(gl.sea, mixHex(COOL.seaLit, HOT.seaLit, heat), mixHex(COOL.sea, HOT.sea, heat));
-      for (const m of gl.land) setInk(m, mixHex(COOL.land, HOT.land, heat), mixHex(COOL.landB, HOT.landB, heat));
-      gl.halo.uniforms.uAlpha.value = heat;
-      gl.haloMesh.visible = heat > 0.005;
-      gl.haloMesh.scale.setScalar(0.85 + 0.15 * heat + Math.sin(t * 3.1) * 0.01 * heat);
-      const pr = Math.min(1, k.print * 1.2);
-      for (const m of [gl.rim, gl.grid]) m.uniforms.uPass.value = pr;
-      gl.sea.uniforms.uAlpha.value = Math.min(1, Math.max(0, k.print * 2 - 0.4));
-      for (const m of gl.land) setAlpha(m, Math.min(1, Math.max(0, k.print * 2 - 0.7)));
+      // the turn: Africa a little east of centre as the plate prints, a little west by the line's end
+      const spin = (k.since ?? 0) * SPIN - SPIN_FROM;
+      setGlobe(gl.mat, {
+        lon: LON0 - spin,
+        cloudLon: -(k.since ?? 0) * CLOUD_DRIFT,
+        heat,
+        key: Math.min(1, k.print * 1.2),
+        colour: Math.min(1, Math.max(0, k.print * 1.6 - 0.45)),
+        flame: heat,
+        t,
+        colours: mixColours(COOL, HOT, heat),
+      });
       // arrows: the cool ones (and the hot globe's first six) drift out slowly; the hot globe's extra ones join
       const fast = i === 1 ? k.fast : 0;
       const more = i === 1 ? k.more : 0;
@@ -317,8 +306,12 @@ export class Diagram {
       gl.machines.forEach((m, n) => {
         const want = i === 1 ? Math.max(3, k.machines) : 3;
         const on = Math.min(1, Math.max(0, want - n));
-        const s = on > 0 ? 0.6 + 0.4 * on + (on < 1 ? Math.sin(on * Math.PI) * 0.4 : 0) : 0;
-        m.g.visible = on > 0.01 && k.print > 0.6;
+        const o = ortho(m.lat, m.lon, LON0 - spin);
+        // foreshortened toward the limb, gone before it turns over the edge
+        const limb = Math.min(1, Math.max(0, (o.c - 0.08) / 0.25));
+        const s = on > 0 ? (0.6 + 0.4 * on + (on < 1 ? Math.sin(on * Math.PI) * 0.4 : 0)) * Math.sqrt(Math.max(0.3, o.c)) * limb : 0;
+        m.g.visible = s > 0.01 && k.print > 0.6;
+        m.g.position.set(o.v.x * R, o.v.y * R - m.s * 0.4 * s, 0.035);
         m.g.scale.setScalar(Math.max(0.001, s));
       });
     });
@@ -327,9 +320,4 @@ export class Diagram {
     setAlpha(this.betweenFill, Math.min(1, k.between * 1.5));
     this.betweenKey.uniforms.uPass.value = k.between;
   }
-}
-
-/** order a parallel's front-hemisphere points left to right (the sampling can wrap around the dateline) */
-function sortArc(pts: THREE.Vector3[]) {
-  return pts.slice().sort((a, b) => a.x - b.x);
 }

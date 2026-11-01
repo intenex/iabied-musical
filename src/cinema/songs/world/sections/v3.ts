@@ -14,7 +14,7 @@ import { chorusTimes, chorusState, chorusView, drawCounters, countersBox } from 
 import { v3Times, downbeatNear, beatNear, type V3Times } from './v3-time.ts';
 import { Plate, WeekPad, type Rect, type Place, type LabelKey } from './v3-plate.ts';
 import { LITHO, setPrint, labelMaterial as labelMat } from './v3-litho.ts';
-import { grassBlade, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, planeWing, coilTorus, figMesh, figInstanced, type Fig, type CoilFig, type Mats } from './v3-figs.ts';
+import { grassTuft, TUFT, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, planeWing, coilTorus, figMesh, figInstanced, type Fig, type CoilFig, type Mats } from './v3-figs.ts';
 
 /**
  * VERSE 3 (builder C), 115.73–156.76 on screen: THE SCALE OF CELLS, as a
@@ -103,11 +103,15 @@ const CUT_SNAP = 0.45;
 const ZOOM_ABOUT = 0.5;
 /** the coils: arrive with this much room around them (plate units), then push in slowly over PUSH.dur */
 const PUSH = { pad: 0.42, dur: 2.6 };
-/** 16:9: the coils' arrival (s) and the push (s). With room the coils solve to almost the whole plate there (the labels left
- *  of them), and the push ends close (h ≈ 4, LAND_RIGHT), so the push starts sooner and runs longer (2.6 s peaked at ~31 px a
- *  frame; mv-1213). It may not start before the swarm's HOUR label has faded (T.coils + 0.9), or that label, top centre,
- *  is in its hold and the push solves to the whole plate. */
-const PUSH_LAND = { arrive: 0.6, dur: 3.0 };
+/** 16:9: the whole plate holds while the swarm gathers into Fig. 8, then a CUT on the beat nearest "mind" (after the last
+ *  machine has joined the coils) onto the coils with a little room (`room` x the close's height), and a slow push over `dur`
+ *  (s) to the close (h ≈ 4, LAND_RIGHT). Both framings keep Fig. 7's row (just under the coils' band) wholly out of the frame
+ *  (`clear`). Sweep 7: the old 3.0 s push from the whole plate to the close zoomed about the plate's top right, so Fig. 7's
+ *  row slid down under the lyric for ~1 s (145.4-146.6); the room is bounded by the ↑ 52 ADDED label on the left and the
+ *  plate's title above, so it stays a gentle push (~8 %: 1.12 found no frame). */
+const PUSH_LAND = { dur: 2.2, room: 1.08 };
+/** room (plate units) kept between a framing and the figures it must leave wholly out (`Spec.clear`) */
+const CLEAR_PAD = 0.06;
 /** "never" (16:9): room around what the framing holds (plate units): the algae (Fig. 2, which the frame takes in beside the
  * ribosome), the ribosome with its ↑ PROTEIN OUT label (the chain is drawn with instances, which the solver doesn't
  * measure; it folds up under that label, so the label's box covers it) and the tools. It was 0.3 round the ribosome
@@ -124,6 +128,10 @@ const LEAF_START = 0.12;
 const LEAF_GAP = 0.25;
 /** the swarm: doublings (2^n machines), done by "then" + SWARM_END */
 const DOUBLINGS = 7;
+/** the swarm keeps its machines this far (share of a slot's spacing) clear of the counter label's box */
+const SWARM_CLEAR = 0.3;
+/** the swarm: a copy buds at its parent's rim this size (share of full) and grows as it slides to its slot */
+const BUD_FROM = 0.15;
 const SWARM_END = 0.15;
 /** the swarm into the coils: each machine's flight (s), the stagger across the swarm (s) */
 const FLY_DUR = 0.9;
@@ -169,6 +177,8 @@ let coils: CoilFig;
 const coilHolder = new THREE.Group();
 let leader: THREE.Mesh;
 const N_SWARM = 1 << DOUBLINGS;
+/** the swarm machine's reach (its spikes' tips, model units; set in setup) */
+let swarmR = 1;
 
 type Shot = 'IN' | 'PLATE' | 'OUT';
 const shotAt = (t: number): Shot => (t < cutIn ? 'IN' : t < cutOut ? 'PLATE' : 'OUT');
@@ -198,6 +208,11 @@ interface Spec {
   pad?: number;
   /** no lyric on screen during this hold: no band */
   noBand?: boolean;
+  /** figures that must stay wholly out of the frame (16:9's coils: Fig. 7's row under them) */
+  clear?: THREE.Object3D[];
+  /** a frame at least this much taller than the tightest one (room around the content without a pad, which would have
+   *  the frame take in the labels round it) */
+  hMul?: number;
 }
 interface PlateKey {
   /** a name (labels print once the camera arrives: arrive(id)) */
@@ -218,7 +233,9 @@ function plateKeys(portrait: boolean): PlateKey[] {
   const L = plate.L;
   const cut = (t: number) => beatAt(t);
   const wideCut = portrait ? WIDE_BY_CUT.port : WIDE_BY_CUT.land;
-  const coilsIn = portrait ? MOVE.wide : PUSH_LAND.arrive;
+  const fig7 = [bird.group, plane.group, cellCopy, cmachine.mesh];
+  // 16:9: the cut onto the coils, once the last machine of the swarm has joined them
+  const coilsCut = cut(Math.max(T.mind, T.coils + 0.1 + FLY_STAGGER + FLY_DUR));
   return [
     // the cut from the grass in the view onto the same blade on the plate
     { id: 'grass', t: cutIn, dur: 0, rect: L.cam.grassClose },
@@ -253,9 +270,17 @@ function plateKeys(portrait: boolean): PlateKey[] {
     { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
     // "a copy every hour": the whole plate fills (16:9: a cut, WIDE_BY_CUT)
     { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
-    // Fig. 8, the coils: arrive with room, then a slow push in
-    { id: 'coils', t: T.coils + 0.25, dur: coilsIn, spec: { figs: [coilHolder], labels: ['coils', 'reaction'], pad: PUSH.pad } },
-    { id: 'push', t: T.coils + 0.25 + coilsIn + 0.1, dur: portrait ? PUSH.dur : PUSH_LAND.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] } },
+    // Fig. 8, the coils: arrive with room, then a slow push in (16:9: the whole plate holds while the swarm gathers, then a
+    // cut on the beat onto the coils with a little room, PUSH_LAND)
+    ...(portrait
+      ? [
+          { id: 'coils', t: T.coils + 0.25, dur: MOVE.wide, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], pad: PUSH.pad } },
+          { id: 'push', t: T.coils + 0.25 + MOVE.wide + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[] } },
+        ]
+      : [
+          { id: 'coils', t: coilsCut, dur: 0, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7, hMul: PUSH_LAND.room } },
+          { id: 'push', t: coilsCut + 0.05, dur: PUSH_LAND.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7 } },
+        ]),
     // the plate, complete (16:9: a cut, WIDE_BY_CUT)
     { id: 'end', t: wideCut ? cut(T.draw + 0.1) : T.draw + 0.1, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
   ];
@@ -275,7 +300,7 @@ const boxOfLabel = (k: string): Box => {
   const b = plate.label(k).ink;
   return { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
 };
-function boxOfObj(o: THREE.Object3D, into: Box) {
+function boxOfObj(o: THREE.Object3D, into: Box): Box {
   o.updateMatrixWorld(true);
   const v = new THREE.Vector3();
   o.traverseVisible((m) => {
@@ -292,6 +317,7 @@ function boxOfObj(o: THREE.Object3D, into: Box) {
       into.y1 = Math.max(into.y1, v.y);
     }
   });
+  return into;
 }
 const union = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
 const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -315,6 +341,7 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
   let C = grow(B, pad);
   const own = new Set<string>(spec.labels ?? []);
   const others = [...visible].filter((k) => !own.has(k)).map(boxOfLabel);
+  const clear = (spec.clear ?? []).map((o) => grow(CLEAR_BOX.get(o) ?? boxOfObj(o, { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }), CLEAR_PAD));
   const bandX = spec.noBand ? 0 : cin_portrait ? PLATE_BAND_X.port : PLATE_BAND_X.land;
   const ok = (r: Rect) => {
     const { f, s, b } = frameOf(r, aspect, band, bandX);
@@ -323,10 +350,11 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
     if (w < L.W && (f.x0 < -L.W / 2 - SAFE.table || f.x1 > L.W / 2 + SAFE.table)) return false;
     if (r.h < L.H && (f.y0 < -L.H / 2 - SAFE.table || f.y1 > L.H / 2 + SAFE.table)) return false;
     // every other printed label: wholly out of the frame, or whole in its safe area and clear of the lyric
+    if (clear.some((cb) => overlaps(cb, f))) return false;
     return others.every((lb) => !overlaps(lb, f) || (inside(lb, s) && !overlaps(lb, b)));
   };
   for (let attempt = 0; attempt < 6; attempt++) {
-    const hmin = Math.max((C.y1 - C.y0) / (1 - band - SAFE.top), (C.x1 - C.x0) / (aspect - 2 * SAFE.side));
+    const hmin = Math.max((C.y1 - C.y0) / (1 - band - SAFE.top), (C.x1 - C.x0) / (aspect - 2 * SAFE.side)) * (spec.hMul ?? 1);
     const cxC = (C.x0 + C.x1) / 2;
     const cyC = (C.y0 + C.y1) / 2;
     for (let hs = 0; hs <= 30; hs++) {
@@ -372,12 +400,31 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
   return { x: (C.x0 + C.x1) / 2, y: C.y0 - band * h + h / 2, h };
 }
 
+/** each `Spec.clear` figure's box over every hold that lists it (the machine turns: one box for all those framings, so the
+ *  arrival and the push agree on where Fig. 7's row is) */
+const CLEAR_BOX = new Map<THREE.Object3D, Box>();
+
 /** solve every key (at setup): the labels printed during each hold decide what may not be cut */
 function solveKeys(cin: Cinema) {
   cin_portrait = cin.portrait;
   KEYS = plateKeys(cin.portrait);
   const band = cin.portrait ? PLATE_BAND.port : PLATE_BAND.land;
   plateRoot.updateMatrixWorld(true);
+  CLEAR_BOX.clear();
+  KEYS.forEach((k, i) => {
+    if (!k.spec?.clear) return;
+    const a = k.slow ? k.t : k.t + k.dur;
+    const b = i + 1 < KEYS.length ? KEYS[i + 1].t : cutOut;
+    for (let u = 0; u <= 1; u += 0.125) {
+      posePlate(lerp(a, Math.max(a, b - 0.02), u));
+      plateRoot.updateMatrixWorld(true);
+      for (const o of k.spec.clear) {
+        const cb = CLEAR_BOX.get(o) ?? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        boxOfObj(o, cb);
+        CLEAR_BOX.set(o, cb);
+      }
+    }
+  });
   RECTS = KEYS.map((k, i) => {
     if (k.rect) return k.rect;
     const a = k.slow ? k.t : k.t + k.dur;
@@ -470,9 +517,14 @@ function buildSlots() {
     if (y > y1) break;
     for (let x = x0 + (r % 2 ? sp / 2 : 0); x <= x1; x += sp) pts.push(new THREE.Vector2(x, y));
   }
+  // no slot under the HOUR / MACHINES counter (sweep 7: the swarm grew over it and hid the count it was counting);
+  // a slot is out if a machine there would reach into the label's box
+  const B = L.labels.swarm;
+  const r = SWARM_CLEAR * sp;
+  const free = pts.filter((p) => p.x < B.x - r || p.x > B.x + B.w + r || p.y < B.y - r || p.y > B.y + B.h + r);
   const c = new THREE.Vector2(L.machine.x, L.machine.y);
-  pts.sort((a, b) => a.distanceTo(c) - b.distanceTo(c));
-  return pts.slice(0, N_SWARM);
+  free.sort((a, b) => a.distanceTo(c) - b.distanceTo(c));
+  return free.slice(0, N_SWARM);
 }
 
 /**
@@ -521,10 +573,18 @@ function poseSwarm(t: number) {
     const parent = swarmParent[k] ?? 0;
     const from = swarmSlots[parent];
     const to = swarmSlots[k];
-    let x = lerp(from.x, to.x, u);
-    let y = lerp(from.y, to.y, u);
+    // a copy buds at its parent's rim (their spikes' tips touching) and grows as it slides to its slot (sweep 7: it
+    // was born half-size inside the parent and slid out through its shell)
+    const grow = BUD_FROM + (1 - BUD_FROM) * u;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const r0 = swarmR * L.swarm.s * (1 + BUD_FROM);
+    const along = k === 0 ? 0 : lerp(Math.min(r0, dist), dist, u);
+    let x = k === 0 ? to.x : from.x + (dx / dist) * along;
+    let y = k === 0 ? to.y : from.y + (dy / dist) * along;
     let z = 0;
-    let s = L.swarm.s * (k === 0 || h >= born ? 0.55 + 0.45 * u : 0);
+    let s = L.swarm.s * (k === 0 || h >= born ? grow : 0);
     if (k > 0 && h < born) s = 0;
     // into the coils: each flies to a point on a coil, shrinking as it arrives
     const fs = flyStart + (k / N_SWARM) * FLY_STAGGER;
@@ -808,8 +868,7 @@ const section: CinemaSection = {
     plate = new Plate(portrait);
     plateRoot.add(plate.group);
     const L = plate.L;
-    grass = grassBlade(portrait ? 8.4 : 6.6);
-    grass.group.children[0].position.y = 0;
+    grass = grassTuft(portrait ? 8.4 : 6.6, portrait ? TUFT.portSpread : 1);
     place(grass.group, L.grass);
     alga = new Alga();
     place(alga.group, L.alga);
@@ -840,7 +899,10 @@ const section: CinemaSection = {
     cmachine = figMesh(machineGeo({ regular: 1, detail: 1, seed: 8, atoms: true }), MACHINE_STONES, { width: 1.1 });
     place(cmachine.mesh, L.cmachine);
     // the swarm: the hourly machine, 2^DOUBLINGS of them, drawn in front of everything on the plate
-    swarm = figInstanced(machineGeo({ regular: 1, detail: 1, seed: 9, atoms: true }), N_SWARM, { ...MACHINE_STONES, plateZ: 0.9 }, { width: 1.0 });
+    const swarmGeo = machineGeo({ regular: 1, detail: 1, seed: 9, atoms: true });
+    swarmGeo.computeBoundingSphere();
+    swarmR = swarmGeo.boundingSphere!.radius * 0.92;
+    swarm = figInstanced(swarmGeo, N_SWARM, { ...MACHINE_STONES, plateZ: 0.9 }, { width: 1.0 });
     for (const m of swarm.mats) m.uniforms.uPlateZ.value = 0.9;
     swarmSlots = buildSlots();
     swarmParent = buildParents(swarmSlots);

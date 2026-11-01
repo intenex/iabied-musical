@@ -3,7 +3,7 @@ import { seg, smooth } from '../../../kit/anim.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { WD } from '../palette.ts';
 import { SHARED, E_OUTRO } from '../copy.ts';
-import { sheetRect, paperCanvas, seal, frame } from '../../../heroes/wd-print.ts';
+import { sheetRect, paperCanvas, seal, frame, benchLight } from '../../../heroes/wd-print.ts';
 
 /**
  * THE END CARD (No. 12 outro, builder E): the series' colophon, the last sheet. A Japanese printed book ends
@@ -104,12 +104,6 @@ export function drawColophon(cin: Cinema, t: number, t0: number, end: number) {
   c.restore();
   // the sheet's own margin: the publisher's mark and the edition note, as on every print in the series
   frame(cin, { sheet: { ...sheet, alpha: a }, alpha: a, parts: { margin: false, border: false, cartouche: false, seal: false, edition: true, publisher: true } });
-  // a lamp's pool of light on the bench: dark corners
-  c.save();
-  const g = c.createRadialGradient(cin.cx, cin.cy, Math.min(cin.W, cin.H) * 0.35, cin.cx, cin.cy, Math.max(cin.W, cin.H) * 0.75);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, `rgba(0,0,0,${0.55 * a})`);
-  c.fillStyle = g;
-  c.fillRect(0, 0, cin.W, cin.H);
-  c.restore();
+  // the lamp's pool of light over the bench and the card (wd-print BENCH_LAMP, as in the intro)
+  benchLight(cin, { ...sheet, alpha: a });
 }

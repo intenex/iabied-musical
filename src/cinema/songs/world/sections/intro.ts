@@ -3,9 +3,9 @@ import { DAY } from '../look.ts';
 import { A_INTRO } from '../copy.ts';
 import { WD } from '../palette.ts';
 import { View, viewState, viewCam } from '../../../heroes/wd-view.ts';
-import { printGrade, frame, hdr, baren, slip, sheetRect, frameMargin } from '../../../heroes/wd-print.ts';
+import { printGrade, frame, hdr, baren, slip, sheetRect, frameMargin, benchLight } from '../../../heroes/wd-print.ts';
 import { introTimes, type IntroTimes } from './intro-time.ts';
-import { introState } from './intro-print.ts';
+import { introState, SHEET } from './intro-print.ts';
 
 /**
  * INTRO · 0–32.3 s · felt piano; HER (spoken) "One way it could go. Only the ending is a prediction." (builder A).
@@ -102,6 +102,9 @@ export function hudIntro(cin: Parameters<typeof frame>[0], T: IntroTimes, t: num
     }
     blurredBaren(cin.hud, pads, s.baren.r * s.sheet, BAREN_BLUR);
   }
+  // the lamp over the bench (wd-print BENCH_LAMP), once, over everything lying there; on the sheet it eases off
+  // as the sheet comes up to fill the frame (from the passes' scale to full), so View 1 is read clean
+  benchLight(cin, sheet, Math.min(1, Math.max(0, (1 - s.sheet) / (1 - SHEET.passes))));
 }
 
 /** scratch canvases for the baren's motion blur (one copy, and the running average) */

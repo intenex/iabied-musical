@@ -143,7 +143,110 @@ export function grassBlade(len = 6.4): Fig {
   return { group, mats };
 }
 
+/**
+ * Fig. 1 as a whole specimen (sweep 7: the lone blade on the black stone read as a green stripe on black for the 2.5 s
+ * of the cut and the pull back): the hero blade in front with a dew drop on its midrib catching the light, four
+ * companion blades behind it (deeper stones, so they recede), and its foot in a clod of earth with fine pale roots,
+ * as a botanist draws a plant lifted with its soil. Base at the group's origin, the blade along +y. TUFT holds the
+ * companions (length share, lean, base x, turn) and the clod's and the roots' sizes; every part stays inside the
+ * hero's column (9:16's grass column is narrow: labels and Fig. 7 sit right of it) and above the stone's lower edge.
+ */
+export const TUFT = {
+  /** companions: length (share of the hero's), lean (bend at the tip, local units, + right), base x, turn (rad) */
+  blades: [
+    { len: 0.62, lean: 0.62, x: 0.05, turn: -0.05, seed: 12 },
+    { len: 0.46, lean: -0.12, x: -0.05, turn: 0.1, seed: 13 },
+    { len: 0.36, lean: 0.9, x: 0.08, turn: -0.16, seed: 14 },
+    { len: 0.27, lean: 0.25, x: -0.02, turn: 0.04, seed: 15 },
+  ],
+  /** the hero sits this far in front of the companions (local z) */
+  heroZ: 0.2,
+  /** the clod: half-width, height above / below the base, and the roots' reach below its foot (local units) */
+  clod: { w: 0.33, up: 0.12, down: 0.15 },
+  roots: { n: 11, reach: 0.25 },
+  /** the dew drop: where along the hero (0..1), its radius (local) */
+  drop: { u: 0.5, r: 0.07 },
+  /** 9:16: the companions' lean, turn and base x scaled by this. The upright plate's grass column is narrow (x -4.14 to
+   *  -3.1, Fig. 6's and Fig. 7's captions start right of it): at full spread the shortest blade leaned across DIAMOND-HARD
+   *  and the C/H/O/N legend and the left one past the plate's edge onto the margin (sweep 7, window 3) */
+  portSpread: 0.17,
+};
+
+export function grassTuft(len = 6.4, spread = 1): Fig {
+  const group = new THREE.Group();
+  const mats: Mats = [];
+  const width = (u: number) => 0.26 * Math.pow(1 - u, 0.65) * (0.75 + 0.25 * Math.sin(Math.min(1, u * 6) * 1.57)) + 0.004;
+  const heroBend = (u: number) => 0.55 * u * u;
+  const FOLD = 0.55;
+  const TWIST = 0.5;
+  // the hero (first child: v3.ts places the figure by it)
+  const hero = figMesh(bladeGeo({ len, width, bend: heroBend, fold: FOLD, twist: TWIST, n: 64, across: 5 }), { s1: LITHO.green, s2: LITHO.greenMid, s3: LITHO.greenDeep, lines: 0.55, linesK: 9, seed: 11, edge: '#E9EFD2' }, { width: 1.6 });
+  hero.mesh.position.z = TUFT.heroZ;
+  group.add(hero.mesh);
+  mats.push(...hero.mats);
+  // the companions, behind, in deeper stones
+  for (const b of TUFT.blades) {
+    const L = len * b.len;
+    const f = figMesh(
+      bladeGeo({ len: L, width: (u) => width(u) * 0.92, bend: (u) => b.lean * spread * u * u, fold: 0.4, twist: 0.3, n: 40, across: 4 }),
+      { s1: '#86AB5C', s2: LITHO.greenMid, s3: LITHO.greenDeep, lines: 0.5, linesK: 9, seed: b.seed, toneBias: -0.12, edge: '#DCE6C4' },
+      { width: 1.3 },
+    );
+    f.mesh.position.set(b.x * spread, 0, 0.02);
+    f.mesh.rotation.z = b.turn * spread;
+    group.add(f.mesh);
+    mats.push(...f.mats);
+  }
+  // the clod of earth round the foot: a lumpy, flattened ball in umber and sepia, the blades rising out of it
+  const C = TUFT.clod;
+  const R = rng(161);
+  const clodGeo = new THREE.IcosahedronGeometry(1, 3);
+  const pa = clodGeo.getAttribute('position');
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pa.count; i++) {
+    v.fromBufferAttribute(pa, i);
+    const n = 1 + 0.16 * Math.sin(v.x * 7.1 + 1.3) * Math.cos(v.y * 5.3) + 0.1 * Math.sin(v.z * 9.7 + v.x * 3.1);
+    v.multiplyScalar(n);
+    pa.setXYZ(i, v.x * C.w, (v.y > 0 ? v.y * C.up : v.y * C.down), v.z * C.w * 0.5 + 0.06);
+  }
+  clodGeo.computeVertexNormals();
+  const clod = figMesh(clodGeo, { s1: '#C9A47A', s2: LITHO.sepia, s3: LITHO.umber, seed: 162, edge: '#E8D8BC' }, { width: 1.2, edge: '#E8D8BC' });
+  group.add(clod.mesh);
+  mats.push(...clod.mats);
+  // the roots: fine pale strands out of the clod's underside, wandering down and out
+  for (let k = 0; k < TUFT.roots.n; k++) {
+    const a = (k / (TUFT.roots.n - 1) - 0.5) * 2; // -1..1 across the clod
+    const reach = TUFT.roots.reach * (0.65 + 0.35 * R());
+    const wig = (R() - 0.5) * 0.12;
+    const spread = a * 0.12;
+    const geo = bladeGeo({ len: reach, width: (u) => 0.011 * (1 - u) + 0.003, bend: (u) => spread * u + wig * Math.sin(u * 5.5 + k), fold: 0.2, n: 16, across: 1 });
+    const f = figMesh(geo, { s1: '#F1E3C9', s2: LITHO.ochre, s3: LITHO.sepia, seed: 170 + k, edge: '#F4EAD6' }, false);
+    f.mesh.rotation.z = Math.PI + a * 0.35;
+    f.mesh.position.set(a * C.w * 0.7, -C.down * 0.55, 0.05);
+    group.add(f.mesh);
+    mats.push(...f.mats);
+  }
+  // the dew drop: a glassy bead resting on the hero's midrib (centre one radius off its surface, a little squashed)
+  const D = TUFT.drop;
+  const u = D.u;
+  const tw = TWIST * u;
+  const zm = width(u) * FOLD;
+  const mid = new THREE.Vector3(heroBend(u) - Math.sin(tw) * zm, u * len, Math.cos(tw) * zm + TUFT.heroZ);
+  const nrm = new THREE.Vector3(-Math.sin(tw), 0, Math.cos(tw));
+  const drop = figMesh(new THREE.SphereGeometry(D.r, 28, 20), { s1: '#F4F8F0', s2: LITHO.iceMid, s3: LITHO.iceDeep, rim: 0.85, seed: 181, edge: '#F6FAF2' }, { width: 0.9, edge: '#F6FAF2' });
+  drop.mesh.scale.set(1, 1.18, 0.8);
+  drop.mesh.position.copy(mid).addScaledVector(nrm, D.r * 0.78);
+  group.add(drop.mesh);
+  mats.push(...drop.mats);
+  return { group, mats };
+}
+
 // ───────────────────────────────────────────────────────────── Fig. 2 · the algae cell
+
+/** the algae's division: the gap the daughters ease to after each split (cell units: x after the first, y after the
+ * second), and how far the lower pair turn (radians from upright: their flagella sweep out to the sides) */
+const ALGA_GAP = { x: 0.43, y: 0.3 };
+const ALGA_TURN = Math.PI * 0.62;
 
 export class Alga implements Fig {
   group = new THREE.Group();
@@ -218,23 +321,35 @@ export class Alga implements Fig {
     const d1 = Math.min(1, Math.max(0, divide));
     const d2 = Math.min(1, Math.max(0, divide - 1));
     const e = (u: number) => u * u * (3 - 2 * u);
-    // positions: the first split along x, the second along y
-    const sep1 = e(d1) * 0.7;
-    const sep2 = e(d2) * 0.78;
+    // Each daughter grows out of its mother's side, its wall just touching hers, and the two ease apart (sweep 7: the
+    // daughters were born inside the mother and slid out through her, wall through wall, and the lower pair's flagella
+    // pointed up through the upper cells). The first daughter buds from the right side; the second split buds a
+    // daughter from each one's underside, turned so her flagella sweep out sideways, clear of the cells above and of
+    // the figure's label below. Half-widths and half-heights carry a little margin for the tilt and the sway.
     const s = 1 - 0.22 * e(d1) - 0.14 * e(d2);
-    const P = [
-      [-sep1, sep2],
-      [sep1, sep2],
-      [-sep1, -sep2],
-      [sep1, -sep2],
+    const R = 0.62;
+    const s1 = s * e(d1);
+    const s2 = s * e(d2);
+    const g1 = e(d1) * ALGA_GAP.x;
+    const g2 = e(d2) * ALGA_GAP.y;
+    const xL = -(R * 1.04 * s1 + g1 / 2);
+    const xR = R * 1.04 * s + g1 / 2;
+    const yTop = R * 1.05 * s2 + g2 / 2;
+    const yBot = -(R * 1.24 * s + g2 / 2);
+    const tilt = 0.12 * e(d1) + 0.14 * Math.sin(Math.PI * d1);
+    const P: [number, number, number, number][] = [
+      // x, y, scale, turn
+      [xL, yTop, s, tilt],
+      [xR, yTop, s1, -tilt],
+      [xL, yBot, s2, ALGA_TURN],
+      [xR, yBot, s2, -ALGA_TURN],
     ];
     this.cells.forEach((c, k) => {
-      const show = k === 0 ? 1 : k === 1 ? (d1 > 0.02 ? 1 : 0) : d2 > 0.02 ? 1 : 0;
-      c.visible = show > 0;
-      const [x, y] = k < 2 && d2 <= 0.02 ? [P[k][0], 0] : P[k];
+      const [x, y, sc, turn] = P[k];
+      c.visible = k === 0 || (k === 1 ? d1 > 0.02 : d2 > 0.02);
       c.position.set(x, y, 0);
-      c.scale.setScalar(s * (k >= 2 ? 0.6 + 0.4 * e(d2) : k === 1 ? 0.7 + 0.3 * e(d1) : 1));
-      c.rotation.z = (k % 2 ? -1 : 1) * 0.12 * e(d1) + Math.sin(t * 0.7 + k) * 0.04;
+      c.scale.setScalar(Math.max(1e-3, sc));
+      c.rotation.z = turn + Math.sin(t * 0.7 + k) * 0.04;
     });
   }
 }
@@ -507,52 +622,67 @@ export const MACHINE_STONES: LithoOpts = { s1: '#EEF5F6', s2: LITHO.iceMid, s3: 
 
 // ───────────────────────────────────────────────────────────── Fig. 7 · the wings
 
-/** a swallow's wing: primaries fanned, secondaries, two rows of coverts (each feather a folded blade) */
+/** Fig. 7's bird's wing (a swallow's): the primaries' direction at the inner one (θ, radians: 0 = straight out along
+ *  the arm, π/2 = straight back) and how far they turn out to the outermost; the shaft's length (of the feather), width
+ *  and ink; the light stone (its chalky flecks: r3's #C9D7EC printed white blotches that read as snow) */
+const WING = { inner: 0.95, turn: 0.72, shaft: 0.86, shaftW: 0.011, shaftCol: '#B7C8E4', stone: '#A9BEE0' };
+
+/** a swallow's wing: long, narrow and pointed; secondaries, primaries lying over one another, two rows of coverts (each
+ *  feather a folded blade with a light shaft) */
 export function birdWing(): Fig {
   const group = new THREE.Group();
   const parts: THREE.BufferGeometry[] = [];
-  /** a flight feather: a broad vane, full width to near its end, then a rounded tip (pointed when `point`) */
-  const feather = (len: number, w: number, ang: number, x: number, y: number, z: number, col: string, point = 0) => {
+  /** a flight feather: a broad vane, full width to near its end, then a rounded tip (pointed when `point`); a light
+   *  shaft (the rachis) runs up its middle when `shaft` */
+  const feather = (len: number, w: number, ang: number, x: number, y: number, z: number, col: string, point = 0, shaft = false) => {
     const width = (u: number) => {
       const base = 0.55 + 0.45 * Math.min(1, u / 0.18);
       const tip = u < 0.78 ? 1 : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.78) / 0.22, 2 - point)));
       return w * base * tip * (1 - 0.18 * u) + 0.002;
     };
-    const g = bladeGeo({ len, width, bend: (u) => -0.08 * u * u * len, fold: 0.18, n: 22, across: 3 });
+    const bend = (u: number) => -0.08 * u * u * len;
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang), new THREE.Vector3(1, 1, 1));
-    parts.push(prep(g, tint(col), m));
+    parts.push(prep(bladeGeo({ len, width, bend, fold: 0.18, n: 22, across: 3 }), tint(col), m));
+    if (shaft) {
+      // the shaft rides the fold's crest (z = w x fold), tapering out before the tip
+      const crest = new THREE.Matrix4().makeTranslation(0, 0, w * 0.18 + 0.003);
+      parts.push(prep(bladeGeo({ len: len * WING.shaft, width: (u) => WING.shaftW * (1 - 0.7 * u), bend: (u) => bend(u * WING.shaft), fold: 0, n: 12, across: 1 }), tint(WING.shaftCol), m.clone().multiply(crest)));
+    }
   };
   // the wing seen from above, spread: shoulder at the origin, the arm running out along +x.
   // A feather leaving base (x, y) in direction θ (0 = straight out along the arm, π/2 = straight back):
-  const fan = (len: number, w: number, th: number, x: number, y: number, z: number, col: string, point = 0) => feather(len, w, -(Math.PI / 2 + th), x, y, z, col, point);
+  const fan = (len: number, w: number, th: number, x: number, y: number, z: number, col: string, point = 0, shaft = false) => feather(len, w, -(Math.PI / 2 + th), x, y, z, col, point, shaft);
   const L = (a: number[], b: number[], u: number) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-  // secondaries along the forearm, nearly parallel and overlapping (a scalloped trailing edge, not a comb)
-  for (let i = 0; i < 13; i++) {
-    const u = i / 12;
-    const [x, y] = L([0.06, 0.0], [0.86, 0.08], u);
-    fan(0.62 - 0.04 * u, 0.13, 1.55 - 0.12 * u, x, y, 0.02 + 0.004 * i, i % 2 ? LITHO.blueDeep : '#2F4C7E');
+  // a swallow's wing: long, narrow and pointed. The secondaries along the forearm, short, broad and overlapping (a
+  // scalloped trailing edge)
+  for (let i = 0; i < 12; i++) {
+    const u = i / 11;
+    const [x, y] = L([0.06, 0.0], [0.84, 0.07], u);
+    fan(0.56 - 0.03 * u, 0.15, 1.52 - 0.16 * u, x, y, 0.02 + 0.004 * i, i % 2 ? LITHO.blueDeep : '#2F4C7E', 0, true);
   }
-  // primaries along the hand, sweeping round from back to straight out, the outer ones long and pointed: a scythe
+  // the primaries along the hand: graduated, the outer ones longest and pointed, turning out through only WING.turn
+  // radians so each lies over the next and the trailing edge sweeps smoothly to the tip (sweep 7: they fanned through
+  // 1.2 rad, their tips 0.15-0.25 apart with dark gaps between them: a comb)
   for (let i = 0; i < 10; i++) {
     const u = i / 9;
-    const [x, y] = L([0.86, 0.08], [1.34, 0.14], u);
-    fan(0.72 + 1.15 * Math.pow(u, 0.85), 0.12 - 0.03 * u, 1.38 - 1.2 * u, x, y, 0.07 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep, Math.min(1, u * 1.4));
+    const [x, y] = L([0.84, 0.07], [1.32, 0.13], u);
+    fan(0.8 + 1.1 * Math.pow(u, 0.9), 0.2 - 0.06 * u, WING.inner - WING.turn * Math.pow(u, 0.8), x, y, 0.07 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep, Math.min(1, u * 1.4), true);
   }
   // greater coverts over the bases, then the lesser coverts along the leading edge
   for (let i = 0; i < 14; i++) {
     const u = i / 13;
     const [x, y] = L([0.06, 0.06], [1.3, 0.18], u);
-    fan(0.34 - 0.08 * u, 0.1, 1.5 - 0.7 * u, x, y, 0.12 + 0.003 * i, LITHO.blue);
+    fan(0.34 - 0.08 * u, 0.1, 1.5 - 0.9 * u, x, y, 0.12 + 0.003 * i, LITHO.blue);
   }
   for (let i = 0; i < 12; i++) {
     const u = i / 11;
     const [x, y] = L([0.02, 0.13], [1.2, 0.24], u);
-    fan(0.2, 0.09, 1.35 - 0.5 * u, x, y, 0.18 + 0.003 * i, '#30496F');
+    fan(0.2, 0.09, 1.35 - 0.6 * u, x, y, 0.18 + 0.003 * i, '#30496F');
   }
   // the leading edge (the patagium over the arm)
   feather(1.36, 0.075, -(Math.PI / 2) + 0.08, 0.0, 0.16, 0.22, '#25395E');
   const g = mergeGeometries(parts, false)!;
-  const { mesh, mats } = figMesh(g, { s1: '#C9D7EC', s2: LITHO.blue, s3: LITHO.blueDeep, tint: 0.6, toneBias: -0.28, seed: 71, edge: '#E4ECF6' }, { width: 1.2 });
+  const { mesh, mats } = figMesh(g, { s1: WING.stone, s2: LITHO.blue, s3: LITHO.blueDeep, tint: 0.6, toneBias: -0.28, seed: 71, edge: '#E4ECF6' }, { width: 1.2 });
   mesh.rotation.z = 0.22;
   group.add(mesh);
   return { group, mats };
@@ -623,6 +753,16 @@ export interface CoilFig extends Fig {
   targets: THREE.Vector3[];
 }
 
+/**
+ * The coils' build: how far each coil's own warp swings it along the torus (1 = the r1 design), and the tube's
+ * radius. At 1 and 0.032 neighbouring coils ran through each other on the torus's inner side (centrelines 0.050
+ * apart where the tubes are 0.064 thick: coils 0/1, 20/21, 40/41, 42/43); a real stellarator's coils never touch.
+ * At 0.8 and 0.027 the closest pair is 0.066 apart, 0.012 clear (sweep 7). Check a change with the clearance sum
+ * in docs/progress/mv/sweep7/12.md.
+ */
+const COIL_WARP = 0.8;
+const COIL_R = 0.027;
+
 /** a twisted torus of plasma (five field periods) inside fifty modular coils, no two alike */
 export function coilTorus(): CoilFig {
   const group = new THREE.Group();
@@ -670,8 +810,8 @@ export function coilTorus(): CoilFig {
     // each coil's warp is smooth (a few low harmonics, set once per coil) and follows the field period, so the
     // fifty read as one designed family, every one different (as a stellarator's are)
     const u = (k % (NC / NP)) / (NC / NP);
-    const h1 = 0.06 + 0.05 * Math.sin(u * Math.PI * 2) + R() * 0.015;
-    const h2 = 0.03 * Math.cos(u * Math.PI * 2) + R() * 0.01;
+    const h1 = (0.06 + 0.05 * Math.sin(u * Math.PI * 2) + R() * 0.015) * COIL_WARP;
+    const h2 = (0.03 * Math.cos(u * Math.PI * 2) + R() * 0.01) * COIL_WARP;
     const ph = u * Math.PI * 2;
     const sw = 0.1 + 0.06 * Math.sin(u * Math.PI * 4 + 1.0);
     const pts: THREE.Vector3[] = [];
@@ -682,7 +822,7 @@ export function coilTorus(): CoilFig {
       pts.push(surf(phi, th, 0.62 * swell, 0.42 * swell));
     }
     const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-    const tg = new THREE.TubeGeometry(curve, 128, 0.032, 8, true);
+    const tg = new THREE.TubeGeometry(curve, 128, COIL_R, 8, true);
     const col = k % 2 ? LITHO.copper : '#C27A3C';
     coils.push(prep(tg, tint(col)));
     for (let s = 0; s < 6; s++) targets.push(curve.getPoint(s / 6));

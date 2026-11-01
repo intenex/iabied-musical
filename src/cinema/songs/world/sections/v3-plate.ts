@@ -146,7 +146,11 @@ const LAND: Layout = {
  * `cx` the grid's centre (right of the grass blade), `dx` half the column pitch, `rowA`/`rowB` the figures' centres,
  * `labA`/`labB` the caption boxes' bottoms, `compareY` the analogy's.
  */
-const PORT_FIG7 = { cx: 0.45, dx: 1.6, rowA: -4.1, rowB: -5.5, labA: -5.05, labB: -6.5, labelW: 3.0, labelH: 0.55, compareY: -7.35, scale: 0.76 };
+// sweep 7: the lower row printed through the upper row's captions (the cell's flagella and the machine's top spikes
+// ran up through A BIRD'S WING / AN AIRPLANE'S WING, 138-156 s): the wings and their captions sit a little higher
+// (rowA -4.1 -> -4.0, labA -5.05 -> -4.9) and the cell and its machine a little lower (rowB -5.5 -> -5.65), so each
+// figure clears the caption above it and its own caption under it
+const PORT_FIG7 = { cx: 0.45, dx: 1.6, rowA: -4.0, rowB: -5.65, labA: -4.9, labB: -6.5, labelW: 3.0, labelH: 0.55, compareY: -7.35, scale: 0.76 };
 const F7 = PORT_FIG7;
 
 const PORT: Layout = {

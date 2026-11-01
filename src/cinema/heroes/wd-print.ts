@@ -1603,47 +1603,188 @@ export function baren(c: CanvasRenderingContext2D, x: number, y: number, r: numb
 }
 
 let BENCH: HTMLCanvasElement | null = null;
+/** the bench's tile (px; it wraps both ways) and its boards: five planks across a tile, the grain along them */
+const BENCH_TILE = 2048;
+const BENCH_BOARDS = 5;
+/**
+ * The printer's bench: old cherry boards, dark with use. A seamless tile (the grain's waves have whole periods
+ * across it, the boards' seams fall on its edges, the stains wrap), so no repeat shows: the r1-r6 tile was 1024 px
+ * with grain that broke at its edges and 26 round stains that printed as a grid of blotches across the frame.
+ * Each board has its own tone; the grain runs along it with a few long cathedral arches, fine pores and the
+ * cherry's small flecks; the seams are dark gaps with a lit edge; old pigment (indigo, vermilion, sumi) has soaked
+ * in as long rubbed smears along the grain, as a printer's bench gets.
+ */
 function benchCanvas() {
   if (BENCH) return BENCH;
-  const W = 1024;
+  const W = BENCH_TILE;
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = W;
   const c = cv.getContext('2d')!;
-  // the printer's bench: an old cherry board, dark with use, long grain running across
-  c.fillStyle = '#4A3122';
-  c.fillRect(0, 0, W, W);
   const R = rng(321);
-  for (let i = 0; i < 260; i++) {
-    const y = R() * W;
-    const amp = 2 + R() * 9;
-    const f = 0.002 + R() * 0.006;
-    const ph = R() * 10;
-    const light = R() < 0.45;
-    c.strokeStyle = light ? `rgba(150,96,62,${0.05 + R() * 0.12})` : `rgba(20,10,6,${0.08 + R() * 0.18})`;
-    c.lineWidth = 0.6 + R() * 2.4;
-    c.beginPath();
-    for (let x = -10; x <= W + 10; x += 8) {
-      const yy = y + Math.sin(x * f + ph) * amp + Math.sin(x * f * 3.1 + ph * 2) * amp * 0.3;
-      if (x === -10) c.moveTo(x, yy);
-      else c.lineTo(x, yy);
-    }
-    c.stroke();
-  }
-  // ink stains from years of printing
-  for (let i = 0; i < 26; i++) {
-    const x = R() * W;
-    const y = R() * W;
-    const rad = 10 + R() * 70;
-    const g = c.createRadialGradient(x, y, 0, x, y, rad);
-    const col = R() < 0.5 ? '20,24,40' : R() < 0.5 ? '120,40,24' : '12,10,8';
-    g.addColorStop(0, `rgba(${col},${0.12 + R() * 0.2})`);
-    g.addColorStop(1, `rgba(${col},0)`);
+  const bh = W / BENCH_BOARDS;
+  const TAU = Math.PI * 2;
+  // a wave with whole periods across the tile (so it wraps): k cycles, phase ph
+  const wave = (x: number, k: number, ph: number) => Math.sin((x / W) * TAU * k + ph);
+  for (let b = 0; b < BENCH_BOARDS; b++) {
+    const y0 = b * bh;
+    // the board's own tone
+    const tone = [['#4E3324', '#432B1E'], ['#553827', '#4A3122'], ['#4A2F21', '#3F281C'], ['#523626', '#47301F'], ['#4C3123', '#422A1D']][b];
+    const g = c.createLinearGradient(0, y0, 0, y0 + bh);
+    g.addColorStop(0, tone[0]);
+    g.addColorStop(0.5, tone[1]);
+    g.addColorStop(1, tone[0]);
     c.fillStyle = g;
-    c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    c.fillRect(0, y0, W, bh);
+    c.save();
+    c.beginPath();
+    c.rect(0, y0 + 2, W, bh - 4);
+    c.clip();
+    // cathedral arches: a few long nested curves across the board (the plain-sawn figure)
+    const archK = 1 + Math.floor(R() * 2);
+    const archPh = R() * TAU;
+    const archY = y0 + bh * (0.35 + R() * 0.3);
+    for (let i = 0; i < 9; i++) {
+      const off = (i - 4) * bh * 0.05;
+      const amp = bh * (0.16 - Math.abs(i - 4) * 0.022);
+      c.strokeStyle = i % 2 ? 'rgba(24,12,7,0.22)' : 'rgba(150,98,64,0.13)';
+      c.lineWidth = 1.2 + R() * 2.2;
+      c.beginPath();
+      for (let x = 0; x <= W; x += 8) {
+        const yy = archY + off - Math.max(0, wave(x, archK, archPh)) ** 2 * amp + wave(x, archK * 5, archPh * 3) * 1.5;
+        if (x === 0) c.moveTo(x, yy);
+        else c.lineTo(x, yy);
+      }
+      c.stroke();
+    }
+    // straight grain: many long lines with whole-period waves
+    for (let i = 0; i < 70; i++) {
+      const y = y0 + R() * bh;
+      const k1 = 1 + Math.floor(R() * 3);
+      const k2 = 4 + Math.floor(R() * 6);
+      const a1 = 1.5 + R() * 6;
+      const p1 = R() * TAU;
+      const p2 = R() * TAU;
+      const light = R() < 0.4;
+      c.strokeStyle = light ? `rgba(160,104,68,${0.04 + R() * 0.1})` : `rgba(18,9,5,${0.07 + R() * 0.16})`;
+      c.lineWidth = 0.5 + R() * 1.8;
+      c.beginPath();
+      for (let x = 0; x <= W; x += 8) {
+        const yy = y + wave(x, k1, p1) * a1 + wave(x, k2, p2) * a1 * 0.25;
+        if (x === 0) c.moveTo(x, yy);
+        else c.lineTo(x, yy);
+      }
+      c.stroke();
+    }
+    // pores and the cherry's small flecks (short dashes along the grain)
+    for (let i = 0; i < 900; i++) {
+      const x = R() * W;
+      const y = y0 + R() * bh;
+      const len = 3 + R() * 14;
+      c.fillStyle = R() < 0.7 ? `rgba(16,8,4,${0.12 + R() * 0.2})` : `rgba(176,118,78,${0.08 + R() * 0.12})`;
+      c.fillRect(x, y, len, 0.8 + R() * 1.1);
+      if (x + len > W) c.fillRect(x - W, y, len, 1);
+    }
+    c.restore();
+    // the seam under the board: a dark gap, the next board's edge catching the lamp
+    c.fillStyle = 'rgba(10,5,3,0.85)';
+    c.fillRect(0, y0 + bh - 2, W, 3);
+    c.fillStyle = 'rgba(190,130,90,0.16)';
+    c.fillRect(0, (y0 + bh + 1) % W, W, 1.5);
+  }
+  // old pigment soaked in along the grain: long, soft, rubbed smears (wrapped at the tile's edges)
+  const smear = (x: number, y: number, len: number, th: number, col: string, a: number) => {
+    for (const dx of [-W, 0, W])
+      for (const dy of [-W, 0, W]) {
+        const cx = x + dx;
+        const cy = y + dy;
+        if (cx + len < 0 || cx - len > W || cy + th < 0 || cy - th > W) continue;
+        c.save();
+        c.translate(cx, cy);
+        c.scale(len / th, 1);
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, th);
+        g.addColorStop(0, `rgba(${col},${a})`);
+        g.addColorStop(0.6, `rgba(${col},${a * 0.45})`);
+        g.addColorStop(1, `rgba(${col},0)`);
+        c.fillStyle = g;
+        c.fillRect(-th, -th, th * 2, th * 2);
+        c.restore();
+      }
+  };
+  for (let i = 0; i < 11; i++) {
+    const col = R() < 0.45 ? '22,30,58' : R() < 0.5 ? '128,40,22' : '10,8,6';
+    smear(R() * W, R() * W, 60 + R() * 220, 6 + R() * 18, col, 0.08 + R() * 0.12);
   }
   BENCH = cv;
   return cv;
+}
+
+/** the lamp over the bench (fractions of the frame, both aspects) and how much it falls off */
+export const BENCH_LAMP = {
+  /** where the light comes from: up and to the left, a little off the frame */
+  at: [0.22, -0.12] as const,
+  /** the falloff's radius, in frame diagonals */
+  reach: 0.95,
+  /** the shadow's colour (a warm umber, never grey) */
+  dark: '24,14,8',
+  /** how dark the bench gets at the far edge of the pool (0..1) */
+  benchFar: 0.72,
+  /** how dark the sheet gets there (much less: paper is pale and catches the lamp) */
+  sheetFar: 0.14,
+  /** a warm sheen on the boards near the lamp (screen) */
+  sheen: 0.1,
+};
+
+/**
+ * The lamp's pool of light over the bench and the sheet on it (the intro, the end card): draw it ONCE, after
+ * every frame() call and anything else lying on the sheet (the baren, the slip). The bench falls off to the
+ * frame's far corner; the sheet falls off much less, and only by `sheetK` (1 while it lies on the bench, 0 once
+ * it fills the frame and the print is read under the clean grade). The HUD is an overlay on the 3D print, so the
+ * falloff is laid on as a translucent umber (source-over), never `multiply`, which would paint the transparent
+ * sheet opaque.
+ */
+export function benchLight(cin: Cinema, o: SheetOpts, sheetK = 1) {
+  if (o.scale >= 0.9995) return;
+  const c = cin.hud;
+  const a = o.alpha ?? 1;
+  const r = sheetRect(cin, o);
+  const L = BENCH_LAMP;
+  const lx = cin.W * L.at[0];
+  const ly = cin.H * L.at[1];
+  const reach = Math.hypot(cin.W, cin.H) * L.reach;
+  const pool = (far: number) => {
+    const g = c.createRadialGradient(lx, ly, 0, lx, ly, reach);
+    g.addColorStop(0, `rgba(${L.dark},0)`);
+    g.addColorStop(0.35, `rgba(${L.dark},${far * 0.15 * a})`);
+    g.addColorStop(0.7, `rgba(${L.dark},${far * 0.6 * a})`);
+    g.addColorStop(1, `rgba(${L.dark},${far * a})`);
+    return g;
+  };
+  c.save();
+  // the bench (outside the sheet): the pool, and a warm sheen on the varnish near the lamp
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, cin.W, cin.H);
+  deckle(c, r, 1);
+  c.clip('evenodd');
+  c.fillStyle = pool(L.benchFar);
+  c.fillRect(0, 0, cin.W, cin.H);
+  c.globalCompositeOperation = 'screen';
+  const s = c.createRadialGradient(lx, ly + cin.H * 0.25, 0, lx, ly + cin.H * 0.25, reach * 0.42);
+  s.addColorStop(0, `rgba(255,196,140,${L.sheen * a})`);
+  s.addColorStop(1, 'rgba(255,196,140,0)');
+  c.fillStyle = s;
+  c.fillRect(0, 0, cin.W, cin.H);
+  c.restore();
+  // the sheet
+  if (sheetK > 0) {
+    c.beginPath();
+    deckle(c, r, 1);
+    c.clip();
+    c.fillStyle = pool(L.sheetFar * sheetK);
+    c.fillRect(0, 0, cin.W, cin.H);
+  }
+  c.restore();
 }
 
 export interface SheetOpts {
