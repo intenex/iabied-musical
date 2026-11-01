@@ -4,6 +4,8 @@ Brief: [brief.md](brief.md). Each film's record (RESUME HERE first): `NN.md` on 
 
 ## RESUME HERE (director)
 
+**15:30 UTC (backstop w6 took over; the window-5 director went idle, its heartbeat 43 min old):** live builders found editing 05, 09, 14, 16 (left alone); launched mv7-06g (06: the outro nuzzle, then collide/06 + contact pass) and mv7-15h (15: defect 24's banderole, a lyric placement change, then the 10-15 fps contact pass). queue8 pins refreshed (`mv7dir-pins8.sh --write`, trial merge + tsc clean): 01 1304109e, 02 f9484c7f, 05 ef5599ec, 06 873235c3, 07 a4b0fa01, 09 e446d562, 10 9f5feae4, 12 02792b47, 14 57c08398, 15 6f0d5f53, 16 a83ed291, 17 c91c7767, 18 83ef5617, 19 77061b21; go = those 14 films. queue7 was packaging HLS (8 of 19 at 15:26). Weekly 74%, window 8%.
+
 Window 1 (2026-10-31 14:00-17:00 UTC): wave 1 launched at 14:10 UTC. Nothing merged to main (queue5 is releasing; queue6 releases 10 + 12 after it). Branch heads and what's left are in the table; relaunch a fresh builder per film from its `NN.md` RESUME HERE with the brief and the open items below.
 
 | film | branch head | state | open, ranked (next builder starts here) | trailer |
