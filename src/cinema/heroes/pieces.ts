@@ -207,6 +207,7 @@ float gBare;    // bare-skin region (ape face, hands, feet): no fur there
 uniform float uGlow, uBrainAmt, uTime, uCavityAmt, uPatina, uPatScale, uPatDepth, uInkAmt, uEmitAmt, uBand, uPatAmt, uInkMetal;
 uniform vec3 uGlowCol, uBrainCol, uCavity, uInk, uEmitCol;
 uniform vec4 uBrain;
+uniform float uBrainSoft;
 vec2 gPat;      // x: height (1 = surface, 0 = groove), y: inlay amount
 float gCav;     // crevice amount from AO
 float gFade;    // pattern fade (anti-alias)
@@ -409,6 +410,7 @@ function pieceMaterial(s: MatSpec) {
     uGlowCol: { value: new THREE.Color(1, 1, 1) },
     uBrain: { value: new THREE.Vector4(0, 0, 0, 0.03) },
     uBrainAmt: { value: 0 },
+    uBrainSoft: { value: 0.07 },
     uBrainScale: { value: 0.02 },
     uBrainCol: { value: new THREE.Color(0.35, 0.6, 1.6) },
     uTime: { value: 0 },
@@ -489,7 +491,7 @@ function pieceMaterial(s: MatSpec) {
             float spot = exp(-bd * bd / (uBrain.w * uBrain.w));
             vec3 q = bq / uBrainScale;
             float wire = lineAA(fbm3(q * 2.2 + 3.0) * 7.0, 0.075) + 0.6 * lineAA(fbm3(q * 4.5 + 9.0) * 6.0, 0.06);
-            totalEmissiveRadiance += uBrainCol * uBrainAmt * spot * (0.07 + 1.8 * wire);
+            totalEmissiveRadiance += uBrainCol * uBrainAmt * spot * (uBrainSoft + 1.8 * wire);
           }
           totalEmissiveRadiance += uEmitCol * uEmitAmt * (0.35 + 0.65 * (1.0 - gPat.x + gPat.y));
         }`,
@@ -842,9 +844,14 @@ function buildApe(): Built {
   const mat = pieceMaterial({ ...MAT.ivory(), color: 0xf0e2c6, roughness: 0.55, clearcoat: 0.12, sheen: 0.15, sheenColor: 0xffe0b0, pat: 'fur', patDepth: 0.0018, patScale: 2.6, cavity: 0x2a1608 });
   mat.u.uFurCol.value.set(0x6a3c16);
   mat.u.uRegionAmt.value = 1;
-  mat.u.uBrain.value.set(0, 0.426, -0.004, 0.028);
+  // the brain lights INSIDE the skull (sweep 7): a small, deep spot in the cranium's upper back (the skull's radius is
+  // ~0.021), so the light reaches the skin soft and dimmer toward the brow and the face; it was r 0.028 at the skull's
+  // centre and lit the whole head like a glowing cap
+  mat.u.uBrain.value.set(0, 0.429, -0.008, 0.017);
   mat.u.uBrainScale.value = 0.016;
-  mat.u.uBrainCol.value.set(0.55, 0.85, 2.4);
+  mat.u.uBrainCol.value.set(0.42, 0.68, 1.9);
+  // a soft core of light under the wiring, so it reads as a light inside the head, not a pattern on the scalp
+  mat.u.uBrainSoft.value = 0.55;
   const rig = makeRig(APE_J, APE_P);
   const mesh = skinned(geo, mat, rig);
   const fig = new THREE.Group();
@@ -1258,6 +1265,9 @@ function canopySculpt() {
 /** the redwood's growth: grow = 1 stretches the trunk by 1 + RW_TRUNK and the crown by 1 + RW_CROWN */
 export const RW_TRUNK = 2.4;
 export const RW_CROWN = 1.4;
+/** how much the trunk's girth and the crown's spread grow with it (xz scale 1 + k x grow; was 0.6 for both) */
+const RW_GIRTH = 1.15;
+const RW_SPREAD = 1.0;
 function buildRedwood(): Built {
   const tg = cached('trunk', () => meshSculpt(trunkSculpt(), CELL * 0.7, 1, { aoScale: 0.008 }).geometry);
   const cg = cached('canopy', () => meshSculpt(canopySculpt(), CELL * 0.8, 1, { aoScale: 0.012 }).geometry);
@@ -1289,11 +1299,12 @@ function buildRedwood(): Built {
     apply(p) {
       const g = Math.max(0, p.grow ?? 0);
       const t = p.time ?? 0;
-      // about 3x: the trunk to 3.4x its length, the crown 2.4x taller and a little wider
+      // about 3x: the trunk to 3.4x its length, the crown 2.4x taller; both thicken with it (RW_GIRTH, RW_SPREAD) so the
+      // grown tree keeps a redwood's massive, fluted bole and broad crown instead of thinning to a pole (sweep 7)
       const sy = 1 + RW_TRUNK * g;
       const cy = 1 + RW_CROWN * g;
-      trunk.scale.set(1 + 0.6 * g, sy, 1 + 0.6 * g);
-      crown.scale.set(1 + 0.6 * g, cy, 1 + 0.6 * g);
+      trunk.scale.set(1 + RW_GIRTH * g, sy, 1 + RW_GIRTH * g);
+      crown.scale.set(1 + RW_SPREAD * g, cy, 1 + RW_SPREAD * g);
       crown.position.y = CROWN_Y * sy - CROWN_Y * cy;
       tree.rotation.z = 0.006 * Math.sin(t * 0.9) * (1 + g);
     },

@@ -9,7 +9,7 @@ import { releaseHandKey } from './v1.ts';
 import { cardsReady, ObjectionCard, WaxSeal, Hand, sealMotion, CARDS_LIGHT, GODS, cardBox, dealMotion, type CardFront, type CardBack } from '../../../heroes/cards.ts';
 import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { findLine, wordT } from './v1-time.ts';
-import { buildCast, poseCast, spotOf, candleClear, treeFrame, GODS6, type Cast } from './v1-stage.ts';
+import { buildCast, poseCast, spotOf, candleClear, treeFrame, treeLight, GODS6, type Cast } from './v1-stage.ts';
 import { PILE, PILE_ORDER, CARD_SCALE } from './pre-pile.ts';
 import { PRE } from '../copy.ts';
 
@@ -178,6 +178,8 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     kick = hit(t, T.slap[i] + SLAP_LAG, 0.12) + 0.4 * hit(t, T.seal[i], 0.1);
   }
   ctx.cin.shot(cam.pos.clone().add(shake(t, 0.002 + 0.01 * kick, 23)), cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
+  // the redwood's own raking key and rim while it towers on screen (v1-stage.ts TREE_LIGHT)
+  treeLight(W.cast, cam.pos, s === 2 && sub.frameT > T.slap[2] + REDWOOD_AFTER && sub.frameT < T.seal[2] - SEAL_BACK ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- the masks

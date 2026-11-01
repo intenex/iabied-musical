@@ -60,6 +60,31 @@ export function buildCast(group: THREE.Group): Cast {
   return { pieces, key, rim };
 }
 
+/**
+ * the redwood's own light (sweep 7): in its shots the cast's warm key swings round to rake across the bark from the
+ * camera's left (a little in front, from above: `key` = toward the light as camera-right, camera-forward, up), so the
+ * fluted bole and the crown's whorls read in relief; the cold rim swings behind the tree on the other side (`rim`).
+ * `keyI`/`rimI` = their intensities there. k = 0 is the cast's default key and rim (every other shot).
+ */
+export const TREE_LIGHT = { key: [-0.9, -0.35, 0.5] as const, rim: [0.7, 0.85, 0.35] as const, keyI: 2.8, rimI: 2.2 };
+const KEY0 = { pos: new THREE.Vector3(-3, 6, 4), i: 1.6 };
+const RIM0 = { pos: new THREE.Vector3(3, 3, -5), i: 1.2 };
+export function treeLight(c: Cast, camPos: THREE.Vector3, k: number) {
+  const s = spotOf('redwood').pos;
+  const fwd = s.clone().sub(camPos).setY(0).normalize();
+  const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+  const dir = (d: readonly [number, number, number]) =>
+    right.clone().multiplyScalar(d[0]).addScaledVector(fwd, d[1]).add(new THREE.Vector3(0, d[2], 0)).normalize();
+  const put = (L: THREE.DirectionalLight, d0: { pos: THREE.Vector3; i: number }, d: readonly [number, number, number], i: number) => {
+    const tgt = new THREE.Vector3().lerp(s, k);
+    L.target.position.copy(tgt);
+    L.position.copy(d0.pos).lerp(s.clone().addScaledVector(dir(d), d0.pos.length()), k);
+    L.intensity = d0.i + (i - d0.i) * k;
+  };
+  put(c.key, KEY0, TREE_LIGHT.key, TREE_LIGHT.keyI);
+  put(c.rim, RIM0, TREE_LIGHT.rim, TREE_LIGHT.rimI);
+}
+
 /** pose every piece (defaults: idle), with per-piece overrides */
 export function poseCast(c: Cast, t: number, over: Partial<Record<GodId | 'ape', PieceParams>> = {}) {
   for (const k of Object.keys(c.pieces) as (GodId | 'ape')[]) c.pieces[k].update({ time: t, ...(over[k] ?? {}) });
