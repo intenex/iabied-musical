@@ -67,8 +67,21 @@ const ALONE_EASE: [number, number] = [1.4, 2.4];
 const EARTH_NORTH = new THREE.Vector3(-0.2, 1, -0.1).normalize();
 /** where the datacenter sits (world direction from Earth's centre): on the visible disc, just past the dusk line (+x is night) */
 const DC_W = new THREE.Vector3(0.1, 0.62, 0.78).normalize();
-/** shot H: where the camera looks back from (direction from Earth): the sun behind Earth and well out of frame, a crescent */
-const ALONE_DIR = new THREE.Vector3(-0.05, 0.25, 0.97).normalize();
+/** shot H: where the camera looks back from (direction from Earth): the sun behind Earth and well out of frame, a crescent.
+ *  It was (-0.05, 0.25, 0.97), side-on to the sun: a half-lit disc (a stock globe), not the crescent the board asks for;
+ *  now ~125° from the sun: a thin sunlit crescent on the left, the night side with its lights and the one blue pinpoint
+ *  (the datacenter, DC_W, stays on the visible night side) */
+const ALONE: Record<string, number> = { dx: 0.58, dy: 0.28, dz: 0.76, tilt: 0.55, off: -0.15, band: 1.1 };
+/** shot H: the Milky Way's plane turned so its band crosses the frame behind Earth, rising to the right (`tilt` rad from
+ *  level, `off` how far its middle passes from Earth, `band` its brightness × the dome's): the pale blue dot against the
+ *  galaxy, still alone in the dark (look-dev: `?cnalone=dx=0.58;dy=0.28;dz=0.76;tilt=0.55;off=-0.15;band=1.1`) */
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnalone') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in ALONE) ALONE[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
+const ALONE_DIR = new THREE.Vector3(ALONE.dx, ALONE.dy, ALONE.dz).normalize();
+/** the dome's Milky Way plane everywhere else (bridge-space.ts SkyDome's default) */
+const BAND_DEFAULT = new THREE.Vector3(0.3, 0.82, -0.48).normalize();
 /** shot H: the pull back from Earth into the dark (camera distance in Earth radii, start -> end) */
 const ALONE_DIST: [number, number] = [5.5, 20];
 
@@ -182,6 +195,8 @@ export class Flight {
     cin.shot(pos, tgt, { fov, aperture: 0, focus: pos.distanceTo(tgt) });
     const cam = cin.camera;
     this.dome.follow(pos);
+    this.dome.mat.uniforms.uBand.value.copy(BAND_DEFAULT);
+    this.dome.mat.uniforms.uI.value = 1;
     const orbitsOn = [seg(t, T.the - 0.1, T.world + 0.5), seg(t, T.world, T.number + 0.4), seg(t, T.number + 0.1, T.three + 0.5)];
     this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: ORBITS_DIM * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)) });
     return { pos, tgt };
@@ -208,6 +223,12 @@ export class Flight {
     const tgt = this.earthC.clone().add(new THREE.Vector3(0, -R * 0.15 * (1 - e), 0));
     cin.shot(pos, tgt, { fov: cin.portrait ? 50 : 32, aperture: 0, focus: dist });
     this.dome.follow(pos);
+    // the Milky Way's band behind Earth, rising to the right (ALONE.tilt, .off, .band)
+    const f = dir.clone().negate();
+    const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(r, f);
+    this.dome.mat.uniforms.uBand.value.copy(r.multiplyScalar(-Math.sin(ALONE.tilt)).addScaledVector(up, Math.cos(ALONE.tilt)).addScaledVector(f, ALONE.off).normalize());
+    this.dome.mat.uniforms.uI.value = ALONE.band;
     this.poseBodies(t, cin.camera, { dc: 2.2, orbits: [0, 0, 0] });
     // alone: no other planet in the dark with it
     this.rocks.forEach((r) => (r.mesh.visible = false));
