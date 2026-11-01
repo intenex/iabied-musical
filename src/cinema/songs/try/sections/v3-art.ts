@@ -228,6 +228,51 @@ export function boxWithSkip(x0: number, y0: number, x1: number, y1: number, skip
 }
 
 /**
+ * The sealed box's thick wall (sweep 7, lens B: S8's close was a thin pen rectangle on bare grid): an engineer's
+ * section, an outer line `w` cm outside the box with the wall between them hatched at 45° (pitch `pitch`), a bolt in
+ * each corner square, and the skip running through the whole wall (its two cut faces drawn, the hatch stopping at
+ * them), so the hole the AIs find is a real tunnel through a solid wall. `outline` = the outer line, the tunnel's
+ * faces and the bolts; `hatch` = the section lines (page cm).
+ */
+export function sealedWall(box: { x0: number; y0: number; x1: number; y1: number }, skipY: number, gap: number, w: number, pitch: number): { outline: Strokes; hatch: Strokes } {
+  const { x0, y0, x1, y1 } = box;
+  const X0 = x0 - w, Y0 = y0 - w, X1 = x1 + w, Y1 = y1 + w;
+  const g0 = skipY - gap / 2, g1 = skipY + gap / 2;
+  const outline: Strokes = [
+    [[X1, g0], [X1, Y0], [X0, Y0], [X0, Y1], [X1, Y1], [X1, g1]],
+    // the tunnel's cut faces through the wall
+    [[x1, g0], [X1, g0]],
+    [[x1, g1], [X1, g1]],
+  ];
+  // a bolt in each corner square: a ring and a screwdriver slot
+  const r = w * 0.3;
+  for (const [cx, cy, k] of [[x0 - w / 2, y0 - w / 2, 0], [x1 + w / 2, y0 - w / 2, 1], [x0 - w / 2, y1 + w / 2, 2], [x1 + w / 2, y1 + w / 2, 3]] as [number, number, number][]) {
+    const ring: [number, number][] = [];
+    for (let i = 0; i <= 14; i++) ring.push([cx + r * Math.cos((i / 14) * Math.PI * 2), cy + r * Math.sin((i / 14) * Math.PI * 2)]);
+    outline.push(ring);
+    const a = 0.6 + 1.1 * h2(k, 41);
+    outline.push([[cx - r * 0.7 * Math.cos(a), cy - r * 0.7 * Math.sin(a)], [cx + r * 0.7 * Math.cos(a), cy + r * 0.7 * Math.sin(a)]]);
+  }
+  // the section hatch on the four sides (not the corner squares, nor the tunnel)
+  const strips: [number, number, number, number][] = [
+    [x1, X1, y0, g0], [x1, X1, g1, y1], // right, below and above the skip
+    [x0, x1, y1, Y1], // top
+    [X0, x0, y0, y1], // left
+    [x0, x1, Y0, y0], // bottom
+  ];
+  const hatch: Strokes = [];
+  const inset = 0.03;
+  for (const [ax, bx, ay, by] of strips) {
+    // lines x - y = c across this strip
+    for (let c = Math.floor((ax - by) / pitch) * pitch; c <= bx - ay; c += pitch) {
+      const xs = Math.max(ax + inset, ay + inset + c), xe = Math.min(bx - inset, by - inset + c);
+      if (xe - xs > 0.02) hatch.push([[xs, xs - c], [xe, xe - c]]);
+    }
+  }
+  return { outline, hatch };
+}
+
+/**
  * The search inside the sealed box: from `start`, feeling along the bottom, the left wall, the top and down the
  * right wall to the skip (a polyline, page cm).
  */
