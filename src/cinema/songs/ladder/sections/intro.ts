@@ -77,13 +77,16 @@ const GLIDE_CALM = { settle: 0.9, tiltLead: 0.25, tiltLand: 0.3, back: 1.6, rise
 /** cloud base (world y) per shot */
 const CLOUD = { s1: 13.5, s2: 13.5, s3: 13.0, s4: 13.0, s5: 17.4, s6: 10.5 };
 /** the city's sodium glow on the cloud's underside per shot (the towers' silhouettes read against it) */
-const GLOW = { s1: 3.0, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 1.4 };
+const GLOW = { s1: 3.0, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 3.0 };
 /** S3's tilt up the ladder lands under the cloud lid lit from below (ld-night `cloudLit`, as v1 F1 and the bridge's
  *  slide): the ladder's unlit lattice climbs black into a glowing ceiling and its top is lost in it (sweep 7: at the
  *  night's default the end of the tilt was dark steel on near-black) */
-const LID = { s3: 2.2 };
+const LID = { s3: 2.2, s6: 2.0 };
 /** S5: the dark rungs above show their electrodes' embers on the way up (B's ladder `standby` 0..1) */
 const S5_STANDBY = 0.55;
+/** S6 keeps S5's embers on the dark rungs (sweep 7: they went out on the cut, so "First rung:" opened on near-black
+ *  for the 0.4 s before rung 1 struck and the ladder above it was gone); and its lid lit (ld-night `cloudLit`) */
+const S6_STANDBY = 0.55;
 /** S4: the frontal crane on the ladder (ladder-local camera z, y from → to), then the slide left to the PAYOUT column */
 const RUNGS = { z: 4.6, y0: 1.4, y1: 3.1, slideX: -2.9, pslideX: -1.9, slideZ: 5.8, fov: 42, pfov: 62 };
 /** S4, the calm pass: the slide left to the PAYOUT column starts `lead` s before the second "Every" and lands `land`
@@ -262,7 +265,7 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     camera(ctx, sub, shot);
     const cloud = [0, CLOUD.s1, CLOUD.s2, CLOUD.s3, CLOUD.s4, CLOUD.s5, CLOUD.s6][shot];
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot], cloudLit: shot === 3 ? LID.s3 : 1 });
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot], cloudLit: shot === 3 ? LID.s3 : shot === 6 ? LID.s6 : 1 });
     const off = T.blows; // the premise's rungs go dark while the camera is up at the DANGER plate
     ladders.forEach((l, i) => {
       if (i !== HERO) {
@@ -272,7 +275,7 @@ const section: CinemaSection = {
       const pre = ft < off;
       l.update(ctx.cin, sub.t, {
         frameT: ft,
-        standby: shot === 5 ? S5_STANDBY : 0,
+        standby: shot === 5 ? S5_STANDBY : shot === 6 ? S6_STANDBY : 0,
         payoutGlass: PAYOUT_GLASS,
         rungs: pre ? T.rungBeats : [T.rung1],
         tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],
