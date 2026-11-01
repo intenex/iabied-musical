@@ -5,6 +5,7 @@ import { PAL, cutSheet, rectPts, discPts, paperType } from './v3-paper.ts';
 import { BRIDGE } from '../copy.ts';
 import { seg, smooth, hit, clamp01, easeOutBack } from '../../../kit/anim.ts';
 import type { BridgeTimes } from './v3-time.ts';
+import { buildDesk, gutterShade, DESK, type DeskSet } from './bridge-desk.ts';
 
 /**
  * BRIDGE, shots 5–6: THE ADVERT (book Ch. 3's aside: "AI agents would be
@@ -35,6 +36,13 @@ const POP_T = 0.16;
 /** the product box's centre x and bottom y on the page */
 const BOX_X = 1.68;
 const BOX_Y = -0.62;
+/** the NOW SELLING tag's place from the box's centre-bottom: slapped across the box's top corner, clear of the window
+ *  (sweep 7 pass 6: at y 0.66 the pawn stood in front of its last letters and it read NOW SELL) */
+const TAG_AT = { x: -0.12, y: 0.8 };
+/** the camera's framing of the open magazine: how far it sits above the page's middle (`lift`, both pos and look, so
+ *  the magazine sits lower in frame) and how much further back it stands in portrait (`backP`). Sweep 7 pass 6: with
+ *  the magazine lit, the slate (top left) has to sit on the table above its top edge, not on the cream page. */
+const AD_CAM = { lift: 0.12, liftP: 0.08, backP: 0.15 };
 /** where each of the family points (dad, mom, kid: the arm's angle, rad); the mom's hand stops right of THE AGENT under
  *  the box (sweep 7 pass 5: at 1.5 her hand covered its E) */
 const POINT_AT = [1.05, 1.18, 2.0];
@@ -55,6 +63,8 @@ export interface AdSet {
   key: THREE.SpotLight;
   pawnLight: THREE.PointLight;
   chart: THREE.Group;
+  /** the reading table, the rest of the magazine and the cup (bridge-desk.ts) */
+  desk: DeskSet;
 }
 
 const V = (x: number, y: number) => new THREE.Vector2(x, y);
@@ -112,18 +122,22 @@ function person(kind: 'dad' | 'mom' | 'kid', seed: number) {
   return { g, arm };
 }
 
-export function buildAdvert(font: BlockFont, serif: BlockFont, parent: THREE.Group): AdSet {
+export function buildAdvert(font: BlockFont, serif: BlockFont, parent: THREE.Group, portrait = false): AdSet {
   const group = new THREE.Group();
   group.position.copy(PAGE_AT);
   parent.add(group);
-  // a dark table under the page (seen at the edges in landscape)
-  const table = cutSheet(rectPts(14, 9), 0.02, '#2A1C12', { seed: 2000, ragAmp: 0, castShadow: false });
-  table.position.set(0, PAGE_H / 2, -0.05);
-  group.add(table);
-  // the page, hinged on its left edge
+  // the open magazine on its reading table, around the advert page (sweep 7 pass 6: was a dark void)
+  const desk = buildDesk(font, PAGE_W, PAGE_H, portrait);
+  desk.group.position.y = 0;
+  group.add(desk.group);
+  // the page, hinged on its left edge (the magazine's fold)
   const page = new THREE.Group();
   page.position.set(-PAGE_W / 2, PAGE_H / 2, 0);
   group.add(page);
+  // the fold's shading on the advert itself (turns with the page; over every layer, it shades print and paper alike)
+  const shade = gutterShade(PAGE_H, 1);
+  shade.position.z = Z.top + 0.015;
+  page.add(shade);
   const L = (pts: THREE.Vector2[], col: string, z: number, s: number, o: Record<string, unknown> = {}) => {
     const m = cutSheet(pts.map((p) => V(p.x + PAGE_W / 2, p.y)), 0.004, col, { seed: 2000 + s, ragAmp: 0.003, ...o });
     m.position.z = z;
@@ -212,11 +226,12 @@ export function buildAdvert(font: BlockFont, serif: BlockFont, parent: THREE.Gro
   page.add(pawnLight);
   // the NOW SELLING tag
   const tag = new THREE.Group();
-  tag.add(L([V(-0.22, -0.08), V(0.18, -0.08), V(0.26, 0), V(0.18, 0.08), V(-0.22, 0.08)], PAL.red, Z.top, 110));
+  // (the body reaches 0.05 past the type's N, which used to touch its cut edge)
+  tag.add(L([V(-0.27, -0.08), V(0.18, -0.08), V(0.26, 0), V(0.18, 0.08), V(-0.27, 0.08)], PAL.red, Z.top, 110));
   const tt = paperType(font, BRIDGE.ad.tag, PAL.paper, { size: 0.065, depth: 0.003, seed: 2111 });
-  tt.mesh.position.set(PAGE_W / 2 - 0.02, -0.032, Z.top + 0.004);
+  tt.mesh.position.set(PAGE_W / 2 - 0.045, -0.032, Z.top + 0.004);
   tag.add(tt.mesh);
-  tag.position.set(BOX_X - PAGE_W / 2 - 0.12, BOX_Y + 0.66, 0);
+  tag.position.set(BOX_X - PAGE_W / 2 + TAG_AT.x, BOX_Y + TAG_AT.y, 0);
   page.add(tag);
   // fine print
   const fine = new THREE.Group();
@@ -237,17 +252,18 @@ export function buildAdvert(font: BlockFont, serif: BlockFont, parent: THREE.Gro
     family.push(p.g);
     arms.push(p.arm);
   });
-  const key = new THREE.SpotLight(0xfff2e0, 18, 0, 0.55, 0.6, 1.2);
+  // the reading lamp (bridge-desk.ts DESK.lamp*): up and left of the magazine, its pool falling off across the table
+  const key = new THREE.SpotLight(DESK.lampColor, DESK.lampIntensity, 0, DESK.lampAngle, DESK.lampPenumbra, 1.2);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.radius = 3;
   key.shadow.bias = -0.0004;
   key.shadow.camera.near = 1;
   key.shadow.camera.far = 20;
-  key.position.set(-1.6, PAGE_H / 2 + 2.6, 3.4);
-  key.target.position.set(0, PAGE_H / 2, 0);
+  key.position.copy(DESK.lamp);
+  key.target.position.copy(DESK.lampAim);
   group.add(key, key.target);
-  return { group, page, towers, burst, head, bullets, tag, fine, family, arms, box, pawn, key, pawnLight, chart };
+  return { group, page, towers, burst, head, bullets, tag, fine, family, arms, box, pawn, key, pawnLight, chart, desk };
 }
 
 /** pop: 0 before t0 - POP_T, overshoots and settles at 1 */
@@ -327,9 +343,10 @@ export function poseAdvert(S: AdSet, T: BridgeTimes, t: number, t0: number) {
 export function cameraAdvert(T: BridgeTimes, t: number, t0: number, portrait: boolean) {
   const u = smooth(seg(t, t0, T.end));
   const c = PAGE_AT.clone().add(new THREE.Vector3(0, PAGE_H / 2, 0));
-  const dist = portrait ? 6.0 - 0.4 * u : 5.5 - 0.4 * u;
-  const pos = c.clone().add(new THREE.Vector3(-0.35 + 0.5 * u, portrait ? -0.75 : -0.1, dist));
-  const look = c.clone().add(new THREE.Vector3(portrait ? 0.02 : 0.95, portrait ? -0.75 : -0.05, 0));
+  const dist = (portrait ? 6.0 + AD_CAM.backP : 5.5) - 0.4 * u;
+  const lift = portrait ? AD_CAM.liftP : AD_CAM.lift;
+  const pos = c.clone().add(new THREE.Vector3(-0.35 + 0.5 * u, (portrait ? -0.75 : -0.1) + lift, dist));
+  const look = c.clone().add(new THREE.Vector3(portrait ? 0.02 : 0.95, (portrait ? -0.75 : -0.05) + lift, 0));
   // after the last word: push in on the product, the pawn in its box (into the final chorus)
   const push = smooth(seg(t, T.w.youEnd + 0.1, T.end));
   const box = PAGE_AT.clone().add(new THREE.Vector3(BOX_X - PAGE_W / 2, PAGE_H / 2 + BOX_Y + 0.32, 0));
