@@ -15,7 +15,7 @@ Notes live in the browser (localStorage) and export to a Markdown file with one 
 import json, os, re, subprocess, sys, shutil, pathlib, datetime
 
 R = pathlib.Path(__file__).resolve().parents[2]
-if not (R / 'out').exists():  # run from a worktree: the films live in the main checkout
+if not (R / 'out' / 'release' / 'mv').is_dir():  # run from a worktree (its out/ may exist but holds no films): use the main checkout
     R = pathlib.Path.home() / 'code' / 'iabied-musical'
 OUT = pathlib.Path(sys.argv[sys.argv.index('--out') + 1]) if '--out' in sys.argv else pathlib.Path.home() / 'Desktop' / 'IABIED Review'
 
@@ -106,6 +106,9 @@ for n, slug, title, act in SONGS:
                       'dur': round(dur(l or p), 1), 'rev': (l or p).parent.name})
 add_scene('book-20', 'finale')
 
+n_songs = sum(1 for i in items if i['kind'] == 'song')
+if n_songs < len(SONGS) // 2:  # never prune a good kit down to a broken one (a wrong source folder, an unmounted disk)
+    sys.exit(f"review-kit: only {n_songs} music videos found under {R}/out/release/mv; kit left as it was")
 built = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
 html = (pathlib.Path(__file__).parent / 'review-kit.html').read_text().replace('/*ITEMS*/[]', json.dumps(items)).replace('{{BUILT}}', built)
 (OUT / 'index.html').write_text(html)
