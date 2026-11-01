@@ -35,6 +35,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  *     impossible,  0..1 the impossible safes' blank faces glow faintly cold
  *     frontWall,   boolean, show the front wall and the door (false = cutaway)
  *     crate,       {u, drop} a tool crate: u 0..1 along the pipe, drop 0..1 out of the nozzle into the tray
+ *     jet,         {pos, color, intensity, range} the jet's light: only the outside parts take it (hull, plinth, kiosk)
  *   });
  *   vault.D                     dimensions { halfX, halfZ, wallH, wallT, square, cols, rows, archR, archCY }
  *   vault.square(col, row)      centre of agent square (col 0..39, row 0..29; row 0 at the back) on the floor
@@ -43,6 +44,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  *                               impossible[] (indices of the blank safes), pipeCurve (THREE.Curve)
  *   vault.walls / door / pipe / safes   THREE.Object3D parts (hide or re-light as needed)
  *   vault.setCast(on)           the parts cast/receive the noir key's shadows
+ *   vault.hull                  the +x outer face's plates, rivets and rods (HULL; part of walls)
+ *   vault.foot                  the plinth's footprint {x0, x1, z0, z1} (V1-H's footing meets the sea here)
+ *   vault.jetLit(material)      a caller's outside part takes the jet's light too
  *   applyEnv(root, cin.envMap, k)  give lit materials the env map explicitly (k scales
  *                               their built-in envMapIntensity; see docs/07-cinema.md)
  *
@@ -257,6 +261,86 @@ function stripeTexture() {
   return tex(c, true, true);
 }
 
+// ---------------------------------------------------------------- the outer hull (sweep 7 pass 5)
+/** the +x outer face (the one V1-H's wide shot over the open web looks down on) is plated at that shot's scale:
+ *  plates `plate` long in courses about `course` tall (staggered by half a plate), each `proud` off the wall with `gap`
+ *  seams, tilted up to `tilt` rad (so each catches the jet's light its own way); rivets `rivet` across at `pitch`,
+ *  `inset` in from every plate's edge; a round steel lip (`lipR`) under the cream cap and a rubbing strake (`footR`) at
+ *  the foot; plates within `still` of the pipe stay flat (the slit and the flange sit on them) */
+export const HULL = { course: 1.95, plate: 5.4, proud: 0.05, gap: 0.06, tilt: 0.02, rivet: 0.05, pitch: 0.32, inset: 0.13, lipR: 0.1, footR: 0.08, still: 2.4 };
+
+/** one hull plate's face: mottled mill scale, faint streaks run down from the top rivet row, a grimier foot, a light
+ *  top lip (the cut edge catching the light) */
+function hullTexture() {
+  const W = 512;
+  const H = 256;
+  const [c, x] = canvas(W, H);
+  const S = VAULT_COLORS;
+  x.fillStyle = hex(S.steel);
+  x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 70; i++) {
+    const cx = hash(i * 3.7) * W;
+    const cy = hash(i * 5.3 + 1) * H;
+    const r = 20 + hash(i * 1.9 + 2) * 70;
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, hash(i * 7.1 + 3) < 0.5 ? 'rgba(10,22,24,0.12)' : 'rgba(130,160,160,0.08)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g;
+    for (const dx of [0, -W, W]) x.fillRect(cx - r + dx, cy - r, 2 * r, 2 * r);
+  }
+  for (let i = 0; i < 26; i++) {
+    const sx = 10 + hash(i * 2.3 + 9) * (W - 20);
+    const len = 40 + hash(i * 4.1 + 7) * 150;
+    const w = 1 + hash(i * 6.7) * 3;
+    const g = x.createLinearGradient(0, 18, 0, 18 + len);
+    g.addColorStop(0, 'rgba(8,16,18,0.3)');
+    g.addColorStop(1, 'rgba(8,16,18,0)');
+    x.fillStyle = g;
+    x.fillRect(sx, 18, w, len);
+  }
+  const gf = x.createLinearGradient(0, H * 0.55, 0, H);
+  gf.addColorStop(0, 'rgba(5,10,12,0)');
+  gf.addColorStop(1, 'rgba(5,10,12,0.35)');
+  x.fillStyle = gf;
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(239,228,204,0.22)';
+  x.fillRect(0, 0, W, 5);
+  x.fillStyle = 'rgba(0,0,0,0.35)';
+  x.fillRect(0, H - 4, W, 4);
+  grain(x, W, H, 0.1, 11);
+  return tex(c, true, true);
+}
+
+/** the jet's light (V1-H): a private point light that only the outside parts take (the hull, the plinth, the kiosk,
+ *  the footing), so nothing inside the walls is lit through them; set by update({ jet }) */
+type JetU = { pos: { value: THREE.Vector3 }; col: { value: THREE.Color }; range: { value: number } };
+function jetLit<M extends THREE.Material>(m: M, U: JetU): M {
+  m.onBeforeCompile = (sh) => {
+    const hook = '#include <lights_fragment_begin>';
+    if (!sh.fragmentShader.includes(hook)) console.warn('[gh-vault] patch jet light: lights_fragment_begin not found');
+    sh.uniforms.uJetPos = U.pos;
+    sh.uniforms.uJetCol = U.col;
+    sh.uniforms.uJetRange = U.range;
+    sh.fragmentShader =
+      'uniform vec3 uJetPos;\nuniform vec3 uJetCol;\nuniform float uJetRange;\n' +
+      sh.fragmentShader.replace(
+        hook,
+        `${hook}
+  {
+    vec3 jv = (viewMatrix * vec4(uJetPos, 1.0)).xyz - geometryPosition;
+    float jd = max(length(jv), 1e-3);
+    IncidentLight jl;
+    jl.direction = jv / jd;
+    jl.color = uJetCol * getDistanceAttenuation(jd, uJetRange, 2.0);
+    jl.visible = true;
+    RE_Direct(jl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  }`,
+      );
+  };
+  m.customProgramCacheKey = () => 'gh-jet';
+  return m;
+}
+
 /** rewrite a geometry's uv as world-unit planar projection (dominant normal axis) */
 function planarUV(g: THREE.BufferGeometry, scale: number) {
   const p = g.getAttribute('position');
@@ -333,6 +417,8 @@ export interface VaultParams {
   crate?: { u: number; drop: number };
   /** turns of the wheel handle (it spins to lock) */
   wheel?: number;
+  /** the jet's light on the outside parts (V1-H2): world point, colour, intensity (candela, as a PointLight), range */
+  jet?: { pos: THREE.Vector3; color: THREE.ColorRepresentation; intensity: number; range?: number };
 }
 
 const SQ = 0.72;
@@ -391,6 +477,11 @@ export class Vault {
   private blankLine = new THREE.MeshStandardMaterial({ color: 0xefe4cc, roughness: 0.6, emissive: new THREE.Color(0.85, 0.92, 1.0), emissiveIntensity: 0 });
   private brassMats: THREE.MeshStandardMaterial[] = [];
   private crate: THREE.Group;
+  /** the outer hull's plates, rivets and rods (HULL), part of `walls` */
+  readonly hull = new THREE.Group();
+  /** the plinth's footprint (world x0..x1, z0..z1): a footing under it meets the sea here */
+  readonly foot: { x0: number; x1: number; z0: number; z1: number };
+  private jetU: JetU = { pos: { value: new THREE.Vector3() }, col: { value: new THREE.Color(0, 0, 0) }, range: { value: 30 } };
   private packetsU = { value: new Array(8).fill(-1) };
 
   constructor(o: VaultOpts = {}) {
@@ -402,7 +493,8 @@ export class Vault {
     const wh = D.wallH;
 
     // ---- plinth (the vault stands on a slab; the door rolls in a groove on its apron)
-    const plinthMat = new THREE.MeshStandardMaterial({ color: S.plinth, roughness: 0.85, envMapIntensity: 0.15 });
+    const plinthMat = jetLit(new THREE.MeshStandardMaterial({ color: S.plinth, roughness: 0.85, envMapIntensity: 0.15 }), this.jetU);
+    this.foot = { x0: -(hx + wt + 9), x1: hx + wt + 9, z0: 3 - (hz + wt + 6), z1: 3 + (hz + wt + 6) };
     const pg = mergeGeometries([
       box(2 * hx + 2 * wt + 18, D.plinthH, 2 * hz + 2 * wt + 12, 0, -D.plinthH / 2, 3),
     ])!;
@@ -413,12 +505,12 @@ export class Vault {
     const edgeMat = new THREE.MeshStandardMaterial({ color: S.cream, roughness: 0.8, envMapIntensity: 0.1 });
     const edge = new THREE.Mesh(
       mergeGeometries([box(2 * hx + 2 * wt + 18.04, 0.08, 2 * hz + 2 * wt + 12.04, 0, -0.06, 3)])!,
-      new THREE.MeshStandardMaterial({ color: S.cream.clone().multiplyScalar(0.5), roughness: 0.8, envMapIntensity: 0.1 }),
+      jetLit(new THREE.MeshStandardMaterial({ color: S.cream.clone().multiplyScalar(0.5), roughness: 0.8, envMapIntensity: 0.1 }), this.jetU),
     );
     this.group.add(edge);
     void edgeMat;
     // the rails the round door rolls in on (across the front of the plinth)
-    const railMat = new THREE.MeshStandardMaterial({ color: S.steelLight, roughness: 0.35, metalness: 0.8, envMapIntensity: 0.4 });
+    const railMat = jetLit(new THREE.MeshStandardMaterial({ color: S.steelLight, roughness: 0.35, metalness: 0.8, envMapIntensity: 0.4 }), this.jetU);
     const rails = new THREE.Mesh(
       mergeGeometries([box(2 * hx + 2 * wt + 18, 0.12, 0.16, 0, 0.06, hz + wt + 0.05), box(2 * hx + 2 * wt + 18, 0.12, 0.16, 0, 0.06, hz + wt + 1.25)])!,
       railMat,
@@ -656,14 +748,16 @@ export class Vault {
     for (const fx of [hx - 0.02, hx + wt + 0.02]) {
       const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 32), pipeMat);
       fl.rotation.z = Math.PI / 2;
-      fl.position.set(fx + (fx < hx + 0.1 ? -0.08 : 0.08), PY, PZ);
+      // the outer one sits on the hull's plates (HULL.proud)
+      const out = fx < hx + 0.1 ? 0 : HULL.proud - 0.02;
+      fl.position.set(fx + (fx < hx + 0.1 ? -0.08 : 0.08) + out, PY, PZ);
       fl.castShadow = true;
       this.pipe.add(fl);
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2;
         const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 8), darkMat);
         bolt.rotation.z = Math.PI / 2;
-        bolt.position.set(fx + (fx < hx + 0.1 ? -0.1 : 0.1), PY + Math.sin(a) * 0.32, PZ + Math.cos(a) * 0.32);
+        bolt.position.set(fx + (fx < hx + 0.1 ? -0.1 : 0.1) + out, PY + Math.sin(a) * 0.32, PZ + Math.cos(a) * 0.32);
         this.pipe.add(bolt);
       }
     }
@@ -695,11 +789,11 @@ export class Vault {
     // the kiosk outside: a box with a striped awning (the tool store the pipe draws from)
     {
       const kg = new THREE.Group();
-      const kb = new THREE.Mesh(box(2.4, 2.2, 2.0, 0, 1.1, 0), new THREE.MeshStandardMaterial({ color: S.steelDark, roughness: 0.7, envMapIntensity: 0.15 }));
+      const kb = new THREE.Mesh(box(2.4, 2.2, 2.0, 0, 1.1, 0), jetLit(new THREE.MeshStandardMaterial({ color: S.steelDark, roughness: 0.7, envMapIntensity: 0.15 }), this.jetU));
       kb.castShadow = true;
       kb.receiveShadow = true;
       kg.add(kb);
-      const aw = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.2), new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 0.15 }));
+      const aw = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.2), jetLit(new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 0.15 }), this.jetU));
       aw.position.set(0, 2.4, 1.25);
       aw.rotation.x = -0.9;
       aw.castShadow = true;
@@ -745,7 +839,7 @@ export class Vault {
     // from outside in V1-H (the open web); it grows and opens with the inner one, and lights the outer wall and pipe
     {
       const outer = crackGeo.clone();
-      outer.applyMatrix4(new THREE.Matrix4().makeTranslation(2 * hx + wt, 0, 0).multiply(new THREE.Matrix4().makeScale(-1, 1, 1)));
+      outer.applyMatrix4(new THREE.Matrix4().makeTranslation(2 * hx + wt + HULL.proud + 0.008, 0, 0).multiply(new THREE.Matrix4().makeScale(-1, 1, 1)));
       const crackOut = new THREE.Mesh(outer, this.crackMat);
       crackOut.renderOrder = 6;
       crackOut.frustumCulled = false;
@@ -757,6 +851,93 @@ export class Vault {
     this.pipeLight = new THREE.PointLight(0xffb84a, 0, 7, 2);
     this.pipeLight.position.set(hx - 1.2, PY + 0.4, PZ + 0.8);
     this.pipe.add(this.pipeLight);
+    // ---- the outer hull: the +x face plated at the wide shot's scale (HULL), lit by the jet (update({ jet }))
+    {
+      const H = HULL;
+      const x0 = hx + wt;
+      const zA = -hz - wt;
+      const zB = hz + wt;
+      const yTop = wh - 2 * H.lipR - 0.12; // the plates stop under the lip
+      const courses = Math.round(yTop / H.course);
+      const ch = yTop / courses;
+      const T = 0.12; // a plate's thickness (its back sits in the wall, so a tilt never shows it)
+      const plates: THREE.BufferGeometry[] = [];
+      const rivetM: THREE.Matrix4[] = [];
+      const q = new THREE.Quaternion();
+      const one = new THREE.Vector3(1, 1, 1);
+      let n = 0;
+      for (let k = 0; k < courses; k++) {
+        const y0 = k * ch;
+        const y1 = (k + 1) * ch;
+        const off = k % 2 ? H.plate / 2 : 0;
+        for (let za = zA - off; za < zB; za += H.plate) {
+          const z0 = Math.max(zA, za) + H.gap / 2;
+          const z1 = Math.min(zB, za + H.plate) - H.gap / 2;
+          if (z1 - z0 < 0.5) continue;
+          const pw = z1 - z0;
+          const ph = y1 - y0 - H.gap;
+          const cz = (z0 + z1) / 2;
+          const cy = (y0 + y1) / 2;
+          const dz = Math.max(0, Math.abs(PZ - cz) - pw / 2);
+          const dy = Math.max(0, Math.abs(PY - cy) - ph / 2);
+          const still = Math.hypot(dz, dy) < H.still;
+          const a = still ? 0 : (hash(n * 3.3 + 1) - 0.5) * 2 * H.tilt;
+          const b = still ? 0 : (hash(n * 5.9 + 2) - 0.5) * 2 * H.tilt;
+          q.setFromEuler(new THREE.Euler(0, a, b));
+          const m4 = new THREE.Matrix4().compose(new THREE.Vector3(x0 + H.proud - T / 2, cy, cz), q, one);
+          const g = new THREE.BoxGeometry(T, ph, pw);
+          // each plate its own patch of the texture and its own tint
+          const uv = g.getAttribute('uv');
+          const du = hash(n * 2.1 + 4);
+          for (let i = 0; i < uv.count; i++) uv.setX(i, du + uv.getX(i) * (pw / H.plate));
+          const tint = 0.84 + 0.3 * hash(n * 9.7 + 5);
+          g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(tint), 3));
+          g.applyMatrix4(m4);
+          plates.push(g);
+          // rivets round the plate, on its face
+          const put = (yy: number, zz: number) => rivetM.push(m4.clone().multiply(new THREE.Matrix4().makeTranslation(T / 2, yy, zz)));
+          const nz = Math.max(2, Math.round((pw - 2 * H.inset) / H.pitch));
+          for (let i = 0; i <= nz; i++) {
+            const zz = -pw / 2 + H.inset + (i * (pw - 2 * H.inset)) / nz;
+            put(ph / 2 - H.inset, zz);
+            put(-ph / 2 + H.inset, zz);
+          }
+          const ny = Math.max(2, Math.round((ph - 2 * H.inset) / H.pitch));
+          for (let i = 1; i < ny; i++) {
+            const yy = -ph / 2 + H.inset + (i * (ph - 2 * H.inset)) / ny;
+            put(yy, -pw / 2 + H.inset);
+            put(yy, pw / 2 - H.inset);
+          }
+          n++;
+        }
+      }
+      const hullMat = jetLit(new THREE.MeshStandardMaterial({ map: hullTexture(), vertexColors: true, roughness: 0.55, metalness: 0.35, envMapIntensity: 0.25 }), this.jetU);
+      const hull = new THREE.Mesh(mergeGeometries(plates)!, hullMat);
+      hull.castShadow = true;
+      hull.receiveShadow = true;
+      this.hull.add(hull);
+      const rg = new THREE.SphereGeometry(H.rivet, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+      rg.rotateZ(-Math.PI / 2);
+      const rivetMat = jetLit(new THREE.MeshStandardMaterial({ color: S.steelLight, roughness: 0.3, metalness: 0.75, envMapIntensity: 0.35 }), this.jetU);
+      const rivets = new THREE.InstancedMesh(rg, rivetMat, rivetM.length);
+      rivetM.forEach((mm, i) => rivets.setMatrixAt(i, mm));
+      rivets.instanceMatrix.needsUpdate = true;
+      rivets.computeBoundingSphere();
+      this.hull.add(rivets);
+      // a round steel lip under the cream cap, a rubbing strake along the foot
+      const rodMat = jetLit(new THREE.MeshStandardMaterial({ color: S.steelLight, roughness: 0.26, metalness: 0.8, envMapIntensity: 0.4 }), this.jetU);
+      const len = zB - zA;
+      const lip = new THREE.CylinderGeometry(H.lipR, H.lipR, len, 20);
+      lip.rotateX(Math.PI / 2);
+      lip.translate(x0 + H.lipR * 0.6, wh - H.lipR - 0.04, 0);
+      const foot = new THREE.CylinderGeometry(H.footR, H.footR, len, 16);
+      foot.rotateX(Math.PI / 2);
+      foot.translate(x0 + H.proud + H.footR * 0.4, H.footR + 0.02, 0);
+      const rods = new THREE.Mesh(mergeGeometries([lip, foot])!, rodMat);
+      rods.castShadow = true;
+      this.hull.add(rods);
+      this.walls.add(this.hull);
+    }
     this.group.add(this.pipe);
 
     // ---- the safes on the back wall
@@ -857,6 +1038,11 @@ export class Vault {
     return out.set((col - (AG_COLS - 1) / 2) * SQ, 0, (row - (AG_ROWS - 1) / 2) * SQ);
   }
 
+  /** let a caller's outside part take the jet's light too (V1-H's footing) */
+  jetLit<M extends THREE.Material>(m: M) {
+    return jetLit(m, this.jetU);
+  }
+
   setCast(on: boolean) {
     this.group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh && !(o as THREE.Mesh).material.hasOwnProperty('uniforms')) {
@@ -913,6 +1099,13 @@ export class Vault {
     this.crackMat.uniforms.uTime.value = t;
     this.crackLight.intensity = cg * 8 + co * 40;
     this.crackLightOut.intensity = co * 30;
+    // the jet's light on the outside parts (V1-H2): a point, its colour x intensity, its range
+    const j = p.jet;
+    if (j && j.intensity > 0) {
+      this.jetU.pos.value.copy(j.pos);
+      this.jetU.col.value.set(j.color).multiplyScalar(j.intensity);
+      this.jetU.range.value = j.range ?? 30;
+    } else this.jetU.col.value.setRGB(0, 0, 0);
     // safes
     const sl = clamp01(p.safesLit ?? 0);
     for (const m of this.brassMats) m.emissive?.setRGB(0.25 * sl, 0.16 * sl, 0.04 * sl);
