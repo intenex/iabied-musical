@@ -53,7 +53,12 @@ const CUT_LEAD = 0.08;
 /** the card's flips land this long after "wants)" begins */
 const FLIP_AFTER_WANTS = 0.14;
 /** the placard rises over this long, landing on "doesn't" */
-const PLACARD_RISE = 0.45;
+const PLACARD_RISE = 0.6;
+/** the placard slides in from this far right of its place (world units, off frame), and the hand lets go
+ *  PLACARD_LET_GO s after it arrives, drawing back over PLACARD_HAND_OUT s */
+const PLACARD_SLIDE = { land: 3.6, port: 3.0 };
+const PLACARD_LET_GO = 0.35;
+const PLACARD_HAND_OUT = 0.5;
 /** the king topples this long after the mating move lands on "game" */
 const TOPPLE_AFTER_GAME = 0.1;
 /** the attack strip grows over this long from "Call" */
@@ -288,11 +293,12 @@ interface Cam {
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
 
-/** where the card and the placard stand in the CARD shot (per aspect). 9:16's placard rises in front of the card's
- *  stand (z 6.55; at 6.25 its stick ran into the stand's foot) */
+/** where the card and the placard stand in the CARD shot (per aspect). 9:16's placard slides in in front of the card's
+ *  stand (z 6.65: its foot clears the stand's; at 6.25 its stick ran into the stand's foot), high enough (0.55) that the
+ *  hand's fist fits on its post under it */
 function cardSet(P: boolean) {
   return P
-    ? { card: V3(0, 1.95, 6.0), cardYaw: 0, placard: V3(0.15, 0.45, 6.55), placardYaw: -0.06 }
+    ? { card: V3(0, 2.05, 6.0), cardYaw: 0, placard: V3(0.15, 0.55, 6.65), placardYaw: -0.06 }
     : { card: V3(-1.42, 0.82, 6.0), cardYaw: 0.12, placard: V3(1.62, 0.66, 6.25), placardYaw: -0.12 };
 }
 
@@ -649,6 +655,10 @@ const section: CinemaSection = {
       pos: cs.placard,
       yaw: cs.placardYaw,
       show: plShow,
+      since: t - T.doesnt,
+      floorY: TABLE_Y,
+      slide: P ? PLACARD_SLIDE.port : PLACARD_SLIDE.land,
+      handOut: seg(t, T.doesnt + PLACARD_LET_GO, T.doesnt + PLACARD_LET_GO + PLACARD_HAND_OUT),
       strike: easeOutExpo(seg(t, T.itw2 - 0.02, T.itw2 + 0.16)),
       fix: seg(t, T.wants2 + FLIP_AFTER_WANTS - 0.05, T.wants2 + FLIP_AFTER_WANTS + 0.18),
       t,

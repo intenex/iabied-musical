@@ -341,12 +341,21 @@ const canvasTex = (cv: HTMLCanvasElement) => {
   return t;
 };
 
+/**
+ * The Professor's placard IT DOESN'T CARE (sweep 7): a sign on a short wooden post in a weighted black iron foot. Her
+ * gloved hand slides it in along the table from the frame's right edge, gripping the post low, so it arrives on
+ * "doesn't", rocks forward on its foot as it stops and settles; the hand lets go and draws back out of frame. (It rose
+ * 3.2 units up through the table plane, its stick running on down into the table, the hand under it.)
+ */
+export const PLACARD_FOOT = { r: 0.27, h: 0.08 };
 export class Placard {
   readonly group = new THREE.Group();
   private board: THREE.Mesh;
   private strike: THREE.Mesh;
   private fix: THREE.Mesh;
   private hand: THREE.Group;
+  private post: THREE.Mesh;
+  private foot: THREE.Mesh;
   readonly W = 2.0;
   readonly H = 1.29;
   constructor() {
@@ -355,39 +364,79 @@ export class Placard {
     this.board = new THREE.Mesh(new THREE.BoxGeometry(this.W, this.H, 0.03), [edge, edge, edge, edge, face, edge]);
     this.board.castShadow = true;
     this.board.receiveShadow = true;
-    // the stick and the gloved hand (black cut paper)
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 12), new THREE.MeshPhysicalMaterial({ color: 0x6b4423, roughness: 0.5, clearcoat: 0.5, envMapIntensity: 0.1 }));
-    stick.position.set(0, -this.H / 2 - 1.0, -0.04);
-    stick.castShadow = true;
+    // the post (unit height, scaled to reach the foot) and the weighted iron foot
+    this.post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 12).translate(0, 0.5, 0), new THREE.MeshPhysicalMaterial({ color: 0x6b4423, roughness: 0.5, clearcoat: 0.5, envMapIntensity: 0.1 }));
+    this.post.position.z = -0.04;
+    const F = PLACARD_FOOT;
+    this.foot = new THREE.Mesh(
+      new THREE.LatheGeometry(
+        [[0, 0], [F.r, 0], [F.r, F.h * 0.45], [F.r * 0.82, F.h], [0.07, F.h * 1.15], [0.045, F.h * 1.4], [0, F.h * 1.4]].map(([x, y]) => new THREE.Vector2(x, y)),
+        40,
+      ),
+      new THREE.MeshPhysicalMaterial({ color: 0x141416, metalness: 0.6, roughness: 0.45, clearcoat: 0.4, envMapIntensity: 0.25 }),
+    );
+    this.foot.position.z = -0.04;
+    for (const m of [this.post, this.foot]) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+    }
+    // her gloved hand (black) on the post, the sleeve running off to the right
     this.hand = new THREE.Group();
     const glove = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0d, roughness: 0.55, clearcoat: 0.3, envMapIntensity: 0.15 });
-    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), glove);
-    fist.scale.set(1.25, 1.0, 0.9);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.42, 18), glove);
-    cuff.position.set(0.12, -0.27, 0.0);
-    cuff.rotation.z = 0.45;
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.4, 18), new THREE.MeshPhysicalMaterial({ color: 0x3a3330, roughness: 0.85, envMapIntensity: 0.05 }));
-    sleeve.position.set(0.55, -0.98, 0.0);
-    sleeve.rotation.z = 0.5;
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), glove);
+    fist.scale.set(1.2, 1.05, 0.95);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.34, 18).rotateZ(Math.PI / 2), glove);
+    cuff.position.set(0.24, 0.02, 0.0);
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 3.6, 18).rotateZ(Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x3a3330, roughness: 0.85, envMapIntensity: 0.05 }));
+    sleeve.position.set(0.38 + 1.8, 0.05, 0.0);
+    sleeve.rotation.z = -0.06;
     this.hand.add(fist, cuff, sleeve);
-    this.hand.position.set(0, -this.H / 2 - 0.75, 0.06);
     for (const m of [fist, cuff, sleeve]) m.castShadow = true;
     // the strike: a red cut-paper strip across "DOESN'T CARE"
     this.strike = new THREE.Mesh(new THREE.BoxGeometry(1, 0.075, 0.012), new THREE.MeshStandardMaterial({ color: GH.red, roughness: 0.7, emissive: GH.red, emissiveIntensity: 0.25, envMapIntensity: 0.03 }));
     this.strike.castShadow = true;
     this.fix = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.29, 0.012), [edge, edge, edge, edge, new THREE.MeshStandardMaterial({ map: canvasTex(fixArt()), roughness: 0.75, envMapIntensity: 0.03 }), edge]);
     this.fix.castShadow = true;
-    this.group.add(this.board, stick, this.hand, this.strike, this.fix);
+    this.group.add(this.board, this.post, this.foot, this.hand, this.strike, this.fix);
   }
-  /** show: 0..1 rises into place; strike 0..1 slashes; fix 0..1 the WANTS slip slaps on */
-  set(p: { pos: THREE.Vector3; yaw?: number; show: number; strike: number; fix: number; t: number; shake?: number }) {
-    const s = p.show;
+  /**
+   * show: 0..1 the slide in (it arrives at 1); since: seconds since it arrived (negative while sliding); floorY: the
+   * table's height (the foot stands on it); slide: how far right it starts (world units, off frame); handOut: 0..1 the
+   * hand lets go and draws back; strike 0..1 slashes; fix 0..1 the WANTS slip slaps on; shake: the strike's knock
+   */
+  set(p: { pos: THREE.Vector3; yaw?: number; show: number; since: number; floorY: number; slide: number; handOut: number; strike: number; fix: number; t: number; shake?: number }) {
+    const s = clamp01(p.show);
     this.group.visible = s > 0.001;
     if (!this.group.visible) return;
-    const e = easeOutBack(clamp01(s), 1.4);
-    const sway = Math.sin(p.t * 1.7) * 0.025 + (p.shake ?? 0) * Math.sin(p.t * 40) * 0.05;
-    this.group.position.set(p.pos.x, p.pos.y - (1 - e) * 3.2, p.pos.z);
-    this.group.rotation.set(0, p.yaw ?? 0, sway);
+    const d = p.pos.y - p.floorY;
+    const F = PLACARD_FOOT;
+    // the foot on the table, the post from it up into the board
+    this.foot.position.y = -d;
+    this.post.position.y = -d + F.h * 1.3;
+    this.post.scale.y = Math.max(0.01, d - F.h * 1.3 - this.H / 2 + 0.06);
+    // the slide decelerates to a stop; then it rocks forward on its foot (the top runs on) and settles; the strike's
+    // knock rocks it again. Rotated about the foot's front rim, so the foot never leaves the table
+    const e = 1 - Math.pow(1 - s, 3);
+    const sn = Math.max(0, p.since);
+    let rock = p.since >= 0 ? 0.075 * Math.sin(sn * 11) * Math.exp(-sn * 5.5) : 0;
+    rock += (p.shake ?? 0) * 0.035 * Math.sin(p.t * 17);
+    const pivX = rock >= 0 ? -F.r : F.r;
+    const cx = (1 - e) * p.slide;
+    // rotate the placard about (pivX, -d) by rock: its centre lands at pivot + R(rock) * (-pivX, d)
+    const c = Math.cos(rock);
+    const sr = Math.sin(rock);
+    const ox = pivX + (-pivX * c - d * sr);
+    const oy = -d + (-pivX * sr + d * c);
+    const yaw = p.yaw ?? 0;
+    this.group.position.set(p.pos.x + cx * Math.cos(yaw) + ox * Math.cos(yaw), p.pos.y + oy, p.pos.z - (cx + ox) * Math.sin(yaw));
+    this.group.rotation.set(0, yaw, rock);
+    // the hand rides the post low, then lets go and draws back to the right
+    const ho = clamp01(p.handOut);
+    const he = ho * ho * (3 - 2 * ho);
+    this.hand.visible = ho < 0.999;
+    // the fist grips the middle of the bare post, clear of the foot and the board
+    const bare = d - F.h * 1.3 - this.H / 2;
+    this.hand.position.set(0.02 + he * 3.2, -d + F.h * 1.3 + Math.min(0.2, Math.max(0.12, bare * 0.5)) + he * 0.1, 0.0);
     const k = clamp01(p.strike);
     // the strip shoots across the second line, from the left, a hair crooked
     const len = 1.75 * k;
