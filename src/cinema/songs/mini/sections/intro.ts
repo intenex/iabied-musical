@@ -60,6 +60,10 @@ const SHIFT_L = 0.62;
 const LYRIC_X = 0.72;
 const LYRIC_PLACE = 0.5;
 const LYRIC_PLACE_P = 0.9;
+/** 16:9, I6 HERE: the read-along sits lower, in the dark room under the window (at place 0.5 "I'm here for you." lay
+ *  across the lit thumb as I6 opens close, 16.3-17.0, then on the window's bottom edge); a touch further right, so its
+ *  first word clears the phone's band at 16.9 */
+const LYRIC_HERE = { place: 0.72, x: 0.76 };
 /** the bedroom window across the room (one-window.ts), placed once for I2–I6: framed in I2's END camera per aspect
  *  (`behind` = units behind that camera's target; `at` = the opening's centre in that frame, -1..1 of the half-frame);
  *  its lens (the self-defocus aperture, world units) and its brightness */
@@ -237,7 +241,7 @@ const section: CinemaSection = {
     // the banners and bubbles already show these words: the read-along stays, calmer
     const quiet = shot === 'LOCK' || shot === 'FRAMING' || shot === 'HI' || shot === 'HERE';
     if (P) return { ...VOICES, place: LYRIC_PLACE_P, mode: quiet ? 'quiet' : 'full' };
-    return { ...VOICES, place: LYRIC_PLACE, x: LYRIC_X, width: 0.36, mode: quiet ? 'quiet' : 'full' };
+    return { ...VOICES, place: shot === 'HERE' ? LYRIC_HERE.place : LYRIC_PLACE, x: shot === 'HERE' ? LYRIC_HERE.x : LYRIC_X, width: 0.36, mode: quiet ? 'quiet' : 'full' };
   },
 };
 export default section;
