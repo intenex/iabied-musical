@@ -61,6 +61,14 @@ const HEAD_REST = new THREE.Vector3(0, 1.585, -0.005);
  * stage (sweep 7); it comes up with the spot's strike on "actor".
  */
 const HOUSE_FILL = 1.6;
+/**
+ * 9:16 rack framing after the whip on "knows": the six masks fill the width, so the lens holds the rack's middle
+ * (`lookX` world units right of mask 4's hook) and the drift is a slow push along the lens (`push` world units), no pan.
+ * The 16:9 drift pans toward the smiley; in 9:16 that pan carried THE FOOL off the left edge while its name was still up
+ * (sweep 7). `fov` keeps every mask inside the frame and the smiley's callout on its own right side (`lead`: the
+ * callouts' leader length in px; past the safe edge the callout flips left onto THE VILLAIN's).
+ */
+const RACK_916 = { fov: 41, push: 0.1, lookX: 0.03, lead: 12 };
 
 /** dust motes that only show inside the spotlight cone (and defocus like Dust) */
 class ConeDust {
@@ -370,16 +378,18 @@ export class TheatreShot {
     const rackMid = this.hook(3).clone().add(new THREE.Vector3(0, -0.3, 0));
     const smiley = this.hook(5).clone().add(new THREE.Vector3(0, -0.36, 0));
     const drift = smooth(seg(t, this.tWho[0], this.tEnd + 0.1));
-    const lookB = rackMid.clone().lerp(smiley, 0.45 * drift);
+    const lookB = portrait ? rackMid.clone().add(new THREE.Vector3(RACK_916.lookX, 0, 0)) : rackMid.clone().lerp(smiley, 0.45 * drift);
     if (!portrait) lookB.x -= 0.62; // the rack sits right of centre: the lyric lives in the dark on the left
-    const posB = new THREE.Vector3(portrait ? 2.6 : 2.3, 1.62, portrait ? 4.6 : 3.3).add(new THREE.Vector3(0.35 * drift, 0, -0.35 * drift));
+    const posB = portrait
+      ? new THREE.Vector3(2.6, 1.62, 4.6).addScaledVector(lookB.clone().sub(new THREE.Vector3(2.6, 1.62, 4.6)).normalize(), RACK_916.push * drift)
+      : new THREE.Vector3(2.3, 1.62, 3.3).add(new THREE.Vector3(0.35 * drift, 0, -0.35 * drift));
     const pos = posA.clone().lerp(posB, racked);
     const look = lookA.clone().lerp(lookB, racked);
     // tiny camera kick on each landing
     pos.y += 0.004 * this.recoil(t);
     pos.add(new THREE.Vector3(noise1(t * 0.7, 1), noise1(t * 0.6, 2), 0).multiplyScalar(0.008));
     const fovA = lerp(portrait ? 36 : 21, portrait ? 32 : 20.5, push);
-    const fovB = portrait ? 34 : 23;
+    const fovB = portrait ? RACK_916.fov : 23;
     // focus: the actor during the push; after the whip it racks across the faces as they are named
     let focus = pos.distanceTo(head);
     if (racked > 0) {
@@ -434,7 +444,7 @@ export class TheatreShot {
         if (!sp.visible) return;
         const k = clamp01((t - this.tWho[Math.min(2, Math.floor(i / 2))] + 0.08) / 0.12);
         const up = i % 2 === 0;
-        callout(c, sp.x, sp.y, 26, sp.x + (cin.portrait ? 24 : 36), sp.y + (up ? -100 : 100), m.label, i === 5 ? BRIDGE.theatre.friendlyNote : BRIDGE.theatre.maskNote, k, i === 5 ? HUD.blue : HUD.bone);
+        callout(c, sp.x, sp.y, 26, sp.x + (cin.portrait ? RACK_916.lead : 36), sp.y + (up ? -100 : 100), m.label, i === 5 ? BRIDGE.theatre.friendlyNote : BRIDGE.theatre.maskNote, k, i === 5 ? HUD.blue : HUD.bone);
       });
     }
     c.restore();
