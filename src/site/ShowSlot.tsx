@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { songById, type Film } from '../content/catalog.ts';
 import type { SceneScript, SceneTiming, ShowItem } from '../show/types.ts';
 import { sceneFilm } from '../show/scene-films.ts';
 import { cleanFilm } from '../i18n/films.ts';
 import { useLang } from './LangSwitch.tsx';
+import type { MediaPool } from './media-pool.ts';
 import { FilmPlayer, filmTime, seekFilm, type PlayerHandle, type PlayerState } from './Player.tsx';
+import { Sky } from './kit/parts.tsx';
 import { IntermissionCard, TitleCard, type CardVariant } from './ShowCards.tsx';
 import { audioFor, CARD_S, clipId, cursorKey, INTERMISSION_S, itemInfo, ORDER, sceneNumber, useSubs, useTiming, type Cursor, type ItemInfo } from './ShowData.tsx';
 import { RadioView, Subtitles } from './ShowRadio.tsx';
@@ -27,6 +29,11 @@ export interface SlotState extends PlayerState {
   blocked: boolean;
   /** a scene whose underscore vamps into its song: start that song's film here (s) so the bars line up */
   handoff?: { song: string; at: number };
+  /**
+   * ready to start this instant: its first frame (or sound) is decoded where it will start and more is buffered
+   * behind it, so the Show cuts straight to it with no dip to black
+   */
+  primed?: boolean;
 }
 const handoffOf = (t?: SceneTiming) => {
   const u = t?.music?.underscore;
@@ -40,9 +47,15 @@ export interface SlotProps {
   intent: boolean;
   mode: Mode;
   cc: boolean;
+  /** the item the show cuts to next: drawn under the one on stage so its first frame is up for the cut (show.css) */
+  warm?: boolean;
+  /** on stage with a warm item under it: a copy of the sky behind it (a radio play and a card are see-through) */
+  backdrop?: boolean;
   /** the player chrome is showing: subtitles over a film lift clear of it */
   lift: boolean;
   scripts: Map<string, SceneScript>;
+  /** the Show's reusable media elements (media-pool.ts): films and radio plays borrow theirs from it */
+  pool?: MediaPool;
   setHandle: (key: string, h: PlayerHandle | null) => void;
   onState: (key: string, s: SlotState) => void;
   onEnded: (key: string) => void;
@@ -56,17 +69,20 @@ export function ShowSlot(p: SlotProps) {
   const key = cursorKey(p.cursor);
   const info = itemInfo(item, p.scripts, p.cursor.side);
   const nextInfo = p.cursor.side ? undefined : itemInfo(ORDER[p.cursor.idx + 1], p.scripts);
-  const cls = 'show-slot' + (p.active ? ' on' : ' off');
+  const cls = 'show-slot' + (p.active ? ' on' : ' off') + (p.warm && !p.active ? ' warm' : '');
+  // a slot off stage is out of reach: no focus, no screen reader, no taps (show.css hides it, or draws it under the stage)
+  const off = p.active ? {} : { inert: true, 'aria-hidden': true as const };
   const lang = useLang();
+  const sky = p.backdrop && p.active ? <Sky /> : null;
 
   if (item.kind === 'song') {
     const song = songById(item.id);
     // a song's read-along in the site's language (drawn live over its clean cut)
     const lyrics = song?.film ? { song: song.id, lang, clean: cleanFilm(song) } : undefined;
-    return <div className={cls}>{song?.film ? <FilmSlot {...p} k={key} film={song.film} lyrics={lyrics} /> : <CardSlot {...p} k={key} variant="song" info={info} next={nextInfo} />}</div>;
+    return <div className={cls} {...off}>{sky}{song?.film ? <FilmSlot {...p} k={key} film={song.film} lyrics={lyrics} /> : <CardSlot {...p} k={key} variant="song" info={info} next={nextInfo} />}</div>;
   }
-  if (item.kind === 'break') return <div className={cls}><IntermissionSlot {...p} k={key} next={nextInfo} /></div>;
-  return <div className={cls}><SceneSlot {...p} k={key} item={item} info={info} next={nextInfo} /></div>;
+  if (item.kind === 'break') return <div className={cls} {...off}>{sky}<IntermissionSlot {...p} k={key} next={nextInfo} /></div>;
+  return <div className={cls} {...off}>{sky}<SceneSlot {...p} k={key} item={item} info={info} next={nextInfo} /></div>;
 }
 
 type Inner = SlotProps & { k: string };
@@ -238,9 +254,16 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
   useTicker(() => {
     const v = wrap.current?.querySelector('video');
     if (!v) return;
-    const duration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
     const now = filmTime(v);
-    st.current = { t: now, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing) };
+    // the stream's real end, which the next item's early start is timed against. Safari's own HLS player reports the
+    // playlist's duration, off by up to ~0.15 s either way (it ended Easy Call 37 ms short of it, 01 48 ms past it):
+    // once it has buffered to the end, the buffer's end is the real one. hls.js (a blob: source) sets the real
+    // duration itself when the last fragment is in (the buffer there ends with the shorter track)
+    const listed = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+    const bEnd = !v.currentSrc.startsWith('blob:') && v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0;
+    const duration = listed && bEnd > now && Math.abs(listed - bEnd) < 0.3 ? bEnd : listed;
+    const primed = v.readyState >= 3 && !v.seeking && now === v.currentTime && duration > 0;
+    st.current = { t: now, duration, playing: !v.paused && !v.ended, ready: v.readyState >= 1 && duration > 0, sections: sections.current, kind: 'film', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing), primed };
     kick.poll();
     if (p.timing) setT((x) => (Math.abs(x - now) < 0.008 ? x : now));
     cb.current.onState(p.k, { ...st.current, blocked: kick.blockedRef.current });
@@ -248,7 +271,7 @@ function FilmSlot(p: Inner & { film: Film; timing?: SceneTiming; lyrics?: { song
 
   return (
     <div ref={wrap} className="slot-film">
-      <FilmPlayer ref={film} film={p.film} lyrics={p.lyrics} autoPlay={false} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
+      <FilmPlayer ref={film} film={p.film} lyrics={p.lyrics} autoPlay={false} pool={p.pool} onState={(s) => (sections.current = s.sections)} onEnded={() => cb.current.onEnded(p.k)} />
       {p.timing && p.cc && <Subtitles timing={p.timing} t={t} lift={p.lift} subs={subs} />}
     </div>
   );
@@ -274,11 +297,15 @@ const hasBuffered = (a: HTMLMediaElement, t: number) => {
 const bufferedEnd = (a: HTMLMediaElement) => (a.buffered.length ? a.buffered.end(a.buffered.length - 1) : 0);
 
 function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInfo; next?: ItemInfo; variant: CardVariant; startAt?: number; onAudioFail: () => void }) {
-  const audio = useRef<HTMLAudioElement>(null);
+  const audio = useRef<HTMLMediaElement | null>(null);
+  // the voice plays in one of the Show's reusable elements (a <video> plays a sound file as well as an <audio>)
+  const [pooled] = useState(() => p.pool?.take() ?? null);
+  if (pooled) audio.current = pooled;
+  const host = useRef<HTMLDivElement>(null);
   /** a seek waiting for the download to reach it: where to, whether to play there, and how the download is going */
   const pending = useRef<{ t: number; play: boolean; end: number; moved: number } | null>(null);
   const st = useRef<SlotState>({ t: 0, duration: p.timing.duration, playing: false, sections: [], ready: false, kind: 'radio', blocked: false });
-  const land = (a: HTMLAudioElement, q: { t: number; play: boolean }) => {
+  const land = (a: HTMLMediaElement, q: { t: number; play: boolean }) => {
     pending.current = null;
     a.currentTime = q.t;
     if (q.play) a.play().catch(() => {});
@@ -343,7 +370,7 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
     }
     const duration = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : p.timing.duration;
     const w = pending.current;
-    const s: SlotState = { t: w ? w.t : a.currentTime, duration, playing: w ? w.play : !a.paused && !a.ended, ready: a.readyState >= 1, sections, kind: 'radio', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing) };
+    const s: SlotState = { t: w ? w.t : a.currentTime, duration, playing: w ? w.play : !a.paused && !a.ended, ready: a.readyState >= 1, sections, kind: 'radio', blocked: kick.blockedRef.current, handoff: p.cursor.side ? undefined : handoffOf(p.timing), primed: a.readyState >= 3 && !w && !startAt.current && !a.seeking };
     st.current = s;
     kick.poll();
     setView((v) => (Math.abs(v.t - s.t) < 0.008 && v.playing === s.playing ? v : { t: s.t, playing: s.playing }));
@@ -361,10 +388,24 @@ function RadioSlot(p: Inner & { timing: SceneTiming; clip: string; info: ItemInf
       a.pause();
     };
   }, [p.clip]);
+  // the borrowed element: its source set and into the page before the first paint; back to the pool when done
+  useLayoutEffect(() => {
+    if (!pooled) return;
+    Object.assign(pooled.style, { position: 'absolute', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none' });
+    pooled.preload = 'auto';
+    pooled.src = audioFor(p.timing, p.clip);
+    host.current?.appendChild(pooled);
+  }, []);
+  useEffect(
+    () => () => {
+      if (pooled) p.pool?.give(pooled);
+    },
+    [],
+  );
 
   return (
     <div className="slot-radio">
-      <audio ref={audio} src={audioFor(p.timing, p.clip)} preload="auto" playsInline />
+      {pooled ? <div ref={host} aria-hidden /> : <audio ref={audio as RefObject<HTMLAudioElement | null>} src={audioFor(p.timing, p.clip)} preload="auto" playsInline />}
       {p.timing.lines.length ? (
         <RadioView timing={p.timing} info={p.info} t={view.t} cc={p.cc} speaking={view.playing} subs={subs} />
       ) : (
@@ -422,7 +463,7 @@ function useCardClock(k: string, duration: number, p: Inner, onEnd: () => void) 
         cb.current.onEnd();
       }
     }
-    cb.current.p.onState(k, { t: tRef.current, duration, playing: runRef.current, ready: true, sections: [], kind: 'card', blocked: false });
+    cb.current.p.onState(k, { t: tRef.current, duration, playing: runRef.current, ready: true, sections: [], kind: 'card', blocked: false, primed: true });
   }, [k, duration]);
   return { t, run };
 }
@@ -456,8 +497,8 @@ function IntermissionLobby(p: Inner & { next?: ItemInfo }) {
   useEffect(() => {
     const go = () => cb.current.onEnded(p.k);
     p.setHandle(p.k, { play: go, pause: () => {}, toggle: go, seek: () => {} });
-    const iv = setInterval(() => cb.current.onState(p.k, { t: 0, duration: 0, playing: false, ready: true, sections: [], kind: 'card', blocked: false }), 250);
-    cb.current.onState(p.k, { t: 0, duration: 0, playing: false, ready: true, sections: [], kind: 'card', blocked: false });
+    const iv = setInterval(() => cb.current.onState(p.k, { t: 0, duration: 0, playing: false, ready: true, sections: [], kind: 'card', blocked: false, primed: true }), 250);
+    cb.current.onState(p.k, { t: 0, duration: 0, playing: false, ready: true, sections: [], kind: 'card', blocked: false, primed: true });
     return () => {
       clearInterval(iv);
       p.setHandle(p.k, null);

@@ -6,6 +6,7 @@ import type { Film } from '../content/catalog.ts';
 import { LIVE_ENGLISH } from '../i18n/films.ts';
 import { FILM_ERROR } from './copy/site.ts';
 import { LyricOverlay } from './LyricOverlay.tsx';
+import type { MediaPool } from './media-pool.ts';
 
 export interface PlayerHandle {
   play(): void;
@@ -54,6 +55,12 @@ export function seekFilm(v: HTMLVideoElement, t: number) {
 
 /** where a film is, counting a seek still waiting for its first frame */
 export const filmTime = (v: HTMLVideoElement) => pendingSeek.get(v) ?? v.currentTime;
+
+/**
+ * The last stream's measured bandwidth (bits/s), so the next film starts at the quality the link already carries
+ * instead of testing it again from 480p (the Show's hand-offs went soft for a few seconds on every film).
+ */
+let lastBandwidth = 0;
 
 /** the registry of the films' code (src/videos), loaded only when a player needs a score: most never do */
 const videos = () => import('../videos/index.ts').then((m) => m.VIDEOS);
@@ -187,10 +194,19 @@ export const FilmPlayer = forwardRef<
     /** 'none': fetch nothing until the first play or seek (the song page, where most visits read before they
      * watch); 'auto' (default) starts buffering at once (the Show, which plays straight through) */
     preload?: 'auto' | 'none';
+    /**
+     * play in a <video> borrowed from this pool instead of one of its own (the Show: one element reused for every
+     * item, so phones let the next item load and start with sound without a tap; src/site/media-pool.ts)
+     */
+    pool?: MediaPool;
   }
 >(
-  function FilmPlayer({ film, onState, onEnded, autoPlay, lyrics, poster, score = true, preload = 'auto' }, ref) {
-    const vid = useRef<HTMLVideoElement>(null);
+  function FilmPlayer({ film, onState, onEnded, autoPlay, lyrics, poster, score = true, preload = 'auto', pool }, ref) {
+    const vid = useRef<HTMLVideoElement | null>(null);
+    // a pooled element is this player's for its whole life: a new cut, the fallback or a retry reuses it
+    const [pooled] = useState(() => pool?.take() ?? null);
+    if (pooled) vid.current = pooled;
+    const host = useRef<HTMLDivElement>(null);
     // preload 'none': hls.js waits for the first play or seek (Safari's own HLS honours preload="none")
     const wantLoad = useRef(preload !== 'none');
     const hlsRef = useRef<{ startLoad(at?: number): void } | null>(null);
@@ -327,11 +343,26 @@ export const FilmPlayer = forwardRef<
       // HLS: Safari plays it natively, everything else through hls.js (adaptive 480p-1080p)
       let hls: { destroy(): void } | null = null;
       let dead = false;
+      if (pooled) {
+        v.preload = wantLoad.current ? 'auto' : 'none';
+        if (poster) v.poster = poster;
+      }
       if (src.endsWith('.m3u8') && !v.canPlayType('application/vnd.apple.mpegurl')) {
         import('hls.js').then(({ default: Hls }) => {
           if (dead) return;
           if (!Hls.isSupported()) return fail();
-          const h = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 20, autoStartLoad: wantLoad.current });
+          // start at the quality the last film's link measured (no 480p test fragment); keep at most 30 s behind
+          // the play head (two films' buffers at once on a phone)
+          const h = new Hls({
+            capLevelToPlayerSize: true,
+            maxBufferLength: 20,
+            backBufferLength: 30,
+            autoStartLoad: wantLoad.current,
+            ...(lastBandwidth > 0 ? { abrEwmaDefaultEstimate: lastBandwidth, testBandwidth: false } : {}),
+          });
+          h.on(Hls.Events.FRAG_LOADED, () => {
+            if (h.bandwidthEstimate > 0 && Number.isFinite(h.bandwidthEstimate)) lastBandwidth = h.bandwidthEstimate;
+          });
           h.on(Hls.Events.ERROR, (_e, data) => {
             if (data.fatal) fail();
           });
@@ -362,17 +393,38 @@ export const FilmPlayer = forwardRef<
       };
     }, [src, attempt]);
 
+    // the borrowed element: into the frame before the first paint, back to the pool (stopped, buffers freed) after the
+    // stream above has let go of it
+    useLayoutEffect(() => {
+      if (!pooled) return;
+      pooled.className = 'video';
+      Object.assign(pooled.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block' });
+      host.current?.appendChild(pooled);
+    }, []);
+    useEffect(
+      () => () => {
+        if (!pooled) return;
+        pendingSeek.delete(pooled);
+        pool?.give(pooled);
+      },
+      [],
+    );
+
     return (
       <div ref={box} style={{ position: 'absolute', inset: 0, background: '#05070b' }}>
-        <video
-          ref={vid}
-          key={`${src}#${attempt}`}
-          playsInline
-          preload={wantLoad.current ? 'auto' : 'none'}
-          poster={poster}
-          className="video"
-          style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
-        />
+        {pooled ? (
+          <div ref={host} style={{ position: 'absolute', inset: 0 }} />
+        ) : (
+          <video
+            ref={vid}
+            key={`${src}#${attempt}`}
+            playsInline
+            preload={wantLoad.current ? 'auto' : 'none'}
+            poster={poster}
+            className="video"
+            style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+          />
+        )}
         {(live || over) && src && (
           <LyricOverlay video={vid} song={lyrics!.song} lang={live ? lyrics!.lang : 'en'} portrait={!!portrait && !!set.portrait} srcKey={src} />
         )}

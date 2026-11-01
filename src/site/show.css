@@ -13,7 +13,13 @@
 .show.fs { background: radial-gradient(ellipse at 50% 42%, #0d1320 0%, var(--night) 72%); }
 .show-stage { position: absolute; inset: 0; }
 .show-slot { position: absolute; inset: 0; }
+/* an item off stage (the next one preloading, a scene waiting on a side question): unseen, inert and aria-hidden
+   (ShowSlot). The one the show will cut to next is drawn ("warm") just under the item on stage, which covers it (a
+   film's own frame, or a copy of the sky behind a radio play or a card): Safari sets up a video's picture only while
+   it's drawn, so a cut to one that waited hidden flashed black for ~0.1 s (drawn for its last 1.5 s wasn't enough) */
+.show-slot.on { z-index: 2; }
 .show-slot.off { visibility: hidden; pointer-events: none; }
+.show-slot.off.warm { visibility: visible; z-index: 1; }
 .slot-film, .slot-radio, .slot-wait { position: absolute; inset: 0; }
 .show-dip { position: absolute; inset: 0; z-index: 6; background: #000; opacity: 0; pointer-events: none; transition: opacity 200ms linear; }
 .show-dip.on { opacity: 1; }
