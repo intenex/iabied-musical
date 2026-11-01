@@ -1,9 +1,9 @@
 {
  "version": 1,
  "id": "book-00",
- "duration": 6.522,
+ "duration": 10.622,
  "scratch": false,
- "generatedAt": "2026-10-20T01:51:23.746Z",
+ "generatedAt": "2026-11-01T16:07:19.730Z",
  "audio": "/show/audio/book-00.m4a",
  "lines": [],
  "events": [
@@ -50,16 +50,22 @@
    "src": 7
   },
   {
-   "t": 2.322,
+   "t": 0,
    "kind": "do",
-   "text": "JUNE look FELIX 3",
+   "text": "FELIX look letter 8.2",
    "src": 8
   },
   {
-   "t": 5.022,
+   "t": 6.022,
    "kind": "do",
-   "text": "FELIX look JUNE 2",
+   "text": "JUNE look FELIX 5",
    "src": 9
+  },
+  {
+   "t": 8.422,
+   "kind": "do",
+   "text": "FELIX look JUNE 3",
+   "src": 10
   }
  ],
  "medley": [
@@ -70,8 +76,8 @@
     80,
     81
    ],
-   "t0": 1.5,
-   "t1": 2.89,
+   "t0": 5.6,
+   "t1": 6.99,
    "bar": 3.387
   },
   {
@@ -81,8 +87,8 @@
     81,
     82
    ],
-   "t0": 2.899,
-   "t1": 6.522,
+   "t0": 6.999,
+   "t1": 10.622,
    "bar": 3.387
   }
  ]

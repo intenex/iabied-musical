@@ -7,9 +7,23 @@ import { SONGS } from '../../../content/catalog.ts';
  */
 
 export const OVERTURE = {
-  /** white on black, over silence */
-  title: ['IF ANYONE BUILDS IT,', 'EVERYONE DIES'],
-  /** on the piano sting */
+  /**
+   * the fine print on the back of Felix's offer letter, read by the camera in the overture (r8). Its last clause is the
+   * show's title. Each clause is its lines on the page (keep them short: the 9:16 frame is narrow); numbered from `first`
+   */
+  terms: {
+    head: 'TERMS & CONDITIONS',
+    first: 14,
+    clauses: [
+      ['One (1) fleece vest.', 'Non-transferable.'],
+      ['You will help build the', 'smartest AI on Earth.'],
+    ],
+    /** the last clause: the title of the show */
+    title: ['If anyone builds it,', 'everyone dies.'],
+    /** the line under it, not yet signed */
+    sign: 'Signed',
+  },
+  /** on the piano sting, under the title clause */
   musical: 'THE MUSICAL',
 };
 

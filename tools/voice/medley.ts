@@ -17,16 +17,21 @@
  * Bars are indices into public/timing/<song>.json downbeatTimes: bar n runs
  * from downbeat n to downbeat n+1, so `bars: [0, 4]` is the first four bars.
  *
- * book-00 OVERTURE: a quick lead-in (≈6.5 s; the user, 2026-10-19: "just a simple lead in that's quick to the
- * first video… No wasted space at all"). Both fragments are Where There's Life's piano, cut from the 44 s medley
- * that was the overture until r4 (show/music/overture-medley-r4.m4a; the stems aren't on every machine):
- *   silence        0 – 1.5 s           the title, IF ANYONE BUILDS IT, EVERYONE DIES, over silence
- *   sting          where-theres-life   bar 80's bright piano run (from 274.27 s), at 1.5 s: THE MUSICAL pops on its first note
+ * book-00 OVERTURE (r8, ≈10.6 s; the user, 2026-11-01: a better introduction that flows into the prologue; before
+ * that, 2026-10-19: "just a simple lead in that's quick to the first video… No wasted space at all"). It plays in
+ * the prologue's own kitchen: the camera reads the fine print on the back of Felix's offer letter, whose last clause
+ * is the title, then pulls back to the prologue's first frame. Under all of it, the prologue's own room tone (`bed`),
+ * so 01's first sound is already playing at the cut. Both fragments are Where There's Life's piano, cut from the 44 s
+ * medley that was the overture until r4 (show/music/overture-medley-r4.m4a; the stems aren't on every machine):
+ *   room tone      0 – end             the kitchen at night (01's `ambience:` loop, at 01's level)
+ *   (no music)     0 – 5.6 s           the fine print is read in the quiet; the title clause lands at ~4.2 s
+ *   sting          where-theres-life   bar 80's bright piano run (from 274.27 s), at OV_STING: THE MUSICAL pops on its first note
  *   piano          where-theres-life   bar 81's phrase to its own decay (277.36 → 280.99 s), two beats early: the
  *                                      run's bar loses its last half, so the phrase keeps the song's own beat. The
- *                                      kitchen window fades up on its downbeat and the camera pushes in; 01 cuts in
- *                                      as the phrase dies away
- * (The 44 s r4 medley, for the record: the title over 3 s of silence, the sting, Easy Call's pulse, Grown, Not
+ *                                      camera pulls back from the letter on it and lands on 01's frame 0 as the
+ *                                      phrase dies away
+ * (r4–r7, for the record: the title over black, then a push in on the kitchen window from outside, 6.5 s; the
+ * window version is in git history before 2026-11-01. The 44 s r4 medley: the title over 3 s of silence, the sting, Easy Call's pulse, Grown, Not
  * Crafted's typewriter, Ice Cream's music box, Sixteen Hours' arpeggio, Where There's Life's last phrase; its
  * pieces are in git history before 2026-10-19.)
  *
@@ -102,14 +107,23 @@ interface Medley {
   pieces: Piece[];
   /** silence after the last fragment (s) */
   end?: number;
+  /**
+   * a room-tone loop under the whole clip, at an absolute level (added after the music is matched to OUT_LUFS): the
+   * overture's is the prologue's own `ambience:` loop at the scene mixer's level, so the sound runs on across the cut
+   */
+  bed?: { from: string; lufs: number; fadeIn: number; fadeOut: number };
   /** @do / @set staging for the look (the scene's Blocking reads these) */
   stage: Stage[];
 }
 
 /** the overture's source (r4's 44 s medley, cut from the stems), when its sting starts (s), and Where There's Life's bar (s) */
 const OV_SRC = 'show/music/overture-medley-r4.m4a';
-const OV_STING = 1.5;
+/** the bright run (THE MUSICAL): after the fine print has been read in the quiet and the title clause has sat a beat */
+const OV_STING = 5.6;
 const OV_BAR = 3.387;
+/** the prologue's room tone (show/book/01-prologue.md `ambience:`, cached by tools/voice) and the scene mixer's level for it */
+const KITCHEN_NIGHT = 'show/voice/sfx-b8e0b0b2fd2e3dc7.mp3';
+const AMBIENCE_LUFS = -30;
 
 export const MEDLEYS: Record<string, Medley> = {
   'book-00': {
@@ -122,19 +136,24 @@ export const MEDLEYS: Record<string, Medley> = {
       { name: 'piano', song: 'where-theres-life', bars: [81, 82], from: OV_SRC, sec: [29.527, 33.15], at: OV_STING + 3.093 - OV_BAR / 2, fadeOut: 0.6 },
     ],
     end: 0,
+    // (01 fades the same loop in over its first 0.5 s, assemble.ts AMBIENCE_FADE_IN; this one runs at full level to the
+    // cut, with only a click-guard at the very end)
+    bed: { from: KITCHEN_NIGHT, lufs: AMBIENCE_LUFS, fadeIn: 0.4, fadeOut: 0.04 },
+    // the prologue's frame 0 from the start (the overture is the same moment, seen first through the letter): Felix
+    // seated with the letter, June just inside the front door with her box, the door ajar
     stage: [
       { t: 0, kind: 'do', text: 'FELIX sit chair-felix' },
       { t: 0, kind: 'do', text: 'FELIX hold letter' },
       { t: 0, kind: 'set', text: 'laptop closed' },
       { t: 0, kind: 'set', text: 'icecube 1' },
-      // June is already just inside the front door with her box, the door ajar behind her, as in the prologue's first
-      // frame (01 then plays her hip-bumping it shut). A small settle, no walk-in
       { t: 0, kind: 'do', text: 'JUNE at door' },
       { t: 0, kind: 'do', text: 'JUNE hold box' },
       { t: 0, kind: 'set', text: 'door ajar' },
-      { t: -4.2, kind: 'do', text: 'JUNE look FELIX 3' },
-      // and, seen through the window, he looks up at her over the last 1.5 s: his gaze at the cut is the prologue's frame 0's
-      { t: -1.5, kind: 'do', text: 'FELIX look JUNE 2' },
+      // he's reading his offer while the camera reads its back; she's looking at him as the camera comes away
+      { t: 0, kind: 'do', text: 'FELIX look letter 8.2' },
+      { t: -4.6, kind: 'do', text: 'JUNE look FELIX 5' },
+      // and he looks up at her over the last 2.2 s: his gaze at the cut is the prologue's frame 0's
+      { t: -2.2, kind: 'do', text: 'FELIX look JUNE 3' },
     ],
   },
   'book-20': {
@@ -266,6 +285,7 @@ function build(m: Medley) {
   const Lm = loudness(rawWav).I;
   const gm = undb(OUT_LUFS - Lm);
   for (let i = 0; i < mix.length; i++) mix[i] *= gm;
+  if (m.bed) addBed(mix, N, m.bed);
   limit(mix, undb(CEIL));
   const outWav = join(tmp, 'mix.wav');
   writeWav(outWav, mix, 2);
@@ -291,6 +311,35 @@ function build(m: Medley) {
   writeFileSync(timingOut, JSON.stringify(timing, null, 1) + '\n');
   console.log(`[medley] ${relative(ROOT, timingOut)}: ${marks.map((k) => `${k.name}@${k.t0}`).join(' ')}`);
   addToIndex(m.id, round(total));
+}
+
+/**
+ * a room-tone loop under the whole clip at `lufs` (integrated, as the loop file measures), looped as the scene mixer
+ * loops it (assemble.ts: each pass's head crossfades over the last pass's tail for 1 s), faded in and out
+ */
+function addBed(mix: Float32Array, N: number, bed: NonNullable<Medley['bed']>) {
+  const path = join(ROOT, bed.from);
+  const loop = decode(path, { channels: 2 });
+  const L = loop.length / 2;
+  const g = undb(bed.lufs - loudness(path).I);
+  const xf = Math.min(Math.round(1.0 * SR), Math.floor(L / 4));
+  const P = L - xf;
+  const fin = Math.max(1, Math.round(bed.fadeIn * SR));
+  const fout = Math.max(1, Math.round(bed.fadeOut * SR));
+  for (let i = 0; i < N; i++) {
+    const k = Math.floor(i / P);
+    const j = i - k * P;
+    const e = g * Math.min(1, i / fin, (N - 1 - i) / fout);
+    for (let c = 0; c < 2; c++) {
+      let v = loop[2 * j + c];
+      if (k > 0 && j < xf) {
+        const a = (j / xf) * (Math.PI / 2);
+        v = v * Math.sin(a) + loop[2 * (P + j) + c] * Math.cos(a);
+      }
+      mix[2 * i + c] += v * e;
+    }
+  }
+  console.log(`[medley]   room tone ${bed.from}: ${(L / SR).toFixed(1)} s loop at ${bed.lufs} LUFS under the whole clip`);
 }
 
 /** a look-ahead brick-wall limiter (5 ms look-ahead, 80 ms release), in place */
