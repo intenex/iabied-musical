@@ -855,10 +855,11 @@ export class AlGauge {
     this.stencils.push(red);
     this.dye(red);
     if (isShip) {
-      // the clinometer's pendulum bob
-      const bob = new THREE.Mesh(new THREE.CylinderGeometry(S.r * 0.07, S.r * 0.07, 0.006, 40), this.redMaterial(T, env));
+      // the clinometer's pendulum bob: a 2 mm disc just proud of the red blade, under the black hand's plane (mv7: a
+      // 6 mm disc from 3 mm stood through the black hand where the two crossed, collide/16.md row 8)
+      const bob = new THREE.Mesh(new THREE.CylinderGeometry(S.r * 0.07, S.r * 0.07, 0.002, 40), this.redMaterial(T, env));
       bob.rotation.x = Math.PI / 2;
-      bob.position.set(0, L * 0.62, 0.003);
+      bob.position.set(0, L * 0.62, 0.0012);
       this.redPivot.add(bob);
       this.stencils.push(bob);
       this.dye(bob);
@@ -922,7 +923,9 @@ export class AlGauge {
       const outer = this.dialShape(D, 0.009);
       outer.holes.push(new THREE.Path(this.dialShape(D, 0.001).getPoints(96)));
       const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 32 }), frameMat);
-      fr.position.z = 0.009;
+      // (mv7) its back bevel clears the black hand's top (0.0093): at 0.009 the frame's lip cut the hand where it
+      // swept under it (collide/16.md row 6)
+      fr.position.z = 0.0115;
       holder.add(fr);
     }
     const sheen = new THREE.Mesh(this.dialGeometry(D, 0), new THREE.MeshBasicMaterial({ map: sheenTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.12 }));

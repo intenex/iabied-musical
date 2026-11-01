@@ -40,6 +40,14 @@ export const EASEL = {
   FLIP: 0.3,
   /** px per metre of the card faces */
   PPM: 1400,
+  /** (mv7) how the cards hang: every card pivots on the crossbar's axis, threaded on two brass rings round the bar as a
+   *  flip chart's pages are. A card's top edge is `top` below the axis; resting cards stack `space` apart, the front
+   *  stack from `base` in front of the axis and the flipped pile from `base` behind it; a flipping card's top slides
+   *  round the rings from the front of the stack to the back of the pile as it goes over (eyelets punched where the
+   *  rings pass). `ring`/`tube`: the rings' radius and wire (m), at x = ±ringX. Sweep 6 hung each card on its own
+   *  pivot 12 mm in front of the last with its own small rings: the rings cut the neighbouring cards, card 0's rings
+   *  missed the bar, and a flipped card crossed the next card 2.4 cm under its top (collide/16.md rows 10-17, 19, 26) */
+  HANG: { top: 0.024, base: 0.006, space: 0.008, ring: 0.046, tube: 0.0045, ringX: 0.28 },
 };
 
 const INK = '#17120E';
@@ -123,6 +131,27 @@ function paintTiny(): HTMLCanvasElement {
   return cv;
 }
 
+/** (mv7) two punched brass eyelets on a card face where the rings pass through it, `v` m below the card's top */
+function punchEyelets(cv: HTMLCanvasElement, v: number) {
+  const c = cv.getContext('2d')!;
+  const P = EASEL.PPM, y = v * P;
+  for (const s of [-1, 1]) {
+    const x = (EASEL.W / 2 + s * EASEL.HANG.ringX) * P;
+    const g = c.createRadialGradient(x - 3, y - 3, 1, x, y, 0.0095 * P);
+    g.addColorStop(0, '#E9CF8A');
+    g.addColorStop(0.6, '#B08A3E');
+    g.addColorStop(1, '#5E4520');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, 0.0095 * P, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#120D09';
+    c.beginPath();
+    c.arc(x, y, 0.0062 * P, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
 function paintBack(k: number): HTMLCanvasElement {
   const w = 256, h = 330;
   const [cv, c] = mkCanvas(w, h);
@@ -150,6 +179,7 @@ export class Easel {
   /** bulb light times on the numbers card: per row, and the all-flash */
   bulbs: { rows: number[]; all: number } = { rows: [Infinity, Infinity, Infinity], all: Infinity };
   private pivots: THREE.Group[] = [];
+  private cards: THREE.Mesh[] = [];
   private bulbMats: THREE.MeshStandardMaterial[] = [];
   private bulbParts: THREE.Object3D[] = [];
   private bulbLight: THREE.PointLight;
@@ -192,32 +222,37 @@ export class Easel {
     lip.position.set(0, EASEL.LEDGE + 0.012, ledge.position.z + 0.045);
     lip.rotation.x = -EASEL.LEAN;
     this.frameGroup.add(lip);
-    // the crossbar the cards hang from, with two brass rings
-    const topY = EASEL.LEDGE + EASEL.H + 0.04;
+    // the crossbar the cards hang from (the card bottoms 5 mm over the ledge), and the two brass rings round it that
+    // every card is threaded on
+    const HG = EASEL.HANG;
+    const topY = EASEL.LEDGE + EASEL.H + HG.top + 0.005;
     const topZ = -Math.tan(EASEL.LEAN) * topY + 0.04;
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.14, 12), brass);
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, topY, topZ);
     this.frameGroup.add(bar);
+    const ringGeo = new THREE.TorusGeometry(HG.ring, HG.tube, 10, 48);
+    for (const s of [-1, 1]) {
+      const ring = new THREE.Mesh(ringGeo, brass);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(s * HG.ringX, topY, topZ);
+      this.frameGroup.add(ring);
+    }
     this.group.add(this.frameGroup);
-    // the cards: each on a pivot at the crossbar (hinge along x); hung in order, card 0 in front
+    // the cards: all on the crossbar's axis (hinge along x), hung in order, card 0 in front
     const boardEdge = new THREE.MeshStandardMaterial({ color: '#BDB29A', roughness: 0.9, envMap: env, envMapIntensity: 0.15 });
-    const ringGeo = new THREE.TorusGeometry(0.03, 0.006, 8, 20);
     faces.forEach((cv, k) => {
       const piv = new THREE.Group();
-      piv.position.set(0, topY, topZ + 0.012 * (faces.length - k));
+      piv.position.set(0, topY, topZ);
+      // the eyelets where the rings pass through this card at rest in the front stack
+      punchEyelets(cv, Math.sqrt(HG.ring * HG.ring - this.hangZ(k, 0, faces.length) ** 2) - HG.top);
       const face = new THREE.MeshStandardMaterial({ map: mkTexture(cv), roughness: 0.62, metalness: 0, envMap: env, envMapIntensity: 0.18 });
       const backM = new THREE.MeshStandardMaterial({ map: mkTexture(paintBack(k)), roughness: 0.9, envMap: env, envMapIntensity: 0.1 });
       // BoxGeometry material order: +x, -x, +y, -y, +z (front), -z (back)
       const card = new THREE.Mesh(new THREE.BoxGeometry(EASEL.W, EASEL.H, 0.006), [boardEdge, boardEdge, boardEdge, boardEdge, face, backM]);
-      card.position.set(0, -EASEL.H / 2 - 0.035, 0);
+      card.position.set(0, -EASEL.H / 2 - HG.top, this.hangZ(k, 0, faces.length));
       piv.add(card);
-      for (const s of [-1, 1]) {
-        const ring = new THREE.Mesh(ringGeo, brass);
-        ring.rotation.y = Math.PI / 2;
-        ring.position.set(s * 0.28, -0.012, 0);
-        piv.add(ring);
-      }
+      this.cards.push(card);
       // the numbers card's bulbs (k = 2): brass cups with a glass bulb
       if (k === 2) {
         for (const b of bulbs) {
@@ -236,7 +271,7 @@ export class Easel {
         }
       }
       this.pivots.push(piv);
-      this.group.add(piv);
+      this.frameGroup.add(piv);
     });
     this.bulbLight = new THREE.PointLight('#FFC774', 0, 1.6, 2);
     this.bulbLight.position.set(-0.2, EASEL.LEDGE + EASEL.H * 0.5, 0.25);
@@ -248,22 +283,36 @@ export class Easel {
     return new Easel(cin, [paintAct(), paintTeeny(), num.cv, paintTiny()], num.bulbs);
   }
 
-  /** the hinge angle of card k at t (0 = hanging in front; ≈ −2π + BACK + LEAN = over the top, hanging behind) */
-  private angle(k: number, t: number) {
+  /** how far over card k is at t (0 = hanging in front, 1 = landed on the pile behind) */
+  private flipE(k: number, t: number) {
     if (k >= this.flips.length) return 0;
     const t0 = this.flips[k];
     if (!(t > t0)) return 0;
     const u = Math.min(1, (t - t0) / EASEL.FLIP);
-    // a quick lift, then it falls over the top under its own weight, with a little bounce on the back; a smootherstep
-    // spends less of the flip mid-turn, where the card's back crosses the top of a close frame
-    const e = u < 1 ? u * u * u * (u * (u * 6 - 15) + 10) : 1;
+    // a quick lift, then it falls over the top under its own weight; a smootherstep spends less of the flip mid-turn,
+    // where the card's back crosses the top of a close frame
+    return u < 1 ? u * u * u * (u * (u * 6 - 15) + 10) : 1;
+  }
+
+  /** the hinge angle of card k at t (0 = hanging in front; ≈ −2π + BACK + LEAN = over the top, hanging behind) */
+  private angle(k: number, t: number) {
+    const e = this.flipE(k, t);
+    if (e === 0) return 0;
     const end = -Math.PI * 2 + EASEL.BACK + EASEL.LEAN;
     let a = end * e;
-    if (t - t0 > EASEL.FLIP) {
-      const s = t - t0 - EASEL.FLIP;
-      a += 0.07 * Math.exp(-s * 7) * Math.sin(s * 26);
-    }
+    const s = t - this.flips[k] - EASEL.FLIP;
+    // (mv7) it bounces back off the pile, never forward through it (a signed bounce swung its foot 2 cm into the card
+    // it landed on)
+    if (s > 0) a += 0.07 * Math.exp(-s * 7) * Math.abs(Math.sin(s * 26));
     return a;
+  }
+
+  /** card k's offset from the crossbar's axis (m, along its face normal): its place in the front stack, sliding round
+   *  the rings to its place at the back of the pile as it flips */
+  private hangZ(k: number, t: number, n = this.pivots.length) {
+    const HG = EASEL.HANG;
+    const front = HG.base + HG.space * (n - 1 - k), back = -(HG.base + HG.space * k);
+    return front + (back - front) * this.flipE(k, t);
   }
 
   flipping(t: number) {
@@ -275,6 +324,7 @@ export class Easel {
     // into the pivot: a card hangs at -LEAN so it rests against the legs)
     this.pivots.forEach((p, k) => {
       p.rotation.x = -EASEL.LEAN + this.angle(k, t);
+      this.cards[k].position.z = this.hangZ(k, t);
     });
     // the easel shivers a hair as each card lands
     let wob = 0;
@@ -294,17 +344,17 @@ export class Easel {
       glow += v;
     });
     // only while the numbers card faces out (after its flip in, before it flips away); before that its bulbs would
-    // poke through the card in front of it
+    // poke through the card in front of it. (mv7) From the moment card 1 has swung clear of them until card 2 is
+    // nearly down on the pile, where they'd poke into the backs of cards 0 and 1 (all hidden behind the tiny card)
     const showing = t > this.flips[1] && t < this.flips[2] + EASEL.FLIP * 0.5;
-    const front = t > this.flips[1] - 0.02;
+    const front = t > this.flips[1] + 0.06 && t < this.flips[2] + EASEL.FLIP * 0.8;
     for (const b of this.bulbParts) b.visible = front;
     this.bulbLight.intensity = showing ? 0.25 * glow : 0;
   }
 
   /** world centre of card k's face (at rest) */
   cardCentre(_k: number, out = new THREE.Vector3()) {
-    const topY = EASEL.LEDGE + EASEL.H + 0.04;
-    const y = topY - 0.035 - EASEL.H / 2;
+    const y = EASEL.LEDGE + 0.005 + EASEL.H / 2;
     const z = -Math.tan(EASEL.LEAN) * y + 0.06;
     out.set(0, y, z);
     return this.group.localToWorld(out);

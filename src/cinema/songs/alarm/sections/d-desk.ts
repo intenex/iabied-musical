@@ -34,20 +34,30 @@ const TOP = 0.76;
 /** per aspect: 16:9 sets the gauge and the report side by side; 9:16 stacks the gauge behind the report */
 const LAYOUT = {
   land: { report: new THREE.Vector3(0.16, TOP + 0.004, -0.13), gauge: new THREE.Vector3(-0.2, 0, -0.22) },
-  port: { report: new THREE.Vector3(0.03, TOP + 0.004, -0.09), gauge: new THREE.Vector3(-0.03, 0, -0.34) },
+  // (mv7 w4) 9:16 laid out as 16:9 is, the gauge to the official's right with the report between: when he moved in
+  // to reach the report (OFFICIAL.dx 0.26 -> 0.02) he stood inside the gauge's case in 9:16 and his belly hid the
+  // reading (120.7-124.1; collide rows 25, 32, 35). Was report x 0.03, gauge x -0.03
+  port: { report: new THREE.Vector3(0.13, TOP + 0.004, -0.09), gauge: new THREE.Vector3(-0.17, 0, -0.34) },
 };
 let REPORT_AT = LAYOUT.land.report.clone();
 let STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
 /** the stamp: how high it hovers before the blow, its turn (matches the impression's), the knob's top above its face */
 const STAMP = { hover: 0.2, yaw: -0.2, knobTop: 0.129 };
 /** the official: where he stands behind the desk (x from the report), his turn and his lean over the desk */
-const OFFICIAL = { dx: 0.26, z: -0.45, yaw: -0.15, lean: 0.55, scale: 1.0 };
+const OFFICIAL = { dx: 0.02, z: -0.45, yaw: -0.15, lean: 0.55, scale: 1.0 };
 /** the brush aside: how far the palm pushes the report (m) in how long (s), its speed when let go (m/s), friction (m/s²) */
-const SWEEP = { push: 0.3, contact: 0.32, release: 1.9, friction: 1.6, palmY: 0.05 };
+const SWEEP = { push: 0.12, contact: 0.16, friction: 1.0, follow: 0.3, touch: 0.62, lean: 0.36, twist: -0.46, arc: 0.2 };
+/** (mv7) the sweep's palm: flat on the report's top, this far in from its right edge (m), fingers forward and to his
+ *  right. r3's backhand stood the palm on its edge 5 cm up and the arm couldn't reach it: the hand swept past a hand's
+ *  length above and behind the paper and the report slid off by itself (sweep 7, lens A). Now he leans and turns into
+ *  it (SWEEP.lean, .twist), the palm lands on the paper (SWEEP.touch: when, as a fraction of the descent), the paper is
+ *  carried under it, accelerating, and leaves it at the hand's speed (2·push/contact) to slide on by friction */
+const PALM = { inset: 0.05, above: 0.012, fing: new THREE.Vector3(-0.45, -0.05, 0.9) };
 
 export const DESK_CAM = {
   land: { pos: new THREE.Vector3(0.06, 1.42, 0.62), look: new THREE.Vector3(0.0, 0.84, -0.14), fov: 36, push: 0.06 },
-  port: { pos: new THREE.Vector3(0.02, 1.5, 0.72), look: new THREE.Vector3(0.0, 0.88, -0.14), fov: 50, push: 0.05 },
+  // (mv7 w4) 5 cm left with the 9:16 layout, so the gauge's face is whole at the left edge (was pos x 0.02, look x 0.0)
+  port: { pos: new THREE.Vector3(-0.03, 1.5, 0.72), look: new THREE.Vector3(-0.05, 0.88, -0.14), fov: 50, push: 0.05 },
 };
 
 export class Desk {
@@ -187,16 +197,17 @@ export class Desk {
     const stampAt = new THREE.Vector3(sx, STAMP_ON.y + Math.max(0, sy), STAMP_ON.z - lift * 0.08);
     this.stamp.visible = t > tS - 1.5 && t < tS + 1.7;
     this.report.stamp(this.stampI, t >= tS ? 1 : 0);
-    // ---- the sweep: a backhand brush. The left palm meets the report's right edge on "Brushed", pushes it
-    // SWEEP.push m in SWEEP.contact s and lets go; the paper slides on by itself (friction) off the desk's left
-    // edge and drops; the hand follows through and lifts away. edgePlan is the hand's target.
+    // ---- the sweep (mv7): the palm comes down flat on the report near its right edge, carries it to his right
+    // (accelerating: x = push·u²), lets it go at speed and follows through, lifting away. edgePlan is the palm's target.
     const tB = T.sweepAt - 0.05;
     const tR = tB + SWEEP.contact;
-    const pushK = minJerk(seg(t, tB, tR));
-    const follow = minJerk(seg(t, tR, tR + 0.4));
-    // it comes down onto the edge from above (never dragging its fingers through the desk), pushes, lifts away
+    const vRel = (2 * SWEEP.push) / SWEEP.contact;
+    const uC = clamp01((t - tB) / SWEEP.contact);
+    const tau = Math.min(Math.max(0, t - tR), SWEEP.follow);
+    const handX = t < tR ? SWEEP.push * uC * uC : SWEEP.push + vRel * tau - (0.5 * vRel * tau * tau) / SWEEP.follow;
     const descend = 1 - minJerk(seg(t, tB - 0.35, tB));
-    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.118 - SWEEP.push * pushK - 0.18 * follow, TOP + SWEEP.palmY + 0.09 * descend + 0.12 * follow, REPORT_AT.z + 0.03 * pushK);
+    const rise = minJerk(seg(t, tR, tR + SWEEP.follow + 0.15));
+    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.105 - PALM.inset - handX, TOP + 0.006 + PALM.above + SWEEP.arc * descend + 0.14 * rise, REPORT_AT.z + 0.02 + 0.06 * clamp01(handX / SWEEP.push));
     // ---- the official's right hand
     const stampW = clamp01(seg(t, tS - 1.45, tS - 1.0)) * (1 - clamp01(seg(t, tS + 0.7, tS + 1.6)));
     const sweepW = clamp01(seg(t, T.sweepAt - 0.4, T.sweepAt - 0.06)) * (1 - clamp01(seg(t, T.sweepEnd + 0.1, T.sweepEnd + 0.5)));
@@ -214,9 +225,9 @@ export class Desk {
       ik.wR = stampW;
     }
     if (sweepW > 0.001) {
-      // LEFT hand: a backhand brush from the right, the palm flat against the report's right edge
-      const fW = new THREE.Vector3(0, -0.12, 1).normalize();
-      const pW = new THREE.Vector3(-1, 0, 0);
+      // LEFT hand: flat on the report, palm down, fingers forward and to his right (the way it carries the paper)
+      const fW = W(PALM.fing).sub(W(new THREE.Vector3())).normalize();
+      const pW = new THREE.Vector3(0, -1, 0);
       ik.L = this.official.wristFor('L', 'palm', W(edgePlan), fW, pW);
       ik.fingL = fW;
       ik.palmL = pW;
@@ -225,25 +236,29 @@ export class Desk {
     const offPos = new THREE.Vector3(REPORT_AT.x + OFFICIAL.dx, 0, OFFICIAL.z);
     this.official.update(t, {
       pos: offPos, yaw: OFFICIAL.yaw, scale: OFFICIAL.scale, frameT, film: true,
-      lean: OFFICIAL.lean, arms: 'rest', ik: ik as never,
+      lean: OFFICIAL.lean + SWEEP.lean * sweepW, twist: SWEEP.twist * sweepW, arms: 'rest', ik: ik as never,
+      // the stamp's knob in a closed hand (r3's open palm sat on it with the fingers spread: glued on), the sweep flat
+      hands: { R: stampW > 0.3 ? 'grip' : 'relaxed', L: sweepW > 0.3 ? 'flat' : 'relaxed' },
       look: W(REPORT_AT), lookAmt: 0.5,
     });
-    // ---- the report: pushed by the palm (never ahead of it, never through it), then sliding on by itself
+    // ---- the report: under the palm while it's down on it (it moves only if the palm really touches it), then
+    // sliding on by itself from the hand's release speed, tipping off the desk's left edge
     let pushed = 0;
     let drop = 0;
-    if (t < tR && sweepW > 0.001) {
-      const palm = g.worldToLocal(this.official.anchor('handL'));
-      pushed = Math.min(SWEEP.push, Math.max(0, REPORT_AT.x + 0.118 - (palm.x - 0.012)));
-    } else if (t >= tR) {
+    const palm = g.worldToLocal(this.official.anchor('handL'));
+    const onPaper = palm.y < TOP + 0.006 + PALM.above + 0.025;
+    if (t < tR) {
+      pushed = sweepW > 0.001 && onPaper ? handX : 0;
+    } else {
       const dt = t - tR;
-      const v = SWEEP.release;
-      const tStop = v / SWEEP.friction;
-      const d = dt < tStop ? v * dt - 0.5 * SWEEP.friction * dt * dt : 0.5 * v * tStop;
+      const tStop = vRel / SWEEP.friction;
+      const d = dt < tStop ? vRel * dt - 0.5 * SWEEP.friction * dt * dt : 0.5 * vRel * tStop;
       pushed = SWEEP.push + d;
       // past the desk's left edge it tips and drops
       const over = pushed - (REPORT_AT.x + 0.8 - 0.05);
       if (over > 0) drop = over * over * 6;
     }
+    if (typeof window !== 'undefined' && /[?&]qadesk=1/.test(location.search)) (window as unknown as { __desk: unknown }).__desk = { t, palm: palm.toArray(), plan: edgePlan.toArray(), onPaper };
     this.report.group.rotation.set(-Math.PI / 2 - Math.min(0.9, drop * 3), 0, -0.04 + pushed * 0.6);
     this.report.group.position.set(REPORT_AT.x - pushed, REPORT_AT.y + 0.003 + Math.min(0.004, pushed * 0.01) - drop, REPORT_AT.z + 0.03 * Math.min(1, pushed / SWEEP.push) + pushed * 0.12);
     this.report.group.visible = pushed < 1.6;

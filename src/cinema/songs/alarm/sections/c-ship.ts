@@ -22,6 +22,13 @@ export const TONES = { hull: 0.1, upper: 0.78, funnel: 0.62, funnelTop: 0.05, de
 export const LIST = { pitch: 0.085, roll: 0.035, sink: 3.2 };
 /** how bright the lit windows and portholes burn (HDR: above 1 they bloom into the print's halation) */
 export const GLOW = { windows: 2.6, lamps: 2.6 };
+/** (mv7) her lights on the sea: only the lit windows and portholes are reflected (the rest of the mirrored copy is
+ *  hidden), stretched down by `stretch` (a light on rippled water draws a long column, not a dot), and seen through
+ *  the sea's glaze where its ripple bands open (`open` 0..1 at most; `bands`: how many bands per e-fold of the
+ *  angle below the horizon, so they thin toward the horizon as ripples do; `along`: their length across the frame;
+ *  `drift`: how fast they roll toward the lens; `fade`: the angle below the horizon (rad) over which the glints thin
+ *  out, as steeper ripples are rarer). r3's sea was a still black glaze: her lights hung over a dead sea */
+export const REFLECT = { stretch: 1.6, gain: 0.8, open: 0.85, bands: 16, along: 40, drift: 1.2, fade: 0.05 };
 
 /** a hash for deterministic lit/unlit windows */
 const h1 = (n: number) => {
@@ -155,6 +162,9 @@ export class Ship {
   private emissive: THREE.MeshStandardMaterial[] = [];
   private lamps: THREE.MeshBasicMaterial;
   private sea: THREE.Mesh;
+  private seaMat!: THREE.ShaderMaterial;
+  /** (mv7) the reflection's window glow (MeshBasic copies of the emissive maps) */
+  private refGlow: THREE.MeshBasicMaterial[] = [];
   readonly stars: THREE.Points;
 
   constructor(cin: Cinema) {
@@ -387,13 +397,50 @@ export class Ship {
       g.add(s);
     }
     this.group.add(g);
-    // ---- the reflection: the same ship mirrored under the sea's glaze
+    // ---- the reflection: the same ship mirrored under the sea's glaze, (mv7) only her lights, stretched into columns
     this.refBody.copy(g, true);
-    this.reflect.scale.y = -1;
+    {
+      const hidden = new THREE.MeshBasicMaterial({ visible: false });
+      const glowFor = new Map<THREE.Material, THREE.MeshBasicMaterial>();
+      for (const m of this.emissive) {
+        const b = new THREE.MeshBasicMaterial({ map: m.emissiveMap, color: new THREE.Color().setScalar(GLOW.windows * REFLECT.gain) });
+        glowFor.set(m, b);
+        this.refGlow.push(b);
+      }
+      const swap = (m: THREE.Material) => (m === this.lamps ? m : (glowFor.get(m) ?? hidden));
+      this.refBody.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+      });
+    }
+    this.reflect.scale.y = -REFLECT.stretch;
     this.reflect.add(this.refBody);
     this.group.add(this.reflect);
-    // ---- the sea: a black glaze over the reflection, its surface catching a faint sheen
-    const seaMat = new THREE.MeshStandardMaterial({ color: silver(TONES.sea), roughness: 0.7, metalness: 0, transparent: true, opacity: 0.8, envMap: cin.envMap, envMapIntensity: 0.0, depthWrite: true });
+    // ---- the sea: a black glaze over the reflection; (mv7) its ripple bands open and close on her light columns,
+    //      breaking them into the dashes of light on a gently rippled sea (sized by the angle below the horizon, so
+    //      they never thin below a few pixels and the far water doesn't shimmer)
+    const seaMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: true,
+      uniforms: { uTime: { value: 0 }, uTone: { value: silver(TONES.sea).r }, uOpen: { value: REFLECT.open }, uBands: { value: REFLECT.bands }, uAlong: { value: REFLECT.along } },
+      vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: /* glsl */ `
+        uniform float uTime; uniform float uTone; uniform float uOpen; uniform float uBands; uniform float uAlong; varying vec3 vW;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+        void main(){
+          vec2 d = vW.xz - cameraPosition.xz;
+          float dist = max(length(d), 1e-3);
+          float below = max(cameraPosition.y - vW.y, 1e-4) / dist;
+          vec2 q = vec2(atan(d.x, -d.y) * uAlong, log(below) * uBands + uTime * ${REFLECT.drift.toFixed(3)});
+          float n = vn(q) * 0.6 + vn(q * vec2(2.7, 2.2) + 7.1) * 0.4;
+          float open = smoothstep(0.5, 0.82, n) * uOpen * exp(-below / ${REFLECT.fade.toFixed(3)});
+          gl_FragColor = vec4(vec3(uTone), 1.0 - open);
+        }`,
+    });
+    this.seaMat = seaMat;
     this.sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), seaMat);
     this.sea.rotation.x = -Math.PI / 2;
     this.sea.renderOrder = 2;
@@ -487,7 +534,9 @@ export class Ship {
     this.refBody.position.copy(this.body.position);
     const li = o.lights ?? 1;
     for (const m of this.emissive) m.emissiveIntensity = GLOW.windows * li;
+    for (const m of this.refGlow) m.color.setScalar(GLOW.windows * REFLECT.gain * li);
     this.lamps.color.setScalar(GLOW.lamps * li);
+    this.seaMat.uniforms.uTime.value = o.t ?? 0;
   }
 }
 

@@ -91,6 +91,7 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  *   snap      the left hand thrust toward camera, finger and thumb ready to snap ("Maestro!")
  *   pinch     the left finger and thumb pinched beside his face ("a teeny one")
  *   present   the left arm sweeps out, palm up
+ *   offer     the left palm offered up and forward, in front of him (present, kept clear of what stands at his side)
  *   shrug     both palms up, shoulders up
  *   point     the right index points ahead
  *   hips      hands on hips
@@ -137,7 +138,7 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  */
 
 // ====================================================================== types
-export const ARM_POSES = ['rest', 'sing', 'heart', 'wave', 'waveBig', 'tip', 'snap', 'pinch', 'present', 'shrug', 'point', 'hips', 'rail', 'hold', 'flash', 'wash', 'stamp', 'sweep', 'bow'] as const;
+export const ARM_POSES = ['rest', 'sing', 'heart', 'wave', 'waveBig', 'tip', 'snap', 'pinch', 'present', 'shrug', 'point', 'hips', 'rail', 'hold', 'flash', 'wash', 'stamp', 'sweep', 'bow', 'offer'] as const;
 export type ArmPose = (typeof ARM_POSES)[number];
 export type ArmMix = Partial<Record<ArmPose, number>>;
 export type MouthShape = 'closed' | 'A' | 'E' | 'O' | 'F' | 'smile';
@@ -254,12 +255,19 @@ export const ARM_DEFS: Record<ArmPose, PoseDef> = {
   hold: both({ w: [0.11, -0.04, 0.3], fing: [-0.35, 0.6, 0.5], palm: [-1, 0, 0], pole: [0.7, -0.6, -0.3], hand: 'pinch' }),
   flash: {
     L: { w: [0.1, -0.03, 0.29], fing: [-0.5, 0, 0.85], palm: [-0.2, -0.9, 0], pole: [0.7, -0.6, -0.3], hand: 'grip' },
-    R: { w: [-0.3, 0.56, 0.16], fing: [0.05, 1, 0.15], palm: [1, 0, 0], pole: [-0.9, -0.2, -0.3], hand: 'fist' },
+    // (mv7) held up like a torch: a thumbs-up fist (fingers forward, the palm toward the midline), so the flash pan's
+    // handle stands straight up through the fist and its trough sits over the thumb. r3 raised the fist fingers-up
+    // and the pan's handle ran down the forearm with the trough under the fist (upside down; the flash burst above
+    // an empty fist)
+    R: { w: [-0.29, 0.47, 0.2], fing: [0.12, 0.2, 1], palm: [1, 0, 0], pole: [-0.9, -0.2, -0.3], hand: 'fist' },
   },
   wash: both({ w: [0.1, -0.29, 0.36], fing: [0, -0.5, 1], palm: [0, -1, 0.1], pole: [0.6, -0.4, -0.6], hand: 'flat' }),
   stamp: { L: restL, R: { w: [-0.14, -0.12, 0.42], fing: [0, -1, 0.1], palm: [1, 0, 0], pole: [-0.7, -0.4, -0.5], hand: 'fist' } },
   sweep: { L: restL, R: { w: [0.16, -0.2, 0.42], fing: [1, -0.25, 0.2], palm: [0, -0.4, 1], pole: [-0.6, -0.6, -0.4], hand: 'flat' } },
   bow: { L: { w: [-0.01, -0.24, 0.21], fing: [-1, 0, 0.2], palm: [0, 0, -1], pole: [0.8, -0.3, -0.4], hand: 'flat' }, R: restR },
+  // (mv7, No. 16 only) 'present' held forward, toward the house: the open palm offered in front of him rather than out
+  // to his side (where the parlour barometer stands at his left hand in the final)
+  offer: { L: { w: [0.26, -0.08, 0.42], fing: [0.45, 0.05, 0.9], palm: [0, 1, 0.05], pole: [0.25, -1, -0.3], hand: 'open' }, R: restR },
 };
 /** the crooner's right hand between lines: the megaphone held by its handle at his hip, pointing forward */
 export const CROONER_REST: ArmDef = { w: [-0.2, -0.24, 0.2], fing: [1, -0.05, 0.08], palm: [0.05, 1, 0.05], pole: [-0.6, -0.4, -0.6], hand: 'grip' };

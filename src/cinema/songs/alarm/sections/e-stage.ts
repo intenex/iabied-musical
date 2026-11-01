@@ -147,7 +147,9 @@ export const ARMS = (T: ETimes): [number, ArmPose | ArmMix][] => [
   [T.i2, { sing: 0.8, rest: 0.2 }],
   [T.absurd, 'heart'],
   [T.so, { sing: 0.6, rest: 0.4 }],
-  [T.calmest, 'present'],
+  // (mv7) offered forward, not out to his side: 'present' put his left hand 0.46 m out, into the parlour barometer
+  // standing at his left (collide/16.md rows 7, 9, 12, 18)
+  [T.calmest, 'offer'],
   [T.words - 0.15, 'bow'],
   [T.wordsEnd + 0.4, 'rest'],
   [T.oh, 'wave'],

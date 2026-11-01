@@ -20,6 +20,13 @@ import { fillFitted } from '../../../kit/fit.ts';
  *   deck.update({ boatDrop: m (0 = at the davit heads), boatSwing: rad, lamps: 0..1, t })
  *   deck.boat (the lifeboat group, origin at its gunwale centre), deck.anchors (fixed world-ish points: rail, gauge spot)
  */
+/** (mv7) the lifeboat's fittings: the bottom boards' depth under the gunwale (m; the lady's floor in v2), the strakes'
+ *  width (clinker laps, m) and the ribs' spacing inside, the bow lantern (boat-local x, height over the gunwale,
+ *  its light's power and range, the flame's brightness) */
+export const BOAT = { floor: 0.62, strake: 0.13, rib: 0.34, lantern: { x: 3.55, y: 0.95, power: 2.6, range: 7, glow: 3.2 } };
+/** (mv7) the top row of lit portholes under the rail (m; rows 2.6 m apart): in the white sheer strake, so the
+ *  descent passes lit windows (r3's top row at −4.2 never came into view) */
+const PORT_Y = -1.5;
 export const DECK = { length: 22, depth: 6, wallH: 3.1, railH: 1.06, drop: 19.5, davitX: 3.9, boatOut: 1.55, boatHang: 1.25 };
 
 const h1 = (n: number) => {
@@ -136,6 +143,36 @@ function wallTextures(len: number) {
   return { map: tb, emissive: te };
 }
 
+/** (mv7) a ship's side plating, 7.2 m × 2.6 m a tile: four plates with butt seams, a lap along the top and bottom,
+ *  rivet rows along every seam, a little unevenness per plate */
+function platingTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 370;
+  const g = c.getContext('2d')!;
+  for (let i = 0; i < 4; i++) {
+    const v = 236 - Math.floor(h1(i * 5.3) * 14);
+    g.fillStyle = `rgb(${v},${v},${v - 3})`;
+    g.fillRect(i * 256, 0, 256, 370);
+  }
+  g.fillStyle = 'rgba(0,0,0,0.42)';
+  for (let i = 0; i < 4; i++) g.fillRect(i * 256, 0, 3, 370);
+  g.fillRect(0, 0, 1024, 4);
+  g.fillStyle = 'rgba(0,0,0,0.22)';
+  g.fillRect(0, 364, 1024, 6);
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  for (let x = 6; x < 1024; x += 11) {
+    g.fillRect(x, 10, 3, 3);
+    g.fillRect(x, 354, 3, 3);
+  }
+  for (let i = 0; i < 4; i++) for (let y = 16; y < 352; y += 11) g.fillRect(i * 256 + 9, y, 3, 3);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
 /** a lifebuoy's lettering around the ring (the ship's name and port) */
 function buoyTexture() {
   const c = document.createElement('canvas');
@@ -176,6 +213,56 @@ function numberTexture(n: string) {
   return t;
 }
 
+/** (mv7) clinker planking on the white hull: a dark lap line every BOAT.strake m of height, each strake a shade
+ *  darker toward its lower edge, and the ribs inside (back faces), in the hull's own (object) frame */
+function clinker(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uStrake = { value: BOAT.strake };
+    sh.uniforms.uRib = { value: BOAT.rib };
+    sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+    sh.fragmentShader = 'varying vec3 vObj;\nuniform float uStrake;\nuniform float uRib;\n' + sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      float sk = fract(-vObj.y / uStrake);
+      float lap = smoothstep(0.0, 0.07, sk) * (1.0 - 0.6 * smoothstep(0.93, 1.0, sk));
+      diffuseColor.rgb *= mix(0.55, 1.0, lap) * (1.0 - 0.07 * sk);
+      if (!gl_FrontFacing) {
+        float rb = abs(fract(vObj.x / uRib) - 0.5);
+        diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.03, 0.07, rb));
+      }`,
+    );
+  };
+  m.customProgramCacheKey = () => 'al-clinker';
+}
+
+/** (mv7) the lifeboat's bottom boards: a flat plank floor `depth` under the gunwale, following the hull's section
+ *  there (lifeboatGeometry's U-section), a few cm in from the planking; UVs along the planks */
+function bottomBoards(L: number, B: number, D: number, depth: number, seg = 40) {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  let n = 0;
+  for (let i = 0; i <= seg; i++) {
+    const u = 0.04 + (0.92 * i) / seg;
+    const x = (u - 0.5) * L;
+    const s = Math.sin(Math.PI * u);
+    const w = Math.pow(s, 0.62) * (B / 2);
+    const sheer = 0.18 * D * Math.pow(2 * Math.abs(u - 0.5), 2.2);
+    const sa = (sheer + depth) / (D * Math.pow(s, 0.25));
+    const half = sa >= 1 ? 0 : Math.max(0, Math.sqrt(1 - sa * sa) * w * 0.975 - 0.03);
+    pos.push(x, -depth, -half, x, -depth, half);
+    uv.push(x / 2, 0, x / 2, half / 1.2);
+    if (i > 0) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
+    n += 2;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** a steamer chair: a slatted reclining back, a seat, a leg rest, wooden frame */
 function steamerChair(m: THREE.Material) {
   const g = new THREE.Group();
@@ -208,6 +295,8 @@ function steamerChair(m: THREE.Material) {
 export class BoatDeck {
   readonly group = new THREE.Group();
   readonly boat = new THREE.Group();
+  /** (mv7) the lifeboat's bow lantern (its light) */
+  lantern!: THREE.PointLight;
   /** the lifeboat's hull mesh (white) and its gunwale */
   private falls: THREE.Mesh[] = [];
   private fallTops: THREE.Vector3[] = [];
@@ -304,11 +393,16 @@ export class BoatDeck {
       g.add(buoy);
     }
     // ---- the hull side below the rail: black plating, a white sheer strake, portholes
-    const hull = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, DECK.drop + 4), mat(cin, 0.1, { roughness: 0.4 }));
+    // (mv7) riveted plating: butt seams, laps and rivet rows (r3's sheer strake was a blank white band)
+    const plate = platingTexture();
+    const hullPlate = plate.clone();
+    hullPlate.repeat.set((L * 3) / 7.2, (DECK.drop + 4) / 2.6);
+    plate.repeat.set((L * 3) / 7.2, 1);
+    const hull = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, DECK.drop + 4), mat(cin, 0.1, { roughness: 0.4, map: hullPlate }));
     hull.position.set(0, -(DECK.drop + 4) / 2, 0.02);
     hull.rotation.y = 0;
     g.add(hull);
-    const strake = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, 2.6), mat(cin, 0.74));
+    const strake = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, 2.6), mat(cin, 0.74, { map: plate }));
     strake.position.set(0, -1.3, 0.025);
     g.add(strake);
     {
@@ -320,7 +414,7 @@ export class BoatDeck {
       for (let r = 0; r < 3; r++)
         for (let i = 0; i < 26; i++) {
           const on = h1(r * 99 + i) < 0.8;
-          M.compose(new THREE.Vector3(-L * 1.4 + i * 2.6 + r * 0.9, -4.2 - r * 2.6, 0.03), new THREE.Quaternion(), new THREE.Vector3(on ? 1 : 1e-4, on ? 1 : 1e-4, 1));
+          M.compose(new THREE.Vector3(-L * 1.4 + i * 2.6 + r * 0.9, PORT_Y - r * 2.6, 0.03), new THREE.Quaternion(), new THREE.Vector3(on ? 1 : 1e-4, on ? 1 : 1e-4, 1));
           inst.setMatrixAt(k++, M);
         }
       g.add(inst);
@@ -367,7 +461,24 @@ export class BoatDeck {
     {
       const hullGeo = lifeboatGeometry(8.6, 2.5, 1.05);
       const bm = mat(cin, 0.86, { roughness: 0.45, side: THREE.DoubleSide });
+      clinker(bm);
       this.boat.add(new THREE.Mesh(hullGeo, bm));
+      // (mv7) the bottom boards she stands on, 0.62 m under the gunwale (r3 had none: her feet stood on air in the
+      // white bowl), cut to the hull's own section at that depth
+      this.boat.add(new THREE.Mesh(bottomBoards(8.6, 2.5, 1.05, BOAT.floor), mat(cin, 0.42, { roughness: 0.7, map: planksTexture() })));
+      // (mv7) the boat's lantern on a short pole at the bow: it lights the boat, the people in it and the hull
+      // plating beside it (r3's lowering and descent were a grey shape on black)
+      {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, BOAT.lantern.y + 0.25, 6), mat(cin, 0.3));
+        pole.position.set(BOAT.lantern.x, (BOAT.lantern.y - 0.25) / 2 - 0.12, 0);
+        const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.2, 8, 1, true), mat(cin, 0.2, { wireframe: true }));
+        cage.position.set(BOAT.lantern.x, BOAT.lantern.y, 0);
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(BOAT.lantern.glow, BOAT.lantern.glow, BOAT.lantern.glow * 0.94) }));
+        flame.position.copy(cage.position);
+        this.lantern = new THREE.PointLight(0xffffff, BOAT.lantern.power, BOAT.lantern.range, 1.5);
+        this.lantern.position.set(BOAT.lantern.x - 0.05, BOAT.lantern.y + 0.05, 0);
+        this.boat.add(pole, cage, flame, this.lantern);
+      }
       const gun = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 64), mat(cin, 0.3));
       gun.scale.set(4.3, 1.25, 1);
       gun.rotation.x = Math.PI / 2;
