@@ -112,6 +112,12 @@ const S6_LOW_P = 0.2;
 const S6_CAPTION_P = 0.71;
 /** 16:9: the stalling core lifted a little too, so the embers low on the face sit above the lyric */
 const CORE_RAISE_L = 0.08;
+/** S10 TIPS (sweep 7, lens B; it was square-on: flat bars): the core seen three-quarters from the right (yaw °, + from
+ *  the right, at the face framing → at the bottom framing, eased with the shot's one move down), and lit by the case's
+ *  museum spot raking from the LEFT (core cm from the face's centre: low and wide, so its mirror gleam falls off the
+ *  face; lux at the face, the night's level) so the rods read round, each with a gleam down its steel */
+const TIPS_VIEW = { yaw: [26, 18] };
+const TIPS_KEY = { lux: 1.6, from: [-130, 35, 60] as const, angle: 0.42, penumbra: 0.9 };
 /** S2 (stalling): the graphite's glow (the embers pooled low must carry) and the red tips' flare (kept down: in the
  *  stall the tips sit in the xenon at the top, and the warm bottom should be the only warm thing) */
 const STALL_GLOW = 1.6;
@@ -703,6 +709,11 @@ const section: CinemaSection = {
         S11: () => st.page.position.clone(),
       };
       st.key.set(subj[sh.s]!(), SL.lux * (lights / LIGHTS_NIGHT), { angle: SL.angle });
+    } else if (sh.s === 'S10') {
+      core.group.updateMatrixWorld(true);
+      const c = core.anchor('center');
+      const from = core.group.localToWorld(c.clone().add(V(TIPS_KEY.from[0], TIPS_KEY.from[1], TIPS_KEY.from[2])));
+      st.key.set(core.group.localToWorld(c.clone()), TIPS_KEY.lux * (lights / LIGHTS_NIGHT), { from, angle: TIPS_KEY.angle, penumbra: TIPS_KEY.penumbra });
     } else st.key.off();
 
     // ---- camera
@@ -893,6 +904,9 @@ const section: CinemaSection = {
         pos = lerpV(a.pos, b.pos, k * 0.85);
         tgt = lerpV(a.target, b.target, k);
         fov = a.fov + (b.fov - a.fov) * k * 0.85;
+        // three-quarters from the right (TIPS_VIEW): the camera swung round the target
+        const yaw = THREE.MathUtils.degToRad(TIPS_VIEW.yaw[0] + (TIPS_VIEW.yaw[1] - TIPS_VIEW.yaw[0]) * k);
+        pos = tgt.clone().add(pos.clone().sub(tgt).applyAxisAngle(V(0, 1, 0), yaw));
         aperture = 0.004;
         break;
       }
