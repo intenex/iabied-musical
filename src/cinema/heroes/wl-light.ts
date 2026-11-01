@@ -302,6 +302,12 @@ export const HALL_U = {
   uDust: { value: 1 },
   /** the hall's air: how quickly distance hazes (per metre) */
   uFog: { value: 0.009 },
+  /** THE STITCHER'S LAMP (sweep 7): a small warm source by the work before sunrise; its colour × power (black = off),
+   * its position (world) and its size (m: softens the falloff close to it). setHallLight turns it off every
+   * sub-frame; a section that wants it calls setHallLamp after hall.update */
+  uLampCol: { value: new THREE.Color(0, 0, 0) },
+  uLampPos: { value: new THREE.Vector3(0, 1, 1) },
+  uLampR: { value: 0.12 },
 };
 
 /** write dawn(t) into the shared uniforms (once per sub-frame; the hall's update does it) */
@@ -316,13 +322,49 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
   HALL_U.uZenith.value.copy(d.zenith);
   HALL_U.uGlow.value = d.glow;
   HALL_U.uHallTime.value = t;
+  HALL_U.uLampCol.value.setRGB(0, 0, 0);
   return d;
+}
+
+/** the lamp's light: a candle-warm flame (linear) */
+export const LAMP_COL = new THREE.Color(1.0, 0.56, 0.24);
+/**
+ * Light the stitcher's lamp at world point `pos` for this sub-frame (after hall.update, which turns it off): `power`
+ * scales its light (irradiance at 1 m, × LAMP_COL; 0 = off), `r` its size (m). Its pool falls off with the square
+ * of the distance and rakes across the cloth from the side it stands on, so the weave and the stitches' relief read
+ * (the stitches' shadows lean away from it: hallKey). Read by every wl shader, the exposure meter (irrAt) and the
+ * glints of gold (hallSpec).
+ */
+/** A/B and tuning: `?wllamp=k[,dx,dy,out]` overrides a section's lamp (k: its share of the subject's light; 0 = off) */
+export const LAMP_QP: number[] | null =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).has('wllamp')
+    ? (new URLSearchParams(location.search).get('wllamp') ?? '0').split(',').map(Number)
+    : null;
+/**
+ * Light the stitcher's lamp for a shot: standing at world point `pos`, as bright as it needs to be to add `k` × the
+ * hall's light at time `t0` to the shot's subject (point `subj` facing `n`). A fixed moment, so the power is fixed and
+ * the rising dawn outgrows the lamp. Call after hall.update (the lamp is off then, so the hall's light excludes it).
+ */
+export function lampAt(pos: THREE.Vector3, subj: THREE.Vector3, n: THREE.Vector3, t0: number, k: number, r = 0.12) {
+  if (!(k > 0)) return;
+  const amb = irrAt(subj, n, t0);
+  const L = new THREE.Vector3().subVectors(pos, subj);
+  const r2 = L.lengthSq();
+  const ndl = Math.max(0.05, L.normalize().dot(n));
+  const lum = LAMP_COL.r * 0.3 + LAMP_COL.g * 0.55 + LAMP_COL.b * 0.15;
+  setHallLamp(pos, (k * amb * (r2 + r * r)) / (ndl * lum), r);
+}
+export function setHallLamp(pos: THREE.Vector3Like, power: number, r = 0.12, col: THREE.Color = LAMP_COL) {
+  HALL_U.uLampPos.value.set(pos.x, pos.y, pos.z);
+  HALL_U.uLampCol.value.copy(col).multiplyScalar(Math.max(0, power));
+  HALL_U.uLampR.value = r;
 }
 
 const f = (x: number) => x.toFixed(4);
 export const HALL_GLSL = /* glsl */ `
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol; uniform vec3 uEastCol; uniform vec3 uBounceCol;
 uniform vec3 uRoomCol; uniform vec3 uHorizon; uniform vec3 uZenith; uniform float uGlow; uniform float uBacklit; uniform float uHallTime; uniform float uDust; uniform float uFog;
+uniform vec3 uLampCol; uniform vec3 uLampPos; uniform float uLampR;
 #ifndef WL_NOISE
 #define WL_NOISE
 ${NOISE}
@@ -403,6 +445,14 @@ vec3 wlEastDir(vec3 p){
 // how much window light reaches p: brighter near the south windows and toward the east end
 float wlSkyFall(vec3 p){ return 0.78 + 0.22 * clamp(p.z / HALL_W, 0.0, 1.0); }
 float wlEastFall(vec3 p){ return 0.35 + 0.65 * exp(-(HALL_LEN - p.x) / 16.0); }
+// the stitcher's lamp (black = off): its light at p facing n, wrapped by w, softened within uLampR of it
+bool wlLampOn(){ return uLampCol.r + uLampCol.g + uLampCol.b > 1e-5; }
+vec3 wlLampIrr(vec3 p, vec3 n, float wrap){
+  if (!wlLampOn()) return vec3(0.0);
+  vec3 d = uLampPos - p; float r2 = dot(d, d); vec3 L = d * inversesqrt(max(r2, 1e-6));
+  float ndl = max((dot(n, L) + wrap) / (1.0 + wrap), 0.0);
+  return uLampCol * ndl / (r2 + uLampR * uLampR);
+}
 vec3 hallIrrSoft(vec3 p, vec3 n, float wrap){
   float sm = sunMask(p);
   float ndl = (dot(n, uSunDir) + wrap) / (1.0 + wrap);
@@ -413,6 +463,7 @@ vec3 hallIrrSoft(vec3 p, vec3 n, float wrap){
   irr += uEastCol * wlEastFall(p) * max(ke, 0.0);
   irr += uBounceCol * max(0.0, 0.55 - 0.45 * n.y);
   irr += uRoomCol * (0.85 + 0.15 * n.y);
+  irr += wlLampIrr(p, n, wrap);
   return irr;
 }
 vec3 hallIrr(vec3 p, vec3 n){ return hallIrrSoft(p, n, 0.0); }
@@ -455,6 +506,12 @@ vec3 hallSpec(vec3 p, vec3 n, vec3 v, float rough){
   vec3 s = uSunCol * sm * d * max(dot(n, uSunDir), 0.0) * 0.25;
   vec3 r = reflect(-v, n);
   s += wlEnvR(p, r, rough) * (1.0 - rough * 0.7);
+  if (wlLampOn()) {
+    vec3 dl = uLampPos - p; float r2 = dot(dl, dl); vec3 Ll = dl * inversesqrt(max(r2, 1e-6));
+    vec3 hl = normalize(Ll + v); float nhl = max(dot(n, hl), 0.0);
+    float dd = a / (3.14159 * pow(nhl * nhl * (a - 1.0) + 1.0, 2.0) + 1e-5);
+    s += uLampCol * dd * max(dot(n, Ll), 0.0) * 0.25 / (r2 + uLampR * uLampR);
+  }
   return s;
 }
 // light arriving from behind a surface whose front faces n (the sun through linen)
@@ -471,6 +528,12 @@ vec3 hallKey(vec3 p, vec3 n, out float frac, out float soft){
   float sunE = dot(uSunCol, vec3(0.3, 0.55, 0.15)) * sm * max(dot(n, uSunDir), 0.0);
   float skyE = dot(uSkyCol, vec3(0.3, 0.55, 0.15)) * wlSkyFall(p) * 0.8 + dot(uEastCol, vec3(0.3, 0.55, 0.15)) * wlEastFall(p) * 0.6;
   float tot = sunE + skyE + 1e-5;
+  // the stitcher's lamp, where it outshines the windows: the stitches' shadows lean away from it
+  if (wlLampOn()) {
+    vec3 dl = uLampPos - p; float r2 = dot(dl, dl); vec3 Ll = dl * inversesqrt(max(r2, 1e-6));
+    float lampE = dot(uLampCol, vec3(0.3, 0.55, 0.15)) * max(dot(n, Ll), 0.0) / (r2 + uLampR * uLampR);
+    if (lampE > max(sunE, skyE * 0.5)) { frac = lampE / (tot + lampE); soft = 0.06; return Ll; }
+  }
   if (sunE > skyE * 0.25) { frac = sunE / tot; soft = 0.012; return uSunDir; }
   // no sun here: the windows are the key, a big soft light; where the east window's glow dominates (before
   // sunrise) it rakes along the hanging from the east, so the shadows lean west and are less diffuse
@@ -520,6 +583,13 @@ export function irrAt(p: THREE.Vector3Like, n: THREE.Vector3Like, t: number): nu
   e += lum(d.east) * (0.35 + 0.65 * Math.exp(-(HALL.len - p.x) / 16)) * Math.max(0, (N.dot(east) + 0.35) / 1.35);
   e += lum(d.bounce) * Math.max(0, 0.55 - 0.45 * N.y);
   e += lum(d.room) * (0.85 + 0.15 * N.y);
+  // the stitcher's lamp, as set for this sub-frame
+  const lc = HALL_U.uLampCol.value;
+  if (lc.r + lc.g + lc.b > 1e-5) {
+    const L = HALL_U.uLampPos.value.clone().sub(p as THREE.Vector3);
+    const r2 = L.lengthSq();
+    e += (lum(lc) * Math.max(0, N.dot(L.normalize()))) / (r2 + HALL_U.uLampR.value ** 2);
+  }
   return e;
 }
 

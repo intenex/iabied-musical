@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { WL } from '../palette.ts';
-import { Hall, initDawn, hallGrade, hallWarm, panelSurface, PANELS } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, panelFrame, PANELS, lampAt, LAMP_QP } from '../../../heroes/wl-hall.ts';
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { panel1, panel2Fate, P1, P2X } from './v2-panel.ts';
@@ -106,6 +106,15 @@ const SHOT = { fov: 30, pfov: 46 };
 const ANGLE = { s1: 22, s2: -22, s3: 22, s4: -22, s5: -22, apK: 0.01, papK: 0.007, ps3: 36 };
 /* 9:16 (sweep 7): the ship (S2) and the war's follow (S3) frame the hanging, not the wall (b-shot HANG_P: they were a
  * band in the top half of the tall frame over a bare half of wall) */
+
+/**
+ * THE STITCHER'S LAMP (sweep 7, Light; OFF: k 0, tried and not landed, see docs/progress/mv/sweep7/19.md › window 6):
+ * a warm lamp by the work before sunrise, below the hanging and west of each shot's subject. Its place from the
+ * shot's subject (panel-local m: `dx` along, `dy` up; `out` m from the cloth), `k`: what it adds to the subject's
+ * light (× the hall's at the section's start; 0 = off). `?wllamp=k,dx,dy,out` overrides it for A/B. Subjects:
+ * lampSubject(). wl-light › lampAt / setHallLamp.
+ */
+const LAMP = { k: 0, dx: -1.0, dy: -0.35, out: 0.6 };
 
 let hall: Hall;
 let w1: StitchWork, w2: StitchWork;
@@ -244,6 +253,11 @@ const section: CinemaSection = {
     w1.autoDetail(cin.camera.position);
     w2.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
+    // the stitcher's lamp, placed from the shot's subject (fixed per shot, so it never slides with a move)
+    const la = lampSubject(k);
+    const q = LAMP_QP ?? [LAMP.k, LAMP.dx, LAMP.dy, LAMP.out];
+    const f = panelFrame(la.panel);
+    lampAt(panelPoint(la.panel, la.x + q[1], la.y + q[2]).addScaledVector(f.normal, q[3]), panelPoint(la.panel, la.x, la.y), f.normal, 44.62, q[0]);
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n } });
   },
   lyrics: (ctx, t) => {
@@ -253,6 +267,12 @@ const section: CinemaSection = {
     return { ...LIFE, place: 'low' };
   },
 };
+
+/** the stitcher's lamp's subject in shot k (its starting region's centre; S5 on WAR) */
+function lampSubject(k: number): { panel: string; x: number; y: number } {
+  const r = [R_1945, R_ISLAND, R_SHIP, R_CAPTION, R_FIRE, R_FALLOUT, R_DEAD][k];
+  return r ?? { panel: 'p2', x: (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, y: (warBox.y0 + warBox.y1) / 2 };
+}
 
 /** a cloth shot's options: its angle (deg, ANGLE) and the lens opened with the distance (ANGLE.apK) */
 function shotOpts(cin: { portrait: boolean }, yaw: number, o: ShotOpts = {}): ShotOpts {
