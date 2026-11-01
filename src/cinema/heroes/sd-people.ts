@@ -989,6 +989,17 @@ export class SdPerson {
     if (skinned[0]) skinned[0].geometry = geos[0];
     if (skinned[1]) skinned[1].geometry = geos[1];
     for (const c of skinned) c.material = bodyMat;
+    // No. 16's rigs come with their props in the right hand (the photographer bodies' flash pan, the friend's hanky, a
+    // megaphone): nobody here carries one but their card (sweep 7, the collision probe: the dad's and every
+    // photographer-bodied fan's flash pan, dressed as a glove, stuck up out of the right hand and through the cards)
+    for (const s of ['L', 'R'] as const) {
+      const sdOwned = (o: THREE.Object3D) => {
+        let k = false;
+        o.traverse((c) => (k ||= !!c.userData.sdProp));
+        return k;
+      };
+      for (const c of [...P.hand[s].children]) if (c !== P.handRig[s].root && !sdOwned(c)) P.hand[s].remove(c);
+    }
     for (const s of ['L', 'R'] as const) P.hand[s].traverse((o) => ((o as THREE.Mesh).isMesh && !(o as THREE.Mesh).userData.sdProp ? ((o as THREE.Mesh).material = handMat) : null));
     // the head's meshes: count materials (the head and its six mouths share one; brows two; lids two; the hair one)
     const headG = P.head.children[0];
