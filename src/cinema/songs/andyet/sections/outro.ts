@@ -165,7 +165,8 @@ const PEER_LENS = { ap: 0.011, out: [0.9, 2.7] as const, back: [0.4, 1.9] as con
 const CLOSE = { at: 189.17, mask: 'whale' as GodId, d: [2.6, 2.4] as const, yaw: -0.75, tilt: 0.0, lead: { L: 0.35, P: 0.05 }, aim: 0.1, track: 1.0, follow: 0.5, fov: { L: 24, P: 38 }, ap: 0.014 };
 /**
  * the cube in the glaze: the human masks' porcelain mirrors the AI piece's lattice cube (heroes/ay-masks.ts traces the
- * reflected view ray against its box; on all the outro's human masks from the peer on, but it only reads at the close).
+ * reflected view ray against its box). The close's masks only: in the peer and the crane the box shrank to a hard pinpoint
+ * (a bright dot on the brow, specks at the lips: sweep 7's gating check), so the wides keep the glaze's soft point highlight.
  * `k` = its radiance in the glaze (x the cube's blue, eased in with PEER_LOOK.in); `grow` = the mirrored box over the
  * piece's selection box (AI_BOX: the lattice and its glow).
  */
@@ -175,9 +176,11 @@ const MIRROR = { k: 30, grow: 1.25 };
  * fill drops to `fill` (x the lean light), the cube's light on the face rises `src` times with a harder terminator
  * (`wrap`; 0.25 in the wides) from lower down (`y` m under the cube's foot; PEER_SRC.y in the wides: the lit board below
  * it), so the face models from below and the crown falls into the dark. `craze` = the glaze's
- * crack network (all the outro's human masks; it fades out below a pixel, so it only reads here).
+ * crack network (all the outro's human masks; it fades out below a pixel, so it only reads here). `aoLift` = how far the
+ * shell's baked occlusion is lifted toward its rolled rim (the close only: the rim's fillet read as a soft dark stain on
+ * the crown's shadow side; ay-masks.ts `uAoLift`).
  */
-const CLOSE_LIGHT = { fill: 0.05, src: 1.6, wrap: 0.05, y: -2.0, craze: 1.0 };
+const CLOSE_LIGHT = { fill: 0.05, src: 1.6, wrap: 0.05, y: -2.0, craze: 1.0, aoLift: 1.0 };
 /** the crane's first leg (up off the orbit to the high mid pose) takes this share of the crane; it was 0.35 and peaked at
  *  29 px a frame (16:9) and 47 (9:16); the longer leg keeps it calm */
 const CRANE_SPLIT = 0.5;
@@ -318,9 +321,9 @@ function humanPoses(T: T, t: number, look = 0, close = 0) {
   const out: Partial<Record<GodId, MaskPose & { show?: number }>> = {};
   const src = aiPos(T, t).add(new THREE.Vector3(0, close ? CLOSE_LIGHT.y : PEER_SRC.y, 0));
   const srcCol = PEER_SRC.col.clone().multiplyScalar(PEER_SRC.k * look * (close ? CLOSE_LIGHT.src : 1));
-  // the cube in the glaze (MIRROR): the AI piece's box, world centre and half extents
+  // the cube in the glaze (MIRROR, the close only): the AI piece's box, world centre and half extents
   let mirror: MaskPose['mirror'];
-  if (look > 0 && ai) {
+  if (close && look > 0 && ai) {
     const box = pieceBox(ai.group);
     const s = ai.group.scale.x * MIRROR.grow;
     mirror = { centre: box.centre, half: new THREE.Vector3(AI_BOX.half * s, ((AI_BOX.top - AI_BOX.bottom) / 2) * s, AI_BOX.half * s), col: CHER.clone().multiplyScalar(MIRROR.k * look) };
@@ -333,7 +336,7 @@ function humanPoses(T: T, t: number, look = 0, close = 0) {
     const lean = easeInOutCubic(seg(t, LEAN_FROM + li * LEAN_STEP, LEAN_FROM + li * LEAN_STEP + 1.6));
     const peer = smooth(seg(t, PEER_AT + li * 0.12, PEER_AT + li * 0.12 + 1.4));
     const fill = close ? CLOSE_LIGHT.fill : lerp(1, PEER_LOOK.fill, look);
-    out[g] = { show, lean, peer, light: (1 + 0.5 * lean) * fill, turnTo: square2Pos(1), turn: 0.7 * lean, src, srcCol, mirror, srcWrap: close ? CLOSE_LIGHT.wrap : 0.25, craze: CLOSE_LIGHT.craze * look };
+    out[g] = { show, lean, peer, light: (1 + 0.5 * lean) * fill, turnTo: square2Pos(1), turn: 0.7 * lean, src, srcCol, mirror, srcWrap: close ? CLOSE_LIGHT.wrap : 0.25, craze: CLOSE_LIGHT.craze * look, aoLift: close ? CLOSE_LIGHT.aoLift : 0 };
   });
   return out;
 }

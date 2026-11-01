@@ -630,7 +630,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
   uniform float uWear, uGiltHi, uTool, uHeadYaw, uBelly;
   uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK;
   uniform vec3 uSrcL, uSrcC, uMirP, uMirH, uMirC;
-  uniform float uSrcW, uCraze;
+  uniform float uSrcW, uCraze, uAoLift;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
   varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh; varying float vCv;
@@ -752,6 +752,11 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float wInlay = vMat.x, wGilt = vMat.y, wEye = vMat.z, wMouth = vMat.w, wSec = vMat2.x;
   #if KIND == 6
     wSec = 1.0;
+    // the AO lifted toward the rolled rim (uAoLift: the outro's close only, 0 elsewhere, so every other shot is untouched):
+    // the bake reads the fillet where the rim's bead meets the shell as a deep hollow, and at a close it showed as a soft
+    // dark stain on the crown's shadow side. The face's own hollows (eyes, nose, mouth: local z above ~0.26) keep theirs
+    float aoF = mix(vAO, 1.0, uAoLift * smoothstep(0.26, 0.1, vL.z));
+    #define vAO aoF
   #endif
     // ================================================================ THE MEDIUM
     // One commissioned set of temple masks: camphor wood carved with a gouge, a black
@@ -1065,6 +1070,7 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uMirC: { value: new THREE.Vector3() },
       uSrcW: { value: 0.25 },
       uCraze: { value: 0 },
+      uAoLift: { value: 0 },
       uKeyL: { value: new THREE.Vector3(k[0], k[1], k[2]).normalize() },
       uKeyK: { value: L.keyK ?? 0.8 },
       uRigK: { value: L.rigK ?? 0.35 },

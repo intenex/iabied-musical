@@ -1208,6 +1208,8 @@ export interface MaskPose {
    *  (0..1; it reads only at a close) */
   srcWrap?: number;
   craze?: number;
+  /** human masks: the AO lifted toward the shell's rolled rim (0..1; a close's cheat: the rim's fillet baked as a dark stain) */
+  aoLift?: number;
 }
 export interface MaskState {
   pos: THREE.Vector3;
@@ -2063,6 +2065,7 @@ export class GodTable {
       } else u.uMirC.value.set(0, 0, 0);
       u.uSrcW.value = hp?.srcWrap ?? 0.25;
       u.uCraze.value = hp?.craze ?? 0;
+      u.uAoLift.value = hp?.aoLift ?? 0;
       if (MASK_DEV) this.devUniforms(M);
     }
 
