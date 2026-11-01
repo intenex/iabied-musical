@@ -295,7 +295,7 @@ export const EDITOR_LINES = ASIDE.editor.lines;
 export const EDITOR_CHARS = EDITOR_LINES.reduce((s, l) => s + l.length + 1, 0);
 
 export interface DetectorState {
-  /** 0..1 the gadget assembling (lines drawing in) */
+  /** 0..1 the gadget assembling (the 3D render builds it; the words land with it) */
   build: number;
   /** 0..1 the cursor's travel to the wire */
   cursor: number;
@@ -304,103 +304,73 @@ export interface DetectorState {
   /** 0..1 the light dying */
   dark: number;
   t: number;
+  /** the 3D render's viewport (canvas px: x, y, w, h): cleared here, so the render shows through (aside-detector.ts) */
+  view: readonly [number, number, number, number];
+  /** canvas px of the lamp (its WATCHING / OFF label) and of the cut in the lead (the cursor and the spark) */
+  lamp: { x: number; y: number };
+  cut: { x: number; y: number };
 }
 
-/** the cheat detector: a little gadget with a lens and a status light, drawn as a clean diagram */
+/** the cheat detector's window: the name and the ask over a cleared viewport where its 3D render shows (a real
+ *  white watch-camera with a green lamp, its lead to a battery: aside-detector.ts); the lamp's label, the cursor
+ *  with its scissors and the spark at the cut are drawn here, at the points the render projects */
 export function drawDetector(c: Ctx, s: DetectorState) {
-  const { W, H, tall } = dims(c);
+  const { W, tall } = dims(c);
   const D = ASIDE.detector;
   c.save();
   chrome(c, D.window);
+  // the viewport: transparent, with a hairline frame and soft rounded corners (the render shows through)
+  const [vx, vy, vw, vh] = s.view;
+  c.save();
+  c.beginPath();
+  c.roundRect(vx, vy, vw, vh, 18);
+  c.globalCompositeOperation = 'destination-out';
+  c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(216,220,226,0.14)';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.roundRect(vx, vy, vw, vh, 18);
+  c.stroke();
   c.textBaseline = 'alphabetic';
   c.fillStyle = '#FFFFFF';
   ls(c, 2);
   fit(c, D.name, (z) => `800 ${z}px "Inter Tight"`, tall ? 72 : 60, W - 140);
-  c.fillText(D.name, 70, tall ? 180 : 160);
+  c.fillText(D.name, 70, tall ? 180 : 140);
   mono(c, tall ? 26 : 24, 500);
   c.fillStyle = 'rgba(216,220,226,0.7)';
   ls(c, 0);
-  c.fillText(D.ask, 72, tall ? 232 : 205);
-  // the gadget: body, lens, light; a wire to the power (side by side, or stacked when tall)
-  const cx = tall ? W * 0.5 : W * 0.42;
-  const cy = tall ? H * 0.38 : H * 0.6;
+  c.fillText(D.ask, 72, tall ? 232 : 190);
   const b = clamp01(s.build);
-  const stroke = (p: number, f: () => void) => {
-    if (p <= 0) return;
-    c.save();
-    c.globalAlpha = Math.min(1, p * 1.4);
-    f();
-    c.restore();
-  };
-  c.lineWidth = 6;
-  c.strokeStyle = '#D8DCE2';
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  stroke(b / 0.3, () => {
-    c.beginPath();
-    c.roundRect(cx - 220, cy - 140, 440, 280, 34);
-    c.stroke();
-  });
-  stroke((b - 0.25) / 0.25, () => {
-    c.beginPath();
-    c.arc(cx - 60, cy, 86, 0, Math.PI * 2);
-    c.stroke();
-    c.beginPath();
-    c.arc(cx - 60, cy, 46, 0, Math.PI * 2);
-    c.fillStyle = 'rgba(120,170,255,0.18)';
-    c.fill();
-    c.stroke();
-  });
   const dark = clamp01(s.dark);
-  stroke((b - 0.45) / 0.2, () => {
+  // the lamp's label: a small tag with a leader, beside the lamp (lands with the lamp)
+  const la = clamp01((b - 0.55) / 0.2);
+  if (la > 0) {
+    c.save();
+    c.globalAlpha = la;
+    const on = dark < 0.5;
+    const lab = on ? D.watching : D.blind;
+    mono(c, tall ? 30 : 28, 700);
+    const tw = c.measureText(lab).width;
+    // 9:16 looks down on the gadget, so its tag sits above the shell (beside the lamp it covered the white face)
+    const lx = s.lamp.x + (tall ? 40 : 90);
+    const ly = s.lamp.y - (tall ? 230 : 80);
+    c.strokeStyle = on ? 'rgba(63,212,122,0.8)' : 'rgba(216,220,226,0.45)';
+    c.lineWidth = 2;
     c.beginPath();
-    c.arc(cx + 130, cy - 60, 32, 0, Math.PI * 2);
-    const on = 1 - dark;
-    c.fillStyle = `rgba(63,212,122,${0.15 + 0.85 * on})`;
-    c.shadowColor = '#3FD47A';
-    c.shadowBlur = 40 * on;
+    c.moveTo(s.lamp.x + 14, s.lamp.y - 12);
+    c.lineTo(lx - 10, ly + 8);
+    c.lineTo(lx - 10 + 0, ly + 8);
+    c.stroke();
+    c.fillStyle = 'rgba(14,16,20,0.78)';
+    c.beginPath();
+    c.roundRect(lx - 10, ly - 26, tw + 28, 44, 8);
     c.fill();
-    c.shadowBlur = 0;
-    c.stroke();
-    mono(c, 26, 700);
-    c.fillStyle = dark > 0.5 ? 'rgba(216,220,226,0.45)' : '#3FD47A';
-    const lab = dark > 0.5 ? D.blind : D.watching;
-    c.fillText(lab, cx + 130 - c.measureText(lab).width / 2, cy + 10);
-  });
-  // the power, and the wire from the body to it (split at the snip point)
-  const bx = tall ? W * 0.5 : W * 0.8;
-  const by = tall ? H * 0.66 : cy + 40;
-  const p0 = tall ? { x: cx + 40, y: cy + 140 } : { x: cx + 220, y: cy + 40 };
-  const p1 = tall ? { x: bx, y: by - 128 } : { x: bx - 70, y: by };
-  const dx = p1.x - p0.x;
-  const dy = p1.y - p0.y;
-  const len = Math.hypot(dx, dy);
-  const ux = dx / len;
-  const uy = dy / len;
-  // the sag is sideways to the wire (down when it runs across, right when it runs down)
-  const nx = tall ? 1 : 0;
-  const ny = tall ? 0 : 1;
-  const mid = { x: (p0.x + p1.x) / 2 + nx * 40, y: (p0.y + p1.y) / 2 + ny * 40 };
-  stroke((b - 0.6) / 0.25, () => {
-    c.strokeStyle = '#D8DCE2';
-    c.beginPath();
-    c.roundRect(bx - 70, by - 110, 140, 220, 16);
-    c.stroke();
-    c.fillStyle = '#D8DCE2';
-    c.fillRect(bx - 26, by - 128, 52, 18);
-    const gap = 46 * clamp01(s.snip);
-    c.strokeStyle = '#E8B04A';
-    c.lineWidth = 8;
-    // each half springs away from the cut, and droops
-    c.beginPath();
-    c.moveTo(p0.x, p0.y);
-    c.quadraticCurveTo((p0.x + mid.x) / 2 + nx * 30, (p0.y + mid.y) / 2 + ny * 30, mid.x - ux * gap + nx * gap * 1.4, mid.y - uy * gap + ny * gap * 1.4);
-    c.stroke();
-    c.beginPath();
-    c.moveTo(mid.x + ux * gap + nx * gap * 1.2, mid.y + uy * gap + ny * gap * 1.2);
-    c.quadraticCurveTo((mid.x + p1.x) / 2 + nx * 30, (mid.y + p1.y) / 2 + ny * 30, p1.x, p1.y);
-    c.stroke();
-  });
+    c.fillStyle = on ? '#3FD47A' : 'rgba(216,220,226,0.6)';
+    c.fillText(lab, lx + 4, ly + 6);
+    c.restore();
+  }
+  const mid = s.cut;
   // the snip: a white spark at the cut, gone in a few frames
   const sp = clamp01(s.snip);
   if (sp > 0 && sp < 1) {

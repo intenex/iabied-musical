@@ -26,6 +26,9 @@ export const DESK = {
 export const PAPER = { w: 2.1, h: 2.97 };
 /** daylight levels: the window key, the sky fill */
 export const DAY = { key: 0.9, sun: 2300, fill: 0.55 };
+/** the second shaft of sun through the blinds, from a window off left and in front of the desk: slatted stripes
+ *  across the monitor's bezel and stand, the keyboard and the mug (the monitor shots S2-S4 and the wide S3) */
+export const SUN_DESK = { pos: [-15, 10.5, 6.5] as const, at: [-0.6, 2.4, -1.2] as const, power: 1900, angle: 0.37, penumbra: 0.4, color: '#FFF1DC' };
 
 const lin = (h: string | number) => new THREE.Color(h as THREE.ColorRepresentation);
 
@@ -79,9 +82,11 @@ export class DeskSet {
   readonly key: THREE.DirectionalLight;
   readonly fill: THREE.HemisphereLight;
   readonly sun: THREE.SpotLight;
+  readonly sunDesk!: THREE.SpotLight;
   /** the monitor in use (landscape or pivoted) */
   readonly mon: typeof DESK.monitor;
   private screenTex: THREE.CanvasTexture;
+  private viewU!: { uView: { value: THREE.Texture | null }; uViewOn: { value: number }; uViewRect: { value: THREE.Vector4 } };
   private paperTex: THREE.CanvasTexture;
   private paperKey = '';
   /** the header phrases' rectangles on the page (canvas px), from the last draw */
@@ -122,16 +127,23 @@ export class DeskSet {
       leg.position.set(sx * 10.2, -3.9, 4.2);
       g.add(leg);
     }
-    // the monitor: plain dark grey plastic on a stand
+    // the monitor: a thin black glass bezel on a brushed aluminium shell, an aluminium arm and foot
     const M = (this.mon = cin.portrait ? DESK.monitorTall : DESK.monitor);
-    const plastic = std('#2A2B2E', env, 0.45, 0.35);
-    const base = new THREE.Mesh(new RoundedBoxGeometry(2.4, 0.12, 1.6, 2, 0.05), plastic);
-    base.position.set(M.x, 0.06, M.z);
-    const neck = new THREE.Mesh(new RoundedBoxGeometry(0.42, 2.5, 0.22, 2, 0.05), plastic);
-    neck.position.set(M.x, 1.3, M.z - 0.25);
-    const body = new THREE.Mesh(new RoundedBoxGeometry(M.w + 0.3, M.h + 0.32, 0.26, 3, 0.06), plastic);
-    body.position.set(M.x, M.y, M.z);
-    for (const m of [base, neck, body]) {
+    // bead-blasted anodised aluminium: matte enough to take the blinds' stripes (a mirror-bright one read as a white block)
+    const alu = new THREE.MeshPhysicalMaterial({ color: lin('#A3A8AF'), metalness: 0.55, roughness: 0.42, anisotropy: 0.6, envMap: env, envMapIntensity: 0.35 });
+    const bezelM = new THREE.MeshPhysicalMaterial({ color: lin('#0E0F11'), metalness: 0, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06, envMap: env, envMapIntensity: 0.55 });
+    const base = new THREE.Mesh(new RoundedBoxGeometry(2.7, 0.1, 1.9, 3, 0.045), alu);
+    base.position.set(M.x, 0.05, M.z - 0.1);
+    const neck = new THREE.Mesh(new RoundedBoxGeometry(1.15, 3.1, 0.14, 3, 0.06), alu);
+    neck.position.set(M.x, 1.75, M.z - 0.62);
+    neck.rotation.x = -0.12;
+    const shell = new THREE.Mesh(new RoundedBoxGeometry(M.w + 0.16, M.h + 0.2, 0.2, 4, 0.08), alu);
+    shell.position.set(M.x, M.y, M.z - 0.06);
+    const hump = new THREE.Mesh(new RoundedBoxGeometry(M.w * 0.42, M.h * 0.38, 0.22, 4, 0.1), alu);
+    hump.position.set(M.x, M.y - M.h * 0.08, M.z - 0.22);
+    const body = new THREE.Mesh(new RoundedBoxGeometry(M.w + 0.14, M.h + 0.18, 0.06, 3, 0.03), bezelM);
+    body.position.set(M.x, M.y, M.z + 0.1);
+    for (const m of [base, neck, shell, hump, body]) {
       m.castShadow = true;
       m.receiveShadow = true;
       g.add(m);
@@ -142,7 +154,28 @@ export class DeskSet {
     this.screenTex = new THREE.CanvasTexture(this.screenCv);
     this.screenTex.colorSpace = THREE.SRGBColorSpace;
     this.screenTex.anisotropy = 8;
-    this.screen = new THREE.Mesh(new THREE.PlaneGeometry(M.w, M.h), new THREE.MeshBasicMaterial({ map: this.screenTex, toneMapped: false, color: new THREE.Color(0.95, 0.95, 0.95) }));
+    const screenMat = new THREE.MeshBasicMaterial({ map: this.screenTex, toneMapped: false, color: new THREE.Color(0.95, 0.95, 0.95) });
+    // a 3D render shown through the canvas where it is clear (S4's detector: aside-detector.ts); off = the canvas alone
+    const vu = { uView: { value: null as THREE.Texture | null }, uViewOn: { value: 0 }, uViewRect: { value: new THREE.Vector4(0, 0, 1, 1) } };
+    this.viewU = vu;
+    screenMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, vu);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uView; uniform float uViewOn; uniform vec4 uViewRect;')
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          if (uViewOn > 0.5) {
+            vec2 vq = (vMapUv - uViewRect.xy) / uViewRect.zw;
+            vec3 vr = texture2D(uView, clamp(vq, 0.0, 1.0)).rgb;
+            vr = vr / (1.0 + 0.18 * vr);
+            diffuseColor.rgb = mix(vr, diffuseColor.rgb, diffuseColor.a);
+          }
+          diffuseColor.a = 1.0;`,
+        );
+    };
+    screenMat.customProgramCacheKey = () => 'icDeskScreenView';
+    this.screen = new THREE.Mesh(new THREE.PlaneGeometry(M.w, M.h), screenMat);
     this.screen.position.set(M.x, M.y, M.z + 0.135);
     g.add(this.screen);
     // a faint glass reflection over the screen
@@ -152,22 +185,26 @@ export class DeskSet {
     );
     glass.position.set(M.x, M.y, M.z + 0.14);
     g.add(glass);
-    // keyboard and mouse (plain grey)
-    const kb = new THREE.Mesh(new RoundedBoxGeometry(4.4, 0.22, 1.5, 2, 0.06), std('#C9C9C6', env, 0.5, 0.3));
-    kb.position.set(-0.2, 0.11, 0.9);
+    // keyboard: a slim aluminium base with white caps (five rows and a space bar)
+    const kb = new THREE.Mesh(new RoundedBoxGeometry(4.5, 0.12, 1.6, 2, 0.05), alu);
+    kb.position.set(-0.2, 0.06, 0.9);
     kb.castShadow = true;
     kb.receiveShadow = true;
     g.add(kb);
-    const keyGeo = new RoundedBoxGeometry(0.28, 0.08, 0.28, 1, 0.03);
-    const keys = new THREE.InstancedMesh(keyGeo, std('#E9E9E6', env, 0.55, 0.25), 52);
+    const capMat = new THREE.MeshPhysicalMaterial({ color: lin('#F1F1EE'), roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4, envMap: env, envMapIntensity: 0.3 });
+    const keyGeo = new RoundedBoxGeometry(0.27, 0.07, 0.25, 2, 0.03);
+    const keys = new THREE.InstancedMesh(keyGeo, capMat, 5 * 14 + 1);
     const m4 = new THREE.Matrix4();
     let n = 0;
-    for (let r = 0; r < 4; r++)
-      for (let k = 0; k < 13; k++) {
-        m4.makeTranslation(-2.15 + k * 0.33, 0.25, 0.42 + r * 0.32);
+    for (let r = 0; r < 5; r++)
+      for (let k = 0; k < 14; k++) {
+        m4.makeTranslation(-2.27 + k * 0.3 + (r % 2) * 0.06, 0.155, 0.3 + r * 0.27);
         keys.setMatrixAt(n++, m4);
       }
+    m4.compose(new THREE.Vector3(-0.2, 0.155, 0.3 + 5 * 0.27), new THREE.Quaternion(), new THREE.Vector3(6.2, 1, 1));
+    keys.setMatrixAt(n++, m4);
     keys.castShadow = true;
+    keys.receiveShadow = true;
     g.add(keys);
     const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.4, 28, 16), std('#CFCFCC', env, 0.45, 0.3));
     mouse.scale.set(0.72, 0.38, 1);
@@ -298,6 +335,16 @@ export class DeskSet {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.radius = 3;
     g.add(this.sun, this.sun.target);
+    const sd = new THREE.SpotLight(lin(SUN_DESK.color), SUN_DESK.power, 60, SUN_DESK.angle, SUN_DESK.penumbra, 2);
+    sd.position.set(...SUN_DESK.pos);
+    sd.target.position.set(...SUN_DESK.at);
+    sd.map = ct;
+    sd.castShadow = true;
+    sd.shadow.mapSize.set(2048, 2048);
+    sd.shadow.bias = -0.0004;
+    sd.shadow.radius = 3;
+    this.sunDesk = sd;
+    g.add(sd, sd.target);
     this.drawPaper({ year: 0, lab: 0, labNote: 0, what: 0 });
   }
 
@@ -314,6 +361,13 @@ export class DeskSet {
   drawScreen(f: (c: CanvasRenderingContext2D) => void) {
     f(this.screenCv.getContext('2d')!);
     this.screenTex.needsUpdate = true;
+  }
+
+  /** show a 3D render through the screen's clear canvas pixels (rect: u0, v0, du, dv on the texture), or none */
+  setView(tex: THREE.Texture | null, rect?: THREE.Vector4) {
+    this.viewU.uView.value = tex;
+    this.viewU.uViewOn.value = tex ? 1 : 0;
+    if (rect) this.viewU.uViewRect.value.copy(rect);
   }
 
   /** world point on the paper, u/v 0..1 from its top-left (canvas orientation) */
