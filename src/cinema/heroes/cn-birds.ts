@@ -178,8 +178,11 @@ const EYES = {
  *  `surround` × its radius, so the bead is the only eye */
 /** the bullfinch's belly fringe (its lower feather fan, this uv box [u0, v0, u1, v1]): toned to a soft grey (luminance
  *  capped at `cap`, × `gain`, blended `k`) and its alpha scallops trimmed (`trim`: the alpha remapped before the
- *  0.5 cut-out), so it reads as down under the belly, not a bright scalloped hem */
-const FRINGE = { box: [0.34, 0.7, 0.68, 1.0], cap: 0.4, gain: 0.62, k: 0.95, trim: [0.5, 0.95], spec: 1 };
+ *  0.5 cut-out), so it reads as down under the belly, not a bright scalloped hem. `cut` 1 drops the fringe's cards
+ *  altogether (the bullfinch's body is closed under them): lit or unlit, their jagged polygon outline showed under her
+ *  belly at the nuzzle (235.6), a pale ragged frill with their glint (`spec` 0) and a dark ragged strip without it
+ *  (`spec` 1); the belly's own lower side is soft grey down. `spec` takes their specular, sheen and thin film off */
+const FRINGE = { box: [0.34, 0.7, 0.68, 1.0], cap: 0.4, gain: 0.62, k: 0.95, trim: [0.5, 0.95], spec: 1, cut: 1 };
 lookDev(FRINGE, 'cnfringe');
 const DOVE_EYE = { uv: [0.3757, 0.2581], iris: 0.0257, disc: 0.62, embed: 0.6, pupil: 0.4, ring: 0.94, irisRGB: [0.17, 0.085, 0.045], surround: 1.15 };
 const CATCH_GEO = new THREE.SphereGeometry(1, 10, 8);
@@ -919,6 +922,7 @@ export class Bird {
                  diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(fl), vec3(${FRINGE.cap.toFixed(3)})) * ${FRINGE.gain.toFixed(3)} * vec3(1.0, 0.97, 0.93), fr * ${FRINGE.k.toFixed(3)});
                  diffuseColor.a = mix(diffuseColor.a, smoothstep(${FRINGE.trim[0].toFixed(3)}, ${FRINGE.trim[1].toFixed(3)}, diffuseColor.a), fr);
                  cnFr = fr;
+                 if (fr * ${FRINGE.cut.toFixed(3)} > 0.5) discard;
                  // the painted iris (a cartoon orange ring, twice a real eye's size) goes to the black of the face mask
                  // round the wet bead that is the eye
                  float de = distance(vMapUv, vec2(${DOVE_EYE.uv[0].toFixed(4)}, ${DOVE_EYE.uv[1].toFixed(4)}));
