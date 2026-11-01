@@ -166,9 +166,13 @@ export const TUFT = {
   roots: { n: 11, reach: 0.25 },
   /** the dew drop: where along the hero (0..1), its radius (local) */
   drop: { u: 0.5, r: 0.07 },
+  /** 9:16: the companions' lean, turn and base x scaled by this. The upright plate's grass column is narrow (x -4.14 to
+   *  -3.1, Fig. 6's and Fig. 7's captions start right of it): at full spread the shortest blade leaned across DIAMOND-HARD
+   *  and the C/H/O/N legend and the left one past the plate's edge onto the margin (sweep 7, window 3) */
+  portSpread: 0.17,
 };
 
-export function grassTuft(len = 6.4): Fig {
+export function grassTuft(len = 6.4, spread = 1): Fig {
   const group = new THREE.Group();
   const mats: Mats = [];
   const width = (u: number) => 0.26 * Math.pow(1 - u, 0.65) * (0.75 + 0.25 * Math.sin(Math.min(1, u * 6) * 1.57)) + 0.004;
@@ -184,12 +188,12 @@ export function grassTuft(len = 6.4): Fig {
   for (const b of TUFT.blades) {
     const L = len * b.len;
     const f = figMesh(
-      bladeGeo({ len: L, width: (u) => width(u) * 0.92, bend: (u) => b.lean * u * u, fold: 0.4, twist: 0.3, n: 40, across: 4 }),
+      bladeGeo({ len: L, width: (u) => width(u) * 0.92, bend: (u) => b.lean * spread * u * u, fold: 0.4, twist: 0.3, n: 40, across: 4 }),
       { s1: '#86AB5C', s2: LITHO.greenMid, s3: LITHO.greenDeep, lines: 0.5, linesK: 9, seed: b.seed, toneBias: -0.12, edge: '#DCE6C4' },
       { width: 1.3 },
     );
-    f.mesh.position.set(b.x, 0, 0.02);
-    f.mesh.rotation.z = b.turn;
+    f.mesh.position.set(b.x * spread, 0, 0.02);
+    f.mesh.rotation.z = b.turn * spread;
     group.add(f.mesh);
     mats.push(...f.mats);
   }
@@ -618,52 +622,67 @@ export const MACHINE_STONES: LithoOpts = { s1: '#EEF5F6', s2: LITHO.iceMid, s3: 
 
 // ───────────────────────────────────────────────────────────── Fig. 7 · the wings
 
-/** a swallow's wing: primaries fanned, secondaries, two rows of coverts (each feather a folded blade) */
+/** Fig. 7's bird's wing (a swallow's): the primaries' direction at the inner one (θ, radians: 0 = straight out along
+ *  the arm, π/2 = straight back) and how far they turn out to the outermost; the shaft's length (of the feather), width
+ *  and ink; the light stone (its chalky flecks: r3's #C9D7EC printed white blotches that read as snow) */
+const WING = { inner: 0.75, turn: 0.5, shaft: 0.86, shaftW: 0.011, shaftCol: '#B7C8E4', stone: '#A9BEE0' };
+
+/** a swallow's wing: long, narrow and pointed; secondaries, primaries lying over one another, two rows of coverts (each
+ *  feather a folded blade with a light shaft) */
 export function birdWing(): Fig {
   const group = new THREE.Group();
   const parts: THREE.BufferGeometry[] = [];
-  /** a flight feather: a broad vane, full width to near its end, then a rounded tip (pointed when `point`) */
-  const feather = (len: number, w: number, ang: number, x: number, y: number, z: number, col: string, point = 0) => {
+  /** a flight feather: a broad vane, full width to near its end, then a rounded tip (pointed when `point`); a light
+   *  shaft (the rachis) runs up its middle when `shaft` */
+  const feather = (len: number, w: number, ang: number, x: number, y: number, z: number, col: string, point = 0, shaft = false) => {
     const width = (u: number) => {
       const base = 0.55 + 0.45 * Math.min(1, u / 0.18);
       const tip = u < 0.78 ? 1 : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.78) / 0.22, 2 - point)));
       return w * base * tip * (1 - 0.18 * u) + 0.002;
     };
-    const g = bladeGeo({ len, width, bend: (u) => -0.08 * u * u * len, fold: 0.18, n: 22, across: 3 });
+    const bend = (u: number) => -0.08 * u * u * len;
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang), new THREE.Vector3(1, 1, 1));
-    parts.push(prep(g, tint(col), m));
+    parts.push(prep(bladeGeo({ len, width, bend, fold: 0.18, n: 22, across: 3 }), tint(col), m));
+    if (shaft) {
+      // the shaft rides the fold's crest (z = w x fold), tapering out before the tip
+      const crest = new THREE.Matrix4().makeTranslation(0, 0, w * 0.18 + 0.003);
+      parts.push(prep(bladeGeo({ len: len * WING.shaft, width: (u) => WING.shaftW * (1 - 0.7 * u), bend: (u) => bend(u * WING.shaft), fold: 0, n: 12, across: 1 }), tint(WING.shaftCol), m.clone().multiply(crest)));
+    }
   };
   // the wing seen from above, spread: shoulder at the origin, the arm running out along +x.
   // A feather leaving base (x, y) in direction θ (0 = straight out along the arm, π/2 = straight back):
-  const fan = (len: number, w: number, th: number, x: number, y: number, z: number, col: string, point = 0) => feather(len, w, -(Math.PI / 2 + th), x, y, z, col, point);
+  const fan = (len: number, w: number, th: number, x: number, y: number, z: number, col: string, point = 0, shaft = false) => feather(len, w, -(Math.PI / 2 + th), x, y, z, col, point, shaft);
   const L = (a: number[], b: number[], u: number) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-  // secondaries along the forearm, nearly parallel and overlapping (a scalloped trailing edge, not a comb)
-  for (let i = 0; i < 13; i++) {
-    const u = i / 12;
-    const [x, y] = L([0.06, 0.0], [0.86, 0.08], u);
-    fan(0.62 - 0.04 * u, 0.13, 1.55 - 0.12 * u, x, y, 0.02 + 0.004 * i, i % 2 ? LITHO.blueDeep : '#2F4C7E');
+  // a swallow's wing: long, narrow and pointed. The secondaries along the forearm, short, broad and overlapping (a
+  // scalloped trailing edge)
+  for (let i = 0; i < 12; i++) {
+    const u = i / 11;
+    const [x, y] = L([0.06, 0.0], [0.84, 0.07], u);
+    fan(0.56 - 0.03 * u, 0.15, 1.52 - 0.16 * u, x, y, 0.02 + 0.004 * i, i % 2 ? LITHO.blueDeep : '#2F4C7E', 0, true);
   }
-  // primaries along the hand, sweeping round from back to straight out, the outer ones long and pointed: a scythe
+  // the primaries along the hand: graduated, the outer ones longest and pointed, turning out through only WING.turn
+  // radians so each lies over the next and the trailing edge sweeps smoothly to the tip (sweep 7: they fanned through
+  // 1.2 rad, their tips 0.15-0.25 apart with dark gaps between them: a comb)
   for (let i = 0; i < 10; i++) {
     const u = i / 9;
-    const [x, y] = L([0.86, 0.08], [1.34, 0.14], u);
-    fan(0.72 + 1.15 * Math.pow(u, 0.85), 0.12 - 0.03 * u, 1.38 - 1.2 * u, x, y, 0.07 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep, Math.min(1, u * 1.4));
+    const [x, y] = L([0.84, 0.07], [1.32, 0.13], u);
+    fan(0.8 + 1.1 * Math.pow(u, 0.9), 0.18 - 0.05 * u, WING.inner - WING.turn * Math.pow(u, 0.8), x, y, 0.07 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep, Math.min(1, u * 1.4), true);
   }
   // greater coverts over the bases, then the lesser coverts along the leading edge
   for (let i = 0; i < 14; i++) {
     const u = i / 13;
     const [x, y] = L([0.06, 0.06], [1.3, 0.18], u);
-    fan(0.34 - 0.08 * u, 0.1, 1.5 - 0.7 * u, x, y, 0.12 + 0.003 * i, LITHO.blue);
+    fan(0.34 - 0.08 * u, 0.1, 1.5 - 0.9 * u, x, y, 0.12 + 0.003 * i, LITHO.blue);
   }
   for (let i = 0; i < 12; i++) {
     const u = i / 11;
     const [x, y] = L([0.02, 0.13], [1.2, 0.24], u);
-    fan(0.2, 0.09, 1.35 - 0.5 * u, x, y, 0.18 + 0.003 * i, '#30496F');
+    fan(0.2, 0.09, 1.35 - 0.6 * u, x, y, 0.18 + 0.003 * i, '#30496F');
   }
   // the leading edge (the patagium over the arm)
   feather(1.36, 0.075, -(Math.PI / 2) + 0.08, 0.0, 0.16, 0.22, '#25395E');
   const g = mergeGeometries(parts, false)!;
-  const { mesh, mats } = figMesh(g, { s1: '#C9D7EC', s2: LITHO.blue, s3: LITHO.blueDeep, tint: 0.6, toneBias: -0.28, seed: 71, edge: '#E4ECF6' }, { width: 1.2 });
+  const { mesh, mats } = figMesh(g, { s1: WING.stone, s2: LITHO.blue, s3: LITHO.blueDeep, tint: 0.6, toneBias: -0.28, seed: 71, edge: '#E4ECF6' }, { width: 1.2 });
   mesh.rotation.z = 0.22;
   group.add(mesh);
   return { group, mats };

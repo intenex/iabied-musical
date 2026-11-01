@@ -146,7 +146,7 @@ No shared hero. v3 is a natural-history chromolithograph plate (after Haeckel) b
 - `sections/v3.ts`: the timeline (IN · PLATE · OUT), the plate camera (`plateKeys`, `solveFrame`, `rectAt`, `plateCam`), every figure's print-on (`posePlate`), the swarm (`poseSwarm`), the fusion plants and the gauges (`fusionAt`, `mercuryAt`, `drawGauges`). Tweakables at the top.
 - `sections/v3-time.ts`: every v3 word by its line's text (`v3Times`; fallbacks `FB`), `downbeatNear()` (the cuts land on downbeats).
 - `sections/v3-plate.ts`: the sheet and its layouts, `LAND` (a folding plate, 16 × 9: columns, the right half in two bands, `LAND_RIGHT`: Fig. 6 / Fig. 8 over Fig. 7) and `PORT` (upright, 9 × 16: rows). Each layout has the figure places (`x, y, s`) and every label box (plate units); `cam.grassClose` is the one hand-set framing (the cut onto the plate). Also the printed furniture, the figure labels and `WeekPad`.
-- `sections/v3-figs.ts`: the figures, modelled in code: grass tuft (`grassTuft`, `TUFT`: the hero blade, its dew drop, companions, clod and roots), `Alga` (divides 1 → 2 → 4), `Ribosome` (RNA read through it, the protein folding out; `RNA_HALF`), `machineGeo` (the geodesic diamond machine; `regular` 0..1 for the tool generations), `birdWing`, `planeWing`, `coilTorus` (a five-period stellarator: twisted plasma, fifty coils).
+- `sections/v3-figs.ts`: the figures, modelled in code: grass tuft (`grassTuft`, `TUFT`: the hero blade, its dew drop, companions, clod and roots; 9:16 draws the companions upright, `TUFT.portSpread`, so they stay in the upright plate's narrow grass column), `Alga` (divides 1 → 2 → 4), `Ribosome` (RNA read through it, the protein folding out; `RNA_HALF`), `machineGeo` (the geodesic diamond machine; `regular` 0..1 for the tool generations), `birdWing` (a swallow's: long, narrow, pointed; `WING`: the primaries turn out through only `turn` radians so each lies over the next and the trailing edge sweeps smoothly to the tip, each flight feather with a light shaft), `planeWing`, `coilTorus` (a five-period stellarator: twisted plasma, fifty coils).
 - `sections/v3-litho.ts`: the chromolithograph look (black stone ground, figures in reserve, three colour stones in crayon grain, stipple; plate sheet; label printing).
 - `sections/ch2.ts`: the chorus in View 3.
 
@@ -310,7 +310,6 @@ npx tsx render/frames.ts --video world-3d --at 22.0,98.0,137.0,205.0,246.0 --w 1
 - Progress and the defect list: `docs/progress/mv/12.md`.
 
 ## Open for r2 (from the builders' notes, `docs/progress/12-notes/`, and the director)
-- v3: the Fig. 7 bird wing's trailing edge still reads a little comb-like (C).
 - br: the ink reads as a dimming rather than a visible flood (D). (The merge's ghosted borders: slowed to 0.94 s, `MERGE`.)
 - bd: a foreground prop on the desk (brass dividers) for depth in B1/B5; the seals are small in the wide B5 (E).
 - ~~v2: the label IN THERE: THE AI THAT ESCAPED ITS LAB breaks with LAB alone on its second line (62.5).~~ Fixed: two balanced lines in `copy.ts`.

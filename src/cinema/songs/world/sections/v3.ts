@@ -14,7 +14,7 @@ import { chorusTimes, chorusState, chorusView, drawCounters, countersBox } from 
 import { v3Times, downbeatNear, beatNear, type V3Times } from './v3-time.ts';
 import { Plate, WeekPad, type Rect, type Place, type LabelKey } from './v3-plate.ts';
 import { LITHO, setPrint, labelMaterial as labelMat } from './v3-litho.ts';
-import { grassTuft, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, planeWing, coilTorus, figMesh, figInstanced, type Fig, type CoilFig, type Mats } from './v3-figs.ts';
+import { grassTuft, TUFT, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, planeWing, coilTorus, figMesh, figInstanced, type Fig, type CoilFig, type Mats } from './v3-figs.ts';
 
 /**
  * VERSE 3 (builder C), 115.73–156.76 on screen: THE SCALE OF CELLS, as a
@@ -868,7 +868,7 @@ const section: CinemaSection = {
     plate = new Plate(portrait);
     plateRoot.add(plate.group);
     const L = plate.L;
-    grass = grassTuft(portrait ? 8.4 : 6.6);
+    grass = grassTuft(portrait ? 8.4 : 6.6, portrait ? TUFT.portSpread : 1);
     place(grass.group, L.grass);
     alga = new Alga();
     place(alga.group, L.alga);
