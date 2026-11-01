@@ -123,6 +123,10 @@ export const DOVE = {
   /** settled: the left wing's (its bones are not mirrored, so its own values) */
   lowFore: [1.0, 0.1, 0.0],
   lowHand: [1.0, 0.15, -0.08],
+  /** 'sit' only: the left wing's forearm aim, down and in against the flank. At `lowFore` its leading edge rose above
+   *  the back, and seen from above and behind (intro E, 23.6-28.2, both aspects) its underside, lit by the nest, stood
+   *  over her back as a flat tan card. `?cndove=sitFore=1,0.1,0` = before */
+  sitFore: [1.0, -0.1, -0.1],
   /** settled: the hands' roll (the primaries' fan turned flat against the flank, not out sideways) */
   lowRoll: 0.6,
   lowRollR: 0.6,
@@ -1264,7 +1268,7 @@ export class Bird {
       };
       this.aimChain(sh, sh, el, Fb.clone().multiplyScalar(-D.hum[0]).addScaledVector(Ub, D.hum[1]).addScaledVector(out, D.hum[2]), k);
       rollAbout(sh, el, sideKey === 'R' ? -D.rollHumR : D.rollHum);
-      const foreA = sideKey === 'R' ? (low ? D.lowForeR : D.foreR) : low ? D.lowFore : D.fore;
+      const foreA = sideKey === 'R' ? (low ? D.lowForeR : D.foreR) : low ? (act === 'sit' ? D.sitFore : D.lowFore) : D.fore;
       this.aimChain(el, el, wr, Fb.clone().multiplyScalar(foreA[0]).addScaledVector(Ub, foreA[1]).addScaledVector(out, foreA[2]), k);
       rollAbout(el, wr, D.rollFore);
       const hand = sideKey === 'R' ? (low ? D.lowHandR : D.handR) : low ? D.lowHand : D.hand;
