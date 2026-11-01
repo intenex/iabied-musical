@@ -97,6 +97,10 @@ const NOTE_PUSH_AFTER = 0.55;
 const BACK_ROOM_DRIFT = 0.6;
 /** the clock shot's tilt down to the desk starts this long before "held" and lands with the keys */
 const CLOCK_TILT_LEAD = 0.35;
+/** where the clock shot's tilt comes to rest across the desk: its x from the keys (16:9 / 9:16). 9:16 keeps the lens
+ *  near the keys (sweep 7 pass 5: from +0.45, with the keys moved 0.4 right in v2-clock.ts, so the banker's lamp at
+ *  the left stays whole through the tilt; it was cut by the frame's left edge at 94.5-95.0) */
+const CLOCK_DESK_X = { land: -0.55, portrait: 0.35 };
 /** the master keys (sweep 7: they landed standing on their tips, as if hung from an invisible hook). They fall tips
  *  first from KEYS_FALL_FROM units over the desk, starting KEYS_FROM s before "master", land on "keys", hop
  *  KEYS_BOUNCE, then tip back (slow, then faster, like anything toppling) over KEYS_TIP_DUR s until they lean on the
@@ -778,7 +782,7 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
   const cx = cin.portrait ? 0 : 0.55;
   let pos = lerpV(at(O, cx + 0.3, 4.1, 10.6), at(O, cx + 0.1, 4.25, 9.0), push);
   let tgt = lerpV(at(O, cx, 4.2, -0.8), at(O, cx, 4.3, -0.8), push);
-  const kx = cin.portrait ? R.x + 0.45 : R.x - 0.55;
+  const kx = R.x + (cin.portrait ? CLOCK_DESK_X.portrait : CLOCK_DESK_X.land);
   // portrait: a crane up to look down on the desk, so the keys land clear of the counter
   pos = lerpV(pos, cin.portrait ? at(O, kx, 6.6, 10.4) : at(O, kx, 3.4, 8.6), tilt);
   tgt = lerpV(tgt, cin.portrait ? at(O, kx - 0.05, 1.7, 1.6) : at(O, kx - 0.05, 1.95, 1.2), tilt);
