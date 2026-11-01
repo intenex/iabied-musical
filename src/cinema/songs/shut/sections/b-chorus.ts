@@ -294,14 +294,21 @@ export function chorus2Layers(R: ChorusRegions, P: ChorusPictures, P2: Chorus2Pi
 export const BREATH2 = { speed: 0.11, width: 0.8, band: 0.1 };
 
 /** the scoreboard's program for a chorus (C's board: words from copy.ts › B_CHORUS) */
+/** the board's caption row (who counts) lands this long after "Every", after the top row's map name (s) */
+const BOARD_RINGS_LAG = 0.8;
 export function chorusBoard(board: Scoreboard, C: ChorusTimes, T: CountTimes, unwatched: (t: number) => number, o: { from: number; to: number; chorus: 1 | 2; crooked?: number }) {
   const W = B_CHORUS.board1;
+  // sweep 7: the head and both long rows stood empty until "nation", three blank slots over the score that read as an
+  // unfinished panel in the square-on board shot; now the board names THE COUNT and its goal from the first frame, the
+  // map's name lands big in the top row on "Every AI chip" and who counts in the caption row
+  board.set('head', W.head, { tone: 'yellow' });
+  board.set('line2', W.goal);
   board.set('nameL', W.watched);
   board.set('nameR', W.unwatched);
   board.set('numR', String(unwatched(o.from)));
   board.set('numL', String(24 - unwatched(o.from)));
-  board.drop('cap', W.map, C.every + 0.5);
-  board.drop('cap', W.rings, C.see + 1.15);
+  board.drop('line1', W.map, C.every + 0.5);
+  board.drop('cap', W.rings, C.every + BOARD_RINGS_LAG);
   // the next plates on the crowd's "down!)" (THE COUNT): UNWATCHED down a step, WATCHED up (in chorus 2 the operator
   // hangs the 3 a little crooked)
   const step = T.hang[o.chorus - 1];

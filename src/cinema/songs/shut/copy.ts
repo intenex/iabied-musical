@@ -100,6 +100,11 @@ export const SHARED = {
    * where observers from multiple treaty powers can monitor it.
    */
   count: {
+    /** the count's board, head and goal (sweep 7: the choruses' board stood with its head and both long rows empty
+     *  over the score, an unfinished panel; src: Ch. 13: every chip that could train or run a more powerful AI where
+     *  observers from many treaty powers can watch it, so the goal is none unwatched) */
+    title: 'THE COUNT',
+    goal: 'GOAL: UNWATCHED 0',
     map: 'EVERY AI CHIP THAT COULD BUILD A SMARTER AI',
     watched: 'WATCHED',
     unwatched: 'UNWATCHED',
@@ -325,7 +330,10 @@ export const B_CHORUS = {
   release: SHARED.notThese.release,
   /** the scoreboard, chorus 1 (C's board names every picture as it forms) */
   board1: {
-    /** on "Every AI chip": the map's name, then the rings' */
+    /** the head and the second row from the chorus's first frame: what the board counts and the count's goal */
+    head: SHARED.count.title,
+    goal: SHARED.count.goal,
+    /** on "Every AI chip": the map's name (the long top row), and in the caption row who counts */
     map: SHARED.count.map,
     rings: SHARED.count.observers,
     watched: SHARED.count.watched,
