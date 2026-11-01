@@ -120,6 +120,12 @@ const BAY = { y: 1.45, w: 4.4, h: 2.1 };
  *  in a window on brick; ~12° off the axis the steel box's reveal, the sash and the room behind the glass read in
  *  depth) */
 const BAY_CAM = { off: 3.0 };
+/** the lab's top floor behind the bays (d-room.ts; sweep 7: it was one flat grey wall at full size): bay A is the
+ *  BOARDROOM (a table under a slim warm pendant, high-backed chairs, the old bosses' portraits either side of a pale
+ *  patch where the last one hung), bay B the LAB FLOOR after hours (screens facing the glass, server racks with their
+ *  status lights, the far ceiling lights on, the door to a lit corridor). Its depth (m) and its lights' levels: the
+ *  ceiling troffers, the pendant, the screens and racks, the corridor; the master is `bulb` */
+const ROOM = { depth: 7.0, trof: 0.5, pendant: 2.4, screens: 0.04, corridor: 0.05, bulb: 0.55 };
 /** the wet brick patch round the bays (m): its width and height down from the roof */
 const BRICK = { w: 19, h: 4.6 };
 /** the spinner stands on rung 1 (the top lit rung) in front of the crew, between the first two climbers' legs: its
@@ -293,9 +299,9 @@ const section: CinemaSection = {
     }
 
     // the lab's two top-floor bays, across the street
-    bayA = new LabWindow({ w: BAY.w, h: BAY.h });
+    bayA = new LabWindow({ kind: 0, w: BAY.w, h: BAY.h, depth: ROOM.depth });
     bayA.group.position.set(BAY_A_X, BAY.y, CENTRE.south + 0.01);
-    bayB = new LabWindow({ w: BAY.w, h: BAY.h });
+    bayB = new LabWindow({ kind: 1, w: BAY.w, h: BAY.h, depth: ROOM.depth });
     bayB.group.position.set(BAY_B_X, BAY.y, CENTRE.south + 0.01);
     ctx.group.add(bayA.group, bayB.group);
     // the top floor's wet brick round the two bays (from the top-floor's floor to the roof)
@@ -397,8 +403,8 @@ const section: CinemaSection = {
     rider.update(ft, { lamp: ld, level: 0.05 + 0.95 * ld });
 
     // ---- the lab's window bays
-    bayA.update(t, { bulb: 0.55 });
-    bayB.update(t, { bulb: 0.55 });
+    bayA.update(t, { bulb: ROOM.bulb, room: ROOM });
+    bayB.update(t, { bulb: ROOM.bulb, room: ROOM });
     mgmt.sign.set(mgmt.text.tubes, strike(ft, T.charge, 41));
     mgmt.sign.update(cin);
     const fd = flagFlicker(ft, T.it3, T.charge, 9);
