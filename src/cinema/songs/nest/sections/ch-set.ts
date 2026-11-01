@@ -57,6 +57,8 @@ export interface World {
   key: THREE.DirectionalLight;
   rim: THREE.DirectionalLight;
   warm: THREE.PointLight;
+  /** ARROWS (ch1, ch2): the launch's light, riding the arrows' shared head (off in every other shot) */
+  launch: THREE.PointLight;
   fill: THREE.HemisphereLight;
 }
 
@@ -133,8 +135,9 @@ export function chorusWorld(cin: Cinema): Promise<World> {
       const rim = new THREE.DirectionalLight(0xaebfe6, 5);
       const warm = new THREE.PointLight(0xffa860, 1.2, 0, 2);
       const fill = new THREE.HemisphereLight(0x22304a, 0x0a0806, 0.25);
-      root.add(key, key.target, rim, rim.target, warm, fill);
-      return { root, sky, alien, birds, grown, alien2, flock, steer, pen, arrows, skyTrails, heads, nest, habitat, nests, pens, habitats, pattern, star, city, hill, him, her, home, key, rim, warm, fill };
+      const launch = new THREE.PointLight(0xeef2ff, 0, 3, 2);
+      root.add(key, key.target, rim, rim.target, warm, launch, fill);
+      return { root, sky, alien, birds, grown, alien2, flock, steer, pen, arrows, skyTrails, heads, nest, habitat, nests, pens, habitats, pattern, star, city, hill, him, her, home, key, rim, warm, launch, fill };
     })();
   return built;
 }
@@ -145,4 +148,5 @@ export function hideAll(W: World) {
   for (const o of [...W.nests.map((n) => n.group), ...W.pens.map((p) => p.mesh), ...W.habitats.map((h) => h.group)]) o.visible = false;
   W.sky.mesh.visible = true;
   for (const s of W.skyTrails) s.mesh.visible = false;
+  W.launch.intensity = 0;
 }

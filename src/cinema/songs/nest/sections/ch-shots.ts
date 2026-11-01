@@ -145,6 +145,15 @@ const ARROWS_END_L = [[0, 1.05, -6.2], [0, 1.08, -5.9], [0, 1.45, 6]];
 /** ARROWS: past the fork each arrow takes its destination's colour (ours the ember, theirs a cold white), over `over`
  *  of the draw past the fork, `k` of the way; before the fork both are the same white (same SMART) */
 const ARROWS_TINT = { our: CN.ember, other: '#C9DAFF', k: 0.75, over: 0.35 };
+/** ARROWS (ch1, ch2): the launch lights the two instruments' brass. A point light (W.launch, the arrows' white) rides
+ *  the shared head from the launch point between them: it comes up over `rise` s from the launch, fades out between
+ *  `fade` [from, to] s after it, and its own falloff (reach `dist` m) dims it as the head climbs away. `k` its peak.
+ *  Look-dev: `?cnlaunch=k=…;dist=…` */
+const ARROWS_LAUNCH = { k: 3, dist: 3, rise: 0.12, fade: [0.5, 1.8] };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnlaunch') : null;
+  if (q) for (const kv of q.split(';')) (ARROWS_LAUNCH as Record<string, unknown>)[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
 /** ch2 ARROWS: the birds' flock (warm arrows that fly together) and the fan of other minds */
 const FLOCK_ARROWS = 6;
 const FAN_ARROWS = 8;
@@ -616,6 +625,10 @@ function poseArrows(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e: num
   // the same white up to the fork; then each takes its destination's colour (ARROWS_TINT)
   const tk = ARROWS_TINT.k * smooth(clamp01((d - split01) / (ARROWS_TINT.over * (1 - split01))));
   W.arrows.forEach((a, i) => a.update({ draw: d, tail: 0, bright: 2.2, width: 6.5, head: 1.1, color: new THREE.Color('#EEF2FF').lerp(new THREE.Color(i === 0 ? ARROWS_TINT.our : ARROWS_TINT.other), tk), fade: 0.03, taper: 0.15 }));
+  // the launch's light on the brass (ARROWS_LAUNCH)
+  W.arrows[0].headPoint(W.launch.position);
+  W.launch.distance = ARROWS_LAUNCH.dist;
+  W.launch.intensity = ARROWS_LAUNCH.k * smooth(seg(t, launch, launch + ARROWS_LAUNCH.rise)) * (1 - smooth(seg(t, launch + ARROWS_LAUNCH.fade[0], launch + ARROWS_LAUNCH.fade[1])));
   if (v === 1) {
     // ch2: the birds' flock flies together to their star; the other minds fan out, each its own way
     for (let i = 0; i < FLOCK_ARROWS + FAN_ARROWS; i++) {
