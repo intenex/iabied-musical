@@ -494,8 +494,10 @@ export function rackStrokes(w: number, h: number): Strokes {
 
 /** the rack's depth in an engineer's oblique sketch: its top and right side going back up-right by d cm (dy = d·0.55),
  *  the side hatched in diagonal strokes `gap` cm apart, and a few strokes of its shadow on the paper (origin = the
- *  front's bottom-left, as rackStrokes) */
-export function rackSideStrokes(w: number, h: number, d: number, gap = 0.32): Strokes {
+ *  front's bottom-left, as rackStrokes). `o.reach` = how far the shadow runs past the side's back foot (cm), `o.step`
+ *  = the shadow strokes' spacing (cm), `o.cross` = a second, steeper hatching over the side's lower part (0..1 of
+ *  its height: the vast rack's side in shade) */
+export function rackSideStrokes(w: number, h: number, d: number, gap = 0.32, o: { reach?: number; step?: number; cross?: number } = {}): Strokes {
   const dy = d * 0.55;
   const S: Strokes = [];
   S.push([[w, 0], [w + d, dy], [w + d, h + dy], [w, h]]);
@@ -510,8 +512,14 @@ export function rackSideStrokes(w: number, h: number, d: number, gap = 0.32): St
     if (u1 - u0 < 0.08) continue;
     S.push([P(u0, v0 - u0 * fall), P(u1, Math.max(0, vA))]);
   }
+  // the shade: a second hatching, steeper, over the side's lower part (stroke by stroke from the foot up)
+  if (o.cross) {
+    const top = h * o.cross;
+    for (let v = gap * 0.9; v < top; v += gap * 1.3) S.push([P(0.08, v), P(0.92, v + dy * 0.84 + gap * 1.6)]);
+  }
   // its shadow on the paper, falling right (away from the lamp): three short strokes along the foot
-  for (let k = 0; k < 3; k++) S.push([[w + d * 0.15, -0.25 - k * 0.22], [w + d + 0.9 - k * 0.3, dy - 0.25 - k * 0.22]]);
+  const reach = o.reach ?? 0.9, step = o.step ?? 0.22;
+  for (let k = 0; k < 3; k++) S.push([[w + d * 0.15, -step * (0.25 / 0.22 + k)], [w + d + reach - (k * reach) / 3, dy - step * (0.25 / 0.22 + k)]]);
   return S;
 }
 
