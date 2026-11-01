@@ -157,11 +157,17 @@ ship.light (PointLight, already in the group) · ship.lightInfo() → { pos, col
 ```
 
 - `draw` draws stroke by stroke: construction first, then keel and hull, masts, sails, rigging, gunports.
-- `toMind` folds every line into a lattice brain of the same line count:
-  - the hull's battens become the cortex's folded contours;
-  - the sails become its slices and the cerebellum's folia;
-  - the masts and yards become neurons and the brain stem;
-  - the rigging becomes connections.
+- `toMind` folds every line into a lattice brain of the same line count, drawn as an anatomist's engraving in light
+  (sweep 7; it was 8 nested side profiles and 8 slices, which read as a wire tangle with stripes):
+  - the hull's battens become the outline, the midline, the lateral and central fissures and half the sulci (the
+    labyrinth of grooves between the gyri) on each hemisphere's side;
+  - the rigging becomes the other half of the side's sulci, plus the three axons between the cells;
+  - the sails become the sulci on the crown and underside, and the cerebellum's folia (the fine detail: the rest);
+  - the masts and yards become neurons and the brain stem.
+  - It reads as a solid: lines on the brain's far side dim, the near face sits a little under its rim, and beads of
+    light ("thoughts") run slowly along the folds. Knobs: `MIND_LOOK` {shade, pulse} and `BRAIN_DRAW` {sulci (false =
+    the old profiles), wave (the gyri's spacing), warp} in ps-ship.ts; `PULSE` {speed, width, gain} in ps-lattice.ts;
+    `ship.update({ mindShade, pulse })` overrides per shot.
 - The brain sits at `SHIP.brainCentre` (local (0, 12.5, 0)), about 23 m long.
 - `detail` is the level of detail: when the ship is small on screen, fine lines fade and far lines thin and dim, so it never blooms into a blob. 2 keeps more lines; it rises automatically with `toMind`.
 - The line primitive is `heroes/ps-lattice.ts` (`SegBuilder`, `LatticeLines`, `dimensionLine`). It draws constant-pixel-width ribbons with an energy-conserving defocus, per-kind draw windows, visibility and width, a morph, and a level of detail.
