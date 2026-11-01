@@ -334,6 +334,10 @@ export interface NightLight {
   c: THREE.Color;
   /** a neon sign's light (scaled by NIGHT.gain); lamps and bulbs leave it unset */
   neon?: boolean;
+  /** always among the LDN lights while lit (a plate's own work lamp in a shot about that plate): ranked by score
+   *  alone, a lamp near the cut-off dropped in and out of the set from frame to frame as the neon around it changed
+   *  (the 9:16 STILL CLIMBING plate strobed at 142.5-143.0, sweep 7) */
+  pin?: boolean;
 }
 interface LightSource {
   root: THREE.Object3D;
@@ -376,7 +380,7 @@ class LightRig {
         const mid = L.p0.clone().add(L.p1).multiplyScalar(0.5);
         const len = L.p0.distanceTo(L.p1);
         const lum = (L.c.r + L.c.g + L.c.b) * (L.neon ? this.gain : 1);
-        return { L, s: (lum * (1 + len)) / (mid.distanceToSquared(cp) + 30) };
+        return { L, s: L.pin ? Infinity : (lum * (1 + len)) / (mid.distanceToSquared(cp) + 30) };
       })
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s)

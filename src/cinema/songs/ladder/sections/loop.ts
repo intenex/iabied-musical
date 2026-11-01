@@ -57,6 +57,10 @@ const RICH_BLINK_HZ = 7;
 const RICH_ABOVE = 0.75;
 const RICH_OUT = 1.25;
 const RICH_SIZE = { w: 2.1, h: 0.9 };
+/** how `Rich!` hangs (sweep 7: it floated in the air over his head with nothing holding it): two steel hanger rods
+ *  from its top at x = ±rodX rise `up` m to a pair of angle-iron arms that run back at x = ±armX (outside the cage,
+ *  inside the plates' gap) into the tower's lattice `back` m behind the ladder's face. Sign-local metres */
+const RICH_HANG = { rodX: 0.88, up: 1.15, armX: 1.12, back: 0.35, rod: 0.016, arm: 0.05 };
 /** the coins: how many, when they start (after "rich"), how long they pour */
 const COINS = 170;
 const COIN_LAG = 0.0;
@@ -193,6 +197,23 @@ const section: CinemaSection = {
     richBorder = new ChaserBorder({ width: RICH_SIZE.w - 0.1, height: RICH_SIZE.h - 0.1, spacing: 0.08, bulb: 0.02, light: 0.5 });
     richBorder.group.position.z = 0.01;
     richGroup.add(richBorder.group);
+    // its hangers: rods up from the backer's top to two arms back into the tower (black steel, wet, catching the neon)
+    {
+      const steel = ldSurface({ color: '#151417', rough: 0.42, metal: 0.55, wet: 0.6 });
+      const top = RICH_SIZE.h / 2;
+      const yArm = top + RICH_HANG.up;
+      for (const sx of [-1, 1]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(RICH_HANG.rod, RICH_HANG.rod, RICH_HANG.up, 8), steel);
+        rod.position.set(sx * RICH_HANG.rodX, top + RICH_HANG.up / 2, -0.035);
+        // a short cross piece on the arm's end that the rod hangs from
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(RICH_HANG.armX - RICH_HANG.rodX + RICH_HANG.arm, RICH_HANG.arm, RICH_HANG.arm), steel);
+        cross.position.set(sx * (RICH_HANG.rodX + RICH_HANG.armX) / 2, yArm, -0.035);
+        const len = RICH_OUT + RICH_HANG.back;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(RICH_HANG.arm, RICH_HANG.arm, len), steel);
+        arm.position.set(sx * RICH_HANG.armX, yArm, -0.035 - len / 2);
+        richGroup.add(rod, cross, arm);
+      }
+    }
     ctx.group.add(richGroup);
 
     // the coins (gold, catching the PAYOUT's light)
@@ -273,7 +294,9 @@ const section: CinemaSection = {
     }
     rich.set(richIds, rl);
     rich.update(cin, { master: 1 });
-    richGroup.visible = ft >= T.somebody - 0.5 && ft < T.then;
+    // (the dark sign and its hangers are there from the shot's start: it used to appear out of the air 0.5 s before
+    //  it lit, sweep 7)
+    richGroup.visible = ft < T.then;
     richBorder.update(ft, { rate: ft > T.rich ? 24 : 9, level: rl > 0 ? 1 : 0, mode: ft < T.rich ? 'blink' : 'chase' });
 
     // ---- the coins: a payout pours past the lens on "rich" (pure function of time: each coin's own fall)

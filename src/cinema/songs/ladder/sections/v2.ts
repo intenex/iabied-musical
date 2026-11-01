@@ -60,6 +60,12 @@ const W1_CALM = { lead: 0.1, land: 0.05, aimK: 0.55, dist0: 10.6, dist1: 9.5, si
 /** W2's lyric width in 16:9 (fraction of the frame): narrow enough to sit between the two leaders' towers (9:16 puts
  *  it high in the black above the sign instead) */
 const W2_LYRIC_W = { land: 0.4 };
+/** W2 in 9:16 (sweep 7): from 36 m out the two flag towers stood tiny at the edges of a tall black frame. Now low on
+ *  the set roof and nearer (`y`, `d` m in front of the towers' line, rising `rise` m and pushing `push` m as the
+ *  leaders climb), a wide lens looking up: the two leaders' towers rise either side and lean in overhead, NATIONAL
+ *  SECURITY and the THEY WILL! arrows between them, the wet roof's reflections below. `lid`: the cloud lid over the
+ *  towers lit from below (ld-night `cloudLit`), both aspects */
+const W2_P = { y: 1.5, d: 22.5, rise: 0.8, push: 1.0, aimY: 8.6, aimRise: 0.6, fov: 74, lid: 3.0 };
 /** the shutter during that move (a shorter one keeps the plates from smearing) */
 const W1_SHUTTER = 0.45;
 /** the foot sign mount: spindle height (m), the flag's width (m) */
@@ -330,6 +336,7 @@ const section: CinemaSection = {
     let fov = 45;
     let ap = AP.mid;
     let close = false;
+    let lid = 1;
     switch (shot) {
       case 'W1': {
         // on tower 3, level: the foot sign turning into the flag on "World", the climber sign above it becoming a leader
@@ -351,9 +358,16 @@ const section: CinemaSection = {
       case 'W2': {
         // frontal between the flag towers, easing up as the leaders climb in lockstep
         const u = minJerk(seg(t, T.national, T.no));
-        pos = new THREE.Vector3(mid.x, 6.4 + u * 1.8, mid.z + (portrait ? 36 : 21) - u * (portrait ? 2 : 1));
-        tgt = new THREE.Vector3(mid.x, 9.8 + u * 0.8, mid.z);
-        fov = portrait ? 64 : 50;
+        if (portrait) {
+          pos = new THREE.Vector3(mid.x, W2_P.y + u * W2_P.rise, mid.z + W2_P.d - u * W2_P.push);
+          tgt = new THREE.Vector3(mid.x, W2_P.aimY + u * W2_P.aimRise, mid.z);
+          fov = W2_P.fov;
+        } else {
+          pos = new THREE.Vector3(mid.x, 6.4 + u * 1.8, mid.z + 21 - u);
+          tgt = new THREE.Vector3(mid.x, 9.8 + u * 0.8, mid.z);
+          fov = 50;
+        }
+        lid = W2_P.lid;
         ap = AP.wide;
         break;
       }
@@ -387,7 +401,7 @@ const section: CinemaSection = {
       }
     }
     levelShot(cin, pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: ap });
-    night.update(cin, t, { frameT: ft, cloudBase: A.y + 14 });
+    night.update(cin, t, { frameT: ft, cloudBase: A.y + 14, cloudLit: lid });
     cin.grade.exposure = close ? GRADE.closeExposure : GRADE.exposure;
     cin.grade.bloom = close ? GRADE.closeBloom : GRADE.bloom;
     cin.grade.bloomRadius = 0.8;

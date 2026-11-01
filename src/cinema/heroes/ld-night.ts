@@ -130,6 +130,9 @@ export interface NightOpts {
   centreBuilding?: boolean;
   /** 'forest': towers 0… stand at these world spots (roof y, ladder face z) before the scattered ones (A's v1 near lab) */
   near?: { x: number; y: number; z: number }[];
+  /** extra blocks (world centre x, z; size w, d; roof height top) built before the filler city, which keeps clear of
+   *  them: roofs for towers a section moves itself (D's bridge: the companies' towers slide in along one roofline) */
+  blocks?: { x: number; z: number; w: number; d: number; top: number; floorH?: number; bay?: number }[];
 }
 
 export interface NightUpdate {
@@ -140,6 +143,9 @@ export interface NightUpdate {
   rain?: number;
   haze?: number;
   glow?: number;
+  /** the low cloud's underside lit by the whole city below (multiplier on its own light, 1 = the night's default;
+   *  above 1 it also warms toward sodium): the lid reads as a glowing ceiling every tower climbs into (v1's F1) */
+  cloudLit?: number;
   lamps?: number;
   wet?: number;
   /** 0 hides every city block (E's street) */
@@ -890,6 +896,7 @@ export class Night {
         i++;
       }
     }
+    (o.blocks ?? []).forEach((b, k) => n.blds.push({ id: 90 - k, x: b.x, z: b.z, w: b.w, d: b.d, top: b.top, floorH: b.floorH ?? 3.3, bay: b.bay ?? 2.7, share: 1 }));
     spots.forEach((s, i) => {
       const tw = makeTower(i);
       const g = tw.group;
@@ -998,7 +1005,11 @@ export class Night {
     const glow = (o.glow ?? 1) * (1 - black);
     U.ldBelow.value.set(0.006, 0.0042, 0.0028).multiplyScalar(glow);
     U.ldSky.value.set(0.016, 0.0125, 0.0105).multiplyScalar(glow);
-    U.ldCloudC.value.set(0.0085, 0.0068, 0.006).multiplyScalar(0.15 + 0.85 * glow);
+    // the cloud's own light (the sky's lid and the fog a tower's top vanishes into: one colour, so the towers fade
+    // into the lid they climb into); `cloudLit` lifts it and warms it toward the city's sodium
+    const lit = Math.max(0, o.cloudLit ?? 1);
+    const warm = Math.min(1, Math.max(0, lit - 1) * 0.6);
+    U.ldCloudC.value.set(0.0085 + 0.0015 * warm, 0.0068 - 0.0012 * warm, 0.006 - 0.0024 * warm).multiplyScalar((0.15 + 0.85 * glow) * lit);
     U.ldHazeC.value.set(0.0017, 0.0016, 0.0018).multiplyScalar(0.2 + 0.8 * glow);
     U.ldAmb.value.set(0.0012, 0.0013, 0.0016).multiplyScalar(0.3 + 0.7 * glow);
     U.ldHaze.value = 0.006 * (o.haze ?? 1);

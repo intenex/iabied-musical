@@ -375,6 +375,8 @@ export class WorkLamp {
   /** the bulb's centre (lamp-local) */
   readonly bulbAt = new THREE.Vector3(0, -0.005, 0);
   power: number;
+  /** keep this lamp's light in the night's light set whenever it is lit (ld-neon NightLight.pin) */
+  pin = false;
   private level = 0;
   private bulb: THREE.MeshBasicMaterial;
   private glowMat: THREE.MeshBasicMaterial;
@@ -441,7 +443,7 @@ export class WorkLamp {
       if (this.level <= 0.001) return;
       this.group.updateWorldMatrix(true, false);
       w.copy(this.bulbAt).applyMatrix4(this.group.matrixWorld);
-      out.push({ p0: w.clone(), p1: w.clone(), c: this.col.clone().multiplyScalar(this.power * this.level) });
+      out.push({ p0: w.clone(), p1: w.clone(), c: this.col.clone().multiplyScalar(this.power * this.level), pin: this.pin });
     });
   }
   private shadeIn: THREE.ShaderMaterial;
