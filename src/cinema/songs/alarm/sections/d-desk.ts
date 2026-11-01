@@ -33,39 +33,68 @@ const TOP = 0.76;
 /** where the report lies (desk-local, on the top) and the stamp lands on it */
 /** per aspect: 16:9 sets the gauge and the report side by side; 9:16 stacks the gauge behind the report */
 const LAYOUT = {
-  land: { report: new THREE.Vector3(0.16, TOP + 0.004, -0.13), gauge: new THREE.Vector3(-0.2, 0, -0.22) },
+  // (mv7 w8) the gauge 5 cm further left (was x -0.2): his right hand on the stamp at rest grazed its case (collide 1.8 cm)
+  land: { report: new THREE.Vector3(0.16, TOP + 0.004, -0.13), gauge: new THREE.Vector3(-0.25, 0, -0.22) },
   // (mv7 w4) 9:16 laid out as 16:9 is, the gauge to the official's right with the report between: when he moved in
   // to reach the report (OFFICIAL.dx 0.26 -> 0.02) he stood inside the gauge's case in 9:16 and his belly hid the
   // reading (120.7-124.1; collide rows 25, 32, 35). Was report x 0.03, gauge x -0.03
-  port: { report: new THREE.Vector3(0.13, TOP + 0.004, -0.09), gauge: new THREE.Vector3(-0.17, 0, -0.34) },
+  // (mv7 w8) seated, his right shoulder and sleeve went through the gauge's case standing at x -0.17 behind the
+  // report's line (z -0.34; collide 120.7-124.1, to 76 px): it stands 0.09 further left and 0.12 nearer the front, its
+  // face where 16:9's is, and he sits `dx` 0.08 to his left of the report (16:9 0.02, OFFICIAL.dx)
+  port: { report: new THREE.Vector3(0.13, TOP + 0.004, -0.09), gauge: new THREE.Vector3(-0.26, 0, -0.22), dx: 0.08 },
 };
+/** the official's x from the report in the current aspect (LAYOUT.port.dx in 9:16, OFFICIAL.dx in 16:9) */
+let OFF_DX = 0.02;
 let REPORT_AT = LAYOUT.land.report.clone();
 let STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
 /** the stamp: how high it hovers before the blow, its turn (matches the impression's), the knob's top above its face */
-const STAMP = { hover: 0.2, yaw: -0.2, knobTop: 0.129 };
-/** the official: where he stands behind the desk (x from the report), his turn and his lean over the desk */
-const OFFICIAL = { dx: 0.02, z: -0.45, yaw: -0.15, lean: 0.55, scale: 1.0 };
+const STAMP = { hover: 0.1, yaw: -0.2, knobTop: 0.129 };
+/** the official: where he sits behind the desk (x from the report; z his hips), his turn and his lean over the desk.
+ *  (mv7 w8) he SITS at his desk (`sit` 1, on CHAIR): standing and bent over it (z -0.45, lean 0.55), the camera
+ *  above the desk saw only his belly and forearms, a dark form from above (sweep 7 B5); seated, his head and
+ *  shoulders come down over the report into the frame, lit by the paper's bounce: a person at a desk */
+const OFFICIAL = { dx: 0.02, z: -0.74, yaw: -0.15, lean: 0.3, scale: 1.0, sit: 1 };
+/** his chair (chair-local, +z the way he faces; the rig's hips sit 0.5 m up on a 0.47 m seat): a plain office chair,
+ *  oak legs and a padded seat and back. `fwd` how far the seat's centre lies in front of his hips (his thighs lie on
+ *  it), `backH` the back's height above the seat, `rake` its tilt back (rad) */
+const CHAIR = { seat: 0.47, w: 0.46, d: 0.44, fwd: 0.08, backH: 0.42, rake: 0.14 };
 /** the brush aside: how far the palm pushes the report (m) in how long (s), its speed when let go (m/s), friction (m/s²) */
-const SWEEP = { push: 0.12, contact: 0.16, friction: 1.0, follow: 0.3, touch: 0.62, lean: 0.36, twist: -0.46, arc: 0.2 };
+/** (mv7 w8) `friction` 3 (was 1): the report stops on the desk 0.37 m on, short of the lamp's base (at 1 it slid 1.1 m,
+ *  through the base, now in the 16:9 frame); `twist` -0.3 (was -0.46: seated, his right forearm swung into the gauge);
+ *  `pole` where his left elbow points while the palm is on the paper */
+const SWEEP = { push: 0.12, contact: 0.16, friction: 3.0, follow: 0.24, touch: 0.62, lean: 0.18, twist: -0.3, arc: 0.2, pole: new THREE.Vector3(0.8, 0.25, -0.45) };
 /** (mv7) the sweep's palm: flat on the report's top, this far in from its right edge (m), fingers forward and to his
  *  right. r3's backhand stood the palm on its edge 5 cm up and the arm couldn't reach it: the hand swept past a hand's
  *  length above and behind the paper and the report slid off by itself (sweep 7, lens A). Now he leans and turns into
  *  it (SWEEP.lean, .twist), the palm lands on the paper (SWEEP.touch: when, as a fraction of the descent), the paper is
  *  carried under it, accelerating, and leaves it at the hand's speed (2·push/contact) to slide on by friction */
 const PALM = { inset: 0.05, above: 0.012, fing: new THREE.Vector3(-0.45, -0.05, 0.9) };
+/** (mv7 w8) seated, his hands rest ON the desk between actions (hung at his sides they were under the desk top and
+ *  came up through its back edge): the right fist on the stamp standing on the leather beside and behind the report
+ *  (`stamp`, from REPORT_AT: behind the line the report slides along, in front of the gauge), lifted off it in an
+ *  arc over the report for the blow and set back down on it in an arc `aloft` m high; the left palm flat on the leather at the report's right (`palm`, fingers along `fing`) until
+ *  it comes up and over (`hop` m) onto the report for the sweep, and flat on the leather again where the
+ *  follow-through ends (`settle` m its little lift). `pole`: where his left elbow points (his right mirrored in x): down
+ *  and out, low by his sides (the IK's default stuck both elbows out and up, wings); the right one tucks in closer
+ *  (`poleR`), clear of the gauge at his right */
+const REST = { stamp: new THREE.Vector3(-0.19, 0, -0.17), aloft: 0.08, palm: new THREE.Vector3(0.24, 0, -0.04), fing: new THREE.Vector3(-0.3, -0.05, 0.95), hop: 0.08, settle: 0.04, pole: new THREE.Vector3(0.55, -0.75, -0.35), poleR: new THREE.Vector3(-0.25, -0.85, -0.45) };
 
 /** (mv7) the lamp's light bounced off the white report up onto him: a soft spot from just above the paper aimed at
  *  his chest (no shadow), its cone above the desk top so it lights him and not the desk. He stood behind the lamp's
  *  pool, lit only by the rim from behind: a black mass over the desk (sweep 7 B5). `i` its strength, `up` how far
  *  above the paper it sits (m), `angle` the cone's half-angle (rad), `dist` its reach (m) */
-const BOUNCE = { i: 0.18, up: 0.03, angle: 0.5, dist: 1.6 };
+const BOUNCE = { i: 0.18, up: 0.03, angle: 0.5, dist: 1.6, aim: 0.6 };
 
 export const DESK_CAM = {
-  land: { pos: new THREE.Vector3(0.06, 1.42, 0.62), look: new THREE.Vector3(0.0, 0.84, -0.14), fov: 36, push: 0.06 },
+  // (mv7 w8) pulled back and lower with the official seated (was pos (0.06, 1.42, 0.62), look (0, 0.84, -0.14), fov 36):
+  // his head and shoulders in the top right over the report, the gauge at the left, the report above the lyric card
+  land: { pos: new THREE.Vector3(0.02, 1.34, 1.0), look: new THREE.Vector3(0.0, 0.93, -0.3), fov: 44, push: 0.08 },
   // (mv7 w4) 5 cm left with the 9:16 layout, so the gauge's face is whole at the left edge (was pos x 0.02, look x 0.0).
   // (mv7 w5) 0.18 m further back and a little higher, centred between the gauge and the report: at z 0.72 the frame
   // was 0.55 m wide for a 0.5 m layout and the report was cut ~2 cm at the right edge, the stamp's impression with it
-  port: { pos: new THREE.Vector3(-0.02, 1.6, 0.9), look: new THREE.Vector3(-0.02, 0.88, -0.14), fov: 50, push: 0.05 },
+  // (mv7 w8) lower and further back with him seated, his head and shoulders whole at the top (it was out of the top
+  // of the frame: pos (-0.02, 1.6, 0.9), look (-0.02, 0.88, -0.14))
+  port: { pos: new THREE.Vector3(0.0, 1.56, 1.0), look: new THREE.Vector3(0.0, 0.93, -0.2), fov: 50, push: 0.05 },
 };
 
 export class Desk {
@@ -80,6 +109,7 @@ export class Desk {
   private lamp: THREE.SpotLight;
   private bounce: THREE.SpotLight;
   private top!: THREE.Mesh;
+  private chair = new THREE.Group();
 
   constructor(private cin: Cinema) {
     const g = this.group;
@@ -146,7 +176,37 @@ export class Desk {
     rubber.position.y = 0.002;
     this.stamp.add(knob, handle, block, rubber);
     g.add(this.stamp);
-    // the official (C's), standing behind the desk to the right: only his sleeve and hand reach into frame
+    // his chair (CHAIR): oak legs and frame, a padded seat and back in dark leather
+    {
+      const C = CHAIR;
+      const oak = silverMat(cin, 0.24, { rough: 0.5, env: 0.05, clearcoat: 0.3 });
+      const pad = silverMat(cin, 0.16, { rough: 0.6, env: 0.04, clearcoat: 0.15 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(C.w, 0.05, C.d), pad);
+      seat.position.set(0, C.seat - 0.025, C.fwd);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(C.w - 0.02, 0.05, C.d - 0.02), oak);
+      rail.position.set(0, C.seat - 0.07, C.fwd);
+      this.chair.add(seat, rail);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.013, C.seat - 0.05, 10), oak);
+        leg.position.set(sx * (C.w / 2 - 0.03), (C.seat - 0.05) / 2, C.fwd + sz * (C.d / 2 - 0.03));
+        this.chair.add(leg);
+      }
+      // the back: two raked stiles off the back legs and a padded panel between them
+      const back = new THREE.Group();
+      back.position.set(0, C.seat, C.fwd - C.d / 2 + 0.03);
+      back.rotation.x = -C.rake;
+      for (const sx of [-1, 1]) {
+        const stile = new THREE.Mesh(new THREE.BoxGeometry(0.03, C.backH, 0.03), oak);
+        stile.position.set(sx * (C.w / 2 - 0.03), C.backH / 2, 0);
+        back.add(stile);
+      }
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(C.w - 0.08, C.backH * 0.55, 0.04), pad);
+      panel.position.set(0, C.backH * 0.66, 0.01);
+      back.add(panel);
+      this.chair.add(back);
+      g.add(this.chair);
+    }
+    // the official (C's), seated behind the desk to the right, leaning over the report
     this.official = new AlPerson('official', { mode: 'film', env: cin.envMap, detail: 'hero' });
     g.add(this.official.group);
     this.ready = this.build();
@@ -188,6 +248,7 @@ export class Desk {
   layout(portrait: boolean) {
     const L = portrait ? LAYOUT.port : LAYOUT.land;
     REPORT_AT = L.report.clone();
+    OFF_DX = portrait ? LAYOUT.port.dx : OFFICIAL.dx;
     STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
     const s = this.gauge.size;
     this.gauge.group.position.set(L.gauge.x, TOP + s.h / 2 + 0.01, L.gauge.z - s.d);
@@ -204,11 +265,16 @@ export class Desk {
     // official's fist (parented to his hand), so it can never part from it: the hand is IK'd along this path.
     const tS = T.stampAt;
     const down = move(t, tS - 0.16, tS, { antic: 0.35, anticDur: 0.22, pIn: 3, pOut: 1 });
-    const lift = minJerk(seg(t, tS + 0.18, tS + 0.55));
-    const sy = STAMP.hover * (1 - clamp01(down)) + (down < 0 ? -down * 0.08 : 0) + lift * 0.3;
-    const sx = STAMP_ON.x + 0.14 * (1 - smoothIn(seg(t, tS - 1.25, tS - 0.25))) + lift * 0.2;
-    const stampAt = new THREE.Vector3(sx, STAMP_ON.y + Math.max(0, sy), STAMP_ON.z - lift * 0.08);
-    this.stamp.visible = t > tS - 1.5 && t < tS + 1.7;
+    const up = minJerk(seg(t, tS - 1.25, tS - 0.25));
+    const lift = minJerk(seg(t, tS + 0.18, tS + 0.7));
+    const sy = STAMP.hover * (1 - clamp01(down)) + (down < 0 ? -down * 0.08 : 0);
+    // (mv7 w8) off its spot on the desk, up and over the report (an arc), the blow, then back down on its spot
+    const restS = new THREE.Vector3(REPORT_AT.x + REST.stamp.x, TOP + 0.001, REPORT_AT.z + REST.stamp.z);
+    const stampAt = restS.clone().lerp(new THREE.Vector3(STAMP_ON.x, STAMP_ON.y + Math.max(0, sy), STAMP_ON.z), up);
+    stampAt.y += 0.06 * Math.sin(Math.PI * up);
+    stampAt.lerp(restS, lift);
+    stampAt.y += REST.aloft * Math.sin(Math.PI * lift);
+    this.stamp.visible = true;
     this.report.stamp(this.stampI, t >= tS ? 1 : 0);
     // ---- the sweep (mv7): the palm comes down flat on the report near its right edge, carries it to his right
     // (accelerating: x = push·u²), lets it go at speed and follows through, lifting away. edgePlan is the palm's target.
@@ -218,11 +284,21 @@ export class Desk {
     const uC = clamp01((t - tB) / SWEEP.contact);
     const tau = Math.min(Math.max(0, t - tR), SWEEP.follow);
     const handX = t < tR ? SWEEP.push * uC * uC : SWEEP.push + vRel * tau - (0.5 * vRel * tau * tau) / SWEEP.follow;
-    const descend = 1 - minJerk(seg(t, tB - 0.35, tB));
+    // (mv7 w8) from its rest on the leather, up and over onto the report's right edge; after the follow-through it
+    // settles flat on the leather (r3 came down from SWEEP.arc above and lifted 0.14 away: the hands hung at his sides)
+    const reach = minJerk(seg(t, tB - 0.5, tB));
     const rise = minJerk(seg(t, tR, tR + SWEEP.follow + 0.15));
-    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.105 - PALM.inset - handX, TOP + 0.006 + PALM.above + SWEEP.arc * descend + 0.14 * rise, REPORT_AT.z + 0.02 + 0.06 * clamp01(handX / SWEEP.push));
+    const palmY = TOP + 0.006 + PALM.above;
+    const edgePlan = new THREE.Vector3(REPORT_AT.x + 0.105 - PALM.inset - handX, palmY + REST.settle * Math.sin(Math.PI * rise), REPORT_AT.z + 0.02 + 0.06 * clamp01(handX / SWEEP.push));
+    const restL = new THREE.Vector3(REPORT_AT.x + REST.palm.x, palmY, REPORT_AT.z + REST.palm.z);
+    if (reach < 1) {
+      edgePlan.copy(restL.lerp(edgePlan, reach));
+      edgePlan.y += REST.hop * Math.sin(Math.PI * reach);
+    }
     // ---- the official's right hand
-    const stampW = clamp01(seg(t, tS - 1.45, tS - 1.0)) * (1 - clamp01(seg(t, tS + 0.7, tS + 1.6)));
+    // (mv7 w8) both hands are on the desk the whole shot (REST): the IK holds them; sweepW is now the lean and turn into
+    // the sweep only
+    const stampW = 1;
     const sweepW = clamp01(seg(t, T.sweepAt - 0.4, T.sweepAt - 0.06)) * (1 - clamp01(seg(t, T.sweepEnd + 0.1, T.sweepEnd + 0.5)));
     const yaw = STAMP.yaw;
     const fing = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -236,27 +312,34 @@ export class Desk {
       ik.fingR = fW;
       ik.palmR = pW;
       ik.wR = stampW;
+      ik.poleR = REST.poleR.clone().normalize();
     }
-    if (sweepW > 0.001) {
-      // LEFT hand: flat on the report, palm down, fingers forward and to his right (the way it carries the paper)
-      const fW = W(PALM.fing).sub(W(new THREE.Vector3())).normalize();
+    {
+      // LEFT hand: flat on the leather at rest, then on the report, palm down, fingers forward and to his right (the
+      // way it carries the paper); the fingers turn from REST.fing to PALM.fing as it comes over
+      const fW = W(REST.fing.clone().normalize().lerp(PALM.fing.clone().normalize(), reach)).sub(W(new THREE.Vector3())).normalize();
       const pW = new THREE.Vector3(0, -1, 0);
       ik.L = this.official.wristFor('L', 'palm', W(edgePlan), fW, pW);
       ik.fingL = fW;
       ik.palmL = pW;
-      ik.wL = sweepW;
+      ik.wL = 1;
+      // the elbow lifts out to his side for the sweep (SWEEP.pole), so the forearm comes down onto the paper: flat
+      // along the desk it lay through the report's edge (collide 123.1-123.5)
+      ik.poleL = REST.pole.clone().normalize().lerp(SWEEP.pole.clone().normalize(), reach * (1 - rise)).normalize();
     }
-    const offPos = new THREE.Vector3(REPORT_AT.x + OFFICIAL.dx, 0, OFFICIAL.z);
+    const offPos = new THREE.Vector3(REPORT_AT.x + OFF_DX, 0, OFFICIAL.z);
+    this.chair.position.copy(offPos);
+    this.chair.rotation.y = OFFICIAL.yaw;
     this.official.update(t, {
-      pos: offPos, yaw: OFFICIAL.yaw, scale: OFFICIAL.scale, frameT, film: true,
+      pos: offPos, yaw: OFFICIAL.yaw, scale: OFFICIAL.scale, frameT, film: true, sit: OFFICIAL.sit,
       lean: OFFICIAL.lean + SWEEP.lean * sweepW, twist: SWEEP.twist * sweepW, arms: 'rest', ik: ik as never,
       // the stamp's knob in a closed hand (r3's open palm sat on it with the fingers spread: glued on), the sweep flat
-      hands: { R: stampW > 0.3 ? 'grip' : 'relaxed', L: sweepW > 0.3 ? 'flat' : 'relaxed' },
-      look: W(REPORT_AT), lookAmt: 0.5,
+      hands: { R: 'grip', L: 'flat' },
+      look: W(REPORT_AT), lookAmt: 0.4,
     });
     // ---- the bounce: from just above where the report lies (the ORDER under it is white too), up at his chest
     this.bounce.position.set(REPORT_AT.x, REPORT_AT.y + BOUNCE.up, REPORT_AT.z);
-    this.bounce.target.position.copy(g.worldToLocal(this.official.anchor('chest')));
+    this.bounce.target.position.copy(g.worldToLocal(this.official.anchor('chest').lerp(this.official.anchor('head'), BOUNCE.aim)));
     // ---- the report: under the palm while it's down on it (it moves only if the palm really touches it), then
     // sliding on by itself from the hand's release speed, tipping off the desk's left edge
     let pushed = 0;
@@ -264,7 +347,7 @@ export class Desk {
     const palm = g.worldToLocal(this.official.anchor('handL'));
     const onPaper = palm.y < TOP + 0.006 + PALM.above + 0.025;
     if (t < tR) {
-      pushed = sweepW > 0.001 && onPaper ? handX : 0;
+      pushed = t >= tB && onPaper ? handX : 0;
     } else {
       const dt = t - tR;
       const tStop = vRel / SWEEP.friction;
@@ -274,7 +357,7 @@ export class Desk {
       const over = pushed - (REPORT_AT.x + 0.8 - 0.05);
       if (over > 0) drop = over * over * 6;
     }
-    if (typeof window !== 'undefined' && /[?&]qadesk=1/.test(location.search)) (window as unknown as { __desk: unknown }).__desk = { t, palm: palm.toArray(), plan: edgePlan.toArray(), onPaper };
+    if (typeof window !== 'undefined' && /[?&]qadesk=1/.test(location.search)) (window as unknown as { __desk: unknown }).__desk = { t, palm: palm.toArray(), plan: edgePlan.toArray(), onPaper, head: g.worldToLocal(this.official.anchor('head')).toArray(), top: g.worldToLocal(this.official.anchor('top')).toArray() };
     this.report.group.rotation.set(-Math.PI / 2 - Math.min(0.9, drop * 3), 0, -0.04 + pushed * 0.6);
     this.report.group.position.set(REPORT_AT.x - pushed, REPORT_AT.y + 0.003 + Math.min(0.004, pushed * 0.01) - drop, REPORT_AT.z + 0.03 * Math.min(1, pushed / SWEEP.push) + pushed * 0.12);
     this.report.group.visible = pushed < 1.6;
@@ -302,7 +385,6 @@ export class Desk {
     this.gauge.tremble('red', T.pinAt + 0.3, Infinity, 0.004);
   }
 }
-const smoothIn = (u: number) => u * u * (3 - 2 * u);
 
 /** the report and the order: printed forms in Big Shoulders and Fraunces, filled in by hand (Fraunces italic) */
 function drawForm(c: CanvasRenderingContext2D, W: number, H: number, which: 'report' | 'order') {
