@@ -42,6 +42,9 @@ const VISION_OPEN = 0.8;
 const DIAL = { from: 3.7, first: 4.0, still: 4.32 };
 /** the camera (spread X; page y; w = cm across the frame's width, wP in 9:16) */
 const M2 = { X: 7.0, y: 6.4, w: 25, wP: 15, tilt: 0.7, lift: 1.4 };
+/** 9:16's M2 holds the reader's note (X 0.6-12) and THE KING'S CITY (X 11.1-16.7) whole, after its creep too (sweep 7:
+ * at X 7, 15 wide, the city was cut by the right edge) */
+const M2P = { X: 8.65, wP: 18.2 };
 const M3 = { X: ROAD.vision.X, y: ROAD.vision.Y - 0.3, w: 17, wP: 11, tilt: 0.5, lift: 0.4 };
 const M4 = { X: ROAD.dial[0] - 3.2, y: ROAD.dial[1] - 0.6, w: 21, wP: 13.5, tilt: 0.5, lift: 0.3 };
 const M4P = { X: ROAD.dial[0], y: ROAD.dial[1] - 0.4 };
@@ -136,7 +139,7 @@ const section: CinemaSection = {
     }
     const m1 = pageShot(road.left, bo[0] + fx / fw + FOLLOW.ahead * 0.8, bo[1] + fy / fw + FOLLOW.ahead * 0.3, { w: P ? FOLLOW.wP : FOLLOW.w, tilt: FOLLOW.tilt, fov: FOV, aspect, lift: FOLLOW.lift, yaw: -0.15 });
     const creep = (a: Shot, u: number): Shot => ({ ...a, pos: a.target.clone().add(a.pos.clone().sub(a.target).multiplyScalar(1 - CREEP * u)) });
-    const m2 = spreadShot(M2), m3 = spreadShot(M3), m4 = spreadShot(P ? { ...M4, ...M4P } : M4);
+    const m2 = spreadShot(P ? { ...M2, ...M2P } : M2), m3 = spreadShot(M3), m4 = spreadShot(P ? { ...M4, ...M4P } : M4);
     const spread = turnShot(book, P);
     const ft = sub.frameT, tWide = st.turn - CUT_WIDE;
     const k = (a: number, b: number) => minJerk(seg(t, a, b));

@@ -189,7 +189,7 @@ Four sections, one book each (every section builds its own `GdBook`): ch1 45.64�
 | ≈65.2–≈68.45 | W2 the brother's notebook: its cover lifts on "how", "hope" writes itself; the note on "only" | `death1.ts`, `b-dance.ts` | `DEATH1.bookTitle`, `bookTitleHand`, `bookHope`, `noteHope`, `chapter`, `text` | `W2`, `NOTEBOOK`, `FLAP_OPEN`, `EXPOSURE_LEFT` |
 | ≈68.45–71.44 | W3 Death at the grave; the brother goes in on "Death" | `death1.ts` | — | `W3_A`, `W3_B` |
 | 97.22–≈100.3 | M1 walking with the brother out of "our Towne" on the map | `ch2.ts`, `b-road.ts` | `CH2.mapTitle`, `mapSub`, `home`, `capital`, `scale` | `FOLLOW`, `WALK` |
-| ≈100.3–≈103.4 | M2 the other towns' alchemists on their roads; the note on "worse" | `ch2.ts` | `CH2.noteRoads` | `M2`, `ROAD.note` |
+| ≈100.3–≈103.4 | M2 the other towns' alchemists on their roads, THE KING'S CITY standing at the roads' end; the note on "worse" (9:16 wider, `M2P`, so the note and the city are both whole) | `ch2.ts` | `CH2.noteRoads` | `M2`, `M2P`, `ROAD.note` |
 | ≈103.4–≈106.5 | M3 "his Dreame": the cloud slip lifts on "feed" (the emblem in miniature) | `ch2.ts`, `b-road.ts` | `CH2.vision` | `M3`, `VISION_OPEN`, `ROAD.vision` |
 | ≈106.5–110.55 | M4 the dial in the map's corner to SO CLOSE ("first") and past ("still"), PROTONS 82; the leaf turns | `ch2.ts` | — | `M4`, `M4P`, `DIAL` |
 | 110.55–≈116.8 | N1 the night woodcut: the whole town in the chain dance; the note on the 2nd "Death" | `death2.ts`, `b-dance.ts` | `DEATH2.noteTown` | `N1_A`, `N1_B`, `N1_C`, `DEATH2_WALKERS`, `scheduleDeath2` |
