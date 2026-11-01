@@ -1197,6 +1197,10 @@ export interface MaskPose {
   turn?: number;
   glow?: number;
   shake?: number;
+  /** human masks: a source they look into (world point) and its light (colour x power); it lights the face from
+   *  that side, with a glaze highlight (the outro: the AI's cube). Omitted = none */
+  src?: THREE.Vector3Like;
+  srcCol?: THREE.Color;
 }
 export interface MaskState {
   pos: THREE.Vector3;
@@ -2040,6 +2044,10 @@ export class GodTable {
       u.uLight.value = 0;
       u.uEyeGlow.value = hp?.glow ?? 0;
       u.uFill.value.set(0.11, 0.16, 0.3).multiplyScalar(light);
+      if (hp?.src && hp.srcCol) {
+        u.uSrcL.value.set(hp.src.x, hp.src.y, hp.src.z).sub(M.state.pos).normalize();
+        u.uSrcC.value.set(hp.srcCol.r, hp.srcCol.g, hp.srcCol.b);
+      } else u.uSrcC.value.set(0, 0, 0);
       if (MASK_DEV) this.devUniforms(M);
     }
 

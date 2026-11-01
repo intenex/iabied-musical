@@ -49,7 +49,8 @@ import { SHARED } from '../copy.ts';
  *                           squares light; silence
  *  4 peer    184–~194.5  the confused silence, ours now: the human masks beside the old, dark god
  *                           masks (lowered in by the final chorus) lean in one after another and peer; the camera orbits low
- *                           round the AI piece under their gaze
+ *                           round the AI piece under their gaze; their porcelain faces lit from below by its cube (PEER_SRC);
+ *                           the focus racks out to them and back to the pieces as they peer (PEER_LENS, the intro's mirror)
  *  5 crane   ~194.5–207  a slow crane up and away: the whole table, the candles out, one blue
  *                           figure, the bright spiral climbing off the board; the end card
  *  6 said    "(Said the AI)"  the AI nameplate at the new player's seat lights; the ember dies; fade
@@ -133,7 +134,21 @@ const BLOOM_PEER = 0.6;
  * board's light from below models the faces. All ease in over `in` s from the orbit's start and hold.
  * aimUp: the orbit aims this much higher (m, 16:9 / 9:16) so the leaning masks stand in the frame, not cut by its top.
  */
-const PEER_LOOK = { board: 1.6, moon: 0.8, fill: 0.55, in: 2.5, aimUp: [0.14, 0.1] as const };
+const PEER_LOOK = { board: 1.6, moon: 0.8, fill: 0.15, in: 2.5, aimUp: [0.14, 0.1] as const };
+/**
+ * the glow we peer into (sweep 7, fourth pass): the human masks are lit from below and in front by the AI's cube, the
+ * one bright thing on the table, the way a face is lit by a screen in a dark room: under the chin and the cheeks, a
+ * glaze highlight on the porcelain, a thin cold rim, the oculus silvering the crown. `col` x `k` (eased in with
+ * PEER_LOOK.in); `y` = the source's height over the cube's foot (m): below the board, as the cube and the lit board
+ * under it light them together, so the light comes up under the chin and the brows, not flat from the front. Only the outro sets it (ch3's swap shares the masks and keeps its candlelight).
+ */
+const PEER_SRC = { col: new THREE.Color(0.2, 0.36, 0.72), k: 1.5, y: -0.9 };
+/**
+ * the peer's lens (the mirror of the intro's peer): the focus racks out to the human masks as they lean in, the two
+ * pieces soft in the foreground, and back to the pieces as the masks peer down at them. `ap` aperture; the rack out
+ * runs over [orbit start + out[0], + out[1]] s, back over [PEER_AT + back[0], PEER_AT + back[1]].
+ */
+const PEER_LENS = { ap: 0.011, out: [0.9, 2.7] as const, back: [0.4, 1.9] as const };
 /** the crane's first leg (up off the orbit to the high mid pose) takes this share of the crane; it was 0.35 and peaked at
  *  29 px a frame (16:9) and 47 (9:16); the longer leg keeps it calm */
 const CRANE_SPLIT = 0.5;
@@ -271,6 +286,8 @@ function squareLit(T: T, t: number, k: number) {
 // ---------------------------------------------------------------- masks
 function humanPoses(T: T, t: number, look = 0) {
   const out: Partial<Record<GodId, MaskPose & { show?: number }>> = {};
+  const src = aiPos(T, t).add(new THREE.Vector3(0, PEER_SRC.y, 0));
+  const srcCol = PEER_SRC.col.clone().multiplyScalar(PEER_SRC.k * look);
   GODS.forEach((g, k) => {
     const li = LEAN_ORDER.indexOf(g);
     // the final chorus lowered them in ("Now we're the gods who laugh"): they're already there
@@ -278,7 +295,7 @@ function humanPoses(T: T, t: number, look = 0) {
     void k;
     const lean = easeInOutCubic(seg(t, LEAN_FROM + li * LEAN_STEP, LEAN_FROM + li * LEAN_STEP + 1.6));
     const peer = smooth(seg(t, PEER_AT + li * 0.12, PEER_AT + li * 0.12 + 1.4));
-    out[g] = { show, lean, peer, light: (1 + 0.5 * lean) * lerp(1, PEER_LOOK.fill, look), turnTo: square2Pos(1), turn: 0.7 * lean };
+    out[g] = { show, lean, peer, light: (1 + 0.5 * lean) * lerp(1, PEER_LOOK.fill, look), turnTo: square2Pos(1), turn: 0.7 * lean, src, srcCol };
   });
   return out;
 }
@@ -288,6 +305,22 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const pose = (pos: THREE.Vector3, tgt: THREE.Vector3, fov: number, aperture: number, focus?: number): CamPose => ({ pos, tgt, fov, aperture, focus: focus ?? pos.distanceTo(tgt) });
 const ATN = SEAT_ANGLE.new;
 const at = (th: number, r: number, y: number) => V(Math.sin(th) * r, y, Math.cos(th) * r);
+
+/** how far the human masks in view stand from the lens along its axis (weighted toward the frame's centre) */
+function maskDepth(pos: THREE.Vector3, tgt: THREE.Vector3, fov: number) {
+  const fwd = tgt.clone().sub(pos).normalize();
+  const c = Math.cos(THREE.MathUtils.degToRad(fov * 0.6));
+  let sw = 0;
+  let sd = 0;
+  for (const g of GODS) {
+    const d = gt!.human(g).pos.clone().sub(pos);
+    const along = d.dot(fwd);
+    const w = Math.max(0, d.normalize().dot(fwd) - c);
+    sw += w;
+    sd += w * along;
+  }
+  return sw > 1e-4 ? sd / sw : 5.0;
+}
 
 function camera(T: T, t: number, P: boolean): CamPose {
   const sh = shotAt(T, FT);
@@ -337,7 +370,11 @@ function camera(T: T, t: number, P: boolean): CamPose {
     const R = P ? 1.75 : 1.95;
     const pos = pair.clone().add(V(Math.sin(az) * R, P ? lerp(0.34, 0.42, u) : lerp(0.46, 0.52, u), Math.cos(az) * R));
     const tgt = pair.clone().add(V(-Math.sin(az) * 3.5, (P ? lerp(1.0, 1.15, u) : lerp(0.72, 0.82, u)) + PEER_LOOK.aimUp[P ? 1 : 0], -Math.cos(az) * 3.5));
-    return pose(pos, tgt, P ? 58 : 50, 0.006, R + 0.05);
+    // focus racks out to the leaning masks and back to the pieces as they peer (PEER_LENS)
+    const o0 = T.bag + ORBIT_LEAD;
+    const toMask = smooth(seg(tt, o0 + PEER_LENS.out[0], o0 + PEER_LENS.out[1])) * (1 - smooth(seg(tt, PEER_AT + PEER_LENS.back[0], PEER_AT + PEER_LENS.back[1])));
+    const focus = toMask > 0 ? lerp(R + 0.05, maskDepth(pos, tgt, P ? 58 : 50), toMask) : R + 0.05;
+    return pose(pos, tgt, P ? 58 : 50, PEER_LENS.ap, focus);
   };
   if (sh === 'peer') return orbit(t);
   // crane up and away behind the new player's seat (the mirror of the intro's wide behind the ape-god's):

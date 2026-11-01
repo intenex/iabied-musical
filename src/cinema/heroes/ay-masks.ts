@@ -629,6 +629,7 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
   uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2, uUnder;
   uniform float uWear, uGiltHi, uTool, uHeadYaw, uBelly;
   uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK;
+  uniform vec3 uSrcL, uSrcC;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
   varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh; varying float vCv;
@@ -871,6 +872,19 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     col += uCol * uLight * fres * back * uRimK * (1.0 - wMouth) * (vExtra.y > 0.0 ? 0.0 : 1.0);
     col += uCol * uLight * pow(1.0 - vAO, 2.2) * uCrevK * (1.0 - wEye);
 
+    // ---- a source they look into (the outro: the AI's cube below and in front of the human masks): it lights the face
+    //      from under the chin, a glaze highlight rides the porcelain and a thin cold rim the cheek; uSrcC = 0 elsewhere
+    if(uSrcC.r + uSrcC.g + uSrcC.b > 0.0){
+      vec3 sl = normalize(uSrcL);
+      float sdl = dot(n, sl);
+      float sw = max(sdl * 0.75 + 0.25, 0.0);
+      col += alb * uSrcC * sw * sw * mix(0.4, 1.0, vAO) * (1.0 - 0.6 * wEye);
+      col += uSrcC * pow(max(dot(n, normalize(sl + v)), 0.0), 160.0) * 1.6 * mix(0.25, 1.0, vAO) * (1.0 - wMouth);
+      col += uSrcC * pow(1.0 - nv, 3.0) * max(sdl, 0.0) * 0.6 * (1.0 - wMouth);
+      // the oculus above silvers the crown's edge, so the head stands off the dark
+      col += uSrcC * 0.5 * pow(1.0 - nv, 2.5) * smoothstep(0.1, 0.8, n.y);
+    }
+
     // ---- eyes: wet, glowing irises; lids close with uEyeOpen
     if(wEye > 0.01){
       vec3 hL = vec3(cos(uHeadYaw) * vL.x - sin(uHeadYaw) * vL.z, vL.y, sin(uHeadYaw) * vL.x + cos(uHeadYaw) * vL.z);
@@ -985,6 +999,8 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uInk: { value: C(L.ink ?? L.gild) },
       uInk2: { value: L.ink2 !== undefined ? C(L.ink2) : C(L.base2).multiplyScalar(0.1) },
       uFill: { value: new THREE.Vector3() },
+      uSrcL: { value: new THREE.Vector3(0, -1, 0) },
+      uSrcC: { value: new THREE.Vector3() },
       uKeyL: { value: new THREE.Vector3(k[0], k[1], k[2]).normalize() },
       uKeyK: { value: L.keyK ?? 0.8 },
       uRigK: { value: L.rigK ?? 0.35 },
