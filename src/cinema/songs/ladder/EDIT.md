@@ -291,7 +291,7 @@ Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes hi
 - **Change who is in a window:** edit that room's builder in `e-rooms.ts` (`oldman`, `baby`, `dance`, `homework`, `nurse`, `supper`): Folk specs (clothes, hair) and the `tick(t)` pose. Move a room with `ROOM_CELLS`; the street shader opens those windows automatically.
 - **The descent's rhythm:** `CODA_CUTS` in e-coda.ts (each cut as [bar, beats] on the outro's downbeats `T.bars`), `DOWN_LAND` (when the tilt lands on the reveal), `DESCENT.hold` (distances).
 - **The SMARTER AI tags under the rungs:** ld-ladder `TAG_W` (0.8 m of words; the steel tag 8 cm wider): narrow enough that the cage's front bars (x ±0.47, 0.9 m out) never stand over the last letter (at 0.98 the I hid behind the right bar and every tag read SMARTER A; mv-sweep-3).
-- **The flags and pennants on the world ladder:** `e-world.ts › STILE_FLAG_W`, `PENNANT_AT` (both the bridge and hook 3/outro); a stile flag's distance outside the stile is ld-ladder `FLAG_OUT`.
+- **The flags and pennants on the world ladder:** `e-world.ts › STILE_FLAG_W`, `PENNANT` (both the bridge and hook 3/outro); a stile flag's distance outside the stile is ld-ladder `FLAG_OUT`. A leader carries his flag on a neon staff resting on his left shoulder (`Pennant`: `lean` the staff's angle out from upright, `len` its length, `w` the flag's width; the flag flies outward from the staff's top, mirrored so its hoist is on the staff). Sweep 7: it hung in the air beside his head with nothing holding it. Keep `lean` about 0.4–0.5: less and the staff runs inside his raised arm (climbL), more and the flag's far corner comes down onto his fist on the rail in the down poses (the outro's "Climb down.").
 
 ### Re-render (both aspects)
 ```bash

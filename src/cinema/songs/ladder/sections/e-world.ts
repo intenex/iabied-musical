@@ -6,7 +6,7 @@ import { Night, CENTRE, STREET as STREET_Y } from '../../../heroes/ld-night.ts';
 import { Street, STREET } from './e-street.ts';
 import { ROOM_CELLS } from './e-rooms.ts';
 import { Ladder, boom, boomBack, boomAmbient, BACK, type LadderState } from '../../../heroes/ld-ladder.ts';
-import { ldSurface, Transformer, NIGHT } from '../../../heroes/ld-neon.ts';
+import { ldSurface, Transformer, NIGHT, NeonSign, neonFrame, strike } from '../../../heroes/ld-neon.ts';
 import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { LD } from '../palette.ts';
@@ -52,8 +52,54 @@ export const SPINNER = { w: 0.7, x: -2.25, z: 0.42, designs: [1, 2, 3, 4, 5, 6, 
 /** the payout plates' strike lag after their rung's word (s) */
 export const PAYOUT_LAG = 0.3;
 /** D's flags along the stiles: rungs that carry a flag on each side */
-/** a leader's pennant: its centre from his left shoulder (m): up and out beside his head (it sat over his face) */
-export const PENNANT_AT = new THREE.Vector3(-0.42, 0.55, 0.05);
+/**
+ * A leader's pennant ON ITS STAFF (the bridge, hook 3, the outro). Sweep 7: the flag hung in the air up and out
+ * beside his head with nothing holding it (a sign floating, the user's named fault). Now a neon staff rests on his
+ * left shoulder (`foot` m up it, so it rises from behind the shoulder's outline) and leans out `lean` rad; the flag
+ * flies outward from its top, mirrored so its hoist is on the staff (the design keeps its hoist side). Measured on the
+ * leader's poses (figure frame, m): clear of his raised fist in climbL (≥ 0.27), his arm out to the rail in climbR
+ * and the down poses (≥ 0.13 under the flag), his head (≥ 0.13) and the next climber's hands; `z` puts the staff
+ * just behind the figure's tubes and well in front of the rungs (their front is 0.0435 behind the figure's plane).
+ */
+export const PENNANT = { w: 0.55, lean: 0.45, len: 0.86, foot: 0.06, tip: 0.035, gap: 0.009, z: -0.012, staffR: 0.0064 };
+
+/** a leader's flag on its staff: `place(fig)` after the figure's update, then `update(ft, …)` */
+export class Pennant {
+  /** origin at the leader's left shoulder (the figure's `shoulderL` slot), the figure's frame */
+  readonly group = new THREE.Group();
+  readonly flag: NeonFlag;
+  private readonly staff = new NeonSign({ minPx: 1.2 });
+  private readonly ids: number[] = [];
+  private readonly seed: number;
+
+  constructor(o: { design: number; seed: number; env?: THREE.Texture; light?: number }) {
+    const P = PENNANT;
+    this.seed = o.seed;
+    const mast = new THREE.Group();
+    mast.rotation.z = P.lean;
+    this.group.add(mast);
+    this.flag = new NeonFlag({ design: o.design, width: P.w, seed: o.seed, light: o.light ?? 0.5, env: o.env, pole: false });
+    this.flag.group.scale.x = -1;
+    this.flag.group.position.set(-(P.w / 2 + P.gap), P.len - P.tip - this.flag.height / 2, P.z + 0.004);
+    mast.add(this.flag.group);
+    this.ids.push(this.staff.tube2(neonFrame({ x: 0, y: 0, z: P.z - 0.02 }), [[0, P.foot], [0, P.len]], { gas: 'climber', radius: P.staffR, mount: 0.02, standoffs: 0.5, seed: o.seed * 31 + 5 }));
+    this.staff.build();
+    mast.add(this.staff.group);
+  }
+
+  /** stand it on the figure's left shoulder (after fig.update) */
+  place(fig: Figure) {
+    this.group.position.copy(fig.slot('shoulderL'));
+    this.group.quaternion.copy(fig.group.quaternion);
+  }
+
+  /** `on`: strike at that time (the bridge); `level`: the master (hook 3's circuits) */
+  update(cin: { pxH: number }, ft: number, u: { level?: number; on?: number }) {
+    this.flag.update(ft, { level: u.level, on: u.on, cin });
+    this.staff.set(this.ids, u.on != null ? strike(ft, u.on - 0.05, this.seed * 7 + 3) : 1);
+    this.staff.update(cin, { master: u.level ?? 1 });
+  }
+}
 /** the flags on the world ladder's stiles: their width (m; they fit between the stile and the plates, clear of the
  *  outer climbers' fists on the stile) */
 export const STILE_FLAG_W = 0.56;
@@ -86,7 +132,7 @@ export const POWER = {
 export class World {
   night!: Night;
   ladder!: Ladder;
-  readonly crew: { fig: Figure; x: number; role: string; pennant?: NeonFlag; foot: LadderLike }[] = [];
+  readonly crew: { fig: Figure; x: number; role: string; pennant?: Pennant; foot: LadderLike }[] = [];
   readonly flags: { f: NeonFlag; i: number; side: 'left' | 'right' }[] = [];
   extra!: EnamelPlate;
   earns!: EnamelPlate;
@@ -146,9 +192,9 @@ export class World {
         poses: ['stop', 'climbL', 'climbR', 'downL', 'downR'],
       });
       ctx.group.add(fig.group);
-      let pennant: NeonFlag | undefined;
+      let pennant: Pennant | undefined;
       if (c.flag !== undefined) {
-        pennant = new NeonFlag({ design: c.flag, width: 0.55, seed: 60 + this.crew.length, light: 0.5, env: cin.envMap });
+        pennant = new Pennant({ design: c.flag, seed: 60 + this.crew.length, light: 0.5, env: cin.envMap });
         ctx.group.add(pennant.group);
       }
       this.crew.push({ fig, x, role: c.role, pennant, foot });
@@ -350,9 +396,8 @@ export class World {
       // contact QA (only with ?qacontact=1): fists and soles against the rungs and rails around the figure
       checkClimber(`e/crew-${this.crew.indexOf(c)}`, t, c.fig, this.ladder, p.rung);
       if (c.pennant) {
-        const s = c.fig.slot('shoulderL');
-        c.pennant.group.position.copy(s).add(PENNANT_AT);
-        c.pennant.update(ft, { level: cm, cin });
+        c.pennant.place(c.fig);
+        c.pennant.update(cin, ft, { level: cm });
       }
     }
     for (const fl of this.flags) fl.f.update(ft, { level: sign(80 + fl.i * 2.3 + (fl.side === 'left' ? 0 : 0.7), fl.i * BACK.step) * (o.flags ?? 1) * (fl.i <= 2 ? (o.levelBelow ?? 1) : (o.levelAbove ?? 1)), cin });

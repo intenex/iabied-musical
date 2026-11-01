@@ -11,7 +11,7 @@ import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, RING, lampOn, 
 import { move } from '../../../kit/motion.ts';
 import { hit, seg, smooth, easeInOutCubic, hash } from '../../../kit/anim.ts';
 import { LabWindow, FlagSpinner, windowNeon, flagFlicker, brickFacade } from './d-lab.ts';
-import { CREW, FLAG_RUNGS, WORLD_W, PENNANT_AT, STILE_FLAG_W, SPINNER } from './e-world.ts';
+import { CREW, FLAG_RUNGS, WORLD_W, Pennant, STILE_FLAG_W, SPINNER } from './e-world.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { ease, dip, kickAt } from './cam.ts';
 import { checkClimber } from './c-row.ts';
@@ -164,7 +164,7 @@ let T: DTimes;
 let night: Night;
 let world: Ladder;
 let ring: WorldRing;
-const crew: { fig: Figure; foot: LadderLike; pennant?: NeonFlag }[] = [];
+const crew: { fig: Figure; foot: LadderLike; pennant?: Pennant }[] = [];
 const flags: { f: NeonFlag; i: number; side: number }[] = [];
 let spinner: FlagSpinner;
 let race: EnamelPlate;
@@ -238,9 +238,9 @@ const section: CinemaSection = {
       };
       const fig = new Figure({ role: c.role, name: c.co !== undefined ? SHARED.companies[c.co].name : undefined, ladder: world, seed: 40 + crew.length, poses: ['stop', 'climbL', 'climbR'] });
       ctx.group.add(fig.group);
-      let pennant: NeonFlag | undefined;
+      let pennant: Pennant | undefined;
       if (c.flag !== undefined) {
-        pennant = new NeonFlag({ design: c.flag, width: 0.55, seed: 60 + crew.length, light: 0.5 });
+        pennant = new Pennant({ design: c.flag, seed: 60 + crew.length, light: 0.5 });
         ctx.group.add(pennant.group);
       }
       crew.push({ fig, foot, pennant });
@@ -386,8 +386,8 @@ const section: CinemaSection = {
       if (fused) checkClimber(`bridge/crew-${k}`, ft, c.fig, world, 1);
       if (c.pennant) {
         c.pennant.group.visible = fused;
-        c.pennant.group.position.copy(c.fig.slot('shoulderL')).add(PENNANT_AT);
-        c.pennant.update(ft, { on: T.put + k * 0.06 + 0.1, cin });
+        c.pennant.place(c.fig);
+        c.pennant.update(cin, ft, { on: T.put + k * 0.06 + 0.1 });
       }
     });
     for (const fl of flags) {
