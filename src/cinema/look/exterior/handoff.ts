@@ -25,6 +25,9 @@ const IN_HAND = 0.45;
 
 type Chars = Map<string, ToyCharacter>;
 const charsOf = (look: Look) => (look as unknown as { chars: Chars }).chars;
+const chairsOf = (look: Look) => (look as unknown as { set: { furniture?: { chairs?: Record<string, THREE.Object3D> } } }).set.furniture?.chairs ?? {};
+/** the chairs nobody sits in during the overture (Felix's is under him, as in 01) */
+const FREE_CHAIRS = ['chair-june'];
 
 /** a deep copy of a pose (the performer edits its poses in place between rig calls) */
 function clonePose<T>(x: T): T {
@@ -108,7 +111,7 @@ export class Handoff {
   private taps00 = new Map<string, BodyPose>();
   private taps01 = new Map<string, BodyPose>();
   /** the prologue's frame 0, per aspect: each actor's pose and each held prop's place in its hand */
-  private target: Partial<Record<'land' | 'port', { poses: Map<string, BodyPose>; holds: ReturnType<typeof handHolds> }>> = {};
+  private target: Partial<Record<'land' | 'port', { poses: Map<string, BodyPose>; holds: ReturnType<typeof handHolds>; chairs: Map<string, THREE.Vector3> }>> = {};
 
   constructor(
     private pro: SceneInfo,
@@ -142,7 +145,20 @@ export class Handoff {
     const poses = new Map<string, BodyPose>();
     for (const [id, p] of this.taps01) poses.set(id, clonePose(p));
     this.group01.updateMatrixWorld(true);
-    return (this.target[k] = { poses, holds: handHolds(charsOf(this.toy01), this.group01) });
+    // and its chairs (June's stands pulled out at 01's start, ready for her: tucked in at the overture's, it showed in 9:16)
+    const chairs = new Map<string, THREE.Vector3>();
+    for (const [id, o] of Object.entries(chairsOf(this.toy01))) chairs.set(id, o.position.clone());
+    return (this.target[k] = { poses, holds: handHolds(charsOf(this.toy01), this.group01), chairs });
+  }
+
+  /** the furniture as the prologue opens on it, for the whole overture: the chair nobody sits in here */
+  furniture(cin: Cinema) {
+    const T = this.targetFor(cin);
+    const ch = chairsOf(this.toy00);
+    for (const id of FREE_CHAIRS) {
+      const p = T.chairs.get(id);
+      if (p && ch[id]) ch[id].position.copy(p);
+    }
   }
 
   /** before the overture's kitchen is posed for this sub-frame (so the off-screen prologue's camera and grade are overwritten) */

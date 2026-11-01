@@ -409,10 +409,16 @@ class ExteriorLook implements Look {
     };
     this.toy.frame(cin, { ...f, shot: { ...f.shot, push: 0 } }, sub);
     WRAPPED_MASTER.cam = null;
-    const lens = { focus: cin.lens.focus, aperture: cin.lens.aperture };
     const end = this.scene.timing.duration - OV_LAND_EARLY;
-    // the cast settles into the prologue's frame 0 over the last moments, so the cut doesn't jump
-    if (!NO_HANDOFF) this.handoff?.settle(cin, f.t, end);
+    // the cast settles into the prologue's frame 0 over the last moments, and the room stands as 01 opens on it, so the
+    // cut doesn't jump; the camera lands on 01's own frame-0 lens
+    // (01's openingCam() and the wrapped kitchen's own lens: at the cut the set matches 01's frame 0 to the pixel in both
+    // aspects; 01's camera read back from the off-screen kitchen stood a hair off)
+    const lens = { focus: cin.lens.focus, aperture: cin.lens.aperture };
+    if (!NO_HANDOFF && this.handoff) {
+      this.handoff.settle(cin, f.t, end);
+      this.handoff.furniture(cin);
+    }
     const cam = this.ov!.cam(f.t, P, cin.aspect, this.pullAt(), end, this.landing(P), lens);
     cin.shot(cam.pos, cam.target, { fov: cam.fov, roll: cam.roll, focus: cam.focus, aperture: cam.aperture });
     this.ov!.terms(f.t, end);
