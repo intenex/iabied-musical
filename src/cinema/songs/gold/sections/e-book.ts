@@ -46,8 +46,10 @@ export const CANDLE = { final: 0.72, plate: 1.0, late: 0.72 };
 /** the riffle's leaves are thin paper: while they flick (from the first leaf to the dials leaf landing, eased in and
  *  out over `ramp` s) the candle shines through each leaf's far face (gd-book update's `through`) and the shadows lift
  *  to `shadow` of full, so leaf after leaf no longer strobes dark against the lit spread (mv-flash: 3.5 flashes a
- *  second in the 16:9 top-left on "You didn't fail") */
-export const RIFFLE_THIN = { through: 0.8, shadow: 0.45, ramp: 0.3 };
+ *  second in the 16:9 top-left on "You didn't fail"). `land`: the glow (not the lifted shadows) fades out over the dials
+ *  leaf's last `land` s, so it is gone as that stiff leaf lands (it held full glow to the landing and popped dark there, 210.07-210.13: a fourth
+ *  flash a second in the 16:9 top-left) */
+export const RIFFLE_THIN = { through: 0.8, shadow: 0.45, ramp: 0.3, land: 0.3 };
 
 export interface Turns {
   land: number;
@@ -145,8 +147,10 @@ export class EBook {
   update(t: number) {
     const k = this.candle(t);
     const r0 = this.turns.riffle, r1 = this.turns.dials + RIFFLE.dur, R = RIFFLE_THIN.ramp;
-    const thin = smooth(seg(t, r0 - R, r0)) * (1 - smooth(seg(t, r1, r1 + R)));
-    this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)), through: RIFFLE_THIN.through * thin });
+    const thinIn = smooth(seg(t, r0 - R, r0));
+    const glow = thinIn * (1 - smooth(seg(t, r1 - RIFFLE_THIN.land, r1)));
+    const thin = thinIn * (1 - smooth(seg(t, r1, r1 + R)));
+    this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)), through: RIFFLE_THIN.through * glow });
     this.book.light.candle.shadow.intensity = 1 - (1 - RIFFLE_THIN.shadow) * thin;
     this.split.update(t);
     this.fold.update(t);

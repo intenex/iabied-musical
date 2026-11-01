@@ -6,6 +6,7 @@ import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { SHARED, E_DIALS, E_END, A_INTRO } from '../copy.ts';
 import { furniture } from './e-art.ts';
+import { volvelleMount } from './e-mount.ts';
 import type { ETimes } from './e-time.ts';
 
 /**
@@ -106,6 +107,10 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
   drawDialPage(sp.right, E_DIALS.headR, E_DIALS.yearR, E_DIALS.capR, '227', 'gold/dials/R');
   insideBox(sp.left, E_DIALS.insideL.label, E_DIALS.insideL.value, 'gold/dials/insideL');
   insideBox(sp.right, E_DIALS.insideR.label, E_DIALS.insideR.value, 'gold/dials/insideR');
+  // each dial framed as an instrument book framed its volvelle: a hand-coloured board pasted over the page, the scale
+  // showing through its round window (e-mount.ts › MOUNT)
+  volvelleMount(book, sp.left, { x: DIAL_AT.x, y: DIAL_AT.y, kind: 'gold' });
+  volvelleMount(book, sp.right, { x: DIAL_AT.x, y: DIAL_AT.y, kind: 'safe' });
   const gold = await GdDial.create({ book, page: sp.left, x: DIAL_AT.x, y: DIAL_AT.y, kind: 'gold' });
   const safe = await GdDial.create({ book, page: sp.right, x: DIAL_AT.x, y: DIAL_AT.y, kind: 'safe' });
   gold.set(-1e9, 4);
