@@ -89,6 +89,10 @@ const RULE_RAIL = 1.7;
 /** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
 const CLIP = { x: -10.1, y: -13.2, w: 8.0, h: 10.0, rot: 0.02 };
 const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
+/** the skip in the box's right side (cm): wide enough to read as a gap in the pen line in S8's close, so the point and
+ *  its blue line go out through a hole, not through the wall (at 0.09 cm the 0.05 cm pen's round ends closed it and the
+ *  escape crossed an unbroken line, sweep 7) */
+const BOX_SKIP = 0.28;
 /**
  * 9:16 S7 ("Twenty twenty-six"): its own region (page cm; a → b the slow push), narrower than 16:9's and centred higher
  * on the page, so the clipping and the box fill the frame's width and the page's foot sits near 0.7 of the frame, with
@@ -474,7 +478,7 @@ const section: CinemaSection = {
 
     // ------------------------------------------------ 2026: the clipping, the sealed box, the skip, the escape
     page.paper(clipping2026Draw(V3.clip), { ...CLIP, t: T.twentySix, tape: 'corners', stock: 'newsprint', px: 90, curl: 0.12, drop: 0.32 });
-    const box = page.ink(boxWithSkip(BOX.x0, BOX.y0, BOX.x1, BOX.y1, BOX.skipY, 0.09), { t0: T.ais, t1: T.test + 0.3, weight: 0.05 });
+    const box = page.ink(boxWithSkip(BOX.x0, BOX.y0, BOX.x1, BOX.y1, BOX.skipY, BOX_SKIP), { t0: T.ais, t1: T.test + 0.3, weight: 0.05 });
     page.penFollow(box, { lead: 0.25, tail: 0.1 });
     page.skip(4); // cut marks' slots (the box's label, the note at the skip and its arrow)
     // the AIs: a blue point in the box from "AIs"; it feels along the walls from "sealed" and finds the skip on
