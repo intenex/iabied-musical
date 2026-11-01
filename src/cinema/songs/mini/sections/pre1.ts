@@ -3,7 +3,10 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
-import { MnPhone, ROOM_GRADE, UI } from '../../../heroes/mn-phone.ts';
+import { MnPhone, ROOM_GRADE, UI, type PoseName } from '../../../heroes/mn-phone.ts';
+import { orbBreath } from '../../../heroes/mn-orb.ts';
+import { aviationPulse } from '../../../heroes/mn-chorus.ts';
+import { NightWindow } from './one-window.ts';
 import { caption } from '../../../heroes/mn-ui.ts';
 import { VOICES } from '../look.ts';
 import { PRE1 } from '../copy.ts';
@@ -33,6 +36,10 @@ import { Deck, DECK_SHAPE, type DeckShape } from './pre1-deck.ts';
  *                                Sundays · trusts: Sable-mini" typing in on "file", "who", "you"; on "are" it
  *                                shrinks into one tile of a wall of everyone's files; caption: NOW IT KEEPS A
  *                                SMALL FILE ON EVERY PERSON ON EARTH
+ * The room (sweep 7): the phone is held up in front of you in bed ('lying', as in the intro and ONE), the bedroom
+ * window across the room behind it, far out of focus (one-window.ts), fixed in the world where PRE1_WINDOW frames it
+ * in P1's end camera; P3 sees the same window from its own camera (it was a phone on black). P2 looks across the room,
+ * away from the window: the window is out of its frame (A's soft bokeh, as before).
  * Words: copy.ts PRE1. Edit map: ../EDIT.md (B · PRE1 + CH1 + CH2).
  */
 
@@ -41,8 +48,11 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** P1: how much of the frame the phone fills, where on the screen the camera aims (0..1 down), and (16:9) how far
  *  right of centre the phone sits so the read-along has the left of the frame */
 const P1_CAM = { l: { fill: 1.02, v: 0.6, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
-/** P1: a slow push toward the keyboard over the shot (fraction of the distance) */
+/** P1: a slow push toward the keyboard over the shot (fraction of the distance), on a gentle arc round the phone
+ *  (degrees about its up axis, from +ARC/2 to -ARC/2: the camera drifts from the thumb's side toward the window's, so
+ *  the window's lights slide slowly behind the phone; one eased move) */
 const P1_PUSH = 0.1;
+const P1_ARC = 5;
 /** P2: the camera beside the phone (offset in the screen's frame: right, up, out), aimed this far out of the glass and
  *  to its side; `focus` = the point it focuses on (right, up, out: the cards in mid-flight), `aperture` its blur */
 const P2_CAM = {
@@ -59,6 +69,8 @@ const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.
 /** P3: the screen framing and the push toward the card's lines */
 const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
 const P3_PUSH = 0.16;
+/** P3: the same kind of arc, the other way (degrees, over the push in and the ease back) */
+const P3_ARC = 4;
 /** read-along placement (fraction of frame height; 16:9 / 9:16): ONE spot for all three shots, since lines are read
  *  ahead across both cuts and "(I know)" spans the first (each shot had its own: the lines jumped on the cuts). 16:9
  *  low on the left (the phone at the right); 9:16 in the top band above the caption, low enough that an older line
@@ -73,8 +85,18 @@ const LYRIC_X = 0.27;
 const BRIGHT = 0.78;
 /** where the thumb waits (A's default: beside the right edge, off the glass) */
 const THUMB_REST = { x: 430, y: 490, lift: -2 };
-/** A's soft city bokeh behind the phone, for depth in the close shots */
-const BACKDROP = 0.7;
+/** the phone's pose: P1 and P3 held up in front of you in bed, the window behind it (the intro's and ONE's pose); P2
+ *  keeps 'held' (its camera sits beside the phone, looking across the room, away from the window: the deck's fan and
+ *  framing were designed on that pose, and cin.shot's world-up would roll them on 'lying') */
+const POSE: PoseName = 'lying';
+const P2_POSE: PoseName = 'held';
+/** the bedroom window (one-window.ts), placed once for the section: framed in P1's END camera per aspect (`behind` =
+ *  units behind that camera's target; `at` = the opening's centre in that frame, -1..1 of the half-frame); its
+ *  self-defocus aperture and brightness; P2's camera-facing bokeh (where the window is out of its frame) */
+const PRE1_WINDOW = { l: { behind: 38, at: [-0.5, 0.54] as [number, number] }, p: { behind: 38, at: [0.0, 0.42] as [number, number] } };
+const PRE1_WINDOW_LENS = 0.06;
+const PRE1_WINDOW_AMT = 0.8;
+const P2_BACKDROP = 0.4;
 
 type Shot = 'P1' | 'P2' | 'P3';
 function bounds(T: Pre1Times) {
@@ -91,6 +113,7 @@ interface State {
   T: Pre1Times;
   phone: MnPhone;
   deck: Deck;
+  win: NightWindow;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -101,7 +124,9 @@ const section: CinemaSection = {
     ctx.group.add(phone.group);
     const deck = new Deck(PRE1.deck);
     ctx.group.add(deck.group);
-    ST.set(ctx, { T, phone, deck });
+    const win = new NightWindow(ctx.cin);
+    ctx.group.add(win.group);
+    ST.set(ctx, { T, phone, deck, win });
   },
 
   prepare(ctx, t) {
@@ -114,7 +139,7 @@ const section: CinemaSection = {
 
   update(ctx: SectionCtx, sub: SubFrame) {
     const st = ST.get(ctx)!;
-    const { T, phone, deck } = st;
+    const { T, phone, deck, win } = st;
     const cin = ctx.cin;
     const P = cin.portrait;
     const k = P ? 'p' : 'l';
@@ -125,7 +150,8 @@ const section: CinemaSection = {
     const tTap = T.know2 + TAP_AFTER;
     const chip = chipCentre();
     const thumb = shot === 'P1' && t > tTap - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tTap }], THUMB_REST) : null;
-    phone.update(t, { pose: 'held', thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? 0.4 : BACKDROP });
+    // P1/P3: the room's own window and A's bokeh are off (the NightWindow draws the window, defocused); P2 as released
+    phone.update(t, { pose: shot === 'P2' ? P2_POSE : POSE, thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? P2_BACKDROP : 0, roomWindow: shot === 'P2' });
 
     let pos: THREE.Vector3;
     let tgt: THREE.Vector3;
@@ -136,15 +162,26 @@ const section: CinemaSection = {
     const n = phone.restNormal();
     const up = phone.restUp();
     const right = new THREE.Vector3().crossVectors(up, n).normalize();
-    if (shot === 'P1') {
+    /** swing the camera round the target about the phone's up axis (degrees; + toward the phone's right) */
+    const arc = (pos: THREE.Vector3, tgt: THREE.Vector3, deg: number) => pos.clone().sub(tgt).applyAxisAngle(up, THREE.MathUtils.degToRad(deg)).add(tgt);
+    const p1Cam = (u: number) => {
       const C = P1_CAM[k];
       const F = phone.framing('screen', { fill: C.fill, v: C.v, fov: C.fov });
-      const u = smooth(seg(t, T.start, b.p2));
       const d = F.pos.distanceTo(F.target);
       const sh = right.clone().multiplyScalar(-C.shift * d * Math.tan(THREE.MathUtils.degToRad(C.fov / 2)) * (cin.W / cin.H));
-      pos = F.pos.clone().addScaledVector(n, -d * P1_PUSH * u).add(sh);
-      tgt = F.target.clone().add(sh);
-      fov = F.fov;
+      const tgt = F.target.clone().add(sh);
+      const pos = F.pos.clone().addScaledVector(n, -d * P1_PUSH * u).add(sh);
+      return { pos: arc(pos, tgt, P1_ARC * (0.5 - u)), tgt, fov: F.fov };
+    };
+    // the window: one place in the room for all three shots (framed in P1's end camera)
+    const ref = p1Cam(1);
+    win.place(ref.pos, ref.tgt, ref.fov, cin.W / cin.H, P, PRE1_WINDOW[k]);
+    win.group.visible = shot !== 'P2';
+    if (shot === 'P1') {
+      const c = p1Cam(smooth(seg(t, T.start, b.p2)));
+      pos = c.pos;
+      tgt = c.tgt;
+      fov = c.fov;
       focus = pos.distanceTo(phone.ptToWorld(UI.w / 2, UI.h * 0.66));
       aperture = 0.012;
     } else if (shot === 'P2') {
@@ -167,14 +204,15 @@ const section: CinemaSection = {
       // push in toward the lines as they type, then ease back out as the card joins the wall on "are"
       const push = P3_PUSH * smooth(seg(t, b.p3, T.are)) * (1 - 0.8 * smooth(seg(t, T.are, T.end)));
       const sh = right.clone().multiplyScalar(-C.shift * d * Math.tan(THREE.MathUtils.degToRad(C.fov / 2)) * (cin.W / cin.H));
-      pos = F.pos.clone().addScaledVector(n, -d * push).add(sh);
       tgt = F.target.clone().add(sh);
+      pos = arc(F.pos.clone().addScaledVector(n, -d * push).add(sh), tgt, P3_ARC * (smooth(seg(t, b.p3, T.end)) - 0.5));
       fov = F.fov;
       focus = pos.distanceTo(F.target);
       aperture = 0.012;
     }
     deck.group.visible = shot === 'P2';
     cin.shot(pos, tgt, { fov, focus, aperture });
+    win.update({ t, amt: PRE1_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: PRE1_WINDOW_LENS });
     Object.assign(cin.grade, ROOM_GRADE);
     cin.grade.bloom = 0.4 + 0.06 * ctx.clock.audio.kickP(t, 0.2);
     void lerp;
