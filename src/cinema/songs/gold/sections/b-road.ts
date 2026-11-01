@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
-import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, stipple, rectPts, bboxOf, washPath, type P } from '../../../heroes/gd-print.ts';
+import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, stipple, rectPts, bboxOf, washPath, borderRules, fleuron, type P } from '../../../heroes/gd-print.ts';
 import { GdDial, GdProtons } from '../../../heroes/gd-crucible.ts';
 import { GdFigure } from '../../../heroes/gd-figures.ts';
 import { drawDream } from './b-dream.ts';
@@ -198,6 +198,9 @@ function paper(c: CanvasRenderingContext2D, S: Scale, pts: P[]) {
   c.fill(pathCm(S, pts));
   c.restore();
 }
+/** the vision slip's verso (seen as it lifts toward the lens): how strongly the cloud shows through (0..1), the ink of the
+ *  rules and fleurons, their inset from the slip's edge (cm), a light ochre wash so it reads as old laid paper, and the fleurons' height (cm) */
+const SLIP_BACK = { through: 0.18, ink: 0.7, inset: 0.35, wash: 0.12, ornY: 0 };
 /** is (X, Y) clear of the map's big furniture (the dial, the slip, the title, the city, the vision)? */
 function clearOf(X: number, Y: number, pad = 0.6) {
   const d = Math.hypot(X - ROAD.dial[0], Y - ROAD.dial[1]);
@@ -478,8 +481,27 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
       setType(c, S, CH2.vision, { x: -2.6, y: 0.55, w: 5.2, h: 1.1 }, { id: 'gold/road/vision', italic: true, size: 0.6, lines: 1 });
     },
     back: (c, S) => {
-      c.globalAlpha = 0.15;
-      outline(c, S, rectPts(-V.w / 2 + 0.2, -V.h / 2 + 0.2, V.w / 2 - 0.2, V.h / 2 - 0.2), 0.03);
+      // the slip's verso (lifted toward the lens it read as a blank bright card, 103.4-106.8): the cloud showing through
+      // the thin paper, mirrored; a double rule and a pair of printer's fleurons, as a tipped-in slip's
+      // back was dressed
+      const B = SLIP_BACK;
+      c.save();
+      c.globalAlpha = B.through;
+      const cloud: P[] = [];
+      for (let i = 0; i <= 60; i++) {
+        const a = (i / 60) * Math.PI * 2;
+        const r = 1 + 0.14 * Math.abs(Math.sin(a * 5));
+        cloud.push([-Math.cos(a) * 3.1 * r, Math.sin(a) * 1.9 * r]);
+      }
+      outline(c, S, cloud, 0.045, { seed: 23 });
+      c.globalAlpha = B.ink;
+      borderRules(c, S, { x0: -V.w / 2 + B.inset, y0: -V.h / 2 + B.inset, x1: V.w / 2 - B.inset, y1: V.h / 2 - B.inset }, { w: 0.04, gap: 0.12 });
+      fleuron(c, S, 0.55, B.ornY, 0.5);
+      fleuron(c, S, -0.55, B.ornY, 0.5, Math.PI);
+      c.restore();
+    },
+    backPaint: (c, S) => {
+      washPath(c, S, rectPts(-V.w / 2 + 0.1, -V.h / 2 + 0.1, V.w / 2 - 0.1, V.h / 2 - 0.1), GD.ochre, { alpha: SLIP_BACK.wash, stray: 0.15, seed: 24 });
     },
   });
   // the dial in the map's corner, and the PROTONS slip beside it
