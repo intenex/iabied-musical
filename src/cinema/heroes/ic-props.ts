@@ -59,6 +59,17 @@ export interface PacketText {
 
 const PK = { w: 0.07, h: 0.05, puff: 0.0042, band: 0.0055, tearAt: 0.0175 };
 
+/** the packet's size (m, unscaled; centred on its group's origin, its face in local x/y, the pillow along ±z) and
+ *  `rough`, the most the crimp ridges and the paper's wrinkle add to the pillow (for stacking packets without contact) */
+export const PACKET = { w: PK.w, h: PK.h, rough: 0.00065 };
+/** the pillow's height above the packet's mid-plane at a point of its face (one side; the same on both) */
+export function packetPuff(x: number, y: number) {
+  const hw = PK.w / 2;
+  const inner = PK.h / 2 - PK.band;
+  if (Math.abs(x) > hw || Math.abs(y) >= inner) return 0;
+  return PK.puff * Math.max(0, 1 - Math.pow(Math.abs(x / hw), 6)) * (1 - Math.pow(Math.abs(y) / inner, 3));
+}
+
 /** the packet's pillow surface (one side): z = side * puff * shape + crimp ridges */
 function pillow(x0: number, x1: number, y0: number, y1: number, side: 1 | -1, nx = 56, ny = 40) {
   const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0, nx, ny);
