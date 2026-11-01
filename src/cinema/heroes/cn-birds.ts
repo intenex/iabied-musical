@@ -233,6 +233,8 @@ function markWing(mesh: THREE.SkinnedMesh) {
 
 export type BirdWho = 'him' | 'her' | 'elder' | 'flock';
 export type BirdAction = 'idle' | 'peck' | 'carry' | 'shake' | 'sit' | 'lie' | 'nuzzle' | 'point' | 'liftoff' | 'fly' | 'glide' | 'land';
+/** a bird's surface part (Bird.surfacePartPoints) */
+export type BirdPart = 'wingL' | 'wingR' | 'tail' | 'head' | 'body';
 
 export interface BirdPose {
   t: number;
@@ -1559,6 +1561,49 @@ export class Bird {
         if (sm.isSkinnedMesh) sm.getVertexPosition(i, v);
         else v.fromBufferAttribute(sm.geometry.attributes.position as THREE.BufferAttribute, i);
         out.push(v.applyMatrix4(sm.matrixWorld));
+      }
+    }
+    return out;
+  }
+  /**
+   * surfacePoints, each tagged with the part its strongest skin bone belongs to: 'wingL' / 'wingR' (the shoulder
+   * and everything under it), 'tail' (the tail base and under), 'head' (the head and under), else 'body'.
+   * QA and setup only.
+   */
+  surfacePartPoints(step = 2): { p: THREE.Vector3; part: BirdPart }[] {
+    const out: { p: THREE.Vector3; part: BirdPart }[] = [];
+    if (!this.inst) return out;
+    this.group.updateMatrixWorld(true);
+    const under = (b: THREE.Object3D | undefined, root?: THREE.Object3D) => {
+      for (let o: THREE.Object3D | null | undefined = b; o; o = o.parent) if (o === root) return true;
+      return false;
+    };
+    for (const m of this.inst.meshes()) {
+      const sm = m as THREE.SkinnedMesh;
+      const n = sm.geometry.attributes.position.count;
+      const si = sm.geometry.attributes.skinIndex;
+      const sw = sm.geometry.attributes.skinWeight;
+      const tag = new Map<number, BirdPart>();
+      for (let i = 0; i < n; i += step) {
+        const v = new THREE.Vector3();
+        let part: BirdPart = 'body';
+        if (sm.isSkinnedMesh && si && sw) {
+          sm.getVertexPosition(i, v);
+          let bi = 0;
+          let bw = -1;
+          for (let j = 0; j < 4; j++) {
+            const w = sw.getComponent(i, j);
+            if (w > bw) [bw, bi] = [w, si.getComponent(i, j)];
+          }
+          let tg = tag.get(bi);
+          if (!tg) {
+            const bone = sm.skeleton.bones[bi];
+            tg = under(bone, this.rig.wingL[0]) ? 'wingL' : under(bone, this.rig.wingR[0]) ? 'wingR' : under(bone, this.rig.tailBase) ? 'tail' : under(bone, this.rig.head) ? 'head' : 'body';
+            tag.set(bi, tg);
+          }
+          part = tg;
+        } else v.fromBufferAttribute(sm.geometry.attributes.position as THREE.BufferAttribute, i);
+        out.push({ p: v.applyMatrix4(sm.matrixWorld), part });
       }
     }
     return out;

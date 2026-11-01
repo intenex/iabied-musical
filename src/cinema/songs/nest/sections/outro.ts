@@ -52,7 +52,7 @@ const CONTACT = 0.005;
  *  then stops where her head meets his: side by
  *  side, their tails met first and held the heads a head's width apart (235.6); each looking at the other's head put a
  *  beak into a cheek (234.9-235.9) */
-const NUZZLE = { herYaw: 0.3, himYaw: 0.2, turn: 0.25, up: 0.12, herTilt: 0.45, himTilt: 0.25, roll: 0.22, ahead: 0 };
+const NUZZLE = { herYaw: 0.3, himYaw: 0.1, turn: 0.25, up: 0.12, herTilt: 0.45, himTilt: 0.25, roll: 0.22, ahead: 0 };
 /** look-dev: `?cnnuzzle=herYaw=0.5;himYaw=0.1` (any NUZZLE key; also `nestle` for NESTLE, `wingFold` for NUZZLE_WING) */
 const NUZZLE_DEV: Record<string, number> = {};
 {
@@ -63,6 +63,10 @@ const NUZZLE_DEV: Record<string, number> = {};
 /** C: their inner wings, reaching toward each other while they lie side by side, fold back this much as she rests on
  *  him (0..1 of the reach), so the wings don't meet before the heads do */
 const NUZZLE_WING = NUZZLE_DEV.wingFold ?? 0.7;
+/** C: the contact solve counts only heads, bodies and tails (0), so her head comes to rest on his cheek and their inner
+ *  wings cross behind, as a resting pair's do (1: the wings count too; his inner wing's primaries, flared from the
+ *  flank, met her body first and held the heads 7 cm apart). `?cnnuzzle=solveWings=1` */
+const NUZZLE_SOLVE_WINGS = (NUZZLE_DEV.solveWings ?? 0) > 0;
 /** A: the low wide behind them (offset from the pair: right, up, back) and its fov (landscape, portrait) */
 const A_CAM = { off: new THREE.Vector3(0.38, 0.16, 1.15), fov: [50, 70] };
 /** B: over their shoulders (offset from the pair) */
@@ -245,7 +249,9 @@ function solveNestle() {
   const gapAt = (s: number) => {
     shift = s;
     posePair(tRest);
-    return nearestGap(W.her.surfacePoints(2), W.him.surfacePoints(2));
+    if (NUZZLE_SOLVE_WINGS) return nearestGap(W.her.surfacePoints(2), W.him.surfacePoints(2));
+    const noWing = (b: Bird) => b.surfacePartPoints(2).filter((x) => x.part !== 'wingL' && x.part !== 'wingR').map((x) => x.p);
+    return nearestGap(noWing(W.her), noWing(W.him));
   };
   if (gapAt(NESTLE_MAX) >= CONTACT) return NESTLE_MAX;
   let lo = 0;
@@ -298,7 +304,15 @@ const section: CinemaSection = {
         if (d < best) [best, pa, pb] = [d, p, q];
       }
       const r = (v: THREE.Vector3) => [v.x, v.y, v.z].map((x) => +x.toFixed(4));
-      return { shift, gap: best, at: [r(pa), r(pb)], herHead: r(ha), himHead: r(hb), heads: ha.distanceTo(hb), headGap: nearestGap(near(a, ha), near(b, hb)) };
+      // the nearest gap between each pair of parts (her part : his part), cm
+      const A = W.her.surfacePartPoints(2);
+      const B = W.him.surfacePartPoints(2);
+      const parts: Record<string, number> = {};
+      for (const pa of ['head', 'body', 'wingL', 'wingR', 'tail'] as const) for (const pb of ['head', 'body', 'wingL', 'wingR', 'tail'] as const) {
+        const g = nearestGap(A.filter((x) => x.part === pa).map((x) => x.p), B.filter((x) => x.part === pb).map((x) => x.p));
+        if (g < 0.04) parts[`${pa}:${pb}`] = +(g * 100).toFixed(1);
+      }
+      return { shift, gap: best, at: [r(pa), r(pb)], herHead: r(ha), himHead: r(hb), heads: ha.distanceTo(hb), headGap: nearestGap(near(a, ha), near(b, hb)), parts };
     };
   },
 
