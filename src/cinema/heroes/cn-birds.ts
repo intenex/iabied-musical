@@ -114,9 +114,32 @@ export const DOVE = {
   rollR: 0.6,
   foreR: [1.0, 0.1, -0.35],
   handR: [1.0, 0.15, -0.3],
+  /** settled ('sit', 'nuzzle', 'lie'): the right wing's forearm and hand aims. The standing fold left its primaries
+   *  flared out from the flank like a flat feather card (235.6, her outer wing; his inner one); settled, the hand folds
+   *  in against the flank and lies up over the back and tail, as a resting bird's does */
+  lowForeR: [1.0, 0.1, -0.5],
+  lowHandR: [1.0, 0.15, -0.6],
+  /** settled: the left wing's (its bones are not mirrored, so its own values) */
+  lowFore: [1.0, 0.1, 0.0],
+  lowHand: [1.0, 0.15, -0.08],
+  /** settled: the hands' roll (the primaries' fan turned flat against the flank, not out sideways) */
+  lowRoll: 0.6,
+  lowRollR: 0.6,
   peckNeck: 0.9,
   peckHead: 0.5,
 };
+/** look-dev: `?<param>=key=1,0.15,-0.5;key2=0.2` overrides an object's fields (numbers or comma lists) */
+function lookDev(o: object, param: string) {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get(param) : null;
+  if (q)
+    for (const kv of q.split(';')) {
+      const [k, v] = kv.split('=');
+      const vs = v.split(',').map(Number);
+      (o as Record<string, unknown>)[k] = vs.length > 1 ? vs : vs[0];
+    }
+}
+/** look-dev: `?cndove=lowHandR=1,0.15,-0.5;sitTuck=0.2` */
+lookDev(DOVE, 'cndove');
 /** the sparrow's Bite clip: head up / beak lowest / back up (s), for 'peck' u 0 → 0.5 → 1 */
 const PECK_CLIP = { up: 1.3, low: 1.6, end: 1.875 };
 /** the female bullfinch's breast tint (multiplies the texel's luminance) */
@@ -155,7 +178,8 @@ const EYES = {
 /** the bullfinch's belly fringe (its lower feather fan, this uv box [u0, v0, u1, v1]): toned to a soft grey (luminance
  *  capped at `cap`, × `gain`, blended `k`) and its alpha scallops trimmed (`trim`: the alpha remapped before the
  *  0.5 cut-out), so it reads as down under the belly, not a bright scalloped hem */
-const FRINGE = { box: [0.34, 0.7, 0.68, 1.0], cap: 0.4, gain: 0.62, k: 0.95, trim: [0.5, 0.95] };
+const FRINGE = { box: [0.34, 0.7, 0.68, 1.0], cap: 0.4, gain: 0.62, k: 0.95, trim: [0.5, 0.95], spec: 1 };
+lookDev(FRINGE, 'cnfringe');
 const DOVE_EYE = { uv: [0.3757, 0.2581], iris: 0.0257, disc: 0.62, embed: 0.6, pupil: 0.4, ring: 0.94, irisRGB: [0.17, 0.085, 0.045], surround: 1.15 };
 const CATCH_GEO = new THREE.SphereGeometry(1, 10, 8);
 const CATCH_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.55, 1.7) });
@@ -172,7 +196,9 @@ export const FOLD = { back: 0.95, down: 0.65, out: -0.05, roll: 0.9, len: 0.28, 
  * `?cnwingbend=0` shows the flat cards.
  */
 export const WING_BEND = {
-  k: typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnwingbend') !== null ? Number(new URLSearchParams(location.search).get('cnwingbend')) : 0,
+  k: typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnwingbend') !== null ? Number(new URLSearchParams(location.search).get('cnwingbend')) : 0.5,
+  /** the bend fades out where a card is edge-on to the radial (|n·r| below edge[0]) and is whole above edge[1] */
+  edge: [0.08, 0.4],
   bones: [
     [/Shoulder|Elbow|Wrist|Finger/, 1],
     [/Scapula/, 0.5],
@@ -682,7 +708,10 @@ export class Bird {
   /** the bullfinch's eyes: each bead and the skinned triangle (corners, barycentric weights) under its painted eye */
   private skinEyes: { eye: THREE.Mesh; mesh: THREE.SkinnedMesh; tri: readonly [number, number, number]; w: readonly [number, number, number]; r: number }[] = [];
   /** the bullfinch's wing bend (WING_BEND): per skinned mesh, the body's axis in that mesh's space, set after each pose */
-  private wingAxes: { mesh: THREE.SkinnedMesh; a: THREE.Vector3; b: THREE.Vector3 }[] = [];
+  private wingAxes: { mesh: THREE.SkinnedMesh; a: THREE.Vector3; b: THREE.Vector3; k: { value: number } }[] = [];
+  /** how folded the wings are in the pose just made (1 grounded, 0 open in flight, between on lift-off and landing):
+   *  the wing bend applies only to a folded wing */
+  private foldK = 1;
   /** every bone back to its bind pose (bones a clip doesn't animate must not keep last frame's tweaks) */
   private resetBones() {
     for (const [b, q] of this.rig.rest) {
@@ -807,10 +836,10 @@ export class Bird {
           this.addEyes(mesh as THREE.SkinnedMesh, o.env);
         }
         // the bullfinch's folded wings shade round (WING_BEND): the wing weight per vertex, the body's axis per frame
-        let wingAx: { mesh: THREE.SkinnedMesh; a: THREE.Vector3; b: THREE.Vector3 } | null = null;
+        let wingAx: { mesh: THREE.SkinnedMesh; a: THREE.Vector3; b: THREE.Vector3; k: { value: number } } | null = null;
         if ((mesh as THREE.SkinnedMesh).isSkinnedMesh && this.rigId === 'dove' && WING_BEND.k > 0) {
           markWing(mesh as THREE.SkinnedMesh);
-          wingAx = { mesh: mesh as THREE.SkinnedMesh, a: V(0, 0, 0), b: V(0, 1, 0) };
+          wingAx = { mesh: mesh as THREE.SkinnedMesh, a: V(0, 0, 0), b: V(0, 1, 0), k: { value: WING_BEND.k } };
           this.wingAxes.push(wingAx);
         }
         const pm = new THREE.MeshPhysicalMaterial({
@@ -843,8 +872,9 @@ export class Bird {
             // face keeping its own side (after skinning: mesh space, as the axis uniforms are)
             sh.uniforms.uWingA = { value: wingAx.a };
             sh.uniforms.uWingB = { value: wingAx.b };
+            sh.uniforms.uWingK = wingAx.k;
             sh.vertexShader = sh.vertexShader
-              .replace('#include <common>', '#include <common>\nattribute float aWing; uniform vec3 uWingA, uWingB;')
+              .replace('#include <common>', '#include <common>\nattribute float aWing; uniform vec3 uWingA, uWingB; uniform float uWingK;')
               .replace(
                 '#include <defaultnormal_vertex>',
                 `#ifdef USE_SKINNING
@@ -857,7 +887,10 @@ export class Bird {
                    if (rl > 1e-6) {
                      vec3 od = r / rl;
                      vec3 n0 = normalize(objectNormal);
-                     objectNormal = normalize(mix(n0, od * (dot(n0, od) >= 0.0 ? 1.0 : -1.0), aWing * ${WING_BEND.k.toFixed(3)}));
+                     float dn = dot(n0, od);
+                     // where the card turns edge-on to the body's radial (the folded wing's lower lip) the side is
+                     // ambiguous: fade the bend out there, so a vertex never jumps to the other face (pale patches)
+                     objectNormal = normalize(mix(n0, od * sign(dn + 1e-6), aWing * uWingK * smoothstep(${WING_BEND.edge[0].toFixed(3)}, ${WING_BEND.edge[1].toFixed(3)}, abs(dn))));
                    }
                  }
                  #endif
@@ -871,6 +904,7 @@ export class Bird {
             sh.fragmentShader = sh.fragmentShader.replace(
               '#include <map_fragment>',
               `#include <map_fragment>
+               float cnFr = 0.0;
                {
                  vec3 c = diffuseColor.rgb;
                  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -883,11 +917,30 @@ export class Bird {
                  float fl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
                  diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(fl), vec3(${FRINGE.cap.toFixed(3)})) * ${FRINGE.gain.toFixed(3)} * vec3(1.0, 0.97, 0.93), fr * ${FRINGE.k.toFixed(3)});
                  diffuseColor.a = mix(diffuseColor.a, smoothstep(${FRINGE.trim[0].toFixed(3)}, ${FRINGE.trim[1].toFixed(3)}, diffuseColor.a), fr);
+                 cnFr = fr;
                  // the painted iris (a cartoon orange ring, twice a real eye's size) goes to the black of the face mask
                  // round the wet bead that is the eye
                  float de = distance(vMapUv, vec2(${DOVE_EYE.uv[0].toFixed(4)}, ${DOVE_EYE.uv[1].toFixed(4)}));
                  float er = ${(DOVE_EYE.iris * DOVE_EYE.surround).toFixed(4)};
                  diffuseColor.rgb = mix(vec3(0.016, 0.014, 0.014), diffuseColor.rgb, smoothstep(er * 0.8, er * 1.15, de));
+               }`,
+            );
+            // the fringe's cards seen edge-on caught a grazing specular and sheen glint whatever their albedo: a pale ragged
+            // hem under both bellies (235.6). Its specular, sheen and thin film go (× 1 - spec)
+            sh.fragmentShader = sh.fragmentShader.replace(
+              '#include <lights_physical_fragment>',
+              `#include <lights_physical_fragment>
+               {
+                 float ks = 1.0 - cnFr * ${FRINGE.spec.toFixed(3)};
+                 material.specularF90 *= ks;
+                 material.specularColor *= ks;
+                 material.specularColorBlended *= ks;
+                 #ifdef USE_SHEEN
+                 material.sheenColor *= ks;
+                 #endif
+                 #ifdef USE_IRIDESCENCE
+                 material.iridescence *= ks;
+                 #endif
                }`,
             );
             if (DBG_UVMARK) {
@@ -1194,14 +1247,12 @@ export class Bird {
       };
       this.aimChain(sh, sh, el, Fb.clone().multiplyScalar(-D.hum[0]).addScaledVector(Ub, D.hum[1]).addScaledVector(out, D.hum[2]), k);
       rollAbout(sh, el, sideKey === 'R' ? -D.rollHumR : D.rollHum);
-      const foreA = sideKey === 'R' ? D.foreR : D.fore;
+      const foreA = sideKey === 'R' ? (low ? D.lowForeR : D.foreR) : low ? D.lowFore : D.fore;
       this.aimChain(el, el, wr, Fb.clone().multiplyScalar(foreA[0]).addScaledVector(Ub, foreA[1]).addScaledVector(out, foreA[2]), k);
       rollAbout(el, wr, D.rollFore);
-      const hand = sideKey === 'R' ? D.handR : D.hand;
-      const fore = sideKey === 'R' ? D.foreR : D.fore;
-      void fore;
+      const hand = sideKey === 'R' ? (low ? D.lowHandR : D.handR) : low ? D.lowHand : D.hand;
       this.aimChain(wr, wr, tip, Fb.clone().multiplyScalar(-hand[0]).addScaledVector(Ub, hand[1]).addScaledVector(out, hand[2]), k);
-      rollAbout(wr, tip, sideKey === 'R' ? -D.rollR : D.roll);
+      rollAbout(wr, tip, sideKey === 'R' ? -(low ? D.lowRollR : D.rollR) : low ? D.lowRoll : D.roll);
     };
     fold('L', 1);
     fold('R', 1);
@@ -1288,6 +1339,7 @@ export class Bird {
       if (base) this.rig.tailBase.scale.copy(base).multiplyScalar(TAIL_REST);
     }
     const dove = this.rigId === 'dove';
+    this.foldK = act === 'point' ? 0 : grounded ? 1 : act === 'land' ? smooth((u - 0.7) / 0.3) : act === 'liftoff' ? 1 - smooth(u / 0.35) : 0;
     if (dove && grounded && !NOFOLD) this.perch(act, p);
     else if (grounded && !NOFOLD) {
       const wingK = 1;
@@ -1372,7 +1424,7 @@ export class Bird {
       if (this.rig.neck) this.aimChain(this.rig.neck, this.rig.head, this.rig.beak, want, k * 0.5, 0.8);
       this.aimChain(this.rig.head, this.rig.head, this.rig.beak, want, k, act === 'lie' ? 1.7 : 1.4);
     }
-    if (act === 'nuzzle') this.turn(this.rig.head, Z, (p.head?.tilt ?? 0) + 0.35);
+    if (act === 'nuzzle') this.turn(this.rig.head, Z, p.head?.tilt ?? 0.35);
     if (p.head) {
       this.turn(this.rig.head, Y, p.head.yaw ?? 0);
       this.turn(this.rig.head, X, -(p.head.pitch ?? 0));
@@ -1394,6 +1446,7 @@ export class Bird {
     const h = this.rig.hips.getWorldPosition(V(0, 0, 0));
     const n = this.rig.neck.getWorldPosition(V(0, 0, 0));
     for (const w of this.wingAxes) {
+      w.k.value = WING_BEND.k * this.foldK;
       w.a.copy(h);
       w.mesh.worldToLocal(w.a);
       w.b.copy(n);
@@ -1452,8 +1505,10 @@ export class Bird {
     if (w >= 1) return this.pose(b);
     this.pose(a);
     const A = this.snap();
+    const fa = this.foldK;
     this.pose(b);
     const B = this.snap();
+    this.foldK = fa + (this.foldK - fa) * w;
     let i = 0;
     for (const bn of this.rig.rest.keys()) {
       const [qa, pa, sa] = A.bones[i];
