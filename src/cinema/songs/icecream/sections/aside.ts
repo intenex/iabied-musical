@@ -98,9 +98,13 @@ const CAM = {
   /** 9:16: the pivoted monitor, framed whole under the high lyric */
   s2P: { p0: V(1.1, 5.0, 8.4), p1: V(0.8, 4.95, 7.6), t: V(0, 4.75, -2.27), fov: 42 },
   s4P: { p0: V(1.3, 4.9, 8.2), p1: V(1.0, 4.85, 7.4), t: V(0.1, 4.7, -2.27), fov: 42 },
-  s3P: { p0: V(1.5, 4.5, 11.6), p1: V(1.2, 4.4, 10.6), t: V(-0.1, 3.6, -2.3), fov: 42 },
-  /** S3: from behind the empty chair, over its backrest, onto the monitor typing by itself */
-  s3: { p0: V(2.6, 4.2, 12.4), p1: V(2.0, 4.05, 11.2), t: V(-0.3, 3.75, -2.3), fov: 31 },
+  /** S3: the wide from behind the empty chair at a sitter's eye height: its dark backrest soft in the foreground,
+   *  the keyboard nobody touches over it, the monitor typing by itself, the lyric on the wall above it (it framed the
+   *  monitor alone, and in 9:16 the lyric sat on the code's first line); one slow push in, the focus on the screen */
+  s3P: { p0: V(2.7, 3.45, 17.6), p1: V(2.4, 3.4, 16.4), t: V(-0.2, 3.35, -2.3), fov: 40 },
+  s3: { p0: V(4.7, 3.45, 16.6), p1: V(4.25, 3.35, 15.4), t: V(-0.6, 2.6, -1.5), fov: 34 },
+  /** S3's aperture (the chair and the near desk go soft; the screen stays sharp) */
+  s3Ap: 0.075,
 };
 
 // ---------------------------------------------------------------- state
@@ -193,7 +197,7 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
   const C = P ? CAM.s3P : CAM.s3;
   const u = easeInOutCubic(seg(t, shotStart('S3'), shotStart('S4')));
   const p = C.p0.clone().lerp(C.p1, u);
-  return { p, t: C.t.clone(), fov: C.fov, roll: 0, ap: 0.03 };
+  return { p, t: C.t.clone(), fov: C.fov, roll: 0, ap: CAM.s3Ap };
 }
 
 // ---------------------------------------------------------------- the section
