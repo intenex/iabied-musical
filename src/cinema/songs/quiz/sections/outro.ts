@@ -79,7 +79,11 @@ const C_PAN = 0;
 const C_VIA = new THREE.Vector3(5.2, 0.85, 4.9);
 const C_VIA_P = new THREE.Vector3(5.2, 0.9, 5.4);
 const C_WHIP = { shutter: 0.14, samples: 16 };
-const WORK_LIGHT = { power: 4.0, color: '#BFD0E6', angle: 0.9, pos: new THREE.Vector3(9.6, 7.0, 3.0), target: new THREE.Vector3(13.5, -1.0, -6.0) };
+/** C's grade: less bloom and halation than the film's (0.24, 0.18), so the sheets' lit tops don't smear into an orange haze
+ *  over the rows (the bulb still blooms) */
+const C_GRADE = { bloom: 0.12, halation: 0.06 };
+/** C: the cold spill from the set across the storeroom (the studio's `special`): it fills the bulb's shadows */
+const WORK_LIGHT = { power: 3.0, color: '#BFD0E6', angle: 0.9, pos: new THREE.Vector3(9.6, 7.0, 3.0), target: new THREE.Vector3(13.5, -1.0, -6.0) };
 /** D: a hard spot on the empty podium from high in front: a visible pool on the black deck round it (stage-local) */
 const PODIUM_SPOT = { pos: new THREE.Vector3(4.4, 8.5, 6.0), target: new THREE.Vector3(3.5, 0.55, 1.4), color: '#FFE6BE', power: 16, angle: 0.105 };
 /** D: the podium spot's haze density (A's QBeam; the studio's own beams use 0.016 × haze) */
@@ -289,17 +293,20 @@ const section: CinemaSection = {
     const audience = smooth(seg(t, T.all - 0.1, T.humanity + 0.3));
     const applause = t >= T.buzzer ? (Math.floor((t - T.buzzer) * APPLAUSE_HZ * 2) % 2 === 0 ? 1 : 0.15) : 0;
     const wl = smooth(seg(t, T.imagine - 0.3, T.imagine + 0.5)) * (1 - smooth(seg(t, T.next, T.next + 0.4)));
+    // (C is off the set: the stage's banks are out, so their haze beams don't hang as warm smears over the storeroom
+    // (sweep 7); only the bulb and the cold spill light it)
+    const onSet = shot === 'c' ? 0 : 1;
     S.light(t, {
       lights: {
         // (A keeps a soft front fill on her face: under the follow spot alone her cheeks threw dark bands down to the
         // chin in the close-up, polish pass)
-        foh: Math.max(0.7 * drop + 0.25 * audience, shot === 'a' ? A_FILL : 0),
-        down: 0.7 * drop,
-        mid: 0.6 * drop,
-        up: 0.6 * drop,
-        back: 0.5 * drop + 0.15,
-        follow: 1,
-        spill: 0.4 * drop,
+        foh: onSet * Math.max(0.7 * drop + 0.25 * audience, shot === 'a' ? A_FILL : 0),
+        down: onSet * 0.7 * drop,
+        mid: onSet * 0.6 * drop,
+        up: onSet * 0.6 * drop,
+        back: onSet * (0.5 * drop + 0.15),
+        follow: onSet,
+        spill: onSet * 0.4 * drop,
         work: 0,
       },
       follow: { target: followTarget, radius: lerp(0.95, 1.1, onPodium) },
@@ -323,7 +330,8 @@ const section: CinemaSection = {
     // the podium spot's cone in the haze, so the empty podium sits in a visible shaft of light
     const pk = t >= T.next + 0.3 && t < T.all + 0.4 ? smooth(seg(t, T.next + 0.3, T.next + 0.6)) * (1 - smooth(seg(t, T.all, T.all + 0.4))) : 0;
     podiumBeam.pose({ pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: new THREE.Color(PODIUM_SPOT.color), power: PODIUM_SPOT.power * pk, outer: PODIUM_SPOT.angle, inner: PODIUM_SPOT.angle * 0.5 }, PODIUM_BEAM_DENS, 0, -7);
-    gradeStudio(cin, { exposure: 1.0 });
+    gradeStudio(cin, { exposure: 1.0, bloom: shot === 'c' ? C_GRADE.bloom : undefined });
+    if (shot === 'c') cin.grade.halation = C_GRADE.halation;
     // the switch-off
     const tv = crtOff(t, T.laugh + OFF_LAG);
     squeezeCamera(cin, tv);
