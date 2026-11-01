@@ -26,6 +26,8 @@ const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
  */
 
 const SKIN = 0xc39a80;
+/** the wrist's pivot along the hand's X (m; the sleeve's cuff sits 3 cm behind it) */
+const WRIST_PIVOT = -0.05;
 /** PRESS's thumb (ay-hand: metacarpal flex toward the palm, swing, roll; MCP and IP flex): raised and spread so it
  *  rides beside the cap, never into it (render/qa-contact.ts and build.ts poseHand's dome check prove it) */
 /** PRESS's fingers (rad: knuckle base + per finger, middle joint base + per finger, end joint): relaxed and curled,
@@ -87,6 +89,8 @@ export interface HandPlace {
 export class OperatorHand {
   readonly group = new THREE.Group();
   readonly root = new THREE.Group();
+  /** the sleeve's group: pivots about the wrist (WRIST_PIVOT) by −`wrist` so the forearm keeps its line */
+  private readonly forearm = new THREE.Group();
   private bones: THREE.Bone[];
   private heel: THREE.Vector3;
   private frames: THREE.Matrix4[] = boneFrames(POSES.lift);
@@ -114,17 +118,22 @@ export class OperatorHand {
     const cotton = new THREE.MeshStandardMaterial({ color: 0xc9d0d4, roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.06 });
     const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.052, 0.6, 32, 1, true), cotton);
     sleeve.rotation.z = Math.PI / 2;
-    sleeve.position.x = -0.08 - 0.3;
+    sleeve.position.x = -0.08 - 0.3 - WRIST_PIVOT;
     sleeve.scale.set(1, 1, 0.82);
     const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.006, 12, 40), cotton);
     cuff.rotation.y = Math.PI / 2;
-    cuff.position.x = -0.08;
+    cuff.position.x = -0.08 - WRIST_PIVOT;
     cuff.scale.set(1, 0.82, 1);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.045, 32, 1, true), cotton);
     band.rotation.z = Math.PI / 2;
-    band.position.x = -0.1;
+    band.position.x = -0.1 - WRIST_PIVOT;
     band.scale.set(1, 1, 0.84);
-    this.root.add(sleeve, cuff, band);
+    // the sleeve hangs on the forearm, which pivots at the wrist: when the hand bends back (apply's `wrist`), the
+    // forearm stays put (mv7-14: the sleeve was rigid on the hand, so cocking the hand 0.4 rad swung the elbow end
+    // down through the desk, 165.53-165.87)
+    this.forearm.position.x = WRIST_PIVOT;
+    this.forearm.add(sleeve, cuff, band);
+    this.root.add(this.forearm);
     this.group.visible = false;
   }
 
@@ -158,10 +167,12 @@ export class OperatorHand {
   }
 
   /** pose the hand (pose 0..1 LIFT → PRESS) with its root at pos/quat; `curl` adds a curl per digit (rad, [index,
-   *  middle, ring, pinky, thumb]; the thumb's is ignored): fingers opening in flight, trailing an impact */
-  apply(pos: THREE.Vector3, quat: THREE.Quaternion, pose: number, visible = true, curl?: number[]) {
+   *  middle, ring, pinky, thumb]; the thumb's is ignored): fingers opening in flight, trailing an impact; `wrist` (rad)
+   *  is how far the hand is bent back (+, fingers up) or forward (−) from the forearm, which keeps its line */
+  apply(pos: THREE.Vector3, quat: THREE.Quaternion, pose: number, visible = true, curl?: number[], wrist = 0) {
     this.group.visible = visible;
     if (!visible) return;
+    this.forearm.rotation.z = -wrist;
     const F = boneFrames(mix(POSES.lift, POSES.press, pose, curl));
     this.frames = F;
     this.bones.forEach((b, i) => {

@@ -144,6 +144,8 @@ function hullMat(U: PageUniforms, w: number) {
 const BODY: [number, number][] = [
   [0.0, 0.0], [0.86, 0.0], [0.95, 0.015], [0.99, 0.06], [1.01, 0.14], [1.03, 0.26], [1.02, 0.38], [0.97, 0.5], [0.88, 0.6], [0.76, 0.68], [0.62, 0.74], [0.5, 0.775], [0.44, 0.79], [0.43, 0.81],
 ];
+/** how far the whistle's flap lifts open with the jet (rad) */
+const FLAP_OPEN = 0.9;
 /** the body's height stretch (a taller, more upright kettle than the profile's numbers) */
 const BODY_TALL = 1.16;
 const LID: [number, number][] = [
@@ -250,6 +252,7 @@ export class Kettle {
     this.lid.position.y = 0.8 * BODY_TALL + Math.max(0, o.rattle) * 0.03;
     this.lid.rotation.z = o.rattle * 0.05;
     this.lid.rotation.x = o.rattle * 0.03 * Math.sin(t * 37);
-    this.flap.rotation.z = -o.flap * 0.9;
+    // the flap lifts off the cap about its hinge (mv7-14: it turned the other way, down through the cap and spout)
+    this.flap.rotation.z = o.flap * FLAP_OPEN;
   }
 }

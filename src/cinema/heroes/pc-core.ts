@@ -193,6 +193,12 @@ const HEAT_SEAM = 0.08;
 /** above 3.2 (white-hot) the glow climbs this much per unit of heat (mv-14: 5 clipped the white bottom flat, and its
  *  bloom washed the blocks away; lower keeps it white with its block edges) */
 const WHITE_AMP = 3.2;
+/** the rods' finish (sweep 7): the absorber sleeve's metalness and roughness, the red tip's enamel roughness under
+ *  its clear lacquer and the lacquer's roughness (lower = a crisper gleam down the rod in a key light), and the
+ *  enamel's depth (× PC.red: the full red clipped flat in a key light, its round lost) */
+const ROD_FINISH = { absMetal: 0.72, absRough: 0.3, tipRough: 0.42, tipCoat: 0.12, tipShade: 0.62 };
+/** the graphite blocks' chamfer (cm): the edges and the groove's lips catch a raking light as fine bright lines */
+const BLOCK_CHAMFER = 0.34;
 /** how much full water brakes the reaction next to a fuel channel (0..1) */
 const WATER_BRAKE = 0.42;
 /** how hard an inserted absorber swallows sparks next to it (0..1) */
@@ -872,7 +878,7 @@ export class PcCore {
 
     // --- the graphite: front-row half blocks with a groove (a channel cut through its axis)
     const shape = new THREE.Shape();
-    const g = 0.12, bev = 0.18, w2 = pitch / 2 - g - bev, d = pitch * 0.5;
+    const g = 0.12, bev = BLOCK_CHAMFER, w2 = pitch / 2 - g - bev, d = pitch * 0.5;
     const ra = rc + bev, aa = Math.asin(bev / ra);
     shape.moveTo(-w2, bev);
     shape.lineTo(-Math.sqrt(ra * ra - bev * bev), bev);
@@ -984,8 +990,10 @@ export class PcCore {
       }
       return mkTexture(cv);
     })();
-    const absMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: absTex, metalness: 0.45, roughness: 0.42, userData: { env: 0.25 } });
-    const tipMat = new THREE.MeshStandardMaterial({ color: PC.red, metalness: 0.1, roughness: 0.32, emissive: PC.red, emissiveIntensity: 0.06, userData: { env: 0.35 } });
+    // (sweep 7) the absorber's steel sleeve is satin (a soft gleam runs down it in a key light) and the tip is red
+    // enamel under a clear lacquer (a crisp gleam down its length), so the rods read round, never flat bars
+    const absMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: absTex, metalness: ROD_FINISH.absMetal, roughness: ROD_FINISH.absRough, userData: { env: 0.25 } });
+    const tipMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(PC.red).multiplyScalar(ROD_FINISH.tipShade), metalness: 0, roughness: ROD_FINISH.tipRough, clearcoat: 1, clearcoatRoughness: ROD_FINISH.tipCoat, emissive: PC.red, emissiveIntensity: 0.06, userData: { env: 0.35 } });
     const chrome = new THREE.MeshStandardMaterial({ color: PC.chrome, metalness: 1, roughness: 0.15, userData: { env: 0.98 } });
     const rr = CORE.rodR;
     const absGeo = new THREE.CylinderGeometry(rr, rr, H, 24);

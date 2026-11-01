@@ -89,9 +89,10 @@ const GAUGE_NIGHT = { stall: 9988, climbTo: 10035, stopTo: 10052, dropFrom: 1006
 const STOP_LOOK = { font: 'display' as const, theme: 'fire' as const, scale: 1.7 };
 /** …and its scale while S8 is still on screen (next to nothing: it must not sit on the engineer's strip) */
 const STOP_HIDDEN = 0.01;
-/** S9: the camera's move from the rod clock across to the millisecond counter runs from "eighteen" to this long after
- *  "down" ends (s) */
-const RACE_PAN_END = 0.5;
+/** S9: the camera's move from the rod clock across to the millisecond counter runs from `lead` s before "eighteen" to
+ *  `beforeAnd` s before "And" (the cut into S10), so the counter rests half a second before the cut (sweep 7: it ran
+ *  "eighteen" → "down" + 0.5 and peaked at 35 px a frame in 9:16; now one slow move, under 25) */
+const RACE_PAN = { lead: 0.5, beforeAnd: 0.6 };
 /** the hall's tubes: the pool over the shot's subject (row nearest the board) and the night level elsewhere */
 const POOL = { near: 1.0, mid: 0.3, far: 0.06, back: 0.4 };
 /** the hall's master level before the alarm, and under it */
@@ -112,6 +113,17 @@ const S6_LOW_P = 0.2;
 const S6_CAPTION_P = 0.71;
 /** 16:9: the stalling core lifted a little too, so the embers low on the face sit above the lyric */
 const CORE_RAISE_L = 0.08;
+/** S10 TIPS (sweep 7, lens B; it was square-on: flat bars): the core seen three-quarters from the right (yaw °, + from
+ *  the right, at the face framing → at the bottom framing, eased with the shot's one move down), and lit by the case's
+ *  museum spot raking from the LEFT (core cm from the face's centre: low and wide, so its mirror gleam falls off the
+ *  face; lux at the face, the night's level) so the rods read round, each with a gleam down its steel */
+const TIPS_VIEW = { yaw: [26, 18] };
+const TIPS_KEY = { lux: 1.6, from: [-130, 35, 60] as const, angle: 0.42, penumbra: 0.9 };
+/** D4 (sweep 7, lens B): in the hall the core cools from white-hot to a burning orange as the lights die, from the cut
+ *  over `dur` s (it stayed a small blown white blob in a snow of sparks: no blocks, no rods, no lid), so its blocks, the
+ *  stuck rods and the upturned lid read at that size: the share of the white-hot front, of the power (the heat map) and
+ *  of the sparks it loses */
+const HALL_COOL = { white: 1, power: 0.78, sparks: 0.75, dur: 2.4 };
 /** S2 (stalling): the graphite's glow (the embers pooled low must carry) and the red tips' flare (kept down: in the
  *  stall the tips sit in the xenon at the top, and the warm bottom should be the only warm thing) */
 const STALL_GLOW = 1.6;
@@ -644,7 +656,9 @@ const section: CinemaSection = {
     poseHand(st, T, t, sh.s === 'S8');
 
     // ---- the core
-    const power = powerAt(T, t);
+    // the hall (D4): the core cools to a burning orange from the cut (HALL_COOL)
+    const cool = t >= D3 ? minJerk(seg(t, D3, D3 + HALL_COOL.dur)) : 0;
+    const power = powerAt(T, t) * (1 - HALL_COOL.power * cool);
     const rods = [0, 1, 2, 3, 4].map((i) => rodsAt(T, t, i));
     const nf = CORE.fuel.length;
     const boilT = (k: number) => D0 + 0.2 + k * 0.14;
@@ -653,7 +667,7 @@ const section: CinemaSection = {
       power,
       bias: t < T.drop ? -1 + 0.25 * seg(t, T.power0, T.climbing3End) : -0.75 * (1 - seg(t, D0, D0 + 1.2)),
       glow: t < T.drop ? STALL_GLOW + (0.95 - STALL_GLOW) * seg(t, T.pull, T.power0) : 1.2 + (DROP_GLOW - 1.2) * seg(t, T.drop, D0 + 0.6),
-      whiteHot: t < D3 ? white : white * (1 - 0.6 * seg(t, D3, D5)),
+      whiteHot: t < D3 ? white : white * (1 - HALL_COOL.white * cool),
       water: Array.from({ length: nf }, (_, k) => 1 - easeIO(seg(t, boilT(k), boilT(k) + 1.6), 2, 1.5)),
       boil: Math.max(0.15 * seg(t, T.power0, T.climbing3End), 0.55 * seg(t, T.first, T.hottestEnd), seg(t, T.drop, D0)),
       rods,
@@ -669,7 +683,7 @@ const section: CinemaSection = {
             0.3 * Math.exp(-Math.max(0, t - (D3 + LID_LAND)) / 0.5) * (t > D3 + LID_LAND ? 1 : 0),
       // the model trembles as it tears itself apart (the camera holds still: mv-14 took its handheld shake out)
       shake: t < T.drop ? 0.04 * seg(t, T.hottest, T.drop) : (DROP_TREMBLE[0] + DROP_TREMBLE[1] * kickP) * (1 - 0.6 * seg(t, D3, D5)),
-      sparks: t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : DROP_SPARKS_HIT + (DROP_SPARKS - DROP_SPARKS_HIT) * seg(t, D0, D1),
+      sparks: (t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : DROP_SPARKS_HIT + (DROP_SPARKS - DROP_SPARKS_HIT) * seg(t, D0, D1)) * (1 - HALL_COOL.sparks * cool),
       glass: t < T.drop ? 1 : 0,
       frame: t < T.drop ? 1 : 0,
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
@@ -703,6 +717,11 @@ const section: CinemaSection = {
         S11: () => st.page.position.clone(),
       };
       st.key.set(subj[sh.s]!(), SL.lux * (lights / LIGHTS_NIGHT), { angle: SL.angle });
+    } else if (sh.s === 'S10') {
+      core.group.updateMatrixWorld(true);
+      const c = core.anchor('center');
+      const from = core.group.localToWorld(c.clone().add(V(TIPS_KEY.from[0], TIPS_KEY.from[1], TIPS_KEY.from[2])));
+      st.key.set(core.group.localToWorld(c.clone()), TIPS_KEY.lux * (lights / LIGHTS_NIGHT), { from, angle: TIPS_KEY.angle, penumbra: TIPS_KEY.penumbra });
     } else st.key.off();
 
     // ---- camera
@@ -870,7 +889,7 @@ const section: CinemaSection = {
         const cntP = room.slots.timer.localToWorld(timer.anchor('counter'));
         const k = minJerk(u);
         // on "eighteen" lean into the clock; on "seconds … down" across to the millisecond counter
-        const pan = minJerk(seg(t, T.eighteen, T.downEnd + RACE_PAN_END));
+        const pan = minJerk(seg(t, T.eighteen - RACE_PAN.lead, T.and - RACE_PAN.beforeAnd));
         const lean = lerpV(clockP, cntP, pan);
         if (P) {
           // 9:16: the core stands a metre in front of this panel, so stay close: the clock, then across to the counter
@@ -893,6 +912,9 @@ const section: CinemaSection = {
         pos = lerpV(a.pos, b.pos, k * 0.85);
         tgt = lerpV(a.target, b.target, k);
         fov = a.fov + (b.fov - a.fov) * k * 0.85;
+        // three-quarters from the right (TIPS_VIEW): the camera swung round the target
+        const yaw = THREE.MathUtils.degToRad(TIPS_VIEW.yaw[0] + (TIPS_VIEW.yaw[1] - TIPS_VIEW.yaw[0]) * k);
+        pos = tgt.clone().add(pos.clone().sub(tgt).applyAxisAngle(V(0, 1, 0), yaw));
         aperture = 0.004;
         break;
       }
@@ -1136,6 +1158,8 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const capTop0 = room.anchor('estopCap').addScaledVector(yE, capPressAt(T, t) * 0.016);
   const cocked = heelFrame(capTop0.clone().addScaledVector(yE, E.poiseH), E.cock);
   let pos: THREE.Vector3, quat: THREE.Quaternion, pose = 0;
+  /** the hand bent back from the forearm (rad): the sleeve keeps the forearm's line (build-hand apply) */
+  let wristBend = 0;
   const curl = [0, 0, 0, 0, 0];
   if (t < tR1) {
     // the reach: in from the operator's side on a low arc, a quick start and a long soft landing on the lip
@@ -1165,7 +1189,9 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
       { t: tP1, p: cocked.pos },
     ]);
     const tTurn = tL1 + E.poiseTurn * (tP1 - tL1);
-    quat = a.quat.clone().slerp(cocked.quat, easeIO(seg(t, tL1, tTurn), 1.6, 2.2));
+    const turn = easeIO(seg(t, tL1, tTurn), 1.6, 2.2);
+    quat = a.quat.clone().slerp(cocked.quat, turn);
+    wristBend = E.cock * turn;
     pose = minJerk(seg(t, tL1, tTurn));
     // the hooked fingers open as they let go (they trail the hand)
     curl.fill(-0.12 * Math.sin(Math.PI * seg(t, tL1, tL1 + 0.3)));
@@ -1174,7 +1200,8 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
     // fingers lag up a little
     const u = seg(t, tS0, tTouch);
     const e = Math.pow(u, 2.2);
-    const f = heelFrame(capTop0.clone().addScaledVector(yE, E.poiseH * (1 - e)), E.cock * (1 - e) - E.squash * 0.4 * e);
+    wristBend = E.cock * (1 - e) - E.squash * 0.4 * e;
+    const f = heelFrame(capTop0.clone().addScaledVector(yE, E.poiseH * (1 - e)), wristBend);
     pos = f.pos;
     quat = f.quat;
     pose = 1;
@@ -1186,6 +1213,7 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
     const rec = E.recoil * Math.max(0, springKick(t, T.stop + 0.01, 5, 0.5));
     const wrist = -E.squash * 0.4 * Math.exp(-a / 0.08) - E.squash * 0.6 * springKick(t, tTouch, 7, 0.5) - E.lean * minJerk(seg(a, 0, 0.35));
     const f = heelFrame(room.anchor('estopCap').addScaledVector(yE, rec), wrist);
+    wristBend = wrist;
     pos = f.pos;
     quat = f.quat;
     pose = 1;
@@ -1200,7 +1228,7 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const guardBoxes = boxes.filter((b) => b.name.startsWith('guard'));
   const restBoxes = boxes.filter((b) => !b.name.startsWith('guard'));
   const guardN = zE.clone().applyAxisAngle(X, -g * 1.9);
-  hand.apply(pos, quat, pose, true, curl);
+  hand.apply(pos, quat, pose, true, curl, wristBend);
   // while the fingers carry the edge, and just after they let go (the guard flies on up past them), clear the guard
   // along its front's normal; from then on clear the cap, collar and desk along the desk's normal
   const stages: [Box[], THREE.Vector3][] = lifting || t < tL1 + 0.15 ? [[guardBoxes, guardN]] : [];
@@ -1218,7 +1246,7 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
       }
       if (pen <= 0) break;
       pos = pos.clone().addScaledVector(dir, pen + 0.0003);
-      hand.apply(pos, quat, pose, true, curl);
+      hand.apply(pos, quat, pose, true, curl, wristBend);
     }
   // contact QA (render/qa-contact.ts; free outside it): the hand against the guard's four faces, the cap (its dome:
   // a slab tangent to it under whichever part of the hand comes closest), the collar and the desk; while the guard is

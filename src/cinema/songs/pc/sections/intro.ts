@@ -62,22 +62,27 @@ const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number;
 };
 /** S5: the needles fall over this long after "blew" (s) */
 const NEEDLE_FALL = 0.28;
-/** S6: the crane up to the sign starts this long before "Four things" and takes this long (s) */
-const CURSE_CRANE = { lead: 0.3, dur: 2.2 };
+/** S6: the crane up to the sign starts this long before "Four things" and takes this long (s; 9:16 cranes and widens
+ *  further, so takes longer: it peaked at 37 px a frame in 2.2 s) */
+const CURSE_CRANE = { lead: 0.3, dur: 2.2, durP: 3.2 };
 /** S6: lamp-test step between the four lamps (s) */
 const LAMP_TEST_STEP = 0.16;
 /** S6: how bright each lamp flashes in the test (1 = lit; more blows out to white) */
 const LAMP_TEST_LEVEL = 0.75;
+/** S7: the cut into the twin's shot leads "AI" by this much (s): the read-along's line appears 0.4 s before its first
+ *  word (kit/lyrics windowOf), so cutting first keeps "AI HAS ALL FOUR." from printing at S6's place and hopping to
+ *  S7's (mv7-14: it showed high right for two frames, then jumped to the bottom at the cut) */
+const AI_CUT_LEAD = 0.45;
 /** S7: the AI twin runs in along the rail (out of shot) for this long before "AI", reaching x = AI_ENTER_X (just
  *  inside the frame's right edge) on "AI"; then it brakes into place by "four", one smooth deceleration (no bump) */
 const AI_RUN_IN = 0.9;
 const AI_ENTER_X = 3.7;
 /** S7: the camera starts panned this far right of the both-panels framing (m) and eases left onto it with the twin,
  *  from AI_PAN_LEAD before "AI" over AI_PAN_DUR (mv-14: it followed the twin through a clamp, starting with a kick and
- *  stopping dead) */
+ *  stopping dead; mv7-14: 1.4 s peaked at 29 px a frame, 1.8 s settles with the twin) */
 const AI_PAN = 0.88;
 const AI_PAN_LEAD = 0.1;
-const AI_PAN_DUR = 1.4;
+const AI_PAN_DUR = 1.8;
 
 interface Shot {
   id: 'hall' | 'date' | 'unit' | 'log' | 'needles' | 'curses' | 'ai' | 'worse';
@@ -205,8 +210,8 @@ const section: CinemaSection = {
       { id: 'unit', t0: T.chernobyl - CUT_LEAD, t1: T.everybody - CUT_LEAD },
       { id: 'log', t0: T.everybody - CUT_LEAD, t1: T.it - 0.12 },
       { id: 'needles', t0: T.it - 0.12, t1: T.curses4 - CUT_LEAD },
-      { id: 'curses', t0: T.curses4 - CUT_LEAD, t1: T.ai - 0.25 },
-      { id: 'ai', t0: T.ai - 0.25, t1: T.worse - 0.3 },
+      { id: 'curses', t0: T.curses4 - CUT_LEAD, t1: T.ai - AI_CUT_LEAD },
+      { id: 'ai', t0: T.ai - AI_CUT_LEAD, t1: T.worse - 0.3 },
       { id: 'worse', t0: T.worse - 0.3, t1: Infinity },
     ];
   },
@@ -304,7 +309,7 @@ const section: CinemaSection = {
       case 'curses': {
         // straight on to the REACTOR panel, then up to take in the sign as it lights
         const cp = room.anchor('curses');
-        const up = minJerk(Math.min(1, Math.max(0, (t - T.things4 + CURSE_CRANE.lead) / CURSE_CRANE.dur)));
+        const up = minJerk(Math.min(1, Math.max(0, (t - T.things4 + CURSE_CRANE.lead) / (portrait ? CURSE_CRANE.durP : CURSE_CRANE.dur))));
         const t1 = cp.clone().add(new THREE.Vector3(portrait ? 0 : 0.42, portrait ? -0.25 : 0, 0));
         const p1 = t1.clone().add(new THREE.Vector3(0, 0.02, portrait ? 2.6 : 1.85));
         const mid = new THREE.Vector3().lerpVectors(cp, room.anchor('curseSign'), 0.45);

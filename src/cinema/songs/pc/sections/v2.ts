@@ -10,6 +10,7 @@ import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.t
 import { v2Times, type V2Times } from './v2-time.ts';
 import { drawTag, type TagSpec } from './v2-art.ts';
 import { Manual, PAGE, PAGE_REGION } from './v2-manual.ts';
+import { ShotLight } from './a-cam.ts';
 
 /**
  * VERSE 2 · 115.7–145.3 (held to ≈146.2 by its last line) · CURSE THREE AND CURSE FOUR · THE CORE (builder C).
@@ -110,6 +111,20 @@ const ROOM_ENV = true;
 const CEILING_GLOW = 1;
 /** the cameras' lens (m of aperture: shallow focus on the model and the page) */
 const APERTURE = { core: 0.0035, close: 0.0028, page: 0.0016, room: 0.002 };
+/**
+ * S5/S6/S8 (sweep 7, lens B): the core's key, the museum's spot on the exhibit, high on the LEFT and in front of the
+ * cut face, raking across it so each rod reads round (lit left, falling off to the right, a long gleam on the red
+ * enamel) and the blocks' chamfers and joints catch; the cameras see the face from the RIGHT, three-quarters, so
+ * the light falls across what they see. `from`: the lamp, core cm from the face's centre (x right, y up, z out);
+ * `lux` arriving at the face; the cone's half-angle (rad) and its edge's softness. Warm, like the case light. `fill`:
+ * the room's even fill in these shots (pc-room state.fill; the rest of v2 keeps 1), so the exhibit sits in its own
+ * light against a dimmer hall instead of the even fill flattening it.
+ */
+const CORE_KEY = { lux: 7, from: [-130, 35, 60] as const, angle: 0.42, penumbra: 0.9, color: '#fff0dc', fill: 0.5 };
+/** S5 RODS / S8 SLAM: three-quarters from the right (yaw °, + from the right; pitch ° above), opening at [0] and
+ *  easing to [1] in the shot's one slow move (they were square-on, -20 → -8 and 16 → 8: flat bars) */
+const RODS_VIEW = { yaw: [30, 22], pitch: [8, 5] };
+const SLAM_VIEW = { yaw: [28, 18], pitch: [9, 4] };
 
 type ShotId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8';
 function shotAt(T: V2Times, ft: number): { s: ShotId; a: number; b: number } {
@@ -135,6 +150,8 @@ interface St {
   room: PcRoom;
   core: PcCore;
   manual: Manual;
+  /** the core's key (CORE_KEY) */
+  key: ShotLight;
   /** when v2 takes the screen (the hook's last line holds it a little past v2's downbeat: video.ts sectionAt) */
   onScreen: number;
 }
@@ -261,8 +278,8 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       return { f, ap: APERTURE.core };
     }
     case 'S5': {
-      const a = onCore(core, V(0, y0 + H * 0.55), CORE.R + 4, H * 0.7, -20, 5, 30, asp);
-      const b = onCore(core, V(0, y0 + H * 0.52), CORE.R + 2, H * 0.68, -8, 3, 30, asp);
+      const a = onCore(core, V(0, y0 + H * 0.55), CORE.R + 4, H * 0.7, RODS_VIEW.yaw[0], RODS_VIEW.pitch[0], 30, asp);
+      const b = onCore(core, V(0, y0 + H * 0.52), CORE.R + 2, H * 0.68, RODS_VIEW.yaw[1], RODS_VIEW.pitch[1], 30, asp);
       return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.core };
     }
     case 'S6': {
@@ -272,8 +289,8 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.close };
     }
     case 'S8': {
-      const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, 16, 7, 30, asp);
-      const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, 8, 3, 28, asp, 0.16);
+      const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, SLAM_VIEW.yaw[0], SLAM_VIEW.pitch[0], 30, asp);
+      const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, SLAM_VIEW.yaw[1], SLAM_VIEW.pitch[1], 28, asp, 0.16);
       // one slow move down to the bottom as the tips go in (no jolt or punch: the rods' slam and the flare carry it)
       const f = blend(a, b, minJerk(seg(t, T.fast, T.first + 0.4)));
       return { f, ap: APERTURE.core };
@@ -326,7 +343,9 @@ const section: CinemaSection = {
     const v2First = ctx.clock.linesIn('v2')[0];
     const bar = ctx.clock.range('v2')[0];
     const onScreen = Math.max(bar, Math.min(hookLast ? hookLast.t1 + 0.25 : bar, v2First ? v2First.t0 - 0.12 : bar));
-    ST.set(ctx, { T: v2Times(ctx), beat: (t) => ctx.clock.map.timeToBeat(t), room, core, manual, onScreen });
+    const key = new ShotLight(ctx.group);
+    key.light.color.set(CORE_KEY.color);
+    ST.set(ctx, { T: v2Times(ctx), beat: (t) => ctx.clock.map.timeToBeat(t), room, core, manual, key, onScreen });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx)!;
@@ -340,11 +359,19 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const t = sub.t;
     const sh = shotAt(T, sub.frameT);
-    room.update(t, roomState(T, t));
+    const coreShot = sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8';
+    room.update(t, { ...roomState(T, t), fill: coreShot ? CORE_KEY.fill : 1 });
     // the case's glass: on in the wide, faded for the close shots (its reflections of the tubes would veil the face)
     const glass = sh.s === 'S2' ? 1 - (1 - CLOSE_GLASS) * minJerk(seg(t, sh.a, T.water)) : CLOSE_GLASS;
     core.pose(t, { ...coreState(T, sh.s, t), glass });
     core.group.visible = sh.s === 'S2' || sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8';
+    // the core's key in the rods shots (CORE_KEY)
+    if (coreShot) {
+      core.group.updateMatrixWorld(true);
+      const c = core.anchor('center');
+      const from = core.group.localToWorld(c.clone().add(V(CORE_KEY.from[0], CORE_KEY.from[1], CORE_KEY.from[2])));
+      st.key.set(core.group.localToWorld(c.clone()), CORE_KEY.lux, { from, angle: CORE_KEY.angle, penumbra: CORE_KEY.penumbra });
+    } else st.key.off();
     const { f, ap, focus } = camera(st, sh, t, cin.camera.aspect);
     cin.shot(f.pos, f.target, { fov: f.fov, aperture: ap, focus });
   },
