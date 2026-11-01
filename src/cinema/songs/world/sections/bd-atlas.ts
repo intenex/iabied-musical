@@ -1118,33 +1118,203 @@ function sealCanvas(theirs: boolean) {
   return t;
 }
 
-/** the closed atlas's cover: leather with a gilt tooled frame and the title */
+/**
+ * B5's closed cover, bound as a real atlas: dark goatskin (the morocco grain is drawn in the shader, so it holds at
+ * any distance), gold-tooled fillets, corner stars and the title, and inside them a blind-tooled border (the hot
+ * tool pressed with no gold: two fillet pairs with a lozenge roll between them). Design units: the canvas is
+ * W x H at `res` px each. `press` is how deep the tools sank (world units); `grain`/`cell` the grain's relief and
+ * pebble size (world units). The gold is a metal: it shows the lamp (a glint that slides along the rules as the
+ * cover lands and its tooled walls turn to the lamp), not a flat yellow.
+ */
+const COVER = {
+  W: 1100,
+  H: 1400,
+  res: 1.5,
+  /** gold fillets: [inset, line width] */
+  gilt: [
+    [60, 6],
+    [84, 2.5],
+  ] as [number, number][],
+  /** blind fillets: [inset, line width]; the lozenge roll runs at `roll` with lozenges [length, width] every `pitch` */
+  blind: [
+    [114, 2.2],
+    [120, 1.4],
+    [162, 1.4],
+    [168, 2.2],
+  ] as [number, number][],
+  roll: 141,
+  lozenge: [24, 10] as [number, number],
+  pitch: 30,
+  press: 0.011,
+  grain: 0.0024,
+  cell: 0.05,
+  /** the gold leaf's colour (display) */
+  gold: '#D9A848',
+};
+
+/** the cover's dyed skin: a slow mottle, and the dye worn paler where hands rub the edges and corners */
 function coverCanvas() {
-  const W = 1100;
-  const H = 1400;
-  const c = canvas(W, H, '#3B2016');
+  const { W, H, res } = COVER;
+  const c = canvas(Math.round(W * res), Math.round(H * res), '#43200F');
+  c.scale(res, res);
   const r = rng(91);
-  for (let i = 0; i < 9000; i++) {
-    c.fillStyle = `rgba(${r() < 0.5 ? '20,10,6' : '90,55,38'},${0.05 + r() * 0.08})`;
-    const s = 2 + r() * 7;
-    c.fillRect(r() * W, r() * H, s, s * (0.5 + r()));
+  for (let i = 0; i < 150; i++) {
+    const x = r() * W;
+    const y = r() * H;
+    const rad = 60 + r() * 220;
+    const g = c.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, r() < 0.55 ? `rgba(16,7,4,${0.08 + r() * 0.1})` : `rgba(98,54,33,${0.06 + r() * 0.09})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
-  c.strokeStyle = '#C9A24E';
-  c.lineWidth = 6;
-  c.strokeRect(60, 60, W - 120, H - 120);
-  c.lineWidth = 2.5;
-  c.strokeRect(84, 84, W - 168, H - 168);
-  // corner fleurons: small eight-point stars
+  const RUB = 'rgba(122,82,58,';
+  for (const [x0, y0, x1, y1] of [
+    [0, 0, 0, 46],
+    [0, H, 0, H - 46],
+    [0, 0, 46, 0],
+    [W, 0, W - 46, 0],
+  ]) {
+    const g = c.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, RUB + '0.3)');
+    g.addColorStop(1, RUB + '0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+  }
   for (const [x, y] of [
-    [84, 84],
-    [W - 84, 84],
-    [84, H - 84],
-    [W - 84, H - 84],
-  ]) starGlyph(c, x, y, 1, '#C9A24E', 1.6);
-  starGlyph(c, W / 2, H * 0.62, 1, '#C9A24E', 3);
-  c.fillStyle = '#D8B45C';
-  drawFitted(c, fitText(c, E_BD.cover, { x: 150, y: H * 0.3, w: W - 300, h: H * 0.2 }, { id: 'world/bd/cover', family: 'Fraunces', weight: 700, maxSize: 130, minSize: 24, tracking: 0.12, upper: true, align: 'center', valign: 'middle', padding: 4, maxLines: 2 }));
+    [0, 0],
+    [W, 0],
+    [0, H],
+    [W, H],
+  ]) {
+    const g = c.createRadialGradient(x, y, 0, x, y, 110);
+    g.addColorStop(0, RUB + '0.42)');
+    g.addColorStop(1, RUB + '0)');
+    c.fillStyle = g;
+    c.fillRect(x - 110, y - 110, 220, 220);
+  }
+  // scuffs near the edges
+  for (let i = 0; i < 500; i++) {
+    const side = Math.floor(r() * 4);
+    const d = Math.pow(r(), 2) * 60;
+    const a = r();
+    const x = side === 0 ? d : side === 1 ? W - d : a * W;
+    const y = side === 2 ? d : side === 3 ? H - d : a * H;
+    c.fillStyle = RUB + (0.05 + r() * 0.1) + ')';
+    c.beginPath();
+    c.ellipse(x, y, 2 + r() * 9, 1 + r() * 3, r() * Math.PI, 0, Math.PI * 2);
+    c.fill();
+  }
   const t = new THREE.CanvasTexture(c.canvas);
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** the tooling as data: R the gold leaf, B the blind tooling, G how far the tools pressed in (blurred: a groove's walls) */
+function coverTools() {
+  const { W, H, res } = COVER;
+  const w = Math.round(W * res);
+  const h = Math.round(H * res);
+  const out = canvas(w, h, '#000');
+  out.scale(res, res);
+  const title = fitText(out, E_BD.cover, { x: 150, y: H * 0.3, w: W - 300, h: H * 0.2 }, { id: 'world/bd/cover', family: 'Fraunces', weight: 700, maxSize: 130, minSize: 24, tracking: 0.12, upper: true, align: 'center', valign: 'middle', padding: 4, maxLines: 2 });
+  const gilt = (g: C2, ink: string) => {
+    g.strokeStyle = ink;
+    for (const [d, lw] of COVER.gilt) {
+      g.lineWidth = lw;
+      g.strokeRect(d, d, W - 2 * d, H - 2 * d);
+    }
+    // corner fleurons: small eight-point stars; the great star under the title
+    for (const [x, y] of [
+      [84, 84],
+      [W - 84, 84],
+      [84, H - 84],
+      [W - 84, H - 84],
+    ]) starGlyph(g, x, y, 1, ink, 1.6);
+    starGlyph(g, W / 2, H * 0.62, 1, ink, 3);
+    g.fillStyle = ink;
+    drawFitted(g, title);
+  };
+  const blind = (g: C2, ink: string) => {
+    g.strokeStyle = ink;
+    g.fillStyle = ink;
+    for (const [d, lw] of COVER.blind) {
+      g.lineWidth = lw;
+      g.strokeRect(d, d, W - 2 * d, H - 2 * d);
+    }
+    const R = COVER.roll;
+    const [ll, lw] = COVER.lozenge;
+    const lozenge = (x: number, y: number, along: 'x' | 'y') => {
+      const a = ll / 2;
+      const b = lw / 2;
+      g.beginPath();
+      if (along === 'x') {
+        g.moveTo(x - a, y);
+        g.lineTo(x, y - b);
+        g.lineTo(x + a, y);
+        g.lineTo(x, y + b);
+      } else {
+        g.moveTo(x, y - a);
+        g.lineTo(x + b, y);
+        g.lineTo(x, y + a);
+        g.lineTo(x - b, y);
+      }
+      g.closePath();
+      g.fill();
+    };
+    const dot = (x: number, y: number, rr: number) => {
+      g.beginPath();
+      g.arc(x, y, rr, 0, Math.PI * 2);
+      g.fill();
+    };
+    for (const [len, along] of [
+      [W - 2 * R, 'x'],
+      [H - 2 * R, 'y'],
+    ] as [number, 'x' | 'y'][]) {
+      const n = Math.max(1, Math.round(len / COVER.pitch));
+      const step = len / n;
+      for (let i = 0; i < n; i++) {
+        const s = R + step * (i + 0.5);
+        for (const o of [R, along === 'x' ? H - R : W - R]) {
+          if (along === 'x') lozenge(s, o, 'x');
+          else lozenge(o, s, 'y');
+          if (i > 0) {
+            const sd = R + step * i;
+            if (along === 'x') dot(sd, o, 1.8);
+            else dot(o, sd, 1.8);
+          }
+        }
+      }
+    }
+    // the corners of the roll: a small four-petal rosette
+    for (const [x, y] of [
+      [R, R],
+      [W - R, R],
+      [R, H - R],
+      [W - R, H - R],
+    ]) {
+      for (let k = 0; k < 4; k++) {
+        g.beginPath();
+        g.ellipse(x + Math.cos((k * Math.PI) / 2) * 7, y + Math.sin((k * Math.PI) / 2) * 7, 7, 3.4, (k * Math.PI) / 2, 0, Math.PI * 2);
+        g.fill();
+      }
+      dot(x, y, 2.6);
+    }
+  };
+  out.globalCompositeOperation = 'lighter';
+  gilt(out, '#ff0000');
+  blind(out, '#0000ff');
+  const p = canvas(w, h, '#000');
+  p.scale(res, res);
+  p.globalCompositeOperation = 'lighter';
+  gilt(p, '#00ff00');
+  blind(p, '#00b000');
+  out.setTransform(1, 0, 0, 1, 0, 0);
+  out.filter = `blur(${(1.4 * res).toFixed(2)}px)`;
+  out.drawImage(p.canvas, 0, 0);
+  out.filter = 'none';
+  const t = new THREE.CanvasTexture(out.canvas);
   t.colorSpace = THREE.NoColorSpace;
   t.anisotropy = 8;
   return t;
@@ -1158,6 +1328,7 @@ export class Atlas {
   private pageMat: THREE.ShaderMaterial[] = [];
   private flatMats: THREE.ShaderMaterial[] = [];
   private seals: THREE.Mesh[] = [];
+  private cover?: THREE.Mesh;
   private built = false;
 
   /** the world point on the open page at plate coordinates P */
@@ -1232,18 +1403,83 @@ export class Atlas {
       new THREE.PlaneGeometry(8 + BOOK.overhang, 10 + BOOK.overhang * 2),
       litMaterial(
         /* glsl */ `
-        uniform sampler2D uMap;
+        uniform sampler2D uMap, uTool;
+        uniform vec3 uTx, uTy, uGilt;
+        uniform vec2 uSize, uTexel;
+        uniform float uPress, uGrainA, uCell;
+        vec2 cvHash(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+        // crushed morocco: pebbles creased at their walls, the creases wandering; 0 in a crease, 1 on a crown
+        float morocco(vec2 p){
+          p += 0.45 * vec2(wdNoise(p * 0.35), wdNoise(p * 0.35 + 9.1));
+          vec2 i = floor(p), f = fract(p);
+          float d1 = 9.0, d2 = 9.0;
+          for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){
+            vec2 g = vec2(float(x), float(y));
+            vec2 r = g + 0.15 + 0.7 * cvHash(i + g) - f;
+            float d = dot(r, r);
+            if(d < d1){ d2 = d1; d1 = d; } else if(d < d2){ d2 = d; }
+          }
+          float e = clamp((sqrt(d2) - sqrt(d1)) / 0.5, 0.0, 1.0);
+          return 1.0 - (1.0 - e) * (1.0 - e);
+        }
+        float leatherH(vec2 q){
+          vec2 p = q / uCell * vec2(0.8, 1.15);
+          return (morocco(p) + 0.35 * morocco(p * 2.3 + 31.7)) / 1.35;
+        }
         void main(){
-          vec3 c = texture2D(uMap, vUv).rgb;
-          vec3 n = normalize(vN);
-          vec3 lit = lampLight(vWorld, n);
+          vec2 q = vUv * uSize;
+          vec4 tl = texture2D(uTool, vUv);
+          float gilt = tl.r, blind = tl.b, press = tl.g;
+          // the grain: pressed flat under the tools, and faded where a pixel covers half a pebble (no shimmer in the wide)
+          float fp = length(fwidth(q));
+          float vis = smoothstep(uCell * 0.6, uCell * 0.22, fp);
+          float gA = uGrainA * vis * (1.0 - press);
+          float e = uCell * 0.12;
+          float h0 = leatherH(q);
+          vec2 dg = vec2(leatherH(q + vec2(e, 0.0)) - h0, leatherH(q + vec2(0.0, e)) - h0) / e * gA;
+          // the tooling's walls
+          vec2 o = uTexel * 1.5;
+          float px = texture2D(uTool, vUv + vec2(o.x, 0.0)).g - texture2D(uTool, vUv - vec2(o.x, 0.0)).g;
+          float py = texture2D(uTool, vUv + vec2(0.0, o.y)).g - texture2D(uTool, vUv - vec2(0.0, o.y)).g;
+          dg -= uPress * vec2(px / (2.0 * o.x * uSize.x), py / (2.0 * o.y * uSize.y));
+          vec3 N = normalize(vN);
+          vec3 n = normalize(N - dg.x * uTx - dg.y * uTy);
           vec3 l = normalize(uLamp - vWorld);
           vec3 v = normalize(cameraPosition - vWorld);
-          float gilt = smoothstep(0.25, 0.5, c.r - c.b);
-          float sp = pow(max(dot(reflect(-l, n), v), 0.0), 18.0) * (0.15 + 0.9 * gilt);
-          gl_FragColor = vec4(wdToHDR(clamp(c * lit, 0.0, 1.0)) + uLampCol * sp * 0.12 * uLampI, 1.0);
-        }`,
-        { uMap: { value: coverCanvas() }, uFlat: { value: 0 }, uBaseY: { value: 0 } },
+          float ndh = max(dot(n, normalize(l + v)), 0.0);
+          // the skin: the creases darker, the pebbles' crowns a touch lighter; the hot blind tool burnishes it darker
+          vec3 c = texture2D(uMap, vUv).rgb;
+          c *= mix(1.0, mix(0.78, 1.05, h0), vis * (1.0 - press));
+          c *= mix(1.0, 0.5, blind);
+          // gold leaf: a metal, so dull where it mirrors the dark room; a faint leaf texture, a few spots where it didn't take
+          float leaf = 0.82 + 0.18 * wdNoise(q * 45.0);
+          float g = gilt * (1.0 - 0.45 * smoothstep(0.86, 0.95, wdNoise(q * 22.0 + 3.0)));
+          vec3 base = mix(c, uGilt * (0.4 + 0.14 * leaf), g);
+          vec3 lit = lampLight(vWorld, n);
+          vec3 outc = wdToHDR(clamp(base * lit, 0.0, 1.0));
+          // the lamp in the gold: a tight glint and a broader warm sheen; on the skin a soft low sheen on the crowns,
+          // a little brighter on the burnished blind lines
+          float glint = pow(ndh, 150.0) * 2.2 + pow(ndh, 28.0) * 0.38;
+          float sheen = pow(ndh, 16.0) * 0.035 * (0.35 + 0.65 * mix(0.7, h0, vis)) + pow(ndh, 60.0) * 0.025 * blind;
+          float facing = smoothstep(0.0, 0.2, dot(N, l));
+          outc += uLampCol * uLampI * facing * (uGilt * glint * leaf * g + vec3(sheen) * (1.0 - g));
+          gl_FragColor = vec4(outc, 1.0);
+        }
+`,
+        {
+          uMap: { value: coverCanvas() },
+          uTool: { value: coverTools() },
+          uTx: { value: new THREE.Vector3(1, 0, 0) },
+          uTy: { value: new THREE.Vector3(0, 0, -1) },
+          uGilt: { value: v3(COVER.gold) },
+          uSize: { value: new THREE.Vector2(8 + BOOK.overhang, 10 + BOOK.overhang * 2) },
+          uTexel: { value: new THREE.Vector2(1 / Math.round(COVER.W * COVER.res), 1 / Math.round(COVER.H * COVER.res)) },
+          uPress: { value: COVER.press },
+          uGrainA: { value: COVER.grain },
+          uCell: { value: COVER.cell },
+          uFlat: { value: 0 },
+          uBaseY: { value: 0 },
+        },
       ),
     );
     // underside (normal −y), laid out so the title reads correctly once the half has swung over
@@ -1252,6 +1488,7 @@ export class Atlas {
     cover.position.set((8 + BOOK.overhang) / 2, -BASE - 0.002, 0);
     this.flatMats.push(cover.material as THREE.ShaderMaterial);
     this.right.add(cover);
+    this.cover = cover;
     // the seals (theirs outside the line, ours inside it), on the right page
     for (const theirs of [true, false]) {
       const th = AT.sealTh + (theirs ? -0.07 : 0.07);
@@ -1401,6 +1638,14 @@ export class Atlas {
     // the right half swings over the gutter (after the pages relax flat)
     const k = smoothstep01((s.close - 0.15) / 0.85);
     this.right.rotation.z = Math.PI * k;
+    // the cover's grain and tooling are bumps on its plane: its uv axes in the world, for the lit normal
+    if (this.cover) {
+      const u = (this.cover.material as THREE.ShaderMaterial).uniforms;
+      this.cover.updateWorldMatrix(true, false);
+      this.cover.matrixWorld.extractBasis(u.uTx.value, u.uTy.value, _tz);
+      u.uTx.value.normalize();
+      u.uTy.value.normalize();
+    }
     this.seals.forEach((m, i) => {
       const r = s.seals[i];
       (m.material as THREE.ShaderMaterial).uniforms.uReveal.value = r;
@@ -1414,6 +1659,8 @@ export class Atlas {
     });
   }
 }
+
+const _tz = new THREE.Vector3();
 
 const smoothstep01 = (x: number) => {
   const u = Math.min(1, Math.max(0, x));
