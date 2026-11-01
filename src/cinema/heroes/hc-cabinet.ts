@@ -119,7 +119,8 @@ const smooth = (x: number) => {
 };
 
 // ---------------------------------------------------------------- textures
-function woodTexture(): THREE.CanvasTexture {
+/** the cabinet's mahogany: long grain along v (exported: the orrery's turned stand in v4 uses it too) */
+export function woodTexture(): THREE.CanvasTexture {
   const S = 512;
   const cv = document.createElement('canvas');
   cv.width = S;
