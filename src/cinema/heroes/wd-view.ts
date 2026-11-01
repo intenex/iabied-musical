@@ -864,6 +864,224 @@ function buildHuman(mats: { coat: THREE.Material; hat: THREE.Material; key: THRE
   return { group: g, legs };
 }
 
+/**
+ * The fusion plants (from View 3 on; v3 OUT raises them one per word, "Fusion power like the sun's"): each a tokamak
+ * drawn as a woodblock specimen (sweep 7: the r1-r6 plants were a flat striped ellipse with a hole and a blue ring on a
+ * trapezoid, the plainest thing in the view). The ring is a real torus projected from a print's high viewpoint (`k`),
+ * so its outline, the lens of the bore, the near tube's top edge and every field coil follow the form: the coils
+ * wrap the tube as dark bands, cut off where the tube turns away or the near side hides them; ports between the
+ * coils and the bore glow machine blue (the plasma's light: machine light ignores the heat); the central column
+ * rises through the bore; the ring stands on a ribbed drum on a hall with windows and a vermilion door. Three
+ * hand-cut heat lines print over each ring once the heat climbs past `shimmer.from` (v3: on "heat's"), the heat the
+ * gauges count. Units are the plant's own (the hill's scale multiplies); the ridge crosses at y 1.4.
+ */
+export const TOKAMAK = {
+  R: 3.5, // the ring's radius
+  r: 1.2, // the tube's radius
+  k: 0.5, // sin of the view's elevation (0.5 = 30°: the bore shows as a lens)
+  cy: 3.3, // the ring's centre
+  coils: 16, // field coils round the ring
+  coilW: 0.24, // a coil band's width
+  coilPhase: 0.5, // in coil spacings: no coil dead centre, a port there instead
+  port: { th: 0.36, rx: 0.34, ry: 0.24, min: 0.42 }, // the ports' height on the tube (rad over the outer equator), size, and where (|sin φ| over min)
+  column: { w: 0.5, top: 1.35 }, // the central column's half-width; its top over the ring's centre plane (× r)
+  hall: { w: 4.6, foot: -2.2, top: -0.45, cornice: 0.25, over: 0.25, windows: 4 },
+  drum: { w: 2.7, ribs: [-1.8, -0.9, 0.9, 1.8] },
+  shimmer: { from: 0.42, to: 0.49, lines: 3, lift: 0.55, gap: 0.72, half: 2.7, narrow: 0.55, amp: 0.15, waves: 2.5, sway: 0.16 },
+};
+
+type TokamakMats = {
+  body: THREE.Material;
+  shade: THREE.Material;
+  coil: THREE.Material;
+  bore: THREE.Material;
+  port: THREE.Material;
+  column: THREE.Material;
+  drum: THREE.Material;
+  hall: THREE.Material;
+  window: THREE.Material;
+  door: THREE.Material;
+  key: THREE.Material;
+  shine: THREE.Material;
+  cap: THREE.Material;
+  heat: THREE.Material;
+};
+
+function buildTokamak(mats: TokamakMats, seed: number) {
+  const g = new THREE.Group();
+  const { R, r, k, cy, coils, coilW, coilPhase, port, column, hall, drum, shimmer } = TOKAMAK;
+  const c = Math.sqrt(1 - k * k);
+  const V = (x: number, y: number) => new THREE.Vector2(x, y);
+  const TAU = Math.PI * 2;
+  // a point on the torus (θ round the tube from the outer equator, up; φ round the ring, the far side at +π/2)
+  const P = (th: number, ph: number) => {
+    const rr = R + r * Math.cos(th);
+    return V(rr * Math.cos(ph), cy + r * c * Math.sin(th) + rr * k * Math.sin(ph));
+  };
+  const facing = (th: number, ph: number) => k * Math.sin(th) - c * Math.cos(th) * Math.sin(ph);
+  const thO = (ph: number) => Math.atan2(c * Math.sin(ph), k); // the outer contour; + π is the inner one
+  const N = 144;
+  const outer = Array.from({ length: N }, (_, i) => P(thO((i / N) * TAU), (i / N) * TAU));
+  // the near tube's top edge, left to right (φ π → 2π)
+  const nearTop = Array.from({ length: N / 2 + 1 }, (_, i) => {
+    const ph = Math.PI + (i / (N / 2)) * Math.PI;
+    return P(thO(ph) + Math.PI, ph);
+  });
+  // the near tube's upper envelope: anything of the far half under it is hidden
+  const BINS = 240;
+  const env = new Array(BINS).fill(-1e9);
+  const xb = (x: number) => Math.round(((x + R + r) / (2 * (R + r))) * (BINS - 1));
+  for (let i = 0; i <= 160; i++)
+    for (let j = 0; j < 96; j++) {
+      const ph = Math.PI + (i / 160) * Math.PI;
+      const th = (j / 96) * TAU;
+      if (facing(th, ph) < 0) continue;
+      const q = P(th, ph);
+      const b = xb(q.x);
+      if (b >= 0 && b < BINS) env[b] = Math.max(env[b], q.y);
+    }
+  const hidden = (q: THREE.Vector2) => {
+    const b = xb(q.x);
+    return b >= 0 && b < BINS && q.y < env[b] - 0.01;
+  };
+  // the bore: the lens between the near tube's top edge and its mirror (the far tube's under edge)
+  const lensLo = nearTop.filter((q) => q.y < cy);
+  const lensHi = lensLo.map((q) => V(q.x, 2 * cy - q.y)).reverse();
+  const lens = [...lensLo, ...lensHi];
+  const lensY = (x: number) => {
+    for (let i = 0; i < lensLo.length - 1; i++) {
+      const a = lensLo[i];
+      const b = lensLo[i + 1];
+      if ((x - a.x) * (x - b.x) <= 0) return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x || 1);
+    }
+    return cy;
+  };
+  const mesh = (pts: THREE.Vector2[], m: THREE.Material, z: number, holes: THREE.Vector2[][] = []) => {
+    const s = new THREE.Shape(pts);
+    for (const h of holes) s.holes.push(new THREE.Path(h.slice().reverse()));
+    const me = new THREE.Mesh(new THREE.ShapeGeometry(s, 4), m);
+    me.position.z = z;
+    g.add(me);
+    return me;
+  };
+  const line = (pts: THREE.Vector2[], z: number, o: Partial<Parameters<typeof keyLine>[1]> = {}) => {
+    if (pts.length < 2) return;
+    g.add(keyLine(pts.map((q) => new THREE.Vector3(q.x, q.y, z)), { width: 0.16, taper: [0, 0], pressure: 0.25, material: mats.key, seed: seed + g.children.length, ...o }));
+  };
+
+  // ── the hall (the ring's building), then the drum it stands on
+  const hw = hall.w;
+  const ho = hw + hall.over;
+  const hallPts = [V(-hw, hall.foot), V(hw, hall.foot), V(hw, hall.top), V(ho, hall.top), V(ho, hall.top + hall.cornice), V(-ho, hall.top + hall.cornice), V(-ho, hall.top), V(-hw, hall.top)];
+  mesh(hallPts, mats.hall, 0);
+  line(hallPts, 0.012, { closed: true, smooth: false, width: 0.18 });
+  line([V(-hw, hall.top), V(hw, hall.top)], 0.012, { smooth: false, width: 0.1 });
+  const wy0 = hall.foot + 0.95;
+  const wy1 = hall.top - 0.4;
+  for (let i = 0; i < hall.windows; i++)
+    for (const s of [-1, 1]) {
+      const x = s * (1.25 + i * 0.8);
+      mesh([V(x - 0.15, wy0), V(x + 0.15, wy0), V(x + 0.15, wy1), V(x - 0.15, wy1)], mats.window, 0.008);
+    }
+  const door = [V(-0.42, hall.foot), V(0.42, hall.foot), V(0.42, hall.foot + 1.05), V(0, hall.foot + 1.3), V(-0.42, hall.foot + 1.05)];
+  mesh(door, mats.door, 0.008);
+  line(door, 0.012, { closed: true, smooth: false, width: 0.1 });
+  // the drum: its top is under the ring; ribs up its face. Its lines stop at the ring's under edge (a hidden line
+  // shows on the night and black prints, where the fills go under the ink)
+  const dBot = hall.top + hall.cornice;
+  const outerLo = outer.slice(N / 2, N); // φ π → 2π: the ring's under edge, left to right
+  const under = (x: number) => {
+    for (let i = 0; i < outerLo.length - 1; i++) {
+      const a = outerLo[i];
+      const b = outerLo[i + 1];
+      if ((x - a.x) * (x - b.x) <= 0) return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x || 1) + 0.05;
+    }
+    return cy;
+  };
+  mesh([V(-drum.w, dBot), V(drum.w, dBot), V(drum.w, cy), V(-drum.w, cy)], mats.drum, 0.014);
+  for (const x of [-drum.w, drum.w]) line([V(x, dBot), V(x, under(x))], 0.016, { smooth: false, width: 0.16 });
+  for (const x of drum.ribs) line([V(x, dBot), V(x, under(x))], 0.016, { smooth: false, width: 0.08 });
+
+  // ── the ring: body (lit from above), the lower front in shade, the bore's glow, the column
+  mesh(outer, mats.body, 0.02, [lens]);
+  const equator = Array.from({ length: N / 2 + 1 }, (_, i) => P(0, Math.PI + (i / (N / 2)) * Math.PI));
+  const lower = Array.from({ length: N / 2 + 1 }, (_, i) => {
+    const ph = TAU - (i / (N / 2)) * Math.PI;
+    return P(thO(ph), ph);
+  });
+  mesh([...equator, ...lower], mats.shade, 0.022);
+  mesh(lens, mats.bore, 0.018);
+  // the central column: from behind the near tube up through the bore, its cap over the bore's far edge
+  const cw = column.w;
+  const capY = cy + r * c * column.top;
+  const capFar = Array.from({ length: 23 }, (_, i) => V(cw * Math.cos(((i + 1) / 24) * Math.PI), capY + cw * k * Math.sin(((i + 1) / 24) * Math.PI)));
+  const colLo = Array.from({ length: 9 }, (_, i) => {
+    const x = -cw + (i / 8) * 2 * cw;
+    return V(x, lensY(x));
+  });
+  mesh([...colLo, V(cw, capY), ...capFar, V(-cw, capY)], mats.column, 0.03);
+  const capDisc = Array.from({ length: 32 }, (_, i) => V(cw * Math.cos((i / 32) * TAU), capY + cw * k * Math.sin((i / 32) * TAU)));
+  mesh(capDisc, mats.cap, 0.031);
+  line(capDisc, 0.034, { closed: true, width: 0.1 });
+  line([V(-cw, colLo[0].y), V(-cw, capY)], 0.034, { smooth: false, width: 0.12 });
+  line([V(cw, colLo[8].y), V(cw, capY)], 0.034, { smooth: false, width: 0.12 });
+
+  // ── the field coils: dark bands round the tube, cut where the tube turns away or the near side hides them
+  const TH = 120;
+  for (let j = 0; j < coils; j++) {
+    const ph = ((j + coilPhase) / coils) * TAU;
+    const far = Math.sin(ph) > 0;
+    const vis = (th: number) => facing(th, ph) > 0.015 && !(far && hidden(P(th, ph)));
+    let start = 0;
+    while (start < TH && vis((start / TH) * TAU)) start++;
+    if (start >= TH) continue;
+    let run: THREE.Vector2[] = [];
+    const flush = () => {
+      if (run.length > 2) line(run, far ? 0.024 : 0.04, { material: mats.coil, width: coilW, pressure: 0.15 });
+      run = [];
+    };
+    for (let s = 1; s <= TH; s++) {
+      const th = ((start + s) / TH) * TAU;
+      if (vis(th)) run.push(P(th, ph));
+      else flush();
+    }
+    flush();
+  }
+  // ports between the coils on the near side, glowing
+  for (let j = 0; j < coils; j++) {
+    const ph = ((j + coilPhase + 0.5) / coils) * TAU;
+    const s = -Math.sin(ph);
+    if (s < port.min) continue;
+    const q = P(port.th, ph);
+    const e = Array.from({ length: 20 }, (_, i) => V(q.x + port.rx * s * Math.cos((i / 20) * TAU), q.y + port.ry * Math.sin((i / 20) * TAU)));
+    mesh(e, mats.port, 0.042);
+    line(e, 0.046, { closed: true, width: 0.08 });
+  }
+  // the light along the near tube's crest and the far tube's (a pale line, printed with the ring's block)
+  const crest = (ph0: number, ph1: number, th: number) => Array.from({ length: 41 }, (_, i) => P(th, ph0 + ((ph1 - ph0) * i) / 40));
+  line(crest(Math.PI + 0.45, TAU - 0.45, 1.05), 0.032, { material: mats.shine, width: 0.13, taper: [0.3, 0.3], pressure: 0.3 });
+  line(crest(0.5, Math.PI - 0.5, 1.2).filter((q) => !hidden(q)), 0.023, { material: mats.shine, width: 0.09, taper: [0.3, 0.3], pressure: 0.3 });
+  // key lines: the outline, the near tube's top edge (over the far side's inner face), the bore's far edge
+  line(outer, 0.05, { closed: true, width: 0.2 });
+  line(nearTop, 0.05, { width: 0.16 });
+  line(lensHi, 0.05, { width: 0.13 });
+
+  // ── the heat: three hand-cut wavy lines over the ring
+  const heat: THREE.Mesh[] = [];
+  const y0 = cy + k * R + r + shimmer.lift;
+  for (let i = 0; i < shimmer.lines; i++) {
+    const half = shimmer.half - i * shimmer.narrow;
+    const pts = Array.from({ length: 33 }, (_, n) => {
+      const u = n / 32;
+      return new THREE.Vector3(-half + 2 * half * u, y0 + i * shimmer.gap + shimmer.amp * Math.sin(u * shimmer.waves * TAU + i * 1.9 + seed), 0.05);
+    });
+    const m = keyLine(pts, { width: 0.13, taper: [0.3, 0.3], pressure: 0.35, material: mats.heat, seed: seed * 7 + i });
+    g.add(m);
+    heat.push(m);
+  }
+  return { group: g, heat };
+}
+
 // ───────────────────────────────────────────────────────────── the View
 
 type Block = 'key' | 'sky' | 'sun' | 'hills' | 'sea' | 'field' | 'road' | 'factory' | 'clouds' | 'birds' | 'poles' | 'androids';
@@ -895,6 +1113,9 @@ export class View {
   private glowWin!: THREE.Mesh;
   private glowMat!: THREE.ShaderMaterial;
   private fusions: THREE.Group[] = [];
+  /** the heat lines over the fusion plants (`TOKAMAK.shimmer`) */
+  private heatLines: { mesh: THREE.Mesh; phase: number }[] = [];
+  private heatMat?: THREE.ShaderMaterial;
   private smoke: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; chimney: THREE.Vector3; phase: number }[] = [];
   private clouds: { mesh: THREE.Group; x0: number; speed: number }[] = [];
   private steams: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; x: number; z: number; phase: number }[] = [];
@@ -1168,10 +1389,27 @@ export class View {
       const tap = sm(h.x1, h.x1 - h.amp * 2.2, x) * sm(h.x0, h.x0 + h.amp * 1.5, x);
       return -6 + (r + 6) * Math.sqrt(tap);
     };
-    const torusMat = fill('factory', { ink: '#D9DDE2', ink2: '#8E9AA8', bokashi: { axis: 'y', from: -1.4, to: 1.6 }, grain: 0.25, pattern: 'rows', patternInk: '#59626E', patternScale: 0.85, patternWidth: 0.34, patternAmt: 0.85, seed: 82 });
-    const plinthMat = fill('factory', { ink: '#B3AA98', ink2: '#8E8473', bokashi: { axis: 'x', from: 3, to: -3 }, grain: 0.4, seed: 83 });
-    const boreMat = fill('factory', { ink: WD.cherenkov, ink2: '#A9C3FF', bokashi: { axis: 'y', from: -0.4, to: 0.5 }, grain: 0.1, seed: 84 });
-    this.machineLight.push(boreMat);
+    // the tokamaks (`TOKAMAK`, `buildTokamak`): the ring's steel lit from above, its lower front in shade, the coils,
+    // the bore and the ports in machine blue (machine light: the heat never bleaches it), the hall's stone
+    const tmats = {
+      body: fill('factory', { ink: '#9EA8B3', ink2: '#D8DDE0', bokashi: { axis: 'y', from: TOKAMAK.cy + 2.6, to: TOKAMAK.cy - 0.6, wobble: 0.3 }, grain: 0.25, seed: 82 }),
+      shade: fill('factory', { ink: '#56616F', ink2: '#7C8794', bokashi: { axis: 'y', from: TOKAMAK.cy - 0.2, to: TOKAMAK.cy - 2.6, wobble: 0.3 }, grain: 0.3, seed: 85 }),
+      // the coils print with the key (on the night and black prints they stay as lines on the silhouette)
+      coil: keyMat('factory', { ink: '#3B4451', rough: 0.2, voids: 0.12 }),
+      bore: fill('factory', { ink: '#1E2846', ink2: '#9CC0FF', bokashi: { axis: 'y', from: TOKAMAK.cy - 0.5, to: TOKAMAK.cy + 0.45 }, grain: 0.1, seed: 84 }),
+      port: fill('factory', { ink: WD.cherenkov, ink2: '#BFD6FF', bokashi: { axis: 'y', from: 0, to: 4 }, grain: 0.05, seed: 86 }),
+      column: fill('factory', { ink: '#3C4552', ink2: '#7D8896', bokashi: { axis: 'x', from: -0.5, to: 0.5 }, grain: 0.3, seed: 87 }),
+      drum: fill('factory', { ink: '#7E8894', ink2: '#AEB6BE', bokashi: { axis: 'x', from: -2.7, to: 2.7 }, grain: 0.35, seed: 88 }),
+      hall: fill('factory', { ink: '#B3AA98', ink2: '#8E8473', bokashi: { axis: 'x', from: 4.6, to: -4.6 }, grain: 0.4, seed: 83 }),
+      window: fill('factory', { ink: '#3A3530', grain: 0.3, seed: 89 }),
+      door: fill('factory', { ink: WD.vermilion, grain: 0.35, seed: 90 }),
+      key: facKey,
+      shine: colourLine('factory', { ink: '#EEF0EC', rough: 0.35, voids: 0.35 }),
+      cap: fill('factory', { ink: '#A7B0BB', ink2: '#D5DADF', bokashi: { axis: 'x', from: -0.5, to: 0.5 }, grain: 0.2, seed: 91 }),
+      heat: keyMat('factory', { ink: WD.vermilion, rough: 0.35, voids: 0.3 }),
+    };
+    this.machineLight.push(tmats.bore, tmats.port);
+    this.heatMat = tmats.heat;
     // [x, which hill, scale]: two on the near hill's flank, two up the far mountain behind the factory
     ([
       [-66, NEAR_HILL, 2.0],
@@ -1179,27 +1417,13 @@ export class View {
       [-38, FAR_HILL, 2.6],
       [6, FAR_HILL, 2.3],
     ] as const).forEach(([x, hill, sc], k) => {
-      const fg = new THREE.Group();
-      const outer = ellipse(5, 2.2, 48);
-      const hole = ellipse(2.4, 0.75, 32, 0, 0.35);
-      const torus = new THREE.Shape(outer);
-      torus.holes.push(new THREE.Path(hole.slice().reverse()));
-      const tm = new THREE.Mesh(new THREE.ShapeGeometry(torus, 8), torusMat);
-      tm.position.set(0, 3.2, 0.02);
-      const ring = new THREE.Shape(ellipse(3.0, 1.05, 32, 0, 0.3));
-      ring.holes.push(new THREE.Path(hole.slice().reverse()));
-      const rm = new THREE.Mesh(new THREE.ShapeGeometry(ring, 6), boreMat);
-      rm.position.set(0, 3.2, 0.03);
-      const plinth = [new THREE.Vector2(-3.6, -2), new THREE.Vector2(3.6, -2), new THREE.Vector2(2.6, 1.6), new THREE.Vector2(-2.6, 1.6)];
-      const pm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(plinth), 1), plinthMat);
-      fg.add(pm, tm, rm);
-      fg.add(keyLine(plinth.map((q) => new THREE.Vector3(q.x, q.y, 0.01)), { width: 0.2, taper: [0, 0], pressure: 0.2, closed: true, smooth: false, material: facKey, seed: 40 + k }));
-      fg.add(keyLine(outer.map((q) => new THREE.Vector3(q.x, q.y + 3.2, 0.04)), { width: 0.2, taper: [0, 0], pressure: 0.25, closed: true, material: facKey, seed: 44 + k }));
-      fg.add(keyLine(hole.map((q) => new THREE.Vector3(q.x, q.y + 3.2, 0.04)), { width: 0.16, taper: [0, 0], pressure: 0.25, closed: true, material: facKey, seed: 48 + k }));
+      const t = buildTokamak(tmats, 40 + k * 11);
+      const fg = t.group;
       fg.position.set(x, ridgeAt(x, hill) - 1.4 * sc, hill.z + 1);
       fg.scale.setScalar(sc);
       this.group.add(fg);
       this.fusions.push(fg);
+      this.heatLines.push(...t.heat.map((mesh, i) => ({ mesh, phase: k * 1.3 + i * 0.7 })));
     });
 
     // ── poles (real 3D: tapered cylinders with crossarms and insulators, outlined)
@@ -1512,6 +1736,16 @@ export class View {
       const base = (f.userData.base ??= f.scale.x) as number;
       f.scale.set(base, base * Math.max(0.002, s), base);
     });
+    // the heat lines over the plants print as the heat climbs past TOKAMAK.shimmer.from, and drift a little
+    {
+      const sh = TOKAMAK.shimmer;
+      const a = ss((p.heat - sh.from) / (sh.to - sh.from));
+      if (this.heatMat) setAlpha(this.heatMat, a);
+      for (const h of this.heatLines) {
+        h.mesh.visible = a > 0.002;
+        h.mesh.position.x = Math.sin(t * 0.7 + h.phase) * sh.sway;
+      }
+    }
     // smoke: the bands sway and breathe
     for (const sm of this.smoke) {
       sm.mesh.visible = p.smoke > 0.01;
