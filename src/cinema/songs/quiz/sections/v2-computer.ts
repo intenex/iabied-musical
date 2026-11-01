@@ -70,6 +70,26 @@ export const BIN = { w: 0.84, d: 0.28, h: 0.17, standH: 0.78, wire: 0.0022 };
  *  it lands (sweep 7: 0.32 -> 0.12, so the DRIVES tag is on its hook before the cut to C at "can" - 0.12) */
 export const FLIGHT = { pop: 0.07, fly: 0.5, lift: 0.22, tagLag: 0.04, tagDrop: 0.08 };
 /**
+ * Where each part comes to rest in the bin (binRoot space; sweep 7, item 13: the Wi-Fi card, the mics and the speaker
+ * hung 3.5-3.8 cm over the floor wires, the first drive 1.9 cm, and the second drive sat inside the speaker and the
+ * first drive). x, z on the floor, the rest pose (Euler XYZ, rad). The height isn't set by hand: `seat()` in
+ * buildParts puts the part's lowest point on the floor wires' top, from its own geometry in that pose.
+ * - wifi lies chip-down, tipped `tip` about its width so it rests on its bracket's edge, the chip and the card's far end
+ * - mic: the little board flat, the capsules up; spk: the plate rests on its two magnets
+ * - hdd1 (the cut-away) lies flat, its platter up; hdd2 stands on its long edge (front to back, centred at `z`)
+ *   against the right-hand wall's wires, leaning `lean` from upright (stable past ~0.21), its label toward the bin's
+ *   middle and its connector at the top. (Not against the back wall, and `z` toward the front: the parts fly in from
+ *   behind, over the back rim, and a drive coming down near the back wall slid through the rim, both aspects.)
+ * Keep them apart: the footprints clear each other by 0.7 cm (spk/hdd1) or more.
+ */
+export const REST = {
+  wifi: { x: -0.17, z: -0.04, rot: [Math.PI / 2, 0, 0.4], tip: -0.11 },
+  mic: { x: -0.04, z: 0.03, rot: [-Math.PI / 2, 0, 0.9] },
+  spk: { x: 0.07, z: -0.05, rot: [0, -1.2, Math.PI / 2] },
+  hdd1: { x: 0.19, z: 0.03, rot: [0, 0.5, 0] },
+  hdd2: { z: 0.03, lean: 0.35 },
+} as const;
+/**
  * How the brass tags hang (sweep 7, item 12: they hung on nothing, a painted hole pressed into the bin's wires).
  * Each tag has a real punched hole (v2-props PLATE_HOLE) and hangs on a brass S-hook: a loose top curl (centreline
  * radius `curl`) over the bin's front tag rail, which stands `railOut` proud of the front wires on three standoffs;
@@ -624,7 +644,16 @@ export class Computer {
       this.caseRoot.add(spring);
       this.parts.set(id, { id, obj, homePos, homeQuat, out: out.normalize(), landPos, landQuat, spring, springPos, springDir: springDir.normalize(), t0: this.o.eject[id], spin });
     };
-    const yb = BIN.standH + 0.02;
+    // where a part rests (REST): its pose, and the height that puts its lowest point on the floor wires' top
+    const floorTop = BIN.standH + BIN.wire;
+    const restQ = (id: 'wifi' | 'mic' | 'spk' | 'hdd1') => Q(REST[id].rot[0], REST[id].rot[1], REST[id].rot[2]);
+    const seat = (obj: THREE.Group, q: THREE.Quaternion, x: number, z: number) => {
+      obj.quaternion.copy(q);
+      obj.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(obj, true);
+      obj.quaternion.identity();
+      return V(x, floorTop - b.min.y, z);
+    };
 
     // WI-FI: the card (blue board, a shielded chip, gold fingers) on its steel bracket, two rubber antennas
     {
@@ -646,7 +675,9 @@ export class Computer {
         g.add(a);
       }
       // the card stands out of the board along +z, its length along x; the antennas point up out of the back
-      mk('wifi', g, V(-d / 2 + 0.085, 0.27 - 0.07, sz + 0.03), Q(0, 0, 0), V(0.1, 0.25, 1), V(-0.17, yb + 0.03, -0.04), Q(Math.PI / 2, 0, 0.4), V(-0.085, 0.225, sz + 0.002), V(0, 0, 1), V(5, 9, 3));
+      // at rest: chip-down, tipped about its width (its local y) onto the bracket's edge and the card's far end
+      const q = restQ('wifi').multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), REST.wifi.tip));
+      mk('wifi', g, V(-d / 2 + 0.085, 0.27 - 0.07, sz + 0.03), Q(0, 0, 0), V(0.1, 0.25, 1), seat(g, q, REST.wifi.x, REST.wifi.z), q, V(-0.085, 0.225, sz + 0.002), V(0, 0, 1), V(5, 9, 3));
     }
     // MICROPHONES: two capsules with mesh faces on a tiny board, a lead
     {
@@ -662,7 +693,8 @@ export class Computer {
         mesh.position.set(xx, 0, 0.024);
         g.add(mesh);
       }
-      mk('mic', g, V(0.02, h - 0.03, 0.035), Q(-0.2, 0, 0), V(0.3, 0.4, 1), V(-0.04, yb + 0.02, 0.03), Q(-Math.PI / 2, 0, 0.9), V(0.02, h - 0.012, 0.02), V(0, -1, 0.4), V(7, 4, 6));
+      const q = restQ('mic');
+      mk('mic', g, V(0.02, h - 0.03, 0.035), Q(-0.2, 0, 0), V(0.3, 0.4, 1), seat(g, q, REST.mic.x, REST.mic.z), q, V(0.02, h - 0.012, 0.02), V(0, -1, 0.4), V(7, 4, 6));
     }
     // SPEAKERS: two drivers (chrome basket, black cone, dust cap, magnet) on one plate
     {
@@ -689,7 +721,8 @@ export class Computer {
         g.add(spk);
       }
       // facing +x on the case? we want the cones visible from the open side: turn the plate to face +z
-      mk('spk', g, V(d / 2 - 0.05, h - 0.13, 0.0), Q(0, -Math.PI / 2, 0), V(-0.2, 0.3, 1), V(0.1, yb + 0.03, -0.05), Q(0, -1.2, Math.PI / 2), V(d / 2 - 0.036, h - 0.13, 0.0), V(-1, 0, 0.3), V(4, 6, 8));
+      const q = restQ('spk');
+      mk('spk', g, V(d / 2 - 0.05, h - 0.13, 0.0), Q(0, -Math.PI / 2, 0), V(-0.2, 0.3, 1), seat(g, q, REST.spk.x, REST.spk.z), q, V(d / 2 - 0.036, h - 0.13, 0.0), V(-1, 0, 0.3), V(4, 6, 8));
     }
     // DRIVES: two 3.5" hard drives; the top one is a museum cut-away (lid off: platter, arm)
     const driveAlu = new THREE.MeshStandardMaterial({ color: 0xc4c8ce, metalness: 0.55, roughness: 0.34, envMap: env, envMapIntensity: 0.9 });
@@ -714,8 +747,20 @@ export class Computer {
       box(0.04, 0.008, 0.004, new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 }), -0.06, -0.006, 0.051, g); // connector
       return g;
     };
-    mk('hdd1', hdd(true), V(d / 2 - 0.1, 0.1, 0.03), Q(0, 0, 0), V(0.2, 0.25, 1), V(0.17, yb + 0.012, 0.03), Q(0, 0.5, 0), V(d / 2 - 0.1, 0.1, -0.04), V(0, 0, 1), V(2, 6, 1.5));
-    mk('hdd2', hdd(false), V(d / 2 - 0.1, 0.062, 0.03), Q(0, 0, 0), V(0.15, 0.2, 1), V(0.2, yb + 0.04, -0.02), Q(0.12, -0.4, 0.08), V(d / 2 - 0.1, 0.062, -0.04), V(0, 0, 1), V(-2, -5, 2));
+    const h1 = hdd(true);
+    const q1 = restQ('hdd1');
+    mk('hdd1', h1, V(d / 2 - 0.1, 0.1, 0.03), Q(0, 0, 0), V(0.2, 0.25, 1), seat(h1, q1, REST.hdd1.x, REST.hdd1.z), q1, V(d / 2 - 0.1, 0.1, -0.04), V(0, 0, 1), V(2, 6, 1.5));
+    // the second drive stands on its long edge against the right-hand wall's wires: turned end for end (its connector
+    // to the top), tipped up from flat by 90 deg less the lean (its top toward -z), then turned a quarter so the top
+    // leans to +x; the outer face's top edge rests on the wires
+    const h2 = hdd(false);
+    const q2 = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -Math.PI / 2).multiply(Q(Math.PI / 2 - REST.hdd2.lean, Math.PI, 0));
+    const p2 = seat(h2, q2, 0, REST.hdd2.z);
+    h2.quaternion.copy(q2);
+    h2.updateMatrixWorld(true);
+    p2.x = BIN.w / 2 - BIN.wire - new THREE.Box3().setFromObject(h2, true).max.x;
+    h2.quaternion.identity();
+    mk('hdd2', h2, V(d / 2 - 0.1, 0.062, 0.03), Q(0, 0, 0), V(0.15, 0.2, 1), p2, q2, V(d / 2 - 0.1, 0.062, -0.04), V(0, 0, 1), V(-2, -5, 2));
   }
 
   private buildPanel() {
