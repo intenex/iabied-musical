@@ -36,11 +36,13 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | shot | from → to (sung word) | what | constants (top of `intro.ts`) | copy |
 |---|---|---|---|---|
 | I1 FACEDOWN | 0 → "The" | the phone face-down on the sheets wakes (light leaks round it) and buzzes twice; the cut on "The" picks it up (no flip: nothing was holding it) | `WAKE_T`, `BUZZ`, `I1_CAM` | — |
-| I2 LOCK | "The" → "One" | the lock screen in your hand, the window's bokeh behind; THE LOG's banner on "The" | `I2_CAM`, `BACKDROP`, `POSE` | `SHARED.framing.continues`, `INTRO.lockDate/logApp` |
+| I2 LOCK | "The" → "One" | the lock screen in your hand, the bedroom window across the room behind it (upper right in 16:9, framing the phone in 9:16), far out of focus; THE LOG's banner on "The" | `I2_CAM`, `INTRO_WINDOW`, `POSE` | `SHARED.framing.continues`, `INTRO.lockDate/logApp` |
 | I3 FRAMING | "One" → "Galvanic's" | closer: ONE WAY IT COULD GO. (DETAILS INVENTED…) on "One"; 9:16 stands closer than I2 and I4 (`PORTRAIT_DIST.I3`) so the cuts read as in and out | `I3_CAM`, `PORTRAIT_DIST` | `SHARED.framing.oneWay/oneWaySub` |
 | I4 MONTAGE | "Galvanic's" → "Hi." −0.45 | the nine businesses running Sable are up on the cut (`TILES_AFTER` −0.5: at +0.45 the phone showed a black screen for half a second, sweep 2026-10-31) and Galvanic's news slides in over them on "Galvanic's"; copies wake along the channels on "work … companies"; the caption. 9:16 opens as a cut-in | `I4_FILL`; screens: `MONTAGE`, `wakeTimes`, `TILES_AFTER` | `INTRO.news*`, `tiles`, `tileIdle/Awake`, `caption` |
 | I5 HI | → "I'm" | the orb blooms; the bubble "Hi." | `I5_FILL`; screens `HI` (orbY, orbR, bubbleY, bubbleScale) | `SHARED.orb.hi`, `INTRO.chatStatus` |
-| I6 HERE | "I'm" → end | "I'm here for you." types out; the camera eases back to the hand and rests before the cut | `I6_CAM`, `HERE_SETTLE` | `SHARED.orb.here` |
+| I6 HERE | "I'm" → end | "I'm here for you." types out; the camera eases back to the hand and rests before the cut, the hand dark against the window's lights | `I6_CAM`, `HERE_SETTLE` | `SHARED.orb.here` |
+
+**The window (I2–I6, sweep 7; it was sparse bokeh dots on black):** one `NightWindow` (`sections/one-window.ts`, the same wall, window, sheer, drape and city lights as ch1's ONE) fixed in the world for the whole intro: `INTRO_WINDOW` frames it in I2's END camera per aspect (`behind` = units behind that camera's target, `at` = the opening's centre in that frame, -1..1 of the half-frame); every later shot sees the same window from its own camera (I3 top right, I4/I5 a strip at the right edge in 16:9, I6 behind the hand). `INTRO_WINDOW_LENS` is its self-defocus aperture, `INTRO_WINDOW_AMT` its brightness. The phone's own room window and its camera-facing bokeh are off in I2–I6 (`roomWindow: false`, `backdrop: 0`). I1 stays black (the phone wakes in the dark).
 
 ### V1 shots (18.4 → 43.3)
 | shot | from → to (sung word) | what | constants (top of `v1.ts`) | copy |
@@ -62,7 +64,7 @@ Grade: `ROOM_GRADE` everywhere, bloom/halation up in the cage. Read-along: 16:9 
 - **Change a word:** `copy.ts` › `INTRO` / `V1`; the alibis and the orb's lines are `SHARED` (director).
 - **Move a hit:** every hit hangs off a sung word in `intro-time.ts` / `v1-time.ts`; nudge the named lead (`WAKE_T`, `IT_TAP_LEAD`, `THUMB_APPROACH`, `PUSH_DUR`, `DASH_TYPE_AFTER`) rather than the word.
 - **The thumb covers something:** `THUMB_APPROACH` (how early it arrives), or the tap point in `v1.ts` (`ch.x + ch.w * 0.55`).
-- **More or less city bokeh behind the phone:** `BACKDROP` (both files).
+- **More or less city bokeh behind the phone:** v1: `BACKDROP`; intro: the window's `INTRO_WINDOW_AMT` (brightness), `INTRO_WINDOW.l/p.at` (where it sits; move it in I2's frame and check I3–I6 follow), `CITY_LIGHTS` in `one-window.ts` (shared with ONE).
 - **The phone's hand, grip or skin:** `GRIP` in `heroes/mn-hand.ts` (shared: tell the director).
 - **A fingertip shows past the phone's left edge, or sits too far in:** `GRIP.fingers[i]`: `yaw` (+ swings that finger up the phone, toward the top edge: its tip lands higher and further in) and `flex[1]` (the middle joint: more curl shortens its reach); the end joint (`flex[2]`) is only the solve's start + `GRIP.close`, it closes until the pad touches. Check with `npx tsx src/cinema/songs/mini/grip-probe.ts` (each finger's joints and tip in the phone's frame, mm; the band is at x = -35.6, the back at z = -3.95) and frames at 66.5, 69.9 (ONE), 195 (O3) and `?mnshot=hand-left&mnhandlit=1` (16:9 and 9:16).
 

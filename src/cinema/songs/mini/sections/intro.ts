@@ -5,6 +5,8 @@ import { VOICES } from '../look.ts';
 import { spotTime } from './lyric-spot.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
+import { aviationPulse } from '../../../heroes/mn-chorus.ts';
+import { NightWindow } from './one-window.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './intro-time.ts';
 import { drawLock, drawMontage, drawHi, HI } from './intro-screens.ts';
@@ -24,6 +26,9 @@ import { drawLock, drawMontage, drawHi, HI } from './intro-screens.ts';
  *   I5 HI        "Hi." → "I'm"      the orb blooms in the middle of the screen; the bubble "Hi."
  *   I6 HERE      "I'm" → end        "I'm here for you." types out; the camera eases back to the hand, the
  *                                   screen's glow on the fingers, the dark room breathing
+ * I2–I6 share one room: the bedroom window across it (one-window.ts, as ch1's ONE has it), fixed in the world where
+ * INTRO_WINDOW frames it in I2's end camera, far out of focus behind the phone; every later shot sees the same window
+ * from its own camera (it was sparse bokeh dots on black).
  * Lines: THE LOG (spoken) ×3, Sable (whisper) ×2. Words: copy.ts › INTRO, SHARED. Times: intro-time.ts.
  * Edit map: ../EDIT.md › A · INTRO + V1.
  */
@@ -55,8 +60,12 @@ const SHIFT_L = 0.62;
 const LYRIC_X = 0.72;
 const LYRIC_PLACE = 0.5;
 const LYRIC_PLACE_P = 0.9;
-/** the soft city bokeh behind the phone (phone backdrop), 0..1 */
-const BACKDROP = 0.8;
+/** the bedroom window across the room (one-window.ts), placed once for I2–I6: framed in I2's END camera per aspect
+ *  (`behind` = units behind that camera's target; `at` = the opening's centre in that frame, -1..1 of the half-frame);
+ *  its lens (the self-defocus aperture, world units) and its brightness */
+const INTRO_WINDOW = { l: { behind: 38, at: [0.45, 0.3] as [number, number] }, p: { behind: 38, at: [0.12, 0.5] as [number, number] } };
+const INTRO_WINDOW_LENS = 0.06;
+const INTRO_WINDOW_AMT = 1;
 /** the phone's pose in I2–I6 */
 const POSE: PoseName = 'lying';
 
@@ -65,6 +74,7 @@ type Shot = 'FACEDOWN' | 'LOCK' | 'FRAMING' | 'MONTAGE' | 'HI' | 'HERE';
 interface State {
   T: IntroTimes;
   phone: MnPhone;
+  win: NightWindow;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -109,12 +119,24 @@ function screenCam(phone: MnPhone, ctx: SectionCtx, fill: number, v = 0.5) {
   return { pos: target.clone().addScaledVector(F.n, dist), target, fov, dist };
 }
 
+/** I2 (LOCK) and I3 (FRAMING): a slow push in on the lock screen (k 0..1 through the shot) */
+function lockCam(F: ReturnType<typeof frameOf>, P: boolean, shot: 'LOCK' | 'FRAMING', k: number) {
+  const C = shot === 'LOCK' ? I2_CAM : I3_CAM;
+  const d = (C.d + (C.d2 - C.d) * k) * (P ? PORTRAIT_DIST[shot === 'LOCK' ? 'I2' : 'I3'] : 1);
+  const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up).addScaledVector(F.right, C.right);
+  const target = F.c.clone().addScaledVector(F.up, (shot === 'LOCK' ? 0.05 : 0.18) - (P ? 0.24 : 0)).addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * (shot === 'LOCK' ? 1.2 : 0.95));
+  pos.addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * 0.5);
+  return { pos, target, fov: P ? C.fovP : C.fov, aperture: C.aperture };
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     const T = introTimes(ctx);
     const phone = await MnPhone.create(ctx.cin);
     ctx.group.add(phone.group);
-    ST.set(ctx, { T, phone });
+    const win = new NightWindow(ctx.cin);
+    ctx.group.add(win.group);
+    ST.set(ctx, { T, phone, win });
   },
 
   prepare(ctx, t) {
@@ -131,13 +153,14 @@ const section: CinemaSection = {
 
   update(ctx: SectionCtx, sub: SubFrame) {
     const st = ST.get(ctx)!;
-    const { T, phone } = st;
+    const { T, phone, win } = st;
     const cin = ctx.cin;
     const P = cin.portrait;
     const t = sub.t;
     const shot = shotAt(T, sub.frameT);
     cin.scene.background = new THREE.Color(0, 0, 0);
     Object.assign(cin.grade, ROOM_GRADE);
+    win.group.visible = false;
 
     if (shot === 'FACEDOWN') {
       // face-down on the sheets; it wakes and buzzes; the cut on "The" is the pick-up
@@ -152,8 +175,14 @@ const section: CinemaSection = {
       return;
     }
 
-    phone.update(t, { pose: POSE, shake: 0.007, backdrop: BACKDROP });
+    // the room's own window and the camera-facing bokeh are off: the NightWindow draws the window, defocused
+    phone.update(t, { pose: POSE, shake: 0.007, backdrop: 0, roomWindow: false });
     const F = frameOf(phone, POSE);
+    // the window: one place in the world for every shot from here on (framed in I2's end camera)
+    const ref = lockCam(F, P, 'LOCK', 1);
+    win.place(ref.pos, ref.target, ref.fov, cin.W / cin.H, P, INTRO_WINDOW[P ? 'p' : 'l']);
+    win.group.visible = true;
+    const winUpdate = () => win.update({ t, amt: INTRO_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: INTRO_WINDOW_LENS });
     // debug views of the hand (?mnshot=hand-front|hand-left|hand-close|hand-thumb)
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mnshot') : null;
     if (dbg && dbg.startsWith('hand')) {
@@ -165,17 +194,15 @@ const section: CinemaSection = {
       };
       const v = views[dbg] ?? views['hand-front'];
       cin.shot(v[0], v[1], { fov: v[2], aperture: 0.002, focus: v[0].distanceTo(v[1]) });
+      winUpdate();
       return;
     }
     if (shot === 'LOCK' || shot === 'FRAMING') {
-      const C = shot === 'LOCK' ? I2_CAM : I3_CAM;
       const t0 = shot === 'LOCK' ? T.the - CUT : T.one - CUT;
       const t1 = shot === 'LOCK' ? T.one - CUT : T.galvanic - CUT;
-      const k = smooth(seg(t, t0, t1));
-      const d = (C.d + (C.d2 - C.d) * k) * (P ? PORTRAIT_DIST[shot === 'LOCK' ? 'I2' : 'I3'] : 1);
-      const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up).addScaledVector(F.right, C.right);
-      const target = F.c.clone().addScaledVector(F.up, (shot === 'LOCK' ? 0.05 : 0.18) - (P ? 0.24 : 0)).addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * (shot === 'LOCK' ? 1.2 : 0.95));
-      cin.shot(pos.addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * 0.5), target, { fov: P ? C.fovP : C.fov, aperture: C.aperture, focus: pos.distanceTo(F.c) });
+      const c = lockCam(F, P, shot, smooth(seg(t, t0, t1)));
+      cin.shot(c.pos, c.target, { fov: c.fov, aperture: c.aperture, focus: c.pos.distanceTo(F.c) });
+      winUpdate();
       return;
     }
     if (shot === 'MONTAGE' || shot === 'HI') {
@@ -187,6 +214,7 @@ const section: CinemaSection = {
       const v = shot === 'MONTAGE' ? 0.5 + 0.06 * k : HI.orbY / 844 + 0.06;
       const s = screenCam(phone, ctx, fill, v);
       cin.shot(s.pos, s.target, { fov: s.fov, aperture: 0.004, focus: s.dist });
+      winUpdate();
       cin.grade.grain = 0.07;
       return;
     }
@@ -197,6 +225,7 @@ const section: CinemaSection = {
     const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up * k).addScaledVector(F.right, C.right * k);
     const target = F.c.clone().addScaledVector(F.up, -0.15 * k).addScaledVector(F.right, 0.25 * k);
     cin.shot(pos, target, { fov: P ? C.fovP : C.fov, aperture: C.aperture * (0.4 + 0.6 * k), focus: pos.distanceTo(F.c) });
+    winUpdate();
   },
 
   lyrics(ctx, t) {
