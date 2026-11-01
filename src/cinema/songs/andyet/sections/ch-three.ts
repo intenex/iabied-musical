@@ -89,7 +89,7 @@ const BLUE = { hover: 0.26, rise: 0.4, wind: 0.22, drop: 0.08, hold: 0.12, lift:
 const BLUE_IN = 0.6;
 const BLUE_OUT = 0.62;
 /** the great stamp: high above NOW when the held chord starts; it touches LAND_BEFORE_END s before the cut */
-const GREAT = { startY: 2.6, landBeforeEnd: 2.3, scale: 1.8, liftAfter: 0.35, liftDur: 0.9, /** the camera frames this point, this far in front of NOW (our side) */ ahead: 0.6, /** the stamp (and the blue AND YET it presses) lands this much further toward us than the framed point, so its block comes down in front of the AI's cube instead of over it (sweep 7: at 0.6 the descending block swallowed the cube, 165-171 s) */ clear: 0.25, /** and this far to the side away from the cube (screen right; m) */ side: 0.15 };
+const GREAT = { startY: 2.6, landBeforeEnd: 2.3, scale: 1.8, liftAfter: 0.35, liftDur: 0.9, /** the camera frames this point, this far in front of NOW (our side) */ ahead: 0.6, /** the stamp (and the blue AND YET it presses) lands this much further toward us than the framed point, so its block comes down in front of the AI's cube instead of over it (sweep 7: at 0.6 the descending block swallowed the cube, 165-171 s) */ clear: 0.25, /** and this far to the side away from the cube (screen right; m) */ side: 0.15, /** 9:16's low camera looks across the board, so the descending block still crossed the cube at 0.15 (168.3-168.8): portrait lands it further right */ sideP: 0.3 };
 /** the push-in on the forecasts card starts this long after the third "And" (so its back can be read) */
 const FORECAST_AFTER = 0.3;
 /**
@@ -364,7 +364,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   C.decal.visible = t > landT - 0.05;
   // L: the point the 'last' camera frames (unchanged); LS: where the great stamp lands and presses AND YET
   const L = C.now.clone().addScaledVector(toP, -GREAT.ahead);
-  const LS = L.clone().addScaledVector(toP, -GREAT.clear).addScaledVector(sideP, -GREAT.side);
+  const LS = L.clone().addScaledVector(toP, -GREAT.clear).addScaledVector(sideP, -(ctx.cin.portrait ? GREAT.sideP : GREAT.side));
   C.decal.position.copy(LS).setY(GT.tileY + 0.014);
   C.decal.rotation.y = PA + Math.PI;
   C.decal.material.uniforms.uAmt.value = smooth(seg(t, landT, landT + 0.5)) * (1 - 0.75 * fade);
