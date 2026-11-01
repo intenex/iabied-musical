@@ -119,6 +119,9 @@ const SEPARATORS = [1, 4, 7, 10, 13];
 const SET_LIGHT = 0.45;
 /** the lyric turns red this long before "angry" (and back to blue as the word ends) */
 const RED_LEAD = 0.03;
+/** shots B-C (the long lens on the cages): the chromatic split's base (the cage wire doubled into red and blue lines
+ *  at 1.35) and a deeper black lift (the dark shed read as a murky purple veil); the jolts on words still add */
+const CAGE_GRADE = { aberration: 0.5, lift: [0.004, 0.002, 0.008] as [number, number, number] };
 /** grade */
 const GRADE = { vignette: 0.6, aberration: 1.35, grain: 0.08, bloom: 0.3, bloomRadius: 0.8, halation: 0.22, saturation: 0.92, contrast: 1.08 };
 
@@ -424,7 +427,9 @@ const section: CinemaSection = {
     // mis-registration: the chromatic split and a tear when a door stutters on
     let jolt = 0;
     for (const w of [T.zero, T.cages, T.pill, T.swap, T.fake, T.gibberish, T.peacocks, T.angry, T.twistA, T.twistB]) jolt = Math.max(jolt, hit(t, w, 0.12));
-    G.aberration = GRADE.aberration + 2.2 * jolt + 0.4 * (1 - flicker(t));
+    const cageShot = s === 'B' || s === 'C';
+    if (cageShot) G.lift = [...CAGE_GRADE.lift];
+    G.aberration = (cageShot ? CAGE_GRADE.aberration : GRADE.aberration) + 2.2 * jolt + 0.4 * (1 - flicker(t));
     G.glitch = 0.18 * jolt;
     G.exposure = 0.95;
     if (s === 'H') {

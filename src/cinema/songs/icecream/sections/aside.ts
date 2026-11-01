@@ -6,7 +6,8 @@ import { minJerk } from '../../../kit/motion.ts';
 import { drawStamp } from '../../../heroes/ic-tag.ts';
 import { DeskSet, DESK } from './aside-set.ts';
 import { Sticker, fallbackStill, STICKER } from './aside-sticker.ts';
-import { drawTests, drawEditor, drawDetector, EDITOR_CHARS, PAPER_PX } from './aside-print.ts';
+import { drawTests, drawEditor, drawDetector, EDITOR_CHARS, PAPER_PX, SCREEN_PX, SCREEN_PX_TALL } from './aside-print.ts';
+import { Detector3D, DETECTOR_VIEW } from './aside-detector.ts';
 import { chip, slate, pill, DOC } from './v3-hud.ts';
 import { asideTimes, type AsideTimes } from './aside-time.ts';
 import { renderV3Still } from './v3.ts';
@@ -110,6 +111,7 @@ interface World {
   stickerGroup: THREE.Group;
   still: THREE.WebGLRenderTarget | null;
   stillTried: boolean;
+  detector: Detector3D;
 }
 let W: World;
 let T: AsideTimes;
@@ -209,7 +211,9 @@ const section: CinemaSection = {
     const stickerGroup = new THREE.Group();
     stickerGroup.add(sticker.mesh);
     ctx.group.add(stickerGroup);
-    W = { set, sticker, stickerGroup, still: null, stillTried: false };
+    const sp = cin.portrait ? SCREEN_PX_TALL : SCREEN_PX;
+    const detector = new Detector3D(cin.renderer, cin.envMap ?? null, cin.portrait, sp);
+    W = { set, sticker, stickerGroup, still: null, stillTried: false, detector };
   },
 
   prepare(ctx, t) {
@@ -242,16 +246,22 @@ const section: CinemaSection = {
       const n = Math.floor(EDITOR_CHARS * seg(t, T.then - 0.05, shotStart('S4') - TYPE_END));
       W.set.drawScreen((c) => drawEditor(c, n, t));
     } else if (s === 'S4') {
-      W.set.drawScreen((c) =>
-        drawDetector(c, {
-          t,
-          build: seg(t, shotStart('S4'), shotStart('S4') + BUILD_DUR),
-          cursor: easeInOutCubic(seg(t, T.sabotaging - 0.1, T.sabotaging + SNIP_AFTER - 0.04)),
-          snip: easeOutExpo(seg(t, T.sabotaging + SNIP_AFTER, T.sabotaging + SNIP_AFTER + 0.22)),
-          dark: seg(t, T.catch_, T.catch_ + DARK_DUR),
-        }),
-      );
+      const st = {
+        t,
+        build: seg(t, shotStart('S4'), shotStart('S4') + BUILD_DUR),
+        cursor: easeInOutCubic(seg(t, T.sabotaging - 0.1, T.sabotaging + SNIP_AFTER - 0.04)),
+        snip: easeOutExpo(seg(t, T.sabotaging + SNIP_AFTER, T.sabotaging + SNIP_AFTER + 0.22)),
+        dark: seg(t, T.catch_, T.catch_ + DARK_DUR),
+      };
+      // the detector is a real object: its little studio render shows through the window's viewport
+      const D = W.detector;
+      D.pose(st);
+      D.render();
+      const sp = cin.portrait ? SCREEN_PX_TALL : SCREEN_PX;
+      W.set.setView(D.rt.texture, D.uvRect(sp));
+      W.set.drawScreen((c) => drawDetector(c, { ...st, view: cin.portrait ? DETECTOR_VIEW.p : DETECTOR_VIEW.l, lamp: D.anchors.lamp, cut: D.anchors.cut }));
     }
+    if (s !== 'S4') W.set.setView(null);
   },
 
   update(ctx, sub) {
