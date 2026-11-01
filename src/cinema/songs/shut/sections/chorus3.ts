@@ -85,8 +85,10 @@ export const ZERO_CAM = {
   port: { x: 0, y: 5.6, fov: 40, yaw: 17, swing: 2, dist: 84, push: 5, below: 4 },
 };
 /** E1: over the marchers on a camera mast at the west edge of the field crowd (x, height), the aim above the far
- *  stand's middle (m) and the lens; 9:16 stands higher so the nearest cards stay small at the frame's foot */
-export const VOICES_CAM = { land: { x: -31, y: 4.4, lookUp: -2, fov: 40 }, port: { x: -33, y: 7.5, lookUp: 0, fov: 50 } };
+ *  stand's middle (m) and the lens; 9:16 stands higher so the nearest cards stay small at the frame's foot (sweep 7:
+ *  at 7.5 m the nearest visible rank stood ~16 m out across the frame's foot, the instanced figures big enough to
+ *  read as stiff toys; at 11.5 it is ~25 m out, part of the sea of cards) */
+export const VOICES_CAM = { land: { x: -31, y: 4.4, lookUp: -2, fov: 40 }, port: { x: -33, y: 11.5, lookUp: 0, fov: 50 } };
 /** E1: the same clear circle for the opening shot over the marchers */
 export const VOICES_CLEAR = 1.2;
 /** the three gestures on the far stand (s from their words): PAUSED up just before "Not" and down during the slam
