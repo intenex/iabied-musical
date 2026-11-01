@@ -35,6 +35,14 @@ const COVER = { t0: 0.28, t1: 1.22 };
 /** page turns: TURN1 starts this long before "Whoever" (4.56), TURN2 this long before "whole" (14.28); durations (s) */
 const TURN1 = { lead: 0.34, dur: 0.86 };
 const TURN2 = { lead: 0.62, dur: 0.92 };
+/**
+ * the curl of TURN2's leaf (sweep 7, pass 11): it carries the decree's pasted broadside (12.4 x 16.4 cm, with its seal)
+ * on its face and the town's left-page folds on its back, so it turns as stiff card like the film's other pop-up leaves
+ * (`POPUP_LEAF_CURL` in d-bridge.ts). With the usual curl (1) the flat broadside stood off the curling leaf and its edge
+ * and seal showed through the leaf's back as a pink streak (9:16 14.30-14.37), and the town's flat gate fold on the back
+ * crossed the leaf (14.30-14.50)
+ */
+const TURN2_CURL = 0;
 /** the cut to the wide spread, this long after "promise" ends (s) */
 const CUT1 = 0.12;
 /** the King rises on "King" (lead before the word, duration), offers his purse on "promise", and folds flat before the turn */
@@ -224,7 +232,7 @@ const section: CinemaSection = {
     book.schedule([
       { t: -1e9, show: 'title' },
       { t: T.whoever - TURN1.lead, show: 'decree', dur: TURN1.dur },
-      { t: T.whole - TURN2.lead, show: 'town', dur: TURN2.dur },
+      { t: T.whole - TURN2.lead, show: 'town', dur: TURN2.dur, curl: TURN2_CURL },
     ]);
 
     // camera targets (world)
