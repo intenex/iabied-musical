@@ -887,6 +887,14 @@ const BABY = { x: -0.075, y: 0.39, z: -0.07 };
 const SHOULDERS = { x: 0, y: 0.07, z: -0.09 };
 /** how wide her legs straddle his neck (rad): wide enough that from behind they splay out over his shoulders */
 const CHILD_SPREAD = 0.72;
+/**
+ * a dad's hands round the shins of the child on his shoulders: how far down her shin he grips (m from the knee), and
+ * his arms' elbow direction for it (an ArmMix of poses defined on both sides: 'shrug' points the elbow down and
+ * a little out, its shoulders up a touch under her weight; 'hold' out and down). With the rest
+ * pose's elbow (back) the solve swung both elbows out sideways at shoulder height, upper arms level like wings, 5 cm
+ * into both neighbours in the quarter's row (sweep 7)
+ */
+const DAD_GRIP = { shin: 0.16, arms: { shrug: 0.6, hold: 0.4 } as ArmMix };
 /** how far in front of the card's face the palm rides (m, at adult scale) */
 const HOLD_PALM = 0.027;
 /** how much a held card's arms take the 'hold' arms' elbow (out and down) over the rest pose's (back): 0..1 */
@@ -1145,7 +1153,7 @@ export class SdPerson {
       if (CP) {
         const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(chestQ);
         for (const sd of ['L', 'R'] as const) {
-          const shin = CP.shin[sd].localToWorld(new THREE.Vector3(0, -0.16, 0));
+          const shin = CP.shin[sd].localToWorld(new THREE.Vector3(0, -DAD_GRIP.shin, 0));
           const inward = new THREE.Vector3(sd === 'L' ? -1 : 1, 0, 0).applyQuaternion(chestQ);
           reaches.push({ side: sd, at: shin, amt: 1, hand: 'grip', fing: inward.addScaledVector(fwd, -0.3), palm: fwd.clone().negate() });
         }
@@ -1201,7 +1209,7 @@ export class SdPerson {
     // with the hands up in front of the face the solve swung the elbows straight out sideways, forearms level, like
     // chicken wings from the front: the polish pass; HOLD_ARMS scales it)
     const holdK = cardOn ? HOLD_ARMS * sstep(0.0, 0.25, h) : 0;
-    const arms: ArmMix = holdK > 0 ? { rest: 1 - holdK, hold: holdK } : { rest: 1 };
+    const arms: ArmMix = holdK > 0 ? { rest: 1 - holdK, hold: holdK } : this.child && pose.cardOn === false ? { ...DAD_GRIP.arms } : { rest: 1 };
     const hands: { L?: HandShape; R?: HandShape } = {};
     if (torch > 0.001) {
       const up = new THREE.Vector3(-0.16, 0.62, 0.22).applyMatrix4(chestW);

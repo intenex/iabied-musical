@@ -118,9 +118,11 @@ const DAD_TURN = { rest: 0.35, beat: 0.35 };
  * row's middle per place (the seat beyond each end is left empty: those two have gone to march, `rowPlace`) and
  * `back[k]` m behind the seat's line (− in front), staggered so neighbours' raised elbows pass one in front of the
  * other instead of through each other: the mum back (her baby with her), the dad forward (his chest clear of the
- * baby). The camera's track follows the same places, so each one is still centred on their word
+ * baby). The camera's track follows the same places, so each one is still centred on their word. Sweep 7's sixth pass:
+ * ±0.08 m left the raised elbows of neighbours 4-6 cm into each other as the shot opened (fan22/cop, cop/soldier,
+ * fan21/mum and her card); ±0.13 passes them clear
  */
-const ROW_PLACE = { spread: 0.26, back: [-0.08, 0.08, -0.1, 0.08, -0.08, 0.08, -0.08, 0.08] };
+const ROW_PLACE = { spread: 0.26, back: [-0.13, 0.13, -0.14, 0.13, -0.13, 0.13, -0.13, 0.13] };
 /** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
 const ROW_CARD = 0.97;
 /**
