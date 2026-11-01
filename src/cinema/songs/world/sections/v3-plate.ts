@@ -80,6 +80,15 @@ const R6 = LAND_RIGHT;
 /** Fig. 7's caption boxes' bottom and the analogy's (the captions' tops 0.5 under the figures' centres, the analogy 0.1 under them) */
 const R7_CAP_Y = R6.row - 0.5 - R6.capH;
 const R7_COMPARE_Y = R7_CAP_Y - 0.1 - R6.compareH;
+/**
+ * 16:9: how far Fig. 1 (the blade, its label and the camera's close on it, `cam.grassClose`) sits below where it was drawn
+ * first (plate units). The "never" framing holds the ribosome with its ↑ PROTEIN OUT label (the chain folds up under it)
+ * and the algae whole, so its top is that label's; a 16:9 frame that tall is wide enough to take in Fig. 1's label too,
+ * which must then be whole inside the frame's safe area, and at 3.43..3.76 it was not (the solver could only keep it out
+ * by cutting the frame's top under it, through the algae's flagella and the chain: 131-135, sweep 2026-10-31). The blade
+ * moves with its label (its tip sits just under it) and the close moves with the blade, so the cut onto it is unchanged.
+ */
+const GRASS_DROP = 0.15;
 
 const LAND: Layout = {
   W: 16,
@@ -87,7 +96,7 @@ const LAND: Layout = {
   inset: [0.42, 0.62, 0.42, 0.62],
   // columns: grass (x < -5.9) · algae over week (≈ -4.4) · ribosome over tools (≈ -1.2) · right of them, Fig. 6 (later Fig. 8)
   // over Fig. 7 (LAND_RIGHT)
-  grass: { x: -6.6, y: -3.3, s: 1, rot: 0.04 },
+  grass: { x: -6.6, y: -3.3 - GRASS_DROP, s: 1, rot: 0.04 },
   alga: { x: -4.6, y: 2.2, s: 0.58 },
   ribosome: { x: -1.3, y: 1.95, s: 0.56 },
   week: { x: -4.6, y: -0.95, s: 1 },
@@ -100,7 +109,7 @@ const LAND: Layout = {
   coils: { x: 2.25, y: R6.top - 0.05, s: 0.5 },
   swarm: { spacing: 0.98, s: 0.25 },
   labels: {
-    grass: { x: -7.5, y: 3.35, w: 1.8, h: 0.45 },
+    grass: { x: -7.5, y: 3.35 - GRASS_DROP, w: 1.8, h: 0.45 },
     alga: { x: -5.85, y: 0.55, w: 2.5, h: 0.6 },
     proof: { x: -5.85, y: -0.08, w: 2.5, h: 0.56 },
     ribosome: { x: -2.95, y: 0.55, w: 3.3, h: 0.6 },
@@ -126,7 +135,7 @@ const LAND: Layout = {
     reaction: { x: R6.textX, y: R6.top - 0.85, w: R6.textW, h: 0.62 },
   },
   cam: {
-    grassClose: { x: -6.45, y: 0.2, h: 2.6 },
+    grassClose: { x: -6.45, y: 0.2 - GRASS_DROP, h: 2.6 },
   },
 };
 

@@ -108,9 +108,13 @@ const PUSH = { pad: 0.42, dur: 2.6 };
  *  frame; mv-1213). It may not start before the swarm's HOUR label has faded (T.coils + 0.9), or that label, top centre,
  *  is in its hold and the push solves to the whole plate. */
 const PUSH_LAND = { arrive: 0.6, dur: 3.0 };
-/** "never" (16:9): room around the ribosome and its tools (plate units; the protein chain grows past the box measured at
- * setup); 9:16 frames them closer already, and a pad there makes the solver fall back to the whole sheet */
-const NEVER_PAD = 0.3;
+/** "never" (16:9): room around what the framing holds (plate units): the algae (Fig. 2, which the frame takes in beside the
+ * ribosome), the ribosome with its ↑ PROTEIN OUT label (the chain is drawn with instances, which the solver doesn't
+ * measure; it folds up under that label, so the label's box covers it) and the tools. It was 0.3 round the ribosome
+ * alone, and the frame's top cut the chain and the algae's flagella (131-135, sweep 2026-10-31); a bigger pad now pushes
+ * the frame's top into the plate's book line (it then falls back to the whole sheet). 9:16 frames the ribosome and its
+ * tools closer already (no pad: a pad there makes the solver fall back to the whole sheet). */
+const NEVER_PAD = 0.05;
 /** the week's close-up: room around the pad (plate units) */
 const WEEK_PAD = 0.45;
 /** Fig. 3: amino acids per second (the book: 5–10) */
@@ -232,8 +236,15 @@ function plateKeys(portrait: boolean): PlateKey[] {
     // the week (a cut)
     { id: 'week', t: cut(T.cells1End - 0.35), dur: 0, spec: { figs: [week.group], labels: ['week'], pad: WEEK_PAD } },
     // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation (a cut;
-    // NEVER_PAD keeps the growing protein chain inside the frame: r1 cut it at the frame's top)
-    { id: 'never', t: cut(T.then1 - 0.2), dur: 0, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'], pad: portrait ? undefined : NEVER_PAD } },
+    // 16:9 holds the algae and the ↑ PROTEIN OUT label whole too, so neither the flagella nor the chain is cut: NEVER_PAD)
+    {
+      id: 'never',
+      t: cut(T.then1 - 0.2),
+      dur: 0,
+      spec: portrait
+        ? { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] }
+        : { figs: [alga.group, ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'protein', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'], pad: NEVER_PAD },
+    },
     // Fig. 6, the diamond machine (a cut on the beat: in both plates its close is a long way from the tools; 16:9 holds its
     // band of the right half, LAND_RIGHT in v3-plate.ts)
     { id: 'machine', t: cut(T.diamond - 0.3), dur: 0, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
