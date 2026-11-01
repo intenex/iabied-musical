@@ -341,13 +341,13 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   row.group.position.set(ROW.centreX, ROW.stand, 0);
   rowG.position.set(0, Y0, ROW.z);
   const brass = new THREE.MeshStandardMaterial({ color: AL.brass, metalness: 1, roughness: 0.3, envMap: cin.envMap, envMapIntensity: 0.5 });
-  const stand = (parent: THREE.Object3D, x: number, z: number, h: number) => {
+  const stand = (parent: THREE.Object3D, x: number, z: number, h: number, cradleW = 0.16) => {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, h, 12), brass);
     stem.position.set(x, h / 2, z);
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.03, 20), brass);
     foot.position.set(x, 0.015, z);
     // (mv7 w5) the cradle as deep as a case (0.07-0.08 m), not 0.12
-    const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.08), brass);
+    const cradle = new THREE.Mesh(new THREE.BoxGeometry(cradleW, 0.025, 0.08), brass);
     cradle.position.set(x, h - 0.012, z);
     parent.add(stem, foot, cradle);
   };
@@ -365,7 +365,8 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   parlourG.group.scale.setScalar(ps);
   parlourG.group.position.set(0, PARLOUR.stand + ROW.height / 2, 0);
   parG.add(parlourG.group);
-  stand(parG, 0, under(parlourG), PARLOUR.stand);
+  // (the parlour's cradle as wide as the pendant it carries: at 0.16 his shrugging hand brushed its corner at 215.4)
+  stand(parG, 0, under(parlourG), PARLOUR.stand, 0.11);
   root.add(parG);
   // rest poses: every hand at its polite end until the row settles; the parlour as ch2 left it (red ALARMING)
   for (const g of Object.values(row.gauges)) {
