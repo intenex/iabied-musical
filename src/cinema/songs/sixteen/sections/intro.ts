@@ -78,7 +78,11 @@ const BANK_STUTTER = 0.16;
 const HAND_IN = 0.1;
 const HAND_REACH = 0.42;
 const HAND_LEAVE = 0.5;
-/** I7: how far the hand turns the key (rad: a forearm's comfortable turn), and how solid the hand reads */
+/** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a forearm's
+ *  comfortable 66 degrees. KEY_FROM sets where the hand stands as it pinches: turned this far, it reaches in from
+ *  outside the tripod, clear of the front leg's rails (at 0 its thumb sank 17 mm into them; at 0.85 it grazes them)
+ *  and under the field camera; qa-contact checks it (EDIT.md). How solid the hand reads */
+const KEY_FROM = 0.95;
 const KEY_TURN = TIMER.wound;
 const HAND_ALPHA = 0.4;
 /** I7 → I7b: the cut up to the skylight, after "overnight" */
@@ -295,7 +299,7 @@ const section: CinemaSection = {
       banks,
       stars: { hour: nightHour(ctx.clock, t), open: begun },
       room: { light: roomLight, green: 1 },
-      tripod: { wind: t < T.begin ? KEY_TURN * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
+      tripod: { wind: t < T.begin ? KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
       streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.22, rise: 0.08, width: 1.1 },
     });
     if (hall.streams) hall.streams.mat.uniforms.uGain.value = STREAM_GAIN * smooth(seg(sinceBegin, 0, 2.5));
@@ -306,8 +310,8 @@ const section: CinemaSection = {
     const dial = hall.anchor('timer');
     const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd, T.overnightEnd + HAND_LEAVE));
     const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.7, T.sixteen + HAND_IN + HAND_REACH + 0.08)) * (1 - smooth(seg(t, T.overnightEnd - 0.05, T.overnightEnd + 0.12)));
-    const wind = KEY_TURN * easeIO(setU, 1.6, 2.2);
-    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, alpha: shot === 'I7' ? HAND_ALPHA : 0 });
+    const wind = KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2);
+    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, alpha: shot === 'I7' ? HAND_ALPHA : 0, t });
 
     // ---- camera
     let pos = new THREE.Vector3();

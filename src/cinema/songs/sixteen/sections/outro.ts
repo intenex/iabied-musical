@@ -15,7 +15,8 @@ import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { nightHour, runClock } from '../night.ts';
 import { outroTimes, type OutroTimes } from './intro-time.ts';
 import { Exterior, EXT } from './intro-exterior.ts';
-import { ContactSheet, DeskCalendar, Windows, Laptop } from './outro-sheet.ts';
+import { ContactSheet } from './outro-sheet.ts';
+import { Office } from './outro-office.ts';
 import { glide, steadyOn } from './cam.ts';
 
 /**
@@ -96,6 +97,11 @@ const O5_FEED = 3;
 /** O5: the camera centres on this share of the line's length (a little right of its middle, toward the tick) */
 const O5_COL = 0.62;
 const TICK_AFTER = 0.6;
+/** O9: the bloom (sweep 7: the grade's 0.5 spread the bright window over the whole frame as a milky veil, and the
+ *  towers, the sky's colour and the sun's shadows washed out in it) */
+const O9_BLOOM = 0.16;
+/** O8: the bloom (sweep 7: the low sun's glow spread a veil over the whole site, the clouds and the mist lost in it) */
+const O8_BLOOM = 0.2;
 /** O9: the laptop's screen flips to UPGRADED this long into the shot */
 const LAPTOP_FLIP = 1.3;
 
@@ -181,9 +187,7 @@ interface State {
   dr: Darkroom;
   ext: Exterior;
   sheet: ContactSheet;
-  cal: DeskCalendar;
-  wins: Windows;
-  laptop: Laptop;
+  officeSet: Office;
   office: THREE.Group;
   ghosts: { g: Ghost; walk: (t: number) => GhostPose; t0: number }[];
   pen: Ghost;
@@ -220,46 +224,11 @@ const section: CinemaSection = {
     const sheet = await ContactSheet.create(cin);
     sheet.group.position.copy(SHEET_AT);
     ctx.group.add(sheet.group);
-    // the office: a sill with the calendar, the tower across the street
-    const office = new THREE.Group();
+    // the office (O9): a desk at a tall window in low morning sun, the laptop, the calendar, a mug; the towers across
+    // the street (sweep 7: rebuilt, outro-office.ts)
+    const officeSet = await Office.create(cin);
+    const office = officeSet.group;
     office.position.copy(OFFICE_AT);
-    const cal = await DeskCalendar.create(cin);
-    cal.group.position.set(0.12, 1.0, 0.04);
-    cal.group.rotation.y = -0.2;
-    const sillM = new THREE.MeshStandardMaterial({ color: '#d9d4c8', roughness: 0.6 });
-    sillM.envMap = cin.envMap;
-    sillM.envMapIntensity = 0.3;
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, 0.5), sillM);
-    sill.position.set(0, 0.98, -0.05);
-    const wins = await Windows.create();
-    wins.group.position.set(-4, 13, -48);
-    const laptop = await Laptop.create(cin);
-    laptop.group.position.set(-0.42, 1.0, -0.02);
-    laptop.group.rotation.y = 0.35;
-    const sun = new THREE.DirectionalLight('#FFE2B8', 2.4);
-    sun.position.set(-3, 4, 2);
-    const hemi = new THREE.HemisphereLight('#bcd2f0', '#6b5a48', 0.9);
-    // the window frame (mullions and a transom) and a morning sky behind the street
-    const frameM = new THREE.MeshStandardMaterial({ color: '#2a2e33', roughness: 0.45, metalness: 0.6 });
-    frameM.envMap = cin.envMap;
-    frameM.envMapIntensity = 0.3;
-    const frame = new THREE.Group();
-    for (const x of [-1.25, 0.15, 1.55]) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.4, 0.08), frameM);
-      m.position.set(x, 2.2, -0.32);
-      frame.add(m);
-    }
-    const tr = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.07, 0.08), frameM);
-    tr.position.set(0.15, 2.95, -0.32);
-    frame.add(tr);
-    const skyM = new THREE.ShaderMaterial({
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec2 vUv; void main(){ vec3 a = vec3(1.0, 0.78, 0.55), b = vec3(0.55, 0.7, 0.92); gl_FragColor = vec4(mix(a, b, smoothstep(0.1, 0.8, vUv.y)) * 1.1, 1.0); }',
-      depthWrite: false,
-    });
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(260, 140), skyM);
-    sky.position.set(0, 30, -120);
-    office.add(cal.group, sill, wins.group, laptop.group, sun, hemi, frame, sky);
     ctx.group.add(office);
     // the two engineers coming back with coffee, through the door to the printer
     const back = [...HALL.slots.exitPath].reverse();
@@ -290,7 +259,7 @@ const section: CinemaSection = {
     }
     walkTrails.build();
     ctx.group.add(walkTrails.mesh);
-    ST.set(ctx, { hall, log, dr, ext, sheet, cal, wins, laptop, office, ghosts, pen, walkTrails, normal, T });
+    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, ghosts, pen, walkTrails, normal, T });
   },
 
   prepare(ctx, t) {
@@ -370,8 +339,7 @@ const section: CinemaSection = {
     st.sheet.placeLoupe(1);
     const loupeRest = st.sheet.anchor('loupe');
     st.sheet.placeLoupe(easeInOutCubic(seg(t, T.model - 0.2, T.model + 0.7)));
-    st.wins.update({ flip: smooth(seg(t, starts(T).O9 + 0.6, starts(T).O9 + 0.6 + FLIP_DUR)), dawn: 1 });
-    st.laptop.update({ on: seg(t, starts(T).O9 + LAPTOP_FLIP - 0.06, starts(T).O9 + LAPTOP_FLIP + 0.06) });
+    if (shot === 'O9') st.officeSet.update({ t, flip: smooth(seg(t, starts(T).O9 + 0.6, starts(T).O9 + 0.6 + FLIP_DUR)), laptop: seg(t, starts(T).O9 + LAPTOP_FLIP - 0.06, starts(T).O9 + LAPTOP_FLIP + 0.06) });
 
     // ---- camera
     let pos = new THREE.Vector3();
@@ -476,7 +444,11 @@ const section: CinemaSection = {
     const logWorld = shot === 'O2' || shot === 'O4b' || shot === 'O5' || shot === 'O3' || shot === 'O4';
     if (logWorld) gradeLog(cin, { exposure: shot === 'O5' ? 0.72 : 0.9 });
     else gradeExposure(cin, { exposure: shot === 'O7' ? 1.05 : shot === 'O9' ? 0.82 : 1.0 });
-    if (shot === 'O9') cin.grade.halation = 0.3;
+    if (shot === 'O8') cin.grade.bloom = O8_BLOOM;
+    if (shot === 'O9') {
+      cin.grade.halation = 0.3;
+      cin.grade.bloom = O9_BLOOM;
+    }
     if (shot === 'O6') cin.grade.halation = 0.5;
     if (shot === 'O1') cin.grade.flash = hit(t, T.hour, 0.08) * 0.35;
   },

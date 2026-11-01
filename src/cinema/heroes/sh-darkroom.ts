@@ -35,6 +35,7 @@ import { DARKROOM } from '../songs/sixteen/copy.ts';
  *     slide: 1,         // 0..1 the blank sheet slides off the tongs into the developer (0 = held above the tray)
  *     lift: 0,          // 0..1 the tongs lift the print out of the tray, dripping (hangs from one edge)
  *     clip: 0,          // 0..1 the print travels to the drying line and is pegged up (needs lift = 1 first)
+ *     setDown: 1,       // 0..1 after the slide, the hand lays the tongs on the tray's rim (TONGS_DOWN: the arc)
  *     rock: 0.5,        // 0..1 how hard the trays are being rocked (ripples on the liquid)
  *     safelight: 1,     // 0..1 the red safelight
  *     roomLight: 0,     // 0..1 the white room light (only after the fix: the payoff can switch it on)
@@ -95,6 +96,9 @@ export interface DarkroomParams {
   slide?: number;
   lift?: number;
   clip?: number;
+  /** 0..1 after the slide: the hand opens the tongs off the sheet and lays them on the tray's rim (undefined: they
+   *  are at rest the moment the slide ends; they used to jump there in one frame, sweep 7) */
+  setDown?: number;
   rock?: number;
   safelight?: number;
   roomLight?: number;
@@ -116,6 +120,9 @@ const h1 = (n: number) => {
   return x - Math.floor(x);
 };
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+/** the tongs laid down after the slide (setDown 0 → 1): they open over the first `open` of it, rise `arc` m at the
+ *  middle of the carry to the rim, and the hand fades over the last `fade` (sweep 7) */
+const TONGS_DOWN = { open: 0.2, arc: 0.07, fade: 0.3 };
 const sm = (x: number) => {
   x = clamp01(x);
   return x * x * (3 - 2 * x);
@@ -1329,22 +1336,37 @@ export class Darkroom {
     const secs = p.timer ?? t;
     this.timerSweep.rotation.z = -((secs % 60) / 60) * Math.PI * 2;
     this.timerHand.rotation.z = -((secs / 3600) % 1) * Math.PI * 2;
-    // ---- the tongs: pinching the print's top edge (centre) while it is worked; else resting on the dev tray
+    // ---- the tongs: pinching the print's top edge (centre) while it is worked; else resting on the dev tray. After the
+    //      slide (setDown 0 → 1) the hand opens them off the sheet and lays them on the rim along a short arc, then
+    //      lets go (they used to jump from the pinch to the rim in one frame as the hand vanished, br S4 ~187.9)
     const tg = this.tongs;
-    const open = inUse ? 0.0 : 0.14;
+    const down = slide >= 1 && lift <= 0 && clip <= 0 && p.setDown !== undefined ? clamp01(p.setDown) : inUse ? 0 : 1;
+    const working = inUse || down < 1;
+    const open = inUse ? 0.0 : working ? 0.14 * sm(down / TONGS_DOWN.open) : 0.14;
     this.tongArms.forEach((a) => (a.rotation.x = a.userData.s * open * 0.5));
+    // the pinch pose: the top edge's centre, the tongs coming from the front and above (toward the person)
+    const along = new THREE.Vector3(0, 0.75, 1).normalize(); // tips → hinge direction (local +z), world
+    const pinchQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), along.clone().negate(), new THREE.Vector3(1, 0, 0)));
+    pinchQ.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
+    const restP = V(T.xs[0] + T.w / 2 - 0.05, T.floor + T.liquid + 0.004, T.z - 0.06);
+    const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0.25, 0));
     if (inUse) {
-      // the pinch point is the top edge's centre, the tongs come from the front and above (toward the person)
       tg.position.copy(pos);
-      const along = new THREE.Vector3(0, 0.75, 1).normalize(); // tips → hinge direction (local +z), world
-      const m = new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), along.clone().negate(), new THREE.Vector3(1, 0, 0));
-      tg.quaternion.setFromRotationMatrix(m);
-      tg.rotateZ(Math.PI / 2);
+      tg.quaternion.copy(pinchQ);
       this.handMat.uniforms.uA.value = 0.55;
       this.hand.visible = true;
+    } else if (working) {
+      // lift off the sheet, carry to the rim (a min-jerk arc), settle; the hand fades as it lets go
+      const u = clamp01((down - TONGS_DOWN.open * 0.5) / (1 - TONGS_DOWN.open * 0.5 - TONGS_DOWN.fade));
+      const e = u * u * u * (10 - 15 * u + 6 * u * u);
+      tg.position.copy(pos).lerp(restP, e);
+      tg.position.y += TONGS_DOWN.arc * Math.sin(Math.PI * e);
+      tg.quaternion.copy(pinchQ).slerp(restQ, e);
+      this.handMat.uniforms.uA.value = 0.55 * (1 - sm((down - (1 - TONGS_DOWN.fade)) / TONGS_DOWN.fade));
+      this.hand.visible = true;
     } else {
-      tg.position.set(T.xs[0] + T.w / 2 - 0.05, T.floor + T.liquid + 0.004, T.z - 0.06);
-      tg.rotation.set(-0.2, 0.25, 0);
+      tg.position.copy(restP);
+      tg.quaternion.copy(restQ);
       this.handMat.uniforms.uA.value = 0;
       this.hand.visible = false;
     }
