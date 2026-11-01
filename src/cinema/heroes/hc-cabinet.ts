@@ -71,6 +71,9 @@ export interface CabinetParams {
   lit?: number;
   open?: number;
   empty?: number;
+  /** 0..1 the museum spot on the empty plinth (final B, BEAM): a warm gallery spot through the empty place, the
+   *  plinth's shadow on the velvet and an empty lit pool over it, a faint shaft in the dust */
+  beam?: number;
   flash?: number;
   frost?: number;
 }
@@ -99,6 +102,24 @@ const L = {
 
 /** light levels (multiplied by glow): the blue shelf lights, the velvet's own faint glow, the empty plinth's spot */
 const LIGHT = { shelf: 0.32, velvet: 0.015, spot: 0.35 };
+/**
+ * BEAM: the empty plinth's museum spot (final B, `beam`): a warm gallery spot in the machine's dark room, in front of
+ * the open case, a little above and left, aimed across the empty place where a thing would stand to the velvet behind.
+ * It catches the plinth's top and brass, throws the plinth's shadow back onto the velvet, and lights an empty pool on
+ * the velvet over it, where nothing's shadow falls; a faint shaft shows it in the dust over the plinth. The label stays
+ * below the cone (lit, it washed out). Body-local metres (2 m cabinet): from = the lamp relative to the empty plinth's
+ * top (x right, y up; z out of the glass from the case's centre); aimH = where it meets the back velvet, over the plinth
+ * top; angle (rad) and penumbra its cone; power = its intensity (x beam); color warm, the one warm light in the
+ * machine's blue case; shaft = the shaft's opacity (x beam); cut = the framing shutter's bottom edge (degrees below
+ * the horizontal, from the lamp: the plinth's front edge is ~25.2°, the label's top ~28°), soft = its edge's blur
+ * (degrees)
+ */
+const BEAM = { from: { x: -0.08, y: 0.22, z: 0.5 }, aimH: -0.02, angle: 0.24, penumbra: 0.55, power: 16, color: new THREE.Color(1.0, 0.84, 0.66), shaft: 0.08, cut: 26.3, soft: 0.6 };
+/**
+ * VELVET: the case's lining, real velvet: a pile with sheen (the nap's soft bright flanks where light or the eye grazes
+ * it) and the back hung in soft vertical folds. sheen colour, sheenRoughness; fold depth (m), the folds' widths (m)
+ */
+const VELVET = { sheen: new THREE.Color(0.3, 0.38, 0.78), sheenRough: 0.42, fold: 0.013, widths: [0.071, 0.043, 0.113] };
 
 /** shelf-by-shelf from the bottom, left to right; 'empty' = humanity's plinth */
 const ORDER: (ItemId | 'empty')[][] = [
@@ -158,17 +179,46 @@ export function woodTexture(): THREE.CanvasTexture {
   return t;
 }
 
+/** the velvet's pile: deep blue, crushed in soft patches (lighter where the nap lies flat, darker where it stands), a
+ *  fine fibre grain running down the cloth, and the pile's grain noise; it tiles */
 function velvetTexture(): THREE.CanvasTexture {
-  const S = 256;
+  const S = 512;
   const cv = document.createElement('canvas');
   cv.width = S;
   cv.height = S;
   const c = cv.getContext('2d', { willReadFrequently: true })!;
   c.fillStyle = '#0b1230';
   c.fillRect(0, 0, S, S);
+  // crushed patches, drawn wrapped so the tile repeats
+  for (let i = 0; i < 70; i++) {
+    const x = h1(i * 2.31 + 0.5) * S;
+    const y = h1(i * 4.77 + 1.5) * S;
+    const r = 24 + h1(i * 6.13) * 80;
+    const light = h1(i * 8.37) > 0.5;
+    for (const dx of [-S, 0, S])
+      for (const dy of [-S, 0, S]) {
+        const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        g.addColorStop(0, light ? 'rgba(70,92,180,0.13)' : 'rgba(0,0,6,0.22)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g;
+        c.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
+      }
+  }
+  // fibre grain: short strokes down the cloth
+  for (let i = 0; i < 5000; i++) {
+    const x = h1(i * 1.91 + 3) * S;
+    const y = h1(i * 3.07 + 7) * S;
+    const l = 3 + h1(i * 5.3) * 9;
+    c.strokeStyle = h1(i * 7.1) > 0.5 ? `rgba(90,110,200,${0.04 + 0.06 * h1(i * 2.2)})` : `rgba(0,0,8,${0.06 + 0.08 * h1(i * 4.4)})`;
+    c.lineWidth = 0.8;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + (h1(i * 9.9) - 0.5) * 1.2, y + l);
+    c.stroke();
+  }
   const img = c.getImageData(0, 0, S, S);
   for (let i = 0; i < S * S; i++) {
-    const n = (h1(i * 0.73) - 0.5) * 18;
+    const n = (h1(i * 0.73) - 0.5) * 12;
     img.data[i * 4] = Math.max(0, img.data[i * 4] + n * 0.4);
     img.data[i * 4 + 1] = Math.max(0, img.data[i * 4 + 1] + n * 0.6);
     img.data[i * 4 + 2] = Math.max(0, img.data[i * 4 + 2] + n);
@@ -177,6 +227,7 @@ function velvetTexture(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
   return t;
 }
 
@@ -709,8 +760,11 @@ export class Cabinet {
   private header = new THREE.Object3D();
   private centre = new THREE.Object3D();
   private dustMat: THREE.MeshBasicMaterial;
+  private beamLight: THREE.SpotLight | null = null;
+  private beamShaft: THREE.ShaderMaterial | null = null;
+  private beamCone: THREE.Mesh | null = null;
   private headerMat!: THREE.MeshStandardMaterial;
-  private velvetMat: THREE.MeshStandardMaterial;
+  private velvetMat: THREE.MeshPhysicalMaterial;
 
   constructor(readonly o: CabinetOpts) {
     const env = o.env;
@@ -733,7 +787,7 @@ export class Cabinet {
     const ebony = new THREE.MeshStandardMaterial({ color: 0x0b0806, metalness: 0, roughness: 0.22, envMap: env, envMapIntensity: 0.5 });
     const vel = velvetTexture();
     vel.repeat.set(3, 5);
-    this.velvetMat = new THREE.MeshStandardMaterial({ map: vel, color: 0x232a40, roughness: 0.95, metalness: 0, envMap: env, envMapIntensity: 0.05, emissive: CH.clone(), emissiveIntensity: 0.0 });
+    this.velvetMat = new THREE.MeshPhysicalMaterial({ map: vel, color: 0x232a40, roughness: 0.95, metalness: 0, envMap: env, envMapIntensity: 0.05, emissive: CH.clone(), emissiveIntensity: 0.0, sheen: 1, sheenColor: VELVET.sheen, sheenRoughness: VELVET.sheenRough });
 
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = this.body) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -763,7 +817,20 @@ export class Cabinet {
     const cyc = (L.caseTop + L.caseBot) / 2;
     for (const sx of [-1, 1]) box(L.side, caseH, D, sx * (W / 2 - L.side / 2), cyc, 0, WOOD);
     box(W - 2 * L.side, caseH, 0.02, 0, cyc, -zf + 0.01, WOOD);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * L.side, caseH), this.velvetMat);
+    // the back hangs in soft vertical folds (VELVET.fold deep, forward of the board), a little irregular down the drop
+    const backGeo = new THREE.PlaneGeometry(W - 2 * L.side, caseH, 220, 24);
+    {
+      const pa = backGeo.attributes.position as THREE.BufferAttribute;
+      const [w1, w2, w3] = VELVET.widths;
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i);
+        const y = pa.getY(i);
+        const f = 0.5 * Math.sin((x / w1) * Math.PI * 2 + 0.6 * Math.sin(y * 3.1)) + 0.3 * Math.sin((x / w2) * Math.PI * 2 + 1.7 + 0.4 * Math.sin(y * 4.7 + 1)) + 0.2 * Math.sin((x / w3) * Math.PI * 2 + 0.4);
+        pa.setZ(i, VELVET.fold * (0.5 + 0.5 * f));
+      }
+      backGeo.computeVertexNormals();
+    }
+    const back = new THREE.Mesh(backGeo, this.velvetMat);
     back.position.set(0, cyc, -zf + 0.021);
     back.receiveShadow = true;
     this.body.add(back);
@@ -932,6 +999,80 @@ export class Cabinet {
     this.body.add(this.spot, this.spotTarget);
     this.spotTarget.position.set(es.x, floors[es.shelf] + L.plinthH, -0.02);
     this.spot.target = this.spotTarget;
+    {
+      // BEAM: the museum spot on the empty plinth (off unless `beam`)
+      const top = floors[es.shelf] + L.plinthH;
+      const aim = V(es.x, top + BEAM.aimH, -zf + 0.021);
+      const from = V(es.x + BEAM.from.x, top + BEAM.from.y, BEAM.from.z);
+      const bl = new THREE.SpotLight(BEAM.color.clone(), 0, 2.2, BEAM.angle, BEAM.penumbra, 2);
+      bl.position.copy(from);
+      const bt = new THREE.Object3D();
+      bt.position.copy(aim);
+      bl.target = bt;
+      bl.castShadow = true;
+      bl.shadow.mapSize.set(1024, 1024);
+      bl.shadow.camera.near = 0.1;
+      bl.shadow.camera.far = 2.2;
+      bl.shadow.bias = -0.0004;
+      bl.shadow.normalBias = 0.002;
+      // the framing shutter: a gallery spot's bottom blade, cut just under the plinth's top, so the label and the letters
+      // on the shelf stay out of it (a cookie: the light's map, in the spot's view, up = up)
+      {
+        const S = 256;
+        const cv = document.createElement('canvas');
+        cv.width = S;
+        cv.height = S;
+        const c = cv.getContext('2d')!;
+        const axisDown = Math.atan2(from.y - aim.y, from.z - aim.z);
+        const half = Math.tan(BEAM.angle);
+        const row = (deg: number) => S * (0.5 + 0.5 * Math.tan(THREE.MathUtils.degToRad(deg) - axisDown) / half);
+        const g = c.createLinearGradient(0, row(BEAM.cut - BEAM.soft), 0, row(BEAM.cut + BEAM.soft));
+        g.addColorStop(0, '#fff');
+        g.addColorStop(1, '#000');
+        c.fillStyle = g;
+        c.fillRect(0, 0, S, S);
+        bl.map = new THREE.CanvasTexture(cv);
+      }
+      bl.visible = false;
+      this.body.add(bl, bt);
+      this.beamLight = bl;
+      // the shaft: the cone from the lamp to the velvet, seen only over its last stretch (from the plinth's front to
+      // the velvet: nearer the lens it veiled the frame), soft at its rim (it fades where its surface turns edge-on)
+      const dir = aim.clone().sub(from).normalize();
+      const len = from.distanceTo(aim);
+      this.beamShaft = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: BEAM.color.clone() }, uOpacity: { value: 0 } },
+        vertexShader: /* glsl */ `
+          varying vec3 vN; varying vec3 vV; varying float vAlong;
+          void main() {
+            vAlong = 1.0 - uv.y;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vN = normalize(normalMatrix * normal);
+            vV = -mv.xyz;
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor; uniform float uOpacity;
+          varying vec3 vN; varying vec3 vV; varying float vAlong;
+          void main() {
+            float facing = abs(dot(normalize(vN), normalize(vV)));
+            float a = pow(facing, 2.5) * smoothstep(0.55, 0.8, vAlong) * (1.0 - 0.5 * vAlong) * uOpacity;
+            gl_FragColor = vec4(uColor * a, 1.0);
+          }`,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      });
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.004, Math.tan(BEAM.angle) * len * 0.85, len, 48, 1, true), this.beamShaft);
+      cone.position.copy(from).addScaledVector(dir, len / 2);
+      cone.quaternion.setFromUnitVectors(V(0, -1, 0), dir);
+      cone.renderOrder = 3;
+      cone.visible = false;
+      this.body.add(cone);
+      this.beamCone = cone;
+    }
     this.centre.position.set(0, cyc, zf + 0.02);
     this.body.add(this.centre);
 
@@ -979,6 +1120,15 @@ export class Cabinet {
     this.emptyPlateMat.emissiveIntensity = 0.05 + 0.07 * empty;
     this.spot.intensity = LIGHT.spot * empty;
     this.dustMat.opacity = 0.18 * empty;
+    const beam = p.beam ?? 0;
+    if (this.beamLight) {
+      this.beamLight.visible = beam > 0.002;
+      this.beamLight.intensity = BEAM.power * beam;
+    }
+    if (this.beamShaft && this.beamCone) {
+      this.beamShaft.uniforms.uOpacity.value = BEAM.shaft * beam;
+      this.beamCone.visible = beam > 0.002;
+    }
     // doors: swing out about the hinges with a little overshoot-free ease
     const a = smooth(p.open ?? 0) * THREE.MathUtils.degToRad(100);
     for (const d of this.doors) d.rotation.y = (d.userData.sx as number) * a;

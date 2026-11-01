@@ -66,8 +66,20 @@ const SINK = 0.9;
 /** B: the camera's dip on the button chord (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a 3 mm shake
  *  at full on the chord's frame) */
 const BUTTON_DIP = 0.0025;
+/** B: the camera on the empty plinth: aimed aimH (m) over its top, from off (m), a slow push of B_PUSH over the shot.
+ *  9:16 (sweep 7): closer and lower, the plinth two thirds down with the museum spot's pool on the velvet behind it, the
+ *  shelf above out of the frame's top (it was 0.98 m off at 44°, the plinth a small thing at the foot of a frame of
+ *  flat velvet under the upper shelf's glare) */
+const B_CAM = { aimH: 0.035, off: new THREE.Vector3(0.06, 0.13, 0.62), fov: 30 };
+const B_CAM_P = { aimH: 0.1, off: new THREE.Vector3(0.04, 0.05, 0.78), fov: 40 };
+const B_PUSH = new THREE.Vector3(-0.015, -0.03, -0.12);
 /** B: the pale spot on the empty plinth (× builder C's empty) */
 const EMPTY_SPOT = 0.14;
+/** B: the museum spot on the empty plinth (hc-cabinet BEAM, `beam`): it rises over this long from B's cut, and keeps
+ *  this share of itself as the cabinet sinks, so the lit empty place is the last thing left (sweep 7: B was the empty
+ *  plinth on flat, defocused blue velvet) */
+const BEAM_RISE = 0.9;
+const BEAM_SINK = 0.45;
 /** the company on the toy stage: who, where (stage-local x), height (m, theatre-local) */
 const COMPANY: { kind: Sitter; x: number; h: number; hat?: boolean; facing?: 1 | -1 }[] = [
   { kind: 'man', x: -0.2, h: 0.15, hat: true },
@@ -243,9 +255,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
   const u = easeInOutCubic(seg(t, T.we2 - B_LEAD, T.t1));
   // aimed at the empty air above the plinth, where something would stand; looking a little down on it
   // (portrait: the plinth low in frame, the favourites on the shelf above it in the top)
-  const tgt = plinth.clone().add(V(0, P ? 0.17 : 0.035, 0));
-  const pos = tgt.clone().add(P ? V(0.05, 0.05, 0.98) : V(0.06, 0.13, 0.62)).add(V(-0.015, -0.03, -0.12).multiplyScalar(u));
-  return { pos, tgt, fov: P ? 44 : 30, focus: pos.distanceTo(plinth), ap: 0.006 };
+  const bc = P ? B_CAM_P : B_CAM;
+  const tgt = plinth.clone().add(V(0, bc.aimH, 0));
+  const pos = tgt.clone().add(bc.off).add(B_PUSH.clone().multiplyScalar(u));
+  return { pos, tgt, fov: bc.fov, focus: pos.distanceTo(plinth), ap: 0.006 };
 }
 
 // ---------------------------------------------------------------- the section
@@ -333,7 +346,7 @@ const section: CinemaSection = {
       c.paper.rotation.z += BREATH.amp * Math.sin(Math.PI * minJerk(seg(t, a, a + BREATH.dur))) * (c.paper.scale.x < 0 ? -1 : 1);
     });
     // ---- the cabinet: lit, doors open, the empty plinth's pale spot; the button flashes it
-    W.cab.update({ t, glow: 1 - 0.7 * sink, lit: 1, open: 1, empty: (s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + 0.6)) : 0.3) * EMPTY_SPOT, flash: button, frost: 0.4 });
+    W.cab.update({ t, glow: 1 - 0.7 * sink, lit: 1, open: 1, empty: (s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + 0.6)) : 0.3) * EMPTY_SPOT, beam: s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + BEAM_RISE)) * (1 - BEAM_SINK * sink) : 0, flash: button, frost: 0.4 });
     // ---- the letters
     for (let i = 0; i < SWIRL_N; i++) W.swirl.pose(i, s === 'A' ? swirlPose(t, i) : { pos: V(0, -5, 0), show: 0 });
     W.swirl.commit();
