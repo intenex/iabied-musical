@@ -61,7 +61,7 @@ const L_START = { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE
 const L_HEARTH = 0.7;
 /** L, through "mind": the whole forge diorama with its rip glowing above it (forge-local, scaled) */
 const L_MID = { l: { pos: new THREE.Vector3(0.6, 2.2, 6.2), tgt: new THREE.Vector3(0.1, 1.15, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.2, 2.4, 8.4), tgt: new THREE.Vector3(0.0, 1.35, -0.6), fov: 58 } };
-const L_END = { l: { pos: new THREE.Vector3(-10.5, 7.5, 12.5), tgt: new THREE.Vector3(5.0, 0.3, -3.2), fov: 40 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
+const L_END = { l: { pos: new THREE.Vector3(0.4, 9.6, 16.4), tgt: new THREE.Vector3(7.2, -0.8, -4.4), fov: 37 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
 /** L: the move to L_MID starts on the cut into v2b, which the film puts this long before "That's" (video.ts
  *  sectionAt's LEAD; it used to start at the section's clock range, a second before the cut, so the shot opened
  *  mid-move), and lands on the forge L_MID_HOLD before the cut on "more", on a smoothstep (the rip glows on "mind"
@@ -76,6 +76,12 @@ const L_MID_HOLD = 0.15;
 const L_WIDE_LEAD = 0.1;
 const L_WIDE_IN = 0.85;
 const L_END_BY = 0.3;
+/** L and T (sweep 7): the gallery in the dark. Each pool's light spills past its board onto the velvet (`spill` ×
+ *  its radius, soft from 0.8), dust drifts in the beams (`motes`), the haze is thinner in T's close (`beamT`), and a
+ *  cool moon skims the velvet from behind the line (`rim`, × LADDER_RIM.power) so the floor reads out to the dark;
+ *  `velvet` lifts the cloth's colour so its pile shows where the pools spill; `tttL` dims the near (white) board in the
+ *  wide so it doesn't burn */
+const GALLERY = { spill: 1.6, motes: 1, beamL: 0.42, beamT: 0.38, rim: 1, velvet: 2.2, tttL: 0.8 };
 /** T: the tic-tac-toe game (X then O, a draw), one move every TTT_STEP s from "Tic-tac-toe" */
 const TTT_GAME = ['b2', 'a1', 'c3', 'a3', 'a2', 'c2', 'b1', 'b3', 'c1'];
 const TTT_STEP = 0.13;
@@ -248,13 +254,19 @@ const section: CinemaSection = {
     // after "change", the endless board runs out under everything: the other rungs go dark
     const others = 1 - smooth(seg(t, T.change, T.rules2));
     const lightsOut = smooth(seg(t, T.rules2 + LIGHTS_OUT_FROM, T.now - NOW_CUT_LEAD));
+    const gal = shot === 'L' || shot === 'T';
+    const pool = gal ? { spill: GALLERY.spill, motes: GALLERY.motes, beam: shot === 'T' ? GALLERY.beamT : GALLERY.beamL } : {};
     L.set({
       t,
       sub,
-      ttt: { light: on(T.knows) * (shot === 'E' ? others : 1), placard: plac, tree: shot === 'T' ? seg(t, T.theres - 0.05, T.theres - 0.05 + TREE_DUR) : 0, outcomes: seg(t, T.whole1 - 0.1, T.whole1 + 0.3), show: shot === 'E' ? others : 1 },
-      chess: { light: on(T.more) * (shot === 'E' ? others : 1), placard: plac, tree: shot === 'C' ? seg(t, T.chess, T.chess + CHESS_TREE_DUR) : 0, cage: seg(t, T.understand - 0.3, T.cage), show: shot === 'E' ? others : 1 },
-      fog: { light: on(T.rules1) * (shot === 'E' ? others : 1), placard: plac, fog: seg(t, T.hide - 0.4, T.hide + 0.5), show: shot === 'E' ? others : 1 },
+      rim: gal ? GALLERY.rim : 0,
+      // (not in the forge's close: the velvet there takes the hearth, which would only brighten it as it comes in)
+      velvet: gal && !(shot === 'L' && sub.frameT < T.more - L_WIDE_LEAD) ? GALLERY.velvet : 1,
+      ttt: { ...pool, light: on(T.knows) * (shot === 'E' ? others : shot === 'L' ? GALLERY.tttL : 1), placard: plac, tree: shot === 'T' ? seg(t, T.theres - 0.05, T.theres - 0.05 + TREE_DUR) : 0, outcomes: seg(t, T.whole1 - 0.1, T.whole1 + 0.3), show: shot === 'E' ? others : 1 },
+      chess: { ...pool, light: on(T.more) * (shot === 'E' ? others : 1), placard: plac, tree: shot === 'C' ? seg(t, T.chess, T.chess + CHESS_TREE_DUR) : 0, cage: seg(t, T.understand - 0.3, T.cage), show: shot === 'E' ? others : 1 },
+      fog: { ...pool, light: on(T.rules1) * (shot === 'E' ? others : 1), placard: plac, fog: seg(t, T.hide - 0.4, T.hide + 0.5), show: shot === 'E' ? others : 1 },
       edge: {
+        ...pool,
         // as the beach's fire comes up, the board's own pool goes out: one square stays lit (all in the wide, before the cut)
         light: on(T.than) * (1 - (1 - POOL_LEFT) * lightsOut),
         placard: plac,

@@ -40,7 +40,7 @@ import { loadFonts } from '../../motion/fonts.ts';
  *
  * ── Every sub-frame ──────────────────────────────────────────────────────
  *   ladder.set({ t, sub, ttt?, chess?, fog?, edge? })   (sub = the SubFrame: soft shadows)
- *   rung.set({ t, sub, light 0..1, radius?, beam 0..1, show 0..1, placard 0..1, mod?, ...per rung })
+ *   rung.set({ t, sub, light 0..1, radius?, beam 0..1, spill?, motes?, show 0..1, placard 0..1, mod?, ...per rung })
  *     mod(id, pose)   edit any piece's InkPose before it's applied (id = its START square)
  *       e.g. strike a piece:  mod: (id, p) => { if (id === 'g8') Object.assign(p, struck(t, tHit)) }
  *       e.g. hop a knight:    mod: (id, p) => { if (id === 'g1') Object.assign(p, hop('g1', 'f3', u)) }
@@ -71,7 +71,9 @@ import { loadFonts } from '../../motion/fonts.ts';
  *   woodcutMaterial(o) → a lit MeshStandardMaterial printed in woodcut ink
  *     (hatching follows `mode`, reacts to the real light, un-inks, frosts):
  *     mat.userData.u.{uUnInk, uGlow, uFrostO, uFrostR, uFrostAmt, uDim}
- *   PoolLight   a spot from above with soft shadows and a haze beam
+ *   PoolLight   a spot from above with soft shadows and a haze beam; set({ spill }) lets its light run past the
+ *               board onto the velvet, set({ motes }) puts dust in the beam (BeamMotes, MOTES)
+ *   ladder.set({ rim, velvet })   a cool moon behind the line (LADDER_RIM) and the velvet's lift (sweep 7)
  *   velvetMaterial(env)   the black velvet
  */
 
@@ -461,8 +463,11 @@ export class PoolLight {
   readonly group = new THREE.Group();
   readonly spot: THREE.SpotLight;
   readonly beam = new SpotBeam();
+  /** dust drifting in the beam (off unless set({ motes }) asks for it) */
+  readonly motes = new BeamMotes();
   constructor(r: THREE.WebGLRenderer, readonly o: PoolOpts = {}) {
     enableShadows(r);
+    this.group.add(this.motes.points);
     this.spot = new THREE.SpotLight(o.color ?? PS.fireHot, 0, 0, 0.4, 0.22, 2);
     this.spot.castShadow = true;
     const S = o.shadow ?? 2048;
@@ -477,14 +482,20 @@ export class PoolLight {
    * at = world floor centre of the pool; light 0..1 dims it; radius / height in
    * world units; beam 0..1 = the haze cone; sub = the SubFrame (soft shadows)
    */
-  set(p: { at: THREE.Vector3; light?: number; radius?: number; height?: number; power?: number; color?: THREE.ColorRepresentation; beam?: number; sub?: { k: number; n: number }; soft?: number; time?: number }) {
+  /**
+   * spill (default 1): the light's cone reaches spill × radius, softening from 0.8 × radius out, so the velvet
+   * round the board catches the edge of the pool (the haze cone keeps `radius`); motes 0..1: dust in the beam
+   */
+  set(p: { at: THREE.Vector3; light?: number; radius?: number; height?: number; power?: number; color?: THREE.ColorRepresentation; beam?: number; sub?: { k: number; n: number }; soft?: number; time?: number; spill?: number; motes?: number }) {
     const h = p.height ?? this.o.height ?? 7;
     const rad = p.radius ?? this.o.radius ?? 2.5;
     const lean = this.o.lean ?? 0.35;
     const light = clamp01(p.light ?? 1);
     const pos = new THREE.Vector3(p.at.x, p.at.y + h, p.at.z + h * lean);
     const L = Math.hypot(h, h * lean);
-    this.spot.angle = Math.atan(rad / L);
+    const spill = Math.max(1, p.spill ?? 1);
+    this.spot.angle = Math.atan((rad * spill) / L);
+    this.spot.penumbra = spill > 1 ? 1 - 0.78 / spill : 0.22;
     this.spot.position.copy(pos);
     this.spot.target.position.copy(p.at);
     // intensity scales with distance² so the pool's brightness holds whatever its height
@@ -504,6 +515,98 @@ export class PoolLight {
     this.spot.target.updateMatrixWorld();
     const beam = (p.beam ?? 0.6) * light;
     this.beam.set({ from: pos, to: p.at, radius: rad * 1.02, color: p.color ?? this.o.color ?? PS.fireHot, amt: 0.05 * beam, time: p.time ?? 0 });
+    // the motes keep to the lamp's still position (not the soft-shadow jitter above)
+    this.motes.set({ from: new THREE.Vector3(p.at.x, p.at.y + h, p.at.z + h * lean), to: p.at, radius: rad, color: p.color ?? this.o.color ?? PS.fireHot, amt: (p.motes ?? 0) * light, time: p.time ?? 0 });
+  }
+}
+
+/**
+ * Dust in a pool's beam: a few hundred specks inside the cone, drifting down and sideways very slowly, each catching
+ * the lamp now and then (a slow glint). Brightest near the lamp's axis, gone near the floor, the lamp and the lens.
+ */
+export const MOTES = {
+  /** specks per beam */
+  n: 260,
+  /** speck size (world m) and the most pixels it may cover at 1080 lines */
+  size: 0.014,
+  maxPx: 3.2,
+  /** drift: down the beam (fraction of its length per s) and sideways (m) */
+  fall: 0.006,
+  sway: 0.05,
+  /** brightness (additive, × the lamp colour) */
+  gain: 1.3,
+};
+export class BeamMotes {
+  readonly points: THREE.Points;
+  private mat: THREE.ShaderMaterial;
+  constructor(n = MOTES.n) {
+    const g = new THREE.BufferGeometry();
+    const seed = new Float32Array(n * 4);
+    let r = 0x2f6e2b1;
+    const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < n; i++) seed.set([rnd(), rnd(), rnd(), rnd()], i * 4);
+    g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+    // positions are made in the shader; a dummy attribute keeps three happy
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uFrom: { value: new THREE.Vector3() },
+        uTo: { value: new THREE.Vector3() },
+        uRad: { value: 1 },
+        uCol: { value: new THREE.Color() },
+        uAmt: { value: 0 },
+        uTime: { value: 0 },
+        uPx: { value: 540 },
+      },
+      vertexShader: /* glsl */ `attribute vec4 aSeed; uniform vec3 uFrom, uTo; uniform float uRad, uTime, uPx, uAmt; varying float vB;
+        void main(){
+          vec3 ax = uTo - uFrom; float L = length(ax); vec3 d = ax / L;
+          vec3 a = normalize(cross(abs(d.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), d)); vec3 b = cross(d, a);
+          // along the beam: a slow fall that wraps; the envelope hides the wrap
+          // (uniform in the cone's volume, which grows as u², so u = cube root)
+          float u = pow(fract(aSeed.x + uTime * ${MOTES.fall.toFixed(4)} * (0.6 + 0.8 * aSeed.w)), 0.3333);
+          float rr = sqrt(aSeed.y) * 0.92;
+          float th = aSeed.z * 6.2832 + uTime * 0.05 * (aSeed.w - 0.5);
+          vec3 p = uFrom + d * (u * L) + (a * cos(th) + b * sin(th)) * (rr * uRad * u);
+          p += vec3(sin(uTime * 0.31 + aSeed.z * 40.0), sin(uTime * 0.23 + aSeed.w * 30.0) * 0.5, cos(uTime * 0.27 + aSeed.y * 50.0)) * ${MOTES.sway.toFixed(3)} * (0.5 + aSeed.w);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float dist = -mv.z;
+          float px = ${MOTES.size.toFixed(4)} * (0.45 + 1.1 * aSeed.w * aSeed.w) * projectionMatrix[1][1] * uPx / max(dist, 0.01);
+          gl_PointSize = clamp(px, 1.0, ${MOTES.maxPx.toFixed(2)} * uPx / 540.0);
+          // brighter near the axis and the lamp; gone at both ends; a slow glint as each speck turns
+          float env = smoothstep(0.08, 0.25, u) * (1.0 - smoothstep(0.82, 0.97, u));
+          float core = 1.0 - 0.6 * rr;
+          float glint = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * (0.6 + 1.2 * aSeed.y) + aSeed.x * 50.0), 3.0);
+          float lens = smoothstep(1.2, 3.5, dist);
+          // a speck smaller than a pixel spreads its light: keep its total, not its peak
+          float cov = min(1.0, px * px);
+          vB = uAmt * env * core * glint * lens * cov * ${MOTES.gain.toFixed(2)};
+        }`,
+      fragmentShader: /* glsl */ `uniform vec3 uCol; varying float vB;
+        void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float f = max(0.0, 1.0 - dot(q, q)); gl_FragColor = vec4(uCol * vB * f * f, 1.0); }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.points = new THREE.Points(g, this.mat);
+    this.points.frustumCulled = false;
+    this.points.visible = false;
+  }
+  set(p: { from: THREE.Vector3; to: THREE.Vector3; radius: number; color: THREE.ColorRepresentation; amt: number; time: number }) {
+    const u = this.mat.uniforms;
+    u.uFrom.value.copy(p.from);
+    u.uTo.value.copy(p.to);
+    u.uRad.value = p.radius;
+    u.uCol.value.set(p.color as THREE.ColorRepresentation);
+    u.uAmt.value = p.amt;
+    u.uTime.value = p.time;
+    this.points.visible = p.amt > 0.001;
+    this.points.onBeforeRender = (r) => {
+      const v = new THREE.Vector2();
+      r.getDrawingBufferSize(v);
+      u.uPx.value = v.y / 2;
+    };
   }
 }
 
@@ -1477,6 +1580,10 @@ export interface RungPose {
   radius?: number;
   /** haze in the beam 0..1 */
   beam?: number;
+  /** the pool's light reaches spill × radius, so the velvet round the board catches its edge (1 = the board only) */
+  spill?: number;
+  /** dust drifting in the beam 0..1 */
+  motes?: number;
   /** the whole rung 0..1 (scales in) */
   show?: number;
   placard?: number;
@@ -1522,7 +1629,7 @@ abstract class Rung {
     this.group.visible = s > 0.001;
     if (!this.group.visible) return false;
     // the pool lives in the rung's own frame (keep the rung group unscaled; scale `board` instead)
-    this.pool.set({ at: new THREE.Vector3(0, 0, 0), light: (p.light ?? 1) * s, radius: p.radius, beam: p.beam, sub: p.sub, time: p.t });
+    this.pool.set({ at: new THREE.Vector3(0, 0, 0), light: (p.light ?? 1) * s, radius: p.radius, beam: p.beam, sub: p.sub, time: p.t, spill: p.spill, motes: p.motes });
     if (this.placard) {
       this.placard.group.position.set(0, 0, placardZ + 0.25);
       this.placard.group.rotation.set(-0.2, 0.35, 0);
@@ -1939,6 +2046,9 @@ export const LADDER = {
   fog: new THREE.Vector3(11.2, 0, -6.4),
   edge: new THREE.Vector3(16.8, 0, -9.6),
 };
+/** the moon behind the line of boards (Ladder.set({ rim })): a soft spot behind and beyond the fourth board, low, so
+ *  it grazes the velvet toward the lens and rims the plinths and pieces; it falls off (decay 2) into the dark */
+export const LADDER_RIM = { from: new THREE.Vector3(30, 12, -34), at: new THREE.Vector3(7, 0, -4.5), angle: 0.8, power: 700, tint: 0.45 };
 export interface LadderOpts {
   /** per-rung options (moves, placards, pools) */
   ttt?: TttRungOpts;
@@ -1953,6 +2063,9 @@ export class Ladder {
   readonly rungs: { ttt: TttRung; chess: ChessRung; fog: FogRung; edge: EdgeRung };
   readonly floor?: THREE.Mesh;
   private moon: THREE.HemisphereLight;
+  /** a cool moon skimming the velvet from behind the line (off unless set({ rim })) */
+  private rim: THREE.SpotLight;
+  private velvet0 = new THREE.Color(0x0b0a0c);
   constructor(cin: { renderer: THREE.WebGLRenderer; envMap: THREE.Texture }, o: LadderOpts = {}) {
     this.rungs = {
       ttt: new TttRung(cin, o.ttt),
@@ -1972,17 +2085,29 @@ export class Ladder {
     }
     this.moon = new THREE.HemisphereLight(PS.moon, 0x000000, 0.02);
     this.group.add(this.moon);
+    // a spot with a real falloff, so the velvet glows behind the boards and goes dark well before the floor's edge
+    this.rim = new THREE.SpotLight(new THREE.Color(PS.moon).lerp(new THREE.Color(PS.cotton), LADDER_RIM.tint), 0, 0, LADDER_RIM.angle, 1, 2);
+    this.rim.position.copy(LADDER_RIM.from);
+    this.rim.target.position.copy(LADDER_RIM.at);
+    this.group.add(this.rim, this.rim.target);
   }
   set(p: {
     t: number;
     sub?: { k: number; n: number };
     moon?: number;
+    /** the moon skimming the velvet from behind the line 0..1 (× LADDER_RIM.power) */
+    rim?: number;
+    /** the velvet's colour × this (1 = near black; its pile shows in the pools' spill above ~1.5) */
+    velvet?: number;
     ttt?: Partial<Parameters<TttRung['set']>[0]>;
     chess?: Partial<Parameters<ChessRung['set']>[0]>;
     fog?: Partial<Parameters<FogRung['set']>[0]>;
     edge?: Partial<Parameters<EdgeRung['set']>[0]>;
   }) {
     this.moon.intensity = p.moon ?? 0.02;
+    this.rim.intensity = (p.rim ?? 0) * LADDER_RIM.power;
+    this.rim.visible = this.rim.intensity > 0.001;
+    if (this.floor) (this.floor.material as THREE.MeshPhysicalMaterial).color.copy(this.velvet0).multiplyScalar(p.velvet ?? 1);
     this.rungs.ttt.set({ t: p.t, sub: p.sub, ...p.ttt });
     this.rungs.chess.set({ t: p.t, sub: p.sub, ...p.chess });
     this.rungs.fog.set({ t: p.t, sub: p.sub, ...p.fog });
