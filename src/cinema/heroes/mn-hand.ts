@@ -6,9 +6,12 @@ import type { MnPhone, ThumbState } from './mn-phone.ts';
 /**
  * THE HAND (No. 11 "Sable-Mini"; builder A; part of heroes/mn-phone.ts): your
  * right hand holding the phone. No. 02's anatomical SDF hand (heroes/ay-hand.ts)
- * meshed ONCE in a grip solved against the phone's own shape (the fingers
- * curl round the left edge until their tips meet the aluminium band, never
- * over the glass; the pads flatten against the metal), skinned, and its
+ * meshed ONCE in a grip solved against the phone's own shape (the four
+ * fingers lie up the phone's back, GRIP.fingers, and each end joint closes
+ * until its pad meets the phone: the index rests on the back, the other three
+ * tuck their tips against the back-left corner, behind the band, so no
+ * fingertip shows past the left edge in front views; the pads flatten against
+ * the metal), skinned, and its
  * thumb posed every sub-frame by a small Gauss-Newton IK so the thumb's pad
  * lands on a screen point (UI points) at a given lift: it touches the glass
  * and never passes through it (the pad's surface point is the target, lift >= 0).
@@ -56,6 +59,17 @@ export const GRIP = {
   lo: [-0.5, -1.1, -1.6, -0.4, -0.35],
   hi: [1.3, 1.3, 1.3, 1.35, 1.5],
   skin: 0xc99a82,
+  /** the four fingers (index, middle, ring, pinky): yaw at the knuckle (+ toward the thumb) and flex at the knuckle,
+   *  middle and end joints (rad). The grip solve then closes only the END joint, from `close` short of the given
+   *  flex, until the fingertip's pad meets the phone's left band (or the back, for the index) */
+  fingers: [
+    { yaw: 0.05, flex: [0.0, 0.15, 0.44] },
+    { yaw: 0.1, flex: [0.0, 0.2, 0.38] },
+    { yaw: 0.15, flex: [0.0, 0.2, 0.37] },
+    { yaw: 0.15, flex: [0.0, 0.15, 0.4] },
+  ] as { yaw: number; flex: [number, number, number] }[],
+  /** how far short of `fingers[].flex[2]` the end joint starts before the solve closes it onto the phone (rad) */
+  close: 0.35,
 };
 
 /** the phone as an SDF in its own frame (metres) */
@@ -97,17 +111,18 @@ function inHand(f: (x: number, y: number, z: number) => number) {
   return (x: number, y: number, z: number) => f(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]);
 }
 
-/** the grip pose: start open, curl the four fingers round the phone until they touch */
+/** the grip pose: the fingers as GRIP.fingers, each end joint opened by GRIP.close and closed by the solve until it touches */
 function gripPose(): HandPose {
   const P0 = restPose();
   P0.fingers.forEach((f, i) => {
-    f.flex = [0.15 + i * 0.05, 0.12, 0.1];
-    f.yaw = [0.05, 0.0, -0.05, -0.12][i];
+    const F = GRIP.fingers[i];
+    f.flex = [F.flex[0], F.flex[1], F.flex[2] - GRIP.close];
+    f.yaw = F.yaw;
   });
   const q = GRIP.q0;
   P0.thumb = { flex0: q[0], swing: q[1], roll: q[2], flex: [q[3], q[4]] };
   P0.armDir = [-0.95, -0.1, 0.2];
-  const P = solveGrip(P0, inHand(gripSDF), { press: 0.0006 });
+  const P = solveGrip(P0, inHand(gripSDF), { press: 0.0006, speeds: [0, 0, 1] });
   // the thumb is meshed hovering clear of the glass (so the phone never carves it flat), then posed live by the IK
   const s = thumbIK(handBasis(), GRIP.bindThumb.x, GRIP.bindThumb.y, GRIP.bindThumb.lift);
   P.thumb = { flex0: s.q[0], swing: s.q[1], roll: s.q[2], flex: [s.q[3], s.q[4]] };
