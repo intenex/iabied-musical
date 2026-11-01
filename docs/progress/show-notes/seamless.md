@@ -2,7 +2,7 @@
 
 ## RESUME HERE
 
-- **State:** built and measured on branch `show-seamless` (worktree `out/wt-seamless`, dev server 5341). Not merged, not deployed.
+- **State:** built and measured on branch `show-seamless` (worktree `out/wt-seamless`, dev server 5341), rebased onto main after the new Overture (`show-overture`, book-00 r8) and re-measured there. Not merged, not deployed.
 - **To ship (the director):** merge `show-seamless` into main and deploy the site as usual. Nothing else changes: no films, no release folders.
 - **Not verified on a real iPhone or desktop Safari.** WebKit was tested headless (Playwright's WebKit, native HLS). iOS's autoplay rules can't be tested headless; see "Phones and Safari" below for what the pool relies on.
 
@@ -67,9 +67,32 @@ npx tsx tools/site/show-controls-check.ts --base http://127.0.0.1:5341
 ```
 
 - `--lead` is how far before the item's end to start. Use `PRELOAD_S` + 4: 24 now, 14 for the old code.
-- `--from intermission` times the card → 10 hand-off; `--block book-02` makes book-02 a radio play.
+- `--from intermission` times the card → 10 hand-off.
+- `--block book-02` makes book-02 a radio play.
+- `--delay book-01:3500` holds each of book-01's stream requests 3.5 s, so it isn't ready at the hand-off.
+- `--kbps`/`--rtt` slow the link once the page is up.
 - **Run one probe at a time.** The screencast drops frames when the Mac is busy, so its "black at the cut" reads long; the in-page numbers are not affected.
 - The probe's "near-black run" also counts black that's in the films themselves. Easy Call opens on near-black, and several songs end on black. Read it together with "frames decoded when it came on stage" and the saved frames (`--out`).
+
+## The overture → prologue hand-off (after the `show-overture` merge)
+
+The overture's `SEAMLESS_INTO` (`book-00` → `book-01`) is kept: that hand-off never dips. Now it is also a straight cut like every other hand-off. There's one difference: if the prologue isn't ready when the overture ends, the overture holds its last frame (which is the prologue's first) until the prologue can start, for up to `SEAMLESS_HOLD_MS` (12 s), then cuts anyway. The hold applies even to a "next" pressed by hand. Every other hand-off whose next item isn't ready still dips.
+- Tested by holding back book-01's stream requests 3.5 s each (`--delay book-01:3500`): the overture held for 3.17 s, with no dip and the chrome hidden. The prologue then came up with its first frame already decoded.
+
+**Re-measured on the merged code:**
+
+| hand-off | Chrome: sound / dip / chrome | WebKit: sound / dip / chrome |
+|---|---|---|
+| overture (r8) → 01 | +35 ms / 0 / hidden | −1 / 0 / hidden |
+| 01 → Easy Call | +35 / 0 / hidden | −131 / 0 / hidden |
+| Easy Call → 02 | +9 / 0 / hidden | −86 / 0 / hidden |
+| 09b → intermission card | — / 0 / hidden | |
+| intermission → 10 | 0 / 0 / hidden | +70 / 0 / hidden |
+| 19 → curtain call (radio play) | +29 / 0 / hidden | +1 / 0 / hidden |
+| 02 radio play → And Yet | +20 / 0 / hidden | |
+| 03 → its song, 9:16 | +34 / 0 / hidden | |
+
+`show-controls-check.ts`: all 11 ok. `tsc`: clean.
 
 ## Measurements (2026-11-02)
 

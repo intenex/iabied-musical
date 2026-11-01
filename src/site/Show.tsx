@@ -63,6 +63,8 @@ const CC_KEY = 'iabied.show.cc';
  * prologue's frame 0, its cast settled into the prologue's opening pose, the prologue's room tone already playing)
  */
 const SEAMLESS_INTO: Record<string, string> = { 'book-00': 'book-01' };
+/** how long a SEAMLESS_INTO hand-off holds the last frame for a next item that isn't ready, before cutting anyway */
+const SEAMLESS_HOLD_MS = 12000;
 const seamlessOut = (c: Cursor) => !c.side && SEAMLESS_INTO[ORDER[c.idx]?.id] !== undefined && SEAMLESS_INTO[ORDER[c.idx].id] === ORDER[c.idx + 1]?.id;
 /**
  * START_LAG: how long Safari's own HLS player takes from play() to the media's clock moving (~150 ms, WebKit
@@ -158,7 +160,7 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     starting.current = { key, at: performance.now(), t: s?.t ?? 0 };
     handles.current.get(key)?.play();
   };
-  const transition = (next: Cursor | 'end', o: { after?: boolean; now?: boolean; auto?: boolean; seamless?: boolean } = {}) => {
+  const transition = (next: Cursor | 'end', o: { after?: boolean; now?: boolean; auto?: boolean; seamless?: boolean; held?: number } = {}) => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
     const nk = next === 'end' ? null : cursorKey(next);
@@ -167,6 +169,12 @@ export function ShowView({ item, mode: mode0 }: { item?: string; mode: Mode }) {
     // SEAMLESS_INTO (the overture into the prologue) cuts straight even when asked by hand, and never dips
     const seamless = !!o.seamless && !!nk;
     const cut = (!!o.auto || seamless) && !!nk && ready(ns);
+    // the prologue not ready yet (a slow link): the overture holds its last frame, which is the prologue's first,
+    // until it is (up to SEAMLESS_HOLD_MS); any other move cancels the wait (it clears the timers)
+    if (seamless && !cut && states.current.has(nk!) && (o.held ?? 0) < SEAMLESS_HOLD_MS) {
+      later(() => transition(next, { ...o, held: (o.held ?? 0) + 100 }), 100);
+      return;
+    }
     const started = !!nk && early.current?.key === nk;
     early.current = null;
     predip.current = null;

@@ -77,17 +77,29 @@ const wk = engine === 'webkit';
 const browser = wk ? await webkit.launch({ headless: true, executablePath: process.env.WEBKIT_PATH || undefined }) : await launch();
 const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
 if (block) await ctx.route(`https://iabied-films.pages.dev/${block}/**`, (r) => r.abort());
+/** --delay book-01:9000: hold that item's stream requests this long (the next item not ready at the hand-off) */
+const delay = arg('--delay', '');
+if (delay) {
+  const [id, ms] = delay.split(':');
+  await ctx.route(`https://iabied-films.pages.dev/${id}/**`, async (r) => {
+    await new Promise((res) => setTimeout(res, Number(ms)));
+    await r.continue().catch(() => {});
+  });
+}
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 page.on('console', (m) => m.type() === 'error' && console.log('[console]', m.text().slice(0, 200)));
 await page.addInitScript(INSTR);
-if (!wk && (kbps || rtt)) {
+
+const url = `${base}/show/${from}${mode === 'play' ? '/play' : ''}`;
+await page.goto(url);
+// the slower link starts once the page and the first item are up (the dev server's hundreds of modules would time out)
+const slowLink = async () => {
+  if (wk || !(kbps || rtt)) return;
   const net = await ctx.newCDPSession(page);
   await net.send('Network.enable');
   await net.send('Network.emulateNetworkConditions', { offline: false, latency: rtt, downloadThroughput: kbps ? (kbps * 1000) / 8 : -1, uploadThroughput: -1 });
-}
-const url = `${base}/show/${from}${mode === 'play' ? '/play' : ''}`;
-await page.goto(url);
+};
 const card = from === 'intermission';
 let fromId = 0, dur = 8;
 if (card) await page.waitForSelector('.show-slot.on', { timeout: 30000 });
@@ -97,6 +109,7 @@ else {
   dur = (await page.evaluate(`window.__seam.active().duration`)) as number;
   await page.evaluate(`(() => { const m = window.__seam.active(); m.currentTime = Math.max(0, m.duration - ${lead}); })()`);
 }
+await slowLink();
 console.log(`${url} (${engine}, ${aspect}, ${mode}${block ? `, blocking ${block}` : ''}${kbps ? `, ${kbps} kbit/s` : ''}${rtt ? `, rtt ${rtt} ms` : ''}): item media #${fromId}, ${dur.toFixed(2)} s; seeked to end - ${lead} s`);
 
 // the screen as composited
