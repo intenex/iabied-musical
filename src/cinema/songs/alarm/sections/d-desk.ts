@@ -54,6 +54,12 @@ const SWEEP = { push: 0.12, contact: 0.16, friction: 1.0, follow: 0.3, touch: 0.
  *  carried under it, accelerating, and leaves it at the hand's speed (2·push/contact) to slide on by friction */
 const PALM = { inset: 0.05, above: 0.012, fing: new THREE.Vector3(-0.45, -0.05, 0.9) };
 
+/** (mv7) the lamp's light bounced off the white report up onto him: a soft spot from just above the paper aimed at
+ *  his chest (no shadow), its cone above the desk top so it lights him and not the desk. He stood behind the lamp's
+ *  pool, lit only by the rim from behind: a black mass over the desk (sweep 7 B5). `i` its strength, `up` how far
+ *  above the paper it sits (m), `angle` the cone's half-angle (rad), `dist` its reach (m) */
+const BOUNCE = { i: 0.18, up: 0.03, angle: 0.5, dist: 1.6 };
+
 export const DESK_CAM = {
   land: { pos: new THREE.Vector3(0.06, 1.42, 0.62), look: new THREE.Vector3(0.0, 0.84, -0.14), fov: 36, push: 0.06 },
   // (mv7 w4) 5 cm left with the 9:16 layout, so the gauge's face is whole at the left edge (was pos x 0.02, look x 0.0).
@@ -72,6 +78,7 @@ export class Desk {
   readonly official: AlPerson;
   private stamp = new THREE.Group();
   private lamp: THREE.SpotLight;
+  private bounce: THREE.SpotLight;
   private top!: THREE.Mesh;
 
   constructor(private cin: Cinema) {
@@ -124,6 +131,10 @@ export class Desk {
     rim.position.set(0.9, 2.1, -1.2);
     rim.target.position.set(0, TOP + 0.1, 0);
     g.add(rim, rim.target);
+    // the report's bounce onto the official (BOUNCE; placed and aimed each frame in update)
+    this.bounce = new THREE.SpotLight(0xffffff, BOUNCE.i, BOUNCE.dist, BOUNCE.angle, 1, 2);
+    this.bounce.castShadow = false;
+    g.add(this.bounce, this.bounce.target);
     // the rubber stamp: a turned wooden knob and handle on a block, rubber letters underneath
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), silverMat(cin, 0.3, { rough: 0.35, clearcoat: 0.6, env: 0.1 }));
     knob.position.y = 0.105;
@@ -243,6 +254,9 @@ export class Desk {
       hands: { R: stampW > 0.3 ? 'grip' : 'relaxed', L: sweepW > 0.3 ? 'flat' : 'relaxed' },
       look: W(REPORT_AT), lookAmt: 0.5,
     });
+    // ---- the bounce: from just above where the report lies (the ORDER under it is white too), up at his chest
+    this.bounce.position.set(REPORT_AT.x, REPORT_AT.y + BOUNCE.up, REPORT_AT.z);
+    this.bounce.target.position.copy(g.worldToLocal(this.official.anchor('chest')));
     // ---- the report: under the palm while it's down on it (it moves only if the palm really touches it), then
     // sliding on by itself from the hand's release speed, tipping off the desk's left edge
     let pushed = 0;

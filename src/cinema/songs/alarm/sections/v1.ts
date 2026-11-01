@@ -57,9 +57,19 @@ const SLIDE_UP = 0.1;
 /** S5: the gauge shot starts this long before "poison"; the knob turns over [proven − KNOB.lead, proven] */
 const GAUGE_LEAD = 0.3;
 const KNOB = { lead: 0.7 };
+/** (mv7) his hand on ALARM: a pinch on the knob's right-hand edge (the rim point gauge.knobGrip gives, at 2 o'clock),
+ *  the palm toward the face, the fingers pointing left along it (`fing`, lab axes: a little in toward the face), so
+ *  the thumb comes over the top of the rim and the index finger under it and the knob stays in view; the hand turns
+ *  with `follow` of the knob's turn and comes and goes `backOff` m straight out from the face. The pinch sits `proud`
+ *  m out from the rim point: the curled fingers and thumb bend toward the face (qa-contact: no finger in the case). r3 placed a pinch's
+ *  wrist but left the hand's direction to the arm's rest pose: the hand hung fingers-down below the knob like a
+ *  mitten, touching nothing (sweep 7 A7) */
+const V1_GRIP = { fing: new THREE.Vector3(-1, 0, -0.05), proud: 0.054, follow: 0.8, backOff: 0.14 };
 /** S5: where the official stands beside the gauge (m, lab axes; facing along the wall) to reach its knob, just out
  *  of frame so only his sleeve and gloved hand come in */
-const OFFICIAL = { x: 0.68, z: 0.2, yaw: -Math.PI / 2, lean: 0.24 };
+// (mv7) lean 0.24 -> 0.12, his eyes on the knob: at 0.24, looking to the lens, his nose and mouth came into the top
+// right corner of the 16:9 gauge shot
+const OFFICIAL = { x: 0.68, z: 0.2, yaw: -Math.PI / 2, lean: 0.12 };
 /** S5 / S6b: the gauge framing (16:9: the gauge left of centre, the lyric card to its right) */
 const GAUGE_CAM = { d: 0.74, dP: 0.78, x: 0.155, y: -0.04 };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
@@ -380,13 +390,20 @@ const section: CinemaSection = {
     if (official.group.visible) {
       const reachT0 = s === 'gauge' ? T.proven - KNOB.lead - 0.45 : T.safe - 0.8;
       const reachT1 = s === 'gauge' ? T.proven + 0.35 : T.safe + 0.3;
-      const reach = minJerk(seg(t, reachT0, reachT0 + 0.4)) * (1 - minJerk(seg(t, reachT1, reachT1 + 0.45)));
+      const inT = minJerk(seg(t, reachT0, reachT0 + 0.4));
+      const outT = minJerk(seg(t, reachT1, reachT1 + 0.45));
+      const reach = inT * (1 - outT);
+      // the pinch (V1_GRIP): his palm to the face, the fingers along it to the left, thumb over the rim, turning with it
       const g = gauge.knobGrip(t);
-      const fing = new THREE.Vector3(-0.2, 0.1, -1).normalize();
+      const n = g.normal.clone().normalize();
+      const turn = gauge.knobAngle(t) - gauge.knobAngle(reachT0);
+      const fing = V1_GRIP.fing.clone().normalize().applyAxisAngle(n, -turn * V1_GRIP.follow);
+      const palm = n.clone().negate().addScaledVector(fing, n.dot(fing)).normalize();
+      const at = g.pos.clone().addScaledVector(n, V1_GRIP.proud + V1_GRIP.backOff * Math.max(1 - inT, outT));
       // he stands off to the right of the gauge and reaches across with his left hand (the knob is low on the case)
       const offPos = LAB.gauge.clone().add(new THREE.Vector3(OFFICIAL.x, -LAB.gauge.y, OFFICIAL.z));
-      const wristL = official.wristFor('L', 'pinch', g.pos, fing, new THREE.Vector3(1, 0, 0));
-      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach }, hands: { L: 'pinch' }, film: true, frameT: ft });
+      const wristL = official.wristFor('L', 'pinch', at, fing, palm);
+      official.update(t, { pos: offPos, yaw: OFFICIAL.yaw, lean: OFFICIAL.lean * reach, ik: { L: wristL, wL: reach, fingL: fing, palmL: palm }, hands: { L: reach > 0.5 ? 'pinch' : 'relaxed' }, look: g.pos, film: true, frameT: ft });
       // QA: the gloved fingers meet the knob's rim without passing into the gauge's case (render/qa-contact.ts)
       gauge.update(t);
       contactCheck('v1/official-hand-vs-gauge-case', t, () => official.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [boxOf(gauge.group, { x: gauge.size.w, y: gauge.size.h, z: gauge.size.d }, 'gauge-case', { x: 0, y: 0, z: gauge.size.d / 2 })]);
