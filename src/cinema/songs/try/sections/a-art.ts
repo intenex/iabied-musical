@@ -492,6 +492,68 @@ export function rackStrokes(w: number, h: number): Strokes {
   return S;
 }
 
+/** the rack's depth in an engineer's oblique sketch: its top and right side going back up-right by d cm (dy = d·0.55),
+ *  the side hatched in diagonal strokes `gap` cm apart, and a few strokes of its shadow on the paper (origin = the
+ *  front's bottom-left, as rackStrokes) */
+export function rackSideStrokes(w: number, h: number, d: number, gap = 0.32): Strokes {
+  const dy = d * 0.55;
+  const S: Strokes = [];
+  S.push([[w, 0], [w + d, dy], [w + d, h + dy], [w, h]]);
+  S.push([[0, h], [d, h + dy], [w + d, h + dy]]);
+  // the side's hatching: diagonals falling toward the back, clipped to the face
+  const P = (u: number, v: number) => [w + d * u, v + dy * u] as [number, number];
+  const fall = d * 1.1;
+  for (let v0 = gap * 0.6; v0 < h + fall; v0 += gap) {
+    const a = Math.min(1, v0 / fall), vA = v0 - a * fall; // where the stroke enters at the bottom or the front
+    const u0 = v0 > h ? (v0 - h) / fall : 0;
+    const u1 = a;
+    if (u1 - u0 < 0.08) continue;
+    S.push([P(u0, v0 - u0 * fall), P(u1, Math.max(0, vA))]);
+  }
+  // its shadow on the paper, falling right (away from the lamp): three short strokes along the foot
+  for (let k = 0; k < 3; k++) S.push([[w + d * 0.15, -0.25 - k * 0.22], [w + d + 0.9 - k * 0.3, dy - 0.25 - k * 0.22]]);
+  return S;
+}
+
+/** a network cable from (x0, y0) curling out to a loose plug at (x1, y1), its clip toward the end (page cm); the plug
+ *  points right */
+export function cableStrokes(x0: number, y0: number, x1: number, y1: number): Strokes {
+  const S: Strokes = [];
+  const c: [number, number][] = [];
+  for (let k = 0; k <= 24; k++) {
+    const u = k / 24;
+    // a lazy S: up out of the rack, over, and down to the plug
+    const bx = (1 - u) ** 3 * x0 + 3 * (1 - u) ** 2 * u * (x0 + 0.4) + 3 * (1 - u) * u * u * (x1 - 2.2) + u ** 3 * (x1 - 0.55);
+    const by = (1 - u) ** 3 * y0 + 3 * (1 - u) ** 2 * u * (y0 + 2.0) + 3 * (1 - u) * u * u * (y1 + 1.4) + u ** 3 * y1;
+    c.push([bx, by]);
+  }
+  S.push(c);
+  // the plug: a boot, the body with its clip, the contacts
+  const r = (xa: number, ya: number, xb: number, yb: number) => [[xa, ya], [xb, ya], [xb, yb], [xa, yb], [xa, ya]] as [number, number][];
+  S.push(r(x1 - 0.55, y1 - 0.16, x1 - 0.2, y1 + 0.16));
+  S.push(r(x1 - 0.2, y1 - 0.24, x1 + 0.45, y1 + 0.24));
+  S.push([[x1 - 0.1, y1 + 0.24], [x1 + 0.3, y1 + 0.34], [x1 + 0.38, y1 + 0.24]]);
+  for (let k = 0; k < 4; k++) S.push([[x1 + 0.3, y1 - 0.15 + k * 0.1], [x1 + 0.45, y1 - 0.15 + k * 0.1]]);
+  return S;
+}
+
+/** a wall jack (a plate with screws and its empty socket), centred at (x, y), s cm square (page cm) */
+export function jackStrokes(x: number, y: number, s: number): Strokes {
+  const h = s / 2;
+  const S: Strokes = [];
+  S.push([[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h], [x - h, y - h]]);
+  // the socket (open to the left, where the plug would go) and its contacts
+  S.push([[x - h * 0.45, y - h * 0.3], [x + h * 0.4, y - h * 0.3], [x + h * 0.4, y + h * 0.3], [x - h * 0.45, y + h * 0.3], [x - h * 0.45, y - h * 0.3]]);
+  for (let k = 0; k < 4; k++) S.push([[x + h * 0.15, y - h * 0.2 + k * h * 0.13], [x + h * 0.4, y - h * 0.2 + k * h * 0.13]]);
+  // screws
+  for (const sy of [-1, 1]) {
+    const c: [number, number][] = [];
+    for (let k = 0; k <= 10; k++) c.push([x + Math.cos((k / 10) * 6.283) * s * 0.06, y + sy * h * 0.75 + Math.sin((k / 10) * 6.283) * s * 0.06]);
+    S.push(c, [[x - s * 0.05, y + sy * h * 0.75], [x + s * 0.05, y + sy * h * 0.75]]);
+  }
+  return S;
+}
+
 /** a test tube in a little stand (origin bottom-centre, h cm tall) */
 export function tubeStrokes(h: number): Strokes {
   const r = h * 0.12;

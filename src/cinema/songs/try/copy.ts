@@ -136,7 +136,13 @@ export const V1 = {
 /** PRE · 23.3–35.7 (sections/pre.ts). SETUP. */
 export const PRE = {
   /** "Before…": a datacenter rack drawn in pen, a small blue glow inside; the pen's label under it */
-  before: { rack: 'AI (IN A DATACENTER)' },
+  before: {
+    rack: 'AI (IN A DATACENTER)',
+    /** the wall jack drawn beside the rack (its network cable ends short of it: it can't get onto the internet) */
+    net: 'INTERNET',
+    /** the pen's note on the loose plug, on "can't get away" */
+    unplugged: 'UNPLUGGED',
+  },
   /** "Every safety test…": checklists stack up on the left, every box ticked */
   checklist: {
     title: (n: number) => `SAFETY TEST No. ${n}`,

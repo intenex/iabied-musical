@@ -10,7 +10,7 @@ import { FtGap, buildWrench } from '../../../heroes/ft-gap.ts';
 import { preTimes, v1Times, introTimes, type PreTimes } from './a-time.ts';
 import { region, blend, apply, push, type View } from './a-cam.ts';
 import { aTries } from './a-tries.ts';
-import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMaterial, hazeSprite, hazeMaterial } from './a-art.ts';
+import { slipDraw, checklistDraw, rackStrokes, rackSideStrokes, cableStrokes, jackStrokes, tubeStrokes, tickStrokes, glowMaterial, hazeSprite, hazeMaterial } from './a-art.ts';
 
 /**
  * PRE-CHORUS · 23.3–35.7 · "Before, the AI's small and weak…" (builder A).
@@ -36,8 +36,14 @@ import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMat
  */
 
 // ---------------------------------------------------------------- tweakables (page cm; seconds)
-const RACK = { x: -13.0, y: -10.4, w: 5.0, h: 8.4 };
-const RACK_LABEL = { x: -10.5, y: -1.1, size: 0.34 };
+/** S1's rack in pen (page cm, the front's bottom-left; `d` = its depth in the oblique sketch: the top and the hatched
+ *  right side, drawn on "AI's") */
+const RACK = { x: -13.0, y: -10.4, w: 5.0, h: 8.4, d: 1.1 };
+const RACK_LABEL = { x: -10.6, y: -0.2, size: 0.42 };
+/** S1, "…can't get away" (Ch. 10: before, it can't escape onto the internet): a wall jack labelled INTERNET drawn on
+ *  "weak", then the rack's network cable curling out of its top to a loose plug that stops short of it on "can't",
+ *  and the pen's note UNPLUGGED (page cm: the cable's start on the rack's top, the plug, the jack, the notes) */
+const NET = { from: [-8.1, -1.64], plug: [-4.7, -2.3], jack: { x: -2.75, y: -2.3, s: 1.3 }, label: { x: -2.75, y: -1.15, size: 0.42 }, note: { x: -4.55, y: -3.4, size: 0.36 } };
 const SMALL_GLOW = { x: -10.5, y: -6.2, size: 3.6, gain: 2.2 };
 const TUBES = [
   { x: -5.6, y: -10.6, h: 2.6 },
@@ -45,6 +51,13 @@ const TUBES = [
   { x: -3.2, y: -10.6, h: 2.7 },
 ];
 const WRENCH = { x: -4.4, y: -6.0, rot: 0.35 };
+/** S1's framing (page cm regions, a → b = one slow push): the rack, its label, the jack, the tubes and the wrench fill
+ *  it; 9:16 frames by width (`pcx`, `pcy`, `pw`: the rack's left edge to the wrench's ring by the line, aimed so the
+ *  lyric band lies on the paper, not over the page's foot) */
+const S1_CAM = {
+  a: { cx: -7.4, cy: -5.4, w: 14.0, h: 13.6, tilt: 0.5, yaw: 0.06, pcx: -7.1, pcy: -4.9, pw: 14.8 },
+  b: { cx: -7.7, cy: -5.5, w: 12.6, h: 12.4, tilt: 0.42, yaw: -0.04, pcx: -7.2, pcy: -5.0, pw: 14.0 },
+};
 /** how far the lamp dims for each glow */
 const DIM_SMALL = 0.3;
 /** the glows' light on the paper */
@@ -143,8 +156,14 @@ export function prePage(page: FtPage, T: PreTimes) {
   const stamps: Stamp[] = [];
   // S1: the rack, small and contained
   const rack = rackStrokes(RACK.w, RACK.h).map((s) => s.map(([x, y]) => [x + RACK.x, y + RACK.y] as [number, number]));
-  page.ink(rack, { t0: T.p1 - 0.35, t1: T.ais - 0.05, weight: 0.04, liftCost: 0.15 });
-  page.ink(PRE.before.rack, { x: RACK_LABEL.x, y: RACK_LABEL.y, size: RACK_LABEL.size, align: 'center', t0: T.ais, t1: T.small + 0.2, weight: 0.04 });
+  page.ink(rack, { t0: T.p1 - 0.35, t1: T.ais - 0.05, weight: 0.045, liftCost: 0.15 });
+  const side = rackSideStrokes(RACK.w, RACK.h, RACK.d).map((s) => s.map(([x, y]) => [x + RACK.x, y + RACK.y] as [number, number]));
+  page.ink(side, { t0: T.ais - 0.25, t1: T.small, weight: 0.032, liftCost: 0.12 });
+  page.ink(PRE.before.rack, { x: RACK_LABEL.x, y: RACK_LABEL.y, size: RACK_LABEL.size, align: 'center', t0: T.ais, t1: T.small + 0.2, weight: 0.045 });
+  page.ink(jackStrokes(NET.jack.x, NET.jack.y, NET.jack.s), { t0: T.weak, t1: T.weak + 0.3, weight: 0.04 });
+  page.ink(PRE.before.net, { x: NET.label.x, y: NET.label.y, size: NET.label.size, align: 'center', t0: T.weak + 0.3, t1: T.cant - 0.02, weight: 0.04 });
+  page.ink(cableStrokes(NET.from[0], NET.from[1], NET.plug[0], NET.plug[1]), { t0: T.cant, t1: T.cant + 0.5, weight: 0.045, liftCost: 0.2 });
+  page.ink(PRE.before.unplugged, { x: NET.note.x, y: NET.note.y, size: NET.note.size, align: 'center', t0: T.cant + 0.55, t1: T.away, weight: 0.035, color: 'red' });
   TUBES.forEach((tb, i) => {
     const st = tubeStrokes(tb.h).map((s) => s.map(([x, y]) => [x + tb.x, y + tb.y] as [number, number]));
     page.ink(st, { t0: T.small + i * 0.12, t1: T.small + 0.35 + i * 0.12, weight: 0.035, color: 'blue' });
@@ -276,8 +295,10 @@ const section: CinemaSection = {
     let v: View;
     let ap = 0.11;
     if (sh.s === 'S1') {
-      const a = region(page, cin, -7.6, -6.6, 13.6, 13.4, { tilt: 0.5, yaw: 0.06, fovL: 32, fovP: 52 });
-      const b = region(page, cin, -8.2, -6.8, 11.6, 11.6, { tilt: 0.42, yaw: -0.04, fovL: 32, fovP: 52 });
+      const A = S1_CAM.a, B = S1_CAM.b;
+      const P = cin.portrait;
+      const a = region(page, cin, P ? A.pcx : A.cx, P ? A.pcy : A.cy, P ? A.pw : A.w, A.h, { tilt: A.tilt, yaw: A.yaw, fovL: 32, fovP: 52 });
+      const b = region(page, cin, P ? B.pcx : B.cx, P ? B.pcy : B.cy, P ? B.pw : B.w, B.h, { tilt: B.tilt, yaw: B.yaw, fovL: 32, fovP: 52 });
       v = blend(a, b, t, sh.a, sh.b);
     } else if (sh.s === 'S2') {
       // sub-shots by the FRAME's time: the vast side → the label → the reach, held
