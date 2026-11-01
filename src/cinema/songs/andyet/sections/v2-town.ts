@@ -175,7 +175,8 @@ export function buildTown(): Town {
   const houses = spots.filter((s) => !s.hotel);
   const hotels = spots.filter((s) => s.hotel);
   const hMesh = new THREE.InstancedMesh(houseGeo, ivoryMat(0xe8dfc9, 0.5), houses.length);
-  const rMesh = new THREE.InstancedMesh(roofGeo, new THREE.MeshStandardMaterial({ color: 0x2b2420, roughness: 0.6 }), houses.length);
+  // the roofs: lacquered walnut (a wooden game's houses), so the raking key catches their gables from the 3/4 crane
+  const rMesh = new THREE.InstancedMesh(roofGeo, new THREE.MeshPhysicalMaterial({ color: 0x6a3c22, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3 }), houses.length);
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   houses.forEach((s, i) => {
