@@ -127,6 +127,15 @@ export class EWorld {
 
 /** the field crowd's spacing (m): packed, so the cards read as one picture from the air */
 export const FIELD_SPACING = 0.78;
+/** how far each marcher stands off the grid (× the spacing, peak to peak): loose, never in ranks */
+export const FIELD_JITTER = 0.55;
+/**
+ * the nearest two marchers may stand (m, centre to centre), and the relaxing passes that push closer pairs apart
+ * (half the overlap each). Sweep 7: the jitter alone left about a thousand marchers within 0.45 m of a neighbour
+ * (min 0.36 m), shoulders and raised arms in each other; a smaller jitter (0.35) cleared them but stood the near
+ * rows of E1 in visible columns
+ */
+export const FIELD_GAP = { min: 0.52, passes: 4 };
 const KEY_LIN: Record<string, [number, number, number]> = Object.fromEntries(
   Object.entries(CARD_HEX).map(([k, v]) => {
     const c = new THREE.Color().setStyle(v);
@@ -143,8 +152,8 @@ function fieldSpots(sp: number) {
   for (let x = -TRACK.rIn; x <= TRACK.rIn; x += sp)
     for (let z = -(TRACK.halfStraight + TRACK.rIn); z <= TRACK.halfStraight + TRACK.rIn; z += sp) {
       k++;
-      const jx = x + (hash(k * 1.7) - 0.5) * sp * 0.55;
-      const jz = z + (hash(k * 2.9) - 0.5) * sp * 0.55;
+      const jx = x + (hash(k * 1.7) - 0.5) * sp * FIELD_JITTER;
+      const jz = z + (hash(k * 2.9) - 0.5) * sp * FIELD_JITTER;
       const zz = Math.max(0, Math.abs(jz) - TRACK.halfStraight);
       if (Math.hypot(jx, zz) > TRACK.rIn - 0.7) continue;
       xs.push(jx);
@@ -152,6 +161,42 @@ function fieldSpots(sp: number) {
       // loosely facing the nearest long stand, each a little off
       ys.push((jx > 0 ? Math.PI / 2 : -Math.PI / 2) + (hash(k * 5.3) - 0.5) * 1.2);
     }
+  relaxSpots(xs, zs, sp);
   return { x: Float32Array.from(xs), z: Float32Array.from(zs), yaw: Float32Array.from(ys) };
+}
+
+/** push every pair nearer than FIELD_GAP.min apart (a bucket grid of cell `sp`; deterministic, in place) */
+function relaxSpots(xs: number[], zs: number[], sp: number) {
+  const n = xs.length;
+  const min = FIELD_GAP.min;
+  for (let pass = 0; pass < FIELD_GAP.passes; pass++) {
+    const cells = new Map<string, number[]>();
+    const key = (cx: number, cz: number) => cx + ',' + cz;
+    for (let i = 0; i < n; i++) {
+      const k = key(Math.floor(xs[i] / sp), Math.floor(zs[i] / sp));
+      const c = cells.get(k);
+      if (c) c.push(i);
+      else cells.set(k, [i]);
+    }
+    let moved = 0;
+    for (let i = 0; i < n; i++) {
+      const cx = Math.floor(xs[i] / sp), cz = Math.floor(zs[i] / sp);
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++)
+          for (const j of cells.get(key(cx + dx, cz + dz)) ?? []) {
+            if (j <= i) continue;
+            const ex = xs[j] - xs[i], ez = zs[j] - zs[i];
+            const d = Math.hypot(ex, ez);
+            if (d >= min || d < 1e-6) continue;
+            const push = (min - d) / 2 / d;
+            xs[i] -= ex * push;
+            zs[i] -= ez * push;
+            xs[j] += ex * push;
+            zs[j] += ez * push;
+            moved++;
+          }
+    }
+    if (!moved) break;
+  }
 }
 
