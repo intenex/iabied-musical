@@ -516,15 +516,15 @@ export function rackSideStrokes(w: number, h: number, d: number, gap = 0.32): St
 }
 
 /** a network cable from (x0, y0) curling out to a loose plug at (x1, y1), its clip toward the end (page cm); the plug
- *  points right */
-export function cableStrokes(x0: number, y0: number, x1: number, y1: number): Strokes {
+ *  points right; `rise` = how far its loop climbs above the start (the chorus zine's marker arrow runs just above it) */
+export function cableStrokes(x0: number, y0: number, x1: number, y1: number, rise = 1.2): Strokes {
   const S: Strokes = [];
   const c: [number, number][] = [];
   for (let k = 0; k <= 24; k++) {
     const u = k / 24;
     // a lazy S: up out of the rack, over, and down to the plug
     const bx = (1 - u) ** 3 * x0 + 3 * (1 - u) ** 2 * u * (x0 + 0.4) + 3 * (1 - u) * u * u * (x1 - 2.2) + u ** 3 * (x1 - 0.55);
-    const by = (1 - u) ** 3 * y0 + 3 * (1 - u) ** 2 * u * (y0 + 2.0) + 3 * (1 - u) * u * u * (y1 + 1.4) + u ** 3 * y1;
+    const by = (1 - u) ** 3 * y0 + 3 * (1 - u) ** 2 * u * (y0 + rise) + 3 * (1 - u) * u * u * (y1 + 1.4) + u ** 3 * y1;
     c.push([bx, by]);
   }
   S.push(c);

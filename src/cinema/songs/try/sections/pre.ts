@@ -39,11 +39,12 @@ import { slipDraw, checklistDraw, rackStrokes, rackSideStrokes, cableStrokes, ja
 /** S1's rack in pen (page cm, the front's bottom-left; `d` = its depth in the oblique sketch: the top and the hatched
  *  right side, drawn on "AI's") */
 const RACK = { x: -13.0, y: -10.4, w: 5.0, h: 8.4, d: 1.1 };
-const RACK_LABEL = { x: -10.6, y: -0.2, size: 0.42 };
+/** the pen's label over the rack (page cm; it stays under the chorus zine's red marker arrow, which starts at y ≈ 0) */
+const RACK_LABEL = { x: -10.9, y: -0.75, size: 0.36 };
 /** S1, "…can't get away" (Ch. 10: before, it can't escape onto the internet): a wall jack labelled INTERNET drawn on
  *  "weak", then the rack's network cable curling out of its top to a loose plug that stops short of it on "can't",
  *  and the pen's note UNPLUGGED (page cm: the cable's start on the rack's top, the plug, the jack, the notes) */
-const NET = { from: [-8.1, -1.64], plug: [-4.7, -2.3], jack: { x: -2.75, y: -2.3, s: 1.3 }, label: { x: -2.75, y: -1.15, size: 0.42 }, note: { x: -4.55, y: -3.4, size: 0.36 } };
+const NET = { from: [-7.2, -1.6], plug: [-4.7, -2.3], jack: { x: -2.75, y: -2.3, s: 1.3 }, label: { x: -2.75, y: -1.15, size: 0.42 }, note: { x: -4.55, y: -3.4, size: 0.36 } };
 const SMALL_GLOW = { x: -10.5, y: -6.2, size: 3.6, gain: 2.2 };
 const TUBES = [
   { x: -5.6, y: -10.6, h: 2.6 },
@@ -56,7 +57,7 @@ const WRENCH = { x: -4.4, y: -6.0, rot: 0.35 };
  *  lyric band lies on the paper, not over the page's foot) */
 const S1_CAM = {
   a: { cx: -7.4, cy: -5.4, w: 14.0, h: 13.6, tilt: 0.5, yaw: 0.06, pcx: -7.1, pcy: -4.9, pw: 14.8 },
-  b: { cx: -7.7, cy: -5.5, w: 12.6, h: 12.4, tilt: 0.42, yaw: -0.04, pcx: -7.2, pcy: -5.0, pw: 14.0 },
+  b: { cx: -7.7, cy: -5.5, w: 12.6, h: 12.4, tilt: 0.42, yaw: -0.04, pcx: -7.3, pcy: -5.0, pw: 14.4 },
 };
 /** how far the lamp dims for each glow */
 const DIM_SMALL = 0.3;
