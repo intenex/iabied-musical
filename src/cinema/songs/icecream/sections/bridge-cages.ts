@@ -78,6 +78,29 @@ export function forced(p: THREE.Vector3, eye: THREE.Vector3, out = new THREE.Vec
 
 /** the paper people's size in their cages (1 = a 0.21 m bust) */
 const PERSON_SCALE = 1.22;
+
+/** THE SHED AT NIGHT (shot B's long lens, before the lights come on at "Humans"; and the lit shed after).
+ *  The far end is a real end wall (dim boards, `wall` × the shed's light), with a door left ajar: a tall slit of
+ *  cold light (`slit`, true metres: its width, height and how far along the walkway from the inner wall) and the
+ *  soft spill round it (`halo`). It used to be one big gaussian on the backdrop: under shot B's 11 degree lens it
+ *  filled the left third of the frame as a flat bright-blue plane. */
+export const SHED_FAR = {
+  slit: { w: 0.07, h: 1.55, along: 0.24 },
+  wall: [0.05, 0.42],
+  slitGlow: [0.9, 1.5],
+  halo: [0.12, 0.3],
+  /** the cold spill through the door: a real light just inside it (true metres from the far wall), so the cage
+   *  fronts down the walkway catch thin cold edges that recede into the dark */
+  spill: { power: 0.1, back: 0.35, y: 1.0, distance: 1.8, decay: 1.4 },
+  /** the depth haze, × the shed's light (dark → lit): haze in the dark read as a flat blue veil */
+  haze: [0.45, 1],
+};
+/** the shed's own lamps (real point lights at the nearest bulbs, true positions, forced): a night-light level before
+ *  "Humans" (`night`, × the full level) so the near cages and the wire catch a soft key from the walkway, full after */
+export const SHED_LAMP = { bulbs: [0, 1, 2], power: 0.3, night: 0.22, distance: 0.75, decay: 1.6, bulbNight: 0.3 };
+/** the painted smiles' own glow on the wire right in front of each face (cage-local face centre, radius, colour):
+ *  the bars catch the grin's light, so in the dark the smiles read as lanterns behind bars */
+export const SMILE_SPILL = { at: [0.135, 0.21, 0.02] as const, r: 0.06, xK: 0.5, color: '#FF8FBF', power: 1.2 };
 const SKIN = ['#F6D3B8', '#E8B48F', '#C68A63', '#8D5A3B', '#5E3A26', '#F1C9A5', '#D9A27E'];
 const HAIR = ['#2B1B12', '#4A2C1A', '#8A5A2B', '#D8B26A', '#1A1416', '#A0522D', '#3A2A20'];
 const SHIRT = [IC.pink, IC.mint, IC.lilac, IC.butter, '#FFB7A0', IC.cream, '#F7A8C8'];
@@ -419,9 +442,11 @@ export class Shed {
     const bulbG = new THREE.SphereGeometry(0.03, 12, 8);
     this.bulbMat = new THREE.MeshBasicMaterial({ color: '#000000' });
     const cordMat = new THREE.MeshBasicMaterial({ color: '#0A0A0E' });
+    const bulbAt: THREE.Vector3[] = [];
     for (let i = 0; i < 6; i++) {
       const z = -0.5 - i * 0.62;
       const bx = (o.x0 + o.x1) / 2 + o.wall * -0.05;
+      bulbAt.push(V3(bx, 1.84 - 0.05, z));
       const bulb = new THREE.Mesh(bulbG, this.bulbMat);
       bulb.position.set(bx, 1.84, z);
       const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 4), cordMat);
@@ -438,6 +463,22 @@ export class Shed {
       envMapIntensity: kind === 'human' ? 0.05 : 0.12,
       side: THREE.DoubleSide,
     });
+    if (kind === 'human') {
+      const su = { uSmileSpill: { value: 0 }, uSmileCol: { value: new THREE.Color(SMILE_SPILL.color) } };
+      this.smileSpill = su.uSmileSpill;
+      const [fx, fy, fz] = SMILE_SPILL.at;
+      this.cageMat.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, su);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCageL;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vCageL = position;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vCageL; uniform float uSmileSpill; uniform vec3 uSmileCol;')
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>\n{ vec3 d = (vCageL - vec3(${fx.toFixed(3)}, ${fy.toFixed(3)}, ${fz.toFixed(3)})) * vec3(${SMILE_SPILL.xK.toFixed(3)}, 1.0, 1.0); totalEmissiveRadiance += uSmileCol * uSmileSpill * exp(-dot(d, d) / ${(SMILE_SPILL.r * SMILE_SPILL.r).toFixed(5)}); }`,
+          );
+      };
+      this.cageMat.customProgramCacheKey = () => 'icShedCageSpill';
+    }
     const cages = new THREE.InstancedMesh(cg, this.cageMat, this.count);
     const trayG = new RoundedBoxGeometry(S.cd, 0.012, S.cw - 0.004, 1, 0.003);
     trayG.translate(S.cd / 2, -0.004, 0);
@@ -460,15 +501,59 @@ export class Shed {
     applyForced(build, this.eye);
     // ---- real (not forced): the far glow, the depth haze, partitions at the door edges, the lamps
     this.farMat = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Color(0, 0, 0) }, uV: { value: new THREE.Vector2(0.5, 0.5) } },
+      uniforms: { uColor: { value: new THREE.Color(0, 0, 0) }, uSlit: { value: new THREE.Color(0, 0, 0) }, uWall: { value: 0 }, uHalo: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.5) }, uH: { value: new THREE.Vector2(0.05, 0.2) }, uPlank: { value: 20 } },
       vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: /* glsl */ `uniform vec3 uColor; uniform vec2 uV; varying vec2 vUv; void main(){ vec2 q = (vUv - uV) * vec2(1.0, 0.6); float g = exp(-dot(q, q) * 26.0); gl_FragColor = vec4(uColor * (0.12 + 1.4 * g), 1.0); }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor, uSlit; uniform float uWall, uHalo, uPlank; uniform vec2 uC, uH; varying vec2 vUv;
+        float h1(float n){ return fract(sin(n * 91.7) * 43758.5453); }
+        void main(){
+          vec2 q = (vUv - uC) / uH;                       // in the slit's half-sizes
+          vec2 a = abs(q);
+          float slit = (1.0 - smoothstep(0.55, 1.0, a.x)) * (1.0 - smoothstep(0.93, 1.0, a.y));
+          slit *= 0.85 + 0.15 * (1.0 - a.y);              // the light is a touch brighter at its middle
+          vec2 hq = q * vec2(0.16, 0.62);
+          float halo = exp(-dot(hq, hq) * 1.6);
+          // the end wall's boards: vertical planks with dark seams and a little tone each
+          float u = vUv.x * uPlank;
+          float seam = smoothstep(0.0, 0.06, abs(fract(u) - 0.5) * 2.0 - 0.9) ;
+          float tone = 0.85 + 0.3 * h1(floor(u));
+          float wall = uWall * tone * (1.0 - 0.6 * seam) * (0.6 + 0.4 * halo);
+          gl_FragColor = vec4(uColor * (wall + uHalo * halo) + uSlit * slit, 1.0);
+        }`,
     });
     const far = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.9), this.farMat);
     far.position.set(0, 1.1, S.zFar - 0.06);
-    // the vanishing point (the true far end's centre seen from the eye) on the far panel
-    const vp = forced(V3((o.x0 + o.x1) / 2, 1.05, tz), this.eye).p;
-    this.farMat.uniforms.uV.value.set((vp.x + 0.4) / 0.8, (vp.y - 0.15) / 1.9);
+    {
+      // the door left ajar in the TRUE far wall, seen from the eye on the backdrop's plane (a projection, so the
+      // forced shell's open end frames it exactly as the true shed would)
+      const zp = far.position.z;
+      const onPanel = (p: THREE.Vector3) => p.clone().sub(this.eye).multiplyScalar((zp - this.eye.z) / (p.z - this.eye.z)).add(this.eye);
+      const walkIn = o.wall === -1 ? o.x1 : o.x0;
+      const sx = walkIn + (o.wall === -1 ? -1 : 1) * SHED_FAR.slit.along;
+      const fy = S.y0 - 0.014;
+      const lo = onPanel(V3(sx - SHED_FAR.slit.w / 2, fy, tz));
+      const hi = onPanel(V3(sx + SHED_FAR.slit.w / 2, fy + SHED_FAR.slit.h, tz));
+      const toUv = (p: THREE.Vector3) => new THREE.Vector2((p.x + 0.4) / 0.8, (p.y - (1.1 - 0.95)) / 1.9);
+      const a = toUv(lo);
+      const b = toUv(hi);
+      this.farMat.uniforms.uC.value.set((a.x + b.x) / 2, (a.y + b.y) / 2);
+      this.farMat.uniforms.uH.value.set(Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2);
+      // a board is ~0.14 m in the true wall
+      this.farMat.uniforms.uPlank.value = 0.8 / ((0.14 * (zp - this.eye.z)) / (tz - this.eye.z));
+      const sp = SHED_FAR.spill;
+      const f = forced(V3(sx, sp.y, tz + sp.back), this.eye);
+      this.farSpill = new THREE.PointLight('#FFFFFF', 0, sp.distance * f.s, sp.decay);
+      this.farSpill.position.copy(f.p);
+      this.group.add(this.farSpill);
+    }
+    // the shed's own lamps: real lights at the nearest bulbs (their forced places), night-light low until "Humans"
+    for (const bi of SHED_LAMP.bulbs) {
+      const f = forced(bulbAt[bi], this.eye);
+      const L = new THREE.PointLight('#FFFFFF', 0, SHED_LAMP.distance * f.s, SHED_LAMP.decay);
+      L.position.copy(f.p);
+      this.lamps.push(L);
+      this.group.add(L);
+    }
     this.haze = additiveCard(fogTexture(9), '#000000', 1);
     for (let i = 0; i < 5; i++) {
       const hz = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.7), this.haze);
@@ -485,6 +570,9 @@ export class Shed {
     this.group.add(far);
   }
   private bulbMat: THREE.MeshBasicMaterial;
+  private lamps: THREE.PointLight[] = [];
+  private farSpill!: THREE.PointLight;
+  private smileSpill?: { value: number };
 
   private buildPeople(o: ShedOpts, r: () => number, root: THREE.Group) {
     const S = SHED;
@@ -628,9 +716,24 @@ export class Shed {
 
   pose(t: number, o: { smiles?: number; lights?: number; drip?: number; tint: THREE.Color; far?: number }) {
     const L = o.lights ?? 0;
-    this.bulbMat.color.copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.6).multiplyScalar(3 * L);
-    (this.farMat.uniforms.uColor.value as THREE.Color).copy(o.tint).multiplyScalar(0.55 * (o.far ?? 1));
-    (this.haze.uniforms.uColor.value as THREE.Color).copy(o.tint).multiplyScalar(0.05 * (o.far ?? 1));
+    const on = o.far ?? 1;
+    // the bulbs: a night-light glow while the door is lit but the shed is dark, full on with the lights
+    const bulb = Math.max(L, SHED_LAMP.bulbNight * on);
+    this.bulbMat.color.copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.6).multiplyScalar(3 * bulb);
+    const lampLv = on * (SHED_LAMP.night + (1 - SHED_LAMP.night) * L);
+    for (const lp of this.lamps) {
+      lp.color.copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.55);
+      lp.intensity = SHED_LAMP.power * lampLv;
+    }
+    const fu = this.farMat.uniforms;
+    (fu.uColor.value as THREE.Color).copy(o.tint);
+    (fu.uSlit.value as THREE.Color).copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.25).multiplyScalar(on * (SHED_FAR.slitGlow[0] + (SHED_FAR.slitGlow[1] - SHED_FAR.slitGlow[0]) * L));
+    fu.uWall.value = on * (SHED_FAR.wall[0] + (SHED_FAR.wall[1] - SHED_FAR.wall[0]) * L);
+    fu.uHalo.value = on * (SHED_FAR.halo[0] + (SHED_FAR.halo[1] - SHED_FAR.halo[0]) * L);
+    this.farSpill.color.copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.3);
+    this.farSpill.intensity = SHED_FAR.spill.power * on;
+    (this.haze.uniforms.uColor.value as THREE.Color).copy(o.tint).multiplyScalar(0.05 * on * (SHED_FAR.haze[0] + (SHED_FAR.haze[1] - SHED_FAR.haze[0]) * L));
+    if (this.smileSpill) this.smileSpill.value = SMILE_SPILL.power * (o.smiles ?? 0);
     if (this.faceMat) this.faceMat.emissiveIntensity = 1.4 * (o.smiles ?? 0);
     if (this.bagMat) this.bagMat.emissiveIntensity = 0.05 + 0.45 * L;
     if (this.drops && this.dropMat) {
