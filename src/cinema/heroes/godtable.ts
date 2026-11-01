@@ -1201,6 +1201,13 @@ export interface MaskPose {
    *  that side, with a glaze highlight (the outro: the AI's cube). Omitted = none */
   src?: THREE.Vector3Like;
   srcCol?: THREE.Color;
+  /** human masks: a lit box their glaze mirrors (world centre, half extents, radiance; the outro's close: the AI's cube,
+   *  traced in the porcelain as a small bright cube). Omitted = none */
+  mirror?: { centre: THREE.Vector3Like; half: THREE.Vector3Like; col: THREE.Color };
+  /** human masks: the source light's wrap round the face (0 = a hard terminator; default 0.25) and the glaze's crazing
+   *  (0..1; it reads only at a close) */
+  srcWrap?: number;
+  craze?: number;
 }
 export interface MaskState {
   pos: THREE.Vector3;
@@ -2048,6 +2055,14 @@ export class GodTable {
         u.uSrcL.value.set(hp.src.x, hp.src.y, hp.src.z).sub(M.state.pos).normalize();
         u.uSrcC.value.set(hp.srcCol.r, hp.srcCol.g, hp.srcCol.b);
       } else u.uSrcC.value.set(0, 0, 0);
+      const mir = hp?.mirror;
+      if (mir) {
+        u.uMirP.value.set(mir.centre.x, mir.centre.y, mir.centre.z);
+        u.uMirH.value.set(mir.half.x, mir.half.y, mir.half.z);
+        u.uMirC.value.set(mir.col.r, mir.col.g, mir.col.b);
+      } else u.uMirC.value.set(0, 0, 0);
+      u.uSrcW.value = hp?.srcWrap ?? 0.25;
+      u.uCraze.value = hp?.craze ?? 0;
       if (MASK_DEV) this.devUniforms(M);
     }
 

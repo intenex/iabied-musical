@@ -629,7 +629,8 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
   uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill, uKeyCol, uInk, uInk2, uUnder;
   uniform float uWear, uGiltHi, uTool, uHeadYaw, uBelly;
   uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uLineK2, uLineW, uGloss, uShin, uRimK, uCrevK, uBump, uKeyK, uRigK;
-  uniform vec3 uSrcL, uSrcC;
+  uniform vec3 uSrcL, uSrcC, uMirP, uMirH, uMirC;
+  uniform float uSrcW, uCraze;
   uniform vec4 uEye, uEyeShape, uMouth;
   varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
   varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO; varying float vSh; varying float vCv;
@@ -647,6 +648,19 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     return sqrt(d);
   }
   ${rigGlsl}
+
+  // the glaze's crazing: the borders of a jittered 3D cell grid (F2 - F1: 0 on a border)
+  float crazeE(vec3 p){
+    vec3 i = floor(p), f = fract(p);
+    float d1 = 9.0, d2 = 9.0;
+    for(int z = -1; z <= 1; z++) for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){
+      vec3 o = vec3(float(x), float(y), float(z));
+      vec3 r = o + vec3(hash13(i + o + 1.7), hash13(i + o + 8.3), hash13(i + o + 4.9)) - f;
+      float d = dot(r, r);
+      if(d < d1){ d2 = d1; d1 = d; } else if(d < d2) d2 = d;
+    }
+    return sqrt(d2) - sqrt(d1);
+  }
 
   // bump from a height field h (world units) via screen derivatives (three's perturbNormalArb)
   vec3 bumpN(vec3 n, float h){
@@ -826,6 +840,18 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     L *= mix(uLineK, uLineK2, wSec) * (1.0 - wInlay) * (1.0 - wEye) * (1.0 - 0.6 * leaf) * (1.0 - 0.7 * rub);
     al = mix(al, ink, L);
     al = mix(al, vec3(0.011, 0.008, 0.006), soot);
+  #if KIND == 6
+    // crazing: the porcelain glaze's fine crack network, stained a little darker in the lines (it only reads at a close;
+    // it fades out where a cell shrinks toward a pixel, so a wide never shimmers with it). uCraze = 0 elsewhere
+    float craze = 0.0;
+    if(uCraze > 0.0){
+      vec3 cp = vL * 17.0 + vec3(0.0, 3.1, 0.0);
+      float ce = crazeE(cp) + 0.35 * (vnoise(cp * 2.3) - 0.5) * 0.12;
+      float cw = fwidth(ce);
+      craze = (1.0 - smoothstep(0.0, 0.018 + cw, ce)) * (1.0 - smoothstep(0.04, 0.12, cw)) * uCraze;
+      al *= 1.0 - 0.2 * craze;
+    }
+  #endif
     vec3 alb = al;
 
     // ---- shading: lacquer is a dielectric under a clear coat; the leaf is metal
@@ -877,9 +903,10 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     if(uSrcC.r + uSrcC.g + uSrcC.b > 0.0){
       vec3 sl = normalize(uSrcL);
       float sdl = dot(n, sl);
-      float sw = max(sdl * 0.75 + 0.25, 0.0);
+      float sw = max(sdl * (1.0 - uSrcW) + uSrcW, 0.0);
       col += alb * uSrcC * sw * sw * mix(0.4, 1.0, vAO) * (1.0 - 0.6 * wEye);
-      col += uSrcC * pow(max(dot(n, normalize(sl + v)), 0.0), 160.0) * 1.6 * mix(0.25, 1.0, vAO) * (1.0 - wMouth);
+      // (the glaze's point highlight; where the glaze mirrors the cube itself (uMirC, below) that image is the highlight)
+      if(uMirC.r + uMirC.g + uMirC.b <= 0.0) col += uSrcC * pow(max(dot(n, normalize(sl + v)), 0.0), 160.0) * 1.6 * mix(0.25, 1.0, vAO) * (1.0 - wMouth);
       col += uSrcC * pow(1.0 - nv, 3.0) * max(sdl, 0.0) * 0.6 * (1.0 - wMouth);
       // the oculus above silvers the crown's edge, so the head stands off the dark
       col += uSrcC * 0.5 * pow(1.0 - nv, 2.5) * smoothstep(0.1, 0.8, n.y);
@@ -951,6 +978,38 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
       col = mix(col, mc, wMouth);
     }
 
+  #if KIND == 6
+    // ---- the lips' parting: a fine, even dark line along the mouth (the slot's own geometry is finer than the mesh, so
+    //      at a close its beads glinted as a dotted line); it follows the mouth's curve (table-masks.ts humanSculpt mouthY)
+    float lx = abs(vL.x) / 0.12;
+    float ld = abs(vL.y - (-0.37 + 0.032 * lx * lx));
+    float lip = (1.0 - smoothstep(0.0028, 0.0048 + 1.5 * fwidth(vL.y), ld)) * (1.0 - smoothstep(0.86, 0.96, lx)) * smoothstep(0.36, 0.42, vL.z) * (1.0 - wMouth);
+    col = mix(col, col * 0.12, lip);
+    // ---- the glaze mirrors a lit box (the outro's close: the AI's cube, seen in our porcelain face). The reflected view
+    //      ray's closest approach to the box (world centre uMirP, half extents uMirH) gives the box's image in the glaze,
+    //      its edges softened by the glaze's slight blur (an angle x the distance, so the mesh's facets never show in it):
+    //      the cube's bright frame and its hot core low down, at the glaze's Fresnel, a faint halo round it. uMirC = 0 elsewhere
+    if(uMirC.r + uMirC.g + uMirC.b > 0.0){
+      vec3 rd = reflect(-v, n);
+      vec3 oc = uMirP - vW;
+      float tc = dot(oc, rd);
+      if(tc > 0.0){
+        vec3 p = vW + rd * tc - uMirP;
+        vec3 dq = abs(p) - uMirH;
+        float sd = length(max(dq, 0.0)) + min(max(dq.x, max(dq.y, dq.z)), 0.0);
+        float hm = min(uMirH.x, min(uMirH.y, uMirH.z));
+        float soft = 0.006 * tc + 0.08 * hm;
+        float cov = 1.0 - smoothstep(-soft, soft, sd);
+        float frame = cov * smoothstep(-0.45 * hm - soft, -0.1 * hm, sd);
+        vec3 q = p / uMirH;
+        float core = exp(-dot(q.xz, q.xz) * 2.5) * exp(-(q.y + 0.55) * (q.y + 0.55) * 4.0);
+        float m = cov * (0.35 + 1.3 * core) + 1.1 * frame + 0.1 * exp(-max(sd, 0.0) / (0.6 * hm));
+        float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+        col += uMirC * m * fr * (1.0 - wMouth) * (1.0 - lip) * mix(0.5, 1.0, vAO);
+      }
+    }
+  #endif
+
   #if CLAY == 2
     col = cv > 0.0 ? vec3(cv, cv * 0.5, 0.0) : vec3(0.0, 0.0, -cv);
   #endif
@@ -1001,6 +1060,11 @@ export function maskMaterial3D(o: MaskMaterialOpts) {
       uFill: { value: new THREE.Vector3() },
       uSrcL: { value: new THREE.Vector3(0, -1, 0) },
       uSrcC: { value: new THREE.Vector3() },
+      uMirP: { value: new THREE.Vector3() },
+      uMirH: { value: new THREE.Vector3(0.1, 0.1, 0.1) },
+      uMirC: { value: new THREE.Vector3() },
+      uSrcW: { value: 0.25 },
+      uCraze: { value: 0 },
       uKeyL: { value: new THREE.Vector3(k[0], k[1], k[2]).normalize() },
       uKeyK: { value: L.keyK ?? 0.8 },
       uRigK: { value: L.rigK ?? 0.35 },
