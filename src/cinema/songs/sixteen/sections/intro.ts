@@ -307,7 +307,7 @@ const section: CinemaSection = {
     const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd, T.overnightEnd + HAND_LEAVE));
     const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.7, T.sixteen + HAND_IN + HAND_REACH + 0.08)) * (1 - smooth(seg(t, T.overnightEnd - 0.05, T.overnightEnd + 0.12)));
     const wind = KEY_TURN * easeIO(setU, 1.6, 2.2);
-    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, alpha: shot === 'I7' ? HAND_ALPHA : 0 });
+    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, alpha: shot === 'I7' ? HAND_ALPHA : 0, t });
 
     // ---- camera
     let pos = new THREE.Vector3();
