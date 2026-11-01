@@ -15,6 +15,7 @@ import { introTimes, type IntroTimes } from './intro-time.ts';
 import { Exterior, EXT } from './intro-exterior.ts';
 import { RiemannPlate } from './intro-plate.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
+import { SH } from '../palette.ts';
 
 /**
  * INTRO · 0 → v1's downbeat (≈45.8) · THE LOG (spoken, a flat vocoded announcer) reads the set-up one sentence
@@ -106,6 +107,25 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const EXT_AT = V3(0, 0, 3000);
 /** where the plate lies: on the bench, inside the room, under the window's left half */
 const PLATE_AT = V3(-2.55, 0.76, 0.78);
+/** I1, the dark room's light (sweep 7: it was a flat-lit printer in a grey void, the tile's flicker unseen). The shot
+ *  opens on black; the one tile that flickers on at FIRST_TILE_AT is the key: its green falls from the back wall onto
+ *  the printer and its paper and pools on the floor round the stand (`I1_KEY`: a soft spot at the tile, aimed `aim`
+ *  above the print line, at the tile's own lamp level smoothed over `lag` s so it swells with the flicker). The
+ *  hall's standby LEDs rim the paper's curl and the printer's back edges through the glass (`I1_RIM`: a dim warm spot
+ *  from far down the hall, through the glass left of the mullion at x 2 and over the sill, so neither catches it). The room's general green glow (sh-hall's) waits for the tile:
+ *  `I1_GREEN.dark` of it before, all of it once the tile is on */
+const I1_KEY = { color: '#8dffb8', power: 40, angle: 0.4, penumbra: 0.9, aim: V3(0, 0.12, 0), lag: 0.09, map: 2048, soft: 7 };
+const I1_RIM = { color: '#ff6a48', power: 30, pos: V3(1.4, 2.8, -4.5), angle: 0.16, penumbra: 0.8 };
+const I1_GREEN = { dark: 0.08 };
+/** I1: the tile's reflection in the window glass (it hangs behind the camera, so the glass is the only place it's
+ *  seen): a soft green pane at the tile's mirror image through the glass plane (z = 0), at `gain` of its glow (the
+ *  dark glass reflects a few percent); lit only in I1, flickering on with the tile */
+const I1_REFLECT = { gain: 0.5 };
+/** I1: the lens's aperture, focused on the print line (wider apertures blur the hall's standby LEDs away) */
+const I1_APERTURE = 0.012;
+/** I1: the printer's image-based light (its materials' env reflections, which lit it evenly from everywhere) scaled
+ *  to `dark` before the tile and `lit` once it's on, so the tile's key and the hall's rim model it */
+const I1_ENV = { dark: 0.06, lit: 0.3 };
 
 /** camera framings per shot: l = 16:9, p = 9:16 */
 const CAM = {
@@ -169,6 +189,13 @@ interface State {
   plate: RiemannPlate;
   hand: TimerHand;
   T: IntroTimes;
+  /** I1's designed light: the tile's key and the hall's rim */
+  key: THREE.SpotLight;
+  rim: THREE.SpotLight;
+  /** the log's standard materials (their env reflections are dimmed in I1) */
+  envMats: THREE.MeshStandardMaterial[];
+  /** I1: the first tile's reflection in the glass */
+  refl: THREE.Mesh;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -247,7 +274,64 @@ const section: CinemaSection = {
     ctx.group.add(plate.group);
     const hand = new TimerHand();
     ctx.group.add(hand.group);
-    ST.set(ctx, { hall, log, ext, plate, hand, T });
+    // I1's light: the key from the first tile, the rim from the hall's standby LEDs (lit only in I1)
+    const key = new THREE.SpotLight(I1_KEY.color, 0, 0, I1_KEY.angle, I1_KEY.penumbra, 2);
+    key.position.copy(log.panel.anchor(FIRST_TILE));
+    key.target.position.copy(log.anchor('print')).add(I1_KEY.aim);
+    const rim = new THREE.SpotLight(I1_RIM.color, 0, 0, I1_RIM.angle, I1_RIM.penumbra, 2);
+    rim.position.copy(I1_RIM.pos);
+    rim.target.position.copy(log.anchor('paperTop'));
+    // the key casts: the printer, its paper and stand throw soft shadows on the room's floor and window wall (the
+    // room's floor, front wall and window frame receive them, sh-hall.ts). The renderer's shadow map is on for the
+    // film (the outro's office turns it on too); only this light and the office's sun cast
+    cin.renderer.shadowMap.enabled = true;
+    cin.renderer.shadowMap.type = THREE.PCFShadowMap;
+    key.castShadow = true;
+    key.shadow.mapSize.set(I1_KEY.map, I1_KEY.map);
+    key.shadow.radius = I1_KEY.soft;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.01;
+    key.shadow.camera.near = 1.5;
+    key.shadow.camera.far = 12;
+    const envMats: THREE.MeshStandardMaterial[] = [];
+    log.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        const sm = mat as THREE.MeshStandardMaterial;
+        if (sm.isMeshStandardMaterial && !envMats.includes(sm)) {
+          sm.userData.env0 = sm.envMapIntensity;
+          envMats.push(sm);
+        }
+      }
+    });
+    // the tile's reflection in the glass: its mirror image through the glass plane, facing back into the room
+    const tileAt = log.panel.anchor(FIRST_TILE);
+    const reflMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    reflMat.map = (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 64;
+      const c = cv.getContext('2d')!;
+      for (const x of [44, 84]) {
+        const gr = c.createRadialGradient(x, 32, 2, x, 32, 46);
+        gr.addColorStop(0, 'rgba(255,255,255,1)');
+        gr.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = gr;
+        c.fillRect(0, 0, 128, 64);
+      }
+      const tx = new THREE.CanvasTexture(cv);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      return tx;
+    })();
+    const refl = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.36), reflMat);
+    refl.position.set(tileAt.x, tileAt.y, -tileAt.z);
+    refl.visible = false;
+    ctx.group.add(refl);
+    key.visible = rim.visible = false;
+    ctx.group.add(key, key.target, rim, rim.target);
+    ST.set(ctx, { hall, log, ext, plate, hand, T, key, rim, envMats, refl });
   },
 
   prepare(ctx, t) {
@@ -279,6 +363,17 @@ const section: CinemaSection = {
     const shutter = begun ? clamp01(sinceBegin / 0.06) : 0;
     const flash = hit(t, T.begin, 0.09);
 
+    // I1: the first tile's lamp, eased (the room's light swells with its flicker rather than strobing)
+    let tileLit = 0;
+    for (let i = 0; i < 4; i++) tileLit += log.panel.level(FIRST_TILE, t - (i * I1_KEY.lag) / 3) / 4;
+    st.key.visible = st.rim.visible = shot === 'I1';
+    st.key.intensity = I1_KEY.power * tileLit;
+    st.rim.intensity = I1_RIM.power;
+    st.refl.visible = shot === 'I1';
+    (st.refl.material as THREE.MeshBasicMaterial).color.set(SH.logGreen).multiplyScalar(I1_REFLECT.gain * tileLit);
+    const envK = shot === 'I1' ? I1_ENV.dark + (I1_ENV.lit - I1_ENV.dark) * tileLit : 1;
+    for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * envK;
+
     const inExt = shot === 'I4';
     hall.group.visible = !inExt;
     log.group.visible = !inExt;
@@ -298,7 +393,7 @@ const section: CinemaSection = {
       },
       banks,
       stars: { hour: nightHour(ctx.clock, t), open: begun },
-      room: { light: roomLight, green: 1 },
+      room: { light: roomLight, green: shot === 'I1' ? I1_GREEN.dark + (1 - I1_GREEN.dark) * tileLit : 1 },
       tripod: { wind: t < T.begin ? KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
       streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.22, rise: 0.08, width: 1.1 },
     });
@@ -324,7 +419,8 @@ const section: CinemaSection = {
       pos = c.a.clone().lerp(c.b, u);
       tgt = c.tgt.clone();
       fov = c.fov;
-      aperture = 0.012;
+      aperture = I1_APERTURE;
+      focus = pos.distanceTo(st.log.anchor('print'));
     } else if (shot === 'I2a' || shot === 'I2' || shot === 'I3') {
       const c: { a: THREE.Vector3; b: THREE.Vector3; up: number[]; fov: number; tx?: number[]; ap?: number } = CAM[shot][k];
       const pr = log.anchor('print');

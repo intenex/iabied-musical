@@ -993,6 +993,7 @@ export class ShHall {
     front.scale.x = -1;
     front.material = wallM.clone();
     (front.material as THREE.Material).side = THREE.DoubleSide;
+    front.receiveShadow = true; // the intro's I1 key (the first tile's light) casts the printer's shadow on it
     this.group.add(front);
     // overhead fixtures: linear lamps over every aisle, grouped into 10 banks along the hall
     const fx: THREE.Matrix4[] = [];
@@ -1038,6 +1039,7 @@ export class ShHall {
     const rf = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.z1 - R.z0), roomFloor);
     rf.rotation.x = -Math.PI / 2;
     rf.position.set(0, 0.002, (R.z0 + R.z1) / 2);
+    rf.receiveShadow = true; // I1's key: the printer stand's shadow
     const rc = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.z1 - R.z0), roomWall);
     rc.rotation.x = Math.PI / 2;
     rc.position.set(0, R.y1, (R.z0 + R.z1) / 2);
@@ -1102,6 +1104,7 @@ export class ShHall {
     ]) {
       const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), frameM);
       f.position.set(x, y, 0);
+      f.receiveShadow = true;
       this.room.add(f);
     }
     const glass = new THREE.Mesh(
