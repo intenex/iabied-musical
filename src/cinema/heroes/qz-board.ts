@@ -39,6 +39,9 @@ export const TOTE = {
   h: 2.75,
   d: 0.34,
 };
+/** the cabinet's top surface, board-local: its height and the middle of its depth (the body below is centred at
+ *  y -0.06, z -d/2 - 0.06: its front face at z -0.06, its back at -0.40; edges rounded 8 cm). For things set on it */
+export const TOTE_TOP = { y: -0.06 + TOTE.h / 2, z: -TOTE.d / 2 - 0.06 };
 const A = 0.64;
 const PITCH = 0.745;
 /** board-local row centre heights */
