@@ -48,7 +48,9 @@ let OFF_DX = 0.02;
 let REPORT_AT = LAYOUT.land.report.clone();
 let STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
 /** the stamp: how high it hovers before the blow, its turn (matches the impression's), the knob's top above its face */
-const STAMP = { hover: 0.1, yaw: -0.2, knobTop: 0.129 };
+/** (mv7 w9) hover 0.05 (was 0.1) and the anticipation's rise `antic` 0.05 m (was 0.08): at the top of its raise the fist and
+ *  stamp came up across his chin in 16:9 for ~0.2 s (122.3-122.5) */
+const STAMP = { hover: 0.05, antic: 0.05, yaw: -0.2, knobTop: 0.129 };
 /** the official: where he sits behind the desk (x from the report; z his hips), his turn and his lean over the desk.
  *  (mv7 w8) he SITS at his desk (`sit` 1, on CHAIR): standing and bent over it (z -0.45, lean 0.55), the camera
  *  above the desk saw only his belly and forearms, a dark form from above (sweep 7 B5); seated, his head and
@@ -267,7 +269,7 @@ export class Desk {
     const down = move(t, tS - 0.16, tS, { antic: 0.35, anticDur: 0.22, pIn: 3, pOut: 1 });
     const up = minJerk(seg(t, tS - 1.25, tS - 0.25));
     const lift = minJerk(seg(t, tS + 0.18, tS + 0.7));
-    const sy = STAMP.hover * (1 - clamp01(down)) + (down < 0 ? -down * 0.08 : 0);
+    const sy = STAMP.hover * (1 - clamp01(down)) + (down < 0 ? -down * STAMP.antic : 0);
     // (mv7 w8) off its spot on the desk, up and over the report (an arc), the blow, then back down on its spot
     const restS = new THREE.Vector3(REPORT_AT.x + REST.stamp.x, TOP + 0.001, REPORT_AT.z + REST.stamp.z);
     const stampAt = restS.clone().lerp(new THREE.Vector3(STAMP_ON.x, STAMP_ON.y + Math.max(0, sy), STAMP_ON.z), up);
