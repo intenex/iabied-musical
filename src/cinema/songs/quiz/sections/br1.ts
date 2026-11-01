@@ -66,6 +66,17 @@ const O_END = { l: new THREE.Vector3(1.45, 1.9, 3.0), p: new THREE.Vector3(0.55,
 const O_AIM = { l: new THREE.Vector3(-0.3, 0.3, 0), p: new THREE.Vector3(-0.5, 0.4, 0) };
 /** S: the cut from the subhead to the lab photo comes this long before "lab" (s) */
 const S_CUT = 0.12;
+/** S, the lab half: a slow eased drift over the whole lab photo and its caption. Page point (x, y), the camera's height
+ *  and setback over it (overPage units; 9:16 is steepened by PORTRAIT_STEEP), start (a) and end (b). Sweep 7: 9:16
+ *  cropped the photo on both sides and its caption to "RK, YEAR ONE OF A THOUSAN"; it now frames all of both, a step
+ *  further back and left, and pushes in a little. 16:9 is as it was (a push onto the drum counter put the caption under
+ *  the read-along, and at the photo's halftone the drums' digits don't read) */
+const S_LAB = {
+  l: { a: { x: 0.5, y: 0.71, up: 0.235, back: 0.2 }, b: { x: 0.5, y: 0.71, up: 0.22, back: 0.2 } },
+  p: { a: { x: 0.47, y: 0.722, up: 0.38, back: 0.35 }, b: { x: 0.475, y: 0.72, up: 0.35, back: 0.32 } },
+};
+/** the lab photo's drum counter rolls from 0000 to 0001 (YEAR ONE OF A THOUSAND) over "work": lead before the word, roll (s) */
+const LAB_CLICK = { lead: 0.04, roll: 0.24 };
 /** C: the pull back to the whole front page takes this long from "however" (s) */
 const C_PULL = 1.6;
 const AP_OPEN = 0.01;
@@ -180,8 +191,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
       return { pos: a.pos, tgt: a.tgt, fov: P ? 50 : 38, ap: AP_PAGE };
     }
     const u = smooth(seg(t, T.lab - S_CUT, T.far - 0.3));
-    const b = overPage(0.5, 0.71, 0.22 + 0.015 * (1 - u), 0.2, 0.02);
-    return { pos: b.pos, tgt: b.tgt, fov: P ? 50 : 38, ap: AP_PAGE };
+    const L = P ? S_LAB.p : S_LAB.l;
+    const a = overPage(L.a.x, L.a.y, L.a.up, L.a.back, 0.02);
+    const b = overPage(L.b.x, L.b.y, L.b.up, L.b.back, 0.02);
+    return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE };
   }
   // C: the computer box, then up to the whole front page
   const u = smooth(seg(t, T.far - 0.3, T.computer + 0.4));
@@ -224,6 +237,7 @@ const section: CinemaSection = {
       fill: 0.15,
       beadScale: 1.55,
     });
+    ph.lab.counter(smooth(seg(t, T.work - LAB_CLICK.lead, T.work - LAB_CLICK.lead + LAB_CLICK.roll)));
     ph.computer.setScreen({ mode: t > T.computer - 0.1 ? 1 : 0, pct: pctAt(t), bar: t > T.computer ? 0.004 : 0, spin: Math.floor(t * 8) * 0.4 });
     ph.render(ctx.cin);
     W.page.update(t, { rev: revAt(t), count: countAt(t), pct: pctAt(t) });
