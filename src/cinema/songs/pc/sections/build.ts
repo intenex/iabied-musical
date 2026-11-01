@@ -89,9 +89,10 @@ const GAUGE_NIGHT = { stall: 9988, climbTo: 10035, stopTo: 10052, dropFrom: 1006
 const STOP_LOOK = { font: 'display' as const, theme: 'fire' as const, scale: 1.7 };
 /** …and its scale while S8 is still on screen (next to nothing: it must not sit on the engineer's strip) */
 const STOP_HIDDEN = 0.01;
-/** S9: the camera's move from the rod clock across to the millisecond counter runs from "eighteen" to this long after
- *  "down" ends (s) */
-const RACE_PAN_END = 0.5;
+/** S9: the camera's move from the rod clock across to the millisecond counter runs from `lead` s before "eighteen" to
+ *  `beforeAnd` s before "And" (the cut into S10), so the counter rests half a second before the cut (sweep 7: it ran
+ *  "eighteen" → "down" + 0.5 and peaked at 35 px a frame in 9:16; now one slow move, under 25) */
+const RACE_PAN = { lead: 0.5, beforeAnd: 0.6 };
 /** the hall's tubes: the pool over the shot's subject (row nearest the board) and the night level elsewhere */
 const POOL = { near: 1.0, mid: 0.3, far: 0.06, back: 0.4 };
 /** the hall's master level before the alarm, and under it */
@@ -118,6 +119,11 @@ const CORE_RAISE_L = 0.08;
  *  face; lux at the face, the night's level) so the rods read round, each with a gleam down its steel */
 const TIPS_VIEW = { yaw: [26, 18] };
 const TIPS_KEY = { lux: 1.6, from: [-130, 35, 60] as const, angle: 0.42, penumbra: 0.9 };
+/** D4 (sweep 7, lens B): in the hall the core cools from white-hot to a burning orange as the lights die, from the cut
+ *  over `dur` s (it stayed a small blown white blob in a snow of sparks: no blocks, no rods, no lid), so its blocks, the
+ *  stuck rods and the upturned lid read at that size: the share of the white-hot front, of the power (the heat map) and
+ *  of the sparks it loses */
+const HALL_COOL = { white: 1, power: 0.78, sparks: 0.75, dur: 2.4 };
 /** S2 (stalling): the graphite's glow (the embers pooled low must carry) and the red tips' flare (kept down: in the
  *  stall the tips sit in the xenon at the top, and the warm bottom should be the only warm thing) */
 const STALL_GLOW = 1.6;
@@ -650,7 +656,9 @@ const section: CinemaSection = {
     poseHand(st, T, t, sh.s === 'S8');
 
     // ---- the core
-    const power = powerAt(T, t);
+    // the hall (D4): the core cools to a burning orange from the cut (HALL_COOL)
+    const cool = t >= D3 ? minJerk(seg(t, D3, D3 + HALL_COOL.dur)) : 0;
+    const power = powerAt(T, t) * (1 - HALL_COOL.power * cool);
     const rods = [0, 1, 2, 3, 4].map((i) => rodsAt(T, t, i));
     const nf = CORE.fuel.length;
     const boilT = (k: number) => D0 + 0.2 + k * 0.14;
@@ -659,7 +667,7 @@ const section: CinemaSection = {
       power,
       bias: t < T.drop ? -1 + 0.25 * seg(t, T.power0, T.climbing3End) : -0.75 * (1 - seg(t, D0, D0 + 1.2)),
       glow: t < T.drop ? STALL_GLOW + (0.95 - STALL_GLOW) * seg(t, T.pull, T.power0) : 1.2 + (DROP_GLOW - 1.2) * seg(t, T.drop, D0 + 0.6),
-      whiteHot: t < D3 ? white : white * (1 - 0.6 * seg(t, D3, D5)),
+      whiteHot: t < D3 ? white : white * (1 - HALL_COOL.white * cool),
       water: Array.from({ length: nf }, (_, k) => 1 - easeIO(seg(t, boilT(k), boilT(k) + 1.6), 2, 1.5)),
       boil: Math.max(0.15 * seg(t, T.power0, T.climbing3End), 0.55 * seg(t, T.first, T.hottestEnd), seg(t, T.drop, D0)),
       rods,
@@ -675,7 +683,7 @@ const section: CinemaSection = {
             0.3 * Math.exp(-Math.max(0, t - (D3 + LID_LAND)) / 0.5) * (t > D3 + LID_LAND ? 1 : 0),
       // the model trembles as it tears itself apart (the camera holds still: mv-14 took its handheld shake out)
       shake: t < T.drop ? 0.04 * seg(t, T.hottest, T.drop) : (DROP_TREMBLE[0] + DROP_TREMBLE[1] * kickP) * (1 - 0.6 * seg(t, D3, D5)),
-      sparks: t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : DROP_SPARKS_HIT + (DROP_SPARKS - DROP_SPARKS_HIT) * seg(t, D0, D1),
+      sparks: (t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : DROP_SPARKS_HIT + (DROP_SPARKS - DROP_SPARKS_HIT) * seg(t, D0, D1)) * (1 - HALL_COOL.sparks * cool),
       glass: t < T.drop ? 1 : 0,
       frame: t < T.drop ? 1 : 0,
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
@@ -881,7 +889,7 @@ const section: CinemaSection = {
         const cntP = room.slots.timer.localToWorld(timer.anchor('counter'));
         const k = minJerk(u);
         // on "eighteen" lean into the clock; on "seconds … down" across to the millisecond counter
-        const pan = minJerk(seg(t, T.eighteen, T.downEnd + RACE_PAN_END));
+        const pan = minJerk(seg(t, T.eighteen - RACE_PAN.lead, T.and - RACE_PAN.beforeAnd));
         const lean = lerpV(clockP, cntP, pan);
         if (P) {
           // 9:16: the core stands a metre in front of this panel, so stay close: the clock, then across to the counter
