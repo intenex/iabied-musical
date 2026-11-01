@@ -55,6 +55,31 @@ export const STAGE = {
   bossH: 8.2,
 };
 
+/**
+ * THE BACKDROP'S DRAPERY (sweep 7, pass 11, lens B): a deep azurite stage curtain in folds of uneven width, each lit
+ * on its candle side (left) with a spared crest and falling into a deep shadowed flank, so the cream dial and the slips
+ * glow out of it. Fourteen even columns of one tone read as corrugated tin at full size (130-140). `folds`: how many;
+ * `spread`: how uneven their widths (0 = even); `crest`: where the lit crest sits across a fold (0 left .. 1 right);
+ * `lit`/`deep`: the hatch's tone on the crest and in the shadow (0 bare paper .. 1 black); `shadow`: the wash laid on
+ * each fold's shadowed flank (colour, alpha) over the azurite ground (`ground` alpha)
+ */
+export const DRAPE = { folds: 13, spread: 0.55, crest: 0.32, lit: 0.3, deep: 1.0, ground: 0.74, shadow: { color: '#1F3763', alpha: 0.42 } };
+/** the drapery's fold edges across the backdrop (cm, left to right), uneven but fixed */
+function drapeEdges(w: number): number[] {
+  const k = Array.from({ length: DRAPE.folds }, (_, i) => 1 + DRAPE.spread * (h1(i * 3.71 + 0.4) - 0.5) * 2);
+  const sum = k.reduce((a, b) => a + b, 0);
+  const xs = [-w / 2];
+  for (const v of k) xs.push(xs[xs.length - 1] + (v / sum) * w);
+  return xs;
+}
+/** a fold's hatch tone across it (u 0..1): lit to its crest, then turning away into shadow */
+function drapeTone(u: number) {
+  const c = DRAPE.crest;
+  const d = u < c ? (c - u) / c : (u - c) / (1 - c);
+  const k = u < c ? 0.55 * Math.pow(d, 1.4) : Math.pow(d, 0.8);
+  return DRAPE.lit + (DRAPE.deep - DRAPE.lit) * k;
+}
+
 export interface StageTimes {
   /** when the spread lands (pop-ups rise) and when it lifts away (they fold) */
   rise0: number;
@@ -159,19 +184,20 @@ function backdropDraw(c: CanvasRenderingContext2D, S: Scale) {
   const top = h / 2, bot = -h / 2;
   // the back wall: a deep, dark drapery (a curtain in heavy folds) so the dial and slips stand out of it
   const wall: C2[] = [[-w / 2, bot], [w / 2, bot], [w / 2, top - 1.6], ...Array.from({ length: 25 }, (_, i) => [w / 2 - (i / 24) * w, top - 1.6 + Math.sin((i / 24) * Math.PI) * 1.4] as C2)];
-  for (let f = 0; f < 14; f++) {
-    // each fold: a column whose tone rises and falls across it (the cloth turning)
-    const x0 = -w / 2 + (f / 14) * w, x1 = x0 + w / 14;
+  const xs = drapeEdges(w);
+  for (let f = 0; f < DRAPE.folds; f++) {
+    // each fold: a column lit to its crest on the candle's side, then turning away into a deep shadow (DRAPE)
+    const x0 = xs[f], x1 = xs[f + 1];
     const col: C2[] = [[x0, bot], [x1, bot], [x1, top], [x0, top]];
     c.save();
     c.clip(G.pathCm(S, wall));
     G.hatch(c, S, G.pathCm(S, col), {
       box: G.bboxOf(col),
-      gap: 0.065,
+      gap: 0.06,
       angle: Math.PI / 2,
-      tone: (x) => 0.55 + 0.38 * Math.pow(Math.sin(((x - x0) / (x1 - x0)) * Math.PI), 0.7) * -1 + 0.38,
-      cross: 0.7,
-      third: 0.9,
+      tone: (x) => drapeTone((x - x0) / (x1 - x0)),
+      cross: 0.66,
+      third: 0.88,
     });
     c.restore();
   }
@@ -688,7 +714,13 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
     px: 95,
     draw: backdropDraw,
     paint: (c, S) => {
-      G.washPath(c, S, G.rectPts(-B.w / 2, -B.h / 2, B.w / 2, B.h / 2 - 1.6), GD.azurite, { alpha: 0.66, stray: 0.1, seed: 61 });
+      G.washPath(c, S, G.rectPts(-B.w / 2, -B.h / 2, B.w / 2, B.h / 2 - 1.6), GD.azurite, { alpha: DRAPE.ground, stray: 0.1, seed: 61 });
+      // each fold's shadowed flank, a second, deeper wash (the colourist modelling the cloth)
+      const xs = drapeEdges(B.w);
+      for (let f = 0; f < DRAPE.folds; f++) {
+        const xa = xs[f] + (xs[f + 1] - xs[f]) * (DRAPE.crest + 0.25), xb = xs[f + 1];
+        G.washPath(c, S, G.rectPts(xa, -B.h / 2, xb, B.h / 2 - 1.6), DRAPE.shadow.color, { alpha: DRAPE.shadow.alpha, stray: 0.06, seed: 70 + f });
+      }
       const r = 5.2 * STAGE.dial.scale + 0.5;
       G.washPath(c, S, G.ellipsePts(STAGE.dial.x, STAGE.dial.y - B.h / 2, r, r, 48), '#E9DFC6', { alpha: 0.3, stray: 0.08, seed: 62 });
       // the swags along the top in ochre, the banner's ribbon in vermilion
