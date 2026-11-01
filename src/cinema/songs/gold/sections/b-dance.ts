@@ -308,10 +308,44 @@ export function drawNotebookCover(c: CanvasRenderingContext2D, S: Scale) {
   for (const y of [1.6, -1.6]) burin(c, S, dense(smooth([[w / 2 - 0.2, y], [w / 2 + 0.4, y - 0.1], [w / 2 + 0.9, y - 0.5], [w / 2 + 1.0, y - 1.0]], false, 6)), 0.09, { taper: 0.2 });
 }
 /** the inside of the cover (seen when it lies open): the leather turned in round a pasted paper, a stain or two */
+/**
+ * the inside of the notebook's cover: a combed marbled endpaper (the period's Dutch comb pattern) inside the calf's
+ * turn-in (sweep 7: before, a bare hatched ring that read as a dark slab while the cover lay open, 65-68).
+ * MARBLE: the comb's rows (cm apart), the waves' size, and the colours' wash alpha.
+ */
+const MARBLE = { row: 0.3, wave: 0.2, period: 1.3, alpha: 0.3, cols: [GD.azurite, GD.vermilion, GD.ochre, GD.azurite, '#5E7F5A', GD.ochre] };
+function marbleRows(N: typeof NOTEBOOK, inset: number) {
+  const rows: P[][] = [];
+  const x0 = -N.w / 2 + inset, x1 = N.w / 2 - inset, y0 = -N.h / 2 + inset, y1 = N.h / 2 - inset;
+  for (let y = y0 + MARBLE.row / 2, r = 0; y < y1; y += MARBLE.row, r++) {
+    const pts: P[] = [];
+    for (let x = x0; x <= x1 + 1e-6; x += 0.05) {
+      // the comb drawn through the floated colours: a slow swell, the comb's finer ripple riding on it, both drifting
+      // along the row (a stone's marbling, never a regular zigzag)
+      const ph = (x / MARBLE.period) * Math.PI * 2 + r * 0.55;
+      const swell = MARBLE.wave * Math.sin(ph) * (0.7 + 0.3 * Math.sin(x * 0.9 + r * 1.3));
+      pts.push([x, Math.min(y1, Math.max(y0, y + swell + 0.04 * Math.sin(ph * 3.1 + r * 2.0)))]);
+    }
+    rows.push(pts);
+  }
+  return rows;
+}
+export function paintNotebookInside(c: CanvasRenderingContext2D, S: Scale) {
+  const N = NOTEBOOK;
+  // the calf's turn-in round the edge, then the marbled paper in combed bands of colour
+  washPath(c, S, rectPts(-N.w / 2, -N.h / 2, N.w / 2, N.h / 2), '#7a4a26', { alpha: 0.45, stray: 0.05, seed: 501 });
+  marbleRows(N, 0.6).forEach((row, i) => {
+    const band: P[] = [...row.map(([x, y]) => [x, y + MARBLE.row * 0.42] as P), ...row.slice().reverse().map(([x, y]) => [x, y - MARBLE.row * 0.42] as P)];
+    washPath(c, S, band, MARBLE.cols[i % MARBLE.cols.length], { alpha: MARBLE.alpha, stray: 0.05, seed: 510 + i });
+  });
+}
+
 export function drawNotebookInside(c: CanvasRenderingContext2D, S: Scale) {
   const N = NOTEBOOK;
   const outer: P[] = rectPts(-N.w / 2, -N.h / 2, N.w / 2, N.h / 2);
   const inner: P[] = rectPts(-N.w / 2 + 0.6, -N.h / 2 + 0.6, N.w / 2 - 0.6, N.h / 2 - 0.6);
+  // the comb's fine veins between the colour bands
+  for (const row of marbleRows(N, 0.6)) burin(c, S, row, 0.012, { taper: 0.05 });
   const ring = new Path2D();
   ring.addPath(pathCm(S, outer));
   ring.addPath(pathCm(S, inner.slice().reverse()));
@@ -325,7 +359,7 @@ export interface Dance {
   right: GdPage;
   death: GdDeath;
   proc: GdProcession;
-  flap: { group: import('three').Group; set(open: number): void } | null;
+  flap: { group: import('three').Group; set(open: number): void; glow(front: number, back: number): void } | null;
   /** death2's left page: the brother's dial at SO CLOSE beside the PROTONS slip at 82 */
   dial?: GdDial;
   protons?: GdProtons;
@@ -355,7 +389,7 @@ export async function buildDance(book: GdBook, name: string, o: { walkers: Walke
   }
   if (o.notebook ?? true) {
     s.left.draw((c, S) => drawDanceLeft(c, S));
-    flap = book.flap(s.left, { x: NOTEBOOK.x, y: NOTEBOOK.y, w: NOTEBOOK.w, h: NOTEBOOK.h, hinge: 'left', draw: (c, S) => drawNotebookCover(c, S), back: (c, S) => drawNotebookInside(c, S), paint: (c, S) => {
+    flap = book.flap(s.left, { x: NOTEBOOK.x, y: NOTEBOOK.y, w: NOTEBOOK.w, h: NOTEBOOK.h, hinge: 'left', draw: (c, S) => drawNotebookCover(c, S), back: (c, S) => drawNotebookInside(c, S), backPaint: (c, S) => paintNotebookInside(c, S), paint: (c, S) => {
       // the calf, a warm brown wash round the paper label
       c.save();
       c.globalAlpha = 0.5;
@@ -404,6 +438,10 @@ export function scheduleDeath1(d: Dance, T: DeathTimes, beat: number) {
 /** the leaf turns from the brother's PACK spread to the woodcut on the last downbeat before death1's first word
  * (≈58.5: ch1 shows its first frames, death1 the rest), over TURN_DUR */
 export const TURN_DUR = 0.7;
+/** the curl of the road's leaf as it turns to Death's second woodcut (110.1): it carries the standing pop-ups (the
+ *  crucible's dial page among them), so it turns as stiff card like the pack's (b-pack.ts › PACK_LEAF_CURL); with the
+ *  book's usual curl (1) the leaf bent through the dial's page (sweep 7 probe: 110.13-110.73, up to 53 px) */
+export const ROAD_LEAF_CURL = 0;
 export function turnTime(ctx: SectionCtx) {
   const T = deathTimes(ctx, 'death1');
   const db = downbeats(ctx, T.there1 - 1.6, T.there1);

@@ -60,13 +60,22 @@ export class Chest {
   private lock = new THREE.Group();
   private shackle = new THREE.Group();
   private tLock = Infinity;
+  /** a pop-up box: it folds flat as a parallelogram (front and back hinge on their bottom edges, the lid slides
+   *  back over the page), standing up with its page and folding down before its leaf turns (sweep 7: it stood on
+   *  the turning leaf and blinked out mid-turn, 79.9) */
+  private collapse = new THREE.Group();
+  private shadow: THREE.Mesh;
+  private ups: { t0: number; dur: number; to: number }[] = [];
   constructor(book: GdBook, page: GdPage, x: number, y: number, yaw = 0) {
     const mount = page.mount(x, y, 0);
     const root = new THREE.Group();
     root.rotation.z = yaw;
     mount.add(root);
-    root.add(contactShadow(CHEST.w + 0.6, CHEST.d + 0.6, false, 0.42));
-    root.add(standUp(this.group));
+    this.shadow = contactShadow(CHEST.w + 0.6, CHEST.d + 0.6, false, 0.42);
+    root.add(this.shadow);
+    this.collapse.matrixAutoUpdate = false;
+    this.collapse.add(this.group);
+    root.add(standUp(this.collapse));
     const { w, h, d, lidR } = CHEST;
     const wood = new THREE.Group(), iron = new THREE.Group();
     this.group.add(wood, iron);
@@ -140,7 +149,34 @@ export class Chest {
     this.tLock = t;
     return this;
   }
+  /** stands up off the page from t0 / folds flat from t0 (as the balance's rise / fold) */
+  rise(t0: number, dur = 0.5) {
+    this.ups.push({ t0, dur, to: 1 });
+    this.ups.sort((a, b) => a.t0 - b.t0);
+    return this;
+  }
+  fold(t0: number, dur = 0.3) {
+    this.ups.push({ t0, dur, to: 0 });
+    this.ups.sort((a, b) => a.t0 - b.t0);
+    return this;
+  }
+  private upAt(t: number) {
+    let v = this.ups.length && this.ups[0].to === 1 ? 0 : 1;
+    for (const k of this.ups) {
+      if (t <= k.t0) break;
+      v = v + (k.to - v) * minJerk(seg(t, k.t0, k.t0 + k.dur));
+    }
+    return v;
+  }
   update(t: number) {
+    // the parallelogram fold: height y -> y cos(psi), pushed back (away from the reader) by y sin(psi)
+    const up = this.upAt(t);
+    const psi = (Math.PI / 2) * (1 - up);
+    this.collapse.matrix.set(1, 0, 0, 0, 0, Math.max(0.004, Math.cos(psi)), 0, 0, 0, -Math.sin(psi), 1, 0, 0, 0, 0, 1);
+    this.collapse.matrixWorldNeedsUpdate = true;
+    this.collapse.visible = up > 0.02;
+    (this.shadow.material as THREE.MeshBasicMaterial).opacity = 0.42 * up;
+    this.shadow.visible = up > 0.02;
     const u = seg(t, this.tLock - CHEST.snap, this.tLock);
     const closed = minJerk(u);
     // open: the lock hangs askew off the staple, its shackle raised and swung out; shut: square, a jolt
@@ -161,6 +197,18 @@ export class Chest {
 
 /** the balance's round contact shadow on the page at full stand (fades as it folds) */
 const BALANCE_SHADOW = 0.4;
+/**
+ * the balance stands up and folds down as a weighted brass thing would (sweep 7, defect 19's neighbours: folding it
+ * rigidly sank the pans' bowls, the foot and the standing town through the page, 84.1-84.33). It rocks on its foot's
+ * rim (the rim's lowest point stays on the paper, FOOT_R its radius); the pans hang plumb from their hooks whatever
+ * the stand's angle, and while a hook is too low for its pan to hang free the bowl rests on the page (PAN_REST cm
+ * above it) with its cords drawn up (at least PAN_CORD_MIN of them). Only in the first / last PLUMB_IN of the rise
+ * (0..1) does it ease back to the old rigid fold, where it is hidden flat (a few frames: no pop in or out)
+ */
+const FOOT_R = 2.6;
+const PAN_REST = 0.03;
+const PAN_CORD_MIN = 0.6;
+const PLUMB_IN = 0.1;
 
 export class Balance {
   readonly group = new THREE.Group();
@@ -171,6 +219,10 @@ export class Balance {
   private stand: THREE.Group;
   private shadow: THREE.Mesh;
   private ups: { t0: number; dur: number; to: number }[] = [];
+  /** per pan (cost, town): the bowl and its load, the cords, the tag on the cords */
+  private hangs: THREE.Group[] = [];
+  private cords: THREE.Group[] = [];
+  private tags: THREE.Object3D[] = [];
   private keys: { t0: number; dur: number; to: number; slam?: boolean }[] = [];
   tTown = Infinity;
   constructor(book: GdBook, page: GdPage, x: number, y: number) {
@@ -183,7 +235,7 @@ export class Balance {
     const brass = new THREE.Group();
     this.group.add(brass);
     // foot and column, turned
-    const foot = new THREE.Mesh(lathe([[0, 0], [2.6, 0], [2.6, 0.25], [2.2, 0.4], [1.2, 0.55], [0.8, 0.9], [0.5, 1.1], [0, 1.1]]));
+    const foot = new THREE.Mesh(lathe([[0, 0], [FOOT_R, 0], [FOOT_R, 0.25], [2.2, 0.4], [1.2, 0.55], [0.8, 0.9], [0.5, 1.1], [0, 1.1]]));
     brass.add(foot);
     const col = new THREE.Mesh(lathe([[0, 1.0], [0.42, 1.0], [0.3, 1.6], [0.26, 6], [0.38, 6.4], [0.24, 6.8], [0.22, B.post - 0.8], [0.4, B.post - 0.5], [0.3, B.post - 0.2], [0, B.post - 0.2]], 32));
     brass.add(col);
@@ -208,8 +260,13 @@ export class Balance {
     const cordMat = new THREE.Group();
     for (const [pan, sx] of [[this.panL, -1], [this.panR, 1]] as [THREE.Group, number][]) {
       brass.add(pan);
+      // the bowl and what is in it hang below the hook (`hang`); the cords run from the hook to the rim (`cords`)
+      const hang = new THREE.Group(), cords = new THREE.Group();
+      pan.add(hang, cords);
+      this.hangs.push(hang);
+      this.cords.push(cords);
       const bowl = new THREE.Mesh(lathe([[0, -B.cord - 0.75], [B.panR * 0.7, -B.cord - 0.72], [B.panR, -B.cord - 0.1], [B.panR + 0.08, -B.cord], [B.panR - 0.06, -B.cord - 0.02], [B.panR * 0.68, -B.cord - 0.62], [0, -B.cord - 0.65]], 48));
-      pan.add(bowl);
+      hang.add(bowl);
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
         const end = new THREE.Vector3(Math.cos(a) * (B.panR - 0.05), -B.cord, Math.sin(a) * (B.panR - 0.05));
@@ -218,7 +275,7 @@ export class Balance {
         cord.position.copy(end).multiplyScalar(0.5);
         cord.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().normalize());
         cordMat.add(cord);
-        pan.add(cord);
+        cords.add(cord);
       }
       const hook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 8, 16));
       pan.add(hook);
@@ -237,15 +294,17 @@ export class Balance {
     ledger.add(lt);
     ledger.position.set(0.2, -B.cord - 0.4, 0.2);
     ledger.rotation.y = 0.35;
-    this.panL.add(ledger);
+    this.hangs[0].add(ledger);
     book.adopt(ledger);
     // the tags hung on the cords
     const tagCost = label(book, 3.6, 1.0, GD_V2.scales.panCost, { caps: true, id: 'gold/v2/tag-cost', border: true });
     tagCost.position.set(0, -B.cord * 0.45, 1.4);
     this.panL.add(tagCost);
+    this.tags.push(tagCost);
     const tagTown = label(book, 3.6, 1.0, GD_V2.scales.panTown, { caps: true, id: 'gold/v2/tag-town', border: true });
     tagTown.position.set(0, -B.cord * 0.45, 1.4);
     this.panR.add(tagTown);
+    this.tags.push(tagTown);
     book.adopt(tagCost);
     book.adopt(tagTown);
     // the whole town, standing in the other pan
@@ -266,7 +325,7 @@ export class Balance {
       holder.rotation.x = -Math.PI / 2;
       holder.position.set(px, -B.cord - 0.62, pz);
       holder.add(f.group);
-      this.panR.add(holder);
+      this.hangs[1].add(holder);
       book.adopt(f.group);
       this.town.push(f);
     }
@@ -315,7 +374,11 @@ export class Balance {
   }
   update(t: number) {
     const up = this.upAt(t);
-    this.stand.rotation.x = (Math.PI / 2) * up;
+    const phi = (Math.PI / 2) * up;
+    // plumb: 0 = the old rigid fold (flat, hidden) .. 1 = rocking on the foot's rim with the pans hanging plumb
+    const plumb = minJerk(clamp01(up / PLUMB_IN));
+    this.stand.rotation.x = phi;
+    this.stand.position.z = FOOT_R * Math.cos(phi) * plumb;
     this.stand.visible = up > 0.01;
     // its shadow on the page only while it stands
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = BALANCE_SHADOW * up;
@@ -325,10 +388,18 @@ export class Balance {
     const B = BALANCE;
     // the pans hang from the beam's ends; they swing a little as it moves (lagging pendulums)
     const swing = 0.18 * (this.tiltAt(t - 0.12) - th);
-    for (const [pan, sx] of [[this.panL, -1], [this.panR, 1]] as [THREE.Group, number][]) {
-      pan.position.set(Math.cos(th) * B.half * sx, B.post + Math.sin(th) * B.half * sx, 0);
-      pan.rotation.z = swing;
-    }
+    ([[this.panL, -1], [this.panR, 1]] as [THREE.Group, number][]).forEach(([pan, sx], i) => {
+      const hy = B.post + Math.sin(th) * B.half * sx;
+      pan.position.set(Math.cos(th) * B.half * sx, hy, 0);
+      // hung plumb (the stand's turn undone about x), with the beam's swing
+      pan.rotation.set((Math.PI / 2 - phi) * plumb, 0, swing);
+      // the hook's height over the page; below what the pan needs to hang free, the bowl rests on the paper
+      const hookZ = this.stand.position.z + hy * Math.sin(phi);
+      const d = Math.min(B.cord - PAN_CORD_MIN, Math.max(0, B.cord + 0.75 + PAN_REST - hookZ)) * plumb;
+      this.hangs[i].position.y = d;
+      this.cords[i].scale.y = (B.cord - d) / B.cord;
+      this.tags[i].position.y = -(B.cord - d) * 0.45;
+    });
     // the town lies flat in its pan until it pops up (townAt)
     for (const f of this.town) f.update(t);
   }

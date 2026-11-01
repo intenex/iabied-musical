@@ -45,9 +45,11 @@ export const STAGE = {
   slipsP: [[-5.8, 15.35], [5.8, 15.35], [-5.8, 11.55], [5.8, 11.55]] as C2[],
   slipP: { w: 3.0, h: 2.55, lines: 3 },
   /** the proscenium's two side wings (in front: columns and drawn-back curtains; no lintel, so the dial shows) */
-  prosc: { y: -6.6, w: 21.6, h: 13.0, openW: 15.6, openH: 13.0 },
-  /** the audience strip nearest the lens */
-  audience: { y: -12.6, w: 21.6, h: 4.3 },
+  prosc: { y: -6.6, w: 19.4, h: 13.0, openW: 15.6, openH: 13.0 },
+  /** the audience strip nearest the lens. Both front folds stop 1.3 cm short of the gutter, where the page curves down
+   *  into the spine: glued across that curve (w 21.6) their straight base swung into the left page as the leaf turned
+   *  (143.5-143.7, sweep 7) */
+  audience: { y: -12.6, w: 19.4, h: 4.3 },
   /** the three bosses (page cm) and their size */
   bosses: [[-5.6, 0.4], [0.0, 1.4], [5.6, 0.4]] as C2[],
   bossH: 8.2,

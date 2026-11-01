@@ -9,7 +9,7 @@ import { GdCrucible } from '../../../heroes/gd-crucible.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, findLine, V1_LINES, introTimes, type V1Times } from './a-time.ts';
-import { TownPlate, townFolk, TOWN_FLAP } from './a-town.ts';
+import { TownPlate, townFolk, TOWN_FLAP, TOWN_NOTE } from './a-town.ts';
 import { view, lerpCam, introEndCam, type Cam } from './intro.ts';
 import { WS, drawRoom, paintRoom, drawWallDecree, drawFurnaceWall, paintFurnaceWall } from './v1-art.ts';
 
@@ -40,10 +40,31 @@ const FOLD_FIGS = { sister: -0.02, brother: 0.38, dur: 0.3 };
 const FOLD_DOWN = 0.36;
 /** the dial: a hand turns it on its words (s after the word starts, duration) */
 const DIAL = { brassy: [-0.08, 0.7], yellow: [-0.08, 0.7], close: [-0.05, 0.5], soClose: [0.0, 0.7] } as const;
-/** the flap lifts this long before "Me", over this long, to this opening (0.5 = upright) */
-const FLAP = { lead: 0.35, dur: 0.7, open: 0.46 };
-/** the people rise this long before their word; each name writes over this long */
-const PEOPLE = { lead: 0.3, rise: 0.55, name: 0.7 };
+/**
+ * the flap lifts this long before "Me", over this long, to this opening (0.5: its foot upright, its top curled back
+ * a little). It is all the way up before the sister starts to rise, so every head comes up in front of it.
+ */
+const FLAP = { lead: 0.8, dur: 0.75, open: 0.5 };
+/**
+ * the people under the flap: each rises this long before their word, over `rise`; each name writes over `name`.
+ * `feetIn`: their fold lines sit this far in from the flap's front edge (cm), so lying flat (heads toward the hinge)
+ * they fit wholly under the flap, and rising they swing up in front of the standing flap with 2.5-3 mm to spare
+ * (the closest head, 40.3 s; checked against the flap's curl). `press`: lying flat their jointed layers close up to
+ * this share of their depth, under the flap's hinge height (a-town › TOWN_FLAP.z). Move a fold line back (smaller
+ * feetIn) or make the people taller and their heads graze the flap: re-check. `nameDrop`: a name's box starts this far
+ * under the fold line (clear of the foot-tab, above a-town › TOWN_NOTE).
+ */
+const PEOPLE = { lead: 0.3, rise: 0.55, name: 0.7, feetIn: 0.35, press: 0.4, nameDrop: 0.32 };
+/**
+ * the flap's back (the people's street) stands facing the reader, the candle grazing it from far left: it read a cool
+ * grey card, and its underside a black slab as it swung up. It glows warm with the light bouncing off the lit page in
+ * front of it, up to FLAP_GLOW (gd paper uGdGlow), eased in with the lift (FLAP_GLOW_IN: of the way up it's whole)
+ */
+const FLAP_GLOW = 0.18;
+const FLAP_GLOW_IN = 0.35;
+/** the right-hand people (facing the sister) turn their cards this far toward the candle (rad; it stands far left):
+ * turned away from it they stood unlit, dark cut-outs (39.6-45.6) */
+const PEOPLE_TURN = { left: -0.25, right: -0.15 };
 /** the reader's note by the PROTONS window */
 const PNOTE = { dur: 1.3 };
 const SLIP_SCALE = 0.7;
@@ -148,7 +169,7 @@ const section: CinemaSection = {
     // 1. the town, as the intro left it (its note written, its folds and people standing)
     town = TownPlate.build(book, 'town', { flap: true });
     folk = townFolk(book, town);
-    town.right.note(SHARED.decree.note, { x: -9.4, y: -11.95, w: 18.8, h: 1.45 }, { t0: -1e9, t1: -1e9 + 1, size: 0.56, lines: 1 });
+    town.right.note(SHARED.decree.note, TOWN_NOTE, { t0: -1e9, t1: -1e9 + 1, size: 0.56, lines: 1 });
     void IT;
 
     // 2. the workshop: the room (left), the furnace wall and gd-b's rig (right)
@@ -213,7 +234,7 @@ const section: CinemaSection = {
     // 3. under the town's flap: the people who'd hang, standing up as she names them
     const F = TOWN_FLAP;
     const fx = (X: number) => X - 11;
-    const feetY = F.Y - F.h / 2 + 1.6;
+    const feetY = F.Y - F.h / 2 + PEOPLE.feetIn;
     const names: { role: 'sister' | 'washer' | 'townswoman' | 'townsman' | 'brother'; v: number; X: number; t: number; label: string | null; lw: number }[] = [
       { role: 'sister', v: 0, X: F.X - 5.4, t: V.me, label: SHARED.town.sister, lw: 3.0 },
       { role: 'washer', v: 0, X: F.X - 2.1, t: V.washer, label: null, lw: 0 },
@@ -222,18 +243,18 @@ const section: CinemaSection = {
       { role: 'brother', v: 0, X: F.X + 5.9, t: V.you, label: null, lw: 0 },
     ];
     row = names.map((n) => {
-      const f = new GdFigure({ role: n.role, variant: n.v, facing: n.X < F.X ? 1 : -1, height: 5.0, raised: 0 });
-      f.group.rotation.z = n.X < F.X ? -0.25 : 0.2;
+      const f = new GdFigure({ role: n.role, variant: n.v, facing: n.X < F.X ? 1 : -1, height: 5.0, raised: 0, press: PEOPLE.press });
+      f.group.rotation.z = n.X < F.X ? PEOPLE_TURN.left : PEOPLE_TURN.right;
       town.right.mount(fx(n.X), feetY).add(f.group);
       book.adopt(f.group);
       f.raise(n.t - PEOPLE.lead, PEOPLE.rise);
       // the name under its feet
-      if (n.label) town.right.note(n.label, { x: fx(n.X) - n.lw / 2, y: feetY - 0.25, w: n.lw, h: 0.56 }, { t0: n.t, t1: n.t + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
+      if (n.label) town.right.note(n.label, { x: fx(n.X) - n.lw / 2, y: feetY - PEOPLE.nameDrop, w: n.lw, h: 0.56 }, { t0: n.t, t1: n.t + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
       if (n.role === 'washer') f.pose(-1e9, 'cradle', 0.01);
       return { f, t: n.t };
     });
     // the neighbours' name goes under the two of them
-    town.right.note(SHARED.town.neighbours, { x: fx(F.X + 2.1) - 2.2, y: feetY - 0.25, w: 4.4, h: 0.56 }, { t0: V.washer + 1.0, t1: V.washer + 1.0 + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
+    town.right.note(SHARED.town.neighbours, { x: fx(F.X + 2.1) - 2.2, y: feetY - PEOPLE.nameDrop, w: 4.4, h: 0.56 }, { t0: V.washer + 1.0, t1: V.washer + 1.0 + PEOPLE.name, size: 0.42, lines: 1, align: 'center' });
     row[0].f.pose(V.you - 0.3, 'point', 0.4, 'spring');
     row[0].f.sing(V.me - 0.05, V.youEnd);
 
@@ -281,7 +302,8 @@ const section: CinemaSection = {
     const back = V.ifYou - TURN_T.lead + TURN_T.dur;
     const again = minJerk(clamp01((t - (back - 0.2)) / 0.7));
     const r = t < back - 0.25 ? lift : again;
-    town.update(t, { raise: r, flap: FLAP.open * minJerk(clamp01((t - (V.me - FLAP.lead)) / FLAP.dur)) });
+    const flapUp = minJerk(clamp01((t - (V.me - FLAP.lead)) / FLAP.dur));
+    town.update(t, { raise: r, flap: FLAP.open * flapUp, flapGlow: FLAP_GLOW * minJerk(clamp01(flapUp / FLAP_GLOW_IN)) });
     folk.update(t, r);
     for (const p of row) {
       p.f.group.visible = t > V.me - FLAP.lead - 0.05;

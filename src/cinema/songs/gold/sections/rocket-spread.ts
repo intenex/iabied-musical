@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
-import { INKC } from '../../../heroes/gd-book.ts';
+import { INKC, contactShadow } from '../../../heroes/gd-book.ts';
 import * as G from '../../../heroes/gd-print.ts';
 import { GdFigure, preloadRoles, type Role, FIG } from '../../../heroes/gd-figures.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
 import { SHARED, D_ROCKET } from '../copy.ts';
-import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, hullBack, childrenDraw, cabinPaint, CABIN, crowdDraw, capDraw, capPaint, capShape, stampImpression } from './rocket-art.ts';
+import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, hullBack, childrenDraw, cabinPaint, CABIN, crowdDraw, capDraw, capPaint, capShape, stampImpression, stripAt, stripOrder, cellXY, tinyRocket, regBurst, ROW_BURSTS, QB, qBoardDraw, qBoardPaint, qSheetDraw } from './rocket-art.ts';
 import { burinD, type C2 } from './d-engrave.ts';
 
 /**
@@ -60,6 +60,30 @@ const SWIVEL = { lead: 0.3, dur: 0.7, tuck: 0.35, sinkAt: 0.5, sink: 0.5 };
 /** the AI maker's height against a standard man (FIG.height): a little smaller, so he hides behind the engineer */
 const BOSS_SCALE = 0.88;
 
+/**
+ * THE BURSTS FLIP UP (lens B, sweep 7; the table was a flat printed page held ~8 s): each burst in the table's first
+ * three rows is a die-cut card lying over its cell with a rocket printed on its back, like its neighbours. On the
+ * row's word (`words`: "Rockets BLOW up all the TIME when no one WANTS them to") the row's cards flip up on their top
+ * edges, left to right over `spread` s, each over `dur` s with a hair of spring (`zeta`), to `to` rad (past upright,
+ * leaning back up the page, so the red burst faces the table's camera); the cell under each shows where the rocket blew
+ * up (rocket-art.ts › scorch). `card`: the card's size against its cell; `fat`: its die-cut notches; `px`: print
+ * density (px a cm)
+ */
+export const FLIP = { spread: 0.55, dur: 0.42, to: 2.3, zeta: 0.62, z: 0.012, card: 0.96, fat: 0.74, px: 260 };
+/**
+ * HER QUESTIONS stand up (lens B, sweep 7; they were printed on the page): her list pinned to a little drafting board
+ * (rocket-art.ts › QB) that rises on its foot once the leaf is down, `from` s after the landing, over `dur` s, and
+ * leans back `lean` rad from upright, so the note shots see it near face on
+ */
+export const QRISE = { from: 0.1, dur: 0.8, lean: 0.7 };
+
+/** a damped spring's step response at tau s (0 before), its first peak near `dur`, overshoot set by zeta */
+function springIn(tau: number, dur: number, zeta: number) {
+  if (tau <= 0) return 0;
+  const wd = Math.PI / dur, wn = wd / Math.sqrt(1 - zeta * zeta);
+  return 1 - Math.exp(-zeta * wn * tau) * (Math.cos(wd * tau) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * tau));
+}
+
 export const RS = {
   mother: { x: -5.2, y: 5.4, h: 7.2 },
   engineer: { x: 6.2, y: -8.6 },
@@ -77,6 +101,9 @@ export const RS = {
 
 export interface RocketTimes {
   rise0: number;
+  blow: number;
+  time: number;
+  wants: number;
   rise1: number;
   my: number;
   children: number;
@@ -330,6 +357,88 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   stamp.rotation.z = -0.045;
   book.adopt(stamp, 0.05);
 
+  // ---- the bursts' flip cards (FLIP): a few die-cut card variants, one mesh pair per burst, hinged on its top edge
+  const cellS = stripAt(0).cell;
+  const cardS = cellS * FLIP.card;
+  const cardGeo = new THREE.PlaneGeometry(cardS, cardS);
+  cardGeo.translate(0, -cardS / 2, 0);
+  const cards = [0.95, 1.0, 1.05].map((k) => book.piece(cardS, cardS, {
+    px: FLIP.px,
+    seed: 190 + k * 10,
+    draw: (c, S) => tinyRocket(c, S, 0, -cellS * 0.04, cellS * 0.74, INKC.black),
+    back: (c, S) => {
+      c.fillStyle = INKC.red;
+      c.fill(G.pathCm(S, regBurst(cardS * 0.45 * k, 0.46)));
+    },
+    backPaint: (c, S) => G.washPath(c, S, regBurst(cardS * 0.45 * k, 0.5), GD.vermilion, { alpha: 0.5, stray: 0.02, seed: 181 }),
+    cut: (c, S) => c.fill(G.pathCm(S, regBurst(cardS * 0.5, FLIP.fat))),
+  }));
+  const flips: { g: THREE.Group; row: number; col: number }[] = [];
+  for (let r = 0; r < 3; r++) {
+    const s = stripAt(r);
+    for (const i of stripOrder(r + 1).slice(0, ROW_BURSTS[r])) {
+      const [cx, cy] = cellXY(s.x0, s.y1, s.cell, i);
+      // the book places a mount each update, so the card turns on a hinge group inside it
+      const g = new THREE.Group();
+      left.mount(cx, cy + cardS / 2, FLIP.z).add(g);
+      const pc = cards[(i * 7 + r) % cards.length];
+      for (const mat of [pc.front, pc.back]) {
+        const m = new THREE.Mesh(cardGeo, mat);
+        m.castShadow = m.receiveShadow = true;
+        if (pc.cutT) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: pc.cutT, alphaTest: 0.5 });
+        g.add(m);
+      }
+      flips.push({ g, row: r, col: i % 20 });
+    }
+  }
+
+  // ---- HER QUESTIONS: her list pinned to a drafting board standing beside her (QB, QRISE)
+  const qRoot = left.mount(QB.x, QB.y, 0.012);
+  const qHinge = new THREE.Group();
+  qRoot.add(qHinge);
+  const qbP = book.piece(QB.w, QB.h, { px: 130, seed: 175, draw: qBoardDraw, paint: qBoardPaint });
+  const qbGeo = new THREE.PlaneGeometry(QB.w, QB.h);
+  qbGeo.translate(0, QB.h / 2, 0);
+  for (const mat of [qbP.front, qbP.back]) {
+    const m = new THREE.Mesh(qbGeo, mat);
+    m.castShadow = m.receiveShadow = true;
+    qHinge.add(m);
+  }
+  const QS = QB.sheet;
+  const qsP = book.piece(QS.w, QS.h, { px: 230, seed: 176, draw: qSheetDraw });
+  const qsGeo = new THREE.PlaneGeometry(QS.w, QS.h, 12, 6);
+  const qpos = qsGeo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < qpos.count; i++) {
+    // pinned at its top corners: the free foot lifts a hair off the board, most at the corners
+    const d = (QS.h / 2 - qpos.getY(i)) / QS.h;
+    qpos.setZ(i, 0.07 * d * d * (0.55 + 0.45 * Math.abs(qpos.getX(i)) / (QS.w / 2)));
+  }
+  qsGeo.computeVertexNormals();
+  qsGeo.translate(0, QB.h / 2 + QS.y, 0.03);
+  for (const mat of [qsP.front, qsP.back]) {
+    const m = new THREE.Mesh(qsGeo, mat);
+    m.castShadow = m.receiveShadow = true;
+    qHinge.add(m);
+  }
+  const qsh = contactShadow(QS.w, QS.h, false, 0.32, 0.014);
+  qsh.position.y += QB.h / 2 + QS.y;
+  qHinge.add(qsh);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb8913e, roughness: 0.35, metalness: 0.85 });
+  for (const sx of [-1, 1]) {
+    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 10), brass);
+    pin.scale.z = 0.55;
+    pin.position.set(sx * (QS.w / 2 - 0.32), QB.h / 2 + QS.y + QS.h / 2 - 0.26, 0.055);
+    pin.castShadow = true;
+    qHinge.add(pin);
+    book.adopt(pin, 0.06);
+  }
+  // the board's foot glued to the page (its hinge)
+  const qTabP = book.piece(QB.w * 0.8, 0.7, { seed: 177 });
+  const qTab = new THREE.Mesh(new THREE.PlaneGeometry(QB.w * 0.8, 0.7), qTabP.front);
+  qTab.position.set(0, -0.35, -0.006);
+  qTab.receiveShadow = true;
+  qRoot.add(qTab);
+
   // ---- the fool's cap: a cut paper piece that drops onto the reader's note
   const capP = book.piece(4.6, 2.6, { px: 130, draw: capDraw, paint: capPaint, cut: (c, S) => c.fill(G.pathCm(S, capShape())) });
   const capRoot = left.mount(RS.cap.x, RS.cap.y, 0);
@@ -434,6 +543,12 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       // the doors: the children's porthole on "children"; the hull door on "rocket" ("And the rocket is all of us")
       port.set(minJerk(seg(t, T.children - 0.15, T.children + 0.4)) * 0.62);
       hull.set(minJerk(seg(t, T.rocket2 - 0.1, T.rocket2 + 0.75)) * 0.66);
+      // the bursts flip up on their row's word, left to right
+      const fw = [T.blow, T.time, T.wants];
+      for (const f of flips) f.g.rotation.x = -FLIP.to * springIn(t - fw[f.row] - (f.col / 19) * FLIP.spread, FLIP.dur, FLIP.zeta);
+      // her questions' board stands up once the leaf is down
+      const qLand = T.rise1 - 0.35 + QRISE.from;
+      qHinge.rotation.x = minJerk(seg(t, qLand, qLand + QRISE.dur)) * (Math.PI / 2 - QRISE.lean);
       mother.update(t);
       engineer.update(t);
       boss.update(t);

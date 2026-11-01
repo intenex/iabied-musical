@@ -37,6 +37,10 @@ export const TURN_STAGE_DUR = 0.9;
 /** the turn to the wishes spread: after "you!" ends (the stop-time), and its length */
 export const TURN_WISHES_AFTER = 0.04;
 export const TURN_WISHES_DUR = 1.0;
+/** the curl of the leaves that carry pop-up folds (the keynote stage's leaf on the turn to the wishes, the well's on the
+ * turn to the rocket): stiff card, so a fold glued across the page stays on the paper as it turns (1 = the book's usual
+ * leaf, whose curl bent the leaf through the standing theatre and the theatre through both pages, 143.4-144.1) */
+export const POPUP_LEAF_CURL = 0;
 /** the turn to rocket four: after "wishes" ends, and its length */
 export const TURN_ROCKET_AFTER = 0.06;
 export const TURN_ROCKET_DUR = 0.85;
@@ -51,6 +55,9 @@ export const MORNING_MAX = 1.0;
 export const FLAP_LEAD = 0.42;
 export const FLAP_DUR = 0.55;
 export const FLAP_OPEN = 0.6;
+/** the lab flap shuts as the stage's turn lifts the leaf (from/to, of TURN_STAGE_DUR), so the leaf lands on a closed flap
+ * (before, it stood open and the landing leaf cut through it at 129.4) */
+export const FLAP_SHUT = [0.05, 0.5] as const;
 /** page canvas resolution (px per cm) for the plate pages */
 export const PLATE_PX = 100;
 /** the HOW SAFE IT LOOKS dial: where it starts (1 = POLITE) and where each slogan leaves it (4 = SO CLOSE) */
@@ -58,10 +65,24 @@ export const DIAL_START = 1;
 export const DIAL_STEPS = [2, 2.7, 3.25, 4];
 /** the slips: when they let go as the stage's leaf lifts (after the turn starts), and when each drops into the well:
  * the first on "Those" (the second "Those are wishes"), then this far apart */
-export const SLIP_LETGO = 0.3;
+export const SLIP_LETGO = 0.48;
+/** the slips let go once the backdrop lies folded flat on the near-upright leaf, where they lie past the leaf's head
+ * (SLIP_LETGO of the turn), and are blown up and back from there (book cm, eased over `dur` s; fades out by the middle of
+ * the flight): the leaf never sweeps through one (letting go earlier, at 0.3, the turning leaf caught them, 143.7-143.9) */
+export const SLIP_POP = { y: 1.2, z: -2.6, dur: 0.3 };
 export const SLIP_IN_GAP = 0.24;
 /** how high the slips float over the wishes spread (cm above the page) before they sink */
 export const SLIP_FLOAT = 7.5;
+/** the first leg of a slip's flight off the lifting leaf (book cm: x toward the fore-edge, y up, z toward the reader):
+ * up and back, beyond the leaf's head, clear of its sweep until it has passed */
+export const SLIP_RISE = { x: 0.8, y: 3.2, z: -2.0 };
+/** the slips settle over the well's mouth one above another (cm apart: the next to drop lowest) and rock less as they
+ * settle (the rock's share left at rest), so a waiting slip never cuts through the one below it (sweep 7: at 145.5-146.8
+ * all four converged on one height, rocking, and sliced through each other) */
+export const SLIP_STACK = 1.3;
+export const SLIP_ROCK_REST = 0.35;
+/** each later slip floats this share of SLIP_FLOAT higher on its way over */
+export const SLIP_HOVER_STEP = 0.12;
 
 export interface Turns {
   ch2: number;
@@ -131,8 +152,8 @@ export class Bridge {
       { t: -1e9, show: 'd-end' },
       { t: U.ch2, show: 'd-ch2', dur: TURN_CH2_DUR },
       { t: U.stage, show: 'd-stage', dur: TURN_STAGE_DUR },
-      { t: U.wishes, show: 'd-wishes', dur: TURN_WISHES_DUR },
-      { t: U.rocket, show: 'd-rocket', dur: TURN_ROCKET_DUR },
+      { t: U.wishes, show: 'd-wishes', dur: TURN_WISHES_DUR, curl: POPUP_LEAF_CURL },
+      { t: U.rocket, show: 'd-rocket', dur: TURN_ROCKET_DUR, curl: POPUP_LEAF_CURL },
     ]);
     const W = this.words;
     this.stage.schedule({
@@ -163,6 +184,9 @@ export class Bridge {
       design: T.design2,
       toEnd: T.toEnd,
       rockets: T.rockets,
+      blow: T.blow,
+      time: T.time,
+      wants: T.wants,
       show: T.show,
       knowEnd: T.knowEnd,
       cant: T.cant,
@@ -214,7 +238,8 @@ export class Bridge {
     const U = this.turns;
     const mo = this.morning(t);
     this.book.update(t, { morning: mo, candle: 1 - (1 - CANDLE_MORNING) * (mo / MORNING_MAX) });
-    this.labFlap.set(FLAP_OPEN * minJerk(seg(t, T.minds - FLAP_LEAD, T.minds - FLAP_LEAD + FLAP_DUR)));
+    const shut = minJerk(seg(t, U.stage + TURN_STAGE_DUR * FLAP_SHUT[0], U.stage + TURN_STAGE_DUR * FLAP_SHUT[1]));
+    this.labFlap.set(FLAP_OPEN * minJerk(seg(t, T.minds - FLAP_LEAD, T.minds - FLAP_LEAD + FLAP_DUR)) * (1 - shut));
     this.stage.update(t);
     // the well rises as its spread opens, folds as it turns away
     const wr = minJerk(seg(t, U.wishes + TURN_WISHES_DUR * 0.5, U.wishes + TURN_WISHES_DUR + 0.3)) * (1 - minJerk(seg(t, U.rocket, U.rocket + TURN_ROCKET_DUR * 0.45)));
@@ -238,22 +263,28 @@ export class Bridge {
       if (!on || !F) return;
       const u = clamp01((t - td) / (F.tIn - td));
       // a path: up and over with the leaf's draft, drifting over the well, then down into it
-      const hover = F.mouth.clone().add(new THREE.Vector3(0, SLIP_FLOAT * (0.55 + 0.12 * k), 0));
-      const lift = F.p0.clone().add(new THREE.Vector3(2.5 - k, 2.0, 4));
+      const hover = F.mouth.clone().add(new THREE.Vector3(0, SLIP_FLOAT * (0.55 + SLIP_HOVER_STEP * k), 0));
+      // up off the leaf's face first (SLIP_RISE: the turning leaf's face points up and toward the gutter, so a draft
+      // toward the fore-edge took them back through the leaf, 143.7-143.9), then over to the well
+      const lift = F.p0.clone().add(new THREE.Vector3(SLIP_RISE.x - 0.4 * k, SLIP_RISE.y, SLIP_RISE.z));
       const e = minJerk(u);
-      const a = F.p0.clone().lerp(lift, e), b = lift.clone().lerp(hover, e), c2 = hover.clone().lerp(F.mouth.clone().add(new THREE.Vector3(0, 2, 0)), e);
+      const a = F.p0.clone().lerp(lift, e), b = lift.clone().lerp(hover, e), c2 = hover.clone().lerp(F.mouth.clone().add(new THREE.Vector3(0, 2 + k * SLIP_STACK, 0)), e);
       const ab = a.lerp(b, e), bc = b.lerp(c2, e);
       const p = ab.lerp(bc, e);
       // flutter: a sway that dies out as it settles toward the mouth
       const sw = Math.sin(1 - u) * 1.0;
       p.x += sw * 1.6 * Math.sin(t * 3.1 + k * 1.3);
       p.z += sw * 0.9 * Math.cos(t * 2.3 + k);
+      const pop = minJerk(clamp01((t - td) / SLIP_POP.dur)) * (1 - minJerk(clamp01((u - 0.3) / 0.4)));
+      p.y += SLIP_POP.y * pop;
+      p.z += SLIP_POP.z * pop;
       // after tIn it sinks straight into the shaft (below the page: hidden by it)
       const sink = clamp01((t - F.tIn) / 0.45);
       p.y -= 2 * minJerk(clamp01(u * 1.0)) * 0 + (2 + 6) * sink * sink;
       s.free.position.copy(p);
       // turning from its pinned pose to lying nearly flat, rocking like a falling leaf
-      const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.35 * Math.sin(t * 2.7 + k), 0.6 * Math.sin(t * 1.9 + k * 2), 0.5 * Math.sin(t * 1.3 + k)));
+      const rock = 1 - (1 - SLIP_ROCK_REST) * e;
+      const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.35 * rock * Math.sin(t * 2.7 + k), 0.6 * rock * Math.sin(t * 1.9 + k * 2), 0.5 * rock * Math.sin(t * 1.3 + k)));
       s.free.quaternion.copy(F.q0).slerp(flat, minJerk(clamp01(u * 1.6)));
       void noise1;
     });

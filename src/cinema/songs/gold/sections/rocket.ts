@@ -55,8 +55,17 @@ const FIG_SIZE = 14;
 const FIG_ELEV = 22;
 const FIG_LIFT = 4.2;
 /** the table: elevation and size; the stamp row's close-up */
-const TABLE_ELEV = 58;
-const TABLE_SIZE = 13.5;
+/** (sweep 7) R3 comes in lower and closer (was 58 deg, 13.5 cm), so the bursts that flip up on each row's word
+ *  (rocket-spread.ts › FLIP) stand off the page with their shadows, and the rows beyond fall soft; 9:16 keeps the
+ *  table's width across the frame (ROW_P) and comes down to TABLE_ELEV_P */
+const TABLE_ELEV = 36;
+const TABLE_SIZE = 11.2;
+/** 16:9: R3's aim across the table (cm): a hair left of centre, so each row's figure (ABOUT 30 IN 100…) is whole */
+const TABLE_X = -0.8;
+const TABLE_ELEV_P = 42;
+/** 9:16: R3 aims this far up the page (cm) above each row, so the mother and her questions' board stand whole above
+ *  the table and the rows sit over the low scroll (not the desk) */
+const TABLE_UP_P = 2.6;
 const STAMP_SIZE = 11;
 /** 9:16: the table's framing (its full width across the frame) */
 const TABLE_P = 19.5;
@@ -86,6 +95,9 @@ const ROW_P = { x: -0.9, size: 17.2, up: 3.0 };
  *  the page they aim (cm), so the low scroll sits on the margin and the table's heading stays under the frame (it
  *  showed cut at the bottom, "N ROCKETS BLOW UP") */
 const NOTE_P = { x: 2.6, size: 14.0, up: 5.2 };
+/** 16:9: the expert's note shots aim `up` cm up the page and hold `size` cm across, so her questions' board standing
+ *  behind the note (rocket-art.ts › QB) is whole above it (sweep 7: the board's heading was cut at the frame's top) */
+const NOTE_L = { up: 1.5, size: 13.2 };
 /** R4 the engineer's shrug: framed high, so the low scroll sits on the grass under his feet */
 const SHRUG = { at: [3.6, -11.2] as [number, number], size: 18, sizeP: 13.5, elev: 26, lift: 2.2 };
 
@@ -114,25 +126,25 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   // (9:16: the table's full width is the frame's width, so one framing holds every row)
   // (9:16: each row close, its number large and the first half of its strip of 100)
   if (P) {
-    k.push(cut(T.rockets - RCUT.word, aim(book, -1, ROW_P.x, rowY(0), ROW_P.size, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
-    k.push(key(T.time + 0.35, 0.6, aim(book, -1, ROW_P.x, rowY(1), ROW_P.size, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
-    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, ROW_P.x, rowY(2), ROW_P.size, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(cut(T.rockets - RCUT.word, aim(book, -1, ROW_P.x, rowY(0) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
+    k.push(key(T.time + 0.35, 0.6, aim(book, -1, ROW_P.x, rowY(1) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
+    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, ROW_P.x, rowY(2) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
   } else {
-    k.push(cut(T.rockets - RCUT.word, aim(book, -1, 0, rowY(0), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
-    k.push(key(T.time + 0.35, 0.6, aim(book, -1, 0, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
-    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, 0, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(cut(T.rockets - RCUT.word, aim(book, -1, TABLE_X, rowY(0), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(key(T.time + 0.35, 0.6, aim(book, -1, TABLE_X, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, TABLE_X, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
   }
   // "Show me how you know!": back to see her with the table
   k.push(cut(T.show - RCUT.word, aim(book, -1, -1.5, 1.5, P ? 18 : 23, P, { elev: 38, lift: 2, ap: APERTURE * 0.7 })));
   // R4 the shrug and the pull-tab; then the reader's note; then the stamp's row
   k.push(cut(T.cant - RCUT.word, aim(book, 1, SHRUG.at[0], SHRUG.at[1], P ? SHRUG.sizeP : SHRUG.size, P, { elev: SHRUG.elev, lift: SHRUG.lift, az: -6, ap: APERTURE })));
   const noteX = P ? NOTE_P.x : RS.expertsNote.x + RS.expertsNote.w / 2 - NOTE_SHIFT;
-  k.push(cut(T.experts - RCUT.word, aim(book, -1, noteX, RS.expertsNote.y - 1.3 + (P ? NOTE_P.up : 0), P ? NOTE_P.size : 12, P, { elev: 55, ap: APERTURE * 0.8 })));
+  k.push(cut(T.experts - RCUT.word, aim(book, -1, noteX, RS.expertsNote.y - 1.3 + (P ? NOTE_P.up : NOTE_L.up), P ? NOTE_P.size : NOTE_L.size, P, { elev: 55, ap: APERTURE * 0.8 })));
   k.push(cut(stampContact(B.rocket.times!) - RCUT.stamp, aim(book, -1, P ? ROW_P.x : 0, rowY(3) + 0.3 + (P ? ROW_P.up : 0), P ? ROW_P.size : STAMP_SIZE + 2, P, { elev: 60, ap: APERTURE * 0.8 })));
   // R5 the two rows close
   k.push(key(T.ten2 + 0.15, R5_MOVE, aim(book, -1, P ? ROW_P.x : 0, (rowY(2) + rowY(3)) / 2 + (P ? ROW_P.up : 0), P ? ROW_P.size : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
   // R6 the note, as the fool's cap drops in the margin beside it
-  k.push(cut(T.crazy - RCUT.crazy, aim(book, -1, noteX, RS.expertsNote.y - 1.2 + (P ? NOTE_P.up : 0), P ? NOTE_P.size : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
+  k.push(cut(T.crazy - RCUT.crazy, aim(book, -1, noteX, RS.expertsNote.y - 1.2 + (P ? NOTE_P.up : NOTE_L.up), P ? NOTE_P.size : NOTE_L.size + 0.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
   // R7 the engineer swivels away and slides out of sight: the AI maker faces us
   k.push(cut(T.thats - RCUT.word, aim(book, 1, RS.boss.x - 1.2, RS.boss.y, P ? 12.5 : 14, P, { elev: 20, lift: FIG_LIFT + 0.4, az: -8, ap: APERTURE }), 0.01));
   // R8 the whole rocket, low; the door opens on everyone

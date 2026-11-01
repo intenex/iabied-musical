@@ -29,7 +29,11 @@ export const BOOK_AT = 0.56;
 /** the turn from the split spread to the fold-out: this long after the last "Death" ends, and its length */
 export const TURN_FOLD = { after: 1.5, dur: 0.9 };
 /** the turn to the last spread: this long after the twin dial has turned over (so its back is read), and its length */
-export const TURN_END = { after: 0.9, dur: 0.9 };
+/** the turn to the end spread; curl: the dials' leaf (the safe dial lying face down on it) turns as stiff card, so the
+ * flat disc stays on the paper (the book's usual curl, 1, bent the leaf through the disc, 220.8-221.1) */
+export const TURN_END = { after: 0.9, dur: 0.9, curl: 0 };
+// (the riffle's last leaf, which lands as the dials' left page with the gold dial on its back, turns stiff the same way:
+// it bent through the disc at 209.9-210.1)
 /** the candle is snuffed this long after "they" ends (the end card then reads by the window's cool light) */
 export const CANDLE_OUT_AFTER = 1.7;
 /** with the candle out, the window's light rises a little (gd-book's `morning`, 0..1) so the last page stays legible */
@@ -42,8 +46,10 @@ export const CANDLE = { final: 0.72, plate: 1.0, late: 0.72 };
 /** the riffle's leaves are thin paper: while they flick (from the first leaf to the dials leaf landing, eased in and
  *  out over `ramp` s) the candle shines through each leaf's far face (gd-book update's `through`) and the shadows lift
  *  to `shadow` of full, so leaf after leaf no longer strobes dark against the lit spread (mv-flash: 3.5 flashes a
- *  second in the 16:9 top-left on "You didn't fail") */
-export const RIFFLE_THIN = { through: 0.8, shadow: 0.45, ramp: 0.3 };
+ *  second in the 16:9 top-left on "You didn't fail"). `land`: the glow (not the lifted shadows) fades out over the dials
+ *  leaf's last `land` s, so it is gone as that stiff leaf lands (it held full glow to the landing and popped dark there, 210.07-210.13: a fourth
+ *  flash a second in the 16:9 top-left) */
+export const RIFFLE_THIN = { through: 0.8, shadow: 0.45, ramp: 0.3, land: 0.3 };
 
 export interface Turns {
   land: number;
@@ -100,11 +106,11 @@ export class EBook {
     this.dials.schedule(U.end, TURN_END.dur);
     const steps = [
       { t: -1e9, show: 'e-pre' },
-      { t: U.land, show: 'e-split', dur: LAND.dur },
+      { t: U.land, show: 'e-split', dur: LAND.dur, curl: LAND.curl },
       { t: U.fold, show: 'e-fold', dur: TURN_FOLD.dur },
       ...this.riffle.names.map((name, i) => ({ t: U.riffle + i * RIFFLE.step, show: name, dur: RIFFLE.dur })),
-      { t: U.dials, show: 'e-dials', dur: RIFFLE.dur },
-      { t: U.end, show: 'e-end', dur: TURN_END.dur },
+      { t: U.dials, show: 'e-dials', dur: RIFFLE.dur, curl: TURN_END.curl },
+      { t: U.end, show: 'e-end', dur: TURN_END.dur, curl: TURN_END.curl },
     ];
     book.schedule(steps);
     // the end card reads by the window's light: this book's shaft gets a soft window (the panes' glow, the leads and
@@ -141,8 +147,10 @@ export class EBook {
   update(t: number) {
     const k = this.candle(t);
     const r0 = this.turns.riffle, r1 = this.turns.dials + RIFFLE.dur, R = RIFFLE_THIN.ramp;
-    const thin = smooth(seg(t, r0 - R, r0)) * (1 - smooth(seg(t, r1, r1 + R)));
-    this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)), through: RIFFLE_THIN.through * thin });
+    const thinIn = smooth(seg(t, r0 - R, r0));
+    const glow = thinIn * (1 - smooth(seg(t, r1 - RIFFLE_THIN.land, r1)));
+    const thin = thinIn * (1 - smooth(seg(t, r1, r1 + R)));
+    this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)), through: RIFFLE_THIN.through * glow });
     this.book.light.candle.shadow.intensity = 1 - (1 - RIFFLE_THIN.shadow) * thin;
     this.split.update(t);
     this.fold.update(t);

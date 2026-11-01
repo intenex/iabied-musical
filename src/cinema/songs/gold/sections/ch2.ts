@@ -8,7 +8,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, deathTimes, beatAt, findLine, LINES, type ChorusTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
 import { buildRoad, at, walkEase, ROAD, type Road } from './b-road.ts';
-import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, DEATH2_WALKERS, type Dance } from './b-dance.ts';
+import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, ROAD_LEAF_CURL, DEATH2_WALKERS, type Dance } from './b-dance.ts';
 
 /**
  * CH2 · 97.22–110.55 · the chorus again, later (builder B; docs/storyboard-15.md › CH2). The brother is on the road
@@ -84,7 +84,7 @@ const section: CinemaSection = {
     const DT = deathTimes(ctx, 'death2');
     scheduleDeath2(dance, DT, beatAt(ctx, DT.there1));
     const turn = turnTime2(ctx);
-    book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR }]);
+    book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR, curl: ROAD_LEAF_CURL }]);
     // the map's walkers fold down flat as the leaf turns over them
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
     ST.set(ctx, { T, book, road, dance, turn, m2: T.somebody - 0.45, m3: T.with - 0.4, m4: T.i - 0.45 });

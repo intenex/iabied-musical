@@ -3,7 +3,7 @@ import { GdBook, INKC, contactShadow, mkCanvas, scaleFor, h2, vnoise2, type GdPa
 import { burin, hatch, outline, pathCm, smooth, ellipsePts, rectPts, setType, bboxOf, washPath, borderRules, dropCap, ruleOrn, type P, type TypeOpts } from '../../../heroes/gd-print.ts';
 import { GdProtons } from '../../../heroes/gd-crucible.ts';
 import { engraveRender, type EngraveItem } from '../../../heroes/gd-b-paper.ts';
-import { seg } from '../../../kit/anim.ts';
+import { seg, smooth as ease01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { SHARED, E_OUTRO } from '../copy.ts';
 import { GD } from '../palette.ts';
@@ -52,13 +52,27 @@ export const P1 = {
   diagram: { y: 6.6, r: 1.55 },
   slip: { x: -5.6, y: 0.0, size: 1.0 },
   note: { x: -1.6, y: 1.9, w: 11.6, h: 3.6 },
-  bill: { y: -3.6 },
-  total: { x: -9.4, y: -12.45, w: 18.8, h: 1.9 },
+  bill: { y: -4.75 },
+  total: { x: -9.4, y: -12.7, w: 18.8, h: 1.9 },
 };
+/**
+ * THE BILL is a leaf from an account book tipped in on P1 (it was type on the page): buff laid paper with a ledger's red
+ * double rules and pale blue feint, pasted along its head with two red wafers. Pressed flat under the folded plate, its
+ * foot springs up a little as the plate's weight lifts off (`lift` cm at the foot's corners, eased in with P2's swing
+ * between `free`), so the candle rakes across it and it throws a soft shadow onto the page; it lies flat again before
+ * the plate folds back. It sits clear of the PROTONS slip's foot (y −4.3) and above the SUMMA line, where the reader
+ * writes the red total on the page. (x, y = its centre in page cm; pitch = the items' line spacing)
+ */
+export const BILL = { x: 0, y: -8.25, w: 18.6, h: 7.5, pitch: 0.95, lift: 0.26, free: [0.12, 0.45] as [number, number], tint: { color: '#E9D6A8', alpha: 0.5 }, wafer: { r: 0.3, inX: 0.9, inY: 0.42 } };
 /** the panels' canvas resolution (px per cm) */
 const PANEL_PX = 84;
 /** how much of the plate's print shows through the back of its folded panels (thin laid paper) */
-const BACK_SHOW_THROUGH = 0.18;
+const BACK_SHOW_THROUGH = 0.1;
+/** the panels' backs are tinted warm laid paper (a multiply wash of this colour and alpha), with the plate's colours
+ * showing through faintly (BACK_WASH_THROUGH of its wash, mirrored): they read as the book's paper, never a cool grey
+ * card in the window's fill (197.5-198.8; before, 0.18 of the dense engraving's ink alone greyed them) */
+const BACK_TINT = { color: '#E8D2A6', alpha: 0.42 };
+const BACK_WASH_THROUGH = 0.3;
 /**
  * the candle through a swinging panel (thin paper is translucent): while a panel stands up off the page its shaded
  * side glows warm instead of going blue-grey in the cool fill (peak at upright; the book's turning leaf does the same
@@ -467,24 +481,62 @@ function drawP1(c: CanvasRenderingContext2D, S: Scale) {
     burin(c, S, [[ax + 0.55, dy + 0.25], [ax + 0.85, dy], [ax + 0.55, dy - 0.25]], 0.05, { taper: 0.1 });
   }
   E_OUTRO.steps.forEach((s, i) => setType(c, S, s, { x: -9.4 + i * 6.3, y: dy - 1.9, w: 6.2, h: 1.3 }, { id: `gold/outro/step${i}`, italic: true, size: 0.4, lines: 2 }));
-  // the bill
-  const by = T.bill.y;
-  setType(c, S, E_OUTRO.billHead, { x: -9, y: by, w: 18, h: 1.0 }, { id: 'gold/outro/billHead', caps: true, size: 0.62, weight: 680, tracking: 0.22, lines: 1 });
-  burin(c, S, [[-8.6, by - 1.05], [8.6, by - 1.05]], 0.035, { taper: 0 });
-  E_OUTRO.bill.forEach((row, i) => {
-    const y = by - 1.3 - i * 1.05;
-    setType(c, S, row.what, { x: -8.6, y, w: 10.6, h: 0.9 }, { id: `gold/outro/bill${i}`, size: 0.42, align: 'left', lines: 1 });
-    if (row.n) setType(c, S, row.n, { x: 2.2, y, w: 6.4, h: 0.9 }, { id: `gold/outro/billN${i}`, size: 0.42, align: 'right', lines: 1, weight: 560 });
-    else for (let x = 2.4; x < 8.4; x += 0.28) burin(c, S, [[x, y - 0.62], [x + 0.06, y - 0.62]], 0.04, { taper: 0 });
-  });
-  const gy = by - 1.3 - E_OUTRO.bill.length * 1.05 - 0.2;
-  burin(c, S, [[-8.6, gy + 0.05], [8.6, gy + 0.05]], 0.02, { taper: 0 });
-  setType(c, S, E_OUTRO.goldHead, { x: -8.6, y: gy - 0.1, w: 17.2, h: 0.8 }, { id: 'gold/outro/goldHead', caps: true, size: 0.38, tracking: 0.12, weight: 620, align: 'left', lines: 1 });
-  setType(c, S, E_OUTRO.gold, { x: -8.6, y: gy - 0.85, w: 17.2, h: 1.2 }, { id: 'gold/outro/gold', italic: true, size: 0.44, align: 'left', lines: 2 });
-  // the SUMMA line, left for the reader's red hand
+  // the SUMMA line under THE BILL's slip, left for the reader's red hand
   const sy = P1.total.y + 0.25;
   burin(c, S, [[-8.6, sy], [8.6, sy]], 0.04, { taper: 0 });
   burin(c, S, [[-8.6, sy - 0.12], [8.6, sy - 0.12]], 0.02, { taper: 0 });
+}
+
+/** THE BILL, in page cm (drawn on its tipped-in slip through offScale): the head, the items, the gold it made */
+function drawBill(c: CanvasRenderingContext2D, S: Scale) {
+  const by = P1.bill.y, pitch = BILL.pitch;
+  setType(c, S, E_OUTRO.billHead, { x: -9, y: by, w: 18, h: 1.0 }, { id: 'gold/outro/billHead', caps: true, size: 0.62, weight: 680, tracking: 0.22, lines: 1 });
+  burin(c, S, [[-8.6, by - 1.05], [8.6, by - 1.05]], 0.035, { taper: 0 });
+  E_OUTRO.bill.forEach((row, i) => {
+    const y = by - 1.25 - i * pitch;
+    setType(c, S, row.what, { x: -8.3, y, w: 10.3, h: 0.9 }, { id: `gold/outro/bill${i}`, size: 0.42, align: 'left', lines: 1 });
+    if (row.n) setType(c, S, row.n, { x: 2.2, y, w: 6.4, h: 0.9 }, { id: `gold/outro/billN${i}`, size: 0.42, align: 'right', lines: 1, weight: 560 });
+    else for (let x = 2.4; x < 8.4; x += 0.28) burin(c, S, [[x, y - 0.62], [x + 0.06, y - 0.62]], 0.04, { taper: 0 });
+  });
+  const gy = by - 1.25 - E_OUTRO.bill.length * pitch - 0.1;
+  burin(c, S, [[-8.6, gy + 0.05], [8.6, gy + 0.05]], 0.02, { taper: 0 });
+  setType(c, S, E_OUTRO.goldHead, { x: -8.3, y: gy - 0.1, w: 16.9, h: 0.8 }, { id: 'gold/outro/goldHead', caps: true, size: 0.38, tracking: 0.12, weight: 620, align: 'left', lines: 1 });
+  setType(c, S, E_OUTRO.gold, { x: -8.3, y: gy - 0.85, w: 16.9, h: 1.2 }, { id: 'gold/outro/gold', italic: true, size: 0.44, align: 'left', lines: 2 });
+  // an account-book leaf: the red double rules of its margin and its money column, ruled by hand
+  c.save();
+  c.fillStyle = c.strokeStyle = RED;
+  const top = BILL.y + BILL.h / 2 - 0.25, foot = BILL.y - BILL.h / 2 + 0.25;
+  for (const x of [-8.75, -8.62]) burin(c, S, [[x, top], [x + 0.01, foot]], 0.022, { taper: 0 });
+  // the money column's rules run only down the items (from the head's rule to the gold's)
+  for (const x of [1.95, 2.08]) burin(c, S, [[x, by - 1.05], [x + 0.01, gy + 0.05]], 0.022, { taper: 0 });
+  c.restore();
+}
+
+/** the ledger leaf's feint: pale blue rules under each line, a buff tint, the paper a shade darker at its foot (it has
+ *  been handled) */
+function paintBill(c: CanvasRenderingContext2D, S: Scale) {
+  c.save();
+  c.globalAlpha = BILL.tint.alpha;
+  c.fillStyle = BILL.tint.color;
+  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  c.globalAlpha = 0.28;
+  c.strokeStyle = GD.azurite;
+  c.lineWidth = Math.max(1, S.s(0.018));
+  const by = P1.bill.y;
+  for (let i = 0; i <= E_OUTRO.bill.length + 2; i++) {
+    const y = by - 1.25 - 0.78 - i * BILL.pitch;
+    c.beginPath();
+    c.moveTo(S.x(-9.1), S.y(y));
+    c.lineTo(S.x(9.1), S.y(y));
+    c.stroke();
+  }
+  const g = c.createLinearGradient(0, S.y(BILL.y), 0, S.y(BILL.y - BILL.h / 2));
+  g.addColorStop(0, 'rgba(176,140,88,0)');
+  g.addColorStop(1, 'rgba(176,140,88,0.22)');
+  c.globalAlpha = 1;
+  c.fillStyle = g;
+  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  c.restore();
 }
 
 /** the closing text (the fold-out spread's left page) */
@@ -630,6 +682,17 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
         frontInk = c.canvas;
       },
       paint: (c, S) => c.drawImage(Wp.cv, S.x(-11), S.y(16), S.s(22), S.s(32)),
+      backPaint: (c, S) => {
+        c.save();
+        c.globalAlpha = BACK_TINT.alpha;
+        c.fillStyle = BACK_TINT.color;
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+        c.globalAlpha = BACK_WASH_THROUGH;
+        c.translate(c.canvas.width, 0);
+        c.scale(-1, 1);
+        c.drawImage(Wp.cv, S.x(-11), S.y(16), S.s(22), S.s(32));
+        c.restore();
+      },
       // the back: thin laid paper with the plate's print showing through, mirrored and faint (no flat grey card while
       // the plate swings open), then whatever is printed on the back
       back: (c, S) => {
@@ -687,6 +750,45 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
   const deskY = book.group.localToWorld(new THREE.Vector3(0, 0, 0)).y;
   const drop = Math.max(0, edge.y - deskY - 0.12);
   const droop = Math.asin(Math.min(0.25, drop / 44));
+
+  // THE BILL: an account-book leaf tipped in on P1, pasted along its head with two red wafers (BILL)
+  const billP = book.piece(BILL.w, BILL.h, {
+    px: 150,
+    seed: 215,
+    draw: (c, S) => drawBill(c, offScale(S, BILL.x, BILL.y)),
+    paint: (c, S) => paintBill(c, offScale(S, BILL.x, BILL.y)),
+  });
+  const billGeo = new THREE.PlaneGeometry(BILL.w, BILL.h, 24, 10);
+  {
+    // the foot's spring: nothing at the pasted head, most at the foot's corners
+    const pos = billGeo.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const d = (BILL.h / 2 - pos.getY(i)) / BILL.h;
+      pos.setZ(i, d * d * (0.6 + 0.4 * Math.pow(Math.abs(pos.getX(i)) / (BILL.w / 2), 2)));
+    }
+    billGeo.computeVertexNormals();
+  }
+  const billRoot = R.mount(BILL.x, BILL.y, 0.012);
+  const billLeaf = new THREE.Group();
+  billRoot.add(billLeaf);
+  for (const mat of [billP.front, billP.back]) {
+    const m = new THREE.Mesh(billGeo, mat);
+    m.castShadow = m.receiveShadow = true;
+    billLeaf.add(m);
+  }
+  const billShadow = contactShadow(BILL.w + 0.1, BILL.h + 0.1, false, 0.22, -0.008);
+  billRoot.add(billShadow);
+  const waferMat = new THREE.MeshStandardMaterial({ color: 0xb2321f, roughness: 0.42, metalness: 0 });
+  const wafers = new THREE.Group();
+  billRoot.add(wafers);
+  for (const sx of [-1, 1]) {
+    const wafer = new THREE.Mesh(new THREE.CylinderGeometry(BILL.wafer.r, BILL.wafer.r * 1.04, 0.035, 28), waferMat);
+    wafer.rotation.x = Math.PI / 2;
+    wafer.position.set(sx * (BILL.w / 2 - BILL.wafer.inX), BILL.h / 2 - BILL.wafer.inY, 0.02);
+    wafer.castShadow = true;
+    wafers.add(wafer);
+  }
+  book.adopt(wafers, 0.05);
 
   // the slip: pasted on P1 (hidden under the folded panels until the plate opens)
   const prot = await GdProtons.create({ book, page: R, x: P1.slip.x, y: P1.slip.y, size: P1.slip.size, nucleus: false });
@@ -750,6 +852,12 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
       for (const u of glowP2) u.value = glowAt(o.p2);
       for (const u of glowP3) u.value = glowAt(o.p3);
       (stackShadow.material as THREE.MeshBasicMaterial).opacity = 0.32 * (1 - Math.min(1, o.p2 * 3));
+      // THE BILL's foot springs up once the folded plate's weight is off it, and lies flat again before it returns
+      const free = BILL.lift * ease01(seg(o.p2, BILL.free[0], BILL.free[1]));
+      billLeaf.scale.z = Math.max(1e-3, free);
+      // under the folded plate it is wholly covered: hidden, so its wafers can't flicker through the plate 0.2 mm above
+      billRoot.visible = o.p2 > 0.01;
+      (billShadow.material as THREE.MeshBasicMaterial).opacity = 0.14 + 0.5 * free;
       const showSlip = o.p2 > 0.55;
       for (const ch of prot.group.children) ch.visible = showSlip;
       prot.update(t);

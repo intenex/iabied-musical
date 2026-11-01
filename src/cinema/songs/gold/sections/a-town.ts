@@ -66,8 +66,18 @@ const FOLDS: { name: string; X: number; Y: number; f: FacadeOpts }[] = [
   { name: 'house4', X: 16.4, Y: 3.0, f: { kind: 'house', w: 3.2, h: 4.8, seed: 8, timber: false } },
 ];
 
-/** the flap over the right page's foreground (spread cm): it lifts to stand behind the people of the town */
-export const TOWN_FLAP = { X: 11.2, Y: -9.0, w: 14.4, h: 5.6 };
+/**
+ * the flap over the right page's foreground (spread cm): it lifts to stand behind the people of the town. z: its
+ * hinge height off the page (cm): it lies over v1's people, pressed flat under it (v1 › PEOPLE.press), so it sits
+ * just proud of their stack and nothing pokes through it as it lifts.
+ */
+export const TOWN_FLAP = { X: 11.2, Y: -9.0, w: 14.4, h: 5.6, z: 0.1 };
+/**
+ * the reader's note under the town (SHARED.decree.note, right page cm, its box's top-left): written in the intro,
+ * standing in v1. It sits clear of the names v1 writes under the people's feet (v1 › PEOPLE.feetIn): move one, check
+ * the other.
+ */
+export const TOWN_NOTE = { x: -9.4, y: -12.45, w: 18.8, h: 1.45 };
 
 // ---------------------------------------------------------------- the flat plate (both pages)
 function wallPts(): P[] {
@@ -291,7 +301,7 @@ export interface TownFold {
 
 export class TownPlate {
   readonly folds: TownFold[] = [];
-  flap: { group: THREE.Group; set: (open: number) => void } | null = null;
+  flap: { group: THREE.Group; set: (open: number) => void; glow: (front: number, back: number) => void } | null = null;
   readonly left: GdPage;
   readonly right: GdPage;
 
@@ -365,6 +375,7 @@ export class TownPlate {
         h: F.h,
         hinge: 'top',
         px: 90,
+        z: F.z,
         draw: (c, S) => {
           // its face continues the plate: the river's lower bank and the meadow, so it hides in plain sight
           const FS: Scale = { ...S, x: (X: number) => S.x(X - F.X), y: (Y: number) => S.y(Y - F.Y) };
@@ -445,12 +456,16 @@ export class TownPlate {
   }
 
   /** raise: 0 flat … 1 standing, for all folds or per fold name */
-  update(_t: number, o: { raise?: number | ((name: string) => number); flap?: number } = {}) {
+  /** flapGlow: the flap's back (the street) lit warm by the bounce off the page in front of it (0 = off) */
+  update(_t: number, o: { raise?: number | ((name: string) => number); flap?: number; flapGlow?: number } = {}) {
     for (const f of this.folds) {
       const r = typeof o.raise === 'function' ? o.raise(f.name) : o.raise ?? 1;
       f.set(r);
     }
-    if (this.flap) this.flap.set(o.flap ?? 0);
+    if (this.flap) {
+      this.flap.set(o.flap ?? 0);
+      this.flap.glow(0, o.flapGlow ?? 0);
+    }
   }
 }
 

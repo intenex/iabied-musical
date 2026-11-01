@@ -47,8 +47,12 @@ export const SPOT = {
 };
 /** the reader's note on the road beside the slip (right page cm: x, y = top-left), written on "how" */
 export const NOTE_BOX = { x: -10.0, y: -7.3, w: 8.2, h: 1.7 };
-/** the leaf lands this long into the section (the turn started before the cut) */
-export const LAND = { before: 0.35, dur: 0.85 };
+/**
+ * the leaf lands this long into the section (the turn started before the cut); curl: it carries the backdrop's left
+ * half and the vision folded flat on its back, so it turns as stiff card (sweep 7, defect 18: with the book's usual
+ * curl, 1, the flat folds stood off the bending leaf and crossed it and the page, 173.6-174.0, 52-61 px)
+ */
+export const LAND = { before: 0.35, dur: 0.85, curl: 0 };
 /** rises (s): the brother as his page lands; the rivals on "someone" / "worse"; the sister as the camera arrives; Death on "Death" */
 const RISE = { brother: 0.6, rival: 0.45, sister: 0.55, death: 0.6, card: 0.5 };
 /** everything folds flat before the page turns away, this long before the turn and over this long */
