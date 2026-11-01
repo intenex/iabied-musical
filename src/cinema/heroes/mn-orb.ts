@@ -326,6 +326,7 @@ precision highp float;
 uniform vec3 uCenter; uniform float uRadius;
 uniform float uTime, uBreath, uCore, uGlint, uGlow, uSpin, uOpacity, uPix;
 uniform mat4 uPV;
+uniform vec3 uCDir; uniform float uCAng, uCK;
 varying vec3 vWorld;
 ${ORB_GLSL}
 void main(){
@@ -338,6 +339,14 @@ void main(){
   float pix = uPix * dist / R;
   vec4 o = orbShade(ro, rdW, uTime, uBreath, uCore, uGlint, uGlow, uSpin, pix, tHit);
   vec3 Pd = tHit >= 0.0 ? cameraPosition + rdW*(tHit*R) : uCenter;
+  // a contact shadow on the skin under something pinned to it (MnOrb.contact: the JUST A TOOL badge)
+  if (uCK > 0.0 && tHit >= 0.0) {
+    float a = acos(clamp(dot(normalize(Pd - uCenter), uCDir), -1.0, 1.0));
+    float s = uCK * (1.0 - smoothstep(uCAng*0.55, uCAng*1.75, a));
+    // (the glass is mostly see-through: the shadow darkens what shows through it too, premultiplied)
+    o.rgb *= 1.0 - s;
+    o.a += (1.0 - o.a) * s;
+  }
   vec4 clip = uPV * vec4(Pd, 1.0);
   gl_FragDepth = clamp((clip.z/clip.w)*0.5 + 0.5, 0.0, 0.99999);
   gl_FragColor = o * uOpacity;
@@ -370,6 +379,9 @@ function orbUniforms() {
     uOpacity: { value: 1 },
     uPix: { value: 0.001 },
     uPV: { value: new THREE.Matrix4() },
+    uCDir: { value: new THREE.Vector3(0, 0, 1) },
+    uCAng: { value: 0.2 },
+    uCK: { value: 0 },
   };
 }
 
@@ -429,6 +441,21 @@ export class MnOrb {
     const u = phone.screenPoint(1, 0.5).sub(c);
     const v = phone.screenPoint(0.5, 0).sub(c);
     this.setBackdrop(phone.screen.texture, c, u, v);
+  }
+
+  /**
+   * A soft contact shadow on the skin under something pinned to it: `dir` from the centre to the shadow's middle
+   * (world, unit), its angular radius (rad; the darkening fades out to ~1.75×), strength 0..1 (0 = none).
+   */
+  contact(dir: THREE.Vector3Like | null, ang = 0.2, k = 0.5) {
+    const u = this.mat.uniforms;
+    if (!dir || k <= 0) {
+      u.uCK.value = 0;
+      return;
+    }
+    u.uCDir.value.set(dir.x, dir.y, dir.z).normalize();
+    u.uCAng.value = ang;
+    u.uCK.value = Math.min(1, k);
   }
 
   update(p: Partial<OrbLook> & { center?: THREE.Vector3Like; radius?: number; opacity?: number }) {

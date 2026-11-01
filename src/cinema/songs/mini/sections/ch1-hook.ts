@@ -8,7 +8,7 @@ import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
 import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, suggestLayout, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
 import { drawResources, resourceLog, resourcesHeight } from '../../../heroes/mn-resources.ts';
-import { Crowd, chorusState, ToolBadge, drawTally, drawTapMarks, type CrowdTap, type WindowRef } from '../../../heroes/mn-chorus.ts';
+import { Crowd, chorusState, ToolBadge, drawTally, drawTapMarks, aviationPulse, type CrowdTap, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED, CHORUS_KIT } from '../copy.ts';
 import { MN } from '../palette.ts';
@@ -16,6 +16,7 @@ import { Pocket, GAP } from './ch1-pocket.ts';
 import { WindowBubbles } from './ch1-bubbles.ts';
 import type { HookTimes } from './ch1-time.ts';
 import { spotTime } from './lyric-spot.ts';
+import { NightWindow } from './one-window.ts';
 
 /**
  * THE HOOK (builder B): ch1 and ch2 share this choreography (ch1.ts and
@@ -103,6 +104,9 @@ const CITY2_CAM = { l: { a: V(9, 3.0, 36), b: V(7.5, 3.6, 33.5), lookX: -0.45, l
  *  the frame), its fly-in (s: an arc that eases in, no overshoot or spin-up) and the soft press as it pins on (spring
  *  frequency, damping, how much it squashes: one gentle bump, it used to wobble at 7 Hz) */
 const BADGE = { size: 0.21, dir: V(0.25, 0.04, 0.97), proud: 1.08, fly: 0.5, spin: 1.1, press: { freq: 4, zeta: 0.6, scale: 0.04 } };
+/** TOOL: the badge's contact shadow on the orb's glass (sweep 7: it read as floating): strength, its angular radius
+ *  (rad, the badge covers ~0.2), and how far it falls away from the key (camera right, down: share of R) */
+const BADGE_SHADOW = { k: 0.6, ang: 0.34, off: [0.05, -0.07] as [number, number] };
 /** CHIP: camera (screen framing fill and aim, UI points) */
 /** CHIP: the whole screen (the news banner up top says what the chip explains away); in 16:9 the phone sits
  *  right of centre (shift, a share of the half-frame) and the read-along on the left */
@@ -124,9 +128,14 @@ const RIPPLE_SPEED = 230;
 const RIPPLE_CAM = { l: { a: V(-90, 130, 130), b: V(-84, 124, 118), look: V(0, 10, -10), fov: 38 }, p: { a: V(-90, 140, 140), b: V(-84, 134, 128), look: V(0, 14, -10), fov: 56 } };
 /** ch1 ONE → DRIFT: the cut to the facades this long after the first post line ends */
 const DRIFT_AFTER = 2.0;
-/** ONE: the pull back from the bubble to over the shoulder starts this long into the shot (s) and goes this far
- *  (0..1 of the way); ch2's shot is short, so it starts at once and goes half as far (was a 0.7 s whip) */
-const ONE_PULL = { ch1: { delay: 1.2, amount: 0.85 }, ch2: { delay: 0.3, amount: 0.3 } };
+/** ONE: the pull back from the bubble starts this long into the shot (s) and goes this far (0..1 of the way to
+ *  ONE_CAM); ch2's shot is short, so it starts at once and goes part of the way (was a 0.7 s whip) */
+const ONE_PULL = { ch1: { delay: 1.2, amount: 1 }, ch2: { delay: 0.12, amount: 0.5 } };
+/** ONE's end framing (sweep 7): the phone held up in bed ('lying' pose), seen from your eyes a little to its right,
+ *  with the bedroom window across the room behind it, far out of focus (one-window.ts: the wall, the city's lights;
+ *  WINDOW_PLACE puts the opening in the frame). In the phone's rest frame: d out of the screen, right, up (world
+ *  units, 10 cm); aim = where the camera looks (offsets from the phone's centre) */
+const ONE_CAM = { l: { d: 5.0, right: 0.9, up: 0.25, aimRight: -0.62, aimUp: 0.22, fov: 30, aperture: 0.045 }, p: { d: 5.6, right: 0.45, up: 0.2, aimRight: -0.05, aimUp: -0.22, fov: 42, aperture: 0.045 } };
 /** ch1 DRIFT → CRANE: the cut to the crane this long after the second post line ends (s); the crane rises from
  *  CRANE_FROM (crowd coords, looking at CRANE_LOOK) to DRIFT_CRANE over the city, one slow move to the end */
 const CRANE_AFTER = 0.05;
@@ -223,6 +232,8 @@ interface State {
   badge: ToolBadge;
   crowd: Crowd;
   bubbles: WindowBubbles;
+  /** ONE: the bedroom window behind the phone */
+  win: NightWindow;
   /** the windows that pop bubbles in DRIFT (two waves), and those that get HUD ✓ marks in RIPPLE */
   driftWins: WindowRef[];
   /** the edge tower the city shots get close to: its +z face (crowd coords) */
@@ -302,6 +313,18 @@ function chatMsgs(T: HookTimes, i: number): Msg[] {
   ];
 }
 
+/** ONE's end camera (ONE_CAM) on the phone's rest pose */
+function oneEnd(phone: MnPhone, P: boolean) {
+  const C = ONE_CAM[P ? 'p' : 'l'];
+  const c = phone.restPoint(0.5, 0.5);
+  const n = phone.restNormal();
+  const up = phone.restUp();
+  const right = new THREE.Vector3().crossVectors(up, n).normalize();
+  const pos = c.clone().addScaledVector(n, C.d).addScaledVector(right, C.right).addScaledVector(up, C.up);
+  const target = c.clone().addScaledVector(right, C.aimRight).addScaledVector(up, C.aimUp);
+  return { pos, target, fov: C.fov, aperture: C.aperture };
+}
+
 // ---------------------------------------------------------------- the section
 export function hookSection(cfg: HookCfg): CinemaSection {
   return {
@@ -321,6 +344,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       ctx.group.add(crowd.group);
       const bubbles = new WindowBubbles(SHARED.orb.here, N_BUBBLES, BUBBLE.w);
       ctx.group.add(bubbles.group);
+      const win = new NightWindow(ctx.cin);
+      ctx.group.add(win.group);
       // windows for the drift's bubbles (facing the drift camera, nearest its path first) and the ripple's ✓ marks
       const portrait = ctx.cin.portrait;
       const W = (v: THREE.Vector3) => v.clone().add(CROWD_AT);
@@ -345,7 +370,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         .windows({ lit: cfg.lit, facing: W(rc.a), near: W(V(0, 20, 0)), max: 2000, minFloor: 2 })
         .filter((r) => (seenB.has(r.b) ? false : (seenB.add(r.b), true)))
         .slice(0, 60);
-      ST.set(ctx, { T, phone, orb, pocket, badge, crowd, bubbles, driftWins, facade, markWins, resources: cfg.resources ? resourceLog(ctx.clock) : null });
+      ST.set(ctx, { T, phone, orb, pocket, badge, crowd, bubbles, win, driftWins, facade, markWins, resources: cfg.resources ? resourceLog(ctx.clock) : null });
     },
 
     prepare(ctx, t) {
@@ -375,7 +400,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
 
     update(ctx: SectionCtx, sub: SubFrame) {
       const st = ST.get(ctx)!;
-      const { T, phone, orb, pocket, badge, crowd, bubbles } = st;
+      const { T, phone, orb, pocket, badge, crowd, bubbles, win } = st;
       const cin = ctx.cin;
       const P = cin.portrait;
       const k = P ? 'p' : 'l';
@@ -393,6 +418,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       badge.group.visible = shot === 'TOOL';
       orb.mesh.visible = shot === 'ORB' || shot === 'TOOL';
       bubbles.group.visible = shot === 'DRIFT';
+      win.group.visible = shot === 'ONE';
       cin.scene.background = new THREE.Color(0, 0, 0);
 
       let pos = new THREE.Vector3();
@@ -456,7 +482,10 @@ export function hookSection(cfg: HookCfg): CinemaSection {
           badge.group.quaternion.copy(q);
           badge.group.scale.setScalar(R * BADGE.size * (u > 0 ? 1 : 0.0001) * (1 - BADGE.press.scale * badgeHit));
           badge.group.visible = u > 0;
-        }
+          // its shadow on the glass grows in as it lands (it was a badge floating over the orb)
+          const sd = d.clone().addScaledVector(cRight, BADGE_SHADOW.off[0]).addScaledVector(cUp, BADGE_SHADOW.off[1]);
+          orb.contact(sd, BADGE_SHADOW.ang, BADGE_SHADOW.k * smooth(seg(e, 0.55, 1)));
+        } else orb.contact(null);
       } else if (shot === 'POCKET') {
         // the phone drops into the pocket: falls, lands on "pocket", settles
         const tLand = T.pocket + 0.06;
@@ -505,16 +534,21 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const p0 = T.post[0];
         const tEnd = cfg.drift ? b.drift : T.end;
         const beatCut = !cfg.drift && p0 ? smooth(seg(t, p0.t1 + 0.1, T.end - 0.15)) : 0;
-        phone.update(t, { pose: 'held', bright: 0.85 * (1 - 0.8 * beatCut), rest: THUMB_REST, shake: 0.004, backdrop: BACKDROP * (1 - beatCut) });
+        // held up in front of you in bed, the window across the room behind it (the room's own window is off: the
+        // NightWindow draws it, defocused)
+        phone.update(t, { pose: 'lying', bright: 0.85 * (1 - 0.8 * beatCut), rest: THUMB_REST, shake: 0.004, backdrop: 0, roomWindow: false });
         const pull = ONE_PULL[cfg.id];
-        const u = minJerk(seg(t, b.one + pull.delay, tEnd));
+        const u = minJerk(seg(t, b.one + pull.delay, tEnd)) * pull.amount;
         const F0 = phone.framing('screen', { fill: P ? 1.35 : 1.9, v: 0.84, fov: P ? 34 : 26 });
-        const F1 = phone.framing('overShoulder');
-        pos = F0.pos.clone().lerp(F1.pos, u * pull.amount);
-        tgt = F0.target.clone().lerp(F1.target, u * pull.amount);
-        fov = lerp(F0.fov, F1.fov, u);
+        const E = oneEnd(phone, P);
+        pos = F0.pos.clone().lerp(E.pos, u);
+        tgt = F0.target.clone().lerp(E.target, u);
+        fov = lerp(F0.fov, E.fov, u);
         focus = pos.distanceTo(phone.ptToWorld(UI.w / 2, UI.h * 0.78));
-        aperture = lerp(0.02, 0.06, u);
+        aperture = lerp(0.02, E.aperture, u);
+        // the window is framed for where this shot's pull ends
+        const Ee = pull.amount;
+        win.place(F0.pos.clone().lerp(E.pos, Ee), F0.target.clone().lerp(E.target, Ee), lerp(F0.fov, E.fov, Ee), cin.W / cin.H, P);
       } else if (inCity) {
         const lit = shot === 'CITY' || shot === 'CITY2' ? litAt(T, cfg, t) : cfg.lit;
         const W = (v: THREE.Vector3) => v.clone().add(CROWD_AT);
@@ -574,6 +608,11 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         crowd.update(cin, { t, lit, breath, taps: taps(T, cfg), exposure: 1 });
       }
       cin.shot(pos, tgt, { fov, focus, aperture });
+      if (shot === 'ONE') {
+        const p0 = T.post[0];
+        const beatCut = !cfg.drift && p0 ? smooth(seg(t, p0.t1 + 0.1, T.end - 0.15)) : 0;
+        win.update({ t, amt: 1 - 0.55 * beatCut, breath, aviation: aviationPulse(t) });
+      }
       // crowd.update reads the camera: do it again after the shot so the sky sits on this camera
       if (inCity) {
         const lit = shot === 'CITY' || shot === 'CITY2' ? litAt(T, cfg, t) : cfg.lit;
@@ -607,7 +646,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const st = ST.get(ctx);
       if (!st) return 8;
       const s = shotAt(st.T, cfg, t);
-      return s === 'CITY2' || s === 'DRIFT' ? 12 : 8;
+      // (ONE: 16 lens samples, so the bedside lamp in front of the window defocuses smoothly)
+      return s === 'CITY2' || s === 'DRIFT' ? 12 : s === 'ONE' ? 16 : 8;
     },
     shutter: 0.5,
 

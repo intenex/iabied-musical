@@ -254,7 +254,192 @@ function layout(o: Required<Pick<CrowdOpts, 'seed' | 'blocks' | 'pitch'>> & { cl
   return out;
 }
 
+/**
+ * THE CITY'S FINISH (sweep 7, 2026-10-31: the towers read as plain black boxes with lit windows, the roofs as
+ * black holes and the sky as a flat grey card). Every value here is baked into the shaders; tweak and reload.
+ *   WALL      the night's light on the walls: `sky` (the overcast's glow, linear; more on the upper floors, full
+ *             from `upper` m), `street` (sodium bounce from below), `spill` (a lit room's light on its own sill)
+ *   RELIEF    the facade's modelling: windows set into the wall by `recess` m (their reveals show at an angle,
+ *             the sill catches the sky), slab ledges (a lit edge, a shadow under), the parapet's coping, the
+ *             corners' arrises. Each fades out under ~1.5 px, so wide shots don't shimmer
+ *   ROOF      on every roof: up to `plantMax` lift overruns and louvred plant rooms and up to `acMax` AC units;
+ *             a timber water tank on `tankShare` of the mid-rises (shorter than `crownH`); a setback crown on the
+ *             towers over `crownH`; a mast with a red aviation light on the `masts` tallest
+ *   AVIATION  the red lights: colour, `period` (s), `on` (the lit share of each period), `strength`
+ *   CLOUDS    the low overcast, lit from below by the city: `strength`, `scale` (bigger = smaller clouds), `cover`
+ */
+export const CITY = {
+  WALL: { sky: [0.05, 0.056, 0.072] as [number, number, number], upper: 70, street: 0.13, spill: 0.07 },
+  RELIEF: { recess: 0.16, ledge: 1, sill: 1, coping: 1, arris: 1 },
+  ROOF: { plantMax: 3, acMax: 4, tankShare: 0.4, crownH: 58, masts: 9 },
+  AVIATION: { color: '#ff2a1c', period: 2.4, on: 0.32, strength: 1.4 },
+  CLOUDS: { strength: 1, scale: 1.6, cover: 0.52 },
+};
+const g5 = (x: number) => x.toFixed(5);
+
+/** a box on a roof (plant room, lift overrun, AC unit, crown, mast); y = the roof it stands on */
+interface RoofBox {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+  /** 0-3 = a setback crown (the tower's own facade and windows, `style`), 4 = louvred plant, 5 = plain steel */
+  kind: number;
+  color: [number, number, number];
+  style?: { floorH: number; bayW: number; winW: number; winH: number; sill: number };
+}
+interface RoofTank {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  h: number;
+}
+/** the roofs' furniture for a layout: boxes, tanks and the aviation lights (all city coords, metres) */
+function roofs(B: Building[]) {
+  const boxes: RoofBox[] = [];
+  const tanks: RoofTank[] = [];
+  const lights: THREE.Vector3[] = [];
+  const R = CITY.ROOF;
+  const tallest = new Set([...B].sort((a, b) => b.h - a.h).slice(0, R.masts).map((b) => b.i));
+  const steel = (s: number): [number, number, number] => {
+    const k = 0.16 + 0.12 * lh(s);
+    return [k, k * 1.01, k * 1.05];
+  };
+  for (const b of B) {
+    const s = b.i * 13.7 + 5.3;
+    const ins = 1.3; // clear of the parapet
+    // a spot on this roof for a w × d footprint (city coords)
+    const spot = (w: number, d: number, a: number, c: number) => ({
+      x: b.x + (lh(s * a) - 0.5) * Math.max(0, b.w - w - 2 * ins),
+      z: b.z + (lh(s * c) - 0.5) * Math.max(0, b.d - d - 2 * ins),
+    });
+    let top = b.h;
+    if (b.h > R.crownH) {
+      // a setback crown: the tower's top storeys stepped in, then its plant on that
+      const cw = b.w * (0.5 + 0.2 * lh(s * 1.3));
+      const cd = b.d * (0.5 + 0.2 * lh(s * 1.7));
+      const ch = b.floorH * (2 + Math.floor(lh(s * 1.9) * 3)) + 1.5;
+      const p = spot(cw, cd, 2.1, 2.3);
+      boxes.push({ x: p.x, y: b.h, z: p.z, w: cw, d: cd, h: ch, kind: b.kind, color: b.color, style: b });
+      top = b.h + ch;
+      const pw = cw * 0.5, pd = cd * 0.45;
+      boxes.push({ x: p.x, y: top, z: p.z, w: pw, d: pd, h: 3.2, kind: 4, color: steel(s * 2.7) });
+      if (tallest.has(b.i)) {
+        const mh = 9 + 9 * lh(s * 4.1);
+        boxes.push({ x: p.x, y: top + 3.2, z: p.z, w: 0.55, d: 0.55, h: mh, kind: 5, color: steel(s * 4.3) });
+        lights.push(new THREE.Vector3(p.x, top + 3.2 + mh + 0.3, p.z));
+      }
+      continue;
+    }
+    if (b.w < 6 || b.d < 6) continue;
+    const n = 1 + Math.floor(lh(s * 2.3) * R.plantMax);
+    for (let k = 0; k < n; k++) {
+      const w = Math.min(b.w - 2 * ins, 2.4 + 4.2 * lh(s * 3.1 + k));
+      const d = Math.min(b.d - 2 * ins, 2.4 + 3.4 * lh(s * 3.7 + k));
+      const p = spot(w, d, 4.3 + k, 4.9 + k);
+      boxes.push({ x: p.x, y: b.h, z: p.z, w, d, h: 2.3 + 1.7 * lh(s * 5.3 + k), kind: 4, color: steel(s * 5.9 + k) });
+    }
+    const ac = Math.floor(lh(s * 6.1) * (R.acMax + 1));
+    for (let k = 0; k < ac; k++) {
+      const p = spot(1.3, 1.1, 6.7 + k, 7.3 + k);
+      boxes.push({ x: p.x, y: b.h, z: p.z, w: 1.3, d: 1.1, h: 0.95, kind: 5, color: steel(s * 7.9 + k) });
+    }
+    if (b.kind !== 2 && lh(s * 8.3) < R.tankShare) {
+      const r = 1.5 + 0.7 * lh(s * 8.9);
+      const p = spot(2 * r, 2 * r, 9.1, 9.7);
+      tanks.push({ x: p.x, y: b.h, z: p.z, r, h: 3.4 + 1.6 * lh(s * 10.3) });
+    }
+  }
+  return { boxes, tanks, lights };
+}
+
+/** the aviation lights' strength at song time t: a soft on-phase CITY.AVIATION.on of each period, dim between */
+export function aviationPulse(t: number) {
+  const A = CITY.AVIATION;
+  const ph = (((t / A.period) % 1) + 1) % 1;
+  const e = 0.18 * A.on;
+  const up = Math.min(1, Math.max(0, ph / e));
+  const down = Math.min(1, Math.max(0, (A.on - ph) / e));
+  const on = ph < A.on ? Math.min(up, down) : 0;
+  const s = on * on * (3 - 2 * on);
+  return 0.06 + 0.94 * s;
+}
+
 // ================================================================ shaders
+/** CITY's constants and the anti-aliasing helpers, shared by the facade, tank and sky shaders */
+const CITY_GLSL = /* glsl */ `
+const vec3 C_WALL_SKY = vec3(${CITY.WALL.sky.map(g5).join(', ')});
+const float C_UPPER = ${g5(CITY.WALL.upper)};
+const float C_STREET = ${g5(CITY.WALL.street)};
+const float C_SPILL = ${g5(CITY.WALL.spill)};
+const float C_RECESS = ${g5(CITY.RELIEF.recess)};
+const float C_LEDGE = ${g5(CITY.RELIEF.ledge)};
+const float C_SILL = ${g5(CITY.RELIEF.sill)};
+const float C_COPING = ${g5(CITY.RELIEF.coping)};
+const float C_ARRIS = ${g5(CITY.RELIEF.arris)};
+// a band [a, b] of x, box-filtered over one pixel's footprint px (a band under a pixel adds its share, no more)
+float bandAA(float x, float a, float b, float px){
+  float w = max(px, 1e-4);
+  return clamp((x - a) / w + 0.5, 0.0, 1.0) - clamp((x - b) / w + 0.5, 0.0, 1.0);
+}
+// how much of a repeating feature fw metres wide to draw at px metres a pixel (none under ~0.7 px: no moire)
+float keep(float fw, float px){ return smoothstep(0.7, 1.6, fw / max(px, 1e-5)); }
+`;
+
+/** a timber water tank on a steel stand with a conical lid (unit radius and height; scaled per instance) */
+const TANK_PROFILE = [
+  [0.001, 0],
+  [0.55, 0],
+  [0.55, 0.2],
+  [0.98, 0.2],
+  [1.0, 0.22],
+  [1.0, 0.8],
+  [1.06, 0.81],
+  [1.04, 0.83],
+  [0.06, 0.99],
+  [0.001, 1.0],
+];
+const TANK_VERT = /* glsl */ `
+varying vec3 vLocal; varying vec3 vNrm; varying vec3 vWorld; varying float vY;
+void main(){
+  vLocal = position;
+  vec4 c = instanceMatrix * vec4(position, 1.0);
+  vY = c.y;
+  vNrm = normalize(mat3(modelMatrix * instanceMatrix) * normal);
+  vec4 w = modelMatrix * c; vWorld = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const TANK_FRAG = /* glsl */ `
+precision highp float;
+uniform float uSky, uStreet, uFog, uExposure;
+uniform vec3 uAmber, uHaze, uHazeLow;
+varying vec3 vLocal; varying vec3 vNrm; varying vec3 vWorld; varying float vY;
+${CITY_GLSL}
+void main(){
+  vec3 n = normalize(vNrm);
+  float h = vLocal.y;
+  float r = length(vLocal.xz);
+  // staves round the barrel, steel hoops across it, a tarred lid, a steel stand
+  float st = atan(vLocal.z, vLocal.x) / 6.2831853 * 44.0;
+  float pxs = max(fwidth(st), 1e-4);
+  float seam = bandAA(fract(st), 0.0, 0.09, pxs) * keep(0.09, pxs);
+  float hp = fract(h * 9.0);
+  float pxh = max(fwidth(h * 9.0), 1e-4);
+  float hoop = bandAA(hp, 0.45, 0.55, pxh) * keep(0.1, pxh);
+  vec3 alb = vec3(0.2, 0.13, 0.085) * (1.0 - 0.45 * seam);
+  alb = mix(alb, vec3(0.09, 0.09, 0.1), hoop * step(0.22, h) * step(h, 0.8));
+  if (h > 0.805) alb = vec3(0.06, 0.058, 0.056);
+  if (h < 0.21 && r < 0.6) alb = vec3(0.08, 0.08, 0.085);
+  vec3 skyL = C_WALL_SKY * uSky * (0.85 + 0.6 * max(n.y, 0.0));
+  vec3 col = alb * (skyL + uAmber * C_STREET * uStreet * exp(-vY / 9.0));
+  float f = 1.0 - exp(-length(vWorld - cameraPosition) * uFog);
+  col = mix(col, mix(uHazeLow, uHaze, smoothstep(0.0, 140.0, vWorld.y)) * uSky, f);
+  gl_FragColor = vec4(col * uExposure, 1.0);
+}`;
+
 const BLDG_VERT = /* glsl */ `
 attribute vec3 iSize;
 attribute vec4 iStyle;   // floorH, bayW, winW, winH
@@ -430,6 +615,8 @@ vec3 skyRefl(vec3 d){
   return mix(c, vec3(0.002, 0.003, 0.006), smoothstep(0.2, 0.8, y));
 }
 
+${CITY_GLSL}
+
 void main(){
   vec3 n = normalize(vNrm);
   float floorH = vStyle.x, bayW = vStyle.y, winW = vStyle.z, winH = vStyle.w;
@@ -438,13 +625,23 @@ void main(){
   vec3 vd = normalize(vLocal - vCamL); // view ray in building coords
   vec3 col;
   float distW = length(vWorld - cameraPosition);
-  // street sodium light bouncing up the walls, sky glow from above
-  float streetUp = uStreet * exp(-vLocal.y / 9.0);
+  // roof furniture (kind >= 4) has no windows: louvred plant, plain steel (setback crowns are facades, kind 0-3)
+  bool plant = kind > 3.5;
+  // the night's light: the overcast's glow (the upper floors see more of it), sodium light bouncing up from the
+  // street (heights from the street: the roof furniture sits on its roof)
+  float y = vCity.y;
+  float streetUp = uStreet * exp(-y / 9.0);
+  vec3 skyL = C_WALL_SKY * uSky * (0.5 + 0.5 * smoothstep(0.0, C_UPPER, y));
   if (abs(n.y) > 0.5){
-    // roof: tar and gravel, a parapet catching the sky
+    // roof: tar and gravel under the whole sky, the parapet's coping a pale line round it
     float edge = min(vSize.x * 0.5 - abs(vLocal.x), vSize.z * 0.5 - abs(vLocal.z));
+    float px = max(max(fwidth(vLocal.x), fwidth(vLocal.z)), 1e-4);
     float g = 0.5 + 0.5 * vnoise(vLocal.xz * 1.7);
-    col = vec3(0.006, 0.0062, 0.007) * g * uSky + vec3(0.004, 0.006, 0.008) * smoothstep(0.6, 0.0, edge) * uSky;
+    vec3 alb = plant ? vColor * 0.85 : vec3(0.1, 0.097, 0.092) * (0.7 + 0.6 * g);
+    col = alb * skyL * 1.7;
+    col += C_COPING * bandAA(edge, 0.0, 0.3, px) * vec3(0.34) * skyL * 1.3;
+    col += alb * uAmber * 0.02 * streetUp;
+    if (n.y < -0.5) col = alb * uAmber * 0.05 * streetUp;
   } else {
     uint face; vec3 R; float faceW;
     if (n.x > 0.5){ face = 0u; R = vec3(0, 0, -1); faceW = vSize.z; }
@@ -453,33 +650,54 @@ void main(){
     else { face = 3u; R = vec3(-1, 0, 0); faceW = vSize.x; }
     float u = dot(vLocal, R) + faceW * 0.5;
     float v = vLocal.y;
+    float px = max(max(fwidth(u), fwidth(v)), 1e-4);
     float nCols = max(1.0, floor((faceW - 1.2) / bayW));
     float u0 = (faceW - nCols * bayW) * 0.5;
     float nFl = max(0.0, floor((vSize.y - gH - 1.4) / floorH));
     float cx = (u - u0) / bayW;
     float col_i = floor(cx);
     float fl_i = floor((v - gH) / floorH);
-    bool inGrid = col_i >= 0.0 && col_i < nCols && fl_i >= 0.0 && fl_i < nFl;
+    bool inGrid = !plant && col_i >= 0.0 && col_i < nCols && fl_i >= 0.0 && fl_i < nFl;
     vec3 alb = vColor;
-    // panel seams and slab ledges
-    float slab = fract((v - gH) / floorH) * floorH;
-    float ledge = (v > gH && v < gH + nFl * floorH + 0.3) ? smoothstep(0.24, 0.2, slab) : 0.0;
-    float seam = smoothstep(0.03, 0.0, abs(fract((u - u0) / (bayW * 2.0) + 0.5) - 0.5) * bayW * 2.0);
+    // panel seams and grime (the seams fade out under a pixel: no moire in the wides)
+    float seam = smoothstep(0.03, 0.0, abs(fract((u - u0) / (bayW * 2.0) + 0.5) - 0.5) * bayW * 2.0) * keep(0.06, px);
     float grime = 0.75 + 0.25 * vnoise(vec2(u * 0.7, v * 0.25) + float(bi));
     if (kind > 0.5 && kind < 1.5){ // brick courses
       float row = floor(v / 0.075); float bx = fract(u / 0.23 + 0.5 * mod(row, 2.0));
       float mortar = step(0.9, fract(v / 0.075)) + step(0.94, bx);
-      alb *= mix(0.8 + 0.4 * vhash(vec2(floor(u / 0.23 + 0.5 * mod(row, 2.0)), row)), 1.25, clamp(mortar, 0.0, 1.0));
+      vec3 brick = alb * mix(0.8 + 0.4 * vhash(vec2(floor(u / 0.23 + 0.5 * mod(row, 2.0)), row)), 1.25, clamp(mortar, 0.0, 1.0));
+      alb = mix(alb * 1.02, brick, keep(0.075, px));
     }
     alb *= grime * (1.0 - 0.35 * seam);
-    // the night's light on a wall: the sky's glow (more on faces turned to the brighter horizon), sodium light
-    // bouncing up from the street, and the slab ledges catching both
+    // the wall's light: the overcast (more on faces turned to the brighter horizon), the street's sodium
     float skyFace = 0.75 + 0.25 * dot(n, normalize(vec3(0.35, 0.0, -0.94)));
-    vec3 light = uTeal * 0.03 * uSky * skyFace + uAmber * 0.09 * streetUp + ledge * (uAmber * 0.05 * streetUp + uTeal * 0.025 * uSky);
+    vec3 light = skyL * skyFace + uAmber * C_STREET * streetUp;
+    // relief: each floor's slab ledge (its top arris catches the sky, the next slab shades the wall under it),
+    // the parapet's coping, the corners' arrises
+    float topD = vSize.y - v;
+    if (!plant && v > gH && v < gH + nFl * floorH + 0.3){
+      float slab = fract((v - gH) / floorH) * floorH;
+      float kL = keep(0.2, px) * C_LEDGE;
+      float lface = bandAA(slab, 0.0, 0.2, px);
+      float arrisT = bandAA(slab, 0.15, 0.21, px);
+      float under = smoothstep(floorH - 0.5, floorH, slab);
+      light *= 1.0 + kL * (0.3 * lface + 1.4 * arrisT - 0.4 * under);
+      light += kL * lface * uAmber * 0.05 * streetUp;
+    }
+    light *= 1.0 + C_COPING * (1.6 * bandAA(topD, 0.0, 0.28, px) - 0.25 * bandAA(topD, 0.28, 0.9, px));
+    float ar = min(u, faceW - u);
+    light *= 1.0 + C_ARRIS * 0.6 * bandAA(ar, 0.0, 0.16, px);
     col = alb * light;
-    if (v < gH){
+    if (plant){
+      // louvres on plant rooms (kind 4); plain steel on masts and AC units (kind 5)
+      if (kind < 4.5){
+        float ph = fract(v / 0.34) * 0.34;
+        float lv = mix(1.0 - 0.34 * 0.38, 1.0 - 0.34 * bandAA(ph, 0.0, 0.13, px), keep(0.13, px));
+        col *= lv;
+      }
+    } else if (v < gH){
       // the ground floor: shutters, and here and there a lit lobby
-      float rib = 0.6 + 0.4 * step(0.5, fract(v / 0.09));
+      float rib = mix(0.8, 0.6 + 0.4 * step(0.5, fract(v / 0.09)), keep(0.045, px));
       col = alb * 0.6 * rib * light;
       uint lk = h32(bi * 7u + face);
       if (rnd(lk, 1u) < 0.18){
@@ -497,49 +715,65 @@ void main(){
       Phone ph = phoneOf(key, vCity.xz);
       bool lamp = ph.I <= 0.0 && rnd(key, 9u) < uOther;
       if (wx > 0.0 && wx < winW && wy > 0.0 && wy < winH){
-        // the window: frame, glass, curtains, the room
-        float fr = 0.055;
-        float frameD = min(min(wx, winW - wx), min(wy, winH - wy));
-        float mull = winW > 1.3 ? abs(wx - winW * 0.5) : 99.0;
-        if (frameD < fr || mull < 0.03){
-          col = vec3(0.05, 0.05, 0.055) * (light * 3.0 + 0.004) + vec3(0.01) * ph.I * 0.4;
+        // the window is set into the wall: follow the view ray C_RECESS m in to the glass; at an angle it meets
+        // the opening's reveal first (the sill catches the sky, the head is in shade)
+        vec3 rd = normalize(vec3(dot(vd, R), vd.y, dot(vd, -n)));
+        float rec = C_RECESS * keep(C_RECESS, px);
+        vec2 sh = rd.xy / max(rd.z, 0.08) * rec;
+        vec2 gp = vec2(wx, wy) + sh;
+        vec3 lc = lamp ? vec3(1.0, 0.62, 0.32) : ph.col;
+        if (gp.x < 0.0 || gp.x > winW || gp.y < 0.0 || gp.y > winH){
+          float tx = rd.x > 0.0 ? (winW - wx) / rd.x : (rd.x < 0.0 ? -wx / rd.x : 1e9);
+          float ty = rd.y > 0.0 ? (winH - wy) / rd.y : (rd.y < 0.0 ? -wy / rd.y : 1e9);
+          bool sillR = ty < tx && rd.y < 0.0;
+          bool head = ty < tx && rd.y > 0.0;
+          vec3 rl = sillR ? skyL * 2.2 + uAmber * C_STREET * streetUp * 0.5 : head ? light * 0.3 : light * 0.65;
+          col = alb * 1.1 * rl + alb * lc * (lamp ? 0.3 : ph.I * 0.012) * (sillR ? 0.6 : 1.0);
         } else {
-          vec3 rd = normalize(vec3(dot(vd, R), vd.y, dot(vd, -n)));
-          vec3 ro = vec3(cu - bayW * 0.5, cv, 0.0);
-          float gAvg;
-          vec3 inside = room(ro, rd, bayW, floorH, key, ph, lamp, gAvg);
-          vec3 lc = lamp ? vec3(1.0, 0.62, 0.32) : ph.col;
-          // curtains: open, sheer, half drawn, blinds
-          float ct = rnd(key, 10u);
-          float fold = 0.75 + 0.25 * sin(wx * 21.0 + rnd(key, 12u) * 6.0) + 0.1 * sin(wx * 57.0);
-          if (ct < 0.18){
-            inside = mix(inside, lc * gAvg * 0.9 * fold, 0.82);
-          } else if (ct < 0.42){
-            float k = 0.25 + 0.4 * rnd(key, 13u);
-            bool left = rnd(key, 14u) < 0.5;
-            float cover = left ? step(wx, k * winW) : step(winW - k * winW, wx);
-            vec3 cloth = (lc * gAvg * 0.22 + uTeal * 0.004) * fold * mix(vec3(0.7, 0.62, 0.58), vec3(0.4, 0.45, 0.6), rnd(key, 15u));
-            inside = mix(inside, cloth, cover);
-          } else if (ct < 0.55){
-            float slat = smoothstep(0.62, 0.7, fract(wy / 0.085));
-            inside = mix(lc * gAvg * 0.18 + vec3(0.004), inside, slat);
+          float fr = 0.055;
+          float frameD = min(min(gp.x, winW - gp.x), min(gp.y, winH - gp.y));
+          float mull = winW > 1.3 ? abs(gp.x - winW * 0.5) : 99.0;
+          if (frameD < fr || mull < 0.03){
+            col = vec3(0.05, 0.05, 0.055) * (light * 3.0 + 0.004) + vec3(0.01) * ph.I * 0.4;
+          } else {
+            vec3 ro = vec3(cu - bayW * 0.5 + sh.x, cv + sh.y, 0.0);
+            float gAvg;
+            vec3 inside = room(ro, rd, bayW, floorH, key, ph, lamp, gAvg);
+            float gx = gp.x, gy = gp.y;
+            // curtains: open, sheer, half drawn, blinds
+            float ct = rnd(key, 10u);
+            float fold = 0.75 + 0.25 * sin(gx * 21.0 + rnd(key, 12u) * 6.0) + 0.1 * sin(gx * 57.0);
+            if (ct < 0.18){
+              inside = mix(inside, lc * gAvg * 0.9 * fold, 0.82);
+            } else if (ct < 0.42){
+              float k = 0.25 + 0.4 * rnd(key, 13u);
+              bool left = rnd(key, 14u) < 0.5;
+              float cover = left ? step(gx, k * winW) : step(winW - k * winW, gx);
+              vec3 cloth = (lc * gAvg * 0.22 + uTeal * 0.004) * fold * mix(vec3(0.7, 0.62, 0.58), vec3(0.4, 0.45, 0.6), rnd(key, 15u));
+              inside = mix(inside, cloth, cover);
+            } else if (ct < 0.55){
+              float slat = smoothstep(0.62, 0.7, fract(gy / 0.085));
+              inside = mix(lc * gAvg * 0.18 + vec3(0.004), inside, slat);
+            }
+            // glass: a faint reflection of the sky; seen edge-on, the glass is all reflection (and a face seen
+            // edge-on must not line up its rooms' phone glows into a streak)
+            float cosT = clamp(dot(-vd, n), 0.0, 1.0);
+            float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+            vec3 refl = skyRefl(reflect(vd, n)) * uSky;
+            float graze = smoothstep(0.12, 0.4, cosT);
+            col = min(inside, vec3(2.5)) * (1.0 - F) * graze + refl * F * 1.4;
           }
-          // glass: a faint reflection of the sky; seen edge-on, the glass is all reflection (and a face seen
-          // edge-on must not line up its rooms' phone glows into a streak)
-          float cosT = clamp(dot(-vd, n), 0.0, 1.0);
-          float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
-          vec3 refl = skyRefl(reflect(vd, n)) * uSky;
-          float graze = smoothstep(0.12, 0.4, cosT);
-          col = min(inside, vec3(2.5)) * (1.0 - F) * graze + refl * F * 1.4;
         }
       } else {
-        // the wall around the window: a little of the room's light on the sill and reveal
+        // the wall around the window: the sill's top catches the sky; a little of the room's light on it
         float dxw = max(max(-wx, wx - winW), 0.0), dyw = max(max(-wy, wy - winH), 0.0);
+        float sillLine = bandAA(wy, -0.075, 0.0, px) * bandAA(wx, -0.09, winW + 0.09, px);
+        col += C_SILL * sillLine * alb * skyL * 1.8;
         float dr = length(vec2(dxw, dyw));
-        float spill = exp(-dr * 9.0) * (wy < 0.0 ? 1.0 : 0.4);
+        float spill = exp(-dr * 8.0) * (wy < 0.0 ? 1.0 : 0.4);
         vec3 lc = lamp ? vec3(1.0, 0.62, 0.32) * 0.3 : ph.col * ph.I;
         // (the sill catches it from the room; seen edge-on there's nothing to see)
-        col += alb * lc * spill * 0.03 * smoothstep(0.05, 0.3, clamp(dot(-vd, n), 0.0, 1.0));
+        col += alb * lc * spill * C_SPILL * (1.0 + 1.5 * sillLine) * smoothstep(0.05, 0.3, clamp(dot(-vd, n), 0.0, 1.0));
       }
     }
   }
@@ -592,6 +826,21 @@ uniform vec3 uHaze, uHazeLow, uAmber;
 uniform float uSky, uExposure;
 varying vec3 vDir;
 float vhash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+  return mix(mix(vhash(i), vhash(i+vec2(1,0)), u.x), mix(vhash(i+vec2(0,1)), vhash(i+vec2(1,1)), u.x), u.y); }
+${CITY_GLSL}
+// the overcast's density along d: value noise on a cloud deck, each octave dropped as it nears a pixel
+float clouds(vec3 d){
+  vec2 q = d.xz / (d.y + 0.07) * (0.32 * ${g5(CITY.CLOUDS.scale)});
+  float pq = max(length(fwidth(q)), 1e-4);
+  float s = 0.0, a = 0.5, fq = 1.0, tot = 0.0;
+  for (int i = 0; i < 5; i++){
+    float k = 1.0 - smoothstep(0.25, 0.6, pq * fq);
+    s += a * k * vnoise(q * fq + vec2(17.0 * float(i), 9.0 * float(i))) + a * (1.0 - k) * 0.5;
+    tot += a; a *= 0.5; fq *= 2.03;
+  }
+  return smoothstep(${g5(CITY.CLOUDS.cover)} - 0.2, ${g5(CITY.CLOUDS.cover)} + 0.24, s / tot);
+}
 void main(){
   vec3 d = normalize(vDir);
   float y = d.y;
@@ -599,6 +848,13 @@ void main(){
   // distant towers stand as dark shapes against it
   vec3 c = mix(uHazeLow * 1.8, uHaze * 1.2, smoothstep(-0.02, 0.16, y));
   c = mix(c, vec3(0.0015, 0.002, 0.0045), smoothstep(0.12, 0.65, y));
+  // the low overcast, its bases lit from below by the city (warm over the horizon), the gaps darker
+  if (y > 0.0){
+    float cl = clouds(d);
+    float lift = smoothstep(0.7, 0.03, y);
+    vec3 base = c * 1.3 + uAmber * 0.0035 * lift + uHazeLow * 0.25 * lift;
+    c = mix(c, mix(c * 0.62, base, cl), ${g5(CITY.CLOUDS.strength)} * smoothstep(0.0, 0.035, y));
+  }
   // the far city: a dark band of rooftops with tiny lit windows along the horizon
   float az = atan(d.z, d.x) * 180.0;
   float roof = 0.012 + 0.018 * vhash(vec2(floor(az * 0.8), 3.0)) * step(0.3, vhash(vec2(floor(az * 0.25), 7.0)));
@@ -682,6 +938,8 @@ export class Crowd {
   private gmat!: THREE.ShaderMaterial;
   private smat!: THREE.ShaderMaterial;
   private lmat?: THREE.ShaderMaterial;
+  private tmat!: THREE.ShaderMaterial;
+  private amat?: THREE.ShaderMaterial;
   private sky!: THREE.Mesh;
 
   private constructor(private cin: Cinema, o: CrowdOpts) {
@@ -757,6 +1015,56 @@ export class Crowd {
     });
     mesh.frustumCulled = false;
     this.group.add(mesh);
+
+    // the roofs' furniture (CITY.ROOF): plant rooms, crowns, masts and AC units in the facade shader (no windows),
+    // timber water tanks, the masts' red aviation lights
+    const rf = roofs(B);
+    const rg = new THREE.BoxGeometry(1, 1, 1);
+    const rn = rf.boxes.length;
+    const rSize = new Float32Array(rn * 3), rSt = new Float32Array(rn * 4), rSt2 = new Float32Array(rn * 4), rCol = new Float32Array(rn * 3);
+    rf.boxes.forEach((r, i) => {
+      rSize.set([r.w, r.h, r.d], i * 3);
+      const st = r.style;
+      rSt.set(st ? [st.floorH, st.bayW, st.winW, st.winH] : [3.2, 3, 2, 1.4], i * 4);
+      rSt2.set([st?.sill ?? 0.9, 0, r.kind, 5000 + i], i * 4);
+      rCol.set(r.color, i * 3);
+    });
+    rg.setAttribute('iSize', new THREE.InstancedBufferAttribute(rSize, 3));
+    rg.setAttribute('iStyle', new THREE.InstancedBufferAttribute(rSt, 4));
+    rg.setAttribute('iStyle2', new THREE.InstancedBufferAttribute(rSt2, 4));
+    rg.setAttribute('iColor', new THREE.InstancedBufferAttribute(rCol, 3));
+    const roofMesh = new THREE.InstancedMesh(rg, this.bmat, rn);
+    rf.boxes.forEach((r, i) => {
+      m.compose(new THREE.Vector3(r.x, r.y, r.z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+      roofMesh.setMatrixAt(i, m);
+    });
+    roofMesh.frustumCulled = false;
+    this.group.add(roofMesh);
+    this.tmat = new THREE.ShaderMaterial({ vertexShader: TANK_VERT, fragmentShader: TANK_FRAG, uniforms: { ...this.common() } });
+    const tg = new THREE.LatheGeometry(TANK_PROFILE.map(([x, y]) => new THREE.Vector2(x, y)), 28);
+    const tanks = new THREE.InstancedMesh(tg, this.tmat, Math.max(1, rf.tanks.length));
+    tanks.count = rf.tanks.length;
+    rf.tanks.forEach((tk, i) => {
+      m.compose(new THREE.Vector3(tk.x, tk.y, tk.z), new THREE.Quaternion(), new THREE.Vector3(tk.r, tk.h * 1.45, tk.r));
+      tanks.setMatrixAt(i, m);
+    });
+    tanks.frustumCulled = false;
+    this.group.add(tanks);
+    if (rf.lights.length) {
+      const ag = new THREE.BufferGeometry().setFromPoints(rf.lights);
+      ag.setAttribute('seed', new THREE.Float32BufferAttribute(rf.lights.map(() => 0.2), 1));
+      this.amat = new THREE.ShaderMaterial({
+        vertexShader: LAMP_VERT,
+        fragmentShader: LAMP_FRAG,
+        uniforms: { ...this.cin.lensUniforms, ...this.common(), uAmber: { value: lin(CITY.AVIATION.color).multiplyScalar(CITY.AVIATION.strength) } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const av = new THREE.Points(ag, this.amat);
+      av.frustumCulled = false;
+      this.group.add(av);
+    }
 
     // the ground: streets with sodium pools
     const gsize = this.half * 2 + 260;
@@ -834,13 +1142,15 @@ export class Crowd {
         U.uTapB.value[k].set(tp.share ?? 1, tp.jitter ?? 0.35, 0, 1);
       } else U.uTapB.value[k].set(0, 0, 0, 0);
     }
-    for (const mat of [this.bmat, this.gmat, this.smat, this.lmat]) {
+    for (const mat of [this.bmat, this.gmat, this.smat, this.lmat, this.tmat, this.amat]) {
       if (!mat) continue;
       mat.uniforms.uExposure.value = s.exposure ?? 1;
       mat.uniforms.uSky.value = s.sky ?? 1;
       mat.uniforms.uStreet.value = s.street ?? 1;
       mat.uniforms.uFog.value = s.fog ?? 0.0032;
     }
+    // the aviation lights pulse slowly (a soft rise and fall, CITY.AVIATION), on a clock of their own
+    if (this.amat) this.amat.uniforms.uStreet.value = aviationPulse(s.t);
     // the sky sphere sits on the camera (no parallax: it is far away)
     this.group.updateMatrixWorld(true);
     const local = this.group.worldToLocal(cin.camera.position.clone());
