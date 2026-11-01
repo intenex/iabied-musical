@@ -34,7 +34,10 @@ const TOP = 0.76;
 /** per aspect: 16:9 sets the gauge and the report side by side; 9:16 stacks the gauge behind the report */
 const LAYOUT = {
   land: { report: new THREE.Vector3(0.16, TOP + 0.004, -0.13), gauge: new THREE.Vector3(-0.2, 0, -0.22) },
-  port: { report: new THREE.Vector3(0.03, TOP + 0.004, -0.09), gauge: new THREE.Vector3(-0.03, 0, -0.34) },
+  // (mv7 w4) 9:16 laid out as 16:9 is, the gauge to the official's right with the report between: when he moved in
+  // to reach the report (OFFICIAL.dx 0.26 -> 0.02) he stood inside the gauge's case in 9:16 and his belly hid the
+  // reading (120.7-124.1; collide rows 25, 32, 35). Was report x 0.03, gauge x -0.03
+  port: { report: new THREE.Vector3(0.13, TOP + 0.004, -0.09), gauge: new THREE.Vector3(-0.17, 0, -0.34) },
 };
 let REPORT_AT = LAYOUT.land.report.clone();
 let STAMP_ON = REPORT_AT.clone().add(new THREE.Vector3(0, 0.002, 0.0475));
@@ -53,7 +56,8 @@ const PALM = { inset: 0.05, above: 0.012, fing: new THREE.Vector3(-0.45, -0.05, 
 
 export const DESK_CAM = {
   land: { pos: new THREE.Vector3(0.06, 1.42, 0.62), look: new THREE.Vector3(0.0, 0.84, -0.14), fov: 36, push: 0.06 },
-  port: { pos: new THREE.Vector3(0.02, 1.5, 0.72), look: new THREE.Vector3(0.0, 0.88, -0.14), fov: 50, push: 0.05 },
+  // (mv7 w4) 5 cm left with the 9:16 layout, so the gauge's face is whole at the left edge (was pos x 0.02, look x 0.0)
+  port: { pos: new THREE.Vector3(-0.03, 1.5, 0.72), look: new THREE.Vector3(-0.05, 0.88, -0.14), fov: 50, push: 0.05 },
 };
 
 export class Desk {

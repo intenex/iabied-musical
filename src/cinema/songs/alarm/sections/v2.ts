@@ -112,8 +112,10 @@ const BOARD_KEY = { pos: new THREE.Vector3(4.6, 3.6, 4.6), at: new THREE.Vector3
  *  walk's end to "friend" + step), the lift over the gunwale (m), then turns to face the ship and her friend (turn:
  *  until "glee" + turn), landing where the descent shot finds her. (mv7) Her legs step through the walk and the step
  *  (strides: steps in each); r3 walked 0.27 m in 0.55 s, then crossed 1.2 m and dropped 0.6 m in 0.32 s with still
- *  legs (a ghosted double frame on the newsreel clock at 81.4-81.7) */
-const BOARD_STEP = { walk: [-0.05, 0.22] as [number, number], step: 0.8, lift: 0.16, turn: 0.3, yawOut: 0.35, strides: [1.2, 1.6] as [number, number], z: { start: -0.35, edge: -0.08, inBoat: 1.15 } };
+ *  legs (a ghosted double frame on the newsreel clock at 81.4-81.7). (mv7 w4) The step eases on a sine (peak speed 1.6x
+ *  the mean, was minJerk's 1.9x) and the drop down to the boards takes `drop` of it on its own clock (the fraction of
+ *  the step it spans): v2 nested a minJerk drop inside the minJerk step, so she fell 0.6 m in ~0.2 s at 81.55-81.75 */
+const BOARD_STEP = { walk: [-0.05, 0.22] as [number, number], step: 1.05, lift: 0.16, drop: [0.35, 0.95] as [number, number], turn: 0.6, yawOut: 0.35, strides: [1.2, 1.6] as [number, number], z: { start: -0.35, edge: -0.08, inBoat: 1.15 } };
 /** where they step into the boat: the rail's opening (deck x) */
 const RAIL_GAP: [number, number] = [-0.15, 1.15];
 /** the descent: the camera goes down with No. 8 (boat-relative), looking up past the lady to the rail where her friend waves */
@@ -473,13 +475,15 @@ const section: CinemaSection = {
     const BS = BOARD_STEP;
     const tw0 = T.and + BS.walk[0], tw1 = T.and + BS.walk[1], ts1 = T.friend + BS.step, tt1 = T.glee + BS.turn;
     const walkK = minJerk(seg(tf, tw0, tw1));
-    const stepK = minJerk(seg(tf, tw1, ts1));
+    const stepS = seg(tf, tw1, ts1);
+    const ease = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u);
+    const stepK = ease(stepS);
     const turnK = minJerk(seg(tf, ts1 - 0.1, tt1));
     const floorY = boatY - 0.62;
     // over the gunwale first (her feet clear it at the near edge), then down to the boards
-    const dropK = minJerk(seg(stepK, 0.3, 1));
+    const dropK = ease(seg(stepS, BS.drop[0], BS.drop[1]));
     const ladyZ = lerp(BS.z.start, BS.z.edge, walkK) + (BS.z.inBoat - BS.z.edge) * stepK + (DECK.boatOut - BS.z.inBoat) * turnK;
-    const ladyY = floorY * dropK + BS.lift * Math.sin(Math.PI * Math.min(1, stepK / 0.6)) * (1 - dropK);
+    const ladyY = floorY * dropK + BS.lift * Math.sin(Math.PI * Math.min(1, stepS / 0.7)) * (1 - dropK);
     const friendHead = W(new THREE.Vector3(1.65, 1.7, -0.45));
     pm.lady.update(t, {
       ...uc,
