@@ -386,6 +386,54 @@ function buildPalace(env: THREE.Texture): THREE.Group {
 }
 
 // ---------------------------------------------------------------- the wicker basket
+/** the basket's wall (radius, height), bottom to rim: its lathe profile; the letters in it keep BASKET_FIT.margin inside
+ *  the wall and BASKET_FIT.floor over the boards (m) */
+const BASKET_PROFILE: [number, number][] = [
+  [0.012, 0],
+  [0.0125, 0.001],
+  [0.016, 0.03],
+  [0.0168, 0.032],
+];
+const BASKET_FIT = { margin: 0.0008, floor: 0.0008, letter: [0.007, 0.005] as [number, number] };
+function basketR(h: number) {
+  const P = BASKET_PROFILE;
+  if (h >= P[P.length - 1][1]) return Infinity;
+  for (let k = 1; k < P.length; k++) if (h <= P[k][1]) return P[k - 1][0] + ((P[k][0] - P[k - 1][0]) * (h - P[k - 1][1])) / (P[k][1] - P[k - 1][1]);
+  return P[0][0];
+}
+/** a letter's centre (basket-local) moved in from the wall, and up where it can't fit, so all four corners are inside */
+function fitInBasket(x: number, y: number, z: number, q: THREE.Quaternion) {
+  const [hw, hh] = BASKET_FIT.letter;
+  const corners = [[hw, hh], [-hw, hh], [hw, -hh], [-hw, -hh]].map(([a, b]) => new THREE.Vector3(a, b, 0)).map((v) => v.applyQuaternion(q));
+  const c = new THREE.Vector3(x, y, z);
+  for (let it = 0; it < 24; it++) {
+    const low = Math.min(...corners.map((o) => c.y + o.y));
+    if (low < BASKET_FIT.floor) c.y += BASKET_FIT.floor - low;
+    let excess = 0;
+    let dx = 0;
+    let dz = 0;
+    for (const o of corners) {
+      const px = c.x + o.x;
+      const pz = c.z + o.z;
+      const r = Math.hypot(px, pz);
+      const over = r - (basketR(c.y + o.y) - BASKET_FIT.margin);
+      if (over > 0) {
+        excess = Math.max(excess, over);
+        dx += (px / r) * over;
+        dz += (pz / r) * over;
+      }
+    }
+    if (excess <= 0) break;
+    const dl = Math.hypot(dx, dz);
+    // corners out on opposite sides: no room at this height, so it rests higher, where the basket is wider
+    if (dl < excess * 0.5) c.y += 0.0015;
+    else {
+      c.x -= (dx / dl) * excess;
+      c.z -= (dz / dl) * excess;
+    }
+  }
+  return c;
+}
 function buildBasket(env: THREE.Texture): THREE.Group {
   const g = new THREE.Group();
   const [cv, c] = canvas(512, 256);
@@ -401,7 +449,7 @@ function buildBasket(env: THREE.Texture): THREE.Group {
     }
   const map = texture(cv, true, true);
   map.repeat.set(3, 1);
-  const prof = [new THREE.Vector2(0.012, 0), new THREE.Vector2(0.0125, 0.001), new THREE.Vector2(0.016, 0.03), new THREE.Vector2(0.0168, 0.032)];
+  const prof = BASKET_PROFILE.map(([r, h]) => new THREE.Vector2(r, h));
   const basket = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), new THREE.MeshStandardMaterial({ map, roughness: 0.9, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.1 }));
   basket.castShadow = basket.receiveShadow = true;
   g.add(basket);
@@ -771,6 +819,13 @@ export class Study {
       }
       e.set(inside ? (hash(i * 2.2) - 0.5) * 2.4 : -Math.PI / 2 + (hash(i * 2.2) - 0.5) * 0.3, hash(i * 4.4) * 6.28, (hash(i * 6.6) - 0.5) * 1.2);
       q.setFromEuler(e);
+      if (inside) {
+        // keep every corner inside the wicker (sweep 7: corners poked 5 mm out through the wall, 72.9)
+        const c = fitInBasket(x, y, z, q);
+        x = c.x;
+        y = c.y;
+        z = c.z;
+      }
       m.compose(new THREE.Vector3(STUDY.basket.x + x, y, STUDY.basket.z + z), q, new THREE.Vector3(1, 1, 1));
       this.basketLetters.setMatrixAt(i, m);
     }
