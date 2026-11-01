@@ -60,10 +60,13 @@ const EXPOSURE = 0.88;
 /**
  * the map's light (sweep 7, lens B: M1-M4 read as an evenly lit pale page): the cool window fill and the room's ambient
  * drop to `fill` of the rig's, so the candle low at the left rakes across the map (a warm pool, the far page falling
- * off), and the exposure lifts by `expo` to keep the pool's paper where it was. Eased in over `in` s from the section's
- * start and back out over the wide for the turn to death2 (both continuous with the neighbours' light)
+ * off), and the exposure lifts by `expo` to keep the pool's paper where it was; the grade's contrast gains `contrast`
+ * and the lens's falloff `vignette` (pass 10: at 0.4 fill and the book's grade alone M1 still read as a pale page
+ * filling the frame; now the paper keeps its warm pool and the frame's edges fall off as in the desk shots). Eased in
+ * over `in` s from the section's start and back out over the wide for the turn to death2 (continuous with the
+ * neighbours' light)
  */
-const MAP_LIGHT = { fill: 0.4, expo: 1.08, in: 0.5 };
+const MAP_LIGHT = { fill: 0.15, expo: 1.0, in: 0.8, contrast: 0.12, vignette: 0.5 };
 
 interface St {
   T: ChorusTimes;
@@ -165,6 +168,8 @@ const section: CinemaSection = {
     cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
     cin.grade.exposure = EXPOSURE * (1 + (MAP_LIGHT.expo - 1) * mapK);
     bookGrade(cin.grade);
+    cin.grade.contrast += MAP_LIGHT.contrast * mapK;
+    cin.grade.vignette += MAP_LIGHT.vignette * mapK;
     cin.scene.background = new THREE.Color('#0b0806');
   },
   shutter: (ctx, t) => {
