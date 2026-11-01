@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AISLES, BOWL, GATES, aislePoint, pathPoint, type Aisle } from '../../../heroes/sd-stadium.ts';
+import { AISLES, BOWL, GATE, GATES, aislePoint, pathPoint, type Aisle } from '../../../heroes/sd-stadium.ts';
 import { SdCrowd, TRACK, trackPoint, trackLap } from '../../../heroes/sd-people.ts';
 
 /**
@@ -43,6 +43,10 @@ export const MARCH = {
   spread: 14,
   /** the fraction holding their cards up overhead (the rest carry them at the hip) */
   upFrac: 0.78,
+  /** stepping down a stair (m of travel): the feet leave the step above and land on the one below over this much
+   *  of the walk past its nosing (sweep 7: the feet used to slide down a straight line through the steps, sunk up to
+   *  a half riser into each tread) */
+  stepDown: 0.16,
 };
 
 interface AislePath {
@@ -52,6 +56,8 @@ interface AislePath {
   len: number;
   /** where on the track (s along lane MARCH.laneMax) the path ends */
   trackS: number;
+  /** the ground under the path, a staircase: level `y` from arc length `at` on (sorted by at) */
+  levels: { at: number; y: number }[];
 }
 
 const hash = (n: number) => {
@@ -81,6 +87,35 @@ function nearestS(x: number, z: number, lane: number) {
   return best;
 }
 
+/**
+ * The ground under an aisle's path as a staircase of levels along its arc length: the aisle's half-steps (each point
+ * of the path sits at the foot of the riser above it, so a segment's ground is its first point's height and it drops
+ * at the segment's end), row 0's tread down to the walkway at the band's front edge, the walkway, and the gate's
+ * flight down the front wall's face (heroes/sd-stadium-parts.ts › buildGates) to the apron.
+ */
+function groundLevels(pts: THREE.Vector3[], cum: number[], gate: boolean) {
+  const B = BOWL.bands[0];
+  const L: { at: number; y: number }[] = [];
+  const nA = pts.length - (gate ? 5 : 3);
+  for (let i = 1; i < nA; i++) L.push({ at: cum[i - 1], y: pts[i - 1].y });
+  if (!gate) {
+    L.push({ at: cum[nA - 1], y: pts[nA - 1].y }, { at: cum[nA], y: pts[nA].y }, { at: cum[nA + 1], y: 0 });
+    return L;
+  }
+  // row 0 → the gate's top: row 0's tread (dF + tread/2 out) down to the walkway at the band's front edge dF
+  const r0 = B.dF + BOWL.tread * 0.5;
+  const segA = cum[nA] - cum[nA - 1];
+  L.push({ at: cum[nA - 1], y: pts[nA - 1].y }, { at: cum[nA - 1] + segA * ((r0 - B.dF) / (r0 - GATE.walkD)), y: BOWL.frontWall.y });
+  // the gate's top → the wall's edge: the walkway; the edge → the gate's foot: the flight's steps, then the apron
+  const e0 = cum[nA + 1];
+  const segE = cum[nA + 2] - e0;
+  const dEdge = 0.02;
+  const dFoot = -GATE.steps * GATE.run - 0.25;
+  const h = BOWL.frontWall.y / GATE.steps;
+  for (let k = 0; k < GATE.steps; k++) L.push({ at: e0 + segE * ((dEdge + k * GATE.run) / (dEdge - dFoot)), y: BOWL.frontWall.y - (k + 1) * h });
+  return L;
+}
+
 export class March {
   readonly crowd: SdCrowd;
   readonly paths: AislePath[];
@@ -106,7 +141,7 @@ export class March {
       pts.push(trackPoint(s + 2.5, MARCH.laneMax, TRACK, new THREE.Vector3()).clone());
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
-      return { aisle: a, pts, cum, len: cum[cum.length - 1], trackS: s + 2.5 };
+      return { aisle: a, pts, cum, len: cum[cum.length - 1], trackS: s + 2.5, levels: groundLevels(pts, cum, !!G) };
     });
     this.crowd = new SdCrowd({ n: o.n, seed: o.seed ?? 18, env: o.env });
   }
@@ -125,7 +160,7 @@ export class March {
   }
 
   /** where marcher i is at t (null before they set off); out.yaw is their heading */
-  at(i: number, t: number, out = new THREE.Vector3() as THREE.Vector3 & { yaw?: number; walk?: number }) {
+  at(i: number, t: number, out = new THREE.Vector3() as THREE.Vector3 & { yaw?: number; walk?: number; ground?: number }) {
     const w = this.who(i);
     if (t < w.start) return null;
     const P = this.paths[w.a];
@@ -134,6 +169,7 @@ export class March {
     let y: number;
     let z: number;
     let yaw: number;
+    let ground = 0;
     if (D < P.len) {
       let k = 1;
       while (k < P.cum.length - 1 && P.cum[k] < D) k++;
@@ -141,8 +177,14 @@ export class March {
       const b = P.pts[k];
       const f = (D - P.cum[k - 1]) / Math.max(1e-6, P.cum[k] - P.cum[k - 1]);
       x = a.x + (b.x - a.x) * f;
-      y = a.y + (b.y - a.y) * f;
       z = a.z + (b.z - a.z) * f;
+      // the feet on the steps: the level under them, stepping down from the one above just past each nosing
+      const L = P.levels;
+      let j = 0;
+      while (j < L.length - 1 && L[j + 1].at <= D) j++;
+      ground = L[j].y;
+      const above = j > 0 ? L[j - 1].y : ground;
+      y = above > ground ? ground + (above - ground) * (1 - smooth((D - L[j].at) / MARCH.stepDown)) : ground;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       yaw = Math.atan2(dx, dz);
@@ -162,11 +204,12 @@ export class March {
     out.set(x, y, z);
     out.yaw = yaw + (hash(i * 4.4) - 0.5) * 0.25;
     out.walk = D / 0.72;
+    out.ground = ground;
     return out;
   }
 
   update(t: number, o: { visible: boolean; hide?: { at: THREE.Vector3Like; r: number } }) {
-    const v = this.v as THREE.Vector3 & { yaw?: number; walk?: number };
+    const v = this.v as THREE.Vector3 & { yaw?: number; walk?: number; ground?: number };
     const hide = o.hide;
     this.crowd.group.visible = o.visible;
     if (!o.visible) return;
@@ -183,6 +226,7 @@ export class March {
       m.x = p.x;
       m.y = p.y;
       m.z = p.z;
+      m.ground = p.ground ?? p.y;
       m.yaw = p.yaw ?? 0;
       m.walk = p.walk ?? 0;
       m.walkAmt = 1;

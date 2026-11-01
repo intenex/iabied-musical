@@ -85,6 +85,10 @@ export const MARCH = { n: 1600, speed: 1.35, lanes: 8, spacing: 1.05, apexAt: 1.
 /** the banks going off on the quiet "Shut it down.": which pylons on each word (0 NE · 1 SE · 2 SW · 3 NW), the
  *  gap between one pylon's banks (s) and the lamps' fade (s) */
 export const LIGHTS_OFF = { groups: [[1, 2], [3], [0]] as number[][], bankGap: 0.06, fade: 0.32 };
+/** F2's light (sweep 7: the plainest crowd wide, lit evenly from all round): the two south pylons (1 SE, 2 SW: behind
+ *  and beside the lens) down to `level`, so the north pylons over the bend backlight the river of marchers and lay
+ *  their shadows toward the lens; `exposure` makes up the lost fill. Back to all four on the cut */
+export const TRACK_LIGHT = { dim: [1, 2], level: 0.25, exposure: 1.25 };
 /** the great hit: every card up, and how fast (s) */
 export const HIT = { dur: 0.14 };
 /** the grade: the quiet outro, and in the dark */
@@ -337,7 +341,7 @@ const section: CinemaSection = {
 
     const missing = [seatIndex(YOU.sec, YOU.row, YOU.seat), ...NEIGHBOURS.map((n) => seatIndex(YOU.sec, n.row, n.seat))];
     W.update(cin, ctx, sub, {
-      banks: (p, b) => bank(t, p, b),
+      banks: (p, b) => (id === 'track' && TRACK_LIGHT.dim.includes(p) ? TRACK_LIGHT.level : bank(t, p, b)),
       stadium: { near: c.near },
       cards: frameCards(ft, missing),
       field: () => {},
@@ -346,6 +350,7 @@ const section: CinemaSection = {
 
     const g = cin.grade;
     Object.assign(g, t < T.quietShut ? GRADE.quiet : GRADE.dark);
+    if (id === 'track') g.exposure = TRACK_LIGHT.exposure;
     void RED;
   },
   samples: (_ctx, t) => (T && (outroShot(T, t) === 'card' || outroShot(T, t) === 'talk') ? SEAT_SAMPLES : 8),

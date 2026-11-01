@@ -6,7 +6,7 @@ import { SD } from '../palette.ts';
 import { Stadium, VIEWS, SEATS, SECTIONS, BOWL, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, PYLON_COUNT, BANKS, type BankState } from '../../../heroes/sd-stadium.ts';
 import { CardSection, INK, CLEAR, hs, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
-import { SdPerson, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
+import { SdPerson, SdShadows, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { minJerk, curve } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
@@ -75,7 +75,7 @@ const BOARD100_HEADROOM = 0.15;
 /** O (16:9): the lens backs off this × its fitted distance, so the board, the clock and the lyric all fit */
 const BOARD100_BACK = 1.06;
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
-const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.5, walk: 0.95 };
+const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.6, walk: 0.95 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -108,6 +108,19 @@ const ROW_BEATS = { moms: 1, dads: 2, cops: 4, soldiers: 5 };
  * their word). It was a stop-start step per word (0.42 s each, 100+ px a frame), the polish pass
  */
 const ROW_CAM = { back: 2.3, up: 2.0, aimUp: 2.0, fov: 40, fovP: 56, land: [2.6, 3.4], port: [1.25, 4.75] };
+/** the dad's head turned (rad, toward his left) as he looks round and up at his daughter: from behind, her body
+ *  on his shoulders hid his head straight on and he read as headless (sweep 7); always a little, more on his word */
+const DAD_TURN = { rest: 0.35, beat: 0.35 };
+/**
+ * the row stands a little looser than its seats (sweep 7, the collision probe): at the seats' 0.48 m pitch the
+ * jackets crossed, the dad's elbows (his hands round his daughter's shins) went into both neighbours and the mum's
+ * arm, reaching back to the baby, into the fan beside her. Each one stands `spread` × the pitch further from the
+ * row's middle per place (the seat beyond each end is left empty: those two have gone to march, `rowPlace`) and
+ * `back[k]` m behind the seat's line (− in front), staggered so neighbours' raised elbows pass one in front of the
+ * other instead of through each other: the mum back (her baby with her), the dad forward (his chest clear of the
+ * baby). The camera's track follows the same places, so each one is still centred on their word
+ */
+const ROW_PLACE = { spread: 0.26, back: [-0.08, 0.08, -0.1, 0.08, -0.08, 0.08, -0.08, 0.08] };
 /** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
 const ROW_CARD = 0.97;
 /**
@@ -120,14 +133,25 @@ const BACKLIT = {
   row: { dim: [0, 1], level: 0.12, cards: 3.4, rim: { ahead: 8, up: 3.5, power: 260 } },
   // (the walk's rim stands high over the march: a held card within centimetres of a spot's apex blows to infinity)
   walk: { dim: [1, 2], level: 0.08, cards: 2.4, rim: { ahead: 16, up: 9, power: 1500 } },
+  // the aisles (sweep 7, as F2's TRACK_LIGHT and the walk's): the lens looks north up the track, so the two south
+  // pylons behind it (SE 1, SW 2) dim and the north ones light the river of people from ahead: rimmed, the shadows
+  // laid back toward the lens; the bowl's haze and the beams up (`haze`, `beams`) so the north pylons' beams read;
+  // the concrete drier (`wet`: the north pylons' sheen on the apron below the lens was a white smear)
+  aisles: { dim: [1, 2], level: 0.12, cards: 1.6, haze: 1.5, beams: 1.8, wet: 0.1 },
 };
 /** how long the mum's turn to the baby and the dad's look up at his daughter hold after their word (s) */
 const ROW_BEAT_HOLD = 0.9;
 /** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
 const MARCH_U: [number, number] = [0.12, 0.38];
 const MARCH_N = 2200;
-/** the aisles shot: a crane over the track at u0 (d m out from the wall, y m up), looking along the stand to u1 */
-const AISLES_CAM = { u0: 0.175, u1: 0.255, d: -9, y: 15, fov: 38 };
+/**
+ * the aisles shot (sweep 7: it was a plain high wide looking south, evenly lit): a crane over the track at the south
+ * end of the east straight (u0, d m from the wall; −: toward the field), coming down from y[0] to y[1] m over the
+ * shot (one min-jerk move), looking NORTH up the track (to u1, aimD, aimY) the way the march goes and the walk then
+ * walks: the rivers pour down the aisles on the right and flow away up the track toward the scoreboard, backlit by the
+ * north pylons (BACKLIT.aisles, the walk's light), every marcher's shadow laid back toward the lens
+ */
+const AISLES_CAM = { u0: 0.33, u1: 0.23, d: -10, y: [12.5, 8.5], aimD: -5, aimY: 0.5, fov: 38, fovP: 50 };
 const MARCH_T0 = 96;
 /** the walking camera: lane, shoulder height, how far it has come by "right" (m along the track), its pace */
 /** (a small aperture: 8 lens samples step a far, rim-lit edge into ghost outlines) */
@@ -150,8 +174,14 @@ const WALKERS: [SdRole, number, number, number][] = [
 const WALK_CLEAR = 6.4;
 /** the walk's shutter (fraction of a frame) */
 const WALK_SHUTTER = 0.2;
-/** how high the walkers hold their cards (1 face … 1.5 overhead) */
-const WALK_CARD = 1.2;
+/** how high the walkers hold their cards (1 face … 1.5 overhead; each walker ±0.12 round it). Sweep 7: 1.2 held
+ *  every card just in front of the face, so from behind the head hid it and the walkers read as raised empty hands
+ *  (hands up, no card); overhead, every card shows over its walker's head between the hands that hold it */
+const WALK_CARD = 1.42;
+/** the stranger's card height (as WALK_CARD) */
+const STRANGER_CARD = 1.45;
+/** each walker's card height varies this much round WALK_CARD (±; at 0.12 the lowest still hid behind its head) */
+const WALK_CARD_SPREAD = 0.05;
 /**
  * the stranger who falls in step on "you" (the hi-vis builder): walking with the march just ahead of the lens, he
  * angles in from off the frame's right edge to beside it, one min-jerk drift of `dur` s ending `after` s past "you",
@@ -192,6 +222,8 @@ let behindHer: number[] = [];
 let march: March;
 let walkers: SdPerson[] = [];
 let stranger: SdPerson;
+/** the walkers' and the stranger's shadows on the track (sweep 7: the sculpted walkers had none; the marchers round them do) */
+let walkShadows: SdShadows;
 let moon: THREE.DirectionalLight;
 let rowRim: THREE.SpotLight;
 let walkRim: THREE.SpotLight;
@@ -277,6 +309,15 @@ function westMid() {
   }
   return best;
 }
+/** where row member k stands, as an offset from their seat (m, world): ROW_PLACE's spread, and its step back (`back`) */
+function rowPlace(k: number, withBack: boolean) {
+  const f = seatFrame(row[k].seat);
+  // along the row in the cast's order (the seats' columns run toward −right)
+  const along = seatFrame(row[row.length - 1].seat).pos.sub(seatFrame(row[0].seat).pos).setY(0).normalize();
+  const v = along.multiplyScalar((k - (row.length - 1) / 2) * ROW_PLACE.spread * 0.48);
+  if (withBack) v.addScaledVector(f.facing, -(ROW_PLACE.back[k] ?? 0));
+  return v;
+}
 function eastMid() {
   const B = BOWL.bands[1];
   let best = B.first;
@@ -358,6 +399,8 @@ const section: CinemaSection = {
       return { p, seat: seatIndex(es, ROW.row, col) };
     });
     for (let r = ROW.row + 1; r <= ROW.row + 3; r++) for (let c = ROW.col - 3; c <= ROW.col + ROW_CAST.length + 2; c++) behindRow.push(seatIndex(es, r, c));
+    // the seat beyond each end of the row is empty (ROW_PLACE: the row stands wider than its seats)
+    behindRow.push(seatIndex(es, ROW.row, ROW.col - 1), seatIndex(es, ROW.row, ROW.col + ROW_CAST.length));
     // the moon on the people (A's shared light carries it to the cards and the concrete)
     moon = new THREE.DirectionalLight(new THREE.Color(MOON.color), MOON.people);
     moon.position.copy(MOON.pos);
@@ -378,6 +421,8 @@ const section: CinemaSection = {
     });
     stranger = new SdPerson(STRANGER.role, { env, variant: STRANGER.variant, seat: null, card: { front: SD.cardRed, back: SD.cardWhite } });
     ctx.group.add(stranger.group);
+    walkShadows = new SdShadows(WALKERS.length + 1);
+    ctx.group.add(walkShadows.mesh);
     lap('built');
     await Promise.all([alone.ready, ...row.map((r) => r.p.ready), ...walkers.map((w) => w.ready), stranger.ready]);
     lap('people ready');
@@ -455,7 +500,7 @@ const section: CinemaSection = {
         const i0 = Math.max(0, Math.min(row.length - 2, Math.floor(idx)));
         const a = seatFrame(row[i0].seat);
         const b = seatFrame(row[i0 + 1].seat);
-        const p = a.pos.clone().lerp(b.pos, Math.max(0, Math.min(1, idx - i0)));
+        const p = a.pos.clone().add(rowPlace(i0, false)).lerp(b.pos.clone().add(rowPlace(i0 + 1, false)), Math.max(0, Math.min(1, idx - i0)));
         const tread = SEATS.tread[row[i0].seat];
         const pos = p.clone().addScaledVector(a.facing, -ROW_CAM.back).setY(tread + ROW_CAM.up);
         const target = p.clone().addScaledVector(a.facing, 12).setY(tread + ROW_CAM.aimUp);
@@ -465,13 +510,13 @@ const section: CinemaSection = {
         break;
       }
       case 'A': {
-        // a crane over the track in front of the east stand, looking along its front: every aisle a river of people
-        // coming down through the gates onto the track
+        // a crane coming down over the track at the south of the east straight, looking north up it: every aisle a
+        // river of people coming down through the gates and away up the track into the light (AISLES_CAM)
         const a = pathPoint(AISLES_CAM.u0, AISLES_CAM.d);
-        const b = pathPoint(AISLES_CAM.u1, 4);
-        const pos = new THREE.Vector3(a.x, AISLES_CAM.y - smooth(u) * 2, a.z);
-        const target = new THREE.Vector3(b.x, 3.5, b.z);
-        cin.shot(pos, target, { fov: portrait ? 50 : AISLES_CAM.fov, focus: pos.distanceTo(target), aperture: 0 });
+        const b = pathPoint(AISLES_CAM.u1, AISLES_CAM.aimD);
+        const pos = new THREE.Vector3(a.x, AISLES_CAM.y[0] + (AISLES_CAM.y[1] - AISLES_CAM.y[0]) * minJerk(u), a.z);
+        const target = new THREE.Vector3(b.x, AISLES_CAM.aimY, b.z);
+        cin.shot(pos, target, { fov: portrait ? AISLES_CAM.fovP : AISLES_CAM.fov, focus: pos.distanceTo(target), aperture: 0 });
         exposure = EXPOSURE.aisles;
         near = 0.5;
         break;
@@ -491,14 +536,15 @@ const section: CinemaSection = {
     }
     const dark = smooth(seg(t, T.if, T.if + 0.8)) * (1 - smooth(seg(t, T.else, T.else + 1.2)));
     // backlit shots: the banks behind the camera dim, the cards take a boost so the stunt stays bright
-    const back = s.id === 'R' ? BACKLIT.row : s.id === 'K' ? BACKLIT.walk : null;
+    const back = s.id === 'R' ? BACKLIT.row : s.id === 'K' ? BACKLIT.walk : s.id === 'A' ? BACKLIT.aisles : null;
     const bk = banks(t);
     const bankFn = back ? (p: number, b: number): BankState => {
       const v = bk(p, b);
       if (!back.dim.includes(p)) return v;
       return typeof v === 'number' ? v * back.level : { ...v, level: v.level * back.level };
     } : bk;
-    st.pose(cin, t, { banks: bankFn, near, sky: 1 + (DARK_SKY - 1) * dark });
+    const hz = s.id === 'A' ? BACKLIT.aisles : null;
+    st.pose(cin, t, { banks: bankFn, near, sky: 1 + (DARK_SKY - 1) * dark, haze: hz?.haze, beams: hz?.beams, wet: hz?.wet });
     rowRim.intensity = 0;
     walkRim.intensity = 0;
     // no moonlight in the backlit shots (it fills the backs from the east)
@@ -578,11 +624,12 @@ const section: CinemaSection = {
       const dad = role === 'dad' ? beat(T.dads) : 0;
       r.p.update(t, {
         seat: r.seat,
+        pos: rowPlace(k, true),
         sit: 0,
         card: ROW_CARD + 0.05 * Math.sin(t * 1.3 + k),
         cardOn: role !== 'dad',
         baby: mom,
-        turn: -0.5 * mom,
+        turn: -0.5 * mom + (role === 'dad' ? DAD_TURN.rest + DAD_TURN.beat * dad : 0),
         nod: -0.22 * dad,
         sway: Math.sin(t * 0.8 + k * 1.7) * 0.05,
         child: { card: 1.45 + 0.08 * Math.sin(t * 5.2) * dad, laugh: dad },
@@ -602,7 +649,9 @@ const section: CinemaSection = {
       const p = camP.clone().addScaledVector(left, side + drift * 0.3).addScaledVector(fwd, ahead + drift);
       p.y = 0;
       const stepS = camS + ahead + k * 0.37;
-      w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: WALK_CARD + 0.12 * Math.sin(k * 2.7), frameT: sub.frameT, visible: s.id === 'K' });
+      w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: WALK_CARD + WALK_CARD_SPREAD * Math.sin(k * 2.7), frameT: sub.frameT, visible: s.id === 'K' });
+      if (s.id === 'K') walkShadows.set(k, p.x, 0, p.z, camP.yaw ?? 0);
+      else walkShadows.hide(k);
     });
     const SP = portrait ? STRANGER.port : STRANGER.land;
     const sU = seg(t, T.you4 + STRANGER.after - STRANGER.dur, T.you4 + STRANGER.after);
@@ -612,7 +661,10 @@ const section: CinemaSection = {
     const sp = camP.clone().addScaledVector(left, sSide).addScaledVector(fwd, sAhead);
     sp.y = 0;
     const sYaw = (camP.yaw ?? 0) + STRANGER.turnIn * Math.sin(Math.PI * sIn);
-    stranger.update(t, { pos: sp, yaw: sYaw, walk: (camS + sAhead) / 0.72, card: 1.3, look: pos2(camP, fwd, left), lookAmt: 0.35 * sIn, frameT: sub.frameT, visible: s.id === 'K' });
+    stranger.update(t, { pos: sp, yaw: sYaw, walk: (camS + sAhead) / 0.72, card: STRANGER_CARD, look: pos2(camP, fwd, left), lookAmt: 0.35 * sIn, frameT: sub.frameT, visible: s.id === 'K' });
+    if (s.id === 'K') walkShadows.set(WALKERS.length, sp.x, 0, sp.z, sYaw);
+    else walkShadows.hide(WALKERS.length);
+    walkShadows.commit();
     void PYLON_COUNT;
     void TRACK;
   },
