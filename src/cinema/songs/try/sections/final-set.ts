@@ -36,6 +36,12 @@ const REWIND_ART: readonly ('poster' | 'alch' | 'lock' | 'clip' | 'odds' | 'v2' 
  *  rest. (It swung in from 8 cm up and to the left with a 0.6 rad turn over 0.12 s: a blurred sweep through the
  *  frame's top left on every beat.) */
 const REWIND_SLAP = { drop: 0.035, dur: 0.1, rot: 0.06 };
+/** F3: how the slapped pages lie on the stack: `gap` = each page's height over the one under it (m), `cockle` = their
+ *  ripple (ZineSheet's, 1 = up to 1.6 mm crest to trough), `curl` = their corners' lift. Keep 1.6 mm × cockle (plus the
+ *  corners' curl, 1 cm × curl) under gap: at 0.6 mm with the full ripple and curl 0.1, the page underneath came up
+ *  through the one just slapped on it in patches (the lock's title and padlock through the 2026 clipping, 153.6 s;
+ *  sweep 7) */
+const REWIND_STACK = { gap: 0.0008, cockle: 0.3, curl: 0 };
 
 /** where the final's own things sit (world, metres) */
 /** the final's big NOBODY on the photocopied poster (m) */
@@ -331,7 +337,7 @@ export class FinalSet {
       const key = REWIND_ART[i];
       const a = await art[key]();
       const isPage = key === 'v1' || key === 'pre' || key === 'v2';
-      const sheet = await ZineSheet.create(cin, { art: xerox(a, { seed: 40 + i, gen: 1, surround: 0.05 }), w: 0.21, h: isPage ? 0.21 * (PAGE.h / PAGE.w) : 0.297, curl: 0.1 });
+      const sheet = await ZineSheet.create(cin, { art: xerox(a, { seed: 40 + i, gen: 1, surround: 0.05 }), w: 0.21, h: isPage ? 0.21 * (PAGE.h / PAGE.w) : 0.297, curl: REWIND_STACK.curl, cockle: REWIND_STACK.cockle });
       F.root.add(sheet.group);
       F.rewind.push({ sheet, rot: (R() - 0.5) * 0.5, off: new THREE.Vector2((R() - 0.5) * 0.05, (R() - 0.5) * 0.04) });
     }
@@ -396,13 +402,13 @@ export class FinalSet {
       r.sheet.group.visible = vis;
       // straight down, quickening (slapped), onto its place on the stack
       const u = seg(t, t0 - dur, t0);
-      r.sheet.group.position.set(base.x + r.off.x, 0.0008 + i * 0.0006 + (1 - u * u) * drop, base.z + r.off.y);
+      r.sheet.group.position.set(base.x + r.off.x, 0.0008 + i * REWIND_STACK.gap + (1 - u * u) * drop, base.z + r.off.y);
       r.sheet.group.rotation.set(0, r.rot + (1 - u) * rot, 0);
       r.sheet.update({ t, show: vis ? 1 : 0, lift: 0 });
     });
     const tu = seg(t, tapeT - 0.08, tapeT);
     this.tape.visible = show && t >= tapeT - 0.08;
-    this.tape.position.set(base.x, 0.0008 + this.rewind.length * 0.0006 + 0.0006 + (1 - tu) * 0.05, base.z);
+    this.tape.position.set(base.x, 0.0008 + this.rewind.length * REWIND_STACK.gap + 0.0006 + (1 - tu) * 0.05, base.z);
     this.tape.rotation.y = -0.22 + (1 - tu) * 0.3;
     this.tape.scale.setScalar(1 + (1 - tu) * 0.3);
   }
