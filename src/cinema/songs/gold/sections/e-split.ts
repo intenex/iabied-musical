@@ -65,8 +65,24 @@ export const NOTE_BOX = { x: -10.0, y: -7.3, w: 8.2, h: 1.7 };
 export const LAND = { before: 0.35, dur: 0.85, curl: 0 };
 /** rises (s): the brother as his page lands; the rivals on "someone" / "worse"; the sister as the camera arrives; Death on "Death" */
 const RISE = { brother: 0.6, rival: 0.45, sister: 0.55, death: 0.6, card: 0.5 };
-/** everything folds flat before the page turns away, this long before the turn and over this long */
-export const FOLD = { lead: 1.25, dur: 0.6 };
+/** everything folds flat before the page turns away, this long before the turn and over this long; the backdrops and
+ * the mound fold first, the figures `figs` s after them and Death and the slip as before (sweep 7: the brother and the
+ * sister fell back while the backdrops still stood and their heads cut through them, 194.83-195.0, 0.5 cm) */
+export const FOLD = { lead: 1.25, dur: 0.6, figs: 0.15 };
+/** the brother rises this long before his page lands, with the backdrops (0.3 s before): he swings up in front of them
+ * (rising after them, his head cut 0.67 cm into the left backdrop as it rose, 173.83-174.0) */
+const BROTHER_RISE_AT = 0.3;
+/** the flat left backdrop hides under the fold-out's landing leaf past this much of the turn (linear, 0..1) */
+const BD_COVER_U = 0.7;
+/**
+ * the figures that come up on a word after the backdrops stand (the rivals on "someone" / "worse", the sister as the
+ * camera arrives) and Death (on "Death") slide up out of a slit cut in the road, a pull-tab like the rocket's engineer:
+ * lying flat on a fold they reached past the backdrops' base (y -0.9) with their heads under the standing backdrop and
+ * rose up through it (sweep 7; the user's "heads buried under the page"). They go back down their slits when they leave:
+ * the rivals on "Death" (two of the three Deaths: they lose), the sister and Death in the fold-down. `extra`: the slit's
+ * length over the figure's width (cm); `ink`: the cut's hairline (cm)
+ */
+const SLIT = { extra: 0.35, ink: 0.045 };
 /** the cloud doors part on "feed" (lead, duration) and close again on "hope" */
 const CLOUD = { lead: 0.2, dur: 0.6, closeDur: 0.9 };
 /** the sick man sits up on "cure" (duration) */
@@ -410,12 +426,30 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   const rivalA = fig('alchemist', SPOT.rivalA, L, 1);
   const rivalB = fig('alchemist', SPOT.rivalB, L, 1);
   const sister = fig('sister', SPOT.sister, R, -1);
-  // Death: a free woodcut figure on a fold of my own (raised off the page on "Death")
+  /** a figure that slides up out of its slit at t0 over dur (wholly under the page before) */
+  const slitUp = (f: GdFigure, t0: number, dur: number) => {
+    f.setRaised(1).sink(-1e9, 0.001).sink(t0, dur, -(f.size.h + 0.3));
+  };
+  // the slits: a hairline cut across the road at each one's feet
+  const slit = (page: GdPage, x: number, y: number, w: number) => {
+    const pts: P[] = [];
+    for (let i = 0; i <= 8; i++) pts.push([x - w / 2 + (w * i) / 8, y - 0.012 * Math.sin((Math.PI * i) / 8)]);
+    page.draw((c, S) => burin(c, S, pts, SLIT.ink, { taper: 0.1 }));
+  };
+  for (const [page, spot, f] of [[L, SPOT.rivalA, rivalA], [L, SPOT.rivalB, rivalB], [R, SPOT.sister, sister]] as [GdPage, { x: number; y: number }, GdFigure][]) {
+    slit(page, spot.x, spot.y, f.size.w + SLIT.extra);
+  }
+  // Death: a free woodcut figure standing on his own; he slides up out of the earth through a slit on "Death" (SLIT)
   const death = await GdDeath.create({ book, scale: SPOT.death.scale, facing: -1 });
+  // (measured in his own frame, before he is mounted: y up his figure, his feet at 0)
+  const deathBox = new THREE.Box3().setFromObject(death.group);
   const deathHinge = new THREE.Group();
   deathHinge.add(death.group);
   R.mount(SPOT.death.x, SPOT.death.y, 0.01).add(deathHinge);
   const deathTab = contactShadow(2.4, 0.9, false, 0.3, -0.005);
+  /** how far Death slides down under the page (his whole height and a little), and his slit in the road */
+  const deathDepth = deathBox.max.y + 0.3;
+  slit(R, SPOT.death.x, SPOT.death.y, deathBox.max.x - deathBox.min.x + SLIT.extra);
   deathHinge.parent!.add(deathTab);
 
   // the gutter's slip on its easel (in the book's own frame, standing on the road where the pages meet)
@@ -517,18 +551,18 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   R.note(E_FINAL.note, NOTE_BOX, { t0: T.how - 0.05, t1: T.how + 1.0, size: 0.62, lines: 2, id: 'gold/final/note' });
   // ---------- the choreography (word times)
   const land = T.finalStart - LAND.before + LAND.dur;
-  brother.raise(land - 0.15, RISE.brother);
+  brother.raise(land - BROTHER_RISE_AT, RISE.brother);
   brother.pose(T.if - 0.1, 'point', 0.45, 'spring');
   brother.sing(T.if, T.willEnd);
-  rivalA.raise(T.someone - 0.12, RISE.rival);
+  slitUp(rivalA, T.someone - 0.12, RISE.rival);
   rivalA.pose(T.someone + 0.3, 'fist', 0.4, 'spring');
   brother.pose(T.someone + 0.1, 'boast', 0.45, 'spring');
   brother.pose(T.willEnd + 0.1, 'rest', 0.6);
-  sister.raise(T.willEnd + 0.15, RISE.sister);
+  slitUp(sister, T.willEnd + 0.15, RISE.sister);
   sister.pose(T.there1 - 0.05, 'stop', 0.4, 'spring');
   sister.sing(T.there1, T.death1End);
   death.pose(T.there1, { armN: 0.4, head: 0 }, 0.3);
-  rivalB.raise(T.worse - 0.1, RISE.rival);
+  slitUp(rivalB, T.worse - 0.1, RISE.rival);
   rivalB.pose(T.worse + 0.3, 'boast', 0.45, 'spring');
   brother.sing(T.somebody, T.skillEnd);
   brother.pose(T.half - 0.05, 'point', 0.35, 'spring');
@@ -537,8 +571,8 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   sister.sing(T.there2, T.death2End);
   sister.pose(T.there2 - 0.05, 'plead', 0.4);
   death.dance(T.winner2 - 0.1, T.death2End + 0.2, { step: 0.4, amp: 1.1 });
-  rivalA.lower(T.death2 - 0.05, 0.45);
-  rivalB.lower(T.death2 + 0.12, 0.45);
+  rivalA.sink(T.death2 - 0.05, 0.45);
+  rivalB.sink(T.death2 + 0.12, 0.45);
   brother.sing(T.with, T.illEnd);
   brother.pose(T.feed - 0.1, 'present', 0.45, 'spring');
   sister.sing(T.you, T.hopeEnd);
@@ -552,11 +586,12 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   // (lip-sync: e-book.ts gives each singer its lines' words)
   // fold everything flat before the turn
   const f0 = turnAway - FOLD.lead;
-  for (const f of [brother, sister]) f.lower(f0, FOLD.dur);
+  brother.lower(f0 + FOLD.figs, FOLD.dur);
+  sister.sink(f0 + FOLD.figs, FOLD.dur);
 
   const deathUp = (t: number) => minJerk(seg(t, T.death1 - 0.2, T.death1 - 0.2 + RISE.death)) * (1 - minJerk(seg(t, f0 + 0.1, f0 + 0.1 + FOLD.dur)));
   const cardUp = (t: number) => minJerk(seg(t, land - 0.05, land - 0.05 + RISE.card)) * (1 - minJerk(seg(t, f0 + 0.15, f0 + 0.15 + FOLD.dur)));
-  const bdUp = (t: number) => minJerk(seg(t, land - 0.3, land + 0.45)) * (1 - minJerk(seg(t, f0 + 0.2, f0 + 0.2 + FOLD.dur)));
+  const bdUp = (t: number) => minJerk(seg(t, land - 0.3, land + 0.45)) * (1 - minJerk(seg(t, f0, f0 + FOLD.dur)));
   const cloudOpen = (t: number) => minJerk(seg(t, T.feed - CLOUD.lead, T.feed - CLOUD.lead + CLOUD.dur)) * (1 - minJerk(seg(t, T.hope, T.hope + CLOUD.closeDur)));
   const sickUp = (t: number) => minJerk(seg(t, T.cure, T.cure + SICK.dur)) * (1 - minJerk(seg(t, T.hope, T.hope + CLOUD.closeDur)));
 
@@ -587,10 +622,17 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
       const onSplit = shown.to.name === 'e-split' || shown.from.name === 'e-split';
       for (const f of [brother, sister, rivalA, rivalB]) f.update(t);
       death.update(t);
-      deathHinge.rotation.x = (Math.PI / 2) * deathUp(t);
+      // Death stands on his own and slides up out of the earth through a slit (and back down in the fold-down)
+      deathHinge.rotation.x = Math.PI / 2;
+      deathHinge.position.z = -deathDepth * (1 - deathUp(t));
+      deathHinge.visible = deathUp(t) > 0.002;
       deathTab.visible = deathUp(t) > 0.02;
       bdL.set(bdUp(t));
       bdR.set(bdUp(t));
+      // folded flat, the left backdrop is a stiff card in the page's plane at its middle, so its gutter end stands above
+      // the page's dip into the gutter: under the fold-out's landing leaf it hides once the leaf is this far through its
+      // turn and lies over it (the book hides covered mounts later, at a 0.97 swing: its end poked through, 196.3-196.4)
+      if (shown.from.name === 'e-split' && shown.to.name === 'e-fold' && shown.u > BD_COVER_U) bdL.hinge.visible = false;
       mound.set(bdUp(t) * 0.92);
       vision.set(cloudOpen(t), sickUp(t));
       const cu = cardUp(t);
