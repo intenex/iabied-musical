@@ -8,7 +8,7 @@ import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { panel1, panel2Fate, P1, P2X } from './v2-panel.ts';
 import { v2Times, type V2Times } from './b-time.ts';
-import { shootRegion, lerpRegion, shotAt, type Region } from './b-shot.ts';
+import { shootRegion, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, type Region, type ShotOpts } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { steady, cruise } from './cam.ts';
@@ -21,8 +21,8 @@ import { steady, cruise } from './cam.ts';
  *        soldiers walking home; a slow truck east.                                   ("Nineteen fifty-two,")
  *   S2 ["H-bomb" → "Anyone"]      Panel 1, 1952, the Bayeux comet: on "second" the SECOND SUN is stitched in
  *        time-lapse (its cloud rising from the sea, then the sun); a cut on "shore" to the ship, whose men shade
- *        their eyes, and THESE MEN WONDER AT A SECOND SUN is stitched over them (9:16 trucks east with the needle
- *        from THESE to SUN, the men in frame: SHIP_TRUCK_P).
+ *        their eyes, and THESE MEN WONDER AT A SECOND SUN is stitched over them (9:16 trucks east from THESE to SUN,
+ *        framed on the hanging: SHIP_TRUCK_P).
  *   S3 ["Anyone" → "They were right"]  Panel 2, the war stitched in advance: missiles crossing the sea between two
  *        coasts' cities; the caption HERE COMES THE NUCLEAR WAR stitched as it's sung, its WAR finishing on "war",
  *        then · AS ANYONE COULD SEE.
@@ -60,9 +60,10 @@ const R_1945_P = [0.42, 1.18];
 const R_1945_RAMP = 0.3;
 /** 9:16 (sweep 7): the tall frame can't hold THESE MEN WONDER AT A SECOND SUN whole over the ship (held at x 3.85 it cut
  * THESE and SUN, so the second sun was never named): it trucks east with the needle as the caption is stitched, from
- * THESE to SUN with the men in frame throughout (as the 1945 caption's truck): the region's centre from `x0` to `x1`
- * (panel-local m) over the shot, its share of R_SHIP's width, the cruise's ramps (cam.ts) */
-const SHIP_TRUCK_P = { x0: 3.62, x1: 4.04, portraitW: 0.62, ramp: 0.3 };
+ * THESE to SUN (as the 1945 caption's truck), framed on the hanging (b-shot HANG_P): from THESE at the frame's west
+ * edge to SUN at its east edge (`edge` m in from each, from the caption's stitched bounds), the cruise's ramps (cam.ts);
+ * seen from `yaw`° (from the east, steeper than the 16:9's) so more of the caption fits and the truck stays calm */
+const SHIP_TRUCK_P = { ramp: 0.3, edge: 0.03, yaw: -38 };
 /** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge;
  * `steady` (s): the follow is averaged over ± this window so it glides instead of stepping with each piece; 9:16
  * keeps `portraitW` of the width (wider than the default, so the follow is slower on screen) */
@@ -95,9 +96,16 @@ const R_WORD_B = { w: 0.22, h: 0.075 };
 /** the push's ramps (share of it spent speeding up and slowing down; cam.ts cruise): an even push, peak ~20 px/frame */
 const WORD_RAMP = 0.3;
 const SHOT = { fov: 30, pfov: 46 };
-/** each shot's oblique angle (the eye this fraction of its distance along the cloth; + from the east): depth, the
- * cloth's sag and the stitches' relief show; the S3 follow straightens as it settles to be read */
-const ANGLE = { s1: -0.22, s2: 0.14, s3: -0.2, s4: 0.18, s5: 0.14 };
+/** each shot's angle off square-on (deg; + from the west, the cloth receding east; − from the east): depth, the
+ * cloth's sag and the stitches' relief show; the S3 follow keeps its angle as it settles to be read (sweep 7: from
+ * 22° the straightening swung the frame, 27.7 px/frame; the caption reads at 22°). Sweep 7 (Depth): 22°
+ * as v1's cloth shots (they were 8-12°, the sideK 0.14-0.22 of b-shot), the lens opened by `apK` (b-shot: the aperture
+ * as a share of the eye's distance; `papK` 9:16) so the near and far cloth soften while the region's centre stays sharp;
+ * 9:16's S3 follow from `ps3`°, held as it comes to rest on WAR (framed on the hanging, the steeper angle keeps the
+ * follow's pace calm on screen, 23 px/frame at most; straightening as it settled swung the frame: 26) */
+const ANGLE = { s1: 22, s2: -22, s3: 22, s4: -22, s5: -22, apK: 0.01, papK: 0.007, ps3: 36 };
+/* 9:16 (sweep 7): the ship (S2) and the war's follow (S3) frame the hanging, not the wall (b-shot HANG_P: they were a
+ * band in the top half of the tall frame over a bare half of wall) */
 
 let hall: Hall;
 let w1: StitchWork, w2: StitchWork;
@@ -106,6 +114,7 @@ let needle: Needle;
 let workNeedles: Needle[] = [];
 let T: V2Times;
 let warBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+let wonderBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
 /** the war caption's pieces as stitched: [t0, t1, x0, x1] (panel-local x), for S3's follow */
 let capRun: [number, number, number, number][] = [];
 
@@ -138,6 +147,7 @@ const section: CinemaSection = {
     // "decide": the first stitch of WAR lifts (a slow window: only a stitch or two comes out before the cut)
     w2.unpick('war.cap.war', T.decide, T.decide + LIFT_WINDOW);
     warBox = w2.bounds('war.cap.war');
+    wonderBox = w1.bounds('p1.cap.wonder');
     const ox = PANELS.p2.x0;
     const ba = w2.bounds('war.cap.a'), bw = w2.bounds('war.cap.war'), bb = w2.bounds('war.cap.b');
     capRun = [
@@ -172,10 +182,10 @@ const section: CinemaSection = {
         const u = cruise(Math.min(1, Math.max(0, (t - 44.6) / (T.hbomb - 44.6))), R_1945_RAMP);
         r = { panel: a.panel, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, w: a.w + (b.w - a.w) * u, h: a.h + (b.h - a.h) * u };
       }
-      shootRegion(cin, r, { ...SHOT, sideK: ANGLE.s1 });
+      shootRegion(cin, r, shotOpts(cin, ANGLE.s1));
     } else if (k === 1) {
       // hold on the island while the second sun is stitched
-      shootRegion(cin, R_ISLAND, { ...SHOT, sideK: ANGLE.s2 });
+      shootRegion(cin, R_ISLAND, shotOpts(cin, ANGLE.s2));
       workNeedle(0, w1, 'p1', 'p1.second', ft);
     } else if (k === 2) {
       // a cut on "shore" to the ship as THESE MEN WONDER AT A SECOND SUN is stitched over its men
@@ -183,9 +193,12 @@ const section: CinemaSection = {
       if (cin.portrait) {
         const t0 = T.shore - CUT, t1 = T.anyone - 0.15;
         const u = cruise(Math.min(1, Math.max(0, (t - t0) / (t1 - t0))), SHIP_TRUCK_P.ramp);
-        r = { ...R_SHIP, x: SHIP_TRUCK_P.x0 + (SHIP_TRUCK_P.x1 - SHIP_TRUCK_P.x0) * u };
+        // the frame's half-width on the cloth (HANG_P's distance), so THESE starts at its west edge and SUN ends at its east
+        const e = hangEdges(cin, SHIP_TRUCK_P.yaw);
+        const x0 = wonderBox.x0 - PANELS.p1.x0 - SHIP_TRUCK_P.edge + e.west, x1 = Math.max(x0, wonderBox.x1 - PANELS.p1.x0 + SHIP_TRUCK_P.edge - e.east);
+        r = hangRegion('p1', x0 + (x1 - x0) * u);
       }
-      shootRegion(cin, r, { ...SHOT, sideK: ANGLE.s2, portraitW: cin.portrait ? SHIP_TRUCK_P.portraitW : undefined });
+      shootRegion(cin, r, cin.portrait ? shotOpts(cin, SHIP_TRUCK_P.yaw, hangOpts()) : shotOpts(cin, ANGLE.s2));
       workNeedle(0, w1, 'p1', 'p1.second', ft);
       workNeedle(1, w1, 'p1', 'p1.cap.wonder', ft);
     } else if (k === 3) {
@@ -202,18 +215,20 @@ const section: CinemaSection = {
         if (P) {
           // 9:16: the follow simply comes to rest on WAR as its last stitch goes in (no separate settle move)
           const px = Math.max(R_FOLLOW.x0, capEdge(Math.min(tt, T.war)) - SETTLE_P.lag);
-          return [px, R_FOLLOW.y + (settle.y - R_FOLLOW.y) * wgt, R_FOLLOW.w, R_FOLLOW.h, ANGLE.s3 * (1 - wgt), R_FOLLOW.portraitW];
+          return [px, R_FOLLOW.y + (settle.y - R_FOLLOW.y) * wgt, R_FOLLOW.w, R_FOLLOW.h, ANGLE.ps3, R_FOLLOW.portraitW];
         }
         const fx = Math.max(R_FOLLOW.x0, capEdge(Math.min(tt, ts + sd)) - R_FOLLOW.lag);
-        return [fx + (settle.x - fx) * wgt, R_FOLLOW.y + (settle.y - R_FOLLOW.y) * wgt, R_FOLLOW.w + (settle.w - R_FOLLOW.w) * wgt, R_FOLLOW.h + (settle.h - R_FOLLOW.h) * wgt, ANGLE.s3 * (1 - wgt), R_FOLLOW.portraitW + (SETTLE_P.portraitW - R_FOLLOW.portraitW) * wgt];
+        return [fx + (settle.x - fx) * wgt, R_FOLLOW.y + (settle.y - R_FOLLOW.y) * wgt, R_FOLLOW.w + (settle.w - R_FOLLOW.w) * wgt, R_FOLLOW.h + (settle.h - R_FOLLOW.h) * wgt, ANGLE.s3, R_FOLLOW.portraitW + (SETTLE_P.portraitW - R_FOLLOW.portraitW) * wgt];
       };
       const v = [0, 1, 2, 3, 4, 5].map((i) => steady((u) => par(u)[i], t, lo, hi, P ? SETTLE_P.steady : R_FOLLOW.steady, P ? SETTLE_P.taps : R_FOLLOW.taps));
-      shootRegion(cin, { panel: 'p2', x: v[0], y: v[1], w: v[2], h: v[3] }, { ...SHOT, sideK: v[4], portraitW: P ? v[5] : undefined });
+      // 9:16 frames the hanging (HANG_P): the follow's x as before, the height and centre the hanging's
+      if (P) shootRegion(cin, hangRegion('p2', v[0]), shotOpts(cin, v[4], hangOpts()));
+      else shootRegion(cin, { panel: 'p2', x: v[0], y: v[1], w: v[2], h: v[3] }, shotOpts(cin, v[4]));
       workNeedle(1, w2, 'p2', 'war.cap', ft);
     } else if (k >= 4 && k <= 6) {
       // THE FIRE, THE FALLOUT, THE DEAD: each held while its tag is stitched, a cut between
       const deadP = k === 6 && cin.portrait;
-      shootRegion(cin, k === 4 ? R_FIRE : k === 5 ? R_FALLOUT : deadP ? R_DEAD_P : R_DEAD, { ...SHOT, sideK: ANGLE.s4, portraitW: deadP ? 1 : undefined, top: deadP ? R_DEAD_P_TOP : undefined });
+      shootRegion(cin, k === 4 ? R_FIRE : k === 5 ? R_FALLOUT : deadP ? R_DEAD_P : R_DEAD, shotOpts(cin, ANGLE.s4, { portraitW: deadP ? 1 : undefined, top: deadP ? R_DEAD_P_TOP : undefined }));
       workNeedle(1, w2, 'p2', 'war.tag', ft);
     } else {
       const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;
@@ -222,7 +237,7 @@ const section: CinemaSection = {
       // the size eases on a log scale (an even push on screen), the centre with it
       const g = Math.log(R_WORD_B.w / A.w), w = A.w * Math.exp(g * u), uc = (A.w - w) / (A.w - R_WORD_B.w);
       const reg: Region = { panel: 'p2', x: A.x + (cx + 0.02 - A.x) * uc, y: A.y + (cy - 0.01 - A.y) * uc, w, h: A.h * (w / A.w) * (1 - uc) + R_WORD_B.h * uc };
-      shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.004, sideK: ANGLE.s5, portraitW: 1.15 });
+      shootRegion(cin, reg, shotOpts(cin, ANGLE.s5, { top: 0.42, portraitW: 1.15 }));
       poseNeedle(t);
     }
     // detail levels from the camera (A's kit: full fibre up close, cheaper far)
@@ -238,6 +253,11 @@ const section: CinemaSection = {
     return { ...LIFE, place: 'low' };
   },
 };
+
+/** a cloth shot's options: its angle (deg, ANGLE) and the lens opened with the distance (ANGLE.apK) */
+function shotOpts(cin: { portrait: boolean }, yaw: number, o: ShotOpts = {}): ShotOpts {
+  return { ...SHOT, yaw, apK: cin.portrait ? ANGLE.papK : ANGLE.apK, ...o };
+}
 
 /** a needle at the working edge of what's being stitched (`prefix`), its tail of wool back to the cloth */
 function workNeedle(i: number, w: StitchWork, panel: string, prefix: string, ft: number) {
