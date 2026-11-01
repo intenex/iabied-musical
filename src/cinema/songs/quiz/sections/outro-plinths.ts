@@ -49,6 +49,24 @@ const DRAPES: Drape[] = [
 
 /** the cloth: weave thread pitch, crease spacing (m); the hem band and stitch line (m from the edge) */
 const CLOTH = { pitch: 0.0042, crease: 0.46, hem: 0.05, stitch: 0.032 };
+/**
+ * the storeroom's floor (sweep 7: the sheets floated on pure black): old sealed concrete, its albedo (linear), the
+ * saw-cut joints' grid (m), the sheets' contact darkening (`aoNear` m: the tight line at the hem, `aoFar` m: the wide
+ * falloff, `ao` the depth at the hem) and the dust that sheds round each one (`dust` m wide); the plane's extent
+ * (group-local x0..x1, z0..z1)
+ */
+const FLOOR = { albedo: [0.05, 0.046, 0.042], joint: 3.05, ao: 0.82, aoNear: 0.05, aoFar: 0.32, dust: 0.38, x0: -6, x1: 22, z0: -26, z1: 7 };
+/**
+ * the work light: a bare bulb under an enamel reflector on a long cord (group-local, m). The shade makes it a cone
+ * (`angle` from straight down, `penumbra`), and it casts the sheets' shadows (`shadow` map size, `soft` PCF radius)
+ */
+const BULB = { pos: new THREE.Vector3(1.75, 2.45, 1.3), power: 30, decay: 2, angle: 1.32, penumbra: 0.4, shadow: 2048, soft: 4 };
+/** faded spike marks taped on the floor where a plinth once stood: [instance, corner x, corner z (drape-local, ×hx/hz), yaw, colour 0 yellow / 1 white] */
+const SPIKES: [number, number, number, number, number][] = [
+  [0, -1.25, 1.3, 0.1, 0],
+  [1, -1.3, 1.25, -0.05, 1],
+  [6, -1.3, 1.3, 0.2, 0],
+];
 /** the tag's size (m): an oversize manila shipping tag */
 const TAG = { w: 0.17, h: 0.33 };
 
@@ -159,6 +177,13 @@ function drapeGeometry(d: Drape) {
   g.setAttribute('toHem', new THREE.Float32BufferAttribute(toHem, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
+  // wind it outward (the top's normals up), so the shadow pass can draw only the sides turned away from the bulb
+  // (shadowSide BackSide): a one-surface cloth drawn both ways shadowed its own lit face
+  if (g.getAttribute('normal').getY(NT + 2) < 0) {
+    for (let k = 0; k < idx.length; k += 3) [idx[k + 1], idx[k + 2]] = [idx[k + 2], idx[k + 1]];
+    g.setIndex(idx);
+    g.computeVertexNormals();
+  }
   return g;
 }
 
@@ -344,6 +369,88 @@ const CLOTH_GLSL = /* glsl */ `
   }
 `;
 
+/** the most sheets the floor's contact shader takes */
+const MAX_DRAPES = 48;
+
+const FLOOR_GLSL = /* glsl */ `
+  uniform vec4 uDr[${MAX_DRAPES}];
+  uniform vec4 uDk[${MAX_DRAPES}];
+  uniform int uDn;
+  uniform vec4 uSpk[${SPIKES.length}];
+  varying vec2 vFl;
+  float fh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float fn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(fh(i), fh(i + vec2(1.0, 0.0)), f.x), mix(fh(i + vec2(0.0, 1.0)), fh(i + vec2(1.0, 1.0)), f.x), f.y); }
+  float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * fn(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+  // distance (m, outside > 0) from the floor point q to sheet i's hem: the drape's own superellipse footprint, its flare
+  // and its hanging folds at the hem (drapeGeometry at drop 1), in the sheet's frame (position, yaw, scale)
+  float hemD(vec2 q, vec4 di, vec4 dk){
+    vec2 d = q - di.xy;
+    if (dot(d, d) > 4.0) return 9.0;
+    float c = cos(di.z), s = sin(di.z);
+    vec2 l = vec2(c * d.x - s * d.y, s * d.x + c * d.y) / di.w;
+    float th = atan(l.y, l.x);
+    float R = 1.0 / pow(pow(abs(cos(th)) / dk.x, 5.0) + pow(abs(sin(th)) / dk.y, 5.0), 0.2);
+    float corner = pow(abs(sin(2.0 * th)), 3.0);
+    float amp = 0.45 + 1.1 * corner;
+    float fold = amp * (0.03 * sin(th * 9.0 + dk.z * 2.1 + 1.5) + 0.02 * sin(th * 17.0 + dk.z * 5.3) + 0.01 * sin(th * 31.0 + dk.z));
+    return (length(l) - (R * 1.03 + 0.05 + 0.06 * corner + fold)) * di.w;
+  }
+  // the floor: albedo (rgb) and roughness (a); occ: the sheets' contact darkening; hgt: the bump
+  vec4 floorLook(vec2 p, out float occ, out float hgt){
+    float fw = max(fwidth(p.x), fwidth(p.y));
+    // concrete: broad mottling from the pour, trowel streaks, aggregate grain
+    float mot = fbm(p * 0.55 + 4.0);
+    float streak = fbm(vec2(p.x * 0.35 + p.y * 0.2, p.y * 2.6 - p.x * 0.4));
+    float grain = fn(p * 260.0) * (1.0 - smoothstep(0.002, 0.006, fw));
+    vec3 col = vec3(${FLOOR.albedo.map((v) => v.toFixed(3)).join(', ')});
+    col *= 0.7 + 0.6 * mot;
+    col *= 0.92 + 0.16 * streak;
+    float spk = step(0.985, fh(floor(p * 180.0))) * (1.0 - smoothstep(0.003, 0.008, fw));
+    col = mix(col, col * 1.7, spk * 0.6);
+    // old stains (water, oil) and a sheen where feet wore it smooth
+    float stain = smoothstep(0.6, 0.72, fbm(p * 0.22 + 9.0));
+    col *= 1.0 - 0.32 * stain;
+    float rough = 0.58 - 0.14 * stain + 0.1 * (grain - 0.5) + 0.12 * (streak - 0.5);
+    // saw-cut joints: a dark groove with chipped edges
+    vec2 jg = abs(fract(p / ${FLOOR.joint.toFixed(2)} + 0.5) - 0.5) * ${FLOOR.joint.toFixed(2)};
+    float jw = 0.004 + 0.003 * fn(p * 18.0);
+    float joint = 1.0 - smoothstep(jw, jw + max(0.003, fw), min(jg.x, jg.y));
+    col *= 1.0 - 0.45 * joint;
+    hgt = -0.004 * joint + 0.0004 * grain + 0.0008 * streak;
+    // the sheets: dark where the cloth meets the floor, a pale skirt of dust that fell off them
+    occ = 1.0;
+    float dust = 0.0;
+    for (int i = 0; i < ${MAX_DRAPES}; i++){
+      if (i >= uDn) break;
+      float d = hemD(p, uDr[i], uDk[i]);
+      if (d > 1.2) continue;
+      float a = d < 0.0 ? ${FLOOR.ao.toFixed(2)} : ${FLOOR.ao.toFixed(2)} * (0.62 * exp(-d / ${FLOOR.aoNear.toFixed(3)}) + 0.38 * exp(-d / ${FLOOR.aoFar.toFixed(3)}));
+      occ *= 1.0 - a;
+      dust = max(dust, smoothstep(${FLOOR.dust.toFixed(2)}, 0.03, d) * step(0.0, d));
+    }
+    float dn = fbm(p * 7.0 + 2.0);
+    dust *= 0.35 + 0.65 * dn;
+    col = mix(col, vec3(0.2, 0.19, 0.175), dust * 0.55);
+    rough = mix(rough, 0.95, dust);
+    // faded spike tape (a plinth's old mark): a 48 mm L, worn through in places
+    for (int i = 0; i < ${SPIKES.length}; i++){
+      vec4 s = uSpk[i];
+      vec2 d = p - s.xy;
+      float c = cos(s.z), sn = sin(s.z);
+      vec2 l = vec2(c * d.x - sn * d.y, sn * d.x + c * d.y);
+      float legA = step(0.0, l.x) * step(l.x, 0.3) * step(0.0, l.y) * step(l.y, 0.048);
+      float legB = step(0.0, l.y) * step(l.y, 0.3) * step(0.0, l.x) * step(l.x, 0.048);
+      float tape = max(legA, legB) * smoothstep(0.25, 0.55, fn(l * 60.0 + s.xy * 7.0) * 0.6 + fbm(l * 9.0 + 1.0) * 0.6);
+      vec3 tc = s.w < 0.5 ? vec3(0.3, 0.2, 0.03) : vec3(0.22, 0.21, 0.19);
+      col = mix(col, tc * (0.75 + 0.25 * dn), tape * 0.5);
+      rough = mix(rough, 0.6, tape);
+      hgt += 0.0003 * tape;
+    }
+    return vec4(col, rough);
+  }
+`;
+
 export interface DarkOpts {
   rows?: number;
   cols?: number;
@@ -355,8 +462,10 @@ export class DarkStudio {
   readonly group = new THREE.Group();
   private fade = { uLight: { value: 1 }, uReveal: { value: 1 }, uNear: { value: new THREE.Vector3() }, uSpan: { value: 20 } };
   private nearTag = new THREE.Object3D();
-  private lamp!: THREE.PointLight;
+  private lamp!: THREE.SpotLight;
   private bulbMat!: THREE.MeshBasicMaterial;
+  private shadeIn!: THREE.MeshStandardMaterial;
+  private floor!: THREE.Mesh;
   private constructor(readonly cin: Cinema) {}
 
   static async create(cin: Cinema, o: DarkOpts = {}) {
@@ -390,6 +499,7 @@ export class DarkStudio {
         envMap: env,
         envMapIntensity: 0.1,
         side: THREE.DoubleSide,
+        shadowSide: THREE.BackSide,
       });
       m.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, fade);
@@ -402,9 +512,10 @@ export class DarkStudio {
           .replace(
             '#include <color_fragment>',
             `#include <color_fragment>
-            // dust settles on the tops: greyer, lighter, flatter
+            // dust settles on the tops: grey and flat (the tops face the bulb: clean cream there glowed into an orange
+            // haze under the grade's bloom)
             float up = smoothstep(0.55, 0.95, vDkN.y);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.40, 0.37), up * 0.55);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.228, 0.205), up * 0.75);
             // grime toward the hem where it drags on the floor
             diffuseColor.rgb *= 1.0 - 0.25 * smoothstep(0.25, 0.0, vToHem);`,
           )
@@ -436,6 +547,9 @@ export class DarkStudio {
     const tagMats = tagFaces.map(tagMat);
     const firstMat = tagMat(tagFirst);
     const stringMat = new THREE.MeshStandardMaterial({ color: 0xd8cfbd, roughness: 0.9, envMap: env, envMapIntensity: 0.1 });
+    // the floor's contact shader: each sheet's (x, z, yaw, scale) and its drape's (hx, hz, seed)
+    const dr: THREE.Vector4[] = [];
+    const dk: THREE.Vector4[] = [];
     let n = 0;
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
@@ -451,6 +565,10 @@ export class DarkStudio {
         sheet.castShadow = true;
         sheet.receiveShadow = true;
         this.group.add(sheet);
+        if (dr.length < MAX_DRAPES) {
+          dr.push(new THREE.Vector4(x, z, sheet.rotation.y, sc));
+          dk.push(new THREE.Vector4(d.hx, d.hz, d.seed, 0));
+        }
         // the tag hangs on a short loop of cotton string pinned through the sheet at the top front edge
         const first = r === 0 && c === 0;
         const hang = new THREE.Group();
@@ -459,6 +577,9 @@ export class DarkStudio {
         const tag = new THREE.Mesh(tagGeo, first ? firstMat : tagMats[n % tagMats.length]);
         const drop = 0.07;
         tag.position.set(0, -drop - TAG.h / 2 + 0.03, 0.008);
+        // (it takes the bulb's shadows like its sheet: unshadowed, a tag glowed on a sheet standing in the dark)
+        tag.castShadow = true;
+        tag.receiveShadow = true;
         const tilt = (h1(n * 9.1) - 0.5) * 0.22;
         const pivot = new THREE.Group();
         pivot.rotation.set(-0.05, (h1(n * 8.3) - 0.5) * 0.3, tilt);
@@ -475,33 +596,111 @@ export class DarkStudio {
         if (first) tag.add(this.nearTag);
         n++;
       }
-    // the work light: one bare bulb in a wire cage on a long cord, hanging over the rows (the only light here)
-    // in front of the first row, high: it lights the tags' faces (the tags hang on the plinths' +z sides)
-    const lx = pitch * 1.05;
-    const lz = 1.1;
-    const ly = 2.3;
-    this.lamp = new THREE.PointLight(0xffe0b0, 0, 30, 1.25);
-    this.lamp.position.set(lx, ly, lz);
-    this.group.add(this.lamp);
+    this.buildFloor(env, dr, dk);
+    // the work light: one bare bulb under an enamel reflector on a long cord, hanging in front of the first row, high
+    // (the only light here): it lights the tags' faces (the tags hang on the plinths' +z sides) and, because the shade
+    // makes it a cone, it throws the sheets' shadows on the floor
+    cin.renderer.shadowMap.enabled = true;
+    const B = BULB.pos;
+    this.lamp = new THREE.SpotLight(0xffe0b0, 0, 30, BULB.angle, BULB.penumbra, BULB.decay);
+    this.lamp.position.copy(B);
+    this.lamp.target.position.set(B.x, 0, B.z);
+    this.lamp.castShadow = true;
+    this.lamp.shadow.mapSize.set(BULB.shadow, BULB.shadow);
+    this.lamp.shadow.camera.near = 0.15;
+    this.lamp.shadow.camera.far = 30;
+    this.lamp.shadow.bias = -0.0004;
+    this.lamp.shadow.normalBias = 0.02;
+    this.lamp.shadow.radius = BULB.soft;
+    this.lamp.visible = false;
+    this.group.add(this.lamp, this.lamp.target);
     this.bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe0b0, toneMapped: false });
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), this.bulbMat);
-    bulb.position.set(lx, ly, lz);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 20, 14), this.bulbMat);
+    bulb.scale.set(1, 1.25, 1);
+    bulb.position.set(B.x, B.y - 0.005, B.z);
+    // the reflector: a pressed-steel dome, dark green enamel outside, white enamel inside (lit by the bulb), a rolled lip
+    const prof = [
+      [0.028, 0.2], [0.03, 0.15], [0.045, 0.13], [0.08, 0.105], [0.125, 0.07], [0.17, 0.035], [0.205, 0.012], [0.222, 0.0], [0.228, -0.006],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const shadeGeo = new THREE.LatheGeometry(prof, 48);
+    const shadeOut = new THREE.MeshStandardMaterial({ color: 0x1f2a22, roughness: 0.35, metalness: 0.1, side: THREE.FrontSide, envMap: env, envMapIntensity: 0.5 });
+    this.shadeIn = new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.4, side: THREE.BackSide, emissive: 0xffd9a0, emissiveIntensity: 0, envMap: env, envMapIntensity: 0.2 });
+    const shadeA = new THREE.Mesh(shadeGeo, shadeOut);
+    const shadeB = new THREE.Mesh(shadeGeo, this.shadeIn);
+    for (const m of [shadeA, shadeB]) m.position.set(B.x, B.y + 0.02, B.z);
+    // the porcelain socket and the cord up into the dark
+    const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.07, 16), new THREE.MeshStandardMaterial({ color: 0x2b2622, roughness: 0.5, envMap: env, envMapIntensity: 0.3 }));
+    socket.position.set(B.x, B.y + 0.075, B.z);
     const wire = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6, metalness: 0.6, envMap: env, envMapIntensity: 0.3 });
-    const cage = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.85), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, wireframe: true, envMap: env, envMapIntensity: 0.3 }));
-    cage.position.set(lx, ly - 0.01, lz);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 12, 6), wire);
-    cord.position.set(lx, ly + 6.08, lz);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.12, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.3 }));
-    shade.position.set(lx, ly + 0.09, lz);
-    this.group.add(bulb, cage, cord, shade);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 12, 6), wire);
+    cord.position.set(B.x, B.y + 6.2, B.z);
+    for (const m of [bulb, shadeA, shadeB, socket, cord]) m.castShadow = false;
+    this.group.add(bulb, shadeA, shadeB, socket, cord);
+  }
+
+  /** the storeroom floor under the rows: concrete with joints, stains, dust and the sheets' contact (FLOOR) */
+  private buildFloor(env: THREE.Texture, dr: THREE.Vector4[], dk: THREE.Vector4[]) {
+    const F = FLOOR;
+    const w = F.x1 - F.x0;
+    const d = F.z1 - F.z0;
+    const cx = (F.x0 + F.x1) / 2;
+    const cz = (F.z0 + F.z1) / 2;
+    const pad = (a: THREE.Vector4[]) => [...a, ...Array.from({ length: MAX_DRAPES - a.length }, () => new THREE.Vector4(0, 0, 0, 1))];
+    const spk = SPIKES.map(([i, ux, uz, yaw, col]) => {
+      const di = dr[i] ?? new THREE.Vector4(0, 0, 0, 1);
+      const ki = dk[i] ?? new THREE.Vector4(0.4, 0.4, 0, 0);
+      const lx = ux * ki.x * di.w;
+      const lz = uz * ki.y * di.w;
+      const c = Math.cos(di.z);
+      const s = Math.sin(di.z);
+      return new THREE.Vector4(di.x + c * lx + s * lz, di.y - s * lx + c * lz, di.z + yaw, col);
+    });
+    const uni = { uDr: { value: pad(dr) }, uDk: { value: pad(dk) }, uDn: { value: dr.length }, uSpk: { value: spk }, uFlC: { value: new THREE.Vector2(cx, cz) } };
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, metalness: 0, envMap: env, envMapIntensity: 0.06 });
+    const fade = this.fade;
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, fade, uni);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform vec2 uFlC; varying vec2 vFl; varying vec3 vDkW;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFl = vec2(uFlC.x + position.x, uFlC.y - position.y); vDkW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vDkW; uniform float uLight, uReveal, uSpan; uniform vec3 uNear;\n${CLOTH_GLSL}\n${FLOOR_GLSL}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float flOcc, flH;
+          vec4 flLook = floorLook(vFl, flOcc, flH);
+          diffuseColor.rgb = flLook.rgb * flOcc;`,
+        )
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = flLook.a;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = clothPerturb(-vViewPosition, normal, flH);')
+        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= flOcc; reflectedLight.indirectSpecular *= mix(1.0, flOcc, 0.7);')
+        .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n{
+          float d = length(vDkW.xz - uNear.xz) / uSpan;
+          float vis = (1.0 - smoothstep(0.0, 1.0, d)) * smoothstep(d - 0.15, d + 0.05, uReveal * 1.2);
+          gl_FragColor.rgb *= vis * uLight;
+        }`);
+    };
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d, 1, 1), m);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(cx, 0, cz);
+    floor.receiveShadow = true;
+    floor.visible = false;
+    this.floor = floor;
+    this.group.add(floor);
   }
 
   /** light 0..1 (multiplies everything), reveal 0..1 (rows come up out of the dark, nearest first) */
   update(t: number, o: { light?: number; reveal?: number; lamp?: number } = {}) {
     // the bare bulb: a tired filament with a faint flicker
     const lamp = (o.lamp ?? 0) * (0.92 + 0.08 * Math.sin(t * 23.0) * Math.sin(t * 7.1));
-    this.lamp.intensity = 16 * lamp;
+    this.lamp.intensity = BULB.power * lamp;
+    // the light, its shadow pass and the floor exist only while the storeroom is on screen
+    const on = (o.light ?? 1) > 0.001;
+    this.lamp.visible = on && lamp > 0.001;
+    this.floor.visible = on;
     this.bulbMat.color.setRGB(1, 0.88, 0.69).multiplyScalar(0.05 + 6 * lamp);
+    this.shadeIn.emissiveIntensity = 0.35 * lamp;
     this.fade.uLight.value = o.light ?? 1;
     this.fade.uReveal.value = o.reveal ?? 1;
     this.group.updateMatrixWorld(true);

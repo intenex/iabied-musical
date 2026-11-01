@@ -356,6 +356,7 @@ const section: CinemaSection = {
     scope.group.position.copy(SCOPE.at);
     scope.group.rotation.y = SCOPE.yaw;
     S.stage.add(scope.group);
+    await LedMacro.fonts();
     const macro = new LedMacro(env);
     macro.group.position.copy(MACRO_AT);
     ctx.group.add(macro.group);

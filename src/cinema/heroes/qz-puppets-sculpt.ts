@@ -531,6 +531,8 @@ function hostessBody(T: Tagged) {
 }
 
 /** the skirt: a sequin column from the hips to the floor, a soft mermaid flare and flutes at the hem (a lathe) */
+/** wrinkle rings where the hostess's opera glove gathers at the wrist (sweep 7: 0, they read as machined rings) */
+const GLOVE_GATHERS = 0;
 /** the hostess's arms: their own piece, so a hanging arm is never sculpted into her hips */
 function hostessArms(T: Tagged) {
   const S = HR.skin;
@@ -545,8 +547,10 @@ function hostessArms(T: Tagged) {
     T.add(torus([x, 1.236, -0.016], 0.0289, 0.0026), up, 0.003, GL); // its turned edge
     T.add(sphere([x, 1.125, -0.018], 0.0268), fo, 0.012, GL); // the elbow
     T.add(cone([x, 1.125, -0.016], [x, 0.89, -0.004], 0.0266, 0.0205), fo, 0.012, GL); // the gloved forearm
-    // soft wrinkles where the glove gathers at the wrist
-    for (let i = 0; i < 3; i++) T.add(torus([x, 0.905 + i * 0.022, -0.006 - i * 0.002], 0.0213 + i * 0.0012, 0.0015), fo, 0.004, GL);
+    // (sweep 7: no wrinkle rings at the wrist. Three crisp tori, 1.5 mm proud of the glove and darkened in their
+    // grooves by the baked occlusion, read as a stack of machined rings, "a grey tube with rings", whenever she
+    // raised the card; the satin's knit carries the glove)
+    for (let i = 0; i < GLOVE_GATHERS; i++) T.add(torus([x, 0.905 + i * 0.022, -0.006 - i * 0.002], 0.0213 + i * 0.0012, 0.0015), fo, 0.004, GL);
   }
 }
 

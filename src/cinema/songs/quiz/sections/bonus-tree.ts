@@ -44,6 +44,9 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
  *   TREE                            sizes
  */
 
+/** the oak's bark (sweep 7): the furrow network's frequency round a branch and up it (per m); z unused */
+export const BARK_LOOK = { furrows: 2.4, plates: 1.3, wander: 0 };
+
 export const TREE = {
   /** the crown: centre and radii (m) */
   crownC: new THREE.Vector3(0, 4.9, 0),
@@ -124,6 +127,7 @@ const BARK_FRAG_PARS = /* glsl */ `
   uniform vec4 uCut; // x centre y, y half-height, z open (0..1), w trunk radius
   uniform vec2 uCutC; // the stem's centre (x, z) at the cut
   uniform vec3 uBarkA, uBarkB, uLichen;
+  uniform vec3 BARK; // the furrow network's frequency round a branch and along it (z unused)
   float barkH = 0.0;
   ${NOISE}
 `;
@@ -132,16 +136,27 @@ const BARK_FRAG = /* glsl */ `
     // the cutaway: a slice of the trunk has slid out like a drawer, leaving a gap
     vec2 rel = vLocal.xz - uCutC;
     if(uCut.z > 0.5 && abs(vLocal.y - uCut.x) < uCut.y && length(rel) < uCut.w * 1.8) discard;
-    // oak bark: long vertical furrows (noise stretched along the branch), broken into plates, grey lichen
-    vec3 q = vec3(vLocal.x * 9.0, vLocal.y * 1.6, vLocal.z * 9.0);
-    float fur = fbm3(q + vec3(0.0, fbm3(q * 0.5) * 1.5, 0.0));
-    float plates = smoothstep(0.38, 0.62, fur);
-    float crack = 1.0 - smoothstep(0.02, 0.09, abs(fur - 0.47));
-    vec3 bark = mix(uBarkA, uBarkB, plates) * (1.0 - 0.45 * crack);
-    float li = smoothstep(0.6, 0.75, fbm3(vLocal * 2.3 + 11.0));
-    bark = mix(bark, uLichen, li * 0.4);
+    // oak bark (sweep 7), drawn in the branch's own frame (angle round it, arc length along it) so the pattern stays
+    // put on the bark while the trunk thickens in the time-lapse. (It was value noise in local xyz, centred where its
+    // crack band sat: most of the trunk came out one dark crack colour, swimming as the trunk grew, and read as a
+    // glossy black tube.)
+    float ang = vBark.x; float s = vBark.y;
+    vec2 cyl = vec2(cos(ang), sin(ang));
+    // a network of narrow furrows along the isolines of a noise stretched up the branch (they part and rejoin
+    // round long plates, like an oak's), a finer second network, a grain on the plates
+    vec3 bp = vec3(cyl * BARK.x, s * BARK.y);
+    bp.xy += (fbm3(bp * 0.7 + vRand2 * 5.0) - 0.47) * 0.9;
+    float n1 = vnoise(bp);
+    float n2 = vnoise(bp * vec3(2.1, 2.1, 1.7) + 9.0);
+    float fur1 = pow(1.0 - abs(2.0 * n1 - 1.0), 4.0);
+    float fur2 = pow(1.0 - abs(2.0 * n2 - 1.0), 10.0);
+    float grain = fbm3(vec3(cyl * 9.0, s * 18.0));
+    float top = clamp(1.0 - 0.95 * fur1 - 0.5 * fur2, 0.0, 1.0);
+    vec3 bark = mix(uBarkA, uBarkB, top * (0.8 + 0.6 * (grain - 0.47)));
+    float li = smoothstep(0.58, 0.72, fbm3(vec3(cyl * 2.1, s * 2.6) + 11.0)) * top;
+    bark = mix(bark, uLichen, li * 0.5);
     diffuseColor.rgb = bark;
-    barkH = plates * 0.6 - crack * 0.8 + fur * 0.3;
+    barkH = top * 0.8 + (grain - 0.47) * 0.25;
   }
 `;
 const BARK_BUMP = /* glsl */ `
@@ -151,7 +166,7 @@ const BARK_BUMP = /* glsl */ `
     vec3 sx = dFdx(sp); vec3 sy = dFdy(sp);
     vec3 R1 = cross(sy, normal); vec3 R2 = cross(normal, sx);
     float det = dot(sx, R1);
-    float hb = barkH * 0.012;
+    float hb = barkH * 0.008; // (sweep 7: 0.012 lit the furrow edges as white glints)
     vec3 grad = sign(det) * (dFdx(hb) * R1 + dFdy(hb) * R2);
     normal = normalize(abs(det) * normal - grad);
   }
@@ -426,9 +441,10 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
     uSway: { value: 1 },
     uCut: { value: new THREE.Vector4(0, 0, 0, 0.3) },
     uCutC: { value: new THREE.Vector2(0, 0) },
-    uBarkA: { value: new THREE.Color('#2A1C12') },
-    uBarkB: { value: new THREE.Color('#6B5640') },
+    uBarkA: { value: new THREE.Color('#2B2018') },
+    uBarkB: { value: new THREE.Color('#6E6152') },
     uLichen: { value: new THREE.Color('#8C9278') },
+    BARK: { value: new THREE.Vector3(BARK_LOOK.furrows, BARK_LOOK.plates, BARK_LOOK.wander) },
   };
   const barkMat = stdMat(cin, { color: '#ffffff', roughness: 0.92, env: 0.1, side: THREE.DoubleSide });
   barkMat.onBeforeCompile = (sh) => {

@@ -131,6 +131,8 @@ export const V1 = {
   board: ['FILM THE LIGHT', 'STEAL THE CODE?'],
   /** S2: the exhibit's plate on the turntable's rim */
   exhibit: 'EXHIBIT 1',
+  /** SETUP · S3 "…a tiny power light": the legend silk-screened on the speaker's panel beside the light */
+  ledLegend: 'POWER',
   /** SETUP · S4 "Film that light and nothing else": the studio camera's green viewfinder */
   viewfinder: { mark: 'LIGHT ONLY', cam: 'CAM 2' },
   /** SETUP · S5 "can you steal the phone's secret code tonight?": the phone's lock screen */
