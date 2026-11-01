@@ -350,7 +350,12 @@ const section: CinemaSection = {
     B.set('nameR', SHARED.count.unwatched);
     B.set('numL', String(steps[0] - steps[2]));
     B.set('numR', String(steps[2]));
-    B.set('cap', SHARED.count.map);
+    // sweep 7: the head and both long rows stood empty over the score (the E4 close is half empty slots): the count's
+    // board as choruses 1 and 2 fill it (b-chorus › chorusBoard): THE COUNT, the map's name, the goal, who counts
+    B.set('head', SHARED.count.title, { tone: 'yellow' });
+    B.set('line1', SHARED.count.map);
+    B.set('line2', SHARED.count.goal);
+    B.set('cap', SHARED.count.observers);
     B.hang('numR', String(steps[3]), T.zero, { lift: T.echoShut2 });
     B.hang('numL', String(steps[0]), T.zero + E_CHORUS3.watchedLag);
     B.drop('cap', E_CHORUS3.nationsCap, T.mean);
