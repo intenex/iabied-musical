@@ -104,9 +104,14 @@ const S6 = { l: { a: V(1.55, 1.15, -12.2), b: V(1.4, 1.3, -13.0), look: 0.5, fov
 const LAMP_AT = { pos: V(-2.45, 0.765, 1.0), yaw: 0.2, level: 1 };
 /** S7: the calendar on A's bench (world) and the camera close on it (a → b) */
 const CAL_AT = V(-1.55, 0.765, 0.8);
-const S7 = { l: { a: V(-1.3, 0.95, 1.25), b: V(-1.36, 0.93, 1.17), tgt: V(-1.57, 0.88, 0.8), fov: 32 }, p: { a: V(-1.31, 0.96, 1.3), b: V(-1.36, 0.94, 1.22), tgt: V(-1.57, 0.88, 0.8), fov: 46 } };
+const S7 = { l: { a: V(-1.3, 0.95, 1.25), b: V(-1.36, 0.93, 1.17), tgt: V(-1.57, 0.88, 0.8), fov: 32 }, p: { a: V(-1.31, 0.96, 1.3), b: V(-1.36, 0.94, 1.22), tgt: V(-1.57, 0.84, 0.8), fov: 46 } };
 /** S7: a warm raking light low from the right across the calendar's page (world position, power) */
 const CAL_RAKE = { pos: V(-1.05, 0.86, 0.95), power: 0.25 };
+/** S7 (sweep 7): a soft light from above and behind the calendar onto the bench in front of it, so the slate top shows
+ *  as a sheen round the calendar's foot and it stands on the bench instead of hanging in the dark (the close crops the
+ *  stand); from behind it leaves the page to the rake and rims the calendar's edges: position, aim, cone, softness,
+ *  power */
+const CAL_POOL = { pos: V(-1.75, 1.25, 0.35), at: V(-1.5, 0.76, 1.0), angle: 0.5, penumbra: 0.9, power: 3 };
 /** S8: the uplink set (world; outside the hall, which is hidden in this shot) and the camera (close → wide, relative to the port) */
 const UPLINK_AT = V(48, 1.0, 30);
 const S8 = { l: { near: V(-0.11, 0.065, 0.17), far: V(-0.3, 0.2, 0.85), fov: 32 }, p: { near: V(-0.08, 0.07, 0.2), far: V(-0.22, 0.22, 1.1), fov: 48 } };
@@ -164,6 +169,7 @@ interface St {
   line: CriticalLine;
   lamp: DeskLamp;
   calRake: THREE.SpotLight;
+  calPool: THREE.SpotLight;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -249,11 +255,15 @@ const section: CinemaSection = {
     calRake.position.copy(CAL_RAKE.pos);
     calRake.target.position.copy(CAL_AT).add(V(0, 0.1, 0));
     hall.group.add(calRake, calRake.target);
+    const calPool = new THREE.SpotLight(new THREE.Color(1.0, 0.86, 0.68), 0, 3, CAL_POOL.angle, CAL_POOL.penumbra, 2);
+    calPool.position.copy(CAL_POOL.pos);
+    calPool.target.position.copy(CAL_POOL.at);
+    hall.group.add(calPool, calPool.target);
     const dl = doorLampLight();
     dl.position.copy(DOOR_LAMP);
     dl.intensity = DOOR_LAMP_POWER;
     hall.group.add(dl);
-    ST.set(ctx, { T, hall, log, dr, braids, answers, seam, proofs, cal, up, line, lamp, calRake });
+    ST.set(ctx, { T, hall, log, dr, braids, answers, seam, proofs, cal, up, line, lamp, calRake, calPool });
   },
 
   prepare(ctx, t) {
@@ -379,6 +389,7 @@ const section: CinemaSection = {
     st.up.update(t, { plug: seg(t, T.connect, T.world), link: T.world, wake: T.worldEnd, city: 0.3 + 0.7 * seg(t, T.worldEnd, T.end) });
     st.lamp.update(LAMP_AT.level);
     st.calRake.intensity = shot.id === 's7' ? CAL_RAKE.power : 0;
+    st.calPool.intensity = shot.id === 's7' ? CAL_POOL.power : 0;
     st.log.update(t);
   },
 
