@@ -53,13 +53,16 @@ const CONTACT = 0.005;
  *  side, their tails met first and held the heads a head's width apart (235.6); each looking at the other's head put a
  *  beak into a cheek (234.9-235.9) */
 const NUZZLE = { herYaw: 0.3, himYaw: 0.2, turn: 0.25, up: 0.12, herTilt: 0.45, himTilt: 0.25, roll: 0.22, ahead: 0 };
+/** look-dev: `?cnnuzzle=herYaw=0.5;himYaw=0.1` (any NUZZLE key; also `nestle` for NESTLE, `wingFold` for NUZZLE_WING) */
+const NUZZLE_DEV: Record<string, number> = {};
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnnuzzle') : null;
-  if (q) for (const kv of q.split(';')) (NUZZLE as Record<string, number>)[kv.split('=')[0]] = Number(kv.split('=')[1]);
+  if (q) for (const kv of q.split(';')) NUZZLE_DEV[kv.split('=')[0]] = Number(kv.split('=')[1]);
+  for (const k of Object.keys(NUZZLE)) if (k in NUZZLE_DEV) (NUZZLE as Record<string, number>)[k] = NUZZLE_DEV[k];
 }
 /** C: their inner wings, reaching toward each other while they lie side by side, fold back this much as she rests on
  *  him (0..1 of the reach), so the wings don't meet before the heads do */
-const NUZZLE_WING = 0.7;
+const NUZZLE_WING = NUZZLE_DEV.wingFold ?? 0.7;
 /** A: the low wide behind them (offset from the pair: right, up, back) and its fov (landscape, portrait) */
 const A_CAM = { off: new THREE.Vector3(0.38, 0.16, 1.15), fov: [50, 70] };
 /** B: over their shoulders (offset from the pair) */
@@ -114,7 +117,8 @@ const pairC = () => G(PAIR.x, PAIR.z, 0.07);
 /** between their heads at full rest (setup): outro C's camera frames this fixed point */
 let restHeads = new THREE.Vector3();
 /** the solved shift (setup: solveNestle) */
-let shift = NESTLE;
+const NESTLE_MAX = NUZZLE_DEV.nestle ?? NESTLE;
+let shift = NESTLE_MAX;
 function herShift(t: number) {
   return shift * smooth(seg(t, T.i - 0.3, T.hope + 0.1));
 }
@@ -243,9 +247,9 @@ function solveNestle() {
     posePair(tRest);
     return nearestGap(W.her.surfacePoints(2), W.him.surfacePoints(2));
   };
-  if (gapAt(NESTLE) >= CONTACT) return NESTLE;
+  if (gapAt(NESTLE_MAX) >= CONTACT) return NESTLE_MAX;
   let lo = 0;
-  let hi = NESTLE;
+  let hi = NESTLE_MAX;
   if (gapAt(0) < CONTACT) return 0;
   for (let i = 0; i < 14; i++) {
     const m = (lo + hi) / 2;
