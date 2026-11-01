@@ -88,9 +88,15 @@ const AHEAD_PER = 3;
  *  below (a slide in from the side swept the finger across the crown); HAND_OVER is its landing's overshoot */
 const HAND_REACH = 0.9;
 const HAND_OVER = 0.02;
-/** C: the hand card sits this far (squares) in front of the queen's crown along the lens's line of sight; it
- *  flinches back RECOIL_LAG s after the line lands, a spring of RECOIL_HZ */
-const HAND_FRONT = 0.18;
+/** C: the grip is ON the queen's crown; the hand (with the index finger) stands HAND_LAYER squares behind it along
+ *  the lens's line of sight and the thumb HAND_LAYER in front (ch2-hand.ts: each scaled about the lens, so the hand
+ *  looks one piece), so the crown sits between finger and thumb and the thumb's tip covers it (sweep 7: the whole
+ *  card stood 0.18 in front, and the crown showed through the gap, never held). The thumb closes on the crown from
+ *  GRIP_CLOSE[0] s before "know" to GRIP_CLOSE[1] after, and springs open as the hand flinches; it flinches back
+ *  RECOIL_LAG s after the line lands, a spring of RECOIL_HZ */
+const HAND_LAYER = 0.25;
+const GRIP_CLOSE: [number, number] = [0.08, 0.14];
+const GRIP_OPEN = 0.12;
 /** C: where on the queen the grip closes (a fraction of its height: the band under the crown), taken from the
  *  queen standing on its square, so the hand never follows it down when it topples after the strike */
 const CROWN_H = 0.82;
@@ -402,16 +408,17 @@ const section: CinemaSection = {
     const reach = move(t, T.you1 - C_LEAD, T.know1 + 0.15, { over: HAND_OVER, settle: 0.3, pIn: 1.6, pOut: 2.8 });
     const away = 1 - reach + move(t, T.allowed1 + RETREAT_LAG, T.allowed1 + RETREAT_LAG + RETREAT, { pIn: 1.5, pOut: 1.8 });
     const recoil = springStep(t, T.allowed1 + RECOIL_LAG, RECOIL_HZ, 0.5);
-    // the grip on the crown AS THE CAMERA SEES IT: the hand card sits HAND_FRONT nearer the lens than the crown,
-    // on the line from the lens to it, so the crown shows in the gap between finger and thumb (never a piece behind)
+    // the grip on the crown: the finger's layer behind it and the thumb's in front, along the lens's line of sight
     const queen = chess().game.piece(C_PIECE);
     queen.group.updateWorldMatrix(true, false);
     const crown = queen.group.localToWorld(V(0, queen.geo.top * CROWN_H, 0));
     const lens = camFor(ctx, 'C', t, sub.frameT).pos;
-    const grip = crown.clone().addScaledVector(lens.clone().sub(crown).normalize(), HAND_FRONT * SQ);
-    W.hand.group.position.copy(grip).add(V(HAND_REACH * away * Math.abs(away) + RECOIL[0] * recoil, 0.55 * HAND_REACH * away + RECOIL[1] * recoil, 0));
+    W.hand.group.position.copy(crown).add(V(HAND_REACH * away * Math.abs(away) + RECOIL[0] * recoil, 0.55 * HAND_REACH * away + RECOIL[1] * recoil, 0));
     W.hand.group.rotation.set(0, -0.12, 0.12 * away * Math.abs(away) - 0.08 * recoil);
     W.hand.group.visible = s === 'C';
+    W.hand.group.updateMatrixWorld(true);
+    const close = smooth(seg(t, T.know1 - GRIP_CLOSE[0], T.know1 + GRIP_CLOSE[1])) * (1 - smooth(seg(t, T.allowed1 + RECOIL_LAG, T.allowed1 + RECOIL_LAG + GRIP_OPEN)));
+    W.hand.set({ open: 1 - close, eye: W.hand.group.worldToLocal(lens.clone()), layer: HAND_LAYER });
     // ---- D: the question on the squares
     W.how.group.visible = s === 'D';
     if (s === 'D') W.how.update(t, howState(cin.portrait));

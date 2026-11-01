@@ -14,8 +14,15 @@ import { PS } from '../palette.ts';
  *   const hand = new CodexHand(env);  group.add(hand.group);
  *   hand.group.position / rotation    the GRIP (the gap between thumb and fingertip, where the piece's
  *                                     head goes) is at the group's origin; the forearm runs up +y, out +x
- *   hand.set({ open })                open 0..1 (the thumb swings away from the finger: 1 = reaching, 0 = gripping)
+ *   hand.set({ open, eye, layer })    open 0..1 (the thumb swings away from the finger: 1 = reaching, 0 = gripping);
+ *                                     eye = the lens in the group's local space, layer = depth (local units)
  * Size: HAND_LEN (fingertips to cuff) in board squares; scale the group to world.
+ *
+ * Two layers (sweep 7): a flat card can't hold anything, so the hand is cut in two at the base of the thumb. The
+ * hand with its index finger stands `layer` BEHIND the grip (behind the piece's head), the thumb `layer` IN FRONT of
+ * it, each moved along the line to the lens and scaled about the lens so the two still line up exactly in the
+ * picture (one painted hand); the head then sits between finger and thumb in depth: it hides the finger's pad and
+ * the thumb's tip covers it. The thumb turns on its base (`THUMB`) to open and close the pinch.
  */
 
 export const HAND_LEN = 2.0;
@@ -33,6 +40,9 @@ const GRIP = { x: 319, y: 950 };
 const TIP_Y = 1000;
 
 type Pt = [number, number];
+
+/** the thumb (front layer): where it turns (canvas px) and how far (rad, + opens it away from the finger, - closes) */
+export const THUMB = { pivot: [425, 775] as Pt, open: 0.1, closed: -0.07 };
 
 /** the hand's outline (canvas px, y down): back of the hand, index finger, the grip gap, thumb, palm */
 const HAND: Pt[][] = [
@@ -192,8 +202,18 @@ function paint(c: CanvasRenderingContext2D) {
   c.restore();
 }
 
+/** the hand without its thumb (cut across the thumb's base), and the thumb (with a flap over the palm, so the
+ *  turning thumb never opens a gap at its base) */
+const REST: Pt[][] = [...HAND.slice(0, 6), [[355, 735], [395, 765], [440, 795], [478, 820]], ...HAND.slice(9)];
+const THUMB_SHAPE: Pt[][] = [HAND[6], HAND[7], HAND[8], [[478, 820], [478, 760], [440, 700], [400, 695]], [[400, 695], [375, 700], [360, 715], [355, 735]]];
+
 export class CodexHand {
   readonly group = new THREE.Group();
+  /** the layers: the hand behind the grip, the thumb in front (its pivot turns it) */
+  readonly back = new THREE.Group();
+  readonly front = new THREE.Group();
+  private thumbPivot = new THREE.Group();
+  private sc = 1;
   constructor(env: THREE.Texture) {
     const cv = document.createElement('canvas');
     cv.width = CW;
@@ -202,39 +222,81 @@ export class CodexHand {
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
-    // the slab: the outline (with the paper margin) sampled from the curves, in canvas px, y flipped
-    const pts: THREE.Vector2[] = [];
-    for (const [p0, p1, p2, p3] of HAND) for (let k = 0; k < 10; k++) {
-      const [x, y] = bez(p0, p1, p2, p3, k / 10);
-      pts.push(new THREE.Vector2(x, -y));
-    }
-    // grow the outline by the paper margin (about 16 px) along the normals
-    const n = pts.length;
-    const grown = pts.map((p, i) => {
-      const a = pts[(i + n - 1) % n];
-      const b = pts[(i + 1) % n];
-      const tg = b.clone().sub(a).normalize();
-      // the path runs clockwise on screen (y down) → counter-clockwise after the flip; outward = right of the tangent
-      return p.clone().add(new THREE.Vector2(tg.y, -tg.x).multiplyScalar(16));
-    });
-    const shape = new THREE.Shape(grown);
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 14, bevelEnabled: false, curveSegments: 1 });
-    // cap uvs → canvas uvs
-    const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
-    const pos = geo.getAttribute('position') as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / CW, 1 + pos.getY(i) / CH);
-    uv.needsUpdate = true;
     // grip at the origin, HAND_LEN from the fingertips to the cuff (canvas y 214)
-    const s = HAND_LEN / (TIP_Y - 214);
-    geo.translate(-GRIP.x, GRIP.y, -7);
-    geo.scale(s, s, s);
-    geo.computeVertexNormals();
+    const s = (this.sc = HAND_LEN / (TIP_Y - 214));
+    // a slab: the outline (with the paper margin where `margin` says so) sampled from the curves, canvas px, y flipped
+    const slab = (segs: Pt[][], margin: boolean[], depth = 14) => {
+      const pts: THREE.Vector2[] = [];
+      const grow: number[] = [];
+      segs.forEach(([p0, p1, p2, p3], si) => {
+        for (let k = 0; k < 10; k++) {
+          const [x, y] = bez(p0, p1, p2, p3, k / 10);
+          pts.push(new THREE.Vector2(x, -y));
+          grow.push(margin[si] ? 16 : 0);
+        }
+      });
+      // grow the outline by the paper margin (about 16 px) along the normals (not along a cut inside the hand)
+      const n = pts.length;
+      const grown = pts.map((p, i) => {
+        const a = pts[(i + n - 1) % n];
+        const b = pts[(i + 1) % n];
+        const tg = b.clone().sub(a).normalize();
+        // the path runs clockwise on screen (y down) → counter-clockwise after the flip; outward = right of the tangent
+        return p.clone().add(new THREE.Vector2(tg.y, -tg.x).multiplyScalar(grow[i]));
+      });
+      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(grown), { depth, bevelEnabled: false, curveSegments: 1 });
+      // cap uvs → canvas uvs
+      const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+      const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / CW, 1 + pos.getY(i) / CH);
+      uv.needsUpdate = true;
+      geo.translate(-GRIP.x, GRIP.y, -depth / 2);
+      geo.scale(s, s, s);
+      geo.computeVertexNormals();
+      return geo;
+    };
     const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, envMap: env, envMapIntensity: 0.04 });
     const edge = new THREE.MeshStandardMaterial({ color: PS.amate, roughness: 1, envMap: env, envMapIntensity: 0.04 });
-    const mesh = new THREE.Mesh(geo, [face, edge]);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    this.group.add(mesh);
+    // the slab's sides take the painting too (their uvs are the canvas at that point): along the cut at the thumb's
+    // base that is skin, so the two layers meet without a pale seam; along the outline, the paper margin and its ink
+    void edge;
+    const mk = (geo: THREE.BufferGeometry) => {
+      const m = new THREE.Mesh(geo, [face, face]);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    };
+    this.back.add(mk(slab(REST, REST.map((_, i) => i !== 6))));
+    // the thumb turns about its base: pivot (canvas) → local
+    const pv = new THREE.Vector3((THUMB.pivot[0] - GRIP.x) * s, (GRIP.y - THUMB.pivot[1]) * s, 0);
+    this.thumbPivot.position.copy(pv);
+    // the thumb is a thin card: lit from above, a thick one's top wall drew a pale line across the palm at its base
+    const thumb = mk(slab(THUMB_SHAPE, [true, true, true, false, false], 3));
+    thumb.position.copy(pv).negate();
+    this.thumbPivot.add(thumb);
+    this.front.add(this.thumbPivot);
+    this.group.add(this.back, this.front);
   }
-  set(_o: { open?: number }) {}
+  /**
+   * open 0..1 (1 = the thumb swung away, reaching; 0 = closed on the piece); eye = the lens in the group's local
+   * space; layer = how far behind / in front of the grip the hand and the thumb stand (local units, along the line
+   * to the lens; each layer is scaled about the lens so the picture of the hand is unchanged)
+   */
+  set(o: { open?: number; eye?: THREE.Vector3; layer?: number }) {
+    const open = Math.min(1, Math.max(0, o.open ?? 1));
+    this.thumbPivot.rotation.z = THUMB.closed + (THUMB.open - THUMB.closed) * open;
+    const place = (g: THREE.Group, d: number) => {
+      if (!o.eye || !o.layer) {
+        g.position.set(0, 0, 0);
+        g.scale.setScalar(1);
+        return;
+      }
+      const D = o.eye.length();
+      const k = (D - d) / D;
+      g.position.copy(o.eye).multiplyScalar(1 - k);
+      g.scale.setScalar(k);
+    };
+    place(this.back, -(o.layer ?? 0));
+    place(this.front, o.layer ?? 0);
+  }
 }
