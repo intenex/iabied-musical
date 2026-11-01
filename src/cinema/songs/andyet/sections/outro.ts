@@ -125,6 +125,18 @@ const PEER_AZ = [1.2, 2.0] as const;
 /** in the peer and the crane the AI piece's own light is held down so its lattice reads (and the bloom with it) */
 const AI_LIGHT_PEER = 0.6;
 const BLOOM_PEER = 0.6;
+/**
+ * the peer and the crane's light (sweep 7: ~20 s of grey masks over a dim board, the plainest long hold). The candles are
+ * out, so the cold light we're left with does the work, as the warm board did for the gods in the intro's peer: the
+ * board's glow rises (board; it under-lights the leaning human masks in Cherenkov blue), and the oculus beam opens
+ * over the table (moon; the dust motes drift in it); the masks' own cold fill drops to `fill` (x their lean light) so the
+ * board's light from below models the faces. All ease in over `in` s from the orbit's start and hold.
+ * aimUp: the orbit aims this much higher (m, 16:9 / 9:16) so the leaning masks stand in the frame, not cut by its top.
+ */
+const PEER_LOOK = { board: 1.6, moon: 0.8, fill: 0.55, in: 2.5, aimUp: [0.14, 0.1] as const };
+/** the crane's first leg (up off the orbit to the high mid pose) takes this share of the crane; it was 0.35 and peaked at
+ *  29 px a frame (16:9) and 47 (9:16); the longer leg keeps it calm */
+const CRANE_SPLIT = 0.5;
 /** the orbit runs until CRANE_AT, then the crane up and away until the end card */
 const ORBIT_LEAD = 0.45;
 const CRANE_AT = 194.5;
@@ -257,7 +269,7 @@ function squareLit(T: T, t: number, k: number) {
 }
 
 // ---------------------------------------------------------------- masks
-function humanPoses(T: T, t: number) {
+function humanPoses(T: T, t: number, look = 0) {
   const out: Partial<Record<GodId, MaskPose & { show?: number }>> = {};
   GODS.forEach((g, k) => {
     const li = LEAN_ORDER.indexOf(g);
@@ -266,7 +278,7 @@ function humanPoses(T: T, t: number) {
     void k;
     const lean = easeInOutCubic(seg(t, LEAN_FROM + li * LEAN_STEP, LEAN_FROM + li * LEAN_STEP + 1.6));
     const peer = smooth(seg(t, PEER_AT + li * 0.12, PEER_AT + li * 0.12 + 1.4));
-    out[g] = { show, lean, peer, light: 1 + 0.5 * lean, turnTo: square2Pos(1), turn: 0.7 * lean };
+    out[g] = { show, lean, peer, light: (1 + 0.5 * lean) * lerp(1, PEER_LOOK.fill, look), turnTo: square2Pos(1), turn: 0.7 * lean };
   });
   return out;
 }
@@ -324,7 +336,7 @@ function camera(T: T, t: number, P: boolean): CamPose {
     const az = lerp(PEER_AZ[0], PEER_AZ[1], u);
     const R = P ? 1.75 : 1.95;
     const pos = pair.clone().add(V(Math.sin(az) * R, P ? lerp(0.34, 0.42, u) : lerp(0.46, 0.52, u), Math.cos(az) * R));
-    const tgt = pair.clone().add(V(-Math.sin(az) * 3.5, P ? lerp(1.0, 1.15, u) : lerp(0.72, 0.82, u), -Math.cos(az) * 3.5));
+    const tgt = pair.clone().add(V(-Math.sin(az) * 3.5, (P ? lerp(1.0, 1.15, u) : lerp(0.72, 0.82, u)) + PEER_LOOK.aimUp[P ? 1 : 0], -Math.cos(az) * 3.5));
     return pose(pos, tgt, P ? 58 : 50, 0.006, R + 0.05);
   };
   if (sh === 'peer') return orbit(t);
@@ -334,7 +346,7 @@ function camera(T: T, t: number, P: boolean): CamPose {
   const a = orbit(CRANE_AT);
   const mid = pose(at(ATN - 0.02, 4.8, 2.3), V(-0.3, 0.7, -0.9), P ? 54 : 44, 0.016);
   const far = P ? pose(at(ATN - 0.12, 8.4, 4.6), V(-0.6, 0.15, -1.0), 54, 0.012) : pose(at(ATN - 0.2, 6.9, 3.7), V(-0.7, 0.25, -1.0), 48, 0.014);
-  const c = u < 0.35 ? lerpCam(a, mid, smooth(u / 0.35)) : lerpCam(mid, far, smooth((u - 0.35) / 0.65));
+  const c = u < CRANE_SPLIT ? lerpCam(a, mid, smooth(u / CRANE_SPLIT)) : lerpCam(mid, far, smooth((u - CRANE_SPLIT) / (1 - CRANE_SPLIT)));
   // keep drifting away after "said"
   c.pos.addScaledVector(at(ATN, 1, 0.5).normalize(), 0.18 * Math.max(0, t - T.said));
   return c;
@@ -400,23 +412,25 @@ const section: CinemaSection = {
     const head = lp.head();
     const masks: Partial<Record<GodId, MaskPose>> = {};
     for (const g of GODS) masks[g] = { light: 0, glow: 0 };
+    // the cold light of the peer and the crane (PEER_LOOK)
+    const look = smooth(seg(t, T.bag + ORBIT_LEAD, T.bag + ORBIT_LEAD + PEER_LOOK.in));
     gt.update({
       t,
       hall: 0.55,
-      moonShaft: 0.35,
+      moonShaft: lerp(0.35, PEER_LOOK.moon, look),
       candles: 0,
       gutter: 1,
       smoke: 1 - 0.6 * smooth(seg(t, T.start, T.said)),
       // the ape-god's wick smokes hardest; the rest are thin threads
       smokeOf: (c) => (c.kind === 'ape' ? 1 : 0.45),
       ember: (0.85 + 0.15 * Math.sin(t * 2.3)) * (1 - smooth(seg(t, T.said, T.said + 1.2))),
-      board: 0.85,
+      board: lerp(0.85, PEER_LOOK.board, look),
       boardCold: 0.85,
       track: 1,
       track2: 1,
       track2Light: (i) => (i === 1 ? 0.9 * hit(t, T.moves, 0.6) + 0.35 * smooth(seg(t, T.moves, T.moves + 0.3)) + 0.5 * hit(t, T.bag, 0.4) : GHOST_SQ.includes(i) ? 0.6 * squareLit(T, t, GHOST_SQ.indexOf(i)) * (1 - seg(t, CRANE_AT, CRANE_AT + 2.5)) : 0),
       masks,
-      humans: humanPoses(T, t),
+      humans: humanPoses(T, t, look),
       plates: { new: said },
       newChair: 1,
       newChairGlow: 0.6 + 0.4 * said,

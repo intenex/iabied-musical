@@ -5,6 +5,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { frameMarks } from '../../../hud.ts';
 import { seg, easeInOutCubic, easeOutExpo, hit, lerp, shake } from '../../../kit/anim.ts';
 import { getGodTable, attachGodTable, GT, SEAT_ANGLE, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
+import { releaseHandKey } from './v1.ts';
 import { cardsReady, ObjectionCard, WaxSeal, Hand, sealMotion, CARDS_LIGHT, GODS, cardBox, dealMotion, type CardFront, type CardBack } from '../../../heroes/cards.ts';
 import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { findLine, wordT } from './v1-time.ts';
@@ -247,6 +248,7 @@ const section: CinemaSection = {
     // the shot comes from the output frame's time, so a cut frame never double-exposes two shots (07-cinema.md)
     const s = shotAt(sub.frameT);
     attachGodTable(W.gt, ctx);
+    releaseHandKey();
     CARDS_LIGHT.set({ time: t, flare: 0 });
     // the pieces as verse 1 left them: the redwood grown, the colony spread
     poseCast(W.cast, t, { redwood: { grow: 1 }, bacteria: { spread: 1 } });

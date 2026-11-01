@@ -47,9 +47,15 @@ export function pieceMat(freq = 260, o: { glowAmt?: number; rimAmt?: number; lin
 export { withGlow };
 
 /** paper with ink: MeshStandardMaterial + a procedural ink layer in world xz */
+/** the lamp pool on the board: (centre x, centre z, radius, how dark the paper falls outside it 0..1), set per shot */
+export const POOL_U = { value: new THREE.Vector4(0, 0, 100, 0) };
+/** the paper's tooth (world height of its fibre relief): raking light shows it; 0 = flat */
+export const TOOTH_U = { value: 0 };
 function tableMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0, envMapIntensity: 0.18 });
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uPool = POOL_U;
+    sh.uniforms.uTooth = TOOTH_U;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vTW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -58,6 +64,8 @@ function tableMaterial() {
         '#include <common>',
         /* glsl */ `#include <common>
         varying vec3 vTW;
+        uniform vec4 uPool;
+        uniform float uTooth;
         float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h12(i), h12(i+vec2(1,0)), f.x), mix(h12(i+vec2(0,1)), h12(i+vec2(1,1)), f.x), f.y); }
         float fb2(vec2 p){ float s = 0.0, a = 0.5; for(int i = 0; i < 5; i++){ s += a * n2(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
@@ -103,7 +111,25 @@ function tableMaterial() {
           col = mix(col, blue, clamp(g1 * 0.14 + g2 * 0.3, 0.0, 1.0));
           col = mix(col, vec3(0.42, 0.3, 0.18), clamp(contour * 0.32, 0.0, 1.0));
           col = mix(col, ink, clamp(ring * 0.5 + spoke * 0.3 + rule * 0.7, 0.0, 1.0));
+          // the lamp pool: outside it the paper falls off toward the dark hall (a soft, wide penumbra)
+          float pr = length(p - uPool.xy) / max(uPool.z, 1e-3);
+          col *= mix(1.0, 1.0 - uPool.w, smoothstep(0.55, 1.35, pr));
           diffuseColor.rgb *= col;
+        }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        /* glsl */ `#include <normal_fragment_maps>
+        if (uTooth > 0.0) {
+          // the paper's tooth: a fibre relief bump-mapped from screen derivatives (fades out where it would alias)
+          vec2 pt = vTW.xz;
+          float fadeT = 1.0 - smoothstep(0.004, 0.016, length(fwidth(pt)));
+          float hh = (fb2(pt * vec2(38.0, 9.0)) + 0.5 * fb2(pt * vec2(140.0, 36.0) + 5.0)) * uTooth * fadeT;
+          vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+          vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+          float det = dot(dpx, r1);
+          vec3 grad = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2);
+          normal = normalize(abs(det) * normal - grad);
         }`,
       );
   };
@@ -117,8 +143,14 @@ export interface World {
   rim: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   candles: THREE.Group;
-  /** point the key's shadow box at a set (centre, half-size), wobbling the key over a disc for soft shadows */
-  aimKey(center: THREE.Vector3, half: number, k: number, n: number, soft?: number): void;
+  /** point the key's shadow box at a set (centre, half-size), wobbling the key over a disc for soft shadows;
+   *  `dir` (towards the light) overrides KEY_DIR for this shot (KEY_DIR also steers the pieces' engraving: leave it) */
+  aimKey(center: THREE.Vector3, half: number, k: number, n: number, soft?: number, dir?: THREE.Vector3): void;
+  /** where the cool rim comes from, as an offset from the set (default 2.5, 3.2, -6: behind right, about 27° up);
+   *  a lower rim grazes the silhouettes and leaves the flat paper alone */
+  rimFrom: THREE.Vector3;
+  /** the hall's warm haze: 0 = the old near-black walls, 1 = the candle glow low on them */
+  hallGlow(amt: number): void;
 }
 
 export function buildWorld(renderer: THREE.WebGLRenderer, lens: Record<string, THREE.IUniform>): World {
@@ -140,10 +172,21 @@ export function buildWorld(renderer: THREE.WebGLRenderer, lens: Record<string, T
   apron.position.y = -0.47;
   root.add(apron);
   // the hall: dark warm walls far away, candles that fall into bokeh
-  const hall = new THREE.Mesh(
-    new THREE.CylinderGeometry(22, 22, 14, 64, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x0b0806, side: THREE.BackSide }),
-  );
+  const hallGeo = new THREE.CylinderGeometry(22, 22, 14, 64, 24, true);
+  {
+    // the walls glow faintly warm low down (the candles' light on old wood), black above
+    const pa = hallGeo.getAttribute('position');
+    const col = new Float32Array(pa.count * 3);
+    for (let i = 0; i < pa.count; i++) {
+      const y = pa.getY(i) + 4;
+      const a = pa.getX(i) === 0 && pa.getZ(i) === 0 ? 0 : Math.atan2(pa.getZ(i), pa.getX(i));
+      const band = Math.exp(-Math.pow((y - 0.9) / 2.4, 2)) * (0.75 + 0.25 * Math.sin(a * 5.0 + 1.3));
+      col.set([0.0033 + 0.05 * band, 0.0024 + 0.024 * band, 0.0018 + 0.009 * band], i * 3);
+    }
+    hallGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  }
+  const hallMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.BackSide });
+  const hall = new THREE.Mesh(hallGeo, hallMat);
   hall.position.y = 4;
   root.add(hall);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(22, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x070504 }));
@@ -203,15 +246,16 @@ export function buildWorld(renderer: THREE.WebGLRenderer, lens: Record<string, T
   root.add(hemi);
 
   const GOLD = Math.PI * (3 - Math.sqrt(5));
+  const rimFrom = new THREE.Vector3(2.5, 3.2, -6);
   const tmpR = new THREE.Vector3();
   const tmpU = new THREE.Vector3();
-  const aimKey: World['aimKey'] = (center, half, k, n, soft = 0.035) => {
+  const aimKey: World['aimKey'] = (center, half, k, n, soft = 0.035, dir = KEY_DIR) => {
     // soft shadows: wobble the key direction over a small disc, one point per sub-frame
     const rr = n > 1 ? Math.sqrt((k + 0.5) / n) * soft : 0;
     const th = k * GOLD + 0.7;
-    tmpR.crossVectors(KEY_DIR, new THREE.Vector3(0, 1, 0)).normalize();
-    tmpU.crossVectors(tmpR, KEY_DIR).normalize();
-    const d = KEY_DIR.clone().addScaledVector(tmpR, Math.cos(th) * rr).addScaledVector(tmpU, Math.sin(th) * rr).normalize();
+    tmpR.crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    tmpU.crossVectors(tmpR, dir).normalize();
+    const d = dir.clone().addScaledVector(tmpR, Math.cos(th) * rr).addScaledVector(tmpU, Math.sin(th) * rr).normalize();
     key.target.position.copy(center);
     key.position.copy(center).addScaledVector(d, 12);
     const cam = key.shadow.camera;
@@ -223,10 +267,26 @@ export function buildWorld(renderer: THREE.WebGLRenderer, lens: Record<string, T
     key.target.updateMatrixWorld();
     key.updateMatrixWorld();
     rim.target.position.copy(center);
-    rim.position.copy(center).add(new THREE.Vector3(2.5, 3.2, -6));
+    rim.position.copy(center).add(rimFrom);
     rim.target.updateMatrixWorld();
   };
-  return { root, table, key, rim, hemi, candles, aimKey };
+  const hallGlow = (amt: number) => {
+    // 0 reproduces the old flat walls (their base colour is in the vertex colours); 1 is the full haze
+    hallMat.color.setScalar(1);
+    const c = hallGeo.getAttribute('color') as THREE.BufferAttribute;
+    if ((hallGeo.userData.amt ?? -1) === amt) return;
+    hallGeo.userData.amt = amt;
+    const base = hallGeo.userData.base ?? (hallGeo.userData.base = Float32Array.from(c.array as Float32Array));
+    const arr = c.array as Float32Array;
+    for (let i = 0; i < arr.length; i += 3) {
+      arr[i] = 0.0033 + (base[i] - 0.0033) * amt;
+      arr[i + 1] = 0.0024 + (base[i + 1] - 0.0024) * amt;
+      arr[i + 2] = 0.0018 + (base[i + 2] - 0.0018) * amt;
+    }
+    c.needsUpdate = true;
+  };
+  hallGlow(0);
+  return { root, table, key, rim, hemi, candles, aimKey, rimFrom, hallGlow };
 }
 
 /** a flat decal lying on the table (canvas texture), slightly lifted to avoid z-fighting */

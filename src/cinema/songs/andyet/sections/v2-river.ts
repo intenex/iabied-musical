@@ -28,6 +28,16 @@ import { V2 } from '../copy.ts';
  */
 
 export const DAM_X = 2.1;
+/** the beaver: where it sits as the shot opens, and where its shuffle up to the dam ends (set coordinates, on the bank) */
+const BEAVER_FROM = new THREE.Vector3(-0.15, 0, 0.28);
+const BEAVER_TO = new THREE.Vector3(-0.12, 0, 0.27);
+/** the stick lands on the crest this far along the dam (toward the beaver's bank), from a low arc this high */
+const STICK_Z = 0.17;
+const STICK_ARC = 0.045;
+/** the gene helix stands here on the bank, on a brass foot this tall */
+const HELIX_AT = new THREE.Vector3(-0.28, 0, 0.25);
+const HX_FOOT = 0.01;
+const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
 const RD = 1.4;
 const DAM_H = 0.55;
 const RIVER_W = 0.42;
@@ -40,6 +50,8 @@ export interface RiverPose {
   stick: number;
   /** the beaver nods as it lays the stick (impulse 0..1) */
   nod: number;
+  /** the beaver shuffles up to its dam before it lays the stick 0..1 */
+  step: number;
   /** the helix rises out of the beaver 0..1, then lights rung by rung (genes 0..1) */
   helix: number;
   genes: number;
@@ -226,9 +238,11 @@ export function buildRiver(): River {
   const beaver = new Piece('beaver', { base: false });
   const BEAVER_S = 0.5;
   beaver.group.scale.setScalar(BEAVER_S);
-  beaver.group.position.set(-0.17, 0.026, 0.26);
+  beaver.group.position.set(BEAVER_FROM.x, 0, BEAVER_FROM.z);
   near.add(beaver.group);
-  const STICK_TO = new THREE.Vector3(0.0, mound(0.12) + 0.01, 0.12);
+  // the stick goes onto the near end of the crest, a short reach from where the beaver ends its shuffle (it was flung
+  // 0.2 m to the middle of the dam, like a dart)
+  const STICK_TO = new THREE.Vector3(0.0, mound(STICK_Z) + 0.01, STICK_Z);
   // the stick in the beaver's arms (part of B's piece): at "dam" it flies onto the crest
   let bStick: THREE.Mesh | null = null;
   beaver.group.traverse((o) => {
@@ -242,10 +256,16 @@ export function buildRiver(): River {
   const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), mS = new THREE.Matrix4();
 
   // ---------------------------------------------------------------- the beaver's genes: a helix that unrolls a tape
+  // it stands on the bank on a turned brass foot, clear of the beaver (it rose out of mid-air behind its body and read
+  // as growing through it), and rises from the board; its top stays where the tape starts (0.53)
   const helix = new THREE.Group();
-  helix.position.set(-0.24, 0.09, 0.24);
+  helix.position.set(HELIX_AT.x, HX_FOOT, HELIX_AT.z);
   near.add(helix);
-  const HX_H = 0.44, HX_R = 0.026, TURNS = 4.0;
+  const HX_H = 0.53 - HX_FOOT, HX_R = 0.026, TURNS = 4.7;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, HX_FOOT, 48).translate(0, HX_FOOT / 2, 0), brassMat(0.28));
+  foot.position.set(HELIX_AT.x, 0, HELIX_AT.z);
+  foot.castShadow = foot.receiveShadow = true;
+  near.add(foot);
   const strand = (ph: number) => {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 160; i++) {
@@ -260,7 +280,7 @@ export function buildRiver(): River {
   const s2 = new THREE.Mesh(strand(Math.PI), strandMat);
   s1.castShadow = s2.castShadow = true;
   helix.add(s1, s2);
-  const NR = 34;
+  const NR = 40;
   const rungGeo = new THREE.CylinderGeometry(0.0024, 0.0024, HX_R * 2, 6).rotateZ(Math.PI / 2);
   const rungMat = new THREE.MeshStandardMaterial({ color: 0xece2cc, roughness: 0.4, emissive: new THREE.Color(0.24, 0.48, 1.0), emissiveIntensity: 0 });
   const rungIdx = new Float32Array(NR);
@@ -287,7 +307,7 @@ export function buildRiver(): River {
   // the tape: unrolls rightward from the helix's top, over the beaver toward its dam
   const TAPE_L = 0.7, TAPE_W = 0.086;
   const tapeG = new THREE.Group();
-  tapeG.position.set(-0.24, 0.09 + HX_H + 0.01, 0.24);
+  tapeG.position.set(HELIX_AT.x, HX_FOOT + HX_H + 0.01, HELIX_AT.z);
   tapeG.rotation.set(-0.32, 0.12, 0.02);
   near.add(tapeG);
   const tapeMat = new THREE.MeshStandardMaterial({ map: tapeTexture(V2.beaver.tapeTitle, V2.beaver.steps), roughness: 0.8, side: THREE.DoubleSide });
@@ -591,9 +611,9 @@ export function buildRiver(): River {
   sunG.add(sunRod);
 
   const at = {
-    beaver: new THREE.Vector3(-0.15, 0.1, 0.26),
+    beaver: new THREE.Vector3(BEAVER_TO.x + 0.02, 0.08, BEAVER_TO.z),
     dam: new THREE.Vector3(0, 0.05, 0.05),
-    helixTop: new THREE.Vector3(-0.24, 0.09 + HX_H, 0.24),
+    helixTop: new THREE.Vector3(HELIX_AT.x, HX_FOOT + HX_H, HELIX_AT.z),
     tape: new THREE.Vector3(0.02, 0.5, 0.26),
     human: new THREE.Vector3(0.62, 0.25, 0.36),
     card: cardG.position.clone(),
@@ -610,7 +630,9 @@ export function buildRiver(): River {
     // beaver: idle breathing, a nod as it lays the stick
     beaver.update({ time: p.t, glow: 0 });
     beaver.group.rotation.set(0, 0.25, -0.18 * p.nod);
-    beaver.group.position.y = 0.026 + 0.002 * Math.sin(p.t * 3.1);
+    // it sits on the bank (its feet on the paper); the shuffle up to the dam has a little hop in it
+    beaver.group.position.set(lerpN(BEAVER_FROM.x, BEAVER_TO.x, p.step), 0.006 * Math.sin(Math.PI * p.step), lerpN(BEAVER_FROM.z, BEAVER_TO.z, p.step));
+    beaver.group.scale.set(BEAVER_S, BEAVER_S * (1 + 0.008 * Math.sin(p.t * 3.1)), BEAVER_S);
     // the stick leaves its arms in an arc and lands on the crest, then stays
     const u = p.stick;
     near.updateMatrixWorld(true);
@@ -624,15 +646,18 @@ export function buildRiver(): River {
       s0.set(0.1, 1, 1);
     }
     flyStick.visible = u > 0;
-    tmp.copy(p0).lerp(STICK_TO, u);
-    tmp.y += 0.08 * 4 * u * (1 - u);
+    // laid, not thrown: a short low arc, easing out as it settles onto the crest, turning to lie across it
+    const ue = u * u * (3 - 2 * u);
+    tmp.copy(p0).lerp(STICK_TO, ue);
+    tmp.y += STICK_ARC * 4 * ue * (1 - ue);
     flyStick.position.copy(tmp);
-    flyStick.quaternion.copy(q0).slerp(qEnd, u);
+    flyStick.quaternion.copy(q0).slerp(qEnd, Math.min(1, ue * 1.3));
     flyStick.scale.copy(s0);
     // the helix rises out of the beaver; rungs light from the bottom up
     helix.scale.set(1, Math.max(0.001, p.helix), 1);
     helix.rotation.y = p.t * 0.9;
     helix.visible = p.helix > 0.001;
+    foot.visible = helix.visible;
     const rsh = (rungMat as any).userData.sh;
     if (rsh) rsh.uniforms.uLitTo.value = p.genes * 1.08;
     tapeG.visible = p.tape > 0.001;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, spring, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { loadFonts } from '../../../../motion/fonts.ts';
-import { buildWorld, type World } from './v2-world.ts';
+import { buildWorld, POOL_U, TOOTH_U, type World } from './v2-world.ts';
 import { buildBalance, type Balance } from './v2-balance.ts';
 import { buildRiver, type River } from './v2-river.ts';
 import { buildTiles, type Tiles } from './v2-tiles.ts';
@@ -100,6 +100,37 @@ const PLATE_LAG = 0.0;
 const MADE_LEAD = 0.1;
 /** the base grade for the bright board */
 const GRADE = { exposure: 0.76, bloom: 0.035, halation: 0.03, vignette: 0.45, contrast: 1.15, grain: 0.045, saturation: 1.08, gamma: 0.92 };
+/**
+ * The board's light, per shot (sweep 7: the river, routes and power shots were flat high-key paper). Each design:
+ * `dir` the key's direction (towards the light; null = the house KEY_DIR, upper left), `key` its intensity and `keyCol`
+ * its colour, `hemi` the sky/paper fill, `rim` the cool Cherenkov rim and `rimFrom` where it comes from (an offset from the
+ * set: low and behind, it grazes the silhouettes and leaves the flat paper warm), `pool` the lamp's pool on the
+ * board ([x, z] offset from the set, radius, how dark the paper falls outside it 0..1), `tooth` the paper's fibre relief
+ * (world height; raking light shows it), `hall` the candle haze low on the hall's walls (0..1).
+ * `house` is everything else in verse 2 (balance, tiles, the town's predict shot, the wheel).
+ */
+const BOARD_LIGHT: Record<'house' | 'river' | 'routes' | 'power', { dir: [number, number, number] | null; key: number; keyCol: [number, number, number]; hemi: number; rim: number; rimFrom: [number, number, number]; pool: [number, number, number, number]; tooth: number; hall: number }> = {
+  house: { dir: null, key: 1.9, keyCol: [1.0, 0.95, 0.86], hemi: 0.32, rim: 1.2, rimFrom: [2.5, 3.2, -6], pool: [0, 0, 100, 0], tooth: 0, hall: 0 },
+  /** the beaver and the human: a low lamp from the front left (about 28°), so both faces (they face each other) catch
+   *  it and their long shadows fall back across the paper in frame; the far board falls off into the candlelit hall */
+  river: { dir: [-0.55, 0.47, 0.69], key: 4.2, keyCol: [1.0, 0.83, 0.64], hemi: 0.1, rim: 2.6, rimFrom: [3.0, 1.3, -6], pool: [0.15, 0.55, 1.3, 0.82], tooth: 0.00035, hall: 1 },
+  /** routes: a raking key from the front left (about 38°), so the game houses cast shadows across the streets */
+  routes: { dir: [-0.7, 0.5, 0.3], key: 3.0, keyCol: [1.0, 0.86, 0.68], hemi: 0.13, rim: 1.6, rimFrom: [3.0, 1.3, -6], pool: [0.25, -0.3, 1.7, 0.8], tooth: 0.00025, hall: 1 },
+  /** the special power: a warm lamp over the human at the centre, the ring in its pool, the board's edge in shadow */
+  power: { dir: [-0.62, 0.62, 0.36], key: 2.7, keyCol: [1.0, 0.86, 0.68], hemi: 0.13, rim: 1.8, rimFrom: [3.0, 1.3, -6], pool: [0, 0.3, 2.9, 0.78], tooth: 0.0002, hall: 1 },
+};
+/** routes: where the crane over the map ends (offsets from the town). It was straight down onto a grey grid; it now
+ *  looks down at about 58° from the south-east, so the houses stand up and cast shadows (sweep 7) */
+/** the light blends from the human's lamp to the house light as the crane leaves for the works (ends this long after
+ *  "damming"), and from the house light into the routes' raking lamp over this long as the chase cranes up to the map */
+const LIGHT_BLEND_WORKS = 0.3;
+const LIGHT_BLEND_ROUTES = 0.85;
+/** routes: the crane from the chase up to the 3/4 look-down takes this long (s; it was 0.62, a whip) */
+const ROUTES_CRANE = 0.85;
+/** routes: the lens's aperture on the map (0 = all sharp) */
+const ROUTES_AP = 0.0022;
+const ROUTES_TOP = { p: [0.86, 2.95, 1.26], q: [0.3, 0, -0.5], pP: [0.9, 4.95, 2.0], qP: [0.7, 0, -0.7] };
+
 /** where each set stands on the table */
 const AT = {
   balance: new THREE.Vector3(-3.4, 0, 2.6),
@@ -120,8 +151,10 @@ const CAR_STOP = -0.17;
 const DIVE = 0.26;
 /** tiles: each tile's slam lasts this long and ends on its word ("predict", "steer") */
 const TILE_FALL = 0.16;
-/** river: the stick leaves the beaver's arms this long before "dam" */
-const STICK_FLIGHT = 0.36;
+/** river: the stick leaves the beaver's arms this long before "dam" (laid in a short low arc onto the crest) */
+const STICK_FLIGHT = 0.3;
+/** river: before that the beaver shuffles up to its dam over this long (v2-river.ts BEAVER_FROM -> BEAVER_TO) */
+const BEAVER_STEP = 0.3;
 /** river: each stamp falls for this long and lands on its word ("trade", "done") */
 const STAMP_FALL = 0.12;
 
@@ -330,6 +363,7 @@ function riverState(T: Times, t: number) {
   return {
     t,
     stick: seg(t, w.dam - STICK_FLIGHT, w.dam),
+    step: smooth(seg(t, w.dam - STICK_FLIGHT - BEAVER_STEP, w.dam - STICK_FLIGHT)),
     nod: hit(t, w.dam - 0.3, 0.25) * (t > w.dam - 0.3 ? 1 : 0) + smooth(seg(t, w.dam - 0.5, w.dam - 0.3)) * (t < w.dam - 0.3 ? 1 : 0),
     helix: easeOutExpo(seg(t, w.dam + 0.05, w.genes)),
     genes: seg(t, w.genes, w.wrote + 0.1),
@@ -396,7 +430,7 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const focusOn = ph === 'beaver' ? (t < w.genes ? L(-0.1, 0.12, 0.25) : L(0.05, 0.3, 0.25)) : ph === 'human' ? L(0.3, 0.3, 0.32) : L(1.2, 0.25, 0);
   ctx.cin.shot(cam.p, cam.q, { fov, focus: cam.p.distanceTo(focusOn), aperture: ph === 'works' ? 0.01 : 0.005 });
   if (ph === 'works') S!.world.aimKey(L(1.5, 0.2, 0), 2.4, k, n);
-  else S!.world.aimKey(L(0.2, 0.2, 0.2), 0.9, k, n);
+  else S!.world.aimKey(L(0.2, 0.2, 0.2), 1.1, k, n, 0.035, KEY_OVERRIDE ?? undefined);
 }
 
 // ---------------------------------------------------------------- shot: the two tiles
@@ -453,13 +487,15 @@ function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   let p = chaseP, q = chaseQ, fov = P ? 52 : 35, focus = chaseP.distanceTo(car.clone().add(V(0.12, 0.08, 0))), ap = 0.004;
   if (t >= T.cut.routes) {
     // steer: crane to the map from above, then dive back into the car
-    const topP = P ? L(0.85, 5.4, -0.42) : L(0.32, 3.55, -0.26), topQ = P ? L(0.85, 0, -0.72) : L(0.32, 0, -0.56);
-    const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + 0.62));
+    const topP = P ? L(...(ROUTES_TOP.pP as [number, number, number])) : L(...(ROUTES_TOP.p as [number, number, number]));
+    const topQ = P ? L(...(ROUTES_TOP.qP as [number, number, number])) : L(...(ROUTES_TOP.q as [number, number, number]));
+    const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + ROUTES_CRANE));
     p = chaseP.clone().lerp(topP, u);
     q = chaseQ.clone().lerp(topQ, u);
     fov = lerp(fov, P ? 44 : 38, u);
     focus = p.distanceTo(q);
-    ap = lerp(0.004, 0.0, u);
+    // a shallow focus on the map's middle: the near and far streets soften a little, so the toy town reads as a miniature
+    ap = lerp(0.004, ROUTES_AP, u);
     const d = seg(t, T.cut.hand - DIVE, T.cut.hand);
     if (d > 0) {
       const e = d * d * d;
@@ -471,7 +507,7 @@ function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   }
   p.add(shake(t * 7, 0.002 * hit(t, w.appear, 0.2), 9));
   ctx.cin.shot(p, q, { fov, focus, aperture: ap });
-  if (t >= T.cut.routes) S!.world.aimKey(L(0.2, 0, -0.2), 2.2, k, n);
+  if (t >= T.cut.routes) S!.world.aimKey(L(0.2, 0, -0.2), 2.2, k, n, 0.035, KEY_OVERRIDE ?? undefined);
   else S!.world.aimKey(L(-0.3, 0, 0.3), 0.9, k, n);
 }
 
@@ -561,16 +597,44 @@ function posePower(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const p = p0.clone().lerp(p1, u), q = q0.clone().lerp(q1, u);
   p.add(shake(t * 6, 0.006 * hit(t, w.power, 0.3), 13));
   ctx.cin.shot(p, q, { fov: P ? 50 : 40, focus: p.distanceTo(O), aperture: lerp(0.01, 0.005, u) });
-  S!.world.aimKey(O.clone(), 3.4, k, n);
+  S!.world.aimKey(O.clone(), 3.4, k, n, 0.035, KEY_OVERRIDE ?? undefined);
   ctx.cin.grade.flash = 0.12 * hit(t, w.power, 0.18);
   ctx.cin.grade.flashColor = [0.85, 0.92, 1.0];
 }
 
 // ---------------------------------------------------------------- pose dispatcher
+/** the shot's key direction override (null = the house KEY_DIR); poses pass it to aimKey */
+let KEY_OVERRIDE: THREE.Vector3 | null = null;
+/** the house key's direction (KEY_DIR in v2-world.ts, towards the light), for blending into a shot's own */
+const HOUSE_DIR: [number, number, number] = [-0.55, 0.95, 0.42];
+/** apply design `a`, blended toward `b` by k (0..1) where a continuous move carries one light into the other
+ *  (the town's chase craning up into the routes; the human's shot craning down-river to the works) */
+function boardLight(W: World, a: keyof typeof BOARD_LIGHT, atA: THREE.Vector3, b: keyof typeof BOARD_LIGHT = a, atB: THREE.Vector3 = atA, k = 0) {
+  const A = BOARD_LIGHT[a], B = BOARD_LIGHT[b];
+  const m = (x: number, y: number) => x + (y - x) * k;
+  const dA = V(...(A.dir ?? HOUSE_DIR)).normalize(), dB = V(...(B.dir ?? HOUSE_DIR)).normalize();
+  KEY_OVERRIDE = A.dir || B.dir ? dA.lerp(dB, k).normalize() : null;
+  W.key.intensity = m(A.key, B.key);
+  W.key.color.setRGB(m(A.keyCol[0], B.keyCol[0]), m(A.keyCol[1], B.keyCol[1]), m(A.keyCol[2], B.keyCol[2]));
+  W.hemi.intensity = m(A.hemi, B.hemi);
+  W.rim.intensity = m(A.rim, B.rim);
+  W.rimFrom.set(m(A.rimFrom[0], B.rimFrom[0]), m(A.rimFrom[1], B.rimFrom[1]), m(A.rimFrom[2], B.rimFrom[2]));
+  // the pool: a house design has no pool (its depth is 0), so blend the depth and keep the real pool's place and size
+  const pa = A.pool[3] > 0 ? A : B, pb = B.pool[3] > 0 ? B : A;
+  const ca = A.pool[3] > 0 ? atA : atB, cb = B.pool[3] > 0 ? atB : atA;
+  POOL_U.value.set(m(ca.x + pa.pool[0], cb.x + pb.pool[0]), m(ca.z + pa.pool[1], cb.z + pb.pool[1]), m(pa.pool[2], pb.pool[2]), m(A.pool[3], B.pool[3]));
+  TOOTH_U.value = m(A.tooth, B.tooth);
+  W.hallGlow(Math.round(m(A.hall, B.hall) * 20) / 20);
+}
 function pose(ctx: SectionCtx, t: number, k: number, n: number) {
   const T = TT!;
   const s = shotAt(T, FT);
   const W = S!.world;
+  // the shot's light (BOARD_LIGHT); where a continuous crane carries one light into the next, it blends over the move
+  if (s === 'river') boardLight(W, 'river', AT.river, 'house', AT.river, smooth(seg(t, T.w.now - CUT_LEAD, T.w.damming + LIGHT_BLEND_WORKS)));
+  else if (s === 'routes' || (s === 'town' && t >= T.cut.routes)) boardLight(W, 'house', AT.town, 'routes', AT.town, smooth(seg(t, T.cut.routes, T.cut.routes + LIGHT_BLEND_ROUTES)));
+  else if (s === 'power') boardLight(W, 'power', AT.power);
+  else boardLight(W, 'house', AT.power);
   ctx.cin.scene.background = new THREE.Color(0x0b0806);
   const g = ctx.cin.grade;
   g.exposure = GRADE.exposure;

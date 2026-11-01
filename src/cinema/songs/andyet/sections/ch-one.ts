@@ -388,7 +388,9 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     const face = Math.atan2(-inward.x, -inward.z);
     rig.piece('redwood', rw.setY(GT.topY), face, { time: t }, SCALE.piece);
     const lift = smooth(seg(t, T.rocket, T.rocket + LIFTOFF));
-    rig.piece('saturn', sv.setY(GT.topY - (1 - rise) * 0.62 * SCALE.piece), face, { time: t, rise: lift }, SCALE.piece);
+    // (it stands on the 1,700 tile, so on the tile's top, not the board's: at GT.topY its base sank 16 mm into the tile and the
+    // tile's printed 1,700 cut through it; sweep 7's collision probe)
+    rig.piece('saturn', sv.setY(GT.tileY - (1 - rise) * 0.62 * SCALE.piece), face, { time: t, rise: lift }, SCALE.piece);
     if (id === 'moon') {
       const u = smooth(seg(t, sp.t0, sp.t1));
       const up = smooth(seg(t, T.rocket - 0.1, T.rocket + LIFTOFF));
