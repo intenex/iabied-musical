@@ -194,6 +194,10 @@ function pillarBox(id: string, x: number): Stitch[] {
     ...shape(`${id}.base`, rect(x - w * 0.56, G, x + w * 0.56, G + 0.012), WL.walnut, 0),
   ];
 }
+/** the voter's arm (wl-figures armT: shoulder, elbow; sweep 7): his hand grips the ballot's left edge as it goes into
+ * the slot (at [0.34, -0.28] the hand hung at the box's side under its lid, hidden by the box: a hand gripping
+ * nothing, the ballot standing in the slot on its own) */
+const VOTE_ARM: [number, number] = [0.34, -0.1];
 function ballotBox(id: string, x: number): Stitch[] {
   const w = 0.07, h = 0.048, top = G + 0.075;
   return [
@@ -334,7 +338,7 @@ function speak(): StitchPlan {
   const a = fig(0.12, { role: 'citizen', id: 'life.speak.talkA', pose: 'talk', seed: 11 });
   const b = fig(0.27, { role: 'elder', id: 'life.speak.talkB', pose: 'talk', facing: -1, seed: 4 });
   const mom = fig(0.43, { role: 'mom', id: 'life.speak.letter', pose: { ...pose('stand'), armT: [0.36, -0.08], hand: 'grip' }, hold: 'paper', seed: 2 });
-  const voter = fig(0.65, { role: 'dad', id: 'life.speak.voter', pose: { ...pose('stand'), lean: 0.12, armT: [0.34, -0.28], hand: 'grip' }, seed: 5 });
+  const voter = fig(0.65, { role: 'dad', id: 'life.speak.voter', pose: { ...pose('stand'), lean: 0.12, armT: VOTE_ARM, hand: 'grip' }, seed: 5 });
   items.push(...a.plan.items, ...b.plan.items);
   items.push(...mom.plan.items, ...pillarBox('life.speak.pillar', 0.535));
   items.push(...voter.plan.items, ...ballotBox('life.speak.ballot', 0.725));
