@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { CARDS_LIGHT, CARD, FORECAST_LENS, HAND_POSES, cardBox, dealMotion, flipMotion, inkMotion, markDecal, mixPose, nudgePose, slamMotion, type CardPose, type DealState } from '../../../heroes/cards.ts';
 import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
-import { GT, SEAT_ANGLE, SQ, humanRest, maskRest, seatSurface, squarePos, type GodId } from '../../../heroes/godtable.ts';
+import { GT, SEAT_ANGLE, SQ, seatSurface, squarePos, type GodId } from '../../../heroes/godtable.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { easeIO, knocks, minJerk } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handBasis, handForPoint, planeBox, slabSpheres } from '../../../kit/contact.ts';
@@ -111,13 +111,28 @@ const AI_GROW = [0.55, 0.68, 0.8, 0.92];
 const PLAYER_SCALE = 1.93;
 /** the human masks lower in over this long from "gods" */
 const HUMANS_IN = 0.9;
-/** portrait: the god whose mask (and human mask beside it) fills the swap shot */
-const SWAP_PAIR: GodId = 'whale';
-/** 9:16 swap shot: how far the camera stands back from the pair, and how far its aim leans from the human mask (0) to the god's (1); the 3D whale head is long, so the frame leans its way.
- *  The frame is set on the pair's REST poses (round 3): it used to ride the human mask as it lowered in from 6 m up (a
- *  one-frame jump up at 154.5, a double-exposed frame, then a fast crane down) and shook with both masks' laughs */
-const SWAP_P_BACK = 7.4;
-const SWAP_P_LEAN = 0.56;
+/**
+ * the swap shot (sweep 7: it was a low camera looking up into black at one or two masks, the weakest chorus frame).
+ * Now, from behind NOW, low over the board, looking across the candlelit table at the whale's and the scorpion's seats:
+ * the warm rim of candles, the gods' pieces on the board, the gods' masks above, and the human masks lowering in
+ * between them; a slow push. az: the direction looked along (rad round the table; π = between the whale and the
+ * scorpion); back/push: the camera's distance behind the table's centre at the start / end (m); y: its height; aimD,
+ * aimY: the aim point out across the table (m) at the start / end; fov: vertical (deg; cam() widens 9:16 by 1.45);
+ * aimX: 9:16 leans its narrow frame toward the whale's pair (m sideways). On "laugh" the candles flare (LAUGH_FLARE);
+ * the new porcelain masks catch a little more fill while they arrive (SWAP_FILL); the candles light the throne backs
+ * (THRONE_GLOW).
+ */
+const SWAP_CAM = {
+  az: Math.PI,
+  l: { back: 1.7, push: 1.35, y: [0.46, 0.5], aimD: 6.0, aimY: [2.25, 2.4], fov: 49, aimX: 0 },
+  p: { back: 1.95, push: 1.6, y: [0.42, 0.46], aimD: 6.0, aimY: [2.05, 2.2], fov: 41, aimX: 0.9 },
+};
+const LAUGH_FLARE = 0.45;
+/** the human masks' porcelain fill through the swap (godtable humans[].light; 1 elsewhere) */
+const SWAP_FILL = 1.35;
+/** the swap: the candle clusters at the whale's and the scorpion's places throw a wide warm glow up the carved throne
+ *  backs behind them (the table's own cluster lights reach only the rim), so the dark band under the masks has form */
+const THRONE_GLOW = { power: 0.65, range: 2.3 };
 /** the cut to the player comes this long after "laugh" */
 const PLAYER_AFTER_LAUGH = 0.42;
 /** the pieces on NOW (E's offsets, so the bridge cuts in cleanly) */
@@ -306,12 +321,12 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   const showH = smooth(seg(t, T.gods - 0.1, T.gods - 0.1 + HUMANS_IN));
   for (const id of ['tiger', 'redwood', 'scorpion', 'whale', 'bacteria', 'smallpox'] as GodId[]) {
     masks[id] = { light: lerp(0.8, 0.45, blue) * (1 - fade), laugh: laughA, lean: lean * 0.8, peer: lean };
-    humans[id] = { show: showH, laugh: laughA, lean: lean * 0.9, peer: lean, light: 1 - 0.7 * fade };
+    humans[id] = { show: showH, laugh: laughA, lean: lean * 0.9, peer: lean, light: (sp.id === 'swap' ? SWAP_FILL : 1) - 0.7 * fade };
   }
   rig.table(ctx, {
     t,
     candles,
-    flare: 0,
+    flare: LAUGH_FLARE * laughA,
     trail: SQ.now,
     squareLight: (i) => (i === SQ.now ? 0.3 + 0.7 * smooth(seg(t, landT, landT + 0.4)) : 0),
     track2: lerp(TRACK2_ON, 1, smooth(seg(t, T.ay, landT))) * (sp.id === 'last' || sp.id === 'swap' || sp.id === 'player' ? 1 : 0),
@@ -328,7 +343,10 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     boardCold: lerp(0.2, 0.85, smooth(seg(t, T.start, landT))),
     board: lerp(1, 0.85, blue),
     gutter: smooth(seg(t, landT - 0.5, T.end)),
-    lights: [{ pos: C.now.clone().add(V(0, 1.2, 0.6)), color: new THREE.Color(0.24, 0.48, 1.0), power: 0.8 * blue + 1.0 * smooth(seg(t, landT - 0.3, landT + 0.2)) * (1 - fade), range: 3 }],
+    lights: [
+      { pos: C.now.clone().add(V(0, 1.2, 0.6)), color: new THREE.Color(0.24, 0.48, 1.0), power: 0.8 * blue + 1.0 * smooth(seg(t, landT - 0.3, landT + 0.2)) * (1 - fade), range: 3 },
+      ...(sp.id === 'swap' ? (['whale', 'scorpion'] as GodId[]).map((g) => ({ pos: V(Math.sin(SEAT_ANGLE[g]) * 2.95, 0.5, Math.cos(SEAT_ANGLE[g]) * 2.95), color: new THREE.Color(1.0, 0.6, 0.28), power: THRONE_GLOW.power * candles * (1 + LAUGH_FLARE * laughA), range: THRONE_GLOW.range })) : []),
+    ],
     moonShaft: 0.3,
   });
   CARDS_LIGHT.set({ blue });
@@ -374,18 +392,14 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   const id = sp.id;
   let lpArm: { target: THREE.Vector3; amt: number; grip: number } | null = null;
   if (id === 'swap') {
-    // up at the far masks from the board: the human masks lower in beside the gods'
-    const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = V(lerp(0.35, 0.15, u), lerp(0.55, 0.62, u), lerp(1.2, 0.85, u));
-    const tgt = V(lerp(0.4, 0.0, u), lerp(2.55, 2.75, u), -5.0);
-    if (P) {
-      // portrait: close on one god's mask with its human mask lowering in beside it
-      const hm = humanRest(SWAP_PAIR).pos;
-      const gm = maskRest(SWAP_PAIR).pos;
-      const mid = hm.clone().lerp(gm, SWAP_P_LEAN);
-      const back = mid.clone().setY(0).normalize();
-      cam(ctx, mid.clone().addScaledVector(back, -SWAP_P_BACK).setY(mid.y - 1.1 + 0.15 * u), mid.clone().setY(mid.y - 0.15), 30, 0.02, 0, t);
-    } else cam(ctx, pos, tgt, 34, 0.02, 0, t);
+    // from behind NOW, low, across the candlelit table: the human masks lower in between the gods' masks (SWAP_CAM)
+    const u = easeIO(seg(t, sp.t0, sp.t1));
+    const S = P ? SWAP_CAM.p : SWAP_CAM.l;
+    const fw = V(Math.sin(SWAP_CAM.az), 0, Math.cos(SWAP_CAM.az));
+    const sd = V(fw.z, 0, -fw.x);
+    const pos = fw.clone().multiplyScalar(-lerp(S.back, S.push, u)).setY(lerp(S.y[0], S.y[1], u));
+    const tgt = fw.clone().multiplyScalar(S.aimD).addScaledVector(sd, S.aimX).setY(lerp(S.aimY[0], S.aimY[1], u));
+    cam(ctx, pos, tgt, S.fov, 0.012, 0, t);
   } else if (id === 'player') {
     // the new player at the table, across the board; it lifts its head on "machine's"
     const u = smooth(seg(t, sp.t0, sp.t1));

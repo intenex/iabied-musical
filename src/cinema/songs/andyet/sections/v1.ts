@@ -112,8 +112,25 @@ const TAP_OUT = 0.5;
  * TAP.rest above it before the hand leaves (metres); TAP.reach: the hand swings in over this long before the rise
  */
 const TAP = { from: 0.025, lift: 0.035, cock: 0.12, force: 1, rest: 0.015, reach: 0.4 };
-/** the crown: this far above the skull's centre (the piece's 'brain' anchor; piece units); also the skull's probe box half-size */
-const CROWN = 0.03;
+/** the crown: this far above the skull's centre (the piece's 'brain' anchor; piece units); also the skull's probe box half-size.
+ *  (sweep 7: at 0.03 the pad stopped ~3 mm over the skull, a near-miss at full size in both aspects; 0.021 knocks the crown) */
+const CROWN = 0.021;
+/**
+ * the hand's light in shot H (heroes/cards-light.ts CARDS_LIGHT; the gold-ringed hand and the cards): the film's default
+ * key comes from the far side of the table, so this camera saw the ape-god's hand as an unlit navy silhouette (sweep 7).
+ * In H the key comes from the camera's side, high and a little to the side (KEY: units of -out, up, side), as warm as the
+ * intro's 'bag' tap, with the blue rim behind it (RIM); every other shot, and the pre-chorus, keeps the rig as it was
+ * (releaseHandKey).
+ */
+const H_LIGHT = { key: [0.55, 0.85, 0.35] as const, rim: [0.7, 0.45, -0.35] as const };
+/** the rig's key and rim directions as they were before shot H turned them (other shots and the pre-chorus keep them) */
+let heldKey: { key: THREE.Vector3; rim: THREE.Vector3 } | null = null;
+/** put back the card rig's key and rim directions that shot H turned (v1's other shots, and pre.ts at its start) */
+export function releaseHandKey() {
+  if (!heldKey) return;
+  CARDS_LIGHT.set({ keyDir: heldKey.key, rimDir: heldKey.rim });
+  heldKey = null;
+}
 /** shot H ends this close to the ape's head (m) so the wiring reads */
 const BRAIN_CLOSE = 0.14;
 /** the brain lights over this long from "brain" */
@@ -444,6 +461,16 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     attachGodTable(W.gt, ctx);
     CARDS_LIGHT.set({ time: t, flare: 0 });
+    if (s !== 'H') releaseHandKey();
+    else {
+      // the hand's key from the camera's side (H_LIGHT); the rig's own directions are held and put back after H
+      const u = CARDS_LIGHT.uniforms;
+      if (!heldKey) heldKey = { key: u.uKeyDir.value.clone(), rim: u.uRimDir.value.clone() };
+      const o = out('ape');
+      const sd = sideOf('ape');
+      const dir = (k: readonly [number, number, number]) => o.clone().multiplyScalar(-k[0]).add(V(0, k[1], 0)).addScaledVector(sd, k[2]);
+      CARDS_LIGHT.set({ keyDir: dir(H_LIGHT.key), rimDir: dir([-H_LIGHT.rim[0], H_LIGHT.rim[1], H_LIGHT.rim[2]]) });
+    }
     // ---- pieces
     const clawsK = smooth(seg(t, T.claws - CLAW_LEAD, T.claws - CLAW_LEAD + CLAW_DUR));
     const grow = Math.min(1.08, spring(t, T.height - 0.03, 0.55 / GROW_DUR, 0.45));
