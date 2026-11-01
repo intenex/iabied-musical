@@ -122,6 +122,10 @@ const TIPS_KEY = { lux: 1.6, from: [-130, 35, 60] as const, angle: 0.42, penumbr
 /** S2 STALL (sweep 7, lens B; it was square-on: the xenon a flat grey card, the core flat): three-quarters from the
  *  right too (yaw ° at the shot's start → end, in its one slow drift), under the same museum spot (TIPS_KEY) */
 const STALL_VIEW = { yaw: [24, 20] };
+/** S10 (sweep 7): as the red tips reach the hot bottom ("first" → "hottest") the grade's bloom and halation ease down
+ *  to these (the night's 0.4 / 0.3 haloed the white-hot bottom into a clipped haze that veiled the tips and the
+ *  blocks' joints; the drop keeps its own, DROP_BLOOM / DROP_HALATION) */
+const TIPS_GRADE = { bloom: 0.16, halation: 0.1 };
 /** D4 (sweep 7, lens B): in the hall the core cools from white-hot to a burning orange as the lights die, from the cut
  *  over `dur` s (it stayed a small blown white blob in a snow of sparks: no blocks, no rods, no lid), so its blocks, the
  *  stuck rods and the upturned lid read at that size: the share of the white-hot front, of the power (the heat map) and
@@ -1004,6 +1008,11 @@ const section: CinemaSection = {
     g.grain = 0.07;
     g.bloom = 0.4;
     g.halation = 0.3;
+    if (sh.s === 'S10') {
+      const k = minJerk(seg(t, T.first, T.hottest));
+      g.bloom += (TIPS_GRADE.bloom - g.bloom) * k;
+      g.halation += (TIPS_GRADE.halation - g.halation) * k;
+    }
     if (sh.s === 'S3') g.flash = 0.1 * Math.exp(-Math.max(0, t - T.fourth) / 0.06) * (t > T.fourth ? 1 : 0);
     if (sh.s === 'S8') g.flash = 0.18 * Math.exp(-Math.max(0, t - T.stop) / 0.08) * (t > T.stop ? 1 : 0);
     if (sh.s === 'D0') {
