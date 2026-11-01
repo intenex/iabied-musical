@@ -376,9 +376,13 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
           if (!ok(r)) continue;
           // prefer the content centred in the safe area
           const safeCy = fb + band * h + (h * (1 - band - SAFE.top)) / 2;
-          // and as little of the table past the sheet's edge as possible
+          // and as little of the table past the sheet's edge as possible; a frame taller than the sheet shows its table
+          // under the band, as far as the labels above let it rise (sweep 7, 9:16's Fig. 7: the analogy's caption sits at
+          // the sheet's foot, so no frame under the sheet's height keeps the band under it, and centring the content
+          // dropped that frame ~40 % onto the bench, the plate in the top half over an empty band; now y -5.27, was -6.80)
           const table = w < L.W ? Math.max(0, -L.W / 2 - (cx - w / 2)) + Math.max(0, cx + w / 2 - L.W / 2) : 0;
-          const cost = Math.abs(cx - cxC) + Math.abs(safeCy - cyC) + table * 3;
+          const tableY = h >= L.H ? Math.max(0, -L.H / 2 - (fb + band * h)) + Math.max(0, fb + h - L.H / 2) : 0;
+          const cost = Math.abs(cx - cxC) + Math.abs(safeCy - cyC) + (table + tableY) * 3;
           if (cost < bestCost) {
             bestCost = cost;
             best = r;
