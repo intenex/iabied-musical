@@ -152,6 +152,9 @@ const LAND: Layout = {
 // figure clears the caption above it and its own caption under it
 const PORT_FIG7 = { cx: 0.45, dx: 1.6, rowA: -4.0, rowB: -5.65, labA: -4.9, labB: -6.5, labelW: 3.0, labelH: 0.55, compareY: -7.35, scale: 0.76 };
 const F7 = PORT_FIG7;
+/** 9:16's foot imprint (sweep 7): the title's line `hi` and drawn · printed's line `lo` as [bottom, height] fractions of the
+ *  foot margin; `title` the title's width, `side` each of drawn / printed's widths, meeting `gap` apart at the middle */
+const FOOT_PORT = { hi: [0.44, 0.4] as [number, number], lo: [0.1, 0.32] as [number, number], title: 5.2, side: 2.5, gap: 0.3 };
 
 const PORT: Layout = {
   W: 9,
@@ -360,10 +363,22 @@ export class Plate {
     const bH = L.inset[1] * 0.56;
     const by = bot + (L.inset[1] - bH) * 0.5;
     const side = wide * (L.W > L.H ? 0.27 : 0.3);
-    p('drawn', { x: left, y: by, w: side, h: bH * 0.8 }, C_PLATE.drawn, { italic: true, align: 'left' });
-    p('printed', { x: left + wide - side, y: by, w: side, h: bH * 0.8 }, C_PLATE.printed, { italic: true, align: 'right' });
+    // 16:9: one line across the foot (drawn · title · printed). 9:16 (sweep 7): two short lines at the foot's middle, the
+    // title over drawn · printed (FOOT_PORT), so a frame on Fig. 7 a little wider than its grid holds the whole imprint;
+    // across the foot it was 8.2 wide, and any frame at the sheet's foot had to be ~17 tall to hold it
+    let tBox: FitBox = { x: left + side, y: by, w: wide - side * 2, h: bH };
+    if (L.W > L.H) {
+      p('drawn', { x: left, y: by, w: side, h: bH * 0.8 }, C_PLATE.drawn, { italic: true, align: 'left' });
+      p('printed', { x: left + wide - side, y: by, w: side, h: bH * 0.8 }, C_PLATE.printed, { italic: true, align: 'right' });
+    } else {
+      const F = FOOT_PORT;
+      const lo = { y: bot + L.inset[1] * F.lo[0], h: L.inset[1] * F.lo[1] };
+      p('drawn', { x: -F.gap / 2 - F.side, y: lo.y, w: F.side, h: lo.h }, C_PLATE.drawn, { italic: true, align: 'right' });
+      p('printed', { x: F.gap / 2, y: lo.y, w: F.side, h: lo.h }, C_PLATE.printed, { italic: true, align: 'left' });
+      tBox = { x: -F.title / 2, y: bot + L.inset[1] * F.hi[0], w: F.title, h: L.inset[1] * F.hi[1] };
+    }
     // the title: Latin italic, an em dash, the English in caps
-    this.addLabel('title', { x: left + side, y: by, w: wide - side * 2, h: bH }, (c, W, H) => {
+    this.addLabel('title', tBox, (c, W, H) => {
       c.fillStyle = INK_ON_PAPER;
       const a = fitText(c, C_PLATE.title, { x: 0, y: 0, w: W * 0.48, h: H }, { id: 'world/v3/plate/title', family: SERIF, weight: 520, italic: true, maxSize: H * 0.85, minSize: 8, align: 'right', valign: 'middle', maxLines: 1, padding: H * 0.05 });
       drawFitted(c, a);

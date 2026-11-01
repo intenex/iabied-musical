@@ -112,6 +112,10 @@ const PUSH = { pad: 0.42, dur: 2.6 };
 const PUSH_LAND = { dur: 2.2, room: 1.08 };
 /** room (plate units) kept between a framing and the figures it must leave wholly out (`Spec.clear`) */
 const CLEAR_PAD = 0.06;
+/** 9:16 Fig. 7's framing (sweep 7): it may hang off the sheet's foot (the lyric under the sheet, on the bench), a little
+ *  wider than its grid and moved left so the grass column up the plate's left edge is whole in it (the tightest frame cut
+ *  the blade to a sliver at the edge); h 15.7 (was 17.1, the plate in the top two thirds over an empty bench) */
+const FIG7_PORT_FRAME = { hang: true, hMul: 1.1, xBias: -0.4 };
 /** "never" (16:9): room around what the framing holds (plate units): the algae (Fig. 2, which the frame takes in beside the
  * ribosome), the ribosome with its ↑ PROTEIN OUT label (the chain is drawn with instances, which the solver doesn't
  * measure; it folds up under that label, so the label's box covers it) and the tools. It was 0.3 round the ribosome
@@ -213,6 +217,12 @@ interface Spec {
   /** a frame at least this much taller than the tightest one (room around the content without a pad, which would have
    *  the frame take in the labels round it) */
   hMul?: number;
+  /** 9:16: a frame shorter than the sheet may hang off the sheet's foot by the lyric band (the band over the bench), so a
+   *  figure at the foot is framed close with the lyric under the sheet (sweep 7: Fig. 7; it was a ~17-tall frame) */
+  hang?: boolean;
+  /** prefer the frame this far right (plate units, < 0: left) of the content's centre, within the room `hMul` gives (9:16
+   *  Fig. 7: the grass column whole at the frame's left edge, not a sliver of it) */
+  xBias?: number;
 }
 interface PlateKey {
   /** a name (labels print once the camera arrives: arrive(id)) */
@@ -267,7 +277,7 @@ function plateKeys(portrait: boolean): PlateKey[] {
     { id: 'machine', t: cut(T.diamond - 0.3), dur: 0, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
     // Fig. 7, "the size of cells" (a cut on the beat: from Fig. 6's close (v3-plate.ts PORT) the eased pull back to the
     // whole row ran at ~79 px a frame in 9:16; in 16:9 (LAND_RIGHT) Fig. 7 is the band under Fig. 6)
-    { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
+    { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'], ...(portrait ? FIG7_PORT_FRAME : {}) } },
     // "a copy every hour": the whole plate fills (16:9: a cut, WIDE_BY_CUT)
     { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
     // Fig. 8, the coils: arrive with room, then a slow push in (16:9: the whole plate holds while the swarm gathers, then a
@@ -343,12 +353,13 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
   const others = [...visible].filter((k) => !own.has(k)).map(boxOfLabel);
   const clear = (spec.clear ?? []).map((o) => grow(CLEAR_BOX.get(o) ?? boxOfObj(o, { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }), CLEAR_PAD));
   const bandX = spec.noBand ? 0 : cin_portrait ? PLATE_BAND_X.port : PLATE_BAND_X.land;
+  const hang = !!spec.hang && cin_portrait;
   const ok = (r: Rect) => {
     const { f, s, b } = frameOf(r, aspect, band, bandX);
     // the frame stays on the sheet (a little of the table may show), unless it is bigger than the sheet
     const w = r.h * aspect;
     if (w < L.W && (f.x0 < -L.W / 2 - SAFE.table || f.x1 > L.W / 2 + SAFE.table)) return false;
-    if (r.h < L.H && (f.y0 < -L.H / 2 - SAFE.table || f.y1 > L.H / 2 + SAFE.table)) return false;
+    if (r.h < L.H && (f.y0 < -L.H / 2 - SAFE.table - (hang ? band * r.h : 0) || f.y1 > L.H / 2 + SAFE.table)) return false;
     // every other printed label: wholly out of the frame, or whole in its safe area and clear of the lyric
     if (clear.some((cb) => overlaps(cb, f))) return false;
     return others.every((lb) => !overlaps(lb, f) || (inside(lb, s) && !overlaps(lb, b)));
@@ -381,8 +392,8 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
           // the sheet's foot, so no frame under the sheet's height keeps the band under it, and centring the content
           // dropped that frame ~40 % onto the bench, the plate in the top half over an empty band; now y -5.27, was -6.80)
           const table = w < L.W ? Math.max(0, -L.W / 2 - (cx - w / 2)) + Math.max(0, cx + w / 2 - L.W / 2) : 0;
-          const tableY = h >= L.H ? Math.max(0, -L.H / 2 - (fb + band * h)) + Math.max(0, fb + h - L.H / 2) : 0;
-          const cost = Math.abs(cx - cxC) + Math.abs(safeCy - cyC) + (table + tableY) * 3;
+          const tableY = h >= L.H || hang ? Math.max(0, -L.H / 2 - (fb + band * h)) + Math.max(0, fb + h - L.H / 2) : 0;
+          const cost = Math.abs(cx - cxC - (spec.xBias ?? 0)) + Math.abs(safeCy - cyC) + (table + tableY) * 3;
           if (cost < bestCost) {
             bestCost = cost;
             best = r;
