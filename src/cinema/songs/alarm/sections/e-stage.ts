@@ -355,7 +355,21 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   // 0.06 behind the back, so every case stood in front of its cradle on nothing, and the parlour's stand sat in his
   // way off (218.6)
   const under = (g: AlGauge) => (g.size.d * g.group.scale.x) / 2;
-  for (const face of Object.keys(row.x) as (keyof typeof row.x)[]) stand(rowG, ROW.centreX + row.x[face], under(row.gauges[face]!), ROW.stand);
+  // ... and its top at the case's real lowest point (the parlour's rounded pendant ends ~1 cm above its nominal
+  // bottom: the cradle showed a gap under it, 193.5), measured on the case's meshes in the stand's parent's space
+  const seat = (g: AlGauge, parent: THREE.Object3D, nominal: number) => {
+    parent.updateMatrixWorld(true);
+    const inv = parent.matrixWorld.clone().invert();
+    const box = new THREE.Box3();
+    g.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.visible || !m.geometry) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      box.union(m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv));
+    });
+    return box.isEmpty() || Math.abs(box.min.y - nominal) > 0.05 ? nominal : box.min.y;
+  };
+  for (const face of Object.keys(row.x) as (keyof typeof row.x)[]) stand(rowG, ROW.centreX + row.x[face], under(row.gauges[face]!), seat(row.gauges[face]!, rowG, ROW.stand));
   root.add(rowG);
   // his own barometer, tall at his left hand
   const parG = new THREE.Group();
@@ -366,7 +380,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   parlourG.group.position.set(0, PARLOUR.stand + ROW.height / 2, 0);
   parG.add(parlourG.group);
   // (the parlour's cradle as wide as the pendant it carries: at 0.16 his shrugging hand brushed its corner at 215.4)
-  stand(parG, 0, under(parlourG), PARLOUR.stand, 0.11);
+  stand(parG, 0, under(parlourG), seat(parlourG, parG, PARLOUR.stand), 0.11);
   root.add(parG);
   // rest poses: every hand at its polite end until the row settles; the parlour as ch2 left it (red ALARMING)
   for (const g of Object.values(row.gauges)) {
