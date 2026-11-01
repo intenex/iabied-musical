@@ -145,6 +145,14 @@ export function rigUniforms() {
     uGlow2Pos: { value: new THREE.Vector3() },
     uGlow2Col: { value: new THREE.Vector3() },
     uGlow2Range: { value: 2 },
+    /** a practical lamp's cone (no shadow): the clock's banker's lamp on the desk (black = off) */
+    uLampPos: { value: new THREE.Vector3(0, 2, 0) },
+    uLampDir: { value: new THREE.Vector3(0, -1, 0) },
+    uLampCol: { value: new THREE.Vector3(0, 0, 0) },
+    uLampCone: { value: new THREE.Vector2(Math.cos(0.5), Math.cos(1.0)) },
+    uLampRange: { value: 2 },
+    /** the lamp lights nothing below this height (the desk top: an unshadowed cone would light the floor through it) */
+    uLampFloor: { value: -1e4 },
     uBackDir: { value: new THREE.Vector3(0.3, 0.5, -1).normalize() },
     uBackCol: { value: new THREE.Vector3(0.1, 0.22, 0.3) },
     uRimCol: { value: new THREE.Vector3(0.05, 0.12, 0.2) },
@@ -168,9 +176,10 @@ export type RigU = ReturnType<typeof rigUniforms>;
 
 export const RIG_GLSL = /* glsl */ `
 uniform vec3 uKeyPos, uKeyDir, uKeyCol, uSpotPos, uSpotDir, uSpotCol, uGlowPos, uGlowCol, uGlow2Pos, uGlow2Col;
+uniform vec3 uLampPos, uLampDir, uLampCol;
 uniform vec3 uBackDir, uBackCol, uRimCol, uAmb, uFill, uFogCol;
-uniform vec2 uKeyCone, uSpotCone;
-uniform float uKeyRange, uSpotRange, uGlowRange, uGlow2Range, uGobo, uGoboFreq, uGoboTilt;
+uniform vec2 uKeyCone, uSpotCone, uLampCone;
+uniform float uKeyRange, uSpotRange, uGlowRange, uGlow2Range, uLampRange, uLampFloor, uGobo, uGoboFreq, uGoboTilt;
 uniform float uFogD, uTime, uPass, uShadowOn, uShadowFar, uShadowTan, uLightSize, uGain;
 uniform sampler2D uShadow;
 uniform mat4 uShadowVP;
@@ -238,6 +247,13 @@ vec3 spotAt(vec3 p, vec3 n){
   float att = 1.0 / (1.0 + (r*r) / (uSpotRange*uSpotRange));
   return uSpotCol * cone * att * max(dot(n, L), 0.0);
 }
+vec3 lampAt(vec3 p, vec3 n){
+  if(max(uLampCol.r, max(uLampCol.g, uLampCol.b)) < 1e-4) return vec3(0.0);
+  vec3 d = uLampPos - p; float r = length(d); vec3 L = d / max(r, 1e-4);
+  float cone = smoothstep(uLampCone.y, uLampCone.x, dot(-L, uLampDir));
+  float att = 1.0 / (1.0 + (r*r) / (uLampRange*uLampRange));
+  return uLampCol * cone * att * max(dot(n, L), 0.0) * smoothstep(uLampFloor - 0.03, uLampFloor, p.y);
+}
 vec3 pointAt(vec3 p, vec3 n, vec3 pos, vec3 col, float range){
   vec3 d = pos - p; float r = length(d);
   float w = clamp(dot(n, d / max(r, 1e-4)) * 0.8 + 0.2, 0.0, 1.0);
@@ -269,6 +285,7 @@ vec3 shade(vec3 P, vec3 n, vec3 V, vec3 alb, float trans, float gloss){
   vec3 col = alb * E * max(ndl, 0.0) * sh;
   col += alb * alb * E * max(-ndl, 0.0) * sh * trans * 1.6;
   col += alb * spotAt(P, n);
+  col += alb * lampAt(P, n);
   col += alb * pointAt(P, n, uGlowPos, uGlowCol, uGlowRange);
   col += alb * pointAt(P, n, uGlow2Pos, uGlow2Col, uGlow2Range);
   col += alb * uBackCol * max(dot(n, uBackDir), 0.0) * 0.5;

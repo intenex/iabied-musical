@@ -845,6 +845,11 @@ export interface ChessGameOpts {
   env?: THREE.Texture;
 }
 
+/** a capture: the victim is knocked off when the mover's centre is this close (units, on the board) to the victim's
+ *  square: two bases touching (a hop lands from above, so later) */
+const CAPTURE_CONTACT = 0.52;
+const CAPTURE_CONTACT_HOP = 0.3;
+
 export class ChessGame {
   readonly group = new THREE.Group();
   readonly board?: ChessBoard;
@@ -935,9 +940,37 @@ export class ChessGame {
   private capturedAt(id: string): Resolved | undefined {
     return this.res.find((r) => r.victim === id);
   }
+  /** when a capturing mover reaches its victim (sweep 7): the victim is knocked off from then, so the mover never
+   *  glides into it (r3 knocked it on the landing time, after the mover had slid through its base) */
+  private contactT(r: Resolved): number {
+    const a = sq(r.from);
+    const b = sq(r.to);
+    const L = a.distanceTo(b);
+    const reach = r.style === 'hop' ? CAPTURE_CONTACT_HOP : CAPTURE_CONTACT;
+    if (L <= reach) return r.t0;
+    for (let i = 0; i <= 80; i++) {
+      const u = i / 80;
+      const e = r.style === 'hop' ? easeInOut(u) : easeInOut(clamp01(u * 1.05));
+      if ((1 - e) * L <= reach) return r.t0 + (r.t - r.t0) * u;
+    }
+    return r.t;
+  }
   /** board-space position of a piece at t (before mods; knocked-off pieces fly) */
   posOf(id: string, t: number): THREE.Vector3 {
     return this.poseOf(id, t).pos as THREE.Vector3;
+  }
+  /** what a piece covers on the board at t (board space; before mods): its foot's centre (x, z), and, once it tips
+   *  over, how far its body reaches along the board from there (reach, toward dir: 0 = +z) and its body's radius;
+   *  lift = how high its foot is off the board (a captured piece flies off). Sweep 7: the agents keep clear of a
+   *  toppled king's whole body, not just its square */
+  footprint(id: string, t: number) {
+    const P = this.poseOf(id, t);
+    const piece = this.pieces.get(id)!;
+    const kind = piece.kind;
+    const pr = PROFILES[kind];
+    const th = P.topple * REST[kind];
+    const reach = P.topple > 0 ? (pr.pts[3][0] * (1 - Math.cos(th)) + pr.top * Math.sin(th)) * P.scale : 0;
+    return { x: P.pos.x, z: P.pos.z, dir: P.toppleYaw, reach, body: 0.21 * P.scale, foot: pr.pts[3][0] * P.scale, lift: P.lift, visible: P.visible };
   }
   private poseOf(id: string, t: number): PiecePose {
     const P = POSE0();
@@ -987,8 +1020,9 @@ export class ChessGame {
     }
     // captured: knocked off along the capturing move
     const cap = this.capturedAt(id);
-    if (cap && t >= cap.t) {
-      const k = t - cap.t;
+    const tc = cap ? this.contactT(cap) : Infinity;
+    if (cap && t >= tc) {
+      const k = t - tc;
       const a = sq(cap.from);
       const b = sq(cap.to);
       const d = b.clone().sub(a).setY(0).normalize();

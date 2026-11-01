@@ -266,6 +266,13 @@ function shotA(ctx: SectionCtx, t: number, sub: { k: number; n: number }) {
   ctx.cin.grade.vignette = 0.6;
 }
 
+/** shot E: the pawn's map folds away from E_MAP_FOLD[0] s after the line starts to E_MAP_FOLD[1] s after "succeed";
+ *  the focus racks from the pawn to the title from E_RACK[0] s before "succeed" to E_RACK[1] s after */
+const E_MAP_FOLD = [0.25, -0.05] as const;
+const E_RACK = [0.15, 0.45] as const;
+/** the skyline's windows start at E_WINDOWS[0] of full and come up from [1] s after the line starts to [2] s after
+ *  "succeed" */
+const E_WINDOWS = [0.3, 0.2, 0.6] as const;
 /** city 2 (night): a cool key */
 const NIGHT_KEY = { pos: new THREE.Vector3(-6.5, 6.5, 3.5), target: new THREE.Vector3(0.3, 0, -0.6), power: 24, angle: 0.62, color: 0xb8ccff };
 
@@ -275,12 +282,21 @@ function shotE(ctx: SectionCtx, t: number) {
   const e = eTimes(T);
   R.city2.group.visible = true;
   const ps = poseRoundE(R, T, t);
-  posePawn(ctx, ps, t, 0.36, { map: 1, mapGlow: ps.mapGlow });
+  // its map is lit behind it in the close, and folds away as the crane lifts (seen from above it was a stray
+  // see-through box over the lyric; sweep 7 pass 3)
+  const fold = smooth(seg(t, T.L[4] + E_MAP_FOLD[0], T.w.succeed + E_MAP_FOLD[1]));
+  posePawn(ctx, ps, t, 0.36, { map: 1 - fold, mapGlow: ps.mapGlow });
   poseBulbs(R.city2, t, 1 + hit(t, e.arrive, 0.8));
+  // the skyline's windows: dim (soft bokeh) in the close, full as the crane lifts to the whole city
+  if (R.city2.windowMat && R.city2.windowColor) R.city2.windowMat.color.copy(R.city2.windowColor).multiplyScalar(E_WINDOWS[0] + (1 - E_WINDOWS[0]) * smooth(seg(t, T.L[4] + E_WINDOWS[1], T.w.succeed + E_WINDOWS[2])));
   poseWant(W.want, T, t, ctx.cin.portrait, wideCam(R, ctx.cin.portrait).pos);
   const cam = cameraWant(R, T, t, ctx.cin.portrait);
   cam.pos.y -= 0.02 * (kick(t, T.w.succeed, 0.2) + kick(t, T.w.want, 0.25));
-  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.02, focus: cam.pos.distanceTo(new THREE.Vector3(ps.x, 0.2, ps.z)) });
+  // focus: the pawn, then a rack to the title as TRAIN FOR SUCCESS lands (it was soft all shot)
+  const rack = smooth(seg(t, T.w.succeed - E_RACK[0], T.w.succeed + E_RACK[1]));
+  const fPawn = cam.pos.distanceTo(new THREE.Vector3(ps.x, 0.2, ps.z));
+  const fTitle = cam.pos.distanceTo(W.want.group.getWorldPosition(new THREE.Vector3()));
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.02, focus: fPawn + (fTitle - fPawn) * rack });
   W.key.aim(NIGHT_KEY.pos, NIGHT_KEY.target, NIGHT_KEY.power, NIGHT_KEY.angle);
   W.key.light.color.set(NIGHT_KEY.color);
 }

@@ -17,6 +17,26 @@ const smooth = (x: number) => {
   return c * c * (3 - 2 * c);
 };
 
+/** what else stands up under the cloth besides the bell jar (machine-local, m): the brass arm folded at its bracket
+ *  (shoulder, elbow, wrist at the intro's ARM_REST), each a post the cloth tents over, `r` its top's radius. Sweep 7:
+ *  the drape ignored them and the elbow and the column's brass came through it (up to 67 px, 0-4 s) */
+const DRAPE_POSTS = [
+  { x: 0.25, y: 0.98, z: -0.195, r: 0.05 },
+  { x: 0.307, y: 1.28, z: -0.07, r: 0.04 },
+  { x: 0.33, y: 0.975, z: -0.02, r: 0.05 },
+];
+/** the cloth hangs this far (m) outside the cabinet's body: clear of the cornice (+0.03) and the brass beading */
+const DRAPE_CLEAR = 0.07;
+/** in the whip the cloth streams BEHIND her (house side = +z): its nearest edge DRAPE_BEHIND[0] m behind her hand, the
+ *  far edge DRAPE_BEHIND[1] further (sweep 7: half of it streamed in front of her and half behind, through her body) */
+const DRAPE_BEHIND = [0.05, 0.12] as const;
+/** and its billow (the travelling waves) only pushes it further back by this share of the wave, so the whole flag stays
+ *  between her (z 0.16) and the placard behind her (z -0.16) */
+const DRAPE_BILLOW = 0.25;
+/** a point lifted off the drape first rises clear of the cabinet's top (m above it), then goes to the streamer, so the
+ *  cloth slides up and off the machine instead of cutting through its front and its arm */
+const LIFT_CLEAR = 0.08;
+
 export const CLOTH = {
   /** side length (m) */
   size: 2.3,
@@ -30,6 +50,8 @@ export class UnveilCloth {
   readonly mesh: THREE.Mesh;
   private geo: THREE.PlaneGeometry;
   private drape: Float32Array;
+  /** the drape's crown over the jar (world y) */
+  private jarTop = 0;
   constructor(readonly machinePos: THREE.Vector3) {
     const N = CLOTH.n;
     this.geo = new THREE.PlaneGeometry(1, 1, N, N);
@@ -57,10 +79,13 @@ export class UnveilCloth {
     const M = MACHINE;
     const top = M.h + 0.03;
     const jarTop = M.h + 0.014 + M.colH + 0.012 + 0.01 + M.jarWall + (M.jarR - 0.004) * 0.9 + 0.04;
+    this.jarTop = jarTop;
     const cx = this.machinePos.x;
     const cz = this.machinePos.z + M.colZ * 0.55;
-    const hw = M.w / 2 + 0.03;
-    const hd = M.d / 2 + 0.03;
+    const hw = M.w / 2 + DRAPE_CLEAR;
+    const hd = M.d / 2 + DRAPE_CLEAR;
+    // the cloth's grid is centred on the jar (cz); the cabinet on the machine's own centre
+    const dz0 = cz - this.machinePos.z;
     for (let j = 0; j <= N; j++)
       for (let i = 0; i <= N; i++) {
         const s = i / N;
@@ -77,22 +102,29 @@ export class UnveilCloth {
         const fall = smooth((dj - R) / 0.2);
         const fold = Math.sin(ang * 9 + 0.6) * 0.022 * smooth((dj - R * 0.8) / 0.15) * (1 - smooth((dj - R - 0.35) / 0.2));
         let y = dj < R ? crown : crown + (top + 0.01 - crown) * fall;
+        // the arm's posts: the cloth tents over each one too
+        for (const P of DRAPE_POSTS) {
+          const dp = Math.hypot(x - P.x, z + dz0 - P.z);
+          y = Math.max(y, top + 0.01 + (P.y + 0.03 - top - 0.01) * (1 - smooth((dp - P.r) / 0.22)));
+        }
         y += fold * (dj < R ? 0.2 : 1) + 0.006 * Math.sin(x * 31 + z * 17) * fall;
         // the folds also swing the cloth in and out a little as it falls
         x += Math.cos(ang) * fold * 0.6;
         z += Math.sin(ang) * fold * 0.6;
         // past the cabinet's edge it hangs straight down (length is conserved), in folds
+        const zc = z + dz0;
         const ex = Math.max(0, Math.abs(x) - hw);
-        const ez = Math.max(0, Math.abs(z) - hd);
+        const ez = Math.max(0, Math.abs(zc) - hd);
         const e = Math.max(ex, ez) + Math.min(ex, ez) * 0.4;
         if (e > 0) {
-          const along = ex > ez ? z : x;
-          const fold = 0.035 * Math.sin(along * 26 + (ex > ez ? 1.3 : 0.4)) * smooth(e / 0.25);
+          const along = ex > ez ? zc : x;
+          // folds only swing outward (inward they went into the cabinet)
+          const fold = 0.035 * (0.5 + 0.5 * Math.sin(along * 26 + (ex > ez ? 1.3 : 0.4))) * smooth(e / 0.25);
           if (ex > ez) x = Math.sign(x) * (hw + 0.02 + fold + e * 0.08);
-          if (ez >= ex) z = Math.sign(z) * (hd + 0.02 + fold + e * 0.08);
+          if (ez >= ex) z = Math.sign(zc) * (hd + 0.02 + fold + e * 0.08) - dz0;
           if (ex > 0 && ez > 0) {
             x = Math.sign(x) * (hw + 0.02 + ex * 0.15);
-            z = Math.sign(z) * (hd + 0.02 + ez * 0.15);
+            z = Math.sign(zc) * (hd + 0.02 + ez * 0.15) - dz0;
           }
           y = top - e * 0.95;
         }
@@ -140,10 +172,17 @@ export class UnveilCloth {
         // like a flag, so it shows its face to the house, and it billows in travelling waves
         const wave = Math.sin(t * 14 - s * 7 + r * 3) * (0.06 + 0.1 * s);
         const wave2 = Math.sin(t * 9 - s * 4 - r * 6) * 0.05;
-        p.set(L.x + across * 0.22 + wave2 * 0.5, L.y - (across + S / 2) * 0.42 + wave * 0.6 - s * 0.08, L.z + across * 0.38 + wave);
+        const back = DRAPE_BEHIND[0] + ((across + S / 2) / S) * DRAPE_BEHIND[1] + DRAPE_BILLOW * (wave + 0.16);
+        p.set(L.x + across * 0.22 + wave2 * 0.5, L.y - (across + S / 2) * 0.42 + wave * 0.6 - s * 0.08, L.z - back);
         // before the grab reaches it, it lifts off its own rest point toward the lead
         const near = d.clone().add(L.clone().sub(g0).multiplyScalar(0.25));
-        const q = near.lerp(p, w);
+        // up first (to clear the cabinet and the arm), then across to the streamer
+        // (a point right of the jar's left side must pass over the jar on its way left)
+        const over = near.x > this.machinePos.x - MACHINE.jarR - 0.1 ? this.jarTop : MACHINE.h;
+        const up = V3(near.x, Math.max(near.y, over + LIFT_CLEAR), near.z);
+        const w1 = smooth(w / 0.45);
+        const w2 = smooth((w - 0.3) / 0.7);
+        const q = near.lerp(up, w1).lerp(p, w2);
         pos.setXYZ(j * (N + 1) + i, q.x, q.y, q.z);
       }
     pos.needsUpdate = true;

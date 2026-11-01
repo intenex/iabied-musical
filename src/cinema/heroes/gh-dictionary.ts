@@ -42,6 +42,13 @@ import { DICTIONARY } from '../songs/gohard/copy.ts';
  *                              own stamp block with drop/squash, or use card.block)
  *   card.block                  a rubber stamp (wood handle, red rubber) you
  *                              may add and pose: card.block.position…
+ *   card.stand / setStand(h)    (sweep 7) a brass display stand: a weighted
+ *                              foot, a stem h card units long from the foot
+ *                              to the card's bottom edge, a swivel clip with a
+ *                              pin through the card's rod hole (it turns with
+ *                              the flips). Hidden until you show it; keep the
+ *                              group level (rotation.x = 0) so the foot sits
+ *                              flat on the table.
  */
 
 export const CARD_SIZE = { w: 3, h: 1.8 };
@@ -73,6 +80,8 @@ const CW = 2100;
 const CH = 1260;
 const RADIUS = 46;
 const HOLE = { x: CW / 2, y: CH - 92, r: 34 };
+/** the 'def' face's definition size (canvas px; the card is 2100 wide) */
+const DEF_PX = 118;
 /** the 'use' face's tick boxes (canvas px, centre) */
 const TICK_ROWS = [0, 1, 2, 3].map((i) => ({ x: 236, y: 640 + i * 132 }));
 
@@ -229,7 +238,8 @@ function drawFace(key: FaceKey): HTMLCanvasElement {
   if (key === 'def') {
     headword(c, D.def.word, D.def.pos);
     c.fillStyle = '#16120E';
-    c.font = '400 96px "Fraunces"';
+    // sweep 7: 96 -> DEF_PX, so the definition the chorus turns on reads on a phone (three lines on the rules)
+    c.font = `400 ${DEF_PX}px "Fraunces"`;
     const lines = wrap(c, D.def.def, CW - 330);
     lines.forEach((ln, i) => c.fillText(ln, 150, 568 + i * 132));
     // the Professor's version, struck out in red pencil
@@ -328,6 +338,60 @@ const tex = (cv: HTMLCanvasElement) => {
 };
 
 // ---------------------------------------------------------------- the card
+/** the card's stock: its thickness (the cream edge you see as it turns edge-on), card units */
+const STOCK = 0.014;
+/** the display stand (card units): the foot's radius and height, the stem's radius, the clip's jaws (height they
+ *  grip, width), the pin's radius (the rod hole's) */
+export const STAND = { footR: 0.34, footH: 0.07, stemR: 0.024, jawH: 0.09, jawW: 0.3, pinR: 0.03 };
+const HOLE_Y = 0.5 * CARD_SIZE.h - (HOLE.y / CH) * CARD_SIZE.h;
+const HOLE_X = (HOLE.x / CW - 0.5) * CARD_SIZE.w;
+
+/** the card's edge: a strip round the rounded outline, STOCK deep, finely divided so it bends with the faces */
+function edgeGeometry() {
+  const w = CARD_SIZE.w / 2;
+  const h = CARD_SIZE.h / 2;
+  const r = (RADIUS / CW) * CARD_SIZE.w;
+  const pts: THREE.Vector2[] = [];
+  const line = (x0: number, y0: number, x1: number, y1: number, n: number) => {
+    for (let i = 0; i < n; i++) pts.push(new THREE.Vector2(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n));
+  };
+  const arc = (cx: number, cy: number, a0: number) => {
+    for (let i = 0; i < 6; i++) {
+      const a = a0 + (i / 6) * (Math.PI / 2);
+      pts.push(new THREE.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
+    }
+  };
+  line(-w + r, -h, w - r, -h, 48);
+  arc(w - r, -h + r, -Math.PI / 2);
+  line(w, -h + r, w, h - r, 4);
+  arc(w - r, h - r, 0);
+  line(w - r, h, -w + r, h, 48);
+  arc(-w + r, h - r, Math.PI / 2);
+  line(-w, h - r, -w, -h + r, 4);
+  arc(-w + r, -h + r, Math.PI);
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    const o = pts[(i - 1 + pts.length) % pts.length];
+    const t = q.clone().sub(o).normalize();
+    for (const z of [-STOCK / 2, STOCK / 2]) {
+      pos.push(p.x, p.y, z);
+      nrm.push(t.y, -t.x, 0);
+    }
+    const a = i * 2;
+    const b = ((i + 1) % pts.length) * 2;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0.5), 2));
+  g.setIndex(idx);
+  return g;
+}
+
 function bendMaterial(map: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: 0.82, metalness: 0, alphaTest: 0.5, side: THREE.FrontSide, envMapIntensity: 0.03 });
   const u = { uBend: { value: 0 }, uGlow: { value: 0 } };
@@ -339,20 +403,21 @@ function bendMaterial(map: THREE.Texture) {
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        // paper flex: the card bows along its length while it turns
+        // paper flex: as the card turns about its middle (sweep 7: pinned there on its stand), the air holds both
+        // wings back, so they trail in opposite directions; the middle, where the pin is, stays put
         float bx = position.x / ${(CARD_SIZE.w / 2).toFixed(3)};
-        transformed.z += uBend * (1.0 - bx * bx) * 0.35;`,
+        transformed.z -= uBend * bx * abs(bx) * 0.35;`,
       )
       .replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
-        objectNormal = normalize(objectNormal + vec3(uBend * 0.7 * position.x / ${(CARD_SIZE.w / 2).toFixed(3)}, 0.0, 0.0) * sign(objectNormal.z));`,
+        objectNormal = normalize(objectNormal + vec3(uBend * 0.47 * abs(position.x / ${(CARD_SIZE.w / 2).toFixed(3)}), 0.0, 0.0) * sign(objectNormal.z));`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uGlow;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow;');
   };
-  m.customProgramCacheKey = () => 'gh-dict-bend-v1';
+  m.customProgramCacheKey = () => 'gh-dict-bend-v2';
   return m;
 }
 
@@ -372,10 +437,15 @@ export class DictCard {
   readonly pivot = new THREE.Group();
   readonly faces: Record<FaceKey, THREE.CanvasTexture>;
   readonly block: THREE.Group;
+  /** the display stand's fixed part (foot and stem); the swivel clip and pin ride on the pivot */
+  readonly stand = new THREE.Group();
+  private stem: THREE.Mesh;
+  private clip = new THREE.Group();
   private front: THREE.Mesh;
   private back: THREE.Mesh;
   private fMat: THREE.MeshStandardMaterial;
   private bMat: THREE.MeshStandardMaterial;
+  private eMat: THREE.MeshStandardMaterial;
   private ticks: THREE.Mesh[] = [];
   private stampMesh: THREE.Mesh;
   private stampMat: THREE.MeshBasicMaterial;
@@ -385,15 +455,63 @@ export class DictCard {
     this.fMat = bendMaterial(this.faces.prof);
     this.bMat = bendMaterial(this.faces.def);
     this.front = new THREE.Mesh(g, this.fMat);
-    this.front.position.z = 0.004;
+    this.front.position.z = STOCK / 2;
     this.back = new THREE.Mesh(g, this.bMat);
     this.back.rotation.y = Math.PI;
-    this.back.position.z = -0.004;
-    for (const m of [this.front, this.back]) {
+    this.back.position.z = -STOCK / 2;
+    // the stock's cream edge (it bends with the faces)
+    const cream = document.createElement('canvas');
+    cream.width = cream.height = 4;
+    const cc = cream.getContext('2d')!;
+    cc.fillStyle = '#E2D6B8';
+    cc.fillRect(0, 0, 4, 4);
+    this.eMat = bendMaterial(tex(cream));
+    const edge = new THREE.Mesh(edgeGeometry(), this.eMat);
+    for (const m of [this.front, this.back, edge]) {
       m.castShadow = true;
       m.receiveShadow = true;
     }
-    this.pivot.add(this.front, this.back);
+    this.pivot.add(this.front, this.back, edge);
+    // the display stand: a weighted brass foot and a stem (fixed), a swivel clip gripping the card's foot with a pin
+    // through its rod hole (it turns with the card)
+    const brass = new THREE.MeshPhysicalMaterial({ color: 0xb48a3c, metalness: 1, roughness: 0.32, clearcoat: 0.3, envMapIntensity: 0.6 });
+    const S = STAND;
+    const foot = new THREE.Mesh(
+      new THREE.LatheGeometry(
+        [[0, 0], [S.footR, 0], [S.footR, S.footH * 0.35], [S.footR * 0.9, S.footH * 0.8], [S.footR * 0.55, S.footH], [S.stemR * 2.2, S.footH * 1.25], [0, S.footH * 1.25]].map(([x, y]) => new THREE.Vector2(x, y)),
+        48,
+      ),
+      brass,
+    );
+    this.stem = new THREE.Mesh(new THREE.CylinderGeometry(S.stemR, S.stemR, 1, 16).translate(0, 0.5, 0), brass);
+    this.stem.position.y = S.footH;
+    this.stand.add(foot, this.stem);
+    const jaw = new THREE.BoxGeometry(S.jawW, S.jawH + 0.04, 0.014);
+    for (const z of [STOCK / 2 + 0.008, -STOCK / 2 - 0.008]) {
+      const j = new THREE.Mesh(jaw, brass);
+      j.position.set(0, -CARD_SIZE.h / 2 + (S.jawH - 0.04) / 2, z);
+      this.clip.add(j);
+    }
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(S.jawW, 0.04, STOCK + 0.032), brass);
+    shoe.position.y = -CARD_SIZE.h / 2 - 0.02;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(S.stemR * 1.8, S.stemR * 1.8, 0.05, 16), brass);
+    collar.position.y = -CARD_SIZE.h / 2 - 0.065;
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(S.pinR, S.pinR, STOCK + 0.05, 16).rotateX(Math.PI / 2), brass);
+    pin.position.set(HOLE_X, HOLE_Y, 0);
+    const heads = [1, -1].map((k) => {
+      const hd = new THREE.Mesh(new THREE.CylinderGeometry(S.pinR * 1.7, S.pinR * 1.7, 0.012, 20).rotateX(Math.PI / 2), brass);
+      hd.position.set(HOLE_X, HOLE_Y, k * (STOCK / 2 + 0.02));
+      return hd;
+    });
+    this.clip.add(shoe, collar, pin, ...heads);
+    for (const m of [foot, this.stem, shoe, collar, pin, ...heads, ...this.clip.children]) {
+      (m as THREE.Mesh).castShadow = true;
+      (m as THREE.Mesh).receiveShadow = true;
+    }
+    this.pivot.add(this.clip);
+    this.group.add(this.stand);
+    this.stand.visible = false;
+    this.clip.visible = false;
     // tick marks (red pencil) over the 'use' rows, on the front plane
     const tk = tex(tickArt());
     for (const r of TICK_ROWS) {
@@ -435,6 +553,16 @@ export class DictCard {
     this.block.visible = false;
     this.group.add(this.pivot);
   }
+  /** show the display stand with a stem h card units from the foot's top to the card's bottom edge (the foot then
+   *  stands h + STAND.footH below it); null hides it */
+  setStand(h: number | null) {
+    const on = h !== null && h > 0;
+    this.stand.visible = on;
+    this.clip.visible = on;
+    if (!on) return;
+    this.stand.position.y = -CARD_SIZE.h / 2 - h - STAND.footH;
+    this.stem.scale.y = h;
+  }
   set(p: Partial<CardPose>) {
     const seq = p.seq ?? ['prof', 'def', 'use'];
     const f = Math.max(0, Math.min(seq.length - 1, p.flip ?? 0));
@@ -445,7 +573,7 @@ export class DictCard {
     this.pivot.rotation.y = Math.PI * f;
     const bend = p.bend ?? 0;
     const dim = 1 - (p.dim ?? 0);
-    for (const m of [this.fMat, this.bMat]) {
+    for (const m of [this.fMat, this.bMat, this.eMat]) {
       (m.userData.u as Record<string, THREE.IUniform>).uBend.value = bend;
       (m.userData.u as Record<string, THREE.IUniform>).uGlow.value = p.glow ?? 0;
       m.color.setScalar(dim);

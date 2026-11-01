@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { NOISE } from '../glsl/common.glsl.ts';
 
 /**
  * THE VAULT (No. 04 "Go Hard"): the exam's sandbox as a sealed steel vault,
@@ -19,8 +18,8 @@ import { NOISE } from '../glsl/common.glsl.ts';
  *   - a row of safes on the back wall (the exam's puzzles); some have no
  *     keyhole, no dial, no seam at all (the impossible ones)
  *   - a plinth it all stands on
- * And THE OPEN WEB (WebGlobe): an engraved globe of the internet under the
- * vault, with glowing routes between cities that light up from a point.
+ * The open web the agents pour out into is heroes/gh-web.ts (OpenWeb: No. 01's
+ * engraved Earth under the vault, the jet out of the outer slit, the comets).
  *
  * API (stable; additive changes only)
  *   const vault = new Vault({ store: 'TOOLS' });   // words come from the caller's copy.ts
@@ -47,17 +46,11 @@ import { NOISE } from '../glsl/common.glsl.ts';
  *   applyEnv(root, cin.envMap, k)  give lit materials the env map explicitly (k scales
  *                               their built-in envMapIntensity; see docs/07-cinema.md)
  *
- *   const globe = new WebGlobe({ radius: 70, center });   ctx.group.add(globe.group)
- *   globe.update(t, { lit, litFrom, cut, glow })
- *     lit       0..PI angular radius of the lit network around litFrom (a unit vector from the centre)
- *     cut       0..1 the routes touching the vault go dead (NO INTERNET)
- *   globe.up(p) surface normal at p;  globe.point(dir) the surface point in direction dir
- *   globe.routes  THREE.Curve<Vector3>[] great-circle routes (for Pawns swarm(...))
  *
  * Lighting: walls, floor, door, safes and pipe are MeshStandard/Physical, so
  * they take the scene's lights (use gh-chess ChessLights for the noir key
- * with venetian blinds and soft shadows). The crack, packets and globe
- * routes are emissive and bloom on their own.
+ * with venetian blinds and soft shadows). The crack (inner and outer
+ * faces) and the packets are emissive and bloom on their own.
  */
 
 // ---------------------------------------------------------------- palette (sRGB hex -> linear)
@@ -391,6 +384,7 @@ export class Vault {
   private pipeMat!: THREE.MeshStandardMaterial;
   private crackMat: THREE.ShaderMaterial;
   private crackLight: THREE.PointLight;
+  private crackLightOut!: THREE.PointLight;
   private pipeLight: THREE.PointLight;
   private blankMats: THREE.MeshStandardMaterial[] = [];
   /** the blank safes' outline (pinstripe) glows cold-white when `impossible` is up */
@@ -747,6 +741,19 @@ export class Vault {
     this.crackLight = new THREE.PointLight(0xdfe8ff, 0, 9, 2);
     this.crackLight.position.set(hx - 0.5, PY, PZ);
     this.pipe.add(this.crackLight);
+    // the same crack through to the wall's outer face (mirrored across the wall): the slit the agents leave by, seen
+    // from outside in V1-H (the open web); it grows and opens with the inner one, and lights the outer wall and pipe
+    {
+      const outer = crackGeo.clone();
+      outer.applyMatrix4(new THREE.Matrix4().makeTranslation(2 * hx + wt, 0, 0).multiply(new THREE.Matrix4().makeScale(-1, 1, 1)));
+      const crackOut = new THREE.Mesh(outer, this.crackMat);
+      crackOut.renderOrder = 6;
+      crackOut.frustumCulled = false;
+      this.pipe.add(crackOut);
+      this.crackLightOut = new THREE.PointLight(0xcfe0ff, 0, 12, 2);
+      this.crackLightOut.position.set(hx + wt + 0.7, PY + 0.6, PZ);
+      this.pipe.add(this.crackLightOut);
+    }
     this.pipeLight = new THREE.PointLight(0xffb84a, 0, 7, 2);
     this.pipeLight.position.set(hx - 1.2, PY + 0.4, PZ + 0.8);
     this.pipe.add(this.pipeLight);
@@ -905,6 +912,7 @@ export class Vault {
     this.crackMat.uniforms.uOpen.value = co;
     this.crackMat.uniforms.uTime.value = t;
     this.crackLight.intensity = cg * 8 + co * 40;
+    this.crackLightOut.intensity = co * 30;
     // safes
     const sl = clamp01(p.safesLit ?? 0);
     for (const m of this.brassMats) m.emissive?.setRGB(0.25 * sl, 0.16 * sl, 0.04 * sl);
@@ -1065,223 +1073,4 @@ function crackGeometry(joint: THREE.Vector3, pipeR: number) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
   g.setIndex(idx);
   return g;
-}
-
-// ---------------------------------------------------------------- the open web
-
-export interface GlobeOpts {
-  radius?: number;
-  center?: THREE.Vector3;
-  /** how many cities (40) */
-  cities?: number;
-  seed?: number;
-  /** route tube radius (0.18) */
-  routeWidth?: number;
-}
-
-export class WebGlobe {
-  readonly group = new THREE.Group();
-  readonly radius: number;
-  readonly center: THREE.Vector3;
-  readonly routes: THREE.Curve<THREE.Vector3>[] = [];
-  readonly cities: THREE.Vector3[] = [];
-  private routeW: number;
-  private mat: THREE.ShaderMaterial;
-  private routeMat: THREE.ShaderMaterial;
-  private cityMat: THREE.ShaderMaterial;
-
-  constructor(o: GlobeOpts = {}) {
-    const R = (this.radius = o.radius ?? 70);
-    this.routeW = o.routeWidth ?? 0.18;
-    const c = (this.center = (o.center ?? new THREE.Vector3(0, -R, 0)).clone());
-    const seed = o.seed ?? 1;
-    this.mat = new THREE.ShaderMaterial({
-      uniforms: {
-        uCenter: { value: c },
-        uR: { value: R },
-        uKey: { value: new THREE.Vector3(-0.5, 0.75, 0.45).normalize() },
-        uLitFrom: { value: new THREE.Vector3(0, 1, 0) },
-        uLit: { value: 0 },
-        uGlow: { value: 1 },
-      },
-      vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN;
-        void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: /* glsl */ `uniform vec3 uCenter, uKey, uLitFrom; uniform float uR, uLit, uGlow; varying vec3 vW; varying vec3 vN;
-        ${NOISE}
-        float lineAA(float f, float w){ float x = abs(fract(f) - 0.5); float aa = fwidth(f) * 1.2; return 1.0 - smoothstep(w - aa, w + aa, x); }
-        void main(){
-          vec3 n = normalize(vN);
-          vec3 d = normalize(vW - uCenter);
-          float lat = asin(clamp(d.y, -1.0, 1.0));
-          float lon = atan(d.z, d.x);
-          // continents: low-frequency noise on the sphere, engraved with contour lines
-          float h = fbm3(d * 2.1 + 3.7) + 0.35 * fbm3(d * 5.3 + 1.1);
-          float land = smoothstep(0.62, 0.66, h);
-          vec3 v = normalize(cameraPosition - vW);
-          float dif = clamp(dot(n, uKey), 0.0, 1.0);
-          vec3 ocean = vec3(0.003, 0.009, 0.013);
-          vec3 landC = vec3(0.022, 0.05, 0.052) * (0.6 + 0.6 * dif);
-          vec3 col = mix(ocean, landC, land);
-          // engraving: contour lines on land (bone, thicken in the light), graticule over all
-          float cont = lineAA(h * 34.0, mix(0.04, 0.16, dif));
-          col += vec3(0.62, 0.6, 0.54) * cont * land * 0.0;
-          float gr = max(lineAA(lat * 57.2958 / 10.0, 0.02), lineAA(lon * 57.2958 / 10.0, 0.02));
-          col += vec3(0.25, 0.4, 0.45) * gr * 0.08 * (0.3 + 0.7 * dif);
-          // coastline
-          float coast = 1.0 - smoothstep(0.0, 0.012, abs(h - 0.64));
-          col += vec3(0.75, 0.72, 0.62) * coast * (0.12 + 0.3 * dif);
-          // the lit network region breathes a little Cherenkov
-          float ang = acos(clamp(dot(d, normalize(uLitFrom)), -1.0, 1.0));
-          float litR = 1.0 - smoothstep(uLit - 0.05, uLit, ang);
-          col += vec3(0.05, 0.12, 0.35) * litR * 0.25 * uGlow;
-          // atmosphere rim
-          float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0);
-          col += vec3(0.08, 0.2, 0.5) * rim * 0.6;
-          gl_FragColor = vec4(col, 1.0);
-        }`,
-    });
-    const sphere = new THREE.Mesh(new THREE.SphereGeometry(R, 192, 128), this.mat);
-    sphere.position.copy(c);
-    this.group.add(sphere);
-
-    // cities and great-circle routes between near neighbours (one hub at the top: the vault)
-    const rnd = (k: number) => hash(seed * 31.7 + k * 1.37);
-    const dirs: THREE.Vector3[] = [];
-    const N = o.cities ?? 40;
-    for (let i = 0; i < N; i++) {
-      // concentrate cities on the upper hemisphere (what the camera sees)
-      const y = 1 - rnd(i * 2) * 1.1;
-      const th = rnd(i * 2 + 1) * Math.PI * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y));
-      const d = new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r).normalize();
-      if (d.y > Math.cos(0.4)) continue; // keep the vault's footprint clear
-      dirs.push(d);
-      this.cities.push(c.clone().addScaledVector(d, R));
-    }
-    const routePos: number[] = [];
-    const routeU: number[] = [];
-    const routeAng: number[] = [];
-    const routeIdx: number[] = [];
-    const addRoute = (a: THREE.Vector3, b: THREE.Vector3, lift: number) => {
-      const om = a.angleTo(b);
-      const pts: THREE.Vector3[] = [];
-      const M = Math.max(12, Math.ceil(om * 60));
-      for (let i = 0; i <= M; i++) {
-        const k = i / M;
-        // slerp
-        const s = Math.sin(om);
-        const d = a.clone().multiplyScalar(Math.sin((1 - k) * om) / s).addScaledVector(b, Math.sin(k * om) / s).normalize();
-        pts.push(c.clone().addScaledVector(d, R + lift * Math.sin(Math.PI * k) * 0.25 + 0.1));
-      }
-      const curve = new THREE.CatmullRomCurve3(pts);
-      this.routes.push(curve);
-      const tg = new THREE.TubeGeometry(curve, M * 2, this.routeW, 5, false);
-      const base = routePos.length / 3;
-      const P = tg.getAttribute('position');
-      const UV = tg.getAttribute('uv');
-      for (let i = 0; i < P.count; i++) {
-        routePos.push(P.getX(i), P.getY(i), P.getZ(i));
-        routeU.push(UV.getX(i));
-        // angular distance from the top (the vault) of this vertex
-        const dv = new THREE.Vector3(P.getX(i), P.getY(i), P.getZ(i)).sub(c).normalize();
-        routeAng.push(Math.acos(Math.max(-1, Math.min(1, dv.y))));
-      }
-      const I = tg.getIndex()!;
-      for (let i = 0; i < I.count; i++) routeIdx.push(base + I.getX(i));
-    };
-    const top = new THREE.Vector3(0, 1, 0);
-    // the vault's own uplinks: routes from the top out to the nearest cities
-    const byTop = dirs.map((d, i) => ({ i, a: d.angleTo(top) })).sort((p, q) => p.a - q.a);
-    void byTop; // (no uplinks from the pole: the vault stands there)
-    // a web between cities: each to its two nearest
-    for (let i = 0; i < dirs.length; i++) {
-      const near = dirs.map((d, j) => ({ j, a: d.angleTo(dirs[i]) })).filter((q) => q.j !== i).sort((p, q) => p.a - q.a);
-      for (let k = 0; k < 3; k++) if (near[k] && (near[k].j > i || k === 2)) addRoute(dirs[i], dirs[near[k].j], 1);
-    }
-    const rg = new THREE.BufferGeometry();
-    rg.setAttribute('position', new THREE.Float32BufferAttribute(routePos, 3));
-    rg.setAttribute('aU', new THREE.Float32BufferAttribute(routeU, 1));
-    rg.setAttribute('aAng', new THREE.Float32BufferAttribute(routeAng, 1));
-    rg.setIndex(routeIdx);
-    this.routeMat = new THREE.ShaderMaterial({
-      uniforms: { uLit: { value: 0 }, uCut: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uHole: { value: 0.34 } },
-      vertexShader: /* glsl */ `attribute float aU; attribute float aAng; varying float vU; varying float vAng;
-        void main(){ vU = aU; vAng = aAng; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
-      fragmentShader: /* glsl */ `uniform float uLit, uCut, uTime, uGlow, uHole; varying float vU; varying float vAng;
-        void main(){
-          if(vAng < uHole) discard;
-          // dormant: faint cream threads; lit (inside uLit of the vault): Cherenkov with running packets
-          float lit = 1.0 - smoothstep(uLit - 0.04, uLit, vAng);
-          float front = exp(-pow((vAng - uLit) * 30.0, 2.0)) * step(0.001, uLit);
-          float run = 0.5 + 0.5 * sin(vU * 140.0 - uTime * 14.0);
-          vec3 dormant = vec3(0.55, 0.5, 0.4) * 0.3;
-          vec3 hot = vec3(0.25, 0.5, 1.0) * (1.6 + 1.4 * run) + vec3(0.9, 0.95, 1.0) * front * 4.0;
-          vec3 c = mix(dormant, hot, lit);
-          // NO INTERNET: the routes at the vault die (dark red stub)
-          float near = 1.0 - smoothstep(0.08, 0.3, vAng);
-          c = mix(c, vec3(0.5, 0.03, 0.02) * 0.35, uCut * near * (1.0 - lit));
-          gl_FragColor = vec4(c * uGlow, 1.0);
-        }`,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const routes = new THREE.Mesh(rg, this.routeMat);
-    routes.frustumCulled = false;
-    routes.renderOrder = 3;
-    this.group.add(routes);
-    // cities: small glowing discs with a cream ring
-    const cg: THREE.BufferGeometry[] = [];
-    for (const p of this.cities) {
-      const g = new THREE.CircleGeometry(0.45, 20);
-      const d = p.clone().sub(c).normalize();
-      g.lookAt(d);
-      g.translate(p.x + d.x * 0.1, p.y + d.y * 0.1, p.z + d.z * 0.1);
-      const n = g.getAttribute('position').count;
-      const ang = Math.acos(Math.max(-1, Math.min(1, d.y)));
-      g.setAttribute('aAng', new THREE.Float32BufferAttribute(new Float32Array(n).fill(ang), 1));
-      g.deleteAttribute('normal');
-      cg.push(g);
-    }
-    this.cityMat = new THREE.ShaderMaterial({
-      uniforms: { uLit: { value: 0 }, uGlow: { value: 1 } },
-      vertexShader: /* glsl */ `attribute float aAng; varying float vAng; varying vec2 vUv; // (cities never sit in the vault's footprint)
-        void main(){ vAng = aAng; vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
-      fragmentShader: /* glsl */ `uniform float uLit, uGlow; varying float vAng; varying vec2 vUv;
-        void main(){ float r = length(vUv - 0.5) * 2.0; float lit = 1.0 - smoothstep(uLit - 0.04, uLit, vAng);
-          float ring = smoothstep(0.7, 0.8, r) * (1.0 - smoothstep(0.9, 1.0, r));
-          float dot_ = 1.0 - smoothstep(0.3, 0.45, r);
-          vec3 c = vec3(0.9, 0.86, 0.75) * ring * 0.5 + mix(vec3(0.6, 0.55, 0.45) * 0.3, vec3(0.6, 0.8, 1.0) * 3.0, lit) * dot_;
-          gl_FragColor = vec4(c * uGlow, 1.0); }`,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    if (cg.length) {
-      const cm = new THREE.Mesh(mergeGeometries(cg)!, this.cityMat);
-      cm.frustumCulled = false;
-      cm.renderOrder = 3;
-      this.group.add(cm);
-    }
-  }
-
-  up(p: THREE.Vector3, out = new THREE.Vector3()) {
-    return out.copy(p).sub(this.center).normalize();
-  }
-  point(dir: THREE.Vector3, out = new THREE.Vector3()) {
-    return out.copy(dir).normalize().multiplyScalar(this.radius).add(this.center);
-  }
-
-  update(t: number, p: { lit?: number; litFrom?: THREE.Vector3; cut?: number; glow?: number } = {}) {
-    const lit = p.lit ?? 0;
-    this.mat.uniforms.uLit.value = lit;
-    if (p.litFrom) this.mat.uniforms.uLitFrom.value.copy(p.litFrom);
-    this.routeMat.uniforms.uLit.value = lit;
-    this.routeMat.uniforms.uCut.value = p.cut ?? 0;
-    this.routeMat.uniforms.uTime.value = t;
-    this.routeMat.uniforms.uGlow.value = p.glow ?? 1;
-    this.cityMat.uniforms.uLit.value = lit;
-    this.cityMat.uniforms.uGlow.value = p.glow ?? 1;
-    this.mat.uniforms.uGlow.value = p.glow ?? 1;
-  }
 }

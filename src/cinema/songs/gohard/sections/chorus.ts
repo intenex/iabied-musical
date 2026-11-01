@@ -5,7 +5,7 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { kick, swell } from './stage-anim.ts';
 import { ChessArrow, ChessGame, ChessLights, GH, SpotBeam, applyEnv, chessReady, sq, type Move, type PiecePose } from '../../../heroes/gh-chess.ts';
-import { DictCard, dictionaryReady, flipMotion, stampMotion } from '../../../heroes/gh-dictionary.ts';
+import { CARD_SIZE, DictCard, STAND, dictionaryReady, flipMotion, stampMotion } from '../../../heroes/gh-dictionary.ts';
 import { timesFor, type CT } from './ch-times.ts';
 import { SlamType, type SlamLayout, type SlamTimes } from './ch-slam.ts';
 import { Laser, Placard, Plates, Stage, TABLE_Y, Vault } from './ch-stage.ts';
@@ -53,7 +53,12 @@ const CUT_LEAD = 0.08;
 /** the card's flips land this long after "wants)" begins */
 const FLIP_AFTER_WANTS = 0.14;
 /** the placard rises over this long, landing on "doesn't" */
-const PLACARD_RISE = 0.45;
+const PLACARD_RISE = 0.6;
+/** the placard slides in from this far right of its place (world units, off frame), and the hand lets go
+ *  PLACARD_LET_GO s after it arrives, drawing back over PLACARD_HAND_OUT s */
+const PLACARD_SLIDE = { land: 3.6, port: 3.0 };
+const PLACARD_LET_GO = 0.35;
+const PLACARD_HAND_OUT = 0.5;
 /** the king topples this long after the mating move lands on "game" */
 const TOPPLE_AFTER_GAME = 0.1;
 /** the attack strip grows over this long from "Call" */
@@ -105,6 +110,8 @@ const LIGHT = { key: 2.6, keyPaper: 2.0, rim: 1.6, fill: 0.08 };
 /** IT WENT HARD: cap heights (landscape top/big, portrait top/big) and the gap between the words */
 const SLAM_CAP = { top: 1.25, big: 2.35, pTop: 1.15, pBig: 1.9 };
 const SLAM_GAP = 0.55;
+/** how far the card's wings flex as it turns on its stand (x flipMotion's bend) */
+const CARD_FLEX = 0.8;
 /** the dictionary card's size in the world (CARD_SIZE × this) */
 const CARD_SCALE = 0.8;
 
@@ -251,7 +258,11 @@ const hashId = (id: string, k: number) => {
 /** ch3's ending: where the stamped card stands in the vault (beside the new queen) */
 /** ch3's SAME: where the card lies to be stamped */
 const STAMP_AT = (P: boolean) => (P ? V3(0, TABLE_Y + 0.012, 6.3) : V3(0, TABLE_Y + 0.012, 6.2));
-const ENDCARD = (P: boolean) => (P ? { pos: V3(0.2, 2.6, -2.6), yaw: 0.25, scale: 0.5 } : { pos: V3(-1.3, 1.05, -3.0), yaw: 0.5, scale: 0.52 });
+const ENDCARD = (P: boolean) => (P ? { pos: V3(-0.22, 1.3, -2.9), yaw: 0.3, scale: 0.5 } : { pos: V3(-1.3, 1.05, -3.0), yaw: 0.5, scale: 0.52 });
+/** sweep 7: the stamped card comes down on its brass stand onto the board on "hard" (it rose up through the board and
+ *  hung in the air): it falls from ENDCARD_DROP units over its place, ENDCARD_FALL s before "hard", and settles */
+const ENDCARD_DROP = 3.2;
+const ENDCARD_FALL = 0.32;
 
 function spanAt(S: State, t: number): Span {
   let s = S.spans[0];
@@ -282,10 +293,12 @@ interface Cam {
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
 
-/** where the card and the placard stand in the CARD shot (per aspect) */
+/** where the card and the placard stand in the CARD shot (per aspect). 9:16's placard slides in in front of the card's
+ *  stand (z 6.65: its foot clears the stand's; at 6.25 its stick ran into the stand's foot), high enough (0.55) that the
+ *  hand's fist fits on its post under it */
 function cardSet(P: boolean) {
   return P
-    ? { card: V3(0, 1.95, 6.0), cardYaw: 0, placard: V3(0.15, 0.45, 6.25), placardYaw: -0.06 }
+    ? { card: V3(0, 2.05, 6.0), cardYaw: 0, placard: V3(0.15, 0.55, 6.65), placardYaw: -0.06 }
     : { card: V3(-1.42, 0.82, 6.0), cardYaw: 0.12, placard: V3(1.62, 0.66, 6.25), placardYaw: -0.12 };
 }
 
@@ -597,18 +610,20 @@ const section: CinemaSection = {
     // ---- the dictionary card and the placard (CARD shot; ch3 also SAME and VAULT)
     const cs = cardSet(P);
     const fm = flipMotion(t, [T.wants1 + FLIP_AFTER_WANTS, T.wants2 + FLIP_AFTER_WANTS]);
-    const cardRise = seg(t, T.itw1 - 0.2, T.wants1 + FLIP_AFTER_WANTS);
     const cardShow = sp.shot === 'card';
     // ch3: the card comes back on "Call it what you want" (flips to the definition) and is stamped on "want"
-    const ch3Card = v === 2 && (sp.shot === 'same' || (sp.shot === 'vault' && t > T.hard6 - 0.05));
+    const ch3Card = v === 2 && (sp.shot === 'same' || (sp.shot === 'vault' && t > T.hard6 - ENDCARD_FALL - 0.02));
     W.card.group.visible = cardShow || ch3Card;
     W.card.block.visible = false;
     if (cardShow) {
-      const lift = (1 - easeOutExpo(cardRise)) * -2.6;
-      W.card.group.position.copy(cs.card).add(V3(0, lift + fm.lift * 0.3, 0));
-      W.card.group.rotation.set(-0.04, cs.cardYaw, Math.sin(t * 1.3) * 0.01);
-      W.card.set({ seq: ['back', 'def', 'use'], flip: fm.flip, bend: fm.bend, ticks: [0, 0, 0, 0], glow: 0.1 * fm.kick });
+      // sweep 7: the card stands on a brass display stand on the table and turns on its swivel (it rose up through the
+      // table and hung with its foot at the board frame's height, neither standing nor floating)
+      W.card.group.position.copy(cs.card);
+      W.card.group.rotation.set(0, cs.cardYaw, 0);
+      W.card.setStand((cs.card.y - TABLE_Y) / CARD_SCALE - CARD_SIZE.h / 2 - STAND.footH);
+      W.card.set({ seq: ['back', 'def', 'use'], flip: fm.flip, bend: fm.bend * CARD_FLEX, ticks: [0, 0, 0, 0], glow: 0.1 * fm.kick });
     } else if (ch3Card) {
+      W.card.setStand(null);
       const f3 = flipMotion(t, [T.call4 + 0.18]);
       const st = stampMotion(t, T.want4 + STAMP_AFTER_WANT);
       if (sp.shot === 'same') {
@@ -623,9 +638,14 @@ const section: CinemaSection = {
       } else {
         // the ending: the stamped card stands in the vault beside the new queen
         const at = ENDCARD(P);
-        W.card.group.position.copy(at.pos).add(V3(0, (1 - easeOutExpo(seg(t, T.hard6, T.hard6 + 0.5))) * -1.8, 0));
-        W.card.group.rotation.set(-0.08, at.yaw, 0.02);
+        const fall = seg(t, T.hard6 - ENDCARD_FALL, T.hard6);
+        const dt = t - T.hard6;
+        const dy = dt < 0 ? (1 - fall * fall) * ENDCARD_DROP : 0.05 * Math.abs(Math.sin(dt * 13)) * Math.exp(-dt * 8);
+        W.card.group.position.copy(at.pos).add(V3(0, dy, 0));
+        W.card.group.rotation.set(0, at.yaw, 0);
         W.card.group.scale.setScalar(CARD_SCALE * at.scale);
+        // its stand's foot on the board's surface (y 0)
+        W.card.setStand(at.pos.y / (CARD_SCALE * at.scale) - CARD_SIZE.h / 2 - STAND.footH);
       }
       W.card.set({ seq: ['use', 'def'], flip: f3.flip, bend: f3.bend, stamp: st.stamp, glow: 0.12 * st.kick });
     }
@@ -635,6 +655,10 @@ const section: CinemaSection = {
       pos: cs.placard,
       yaw: cs.placardYaw,
       show: plShow,
+      since: t - T.doesnt,
+      floorY: TABLE_Y,
+      slide: P ? PLACARD_SLIDE.port : PLACARD_SLIDE.land,
+      handOut: seg(t, T.doesnt + PLACARD_LET_GO, T.doesnt + PLACARD_LET_GO + PLACARD_HAND_OUT),
       strike: easeOutExpo(seg(t, T.itw2 - 0.02, T.itw2 + 0.16)),
       fix: seg(t, T.wants2 + FLIP_AFTER_WANTS - 0.05, T.wants2 + FLIP_AFTER_WANTS + 0.18),
       t,

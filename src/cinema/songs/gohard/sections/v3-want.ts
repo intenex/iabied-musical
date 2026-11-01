@@ -18,9 +18,9 @@ import type { Rounds } from './v3-route.ts';
  */
 
 // ---------------------------------------------------------------- tuning
-/** where the title stands (world, city 2 frame) */
-/** offset of the title from the theater's corner node (city 2), and of the wide camera from the pawn's start */
-const TITLE_OFF = new THREE.Vector3(0.9, 1.4, -1.7);
+/** offset of the title from the theater's corner node (city 2), and of the wide camera from the pawn's start. Sweep 7
+ *  pass 3: the title 0.45 higher (y 1.4 -> 1.85), so GET WANTING clears the theater's marquee (it stood in the word) */
+const TITLE_OFF = new THREE.Vector3(0.9, 1.85, -1.7);
 const WIDE_OFF = new THREE.Vector3(-1.7, 2.25, 2.5);
 const WIDE_OFF_P = new THREE.Vector3(-1.2, 3.4, 3.6);
 /** cap heights of the two lines */
