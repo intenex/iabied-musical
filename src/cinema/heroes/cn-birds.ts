@@ -114,11 +114,12 @@ export const DOVE = {
   rollR: 0.6,
   foreR: [1.0, 0.1, -0.35],
   handR: [1.0, 0.15, -0.3],
-  /** settled ('sit', 'nuzzle', 'lie'): the right wing's forearm and hand aims. The standing fold left its primaries
-   *  flared out from the flank like a flat feather card (235.6, her outer wing; his inner one); settled, the hand folds
-   *  in against the flank and lies up over the back and tail, as a resting bird's does */
-  lowForeR: [1.0, 0.1, -0.5],
-  lowHandR: [1.0, 0.15, -0.6],
+  /** settled ('sit', 'nuzzle', 'lie'): the right wing's forearm and hand aims, as standing. Folding the hand in
+   *  ([1, 0.1, -0.5] / [1, 0.15, -0.6]) tucked the outer wing seen from the front (235.6) but crossed the hand over the
+   *  back: from behind and above its black primaries stuck out of the far flank as a fan (229.5-233.5, 24.2-26.5).
+   *  Rejected; the flare at 235.6 stays open */
+  lowForeR: [1.0, 0.1, -0.35],
+  lowHandR: [1.0, 0.15, -0.3],
   /** settled: the left wing's (its bones are not mirrored, so its own values) */
   lowFore: [1.0, 0.1, 0.0],
   lowHand: [1.0, 0.15, -0.08],
