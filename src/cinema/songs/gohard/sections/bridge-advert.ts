@@ -35,6 +35,9 @@ const POP_T = 0.16;
 /** the product box's centre x and bottom y on the page */
 const BOX_X = 1.68;
 const BOX_Y = -0.62;
+/** where each of the family points (dad, mom, kid: the arm's angle, rad); the mom's hand stops right of THE AGENT under
+ *  the box (sweep 7 pass 5: at 1.5 her hand covered its E) */
+const POINT_AT = [1.05, 1.18, 2.0];
 
 export interface AdSet {
   group: THREE.Group;
@@ -299,7 +302,7 @@ export function poseAdvert(S: AdSet, T: BridgeTimes, t: number, t0: number) {
   });
   S.arms.forEach((arm, k) => {
     const point = smooth(seg(t, w.agents - 0.1, w.agents + 0.15));
-    arm.rotation.z = (1 - point) * -1.2 + point * [1.05, 1.5, 2.0][k] + 0.04 * Math.sin(t * 6 + k);
+    arm.rotation.z = (1 - point) * -1.2 + point * POINT_AT[k] + 0.04 * Math.sin(t * 6 + k);
   });
   // the product: a pawn of light glowing inside the box window
   const bx = BOX_X - PAGE_W / 2;
