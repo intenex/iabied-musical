@@ -178,11 +178,14 @@ const EYES = {
  *  `surround` × its radius, so the bead is the only eye */
 /** the bullfinch's belly fringe (its lower feather fan, this uv box [u0, v0, u1, v1]): toned to a soft grey (luminance
  *  capped at `cap`, × `gain`, blended `k`) and its alpha scallops trimmed (`trim`: the alpha remapped before the
- *  0.5 cut-out), so it reads as down under the belly, not a bright scalloped hem. `cut` 1 drops the fringe's cards
- *  altogether (the bullfinch's body is closed under them): lit or unlit, their jagged polygon outline showed under her
- *  belly at the nuzzle (235.6), a pale ragged frill with their glint (`spec` 0) and a dark ragged strip without it
- *  (`spec` 1); the belly's own lower side is soft grey down. `spec` takes their specular, sheen and thin film off */
-const FRINGE = { box: [0.34, 0.7, 0.68, 1.0], cap: 0.4, gain: 0.62, k: 0.95, trim: [0.5, 0.95], spec: 1, cut: 1 };
+ *  0.5 cut-out), so it reads as down under the belly, not a bright scalloped hem. `cut` 1 drops the fringe's upper
+ *  band of cards (v in `cutV`) while the bird lies ('lie', 'nuzzle'; Bird.frCut): lit or unlit, their jagged polygon outline showed down the side of her belly at the
+ *  nuzzle (235.6), a pale ragged frill with their glint (`spec` 0) and a dark ragged strip without it (`spec` 1); the
+ *  body is closed behind them, so the belly's own soft lower side shows. The lower band (v 0.8-1) stays, and sitting
+ *  birds keep the whole fringe: it closes the gap under the folded wing (cut, the lit nest showed through there as a
+ *  tan sliver in intro E, 24.2-26.5). `spec` takes the
+ *  specular, sheen and thin film off what is left */
+const FRINGE = { box: [0.34, 0.7, 0.68, 1.0], cap: 0.4, gain: 0.62, k: 0.95, trim: [0.5, 0.95], spec: 1, cut: 1, cutV: [0.69, 0.8] };
 lookDev(FRINGE, 'cnfringe');
 const DOVE_EYE = { uv: [0.3757, 0.2581], iris: 0.0257, disc: 0.62, embed: 0.6, pupil: 0.4, ring: 0.94, irisRGB: [0.17, 0.085, 0.045], surround: 1.15 };
 const CATCH_GEO = new THREE.SphereGeometry(1, 10, 8);
@@ -716,6 +719,9 @@ export class Bird {
   /** how folded the wings are in the pose just made (1 grounded, 0 open in flight, between on lift-off and landing):
    *  the wing bend applies only to a folded wing */
   private foldK = 1;
+  /** the belly fringe's band cut (FRINGE.cut) is on only while the bird lies ('lie', 'nuzzle': held whole shots, so it
+   *  never switches mid-shot); sitting in the nest (intro E) the band closes the gap under the folded wing */
+  private frCut = { value: 0 };
   /** every bone back to its bind pose (bones a clip doesn't animate must not keep last frame's tweaks) */
   private resetBones() {
     for (const [b, q] of this.rig.rest) {
@@ -905,7 +911,8 @@ export class Bird {
             // the bullfinch: he keeps the male's orange-red breast; she has the female's soft grey-buff
             // breast (real dimorphism: his warmer, hers cooler)
             const fem = who === 'her' || who === 'elder' || (who === 'flock' && this.seed % 2 === 1) ? 1 : 0;
-            sh.fragmentShader = sh.fragmentShader.replace(
+            sh.uniforms.uFrCut = this.frCut;
+            sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFrCut;').replace(
               '#include <map_fragment>',
               `#include <map_fragment>
                float cnFr = 0.0;
@@ -922,7 +929,7 @@ export class Bird {
                  diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(fl), vec3(${FRINGE.cap.toFixed(3)})) * ${FRINGE.gain.toFixed(3)} * vec3(1.0, 0.97, 0.93), fr * ${FRINGE.k.toFixed(3)});
                  diffuseColor.a = mix(diffuseColor.a, smoothstep(${FRINGE.trim[0].toFixed(3)}, ${FRINGE.trim[1].toFixed(3)}, diffuseColor.a), fr);
                  cnFr = fr;
-                 if (fr * ${FRINGE.cut.toFixed(3)} > 0.5) discard;
+                 if (fr * uFrCut * step(${FRINGE.cutV[0].toFixed(3)}, vMapUv.y) * step(vMapUv.y, ${FRINGE.cutV[1].toFixed(3)}) > 0.5) discard;
                  // the painted iris (a cartoon orange ring, twice a real eye's size) goes to the black of the face mask
                  // round the wet bead that is the eye
                  float de = distance(vMapUv, vec2(${DOVE_EYE.uv[0].toFixed(4)}, ${DOVE_EYE.uv[1].toFixed(4)}));
@@ -1345,6 +1352,7 @@ export class Bird {
     }
     const dove = this.rigId === 'dove';
     this.foldK = act === 'point' ? 0 : grounded ? 1 : act === 'land' ? smooth((u - 0.7) / 0.3) : act === 'liftoff' ? 1 - smooth(u / 0.35) : 0;
+    this.frCut.value = act === 'lie' || act === 'nuzzle' ? FRINGE.cut : 0;
     if (dove && grounded && !NOFOLD) this.perch(act, p);
     else if (grounded && !NOFOLD) {
       const wingK = 1;
