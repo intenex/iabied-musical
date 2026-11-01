@@ -57,6 +57,13 @@ const FOLLOW_SMOOTH = 0.45;
 const FOV = 24;
 const APERTURE = 0.03;
 const EXPOSURE = 0.88;
+/**
+ * the map's light (sweep 7, lens B: M1-M4 read as an evenly lit pale page): the cool window fill and the room's ambient
+ * drop to `fill` of the rig's, so the candle low at the left rakes across the map (a warm pool, the far page falling
+ * off), and the exposure lifts by `expo` to keep the pool's paper where it was. Eased in over `in` s from the section's
+ * start and back out over the wide for the turn to death2 (both continuous with the neighbours' light)
+ */
+const MAP_LIGHT = { fill: 0.4, expo: 1.08, in: 0.5 };
 
 interface St {
   T: ChorusTimes;
@@ -101,6 +108,10 @@ const section: CinemaSection = {
     const { cin } = ctx;
     book.update(t);
     const start = ctx.clock.T(ctx.clock.section.bar);
+    const mapK = minJerk(seg(t, start, start + MAP_LIGHT.in)) * (1 - minJerk(seg(t, st.turn - CUT_WIDE, st.turn)));
+    const fillK = 1 - (1 - MAP_LIGHT.fill) * mapK;
+    book.light.window.intensity *= fillK;
+    book.light.ambient.intensity *= fillK;
     road.update(t, {
       walk: (i) => {
         const w = WALK[i] ?? WALK[0];
@@ -152,7 +163,7 @@ const section: CinemaSection = {
     else if (ft < tWide) s = creep(m4, k(st.m4, tWide));
     else s = spread;
     cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
-    cin.grade.exposure = EXPOSURE;
+    cin.grade.exposure = EXPOSURE * (1 + (MAP_LIGHT.expo - 1) * mapK);
     bookGrade(cin.grade);
     cin.scene.background = new THREE.Color('#0b0806');
   },
