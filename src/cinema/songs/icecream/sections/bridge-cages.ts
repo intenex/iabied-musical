@@ -88,7 +88,14 @@ export const SHED_FAR = {
   slit: { w: 0.07, h: 1.55, along: 0.24 },
   wall: [0.05, 0.42],
   slitGlow: [0.9, 1.5],
-  halo: [0.12, 0.3],
+  /** the light in the gap is the lit room beyond: crisp jamb edges (`edge`, the soft share of each half-width) and
+   *  brighter low, where that room's floor shows (`low` at the bottom, `high` at the top): an even, soft-edged
+   *  bar with a glow round it read as a fluorescent tube in 16:9 */
+  gap: { edge: 0.18, low: 1.25, high: 0.62 },
+  halo: [0.05, 0.2],
+  /** the door's light on the walkway's floor (true metres): a wedge fanning from the gap (`reach` long, `spread`
+   *  wide at its near end), brightest at the door, × the shed's light (dark → lit) */
+  floor: { reach: 0.95, spread: 0.5, power: [0.55, 0.7] },
   /** the cold spill through the door: a real light just inside it (true metres from the far wall), so the cage
    *  fronts down the walkway catch thin cold edges that recede into the dark */
   spill: { power: 0.1, back: 0.35, y: 1.0, distance: 1.8, decay: 1.4 },
@@ -404,6 +411,7 @@ export class Shed {
   private dropMat?: THREE.MeshBasicMaterial;
   private dropBase: THREE.Vector3[] = [];
   private farMat: THREE.ShaderMaterial;
+  private floorSpill: THREE.ShaderMaterial;
   private haze: THREE.ShaderMaterial;
   private cageMat: THREE.MeshStandardMaterial;
   readonly count: number;
@@ -497,20 +505,50 @@ export class Shed {
     build.add(cages, trays);
     if (kind === 'human') this.buildPeople(o, r, build);
     else this.buildHens(o, r, build);
+    // the door's light on the floor (true size, forced with the shed): a wedge from the gap toward the walkway
+    {
+      const F = SHED_FAR.floor;
+      this.floorSpill = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(0, 0, 0) }, uDoor: { value: SHED_FAR.slit.w / F.spread } },
+        vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor; uniform float uDoor; varying vec2 vUv;
+          void main(){
+            float v = 1.0 - vUv.y;                          // 0 at the door, 1 at the near end
+            float hw = mix(uDoor, 1.0, v) * 0.5;            // the wedge's half-width (u units)
+            float ax = abs(vUv.x - 0.5);
+            float edge = 1.0 - smoothstep(hw * mix(0.7, 0.35, v), hw, ax);
+            float fade = pow(1.0 - v, 1.8);
+            gl_FragColor = vec4(uColor * edge * fade, 1.0);
+          }`,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      });
+      const walkIn = o.wall === -1 ? o.x1 : o.x0;
+      const sx = walkIn + (o.wall === -1 ? -1 : 1) * SHED_FAR.slit.along;
+      const spill = new THREE.Mesh(new THREE.PlaneGeometry(F.spread, F.reach, 1, 24), this.floorSpill);
+      spill.rotation.x = -Math.PI / 2;
+      spill.position.set(sx, S.y0 - 0.012, tz + F.reach / 2);
+      spill.renderOrder = 1;
+      build.add(spill);
+    }
     this.group.add(build);
     applyForced(build, this.eye);
     // ---- real (not forced): the far glow, the depth haze, partitions at the door edges, the lamps
     this.farMat = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Color(0, 0, 0) }, uSlit: { value: new THREE.Color(0, 0, 0) }, uWall: { value: 0 }, uHalo: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.5) }, uH: { value: new THREE.Vector2(0.05, 0.2) }, uPlank: { value: 20 } },
+      uniforms: { uColor: { value: new THREE.Color(0, 0, 0) }, uSlit: { value: new THREE.Color(0, 0, 0) }, uWall: { value: 0 }, uHalo: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.5) }, uH: { value: new THREE.Vector2(0.05, 0.2) }, uPlank: { value: 20 }, uGap: { value: new THREE.Vector3(SHED_FAR.gap.edge, SHED_FAR.gap.low, SHED_FAR.gap.high) } },
       vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uColor, uSlit; uniform float uWall, uHalo, uPlank; uniform vec2 uC, uH; varying vec2 vUv;
+        uniform vec3 uColor, uSlit, uGap; uniform float uWall, uHalo, uPlank; uniform vec2 uC, uH; varying vec2 vUv;
         float h1(float n){ return fract(sin(n * 91.7) * 43758.5453); }
         void main(){
           vec2 q = (vUv - uC) / uH;                       // in the slit's half-sizes
           vec2 a = abs(q);
-          float slit = (1.0 - smoothstep(0.55, 1.0, a.x)) * (1.0 - smoothstep(0.93, 1.0, a.y));
-          slit *= 0.85 + 0.15 * (1.0 - a.y);              // the light is a touch brighter at its middle
+          float slit = (1.0 - smoothstep(1.0 - uGap.x, 1.0, a.x)) * (1.0 - smoothstep(0.97, 1.0, a.y));
+          slit *= mix(uGap.y, uGap.z, smoothstep(-1.0, 1.0, q.y)); // the lit room beyond: brighter low, at its floor
           vec2 hq = q * vec2(0.16, 0.62);
           float halo = exp(-dot(hq, hq) * 1.6);
           // the end wall's boards: vertical planks with dark seams and a little tone each
@@ -730,6 +768,10 @@ export class Shed {
     (fu.uSlit.value as THREE.Color).copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.25).multiplyScalar(on * (SHED_FAR.slitGlow[0] + (SHED_FAR.slitGlow[1] - SHED_FAR.slitGlow[0]) * L));
     fu.uWall.value = on * (SHED_FAR.wall[0] + (SHED_FAR.wall[1] - SHED_FAR.wall[0]) * L);
     fu.uHalo.value = on * (SHED_FAR.halo[0] + (SHED_FAR.halo[1] - SHED_FAR.halo[0]) * L);
+    (this.floorSpill.uniforms.uColor.value as THREE.Color)
+      .copy(o.tint)
+      .lerp(new THREE.Color('#FFFFFF'), 0.3)
+      .multiplyScalar(on * (SHED_FAR.floor.power[0] + (SHED_FAR.floor.power[1] - SHED_FAR.floor.power[0]) * L));
     this.farSpill.color.copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.3);
     this.farSpill.intensity = SHED_FAR.spill.power * on;
     (this.haze.uniforms.uColor.value as THREE.Color).copy(o.tint).multiplyScalar(0.05 * on * (SHED_FAR.haze[0] + (SHED_FAR.haze[1] - SHED_FAR.haze[0]) * L));
