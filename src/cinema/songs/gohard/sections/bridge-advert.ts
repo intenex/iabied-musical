@@ -36,9 +36,9 @@ const POP_T = 0.16;
 /** the product box's centre x and bottom y on the page */
 const BOX_X = 1.68;
 const BOX_Y = -0.62;
-/** the NOW SELLING tag's place from the box's centre-bottom: slapped across the box's top corner, clear of the window
- *  (sweep 7 pass 6: at y 0.66 the pawn stood in front of its last letters and it read NOW SELL) */
-const TAG_AT = { x: -0.12, y: 0.8 };
+/** the NOW SELLING tag's middle from the box's centre-bottom: slapped across the box's top corner, clear of the pawn's
+ *  head (sweep 7 pass 6: the pawn stood in front of its last letters and it read NOW SELL) */
+const TAG_AT = { x: -0.14, y: 0.645 };
 /** the camera's framing of the open magazine: how far it sits above the page's middle (`lift`, both pos and look, so
  *  the magazine sits lower in frame) and how much further back it stands in portrait (`backP`). Sweep 7 pass 6: with
  *  the magazine lit, the slate (top left) has to sit on the table above its top edge, not on the cream page. */
@@ -231,7 +231,10 @@ export function buildAdvert(font: BlockFont, serif: BlockFont, parent: THREE.Gro
   const tt = paperType(font, BRIDGE.ad.tag, PAL.paper, { size: 0.065, depth: 0.003, seed: 2111 });
   tt.mesh.position.set(PAGE_W / 2 - 0.045, -0.032, Z.top + 0.004);
   tag.add(tt.mesh);
-  tag.position.set(BOX_X - PAGE_W / 2 + TAG_AT.x, BOX_Y + TAG_AT.y, 0);
+  // (its pivot is its own middle: it pops and wobbles in place; it used to turn about a point PAGE_W/2 to its left, so
+  // it flew in from there and its wobble bobbed it up and down into the pawn's head)
+  tag.children.forEach((c) => (c.position.x -= PAGE_W / 2));
+  tag.position.set(BOX_X - PAGE_W / 2 + PAGE_W / 2 + TAG_AT.x, BOX_Y + TAG_AT.y, 0);
   page.add(tag);
   // fine print
   const fine = new THREE.Group();
