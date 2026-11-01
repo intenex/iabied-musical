@@ -438,6 +438,10 @@ export function scheduleDeath1(d: Dance, T: DeathTimes, beat: number) {
 /** the leaf turns from the brother's PACK spread to the woodcut on the last downbeat before death1's first word
  * (≈58.5: ch1 shows its first frames, death1 the rest), over TURN_DUR */
 export const TURN_DUR = 0.7;
+/** the curl of the road's leaf as it turns to Death's second woodcut (110.1): it carries the standing pop-ups (the
+ *  crucible's dial page among them), so it turns as stiff card like the pack's (b-pack.ts › PACK_LEAF_CURL); with the
+ *  book's usual curl (1) the leaf bent through the dial's page (sweep 7 probe: 110.13-110.73, up to 53 px) */
+export const ROAD_LEAF_CURL = 0;
 export function turnTime(ctx: SectionCtx) {
   const T = deathTimes(ctx, 'death1');
   const db = downbeats(ctx, T.there1 - 1.6, T.there1);

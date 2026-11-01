@@ -9,7 +9,7 @@ import { DEATH2 } from '../copy.ts';
 import { chorusTimes, deathTimes, beatAt, type DeathTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
 import { buildRoad, type Road } from './b-road.ts';
-import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, DEATH2_WALKERS, DANCE2_LEFT, WOOD, type Dance } from './b-dance.ts';
+import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, ROAD_LEAF_CURL, DEATH2_WALKERS, DANCE2_LEFT, WOOD, type Dance } from './b-dance.ts';
 
 /**
  * DEATH2 · 110.55–123.10 · "There is no winner but Death" again (builder B; docs/storyboard-15.md › DEATH2).
@@ -81,7 +81,7 @@ const section: CinemaSection = {
     const d = await buildDance(book, 'dance2', { walkers: DEATH2_WALKERS, night: true, notebook: false, start: 0, spacing: 2.6 });
     scheduleDeath2(d, T, beatAt(ctx, T.there1));
     const turn = turnTime2(ctx);
-    book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR }]);
+    book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR, curl: ROAD_LEAF_CURL }]);
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
     d.right.note(DEATH2.noteTown, { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: 0.6, lines: 1, align: 'center' });
     d.left.note(DEATH2.noteHope, { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: 1, align: 'center', ink: 'black' });
