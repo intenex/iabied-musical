@@ -101,8 +101,8 @@ const WIDE_BY_CUT = { land: true, port: false };
 const CUT_SNAP = 0.45;
 /** a move that changes the frame's size by more than this (log ratio) zooms about a fixed point instead of panning */
 const ZOOM_ABOUT = 0.5;
-/** the coils: arrive with this much room around them (plate units), then push in slowly over PUSH.dur */
-const PUSH = { pad: 0.42, dur: 2.6 };
+/** 9:16 the coils: arrive with this much room around them (plate units), then push slowly over PUSH.dur (s; it ends before the move out on "draw", PORT_MOVE) */
+const PUSH = { pad: 0.42, dur: 2.4 };
 /** 16:9: the whole plate holds while the swarm gathers into Fig. 8, then a CUT on the beat nearest "mind" (after the last
  *  machine has joined the coils) onto the coils with a little room (`room` x the close's height), and a slow push over `dur`
  *  (s) to the close (h ≈ 4, LAND_RIGHT). Both framings keep Fig. 7's row (just under the coils' band) wholly out of the frame
@@ -112,6 +112,19 @@ const PUSH = { pad: 0.42, dur: 2.6 };
 const PUSH_LAND = { dur: 2.2, room: 1.08 };
 /** room (plate units) kept between a framing and the figures it must leave wholly out (`Spec.clear`) */
 const CLEAR_PAD = 0.06;
+/** 9:16 Fig. 7's framing (sweep 7): it may hang off the sheet's foot (the lyric under the sheet, on the bench), with Fig. 6's
+ *  machine whole above it (a frame narrow enough for the 2 x 2 grid is ~12 tall, so it holds Fig. 6 too) and its top
+ *  under Fig. 4/5's captions (raised 0.1 for it in v3-plate PORT): that only fits between h ~12.2 and ~12.4, so no pad
+ *  and a fine search `step`; `xBias` left of centre keeps the machine's caption whole and the grass column out of the
+ *  frame (no sliver at the edge). h 12.3 (window 6; was 14.45, and 17.1 before sweep 7) */
+const FIG7_PORT_FRAME = { hang: true, pad: 0, xBias: -0.1, step: 0.004 };
+/** 9:16's moves to and from the whole plate (s; sweep 7: MOVE.wide's 1.2 s peaked at 30-33 px a frame at 1920 tall, over
+ *  the ~25 calm guide): `swarm` out from Fig. 7's frame on "copy" (h 12.2 -> 21.3, a zoom about one point: peaks ~23,
+ *  lands as the doubling ends), `coils` in to the coils after "coils" (~22), `end` out to the plate complete, starting
+ *  `endAt` s from "draw" (~22; it lands ~0.35 s before the cut to OUT). The swarm's HOUR / MACHINES counter prints once
+ *  the move out is `label` of its time along (the frame is most of the way out by then), so the count starts where it
+ *  did with the short move. 16:9 cuts (WIDE_BY_CUT). */
+const PORT_MOVE = { swarm: 2.3, label: 0.55, coils: 1.6, end: 1.6, endAt: -0.1 };
 /** "never" (16:9): room around what the framing holds (plate units): the algae (Fig. 2, which the frame takes in beside the
  * ribosome), the ribosome with its ↑ PROTEIN OUT label (the chain is drawn with instances, which the solver doesn't
  * measure; it folds up under that label, so the label's box covers it) and the tools. It was 0.3 round the ribosome
@@ -213,6 +226,15 @@ interface Spec {
   /** a frame at least this much taller than the tightest one (room around the content without a pad, which would have
    *  the frame take in the labels round it) */
   hMul?: number;
+  /** 9:16: a frame shorter than the sheet may hang off the sheet's foot by the lyric band (the band over the bench), so a
+   *  figure at the foot is framed close with the lyric under the sheet (sweep 7: Fig. 7; it was a ~17-tall frame) */
+  hang?: boolean;
+  /** prefer the frame this far right (plate units, < 0: left) of the content's centre, within the room `hMul` gives (9:16
+   *  Fig. 7: the grass column whole at the frame's left edge, not a sliver of it) */
+  xBias?: number;
+  /** the search's size step (share of the tightest frame; default 0.025): a key whose sizes that fit lie in a narrow
+   *  window searches finer (9:16 Fig. 7: a frame under Fig. 4/5's captions fits only between h ~12.2 and ~12.4) */
+  step?: number;
 }
 interface PlateKey {
   /** a name (labels print once the camera arrives: arrive(id)) */
@@ -267,22 +289,23 @@ function plateKeys(portrait: boolean): PlateKey[] {
     { id: 'machine', t: cut(T.diamond - 0.3), dur: 0, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
     // Fig. 7, "the size of cells" (a cut on the beat: from Fig. 6's close (v3-plate.ts PORT) the eased pull back to the
     // whole row ran at ~79 px a frame in 9:16; in 16:9 (LAND_RIGHT) Fig. 7 is the band under Fig. 6)
-    { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
+    // (9:16: Fig. 6's machine is whole in it too: Fig. 7's frame is as tall as from the machine to the foot imprint)
+    { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh, ...(portrait ? [machine.mesh] : [])], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'], ...(portrait ? FIG7_PORT_FRAME : {}) } },
     // "a copy every hour": the whole plate fills (16:9: a cut, WIDE_BY_CUT)
-    { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
+    { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : PORT_MOVE.swarm, spec: { sheet: true } },
     // Fig. 8, the coils: arrive with room, then a slow push in (16:9: the whole plate holds while the swarm gathers, then a
     // cut on the beat onto the coils with a little room, PUSH_LAND)
     ...(portrait
       ? [
-          { id: 'coils', t: T.coils + 0.25, dur: MOVE.wide, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], pad: PUSH.pad } },
-          { id: 'push', t: T.coils + 0.25 + MOVE.wide + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[] } },
+          { id: 'coils', t: T.coils + 0.25, dur: PORT_MOVE.coils, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], pad: PUSH.pad } },
+          { id: 'push', t: T.coils + 0.25 + PORT_MOVE.coils + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[] } },
         ]
       : [
           { id: 'coils', t: coilsCut, dur: 0, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7, hMul: PUSH_LAND.room } },
           { id: 'push', t: coilsCut + 0.05, dur: PUSH_LAND.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7 } },
         ]),
     // the plate, complete (16:9: a cut, WIDE_BY_CUT)
-    { id: 'end', t: wideCut ? cut(T.draw + 0.1) : T.draw + 0.1, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
+    { id: 'end', t: wideCut ? cut(T.draw + 0.1) : T.draw + PORT_MOVE.endAt, dur: wideCut ? 0 : PORT_MOVE.end, spec: { sheet: true } },
   ];
 }
 
@@ -343,12 +366,13 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
   const others = [...visible].filter((k) => !own.has(k)).map(boxOfLabel);
   const clear = (spec.clear ?? []).map((o) => grow(CLEAR_BOX.get(o) ?? boxOfObj(o, { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }), CLEAR_PAD));
   const bandX = spec.noBand ? 0 : cin_portrait ? PLATE_BAND_X.port : PLATE_BAND_X.land;
+  const hang = !!spec.hang && cin_portrait;
   const ok = (r: Rect) => {
     const { f, s, b } = frameOf(r, aspect, band, bandX);
     // the frame stays on the sheet (a little of the table may show), unless it is bigger than the sheet
     const w = r.h * aspect;
     if (w < L.W && (f.x0 < -L.W / 2 - SAFE.table || f.x1 > L.W / 2 + SAFE.table)) return false;
-    if (r.h < L.H && (f.y0 < -L.H / 2 - SAFE.table || f.y1 > L.H / 2 + SAFE.table)) return false;
+    if (r.h < L.H && (f.y0 < -L.H / 2 - SAFE.table - (hang ? band * r.h : 0) || f.y1 > L.H / 2 + SAFE.table)) return false;
     // every other printed label: wholly out of the frame, or whole in its safe area and clear of the lyric
     if (clear.some((cb) => overlaps(cb, f))) return false;
     return others.every((lb) => !overlaps(lb, f) || (inside(lb, s) && !overlaps(lb, b)));
@@ -357,8 +381,9 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
     const hmin = Math.max((C.y1 - C.y0) / (1 - band - SAFE.top), (C.x1 - C.x0) / (aspect - 2 * SAFE.side)) * (spec.hMul ?? 1);
     const cxC = (C.x0 + C.x1) / 2;
     const cyC = (C.y0 + C.y1) / 2;
-    for (let hs = 0; hs <= 30; hs++) {
-      const h = hmin * (1 + hs * 0.025);
+    const step = spec.step ?? 0.025;
+    for (let hs = 0; hs <= Math.round(0.75 / step); hs++) {
+      const h = hmin * (1 + hs * step);
       const w = h * aspect;
       // the centre x and the frame's bottom that keep C inside the safe area
       const xLo = C.x1 + SAFE.side * h - w / 2;
@@ -376,9 +401,13 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
           if (!ok(r)) continue;
           // prefer the content centred in the safe area
           const safeCy = fb + band * h + (h * (1 - band - SAFE.top)) / 2;
-          // and as little of the table past the sheet's edge as possible
+          // and as little of the table past the sheet's edge as possible; a frame taller than the sheet shows its table
+          // under the band, as far as the labels above let it rise (sweep 7, 9:16's Fig. 7: the analogy's caption sits at
+          // the sheet's foot, so no frame under the sheet's height keeps the band under it, and centring the content
+          // dropped that frame ~40 % onto the bench, the plate in the top half over an empty band; now y -5.27, was -6.80)
           const table = w < L.W ? Math.max(0, -L.W / 2 - (cx - w / 2)) + Math.max(0, cx + w / 2 - L.W / 2) : 0;
-          const cost = Math.abs(cx - cxC) + Math.abs(safeCy - cyC) + table * 3;
+          const tableY = h >= L.H || hang ? Math.max(0, -L.H / 2 - (fb + band * h)) + Math.max(0, fb + h - L.H / 2) : 0;
+          const cost = Math.abs(cx - cxC - (spec.xBias ?? 0)) + Math.abs(safeCy - cyC) + (table + tableY) * 3;
           if (cost < bestCost) {
             bestCost = cost;
             best = r;
@@ -439,6 +468,14 @@ function solveKeys(cin: Cinema) {
     return solveFrame(k.spec!, visible, cin.aspect, band);
   });
   if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] ink', JSON.stringify([...plate.labels].map(([k, l]) => [k, +l.ink.x.toFixed(2), +(l.ink.x + l.ink.w).toFixed(2), +l.ink.y.toFixed(2), +(l.ink.y + l.ink.h).toFixed(2)])));
+  if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) {
+    // the figures' boxes (plate units) on Fig. 7's hold, for laying out the plate
+    posePlate(T.size + 0.6);
+    plateRoot.updateMatrixWorld(true);
+    const E = () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+    const figs: [string, THREE.Object3D][] = [['grass', grass.group], ['machine', machine.mesh], ['bird', bird.group], ['plane', plane.group], ['cell', cellCopy], ['cmachine', cmachine.mesh], ['coils', coilHolder]];
+    console.warn('[wd-c] figs', JSON.stringify(figs.map(([n, o]) => { const b = boxOfObj(o, E()); return [n, +b.x0.toFixed(2), +b.x1.toFixed(2), +b.y0.toFixed(2), +b.y1.toFixed(2)]; })));
+  }
   if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] plate keys', JSON.stringify(KEYS.map((k, i) => [k.id, +k.t.toFixed(2), +(k.t + k.dur).toFixed(2), RECTS[i].x.toFixed(2), RECTS[i].y.toFixed(2), RECTS[i].h.toFixed(2)])));
 }
 
@@ -488,6 +525,11 @@ const sm = (t: number, a: number, b: number) => smooth(seg(t, a, b));
 const arrive = (id: string) => {
   const k = KEYS.find((x) => x.id === id);
   return k ? k.t + k.dur : cutIn;
+};
+/** when the camera is share u of the way (in time) through key i's move (a cut: its time) */
+const along = (id: string, u: number) => {
+  const k = KEYS.find((x) => x.id === id);
+  return k ? k.t + u * k.dur : cutIn;
 };
 
 function genTimes() {
@@ -688,7 +730,8 @@ function posePlate(t: number, ft = t) {
   lab('compare', sm(t, arrive('compare') + 0.1, arrive('compare') + 0.5));
   // the swarm
   poseSwarm(t);
-  lab('swarm', sm(t, arrive('swarm') - 0.2, arrive('swarm') + 0.15) * (1 - sm(t, T.coils + 0.5, T.coils + 0.9)));
+  const swarmLab = along('swarm', PORT_MOVE.label);
+  lab('swarm', sm(t, swarmLab - 0.2, swarmLab + 0.15) * (1 - sm(t, T.coils + 0.5, T.coils + 0.9)));
   // Fig. 8 the coils
   coils.group.rotation.set(0, 0.6 + t * 0.16, 0);
   const pcoil = sm(t, T.coils + 0.45, T.shapes + 1.0);

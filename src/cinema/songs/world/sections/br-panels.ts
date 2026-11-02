@@ -39,10 +39,12 @@ export class Sheet {
       generateMipmaps: false,
     });
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { tSrc: { value: this.rt.texture }, uCrop: { value: new THREE.Vector4(0, 0, 1, 1) } },
+      // uFade: the sheet goes under its ink (nothing brighter than uInk survives): br's merge sends the side sheets off
+      // as plain black sheets, not as ghost copies of the view's key lines
+      uniforms: { tSrc: { value: this.rt.texture }, uCrop: { value: new THREE.Vector4(0, 0, 1, 1) }, uFade: { value: 0 }, uInk: { value: new THREE.Color(0, 0, 0) } },
       vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: /* glsl */ `uniform sampler2D tSrc; uniform vec4 uCrop; varying vec2 vUv;
-        void main(){ vec2 uv = uCrop.xy + vUv * uCrop.zw; gl_FragColor = vec4(texture2D(tSrc, uv).rgb, 1.0); }`,
+      fragmentShader: /* glsl */ `uniform sampler2D tSrc; uniform vec4 uCrop; uniform float uFade; uniform vec3 uInk; varying vec2 vUv;
+        void main(){ vec2 uv = uCrop.xy + vUv * uCrop.zw; vec3 c = texture2D(tSrc, uv).rgb; gl_FragColor = vec4(mix(c, min(c, uInk), uFade), 1.0); }`,
       depthTest: false,
       depthWrite: false,
     });

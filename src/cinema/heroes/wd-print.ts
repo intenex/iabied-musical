@@ -474,6 +474,16 @@ void main(){
   gl_Position = clip;
 }`;
 
+/**
+ * Black ink over a printed block (View 7, br's flood) is printed black-on-black (shomenzuri; sweep 7: a flat fill before,
+ * so View 7 read as faint grey lines on a blank black sheet): each block keeps a trace of its own value, a matte sumi
+ * where it was dark (`matte` darker) and a glossier black where it was pale (`gloss` lighter, by its value between `from`
+ * and `to`), and the glossy black catches a soft warm sheen (`sheen`) from a lamp up to the left of the frame (`lamp`, in
+ * screen -1..1; `reach` its falloff). The view is still there under the black, only where the light skims it.
+ */
+export const INK_TONE = { from: 0.15, to: 0.85, matte: 0.12, gloss: 0.6, sheen: 0.035, lamp: [-0.6, 0.75] as [number, number], reach: 1.7 };
+const glf = (v: number) => v.toFixed(4);
+
 export const PRINT_GLSL = /* glsl */ `
 uniform sampler2D uPaperTex;
 uniform vec3 uSheet;
@@ -546,6 +556,14 @@ vec3 wdLay(vec3 paper, vec3 ink, float d){
   // light pigments on light paper: mix; darker ones multiply
   vec3 o = mix(paper, mix(ink, m, 0.35), d);
   return o;
+}
+// black-on-black (INK_TONE): the black over a block that was \`col\`, for a frame at clip position \`clip\`
+vec3 wdBlackOn(vec3 col, vec3 inkc, vec4 clip){
+  float l = dot(col, vec3(0.299, 0.587, 0.114));
+  float gl = smoothstep(${glf(INK_TONE.from)}, ${glf(INK_TONE.to)}, l);
+  vec2 s = clip.xy / clip.w;
+  float lamp = 1.0 - smoothstep(0.0, ${glf(INK_TONE.reach)}, length((s - vec2(${glf(INK_TONE.lamp[0])}, ${glf(INK_TONE.lamp[1])})) * vec2(0.75, 1.0)));
+  return inkc * (1.0 - ${glf(INK_TONE.matte)} + ${glf(INK_TONE.gloss)} * gl) + vec3(1.0, 0.93, 0.82) * ${glf(INK_TONE.sheen)} * gl * lamp * lamp;
 }
 // heat: the blue bleached toward white and ochre (docs/storyboard-12.md › Colour and light)
 vec3 wdHeat(vec3 c, float h){
@@ -748,7 +766,10 @@ void main(){
     col *= 1.0 + (hi * 0.07 - lo * 0.09) * uEmboss * fade;
   }
   col = wdHeat(col, uHeat);
-  col = mix(col, uOver.rgb * (1.0 + paper.x * 0.05), uOver.a);
+  // an overprint (View 7's black: black-on-black, wdBlackOn; a pale overprint stays flat)
+  vec3 over = uOver.rgb * (1.0 + paper.x * 0.05);
+  if(dot(uOver.rgb, vec3(0.3333)) < 0.12) over = wdBlackOn(col, over, vClip);
+  col = mix(col, over, uOver.a);
   gl_FragColor = vec4(wdToHDR(col), uAlpha);
 }`;
 
