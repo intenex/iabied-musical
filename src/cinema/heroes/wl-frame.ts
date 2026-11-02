@@ -85,6 +85,10 @@ export type { LastWords } from './wl-frame-plan.ts';
 
 // ---------------------------------------------------------------- sizes and place
 
+/** the end card's stand (`WlFrame.cardStand`, the outro; sweep 7): the oak foot (w, t, d), the post's section and how
+ * far below the board's centre it meets the board's back, the board's margin round the card and its thickness, the
+ * ledge (height, depth) (m) */
+export const CARD_STAND = { foot: [0.24, 0.022, 0.18] as [number, number, number], post: 0.036, postUp: 0.035, margin: 0.014, board: 0.012, ledge: [0.012, 0.018] as [number, number] };
 export const FRAME = {
   /** the hall's frame place (A's hallPlace('frame')): world floor point; the frame faces west */
   at: new THREE.Vector3(46.4, 0, 5.5),
@@ -509,6 +513,7 @@ export class WlFrame {
   private goldMats: THREE.ShaderMaterial[] = [];
   private toolsAt = new THREE.Vector3();
   private shelfAt = { y: 0.9, z: 0.2, d: 0.2 };
+  private oak?: THREE.Material;
 
   /**
    * A place on the tool shelf in front of the panel: world point on its top at local x (− = the visitor's left,
@@ -520,6 +525,41 @@ export class WlFrame {
     const p = new THREE.Vector3(x, S.y, S.z + S.d * (0.5 - back)).applyMatrix4(this.placed.matrixWorld);
     const out = new THREE.Vector3(0, 0, 1).transformDirection(this.placed.matrixWorld);
     return { p, out, up: new THREE.Vector3(0, 1, 0), yaw: FRAME.yaw };
+  }
+  /**
+   * THE END CARD'S STAND (sweep 7, critic-w2 #4; built only when the outro asks): on the tool shelf the card stood over
+   * the cloth's lower border like a sticker. A museum label stand on the floor in front of the frame, `ahead` m in
+   * front of the shelf's front edge, at local x `x` (− = the visitor's left): a square oak foot, a post, a backboard
+   * leaning back `lean` (rad) from upright with its centre `y` m above the floor, a ledge at its foot the card rests on.
+   * `w` × `h` is the card's size (the board has a margin round it). Returns the card's centre (world) and rotation
+   * (its face +z toward the visitor).
+   */
+  cardStand(o: { x: number; y: number; lean: number; ahead: number; w: number; h: number; thick: number }) {
+    const S = CARD_STAND;
+    const oak = this.oak ?? oakSet(WL.oak, 0.5);
+    const z0 = this.shelfAt.z + this.shelfAt.d / 2 + o.ahead;
+    const g = new THREE.Group();
+    g.add(box(S.foot[0], S.foot[1], S.foot[2], oak, o.x, S.foot[1] / 2, z0 - 0.02));
+    const board = new THREE.Group();
+    board.position.set(o.x, o.y, z0);
+    board.rotation.x = -o.lean;
+    const bw = o.w + 2 * S.margin, bh = o.h + 2 * S.margin;
+    board.add(box(bw, bh, S.board, oak, 0, 0, 0));
+    // the ledge: a strip along the board's foot, standing proud of its face; the card's lower edge sits on it
+    const ledgeTop = -o.h / 2 - 0.002;
+    board.add(box(bw, S.ledge[0], S.ledge[1], oak, 0, ledgeTop - S.ledge[0] / 2, S.board / 2 + S.ledge[1] / 2));
+    // the post: up from the foot to the board's back, a little below its centre
+    board.updateMatrix();
+    const back = new THREE.Vector3(0, -S.postUp, -S.board / 2 - S.post / 2 + 0.002).applyMatrix4(board.matrix);
+    const len = back.y - S.foot[1];
+    g.add(box(S.post, len, S.post, oak, o.x, S.foot[1] + len / 2, back.z));
+    g.add(board);
+    this.placed.add(g);
+    this.group.updateMatrixWorld(true);
+    const pos = new THREE.Vector3(0, ledgeTop + o.h / 2 + 0.001, S.board / 2 + o.thick / 2 + 0.0006).applyMatrix4(board.matrixWorld);
+    const quat = new THREE.Quaternion();
+    board.getWorldQuaternion(quat);
+    return { pos, quat };
   }
   /** the IF's centre along the panel, as local x (m) of the placed frame (for things set under it) */
   ifLocalX() {
@@ -572,6 +612,7 @@ export class WlFrame {
       skBuff: surface({ color: WL.buff, rough: 0.95, kind: 'wool' }),
     };
     this.goldMats.push(mats.gold, mats.goldThread, mats.brass);
+    this.oak = mats.oak;
 
     // THE CLOTH: the kit's linen on a surface laid in the slate's plane (taut: no sag), the plan stitched on it
     const Wm = F.W, Hm = F.H;
