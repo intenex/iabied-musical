@@ -68,8 +68,6 @@ const HOSTESS_YAW = 0.7;
 const HOSTESS_KEY = 0.55;
 /** the cards: where they hang (stage-local) */
 const CARD_AT = { predicted: new THREE.Vector3(-1.2, 1.78, 0.75), happened: new THREE.Vector3(1.2, 1.78, 0.75) };
-/** the house camera for the floor (clear of A's TV cameras: above their heads, off their axis) */
-const HOUSE = { l: new THREE.Vector3(0.0, 1.75, 6.6), p: new THREE.Vector3(0.0, 2.0, 8.6) };
 /** the crane: from the foot of the shaft (over the plaques) up A's fly tower, braking just below its ceiling sign
  *  (y 74 on the back wall), seen from below so the shaft climbs on above it; 9:16 lower, so the 11 m sign fits */
 const CRANE_FOOT = new THREE.Vector3(0, 2.8, 2.2);
@@ -100,6 +98,9 @@ const CEILING_HAZE = 0.3;
  *  now all five plates (x ±3.39 m) sit inside the frame with a margin at both ends of the push */
 const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.6, 8.5), tgt: new THREE.Vector3(0, 0.62, 2.7) };
 const SQUARE_PUSH = 0.22;
+/** F (9:16): square on the row's middle from the house, the same slow push in (`push` m) on a held lens (sweep 7: it
+ *  panned from slot 5 to the middle and widened 50 -> 62 in 1.35 s, 54 px a frame; L's close now shows plaque 5) */
+const SQUARE_P = { pos: new THREE.Vector3(0.0, 2.0, 9.3), tgt: new THREE.Vector3(0, 0.75, 2.6), push: 0.3, fov: 62 };
 /** br2: the show's camera 2 rolled aside to stage left of the house (its slot, x 1.35, stood in the lower right of the
  *  16:9 floor view from SQUARE_ON's distance); out of every br2 frame in both aspects */
 const CAM2_AT = { pos: new THREE.Vector3(-2.7, -1.0, 5.9), yaw: -0.24 };
@@ -273,9 +274,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   }
   const w = 0;
   const rise = climbCurve(w);
-  const a = P ? { pos: HOUSE.p.clone().add(V(2.3, 0, 0)), tgt: V(2.85, 0.9, 2.2) } : { pos: SQUARE_ON.pos.clone(), tgt: SQUARE_ON.tgt.clone() };
+  const a = P ? { pos: SQUARE_P.pos.clone(), tgt: SQUARE_P.tgt.clone() } : { pos: SQUARE_ON.pos.clone(), tgt: SQUARE_ON.tgt.clone() };
   // square on the whole finished row, all five plaques under the lit header, the read-along on the dark riser below
-  const b = { pos: P ? V(0.0, 2.0, 9.0) : SQUARE_ON.pos.clone().add(V(0, 0, -SQUARE_PUSH)), tgt: P ? V(0, 0.75, 2.6) : SQUARE_ON.tgt.clone() };
+  const b = { pos: P ? SQUARE_P.pos.clone().add(V(0, 0, -SQUARE_P.push)) : SQUARE_ON.pos.clone().add(V(0, 0, -SQUARE_PUSH)), tgt: P ? SQUARE_P.tgt.clone() : SQUARE_ON.tgt.clone() };
   // the foot of the shaft: over the plaques, looking up the tower
   const foot = CRANE_FOOT.clone();
   const high = P ? CRANE_END.p.clone() : CRANE_END.l.clone();
@@ -290,7 +291,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     tgt.copy(upAim(pos)).lerp(sign.clone().add(V(0, SIGN_AIM_UP, 0)), smooth(seg(w, SIGN_FIND[0], SIGN_FIND[1])));
   }
   // (16:9 holds its lens while it pushes: widening it as well read as a dolly zoom)
-  const fov = lerp(P ? lerp(50, 62, u) : 42, P ? 72 : 54, v);
+  const fov = lerp(P ? SQUARE_P.fov : 42, P ? 72 : 54, v);
   return { pos, tgt, fov: lerp(fov, P ? 66 : 46, smooth(seg(w, 0.6, 1))), ap: v > 0.2 ? 0 : 0.008, focus: v > 0.2 ? 40 : pos.distanceTo(rowC) };
 }
 
