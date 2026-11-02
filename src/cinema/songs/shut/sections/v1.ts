@@ -12,6 +12,7 @@ import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { layoutOf, labs, ramp, horse, bandWords, wallWind, type Layout } from './a-pics.ts';
 import { seatWords, seatLine, bandSeatWords, markSplits } from './a-font.ts';
+import { boardArc } from './b-cam.ts';
 
 /**
  * V1 (≈20.26 → ≈40.24; builder A). THE NARRATOR, sung, over STOP-TIME (the stomp and the bass drop out in the bars
@@ -78,8 +79,21 @@ const DIESCAM = { fromV: 0.95, lift: 9, v: 0.42, fov: 44, pfov: 66 };
 const DIES_PSPAN: [number, number] = [0.705, 0.795];
 /** S11's slow push after the cut (fov narrows by this much) */
 const DIES_PUSH = 3;
-/** the board's framing (C's view 'face'), fov per aspect */
-const BOARDCAM = { fov: 29, pfov: 27, drop: 3.6, pdrop: 6 };
+/**
+ * the board's questions (S2, S5, S8, S13): where on the face the camera aims (board metres, y up from the face's
+ * foot), the lens per aspect, and its three-quarter arc from the field's north-east (b-cam `boardArc`: yaw degrees
+ * off square-on, the swing toward it, distance and push in m, how far below the aim; per aspect), one slow dolly in
+ * over `BOARD_PUSH` s from the cut. The same home angle as THE COUNT's board in the choruses. Sweep 7's eighth pass:
+ * square-on with a 2° zoom it read as a flat insert pasted over the stand (9:16: a small board in a big frame)
+ */
+const BOARDCAM = {
+  /** 16:9 aims lower and wider than the choruses' face so the clock stays in and the two-row lyric sits on the stand
+   *  under the board's foot (at the choruses' y 6.6 / 32° it ran over the caption row) */
+  land: { y: 4.6, fov: 36, arc: { yaw: 22, swing: 2.5, dist: 52, push: 2, below: 5 } },
+  port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
+};
+/** the board shots' dolly runs this long from the cut (s) */
+const BOARD_PUSH = 1.8;
 /** the rest of the bowl lifts blank cards this long after "everywhere" (all up before DIES) */
 const EVERY_UP = 0.05;
 /**
@@ -299,10 +313,12 @@ const section: CinemaSection = {
       case 8:
       case 13: {
         const t0 = shot === 2 ? b1 : shot === 5 ? T.versus + Q2_SLIP : shot === 8 ? b3 : T.problem - EARTH_CUT;
-        const k = easeInOutCubic(seg(t, t0, t0 + 1.8));
-        const b = board.view('face', portrait, (portrait ? BOARDCAM.pfov : BOARDCAM.fov) - 2 * k);
-        const drop = new THREE.Vector3(0, -(portrait ? BOARDCAM.pdrop : BOARDCAM.drop), 0);
-        v = { pos: b.pos.clone().add(drop), target: b.target.clone().add(drop), fov: b.fov, focus: b.pos.distanceTo(b.target), near: 0.5 };
+        // three-quarter from the field's north-east with one slow dolly in (BOARDCAM), the north stand under it (the
+        // lyric sits there)
+        const k = easeInOutCubic(seg(t, t0, t0 + BOARD_PUSH));
+        const B = portrait ? BOARDCAM.port : BOARDCAM.land;
+        const a = boardArc(board, { x: 0, y: B.y }, B.arc, k);
+        v = { pos: a.pos, target: a.target, fov: B.fov, focus: a.dist, near: 0.5 };
         break;
       }
       case 3:

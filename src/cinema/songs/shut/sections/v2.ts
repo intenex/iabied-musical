@@ -7,6 +7,7 @@ import { SHARED, C_V2 } from '../copy.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { BOARD } from '../../../heroes/sd-board.ts';
+import { Searchlights, type SearchlightOpts } from '../../../heroes/sd-searchlights.ts';
 import { SECTIONS, VIEWS } from '../../../heroes/sd-stadium.ts';
 import { INK, DOWN, CARD_GRADE, cardsEye, type Layer, type Picture } from '../../../heroes/sd-cards.ts';
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
@@ -55,6 +56,27 @@ const WIDE = { fov: 30, pfov: 50, tgtY: 28 };
  *  V6 a hard cut `cut` s after "percent" to board and section close (`fov` deg), creeping in by `creep` (a fraction
  *  of the fov). It was a 3.7× zoom in 0.9 s (a snap zoom, the polish pass) */
 const ONE = { sec: 62, fov: 7.5, pfov: 14, cut: 0.3, creep: 0.03 };
+/** the searchlights (sweep 7: V1-V2 was the plainest board in the film, a small board in a flat empty sky): a battery
+ *  in the city beyond the north end, on with the cut into the verse, their beams standing up into the haze behind the
+ *  board while the crowd plays the war; the inner pair lean in to cross over the clock, the outer pair lean out. Each
+ *  beam: the lamp on the ground (m), lean across (deg, + = toward +x), tilt toward the field (deg), a slow sweep
+ *  (amplitude deg, period s, phase). Brighter / dimmer: `power`; thinner: `width` */
+const SEARCHLIGHTS: SearchlightOpts = {
+  beams: [
+    // the inner pair: up either side of the board, leaning a touch apart (in the push's end both aspects see them)
+    { at: [-22, 0, -246], lean: -4, tilt: 4, sweep: 1.5, period: 11, phase: 0.1 },
+    { at: [24, 0, -242], lean: 5, tilt: 3, sweep: 1.5, period: 13, phase: 0.6 },
+    // the outer pair: leaning in, crossing high over the board (the wides)
+    { at: [-88, 0, -236], lean: 19, tilt: 9, sweep: 3, period: 15, phase: 0.35 },
+    { at: [92, 0, -250], lean: -17, tilt: 8, sweep: 3, period: 12, phase: 0.85 },
+  ],
+  width: 1.0,
+  spread: 0.0025,
+  length: 900,
+  fall: 300,
+  color: [0.78, 0.86, 1.0],
+  power: 0.013,
+};
 /** board cues: after their words (s) */
 const CUE = { title: 0.08, mobilized: 0.1, planes: 0.1, stadiums: 0.25, arithmetic: 0.55, whole: 0.35, one: 0.12, stop: 0.04 };
 
@@ -63,6 +85,7 @@ let T: V2Times;
 let CT: CountTimes;
 let W: CWorld;
 let ONE_PIC: Picture;
+let LIGHTS: Searchlights;
 const posterCache = new Map<number, Picture>();
 
 type Shot = 'poster' | 'numbers' | 'bowl' | 'whole' | 'one' | 'close';
@@ -151,6 +174,8 @@ const section: CinemaSection = {
     CT = countTimes(ctx.clock);
     W = await CWorld.create(ctx, 'v2');
     ONE_PIC = onePercentPic(ONE.sec);
+    LIGHTS = new Searchlights(SEARCHLIGHTS);
+    ctx.group.add(LIGHTS.group);
     // the board: chorus 1's count up (WATCHED 12 · UNWATCHED 12); the war's numbers, then the stadium arithmetic
     const B = W.board;
     B.set('head', SHARED.it.tonight, { tone: 'yellow' }).set('line1', null).set('line2', null).set('cap', null).set('next', null);
@@ -181,6 +206,7 @@ const section: CinemaSection = {
       cards: cardFrame(ft),
       board: { level: 1 },
     });
+    LIGHTS.pose(t, 1);
     Object.assign(cin.grade, CARD_GRADE);
   },
   hud(ctx, t) {

@@ -1,6 +1,15 @@
 import { SDL_GLSL } from './sd-stadium-light.ts';
 
 /**
+ * How a held card drifts sideways (sweep 7): `amp` m either way, along a smooth wobble down its row (`perSeat` cycles
+ * of the noise a seat), and the sway's phase steps `swayStep` rad a seat, so neighbours drift and sway together and
+ * the ≈8 cm between their cards stays clear for their hands. (Random per-seat offsets, ±2.5 cm plus ±1.2 cm of sway,
+ * closed the gap to 1-3 cm and two neighbours' hands met in it, palm in palm.)
+ */
+export const ROW_DRIFT = { amp: 0.02, perSeat: 0.2, swayStep: 0.45 };
+const f4 = (x: number) => x.toFixed(4);
+
+/**
  * The card section's shaders (builder B; internal to heroes/sd-cards.ts). Every fan and card is posed in the
  * vertex shader from time and the seat's state texel (prev ink, ink, when it changed, flags), so 100,000 seats
  * cost the CPU nothing per sub-frame; the fragment shader lights matte card stock, cloth, skin and hair with
@@ -52,6 +61,11 @@ float hs(float id, float k) {
   uint x = uint(id) * 747796405u + uint(k) * 2891336453u + 12345u;
   x ^= x >> 16u; x *= 2246822519u; x ^= x >> 13u; x *= 3266489917u; x ^= x >> 16u;
   return float(x) * (1.0 / 4294967295.0);
+}
+/** value noise along a row (x ≥ 0) */
+float rowNoise(float x, float key) {
+  float i = floor(x), f = fract(x);
+  return mix(hs(mod(key, 4096.0) * 128.0 + i, 33.0), hs(mod(key, 4096.0) * 128.0 + i + 1.0, 33.0), f * f * (3.0 - 2.0 * f));
 }
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
@@ -159,10 +173,14 @@ void main() {
   float up = standL * 0.42 * sc;
   float t = uTime;
   float bob = uBob * (0.009 * sin(t * (2.1 + hC * 1.7) + hD * 40.0) + 0.006 * sin(t * (0.9 + hE) + hA * 30.0));
-  float sway = uBob * 0.012 * sin(t * (0.7 + hB * 0.6) + hC * 50.0);
+  // the row's drift and sway (ROW_DRIFT): smooth along the row, so neighbours keep the gap between their cards
+  float rowKey = floor(aInfo.w / 100.0);
+  float col = mod(aInfo.w, 100.0);
+  float drift = ${f4(ROW_DRIFT.amp)} * (2.0 * rowNoise(col * ${f4(ROW_DRIFT.perSeat)}, rowKey) - 1.0);
+  float sway = uBob * 0.012 * sin(t * (0.7 + hs(rowKey, 32.0) * 0.6) + col * ${f4(ROW_DRIFT.swayStep)} + hs(rowKey, 34.0) * 50.0);
 
   // the card: up in front of the face (tilted back a touch to the far stand), or flat on the lap
-  vec3 cUp = vec3((hB - 0.5) * 0.05 + sway, uHold * sc + up + wv * 0.34 + bob, 0.3 + standL * 0.05 + wv * 0.05);
+  vec3 cUp = vec3(drift + sway, uHold * sc + up + wv * 0.34 + bob, 0.3 + standL * 0.05 + wv * 0.05);
   vec3 cDown = vec3(0.0, 0.17 * sc, 0.33);
   vec3 C = mix(cDown, cUp, raise) + vec3(0.0, sin(raise * PI) * 0.06, sin(raise * PI) * 0.04);
   float pitch = mix(-PI * 0.5, -0.1 + (hC - 0.5) * 0.17 - wv * 0.35, raise) + angle;

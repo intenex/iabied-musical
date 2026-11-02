@@ -12,6 +12,7 @@ export { SD_ROLE_NAMES, type SdRole } from './sd-people-cast.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { boxOf } from '../kit/contact.ts';
 import { SDL_U, SDL_GLSL } from './sd-stadium-light.ts';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /**
  * THE PEOPLE (No. 18 "Shut It Down", builder D; used by C's pre-chorus 2, D's bridge and quarter, E's chorus 3
@@ -190,6 +191,10 @@ export const WEAR = {
   reflect: R(0xc4c8cc, 0.55, 'satin', { sheen: 0.7, cav: 0.4 }),
 };
 type Wear = keyof typeof WEAR;
+
+/** the student's backpack (chest space, m): the body's size (w, h, depth), its rounding, its centre height; the front
+ *  pocket's size */
+const BACKPACK = { body: [0.29, 0.4, 0.13], round: 0.045, y: -0.08, pocket: [0.21, 0.16, 0.05] };
 
 /** glove colours (dark knits and fleece) and the hands' scale (No. 16's hands are a touch big for a crowd) */
 const GLOVES = [0x1a1a1e, 0x2a2420, 0x24303a, 0x3a2420, 0x2c2c30, 0x45403a];
@@ -447,7 +452,16 @@ function buildHat(kind: HatKind, col: number, env?: THREE.Texture): THREE.Object
       const peak = new THREE.CylinderGeometry(0.11, 0.11, 0.008, 24, 1, false, -Math.PI / 2, Math.PI);
       peak.scale(1, 1, 0.55);
       g.add(mk(peak, m, [0, -0.056, 0.105], [0.18, 0, 0]));
-      g.add(mk(new THREE.BoxGeometry(0.022, 0.02, 0.26), m, [0, 0.108, 0]));
+      // the ridge front to back over the crown, following the dome (sweep 7: a straight 26 cm bar at the crown's
+      // height stood 8 cm clear of the dome at both ends, a yellow stick poking out of the hat in the seam close).
+      // A tube through the dome's own profile knots (front, crown, back), each pushed 3 mm out from the dome's centre
+      const knots: [number, number][] = [[0.118, 0.07], [0.1, 0.125], [0.06, 0.155], [0, 0.16]];
+      const pts = [...knots.map(([r, y]) => [r, y] as const), ...[...knots].reverse().slice(1).map(([r, y]) => [-r, y] as const)].map(([r, y]) => {
+        const v = new THREE.Vector3(0, y - 0.05, r * 1.14);
+        return v.setLength(v.length() + 0.003).add(new THREE.Vector3(0, 0.05 - 0.045, 0));
+      });
+      g.add(mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 48, 0.009, 8, false), m));
+      for (const end of [pts[0], pts[pts.length - 1]]) g.add(mk(new THREE.SphereGeometry(0.009, 10, 8), m, [end.x, end.y, end.z]));
       break;
     }
     case 'toque': {
@@ -672,9 +686,14 @@ function buildProps(kinds: PropKind[], girth: number, col: number, env?: THREE.T
       }
       case 'backpack': {
         const m = cloth(col, env, { roughness: 0.8, sheen: 0.3 });
-        const b = new THREE.SphereGeometry(1, 24, 16);
-        b.scale(0.15, 0.2, 0.08);
-        g.add(mk(b, m, [0, -0.08, -0.118 * W - 0.085]));
+        // (sweep 7: an ellipsoid read as a flat dark oval on his back in the walk) a pack: a soft rounded body, a front
+        // pocket a shade darker, a grab loop on top; the straps over the shoulders
+        const B = BACKPACK;
+        const zb = -0.118 * W - 0.005 - B.body[2] / 2;
+        g.add(mk(new RoundedBoxGeometry(B.body[0], B.body[1], B.body[2], 4, B.round), m, [0, B.y, zb]));
+        const mp = cloth(new THREE.Color(col).multiplyScalar(0.72).getHex(), env, { roughness: 0.82, sheen: 0.25 });
+        g.add(mk(new RoundedBoxGeometry(B.pocket[0], B.pocket[1], B.pocket[2], 3, B.pocket[2] * 0.4), mp, [0, B.y - B.body[1] / 2 + B.pocket[1] / 2 + 0.035, zb - B.body[2] / 2 - B.pocket[2] / 2 + 0.006]));
+        g.add(mk(new THREE.TorusGeometry(0.03, 0.007, 6, 16, Math.PI), mp, [0, B.y + B.body[1] / 2 - 0.006, zb]));
         for (const s of [1, -1]) g.add(strapAcross(W, new THREE.Vector3(s * 0.09, 0.15, -0.09), new THREE.Vector3(s * 0.11, 0.17, 0.08), 0.045, m, 10, 0.008));
         break;
       }
@@ -868,6 +887,14 @@ const BABY = { x: -0.075, y: 0.39, z: -0.07 };
 const SHOULDERS = { x: 0, y: 0.07, z: -0.09 };
 /** how wide her legs straddle his neck (rad): wide enough that from behind they splay out over his shoulders */
 const CHILD_SPREAD = 0.72;
+/**
+ * a dad's hands round the shins of the child on his shoulders: how far down her shin he grips (m from the knee), and
+ * his arms' elbow direction for it (an ArmMix of poses defined on both sides: 'shrug' points the elbow down and
+ * a little out, its shoulders up a touch under her weight; 'hold' out and down). With the rest
+ * pose's elbow (back) the solve swung both elbows out sideways at shoulder height, upper arms level like wings, 5 cm
+ * into both neighbours in the quarter's row (sweep 7)
+ */
+const DAD_GRIP = { shin: 0.16, arms: { shrug: 0.6, hold: 0.4 } as ArmMix };
 /** how far in front of the card's face the palm rides (m, at adult scale) */
 const HOLD_PALM = 0.027;
 /** how much a held card's arms take the 'hold' arms' elbow (out and down) over the rest pose's (back): 0..1 */
@@ -1126,7 +1153,7 @@ export class SdPerson {
       if (CP) {
         const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(chestQ);
         for (const sd of ['L', 'R'] as const) {
-          const shin = CP.shin[sd].localToWorld(new THREE.Vector3(0, -0.16, 0));
+          const shin = CP.shin[sd].localToWorld(new THREE.Vector3(0, -DAD_GRIP.shin, 0));
           const inward = new THREE.Vector3(sd === 'L' ? -1 : 1, 0, 0).applyQuaternion(chestQ);
           reaches.push({ side: sd, at: shin, amt: 1, hand: 'grip', fing: inward.addScaledVector(fwd, -0.3), palm: fwd.clone().negate() });
         }
@@ -1182,7 +1209,7 @@ export class SdPerson {
     // with the hands up in front of the face the solve swung the elbows straight out sideways, forearms level, like
     // chicken wings from the front: the polish pass; HOLD_ARMS scales it)
     const holdK = cardOn ? HOLD_ARMS * sstep(0.0, 0.25, h) : 0;
-    const arms: ArmMix = holdK > 0 ? { rest: 1 - holdK, hold: holdK } : { rest: 1 };
+    const arms: ArmMix = holdK > 0 ? { rest: 1 - holdK, hold: holdK } : this.child && pose.cardOn === false ? { ...DAD_GRIP.arms } : { rest: 1 };
     const hands: { L?: HandShape; R?: HandShape } = {};
     if (torch > 0.001) {
       const up = new THREE.Vector3(-0.16, 0.62, 0.22).applyMatrix4(chestW);
