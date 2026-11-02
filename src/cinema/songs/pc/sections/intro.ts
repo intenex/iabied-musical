@@ -43,9 +43,12 @@ const HALL_POOLS = 1.8;
 const HALL_FILL = 0.55;
 const HALL_CONTRAST = 1.26;
 const HALL_DUST = 0.5;
-/** S4: the pencil beside the log (m right of the sheet's centre, m down the desk's slope; its turn in rad) */
-const PENCIL_AT: [number, number] = [0.165, 0.05];
+/** S4: the pencil beside the log (m right of the sheet's centre, m down the desk's slope; its turn in rad). Sweep 7:
+ *  at 0.165 its back end lay over the board, 1.5 mm above the desk (through the board's 6 mm edge); now it lies on
+ *  the desk clear of the board, its facet on the desk's face (PENCIL_SINK: the sheet's height above the desk) */
+const PENCIL_AT: [number, number] = [0.215, 0.05];
 const PENCIL_TURN = -0.35;
+const PENCIL_SINK = 0.007;
 /** every shot: the ceiling round each fixture lit by its tubes, and reflections of this hall (pc-room roomEnv) */
 const CEILING_GLOW = 1;
 /** each shot's light (a-cam ShotLight): the room's even fill (× ), and a pool from the fixture above the subject
@@ -202,7 +205,7 @@ const section: CinemaSection = {
     // the log's pencil, on the desk to the right of the clipboard (S4)
     pencil = new Pencil(ctx.cin.envMap);
     ctx.group.add(pencil.group);
-    pencil.place(room.anchor('clipboard').add(new THREE.Vector3(PENCIL_AT[0], 0, 0)).addScaledVector(room.deskNormal(), -0.0055).add(deskDown(PENCIL_AT[1])), room.deskNormal(), PENCIL_TURN);
+    pencil.place(room.anchor('clipboard').add(new THREE.Vector3(PENCIL_AT[0], 0, 0)).addScaledVector(room.deskNormal(), -PENCIL_SINK).add(deskDown(PENCIL_AT[1])), room.deskNormal(), PENCIL_TURN);
     room.adopt(pencil.group);
     shots = [
       { id: 'hall', t0: 0, t1: T.april - CUT_LEAD },

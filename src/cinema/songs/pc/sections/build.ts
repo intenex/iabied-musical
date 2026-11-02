@@ -119,6 +119,13 @@ const CORE_RAISE_L = 0.08;
  *  face; lux at the face, the night's level) so the rods read round, each with a gleam down its steel */
 const TIPS_VIEW = { yaw: [26, 18] };
 const TIPS_KEY = { lux: 1.6, from: [-130, 35, 60] as const, angle: 0.42, penumbra: 0.9 };
+/** S2 STALL (sweep 7, lens B; it was square-on: the xenon a flat grey card, the core flat): three-quarters from the
+ *  right too (yaw ° at the shot's start → end, in its one slow drift), under the same museum spot (TIPS_KEY) */
+const STALL_VIEW = { yaw: [24, 20] };
+/** S10 (sweep 7): as the red tips reach the hot bottom ("first" → "hottest") the grade's bloom and halation ease down
+ *  to these (the night's 0.4 / 0.3 haloed the white-hot bottom into a clipped haze that veiled the tips and the
+ *  blocks' joints; the drop keeps its own, DROP_BLOOM / DROP_HALATION) */
+const TIPS_GRADE = { bloom: 0.16, halation: 0.1 };
 /** D4 (sweep 7, lens B): in the hall the core cools from white-hot to a burning orange as the lights die, from the cut
  *  over `dur` s (it stayed a small blown white blob in a snow of sparks: no blocks, no rods, no lid), so its blocks, the
  *  stuck rods and the upturned lid read at that size: the share of the white-hot front, of the power (the heat map) and
@@ -717,7 +724,7 @@ const section: CinemaSection = {
         S11: () => st.page.position.clone(),
       };
       st.key.set(subj[sh.s]!(), SL.lux * (lights / LIGHTS_NIGHT), { angle: SL.angle });
-    } else if (sh.s === 'S10') {
+    } else if (sh.s === 'S10' || sh.s === 'S2') {
       core.group.updateMatrixWorld(true);
       const c = core.anchor('center');
       const from = core.group.localToWorld(c.clone().add(V(TIPS_KEY.from[0], TIPS_KEY.from[1], TIPS_KEY.from[2])));
@@ -779,6 +786,9 @@ const section: CinemaSection = {
         pos = lerpV(a.pos.clone().add(V(0.05, 0.08, 0.15)), a.pos.clone().add(V(-0.03, -0.02, -0.05)), k);
         tgt = lerpV(a.target.clone().add(V(0, 0.03, 0)), a.target.clone().add(V(0, -0.02, 0)), k);
         fov = a.fov;
+        // three-quarters from the right (STALL_VIEW): the camera swung round the target
+        const yaw = THREE.MathUtils.degToRad(STALL_VIEW.yaw[0] + (STALL_VIEW.yaw[1] - STALL_VIEW.yaw[0]) * k);
+        pos = tgt.clone().add(pos.clone().sub(tgt).applyAxisAngle(V(0, 1, 0), yaw));
         aperture = 0.004;
         break;
       }
@@ -998,6 +1008,11 @@ const section: CinemaSection = {
     g.grain = 0.07;
     g.bloom = 0.4;
     g.halation = 0.3;
+    if (sh.s === 'S10') {
+      const k = minJerk(seg(t, T.first, T.hottest));
+      g.bloom += (TIPS_GRADE.bloom - g.bloom) * k;
+      g.halation += (TIPS_GRADE.halation - g.halation) * k;
+    }
     if (sh.s === 'S3') g.flash = 0.1 * Math.exp(-Math.max(0, t - T.fourth) / 0.06) * (t > T.fourth ? 1 : 0);
     if (sh.s === 'S8') g.flash = 0.18 * Math.exp(-Math.max(0, t - T.stop) / 0.08) * (t > T.stop ? 1 : 0);
     if (sh.s === 'D0') {
