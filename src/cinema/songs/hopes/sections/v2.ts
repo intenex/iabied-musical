@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { kickAt, kickDip, kickEnv } from './kick.ts';
-import { gradeOffice, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
+import { gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
 import { hatch, fleuron } from '../../../heroes/hc-art.ts';
 import { curtainCurve, PAINT } from '../../../heroes/hc-theatre.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
@@ -12,7 +12,7 @@ import { VOICES } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { buildSet, SET, type BSet } from './v2-set.ts';
-import { LetterRun, VERDICT_FIELD, smallVignette } from './v2-letter.ts';
+import { LetterRun, VERDICT_FIELD, smallVignette, exitFlap } from './v2-letter.ts';
 import { v2Times, findLine, LINES_V2, type V2Times } from './v2-time.ts';
 import { Ledger } from './v2-ledger.ts';
 import { FloodMap } from './v2-map.ts';
@@ -407,7 +407,7 @@ const section: CinemaSection = {
     s.smallWoman.update({ t });
 
     // ---- light
-    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, flap: tubeFlap(t, [tShoot]), show: { tray: false } }, sub);
+    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, flap: exitFlap(t, tShoot), show: { tray: false } }, sub);
 
     // ---- camera
     // (the camera pass: one eased dip on the stamp's slam, kick.ts; the letter's landing no longer kicks)
@@ -460,8 +460,11 @@ const section: CinemaSection = {
   },
 
   lyrics(ctx): LyricLook {
-    // one placement for the whole verse (low, on the scrim): a line never jumps or changes size between shots
-    return { ...VOICES, place: ctx.cin.portrait ? 0.84 : 'low' };
+    // one placement for the whole verse (low, on the scrim): a line never jumps or changes size between shots.
+    // clearFirst (sweep 7, critic-i #4): the choir runs "...the way that nations do!" straight into "The economists...",
+    // and the next line used to rise in under the old one while "do!" was still sung (four lines of heavy caps over a
+    // card printing the same words); now it waits until the old line has risen out of its way
+    return { ...VOICES, place: ctx.cin.portrait ? 0.84 : 'low', clearFirst: true };
   },
 
 };

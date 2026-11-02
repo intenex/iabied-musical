@@ -205,6 +205,15 @@ const BOUNCE_POWER = 0.5;
 const CHAIN_DROP = 0.012;
 /** the key light's power (the lamp bulb) */
 const KEY_POWER = 1.35;
+/** the tube's mouth flap (sweep 7, critic-i #2: it was a flat disc in the house brass, whose coarse noise map showed
+ *  square cells in v1 E's held insert): a spun brass lid, lathe-turned (fine concentric turning marks, `rings` across
+ *  its face, an anisotropic sheen across them), with a rolled bead round its rim (`bead`, m) and a hinge knuckle on a
+ *  lug at the top of the mouth (`knuckle`: radius, length, m) */
+/** the tube's maker's plate sits this far round the chamber from the spout (radians) */
+const PLATE_ROUND = 1.2;
+/** the tube's spout tilts down toward the blotter by this (radians) */
+const SPOUT_TILT = 0.18;
+const FLAP = { r: 0.044, thick: 0.0035, bead: 0.0028, rings: 150, rough: [0.22, 0.4] as [number, number], aniso: 0.55, knuckle: [0.0045, 0.03] as [number, number] };
 /** the lamp's green glass: a tint over the model's texture, and how much the bulb glows through it */
 const SHADE_TINT = 0x3f9a62;
 const SHADE_GLOW = 0.35;
@@ -234,6 +243,63 @@ export function officeMat(cin: Cinema, o: THREE.MeshStandardMaterialParameters &
   m.envMap = cin.envMap;
   m.envMapIntensity = env ?? 0.08;
   return m;
+}
+
+/** spun brass for the tube's flap (FLAP): a lathe's UV v runs along its profile, so the turning marks are drawn as
+ *  rows of a thin canvas and come out as concentric rings; the sheen is anisotropic across them */
+function spunBrassMat(cin: Cinema): THREE.MeshPhysicalMaterial {
+  const H = 1024;
+  const [mc, m] = canvas(4, H);
+  const [rc, r] = canvas(4, H);
+  for (let y = 0; y < H; y++) {
+    // fine turning marks: a sharp groove every ring, uneven depth, and a few broader tool passes
+    const ring = (y / H) * FLAP.rings;
+    const groove = Math.pow(Math.abs(Math.sin(ring * Math.PI)), 6);
+    const tool = 0.5 + 0.5 * Math.sin((y / H) * Math.PI * 2 * 7 + 1.3 * hash(Math.floor(ring) * 0.37));
+    const n = hash(y * 1.71 + 3) * 0.5 + hash(Math.floor(ring) * 2.3) * 0.5;
+    const k = 0.9 + 0.06 * groove + 0.04 * n - 0.03 * tool;
+    m.fillStyle = `rgb(${Math.round(255 * k)},${Math.round(232 * k)},${Math.round(196 * k)})`;
+    m.fillRect(0, y, 4, 1);
+    const rv = FLAP.rough[0] + (FLAP.rough[1] - FLAP.rough[0]) * (0.55 * (1 - groove) + 0.25 * n + 0.2 * tool);
+    const g = Math.round(255 * rv);
+    r.fillStyle = `rgb(${g},${g},${g})`;
+    r.fillRect(0, y, 4, 1);
+  }
+  const map = texture(mc, true, true);
+  const rough = texture(rc, false, true);
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0xb48c4c, map, roughnessMap: rough, roughness: 1, metalness: 1, anisotropy: FLAP.aniso, anisotropyRotation: Math.PI / 2, side: THREE.DoubleSide });
+  mat.envMap = cin.envMap;
+  mat.envMapIntensity = 0.3;
+  return mat;
+}
+
+/** the tube's flap as a lathe profile (r, y), resampled evenly along its length so the turning rings sit evenly:
+ *  the back face, the rolled bead round the rim, and the face with a shallow dome inside the bead */
+function flapProfile(): THREE.Vector2[] {
+  const { r: R, thick: T, bead: B } = FLAP;
+  const raw: [number, number][] = [
+    [0, -T / 2],
+    [R - B * 1.2, -T / 2],
+  ];
+  // the bead: a roll round the rim, from the back face over the edge to the front
+  for (let i = 0; i <= 10; i++) {
+    const a = -Math.PI / 2 + (i / 10) * Math.PI;
+    raw.push([R - B / 2 + (B / 2) * Math.cos(a), (B / 2) * Math.sin(a) + 0.0003]);
+  }
+  raw.push([R - B * 1.25, T / 2 - 0.0004], [R * 0.6, T / 2 - 0.0001], [0, T / 2 + 0.0005]);
+  const pts = raw.map(([x, y]) => new THREE.Vector2(x, y));
+  const len: number[] = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const total = len[len.length - 1];
+  const out: THREE.Vector2[] = [];
+  const N = 96;
+  for (let k = 0, j = 1; k <= N; k++) {
+    const d = (k / N) * total;
+    while (j < pts.length - 1 && len[j] < d) j++;
+    const u = (d - len[j - 1]) / Math.max(1e-9, len[j] - len[j - 1]);
+    out.push(pts[j - 1].clone().lerp(pts[j], Math.min(1, Math.max(0, u))));
+  }
+  return out;
 }
 
 let brassTex: { map: THREE.CanvasTexture; rough: THREE.CanvasTexture } | null = null;
@@ -1387,21 +1453,53 @@ export class HcOffice {
         [0.028, 0.07],
         [0.028, 0.0],
       ].map(([r, y]) => new THREE.Vector2(r, y));
+      // (sweep 7: the spout tilts DOWN toward the blotter by SPOUT_TILT, like the mouth's dark disc, the flap and the
+      // letters' exit; it was tilted up, its lip ring ~3 cm above the flap, which hung from the middle of the opening)
       const sp = new THREE.Mesh(new THREE.LatheGeometry(sprof, 40), brass);
-      sp.rotation.x = Math.PI / 2 - 0.18;
+      sp.rotation.x = Math.PI / 2 + SPOUT_TILT;
       spout.add(sp);
-      const mouthInner = new THREE.Mesh(new THREE.CircleGeometry(0.028, 32), officeMat(cin, { color: 0x050302, roughness: 1, env: 0 }));
-      mouthInner.position.set(0, -0.015, 0.098);
-      mouthInner.rotation.x = -0.18;
+      const mouthC = new THREE.Vector3(0, -0.1 * Math.sin(SPOUT_TILT), 0.1 * Math.cos(SPOUT_TILT));
+      const mouthInner = new THREE.Mesh(new THREE.CircleGeometry(0.03, 32), officeMat(cin, { color: 0x050302, roughness: 1, env: 0 }));
+      mouthInner.position.copy(mouthC).multiplyScalar(0.97);
+      mouthInner.rotation.x = SPOUT_TILT;
       spout.add(mouthInner);
-      // the flap, hinged at the top of the mouth
-      this.flapPivot.position.set(0, 0.03, 0.1);
-      this.flapPivot.rotation.x = -0.18;
+      // the flap, hinged at the top of the mouth's lip
+      this.flapPivot.position.set(0, mouthC.y + 0.046 * Math.cos(SPOUT_TILT), mouthC.z + 0.046 * Math.sin(SPOUT_TILT) + 0.001);
+      this.flapPivot.rotation.x = SPOUT_TILT;
       spout.add(this.flapPivot);
-      const flap = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.005, 40), brass);
+      // a spun brass lid with a rolled rim (FLAP), on a hinge knuckle: a lug cast on the spout's lip carries the pin,
+      // the lid's own tab curls round it
+      const spun = spunBrassMat(cin);
+      const flap = new THREE.Mesh(new THREE.LatheGeometry(flapProfile(), 72), spun);
       flap.rotation.x = Math.PI / 2;
-      flap.position.set(0, -0.044, 0.003);
+      flap.position.set(0, -FLAP.r, 0.003);
       this.flapPivot.add(flap);
+      const [kr, kl] = FLAP.knuckle;
+      const tab = new THREE.Mesh(new THREE.BoxGeometry(kl * 0.55, kr * 1.6, FLAP.thick * 0.8), spun);
+      tab.position.set(0, -kr * 0.6, 0.003);
+      this.flapPivot.add(tab);
+      const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(kr, kr, kl * 0.5, 20), brass);
+      knuckle.rotation.z = Math.PI / 2;
+      knuckle.position.set(0, 0, 0.003);
+      this.flapPivot.add(knuckle);
+      // the lug's two outer knuckles and the pin's heads stay on the spout (they don't swing)
+      const lug = new THREE.Group();
+      lug.position.copy(this.flapPivot.position);
+      lug.rotation.x = SPOUT_TILT;
+      for (const sx of [-1, 1]) {
+        const k = new THREE.Mesh(new THREE.CylinderGeometry(kr, kr, kl * 0.24, 20), brass);
+        k.rotation.z = Math.PI / 2;
+        k.position.set(sx * kl * 0.38, 0, 0.003);
+        lug.add(k);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(kr * 0.55, 12, 8), brass);
+        head.position.set(sx * kl * 0.51, 0, 0.003);
+        lug.add(head);
+        // the lug's web down onto the spout's flare
+        const web = new THREE.Mesh(new THREE.BoxGeometry(kl * 0.22, kr * 2.2, kr * 1.4), brass);
+        web.position.set(sx * kl * 0.38, -kr * 0.2, -0.0015);
+        lug.add(web);
+      }
+      spout.add(lug);
       this.mouthLocal.set(Math.sin(yaw) * 0.1, 0.11 - 0.012, Math.cos(yaw) * 0.1);
       // the riser up to the ceiling, then a bend back to the wall
       const riser = new THREE.CatmullRomCurve3([
@@ -1457,7 +1555,8 @@ export class HcOffice {
       px.fillRect(0, 0, 512, 128);
       inkText(px, HC_WORDS.tubePlate, 256, 82, { font: font('display', 800, 54), color: '#2A1A0C', align: 'center', track: 6, uneven: 0.4 });
       const plateM = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.0175), officeMat(cin, { map: texture(pc), metalness: 0.8, roughness: 0.35, env: 0.5 }));
-      const pa = yaw + 0.9;
+      // (sweep 7: 1.2 rad round from the spout, was 0.9: the flap's lip hid its first letters in v1 E's insert)
+      const pa = yaw + PLATE_ROUND;
       plateM.position.set(Math.sin(pa) * 0.0515, 0.085, Math.cos(pa) * 0.0515);
       plateM.rotation.y = pa;
       g.add(plateM);
@@ -1664,7 +1763,7 @@ export class HcOffice {
     this.limeTarget.position.set(dx + 0.25, (dm.y ?? O.floorY) + size * 0.62, O.wallZ);
 
     // ---- the tube flap
-    this.flapPivot.rotation.x = -0.18 - clamp01(s.flap ?? 0) * 1.5;
+    this.flapPivot.rotation.x = SPOUT_TILT - clamp01(s.flap ?? 0) * 1.5;
 
     // ---- desk jolt: loose props hop
     const jolt = s.jolt ?? 0;
