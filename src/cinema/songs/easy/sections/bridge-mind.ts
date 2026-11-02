@@ -45,6 +45,10 @@ export const MIND = {
   freq: 150,
   /** the share of the neural tree's tips that end in a synapse knot */
   knots: 0.4,
+  /** how strongly the print shows on the folded pads (0..1 of the open pleats' ink, in its colour and in the shadow it
+   *  casts in the light through the paper): the light from the open pleats under a pad comes up through several
+   *  layers of paper, diffused, so its tree reads as a soft grey print, not black scribbles on the lit column */
+  foldInk: 0.45,
   /** print resolution (px per page unit) */
   ppu: 460,
 };
@@ -254,6 +258,7 @@ class Strip {
         uInkBlock: { value: MIND_LIGHT.inkBlock },
         uTrans: { value: MIND_LIGHT.trans },
         uInkCol: { value: new THREE.Color(0.035, 0.05, 0.08) },
+        uFoldInk: { value: MIND.foldInk },
         uSig: { value: new THREE.Color() },
         uClock: { value: 0 },
         uStop: { value: 0 },
@@ -288,7 +293,7 @@ class Strip {
         }`,
       fragmentShader: /* glsl */ `
         uniform sampler2D uInk, uWash, uPh; uniform vec2 uSize; uniform float uFreq, uTrans, uF, uClock, uStop, uThrough;
-        uniform float uDMax, uSigSpace, uSigSpeed, uHalo, uInkBlock;
+        uniform float uDMax, uSigSpace, uSigSpeed, uHalo, uInkBlock, uFoldInk;
         uniform vec3 uX, uUp, uInkCol, uSig;
         varying vec3 vW; varying vec3 vN; varying vec2 vUV; varying float vK;
         ${POPUP_GLSL}
@@ -308,17 +313,19 @@ class Strip {
           float eng = engr(pc, I.r, ph, uFreq);
           float ink = max(eng, I.b);
           vec3 paper = vec3(0.76, 0.722, 0.645) * (0.95 + 0.07 * fbm3(vec3(pc * 1.7, 5.0)));
-          vec3 alb = front ? mix(washMix(paper, Wc.rgb, pc), uInkCol, ink * 0.94) : paper * vec3(0.92, 0.91, 0.9) * (1.0 - 0.12 * ink);
+          // built: this pleat is unfolded (1) or still folded in the pad on top (0); the pad's print is softer
+          float built = 1.0 - smoothstep(uF - 0.8, uF + 0.2, vK + 0.5);
+          float inkK = 0.94 * mix(uFoldInk, 1.0, built);
+          vec3 alb = front ? mix(washMix(paper, Wc.rgb, pc), uInkCol, ink * inkK) : paper * vec3(0.92, 0.91, 0.9) * (1.0 - 0.12 * ink);
           float h = paperH(pc) - ink * 0.0004;
           vec3 n = bumpN(vW, n0, h);
-          vec3 tAlb = paper * paper * mix(vec3(1.0), Wc.rgb, 0.8) * (1.0 - I.b * uInkBlock - eng * 0.5) * 1.15;
+          vec3 tAlb = paper * paper * mix(vec3(1.0), Wc.rgb, 0.8) * (1.0 - (I.b * uInkBlock + eng * 0.5) * mix(uFoldInk, 1.0, built)) * 1.15;
           vec3 col = paperShade(vW, n, V, alb, uTrans, tAlb, 0.03 + 0.05 * ink);
           // the mind's own light, behind this paper, shines through it: the print shows in silhouette
           col += tAlb * glowAt(vW, -n) * uTrans * uThrough * uPaperGain;
           // signals racing up the printed wiring of the unfolded pleats (the folded ones stay dark): the glow mask
           // holds each wire's distance from the chip along the wiring, so a pulse climbs the printed lines from the
           // foot out into the branches; only the crisp printed line lights, with a faint halo
-          float built = 1.0 - smoothstep(uF - 0.8, uF + 0.2, vK + 0.5);
           float am = Wc.a;
           float onWire = smoothstep(${(WIRE0 * 0.5).toFixed(3)}, ${WIRE0.toFixed(3)}, am);
           float wire = I.b * onWire;
