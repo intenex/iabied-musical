@@ -80,8 +80,9 @@ export const ZERO_CAM = {
    *  from the field's north-east (b-cam `boardArc`): yaw degrees off square-on (UNWATCHED's window, the 0, on the near
    *  side), the swing toward square-on and the push in (m) before the 0 lands, how far out it stands and how far below
    *  the aim (a look up). Sweep 7: square-on with a 1.2 m offset it read as a flat insert; the arc's dolly slides
-   *  the north stand's rows and the city past the board */
-  land: { x: 0, y: 3.7, fov: 30, yaw: 20, swing: 2.5, dist: 38, push: 2.5, below: 2.5 },
+   *  the north stand's rows and the city past the board; 16:9 aims at y 4.8 with fov 32 so THE COUNT's header sits
+   *  whole under the frame top (at y 3.7, fov 30 its top was sliced off) */
+  land: { x: 0, y: 4.8, fov: 32, yaw: 20, swing: 2.5, dist: 38, push: 2.5, below: 2.5 },
   port: { x: 0, y: 5.6, fov: 40, yaw: 17, swing: 2, dist: 84, push: 5, below: 4 },
 };
 /** E1: over the marchers on a camera mast at the west edge of the field crowd (x, height), the aim above the far
