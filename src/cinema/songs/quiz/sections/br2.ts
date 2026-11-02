@@ -95,9 +95,14 @@ const CEILING_PULSE = 0;
  *  showed, in boiling specks; with the box inset (br2-tower.ts SHAFT.hazeInset) the whole haze shows, smooth, at this
  *  level for the same overall glow) */
 const CEILING_HAZE = 0.3;
-/** L/F (16:9): square on the whole finished row (L lands plaque 5 in it; F pushes SQUARE_PUSH m in over the line) */
-const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.55, 6.9), tgt: new THREE.Vector3(0, 0.62, 2.7) };
-const SQUARE_PUSH = 0.35;
+/** L/F (16:9): square on the whole finished row (L lands plaque 5 in it; F pushes SQUARE_PUSH m in over the line).
+ *  Sweep 7: back from z 6.9 (push 0.35), which cut plaques 1 and 5 (the payoff, A NARROW AI) at the frame's edges;
+ *  now all five plates (x ±3.39 m) sit inside the frame with a margin at both ends of the push */
+const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.6, 8.5), tgt: new THREE.Vector3(0, 0.62, 2.7) };
+const SQUARE_PUSH = 0.22;
+/** br2: the show's camera 2 rolled aside to stage left of the house (its slot, x 1.35, stood in the lower right of the
+ *  16:9 floor view from SQUARE_ON's distance); out of every br2 frame in both aspects */
+const CAM2_AT = { pos: new THREE.Vector3(-2.7, -1.0, 5.9), yaw: -0.24 };
 /** N: the slow orbit round the ribbon, from this angle to this (rad) */
 const N_START = -0.2;
 const N_END = 0.35;
@@ -408,6 +413,7 @@ const section: CinemaSection = {
       // a warm follow spot finds the hostess whenever she is in shot (the ribbon's blue alone made her a ghost)
       follow: s === 'L' || s === 'F' ? { level: HOSTESS_KEY * (1 - tower), target: HOSTESS_AT.clone().setY(1.3), radius: 0.75 } : undefined,
       pulse: tower ? CEILING_PULSE : 1,
+      cams: [undefined, CAM2_AT, undefined],
     });
     // ---- grade: colour returns with the blue
     const G = cin.grade;
