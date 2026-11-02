@@ -15,7 +15,10 @@ import { canvas, texture, inkText, font } from '../../../heroes/hc-art.ts';
  *   Carriage   the coach (`carriage`), its shafts dropping when the team is unhitched
  *   MotorCar   the Model T (`model-t`), wheels that spin, puffs of exhaust
  *   Signpost   a little wooden post: PASTURE → (copy.ts V1.pasture), springs up from a trap
- *   paintStreet(th)  the backdrop: a cobbled street at dusk, painted in B's engraved-wash style
+ *   paintStreet(th)  the backcloth: a cobbled street at dusk in true one-point perspective from the stalls (STREET):
+ *                    brick terraces with sashes, cornices, chimney pots and the horse trades' shops (V1.shops), gas
+ *                    lamps on the pavements, the church at the far end, a dusk sky
+ *   streetCloth(cin) the floor cloth that carries its road down the stage to the curtain line, sett for sett
  * All motion is a pure function of the caller's params (no state between frames).
  */
 
@@ -539,134 +542,846 @@ export class Signpost {
   }
 }
 
-// ---------------------------------------------------------------- the backdrop
-/** a cobbled street at dusk: lit shop windows, a gas lamp, cobbles running to a low horizon */
-export function paintStreet(th: Theatre, slot = 0) {
-  th.paint(slot, (c, w, h) => {
-    PAINT.ground(c, w, h, 31);
-    const hz = h * 0.58;
-    PAINT.sky(c, w, h, hz, '#3d4f6e', '#e8b98a');
-    // a thin moon
-    c.save();
-    c.fillStyle = '#f5e7c8';
-    c.globalAlpha = 0.85;
+// ---------------------------------------------------------------- the street (the backcloth and its floor cloth)
+/**
+ * The street scene (v1 B, C; sweep 7, lens B: it was flat tan facades with plain window slots and a pale grid of a
+ * road standing up off the stage like a pyramid). A cobbled street at dusk painted as a toy-theatre backcloth in true
+ * one-point perspective from the stalls camera, its road carried on down the stage by a floor cloth, sett for sett,
+ * so the road runs from the footlights to the church at the far end without a seam. Every trade on it lives off the
+ * horse (V1.shops). Everything is placed in street metres (x across, y up, s = depth behind the backcloth) and
+ * projected: k = dist / (dist + s); canvas x = w/2 + x·k·px, y = eyeY + (eye − y)·k·py.
+ */
+export const STREET = {
+  /** the stalls camera's eye over the stage floor (frontShot: aim 0.45 × OPEN_H + lift 0.04) and its distance to the backcloth (m) */
+  eye: 0.2115,
+  dist: 0.995,
+  /** the backcloth plane (theatre.slotSize) in m, so the canvas maps to it */
+  slotW: 0.7,
+  slotH: 0.48,
+  /** half the road (kerb to kerb), the kerbstone's width, the house fronts' x */
+  road: 0.17,
+  kerb: 0.008,
+  facade: 0.27,
+  /** the street's depth: the nearest house front painted (off the canvas edge), the church across the far end */
+  near: -0.235,
+  far: 5.2,
+  /** a granite sett (along the street, across it) and the pavement's flags (along, across) */
+  sett: [0.0055, 0.0105] as [number, number],
+  flag: [0.034, 0.045] as [number, number],
+  /** the gas lamps: depths (left side; the right side's are staggered half a gap), x, the lantern's height */
+  lamps: [0.25, 1.15, 2.4, 4.1],
+  lampX: 0.186,
+  lampH: 0.19,
+  /** dusk: the sky (top, horizon), the haze over the far end, the lamps' light */
+  skyTop: '#1c2540',
+  skyLow: '#e39a63',
+  haze: '#b98f78',
+  lampLight: '#ffd58a',
+  /** multiplied over the backcloth's road at its foot so it meets the floor cloth's tone under the stage light */
+  groundMatch: '#d2d9f2',
+  /** the floor cloth on the stage (theatre-root z from the backcloth to the curtain line; canvas px per m) */
+  cloth: { w: 0.58, z0: -0.284, z1: -0.004, px: 3000 },
+};
+
+type Side = -1 | 1;
+interface House { s0: number; s1: number; h: number; col: string; shop: number; seed: number }
+
+/** the houses along one side, near to far (the first four are placed; the rest of the terrace is varied by seed) */
+function terrace(side: Side): House[] {
+  const S = STREET;
+  const placed: [number, number, string, number][] =
+    side < 0
+      ? [
+          [0.36, 0.53, '#6a3c2c', 0],
+          [0.3, 0.47, '#86704f', -1],
+          [0.38, 0.57, '#a8987a', 2],
+          [0.33, 0.5, '#683a2b', -1],
+        ]
+      : [
+          [0.37, 0.5, '#5b4638', 1],
+          [0.31, 0.56, '#77472f', -1],
+          [0.44, 0.49, '#9c8a6c', 3],
+          [0.3, 0.53, '#6f4433', -1],
+        ];
+  const cols = ['#6a3c2c', '#7a4b35', '#86704f', '#a8987a', '#5b4638', '#73503a'];
+  const out: House[] = [];
+  let s = S.near;
+  let i = 0;
+  while (s < S.far) {
+    const p = placed[i];
+    const r = hash(i * 7.3 + (side > 0 ? 50 : 0));
+    const len = p ? p[0] : 0.3 + r * 0.14;
+    const h = p ? p[1] : 0.44 + hash(i * 3.1 + side) * 0.14;
+    const col = p ? p[2] : cols[Math.floor(hash(i * 5.7 + side * 2) * cols.length)];
+    out.push({ s0: s, s1: Math.min(S.far, s + len), h, col, shop: p ? p[3] : hash(i * 9.1 + side) > 0.6 ? -2 : -1, seed: i * 13 + (side > 0 ? 101 : 0) });
+    s += len;
+    i++;
+  }
+  return out;
+}
+
+/** one house front as an elevation (px, y down; Y in m up from the pavement), drawn as seen from the road */
+function drawHouse(c: CanvasRenderingContext2D, H: House, E: number, Wpx: number, Htop: number, side: Side) {
+  const len = H.s1 - H.s0;
+  const Y = (m: number) => (Htop - m) * E;
+  const X = (m: number) => m * E; // along the house front, from its screen-left end
+  const rect = (x0: number, y0: number, x1: number, y1: number, col: string, a = 1) => {
+    c.globalAlpha = a;
+    c.fillStyle = col;
+    c.fillRect(X(x0), Y(y1), X(x1 - x0), Y(y0) - Y(y1));
+    c.globalAlpha = 1;
+  };
+  const line = (x0: number, y0: number, x1: number, y1: number, col: string, wpx: number, a = 1) => {
+    c.globalAlpha = a;
+    c.strokeStyle = col;
+    c.lineWidth = wpx;
     c.beginPath();
-    c.arc(w * 0.78, h * 0.16, 34, 0, Math.PI * 2);
-    c.fill();
-    c.globalCompositeOperation = 'destination-out';
+    c.moveTo(X(x0), Y(y0));
+    c.lineTo(X(x1), Y(y1));
+    c.stroke();
+    c.globalAlpha = 1;
+  };
+  const ink = '#1d140f';
+  const stone = '#cfc2a4';
+  const h = H.h;
+  // the brick (or stucco) front, mottled, its courses engraved
+  rect(0, 0, len, h, H.col);
+  for (let k = 0; k < 90; k++) {
+    const rx = hash(H.seed + k * 1.7) * len, ry = hash(H.seed + k * 2.9) * h;
+    rect(rx, ry, rx + 0.02 + hash(k + H.seed) * 0.03, ry + 0.008, hash(k * 3.3) > 0.5 ? '#2a1a12' : '#e8d2b0', 0.06);
+  }
+  const stucco = H.col === '#a8987a' || H.col === '#9c8a6c';
+  for (let m = 0.0038; m < h; m += stucco ? 0.016 : 0.0038) line(0, m, len, m, ink, Math.max(0.6, E * 0.0004), stucco ? 0.18 : 0.13);
+  // dusk: the front in shade, an engraver's diagonal hatch, darker up under the cornice
+  c.save();
+  c.beginPath();
+  c.rect(0, Y(h), Wpx, Y(0) - Y(h));
+  c.clip();
+  c.strokeStyle = ink;
+  c.globalAlpha = 0.12;
+  c.lineWidth = Math.max(0.8, E * 0.0005);
+  const gap = Math.max(3, E * 0.0028);
+  for (let d = -Y(0); d < Wpx + Y(0); d += gap) {
     c.beginPath();
-    c.arc(w * 0.795, h * 0.15, 30, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-    // terraces either side, in perspective toward a vanishing point
-    const vp = { x: w * 0.52, y: hz };
-    const house = (x0: number, x1: number, top0: number, top1: number, col: string, seed: number) => {
-      const path = new Path2D();
-      path.moveTo(x0, h);
-      path.lineTo(x0, top0);
-      path.lineTo(x1, top1);
-      path.lineTo(x1, h);
-      path.closePath();
-      PAINT.wash(c, path, col, 0.7);
-      PAINT.hatch(c, path, { angle: -1.2, gap: 8, width: 1.4, alpha: 0.35 });
-      PAINT.ink(c, path, 3);
-      // windows, a few lit warm
-      const n = 3;
-      for (let i = 0; i < n; i++) {
-        const u0 = (i + 0.25) / n;
-        const u1 = (i + 0.7) / n;
-        for (const v of [0.35, 0.6]) {
-          const xa = lerp(x0, x1, u0);
-          const xb = lerp(x0, x1, u1);
-          const ya = lerp(top0, top1, u0) + (h - lerp(top0, top1, u0)) * (v - 0.12);
-          const yb = lerp(top0, top1, u1) + (h - lerp(top0, top1, u1)) * (v - 0.12);
-          const hh = (h - lerp(top0, top1, (u0 + u1) / 2)) * 0.14;
-          const wp = new Path2D();
-          wp.moveTo(xa, ya);
-          wp.lineTo(xb, yb);
-          wp.lineTo(xb, yb + hh);
-          wp.lineTo(xa, ya + hh);
-          wp.closePath();
-          const lit = hash(seed * 13 + i * 7 + v * 3) > 0.4;
-          PAINT.wash(c, wp, lit ? '#ffcf7a' : '#2c3344', lit ? 0.95 : 0.8);
-          PAINT.ink(c, wp, 2);
+    c.moveTo(d, Y(0));
+    c.lineTo(d + Y(0) * 0.6, 0);
+    c.stroke();
+  }
+  c.restore();
+  const g = c.createLinearGradient(0, Y(h), 0, Y(h * 0.55));
+  g.addColorStop(0, 'rgba(20,14,22,0.45)');
+  g.addColorStop(1, 'rgba(20,14,22,0)');
+  c.fillStyle = g;
+  c.fillRect(0, Y(h), Wpx, Y(h * 0.55) - Y(h));
+  // the windows: bays across, a storey each 0.15 m up from the shop's string course
+  const bays = Math.max(2, Math.round(len / 0.11));
+  const bayW = len / bays;
+  const lit: [number, number, number, number][] = [];
+  const win = (cx: number, y0: number, wh: number, ww: number, seed: number) => {
+    const x0 = cx - ww / 2, x1 = cx + ww / 2, y1 = y0 + wh;
+    // the stone surround, the lintel with its keystone, the sill
+    rect(x0 - 0.004, y0 - 0.003, x1 + 0.004, y1 + 0.004, stone, 0.9);
+    rect(x0 - 0.007, y1 + 0.004, x1 + 0.007, y1 + 0.011, stone);
+    rect(cx - 0.004, y1 + 0.002, cx + 0.004, y1 + 0.013, '#e0d5ba');
+    rect(x0 - 0.006, y0 - 0.008, x1 + 0.006, y0 - 0.003, stone);
+    line(x0 - 0.006, y0 - 0.008, x1 + 0.006, y0 - 0.008, ink, Math.max(1, E * 0.0008), 0.6);
+    const on = hash(seed) > 0.42;
+    if (on) {
+      const gl = c.createLinearGradient(0, Y(y1), 0, Y(y0));
+      gl.addColorStop(0, '#ffe6a6');
+      gl.addColorStop(1, '#f2a64e');
+      c.fillStyle = gl;
+      c.fillRect(X(x0), Y(y1), X(ww), Y(y0) - Y(y1));
+      lit.push([x0, y0, x1, y1]);
+      // curtains drawn back either side, a few with a lamp-lit figure's shadow on the blind
+      const cc = ['#6b1f1a', '#3e4a2a', '#5a3a5a'][Math.floor(hash(seed * 2.1) * 3)];
+      rect(x0, y0, x0 + ww * 0.2, y1, cc, 0.85);
+      rect(x1 - ww * 0.2, y0, x1, y1, cc, 0.85);
+      if (hash(seed * 4.7) > 0.75) {
+        c.globalAlpha = 0.55;
+        c.fillStyle = '#4a2a14';
+        c.beginPath();
+        c.ellipse(X(cx), Y(y0 + wh * 0.62), X(ww * 0.12), X(ww * 0.15), 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillRect(X(cx - ww * 0.2), Y(y0 + wh * 0.5), X(ww * 0.4), Y(y0) - Y(y0 + wh * 0.5));
+        c.globalAlpha = 1;
+      }
+    } else {
+      const gl = c.createLinearGradient(0, Y(y1), 0, Y(y0));
+      gl.addColorStop(0, '#5f6e8c');
+      gl.addColorStop(0.5, '#2c3550');
+      gl.addColorStop(1, '#1b2134');
+      c.fillStyle = gl;
+      c.fillRect(X(x0), Y(y1), X(ww), Y(y0) - Y(y1));
+      // the dusk sky caught in the glass
+      c.globalAlpha = 0.25;
+      c.fillStyle = '#e7b48a';
+      c.beginPath();
+      c.moveTo(X(x0), Y(y1 - wh * 0.15));
+      c.lineTo(X(x0 + ww * 0.45), Y(y1));
+      c.lineTo(X(x0 + ww * 0.7), Y(y1));
+      c.lineTo(X(x0), Y(y1 - wh * 0.55));
+      c.fill();
+      c.globalAlpha = 1;
+    }
+    // the sashes: six over six, a meeting rail, the frame
+    const bar = '#e9e1cc';
+    const bw = Math.max(1, E * 0.0011);
+    line(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, bar, bw * 1.6);
+    for (const f of [1 / 3, 2 / 3]) line(x0 + ww * f, y0, x0 + ww * f, y1, bar, bw);
+    for (const f of [0.25, 0.75]) line(x0, y0 + wh * f, x1, y0 + wh * f, bar, bw);
+    c.strokeStyle = bar;
+    c.lineWidth = bw * 1.8;
+    c.strokeRect(X(x0), Y(y1), X(ww), Y(y0) - Y(y1));
+  };
+  const storeys: [number, number][] = [
+    [0.205, 0.092],
+    [0.345, 0.078],
+  ];
+  if (h > 0.52) storeys.push([0.462, 0.05]);
+  for (let si = 0; si < storeys.length; si++) {
+    const [y0, wh] = storeys[si];
+    if (y0 + wh > h - 0.035) continue;
+    for (let b = 0; b < bays; b++) win((b + 0.5) * bayW, y0, wh, Math.min(0.046, bayW * 0.5), H.seed * 31 + si * 7 + b * 3);
+  }
+  // the string course over the ground floor
+  rect(0, 0.165, len, 0.174, stone);
+  line(0, 0.165, len, 0.165, ink, Math.max(1, E * 0.0012), 0.7);
+  // the ground floor: a shop (fascia, lit window, door) or a house (door with a fanlight, a window, area railings)
+  if (H.shop >= 0 || H.shop === -2) {
+    const fasc = ['#173a2c', '#4a1414', '#14243f', '#2a2018'][(H.shop >= 0 ? H.shop : H.seed) % 4];
+    rect(0.006, 0, 0.018, 0.165, stone);
+    rect(len - 0.018, 0, len - 0.006, 0.165, stone);
+    rect(0.018, 0.133, len - 0.018, 0.162, fasc);
+    rect(0.016, 0.16, len - 0.016, 0.166, '#e3d6b8');
+    if (H.shop >= 0) {
+      const word = V1.shops[H.shop] ?? '';
+      const fw = len - 0.05;
+      let size = 0.021 * E;
+      c.save();
+      c.font = `900 ${size}px "Big Shoulders Display"`;
+      const tw = c.measureText(word).width * 1.12;
+      if (tw > X(fw)) size *= X(fw) / tw;
+      c.restore();
+      PAINT.label(c, word, X(len / 2), Y(0.1385), size, { font: 'display', colour: '#e8c66a', track: 0.12 });
+    }
+    // the shop window, lit, its glazing bars, the stall riser under it; the door at the far end
+    const wx0 = 0.022, wx1 = len - 0.06;
+    rect(wx0, 0.0, wx1, 0.03, '#2a1c14');
+    // the lit interior: bright at the middle of the glass, falling off to the frame (the shop's depth)
+    {
+      const mx = X((wx0 + wx1) / 2), my = Y(0.075);
+      const gl = c.createRadialGradient(mx, my, 0, mx, my, X((wx1 - wx0) * 0.62));
+      gl.addColorStop(0, '#ffdc96');
+      gl.addColorStop(0.5, '#e8963e');
+      gl.addColorStop(1, '#6e3416');
+      c.fillStyle = gl;
+      c.fillRect(X(wx0), Y(0.128), X(wx1 - wx0), Y(0.03) - Y(0.128));
+    }
+    lit.push([wx0, 0.03, wx1, 0.128]);
+    // the goods in the window, against the light: the horse's trades (V1.shops' order)
+    {
+      const dark = '#2e1c12';
+      const n = Math.max(2, Math.floor((wx1 - wx0) / 0.05));
+      c.save();
+      c.beginPath();
+      c.rect(X(wx0), Y(0.128), X(wx1 - wx0), Y(0.03) - Y(0.128));
+      c.clip();
+      c.fillStyle = dark;
+      c.strokeStyle = dark;
+      for (let k = 0; k < n; k++) {
+        const gx = wx0 + ((k + 0.5) / n) * (wx1 - wx0);
+        const kind = H.shop >= 0 ? H.shop : 4;
+        if (kind === 0) {
+          // the saddler: a saddle on its rack, a horse collar hung beside it
+          if (k % 2 === 0) {
+            // a saddle hung on the window's rail: the seat dipping between pommel and cantle, the flap below, a stirrup
+            c.fillRect(X(gx - 0.026), Y(0.0815), X(0.052), Y(0.08) - Y(0.0815));
+            c.beginPath();
+            c.moveTo(X(gx - 0.021), Y(0.084));
+            c.quadraticCurveTo(X(gx - 0.006), Y(0.074), X(gx + 0.012), Y(0.078));
+            c.lineTo(X(gx + 0.02), Y(0.087));
+            c.lineTo(X(gx + 0.021), Y(0.078));
+            c.quadraticCurveTo(X(gx + 0.02), Y(0.066), X(gx + 0.012), Y(0.062));
+            c.lineTo(X(gx - 0.012), Y(0.062));
+            c.quadraticCurveTo(X(gx - 0.02), Y(0.068), X(gx - 0.021), Y(0.078));
+            c.closePath();
+            c.fill();
+            c.lineWidth = X(0.0016);
+            c.beginPath();
+            c.moveTo(X(gx + 0.004), Y(0.062));
+            c.lineTo(X(gx + 0.004), Y(0.05));
+            c.stroke();
+            c.beginPath();
+            c.arc(X(gx + 0.004), Y(0.046), X(0.0045), Math.PI * 1.1, Math.PI * 1.9, true);
+            c.stroke();
+          } else {
+            c.lineWidth = X(0.0045);
+            c.beginPath();
+            c.ellipse(X(gx), Y(0.09), X(0.011), X(0.016), 0, 0, Math.PI * 2);
+            c.stroke();
+          }
+        } else if (kind === 1) {
+          // corn and hay: tied sacks, a bale
+          if (k % 3 === 2) {
+            c.fillRect(X(gx - 0.016), Y(0.06), X(0.032), Y(0.03) - Y(0.06));
+          } else {
+            c.beginPath();
+            c.ellipse(X(gx), Y(0.052), X(0.011), X(0.022), 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillRect(X(gx - 0.003), Y(0.08), X(0.006), X(0.006));
+          }
+        } else if (kind === 2) {
+          // the farrier: horseshoes hung in rows on a board, an anvil
+          c.lineWidth = X(0.0028);
+          for (const hy of [0.11, 0.088]) {
+            c.beginPath();
+            c.arc(X(gx), Y(hy), X(0.007), Math.PI * 0.05, Math.PI * 0.95, true);
+            c.stroke();
+          }
+          if (k % 2 === 0) {
+            c.beginPath();
+            c.moveTo(X(gx - 0.016), Y(0.06));
+            c.lineTo(X(gx + 0.02), Y(0.06));
+            c.lineTo(X(gx + 0.008), Y(0.05));
+            c.lineTo(X(gx + 0.006), Y(0.032));
+            c.lineTo(X(gx - 0.006), Y(0.032));
+            c.lineTo(X(gx - 0.008), Y(0.05));
+            c.closePath();
+            c.fill();
+          }
+        } else if (kind === 3) {
+          // the livery stables: a lantern-lit stall, a horse's head over the half door
+          c.fillRect(X(gx - 0.018), Y(0.06), X(0.036), Y(0.03) - Y(0.06));
+          c.beginPath();
+          c.moveTo(X(gx - 0.004), Y(0.06));
+          c.quadraticCurveTo(X(gx - 0.002), Y(0.09), X(gx + 0.006), Y(0.098));
+          c.lineTo(X(gx + 0.016), Y(0.088));
+          c.lineTo(X(gx + 0.014), Y(0.082));
+          c.quadraticCurveTo(X(gx + 0.008), Y(0.075), X(gx + 0.008), Y(0.06));
+          c.closePath();
+          c.fill();
+        } else {
+          // a chandler's: jars and bottles on shelves
+          for (const sy of [0.03, 0.08]) {
+            c.fillRect(X(gx - 0.02), Y(sy + 0.002), X(0.04), Y(sy) - Y(sy + 0.002));
+            for (let b = -1; b <= 1; b++) c.fillRect(X(gx + b * 0.012 - 0.003), Y(sy + 0.018 + hash(k + b) * 0.008), X(0.006), Y(sy) - Y(sy + 0.018 + hash(k + b) * 0.008));
+          }
         }
       }
-    };
-    house(0, w * 0.2, h * 0.08, h * 0.3, '#7a5a48', 1);
-    house(w * 0.2, w * 0.36, h * 0.3, hz - h * 0.12, '#8a6c52', 2);
-    house(w * 0.36, w * 0.46, hz - h * 0.12, hz - h * 0.05, '#6c5a50', 3);
-    house(w, w * 0.8, h * 0.1, h * 0.32, '#6e5446', 4);
-    house(w * 0.8, w * 0.66, h * 0.32, hz - h * 0.12, '#80644e', 5);
-    house(w * 0.66, w * 0.58, hz - h * 0.12, hz - h * 0.05, '#655448', 6);
-    // the cobbled road running away to the vanishing point: a dark wash, kerbs converging, rows of setts
-    const road = new Path2D();
-    road.moveTo(w * 0.22, h);
-    road.lineTo(vp.x - 14, hz);
-    road.lineTo(vp.x + 14, hz);
-    road.lineTo(w * 0.78, h);
-    road.closePath();
-    PAINT.wash(c, road, '#5c5046', 0.85);
-    c.save();
-    c.clip(road);
-    c.strokeStyle = HC.ink;
-    // converging joints (the setts' long lines run toward the vanishing point)
-    for (let k = -8; k <= 8; k++) {
-      c.globalAlpha = 0.35;
-      c.lineWidth = 1.2;
+      // the glass catches a pale diagonal of the street's dusk
+      c.globalAlpha = 0.16;
+      c.fillStyle = '#fff4dc';
       c.beginPath();
-      c.moveTo(vp.x + k * 1.5, hz);
-      c.lineTo(vp.x + k * (w * 0.035), h);
-      c.stroke();
-    }
-    for (let r = 0; r < 30; r++) {
-      const v = Math.pow(r / 30, 1.9);
-      const y = hz + (h - hz) * v;
-      c.globalAlpha = 0.2 + v * 0.5;
-      c.lineWidth = 0.6 + v * 2.4;
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(w, y);
-      c.stroke();
-    }
-    c.restore();
-    // kerbs and pavements either side
-    for (const sx of [-1, 1]) {
-      const kerb = new Path2D();
-      kerb.moveTo(vp.x + sx * 14, hz);
-      kerb.lineTo(sx < 0 ? w * 0.22 : w * 0.78, h);
-      c.save();
-      c.strokeStyle = HC.ink;
-      c.lineWidth = 4;
-      c.stroke(kerb);
+      c.moveTo(X(wx0 + (wx1 - wx0) * 0.55), Y(0.128));
+      c.lineTo(X(wx0 + (wx1 - wx0) * 0.72), Y(0.128));
+      c.lineTo(X(wx0 + (wx1 - wx0) * 0.5), Y(0.03));
+      c.lineTo(X(wx0 + (wx1 - wx0) * 0.33), Y(0.03));
+      c.closePath();
+      c.fill();
       c.restore();
-      const pave = new Path2D();
-      pave.moveTo(vp.x + sx * 14, hz);
-      pave.lineTo(sx < 0 ? w * 0.22 : w * 0.78, h);
-      pave.lineTo(sx < 0 ? w * 0.02 : w * 0.98, h);
-      pave.lineTo(vp.x + sx * 40, hz);
-      pave.closePath();
-      PAINT.wash(c, pave, '#9a8a76', 0.6);
     }
-    // a gas lamp on the left pavement, its glow
-    c.save();
-    const g = c.createRadialGradient(w * 0.27, h * 0.36, 4, w * 0.27, h * 0.36, 160);
-    g.addColorStop(0, 'rgba(255,214,140,0.85)');
-    g.addColorStop(1, 'rgba(255,214,140,0)');
-    c.fillStyle = g;
-    c.fillRect(w * 0.27 - 160, h * 0.36 - 160, 320, 320);
-    c.strokeStyle = HC.ink;
-    c.lineWidth = 6;
+    for (let k = 1; k < 4; k++) line(wx0 + ((wx1 - wx0) * k) / 4, 0.03, wx0 + ((wx1 - wx0) * k) / 4, 0.128, '#2a1c14', Math.max(1, E * 0.0014));
+    line(wx0, 0.105, wx1, 0.105, '#2a1c14', Math.max(1, E * 0.001));
+    rect(len - 0.052, 0.0, len - 0.024, 0.128, '#2c1d16');
+    rect(len - 0.048, 0.07, len - 0.028, 0.122, '#f0b866');
+    lit.push([len - 0.048, 0.07, len - 0.028, 0.122]);
+  } else {
+    // a front door: panelled, a lit fanlight over it, two steps; a window; the area railings
+    const dx = side < 0 ? 0.02 : len - 0.055;
+    rect(dx - 0.006, 0.0, dx + 0.041, 0.006, stone);
+    rect(dx, 0.006, dx + 0.035, 0.112, '#1e2a26');
+    rect(dx + 0.004, 0.02, dx + 0.016, 0.06, '#2c3a34');
+    rect(dx + 0.019, 0.02, dx + 0.031, 0.06, '#2c3a34');
+    c.fillStyle = '#ffd98e';
     c.beginPath();
-    c.moveTo(w * 0.27, h * 0.38);
-    c.lineTo(w * 0.27, h * 0.86);
-    c.stroke();
-    c.fillStyle = '#ffe2a0';
-    c.fillRect(w * 0.27 - 14, h * 0.33, 28, 34);
-    c.strokeRect(w * 0.27 - 14, h * 0.33, 28, 34);
+    c.ellipse(X(dx + 0.0175), Y(0.114), X(0.016), X(0.016), 0, Math.PI, Math.PI * 2);
+    c.fill();
+    rect(dx - 0.004, 0.112, dx + 0.039, 0.116, stone);
+    const wx = side < 0 ? len - 0.07 : 0.02;
+    win(wx + 0.023, 0.05, 0.085, 0.046, H.seed * 17 + 5);
+    for (let rx = 0.004; rx < len - 0.002; rx += 0.0045) line(rx, 0.0, rx, 0.034, '#121010', Math.max(1, E * 0.0009), 0.85);
+    line(0, 0.034, len, 0.034, '#121010', Math.max(1, E * 0.0014), 0.9);
+  }
+  // the cornice: a stone band on dentils, its shadow under it; the parapet's coping over the gutter
+  rect(0, h - 0.032, len, h - 0.02, stone);
+  for (let dx = 0.002; dx < len; dx += 0.007) rect(dx, h - 0.036, dx + 0.0035, h - 0.032, stone);
+  rect(0, h - 0.041, len, h - 0.036, '#000', 0.35);
+  rect(0, h - 0.004, len, h, '#ddd0b2');
+  line(0, h, len, h, ink, Math.max(1, E * 0.0012), 0.8);
+  line(0, h - 0.032, len, h - 0.032, ink, Math.max(1, E * 0.001), 0.5);
+  // a chimney stack on the party wall at the far end of the front, its pots, a wisp of coal smoke from one
+  const cx0 = side < 0 ? len - 0.04 : 0.006;
+  rect(cx0, h, cx0 + 0.034, h + 0.046, '#5c3426');
+  for (let m = h + 0.004; m < h + 0.046; m += 0.004) line(cx0, m, cx0 + 0.034, m, ink, Math.max(0.6, E * 0.0004), 0.2);
+  rect(cx0 - 0.003, h + 0.046, cx0 + 0.037, h + 0.051, stone);
+  for (let p = 0; p < 3; p++) {
+    const px = cx0 + 0.006 + p * 0.011;
+    rect(px - 0.003, h + 0.051, px + 0.003, h + 0.064, '#9b5a38');
+    rect(px - 0.0035, h + 0.063, px + 0.0035, h + 0.066, '#b06a44');
+  }
+  if (hash(H.seed * 1.9) > 0.45) {
+    c.save();
+    c.strokeStyle = '#8d8a92';
+    c.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      c.globalAlpha = 0.16 - k * 0.04;
+      c.lineWidth = X(0.005 + k * 0.004);
+      c.beginPath();
+      const px = cx0 + 0.017;
+      c.moveTo(X(px), Y(h + 0.066));
+      c.bezierCurveTo(X(px + 0.004), Y(h + 0.085), X(px - 0.006), Y(h + 0.1), X(px + 0.01), Y(Htop - 0.002));
+      c.stroke();
+    }
     c.restore();
-    PAINT.vignette(c, w, h, 0.45);
+  }
+  // the downpipe on the party wall, the engraver's outline round the front
+  line(side < 0 ? len - 0.002 : 0.002, h - 0.03, side < 0 ? len - 0.002 : 0.002, 0, '#151010', Math.max(1, E * 0.0018), 0.9);
+  c.strokeStyle = ink;
+  c.lineWidth = Math.max(1, E * 0.0012);
+  c.globalAlpha = 0.7;
+  c.strokeRect(X(0), Y(h), X(len), Y(0) - Y(h));
+  c.globalAlpha = 1;
+  return lit;
+}
+
+/** the street's ground in plan: the setts, the gutters, the kerbstones, the pavement's flags (street metres) */
+function drawGround(
+  quad: (pts: [number, number][], col: string, a?: number) => void,
+  sFrom: number,
+  sTo: number,
+  detail: (s: number) => boolean,
+) {
+  const S = STREET;
+  const [L, Wd] = S.sett;
+  // the road: rows of granite setts, each row offset half a sett, every sett its own grey
+  for (let n = Math.floor(sFrom / L); n * L < sTo; n++) {
+    const s0 = n * L, s1 = s0 + L;
+    if (!detail(s0)) break;
+    const off = ((n & 1) * 0.5 + hash(n * 0.37) * 0.2) * Wd;
+    for (let x = -S.road - off; x < S.road; x += Wd) {
+      const x0 = Math.max(-S.road, x), x1 = Math.min(S.road, x + Wd);
+      if (x1 - x0 < 0.001) continue;
+      const r = hash(n * 7.13 + Math.round(x * 1000) * 0.31);
+      const tone = r < 0.33 ? '#4f4d55' : r < 0.66 ? '#5e5a5c' : '#6a6260';
+      const j = 0.0009;
+      quad(
+        [
+          [x0 + j, s0 + j],
+          [x1 - j, s0 + j],
+          [x1 - j, s1 - j],
+          [x0 + j, s1 - j],
+        ],
+        tone,
+      );
+      // the sett's rounded top catches the lamps and the last of the sky on its far edge
+      quad(
+        [
+          [x0 + j * 2, s1 - j * 2.2],
+          [x1 - j * 2, s1 - j * 2.2],
+          [x1 - j * 2, s1 - j],
+          [x0 + j * 2, s1 - j],
+        ],
+        '#b9aa98',
+        0.6,
+      );
+    }
+  }
+  // the gutters by the kerbs
+  for (const sd of [-1, 1]) {
+    quad(
+      [
+        [sd * (S.road - 0.009), sFrom],
+        [sd * S.road, sFrom],
+        [sd * S.road, sTo],
+        [sd * (S.road - 0.009), sTo],
+      ],
+      '#1a1716',
+      0.5,
+    );
+    // the kerbstones (long granite, joints across), then the pavement's flags to the house fronts
+    const xk0 = sd * S.road, xk1 = sd * (S.road + S.kerb);
+    quad(
+      [
+        [xk0, sFrom],
+        [xk1, sFrom],
+        [xk1, sTo],
+        [xk0, sTo],
+      ],
+      '#b4aa9a',
+    );
+    const [FL, FW] = S.flag;
+    for (let m = Math.floor(sFrom / FL); m * FL < sTo; m++) {
+      const s0 = m * FL, s1 = s0 + FL;
+      for (let col = 0; ; col++) {
+        const xa = S.road + S.kerb + col * FW;
+        if (xa >= S.facade) break;
+        const xb = Math.min(S.facade, xa + FW);
+        const r = hash(m * 3.7 + col * 1.3 + sd * 11);
+        quad(
+          [
+            [sd * xa, s0 + 0.0007],
+            [sd * xb, s0 + 0.0007],
+            [sd * xb, s1 - 0.0007],
+            [sd * xa, s1 - 0.0007],
+          ],
+          r < 0.5 ? '#8f8678' : '#9d9384',
+        );
+      }
+      if (m % 2 === 0) {
+        const s = m * FL;
+        if (s > sFrom && s < sTo) {
+          // the kerb's joints
+          quad(
+            [
+              [xk0, s],
+              [xk1, s],
+              [xk1, s + 0.0008],
+              [xk0, s + 0.0008],
+            ],
+            '#3a3430',
+          );
+        }
+      }
+    }
+  }
+}
+
+/** paint the street backcloth into the theatre's slot (v1 B, C) */
+export function paintStreet(th: Theatre, slot = 0) {
+  th.paint(slot, (c, w, h) => {
+    const S = STREET;
+    const px = w / S.slotW, py = h / S.slotH;
+    const eyeY = h - S.eye * py;
+    const kOf = (s: number) => S.dist / (S.dist + s);
+    const P = (x: number, y: number, s: number): [number, number] => {
+      const k = kOf(s);
+      return [w / 2 + x * k * px, eyeY + (S.eye - y) * k * py];
+    };
+    PAINT.ground(c, w, h, 31);
+    // ---- the dusk sky: indigo overhead to a low amber glow down the street, banks of cloud lit from under, the moon
+    PAINT.sky(c, w, h, eyeY, S.skyTop, S.skyLow);
+    const glow = c.createRadialGradient(w / 2, eyeY, 0, w / 2, eyeY, w * 0.42);
+    glow.addColorStop(0, 'rgba(255,214,150,0.9)');
+    glow.addColorStop(0.35, 'rgba(236,150,92,0.45)');
+    glow.addColorStop(1, 'rgba(236,150,92,0)');
+    c.fillStyle = glow;
+    c.fillRect(0, 0, w, eyeY + 40);
+    // long banks of stratus, soft-edged, their undersides lit by the sunset down the street
+    c.save();
+    c.filter = 'blur(7px)';
+    for (let k = 0; k < 9; k++) {
+      const cy = eyeY * (0.22 + hash(k * 4.1) * 0.62), cx = w * (0.1 + hash(k * 2.3) * 0.8), rw = w * (0.1 + hash(k * 1.7) * 0.14);
+      const rh = 5 + hash(k * 3.9) * 9;
+      for (let lobe = 0; lobe < 4; lobe++) {
+        const lx = cx + (lobe - 1.5) * rw * 0.45, ly = cy + (hash(k * 9 + lobe) - 0.5) * rh;
+        c.globalAlpha = 0.32;
+        c.fillStyle = '#463d58';
+        c.beginPath();
+        c.ellipse(lx, ly, rw * 0.42, rh, 0, 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = 0.3 * (0.4 + 0.6 * (cy / eyeY));
+        c.fillStyle = '#f2a676';
+        c.beginPath();
+        c.ellipse(lx, ly + rh * 0.55, rw * 0.36, rh * 0.38, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+    c.save();
+    c.fillStyle = '#f7ecd0';
+    c.shadowColor = 'rgba(255,240,200,0.8)';
+    c.shadowBlur = 30;
+    const mx = w * 0.66, my = eyeY * 0.38;
+    c.beginPath();
+    c.arc(mx, my, 30, 0, Math.PI * 2);
+    c.arc(mx + 13, my - 6, 27, 0, Math.PI * 2, true);
+    c.fill('evenodd');
+    c.restore();
+    for (let k = 0; k < 26; k++) {
+      c.globalAlpha = 0.35 + hash(k * 6.1) * 0.5;
+      c.fillStyle = '#fff6dc';
+      c.beginPath();
+      c.arc(w * hash(k * 2.17), eyeY * 0.45 * hash(k * 5.3), 1.2 + hash(k) * 1.6, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+    // ---- the far end: roofs across it and the church's tower and spire against the glow, its clock lit
+    {
+      const k = kOf(S.far);
+      const base = P(0, 0, S.far)[1];
+      const sc = k * px;
+      c.save();
+      c.translate(w / 2, base);
+      c.scale(sc, (k * py) / 1);
+      // (local units: metres, y up = negative)
+      c.fillStyle = '#4c3f4c';
+      c.beginPath();
+      c.moveTo(-0.6, 0);
+      for (let x = -0.6; x < 0.6; x += 0.12) {
+        const rh = 0.3 + hash(x * 9 + 3) * 0.12;
+        c.lineTo(x, -rh);
+        c.lineTo(x + 0.06, -rh - 0.05);
+        c.lineTo(x + 0.12, -rh);
+      }
+      c.lineTo(0.6, 0);
+      c.closePath();
+      c.fill();
+      // the tower, belfry and spire
+      const tx = 0.04;
+      c.fillStyle = '#3e3442';
+      c.fillRect(tx - 0.05, -0.62, 0.1, 0.62);
+      c.beginPath();
+      c.moveTo(tx - 0.056, -0.62);
+      c.lineTo(tx, -1.12);
+      c.lineTo(tx + 0.056, -0.62);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#ffd98a';
+      c.beginPath();
+      c.arc(tx, -0.5, 0.022, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#e8b45c';
+      for (const wx of [-0.028, 0.012]) c.fillRect(tx + wx, -0.6, 0.016, 0.05);
+      // lit windows in the far houses
+      for (let k2 = 0; k2 < 14; k2++) {
+        if (hash(k2 * 3.3) < 0.45) continue;
+        c.fillStyle = '#f4c06a';
+        c.fillRect(-0.55 + k2 * 0.08, -0.12 - hash(k2) * 0.12, 0.018, 0.03);
+      }
+      c.restore();
+    }
+    // ---- the ground: the setts in projection, detailed while a row is a couple of pixels, a wash beyond
+    const quadP = (pts: [number, number][], col: string, a = 1) => {
+      c.globalAlpha = a;
+      c.fillStyle = col;
+      c.beginPath();
+      pts.forEach(([x, s], i) => {
+        const [qx, qy] = P(x, 0, s);
+        if (i === 0) c.moveTo(qx, qy);
+        else c.lineTo(qx, qy);
+      });
+      c.closePath();
+      c.fill();
+      c.globalAlpha = 1;
+    };
+    {
+      // the far road and pavements as washes, the setts' rows engraved across them
+      const road = new Path2D();
+      const a = P(-S.road, 0, 0), b = P(S.road, 0, 0), f0 = P(-S.road, 0, S.far), f1 = P(S.road, 0, S.far);
+      road.moveTo(a[0], a[1]);
+      road.lineTo(b[0], b[1]);
+      road.lineTo(f1[0], f1[1]);
+      road.lineTo(f0[0], f0[1]);
+      road.closePath();
+      PAINT.wash(c, road, '#57514f', 0.95);
+      for (const sd of [-1, 1]) {
+        const pv = new Path2D();
+        const q = [P(sd * S.road, 0, 0), P(sd * S.facade, 0, 0), P(sd * S.facade, 0, S.far), P(sd * S.road, 0, S.far)];
+        pv.moveTo(q[0][0], q[0][1]);
+        q.slice(1).forEach((p) => pv.lineTo(p[0], p[1]));
+        pv.closePath();
+        PAINT.wash(c, pv, '#8a8174', 0.95);
+      }
+      c.save();
+      c.clip(road);
+      c.strokeStyle = '#1d1816';
+      for (let s = 0.8; s < S.far; s *= 1.035) {
+        const y = P(0, 0, s)[1];
+        c.globalAlpha = 0.35;
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(w, y);
+        c.stroke();
+      }
+      c.restore();
+    }
+    drawGround(quadP, 0, S.far, (s) => s < 0.9);
+    {
+      // the backcloth takes the stage's warm bounce that the floor cloth doesn't: cooler and darker at its foot, so the
+      // road meets the cloth's without a step (STREET.groundMatch), easing off up the street
+      const g0 = P(0, 0, 0)[1], g1 = P(0, 0, 1.2)[1];
+      const gm = c.createLinearGradient(0, g0, 0, g1);
+      gm.addColorStop(0, S.groundMatch);
+      gm.addColorStop(1, '#ffffff');
+      c.save();
+      c.globalCompositeOperation = 'multiply';
+      c.fillStyle = gm;
+      c.fillRect(0, eyeY, w, h - eyeY);
+      c.restore();
+    }
+    // the lamps' pools of light on the pavements and the setts
+    const lamps: [number, number][] = [];
+    for (const s of S.lamps) {
+      lamps.push([-S.lampX, s]);
+      lamps.push([S.lampX, s + 0.45]);
+    }
+    for (const [lx, ls] of lamps) {
+      const [cx, cy] = P(lx, 0, ls);
+      const k = kOf(ls);
+      const rx = 0.07 * k * px, ry = Math.max(4, P(lx, 0, ls - 0.06)[1] - cy);
+      const pool = c.createRadialGradient(cx, cy, 0, cx, cy, rx);
+      pool.addColorStop(0, 'rgba(255,214,140,0.55)');
+      pool.addColorStop(1, 'rgba(255,214,140,0)');
+      c.save();
+      c.translate(cx, cy);
+      c.scale(1, ry / rx);
+      c.translate(-cx, -cy);
+      c.fillStyle = pool;
+      c.beginPath();
+      c.arc(cx, cy, rx, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    // dusk haze gathering down the far end of the street, over the church and the far road
+    {
+      const hz = c.createRadialGradient(w / 2, eyeY, 0, w / 2, eyeY, w * 0.2);
+      hz.addColorStop(0, 'rgba(206,150,118,0.5)');
+      hz.addColorStop(1, 'rgba(206,150,118,0)');
+      c.fillStyle = hz;
+      c.fillRect(0, 0, w, h);
+    }
+    // ---- the house fronts, far to near on each side, projected column by column off their elevations
+    for (const side of [-1, 1] as Side[]) {
+      const F = side * S.facade;
+      const houses = terrace(side).reverse();
+      for (const H of houses) {
+        const kNear = kOf(Math.max(H.s0, S.near));
+        const E = Math.max(260, Math.min(2600, 2400 * kNear));
+        const Htop = H.h + 0.11;
+        const len = H.s1 - H.s0;
+        const Wpx = Math.ceil(len * E), Hpx = Math.ceil(Htop * E);
+        const [cv, hc] = canvas(Wpx, Hpx);
+        drawHouse(hc, H, E, Wpx, Htop, side);
+        // aerial perspective: the far houses sink into the dusk haze (their lit windows less)
+        const kMid = kOf((H.s0 + H.s1) / 2);
+        const fade = Math.min(0.7, Math.pow(Math.max(0, 1 - kMid), 1.6) * 0.85);
+        hc.globalCompositeOperation = 'source-atop';
+        hc.globalAlpha = fade;
+        hc.fillStyle = S.haze;
+        hc.fillRect(0, 0, Wpx, Hpx);
+        hc.globalCompositeOperation = 'source-over';
+        hc.globalAlpha = 1;
+        // the columns: screen x from the house's near end to its far end
+        const xNear = w / 2 + F * kOf(H.s0) * px, xFar = w / 2 + F * kOf(H.s1) * px;
+        const xa = Math.max(0, Math.min(xNear, xFar)), xb = Math.min(w, Math.max(xNear, xFar));
+        for (let x = Math.floor(xa); x < xb; x++) {
+          const kx = Math.abs((x + 0.5 - w / 2) / (S.facade * px));
+          const s = S.dist / kx - S.dist;
+          const u = (s - H.s0) / len;
+          const ex = side < 0 ? u * Wpx : (1 - u) * Wpx;
+          const kx2 = Math.abs((x + 1.5 - w / 2) / (S.facade * px));
+          const u2 = (S.dist / kx2 - S.dist - H.s0) / len;
+          const ex2 = side < 0 ? u2 * Wpx : (1 - u2) * Wpx;
+          const e0 = Math.max(0, Math.min(ex, ex2)), e1 = Math.min(Wpx, Math.max(ex, ex2, e0 + 0.5));
+          const top = eyeY + (S.eye - Htop) * kx * py;
+          c.drawImage(cv, e0, 0, Math.max(0.5, e1 - e0), Hpx, x, top, 1.6, Htop * kx * py);
+        }
+        cv.width = cv.height = 0;
+      }
+    }
+    // ---- the gas lamps: iron posts on the pavement edge, a glazed lantern on each, a halo in the dusk
+    for (const [lx, ls] of [...lamps].sort((a, b) => b[1] - a[1])) {
+      if (ls > S.far) continue;
+      const k = kOf(ls);
+      const [bx, by] = P(lx, 0, ls);
+      const [tx, ty] = P(lx, S.lampH, ls);
+      const pw = Math.max(1.2, 0.0032 * k * px);
+      c.strokeStyle = '#141011';
+      c.lineWidth = pw;
+      c.beginPath();
+      c.moveTo(bx, by);
+      c.lineTo(tx, ty);
+      c.stroke();
+      c.fillStyle = '#141011';
+      c.fillRect(bx - pw * 1.6, by - 0.012 * k * py, pw * 3.2, 0.012 * k * py);
+      // the ladder bar
+      const [, yb] = P(lx, S.lampH - 0.02, ls);
+      c.fillRect(tx - pw * 2.4, yb, pw * 4.8, Math.max(1, pw * 0.5));
+      // the lantern: a tapering glazed box, its cap and finial
+      const lw = 0.011 * k * px, lh = 0.02 * k * py;
+      const halo = c.createRadialGradient(tx, ty - lh * 0.5, 0, tx, ty - lh * 0.5, 0.06 * k * px);
+      halo.addColorStop(0, 'rgba(255,226,160,0.85)');
+      halo.addColorStop(0.3, 'rgba(255,200,120,0.35)');
+      halo.addColorStop(1, 'rgba(255,200,120,0)');
+      c.fillStyle = halo;
+      c.beginPath();
+      c.arc(tx, ty - lh * 0.5, 0.06 * k * px, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#fff4d0';
+      c.beginPath();
+      c.moveTo(tx - lw * 0.38, ty);
+      c.lineTo(tx + lw * 0.38, ty);
+      c.lineTo(tx + lw * 0.5, ty - lh);
+      c.lineTo(tx - lw * 0.5, ty - lh);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#141011';
+      c.lineWidth = Math.max(0.8, pw * 0.4);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(tx, ty);
+      c.lineTo(tx, ty - lh);
+      c.stroke();
+      c.fillStyle = '#141011';
+      c.beginPath();
+      c.moveTo(tx - lw * 0.62, ty - lh);
+      c.lineTo(tx + lw * 0.62, ty - lh);
+      c.lineTo(tx, ty - lh * 1.45);
+      c.closePath();
+      c.fill();
+    }
+    PAINT.vignette(c, w, h, 0.35);
   });
+}
+
+/**
+ * The floor cloth: the street's road and pavements carried down the stage from the backcloth to the curtain line
+ * (in the same setts, rows and flags as the backcloth's, so the two meet without a seam). Add it to theatre.root.
+ */
+export function streetCloth(cin: Cinema, trap?: { x: number; z: number }) {
+  const S = STREET;
+  const C = S.cloth;
+  const dz = C.z1 - C.z0;
+  const W = Math.round(C.w * C.px), Hh = Math.round(dz * C.px);
+  const [cv, c] = canvas(W, Hh);
+  // plan: canvas x = (x + w/2)·px; canvas y = −s·px (the top row is the backcloth's foot, s = 0)
+  c.fillStyle = '#2a2420';
+  c.fillRect(0, 0, W, Hh);
+  const quad = (pts: [number, number][], col: string, a = 1) => {
+    c.globalAlpha = a;
+    c.fillStyle = col;
+    c.beginPath();
+    pts.forEach(([x, s], i) => {
+      const qx = (x + C.w / 2) * C.px, qy = -s * C.px;
+      if (i === 0) c.moveTo(qx, qy);
+      else c.lineTo(qx, qy);
+    });
+    c.closePath();
+    c.fill();
+    c.globalAlpha = 1;
+  };
+  drawGround(quad, -dz - 0.002, 0.0001, () => true);
+  // the house fronts' foot beyond the pavements (under the wings)
+  c.fillStyle = '#1e1714';
+  c.fillRect(0, 0, (C.w / 2 - S.facade) * C.px, Hh);
+  c.fillRect(W - (C.w / 2 - S.facade) * C.px, 0, (C.w / 2 - S.facade) * C.px, Hh);
+  // the trap the signpost springs up through: a square cut in the cloth over the boards' trap, dark below
+  if (trap) {
+    const tx = (trap.x + C.w / 2) * C.px, ty = (trap.z - C.z0) * C.px;
+    const r = 0.008 * C.px;
+    c.fillStyle = '#9a8c78';
+    c.fillRect(tx - r - 3, ty - r - 3, 2 * r + 6, 2 * r + 6);
+    c.fillStyle = '#0c0907';
+    c.fillRect(tx - r, ty - r, 2 * r, 2 * r);
+  }
+  const tex = texture(cv, true);
+  const mat = officeMat(cin, { map: tex, roughness: 0.8, env: 0.08 });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(C.w, dz), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 void seg;
