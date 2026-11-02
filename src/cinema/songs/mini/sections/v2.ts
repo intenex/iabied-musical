@@ -4,7 +4,10 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { clamp01, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { MnPhone, PHONE, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
+import { MnPhone, PHONE, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { orbBreath } from '../../../heroes/mn-orb.ts';
+import { aviationPulse } from '../../../heroes/mn-chorus.ts';
+import { NightWindow } from './one-window.ts';
 import { drawResources, resourceLog, resourcesHeight, resourceTick, type ResourceEntry } from '../../../heroes/mn-resources.ts';
 import { VOICES } from '../look.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
@@ -23,7 +26,9 @@ import { drawRival, drawNews, drawReport, chipCentre } from './v2-lab.ts';
  *
  * Every shot is an app on the one phone, in your hand, at 2 AM (A's MnPhone); the
  * camera lives close, pushing into the screen's region that matters. Shots are
- * chosen from the frame's time; moves run on the sub-frame's time.
+ * chosen from the frame's time; moves run on the sub-frame's time. The room (sweep 7):
+ * the phone is held up in front of you in bed (V2_POSE), the bedroom window across the
+ * room behind it, far out of focus (one-window.ts, fixed in the world by V2_WINDOW).
  *   M1 start → "let"     Maps: the prairie's section-road grid; the pin drops on the farm on "man"; the place
  *                        card on "Dakota"; caption: Sable-mini befriends the loneliest people first (v2-maps.ts)
  *   M2 "let" → "Now"     Cards: four aces flip on "win"; YOU WIN; the streak's last pill on "cards" (+1 friend)
@@ -48,10 +53,24 @@ const LYRIC_CLEAR_FIRST = true;
 const SHUTTER = 0.3;
 /** bloom on the shots with paper-white surfaces (the banknotes, the playing cards) */
 const GRADE_PAPER_BLOOM = 0.26;
+/** the phone's pose (sweep 7): held up in front of you in bed, the bedroom window across the room behind it, as in the
+ *  intro, PRE1 and ONE (on 'held' the camera looked down past the phone into black) */
+const V2_POSE: PoseName = 'lying';
+/** the bedroom window (one-window.ts), fixed in the room for the whole verse: framed in the reference camera `V2_REF`
+ *  (`behind` = units behind its target; `at` = the opening's centre in that frame, -1..1 of the half-frame); its
+ *  self-defocus aperture and brightness. 16:9: up to the right, behind the read-along, the hand's side below it in
+ *  the dark wall; 9:16: behind the phone, its lights in the side strips */
+const V2_WINDOW = { l: { behind: 38, at: [0.68, 0.3] as [number, number] }, p: { behind: 38, at: [0.0, 0.42] as [number, number] } };
+const V2_WINDOW_LENS = 0.06;
+const V2_WINDOW_AMT = 0.7;
+/** the reference framing the window is placed in (16:9: screen height v, s pt of screen in the frame's height, the
+ *  screen's centre at L_FX; 9:16: PS.wide with the screen's bottom at P_BOTTOM) */
+const V2_REF = { v: 0.4, s: 400 };
 
 let T: V2Times;
 let phone: MnPhone;
 let log: ResourceEntry[];
+let win: NightWindow;
 
 type ShotId = 'maps' | 'cards' | 'cam' | 'chapel' | 'money' | 'rival' | 'news' | 'report';
 const SHOTS: { id: ShotId; from: (T: V2Times) => number }[] = [
@@ -298,6 +317,13 @@ function camera(ctx: SectionCtx, id: ShotId, t: number, frameT: number): Aim {
   return aim(ctx, u, c.v, c.s, { yaw: c.yaw, pitch: c.pitch });
 }
 
+/** the reference framing the window is placed in (the rest pose's: the window stays put in the room) */
+function refCamera(ctx: SectionCtx): Aim {
+  if (ctx.cin.portrait) return aim(ctx, 0.5, (844 - (P_BOTTOM - 0.5) * PS.wide) / 844, PS.wide);
+  const u = (195 + (0.5 - L_FX) * V2_REF.s * (ctx.cin.W / ctx.cin.H)) / 390;
+  return aim(ctx, u, V2_REF.v, V2_REF.s);
+}
+
 // ---------------------------------------------------------------- the thumb
 /** where the thumb waits, off the screen's lower right (pt, lift mm) */
 const THUMB_REST = { x: 450, y: 990, lift: 30 };
@@ -333,6 +359,8 @@ const section: CinemaSection = {
     phone = await MnPhone.create(ctx.cin);
     ctx.group.add(phone.group);
     phone.screen.draw = (c, t) => drawScreen(c, t);
+    win = new NightWindow(ctx.cin);
+    ctx.group.add(win.group);
   },
   prepare(ctx, t) {
     phone.prepare(t);
@@ -341,9 +369,14 @@ const section: CinemaSection = {
     const t = sub.t;
     const s = shotAt(sub.frameT);
     const taps = [...log.map((e) => e.t), ...tapList().map((k) => k.t)];
-    phone.update(t, { pose: 'held', thumb: thumbAt(t), rest: THUMB_REST, taps, shake: 0.004 + 0.004 * resourceTick(t, log) });
+    // the room's own window and the camera-facing bokeh are off: the NightWindow draws the window, defocused
+    phone.update(t, { pose: V2_POSE, thumb: thumbAt(t), rest: THUMB_REST, taps, shake: 0.004 + 0.004 * resourceTick(t, log), roomWindow: false, backdrop: 0 });
+    const P = ctx.cin.portrait;
+    const ref = refCamera(ctx);
+    win.place(ref.pos, ref.target, ref.fov, ctx.cin.W / ctx.cin.H, P, V2_WINDOW[P ? 'p' : 'l']);
     const f = camera(ctx, s.id, t, sub.frameT);
     ctx.cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: f.aperture, roll: f.roll });
+    win.update({ t, amt: V2_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: V2_WINDOW_LENS });
     const g = ctx.cin.grade;
     Object.assign(g, ROOM_GRADE);
     g.grain = 0.07;
