@@ -118,6 +118,11 @@ const S9A_CAM = { l: { pos: new THREE.Vector3(-0.42, 1.3, 2.05), fov: 30 }, p: {
 /** S12: low on the apron, plaque 1 (offset from its face: right, up, out) */
 const S12_OFF = { l: new THREE.Vector3(0.32, -0.06, 2.15), p: new THREE.Vector3(0.22, -0.02, 2.95) };
 const S12_FOV = { l: 30, p: 46 };
+/** S9b: the proof chip REAL RESEARCHERS DID THIS (copy.ts V1.researchers), in from the shot's start (`in` s after it,
+ *  fading in over `fade` s) and held to the cut, where the music allows a whole read (sweep 7: it faded in 0.4 s
+ *  before the cut, over CH 1's trace). 16:9: in the screen's empty lower grid, under the bits trace and over the
+ *  readout it explains; 9:16: on the scope's front under the readout. Both clear of every trace and the read-along */
+const RESEARCHERS_CHIP = { in: 0.04, fade: 0.16, l: { y: 0.455, x: 0.47, w: 0.48, size: 38 }, p: { y: 0.665, x: 0.5, w: 0.82, size: 42 } };
 /** how far ahead of the next line a cut lands (s), and the decode's pace (bytes over the phrase) */
 const CUT = 0.12;
 /** the exhibit's lighting (the other banks down, the cool spot on the plinth) */
@@ -612,7 +617,12 @@ const section: CinemaSection = {
     const { s } = shotAt(T, t);
     const fade = (t0: number, t1?: number) => smooth(seg(t, t0, t0 + 0.22)) * (t1 === undefined ? 1 : 1 - smooth(seg(t, t1 - 0.2, t1)));
     if (s === 'S8') superCard(cin, V1.flicker, { id: 'quiz/v1/flicker', y: 0.13, a: fade(T.flickers + 0.12), w: P9 ? 0.9 : 0.74, size: P9 ? 40 : 38 });
-    if (s === 'S9b') superCard(cin, V1.researchers, { id: 'quiz/v1/researchers', y: 0.13, a: fade(T.phone2 - 0.05) });
+    if (s === 'S9b') {
+      const rc = RESEARCHERS_CHIP;
+      const pl = P9 ? rc.p : rc.l;
+      const a0 = shotAt(T, t).a + rc.in;
+      superCard(cin, V1.researchers, { id: 'quiz/v1/researchers', y: pl.y, x: pl.x, w: pl.w, size: pl.size, a: smooth(seg(t, a0, a0 + rc.fade)) });
+    }
     if (s === 'S12') superCard(cin, V1.ai, { id: 'quiz/v1/ai', y: 0.12, a: fade(st.plaque1 + 0.12), w: P9 ? 0.9 : 0.66 });
     drawVerdict(cin, t, T.buzz, 'buzz');
   },

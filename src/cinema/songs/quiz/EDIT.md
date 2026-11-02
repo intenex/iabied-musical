@@ -134,7 +134,7 @@ Files: `sections/v1.ts` (the 14 shots, cameras, lights, puppets' performance, HU
 | 46.36 | S7 "Buzz!" | the verdict flash (red ✕, kick), buzzer lamp; he flinches | `v1.ts`, `qz-podium.ts` | | `S7_CAM`, `VERDICT` |
 | 46.97 | S8 "It flickers with the secret," | the oscilloscope fills the frame: CH 1 dips with the phone's work; the super says what it means | `v1-scope.ts` | `V1.scope`, `V1.flicker` | `S8_DIST` (the push: log-distance min-jerk from rest at the cut, r3; 25.5 / 43.9 px a frame peak, starts 1.2 / 1.5, was 7 / 12), `SCOPE` |
 | 48.54 | S9a "and some humans…" | the researchers' phone pops up on its tripod, filming the light | `v1-exhibit.ts` | — | `S9A_CAM`, `EX.rig` |
-| 49.70 | S9b "…read it with a phone!" | CH 2 shows the bits read; the readout spells SECRET CODE: 3F 9A …; REAL RESEARCHERS DID THIS · 2023 | `v1-scope.ts` | `V1.decode`, `V1.researchers` | `S9B_DIST` |
+| 49.70 | S9b "…read it with a phone!" | CH 2 shows the bits read; the readout spells SECRET CODE: 3F 9A …; REAL RESEARCHERS DID THIS · 2023 from the shot's start to the cut (16:9 in the screen's empty lower grid over the readout, 9:16 on the scope's front under it) | `v1-scope.ts`, `v1-hud.ts` (`superCard`) | `V1.decode`, `V1.researchers` | `S9B_DIST`, `RESEARCHERS_CHIP` |
 | 50.86 | S10 SKEPTIC "I thought this show stuck to the facts!" | the protest finger, leaning in | `v1.ts` | | `S10_CAM` |
 | 52.68 | S11 "That's the fact!" | the hostess's delighted reveal (smile, brow, lean, `present`) | `v1.ts` (`hostessPose`) | | `S11_CAM` |
 | 53.78 | S12 "It's already known!" | low on the apron: plaque 1 slams in on "known" (builder E's FloorRow), she winks; SO A SUPERINTELLIGENCE COULD DO IT TOO | `v1.ts` | `V1.ai`, `SHARED.plaques` | `S12_OFF`, `S12_FOV` |
