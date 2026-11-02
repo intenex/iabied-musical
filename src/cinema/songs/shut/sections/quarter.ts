@@ -118,11 +118,17 @@ const DAD_TURN = { rest: 0.35, beat: 0.35 };
  * row's middle per place (the seat beyond each end is left empty: those two have gone to march, `rowPlace`) and
  * `back[k]` m behind the seat's line (− in front), staggered so neighbours' raised elbows pass one in front of the
  * other instead of through each other: the mum back (her baby with her), the dad forward (his chest clear of the
- * baby). The camera's track follows the same places, so each one is still centred on their word. Sweep 7's sixth pass:
- * ±0.08 m left the raised elbows of neighbours 4-6 cm into each other as the shot opened (fan22/cop, cop/soldier,
- * fan21/mum and her card); ±0.13 passes them clear
+ * baby). The camera's track follows the same places (all but the dad's room: `rowLine`), so each one is still
+ * centred on their word. Sweep 7's sixth pass: ±0.08 m left the raised elbows of neighbours 4-6 cm into each other as the shot opened (fan22/cop, cop/soldier,
+ * fan21/mum and her card); ±0.13 passes them clear. Sweep 7's eighth pass: the dad (a child on his shoulders, his
+ * elbows out round her shins) gets `room` m more each side (everyone beyond him steps that much further out), and
+ * the places behind the line stand 0.2 back: at 0.13 and no room his left forearm lay 6 cm into fan22's raised elbow
+ * for the whole shot and the mum's raised arm 4 cm into his right; the room alone took 1 cm off (the elbows overlap in
+ * depth, not side by side), the deeper stagger clears them (and the cop/soldier and fan23/fan24 grazes)
  */
-const ROW_PLACE = { spread: 0.26, back: [-0.13, 0.13, -0.14, 0.13, -0.13, 0.13, -0.13, 0.13] };
+const ROW_PLACE = { spread: 0.26, back: [-0.13, 0.2, -0.14, 0.2, -0.13, 0.2, -0.13, 0.2], room: 0.08 };
+/** the row's dad (his index in ROW_CAST): the one given `ROW_PLACE.room` */
+const ROW_DAD = ROW_CAST.findIndex(([role]) => role === 'dad');
 /** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
 const ROW_CARD = 0.97;
 /**
@@ -311,14 +317,20 @@ function westMid() {
   }
   return best;
 }
-/** where row member k stands, as an offset from their seat (m, world): ROW_PLACE's spread, and its step back (`back`) */
+/** where row member k stands, as an offset from their seat (m, world): ROW_PLACE's spread and the dad's room, and its step back (`back`) */
 function rowPlace(k: number, withBack: boolean) {
-  const f = seatFrame(row[k].seat);
+  const v = rowLine(k);
+  if (withBack) v.addScaledVector(seatFrame(row[k].seat).facing, -(ROW_PLACE.back[k] ?? 0));
+  return v;
+}
+/** the row's line at a (fractional) cast index (m, world, from that index's seat): the spread, and with `room` the
+ *  dad's room. The camera's track runs along it without the room: with it, the track gained 16 cm over the same
+ *  min-jerk move and 9:16's peak rose to 26.6 px a frame (over the calm ~25); the dad's neighbours stand 8 cm further
+ *  out than the track's idea of them, still near the middle on their words */
+function rowLine(idx: number, room = true) {
   // along the row in the cast's order (the seats' columns run toward −right)
   const along = seatFrame(row[row.length - 1].seat).pos.sub(seatFrame(row[0].seat).pos).setY(0).normalize();
-  const v = along.multiplyScalar((k - (row.length - 1) / 2) * ROW_PLACE.spread * 0.48);
-  if (withBack) v.addScaledVector(f.facing, -(ROW_PLACE.back[k] ?? 0));
-  return v;
+  return along.multiplyScalar((idx - (row.length - 1) / 2) * ROW_PLACE.spread * 0.48 + (room ? Math.sign(idx - ROW_DAD) * ROW_PLACE.room : 0));
 }
 function eastMid() {
   const B = BOWL.bands[1];
@@ -502,7 +514,7 @@ const section: CinemaSection = {
         const i0 = Math.max(0, Math.min(row.length - 2, Math.floor(idx)));
         const a = seatFrame(row[i0].seat);
         const b = seatFrame(row[i0 + 1].seat);
-        const p = a.pos.clone().add(rowPlace(i0, false)).lerp(b.pos.clone().add(rowPlace(i0 + 1, false)), Math.max(0, Math.min(1, idx - i0)));
+        const p = a.pos.clone().lerp(b.pos, Math.max(0, Math.min(1, idx - i0))).add(rowLine(idx, false));
         const tread = SEATS.tread[row[i0].seat];
         const pos = p.clone().addScaledVector(a.facing, -ROW_CAM.back).setY(tread + ROW_CAM.up);
         const target = p.clone().addScaledVector(a.facing, 12).setY(tread + ROW_CAM.aimUp);
