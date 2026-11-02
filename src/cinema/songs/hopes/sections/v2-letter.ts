@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { seg, smooth, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { tubeFlap, type HcOffice } from '../../../heroes/hc-office.ts';
 import { PropositionCard, Envelope, Tally, flight, slideOut, printedAt, tallyRoll, LETTER } from '../../../heroes/hc-letter.ts';
 import { HcStamp, InkPrint, slam, inkMotion, STAMP, type SlamOpts } from '../../../heroes/hc-stamp.ts';
@@ -70,6 +70,49 @@ export function exitFlap(t: number, tShoot: number) {
   const a = t - tShoot;
   if (a < EXIT_HOLD) return smooth(seg(a, -0.05, -0.01));
   return tubeFlap(t - EXIT_HOLD, [tShoot]);
+}
+/** every other tube shot (intro C's letters; no cut on the action): the flap blows wide on each shot and holds while
+ *  the roll is in the mouth, then bounces shut, as exitFlap */
+export function exitFlaps(t: number, shots: number[]) {
+  let f = 0;
+  for (const s of shots) {
+    const a = t - s;
+    f = Math.max(f, a < EXIT_HOLD ? smooth(seg(a, -0.05, -0.01)) : tubeFlap(t - EXIT_HOLD, [s]));
+  }
+  return f;
+}
+/** the rolled exit without a cut (intro C): the letter slides out along the bore rolled at A's speed (EXIT.out by
+ *  ACTION_CUT) for `dur` s, until it is clear of the mouth, then over `blend` s hands over to its flight while the roll
+ *  springs open, flat by `dur + open` (the roll stays tight while any of it is in the 56 mm bore) */
+export const EXIT_RUN = { dur: 0.12, blend: 0.08, open: 0.14 };
+type FlightPose = ReturnType<typeof flight>;
+const wrapPi = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+/** pose an envelope on its flight `f` (from `flight`), leaving the tube rolled; returns the pose it was set to */
+export function tubeExit(env: Envelope, t: number, tShoot: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, f: FlightPose, run = EXIT_RUN) {
+  const a = t - tShoot;
+  if (f.show <= 0.001 || a >= run.dur + run.open) {
+    env.curl(null);
+    env.set({ ...f, open: 0 });
+    return f;
+  }
+  const d = mouth.dir;
+  const out = ((a + 0.02) / (ACTION_CUT + 0.02)) * EXIT.out;
+  const along = mouth.pos.clone().addScaledVector(d, (out - 0.5) * LETTER.env.h).add(new THREE.Vector3(0, -0.006, 0));
+  const w = smooth(seg(a, run.dur, run.dur + run.blend));
+  const yaw0 = Math.atan2(d.x, d.z);
+  const pose = {
+    ...f,
+    pos: along.lerp(f.pos, w),
+    yaw: yaw0 + wrapPi(f.yaw - yaw0) * w,
+    tiltX: lerp(Math.asin(-d.y), f.tiltX, w),
+    tiltZ: f.tiltZ * w,
+    show: 1,
+  };
+  env.set({ ...pose, open: 0 });
+  // the roll springs open as it clears: its radius grows ~100x over `open` (a sheet of 235 mm at 2 m is flat)
+  const sp = smooth(seg(a, run.dur, run.dur + run.open));
+  env.curl({ mouthZ: (0.5 - out) * LETTER.env.h, r: EXIT.r * Math.exp(sp * 4.6), lambda: EXIT.lambda, spiral: EXIT.spiral });
+  return pose;
 }
 /** A: after the cut the aim sits this far from the envelope's landing toward the card's rest (0..1) */
 export const LAND_AIM = 0.55;

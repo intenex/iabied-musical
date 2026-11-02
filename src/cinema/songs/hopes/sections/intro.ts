@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01, easeOutBack } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk, damePose, DAME_POSES } from '../../../heroes/hc-office.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeThunk, damePose, DAME_POSES } from '../../../heroes/hc-office.ts';
 import { Envelope, Tally, flight, letterReady, LETTER } from '../../../heroes/hc-letter.ts';
 import { HcStamp } from '../../../heroes/hc-stamp.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
@@ -14,6 +14,7 @@ import { introTimes, type IntroTimes, LINES_INTRO } from './intro-time.ts';
 import { lineTalk, merge, type Talk } from './speech.ts';
 import { dameAct } from './dame-act.ts';
 import { move, follow, easeIO, minJerk, springKick } from '../../../kit/motion.ts';
+import { tubeExit, exitFlaps } from './v2-letter.ts';
 
 /**
  * INTRO · 0 → v1's first word − 0.12 (≈16.74) · "Ladies and gentlemen! … The
@@ -250,7 +251,7 @@ const section: CinemaSection = {
         dust: shot === 'A1' ? 0.6 : 1,
         limelight: lime,
         dame: { x: dameX(t), pose, time: t },
-        flap: tubeFlap(t, shots),
+        flap: exitFlaps(t, shots),
         jolt: tubeThunk(t, shots) * 0.4,
       },
       sub,
@@ -287,11 +288,13 @@ const section: CinemaSection = {
 
     // ---- the letters: the first one to the blotter, then four into the tray
     const mouth = S.office.tubeMouth();
-    S.env.set({ ...flight(t, T.the + SHOT_LAG, mouth, ENV_REST, { dur: 0.45, skid: 0.06 }), show: shot === 'C' || shot === 'D' || shot === 'E' ? 1 : 0 });
+    // each leaves the bore rolled and springs open past the mouth (sweep 7: they came out flat, wider than the tube)
+    const f0 = tubeExit(S.env, t, T.the + SHOT_LAG, mouth, flight(t, T.the + SHOT_LAG, mouth, ENV_REST, { dur: 0.45, skid: 0.06 }));
+    S.env.set({ ...f0, open: 0, show: shot === 'C' || shot === 'D' || shot === 'E' ? 1 : 0 });
     S.tray.forEach((e, i) => {
       const rest = { pos: OFFICE.slots.tray.clone().add(new THREE.Vector3((i - 1.5) * 0.008, 0.009 + i * 0.0014, (i % 2) * 0.01 - 0.005)), yaw: -0.12 + (i - 1.5) * 0.05 };
-      const f = flight(t, S.trayT[i] - 0.32, mouth, rest, { dur: 0.3, skid: 0.02, spin: 0.5, arc: 0.08 });
-      e.set({ ...f, show: f.show * (shot === 'A1' ? 0 : 1) });
+      const f = tubeExit(e, t, S.trayT[i] - 0.32, mouth, flight(t, S.trayT[i] - 0.32, mouth, rest, { dur: 0.3, skid: 0.02, spin: 0.5, arc: 0.08 }));
+      e.set({ ...f, open: 0, show: f.show * (shot === 'A1' ? 0 : 1) });
     });
 
     // ---- the broadside: each element presses in on its word
