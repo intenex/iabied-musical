@@ -12,7 +12,7 @@ import { slipDraw, glowSprite, glowMaterial, hazeTexture } from './a-art.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
 import { TYPE, TypeTray, Sorts, glyphAtlas, dropPose, tumblePose, flipAboutMiddle, cardCanvas, type GlyphAtlas } from './v3-type.ts';
 import { Odometer, ODO } from './v3-odometer.ts';
-import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, searchPath, exitPath, along } from './v3-art.ts';
+import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, sealedWall, searchPath, exitPath, along } from './v3-art.ts';
 
 /**
  * VERSE 3 · 96.9–125.8 · THE LOGIN SCREEN (builder D).
@@ -89,6 +89,17 @@ const RULE_RAIL = 1.7;
 /** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
 const CLIP = { x: -10.1, y: -13.2, w: 8.0, h: 10.0, rot: 0.02 };
 const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
+/** the skip in the box's right side (cm): wide enough to read as a gap in the pen line in S8's close, so the point and
+ *  its blue line go out through a hole, not through the wall (at 0.09 cm the 0.05 cm pen's round ends closed it and the
+ *  escape crossed an unbroken line, sweep 7) */
+const BOX_SKIP = 0.28;
+/** 16:9 S8a (the skip's close): how far down the page its centre sits from the skip, and the height it fits, so the
+ *  hatched bottom wall lies above the lyric band */
+const S8A_DY = -0.75;
+const S8A_H = 3.7;
+/** the box's thick wall, inked on "sealed up tight" (sweep 7, lens B): its thickness and hatch pitch (cm); the outer line
+ *  and the corner bolts on "sealed", the hatch on "up tight" */
+const BOX_WALL = { w: 0.34, pitch: 0.13, weight: 0.04, hatchWeight: 0.022 };
 /**
  * 9:16 S7 ("Twenty twenty-six"): its own region (page cm; a → b the slow push), narrower than 16:9's and centred higher
  * on the page, so the clipping and the box fill the frame's width and the page's foot sits near 0.7 of the frame, with
@@ -474,9 +485,13 @@ const section: CinemaSection = {
 
     // ------------------------------------------------ 2026: the clipping, the sealed box, the skip, the escape
     page.paper(clipping2026Draw(V3.clip), { ...CLIP, t: T.twentySix, tape: 'corners', stock: 'newsprint', px: 90, curl: 0.12, drop: 0.32 });
-    const box = page.ink(boxWithSkip(BOX.x0, BOX.y0, BOX.x1, BOX.y1, BOX.skipY, 0.09), { t0: T.ais, t1: T.test + 0.3, weight: 0.05 });
+    const box = page.ink(boxWithSkip(BOX.x0, BOX.y0, BOX.x1, BOX.y1, BOX.skipY, BOX_SKIP), { t0: T.ais, t1: T.test + 0.3, weight: 0.05 });
     page.penFollow(box, { lead: 0.25, tail: 0.1 });
-    page.skip(4); // cut marks' slots (the box's label, the note at the skip and its arrow)
+    // "sealed up tight": the wall thickens: the outer line, the tunnel through it and the bolts, then the section hatch
+    const wall = sealedWall(BOX, BOX.skipY, BOX_SKIP, BOX_WALL.w, BOX_WALL.pitch);
+    page.ink(wall.outline, { t0: T.sealed - 0.05, t1: T.tight, weight: BOX_WALL.weight });
+    page.ink(wall.hatch, { t0: T.tight - 0.1, t1: T.tight + 0.45, weight: BOX_WALL.hatchWeight, liftCost: 0 });
+    page.skip(2); // cut marks' slots (the box's label, the note at the skip and its arrow; two now the wall's)
     // the AIs: a blue point in the box from "AIs"; it feels along the walls from "sealed" and finds the skip on
     // "hole"; on "hacked" it goes out through it and a blue line runs to the red line
     const start: [number, number] = [(BOX.x0 + BOX.x1) / 2, (BOX.y0 + BOX.y1) / 2 - 0.2];
@@ -675,7 +690,8 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   }
   if (ft < T.hacked - 0.04) {
     // cut close: the right side of the box, the skip in the pen line, the point of light at it, the note
-    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : 0.5), BOX.skipY - 0.35, 0.1], (P ? 6.6 : 5.4) - q, 3.3 - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: P ? S8_LOW_P : L });
+    // (16:9 is centred lower on the page, `S8A_DY`, so the box's hatched bottom wall sits above the lyric band, not under it)
+    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : 0.5), BOX.skipY - 0.35 + (P ? 0 : S8A_DY), 0.1], (P ? 6.6 : 5.4) - q, (P ? 3.3 : S8A_H) - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: P ? S8_LOW_P : L });
     return { v: drift(k(0), k(0.6), T.l8, T.hacked), ap: 0.1 };
   }
   if (ft < T.outsideEnd + 0.15) {

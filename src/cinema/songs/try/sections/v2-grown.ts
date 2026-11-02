@@ -16,7 +16,9 @@ import { colonize, scatter, GrowthMesh, GrowthPoints, type Tree } from '../../..
  * The tangle's look (sweep 7: it read as a pale wire blob, every strand glowing the same washed blue). Now a dark,
  * glassy navy body lit by the lamp (`line` bands, `rim` light), the glow inside it: `emit` (the young growth),
  * `signal` (pulses racing out from the roots at `sigSpeed`), `tips` (the hot growing ends); `points` = the size of
- * the sparks on it, `act` their activity; `light` = its blue light on the cards.
+ * the sparks on it, `act` their activity; `light` = its blue light on the cards, from `lightZ` cm over the mound's
+ * middle (sweep 7, fourth pass: at 3.6 cm the light made a pale hot spot on the cards under the dense strands, the
+ * haze over the tangle's centre in the wides; raised, the same blue lies evenly across the cards).
  */
 export const TANGLE_LOOK = {
   base: [0.006, 0.014, 0.045] as [number, number, number],
@@ -30,7 +32,8 @@ export const TANGLE_LOOK = {
   tips: 9,
   points: 13,
   act: 0.25,
-  light: 30,
+  light: 45,
+  lightZ: 10,
 };
 
 export interface Tangle {
@@ -83,7 +86,7 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
   const group = new THREE.Group();
   group.add(mesh, pts);
   const light = new THREE.PointLight(0x3d7bff, 0, 0, 1.4);
-  light.position.set(cx, cy, o.h * 0.7);
+  light.position.set(cx, cy, L.lightZ);
   group.add(light);
   const maxS = tree.maxS;
   return {
