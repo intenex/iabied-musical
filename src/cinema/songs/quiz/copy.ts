@@ -196,6 +196,8 @@ export const V2 = {
     label: ['SEALED, C.'],
     marker: 'L',
     warn: 'DO NOT OPEN',
+    /** printed along the film's clear edge (a generic imprint, no brand) */
+    edge: 'SAFETY FILM',
   },
   /** shot F1/F2: the radiologist's grease-pencil notes on the film */
   wax: { chips: 'MEMORY CHIPS', radio: 'RADIO WAVES!' },

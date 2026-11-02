@@ -8,8 +8,12 @@ import { rrPath } from './v2-props.ts';
  * box, the only way to see in is an X-ray. The 3D case renders in density
  * materials (v2-computer.ts setXray); this file draws the FILM around it, in
  * the medium's own voice (docs/15-style-fidelity.md):
- *   - the film's edge: a slightly lighter film base inside a black surround,
- *     rounded corners, a notch code at the top edge;
+ *   - the light box it hangs on (LIGHTBOX): the opal panel lit by its tubes,
+ *     glowing round the film (in the glow pass, so it blooms over the film's
+ *     edge and takes grain), the steel bezel, two spring clips on the top rail;
+ *   - the film's edge (FILM_EDGE): the unexposed clear base round the exposed
+ *     field, the soft collimation edge into it, the edge print (SAFETY FILM)
+ *     and the code notches at the top right corner;
  *   - the patient label block, top left, typed in the film printer's sans;
  *   - a lead marker (a boxed L) top right, bright because lead stops X-rays;
  *   - a radiographer's ruler down the left edge;
@@ -32,13 +36,155 @@ export interface FilmO {
   label: string[];
   marker: string;
   warn: string;
+  /** the edge print along the clear base (a generic film imprint) */
+  edge: string;
   id: string;
 }
 
+/** the light box the film hangs on (docs/15-style-fidelity.md: a radiograph is read on a lit opal panel): `m` the
+ *  film's inset from the frame (l = 16:9, p = 9:16; the panel shows round it), `bezel` the box's steel frame, `glow` the
+ *  opal panel's light (0..1 per channel into the glow pass), `tubes` the fluorescent tubes behind it (vertical bands,
+ *  `band` brighter at their centres), `clips` the spring clips on the top rail (0..1 along the film's width) */
+export const LIGHTBOX = { m: { l: 78, p: 72 }, bezel: 22, glow: [0.56, 0.62, 0.68], tubes: { l: 5, p: 3 }, band: 0.16, clips: [0.3, 0.7] };
+/** the film's own edge: the unexposed clear base round the exposed field (`border` wide, `base` the panel's light
+ *  through the blue film base, 0..1 per channel into the glow pass), the soft collimation edge into the field (`soft`),
+ *  the edge print's spacing (`printEvery`) and the code notches at the top right corner (count, radius) */
+export const FILM_EDGE = { border: 24, soft: 30, base: [0.36, 0.43, 0.52], printEvery: 520, notches: 3, notchR: 8 };
+
 /** the film's inner rectangle (design units), inset from the frame */
 export function filmRect(cin: Cinema) {
-  const m = cin.portrait ? 40 : 34;
+  const m = cin.portrait ? LIGHTBOX.m.p : LIGHTBOX.m.l;
   return { x: m, y: m, w: cin.W - m * 2, h: cin.H - m * 2 };
+}
+
+const rgb = (k: number[], f = 1) => `rgb(${Math.round(k[0] * f * 255)},${Math.round(k[1] * f * 255)},${Math.round(k[2] * f * 255)})`;
+
+/** the light box's panel and the film's clear base, into the glow pass (they are light) */
+function lightBox(cin: Cinema, r: { x: number; y: number; w: number; h: number }, a: number, edge: string) {
+  const g = cin.glow;
+  const W = cin.W;
+  const H = cin.H;
+  const P = cin.portrait;
+  const L = LIGHTBOX;
+  const E = FILM_EDGE;
+  g.save();
+  g.globalAlpha = clamp01(a);
+  // the opal panel round the film
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, W, H);
+  rrPath(g, r.x, r.y, r.w, r.h, 6, false);
+  g.clip('evenodd');
+  g.fillStyle = rgb(L.glow);
+  g.fillRect(0, 0, W, H);
+  const n = P ? L.tubes.p : L.tubes.l;
+  for (let i = 0; i < n; i++) {
+    const cx = (W * (i + 0.5)) / n;
+    const hw = W / n / 2;
+    const gr = g.createLinearGradient(cx - hw, 0, cx + hw, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0)');
+    gr.addColorStop(0.5, `rgba(240,248,255,${L.band})`);
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(cx - hw, 0, hw * 2, H);
+  }
+  // the panel falls off toward the bezel
+  const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.56);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,0.42)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, W, H);
+  g.restore();
+  // the film's clear base round the exposed field, and the soft collimation edge into it
+  g.save();
+  rrPath(g, r.x, r.y, r.w, r.h, 6);
+  g.clip();
+  const B = E.border;
+  g.fillStyle = rgb(E.base);
+  g.beginPath();
+  g.rect(r.x, r.y, r.w, r.h);
+  g.rect(r.x + B, r.y + B, r.w - B * 2, r.h - B * 2);
+  g.fill('evenodd');
+  const side = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, rgb(E.base, 0.55).replace('rgb', 'rgba').replace(')', ',1)'));
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(rx, ry, rw, rh);
+  };
+  const S = E.soft;
+  side(r.x + B, 0, r.x + B + S, 0, r.x + B, r.y + B, S, r.h - B * 2);
+  side(r.x + r.w - B, 0, r.x + r.w - B - S, 0, r.x + r.w - B - S, r.y + B, S, r.h - B * 2);
+  side(0, r.y + B, 0, r.y + B + S, r.x + B, r.y + B, r.w - B * 2, S);
+  side(0, r.y + r.h - B, 0, r.y + r.h - B - S, r.x + B, r.y + r.h - B - S, r.w - B * 2, S);
+  // the edge print along the bottom border: latent letters, dark in the clear base
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = 'rgba(0,0,0,0.9)';
+  g.font = `600 ${Math.round(B * 0.56)}px "Martian Mono"`;
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  const yb = r.y + r.h - B / 2;
+  for (let x = r.x + 90, k = 0; x < r.x + r.w - 260; x += E.printEvery, k++) {
+    g.fillText(edge, x, yb);
+    const tx = x + g.measureText(edge).width + 22;
+    g.beginPath();
+    g.moveTo(tx, yb - B * 0.22);
+    g.lineTo(tx + B * 0.36, yb);
+    g.lineTo(tx, yb + B * 0.22);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+  // the code notches cut into the film's top edge at its right corner: the panel shows through
+  g.fillStyle = rgb(L.glow, 0.9);
+  for (let i = 0; i < E.notches; i++) {
+    g.beginPath();
+    g.arc(r.x + r.w - 60 - i * (E.notchR * 3.2), r.y, E.notchR, 0, Math.PI);
+    g.fill();
+  }
+  g.restore();
+}
+
+/** the light box's steel bezel and the clips on its top rail (crisp, over everything) */
+function boxHardware(c: CanvasRenderingContext2D, cin: Cinema, r: { x: number; y: number; w: number; h: number }) {
+  const W = cin.W;
+  const H = cin.H;
+  const F = LIGHTBOX.bezel;
+  c.fillStyle = '#121519';
+  c.beginPath();
+  c.rect(0, 0, W, H);
+  c.rect(F, F, W - F * 2, H - F * 2);
+  c.fill('evenodd');
+  c.strokeStyle = 'rgba(200,215,230,0.22)';
+  c.lineWidth = 2;
+  c.strokeRect(F + 1, F + 1, W - F * 2 - 2, H - F * 2 - 2);
+  // the spring clips: dark against the lit panel, a little room light on their tops
+  const cw = cin.portrait ? 62 : 68;
+  const ch = 44;
+  for (const u of LIGHTBOX.clips) {
+    const x = r.x + r.w * u - cw / 2;
+    const y = r.y - ch + 16;
+    const gr = c.createLinearGradient(0, y, 0, y + ch);
+    gr.addColorStop(0, '#4A5058');
+    gr.addColorStop(0.18, '#2A2E34');
+    gr.addColorStop(1, '#16191D');
+    c.fillStyle = gr;
+    rrPath(c, x, y, cw, ch, 7);
+    c.fill();
+    c.strokeStyle = 'rgba(220,230,240,0.28)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(x + 7, y + 1.5);
+    c.lineTo(x + cw - 7, y + 1.5);
+    c.stroke();
+    // the jaw's line on the film and the spring's rivet
+    c.fillStyle = '#0B0D10';
+    c.fillRect(x + 4, y + ch - 7, cw - 8, 3);
+    c.fillStyle = '#5A616A';
+    c.beginPath();
+    c.arc(x + cw / 2, y + 14, 4, 0, Math.PI * 2);
+    c.fill();
+  }
 }
 
 export function xrayFilm(cin: Cinema, o: FilmO) {
@@ -48,27 +194,13 @@ export function xrayFilm(cin: Cinema, o: FilmO) {
   const W = cin.W;
   const H = cin.H;
   const r = filmRect(cin);
+  // the light box round the film and the film's clear base (light, into the glow pass)
+  lightBox(cin, r, o.a, o.edge);
   c.save();
   c.globalAlpha = clamp01(o.a);
-  // the black surround outside the film (the light box's frame)
-  c.fillStyle = '#020304';
-  c.beginPath();
-  c.rect(0, 0, W, H);
-  rrPath(c, r.x, r.y, r.w, r.h, 18, false);
-  c.fill('evenodd');
-  // the film edge: a faint bright line and an edge notch code
-  c.strokeStyle = 'rgba(190,215,255,0.22)';
-  c.lineWidth = 2;
-  rrPath(c, r.x, r.y, r.w, r.h, 18);
-  c.stroke();
-  c.fillStyle = '#020304';
-  for (let i = 0; i < 3; i++) {
-    c.beginPath();
-    c.arc(r.x + r.w * 0.5 - 30 + i * 26, r.y, 7, 0, Math.PI);
-    c.fill();
-  }
-  // the ruler down the left edge (radiographer's scale): long ticks every 5
-  const rx = r.x + 30;
+  boxHardware(c, cin, r);
+  // the ruler down the left edge (radiographer's scale), inside the clear base: long ticks every 5
+  const rx = r.x + FILM_EDGE.border + 18;
   const y0 = r.y + r.h * 0.2;
   const y1 = r.y + r.h * 0.86;
   c.strokeStyle = FILM_INK;
