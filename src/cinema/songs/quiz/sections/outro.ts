@@ -67,6 +67,9 @@ const B_CARD = {
   l: { pos: new THREE.Vector3(1.05, 1.55, 4.75), tgt: new THREE.Vector3(1.8, 1.5, 2.1), fov: 34 },
   p: { pos: new THREE.Vector3(1.15, 1.55, 5.6), tgt: new THREE.Vector3(1.8, 1.45, 2.1), fov: 50 },
 };
+/** B (16:9): the read-along's band, high and left of her (x, width as fractions of the frame), clear of her head now
+ *  that the track is nearer and on a longer lens (CAM.b) */
+const B_LYRIC = { x: 0.31, w: 0.44 };
 /** B: she lifts the rule card this long before "humans" (s) */
 const CARD_LEAD = 0.35;
 /** C: the plinths come up out of the dark over this long from "Imagine" (s); the whip-pan off the stage takes C_PAN s,
@@ -114,8 +117,8 @@ const CAM = {
   aP: { p0: V(2.0, 1.5, 4.3), p1: V(1.95, 1.52, 3.9), fov: 44 },
   // (B looks down the rail from its left end, all five plaques receding to her at her mark, and drifts slowly in: the
   // track along the rail 1.5 m from the plaques ran at 96 px/frame, polish pass; t0 → t1 is the aim's drift)
-  b: { p0: V(-4.4, 1.0, 4.9), p1: V(-4.0, 1.05, 4.6), t0: V(0.3, 0.75, 2.6), t1: V(0.9, 1.05, 2.4), fov: 38 },
-  bP: { p0: V(-5.6, 1.05, 4.0), p1: V(-5.25, 1.1, 3.8), t0: V(1.5, 0.9, 2.5), t1: V(1.7, 1.1, 2.4), fov: 56 },
+  b: { p0: V(-3.7, 0.95, 4.35), p1: V(-3.35, 1.0, 4.1), t0: V(-0.85, 0.8, 2.3), t1: V(1.1, 1.1, 2.3), fov: 31 },
+  bP: { p0: V(-4.6, 1.0, 3.7), p1: V(-4.3, 1.05, 3.5), t0: V(1.5, 0.95, 2.45), t1: V(1.7, 1.12, 2.35), fov: 46 },
   c: { p0: V(1.2, 1.15, 3.6), p1: V(10.3, 0.9, -2.4), t1: V(15.6, -0.6, -12.5), p2: V(13.55, -0.02, -3.35), t2: V(14.2, -0.42, -6.8), fov: 40 },
   cP: { p0: V(1.2, 1.2, 4.2), p1: V(10.3, 0.95, -2.2), t1: V(15.0, -0.6, -12.5), p2: V(13.7, 0.05, -2.75), t2: V(14.15, -0.4, -6.8), fov: 52 },
   d1: { p0: V(2.15, 1.75, 5.6), p1: V(2.35, 1.7, 4.9), fov: 30 },
@@ -355,7 +358,8 @@ const section: CinemaSection = {
     const { s } = shotAt(t);
     // engraved type (the plaques in the foreground of B and D1) never sits under the read-along
     const place: LyricLook['place'] = s === 'b' || s === 'd1' || s === 'c' ? 'high' : 'low';
-    if (!ctx.cin.portrait) return { ...VOICES, place };
+    // (16:9 B: the band sits left of her, clear of her beehive at the right, B_LYRIC)
+    if (!ctx.cin.portrait) return { ...VOICES, place, ...(s === 'b' ? { x: B_LYRIC.x, width: B_LYRIC.w } : {}) };
     return { ...VOICES, place, voices: { ...VOICES.voices, lead: { ...VOICES.voices!.lead, scale: PHONE_SIGNOFF_SCALE } } };
   },
 };
