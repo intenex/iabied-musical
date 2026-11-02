@@ -45,23 +45,38 @@ import { caption, tag, env } from './v1-hud.ts';
 
 // ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
 /** the ghosts' walking speed (m/s) and their smear (s of movement in a frame; 9:16's narrow frame keeps it shorter, so
- *  a ghost reads as a person walking out, not a blur across half the frame: round 3) */
+ *  a ghost reads as a person walking out, not a blur across half the frame: round 3; sweep 7: 2.2 / 1.0 → 0.7 / 0.7,
+ *  in both aspects they were beige smears across the glass) */
 const GHOST_SPEED = 1.15;
-const GHOST_SMEAR = { l: 2.2, p: 1.0 };
+const GHOST_SMEAR = { l: 0.7, p: 0.7 };
 /** how solid a ghost body reads (a long exposure keeps people see-through), and its walk streaks' brightness */
 const GHOST_OPACITY = 0.24;
-const WALK_GAIN = 0.18;
+const WALK_GAIN = 0.12;
 /** the door: opens this long before a ghost reaches it, closes this long after */
 const DOOR_OPEN = 0.9;
 const DOOR_CLOSE = 1.1;
 /** S1: the glass from the hall past the tripod; dolly (m) over the shot */
 /** (round 3, 9:16: the lens stands back near 16:9's spot, so the ghosts walk out as small figures crossing to the door;
  *  from 1.5 m nearer the glass their 2-second smear filled half the narrow frame as a beige blur) */
+/** (sweep 7: from eye height near the glass the lens looked level at it, so its lower third was the dark wall under
+ *  the window and the room a murky band. Now 16:9 stands far back down the main aisle, just behind and right of the
+ *  tripod: the racks with their light trails lead to the lit window, the field camera (lens, timer) stands dark in
+ *  the foreground at the right and the slow dolly passes it; the floor below mirrors the panel's green. 9:16 stands
+ *  higher and nearer, looking down through the glass into the room: the panel wall, the door the engineers leave by,
+ *  the floor between, the read-along on the dark wall under the window. The printer's env reflections drop to
+ *  S1_KEY.env in S1, so its back reads as an object in the key's rim, not a white block) */
 const S1_CAM = {
-  l: { pos: new THREE.Vector3(1.0, 1.25, -5.4), tgt: new THREE.Vector3(-3.3, 1.72, 4.5), fov: 33 },
-  p: { pos: new THREE.Vector3(0.2, 1.4, -7.5), tgt: new THREE.Vector3(-3.9, 1.65, 6.5), fov: 40 },
+  l: { pos: new THREE.Vector3(0.95, 1.35, -13.4), tgt: new THREE.Vector3(-1.4, 1.1, 4.5), fov: 26 },
+  p: { pos: new THREE.Vector3(0.5, 2.8, -4.4), tgt: new THREE.Vector3(-2.4, 0.9, 5.5), fov: 46 },
 };
 const S1_DOLLY = 0.8;
+/** S1: the lens's aperture (the focus sits on the engineers' way to the door) */
+const S1_APERTURE = 0.016;
+/** S1: the room keyed by its troffer, as in I2a-I3 (intro.ts TROFFER_KEY; sweep 7: the room was lit evenly by the
+ *  troffer's point light and read murky through the glass): a soft, wide downlight from the troffer's edge aimed at
+ *  the floor on the way to the door (`aim`), with shadows (the printer, the bench, the panel); the troffer's even point
+ *  light drops to `fill` of itself */
+const S1_KEY = { color: '#eef4ff', power: 70, pos: new THREE.Vector3(0.35, 3.1, 3.3), aim: new THREE.Vector3(-1.4, 0, 4.4), angle: 0.85, penumbra: 0.9, fill: 0.3, env: 0.25, map: 1024, soft: 6 };
 /** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
 const S2A_CAM = {
   l: { pos: new THREE.Vector3(1.0, 0.98, 3.1), look: new THREE.Vector3(0.05, 0.06, 0), fov: 32 },
@@ -122,6 +137,9 @@ interface St {
   sumJobs: { total: number; atLeast: number; first: number };
   banks: number[];
   begin: number;
+  /** S1's troffer key (S1_KEY), and the printer's standard materials (their env reflections dim in S1) */
+  key: THREE.SpotLight;
+  envMats: THREE.MeshStandardMaterial[];
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -237,6 +255,33 @@ const section: CinemaSection = {
     const ne = nerves(hall, T.times + 0.2, T.minds + 0.2, 220);
     ctx.group.add(st.mesh, da.mesh, ne.mesh, railBezel(ctx.cin.envMap));
     const banks = Array.from({ length: 10 }, (_, i) => T.set + ((T.light - T.set) * i) / 9);
+    // S1's troffer key: one shadow-casting spot (the renderer's shadow map is on for the film, intro.ts); the printer
+    // and its stand cast
+    const key = new THREE.SpotLight(S1_KEY.color, 0, 0, S1_KEY.angle, S1_KEY.penumbra, 2);
+    key.position.copy(S1_KEY.pos);
+    key.target.position.copy(S1_KEY.aim);
+    key.castShadow = true;
+    key.shadow.mapSize.set(S1_KEY.map, S1_KEY.map);
+    key.shadow.radius = S1_KEY.soft;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.01;
+    key.shadow.camera.near = 0.5;
+    key.shadow.camera.far = 10;
+    key.visible = false;
+    ctx.group.add(key, key.target);
+    const envMats: THREE.MeshStandardMaterial[] = [];
+    log.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        const sm = mat as THREE.MeshStandardMaterial;
+        if (sm.isMeshStandardMaterial && !envMats.includes(sm)) {
+          sm.userData.env0 = sm.envMapIntensity;
+          envMats.push(sm);
+        }
+      }
+    });
     ST.set(ctx, {
       T,
       hall,
@@ -250,6 +295,8 @@ const section: CinemaSection = {
       sumJobs: { total: first.t0, atLeast: atLeast.t0, first: first.lines[0] },
       banks,
       begin: nightAnchors(ctx.clock)[0][0],
+      key,
+      envMats,
     });
   },
 
@@ -275,7 +322,7 @@ const section: CinemaSection = {
       const dir = c.tgt.clone().sub(c.pos).normalize();
       const pos = c.pos.clone().addScaledVector(dir, S1_DOLLY * glide(seg(t, T.t0, b)));
       focus = pos.distanceTo(V(-1.6, 1.5, 4.2));
-      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.03, focus });
+      cin.shot(pos, c.tgt, { fov: c.fov, aperture: S1_APERTURE, focus });
     } else if (s === 'S2a') {
       // the printer alone on its stand, the hall's blue through the glass behind it
       const c = S2A_CAM[k];
@@ -341,6 +388,9 @@ const section: CinemaSection = {
     st.walkTrails.mesh.visible = s === 'S1';
 
     // ---- the hall
+    st.key.visible = s === 'S1';
+    st.key.intensity = S1_KEY.power;
+    for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (s === 'S1' ? S1_KEY.env : 1);
     const bankLv = (i: number) => (t < st.banks[i] ? 1 : Math.max(0, 1 - (t - st.banks[i]) / 0.06) * (0.3 + 0.7 * Math.abs(Math.sin((t - st.banks[i]) * 90))));
     const dark = smooth(seg(t, T.set, T.lightEnd + 0.3));
     hall.update(cin, {
@@ -349,7 +399,7 @@ const section: CinemaSection = {
       banks: (i: number) => bankLv(i),
       haze: 1,
       stars: { hour: nightHour(ctx.clock, t) },
-      room: { light: 1, green: 1, door },
+      room: { light: 1, green: 1, door, fill: s === 'S1' ? S1_KEY.fill : 1 },
       tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
     });
 

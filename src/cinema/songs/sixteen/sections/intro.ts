@@ -86,6 +86,9 @@ const HAND_LEAVE = 0.5;
 const KEY_FROM = 0.95;
 const KEY_TURN = TIMER.wound;
 const HAND_ALPHA = 0.4;
+/** I7: where the caption sits in I7 (centre x and width as shares of the frame, and its lines): the top right, clear
+ *  of the ghost's hand from the top left (sweep 7) */
+const I7_CAPTION = { l: { x: 0.71, w: 0.5 }, p: { x: 0.66, w: 0.6, lines: 4 } };
 /** I7 → I7b: the cut up to the skylight, after "overnight" */
 const SKY_CUT_LAG = 0.55;
 /** I8: the plate slides in over PLATE_SLIDE s from "The" */
@@ -549,7 +552,9 @@ const section: CinemaSection = {
     if (shot === 'I4') drawCaption(cin, INTRO.galvanic, { id: 'sixteen/intro/cap-galvanic', y: capY, a: fade(T.labs, shotEnd(T, 'I4')), frame: 1 });
     if (shot === 'I5') drawCaption(cin, INTRO.sable, { id: 'sixteen/intro/cap-sable', y: capY, a: fade(T.sable, shotEnd(T, 'I5')), frame: 2 });
     if (shot === 'I6') drawCaption(cin, INTRO.chips, { id: 'sixteen/intro/cap-chips', y: capY, a: fade(T.thousand, shotEnd(T, 'I6')), frame: 3 });
-    if (shot === 'I7' || shot === 'I7b') drawCaption(cin, INTRO.shutter, { id: 'sixteen/intro/cap-shutter', y: capY, a: fade(T.hours, shotEnd(T, 'I7b')), frame: 4 });
+    // I7: the caption sits in the top right, clear of the ghost's hand coming down from the top left (sweep 7: centred,
+    // it covered the hand's palm and wrist as it pinched the key); I7b takes it back to the centre at the cut
+    if (shot === 'I7' || shot === 'I7b') drawCaption(cin, INTRO.shutter, { id: 'sixteen/intro/cap-shutter', y: capY, a: fade(T.hours, shotEnd(T, 'I7b')), frame: 4, ...(shot === 'I7' ? I7_CAPTION[P ? 'p' : 'l'] : {}) });
     if (shot === 'I8') drawCaption(cin, INTRO.riemann, { id: 'sixteen/intro/cap-riemann', y: capY, a: fade(T.famous, shotEnd(T, 'I8')), frame: 5 });
     if (shot === 'I10a') drawCaption(cin, INTRO.light, { id: 'sixteen/intro/cap-light', y: capY, a: fade(T.begin + 1.4, T.begin + I10B_AT), frame: 6 });
     // the run clock, from "Begin." on
