@@ -44,6 +44,8 @@ export interface MindState {
   focusRegion?: number;
   /** 0..1 the whole thing dissolving into unreadable filament (the last redraw) */
   strange?: number;
+  /** how much machine blue the strange filaments take on (default 0.6) */
+  strangeBlue?: number;
   /** the crafted diagram keeps branches carrying at least this many leaves (higher = cleaner; default 5) */
   keep?: number;
 }
@@ -105,7 +107,7 @@ const VERT = /* glsl */ `
   }`;
 
 const FRAG = /* glsl */ `
-  uniform float uTime, uRings, uGlow, uFogD, uFocus, uFocusReg, uOpacity, uStrange;
+  uniform float uTime, uRings, uGlow, uFogD, uFocus, uFocusReg, uOpacity, uStrange, uStrangeBlue;
   uniform vec3 uKey, uLine, uBase, uCher, uRim, uFog, uHot, uDull, uGold;
   varying vec3 vW; varying vec3 vN; varying float vS; varying float vRand; varying float vThick; varying float vUnd; varying float vFront; varying float vReg; varying float vM;
   float lines(float f, float lit){
@@ -145,7 +147,7 @@ const FRAG = /* glsl */ `
     float fk = uFocus * (1.0 - step(0.5, abs(vReg - uFocusReg)));
     col = mix(col, uGold * (1.2 + 0.8*core), fk * 0.85);
     col *= uGlow;
-    col += uCher * uStrange * 0.6;
+    col += uCher * uStrange * uStrangeBlue;
     float dist = length(cameraPosition - vW);
     col = mix(col, uFog, 1.0 - exp(-dist * uFogD));
     gl_FragColor = vec4(col, uOpacity);
@@ -312,6 +314,7 @@ export class Mind {
         uMorph: { value: 0 },
         uScaleR: { value: 1 },
         uStrange: { value: 0 },
+        uStrangeBlue: { value: 0.6 },
         uKeep: { value: 5 },
         uUnd: { value: new Array(REGIONS).fill(0) },
         uRings: { value: 60 },
@@ -406,6 +409,7 @@ function applyState(mat: THREE.ShaderMaterial, s: MindState, maxS: number) {
   u.uFocus.value = s.focus ?? 0;
   u.uFocusReg.value = s.focusRegion ?? 4;
   u.uStrange.value = s.strange ?? 0;
+  if (u.uStrangeBlue) u.uStrangeBlue.value = s.strangeBlue ?? 0.6;
   u.uKeep.value = s.keep ?? 5;
 }
 
