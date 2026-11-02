@@ -292,18 +292,135 @@ function backCut(c: CanvasRenderingContext2D, S: Scale) {
   c.fill(G.pathCm(S, [[-0.3, wallTop + 0.4], [0.4, wallTop + 1.08], [1.1, wallTop + 0.4]]));
 }
 
+/**
+ * THE WELL'S MEADOW (sweep 7, pass 12, lens B): the page round the well was a flat green tint with 140 tufts strewn
+ * evenly, like a wallpaper. Now an engraved meadow: the ground ruled in fine horizontal lines, heavier toward the
+ * page's foot (`rule`: tone at the back and at the foot); tufts in clumps of uneven size, larger and more of them
+ * toward the foot (`clumps`, `perClump`, `tuft`); a few wildflowers with a touch of colour (`flowers`); a path of
+ * flagstones from the page's foot to the curb, right of the note (`path`), spared from the ruling; the colourist's
+ * glazes: the green deepening toward the foot (`glaze.deep`, bands laid over each other) and a warm ochre patch
+ * where the light falls (`glaze.sun`). The reader's note under the well keeps a clean ground (`clear`, soft-edged).
+ */
+export const MEADOW = {
+  box: { x0: -10, y0: -12, x1: 10, y1: 11 },
+  rule: { gap: 0.08, back: 0.06, foot: 0.38 },
+  clumps: 84,
+  perClump: [3, 7] as [number, number],
+  /** a tuft's height (cm): at the back of the page, added at its foot */
+  tuft: { back: 0.36, fore: 0.32 },
+  flowers: 26,
+  /** the flagstone path from the page's foot (right of the note) to the curb: its line (page cm), stone size, count */
+  path: { pts: [[8.7, -11.7], [8.2, -9.6], [7.0, -7.9], [5.6, -6.6], [4.3, -5.4]] as C2[], stone: 0.62, n: 9 },
+  clear: { x0: -7.3, y0: -11.3, x1: 7.3, y1: -7.9, soft: 0.6 },
+  glaze: {
+    deep: [{ y1: -2.5, alpha: 0.2 }, { y1: -7.5, alpha: 0.16 }],
+    sun: { cx: -4.6, cy: 5.8, rx: 5.6, ry: 3.8, alpha: 0.24 },
+  },
+};
+/** 1 inside the note's clearing, 0 outside (soft edge) */
+function meadowClear(x: number, y: number) {
+  const C = MEADOW.clear;
+  const d = Math.max(C.x0 - x, x - C.x1, C.y0 - y, y - C.y1);
+  return clamp01(1 - (d + C.soft) / C.soft);
+}
+/** where nothing grows: the curb's footprint, the note's clearing, the title */
+const meadowBare = (x: number, y: number, pad: number) => Math.hypot(x - WELL.x, y - WELL.y) < CURB_OUT + 0.7 + pad || meadowClear(x, y) > 0.05 || y > 12.4 - pad || Math.abs(x) > 9.6 - pad || y < -11.6 + pad || meadowStones().some((st) => Math.hypot(x - st.x, y - st.y) < st.r + 0.25 + pad * 0.5);
+let stonesCache: { x: number; y: number; r: number; pts: C2[] }[] | null = null;
+/** the path's flagstones: irregular rounded slabs along MEADOW.path (page cm) */
+function meadowStones() {
+  if (stonesCache) return stonesCache;
+  const P = MEADOW.path, L: number[] = [0];
+  for (let i = 1; i < P.pts.length; i++) L.push(L[i - 1] + Math.hypot(P.pts[i][0] - P.pts[i - 1][0], P.pts[i][1] - P.pts[i - 1][1]));
+  const total = L[L.length - 1], out: { x: number; y: number; r: number; pts: C2[] }[] = [];
+  for (let k = 0; k < P.n; k++) {
+    const d = (k + 0.5) / P.n * total;
+    let i = 1;
+    while (i < L.length - 1 && L[i] < d) i++;
+    const u = (d - L[i - 1]) / (L[i] - L[i - 1]);
+    const [ax, ay] = P.pts[i - 1], [bx, by] = P.pts[i];
+    const side = (h1(k * 3.3 + 0.7) - 0.5) * 0.5;
+    const nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
+    const x = ax + (bx - ax) * u + (nx / nl) * side, y = ay + (by - ay) * u + (ny / nl) * side;
+    const r = P.stone * (0.82 + 0.36 * h1(k * 7.7));
+    const rot = h1(k * 2.9) * Math.PI;
+    const pts: C2[] = Array.from({ length: 9 }, (_, j) => {
+      const a = (j / 9) * Math.PI * 2 + rot;
+      const rr = r * (0.8 + 0.3 * h1(k * 11.3 + j * 1.9));
+      return [x + Math.cos(a) * rr * 1.15, y + Math.sin(a) * rr * 0.85] as C2;
+    });
+    out.push({ x, y, r, pts });
+  }
+  return (stonesCache = out);
+}
+let tuftsCache: { x: number; y: number; n: number; s: number }[] | null = null;
+function meadowTufts() {
+  if (tuftsCache) return tuftsCache;
+  const M = MEADOW, out: { x: number; y: number; n: number; s: number }[] = [];
+  for (let k = 0; k < M.clumps; k++) {
+    // more clumps toward the foot: y drawn with a bias down the page
+    const u = h1(k * 2.17 + 3);
+    const cx = -9.2 + 18.4 * h1(k * 1.31), cy = 11.4 - 22.8 * Math.pow(u, 0.75);
+    const fore = clamp01((11 - cy) / 22);
+    const m = M.perClump[0] + Math.floor(h1(k * 4.7) * (M.perClump[1] - M.perClump[0] + 1));
+    for (let j = 0; j < m; j++) {
+      const a = h1(k * 9.1 + j) * Math.PI * 2, r = 0.25 + 0.55 * h1(k * 3.9 + j * 1.3);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.6;
+      const s = (M.tuft.back + M.tuft.fore * fore) * (0.75 + 0.5 * h1(k + j * 5.5));
+      if (meadowBare(x, y, s)) continue;
+      out.push({ x, y, n: 3 + Math.floor(h1(k * 5.3 + j) * 4), s });
+    }
+  }
+  return (tuftsCache = out);
+}
+let flowersCache: { x: number; y: number; color: string }[] | null = null;
+function meadowFlowers() {
+  if (flowersCache) return flowersCache;
+  const out: { x: number; y: number; color: string }[] = [];
+  const cols = [GD.ochre, GD.vermilion, '#F4EEDF'];
+  for (let k = 0; out.length < MEADOW.flowers && k < 200; k++) {
+    const x = -9 + 18 * h1(k * 6.13 + 1), y = -11 + 22 * h1(k * 4.41 + 2);
+    if (meadowBare(x, y, 0.4)) continue;
+    out.push({ x, y, color: cols[k % 3] });
+  }
+  return (flowersCache = out);
+}
+
 function drawWellPage(page: GdPage) {
   const W = D_ALCH.wishes;
   page.text(W.well, { x: -8, y: 14.3, w: 16, h: 1.5 }, { caps: true, size: 0.8, weight: 700, lines: 1, id: 'gold/alch/well-title' });
   page.draw((c, S) => {
-    // the ground round the well: grass in tufts, a few stones, a path coming in from the foot of the page
-    for (let k = 0; k < 140; k++) {
-      const x = -9.5 + 19 * h1(k * 1.31), y = -11 + 20 * h1(k * 2.17 + 3);
-      if (Math.hypot(x - WELL.x, (y - WELL.y) * 1.0) < WELL.r + 1.1) continue;
-      const n = 3 + Math.floor(h1(k * 5.3) * 4);
-      for (let i = 0; i < n; i++) {
-        const a = Math.PI / 2 + (i / (n - 1) - 0.5) * 1.2;
-        burinD(c, S, [[x + (i - n / 2) * 0.05, y], [x + Math.cos(a) * 0.45, y + Math.sin(a) * 0.45]], 0.03, { taper: 0.3 });
+    // the ground round the well: the engraver's meadow (MEADOW): ruled ground, tufts in clumps, wildflowers
+    const M = MEADOW, B = M.box;
+    const ground = G.rectPts(B.x0, B.y0, B.x1, B.y1);
+    G.hatch(c, S, G.pathCm(S, ground), { box: G.bboxOf(ground), gap: M.rule.gap, angle: 0, tone: (x, y) => (M.rule.back + (M.rule.foot - M.rule.back) * clamp01((B.y1 - y) / (B.y1 - B.y0))) * (1 - meadowClear(x, y)), cross: 2, third: 2, seed: 41 });
+    // the flagstones: spared from the ruling, cut in a light tone, a heavier line on their shadow side (away from the candle)
+    for (const st of meadowStones()) {
+      c.save();
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = '#000';
+      c.fill(G.pathCm(S, st.pts));
+      c.restore();
+      G.hatch(c, S, G.pathCm(S, st.pts), { box: G.bboxOf(st.pts), gap: 0.05, angle: 0.5 + st.x, tone: (x, y) => 0.16 + 0.38 * clamp01(((x - st.x) - (y - st.y)) / (2 * st.r) + 0.5), cross: 2, third: 2 });
+      G.outline(c, S, st.pts, 0.022);
+      // the shadow side's run of the outline (rotated so the run doesn't wrap round the polygon's start)
+      const lit = ([x, y]: C2) => x - st.x - (y - st.y) <= 0.1 * st.r;
+      const k0 = Math.max(0, st.pts.findIndex(lit));
+      const ring = [...st.pts.slice(k0), ...st.pts.slice(0, k0)];
+      const run = ring.filter((p) => !lit(p));
+      if (run.length > 1) burinD(c, S, run, 0.045, { taper: 0.3 });
+    }
+    for (const t of meadowTufts()) {
+      for (let i = 0; i < t.n; i++) {
+        const a = Math.PI / 2 + (i / (t.n - 1) - 0.5) * 1.25 + (h1(t.x * 7.1 + i) - 0.5) * 0.25;
+        const l = t.s * (0.7 + 0.45 * h1(t.y * 3.3 + i * 1.7));
+        burinD(c, S, [[t.x + (i - t.n / 2) * 0.045 * t.s / 0.45, t.y], [t.x + Math.cos(a) * l, t.y + Math.sin(a) * l]], 0.026 + 0.012 * t.s, { taper: 0.35 });
+      }
+    }
+    for (const f of meadowFlowers()) {
+      burinD(c, S, [[f.x, f.y - 0.05], [f.x + 0.04, f.y - 0.42]], 0.018, { taper: 0.2 });
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + f.x;
+        G.outline(c, S, G.ellipsePts(f.x + Math.cos(a) * 0.11, f.y + Math.sin(a) * 0.11, 0.085, 0.085, 8), 0.014);
       }
     }
     // the shaft: a dark round hole, its far inner wall's courses just catching the light
@@ -331,6 +448,21 @@ function drawWellPage(page: GdPage) {
   });
   page.paint((c, S) => {
     G.washPath(c, S, G.rectPts(-10, -12, 10, 11), GD.verdigris, { alpha: 0.6, stray: 0.2, seed: 95 });
+    // the glazes: the grass deeper toward the foot, a warm patch where the light falls, the flowers' touches
+    const Gz = MEADOW.glaze;
+    Gz.deep.forEach((d, i) => G.washPath(c, S, G.rectPts(-10, -12, 10, d.y1), GD.verdigris, { alpha: d.alpha, stray: 0.35, seed: 97 + i }));
+    G.washPath(c, S, G.ellipsePts(Gz.sun.cx, Gz.sun.cy, Gz.sun.rx, Gz.sun.ry, 40), GD.ochre, { alpha: Gz.sun.alpha, stray: 0.4, seed: 99 });
+    for (const f of meadowFlowers()) G.washPath(c, S, G.ellipsePts(f.x, f.y, 0.24, 0.24, 12), f.color, { alpha: 0.75, stray: 0.04, seed: f.x });
+    // the flagstones keep their own colour: the grass's glazes lifted off them, then a warm stone wash
+    for (const st of meadowStones()) {
+      c.save();
+      c.globalCompositeOperation = 'destination-out';
+      c.globalAlpha = 1;
+      c.fillStyle = '#000';
+      c.fill(G.pathCm(S, st.pts));
+      c.restore();
+      G.washPath(c, S, st.pts, '#C2B394', { alpha: 0.6, stray: 0.03, seed: st.y });
+    }
     G.washPath(c, S, G.ellipsePts(WELL.x, WELL.y, WELL.r + 0.8, WELL.r + 0.8, 60), '#A2967E', { alpha: 0.57, stray: 0.1, seed: 96 });
   });
 }
