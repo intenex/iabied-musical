@@ -391,7 +391,8 @@ vec3 wdFinishH(vec3 col, vec3 sheet, vec2 px, float seed, float heatK){
   float cover = wdBaren(px, uPass, seed);
   col = mix(sheet, col, cover);
   col = wdHeat(col, uHeat * heatK);
-  vec3 inkc = vec3(0.055, 0.047, 0.04) * (1.0 + wdPaper(px).x * 0.25);
+  // printed black-on-black (wd-print INK_TONE): a trace of the block's own value under the black, a sheen from the lamp
+  vec3 inkc = wdBlackOn(col, vec3(0.055, 0.047, 0.04) * (1.0 + wdPaper(px).x * 0.25), vClip);
   // black ink rolls over the sheet from the top, a wiped edge
   float over = smoothstep(0.0, 0.08, uInkOver * 1.3 - (0.5 - vClip.y / vClip.w * 0.5) * 0.3 + (wdFbm(px * 0.01) - 0.5) * 0.08);
   return mix(col, inkc, clamp(over, 0.0, 1.0) * step(0.001, uInkOver));
