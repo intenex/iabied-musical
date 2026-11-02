@@ -48,6 +48,13 @@ const GRADE = { bloom: 0.38, vignette: 0.5, contrast: 1.1, grain: 0.05, halation
  */
 const CORR_CAM_WIN = 0.9;
 const CORR_CAM_TAPS = 31;
+/**
+ * each lit AI jump's beam stands on the engraved plate and lights it (mv7-01, 2026-11-02): a pool of the beam's blue
+ * at its foot (radius `r`, units), its engraved lines catching it (`i`: linear brightness of a lit line at the foot;
+ * `fill`: the share that lights the plate between the lines), spilling `spill` units toward the viewer, so the floor
+ * carries the timeline's story (it read as a plain dark glossy floor)
+ */
+const CORR_POOL = { r: 0.75, i: 0.5, fill: 0.25, spill: 2.4 };
 
 // ---------------------------------------------------------------- timing
 interface Times {
@@ -381,9 +388,9 @@ async function build(ctx: SectionCtx): Promise<World> {
   // the floor: a dark engraved plate. White-line hatching along the timeline (the film's engraving), thicker where
   // the light falls (the rail, each lit year), finer and darker toward the wall and the fog; it still mirrors the wall
   const floorMat = new THREE.ShaderMaterial({
-    uniforms: { uFogX: { value: FOG_X }, uMarks: { value: MILESTONES.map((m) => m.x) }, uLit: { value: MILESTONES.map(() => 0) } },
+    uniforms: { uFogX: { value: FOG_X }, uMarks: { value: MILESTONES.map((m) => m.x) }, uLit: { value: MILESTONES.map(() => 0) }, uPool: { value: new THREE.Vector4(CORR_POOL.r, CORR_POOL.i, CORR_POOL.fill, CORR_POOL.spill) } },
     vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `uniform float uFogX; uniform float uMarks[${MILESTONES.length}]; uniform float uLit[${MILESTONES.length}]; varying vec3 vW;
+    fragmentShader: /* glsl */ `uniform float uFogX; uniform float uMarks[${MILESTONES.length}]; uniform float uLit[${MILESTONES.length}]; uniform vec4 uPool; varying vec3 vW;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -402,6 +409,14 @@ async function build(ctx: SectionCtx): Promise<World> {
         L = max(L, ln((vW.x * 0.26 + vW.z) / 0.035, 0.08) * 0.35 * (1.0 - smoothstep(0.05, 0.3, tone)));
         float fade = exp(-abs(vW.z) * 0.26) * exp(-max(0.0, vW.x - uFogX) * 0.5);
         vec3 col = vec3(0.004, 0.006, 0.011) + vec3(0.42, 0.5, 0.66) * L * (0.1 + 0.3 * tone) * fade;
+        // each lit beam's own light on the plate at its foot (CORR_POOL): its engraved lines catch the blue, spilling toward us
+        float pool = 0.0;
+        for(int i = 0; i < ${MILESTONES.length}; i++){
+          float dx = vW.x - uMarks[i];
+          float dz = vW.z > 0.0 ? vW.z / (uPool.x + uPool.w) : vW.z / uPool.x;
+          pool += uLit[i] * exp(-(dx * dx) / (uPool.x * uPool.x) - dz * dz);
+        }
+        col += vec3(0.35, 0.6, 1.3) * pool * uPool.y * (uPool.z + (1.0 - uPool.z) * L) * exp(-max(0.0, vW.x - uFogX) * 0.5);
         // a glossy black floor: the mirrored wall shows through, more at grazing angles
         vec3 vd = normalize(cameraPosition - vW);
         float a = mix(0.62, 0.9, clamp(vd.y * 1.6, 0.0, 1.0));
