@@ -65,6 +65,10 @@ const pullW = (x: number) => x * (1 + PULL_SHAPE * (1 - x));
 /** I1: the macro on the cold brazier, then the wide it pulls back to (landscape l / portrait p) */
 const I1_MACRO = { l: { pos: new THREE.Vector3(0.56, 0.8, 0.8), tgt: new THREE.Vector3(0, 0.63, 0), fov: 32 }, p: { pos: new THREE.Vector3(0.5, 0.84, 0.95), tgt: new THREE.Vector3(0, 0.66, 0), fov: 48 } };
 const I1_WIDE = { l: { pos: new THREE.Vector3(1.9, 1.6, 6.4), tgt: new THREE.Vector3(-0.4, 1.0, -3.0), fov: 38 }, p: { pos: new THREE.Vector3(1.4, 1.75, 7.6), tgt: new THREE.Vector3(-0.3, 1.2, -3.0), fov: 58 } };
+/** I1: the macro's lens aperture (the wide's is 0.012): shallow, so the line of warriors behind the cold brazier,
+ *  cut at the neck by the frame's top, reads as soft background and comes into focus as the camera pulls back
+ *  (sweep 7: at 0.004 they stood sharp, headless torsos behind the bowl) */
+const I1_AP = 0.014;
 /** I1: moonlight before the fire (the paper sea just visible) and the faint sky fill on the figures before it */
 const MOON_DARK = 0.8;
 const FILL_DARK = 0.12;
@@ -256,7 +260,7 @@ const section: CinemaSection = {
       const pos = tgt.clone().addScaledVector(va.clone().normalize().lerp(vb.clone().normalize(), u).normalize(), dist);
       pos.y += softHit(t, CATCH, 0.18) * 0.012;
       focus = lerp(pos.distanceTo(a.tgt), 4.2, u);
-      cin.shot(pos, tgt, { fov: lerp(a.fov, b.fov, u), aperture: lerp(0.004, 0.012, u), focus });
+      cin.shot(pos, tgt, { fov: lerp(a.fov, b.fov, u), aperture: lerp(I1_AP, 0.012, u), focus });
     } else if (shot === 'I2') {
       const c = I2_CAM[k];
       const u = easeInOutCubic(seg(t, T.fifteen - 0.35, T.the - 0.25));
