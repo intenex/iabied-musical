@@ -93,6 +93,10 @@ const CHAT_BRIGHT = 0.72;
 const DARK = { from: 2.4, to: 0.6 };
 /** O5: the screen's brightness as it lies face down (the light that leaks round the edges) */
 const LEAK = 1.4;
+/** O5: how much of the sheet's relief shows (heroes/mn-phone.ts SHEET; F1 has 1): none here, the sheet stays smooth
+ *  as released: the leak's light lies at the sheet's own level and rakes every fold hard (even at 0.25 they read as a
+ *  melted, liquid surface in this close) */
+const O5_SHEET = 0;
 /** O5: the leak's light on the sheets (a lilac point inside the face-down body; no shadows, so it pools round the edges) */
 const LEAK_LIGHT = { color: '#B79BFF', power: 9, dist: 7, y: 0.05 };
 /** the afternoon behind the curtains, per shot (0 = A's night room): its light in the room (outro-day.ts) */
@@ -267,7 +271,7 @@ const section: CinemaSection = {
       lit('O4');
     } else {
       const bright = LEAK * (1 - smooth(seg(t, b.o6 - DARK.from, b.o6 - DARK.to)));
-      phone.update(t, { pose: 'faceDown', on: 1, bright, hand: 0 });
+      phone.update(t, { pose: 'faceDown', on: 1, bright, hand: 0, sheet: O5_SHEET });
       st.leak.position.copy(phone.screenPoint(0.5, 0.5)).setY(LEAK_LIGHT.y);
       st.leak.intensity = LEAK_LIGHT.power * (bright / LEAK);
       const f = phone.framing('faceDown');

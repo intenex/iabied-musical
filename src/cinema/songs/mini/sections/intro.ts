@@ -39,6 +39,10 @@ const CUT = 0.08;
 /** I1: the screen wakes (the notification chime) and the phone buzzes on the sheets (s) */
 const WAKE_T = 0.5;
 const BUZZ = [0.52, 0.74];
+/** I1: how much of the sheet's relief shows (heroes/mn-phone.ts SHEET; F1 has 1): none here, the sheet stays smooth
+ *  as released: the leak's light lies at the sheet's own level and rakes every fold hard (even at 0.25 they read as a
+ *  melted, liquid surface in this close) */
+const I1_SHEET = 0;
 /** I1 camera: low across the sheets */
 const I1_CAM = { pos: new THREE.Vector3(1.15, 0.42, 1.7), pos2: new THREE.Vector3(0.95, 0.5, 1.35), target: new THREE.Vector3(0, 0.1, 0), fov: 30, fovP: 46, aperture: 0.03 };
 /** I2/I3/I6 cameras, in the phone's frame: n = out of the screen, up, right (world units: 10 cm) */
@@ -172,7 +176,7 @@ const section: CinemaSection = {
     if (shot === 'FACEDOWN') {
       // face-down on the sheets; it wakes and buzzes; the cut on "The" is the pick-up
       const base = phone.poseOf('sheets');
-      phone.update(t, { pose: { pos: base.pos, quat: base.quat }, flip: 1, on: smooth(seg(t, WAKE_T, WAKE_T + 0.25)), hand: 0, shake: 0, taps: BUZZ });
+      phone.update(t, { pose: { pos: base.pos, quat: base.quat }, flip: 1, on: smooth(seg(t, WAKE_T, WAKE_T + 0.25)), hand: 0, shake: 0, taps: BUZZ, sheet: I1_SHEET });
       // one slow push across the sheets, from the black to the cut
       const push = smooth(seg(t, 0, T.the));
       const cam = I1_CAM.pos.clone().lerp(I1_CAM.pos2, push);
