@@ -70,6 +70,9 @@ const B_CARD = {
 /** B (16:9): the read-along's band, high and left of her (x, width as fractions of the frame), clear of her head now
  *  that the track is nearer and on a longer lens (CAM.b) */
 const B_LYRIC = { x: 0.31, w: 0.44 };
+/** B (down the rail): the lens's aperture and the frame's samples (nearer on the longer lens, plaque 1 in the foreground
+ *  blurred into stepped copies at 0.028 and 8 samples) */
+const B_DOF = { aperture: 0.016, samples: 12 };
 /** B: she lifts the rule card this long before "humans" (s) */
 const CARD_LEAD = 0.35;
 /** C: the plinths come up out of the dark over this long from "Imagine" (s); the whip-pan off the stage takes C_PAN s,
@@ -204,7 +207,7 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
     const k = smooth(seg(t, T.humans - 0.1, T.already + 0.15));
     focus = lerp(pos.distanceTo(V(0, 0.64, 2.85)), pos.distanceTo(cardC), k);
     fov = c.fov;
-    aperture = 0.028;
+    aperture = B_DOF.aperture;
   } else if (s === 'c') {
     const c = P ? CAM.cP : CAM.c;
     // a cut on "Imagine" to the dark storeroom (CAM.c p1, looking t1), then the slow push down and in to the nearest
@@ -353,7 +356,7 @@ const section: CinemaSection = {
     drawCrt(cin, crtOff(t, T.laugh + OFF_LAG));
   },
   shutter: (ctx, t) => (inWhip(t) ? C_WHIP.shutter : 0.4),
-  samples: (ctx, t) => (inWhip(t) ? C_WHIP.samples : shotAt(t).s === 'c' ? 12 : 8),
+  samples: (ctx, t) => (inWhip(t) ? C_WHIP.samples : shotAt(t).s === 'c' ? 12 : shotAt(t).s === 'b' ? B_DOF.samples : 8),
   lyrics(ctx, t): LyricLook {
     const { s } = shotAt(t);
     // engraved type (the plaques in the foreground of B and D1) never sits under the read-along
