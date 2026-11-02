@@ -119,98 +119,140 @@ export async function todayPage(cin: Cinema) {
     photo: paintTestBox,
     photoCols: [1, 4],
     seed: 26,
-  }, { mode: 'film' });
+  }, { mode: 'film', cell: PHOTO.cell });
   page.group.position.copy(PAPER_AT);
   return page;
 }
 
 /**
- * the press photo, painted in continuous tone (white = paper): a riveted steel test cabinet in a laboratory
- * corner, its heavy door wrenched open on one hinge, the broken seal and a placard on top, flash-lit (hard
- * shadow on the tiled wall behind)
+ * (mv7 w11) THE PRESS PHOTO's screen and subject: the halftone's cell (m on the sheet; the newsprint default 3.6 mm
+ * was too coarse for the subject, half of it reads), the stencil on the cabinet's lintel, how many cables spill out
+ */
+export const PHOTO = { cell: 0.0018, stencil: 'SEALED · TEST', cables: 5 };
+
+/**
+ * the press photo, painted in continuous tone (white = paper): a riveted steel test cabinet in a laboratory corner,
+ * front-lit by the press camera's flash (its hard shadow on the dark wall behind), SEALED · TEST stencilled on its
+ * lintel, its heavy door torn half off its top hinge and hanging open toward us, the broken seal, and the cables that
+ * ran into it trailing out through the open door across the floor and out of the picture: the silhouette says
+ * "broke out" at a glance (r1's door was a bright shape on a bright wall: it read as a bent black line)
  */
 function paintTestBox(c: CanvasRenderingContext2D, w: number, h: number) {
   const r = rng(2026);
-  // a flash-lit back wall: near white at the upper left, falling off to mid grey
-  const wall = c.createRadialGradient(w * 0.28, h * 0.2, 0, w * 0.35, h * 0.35, w * 0.95);
-  wall.addColorStop(0, '#f4f4f4');
-  wall.addColorStop(1, '#9a9a9a');
+  // a dim back wall, the flash's hot spot behind the cabinet's left (the subject stands out against it)
+  const wall = c.createRadialGradient(w * 0.42, h * 0.3, 0, w * 0.45, h * 0.4, w * 0.8);
+  wall.addColorStop(0, '#9c9c9c');
+  wall.addColorStop(1, '#4a4a4a');
   c.fillStyle = wall;
   c.fillRect(0, 0, w, h);
-  // the floor, darker, with the cabinet's hard shadow thrown down and right
-  c.fillStyle = '#6e6e6e';
-  c.fillRect(0, h * 0.76, w, h * 0.24);
-  const bx = w * 0.36, by = h * 0.14, bw = w * 0.3, bh = h * 0.64, sd = w * 0.08;
-  c.fillStyle = 'rgba(0,0,0,0.5)';
+  // the floor: lighter near the flash, a hard line where it meets the wall
+  const fl = c.createLinearGradient(0, h * 0.78, 0, h);
+  fl.addColorStop(0, '#8c8c8c');
+  fl.addColorStop(1, '#b4b4b4');
+  c.fillStyle = fl;
+  c.fillRect(0, h * 0.78, w, h * 0.22);
+  const bx = w * 0.4, by = h * 0.12, bw = w * 0.28, bh = h * 0.68, sd = w * 0.07;
+  // the cabinet's hard flash shadow, thrown up and right on the wall
+  c.fillStyle = 'rgba(0,0,0,0.55)';
   c.beginPath();
-  c.moveTo(bx + bw + sd, by - sd * 0.4);
-  c.lineTo(bx + bw + sd + w * 0.14, by + h * 0.04);
-  c.lineTo(bx + bw + sd + w * 0.14, by + bh + h * 0.03);
+  c.moveTo(bx + bw, by + bh * 0.04);
+  c.lineTo(bx + bw + w * 0.11, by - h * 0.02);
+  c.lineTo(bx + bw + w * 0.11, by + bh - h * 0.05);
   c.lineTo(bx + bw, by + bh);
   c.fill();
-  // the cabinet: a light top, a dark side, a mid-grey front frame round the black empty inside
-  c.fillStyle = '#d0d0d0';
+  // the cabinet: a pale lit top, a mid side in shadow, a bright flash-lit front frame round the black empty inside
+  c.fillStyle = '#e2e2e2';
   c.beginPath();
   c.moveTo(bx, by);
-  c.lineTo(bx + sd, by - sd * 0.4);
-  c.lineTo(bx + bw + sd, by - sd * 0.4);
+  c.lineTo(bx + sd, by - sd * 0.45);
+  c.lineTo(bx + bw + sd, by - sd * 0.45);
   c.lineTo(bx + bw, by);
   c.fill();
-  c.fillStyle = '#3c3c3c';
+  c.fillStyle = '#5e5e5e';
   c.beginPath();
   c.moveTo(bx + bw, by);
-  c.lineTo(bx + bw + sd, by - sd * 0.4);
-  c.lineTo(bx + bw + sd, by + bh - sd * 0.4);
+  c.lineTo(bx + bw + sd, by - sd * 0.45);
+  c.lineTo(bx + bw + sd, by + bh - sd * 0.45);
   c.lineTo(bx + bw, by + bh);
   c.fill();
-  c.fillStyle = '#8a8a8a';
+  c.fillStyle = '#d8d8d8';
   c.fillRect(bx, by, bw, bh);
-  c.fillStyle = '#050505';
-  c.fillRect(bx + bw * 0.1, by + bh * 0.07, bw * 0.8, bh * 0.86);
-  // the stencilled lettering band across the top of the frame (a white band with a dark word)
-  c.fillStyle = '#efefef';
-  c.fillRect(bx + bw * 0.1, by + bh * 0.015, bw * 0.8, bh * 0.045);
-  c.fillStyle = '#202020';
-  for (let k = 0; k < 6; k++) c.fillRect(bx + bw * (0.16 + k * 0.115), by + bh * 0.023, bw * 0.07, bh * 0.03);
-  // the door: wrenched open toward us on its left hinge, bright in the flash, buckled at the lock edge
-  const dg = c.createLinearGradient(bx - bw * 0.62, 0, bx, 0);
-  dg.addColorStop(0, '#fafafa');
-  dg.addColorStop(1, '#a8a8a8');
+  // rivets down the frame's edges
+  c.fillStyle = '#7a7a7a';
+  for (let k = 0; k < 9; k++) for (const ex of [0.045, 0.955]) {
+    c.beginPath();
+    c.arc(bx + bw * ex, by + bh * (0.06 + k * 0.11), w * 0.005, 0, Math.PI * 2);
+    c.fill();
+  }
+  // the black empty inside (the door's opening)
+  const ox = bx + bw * 0.1, oy = by + bh * 0.16, ow = bw * 0.8, oh = bh * 0.8;
+  c.fillStyle = '#060606';
+  c.fillRect(ox, oy, ow, oh);
+  // the lintel's stencil: SEALED · TEST, dark on the lit steel
+  c.fillStyle = '#161616';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `900 ${Math.round(bh * 0.1)}px "Big Shoulders Display", "Arial Black", sans-serif`;
+  c.fillText(PHOTO.stencil, bx + bw / 2, by + bh * 0.085, bw * 0.84);
+  // the cables that ran in: out through the door, across the floor and out of the picture to the right and front
+  c.strokeStyle = '#0a0a0a';
+  c.lineCap = 'round';
+  for (let i = 0; i < PHOTO.cables; i++) {
+    const sx = ox + ow * (0.25 + 0.12 * i), sy = oy + oh * (0.55 + 0.08 * r());
+    const ex = i % 2 ? w * (1.02 + 0.02 * i) : w * (0.55 + 0.1 * i), ey = i % 2 ? h * (0.84 + 0.03 * i) : h * 1.05;
+    c.lineWidth = w * (0.007 + 0.004 * r());
+    c.beginPath();
+    c.moveTo(sx, sy);
+    c.bezierCurveTo(sx - w * 0.04, by + bh + h * 0.02, ex - w * (0.2 + 0.1 * r()), ey - h * (0.02 + 0.06 * r()), ex, ey);
+    c.stroke();
+    // its lit edge (the flash catches the rubber)
+    c.strokeStyle = '#7c7c7c';
+    c.lineWidth = w * 0.002;
+    c.stroke();
+    c.strokeStyle = '#0a0a0a';
+  }
+  // the door: torn half off its top hinge, hanging open toward us at the left, its lit outer face and dark thick edge
+  const dx = bx + bw * 0.02, dy = by + bh * 0.16;
+  const dg = c.createLinearGradient(dx - bw * 0.7, 0, dx, 0);
+  dg.addColorStop(0, '#f6f6f6');
+  dg.addColorStop(1, '#c4c4c4');
   c.fillStyle = dg;
   c.beginPath();
-  c.moveTo(bx, by + bh * 0.02);
-  c.lineTo(bx - bw * 0.6, by + bh * 0.12);
-  c.lineTo(bx - bw * 0.56, by + bh * 0.62);
-  c.lineTo(bx - bw * 0.64, by + bh * 0.7);
-  c.lineTo(bx - bw * 0.58, by + bh * 1.04);
-  c.lineTo(bx, by + bh * 0.98);
+  c.moveTo(dx, dy + bh * 0.1);
+  c.lineTo(dx - bw * 0.62, dy + bh * 0.2);
+  c.lineTo(dx - bw * 0.7, dy + bh * 0.86);
+  c.lineTo(dx, dy + bh * 0.8);
+  c.closePath();
   c.fill();
-  // its thick edge (dark), the hinges, the torn bolt
-  c.strokeStyle = '#1a1a1a';
-  c.lineWidth = w * 0.012;
-  c.beginPath();
-  c.moveTo(bx - bw * 0.6, by + bh * 0.12);
-  c.lineTo(bx - bw * 0.56, by + bh * 0.62);
-  c.lineTo(bx - bw * 0.64, by + bh * 0.7);
-  c.lineTo(bx - bw * 0.58, by + bh * 1.04);
+  c.strokeStyle = '#141414';
+  c.lineWidth = w * 0.01;
   c.stroke();
-  c.fillStyle = '#1a1a1a';
-  for (const v of [0.18, 0.5, 0.82]) c.fillRect(bx - w * 0.008, by + bh * v, w * 0.016, bh * 0.06);
-  c.fillRect(bx - bw * 0.7, by + bh * 0.64, bw * 0.12, bh * 0.025);
-  // the broken seal: a white disc on a cord, hanging from the bolt
+  // the bottom hinge holding it, the top one torn (a bent strap sticking out of the frame)
+  c.fillStyle = '#141414';
+  c.fillRect(dx - w * 0.01, dy + bh * 0.68, w * 0.02, bh * 0.07);
+  c.lineWidth = w * 0.009;
+  c.beginPath();
+  c.moveTo(dx, dy + bh * 0.04);
+  c.lineTo(dx - w * 0.03, dy - bh * 0.02);
+  c.stroke();
+  // the door's lock bolt, bent, and the broken seal hanging off it on its cord
+  c.fillRect(dx - bw * 0.7, dy + bh * 0.5, bw * 0.12, bh * 0.03);
   c.strokeStyle = '#2a2a2a';
   c.lineWidth = w * 0.004;
   c.beginPath();
-  c.moveTo(bx - bw * 0.66, by + bh * 0.66);
-  c.quadraticCurveTo(bx - bw * 0.7, by + bh * 0.74, bx - bw * 0.66, by + bh * 0.8);
+  c.moveTo(dx - bw * 0.66, dy + bh * 0.53);
+  c.quadraticCurveTo(dx - bw * 0.72, dy + bh * 0.6, dx - bw * 0.67, dy + bh * 0.66);
   c.stroke();
-  c.fillStyle = '#f2f2f2';
+  c.fillStyle = '#f4f4f4';
   c.beginPath();
-  c.arc(bx - bw * 0.66, by + bh * 0.83, w * 0.022, 0, Math.PI * 2);
+  c.arc(dx - bw * 0.67, dy + bh * 0.69, w * 0.024, 0, Math.PI * 2);
   c.fill();
+  c.strokeStyle = '#141414';
+  c.lineWidth = w * 0.003;
+  c.stroke();
   // scraps of the seal's tape on the floor
-  c.fillStyle = '#e6e6e6';
-  for (let i = 0; i < 10; i++) c.fillRect(bx - bw * 0.5 + r() * bw * 1.3, by + bh + h * 0.03 + r() * h * 0.1, w * 0.02 + r() * w * 0.02, h * 0.008);
+  c.fillStyle = '#ececec';
+  for (let i = 0; i < 9; i++) c.fillRect(bx - bw * 0.6 + r() * bw * 1.2, by + bh + h * 0.04 + r() * h * 0.1, w * 0.02 + r() * w * 0.02, h * 0.008);
 }
 
 // ================================================================ THE TEA TABLE

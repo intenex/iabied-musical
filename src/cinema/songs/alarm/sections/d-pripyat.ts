@@ -5,6 +5,7 @@ import { AlPerson } from '../../../heroes/al-people.ts';
 import { Dust } from '../../../dust.ts';
 import { clamp01, seg, smooth, hash } from '../../../kit/anim.ts';
 import { springKick } from '../../../kit/motion.ts';
+import { contactCheck, boxOf } from '../../../kit/contact.ts';
 import { mkCanvas, rng } from '../../../heroes/al-press.ts';
 
 /**
@@ -64,6 +65,15 @@ export const WED_LIGHT = {
  *  height (the transom stays near 2.3 m), `back`/`front` the outer sill's depth out from the wall (m), `rest` a settled
  *  speck's brightness over a falling one's (they catch the window's light on the ledge) */
 export const WED_SILL = { h: 0.9, H: 1.9, back: 0.12, front: 0.55, rest: 1.7 };
+/**
+ * (mv7 w11) THE PHOTOGRAPHER'S PRESS CAMERA (critic: with only the flash pan raised, his hand at his head read as a
+ * salute): a folding press camera held under his left palm ('flash' grips its top), its lens and bellows toward the
+ * couple. size [w, h, d] of the body (m), the bellows' length, how far below the palm its centre hangs (his curled
+ * fingers reach ~5.5 cm below the palm: the body's top sits under them, qa-contact), its leather handle's height (the
+ * fingers close round it), how far out
+ * from his side it hangs while his arms rest (so it clears his leg), its tone (film silver)
+ */
+export const WED_CAMERA = { size: [0.13, 0.15, 0.1] as [number, number, number], bellows: 0.09, below: 0.135, handle: 0.06, side: 0.075, tone: 0.12 };
 /** (mv7 w10) the couple turned a little toward each other (was groom -0.55, bride -0.2: she stood square to the lens);
  *  yaw 0 faces the window, + turns toward +x (the groom's side) */
 export const WED_POSE = {
@@ -443,6 +453,8 @@ export class Wedding {
   readonly groom: AlPerson;
   readonly bride: AlPerson;
   readonly photog: AlPerson;
+  /** (mv7 w11) the photographer's press camera (posed under his left palm each frame) */
+  readonly camera: THREE.Group;
   private flashLight: THREE.PointLight;
   private roomLight: THREE.PointLight;
   private smoke: THREE.Mesh;
@@ -556,6 +568,35 @@ export class Wedding {
     this.bride = new AlPerson('bride', { mode: 'film', env: cin.envMap, detail: 'hero' });
     this.photog = new AlPerson('photographer', { mode: 'film', variant: 1, env: cin.envMap });
     g.add(this.groom.group, this.bride.group, this.photog.group);
+    // (mv7 w11) his press camera: a leather-black body, a strap handle on top (under his palm), a bellows and a lens
+    {
+      const [cw, ch, cd] = WED_CAMERA.size;
+      const body = silverMat(cin, WED_CAMERA.tone, { rough: 0.55, env: 0.08 });
+      const chrome = silverMat(cin, 0.8, { rough: 0.2, env: 0.5 });
+      const cam = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), body);
+      cam.add(box);
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(cw * 0.55, WED_CAMERA.handle, 0.014), body);
+      strap.position.set(0, ch / 2 + WED_CAMERA.handle / 2, 0);
+      cam.add(strap);
+      const bel = new THREE.Mesh(new THREE.CylinderGeometry(ch * 0.3, ch * 0.42, WED_CAMERA.bellows, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2), body);
+      bel.position.set(0, -ch * 0.05, cd / 2 + WED_CAMERA.bellows / 2);
+      cam.add(bel);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(ch * 0.46, ch * 0.46, 0.012), chrome);
+      board.position.set(0, -ch * 0.05, cd / 2 + WED_CAMERA.bellows + 0.006);
+      cam.add(board);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.03, 20).rotateX(Math.PI / 2), body);
+      lens.position.set(0, -ch * 0.05, cd / 2 + WED_CAMERA.bellows + 0.027);
+      cam.add(lens);
+      const glass = new THREE.Mesh(new THREE.CircleGeometry(0.018, 20), silverMat(cin, 0.05, { rough: 0.05, env: 1.0 }));
+      glass.position.set(0, -ch * 0.05, cd / 2 + WED_CAMERA.bellows + 0.0425);
+      cam.add(glass);
+      const finder = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 0.04), chrome);
+      finder.position.set(cw * 0.3, ch / 2 + 0.013, cd * 0.15);
+      cam.add(finder);
+      this.camera = cam;
+      g.add(cam);
+    }
     // a bouquet for the bride (posed at her hands each frame)
     this.bouquet = new THREE.Group();
     for (let k = 0; k < 12; k++) {
@@ -636,6 +677,17 @@ export class Wedding {
       look: at(0.35, 1.5, -2.7), lookAmt: 0.6,
       arms: { flash: raise, rest: 1 - raise }, lean: 0.06,
     });
+    // (mv7 w11) his press camera under his left palm, facing where he faces (out from his side while he rests)
+    {
+      const yaw = 0.85;
+      const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const palm = this.photog.anchor('handL');
+      this.camera.position.copy(palm).sub(WEDDING_AT).add(new THREE.Vector3(0, -WED_CAMERA.below, 0)).addScaledVector(side, WED_CAMERA.side * (1 - raise));
+      this.camera.rotation.set(0, yaw, 0);
+      // QA: his left hand holds the camera's top (may press in a little); the right (the flash pan) stays clear of it
+      const [cw, ch, cd] = WED_CAMERA.size;
+      contactCheck('pripyat/photographer-hands-vs-camera', t, () => this.photog.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [boxOf(this.camera, { x: cw, y: ch, z: cd }, 'camera')], { allow: [{ box: 'camera', parts: ['L.'], depth: 0.015 }] });
+    }
     // the bouquet in the bride's hands
     const hL = this.bride.anchor('handL');
     const hR = this.bride.anchor('handR');
