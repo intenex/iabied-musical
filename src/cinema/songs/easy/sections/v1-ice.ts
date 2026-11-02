@@ -31,6 +31,12 @@ const Y_EQ = -0.88; // floating: a sliver above the surface
 /** shot A: the aim follows the falling cube down to a floor (it keeps the surface in frame); it eases onto the
  * floor over about this height instead of stopping dead the frame it reaches it (mv-01, 2026-10-23) */
 const AIM_FLOOR_SOFT = 0.35;
+/** shot A's pull-back from the frosted corner out over the glass's rim to eye level outside it. It leaves fast and
+ * lands slow (the move's fraction is raised to `lead` before its ease), and its drop toward eye level waits for the
+ * first `lag` of the move, so the lens rises a little as it clears the rim and comes down to the rim's level about
+ * 6 units outside the glass: the near rim drifts up through the frame at a distance with the rest of the move
+ * instead of whipping past the lens edge-on as a dark band (16.8-16.9, it was 1.6 units away, ~1000 px a frame) */
+const PULL = { lead: 0.6, lag: 0.41 };
 /** shot D's melt starts this long after its downbeat and is done this long after "warm" */
 const MELT_FROM = 0.2;
 const MELT_DONE_AFTER_WARM = 0.05;
@@ -186,8 +192,10 @@ export function poseIce(ctx: SectionCtx, sub: SubFrame, ice: IceScene, T: V1Time
   let roll = 0;
   if (shot === 'A') {
     // start on a frosted corner (white), pull back as it falls; track it down
-    const u = easeInOutCubic(seg(t, T.t0, T.water - 0.15));
-    const dir = V3(lerp(0.5, 0.12, u), lerp(0.42, -0.04, u), lerp(0.76, 1, u)).normalize();
+    const x = seg(t, T.t0, T.water - 0.15);
+    const u = easeInOutCubic(Math.pow(x, PULL.lead));
+    const uy = easeInOutCubic(Math.pow(seg(x, PULL.lag, 1), PULL.lead));
+    const dir = V3(lerp(0.5, 0.12, u), lerp(0.42, -0.04, uy), lerp(0.76, 1, u)).normalize();
     const dist = lerp(1.95, P ? 14.5 : 10.6, u);
     // keep the cube and the surface both in frame: aim between them as it falls
     const floorY = P ? 0.6 : 0.9;
