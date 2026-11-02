@@ -130,6 +130,10 @@ const DESK_DAWN = 0.3;
  *  printer's env reflections to `env`, and the hall's dawn under the ceiling to `dawn`. The desk on the bench at the
  *  left (outro-sheet.ts: the contact sheet under its lamp, LAMP/LAMP_BODY) shows as the room's warm practical */
 const O2_KEY = { color: '#eef4ff', power: 30, pos: V3(0.35, 3.1, 3.3), aim: V3(0, 0.1, 0), angle: 0.42, penumbra: 0.9, fill: 0.12, env: 0.2, dawn: 0.4, map: 2048, soft: 7 };
+/** O5: the same troffer key on the NORMAL FOR NEW MODELS close (sweep 7: the close was milky and low-contrast, the
+ *  printer lit evenly by the hall's dawn and its env reflections): the key's power here, the printer's env, the hall's
+ *  dawn under the ceiling and the troffer's even point light (as O2_KEY's) */
+const O5_KEY = { power: 30, env: 0.2, dawn: 0.4, fill: 0.12 };
 
 const CAM = {
   /** O0: a clean cut on the outro's downbeat to the tripod seen from its front right, low, the control room's green
@@ -149,7 +153,7 @@ const CAM = {
   /** O4b: the readout (offset from it; the panel faces −z). The lens sits a little above the readout so the room light's
    *  reflection in the panel glass falls above its INTERPRETED label, not on it */
   O4b: { l: { off: V3(-0.5, 0.22, -1.9), fov: 26 }, p: { off: V3(-0.35, 0.2, -2.3), fov: 40 } },
-  O5: { l: { a: V3(0.06, 0.02, 0.4), b: V3(0.03, 0.05, 0.32), up: 0.02, fov: 30 }, p: { a: V3(0.05, 0.03, 0.5), b: V3(0.02, 0.06, 0.42), up: 0.035, fov: 44 } },
+  O5: { l: { a: V3(0.06, 0.06, 0.4), b: V3(0.03, 0.085, 0.32), up: 0.05, fov: 30 }, p: { a: V3(0.05, 0.075, 0.5), b: V3(0.02, 0.1, 0.42), up: 0.075, fov: 44 } },
   O7: { l: { a: V3(1.3, 0.55, -6.4), b: V3(1.0, 0.6, -7.6), tgt: V3(0, 3.2, -40), fov: 44 }, p: { a: V3(1.1, 0.55, -6.2), b: V3(0.8, 0.6, -7.4), tgt: V3(0, 4.0, -40), fov: 66 } },
   /** O9: from inside an office, the calendar on the sill, the tower across the street */
   O9: { l: { a: V3(0.42, 1.32, 1.05), b: V3(0.36, 1.3, 0.88), tgt: V3(-0.25, 1.32, -1.0), fov: 40 }, p: { a: V3(-0.1, 1.36, 1.6), b: V3(-0.12, 1.34, 1.42), tgt: V3(-0.15, 1.38, -1.0), fov: 58 } },
@@ -347,17 +351,17 @@ const section: CinemaSection = {
     const atDesk = shot === 'O3' || shot === 'O4';
     // O2: the troffer keys the room (O2_KEY)
     const roomLight = smooth(seg(t, T.results - 2.2, T.results - 1.6));
-    st.key.visible = shot === 'O2';
-    st.key.intensity = O2_KEY.power * roomLight;
-    for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (shot === 'O2' ? O2_KEY.env : 1);
+    st.key.visible = shot === 'O2' || shot === 'O5';
+    st.key.intensity = shot === 'O5' ? O5_KEY.power : O2_KEY.power * roomLight;
+    for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (shot === 'O2' ? O2_KEY.env : shot === 'O5' ? O5_KEY.env : 1);
     hall.update(cin, {
       t,
       field: { run: 1, violet: FROM_FINAL.violet, seeds: FROM_FINAL.seeds, breath: 0.12, kick: ctx.clock.audio.kickP(t), gain: 1 - 0.25 * dawn },
       banks: 0,
       dawn,
-      dawnFill: atDesk ? DESK_DAWN : shot === 'O2' ? O2_KEY.dawn : 1,
+      dawnFill: atDesk ? DESK_DAWN : shot === 'O2' ? O2_KEY.dawn : shot === 'O5' ? O5_KEY.dawn : 1,
       stars: { hour: nightHour(ctx.clock, t), open: true },
-      room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
+      room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill : shot === 'O5' ? O5_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
       tripod: { shutter: shut, timer: runClock(ctx.clock, t), limit: 16, hand: nightHour(ctx.clock, t), press: 0 },
       streams: { level: 1, open: 0, close: T.hour, exposure: TRAIL_HOLD, rail: 1, arc: 0.6, rise: 0.5, curl: 0.4, violet: 1, width: 1.1 },
     });
