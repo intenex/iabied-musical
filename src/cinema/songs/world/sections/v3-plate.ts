@@ -182,7 +182,10 @@ const PORT: Layout = {
   plane: { x: F7.cx + F7.dx, y: F7.rowA, s: 0.35 * F7.scaleA },
   cell: { x: F7.cx - F7.dx, y: F7.rowB, s: 0.42 * F7.scaleB },
   cmachine: { x: F7.cx + F7.dx, y: F7.rowB + 0.3 * F7.scaleB, s: 0.28 * F7.scaleB },
-  coils: { x: -0.6, y: -0.1, s: 0.6 },
+  // Fig. 8 takes Fig. 6's place, a little higher and smaller (sweep 7, window 7: 0/-0.1/0.6), its caption and the reaction
+  // in a column under it (were a 4.6-wide caption under the machine's and the reaction to the right), so the 9:16 coils
+  // frame (v3 PORT_COILS) fits between Fig. 4/5's captions and Fig. 7's wings and the coils fill most of its width
+  coils: { x: -0.6, y: 0.36, s: 0.45 },
   swarm: { spacing: 0.92, s: 0.24 },
   labels: {
     grass: { x: -4.05, y: 6.85, w: 1.6, h: 0.45 },
@@ -209,8 +212,8 @@ const PORT: Layout = {
     cCell: { x: F7.cx - F7.dx - F7.labelW / 2, y: F7.labB, w: F7.labelW, h: F7.labelH },
     cMachine: { x: F7.cx + F7.dx - F7.labelW / 2, y: F7.labB, w: F7.labelW, h: F7.labelH },
     swarm: { x: -2.2, y: 6.75, w: 3.0, h: 0.55 },
-    coils: { x: -3.0, y: -2.7, w: 4.6, h: 0.55 },
-    reaction: { x: 0.95, y: 0.1, w: 2.7, h: 0.85 },
+    coils: { x: -1.65, y: -1.1, w: 2.1, h: 0.72 },
+    reaction: { x: -1.65, y: -1.86, w: 2.1, h: 0.72 },
   },
   cam: {
     grassClose: { x: -3.45, y: -0.5, h: 4.0 },
