@@ -42,11 +42,11 @@ export const EAST = { dist: [2.6, 4.1] as [number, number], push: 0.3, side: [0.
 export const LABEL_LIFT = 0.28;
 /** the label shot's exposure (× the metered one): a white card under the window light glows otherwise */
 export const LABEL_EXPOSURE = 0.9;
-/** in 9:16 the label is framed on its last paragraph and its AI line (the card is too small whole) */
+/** in 9:16 the label is framed on its printed text, heading to last line, filling the width (sweep 7: the card is now
+ * a title and two short lines, so it reads whole; it was framed on its last paragraph and AI line) */
 const LABEL_BOX = (lab: WlLabel) => {
-  const a = lab.blockAt(3);
-  const b = lab.blockAt(4);
-  return { u0: Math.min(a.u0, b.u0), v0: Math.min(a.v0, b.v0), u1: Math.max(a.u1, b.u1), v1: Math.max(a.v1, b.v1) };
+  const bs = Array.from({ length: lab.blockCount }, (_, i) => lab.blockAt(i));
+  return { u0: Math.min(...bs.map((b) => b.u0)), v0: Math.min(...bs.map((b) => b.v0)), u1: Math.max(...bs.map((b) => b.u1)), v1: Math.max(...bs.map((b) => b.v1)) };
 };
 /** S7, 16:9: the needle shot framed wider than the hero's 'needle' macro (which the outro keeps): the aim this far from
  * the needle toward the IF (0..1), the distance (m), lift and the viewer's-right offset (m). Round 3, mv-19e: at
