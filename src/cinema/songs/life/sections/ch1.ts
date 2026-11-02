@@ -10,7 +10,7 @@ import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
-import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, type Region, type ShotOpts } from './b-shot.ts';
+import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, type Region, type ShotOpts } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { stitchInOrder, type StitchGroup } from './stitch-order.ts';
@@ -136,6 +136,12 @@ const PFULL = { portraitW: 1, top: 0.44 };
  * of the eye's distance; `papK` 9:16) so the near and far cloth soften while the region's centre stays sharp; the label
  * (L6) and the pull back (L7) are not cloth shots */
 const ANGLE = { l1: 22, l2: -22, l3: 22, l4: -22, l5: -22, l8: -22, apK: 0.01, papK: 0.007 };
+/** 9:16 L1 (sweep 7): framed on the hanging (b-shot HANG_P; it was a band across the middle of the tall frame over a
+ * bare wall), seen `yaw`° from the west as v2's 9:16 follow saw the caption stitched, trucking slowly along it as WAR's
+ * needle draws it out: from HERE at the frame's west edge to WAR at its east (`edge` m of linen beyond each; b-shot
+ * hangEdges), eased over the shot, so the caption is read whole across the move (as v2's ship, SHIP_TRUCK_P). L2 then
+ * cuts back to the whole caption as the rest is drawn out */
+const P_WAR = { yaw: 36, edge: 0.03 };
 const NEEDLES = 6;
 
 let hall: Hall;
@@ -216,7 +222,14 @@ const section: CinemaSection = {
     const k = shotAt(starts, ft);
     let riseAir = AIR.base;
     if (k === 0) {
-      shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), shotOpts(cin, ANGLE.l1));
+      if (cin.portrait) {
+        const e = hangEdges(cin, P_WAR.yaw, SHOT.pfov);
+        const x0 = boxes['war.cap.a'].x0 - PANELS.p2.x0 - P_WAR.edge + e.west;
+        const x1 = Math.max(x0, boxes['war.cap.war'].x1 - PANELS.p2.x0 + P_WAR.edge - e.east);
+        const u = minJerk(Math.min(1, Math.max(0, (t - T.where) / (T.breath0 - 0.1 - T.where))));
+        shootRegion(cin, hangRegion('p2', x0 + (x1 - x0) * u), shotOpts(cin, P_WAR.yaw, hangOpts()));
+      }
+      else shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), shotOpts(cin, ANGLE.l1));
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
     } else if (k === 1) {
       shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), shotOpts(cin, ANGLE.l2, { portraitW: 0.72 }));
