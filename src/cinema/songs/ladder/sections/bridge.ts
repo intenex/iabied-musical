@@ -153,7 +153,7 @@ const STILL_TILT = 3.0;
 const STILL_AIM0 = 1.2;
 /** where the crane starts on its path (0..1 of STILL_RISE / STILL_TILT, the end frame unchanged; sweep 7, mv7-17 #36):
  *  the full rise and tilt in 1.6 s peaked at 38 px/frame (16:9) and 42 (9:16), over the ~25 calm line. It now opens
- *  partway up (the crew, the NOTICE at the frame's foot) and makes the rest of the same eased move, so it's one slow
+ *  partway up (the crew and flags; in 9:16 the NOTICE at the frame's foot) and makes the rest of the same eased move, so it's one slow
  *  crane that still lands the ring's arched lettering whole under the read-along plate. Per aspect: 9:16's taller
  *  frame keeps the NOTICE in shot from further up */
 const STILL_FROM = { land: 0.38, port: 0.44 };
