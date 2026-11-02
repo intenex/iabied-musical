@@ -64,6 +64,15 @@ const H_RISE = 0.9;
 /** O: where the push onto the plinth ends (camera, and the aim's offset from the plinth top): the hostess whole beside it */
 const O_END = { l: new THREE.Vector3(1.45, 1.9, 3.0), p: new THREE.Vector3(0.55, 2.0, 3.9) };
 const O_AIM = { l: new THREE.Vector3(-0.3, 0.3, 0), p: new THREE.Vector3(-0.5, 0.4, 0) };
+/** P: a slow eased drift across the panel's photo. Page point (x, y), the camera's height and setback over it (overPage
+ *  units; 9:16 is steepened by PORTRAIT_STEEP), the camera's sideways offset (dx), start (a) and end (b). Sweep 7: 9:16
+ *  cut the caption at both ends all through the shot ("NEL, WHO ASKED NOT TO BE NAMED, GIVES ITS VERDIC"); it now frames
+ *  the whole photo and its caption (both keylines well inside the frame), a step further back and square to the page,
+ *  with a small drift right and push in. 16:9 is as it was */
+const P_PANEL = {
+  l: { a: { x: 0.22, y: 0.43, up: 0.2, back: 0.22, dx: -0.03 }, b: { x: 0.44, y: 0.45, up: 0.19, back: 0.2, dx: 0.02 } },
+  p: { a: { x: 0.34, y: 0.45, up: 0.728, back: 0.635, dx: 0 }, b: { x: 0.35, y: 0.45, up: 0.703, back: 0.614, dx: 0 } },
+};
 /** S: the cut from the subhead to the lab photo comes this long before "lab" (s) */
 const S_CUT = 0.12;
 /** S, the lab half: a slow eased drift over the whole lab photo and its caption. Page point (x, y), the camera's height
@@ -165,8 +174,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   }
   if (s === 'P') {
     const u = smooth(seg(t, T.experts - 0.35, T.predict - 0.3));
-    const a = overPage(P ? 0.3 : 0.22, 0.43, P ? 0.55 : 0.2, P ? 0.48 : 0.22, -0.03);
-    const b = overPage(P ? 0.38 : 0.44, 0.45, P ? 0.52 : 0.19, P ? 0.46 : 0.2, 0.02);
+    const L = P ? P_PANEL.p : P_PANEL.l;
+    const a = overPage(L.a.x, L.a.y, L.a.up, L.a.back, L.a.dx);
+    const b = overPage(L.b.x, L.b.y, L.b.up, L.b.back, L.b.dx);
     return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 40, ap: AP_PAGE };
   }
   if (s === 'B') {
