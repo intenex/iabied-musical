@@ -5,14 +5,15 @@ import { spotTime } from './lyric-spot.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { CHORUS } from '../look.ts';
-import { Crowd, type WindowRef } from '../../../heroes/mn-chorus.ts';
-import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
+import { Crowd, aviationPulse, type WindowRef } from '../../../heroes/mn-chorus.ts';
+import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { orbBreath, type OrbLook } from '../../../heroes/mn-orb.ts';
 import type { SuggestLayout } from '../../../heroes/mn-ui.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { cityShotF2, cityShotF5, cityUpdate, cityMarks, drawCityHud, f5Span, F5_LEAD } from './final-city.ts';
 import { idleScreen, toolScreen, chipScreen } from './final-screens.ts';
-import { phoneShot } from './final-lens.ts';
+import { phoneShot, phoneCamera } from './final-lens.ts';
+import { NightWindow } from './one-window.ts';
 
 /**
  * FINAL · ≈166.22 → ≈181.78 (the outro's bar) · THE HOOK, SLOWED AND HAUNTED (builder E). After the bridge's
@@ -52,6 +53,16 @@ const SPILL = { color: '#B79BFF', power: 7, dist: 9, lift: 0.35 };
 /** F3: the phone in your hand, close on the orb (visible screen height in pt start → end; the screen point it centres) */
 // (16:9 a little wider than it was, so the hand round the phone reads as a hand, not fingertip blobs at the edge)
 const F3 = { l: { size: [880, 740], v: 0.47 }, p: { size: [820, 700], v: 0.47 } };
+/** F3 (sweep 7): the phone held up in bed (F3_POSE 'lying', as ONE and the chorus's CHIP: phoneShot frames the rest
+ *  pose, so the framing and the thumb are the same in the phone's frame), with the bedroom window across the room
+ *  behind it at night, far out of focus (one-window.ts), framed in F3's END camera: 16:9 left of the phone, the hand's
+ *  side dark (`behind` units behind the camera's target, `at` the opening's centre in the frame); 9:16 behind the
+ *  phone, its lights in the side strips. F4 (the close on the keyboard) keeps 'held' on black: an insert.
+ *  AMT its brightness (the city has lost windows: dimmer than the chorus), LENS its self-defocus */
+const F3_POSE: PoseName = 'lying';
+const F3_WINDOW = { l: { behind: 45, at: [-0.66, 0.25] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
+const F3_WINDOW_AMT = 0.55;
+const F3_WINDOW_LENS = 0.06;
 /** F4: where the thumb comes to hover before the tap (the chip's right end; pt below its middle; lift mm) */
 const F4_THUMB = { along: 0.95, below: 18, lift: 5 };
 /** F4: close on the field and the chip (visible screen height in pt start → end; the screen point it centres) */
@@ -99,6 +110,8 @@ interface State {
   chip?: SuggestLayout;
   /** F1: the screen's spill on the sheets */
   spill: THREE.PointLight;
+  /** F3: the bedroom window behind the phone */
+  win: NightWindow;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -114,7 +127,9 @@ const section: CinemaSection = {
     const marks = cityMarks(crowd, T, ctx.cin.portrait);
     const spill = new THREE.PointLight(SPILL.color, 0, SPILL.dist, 2);
     ctx.group.add(spill);
-    const st: State = { T, crowd, phone, marks, spill };
+    const win = new NightWindow(ctx.cin);
+    ctx.group.add(win.group);
+    const st: State = { T, crowd, phone, marks, spill, win };
     phone.screen.draw = (c, t) => {
       const s = shotAt(T, t);
       if (s === 'F1') idleScreen(c, t, look(ctx, t));
@@ -144,6 +159,7 @@ const section: CinemaSection = {
     crowd.group.visible = inCity;
     phone.group.visible = !inCity;
     st.spill.intensity = shot === 'F1' ? SPILL.power : 0;
+    st.win.group.visible = false;
     const g = cin.grade;
 
     if (inCity) {
@@ -176,10 +192,14 @@ const section: CinemaSection = {
         }
         cin.shot(pos, tgt, { fov: dbg ? Number(dbg.split(',')[6]) : C.fov, focus: pos.distanceTo(ph), aperture: 0.06 });
       } else if (shot === 'F3') {
-        phone.update(t, { pose: 'held', rest: { x: 330, y: 720, lift: 9 } });
+        phone.update(t, { pose: F3_POSE, rest: { x: 330, y: 720, lift: 9 }, roomWindow: false, backdrop: 0 });
         const C = F3[k];
         const u = easeInOutCubic(seg(t, b.f3, b.f4));
         phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 30, align: 0.8, t });
+        // the window, fixed for the shot, framed in its end camera (placed after phone.update: the pose is set)
+        const E = phoneCamera(cin, phone, { v: C.v, size: C.size[1], fov: 30, align: 0.8 });
+        st.win.place(E.pos, E.target, E.fov, cin.W / cin.H, P, F3_WINDOW[k]);
+        st.win.update({ t, amt: F3_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: F3_WINDOW_LENS });
       } else {
         // F4: the thumb comes to the chip and hovers (the tap is on "tools", in F5)
         const L = st.chip;
