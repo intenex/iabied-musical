@@ -87,6 +87,14 @@ const ALONE_DIR = new THREE.Vector3(ALONE.dx, ALONE.dy, ALONE.dz).normalize();
  *  `orbits`: B2's hairline orbit rings (× ORBITS_DIM's role; the third ring × 1.3 already), catching the sun's glow.
  *  Look-dev `?cnsysband=tilt=0.4;off=-0.12;band=1.1;orbits=0.4`; `band=0;orbits=0` ≈ before */
 const SYS_BAND: Record<string, number> = { tilt: 0.4, off: -0.12, band: 1.1, orbits: 0.4 };
+/** B2: on "three" the blue world's orbit ring warms from the cool hairline to ember (the counting made visible as light):
+ *  a warm ring of its own (`rgb` linear, `k` its brightness × B2's orbit dim) cross-fades in over [`at`, `at` + `rise`] s
+ *  from "three"'s start while the cool ring fades out. Look-dev `?cnring3=k=…;at=…;rise=…` (`k=0` = before) */
+const RING3: { rgb: [number, number, number]; k: number; at: number; rise: number } = { rgb: [1.0, 0.58, 0.26], k: 1.8, at: -0.05, rise: 0.4 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnring3') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k === 'k' || k === 'at' || k === 'rise') RING3[k] = Number(v); }
+}
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnsysband') : null;
   if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in SYS_BAND) SYS_BAND[kv.split('=')[0]] = Number(kv.split('=')[1]);
@@ -111,6 +119,8 @@ export class Flight {
   readonly rocks: Rock[];
   readonly earth: BlueEarth;
   readonly orbits: Orbits;
+  /** the blue world's ring in ember (RING3), for the warm cross-fade on "three" */
+  readonly ring3: Orbits;
   readonly planetPos: THREE.Vector3[];
   readonly earthC: THREE.Vector3;
   readonly earthQ = new THREE.Quaternion();
@@ -134,7 +144,8 @@ export class Flight {
       new THREE.Color(0.93, 0.89, 0.82).multiplyScalar(0.18),
       0.8,
     );
-    this.group.add(this.dome.mesh, this.stars.points, this.sun.group, ...this.rocks.map((r) => r.mesh), this.earth.mesh, this.orbits.ribbons.mesh);
+    this.ring3 = new Orbits([PLANETS[2].r], new THREE.Color(...RING3.rgb).multiplyScalar(0.18), 0.8);
+    this.group.add(this.dome.mesh, this.stars.points, this.sun.group, ...this.rocks.map((r) => r.mesh), this.earth.mesh, this.orbits.ribbons.mesh, this.ring3.ribbons.mesh);
     // Earth's orientation: north up (tilted), the datacenter on the visible disc just past the dusk line
     // north sits (90° - latitude) from the datacenter, leaning toward EARTH_NORTH
     const lat = (DC_LL.lat * Math.PI) / 180;
@@ -154,7 +165,7 @@ export class Flight {
     this.glide = new THREE.CatmullRomCurve3(GLIDE, false, 'centripetal', 0.5);
   }
 
-  private poseBodies(t: number, cam: THREE.Camera, o: { sunI?: number; dc?: number; city?: number; orbits?: number[]; orbitsDim?: number }) {
+  private poseBodies(t: number, cam: THREE.Camera, o: { sunI?: number; dc?: number; city?: number; orbits?: number[]; orbitsDim?: number; warm3?: number }) {
     this.rocks.forEach((r) => (r.mesh.visible = true));
     this.sun.group.visible = true;
     this.sun.update(t, cam, { i: o.sunI ?? 1.0 });
@@ -165,7 +176,9 @@ export class Flight {
     this.earth.world(llDir(DC_LL.lon, DC_LL.lat), 0, this.dcW);
     const d = o.orbitsDim ?? 1;
     // the rings sweep on from each planet's own position
-    this.orbits.update(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), o.orbits ?? [0, 0, 0], [d, d, d * 1.3], PLANETS.map((p) => p.a));
+    const w3 = o.warm3 ?? 0;
+    this.orbits.update(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), o.orbits ?? [0, 0, 0], [d, d, d * 1.3 * (1 - w3)], PLANETS.map((p) => p.a));
+    this.ring3.update(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), [w3 > 0 ? (o.orbits ?? [0, 0, 0])[2] : 0], [d * 1.3 * RING3.k * w3], [PLANETS[2].a]);
   }
 
   /**
@@ -226,7 +239,8 @@ export class Flight {
     }
     const orbitsOn = [seg(t, T.the - 0.1, T.world + 0.5), seg(t, T.world, T.number + 0.4), seg(t, T.number + 0.1, T.three + 0.5)];
     const dim = inB2 ? Math.max(ORBITS_DIM, SYS_BAND.orbits) : ORBITS_DIM;
-    this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: dim * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)) });
+    const warm3 = inB2 ? smooth(seg(t, T.three + RING3.at, T.three + RING3.at + RING3.rise)) : 0;
+    this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: dim * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)), warm3 });
     return { pos, tgt };
   }
 
