@@ -43,6 +43,9 @@ const CUT_LEAD = 0.08;
 const GRADE = { bloom: 0.24, bloomRadius: 0.75, halation: 0.16, vignette: 0.58, grain: 0.07, contrast: 1.1, saturation: 1.05 };
 const SAMPLES = 8;
 const MINDS_APERTURE = 0.012;
+/** the advert's HUD (the slate and the receipt) fades over this long from the end of "you", as the push-in on the box
+ *  brings the open magazine under them (sweep 7 pass 6: the slate sat on the cream page, the receipt on its yellow band) */
+const HUD_OUT = 0.3;
 
 type Shot = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -60,10 +63,16 @@ function shotAt(T: BridgeTimes, t: number): Shot {
   return s;
 }
 
+/** 1 until the end of "you", then out over HUD_OUT (the advert's push-in) */
+function hudOut(t: number) {
+  return 1 - seg(t, W.T.w.youEnd, W.T.w.youEnd + HUD_OUT);
+}
+
 /** the slate (top left) at the HUD's phone size (hud-type.ts) */
-function slate(ctx: SectionCtx) {
+function slate(ctx: SectionCtx, t: number) {
   const c = ctx.cin.hud;
   c.save();
+  c.globalAlpha = hudOut(t);
   mono(c, HUD_TYPE.fine, 500);
   c.fillStyle = HUD.dim;
   c.fillText(SHARED.slate, 64, 64);
@@ -171,7 +180,7 @@ const section: CinemaSection = {
     const sub = await paperFont(FONT_URL.serifItalic);
     const minds = buildMinds(font, ctx.group, T, sub);
     const boards = buildBoards(font, minds.minds.map((m) => m.root), TABLE_H);
-    const ad = buildAdvert(font, sub, ctx.group);
+    const ad = buildAdvert(font, sub, ctx.group, ctx.cin.portrait);
     fixEnv(ctx.group, 0.3);
     W = { T, minds, boards, ad };
     console.warn(`[gh bridge] setup ${(performance.now() - t0).toFixed(0)} ms`);
@@ -201,13 +210,15 @@ const section: CinemaSection = {
   },
   hud(ctx, t) {
     frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
-    slate(ctx);
+    slate(ctx, t);
     const s = shotAt(W.T, t);
     if (s === 4) hudBoards(ctx, t);
     if (s >= 5) {
       // the receipt: why companies want it (the book's aside)
       const c = ctx.cin.hud;
-      const a = seg(t, W.T.w.companies, W.T.w.companies + 0.3);
+      // (it clears with the slate as the camera pushes in on the box after "you": in portrait the page's yellow band
+      // would run under it)
+      const a = seg(t, W.T.w.companies, W.T.w.companies + 0.3) * hudOut(t);
       c.save();
       c.globalAlpha = a;
       c.textAlign = 'right';

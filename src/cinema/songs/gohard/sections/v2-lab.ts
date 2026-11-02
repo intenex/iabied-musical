@@ -66,27 +66,122 @@ export interface LabSet {
   nameplate: Cut;
 }
 
+/** the message board's look (sweep 7 pass 6: the cork read as a flat brown panel and its frame was lost in the dark) */
+const CORK = {
+  /** canvas pixels across the board (landscape; portrait scales to its own aspect) */
+  px: 1536,
+  /** the frame's width (px) and its oak, the cork's base tone */
+  frame: 52,
+  oak: '#8A6238',
+  cork: '#9A7246',
+  /** cork granules and old pin holes */
+  granules: 26000,
+  holes: 70,
+};
+
 function corkArt() {
   const tall = LAB.boardH > LAB.boardW;
-  return art(tall ? 800 : 1024, tall ? 1000 : 640, (c, w, h) => {
-    c.fillStyle = '#5a3a1c';
+  const W = tall ? Math.round((CORK.px * LAB.boardW) / LAB.boardH) : CORK.px;
+  const H = tall ? CORK.px : Math.round((CORK.px * LAB.boardH) / LAB.boardW);
+  // (an LCG, not the sin hash: with linear seeds the hash lines the granules up in streaks)
+  let st = 90217;
+  const R = () => ((st = (st * 1664525 + 1013904223) >>> 0) / 4294967296);
+  return art(W, H, (c, w, h) => {
+    const F = CORK.frame;
+    // the cork: a warm base, soft mottling, then granules in four tones
+    c.fillStyle = CORK.cork;
     c.fillRect(0, 0, w, h);
-    c.fillStyle = '#8E6E47';
-    c.fillRect(34, 34, w - 68, h - 68);
-    for (let i = 0; i < 9000; i++) {
-      const k = rnd(i * 1.37);
-      c.fillStyle = k > 0.5 ? `rgba(120,80,40,${0.25 + 0.3 * rnd(i)})` : `rgba(230,190,130,${0.2 + 0.3 * rnd(i)})`;
-      c.fillRect(34 + rnd(i * 2.1) * (w - 68), 34 + rnd(i * 3.3) * (h - 68), 2 + k * 3, 2 + k * 2);
+    for (let i = 0; i < 160; i++) {
+      const x = R() * w;
+      const y = R() * h;
+      const r = 30 + R() * 120;
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, R() > 0.5 ? 'rgba(70,40,15,0.08)' : 'rgba(220,180,120,0.08)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    // the frame's grain
-    c.strokeStyle = 'rgba(30,15,5,0.5)';
-    c.lineWidth = 2;
-    for (let i = 0; i < 12; i++) {
+    const tones = ['rgba(92,58,26,', 'rgba(128,86,44,', 'rgba(196,150,96,', 'rgba(232,196,140,'];
+    for (let i = 0; i < CORK.granules; i++) {
+      const x = R() * w;
+      const y = R() * h;
+      const k = Math.floor(R() * 4);
+      const r = 1.2 + R() * (k < 2 ? 3.2 : 2.2);
+      c.fillStyle = tones[k] + (0.35 + 0.4 * R()).toFixed(2) + ')';
       c.beginPath();
-      c.moveTo(0, 4 + i * 2.5);
-      c.lineTo(w, 4 + i * 2.5);
+      c.ellipse(x, y, r, r * (0.6 + 0.4 * R()), R() * 3.14, 0, Math.PI * 2);
+      c.fill();
+    }
+    // old pin holes: a dark prick with a pale crushed rim
+    for (let i = 0; i < CORK.holes; i++) {
+      const x = F + 20 + R() * (w - 2 * F - 40);
+      const y = F + 20 + R() * (h - 2 * F - 40);
+      c.fillStyle = 'rgba(235,205,160,0.5)';
+      c.beginPath();
+      c.arc(x, y, 3.2, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = 'rgba(30,16,6,0.85)';
+      c.beginPath();
+      c.arc(x, y, 1.6, 0, Math.PI * 2);
+      c.fill();
+    }
+    // the cork sits a step below the frame: a soft shadow along its top and left inner edges (the lamp is above)
+    const sh = (x0: number, y0: number, x1: number, y1: number, gx0: number, gy0: number, gx1: number, gy1: number) => {
+      const g = c.createLinearGradient(gx0, gy0, gx1, gy1);
+      g.addColorStop(0, 'rgba(20,10,4,0.55)');
+      g.addColorStop(1, 'rgba(20,10,4,0)');
+      c.fillStyle = g;
+      c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    };
+    sh(F, F, w - F, F + 26, 0, F, 0, F + 26);
+    sh(F, F, F + 18, h - F, F, 0, F + 18, 0);
+    // the oak frame: four mitred rails, the grain running along each, a lit outer top edge and a lit inner bottom edge
+    const rail = (pts: number[][], along: 'x' | 'y', seed: number) => {
+      c.save();
+      c.beginPath();
+      pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+      c.clip();
+      c.fillStyle = CORK.oak;
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) {
+        const o = R() * (along === 'x' ? h : w);
+        const amp = 1.5 + R() * 3;
+        c.strokeStyle = R() > 0.5 ? 'rgba(60,35,15,0.35)' : 'rgba(200,150,90,0.25)';
+        c.lineWidth = 0.8 + R() * 1.8;
+        c.beginPath();
+        for (let u = 0; u <= 40; u++) {
+          const a = (u / 40) * (along === 'x' ? w : h);
+          const b = o + amp * Math.sin(a * 0.012 + i) + 0.6 * Math.sin(a * 0.05 + seed);
+          if (along === 'x') (u ? c.lineTo(a, b) : c.moveTo(a, b));
+          else (u ? c.lineTo(b, a) : c.moveTo(b, a));
+        }
+        c.stroke();
+      }
+      c.restore();
+    };
+    rail([[0, 0], [w, 0], [w - F, F], [F, F]], 'x', 1);
+    rail([[0, h], [w, h], [w - F, h - F], [F, h - F]], 'x', 2);
+    rail([[0, 0], [F, F], [F, h - F], [0, h]], 'y', 3);
+    rail([[w, 0], [w - F, F], [w - F, h - F], [w, h]], 'y', 4);
+    // the mitre joints and the rails' bevels
+    c.strokeStyle = 'rgba(40,22,8,0.6)';
+    c.lineWidth = 2;
+    for (const [x0, y0, x1, y1] of [[0, 0, F, F], [w, 0, w - F, F], [0, h, F, h - F], [w, h, w - F, h - F]]) {
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x1, y1);
       c.stroke();
     }
+    c.fillStyle = 'rgba(255,225,170,0.35)';
+    c.fillRect(0, 0, w, 4);
+    c.fillRect(F, h - F - 3, w - 2 * F, 3);
+    c.fillStyle = 'rgba(30,15,5,0.55)';
+    c.fillRect(0, h - 5, w, 5);
+    c.fillRect(F, F, w - 2 * F, 2);
+    c.strokeStyle = 'rgba(30,15,5,0.5)';
+    c.lineWidth = 2;
+    c.strokeRect(F - 1, F - 1, w - 2 * F + 2, h - 2 * F + 2);
   });
 }
 

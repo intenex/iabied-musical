@@ -500,7 +500,9 @@ export function buildClock(U: RigU, portrait = false): ClockSet {
   if (portrait) {
     CLK.centre.set(0, 4.9, -0.85);
     CLK.counter.set(0, 2.25, -0.8);
-    CLK.keysRest.set(-0.3, 1.05, 2.95);
+    // the keys (and the books and lamp beside them) 0.4 right of r1's -0.3, so the lamp at the stack's left stays in
+    // frame through the tilt (v2.ts CLOCK_DESK_X)
+    CLK.keysRest.set(0.1, 1.05, 2.95);
   } else {
     CLK.keysRest.set(1.55, 1.05, 2.95);
     CLK.centre.set(-1.55, 4.75, -0.85);
