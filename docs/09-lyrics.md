@@ -9,7 +9,7 @@ The song runtime draws it automatically after each section's HUD, from the align
 - **Arrival:** a line arrives about 0.4 s before its first word, behind a thin light sweep, with every word dimly visible so the viewer can read ahead.
 - **The fill:** each word fills with a hot karaoke sweep over its sung duration (word `t0` → `t1`). There is a light blade at the sweep edge, a pop, and a chromatic split that converges on the onset. Sparks fly off the fill edge, and the lit part blooms through the HDR overlay (`cin.glow`), so the text glows like light in the scene.
 - **The cursor:** a Cherenkov bar glides under the word being sung.
-- **Exit:** lines leave with a rise and blur. When the singer runs one line into the next, the newest line takes the anchor and the outgoing one eases up out of its way, across section changes too, so read order stays top-to-bottom. A line never starts its exit before its last word ends. Never move a line's `place` to dodge an overlap.
+- **Exit:** lines leave with a rise and blur. When the singer runs one line into the next, the newest line takes the anchor and the outgoing one eases up out of its way, across section changes too, so read order stays top-to-bottom. A line never starts its exit before its last word ends (the one exception is an identical repeat under `repeatInPlace`, below). Never move a line's `place` to dodge an overlap.
 - **Backing vocals:** shown as a smaller echo (serif by default; a section can set `backFont`, e.g. `'mono'` when the machine voice echoes itself). An echo leaves 0.7 s after its last word, and hands over to the next line of any voice across a section change. Only the song's very last line holds longer (2.2 s).
 - **Voice defaults:**
   - Chorus and drop lines: extruded Big Shoulders caps.
@@ -26,6 +26,7 @@ Style the layer for the shot at time `t`:
 - `font`, `scale`, `width`.
 - `pulse`: kick-driven glow.
 - `mode: 'quiet'`: only when the shot's own hero type already shows the same words legibly at that moment. The line is still shown, just smaller and calmer.
+- `repeatInPlace: true` (opt-in, off by default): for a chanted refrain sung twice or more in a row (No. 01's "IF ANYONE BUILDS IT, EVERYONE DIES"). When a lead line has the same words as the lead line before it (case and punctuation aside), both styled by this section, and arrives while that one is still up, the two don't stack: the older copy stays on the anchor and fades out over `REPEAT_XFADE` (0.25 s) from the moment the repeat arrives (even if its last word hasn't quite ended), and the repeat fades in on the same spot with no rise, blur or light sweep. It reads as one line whose highlight starts over. Other lines and other sections are untouched. Set it on every look that styles the repeated lines (a whole chorus is simplest); a `goneBy` cut before the repeat arrives wins.
 
 Rules:
 1. **Never hide a sung line.** The viewer must be able to read every word as it's sung.
