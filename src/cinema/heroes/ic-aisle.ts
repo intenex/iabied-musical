@@ -44,6 +44,7 @@ import { FLAVOUR_COLOR, initAreaLights, tubAtlas, type Flavour } from './ic-scoo
  *                 glowColor?: ColorRepresentation,  // interior light colour (default cold white)
  *                 tubs?: boolean,             // show the shelves' tubs behind this door (false: put your own content in)
  *                 shelves?: boolean,          // show the shelves + LED lips (false: a bare, lit cabinet for your content)
+ *                 shelvesAbove?: number,      // stock only above this height (m, aisle space): bare below (shelves, tubs)
  *                 tint?: ColorRepresentation, // colour the cabinet's inside (a coloured display case; side walls close it off)
  *                 walls?: boolean,            // close the cabinet off with side walls (on with tint; also for bare doors)
  *                 write?: { map: THREE.Texture, reveal: 0..1, wipe?: boolean, strength?: 0..1 } }  // frost writing on the glass (frostWriting());
@@ -108,6 +109,7 @@ export interface DoorState {
   glowColor?: THREE.ColorRepresentation;
   tubs?: boolean;
   shelves?: boolean;
+  shelvesAbove?: number;
   tint?: THREE.ColorRepresentation;
   walls?: boolean;
   write?: { map: THREE.Texture; reveal: number; wipe?: boolean; strength?: number };
@@ -325,6 +327,8 @@ const DOOR_LOOKUP = (n: number) => /* glsl */ `
     int i = int(clamp(fi, 0.0, ${(n - 1).toFixed(1)}));
     return p.x < 0.0 ? uTintL[i] : uTintR[i];
   }
+  // a door's shelf flag at height y: 0 bare, 0.5 shelves without tubs, 1 stocked; 2 + h: stocked above h only
+  float shelfA(vec4 dd, float y){ return dd.a >= 1.5 ? step(dd.a - 2.0, y) : dd.a; }
   vec4 doorAt(vec3 p){
     float fi = floor((-p.z - ${Z0.toFixed(3)}) / ${DOOR_W.toFixed(3)});
     int i = int(clamp(fi, 0.0, ${(n - 1).toFixed(1)}));
@@ -623,7 +627,7 @@ export class Aisle {
         sh.fragmentShader = sh.fragmentShader
           .replace('#include <common>', `#include <common>\nvarying vec3 vAisle; uniform float uGlowK;\n${DOOR_LOOKUP(n)}`)
           .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= tintAt(vAisle).rgb;')
-          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); ${bare ? 'if (dd.a < 0.25) discard;' : ''} totalEmissiveRadiance += dd.rgb * uGlowK * diffuseColor.rgb${grad ? ' * (0.45 + 0.75 * smoothstep(0.3, 2.0, vAisle.y))' : ''}; }`);
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); ${bare ? 'if (shelfA(dd, vAisle.y) < 0.25) discard;' : ''} totalEmissiveRadiance += dd.rgb * uGlowK * diffuseColor.rgb${grad ? ' * (0.45 + 0.75 * smoothstep(0.3, 2.0, vAisle.y))' : ''}; }`);
       };
       // the closure's source is the same for every variant: key the program by variant (or three shares one)
       m.customProgramCacheKey = () => `icInterior-${bare ? 1 : 0}-${grad ? 1 : 0}`;
@@ -681,7 +685,7 @@ export class Aisle {
         .replace('#include <common>', `#include <common>\nattribute float aFlav; varying vec3 vAisle;\n${DOOR_LOOKUP(n)}`)
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vec2(vMapUv.x, (vMapUv.y + (3.0 - aFlav)) / 4.0);\n#endif')
         // hidden doors' tubs collapse away (a section put its own content in)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 tp = (uAisleInv * modelMatrix * instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz; vAisle = tp; if (doorAt(tp).a < 0.75) transformed *= 0.0;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 tp = (uAisleInv * modelMatrix * instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz; vAisle = tp; if (shelfA(doorAt(tp), tp.y) < 0.75) transformed *= 0.0;')
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vAisle;\n${DOOR_LOOKUP(n)}`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); totalEmissiveRadiance += dd.rgb * 0.24 * diffuseColor.rgb; }');
@@ -696,7 +700,7 @@ export class Aisle {
       Object.assign(sh.uniforms, doorU);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vAisle;\n${DOOR_LOOKUP(n)}`)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 tp = (uAisleInv * modelMatrix * instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz; vAisle = tp; if (doorAt(tp).a < 0.75) transformed *= 0.0;');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 tp = (uAisleInv * modelMatrix * instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz; vAisle = tp; if (shelfA(doorAt(tp), tp.y) < 0.75) transformed *= 0.0;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vAisle;\n${DOOR_LOOKUP(n)}`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); totalEmissiveRadiance += dd.rgb * 0.42 * diffuseColor.rgb; }');
@@ -1019,7 +1023,7 @@ export class Aisle {
         }
       }
       const arr = ds.side === 'L' ? this.uDoorL : this.uDoorR;
-      arr[d.i].set(col.r * g, col.g * g, col.b * g, ds.shelves === false ? 0 : ds.tubs === false ? 0.5 : 1);
+      arr[d.i].set(col.r * g, col.g * g, col.b * g, ds.shelves === false ? 0 : ds.tubs === false ? 0.5 : ds.shelvesAbove !== undefined ? 2 + Math.max(0, ds.shelvesAbove) : 1);
       const fo = ds.fogOut ?? open;
       if (fo > 0.001 && fogK < this.fog.length) {
         const f = this.fog[fogK++];

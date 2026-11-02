@@ -75,6 +75,11 @@ const FROST_TO = 0.3;
 /** FROZEN (16:9): R2 behind the bowls, stocked: its cabinet's tint, light and light colour (a cold freezer full of tubs), and
  *  the condensation on its glass (veils the tubs), the lens's aperture (wide: the tubs fall soft behind the bowls) */
 const FROZEN_SHELVES = { tint: '#9AA8CC', glow: 0.5, glowColor: '#DCEBFF', fog: 0.36, aperture: 0.006 };
+/** FROZEN (9:16): the same stocked case, but only above this height (m): the portrait camera looks down past the
+ *  counter's front, where the lower shelves' tubs and LED lips crowded the lyric; below it the case stays bare. Dimmer
+ *  and softer than 16:9's (the tubs fill the upper half here: at 16:9's light they made a pale field behind the white
+ *  bowls and washed out the slate) */
+const FROZEN_SHELVES_P = { above: 0.97, tint: TINT.frozen, glow: 0.4, fog: 0.2, aperture: 0.0075 };
 /** FROZEN: the bowls' half-gap in portrait (landscape: ch-set.ts BOWL_GAP) */
 const BOWL_GAP_P = 0.078;
 /** TAG: it swings in on "You" (release) from TAG_SWING rad off its rest (the still close-up sees it swing in
@@ -229,7 +234,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const mid = mix3(bowlPos(W, P, 0), bowlPos(W, P, 1), 0.5).add(V3(0, 0.03, 0));
       // close enough that the melted pool's skin and the frozen scoop's rime read on a phone
       const pos = mix3(P ? V3(mid.x - 0.7, mid.y + 0.3, zf) : V3(mid.x - 0.5, mid.y + 0.16, zf), P ? V3(mid.x - 0.64, mid.y + 0.27, zf) : V3(mid.x - 0.45, mid.y + 0.145, zf), e);
-      const c: Cam = { pos, tgt: mid.clone().add(V3(0, P ? 0.075 : 0.015, 0)), fov: P ? 50 : 30, ap: P ? 0.0045 : FROZEN_SHELVES.aperture };
+      const c: Cam = { pos, tgt: mid.clone().add(V3(0, P ? 0.075 : 0.015, 0)), fov: P ? 50 : 30, ap: P ? FROZEN_SHELVES_P.aperture : FROZEN_SHELVES.aperture };
       c.focus = pos.distanceTo(mid);
       return c;
     }
@@ -300,9 +305,9 @@ function doorsFor(S: State, sp: Span, t: number, P = false): DoorState[] {
   D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, glow: heroGlow, glowColor: HERO_TINT, tint: HERO_CASE, fogOut: heroOpen * fogK });
   // the frozen-scoop cabinet: bare, frost grows on "frozen"
   const frost = sp.shot === 'frozen' || sp.shot === 'tag' || sp.shot === 'cherry' || sp.shot === 'frost' || sp.shot === 'aisle' ? FROST_TO * smooth(seg(t, T.frozen - 0.05, T.frozen - 0.05 + FROST_GROW)) : 0;
-  // (FROZEN, 16:9: a stocked freezer behind the bowls, its tubs soft behind misted glass: FROZEN_SHELVES; 9:16 looks
-  // down past the counter's front, where the lower shelves would crowd the lyric, so the case stays dark)
-  if (sp.shot === 'frozen' && !P) D.push({ side: 'R', i: FROZEN_DOOR, tint: FROZEN_SHELVES.tint, glow: FROZEN_SHELVES.glow, glowColor: FROZEN_SHELVES.glowColor, frost: 0.04 + frost, fog: FROZEN_SHELVES.fog });
+  // (FROZEN: a stocked freezer behind the bowls, its tubs soft behind misted glass: FROZEN_SHELVES; 9:16 looks down
+  // past the counter's front, where the lower shelves would crowd the lyric, so it's stocked above the counter only)
+  if (sp.shot === 'frozen') D.push({ side: 'R', i: FROZEN_DOOR, tint: P ? FROZEN_SHELVES_P.tint : FROZEN_SHELVES.tint, glow: P ? FROZEN_SHELVES_P.glow : FROZEN_SHELVES.glow, glowColor: FROZEN_SHELVES.glowColor, frost: 0.04 + frost, fog: P ? FROZEN_SHELVES_P.fog : FROZEN_SHELVES.fog, shelvesAbove: P ? FROZEN_SHELVES_P.above : undefined });
   else D.push({ side: 'R', i: FROZEN_DOOR, shelves: false, tint: TINT.frozen, glow: 0.3, frost: 0.04 + frost, fog: 0.02 });
   if (sp.shot === 'open') cascade(T.ice1 - OPEN_EARLY + OPEN_STAGGER, 5, OPEN_STAGGER, new Set(['R' + HERO, 'R' + FROZEN_DOOR]));
   // the wide shots: every door's case a different pastel (the candy aisle)
