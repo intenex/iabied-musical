@@ -35,8 +35,12 @@ const ease = (a: number, b: number, t: number) => smooth(seg(t, a, b));
  */
 
 // ---------------------------------------------------------------- tweakables
-/** S1: the low push over the floor (world), its target (the east window's middle), lens */
-const S1 = { from: new THREE.Vector3(1.4, 0.34, 7.35), to: new THREE.Vector3(3.1, 0.4, 7.05), target: new THREE.Vector3(47.5, 2.6, 5.6), fov: 30, pfov: 54, aperture: 0.003, focus: 22, exposure: 1.0 };
+/** S1: the slow push (world), its target (toward the east window), lens; 9:16 `pfrom`/`pto`/`ptarget`: nearer the
+ * wall on a longer lens, so the hanging's near end fills more of the tall frame. Sweep 7 (critic-w2 #2:
+ * low over the floor in the hall's middle it was a bare grey box with the hanging a strip at the left edge): by the
+ * north wall at the hem's height, so the chronicle recedes from the near left to the east window's hairline of dawn,
+ * the oak rail and the tapes catching the window light; the floor's sheen below */
+const S1 = { from: new THREE.Vector3(1.3, 1.5, 1.0), to: new THREE.Vector3(2.3, 1.52, 0.95), target: new THREE.Vector3(17.0, 1.66, 0.3), pfrom: new THREE.Vector3(1.3, 1.5, 0.72), pto: new THREE.Vector3(2.3, 1.52, 0.68), ptarget: new THREE.Vector3(17.0, 1.62, 0.42), fov: 32, pfov: 46, aperture: 0.004, focus: 8, exposure: 1.0 };
 /** S1: the needle's glint (screen-space star on the glow layer): when it twinkles, for how long, how bright, how big */
 const NEEDLE_GLINT = { t: [1.6, 4.4], dur: 1.1, gain: 1.4, size: 26 };
 /** S2: the title board framing: how much of the frame it fills, the rise (m below / back from its final eye), lens;
@@ -119,10 +123,10 @@ const intro: CinemaSection = {
     const P = cin.portrait;
     if (shot === 1) {
       const k = ease(0, T.swell, t);
-      const pos = S1.from.clone().lerp(S1.to, k);
-      cin.shot(pos, S1.target, { fov: P ? S1.pfov : S1.fov, aperture: S1.aperture, focus: S1.focus });
+      const pos = (P ? S1.pfrom : S1.from).clone().lerp(P ? S1.pto : S1.to, k);
+      cin.shot(pos, P ? S1.ptarget : S1.target, { fov: P ? S1.pfov : S1.fov, aperture: S1.aperture, focus: S1.focus });
       hall.lod(cin.camera.position);
-      hall.motes(new THREE.Box3(new THREE.Vector3(0.5, 0.0, 4.5), new THREE.Vector3(14, 3.2, 10.5)));
+      hall.motes(new THREE.Box3(new THREE.Vector3(1.5, 0.2, 0.3), new THREE.Vector3(14, 3.0, 5.0)));
       hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.42 });
     } else if (shot === 2) {
       const F = board.frameOn({ fov: P ? S2.pfov : S2.fov, aspect: cin.aspect, fill: P ? S2.pfill : S2.fill, offset: P ? S2.poff : S2.off });
