@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { compassReady, MindInstrument, MindTrail, CompassFlock, WarmStar, GlowPoints, moonEnv, COMPASS_TINT } from '../../../heroes/cn-compass.ts';
-import { CnSky, CnWorld, groundY } from '../../../heroes/cn-world.ts';
+import { CnSky, CnWorld, groundY, SKY } from '../../../heroes/cn-world.ts';
 import { Bird } from '../../../heroes/cn-birds.ts';
 import { Nest } from '../../../heroes/cn-nest.ts';
 import { CityConstellation, MindPattern } from './bridge-city.ts';
@@ -149,4 +149,7 @@ export function hideAll(W: World) {
   W.sky.mesh.visible = true;
   for (const s of W.skyTrails) s.mesh.visible = false;
   W.launch.intensity = 0;
+  // the Milky Way's band where it belongs (ARROWS turns it, ch-shots.ts ARROWS_BAND)
+  W.sky.mat.uniforms.uPole.value.copy(SKY.bandPole);
+  W.sky.mat.uniforms.uCore.value.copy(SKY.core);
 }

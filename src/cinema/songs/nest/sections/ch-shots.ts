@@ -154,6 +154,15 @@ const ARROWS_LAUNCH = { k: 3, dist: 3, rise: 0.12, fade: [0.5, 1.8] };
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnlaunch') : null;
   if (q) for (const kv of q.split(';')) (ARROWS_LAUNCH as Record<string, unknown>)[kv.split('=')[0]] = Number(kv.split('=')[1]);
 }
+/** ARROWS (ch1, ch2): the Milky Way rises behind the climb (it was a plain star field). The sky's band is turned for this
+ *  shot only (hideAll puts it back): its bright middle sits `a` right and `b` up of the landing frame's centre (in units
+ *  of its forward), the band running through it at `tilt` rad from the frame's vertical toward the right; `milky` its
+ *  strength (the choruses' sky has 0.9). Look-dev: `?cnarrband=a=…;b=…;tilt=…;milky=…` (`on=0` = before) */
+export const ARROWS_BAND: Record<string, number> = { a: 0.45, b: -0.12, tilt: 0.95, milky: 0.65, on: 1 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnarrband') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in ARROWS_BAND) ARROWS_BAND[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
 /** ch2 ARROWS: the birds' flock (warm arrows that fly together) and the fan of other minds */
 const FLOCK_ARROWS = 6;
 const FAN_ARROWS = 8;
@@ -605,6 +614,16 @@ function poseArrows(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e: num
   W.warm.position.copy(SA([-1.6, 0.4, -0.9]));
   W.warm.intensity = 0.9;
   const cam = (P ? st.cam : ARROWS_END_L).map(SA);
+  // the Milky Way behind the climb (ARROWS_BAND), placed by the landing frame
+  if (ARROWS_BAND.on) {
+    const f = cam[2].clone().sub(cam[1]).normalize();
+    const r = new THREE.Vector3().crossVectors(f, V3(0, 1, 0)).normalize();
+    const u = new THREE.Vector3().crossVectors(r, f);
+    const core = f.clone().addScaledVector(r, ARROWS_BAND.a).addScaledVector(u, ARROWS_BAND.b).normalize();
+    const tan = u.clone().multiplyScalar(Math.cos(ARROWS_BAND.tilt)).addScaledVector(r, Math.sin(ARROWS_BAND.tilt));
+    W.sky.mat.uniforms.uPole.value.crossVectors(core, tan).normalize();
+    W.sky.mat.uniforms.uCore.value.copy(core);
+  }
   // its own structure, where the other arrow lands
   faceHab(W.habitat, other, st.ringS, cam[0]);
   W.habitat.update({ t, built: 4, spin: (t - T.build) * HAB_SPIN, k: 0.85 });

@@ -5,7 +5,7 @@ import { NIGHT_GRADE } from '../../../heroes/cn-world.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { chorusTimes, type ChorusTimes } from './ch-time.ts';
 import { chorusWorld, hideAll, HOME, type World } from './ch-set.ts';
-import { poseShot, CUT_LEAD, herePullEnd, HERE_GRASS, ARROWS_PULL, type Shot, type Span } from './ch-shots.ts';
+import { poseShot, CUT_LEAD, herePullEnd, HERE_GRASS, ARROWS_PULL, ARROWS_BAND, type Shot, type Span } from './ch-shots.ts';
 import { drawChorusHud } from './ch-hud.ts';
 
 /**
@@ -121,7 +121,7 @@ const section: CinemaSection = {
     const cam = poseShot(ctx, W, S.T, sp, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     if (sp.shot === 'here') W.hill.update(cin, { t, sub, wind: 0.8, sky: { sol: 0.35 }, grassAt: { x: HOME.x, z: HOME.z }, grassHeight: HERE_GRASS, clear: [{ x: HOME.x, z: HOME.z, r: 0.75, press: 0.8 }] });
-    else W.sky.update(cin, t, { space: 1, defocus: 0, stars: SKY.stars, milky: SKY.milky }, sub);
+    else W.sky.update(cin, t, { space: 1, defocus: 0, stars: SKY.stars, milky: sp.shot === 'arrows' && S.T.v < 2 && ARROWS_BAND.on ? ARROWS_BAND.milky : SKY.milky }, sub);
     cin.scene.background = new THREE.Color(0x020306);
     Object.assign(cin.grade, S.T.v === 2 ? GRADE3 : GRADE);
   },
