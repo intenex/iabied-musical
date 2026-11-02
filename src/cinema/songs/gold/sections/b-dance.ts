@@ -282,6 +282,165 @@ export function drawDanceLeft(c: CanvasRenderingContext2D, S: Scale) {
   // its faint ruling (the brother ruled it for his recipes; he never wrote one)
   for (let y = N.y + N.h / 2 - 1.4; y > N.y - N.h / 2 + 0.6; y -= 0.62) burin(c, S, dense([[N.x - N.w / 2 + 0.7, y], [N.x + N.w / 2 - 0.6, y]]), 0.008, { taper: 0.02 });
   burin(c, S, dense([[N.x - N.w / 2 + 1.3, N.y + N.h / 2 - 0.5], [N.x - N.w / 2 + 1.3, N.y - N.h / 2 + 0.5]]), 0.01, { taper: 0.02 });
+  drawQuillVignette(c, S);
+}
+
+/**
+ * the page's own vignette above the notebook (sweep 7, critic #2: W2's left half was bare paper until the cover
+ * lifted): the brother's quill laid across a DRY inkwell, a cobweb in its mouth (he never dipped it: no recipe was
+ * ever written). Printed, static, clear of the open cover's footprint (x < NOTEBOOK's left edge, y > its top) and
+ * of the parable's last line (y ≈ 10.1); the pot's foot stands 0.7 cm clear of the open cover's top edge. QUILL (page cm): the pot's base centre, radius and height; the quill's nib
+ * and feather tip; the shaft's bow.
+ */
+export const QUILL = { pot: [-3.8, 5.65] as P, r: 1.05, h: 1.9, nib: [-8.6, 5.8] as P, tip: [-1.0, 8.9] as P, bow: 0.12 };
+const POT_K = 0.3;
+/** the inkwell's profile radius at height h (0 base … 1 lip): a squat stoneware pot, shoulder, neck and lip */
+const potR = (u: number) => QUILL.r * (u < 0.62 ? 0.9 + 0.1 * Math.sin((Math.PI * u) / 0.62 * 0.5 + 0.35) : u < 0.86 ? 1.0 - 0.52 * Math.sin(((u - 0.62) / 0.24) * Math.PI / 2) : 0.48 + 0.1 * Math.sin(((u - 0.86) / 0.14) * Math.PI / 2));
+function potShape(): P[] {
+  const [cx, by] = QUILL.pot, H = QUILL.h, n = 24;
+  const right: P[] = [], left: P[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, r = potR(u);
+    right.push([cx + r, by + u * H]);
+    left.push([cx - r, by + u * H]);
+  }
+  const rb = potR(0), rl = potR(1);
+  const base: P[] = [], lip: P[] = [];
+  for (let i = 0; i <= 16; i++) {
+    const a = (i / 16) * Math.PI;
+    base.push([cx + Math.cos(Math.PI + a) * rb, by + Math.sin(Math.PI + a) * rb * POT_K]);
+    lip.push([cx + Math.cos(a) * rl, by + H + Math.sin(a) * rl * POT_K]);
+  }
+  // left profile down, the base's near arc left → right, the right profile up, the lip's far arc right → left
+  return [...left.slice().reverse(), ...base.slice(1), ...right.slice(1), ...lip.slice(1)];
+}
+/** the quill's shaft at u (0 nib … 1 tip), its direction and its upper normal */
+function quillAt(u: number) {
+  const [nx, ny] = QUILL.nib, [tx, ty] = QUILL.tip;
+  const dx = tx - nx, dy = ty - ny, L = Math.hypot(dx, dy);
+  const d: P = [dx / L, dy / L], n: P = [-dy / L, dx / L];
+  const b = QUILL.bow * Math.sin(Math.PI * u);
+  return { p: [nx + dx * u + n[0] * b, ny + dy * u + n[1] * b] as P, d, n, L };
+}
+/** the vane's half-widths at u: the broad side (up) and the narrow side (down) */
+const vane = (u: number) => {
+  if (u < 0.3) return 0;
+  const s = (u - 0.3) / 0.7;
+  return Math.sin((Math.PI / 2) * Math.min(1, s / 0.22)) * Math.sqrt(Math.max(0, 1 - s ** 4));
+};
+const VANE_W = [0.62, 0.36];
+function quillShape(): P[] {
+  const up: P[] = [], dn: P[] = [];
+  for (let i = 0; i <= 60; i++) {
+    const u = i / 60, { p, d, n } = quillAt(u);
+    const hw = u < 0.06 ? 0.05 * (u / 0.06) : u < 0.3 ? 0.05 : 0.05 - 0.035 * ((u - 0.3) / 0.7);
+    const wa = Math.max(hw, VANE_W[0] * vane(u)), wb = Math.max(hw, VANE_W[1] * vane(u));
+    up.push([p[0] + n[0] * wa + d[0] * wa * 0.4, p[1] + n[1] * wa + d[1] * wa * 0.4]);
+    dn.push([p[0] - n[0] * wb + d[0] * wb * 0.4, p[1] - n[1] * wb + d[1] * wb * 0.4]);
+  }
+  return [...up, ...dn.reverse()];
+}
+export function drawQuillVignette(c: CanvasRenderingContext2D, S: Scale) {
+  const [cx, by] = QUILL.pot, R = QUILL.r, H = QUILL.h;
+  // the pot's shadow on the page, cast right and a little down (the candle is on the left)
+  const sh = ellipsePts(cx + R * 0.95, by - 0.02, R * 1.45, R * 0.36, 40);
+  hatch(c, S, pathCm(S, sh), { box: B(sh), gap: 0.055, angle: 0.05, tone: (x) => 0.66 * Math.max(0, 1 - Math.max(0, x - cx) / (R * 2.4)), cross: 2, seed: 600 });
+  // the quill's shadow on the page (only past the pot: it rests on the lip)
+  const qs: P[] = [];
+  for (let i = 0; i <= 30; i++) {
+    const { p } = quillAt(i / 30 * 0.42);
+    qs.push([p[0] + 0.1, p[1] - 0.16]);
+  }
+  burin(c, S, dense(qs, 30), 0.09, { taper: 0.35, jitter: 0.01, seed: 601 });
+  // the pot: cleared, then engraved round its form (lit on the left, a spared highlight, dark on the right)
+  const pot = potShape();
+  clear(c, S, pot);
+  hatch(c, S, pathCm(S, pot), {
+    box: B(pot), gap: 0.05, angle: Math.PI / 2,
+    tone: (x, y) => {
+      const r = potR(Math.min(1, Math.max(0, (y - by) / H))), u = (x - cx) / r;
+      const hi = Math.exp(-(((u + 0.42) / 0.2) ** 2));
+      const shoulder = (y - by) / H > 0.62 && (y - by) / H < 0.86 ? 0.08 : 0;
+      return Math.min(0.92, Math.max(0, 0.2 + 0.32 * (u + 1) + (u > 0.55 ? 0.14 : 0) + shoulder - 0.32 * hi));
+    },
+    cross: 0.62, seed: 602, jitter: 0.008,
+  });
+  outline(c, S, pot, 0.04, { seed: 603, light: [-1, 1] });
+  // the shoulder's turn and the base's foot ring
+  const ring = (u: number, k = 1) => {
+    const r = potR(u) * k, pts: P[] = [];
+    for (let i = 0; i <= 20; i++) {
+      const a = Math.PI + (i / 20) * Math.PI;
+      pts.push([cx - Math.cos(a) * r, by + u * H + Math.sin(a) * r * POT_K]);
+    }
+    return pts;
+  };
+  burin(c, S, ring(0.62), 0.02, { taper: 0.15 });
+  burin(c, S, ring(0.86), 0.025, { taper: 0.15 });
+  burin(c, S, ring(0.06, 1.0), 0.018, { taper: 0.2 });
+  // the mouth: its far wall in shade, the near rim lit; dry, a cobweb strung across it
+  const rl = potR(1), mouth = ellipsePts(cx, by + H, rl * 0.86, rl * 0.86 * POT_K, 32);
+  clear(c, S, ellipsePts(cx, by + H, rl, rl * POT_K, 32));
+  hatch(c, S, pathCm(S, mouth), { box: B(mouth), gap: 0.035, angle: 0, tone: (x, y) => 0.75 - 0.4 * Math.max(0, (by + H - y) / (rl * POT_K)), cross: 2, seed: 604 });
+  outline(c, S, ellipsePts(cx, by + H, rl, rl * POT_K, 32), 0.03, { seed: 605 });
+  outline(c, S, mouth, 0.018, { seed: 606 });
+  const hub: P = [cx + rl * 0.12, by + H + 0.01];
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 + 0.3;
+    burin(c, S, [hub, [cx + Math.cos(a) * rl * 0.84, by + H + Math.sin(a) * rl * 0.84 * POT_K]], 0.007, { taper: 0.05 });
+  }
+  for (const f of [0.35, 0.62]) {
+    const pts: P[] = [];
+    for (let k = 0; k <= 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + 0.3;
+      pts.push([hub[0] + (Math.cos(a) * rl * 0.84 + cx - hub[0]) * f, hub[1] + Math.sin(a) * rl * 0.84 * POT_K * f]);
+    }
+    burin(c, S, pts, 0.006, { taper: 0.02 });
+  }
+  // the quill, laid across the lip: cleared, then the barbs swept toward the tip, the shaft and the cut nib
+  const q = quillShape();
+  clear(c, S, q);
+  const steps = 150;
+  for (let i = 0; i <= steps; i++) {
+    const u = 0.3 + (i / steps) * 0.695, { p, d, n } = quillAt(u), v = vane(u);
+    // a few splits where the barbs have parted (a used feather)
+    const split = Math.abs(Math.sin(u * 37.0)) > 0.97 ? 0.7 : 1;
+    for (const [side, W, w] of [[1, VANE_W[0], 0.011], [-1, VANE_W[1], 0.016]] as const) {
+      const L = W * v * split;
+      if (L < 0.02) continue;
+      const end: P = [p[0] + n[0] * L * side + d[0] * L * 0.4, p[1] + n[1] * L * side + d[1] * L * 0.4];
+      const mid: P = [p[0] + n[0] * L * 0.55 * side + d[0] * L * 0.12, p[1] + n[1] * L * 0.55 * side + d[1] * L * 0.12];
+      burin(c, S, [p, mid, end], w, { taper: 0.25, jitter: 0.004, seed: 610 + i * 2 + (side > 0 ? 0 : 1) });
+    }
+  }
+  // the down at the vane's foot
+  for (let k = 0; k < 9; k++) {
+    const u = 0.27 + k * 0.006, { p, d, n } = quillAt(u), side = k % 2 ? 1 : -1, L = 0.22 + 0.1 * hash(k + 40);
+    burin(c, S, smooth([p, [p[0] + n[0] * L * 0.6 * side - d[0] * 0.1, p[1] + n[1] * L * 0.6 * side - d[1] * 0.1], [p[0] + n[0] * L * side + d[0] * 0.05, p[1] + n[1] * L * side + d[1] * 0.08]], false, 5), 0.008, { taper: 0.3 });
+  }
+  // the shaft: the barrel's two edges to the vane, the rachis on through it
+  const edge = (s: number) => {
+    const pts: P[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const u = 0.04 + (i / 24) * 0.27, { p, n } = quillAt(u), hw = u < 0.06 ? 0.05 * (u / 0.06) : 0.05;
+      pts.push([p[0] + n[0] * hw * s, p[1] + n[1] * hw * s]);
+    }
+    return pts;
+  };
+  burin(c, S, edge(1), 0.016, { taper: 0.05 });
+  burin(c, S, edge(-1), 0.026, { taper: 0.05 });
+  const rach: P[] = [];
+  for (let i = 0; i <= 40; i++) rach.push(quillAt(0.3 + (i / 40) * 0.7).p);
+  burin(c, S, rach, 0.03, { taper: 0.3 });
+  // the nib's cut and slit (clean: no ink ever dried on it)
+  const n0 = quillAt(0).p, n1 = quillAt(0.05);
+  burin(c, S, [n0, [n1.p[0] - n1.n[0] * 0.05, n1.p[1] - n1.n[1] * 0.05]], 0.014, { taper: 0.1 });
+  burin(c, S, [n0, [n0[0] + n1.d[0] * 0.22, n0[1] + n1.d[1] * 0.22]], 0.006, { taper: 0.1 });
+}
+/** the vignette's colourist: a stoneware glaze on the pot, a warm grey on the feather */
+export function paintQuillVignette(c: CanvasRenderingContext2D, S: Scale) {
+  washPath(c, S, potShape(), '#8a6a44', { alpha: 0.3, stray: 0.05, seed: 620 });
+  washPath(c, S, quillShape(), '#9a9080', { alpha: 0.16, stray: 0.04, seed: 621 });
 }
 
 /** the notebook's cover (a flap: limp leather over the leaves, a paper label, two ties) */
@@ -389,7 +548,8 @@ export async function buildDance(book: GdBook, name: string, o: { walkers: Walke
   }
   if (o.notebook ?? true) {
     s.left.draw((c, S) => drawDanceLeft(c, S));
-    flap = book.flap(s.left, { x: NOTEBOOK.x, y: NOTEBOOK.y, w: NOTEBOOK.w, h: NOTEBOOK.h, hinge: 'left', draw: (c, S) => drawNotebookCover(c, S), back: (c, S) => drawNotebookInside(c, S), backPaint: (c, S) => paintNotebookInside(c, S), paint: (c, S) => {
+    s.left.paint((c, S) => paintQuillVignette(c, S));
+    flap =book.flap(s.left, { x: NOTEBOOK.x, y: NOTEBOOK.y, w: NOTEBOOK.w, h: NOTEBOOK.h, hinge: 'left', draw: (c, S) => drawNotebookCover(c, S), back: (c, S) => drawNotebookInside(c, S), backPaint: (c, S) => paintNotebookInside(c, S), paint: (c, S) => {
       // the calf, a warm brown wash round the paper label
       c.save();
       c.globalAlpha = 0.5;
