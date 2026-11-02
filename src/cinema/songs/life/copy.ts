@@ -29,7 +29,13 @@
  * comment per shot saying when it's on screen.
  */
 
-/** a museum wall label: a heading, its lines, and the line that says how the panel maps to AI */
+/**
+ * a museum wall label: a heading, its lines, and the line that says how the panel maps to AI. Sweep 7 (critic-w2 #1):
+ * the `ai` line is printed as the card's large TITLE (heroes/wl-label.ts `LABEL_TITLE`), the one line a viewer must
+ * read in the hold; `lines` are the small print under it, at most two short ones. Word budget: the title readable in
+ * about half the card's hold, the whole card in about the hold at a glance (the holds: v1 ≈2.8 s for two cards, ai
+ * ≈2.1, ch1 ≈4.1, alone ≈5.5, ch2 ≈3.4, bridge ≈2.5, prayer ≈2.75).
+ */
 export interface Label {
   head: string;
   lines: string[];
@@ -95,10 +101,10 @@ export const SHARED = {
       label: {
         head: 'Panel 2 · 1952–1991 (unpicked)',
         lines: [
-          'Stitched in advance: the nuclear world war many expected, with good reason. They were right about the fire, the fallout and the dead.',
-          'It never came. Decades of work unpicked it: negotiators, treaties (1963, 1968, 1972, 1987), inspectors, and a hotline between the two capitals (1963; a teletype, not a red phone). The needle holes are still there.',
+          'Stitched in advance: the nuclear war many expected. Forty years of talks and treaties unpicked it.',
+          'AI hasn’t been built yet. Countries can still agree nobody builds it.',
         ],
-        ai: 'A fate that looks written can be un-written. AI hasn’t been built yet: countries can still agree that nobody builds it.',
+        ai: 'A fate that looks written can be un-written.',
       } as Label,
     },
     /**
@@ -139,10 +145,10 @@ export const SHARED = {
       label: {
         head: 'Panel 4 · 26 January 1972',
         lines: [
-          'A bomb destroyed a passenger jet six miles up. A flight attendant, 22, fell 6.3 miles (10.1 km) inside the wreck. Anyone would have called it: she will die.',
-          'She lived, the only one of 28 aboard, and walked with a limp for the rest of her life.',
+          'She fell six miles inside a bombed jet, and lived.',
+          'Nobody has built a superintelligence yet.',
         ],
-        ai: 'Where there’s life, there’s hope: nobody has built a superintelligence yet.',
+        ai: 'Where there’s life, there’s hope.',
       } as Label,
       /**
        * The lower border under the fall: a living dog and a dead lion (src: brief ›
@@ -153,9 +159,8 @@ export const SHARED = {
         tag: 'ECCLESIASTES 9:4',
         label: {
           head: 'Lower border',
-          lines: [
-            'A living dog and a dead lion, from the old book of Ecclesiastes (written 2,200 to 2,500 years ago): all who are among the living have hope, for a living dog is better than a dead lion.',
-          ],
+          lines: ['From the old book of Ecclesiastes, written 2,200 to 2,500 years ago.'],
+          ai: 'A living dog is better than a dead lion.',
         } as Label,
       },
     },
@@ -177,12 +182,13 @@ export const SHARED = {
       label: {
         head: 'Panel 5 · 2023–2026',
         lines: [
-          'Polls: in 2023, 69% of U.S. voters asked said AI should be regulated as a dangerous technology; in 2025, 60% of U.K. voters asked backed a law against building superintelligence.',
-          'A surprising number of elected officials say privately that they see the danger but can’t say so out loud.',
-          '28 July 2026: over a thousand people who build AI at the leading companies signed a public letter asking for a way to slow it down.',
+          '28 July 2026: over a thousand people who build AI signed a letter asking for a way to slow it down.',
+          'Many elected officials say in private that they see the danger too.',
         ],
-        /** src: Ch. 14: a quarter → everyone walks out to shut it down (No. 18's "If everyone believed a quarter of it"); a sixteenth → treaties within the month */
-        ai: 'The book: if everyone believed a quarter of the danger, and knew everyone else did too, they would walk out together to shut it down. Even a sixteenth would bring treaties to monitor and control AI chips within the month.',
+        /** src: Ch. 14: if everyone believed a quarter of the danger AND knew everyone else did too, they'd walk out
+         * together to shut it down (No. 18's "If everyone believed a quarter of it"); the panel's point is the second
+         * half: each thinks they're the only one */
+        ai: 'If each knew the others were worried too, they could act together.',
       } as Label,
     },
     /**
@@ -197,8 +203,8 @@ export const SHARED = {
       label: {
         head: 'Panel 6 · Now',
         lines: [
-          'Letters to representatives, votes, marches, and talk with friends and family.',
-          'Voices alone didn’t stop the nuclear war, and won’t stop AI. They make it easier for leaders to act.',
+          'Letters, votes, marches, and talk with friends and family.',
+          'Voices alone won’t stop AI. They make it easier for leaders to act.',
         ],
         ai: 'Speak up about AI: it hasn’t been built yet.',
       } as Label,
@@ -227,10 +233,9 @@ export const SHARED = {
       label: {
         head: 'Panel 7 · Any day',
         lines: [
-          'C. S. Lewis, writing in 1948 in the shadow of the atom bomb: people lived through plague and raids before; let the bomb, if it comes, find us doing sensible, human things, not huddled like frightened sheep.',
-          'He wasn’t saying the danger was unreal: only that cowering doesn’t help.',
+          'C. S. Lewis, 1948: let the bomb find us doing sensible, human things, not huddled like frightened sheep.',
         ],
-        ai: 'So: speak up about AI, write, vote. Then live well.',
+        ai: 'Speak up, write, vote. Then live well.',
       } as Label,
     },
     /**
@@ -246,11 +251,8 @@ export const SHARED = {
       wrought: 'WROUGHT BY ALL OF US WHO WARNED',
       label: {
         head: 'Sampler · undated',
-        lines: [
-          'A prayer by the people who warned about AI: may we be wrong, and shamed, and forgotten, and may humanity live happily ever after.',
-          'Its colours have faded in the sun, as its makers hoped.',
-        ],
-        ai: 'But they will not put their last hope in doing nothing.',
+        lines: ['A prayer by the people who warned about AI: may we be wrong, and forgotten.'],
+        ai: 'Its colours have faded in the sun, as its makers hoped.',
       } as Label,
     },
     /**
@@ -271,8 +273,8 @@ export const SHARED = {
       label: {
         head: 'Panel 8 · Unfinished',
         lines: [
-          'Today, companies race to build an AI smarter than all of us. The warning stitched across it: if anyone builds it, everyone dies.',
-          'Nobody has built it yet. Here it is only drawn in ink, and a drawing can still be changed.',
+          'Companies race to build an AI smarter than all of us.',
+          'Nobody has built it yet: here it is only drawn in ink.',
         ],
         ai: 'The needle is still in it.',
       } as Label,
