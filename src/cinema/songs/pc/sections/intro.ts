@@ -118,8 +118,11 @@ function tubes(t: number) {
   };
 }
 
-/** "It blew up anyway": the tubes stutter once */
-const tubeDip = (t: number) => (t > T.blew && t < T.blew + 0.5 ? 0.55 + 0.45 * Math.cos((t - T.blew) * 40) : 1);
+/** "It blew up anyway": the tubes sag once, down to `low` of their light and back, over `dur` s from "blew" (sweep 7:
+ *  a 6 Hz flicker, 0.55 ± 0.45 three times in 0.5 s, read 3.0 flashes a second in the frame's centre on the
+ *  flashmeter, at the photosensitivity limit) */
+const BLEW_DIP = { low: 0.35, dur: 0.6 };
+const tubeDip = (t: number) => (t > T.blew && t < T.blew + BLEW_DIP.dur ? 1 - (1 - BLEW_DIP.low) * Math.sin((Math.PI * (t - T.blew)) / BLEW_DIP.dur) ** 2 : 1);
 
 /** the room's state at t (shared by every shot so the room is continuous across cuts) */
 function state(t: number): RoomState {
