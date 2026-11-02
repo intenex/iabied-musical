@@ -101,6 +101,10 @@ const S8A_DX = -2.4;
 const S8A_DY = -0.75;
 const S8A_W = 6.0;
 const S8A_H = 4.4;
+/** 16:9 S5 (the rule trays landing on "Every rule we give the AI is a login screen like that"): where the pan across the
+ *  line ends and holds (page cm: the region's centre `x`/`y`, its height `h`, the view direction `dir`): low up the page
+ *  on the four trays, so they stand and fill the frame, not small in a high wide over the dark desk (sweep 7 window 8) */
+const S5B_L = { x: 7.2, y: -1.5, h: 11.6, dir: [0.0, -0.84, 0.55] as [number, number, number] };
 /** 16:9 S8b (from "hacked": out through the skip): a close on the escape, the box's right wall with the skip, the blue
  *  line running out to the red line at the frame's right edge (page cm: the region's centre `x`/`y`, its height `h` at
  *  the cut and `h1` at the end of the slow push, which holds the centre so the right edge only moves in), so the cut
@@ -673,7 +677,8 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   if (sh === 'S5') {
     // across the line: from the hijacked login screen to the right half, the four rule trays landing
     const a = frame(cin, [-2.5, 0.5, 0.5], 22, 16, [0.05, -0.7, 0.72], { fovL: 32, fovP: 50, low: L });
-    const b = P ? frame(cin, [7.2, 0.4, 0.5], 15.5, 19, [0.0, -0.62, 0.8], { fovP: 50, low: L }) : frame(cin, [7.2, 0.2, 0.5], 15, 12.5, [0.0, -0.76, 0.65], { fovL: 32, low: L });
+    // (16:9 ends low up the page on the four trays, `S5B_L`, so they stand as the subject; 9:16 keeps its framing)
+    const b = P ? frame(cin, [7.2, 0.4, 0.5], 15.5, 19, [0.0, -0.62, 0.8], { fovP: 50, low: L }) : frame(cin, [S5B_L.x, S5B_L.y, 0.5], 15, S5B_L.h, S5B_L.dir, { fovL: 32, low: L });
     return { v: drift(a, b, T.l5 - 0.06, T.login), ap: 0.07 };
   }
   if (sh === 'S6') {
