@@ -328,9 +328,19 @@ export const SKY = {
   birds: [[-6.1, 7.4, 0.42], [-5.3, 7.9, 0.34], [-4.7, 7.3, 0.3], [5.6, 6.6, 0.32]] as [number, number, number][],
   townTone: 0.55,
   townWash: { color: '#7C8794', alpha: 0.45 },
+  /** the meadow's verdigris, laid inside the hill line (`skyHillPts`), straying a hair past it */
+  meadow: { alpha: 0.66, stray: 0.08 },
 };
 const skyHz = () => -RK.sky.h / 2 + 2.6;
 const skyHill = (x: number) => skyHz() + 0.5 * Math.sin(x * 0.45 + 1.2) + 0.3 * Math.sin(x * 1.3);
+/** the hills' outline: the hill line across the fold, closed along its foot (fold cm) */
+function skyHillPts(): C2[] {
+  const { w, h } = RK.sky;
+  return [...Array.from({ length: 61 }, (_, i) => {
+    const x = -w / 2 + (i / 60) * w;
+    return [x, skyHill(x)] as C2;
+  }), [w / 2, -h / 2], [-w / 2, -h / 2]];
+}
 /** a cumulus: lobed on top, flatter below (fold cm) */
 function cloudPts(cx: number, cy: number, s: number): C2[] {
   const pts: C2[] = [];
@@ -381,10 +391,7 @@ export function skyDraw(c: CanvasRenderingContext2D, S: Scale) {
     burinD(c, S, [[bx, y], [bx + sp * 0.45, y + sp * 0.18], [bx + sp, y + sp * 0.35]], 0.022, { taper: 0.4 });
   }
   // the horizon: hills, and the town on them (towers, roofs, a church): the people the rocket would carry
-  const hl: C2[] = [...Array.from({ length: 61 }, (_, i) => {
-    const x = -w / 2 + (i / 60) * w;
-    return [x, skyHill(x)] as C2;
-  }), [w / 2, b], [-w / 2, b]];
+  const hl = skyHillPts();
   c.save();
   c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#000';
@@ -408,7 +415,6 @@ export function skyDraw(c: CanvasRenderingContext2D, S: Scale) {
 /** the sky's hand-colouring (multiply glazes on the fold's wash canvas): the graded sky, the clouds spared, the meadow */
 export function skyPaint(c: CanvasRenderingContext2D, S: Scale) {
   const { w, h } = RK.sky;
-  const b = -h / 2;
   const hz = skyHz();
   SKY.wash.forEach((g, i) => G.washPath(c, S, G.rectPts(-w / 2, hz + g.from, w / 2, Math.min(h / 2, hz + g.to)), g.color, { alpha: g.alpha, stray: 0.15, seed: 131 + i * 7 }));
   // the clouds keep the paper: erase the sky's wash inside them, then a cool shade on their undersides
@@ -425,8 +431,18 @@ export function skyPaint(c: CanvasRenderingContext2D, S: Scale) {
     G.washPath(c, S, G.rectPts(cx - s * 2, cy - s, cx + s * 2, cy - s * 0.05), SKY.cloudShade.color, { alpha: SKY.cloudShade.alpha, stray: 0.1, seed: 151 + cx });
     c.restore();
   }
-  // the meadow under the hills, and the town's slate
-  G.washPath(c, S, G.rectPts(-w / 2, b, w / 2, b + 3.2), GD.verdigris, { alpha: 0.66, stray: 0.12, seed: 132 });
+  // the meadow: the sky's glazes lifted out under the hill line, then the green laid inside it (SKY.meadow), so the
+  // hills are green to their crest and the sky is clear above them (it was a straight band 3.2 cm up the fold: its
+  // edge ran across the sky above the hills and through the houses, and read as the page seen through the card)
+  const hills = skyHillPts();
+  c.save();
+  c.globalCompositeOperation = 'destination-out';
+  c.globalAlpha = 1;
+  c.fillStyle = '#000';
+  c.fill(G.pathCm(S, hills));
+  c.restore();
+  G.washPath(c, S, hills, GD.verdigris, { alpha: SKY.meadow.alpha, stray: SKY.meadow.stray, seed: 132 });
+  // the town's slate
   for (const { house } of skyTown()) G.washPath(c, S, house, SKY.townWash.color, { alpha: SKY.townWash.alpha, stray: 0.04, seed: 171 });
 }
 

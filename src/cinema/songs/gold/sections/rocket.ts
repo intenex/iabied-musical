@@ -69,8 +69,10 @@ const TABLE_UP_P = 2.6;
 const STAMP_SIZE = 11;
 /** 9:16: the table's framing (its full width across the frame) */
 const TABLE_P = 19.5;
-/** 16:9: the expert's note shots lean this far left (cm) so the fool's cap in the margin is in frame (9:16: NOTE_P) */
-const NOTE_SHIFT = 1.6;
+/** 16:9: the expert's note shots lean this far left (cm) so the fool's cap in the margin is in frame (9:16: NOTE_P),
+ *  and the launch field's sky backdrop, standing across the gutter on the right page, stays out of the frame's right
+ *  edge (sweep 7, pass 13: at 1.6 its end stood in the right fifth as a pale slab sliced by the frame, 161-167.4) */
+const NOTE_SHIFT = 6.4;
 /** (r3, mv-cam-d) R5: the move from the stamp's row to the two rows takes this long (s), landing just after the
  *  repeated "Ten" (T.ten2 + 0.15). r2's 0.45 s reframe was a lurch on the word (17 px a frame, 16:9); over 0.75 s it
  *  starts on "percent" and drifts down as the line repeats */
