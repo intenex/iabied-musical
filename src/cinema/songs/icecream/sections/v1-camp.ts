@@ -89,6 +89,18 @@ interface Joints {
   toe: [V3, V3];
 }
 
+/** the fire's tongues (sweep 7: five planes stacked at the centre summed into one smooth white spike, "a lightsaber
+ *  in the logs"): each tongue's x offset, height, width (m) and turn toward the scope; their brightness (`gain`, the
+ *  base's), how narrow each tongue is (`narrow`), how readily the tips break off (`breakup`); the embers' size on screen */
+const TONGUES = [
+  { x: 0.0, h: 1.05, w: 0.52, yaw: 0.1 },
+  { x: -0.13, h: 0.78, w: 0.46, yaw: -0.35 },
+  { x: 0.12, h: 0.86, w: 0.46, yaw: 0.4 },
+  { x: -0.05, h: 0.6, w: 0.42, yaw: 0.9 },
+  { x: 0.2, h: 0.5, w: 0.36, yaw: -0.8 },
+];
+const FLAME = { gain: 1.9, narrow: 0.85, breakup: 0.85, ember: 15 };
+
 const flameMat = (seed: number) =>
   new THREE.ShaderMaterial({
     uniforms: { uT: { value: 0 }, uAmt: { value: 1 }, uSeed: { value: seed } },
@@ -107,16 +119,17 @@ const flameMat = (seed: number) =>
         float turb = fbm(vec2(p.x*3.0, y*2.4 - t)) - 0.5;
         float x = p.x + turb * 0.28 * y;
         // a teardrop that narrows and breaks up toward the tip
-        float w = 0.32 * (1.0 - y) * sqrt(max(0.0, y*3.0 + 0.05)) ;
+        float w = ${FLAME.narrow.toFixed(3)} * 0.32 * (1.0 - y) * sqrt(max(0.0, y*3.0 + 0.05)) ;
         float body = smoothstep(w, w*0.2, abs(x));
-        float breakup = smoothstep(0.25, 0.75, fbm(vec2(x*5.0, y*5.0 - t*1.6)) + 0.55 - y*0.7);
+        // the tip licks off: the noise climbs faster than the flame, so its upper part breaks into loose tongues
+        float breakup = smoothstep(0.25, 0.75, fbm(vec2(x*5.0, y*5.0 - t*1.6)) + 0.55 - y*${FLAME.breakup.toFixed(3)});
         float a = body * breakup * smoothstep(1.0, 0.6, y) * smoothstep(0.0, 0.06, y);
         vec3 core = vec3(1.0, 0.92, 0.6);
         vec3 mid = vec3(1.0, 0.5, 0.12);
         vec3 tip = vec3(0.8, 0.18, 0.04);
         vec3 c = mix(core, mid, smoothstep(0.1, 0.45, y + abs(x)*1.5));
         c = mix(c, tip, smoothstep(0.45, 0.85, y));
-        gl_FragColor = vec4(c * a * uAmt * (2.2 - y*1.2), 1.0);
+        gl_FragColor = vec4(c * a * uAmt * (${FLAME.gain.toFixed(3)} - y*0.8), 1.0);
       }`,
     transparent: true,
     depthWrite: false,
@@ -268,15 +281,16 @@ export class Campfire {
       lg.position.y = 0.1;
       g.add(lg);
     }
-    for (let i = 0; i < 5; i++) {
+    TONGUES.forEach((tg, i) => {
       const f = flameMat(i * 1.37);
       this.flames.push(f);
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.78 - i * 0.06, 1.25 - i * 0.1), f);
-      pl.position.set((hash(i * 4.4) - 0.5) * 0.14, 0.56 - i * 0.04, (hash(i * 6.6) - 0.5) * 0.14);
-      pl.rotation.y = (i / 5) * Math.PI;
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(tg.w, tg.h), f);
+      // each tongue stands on the logs (its plane's foot at 0.06 m) and rises to its own height
+      pl.position.set(tg.x, 0.06 + tg.h / 2, (hash(i * 6.6) - 0.5) * 0.14);
+      pl.rotation.y = tg.yaw;
       pl.renderOrder = 4;
       g.add(pl);
-    }
+    });
     this.emberMat = new THREE.ShaderMaterial({
       uniforms: { uT: { value: 0 } },
       vertexShader: /* glsl */ `attribute float seed; uniform float uT; varying float vA;
@@ -285,7 +299,7 @@ export class Campfire {
           vec3 p = position + vec3(sin(uT*1.3 + seed*30.0)*0.15*life, life*2.6, cos(uT*1.1 + seed*20.0)*0.15*life);
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = clamp(9.0 / -mv.z, 1.0, 6.0);
+          gl_PointSize = clamp(${FLAME.ember.toFixed(1)} / -mv.z, 1.5, 6.0);
           vA = (1.0 - life) * smoothstep(0.0, 0.08, life);
         }`,
       fragmentShader: /* glsl */ `varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; if(length(c) > 0.5) discard; gl_FragColor = vec4(vec3(1.0, 0.5, 0.12)*vA*4.0, 1.0); }`,
