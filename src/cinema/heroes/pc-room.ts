@@ -152,6 +152,11 @@ const CHART_KEY = { from: [-0.16, 0.6, 0.55] as const, aim: 0.06, angle: 0.42, p
  *  clip riveted at its top (satin nickel, rough enough that a close key doesn't clip it: it was a mirror-chrome box); two sheets under the top one,
  *  their edges a few mm proud at the sides and the foot (dx, dz m; turn rad; tone) */
 const CLIPBOARD = {
+  /** its contact shadow on the desk (sweep 7: the overhead key's shadow map is too coarse for a 6 mm board and the
+   *  tubes' even fill swamps the shot's lamp, so the board sat pasted on the enamel): a tight dark rim where the board
+   *  meets the desk (`rim` m of blur, `rimDark`), and a soft drop shadow (`soft` m of blur, `softDark`) set `off` m right
+   *  and down the slope, away from the lamp above and to the left */
+  shadow: { rim: 0.0012, rimDark: 0.7, soft: 0.007, softDark: 0.6, off: [0.004, 0.005] as [number, number] },
   board: '#5A3D25',
   steel: '#A3A19A',
   steelRough: 0.5,
@@ -636,6 +641,34 @@ export function drawClipboardPaper(c: CanvasRenderingContext2D, w: number, h: nu
   c.moveTo(w * 0.15, h * 0.12);
   c.lineTo(w * 0.15, h * 0.96);
   c.stroke();
+}
+
+/** a soft shadow decal's material: black through an alpha map (white = full shadow), drawn over the surface it lies on */
+export function contactShadowMat(alpha: THREE.Texture) {
+  return new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: alpha, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+/** the clipboard's contact shadow (CLIPBOARD.shadow) on a 0.30 × 0.39 m decal centred under the 0.24 × 0.33 m board */
+function clipboardShadowTex() {
+  const PPM = 1600, W = Math.round(0.3 * PPM), H = Math.round(0.39 * PPM);
+  const [cv, c] = mkCanvas(W, H);
+  const S = CLIPBOARD.shadow;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, W, H);
+  const rect = (dx: number, dz: number, grow: number) => {
+    const w = (0.24 + grow) * PPM, h = (0.33 + grow) * PPM, r = 0.004 * PPM;
+    const x = W / 2 - w / 2 + dx * PPM, y = H / 2 - h / 2 + dz * PPM;
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fill();
+  };
+  c.filter = `blur(${(S.soft * PPM).toFixed(1)}px)`;
+  c.fillStyle = `rgba(255,255,255,${S.softDark})`;
+  rect(S.off[0], S.off[1], 0.002);
+  c.filter = `blur(${(S.rim * PPM).toFixed(1)}px)`;
+  c.fillStyle = `rgba(255,255,255,${S.rimDark})`;
+  rect(0, 0, 0.001);
+  c.filter = 'none';
+  return mkTexture(cv, false);
 }
 
 /** the clipboard's masonite (CLIPBOARD.board): fibre speckle, faint long fibres, a worn lighter rim, a few scuffs */
@@ -2499,6 +2532,13 @@ export class PcRoom {
     cb.rotation.z = 0;
     const board = new THREE.MeshStandardMaterial({ color: '#ffffff', map: hardboardTex(), roughness: 0.6, envMapIntensity: 0.25 });
     this.addMesh(new RoundedBoxGeometry(0.24, 0.006, 0.33, 2, 0.003), board, cb, 0, 0, 0);
+    // its contact shadow, a decal a hair over the desk's painted skin (the board's foot is 3 mm under its centre; the
+    // paint plane lies 0.6 mm over the desk's face)
+    {
+      const sh = this.addMesh(new THREE.PlaneGeometry(0.3, 0.39), contactShadowMat(clipboardShadowTex()), cb, 0, -0.003 + 0.0006 + 0.0003, 0);
+      sh.rotation.x = -Math.PI / 2;
+      sh.renderOrder = 1;
+    }
     CLIPBOARD.under.forEach((u, k) => {
       const m = new THREE.MeshStandardMaterial({ map: underSheetTex(u.tone, k), roughness: 0.92, envMapIntensity: 0.15 });
       const sh = this.addMesh(new THREE.PlaneGeometry(0.21, 0.297), m, cb, u.dx, 0.0033 - 0.0002 * k, 0.012 + u.dz);
