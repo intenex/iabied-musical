@@ -200,8 +200,15 @@ const WALL: { kind: Sitter; x: number; y: number; h: number; frame: 'gilt' | 'eb
   { kind: 'woman', x: -0.61, y: 0.5, h: 0.25, frame: 'gilt' },
   { kind: 'man', x: -0.25, y: 0.56, h: 0.26, frame: 'ebony' },
 ];
-/** the wall wash on the portraits (G), motivated by the candle */
-const WALL_WASH = 0.9;
+/** the wall wash on the portraits (G), motivated by the candle, and where it aims (x from the door's left edge, y).
+ *  Sweep 7 (critic-i #7): it was 0.9 aimed at -0.7, the wall's left third pure black; the damask now reads to the
+ *  frame's left edge */
+const WALL_WASH = 1.25;
+const WALL_AIM = { x: -0.92, y: 0.74 };
+/** G: the camera on the portrait wall (x from the door's left edge, y, z), a slow drift in as they fade; [16:9, 9:16].
+ *  Sweep 7 (critic-i #7): 16:9 was at y 0.62, looking up, and the theatre's defocused header sat as a hot block cut
+ *  by the frame's foot under the lyric; from 0.76 it is below the frame */
+const G_CAM = { pos: [new THREE.Vector3(-0.41, 0.76, 0.55), new THREE.Vector3(-0.85, 0.8, 0.9)], drift: new THREE.Vector3(-0.02, 0.0, -0.08), fov: [38, 46] };
 /** the faded portraits' blank cream, darkened for the candlelit room (and the limelight in H) */
 const PORTRAIT_CARD = 0.55;
 /** the gilt frames' environment reflection in the candlelit room */
@@ -476,9 +483,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       // at ~140 px a frame); a slow drift in as they fade
       const wall = V(DOOR_L - 0.71, 0.72, OFFICE.wallZ);
       // (portrait: from left of the theatre, so it stays out of the tall frame)
-      const pos = (P ? V(DOOR_L - 0.85, 0.8, 0.9) : V(DOOR_L - 0.41, 0.62, 0.55)).add(V(-0.02, 0.0, -0.08).multiplyScalar(easeInOutCubic(seg(t, a, b))));
+      const pos = G_CAM.pos[P ? 1 : 0].clone().add(V(DOOR_L, 0, 0)).add(G_CAM.drift.clone().multiplyScalar(easeInOutCubic(seg(t, a, b))));
       const tgt = P ? wall.clone().setY(0.75) : wall;
-      return { pos, tgt, fov: P ? 46 : 38, focus: pos.distanceTo(tgt), ap: 0.01 };
+      return { pos, tgt, fov: G_CAM.fov[P ? 1 : 0], focus: pos.distanceTo(tgt), ap: 0.01 };
     }
     case 'H': {
       // low from the front right: his card and him in the candlelight, the theatre and the wall behind
@@ -621,7 +628,7 @@ const section: CinemaSection = {
     const inLight = s === 'C' || s === 'D';
     // (B, 16:9: the low view toward the door, before the cut into the room: B_LOW)
     const bLow = s === 'B' && !P && sub.frameT < T.something - B_CUT_LEAD;
-    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : bLow ? B_LOW.crack : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? (1 - smooth(seg(t, T.replaced + 0.6, T.something))) * (bLow ? B_LOW.beam : 1) : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
+    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : bLow ? B_LOW.crack : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L + WALL_AIM.x, WALL_AIM.y, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? (1 - smooth(seg(t, T.replaced + 0.6, T.something))) * (bLow ? B_LOW.beam : 1) : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
     W.lattice.update(t, { glow: LATTICE_GLOW * (0.6 + 0.4 * crackOn), signal: 1 });
     W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0, face: s === 'H' || s === 'I' ? lerp(1, THEATRE_FACE_H, dame) : 1 });
     // ---- the young man and his card
