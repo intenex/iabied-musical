@@ -107,8 +107,10 @@ const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.035, 0.
 const S8A_PUSH = V(0.015, 0, -0.02);
 const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25, -0.2, -2.5), fov: 44 } };
 /** S9: the after-glow, close on the tripod's timer (offset from it; its run hand on the night's first hour), a creep
- *  of a few cm (a → b). (It used to crane up past the camera to the skylight in one move: a whip through the dark.) */
-const S9_CAM = { l: { a: V(0.24, 0.07, -0.4), b: V(0.24, 0.09, -0.36), fov: 30 }, p: { a: V(0.2, 0.07, -0.46), b: V(0.2, 0.09, -0.42), fov: 44 } };
+ *  of a few cm (a → b). (It used to crane up past the camera to the skylight in one move: a whip through the dark.)
+ *  (sweep 7: nearer along the same line, 0.78 of the way, so the dial fills about half the frame's height; it sat small
+ *  in a mostly black frame) */
+const S9_CAM = { l: { a: V(0.19, 0.055, -0.31), b: V(0.19, 0.07, -0.28), fov: 30 }, p: { a: V(0.156, 0.055, -0.36), b: V(0.156, 0.07, -0.33), fov: 44 } };
 /** S9b: cut this many bars before the section's end (on a downbeat) to behind the tripod, low, looking up the aisle:
  *  a slow crane (a → b) and a tilt of the lens (pitch, radians) up to the skylight's star arcs */
 const S9B_BARS = 2;
