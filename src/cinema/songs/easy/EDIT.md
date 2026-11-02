@@ -279,7 +279,7 @@ The long slow moves (the pre crane, the intro push, ch2's pull-back) run on `gli
 
 **Adjust lyric placement or theme for a shot.**
 1. Each section's `lyrics(ctx, t)` returns the look for its lines: `place` ('low' / 'high' / 0..1 from the top), `x`, `width`, `theme` ('night' / 'paper' / 'red'), `font` ('serif' / 'mono' / default display), `scale`, `mode: 'quiet'` (when hero type already says the words) and `pulse`.
-2. Delegated chorus shots style their own lines: `lyrics()` in ch-fall.ts and ch-planet.ts.
+2. Delegated chorus shots style their own lines: `lyrics()` in ch-fall.ts and ch-planet.ts. chorus.ts's `lyrics()` wraps them all (`chorusLook()`) and adds the kit's `repeatInPlace` to every look, so the back-to-back identical "If anyone builds it, everyone dies" (58.3/60.5, 122.2/124.1/126.1, 197.8/200.2) cross-fade in place instead of stacking a copy under the new line. Keep it on every look the chorus returns: a flag that flips between frames mid-repeat makes the old line's exit jump.
 3. A pickup line wears the look of the section that owns it.
 4. Never let a line sit on the flap board's letters: put it on an empty row (the know shot projects `KNOW_LYRIC_ROW` through the shot's camera, `knowLyricPlace()` in chorus.ts) or on clear black (the intro's `LINE1_LEFT`). Change a look only when no line is on screen, or the words jump (the intro keeps `LINE1_LEFT` until `until` s after "know"; chorus `LOOK_AHEAD` switches to the next shot's look before its line pre-rolls).
 
