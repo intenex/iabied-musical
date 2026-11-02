@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { REEL } from '../look.ts';
 import { SHARED, A_V1 } from '../copy.ts';
-import { FilmStock, Intertitle, loadFilmFonts, filmT, silverMat } from '../../../heroes/al-film.ts';
+import { FilmStock, Intertitle, loadFilmFonts, filmT, silverMat, silver } from '../../../heroes/al-film.ts';
 import { AlPerson, armsAt, type IkTargets } from '../../../heroes/al-people.ts';
 import { AlGauge } from '../../../heroes/al-gauge.ts';
 import { QuartetInset } from '../../../heroes/al-people-inset.ts';
@@ -13,6 +13,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { contactCheck, boxOf } from '../../../kit/contact.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { Lab, LAB, Smoke } from './v1-lab.ts';
+import { pressCamera, posePressCamera, checkPressCamera } from './press-cam.ts';
 import { ethylInk, ethylDye, stuntPhoto } from './v1-art.ts';
 
 /**
@@ -114,6 +115,15 @@ let lab: Lab;
 let midgley: AlPerson;
 let official: AlPerson;
 let photogs: AlPerson[] = [];
+let pcams: THREE.Group[] = [];
+let basinRings: THREE.Mesh[] = [];
+/**
+ * (mv7 w11) S5b THE HAND-WASH at the basin (the critic: his hands sat still for the whole line): the rub's rate (Hz,
+ * on the undercranked film clock), its stroke (m, one hand forward as the other comes back), the pair's sway (m), how
+ * far a hand lifts as it comes forward (m); `show` = [s before "press", s after] over which he lifts his hands out of
+ * the basin, palms up (arms 'wash' → 'shrug'); `ring` = the rings on the gasoline (life s, radius m, opacity)
+ */
+const WASH = { rate: 1.2, stroke: 0.04, sway: 0.018, lift: 0.015, show: [0.15, 0.4] as [number, number], ring: { life: 0.7, r: 0.1, alpha: 0.45 } };
 let smokes: Smoke[] = [];
 let gauge: AlGauge;
 let slide: LanternSlide;
@@ -167,6 +177,17 @@ const section: CinemaSection = {
     official = new AlPerson('official', { mode: 'film', env: cin.envMap });
     photogs = [0, 1].map((v) => new AlPerson('photographer', { mode: 'film', variant: v, env: cin.envMap }));
     for (const p of [midgley, official, ...photogs]) lab.group.add(p.group);
+    // (mv7 w11) the photographers' press cameras under their left palms ('flash' gripped nothing)
+    pcams = photogs.map(() => pressCamera(cin));
+    for (const c of pcams) lab.group.add(c);
+    // (mv7 w11) the rings his rubbing hands spread on the basin's gasoline
+    basinRings = [0, 1].map(() => {
+      const r = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 40), new THREE.MeshBasicMaterial({ color: silver(1), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+      r.rotation.x = -Math.PI / 2;
+      r.visible = false;
+      lab.group.add(r);
+      return r;
+    });
     smokes = [new Smoke(), new Smoke()];
     for (const sm of smokes) lab.group.add(sm.group);
     // the gauge (B's), hung on the lab wall
@@ -353,6 +374,8 @@ const section: CinemaSection = {
     const mPos = atBasin ? new THREE.Vector3(LAB.basin.x, 0, LAB.basin.z - 0.42) : atEngine ? new THREE.Vector3(LAB.engine.x - 0.2, 0, LAB.engine.z - 0.5) : LAB.midgley.clone();
     const mWorld = (v: THREE.Vector3) => lab.group.localToWorld(v.clone());
     let ik: IkTargets | undefined = undefined;
+    let washOut = 0;
+    if (!atBasin) for (const r of basinRings) r.visible = false;
     const bottleHome = LAB.bottle.clone();
     const bottleUp = LAB.midgley.clone().add(new THREE.Vector3(0.32, 1.42, 0.38));
     if (atEngine) {
@@ -360,13 +383,29 @@ const section: CinemaSection = {
       const bulb = mWorld(lab.pipette.position.clone().add(new THREE.Vector3(0, 0.02, 0)));
       ik = { L: midgley.wristFor('L', 'pinch', bulb, new THREE.Vector3(0.2, -0.5, 0.6).normalize(), new THREE.Vector3(-1, 0, 0)), wL: 1 };
     } else if (atBasin) {
-      // he rubs his hands together in the basin, all smiles (undercranked)
+      // he rubs his hands together in the basin, all smiles (undercranked); (mv7 w11) WASH: the hands work against each
+      // other (one forward while the other comes back, each lifting a little as it comes forward, the pair swaying
+      // together), rings spreading on the gasoline; on "press" he lifts them out, palms up, for the cameras
       const b = LAB.basin.clone().add(new THREE.Vector3(0, 0.03, -0.02));
-      const rub = Math.sin(ftN * Math.PI * 2 * 1.6);
+      const ph = ftN * Math.PI * 2 * WASH.rate;
+      const rub = Math.sin(ph);
+      const sway = Math.sin(ph * 0.5) * WASH.sway;
       const fing = new THREE.Vector3(0, -0.35, 1).normalize();
-      const L = mWorld(b.clone().add(new THREE.Vector3(0.05 + rub * 0.02, 0, rub * 0.02)));
-      const R = mWorld(b.clone().add(new THREE.Vector3(-0.05 + rub * 0.02, 0.01, -rub * 0.02)));
-      ik = { L: midgley.wristFor('L', 'palm', L, fing, new THREE.Vector3(-0.6, -0.8, 0).normalize()), wL: 1, R: midgley.wristFor('R', 'palm', R, fing, new THREE.Vector3(0.6, -0.8, 0).normalize()), wR: 1 };
+      const L = mWorld(b.clone().add(new THREE.Vector3(0.05 + sway, WASH.lift * Math.max(0, rub), rub * WASH.stroke)));
+      const R = mWorld(b.clone().add(new THREE.Vector3(-0.05 + sway, 0.01 + WASH.lift * Math.max(0, -rub), -rub * WASH.stroke)));
+      washOut = minJerk(seg(ftN, T.press - WASH.show[0], T.press + WASH.show[1]));
+      ik = { L: midgley.wristFor('L', 'palm', L, fing, new THREE.Vector3(-0.6, -0.8, 0).normalize()), wL: 1 - washOut, R: midgley.wristFor('R', 'palm', R, fing, new THREE.Vector3(0.6, -0.8, 0).normalize()), wR: 1 - washOut };
+      // the rings: one from each hand as it pushes forward, spreading and fading (inside the basin's 0.19 m)
+      basinRings.forEach((ring, k) => {
+        const period = 1 / WASH.rate;
+        const born = Math.floor((ftN - k * period * 0.5) / period) * period + k * period * 0.5;
+        const age = ftN - born;
+        const m = ring.material as THREE.MeshBasicMaterial;
+        ring.visible = s === 'basin' && washOut < 0.99 && age < WASH.ring.life;
+        ring.position.set(LAB.basin.x + (k % 2 ? -0.045 : 0.045), 0.887 + 0.002, LAB.basin.z - 0.02);
+        ring.scale.setScalar(0.01 + (age / WASH.ring.life) * WASH.ring.r);
+        m.opacity = WASH.ring.alpha * (1 - age / WASH.ring.life) * (1 - washOut);
+      });
     } else if (!atBasin && raise > 0.001) {
       const bp = bottleHome.clone().lerp(bottleUp, raise);
       const grip = mWorld(bp.clone().add(new THREE.Vector3(0, 0.09, 0)));
@@ -382,7 +421,7 @@ const section: CinemaSection = {
       yaw: atEngine ? 0.2 : 0,
       film: true,
       frameT: ft,
-      arms: atBasin ? 'wash' : armsAt(ftN, [[0, 'rest'], [T.notion, 'rest']]),
+      arms: atBasin ? (washOut > 0 ? { wash: 1 - washOut, shrug: washOut } : 'wash') : armsAt(ftN, [[0, 'rest'], [T.notion, 'rest']]),
       ik,
       lean: atBasin ? 0.12 : atEngine ? 0.15 : 0,
       look: atBasin ? null : undefined,
@@ -421,8 +460,12 @@ const section: CinemaSection = {
       p.group.visible = s === 'basin';
       if (!p.group.visible) return;
       const at = i === 0 ? new THREE.Vector3(-0.35, 0, 0.75) : new THREE.Vector3(-0.05, 0, -0.05);
-      p.update(t, { pos: at, yaw: Math.atan2(LAB.basin.x - at.x, LAB.basin.z - at.z), arms: 'flash', film: true, frameT: ft, lean: 0.05 });
+      const yaw = Math.atan2(LAB.basin.x - at.x, LAB.basin.z - at.z);
+      p.update(t, { pos: at, yaw, arms: 'flash', film: true, frameT: ft, lean: 0.05 });
+      posePressCamera(pcams[i], p, yaw, 1);
+      checkPressCamera(`v1/photographer-${i}-hands-vs-camera`, t, pcams[i], p);
     });
+    pcams.forEach((c, i) => (c.visible = photogs[i].group.visible));
     gauge.update(t);
 
     // ---- the shots in the lab
