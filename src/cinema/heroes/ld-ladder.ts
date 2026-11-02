@@ -224,7 +224,7 @@ const at = (v: number | number[] | undefined, i: number) =>
 const BULB_VERT = /* glsl */ `
   attribute float iPlate; attribute float iIdx;
   uniform float uOn[16]; uniform float uT; uniform float uRate;
-  varying float vLevel; varying vec3 vN; varying vec3 vV; varying vec3 vW;
+  varying float vLevel; varying vec3 vN; varying vec3 vV; varying vec3 vW; varying vec3 vWN;
   void main(){
     float on = uOn[int(iPlate)];
     float step = floor(uT * uRate + 1e-4);
@@ -235,17 +235,25 @@ const BULB_VERT = /* glsl */ `
     vW = w.xyz;
     vec4 mv = viewMatrix * w;
     vN = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+    vWN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
     vV = -mv.xyz;
     gl_Position = projectionMatrix * mv;
   }`;
+/** an unlit bulb's reflection of the night (ldEnv, Fresnel-weighted): the dark plates' borders read as rows of glass */
+export const BULB_GLINT = 0.9;
 const BULB_FRAG = /* glsl */ `
   ${LD_GLSL}
   uniform vec3 uHot; uniform vec3 uWarm; uniform float uGain;
-  varying float vLevel; varying vec3 vN; varying vec3 vV; varying vec3 vW;
+  varying float vLevel; varying vec3 vN; varying vec3 vV; varying vec3 vW; varying vec3 vWN;
   void main(){
     float ndv = abs(dot(normalize(vN), normalize(vV)));
     vec3 lit = mix(uWarm * 2.0, uHot * 6.0, pow(ndv, 3.0)) * vLevel * uGain;
     vec3 glass = vec3(0.5, 0.45, 0.35) * (0.006 + 0.03 * pow(1.0 - ndv, 2.0)) + vec3(0.03) * pow(ndv, 40.0);
+    // an unlit bulb is a glass ball: it carries a small picture of the lit cloud (BULB_GLINT; sweep 7: they were dull
+    // beads, so a dark plate's border didn't read)
+    vec3 Vw = normalize(cameraPosition - vW);
+    float fr = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+    glass += ldEnv(reflect(-Vw, normalize(vWN))) * fr * ${BULB_GLINT.toFixed(3)};
     gl_FragColor = vec4(ldAtmos(glass * (1.0 - clamp(vLevel, 0.0, 1.0)) + lit, vW), 1.0);
   }`;
 
@@ -599,14 +607,15 @@ export class Ladder {
     }
     neon.build();
     this.group.add(neon.group);
-    const mk = (list: THREE.BufferGeometry[], color: string, rough: number, wet: number) => {
+    const mk = (list: THREE.BufferGeometry[], color: string, rough: number, wet: number, sheet?: { seed: number }) => {
       if (!list.length) return;
-      const m = new THREE.Mesh(mergeGeometries(list, false)!, ldSurface({ color, rough, wet, f0: 0.045, grit: 40 }));
+      const m = new THREE.Mesh(mergeGeometries(list, false)!, ldSurface({ color, rough, wet, f0: 0.045, grit: 40, sheet }));
       this.group.add(m);
     };
     mk(steel, PAINT.steel, 0.45, 0.6);
-    mk(pay, PAINT.payout, 0.5, 0.5);
-    mk(topc, PAINT.top, 0.5, 0.5);
+    // the plates' cans are sheet steel (ld-neon SHEET: seams, rivets, rain runs), each column on its own pattern
+    mk(pay, PAINT.payout, 0.5, 0.5, { seed: this.seed * 0.37 + 0.1 });
+    mk(topc, PAINT.top, 0.5, 0.5, { seed: this.seed * 0.37 + 0.6 });
     // bulbs
     if (bulbList.length) {
       const g = new THREE.SphereGeometry(0.021, 10, 8);
