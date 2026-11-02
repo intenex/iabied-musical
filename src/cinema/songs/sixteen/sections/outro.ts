@@ -79,10 +79,11 @@ const WALK_GAIN = 0.24;
  *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift (round 3: 0, as the
  *  tongs take the print: 0.3 s in, the ghost hand on the tongs came down over the tray macro's lens as a pale blob and
  *  a cone of forearm, review-a 251.2-251.6; later, the hanging print filled the lens like a curtain). The travel to
- *  the line starts at CLIP_AT (round 3: 1.9, was 2.2), so the line's frame waits half a second for the print, not 0.8 */
+ *  the line starts at CLIP_AT (round 3: 1.9, was 2.2; sweep 7: 1.45, 0.05 s after the cut, so the print rises into the
+ *  line's frame at once: it stood empty, bottles and the safelight, for about a second) */
 const DEVELOP_DUR = 2.6;
 const LIFT_AT = 1.4;
-const CLIP_AT = 1.9;
+const CLIP_AT = 1.45;
 const CLIP_DUR = 1.0;
 const LINE_CUT = 0;
 /** O6: the push from the tray onto the print ends this long after "Prepare" (s), on a minimum-jerk ease (round 3: it was
