@@ -1351,6 +1351,8 @@ export const smallpox3: Mask3D = {
 // brow, almond eyes under heavy lids with blank, carved irises (a statue's eyes),
 // full lips just parted, a firm chin. Calm and a little smug: we are the gods now.
 const HUMAN_EYE: MaskEye = { x: 0.185, y: 0.08, z: 0.325, r: 0.062, yaw: 0.2, tilt: -0.04, aspect: 0.26, pupil: 3 };
+/** the human mask's nose bridge: its rounding (mask units; sweep 7: it was a knife edge) */
+const NOSE_ROUND = 0.014;
 function humanSculpt(): MaskSculpt {
   const E = HUMAN_EYE;
   // a closed mouth with the faint upturned corners of an archaic smile
@@ -1370,7 +1372,9 @@ function humanSculpt(): MaskSculpt {
     // the Greek nose: one straight line from the brow, a narrow bridge, the tip and wings
     {
       const t = sat3((0.26 - y) / 0.4);
-      const nose = Math.max(ax * (2.1 - 0.7 * t) + (z - (0.41 + 0.15 * t)) * 0.9, -(z - 0.28), y - 0.27, -0.16 - y);
+      // (the bridge is rounded over NOSE_ROUND: a bare |x| here made a knife-edge crease that glinted as a jagged line at a close)
+      const bx = Math.sqrt(ax * ax + NOSE_ROUND * NOSE_ROUND) - NOSE_ROUND;
+      const nose = Math.max(bx * (2.1 - 0.7 * t) + (z - (0.41 + 0.15 * t)) * 0.9, -(z - 0.28), y - 0.27, -0.16 - y);
       d = smin3(d, nose, 0.035);
       d = smin3(d, ell3(ax, y, z, 0, -0.135, 0.535, 0.045, 0.035, 0.04), 0.03);
       d = smin3(d, ell3(ax, y, z, 0.052, -0.165, 0.475, 0.04, 0.03, 0.035), 0.03);

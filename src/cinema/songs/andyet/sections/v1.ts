@@ -10,7 +10,7 @@ import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
 import { knock, minJerk, move, reach, stagger } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handForPoint, planeBox, type Box } from '../../../kit/contact.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
-import { buildCast, poseCast, spotOf, candleClear, frameSpan, treeFrame, GODS6, type Cast } from './v1-stage.ts';
+import { buildCast, poseCast, spotOf, candleClear, frameSpan, treeFrame, treeLight, GODS6, type Cast } from './v1-stage.ts';
 import { TruckGhost, Lens } from './v1-props.ts';
 import { chip, ringCallout, footnote } from './v1-hud.ts';
 import { V1 } from '../copy.ts';
@@ -342,6 +342,8 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   }
   const P0 = cam.pos.clone().add(shake(t, 0.002 + 0.012 * kick, 11));
   ctx.cin.shot(P0, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus, roll });
+  // the redwood's own raking key and rim while it's on screen (v1-stage.ts TREE_LIGHT)
+  treeLight(W.cast, cam.pos, s === 'A' && sub.frameT >= T.redwood - WHIP_LEAD ? 1 : 0);
 }
 
 // ---------------------------------------------------------------- the masks

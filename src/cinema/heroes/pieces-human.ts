@@ -77,7 +77,9 @@ interface Look {
 /** colours and finishes per region: the human's whole palette */
 export const HUMAN_LOOK: Record<Region, Look> = {
   skin: { color: 0xeed6c4, rough: 0.5, coat: 0.18, sheen: 0.25, cavity: 0x9a6a4a, cavityAmt: 0.22 },
-  shirt: { color: 0xf6f2ea, rough: 0.44, coat: 0.4, sheen: 0.45, cavity: 0x6a6056, cavityAmt: 0.25, depth: 0.6 },
+  // (sweep 7, fifth pass: a pale blue oxford, matte cloth with a sheen; the warm cream with a clear-coat glaze it was read
+  //  as bare skin under the river shot's warm key, worst in 9:16's soft over-the-shoulder at 96.6)
+  shirt: { color: 0xcfd9e8, rough: 0.6, coat: 0.08, sheen: 0.6, cavity: 0x4a5566, cavityAmt: 0.3, depth: 0.6 },
   trousers: { color: 0x1d2333, rough: 0.46, coat: 0.3, sheen: 0.55, cavity: 0x04060b, cavityAmt: 0.55, ink: 0xa9b0c0, inkAmt: 0.32, depth: 0.7, glow: 0.25 },
   hair: { color: 0x261810, rough: 0.42, coat: 0.3, sheen: 0.35, cavity: 0x0a0604, cavityAmt: 0.6, ink: 0x0a0604, inkAmt: 0.35, depth: 1.0, glow: 0.4 },
   shoe: { color: 0x17100b, rough: 0.16, coat: 1.0, cavity: 0x000000, cavityAmt: 0.5, glow: 0.25 },
@@ -917,7 +919,7 @@ vec2 humanPattern(vec3 p){
     sh.fragmentShader = need(sh.fragmentShader, 'diffuseColor.rgb = mix(diffuseColor.rgb, uInk, clamp(gPat.y * uInkAmt, 0.0, 1.0));', 'diffuseColor.rgb = mix(diffuseColor.rgb, hInk, clamp(gPat.y * hInkA, 0.0, 1.0));');
     sh.fragmentShader = need(
       sh.fragmentShader,
-      'totalEmissiveRadiance += uBrainCol * uBrainAmt * spot * (0.07 + 1.8 * wire);',
+      'totalEmissiveRadiance += uBrainCol * uBrainAmt * spot * (uBrainSoft + 1.8 * wire);',
       /* glsl */ `{
             vec3 hq = (vObj - ${v3c(BRAIN_GLOW.c)}) / ${v3c(BRAIN_GLOW.r)};
             float above = vObj.y - (${f1(HAIRLINE.frontY)} + ${f1(HAIRLINE.slope)} * (vObj.z - ${f1(HAIRLINE.frontZ)}));
