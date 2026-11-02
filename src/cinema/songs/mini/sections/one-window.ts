@@ -25,9 +25,12 @@ import { MN } from '../palette.ts';
  *
  * API
  *   const win = new NightWindow(cin)                    add win.group to the scene (hidden until placed)
- *   win.place(camEnd, targetEnd, fov, aspect)           put the wall behind the subject, framed for the shot's END
- *                                                       camera (call each frame; cheap)
- *   win.update({ t, amt, breath, aviation })            amt 0..1 dims it all (ch2's beat cut); breath = orbBreath
+ *   win.place(camEnd, targetEnd, fov, aspect, portrait, spot?)   put the wall behind the subject, framed for the
+ *                                                       shot's END camera (call each frame; cheap); spot = { behind,
+ *                                                       at } overrides WINDOW_PLACE (the intro has its own)
+ *   win.update({ t, amt, breath, aviation, aperture? })  amt 0..1 dims it all (ch2's beat cut); breath = orbBreath;
+ *                                                       aperture overrides WINDOW_LENS.aperture (the self-defocus)
+ * Used by: ch1-hook.ts (ch1/ch2 ONE) and intro.ts (I2–I6: the same room, the same window).
  */
 export const WINDOW = {
   /** the opening's half width and half height (1.1 × 1.4 m) */
@@ -318,8 +321,8 @@ export class NightWindow {
   }
 
   /** put the wall behind the subject for a shot whose END camera is at camEnd looking at targetEnd */
-  place(camEnd: THREE.Vector3, targetEnd: THREE.Vector3, fov: number, aspect: number, portrait: boolean) {
-    const P = WINDOW_PLACE[portrait ? 'p' : 'l'];
+  place(camEnd: THREE.Vector3, targetEnd: THREE.Vector3, fov: number, aspect: number, portrait: boolean, spot?: { behind: number; at: [number, number] }) {
+    const P = spot ?? WINDOW_PLACE[portrait ? 'p' : 'l'];
     const d = targetEnd.clone().sub(camEnd);
     const D = d.length() + P.behind;
     d.normalize();
@@ -349,12 +352,13 @@ export class NightWindow {
   }
 
   /** per sub-frame, after cin.shot(): the camera's position and focus feed the self-defocus */
-  update(o: { t: number; amt?: number; breath?: number; aviation?: number }) {
+  update(o: { t: number; amt?: number; breath?: number; aviation?: number; aperture?: number }) {
     const cam = this.cin.camera;
     for (const mat of [this.plateMat, this.lightMat]) {
       mat.uniforms.uCam.value.copy(cam.position);
       mat.uniforms.uAmt.value = o.amt ?? 1;
       mat.uniforms.uTime.value = o.t;
+      mat.uniforms.uAp.value = o.aperture ?? WINDOW_LENS.aperture;
     }
     this.lightMat.uniforms.uBreath.value = o.breath ?? 0.5;
     this.lightMat.uniforms.uAvi.value = o.aviation ?? 1;

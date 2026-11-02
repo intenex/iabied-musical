@@ -6,8 +6,10 @@ import { VOICES } from '../look.ts';
 import { BR_LABS, BR_CHAIN, BR_ROUTES, BR_REPORT, BR_EARTH, BR_CURE, BR_CONTACTS, BR_JOBS } from '../copy.ts';
 import { seg, lerp, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { MnPhone, PHONE, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
+import { MnPhone, PHONE, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
+import { aviationPulse } from '../../../heroes/mn-chorus.ts';
+import { NightWindow } from './one-window.ts';
 import { caption as uiCaption, UI as KIT } from '../../../heroes/mn-ui.ts';
 import { MN } from '../palette.ts';
 import { brTimes, type BrTimes } from './br-time.ts';
@@ -50,6 +52,8 @@ import { MnOrb } from '../../../heroes/mn-orb.ts';
  *   CONTACTS → "Half"     POV: your favourites, one in ten fading       "Half a year: one in ten are gone"
  *   JOBS     → "The"      POV: Jobs, every listing FILLED · ANDROID; "Barely": the last flickers
  *                                                                          "The androids fill the empty jobs" / "Barely"
+ * The room (sweep 7): every phone shot is the phone held up in front of you in bed (BR_POSE), the bedroom window
+ * across the room behind it, far out of focus, with the bedside lamp in front of it (one-window.ts, BR_WINDOW).
  * Words: copy.ts D block (BR_*). Edit map: ../EDIT.md (D block).
  */
 
@@ -247,6 +251,19 @@ const CAP_BOX = {
 };
 /** the shutter (fraction of a frame) */
 const SHUTTER = 0.5;
+/** the phone shots' pose (sweep 7): held up in front of you in bed, the bedroom window across the room behind it (the
+ *  intro's, PRE1's, ONE's and v2's room; on 'held' the camera looked down past the phone into black) */
+const BR_POSE: PoseName = 'lying';
+/** the bedroom window (one-window.ts) behind every phone shot, framed in each shot's END camera per aspect (each shot
+ *  is a cut, and its tilt would carry a window fixed in the room out of frame): `behind` = units behind that camera's
+ *  target (nearer than v2's 38: these lenses are wider, so it fills about as much of the frame); `at` = the opening's
+ *  centre in that frame, -1..1 of the half-frame. 16:9 left of the phone, behind the read-along (the hand's side, right
+ *  of the phone, stays on the dark wall); 9:16 behind the phone, its lights in the side strips. Its self-defocus
+ *  aperture and brightness (dimmer than v2's: the colour has drained; the grade's `DRAIN.roomSat` greys it with the
+ *  room) */
+const BR_WINDOW = { l: { behind: 45, at: [-0.5, 0.5] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
+const BR_WINDOW_LENS = 0.06;
+const BR_WINDOW_AMT = 0.6;
 
 type Shot = 'labs' | 'chain' | 'alert' | 'routes' | 'report' | 'health' | 'scan' | 'earth' | 'cure' | 'contacts' | 'jobs';
 void SPREAD;
@@ -261,6 +278,7 @@ interface St {
   cure: LabelPrinter;
   orb: MnOrb;
   orbLight: THREE.PointLight;
+  win: NightWindow;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -324,7 +342,7 @@ function routeWaves(T: BrTimes, t: number) {
 
 /** the held phone's resting frame (no handheld drift): the camera frames this, so the phone's tremor shows */
 function baseFrame(phone: MnPhone) {
-  const P = phone.poseOf('held');
+  const P = phone.poseOf(BR_POSE);
   const m = new THREE.Matrix4().compose(P.pos, P.quat, V(1, 1, 1));
   const n = V(0, 0, 1).applyQuaternion(P.quat);
   const up = V(0, 1, 0).applyQuaternion(P.quat);
@@ -342,8 +360,8 @@ const lerpCam = (a: Cam, b: Cam, k: number): Cam => ({
   fov: lerp(a.fov, b.fov, k),
 });
 
-/** pose the camera on the held phone's screen */
-function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam, macro = 0) {
+/** the camera on the held phone's screen (phoneShot poses it; the window is placed in each shot's end camera) */
+function phoneCam(ctx: SectionCtx, phone: MnPhone, c: Cam, macro = 0) {
   const cin = ctx.cin;
   const B = baseFrame(phone);
   const target = B.pt(c.u, c.v);
@@ -360,7 +378,13 @@ function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam, macro = 0) {
   const r = new THREE.Vector3().crossVectors(f, V(0, 1, 0)).normalize();
   const u = new THREE.Vector3().crossVectors(r, f);
   const lean = Math.atan2(B.up.dot(r), B.up.dot(u));
-  cin.shot(pos, look, { fov: c.fov, focus: dist, aperture: dist * lerp(APERTURE, APERTURE_MACRO, macro), roll: -LEVEL * lean });
+  return { pos, look, fov: c.fov, focus: dist, aperture: dist * lerp(APERTURE, APERTURE_MACRO, macro), roll: -LEVEL * lean };
+}
+
+/** pose the camera on the held phone's screen */
+function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam, macro = 0) {
+  const f = phoneCam(ctx, phone, c, macro);
+  ctx.cin.shot(f.pos, f.look, { fov: f.fov, focus: f.focus, aperture: f.aperture, roll: f.roll });
 }
 
 /** the room's low-light phone-camera grade, drained */
@@ -408,7 +432,9 @@ const section: CinemaSection = {
     // the orb's pastel light on the strip and the printer
     const orbLight = new THREE.PointLight(new THREE.Color(MN.lilac), 6, 12, 2);
     ctx.group.add(orbLight);
-    ST.set(ctx, { T, phone, routes, earth, cure, orb, orbLight });
+    const win = new NightWindow(cin);
+    ctx.group.add(win.group);
+    ST.set(ctx, { T, phone, routes, earth, cure, orb, orbLight, win });
   },
 
   prepare(ctx, t) {
@@ -434,6 +460,7 @@ const section: CinemaSection = {
     st.cure.group.visible = shot.id === 'cure';
     st.orb.mesh.visible = shot.id === 'cure';
     st.orbLight.visible = shot.id === 'cure';
+    st.win.group.visible = false;
     cin.scene.background = new THREE.Color(0x000000);
     if (isPhone) {
       // the thumb: taps the alibi chip (REPORT) and "Mild" (HEALTH); rests otherwise
@@ -454,7 +481,10 @@ const section: CinemaSection = {
         // the alert's buzz: three pulses
         taps = [T.theres, T.theres + 0.14, T.theres + 0.28];
       }
-      phone.update(t, { pose: 'held', thumb, taps, rest: THUMB_REST, bright: 1 + 0.04 * kick });
+      // the room's own window is off: the NightWindow draws it, defocused (placed after phone.update: the pose is set)
+      phone.update(t, { pose: BR_POSE, thumb, taps, rest: THUMB_REST, bright: 1 + 0.04 * kick, roomWindow: false, backdrop: 0 });
+      const ref = phoneCam(ctx, phone, CAMS[shot.id][P ? 'p' : 'l'][1]);
+      st.win.place(ref.pos, ref.look, ref.fov, cin.W / cin.H, P, BR_WINDOW[P ? 'p' : 'l']);
       // the camera
       const c = CAMS[shot.id][P ? 'p' : 'l'];
       let cam = lerpCam(c[0], c[1], minJerk(u));
@@ -476,6 +506,7 @@ const section: CinemaSection = {
         cam = { ...cam, u: P ? 0.5 : oa.u - 0.12, v: oa.v + (P ? 0.17 : 0.08), size: lerp(sz[0], sz[1], ci.k), tilt: c[1].tilt };
       }
       phoneShot(ctx, phone, cam, macro);
+      st.win.update({ t, amt: BR_WINDOW_AMT, breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: BR_WINDOW_LENS });
       const drain = minJerk(seg(t, T[DRAIN.from], T[DRAIN.to]));
       gradeRoom(ctx, shot.id === 'labs' ? lerp(1, DRAIN.roomSat, drain) : DRAIN.roomSat, 1 + 0.05 * kick);
     } else if (shot.id === 'routes') {
