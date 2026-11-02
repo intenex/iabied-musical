@@ -96,9 +96,10 @@ export interface LyricLook {
   /**
    * an identical repeat cross-fades in place instead of stacking. When a lead line has the same words as the lead
    * line before it (case and punctuation aside), both styled by this call, and arrives while that one is still up,
-   * the older copy doesn't rise out of its way: it stays on the anchor and fades out over REPEAT_XFADE from the
-   * moment the repeat arrives (before its last word ends, if need be: only here), and the repeat fades in on the
-   * same spot with no rise, blur or light sweep, so the highlight simply starts over. For a chanted refrain (No.
+   * the older copy doesn't rise out of its way: it stays on the anchor, on top, and fades out over REPEAT_XFADE
+   * from the moment the repeat arrives, or once its last word has lit (REPEAT_HOLD after it starts) if that's later
+   * (before its last word ends, if need be: only here); the repeat fades in under it on the same spot with no rise,
+   * blur or light sweep, so every sung word lights and the highlight simply starts over. For a chanted refrain (No.
    * 01's "IF ANYONE BUILDS IT, EVERYONE DIES" x3, where a blurred copy sat under the identical new line for ~0.3 s).
    * Opt-in; off by default.
    */
@@ -122,6 +123,8 @@ const FIRED_HANDOFF = 2 / 30;
 export const CLEAR_FIRST = 0.2;
 /** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
 const REPEAT_XFADE = 0.25;
+/** `repeatInPlace`: how long the older copy's last word shows lit before its cross-fade may start (s), so it's seen lighting */
+const REPEAT_HOLD = 0.08;
 
 /**
  * THE UNSUNG WORDS (the read-ahead): how a line's not-yet-sung words are drawn, per theme. They used to be the
@@ -506,10 +509,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     !!o && !!n && (!only || (only(o) && only(n))) && windowOf(n, undefined).appear < windowOf(o, n).vanish && wordsOf(o) === wordsOf(n);
   const win = (arr: TimedLine[], i: number) => {
     const w = windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
-    // repeatInPlace: the older copy cross-fades out over REPEAT_XFADE as its repeat arrives; the repeat arrives in its place
+    // repeatInPlace: the older copy cross-fades out over REPEAT_XFADE as its repeat arrives, but not before its last
+    // word has lit (REPEAT_HOLD); the repeat arrives in its place
     if (look.repeatInPlace && arr === leads) {
       if (repeats(arr[i], arr[i + 1])) {
-        w.outFrom = windowOf(arr[i + 1], undefined).appear;
+        const lastWord = arr[i].words[arr[i].words.length - 1];
+        w.outFrom = Math.max(windowOf(arr[i + 1], undefined).appear, (lastWord?.t0 ?? arr[i].t0) + REPEAT_HOLD);
         w.vanish = w.outFrom + REPEAT_XFADE;
       }
       if (repeats(arr[i - 1], arr[i])) w.replaces = arr[i - 1];
@@ -788,9 +793,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.print) printSlip(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
     else scrim(cin, gx, 'center', gy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
+  // repeatInPlace: a repeat is drawn under the copy it replaces, which dissolves off it (its last word lights on top)
+  const order = [...drawn];
+  for (let k = 1; k < order.length; k++) if (order[k].w.replaces !== undefined && order[k].w.replaces === order[k - 1].l) [order[k - 1], order[k]] = [order[k], order[k - 1]];
   // (with a fading plate's layer: its own lines go on the layer, it's laid in, then any other line on top)
   const lines = (pick: (f: Fired | undefined) => boolean) => {
-    for (const d of drawn) {
+    for (const d of order) {
       const f = fireOf(d);
       if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0, f);
     }
