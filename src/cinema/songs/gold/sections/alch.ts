@@ -75,10 +75,13 @@ const WELL_ELEV = 30;
  * its shadows and the daylight reads as light, not as a paler page (it read as a pale, flat page filling the frame,
  * 123.4-127.6). The grade gains `contrast`, the lens's falloff `vignette` and the exposure x`expo`, eased in over
  * `in` s as the leaf to CHAP. II lands; the fill is held down as the morning grows (from "Five"); both give way to the
- * full morning over the turn to the keynote and the crane down (`out` s from the turn), so the keynote's light is
- * unchanged. Raise `fill` toward 1 and `contrast`/`vignette` toward 0 for the flatter look
+ * full morning in the held wide of the turn to the keynote, from the cut to the wide (CUTS.wide before the turn) to
+ * `out` s after the turn starts (the leaf lands at TURN_STAGE_DUR), so the turning leaf's own light carries the change
+ * and the crane down to the keynote runs under its unchanged light (pass 13 had it over the turn and the whole crane:
+ * the stage brightened as the camera came down, 129.6-130.4). Raise `fill` toward 1 and `contrast`/`vignette` toward 0
+ * for the flatter look
  */
-const OPENING_LIGHT = { fill: 0.2, contrast: 0.14, vignette: 0.35, expo: 0.95, in: 0.6, out: TURN_STAGE_DUR + 1.5 };
+const OPENING_LIGHT = { fill: 0.2, contrast: 0.14, vignette: 0.35, expo: 0.95, in: 0.6, out: TURN_STAGE_DUR + 0.3 };
 
 interface St {
   B: Bridge;
@@ -155,7 +158,7 @@ const section: CinemaSection = {
     B.attach(ctx);
     B.update(sub.t);
     // the opening's light: the fill held down while the morning's shaft grows (OPENING_LIGHT)
-    const openOut = 1 - minJerk(seg(sub.t, B.turns.stage, B.turns.stage + OPENING_LIGHT.out));
+    const openOut = 1 - minJerk(seg(sub.t, B.turns.stage - CUTS.wide, B.turns.stage + OPENING_LIGHT.out));
     const landed = B.turns.ch2 + TURN_CH2_DUR;
     const openK = minJerk(seg(sub.t, landed - OPENING_LIGHT.in * 0.5, landed + OPENING_LIGHT.in * 0.5)) * openOut;
     const fillK = 1 - (1 - OPENING_LIGHT.fill) * (B.morning(sub.t) / MORNING_MAX) * openOut;
