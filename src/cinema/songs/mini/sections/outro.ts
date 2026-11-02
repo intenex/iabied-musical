@@ -6,15 +6,16 @@ import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { spotTime } from './lyric-spot.ts';
 import { Crowd, type WindowRef } from '../../../heroes/mn-chorus.ts';
-import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
+import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { orbBreath, type OrbLook } from '../../../heroes/mn-orb.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { cityShotF5, cityUpdate, cityMarks, drawCityHud, f5Span } from './final-city.ts';
 import { outroScreen, JOIN, stripCenter } from './outro-screens.ts';
 import { Afternoon } from './outro-day.ts';
-import { phoneShot } from './final-lens.ts';
-import { curve, type Key } from '../../../kit/motion.ts';
+import { phoneShot, phoneCamera } from './final-lens.ts';
+import { NightWindow } from './one-window.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { EndCard } from './outro-endcard.ts';
 
 /**
@@ -30,7 +31,9 @@ import { EndCard } from './outro-endcard.ts';
  *   O0 QUIET   start → "Another"          the final's last shot carried on (final-city.ts): the city's windows
  *                                        going out, the camera rising; the toast leaves
  *   O1 LOCK    "Another" → the chat       the phone in your hand a year later, 2:14 PM, curtains drawn on a grey
- *                                        afternoon (outro-day.ts). THE LOG's banner ANOTHER YEAR PASSES.,
+ *                                        afternoon: held up in front of you in bed (OUT_POSE), the bedroom window
+ *                                        behind it as in pre1/v2/br, by day (one-window.ts `day`, OUT_WINDOW; its
+ *                                        light: outro-day.ts). THE LOG's banner ANOTHER YEAR PASSES.,
  *                                        Sable-mini's notification counting up to a message a day for a year;
  *                                        on "Your" the Health banner, on "doctor" the app opens: the doctor is
  *                                        the orb; "The doctor will see you now" on "now"; your thumb taps Join
@@ -62,13 +65,15 @@ const JOIN_LAG = 0.35;
  * to words, and RESTS between its two moves (the user's rule, 2026-10-22: no camera that never settles): the whole
  * lock screen as it wakes → the notification stack while the count rolls ("passes") → the appointment card with
  * Join once the app opens ("doctor"). In 16:9 the phone sits RIGHT of centre (frame widths) and the LOG's lines
- * sit on the dark to its left. O1_MOVE: each move's length (s).
+ * sit on the dark to its left. O1_MOVES: each move starts `lead` s before its word and runs `dur` s, a min-jerk ease
+ * in log size (an even zoom: no kick as it starts or lands; sweep 7: the push to the stack was a 1.1 s cubic,
+ * 27 px a frame with a 4.2 px/frame² kink at 185.0).
  */
 const O1 = {
   l: { whole: [900, 0.5], stack: [470, 0.39], card: [580, 0.45], right: 0.15 },
   p: { whole: [1000, 0.5], stack: [740, 0.4], card: [770, 0.45], right: 0 },
 };
-const O1_MOVE = 1.1;
+const O1_MOVES = { stack: { lead: 0.35, dur: 1.55 }, card: { lead: 0.1, dur: 1.1 } };
 /** O3: the chat (size, v): the header to the field at first → after "cancer." the bubbles and the empty strip */
 const O3 = { l: { a: [580, 0.45], b: [400, 0.56], right: 0.15 }, p: { a: [770, 0.45], b: [720, 0.52], right: 0 } };
 /** O3: where the thumb comes to hover after "cancer." (UI points from the empty strip's centre, lift mm): beside
@@ -90,20 +95,33 @@ const DARK = { from: 2.4, to: 0.6 };
 const LEAK = 1.4;
 /** O5: the leak's light on the sheets (a lilac point inside the face-down body; no shadows, so it pools round the edges) */
 const LEAK_LIGHT = { color: '#B79BFF', power: 9, dist: 7, y: 0.05 };
-/** the afternoon behind the curtains, per shot (0 = A's night room) */
+/** the afternoon behind the curtains, per shot (0 = A's night room): its light in the room (outro-day.ts) */
 const DAY = { O1: 1, O3: 1, O4: 0.9, O5: 0.5 };
+/** O1–O4: the phone is held up in front of you in bed, as in pre1, v2 and br (the cameras frame its rest pose, so
+ *  every framing, the thumb and the tap are the same in the phone's frame) */
+const OUT_POSE: PoseName = 'lying';
+/** O1–O4: the bedroom window by day behind the phone (one-window.ts, day 1: the curtains drawn, grey daylight through
+ *  them), fixed in the room for the whole take, framed in the take's reference camera (O1's card framing, OUT_REF):
+ *  16:9 upper left above the read-along, where br had it at night (the hand's side dark); 9:16 behind the phone, its
+ *  light in the side strips. `behind` = units behind the camera's target; `at` = the opening's centre in the frame */
+const OUT_WINDOW = { l: { behind: 45, at: [-0.5, 0.58] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
+const OUT_REF = 'card' as const;
+/** the window's brightness per shot (O4 dims with the screen), and its own lens (the self-defocus) */
+const OUT_WINDOW_AMT = { O1: 1, O3: 0.9, O4: 0.8 };
+const OUT_WINDOW_LENS = 0.06;
 /** where the read-along sits per shot (fraction of frame height; x and width fractions of the frame width) */
 /** O3: the AI doctor's "I'm sorry." / "You have cancer." (the film's payoff) drawn this much larger than the
  *  read-along's sans (16:9 / 9:16); they were 'quiet' (0.72x) beside the screen's small bubbles */
 const PAYOFF = { l: 1.7, p: 1.4 };
 const LYRIC: Record<Shot, { l: LyricLook; p: LyricLook }> = {
   // (O0 carries THE LOG's first line in from the city: the same place as O1, so it doesn't jump on the cut)
-  O0: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
-  O1: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
+  // (16:9 O0–O4: under the window by day, on the dark wall: place 0.64; it was 0.5 on black)
+  O0: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
+  O1: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
   // (O3: full size, not 'quiet', and the doctor's lines PAYOFF times larger; 9:16 at O4's height, so the whisper read
   // ahead into O3 doesn't jump or change size on the cut)
-  O3: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
-  O4: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
+  O3: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
+  O4: { l: { place: 0.64, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
   O5: { l: { place: 0.82 }, p: { place: 0.8 } },
   O6: { l: { place: 0.86 }, p: { place: 0.84 } },
 };
@@ -137,6 +155,7 @@ interface State {
   marks: WindowRef[];
   phone: MnPhone;
   day: Afternoon;
+  win: NightWindow;
   card: EndCard;
   tJoin: number;
   leak: THREE.PointLight;
@@ -156,13 +175,15 @@ const section: CinemaSection = {
     ctx.group.add(phone.group);
     const day = new Afternoon();
     ctx.group.add(day.group);
+    const win = new NightWindow(ctx.cin);
+    ctx.group.add(win.group);
     const card = new EndCard(ctx.cin);
     ctx.group.add(card.group);
     const tJoin = T.nowEnd + JOIN_LAG;
     phone.screen.draw = (c, t) => outroScreen(c, t, T, look(ctx, t), tJoin);
     const leak = new THREE.PointLight(LEAK_LIGHT.color, 0, LEAK_LIGHT.dist, 2);
     ctx.group.add(leak);
-    ST.set(ctx, { T, FT, crowd, marks, phone, day, card, tJoin, leak });
+    ST.set(ctx, { T, FT, crowd, marks, phone, day, win, card, tJoin, leak });
   },
 
   prepare(ctx, t) {
@@ -186,6 +207,15 @@ const section: CinemaSection = {
     card.group.visible = shot === 'O6';
     st.leak.intensity = 0;
     day.update(shot === 'O0' || shot === 'O6' ? 0 : DAY[shot]);
+    st.win.group.visible = false;
+    // O1–O4: the window by day, fixed for the take (placed after phone.update: the pose is set), its light from it
+    const lit = (s: 'O1' | 'O3' | 'O4') => {
+      const R = O1[k];
+      const ref = phoneCamera(cin, phone, { size: R[OUT_REF][0], v: R[OUT_REF][1], fov: 30, right: R.right, align: ALIGN });
+      st.win.place(ref.pos, ref.target, ref.fov, cin.W / cin.H, cin.portrait, OUT_WINDOW[k]);
+      st.win.update({ t, amt: OUT_WINDOW_AMT[s], day: 1, aperture: OUT_WINDOW_LENS });
+      day.update(DAY[s], { curtain: false, from: st.win.center() });
+    };
 
     if (shot === 'O0') {
       cityShotF5(cin, crowd, t, ...f5Span(FT));
@@ -207,33 +237,34 @@ const section: CinemaSection = {
     if (shot === 'O1') {
       const on = smooth(seg(t, b.o1, b.o1 + WAKE));
       const thumb = phone.tapAt(t, [{ x: JOIN.x + JOIN.w / 2, y: JOIN.y + JOIN.h / 2, t: st.tJoin }], { x: 330, y: 690 });
-      phone.update(t, { pose: 'held', on, thumb, taps: [st.tJoin] });
+      phone.update(t, { pose: OUT_POSE, on, thumb, taps: [st.tJoin], roomWindow: false, backdrop: 0 });
       const C = O1[k];
-      // every key rests (d: 0), so the camera holds between the two moves instead of flowing through them
-      const keys = (i: 0 | 1): Key[] => [
-        { t: b.o1, v: C.whole[i], d: 0 },
-        { t: T.passes - 0.3, v: C.whole[i], d: 0 },
-        { t: T.passes - 0.3 + O1_MOVE, v: C.stack[i], d: 0 },
-        { t: T.doctor - 0.1, v: C.stack[i], d: 0 },
-        { t: T.doctor - 0.1 + O1_MOVE, v: C.card[i], d: 0 },
-      ];
-      phoneShot(cin, phone, { size: curve(t, keys(0)), v: curve(t, keys(1)), fov: 30, right: C.right, align: ALIGN, t });
+      // two moves, each from rest to rest, so the camera holds between them instead of flowing through them
+      const M = O1_MOVES;
+      const m1 = minJerk(seg(t, T.passes - M.stack.lead, T.passes - M.stack.lead + M.stack.dur));
+      const m2 = minJerk(seg(t, T.doctor - M.card.lead, T.doctor - M.card.lead + M.card.dur));
+      const [a, z, m] = m2 > 0 ? [C.stack, C.card, m2] : [C.whole, C.stack, m1];
+      const size = Math.exp(lerp(Math.log(a[0]), Math.log(z[0]), m));
+      phoneShot(cin, phone, { size, v: lerp(a[1], z[1], m), fov: 30, right: C.right, align: ALIGN, t });
+      lit('O1');
     } else if (shot === 'O3') {
       // after "cancer." the thumb comes up over the empty suggestion strip and hovers: nothing to tap
       const sc = stripCenter();
       const come = smooth(seg(t, T.cancerEnd + 0.5, T.cancerEnd + 1.6));
       // it hovers just right of and below the words, so "No suggestions" stays in plain sight (O3_THUMB)
       const thumb = { x: lerp(340, sc.x + O3_THUMB.dx, come), y: lerp(760, sc.y + O3_THUMB.dy, come), lift: lerp(10, O3_THUMB.lift, come) + (0.5 * Math.sin(t * 1.3) + 0.3 * Math.sin(t * 2.7 + 1.1)) * come };
-      phone.update(t, { pose: 'held', thumb, bright: CHAT_BRIGHT });
+      phone.update(t, { pose: OUT_POSE, thumb, bright: CHAT_BRIGHT, roomWindow: false, backdrop: 0 });
       const C = O3[k];
       const u = easeInOutCubic(seg(t, T.cancerEnd, T.cancerEnd + O3_PUSH));
       phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: ALIGN, t });
+      lit('O3');
     } else if (shot === 'O4') {
       const bright = lerp(CHAT_BRIGHT, DIM, smooth(seg(t, T.hereEnd + 0.3, T.hereEnd + 1.2)));
-      phone.update(t, { pose: 'held', bright, rest: { x: 330, y: 700, lift: 9 } });
+      phone.update(t, { pose: OUT_POSE, bright, rest: { x: 330, y: 700, lift: 9 }, roomWindow: false, backdrop: 0 });
       const C = O4[k];
       const u = easeInOutCubic(seg(t, b.o4, b.o5));
       phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: ALIGN, t });
+      lit('O4');
     } else {
       const bright = LEAK * (1 - smooth(seg(t, b.o6 - DARK.from, b.o6 - DARK.to)));
       phone.update(t, { pose: 'faceDown', on: 1, bright, hand: 0 });

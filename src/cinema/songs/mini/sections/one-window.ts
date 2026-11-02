@@ -28,9 +28,17 @@ import { MN } from '../palette.ts';
  *   win.place(camEnd, targetEnd, fov, aspect, portrait, spot?)   put the wall behind the subject, framed for the
  *                                                       shot's END camera (call each frame; cheap); spot = { behind,
  *                                                       at } overrides WINDOW_PLACE (the intro has its own)
- *   win.update({ t, amt, breath, aviation, aperture? })  amt 0..1 dims it all (ch2's beat cut); breath = orbBreath;
- *                                                       aperture overrides WINDOW_LENS.aperture (the self-defocus)
- * Used by: ch1-hook.ts (ch1/ch2 ONE) and intro.ts (I2–I6: the same room, the same window).
+ *   win.update({ t, amt, breath, aviation, aperture?, day? })  amt 0..1 dims it all (ch2's beat cut); breath = orbBreath;
+ *                                                       aperture overrides WINDOW_LENS.aperture (the self-defocus);
+ *                                                       day 0..1 = the same window by day, the curtains drawn (DAY)
+ *   win.center()                                        the opening's centre (world): where its light comes from
+ *
+ * BY DAY (the outro, a year later: 2:14 PM, the curtains drawn on a grey afternoon): two curtain panels hang over the
+ * whole window from a rod above the frame to below the sill; the overcast sky behind the glass comes through the
+ * fabric (brighter between its folds, the mullion and transom soft shadows through it) and through a sliver where the
+ * panels don't quite meet; the wall round it catches a cool spill. No city lights.
+ * Used by: ch1-hook.ts (ch1/ch2 ONE) and intro.ts (I2–I6: the same room, the same window), pre1, v2, br; outro.ts
+ * (O1–O4, by day).
  */
 export const WINDOW = {
   /** the opening's half width and half height (1.1 × 1.4 m) */
@@ -66,6 +74,20 @@ export const CITY_LIGHTS = { n: 300, share: [0.52, 0.22, 0.12, 0.14], gain: 0.75
 
 /** the cloud deck and the towers seen through the glass (linear RGB) */
 const SKY = { low: [0.085, 0.045, 0.032], mid: [0.032, 0.022, 0.05], high: [0.008, 0.008, 0.02] };
+
+/** BY DAY (update's `day`): the overcast daylight (linear, a little cool); how much of it comes through the fabric
+ *  between its folds and how deep the folds shade it; how much the fabric diffuses the window behind it (units); the
+ *  sliver where the panels meet (x as a share of the half width, its width in units, its light); the wall's spill;
+ *  how far the curtains reach past the frame (each side, above the frame for the rod, below the sill) */
+export const DAY = {
+  light: [0.6, 0.66, 0.74] as [number, number, number],
+  through: 0.24,
+  fold: 0.5,
+  diffuse: 0.9,
+  gap: { at: 0.14, w: 0.28, gain: 0.85 },
+  spill: 0.05,
+  reach: { side: 0.8, top: 1.6, bottom: 0.9 },
+};
 
 const MASK_GLSL = /* glsl */ `
   uniform vec2 uHalf; uniform float uFrame, uMull, uTransom, uSheerReach, uSheerFolds, uDrapeIn;
@@ -119,6 +141,7 @@ export class NightWindow {
       uAp: { value: WINDOW_LENS.aperture },
       uAmt: { value: 1 },
       uTime: { value: 0 },
+      uDay: { value: 0 },
     };
     // ---- the wall plate (drawn from the un-jittered camera; every edge pre-blurred by its circle of confusion)
     this.plateMat = new THREE.ShaderMaterial({
@@ -132,13 +155,20 @@ export class NightWindow {
         uSkyMid: { value: lin3(SKY.mid) },
         uSkyHigh: { value: lin3(SKY.high) },
         uAmber: { value: new THREE.Color(MN.amber) },
+        uDayLight: { value: lin3(DAY.light) },
+        uDayThrough: { value: DAY.through },
+        uDayFold: { value: DAY.fold },
+        uDayDiffuse: { value: DAY.diffuse },
+        uDayGap: { value: new THREE.Vector3(DAY.gap.at, DAY.gap.w, DAY.gap.gain) },
+        uDaySpill: { value: DAY.spill },
+        uDayReach: { value: new THREE.Vector3(DAY.reach.side, DAY.reach.top, DAY.reach.bottom) },
       },
       vertexShader: /* glsl */ `
         uniform mat4 uBaseView, uBaseProj; varying vec3 vW;
         void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = uBaseProj * uBaseView * w; }`,
       fragmentShader: /* glsl */ `
-        uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall;
-        uniform vec3 uWc, uWX, uWY, uCam, uWall, uSkyLow, uSkyMid, uSkyHigh, uAmber;
+        uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall, uDay, uDayThrough, uDayFold, uDayDiffuse, uDaySpill;
+        uniform vec3 uWc, uWX, uWY, uCam, uWall, uSkyLow, uSkyMid, uSkyHigh, uAmber, uDayLight, uDayGap, uDayReach;
         varying vec3 vW;
         ${MASK_GLSL}
         // the towers beyond: soft bodies (a dim wash of countless windows), tops at these heights (share of the opening)
@@ -202,6 +232,30 @@ export class NightWindow {
           float rim = exp(-max(0.0, drapeEdge(p.y) - p.x)/0.6) * smoothstep(-uHalf.y - uFrame, uHalf.y*0.5, p.y);
           vec3 drape = uWall*(0.5 + 0.5*dfo) + (uSkyLow*0.45 + uAmber*0.004) * rim * (0.5 + 0.5*dfo);
           col = mix(col, drape, dc);
+          // ---- BY DAY: the curtains drawn over the whole window, the overcast sky coming through them
+          if (uDay > 0.001) {
+            // the sky behind the glass, as the fabric sees it (diffused), brighter high
+            float lit = glassM(p, b + uDayDiffuse) * (0.7 + 0.3*smoothstep(-uHalf.y, uHalf.y, p.y));
+            // the folds (vertical, uneven); their contrast fades as the blur grows past them
+            float fa = clamp(1.0 - b/3.0, 0.3, 1.0);
+            float fd = 0.5 + 0.5*cos(p.x*2.1 + 0.9*sin(p.y*0.23 + 0.5) + 0.7*sin(p.x*0.63 + 1.1));
+            float fabric = mix(1.0, mix(1.0 - uDayFold, 1.0, fd), fa);
+            // where the two panels meet: a sliver of the sky itself
+            float gx = uHalf.x*uDayGap.x + 0.18*sin(p.y*0.31 + 0.9);
+            float gap = (1.0 - smoothstep(uDayGap.y*0.5, uDayGap.y*0.5 + b + 0.12, abs(p.x - gx))) * glassM(p, b);
+            // the curtains' extent: the rod above the frame to below the sill, past the frame each side
+            float cx = uHalf.x + uFrame + uDayReach.x;
+            float cy0 = sy0 - uDayReach.z;
+            float cy1 = uHalf.y + uFrame + uDayReach.y;
+            float cov = box2(p, vec2(-cx, cy0), vec2(cx, cy1), b);
+            // the wall round it: the daylight's cool spill, falling off from the curtains
+            vec2 qd = max(abs(p - vec2(0.0, 0.5*(cy0 + cy1))) - vec2(cx, 0.5*(cy1 - cy0)), 0.0);
+            vec3 wallD = uWall + uDayLight * uDaySpill * exp(-length(qd)/uSpillFall);
+            // the fabric: the room's dim light on its folds, and the sky through it
+            vec3 cloth = uWall*(0.8 + 0.5*fd) + uDayLight*uDaySpill*0.6*fabric + uDayLight*(uDayThrough*fabric*lit + gap*uDayGap.z);
+            vec3 dayCol = mix(wallD, cloth, cov);
+            col = mix(col, dayCol, uDay);
+          }
           gl_FragColor = vec4(col * uAmt, 1.0);
         }`,
       depthWrite: false,
@@ -290,7 +344,7 @@ export class NightWindow {
           vCol = color * a * uGain * clamp(pow(ref/sz, 1.4), 0.25, 1.4);
         }`,
       fragmentShader: /* glsl */ `
-        uniform float uAmt, uAspect; varying vec3 vCol; varying vec2 vUV; varying float vK; varying float vSize; varying vec2 vNdc;
+        uniform float uAmt, uAspect, uDay; varying vec3 vCol; varying vec2 vUV; varying float vK; varying float vSize; varying vec2 vNdc;
         ${MASK_GLSL}
         void main(){
           vec2 q = (gl_PointCoord - 0.5) * vec2(2.0, -2.0);
@@ -307,7 +361,7 @@ export class NightWindow {
           float m = glassM(pw, b) * sheerT(pw, b) * (1.0 - drapeC(pw, b));
           // a real lens's disc: a slightly brighter rim, a soft centre
           float prof = mix(0.82, 1.0, smoothstep(0.45, 0.97, r));
-          gl_FragColor = vec4(vCol * disc * m * prof * uAmt, 1.0);
+          gl_FragColor = vec4(vCol * disc * m * prof * uAmt * (1.0 - uDay), 1.0);
         }`,
       transparent: true,
       depthWrite: false,
@@ -352,16 +406,24 @@ export class NightWindow {
   }
 
   /** per sub-frame, after cin.shot(): the camera's position and focus feed the self-defocus */
-  update(o: { t: number; amt?: number; breath?: number; aviation?: number; aperture?: number }) {
+  update(o: { t: number; amt?: number; breath?: number; aviation?: number; aperture?: number; day?: number }) {
     const cam = this.cin.camera;
+    const day = o.day ?? 0;
     for (const mat of [this.plateMat, this.lightMat]) {
       mat.uniforms.uCam.value.copy(cam.position);
       mat.uniforms.uAmt.value = o.amt ?? 1;
       mat.uniforms.uTime.value = o.t;
       mat.uniforms.uAp.value = o.aperture ?? WINDOW_LENS.aperture;
+      mat.uniforms.uDay.value = day;
     }
+    this.lights.visible = day < 0.999;
     this.lightMat.uniforms.uBreath.value = o.breath ?? 0.5;
     this.lightMat.uniforms.uAvi.value = o.aviation ?? 1;
     this.lightMat.uniforms.uFovT.value = Math.tan(THREE.MathUtils.degToRad(this.cin.lens.fov) / 2);
+  }
+
+  /** the opening's centre (world), once placed: where the window's light comes from */
+  center(out = new THREE.Vector3()) {
+    return out.copy(this.W.c);
   }
 }

@@ -8,7 +8,7 @@ import { PHONE, UI, type MnPhone } from '../../../heroes/mn-phone.ts';
  * subpixels; for reading the UI up close we want a normal lens from further
  * back, so the hand round the phone isn't blown up by a wide angle.
  *
- *   phoneShot(cin, phone, { u, v, size, fov, right, align, aperture, t })
+ *   phoneShot(cin, phone, { u, v, size, fov, right, align, aperture, t })   (phoneCamera: the same camera, unposed)
  *     u, v      the screen point at the frame's centre (0..1, v down)
  *     size      visible screen height in UI points (844 = the whole screen)
  *     fov       the lens (degrees, vertical)
@@ -26,7 +26,8 @@ export interface PhoneShotOpts {
   t?: number;
 }
 
-export function phoneShot(cin: Cinema, phone: MnPhone, o: PhoneShotOpts) {
+/** the camera phoneShot would pose (nothing is moved): for placing things in a shot's frame */
+export function phoneCamera(cin: Cinema, phone: MnPhone, o: PhoneShotOpts) {
   const fov = o.fov ?? 30;
   // framed on the phone's REST pose: the camera holds still while the phone floats and buzzes in the hand
   const target = phone.restPoint(o.u ?? 0.5, o.v ?? 0.5);
@@ -48,6 +49,11 @@ export function phoneShot(cin: Cinema, phone: MnPhone, o: PhoneShotOpts) {
     pos.add(off);
     target.add(off);
   }
-  cin.shot(pos, target, { fov, focus: dist, aperture: o.aperture ?? dist * 0.006, roll });
-  return { pos, target, dist };
+  return { pos, target, dist, fov, roll, aperture: o.aperture ?? dist * 0.006 };
+}
+
+export function phoneShot(cin: Cinema, phone: MnPhone, o: PhoneShotOpts) {
+  const c = phoneCamera(cin, phone, o);
+  cin.shot(c.pos, c.target, { fov: c.fov, focus: c.dist, aperture: c.aperture, roll: c.roll });
+  return c;
 }
