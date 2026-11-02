@@ -89,6 +89,18 @@ const PANES: PaneDef[] = [
 /** the message, one phrase per pane (copy.ts PRE2.threat); PH_SIZE is each phrase's letter size */
 const PHRASES = PRE2.threat;
 const PH_SIZE = [0.5, 0.46, 0.46, 0.78];
+/**
+ * the threat's tracking (x the letter size): each glyph's bevel grows it by 0.024 x the size a side, so at the face's
+ * own 0.02 the heavy letters' bevels met and ran into each other (the C and A of I CAN, sweep 7). The hold camera backs
+ * off with the phrase's width, so the framing stays.
+ */
+const PH_TRACK = 0.06;
+/**
+ * each letter's slam: it springs in from behind the glass (position and tilt on the lively spring) and its scale settles
+ * on a damped one (`PH_SCALE_DAMP`), a few percent past full size. The scale used to share the lively spring and swelled
+ * 28% past full size, so each letter grew through its neighbours for a quarter second after every hit (sweep 7).
+ */
+const PH_SCALE_DAMP = 0.75;
 
 interface Bubble {
   mesh: THREE.Mesh;
@@ -339,7 +351,7 @@ const section: CinemaSection = {
     // ---- the message, as red extruded type ----
     const words: Scene['words'] = [];
     for (let i = 0; i < PHRASES.length; i++) {
-      const { glyphs, width } = await extrudeText(PHRASES[i], { size: PH_SIZE[i], depth: PH_SIZE[i] * 0.34, bevel: PH_SIZE[i] * 0.03 });
+      const { glyphs, width } = await extrudeText(PHRASES[i], { size: PH_SIZE[i], depth: PH_SIZE[i] * 0.34, bevel: PH_SIZE[i] * 0.03, letterSpacing: PH_TRACK });
       const caps = new THREE.MeshStandardMaterial({ color: RED.clone().multiplyScalar(0.6), emissive: RED, emissiveIntensity: 1.6, roughness: 0.32, metalness: 0.25 });
       const sides = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.3, 0.012, 0.008), emissive: RED, emissiveIntensity: 0.15, roughness: 0.28, metalness: 0.7 });
       const group = new THREE.Group();
@@ -673,7 +685,7 @@ const section: CinemaSection = {
       w.letters.forEach((m, k) => {
         const lk = th + k * 0.028;
         const s = spring(t, lk - 0.04, 2.2, 0.4);
-        m.scale.set(1, 1, 1).multiplyScalar(u < -0.05 ? 1 : Math.max(0.2, s));
+        m.scale.set(1, 1, 1).multiplyScalar(u < -0.05 ? 1 : Math.max(0.2, spring(t, lk - 0.04, 2.2, PH_SCALE_DAMP)));
         m.position.set(w.xs[k], 0.12 * (1 - clamp01(s)) * Math.sin(k * 2.1), -0.4 * (1 - clamp01(s)));
         m.rotation.set(0.25 * (1 - clamp01(s)) * Math.sin(k * 1.3), 0, 0.12 * (1 - clamp01(s)) * Math.cos(k * 1.7));
       });

@@ -136,6 +136,7 @@ const section: CinemaSection = {
     tw = new Typewriter(atlas);
     body = new TypewriterBody(atlas);
     tw.carriage.add(body.group);
+    tw.group.add(body.lever); // the return lever rides with the platen
     paper = new Paper(atlas, { stand: true });
     paper.mat.uniforms.uX0.value = X0;
     paper.mat.uniforms.uCorpusAmt.value = 0;
