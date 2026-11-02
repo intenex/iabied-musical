@@ -23,13 +23,19 @@ const DET_CAM = {
   l: { pos: new THREE.Vector3(0.9, 2.2, 8.6), look: new THREE.Vector3(0.75, 0.55, 0), fov: 30 },
   p: { pos: new THREE.Vector3(0.25, 8.8, 8.4), look: new THREE.Vector3(0.25, -0.5, -0.1), fov: 34 },
 };
-/** layout (scene units, ~10 cm): the gadget and the battery, landscape / tall */
+/** layout (scene units, ~10 cm): the gadget and the battery, landscape / tall; `side`: how far each cut half's end
+ *  lies off the lead's line (A, B; + is toward the camera's left in 9:16, toward the camera in 16:9), so the ends
+ *  land in view (9:16 looks down past the battery, which hid them) */
 const LAYOUT = {
-  l: { gadget: new THREE.Vector3(-1.6, 0, 0), battery: new THREE.Vector3(3.6, 0, -0.2), yaw: 0.32 },
-  p: { gadget: new THREE.Vector3(-0.6, 0, -1.6), battery: new THREE.Vector3(1.2, 0, 1.6), yaw: -0.6 },
+  l: { gadget: new THREE.Vector3(-1.6, 0, 0), battery: new THREE.Vector3(3.6, 0, -0.2), yaw: 0.32, side: [0.25, -0.15] },
+  p: { gadget: new THREE.Vector3(-0.6, 0, -1.6), battery: new THREE.Vector3(1.2, 0, 1.6), yaw: -0.6, side: [0.6, 0.55] },
 };
-/** the lead: its sag (scene units), how far each cut half springs back and how much more it droops once cut */
-const LEAD = { sag: 0.9, spring: 0.5, droop: 0.7, r: 0.075 };
+/** the lead: its sag (scene units), its radius, how far each cut half springs back. Where each cut half comes to
+ *  rest, as fractions of the socket-to-terminal run: half A (the gadget's) touches down on the floor at `touchA` and
+ *  its cut end lies at `endA`; half B (the battery's) rests on the copper top, bends over its rim, hangs down the
+ *  battery's side `clear` off it, touches down just beyond it and its end lies at `endB` from the terminal. So a stretch of each half lies flat on the floor, the way a
+ *  cut cable falls (it used to meet the floor only at its tip). */
+export const LEAD = { sag: 0.9, r: 0.075, spring: 0.5, touchA: 0.22, endA: 0.38, endB: 0.33, clear: 0.05 };
 /** the lamp: its green, and how bright it burns (emissive) */
 const LAMP = { color: '#3FD47A', on: 6, off: 0.02 };
 
@@ -45,6 +51,35 @@ const ease = (x: number) => {
   const u = clamp01(x);
   return 1 - Math.pow(1 - u, 3);
 };
+
+/** a curve kept out of the floor and the battery: every point at least the lead's radius above the floor and outside
+ *  the battery's cylinder (pushed out sideways below its top, or lifted onto it when that is the shorter way) */
+class KeptCurve extends THREE.Curve<THREE.Vector3> {
+  constructor(
+    private base: THREE.Curve<THREE.Vector3>,
+    private floor: number,
+    private bat: { x: number; z: number; r: number; top: number },
+  ) {
+    super();
+  }
+  getPoint(t: number, out = new THREE.Vector3()) {
+    this.base.getPoint(t, out);
+    const B = this.bat;
+    const dx = out.x - B.x;
+    const dz = out.z - B.z;
+    const d = Math.hypot(dx, dz);
+    if (d < B.r && out.y < B.top) {
+      if (B.top - out.y < B.r - d) out.y = B.top;
+      else {
+        const k = B.r / Math.max(d, 1e-4);
+        out.x = B.x + dx * k;
+        out.z = B.z + dz * k;
+      }
+    }
+    out.y = Math.max(out.y, this.floor);
+    return out;
+  }
+}
 
 export class Detector3D {
   readonly scene = new THREE.Scene();
@@ -62,6 +97,8 @@ export class Detector3D {
   private ends: THREE.Mesh[] = [];
   private p0: THREE.Vector3;
   private p1: THREE.Vector3;
+  /** the battery's cylinder as the lead must keep clear of it: centre (x, z), radius + the lead + its gap, top + the lead */
+  private batKeep = { x: 0, z: 0, r: 1, top: 0 };
   private lampAt: THREE.Vector3;
   private view: readonly [number, number, number, number];
   private floorY = -1.25;
@@ -188,6 +225,7 @@ export class Detector3D {
     g.updateMatrixWorld(true);
     this.p0 = sock.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.cos(L.yaw) * 0.12, 0, -Math.sin(L.yaw) * 0.12));
     this.p1 = new THREE.Vector3(L.battery.x, floorY + batH + 0.16, L.battery.z);
+    this.batKeep = { x: L.battery.x, z: L.battery.z, r: 0.62 + LEAD.r + LEAD.clear, top: floorY + batH + LEAD.r };
     this.leadMat = new THREE.MeshPhysicalMaterial({ color: '#A8681C', roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.35, envMapIntensity: DETECTOR_LIGHT.env });
     this.leadA = new THREE.Mesh(new THREE.BufferGeometry(), this.leadMat);
     this.leadB = new THREE.Mesh(new THREE.BufferGeometry(), this.leadMat);
@@ -212,26 +250,56 @@ export class Detector3D {
     add(bat, 0.55, 0.8);
   }
 
-  /** the lead: one hanging span from the socket to the terminal; cut (0..1) at its middle, each free end springs
-   *  away and falls (`fall` 0..1, accelerating) to the floor, hanging from its own end */
+  /** the lead: one hanging span from the socket to the terminal, over the battery's rim; cut (0..1) at its middle,
+   *  each free end springs away and falls (`fall` 0..1, accelerating): half A droops from the socket, touches down and
+   *  lies along the floor to its cut end; half B hangs down the battery's side, touches down and lies out toward the
+   *  middle. Each half is a spline through key points that move from the hanging shape to the lying one, kept out
+   *  of the floor and the battery (KeptCurve) */
   private leadCurves(cut: number, fall: number) {
     const a = this.p0;
     const b = this.p1;
     const dir = b.clone().sub(a).setY(0).normalize();
-    const L = a.distanceTo(b);
-    const mid = a.clone().lerp(b, 0.5);
-    mid.y -= LEAD.sag;
+    const Lh = Math.hypot(b.x - a.x, b.z - a.z);
+    const K = this.batKeep;
     const floor = this.floorY + LEAD.r;
-    // where each free end ends up: on the floor, short of the middle (the lead's own length hangs it from its end)
-    const restA = a.clone().addScaledVector(dir, L * 0.36).setY(floor).add(new THREE.Vector3(0, 0, 0.25));
-    const restB = b.clone().addScaledVector(dir, -L * 0.3).setY(floor).add(new THREE.Vector3(0, 0, -0.15));
-    const mA = mid.clone().addScaledVector(dir, -LEAD.spring * cut).lerp(restA, fall);
-    const mB = mid.clone().addScaledVector(dir, LEAD.spring * cut).lerp(restB, fall);
-    // each piece is a cubic: it leaves its fixed end along the lead and meets its free end level (the bottom of a
-    // hanging span is level), so whole the two pieces join smoothly at the middle
-    const ca = new THREE.CubicBezierCurve3(a, a.clone().addScaledVector(dir, L * 0.22).add(new THREE.Vector3(0, -0.05, 0)), mA.clone().addScaledVector(dir, -L * 0.18), mA);
-    const cb = new THREE.CubicBezierCurve3(mB, mB.clone().addScaledVector(dir, L * 0.18), b.clone().addScaledVector(dir, -L * 0.2).add(new THREE.Vector3(0, 0.2, 0)), b);
-    return { ca, cb, mA, mB, mid };
+    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    // the whole lead hanging: a sag below the straight line, deepest at the middle
+    const hang = (s: number) => a.clone().lerp(b, s).add(V(0, -LEAD.sag * 4 * s * (1 - s), 0));
+    const mid = hang(0.5);
+    // on the floor at a fraction of the run from the socket (A) or the terminal (B), wandered off the line by `dz`
+    const perp = V(-dir.z, 0, dir.x);
+    const onFloorA = (f: number, dz: number) => a.clone().addScaledVector(dir, Lh * f).setY(floor).addScaledVector(perp, dz);
+    const onFloorB = (f: number, dz: number) => b.clone().addScaledVector(dir, -Lh * f).setY(floor).addScaledVector(perp, dz);
+    const batC = V(K.x, 0, K.z);
+    // over the battery's rim (the same hanging or cut): resting on the copper top, bending over its edge
+    const fromC = (d: number, y: number, dz = 0) => batC.clone().addScaledVector(dir, -d).setY(y).addScaledVector(perp, dz);
+    const over = fromC(0.3, K.top);
+    const edge = fromC(0.62, K.top - 0.01);
+    const edge2 = fromC(K.r + 0.03, K.top - 0.14);
+    const [zA, zB] = (this.tall ? LAYOUT.p : LAYOUT.l).side;
+    const lerpPts = (h: THREE.Vector3[], r: THREE.Vector3[]) => h.map((p, i) => p.clone().lerp(r[i], fall));
+    // half A: out of the socket level, a soft bend down, touching down and lying out to its cut end
+    const ptsA = lerpPts(
+      [a, a.clone().addScaledVector(dir, Lh * 0.06).add(V(0, -0.03, 0)), hang(0.14), hang(0.22), hang(0.3), hang(0.4), mid.clone().addScaledVector(dir, -LEAD.spring * cut)],
+      [
+        a,
+        a.clone().addScaledVector(dir, Lh * 0.05).add(V(0, -0.05, 0)),
+        a.clone().addScaledVector(dir, Lh * 0.1).add(V(0, -0.42, zA * 0.1)),
+        onFloorA(LEAD.touchA * 0.8, zA * 0.3).setY(floor + 0.1),
+        onFloorA(LEAD.touchA, zA * 0.5),
+        onFloorA((LEAD.touchA + LEAD.endA) / 2, zA * 0.8),
+        onFloorA(LEAD.endA, zA),
+      ],
+    );
+    // half B: from its cut end along the floor, a J up to hang down the battery's side, over the rim to the terminal
+    const ptsB = lerpPts(
+      [mid.clone().addScaledVector(dir, LEAD.spring * cut), hang(0.58), hang(0.66), hang(0.74), edge2, edge, over, b],
+      [onFloorB(LEAD.endB, zB), fromC(K.r + 0.3, floor, zB * 0.6), fromC(K.r + 0.12, floor + 0.07, zB * 0.3), fromC(K.r + 0.03, floor + 0.42), edge2, edge, over, b],
+    );
+    const bat = { x: K.x, z: K.z, r: K.r, top: K.top };
+    const ca = new KeptCurve(new THREE.CatmullRomCurve3(ptsA, false, 'centripetal'), floor, bat);
+    const cb = new KeptCurve(new THREE.CatmullRomCurve3(ptsB, false, 'centripetal'), floor, bat);
+    return { ca, cb, mA: ca.getPoint(1), mB: cb.getPoint(0), mid };
   }
 
   pose(p: DetectorPose) {
@@ -249,8 +317,8 @@ export class Detector3D {
     const { ca, cb, mA, mB, mid } = this.leadCurves(cut, fall);
     this.leadA.geometry.dispose();
     this.leadB.geometry.dispose();
-    this.leadA.geometry = new THREE.TubeGeometry(ca, 48, LEAD.r, 12, false);
-    this.leadB.geometry = new THREE.TubeGeometry(cb, 48, LEAD.r, 12, false);
+    this.leadA.geometry = new THREE.TubeGeometry(ca, 72, LEAD.r, 12, false);
+    this.leadB.geometry = new THREE.TubeGeometry(cb, 72, LEAD.r, 12, false);
     const nA = this.leadA.geometry.index!.count;
     const nB = this.leadB.geometry.index!.count;
     this.leadA.geometry.setDrawRange(0, Math.floor((nA * Math.min(1, run * 2)) / 6) * 6);

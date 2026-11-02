@@ -15,6 +15,8 @@ import { drawReport, PAPER_PX, SCREEN_PX, SCREEN_PX_TALL, type ReportInk } from 
  */
 
 /** where things stand on the desk */
+/** the empty chair's backrest: its size (world units), how far its sides wrap forward and how much narrower its top is */
+export const CHAIR_BACK = { w: 4.4, h: 4.6, wrap: 0.5, taper: 0.1 };
 export const DESK = {
   paper: { x: 3.5, z: 1.8, yaw: -0.14 },
   monitor: { x: 0, z: -2.4, y: 4.2, w: 5.6, h: 3.5 },
@@ -263,7 +265,19 @@ export class DeskSet {
     const fabric = std('#2C2E33', env, 0.85, 0.12);
     const seat = new THREE.Mesh(new RoundedBoxGeometry(4.6, 0.7, 4.4, 3, 0.25), fabric);
     seat.position.y = -3.1;
-    const back = new THREE.Mesh(new RoundedBoxGeometry(4.4, 4.2, 0.6, 3, 0.25), fabric);
+    // the backrest (S3's soft foreground): a moulded shell, curved round the sitter and narrower at the top, its back a
+    // satin dark plastic that takes the room's light along its rounded top edge (a flat box read as a black slab)
+    const backG = new RoundedBoxGeometry(CHAIR_BACK.w, CHAIR_BACK.h, 0.6, 6, 0.28);
+    const bp = backG.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < bp.count; i++) {
+      const nx = bp.getX(i) / (CHAIR_BACK.w / 2);
+      const ny = bp.getY(i) / CHAIR_BACK.h + 0.5;
+      bp.setX(i, bp.getX(i) * (1 - CHAIR_BACK.taper * ny));
+      bp.setZ(i, bp.getZ(i) - CHAIR_BACK.wrap * nx * nx);
+    }
+    backG.computeVertexNormals();
+    const shellM = new THREE.MeshPhysicalMaterial({ color: lin('#2B2D33'), roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35, envMap: env, envMapIntensity: 0.55 });
+    const back = new THREE.Mesh(backG, shellM);
     back.position.set(0, -0.7, 2.2);
     back.rotation.x = -0.12;
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 3.5, 16), std('#9EA2A8', env, 0.3, 0.5, 0.8));

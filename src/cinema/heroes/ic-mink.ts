@@ -532,6 +532,37 @@ function headGeometry() {
   });
 }
 
+/** how far a bezel sticker's centre sits off the shell along its normal (m): its bevelled back (0.6 mm, up to 1.15x) just on it */
+const STICKER_LIFT = 0.0009;
+let headField: SDF | null = null;
+/** a point on the head shell (head space): marched back along -z from in front of the face at (x, y), with the shell's
+ *  outward normal there. The bezel is rounded (the flat front ends 7.5 cm in from the edges), so a sticker set at the
+ *  face's plane would hover in front of the curve: anything stuck on the bezel is placed with this. */
+export function shellPoint(x: number, y: number) {
+  if (!headField) headField = headSDF().eval;
+  const f = headField;
+  let z = 0.2;
+  for (let i = 0; i < 120; i++) {
+    const d = f(x, y, z);
+    if (Math.abs(d) < 2e-5) break;
+    z -= d;
+  }
+  const e = 0.0015;
+  const n = new THREE.Vector3(f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)).normalize();
+  return { p: new THREE.Vector3(x, y, z), n };
+}
+/** the head shell's top at (x, z) (head space, m): marched down along -y from above (a cord over the top rests here) */
+export function shellTop(x: number, z: number) {
+  if (!headField) headField = headSDF().eval;
+  let y = 0.3;
+  for (let i = 0; i < 120; i++) {
+    const d = headField(x, y, z);
+    if (Math.abs(d) < 2e-5) break;
+    y -= d;
+  }
+  return y;
+}
+
 function footGeometry() {
   return cached('foot', () => {
     const sc = new Sculpt().bounds([-0.13, -0.002, -0.13], [0.13, 0.15, 0.13]);
@@ -1009,9 +1040,12 @@ export class Mink {
       const st = new THREE.Mesh(starGeo, gold);
       // along the brow (top bezel) and down the right edge, slightly scattered
       const u = i / Math.max(1, nStick - 1);
-      if (u < 0.7) st.position.set(-0.13 + u * 0.36 + (hash(i) - 0.5) * 0.01, S.y + S.h / 2 + 0.014 + (hash(i + 4) - 0.5) * 0.006, MK.head.front + 0.0004);
-      else st.position.set(S.w / 2 + 0.016, S.y + S.h / 2 - (u - 0.7) * 0.45 + (hash(i + 2) - 0.5) * 0.01, MK.head.front + 0.0004);
-      st.rotation.z = (hash(i * 7) - 0.5) * 1.2;
+      const sx = u < 0.7 ? -0.13 + u * 0.36 + (hash(i) - 0.5) * 0.01 : S.w / 2 + 0.016;
+      const sy = u < 0.7 ? S.y + S.h / 2 + 0.014 + (hash(i + 4) - 0.5) * 0.006 : S.y + S.h / 2 - (u - 0.7) * 0.45 + (hash(i + 2) - 0.5) * 0.01;
+      // stuck flat on the rounded bezel (its back on the shell, facing the shell's normal), turned a little each
+      const on = shellPoint(sx, sy);
+      st.position.copy(on.p).addScaledVector(on.n, STICKER_LIFT);
+      st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), on.n).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (hash(i * 7) - 0.5) * 1.2));
       st.scale.setScalar(0.85 + hash(i * 3) * 0.3);
       this.head.add(st);
       this.clutter.push(st);
