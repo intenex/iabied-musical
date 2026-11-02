@@ -55,6 +55,16 @@ const LINE_TRAVEL = 0.34;
 /** S1/S2: the struck warrior holds his full ink (the line touching him) until "(and", then un-draws
  *  stroke by stroke, drains and tips, finishing this long before the next shot's cut */
 const UNINK_END_LEAD = 0.06;
+/** S1b/S2: the blank's topple (the last quarter of unInk) takes TIP_DUR s of that window, so it falls with weight and
+ *  lands in shot a beat before the cut (sweep 7: it tipped in 0.27 s into a motion-blurred smear); the shots' shutter
+ *  is TIP_SHUTTER of a frame (the film's 0.5 smeared the fall) */
+const TIP_DUR = 0.5;
+const TIP_SHUTTER = 0.3;
+/** unInk over [a, b]: the erase and the drain (0 → 0.75) until TIP_DUR before b, then the topple (0.75 → 1) */
+const unInkTip = (t: number, a: number, b: number) => {
+  const m = Math.max(a + 0.01, b - TIP_DUR);
+  return t < m ? 0.75 * seg(t, a, m) : 0.75 + 0.25 * seg(t, m, b);
+};
 /** the warriors this chorus strikes (feet, world): S1's w1 at the circle's edge, S2's w2, S3's three, S5's leaper */
 const W_AT = {
   w1: new THREE.Vector3(-3.1, 0, -4.3),
@@ -118,6 +128,11 @@ const S5_PAN_FOLLOW = 1.0;
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
 /** S6: the gutter by the end, and the crane [from, to] */
 const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
+/** S6: which way each fallen blank lies on the sand (world xz, the way its head points from its feet). Across the
+ *  crane's view, so from above they read as bodies lying where they fell, at a few angles, clear of each other, the
+ *  lookout and the waterline (sweep 7: they tipped away from the camera, so from the crane, high above, a blank lying
+ *  face up read as a grey figure standing with its weapon) */
+const S6_FALL: Record<'w1' | 'w2' | 'w3' | 'w4' | 'w5', [number, number]> = { w1: [-1, 0.1], w2: [1, 0.15], w3: [-0.95, 0.32], w4: [0.7, 0.7], w5: [0.8, 0.6] };
 /** S1/S2: the camera's one soft dip as each line strikes (m, lead and rise s; kick.ts dip(): it was a handheld
  *  shake() that wobbled the wide for half a second); S4: one dip as the last card lands on "allowed?" (not one per card) */
 const IMPACT_DIP: Dip = { amt: 0.015, lead: 0.02, rise: 0.12 };
@@ -238,8 +253,8 @@ const section: CinemaSection = {
     // the strikes of S1 / S2 (their blanks stay down for the rest of the chorus)
     const strike1: StickSpec = { from: S.ship.anchor('gunport', 2), to: W_AT.w1.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick1, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 2.4 };
     const strike2: StickSpec = { from: S2_FROM, to: W_AT.w2.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick2, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 1.6 };
-    const un1 = seg(t, T.and1, T.point2 - CUT_LEAD - UNINK_END_LEAD);
-    const un2 = seg(t, T.and2, T.you1 - CUT_LEAD - UNINK_END_LEAD);
+    const un1 = unInkTip(t, T.and1, T.point2 - CUT_LEAD - UNINK_END_LEAD);
+    const un2 = unInkTip(t, T.and2, T.you1 - CUT_LEAD - UNINK_END_LEAD);
     let fire = 1;
     let gutter = 0;
     let cam = new THREE.Vector3();
@@ -375,11 +390,18 @@ const section: CinemaSection = {
       fire = lerp(1, 0.55, smooth(seg(t, T.allowedQ3End, T.t1)));
       fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
       fig(S.lookout, PLACES.lookout, cam, PLACES.water, { head: 0.15 });
-      for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1 });
+      // the fallen lie across the view (S6_FALL): the figure tips backward, so its front faces against the fall
+      for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1, yaw: Math.atan2(-S6_FALL[k][0], -S6_FALL[k][1]), tipDir: 1 });
     }
     S.W.update(cin, { t, fire, gutter, ship: S.ship.lightInfo() });
     S.specs = specs;
     S.sticks.update(t, specs);
+  },
+
+  shutter: (ctx, t) => {
+    if (!S) return 0.5;
+    const s = shotAt(t).shot;
+    return s === 'S1b' || s === 'S2' ? TIP_SHUTTER : 0.5;
   },
 
   hud(ctx, t) {
