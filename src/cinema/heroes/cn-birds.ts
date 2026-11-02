@@ -205,15 +205,16 @@ lookDev(FRINGE, 'cnfringe');
  *    (`grad`) with a soft shadow under that tip (`crease`, `soft` wide) and a value of its own (`vary`); off the wing and
  *    tail fans (uv box `fan`), which carry painted feathers already;
  *  - the belly: the rope was a dark feather fan hanging under her belly (uv box `belly`, found with ?cnuvmark=): toned to
- *    a warm grey-buff (`bellyRGB`) with the feathers on it; `bellyCut` 1 drops it instead (the toned fringe behind it
- *    showed as the same dark band: rejected);
+ *    a warm grey-buff (`bellyRGB`) with the feathers on it, its normals turned down toward the lit nest (`bellyDown`: in
+ *    the landing crouch, 23.6-23.9, its edge-on cards hung as a cool grey flap under the warm belly); `bellyCut` 1 drops
+ *    it instead (the toned fringe behind it showed as the same dark band: rejected);
  *  - the tail: its feathers are separate cards at their own heights in a cupped fan, edge-on to this camera; the cards
  *    behind rest z `tailZ` close toward the midline (`tailX`) and flatten toward the fan's mid surface (`tailY`; the surface
  *    y = tailMid[0] + (z - tailMid[1]) × tailMid[2]), so they overlap into one closed tail; `tail` (the tail base's scale)
  *    and `tailPitch` (its turn) stay neutral: x shortened it to a stub, y/z left the comb, a pitch down pushed it into the rim;
  *  - off: `tilt` (a per-feather normal tilt: it blotched the nest-lit breast into a reptile mosaic) and `bite` (feather bites
  *    out of the edge-on silhouette, 1 = none: at 0.3-0.4 a thin pale line showed along her back) */
-const PLUME = { cell: 65, long: 0.7, crease: 0.3, soft: 0.6, grad: 0.28, vary: 0.06, tilt: 0.0, rim: [0.0, 0.25], bite: 1, belly: [0.36, 0.4, 0.72, 0.7], bellyRGB: [0.4, 0.35, 0.3], bellyCut: 0, fan: [0.0, 0.4, 0.72, 1.0], tail: [1, 1, 1], tailPitch: [0, 0, 0], tailX: 0.3, tailZ: [-5.0, -6.5], tailY: 0.65, tailMid: [3.26, -5.75, 0.25] };
+const PLUME = { cell: 65, long: 0.7, crease: 0.3, soft: 0.6, grad: 0.28, vary: 0.06, tilt: 0.0, rim: [0.0, 0.25], bite: 1, belly: [0.36, 0.4, 0.72, 0.7], bellyRGB: [0.4, 0.35, 0.3], bellyCut: 0, bellyDown: 0.7, fan: [0.0, 0.4, 0.72, 1.0], tail: [1, 1, 1], tailPitch: [0, 0, 0], tailX: 0.3, tailZ: [-5.0, -6.5], tailY: 0.65, tailMid: [3.26, -5.75, 0.25] };
 lookDev(PLUME, 'cnplume');
 const DOVE_EYE = { uv: [0.3757, 0.2581], iris: 0.0257, disc: 0.62, embed: 0.6, pupil: 0.4, ring: 0.94, irisRGB: [0.17, 0.085, 0.045], surround: 1.15 };
 const CATCH_GEO = new THREE.SphereGeometry(1, 10, 8);
@@ -982,7 +983,7 @@ export class Bird {
               '#include <map_fragment>',
               `#include <map_fragment>
                float cnFr = 0.0;
-               float cnPlu = 0.0, cnPluF = 0.0; vec3 cnPluH = vec3(0.5);
+               float cnPlu = 0.0, cnPluF = 0.0, cnBel = 0.0; vec3 cnPluH = vec3(0.5);
                {
                  vec3 c = diffuseColor.rgb;
                  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -1003,6 +1004,7 @@ export class Bird {
                    float onBelly = step(${PLUME.belly[0].toFixed(3)}, vMapUv.x) * step(vMapUv.x, ${PLUME.belly[2].toFixed(3)}) * step(${PLUME.belly[1].toFixed(3)}, vMapUv.y) * step(vMapUv.y, ${PLUME.belly[3].toFixed(3)});
                    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PLUME.bellyRGB.join(', ')}), onBelly * uPlume);
                    if (onBelly * uPlume * ${PLUME.bellyCut.toFixed(3)} > 0.5) discard;
+                   cnBel = onBelly * uPlume;
                    // feathers: rest-space cells, longer along the body (the model's z: head +z, tail -z), each lighter
                    // toward its tailward tip with a soft shadow line under that tip, and a value of its own
                    vec3 q = vCnRest * uPlumeS * vec3(1.0, 1.0, ${PLUME.long.toFixed(3)});
@@ -1037,6 +1039,9 @@ export class Bird {
             sh.fragmentShader = sh.fragmentShader.replace(
               '#include <normal_fragment_maps>',
               `#include <normal_fragment_maps>
+               // the belly fan's cards hang edge-on to the nest below, a cool grey flap under the lit belly: their normals
+               // turn down toward it (bellyDown), so the nest's light warms them as it warms the belly above
+               if (cnBel > 0.0) normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz), ${PLUME.bellyDown.toFixed(3)} * cnBel));
                if (cnPlu > 0.0) {
                  float ndv = abs(dot(normal, normalize(vViewPosition)));
                  float rimK = 1.0 - smoothstep(${PLUME.rim[0].toFixed(3)}, ${PLUME.rim[1].toFixed(3)}, ndv);
