@@ -4,7 +4,7 @@ import type { Cinema } from '../../../cinema.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
 import { OUTRO } from '../copy.ts';
-import { DeskCalendar, Windows } from './outro-sheet.ts';
+import { DeskCalendar, Windows, mug } from './outro-sheet.ts';
 
 /**
  * O9 · THE OFFICE AT MORNING (sweep 7: rebuilt from a flat sill, a two-box laptop and one flat wall of windows, the
@@ -271,32 +271,6 @@ const STEAM_FRAG = /* glsl */ `
     gl_FragColor = vec4(uCol * a, a);
   }`;
 
-function mug(cin: Cinema) {
-  const g = new THREE.Group();
-  const pts = [
-    [0.0, 0.0],
-    [0.034, 0.0],
-    [0.039, 0.003],
-    [0.041, 0.015],
-    [0.0425, 0.09],
-    [0.0423, 0.0955],
-    [0.0405, 0.0965],
-    [0.0388, 0.093],
-    [0.0382, 0.012],
-    [0.0, 0.009],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const glaze = std(cin, { color: '#efebe3', roughness: 0.22, env: 0.6 });
-  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 56), glaze);
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.0062, 14, 40, Math.PI * 1.15), glaze);
-  handle.rotation.z = -Math.PI * 0.575;
-  handle.position.set(0.04, 0.05, 0);
-  const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.0385, 48), std(cin, { color: '#24130a', roughness: 0.06, env: 0.9 }));
-  coffee.rotation.x = -Math.PI / 2;
-  coffee.position.y = 0.079;
-  g.add(body, handle, coffee);
-  shade(g);
-  return g;
-}
 
 // ---------------------------------------------------------------- the sky behind the street, the sun's glow at its top left
 const SKY_FRAG = /* glsl */ `
