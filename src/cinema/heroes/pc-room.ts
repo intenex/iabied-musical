@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Cinema } from '../cinema.ts';
 import { fitText, drawFitted, withoutTextAudit, type FitOptions } from '../kit/fit.ts';
 import { loadFonts } from '../../motion/fonts.ts';
@@ -147,6 +148,24 @@ const POOL = { angle: 0.34, penumbra: 0.75 };
  *  and the rail and pens throw soft shadows a centimetre or two below them; the cone (rad) and its edge's softness;
  *  warm, like a tungsten hood lamp; `decay` gentler than the inverse square, so the paper's foot doesn't go black */
 const CHART_KEY = { from: [-0.16, 0.6, 0.55] as const, aim: 0.06, angle: 0.42, penumbra: 1, decay: 1.2, color: '#FFF1DE', shadowMap: 1024 };
+/** the clipboard (sweep 7): masonite hardboard (fibre speckle, a worn lighter rim, a satin face); a pressed-steel spring
+ *  clip riveted at its top (satin nickel, rough enough that a close key doesn't clip it: it was a mirror-chrome box); two sheets under the top one,
+ *  their edges a few mm proud at the sides and the foot (dx, dz m; turn rad; tone) */
+const CLIPBOARD = {
+  board: '#5A3D25',
+  steel: '#A3A19A',
+  steelRough: 0.5,
+  under: [
+    { dx: 0.0032, dz: 0.003, turn: -0.012, tone: '#E3DAC4' },
+    { dx: -0.0022, dz: 0.004, turn: 0.008, tone: '#D8CEB6' },
+  ],
+};
+/** THE GAUGE's twin's empty mounting plate (intro, v1, v2: before the AI MIND twin is bolted on in the def): it was
+ *  a bare black slab mid-frame in intro S3 UNIT 4. Now the fitters have primed it (`primer`, matte, sprayed in
+ *  passes; `w` × `h` m, the plate inside its rim) and marked it out like the AI bay (AI_BAY): grease-pencil corners
+ *  at the twin's outline (`outline` m), a centre cross, its four bolt holes drilled to bright steel (`holes` m from
+ *  the centre). Paint only; hidden whenever a twin is mounted (def, hook, build, v3, final unchanged) */
+const AI_GAUGE_BAY = { w: 0.596, h: 0.836, primer: '#606C66', marks: 0.6, outline: [0.32, 0.54] as const, holes: [0.118, 0.218] as const };
 /** state.ceilingGlow: the glow's strength at full tubes, its size (r² in m², and squeezed along the fixture) */
 const CEIL_GLOW = { gain: 0.5, r2: 0.12, stretch: 0.55, bounce: 0.3 };
 /** state.roomEnv: where the hall's reflection probe sits (the operators' place), and its reflection gain */
@@ -619,6 +638,62 @@ export function drawClipboardPaper(c: CanvasRenderingContext2D, w: number, h: nu
   c.stroke();
 }
 
+/** the clipboard's masonite (CLIPBOARD.board): fibre speckle, faint long fibres, a worn lighter rim, a few scuffs */
+function hardboardTex() {
+  const W = 384, H = 528;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = CLIPBOARD.board;
+  c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9000; i++) {
+    const v = h2(i, 3);
+    c.fillStyle = v > 0.5 ? `rgba(255,226,180,${0.03 + 0.05 * h2(i, 4)})` : `rgba(20,10,4,${0.05 + 0.07 * h2(i, 4)})`;
+    c.fillRect(h2(i, 1) * W, h2(i, 2) * H, 1 + h2(i, 5) * 1.5, 1);
+  }
+  c.lineWidth = 1;
+  for (let i = 0; i < 160; i++) {
+    const x = h2(i, 11) * W, y = h2(i, 12) * H, a = (h2(i, 13) - 0.5) * 0.6, l = 6 + h2(i, 14) * 18;
+    c.strokeStyle = h2(i, 15) > 0.5 ? 'rgba(255,220,170,0.05)' : 'rgba(30,16,6,0.06)';
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    c.stroke();
+  }
+  // the rim, rubbed lighter by hands and the desk
+  for (let k = 0; k < 14; k++) {
+    c.strokeStyle = `rgba(214,170,120,${0.05 * (1 - k / 14)})`;
+    c.strokeRect(k + 0.5, k + 0.5, W - 2 * k - 1, H - 2 * k - 1);
+  }
+  // scuffs: short pale arcs
+  for (let i = 0; i < 12; i++) {
+    c.strokeStyle = 'rgba(230,196,150,0.08)';
+    c.lineWidth = 1 + h2(i, 31) * 2;
+    c.beginPath();
+    c.arc(h2(i, 32) * W, h2(i, 33) * H, 10 + h2(i, 34) * 30, h2(i, 35) * 6, h2(i, 35) * 6 + 0.4 + h2(i, 36) * 0.6);
+    c.stroke();
+  }
+  return mkTexture(cv);
+}
+/** a plain log sheet under the top one (CLIPBOARD.under): its tone, the ruling's ends, a handled edge */
+function underSheetTex(tone: string, seed: number) {
+  const W = 256, H = 362;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = tone;
+  c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(70,90,120,0.22)';
+  c.lineWidth = 1;
+  for (let y = H * 0.16; y < H * 0.95; y += H * 0.034) {
+    c.beginPath();
+    c.moveTo(W * 0.06, y);
+    c.lineTo(W * 0.94, y);
+    c.stroke();
+  }
+  for (let k = 0; k < 4; k++) {
+    c.strokeStyle = `rgba(90,70,40,${0.05 * (1 - k / 4) * (1 + 0.3 * seed)})`;
+    c.strokeRect(k + 0.5, k + 0.5, W - 2 * k - 1, H - 2 * k - 1);
+  }
+  return mkTexture(cv);
+}
+
 // ---------------------------------------------------------------- canvas pieces
 export class CanvasPiece {
   canvas: HTMLCanvasElement;
@@ -765,6 +840,7 @@ export class PcRoom {
   private chartLamp!: THREE.MeshStandardMaterial;
   private chartKey!: THREE.SpotLight;
   private chartKeyAt = 1;
+  private aiGaugeBay!: THREE.Group;
   private shutter!: THREE.Mesh;
   private signMat!: THREE.MeshStandardMaterial;
   private anchors = new Map<string, THREE.Vector3>();
@@ -2139,6 +2215,87 @@ export class PcRoom {
     this.anchors.set('crt', new THREE.Vector3(x, y, 0.05));
   }
 
+  /** AI_GAUGE_BAY: the twin's empty plate primed and marked out (hidden in update() once a twin is in) */
+  private buildAiGaugeBay(x: number, y: number) {
+    const A = AI_GAUGE_BAY;
+    const g = new THREE.Group();
+    g.position.set(x, y, 0.003);
+    this.group.add(g);
+    this.aiGaugeBay = g;
+    const ppm = 1400, W = Math.round(A.w * ppm), H = Math.round(A.h * ppm);
+    const [cv, c] = mkCanvas(W, H);
+    const X = (m: number) => W / 2 + m * ppm, Y = (m: number) => H / 2 - m * ppm, px = (m: number) => m * ppm;
+    // the primer, sprayed in passes, a little mottled
+    c.fillStyle = A.primer;
+    c.fillRect(0, 0, W, H);
+    for (let k = 0; k < 9; k++) {
+      const yy = H * h2(k, 71), hh = px(0.03 + 0.06 * h2(k, 72));
+      c.fillStyle = h2(k, 73) > 0.5 ? 'rgba(255,255,246,0.03)' : 'rgba(16,24,20,0.04)';
+      c.fillRect(0, yy, W, hh);
+    }
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = h2(i, 74) > 0.5 ? 'rgba(255,255,246,0.05)' : 'rgba(10,16,12,0.06)';
+      c.fillRect(h2(i, 75) * W, h2(i, 76) * H, 1.5, 1.5);
+    }
+    // the masking tape's edge: a fine ridge, lit on top, shadowed under
+    c.lineWidth = 2;
+    c.strokeStyle = 'rgba(255,255,248,0.2)';
+    c.beginPath();
+    c.moveTo(1, H - 1);
+    c.lineTo(1, 1);
+    c.lineTo(W - 1, 1);
+    c.stroke();
+    c.strokeStyle = 'rgba(6,10,8,0.35)';
+    c.beginPath();
+    c.moveTo(W - 1, 1);
+    c.lineTo(W - 1, H - 1);
+    c.lineTo(1, H - 1);
+    c.stroke();
+    // the four bolt holes, drilled through the paint to bright steel
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const hx = X(sx * A.holes[0]), hy = Y(sy * A.holes[1]);
+      c.fillStyle = 'rgba(196,200,196,0.9)';
+      c.beginPath();
+      c.arc(hx, hy, px(0.0062), 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#0d100f';
+      c.beginPath();
+      c.arc(hx, hy + 0.6, px(0.0042), 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(255,255,250,0.5)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(hx, hy, px(0.0058), Math.PI * 1.05, Math.PI * 1.75);
+      c.stroke();
+    }
+    // the fitters' grease pencil: corner marks, a centre cross with its ring, each stroke a little wobbly
+    const wax = (pts: [number, number][], seed: number) => {
+      c.strokeStyle = `rgba(238,228,196,${A.marks})`;
+      c.lineWidth = px(0.0026);
+      c.lineCap = 'round';
+      c.beginPath();
+      pts.forEach(([mx, my], k) => {
+        const jx = (h2(seed, k, 1) - 0.5) * px(0.0012), jy = (h2(seed, k, 2) - 0.5) * px(0.0012);
+        if (k) c.lineTo(X(mx) + jx, Y(my) + jy);
+        else c.moveTo(X(mx) + jx, Y(my) + jy);
+      });
+      c.stroke();
+    };
+    const ix = A.outline[0] / 2, iy = A.outline[1] / 2, L = 0.045;
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], k) => wax([[sx * (ix - L), sy * iy], [sx * ix, sy * iy], [sx * ix, sy * (iy - L)]], 10 + k));
+    wax([[-0.03, 0.06], [0.03, 0.06]], 20);
+    wax([[0, 0.09], [0, 0.03]], 21);
+    {
+      c.strokeStyle = `rgba(238,228,196,${A.marks * 0.9})`;
+      c.lineWidth = px(0.0022);
+      c.beginPath();
+      c.ellipse(X(0) + 1, Y(0.06), px(0.012), px(0.0115), 0.3, 0.2, Math.PI * 2.05);
+      c.stroke();
+    }
+    const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughness: 0.66, clearcoat: 0.12, clearcoatRoughness: 0.55, envMapIntensity: 0.4 });
+    this.addMesh(new THREE.PlaneGeometry(A.w, A.h), mat, g, 0, 0, 0.0002);
+  }
+
   private buildGaugeSlots() {
     const M = this.mats;
     const S = ROOM.slot;
@@ -2154,6 +2311,7 @@ export class PcRoom {
       slot.position.set(x, y, 0.003);
       this.group.add(slot);
       this.anchors.set(key, new THREE.Vector3(x, y, 0.05));
+      if (key === 'gaugeAI') this.buildAiGaugeBay(x, y);
     }
     // builder D's timer plate
     {
@@ -2335,15 +2493,53 @@ export class PcRoom {
     lp.rotation.x = -Math.PI / 2;
     lpG.add(lp);
 
-    // the clipboard: hardboard and a steel clip, lying on the desk under the CRT
+    // the clipboard: masonite hardboard, two sheets under the log, a pressed-steel spring clip (CLIPBOARD), lying on
+    // the desk under the CRT
     const cb = this.onDesk(ROOM.at.crt, 0.5, 0.003);
     cb.rotation.z = 0;
-    const board = new THREE.MeshStandardMaterial({ color: '#6b4a2e', roughness: 0.7 });
+    const board = new THREE.MeshStandardMaterial({ color: '#ffffff', map: hardboardTex(), roughness: 0.6, envMapIntensity: 0.25 });
     this.addMesh(new RoundedBoxGeometry(0.24, 0.006, 0.33, 2, 0.003), board, cb, 0, 0, 0);
+    CLIPBOARD.under.forEach((u, k) => {
+      const m = new THREE.MeshStandardMaterial({ map: underSheetTex(u.tone, k), roughness: 0.92, envMapIntensity: 0.15 });
+      const sh = this.addMesh(new THREE.PlaneGeometry(0.21, 0.297), m, cb, u.dx, 0.0033 - 0.0002 * k, 0.012 + u.dz);
+      sh.rotation.set(-Math.PI / 2, 0, u.turn);
+    });
     const sheetMat = new THREE.MeshStandardMaterial({ map: this.clipboard.texture, roughness: 0.9, envMapIntensity: 0.2 });
     const sheet = this.addMesh(new THREE.PlaneGeometry(0.21, 0.297), sheetMat, cb, 0, 0.0035, 0.012);
     sheet.rotation.x = -Math.PI / 2;
-    this.addMesh(new RoundedBoxGeometry(0.1, 0.014, 0.035, 2, 0.004), M.chrome, cb, 0, 0.008, -0.145);
+    {
+      const steel = new THREE.MeshStandardMaterial({ color: CLIPBOARD.steel, metalness: 1, roughness: CLIPBOARD.steelRough, envMapIntensity: 0.9 });
+      // the base plate riveted to the board above the sheets' heads, and its two domed rivets
+      this.addMesh(new RoundedBoxGeometry(0.104, 0.0012, 0.026, 1, 0.0005), steel, cb, 0, 0.0036, -0.152);
+      for (const sx of [-1, 1]) {
+        const rv = this.addMesh(new THREE.SphereGeometry(0.0028, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), steel, cb, sx * 0.04, 0.0042, -0.158);
+        rv.scale.y = 0.45;
+      }
+      // the hinge's rolled barrel
+      const barrel = this.addMesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.086, 20), steel, cb, 0, 0.0078, -0.147);
+      barrel.rotation.z = Math.PI / 2;
+      // the jaw and its thumb lever: one pressed strip bent over the barrel, its lip pinching the sheets above the
+      // log's header (z, y in m)
+      const pts: [number, number][] = [[-0.1665, 0.0128], [-0.161, 0.0136], [-0.154, 0.0128], [-0.149, 0.0118], [-0.145, 0.0116], [-0.141, 0.0108], [-0.137, 0.0093], [-0.133, 0.0072], [-0.13, 0.0054], [-0.1278, 0.0044]];
+      const T = 0.0008, P = pts.map(([z, y]) => new THREE.Vector2(-z, y));
+      const top: THREE.Vector2[] = [], bot: THREE.Vector2[] = [];
+      P.forEach((p, i) => {
+        const d = P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize();
+        const n = new THREE.Vector2(-d.y, d.x);
+        top.push(p.clone().addScaledVector(n, T / 2));
+        bot.push(p.clone().addScaledVector(n, -T / 2));
+      });
+      const W = 0.092;
+      const jaw = new THREE.ExtrudeGeometry(new THREE.Shape([...top, ...bot.reverse()]), { depth: W, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0002, bevelSegments: 2, curveSegments: 4 });
+      jaw.rotateY(Math.PI / 2);
+      jaw.translate(-W / 2, 0, 0);
+      // smooth shading along the bend (the extrusion's normals are per facet: it read as flat bands)
+      jaw.deleteAttribute('normal');
+      jaw.deleteAttribute('uv');
+      const jawS = mergeVertices(jaw, 1e-5);
+      jawS.computeVertexNormals();
+      this.addMesh(jawS, steel, cb, 0, 0, 0);
+    }
     cb.updateMatrixWorld(true);
     this.anchors.set('clipboard', cb.localToWorld(new THREE.Vector3(0, 0.004, 0.012)));
     this.anchors.set('clipboardClip', cb.localToWorld(new THREE.Vector3(0, 0.015, -0.145)));
@@ -2673,6 +2869,8 @@ export class PcRoom {
     this.chartLamp.emissiveIntensity = clamp01(s.chart?.light ?? 0.15) * 0.6;
     // lux at the pens' row, whatever the distance (decay CHART_KEY.decay)
     this.chartKey.intensity = Math.max(0, s.chart?.key ?? 0) * Math.pow(this.chartKeyAt, CHART_KEY.decay);
+    // the twin's empty plate: primed and marked only while no twin is bolted on
+    this.aiGaugeBay.visible = this.slots.gaugeAI.children.length === 0;
 
     // ---- annunciator band, clock, chairs
     {
