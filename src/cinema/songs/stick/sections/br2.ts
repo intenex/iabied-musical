@@ -146,8 +146,10 @@ const FAN_N = 26;
 /** G: the line from the mind arrives in the dark head on "hits" + LINE_LAG, travelling LINE_DUR */
 const LINE_LAG = 0.05;
 const LINE_DUR = 0.55;
-/** G: paper brightness by region (the body under the knowledge map's light) */
-const REGIONS = { body: 0.58, head: 0.1 };
+/** G: paper brightness by region (the body under the knowledge map's light); the head stays dark but drawn, its outline
+ *  and features under a dark wash (sweep 7: at 0.1 it was a pure black disc, a void rather than a head we can't see
+ *  into) */
+const REGIONS = { body: 0.58, head: 0.28 };
 /** G: where he holds the stone up (relative to his feet: forward, up) and its pool of light */
 const OFFER = { x: 1.3, y: 1.18 };
 const STONE_POOL = { intensity: 34, angle: 0.085 };
