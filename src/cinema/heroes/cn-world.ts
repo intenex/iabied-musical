@@ -768,17 +768,19 @@ function hashJ(n: number) {
 }
 
 // ---------------------------------------------------------------- ground + far ridges
+/** the distance haze's colour over the land (linear rgb): the dark night air; CnWorld.update's `hazeCol` overrides it per shot */
+const HAZE_COL: readonly [number, number, number] = [0.01, 0.016, 0.03];
 function groundMaterial(env: THREE.Texture) {
   // physical with a low specular: rough meadow at grazing angles must not mirror the low moon into a pale sheet
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1.0, metalness: 0, specularIntensity: 0.08, envMap: env, envMapIntensity: 0.02 });
-  const u = { uHaze: { value: 1 }, uCam: { value: new THREE.Vector3() }, uHazeCol: { value: new THREE.Color(0.010, 0.016, 0.03) } };
+  const u = { uHaze: { value: 1 }, uCam: { value: new THREE.Vector3() }, uHazeCol: { value: new THREE.Color(...HAZE_COL) }, uHazeVar: { value: 0 } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGW;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGW; uniform float uHaze; uniform vec3 uCam, uHazeCol;\n' + NOISE)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGW; uniform float uHaze, uHazeVar; uniform vec3 uCam, uHazeCol;\n' + NOISE)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -792,6 +794,8 @@ function groundMaterial(env: THREE.Texture) {
         `#include <fog_fragment>
          float hd = length(vGW - uCam);
          float hk = (1.0 - exp(-hd*0.006)) * uHaze;
+         // a patchy ground mist (hazeVar; 0 = the even haze): thicker in the low swales, thinner over the rises
+         if (uHazeVar > 0.0) hk *= 1.0 + uHazeVar * (fbm3(vec3(vGW.xz * 0.045, 7.0)) * 2.0 - 1.0);
          gl_FragColor.rgb = mix(gl_FragColor.rgb, uHazeCol, clamp(hk, 0.0, 0.9));`,
       );
   };
@@ -916,6 +920,10 @@ export interface WorldState {
   fireflies?: number;
   dew?: number;
   haze?: number;
+  /** the haze's colour (linear rgb; default HAZE_COL, the dark night air): a shot can lift it into a moonlit ground mist */
+  hazeCol?: readonly [number, number, number];
+  /** how patchy the haze is (0 = even): a shot's ground mist thick in places, thin in others */
+  hazeVar?: number;
   /** the sub-frame (pass the SubFrame from update()): the sky and points use its pixel jitter */
   sub?: { k: number; n: number };
 }
@@ -1057,6 +1065,8 @@ export class CnWorld {
     if (this.ground) {
       this.ground.u.uCam.value.copy(cam);
       this.ground.u.uHaze.value = s.haze ?? 1;
+      this.ground.u.uHazeCol.value.setRGB(...(s.hazeCol ?? HAZE_COL));
+      this.ground.u.uHazeVar.value = s.hazeVar ?? 0;
     }
     // ---- the moon rig
     const sa = s.shadowAt ?? at;
