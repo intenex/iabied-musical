@@ -42,6 +42,35 @@ const sm = (x: number) => {
   const u = x < 0 ? 0 : x > 1 ? 1 : x;
   return u * u * (3 - 2 * u);
 };
+/**
+ * the drawn sand's height at (x, z): the shore's sand mesh as the GPU draws it (its vertices every 2 m, flat
+ * triangles between), not A's smooth formula, which dips up to 2.6 cm under it in hollows. The map drapes over THIS
+ * (sweep 7: on the formula, with its 2.2 cm lift, the sand broke through the map's south edge near 8.9, 3.2 as a
+ * crumpled tan lobe, plain in br2 F's wide). Falls back to the formula off the mesh.
+ */
+export function sandMeshY(W: PsShore, x: number, z: number) {
+  const g = W.sand.geometry as THREE.PlaneGeometry;
+  const pr = g.parameters;
+  const pos = g.getAttribute('position');
+  const nx = pr.widthSegments;
+  const ny = pr.heightSegments;
+  const x0 = pos.getX(0);
+  const z0 = pos.getZ(0);
+  const dx = pr.width / nx;
+  const dz = (pos.getZ((nx + 1) * ny) - z0) / ny;
+  const fx = (x - x0) / dx;
+  const fz = (z - z0) / dz;
+  const ix = Math.floor(fx);
+  const iz = Math.floor(fz);
+  if (ix < 0 || iz < 0 || ix >= nx || iz >= ny) return sandY(W, x, z);
+  const u = fx - ix;
+  const v = fz - iz;
+  const h = (i: number, j: number) => pos.getY(i + (nx + 1) * j);
+  // PlaneGeometry's two triangles per cell: (a, b, d) and (b, c, d), split along b-d
+  const ha = h(ix, iz), hb = h(ix, iz + 1), hc = h(ix + 1, iz + 1), hd = h(ix + 1, iz);
+  return u + v <= 1 ? ha + u * (hd - ha) + v * (hb - ha) : hc + (1 - u) * (hb - hc) + (1 - v) * (hd - hc);
+}
+
 /** the sand's height at (x, z) (A's formula; re-check if ps-shore's sand changes) */
 export function sandY(W: PsShore | null, x: number, z: number) {
   const r = Math.hypot(x, z);
@@ -72,7 +101,7 @@ export class DiagramStage {
       mapW: MAP_W,
       mapH: MAP_H,
       px: 4096,
-      height: (x, z) => this.ground(x, z) + M.lift,
+      height: (x, z) => sandMeshY(shore, x, z) + M.lift,
     });
     this.group.add(this.map.mesh);
     this.key = new THREE.SpotLight(0xffb070, 22, 16, 0.36, 0.75, 1.6);

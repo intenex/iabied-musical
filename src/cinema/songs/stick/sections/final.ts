@@ -102,6 +102,14 @@ const BOARD_LINES = 1.0;
  *  0.55 m + 1.2 cm per metre out), so it starts at SEA_Y and rises SEA_SLOPE m per metre toward the horizon */
 const SEA_Y = 0.05;
 const SEA_SLOPE = 0.0125;
+/** the sea half's squares painted as codex water (final-board.ts BOARD_WATER has the look; sweep 7, mv7-08 fourth
+ *  pass: from above the paper wave rows read as even navy stripes): its strength, the moon's level on it, and the
+ *  fire's warmth on the squares nearest the lit one; the checker's wash over it, as a part of the sand's (over
+ *  the paint at full strength the checker read as a blue tiled floor out to the horizon) */
+const SEA_WATER = { k: 1, light: 0.6, fire: 0.1, wash: 0.5 };
+/** …and builder A's paper wave rows lie down flat under that paint as the ink spreads over them (they stood through
+ *  it in stripes): they lie within this far behind the ink's front (m), over this soft band (m) */
+const SEA_LAY = { behind: 0.6 * SQUARE, soft: 1.6 * SQUARE };
 /** C: the ruling starts drawing itself this long after "You"¹, reaching REVEAL_AT_GAME of the board by "game", all of it by "on" */
 const REVEAL_LAG = 0.7;
 const REVEAL_AT_GAME = 0.08;
@@ -405,8 +413,8 @@ const section: CinemaSection = {
     ctx.group.add(sticks.group);
     // the board of night: the sand half on the sand, the sea half riding over the wave crests
     const sand = new NightBoard({ square: SQUARE, centre: SHORE.fire, radius: BOARD_R, y: 0.05, zMin: SHORE.waterZ - 0.4, ground: shore.sand.geometry, lift: 0.03 });
-    const sea = new NightBoard({ square: SQUARE, centre: SHORE.fire, radius: BOARD_R, y: SEA_Y, zMax: SHORE.waterZ - 0.4, slope: SEA_SLOPE });
-    ctx.group.add(sand.mesh, sea.mesh, sand.glowMesh, sea.glowMesh);
+    const sea = new NightBoard({ square: SQUARE, centre: SHORE.fire, radius: BOARD_R, y: SEA_Y, zMax: SHORE.waterZ - 0.4, slope: SEA_SLOPE, water: true });
+    ctx.group.add(sand.mesh, sea.mesh, sand.glowMesh, sea.glowMesh, sea.waterMesh!);
     // unlit cards (out on the dark board, far from the fire, they must still read)
     const how = new AllowedCards(cin, { words: FINAL.how, lit: false });
     await how.ready;
@@ -488,7 +496,7 @@ const section: CinemaSection = {
     // (the ink is lit by the world, so "game"'s accent is the lit square's border warming, not a flash of the lines)
     const bs = { reveal: boardOn ? revealK(t) : 0, glow: BOARD_LINES, dark: boardOn ? BOARD_DARK * smooth(seg(t, T.you1 + 0.5, T.on)) : 0, fire: smooth(seg(t, T.know1, T.game)) * (1 + 0.8 * flare) };
     W.sand.update(bs);
-    W.sea.update(bs);
+    W.sea.update({ ...bs, dark: bs.dark * SEA_WATER.wash, water: boardOn ? SEA_WATER.k : 0, waterLight: SEA_WATER.light, waterFire: SEA_WATER.fire });
     // ---- the cards: the quick line drops them onto the board, the held line strikes each on its word
     W.how.group.visible = s === 'D' || s === 'E';
     if (W.how.group.visible) W.how.update(t, howState(P));
@@ -500,7 +508,7 @@ const section: CinemaSection = {
     W.pool.visible = poolK > 0.002;
     // ---- the world (after cin.shot): the fire full, the mind's glade on the waves
     const hi = boardOn ? smooth(seg(t, T.you1, T.you2)) : 0;
-    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, sparks: 1 - hi, smoke: 1 - 0.8 * hi, shadows: s !== 'D' });
+    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, sparks: 1 - hi, smoke: 1 - 0.8 * hi, shadows: s !== 'D', lay: boardOn ? { front: revealK(t) * BOARD_R - SEA_LAY.behind, soft: SEA_LAY.soft } : null });
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette });
     // overhead: no glow-ball, so the paper and the people read
     const over = s === 'C' || s === 'E' ? hi : 0;

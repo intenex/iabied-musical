@@ -150,6 +150,10 @@ export interface ShoreState {
   ship?: { pos: THREE.Vector3; color: THREE.Color; intensity: number } | null;
   glade?: number;
   shadows?: boolean;
+  /** the final's painted board (No. 08 final.ts only; leave unset everywhere else): the paper wave rows lie down flat
+   *  under the board's codex-water paint as its ink spreads, i.e. within `front` m of the fire (on the sea's plane),
+   *  over a `soft` m band; null/undefined = the rows stand as always */
+  lay?: { front: number; soft: number } | null;
 }
 
 // ---------------------------------------------------------------- canvas art
@@ -647,7 +651,17 @@ function waveMaterial(map: THREE.Texture, env: THREE.Texture, U: Record<string, 
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nuniform vec2 uLayC; uniform float uLayFront, uLaySoft;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        // (No. 08's final only) the row lies down flat where the board's paint has spread over it
+        if (uLayFront > 0.0) {
+          vec3 lw = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          float lf = 1.0 - smoothstep(uLayFront - uLaySoft, uLayFront, length(lw.xz - uLayC));
+          transformed.y = mix(transformed.y, -0.02, lf);
+        }`,
+      )
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
       .replace(
@@ -805,6 +819,9 @@ export class PsShore {
       uShipPos: { value: V3(0, 5, -800) },
       uShipCol: { value: new THREE.Color(0, 0, 0) },
       uGlade: { value: 1 },
+      uLayC: { value: new THREE.Vector2(SHORE.fire.x, SHORE.fire.z) },
+      uLayFront: { value: -1 },
+      uLaySoft: { value: 1 },
     };
     const rowMap = rowTexture();
     const nRows = o.rows ?? 26;
@@ -1044,6 +1061,8 @@ export class PsShore {
       if (mat.map) mat.map.offset.x = h1(r.z) + Math.sin(t * 0.25 + r.phase) * 0.03 * sea;
     }
     this.waveU.uGlade.value = s.glade ?? 1;
+    this.waveU.uLayFront.value = s.lay ? Math.max(s.lay.front, 0.001) : -1;
+    this.waveU.uLaySoft.value = s.lay ? Math.max(s.lay.soft, 0.01) : 1;
     (this.waveU.uFirePos.value as THREE.Vector3).copy(this.fire.position);
     (this.waveU.uFireCol.value as THREE.Color).set(PS.fire).multiplyScalar(flame * 1.2);
     this.waveU.uFireR.value = R;
