@@ -88,6 +88,9 @@ export const V1 = {
   note: '(true, for now)',
   /** B · on "pasture": the signpost the horses plod off under (src: book, "we stopped keeping horses") */
   pasture: 'PASTURE →',
+  /** B · the street's painted shop signs (the backcloth, sweep 7): every trade on it lives off the horse, the economy
+   *  the motorcar is about to make useless (src: book, horses were needed until "technological substitutes") */
+  shops: ['SADDLER', 'CORN & HAY', 'FARRIER', 'LIVERY STABLES'],
   /** C · on "glue": the pot's label (src: book, "the horse is sent off to the glue factory") */
   glue: 'GLUE',
   /** D · "And once it's built its robots": the timeline card (SETUP). The heading and the pictures flip on "robots": horses → people, motorcar → the machine's robots (src: book, "when we developed technological substitutes for horses, we stopped keeping horses"; "a superintelligence would prefer automated infrastructure") */

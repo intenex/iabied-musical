@@ -9,9 +9,9 @@ import { SHARED, V1 } from '../copy.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
 import { PropositionCard, Envelope, Tally, flight, letterReady, printedAt, tallyRoll } from '../../../heroes/hc-letter.ts';
 import { HcStamp, InkPrint, slam, inkMotion, STAMP } from '../../../heroes/hc-stamp.ts';
-import { Theatre, curtainCurve } from '../../../heroes/hc-theatre.ts';
+import { Theatre, THEATRE, curtainCurve } from '../../../heroes/hc-theatre.ts';
 import { Broadside, CastCard } from './intro-title.ts';
-import { Team, Carriage, Harness, MotorCar, Signpost, paintStreet, MINI } from './v1-stage.ts';
+import { Team, Carriage, Harness, MotorCar, Signpost, paintStreet, streetCloth, STREET, MINI } from './v1-stage.ts';
 import { drawPowerStation, GluePot, TimelineCard } from './v1-props.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { INTRO_REST, INTRO_E_END } from './intro.ts';
@@ -216,6 +216,10 @@ const section: CinemaSection = {
       theatre.root.scale.setScalar(OFFICE.theatre.scale);
       ctx.group.add(theatre.root);
       paintStreet(theatre, 0);
+      // the floor cloth: the backcloth's road carried down the stage to the curtain line (on the boards, under the team)
+      const cloth = streetCloth(cin, { x: SIGN_AT.x, z: THEATRE.STAGE_Z + SIGN_AT.z });
+      cloth.position.set(0, THEATRE.FLOOR_Y - 0.003, (STREET.cloth.z0 + STREET.cloth.z1) / 2);
+      theatre.root.add(cloth);
     } catch (e) {
       console.warn('v1: theatre unavailable', e);
     }
