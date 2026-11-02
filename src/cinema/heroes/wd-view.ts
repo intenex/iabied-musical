@@ -129,6 +129,26 @@ const WINDOW_I_X = 0.7 + 1 * 1.1;
  *  width, amount); every window has a stone sill and lintel (`sill`, `lintel`: w, h); the lit window shows glazing bars
  *  (`bars`: cols x rows panes, line width), a room of machine racks behind them (`racks`: count, the lights' rows and
  *  size) and spills machine blue on the wall round it, most below (`spill`: rx, ry, its centre's drop, strength) */
+/** our reactor, clumsy (v2 E, `clumsy` > 0; sweep 7): the factory's key lines thicken (`wide`) and shake (`wobble`;
+ *  1.6 and 0.5 before, which read as a glitch), and the dome shows how it was built: patch `plates` (x, y, w, h in
+ *  the dome's units: it is 10 wide, its wall 4 high, its crown 8) in three mismatched stone inks, riveted along their
+ *  edges (`rivet` radius, `rivetStep` spacing), a bundle of `pipes` ([y, radius]) across its wall from x `pipeFrom` (above the halls in front of it) to `pipeTo`, past the scaffold, then down to the ground,
+ *  and a `scaffold` up its right flank (poles' x, ledgers' y, its top and lean) */
+export const CLUMSY = {
+  wide: 0.7,
+  wobble: 0.14,
+  plates: [[-3.0, 1.8, 2.6, 2.2], [-0.9, 2.0, 2.8, 2.4], [1.6, 1.2, 2.2, 1.8], [2.9, 2.5, 1.8, 1.6], [-2.0, 5.0, 2.4, 1.6], [0.6, 5.8, 2.6, 1.7], [2.6, 4.7, 1.8, 1.4], [-0.3, 0.6, 1.6, 1.0], [-3.6, 3.7, 1.2, 1.1]] as [number, number, number, number][],
+  /** the plates' tilt (radians, random within ±tilt/2) */
+  tilt: 0.3,
+  plateInk: ['#B9AE9A', '#D4CAB7', '#A69D8B'],
+  plateLine: 0.07,
+  rivet: 0.05,
+  rivetStep: 0.36,
+  pipes: [[3.5, 0.2], [3.95, 0.15], [4.32, 0.12]] as [number, number][],
+  pipeFrom: -4.7,
+  pipeTo: 6.9,
+  scaffold: { poles: [4.4, 5.4, 6.3], ledgers: [1.6, 3.3, 5.0], top: 6.2, lean: 0.03 },
+};
 export const HALL_WINDOW = {
   boards: { rows: 5.2, width: 0.08, amt: 0.26, ink: '#6E6455' },
   sill: { w: 0.62, h: 0.07 },
@@ -1145,6 +1165,9 @@ export class View {
   private glowWin!: THREE.Mesh;
   private glowMat!: THREE.ShaderMaterial;
   private glowParts: THREE.ShaderMaterial[] = [];
+  private clumsyFills: THREE.ShaderMaterial[] = [];
+  private clumsyKey!: THREE.ShaderMaterial;
+  private clumsyGroup!: THREE.Group;
   private glowRoom!: THREE.Group;
   private spillMat!: THREE.ShaderMaterial;
   private spill!: THREE.Mesh;
@@ -1470,6 +1493,71 @@ export class View {
       const d = printShape(dome, { fill: false, key: { width: 0.22, pressure: 0.5, taper: [0, 0], material: facKey, seed: 31 } });
       d.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(dome), 4), fill('factory', { ink: '#C9BFAE', ink2: '#9C9282', bokashi: { axis: 'x', from: 5, to: -5 }, grain: 0.4, seed: 64 })));
       this.reactor.add(d);
+      // clumsy (v2 E, "sees inelegance"; sweep 7, it was only a shaky, over-thick outline): the dome shows how it was
+      // built: mismatched patch plates riveted over it, a bundle of pipes out of its side, scaffold up its flank. They
+      // print as the AI looks (`clumsy`), so the inelegance is in things a cutter would cut, not in a shaking line
+      const C = CLUMSY;
+      const cg = new THREE.Group();
+      const ck = keyMat('factory', { rough: 0.3, seed: 90 });
+      const cr = rng(91);
+      const plates: THREE.Shape[][] = [[], [], []];
+      const rivets: THREE.Shape[] = [];
+      const domeY = (x: number) => 4 + 4 * Math.sqrt(Math.max(0, 1 - (x / 5) * (x / 5)));
+      for (const [px, py, w, h] of C.plates) {
+        const a = (cr() - 0.5) * C.tilt;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const pts = [V(-w / 2, -h / 2), V(w / 2, -h / 2), V(w / 2, h / 2), V(-w / 2, h / 2)].map((q) => V(px + q.x * ca - q.y * sa, py + q.x * sa + q.y * ca));
+        // keep each plate inside the dome's outline (a patch hangs on the wall, never off its edge)
+        const inside = pts.map((q) => V(Math.max(-4.85, Math.min(4.85, q.x)), Math.max(0.15, Math.min(domeY(q.x) - 0.15, q.y))));
+        plates[Math.floor(cr() * 3)].push(new THREE.Shape(inside));
+        cg.add(keyLine(inside.map((q) => new THREE.Vector3(q.x, q.y, 0.03)), { width: C.plateLine, pressure: 0.3, taper: [0, 0], closed: true, smooth: false, material: ck, seed: 92 + px }));
+        for (let i = 0; i < 4; i++) {
+          const q0 = inside[i];
+          const q1 = inside[(i + 1) % 4];
+          const n = Math.max(2, Math.round(q0.distanceTo(q1) / C.rivetStep));
+          for (let j = 0; j < n; j++) {
+            const u = (j + 0.5) / n;
+            const q = q0.clone().lerp(q1, u);
+            const c = q.clone().add(V(px, py).sub(q).normalize().multiplyScalar(0.12));
+            rivets.push(new THREE.Shape(circle(C.rivet, 8, c.x, c.y)));
+          }
+        }
+      }
+      C.plateInk.forEach((ink, i) => {
+        const m = fill('factory', { ink, ink2: '#8F8574', bokashi: { axis: 'y', from: 0, to: 8 }, grain: 0.5, alpha: 0, seed: 93 + i });
+        this.clumsyFills.push(m);
+        const pm = new THREE.Mesh(new THREE.ShapeGeometry(plates[i], 1), m);
+        pm.position.z = 0.02;
+        cg.add(pm);
+      });
+      const rm = fill('factory', { ink: '#4A443C', grain: 0.2, alpha: 0, seed: 96 });
+      this.clumsyFills.push(rm);
+      const rv = new THREE.Mesh(new THREE.ShapeGeometry(rivets, 1), rm);
+      rv.position.z = 0.035;
+      cg.add(rv);
+      // the pipes: a bundle across the dome's wall, past the scaffold and down to the ground, bolted at the flanges
+      const pipeM = fill('factory', { ink: '#7E8A8C', ink2: '#B4BDBB', bokashi: { axis: 'y', from: 0, to: 4.6 }, grain: 0.3, alpha: 0, seed: 97 });
+      this.clumsyFills.push(pipeM);
+      C.pipes.forEach(([y, r], i) => {
+        const x0 = C.pipeFrom;
+        const x1 = C.pipeTo + 0.42 * i;
+        // one L: along the wall, then down (outer corner square, as a pipe fitter's elbow is cut in a block)
+        const pts = [V(x0, y - r), V(x1 - r, y - r), V(x1 - r, 0), V(x1 + r, 0), V(x1 + r, y + r), V(x0, y + r)];
+        const pm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 1), pipeM);
+        pm.position.z = 0.05 + i * 0.002;
+        cg.add(pm);
+        cg.add(keyLine(pts.map((q) => new THREE.Vector3(q.x, q.y, 0.052 + i * 0.002)), { width: C.plateLine, pressure: 0.3, taper: [0, 0], closed: true, smooth: false, material: ck, seed: 98 + i }));
+        for (let fx = x0 + 1.1; fx < x1 - 0.5; fx += 1.9) cg.add(keyLine([new THREE.Vector3(fx, y - r * 1.5, 0.06), new THREE.Vector3(fx, y + r * 1.5, 0.06)], { width: C.plateLine * 2.2, pressure: 0.2, taper: [0, 0], material: ck, seed: 99 + fx }));
+      });
+      // the scaffold up its right flank: poles, ledgers and a brace, lashed (key lines only)
+      const S = C.scaffold;
+      const sl = (pts: [number, number][], seed: number) => cg.add(keyLine(pts.map(([x, y]) => new THREE.Vector3(x, y, 0.07)), { width: C.plateLine * 1.4, pressure: 0.35, taper: [0, 0], material: ck, seed }));
+      S.poles.forEach((x, i) => sl([[x, 0], [x + S.lean * S.top, S.top]], 110 + i));
+      S.ledgers.forEach((y, i) => sl([[S.poles[0] + S.lean * y - 0.15, y], [S.poles[S.poles.length - 1] + S.lean * y + 0.15, y]], 115 + i));
+      sl([[S.poles[0], 0.2], [S.poles[S.poles.length - 1] + S.lean * S.ledgers[1], S.ledgers[1]]], 119);
+      this.clumsyKey = ck;
+      this.clumsyGroup = cg;
+      d.add(cg);
       this.reactor.position.set(FACTORY.x + 16, 0, FACTORY.z - 6);
       this.group.add(this.reactor);
     }
@@ -1826,8 +1914,11 @@ export class View {
     for (const m of this.glowParts) setAlpha(m, p.windowGlow);
     this.spillMat.uniforms.uA.value = p.windowGlow * HALL_WINDOW.spill.amt;
     this.spill.visible = p.windowGlow > 0.002;
-    this.facKey.uniforms.uWide.value = 1 + p.clumsy * 1.6;
-    this.facKey.uniforms.uWobble.value = p.clumsy * 0.5;
+    this.facKey.uniforms.uWide.value = 1 + p.clumsy * CLUMSY.wide;
+    this.facKey.uniforms.uWobble.value = p.clumsy * CLUMSY.wobble;
+    for (const m of this.clumsyFills) setAlpha(m, p.clumsy);
+    this.clumsyKey.uniforms.uAlpha.value = p.clumsy;
+    this.clumsyGroup.visible = p.clumsy > 0.002;
     this.reactor.visible = p.reactor > 0.002;
     this.reactor.scale.set(1, Math.max(0.002, ss(p.reactor)), 1);
     this.fusions.forEach((f, k) => {
