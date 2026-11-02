@@ -62,6 +62,9 @@ export interface BodySpec {
   fur: boolean;
   /** a cummerbund (the crooner) */
   cummerbund: boolean;
+  /** (mv7 No. 16 w10, opt-in) the shirt collar: 'low' a lower band and a slimmer roll (the seated official, seen from
+   *  above in 9:16: the stand collar read as a stiff white ring under his chin); omitted = the stand collar */
+  collar?: 'low';
 }
 export interface FaceSpec {
   female: boolean;
@@ -156,7 +159,7 @@ export function specFor(role: Role, variant = 0): Spec {
     case 'technician':
       return { body: { ...B0, jacket: 'labcoat', hem: 0.6, lapel: 'notch', vBottom: 1.16, tie: 'long' }, face: { ...F0, smile: 0.2, age: 0.35, hair: 'short' } };
     case 'official':
-      return { body: { ...B0, girth: 1.12, belly: 0.6, jacket: 'suit', hem: 0.85, vBottom: 1.12 }, face: { ...F0, smile: 0.1, jaw: 1.12, age: 0.7, hair: 'side', brow: 1.2 } };
+      return { body: { ...B0, girth: 1.12, belly: 0.6, jacket: 'suit', hem: 0.85, vBottom: 1.12, collar: 'low' }, face: { ...F0, smile: 0.1, jaw: 1.12, age: 0.7, hair: 'side', brow: 1.2 } };
   }
 }
 
@@ -444,9 +447,10 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   if (b.cummerbund) T.add(cut(cut(ellipsoid([0, 1.0, 0.004], [0.158 * W, 0.08, 0.112 * W]), [0, 1.055, 0], [0, 1, 0], 0.002), [0, 0.975, 0], [0, -1, 0], 0.002), BI.spine, 0.03, R.extra);
   // ---- the shirt collar
   if (b.jacket !== 'jersey') {
-    // a stand collar round the neck, higher at the back
-    T.add(placed(torus([0, 0, 0], 0.057, 0.0105), [0, vTop + 0.004, -0.014], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
-    T.add(placed(cone([0, 0, 0], [0, 0.042, 0], 0.0585, 0.0562), [0, vTop - 0.012, -0.016], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
+    // a stand collar round the neck, higher at the back ('low': the band 0.026 tall, was 0.042, and a slimmer roll)
+    const low = b.collar === 'low';
+    T.add(placed(torus([0, 0, 0], 0.057, low ? 0.007 : 0.0105), [0, vTop + 0.004, -0.014], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
+    T.add(placed(cone([0, 0, 0], [0, low ? 0.026 : 0.042, 0], 0.0585, 0.0562), [0, vTop - 0.012, -0.016], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
   }
   // ---- the tie
   if (b.tie === 'bow') {
