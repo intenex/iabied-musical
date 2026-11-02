@@ -107,6 +107,11 @@ const SPEC_WIN = { l: [0.78, 0.66], p: [0.68, 0.58] };
 /** S4b: the camera's distance from the paper in the tilt (macro), and at the pull-back */
 const CHART_NEAR = 0.36;
 const CHART_FAR_PAD = 1.12;
+/** S4b 16:9: where the pull-back's frame centres on the window (share of the window's height above its centre). Sweep 7:
+ *  at 0.2 the read-along ("…Nobody knows where it lies.") sat on the glass's own NOBODY KNOWS; at 0.1 the marks ride
+ *  higher in the frame and the line sits on the clear paper under them (the legend came down the header to stay in;
+ *  the pull-back is now almost straight back from the climb's framing) */
+const CHART_FAR_DY = 0.1;
 /** S4b 9:16: the pens' framing (m of paper across, its offsets right and up): wide enough that A LITTLE SMARTER and
  *  the years, pencilled right of the blue line, stay whole (sweep 2026-10-30: at 0.26 m they ran off the right edge,
  *  A LITTLE SMARTI, 208.8-210.0), and low enough that the pens' legend over the rail stays out of the top edge */
@@ -497,7 +502,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const climb = frameAt(cin, V(c.x + 0.03, penY - 0.05, 0.03), P ? 0.34 : 0.44, 0.3, dir, fov, 0.22, AP_MACRO);
       const whole = P
         ? frameAt(cin, V(c.x + CHART_FAR_P.dx, c.y + C.h * CHART_FAR_P.dy, 0.03), C.w * CHART_FAR_P.w, C.h * 0.6, V(0.04, 0.03, 1), fov, 0.22, AP_MACRO)
-        : frameAt(cin, V(c.x, c.y + C.h * 0.2, 0.03), C.w * CHART_FAR_PAD, C.h * 0.6, V(0.04, 0.03, 1), fov, 0.18, AP_MACRO);
+        : frameAt(cin, V(c.x, c.y + C.h * CHART_FAR_DY, 0.03), C.w * CHART_FAR_PAD, C.h * 0.6, V(0.04, 0.03, 1), fov, 0.18, AP_MACRO);
       void CHART_NEAR;
       if (t < T.by + 0.1) return mixV(bottom, pens, minJerk(seg(t, T.l8 - 0.1, T.by + 0.1)));
       if (t < T.l11) return mixV(pens, climb, minJerk(seg(t, T.farms - 0.2, T.skies + 0.2)));
