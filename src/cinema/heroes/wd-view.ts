@@ -124,16 +124,14 @@ const HALL0_H = 3.2;
 /** the window v2 pushes into: the first hall's second window, left of the road's end (the third had the walking
  * figures right under it) */
 const WINDOW_I_X = 0.7 + 1 * 1.1;
-/** the lit window, close (sweep 7: the push in v2 A landed on a plain blue rectangle in a blank wall): the halls' walls
- *  are clapboard, a finer block over the wall's fill that fades to tone at a distance (`boards`: rows per unit, line
- *  width, amount); every window has a stone sill and lintel (`sill`, `lintel`: w, h); the lit window shows glazing bars
- *  (`bars`: cols x rows panes, line width), a room of machine racks behind them (`racks`: count, the lights' rows and
- *  size) and spills machine blue on the wall round it, most below (`spill`: rx, ry, its centre's drop, strength) */
 /** our reactor, clumsy (v2 E, `clumsy` > 0; sweep 7): the factory's key lines thicken (`wide`) and shake (`wobble`;
  *  1.6 and 0.5 before, which read as a glitch), and the dome shows how it was built: patch `plates` (x, y, w, h in
  *  the dome's units: it is 10 wide, its wall 4 high, its crown 8) in three mismatched stone inks, riveted along their
- *  edges (`rivet` radius, `rivetStep` spacing), a bundle of `pipes` ([y, radius]) across its wall from x `pipeFrom` (above the halls in front of it) to `pipeTo`, past the scaffold, then down to the ground,
- *  and a `scaffold` up its right flank (poles' x, ledgers' y, its top and lean) */
+ *  edges (`rivet` radius, `rivetStep` spacing); a bundle of `pipes` ([y, radius]) out of the wall at x `pipeFrom`
+ *  (each through a bolted wall flange inside the dome's outline: `flange` w, and its half-height in pipe radii),
+ *  along the wall to `pipeTo` (the next pipe up turns `pipeStep` further right), then down the dome's face into the
+ *  ground through a floor flange (the legs stay on the dome, clear of the shore, ITS SKETCH and the 9:16 frame's
+ *  edge); and a `scaffold` up its right flank (poles' x, ledgers' y, its top and lean) */
 export const CLUMSY = {
   wide: 0.7,
   wobble: 0.14,
@@ -145,10 +143,17 @@ export const CLUMSY = {
   rivet: 0.05,
   rivetStep: 0.36,
   pipes: [[3.5, 0.2], [3.95, 0.15], [4.32, 0.12]] as [number, number][],
-  pipeFrom: -4.7,
-  pipeTo: 6.9,
-  scaffold: { poles: [4.4, 5.4, 6.3], ledgers: [1.6, 3.3, 5.0], top: 6.2, lean: 0.03 },
+  pipeFrom: -4.3,
+  pipeTo: 3.2,
+  pipeStep: 0.38,
+  flange: { w: 0.2, k: 1.8, ink: '#5E686A' },
+  scaffold: { poles: [4.35, 5.1, 5.85], ledgers: [1.6, 3.3, 5.0], top: 6.2, lean: 0.03 },
 };
+/** the lit window, close (sweep 7: the push in v2 A landed on a plain blue rectangle in a blank wall): the halls' walls
+ *  are clapboard, a finer block over the wall's fill that fades to tone at a distance (`boards`: rows per unit, line
+ *  width, amount); every window has a stone sill and lintel (`sill`, `lintel`: w, h); the lit window shows glazing bars
+ *  (`bars`: cols x rows panes, line width), a room of machine racks behind them (`racks`: count, the lights' rows and
+ *  size) and spills machine blue on the wall round it, most below (`spill`: rx, ry, its centre's drop, strength) */
 export const HALL_WINDOW = {
   boards: { rows: 5.2, width: 0.08, amt: 0.26, ink: '#6E6455' },
   sill: { w: 0.62, h: 0.07 },
@@ -1535,12 +1540,17 @@ export class View {
       const rv = new THREE.Mesh(new THREE.ShapeGeometry(rivets, 1), rm);
       rv.position.z = 0.035;
       cg.add(rv);
-      // the pipes: a bundle across the dome's wall, past the scaffold and down to the ground, bolted at the flanges
+      // the pipes: a bundle out of the dome's wall (a bolted wall flange each), along it, then down its face into the
+      // ground (a floor flange each), bolted at the joints
       const pipeM = fill('factory', { ink: '#7E8A8C', ink2: '#B4BDBB', bokashi: { axis: 'y', from: 0, to: 4.6 }, grain: 0.3, alpha: 0, seed: 97 });
       this.clumsyFills.push(pipeM);
+      const flangeM = fill('factory', { ink: C.flange.ink, grain: 0.3, alpha: 0, seed: 100 });
+      this.clumsyFills.push(flangeM);
+      const flanges: THREE.Shape[] = [];
+      const box = (xa: number, ya: number, xb: number, yb: number) => [V(xa, ya), V(xb, ya), V(xb, yb), V(xa, yb)];
       C.pipes.forEach(([y, r], i) => {
         const x0 = C.pipeFrom;
-        const x1 = C.pipeTo + 0.42 * i;
+        const x1 = C.pipeTo + C.pipeStep * i;
         // one L: along the wall, then down (outer corner square, as a pipe fitter's elbow is cut in a block)
         const pts = [V(x0, y - r), V(x1 - r, y - r), V(x1 - r, 0), V(x1 + r, 0), V(x1 + r, y + r), V(x0, y + r)];
         const pm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 1), pipeM);
@@ -1548,7 +1558,17 @@ export class View {
         cg.add(pm);
         cg.add(keyLine(pts.map((q) => new THREE.Vector3(q.x, q.y, 0.052 + i * 0.002)), { width: C.plateLine, pressure: 0.3, taper: [0, 0], closed: true, smooth: false, material: ck, seed: 98 + i }));
         for (let fx = x0 + 1.1; fx < x1 - 0.5; fx += 1.9) cg.add(keyLine([new THREE.Vector3(fx, y - r * 1.5, 0.06), new THREE.Vector3(fx, y + r * 1.5, 0.06)], { width: C.plateLine * 2.2, pressure: 0.2, taper: [0, 0], material: ck, seed: 99 + fx }));
+        // where it leaves the wall and where it enters the ground
+        const fw = C.flange.w / 2;
+        const fh = r * C.flange.k;
+        for (const b of [box(x0 - fw, y - fh, x0 + fw, y + fh), box(x1 - fh, 0, x1 + fh, C.flange.w)]) {
+          flanges.push(new THREE.Shape(b));
+          cg.add(keyLine(b.map((q) => new THREE.Vector3(q.x, q.y, 0.066)), { width: C.plateLine, pressure: 0.3, taper: [0, 0], closed: true, smooth: false, material: ck, seed: 120 + i }));
+        }
       });
+      const fm = new THREE.Mesh(new THREE.ShapeGeometry(flanges, 1), flangeM);
+      fm.position.z = 0.064;
+      cg.add(fm);
       // the scaffold up its right flank: poles, ledgers and a brace, lashed (key lines only)
       const S = C.scaffold;
       const sl = (pts: [number, number][], seed: number) => cg.add(keyLine(pts.map(([x, y]) => new THREE.Vector3(x, y, 0.07)), { width: C.plateLine * 1.4, pressure: 0.35, taper: [0, 0], material: ck, seed }));
