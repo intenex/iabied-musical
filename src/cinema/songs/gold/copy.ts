@@ -405,6 +405,8 @@ export const D_ALCH = {
     scale: 'SCALE OF FEET',
     /** right page: the slips fall into the well */
     well: 'THE WISHING WELL',
+    /** the plaque on the well's stone curb */
+    plaque: 'WISHES',
     wellSub: 'Here the slogans go: wishes, with no plan inside.',
     /** the reader's hand beneath the well, on "Those are wishes" (src: book, the rebuttals: nobody can engineer exact desires into an AI) */
     note: '☞ Nobody knows how to put a wish inside an AI.',

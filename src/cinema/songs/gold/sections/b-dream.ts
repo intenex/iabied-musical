@@ -20,6 +20,16 @@ import { CH1 } from '../copy.ts';
  */
 
 export const DREAM = { cx: 0, cy: 2.0, r: 8.4 };
+/**
+ * the dream's sky and fields (sweep 7, pass 12, lens B): the medallion stayed a pale grey print round its coloured
+ * goods (51.9-55.1); now the colourist's glazes bloom into the whole vision, the sky's blue on "feed" (strongest at
+ * the top, gone by the roofs: `sky.top`, `sky.fade` page cm) with the bread, the fields' green in front of the wall
+ * on "cure" (`fields.below`). The cloud, the horn and the goods keep their own colours. k: each glaze's strength.
+ */
+export const DREAM_GLAZE = {
+  sky: { color: '#8AAEDD', k: 0.78, top: 10.4, fade: -0.4 },
+  fields: { color: GD.verdigris, k: 0.5, below: -3.7 },
+};
 
 const hash = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -321,12 +331,73 @@ export function buildDream(book: GdBook, name = 'dream'): Dream {
     c.closePath();
     c.fill();
   }), '#d7b45a');
-  for (const l of [horn, bread, fruit, physic]) m.add(l);
+  // the sky and the fields (DREAM_GLAZE): clipped to the medallion, the cloud, the horn and the goods lifted out
+  const spare = (c: CanvasRenderingContext2D, X: (x: number) => number, Y: (y: number) => number) => {
+    c.globalCompositeOperation = 'destination-out';
+    c.fillStyle = '#fff';
+    c.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const r = 1 + 0.16 * Math.abs(Math.sin(a * 4.5));
+      const x = CLOUD[0] + Math.cos(a) * 2.4 * r, y = CLOUD[1] + Math.sin(a) * 1.25 * r;
+      if (i === 0) c.moveTo(X(x), Y(y));
+      else c.lineTo(X(x), Y(y));
+    }
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const p = HORN(i / 40);
+      c.lineTo(X(p[0]), Y(p[1] + hornR(i / 40) + 0.1));
+    }
+    for (let i = 40; i >= 0; i--) {
+      const p = HORN(i / 40);
+      c.lineTo(X(p[0]), Y(p[1] - hornR(i / 40) - 0.1));
+    }
+    c.closePath();
+    c.fill();
+    for (const g of GOODS) {
+      c.beginPath();
+      goodShape(g).forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))));
+      c.closePath();
+      c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+  };
+  const disc = (c: CanvasRenderingContext2D, X: (x: number) => number, Y: (y: number) => number, px: number) => {
+    c.beginPath();
+    c.arc(X(D.cx), Y(D.cy), D.r * px, 0, Math.PI * 2);
+    c.clip();
+  };
+  const SG = DREAM_GLAZE;
+  const sky = washLayer(2 * D.r, 2 * D.r, maskFor([], (c, X, Y, px) => {
+    c.save();
+    disc(c, X, Y, px);
+    const g = c.createLinearGradient(0, Y(SG.sky.top), 0, Y(SG.sky.fade));
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.55)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, c.canvas.width, Y(SG.sky.fade));
+    spare(c, X, Y);
+    c.restore();
+  }), SG.sky.color);
+  const fields = washLayer(2 * D.r, 2 * D.r, maskFor([], (c, X, Y, px) => {
+    c.save();
+    disc(c, X, Y, px);
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    c.fillRect(0, Y(SG.fields.below), c.canvas.width, c.canvas.height);
+    spare(c, X, Y);
+    c.restore();
+  }), SG.fields.color);
+  for (const l of [sky, fields, horn, bread, fruit, physic]) m.add(l);
   const k = (l: THREE.Mesh) => (l.material as THREE.ShaderMaterial).uniforms.uK as { value: number };
   return {
     left: s.left,
     right: s.right,
     update(t, o) {
+      k(sky).value = SG.sky.k * o.feed;
+      k(fields).value = SG.fields.k * o.cure;
       k(horn).value = 0.55 * Math.max(o.feed, 0.25);
       k(bread).value = 0.75 * o.feed;
       k(fruit).value = 0.55 * o.feed;

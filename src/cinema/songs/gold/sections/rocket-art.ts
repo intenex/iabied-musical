@@ -301,22 +301,71 @@ export function drawRocketGround(page: GdPage) {
 }
 
 // ---------------------------------------------------------------- the sky backdrop (a standing fold)
+/**
+ * THE LAUNCH FIELD'S SKY (sweep 7, pass 12, lens B): the backdrop behind ROCKET FOUR (150-166 s) read at full size as a
+ * blank grey card: its ruling was faint in the band the camera sees (the lower half), its one blue wash went grey
+ * under the candle, and its clouds sat above the frame. Now it is an engraver's evening sky, hand-coloured: the
+ * ruling deepens from the hills to the top (`rule`: tone `low` at `from` cm above the horizon, `high` at `to`); the
+ * colourist's graded wash in glazes (`wash`: bands [from, to] cm above the horizon, each laid over the last, so they
+ * multiply as watercolour does): a rose glow over the hills, then the sky's blue deepening upward; a bank of
+ * cumulus over the town (`bank`) and the high clouds (`high`), spared white from the ruling and the wash, shaded
+ * underneath (`cloudShade`, a cool grey-violet wash on the lower half); a few birds over the town (`birds`). The town
+ * on the horizon is engraved firmer (`townTone`) with a slate wash. All static, printed on the fold.
+ */
+export const SKY = {
+  rule: { gap: 0.085, low: 0.05, high: 0.5, from: 1.0, to: 14 },
+  wash: [
+    { from: -0.4, to: 3.4, color: '#EDB59A', alpha: 0.5 },
+    { from: 2.4, to: 22, color: '#7FA8DE', alpha: 0.6 },
+    { from: 5.5, to: 22, color: '#4C7CC4', alpha: 0.45 },
+    { from: 10, to: 22, color: '#3D6FB0', alpha: 0.42 },
+  ],
+  /** clouds: [x, y above the horizon, size] (fold cm) */
+  bank: [[-8.4, 2.6, 1.25], [-4.9, 3.5, 1.55], [4.6, 3.1, 1.4], [8.6, 3.9, 1.1]] as [number, number, number][],
+  high: [[-6.5, 13.6, 2.2], [6.2, 10.9, 1.8], [-1.2, 16.2, 1.5], [7.6, 16.0, 1.2]] as [number, number, number][],
+  cloudShade: { color: '#9C92B5', alpha: 0.45 },
+  /** birds: [x, y above the horizon, span] (fold cm) */
+  birds: [[-6.1, 7.4, 0.42], [-5.3, 7.9, 0.34], [-4.7, 7.3, 0.3], [5.6, 6.6, 0.32]] as [number, number, number][],
+  townTone: 0.55,
+  townWash: { color: '#7C8794', alpha: 0.45 },
+};
+const skyHz = () => -RK.sky.h / 2 + 2.6;
+const skyHill = (x: number) => skyHz() + 0.5 * Math.sin(x * 0.45 + 1.2) + 0.3 * Math.sin(x * 1.3);
+/** a cumulus: lobed on top, flatter below (fold cm) */
+function cloudPts(cx: number, cy: number, s: number): C2[] {
+  const pts: C2[] = [];
+  for (let k = 0; k <= 72; k++) {
+    const a = (k / 72) * Math.PI * 2;
+    const r = s * (0.85 + 0.25 * Math.abs(Math.sin(a * 3 + cx)));
+    pts.push([cx + Math.cos(a) * r * 1.6, cy + Math.sin(a) * r * (a > Math.PI ? 0.45 : 0.85)]);
+  }
+  return pts;
+}
+const skyClouds = () => [...SKY.bank, ...SKY.high].map(([x, y, s]) => [x, skyHz() + y, s] as [number, number, number]);
+/** the town's houses on the hills: [outline, has a spire] */
+function skyTown(): { house: C2[]; x: number; top: number; spire: boolean }[] {
+  const out: { house: C2[]; x: number; top: number; spire: boolean }[] = [];
+  for (let i = 0; i < 16; i++) {
+    const x = -8.5 + i * 1.1 + 0.3 * h1(i);
+    if (Math.abs(x) < 3.2) continue;
+    const y = skyHill(x) - 0.1;
+    const hh = 0.5 + 0.6 * h1(i * 3.1);
+    out.push({ house: [[x - 0.35, y], [x + 0.35, y], [x + 0.35, y + hh], [x, y + hh + 0.4], [x - 0.35, y + hh]], x, top: y + hh + 0.4, spire: i % 5 === 2 });
+  }
+  return out;
+}
+
 export function skyDraw(c: CanvasRenderingContext2D, S: Scale) {
   const { w, h } = RK.sky;
   const b = -h / 2, t = h / 2;
+  const hz = skyHz();
   const box: C2[] = G.rectPts(-w / 2, b, w / 2, t);
+  const R = SKY.rule;
   // the sky: horizontal engraved lines, closer and heavier toward the top (the engraver's sky)
-  G.hatch(c, S, G.pathCm(S, box), { box: G.bboxOf(box), gap: 0.085, angle: 0, tone: (_x, y) => 0.08 + 0.55 * clamp01((y - b - 3) / (h - 3)), cross: 2, third: 2 });
+  G.hatch(c, S, G.pathCm(S, box), { box: G.bboxOf(box), gap: R.gap, angle: 0, tone: (_x, y) => R.low + (R.high - R.low) * clamp01((y - hz - R.from) / (R.to - R.from)), cross: 2, third: 2 });
   // clouds: billows spared from the sky, outlined, shaded underneath
-  const clouds: [number, number, number][] = [[-6.5, 6.5, 2.4], [5.8, 4.2, 2.0], [-1.0, 8.6, 1.6], [7.4, 8.4, 1.3]];
-  for (const [cx, cy, s] of clouds) {
-    const lobes = 6;
-    const pts: C2[] = [];
-    for (let k = 0; k <= 72; k++) {
-      const a = (k / 72) * Math.PI * 2;
-      const r = s * (0.85 + 0.25 * Math.abs(Math.sin(a * lobes * 0.5 + cx)));
-      pts.push([cx + Math.cos(a) * r * 1.6, cy + Math.sin(a) * r * (a > Math.PI ? 0.45 : 0.85)]);
-    }
+  for (const [cx, cy, s] of skyClouds()) {
+    const pts = cloudPts(cx, cy, s);
     c.save();
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = '#000';
@@ -325,12 +374,16 @@ export function skyDraw(c: CanvasRenderingContext2D, S: Scale) {
     G.hatch(c, S, G.pathCm(S, pts), { box: G.bboxOf(pts), gap: 0.06, kind: 'bend', bend: 0.3, angle: 0, tone: (_x, y) => clamp01((cy - y) / (s * 0.6)) * 0.55, cross: 2, third: 2 });
     G.outline(c, S, pts, 0.04);
   }
+  // a few birds over the town: two strokes each, a shallow v
+  for (const [bx, by, sp] of SKY.birds) {
+    const y = hz + by;
+    burinD(c, S, [[bx - sp, y + sp * 0.35], [bx - sp * 0.45, y + sp * 0.18], [bx, y]], 0.022, { taper: 0.4 });
+    burinD(c, S, [[bx, y], [bx + sp * 0.45, y + sp * 0.18], [bx + sp, y + sp * 0.35]], 0.022, { taper: 0.4 });
+  }
   // the horizon: hills, and the town on them (towers, roofs, a church): the people the rocket would carry
-  const hz = b + 2.6;
-  const hill = (x: number) => hz + 0.5 * Math.sin(x * 0.45 + 1.2) + 0.3 * Math.sin(x * 1.3);
   const hl: C2[] = [...Array.from({ length: 61 }, (_, i) => {
     const x = -w / 2 + (i / 60) * w;
-    return [x, hill(x)] as C2;
+    return [x, skyHill(x)] as C2;
   }), [w / 2, b], [-w / 2, b]];
   c.save();
   c.globalCompositeOperation = 'source-over';
@@ -339,24 +392,42 @@ export function skyDraw(c: CanvasRenderingContext2D, S: Scale) {
   c.restore();
   G.hatch(c, S, G.pathCm(S, hl), { box: G.bboxOf(hl), gap: 0.06, angle: 0.15, tone: () => 0.5, cross: 0.7 });
   burinD(c, S, hl.slice(0, 61), 0.04, { taper: 0.05 });
-  for (let i = 0; i < 16; i++) {
-    const x = -8.5 + i * 1.1 + 0.3 * h1(i);
-    if (Math.abs(x) < 3.2) continue;
-    const y = hill(x) - 0.1;
-    const hh = 0.5 + 0.6 * h1(i * 3.1);
-    const house: C2[] = [[x - 0.35, y], [x + 0.35, y], [x + 0.35, y + hh], [x, y + hh + 0.4], [x - 0.35, y + hh]];
+  for (const { house, x, top, spire } of skyTown()) {
     c.save();
     c.globalCompositeOperation = 'source-over';
     c.fillStyle = '#000';
     c.fill(G.pathCm(S, house));
     c.restore();
-    G.hatch(c, S, G.pathCm(S, house), { box: G.bboxOf(house), gap: 0.045, angle: Math.PI / 2, tone: () => 0.35, cross: 2, third: 2 });
+    G.hatch(c, S, G.pathCm(S, house), { box: G.bboxOf(house), gap: 0.045, angle: Math.PI / 2, tone: () => SKY.townTone, cross: 2, third: 2 });
     G.outline(c, S, house, 0.03);
-    if (i % 5 === 2) {
-      // a spire
-      burinD(c, S, [[x, y + hh + 0.4], [x, y + hh + 1.4]], 0.06, { taper: 0.4 });
-    }
+    // a spire
+    if (spire) burinD(c, S, [[x, top], [x, top + 1.0]], 0.06, { taper: 0.4 });
   }
+}
+
+/** the sky's hand-colouring (multiply glazes on the fold's wash canvas): the graded sky, the clouds spared, the meadow */
+export function skyPaint(c: CanvasRenderingContext2D, S: Scale) {
+  const { w, h } = RK.sky;
+  const b = -h / 2;
+  const hz = skyHz();
+  SKY.wash.forEach((g, i) => G.washPath(c, S, G.rectPts(-w / 2, hz + g.from, w / 2, Math.min(h / 2, hz + g.to)), g.color, { alpha: g.alpha, stray: 0.15, seed: 131 + i * 7 }));
+  // the clouds keep the paper: erase the sky's wash inside them, then a cool shade on their undersides
+  for (const [cx, cy, s] of skyClouds()) {
+    const pts = cloudPts(cx, cy, s);
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    c.globalAlpha = 1;
+    c.fillStyle = '#000';
+    c.fill(G.pathCm(S, pts));
+    c.restore();
+    c.save();
+    c.clip(G.pathCm(S, pts));
+    G.washPath(c, S, G.rectPts(cx - s * 2, cy - s, cx + s * 2, cy - s * 0.05), SKY.cloudShade.color, { alpha: SKY.cloudShade.alpha, stray: 0.1, seed: 151 + cx });
+    c.restore();
+  }
+  // the meadow under the hills, and the town's slate
+  G.washPath(c, S, G.rectPts(-w / 2, b, w / 2, b + 3.2), GD.verdigris, { alpha: 0.66, stray: 0.12, seed: 132 });
+  for (const { house } of skyTown()) G.washPath(c, S, house, SKY.townWash.color, { alpha: SKY.townWash.alpha, stray: 0.04, seed: 171 });
 }
 
 // ---------------------------------------------------------------- the rocket (a standing fold)

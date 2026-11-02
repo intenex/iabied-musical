@@ -5,6 +5,7 @@ import { GdBook, GdPage, bookGrade } from '../../../heroes/gd-book.ts';
 import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg } from '../../../kit/anim.ts';
+import { burin, type P } from '../../../heroes/gd-print.ts';
 import { GD_V2 } from '../copy.ts';
 import { v2Times, type V2T } from './c-time.ts';
 import { drawCouncil, drawScales, drawPrinciples, tableFront, pullFace, chamberWall, LAYOUT } from './c-art.ts';
@@ -39,6 +40,14 @@ const TURN_PRIN = { at: 84.33, dur: 0.66 };
 const V2_LEAF_CURL = 0;
 /** the elders rise one after another from "elders" */
 const ELDERS_STAGGER = 0.11;
+/**
+ * the elders slide straight up out of hairline slits behind their table (a pull-tab mechanism), over `up` s, and back
+ * down as the chamber folds back over their slits, from `downLead` s before it (`downStagger` apart), over `down` s
+ * (all under before the table, folding back toward the wall, reaches them). Lying flat (heads toward the reader)
+ * they lay across the flat table and the table rose through them; rising, their heads swept up through the standing
+ * table (72.1-72.9). `slit`: the cut's ink and how much wider than a figure it is (cm)
+ */
+const ELDERS_SLIDE = { up: 0.55, downLead: 0.15, downStagger: 0.02, down: 0.28, ink: 0.04, extra: 0.35 };
 /** the elders' heads on the pull-tab: first set (on "elders"), second set (on "thing") */
 const HEADS_A = [0.85, -0.75, 0.6, -0.9, 0.55];
 const HEADS_B = [-0.7, 0.8, -0.85, 0.65, -0.6];
@@ -221,8 +230,18 @@ const section: CinemaSection = {
     sung(sister1, T.sisterWords, [T.lines.S, T.lines.Y]);
     K.eldersX.forEach((x, i) => {
       // printed on both sides: turned round, an elder shows himself facing the other way
-      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0, through: ELDER_THROUGH }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
-      e.raise(T.elders - 0.1 + i * ELDERS_STAGGER, 0.55).lower(foldS + 0.04 * i, FOLD_BEFORE);
+      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0, through: ELDER_THROUGH, stand: 'none' }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
+      const under = e.size.h + 0.3;
+      e.setRaised(1).sink(-1e9, 0.001, under).sink(T.elders - 0.1 + i * ELDERS_STAGGER, ELDERS_SLIDE.up, -under);
+      e.sink(foldS - ELDERS_SLIDE.downLead + ELDERS_SLIDE.downStagger * i, ELDERS_SLIDE.down, under);
+      // the slit at his feet, turned with him
+      const yaw = TO_CANDLE * 0.6 + (i - 2) * 0.04, hw = (e.size.w + ELDERS_SLIDE.extra) / 2;
+      const pts: P[] = [];
+      for (let k = 0; k <= 8; k++) {
+        const u = -hw + (2 * hw * k) / 8, v = -0.012 * Math.sin((Math.PI * k) / 8);
+        pts.push([x + u * Math.cos(yaw) - v * Math.sin(yaw), K.eldersY + u * Math.sin(yaw) + v * Math.cos(yaw)]);
+      }
+      R1.draw((c, S) => burin(c, S, pts, ELDERS_SLIDE.ink, { taper: 0.1 }));
       // the pull-tab turns their heads every which way; they never agree
       e.pose(T.eElders, { head: HEADS_A[i], lean: HEADS_A[i] * 0.12 }, 0.35, 'spring');
       e.pose(T.thing, { head: HEADS_B[i], lean: HEADS_B[i] * 0.12, armN: 0.4 + 0.3 * (i % 2) }, 0.3, 'spring');

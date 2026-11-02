@@ -42,6 +42,9 @@ const VISION_OPEN = 0.8;
 const DIAL = { from: 3.7, first: 4.0, still: 4.32 };
 /** the camera (spread X; page y; w = cm across the frame's width, wP in 9:16) */
 const M2 = { X: 7.0, y: 6.4, w: 25, wP: 15, tilt: 0.7, lift: 1.4 };
+/** 9:16's M2 holds the reader's note (X 0.6-12) and THE KING'S CITY (X 11.1-16.7) whole, after its creep too (sweep 7:
+ * at X 7, 15 wide, the city was cut by the right edge) */
+const M2P = { X: 8.65, wP: 18.2 };
 const M3 = { X: ROAD.vision.X, y: ROAD.vision.Y - 0.3, w: 17, wP: 11, tilt: 0.5, lift: 0.4 };
 const M4 = { X: ROAD.dial[0] - 3.2, y: ROAD.dial[1] - 0.6, w: 21, wP: 13.5, tilt: 0.5, lift: 0.3 };
 const M4P = { X: ROAD.dial[0], y: ROAD.dial[1] - 0.4 };
@@ -54,6 +57,16 @@ const FOLLOW_SMOOTH = 0.45;
 const FOV = 24;
 const APERTURE = 0.03;
 const EXPOSURE = 0.88;
+/**
+ * the map's light (sweep 7, lens B: M1-M4 read as an evenly lit pale page): the cool window fill and the room's ambient
+ * drop to `fill` of the rig's, so the candle low at the left rakes across the map (a warm pool, the far page falling
+ * off), and the exposure lifts by `expo` to keep the pool's paper where it was; the grade's contrast gains `contrast`
+ * and the lens's falloff `vignette` (pass 10: at 0.4 fill and the book's grade alone M1 still read as a pale page
+ * filling the frame; now the paper keeps its warm pool and the frame's edges fall off as in the desk shots). Eased in
+ * over `in` s from the section's start and back out over the wide for the turn to death2 (continuous with the
+ * neighbours' light)
+ */
+const MAP_LIGHT = { fill: 0.15, expo: 1.0, in: 0.8, contrast: 0.12, vignette: 0.5 };
 
 interface St {
   T: ChorusTimes;
@@ -87,6 +100,8 @@ const section: CinemaSection = {
     book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR, curl: ROAD_LEAF_CURL }]);
     // the map's walkers fold down flat as the leaf turns over them
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
+    // the King's city folds flat before the leaf turns (b-road.ts › CITY_FOLD)
+    road.city.foldAt(turn);
     ST.set(ctx, { T, book, road, dance, turn, m2: T.somebody - 0.45, m3: T.with - 0.4, m4: T.i - 0.45 });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -96,6 +111,10 @@ const section: CinemaSection = {
     const { cin } = ctx;
     book.update(t);
     const start = ctx.clock.T(ctx.clock.section.bar);
+    const mapK = minJerk(seg(t, start, start + MAP_LIGHT.in)) * (1 - minJerk(seg(t, st.turn - CUT_WIDE, st.turn)));
+    const fillK = 1 - (1 - MAP_LIGHT.fill) * mapK;
+    book.light.window.intensity *= fillK;
+    book.light.ambient.intensity *= fillK;
     road.update(t, {
       walk: (i) => {
         const w = WALK[i] ?? WALK[0];
@@ -134,7 +153,7 @@ const section: CinemaSection = {
     }
     const m1 = pageShot(road.left, bo[0] + fx / fw + FOLLOW.ahead * 0.8, bo[1] + fy / fw + FOLLOW.ahead * 0.3, { w: P ? FOLLOW.wP : FOLLOW.w, tilt: FOLLOW.tilt, fov: FOV, aspect, lift: FOLLOW.lift, yaw: -0.15 });
     const creep = (a: Shot, u: number): Shot => ({ ...a, pos: a.target.clone().add(a.pos.clone().sub(a.target).multiplyScalar(1 - CREEP * u)) });
-    const m2 = spreadShot(M2), m3 = spreadShot(M3), m4 = spreadShot(P ? { ...M4, ...M4P } : M4);
+    const m2 = spreadShot(P ? { ...M2, ...M2P } : M2), m3 = spreadShot(M3), m4 = spreadShot(P ? { ...M4, ...M4P } : M4);
     const spread = turnShot(book, P);
     const ft = sub.frameT, tWide = st.turn - CUT_WIDE;
     const k = (a: number, b: number) => minJerk(seg(t, a, b));
@@ -147,8 +166,10 @@ const section: CinemaSection = {
     else if (ft < tWide) s = creep(m4, k(st.m4, tWide));
     else s = spread;
     cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
-    cin.grade.exposure = EXPOSURE;
+    cin.grade.exposure = EXPOSURE * (1 + (MAP_LIGHT.expo - 1) * mapK);
     bookGrade(cin.grade);
+    cin.grade.contrast += MAP_LIGHT.contrast * mapK;
+    cin.grade.vignette += MAP_LIGHT.vignette * mapK;
     cin.scene.background = new THREE.Color('#0b0806');
   },
   shutter: (ctx, t) => {

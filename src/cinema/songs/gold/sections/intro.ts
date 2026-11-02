@@ -35,14 +35,23 @@ const COVER = { t0: 0.28, t1: 1.22 };
 /** page turns: TURN1 starts this long before "Whoever" (4.56), TURN2 this long before "whole" (14.28); durations (s) */
 const TURN1 = { lead: 0.34, dur: 0.86 };
 const TURN2 = { lead: 0.62, dur: 0.92 };
+/**
+ * the curl of TURN2's leaf (sweep 7, pass 11): it carries the decree's pasted broadside (12.4 x 16.4 cm, with its seal)
+ * on its face and the town's left-page folds on its back, so it turns as stiff card like the film's other pop-up leaves
+ * (`POPUP_LEAF_CURL` in d-bridge.ts). With the usual curl (1) the flat broadside stood off the curling leaf and its edge
+ * and seal showed through the leaf's back as a pink streak (9:16 14.30-14.37), and the town's flat gate fold on the back
+ * crossed the leaf (14.30-14.50)
+ */
+const TURN2_CURL = 0;
 /** the cut to the wide spread, this long after "promise" ends (s) */
 const CUT1 = 0.12;
 /** the King rises on "King" (lead before the word, duration), offers his purse on "promise", and folds flat before the turn */
 const KING = { lead: 0.2, rise: 0.75, offer: 0.45, lowerLead: 0.42, lower: 0.34 };
 /** the seal lands this long after "frauds" starts (the camera holds still: no kick) */
 const SEAL = { after: 0.08 };
-/** the town's folds stand up around the turn's landing: delay, duration, stagger per fold (s) */
-const POPUP = { delay: -0.25, dur: 0.75, stagger: 0.08 };
+/** the town's folds stand up around the turn's landing: delay, duration, stagger per fold (s); folk: the free-standing
+ *  people's lag behind the folds (s; a figure in front of a fold rises with it, TOWN_FOLK › fold in a-town.ts) */
+const POPUP = { delay: -0.25, dur: 0.75, stagger: 0.08, folk: 0.3 };
 /** the reader's note under the town writes itself after the line, while the camera holds on it (start after
  *  "them", duration); the camera reaches it NOTE.move s before it starts and leaves NOTE.hold s after it ends */
 const NOTE = { after: 0.2, dur: 1.1, move: 0.45, hold: 0.15 };
@@ -224,7 +233,7 @@ const section: CinemaSection = {
     book.schedule([
       { t: -1e9, show: 'title' },
       { t: T.whoever - TURN1.lead, show: 'decree', dur: TURN1.dur },
-      { t: T.whole - TURN2.lead, show: 'town', dur: TURN2.dur },
+      { t: T.whole - TURN2.lead, show: 'town', dur: TURN2.dur, curl: TURN2_CURL },
     ]);
 
     // camera targets (world)
@@ -262,11 +271,11 @@ const section: CinemaSection = {
     // the town's folds and people stand as the leaf lands
     const landed = T.whole - TURN2.lead + TURN2.dur;
     const order = ['gate', 'church', 'house2', 'house1', 'house3', 'cottage', 'workshop', 'house4'];
-    town.update(t, {
-      raise: (name) => minJerk(clamp01((t - (landed + POPUP.delay + Math.max(0, order.indexOf(name)) * POPUP.stagger)) / POPUP.dur)),
-      flap: 0,
-    });
-    folk.update(t, (i) => minJerk(clamp01((t - (landed + POPUP.delay + 0.3 + i * POPUP.stagger * 0.7)) / POPUP.dur)));
+    const foldUp = (name: string) => minJerk(clamp01((t - (landed + POPUP.delay + Math.max(0, order.indexOf(name)) * POPUP.stagger)) / POPUP.dur));
+    town.update(t, { raise: foldUp, flap: 0 });
+    // a figure standing in front of a fold rises with it (TOWN_FOLK's fold: lying flat its head is under that card);
+    // the square's people and the lane's child, clear of every fold, follow on their own stagger
+    folk.update(t, (i, fold) => (fold ? foldUp(fold) : minJerk(clamp01((t - (landed + POPUP.delay + POPUP.folk + i * POPUP.stagger * 0.7)) / POPUP.dur))));
     const kick = seal.update(t, T.frauds + SEAL.after);
     // the camera
     const c = shotAt(ctx, sub);

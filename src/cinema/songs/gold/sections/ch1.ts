@@ -64,6 +64,14 @@ const GESTURE = { lead: 0.1, dur: 0.7 };
 const TURN1_LEAD = 0.15;
 const TURN2_LEAD = 0.3;
 const TURN_D = 0.62;
+/** the town folds flat from `from` s before turn 1 to `to` s after it starts: the right page's folds ride the lifting
+ *  leaf, and still standing as it bent they crossed its curl (probe 51.93-52.13, sweep 7; was -0.15 .. +0.34). A
+ *  stiff leaf instead (curl 0) landed with a brighter jump (centre 1.5 -> 2.5 flashes a second) */
+const TOWN_FOLD = { from: 0.4, to: 0.05 };
+/** lying flat as the leaf lands on them, the rivals and the brother are pressed into the paper (GdFigure sink, `depth` cm, wholly under the paper,
+ *  from `at` of the turn over `dur` s, once flat): their layer stack stood 3 mm off the page and a corner poked up
+ *  through the landing leaf (52.33-52.4) */
+const LIE_PRESS = { at: 0.45, dur: 0.12, depth: 0.8 };
 /** the leaf is thin paper (gd-book update's `through`): around each of the two turns (eased in and out over `ramp` s)
  *  the candle shines through its far face and the shadows lift to `shadow` of full (mv-flash, photosensitivity: the
  *  wide for turn 1 sits between two cuts 0.9 s apart, and the leaf's dark face and landing shadow on top of them made
@@ -157,7 +165,7 @@ const section: CinemaSection = {
       { t: turn2, show: 'pack', dur: TURN_D },
       { t: turn3, show: 'dance', dur: TURN_DUR, curl: PACK_LEAF_CURL },
     ]);
-    for (const f of [...rivals, brother]) f.lower(turn1 - 0.15, TURN_D * 0.7);
+    for (const f of [...rivals, brother]) f.lower(turn1 - 0.15, TURN_D * 0.7).sink(turn1 + TURN_D * LIE_PRESS.at, LIE_PRESS.dur, LIE_PRESS.depth);
     ST.set(ctx, { T, book, town, rivals, brother, dream, pack, dance, turn1, turn2, turn3 });
   },
   prepare(ctx, t) {
@@ -174,7 +182,7 @@ const section: CinemaSection = {
     book.update(t, { through: TURN_THIN.through * thin });
     book.light.candle.shadow.intensity = 1 - (1 - TURN_THIN.shadow) * thin;
     // a pop-up book folds flat as its leaf turns: the town's folds and figures go down before the leaf lands on them
-    const fold = 1 - minJerk(seg(t, st.turn1 - 0.15, st.turn1 + TURN_D * 0.55));
+    const fold = 1 - minJerk(seg(t, st.turn1 - TOWN_FOLD.from, st.turn1 + TOWN_FOLD.to));
     st.town.update(t, { raise: fold });
     for (const f of st.rivals) f.update(t);
     st.brother.update(t);

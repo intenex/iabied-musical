@@ -83,6 +83,7 @@ const section: CinemaSection = {
     const turn = turnTime2(ctx);
     book.schedule([{ t: -1e9, show: 'road' }, { t: turn, show: 'dance2', dur: TURN_DUR, curl: ROAD_LEAF_CURL }]);
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
+    road.city.foldAt(turn);
     d.right.note(DEATH2.noteTown, { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: 0.6, lines: 1, align: 'center' });
     d.left.note(DEATH2.noteHope, { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: 1, align: 'center', ink: 'black' });
     ST.set(ctx, { T, book, road, d, turn, n2: T.you - LINE_IN, n3: T.there3 - LINE_IN, start: ctx.clock.T(ctx.clock.sec('death2').bar) });
