@@ -17,6 +17,7 @@ import { WindowBubbles } from './ch1-bubbles.ts';
 import type { HookTimes } from './ch1-time.ts';
 import { spotTime } from './lyric-spot.ts';
 import { NightWindow } from './one-window.ts';
+import { Lap } from './ch1-lap.ts';
 
 /**
  * THE HOOK (builder B): ch1 and ch2 share this choreography (ch1.ts and
@@ -87,6 +88,13 @@ function cruise(u: number, r: number) {
   if (u > 1 - r) return 1 - V * ((1 - u) / 2 - (r / (2 * Math.PI)) * Math.sin((Math.PI * (1 - u)) / r));
   return V * (r / 2 + (u - r));
 }
+/** ORB (sweep 7): your lap behind the phone as the camera pulls out (it ended on a small phone in a black void): the
+ *  jeans, far out of focus, the right pocket's mouth curving up from under your hand (ch1-lap.ts), laid under ORB's END
+ *  line of sight (down the screen's normal; the phone is 'held' 3.2 units above the sheet): HEIGHT = the thighs' tops
+ *  above the sheet (world units); AMT its brightness, LENS its self-defocus (aperture, world units) */
+const LAP_HEIGHT = 1.2;
+const LAP_AMT = 1;
+const LAP_LENS = 0.035;
 /** POCKET: the phone's x in the pocket, its start height (units above the scoop) and how far its top stands
  *  proud of the scoop at rest; the camera (offset from the scoop's centre) */
 const POCKET_X = 0.1;
@@ -168,7 +176,9 @@ const CROWD_GRADE = { grain: 0.1, halation: 0.4, bloom: 0.55, vignette: 0.45, ab
  *  faded in as a smear under the orb and jumped on the cut.) */
 const TOOL_CHIP_SPOT = { l: 0.86, p: 0.118, x: LYRIC_X, width: 0.42 };
 const LYRIC_PLACE: Record<Shot, { l: number; p: number; x?: number; width?: number }> = {
-  ORB: { l: 0.86, p: 0.82 },
+  // 16:9 low left, beside the phone (sweep 7: centred, "SABLE-MINI" and the "mini" echo lay on the phone's lower bezel
+  // as the camera pulled out, 52.3 / 111.0); 9:16 under the phone
+  ORB: { l: 0.86, p: 0.82, x: LYRIC_X, width: 0.42 },
   // low on the plain denim below the pocket (at the top, the stacked lines ran off the frame)
   POCKET: { l: 0.86, p: 0.84 },
   // (the city shots at the pocket's height: "in your pocket" and "(pocket)" are still on screen at the cut to CITY and
@@ -242,6 +252,8 @@ interface State {
   bubbles: WindowBubbles;
   /** ONE: the bedroom window behind the phone */
   win: NightWindow;
+  /** ORB: your lap behind the phone */
+  lap: Lap;
   /** the windows that pop bubbles in DRIFT (two waves), and those that get HUD ✓ marks in RIPPLE */
   driftWins: WindowRef[];
   /** the edge tower the city shots get close to: its +z face (crowd coords) */
@@ -354,6 +366,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       ctx.group.add(bubbles.group);
       const win = new NightWindow(ctx.cin);
       ctx.group.add(win.group);
+      const lap = new Lap(ctx.cin);
+      ctx.group.add(lap.group);
       // windows for the drift's bubbles (facing the drift camera, nearest its path first) and the ripple's ✓ marks
       const portrait = ctx.cin.portrait;
       const W = (v: THREE.Vector3) => v.clone().add(CROWD_AT);
@@ -378,7 +392,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         .windows({ lit: cfg.lit, facing: W(rc.a), near: W(V(0, 20, 0)), max: 2000, minFloor: 2 })
         .filter((r) => (seenB.has(r.b) ? false : (seenB.add(r.b), true)))
         .slice(0, 60);
-      ST.set(ctx, { T, phone, orb, pocket, badge, crowd, bubbles, win, driftWins, facade, markWins, resources: cfg.resources ? resourceLog(ctx.clock) : null });
+      ST.set(ctx, { T, phone, orb, pocket, badge, crowd, bubbles, win, lap, driftWins, facade, markWins, resources: cfg.resources ? resourceLog(ctx.clock) : null });
     },
 
     prepare(ctx, t) {
@@ -408,7 +422,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
 
     update(ctx: SectionCtx, sub: SubFrame) {
       const st = ST.get(ctx)!;
-      const { T, phone, orb, pocket, badge, crowd, bubbles, win } = st;
+      const { T, phone, orb, pocket, badge, crowd, bubbles, win, lap } = st;
       const cin = ctx.cin;
       const P = cin.portrait;
       const k = P ? 'p' : 'l';
@@ -427,6 +441,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       orb.mesh.visible = shot === 'ORB' || shot === 'TOOL';
       bubbles.group.visible = shot === 'DRIFT';
       win.group.visible = shot === 'ONE';
+      lap.group.visible = shot === 'ORB';
       cin.scene.background = new THREE.Color(0, 0, 0);
 
       let pos = new THREE.Vector3();
@@ -437,13 +452,19 @@ export function hookSection(cfg: HookCfg): CinemaSection {
 
       if (shot === 'ORB' || shot === 'TOOL') {
         phone.update(t, { pose: 'held', shake: 0.004 });
+        const rSmall = (SCREEN_ORB.r / UI.h) * 1.4369;
+        if (shot === 'ORB') {
+          // the lap, framed in the shot's end camera (the shrink done: down the screen's normal at the screen orb)
+          const Se = phone.restPtToWorld(SCREEN_ORB.x, SCREEN_ORB.y);
+          const camE = Se.clone().addScaledVector(phone.restNormal(), rSmall * 0.3 + ORB_CAM[k] * SHRINK.end);
+          lap.place(camE, Se, LAP_HEIGHT);
+        }
         const S = phone.ptToWorld(SCREEN_ORB.x, SCREEN_ORB.y);
         const n = phone.screenNormal();
         const up = phone.screenUp();
         const right = new THREE.Vector3().crossVectors(up, n).normalize();
         // the shrink: radius falls exponentially (it reads as steady), the orb sinks onto the glass
         const s = shot === 'ORB' ? cruise(seg(t, Math.max(T.start + SHRINK.open, T.sable1 - SHRINK.lead), b.pocket - SHRINK.tail), SHRINK.ramp) : 0;
-        const rSmall = (SCREEN_ORB.r / UI.h) * 1.4369;
         // TOOL: "(mini)" squashes it small for a beat
         const squash = shot === 'TOOL' && Number.isFinite(T.mini2) ? 0.22 * Math.sin(Math.PI * clamp01((t - T.mini2) / 0.55)) * (t > T.mini2 ? 1 : 0) : 0;
         const badgeHit = shot === 'TOOL' ? springKick(t, T.tool + 0.02, BADGE.press.freq, BADGE.press.zeta) : 0;
@@ -633,6 +654,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       } else if (shot === 'CHIP') {
         win.update({ t, amt: CHIP_WINDOW_AMT, breath, aviation: aviationPulse(t), aperture: CHIP_WINDOW_LENS });
       }
+      if (shot === 'ORB') lap.update({ amt: LAP_AMT, aperture: LAP_LENS });
       // crowd.update reads the camera: do it again after the shot so the sky sits on this camera
       if (inCity) {
         const lit = shot === 'CITY' || shot === 'CITY2' ? litAt(T, cfg, t) : cfg.lit;
