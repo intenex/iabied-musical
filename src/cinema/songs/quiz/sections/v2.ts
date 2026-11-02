@@ -124,7 +124,7 @@ const CAM = {
   D1: { l: { pos: new THREE.Vector3(2.75, 1.52, 3.3), tgt: new THREE.Vector3(3.6, 1.38, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(2.8, 1.45, 3.8), tgt: new THREE.Vector3(3.6, 1.12, 1.1), fov: 44 } },
   D2: { l: { pos: new THREE.Vector3(0.62, 1.49, 2.32), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 36 }, p: { pos: new THREE.Vector3(0.55, 1.54, 2.8), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 50 } },
   E: { l: { pos: new THREE.Vector3(-2.75, 1.5, 3.3), tgt: new THREE.Vector3(-3.6, 1.26, 1.1), fov: 30 }, p: { pos: new THREE.Vector3(-2.8, 1.5, 3.7), tgt: new THREE.Vector3(-3.6, 1.22, 1.1), fov: 44 } },
-  F1: { l: { pos: new THREE.Vector3(0.0, 1.17, 3.3), tgt: new THREE.Vector3(0.1, 1.17, 0.9), fov: 21 }, p: { pos: new THREE.Vector3(0.0, 1.13, 4.1), tgt: new THREE.Vector3(0.06, 1.13, 0.9), fov: 25 } },
+  F1: { l: { pos: new THREE.Vector3(0.0, 1.17, 3.05), tgt: new THREE.Vector3(0.1, 1.17, 0.9), fov: 21 }, p: { pos: new THREE.Vector3(0.0, 1.13, 4.1), tgt: new THREE.Vector3(0.06, 1.13, 0.9), fov: 25 } },
   F2: { l: { pos: new THREE.Vector3(-0.45, 1.1, 2.55), tgt: new THREE.Vector3(-0.52, 1.05, 1.45), fov: 32 }, p: { pos: new THREE.Vector3(-1.1, 1.02, 2.4), tgt: new THREE.Vector3(-0.8, 1.1, 1.82), fov: 44 } },
   G: { l: { pos: new THREE.Vector3(-0.85, 2.25, 5.0), tgt: new THREE.Vector3(-1.42, 0.42, 2.9), fov: 34 }, p: { pos: new THREE.Vector3(-1.42, 2.6, 5.4), tgt: new THREE.Vector3(-1.42, 0.5, 2.9), fov: 58 } },
   H1: { l: { pos: new THREE.Vector3(-4.55, 4.55, 1.5), tgt: new THREE.Vector3(-5.45, 4.85, -2.5), fov: 32 }, p: { pos: new THREE.Vector3(-5.0, 4.55, 1.0), tgt: new THREE.Vector3(-5.45, 4.7, -2.5), fov: 48 } },
@@ -133,7 +133,7 @@ const CAM = {
 const APERTURE = { wide: 0.018, close: 0.006 };
 const GRADE = { exposure: 1.05, bloom: 0.4, halation: 0.22, vignette: 0.42, contrast: 1.08, saturation: 1.02 };
 /** the X-ray film's grade (density on a dark film base; scatter, grain) */
-const XRAY_GRADE = { exposure: 1.0, bloom: 0.22, bloomRadius: 0.9, halation: 0.04, vignette: 0.5, contrast: 1.15, saturation: 0.3, grain: 0.16, aberration: 0.2 };
+const XRAY_GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 1.0, halation: 0.04, vignette: 0.5, contrast: 1.15, saturation: 0.3, grain: 0.16, aberration: 0.2 };
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D1' | 'D2' | 'E' | 'F1' | 'F2' | 'G' | 'H1' | 'H';
@@ -520,7 +520,7 @@ const section: CinemaSection = {
     }
     // F1: the X-ray film, the grease-pencil notes
     if (shot === 'F1') {
-      xrayFilm(cin, { id: 'quiz/v2/film', a: 1, label: V2.film.label, marker: V2.film.marker, warn: V2.film.warn });
+      xrayFilm(cin, { id: 'quiz/v2/film', a: 1, label: V2.film.label, marker: V2.film.marker, warn: V2.film.warn, edge: V2.film.edge });
       const p = cin.project(pc.anchorWorld('ram'));
       if (p.visible) {
         const rx = P ? 70 : 64;
