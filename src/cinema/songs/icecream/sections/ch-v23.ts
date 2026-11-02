@@ -60,6 +60,14 @@ const STAMP_AFTER = 0.02;
  *  1.35): far enough back that the door handles don't cross the outer tags (less parallax), wide enough for all three */
 const RAIL_FOV = { l: 35, p: 74 };
 const RAIL_X = { l: -0.6, p: -0.95 };
+/** ch2 SUGAR / CHILI: how far from the exhibit toward its tag the camera aims (0 = the exhibit; landscape, portrait) */
+const CASE_AIM = { l: 0.17, p: 0.3 };
+/** ch2 SUGAR / CHILI: the lens (landscape, portrait) */
+const CASE_FOV = { l: 27, p: 44 };
+/** ch2 PEACOCK: the aim's height (landscape, portrait; the feather stands on a 0.1 m base) */
+const PEACOCK_AIM_Y = { l: 1.25, p: 1.21 };
+/** ch2 SUGAR / CHILI / PEACOCK: the museum spot on the exhibit (W.keySpot, from the case's own spot fixture), its cone, and the soft box under it */
+const CASE_KEY = { spot: 2.4, angle: 0.34, softbox: 0.4, color: '#FFE6C8' };
 /** ch2 CHILI: the chili's heat flares from "coming" over this long */
 const HEAT_RISE = 0.5;
 /** the cherry lands this long after "cream" (ch2) */
@@ -123,7 +131,7 @@ export function spans23(T: ChorusTimes): Span23[] {
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
 const towerPt = (W: World, dy: number) => W.towerAt.clone().add(V3(0, dy, 0));
-const exTagCentre = (i: number) => exhibitTagPivot(i).add(V3(0, -EX_TAG.scale * (EX_TAG.string + TAG_H / 2 - HOLE_FROM_TOP), 0));
+const exTagCentre = (i: number, P = false) => exhibitTagPivot(i, P).add(V3(0, -EX_TAG.scale * (EX_TAG.string + TAG_H / 2 - HOLE_FROM_TOP), 0));
 /** the AI tag's pivot: in portrait it hangs nearer the scoop (the narrow frame must hold both) */
 const aiTagPivot = (W: World, P: boolean) => (P ? W.aiTagPivot.clone().setZ(doorZ(AI_DOOR) + AI_TAG_Z_P) : W.aiTagPivot.clone());
 const aiTagCentre = (W: World, P = false) => aiTagPivot(W, P).add(V3(0, -0.2 * (AI_TAG_STRING + TAG_H / 2 - HOLE_FROM_TOP), 0));
@@ -144,11 +152,11 @@ function caseCam(P: boolean, W: World, k: ExhibitKey, e: number): Cam {
   const i = EXHIBIT_DOORS[k];
   const z = doorZ(i);
   const ex = W.ex.at[k];
-  const tag = exTagCentre(i);
-  const mid = mix3(ex, tag, 0.45);
+  const tag = exTagCentre(i, P);
+  const mid = mix3(ex, tag, P ? CASE_AIM.p : CASE_AIM.l);
   // nearly square onto the case, a slow drift along the aisle
   const pos = mix3(P ? V3(0.3, 1.22, mid.z + 0.32) : V3(0.36, 1.22, mid.z + 0.34), P ? V3(0.36, 1.21, mid.z + 0.18) : V3(0.42, 1.21, mid.z + 0.2), e);
-  const c: Cam = { pos, tgt: mid, fov: P ? 46 : 30, ap: 0.004 };
+  const c: Cam = { pos, tgt: mid, fov: P ? CASE_FOV.p : CASE_FOV.l, ap: 0.004 };
   c.focus = pos.distanceTo(mid);
   return c;
 }
@@ -171,8 +179,9 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       // the feather is tall: frame it from lower, looking up a touch
       const i = EXHIBIT_DOORS.peacock;
       const z = doorZ(i);
-      const tgt = V3(W.ex.at.peacock.x, P ? 1.1 : 1.14, z + 0.08);
-      const pos = mix3(P ? V3(0.2, 1.0, z + 0.4) : V3(0.3, 1.05, z + 0.42), P ? V3(0.26, 1.04, z + 0.26) : V3(0.36, 1.08, z + 0.28), e);
+      const tgt = V3(W.ex.at.peacock.x, P ? PEACOCK_AIM_Y.p : PEACOCK_AIM_Y.l, z + 0.08);
+      const dy = (P ? PEACOCK_AIM_Y.p - 1.1 : PEACOCK_AIM_Y.l - 1.14);
+      const pos = mix3(P ? V3(0.2, 1.0 + dy, z + 0.4) : V3(0.3, 1.05 + dy, z + 0.42), P ? V3(0.26, 1.04 + dy, z + 0.26) : V3(0.36, 1.08 + dy, z + 0.28), e);
       const c: Cam = { pos, tgt, fov: P ? 52 : 36, ap: 0.004 };
       c.focus = pos.distanceTo(W.ex.at.peacock);
       return c;
@@ -190,8 +199,8 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     case 'rail': {
       // the row of tags (sugar, chili, peacock) side by side in one still framing; NO! lands on each, one
       // per "no"; a slow creep along the rail across the line
-      const zc = exTagCentre(EXHIBIT_DOORS.chili).z;
-      const ty = exTagCentre(EXHIBIT_DOORS.chili).y;
+      const zc = exTagCentre(EXHIBIT_DOORS.chili, P).z;
+      const ty = exTagCentre(EXHIBIT_DOORS.chili, P).y;
       const pos = mix3(V3(P ? RAIL_X.p : RAIL_X.l, ty + 0.02, zc + 0.08), V3(P ? RAIL_X.p : RAIL_X.l, ty + 0.02, zc - 0.04), minJerk(u));
       const tgt = V3(AISLE_W / 2 + 0.15, ty - (P ? 0.02 : 0.03), pos.z - 0.04);
       const c: Cam = { pos, tgt, fov: P ? RAIL_FOV.p : RAIL_FOV.l, ap: 0.002 };
@@ -405,7 +414,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
   // ch2's exhibits
   const heat = smooth(seg(t, T.coming, T.coming + HEAT_RISE));
   const frostTags = T.v === 1 ? 0 : 0;
-  W.ex.pose(t, { visible: T.v === 1, heat: sp.shot === 'chili' ? heat : 0.15, noT: T.no.map((x) => x + STAMP_AFTER), frostTags });
+  W.ex.pose(t, { visible: T.v === 1, heat: sp.shot === 'chili' ? heat : 0.15, noT: T.no.map((x) => x + STAMP_AFTER), frostTags, portrait: ctx.cin.portrait });
   if (T.v === 1 && W.ex.next.mesh.parent !== W.aisle.leaf('R', NEXT_DOOR)) {
     const leaf = W.aisle.leaf('R', NEXT_DOOR);
     W.ex.next.mesh.position.set(DOOR_W / 2, NEXT_STICKER.y, 0.025);
@@ -467,12 +476,16 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     case 'chili':
     case 'peacock': {
       const k = sp.shot as ExhibitKey;
-      lightProduct(W, mix3(W.ex.at[k], exTagCentre(EXHIBIT_DOORS[k]), 0.4), 0.8, undefined, true);
+      lightProduct(W, mix3(W.ex.at[k], exTagCentre(EXHIBIT_DOORS[k], ctx.cin.portrait), 0.4), 0.8, undefined, true);
+      // the case's museum spot keys the exhibit (the same fixture that lights its cove); the soft box only fills
+      W.key.intensity *= CASE_KEY.softbox;
+      W.keySpot.color.set(CASE_KEY.color);
+      aimSpot(W.keySpot, W.ex.vitrines[k].spotPos, W.ex.at[k], CASE_KEY.spot, CASE_KEY.angle);
       break;
     }
     case 'rail':
       // the light on the middle tag (the framing holds still; its rims stay inside the cases on screen)
-      lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili), 0.45, undefined, true);
+      lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili, ctx.cin.portrait), 0.45, undefined, true);
       break;
     case 'tower2':
     case 'tower3':
