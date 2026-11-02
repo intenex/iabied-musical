@@ -4,8 +4,8 @@ import type { SubFrame } from '../../../cinema.ts';
 import { RALLY } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { SD } from '../palette.ts';
-import { Stadium, VIEWS, SEATS, SECTIONS, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, type BankState } from '../../../heroes/sd-stadium.ts';
-import { CardSection, INK, INK_HEX, DOWN, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
+import { Stadium, VIEWS, SEATS, SECTIONS, PYLONS, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, type BankState, type ExtraLight } from '../../../heroes/sd-stadium.ts';
+import { CardSection, INK, INK_HEX, DOWN, CARD_GRADE, type Picture, type Layer, type Region } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson } from '../../../heroes/sd-people.ts';
 import { contactCheck } from '../../../kit/contact.ts';
@@ -82,8 +82,26 @@ const KEEP = { p: 1, b: 1 };
 const DIE_LAG = 0.0;
 /** on "anything" every bank strikes again, pylon by pylon, bank by bank (s between strikes) */
 const RELIGHT_STEP = 0.07;
-/** exposure per shot (the bowl under one bank is dim; the grade brings the paper back up) */
-const EXPOSURE = { wide: 1.9, seam: 1.7, board: 1.25, aerial: 1.35, any: 1.8, march: 1.3 };
+/**
+ * exposure per shot (the bowl under one bank is dim; the pools and the grade bring the paper back up). Sweep 7, tenth
+ * pass: the card shots take the stunt's grade (sd-cards › CARD_GRADE: little bloom and halation, the spot colours'
+ * saturation), so the marching shot under every bank no longer needs the push that washed WE'D RATHER LIVE to salmon
+ */
+const EXPOSURE = { wide: 1.5, seam: 1.45, board: 1.25, aerial: 1.35, any: 1.6, march: 0.95, robots: 1.55 };
+/** the shots graded as the stunt (CARD_GRADE); the aerial and the board keep the film's glow on the lamps */
+const CARD_SHOTS = new Set<ShotId>(['J', 'S', 'R', 'A', 'M']);
+/**
+ * THE POOLS (sweep 7, tenth pass: the disagreements were dark cards in an unlit bowl, the words barely legible): with
+ * the floods down to one warm bank, each half of the argument stands in its own pool of light, a spot from the east
+ * pylon on its side (the south half warm, from SE, where the kept warm bank burns; the north half cool, from NE),
+ * coming up with its half's flip and going as every bank strikes again on "anything". `irr` the irradiance at a pool's
+ * middle, `size` its edge in half-widths of its half (the two meet at the seam aisle, warm into cool), `soft` the
+ * penumbra (0..1 of the cone), `up` s to come up (eased: a lamp's shutter, not a strike), `out` s to go, the colours
+ * near white (the stunt's own orange and violet read true under either)
+ */
+const POOLS = { irr: 0.75, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD8B0', cool: '#D6E2FF' };
+/** the marching shot's air (all the banks on again): the bowl's haze and the beams up, so the floods read as light */
+const MARCH_AIR = { haze: 1.35, beams: 1.6 };
 /** the seam close: the camera on the apron this far in front of the stand's wall (m), its height, its field of view */
 const SEAM_CAM = { d: -6, y: 2.7, fov: 15, fovP: 30 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
@@ -146,6 +164,8 @@ let look: PeopleLookdev | null = null;
 let LAYERS: Layer[] = [];
 /** the far stand's regions for this aspect (9:16 paints the words into the slice it sees) */
 let V: WestRegions;
+/** the two pools (THE POOLS): from which pylon, its aim, the cone (built once in setup from the halves) */
+let pools: { from: THREE.Vector3; dir: THREE.Vector3; dist: number; angle: number; color: string }[] = [];
 
 type ShotId = 'J' | 'S' | 'R' | 'A' | 'W' | 'O' | 'M';
 interface Shot {
@@ -193,6 +213,35 @@ function layers(portrait: boolean): Layer[] {
   ];
 }
 
+/** a pool on one half (THE POOLS): a spot from pylon p's head at the half's middle, its cone wide enough for the half */
+function poolFor(r: Region, p: number, color: string) {
+  const [u0, u1] = [r.u0 ?? 0.664, r.u1 ?? 0.836];
+  const um = (u0 + u1) / 2;
+  const mid = bowlPoint(um, 0.5, 0.8);
+  const halfW = bowlPoint(u0, 0.5).distanceTo(bowlPoint(u1, 0.5)) / 2;
+  const halfH = bowlPoint(um, 0).distanceTo(bowlPoint(um, 1)) / 2;
+  const from = PYLONS[p].head.clone();
+  const dist = from.distanceTo(mid);
+  // the stand leans back from a lamp this high: its slant height projects to ~0.8 of itself across the beam
+  const angle = Math.atan((POOLS.size * Math.max(halfW, 0.8 * halfH)) / dist);
+  return { from, dir: mid.sub(from).normalize(), dist, angle, color };
+}
+/** the pools' lights this sub-frame: each up with its half's flip, both down as the banks strike on "anything" */
+function poolLights(t: number): ExtraLight[] {
+  const down = 1 - smooth(seg(t, T.anything, T.anything + POOLS.out));
+  const at = [T.agree1, T.jobs - 0.05];
+  return pools.map((P, k) => ({
+    pos: P.from,
+    dir: P.dir,
+    angle: P.angle,
+    penumbra: POOLS.soft,
+    color: P.color,
+    // irradiance falls to half at a fifth of the range: the range puts that half at the pool, so power = 2 × irr there
+    power: 2 * POOLS.irr * smooth(seg(t, at[k], at[k] + POOLS.up)) * down,
+    range: P.dist / 0.2,
+  }));
+}
+
 function setup2(ctx: SectionCtx) {
   T = dTimes(ctx);
 }
@@ -220,6 +269,7 @@ const section: CinemaSection = {
     anyInks = anythingInks(cards, V);
     live = liveInks(cards, cin.portrait);
     LAYERS = layers(cin.portrait);
+    pools = [poolFor(V.WEST_L, 1, POOLS.warm), poolFor(V.WEST_R, 0, POOLS.cool)];
     board = new Scoreboard({ id: 'shut/bridge', env: cin.envMap });
     await board.ready();
     ctx.group.add(board.group);
@@ -282,6 +332,7 @@ const section: CinemaSection = {
         break;
       }
       case 'R': {
+        exposure = EXPOSURE.robots;
         if (portrait) {
           // high in the east stand straight across, the slice whole, drifting along the stand
           const at = VIEWS.opposite({ u: 0.75, from: { u: PORTRAIT_R.u0 + (PORTRAIT_R.u1 - PORTRAIT_R.u0) * smooth(u), v: PORTRAIT_R.v, lift: PORTRAIT_R.lift } }).pos;
@@ -331,7 +382,9 @@ const section: CinemaSection = {
         break;
       }
     }
-    st.pose(cin, t, { banks: banks(t), near });
+    st.pose(cin, t, { banks: banks(t), near, ...(s.id === 'M' ? MARCH_AIR : {}) });
+    setExtraLights(poolLights(t));
+    if (CARD_SHOTS.has(s.id)) Object.assign(cin.grade, CARD_GRADE);
     cin.grade.exposure = exposure;
     // the stunt: the bridge's pictures, the front rows standing on "marching"
     cards.update(cin, sub, {
