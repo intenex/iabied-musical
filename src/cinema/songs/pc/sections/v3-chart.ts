@@ -61,13 +61,20 @@ export const CHART = {
   aiMark: 0.62,
   /** where WHERE? NOBODY KNOWS is written (value fraction of its centre: between the blue and red lines) */
   whereX: 0.66,
-  /** where the ghost brackets go on "Nobody knows where it lies" */
-  ghosts: [0.47, 0.73, 0.84],
+  /** where the ghost brackets go on "Nobody knows where it lies" (value fractions of the lower tick); each hangs a
+   *  pencilled ? under it, as the real bracket hangs THAT SMALL A STEP (sweep 7: the ?s stood over the brackets and
+   *  printed through TAKES OFF ON ITS OWN and HANDY HELPER. Each sits where nothing is written above or under it: one
+   *  under AI:, one under HANDY HELPER, one under the end of TAKES OFF ON ITS OWN, clear of THAT SMALL A STEP) */
+  ghosts: [0.26, 0.44, 0.84],
   /** the ink colours (felt-tip recorder pens) */
   inkBlue: '#2445B8',
   inkRed: '#C2332B',
 };
 
+/** the pens' legend's two rows on the recorder's header plate (canvas px from the top; the header runs to the pen
+ *  row − 40). Sweep 7: 26 / 80 at the very top; 16:9's pull-back now sits higher on the window (v3.ts CHART_FAR_DY,
+ *  so the read-along clears NOBODY KNOWS) and they came down into it */
+const LEGEND_Y = [250, 304];
 const PX_PER_M = CHART.H / RM.chart.h;
 const PEN_ROW = RM.chart.penRows[0] * CHART.H;
 /** pen 1 (red) writes a few mm higher than pen 0 (A offsets the pens so they can pass) */
@@ -349,7 +356,7 @@ export class Chart {
     drawFitted(c, lo);
     const hi = fitText(c, V3.chart.scaleHigh, { x: x1 - 190, y: band - 92, w: 200, h: 54 }, { id: 'pc/v3/chart-more', family: 'Big Shoulders Display', weight: 800, maxSize: 46, upper: true, align: 'right', tracking: 0.08, maxLines: 1, padding: 4 });
     drawFitted(c, hi);
-    // the two pens' legend, each with its ink swatch
+    // the two pens' legend, each with its ink swatch (LEGEND_Y: canvas px of its two rows)
     const legend = (txt: string, ink: string, y: number, id: string) => {
       c.fillStyle = ink;
       c.fillRect(x0, y + 14, 70, 12);
@@ -357,8 +364,8 @@ export class Chart {
       const r = fitText(c, txt, { x: x0 + 90, y, w: x1 - x0 - 90, h: 44 }, { id, family: 'Big Shoulders Display', weight: 800, maxSize: 40, upper: true, align: 'left', tracking: 0.06, maxLines: 1, padding: 2 });
       drawFitted(c, r);
     };
-    legend(V3.chart.legend.blue, CHART.inkBlue, 26, 'pc/v3/chart-legend-blue');
-    legend(V3.chart.legend.red, CHART.inkRed, 80, 'pc/v3/chart-legend-red');
+    legend(V3.chart.legend.blue, CHART.inkBlue, LEGEND_Y[0], 'pc/v3/chart-legend-blue');
+    legend(V3.chart.legend.red, CHART.inkRed, LEGEND_Y[1], 'pc/v3/chart-legend-red');
     // a soft shade at the band's edge (the plate sits a hair above the paper)
     const g = c.createLinearGradient(0, band, 0, band + 24);
     g.addColorStop(0, 'rgba(0,0,0,0.16)');
@@ -403,6 +410,10 @@ function drawRocket(c: CanvasRenderingContext2D, x: number, y: number, s: number
 // ---------------------------------------------------------------- the grease-pencil marks on the recorder's glass
 /** where the marks sit (window fractions down from the top; A's pen rail is at ROOM.chart.penRow = 0.32) */
 export const MARKS_LAYOUT = { labelTop: 0.345, tickTop: 0.352, tickBottom: 0.44, bracket: 0.452, where: 0.52 };
+/** how far the first marks (AI: HANDY HELPER / TAKES OFF ON ITS OWN, THAT SMALL A STEP) dim when the ghost brackets
+ *  come in on "Nobody" (share of their ink taken away). Sweep 7: at 0.55 they faded to faint grey ghosts nobody could
+ *  read under WHERE?; now they stay at full strength but for a hair */
+export const MARKS_DIM = 0.15;
 export const MARKS = {
   /** canvas px (covers A's glass: 0.44 × 0.58 m) */
   W: 1408,
@@ -418,7 +429,7 @@ export class ChartMarks {
   readonly c: CanvasRenderingContext2D;
   readonly texture: THREE.CanvasTexture;
   readonly mesh: THREE.Mesh;
-  private notes: { helper: ReturnType<typeof handCanvas>; takes: ReturnType<typeof handCanvas>; step: ReturnType<typeof handCanvas>; where: ReturnType<typeof handCanvas>; nobody: ReturnType<typeof handCanvas>; ai: ReturnType<typeof handCanvas> } | null = null;
+  private notes: { helper: ReturnType<typeof handCanvas>; takes: ReturnType<typeof handCanvas>; step: ReturnType<typeof handCanvas>; where: ReturnType<typeof handCanvas>; nobody: ReturnType<typeof handCanvas>; ai: ReturnType<typeof handCanvas>; ghost: ReturnType<typeof handCanvas>[] } | null = null;
 
   constructor() {
     [this.canvas, this.c] = mkCanvas(MARKS.W, MARKS.H);
@@ -448,7 +459,10 @@ export class ChartMarks {
         takes: handCanvas(C.takesOff, { id: 'pc/v3/marks-takes', w: 230, h: 150, maxSize: 62, maxLines: 3, align: 'left', seed: 6, ...k }),
         step: handCanvas(C.step, { id: 'pc/v3/marks-step', w: 330, h: 120, maxSize: 54, maxLines: 2, align: 'center', seed: 8, ...k }),
         where: handCanvas(C.where, { id: 'pc/v3/marks-where', w: 330, h: 110, maxSize: 96, align: 'center', seed: 12, ...k }),
-        nobody: handCanvas(C.nobody, { id: 'pc/v3/marks-nobody', w: 330, h: 150, maxSize: 70, maxLines: 2, align: 'center', seed: 14, ...k }),
+        // one line (sweep 7: two lines ran the block down into 16:9's read-along)
+        nobody: handCanvas(C.nobody, { id: 'pc/v3/marks-nobody', w: 440, h: 90, maxSize: 64, maxLines: 1, align: 'center', seed: 14, ...k }),
+        // one hand-drawn ? per ghost (each its own wobble)
+        ghost: CHART.ghosts.map((_, i) => handCanvas(C.ghostMark, { id: `pc/v3/marks-ghost-${i}`, w: 80, h: 84, maxSize: 66, align: 'center', seed: 31 + i * 4, ...k })),
       };
     }
     const N = this.notes;
@@ -485,7 +499,7 @@ export class ChartMarks {
       c.stroke();
     };
     const ghostIn = seg(t, T.nobody12, T.nobody12 + 0.5);
-    c.globalAlpha = light * (1 - 0.55 * ghostIn);
+    c.globalAlpha = light * (1 - MARKS_DIM * ghostIn);
     // AI: the subject, left of the pair
     revealHand(c, N.ai, ax - 230 - 24 - N.ai.canvas.width, ly + 20, seg(t, T.l11 - 0.1, T.l11 + 0.15));
     // the lower mark: HANDY HELPER (on "handy … helper"), written to its left
@@ -497,7 +511,8 @@ export class ChartMarks {
     // the bracket under them and THAT SMALL A STEP (on "small … step")
     stroke([[ax, brY - 18], [ax, brY], [bx, brY], [bx, brY - 18]], seg(t, T.small - 0.1, T.small + 0.25), 7);
     revealHand(c, N.step, (ax + bx) / 2 - N.step.canvas.width / 2, brY + 6, seg(t, T.small, T.step + 0.3));
-    // "Nobody knows where it lies": the bracket ghosted at other places, each with a ?, and WHERE? NOBODY KNOWS
+    // "Nobody knows where it lies": the bracket ghosted at other places, each with a pencilled ? hanging under it
+    // (as THAT SMALL A STEP hangs under the real one), and WHERE? NOBODY KNOWS
     CHART.ghosts.forEach((g, i) => {
       const u = seg(t, T.nobody12 + i * 0.16, T.nobody12 + i * 0.16 + 0.3);
       if (u <= 0) return;
@@ -505,12 +520,8 @@ export class ChartMarks {
       const [gx2] = this.px(vx(g + CHART.blue.step), L.bracket);
       c.globalAlpha = light * 0.8;
       stroke([[gx, brY - 18], [gx, brY], [gx2, brY], [gx2, brY - 18]], u, 6);
-      c.font = '800 70px "Inter Tight"';
-      c.fillStyle = wax;
-      c.globalAlpha = light * 0.85 * u;
-      c.textAlign = 'center';
-      c.fillText('?', (gx + gx2) / 2, brY - 30);
-      c.textAlign = 'left';
+      const q = N.ghost[i];
+      revealHand(c, q, (gx + gx2) / 2 - q.canvas.width / 2, brY + 8, seg(t, T.nobody12 + i * 0.16 + 0.12, T.nobody12 + i * 0.16 + 0.4));
     });
     c.globalAlpha = light;
     const mid = (ax + bx) / 2;

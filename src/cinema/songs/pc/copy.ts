@@ -449,6 +449,8 @@ export const V3 = {
     step: 'THAT SMALL A STEP',
     where: 'WHERE?',
     nobody: 'NOBODY KNOWS',
+    /** pencilled under each ghost bracket on "Nobody knows where it lies" (the step could be here, or here) */
+    ghostMark: '?',
   },
   /**
    * S5 PLANS (218.6–223.6: "A smart enough AI could build a smarter one, and that one, a smarter
