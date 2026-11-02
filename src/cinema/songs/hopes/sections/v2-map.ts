@@ -20,6 +20,10 @@ import { V2 } from '../copy.ts';
 
 const MW = 2048;
 const MH = 1400;
+/** the two nations' names (canvas fractions: x of each name's centre, y of their baseline; size px; HIGHTECHISTAN's
+ *  widest, as a fraction of MW). Sweep 7 (critic-i #3): HIGHTECHISTAN at 0.77 and 112 px ran past the proscenium's
+ *  right edge in both aspects ("HIGHTECHISTA"); it now sits between the border and the opening's edge */
+const LABEL = { lowX: 0.27, highX: 0.727, y: 0.36, size: 96, highMaxW: 0.293 };
 /** the border's x (px) as a function of y (a meandering river) */
 const borderX = (y: number) => MW * 0.56 + Math.sin(y * 0.006) * 60 + Math.sin(y * 0.017 + 1.3) * 26;
 /** the coast: the land is an island; inside(x, y) > 0 on land */
@@ -257,9 +261,10 @@ function paintMap(c: CanvasRenderingContext2D, flooded: boolean) {
   c.stroke();
   c.restore();
   // labels
-  const lx = MW * 0.27, rx = MW * 0.77, ly = MH * 0.36;
+  const lx = MW * LABEL.lowX, rx = MW * LABEL.highX, ly = MH * LABEL.y;
+  const nameFont = font('display', 900, LABEL.size);
   if (!flooded) {
-    inkText(c, V2.map.low, lx, ly, { font: font('display', 900, 112), align: 'center', track: 10, color: '#3a2a10', seed: 41 });
+    inkText(c, V2.map.low, lx, ly, { font: nameFont, align: 'center', track: 10, color: '#3a2a10', seed: 41 });
     c.save();
     c.font = font('serifItalic', 600, 64);
     c.fillStyle = '#3a2a10';
@@ -270,10 +275,10 @@ function paintMap(c: CanvasRenderingContext2D, flooded: boolean) {
     // Lowtechnia's name is drowned: only a ghost of it through the ink
     c.save();
     c.globalAlpha = 0.25;
-    inkText(c, V2.map.low, lx, ly, { font: font('display', 900, 112), align: 'center', track: 10, color: '#0d1838', seed: 41 });
+    inkText(c, V2.map.low, lx, ly, { font: nameFont, align: 'center', track: 10, color: '#0d1838', seed: 41 });
     c.restore();
   }
-  inkText(c, V2.map.high, rx, ly, { font: font('display', 900, 112), align: 'center', track: 10, color: '#0f2458', seed: 42, maxW: MW * 0.36 });
+  inkText(c, V2.map.high, rx, ly, { font: nameFont, align: 'center', track: 10, color: '#0f2458', seed: 42, maxW: MW * LABEL.highMaxW });
   c.save();
   c.font = font('serifItalic', 600, 64);
   c.fillStyle = '#0f2458';
