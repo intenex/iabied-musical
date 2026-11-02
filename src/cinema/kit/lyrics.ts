@@ -109,6 +109,18 @@ export interface LyricLook {
 /** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
  * size, counting the scale-up and the chromatic split (a word space is ~0.25 em; 0.05 keeps a clear gap) */
 const POP_ROOM = 0.05;
+/** the chromatic split's widest offset at a word's onset (each fringe copy, as a fraction of the type size): `em`, shrunk
+ * with a long word's pop (POP_ROOM). Big Shoulders' counters and letter gaps are so narrow that a short word, whose split
+ * nothing shrank, closed them: No. 11's "IN" (167.9 s) flashed as a red/white/blue striped block for three frames, and
+ * "I'M" as a solid slab. On that face the split stops at `display`, the split a four-letter word already gets there
+ * ("YOUR"), so only short display words change (mv7, 2026-11-03) */
+const SPLIT = { em: 0.09, display: 0.045 };
+/** the light blade at the sweep edge lights letters, not air: across a hyphen or dash inside a word (an open gap the
+ * height of the type) it fades out, easing over this much of the type size at each end of the mark (No. 11's
+ * "SABLE-MINI" at 166.9 s drew a free-standing vertical bar through its hyphen; mv7, 2026-11-03) */
+const BLADE_DASH_EASE = 0.06;
+/** hyphens and dashes the blade fades across */
+const DASHES = /[-\u2010-\u2015\u2212]/;
 /** how long the song's last sung line stays after its last word (any other line leaves 0.7 s after), unless a look sets `lastHold` */
 const LAST_HOLD = 2.2;
 /** after an outgoing line has faded, how long the scrim/slip takes to ease back to the newer line's width
@@ -1733,7 +1745,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       }
       // chromatic split converging on the onset (over the unsung ink, so the word flashes as it starts)
       if (pop > 0.05 && !quiet && !plain(pal)) {
-        const d = pop * size * 0.09 * popK;
+        const d = pop * size * Math.min(SPLIT.em * popK, font.family === 'Big Shoulders Display' ? SPLIT.display : SPLIT.em);
         c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
         c.globalAlpha = alphaIn * pop * 0.8;
         c.fillStyle = pal.fringeA;
@@ -1763,7 +1775,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.fillText(rw.text, x, ry);
         c.restore();
         // the light blade at the sweep edge
-        if (fill < 1 && !quiet) {
+        const bladeA = fill < 1 && !quiet ? bladeOverDash(c, rw.text, fw, size) : 0;
+        if (bladeA > 0) {
           c.save();
           const bx = x + fw;
           const bg = c.createLinearGradient(0, ry - size * 0.95, 0, ry + size * 0.2);
@@ -1771,7 +1784,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
           bg.addColorStop(0.5, inky(pal) ? pal.accent : cardInk(pal) ? pal.hot : '#FFFFFF');
           bg.addColorStop(1, 'rgba(255,255,255,0)');
           c.fillStyle = bg;
-          c.globalAlpha = alphaIn * 0.9;
+          c.globalAlpha = alphaIn * 0.9 * bladeA;
           c.fillRect(bx - 1.2, ry - size * 0.95, 2.4, size * 1.15);
           c.restore();
         }
@@ -1859,6 +1872,25 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     }
   }
   qa?.forEach(fitRow);
+}
+
+/** the sweep-edge blade's strength at `u` px into a word: 1, falling to 0 across a hyphen or dash (BLADE_DASH_EASE).
+ * Words without one never measure anything, so they draw exactly as before */
+function bladeOverDash(c: CanvasRenderingContext2D, text: string, u: number, size: number) {
+  if (!DASHES.test(text)) return 1;
+  const m = BLADE_DASH_EASE * size;
+  const step = (a: number, b: number, v: number) => {
+    const k = clamp01((v - a) / (b - a));
+    return k * k * (3 - 2 * k);
+  };
+  let k = 1;
+  for (let j = 0; j < text.length; j++) {
+    if (!DASHES.test(text[j])) continue;
+    const x0 = c.measureText(text.slice(0, j)).width;
+    const x1 = c.measureText(text.slice(0, j + 1)).width;
+    k = Math.min(k, 1 - step(x0 - m, x0 + m, u) * (1 - step(x1 - m, x1 + m, u)));
+  }
+  return k;
 }
 
 /**
