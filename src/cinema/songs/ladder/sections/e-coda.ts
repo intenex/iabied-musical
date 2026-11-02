@@ -22,6 +22,11 @@ import { folkMats, rbox } from './e-folk.ts';
  *   coda.plateAt                               the NOTICE plate's centre (street coords)
  */
 
+/** the door's stone jambs (sweep 7, critic-k #10: at the end card's left edge the right jamb read as one flat grey
+ *  band, "a downpipe"): dressed blocks `course` m high, `wide` and `narrow` in turn from the door's edge (quoins),
+ *  `joint` m of mortar between them, set back `mortar` m from their faces, `bevel` their arrised edges (they catch
+ *  the lantern) */
+const JAMB = { course: 0.31, wide: 0.32, narrow: 0.24, joint: 0.008, bevel: 0.008, mortar: 0.018 };
 export const DOOR = {
   /** the door's centre x on the hero block's ground floor (street coords) */
   x: 0,
@@ -72,7 +77,21 @@ export class Coda {
       g.add(m);
       return m;
     };
-    for (const sx of [-1, 1]) add(rbox(0.28, h + 0.75, 0.16, 0.02), stone, x + sx * (w / 2 + 0.14), (h + 0.75) / 2 + 0.3, 0.06);
+    // each jamb a stack of dressed stone blocks, long and short in turn (quoins), with mortar joints (JAMB)
+    const stone2 = M('#857D71', { rough: 0.65 });
+    const jambH = h + 0.75;
+    const courses = Math.max(2, Math.round(jambH / JAMB.course));
+    const ch = jambH / courses;
+    const mortar = M('#5E5850', { rough: 0.85 });
+    for (const sx of [-1, 1]) {
+      // the mortar bed behind the blocks, set back from their faces, so a joint reads as a joint, not a gap
+      const mw = JAMB.narrow - 0.01;
+      add(rbox(mw, jambH, 0.16 - JAMB.mortar, 0.004), mortar, x + sx * (w / 2 + mw / 2), 0.3 + jambH / 2, 0.06 - JAMB.mortar / 2);
+      for (let k = 0; k < courses; k++) {
+        const bw = k % 2 ? JAMB.narrow : JAMB.wide;
+        add(rbox(bw, ch - JAMB.joint, 0.16, JAMB.bevel), k % 3 === 1 ? stone2 : stone, x + sx * (w / 2 + bw / 2), 0.3 + ch * (k + 0.5), 0.06);
+      }
+    }
     add(rbox(w + 0.72, 0.26, 0.2, 0.02), stone, x, h + 0.3 + 0.75 + 0.1, 0.08);
     add(rbox(w, h, 0.06, 0.01), paint, x, 0.3 + h / 2, -0.12);
     for (const [py, ph] of [[0.3 + h * 0.72, h * 0.36], [0.3 + h * 0.27, h * 0.4]] as const)
