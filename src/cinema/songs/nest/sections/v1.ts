@@ -149,6 +149,16 @@ const RIGHT_AT = new THREE.Vector3(-0.75, 0.62, -2.55);
 const RIGHT_AT_P = new THREE.Vector3(-0.15, 1.2, -2.55);
 const rightAt = (P: boolean) => (P ? RIGHT_AT_P : RIGHT_AT);
 const RIGHT_SIZE = 0.34;
+/** C: RIGHT is lit by the nests' ember rising into it (it was a dim grey word on the sky, a slide; critic-l w2 #5): a warm
+ *  spot from below and in front of the word (`from`, row frame, from the word's foot; aimed at `aim` above its foot),
+ *  `cone` rad wide with a soft `pen`umbra so only the word catches it (never the nests below the lamp), falling off over
+ *  `reach` m (decay 2) so the letters' feet glow hotter than their tops; `k` its peak, rising with the word. The word's
+ *  own stone `albedo` (× CN.note) and `rough`ness. Look-dev `?cnright=k=…;cone=…` (`k=0;albedo=1;rough=0.4` = before) */
+const RIGHT_LIT: Record<string, number> = { k: 8, cone: 0.75, pen: 0.9, reach: 1.4, fromY: -0.55, fromZ: 0.3, aim: 0.12, albedo: 1.0, rough: 0.55 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnright') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in RIGHT_LIT) RIGHT_LIT[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
 /** C: where the camera aims when it racks to RIGHT (below the word, so the footnotes fit under it in portrait) */
 const RIGHT_AIM = { l: new THREE.Vector3(0, -0.12, 0), p: new THREE.Vector3(0, -0.32, 0) };
 /** D: the pull-back from the lip (offsets from the nest, in star radii) and its fov */
@@ -185,6 +195,8 @@ interface World {
   /** C's light: the starlight key, each nest's own ember light */
   cKey: THREE.DirectionalLight;
   embers: THREE.PointLight[];
+  /** RIGHT_LIT: the nests' ember rising into RIGHT */
+  rightLamp: THREE.SpotLight;
 }
 let W: World;
 /** the pair's resting head points (setup): the A camera frames these, and each bird looks at the other's */
@@ -405,7 +417,15 @@ const section: CinemaSection = {
       n.group.add(l);
       return l;
     });
-    W = { hill, him, her, sky, field, row, nests, right, sup, beacon, cKey, embers };
+    const rightLamp = new THREE.SpotLight(new THREE.Color(CN.ember), 0, RIGHT_LIT.reach, RIGHT_LIT.cone, RIGHT_LIT.pen, 2);
+    rightLamp.visible = false;
+    row.add(rightLamp, rightLamp.target);
+    {
+      const m = right.material as THREE.MeshStandardMaterial;
+      m.roughness = RIGHT_LIT.rough;
+      m.color = new THREE.Color(RIGHT_LIT.albedo, RIGHT_LIT.albedo, RIGHT_LIT.albedo);
+    }
+    W = { hill, him, her, sky, field, row, nests, right, sup, beacon, cKey, embers, rightLamp };
     // the pair's resting heads (lying, gazing up), for the camera's framing and their looks at each other
     W.him.pose({ t: T.t0, pos: birdPos(-1), yaw: A_YAW, action: 'lie' });
     W.her.pose({ t: T.t0, pos: birdPos(1), yaw: A_YAW, action: 'lie' });
@@ -510,6 +530,14 @@ const section: CinemaSection = {
       W.right.quaternion.copy(cin.camera.quaternion).premultiply(W.field.group.quaternion.clone().invert());
       W.sup.quaternion.copy(W.right.quaternion);
       W.sup.position.copy(W.right.position).add(V3(wR + 0.012, 0, 0).applyQuaternion(W.right.quaternion));
+      // the nests' ember rising into the word (RIGHT_LIT): a warm spot from below and in front of its foot
+      const foot = rightAt(cin.portrait);
+      W.rightLamp.visible = RIGHT_LIT.k > 0 && ra > 0.001;
+      W.rightLamp.intensity = RIGHT_LIT.k * ra;
+      W.rightLamp.position.copy(foot).add(V3(0, RIGHT_LIT.fromY, RIGHT_LIT.fromZ));
+      W.rightLamp.target.position.copy(foot).add(V3(0, RIGHT_SIZE * RIGHT_LIT.aim * 3, 0));
+    } else if (W.rightLamp) {
+      W.rightLamp.visible = false;
     }
   },
 
