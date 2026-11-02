@@ -4,7 +4,7 @@ import { RALLY } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { SD } from '../palette.ts';
 import { Stadium, VIEWS, SEATS, SECTIONS, BOWL, seatIndex, seatFrame, bowlPoint, pathPoint, bankOff, bankOn, setExtraLights, PYLON_COUNT, BANKS, type BankState } from '../../../heroes/sd-stadium.ts';
-import { CardSection, INK, CLEAR, hs, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
+import { CardSection, INK, CLEAR, CARD_GRADE, hs, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson, SdShadows, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
@@ -22,7 +22,8 @@ import { boardArc } from './b-cam.ts';
  * (Ch. 14): if everyone believed a quarter of what the authors believe, and everyone knew everyone else believed
  * it, they'd walk out into the street, soldiers and police beside moms and dads. The card stunt pays off its own
  * grammar here: nobody can see the picture from their own seat, until they turn round. Shots, by frame time:
- *   D  dark      quarterOn → BOARD25   the west stand (the money shot): on "If" every floodlight dies bank by bank
+ *   D  dark      quarterOn → BOARD25   the west stand (the money shot), three-quarter from the east stand's north end
+ *                                      (DARK_CAM), WE'D RATHER LIVE lit (DARK_LIT): on "If" every floodlight dies bank by bank
  *                                      (the lamps' glass glows orange and cools) and the cards come down; from
  *                                      "believed" a quarter of them go back up in the dark: SHUT IT DOWN!, faint
  *   C  count     BOARD25 → ALONE       the scoreboard under its work lamps: CARDS UP [25%] hung on "quarter"
@@ -62,6 +63,22 @@ const MOON = { pos: new THREE.Vector3(640, 150, 60), color: '#A8C0F0', power: 1.
 const DARK_SKY = 1.0;
 /** the dark shot zooms in by this fraction as the quarter of cards rise */
 const DARK_ZOOM = 0.5;
+/**
+ * D (the dark), sweep 7's tenth pass: the west stand three-quarter from the north end of the east stand (square-on, its
+ * WE'D RATHER LIVE under every bank was the film's flattest frame, a poster): the camera's place in the east stand
+ * (`from`: u, v, lift m over the seats; u 0.155 ≈ 16° off square-on from the north-east, the mirror of the bridge's
+ * robot wide from the south-east), its aim on the west stand (`aim`: u, v), the lens per aspect (`fov`, `fovP`, before
+ * DARK_ZOOM) and the slow push over the shot (`push`, a fraction of the way to the aim)
+ */
+const DARK_CAM = { from: { u: 0.155, v: 0.5, lift: 2.2 }, aim: { u: 0.75, v: 0.46 }, fov: 29, fovP: 52, push: 0.05 };
+/**
+ * D's light while the floods are still on (the bridge's WE'D RATHER LIVE, until the banks die on "If"): the stunt's
+ * grade (sd-cards › CARD_GRADE: the red reads red, not a salmon veil of bloom), the exposure of a lit stand (`lit`;
+ * EXPOSURE.dark's push made it a flat pink poster), easing to EXPOSURE.dark from `open[0]` to `open[1]` s after "If" as
+ * the last banks go (an iris opening on the dark), and the bowl's haze and the beams up (`haze`, `beams`) so each
+ * bank's death reads in the air, bank by bank
+ */
+const DARK_LIT = { lit: 0.95, open: [0.7, 1.3], haze: 1.4, beams: 1.7 };
 /** the quarter of the cards go up over this long from "believed" (s), so they hold up a while before the board */
 const QUARTER_UP = 0.55;
 /** the fraction of the cards held up in the dark */
@@ -281,6 +298,11 @@ function banks(t: number) {
   };
 }
 
+/** D: 0 while the floods are on, 1 once the iris has opened on the dark (DARK_LIT.open, s after "If") */
+function darkOpen(t: number) {
+  return smooth(seg(t, T.if + DARK_LIT.open[0], T.if + DARK_LIT.open[1]));
+}
+
 /** how many cards are up (fraction, ramped): all (the bridge's) → none on "If" → a quarter → all */
 function upRamp(t: number) {
   if (t < T.believed) return cards.holdersUp(0, T.if, DOWN_DUR, 1);
@@ -468,12 +490,13 @@ const section: CinemaSection = {
     const camP = trackPoint(camS, WALK.lane);
     switch (s.id) {
       case 'D': {
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? 52 : 29, from: { u: 0.25, v: 0.5, lift: 2.2 } });
-        const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.05);
+        const v = VIEWS.opposite({ u: DARK_CAM.aim.u, v: DARK_CAM.aim.v, portrait, fov: portrait ? DARK_CAM.fovP : DARK_CAM.fov, from: DARK_CAM.from });
+        const pos = v.pos.clone().lerp(v.target, smooth(u) * DARK_CAM.push);
         // as the quarter rise, the lens closes in on the letters (a longer focal length, the far stand fuller)
         const fov = v.fov * (1 - DARK_ZOOM * smooth(seg(t, T.believed, T.quarter + CUT.board25)));
         cin.shot(pos, v.target, { fov, focus: pos.distanceTo(v.target), aperture: 0 });
-        exposure = EXPOSURE.dark;
+        // lit, then the iris opens on the dark (DARK_LIT): a log blend, so the eye reads it as one even change
+        exposure = DARK_LIT.lit * Math.pow(EXPOSURE.dark / DARK_LIT.lit, darkOpen(t));
         break;
       }
       case 'C': {
@@ -570,7 +593,9 @@ const section: CinemaSection = {
       if (!back.dim.includes(p)) return v;
       return typeof v === 'number' ? v * back.level : { ...v, level: v.level * back.level };
     } : bk;
-    const hz = s.id === 'A' ? BACKLIT.aisles : null;
+    // D: the haze and the beams up while the floods are on (DARK_LIT), back to the bowl's own as the iris opens
+    const litD = s.id === 'D' ? 1 - darkOpen(t) : 0;
+    const hz = s.id === 'A' ? BACKLIT.aisles : s.id === 'D' ? { haze: 1 + (DARK_LIT.haze - 1) * litD, beams: DARK_LIT.beams, wet: undefined } : null;
     st.pose(cin, t, { banks: bankFn, near, sky: 1 + (DARK_SKY - 1) * dark, haze: hz?.haze, beams: hz?.beams, wet: hz?.wet });
     rowRim.intensity = 0;
     walkRim.intensity = 0;
@@ -590,6 +615,11 @@ const section: CinemaSection = {
       walkRim.intensity = BACKLIT.walk.rim.power;
     }
     cin.grade.exposure = exposure;
+    // D while lit: the stunt's grade, blended back to the film's as the iris opens on the dark
+    if (litD > 0) {
+      const g = cin.grade;
+      for (const k of ['bloom', 'halation', 'saturation', 'contrast'] as const) g[k] += (CARD_GRADE[k] - g[k]) * litD;
+    }
     // ---- the torches round the lone woman (the phones held up over her neighbours' heads)
     const TL: { pos: THREE.Vector3; intensity: number }[] = [];
     const camPos = cin.camera.position;
