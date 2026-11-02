@@ -93,10 +93,14 @@ const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
  *  its blue line go out through a hole, not through the wall (at 0.09 cm the 0.05 cm pen's round ends closed it and the
  *  escape crossed an unbroken line, sweep 7) */
 const BOX_SKIP = 0.28;
-/** 16:9 S8a (the skip's close): how far down the page its centre sits from the skip, and the height it fits, so the
- *  hatched bottom wall lies above the lyric band */
+/** 16:9 S8a (the skip's close): how far down the page its centre sits from the skip (`S8A_DY`), how far left of the
+ *  box's right wall (`S8A_DX`), and the width and height it fits, so the whole sealed box (all four hatched walls and
+ *  their bolts) stands in the frame with the skip in its right wall, above the lyric band (sweep 7 window 8: at 5.4 ×
+ *  3.7 the top wall ran out of the frame's top and SLIP6's tape scraps came in at the top right; critic-w2 #5) */
+const S8A_DX = -2.4;
 const S8A_DY = -0.75;
-const S8A_H = 3.7;
+const S8A_W = 6.0;
+const S8A_H = 4.4;
 /** the box's thick wall, inked on "sealed up tight" (sweep 7, lens B): its thickness and hatch pitch (cm); the outer line
  *  and the corner bolts on "sealed", the hatch on "up tight" */
 const BOX_WALL = { w: 0.34, pitch: 0.13, weight: 0.04, hatchWeight: 0.022 };
@@ -690,8 +694,8 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   }
   if (ft < T.hacked - 0.04) {
     // cut close: the right side of the box, the skip in the pen line, the point of light at it, the note
-    // (16:9 is centred lower on the page, `S8A_DY`, so the box's hatched bottom wall sits above the lyric band, not under it)
-    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : 0.5), BOX.skipY - 0.35 + (P ? 0 : S8A_DY), 0.1], (P ? 6.6 : 5.4) - q, (P ? 3.3 : S8A_H) - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: P ? S8_LOW_P : L });
+    // (16:9 frames the whole box, `S8A_DX`/`S8A_DY`/`S8A_W`/`S8A_H`, its hatched bottom wall above the lyric band)
+    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : S8A_DX), BOX.skipY - 0.35 + (P ? 0 : S8A_DY), 0.1], (P ? 6.6 : S8A_W) - q, (P ? 3.3 : S8A_H) - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: P ? S8_LOW_P : L });
     return { v: drift(k(0), k(0.6), T.l8, T.hacked), ap: 0.1 };
   }
   if (ft < T.outsideEnd + 0.15) {
