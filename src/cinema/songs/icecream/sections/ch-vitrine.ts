@@ -220,10 +220,14 @@ function plaqueTexture(lines: [string, string]) {
   const c = cv.getContext('2d')!;
   c.fillStyle = '#E0B472';
   c.fillRect(0, 0, W, H);
-  // brushing
+  // brushing: seeded from the plaque's words (never Math.random: every render lane and every resumed chunk is a
+  // fresh page load, and each must draw the same streaks, or a plaque changes pattern at a lane boundary)
+  let s = 0;
+  for (const ch of lines.join('|')) s = (s * 31 + ch.charCodeAt(0)) % 233280;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   for (let i = 0; i < 420; i++) {
-    c.fillStyle = `rgba(${Math.random() < 0.5 ? '255,240,200' : '120,90,40'},${0.05 + Math.random() * 0.08})`;
-    c.fillRect(0, Math.random() * H, W, 1);
+    c.fillStyle = `rgba(${rnd() < 0.5 ? '255,240,200' : '120,90,40'},${0.05 + rnd() * 0.08})`;
+    c.fillRect(0, rnd() * H, W, 1);
   }
   // a bevelled border line
   c.strokeStyle = 'rgba(70,48,18,0.55)';
