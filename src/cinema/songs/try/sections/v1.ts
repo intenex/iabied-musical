@@ -46,6 +46,9 @@ const REDRAW = { x: -6.7, y: 3.2, w: 5.4, label: { x: -4.0, y: 1.7, size: 0.42 }
 /** row 2 */
 /** the cyanotype is taped across its top edge */
 const CYAN = { x: -10.5, y: -5.0, w: 5.8, h: 5.4, rot: 0.03 };
+/** its curl (cm at the free edges; under the raking key its right edge throws a shadow that grows with this: at 0.1 it
+ *  read as a card floating over the page) */
+const CYAN_CURL = 0.06;
 const WING = { x: -4.2, y: -3.2, w: 4.2, label: { x: -4.2, y: -4.3, size: 0.38 } };
 const FLYER = { x: -4.2, y: -6.6, w: 4.4, label: { x: -4.2, y: -8.25, size: 0.25 } };
 /** row 3: the loop's three stamps in front of the LESSONS book (sweep 7, lens B: S3 looks low up the page, so the book
@@ -79,19 +82,36 @@ const LOOP_HOVER = 22;
  * (x right, y up the page, z off the paper); `lampDim` lowers the room lamp while it is on, so the pool reads.
  */
 const ROW3_KEY = { pos: [-22, -34, 13], aim: [-7, -13.5, 0], aimS4: [6.9, -13.6, 0], color: 0xffdcb4, intensity: 3200, angle: 0.5, penumbra: 0.7, lampDim: 0.55 };
+/** rows 1 and 2 (S1, S2, sweep 7 lens B): the same raking key as row 3, from the front left, aimed per framing (the
+ *  wide, the pen's redraw or the flyer, the TRIES close), so the clipping's and the cyanotype's curl and TRIES throw
+ *  shadows up the page and the paper's tooth reads; it stays on through the whole verse (S3b's spin too), so the light
+ *  doesn't jump at the cuts; `lampDim` = the room lamp's level under it. Sheet cm, as ROW3_KEY */
+const ROW_KEY = {
+  s1: { pos: [-25, -9, 11], aim: [-9.6, 5.2, 0], angle: 0.34, lampDim: 0.38 },
+  pen: { pos: [-23, -14, 11], aim: [-7.2, 2.4, 0], angle: 0.34, lampDim: 0.5 },
+  s2: { pos: [-25, -19, 11], aim: [-7.6, -4.4, 0], angle: 0.28, lampDim: 0.38 },
+  /** 9:16's S2 wide shows row 1 and TRIES above row 2: the pool reaches up the page so TRIES's digits read */
+  s2P: { pos: [-25, -21, 13], aim: [-7.8, -0.8, 0], angle: 0.42, lampDim: 0.38 },
+  flyer: { pos: [-22, -24, 11], aim: [-5.6, -7.0, 0], angle: 0.32, lampDim: 0.5 },
+  counter: { pos: [-22, -6, 12], aim: [-7.25, 9.8, 1.2], angle: 0.3, lampDim: 0.38 },
+};
+/** the wides' focus (the clipping, the cyanotype) and lens */
+const WIDE_FOCUS = { s1: { x: -10.4, y: 3.9 }, s2: { x: -9.0, y: -4.6 }, aperture: 0.16 };
 
 // ---------------------------------------------------------------- camera (page cm: cx, cy, w × h framed above the lyrics)
 /** [cx, cy, w, h, options]; in 9:16, options.pw replaces w and options.pdy shifts cy */
 type Cam = [number, number, number, number, (Parameters<typeof region>[6] & { pw?: number; pdy?: number })?];
 /** S1: wide on row 1 + TRIES; the pen's redraw; TRIES close (its click on "fell") */
 const CAM1: Record<string, Cam> = {
-  wide: [-7.0, 4.6, 14, 12.5, { tilt: 0.6, yaw: 0.08 }],
+  wide: [-9.2, 5.4, 10.5, 13.5, { tilt: 1.0, yaw: 0.14, low: 0.34, fovL: 30, fovP: 46, z: 0.3 }],
+  wideP: [-8.7, 9.9, 10.9, 12.0, { tilt: 0.95, yaw: 0.06, low: 0.3, fovP: 46, z: 0.3 }],
   pen: [-6.6, 1.9, 13.0, 6.6, { tilt: 0.5, yaw: -0.05 }],
   counter: [-7.25, 9.6, 8.6, 5.2, { tilt: 0.95, z: 1.3, low: 0.3, fovL: 30, fovP: 46 }],
 };
 /** S2: wide on row 2; the flyer + BUILT ON THEIR NOTES; TRIES close (its click on "floor") */
 const CAM2: Record<string, Cam> = {
-  wide: [-7.0, -5.0, 13.5, 10.5, { tilt: 0.42, yaw: -0.1 }],
+  wide: [-7.8, -4.0, 11.0, 9.0, { tilt: 1.0, yaw: 0.14, low: 0.34, fovL: 30, fovP: 46, z: 0.3 }],
+  wideP: [-7.9, 3.0, 13.3, 13.0, { tilt: 0.95, yaw: 0.06, low: 0.3, fovP: 46, z: 0.3 }],
   flyer: [-5.6, -7.6, 11.5, 6.6, { tilt: 0.5, yaw: 0.06 }],
   counter: [-7.25, 9.6, 8.6, 5.2, { tilt: 0.95, z: 1.3, low: 0.3, fovL: 30, fovP: 46 }],
 };
@@ -132,6 +152,16 @@ interface St {
 const ST = new WeakMap<SectionCtx, St>();
 
 type ShotId = 'S1' | 'S2' | 'S3' | 'S3b' | 'S4';
+/** the raking key at frame time ft (per framing: ROW_KEY in S1, S2 and S3b, ROW3_KEY in S3 and S4) */
+function keyAt(T: V1Times, ft: number, portrait = false): { pos: number[]; aim: number[]; angle?: number; lampDim?: number } {
+  const sh = shotAt(T, ft).s;
+  if (sh === 'S2' && portrait && ft < T.wings - CUT_LEAD) return ROW_KEY.s2P;
+  if (sh === 'S1') return ft < T.some - CUT_LEAD ? ROW_KEY.s1 : ft < T.fell - CUT_LEAD ? ROW_KEY.pen : ROW_KEY.counter;
+  if (sh === 'S2') return ft < T.wings - CUT_LEAD ? ROW_KEY.s2 : ft < T.hit ? ROW_KEY.flyer : ROW_KEY.counter;
+  if (sh === 'S3') return ROW3_KEY;
+  if (sh === 'S3b') return ROW_KEY.counter;
+  return { pos: ROW3_KEY.pos, aim: ROW3_KEY.aimS4 };
+}
 function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
   const cuts: [ShotId, number][] = [
     ['S1', T.l1 - 0.35],
@@ -152,14 +182,14 @@ function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
 export function v1Page(page: FtPage, T: V1Times) {
   page.writeHeader(-20, -10);
   // ROW 1
-  page.paper(clippingDraw(V1.bridge), { ...CLIP, t: T.bridge + LAND, px: 90, stock: 'newsprint', tape: 'top', curl: 0.12, from: PAPER_FROM_SIDE });
+  const clip = page.paper(clippingDraw(V1.bridge), { ...CLIP, t: T.bridge + LAND, px: 90, stock: 'newsprint', tape: 'top', curl: 0.12, from: PAPER_FROM_SIDE });
   const bridge = bridgeStrokes(REDRAW.w).map((s) => s.map(([x, y]) => [x + REDRAW.x, y + REDRAW.y] as [number, number]));
   page.ink(bridge, { t0: T.some - 0.05, t1: T.before + 0.25, weight: 0.045 });
   page.ink(V1.bridge.redraw, { x: REDRAW.label.x, y: REDRAW.label.y, size: REDRAW.label.size, align: 'center', t0: T.before + 0.1, t1: T.l1End + 0.15, color: 'red', weight: 0.055 });
   page.skip(1); // a cut slip's slot: the marks after it keep their layering and jitter
 
   // ROW 2
-  page.paper(cyanotypeDraw(V1.glider), { ...CYAN, t: T.plane + LAND, px: 80, stock: 'none', tape: 'top', curl: 0.1 });
+  const cyan = page.paper(cyanotypeDraw(V1.glider), { ...CYAN, t: T.plane + LAND, px: 80, stock: 'none', tape: 'top', curl: CYAN_CURL });
   const wing = wingStrokes(WING.w).map((s) => s.map(([x, y]) => [x + WING.x, y + WING.y] as [number, number]));
   page.ink(wing, { t0: T.flying - 0.05, t1: T.wings - 0.05, weight: 0.045 });
   page.ink(V1.glider.retry, { x: WING.label.x, y: WING.label.y, size: WING.label.size, align: 'center', t0: T.wings - 0.05, t1: T.hit, color: 'red', weight: 0.05 });
@@ -193,21 +223,20 @@ export function v1Page(page: FtPage, T: V1Times) {
   // the books are 3D; the page's art (page.art) draws them flat
   page.artLayer((c, S) => drawBookArt(c, S, BOOK.x, BOOK.y, BOOK.rot, BOOK.w, BOOK.h, V1.loop.book, 'try/v1/book-art', false), { t: T.learn });
   page.artLayer((c, S) => drawBookArt(c, S, RBOOK.x, RBOOK.y, RBOOK.rot, RBOOK.w, RBOOK.h, V1.after.book, 'try/v1/rbook-art', true));
-  return { book, rbook, stamps };
+  return { book, rbook, stamps, papers: [clip, cyan] };
 }
 
 const section: CinemaSection = {
   async setup(ctx) {
     const T = v1Times(ctx);
     const I = introTimes(ctx);
-    // the room lamp dims while row 3's key is on (S3, S4), so its pool and shadows read
-    const row3 = (t: number) => { const sh = shotAt(T, t).s; return sh === 'S3' || sh === 'S4'; };
-    const page = await FtPage.create(ctx.cin, { dim: (t) => (row3(t) ? ROW3_KEY.lampDim : 1) });
+    // the room lamp dims while a raking key is on (S1's and S2's wides, S3, S4), so its pool and shadows read
+    const page = await FtPage.create(ctx.cin, { dim: (t) => keyAt(T, t).lampDim ?? ROW3_KEY.lampDim });
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
     aTries(gap, I, T);
     ctx.group.add(page.group);
-    const { book, rbook, stamps } = v1Page(page, T);
+    const { book, rbook, stamps, papers } = v1Page(page, T);
 
     // ------------------------------------------------ row 3's raking key (real shadows: the books, the stamps' blocks)
     const key = new THREE.SpotLight(ROW3_KEY.color, 0, 0, ROW3_KEY.angle, ROW3_KEY.penumbra, 2);
@@ -225,6 +254,8 @@ const section: CinemaSection = {
       if ((o as THREE.Mesh).isMesh) o.receiveShadow = true;
     });
     for (const st of stamps) st.tool?.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.castShadow = true) : 0));
+    // rows 1 and 2's raking key: the clipping's and the cyanotype's curl and TRIES throw real shadows up the page
+    for (const o of [...papers.map((p) => p.group), gap.left.group]) o.traverse((m) => ((m as THREE.Mesh).isMesh ? (m.castShadow = true) : 0));
 
     ST.set(ctx, { T, page, gap, book, rbook, stamps, key });
   },
@@ -240,10 +271,11 @@ const section: CinemaSection = {
     cin.renderer.shadowMap.enabled = true;
     page.update(t);
     s.gap.update(t);
-    const sh0 = shotAt(T, sub.frameT).s;
-    s.key.intensity = sh0 === 'S3' || sh0 === 'S4' ? ROW3_KEY.intensity * page.lamp(t) : 0;
-    const aim = sh0 === 'S4' ? ROW3_KEY.aimS4 : ROW3_KEY.aim;
-    s.key.target.position.set(aim[0], aim[1], aim[2]);
+    const k = keyAt(T, sub.frameT, cin.portrait);
+    s.key.intensity = ROW3_KEY.intensity * page.lamp(t);
+    s.key.position.set(k.pos[0], k.pos[1], k.pos[2]);
+    s.key.target.position.set(k.aim[0], k.aim[1], k.aim[2]);
+    s.key.angle = k.angle ?? ROW3_KEY.angle;
     // the book is slapped down on "learn", then fattens with every lesson (the spin)
     const a = t - T.learn;
     s.book.visible = a > -BOOK_DROP.fall;
@@ -261,11 +293,11 @@ const section: CinemaSection = {
     if (sh.s === 'S1') {
       // wide on row 1 (the clipping lands on "bridge"); a cut to the pen's redraw on
       // "some"; a cut to TRIES for its click on "fell"
-      v = cuts([CAM1.wide, CAM1.pen, CAM1.counter].map((c) => R(...c)), [sh.a, T.some - L, T.fell - L, sh.b], ft, t, CAM_CREEP);
+      v = cuts([cin.portrait ? CAM1.wideP : CAM1.wide, CAM1.pen, CAM1.counter].map((c) => R(...c)), [sh.a, T.some - L, T.fell - L, sh.b], ft, t, CAM_CREEP);
     } else if (sh.s === 'S2') {
       // wide on row 2 (the cyanotype lands on "plane"); a cut to the 1903 flyer on "wings"; a cut to
       // TRIES for its click on "floor"
-      v = cuts([CAM2.wide, CAM2.flyer, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - L, T.hit, sh.b], ft, t, CAM_CREEP);
+      v = cuts([cin.portrait ? CAM2.wideP : CAM2.wide, CAM2.flyer, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - L, T.hit, sh.b], ft, t, CAM_CREEP);
     } else if (sh.s === 'S3') {
       // the loop held wide while BREAK, FIX and TRY slam on their words
       v = push(R(...(cin.portrait ? CAM3.wideP : CAM3.wide))(), t, sh.a, sh.b, CAM3_PUSH);
@@ -277,8 +309,11 @@ const section: CinemaSection = {
       // across the line, the right side held with a slow push: BREAK lands on "breaks"; then the pen with no hand
       v = push(R(...CAM4.right)(), t, sh.a, sh.b, CAM4_PUSH);
     }
-    const focus = sh.s === 'S3' ? v.pos.distanceTo(page.point(CAM3_FOCUS.x, CAM3_FOCUS.y, 0)) : undefined;
-    apply(cin, v, { aperture: sh.s === 'S3b' ? 0.05 : sh.s === 'S3' ? 0.16 : 0.11, focus });
+    // S1's and S2's wides focus on the clipping / the cyanotype (the near paper under the lyric and the rows up the page soft)
+    const wf = sh.s === 'S1' && ft < T.some - L ? WIDE_FOCUS.s1 : sh.s === 'S2' && ft < T.wings - L ? WIDE_FOCUS.s2 : null;
+    const fp = sh.s === 'S3' ? CAM3_FOCUS : wf;
+    const focus = fp ? v.pos.distanceTo(page.point(fp.x, fp.y, 0)) : undefined;
+    apply(cin, v, { aperture: sh.s === 'S3b' ? 0.05 : sh.s === 'S3' || wf ? (sh.s === 'S3' ? 0.16 : WIDE_FOCUS.aperture) : 0.11, focus });
     deskGrade(cin.grade, 1);
   },
 
