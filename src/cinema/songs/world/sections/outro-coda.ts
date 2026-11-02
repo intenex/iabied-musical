@@ -55,11 +55,20 @@ const LINE1_LAG = 0.7;
 /** THE STORY YOU JUST HEARD prints this long after line 1 (once the last sung line, which holds about 2 s past its
  * end, has left the bottom of the frame: r1 printed it while that line was still there) */
 const TAG1_IN = 1.25;
+/** 9:16: THE STORY YOU JUST HEARD's leader (design px from the road) and its type's scale (the other tags: 2.1; 16:9's: 1.9 on a
+ * frame 1.8x as wide) */
+const TAG1_PORT = { dx: 48, dy: -80, k: 1.2 };
 /** each line is engraved letter by letter over this long (s) */
 const ENGRAVE = 1.1;
 /** a tag's label box is opaque from this share of its fade on, and wipes open from its leader over the fade
  * (hud callout() faded the pale box in under dark type, so for a few frames it read as a blank grey bar) */
 const TAG_OPAQUE = 0.3;
+/** the land while the one road runs (0..1 of its full engraving) */
+const LAND_GHOST = 0.22;
+/** …and a low moon on it over the same span (the watershed's own low key, ws.sun): its contour lines thicken on the
+ *  lit slopes and thin in the shade, so the massif reads as ridges and valleys; it hands over to the roads' light from
+ *  line 2 to line 3 (`key` adds to the key's strength, `amb` to the ambient) */
+const OPEN_KEY = { key: 0.5, amb: 0.02 };
 /** the story's road lights from its source to the sea over this long after the swell (s) */
 const STORY_RUN = 2.6;
 /** all the other roads light over this long from line 2 (s) */
@@ -72,10 +81,12 @@ const DRAIN = 4.5;
  * The camera: straight down over the story's road (its source at the bottom of the frame, the sea at the top;
  * `h` = height as a multiple of the road's length), then craned down to an oblique view from behind the road's
  * source, looking down it to the sea (`back` = how far behind the source, `h` its height, `aim` how far past
- * the sea's centre it looks).
+ * the sea's centre it looks). Sweep 7: the first view leans back over the source by `tilt` x its height (it was
+ * straight down: the land read as a flat splat of ink round the sea until the crane), so the ridges and valleys stand
+ * in perspective from the first frame.
  */
 const CAM = {
-  top: { l: { h: 2.1, fov: 40, f: 0.5 }, p: { h: 1.45, fov: 58, f: 0.35 } },
+  top: { l: { h: 1.5, fov: 40, f: 0.1, tilt: 0.3 }, p: { h: 1.45, fov: 58, f: 0.35, tilt: 0.25 } },
   low: { l: { along: 1.4, h: 30, fov: 46, aim: 0.42, side: 6 }, p: { along: 1.45, h: 36, fov: 64, aim: 0.45, side: 4 } },
   /** the camera may stand this far out (the land is ±90; keep it over land so the rim never shows) */
   clamp: 84,
@@ -213,13 +224,15 @@ export class Coda {
     su.uStars.value = smooth(seg(t, l2, l3 + 2));
     su.uTime.value = t;
     // the land: a ghost of contours while the one road runs, up with the other roads
-    const land = 0.22 * smooth(seg(t, C.swell + 0.3, C.swell + 2)) + 0.78 * smooth(seg(t, l2, l3));
+    const land = LAND_GHOST * smooth(seg(t, C.swell + 0.3, C.swell + 2)) + (1 - LAND_GHOST) * smooth(seg(t, l2, l3));
     const drain = smooth(seg(t, l4, l4 + DRAIN));
     const u = this.tmat.uniforms;
     u.uTime.value = t;
     u.uKeyCol.value.setRGB(0.7, 0.8, 1.0);
-    u.uKeyI.value = 0.32 * land * (1 - 0.45 * drain);
-    u.uAmb.value = 0.012 * land;
+    // while the one road runs, a low moon on the massif (OPEN_KEY), handing over to the roads' own light as they come up
+    const moon = smooth(seg(t, C.swell + 0.3, C.swell + 2)) * (1 - smooth(seg(t, l2 + 0.5, l3)));
+    u.uKeyI.value = 0.32 * land * (1 - 0.45 * drain) + OPEN_KEY.key * moon;
+    u.uAmb.value = 0.012 * land + OPEN_KEY.amb * moon;
     u.uSpill.value = 2.0 * smooth(seg(t, l2 + 0.5, l2 + ALL_RUN)) * (1 - 0.85 * drain);
     u.uBaseLit.value = 0;
     u.uSkyFill.value.setRGB(0, 0, 0);
@@ -285,7 +298,7 @@ export class Coda {
     // straight down (a hair toward the source, so the sea is at the top of the frame; f slides the frame's centre
     // from the road's middle toward the sea, to keep the sea clear of the Coda's lines)
     const ctr = mid.clone().lerp(sea, top.f);
-    const topPos = ctr.clone().add(v3(dir.x * 2, top.h * L, dir.y * 2));
+    const topPos = ctr.clone().add(v3(dir.x * (2 + top.tilt * top.h * L), top.h * L, dir.y * (2 + top.tilt * top.h * L)));
     const topTgt = ctr.clone();
     // the oblique view: above the road near its source, a little to the side, looking down it to the sea
     const along = L * (low.along - 0.05 * drift);
@@ -392,12 +405,14 @@ export class Coda {
     if (!this.ws) return;
     const [l1, l2, l3, l4] = C.lines;
     const k1 = cin.portrait ? 2.1 : 1.9;
-    const tag = (p: THREE.Vector3, label: string, a: number, dx: number, dy: number) => {
+    const tag = (p: THREE.Vector3, label: string, a: number, dx: number, dy: number, k = k1) => {
       if (a <= 0.01) return;
       const q = cin.project(p);
-      codaTag(c, q.x, q.y, 9, q.x + dx, q.y + dy, label, a * out, '#9DBBFF', k1);
+      codaTag(c, q.x, q.y, 9, q.x + dx, q.y + dy, label, a * out, '#9DBBFF', k);
     };
-    tag(this.pathAt(this.pathLen * 0.45), E_OUTRO.onePath, smooth(seg(t, l1 + TAG1_IN, l1 + TAG1_IN + 0.5)) * (1 - smooth(seg(t, l2 + 0.6, l2 + 1.2))), cin.portrait ? 60 : 120, -70);
+    // 9:16: the first tag's type is smaller (TAG1_PORT, about 16:9's share of the frame's width), so its box fits to the
+    // right of the road (at 2.1 it didn't fit the frame and was pushed back across the road)
+    tag(this.pathAt(this.pathLen * 0.45), E_OUTRO.onePath, smooth(seg(t, l1 + TAG1_IN, l1 + TAG1_IN + 0.5)) * (1 - smooth(seg(t, l2 + 0.6, l2 + 1.2))), cin.portrait ? TAG1_PORT.dx : 120, cin.portrait ? TAG1_PORT.dy : -70, cin.portrait ? TAG1_PORT.k : k1);
     tag(v3(SEA_C.x, 0.2, SEA_C.z), E_OUTRO.ending, smooth(seg(t, l3 + 0.2, l3 + 0.7)) * (1 - smooth(seg(t, l4 + 1, l4 + 1.8))), cin.portrait ? 80 : 160, 60);
     tag(this.pathAt(0.3), E_OUTRO.begin, smooth(seg(t, l4 + DRAIN * 0.7, l4 + DRAIN * 0.7 + 0.6)), cin.portrait ? 70 : 140, -60);
     // the spark at the story's source: lit on the hit, before its light runs downhill; it waits there at the end
