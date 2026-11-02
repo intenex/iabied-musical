@@ -511,6 +511,26 @@ export class Cartoon {
     c.restore();
     return r;
   }
+  /** (mv7 w11) knock out what's already drawn inside a closed outline (units), so a line stops behind the thing
+   *  drawn over it next (the funnels behind a lifeboat), as a cartoonist breaks a line; the gap boils with the drawing */
+  knock(pts: Pt[], pad = 0.006) {
+    const c = this.c;
+    if (pts.length < 3) return;
+    c.save();
+    c.fillStyle = '#000';
+    c.strokeStyle = '#000';
+    c.lineWidth = pad * 2 * this.S;
+    c.beginPath();
+    pts.forEach((p, i) => {
+      const [x, y] = this.px(p);
+      if (i) c.lineTo(x, y);
+      else c.moveTo(x, y);
+    });
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
   /** keep drawing only above a curve (the sea hides what's sunk): call clipAbove, draw, then unclip */
   clipAbove(pts: Pt[]) {
     const c = this.c;

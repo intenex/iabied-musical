@@ -92,6 +92,16 @@ const LAMP = { peak: 0.42, hold: 0.1 };
  *  (-0.62, -0.95) in 9:16, his stool cut by the frame's left edge and his feet on the read-along's panel; now he sits
  *  whole inside the frame, above the panel. 16:9 is as r2 (lifting him there put the galaxy's arm through his board) */
 const CORNER = { s: 0.42, land: { x: -1.05, y: -0.62 }, port: { x: -0.52, y: -0.76 } };
+/** (mv7 w11) THE SHIPS in each aspect (drawing units): the sea line `seaY`, the liners' scale `s`, where the Titanic
+ *  rides (`titanicX`) and where the second ship comes to rest (`shipX`), how deep the Titanic sinks (`sink`) and the
+ *  1914 caption's top `capY`, how far left of the frame the second ship starts (`enter`), a lifeboat's size × the
+ *  ship's (`boat`: 1.0, was 1.15, when the ten overlapped into a chain with their davits crossed). 9:16 was a thin band (s 0.84, the lifeboats a few px tall on a phone): now the ships
+ *  fill the width, bow to aft funnel (the stern runs off the left edge), the boat deck and the lifeboats popping on
+ *  are big, and the caption sits in the top band above them */
+const SHIPS = {
+  land: { seaY: -0.5, s: 1.15, titanicX: -0.1, shipX: 0.05, sink: 0.62, capY: 0.72, enter: 1.0, boat: 1.0 },
+  port: { seaY: -0.32, s: 1.38, titanicX: -0.16, shipX: -0.16, sink: 1.02, capY: 1.0, enter: 1.5, boat: 1.0 },
+};
 
 let T: DTimes;
 let film: FilmStock;
@@ -197,17 +207,18 @@ function drawCartoon(t: number, portrait: boolean) {
     }
   }
   // ---- the ships
-  const seaY = portrait ? -0.45 : -0.5;
+  const SH = portrait ? SHIPS.port : SHIPS.land;
+  const seaY = SH.seaY;
   if (t >= T.we8 - TO_SEA) {
     const waves = sea(seaY, E.x0 - 0.1, E.x1 + 0.1, t * 0.6);
     const sinkK = minJerk(seg(t, T.sinking, T.sinking + SINK));
-    const titanic = liner(portrait ? 0.0 : -0.1, seaY - sinkK * 0.62, portrait ? 0.84 : 1.15, -sinkK * 0.32);
+    const titanic = liner(SH.titanicX, seaY - sinkK * SH.sink, SH.s, -sinkK * 0.32);
     const seaK = toSea;
     const sail = minJerk(seg(t, T.build - SAIL_LEAD, T.build - SAIL_LEAD + SAIL));
     const toOne = minJerk(seg(t, T.but9 - TO_ONE, T.but9 + 0.1));
-    const shipS = portrait ? 0.84 : 1.15;
+    const shipS = SH.s;
     const drift = (t - T.build) * 0.02;
-    const shipX = lerp(E.x0 - 1.0, portrait ? 0.0 : 0.05, sail) + Math.max(0, drift) * (1 - toOne);
+    const shipX = lerp(E.x0 - SH.enter, SH.shipX, sail) + Math.max(0, drift) * (1 - toOne);
     const second = liner(shipX, seaY, shipS);
     // the sea arrives with the metamorphosis from the dream
     if (seaK < 1 && dreamNow.length) {
@@ -227,7 +238,10 @@ function drawCartoon(t: number, portrait: boolean) {
       for (let i = 0; i < 10; i++) {
         const k = seg(t, T.lifeboats + i * POP, T.lifeboats + i * POP + 0.18) * (1 - toOne);
         const x = shipX + (-0.44 + i * 0.092) * shipS;
-        boats.push(...lifeboat(x, seaY + 0.2 * shipS, k, shipS * 1.15));
+        const bs = lifeboat(x, seaY + 0.2 * shipS, k, shipS * SH.boat);
+        // (mv7 w11) a cartoonist breaks the line behind a thing in front: the funnels and the deck stop behind each boat
+        if (bs.length) c.knock(bs[0].pts.concat([bs[1].pts[1], bs[1].pts[0]]));
+        boats.push(...bs);
       }
       c.stroke(boats, { seed: 9 });
       // the AI on her bow, drawn on on "AI"
@@ -236,7 +250,7 @@ function drawCartoon(t: number, portrait: boolean) {
     }
     // the 1914 caption
     const cap = seg(t, T.lifeboats + CAPTION_AFTER, T.lifeboats + CAPTION_AFTER + 0.3) * (1 - seg(t, T.but9 - 0.4, T.but9 - 0.1));
-    if (cap > 0) c.text(SHARED.facts.lifeboats, { x: E.x0 + 0.15, y: portrait ? 0.95 : 0.72, w: E.x1 - E.x0 - 0.3, h: portrait ? 0.32 : 0.2 }, { id: `${id}/lifeboats`, family: 'Fraunces', weight: 500, italic: true, alpha: cap, maxLines: portrait ? 3 : 1 });
+    if (cap > 0) c.text(SHARED.facts.lifeboats, { x: E.x0 + 0.15, y: SH.capY, w: E.x1 - E.x0 - 0.3, h: portrait ? 0.32 : 0.2 }, { id: `${id}/lifeboats`, family: 'Fraunces', weight: 500, italic: true, alpha: cap, maxLines: portrait ? 3 : 1 });
   }
   // the Sinclair credit
   const sin = seg(t, T.salary + SINCLAIR_AFTER, T.salary + SINCLAIR_AFTER + 0.3) * (1 - seg(t, T.and6 - 0.3, T.and6));
