@@ -4,12 +4,14 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * The voices of No. 13 on screen (director-owned; docs/storyboard-13.md › The
  * voices on screen). Every section's lyrics() hook spreads one of these:
  *
- *   lyrics: (ctx, t) => ({ ...VOICES, place: 'low' })   // over the page (ink on paper)
- *   lyrics: (ctx, t) => ({ ...SPACE, place: 'low' })    // over space, the datacenter, dark shots
+ *   lyrics: (ctx, t) => ({ ...VERSE, place: 'low' })    // the verses over the page (the narrator on a pasted slip)
+ *   lyrics: (ctx, t) => ({ ...VERSE_DARK, place: 'low' }) // the verses over the dark desk
+ *   lyrics: (ctx, t) => ({ ...VOICES, place: 'low' })   // the intro, the bridge's page (ink on paper)
+ *   lyrics: (ctx, t) => ({ ...SPACE, place: 'low' })    // over space, the bridge's black, dark shots
  *   lyrics: (ctx, t) => ({ ...CHORUS, place: 'high' })  // the choruses (display caps)
  *
- *   - THE NARRATOR (`lead`): the house sans, bold, in ink on paper (`paper`) or
- *     light over dark (`night`); in the choruses, display caps;
+ *   - THE NARRATOR (`lead`): the house sans, bold; in the verses printed on a pasted slip (`print`), elsewhere in
+ *     ink on paper (`paper`) or light over dark (`night`); in the choruses, display caps;
  *   - THE GANG (`choir`): display caps in the `red` theme, a rubber stamp or a poster slab;
  *   - the echo (`backing`, "(First try!)"): the small serif echo.
  */
@@ -18,6 +20,33 @@ export const VOICES: LyricLook = {
     lead: { font: 'sans', theme: 'paper' },
     choir: { font: 'display', theme: 'red' },
     backing: { theme: 'paper' },
+  },
+};
+
+/**
+ * The verses' narrator (v1, pre, v2, v3; sweep 7 window 8, critic-w2 #2): the lead's words printed on a pasted slip of
+ * paper with a soft shadow on the page (the kit's `print` ground: a cream laid-paper slip with the printer's rules,
+ * the sung word inked black with a red sweep, like the film's own typed slips and its red pen), not grey sans floating
+ * over bare paper as a caption. VERSE over the page, VERSE_DARK over the dark desk (the same slip, a light echo).
+ * The choruses keep CHORUS, the bridge and v2's space shot keep SPACE. `clearFirst`: a line sung straight after the one
+ * before waits until that one has risen off the anchor, so the two slips never overlap with words across each other
+ * (at 23.3 the incoming slip's rule and words ran through the outgoing line's second row for ~0.15 s).
+ */
+export const VERSE: LyricLook = {
+  clearFirst: true,
+  voices: {
+    lead: { font: 'sans', theme: 'print' },
+    choir: { font: 'display', theme: 'red' },
+    backing: { theme: 'paper' },
+  },
+};
+
+export const VERSE_DARK: LyricLook = {
+  clearFirst: true,
+  voices: {
+    lead: { font: 'sans', theme: 'print' },
+    choir: { font: 'display', theme: 'red' },
+    backing: { theme: 'night' },
   },
 };
 

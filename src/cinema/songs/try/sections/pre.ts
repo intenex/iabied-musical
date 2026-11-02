@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES } from '../look.ts';
+import { VERSE } from '../look.ts';
 import { PRE } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap, buildWrench } from '../../../heroes/ft-gap.ts';
@@ -138,6 +138,11 @@ const CHECK_FALL = 3;
 /** the caption slip on the blank right side: high up, so it stays in frame into S4's push; it lands mid-pan */
 const SLIP = { x: 7.2, y: 4.4, w: 12.4, h: 2.7, rot: -0.01 };
 const SLIP_AFTER_BEFORE = 0.62;
+/** 16:9: the read-along's max width in PRE (share of the frame width; the kit's default is 0.72). At 0.72 "Every safety
+ *  test you'll run is on the before side" ran as one row across S3's red BEFORE | AFTER line, between "befo" and "re
+ *  side" (critic-w2 #4); at this width it breaks in two and sits left of the line. The other PRE lines' rows already
+ *  fit it (the widest, "After, it's smarter than us all,", is ~0.50), and so does v1's last line as it rises out */
+const PRE_LYRIC_W = 0.53;
 
 interface St {
   T: PreTimes;
@@ -401,7 +406,9 @@ const section: CinemaSection = {
     cin.grade.gain = [cin.grade.gain[0] - 0.08 * cool, cin.grade.gain[1], cin.grade.gain[2] + 0.1 * cool];
   },
 
-  lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
+  // (16:9: the whole section at PRE_LYRIC_W, so "Every safety test you'll run / is on the before side" breaks in two
+  // and sits on the before side, left of the red line, in S3; one width for every line, so none re-wraps mid-line)
+  lyrics: (ctx) => ({ ...VERSE, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15, width: ctx.cin.portrait ? undefined : PRE_LYRIC_W }),
   // the wrench taken by the blue (LOSE) turns as it rises: more sub-frames there, so it blurs instead of doubling
   samples: (ctx, t) => {
     const s = ST.get(ctx);

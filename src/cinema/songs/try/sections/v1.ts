@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, SPACE } from '../look.ts';
+import { VERSE, VERSE_DARK } from '../look.ts';
 import { V1 } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, PAPER_FROM_SIDE, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
@@ -326,7 +326,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // S3 looks low up the page: in 16:9 the band lies on the paper's foot (ink), in 9:16 on the desk below it (light)
     const dark = (sh === 'S3' && P) || (sh === 'S3b' && P) || sh === 'S4';
-    return { ...(dark ? SPACE : VOICES), place: sh === 'S3b' && P ? 'high' : 'low', scale: P ? 1.3 : 1.15 };
+    return { ...(dark ? VERSE_DARK : VERSE), place: sh === 'S3b' && P ? 'high' : 'low', scale: P ? 1.3 : 1.15 };
   },
 };
 export default section;

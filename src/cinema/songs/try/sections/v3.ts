@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame, Cinema } from '../../../cinema.ts';
 import { seg, clamp01, easeOutBack, noise1 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, SPACE } from '../look.ts';
+import { VERSE, VERSE_DARK } from '../look.ts';
 import { SHARED, V3 } from '../copy.ts';
 import { FT } from '../palette.ts';
 import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, h2, type Stamp } from '../../../heroes/ft-page.ts';
@@ -576,7 +576,7 @@ const section: CinemaSection = {
     const dark = st ? darkAt(st.T, ctx.clock.t, P) : false;
     // 9:16 S8 close shots: the page ends under the box, so the line sits higher, on the paper
     const high = !!st && P && shotAt(st.T, ctx.clock.t).s === 'S8' && ctx.clock.t < st.T.outsideEnd + 0.15;
-    return { ...(dark ? SPACE : VOICES), place: high ? S8_LYRIC_P : 'low', scale: P ? 1.3 : 1.15 };
+    return { ...(dark ? VERSE_DARK : VERSE), place: high ? S8_LYRIC_P : 'low', scale: P ? 1.3 : 1.15 };
   },
 };
 export default section;
