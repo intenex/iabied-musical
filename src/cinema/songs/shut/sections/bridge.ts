@@ -15,6 +15,7 @@ import { move, minJerk } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { SEAM_AISLE, SIDE, SPLIT_P, jobsPictures, jobsInks, robotsPictures, robotsInks, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { framed } from './a-cams.ts';
+import { boardArc } from './b-cam.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
 
 /**
@@ -36,7 +37,8 @@ import { PeopleLookdev } from './d-lookdev.ts';
  *                                     own, both sides side by side (PINEAPPLE ON PIZZA: YES | NO in the middle)
  *   W  whole     "anything" → BOARD_AT  the pull back: high over the bowl, the patchwork all round; on "live" every
  *                                     section flips together, WE'D RATHER / LIVE on every stand, white on red
- *   O  one ask   BOARD_AT → "marching"   the scoreboard: ONE ASK. NOTHING ELSE BUNDLED. tips in word by word
+ *   O  one ask   BOARD_AT → "marching"   the scoreboard three-quarter from the field (BOARD_ARC): ONE ASK. NOTHING ELSE
+ *                                     BUNDLED. tips in word by word, the rest of the board empty; the lyric low on the stand
  *   M  marching  "marching" → end      pitchside, low: the front rows stand up with their cards on "marching"
  * Every on-screen word: copy.ts (SHARED.disagree; the pictures' layout in d-pics.ts). EDIT.md › D.
  */
@@ -60,6 +62,20 @@ const ROBOT_CAM = { u0: 0.372, u1: 0.35 };
 const BOARD_LAG = 0.78;
 /** the board's caption lands this long after the board shot starts */
 const BOARD_LAND = 0.2;
+/**
+ * the board shot (O): the caption row (ONE ASK. NOTHING ELSE BUNDLED.) three-quarter from the field's north-east, the
+ * home angle of THE COUNT's board in the choruses and of v1's questions (b-cam `boardArc`): where on the face the
+ * camera aims (board metres, y up from the face's foot), the lens, and the arc per aspect (yaw degrees off square-on,
+ * the swing toward it, distance and push in m, how far below the aim), one slow dolly in over the shot. 16:9 aims
+ * under the caption row so it sits in the frame's upper half, the empty score row over it (nothing else on the board:
+ * nothing else bundled) and the north stand under the board's foot, where the lyric sits ('low', as in the aerial
+ * before and the marching shot after: no jump at either cut). 9:16 holds the whole board over the stand, as v1's.
+ * Sweep 7's ninth pass: square-on it was a static crop of the caption row, the lyric over the board's empty rows
+ */
+const BOARD_ARC = {
+  land: { y: 0, fov: 26, arc: { yaw: 22, swing: 2.5, dist: 44, push: 2, below: 2.5 } },
+  port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
+};
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
@@ -295,8 +311,10 @@ const section: CinemaSection = {
         break;
       }
       case 'O': {
-        const v = board.view('cap', portrait);
-        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.pos.distanceTo(v.target), aperture: 0 });
+        // three-quarter from the field's north-east with one slow dolly in (BOARD_ARC), the north stand under it
+        const B = portrait ? BOARD_ARC.port : BOARD_ARC.land;
+        const a = boardArc(board, { x: 0, y: B.y }, B.arc, smooth(u));
+        cin.shot(a.pos, a.target, { fov: B.fov, focus: a.dist, aperture: 0 });
         exposure = EXPOSURE.board;
         break;
       }
@@ -357,8 +375,8 @@ const section: CinemaSection = {
     if (look) return { ...RALLY };
     const s = shotAt(t);
     // low under the aerial too: the west stand's patchwork fills the top of that frame
-    if (s.id === 'S' || s.id === 'M' || s.id === 'W') return { ...RALLY, place: 'low' };
-    if (s.id === 'O') return { ...RALLY, place: 'high' };
+    // and under the board (O): the lyric on the north stand under the board's foot, off the caption row
+    if (s.id === 'S' || s.id === 'M' || s.id === 'W' || s.id === 'O') return { ...RALLY, place: 'low' };
     return { ...RALLY, place: 'high' };
   },
 };
