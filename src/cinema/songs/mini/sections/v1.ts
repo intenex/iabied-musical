@@ -7,7 +7,8 @@ import { spotTime } from './lyric-spot.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { UI, caption, card } from '../../../heroes/mn-ui.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
-import { Crowd } from '../../../heroes/mn-chorus.ts';
+import { Crowd, aviationPulse } from '../../../heroes/mn-chorus.ts';
+import { NightWindow } from './one-window.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { V1Rack } from './v1-rack.ts';
 import { drawVideos, drawRoutes, drawITNote, itLayout, drawDash, dashLayout, drawDistill, drawLate, LATE_BANNER, drawHard, HARD } from './v1-screens.ts';
@@ -50,6 +51,15 @@ const THUMB_APPROACH = 0.32;
 const POSE: PoseName = 'lying';
 /** soft city bokeh behind the phone (phone backdrop) */
 const BACKDROP = 0.75;
+/** DISTILL, LATE, HARD (sweep 7): ONE's bedroom window across the room behind the phone, far out of focus, instead of
+ *  the backdrop's bokeh ("every lonely night": your room). Placed in each shot's END camera (each is a cut), per
+ *  aspect: `behind` = units behind the camera's target, `at` = the opening's centre in the frame. 16:9: upper right,
+ *  above and behind the read-along (place 0.5, x 0.72); 9:16: behind the phone, its lights in the side strips.
+ *  AMT its brightness per shot, LENS its self-defocus. (The other phone shots keep BACKDROP.) */
+const V1_WINDOW_SHOTS = ['DISTILL', 'LATE', 'HARD'] as const;
+const V1_WINDOW = { l: { behind: 70, at: [0.52, 0.7] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
+const V1_WINDOW_AMT: Record<(typeof V1_WINDOW_SHOTS)[number], number> = { DISTILL: 0.6, LATE: 0.75, HARD: 0.6 };
+const V1_WINDOW_LENS = 0.06;
 /** S5: the LED the camera pulls out of (index 0..1999), and the aisle camera it lands on */
 const RACK_LED = 6 * 80 + 4 * 8 + 3;
 /** S5: the pull back out of the LED to the aisle (s) */
@@ -97,6 +107,8 @@ interface State {
   phone: MnPhone;
   rack: V1Rack;
   crowd: Crowd;
+  /** DISTILL, LATE, HARD: the bedroom window behind the phone */
+  win: NightWindow;
   tapIT: number;
   typeIT: number;
   tapDash: number;
@@ -182,7 +194,9 @@ const section: CinemaSection = {
     const typeIT = T.file - CUT + 0.05;
     const tapDash = T.watching;
     const typeDash = T.withEnd + 0.15 + DASH_TYPE_AFTER;
-    ST.set(ctx, { T, phone, rack, crowd, tapIT, typeIT, tapDash, typeDash });
+    const win = new NightWindow(ctx.cin);
+    ctx.group.add(win.group);
+    ST.set(ctx, { T, phone, rack, crowd, win, tapIT, typeIT, tapDash, typeDash });
   },
 
   prepare(ctx, t) {
@@ -223,6 +237,7 @@ const section: CinemaSection = {
     phone.group.visible = inPhone;
     rack.group.visible = shot === 'RACK' || shot === 'HIDDEN';
     crowd.group.visible = shot === 'CROWD';
+    st.win.group.visible = false;
     cin.scene.background = new THREE.Color(0, 0, 0);
     Object.assign(cin.grade, ROOM_GRADE);
 
@@ -242,7 +257,13 @@ const section: CinemaSection = {
         thumb = phone.tapAt(t, [{ x: UI.w * 0.55, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.18 }]);
         taps.push(T.alone);
       }
-      phone.update(t, { pose: POSE, shake: 0.006, backdrop: BACKDROP, thumb, taps, bright: shot === 'LATE' ? 0.85 : 1 });
+      const winShot = (V1_WINDOW_SHOTS as readonly Shot[]).includes(shot);
+      phone.update(t, { pose: POSE, shake: 0.006, backdrop: winShot ? 0 : BACKDROP, roomWindow: !winShot, thumb, taps, bright: shot === 'LATE' ? 0.85 : 1 });
+      // the window (placed after phone.update: the pose is set), framed in this shot's end camera
+      const lit = (end: { pos: THREE.Vector3; target: THREE.Vector3; fov: number }) => {
+        st.win.place(end.pos, end.target, end.fov, cin.W / cin.H, P, V1_WINDOW[P ? 'p' : 'l']);
+        st.win.update({ t, amt: V1_WINDOW_AMT[shot as (typeof V1_WINDOW_SHOTS)[number]], breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: V1_WINDOW_LENS });
+      };
       if (shot === 'PUSH') {
         // into the blue spike until the subpixels resolve
         const u = seg(t, s0, s1);
@@ -255,10 +276,15 @@ const section: CinemaSection = {
       if (shot === 'LATE') {
         // your room: the phone up in front of you, the window behind, very dark
         const F = frameOf(phone);
-        const d = 3.6 - 0.6 * k;
-        const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, -0.45).addScaledVector(F.right, P ? -0.3 : -0.2);
-        const target = F.c.clone().addScaledVector(F.up, 0.1).addScaledVector(F.right, P ? 0 : SHIFT * 0.712 * 1.1);
-        cin.shot(pos, target, { fov: P ? 42 : 30, aperture: 0.06, focus: pos.distanceTo(F.c) });
+        const lateCam = (kk: number) => {
+          const d = 3.6 - 0.6 * kk;
+          const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, -0.45).addScaledVector(F.right, P ? -0.3 : -0.2);
+          const target = F.c.clone().addScaledVector(F.up, 0.1).addScaledVector(F.right, P ? 0 : SHIFT * 0.712 * 1.1);
+          return { pos, target, fov: P ? 42 : 30 };
+        };
+        const { pos, target, fov } = lateCam(k);
+        cin.shot(pos, target, { fov, aperture: 0.06, focus: pos.distanceTo(F.c) });
+        lit(lateCam(1));
         cin.grade.exposure = 0.9;
         return;
       }
@@ -275,6 +301,7 @@ const section: CinemaSection = {
       const v = C.v1 !== undefined ? C.v + (C.v1 - C.v) * k : C.v;
       const s = screenCam(phone, ctx, fill, 0.5, v);
       cin.shot(s.pos, s.target, { fov: s.fov, aperture: 0.004, focus: s.dist });
+      if (winShot) lit(screenCam(phone, ctx, P ? C.fP1 : C.f1, 0.5, C.v1 ?? C.v));
       cin.grade.grain = 0.07;
       return;
     }
