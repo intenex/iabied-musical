@@ -38,6 +38,9 @@ import { QuartetInset } from '../../../heroes/al-people-inset.ts';
 const TOWN_AFTER_CHERNOBYL = 0.42;
 /** cut to the wedding window this long before "weddings" */
 const WED_LEAD = 0.14;
+/** the fallout's specks fade in from `lead` s before "fallout" to `full` s after; (mv7 w10) on the outer sill rest the
+ *  specks that landed in the `settled` s before that (they fade in with the falling ones), and more land and stay */
+const WED_FALL = { lead: 0.6, full: 0.2, settled: 6 };
 /** cut to the desk this long before "Who" */
 const DESK_LEAD = 0.16;
 /** cut to REEL 4 this long after "aside" ends */
@@ -182,7 +185,7 @@ const section: CinemaSection = {
         const at = f.look.clone().add(WEDDING_AT);
         // (mv7 w9) the lens on the couple (was focus 4.6 m: in front of them), the window and the fallout soft before them
         cin.shot(pos, at, { fov: f.fov, focus: pos.distanceTo(WED_LIGHT.focus.clone().add(WEDDING_AT)), aperture: WED_LIGHT.aperture });
-        wed.update(t, sub.frameT, { flash: t - T.weddings, fallout: clamp01(seg(t, T.fallout - 0.6, T.fallout + 0.2)), cam: cin.camera });
+        wed.update(t, sub.frameT, { flash: t - T.weddings, fallout: clamp01(seg(t, T.fallout - WED_FALL.lead, T.fallout + WED_FALL.full)), landFrom: T.fallout - WED_FALL.lead - WED_FALL.settled, cam: cin.camera });
         look.tint = TINT.wedding;
         // the flash powder: a white frame on the print
         cin.grade.flash = 0;
