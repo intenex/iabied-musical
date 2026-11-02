@@ -34,6 +34,9 @@ export interface Stroke {
 
 /** 12 drawings a second (the boil) */
 export const BOIL_FPS = 12;
+/** (mv7 w11) the pen: an open stroke's width at its ends (× its middle's), a closed loop's breathing (how much thinner
+ *  at its thinnest), how long a straight run is before it's drawn as several pen moves (units) */
+export const PEN = { min: 0.45, loop: 0.25, step: 0.05 };
 const LINE = AL.line;
 
 // ---------------------------------------------------------------- shape helpers (units)
@@ -453,38 +456,75 @@ export class Cartoon {
     ss.forEach((st, si) => {
       const kk = o.stagger ? clamp01(draw * n - si) : draw;
       if (kk <= 0 || st.pts.length < 2) return;
-      // length so far
-      const pts = st.pts;
+      // (mv7 w11) a long straight run is drawn as several pen moves, so the tremor and the pressure can vary along it
+      const pts: Pt[] = [st.pts[0]];
+      for (let i = 1; i < st.pts.length; i++) {
+        const a = st.pts[i - 1], b = st.pts[i];
+        const m = Math.min(12, Math.floor(Math.hypot(b[0] - a[0], b[1] - a[1]) / PEN.step));
+        for (let k = 1; k <= m; k++) pts.push([lerp(a[0], b[0], k / (m + 1)), lerp(a[1], b[1], k / (m + 1))]);
+        pts.push(b);
+      }
       let tot = 0;
       for (let i = 1; i < pts.length; i++) tot += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       const lim = tot * kk;
-      c.lineWidth = 3.1 * this.k * (st.w ?? 1) * (o.w ?? 1) * (0.92 + 0.16 * ((this.fi * 7 + si * 13) % 5) / 5);
-      c.beginPath();
-      let run = 0;
+      const base = 3.1 * this.k * (st.w ?? 1) * (o.w ?? 1) * (0.92 + 0.16 * ((this.fi * 7 + si * 13) % 5) / 5);
+      c.lineWidth = base;
       const seed = (o.seed ?? 0) * 101 + si;
+      // the drawn part, jittered (the boil), with how far along the whole stroke each point is (0..1)
+      const P: [number, number][] = [];
+      const U: number[] = [];
+      let run = 0;
       const p0 = this.jit(seed, 0, amp);
-      const [x0, y0] = this.px([pts[0][0] + p0[0], pts[0][1] + p0[1]]);
-      c.moveTo(x0, y0);
+      P.push(this.px([pts[0][0] + p0[0], pts[0][1] + p0[1]]));
+      U.push(0);
       for (let i = 1; i < pts.length; i++) {
         const seglen = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
         let p = pts[i];
+        let u = (run + seglen) / Math.max(1e-9, tot);
         if (run + seglen > lim) {
-          const u = (lim - run) / Math.max(1e-9, seglen);
-          p = [lerp(pts[i - 1][0], pts[i][0], u), lerp(pts[i - 1][1], pts[i][1], u)];
+          const f = (lim - run) / Math.max(1e-9, seglen);
+          p = [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)];
+          u = kk;
         }
         const j = this.jit(seed, i, amp);
-        const [x, y] = this.px([p[0] + j[0], p[1] + j[1]]);
-        c.lineTo(x, y);
+        P.push(this.px([p[0] + j[0], p[1] + j[1]]));
+        U.push(u);
         run += seglen;
         if (run >= lim) break;
       }
-      c.stroke();
+      // (mv7 w11) THE PEN'S PRESSURE: an open stroke swells in its middle and thins to its ends; a closed one (a
+      // porthole, the balloon) breathes gently round its loop. Drawn as one filled ribbon with round ends, so a
+      // fading stroke doesn't double up at its joints
+      const first = st.pts[0], last = st.pts[st.pts.length - 1];
+      const closed = !!st.closed || Math.hypot(first[0] - last[0], first[1] - last[1]) < 1e-3;
+      const wAt = (u: number) => base * (closed ? 1 - PEN.loop * 0.5 * (1 + Math.sin(u * Math.PI * 2 + seed)) : PEN.min + (1 - PEN.min) * Math.pow(Math.sin(Math.PI * clamp01(u)), 0.55));
+      const L: [number, number][] = [];
+      const R: [number, number][] = [];
+      for (let i = 0; i < P.length; i++) {
+        const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+        let tx = b[0] - a[0], ty = b[1] - a[1];
+        const tl = Math.hypot(tx, ty) || 1;
+        tx /= tl;
+        ty /= tl;
+        const h = wAt(U[i]) / 2;
+        L.push([P[i][0] - ty * h, P[i][1] + tx * h]);
+        R.push([P[i][0] + ty * h, P[i][1] - tx * h]);
+      }
+      c.beginPath();
+      c.moveTo(L[0][0], L[0][1]);
+      for (let i = 1; i < L.length; i++) c.lineTo(L[i][0], L[i][1]);
+      for (let i = R.length - 1; i >= 0; i--) c.lineTo(R[i][0], R[i][1]);
+      c.closePath();
+      const e = P.length - 1;
+      c.moveTo(P[0][0] + wAt(U[0]) / 2, P[0][1]);
+      c.arc(P[0][0], P[0][1], wAt(U[0]) / 2, 0, Math.PI * 2);
+      c.moveTo(P[e][0] + wAt(U[e]) / 2, P[e][1]);
+      c.arc(P[e][0], P[e][1], wAt(U[e]) / 2, 0, Math.PI * 2);
+      c.fill('nonzero');
       // a little blot where the pen rests at the end of a stroke being drawn
       if (kk < 1) {
-        const last = c.lineWidth * 0.9;
-        const cur = this.px(pts[Math.min(pts.length - 1, Math.max(1, Math.round(kk * (pts.length - 1))))]);
         c.beginPath();
-        c.arc(cur[0], cur[1], last, 0, Math.PI * 2);
+        c.arc(P[e][0], P[e][1], base * 0.9, 0, Math.PI * 2);
         c.fill();
       }
     });
