@@ -46,8 +46,13 @@ import { PeopleLookdev } from './d-lookdev.ts';
 // ---------------------------------------------------------------- tweakables
 /** the seam close starts this long after "jobs" ends (s) */
 const SEAM_LAG = 0.85;
-/** 9:16 lens on the far stand for the portrait slice the disputes are painted into (the anything shot) */
-const FOV_P = { slice: 50 };
+/**
+ * 9:16's anything shot (sweep 7, tenth pass: aimed across the field at fov 50 the disputes sat in the frame's upper
+ * third over a black field, the lower 40% empty): the disputes' slice whole under the lyric (a-cams `framed`) from
+ * the east stand's front rows (`u`, `v`, `lift` m over the seats), the rows in front of the lens under the field;
+ * one slow push over the shot (`push` from, to: framed's widening → the exact fit)
+ */
+const ANY_P = { u: 0.256, v: 0.2, lift: 1.4, push: [0.5, 1] as [number, number] };
 /**
  * 9:16's jobs and robot-war shots (sweep 2026-10-30 #10: the whole straight under a 74° lens put the words at a
  * fifth of the frame's height, cut at both edges): the pictures are painted into a portrait slice either side of the
@@ -345,12 +350,17 @@ const section: CinemaSection = {
         break;
       }
       case 'A': {
-        // low across the field from the east stand's front rows: the west stand's three disputes, a slow drift north
-        const v = VIEWS.opposite({ u: 0.75, portrait, fov: portrait ? FOV_P.slice : 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
-        // portrait: sweep the disputes left to right
-        const target = portrait ? westAim(0.75, 0.45) : v.target;
-        cin.shot(v.pos, target, { fov: v.fov, focus: v.focus, aperture: 0 });
         exposure = EXPOSURE.any;
+        if (portrait) {
+          // 9:16: the disputes' slice whole under the lyric from the east stand's front rows, one slow push (ANY_P)
+          const at = VIEWS.opposite({ u: 0.75, from: { u: ANY_P.u, v: ANY_P.v, lift: ANY_P.lift } }).pos;
+          const f = framed(at, [V.u0, V.u1], cin.aspect, { push: ANY_P.push[0] + (ANY_P.push[1] - ANY_P.push[0]) * smooth(u) });
+          cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: 0 });
+          break;
+        }
+        // low across the field from the east stand's front rows: the west stand's three disputes, a slow drift north
+        const v = VIEWS.opposite({ u: 0.75, portrait, fov: 30, from: { u: 0.25 - 0.012 + u * 0.024, v: 0.1, lift: 1.8 } });
+        cin.shot(v.pos, v.target, { fov: v.fov, focus: v.focus, aperture: 0 });
         break;
       }
       case 'W': {

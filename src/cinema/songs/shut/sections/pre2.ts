@@ -41,7 +41,9 @@ import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, portraitVie
 
 // ---------------------------------------------------------------- tweakables
 /** Q1: from the north end of the track, up at the clock (world camera; fov deg), the hands' spin */
-const UP = { pos: new THREE.Vector3(-3, 1.8, -93), fov: 13, pwide: 1.1, push: 3 };
+/** (9:16, sweep 7 tenth pass) `pdrop` m: the portrait aim lowered on the board so it sits higher in the tall frame, the
+ *  north stand's rows under it and less black sky over the clock (at 0 the sky was 40% of the frame) */
+const UP = { pos: new THREE.Vector3(-3, 1.8, -93), fov: 13, pwide: 1.1, push: 3, pdrop: 9 };
 const SPIN = { turns: 4, dur: 1.4 };
 /** Q2: the south-west pylon (A's PYLONS index 2) platform view at the north end */
 const PYLON = { p: 2, fov: 30, pfov: 48 };
@@ -122,7 +124,7 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const mid = W.board.world(0, BOARD.h * 0.62, 0);
       const half = Math.atan2((BOARD.w / 2) * UP.pwide, p.distanceTo(mid));
       const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(half) / (9 / 16)));
-      return { p, tg: mid.lerp(clock, 0.35), fov, ap: 0, near: 0.5 };
+      return { p, tg: mid.lerp(clock, 0.35).add(V(0, -UP.pdrop, 0)), fov, ap: 0, near: 0.5 };
     }
     case 'when': {
       const v0 = VIEWS.pylon(PYLON.p, { target: V(0, 18, -128), portrait: P });
