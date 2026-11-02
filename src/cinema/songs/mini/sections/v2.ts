@@ -217,18 +217,21 @@ function keysFor(id: ShotId, P: boolean): Key[] {
   // a whip. At s >= 360 the whole screen width fits in the left 62% of the frame; the few closer keys put their
   // subject `cx` at fx instead.
   const k: Record<ShotId, Key[]> = {
-    // the Maps app zooms itself; the camera pushes in once, from the whole phone to the farm, as the pin drops
+    // the Maps app zooms itself; the camera pushes in once, from the whole phone to the farm, as the pin drops (2.2 s:
+    // over 2.0 s it peaked at 25 px/frame; sweep 7)
     maps: [
       { t: t.t0, v: 0.5, s: 1100, yaw: 10, pitch: -6, fx: 0.33 },
-      { t: t.found - 0.4, v: 0.47, s: 430, yaw: 3, d: 2.0 },
+      { t: t.found - 0.55, v: 0.47, s: 430, yaw: 3, d: 2.2 },
     ],
     // the aces flip on "win" in a close framing; then one slow widen to YOU WIN and the streak. Both framings keep the
     // screen's top in: the app's title over the table at first, then the caption box and the RESOURCES widget over
     // YOU WIN (sweep 2026-10-31: at v 0.33 / 0.455 the title was cut and the caption and widget slid off the top,
     // 83.6-85.3)
+    // (the widen starts with the flip and takes 1.22 s, ending just before the cut on "Now": over 1.0 s from "win" + 0.12
+    // it peaked at 29 px/frame; sweep 7)
     cards: [
       { t: t.let - 0.1, v: 0.3, s: 430, yaw: -7, pitch: 4 },
-      { t: t.win + 0.12, v: 0.425, s: 625, yaw: -3, pitch: 1, d: CALM_D },
+      { t: t.win - 0.04, v: 0.425, s: 625, yaw: -3, pitch: 1, d: 1.22 },
     ],
     // the barn feed: a slow push onto the robots as they're boxed; on "never" a cut down to the readout (it opens
     // with the app's title whole: at v 0.29 it was cut by the frame's top; sweep 2026-10-31)
@@ -258,15 +261,17 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       { t: t.rivals - 0.1, v: 0.35, s: 280, cx: 240, yaw: -3, d: 1.3 },
       { t: t.never2 - 0.3, v: 0.62, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, cut: true },
     ],
-    // the tagged press photos, held; one slow move down to the chip for the tap on "place"
+    // the tagged press photos, held; one slow move down to the chip for the tap on "place" (1.6 s from "minds", arriving
+    // 0.2 s before the tap: over 1.35 s it peaked at 29 px/frame; sweep 7)
     news: [
       { t: t.scandals - 0.1, v: 0.33, s: 400, yaw: 0 },
-      { t: t.keep - 0.6, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 1.35 },
+      { t: t.keep - 0.85, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 1.6 },
     ],
-    // INTRUSION DETECTED, held; down to the chip for "Some"; back up to CASE CLOSED for "tools"
+    // INTRUSION DETECTED, held; down to the chip for "Some" (1.85 s from "breaking", as the fields fill: over 1.5 s it
+    // peaked at 31 px/frame; sweep 7); back up to CASE CLOSED for "tools"
     report: [
       { t: t.they - 0.1, v: 0.29, s: 380, yaw: -5, pitch: 4 },
-      { t: t.shrug - 0.8, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 1.5 },
+      { t: t.shrug - 1.1, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 1.85 },
       { t: t.ai - 0.8, v: 0.42, s: 420, yaw: -2, d: 1.6 },
     ],
   };
