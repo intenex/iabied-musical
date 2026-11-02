@@ -61,6 +61,9 @@ const FOLD_LEAD = 0.15;
  *  lofting arcs and mast crosses: the far construction (its sea grid and 180 m perspective rays) stays at FOLD_CONS.far
  *  of it, since folding it swept long streaks across the sky (sweep 7: far 1 → 0) */
 const FOLD_CONS = { flare: 0.25, far: 0 };
+/** C: the 16:9 read-along's anchor (block bottom as a fraction of the height, centre x): lower and right of his
+ *  reaching hand (sweep 7: at 'low' (0.86) and x 0.68 "Are" touched his fingertips) */
+const C_LYRIC = { place: 0.94, x: 0.7 };
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
@@ -450,7 +453,7 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'C') return { ...VOICES, place: P ? 0.86 : 'low', x: P ? 0.5 : 0.68, width: P ? undefined : 0.5 };
+    if (s === 'C') return { ...VOICES, place: P ? 0.86 : C_LYRIC.place, x: P ? 0.5 : C_LYRIC.x, width: P ? undefined : 0.5 };
     // 9:16: the tall frame's lower half is the bright paper sea; the words sit in the dark sky band instead
     if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : 'low', x: P ? 0.5 : 0.42 };
     return { ...VOICES, place: P ? PORTRAIT_SKY : 'low' };
