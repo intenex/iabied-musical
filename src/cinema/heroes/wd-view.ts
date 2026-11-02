@@ -124,6 +124,19 @@ const HALL0_H = 3.2;
 /** the window v2 pushes into: the first hall's second window, left of the road's end (the third had the walking
  * figures right under it) */
 const WINDOW_I_X = 0.7 + 1 * 1.1;
+/** the lit window, close (sweep 7: the push in v2 A landed on a plain blue rectangle in a blank wall): the halls' walls
+ *  are clapboard, a finer block over the wall's fill that fades to tone at a distance (`boards`: rows per unit, line
+ *  width, amount); every window has a stone sill and lintel (`sill`, `lintel`: w, h); the lit window shows glazing bars
+ *  (`bars`: cols x rows panes, line width), a room of machine racks behind them (`racks`: count, the lights' rows and
+ *  size) and spills machine blue on the wall round it, most below (`spill`: rx, ry, its centre's drop, strength) */
+export const HALL_WINDOW = {
+  boards: { rows: 5.2, width: 0.08, amt: 0.26, ink: '#6E6455' },
+  sill: { w: 0.62, h: 0.07 },
+  lintel: { w: 0.55, h: 0.05 },
+  bars: { cols: 2, rows: 3, width: 0.028 },
+  racks: { n: 3, w: 0.1, lights: 7, led: 0.016 },
+  spill: { rx: 0.9, ry: 0.95, drop: 0.38, amt: 0.3 },
+};
 /** birds and androids built (the params scale how many show) */
 export const BIRDS = 5;
 /** the swallows are drawn larger than life, as a print's foreground subject is */
@@ -400,6 +413,24 @@ vec3 wdFinishH(vec3 col, vec3 sheet, vec2 px, float seed, float heatK){
 vec3 wdFinish(vec3 col, vec3 sheet, vec2 px, float seed){ return wdFinishH(col, sheet, px, seed, 1.0); }
 vec3 wdSheet(vec2 px){ vec3 p = wdPaper(px); return uPaperCol * (1.0 + p.x * 0.06 + p.y * 0.015) - p.z * 0.1; }
 `;
+
+/** the lit window's spill on the wall (HALL_WINDOW.spill): machine blue printed as a bokashi wiped out to nothing, an
+ *  uneven hand-wiped edge, the block's grain in it, stronger under the window than over it */
+const SPILL_FRAG = /* glsl */ `
+uniform vec3 uCol;
+uniform float uA;
+uniform vec2 uR;
+${COMMON_FRAG_HEAD}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  vec3 paper = wdPaper(px);
+  vec2 q = vLocal.xy / uR;
+  float wob = (wdFbm(vLocal.xy * 3.0 + 7.1) - 0.5) * 0.22;
+  float d = length(q * vec2(1.0, q.y > 0.0 ? 2.2 : 1.0)) + wob;
+  float g = wdGrain(vLocal.xy * vec2(1.0, 3.0), 1.4, 0.0);
+  float a = pow(1.0 - smoothstep(0.0, 1.0, d), 1.6) * wdTake(px, paper, g, 0.35);
+  gl_FragColor = vec4(wdToHDR(uCol), clamp(a * uA, 0.0, 1.0));
+}`;
 
 const SKY_FRAG = /* glsl */ `
 uniform vec3 uTop, uMid, uLow, uHorizon;
@@ -1113,6 +1144,10 @@ export class View {
   private facKey!: THREE.ShaderMaterial;
   private glowWin!: THREE.Mesh;
   private glowMat!: THREE.ShaderMaterial;
+  private glowParts: THREE.ShaderMaterial[] = [];
+  private glowRoom!: THREE.Group;
+  private spillMat!: THREE.ShaderMaterial;
+  private spill!: THREE.Mesh;
   private fusions: THREE.Group[] = [];
   /** the heat lines over the fusion plants (`TOKAMAK.shimmer`) */
   private heatLines: { mesh: THREE.Mesh; phase: number }[] = [];
@@ -1277,6 +1312,10 @@ export class View {
     const wall = fill('factory', { ink: PIGMENT.stone, ink2: '#8E8371', bokashi: { axis: 'y', from: 0, to: 6 }, grain: 0.4, seed: 60 });
     const roof = fill('factory', { ink: '#5B5A66', grain: 0.5, seed: 61 });
     const win = fill('factory', { ink: '#2B2A2E', grain: 0.1, seed: 62 });
+    const HW = HALL_WINDOW;
+    // the halls' walls: clapboard printed with a second, finer block (it fades to the wall's tone at a distance)
+    const hallWall = fill('factory', { ink: PIGMENT.stone, ink2: '#8E8371', bokashi: { axis: 'y', from: 0, to: 6 }, grain: 0.4, seed: 60, pattern: 'lines', patternScale: HW.boards.rows, patternWidth: HW.boards.width, patternAmt: HW.boards.amt, patternInk: HW.boards.ink });
+    const sillMat = fill('factory', { ink: '#7A705F', ink2: '#9A8F7B', bokashi: { axis: 'y', from: -0.04, to: 0.04 }, grain: 0.3, seed: 64 });
     const V = (x: number, y: number) => new THREE.Vector2(x, y);
     const HALLS = 8;
     for (let k = 0; k < HALLS; k++) {
@@ -1292,7 +1331,7 @@ export class View {
         pts.push(V(x1 - 0.15 * w / teeth, hh + 1.3), V(x0, hh));
       }
       const body = printShape(pts, { fill: false, key: { width: 0.15, pressure: 0.25, taper: [0, 0], material: facKey, seed: k } });
-      body.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 2), wall));
+      body.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 2), hallWall));
       // roof faces (the sloped tooth faces) in slate
       for (let i = 0; i < teeth; i++) {
         const x0 = (i / teeth) * w;
@@ -1308,6 +1347,15 @@ export class View {
       const wm = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1), win);
       wm.position.z = 0.012;
       body.add(wm);
+      // a stone sill under each window and a lintel over it
+      const stones: THREE.Shape[] = [];
+      for (let i = 0; i < Math.floor(w / 1.1); i++) {
+        stones.push(new THREE.Shape(rect(HW.sill.w, HW.sill.h, 0.7 + i * 1.1, hh * 0.55 - 0.45 - HW.sill.h / 2)));
+        stones.push(new THREE.Shape(rect(HW.lintel.w, HW.lintel.h, 0.7 + i * 1.1, hh * 0.55 + 0.45 + HW.lintel.h / 2)));
+      }
+      const sm = new THREE.Mesh(new THREE.ShapeGeometry(stones, 1), sillMat);
+      sm.position.z = 0.014;
+      body.add(sm);
       hg.add(body);
       // place: the first halls straddle the road's end; later ones extend left and right
       const side = k % 2 === 0 ? 1 : -1;
@@ -1324,6 +1372,54 @@ export class View {
     this.glowWin.position.copy(ANCHOR.window);
     this.glowWin.position.z += 0.01;
     this.group.add(this.glowWin);
+    // its room and glazing (seen only when it's lit: dark racks and bars on a dark pane): racks of machines with their
+    // lights, then the bars and the frame in the factory's key; and the machine blue it spills on the wall round it
+    {
+      const R = HW.racks;
+      const rackMat = fill('factory', { ink: '#0C1124', ink2: '#1C2A55', bokashi: { axis: 'y', from: -0.4, to: 0.3 }, grain: 0.15, alpha: 0, seed: 66 });
+      const ledMat = fill('factory', { ink: '#8FD6FF', grain: 0, alpha: 0, seed: 67 });
+      this.machineLight.push(rackMat, ledMat);
+      this.glowParts.push(rackMat, ledMat);
+      const racks: THREE.Shape[] = [];
+      const leds: THREE.Shape[] = [];
+      const lr = rng(68);
+      for (let i = 0; i < R.n; i++) {
+        const cx = (i - (R.n - 1) / 2) * 0.14;
+        const top = 0.12 - (i % 2) * 0.05;
+        racks.push(new THREE.Shape([new THREE.Vector2(cx - R.w / 2, -0.45), new THREE.Vector2(cx + R.w / 2, -0.45), new THREE.Vector2(cx + R.w / 2, top), new THREE.Vector2(cx - R.w / 2, top)]));
+        for (let j = 0; j < R.lights; j++) {
+          const y = top - 0.06 - j * ((top + 0.4) / R.lights);
+          for (const dx of [-0.025, 0.025]) if (lr() > 0.3) leds.push(new THREE.Shape(rect(R.led, R.led * 0.7, cx + dx, y)));
+        }
+      }
+      const room = new THREE.Group();
+      const rm = new THREE.Mesh(new THREE.ShapeGeometry(racks, 1), rackMat);
+      rm.position.z = 0.002;
+      rm.renderOrder = 2;
+      const lm = new THREE.Mesh(new THREE.ShapeGeometry(leds, 1), ledMat);
+      lm.position.z = 0.004;
+      lm.renderOrder = 3;
+      room.add(rm, lm);
+      // the bars (key lines; the frame is the window's own edge)
+      const B = HW.bars;
+      const bar = (a: THREE.Vector2, b: THREE.Vector2, seed: number) => keyLine([a, b], { width: B.width, pressure: 0.2, taper: [0, 0], material: facKey, seed });
+      for (let i = 1; i < B.cols; i++) room.add(bar(new THREE.Vector2(-0.225 + (0.45 * i) / B.cols, -0.45), new THREE.Vector2(-0.225 + (0.45 * i) / B.cols, 0.45), 70 + i));
+      for (let j = 1; j < B.rows; j++) room.add(bar(new THREE.Vector2(-0.225, -0.45 + (0.9 * j) / B.rows), new THREE.Vector2(0.225, -0.45 + (0.9 * j) / B.rows), 74 + j));
+      room.add(keyLine(rect(0.45, 0.9), { width: B.width * 1.3, pressure: 0.2, taper: [0, 0], closed: true, smooth: false, material: facKey, seed: 79 }));
+      room.position.copy(this.glowWin.position);
+      room.position.z += 0.002;
+      this.glowRoom = room;
+      this.group.add(room);
+      // the spill: a bokashi of machine blue printed on the wall, wiped off to nothing, most of it below the sill
+      const S = HW.spill;
+      this.spillMat = reg('factory', shaderMat(SPILL_FRAG, { uCol: { value: disp(WD.cherenkov) }, uA: { value: 0 }, uR: { value: new THREE.Vector2(S.rx, S.ry) } }, { transparent: true }));
+      this.machineLight.push(this.spillMat);
+      const spill = new THREE.Mesh(new THREE.PlaneGeometry(S.rx * 2, S.ry * 2), this.spillMat);
+      spill.position.copy(ANCHOR.window).add(new THREE.Vector3(0, -S.drop, 0.016));
+      spill.renderOrder = 1;
+      this.spill = spill;
+      this.group.add(spill);
+    }
     // chimneys
     const chimneys: THREE.Vector3[] = [];
     for (let k = 0; k < 3; k++) {
@@ -1727,6 +1823,9 @@ export class View {
     });
     setAlpha(this.glowMat, p.windowGlow);
     this.glowWin.visible = p.windowGlow > 0.002;
+    for (const m of this.glowParts) setAlpha(m, p.windowGlow);
+    this.spillMat.uniforms.uA.value = p.windowGlow * HALL_WINDOW.spill.amt;
+    this.spill.visible = p.windowGlow > 0.002;
     this.facKey.uniforms.uWide.value = 1 + p.clumsy * 1.6;
     this.facKey.uniforms.uWobble.value = p.clumsy * 0.5;
     this.reactor.visible = p.reactor > 0.002;
