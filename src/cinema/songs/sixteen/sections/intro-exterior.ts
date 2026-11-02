@@ -46,8 +46,8 @@ const PARKED = [
   { x: -11.7, z: 6.75, yaw: -0.035, paint: '#22313f', metal: 0.55 },
   { x: -9.1, z: 6.4, yaw: 0.05, paint: '#9a9da1', metal: 0.7 },
 ];
-/** the sun's strength on the standard-material props at full morning (× dawn) */
-const SUN_POWER = 26;
+/** the sun's strength on the standard-material props at full morning (× dawn; sweep 7: 26 → 34 with the lower sun) */
+const SUN_POWER = 34;
 
 /** the Galvanic lab mark (copied from No. 05's heroes/ic-mink.ts drawGalvanicMark): a ring, and inside it a G
  *  made of one zig-zag spark */
@@ -89,8 +89,8 @@ const CAR_SHADOW = { len: 4.9, dark: 0.55 };
 /** (sweep 7) the dawn sun: low in the east, off to the right and a little in front of the building, so it rakes the
  *  facade (the fins stripe the spandrel band with shadow, the end wall glows) and every post, tree, car and the sign
  *  throws a long shadow left across the car park (it stood behind the building, which left the whole front in its
- *  own shade) */
-export const SUN_DIR = new THREE.Vector3(0.9, 0.21, 0.22).normalize();
+ *  own shade; sweep 7: lower, y 0.21 → 0.16, so the rake and the long shadows read at normal size) */
+export const SUN_DIR = new THREE.Vector3(0.85, 0.16, 0.42).normalize();
 /** the sun's shadow map over the site (half-size in m, texels) and the shadows' strength and tint on the asphalt */
 const SUN_SHADOW = { half: 46, map: 4096, opacity: 0.74, tint: '#141c2e' };
 /** (sweep 7) the wet morning asphalt: puddle mask thresholds (fbm), the damp reflection's strength outside them, how
