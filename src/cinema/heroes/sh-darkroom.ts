@@ -123,6 +123,14 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** the tongs laid down after the slide (setDown 0 → 1): they open over the first `open` of it, rise `arc` m at the
  *  middle of the carry to the rim, and the hand fades over the last `fade` (sweep 7) */
 const TONGS_DOWN = { open: 0.2, arc: 0.07, fade: 0.3 };
+/** where the working tongs rest in the developer: the tips `dy` m from the liquid's surface (−0.024: down on the
+ *  tray's ribs, 1 mm clear), `dx`/`dz` from the tray's right-front corner, tilted `tilt` rad (x) and turned `turn`
+ *  (y) so the slat lies on the rim's inner edge 0.8 mm clear (sweep 7: they rested at the surface at −0.2 rad and
+ *  the slat sank 7-8 mm through the right wall's rim, br S4-S5 188.5-193; re-probe with tools/mvqa/collide.mts 186-194) */
+const TONGS_REST = { dx: -0.05, dy: -0.024, dz: -0.06, tilt: -0.43, turn: 0.25 };
+/** the spare tongs in the stop and fix trays (closed): the tips on the ribs, the slat on the front rim ~1 mm clear
+ *  (they rested at the surface at −0.22 rad, 13-17 mm through the front rim) */
+const TONGS_SPARE = { dx: -0.06, dy: -0.023, dz: 0.06, tilt: -0.555, turn: -0.5 };
 const sm = (x: number) => {
   x = clamp01(x);
   return x * x * (3 - 2 * x);
@@ -1077,9 +1085,10 @@ export class Darkroom {
     g.add(this.tongs);
     [1, 2].forEach((i) => {
       const t2 = mkTongs(std(i === 1 ? '#c23b2c' : '#7e8790', 0.6, 0, 0.4));
-      // resting across the tray's front corner: tips in the tray, the hinge on the sink rim
-      t2.position.set(T.xs[i] - 0.06, T.floor + T.liquid + 0.004, T.z + 0.06);
-      t2.rotation.set(-0.22, -0.5, 0);
+      // resting across the tray's front rim: the tips down on its ribs, the hinge end out over the sink (TONGS_SPARE)
+      const S2 = TONGS_SPARE;
+      t2.position.set(T.xs[i] + S2.dx, T.floor + T.liquid + S2.dy, T.z + S2.dz);
+      t2.rotation.set(S2.tilt, S2.turn, 0);
       g.add(t2);
     });
     // ---- the ghost hand that works the tongs (a person in a long exposure: translucent, lit at its edges)
@@ -1348,8 +1357,9 @@ export class Darkroom {
     const along = new THREE.Vector3(0, 0.75, 1).normalize(); // tips → hinge direction (local +z), world
     const pinchQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), along.clone().negate(), new THREE.Vector3(1, 0, 0)));
     pinchQ.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
-    const restP = V(T.xs[0] + T.w / 2 - 0.05, T.floor + T.liquid + 0.004, T.z - 0.06);
-    const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0.25, 0));
+    const R0 = TONGS_REST;
+    const restP = V(T.xs[0] + T.w / 2 + R0.dx, T.floor + T.liquid + R0.dy, T.z + R0.dz);
+    const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(R0.tilt, R0.turn, 0));
     if (inUse) {
       tg.position.copy(pos);
       tg.quaternion.copy(pinchQ);

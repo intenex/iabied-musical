@@ -37,7 +37,9 @@ const std = (env: THREE.Texture, color: THREE.ColorRepresentation, rough = 0.7, 
 /** the IN USE lamp's wash on the wall round the darkroom door (sweep 7): the patch's size (m), the light's falloff
  *  (1 / (1 + falloff r²)), its strength, and the concrete block (m) */
 const WALL_WASH = { w: 5.2, h: 3.4, falloff: 1.6, gain: 0.16, block: [0.4, 0.2] as [number, number] };
-/** the light leaking under the door onto the floor (its pool's strength) */
+/** the light leaking under the door onto the floor (its pool's strength). It fades out from the threshold (sweep 7:
+ *  its uv ran the other way, so it was brightest 1.4 m out in the hall and cut off there in a hard red band, S1's
+ *  frame bottom) */
 const POOL_GAIN = 0.3;
 export class DoorSeam {
   readonly group = new THREE.Group();
@@ -54,7 +56,7 @@ export class DoorSeam {
       uniforms: { uCol: { value: new THREE.Color(SH.safelight) }, uK: { value: 1 } },
       vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `uniform vec3 uCol; uniform float uK; varying vec2 vUv;
-        void main(){ vec2 q = vec2((vUv.x - 0.5) * 2.0, vUv.y); float a = exp(-q.y * 5.0) * (1.0 - smoothstep(0.55, 1.0, abs(q.x))) * (0.6 + 0.4 * exp(-q.y * 30.0));
+        void main(){ vec2 q = vec2((vUv.x - 0.5) * 2.0, 1.0 - vUv.y); float a = exp(-q.y * 5.0) * (1.0 - smoothstep(0.55, 1.0, abs(q.x))) * (0.6 + 0.4 * exp(-q.y * 30.0));
           gl_FragColor = vec4(uCol * a * ${POOL_GAIN.toFixed(3)} * uK, 1.0); }`,
       transparent: true,
       depthWrite: false,
