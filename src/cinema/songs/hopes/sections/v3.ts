@@ -12,7 +12,7 @@ import { VOICES } from '../look.ts';
 import { V3 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { buildSet, type BSet } from './v2-set.ts';
-import { LetterRun, VERDICT_FIELD, smallVignette } from './v2-letter.ts';
+import { LetterRun, VERDICT_FIELD, smallVignette, exitFlap } from './v2-letter.ts';
 import { v3Times, findLine, LINES_V3, type V3Times } from './v2-time.ts';
 import { Animal, ClockworkHound, Cushion, Couch, Pawprints, FlownCard, SoldTag, Podium } from './v3-pets.ts';
 import { catVignette, parlour, showHall } from './v3-art.ts';
@@ -473,7 +473,7 @@ const section: CinemaSection = {
     if (dOn) contactCheck('v3 D ticket', t, () => ticketSpheres(s), () => manBoxes(s), { allow: [{ box: 'figure', parts: ['string.top'], depth: 0.002 }] });
 
     // ---- light
-    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, show: { tray: false } }, sub);
+    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, flap: exitFlap(t, tShoot), show: { tray: false } }, sub);
 
     // ---- camera
     // (the camera pass: one eased dip on the stamp's slam, kick.ts; the letter's landing no longer kicks)
