@@ -83,7 +83,10 @@ const C1_HAZE = 0.45;
 const C1_CURTAIN = 0.42;
 const C1_EXPOSURE = 0.9;
 /** where the read-along sits in each shot (fraction of the frame height: its last row's baseline), on a dark band */
-const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+/** (l = 16:9 y, p = 9:16 y; lx / lw = 16:9 x and width when the band sits off-centre: C8's close puts the chant and
+ *  her line on the dark curtain left of her, and in 9:16 on the curtain over her head; sweep 7: low they sat on her
+ *  dress and arms) */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number; lx?: number; lw?: number }> = {
   C1: { l: 0.91, p: 0.88 },
   C2: { l: 0.9, p: 0.88 },
   C3: { l: 0.91, p: 0.9 },
@@ -91,7 +94,7 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   C5: { l: 0.88, p: 0.2 },
   C6: { l: 0.85, p: 0.8 },
   C7: { l: 0.86, p: 0.82 },
-  C8: { l: 0.92, p: 0.9 },
+  C8: { l: 0.6, p: 0.17, lx: 0.2, lw: 0.3 },
 };
 const GRADE = { exposure: 1.02 };
 
@@ -277,7 +280,7 @@ const section: CinemaSection = {
     const s = shotAt(st.T, t);
     // each shot puts the read-along on its calmest, darkest band (LYRIC_PLACE)
     const lp = LYRIC_PLACE[s];
-    return { ...CHORUS, place: P ? lp.p : lp.l };
+    return { ...CHORUS, place: P ? lp.p : lp.l, ...(!P && lp.lx !== undefined ? { x: lp.lx, width: lp.lw } : {}) };
   },
 };
 export default section;
