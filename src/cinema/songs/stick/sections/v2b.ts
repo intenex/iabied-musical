@@ -94,6 +94,9 @@ const TTT_STEP = 0.13;
 const T_PUSH = { l: 0.015, p: 0.1 };
 /** T: the tree draws itself from "there's" over TREE_DUR s; the outcome rim lights on "whole" */
 const TREE_DUR = 0.85;
+/** C: THE CAGE = THE RULES hangs this many px above this square (16:9 `l`, 9:16 `p`), on clear floor (sweep 7: 190 px
+ *  over f1 in 16:9 it sat on the ink rook's head on e1; 260 px over it in 9:16 it grazed the rook's head) */
+const CAGE_CHIP = { l: { sq: 'd3', lift: 120 }, p: { sq: 'f1', lift: 340 } } as const;
 /** C: the ink rook lands this long after "Chess"; the king topples on "lose" */
 const ROOK_LAG = 0.3;
 const CHESS_TREE_DUR = 1.0;
@@ -416,8 +419,8 @@ const section: CinemaSection = {
       const a = smooth(seg(t, T.lose, T.lose + 0.25)) * (1 - smooth(seg(t, T.understand - 0.2, T.understand + 0.1)));
       readout(cin, cin.W / 2, P ? cin.H * 0.62 : cin.H * 0.62, V2B.chessReadout.label, V2B.chessReadout.value, a, { align: 'center' });
       const b = smooth(seg(t, T.understand + 0.2, T.understand + 0.5));
-      const p = at(R.chess.sqWorld('f1'));
-      readout(cin, p.x, p.y - (P ? 260 : 190), V2B.cage, '', b, { align: 'center', color: PS.fireHot });
+      const p = at(R.chess.sqWorld(P ? CAGE_CHIP.p.sq : CAGE_CHIP.l.sq));
+      readout(cin, p.x, p.y - (P ? CAGE_CHIP.p.lift : CAGE_CHIP.l.lift), V2B.cage, '', b, { align: 'center', color: PS.fireHot });
     }
     if (shot === 'F') {
       const a = smooth(seg(t, T.pieces - 0.2, T.pieces + 0.15));
