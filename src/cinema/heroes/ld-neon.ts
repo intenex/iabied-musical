@@ -236,6 +236,10 @@ export const LD_U = {
   /** what a glossy surface reflects looking up: the cloud's underside lit by the city */
   ldSky: { value: new THREE.Vector3(0.008, 0.0062, 0.0052) },
   ldEnvLift: { value: 1 },
+  /** the lit lid's light on surfaces (sweep 7): diffuse irradiance from the glowing overcast, full on a face that looks
+   *  up, half on an upright one, none on one that looks down (ldShade). 0 = the night as before; set by ld-night
+   *  `night.update({ lidLight })`, so unlit white enamel reads pale under a lit lid instead of a black slab */
+  ldLidC: { value: new THREE.Vector3(0, 0, 0) },
   /** haze: extinction per metre, its own colour (the night air lit by the city), and how strongly lights scatter in it */
   ldHaze: { value: 0.006 },
   ldHazeC: { value: new THREE.Vector3(0.0017, 0.0016, 0.0018) },
@@ -253,7 +257,7 @@ export const LD_U = {
 export const LD_GLSL = /* glsl */ `
   #define LDN ${LDN}
   uniform vec3 ldL0[LDN]; uniform vec3 ldL1[LDN]; uniform vec3 ldLC[LDN]; uniform int ldN;
-  uniform vec3 ldAmb, ldBelow, ldSky, ldHazeC, ldCloudC; uniform float ldEnvLift;
+  uniform vec3 ldAmb, ldBelow, ldSky, ldHazeC, ldCloudC, ldLidC; uniform float ldEnvLift;
   uniform float ldHaze, ldScatter, ldCloudBase, ldCloudSoft, ldCloudD, ldTime, ldGainInv;
   vec3 ldSeg(vec3 a, vec3 b, vec3 p){ vec3 ab = b - a; float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); return a + ab * t; }
   // the point of segment ab closest to the line o + d s (|d| = 1)
@@ -266,7 +270,7 @@ export const LD_GLSL = /* glsl */ `
   }
   // diffuse irradiance and specular from every line light (a tube is a line: highlights stretch along it)
   void ldShade(vec3 p, vec3 n, vec3 v, float rough, out vec3 dif, out vec3 spec){
-    dif = ldAmb + ldBelow * clamp(-n.y, 0.0, 1.0) + ldSky * 0.35 * clamp(n.y, 0.0, 1.0);
+    dif = ldAmb + ldBelow * clamp(-n.y, 0.0, 1.0) + ldSky * 0.35 * clamp(n.y, 0.0, 1.0) + ldLidC * clamp(0.5 + 0.5 * n.y, 0.0, 1.0);
     spec = vec3(0.0);
     vec3 r = reflect(-v, n);
     float a = max(rough * rough, 0.0025);

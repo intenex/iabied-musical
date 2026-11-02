@@ -29,7 +29,8 @@ import { ease, dip, kickAt } from './cam.ts';
  *                                    PAYOUT 3 to 4 on "five"; PAYOUT 4 ($1,250,000,000,000) strikes on "pay"
  *   F5  "One" → 68.66                "One step's the last step. Which one? Can't say.": low on rung 4 looking UP the
  *                                    ladder: identical dark rungs; on "Which" the TOP RUNG? signs above strike one
- *                                    after another up into the cloud, every `??` sputtering, none lit; hold on "say."
+ *                                    after another up into the cloud (lit: LID.f5), every `??` sputtering, none lit;
+ *                                    hold on "say."
  * Words: SHARED via A_V1 (copy.ts); the plates' words are B's (SHARED.rungs, SHARED.plates). Times: a-time.ts › v1Times.
  * The camera rule: every target is level with the lens or above it.
  */
@@ -82,11 +83,17 @@ const UP_CALM = { lead: 0.8, land: 0.12 };
 /** the ?? plates above rung 4 strike this far apart (s), upward from "Which" */
 const QSTEP = 0.11;
 /** cloud base (world y) per shot, and the city's glow */
-const CLOUD = { f1: 22, near: 14.5 };
+const CLOUD = { f1: 22, near: 14.5, f5: 12.5 };
 const GLOW = { f1: 2.1, near: 1.2 };
 /** F1's cloud lid lit from below by the whole city (ld-night `cloudLit`; sweep 7: at the night's default it read as
  *  near-black over the labs, not a ceiling every lab climbs into) */
-const LID = { f1: 2.6 };
+const LID = { f1: 2.6, f5: 3.2 };
+/** the lit lid's light on the towers, the cans and the roofs under it (ld-night `lidLight`, sweep 7; 0 = none): in F1
+ *  the near ladder's cans above rung 4 stood as black slabs against the lit lid; in F5 ("Which one? Can't say.") the
+ *  TOP RUNG? column climbed as a black wall into a black sky, so its `??`s "recede into the cloud" with no cloud to see.
+ *  F5 now looks up into a lit lid (LID.f5, its base `CLOUD.f5` m over the near roof, low enough that the top cans
+ *  fade into it) and the `??`s climb into it and vanish */
+const LID_LIGHT = { f1: 0.5, f5: 0.35 };
 
 // ---------------------------------------------------------------- state
 let night: Night;
@@ -208,6 +215,7 @@ const section: CinemaSection = {
     const ft = sub.frameT;
     const shot = shotAt(ft);
     const far = shot === 1;
+    const up = shot === 5;
     // the forest: each climber on its own beat loop; its rungs lit to the one it holds
     night.towers.forEach((_, i) => {
       const l = ladders[i];
@@ -240,7 +248,7 @@ const section: CinemaSection = {
     register.update(ft, { on: T.every - 1, ring: T.ring, cin: ctx.cin });
     // the camera after the figures (F3 aims at the hand's slot), the night after the camera (the sky follows the lens)
     camera(ctx, sub, shot);
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + CLOUD.near, glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : 1, skyline: far ? SKYLINE : 0 });
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + (up ? CLOUD.f5 : CLOUD.near), glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : up ? LID.f5 : 1, lidLight: far ? LID_LIGHT.f1 : up ? LID_LIGHT.f5 : 0, skyline: far ? SKYLINE : 0 });
     const g = ctx.cin.grade;
     g.bloom = 0.42;
     g.bloomRadius = 0.85;
