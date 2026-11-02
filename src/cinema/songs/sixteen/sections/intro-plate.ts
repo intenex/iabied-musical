@@ -20,6 +20,20 @@ import { SH } from '../palette.ts';
  */
 
 const PAGE = { w: 0.3, h: 0.42 };
+/** the job ticket under its binder clip at the page's top right: its centre x (page metres from the centre), how far
+ *  down from the top edge, its turn (sweep 7: x was PAGE.w / 2 − 0.035, which hung 2.5 cm of it off the page's edge,
+ *  where a shadow band split it and PRIORITY read cut) */
+const TICKET = { x: PAGE.w / 2 - 0.068, down: 0.06, yaw: -0.09 };
+/** the page's curl (m): its sides lift by `side` × x² and its top-right corner by `corner` × (x·y)² more (x, y from −1
+ *  to 1 across the page); the page sits `y0` over the desk. The ticket lies on it, `gap` above (sweep 7: it lay flat at
+ *  4 mm, and the curled corner rose through its right half) */
+const PAGE_CURL = { side: 0.004, corner: 0.006, y0: 0.0015, gap: 0.0012 };
+/** the page's surface height (over the desk) at page point (x, z) in metres from its centre (z toward the bottom edge) */
+function pageLift(x: number, z: number) {
+  const u = x / (PAGE.w / 2);
+  const v = -z / (PAGE.h / 2);
+  return PAGE_CURL.y0 + PAGE_CURL.side * u * u + PAGE_CURL.corner * Math.max(0, u * v) ** 2;
+}
 const PX = { w: 1500, h: 2100 };
 const INK = '#241C14';
 const PAPER = '#EDE3CB';
@@ -262,7 +276,7 @@ export class RiemannPlate {
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i) / (PAGE.w / 2);
       const y = pos.getY(i) / (PAGE.h / 2);
-      pos.setZ(i, 0.004 * (x * x) + 0.006 * Math.max(0, x * y) ** 2);
+      pos.setZ(i, PAGE_CURL.side * (x * x) + PAGE_CURL.corner * Math.max(0, x * y) ** 2);
     }
     g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ map: tex(cv), roughness: 0.88, metalness: 0 });
@@ -270,7 +284,7 @@ export class RiemannPlate {
     m.envMapIntensity = 0.03;
     const mesh = new THREE.Mesh(g, m);
     mesh.rotation.x = -Math.PI / 2;
-    mesh.position.y = 0.0015;
+    mesh.position.y = PAGE_CURL.y0;
     this.page.add(mesh);
     // the job ticket under a binder clip at the top-right corner
     const tc = document.createElement('canvas');
@@ -280,17 +294,28 @@ export class RiemannPlate {
     const tm = new THREE.MeshStandardMaterial({ map: tex(tc), roughness: 0.8 });
     tm.envMap = cin.envMap;
     tm.envMapIntensity = 0.03;
-    const ticket = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.14), tm);
+    // the ticket follows the page's curl, PAGE_CURL.gap above it
+    const tg = new THREE.PlaneGeometry(0.12, 0.14, 12, 14);
+    const tp = tg.attributes.position as THREE.BufferAttribute;
+    const cy = Math.cos(TICKET.yaw), sy = Math.sin(TICKET.yaw);
+    for (let i = 0; i < tp.count; i++) {
+      const px = tp.getX(i), py = tp.getY(i);
+      const wx = TICKET.x + px * cy - py * sy;
+      const wz = -PAGE.h / 2 + TICKET.down - (px * sy + py * cy);
+      tp.setZ(i, pageLift(wx, wz) + PAGE_CURL.gap);
+    }
+    tg.computeVertexNormals();
+    const ticket = new THREE.Mesh(tg, tm);
     ticket.rotation.x = -Math.PI / 2;
-    ticket.rotation.z = -0.09;
-    ticket.position.set(PAGE.w / 2 - 0.035, 0.004, -PAGE.h / 2 + 0.06);
+    ticket.rotation.z = TICKET.yaw;
+    ticket.position.set(TICKET.x, 0, -PAGE.h / 2 + TICKET.down);
     ticket.name = 'ticket';
     this.page.add(ticket);
     const clipM = new THREE.MeshStandardMaterial({ color: '#0c0c0d', metalness: 0.6, roughness: 0.3 });
     clipM.envMap = cin.envMap;
     clipM.envMapIntensity = 0.4;
     const clip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.025), clipM);
-    clip.position.set(PAGE.w / 2 - 0.03, 0.008, -PAGE.h / 2 + 0.003);
+    clip.position.set(TICKET.x + 0.005, 0.008, -PAGE.h / 2 + 0.003);
     this.page.add(clip);
     this.group.add(this.page);
     // the desk lamp: a weighted base, two arms, a conical shade, a warm bulb; a real spot on the page
@@ -334,7 +359,7 @@ export class RiemannPlate {
     const toLocal = (px: number, py: number) => new THREE.Vector3((px / PX.w - 0.5) * PAGE.w, 0.003, (py / PX.h - 0.5) * PAGE.h);
     let p: THREE.Vector3;
     if (name === 'center') p = new THREE.Vector3(0, 0.003, 0);
-    else if (name === 'ticket') p = new THREE.Vector3(PAGE.w / 2 - 0.035, 0.005, -PAGE.h / 2 + 0.06);
+    else if (name === 'ticket') p = new THREE.Vector3(TICKET.x, 0.005, -PAGE.h / 2 + TICKET.down);
     else if (name === 'line') p = toLocal(sx(0.5), ty(20));
     else p = toLocal(sx(0.5), ty(ZEROS[Number(name.slice(4))]));
     this.page.updateWorldMatrix(true, false);
