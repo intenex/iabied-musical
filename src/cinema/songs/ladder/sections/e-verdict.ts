@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SHARED } from '../copy.ts';
 import { LD } from '../palette.ts';
 import { NeonSign, neonFrame, ldSurface, strike, unstrike, sputter, flicker } from '../../../heroes/ld-neon.ts';
+import { WorkLamp, lampOn } from '../../../heroes/ld-signs.ts';
 
 /**
  * THE VERDICT BOARD (builder E; the outro, 179.64–190.72): No. 01's sort, in neon, hung on an outrigger off the world
@@ -52,7 +53,134 @@ export const BOARD = {
   wobble: 0.18,
 };
 
+/**
+ * THE BOARD'S LAMPS (sweep 7: for the ~11 s of O2-O4 the board was a flat black rectangle round its tubes): caged
+ * work lamps (ld-signs WorkLamp, the plates' kind) over its top edge, each on a short post on the outrigger's rail
+ * with its arm reaching out over the face, lighting the painted can from above: a warm pool along the top falling
+ * off down the face, the wet paint's sheen, the rain in front of it. On from the board's first frame (it hangs there
+ * waiting, lit, its tubes dark: no click), out with everything on "Climb down." (`off`). Pinned in the night's light
+ * set (a lamp ranked near the cut-off strobes as the neon round it changes: the bridge's plate, sweep 7 #4).
+ *   x      along the top edge (m from the board's centre; on the rail, clear of the outrigger's arms)
+ *   scale  the lamp's size (WorkLamp; its arm is 0.32 × scale long, so it reaches that far out over the face)
+ *   up     the shade's mouth over the board's top edge (m)
+ *   power  × the lamp's own power (2 × scale²)
+ */
+export const LAMPS = { land: [-2.7, 0, 2.7], port: [-1.2, 1.2], scale: 1.6, up: 0.28, power: 2.4 };
+
+/**
+ * THE BOARD'S FACE (sweep 7): the sign can's painted steel, so the lamps have something to light: graphite-blue
+ * paint (`paint`) over riveted sheet panels (`panels` across), a faded sign-writer's pinstripe inset from the edge
+ * (`stripe`), rain runs and rust from the top edge and the rivets, the grime darker toward the bottom. Drawn once
+ * per layout (seeded, so it never changes frame to frame).
+ */
+export const FACE = { paint: '#3a3f4b', panels: { land: 6, port: 3 }, stripe: 0.13, stripeCol: 'rgba(205,192,166,0.42)', runs: 46, rust: 0.35, grime: 0.3, rough: 0.5, wet: 0.5 };
+
+function paintFace(w: number, h: number, panels: number, seed: number) {
+  const ppm = 220;
+  const W = Math.round(w * ppm), H = Math.round(h * ppm);
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  let k = 0;
+  const R = () => {
+    const x = Math.sin(seed * 91.7 + (k++) * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  c.fillStyle = FACE.paint;
+  c.fillRect(0, 0, W, H);
+  // the paint's mottle (soft, low contrast)
+  for (let i = 0; i < 70; i++) {
+    const x = R() * W, y = R() * H, r = (0.3 + R() * 0.9) * ppm;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    const lite = R() > 0.5;
+    g.addColorStop(0, lite ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.06)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  // the grime: darker toward the bottom
+  const gr = c.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(0.35, 'rgba(0,0,0,0.05)');
+  gr.addColorStop(1, `rgba(0,0,0,${FACE.grime})`);
+  c.fillStyle = gr;
+  c.fillRect(0, 0, W, H);
+  const rivet = (x: number, y: number) => {
+    c.fillStyle = 'rgba(0,0,0,0.5)';
+    c.beginPath();
+    c.arc(x + 1.5, y + 1.5, 4.2, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(170,176,190,0.35)';
+    c.beginPath();
+    c.arc(x, y, 3.6, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.25)';
+    c.beginPath();
+    c.arc(x - 1.2, y - 1.2, 1.4, 0, Math.PI * 2);
+    c.fill();
+  };
+  const runAt = (x: number, y: number, len: number, rust: boolean) => {
+    const g = c.createLinearGradient(0, y, 0, y + len);
+    g.addColorStop(0, rust ? 'rgba(118,66,36,0.30)' : 'rgba(0,0,0,0.22)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - 1.5, y, 2 + R() * 3, len);
+  };
+  // the sheet panels: a seam (a dark line with a lit edge) and a line of rivets
+  const step = 0.26 * ppm;
+  for (let i = 1; i < panels; i++) {
+    const x = (i / panels) * W;
+    c.fillStyle = 'rgba(0,0,0,0.55)';
+    c.fillRect(x - 2, 0, 4, H);
+    c.fillStyle = 'rgba(255,255,255,0.07)';
+    c.fillRect(x + 2, 0, 2, H);
+    for (let y = step * 0.6; y < H - step * 0.3; y += step) {
+      rivet(x - 12, y);
+      if (R() < FACE.rust * 0.5) runAt(x - 12, y + 5, (0.15 + R() * 0.5) * ppm, true);
+    }
+  }
+  // rivets round the edge
+  const m = 0.05 * ppm;
+  for (let x = m; x < W - m * 0.5; x += step) {
+    rivet(x, m);
+    rivet(x, H - m);
+    if (R() < FACE.rust) runAt(x, m + 5, (0.2 + R() * 0.9) * ppm, true);
+  }
+  for (let y = m + step; y < H - m - step * 0.5; y += step) {
+    rivet(m, y);
+    rivet(W - m, y);
+  }
+  // rain runs from the top edge
+  for (let i = 0; i < FACE.runs; i++) runAt(R() * W, 0, (0.3 + R() * R() * 2.2) * ppm, false);
+  // the sign-writer's pinstripe, faded, with rounded corners
+  const sI = FACE.stripe * ppm, r = 0.12 * ppm;
+  c.strokeStyle = FACE.stripeCol;
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(sI + r, sI);
+  c.arcTo(W - sI, sI, W - sI, H - sI, r);
+  c.arcTo(W - sI, H - sI, sI, H - sI, r);
+  c.arcTo(sI, H - sI, sI, sI, r);
+  c.arcTo(sI, sI, W - sI, sI, r);
+  c.closePath();
+  c.stroke();
+  // the stripe wears through in places (the paint's own scratches)
+  c.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 26; i++) {
+    c.fillStyle = `rgba(0,0,0,${0.3 + R() * 0.5})`;
+    const x = R() * W, y = R() < 0.5 ? sI : H - sI;
+    c.fillRect(x, y - 4, 6 + R() * 40, 8);
+  }
+  c.globalCompositeOperation = 'source-over';
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 interface Board {
+  lamps: WorkLamp[];
   sign: NeonSign;
   group: THREE.Group;
   easyChip: number[];
@@ -143,7 +271,26 @@ function build(portrait: boolean, idp: string): Board {
   const rail = new THREE.Mesh(new THREE.BoxGeometry(B2.w * 0.85, 0.08, 0.08), steel);
   rail.position.set(0, B2.h / 2 + 0.12, -0.05);
   group.add(rail);
-  return { sign: s, group, easyChip, stmtWords: st.words, hardChip, hardGlyphs: hc.text.glyphs, when: wh.tubes, all };
+  // the painted face (FACE) over the can's front
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(B2.w, B2.h), ldSurface({ color: '#ffffff', map: paintFace(B2.w, B2.h, portrait ? FACE.panels.port : FACE.panels.land, portrait ? 23 : 17), rough: FACE.rough, wet: FACE.wet }));
+  face.position.z = 0.002;
+  group.add(face);
+  // the lamps over the face (LAMPS): the arm's wall plate lands on a post standing on the rail (z −0.05)
+  const lamps: WorkLamp[] = [];
+  const k = LAMPS.scale;
+  for (const x of portrait ? LAMPS.port : LAMPS.land) {
+    const lp = new WorkLamp({ scale: k, power: 2 * k * k * LAMPS.power });
+    lp.pin = true;
+    lp.group.position.set(x, B2.h / 2 + LAMPS.up, 0.32 * k - 0.05);
+    group.add(lp.group);
+    const top = B2.h / 2 + LAMPS.up + 0.13 * k + 0.045 * k;
+    const bot = B2.h / 2 + 0.16;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.011 * k, 0.014 * k, top - bot, 8), steel);
+    post.position.set(x, (top + bot) / 2, -0.05);
+    group.add(post);
+    lamps.push(lp);
+  }
+  return { lamps, sign: s, group, easyChip, stmtWords: st.words, hardChip, hardGlyphs: hc.text.glyphs, when: wh.tubes, all };
 }
 
 export class Verdict {
@@ -199,5 +346,10 @@ export class Verdict {
       s.set(id, lv * out(80) * (1 + (surge - 1) * 0.3));
     }
     s.update(cin, { master: o.master ?? 1 });
+    // the lamps: lit from the board's first frame, out on "Climb down."
+    const lamp = lampOn(ft, -1e9, off) * (o.master ?? 1);
+    for (const lp of b.lamps) lp.setLevel(lamp);
+    const other = this.portrait ? this.boards.land : this.boards.port;
+    for (const lp of other.lamps) lp.setLevel(0);
   }
 }
