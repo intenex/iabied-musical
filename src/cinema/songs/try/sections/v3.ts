@@ -101,6 +101,12 @@ const S8A_DX = -2.4;
 const S8A_DY = -0.75;
 const S8A_W = 6.0;
 const S8A_H = 4.4;
+/** 16:9 S8b (from "hacked": out through the skip): a close on the escape, the box's right wall with the skip, the blue
+ *  line running out to the red line at the frame's right edge (page cm: the region's centre `x`/`y`, its height `h` at
+ *  the cut and `h1` at the end of the slow push, which holds the centre so the right edge only moves in), so the cut
+ *  from S8a's whole box is a step in, not a jump between two like framings; the frame ends at the red line, so SLIP6's
+ *  corner tape beyond it stays out */
+const S8B_L = { x: -2.55, y: -12.05, h: 2.0, h1: 2.0 };
 /** the box's thick wall, inked on "sealed up tight" (sweep 7, lens B): its thickness and hatch pitch (cm); the outer line
  *  and the corner bolts on "sealed", the hatch on "up tight" */
 const BOX_WALL = { w: 0.34, pitch: 0.13, weight: 0.04, hatchWeight: 0.022 };
@@ -114,7 +120,9 @@ const ESCAPE_END: [number, number] = [-0.22, -11.7];
 /** the typed slips: S1 (right of the line, cleared before the rule trays land), S4, S6 */
 const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
 const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
-const SLIP6 = { x: 7.7, y: -11.5, w: 13.4, h: 2.4, rot: -0.008, inset: 0.08 };
+/** (sweep 7 window 8: its left end 1 cm further from the red line, x 7.7 → 8.2 and w 13.4 → 12.4, so its corner tape no
+ *  longer reaches over the line into S8's closes; the right end stays at 14.4, inside the page's edge) */
+const SLIP6 = { x: 8.2, y: -11.5, w: 12.4, h: 2.4, rot: -0.008, inset: 0.08 };
 /** how high SLIP6 falls from (cm), and how long after "looking" it lands (its whole fall inside S6c, after the cut) */
 const SLIP6_DROP_H = 3.5;
 const SLIP6_AFTER = 0.4;
@@ -700,8 +708,9 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   }
   if (ft < T.outsideEnd + 0.15) {
     // cut: out through the skip, the blue line running to the red line
-    const a = frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovL: 30, fovP: 44, low: P ? S8_LOW_P : L });
-    const b = frame(cin, [-2.2, -12.4, 0.2], 8.4, 5.0, [0.05, -0.6, 0.8], { fovL: 30, fovP: 44, low: P ? S8_LOW_P : L });
+    // (16:9: a close on the escape, `S8B_L`; 9:16 keeps its framing)
+    const a = P ? frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovP: 44, low: S8_LOW_P }) : frame(cin, [S8B_L.x, S8B_L.y, 0.2], 1, S8B_L.h, [0.06, -0.6, 0.8], { fovL: 30, low: L });
+    const b = P ? frame(cin, [-2.2, -12.4, 0.2], 8.4, 5.0, [0.05, -0.6, 0.8], { fovP: 44, low: S8_LOW_P }) : frame(cin, [S8B_L.x, S8B_L.y, 0.2], 1, S8B_L.h1, [0.05, -0.6, 0.8], { fovL: 30, low: L });
     return { v: drift(a, b, T.hacked, T.outsideEnd), ap: 0.1 };
   }
   // cut wide for the tail: everything on the page, the line down the middle; a slow pull back
