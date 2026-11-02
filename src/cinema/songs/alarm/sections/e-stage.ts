@@ -59,9 +59,29 @@ export const HEM_GAP = 0.05;
 /** the flames' size on the tab curtains and the proscenium (al-fire's scale: bigger tongues read as a blaze) */
 export const FLAME_SCALE = 1.0;
 /** the sheet fires (al-fire's sheet: one continuous field): how deep the burning band is, how bright, and the char */
-export const SHEET = { band: 0.62, intensity: 1.0, scorch: { edge: 0.15, glow: 1.2, spread: 0.1 } };
+export const SHEET = { band: 1.2, intensity: 0.85, scorch: { edge: 0.15, glow: 1.2, spread: 0.1 } };
 /** the tab fires' own light (al-fire's lightPower; it lights the easel, the box and the stage's sides) */
 export const FIRE_LIGHT = 1.5;
+/**
+ * (mv7 w11) THE LIVE FIRE's dressing (al-fire's live sheet: soft tongues on a blackbody ramp, the band below the
+ * front burning in patches over the char; its look constants are al-fire's LIVE_SHEET / LIVE_SMOKE):
+ *   patch      how patchy each sheet's band burns (0 a solid wall of flame, 1 islands over the char): the tabs and
+ *              the proscenium show their char between the patches; the floor and the fire behind the screen's hole
+ *              stay walls of flame
+ *   floor      the floor fire's climbed front (fraction of its h) and its band (×h: deeper than h, so it burns down
+ *              to the boards with no foot)
+ *   behind     the fire seen through the burned screen's hole: a sheet now (it was a box of instanced tongues that
+ *              read as vertical streaks): w, h, its front and band, its tongue scale
+ *   drift      the smoke's draught (m over a puff's life, +z toward the house): it rolls out under and over the arch
+ */
+export const LIVE_FIRE = {
+  patch: { tabs: 0.85, pros: 0.85, valance: 0.6, floor: 0.3, behind: 0.25 },
+  floor: { front: 0.7, band: 2.0 },
+  behind: { w: 3.4, h: 3.0, front: 0.7, band: 1.6, scale: 1.2 },
+  drift: { tabs: [0, 0.4, 1.4] as Arr3, valance: [0, 0, 0.8] as Arr3, floor: [0, 0, 1.2] as Arr3 },
+  /** the floor fire's smoke as a fraction of al-fire's default (it rises in front of the screen: at full it buried it) */
+  smoke: { floor: 0.5 },
+};
 /**
  * THE FLARE: the bridge hands over a dark house; the follow-spot snaps on him in the dark, and on his first sung
  * word ("I") the fire WHOOMPS up across the stage behind him (out of the film and into the house). Before it the
@@ -270,12 +290,13 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   // smoke rolls out flat under the painted sky (the ceiling, in each fire's local frame: its group sits on the stage)
   const CEIL = HOUSE.walls.ceil - 0.6 - Y0;
   const mk = (region: FireRegion, o: Partial<AlFireOpts> = {}) => AlFire.create(cin, { mode: 'live', region, ceiling: CEIL, ...o });
-  const tabL = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 3, scale: FLAME_SCALE, band: SHEET.band, intensity: SHEET.intensity, lightPower: FIRE_LIGHT });
-  const tabR = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 4, scale: FLAME_SCALE, band: SHEET.band, intensity: SHEET.intensity, lightPower: FIRE_LIGHT });
+  const LF = LIVE_FIRE;
+  const tabL = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 3, scale: FLAME_SCALE, band: SHEET.band, intensity: SHEET.intensity, lightPower: FIRE_LIGHT, patch: LF.patch.tabs, smokeDrift: LF.drift.tabs });
+  const tabR = mk({ kind: 'sheet', w: 1.7, h: P.h - 0.3 }, { seed: 4, scale: FLAME_SCALE, band: SHEET.band, intensity: SHEET.intensity, lightPower: FIRE_LIGHT, patch: LF.patch.tabs, smokeDrift: LF.drift.tabs });
   tabL.group.position.set(-P.w / 2 + 1.05, Y0, HOUSE.tabsZ + 0.12);
   tabR.group.position.set(P.w / 2 - 1.05, Y0, HOUSE.tabsZ + 0.12);
-  const prosL = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 5, light: false, scale: FLAME_SCALE * 0.8, band: SHEET.band * 0.9, intensity: SHEET.intensity });
-  const prosR = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 6, light: false, scale: FLAME_SCALE * 0.8, band: SHEET.band * 0.9, intensity: SHEET.intensity });
+  const prosL = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 5, light: false, scale: FLAME_SCALE * 0.8, band: SHEET.band * 0.9, intensity: SHEET.intensity, patch: LF.patch.pros, smokeDrift: LF.drift.tabs });
+  const prosR = mk({ kind: 'sheet', w: 0.7, h: P.h }, { seed: 6, light: false, scale: FLAME_SCALE * 0.8, band: SHEET.band * 0.9, intensity: SHEET.intensity, patch: LF.patch.pros, smokeDrift: LF.drift.tabs });
   // the tab curtains char and glow where the fire has climbed (B's scorch on A's velvet)
   const [tabMeshL, tabMeshR] = house.mounts.tabs;
   if (tabMeshL) tabL.scorch(tabMeshL.material as THREE.MeshStandardMaterial, SHEET.scorch);
@@ -284,9 +305,9 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   prosR.group.position.set(P.w / 2 - 0.25, Y0, CURTAIN_Z - 0.08);
   // the valance's swags and the stage floor burn as sheets (one continuous field; a 'line' reads as a picket fence
   // of tongues at this scale): the valance fully engulfed (band 1), the floor fire a low wall of flame
-  const valance = mk({ kind: 'sheet', w: P.w - 0.6, h: 1.3 }, { seed: 11, light: false, band: 1.0, intensity: SHEET.intensity, ceiling: HOUSE.walls.ceil - 0.6 - (Y0 + P.h - 1.2) });
+  const valance = mk({ kind: 'sheet', w: P.w - 0.6, h: 1.3 }, { seed: 11, light: false, band: 1.0, intensity: SHEET.intensity, ceiling: HOUSE.walls.ceil - 0.6 - (Y0 + P.h - 1.2), patch: LF.patch.valance, smokeDrift: LF.drift.valance });
   valance.group.position.set(0, Y0 + P.h - 1.2, P.z - 0.02);
-  const floorFire = mk({ kind: 'sheet', w: 8.4, h: 1.7 }, { seed: 12, lightPower: 1.2, band: 1.0, intensity: SHEET.intensity });
+  const floorFire = mk({ kind: 'sheet', w: 8.4, h: 1.7 }, { seed: 12, lightPower: 1.2, band: LF.floor.band, intensity: SHEET.intensity, patch: LF.patch.floor, smokeDrift: LF.drift.floor });
   floorFire.group.position.set(0, Y0, HOUSE.screen.z + 1.0);
   const booth = mk({ kind: 'box', w: 2.2, d: 0.6, h: 1.4 }, { seed: 7, lightPower: 2, ceiling: HOUSE.walls.ceil - 0.3 - (HOUSE.booth.y - 0.9) });
   booth.group.position.set(HOUSE.booth.x, HOUSE.booth.y - 0.9, HOUSE.booth.z - 0.5);
@@ -297,9 +318,10 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   const hole = scr.holeLocal(HOUSE.screen.w, HOUSE.screen.h).add(scr.mesh.position);
   // (between A's black backstage mask, 5 cm behind its screen, and the burned screen in front)
   const bBase = Math.max(HOUSE.screen.cy - HOUSE.screen.h / 2 + 0.15, hole.y - 1.4);
-  const behind = mk({ kind: 'box', w: 3.4, d: 0.03, h: 3.0 }, { seed: 10, scale: 1.7, lightPower: 0.9, ceiling: HOUSE.walls.ceil - 0.6 - bBase });
+  const behind = mk({ kind: 'sheet', w: LF.behind.w, h: LF.behind.h }, { seed: 10, scale: LF.behind.scale, band: LF.behind.band, patch: LF.patch.behind, lightPower: 0.9, ceiling: HOUSE.walls.ceil - 0.6 - bBase });
   behind.group.position.set(hole.x, bBase, HOUSE.screen.z - 0.03);
   behind.level([...FLARE(T, 0.12), { t: T.i1 + FLARE_T.up, v: 1.0 }]);
+  behind.front([{ t: 0, v: LF.behind.front }]);
   root.add(behind.group);
   const hem = mk({ kind: 'line', a: [-P.w / 2 + 0.6, 0, 0], b: [P.w / 2 - 0.6, 0, 0], h: 0.5 }, { seed: 8, light: false });
   hem.group.position.set(0, Y0, CURTAIN_Z - 0.35);
@@ -316,7 +338,8 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   ]);
   valance.front([{ t: 0, v: 1 }]);
   floorFire.level(FIRE.floor(T));
-  floorFire.front([{ t: 0, v: 1 }]);
+  floorFire.front([{ t: 0, v: LF.floor.front }]);
+  floorFire.smoke(FIRE.floor(T).map((k) => ({ t: k.t - 0.6, v: Math.min(1, k.v * 1.4) * LF.smoke.floor })));
   tabL.level(FIRE.tabs(T));
   tabR.level(FIRE.tabs(T));
   tabL.front(FIRE.tabsFront(T));

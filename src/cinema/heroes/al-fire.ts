@@ -85,6 +85,10 @@ export interface AlFireOpts {
   intensity?: number;
   /** the smoke's colour (default a dark smoke; a lit haze against a dark ground wants a lighter grey) */
   smokeColor?: string;
+  /** (live sheet, mv7 w11) how patchy the band below the front burns: 0 a solid wall, 1 soft islands over the char (default LIVE_SHEET.patch) */
+  patch?: number;
+  /** (mv7 w11) the smoke's drift over a puff's life (m, the group's frame): e.g. [0, 0, 1.5] rolls it out toward the house */
+  smokeDrift?: [number, number, number];
 }
 
 const hash = (n: number) => {
@@ -93,6 +97,22 @@ const hash = (n: number) => {
 };
 
 let fireCount = 0;
+
+/**
+ * (mv7 w11) THE LIVE SHEET FIRE's look (the final's curtains, proscenium, valance, floor; film mode is unchanged):
+ *   lick   how far the tongues reach above the burning front, in tongue heights: lick[0] + lick[1] × level
+ *   rise   how fast the big shapes [0] and the fine flicker [1] climb (noise units a second; ×2 = tongues a second)
+ *   patch  how patchy the band below the front burns (0 a solid wall of flame, 1 soft islands over the char)
+ *   patchLick how far each island's own flame reaches up from it (tongue heights)
+ *   yellow the ramp's yellow step between orange and white-hot (linear HDR multiplier on AL.fireWhite × AL.flame)
+ */
+/**
+ * (mv7 w11) THE LIVE SMOKE's look (film mode is unchanged): a puff's size × size (on the region's default), its
+ * peak opacity (alpha), how much of the fire's light it carries all through (lit) and on its low underside (under),
+ * how much it thins over its life (thin: 0.6 = to 40% by the time it fades)
+ */
+export const LIVE_SMOKE = { size: 1.8, alpha: 0.42, lit: 0.2, under: 0.55, thin: 0.6 };
+export const LIVE_SHEET = { lick: [0.8, 0.7] as [number, number], rise: [0.9, 2.0] as [number, number], patch: 0.85, patchLick: 0.9, yellow: 2.2 };
 
 /** the burning front's ragged line on a sheet (GLSL; x and H in metres, t seconds): flames, smoke and scorch agree */
 const RAG = (x: string, t: string, H: string) =>
@@ -211,8 +231,13 @@ const SHEET_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 const SHEET_FRAG = /* glsl */ `
-  uniform float uTime, uLevel, uFront, uH, uBand, uTongue, uFilm, uI, uStep;
-  uniform vec3 uHot, uMid, uEdge, uDye;
+  uniform float uTime, uLevel, uFront, uH, uBand, uTongue, uFilm, uI, uStep, uPatch;
+  uniform vec3 uHot, uMid, uEdge, uDye, uYel;
+  // (live) how far the licks reach above the front, in tongues: x + y × level; how fast the big shapes and the fine
+  // flicker rise (tongue heights a second)
+  const vec2 LIVE_LICK = vec2(${LIVE_SHEET.lick[0].toFixed(3)}, ${LIVE_SHEET.lick[1].toFixed(3)});
+  const vec2 LIVE_RISE = vec2(${LIVE_SHEET.rise[0].toFixed(3)}, ${LIVE_SHEET.rise[1].toFixed(3)});
+  const float LIVE_PATCH_LICK = ${LIVE_SHEET.patchLick.toFixed(3)};
   varying vec2 vP;
   ${NOISE}
   float field(vec2 p, float t){
@@ -248,8 +273,53 @@ const SHEET_FRAG = /* glsl */ `
     temp = mix(0.12, temp, flame);
     return max(flame, bed * 0.45) * smoothstep(0.0, 0.15, lv);
   }
+  // LIVE (mv7 w11): a real fire on the cloth. One heat field H(p): tall rising noise carved by a profile (full at
+  // the ragged front, falling off over the licks above it, burning on in soft patches through the band below it).
+  // Colour AND brightness both come from H through a blackbody ramp (soot-dark → deep red → orange → yellow →
+  // white-hot), so no edge is a threshold: every tongue fades out through red at its rim and its tip.
+  vec3 rampLive(float h){
+    vec3 c = uEdge * smoothstep(0.0, 0.24, h);
+    c = mix(c, uMid, smoothstep(0.2, 0.55, h));
+    c = mix(c, uYel, smoothstep(0.52, 0.86, h));
+    return mix(c, uHot, smoothstep(0.84, 1.0, h));
+  }
+  float heatLive(vec2 p, float t){
+    float lv = clamp(uLevel, 0.0, 1.5);
+    float L = uTongue * (LIVE_LICK.x + LIVE_LICK.y * lv);
+    float front = uFront * uH + ${RAG('p.x', 't', 'uH')};
+    float r = p.y - front;
+    vec2 q = p / uTongue;
+    // the licks curl: x warped by a slow noise that grows with height above the front
+    float wv = fbm3(vec3(q.x * 0.55, q.y * 0.4 - t * 0.7, t * 0.12 + 9.0)) - 0.5;
+    q.x += wv * (0.45 + 0.7 * clamp(r / L, 0.0, 1.0));
+    // tongues: noise stretched tall and rising; the big shapes slower than the flicker inside them
+    float n1 = fbm3(vec3(q.x * 1.5, q.y * 0.5 - t * LIVE_RISE.x, t * 0.16));
+    float n2 = fbm3(vec3(q.x * 3.4 + 3.1, q.y * 1.1 - t * LIVE_RISE.y, t * 0.3 + 2.0));
+    float n = clamp((n1 * 0.7 + n2 * 0.3 - 0.5) * 2.3 + 0.5, 0.0, 1.0);
+    float above = 1.0 - max(r, 0.0) / L;
+    // below the front the cloth is mostly char: the fire burns on there in soft patches that thin toward the foot
+    float d = max(-r, 0.0) / max(uBand, 1e-3);
+    // each burning patch is a small fire of its own: its flame reaches up from the patch (the patch map sampled
+    // below p, weaker the further below), so the noise carves licks above every island instead of a soft blob
+    float pa = 0.0;
+    for (int k = 0; k < 4; k++) {
+      float dy = float(k) * LIVE_PATCH_LICK / 3.0;
+      float m = smoothstep(0.36, 0.66, fbm3(vec3(q.x * 0.8, (q.y - dy) * 0.42 - t * 0.1, 5.0)));
+      pa = max(pa, m * (1.0 - float(k) * 0.24));
+    }
+    float below = mix(1.0, mix(1.0, pa, uPatch), smoothstep(0.0, 0.3, d)) * (1.0 - smoothstep(0.7, 1.0, d));
+    float prof = r > 0.0 ? above : below;
+    prof *= step(0.0015, uFront) * smoothstep(-0.02, 0.06, p.y + 0.02);
+    return clamp(n + prof - 1.0, 0.0, 1.0) * smoothstep(0.0, 0.15, lv);
+  }
   void main(){
     float t = uTime;
+    if (uFilm < 0.5) {
+      float h = heatLive(vP, t);
+      if (h < 0.004) discard;
+      gl_FragColor = vec4(rampLive(h) * uI, 1.0);
+      return;
+    }
     float temp;
     float a = fire(vP, t, temp);
     if (uFilm > 0.5) {
@@ -273,7 +343,7 @@ const SHEET_FRAG = /* glsl */ `
 const SMOKE_VERT = /* glsl */ `
   attribute vec4 aS; // birth offset (0..1 of the cycle), seed, x along the region (0..1), z jitter
   uniform float uTime, uDensity, uLife, uRise, uCeil, uHasCeil, uSpread, uSize;
-  uniform vec3 uA, uB; uniform float uSheet, uFrontY;
+  uniform vec3 uA, uB, uDrift; uniform float uSheet, uFrontY;
   varying vec2 vUv; varying float vA; varying float vSeed; varying float vLow; varying float vAge;
   float h1(float n){ return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
   void main(){
@@ -293,6 +363,8 @@ const SMOKE_VERT = /* glsl */ `
       p.y = min(p.y, uCeil) - 0.05 * h1(s * 4.4);
       p.x += sign(h1(s * 5.5) - 0.5) * over * uSpread;
     }
+    // (mv7 w11) a draught carries it (out under the arch toward the house), more as it ages
+    p += uDrift * pow(age, 1.4) * (0.7 + 0.6 * h1(s * 9.1));
     float size = uSize * (0.35 + 1.3 * age) * (0.7 + 0.6 * h1(s * 6.6));
     vAge = age;
     vLow = 1.0 - smoothstep(0.0, 0.5, age);
@@ -310,13 +382,29 @@ const SMOKE_VERT = /* glsl */ `
   }`;
 
 const SMOKE_FRAG = /* glsl */ `
-  uniform float uTime, uGlow;
+  uniform float uTime, uGlow, uLive;
   uniform vec3 uSmoke, uLit;
   varying vec2 vUv; varying float vA; varying float vSeed; varying float vLow; varying float vAge;
   ${NOISE}
   void main(){
     vec2 p = vUv - 0.5;
     float t = uTime * 0.22;
+    if (uLive > 0.5) {
+      // (mv7 w11) LIVE: a soft volume, not a mottle: low-frequency density that billows slowly, a round soft body
+      // that thins as the puff grows; the fire lights it (warm through all of it, hot on its underside while low)
+      vec3 q = vec3(vUv * 1.2, vSeed * 0.37);
+      vec2 warp = vec2(fbm3(q + vec3(0.0, -t, 0.0)), fbm3(q + vec3(5.2, -t, 1.3))) - 0.5;
+      float n = fbm3(vec3((vUv + warp * 0.55) * 1.7, vSeed * 0.37 + t * 0.4));
+      float r = length(p) * 2.0;
+      float body = 1.0 - smoothstep(0.15, 1.0, r + (n - 0.5) * 0.75);
+      // it thins as it rises and spreads
+      float a = body * body * (0.5 + 0.5 * n) * vA * (1.0 - ${LIVE_SMOKE.thin.toFixed(3)} * vAge) * ${LIVE_SMOKE.alpha.toFixed(3)};
+      if (a < 0.002) discard;
+      float under = smoothstep(0.3, -0.5, p.y) * (0.3 + 0.7 * vLow);
+      vec3 col = uSmoke * (0.8 + 0.4 * n) + uLit * uGlow * (${LIVE_SMOKE.lit.toFixed(3)} * (0.4 + 0.6 * vLow) + under * ${LIVE_SMOKE.under.toFixed(3)});
+      gl_FragColor = vec4(col, a);
+      return;
+    }
     // curling smoke: domain-warped noise gives tendrils and billows, not blobs
     vec3 q = vec3(vUv * 2.2, vSeed * 0.37);
     vec2 warp = vec2(fbm3(q + vec3(0.0, -t, 0.0)), fbm3(q + vec3(5.2, -t, 1.3))) - 0.5;
@@ -506,6 +594,8 @@ export class AlFire {
             uTime: { value: 0 }, uLevel: { value: 0 }, uFront: { value: 0 }, uH: { value: h }, uBand: { value: band }, uTongue: { value: tongueH * sc },
             uW: { value: len }, uTop: { value: top }, uFilm: { value: film ? 1 : 0 }, uI: { value: (film ? 1.6 : 1.0) * (o.intensity ?? 1) }, uStep: { value: 0 },
             uHot: { value: new THREE.Color(AL.fireWhite).multiplyScalar(3.2) }, uMid: { value: new THREE.Color(AL.flame).multiplyScalar(2.0) }, uEdge: { value: new THREE.Color('#A8281A').multiplyScalar(1.1) },
+            uYel: { value: new THREE.Color(AL.fireWhite).multiply(new THREE.Color(AL.flame)).lerp(new THREE.Color(AL.fireWhite), 0.35).multiplyScalar(LIVE_SHEET.yellow) },
+            uPatch: { value: o.patch ?? LIVE_SHEET.patch },
             uDye: { value: dye },
           },
           vertexShader: SHEET_VERT,
@@ -538,7 +628,8 @@ export class AlFire {
       new THREE.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 }, uDensity: { value: 0 }, uLife: { value: 5.5 }, uRise: { value: Math.max(0.6, h * 2.6) },
-          uCeil: { value: o.ceiling ?? 0 }, uHasCeil: { value: o.ceiling != null ? 1 : 0 }, uSpread: { value: 1.6 }, uSize: { value: Math.max(0.18, Math.min(0.9, (len + h) * 0.35)) * sc },
+          uCeil: { value: o.ceiling ?? 0 }, uHasCeil: { value: o.ceiling != null ? 1 : 0 }, uSpread: { value: 1.6 }, uSize: { value: Math.max(0.18, Math.min(0.9, (len + h) * 0.35)) * sc * (film ? 1 : LIVE_SMOKE.size) },
+          uLive: { value: film ? 0 : 1 }, uDrift: { value: new THREE.Vector3(...(o.smokeDrift ?? [0, 0, 0])) },
           uA: { value: a.clone().setY(a.y + tongueH * 0.6) }, uB: { value: b.clone().setY(b.y + tongueH * 0.6) }, uSheet: { value: sheet ? 1 : 0 }, uFrontY: { value: 0 },
           uGlow: { value: 0 },
           uSmoke: { value: new THREE.Color(o.smokeColor ?? (film ? '#4A4844' : AL.smoke)) },
