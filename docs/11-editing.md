@@ -107,6 +107,14 @@ The copy.ts refactors of both films were verified this way. The scripts and tabl
 
 Releases are versioned, so the live film never breaks mid-update.
 
+**The current release command (since 2026-10-30; use this, the manual recipe below is what it automates).** From `~/code/iabied-musical`, with the films by number:
+
+```bash
+ONLY="NN" nohup bash tools/mvqa/releasesome.sh <sha> 3 > /dev/null 2>&1 &
+```
+
+It renders 1920x1080 and 1080x1920 (`--crf 20 --maxrate 16M`) from that commit in its own worktree (`out/wt-release2`, :5292), checks every render, packages HLS into the next `out/films-site/<slug>/rN`, makes the 720p fallbacks, deploys the films site with wrangler (never `--force`; first move superseded revs to the Dropbox `out/films-archive`, the 20,000-file cap), then commits the catalog and deploys the site. Watch `tail -f out/release/mv/<sha8>/release.log`; rerun the same command to resume. The Japanese/Chinese read-along cuts and lyric looks follow it (docs/13-handoff.md › How to continue, steps 3-4). One render by hand: `npx tsx render/render.ts --video <id> --w 1920 --h 1080 --workers 4 --base http://127.0.0.1:<port> --crf 20 --maxrate 16M --audio public/audio/<slug>.m4a --out <file>.mp4` (and `--w 1080 --h 1920`).
+
 1. **Final render from an isolated worktree** at the committed HEAD, so no half-finished edit leaks in:
    ```bash
    git worktree add --detach out/wt HEAD
