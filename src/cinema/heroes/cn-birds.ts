@@ -127,6 +127,9 @@ export const DOVE = {
    *  the back, and seen from above and behind (intro E, 23.6-28.2, both aspects) its underside, lit by the nest, stood
    *  over her back as a flat tan card. `?cndove=sitFore=1,0.1,0` = before */
   sitFore: [1.0, -0.1, -0.1],
+  /** standing with `BirdPose.tuck` (a bird about to settle: intro E's landing): the left forearm's aim at tuck 1. At
+   *  `sitFore` the standing wrist poked a small tan point through the mantle at her shoulder (23.75); less in, more down */
+  tuckFore: [1.0, -0.15, -0.05],
   /** settled: the hands' roll (the primaries' fan turned flat against the flank, not out sideways) */
   lowRoll: 0.6,
   lowRollR: 0.6,
@@ -259,6 +262,10 @@ export interface BirdPose {
   clipT?: number;
   /** 0 closed (default, every pose) .. 1 open: open it only on purpose */
   beak?: number;
+  /** standing: 0 (default, every pose) .. 1 how far the left forearm folds down and in toward `DOVE.tuckFore`, for a bird
+   *  about to settle (intro E's landing on the lit nest: at `DOVE.fore` the leading edge stood over her back line as a
+   *  tan card). Folding every standing bird so drooped their primaries toward the legs (ch HERE, 97.5): rejected */
+  tuck?: number;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -1268,7 +1275,8 @@ export class Bird {
       };
       this.aimChain(sh, sh, el, Fb.clone().multiplyScalar(-D.hum[0]).addScaledVector(Ub, D.hum[1]).addScaledVector(out, D.hum[2]), k);
       rollAbout(sh, el, sideKey === 'R' ? -D.rollHumR : D.rollHum);
-      const foreA = sideKey === 'R' ? (low ? D.lowForeR : D.foreR) : low ? (act === 'sit' ? D.sitFore : D.lowFore) : D.fore;
+      const tk = clamp01(p.tuck ?? 0);
+      const foreA = sideKey === 'R' ? (low ? D.lowForeR : D.foreR) : low ? (act === 'sit' ? D.sitFore : D.lowFore) : tk > 0 ? D.fore.map((x, i) => lerp(x, D.tuckFore[i], tk)) : D.fore;
       this.aimChain(el, el, wr, Fb.clone().multiplyScalar(foreA[0]).addScaledVector(Ub, foreA[1]).addScaledVector(out, foreA[2]), k);
       rollAbout(el, wr, D.rollFore);
       const hand = sideKey === 'R' ? (low ? D.lowHandR : D.handR) : low ? D.lowHand : D.hand;
