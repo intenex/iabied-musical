@@ -137,6 +137,10 @@ const F_WIDE = { cam: [0.0, 2.3, 2.9], aim: [0.02, 0, -0.15], fov: 40 };
  *  intensity, cone angle (rad), where it hangs and what it points at (the map's centre + `at` / `aim`, m; aimed a
  *  little south so the bare beach past the map's far edge falls into the penumbra) */
 const F_LAMP = { intensity: 10, angle: 0.8, at: [-0.4, 2.8, 1.8], aim: [0, 0, 0.3] };
+/** A (once the camera is on the envelope) and B: a soft warm wash over the whole chart from F_LAMP's place (the body
+ *  light, free there), so the paper continents and their paint read while the key keeps the envelope / the ship the
+ *  brightest thing (sweep 7: a black ocean with thin gold coasts) */
+const MAP_WASH = { intensity: 7, angle: 0.85, penumbra: 1 };
 /** F: the fans round the post */
 const FAN_N = 26;
 /** G: the line from the mind arrives in the dark head on "hits" + LINE_LAG, travelling LINE_DUR */
@@ -280,6 +284,18 @@ interface Cam {
   ap: number;
   focus?: number;
 }
+/** the chart's wash (MAP_WASH, hung at F_LAMP's place) on the body light, at k (0 = off) */
+function mapWash(st: DiagramStage, k: number) {
+  const M = STAGE.map;
+  const mc = V(M.x, st.ground(M.x, M.z), M.z);
+  W.bodyLight.intensity = MAP_WASH.intensity * k;
+  W.bodyLight.angle = MAP_WASH.angle;
+  W.bodyLight.penumbra = MAP_WASH.penumbra;
+  W.bodyLight.position.copy(mc.clone().add(V(F_LAMP.at[0], F_LAMP.at[1], F_LAMP.at[2])));
+  W.bodyLight.target.position.copy(mc.clone().add(V(F_LAMP.aim[0], F_LAMP.aim[1], F_LAMP.aim[2])));
+  W.bodyLight.target.updateMatrixWorld();
+}
+
 function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   if (s === 'A') {
@@ -715,17 +731,19 @@ const section: CinemaSection = {
       // the knowledge map: a tight pool on the held stone (physics), a dim wash on the body, the head left dark
       st.aimKey(W.fig.stoneWorld().add(V(0.6, 1.6, 1.4)), W.fig.stoneWorld(), lerp(20, STONE_POOL.intensity, knowledge), lerp(0.3, STONE_POOL.angle, knowledge), 0.4);
       W.bodyLight.intensity = BODY_LIGHT * knowledge;
+      W.bodyLight.angle = 0.32;
+      W.bodyLight.penumbra = 0.8;
       W.bodyLight.position.copy(st.at(0.9, 0.6, 2.2));
       W.bodyLight.target.position.copy(st.at(0.05, 0.75, 0));
       W.bodyLight.target.updateMatrixWorld();
     } else if (s === 'A') {
       // the key cuts with the camera: on the figure, then on the envelope
       const u = sub.frameT < cableT0() + A_CUT_LAG ? 0 : 1;
-      W.bodyLight.intensity = 0;
+      mapWash(st, u);
       st.aimKey(st.at(1.4, 2.3, 2.4).lerp(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)), u), st.at(0.1, 0.8, 0).lerp(ll(PLACE.veracruz, 0.05), u), lerp(20, 5, u), lerp(0.36, 0.42, u), 0.85);
     } else {
       // over the map: a warm pool on the station the camera looks at
-      W.bodyLight.intensity = 0;
+      mapWash(st, s === 'B' ? 1 : 0);
       const focus = camFor(ctx, s, t, sub.frameT).tgt;
       if (s === 'F' && sub.frameT < T.and - F_CUT_LEAD) {
         // the wide over the world: the lamp opens to the whole chart
