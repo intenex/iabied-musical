@@ -413,4 +413,6 @@ export const OUTRO = {
   plinthSub: 'CONTENTS: UNKNOWN',
   /** shot D "Join us next week, when our contestant is all of humanity!": the podium's split-flap nameplate riffles to this on "humanity" (src: lyrics) */
   contestant: 'HUMANITY',
+  /** shot E1 "…all of humanity!": the red boxes over the doors in the house's back wall, behind the audience (sections/outro-house.ts) */
+  exit: 'EXIT',
 };

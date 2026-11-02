@@ -8,6 +8,7 @@ import { VOICES } from '../look.ts';
 import { OUTRO } from '../copy.ts';
 import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
 import { QBeam } from '../../../heroes/qz-rig.ts';
+import { HouseBack } from './outro-house.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { RuleCard } from './intro-rule.ts';
 import { EStage } from './ch2-stage.ts';
@@ -133,6 +134,8 @@ let dark: DarkStudio;
 let card: RuleCard;
 /** the podium spot's visible cone in the haze (A's QBeam) */
 let podiumBeam: QBeam;
+/** E1: the back of the house over the audience's heads (outro-house.ts) */
+let houseBack: HouseBack;
 
 /** frame time t is inside outro C's whip-pan */
 function inWhip(t: number) {
@@ -254,6 +257,8 @@ const section: CinemaSection = {
     S.studio.stage.add(card.group);
     podiumBeam = new QBeam(11, PODIUM_SPOT.angle);
     ctx.group.add(podiumBeam.mesh);
+    houseBack = await HouseBack.create(S.studio.env);
+    S.studio.stage.add(houseBack.group);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const t = sub.t;
@@ -330,6 +335,8 @@ const section: CinemaSection = {
     // the podium spot's cone in the haze, so the empty podium sits in a visible shaft of light
     const pk = t >= T.next + 0.3 && t < T.all + 0.4 ? smooth(seg(t, T.next + 0.3, T.next + 0.6)) * (1 - smooth(seg(t, T.all, T.all + 0.4))) : 0;
     podiumBeam.pose({ pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: new THREE.Color(PODIUM_SPOT.color), power: PODIUM_SPOT.power * pk, outer: PODIUM_SPOT.angle, inner: PODIUM_SPOT.angle * 0.5 }, PODIUM_BEAM_DENS, 0, -7);
+    // the house's back wall: only E1 looks out over the audience at it (E's camera stands in front of it)
+    houseBack.group.visible = shot === 'e1';
     gradeStudio(cin, { exposure: 1.0, bloom: shot === 'c' ? C_GRADE.bloom : undefined });
     if (shot === 'c') cin.grade.halation = C_GRADE.halation;
     // the switch-off
