@@ -51,9 +51,15 @@ const BOSS_LIFT = 7.4;
 const BOSS_FRONT = -1.6;
 /** how far toward the speaking boss the slogan framing leans (fraction of his x) */
 const BOSS_LEAN = 0.45;
-/** S5 the emblem framing, and when the camera leaves the stage for it (after "AI") */
-const EMBLEM_SIZE = 22;
-const EMBLEM_Y = -2.4;
+/**
+ * S5 the emblem framing, and when the camera leaves the stage for it (after "AI"). 16:9 (sweep 7, pass 12): the whole
+ * emblem as an emblem book sets it, the motto THE AI SHALL FIX THE AI over the picture over the reader's note, all
+ * above the lyric (it was framed on the picture, y -2.4 size 22: the motto was off the top and the roundel cut by
+ * the frame's edge). 9:16 (EMBLEM_P) already held all three.
+ */
+const EMBLEM_SIZE = 24.8;
+const EMBLEM_Y = -0.1;
+const EMBLEM_P = { y: -2.4, size: 17 };
 const EMBLEM_AFTER = 0.55;
 /** W1/W2 */
 const WISH_SIZE = 32;
@@ -104,7 +110,7 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.s3 + BOSS_MOVE[0], BOSS_MOVE[1], bossAt(STAGE.bosses[2][0]), 0.008));
   // S5 the dial at SO CLOSE (the stage again), then across to the emblem
   k.push(cut(T.s4 - CUTS.word, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: 11.5, ap: APERTURE }), 0.008));
-  k.push(cut(T.ai + EMBLEM_AFTER, aim(book, -1, 0, EMBLEM_Y, P ? 17 : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
+  k.push(cut(T.ai + EMBLEM_AFTER, aim(book, -1, 0, P ? EMBLEM_P.y : EMBLEM_Y, P ? EMBLEM_P.size : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
   // W0 the turn: a cut to the spread
   k.push(cut(turns.wishes - CUTS.wide, aim(book, 1, -11, 0, P ? 30 : WISH_SIZE + 4, P, { elev: 52, ap: APERTURE * 0.6 })));
   // W1 the blueprint beside the well
