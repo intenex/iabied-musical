@@ -163,7 +163,7 @@ Files: `sections/ch1.ts` (shots, cameras, grade, HUD, lyric places), `ch1-time.t
 | S7 MODEST | → line 8 | the printer types RESULT: MODEST ✓ (re-timed onto "smart"); a still frame where the line spends the shot | SHARED.log entry | S7_CAM, PRINT_MODEST_LEAD, PRINT_FEED |
 | S8a SMART | line 8 → "smart" −0.12 | close on the paper: the head types A LITTLE SMART ✓ on "Just" at the frame's foot (re-timed from its night hour, which put it behind the moving head in the shot's last frames), it's fed up at once and holds still and sharp in the middle through "a little smart" (round 3: the close used to be a blurred carriage) | CHORUS_KIT.print.smart | S8A_CAM (9:16 nearer: the line fills the width), S8A_PUSH (a 2.5 cm creep, glide), SMART_PRINT_LEAD, PRINT_FEED |
 | S8b TILE | "smart" → line 8 end +0.35 | the panel's CAPABILITY: AS EXPECTED tile lights | SHARED.panel.capability | S8B_CAM |
-| S9 AFTER | → end − S9B_BARS bars | the after-glow: the tripod timer's run hand close (a creep) | — | S9_CAM |
+| S9 AFTER | → end − S9B_BARS bars | the after-glow: the tripod timer's run hand close (a creep); sweep 7: nearer along the same line, so the dial fills about half the frame's height (it sat small in a mostly black frame); keep its bezel clear of the read-along | — | S9_CAM |
 | S9b SKY | the last S9B_BARS bars (a cut on a downbeat) | behind the tripod: one slow crane and a tilt of the lens up the aisle to the skylight's star arcs | — | S9B_BARS, S9B_CAM (`pitch`, `yaw`) |
 
 ### CH2 shot table (pre2's hold ends ≈154.2 → its last line ends +0.25 ≈178.6; ch2-time.ts; boundaries in `bounds()`)
