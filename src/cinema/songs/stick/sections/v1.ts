@@ -94,6 +94,10 @@ const FLEET_EXTRA = [0.16, 0.32];
 const S4_CAM = { l: { a: new THREE.Vector3(26, 3.5, 30), b: new THREE.Vector3(20, 1.4, 21), fov: 42 }, p: { a: new THREE.Vector3(30, 4, 36), b: new THREE.Vector3(23, 1.6, 25), fov: 58 } };
 const S4_AIM = new THREE.Vector3(-2, 8, 0);
 const S4_GLOW = 1.6;
+/** the ship's far construction (its sea grid and long perspective rays, ps-ship `farConstruction`) shows only in S4,
+ *  rising with the flare from "how'd" - FAR_LEAD to "build"; in S1-S3 and S5-S7 the finished ship stands clean
+ *  (sweep 7: the rays crossed the sky behind it like wires in S3 and S7) */
+const FAR_LEAD = 0.1;
 /** S5: the skeptic by the fire, the tally board beside him, the lookout he answers ("sister") */
 const SKEPTIC_AT = new THREE.Vector3(0.9, 0, -0.9);
 const LOOKOUT_AT = new THREE.Vector3(-1.5, 0, -1.0);
@@ -229,7 +233,8 @@ const section: CinemaSection = {
     // ---- the ship
     const cons = shot === 'S4' ? lerp(0.2, 1, smooth(seg(t, T.howd - 0.1, T.build))) : shot === 'S1' || shot === 'S2' || shot === 'S3' ? 0.2 : 0.45;
     const glow = shot === 'S4' ? lerp(COMPARE_GLOW, S4_GLOW, smooth(seg(t, T.howd - 0.1, T.build + 0.3))) : shot === 'S1' || shot === 'S2' ? lerp(1, COMPARE_GLOW, smooth(seg(t, T.war - 0.3, T.canoe))) : shot === 'S3' ? COMPARE_GLOW : 1;
-    S.ship.update(t, { draw: 1, glow, construction: cons, pos: SHIP_AT, heading: SHIP_HEADING, light: 1, bob: shot === 'S3' ? 0.4 : 1 });
+    const far = shot === 'S4' ? smooth(seg(t, T.howd - FAR_LEAD, T.build)) : 0;
+    S.ship.update(t, { draw: 1, glow, construction: cons, farConstruction: far, pos: SHIP_AT, heading: SHIP_HEADING, light: 1, bob: shot === 'S3' ? 0.4 : 1 });
 
     // ---- S1: the canoe springs up in front of the hull, stern to stern; the rule draws
     const cUp = easeOutBack(seg(t, T.canoe - CANOE_LEAD, T.canoe + 0.15), 1.2);

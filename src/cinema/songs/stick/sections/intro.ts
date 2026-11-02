@@ -119,6 +119,12 @@ const SHIP_DRAW_WIDTH = 2.6;
 /** the ship draws itself over [water − SHIP_LEAD, seen end + SHIP_TAIL] */
 const SHIP_LEAD = 0.05;
 const SHIP_TAIL = 0.6;
+/** I5/I6: the far construction (the ship's sea grid and long perspective rays, ps-ship `farConstruction`) draws
+ *  first, then fades out while the hull completes (over `draw` FAR_FADE[0] → [1], about 19.0-21.4 s), so the finished
+ *  galleon stands clean on "seen" (sweep 7: the rays stood across the sky like wires); the hull's own construction
+ *  eases down to SHIP_CONS.after over `draw` SHIP_CONS.ease (it switched 1 → 0.45 in one frame at draw = 1) */
+const FAR_FADE = [0.6, 0.95] as const;
+const SHIP_CONS = { after: 0.45, ease: [0.85, 1] as const };
 /** focus racks from YOU to the horizon over [and, water] */
 const RACK = 0.9;
 /** the line of warriors (left to right) and which way each faces: they look toward YOU in the middle */
@@ -233,7 +239,7 @@ const section: CinemaSection = {
     // ---- the ship draws itself on the horizon
     const draw = Math.pow(seg(t, T.water - SHIP_LEAD, T.seenEnd + SHIP_TAIL), 0.7);
     // the lines burn a little brighter while they draw (thin and far: they must read from the beach)
-    S.ship.update(t, { draw, glow: 1 + 0.6 * (1 - draw), width: lerp(SHIP_DRAW_WIDTH, 1.6, smooth(seg(draw, 0.6, 1))), detail: 2.5, construction: draw < 1 ? 1 : 0.45, pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
+    S.ship.update(t, { draw, glow: 1 + 0.6 * (1 - draw), width: lerp(SHIP_DRAW_WIDTH, 1.6, smooth(seg(draw, 0.6, 1))), detail: 2.5, construction: lerp(1, SHIP_CONS.after, smooth(seg(draw, SHIP_CONS.ease[0], SHIP_CONS.ease[1]))), farConstruction: 1 - smooth(seg(draw, FAR_FADE[0], FAR_FADE[1])), pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
     S.ship.group.visible = draw > 0;
 
     // ---- camera
