@@ -4,15 +4,16 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { llDir } from '../../../heroes/planet.ts';
 import { UP, nightLights, orbit, planetRig } from './ch-planet-rig.ts';
-import { COLLAPSE_AT } from './ch-planet.ts';
+import { COLLAPSE_AT, COLLAPSE_HOLD, NIGHT_AIR } from './ch-planet.ts';
 import { OUTRO, SHARED } from '../copy.ts';
 
 /**
  * OUTRO (217.98–227.21) · "Where there's life… there's hope."
  *
  * It opens on the exact frame the final chorus ends on: one Cherenkov point,
- * centred, on black (the point every light collapsed into, and the intro's
- * first image). It holds, then drifts as the camera pulls back: the point is
+ * centred, on the dimmed night Earth (the point every light collapsed into;
+ * the planet at ch-planet.ts's COLLAPSE_HOLD, its limb and engraving faint).
+ * It holds, then drifts as the camera pulls back: the point is
  * one light on the night side of the Earth, and the rest come on around it,
  * spreading out over every continent, until the whole world is lit. Nobody
  * has built it. On "Where there's life…" the lights breathe and the air glows.
@@ -106,8 +107,9 @@ const section: CinemaSection = {
     const tp = P.world(pointDir, 0.0015);
     // the target: on the point at first (exactly as the chorus ends), then the planet's centre
     const tgt = tp.clone().lerp(cam.tgt, smooth(seg(t, T0 + 0.7, T0 + 3.2)));
-    // ---- the world comes back around the point
-    const vis = smooth(seg(t, T0 + 0.9, T0 + 3.4));
+    // ---- the world comes back around the point, from the collapse's hold (COLLAPSE_HOLD: faint, not black)
+    const hold = 1 - smooth(seg(t, T0 + 0.9, T0 + 3.4));
+    const vis = lerp(1, COLLAPSE_HOLD.vis, hold);
     const onTheta = t < T0 + 1.0 ? 0 : 0.02 + 3.4 * Math.pow(seg(t, T0 + 1.0, tLife - 0.2), 1.6);
     // the sun: well behind the planet, then creeping to just behind the limb on "hope"
     const fwd = cam.camDir.clone().negate();
@@ -125,14 +127,16 @@ const section: CinemaSection = {
     const angSpeed = Math.acos(Math.min(1, ca.camDir.dot(cb.camDir))) / 0.04;
     const starVis = 1 / (1 + angSpeed * 14);
     const life = seg(t, tLife - 0.05, tLife + 0.6);
+    const pI = (1 + 0.03 * Math.sin(t * 2.1)) * (1 - 0.88 * smooth(seg(t, T0 + 1.4, T0 + 3.6)));
+    // (the sun, air and moon open on the chorus's (NIGHT_AIR, COLLAPSE_HOLD) and ease to the outro's as the world comes back)
     P.update({
       t,
-      sun: sunDir,
-      sunI: lerp(0.18, 0.9, dawn),
-      dawnWarm: lerp(0.25, 0.75, dawn),
-      mie: lerp(0.006, 0.022, dawn),
+      sun: sunDir.clone().lerp(nl.sun, hold).normalize(),
+      sunI: lerp(lerp(0.18, 0.9, dawn), NIGHT_AIR.sunI, hold),
+      dawnWarm: lerp(lerp(0.25, 0.75, dawn), NIGHT_AIR.dawnWarm, hold),
+      mie: lerp(lerp(0.006, 0.022, dawn), NIGHT_AIR.mie, hold),
       moon: nl.moon,
-      moonI: 1,
+      moonI: lerp(1, COLLAPSE_HOLD.moon, hold),
       lights: 1.25 + 0.3 * life,
       surfLights: 1,
       vis,
@@ -148,7 +152,9 @@ const section: CinemaSection = {
       waveSoft: 0.06,
       waveLine: 0,
       relight: [0, 0, 0, 0, 0, 0, 0, 0],
-      coreI: 0,
+      // the point's light on the ground around it, as the chorus left it, fading with the hold
+      coreDir: pointDir,
+      coreI: COLLAPSE_HOLD.pool * pI * hold,
       ringI: 0,
       shimmer: 0.7 * life * (1 - 0.5 * seg(t, tHope + 0.5, T1)),
       shimDir: right.clone().multiplyScalar(-1),
@@ -162,9 +168,8 @@ const section: CinemaSection = {
     // ---- camera (the same lens and shake as the chorus planet shots, so the cut is invisible)
     const pos = cam.pos.clone().add(shake(t, 0.004, 31));
     cin.shot(pos, tgt, { fov: cam.fov, aperture: 0.004, focus: pos.distanceTo(tgt) * 0.98 });
-    // the point: exactly the chorus's last frame, then it settles into one city light among billions
-    const pI = (1 + 0.03 * Math.sin(t * 2.1)) * (1 - 0.88 * smooth(seg(t, T0 + 1.4, T0 + 3.6)));
-    rig.point.update(cin.camera, cam.fov, tp, { core: 6, halo: 60, streak: lerp(180, 30, smooth(seg(t, T0 + 1.2, T0 + 3.4))), i: pI, col: CHER, hUnits: cin.H });
+    // the point: exactly the chorus's last frame, then it settles into one city light among billions (pI, above)
+    rig.point.update(cin.camera, cam.fov, tp, { core: 6, halo: COLLAPSE_HOLD.halo, streak: lerp(COLLAPSE_HOLD.streak, 30, smooth(seg(t, T0 + 1.2, T0 + 3.4))), i: pI, col: CHER, hUnits: cin.H });
     // the bead of dawn where the sun is about to break the limb (tiny, pale)
     const limbPt = P.P.center.clone().addScaledVector(toward, P.P.radius * 1.012);
     const bead = smooth(seg(t, tHope + 0.15, tHope + 1.4));
