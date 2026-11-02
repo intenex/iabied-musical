@@ -383,6 +383,130 @@ export function solveHook(base: HandPose, gap = 0.0008) {
   return { pose: P, root };
 }
 
+// ---------------------------------------------------------------- the brake-rod lever's knob grip (S7a)
+/** A's brake-rod lever (heroes/pc-room.ts buildDesk): in its pivot's frame (+y up the lever, +z toward the operator)
+ *  a 1.6 cm bakelite ball centred 11.5 cm up, on a chrome stem 5-6 mm thick */
+export const ROD_KNOB = { r: 0.016, y: 0.115, stem: 0.006 };
+
+/** the hand's orientation in the lever's frame for the knob grip: as the hook (fingers toward the panel, back of the
+ *  hand up the lever), turned `yaw` about the lever (+ = fingers toward the left: the operator reaches in from the right) */
+export function knobBasis(yaw: number) {
+  return new THREE.Matrix4().makeRotationY(yaw).multiply(HOOK_BASIS);
+}
+
+/** signed distance to the knob and its stem in the lever frame (negative inside) */
+function sdKnob(p: THREE.Vector3) {
+  const K = ROD_KNOB;
+  const ball = Math.hypot(p.x, p.y - K.y, p.z) - K.r;
+  const sy = Math.min(K.y, Math.max(0, p.y));
+  const stem = Math.hypot(p.x, p.y - sy, p.z) - K.stem;
+  return Math.min(ball, stem);
+}
+
+/**
+ * The knob grip (sweep 7: the hand lay over the knob gripping nothing): the hook over a ball. The middle finger's
+ * first bone lies over the ball's top and its middle bone down the ball's far side (the panel's), `gap` m off; then
+ * the index and middle fingers each get the curl closest to the base pose that touches the ball without passing in
+ * (≤ PEN), the ring and little fingers the curl closest to it that clears the ball and the stem (they fold under,
+ * past its side), and the thumb tucks in as close under the ball by the stem as it reaches without touching (solved
+ * at setup: index on the ball's left, middle and ring behind it, 0.2 mm; the thumb 5 mm off). If the index or middle
+ * can't touch, the wrist rises 1 mm and tries again; the palm must stay clear. Pure; run once at setup. Returns the
+ * pose and the wrist's offset in the lever frame (with `knobBasis(yaw)`).
+ */
+export function solveKnob(base: HandPose, yaw: number, gap = 0.0008) {
+  const PEN = 0.0004;
+  const K = ROD_KNOB;
+  const B = knobBasis(yaw);
+  const F0 = boneFrames(base);
+  const D1 = ANATOMY.digits[1];
+  const at = (b: number, x: number, y: number) => new THREE.Vector3(x, y, 0).applyMatrix4(F0[b]).applyMatrix4(B);
+  const prox = at(boneOf(1, 0), D1.len[0] * 0.75, -D1.r[1] * 0.95);
+  const mid = at(boneOf(1, 1), D1.len[1] * 0.5, -D1.r[2] * 0.95);
+  const lat = at(boneOf(1, 0), D1.len[0] * 0.5, 0);
+  // the middle finger centred over the ball, its first bone on the top, its middle bone on the far side
+  const root = new THREE.Vector3(-lat.x, K.y + K.r + gap - prox.y, -K.r * 0.55 - gap - mid.z);
+  const P = clonePose(base);
+  const toLever = (c: THREE.Vector3) => c.clone().applyMatrix4(B).add(root);
+  const sphereSd = (S: { c: THREE.Vector3; r: number }[]) => {
+    let pen = 0, near = Infinity;
+    for (const sp of S) {
+      const g = sdKnob(toLever(sp.c)) - sp.r;
+      pen = Math.max(pen, -g);
+      near = Math.min(near, g);
+    }
+    return { pen, near };
+  };
+  for (let lift = 0; lift < 30; lift++) {
+    let ok = true;
+    for (let d = 0; d < 4 && ok; d++) {
+      const f0 = base.fingers[d];
+      const touch = d < 2;
+      let best: [number, number, number] | null = null;
+      let bestScore = Infinity;
+      for (let m = 0; m <= 1.4; m += 0.035)
+        for (let q = 0.1; q <= 1.9; q += 0.035) {
+          const flex: [number, number, number] = [m, q, Math.min(1.35, q * 0.63)];
+          const { pen, near } = sphereSd(fingerSpheres(d, fingerFrames(d, f0.yaw, f0.roll, flex)));
+          if (pen > PEN || (!touch && near < 0.0015)) continue;
+          const score = (touch ? Math.abs(near - 0.0002) : 0) + 0.002 * (Math.abs(m - f0.flex[0]) + Math.abs(q - f0.flex[1]));
+          if (score < bestScore) {
+            bestScore = score;
+            best = flex;
+          }
+        }
+      if (!best || (touch && bestScore > 0.004)) ok = false;
+      else P.fingers[d].flex = best;
+    }
+    if (ok) {
+      // the palm clear of the ball
+      const F = boneFrames(P);
+      for (const [x, z] of [
+        [0.03, -0.02],
+        [0.03, 0.015],
+        [0.06, -0.02],
+        [0.06, 0.015],
+      ]) {
+        const c = new THREE.Vector3(x, -0.002, z).applyMatrix4(F[1]);
+        if (sdKnob(toLever(c)) - 0.016 < 0.0005) ok = false;
+      }
+    }
+    if (ok) break;
+    root.y += 0.001;
+  }
+  // the thumb: the flex, swing and roll closest to the base that bring it nearest the ball and stem without passing in
+  {
+    const t0 = base.thumb;
+    let best = t0, bestScore = Infinity;
+    for (let f0 = 0; f0 <= 1.2; f0 += 0.05)
+      for (let sw = -0.4; sw <= 0.9; sw += 0.05)
+        for (let ro = -1.0; ro <= 0.4; ro += 0.2)
+          for (let fl = 0; fl <= 1.2; fl += 0.1) {
+          const T = { flex0: f0, swing: sw, roll: ro, flex: [fl, fl * 0.8] as [number, number] };
+          const Q = clonePose(P);
+          Q.thumb = T;
+          const F = boneFrames(Q);
+          const D = ANATOMY.digits[4];
+          let pen = 0, near = Infinity;
+          for (let k = 0; k < 3; k++)
+            for (let j = 0; j < 3; j++) {
+              const u = (j + 0.5) / 3;
+              const c = new THREE.Vector3(D.len[k] * u, 0, 0).applyMatrix4(F[boneOf(4, k)]);
+              const g = sdKnob(toLever(c)) - (D.r[k] + (D.r[k + 1] - D.r[k]) * u) * 0.85;
+              pen = Math.max(pen, -g);
+              near = Math.min(near, g);
+            }
+          if (pen > PEN) continue;
+          const score = Math.max(0, near - 0.0008) + 0.002 * (Math.abs(f0 - t0.flex0) + Math.abs(sw - t0.swing) + Math.abs(ro - t0.roll) + Math.abs(fl - t0.flex[0]));
+          if (score < bestScore) {
+            bestScore = score;
+            best = T;
+          }
+        }
+    P.thumb = best;
+  }
+  return { pose: P, root };
+}
+
 // ---------------------------------------------------------------- the OFF switch's legend plate (S7b)
 /** the escutcheon in front of the OFF lever (m): it lies on the desk over A's small OFF plate, big enough to read in
  *  the hand shot; s = where its centre sits down the desk's slope (0 at the face, 1 at the front edge) */
