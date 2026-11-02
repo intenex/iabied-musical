@@ -124,7 +124,10 @@ const L_CUT_P = 0.2;
  *  "mind" (round 3: the slow pan from card to card, "If" to "mind", held PREDICTED still for under half a second,
  *  144.2-144.6; now about 1.2 s each) */
 const CARD_CUT_P = 0.12;
-const FLOOR_P = { pos: new THREE.Vector3(2.55, 1.3, 5.3), tgt: new THREE.Vector3(2.84, 0.72, 2.85) };
+/** L (9:16): the close on slot 5, from house right along the line from the HAPPENED card through the plaque, so the
+ *  card hangs above plaque 5 as its reason, the plinth's ALPHAFOLD beside it (sweep 7: square on, the top half was an
+ *  empty curtain and pillar over a plaque in the lower third) */
+const FLOOR_P = { pos: new THREE.Vector3(4.5, 1.6, 5.25), tgt: new THREE.Vector3(2.84, 1.04, 2.95) };
 /** the climb ends (the brake) this long before the section's end: the hold on the sign */
 const CRANE_HOLD = 0.3;
 /** the climb starts this long after "floor" */
