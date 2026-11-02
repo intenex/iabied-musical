@@ -168,8 +168,13 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
 const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
 /** The three close-ups are CUT-INS, not snap zooms (the user's rule, 2026-10-22): a hard cut `lead` s before the
  *  word (picked on the frame's time), then one slow push from size a to b (visible screen height, UI points) over
- *  `dur` s. SCAN: the footnote on the whisper "It cures Alzheimer's, though" */
-const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [150, 128], p: [430, 390] } };
+ *  `dur` s. SCAN: the footnote on the whisper "It cures Alzheimer's, though": close enough that the fine print reads
+ *  as fine print, wide enough that the scan card's corners, the phone's edges and your thumb say where we are (sweep 7:
+ *  at 150 pt the footnote was a grey bar on a featureless ground, and the OLED's subpixels, half resolved at ~2.5
+ *  screen pixels a display pixel, laid faint moiré arcs over the card; under ~2 there are none); `off` = where the
+ *  footnote sits in the frame (16:9 right of centre and a little high: the phone's left edge and the window's lights
+ *  beyond it on the left, the read-along under it) */
+const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [280, 255], p: [430, 390] }, off: { l: [0.22, 0.08] as [number, number], p: [0, 0] as [number, number] } };
 /** JOBS: the cut-in on "Barely" (16:9 only): the header, the count and the slipping Night nurse slot, centred on
  *  screen height `y` (UI points), the phone at the frame's right (`off`), so the caption and the word keep the dark
  *  room at the left. 9:16 has no cut-in: its take already frames the top of the screen (a cut to the same size read
@@ -493,7 +498,7 @@ const section: CinemaSection = {
       if (ci?.on && shot.id === 'scan') {
         const fa = screenAnchor('scan.footnote', KIT.h);
         const sz = SCAN_PUSH.size[P ? 'p' : 'l'];
-        cam = { ...cam, u: fa.u, v: fa.v, size: lerp(sz[0], sz[1], ci.k), off: [0, 0], tilt: [c[1].tilt[0] * 0.5, c[1].tilt[1] * 0.5] };
+        cam = { ...cam, u: fa.u, v: fa.v, size: lerp(sz[0], sz[1], ci.k), off: SCAN_PUSH.off[P ? 'p' : 'l'], tilt: [c[1].tilt[0] * 0.5, c[1].tilt[1] * 0.5] };
         macro = 1;
       } else if (ci?.on && shot.id === 'jobs') {
         const sz = JOBS_PUSH.size.l;
