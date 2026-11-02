@@ -87,6 +87,8 @@ export const WHITEOUT = {
   tone: { dawn: [0.91, 0.885, 0.84] as [number, number, number], night: [0.85, 0.875, 0.915] as [number, number, number] },
   /** the cap comes on over [know - a, know + b], ahead of the fog: the sea's flare blows the frame out early */
   cap: [0.3, 0.4] as [number, number],
+  /** pre2's SUPERINTELLIGENCE sign over the basin fades into the light over [know - a, know + b] (it switched off in one frame on "know") */
+  signOut: [0.15, 0.25] as [number, number],
   inkAt: 0.3,
 };
 /** how far the dive's fog has turned to glow (0..1) at t */
@@ -809,7 +811,9 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     ru.uHot.value.setRGB(0.85, 0.92, 1.0);
     const lab = W.basinLabel!;
     const sub = W.basinSub!;
-    lab.visible = sub.visible = shot !== 'dive' || t < T.know;
+    // (in the dive it fades into the whiteout's light: WHITEOUT.signOut)
+    const signK = shot === 'dive' ? 1 - smooth(seg(t, T.know - WHITEOUT.signOut[0], T.know + WHITEOUT.signOut[1])) : 1;
+    lab.visible = sub.visible = signK > 0.001;
     const lp = v3(SEA_C.x, 2.2, SEA_C.z + 2);
     lab.position.copy(lp);
     sub.position.copy(lp).add(v3(0, -0.4, 0));
@@ -817,8 +821,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     lab.rotation.set(0, yaw, 0);
     sub.rotation.set(0, yaw, 0);
     const on = shot === 'crane' ? smooth(seg(t, T.go - 0.15, T.go + 0.25)) : 1;
-    (lab as any).fillOpacity = on;
-    (sub as any).fillOpacity = on * smooth(seg(t, T.go + 0.2, T.go + 0.6));
+    (lab as any).fillOpacity = on * signK;
+    (sub as any).fillOpacity = on * smooth(seg(t, T.go + 0.2, T.go + 0.6)) * signK;
     const ls = (shot === 'dive' ? 0.8 : 1) * (0.92 + 0.08 * on);
     lab.scale.setScalar(ls);
     lab.position.y += 0.4 * (1 - on);
