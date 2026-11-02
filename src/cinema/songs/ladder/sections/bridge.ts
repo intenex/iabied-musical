@@ -145,6 +145,12 @@ const WORLD_GLASS = 1.8;
 const STILL_STANDBY = 0.7;
 const STILL_RISE = 2.8;
 const STILL_TILT = 3.0;
+/** the crane's aim from its first frame, above the lens's height (m at the ladder; sweep 7, critic-k #5): at 0 the
+ *  ring's arched lettering (ONE WORLD LAB · EVERY NATION) landed right under the read-along plate, cut to "ONE … ION",
+ *  and the crew's heads stood under the two-row read-ahead at the start. Raised from the start (not tilted further
+ *  during the move, which made the crane faster), the arch lands under the plate with its words whole and the crew
+ *  opens clear of the plate; the move itself is unchanged */
+const STILL_AIM0 = 1.2;
 /** the calm pass (2026-10-23): one eased move per shot, never a whip
  *  WIDEN_LEAD   the pull back from the ring's lettering starts this long before "nation" and lands before "Still"
  *  STILL_CALM   "Still a ladder. Still the dark.": the crane up the dark rungs runs from "Still" to just before
@@ -474,7 +480,7 @@ const section: CinemaSection = {
         const e = ease(t, T.still1 + STILL_CALM.lead, T.doesnt - STILL_CALM.land);
         const y = 0.45 + STILL_RISE * e;
         pos = W(0.2, y, portrait ? 10.5 : 8.6);
-        tg = W(0.3 * e, y + 0.1 + STILL_TILT * e, 0.6);
+        tg = W(0.3 * e, y + 0.1 + STILL_AIM0 + STILL_TILT * e, 0.6);
         fov = portrait ? 58 : 44;
         cloudLocal = CLOUD.still;
         break;
