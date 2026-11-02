@@ -114,6 +114,13 @@ const SHEET_AT = V3(-2.6, 0.763, 0.8);
 /** O3/O4: the hall's dawn fill under the control room's ceiling (the hemisphere and the skylight's sun reach the bench
  *  unshadowed, an even grey); the desk lamp keys the sheet (LAMP in outro-sheet.ts) */
 const DESK_DAWN = 0.3;
+/** O2: the control room's light in the morning, as in I2a-I3 (intro.ts TROFFER_KEY; sweep 7: the room was lit evenly by
+ *  the troffer's point light, the printer's env reflections and the hall's dawn, the printer small in a flat grey
+ *  room). The troffer's soft downlight from its printer-side edge (`pos`, aimed `aim` above the print line) keys the
+ *  printer and the engineers with shadows on the floor; the troffer's even point light drops to `fill` of itself, the
+ *  printer's env reflections to `env`, and the hall's dawn under the ceiling to `dawn`. The desk on the bench at the
+ *  left (outro-sheet.ts: the contact sheet under its lamp, LAMP/LAMP_BODY) shows as the room's warm practical */
+const O2_KEY = { color: '#eef4ff', power: 30, pos: V3(0.35, 3.1, 3.3), aim: V3(0, 0.1, 0), angle: 0.42, penumbra: 0.9, fill: 0.12, env: 0.2, dawn: 0.4, map: 2048, soft: 7 };
 
 const CAM = {
   /** O0: a clean cut on the outro's downbeat to the tripod seen from its front right, low, the control room's green
@@ -198,6 +205,9 @@ interface State {
   walkTrails: Trails;
   normal: { line: number; cols: number } | null;
   T: OutroTimes;
+  /** O2's troffer key (O2_KEY) and the printer's standard materials (their env reflections dim in O2) */
+  key: THREE.SpotLight;
+  envMats: THREE.MeshStandardMaterial[];
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -263,7 +273,35 @@ const section: CinemaSection = {
     }
     walkTrails.build();
     ctx.group.add(walkTrails.mesh);
-    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, ghosts, pen, walkTrails, normal, T });
+    // O2's troffer key: one shadow-casting spot (the renderer's shadow map is on for the film, intro.ts); the printer,
+    // its paper and stand cast and receive
+    const key = new THREE.SpotLight(O2_KEY.color, 0, 0, O2_KEY.angle, O2_KEY.penumbra, 2);
+    key.position.copy(O2_KEY.pos);
+    key.target.position.copy(log.anchor('print')).add(O2_KEY.aim);
+    key.castShadow = true;
+    key.shadow.mapSize.set(O2_KEY.map, O2_KEY.map);
+    key.shadow.radius = O2_KEY.soft;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.01;
+    key.shadow.camera.near = 1.5;
+    key.shadow.camera.far = 12;
+    key.visible = false;
+    ctx.group.add(key, key.target);
+    const envMats: THREE.MeshStandardMaterial[] = [];
+    log.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        const sm = mat as THREE.MeshStandardMaterial;
+        if (sm.isMeshStandardMaterial && !envMats.includes(sm)) {
+          sm.userData.env0 = sm.envMapIntensity;
+          envMats.push(sm);
+        }
+      }
+    });
+    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, ghosts, pen, walkTrails, normal, T, key, envMats });
   },
 
   prepare(ctx, t) {
@@ -288,19 +326,24 @@ const section: CinemaSection = {
     hall.group.visible = inHall;
     log.group.visible = inHall;
     log.panel.group.visible = inHall;
-    st.sheet.group.visible = shot === 'O3' || shot === 'O4';
+    st.sheet.group.visible = shot === 'O2' || shot === 'O3' || shot === 'O4';
     dr.group.visible = shot === 'O6';
     st.ext.group.visible = shot === 'O8';
     st.office.visible = shot === 'O9';
     const atDesk = shot === 'O3' || shot === 'O4';
+    // O2: the troffer keys the room (O2_KEY)
+    const roomLight = smooth(seg(t, T.results - 2.2, T.results - 1.6));
+    st.key.visible = shot === 'O2';
+    st.key.intensity = O2_KEY.power * roomLight;
+    for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (shot === 'O2' ? O2_KEY.env : 1);
     hall.update(cin, {
       t,
       field: { run: 1, violet: FROM_FINAL.violet, seeds: FROM_FINAL.seeds, breath: 0.12, kick: ctx.clock.audio.kickP(t), gain: 1 - 0.25 * dawn },
       banks: 0,
       dawn,
-      dawnFill: atDesk ? DESK_DAWN : 1,
+      dawnFill: atDesk ? DESK_DAWN : shot === 'O2' ? O2_KEY.dawn : 1,
       stars: { hour: nightHour(ctx.clock, t), open: true },
-      room: { light: smooth(seg(t, T.results - 2.2, T.results - 1.6)), green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
+      room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
       tripod: { shutter: shut, timer: runClock(ctx.clock, t), limit: 16, hand: nightHour(ctx.clock, t), press: 0 },
       streams: { level: 1, open: 0, close: T.hour, exposure: TRAIL_HOLD, rail: 1, arc: 0.6, rise: 0.5, curl: 0.4, violet: 1, width: 1.1 },
     });
