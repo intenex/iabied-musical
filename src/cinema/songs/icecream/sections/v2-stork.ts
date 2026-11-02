@@ -221,6 +221,76 @@ export function makeBundle(env: THREE.Texture) {
 }
 
 // ---------------------------------------------------------------- the front door
+/** the door set's dressing (sweep 7): the wall's wallpaper (a stripe tile `tile` m wide; the stripes' and motifs'
+ *  depth), the skirting board (height, depth), the coir doormat on the stoop (size x, z; m) */
+/** the wall's height (m): tall enough that 9:16's wide (G) never sees its top edge (at 4 m it showed as a black band) */
+const DOOR_WALL_H = 7;
+export const DOOR_DRESS = { tile: 0.24, stripe: 0.07, motif: 0.09, skirting: { h: 0.13, d: 0.022 }, mat: { w: 0.72, d: 0.36 } };
+
+/** wallpaper: a soft regency stripe with a small diamond in the broad bands (canvas; multiplied by the wall's pink) */
+function wallpaperTexture() {
+  const N = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, N, N);
+  const S = DOOR_DRESS.stripe;
+  // two bands per tile: a broad plain one, a narrower one between pairs of fine lines
+  c.fillStyle = `rgba(120,40,70,${S})`;
+  c.fillRect(N * 0.62, 0, N * 0.26, N);
+  c.fillStyle = `rgba(120,40,70,${S * 1.6})`;
+  for (const x of [0.6, 0.9]) c.fillRect(N * x - 3, 0, 6, N);
+  // small diamonds down the broad band
+  c.fillStyle = `rgba(120,40,70,${DOOR_DRESS.motif})`;
+  for (const y of [0.25, 0.75]) {
+    const cx = N * 0.3;
+    const cy = N * y;
+    c.beginPath();
+    c.moveTo(cx, cy - 22);
+    c.lineTo(cx + 14, cy);
+    c.lineTo(cx, cy + 22);
+    c.lineTo(cx - 14, cy);
+    c.closePath();
+    c.fill();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(8 / DOOR_DRESS.tile, DOOR_WALL_H / DOOR_DRESS.tile);
+  t.anisotropy = 8;
+  return t;
+}
+
+/** coir: tight brown bristle rows with a darker border (canvas; seeded hash, the same on every load) */
+function coirTexture() {
+  const W = 512;
+  const H = 256;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#9C6B3A';
+  c.fillRect(0, 0, W, H);
+  const hash = (n: number) => {
+    const x = Math.sin(n * 127.1) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  for (let y = 0; y < H; y += 3)
+    for (let x = 0; x < W; x += 3) {
+      const h = hash(x * 0.37 + y * 1.91);
+      c.fillStyle = h < 0.5 ? `rgba(60,34,14,${0.25 + 0.3 * h})` : `rgba(210,160,100,${0.12 + 0.2 * (h - 0.5)})`;
+      c.fillRect(x, y, 2, 3);
+    }
+  c.strokeStyle = 'rgba(40,22,8,0.75)';
+  c.lineWidth = 22;
+  c.strokeRect(11, 11, W - 22, H - 22);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
 export class FrontDoor {
   readonly group = new THREE.Group();
   readonly ready: Promise<void>;
@@ -228,9 +298,17 @@ export class FrontDoor {
   readonly hook = new THREE.Vector3();
   constructor(env: THREE.Texture, o: { sign: string; sub: string; renderer?: THREE.WebGLRenderer }) {
     // a mint front door in a cream frame on a pink wall, a brass knob, a stoop; the sign hangs on the door
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), satin(IC.pink, env, { roughness: 0.75 }));
-    wall.position.set(0, 2.0, -0.02);
+    const wallM = satin(IC.pink, env, { roughness: 0.75 });
+    wallM.map = wallpaperTexture();
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, DOOR_WALL_H), wallM);
+    wall.position.set(0, DOOR_WALL_H / 2, -0.02);
     wall.receiveShadow = true;
+    // a painted skirting board along the wall's foot
+    const SK = DOOR_DRESS.skirting;
+    const skirting = new THREE.Mesh(new RoundedBoxGeometry(8, SK.h, SK.d, 2, 0.006), candy(IC.cream, env, { roughness: 0.45 }));
+    skirting.position.set(0, SK.h / 2, -0.02 + SK.d / 2);
+    skirting.receiveShadow = true;
+    this.group.add(skirting);
     const frame = new THREE.Mesh(new RoundedBoxGeometry(1.06, 2.16, 0.06, 3, 0.02), candy(IC.cream, env, { roughness: 0.4 }));
     frame.position.set(0, 1.08, 0.0);
     const door = new THREE.Mesh(new RoundedBoxGeometry(0.9, 2.04, 0.05, 3, 0.015), candy(IC.mint, env, { roughness: 0.3 }));
@@ -252,7 +330,12 @@ export class FrontDoor {
     const stoop = new THREE.Mesh(new RoundedBoxGeometry(1.4, 0.12, 0.5, 3, 0.03), satin(IC.cream, env, { roughness: 0.6 }));
     stoop.position.set(0, 0.06, 0.25);
     stoop.receiveShadow = true;
-    this.group.add(wall, frame, door, knob, stoop);
+    // a coir doormat on the stoop (resting on its top: 0.12)
+    const M = DOOR_DRESS.mat;
+    const mat = new THREE.Mesh(new RoundedBoxGeometry(M.w, 0.014, M.d, 2, 0.005), new THREE.MeshStandardMaterial({ map: coirTexture(), roughness: 1, envMap: env, envMapIntensity: 0.15 }));
+    mat.position.set(0, 0.12 + 0.007, 0.27);
+    mat.receiveShadow = true;
+    this.group.add(wall, frame, door, knob, stoop, mat);
     // a little brass hook beside the door frame for the pill pack
     this.hook.set(0.72, 1.32, 0.03);
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 8, 16, Math.PI * 1.3), chrome(env, { color: 0xe8c27a }));
