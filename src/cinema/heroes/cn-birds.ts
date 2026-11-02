@@ -197,6 +197,24 @@ const EYES = {
  *  specular, sheen and thin film off what is left */
 const FRINGE = { box: [0.34, 0.7, 0.68, 1.0], cap: 0.4, gain: 0.62, k: 0.95, trim: [0.5, 0.95], spec: 1, cut: 1, cutV: [0.69, 0.8] };
 lookDev(FRINGE, 'cnfringe');
+/** close-up plumage, opt-in per bird (Bird.plumeK, 0..1; on only for intro E's sitting close, 23.6-28.2, so every other
+ *  bird shot is pixel-identical: the 28 other bird times, both aspects). At full size the model's smeared texture read as
+ *  a smooth grey plastic shell, a comb of black hairlines for a tail and a dark rope under the belly (critic-l w2 #1).
+ *  - feathers: rest-space cells (`cell` across the model's longest extent, its wingspan, so they ride the skin and never
+ *    swim), `long` < 1 stretches them along the body (rest z: head +z, tail -z); each is lighter toward its tailward tip
+ *    (`grad`) with a soft shadow under that tip (`crease`, `soft` wide) and a value of its own (`vary`); off the wing and
+ *    tail fans (uv box `fan`), which carry painted feathers already;
+ *  - the belly: the rope was a dark feather fan hanging under her belly (uv box `belly`, found with ?cnuvmark=): toned to
+ *    a warm grey-buff (`bellyRGB`) with the feathers on it; `bellyCut` 1 drops it instead (the toned fringe behind it
+ *    showed as the same dark band: rejected);
+ *  - the tail: its feathers are separate cards at their own heights in a cupped fan, edge-on to this camera; the cards
+ *    behind rest z `tailZ` close toward the midline (`tailX`) and flatten toward the fan's mid surface (`tailY`; the surface
+ *    y = tailMid[0] + (z - tailMid[1]) × tailMid[2]), so they overlap into one closed tail; `tail` (the tail base's scale)
+ *    and `tailPitch` (its turn) stay neutral: x shortened it to a stub, y/z left the comb, a pitch down pushed it into the rim;
+ *  - off: `tilt` (a per-feather normal tilt: it blotched the nest-lit breast into a reptile mosaic) and `bite` (feather bites
+ *    out of the edge-on silhouette, 1 = none: at 0.3-0.4 a thin pale line showed along her back) */
+const PLUME = { cell: 65, long: 0.7, crease: 0.3, soft: 0.6, grad: 0.28, vary: 0.06, tilt: 0.0, rim: [0.0, 0.25], bite: 1, belly: [0.36, 0.4, 0.72, 0.7], bellyRGB: [0.4, 0.35, 0.3], bellyCut: 0, fan: [0.0, 0.4, 0.72, 1.0], tail: [1, 1, 1], tailPitch: [0, 0, 0], tailX: 0.3, tailZ: [-5.0, -6.5], tailY: 0.65, tailMid: [3.26, -5.75, 0.25] };
+lookDev(PLUME, 'cnplume');
 const DOVE_EYE = { uv: [0.3757, 0.2581], iris: 0.0257, disc: 0.62, embed: 0.6, pupil: 0.4, ring: 0.94, irisRGB: [0.17, 0.085, 0.045], surround: 1.15 };
 const CATCH_GEO = new THREE.SphereGeometry(1, 10, 8);
 const CATCH_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.55, 1.7) });
@@ -738,6 +756,12 @@ export class Bird {
   /** the belly fringe's band cut (FRINGE.cut) is on only while the bird lies ('lie', 'nuzzle': held whole shots, so it
    *  never switches mid-shot); sitting in the nest (intro E) the band closes the gap under the folded wing */
   private frCut = { value: 0 };
+  /** close-up plumage (PLUME): 0 off; the section sets it for a whole shot (intro E) */
+  private plume = { value: 0 };
+  private plumeS = { value: 1 };
+  set plumeK(k: number) {
+    this.plume.value = k;
+  }
   /** every bone back to its bind pose (bones a clip doesn't animate must not keep last frame's tweaks) */
   private resetBones() {
     for (const [b, q] of this.rig.rest) {
@@ -860,6 +884,9 @@ export class Bird {
           }
           mesh.geometry = g;
           this.addEyes(mesh as THREE.SkinnedMesh, o.env);
+          if (!g.boundingBox) g.computeBoundingBox();
+          const ext = g.boundingBox!.getSize(new THREE.Vector3());
+          this.plumeS.value = PLUME.cell / Math.max(ext.x, ext.y, ext.z, 1e-6);
         }
         // the bullfinch's folded wings shade round (WING_BEND): the wing weight per vertex, the body's axis per frame
         let wingAx: { mesh: THREE.SkinnedMesh; a: THREE.Vector3; b: THREE.Vector3; k: { value: number } } | null = null;
@@ -928,10 +955,34 @@ export class Bird {
             // breast (real dimorphism: his warmer, hers cooler)
             const fem = who === 'her' || who === 'elder' || (who === 'flock' && this.seed % 2 === 1) ? 1 : 0;
             sh.uniforms.uFrCut = this.frCut;
+            sh.uniforms.uPlume = this.plume;
+            sh.uniforms.uPlumeS = this.plumeS;
+            sh.vertexShader = sh.vertexShader
+              .replace('#include <common>', '#include <common>\nvarying vec3 vCnRest; uniform float uPlume;')
+              .replace(
+                '#include <begin_vertex>',
+                `#include <begin_vertex>
+                 vCnRest = position;
+                 // close-up plumage (PLUME.tailX): the fanned tail's cards (rest z under tailZ) close toward the midline
+                 // and (tailY) its feathers, each a card at its own height in the model's cupped fan, flatten onto the
+                 // fan's mid surface, so they overlap into one closed tail instead of a comb of separate edge-on lines
+                 if (uPlume > 0.0) {
+                   float tk = uPlume * smoothstep(${PLUME.tailZ[0].toFixed(3)}, ${PLUME.tailZ[1].toFixed(3)}, position.z);
+                   transformed.x *= mix(1.0, ${PLUME.tailX.toFixed(3)}, tk);
+                   transformed.y = mix(transformed.y, ${PLUME.tailMid[0].toFixed(3)} + (position.z - ${PLUME.tailMid[1].toFixed(3)}) * ${PLUME.tailMid[2].toFixed(3)}, tk * ${PLUME.tailY.toFixed(3)});
+                 }`,
+              );
+            sh.fragmentShader = sh.fragmentShader.replace(
+              '#include <common>',
+              `#include <common>
+               uniform float uPlume, uPlumeS; varying vec3 vCnRest;
+               vec3 cnH3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }`,
+            );
             sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFrCut;').replace(
               '#include <map_fragment>',
               `#include <map_fragment>
                float cnFr = 0.0;
+               float cnPlu = 0.0, cnPluF = 0.0; vec3 cnPluH = vec3(0.5);
                {
                  vec3 c = diffuseColor.rgb;
                  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -946,6 +997,33 @@ export class Bird {
                  diffuseColor.a = mix(diffuseColor.a, smoothstep(${FRINGE.trim[0].toFixed(3)}, ${FRINGE.trim[1].toFixed(3)}, diffuseColor.a), fr);
                  cnFr = fr;
                  if (fr * uFrCut * step(${FRINGE.cutV[0].toFixed(3)}, vMapUv.y) * step(vMapUv.y, ${FRINGE.cutV[1].toFixed(3)}) > 0.5) discard;
+                 if (uPlume > 0.0) {
+                   // close-up plumage (PLUME): the dark feather fan that hung under a sitting bird's belly (uv box
+                   // PLUME.belly) toward the belly's soft grey-buff
+                   float onBelly = step(${PLUME.belly[0].toFixed(3)}, vMapUv.x) * step(vMapUv.x, ${PLUME.belly[2].toFixed(3)}) * step(${PLUME.belly[1].toFixed(3)}, vMapUv.y) * step(vMapUv.y, ${PLUME.belly[3].toFixed(3)});
+                   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${PLUME.bellyRGB.join(', ')}), onBelly * uPlume);
+                   if (onBelly * uPlume * ${PLUME.bellyCut.toFixed(3)} > 0.5) discard;
+                   // feathers: rest-space cells, longer along the body (the model's z: head +z, tail -z), each lighter
+                   // toward its tailward tip with a soft shadow line under that tip, and a value of its own
+                   vec3 q = vCnRest * uPlumeS * vec3(1.0, 1.0, ${PLUME.long.toFixed(3)});
+                   vec3 ip = floor(q), fp = fract(q);
+                   float f1 = 8.0, f2 = 8.0; vec3 cid = vec3(0.0), cr = vec3(0.0);
+                   for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+                     vec3 gq = vec3(float(x), float(y), float(z));
+                     vec3 rq = gq + cnH3(ip + gq) - fp;
+                     float dq = dot(rq, rq);
+                     if (dq < f1) { f2 = f1; f1 = dq; cid = ip + gq; cr = rq; } else if (dq < f2) f2 = dq;
+                   }
+                   // cr: the feather's centre from the fragment; cr.z > 0 = the fragment lies tailward of it (its tip)
+                   float tip = clamp(cr.z * 1.6, -1.0, 1.0);
+                   float crease = (1.0 - smoothstep(0.0, ${PLUME.soft.toFixed(3)}, sqrt(f2) - sqrt(f1))) * smoothstep(0.0, 0.5, tip);
+                   vec3 hq = cnH3(cid + 17.0);
+                   float onFan = step(${PLUME.fan[0].toFixed(3)}, vMapUv.x) * step(vMapUv.x, ${PLUME.fan[2].toFixed(3)}) * step(${PLUME.fan[1].toFixed(3)}, vMapUv.y) * step(vMapUv.y, ${PLUME.fan[3].toFixed(3)});
+                   cnPlu = uPlume * (1.0 - onFan * (1.0 - onBelly)) * (1.0 - fr);
+                   cnPluH = hq;
+                   cnPluF = sqrt(f1);
+                   diffuseColor.rgb *= mix(1.0, (1.0 - ${PLUME.crease.toFixed(3)} * crease) * (1.0 + ${PLUME.grad.toFixed(3)} * tip) * (1.0 + ${PLUME.vary.toFixed(3)} * (hq.x * 2.0 - 1.0)), cnPlu);
+                 }
                  // the painted iris (a cartoon orange ring, twice a real eye's size) goes to the black of the face mask
                  // round the wet bead that is the eye
                  float de = distance(vMapUv, vec2(${DOVE_EYE.uv[0].toFixed(4)}, ${DOVE_EYE.uv[1].toFixed(4)}));
@@ -955,6 +1033,18 @@ export class Bird {
             );
             // the fringe's cards seen edge-on caught a grazing specular and sheen glint whatever their albedo: a pale ragged
             // hem under both bellies (235.6). Its specular, sheen and thin film go (× 1 - spec)
+            // close-up plumage (PLUME): each feather tilts its normal a little; edge-on, the outline takes feather bites
+            sh.fragmentShader = sh.fragmentShader.replace(
+              '#include <normal_fragment_maps>',
+              `#include <normal_fragment_maps>
+               if (cnPlu > 0.0) {
+                 float ndv = abs(dot(normal, normalize(vViewPosition)));
+                 float rimK = 1.0 - smoothstep(${PLUME.rim[0].toFixed(3)}, ${PLUME.rim[1].toFixed(3)}, ndv);
+                 if (cnPluF * rimK * cnPlu > ${PLUME.bite.toFixed(3)}) discard;
+                 vec3 tq = cnPluH * 2.0 - 1.0;
+                 normal = normalize(normal + ${PLUME.tilt.toFixed(3)} * cnPlu * (tq - dot(tq, normal) * normal));
+               }`,
+            );
             sh.fragmentShader = sh.fragmentShader.replace(
               '#include <lights_physical_fragment>',
               `#include <lights_physical_fragment>
@@ -1366,6 +1456,13 @@ export class Bird {
       // a resting songbird closes its tail (the model holds it fanned)
       const base = this.restS.get(this.rig.tailBase);
       if (base) this.rig.tailBase.scale.copy(base).multiplyScalar(TAIL_REST);
+      // close-up plumage (PLUME.tail): the fanned tail's cards close into one wedge
+      if (base && this.plume.value > 0) {
+        this.rig.tailBase.scale.multiply(V(...(PLUME.tail as [number, number, number])));
+        // and the tail lifts a little (the tail base's local axes: x along it), so its top shows to a camera above
+        const pt = PLUME.tailPitch as [number, number, number];
+        this.rig.tailBase.rotateX(pt[0] * this.plume.value).rotateY(pt[1] * this.plume.value).rotateZ(pt[2] * this.plume.value);
+      }
     }
     const dove = this.rigId === 'dove';
     this.foldK = act === 'point' ? 0 : grounded ? 1 : act === 'land' ? smooth((u - 0.7) / 0.3) : act === 'liftoff' ? 1 - smooth(u / 0.35) : 0;
