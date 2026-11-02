@@ -746,6 +746,7 @@ const section: CinemaSection = {
       grassAt,
       grassHeight: grassH,
       clear,
+      channel: s === 'D' || s === 'E' ? W.part.channel : undefined,
       shadowAt,
       shadowSize,
       sky: { sol: 0.2, defocus: 0.25 },

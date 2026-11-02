@@ -213,10 +213,18 @@ export class Embers {
 }
 
 // ---------------------------------------------------------------- moonlit water
+/** the river's width along its course (s 0..1 of the curve): it narrows and widens */
+const riverW = (width: number, s: number) => width * (0.8 + 0.3 * Math.sin(s * 9.0) + 0.15 * Math.sin(s * 23.0));
 export class River {
   readonly mesh: THREE.Mesh;
+  private readonly curve: THREE.Curve<THREE.Vector3>;
+  private readonly width: number;
   readonly u = { uT: { value: 0 }, uMoon: { value: V(0, 1, 0) }, uSky: { value: new THREE.Color('#0d1830') }, uMoonCol: { value: new THREE.Color(CN.moon) }, uGlint: { value: 1 } };
-  constructor(curve: THREE.Curve<THREE.Vector3>, width: number, seg = 240) {
+  /** `bed`: the water lies this high over the ground at every vertex (`ground(x, z)`), so it never dips under the turf
+   *  between the curve's points; without it the curve's own heights are used */
+  constructor(curve: THREE.Curve<THREE.Vector3>, width: number, seg = 240, bed?: { ground: (x: number, z: number) => number; lift: number }) {
+    this.curve = curve;
+    this.width = width;
     const pos: number[] = [];
     const uv: number[] = [];
     const idx: number[] = [];
@@ -225,9 +233,10 @@ export class River {
       const p = curve.getPoint(s);
       const tg = curve.getTangent(s);
       const side = V(-tg.z, 0, tg.x).normalize();
-      const w = width * (0.8 + 0.3 * Math.sin(s * 9.0) + 0.15 * Math.sin(s * 23.0));
+      const w = riverW(width, s);
       for (const k of [-1, 1]) {
         const q = p.clone().addScaledVector(side, (k * w) / 2);
+        if (bed) q.y = bed.ground(q.x, q.z) + bed.lift;
         pos.push(q.x, q.y, q.z);
         uv.push(s, (k + 1) / 2);
       }
@@ -268,6 +277,16 @@ export class River {
         }`,
     });
     this.mesh = new THREE.Mesh(g, m);
+  }
+  /** the stream's course for the grass (cn-world Channel): n points [x, z, half width × k] along it */
+  channel(n = 32, k = 0.85): [number, number, number][] {
+    const out: [number, number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      const s = i / (n - 1);
+      const p = this.curve.getPoint(s);
+      out.push([p.x, p.z, (riverW(this.width, s) / 2) * k]);
+    }
+    return out;
   }
   update(t: number, moonDir: THREE.Vector3) {
     this.u.uT.value = t;
