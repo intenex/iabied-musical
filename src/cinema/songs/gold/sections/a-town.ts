@@ -470,18 +470,24 @@ export class TownPlate {
 }
 
 // ---------------------------------------------------------------- the town's people
-/** who stands where in the town (spot, role, variant, which way they face, a turn toward the candle) */
-export const TOWN_FOLK: { spot: string; role: Role; variant: number; facing: 1 | -1; turn: number }[] = [
+/**
+ * who stands where in the town (spot, role, variant, which way they face, a turn toward the candle). fold: the fold
+ * standing 1.1-1.4 cm behind them. Lying flat (head up the page) such a figure's upper body lies across that fold's
+ * hinge, under its card, so it must rise WITH that fold, on the same curve (the two stay parallel, the card always
+ * behind the figure): risen after it, its head swung up from under the standing card and through it (the intro's
+ * town, 14.5-15.3; the user's buried-heads class). Figures with no fold behind them rise on their own.
+ */
+export const TOWN_FOLK: { spot: string; role: Role; variant: number; facing: 1 | -1; turn: number; fold?: string }[] = [
   { spot: 'square', role: 'townswoman', variant: 1, facing: 1, turn: -0.4 },
   { spot: 'squareL', role: 'townsman', variant: 0, facing: 1, turn: -0.3 },
   { spot: 'squareR', role: 'child', variant: 1, facing: -1, turn: 0.2 },
-  { spot: 'yard', role: 'washer', variant: 0, facing: 1, turn: -0.5 },
-  { spot: 'gate', role: 'townsman', variant: 1, facing: 1, turn: -0.35 },
-  { spot: 'lane1', role: 'townswoman', variant: 0, facing: -1, turn: 0.3 },
+  { spot: 'yard', role: 'washer', variant: 0, facing: 1, turn: -0.5, fold: 'cottage' },
+  { spot: 'gate', role: 'townsman', variant: 1, facing: 1, turn: -0.35, fold: 'gate' },
+  { spot: 'lane1', role: 'townswoman', variant: 0, facing: -1, turn: 0.3, fold: 'house1' },
   { spot: 'lane2', role: 'child', variant: 0, facing: 1, turn: -0.3 },
-  { spot: 'lane4', role: 'townsman', variant: 2, facing: -1, turn: 0.3 },
-  { spot: 'church', role: 'townswoman', variant: 2, facing: 1, turn: -0.4 },
-  { spot: 'lane5', role: 'townsman', variant: 3, facing: 1, turn: -0.4 },
+  { spot: 'lane4', role: 'townsman', variant: 2, facing: -1, turn: 0.3, fold: 'house4' },
+  { spot: 'church', role: 'townswoman', variant: 2, facing: 1, turn: -0.4, fold: 'church' },
+  { spot: 'lane5', role: 'townsman', variant: 3, facing: 1, turn: -0.4, fold: 'house2' },
 ];
 
 /**
@@ -501,9 +507,10 @@ export function townFolk(book: GdBook, town: TownPlate, o: { height?: number; wh
   });
   return {
     figs,
-    update(t: number, raise: number | ((i: number) => number)) {
+    /** raise: a number, or (index, the fold behind them or undefined) => 0..1 */
+    update(t: number, raise: number | ((i: number, fold?: string) => number)) {
       figs.forEach((f, i) => {
-        f.setRaised(typeof raise === 'function' ? raise(i) : raise);
+        f.setRaised(typeof raise === 'function' ? raise(i, who[i].fold) : raise);
         f.update(t);
       });
     },

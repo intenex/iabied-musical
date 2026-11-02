@@ -33,6 +33,7 @@ import { SIL_OUTLINES, silSplinePath, silExtent, type SilPoint, type Sitter } fr
  *     shoulder, elbow,                  //   + = swing forward/up (rest: REST_ARM)
  *   });
  *   p.headWorld(out?)                   // world point at the eye
+ *   p.handWorld(out?)                   // world point in the hand's grip (a held string)
  *   p.size                              // { w, h } of the black shape (m)
  *
  * The talking itself (jaw, nods, a question's lift) comes from songs/hopes/sections/speech.ts.
@@ -42,6 +43,8 @@ import { SIL_OUTLINES, silSplinePath, silExtent, type SilPoint, type Sitter } fr
 export const JAW_MAX = 0.16;
 /** the arm's rest (rad at the shoulder, at the elbow): a little forward, as the old standee was cut */
 export const REST_ARM = { shoulder: 0.44, elbow: 0.12 };
+/** a top hat's brim (head units, from hc-silhouette's HATS.man): the hair's bronzing stops under it */
+const HAT_BRIM = 0.87;
 /** the card's thickness (m; the board core shows at every cut edge) */
 export const CARD_T = 0.0006;
 /** the finish: the black paper (sRGB), its roughness; the bronzing's gold (sRGB), roughness, metalness; the board core */
@@ -272,6 +275,8 @@ export class PaperPuppet {
   private jawG = new THREE.Group();
   private shoulderG = new THREE.Group();
   private elbowG = new THREE.Group();
+  /** the hand's grip (in the forearm's frame): where a held string or card is pinched */
+  private grip = new THREE.Vector3();
   private mats: THREE.MeshStandardMaterial[] = [];
   private eye = new THREE.Vector3();
 
@@ -525,6 +530,16 @@ export class PaperPuppet {
       }
     });
     const skinHead = skin(0.75, (c, ink) => {
+      // (in a hat, the hair shows only under the brim: HAT_BRIM; the hat gets its own bronzing below)
+      const capped = hat && kind === 'man';
+      if (capped) {
+        const [x0, y0] = X(-3, HAT_BRIM);
+        const [x1, y1] = X(3, -3);
+        c.save();
+        c.beginPath();
+        c.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+        c.clip();
+      }
       // the hair, combed forward over the crown to the forelock; the hairline round the temple
       pen(c, ink, BRONZE.hairW, 0.95);
       const N = 16;
@@ -543,6 +558,18 @@ export class PaperPuppet {
       pen(c, ink, BRONZE.lineW);
       curve(c, [0.1, 0.9], [-0.06, 0.82], [-0.12, 0.62]);
       curve(c, [-0.12, 0.62], [-0.16, 0.5], [-0.14, 0.42]);
+      if (capped) {
+        c.restore();
+        // the top hat: the brim's rolled edge, the band round the crown, the light down the crown's front edge
+        pen(c, ink, BRONZE.lineW);
+        curve(c, [-0.8, 0.975], [-0.22, 0.86], [0.4, 0.975]);
+        pen(c, ink, BRONZE.fineW, 0.9);
+        line(c, [-0.6, 1.0], [0.17, 1.0]);
+        line(c, [-0.61, 1.1], [0.18, 1.1]);
+        pen(c, ink, BRONZE.fineW, 0.6);
+        curve(c, [0.12, 1.14], [0.15, 1.42], [0.16, 1.68]);
+        line(c, [-0.55, 1.71], [0.15, 1.72]);
+      }
       // the ear
       pen(c, ink, BRONZE.lineW);
       c.beginPath();
@@ -692,6 +719,8 @@ export class PaperPuppet {
       this.elbowG,
       elbowPt,
     );
+    const gp = M(onArm(0.16, 0.02));
+    this.grip.set(gp.x - el.x, gp.y - el.y, CARD_T);
     const [eyx, eyy] = EYE[kind];
     const eyeM = M([eyx, eyy]);
     this.eye.set(eyeM.x - nk.x, eyeM.y - nk.y, 0);
@@ -761,6 +790,12 @@ export class PaperPuppet {
   headWorld(out = new THREE.Vector3()) {
     this.headG.updateWorldMatrix(true, false);
     return out.copy(this.eye).applyMatrix4(this.headG.matrixWorld);
+  }
+
+  /** world point in the hand's grip (a held string's top: No. 07 v3 D's ticket) */
+  handWorld(out = new THREE.Vector3()) {
+    this.elbowG.updateWorldMatrix(true, false);
+    return out.copy(this.grip).applyMatrix4(this.elbowG.matrixWorld);
   }
 
   /** tint the paper (multiplies the black and its bronzing) */

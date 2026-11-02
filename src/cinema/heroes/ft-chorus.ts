@@ -725,7 +725,9 @@ export class ZineSheet {
   h = 0.297;
   /** `flat` = [sx, sz]: the corner (signs of local x, z) that lies flat, because another sheet lands on it (the zine's
    *  lower right under the echo copy: curled 1 cm, it came up through the echo, sweep 7) */
-  static async create(cin: Cinema, o: { w?: number; h?: number; art: HTMLCanvasElement; curl?: number; staple?: boolean; back?: string; flat?: [number, number] }) {
+  /** `cockle` scales the sheet's static ripple (1 = 0.1-1.7 mm over the desk): sheets stacked closer than that need
+   *  less, or the lower sheet's crests come up through the one on top (the final's rewind stack, sweep 7) */
+  static async create(cin: Cinema, o: { w?: number; h?: number; art: HTMLCanvasElement; curl?: number; staple?: boolean; back?: string; flat?: [number, number]; cockle?: number }) {
     await chorusReady();
     const s = new ZineSheet();
     s.w = o.w ?? 0.21;
@@ -737,7 +739,7 @@ export class ZineSheet {
     const curl = o.curl ?? 1;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) / (s.w / 2), z = p.getZ(i) / (s.h / 2);
-      const cock = 0.0009 + 0.0008 * Math.sin(x * 7.3 + z * 3.1) * Math.sin(z * 5.7); // always above its shadow
+      const cock = 0.0009 + 0.0008 * (o.cockle ?? 1) * Math.sin(x * 7.3 + z * 3.1) * Math.sin(z * 5.7); // always above its shadow
       const pressed = o.flat && x * o.flat[0] > 0 && z * o.flat[1] > 0;
       const lift = pressed ? 0 : curl * 0.006 * Math.pow(Math.max(0, Math.abs(x) * Math.abs(z) - 0.35), 2) * 4;
       p.setY(i, cock + lift);

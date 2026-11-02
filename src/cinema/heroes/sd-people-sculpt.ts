@@ -274,6 +274,33 @@ function onSurface(poly: [number, number][], hf: (x: number, y: number) => numbe
     return Math.min(Math.max(d2, dz), 0) + Math.hypot(Math.max(d2, 0), Math.max(dz, 0)) - round;
   }, bb);
 }
+/**
+ * A shoe's sole (sweep 7): a slab y ∈ [0, 2·hy] whose plan is a rounded rectangle (heel z0 → toe z1, half-width hx,
+ * plan corners rounded rc: a round heel and toe), its edges rounded re. The plan follows the upper, a few mm proud.
+ * (It was a box running 4-5 cm past the heel: a flat white shelf behind every trainer that faced straight up into the
+ * walk's rim light and glowed as a strip along the back of the foot.)
+ */
+function sole(x0: number, hy: number, z0: number, z1: number, hx: number, rc: number, re: number): SDF {
+  const cz = (z0 + z1) / 2;
+  const hz = (z1 - z0) / 2;
+  return sdf((x, y, z) => {
+    const qx = Math.abs(x - x0) - hx + rc;
+    const qz = Math.abs(z - cz) - hz + rc;
+    const d2 = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - rc;
+    const wx = d2 + re;
+    const wy = Math.abs(y - hy) - hy + re;
+    return Math.min(Math.max(wx, wy), 0) + Math.hypot(Math.max(wx, 0), Math.max(wy, 0)) - re;
+  }, [
+    [x0 - hx, 0, z0],
+    [x0 + hx, 2 * hy, z1],
+  ]);
+}
+/** the soles' plans (m, figure space): heel z0 → toe z1, half-width hx, plan corner rc (the uppers' heels reach
+ *  z −0.072 (trainer) and −0.06 (boot, shoe) at their widest; the toes 0.175 and 0.17) */
+const SOLE = {
+  trainer: { hy: 0.012, z0: -0.074, z1: 0.182, hx: 0.053, rc: 0.042, re: 0.008 },
+  boot: { hy: 0.01, z0: -0.066, z1: 0.178, hx: 0.053, rc: 0.04, re: 0.006 },
+};
 /** an elliptic lathe: radius r(y) through [r, y] knots (y ascending), z squashed by zs, centred at (cx, cz) */
 function lathe(knots: [number, number][], zs: number, cz = 0): SDF {
   const y0 = knots[0][1], y1 = knots[knots.length - 1][1];
@@ -1354,11 +1381,11 @@ function sdBodySculpt(T: Tagged, b: SdBodySpec) {
     if (b.shoes === 'trainer') {
       T.add(ellipsoid([x, 0.04, 0.06], [0.05, 0.036, 0.115]), sh, 0.014, SR.shoes);
       T.add(ellipsoid([x, 0.05, -0.012], [0.046, 0.044, 0.06]), sh, 0.014, SR.shoes);
-      T.add(box([x, 0.012, 0.038], [0.055, 0.012, 0.148], 0.008), sh, 0.006, SR.shoes); // the chunky sole
+      { const S = SOLE.trainer; T.add(sole(x, S.hy, S.z0, S.z1, S.hx, S.rc, S.re), sh, 0.006, SR.shoes); } // the chunky sole
     } else {
       T.add(ellipsoid([x, 0.042, 0.058], [0.05, 0.04, 0.112]), sh, 0.014, SR.shoes);
       T.add(cone([x, 0.04, -0.01], [x, b.shoes === 'boot' ? 0.16 : 0.08, -0.008], 0.05, 0.048), sh, 0.014, SR.shoes);
-      T.add(box([x, 0.01, 0.036], [0.054, 0.01, 0.146], 0.006), sh, 0.005, SR.shoes);
+      { const S = SOLE.boot; T.add(sole(x, S.hy, S.z0, S.z1, S.hx, S.rc, S.re), sh, 0.005, SR.shoes); }
     }
   }
 }

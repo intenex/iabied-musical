@@ -8,7 +8,7 @@ import { countTimes, unwatchedAt, project, CLUSTERS, HIDDEN, type CountTimes } f
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { chorusRegions, chorusPictures, chorus2Pictures, chorus2Layers, chorusBoard, FAR_C, NORTH_EYE, NORTH_SPAN_P, MAP_WIN, type ChorusRegions, type ChorusPictures } from './b-chorus.ts';
-import { ease, lerp, lerp3, moneyShot, withHeadroom, aboutAxis, crowdShot, CROWD } from './b-cam.ts';
+import { ease, lerp, lerp3, moneyShot, withHeadroom, aboutAxis, crowdShot, CROWD, boardArc } from './b-cam.ts';
 import { framed } from './a-cams.ts';
 
 /**
@@ -67,8 +67,15 @@ const LETTER_HEADROOM = 0.025;
  *  pylon down the east stand (chorus 1's comes up it from the SE) */
 const CHANT_P = { fov: 24 };
 const BREATHE_P = { target: new THREE.Vector3(60, 12, 34), fov: 62, drift: new THREE.Vector3(-4, 3, 10) };
-/** the board, square-on: the face (S4) and its lower half, the score row and the caption whole (S6); distances (m) */
-const BOARD_CAM = { face: { y: 7.3, d: 52, dP: 92, fov: 32, w: 32 }, low: { y: 3.7, d: 44, dP: 64, fov: 24, w: 30 } };
+/** the board from low in the north-east corner of the field: the face (S4) and its lower half, the score row and the
+ *  caption whole (S6). `y` the aim on the face (board metres up from its foot), the 16:9 lens, the width (m) 9:16's
+ *  lens holds across the narrow frame, and the three-quarter arc (b-cam `boardArc`: yaw degrees off square-on, the
+ *  swing toward it, distance and push in m, how far below the aim; per aspect). Sweep 7: square-on it read as a flat
+ *  insert; the arc's dolly slides the stand's rows and the city past the board */
+const BOARD_CAM = {
+  face: { y: 7.3, fov: 32, w: 32, land: { yaw: 24, swing: 2, dist: 52, push: 1.5, below: 7 }, port: { yaw: 20, swing: 2, dist: 94, push: 2.5, below: 9 } },
+  low: { y: 3.7, fov: 24, w: 30, land: { yaw: 20, swing: 3, dist: 44, push: 2, below: 4 }, port: { yaw: 16, swing: 2.5, dist: 66, push: 2.5, below: 6 } },
+};
 /** S7/S9: on the pitch's north half, looking up at the north end and the scoreboard over it */
 const NORTH_SHOT = { pos: NORTH_EYE.clone(), target: new THREE.Vector3(0, 15, -125), fov: 51, fovP: 78, backP: new THREE.Vector3(0, 7, 42) };
 /** where the lines sit in the north shots (fraction of the height): over the track, under the north end's picture */
@@ -177,14 +184,13 @@ const section: CinemaSection = {
       }
       case 'board':
       case 'hang': {
-        // square-on from the field: the whole face (the map's name; UNWATCHED 12), then its lower half, the score row
-        // and the caption whole (the crooked 3)
+        // from low in the north-east corner of the field, one slow dolly in (BOARD_CAM): the whole face (the map's
+        // name; UNWATCHED 12), then its lower half, the score row and the caption whole (the crooked 3)
         const b = sh.id === 'board' ? BOARD_CAM.face : BOARD_CAM.low;
-        const tg = board.world(0, b.y, 0);
-        const pos = board.world(0, b.y - 1.2 * ease(u), (por ? b.dP : b.d) - 2 * ease(u));
-        // 9:16: the lens that holds the board's width `w` (m) across the narrow frame
-        const fovP = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(Math.atan(b.w / 2 / b.dP)) / cin.aspect));
-        cin.shot(pos, tg, { fov: por ? fovP : b.fov, aperture: 0 });
+        const a = boardArc(board, { x: 0, y: b.y }, por ? b.port : b.land, ease(u));
+        // 9:16: the lens that holds the board's width `w` (m) across the narrow frame from where the dolly starts
+        const fovP = THREE.MathUtils.radToDeg(2 * Math.atan(b.w / 2 / b.port.dist / cin.aspect));
+        cin.shot(a.pos, a.target, { fov: por ? fovP : b.fov, aperture: 0 });
         break;
       }
       case 'rings': {

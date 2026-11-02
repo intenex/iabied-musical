@@ -7,7 +7,7 @@ import { kickDip, kickEnv } from './kick.ts';
 import { gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
 import { canvas, texture, inkText, font } from '../../../heroes/hc-art.ts';
 import { curtainCurve } from '../../../heroes/hc-theatre.ts';
-import { Silhouette } from '../../../heroes/hc-silhouette.ts';
+import { PaperPuppet, REST_ARM } from '../../../heroes/hc-puppet.ts';
 import { VOICES } from '../look.ts';
 import { V3 } from '../copy.ts';
 import { HC } from '../palette.ts';
@@ -97,27 +97,29 @@ const SHOP_AT = new THREE.Vector3(0.135, 0.15, -0.035);
 const PODIUM_X = 0.05;
 const MAN_X = -0.14;
 const MAN_H = 0.16;
-/** D: his ticket HUMAN · not placed: width (m); his hand (stage-local: the standee's hanging hand, MAN_H tall at 7.6 heads
- *  with the top hat); the ticket hangs from it on a string, in front of his legs (sweep 7: it stood on the floor, the
- *  string ran from his hip and was too thin to see) */
-const TICKET_W = 0.072;
-const MAN_HAND = new THREE.Vector3(MAN_X + 0.003, 0.075, 0.021);
-const TICKET_AT = new THREE.Vector3(MAN_X + 0.012, 0.047, 0.034);
+/** D: the man is a jointed toy-theatre figure (heroes/hc-puppet.ts, bronzed card in a top hat, like the coda's young
+ *  man; sweep 7: he was a flat black standee). He holds his arm out a little (MAN_ARM, rad over REST_ARM) and his ticket
+ *  HUMAN · not placed hangs on a string from his hand (the hand's grip, PaperPuppet.handWorld), TICKET_DROP below it,
+ *  in front of his card (TICKET_Z); the ticket's width (m) and the string's radius */
+const MAN_ARM = { shoulder: 0.22, elbow: 0.1 };
+const TICKET_W = 0.066;
+const TICKET_DROP = 0.012;
+const TICKET_Z = 0.008;
 const TICKET_STRING_R = 0.00055;
 /** QA: the ticket's face and its string as spheres (world) */
-function ticketSpheres(s: { manCard: THREE.Mesh }): Sphere[] {
+function ticketSpheres(s: { manCard: THREE.Mesh; hand: THREE.Vector3; ticketAt: THREE.Vector3 }): Sphere[] {
   const out = slabSpheres(boxOf(s.manCard, { x: TICKET_W, y: TICKET_W / 2, z: 0.0004 }, 'ticket'), 8);
   s.manCard.updateWorldMatrix(true, false);
-  const top = TICKET_AT.clone().add(new THREE.Vector3(0, TICKET_W / 4, 0));
+  const top = s.ticketAt.clone().add(new THREE.Vector3(0, TICKET_W / 4, 0));
   const stage = s.manCard.parent!;
   for (let k = 0; k <= 8; k++) {
-    const p = stage.localToWorld(MAN_HAND.clone().lerp(top, k / 8));
+    const p = stage.localToWorld(s.hand.clone().lerp(top, k / 8));
     out.push({ c: p, r: TICKET_STRING_R, part: k === 0 ? 'string.top' : 'string' });
   }
   return out;
 }
 /** QA: his figure's card, his foot block (hc-silhouette buildStandee) and the boards, as boxes (world) */
-function manBoxes(s: { man: Silhouette; manCard: THREE.Mesh }) {
+function manBoxes(s: { man: PaperPuppet; manCard: THREE.Mesh }) {
   const h = s.man.size.h;
   const w = Math.max(s.man.size.w * 0.9, h * 0.22);
   const floorY = s.manCard.parent!.localToWorld(new THREE.Vector3(0, 0, 0)).y;
@@ -175,7 +177,10 @@ interface S {
   shop: FlownCard;
   sold: SoldTag;
   podium: Podium;
-  man: Silhouette;
+  man: PaperPuppet;
+  /** his hand's grip and the ticket's centre (stage-local) */
+  hand: THREE.Vector3;
+  ticketAt: THREE.Vector3;
   manCard: THREE.Mesh;
   puff: THREE.Sprite[];
   cuts: { A: number; A2: number; B: number; C: number; D: number; E: number };
@@ -308,9 +313,13 @@ const section: CinemaSection = {
     const podium = new Podium(cin, 0.075);
     podium.group.position.set(PODIUM_X, 0, -0.01);
     th.stage.add(podium.group);
-    const man = new Silhouette({ kind: 'man', figure: 'full', mode: 'standee', height: MAN_H, hat: true, env: cin.envMap });
+    const man = new PaperPuppet({ kind: 'man', height: MAN_H, hat: true, env: cin.envMap, seed: 11, legs: 'stout' });
     man.root.position.set(MAN_X, 0, 0.02);
+    man.set({ shoulder: REST_ARM.shoulder + MAN_ARM.shoulder, elbow: REST_ARM.elbow + MAN_ARM.elbow });
     th.stage.add(man.root);
+    th.stage.updateWorldMatrix(true, true);
+    const hand = th.stage.worldToLocal(man.handWorld());
+    const ticketAt = hand.clone().add(new THREE.Vector3(0, -TICKET_DROP - TICKET_W / 4, TICKET_Z));
     const [mcv, mc] = canvas(512, 256);
     mc.fillStyle = '#efe4c8';
     mc.fillRect(0, 0, 512, 256);
@@ -324,20 +333,18 @@ const section: CinemaSection = {
     mc.fillText(V3.podium.humanSub, 256, 200);
     const manCard = new THREE.Mesh(new THREE.PlaneGeometry(TICKET_W, TICKET_W / 2), new THREE.MeshStandardMaterial({ map: texture(mcv), roughness: 0.8, envMap: cin.envMap, envMapIntensity: 0.05, side: THREE.DoubleSide }));
     // his ticket hangs on a string from his hand, held out in front of him (clear of his figure)
-    manCard.position.copy(TICKET_AT);
-    manCard.rotation.set(0, 0.0, 0.03);
+    manCard.position.copy(ticketAt);
     manCard.castShadow = true;
-    const hand = MAN_HAND.clone();
-    const top = TICKET_AT.clone().add(new THREE.Vector3(0, TICKET_W / 4, 0));
+    const top = ticketAt.clone().add(new THREE.Vector3(0, TICKET_W / 4, 0));
     const strLen = hand.distanceTo(top);
     const str = new THREE.Mesh(new THREE.CylinderGeometry(TICKET_STRING_R, TICKET_STRING_R, strLen, 6), new THREE.MeshStandardMaterial({ color: '#d8cdb4', roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.05 }));
     str.position.copy(hand).add(top).multiplyScalar(0.5);
     str.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(hand).normalize());
     manCard.add(str);
-    str.position.sub(TICKET_AT);
+    str.position.sub(ticketAt);
     th.stage.add(manCard);
     const cuts = { A: T.t0, A2: T.cats - A2_LEAD, B: T.we - CUT_LEAD, C: T.end - 0.35, D: T.and - CUT_LEAD, E: T.mind - CUT_LEAD };
-    st.set(ctx, { set, T, letter, cat, cushion, wolf, lab, hound, board, couch, prints, shop, sold, podium, man, manCard, puff, cuts, walk });
+    st.set(ctx, { set, T, letter, cat, cushion, wolf, lab, hound, board, couch, prints, shop, sold, podium, man, hand, ticketAt, manCard, puff, cuts, walk });
   },
 
   // the stamp's drop and lift: a short shutter so they stay one crisp stamp (slam-shutter.ts)
@@ -461,7 +468,6 @@ const section: CinemaSection = {
     const dOn = shot === 'D';
     s.podium.group.visible = s.man.root.visible = s.manCard.visible = dOn;
     s.podium.update(t, [smooth(seg(t, T.best - 0.05, T.best + 0.25)), smooth(seg(t, T.anything - 0.1, T.anything + 0.2)), smooth(seg(t, T.anything + 0.15, T.anything + 0.45))], 1 + 0.6 * smooth(seg(t, T.starsized, T.mind)));
-    s.man.update({ t });
     // QA (render/qa-contact.ts, ?qacontact=1 only): the ticket and its string never pass through his figure, his foot
     // block or the boards; the string's top is in his hand (it may touch the figure's card there)
     if (dOn) contactCheck('v3 D ticket', t, () => ticketSpheres(s), () => manBoxes(s), { allow: [{ box: 'figure', parts: ['string.top'], depth: 0.002 }] });

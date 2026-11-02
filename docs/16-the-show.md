@@ -19,7 +19,7 @@ The main objection to the musical is that the songs aren't fully understandable 
 2. **Set the song up:** its names, premise and jargon, and how its parable maps to AI, said out loud in plain words. The song cards behind this are summarised per scene in each scene file's opening comment.
 3. **Hand off:** the scene's last line runs straight into the film's first spoken line ("That's the thing about the future, Felix." → "Some things about the future, you can't know…").
 
-## The book: one night, 11:49 p.m. to dawn
+## The book: one night, 11:52 p.m. to dawn
 
 **Logline.** June has just quit her job on an AI lab's safety team. She comes to her brother's kitchen at midnight with her desk in a box. Felix is a charming optimist engineer with an offer letter from Galvanic on the table, and they want an answer by 9 a.m. He has every objection; she has the book. The songs are the stories she tells. By dawn he isn't sure she's right. He is sure he can't bet everyone on her being wrong.
 
@@ -37,7 +37,7 @@ The main objection to the musical is that the songs aren't fully understandable 
 
 | scene | clock | sets up | the objection |
 |---|---|---|---|
-| 00 Overture | 11:49 | a quick lead-in (~6.5 s): the title, THE MUSICAL, a push in on the kitchen window | — |
+| 00 Overture | 11:52 | the prologue's first moment (~10.6 s, r8): the title is the fine print on the back of Felix's offer letter; THE MUSICAL; the camera pulls back to the prologue's frame 0 ([overture-r8](progress/show-notes/overture-r8.md)) | — |
 | 01 Prologue | 11:52 | 01 Easy Call | "Nobody can predict the future." |
 | 02 So Far | 12:04 | 02 And Yet | "It thinks Lincoln invented the sandwich." / "It's decades away." |
 | 03 The Greenhouse | 12:19 | 03 Grown, Not Crafted | "Somebody wrote it; they'll fix the line." |

@@ -13,7 +13,6 @@ import { aPageArt } from './a-pages.ts';
 import { v2PageArt } from './v2-pages.ts';
 import { drawPoster } from './final-poster.ts';
 import { drawSign, rng, canvas, texOf } from './br-art.ts';
-import { glowSprite } from './br-world.ts';
 
 /**
  * THE FINAL'S SET (builder E): B's chorus desk (ch1-set.ts: A's walnut desk and pad, the two copiers, the
@@ -36,6 +35,12 @@ const REWIND_ART: readonly ('poster' | 'alch' | 'lock' | 'clip' | 'odds' | 'v2' 
  *  rest. (It swung in from 8 cm up and to the left with a 0.6 rad turn over 0.12 s: a blurred sweep through the
  *  frame's top left on every beat.) */
 const REWIND_SLAP = { drop: 0.035, dur: 0.1, rot: 0.06 };
+/** F3: how the slapped pages lie on the stack: `gap` = each page's height over the one under it (m), `cockle` = their
+ *  ripple (ZineSheet's, 1 = up to 1.6 mm crest to trough), `curl` = their corners' lift. Keep 1.6 mm × cockle (plus the
+ *  corners' curl, 1 cm × curl) under gap: at 0.6 mm with the full ripple and curl 0.1, the page underneath came up
+ *  through the one just slapped on it in patches (the lock's title and padlock through the 2026 clipping, 153.6 s;
+ *  sweep 7) */
+const REWIND_STACK = { gap: 0.0008, cockle: 0.3, curl: 0 };
 
 /** where the final's own things sit (world, metres) */
 /** the final's big NOBODY on the photocopied poster (m) */
@@ -76,6 +81,9 @@ export function satinCounters(gap: FtGap, cin: Cinema) {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
     if (!m || !('envMapIntensity' in m) || seen.has(m)) return;
     seen.add(m);
+    // the digit wheels keep the page's bounce (ft-gap.ts): cut to 0.06 with the rest, the digits went black in the
+    // intro's opener and on the end card (sweep 7, defect 9)
+    if (m.userData.wheels) return;
     if (!m.envMap) m.envMap = cin.envMap;
     const metal = m.metalness > 0.5;
     m.envMapIntensity = metal ? PAD_STEEL.env : 0.06;
@@ -241,6 +249,22 @@ export interface FinalTimes {
  *  turning slowly, inside a tighter halo. AI_SEED: `r` its radius (m), `n` filaments, `steps` per filament, `gain`
  *  the filaments' brightness, `halo` the glow sprite's size and `haloGain` its brightness, `spin` rad/s */
 export const AI_SEED = { r: 0.024, n: 46, steps: 9, gain: 2.4, halo: 0.075, haloGain: 1.5, spin: 0.35 };
+/** the AI's halo: a glow sprite whose light dies away smoothly (a gaussian tail). br-world's glowSprite falls linearly
+ *  to zero at its rim, which read as a hard-edged blue disc once F4's low lens passed close to the AI (sweep 7) */
+function aiHalo(color: THREE.ColorRepresentation, size: number, gain: number) {
+  const { cv, c } = canvas(256, 256);
+  const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (let i = 0; i <= 16; i++) {
+    const r = i / 16;
+    g.addColorStop(r, `rgba(255,255,255,${(Math.exp(-8 * r * r) * (1 - r * r)).toFixed(4)})`);
+  }
+  c.fillStyle = g;
+  c.fillRect(0, 0, 256, 256);
+  const m = new THREE.SpriteMaterial({ map: texOf(cv, false), color: new THREE.Color(color).multiplyScalar(gain), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  const sp = new THREE.Sprite(m);
+  sp.scale.setScalar(size);
+  return sp;
+}
 export function aiSeed() {
   const g = new THREE.Group();
   const R = rng(1313);
@@ -331,7 +355,7 @@ export class FinalSet {
       const key = REWIND_ART[i];
       const a = await art[key]();
       const isPage = key === 'v1' || key === 'pre' || key === 'v2';
-      const sheet = await ZineSheet.create(cin, { art: xerox(a, { seed: 40 + i, gen: 1, surround: 0.05 }), w: 0.21, h: isPage ? 0.21 * (PAGE.h / PAGE.w) : 0.297, curl: 0.1 });
+      const sheet = await ZineSheet.create(cin, { art: xerox(a, { seed: 40 + i, gen: 1, surround: 0.05 }), w: 0.21, h: isPage ? 0.21 * (PAGE.h / PAGE.w) : 0.297, curl: REWIND_STACK.curl, cockle: REWIND_STACK.cockle });
       F.root.add(sheet.group);
       F.rewind.push({ sheet, rot: (R() - 0.5) * 0.5, off: new THREE.Vector2((R() - 0.5) * 0.05, (R() - 0.5) * 0.04) });
     }
@@ -344,7 +368,7 @@ export class FinalSet {
     F.root.add(F.tape);
 
     // the AI: a small blue light that lights the desk as it goes
-    F.aiGlow = glowSprite(FT.machine, AI_SEED.halo, AI_SEED.haloGain);
+    F.aiGlow = aiHalo(FT.machine, AI_SEED.halo, AI_SEED.haloGain);
     const core = new THREE.Mesh(new THREE.SphereGeometry(0.003, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.machine).lerp(new THREE.Color(1, 1, 1), 0.4).multiplyScalar(4) }));
     F.aiLight = new THREE.PointLight(FT.machine, 0, 0.8, 1.6);
     F.aiSeed = aiSeed().group;
@@ -354,6 +378,7 @@ export class FinalSet {
     F.post = ftRedLine({ height: 0.5, width: 0.004, labels: true, labelH: 0.022, glow: 0.4 });
     F.post.position.copy(FPLACE.post);
     F.root.add(F.post);
+
 
     // the AFTER side: the hook again, a NOBODY stamp on the desk
     F.hookAfter = await RansomWord.create(cin, CHORUS_KIT.hook, { height: HOOK_AFTER.h, seed: 23 });
@@ -396,13 +421,13 @@ export class FinalSet {
       r.sheet.group.visible = vis;
       // straight down, quickening (slapped), onto its place on the stack
       const u = seg(t, t0 - dur, t0);
-      r.sheet.group.position.set(base.x + r.off.x, 0.0008 + i * 0.0006 + (1 - u * u) * drop, base.z + r.off.y);
+      r.sheet.group.position.set(base.x + r.off.x, 0.0008 + i * REWIND_STACK.gap + (1 - u * u) * drop, base.z + r.off.y);
       r.sheet.group.rotation.set(0, r.rot + (1 - u) * rot, 0);
       r.sheet.update({ t, show: vis ? 1 : 0, lift: 0 });
     });
     const tu = seg(t, tapeT - 0.08, tapeT);
     this.tape.visible = show && t >= tapeT - 0.08;
-    this.tape.position.set(base.x, 0.0008 + this.rewind.length * 0.0006 + 0.0006 + (1 - tu) * 0.05, base.z);
+    this.tape.position.set(base.x, 0.0008 + this.rewind.length * REWIND_STACK.gap + 0.0006 + (1 - tu) * 0.05, base.z);
     this.tape.rotation.y = -0.22 + (1 - tu) * 0.3;
     this.tape.scale.setScalar(1 + (1 - tu) * 0.3);
   }

@@ -125,6 +125,24 @@ const C_FOV = { l: 40, p: 60 };
 /** C: lens (a wide aperture: the lit nests nearer the camera glow out of focus) and samples for the bokeh */
 const C_APERTURE = 0.011;
 const C_SAMPLES = 16;
+/** C: the designed light out among the stars (look-dev: `?cnv1c=key=2.5;ember=0.08`, any key below). It was the field's
+ *  flat fill only (olive discs, lit and unlit alike); now:
+ *  - `key`: a starlight key from the Milky Way's side (`kx`, `ky`, `kz`: row frame, toward the light: right, above and
+ *    ahead down the arc), casting the stones' and the rim's shadows into each bowl and catching the woven strands on
+ *    one side; `keyCol` blends the ember toward the moon's white (1: the moon's white; less warmed the unlit nests too);
+ *  - the field's cool key (upper left, in front: `moon` × its 1.8) dimmed to a fill so each nest keeps a shadow side;
+ *    `hemi` × the field's 0.4 ambient;
+ *  - `ember`: each lit nest's own warm light (at full glow) through its weave and on its stones, reaching `reach` × its
+ *    radius (never a neighbour: they sit ~0.6 m apart), so a lit nest reads as a lantern and an unlit one stays cold.
+ *  (Tried and dropped: loose stones drifting past the lens for a foreground layer: the 16-sample lens blur made them
+ *  speckled smears.) */
+const C_LIGHT: Record<string, number> = { key: 2.5, keyCol: 1, kx: 0.8, ky: 0.5, kz: -1, moon: 0.35, hemi: 0.3, ember: 0.08, reach: 2.6 };
+/** C: the shadow box round the arc (row frame: the middle of the five nests) */
+const C_MID = new THREE.Vector3(0, 0.02, -1.25);
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv1c') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in C_LIGHT) C_LIGHT[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
 /** C: RIGHT, the double word, in the sky above the far end of the arc (relative to C_AT); the camera racks to it on "right" */
 const RIGHT_AT = new THREE.Vector3(-0.75, 0.62, -2.55);
 /** portrait: RIGHT sits higher (the footnotes go between it and the nests) */
@@ -164,6 +182,9 @@ interface World {
   right: Text3D;
   sup: Text3D;
   beacon: Glints;
+  /** C's light: the starlight key, each nest's own ember light */
+  cKey: THREE.DirectionalLight;
+  embers: THREE.PointLight[];
 }
 let W: World;
 /** the pair's resting head points (setup): the A camera frames these, and each bird looks at the other's */
@@ -362,7 +383,29 @@ const section: CinemaSection = {
     row.add(sup);
     const beacon = new Glints(cin.lensUniforms, 1);
     ctx.group.add(beacon.points);
-    W = { hill, him, her, sky, field, row, nests, right, sup, beacon };
+    // C's light (C_LIGHT): the starlight key, with its shadows, and each nest's own ember light
+    cin.renderer.shadowMap.enabled = true;
+    const cKey = new THREE.DirectionalLight(new THREE.Color(CN.ember), 0);
+    cKey.castShadow = true;
+    cKey.shadow.mapSize.set(2048, 2048);
+    const sc = cKey.shadow.camera;
+    sc.left = sc.bottom = -1.8;
+    sc.right = sc.top = 1.8;
+    sc.near = 0.5;
+    sc.far = 12;
+    cKey.shadow.bias = -0.0003;
+    cKey.shadow.normalBias = 0.002;
+    cKey.target.position.copy(C_MID);
+    cKey.visible = false;
+    row.add(cKey, cKey.target);
+    const embers = nests.map((n) => {
+      const l = new THREE.PointLight(new THREE.Color(CN.ember), 0, 0.2, 2);
+      l.position.set(0, n.s * 0.6, 0);
+      l.visible = false;
+      n.group.add(l);
+      return l;
+    });
+    W = { hill, him, her, sky, field, row, nests, right, sup, beacon, cKey, embers };
     // the pair's resting heads (lying, gazing up), for the camera's framing and their looks at each other
     W.him.pose({ t: T.t0, pos: birdPos(-1), yaw: A_YAW, action: 'lie' });
     W.her.pose({ t: T.t0, pos: birdPos(1), yaw: A_YAW, action: 'lie' });
@@ -429,6 +472,15 @@ const section: CinemaSection = {
       W.field.pose(t, cin, { warm: 1, toward: () => 1, line: lineAt, stones: nb ? 0 : s === 'D' ? 1 : 0, star: s === 'C' ? 0 : 1, dials: s === 'C' ? 0 : 1, flock: s === 'C' ? 0 : 1, flockToward: () => 1, flockLine });
       for (const w of W.field.worlds) w.group.visible = s !== 'C';
       W.row.visible = s === 'C';
+      // C's designed light (C_LIGHT); the field's own rig as it was in B and D
+      const inC = s === 'C';
+      W.field.key.intensity = 1.8 * (inC ? C_LIGHT.moon : 1);
+      W.field.hemi.intensity = 0.4 * (inC ? C_LIGHT.hemi : 1);
+      W.cKey.visible = inC;
+      W.cKey.intensity = C_LIGHT.key;
+      W.cKey.position.copy(C_MID).addScaledVector(V3(C_LIGHT.kx, C_LIGHT.ky, C_LIGHT.kz).normalize(), 6);
+      W.cKey.color.set(CN.ember).lerp(new THREE.Color(CN.moon), C_LIGHT.keyCol);
+      W.embers.forEach((l) => (l.visible = inC));
       Object.assign(G, GRADE_SPACE);
       if (s === 'D') G.bloom = 0.42;
     }
@@ -443,6 +495,9 @@ const section: CinemaSection = {
         const up = V3(0, 1, 0).lerp(toCam, C_TIP).normalize();
         n.group.quaternion.setFromUnitVectors(V3(0, 1, 0), up).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), 0.6 * Math.sin(i * 2.3)));
         n.update({ t, count: C_NESTS[i].n, glow: g * C_GLOW, flash: 0.6 * hit(t, nt[i] + LIGHT_LAG, 0.2) });
+        // its own ember light, inside the bowl only (C_LIGHT.reach × its radius)
+        W.embers[i].intensity = C_LIGHT.ember * n.glowNow;
+        W.embers[i].distance = C_LIGHT.reach * n.radius * C_NEST_SCALE;
       });
       const ra = smooth(seg(t, T.right - 0.06, T.right + 0.3));
       W.right.visible = W.sup.visible = ra > 0.001;

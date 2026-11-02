@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
-import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, stipple, rectPts, bboxOf, washPath, type P } from '../../../heroes/gd-print.ts';
+import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, stipple, rectPts, bboxOf, washPath, borderRules, fleuron, type P } from '../../../heroes/gd-print.ts';
 import { GdDial, GdProtons } from '../../../heroes/gd-crucible.ts';
 import { GdFigure } from '../../../heroes/gd-figures.ts';
 import { drawDream } from './b-dream.ts';
@@ -39,6 +39,115 @@ export const ROAD = {
   /** the reader's note, written in the open sky of the map over the rivals' roads (spread cm box) */
   note: { x0: 0.6, y0: 10.0, x1: 12.0, y1: 12.0 },
 };
+
+/**
+ * THE KING'S CITY stands up off the map (sweep 7, defect 7: the map read as a pale flat page; the race's goal now
+ * stands as a pop-up in the map's own manner, a town drawn in elevation, cut out and stood on its fold). Two cards:
+ * the walls with their gate and round towers in front, the towers, spires and the keep with the King's banner behind
+ * (spread cm: X the centre; y each card's fold line; w, h). Lying flat they lie head-up the page: the back card's fold
+ * sits behind where the flat walls reach, and both clear the rivals' last steps (X 10.1) by 1 cm or more.
+ * CITY_FOLD: before the leaf turns they fold flat, the back card `back` s before the turn, the walls `front` s
+ * before, each over `dur` s.
+ */
+export const CITY = { X: 13.9, front: { y: 4.4, w: 5.6, h: 1.8 }, back: { y: 7.1, w: 5.0, h: 6.2 } };
+export const CITY_FOLD = { back: 0.62, front: 0.5, dur: 0.42 };
+
+/** the walls (card cm, centred; base at -h/2): curtain wall, merlons, two round towers, the gate */
+function cityWallsShape(w: number, h: number): P[][] {
+  const x0 = -w / 2, x1 = w / 2, y0 = -h / 2;
+  const tw = 0.62, wallH = 1.15, towH = 1.52, mer = 0.24;
+  const out: P[][] = [rectPts(x0 + tw * 0.5, y0, x1 - tw * 0.5, y0 + wallH)];
+  for (let x = x0 + tw + 0.08; x + 0.22 < x1 - tw; x += 0.4) out.push(rectPts(x, y0 + wallH - 0.02, x + 0.22, y0 + wallH + mer));
+  for (const cx of [x0 + tw / 2, x1 - tw / 2]) {
+    out.push(rectPts(cx - tw / 2, y0, cx + tw / 2, y0 + towH));
+    for (const k of [-1, 0, 1]) out.push(rectPts(cx + k * 0.22 - 0.08, y0 + towH - 0.02, cx + k * 0.22 + 0.08, y0 + towH + mer));
+  }
+  return out;
+}
+function cityWalls(w: number, h: number) {
+  const y0 = -h / 2;
+  const parts = cityWallsShape(w, h);
+  const gate: P[] = [[-0.42, y0], [-0.42, y0 + 0.55], ...smooth([[-0.42, y0 + 0.55], [0, y0 + 0.88], [0.42, y0 + 0.55]], false, 6), [0.42, y0]];
+  return {
+    draw: (c: CanvasRenderingContext2D, S: Scale) => {
+      for (const pt of parts) {
+        paper(c, S, pt);
+        hatch(c, S, pathCm(S, pt), { box: bboxOf(pt), gap: 0.07, angle: 1.57, tone: (x) => 0.18 + 0.5 * ((x + w / 2) / w), cross: 2, third: 2 });
+      }
+      for (const pt of parts) outline(c, S, pt, 0.03);
+      // the ashlar courses along the curtain wall
+      for (let r = 1; r < 4; r++) line(c, S, [[-w / 2 + 0.62, y0 + r * 0.29], [w / 2 - 0.62, y0 + r * 0.29]], 0.016);
+      // the gate: deep shadow under its arch, the portcullis's bars
+      hatch(c, S, pathCm(S, gate), { box: bboxOf(gate), gap: 0.035, angle: 0.0, tone: () => 0.95, cross: 2, third: 2 });
+      outline(c, S, gate, 0.04);
+      for (let k = -2; k <= 2; k++) line(c, S, [[k * 0.16, y0 + 0.05], [k * 0.16, y0 + 0.62 + 0.18 * Math.cos(k * 0.6)]], 0.022);
+      // arrow slits in the round towers
+      for (const sx of [-1, 1]) line(c, S, [[sx * (w / 2 - 0.31), y0 + 0.55], [sx * (w / 2 - 0.31), y0 + 0.95]], 0.05);
+    },
+    paint: (c: CanvasRenderingContext2D, S: Scale) => {
+      for (const pt of parts) washPath(c, S, pt, GD.ochre, { alpha: 0.42, stray: 0.06, seed: 71 });
+      washPath(c, S, gate, GD.oak, { alpha: 0.5, stray: 0.03, seed: 72 });
+    },
+    cut: (c: CanvasRenderingContext2D, S: Scale) => {
+      c.fillStyle = '#fff';
+      for (const pt of parts) c.fill(pathCm(S, pt));
+    },
+  };
+}
+/** the towers behind the walls (card cm, centred; base at -h/2): four towers with spires, the roofs between, and
+ *  the King's banner on the keep */
+function cityTowersShape(w: number, h: number) {
+  const y0 = -h / 2;
+  const block: P[] = [[-w / 2 + 0.1, y0], [w / 2 - 0.1, y0], [w / 2 - 0.1, y0 + 1.25], ...[1.6, 0.6, -0.6, -1.6].flatMap((gx) => [[gx + 0.42, y0 + 1.25], [gx, y0 + 1.85], [gx - 0.42, y0 + 1.25]] as P[]), [-w / 2 + 0.1, y0 + 1.25]];
+  const towers = ([[-1.75, 2.5], [-0.62, 3.35], [0.55, 4.25], [1.78, 2.85]] as [number, number][]).map(([tx, th]) => ({
+    body: rectPts(tx - 0.34, y0, tx + 0.34, y0 + th),
+    spire: [[tx - 0.46, y0 + th], [tx, y0 + th + 0.95], [tx + 0.46, y0 + th]] as P[],
+    tx,
+    th,
+  }));
+  const keep = towers[2];
+  const poleTop = y0 + keep.th + 0.95 + 0.75;
+  const pole: P[] = rectPts(keep.tx - 0.035, y0 + keep.th + 0.8, keep.tx + 0.035, poleTop);
+  const flag: P[] = smooth([[keep.tx + 0.03, poleTop - 0.02], [keep.tx + 0.75, poleTop - 0.12], [keep.tx + 1.3, poleTop - 0.02], [keep.tx + 0.95, poleTop - 0.3], [keep.tx + 1.25, poleTop - 0.58], [keep.tx + 0.6, poleTop - 0.5], [keep.tx + 0.03, poleTop - 0.5]], true, 3);
+  return { block, towers, pole, flag, y0 };
+}
+function cityTowers(w: number, h: number) {
+  const Z = cityTowersShape(w, h);
+  const all: P[][] = [Z.block, ...Z.towers.flatMap((t) => [t.body, t.spire]), Z.pole, Z.flag];
+  return {
+    draw: (c: CanvasRenderingContext2D, S: Scale) => {
+      paper(c, S, Z.block);
+      hatch(c, S, pathCm(S, Z.block), { box: bboxOf(Z.block), gap: 0.06, angle: 1.57, tone: (x, y) => 0.3 + 0.35 * ((x + w / 2) / w) + 0.15 * (1 - (y - Z.y0) / 1.9), cross: 2, third: 2 });
+      outline(c, S, Z.block, 0.03);
+      for (const t of Z.towers) {
+        paper(c, S, t.body);
+        hatch(c, S, pathCm(S, t.body), { box: bboxOf(t.body), gap: 0.06, angle: 1.57, tone: (x) => (x > t.tx ? 0.72 : 0.16), cross: 2, third: 2 });
+        outline(c, S, t.body, 0.03);
+        paper(c, S, t.spire);
+        hatch(c, S, pathCm(S, t.spire), { box: bboxOf(t.spire), gap: 0.05, angle: 0.8, tone: (x) => (x > t.tx ? 0.75 : 0.35), cross: 2, third: 2 });
+        outline(c, S, t.spire, 0.03);
+        // a window or two, and the courses
+        for (let k = 1; k * 0.9 < t.th - 0.3; k++) line(c, S, [[t.tx, Z.y0 + k * 0.9 + 0.1], [t.tx, Z.y0 + k * 0.9 + 0.38]], 0.06);
+      }
+      outline(c, S, Z.pole, 0.02);
+      paper(c, S, Z.flag);
+      outline(c, S, Z.flag, 0.025);
+      hatch(c, S, pathCm(S, Z.flag), { box: bboxOf(Z.flag), gap: 0.05, angle: 0.3, tone: () => 0.25, cross: 2, third: 2 });
+    },
+    paint: (c: CanvasRenderingContext2D, S: Scale) => {
+      washPath(c, S, Z.block, GD.ochre, { alpha: 0.34, stray: 0.05, seed: 81 });
+      for (const t of Z.towers) {
+        washPath(c, S, t.body, GD.ochre, { alpha: 0.4, stray: 0.05, seed: 82 + t.tx });
+        washPath(c, S, t.spire, GD.vermilion, { alpha: 0.6, stray: 0.05, seed: 90 + t.tx });
+      }
+      washPath(c, S, Z.flag, GD.vermilion, { alpha: 0.75, stray: 0.04, seed: 99 });
+    },
+    cut: (c: CanvasRenderingContext2D, S: Scale) => {
+      c.fillStyle = '#fff';
+      for (const pt of all) c.fill(pathCm(S, pt));
+    },
+  };
+}
 
 /** the other towns (spread cm) */
 const TOWNS: P[] = [[-11.5, 8.0], [-3.2, 9.6], [-5.6, -0.6], [3.0, 7.4], [2.6, -2.2], [-1.4, -8.6], [8.4, 8.4]];
@@ -89,6 +198,9 @@ function paper(c: CanvasRenderingContext2D, S: Scale, pts: P[]) {
   c.fill(pathCm(S, pts));
   c.restore();
 }
+/** the vision slip's verso (seen as it lifts toward the lens): how strongly the cloud shows through (0..1), the ink of the
+ *  rules and fleurons, their inset from the slip's edge (cm), a light ochre wash so it reads as old laid paper, and the fleurons' height (cm) */
+const SLIP_BACK = { through: 0.18, ink: 0.7, inset: 0.35, wash: 0.12, ornY: 0 };
 /** is (X, Y) clear of the map's big furniture (the dial, the slip, the title, the city, the vision)? */
 function clearOf(X: number, Y: number, pad = 0.6) {
   const d = Math.hypot(X - ROAD.dial[0], Y - ROAD.dial[1]);
@@ -122,31 +234,16 @@ function town(c: CanvasRenderingContext2D, S: Scale, X: number, Y: number, k: nu
   outline(c, S, tw, 0.035);
   line(c, S, [[X, Y + 1.35 * k], [X, Y + 1.6 * k]], 0.03);
 }
-/** the King's city: walls round a hill, towers, the keep with its banner */
+/** the King's city's hill on the print (the city itself stands up off it: CITY, cityCards); the walls' footing is a
+ *  ruled band where the front card's fold meets the hill */
 function city(c: CanvasRenderingContext2D, S: Scale, X: number, Y: number) {
   const hill: P[] = smooth([[X - 4.0, Y - 2.2], [X - 2.4, Y - 0.6], [X, Y - 0.1], [X + 2.4, Y - 0.6], [X + 4.0, Y - 2.2]], false, 8);
   line(c, S, hill, 0.05);
   hatch(c, S, pathCm(S, [...hill, [X + 4.0, Y - 2.4], [X - 4.0, Y - 2.4]]), { box: { x0: X - 4, y0: Y - 2.4, x1: X + 4, y1: Y }, gap: 0.09, angle: 0.3, tone: (x) => 0.2 + 0.4 * Math.max(0, (x - X) / 4), cross: 2, third: 2 });
-  const wall: P[] = rectPts(X - 3.0, Y - 0.6, X + 3.0, Y + 0.4);
-  paper(c, S, wall);
-  hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.07, angle: 1.57, tone: (x) => 0.2 + 0.5 * ((x - X + 3) / 6), cross: 2, third: 2 });
-  outline(c, S, wall, 0.035);
-  for (let i = 0; i < 16; i++) c.fillRect(S.x(X - 3.0 + i * 0.38), S.y(Y + 0.62), S.s(0.2), S.s(0.2));
-  for (const [tx, h] of [[-2.6, 2.2], [-1.0, 3.1], [0.8, 4.0], [2.5, 2.5]] as [number, number][]) {
-    const t: P[] = rectPts(X + tx - 0.36, Y + 0.3, X + tx + 0.36, Y + h);
-    paper(c, S, t);
-    hatch(c, S, pathCm(S, t), { box: bboxOf(t), gap: 0.06, angle: 1.57, tone: (x) => (x > X + tx ? 0.7 : 0.15), cross: 2, third: 2 });
-    outline(c, S, t, 0.03);
-    const roof: P[] = [[X + tx - 0.48, Y + h], [X + tx, Y + h + 1.0], [X + tx + 0.48, Y + h]];
-    paper(c, S, roof);
-    hatch(c, S, pathCm(S, roof), { box: bboxOf(roof), gap: 0.055, angle: 0.8, tone: () => 0.6, cross: 2, third: 2 });
-    outline(c, S, roof, 0.03);
-  }
-  // the King's banner on the tallest
-  line(c, S, [[X + 0.8, Y + 5.0], [X + 0.8, Y + 6.1]], 0.03);
-  const flag: P[] = smooth([[X + 0.82, Y + 6.05], [X + 1.7, Y + 5.95], [X + 2.3, Y + 6.05], [X + 1.8, Y + 5.75], [X + 2.2, Y + 5.45], [X + 1.4, Y + 5.55], [X + 0.82, Y + 5.55]], true, 3);
-  paper(c, S, flag);
-  outline(c, S, flag, 0.025);
+  // the ground inside the walls: cobbled lanes, ruled lightly (seen between the cards)
+  const yard: P[] = rectPts(CITY.X - CITY.front.w / 2 + 0.2, CITY.front.y + 0.1, CITY.X + CITY.front.w / 2 - 0.2, CITY.back.y - 0.1);
+  hatch(c, S, pathCm(S, yard), { box: bboxOf(yard), gap: 0.12, angle: 0.0, tone: () => 0.22, cross: 2, third: 2 });
+  void X;
 }
 function molehill(c: CanvasRenderingContext2D, S: Scale, X: number, Y: number, k: number) {
   const pts: P[] = smooth([[X - 0.9 * k, Y], [X - 0.3 * k, Y + 0.55 * k], [X + 0.2 * k, Y + 0.62 * k], [X + 0.9 * k, Y]], false, 6);
@@ -313,6 +410,8 @@ export interface Road {
   dial: GdDial;
   protons: GdProtons;
   vision: { group: THREE.Group; set(open: number): void };
+  /** the King's city's cards (CITY): they stand from the start and fold flat before the leaf turns at `turn` */
+  city: { foldAt(turn: number): void };
   /** walk: per walker (0 brother, 1… rivals), 0 at the start of its stretch … 1 at its end */
   update(t: number, o: { walk: (i: number) => number; vision: number }): void;
 }
@@ -382,8 +481,27 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
       setType(c, S, CH2.vision, { x: -2.6, y: 0.55, w: 5.2, h: 1.1 }, { id: 'gold/road/vision', italic: true, size: 0.6, lines: 1 });
     },
     back: (c, S) => {
-      c.globalAlpha = 0.15;
-      outline(c, S, rectPts(-V.w / 2 + 0.2, -V.h / 2 + 0.2, V.w / 2 - 0.2, V.h / 2 - 0.2), 0.03);
+      // the slip's verso (lifted toward the lens it read as a blank bright card, 103.4-106.8): the cloud showing through
+      // the thin paper, mirrored; a double rule and a pair of printer's fleurons, as a tipped-in slip's
+      // back was dressed
+      const B = SLIP_BACK;
+      c.save();
+      c.globalAlpha = B.through;
+      const cloud: P[] = [];
+      for (let i = 0; i <= 60; i++) {
+        const a = (i / 60) * Math.PI * 2;
+        const r = 1 + 0.14 * Math.abs(Math.sin(a * 5));
+        cloud.push([-Math.cos(a) * 3.1 * r, Math.sin(a) * 1.9 * r]);
+      }
+      outline(c, S, cloud, 0.045, { seed: 23 });
+      c.globalAlpha = B.ink;
+      borderRules(c, S, { x0: -V.w / 2 + B.inset, y0: -V.h / 2 + B.inset, x1: V.w / 2 - B.inset, y1: V.h / 2 - B.inset }, { w: 0.04, gap: 0.12 });
+      fleuron(c, S, 0.55, B.ornY, 0.5);
+      fleuron(c, S, -0.55, B.ornY, 0.5, Math.PI);
+      c.restore();
+    },
+    backPaint: (c, S) => {
+      washPath(c, S, rectPts(-V.w / 2 + 0.1, -V.h / 2 + 0.1, V.w / 2 - 0.1, V.h / 2 - 0.1), GD.ochre, { alpha: SLIP_BACK.wash, stray: 0.15, seed: 24 });
     },
   });
   // the dial in the map's corner, and the PROTONS slip beside it
@@ -414,6 +532,14 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
     mkWalker('alchemist', 1, ROADS[0], 0.12, 0.42, 3.5),
   ];
   void o;
+  // the King's city: two cards standing on the right page (spread X -> page x)
+  const cityPage = at(CITY.X).side < 0 ? s.left : s.right;
+  const cw = cityWalls(CITY.front.w, CITY.front.h), ct = cityTowers(CITY.back.w, CITY.back.h);
+  const cityBack = book.fold(cityPage, { x: at(CITY.X).x, y: CITY.back.y, w: CITY.back.w, h: CITY.back.h, px: 120, draw: ct.draw, paint: ct.paint, cut: ct.cut });
+  const cityFront = book.fold(cityPage, { x: at(CITY.X).x, y: CITY.front.y, w: CITY.front.w, h: CITY.front.h, px: 120, draw: cw.draw, paint: cw.paint, cut: cw.cut });
+  // glued straight along their fold lines: no blank paper tabs over the map's print
+  for (const f of [cityBack, cityFront]) for (const ch of f.group.children) if (ch !== f.hinge) ch.visible = false;
+  let cityTurn = Infinity;
   return {
     left: s.left,
     right: s.right,
@@ -422,7 +548,19 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
     dial,
     protons,
     vision,
+    city: {
+      foldAt(turn: number) {
+        cityTurn = turn;
+      },
+    },
     update(t, u) {
+      const down = (lead: number) => {
+        const a = cityTurn - lead;
+        const k = Math.max(0, Math.min(1, (t - a) / CITY_FOLD.dur));
+        return 1 - k * k * k * (k * (k * 6 - 15) + 10);
+      };
+      cityBack.set(down(CITY_FOLD.back));
+      cityFront.set(down(CITY_FOLD.front));
       [brother, ...rivals].forEach((w, i) => {
         const f = Math.max(0, Math.min(1, u.walk(i)));
         const n = w.path.length - 1;

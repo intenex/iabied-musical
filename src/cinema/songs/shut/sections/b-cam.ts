@@ -81,3 +81,18 @@ export function crowdShot(u: number, target: THREE.Vector3, fov: number, headroo
 }
 
 // (chantKick, the chant's handheld jolt on every "down!", was removed in the polish pass: cameras hold still.)
+
+/**
+ * THE COUNT's board from the field, three-quarter (sweep 7: square-on from 50 m it read as a flat insert pasted over
+ * the stand). The camera stands `yaw` degrees off the face's normal (+ = to the board's right as seen from the field,
+ * the north-east corner), `below` m under the aim, `dist` m out, and makes one slow dolly in as `e` (eased 0..1 by the
+ * caller) goes from 0 to 1: `push` m nearer and `swing` degrees toward square-on. The arc slides the north stand's
+ * rows and the city behind past the board, so it reads as a sign standing in the stadium. Board coordinates as
+ * sd-board's `world` (x right, y up from the face's foot, z out toward the field).
+ */
+export interface BoardArc { yaw: number; swing: number; dist: number; push: number; below: number }
+export function boardArc(board: { world(x: number, y: number, z?: number): THREE.Vector3 }, aim: { x: number; y: number }, a: BoardArc, e: number) {
+  const yaw = THREE.MathUtils.degToRad(a.yaw - a.swing * e);
+  const d = a.dist - a.push * e;
+  return { pos: board.world(aim.x + d * Math.sin(yaw), aim.y - a.below, d * Math.cos(yaw)), target: board.world(aim.x, aim.y, 0), dist: d };
+}

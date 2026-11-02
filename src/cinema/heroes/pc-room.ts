@@ -64,6 +64,9 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *                 (moves the printed grid if you draw it with drawChartPaper), light: 0..1, inks: [hex, hex] (each
  *                 pen's cap and tip colour; default black and red) }. Pen 0 writes at ROOM.chart.penRows[0] (= penRow)
  *                 of the paper's height, pen 1 a few mm higher at penRows[1], so they can pass each other.
+ *                 Opt-in `key` (lux, default 0 = off): a real lamp over the recorder (CHART_KEY) pooling on the pens'
+ *                 row, so the paper falls off away from them and the rail and pens cast soft shadows on it (the
+ *                 paper's own `light` glow is flat; sweep 7, v3's chart close-ups).
  *   specimen    0..1   the specimen window's steel shutter raised (default 0)
  *   gaugeLight  0..1   the lamp over the gauge slots (default 1)
  *   annunciator per-tile 0..1+ for the band of frosted tiles above the board (default a few lit; alarm flashes red ones)
@@ -139,6 +142,11 @@ const LIGHT = {
 
 /** state.pools: each pool's cone (rad) and how soft its edge is (0..1) */
 const POOL = { angle: 0.34, penumbra: 0.75 };
+/** state.chart.key: the strip-chart's key, a lamp above and in front of the recorder (m from the window's centre: x
+ *  right, y up, z out), aimed `aim` m below the pens' rail, so it pools on the pens' row and falls off down the paper,
+ *  and the rail and pens throw soft shadows a centimetre or two below them; the cone (rad) and its edge's softness;
+ *  warm, like a tungsten hood lamp; `decay` gentler than the inverse square, so the paper's foot doesn't go black */
+const CHART_KEY = { from: [-0.16, 0.6, 0.55] as const, aim: 0.06, angle: 0.42, penumbra: 1, decay: 1.2, color: '#FFF1DE', shadowMap: 1024 };
 /** state.ceilingGlow: the glow's strength at full tubes, its size (r² in m², and squeezed along the fixture) */
 const CEIL_GLOW = { gain: 0.5, r2: 0.12, stretch: 0.55, bounce: 0.3 };
 /** state.roomEnv: where the hall's reflection probe sits (the operators' place), and its reflection gain */
@@ -210,7 +218,7 @@ export interface RoomState {
   estop?: { guard?: number; press?: number; lit?: number };
   off?: number;
   crt?: { power?: number; gain?: number };
-  chart?: { pens?: number[]; scroll?: number; light?: number; inks?: string[] };
+  chart?: { pens?: number[]; scroll?: number; light?: number; inks?: string[]; key?: number };
   specimen?: number;
   gaugeLight?: number;
   /** the annunciator band above the board: per tile 0..1+ (default: a few lit; alarm flashes the red ones) */
@@ -755,6 +763,8 @@ export class PcRoom {
   private penInks: THREE.MeshPhysicalMaterial[] = [];
   private penInkShown: string[] = [];
   private chartLamp!: THREE.MeshStandardMaterial;
+  private chartKey!: THREE.SpotLight;
+  private chartKeyAt = 1;
   private shutter!: THREE.Mesh;
   private signMat!: THREE.MeshStandardMaterial;
   private anchors = new Map<string, THREE.Vector3>();
@@ -1943,6 +1953,20 @@ export class PcRoom {
     this.anchors.set('chart', new THREE.Vector3(x, y, 0.03));
     this.anchors.set('chartPen0', new THREE.Vector3(x, y + railY, 0.025));
     this.anchors.set('chartPen1', new THREE.Vector3(x, y + railY, 0.025));
+    // the recorder's key (state.chart.key, off by default): always present, so turning it on recompiles nothing
+    const K = new THREE.SpotLight(CHART_KEY.color, 0, 2, CHART_KEY.angle, CHART_KEY.penumbra, CHART_KEY.decay);
+    K.position.set(CHART_KEY.from[0], CHART_KEY.from[1], CHART_KEY.from[2]);
+    K.target.position.set(0, railY - CHART_KEY.aim, 0.018);
+    K.castShadow = true;
+    K.shadow.mapSize.set(CHART_KEY.shadowMap, CHART_KEY.shadowMap);
+    K.shadow.camera.near = 0.2;
+    K.shadow.camera.far = 1.6;
+    K.shadow.bias = -0.0004;
+    K.shadow.normalBias = 0.004;
+    K.shadow.radius = 3;
+    g.add(K, K.target);
+    this.chartKey = K;
+    this.chartKeyAt = new THREE.Vector3(0, railY - CHART_KEY.aim, 0.018).distanceTo(K.position);
     void B;
   }
 
@@ -2647,6 +2671,8 @@ export class PcRoom {
       }
     }
     this.chartLamp.emissiveIntensity = clamp01(s.chart?.light ?? 0.15) * 0.6;
+    // lux at the pens' row, whatever the distance (decay CHART_KEY.decay)
+    this.chartKey.intensity = Math.max(0, s.chart?.key ?? 0) * Math.pow(this.chartKeyAt, CHART_KEY.decay);
 
     // ---- annunciator band, clock, chairs
     {

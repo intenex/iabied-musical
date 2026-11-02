@@ -5,6 +5,7 @@ import { clamp01, smooth, hash, easeOutBack, spring } from '../../../kit/anim.ts
 import { tryModel, fitHeight, bounds, type ModelInstance } from '../../../kit/models.ts';
 import { canvas, texture, inkText, font, laidPaper } from '../../../heroes/hc-art.ts';
 import { officeMat, restyle, brassMat } from '../../../heroes/hc-office.ts';
+import { makeThing, type ItemId, type Thing } from '../../../heroes/hc-cabinet.ts';
 import { HC } from '../palette.ts';
 import { V3 } from '../copy.ts';
 
@@ -623,8 +624,9 @@ function rosette(cin: Cinema, word: string, col: string, r: number) {
   parts.forEach((p, k) => inkText(c, p, 256, 256 + (k - (parts.length - 1) / 2) * 70 + 24, { font: font('display', 900, 72), align: 'center', track: 4, seed: 95 + k, maxW: 240 }));
   const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 48), officeMat(cin, { map: texture(cv), roughness: 0.6, side: THREE.DoubleSide }));
   for (const s of [-1, 1]) {
-    const tail = new THREE.Mesh(new THREE.PlaneGeometry(r * 0.5, r * 1.6), officeMat(cin, { color: new THREE.Color(col), roughness: 0.5, side: THREE.DoubleSide }));
-    tail.position.set(s * r * 0.3, -r * 1.1, -0.0005);
+    // (the tails end clear of the plinth's moulded base, even on the 3rd's short plinth: PODIUM.heights)
+    const tail = new THREE.Mesh(new THREE.PlaneGeometry(r * 0.5, r * 1.2), officeMat(cin, { color: new THREE.Color(col), roughness: 0.5, side: THREE.DoubleSide }));
+    tail.position.set(s * r * 0.3, -r * 0.95, -0.0005);
     tail.rotation.z = s * 0.25;
     g.add(tail);
   }
@@ -633,45 +635,90 @@ function rosette(cin: Cinema, word: string, col: string, r: number) {
   return g;
 }
 
+/**
+ * v3 D's podium: three show plinths (painted wood on a moulded base, a brass cap with baize on top, the place lettered
+ * in gilt on the face, a rosette pinned below the cap) and on them the prize-winners: the machine's own favourite things
+ * from the cabinet (hc-cabinet makeThing), so the show's winners are the ones it keeps in the chorus's cabinet. Sweep 7:
+ * they were bare spinning primitives (an octahedron, a torus knot, a wire icosahedron) on plain blocks.
+ */
+const PODIUM = {
+  /** the plinths' heights (1st, 2nd, 3rd; m, base to baize) */
+  heights: [0.075, 0.056, 0.046],
+  /** the moulded base and the brass cap (m) */
+  base: 0.006,
+  cap: 0.005,
+  /** the winners, 1st to 3rd, and their size against the cabinet's (which stand ~0.13 m) */
+  things: ['crystal', 'sphere', 'knot'] as ItemId[],
+  thingScale: 0.36,
+  /** the rosette's radius (× the plinth's width) and how far below the top it is pinned (× width; clear of the cap) */
+  rosetteR: 0.17,
+  rosetteDrop: 0.26,
+};
 export class Podium {
   readonly group = new THREE.Group();
-  /** the three blocks' tops (local), 1st, 2nd, 3rd */
+  /** the three plinths' tops (local, on the baize), 1st, 2nd, 3rd */
   readonly tops: THREE.Vector3[] = [];
-  private things: THREE.Mesh[] = [];
+  private things: Thing[] = [];
   private rosettes: THREE.Group[] = [];
-  private thingMats: THREE.MeshStandardMaterial[] = [];
   private glow: THREE.PointLight;
   constructor(cin: Cinema, w = 0.075) {
-    const heights = [0.07, 0.048, 0.034];
-    const xs = [0, -w * 1.02, w * 1.02];
+    const P = PODIUM;
+    const xs = [0, -w * 1.06, w * 1.06];
     const paint = ['#5a1712', '#2a3d5a', '#3f2d1a'];
+    const wood = officeMat(cin, { color: new THREE.Color('#24160c'), roughness: 0.45, env: 0.2 });
+    const brass = brassMat(cin);
+    const baize = officeMat(cin, { color: new THREE.Color('#1f3a26'), roughness: 0.95 });
     for (let i = 0; i < 3; i++) {
-      const [cv, c] = canvas(512, 512);
+      const H = P.heights[i];
+      const bodyH = H - P.base - P.cap;
+      // the face at the body's own aspect (so the gilt lines keep their width): grain and a sunk panel, gilt-lined;
+      // the place is on the rosette pinned to it (a lettered place under the rosette was half hidden on the short ones)
+      const fw = 512, fh = Math.round((512 * bodyH) / w);
+      const [cv, c] = canvas(fw, fh);
       c.fillStyle = paint[i];
-      c.fillRect(0, 0, 512, 512);
+      c.fillRect(0, 0, fw, fh);
+      c.globalAlpha = 0.12;
+      for (let k = 0; k < 60; k++) {
+        c.fillStyle = k % 2 ? '#000' : '#fff';
+        c.fillRect(0, hash(k * 3.1 + i) * fh, fw, 1 + hash(k * 1.7) * 3);
+      }
+      c.globalAlpha = 1;
+      c.strokeStyle = 'rgba(0,0,0,0.45)';
+      c.lineWidth = 16;
+      c.strokeRect(38, 38, fw - 76, fh - 76);
       c.strokeStyle = HC.gilt;
-      c.lineWidth = 14;
-      c.strokeRect(24, 24, 464, 464);
-      inkText(c, V3.podium.places[i], 256, 470, { font: font('display', 900, 120), align: 'center', color: '#e6c77e', uneven: 0.2, seed: 97 + i });
+      c.lineWidth = 7;
+      c.strokeRect(26, 26, fw - 52, fh - 52);
+      c.lineWidth = 3;
+      c.strokeRect(50, 50, fw - 100, fh - 100);
       const mats = [0, 1, 2, 3, 4, 5].map((k) => officeMat(cin, k === 4 ? { map: texture(cv), roughness: 0.5, env: 0.15 } : { color: new THREE.Color(paint[i]), roughness: 0.5, env: 0.15 }));
-      const b = new THREE.Mesh(new RoundedBoxGeometry(w, heights[i], w * 0.8, 2, 0.002), mats);
-      b.position.set(xs[i], heights[i] / 2, 0);
-      b.castShadow = b.receiveShadow = true;
-      this.group.add(b);
-      this.tops.push(new THREE.Vector3(xs[i], heights[i], 0));
+      const body = new THREE.Mesh(new RoundedBoxGeometry(w, bodyH, w * 0.8, 2, 0.0015), mats);
+      body.position.set(xs[i], P.base + bodyH / 2, 0);
+      const base = new THREE.Mesh(new RoundedBoxGeometry(w * 1.1, P.base, w * 0.9, 2, 0.0015), wood);
+      base.position.set(xs[i], P.base / 2, 0);
+      const cap = new THREE.Mesh(new RoundedBoxGeometry(w * 1.07, P.cap, w * 0.87, 2, 0.0012), brass);
+      cap.position.set(xs[i], H - P.cap / 2, 0);
+      const cloth = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.0012, w * 0.76), baize);
+      cloth.position.set(xs[i], H + 0.0006, 0);
+      for (const m of [body, base, cap, cloth]) {
+        m.castShadow = m.receiveShadow = true;
+        this.group.add(m);
+      }
+      this.tops.push(new THREE.Vector3(xs[i], H + 0.0012, 0));
     }
-    // the blue-lit things it would rather have: a crystal, a knot, a lattice sphere
-    const geos = [new THREE.OctahedronGeometry(w * 0.3, 0), new THREE.TorusKnotGeometry(w * 0.16, w * 0.05, 120, 16), new THREE.IcosahedronGeometry(w * 0.24, 1)];
+    // the winners: the cabinet's things, on the baize (the sphere floats over its ring)
     for (let i = 0; i < 3; i++) {
-      const m = new THREE.MeshStandardMaterial({ color: '#0d1630', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 1.4, roughness: 0.2, metalness: 0.3, envMap: cin.envMap, envMapIntensity: 0.5, wireframe: i === 2 });
-      const th = new THREE.Mesh(geos[i], m);
-      th.position.copy(this.tops[i]).add(new THREE.Vector3(0, w * 0.34, 0));
-      th.castShadow = true;
-      this.group.add(th);
+      const th = makeThing(P.things[i], cin.envMap, 3.1 + i * 1.37);
+      th.obj.scale.setScalar(P.thingScale);
+      th.obj.position.copy(this.tops[i]).add(new THREE.Vector3(0, th.cy * P.thingScale, 0));
+      th.obj.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) o.castShadow = true;
+      });
+      this.group.add(th.obj);
       this.things.push(th);
-      this.thingMats.push(m);
-      const ro = rosette(cin, i === 0 ? V3.podium.rosette : V3.podium.places[i], i === 0 ? '#1d3f8f' : i === 1 ? '#8a1c1c' : '#a07a2a', w * 0.22);
-      ro.position.copy(this.tops[i]).add(new THREE.Vector3(0, -w * 0.2, w * 0.41));
+      const r = w * P.rosetteR;
+      const ro = rosette(cin, i === 0 ? V3.podium.rosette : V3.podium.places[i], i === 0 ? '#1d3f8f' : i === 1 ? '#8a1c1c' : '#a07a2a', r);
+      ro.position.copy(this.tops[i]).add(new THREE.Vector3(0, -w * P.rosetteDrop, w * 0.41));
       this.group.add(ro);
       this.rosettes.push(ro);
     }
@@ -679,7 +726,7 @@ export class Podium {
     this.glow.position.set(0, 0.12, 0.05);
     this.group.add(this.glow);
   }
-  /** pins: per place 0..1 the rosette arriving; glow: the things' emission */
+  /** pins: per place 0..1 the rosette arriving; glow: the things' light */
   update(t: number, pins: number[], glow = 1) {
     for (let i = 0; i < 3; i++) {
       const k = clamp01(pins[i] ?? 0);
@@ -688,10 +735,13 @@ export class Podium {
       ro.rotation.z = (1 - k) * 1.2;
       ro.visible = k > 0.001;
       const th = this.things[i];
-      th.rotation.y = t * (0.4 + i * 0.15);
-      th.rotation.x = Math.sin(t * 0.7 + i) * 0.2;
-      th.position.y = this.tops[i].y + 0.026 + Math.sin(t * 1.4 + i * 2) * 0.002;
-      this.thingMats[i].emissiveIntensity = 1.2 * glow;
+      th.tick(t);
+      for (const gm of th.glows) {
+        if (gm.prop === 'color') (gm.m as THREE.MeshBasicMaterial).color.copy(gm.base).multiplyScalar(glow);
+        else (gm.m as THREE.MeshStandardMaterial).emissive.copy(gm.base).multiplyScalar(glow);
+      }
+      const sh = (th.obj.userData as { shader?: THREE.ShaderMaterial }).shader;
+      if (sh) sh.uniforms.uGlow.value = glow;
     }
     this.glow.intensity = 0.04 * glow;
   }

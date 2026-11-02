@@ -24,6 +24,11 @@ import { seg, smooth, easeOutBack, hit, spring } from '../../../kit/anim.ts';
 
 const WOOD = ['#FF9EC8', '#9FF0D2', '#FFE27A'];
 const FACE = '#FFE9D6';
+/** the cheer on each "yay" (radians at its peak): the upper arm swings forward and up (`lift`, about the shoulder's
+ *  side-to-side axis) and barely out (`out`), the forearm straightens on up (`foreLift`; `foreOut` takes back the
+ *  elbow's resting bend); the hands end
+ *  above the head, inside each puppet's own column, so no arm crosses a neighbour */
+const CHEER = { lift: 2.75, out: 0.05, foreLift: 0.25, foreOut: -0.2 };
 
 /** lacquered turned wood: glossy candy paint with a faint grain */
 function lacquer(color: string) {
@@ -337,10 +342,12 @@ export class Marionettes {
       P.jaw.rotation.x = 0.55 * jaw;
       P.jaw.position.y = -0.032 - 0.006 * jaw;
       for (const A of P.arms) {
-        // dangling (a little swing) → up in a cheer (V over the head)
+        // dangling (a little swing) → up in a cheer: the hand strings pull each arm forward and up in front of the
+        // body to a high, narrow V over the head (CHEER). It used to swing out sideways through the horizontal,
+        // and the big front puppet's arms crossed its neighbours' faces on every "yay"
         const rest = 0.12 + 0.06 * Math.sin(t * 2.3 + P.phase + A.side);
-        A.upper.rotation.set(0, 0, A.side * (rest + cheer * 2.5));
-        A.fore.rotation.set(0, 0, A.side * (0.2 + cheer * 0.25 - 0.1 * Math.sin(t * 3 + P.phase)));
+        A.upper.rotation.set(-CHEER.lift * cheer, 0, A.side * (rest + CHEER.out * cheer));
+        A.fore.rotation.set(-CHEER.foreLift * cheer, 0, A.side * (0.2 + CHEER.foreOut * cheer - 0.1 * Math.sin(t * 3 + P.phase)));
       }
       for (const L of P.legs) {
         L.thigh.rotation.set(0.1 * Math.sin(t * 2.2 + P.phase + L.side) - 0.15 * cheer, 0, L.side * 0.05);

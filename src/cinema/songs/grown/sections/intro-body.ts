@@ -19,6 +19,12 @@ const PITCH = 1.95;
 
 export class TypewriterBody {
   readonly group = new THREE.Group();
+  /**
+   * the chrome return lever, rooted in the platen's left knob. It rides with the platen, not the keys: the section adds
+   * it to the typewriter's fixed group (with the platen), while `group` rides the carriage with the typebars. On the
+   * carriage it slid through the knob as the line was typed (the outro's "Nobody knows", sweep 7).
+   */
+  readonly lever = new THREE.Group();
   readonly keys: THREE.InstancedMesh;
   readonly levers: THREE.InstancedMesh;
   private keyHome: THREE.Vector3[] = [];
@@ -96,10 +102,10 @@ export class TypewriterBody {
       ),
       this.chrome,
     );
-    this.group.add(lever);
+    this.lever.add(lever);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16), this.enamel);
     knob.position.set(-17.2, C_PLATEN.y + 3.7, 8.4);
-    this.group.add(knob);
+    this.lever.add(knob);
     this.pose(0, []);
   }
 

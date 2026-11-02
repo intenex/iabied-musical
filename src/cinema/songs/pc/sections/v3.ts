@@ -82,9 +82,20 @@ const S1_MOVE = [0.5, 1.4];
 /** S5b: the pull back from AI No. 1 to both sheets runs from PLANS_PULL[0] before L15 to PLANS_PULL[1] after its
  *  "smarter" (s) */
 const PLANS_PULL = [0.7, 0.95];
-/** 9:16's pull goes further across (to AI No. 2's bigger sheet), so it takes longer (mv7-14: it peaked at 42 px a
- *  frame in 2.5 s) */
-const PLANS_PULL_P = [1.0, 1.25];
+/** 9:16's pull goes further across (to AI No. 2's bigger sheet), so it takes longer, from before AI No. 1's line
+ *  ends (mv7-14: it peaked at 42 px a frame in 2.5 s) */
+const PLANS_PULL_P = [1.7, 1.25];
+/** …and it cruises: this share of it at each end eases in and out (velocity on a smoothstep ramp), the middle runs at
+ *  an even speed, so its peak is 1.43 × its mean instead of minJerk's 1.88 (mv7-14 sweep 7: 9:16 peaked at 34 px a
+ *  frame; [1.0, 1.25] under minJerk) */
+const PLANS_EASE_P = 0.3;
+/** an eased move that cruises: velocity ramps up (smoothstep) over the first `a` of it, holds, ramps down over the last */
+function cruise(u: number, a: number): number {
+  const x = clamp01(u);
+  const I = (v: number) => v * v * v - (v * v * v * v) / 2;
+  const p = x < a ? a * I(x / a) : x > 1 - a ? 1 - a - a * I((1 - x) / a) : a / 2 + (x - a);
+  return p / (1 - a);
+}
 /** S6b: the window is held still from the cut (its glow comes up); a CUT in to the museum label (WIRING DIAGRAM: NONE)
  *  SPEC_CUT s before the first "piece", held; then one slow pull back to the whole specimen from back[0] before "grown"
  *  to back[1] after "nobody" (s). mv-cam-c: it was a push in from before the cut and straight back out, the label held
@@ -185,6 +196,10 @@ const LAMP_SHOT = {
 };
 /** the strip-chart's own lamp (A's state.chart.light) */
 const CHART_LIGHT = 0.5;
+/** S4b (sweep 7, lens B): the paper glowed evenly from its own lamp (CHART_LIGHT), flat. In S4b a real key over the
+ *  recorder pools on the pens' row (pc-room state.chart.key, lux there; its place is pc-room's CHART_KEY), the paper
+ *  falls off down the window and the rail and pens throw soft shadows on it; the glow drops to `glow` to fill */
+const CHART_KEY = { lux: 1.2, glow: 0.25 };
 /** where the read-along sits in the lamp close-ups (share of the frame height): between two rows of the panel */
 const LAMP_LYRIC = { l: 0.64, p: 0.57 };
 /** the lamp close-ups' slow drift (m) runs over the whole shot; a shot shorter than this drifts that much less, so
@@ -498,7 +513,8 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const mid = s1.clone().lerp(s2, P ? 0.82 : 0.55);
       const far = { pos: mid.clone().add(up.clone().multiplyScalar(P ? PLANS_CAM.farP : PLANS_CAM.far)).add(V(0, 0.05, 0.05)), target: mid.clone().add(P ? PLANS_CAM.farAimP : PLANS_CAM.farAim), fov: P ? 50 : 36, aperture: AP_MACRO };
       const pull = P ? PLANS_PULL_P : PLANS_PULL;
-      return mixV(near, far, minJerk(seg(t, T.l15 - pull[0], T.smarter15 + pull[1])));
+      const u = seg(t, T.l15 - pull[0], T.smarter15 + pull[1]);
+      return mixV(near, far, P ? cruise(u, PLANS_EASE_P) : minJerk(u));
     }
     case 'S6b': {
       // the window: the shutter rises; in to the museum label on "piece by piece" (WIRING DIAGRAM: NONE); up the
@@ -610,7 +626,7 @@ const section: CinemaSection = {
     const s = roomState(t, T, sub.frameT);
     const sh = shotAt(T, sub.frameT).s;
     st.chart.portrait = cin.portrait;
-    if (sh === 'S4b') s.chart = { pens: st.chart.pens(t, T), scroll: st.chart.feed(t), light: CHART_LIGHT, inks: [CHART.inkBlue, CHART.inkRed] };
+    if (sh === 'S4b') s.chart = { pens: st.chart.pens(t, T), scroll: st.chart.feed(t), light: CHART_KEY.glow, key: CHART_KEY.lux, inks: [CHART.inkBlue, CHART.inkRed] };
     st.set.update(t, s);
     st.spec.update(t, specState(t, T));
     st.slips.update(t, [T.l2 + SLIP_LAG, T.l3 + SLIP_LAG]);

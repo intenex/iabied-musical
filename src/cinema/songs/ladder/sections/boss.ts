@@ -38,6 +38,10 @@ import { buildRow, rungTimes, rungAt, offsetFrom, checkClimber, type RowTower } 
  */
 
 // ---------------------------------------------------------------- tweakables
+/** the skyline behind the boss's row (ld-night `skyline`, as the intro's): the far blocks in the lit lid were flat grey
+ *  boxes (S1's wide most of all); with it they fade up into the lid, windows lit in irregular rows, tanks and masts on
+ *  their roofs, slow red obstruction lights (sweep 7). Every shot, so the city never changes across a cut */
+const SKYLINE = 1;
 /** the row's towers: THE BOSS's, the rivals beside him, and the far ones (A's row: x = −56 + 16·i) */
 const T_BOSS = 3;
 const T_LEFT = 2;
@@ -96,6 +100,10 @@ const GRADE = { exposure: 1.0, bloom: 0.5, closeExposure: 0.78, closeBloom: 0.26
  *  `paim` m down the row (him near in the frame's left third, the right rival beyond), and eases back `pdrift` m
  *  along its line to "Better" (sweep 7: one 2.4 s swing out there peaked at 55 px a frame, over the calm line) */
 const S1_PULL = { lead: 1.1, land: 0.05, pswing: 6.5, paim: 8, pdrift: 0.9 };
+/** S1's 16:9 end wide (sweep 7: from 27 m out at chest height the three towers were small lights in a flat frontal
+ *  row): the pull lands low, `y` m over the roof and `dist` m out on a wider `fov`, looking up at `look` m over his
+ *  chest, so the wet roof mirrors the three signs below and the towers rise into the lit lid */
+const S1_WIDE = { y: 1.4, dist: 23, fov: 50, look: 3.2 };
 /** the cloud lid over the boss's row, lit from below by the city (ld-night `cloudLit`, as v1 F1, hook 2's tops and the
  *  bridge): the towers' lattices read black against a low glowing ceiling and S1's wide of three towers is no longer
  *  small lights under black (sweep 7); one value for the whole section, so the sky never changes across its cuts */
@@ -377,8 +385,9 @@ const section: CinemaSection = {
         const t0 = portrait ? new THREE.Vector3(bx, chestY - 0.25, face) : new THREE.Vector3(bx - 3.0, chestY - 0.25, face);
         // (9:16 can't hold three towers 16 m apart side by side: it swings out to his left and looks along the
         // row, THE BOSS near at the left, the right-hand rival beyond him climbing past)
-        const p1 = portrait ? new THREE.Vector3(bx - S1_PULL.pswing, chestY + 0.6, face + 6.5) : new THREE.Vector3(bx, chestY + 0.9, face + 27);
-        const t1 = portrait ? new THREE.Vector3(bx + S1_PULL.paim, chestY + 2.4, face - 2.4) : new THREE.Vector3(bx, chestY + 2.4, face);
+        const roofY = night.tower(T_BOSS).roofY;
+        const p1 = portrait ? new THREE.Vector3(bx - S1_PULL.pswing, chestY + 0.6, face + 6.5) : new THREE.Vector3(bx, roofY + S1_WIDE.y, face + S1_WIDE.dist);
+        const t1 = portrait ? new THREE.Vector3(bx + S1_PULL.paim, chestY + 2.4, face - 2.4) : new THREE.Vector3(bx, chestY + S1_WIDE.look, face);
         void bossChest;
         if (portrait) {
           // 9:16: held on him to "somebody", then the cut along the row and a slow ease back to "Better"
@@ -392,7 +401,7 @@ const section: CinemaSection = {
         }
         pos = p0.lerp(p1, u);
         tgt = t0.lerp(t1, u);
-        fov = 38 + u * 6;
+        fov = 38 + u * (S1_WIDE.fov - 38);
         ap = AP.mid * (1 - u) + AP.wide * u;
         break;
       }
@@ -452,7 +461,7 @@ const section: CinemaSection = {
       }
     }
     levelShot(cin, pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: ap });
-    night.update(cin, t, { frameT: ft, cloudBase: boss.ladder.rungFrame(8).pos.y, cloudLit: LID });
+    night.update(cin, t, { frameT: ft, cloudBase: boss.ladder.rungFrame(8).pos.y, cloudLit: LID, skyline: SKYLINE });
     // close-ups sit right in the tubes' glow: less bloom and a touch less exposure keep the badge's words crisp
     const close = shot === 'S3' || shot === 'S5';
     cin.grade.exposure = close ? GRADE.closeExposure : GRADE.exposure;

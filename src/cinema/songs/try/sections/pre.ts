@@ -65,8 +65,11 @@ const DIM_SMALL = 0.3;
 const SMALL_LIGHT = 6;
 const BIG_LIGHT = 30;
 const DIM_BIG = 0.62;
-/** the vast rack: the small one's drawing, 2.4× (page cm, bottom-left corner), inked fast from "After" */
-const BIG_RACK = { x: 1.6, y: -17.2, w: 12.0, h: 20.2 };
+/** the vast rack: the small one's drawing, 2.4× (page cm, the front's bottom-left), inked fast from "After"; its
+ *  oblique top and hatched side (`d` deep, hatched `gap` apart, `cross` = the shaded lower share cross-hatched,
+ *  `reach` / `step` = its shadow's strokes on the paper) inked on "smarter" (sweep 7: it was the flat front alone,
+ *  where S1's rack is a box). The side's back edge (x + w + d) stays inside the page's edge at 15 */
+const BIG_RACK = { x: 1.0, y: -17.2, w: 12.0, h: 20.2, d: 1.75, gap: 0.5, cross: 0.45, reach: 0.15, step: 0.42 };
 /** the vast glow: light standing off the paper (camera-facing haze layers) and a pool of blue on it */
 const BIG_GLOW = { x: 7.6, y: -7.0, size: 34, gain: 0.24, layers: 6, rise: 1.6, back: 11, pool: { w: 26, h: 34, gain: 0.38 } };
 /** S2a's cut in on "smarter" (page cm framed: the vast rack's upper half, where a label once slammed), held with a slow push to the reach */
@@ -174,7 +177,10 @@ export function prePage(page: FtPage, T: PreTimes) {
   // the glow itself is 3D)
   const big = rackStrokes(BIG_RACK.w, BIG_RACK.h).map((s) => s.map(([x, y]) => [x + BIG_RACK.x, y + BIG_RACK.y] as [number, number]));
   page.ink(big, { t0: T.p2 - 0.05, t1: T.smarter - 0.02, weight: 0.085, liftCost: 0.08, until: T.p3 - 0.1 });
-  page.skip(1); // a cut stamp's slot
+  const B = BIG_RACK;
+  const bigSide = rackSideStrokes(B.w, B.h, B.d, B.gap, { cross: B.cross, reach: B.reach, step: B.step }).map((s) => s.map(([x, y]) => [x + B.x, y + B.y] as [number, number]));
+  // (its side takes the slot a cut stamp kept here, so the marks after it keep their layering and jitter)
+  page.ink(bigSide, { t0: T.smarter - 0.1, t1: T.smarter + 0.55, weight: 0.06, liftCost: 0.05, until: T.p3 - 0.1 });
 
   // S3: checklists, every box ticked
   const landT = [T.p3, T.safety, T.test, T.run];

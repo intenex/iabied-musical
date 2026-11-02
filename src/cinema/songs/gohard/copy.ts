@@ -376,6 +376,8 @@ export const BRIDGE = {
     fine: '*oversight sold separately',
     /** HUD receipt, top right, the whole advert · src: ch3 (the aside on AI agents) */
     receipt: ['WHY COMPANIES WANT IT', 'buyers pay more for AI that needs less supervision'],
+    /** the magazine's facing page (left of the advert): the chess column's kicker in red, over its diagram (bridge-desk.ts) */
+    facing: { kicker: 'CHESS' },
   },
 };
 // ===== end BRIDGE (builder E)

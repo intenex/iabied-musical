@@ -9,6 +9,7 @@ import { drawEndLeft, drawEndRight, drawOpening } from './alch-pages.ts';
 import { drawLab } from './alch-lab.ts';
 import { buildStage, type Stage } from './alch-stage.ts';
 import { buildWishes } from './alch-wishes.ts';
+import { CURB_H } from './alch-well.ts';
 import { buildRocket, type RocketSpread } from './rocket-spread.ts';
 
 /**
@@ -71,6 +72,14 @@ export const SLIP_LETGO = 0.48;
  * the flight): the leaf never sweeps through one (letting go earlier, at 0.3, the turning leaf caught them, 143.7-143.9) */
 export const SLIP_POP = { y: 1.2, z: -2.6, dur: 0.3 };
 export const SLIP_IN_GAP = 0.24;
+/** the slips drop side by side this far apart (cm): all four inside the well's stone curb (alch-well.ts › CURB.rIn;
+ *  at 0.9 the outer two reached 4.3 cm off the shaft's centre, pass 10) */
+export const SLIP_SPREAD = 0.7;
+/** the lowest slip settles this high over the well's mouth (cm), above the curb's coping (CURB_H 3.3), so none brushes the
+ *  rim on its way over; they then sink straight down inside the curb, SLIP_SINK cm (pass 10: at 2 cm the drifting slips
+ *  grazed the coping, 145.5-145.7) */
+export const SLIP_SETTLE = CURB_H + 0.5;
+export const SLIP_SINK = 10;
 /** how high the slips float over the wishes spread (cm above the page) before they sink */
 export const SLIP_FLOAT = 7.5;
 /** the first leg of a slip's flight off the lifting leaf (book cm: x toward the fore-edge, y up, z toward the reader):
@@ -217,7 +226,7 @@ export class Bridge {
       const m = new THREE.Matrix4().multiplyMatrices(inv, s.pinned.children[0].matrixWorld);
       const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3();
       m.decompose(p0, q0, sc);
-      return { p0, q0, mouth: mouth.clone().add(new THREE.Vector3((k - 1.5) * 0.9, 0, (k % 2 ? 0.5 : -0.5))), tIn: T.those2 + k * SLIP_IN_GAP };
+      return { p0, q0, mouth: mouth.clone().add(new THREE.Vector3((k - 1.5) * SLIP_SPREAD, 0, (k % 2 ? 0.5 : -0.5))), tIn: T.those2 + k * SLIP_IN_GAP };
     });
     b.update(0);
   }
@@ -268,7 +277,7 @@ export class Bridge {
       // toward the fore-edge took them back through the leaf, 143.7-143.9), then over to the well
       const lift = F.p0.clone().add(new THREE.Vector3(SLIP_RISE.x - 0.4 * k, SLIP_RISE.y, SLIP_RISE.z));
       const e = minJerk(u);
-      const a = F.p0.clone().lerp(lift, e), b = lift.clone().lerp(hover, e), c2 = hover.clone().lerp(F.mouth.clone().add(new THREE.Vector3(0, 2 + k * SLIP_STACK, 0)), e);
+      const a = F.p0.clone().lerp(lift, e), b = lift.clone().lerp(hover, e), c2 = hover.clone().lerp(F.mouth.clone().add(new THREE.Vector3(0, SLIP_SETTLE + k * SLIP_STACK, 0)), e);
       const ab = a.lerp(b, e), bc = b.lerp(c2, e);
       const p = ab.lerp(bc, e);
       // flutter: a sway that dies out as it settles toward the mouth
@@ -280,7 +289,7 @@ export class Bridge {
       p.z += SLIP_POP.z * pop;
       // after tIn it sinks straight into the shaft (below the page: hidden by it)
       const sink = clamp01((t - F.tIn) / 0.45);
-      p.y -= 2 * minJerk(clamp01(u * 1.0)) * 0 + (2 + 6) * sink * sink;
+      p.y -= SLIP_SINK * sink * sink;
       s.free.position.copy(p);
       // turning from its pinned pose to lying nearly flat, rocking like a falling leaf
       const rock = 1 - (1 - SLIP_ROCK_REST) * e;

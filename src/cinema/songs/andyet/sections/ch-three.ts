@@ -98,9 +98,10 @@ const FORECAST_AFTER = 0.3;
  * (s after the shot starts) and each new bar shrinks from the previous bar's length over SHRINK s
  */
 // (glow: the card's resting light-glow, low so its ink stays dark and the labels read)
-// (push: mv-cam-c, window 4: was 0.8 s on a cubic ease, 142 px/f at its peak, which smeared the cards; now 1.1 s on a
-// min-jerk ease)
-const FC = { glow: 0.06, d: 0.72, dP: 0.55, elev: 1.12, lift: 0.04, liftP: 0.05, push: 1.1, rowAt: [0.5, 1.15], shrink: 0.5 };
+// (push: mv-cam-c, window 4: was 0.8 s on a cubic ease, 142 px/f at its peak, which smeared the cards; then 1.1 s on a
+// min-jerk ease from the three-card wide, still a whip: 72 px/f (16:9), 92 (9:16). Sweep 7: the shot CUTS to the card,
+// square to it from `cut` x its distance, and settles in over `push` s, so the rows land on a calm frame)
+const FC = { glow: 0.06, d: 0.72, dP: 0.55, elev: 1.12, lift: 0.04, liftP: 0.05, cut: 1.25, push: 1.6, rowAt: [0.5, 1.15], shrink: 0.5 };
 /** the great stamp's tethers are drawn this long before its shot starts (it never hangs unheld on screen) */
 const TETHER_LEAD = 0.35;
 /** the great stamp's shot starts this long after the held "AND" (it is already descending) */
@@ -425,15 +426,17 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     const dolly = smooth(seg(t, sp.t0, slapT[2] + 1.2));
     const pos = C.now.clone().addScaledVector(toP, lerp(1.56, 1.42, dolly)).addScaledVector(sideP, fx).setY(GT.topY + lerp(1.02, 0.94, dolly));
     const tgt = C.now.clone().addScaledVector(toP, 0.68).addScaledVector(sideP, fx * 0.9).setY(GT.topY + 0.02);
-    // then a push in on the forecasts card, square to it, until it fills ~60% of the frame height
-    const push = id === 'forecast' ? minJerk(seg(t, sp.t0, sp.t0 + FC.push)) : 0;
-    const dc = cardAt(C.now, 'decades');
-    const cy = PA + CARD_YAW.decades;
-    const dirZ = V(Math.sin(cy), 0, Math.cos(cy));
-    const d = P ? FC.dP : FC.d;
-    const tgt2 = dc.clone().addScaledVector(dirZ, P ? FC.liftP : FC.lift).setY(GT.tileY);
-    const pos2 = tgt2.clone().addScaledVector(dirZ, d * Math.cos(FC.elev)).setY(GT.tileY + d * Math.sin(FC.elev));
-    cam(ctx, P ? pos.lerp(pos2, push).add(V(0, 0.25 * (1 - push), 0)) : pos.lerp(pos2, push), tgt.lerp(tgt2, push), lerp(P ? 46 : 44, 36, push), 0.004, 0, t);
+    // then the forecasts card: a cut, square to it, and a slow settle in until it fills ~60% of the frame height
+    if (id === 'forecast') {
+      const push = minJerk(seg(t, sp.t0, sp.t0 + FC.push));
+      const dc = cardAt(C.now, 'decades');
+      const cy = PA + CARD_YAW.decades;
+      const dirZ = V(Math.sin(cy), 0, Math.cos(cy));
+      const d = (P ? FC.dP : FC.d) * lerp(FC.cut, 1, push);
+      const tgt2 = dc.clone().addScaledVector(dirZ, P ? FC.liftP : FC.lift).setY(GT.tileY);
+      const pos2 = tgt2.clone().addScaledVector(dirZ, d * Math.cos(FC.elev)).setY(GT.tileY + d * Math.sin(FC.elev));
+      cam(ctx, pos2, tgt2, 36, 0.004, 0, t);
+    } else cam(ctx, pos, tgt, P ? 46 : 44, 0.004, 0, t);
   } else {
     // the great stamp: down over NOW, slowly, held up high by the arm of light
     const big = rig.bigStamp!;

@@ -155,7 +155,9 @@ export class Molecules {
     this.group.add(this.balls, this.sticks);
   }
   /** pose for time t; `clear` hides every molecule but `keep` within `near` m of the camera (calm foreground) */
-  update(t: number, clear?: { cam: THREE.Vector3; near: number; keep?: number }) {
+  /** ride: where the slice is now relative to its fully-out pose (world): a carbon on its ring moves with it, so when
+   *  the slice slides home at the end of the round its inlays go with it (they hung in the air where it had been) */
+  update(t: number, clear?: { cam: THREE.Vector3; near: number; keep?: number }, ride?: THREE.Vector3) {
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -183,6 +185,7 @@ export class Molecules {
         continue;
       }
       const P = splitPose(t, m);
+      if (ride && P.landing > 0) P.C.addScaledVector(ride, smooth(P.landing));
       let sc = P.show;
       if (clear && k !== clear.keep) {
         const d = Math.min(P.C.distanceTo(clear.cam), P.O1.distanceTo(clear.cam), P.O2.distanceTo(clear.cam));

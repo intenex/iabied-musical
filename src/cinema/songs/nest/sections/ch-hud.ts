@@ -28,6 +28,9 @@ const GROWN_INK = '#8FB4FF';
 const VERDICT_AFTER = 0.1;
 /** ch3: the verdict chip's height (fraction of the frame), clear of the blue trail across the sky */
 const VERDICT_Y = { land: 0.3, port: 0.34 };
+/** ARROWS: SAME SMART · DIFFERENT WANTS, its height (fraction of the frame): 16:9 at the top (it sat at 0.78, over the
+ *  instruments' bases once they stand whole in the lower third), 9:16 between the fork and the instruments */
+const ARROWS_NOTE_Y = { l: 0.12, p: 0.665 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -196,7 +199,8 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       if (st.visible && u > 0) hairTag(c, cin.W, cin.H, st.x, st.y, st.x + (P ? 40 : 90), st.y + (P ? 120 : 80), CHORUS.arrows.ours, '', u, CN.ember, k * 1.1, 18);
       // SAME SMART · DIFFERENT WANTS, from "They were never aiming here"
       const u2 = seg(t, T.L[5] - 0.1, T.L[5] + 0.5);
-      if (u2 > 0) drawNote(c, cin.W / 2, P ? cin.H * 0.665 : cin.H * 0.78, CHORUS.arrows.margin, { a: 1, k: k * 1.1, write: u2, align: 'center' });
+      // (16:9: at the top, clear of the two instruments, which now stand whole in the lower third: ch-shots ARROWS_END_L)
+      if (u2 > 0) drawNote(c, cin.W / 2, cin.H * (P ? ARROWS_NOTE_Y.p : ARROWS_NOTE_Y.l), CHORUS.arrows.margin, { a: 1, k: k * 1.1, write: u2, align: 'center' });
       break;
     }
     case 'here': {

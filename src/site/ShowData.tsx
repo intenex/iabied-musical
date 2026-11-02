@@ -19,8 +19,9 @@ import { useLang } from './LangSwitch.tsx';
 export const ORDER: ShowItem[] = RUNNING_ORDER;
 
 // ---- tweakables (seconds)
-/** start loading the next item this long before the current one ends */
-export const PRELOAD_S = 10;
+/** start loading the next item this long before the current one ends (its first ~20 s buffer hidden, so the
+ * hand-off is a straight cut; the current item has buffered to its end by then) */
+export const PRELOAD_S = 20;
 /** an unvoiced scene's title card stays up this long */
 export const CARD_S = 4;
 /** the intermission card in Watch mode */
@@ -29,7 +30,7 @@ export const INTERMISSION_S = 8;
 export const SIDES_LEAD_S = 10;
 /** play-along: the card after a scene moves on by itself after this long */
 export const AFTER_CARD_S = 15;
-/** the dip to black between items (ms, out + in) */
+/** the dip to black (ms, out + in): only for a jump (chapters, previous/next) or a next item that isn't ready */
 export const DIP_MS = 400;
 
 export type Cursor = { idx: number; side?: string };

@@ -7,7 +7,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
 import { SHARED, D_ROCKET } from '../copy.ts';
-import { RK, drawRocketLeft, drawRocketGround, skyDraw, rocketDraw, rocketCut, hullDraw, hullBack, childrenDraw, cabinPaint, CABIN, crowdDraw, capDraw, capPaint, capShape, stampImpression, stripAt, stripOrder, cellXY, tinyRocket, regBurst, ROW_BURSTS, QB, qBoardDraw, qBoardPaint, qSheetDraw } from './rocket-art.ts';
+import { RK, drawRocketLeft, drawRocketGround, skyDraw, skyPaint, rocketDraw, rocketCut, hullDraw, hullBack, childrenDraw, cabinPaint, CABIN, crowdDraw, capDraw, capPaint, capShape, stampImpression, stripAt, stripOrder, cellXY, tinyRocket, regBurst, ROW_BURSTS, QB, qBoardDraw, qBoardPaint, qSheetDraw } from './rocket-art.ts';
 import { burinD, type C2 } from './d-engrave.ts';
 
 /**
@@ -215,10 +215,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
     h: SK.h,
     px: 90,
     draw: skyDraw,
-    paint: (c, S) => {
-      G.washPath(c, S, G.rectPts(-SK.w / 2, -SK.h / 2 + 2.2, SK.w / 2, SK.h / 2), '#6F95C9', { alpha: 0.64, stray: 0.15, seed: 131 });
-      G.washPath(c, S, G.rectPts(-SK.w / 2, -SK.h / 2, SK.w / 2, -SK.h / 2 + 3.2), GD.verdigris, { alpha: 0.66, stray: 0.12, seed: 132 });
-    },
+    paint: skyPaint,
   });
   const R = RK.rocket;
   const rocket = book.fold(right, {

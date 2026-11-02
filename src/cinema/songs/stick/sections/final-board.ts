@@ -116,6 +116,124 @@ export const CODEX_BOARD_GLSL = /* glsl */ `
   }
 `;
 
+/** THE SEA HALF'S WATER (sweep 7, mv7-08 fourth pass; final.ts only, `water: true`): from above, builder A's upright
+ *  paper wave rows read as even navy stripes, and at a slant the checker over them read as a blue tiled floor. So the
+ *  board's sea squares are painted as codex water (the codices' water band): pale wavy lines that run along the
+ *  shore, each ending in a crest that curls over, a few foam beads tossed in each crest's wake, on indigo paint with
+ *  the paper's grain. The paint is a normal-blended layer UNDER the board's ink (which still rules it, washes its
+ *  checker and counts its days), lit by the world (the moon's level and the fire's warmth near the lit square), and
+ *  it takes over from the paper rows as the view grows steep (per pixel, on the sine of the view's pitch). In metres. */
+export const BOARD_WATER = {
+  /** the water lines: spacing across the flow, width, their wave's height and length along the shore (m) */
+  gap: 1.6,
+  lineW: 0.15,
+  amp: 0.2,
+  wave: 5.6,
+  /** the crests: one every `every` m along a line (jittered), its radius (m) and turns; the line breaks for `gapK` x
+   *  its radius before each crest (codex water lines end in their curl) */
+  every: 8.5,
+  curlR: 0.52,
+  turns: 1.55,
+  gapK: 1.25,
+  /** each line's dark under-stroke along its shore side: its offset (m), its width (x the line's) and darkness (0..1) */
+  underOff: 0.13,
+  underW: 1.4,
+  underK: 0.55,
+  /** the brush's strokes in the indigo ground along the shore (their contrast, 0..1) */
+  strokes: 0.35,
+  /** the foam beads in each crest's wake: how many, their radius (m) and spacing (m) */
+  beads: 3,
+  beadR: 0.11,
+  beadGap: 0.42,
+  /** the sine of the view's pitch below the horizon over which the paint fades in (only at the horizon's glancing
+   *  edge: final.ts lays builder A's paper rows down under the paint, SEA_LAY) */
+  pitch: [0.02, 0.12] as [number, number],
+};
+
+/** shared GLSL: cbWater(q, mpp) -> (the paint's albedo, as a mix of ground and foam) at board point q; needs cbN/cbH */
+export const CODEX_WATER_GLSL = /* glsl */ `
+  float cwLineY(float x, float id, float ph){
+    return id * ${BOARD_WATER.gap.toFixed(3)} + ${BOARD_WATER.amp.toFixed(3)} * sin(6.2831853 * x / ${BOARD_WATER.wave.toFixed(3)} + ph);
+  }
+  // distance (m) from p to a crest curling over from its foot at c + (0, R): it leaves the line heading -x and winds
+  // inward to a quarter of its radius
+  float cwCurl(vec2 p, vec2 c, float R){
+    vec2 d = p - c;
+    float rho = length(d);
+    float a = atan(d.y, d.x);
+    float T = ${BOARD_WATER.turns.toFixed(3)};
+    float base = mod(a - 1.5707963, 6.2831853);
+    float best = 1e3;
+    for (int n = 0; n < 3; n++) {
+      float t = (base + 6.2831853 * float(n)) / (6.2831853 * T);
+      if (t <= 1.0) best = min(best, abs(rho - R * (1.0 - 0.72 * t)));
+    }
+    float ae = 1.5707963 + 6.2831853 * T;
+    best = min(best, length(p - c - R * 0.28 * vec2(cos(ae), sin(ae))));
+    return best;
+  }
+  // the paint's foam coverage (x: 0 = the indigo ground, 1 = a line, a crest or a bead) and its dark under-stroke (y:
+  // each pale line has a deeper indigo stroke along its shore side, as the codices outline their water)
+  vec2 cbWater(vec2 q, float mpp){
+    float G = ${BOARD_WATER.gap.toFixed(3)};
+    float E = ${BOARD_WATER.every.toFixed(3)};
+    float ph = 6.2831853 * cbN(q * 0.03);
+    float s = q.y - ${BOARD_WATER.amp.toFixed(3)} * sin(6.2831853 * q.x / ${BOARD_WATER.wave.toFixed(3)} + ph);
+    float id0 = floor(s / G + 0.5);
+    float cov = 0.0;
+    float under = 0.0;
+    float aa = max(mpp, 0.004);
+    for (int jj = 0; jj < 2; jj++) {
+      float id = id0 + float(jj);           // the crest sits on the -y side of its line: the line at or below the point
+      float off = cbH(vec2(id, 3.1)) * E;
+      float kc = floor((q.x - off) / E + 0.5);
+      float lineGap = 0.0;
+      for (int kk = -1; kk <= 1; kk++) {
+        float k = kc + float(kk);
+        float xk = off + k * E + (cbH(vec2(id, k)) - 0.5) * E * 0.35;
+        float R = ${BOARD_WATER.curlR.toFixed(3)} * (0.85 + 0.3 * cbH(vec2(k, id) + 7.0));
+        float ly = cwLineY(xk, id, ph);
+        vec2 c = vec2(xk, ly - R);
+        // a quarter of the stretches run on without a crest
+        float has = step(0.25, cbH(vec2(k, id) + 21.0));
+        float w = ${BOARD_WATER.lineW.toFixed(3)} * (0.8 + 0.35 * cbN(vec2(q.x * 0.7, id * 3.0)));
+        // far off a stroke keeps at least a pixel and a half of width, fainter as it widens (it reads as a fine line
+        // into the distance instead of vanishing)
+        float we = max(w, 1.5 * aa);
+        float dc = cwCurl(q, c, R);
+        cov = max(cov, has * (w / we) * (1.0 - smoothstep(we * 0.5 - aa, we * 0.5 + aa, dc)));
+        // the line breaks before the crest (on its -x side), so each stretch of water ends in its curl
+        float u = xk - q.x;
+        lineGap = max(lineGap, has * step(0.0, u) * (1.0 - smoothstep(R * ${BOARD_WATER.gapK.toFixed(3)} - 0.1, R * ${BOARD_WATER.gapK.toFixed(3)}, u)));
+        float nb = has * (1.0 + floor(cbH(vec2(id, k) + 5.0) * ${BOARD_WATER.beads.toFixed(1)}));
+        // foam beads in the crest's wake (+x side), rising off the line and shrinking
+        for (int b = 0; b < ${BOARD_WATER.beads}; b++) {
+          float fb = float(b);
+          vec2 bc = vec2(xk + R * 0.95 + fb * ${BOARD_WATER.beadGap.toFixed(3)}, ly - R * 0.62 + fb * 0.07);
+          float br = ${BOARD_WATER.beadR.toFixed(3)} * (1.0 - 0.22 * fb);
+          cov = max(cov, step(fb + 0.5, nb) * (1.0 - smoothstep(br - aa, br + aa, length(q - bc))));
+        }
+      }
+      if (jj == 0) {
+        float w = ${BOARD_WATER.lineW.toFixed(3)} * (0.8 + 0.35 * cbN(vec2(q.x * 0.7, id * 3.0)));
+        float we = max(w, 1.5 * aa);
+        float dl = abs(q.y - cwLineY(q.x, id, ph));
+        float line = (w / we) * (1.0 - smoothstep(we * 0.5 - aa, we * 0.5 + aa, dl)) * (1.0 - lineGap);
+        float du = abs(q.y - cwLineY(q.x, id, ph) - ${BOARD_WATER.underOff.toFixed(3)});
+        float wu = w * ${BOARD_WATER.underW.toFixed(3)};
+        float weu = max(wu, 1.5 * aa);
+        under = (wu / weu) * (1.0 - smoothstep(weu * 0.5 - aa, weu * 0.5 + aa, du)) * (1.0 - lineGap);
+        // dry brush along the stroke
+        line *= mix(0.55, 1.0, smoothstep(0.2, 0.65, cbN(vec2(q.x * 1.3, id * 5.0 + dl * 9.0))));
+        cov = max(cov, line);
+      }
+    }
+    // once the lines crowd closer than a few pixels apart the paint fades to its ground rather than shimmer
+    float lod = clamp((G / mpp - 3.0) / 3.0, 0.0, 1.0);
+    return vec2(cov, under * (1.0 - cov)) * lod;
+  }
+`;
+
 export interface NightBoardOpts {
   /** one square's side (m) */
   square?: number;
@@ -135,6 +253,8 @@ export interface NightBoardOpts {
    *  sank under them and the ink went missing in blotches), lifted `lift` m along y; zMin/zMax clip it */
   ground?: THREE.BufferGeometry;
   lift?: number;
+  /** paint the squares as codex water under the ink (the final's sea half; BOARD_WATER has the look) */
+  water?: boolean;
 }
 
 export class NightBoard {
@@ -144,6 +264,9 @@ export class NightBoard {
   readonly glowMesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
   readonly glowMat: THREE.ShaderMaterial;
+  /** the codex water paint under the ink (only with `water: true`) */
+  readonly waterMesh: THREE.Mesh | null = null;
+  readonly waterMat: THREE.ShaderMaterial | null = null;
   readonly square: number;
   readonly centre: THREE.Vector3;
   readonly y: number;
@@ -164,6 +287,13 @@ export class NightBoard {
       uWashCol: { value: new THREE.Color(PS.mayaBlue).lerp(new THREE.Color(PS.sea), 0.35) },
       uFireCol: { value: new THREE.Color(PS.fire) },
       uZ: { value: new THREE.Vector2(o.zMin ?? -1e9, o.zMax ?? 1e9) },
+      uWater: { value: 0 },
+      uWaterGround: { value: new THREE.Color(PS.seaDeep).lerp(new THREE.Color(PS.mayaBlue), 0.22) },
+      uWaterFoam: { value: new THREE.Color(PS.mayaBlue).lerp(new THREE.Color(PS.cotton), 0.55) },
+      uWaterLight: { value: new THREE.Color(PS.moon) },
+      uWaterFire: { value: new THREE.Color(PS.fire) },
+      uWaterFireR: { value: 9 },
+      uPitch: { value: new THREE.Vector2(BOARD_WATER.pitch[0], BOARD_WATER.pitch[1]) },
     };
     const vertexShader = /* glsl */ `
       varying vec3 vW;
@@ -218,6 +348,39 @@ export class NightBoard {
       blending: THREE.AdditiveBlending,
       extensions: { derivatives: true } as never,
     });
+    if (o.water) {
+      this.waterMat = new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader,
+        fragmentShader: /* glsl */ `${head}
+          uniform float uWater, uWaterFireR; uniform vec3 uWaterGround, uWaterFoam, uWaterLight, uWaterFire; uniform vec2 uPitch;
+          ${CODEX_WATER_GLSL}
+          void main(){
+            if (vW.z < uZ.x || vW.z > uZ.y) discard;
+            vec2 q = vW.xz - uC;
+            vec3 V = normalize(cameraPosition - vW);
+            float a = smoothstep(uPitch.x, uPitch.y, V.y) * shownAt(q) * uWater;
+            if (a < 0.002) discard;
+            vec2 wv = cbWater(q, mppAt(q));
+            // the indigo ground deepens and lightens a little in broad washes and in the brush's strokes along the
+            // shore, the paper's grain through it
+            float grain = 0.86 + 0.1 * cbN(q * 2.3) + 0.04 * cbN(q * 13.0);
+            float strokes = 1.0 + ${BOARD_WATER.strokes.toFixed(3)} * (cbN(vec2(q.x * 0.11, q.y * 2.1)) - 0.5) + ${(BOARD_WATER.strokes * 0.5).toFixed(3)} * (cbN(vec2(q.x * 0.5, q.y * 7.0)) - 0.5);
+            vec3 ground = uWaterGround * grain * strokes * (0.85 + 0.3 * cbN(q * 0.11));
+            ground *= 1.0 - ${BOARD_WATER.underK.toFixed(3)} * wv.y;
+            vec3 alb = mix(ground, uWaterFoam * (0.92 + 0.08 * cbN(q * 5.0)), wv.x);
+            // lit by the world: the moon's level, and the fire's warmth on the squares nearest the lit one
+            float df = length(q);
+            vec3 L = uWaterLight + uWaterFire / (1.0 + (df / uWaterFireR) * (df / uWaterFireR) * (df / uWaterFireR));
+            // far out the paint thins into the night (as the ink does)
+            float far = clamp(1.0 - df / uR, 0.0, 1.0);
+            gl_FragColor = vec4(alb * L * (0.2 + 0.8 * far * far), a);
+          }`,
+        transparent: true,
+        depthWrite: false,
+        extensions: { derivatives: true } as never,
+      });
+    }
     // a quad in world space: x across ±R, z from zMin to zMax, y rising toward -z by `slope`
     const z0 = Math.max(this.centre.z - R, o.zMin ?? -1e9);
     const z1 = Math.min(this.centre.z + R, o.zMax ?? 1e9);
@@ -242,8 +405,15 @@ export class NightBoard {
     this.glowMesh.renderOrder = 3;
     this.mesh.frustumCulled = false;
     this.glowMesh.frustumCulled = false;
+    if (this.waterMat) {
+      this.waterMesh = new THREE.Mesh(g, this.waterMat);
+      this.waterMesh.renderOrder = 1;
+      this.waterMesh.frustumCulled = false;
+    }
   }
-  update(o: { reveal?: number; glow?: number; dark?: number; fire?: number }) {
+  /** water: the codex water paint's strength (0..1); waterLight: the moon's level on it; waterFire: the fire's warmth
+   *  on the nearest squares (only with `water: true`) */
+  update(o: { reveal?: number; glow?: number; dark?: number; fire?: number; water?: number; waterLight?: number; waterFire?: number }) {
     const u = this.mat.uniforms;
     u.uReveal.value = o.reveal ?? u.uReveal.value;
     u.uInk.value = o.glow ?? 1;
@@ -251,6 +421,12 @@ export class NightBoard {
     u.uFire.value = o.fire ?? u.uFire.value;
     this.mesh.visible = (u.uReveal.value as number) > 0.0001;
     this.glowMesh.visible = this.mesh.visible && (u.uFire.value as number) > 0.001;
+    if (this.waterMesh) {
+      u.uWater.value = o.water ?? u.uWater.value;
+      if (o.waterLight !== undefined) (u.uWaterLight.value as THREE.Color).set(PS.moon).multiplyScalar(o.waterLight);
+      if (o.waterFire !== undefined) (u.uWaterFire.value as THREE.Color).set(PS.fire).multiplyScalar(o.waterFire);
+      this.waterMesh.visible = this.mesh.visible && (u.uWater.value as number) > 0.001;
+    }
   }
   /** the centre of square (i, j) from the lit one (world, on the board) */
   squareAt(i: number, j: number) {

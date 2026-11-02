@@ -80,11 +80,18 @@ const L_END_BY = 0.3;
  *  its radius, soft from 0.8), dust drifts in the beams (`motes`), the haze is thinner in T's close (`beamT`), and a
  *  cool moon skims the velvet from behind the line (`rim`, × LADDER_RIM.power) so the floor reads out to the dark;
  *  `velvet` lifts the cloth's colour so its pile shows where the pools spill; `tttL` dims the near (white) board in the
- *  wide so it doesn't burn */
-const GALLERY = { spill: 1.6, motes: 1, beamL: 0.42, beamT: 0.38, rim: 1, velvet: 2.2, tttL: 0.8 };
+ *  wide so it doesn't burn. Sweep 7, third pass: `beamT` 0.38 → 0.2 (in T's close the haze cone filled the empty
+ *  half of the frame before the tree draws; the dust carries the beam now); `rimP` the moon in 9:16, whose high wide
+ *  sees its pool alone in the dark past the line (at 1 it read as a blue blob); `beamLP` the wide's haze in 9:16, whose
+ *  high side view merged the four cones into one pointed orange plume over the line */
+const GALLERY = { spill: 1.6, motes: 1, beamL: 0.42, beamLP: 0.2, beamT: 0.2, rim: 1, rimP: 0.3, velvet: 2.2, tttL: 0.8 };
 /** T: the tic-tac-toe game (X then O, a draw), one move every TTT_STEP s from "Tic-tac-toe" */
 const TTT_GAME = ['b2', 'a1', 'c3', 'a3', 'a2', 'c2', 'b1', 'b3', 'c1'];
 const TTT_STEP = 0.13;
+/** T: the close's slow push in (fraction of the distance; 16:9, 9:16).  Sweep 7: CAM.T's 16:9 aim came down from 1.75 to
+ *  0.8 m (fov 38 → 45) so the board sits above the read-along (the lines lay across its front edge) with the whole
+ *  tree and its outcome rim still in frame; its push is cut to 0.015 so the rim stays 5% clear of the top */
+const T_PUSH = { l: 0.015, p: 0.1 };
 /** T: the tree draws itself from "there's" over TREE_DUR s; the outcome rim lights on "whole" */
 const TREE_DUR = 0.85;
 /** C: the ink rook lands this long after "Chess"; the king topples on "lose" */
@@ -115,6 +122,10 @@ const BOARD_MOON = 3.0;
 /** W: the sea half of the board rides just over the paper wave crests (as final.ts SEA_Y / SEA_SLOPE) */
 const SEA_Y = 0.05;
 const SEA_SLOPE = 0.0125;
+/** W: the sea half's squares painted as codex water, the paper wave rows lying flat under it (as final.ts SEA_WATER;
+ *  sweep 7: from above the rows read as even navy stripes under the board): its strength, the moon's level on it, the
+ *  fire's warmth on the nearest squares, and the checker's wash over it as a part of the sand's */
+const SEA_WATER = { k: 1, light: 0.6, fire: 0.1, wash: 0.5 };
 const HIGH_BLOOM = 0.12;
 const HIGH_HALATION = 0.08;
 /** W: the people on the beach (seen from above: tiny figures and their long shadows in the lit square) */
@@ -145,7 +156,7 @@ const C2_FROM = 0.1;
 const C2_LAND = 0.1;
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
 const CAM = {
-  T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 1.75, -1.2), fov: 38 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
+  T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 0.8, -1.2), fov: 45 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
   C: { l: { pos: new THREE.Vector3(0.6, 3.2, 6.8), tgt: new THREE.Vector3(0.2, 1.2, -1.4), fov: 40 }, p: { pos: new THREE.Vector3(0.3, 4.0, 9.2), tgt: new THREE.Vector3(0.1, 1.5, -1.4), fov: 60 } },
   /** C, on "understand": down to the fallen king and the glowing cage */
   C2: { l: { pos: new THREE.Vector3(1.6, 2.4, 3.4), tgt: new THREE.Vector3(1.0, 0.1, 1.4), fov: 38 }, p: { pos: new THREE.Vector3(1.3, 3.0, 4.0), tgt: new THREE.Vector3(1.0, 0.1, 1.3), fov: 52 } },
@@ -216,9 +227,10 @@ const section: CinemaSection = {
     ctx.group.add(shore.group);
     // the board painted on the world: the sand half on the crumpled sand itself, the sea half over the wave crests
     const gridSand = new NightBoard({ square: WORLD_SQUARE, centre: SHORE.fire, radius: 1500, zMin: SHORE.waterZ - 0.4, ground: shore.sand.geometry, lift: 0.03 });
-    const gridSea = new NightBoard({ square: WORLD_SQUARE, centre: SHORE.fire, radius: 1500, y: SEA_Y, zMax: SHORE.waterZ - 0.4, slope: SEA_SLOPE });
+    const gridSea = new NightBoard({ square: WORLD_SQUARE, centre: SHORE.fire, radius: 1500, y: SEA_Y, zMax: SHORE.waterZ - 0.4, slope: SEA_SLOPE, water: true });
     const grid: [NightBoard, NightBoard] = [gridSand, gridSea];
     for (const g of grid) shore.group.add(g.mesh, g.glowMesh);
+    shore.group.add(gridSea.waterMesh!);
     // from above, a moonlit overhead fill lets the paper sand and sea read under the board (W only)
     const skyFill = new THREE.DirectionalLight(new THREE.Color(PS.moon).lerp(new THREE.Color(PS.cotton), 0.45), 0);
     skyFill.position.set(-20, 120, 30);
@@ -255,11 +267,11 @@ const section: CinemaSection = {
     const others = 1 - smooth(seg(t, T.change, T.rules2));
     const lightsOut = smooth(seg(t, T.rules2 + LIGHTS_OUT_FROM, T.now - NOW_CUT_LEAD));
     const gal = shot === 'L' || shot === 'T';
-    const pool = gal ? { spill: GALLERY.spill, motes: GALLERY.motes, beam: shot === 'T' ? GALLERY.beamT : GALLERY.beamL } : {};
+    const pool = gal ? { spill: GALLERY.spill, motes: GALLERY.motes, beam: shot === 'T' ? GALLERY.beamT : P ? GALLERY.beamLP : GALLERY.beamL } : {};
     L.set({
       t,
       sub,
-      rim: gal ? GALLERY.rim : 0,
+      rim: gal ? (P ? GALLERY.rimP : GALLERY.rim) : 0,
       // (not in the forge's close: the velvet there takes the hearth, which would only brighten it as it comes in)
       velvet: gal && !(shot === 'L' && sub.frameT < T.more - L_WIDE_LEAD) ? GALLERY.velvet : 1,
       ttt: { ...pool, light: on(T.knows) * (shot === 'E' ? others : shot === 'L' ? GALLERY.tttL : 1), placard: plac, tree: shot === 'T' ? seg(t, T.theres - 0.05, T.theres - 0.05 + TREE_DUR) : 0, outcomes: seg(t, T.whole1 - 0.1, T.whole1 + 0.3), show: shot === 'E' ? others : 1 },
@@ -280,7 +292,8 @@ const section: CinemaSection = {
     // the forge diorama (only seen in L): frosted, the smith staring at his hand, the tear glowing on "mind"
     const F = S.forge;
     F.group.visible = shot === 'L';
-    for (const g of S.grid) g.update({ reveal: world ? 1 : 0, glow: BOARD_LINES, dark: BOARD_DARK, fire: world ? 1 : 0 });
+    S.grid[0].update({ reveal: world ? 1 : 0, glow: BOARD_LINES, dark: BOARD_DARK, fire: world ? 1 : 0 });
+    S.grid[1].update({ reveal: world ? 1 : 0, glow: BOARD_LINES, dark: BOARD_DARK * SEA_WATER.wash, fire: world ? 1 : 0, water: world ? SEA_WATER.k : 0, waterLight: SEA_WATER.light, waterFire: SEA_WATER.fire });
     if (world) S.people.forEach((f, i) => f.pose({ t, pos: BEACH_PEOPLE[i].at, face: BEACH_PEOPLE[i].face, yaw: BEACH_PEOPLE[i].yaw }));
     if (shot === 'L') {
       const sm = { pos: FORGE.smith.clone().add(new THREE.Vector3(0.1, 0, 0)), lean: 0.02, head: 0.32, tongs: 0, hammer: 0, armF: [0, 0, 0] as [number, number, number], armB: [0, 0, 0] as [number, number, number] };
@@ -364,7 +377,7 @@ const section: CinemaSection = {
         fov = CAM.E2[k].fov;
       } else {
         const t0 = shot === 'T' ? T.tictactoe : T.hide;
-        pos.lerp(tgt, 0.1 * easeInOutCubic(seg(t, t0 - 0.3, t0 + 4)));
+        pos.lerp(tgt, (shot === 'T' ? T_PUSH[k] : 0.1) * easeInOutCubic(seg(t, t0 - 0.3, t0 + 4)));
       }
       focus = pos.distanceTo(tgt);
     }
@@ -375,7 +388,7 @@ const section: CinemaSection = {
     if (shot === 'E' && sub.frameT >= T.now - NOW_CUT_LEAD) cin.grade.exposure = NOW_EXPOSURE[k];
     if (world) {
       // from above: the fire swells so its circle fills its square (as builder D's final), the moon lifts the paper sea
-      S.shore.update(cin, { t, fire: 1, intensity: 4, radius: 7.2, sparks: 0, smoke: 0.2, moon: BOARD_MOON, glade: 0.6 });
+      S.shore.update(cin, { t, fire: 1, intensity: 4, radius: 7.2, sparks: 0, smoke: 0.2, moon: BOARD_MOON, glade: 0.6, lay: { front: 1500, soft: 1 } });
       (S.shore.group.userData.skyFill as THREE.DirectionalLight).intensity = SKY_FILL;
       gradeShore(cin, { vignette: 0.55 });
       cin.grade.bloom = HIGH_BLOOM;

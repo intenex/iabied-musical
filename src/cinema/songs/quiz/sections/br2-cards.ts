@@ -73,6 +73,14 @@ function glyphGrid(c: CanvasRenderingContext2D, box: { x: number; y: number; w: 
   }
 }
 
+/**
+ * The cards' two fly lines (sweep 7: they were unlit black, invisible on the dark set, so the cards hung on nothing):
+ * steel cable (radius `r`) that catches the light, `x` of the card's width either side of its centre, each ending in a
+ * brass clamp over the card's top edge (`clamp`: width, height, how far it rises above the edge, its jaw's lip on each
+ * face) with a ferrule where the cable goes in.
+ */
+export const FLY_LINE = { r: 0.0022, x: 0.38, clamp: { w: 0.05, h: 0.065, up: 0.018, lip: 0.006 } };
+
 /** the card that drops in on its fly lines */
 export function flyCard(cin: Cinema, M: ShowMats, kind: 'predicted' | 'happened') {
   const W0 = 1.0;
@@ -128,11 +136,21 @@ export function flyCard(cin: Cinema, M: ShowMats, kind: 'predicted' | 'happened'
   });
   const group = new THREE.Group();
   group.add(card.group);
-  // two fly lines up into the dark
-  const lineMat = new THREE.MeshBasicMaterial({ color: '#1A1A1A' });
+  // two fly lines up into the dark: steel cable from a brass clamp on the top edge (FLY_LINE)
+  const lineMat = stdMat(cin, { color: '#A9AEB4', metalness: 1, roughness: 0.32, env: 0.8 });
+  const C = FLY_LINE.clamp;
+  const jaw = 0.03 + 2 * C.lip; // the card's depth inside the jaw
   for (const s of [-1, 1]) {
-    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 9, 4), lineMat);
-    l.position.set(s * W0 * 0.38, H0 / 2 + 4.5, 0);
+    const x = s * W0 * FLY_LINE.x;
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(C.w, C.h, jaw), M.brass);
+    clamp.position.set(x, H0 / 2 + C.up - C.h / 2, 0);
+    group.add(clamp);
+    const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.022, 12), M.brass);
+    ferrule.position.set(x, H0 / 2 + C.up + 0.011, 0);
+    group.add(ferrule);
+    const top = H0 / 2 + C.up + 0.022;
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(FLY_LINE.r, FLY_LINE.r, 9, 6), lineMat);
+    l.position.set(x, top + 4.5, 0);
     group.add(l);
   }
   card.group.traverse((o) => {

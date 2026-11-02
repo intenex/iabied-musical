@@ -17,6 +17,7 @@ import { Planet, llDir } from './planet.ts';
  *   web.update(t, { t0, vis })   t0: when the first agent leaves the slit; vis 0..1 (the whole thing)
  *   web.planet                    No. 01's Planet (its params are set in update; it draws its own sky)
  *   web.world(lon, lat, h)        the world point over a city (h in world units)
+ *   web.surf(foot, hot)           the surf round the vault's footing (a world rectangle on the sea), lit under `hot`
  *
  * Every comet's position is analytic (a route's arc length s(tau) = v0 tau + a tau^2 / 2 from its launch), so the
  * ribbons are static geometry and the shader draws heads, tapered tails and the lit threads; the renderer's sub-frame
@@ -60,6 +61,13 @@ export const WEB_CITIES: City[] = [
 ];
 
 /** the look: colours (linear) and the comets' shape */
+/** the surf (sweep 7 pass 5): where the sea meets the vault's footing, a broken bone-white hairline of foam hugs it
+ *  (`foam` wide, `core` from the wall) over a soft wash, and `rings` engraved contour lines follow it out on the water
+ *  (the first `ring0` out, then `ringGap` apart and widening, each `ringW` wide and `ring` as bright, fading out; they
+ *  breathe `breathe` units), like the coast's own engraved water lines; `moon` is its light away from the jet, `hot`
+ *  its light under the jet (within `hotR`) */
+export const SURF = { width: 3.2, core: 0.07, foam: 0.03, rings: 3, ring0: 0.55, ringGap: 0.75, ringW: 0.014, ring: 0.2, breathe: 0.04, moon: 0.34, hot: 2.4, hotR: 7 };
+
 export const WEB_LOOK = {
   /** a comet's tail colour (Cherenkov) and its head (white-hot) */
   tail: new THREE.Color(0.22, 0.5, 1.0),
@@ -144,6 +152,7 @@ export class OpenWeb {
   private ribbonMat: THREE.ShaderMaterial;
   private nodeMat: THREE.ShaderMaterial;
   private ringMat: THREE.ShaderMaterial;
+  private surfMat?: THREE.ShaderMaterial;
 
   constructor(
     private cin: Cinema,
@@ -489,14 +498,142 @@ export class OpenWeb {
     return out.copy(llDir(lon, lat)).applyQuaternion(this.q).multiplyScalar(this.R + h).add(this.C);
   }
 
+  /** the surf round the vault's footing: `foot` is the footing's world rectangle (it stands in the sea), `hot` the
+   *  world point under the jet (the surf there takes the jet's light, by update({ surfHot })) */
+  surf(foot: { x0: number; x1: number; z0: number; z1: number }, hot: THREE.Vector3) {
+    const S = SURF;
+    const NJ = 30;
+    const step = 0.2;
+    const base: { x: number; z: number; nx: number; nz: number; s: number }[] = [];
+    let acc = 0;
+    const side = (ax: number, az: number, bx: number, bz: number, nx: number, nz: number) => {
+      const L = Math.hypot(bx - ax, bz - az);
+      const n = Math.max(2, Math.ceil(L / step));
+      for (let i = 0; i < n; i++) {
+        const k = i / n;
+        base.push({ x: ax + (bx - ax) * k, z: az + (bz - az) * k, nx, nz, s: acc });
+        acc += L / n;
+      }
+    };
+    // the offset curve of a rectangle rounds its corners: a fan of normals at each corner
+    const corner = (cx: number, cz: number, a0: number) => {
+      for (let i = 0; i < 10; i++) {
+        const a = a0 - (i / 10) * (Math.PI / 2);
+        base.push({ x: cx, z: cz, nx: Math.cos(a), nz: Math.sin(a), s: acc });
+        acc += (Math.PI / 2 / 10) * 1.2;
+      }
+    };
+    const { x0, x1, z0, z1 } = foot;
+    side(x0, z1, x1, z1, 0, 1);
+    corner(x1, z1, Math.PI / 2);
+    side(x1, z1, x1, z0, 1, 0);
+    corner(x1, z0, 0);
+    side(x1, z0, x0, z0, 0, -1);
+    corner(x0, z0, -Math.PI / 2);
+    side(x0, z0, x0, z1, -1, 0);
+    corner(x0, z1, -Math.PI);
+    base.push({ ...base[0], s: acc });
+    const N = base.length;
+    const pos = new Float32Array(N * (NJ + 1) * 3);
+    const aS = new Float32Array(N * (NJ + 1));
+    const aO = new Float32Array(N * (NJ + 1));
+    const C = this.C;
+    const R = this.R;
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j <= NJ; j++) {
+        const o = S.width * Math.pow(j / NJ, 1.6);
+        const b = base[i];
+        const x = b.x + b.nx * o;
+        const z = b.z + b.nz * o;
+        const dx = x - C.x;
+        const dz = z - C.z;
+        const y = C.y + Math.sqrt(R * R - dx * dx - dz * dz) + 0.03;
+        const v = i * (NJ + 1) + j;
+        pos.set([x, y, z], v * 3);
+        aS[v] = b.s;
+        aO[v] = o;
+      }
+    const idx: number[] = [];
+    for (let i = 0; i < N - 1; i++)
+      for (let j = 0; j < NJ; j++) {
+        const a = i * (NJ + 1) + j;
+        const b = a + NJ + 1;
+        idx.push(a, a + 1, b, a + 1, b + 1, b); // facing up (the path runs clockwise seen from above)
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aS', new THREE.BufferAttribute(aS, 1));
+    g.setAttribute('aO', new THREE.BufferAttribute(aO, 1));
+    g.setIndex(idx);
+    this.surfMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uVis: { value: 1 },
+        uHotI: { value: 0 },
+        uHotPos: { value: hot.clone() },
+        uMoon: { value: S.moon },
+        uHot: { value: S.hot },
+        uHotR: { value: S.hotR },
+        uW: { value: S.width },
+        uCore: { value: S.core },
+        uFoam: { value: S.foam },
+        uRing0: { value: S.ring0 },
+        uRingGap: { value: S.ringGap },
+        uRingW: { value: S.ringW },
+        uRing: { value: S.ring },
+        uBreathe: { value: S.breathe },
+      },
+      vertexShader: /* glsl */ `attribute float aS; attribute float aO; varying float vS; varying float vO; varying vec3 vW;
+        void main(){ vS = aS; vO = aO; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+          gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: /* glsl */ `uniform float uTime, uVis, uHotI, uMoon, uHot, uHotR, uW, uCore, uFoam, uRing0, uRingGap, uRingW, uRing, uBreathe;
+        uniform vec3 uHotPos; varying float vS; varying float vO; varying vec3 vW;
+        float h1(float n){ return fract(sin(n) * 43758.5453); }
+        float n1(float x){ float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
+        float line(float o, float c, float w){ float aa = fwidth(o) * 1.2; return 1.0 - smoothstep(w, w + aa, abs(o - c)); }
+        void main(){
+          // the foam: a broken hairline hugging the footing over a soft wash
+          float brk = smoothstep(0.2, 0.8, n1(vS * 0.7 + uTime * 0.2)) * 0.65 + 0.35;
+          float foam = line(vO, uCore, uFoam) * brk + exp(-vO * 5.0) * 0.22;
+          // engraved contour lines on the water following the footing out, slightly wavy, breathing, fading out
+          float wk = 0.0;
+          for (int k = 0; k < ${S.rings}; k++) {
+            float fk = float(k);
+            float c = uRing0 + fk * uRingGap + fk * fk * 0.15 + 0.08 * (n1(vS * 0.15 + fk * 5.0) - 0.5) + uBreathe * sin(uTime * 0.6 + vS * 0.3 + fk * 1.7);
+            float a = (1.0 - fk * 0.28) * (0.55 + 0.45 * n1(vS * 0.06 + fk * 9.0));
+            wk += line(vO, c, uRingW) * a;
+          }
+          float hot = exp(-distance(vW, uHotPos) / uHotR) * uHotI;
+          vec3 bone = vec3(0.86, 0.83, 0.75);
+          vec3 cold = vec3(0.72, 0.84, 1.0);
+          vec3 c = (foam + uRing * wk) * (bone * uMoon + cold * uHot * hot);
+          gl_FragColor = vec4(c * uVis, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const m = new THREE.Mesh(g, this.surfMat);
+    m.renderOrder = 1;
+    m.frustumCulled = false;
+    this.group.add(m);
+    return m;
+  }
+
   /** a world direction in the planet frame (for its sun and moon) */
   toPlanet(v: THREE.Vector3) {
     return v.clone().normalize().applyQuaternion(this.q.clone().invert());
   }
 
-  update(t: number, o: { t0: number; vis?: number; sun?: THREE.Vector3; moon?: THREE.Vector3; sunI?: number; moonI?: number; atmo?: number; stars?: number }) {
+  update(t: number, o: { t0: number; vis?: number; sun?: THREE.Vector3; moon?: THREE.Vector3; sunI?: number; moonI?: number; atmo?: number; stars?: number; surfHot?: number }) {
     const vis = o.vis ?? 1;
     const tt = t - o.t0;
+    if (this.surfMat) {
+      const u = this.surfMat.uniforms;
+      u.uTime.value = t;
+      u.uVis.value = vis;
+      u.uHotI.value = o.surfHot ?? 0;
+    }
     for (const m of [this.ribbonMat, this.nodeMat, this.ringMat]) {
       m.uniforms.uT.value = tt;
       m.uniforms.uVis.value = vis;

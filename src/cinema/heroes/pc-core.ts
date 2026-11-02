@@ -43,8 +43,8 @@ import { NOISE } from '../glsl/common.glsl.ts';
  *             (CORE.rods.length, left to right). Rods behind the face follow `rodsBack` (default: the mean)
  *   rodsBack  insertion of the rods seen in the back rows above the plate (default: mean of `rods`)
  *   flare     strength of the red tips' speed-up (1 default; the sparks and glow around a tip flare)
- *   xenon     0..1 the grey xenon blanket across the TOP third of the core: thick felt-grey with a soft billowing
- *             lower edge; the sparks die out inside it
+ *   xenon     0..1 the grey xenon blanket across the TOP third of the core: a thick grey haze in soft layers
+ *             round the rods (XE_BODY) with a soft billowing lower edge; the sparks die out inside it
  *   plate     { lift (cm up), tilt (rad, about x: turning over), roll (rad, about z) } of the upper plate and
  *             everything on it (guide tubes, gantry)
  *   pop       0..1 the guide tubes / channel tops jump loose from the plate (staggered, deterministic)
@@ -199,6 +199,19 @@ const WHITE_AMP = 3.2;
 const ROD_FINISH = { absMetal: 0.72, absRough: 0.3, tipRough: 0.42, tipCoat: 0.12, tipShade: 0.62 };
 /** the graphite blocks' chamfer (cm): the edges and the groove's lips catch a raking light as fine bright lines */
 const BLOCK_CHAMFER = 0.34;
+/** the curved shell's blocks (sweep 7: it was one smooth glowing sheet, and it read the heat at the core's bottom
+ *  row over its whole height, so as the core cooled in D4 it stayed a flat orange slab): staves `stave` cm wide round
+ *  the curve in courses of CORE.block, brick-bonded; their joints `joint` cm wide, dark in the albedo (`dark`) and,
+ *  like the face's joints, glowing from within (`jointCool`: their glow where the shell runs cool, × the warm one);
+ *  the blocks' faces a cooling crust with an ember's glow (`ember`, the cut face's blocks show 0.04), mottled
+ *  (`mottle`), hotter patches showing through where it runs warm (`patch`), crazed with fine glowing cracks (`crack`:
+ *  their glow × the joints'; `crackScale` cm across a crack cell) */
+const SHELL = { stave: 7.27, joint: 0.24, dark: 0.45, ember: 0.16, jointCool: 0.7, mottle: 0.5, patch: 0.35, crack: 0.85, crackScale: 9 };
+/** the water's look (sweep 7: it read as flat saturated blue strips): `deep` the colour × at the bottom of the column
+ *  (the surface keeps 1: light comes in from the top, so the water deepens below it); `bore` how dark the curve of the
+ *  bore goes at the channel's edges; `lip` the bright thin lines just inside each edge (the liner's lip seen through
+ *  the water); `glow` the face's own light (× the old 0.35; the room and the key shape it now) */
+const WATER_LOOK = { deep: [0.5, 0.62, 0.82] as const, bore: 0.72, lip: 0.5, glow: 0.55 };
 /** how much full water brakes the reaction next to a fuel channel (0..1) */
 const WATER_BRAKE = 0.42;
 /** how hard an inserted absorber swallows sparks next to it (0..1) */
@@ -210,6 +223,11 @@ const ROD_REACH = 1.15;
 /** the xenon blanket's depth (fraction of the core from the top) and how much it swallows */
 const XE_DEPTH = 0.34;
 const XE_ABSORB = 0.9;
+/** the xenon's body (sweep 7: one flat grey card on the face, its top and sides cut straight, read as a card at an
+ *  angle): `z` the depths of its soft layers (cm; behind the face they fill the channels round the rods, in front
+ *  they veil the face, so the rods sit IN it, as in a gas), each layer's opacity at full xenon, the feathering of its
+ *  sides and top (share of the plane), and how strongly its billows take the case light from the upper left */
+const XE_BODY = { z: [-1.2, -0.5, 0.2, 0.9, 1.6], alpha: 0.4, side: 0.045, top: 0.06, relief: 18 };
 /** sparks: slots, and the fraction of slots alive at reaction 1 */
 const SPARKS_N = 900;
 const SPARK_DENSITY = 0.32;
@@ -293,13 +311,21 @@ function waterTex() {
   c.fillRect(0, 0, W, H);
   // across the channel: darker at the edges (the curve of the bore), a soft highlight off-centre
   const g = c.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, 'rgba(10,30,60,0.45)');
+  const b = WATER_LOOK.bore;
+  g.addColorStop(0, `rgba(6,22,48,${b})`);
+  g.addColorStop(0.16, `rgba(8,28,58,${b * 0.35})`);
   g.addColorStop(0.3, 'rgba(255,255,255,0.10)');
   g.addColorStop(0.42, 'rgba(255,255,255,0.22)');
   g.addColorStop(0.6, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(10,30,60,0.5)');
+  g.addColorStop(0.84, `rgba(8,28,58,${b * 0.4})`);
+  g.addColorStop(1, `rgba(6,22,48,${b})`);
   c.fillStyle = g;
   c.fillRect(0, 0, W, H);
+  // the liner's lip seen through the water: a bright thin line just inside each edge
+  c.fillStyle = `rgba(225,242,255,${WATER_LOOK.lip})`;
+  c.fillRect(Math.round(W * 0.06), 0, 1.5, H);
+  c.fillStyle = `rgba(225,242,255,${WATER_LOOK.lip * 0.6})`;
+  c.fillRect(Math.round(W * 0.93), 0, 1.5, H);
   // caustic lines: thin bright wavering threads running up
   c.lineWidth = 1.3;
   for (let k = 0; k < 9; k++) {
@@ -416,7 +442,7 @@ function heatRGB(hh: number): [number, number, number] {
   return [hc[0] * amp, hc[1] * amp, hc[2] * amp];
 }
 const HEAT_W = 64, HEAT_H = 40;
-function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: { uGlow: THREE.IUniform; uEmber: THREE.IUniform }) {
+function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: { uGlow: THREE.IUniform; uEmber: THREE.IUniform }, shell = false) {
   mat.onBeforeCompile = (s) => {
     s.uniforms.uHeat = { value: heat };
     s.uniforms.uGlow = u.uGlow;
@@ -425,7 +451,7 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
     s.uniforms.uHt = { value: CORE.H };
     s.uniforms.uR = { value: CORE.R };
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vHeatUV; varying vec3 vObjN;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vHeatUV; varying vec3 vObjN; varying vec2 vShell;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -434,10 +460,28 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
           hp = instanceMatrix * hp;
         #endif
         vHeatUV = vec2((hp.x + ${CORE.R.toFixed(2)}) / ${(2 * CORE.R).toFixed(2)}, (hp.y - ${CORE.y0.toFixed(2)}) / ${CORE.H.toFixed(2)});
-        vObjN = normal;`,
+        vObjN = normal;
+        // the shell: cm round the curve from its right edge, and cm up from the core's bottom
+        float ph = atan(hp.x, hp.z);
+        if (ph < 0.0) ph += 6.2831853;
+        vShell = vec2((ph - 1.5707963) * ${CORE.R.toFixed(2)}, hp.y - ${CORE.y0.toFixed(2)});`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uHeat; uniform float uGlow, uEmber; varying vec2 vHeatUV; varying vec3 vObjN;')
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform sampler2D uHeat; uniform float uGlow, uEmber; varying vec2 vHeatUV; varying vec3 vObjN; varying vec2 vShell;
+        float pcH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float pcN(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+          return mix(mix(pcH(i), pcH(i+vec2(1,0)), u.x), mix(pcH(i+vec2(0,1)), pcH(i+vec2(1,1)), u.x), u.y); }
+        float pcF(vec2 p){ float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * pcN(p); p = p * 2.07 + 5.3; a *= 0.5; } return s; }
+        // the distance (in cells) to the nearest edge of a cellular (Voronoi) pattern: a crack network
+        float pcCrack(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y));
+            vec2 o = vec2(pcH(i + g), pcH(i + g + 17.3)); float d = length(g + o - f);
+            if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+          return d2 - d1; }`,
+      )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -457,7 +501,27 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
           float seam = mix(1.0, ${HEAT_SEAM.toFixed(3)}, smoothstep(4.0, ${HEAT_WHITE.toFixed(2)}, hhRaw));
           // the reaction pooled low (bias < 0): the face itself shows a dim ember glow where it's pooled
           float ember = uEmber * smoothstep(0.05, 0.6, hh);
+          #ifdef PC_SHELL
+          // the shell (SHELL): brick-bonded staves; the joints glow like the face's (from within), the blocks' faces
+          // like the cut face's blocks, as a mottled crust crazed with fine glowing cracks as it cools
+          float course = floor(vShell.y / ${CORE.block.toFixed(2)});
+          vec2 cell = vec2(vShell.x / ${SHELL.stave.toFixed(2)} + 0.5 * mod(course, 2.0), vShell.y / ${CORE.block.toFixed(2)});
+          vec2 fc = fract(cell);
+          float jd = min(min(fc.x, 1.0 - fc.x) * ${SHELL.stave.toFixed(2)}, min(fc.y, 1.0 - fc.y) * ${CORE.block.toFixed(2)});
+          float joint = 1.0 - smoothstep(${(SHELL.joint * 0.4).toFixed(3)}, ${SHELL.joint.toFixed(3)}, jd);
+          float mott = pcF(vShell * 0.22 + course * 3.1);
+          float crk = 1.0 - smoothstep(0.02, 0.07, pcCrack(vShell / ${SHELL.crackScale.toFixed(2)} + course * 7.7));
+          diffuseColor.rgb *= (1.0 - ${SHELL.dark.toFixed(2)} * joint) * (0.85 + 0.3 * mott);
+          // the crust: as the face's blocks, mottled, with hotter patches showing through where it runs warm
+          float warm = smoothstep(0.8, 2.4, hh) * (1.0 - hw);
+          float wCrust = (${SHELL.ember.toFixed(2)} + 0.7 * hf + 0.5 * ember + 0.3 * hw) * (1.0 - ${SHELL.mottle.toFixed(2)} * 0.5 + ${SHELL.mottle.toFixed(2)} * mott)
+            + ${SHELL.patch.toFixed(2)} * smoothstep(0.38, 0.72, mott) * warm;
+          // the joints: dim where the shell runs cool, glowing where warm, uneven along their length
+          float wJoint = mix(${SHELL.jointCool.toFixed(2)}, 1.0, smoothstep(0.6, 2.2, hh)) * mix(1.0, 0.45, hw) * seam * (0.7 + 0.5 * pcN(vShell * 0.45));
+          float w = max(mix(wCrust, wJoint, joint), ${SHELL.crack.toFixed(2)} * crk * warm);
+          #else
           float w = abs(on.z) > 0.9 ? 0.04 + 0.7 * hf + 0.5 * ember + 0.3 * hw : (abs(on.y) > 0.7 ? mix(1.0, 0.45, hw) : abs(on.x) > 0.9 ? mix(0.1 + 0.55 * hf, 0.35, hw) : mix(1.0, 0.5, hw)) * seam;
+          #endif
           // ember red → orange → amber; white only when it's really running away (above ~3.5)
           vec3 c1 = vec3(0.35, 0.03, 0.0), c2 = vec3(1.0, 0.3, 0.07), c3 = vec3(1.0, 0.6, 0.18), c4 = vec3(1.0, 0.95, 0.82);
           vec3 hc = hh < 1.0 ? mix(vec3(0.0), c1, hh) : hh < 2.0 ? mix(c1, c2, hh - 1.0) : hh < 3.2 ? mix(c2, c3, (hh - 2.0) / 1.2) : mix(c3, c4, clamp((hh - 3.2) / 1.3, 0.0, 1.0));
@@ -465,8 +529,9 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
           totalEmissiveRadiance += hc * amp * w * uGlow;
         }`,
       );
+    if (shell) s.fragmentShader = '#define PC_SHELL\n' + s.fragmentShader;
   };
-  mat.customProgramCacheKey = () => 'pc-core-heat';
+  mat.customProgramCacheKey = () => (shell ? 'pc-core-heat-shell' : 'pc-core-heat');
 }
 
 // ---------------------------------------------------------------- spark sprites (camera-facing, additive)
@@ -743,20 +808,28 @@ const XENON_VERT = /* glsl */ `
   varying vec2 vUv;
   void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const XENON_FRAG = /* glsl */ `
-  uniform float uAmt, uT, uLit, uEdge;
+  uniform float uAmt, uT, uLit, uEdge, uSeed, uAlpha, uSide, uTop, uRelief;
   varying vec2 vUv;
   float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
     return mix(mix(hs(i), hs(i+vec2(1,0)), u.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), u.x), u.y); }
   float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int k = 0; k < 5; k++) { s += a * vn(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
   void main(){
-    // the lower edge (uEdge of the plane up from its bottom) billows slowly; above it the blanket is thick
-    float e = uEdge + 0.12 * (fbm(vec2(vUv.x * 5.0, uT * 0.07)) - 0.5) + 0.04 * sin(vUv.x * 9.0 + uT * 0.4);
+    vec2 o = vec2(uSeed * 3.17, uSeed * 1.31);
+    // the lower edge (uEdge of the plane up from its bottom) billows slowly; above it the layer is thick
+    float e = uEdge + 0.12 * (fbm(vec2(vUv.x * 5.0 + o.x, uT * 0.07)) - 0.5) + 0.04 * sin(vUv.x * 9.0 + uT * 0.4 + uSeed);
     float cov = smoothstep(e - 0.14, e + 0.1, vUv.y);
-    // felt: matted fibres (stretched noise) and a soft cloudy body
-    float fib = fbm(vec2(vUv.x * 60.0, vUv.y * 14.0)) * 0.55 + fbm(vec2(vUv.x * 9.0 + uT * 0.02, vUv.y * 4.0)) * 0.45;
-    vec3 col = vec3(0.23, 0.24, 0.255) * (0.7 + 0.55 * fib) * uLit;
-    float a = uAmt * cov * (0.8 + 0.18 * fib);
+    // feathered sides and top: a haze filling the core's top, never a cut card
+    float side = smoothstep(0.0, uSide, vUv.x) * smoothstep(1.0, 1.0 - uSide, vUv.x);
+    float top = smoothstep(1.0, 1.0 - uTop, vUv.y);
+    // billows: a soft cloudy body whose relief takes the case light from the upper left; matted fibres over it
+    vec2 q = vec2(vUv.x * 7.0, vUv.y * 3.2) + o + vec2(0.0, uT * 0.015);
+    float n = fbm(q);
+    float gx = fbm(q + vec2(0.04, 0.0)) - n, gy = fbm(q + vec2(0.0, 0.04)) - n;
+    float lit = clamp(0.82 + (-gx + gy) * uRelief, 0.45, 1.25);
+    float fib = fbm(vec2(vUv.x * 60.0, vUv.y * 14.0) + o) * 0.5 + 0.5;
+    vec3 col = vec3(0.23, 0.24, 0.255) * (0.72 + 0.42 * n) * (0.88 + 0.2 * fib) * lit * uLit;
+    float a = uAmt * uAlpha * cov * side * top * (0.55 + 0.6 * n);
     gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
   }`;
 
@@ -782,8 +855,8 @@ export class PcCore {
   private water: { body: THREE.Mesh; face: THREE.Mesh; mat: THREE.MeshStandardMaterial; faceMat: THREE.MeshStandardMaterial; men: THREE.Mesh; tex: THREE.Texture }[] = [];
   private steamMats: THREE.ShaderMaterial[] = [];
   private bubbles!: THREE.InstancedMesh;
-  private xenon!: THREE.Mesh;
-  private xenonMat!: THREE.ShaderMaterial;
+  private xenon: THREE.Mesh[] = [];
+  private xenonMats: THREE.ShaderMaterial[] = [];
   private steamVol!: THREE.Mesh;
   private steamVolMat!: THREE.ShaderMaterial;
   /** the scene's ambient fill for the steam (found at render time; it dims with the room's tubes) */
@@ -904,8 +977,13 @@ export class PcCore {
     const backer = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, H), new THREE.MeshStandardMaterial({ color: '#0d0e0f', roughness: 1, userData: { env: 0 } }));
     backer.position.set(0, y0 + H / 2, -pitch * 0.5 - 0.05);
     this.model.add(backer);
-    const shell = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 72, 1, true, Math.PI / 2, Math.PI), graphite);
-    shell.position.set(0, y0 + H / 2, 0);
+    // (sweep 7) its own heat patch (SHELL), and its geometry in the model's cm, so the heat map reads at each height
+    // (placed with the mesh, it read the bottom row's heat all the way up)
+    const shellMat = graphite.clone();
+    heatPatch(shellMat, this.heat, this.glowU, true);
+    const shellGeo = new THREE.CylinderGeometry(R, R, H, 72, 8, true, Math.PI / 2, Math.PI);
+    shellGeo.translate(0, y0 + H / 2, 0);
+    const shell = new THREE.Mesh(shellGeo, shellMat);
     this.model.add(shell);
     // shell block joints: thin dark rings and staves drawn as geometry would be heavy; a joint texture instead
     // (the shell is mostly seen at the edges of the frame)
@@ -928,6 +1006,16 @@ export class PcCore {
     waterBodyGeo.translate(0, 0.5, 0);
     const waterFaceGeo = new THREE.PlaneGeometry(rc * 1.88, 1);
     waterFaceGeo.translate(0, 0.5, 0);
+    // the column deepens below its surface (WATER_LOOK.deep): vertex colours from the surface (y 1) to the bottom
+    {
+      const pos = waterFaceGeo.attributes.position;
+      const col = new Float32Array(pos.count * 3);
+      for (let v = 0; v < pos.count; v++) {
+        const k = pos.getY(v);
+        for (let ch = 0; ch < 3; ch++) col[v * 3 + ch] = WATER_LOOK.deep[ch] + (1 - WATER_LOOK.deep[ch]) * k;
+      }
+      waterFaceGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
     const steamGeo = new THREE.PlaneGeometry(rc * 1.9, H);
     const wTex = waterTex();
     const menGeo = new THREE.PlaneGeometry(rc * 1.9, 0.32);
@@ -940,7 +1028,7 @@ export class PcCore {
       const mat = new THREE.MeshStandardMaterial({ color: PC.water, emissive: PC.water, emissiveIntensity: 0.25, transparent: true, opacity: 0.62, roughness: 0.06, metalness: 0.1, depthWrite: false, userData: { env: 0.9 } });
       const wt = wTex.clone();
       wt.needsUpdate = true;
-      const faceMat = new THREE.MeshStandardMaterial({ color: '#9ec2e6', map: wt, emissive: '#1d4f82', emissiveIntensity: 0.3, transparent: true, opacity: 0.82, roughness: 0.14, metalness: 0.05, depthWrite: false, userData: { env: 0.6 } });
+      const faceMat = new THREE.MeshStandardMaterial({ color: '#9ec2e6', map: wt, vertexColors: true, emissive: '#1d4f82', emissiveIntensity: 0.3, transparent: true, opacity: 0.82, roughness: 0.14, metalness: 0.05, depthWrite: false, userData: { env: 0.6 } });
       const body = new THREE.Mesh(waterBodyGeo, mat);
       const face = new THREE.Mesh(waterFaceGeo, faceMat);
       body.position.set(x, y0, 0);
@@ -1135,20 +1223,30 @@ export class PcCore {
       this.group.add(cab, kick);
     }
 
-    // --- xenon: a thick grey felt-like blanket over the top third of the face, its lower edge soft and billowing
+    // --- xenon: a thick grey haze over the top third of the face, in soft layers through the rods (XE_BODY), its
+    // lower edge soft and billowing
     {
-      this.xenonMat = new THREE.ShaderMaterial({
-        vertexShader: XENON_VERT,
-        fragmentShader: XENON_FRAG,
-        uniforms: { uAmt: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uEdge: { value: 1 - 1 / 1.4 } },
-        transparent: true,
-        depthWrite: false,
-      });
       const xh = H * XE_DEPTH * 1.4;
-      this.xenon = new THREE.Mesh(new THREE.PlaneGeometry(2 * R + 1, xh, 1, 1), this.xenonMat);
-      this.xenon.position.set(0, y1 - xh / 2, 0.7);
-      this.xenon.renderOrder = 4;
-      this.model.add(this.xenon);
+      const geo = new THREE.PlaneGeometry(2 * R + 1, xh, 1, 1);
+      XE_BODY.z.forEach((z, k) => {
+        const mat = new THREE.ShaderMaterial({
+          vertexShader: XENON_VERT,
+          fragmentShader: XENON_FRAG,
+          uniforms: {
+            uAmt: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uEdge: { value: 1 - 1 / 1.4 }, uSeed: { value: k * 1.7 },
+            uAlpha: { value: XE_BODY.alpha }, uSide: { value: XE_BODY.side }, uTop: { value: XE_BODY.top }, uRelief: { value: XE_BODY.relief },
+          },
+          transparent: true,
+          depthWrite: false,
+        });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(0, y1 - xh / 2, z);
+        // back to front, so the nearer layers veil the farther
+        m.renderOrder = 4 + k * 0.01;
+        this.model.add(m);
+        this.xenon.push(m);
+        this.xenonMats.push(mat);
+      });
     }
 
     // --- the case light: a small museum spot in the top front corner of the case, raking across the cut face so
@@ -1536,7 +1634,7 @@ export class PcCore {
       // the surface trembles while boiling
       const boil = clamp01(at(s.boil, k));
       w.mat.emissiveIntensity = 0.25 + 0.2 * boil;
-      w.faceMat.emissiveIntensity = (0.35 + 0.2 * boil) * (0.3 + 0.7 * clamp01(s.lit));
+      w.faceMat.emissiveIntensity = (0.35 * WATER_LOOK.glow + 0.2 * boil) * (0.3 + 0.7 * clamp01(s.lit));
       const sm = this.steamMats[k];
       sm.uniforms.uT.value = t;
       sm.uniforms.uLo.value = level;
@@ -1593,10 +1691,13 @@ export class PcCore {
     });
 
     // xenon
-    this.xenonMat.uniforms.uAmt.value = clamp01(s.xenon);
-    this.xenonMat.uniforms.uT.value = t;
-    this.xenonMat.uniforms.uLit.value = 0.35 + 0.65 * clamp01(s.lit);
-    this.xenon.visible = s.xenon > 0.002;
+    for (let k = 0; k < this.xenon.length; k++) {
+      const u = this.xenonMats[k].uniforms;
+      u.uAmt.value = clamp01(s.xenon);
+      u.uT.value = t;
+      u.uLit.value = 0.35 + 0.65 * clamp01(s.lit);
+      this.xenon[k].visible = s.xenon > 0.002;
+    }
 
     // sparks: each slot lives a short cycle, born where the reaction is (alive with a probability that follows
     // the local reaction), flies a few cm, and fades where a brake swallows it

@@ -3,6 +3,7 @@ import { NeonSign, neonFrame, ldSurface, LD_U, LD_GLSL, strike, flicker } from '
 import { NeonFlag, FLAGS, SignMount, EnamelPlate, NixieRow, nightLight, ldPaint } from '../../../heroes/ld-signs.ts';
 import { hash } from '../../../kit/anim.ts';
 import { wobble } from '../../../kit/motion.ts';
+import { labRoom } from './d-room.ts';
 
 /**
  * THE WORLD LAB's props for the bridge (builder D; internal to sections/bridge.ts):
@@ -48,6 +49,8 @@ export interface LabWindowOpts {
   /** the window's clear opening (m) */
   w: number;
   h: number;
+  /** the room behind the glass (d-room.ts): 0 the boardroom (bay A), 1 the lab floor (bay B) */
+  kind: 0 | 1;
   /** the room's depth behind the glass (m, drawn by interior mapping) */
   depth?: number;
   /** how far the surround stands proud of the facade (m): the signs hang inside it */
@@ -55,64 +58,11 @@ export interface LabWindowOpts {
 }
 
 /**
- * The room behind the glass, by INTERIOR MAPPING: a plane at the facade whose shader traces each view ray into a
- * virtual box room (walls, floor, ceiling, a back wall with a framed notice and a filing cabinet) and lights the hit
- * point with THE NIGHT's lights (so the neon hung in the window tints the room) and its own ceiling bulb.
- */
-const ROOM_FRAG = /* glsl */ `
-  ${LD_GLSL}
-  uniform vec3 uHalf;      // room half-size x, y and its depth (z)
-  uniform vec3 uBulb;      // bulb position (local)
-  uniform float uBulbK;
-  uniform mat4 uInv;       // world → local
-  uniform mat4 uModel;     // local → world (the fragment stage has no modelMatrix)
-  varying vec3 vW; varying vec3 vL;
-  void main(){
-    vec3 camL = (uInv * vec4(cameraPosition, 1.0)).xyz;
-    vec3 d = normalize(vL - camL);
-    vec3 p = vL;
-    // exits of the box x∈[-hx,hx], y∈[-hy,hy], z∈[-D,0]
-    float tx = ((d.x > 0.0 ? uHalf.x : -uHalf.x) - p.x) / d.x;
-    float ty = ((d.y > 0.0 ? uHalf.y : -uHalf.y) - p.y) / d.y;
-    float tz = (-uHalf.z - p.z) / min(d.z, -1e-4);
-    float t = min(tx, min(ty, tz));
-    vec3 h = p + d * t;
-    vec3 n; vec3 alb;
-    if(t == tz){
-      n = vec3(0.0, 0.0, 1.0);
-      alb = vec3(0.13, 0.15, 0.12);
-      // a framed notice and a filing cabinet against the back wall
-      vec2 q = h.xy;
-      if(abs(q.x + uHalf.x * 0.45) < 0.32 && abs(q.y - 0.35) < 0.22) alb = abs(q.x + uHalf.x * 0.45) < 0.28 && abs(q.y - 0.35) < 0.18 ? vec3(0.62, 0.6, 0.52) : vec3(0.08);
-      if(abs(q.x - uHalf.x * 0.55) < 0.28 && q.y < -uHalf.y + 1.35) alb = vec3(0.1, 0.11, 0.1) + 0.05 * step(0.5, fract((q.y + uHalf.y) * 2.3));
-    } else if(t == ty){
-      n = vec3(0.0, d.y > 0.0 ? -1.0 : 1.0, 0.0);
-      alb = d.y > 0.0 ? vec3(0.2, 0.2, 0.18) : vec3(0.07, 0.06, 0.05);
-    } else {
-      n = vec3(d.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0);
-      alb = vec3(0.13, 0.15, 0.12) * 0.85;
-    }
-    vec3 hw = (uModel * vec4(h, 1.0)).xyz;
-    vec3 nw = normalize(mat3(uModel) * n);
-    vec3 V = normalize(cameraPosition - hw);
-    vec3 dif, spec; ldShade(hw, nw, V, 0.8, dif, spec);
-    vec3 L = uBulb - h; float r2 = dot(L, L) + 0.05;
-    dif += vec3(1.0, 0.82, 0.62) * uBulbK * max(dot(n, L * inversesqrt(r2)), 0.0) / r2;
-    // the room's corners and its depth fall into shadow (a cheap ambient occlusion)
-    vec3 e = abs(h) / vec3(uHalf.xy, 1.0);
-    float ao = (1.0 - 0.55 * pow(max(e.x, 0.0), 6.0)) * (1.0 - 0.55 * pow(max(e.y, 0.0), 6.0)) * mix(1.0, 0.6, clamp(-h.z / uHalf.z, 0.0, 1.0));
-    vec3 col = alb * dif * 0.318 * ao;
-    gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
-  }`;
-const ROOM_VERT = /* glsl */ `
-  varying vec3 vW; varying vec3 vL;
-  void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-
-/**
  * One bay of the world lab's top floor, seen from across the street: origin at the centre of the opening ON THE
  * FACADE, face +z (the street). A steel shopfront surround stands `proud` m off the facade with the glass at its
  * front; inside it hang whatever signs the caller adds to `inside` (local: the glass at z = proud, the facade at 0);
- * behind them, the interior-mapped room and its ceiling bulb (a NIGHT light).
+ * behind them, the interior-mapped room (d-room.ts: furnished and lit by its own lights) and its light on the
+ * signs and the sash (a NIGHT light: warm from the boardroom's pendant, cool from the lab floor's ceiling).
  */
 export class LabWindow {
   readonly group = new THREE.Group();
@@ -120,23 +70,15 @@ export class LabWindow {
   readonly inside = new THREE.Group();
   readonly proud: number;
   private glass: THREE.ShaderMaterial;
-  private room: THREE.ShaderMaterial;
+  private room: ReturnType<typeof labRoom>;
   private bulb = 0;
   constructor(o: LabWindowOpts) {
     const { w, h } = o;
-    const D = o.depth ?? 3.4;
+    const D = o.depth ?? 7.0;
     const P = (this.proud = o.proud ?? 0.42);
-    this.room = new THREE.ShaderMaterial({
-      uniforms: { ...LD_U, uHalf: { value: new THREE.Vector3(w / 2 + 0.9, h / 2 + 0.5, D) }, uBulb: { value: new THREE.Vector3(0, h / 2 + 0.2, -D * 0.5) }, uBulbK: { value: 0.6 }, uInv: { value: new THREE.Matrix4() }, uModel: { value: new THREE.Matrix4() } },
-      vertexShader: ROOM_VERT,
-      fragmentShader: ROOM_FRAG,
-    });
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.room);
-    back.onBeforeRender = () => {
-      back.updateWorldMatrix(true, false);
-      this.room.uniforms.uModel.value.copy(back.matrixWorld);
-      this.room.uniforms.uInv.value.copy(back.matrixWorld).invert();
-    };
+    // the floor 0.95 m under the sill, a suspended ceiling 0.15 m over the head; the room runs 1.4 m past each side
+    this.room = labRoom({ kind: o.kind, w, h, depth: D, sillH: 0.95, headH: 0.15, side: 1.4 });
+    const back = this.room.mesh;
     // the surround: a steel box frame proud of the facade, with mullions and a transom at its front
     const steel = ldSurface({ color: '#1a1c1f', rough: 0.35, metal: 0.4, wet: 0.7 });
     const reveal = ldSurface({ color: '#23252a', rough: 0.5, metal: 0.3 });
@@ -175,7 +117,7 @@ export class LabWindow {
     this.group.add(back, this.inside, sash, pane);
     // the ceiling bulb, also a NIGHT light (so the signs and the sash catch it)
     const at = new THREE.Vector3(0, h / 2 - 0.1, P * 0.5);
-    const c = new THREE.Color('#ffd7a8');
+    const c = new THREE.Color(o.kind === 0 ? '#ffcf9a' : '#e4ecff');
     const pw = new THREE.Vector3();
     nightLight(this.group, (out) => {
       if (this.bulb <= 0.001) return;
@@ -184,9 +126,9 @@ export class LabWindow {
       out.push({ p0: pw.clone(), p1: pw.clone(), c: c.clone().multiplyScalar(0.25 * this.bulb) });
     });
   }
-  update(t: number, u: { bulb?: number } = {}) {
+  update(t: number, u: { bulb?: number; room?: { trof: number; pendant: number; screens: number; corridor: number } } = {}) {
     this.bulb = u.bulb ?? 1;
-    this.room.uniforms.uBulbK.value = 0.9 * this.bulb;
+    this.room.level(t, this.bulb, u.room ?? { trof: 1, pendant: 1, screens: 1, corridor: 1 });
     this.glass.uniforms.uTime.value = t;
   }
 }

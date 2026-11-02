@@ -64,7 +64,13 @@ const SITCAM = { pos: new THREE.Vector3(-0.25, 1.75, -1.25), ppos: new THREE.Vec
 /** Q7: they sit (from s after "means", over `dur` s, each `stagger` s after the last: a min-jerk drop into the seat)
  *  and lift their cards round "you" (from `liftFrom` to `lift` s after it, a touch of overshoot and settle). It was a
  *  0.42 s drop and a 0.27 s snap of the arms that smeared (the polish pass) */
-const SIT = { from: -0.25, dur: 0.55, stagger: 0.08, liftFrom: -0.12, lift: 0.33, card: 1.2, tail: 0.5 };
+const SIT = { from: -0.25, dur: 0.55, stagger: 0.08, liftFrom: -0.12, lift: 0.33, card: 1.2, tail: 0.5, carry: 0.5, spread: [-0.045, 0, 0.045, 0.045] };
+/*  sweep 7: they carry their cards at the chest while they sit (`carry`, a hold height: 0 lap, 0.5 chest, 1 face, 1.5
+ *  overhead): at 0 the card lay on a lap fixed to the chest while the body folded, so the thighs swung up through it
+ *  and the hands held nothing. The adults either side of the kid sit a little wide of their seats' centres (`spread`,
+ *  m along the row from seat 19, nurse, kid, mum, farmer; the farmer moves with the mum): the kid's card, held at his
+ *  face, sits at their elbows' height, and at the seats' 0.48 m pitch both neighbours' raised forearms went 3 cm
+ *  through it (a card over his head instead put his arms into their elbows) */
 /** Q8: the slow pull back (m) */
 const PULL = { back: 8, up: 4 };
 
@@ -85,6 +91,8 @@ let ST: Stands;
 let gaps: number[] = [];
 const gapInk = new Map<number, number>();
 const sitters = SITTERS.seats.map((s) => seatIndex(SITTERS.sec, SITTERS.row, s));
+/** the row's direction (world, unit) from the first sitter's seat to the last's */
+const ROW_DIR = seatFrame(sitters[3]).pos.clone().sub(seatFrame(sitters[0]).pos).setY(0).normalize();
 
 type Shot = 'clock' | 'when' | 'who' | 'us' | 'board' | 'earth' | 'sit' | 'whole';
 function shotAt(ft: number): Shot {
@@ -192,7 +200,8 @@ function personPose(i: number, id: Shot, t: number): SdPose | null {
   return {
     seat: sitters[i],
     sit: minJerk(seg(t, t0, t0 + SIT.dur)),
-    card: move(t, T.you + SIT.liftFrom, T.you + SIT.lift, { over: 0.04, settle: 0.3 }) * SIT.card,
+    pos: ROW_DIR.clone().multiplyScalar(SIT.spread[i] ?? 0),
+    card: SIT.carry + move(t, T.you + SIT.liftFrom, T.you + SIT.lift, { over: 0.04, settle: 0.3 }) * (SIT.card - SIT.carry),
     cardOn: true,
     look: bowlPoint(seatFrame(sitters[i]).u + 0.5, 0.4),
     lookAmt: 0.3,

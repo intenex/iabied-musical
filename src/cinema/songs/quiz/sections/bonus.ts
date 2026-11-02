@@ -6,6 +6,7 @@ import { seg, smooth, lerp, clamp01, hit, easeInOutCubic } from '../../../kit/an
 import { slamDip } from './cam-kick.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
+import { TOTE_TOP } from '../../../heroes/qz-board.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern, verdict, applyVerdictGrade, drawVerdict, buzzLamp } from '../../../heroes/qz-podium.ts';
 import { FloorRow } from '../../../heroes/qz-plaques.ts';
@@ -83,11 +84,17 @@ const THICK_TAIL = 0.6;
 const DOME_LEAD = 0.5;
 /** 9:16: where the skeptic's "The soil!" / "The sunlight!" sit (above his head, clear of the nameplate) */
 const SKEPTIC_LYRIC_P = 0.12;
-/** the sirens: on the tote board's two top corners (board-local x, from its centre), on from the start, out by "tree" */
-const SIREN_X = [-1.75, 1.75];
+/** the sirens: standing on the tote board's cabinet top between its DING lamps (x ±1.55) and the bell, clear of the
+ *  striker (x -0.4): board-local x from its centre, on the top's mid-depth (TOTE_TOP); on from the start, out by "tree".
+ *  Sweep 7: they stood at x ±1.75 on the flaps' plane, inside the DING lamps, 23 cm past the cabinet's front face and
+ *  8 cm above its top */
+const SIREN_X = [-0.9, 0.9];
+/** the sirens' size: 0.8 sets the chrome base (38 cm across at 1) on the 34 cm-deep cabinet top */
+const SIREN_SCALE = 0.8;
 const sirenAt = () => {
   const B = STUDIO.slots.board;
-  return SIREN_X.map((x) => new THREE.Vector3(B.pos.x + x * Math.cos(B.yaw), B.pos.y + B.h / 2 + 0.02, B.pos.z - x * Math.sin(B.yaw)));
+  const c = Math.cos(B.yaw), s = Math.sin(B.yaw), z = TOTE_TOP.z;
+  return SIREN_X.map((x) => new THREE.Vector3(B.pos.x + x * c + z * s, B.pos.y + TOTE_TOP.y, B.pos.z - x * s + z * c));
 };
 /** the scale: where it stands (deck) and its heading */
 const SCALE_AT = new THREE.Vector3(-1.3, 0, 1.65);
@@ -348,7 +355,7 @@ const section: CinemaSection = {
     scale.group.rotation.y = SCALE_YAW;
     ctx.group.add(scale.group);
     // the sirens on the proscenium
-    const sirens = new Sirens(cin, sirenAt());
+    const sirens = new Sirens(cin, sirenAt(), SIREN_SCALE);
     ctx.group.add(sirens.group);
     // the molecules
     const co2 = new Molecules(cin, { count: MOL_N });
@@ -411,7 +418,8 @@ const section: CinemaSection = {
     const sirenOn = 1 - smooth(seg(t, T.tree - 0.4, T.tree + 0.3));
     W.sirens.update(t, sirenOn);
     // the canopy shot keeps one clear hero: the other molecules stay out of the lens's near space
-    W.co2.update(t, s === 'B6' ? { cam: camFor(ctx, 'B6', t).pos, near: CANOPY_CLEAR, keep: 0 } : undefined);
+    // (the carbons on their rings ride the slice home as it slides back in: its offset from fully out, along +z)
+    W.co2.update(t, s === 'B6' ? { cam: camFor(ctx, 'B6', t).pos, near: CANOPY_CLEAR, keep: 0 } : undefined, V(0, 0, (slide - 1) * CUT.out));
     W.co2.group.visible = s === 'B6' || s === 'B7' || s === 'B8';
     // ---- THE FLOOR row (plaque 4 lands on "sun!" by itself)
     const rowOut = W.row.update(t, { chase: 0.6 });

@@ -35,6 +35,10 @@ import { ease, dip, kickAt } from './cam.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** F1's skyline (ld-night `skyline`, as the intro's): the blocks behind the forest in the lit lid were flat grey boxes;
+ *  with it they fade up into the lid, their windows lit in irregular rows, tanks and masts on their roofs, slow red
+ *  obstruction lights (sweep 7). F1 only: the near shots are about the climbers */
+const SKYLINE = 1;
 /** the nearest lab's tower (ld-night 'forest' near spot, world) */
 const NEAR = { x: -6, y: 1.5, z: -42 };
 /** PAYOUT numerals above this rung are hidden until they strike (rungs past 4 are our arithmetic: B's ladder) */
@@ -236,7 +240,7 @@ const section: CinemaSection = {
     register.update(ft, { on: T.every - 1, ring: T.ring, cin: ctx.cin });
     // the camera after the figures (F3 aims at the hand's slot), the night after the camera (the sky follows the lens)
     camera(ctx, sub, shot);
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + CLOUD.near, glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : 1 });
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + CLOUD.near, glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : 1, skyline: far ? SKYLINE : 0 });
     const g = ctx.cin.grade;
     g.bloom = 0.42;
     g.bloomRadius = 0.85;

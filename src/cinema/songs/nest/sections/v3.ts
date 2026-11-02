@@ -467,7 +467,7 @@ const section: CinemaSection = {
     await fest.ready;
     ctx.group.add(fest.group);
     // D, E: the crest, the river, home
-    const part = new Parting(env, boulderGeometry(7.7), stoneMaterial(env, '#5e5952', 0.78, 2.6, 1));
+    const part = new Parting(env, stoneMaterial(env, '#5e5952', 0.78, 2.6, 1));
     await part.ready;
     ctx.group.add(part.group);
     // C: history's nests along the ridge, the birds' instrument on a flat stone

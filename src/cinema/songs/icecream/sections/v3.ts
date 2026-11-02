@@ -6,7 +6,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { sectionTalk, track, jawAt, nodAt, phraseAt, talkingAt, type Talk, type Word } from './v3-speech.ts';
 import { ShelfTag, swing, tagReady } from '../../../heroes/ic-tag.ts';
 import { KnowCare, strokeP, KC } from '../../../heroes/ic-knowcare.ts';
-import type { ChatMsg, MinkPose } from '../../../heroes/ic-mink.ts';
+import { MK, shellTop, type ChatMsg, type MinkPose } from '../../../heroes/ic-mink.ts';
 import { MinkSet } from './v3-set.ts';
 import { ReportCard } from './v3-card.ts';
 import { chip, slate, CANDY, BLUE } from './v3-hud.ts';
@@ -135,10 +135,12 @@ const CAM = {
   e0: { p: V(3.9, 2.8, 10.2), t: V(1.05, 2.3, 1.0), fov: 30, ap: 0.035 },
   e1: { p: V(3.0, 2.35, 8.2), t: V(0.95, 1.85, 1.4), fov: 30, ap: 0.035 },
 };
-/** where the shelf tag hangs (its string over the right ear) and its size */
-const TAG_AT = { pos: V(1.75, 4.32, 1.2), scale: 1.45, yaw: -0.28 };
-/** 9:16: the tag hangs further in front of the screen's right side, bigger (the frame is narrow) */
-const TAG_AT_P = { pos: V(1.05, 4.15, 2.3), scale: 1.75, yaw: -0.18 };
+/** where the shelf tag hangs: its string comes over the case's top at `x` (Mink's head space, m; the top-right
+ *  shoulder) and hangs `front` in front of the face, the card parallel to the face, so it swings over the bezel and its
+ *  star stickers, never through them (it once hung turned back into the bezel, the stars poking through the card) */
+const TAG_AT = { x: 0.168, front: 0.005, scale: 1.45 };
+/** 9:16: the string over the top nearer the middle, the card bigger, over the screen's right side (the frame is narrow) */
+const TAG_AT_P = { x: 0.1, front: 0.005, scale: 1.95 };
 /** the AI scoop inside the jar: reveals (glass + scoop) this long after "out", glows up to SCOOP_GLOW by "sight" */
 const SCOOP_AFTER_OUT = 0.18;
 /** 9:16: the inside view aims this much higher (framing; it once made room for a tag under the slate) */
@@ -409,10 +411,12 @@ const section: CinemaSection = {
     const tagOn = s === 'B';
     const TA = cin.portrait ? TAG_AT_P : TAG_AT;
     const drop = easeOutExpo(seg(t, T.trained - TAG_LEAD, T.trained - TAG_LEAD + 0.32));
+    // the pivot: on the shell's top at x (the string's radius above it), in front of the face
+    const pivot = S.mink.head.localToWorld(V(TA.x, shellTop(TA.x, 0.03) + 0.0006, MK.head.front + TA.front));
     W.tag.pose({
-      pos: TA.pos.clone().add(V(0, 4.5 * (1 - drop), 0)),
+      pos: pivot.add(V(0, 4.5 * (1 - drop), 0)),
       scale: TA.scale,
-      yaw: TA.yaw,
+      yaw: 0,
       swing: swing(t, T.trained - TAG_LEAD + 0.3, { amp: 0.55, freq: 1.2, damp: 0.16 }),
       glow: hit(t, T.trained - TAG_LEAD + 0.3, 0.3),
       visible: tagOn && t > T.trained - TAG_LEAD - 0.05,

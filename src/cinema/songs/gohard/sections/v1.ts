@@ -94,6 +94,10 @@ const JET_GAP = 0.2;
 /** the jet leaves the slit in this direction (world: out over the pipe, rising) and runs together this far (units) */
 const JET_DIR = { x: 1, y: 0.95, z: 0.3 };
 const JET_RUN = 13;
+/** the jet's light on the outside (H2, sweep 7 pass 5): a cool point `at` units up the jet from the slit lights the
+ *  hull's plates and rivets, the plinth, the kiosk and the footing (only those outside parts take it: gh-vault `jetLit`),
+ *  and the surf under it (`surf`: gh-web SURF); on with the cut to H2, as the jet is already pouring */
+const JET_LIGHT = { at: 4.5, color: 0xcfe0ff, power: 260, range: 40, surf: 1 };
 /** the night's light on the open web (world directions): the moon over the camera's left shoulder, the sun just under
  *  the horizon ahead (the dawn line on the limb) */
 const WEB_MOON = { x: -0.45, y: 0.62, z: 0.64 };
@@ -684,10 +688,16 @@ const section: CinemaSection = {
     });
     web.group.visible = false;
     ctx.group.add(web.group);
-    // a pedestal under the plinth, down into the sea
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(24, 26, 8, 64), new THREE.MeshStandardMaterial({ color: 0x0b0f11, roughness: 0.85, envMapIntensity: 0.2 }));
-    pedestal.position.y = -1.6 - 4;
+    // the footing under the plinth, down into the sea (sweep 7 pass 5): the plinth's own footprint, a hair inset, so the
+    // sea meets it in one surf line round its foot (it was a round pedestal the plinth's corners overhung)
+    const ft = vault.foot;
+    const pedestal = new THREE.Mesh(
+      new THREE.BoxGeometry(ft.x1 - ft.x0 - 0.08, 10, ft.z1 - ft.z0 - 0.08),
+      vault.jetLit(new THREE.MeshStandardMaterial({ color: 0x0b0f11, roughness: 0.85, envMapIntensity: 0.2 })),
+    );
+    pedestal.position.set((ft.x0 + ft.x1) / 2, -1.6 - 0.02 - 5, (ft.z0 + ft.z1) / 2);
     set.add(pedestal);
+    web.surf({ x0: ft.x0 + 0.04, x1: ft.x1 - 0.04, z0: ft.z0 + 0.04, z1: ft.z1 - 0.04 }, V3(ft.x1, -1.8, exit.z));
     const pawns = new Pawns({ count: 1200 });
     pawns.mesh.castShadow = true;
     pawns.look.beamLength = 3.6;
@@ -810,6 +820,9 @@ const section: CinemaSection = {
     const packets: number[] = [];
     if (t > T.downloading - 0.6) for (let k = 0; k < 4; k++) packets.push(((t - (T.downloading - 0.6) - k * 0.32) * 0.75) % 1.6);
     const crateDrop = seg(t, T.tools - 0.05, T.tools + 0.35);
+    // the jet's light on the outside: on with the cut to H2 (keyed on the frame time, like the camera)
+    const jetOn = s === 'H' && sub.frameT >= T.open - H_CUT_LEAD ? smooth(seg(t, T.squeezed + JET_LEAD, T.squeezed + JET_LEAD + 0.3)) : 0;
+    const jetAt = V.A.pipeWallOut.clone().add(V3(0.12, 0.43, 0)).addScaledVector(V3(JET_DIR.x, JET_DIR.y, JET_DIR.z).normalize(), JET_LIGHT.at);
     V.update(t, {
       door,
       bolts: easeOutExpo(seg(t, T.sandbox + BOLT_LAG, T.sandbox + BOLT_LAG + 0.16)),
@@ -822,9 +835,10 @@ const section: CinemaSection = {
       frontWall: true,
       crate: { u: 1, drop: crateDrop },
       wheel: WHEEL_TURNS * easeInOutCubic(seg(t, T.sealed + 0.1, T.sandbox + 0.05)),
+      jet: { pos: jetAt, color: JET_LIGHT.color, intensity: JET_LIGHT.power * jetOn, range: JET_LIGHT.range },
     });
     W.web.group.visible = s === 'H';
-    if (s === 'H') W.web.update(t, { t0: T.squeezed + JET_LEAD, atmo: WEB_ATMO, moonI: WEB_MOON_I, moon: V3(WEB_MOON.x, WEB_MOON.y, WEB_MOON.z), sun: V3(WEB_SUN.x, WEB_SUN.y, WEB_SUN.z) });
+    if (s === 'H') W.web.update(t, { t0: T.squeezed + JET_LEAD, atmo: WEB_ATMO, moonI: WEB_MOON_I, moon: V3(WEB_MOON.x, WEB_MOON.y, WEB_MOON.z), sun: V3(WEB_SUN.x, WEB_SUN.y, WEB_SUN.z), surfHot: JET_LIGHT.surf * jetOn });
     W.pawns.pose(t, (i, st) => poseAgent(i, st, t, s));
     poseNormal(t);
     // placards

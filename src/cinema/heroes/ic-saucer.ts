@@ -149,6 +149,8 @@ export interface AlienPose {
   t: number;
 }
 
+/** where the naive alien stands on the deck (x; the scope is at 0, its eyepiece toward the alien) */
+const NAIVE_X = -0.4;
 const ALIEN_CACHE = new Map<string, THREE.BufferGeometry>();
 function sculptOnce(key: string, build: () => THREE.BufferGeometry) {
   let g = ALIEN_CACHE.get(key);
@@ -513,7 +515,9 @@ export class Saucer {
     this.hull.add(ball);
     // ---- the aliens: the naive one at the eyepiece (left), the smart one at the right
     this.naive = new ToyAlien('naive');
-    this.naive.group.position.set(-0.36, this.deckY, 0.12);
+    // a step back from the eyepiece: upright, its head clears the scope; leaning in (v1's `lean`), its eye meets the
+    // eyepiece (at -0.36 the eyepiece sat inside the upright head through all of verse 1)
+    this.naive.group.position.set(NAIVE_X, this.deckY, 0.12);
     this.naive.group.rotation.y = 0.95;
     this.hull.add(this.naive.group);
     this.smart = new ToyAlien('smart');

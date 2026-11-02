@@ -14,6 +14,7 @@ import { INK, CARD_GRADE, type CardFrame, type Layer, type Picture, type Region,
 import { countTimes, mapLayer } from '../../../heroes/sd-map.ts';
 import { FAR, FAR_U, FAR_PIC, REST, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
 import { chantPic, pausePic, promisePic, releasePic, laidOut, layoutOf, seatInks } from './b-pics.ts';
+import { boardArc } from './b-cam.ts';
 
 /**
  * CHORUS 3 · ≈157.59–182.07 · UNWATCHED 0; THE WHOLE WORLD BREATHES (builder E). Storyboard: docs/storyboard-18.md ›
@@ -75,14 +76,19 @@ export const OPP_FOV_L = 23;
 export const OPP_AIM_DOWN = 7;
 /** E4: the scoreboard shot (board metres: x right, y up from the face's foot, z out toward the field) */
 export const ZERO_CAM = {
-  /** board coords the camera aims at (the score row's right half and the caption under it), how far out it stands,
-   *  how far it pushes in before the 0 lands, and its offset left and below (a slight look up) */
-  land: { x: 0, y: 3.7, dist: 37, push: 3.0, side: 1.2, below: 1.4 },
-  port: { x: 0, y: 5.6, dist: 82, push: 6, side: 0.6, below: 2.5 },
+  /** board coords the camera aims at (the score row and the caption under it), the lens, and the three-quarter arc
+   *  from the field's north-east (b-cam `boardArc`): yaw degrees off square-on (UNWATCHED's window, the 0, on the near
+   *  side), the swing toward square-on and the push in (m) before the 0 lands, how far out it stands and how far below
+   *  the aim (a look up). Sweep 7: square-on with a 1.2 m offset it read as a flat insert; the arc's dolly slides
+   *  the north stand's rows and the city past the board */
+  land: { x: 0, y: 3.7, fov: 30, yaw: 20, swing: 2.5, dist: 38, push: 2.5, below: 2.5 },
+  port: { x: 0, y: 5.6, fov: 40, yaw: 17, swing: 2, dist: 84, push: 5, below: 4 },
 };
 /** E1: over the marchers on a camera mast at the west edge of the field crowd (x, height), the aim above the far
- *  stand's middle (m) and the lens; 9:16 stands higher so the nearest cards stay small at the frame's foot */
-export const VOICES_CAM = { land: { x: -31, y: 4.4, lookUp: -2, fov: 40 }, port: { x: -33, y: 7.5, lookUp: 0, fov: 50 } };
+ *  stand's middle (m) and the lens; 9:16 stands higher so the nearest cards stay small at the frame's foot (sweep 7:
+ *  at 7.5 m the nearest visible rank stood ~16 m out across the frame's foot, the instanced figures big enough to
+ *  read as stiff toys; at 11.5 it is ~25 m out, part of the sea of cards) */
+export const VOICES_CAM = { land: { x: -31, y: 4.4, lookUp: -2, fov: 40 }, port: { x: -33, y: 11.5, lookUp: 0, fov: 50 } };
 /** E1: the same clear circle for the opening shot over the marchers */
 export const VOICES_CLEAR = 1.2;
 /** the three gestures on the far stand (s from their words): PAUSED up just before "Not" and down during the slam
@@ -159,12 +165,11 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
     }
     case 'zero': {
       // the score row with the caption under it: UNWATCHED's window big on the right third, the operator's hands
-      // behind it lifting the 3 and hanging the 0; a slow push toward the 0 that stops before it lands (the plate
-      // must read still)
+      // behind it lifting the 3 and hanging the 0; three-quarter from the north-east, a slow dolly in toward the 0
+      // that stops before it lands (the plate must read still)
       const L = P ? ZERO_CAM.port : ZERO_CAM.land;
-      const tgt = W.board.world(L.x, L.y, 0);
-      const push = smooth(seg(t, t0, T.zero - 0.2));
-      return { p: W.board.world(L.x - L.side, L.y - L.below, L.dist - L.push * push), tg: tgt, fov: P ? 40 : 30, ap: 0.02 };
+      const a = boardArc(W.board, L, L, smooth(seg(t, t0, T.zero - 0.2)));
+      return { p: a.pos, tg: a.target, fov: L.fov, ap: 0.02 };
     }
     case 'nations': {
       // from the south-west pylon's platform across the bowl: the seals of the east stand and the north end, the
@@ -350,7 +355,12 @@ const section: CinemaSection = {
     B.set('nameR', SHARED.count.unwatched);
     B.set('numL', String(steps[0] - steps[2]));
     B.set('numR', String(steps[2]));
-    B.set('cap', SHARED.count.map);
+    // sweep 7: the head and both long rows stood empty over the score (the E4 close is half empty slots): the count's
+    // board as choruses 1 and 2 fill it (b-chorus › chorusBoard): THE COUNT, the map's name, the goal, who counts
+    B.set('head', SHARED.count.title, { tone: 'yellow' });
+    B.set('line1', SHARED.count.map);
+    B.set('line2', SHARED.count.goal);
+    B.set('cap', SHARED.count.observers);
     B.hang('numR', String(steps[3]), T.zero, { lift: T.echoShut2 });
     B.hang('numL', String(steps[0]), T.zero + E_CHORUS3.watchedLag);
     B.drop('cap', E_CHORUS3.nationsCap, T.mean);

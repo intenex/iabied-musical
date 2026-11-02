@@ -47,6 +47,10 @@ export const CARD_CAM = { lookUp: [0.08, 0.0], fov: [30, 62], aperture: 0.005, p
 const SLIP_Y = SLIP.hingeY + SLIP.h / 2;
 /** 9:16 only: the eye leans back (m, away from the field) and up, so the whole 40 cm card fits the frame's width */
 export const PORTRAIT_EYE = { back: 0.07, up: 0.03 };
+/** the rows round you: how high they hold their cards while they sit (an SdPerson hold height: 0 lap, 0.5 chest, 1
+ *  face): resting just on the lap. Sweep 7: at 0.05 the one in the groom's body (the row in front, left of your card)
+ *  had it 4 cm down into his thighs through F1 */
+const FRONT_CARD = 0.15;
 /** F3: the card raised from the lap toward the chest (lap 1 → this), so the slip and the row in front share the frame */
 export const TALK_POSE = { lap: 0.25, look: 0.68, aperture: 0.0045, lookP: 0.9, fovP: 62 };
 /** sub-frames per frame in your seat (F1, F3): the far stand is deep out of focus there, and 8 lens samples break
@@ -304,7 +308,7 @@ const section: CinemaSection = {
     SC.group.visible = id === 'card' || id === 'talk';
     LAP_GROUP.visible = SC.group.visible;
 
-    // the row in front: cards in laps; on "Talk" they turn to each other and talk
+    // the row in front: cards in laps (FRONT_CARD); on "Talk" they turn to each other and talk
     const talk = smooth(seg(t, T.talk, T.talk + 0.6));
     for (const { p, n } of PEOPLE) {
       const d = hash(n.seat * 3.1 + n.row) * 0.25;
@@ -312,7 +316,7 @@ const section: CinemaSection = {
       // your own row's neighbours sit beside your card: they turn and laugh with the row but never gesture (a talking
       // hand would reach across your card); the rows in front do the talking with their hands
       const beside = n.row === YOU.row;
-      p.update(t, { seat: seatIndex(YOU.sec, n.row, n.seat), sit: 1, card: 0.05, talk: beside ? 0 : tk, laugh: beside ? 0.5 * tk : 0, turn: n.turn * tk, nod: 0.3 * talk, frameT: ft });
+      p.update(t, { seat: seatIndex(YOU.sec, n.row, n.seat), sit: 1, card: FRONT_CARD, talk: beside ? 0 : tk, laugh: beside ? 0.5 * tk : 0, turn: n.turn * tk, nod: 0.3 * talk, frameT: ft });
       p.group.visible = id === 'card' || id === 'talk';
     }
 

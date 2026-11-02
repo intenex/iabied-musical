@@ -10,7 +10,7 @@ import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { StoneTitle } from './intro-title.ts';
 import { labParams, labUpdate } from './intro-lab.ts';
 import { introTimes, type IntroTimes } from './intro-time.ts';
-import { hopState, poseHop } from './bird-moves.ts';
+import { hopState, poseHop, HOP_LAND } from './bird-moves.ts';
 import { INTRO } from '../copy.ts';
 import { CN } from '../palette.ts';
 
@@ -155,8 +155,18 @@ const E_YAW = -1.93;
  *  settling wiggle ([from, to] s after "bird", amplitude rad) */
 const E_HOP1 = 0.0;
 const E_HOP2 = 0.08;
+/** E: the second hop's time in the air (s): she lands on the nest's rim this long after its takeoff */
+const E_HOP2_AIR = 0.24;
 const E_SIT: [number, number] = [0.5, 1.05];
 const E_WIGGLE: [number, number, number] = [0.75, 1.65, 0.07];
+/** E: she lands on the nest's rim and stays in the landing's crouch until the sit takes over (1), the way a bird settles
+ *  onto its clutch. At 0 she stood back up for ~0.3 s between the landing and the sit (23.6-23.9), and in the standing
+ *  fold her near wing's leading edge, lit by the nest, showed as a thin tan edge over her back. `?cnehold=0` = before */
+const E_LAND_HOLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnehold') === '0' ? 0 : 1;
+/** E: her near (left) forearm tucks down and in (BirdPose.tuck, toward the sit's fold) over the second hop's flight, so
+ *  on the lit rim its leading edge stays under her back line (it stood over it as a thin tan card, 23.5-23.9). 0 = before;
+ *  look-dev `?cnetuck=0` (or any share) */
+const E_TUCK = Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnetuck')) || 1);
 /** E: the row's warm light on the stone title (point light intensity) */
 const TITLE_LIGHT = 0.5;
 /** E: the title's own moonlight key on its faces, and the row's ember glow on its lower edges (amount, reach m²) */
@@ -602,14 +612,18 @@ const section: CinemaSection = {
         const top = n7.clone().add(V3(0, E_NEST_TOP, 0));
         const st = hopState(t, from, [
           { t: T.to + E_HOP1, to: mid, h: 0.04, air: 0.19 },
-          { t: T.bird + E_HOP2, to: top, h: 0.07, air: 0.24 },
+          { t: T.bird + E_HOP2, to: top, h: 0.07, air: E_HOP2_AIR },
         ]);
         const sitK = easeInOutCubic(seg(t, T.bird + E_SIT[0], T.bird + E_SIT[1]));
         st.pos.y += (seatLift(P, top, W.row[5]) - NESTLE) * sitK;
         const wig = seg(t, T.bird + E_WIGGLE[0], T.bird + E_WIGGLE[1]);
         const yaw = lerp(-2.45, E_YAW, smooth(seg(t, shotStart('E') + 0.1, T.to + E_HOP1))) + E_WIGGLE[2] * Math.sin(wig * Math.PI * 4) * (1 - wig) * (wig > 0 ? 1 : 0);
         const lookAt = sitK > 0.5 ? cin.camera.position.clone().lerp(n7, 0.5).add(V3(0, 0.15, 0)) : n7.clone().add(V3(0, 0.02, 0));
-        poseHop(W.her, st, { t, yaw, look: lookAt, head: { tilt: 0.12 * smooth(seg(t, T.felt, T.correct)) } }, sitK);
+        // after the second hop's landing the crouch holds (E_LAND_HOLD) until the sit passes it
+        const land = T.bird + E_HOP2 + E_HOP2_AIR;
+        const hold = E_LAND_HOLD * (t >= land ? HOP_LAND.depth * smooth(seg(t, land, land + HOP_LAND.rise)) : 0);
+        const tuck = E_TUCK * smooth(seg(t, T.bird + E_HOP2, land));
+        poseHop(W.her, st, { t, yaw, look: lookAt, head: { tilt: 0.12 * smooth(seg(t, T.felt, T.correct)) }, tuck }, Math.max(sitK, hold));
       }
     }
     // ---- E: the title rises on "correct"

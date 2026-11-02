@@ -17,7 +17,7 @@ import { VOICES } from '../look.ts';
 import { BR1, BR2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { br2Times, type Br2Times } from './br2-time.ts';
-import { DiagramStage, STAGE, sandY } from './br1-stage.ts';
+import { DiagramStage, STAGE, sandY, sandMeshY } from './br1-stage.ts';
 import { MIND_AT, MindBox, LatticeLabel, BOX_PAD, BOX_LABEL } from './br1-mind.ts';
 import { findLine } from './br1-time.ts';
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
@@ -82,6 +82,8 @@ const B_AHEAD = 0.04;
 const B_FILL = { l: 1.15, p: 0.72 };
 const B_RISE = { l: 0.45, p: 0.8 };
 const F_PUSH = 0.06;
+/** A: the cable ends on the map this far in front of the envelope card's centre (m; at its foot, clear of its face) */
+const CABLE_FOOT = 0.009;
 /** A: the pulse leaves the fingertip this long before "email"; the cable takes CABLE_DUR to reach the envelope */
 const CABLE_LEAD = 0.45;
 const CABLE_DUR = 0.5;
@@ -116,6 +118,20 @@ const PRINT = { w: 0.38, h: 0.14 };
 /** F: the hands pop up between "hands" and the end of "everywhere"; how tall one stands (m) */
 const HAND_N = 34;
 const HAND_SIZE = 0.32;
+/** F: the AI's reach: one fine ruled line of lattice light from the post's avatar to the fingertips of each raised
+ *  hand, arcing low over the map like a chart's route (its rise = lift0 + lift × its length, m), thin and dim with
+ *  'max' blending so the bundle at the avatar never piles into a white bloom (sweep 7: bright fountain streaks, the
+ *  segments of each arc growing at once into dashes). Each pen starts once its hand is up (`at` s after the hand
+ *  springs, over `dur` s), so a line never hangs in the air waiting for its hand. A short tick crosses each line every
+ *  `tick` m (`tickLen` long; the lattice's measured construction lines; tick 0 = none). `glow`: its halo in hud() */
+const REACH = { width: 0.75, intensity: 1.0, lift0: 0.06, lift: 0.1, at: 0.22, dur: 0.5, tick: 0.12, tickLen: 0.02, glow: 0.1 };
+/** F's wide in 16:9: the whole world in frame, so every line lands on a hand you can see (the map's centre + `cam`,
+ *  looking at the map's centre + `aim`, m; `fov` deg); 9:16 keeps its closer view toward the post */
+const F_WIDE = { cam: [0.0, 2.3, 2.9], aim: [0.02, 0, -0.15], fov: 40 };
+/** F's wide: the lamp over the chart opens to the whole world (a soft pool, so the dark map reads as paper): its
+ *  intensity, cone angle (rad), where it hangs and what it points at (the map's centre + `at` / `aim`, m; aimed a
+ *  little south so the bare beach past the map's far edge falls into the penumbra) */
+const F_LAMP = { intensity: 10, angle: 0.8, at: [-0.4, 2.8, 1.8], aim: [0, 0, 0.3] };
 /** F: the fans round the post */
 const FAN_N = 26;
 /** G: the line from the mind arrives in the dark head on "hits" + LINE_LAG, travelling LINE_DUR */
@@ -242,6 +258,8 @@ const phoneHead = (t: number) => {
 };
 const popUp = (t: number, t0: number, dur = 0.42, k = 1.3) => easeOutBack(clamp01((t - t0) / dur), k);
 const stampT = () => T.happened + STAMP_LAG;
+/** F: the reach's draw runs over this span of frame time (the last hand's line lands inside it) */
+const reachSpan = (): [number, number] => [T.hands - 0.4, T.everywhereEnd + REACH.at + REACH.dur + 0.1];
 const amountAt = (t: number) => {
   const u = smooth(clamp01((t - T.fifty) / (T.thousandEnd - T.fifty)));
   return Math.round((u * BR2.wallet.final) / 50) * 50;
@@ -351,10 +369,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     const M = STAGE.map;
     const centre = V(M.x + 0.25, W.st.ground(M.x, M.z), M.z - 0.05);
     if (ft < T.and - F_CUT_LEAD) {
-      const high = P ? centre.clone().add(V(-0.6, 1.9, 2.6)) : centre.clone().add(V(-1.1, 1.15, 2.1));
-      const tgt = centre.clone().add(V(0.5, 0, -0.35));
+      const mc = V(M.x, W.st.ground(M.x, M.z), M.z);
+      const high = P ? centre.clone().add(V(-0.6, 1.9, 2.6)) : mc.clone().add(V(F_WIDE.cam[0], F_WIDE.cam[1], F_WIDE.cam[2]));
+      const tgt = P ? centre.clone().add(V(0.5, 0, -0.35)) : mc.clone().add(V(F_WIDE.aim[0], F_WIDE.aim[1], F_WIDE.aim[2]));
       const pos = high.clone().lerp(tgt, F_PUSH * minJerk(seg(t, T.hands - 0.3, T.and)));
-      return { pos, tgt, fov: P ? 52 : 40, ap: 0.003 };
+      return { pos, tgt, fov: P ? 52 : F_WIDE.fov, ap: 0.003 };
     }
     const post = ll(PLACE.post, 0.18);
     const fansCam = post.clone().add(P ? V(0.05, 0.5, 1.5) : V(0.05, 0.36, 1.1));
@@ -402,11 +421,13 @@ const section: CinemaSection = {
     W.pointAt = V(STAGE.map.x - STAGE.map.w / 2 + 0.1, st.ground(F0.x + 1, F0.z), F0.z + 0.05);
     W.fig.update({ t: T.email, stand: 1, point: W.pointAt, pointAmt: 1, seat: true });
     const f = W.fig.finger();
-    // ---- A: the cable: fingertip → the sand → onto the map → across to the envelope
+    // ---- A: the cable: fingertip → the sand → onto the map → across to the envelope, ending on the map at the card's
+    // foot (sweep 7: its end climbed 3 cm up the card's face, across the EMAIL label)
     const env = ll(PLACE.veracruz, 0.0);
-    const g = (x: number, z: number, y = 0.006) => V(x, st.ground(x, z) + y, z);
+    // (on the drawn sand: the smooth formula dips under the mesh in hollows)
+    const g = (x: number, z: number, y = 0.006) => V(x, sandMeshY(W.shore, x, z) + y, z);
     const edge = ll([-175, 4], 0.004);
-    const cablePts = [f.clone(), f.clone().lerp(W.pointAt, 0.5).add(V(0, -0.06, 0)), g(W.pointAt.x - 0.15, W.pointAt.z), edge, ll([-140, 12], 0.004), ll([-112, 18], 0.004), env.clone().add(V(-0.05, 0.004, 0.025)), env.clone().add(V(-0.012, 0.03, 0.006))];
+    const cablePts = [f.clone(), f.clone().lerp(W.pointAt, 0.5).add(V(0, -0.06, 0)), g(W.pointAt.x - 0.15, W.pointAt.z), edge, ll([-140, 12], 0.004), ll([-112, 18], 0.004), env.clone().add(V(-0.05, 0.004, 0.025)), env.clone().add(V(-0.012, 0.004, CABLE_FOOT))];
     W.cable = new Thread(cin, cablePts, { radius: 0.0028, color: SIG.gold, intensity: 1.2 });
     ctx.group.add(W.cable.mesh);
     W.envelope = envelopeCard(cin);
@@ -460,20 +481,38 @@ const section: CinemaSection = {
     W.handT = W.handPos.map((_, i) => lerp(T.hands - 0.1, T.everywhereEnd - 0.25, Math.pow(hash(i * 3.7 + 1), 0.8)));
     const reachB = new SegBuilder();
     const avatar = () => ll(PLACE.post, 0).add(V(POST.avatar[0] * 0.01 * 0.92, POST.avatar[1] * 0.01 * 0.92, 0.01));
-    const t0r = T.hands - 0.2;
-    const t1r = T.everywhereEnd;
+    const [t0r, t1r] = reachSpan();
     W.handPos.forEach((p, i) => {
       const a = avatar();
-      const b = p.clone().add(V(0, HAND_SIZE * 0.95, 0));
-      const mid = a.clone().lerp(b, 0.5).add(V(0, 0.35 + 0.25 * hash(i * 1.3), 0));
+      // the middle finger's tip (the hand's outline peaks 0.318 × size/0.32 up, a hair right of its axis)
+      const b = p.clone().add(V(0.0036 * (HAND_SIZE / 0.32), HAND_SIZE * 0.99, 0));
+      const mid = a.clone().lerp(b, 0.5).add(V(0, REACH.lift0 + REACH.lift * a.distanceTo(b) * (0.85 + 0.3 * hash(i * 1.3)), 0));
+      const N = 16;
       const pts: THREE.Vector3[] = [];
-      for (let k = 0; k <= 12; k++) {
-        const u = k / 12;
+      for (let k = 0; k <= N; k++) {
+        const u = k / N;
         pts.push(a.clone().multiplyScalar((1 - u) * (1 - u)).add(mid.clone().multiplyScalar(2 * u * (1 - u))).add(b.clone().multiplyScalar(u * u)));
       }
-      reachB.poly(pts, { kind: 1, order: clamp01((W.handT[i] - 0.35 - t0r) / (t1r - t0r)), dur: 0.08, bright: 0.7 });
+      // one pen along the arc: each segment starts where the last ends (a poly given one order grows all at once)
+      const o0 = (W.handT[i] + REACH.at - t0r) / (t1r - t0r);
+      const dur = REACH.dur / (t1r - t0r);
+      const cum = [0];
+      for (let k = 0; k < N; k++) cum.push(cum[k] + pts[k].distanceTo(pts[k + 1]));
+      const L = cum[N];
+      for (let k = 0; k < N; k++) reachB.line(pts[k], pts[k + 1], { kind: 1, order: o0 + (cum[k] / L) * dur, dur: ((cum[k + 1] - cum[k]) / L) * dur, bright: 0.75 });
+      // measured ticks across the line (in its own upright plane), inked as the pen passes
+      if (REACH.tick > 0)
+        for (let s = REACH.tick; s < L - REACH.tick * 0.5; s += REACH.tick) {
+          let k = 0;
+          while (k < N - 1 && cum[k + 1] < s) k++;
+          const f = (s - cum[k]) / (cum[k + 1] - cum[k]);
+          const q = pts[k].clone().lerp(pts[k + 1], f);
+          const tan = pts[k + 1].clone().sub(pts[k]).normalize();
+          const n = tan.clone().cross(V(0, 1, 0)).cross(tan).normalize().multiplyScalar(-REACH.tickLen * 0.5);
+          reachB.line(q.clone().sub(n), q.clone().add(n), { kind: 2, order: o0 + (s / L) * dur, dur: 0.004, bright: 0.5 });
+        }
     });
-    W.reach = new LatticeLines(cin, reachB, { width: 1.2, intensity: 1.6 });
+    W.reach = new LatticeLines(cin, reachB, { width: REACH.width, intensity: REACH.intensity, blend: 'max', haloPx: 1.6, halo: 0.14 });
     ctx.group.add(W.reach.mesh);
     W.fans = new Fans(cin, FAN_N);
     ctx.group.add(W.fans.group);
@@ -631,9 +670,8 @@ const section: CinemaSection = {
       const up = popUp(t, W.handT[i], 0.35, 1.6);
       W.hands.set(i, { pos: W.handPos[i], yaw: 0.1 * (hash(i) - 0.5), up: s === 'F' ? up : 0, scale: 1, sway: 0.06 * Math.sin(t * 3 + i) * clamp01(up) });
     }
-    const t0r = T.hands - 0.2;
-    const t1r = T.everywhereEnd;
-    W.reach.set({ draw: clamp01((t - t0r) / (t1r - t0r)) + (t > t1r ? 1 : 0), glow: s === 'F' ? 1 - 0.7 * smooth(seg(t, T.cheering - 0.3, T.fans)) : 0 });
+    const [t0r, t1r] = reachSpan();
+    W.reach.set({ draw: clamp01((t - t0r) / (t1r - t0r)), glow: s === 'F' ? 1 - 0.7 * smooth(seg(t, T.cheering - 0.3, T.fans)) : 0 });
     for (let i = 0; i < FAN_N; i++) {
       const tu = lerp(T.cheering - 0.15, T.free - 0.2, hash(i * 7.3 + 2));
       const up = popUp(t, tu, 0.3, 1.8);
@@ -683,7 +721,12 @@ const section: CinemaSection = {
       // over the map: a warm pool on the station the camera looks at
       W.bodyLight.intensity = 0;
       const focus = camFor(ctx, s, t, sub.frameT).tgt;
-      st.aimKey(focus.clone().add(V(-0.6, 1.7, 1.3)), focus, s === 'F' ? 5 : 7, s === 'F' ? 0.6 : 0.32, 0.85);
+      if (s === 'F' && sub.frameT < T.and - F_CUT_LEAD) {
+        // the wide over the world: the lamp opens to the whole chart
+        const M = STAGE.map;
+        const mc = V(M.x, st.ground(M.x, M.z), M.z);
+        st.aimKey(mc.clone().add(V(F_LAMP.at[0], F_LAMP.at[1], F_LAMP.at[2])), mc.clone().add(V(F_LAMP.aim[0], F_LAMP.aim[1], F_LAMP.aim[2])), F_LAMP.intensity, F_LAMP.angle, 1);
+      } else st.aimKey(focus.clone().add(V(-0.6, 1.7, 1.3)), focus, s === 'F' ? 5 : 7, s === 'F' ? 0.6 : 0.32, 0.85);
     }
     // ---- camera
     const cam = camFor(ctx, s, t, sub.frameT);
@@ -701,7 +744,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     W.mind.drawGlow(cin, s === 'G' ? 0.6 : MIND_GLOW * 0.7);
     W.box.lines.drawGlow(cin, 0.35);
-    W.reach.drawGlow(cin, s === 'F' ? 0.6 : 0);
+    W.reach.drawGlow(cin, s === 'F' ? REACH.glow : 0);
     W.brain.drawGlow(cin, s === 'D' ? 0.8 : 0);
     if (s === 'G') W.sticks.drawGlow(cin, t, [lineSpec()]);
   },

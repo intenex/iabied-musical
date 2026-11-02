@@ -145,6 +145,11 @@ function cardFaces(nx: number, ny: number, edges: boolean) {
   return out;
 }
 
+/** the near hand (GRIP space, m): how far the heel of the hand stands out past the card's edge, the palm's radii
+ *  (x out, y along the edge, z through the card), the fingers' length (the middle ones), radius and centre spacing
+ *  (spacing ≤ 2 × radius: the fingers touch, no comb) */
+const HAND_NEAR = { out: 0.024, palm: [0.014, 0.042, 0.022], finger: 0.036, fingerR: 0.0079, pitch: 0.0155 };
+
 /**
  * A hand gripping the card's side edge (GRIP space; built for the +x edge, mirrored for the −x edge): the palm
  * wraps the edge from outside, four fingers lie flat on the FRONT face, the thumb on the BACK face. Every piece
@@ -154,17 +159,24 @@ function hand(mirror: boolean, near: boolean) {
   const parts: THREE.BufferGeometry[] = [];
   const zf = CARD_T / 2;
   if (near) {
-    // palm: a rounded pad outside the edge, wrapping it (its inner side stays just past the edge, x > 0)
-    const palm = new THREE.SphereGeometry(0.03, 10, 8);
-    palm.scale(0.85, 1.45, 0.85);
-    palm.translate(0.027, 0, -0.004);
+    // one hand round the edge (sweep 7: four separate fingers and a disc of a palm read as a comb at full size, the
+    // dark showing between the fingers past the edge, and the palm stood 5 cm out, so neighbours' hands met in the
+    // 8 cm between their cards; the cards' drift is smooth along the row too: sd-cards-glsl › ROW_DRIFT). The heel of the hand hugs the edge from outside (HAND_NEAR.out m at most), a ridge of
+    // knuckles rides the front face along the edge, and four touching fingers lie on the face from it, tips inward
+    const palm = new THREE.SphereGeometry(0.03, 12, 10);
+    palm.scale(HAND_NEAR.palm[0] / 0.03, HAND_NEAR.palm[1] / 0.03, HAND_NEAR.palm[2] / 0.03);
+    palm.translate(HAND_NEAR.out - HAND_NEAR.palm[0], 0, -0.003);
     parts.push(palm);
-    // four fingers lying on the front face (radius 8 mm, resting on z = +T/2), tips toward the card's centre
+    const knuckles = new THREE.SphereGeometry(0.03, 12, 8);
+    knuckles.scale(0.0125 / 0.03, 0.0375 / 0.03, 0.009 / 0.03);
+    knuckles.translate(0.002, 0, zf + 0.009);
+    parts.push(knuckles);
     for (let k = 0; k < 4; k++) {
       const off = Math.abs(k - 1.5);
-      const f = new THREE.CapsuleGeometry(0.0078, 0.046 - off * 0.006, 2, 7);
+      const len = HAND_NEAR.finger - off * 0.005;
+      const f = new THREE.CapsuleGeometry(HAND_NEAR.fingerR, len, 2, 8);
       f.rotateZ(Math.PI / 2);
-      f.translate(-0.01 - off * 0.003, -0.027 + k * 0.018, zf + 0.0079);
+      f.translate(-0.006 - len / 2, (k - 1.5) * HAND_NEAR.pitch, zf + HAND_NEAR.fingerR);
       parts.push(f);
     }
     // the thumb on the back face, angled up

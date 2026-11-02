@@ -26,8 +26,10 @@ import { buildDials, type Dials } from './e-dials.ts';
 // ---------------------------------------------------------------- tweakables (s)
 /** how far through the book these spreads lie (0..1): near the middle keeps the gutter even under the slip */
 export const BOOK_AT = 0.56;
-/** the turn from the split spread to the fold-out: this long after the last "Death" ends, and its length */
-export const TURN_FOLD = { after: 1.5, dur: 0.9 };
+/** the turn from the split spread to the fold-out: this long after the last "Death" ends, and its length; curl: the
+ * split's right leaf carries the churchyard backdrop and the mound folded flat, so it turns as stiff card (sweep 7: with
+ * the book's usual curl, 1, the bending leaf crossed the flat folds, 195.7-196.5, up to 0.7 cm) */
+export const TURN_FOLD = { after: 1.5, dur: 0.9, curl: 0 };
 /** the turn to the last spread: this long after the twin dial has turned over (so its back is read), and its length */
 /** the turn to the end spread; curl: the dials' leaf (the safe dial lying face down on it) turns as stiff card, so the
  * flat disc stays on the paper (the book's usual curl, 1, bent the leaf through the disc, 220.8-221.1) */
@@ -107,7 +109,7 @@ export class EBook {
     const steps = [
       { t: -1e9, show: 'e-pre' },
       { t: U.land, show: 'e-split', dur: LAND.dur, curl: LAND.curl },
-      { t: U.fold, show: 'e-fold', dur: TURN_FOLD.dur },
+      { t: U.fold, show: 'e-fold', dur: TURN_FOLD.dur, curl: TURN_FOLD.curl },
       ...this.riffle.names.map((name, i) => ({ t: U.riffle + i * RIFFLE.step, show: name, dur: RIFFLE.dur })),
       { t: U.dials, show: 'e-dials', dur: RIFFLE.dur, curl: TURN_END.curl },
       { t: U.end, show: 'e-end', dur: TURN_END.dur, curl: TURN_END.curl },

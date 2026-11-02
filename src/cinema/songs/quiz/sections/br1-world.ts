@@ -445,17 +445,20 @@ export class LabBench {
     this.group.add(scope);
     // the drum counter: a brass box, four number drums behind a window, its plate
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.17, 0.16), M.brass);
-    box.position.set(0.12, 0.13, 0.0);
+    // (sweep 7: its bottom on the bench; it stood 4.5 cm above it, the face, drums and plate with it)
+    box.position.set(0.12, 0.085, 0.0);
     this.group.add(box);
     const face = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.01), M.black);
-    face.position.set(0.12, 0.15, 0.081);
+    face.position.set(0.12, 0.105, 0.081);
     this.group.add(face);
     const [dc, dx] = canvas(256, 2560);
     dx.fillStyle = '#F3E7CF';
     dx.fillRect(0, 0, 256, 2560);
     dx.fillStyle = '#16120E';
     for (let i = 0; i < 10; i++) {
-      const r = fitText(dx, DIGITS[i], { x: 0, y: i * 256, w: 256, h: 256 }, { minSize: 8, id: 'quiz/br1/counter-digit', family: 'Big Shoulders Display', weight: 900, maxSize: 230 });
+      // a cell is the drum's width (7.5 cm) by a tenth of its round (3.1 cm): the digit sits in a box of the arc's aspect
+      // so it isn't stretched across the drum (sweep 7)
+      const r = fitText(dx, DIGITS[i], { x: 128 - 60, y: i * 256, w: 120, h: 256 }, { minSize: 8, id: 'quiz/br1/counter-digit', family: 'Big Shoulders Display', weight: 900, maxSize: 230 });
       drawFitted(dx, r);
     }
     const dtex = texture(dc, true);
@@ -465,9 +468,10 @@ export class LabBench {
       g.rotateZ(Math.PI / 2);
       // map the 10 digits round the drum: v along the circumference
       const uv = g.attributes.uv as THREE.BufferAttribute;
-      for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getY(j), uv.getX(j));
+      // (u runs along the drum from its right end after the turn, so it is flipped: the digits read unmirrored from the front)
+      for (let j = 0; j < uv.count; j++) uv.setXY(j, 1 - uv.getY(j), uv.getX(j));
       const d = new THREE.Mesh(g, drumMat);
-      d.position.set(0.12 - 0.135 + i * 0.09, 0.15, 0.04);
+      d.position.set(0.12 - 0.135 + i * 0.09, 0.105, 0.04);
       this.group.add(d);
       this.drums.push(d);
     }
@@ -486,7 +490,7 @@ export class LabBench {
         drawFitted(c, fitText(c, BR1.counter.label, { x: 0, y: 0, w: W, h: H }, { minSize: 8, id: 'quiz/br1/counter-label', family: 'Big Shoulders Display', weight: 800, maxSize: 200, upper: true, padding: Math.round(H * 0.18) }));
       },
     });
-    this.plate.set({ pos: new THREE.Vector3(0.12, 0.06, 0.081) });
+    this.plate.set({ pos: new THREE.Vector3(0.12, 0.03, 0.081) });
     this.group.add(this.plate.group);
     this.group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material !== glass && (o as THREE.Mesh).material !== rim) (o as THREE.Mesh).castShadow = true;
@@ -501,7 +505,8 @@ export class LabBench {
       const lower = v % place;
       const roll = place > 1 ? clamp01((lower - (place - 1)) / 1) : 0;
       const val = Math.floor(raw) % 10 + (place > 1 ? roll : raw - Math.floor(raw));
-      this.drums[i].rotation.x = -(val / 10) * Math.PI * 2 + Math.PI * 0.5;
+      // digit d's cell is centred at a tenth (9.5 - d) of the round; it faces the front (+z) when the drum turns by that much
+      this.drums[i].rotation.x = ((9.5 - val) / 10) * Math.PI * 2;
     }
   }
 }

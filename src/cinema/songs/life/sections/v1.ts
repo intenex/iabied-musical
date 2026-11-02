@@ -79,6 +79,10 @@ const WALK = { y: 0.142, py: 0.2, w16: 1.25, w9: 0.6, dur: 0.34, end: 0.12 };
 const S7 = { y: 0.04, dist: 0.34, pdist: 0.4, push: 0.04 };
 /** S8: the labels: when the shot starts (s after "hope,"), their panel-x, the eye distance (16:9), how far the aim drops below the cards (m: the cards sit high, the lyric clear under them) */
 const LABELS = { after: 0.35, borderX: 3.97, panelX: 3.6, dist: 0.82, pdist: 0.56, split: 0.52, aimDrop: 0.06, paimDrop: 0.0 };
+/** sweep 7 (Depth): the cloth shots S1-S7 are seen from `yaw`° west of square-on (9:16 `pyaw`; 0 = square-on): the
+ * panel recedes east, the stitches' relief catches the window light at a slant, and the lens is opened (`ap`, the
+ * aperture's radius in m; `pap` 9:16) so the near and far cloth soften while the aim stays sharp (clothEye) */
+const ANGLE = { yaw: 22, pyaw: 22, ap: 0.008, pap: 0.006 };
 
 let hall: Hall;
 let work: StitchWork;
@@ -102,6 +106,23 @@ const normal = () => panelFrame('p4').normal;
 function squareEye(x: number, y: number, dist: number) {
   const t = P(x, y);
   return { pos: t.clone().addScaledVector(normal(), dist), target: t };
+}
+/**
+ * The eye of a cloth shot (S1-S7): the square-on shot `squareEye(x, y, dist)` would frame, seen from `ANGLE.yaw`°
+ * west of square-on, so the panel recedes east (the story's way) and the near and far cloth soften. The aim moves west
+ * by T²·dist·tan(yaw) (T: the frame's horizontal half-width over its distance) and the eye stays `dist` from it, so the
+ * frame's edges land a few cm beyond the square-on shot's (the near side's cloth reads ≤ 1.2× larger at the edge, the
+ * far side smaller) and every framing constant still means what it did.
+ */
+function clothEye(x: number, y: number, dist: number, por: boolean, aspect: number, fov: number) {
+  const yaw = THREE.MathUtils.degToRad(por ? ANGLE.pyaw : ANGLE.yaw);
+  if (yaw === 0) return squareEye(x, y, dist);
+  const T = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * aspect;
+  const c = -T * T * dist * Math.tan(yaw);
+  const f = panelFrame('p4');
+  const t = P(x + c, y);
+  const dir = f.normal.clone().multiplyScalar(Math.cos(yaw)).addScaledVector(f.right, -Math.sin(yaw));
+  return { pos: t.clone().addScaledVector(dir, dist), target: t };
 }
 
 function poseNeedle(nd: Needle, prefix: string, t: number, show: boolean) {
@@ -165,13 +186,13 @@ const section: CinemaSection = {
     let meterAt = P(S1.x, S1.y);
     if (shot === 1) {
       const k = ease(T.start, T.tore, t);
-      const e = squareEye(S1.x, S1.y, (por ? S1.pdist : S1.dist) - S1.push * k);
+      const e = clothEye(S1.x, S1.y, (por ? S1.pdist : S1.dist) - S1.push * k, por, cin.aspect, fov);
       pos = e.pos;
       target = e.target;
     } else if (shot === 2) {
       // a cut on "tore" to the parted plane, then a slow drift
       const x = S2.x + S2.drift * ease(T.tore - CUT, T.a, t);
-      const e = squareEye(x, S2.y, por ? S2.pdist : S2.dist);
+      const e = clothEye(x, S2.y, por ? S2.pdist : S2.dist, por, cin.aspect, fov);
       pos = e.pos;
       target = e.target;
       meterAt = P(S2.x, S2.y);
@@ -193,7 +214,7 @@ const section: CinemaSection = {
       const x = G(kx) + ((por ? S5.px : S5.x) - S4.x) * k5;
       const y = G(ky) + (S5.y - S4.y) * k5;
       const d = G(kd) + ((por ? S5.pdist : S5.dist) - d4) * k5;
-      const e = squareEye(x, y, d);
+      const e = clothEye(x, y, d, por, cin.aspect, fov);
       pos = e.pos;
       target = e.target;
       const kf = seg(t, kt[0], kt[1]);
@@ -206,7 +227,7 @@ const section: CinemaSection = {
       const x = por ? W.x0 + W.dx * (half ? (W.n - 1) - (W.n / 2 - 1) / 2 : (W.n / 2 - 1) / 2) : W.x0 + (W.dx * (W.n - 1)) / 2;
       const w = por ? WALK.w9 : WALK.w16;
       const dist = w / cin.aspect / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
-      const e = squareEye(x, por ? WALK.py : WALK.y, dist);
+      const e = clothEye(x, por ? WALK.py : WALK.y, dist, por, cin.aspect, fov);
       pos = e.pos;
       target = e.target;
       meterAt = P(x, WALK.y);
@@ -214,7 +235,7 @@ const section: CinemaSection = {
       // a cut down to the lower border: the dog trots past the lion; a slow push to the dog from "living"
       const kp = ease(T.living - 0.2, T.hope + LABELS.after, t);
       const d = (por ? S7.pdist : S7.dist) - S7.push * kp;
-      const e = squareEye(P4.dogLion - 0.03 * kp, S7.y, d);
+      const e = clothEye(P4.dogLion - 0.03 * kp, S7.y, d, por, cin.aspect, fov);
       pos = e.pos;
       target = e.target;
       meterAt = P(P4.dogLion, S7.y);
@@ -236,7 +257,7 @@ const section: CinemaSection = {
       pos = centre.clone().addScaledVector(f.normal, dist);
       meterAt = labBorder.face(0.5, 0.5);
     }
-    cin.shot(pos, target, { fov: shot === 8 ? (por ? 54 : 32) : fov, aperture: shot === 8 ? 0.0015 : 0.002, roll });
+    cin.shot(pos, target, { fov: shot === 8 ? (por ? 54 : 32) : fov, aperture: shot === 8 ? 0.0015 : por ? ANGLE.pap : ANGLE.ap, roll });
     hall.lod(cin.camera.position);
     hall.motes(new THREE.Box3(new THREE.Vector3(target.x - 1.2, target.y - 0.6, 0.08), new THREE.Vector3(target.x + 1.2, target.y + 0.6, pos.z + 0.4)));
     hallGrade(cin, t, { meter: { p: meterAt, n: normal() } });

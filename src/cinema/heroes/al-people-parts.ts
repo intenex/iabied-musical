@@ -363,6 +363,10 @@ export const HAND_SHAPES = {
   point: { curl: [0.0, 0.92, 0.96, 0.98], thumb: 0.6, spread: 0.0, thumbIn: 0.9 },
   pinch: { curl: [0.5, 0.42, 0.5, 0.58], thumb: 0.45, spread: 0.05, thumbIn: 0.75 },
   snap: { curl: [0.25, 0.42, 0.92, 0.95], thumb: 0.5, spread: 0.05, thumbIn: 0.95 },
+  /** (mv7) a radio knob's grip (No. 16 v1's ALARM, 44 mm across): the thumb's pad and the index's land on opposite
+   *  sides of the knob's rim, the middle beside the index, the ring and little fingers tucked (solved on the rig's
+   *  real fingertips; v1.ts V1_GRIP) */
+  knob: { curl: [0.65, 0.75, 0.9, 1.0], thumb: 0.6, spread: 0.1, thumbIn: 0.2 },
 } satisfies Record<string, HandShape>;
 export type HandShapeName = keyof typeof HAND_SHAPES;
 

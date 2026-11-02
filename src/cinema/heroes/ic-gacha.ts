@@ -62,6 +62,12 @@ export interface GachaText {
 const SHUDDER = { amp: 0.45, rate: 0.35 };
 const NEEDLE_JITTER = { amp: 0.6, rate: 0.45 };
 const BULB_STUTTER_RATE = 0.4;
+/** the capsules in the globe never pass through each other: the crank turns the pile as one (each capsule used to
+ *  turn by its own share of the angle, so neighbours slid through each other on "job"), and each frame the churn's
+ *  hops and the haywire's throws are relaxed apart this many passes (a pure function of the time: every frame renders
+ *  the same on its own), inside the glass and above the collar */
+const PILE_TURN_SPREAD = 0;
+const PILE_PASSES = 10;
 
 export const GACHA = {
   plinthH: 0.06,
@@ -164,7 +170,10 @@ export class Gacha {
   private dialMat?: THREE.MeshPhysicalMaterial;
   private capR = 0.046;
   private readonly N = 84;
+  /** the capsules' centres this frame (relaxed apart) */
+  private pos = Array.from({ length: 84 }, () => new THREE.Vector3());
   private readonly NSPIT = 28;
+  private spitPos = Array.from({ length: 28 }, () => new THREE.Vector3());
   constructor(o: { env: THREE.Texture; text: GachaText; renderer?: THREE.WebGLRenderer }) {
     const env = o.env;
     const G = GACHA;
@@ -407,10 +416,12 @@ export class Gacha {
     const ang = (p.crank ?? 0) * Math.PI * 0.7;
     const cy = G.globeY;
     const R = G.globeR - 0.012 - this.capR;
+    const P = this.pos;
     for (let i = 0; i < this.N; i++) {
       const p0 = this.pile.p[i];
-      // rotate about the vertical axis through the globe
-      const ca = Math.cos(ang * (0.6 + 0.4 * h1(i))), sa = Math.sin(ang * (0.6 + 0.4 * h1(i)));
+      // rotate about the vertical axis through the globe (as one pile: PILE_TURN_SPREAD 0)
+      const turn = ang * (1 - PILE_TURN_SPREAD * h1(i));
+      const ca = Math.cos(turn), sa = Math.sin(turn);
       let x = p0.x * ca - p0.z * sa;
       let z = p0.x * sa + p0.z * ca;
       let y = p0.y;
@@ -432,10 +443,40 @@ export class Gacha {
         y = cy + (dy / d) * R;
         z = (dz / d) * R;
       }
+      P[i].set(x, y, z);
+    }
+    // relax the hops and throws apart: no capsule inside another, all inside the glass and above the collar
+    const r2 = 2 * this.capR;
+    const floorY = cy - (G.globeR - 0.012) * 0.82 + this.capR;
+    for (let it = 0; it < PILE_PASSES; it++) {
+      for (let i = 0; i < this.N; i++)
+        for (let j = i + 1; j < this.N; j++) {
+          const dx = P[i].x - P[j].x;
+          const dy = P[i].y - P[j].y;
+          const dz = P[i].z - P[j].z;
+          const l2 = dx * dx + dy * dy + dz * dz;
+          if (l2 >= r2 * r2 || l2 < 1e-12) continue;
+          const l = Math.sqrt(l2);
+          const k = (r2 - l) / l / 2;
+          P[i].x += dx * k;
+          P[i].y += dy * k;
+          P[i].z += dz * k;
+          P[j].x -= dx * k;
+          P[j].y -= dy * k;
+          P[j].z -= dz * k;
+        }
+      for (let i = 0; i < this.N; i++) {
+        const dy = P[i].y - cy;
+        const d = Math.hypot(P[i].x, dy, P[i].z);
+        if (d > R) P[i].set((P[i].x / d) * R, cy + (dy / d) * R, (P[i].z / d) * R);
+        if (P[i].y < floorY) P[i].y = floorY;
+      }
+    }
+    for (let i = 0; i < this.N; i++) {
       const spin = churn * 2 + hw * 8;
       e.set(this.pile.q[i].x + spin * n1(t * 1.3, i + 31), this.pile.q[i].y + ang, this.pile.q[i].z + spin * n1(t * 1.1, i + 41));
       q.setFromEuler(e);
-      m.compose(V(x, y, z), q, V(1, 1, 1));
+      m.compose(P[i], q, V(1, 1, 1));
       top.setMatrixAt(i, m);
       bot.setMatrixAt(i, m);
     }
@@ -446,6 +487,7 @@ export class Gacha {
     const n = p.spitT0 !== undefined ? Math.min(this.NSPIT, p.spitN ?? this.NSPIT) : 0;
     const mouth = G.chute.clone().add(V(0, -0.02, 0.06));
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    const live: number[] = [];
     for (let i = 0; i < this.NSPIT; i++) {
       if (i >= n || p.spitT0 === undefined) {
         s.top.setMatrixAt(i, zero);
@@ -462,10 +504,29 @@ export class Gacha {
       const vx = (h1(i * 11) - 0.5) * 2.2;
       const vy = 0.4 + 1.3 * h1(i * 13);
       const vz = (2.0 + 1.8 * h1(i * 17)) * (p.spitReach ?? 1);
-      const pos = ballistic(mouth, V(vx, vy, vz), a, this.capR);
+      this.spitPos[i].copy(ballistic(mouth, V(vx, vy, vz), a, this.capR));
+      live.push(i);
+    }
+    // the spat capsules bounce off each other instead of passing through (relaxed apart, on the floor at most)
+    for (let it = 0; it < PILE_PASSES; it++)
+      for (let ii = 0; ii < live.length; ii++)
+        for (let jj = ii + 1; jj < live.length; jj++) {
+          const A = this.spitPos[live[ii]];
+          const B = this.spitPos[live[jj]];
+          const d = A.clone().sub(B);
+          const l = d.length();
+          if (l >= r2 || l < 1e-9) continue;
+          d.multiplyScalar((r2 - l) / l / 2);
+          A.add(d);
+          B.sub(d);
+          A.y = Math.max(A.y, this.capR);
+          B.y = Math.max(B.y, this.capR);
+        }
+    for (const i of live) {
+      const a = t - (p.spitT0! + i * 0.045 + h1(i * 7) * 0.03);
       e.set(a * (6 + 6 * h1(i)), a * 3, a * (5 + 4 * h1(i * 2)));
       q.setFromEuler(e);
-      m.compose(pos, q, V(1, 1, 1));
+      m.compose(this.spitPos[i], q, V(1, 1, 1));
       s.top.setMatrixAt(i, m);
       s.bot.setMatrixAt(i, m);
     }

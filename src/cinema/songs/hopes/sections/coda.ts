@@ -173,6 +173,12 @@ const I_CAM = {
 const I_FOCUS = V(-0.045, 0.04, 0.01);
 /** B, 9:16: the card shot looks this far right of the card (m), so the young man's block and hand stay out of frame */
 const B_SIDE_P = 0.035;
+/** B, 16:9: low in front of his card, looking up the desk to the MACHINE door: him whole on his block beside the card,
+ *  the door beyond, so the crack opens and its blade falls across the card in one frame (offsets from CARD_REST; sweep 7:
+ *  it looked down on the card and cut him at the chest at the frame's top). `creep`: how far it eases in (m); `beam`: the volumetric sheet's
+ *  strength in this view (it looks along the sheet, which stacks into a glare at full); `crack`: the crack's light where it
+ *  falls (it looks toward the gap, so the desk's sheen catches it; at full the opening door blew the blotter out) */
+const B_LOW = { pos: V(0.07, 0.17, 0.62), tgt: V(-0.03, 0.09, -0.5), fov: 38, creep: 0.03, beam: 0.45, crack: 0.3 };
 /** where the held cards sit in the blue light (world) */
 const HOLD = rel(BLOT, -0.08, 0.19, -0.16);
 /** the paper hand's height (m; most of it is the sleeve running down out of frame) */
@@ -403,6 +409,15 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       const p0 = rel(CARD_REST, (P ? 0.02 : 0.04) + side, P ? 0.26 : 0.22, P ? 0.3 : 0.26);
       const p1 = gap.clone().add(P ? V(-0.04, 0.02, CRACK_CAM_D + 0.2) : V(-0.06, 0.0, CRACK_CAM_D));
       const t0 = rel(CARD_REST, side, 0, -0.1);
+      if (frameT < cutAt && !P) {
+        // 16:9: him whole beside his card, the door beyond; the crack opens and the blade comes down the desk to the
+        // card; a slow creep in (B_LOW)
+        const c = easeInOutCubic(seg(t, a, cutAt));
+        const tgt = CARD_REST.clone().add(B_LOW.tgt);
+        const from = CARD_REST.clone().add(B_LOW.pos);
+        const pos = from.clone().add(tgt.clone().sub(from).normalize().multiplyScalar(B_LOW.creep * c));
+        return { pos, tgt, fov: B_LOW.fov, focus: pos.distanceTo(CARD_REST.clone().add(V(-0.04, 0.05, 0))), ap: 0.006 };
+      }
       if (frameT < cutAt) {
         // the card on the blotter, the blade arriving across it; a slow creep in
         const c = easeInOutCubic(seg(t, a, cutAt));
@@ -604,7 +619,9 @@ const section: CinemaSection = {
     const gutter = 0.7 * hit(t, T.NO - 0.03, 0.25);
     const crackOn = smooth(seg(t, T.replaced, T.replaced + 0.6));
     const inLight = s === 'C' || s === 'D';
-    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 - smooth(seg(t, T.replaced + 0.6, T.something)) : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
+    // (B, 16:9: the low view toward the door, before the cut into the room: B_LOW)
+    const bLow = s === 'B' && !P && sub.frameT < T.something - B_CUT_LEAD;
+    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : bLow ? B_LOW.crack : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? (1 - smooth(seg(t, T.replaced + 0.6, T.something))) * (bLow ? B_LOW.beam : 1) : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
     W.lattice.update(t, { glow: LATTICE_GLOW * (0.6 + 0.4 * crackOn), signal: 1 });
     W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0, face: s === 'H' || s === 'I' ? lerp(1, THEATRE_FACE_H, dame) : 1 });
     // ---- the young man and his card

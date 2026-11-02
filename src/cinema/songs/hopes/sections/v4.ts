@@ -55,10 +55,22 @@ const CUT_LEAD = 0.14;
 const SHOOT_LEAD = 0.05;
 /** A: the card comes to rest turned toward the camera (which looks along -x across it) */
 const A_CARD_YAW = Math.PI / 2;
-/** A: camera offsets from the card [x, y, z]: reading it from above, then low behind it, looking across it to the orrery; [landscape, portrait] */
+/** A: camera offsets from the card [x, y, z] while it reads the card from above; [landscape, portrait] */
 const A_CAM = {
   read: [[0.36, 0.3, 0.03], [0.42, 0.42, 0.03]],
-  low: [[0.17, 0.07, 0.04], [0.15, 0.1, 0.06]],
+} as const;
+/**
+ * A: the low view to the orrery from "Earth" (sweep 7: it was 1.17 m off at eye height 7 cm, the orrery a small toy in
+ * a black void): a toy-photographer's view a few centimetres off the desk, the orrery lit by its own Sun
+ * (v4-orrery SUN_LIGHT) standing in the upper middle, the base clear of the read-along's hand-off at "space".
+ * cam/look are offsets from the orrery's foot (PLACE.orrery) [x, y, z]; creep = the camera's slow drift over the view;
+ * [landscape, portrait]
+ */
+const A_LOW = {
+  cam: [[0.85, 0.03, 0.03], [0.6, 0.045, 0.16]],
+  look: [[0, 0.04, -0.05], [0, 0.075, -0.03]],
+  creep: [-0.03, 0.004, 0],
+  fov: [30, 38],
 } as const;
 /** A: exposure while the paper card fills the frame under the lamp (it blows out at 1) */
 const A_EXPOSURE = 0.72;
@@ -72,6 +84,9 @@ const RACK_DUR = 0.45;
 const RESIZE_FREQ = 1.1;
 /** B: the camera's arc round the orrery (angle from the front, radius, height; start → end) */
 const B_CAM = { a0: 0.3, a1: 0.6, r0: 0.42, r1: 0.33, y0: 0.13, y1: 0.105 };
+/** B: the lean in to Earth around "starting": it starts `lead` s before the word and takes `dur` s (sweep 7: it was
+ *  0.2 s before and 0.7 s long, a push that peaked ~29 px a frame; now it lands just before the cut to the study) */
+const B_LEAN = { lead: 0.45, dur: 1.1 };
 /** B portrait: the camera's arc (higher, looking down), and the pie card in front of the orrery
  *  (distance from the orrery toward the camera, sideways nudge) */
 const B_CAM_P = { a0: 0.25, a1: 0.5, r0: 0.62, r1: 0.52, y0: 0.36, y1: 0.31 };
@@ -208,13 +223,15 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   // camera: over the card while the hope prints, then down and forward across it to the orrery
   const card = PLACE.card4;
   const read = A_CAM.read[P ? 1 : 0];
-  const low = A_CAM.low[P ? 1 : 0];
   // (the polish pass: two framings joined by a cut on "Earth", picked on the frame's time; each creeps)
   const lowView = frameT >= T.earth - A_CUT_LEAD;
   const pRead = V(card.x + read[0], read[1], card.z + read[2]);
-  const pLow = V(card.x + low[0], low[1], card.z + low[2]);
+  const o = PLACE.orrery;
+  const lc = A_LOW.cam[P ? 1 : 0];
+  const ll = A_LOW.look[P ? 1 : 0];
+  const pLow = V(o.x + lc[0], lc[1], o.z + lc[2]);
   const tCard = V(card.x + 0.05, 0.0, card.z);
-  const tOrr = PLACE.orrery.clone().add(V(0, 0.07, 0));
+  const tOrr = o.clone().add(V(0, 0.07, 0));
   let pos: THREE.Vector3;
   let tgt: THREE.Vector3;
   if (!lowView) {
@@ -223,13 +240,13 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
     tgt = tCard.clone();
   } else {
     const creep = easeInOutCubic(seg(t, T.earth - A_CUT_LEAD, sp.t1));
-    pos = pLow.clone().lerp(pLow.clone().add(V(-0.04, -0.01, 0.0)), creep);
-    tgt = tCard.clone().lerp(tOrr, 0.78 + 0.1 * creep).add(V(0, 0.03, 0));
+    pos = pLow.clone().add(V(A_LOW.creep[0], A_LOW.creep[1], A_LOW.creep[2]).multiplyScalar(creep));
+    tgt = V(o.x + ll[0], ll[1], o.z + ll[2]);
   }
   const rack = smooth(seg(t, T.space - RACK_LEAD, T.space - RACK_LEAD + RACK_DUR));
-  // (the low view keeps the card just out of the bottom of frame, under the read-along: focus is on the orrery)
+  // (the low view: focus settles on the orrery's Sun as "space" is sung)
   const focus = lowView ? lerp(pos.distanceTo(tOrr) * 0.8, pos.distanceTo(tOrr), rack) : pos.distanceTo(tCard);
-  return { pos, tgt, fov: P ? 44 : 34, focus, ap: lowView ? 0.006 : 0.004 };
+  return { pos, tgt, fov: lowView ? A_LOW.fov[P ? 1 : 0] : P ? 44 : 34, focus, ap: lowView ? 0.006 : 0.004 };
 }
 
 function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
@@ -258,7 +275,7 @@ function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   }
   w.piePlanets.set({ up: 1, glow: smooth(seg(t, T.percent, T.percent + 0.3)) });
   const earth = w.orrery.planetWorld('earth');
-  const lean = smooth(seg(t, T.starting - 0.2, T.starting + 0.5));
+  const lean = smooth(seg(t, T.starting - B_LEAN.lead, T.starting - B_LEAN.lead + B_LEAN.dur));
   pos.lerp(earth.clone().add(V(0.05, P ? 0.12 : 0.05, 0.2)), lean * (P ? 0.2 : 0.35));
   const tg = tgt.lerp(earth, 0.45 * lean);
   return { pos, tgt: tg, fov: P ? 44 : 34, focus: pos.distanceTo(tg), ap: 0.0045 };

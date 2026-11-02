@@ -264,6 +264,24 @@ let FT = 0;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** 9:16, the beaver: the pull back (was 1.2) and a sideways shift of its keys (m, world x = screen left in that shot), so
+ *  the beaver stood cut by the frame's left edge at 93.6 no longer is (sweep 7) */
+const BEAVER_P = { pull: 1.32, shift: -0.015 };
+/**
+ * 9:16's river camera (sweep 7, fifth pass: it pulled out at ~48 px a frame as the helix rose, and the cut to the human
+ * landed mid-pan at ~52): its own keys on each side of two cuts. The beaver: the close on the stick's landing eases
+ * between its own two keys and holds; on "genes" (- CUT_LEAD) it CUTS to the wide (the 16:9's "wrote" key: the helix
+ * rising, the tape) and drifts to the "trade" key, `drift` of the way, holding into the cut (a pull-out between them
+ * ran 31-48 px a frame in the tall frame however long it took). The human: from the cut the over-the-shoulder holds and
+ * drifts in to its "done" pose (no pan carried across).
+ */
+const RIVER_P = { drift: 1.0 };
+/**
+ * the works (sweep 7, fifth pass): the crane swung off the human onto the dam in 0.7 s, a whip of 340 px a frame (16:9)
+ * and 660 (9:16). Now it CUTS on "Now" straight to the dam pose, `back` times its distance from the dam (a little
+ * further out), and pushes in to it as the dam rises on "damming"; then the slow rise to the whole works for "sun".
+ */
+const WORKS_CUT = { back: 1.06 };
 /** 9:16: pull the camera back along its line of sight (the narrow frame needs more room) and widen a little */
 function portraitPull(cam: { p: THREE.Vector3; q: THREE.Vector3; fov: number }, k: number, fovK: number) {
   cam.p = cam.q.clone().add(cam.p.clone().sub(cam.q).multiplyScalar(k));
@@ -410,17 +428,38 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     keys[5] = { t: w.done, p: L(0.98, 0.4 + up, 0.7), q: L(0.22, 0.3 + up, 0.18), fov: 36 };
     keys[6] = { ...keys[5], t: w.now };
   }
+  if (P) {
+    // 9:16: the beaver's keys sit a little further back and to its side (BEAVER_P), so it stands clear of the left edge
+    for (let i = 0; i < 4; i++) {
+      keys[i] = { ...keys[i], p: keys[i].p.clone().add(V(BEAVER_P.shift, 0, 0)), q: keys[i].q.clone().add(V(BEAVER_P.shift, 0, 0)) };
+    }
+  }
   let cam = keyCam(keys, t);
-  if (P && ph !== 'works') portraitPull(cam, ph === 'human' ? 1.0 : 1.2, ph === 'human' ? 1.25 : 1.3);
+  if (P && ph === 'beaver') {
+    // (the cut switches on the frame's time, never mid-shutter)
+    if (FT < w.genes - CUT_LEAD) {
+      const u = smooth(seg(t, keys[0].t, keys[1].t));
+      cam = { p: keys[0].p.clone().lerp(keys[1].p, u), q: keys[0].q.clone().lerp(keys[1].q, u), fov: lerp(keys[0].fov, keys[1].fov, u) };
+    } else {
+      const u = smooth(seg(t, w.genes - CUT_LEAD, w.human - CUT_LEAD)) * RIVER_P.drift;
+      cam = { p: keys[2].p.clone().lerp(keys[3].p, u), q: keys[2].q.clone().lerp(keys[3].q, u), fov: lerp(keys[2].fov, keys[3].fov, u) };
+    }
+  }
+  if (P && ph === 'human') {
+    const u = smooth(seg(t, w.human - CUT_LEAD, w.done));
+    cam = { p: keys[4].p.clone().lerp(keys[5].p, u), q: keys[4].q.clone().lerp(keys[5].q, u), fov: keys[4].fov };
+  }
+  if (P && ph !== 'works') portraitPull(cam, ph === 'human' ? 1.0 : BEAVER_P.pull, ph === 'human' ? 1.25 : 1.3);
   if (ph === 'works') {
-    // crane down-river: off the human, swinging out to catch the dam as it rises ("damming"),
+    // the works: a cut on "Now" to the dam, pushing in as it rises ("damming") (WORKS_CUT),
     // then up and back to the whole works for "sun"
+    const dam: Key = { t: w.damming + 0.3, p: L(2.6, 0.95, 1.9), q: L(1.75, 0.24, 0.0), fov: 36 };
     const wk: Key[] = [
-      { ...(P ? keys[6] : kHumanEnd), t: w.now - CUT_LEAD },
-      { t: w.damming + 0.3, p: L(2.6, 0.95, 1.9), q: L(1.75, 0.24, 0.0), fov: 36 },
+      { t: w.now - CUT_LEAD, p: dam.q.clone().add(dam.p.clone().sub(dam.q).multiplyScalar(WORKS_CUT.back)), q: dam.q.clone(), fov: 36 },
+      dam,
       { t: w.sun + 0.35, p: P ? L(4.2, 2.5, 1.4) : L(4.6, 2.0, 1.0), q: P ? L(2.1, 0.05, -0.05) : L(2.25, 0.02, -0.08), fov: 36 },
     ];
-    // two eased legs: swing to the dam (landing as it rises), then the slow rise to the whole works
+    // two eased legs: the push in to the dam (landing as it rises), then the slow rise to the whole works
     const a = w.now - CUT_LEAD, m = wk[1].t, b = w.sun + 0.35;
     cam = keyCam(wk, t < m ? a + (m - a) * easeInOutCubic(seg(t, a, m)) : m + (b - m) * smooth(seg(t, m, b)));
     if (P) cam.fov *= 1.15;

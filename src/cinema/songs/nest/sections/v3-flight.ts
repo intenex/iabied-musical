@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { groundY } from '../../../heroes/cn-world.ts';
 import { Nest } from '../../../heroes/cn-nest.ts';
-import { River, Wind, V, boulderGeometry, BOULDER_CROWN } from './v3-set.ts';
+import { River, Wind, V, boulderGeometry, BOULDER_CROWN, stoneMaterial, h1 } from './v3-set.ts';
 import { CN } from '../palette.ts';
 
 /**
@@ -66,6 +66,116 @@ export const HOME_LIGHT = 4;
 export const RIVER_W = 2.4;
 /** on the boulder they stand in profile, both facing into the wind (it blows from -x toward +x: east) */
 export const PERCH_SPOT = { her: V(-0.2, 0, 0.08), him: V(0.2, 0, -0.08) };
+/**
+ * D's perch stone (sweep 7): with the moon behind it, its face toward the lens was one black mass under the lyric. Now
+ * it is v3-set's weathered rock plus the open sky's soft fill (`sky`: its shoulders catch the sky, its belly falls into
+ * shade toward the turf), the moonlit meadow's bounce on the face toward the lens (`bounce`, world +z), damp moss at its
+ * foot (`moss`: how far up it reaches, m above the turf; `mossK` how green-dark), a few weathered fissures (`crack`: how much darker at a fissure's heart, `crackW` its
+ * width, m; `crackCell` the fracture network's cell size, m), pale crustose lichen on the faces (`lichen`), weathering streaks down from the crown (`streak`) and a drier coat (`coat`, `spec`: the crown's moon sheen was one white smear). The river's and home's rocks
+ * (shot E) keep the plain stone. Look-dev: `?cnperch=sky=0;bounce=0;mossK=0;crack=0;lichen=0;streak=0;coat=0.15;spec=1;facets=0` = before.
+ */
+export const PERCH_LOOK: Record<string, number> = { sky: 1.2, bounce: 1.4, moss: 0.14, mossK: 0.7, crack: 0.35, crackW: 0.012, crackCell: 0.3, lichen: 0.8, streak: 0.3, coat: 0.04, spec: 0.55, facets: 1 };
+/** the sky's fill and the meadow's bounce at `sky` 1, `bounce` 1 (linear radiance × albedo; as the ledge's, v3-ledge.ts) */
+const PERCH_SKY = [0.15, 0.19, 0.3];
+const PERCH_BOUNCE = [0.1, 0.12, 0.1];
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnperch') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in PERCH_LOOK) PERCH_LOOK[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
+/**
+ * D's perch shape: the field boulder with a few fracture faces round its sides (a glacial erratic's broken planes; it
+ * was a smooth egg), the crown where the birds stand left whole. `n` planes round it, each cutting `depth` [min, max]
+ * in from the stone's furthest point that way (unit boulder space), tilted up or down by up to `tilt`; the cut fades
+ * out over `keep` [from, to] of the height so the crown never moves. `?cnperch=facets=0` = before.
+ */
+const PERCH_FACETS = { n: 7, depth: [0.05, 0.14], tilt: 0.35, keep: [0.68, 0.9] };
+export function perchGeometry() {
+  const g = boulderGeometry(7.7, 12);
+  if (!PERCH_LOOK.facets) return g;
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const c = V(0, 0.5, 0);
+  const v = new THREE.Vector3();
+  const F = PERCH_FACETS;
+  const planes = Array.from({ length: F.n }, (_, i) => {
+    const a = (i / F.n) * Math.PI * 2 + 0.6 * (h1(i * 3.1 + 0.7) - 0.5);
+    const nrm = V(Math.cos(a), F.tilt * (2 * h1(i * 5.3 + 1.1) - 1), Math.sin(a)).normalize();
+    let mx = 0;
+    for (let k = 0; k < p.count; k++) mx = Math.max(mx, v.fromBufferAttribute(p, k).sub(c).dot(nrm));
+    return { nrm, d: mx - THREE.MathUtils.lerp(F.depth[0], F.depth[1], h1(i * 7.7 + 2.3)) };
+  });
+  for (let k = 0; k < p.count; k++) {
+    v.fromBufferAttribute(p, k);
+    const w = 1 - THREE.MathUtils.smoothstep(v.y, F.keep[0], F.keep[1]);
+    for (const pl of planes) {
+      const s = v.clone().sub(c).dot(pl.nrm) - pl.d;
+      if (s > 0) v.addScaledVector(pl.nrm, -s * w);
+    }
+    p.setXYZ(k, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/** the perch's stone (PERCH_LOOK); footY: the turf's height in the stone's own frame (metres above its origin) */
+export function perchMaterial(env: THREE.Texture, footY: number) {
+  const L = PERCH_LOOK;
+  const m = stoneMaterial(env, '#5e5952', 0.78, 2.6, 1);
+  m.clearcoat = L.coat;
+  m.specularIntensity = L.spec;
+  const base = m.onBeforeCompile.bind(m);
+  m.onBeforeCompile = (sh, r) => {
+    base(sh, r);
+    sh.uniforms.uSky = { value: new THREE.Vector3(...PERCH_SKY).multiplyScalar(L.sky) };
+    sh.uniforms.uBounce = { value: new THREE.Vector3(...PERCH_BOUNCE).multiplyScalar(L.bounce) };
+    sh.uniforms.uFoot = { value: footY };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSky, uBounce; uniform float uFoot;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+         {
+           // weathered fissures: the joints of a fracture network (a jittered cell pattern's edges, ~${L.crackCell} m cells),
+           // only some of them open (a slow noise picks which), so short broken cracks, never loops
+           float crack = 0.0;
+           {
+             vec3 x = vSO / ${L.crackCell.toFixed(3)} + 0.25 * vec3(v3n(vSO * 9.0), v3n(vSO * 9.0 + 4.1), v3n(vSO * 9.0 + 8.3));
+             vec3 ci = floor(x), cf = fract(x);
+             float d1 = 8.0, d2 = 8.0;
+             for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) for (int c = -1; c <= 1; c++) {
+               vec3 g = vec3(float(a), float(b), float(c));
+               vec3 o = vec3(v3h(ci + g), v3h(ci + g + 17.3), v3h(ci + g + 41.9));
+               float d = length(g + o - cf);
+               if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+             }
+             crack = (1.0 - smoothstep(0.0, ${L.crackW.toFixed(4)} / ${L.crackCell.toFixed(3)}, d2 - d1)) * smoothstep(0.5, 0.68, v3n(vSO * 2.6 + 9.1));
+           }
+           diffuseColor.rgb *= 1.0 - ${L.crack.toFixed(3)} * crack;
+           // damp moss where the stone meets the turf
+           float moss = (1.0 - smoothstep(uFoot + 0.02, uFoot + ${Math.max(0.03, L.moss).toFixed(3)}, vSO.y)) * (0.6 + 0.4 * v3n(vSO * 14.0));
+           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.065, 0.035), moss * ${L.mossK.toFixed(3)});
+           // crustose lichen: pale grey-green rosettes on the faces
+           float lr = smoothstep(0.6, 0.66, v3f(vSO * 7.0 + vec3(1.3, 4.1, 0.2))) * (0.7 + 0.3 * v3n(vSO * 60.0));
+           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.5, 1.3) + vec3(0.012, 0.014, 0.01), lr * ${L.lichen.toFixed(3)});
+           // weathering streaks running down the faces from the crown
+           float sx = vSO.x * 7.0 + 0.6 * v3n(vec3(vSO.x * 3.0, vSO.y * 4.0, 2.2));
+           float st = smoothstep(0.62, 0.88, v3n(vec3(sx, vSO.y * 0.9, 3.7))) * smoothstep(uFoot + 0.15, uFoot + 0.45, vSO.y);
+           diffuseColor.rgb *= 1.0 - ${L.streak.toFixed(3)} * st;
+         }`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+         {
+           vec3 nW = inverseTransformDirection(normal, viewMatrix);
+           // the open sky's fill: strongest on what looks up, a little on the faces, none from below
+           reflectedLight.indirectDiffuse += diffuseColor.rgb * uSky * (0.32 + 0.68 * clamp(nW.y, 0.0, 1.0)) * (0.55 + 0.45 * clamp(nW.y + 1.0, 0.0, 1.0));
+           // the moonlit meadow's bounce on the face toward the lens (+z)
+           reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce * clamp(nW.z, 0.0, 1.0) * (1.0 - clamp(abs(nW.y), 0.0, 1.0));
+         }`,
+      );
+  };
+  m.customProgramCacheKey = () => 'cn-v3-perch';
+  return m;
+}
 
 export type Who = 'him' | 'her';
 /** the lift-off, then each bird's own way (control points): a gentle arc from the split down to its place */
@@ -127,7 +237,7 @@ export class Parting {
   readonly homeRock: THREE.Mesh;
   readonly riverRock: THREE.Mesh;
   readonly ready: Promise<void>;
-  constructor(env: THREE.Texture, perchGeo: THREE.BufferGeometry, perchMat: THREE.Material) {
+  constructor(env: THREE.Texture, perchMat: THREE.Material) {
     // the stream: lies on the slope, a little above the turf
     const pts = RIVER_PTS.map(([x, z]) => V(x, gy(x, z) + RIVER_LIFT, z));
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
@@ -153,9 +263,10 @@ export class Parting {
     this.homeLight.position.copy(HOME_AT).add(V(0, 0.35, 0));
     this.group.add(this.homeLight);
     // the perch stone on the crest
-    this.perch = new THREE.Mesh(perchGeo, perchMat);
+    this.perch = new THREE.Mesh(perchGeometry());
     this.perch.scale.set(0.52, (PERCH_TOP + 0.06) / BOULDER_CROWN, 0.4);
     this.perch.position.copy(PERCH).add(V(0, -this.perch.scale.y * BOULDER_CROWN, 0));
+    this.perch.material = perchMaterial(env, gy(PERCH.x, PERCH.z) - this.perch.position.y);
     this.perch.castShadow = true;
     this.perch.receiveShadow = true;
     this.group.add(this.perch);

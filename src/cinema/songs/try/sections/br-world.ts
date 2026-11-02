@@ -70,6 +70,10 @@ export const LOCK = {
   pinX: (i: number) => -0.45 + i * 0.3,
   tagW: 0.29,
 };
+/** the shackle on "locksmith" (shares of the pick's turn, 0..1): it springs up `rise` (lock units; its legs go 0.12
+ *  into the body) by `riseBy`, and only then swings `swing` rad round its long leg from `swingFrom` (sweep 7: the swing
+ *  began while the short leg was still in its hole, so the leg's foot swept through the body's top) */
+const SHACKLE = { rise: 0.14, riseBy: 0.45, swing: 1.1, swingFrom: 0.45 };
 
 // ---------------------------------------------------------------- geometry helpers
 /** a tube along a curve whose radius follows r(u) */
@@ -997,8 +1001,8 @@ export class BrWorld {
     });
     // the shackle springs up and swings open
     const open = st.turn;
-    this.shackle.position.y = K.H / 2 + 0.14 * Math.min(1, open * 1.5);
-    this.shackle.rotation.set(0, 1.1 * smooth(seg(open, 0.35, 1)), 0);
+    this.shackle.position.y = K.H / 2 + SHACKLE.rise * smooth(Math.min(1, open / SHACKLE.riseBy));
+    this.shackle.rotation.set(0, SHACKLE.swing * smooth(seg(open, SHACKLE.swingFrom, 1)), 0);
     this.pick.position.set(st.px, K.plugY - 0.005 + 0.012 * st.push, 0.02);
     this.pick.rotation.z = st.turn * -0.25;
     this.pickGlow.material.opacity = 0.9;

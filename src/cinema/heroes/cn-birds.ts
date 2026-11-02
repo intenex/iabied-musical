@@ -123,9 +123,19 @@ export const DOVE = {
   /** settled: the left wing's (its bones are not mirrored, so its own values) */
   lowFore: [1.0, 0.1, 0.0],
   lowHand: [1.0, 0.15, -0.08],
+  /** 'sit' only: the left wing's forearm aim, down and in against the flank. At `lowFore` its leading edge rose above
+   *  the back, and seen from above and behind (intro E, 23.6-28.2, both aspects) its underside, lit by the nest, stood
+   *  over her back as a flat tan card. `?cndove=sitFore=1,0.1,0` = before */
+  sitFore: [1.0, -0.1, -0.1],
+  /** standing with `BirdPose.tuck` (a bird about to settle: intro E's landing): the left forearm's aim at tuck 1. At
+   *  `sitFore` the standing wrist poked a small tan point through the mantle at her shoulder (23.75); less in, more down */
+  tuckFore: [1.0, -0.15, -0.05],
   /** settled: the hands' roll (the primaries' fan turned flat against the flank, not out sideways) */
   lowRoll: 0.6,
   lowRollR: 0.6,
+  /** lying ('lie', 'nuzzle'): the right hand's roll (look-dev while it is tuned: the flared primaries held the outro
+   *  pair 7 cm apart at the heads) */
+  lieRollR: 0.6,
   peckNeck: 0.9,
   peckHead: 0.5,
 };
@@ -230,6 +240,8 @@ function markWing(mesh: THREE.SkinnedMesh) {
 
 export type BirdWho = 'him' | 'her' | 'elder' | 'flock';
 export type BirdAction = 'idle' | 'peck' | 'carry' | 'shake' | 'sit' | 'lie' | 'nuzzle' | 'point' | 'liftoff' | 'fly' | 'glide' | 'land';
+/** a bird's surface part (Bird.surfacePartPoints) */
+export type BirdPart = 'wingL' | 'wingR' | 'tail' | 'head' | 'body';
 
 export interface BirdPose {
   t: number;
@@ -250,6 +262,10 @@ export interface BirdPose {
   clipT?: number;
   /** 0 closed (default, every pose) .. 1 open: open it only on purpose */
   beak?: number;
+  /** standing: 0 (default, every pose) .. 1 how far the left forearm folds down and in toward `DOVE.tuckFore`, for a bird
+   *  about to settle (intro E's landing on the lit nest: at `DOVE.fore` the leading edge stood over her back line as a
+   *  tan card). Folding every standing bird so drooped their primaries toward the legs (ch HERE, 97.5): rejected */
+  tuck?: number;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -1259,12 +1275,13 @@ export class Bird {
       };
       this.aimChain(sh, sh, el, Fb.clone().multiplyScalar(-D.hum[0]).addScaledVector(Ub, D.hum[1]).addScaledVector(out, D.hum[2]), k);
       rollAbout(sh, el, sideKey === 'R' ? -D.rollHumR : D.rollHum);
-      const foreA = sideKey === 'R' ? (low ? D.lowForeR : D.foreR) : low ? D.lowFore : D.fore;
+      const tk = clamp01(p.tuck ?? 0);
+      const foreA = sideKey === 'R' ? (low ? D.lowForeR : D.foreR) : low ? (act === 'sit' ? D.sitFore : D.lowFore) : tk > 0 ? D.fore.map((x, i) => lerp(x, D.tuckFore[i], tk)) : D.fore;
       this.aimChain(el, el, wr, Fb.clone().multiplyScalar(foreA[0]).addScaledVector(Ub, foreA[1]).addScaledVector(out, foreA[2]), k);
       rollAbout(el, wr, D.rollFore);
       const hand = sideKey === 'R' ? (low ? D.lowHandR : D.handR) : low ? D.lowHand : D.hand;
       this.aimChain(wr, wr, tip, Fb.clone().multiplyScalar(-hand[0]).addScaledVector(Ub, hand[1]).addScaledVector(out, hand[2]), k);
-      rollAbout(wr, tip, sideKey === 'R' ? -(low ? D.lowRollR : D.rollR) : low ? D.lowRoll : D.roll);
+      rollAbout(wr, tip, sideKey === 'R' ? -(act === 'lie' || act === 'nuzzle' ? D.lieRollR : low ? D.lowRollR : D.rollR) : low ? D.lowRoll : D.roll);
     };
     fold('L', 1);
     fold('R', 1);
@@ -1556,6 +1573,49 @@ export class Bird {
         if (sm.isSkinnedMesh) sm.getVertexPosition(i, v);
         else v.fromBufferAttribute(sm.geometry.attributes.position as THREE.BufferAttribute, i);
         out.push(v.applyMatrix4(sm.matrixWorld));
+      }
+    }
+    return out;
+  }
+  /**
+   * surfacePoints, each tagged with the part its strongest skin bone belongs to: 'wingL' / 'wingR' (the shoulder
+   * and everything under it), 'tail' (the tail base and under), 'head' (the head and under), else 'body'.
+   * QA and setup only.
+   */
+  surfacePartPoints(step = 2): { p: THREE.Vector3; part: BirdPart }[] {
+    const out: { p: THREE.Vector3; part: BirdPart }[] = [];
+    if (!this.inst) return out;
+    this.group.updateMatrixWorld(true);
+    const under = (b: THREE.Object3D | undefined, root?: THREE.Object3D) => {
+      for (let o: THREE.Object3D | null | undefined = b; o; o = o.parent) if (o === root) return true;
+      return false;
+    };
+    for (const m of this.inst.meshes()) {
+      const sm = m as THREE.SkinnedMesh;
+      const n = sm.geometry.attributes.position.count;
+      const si = sm.geometry.attributes.skinIndex;
+      const sw = sm.geometry.attributes.skinWeight;
+      const tag = new Map<number, BirdPart>();
+      for (let i = 0; i < n; i += step) {
+        const v = new THREE.Vector3();
+        let part: BirdPart = 'body';
+        if (sm.isSkinnedMesh && si && sw) {
+          sm.getVertexPosition(i, v);
+          let bi = 0;
+          let bw = -1;
+          for (let j = 0; j < 4; j++) {
+            const w = sw.getComponent(i, j);
+            if (w > bw) [bw, bi] = [w, si.getComponent(i, j)];
+          }
+          let tg = tag.get(bi);
+          if (!tg) {
+            const bone = sm.skeleton.bones[bi];
+            tg = under(bone, this.rig.wingL[0]) ? 'wingL' : under(bone, this.rig.wingR[0]) ? 'wingR' : under(bone, this.rig.tailBase) ? 'tail' : under(bone, this.rig.head) ? 'head' : 'body';
+            tag.set(bi, tg);
+          }
+          part = tg;
+        } else v.fromBufferAttribute(sm.geometry.attributes.position as THREE.BufferAttribute, i);
+        out.push({ p: v.applyMatrix4(sm.matrixWorld), part });
       }
     }
     return out;
