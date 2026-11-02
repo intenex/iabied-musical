@@ -116,6 +116,9 @@ const HOW_RANKS = [3, 4, 5, 6];
 const E_FROM = 'd4';
 const E_TO = 'e6';
 const E_LINE_FROM = new THREE.Vector3(LADDER.chess.x - 5.2, 2.2, -2.6);
+/** E: which way the struck knight tips (radians about +y; 0 = toward +z, the near side): into the empty d5, between
+ *  the black pawns on d6 and e5 (sweep 7: at 2.2 it fell toward f7 and lay through the black knight on f6, both aspects) */
+const E_TIP = -0.785;
 /** E: the hop lasts this long from "dodge"; the construction line shows this long before "dodge" */
 const HOP = 0.5;
 const AIM_LEAD = 0.6;
@@ -259,7 +262,7 @@ function chessMod(t: number, s: Shot) {
     }
     if (id === E_FROM) {
       if (s === 'E' || s === 'F') Object.assign(p, hop(E_FROM, E_TO, easeInOutCubic(hopK(t))));
-      if (t >= landT()) Object.assign(p, struck(t, Math.max(landT() + 0.2, T.understand - KNIGHT_TIP), 2.2));
+      if (t >= landT()) Object.assign(p, struck(t, Math.max(landT() + 0.2, T.understand - KNIGHT_TIP), E_TIP));
       if (s === 'F') p.visible = false;
     }
   };
