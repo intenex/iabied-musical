@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { Cinema } from '../../../cinema.ts';
 import { QzStudio, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
+import type { TvCamPose } from '../../../heroes/qz-house.ts';
 import { Puppet } from '../../../heroes/qz-puppets.ts';
 import { Dust } from '../../../dust.ts';
 import { kitReady } from './bonus-kit.ts';
@@ -66,6 +67,8 @@ export interface BridgeLight {
   follow?: { level: number; target: THREE.Vector3; radius?: number };
   /** how much the bulbs pulse with the music's kick drum (1, the studio's; 0 holds them steady) */
   pulse?: number;
+  /** the TV cameras' poses (per camera, as the studio's state; undefined = its slot) */
+  cams?: (TvCamPose | undefined)[];
 }
 
 export async function bridgeStage(ctx: SectionCtx): Promise<BridgeStage> {
@@ -111,6 +114,7 @@ export async function bridgeStage(ctx: SectionCtx): Promise<BridgeStage> {
         plinth: { rise: 1, turn: o.turn ?? 0, dome: o.dome ?? 0, glow: 0 },
         singers: { lit: 0 },
         audience: { house: 0, rim: 0.3 * o.spot },
+        cams: o.cams,
       });
       S.plinthTop.updateMatrixWorld(true);
       top.copy(S.anchor('plinthTop'));
