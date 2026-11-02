@@ -38,6 +38,11 @@ const LOUPE_FRAME: [number, number] = [3, 4];
 // bench top. Everything here is only seen in O3 and O4.
 /** the desk lamp: a warm spot from back left of the sheet (out of frame); its pool falls off over the mat; it casts */
 const LAMP = { color: '#ffd2a0', power: 3.4, pos: new THREE.Vector3(-0.52, 0.46, -0.06), aim: new THREE.Vector3(0.04, 0, 0.04), angle: 0.6, penumbra: 0.85, map: 1024, soft: 4 };
+/** the desk lamp itself (an anglepoise in dark green enamel; out of O3/O4's frames, seen on the bench in O2): its weighted
+ *  base on the bench (`base`, radius, height), the two arms' length, which way the elbow rises (`bend`, from the
+ *  base-head line), the shade (length, mouth radius) round the bulb at LAMP.pos, and the bulb's glow. It casts no
+ *  shadow (the lamp's own light starts inside its shade) */
+const LAMP_BODY = { base: new THREE.Vector3(-0.7, 0, -0.36), baseR: 0.075, baseH: 0.026, arm: 0.4, bend: new THREE.Vector3(-0.6, 0.4, -0.7), shadeLen: 0.12, mouthR: 0.078, enamel: '#1d2a25', bulb: 2.4 };
 /** the cutting mat under the sheet (a cm grid, rulers, knife scores): size, thickness, centre, turn, colour. Its top is
  *  the group's y 0 (outro.ts's SHEET_AT sits on it); the bench is at y −MAT.t */
 const MAT = { w: 0.6, d: 0.45, t: 0.003, at: new THREE.Vector3(0.03, 0, -0.03), yaw: -0.035, color: '#162c27' };
@@ -444,6 +449,63 @@ function paperRoughTex() {
   );
 }
 
+/** the desk lamp's body (LAMP_BODY): base, two parallel-rod arms with springs, the shade aimed along LAMP's beam with
+ *  the bulb at LAMP.pos */
+function deskLamp(cin: Cinema) {
+  const B = LAMP_BODY;
+  const g = new THREE.Group();
+  const enamel = std(cin, { color: B.enamel, roughness: 0.38, metalness: 0.2, env: 0.25 });
+  const steel = std(cin, { color: '#9a9c98', roughness: 0.3, metalness: 1, env: 0.5 });
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) => {
+    const d = b.clone().sub(a);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), m);
+    c.position.copy(a).add(b).multiplyScalar(0.5);
+    c.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+    g.add(c);
+    return c;
+  };
+  // the base: a weighted disc with a bevel, and the pivot's yoke on it
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(B.baseR * 0.92, B.baseR, B.baseH, 40), enamel);
+  base.position.copy(B.base).setY(B.baseH / 2 - MAT.t);
+  g.add(base);
+  const pivot = B.base.clone().setY(B.baseH - MAT.t + 0.03);
+  rod(B.base.clone().setY(B.baseH - MAT.t), pivot, 0.012, enamel);
+  // the head's pivot behind the shade, the elbow where two equal arms meet (raised back and up, `bend`)
+  const dir = LAMP.aim.clone().sub(LAMP.pos).normalize();
+  const head = LAMP.pos.clone().addScaledVector(dir, -B.shadeLen * 0.75);
+  const bh = head.clone().sub(pivot);
+  const half = bh.length() / 2;
+  const up = B.bend.clone().addScaledVector(bh.clone().normalize(), -B.bend.dot(bh.clone().normalize())).normalize();
+  const elbow = pivot.clone().addScaledVector(bh, 0.5).addScaledVector(up, Math.sqrt(Math.max(0, B.arm * B.arm - half * half)));
+  // each arm is a pair of rods 2 cm apart (across the arm's plane), with a spring beside the lower one
+  const side = bh.clone().cross(up).normalize().multiplyScalar(0.011);
+  for (const s of [1, -1]) {
+    rod(pivot.clone().addScaledVector(side, s), elbow.clone().addScaledVector(side, s), 0.0045, enamel);
+    rod(elbow.clone().addScaledVector(side, s), head.clone().addScaledVector(side, s), 0.0045, enamel);
+  }
+  rod(pivot.clone().addScaledVector(side, 2.6).addScaledVector(up, 0.03), elbow.clone().addScaledVector(side, 2.6).addScaledVector(bh, -0.1), 0.006, steel);
+  for (const p of [pivot, elbow, head]) rod(p.clone().addScaledVector(side, -1.6), p.clone().addScaledVector(side, 1.6), 0.008, steel);
+  // the shade: an open cone from its neck at the head pivot to the mouth past the bulb; dark outside, a warm-white
+  // reflector inside lit by the bulb
+  const shadeGeo = new THREE.CylinderGeometry(0.026, B.mouthR, B.shadeLen, 36, 1, true);
+  const outer = new THREE.Mesh(shadeGeo, enamel);
+  const inner = new THREE.Mesh(shadeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe2bd').multiplyScalar(0.9), side: THREE.BackSide }));
+  inner.scale.setScalar(0.985);
+  const neck = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 10), enamel);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff0d8').multiplyScalar(B.bulb), toneMapped: false }));
+  for (const m of [outer, inner]) {
+    m.position.copy(head).addScaledVector(dir, B.shadeLen / 2);
+    m.quaternion.setFromUnitVectors(V(0, -1, 0), dir); // the wide mouth (−y) forward
+    g.add(m);
+  }
+  neck.position.copy(head);
+  bulb.position.copy(LAMP.pos);
+  g.add(neck, bulb);
+  shade(g, false, true);
+  return g;
+}
+
 // ---------------------------------------------------------------- the contact sheet and loupe
 export class ContactSheet {
   readonly group = new THREE.Group();
@@ -574,6 +636,7 @@ export class ContactSheet {
     lamp.shadow.camera.near = 0.1;
     lamp.shadow.camera.far = 2;
     this.group.add(lamp, lamp.target);
+    this.group.add(deskLamp(cin));
   }
   /** local point (on the sheet) of a frame's centre */
   frameLocal(r: number, k: number) {
