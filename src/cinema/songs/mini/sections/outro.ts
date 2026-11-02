@@ -104,10 +104,10 @@ const OUT_POSE: PoseName = 'lying';
  *  them), fixed in the room for the whole take, framed in the take's reference camera (O1's card framing, OUT_REF):
  *  16:9 upper left above the read-along, where br had it at night (the hand's side dark); 9:16 behind the phone, its
  *  light in the side strips. `behind` = units behind the camera's target; `at` = the opening's centre in the frame */
-const OUT_WINDOW = { l: { behind: 45, at: [-0.5, 0.58] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
+const OUT_WINDOW = { l: { behind: 45, at: [-0.5, 0.7] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
 const OUT_REF = 'card' as const;
 /** the window's brightness per shot (O4 dims with the screen), and its own lens (the self-defocus) */
-const OUT_WINDOW_AMT = { O1: 1, O3: 0.9, O4: 0.8 };
+const OUT_WINDOW_AMT = { O1: 0.85, O3: 0.8, O4: 0.72 };
 const OUT_WINDOW_LENS = 0.06;
 /** where the read-along sits per shot (fraction of frame height; x and width fractions of the frame width) */
 /** O3: the AI doctor's "I'm sorry." / "You have cancer." (the film's payoff) drawn this much larger than the
