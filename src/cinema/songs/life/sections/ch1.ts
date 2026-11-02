@@ -10,7 +10,7 @@ import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
-import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, type Region, type ShotOpts } from './b-shot.ts';
+import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, hangAt, hangAtOpts, HANG_P, type Region, type ShotOpts } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { stitchInOrder, type StitchGroup } from './stitch-order.ts';
@@ -142,6 +142,19 @@ const ANGLE = { l1: 22, l2: -22, l3: 22, l4: -22, l5: -22, l8: -22, apK: 0.01, p
  * hangEdges), eased over the shot, so the caption is read whole across the move (as v2's ship, SHIP_TRUCK_P). L2 then
  * cuts back to the whole caption as the rest is drawn out */
 const P_WAR = { yaw: 36, edge: 0.03 };
+/** 9:16 L2 (sweep 7): framed on the hanging as L1 (it was the band over a bare wall), cut round to `yaw`° from the EAST
+ * (the reverse of L1's angle) and trucking slowly west with the needles as the rest of the war caption is drawn out:
+ * from its east end (WAR's ink) at the frame's east edge to HERE at its west (`edge` m of linen beyond each), eased
+ * over the shot, so each word is seen as its thread comes out */
+const P_CAP = { yaw: -36, edge: 0.03 };
+/** 9:16 L3 (sweep 7): cut back round to `yaw`° from the west on HERE THEY … (`lead` m of linen west of the caption) as
+ * the un-write caption is stitched, framed on the hanging as L1; one slow move east with its needle that eases back a
+ * little (the framed height HANG_P.h → `h1` m, its centre `top0` → `top1` down the frame, so the hem stays just over the
+ * read-along) and settles `settle` s after the caption's last stitch on HERE THEY UN-WRITE A FATE ALREADY WRITTEN and
+ * HERE THEY TALK FOR FORTY YEARS (stitched under it before the cut) both whole, `edge` m of linen beyond them; held.
+ * `bal`: where the frame's centre sits in the room the captions leave (0: they touch its east edge, 1: its west); past
+ * a half, as the far (east) side's linen reads narrower on screen */
+const P_UNWRITE = { yaw: 40, lead: 0.03, h1: 0.85, top0: HANG_P.top, top1: 0.46, edge: 0.012, bal: 0.62, settle: 0.3 };
 const NEEDLES = 6;
 
 let hall: Hall;
@@ -191,7 +204,7 @@ const section: CinemaSection = {
     w2k.schedule('work.goldband', T.where2 + BAND_AT, T.where2 + AFTER_AT - 0.04);
     w2k.schedule('work.after', T.where2 + AFTER_AT, T.where2 + AFTER_AT + AFTER_DUR);
     for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2.bounds(k);
-    for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite']) boxes[k] = w2k.bounds(k);
+    for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite', 'work.talk.cap']) boxes[k] = w2k.bounds(k);
     for (let i = 0; i < 7; i++) boxes[`war.missile.${i}`] = w2.bounds(`war.missile.${i}`);
     // the macro on "And win": city B standing whole, the holes and ink of the flames that never burned round its
     // roofs, in the sun's first raking light (A's sliver along the north wall reaches panel-local x 0–4)
@@ -232,15 +245,33 @@ const section: CinemaSection = {
       else shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), shotOpts(cin, ANGLE.l1));
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
     } else if (k === 1) {
-      shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), shotOpts(cin, ANGLE.l2, { portraitW: 0.72 }));
+      if (cin.portrait) {
+        const e = hangEdges(cin, P_CAP.yaw, SHOT.pfov);
+        const x0 = Math.max(boxes['war.cap.war'].x1, boxes['war.cap.b'].x1) - PANELS.p2.x0 + P_CAP.edge - e.east;
+        const x1 = Math.min(x0, boxes['war.cap.a'].x0 - PANELS.p2.x0 - P_CAP.edge + e.west);
+        const u = minJerk(Math.min(1, Math.max(0, (t - T.breath0) / (T.we - 0.1 - T.breath0))));
+        shootRegion(cin, hangRegion('p2', x0 + (x1 - x0) * u), shotOpts(cin, P_CAP.yaw, hangOpts()));
+      }
+      else shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), shotOpts(cin, ANGLE.l2, { portraitW: 0.72 }));
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
       unpickNeedle(1, 'war.cap.a', t, T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
       unpickNeedle(2, 'war.cap.b', t, T.breath + 0.4, T.breath + 0.4 + CAP_OUT_DUR);
     } else if (k === 2) {
       const tc = T.unwrite + UNWRITE_DUR + P_CUT;
       if (!cin.portrait) shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), shotOpts(cin, ANGLE.l3));
-      // 9:16: held in the unpicking's own framing (the whole panel a band across the tall frame: the un-write caption
-      // stitched, the table and the hotline under it); the old cut to P_TABLE at tc was a 0.15 m jump cut
+      // 9:16: framed on the hanging (P_UNWRITE), from HERE THEY … east and a little back to the whole caption, held
+      else if (P_UNWRITE.h1 > 0) {
+        const P = P_UNWRITE, uw = boxes['work.cap.unwrite'], tk = boxes['work.talk.cap'], x00 = PANELS.p2.x0;
+        const e0 = hangEdges(cin, P.yaw, SHOT.pfov), e1 = hangEdges(cin, P.yaw, SHOT.pfov, P.h1);
+        const xs = uw.x0 - x00 - P.lead + e0.west;
+        // the end: both captions inside the frame, centred in the room left
+        const lo = Math.max(uw.x1, tk.x1) - x00 + P.edge - e1.east, hi = Math.min(uw.x0, tk.x0) - x00 - P.edge + e1.west;
+        const xe = lo + (hi - lo) * P.bal;
+        const u = minJerk(Math.min(1, Math.max(0, (t - (T.we - 0.1)) / (T.unwrite + UNWRITE_DUR + P.settle - (T.we - 0.1)))));
+        const h = HANG_P.h + (P.h1 - HANG_P.h) * u;
+        shootRegion(cin, hangAt('p2', xs + (xe - xs) * u, h), shotOpts(cin, P.yaw, hangAtOpts(P.top0 + (P.top1 - P.top0) * u)));
+      }
+      // (before sweep 7: held in the unpicking's own framing R_CAP2, the panel a band across the tall frame)
       else if (ft < tc || !P_TABLE_CUT) shootRegion(cin, R_CAP2, shotOpts(cin, ANGLE.l2, { portraitW: 0.72 }));
       else shootRegion(cin, P_TABLE, shotOpts(cin, ANGLE.l3, PFULL));
       for (let i = 0; i < 4; i++) unpickNeedle(i, `war.missile.${i * 2}`, t, T.we, T.we + MISSILES_OUT_DUR);
