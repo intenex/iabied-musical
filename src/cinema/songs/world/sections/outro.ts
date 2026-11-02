@@ -42,6 +42,9 @@ const INKED = [0.05, 0.75] as const;
 /** the push toward the bird: 0..1 of the way from the locked view to the bird's close framing, start → swell (r1 0.68 left
  * the returning swallow a speck on a phone) */
 const PUSH = 0.85;
+/** 9:16's push (sweep 7): it starts this far in along the same line and ends here (from the locked view's own frame,
+ * 0 → 0.85, the returning bird stayed ~12 % of the frame's width in a tall black sheet for the first five seconds) */
+const PUSH_PORT = [0.35, 0.92] as const;
 /** the bird's close framing (offset from its head, fov 16:9 / 9:16) */
 const BIRD_CAM = { off: new THREE.Vector3(-0.35, 0.12, 3.4), fov: 30, pfov: 46 };
 /** the end card fades up this long after the drop */
@@ -96,7 +99,8 @@ const section: CinemaSection = {
       // heat 0: View 7's heat would bleach the returning bird's colours (everything else is under the black)
       view.update(viewState(7, { birds: key > 0 ? 1 : 0, inkBirds: inked, singing: 0.55 * sing, heat: 0 }), t);
       view.passes({ keyBirds: key, birds: col }, { birds: wet * col });
-      const k = minJerk(seg(t, T.start, T.swell)) * PUSH;
+      const [k0, k1] = cin.portrait ? PUSH_PORT : [0, PUSH];
+      const k = k0 + minJerk(seg(t, T.start, T.swell)) * (k1 - k0);
       shoot(cin, blendPose(viewCamPose(cin), birdPose(cin), k));
       printGrade(cin, { night: true });
       cin.scene.background = hdr(WD.ink);
