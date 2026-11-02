@@ -21,7 +21,8 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
  * (the case close-ups, ROWFROST's wide, the RAIL). Scene lights barely touch the paint (its albedo is low); the
  * exhibit itself is keyed by the chorus rig (ch-v23.ts aims W.keySpot from `spotPos`, the same place).
  *
- *   const v = new Vitrine({ env, z, tint, exhibit, plinth, occluders, plaque?, seed?, spotK? })   // spotK: this case's spot on its paint
+ *   const v = new Vitrine({ env, z, tint, exhibit, plinth, occluders, plaque?, seed?, spotK?, spotColor?, beam?, fixture? })
+ *     (spotK: this case's spot on its paint; spotColor, beam, fixture: a case without the warm can; plinth.top 0 = no plinth)
  *   group.add(v.group)
  *   v.update(groupMatrixWorld)          // every frame the cases show (keeps the shading in the group's space)
  *   v.spotPos, v.spotAim                // the museum spot (for the scene key on the exhibit)
@@ -268,7 +269,7 @@ export class Vitrine {
    * plinth: its height above the case floor (0 = none) and where it stands (x, z); occluders: the spot's shadows;
    * plaque: the brass plaque's two lines (none without a plinth)
    */
-  constructor(o: { env: THREE.Texture; z: number; tint: THREE.ColorRepresentation; exhibit: THREE.Vector3; plinth: { x: number; z: number; top: number; half?: number }; occluders: Occluder[]; plaque?: [string, string]; seed?: number; spotK?: number }) {
+  constructor(o: { env: THREE.Texture; z: number; tint: THREE.ColorRepresentation; exhibit: THREE.Vector3; plinth: { x: number; z: number; top: number; half?: number }; occluders: Occluder[]; plaque?: [string, string]; seed?: number; spotK?: number; spotColor?: THREE.ColorRepresentation; beam?: boolean; fixture?: boolean }) {
     const x0 = AISLE_W / 2 + VITRINE.inset;
     const xb = AISLE_W / 2 + CAB_D - 0.012;
     const yf = DOOR_Y + 0.002;
@@ -282,7 +283,7 @@ export class Vitrine {
     const half = o.plinth.half ?? MUSEUM_PLINTH.half;
     const occA = [0, 1, 2, 3].map((k) => (o.occluders[k] ? new THREE.Vector4(o.occluders[k].a.x, o.occluders[k].a.y, o.occluders[k].a.z, o.occluders[k].r) : new THREE.Vector4(0, 0, 0, 0)));
     const occB = [0, 1, 2, 3].map((k) => (o.occluders[k] ? new THREE.Vector4(o.occluders[k].b.x, o.occluders[k].b.y, o.occluders[k].b.z, 0) : new THREE.Vector4(0, 0, 0, 0)));
-    const sc = new THREE.Color(VITRINE.spot.color).multiplyScalar(VITRINE.spot.intensity * (o.spotK ?? 1));
+    const sc = new THREE.Color(o.spotColor ?? VITRINE.spot.color).multiplyScalar(VITRINE.spot.intensity * (o.spotK ?? 1));
     const wc = new THREE.Color(VITRINE.wash.color).multiplyScalar(VITRINE.wash.intensity);
     this.u = {
       uInv: { value: this.inv },
@@ -336,7 +337,7 @@ export class Vitrine {
     diff.position.set(x0 + 0.035, yt - 0.0125, o.z);
     g.add(channel, diff);
     // the museum spot: a graphite can on a short stem, a brass bezel, a warm lens
-    {
+    if (o.fixture ?? true) {
       const can = new THREE.Group();
       const graphite = new THREE.MeshPhysicalMaterial({ color: '#2B2B31', metalness: 0.7, roughness: 0.38, envMap: o.env, envMapIntensity: 0.7 });
       const brass = new THREE.MeshPhysicalMaterial({ color: MUSEUM_PLINTH.brass, metalness: 1, roughness: 0.25, envMap: o.env, envMapIntensity: 1.1 });
@@ -344,7 +345,7 @@ export class Vitrine {
       body.position.y = 0.0375;
       const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0035, 12, 48), brass);
       bezel.rotation.x = Math.PI / 2;
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.021, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(VITRINE.spot.color).multiplyScalar(3.2) }));
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.021, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(o.spotColor ?? VITRINE.spot.color).multiplyScalar(3.2) }));
       lens.rotation.x = Math.PI / 2;
       lens.position.y = 0.002;
       can.add(body, bezel, lens);
@@ -355,7 +356,7 @@ export class Vitrine {
       stem.position.set(this.spotPos.x, (yt + this.spotPos.y) / 2 + 0.02, this.spotPos.z);
       g.add(can, stem);
       // the beam in the cold air: a soft cone from the lens toward the exhibit
-      if (VITRINE.beam > 0) {
+      if (VITRINE.beam > 0 && (o.beam ?? true)) {
         const len = this.spotPos.distanceTo(this.spotAim) * 0.95;
         const rr = Math.tan(VITRINE.spot.outer * 0.62) * len;
         const cg = new THREE.CylinderGeometry(0.02, rr, len, 48, 8, true);
