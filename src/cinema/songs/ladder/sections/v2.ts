@@ -6,7 +6,7 @@ import { V2, BOSS } from '../copy.ts';
 import { Figure, type PoseName } from '../../../heroes/ld-figures.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
 import { NeonSign, ldSurface, neonFrame, strike, unstrike } from '../../../heroes/ld-neon.ts';
-import { EnamelPlate, NeonFlag, NixieRow, SignMount, CompanySign, spin, lampOn, signShopReady, FLAGS } from '../../../heroes/ld-signs.ts';
+import { EnamelPlate, NeonFlag, NixieRow, SignMount, CompanySign, WorkLamp, spin, lampOn, signShopReady, FLAGS } from '../../../heroes/ld-signs.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg } from '../../../kit/anim.ts';
 import { v2Times, type V2Times } from './c-time.ts';
@@ -79,6 +79,33 @@ const ARROW = { w: 6.4, h: 1.9, y: 10.0, gap: 0.5 };
 const CALC = { x: -1.4, z: 2.2, w: 3.6, h: 1.1, d: 0.7, nixieH: 0.44 };
 /** 9:16 stacks it (title, DANGER ABOVE, the Nixies, AI CHIPS?): a narrower cabinet */
 const CALC_STACK = { x: -1.4, z: 2.2, w: 1.75, h: 1.0, d: 0.7, nixieH: 0.44 };
+/** the calculator's cabinet (sweep 7, critic-k #4: it was a featureless black box, a placeholder crate under the Nixies):
+ *  a painted sheet-steel instrument cabinet in the sign shop's medium. `paint` its enamel (a dark instrument green-grey,
+ *  light enough that the plates' lamps show it: the old '#15171c' read black), `plinth` the recessed kick base's height
+ *  (m), the front `bezel` (strip width, how far it stands proud, its inset from the cabinet's edges, the rivet pitch),
+ *  the `louvre` banks (slats, their pitch and depth), the brass maker's `badge` (w, h) and the range `knob` (radius),
+ *  and the two pilot `jewels` (amber POWER, red OVER) glowing steadily. 9:16's AI CHIPS? plate hangs on the cabinet's
+ *  face, so there the service panel stops `stackTop` m above the floor, under the plate */
+const CABINET = {
+  paint: '#36443e', plinth: 0.09,
+  bezel: { w: 0.035, proud: 0.012, inset: 0.06, rivet: 0.14 },
+  louvre: { n: 7, pitch: 0.055, depth: 0.03 },
+  badge: { w: 0.42, h: 0.13 }, knob: 0.055,
+  jewels: { r: 0.016, amber: '#ffb24a', red: '#ff3b2a', gain: 1.6 },
+  stackTop: 0.37,
+};
+/** the plates' caged work lamps (WorkLamp power; `pin` keeps them in the night's light set once lit, ld-neon
+ *  NightLight.pin). Unpinned they fell out of the 24 strongest lights among v2's signs, so the plates and the cabinet
+ *  were lit only by the orange title and Nixies: white enamel turned orange-tan on the red band (critic-k #4:
+ *  "DANGER" barely legible) and the cabinet's front, under the title, got no light at all. 9:16 hangs no lamp over
+ *  DANGER ABOVE (its AI CHIPS? lamp hangs under that plate) */
+const PLATE_LAMP = { danger: 1.0, chips: 1.2, pin: true };
+/** 16:9: two small caged lamps on short arms off the cabinet's face just under its top, the arm's wall plate on the
+ *  face (WorkLamp's arm is 0.32 × its scale long), at `x` (× its width) from its centre, so its front reads as painted steel (the plates' lamps hang too high and too far
+ *  forward to reach it, and the title and the Nixies stand behind its face). `scale` the lamp's size, `power` its light,
+ *  `drop` m under the cabinet's top; they click on `lag` s after the plates' lamps. 9:16 needs none: AI CHIPS?'s lamp
+ *  hangs under that plate, over the service panel */
+const CAB_LAMP = { x: 0.27, drop: 0.1, scale: 0.5, power: 0.55, lag: 0.12 };
 /** the scientist beside it (m from the cabinet's right edge, and in front) */
 const SCI = { side: 0.6, front: 0.3 };
 /** the leaders' pennants: width (m) and the pole's foot over the right shoulder (figure frame, m) */
@@ -111,6 +138,7 @@ let plateR: EnamelPlate;
 let title: NeonSign;
 let titleIds: number[] = [];
 let calc: THREE.Group;
+let cabLamps: WorkLamp[] = [];
 let L: typeof CALC;
 let readY = 1.3;
 let calcTop = 2.4;
@@ -152,6 +180,107 @@ function nixieShow(ft: number): { show: string; roll?: { t0: number; dur: number
   if (ft < T.do) return { show: tries[3] };
   // the ? cathode lights in every tube: the answer is a question
   return { show: tries[4].repeat(NIXIES) };
+}
+
+/**
+ * THE FATAL RUNG CALCULATOR's cabinet (CABINET; origin on the roof under its centre, front +z): a sheet-steel body
+ * painted instrument green-grey (ld-neon SHEET seams and rivets), a top plate, a recessed kick plinth, and on its
+ * front a riveted bezel round a service panel with two louvre banks, a brass maker's badge, a range knob and two
+ * pilot jewels. Nothing stands forward of the front face but the bezel, the badge, the knob and the jewels, all
+ * below the plates that hang on or over it (16:9 over the top; 9:16 AI CHIPS? on the face above `stackTop`).
+ */
+function buildCabinet(g: THREE.Group, c: typeof CALC, stack: boolean) {
+  const C = CABINET;
+  const paint = ldSurface({ color: C.paint, rough: 0.42, wet: 0.35, grit: 30, sheet: { seed: 2.3, panel: 0.6, rivet: 0.12 } });
+  const trim = ldSurface({ color: C.paint, rough: 0.4, wet: 0.35, grit: 30 });
+  const dark = ldSurface({ color: '#101214', rough: 0.5, wet: 0.3, grit: 20 });
+  const brass = ldSurface({ color: '#a8824c', rough: 0.32, metal: 0.85, wet: 0.2, grit: 60 });
+  const bake = ldSurface({ color: '#0d0c0b', rough: 0.28, f0: 0.05 });
+  const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    b.position.set(x, y, z);
+    g.add(b);
+    return b;
+  };
+  const front = c.d / 2;
+  // the body on its plinth, a top plate flush at the front (the plates' lower edges stand on it) lapping the sides
+  box(c.w, c.h - C.plinth - 0.03, c.d, paint, 0, C.plinth + (c.h - C.plinth - 0.03) / 2, 0);
+  box(c.w + 0.03, 0.03, c.d + 0.015, trim, 0, c.h - 0.015, -0.0075);
+  box(c.w - 0.08, C.plinth, c.d - 0.08, dark, 0, C.plinth / 2, 0);
+  // the service panel inside the bezel
+  const x0 = -c.w / 2 + C.bezel.inset, x1 = c.w / 2 - C.bezel.inset;
+  const y0 = C.plinth + C.bezel.inset * 0.7;
+  const y1 = stack ? C.stackTop : c.h - 0.03 - C.bezel.inset;
+  const bw = C.bezel.w, bz = front + C.bezel.proud / 2;
+  box(x1 - x0, bw, C.bezel.proud, trim, (x0 + x1) / 2, y1 - bw / 2, bz);
+  box(x1 - x0, bw, C.bezel.proud, trim, (x0 + x1) / 2, y0 + bw / 2, bz);
+  box(bw, y1 - y0 - 2 * bw, C.bezel.proud, trim, x0 + bw / 2, (y0 + y1) / 2, bz);
+  box(bw, y1 - y0 - 2 * bw, C.bezel.proud, trim, x1 - bw / 2, (y0 + y1) / 2, bz);
+  // round-head rivets down the bezel's middle, every `rivet` m
+  const pts: THREE.Vector3[] = [];
+  const zr = front + C.bezel.proud;
+  const run = (ax: number, ay: number, bx: number, by: number) => {
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / C.bezel.rivet));
+    for (let k = 0; k < n; k++) pts.push(new THREE.Vector3(ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n, zr));
+  };
+  const ix0 = x0 + bw / 2, ix1 = x1 - bw / 2, iy0 = y0 + bw / 2, iy1 = y1 - bw / 2;
+  run(ix0, iy0, ix1, iy0); run(ix1, iy0, ix1, iy1); run(ix1, iy1, ix0, iy1); run(ix0, iy1, ix0, iy0);
+  const rv = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0065, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), trim, pts.length);
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  pts.forEach((p, k) => rv.setMatrixAt(k, new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 0.7, 1))));
+  g.add(rv);
+  // two louvre banks: rain hoods over a dark slot, each slat's top edge at the panel and its lower edge out
+  const ph = y1 - y0 - 2 * bw;
+  const bankW = (x1 - x0) * (stack ? 0.36 : 0.3);
+  const n = Math.max(3, Math.min(C.louvre.n, Math.floor((ph - 0.06) / C.louvre.pitch)));
+  const by0 = (y0 + y1) / 2 - ((n - 1) * C.louvre.pitch) / 2;
+  for (const cx of [x0 + bw + 0.05 + bankW / 2, x1 - bw - 0.05 - bankW / 2]) {
+    box(bankW, n * C.louvre.pitch, 0.004, dark, cx, (y0 + y1) / 2, front + 0.002);
+    for (let k = 0; k < n; k++) {
+      const s = box(bankW, C.louvre.pitch * 0.62, 0.006, trim, cx, by0 + k * C.louvre.pitch, front + C.louvre.depth * 0.5);
+      s.rotation.x = -0.75;
+    }
+  }
+  // the brass maker's badge (four screws) and the range knob on a brass skirt, between the banks; the pilot jewels
+  const mid = (y0 + y1) / 2;
+  const bx = stack ? 0 : -0.32;
+  const badgeY = stack ? mid + 0.035 : mid + 0.06;
+  const bdw = stack ? C.badge.w * 0.7 : C.badge.w, bdh = stack ? C.badge.h * 0.75 : C.badge.h;
+  box(bdw, bdh, 0.004, brass, bx, badgeY, front + 0.002);
+  box(bdw - 0.03, bdh - 0.03, 0.002, dark, bx, badgeY, front + 0.0045);
+  box(bdw - 0.05, 0.012, 0.003, brass, bx, badgeY + bdh * 0.12, front + 0.006);
+  box((bdw - 0.05) * 0.6, 0.008, 0.003, brass, bx, badgeY - bdh * 0.16, front + 0.006);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 10), brass);
+    sc.rotation.x = Math.PI / 2;
+    sc.position.set(bx + sx * (bdw / 2 - 0.012), badgeY + sy * (bdh / 2 - 0.012), front + 0.005);
+    g.add(sc);
+  }
+  if (!stack) {
+    const kx = 0.3, ky = mid + 0.02;
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(C.knob * 1.35, C.knob * 1.45, 0.008, 28), brass);
+    skirt.rotation.x = Math.PI / 2;
+    skirt.position.set(kx, ky, front + 0.004);
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(C.knob * 0.8, C.knob, 0.04, 24), bake);
+    knob.rotation.x = Math.PI / 2;
+    knob.position.set(kx, ky, front + 0.028);
+    const ptr = new THREE.Mesh(new THREE.BoxGeometry(0.008, C.knob * 0.8, 0.004), brass);
+    ptr.position.set(kx + 0.02, ky + 0.02, front + 0.049);
+    ptr.rotation.z = -0.8;
+    g.add(skirt, knob, ptr);
+  }
+  const jy = stack ? mid - 0.05 : mid - 0.07;
+  const jx = stack ? [0.12, 0.2] : [-0.08, 0.02];
+  [C.jewels.amber, C.jewels.red].forEach((col, k) => {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(C.jewels.r * 1.5, C.jewels.r * 1.5, 0.008, 18), brass);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(jx[k], jy, front + 0.004);
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(C.jewels.r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(C.jewels.gain) }));
+    jewel.rotation.x = Math.PI / 2;
+    jewel.position.set(jx[k], jy, front + 0.008);
+    g.add(ring, jewel);
+  });
 }
 
 const section: CinemaSection = {
@@ -216,18 +345,16 @@ const section: CinemaSection = {
     calc.position.set(L.x, 0, L.z);
     ctx.group.add(calc);
     const steel = ldSurface({ color: '#15171c', rough: 0.4, wet: 0.5, grit: 5 });
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(L.w, L.h, L.d), steel);
-    cab.position.set(0, L.h / 2, 0);
-    calc.add(cab);
+    buildCabinet(calc, L, stack);
     nixie = await NixieRow.create({ count: NIXIES, tubeHeight: L.nixieH, env: cin.envMap, seed: 4 });
     nixie.group.position.set(0, L.h, L.d * 0.15);
     calc.add(nixie.group);
     const [dangerHead, ...aboveRest] = V2.plateBefore.split(' ');
     const plateW = stack ? L.w * 0.86 : (L.w - nixie.width) / 2 - 0.1;
     const plateH = stack ? L.nixieH * 1.3 : L.nixieH * 1.25;
-    plateL = await EnamelPlate.create({ id: 'ladder/v2/plate-before', style: 'danger', head: dangerHead, lines: [aboveRest.join(' ')], width: plateW, height: plateH, seed: 31, wear: 0.4, maxLines: 1, lamp: !stack, lampPower: 1.2 });
+    plateL = await EnamelPlate.create({ id: 'ladder/v2/plate-before', style: 'danger', head: dangerHead, lines: [aboveRest.join(' ')], width: plateW, height: plateH, seed: 31, wear: 0.4, maxLines: 1, lamp: !stack, lampPower: PLATE_LAMP.danger });
     // (stacked, the lower plate's lamp hangs under it, clear of the Nixies)
-    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: 1.2, lampSide: stack ? 'bottom' : undefined });
+    plateR = await EnamelPlate.create({ id: 'ladder/v2/plate-after', style: 'notice', lines: [V2.plateAfter], width: plateW, height: plateH * (stack ? 0.85 : 1), seed: 33, wear: 0.4, maxLines: 1, lamp: true, lampPower: PLATE_LAMP.chips, lampSide: stack ? 'bottom' : undefined });
     let top: number;
     if (stack) {
       // DANGER ABOVE on a bracket over the Nixies; AI CHIPS? on the cabinet's face under them
@@ -240,6 +367,14 @@ const section: CinemaSection = {
       top = L.h + plateH;
     }
     calc.add(plateL.group, plateR.group);
+    if (PLATE_LAMP.pin) for (const p of [plateL, plateR]) if (p.lamp) p.lamp.pin = true;
+    cabLamps = stack ? [] : [-1, 1].map((sx) => {
+      const lamp = new WorkLamp({ scale: CAB_LAMP.scale, power: CAB_LAMP.power });
+      lamp.pin = true;
+      lamp.group.position.set(sx * L.w * CAB_LAMP.x, L.h - CAB_LAMP.drop, L.d / 2 + 0.325 * CAB_LAMP.scale);
+      calc.add(lamp.group);
+      return lamp;
+    });
     title = new NeonSign({ minPx: 1.2 });
     const titleY = top + TITLE_UP;
     const tf = neonFrame({ x: 0, y: titleY, z: L.d * 0.2 });
@@ -321,6 +456,7 @@ const section: CinemaSection = {
     nixie.update(ft, { show: ns.show, roll: ns.roll, level: ft >= T.two57 - 0.35 ? 1 : 0 });
     plateL.update(t, { lamp: lampOn(ft, T.no + 0.15), level: 1 });
     plateR.update(t, { lamp: lampOn(ft, T.no + 0.22), level: 1 });
+    for (const lamp of cabLamps) lamp.setLevel(lampOn(ft, T.no + 0.22 + CAB_LAMP.lag));
     title.set(titleIds, strike(ft, T.no, 41));
     title.update(cin);
     const sciPose: PoseName = ft >= T.nobody ? 'shrug' : ft >= T.two57 ? 'pointL' : ft >= T.fatal ? 'shrug' : 'stand';
