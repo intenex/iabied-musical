@@ -6,6 +6,7 @@ import { CodexFigure, FIGURE_POSES, codexReady, sheetCard, type FigurePose } fro
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { CodexStrip, STRIP, GLYPH } from './pre-diagram.ts';
 import { VOICES } from '../look.ts';
+import { PS } from '../palette.ts';
 import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
@@ -55,6 +56,14 @@ const FRAME_AT = new THREE.Vector3(5.3, 0, 1.4);
 /** P1: the "?" draws on "can't", the frame's faint self-light in the dark */
 const MARK_DUR = 0.4;
 const FRAME_LIFT = 0.05;
+/** P1, the empty frame (sweep 7, lens B: it stood flat-lit in a black void, balanced on its bottom edge on nothing):
+ *  it hangs on two posts planted in the sand behind its side borders (`FRAME_POSTS`: thickness, how far they rise
+ *  past its top and go into the sand, m; `hang` lifts its bottom edge off the sand), and a cold moon key from up and
+ *  right of the lens lays a pool of light round it on the sand (`CELL_KEY`: offset from the frame's foot (world m),
+ *  power, cone (rad), softness, shadow bias; it casts the frame's and the posts' shadows), on with the cut on "What"
+ *  (a new shot: no fade in) and off again at the cut to P3 */
+const FRAME_POSTS = { w: 0.032, over: 0.09, under: 0.25, hang: 0.035 };
+const CELL_KEY = { off: new THREE.Vector3(1.4, 3.0, 1.8), power: 14, angle: 0.5, penumbra: 0.9, bias: -0.0006 };
 /** P1: when each ink layer draws (lead before its word, duration s) */
 const INK = { canoe: [0.05, 0.7], ship: [0.1, 0.9], bow: [0.05, 0.55], arrow: [0.0, 1.55] } as const;
 /** P1: the glyphs her brush draws (the two by her knee; the ship and the arrow ink themselves while she points along
@@ -188,8 +197,37 @@ interface State {
   sheet: ReturnType<typeof sheetCard>;
   skeptic: CodexFigure;
   lookout: CodexFigure;
+  /** P1's cold key on the empty frame (CELL_KEY) */
+  key: THREE.SpotLight;
 }
 let S: State;
+
+/** the two posts the empty frame hangs on (FRAME_POSTS): behind its side borders, leaning with it, planted in the sand */
+function framePosts(cin: { envMap: THREE.Texture }, strip: CodexStrip): THREE.Group {
+  const g = new THREE.Group();
+  const F = STRIP.frame;
+  const fr = strip.frame;
+  fr.root.updateMatrixWorld(true);
+  const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(fr.root.getWorldQuaternion(new THREE.Quaternion()));
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#6B4A2A'), roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.02 });
+  for (const side of [-1, 1]) {
+    const x = side * (F.w / 2 - 4);
+    const foot = fr.world(x, 0);
+    const top = fr.world(x, F.h);
+    const dir = top.clone().sub(foot).normalize();
+    // from FRAME_POSTS.under below the sand to FRAME_POSTS.over past the frame's top, just behind the card
+    const a = foot.clone().addScaledVector(dir, -(foot.y + FRAME_POSTS.under) / Math.max(dir.y, 0.5));
+    const b = top.clone().addScaledVector(dir, FRAME_POSTS.over);
+    const len = a.distanceTo(b);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(FRAME_POSTS.w, len, FRAME_POSTS.w), mat);
+    post.position.copy(a).add(b).multiplyScalar(0.5).addScaledVector(nrm, -(FRAME_POSTS.w / 2 + 0.006));
+    post.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    post.castShadow = true;
+    post.receiveShadow = true;
+    g.add(post);
+  }
+  return g;
+}
 
 function spans(T: PreTimes): Span[] {
   const cut = (x: number) => x - CUT_LEAD;
@@ -256,7 +294,16 @@ const section: CinemaSection = {
     const W = new PsShore(cin);
     const ship = new LatticeShip(cin);
     const strip = new CodexStrip(cin);
-    strip.place(STRIP_AT, FRAME_AT, -0.32);
+    strip.place(STRIP_AT, FRAME_AT.clone().add(new THREE.Vector3(0, FRAME_POSTS.hang, 0)), -0.32);
+    const posts = framePosts(cin, strip);
+    const key = new THREE.SpotLight(new THREE.Color(PS.moon), 0, 0, CELL_KEY.angle, CELL_KEY.penumbra, 2);
+    key.position.copy(FRAME_AT).add(CELL_KEY.off);
+    key.target.position.copy(FRAME_AT).add(new THREE.Vector3(0, 0.45, 0));
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 9;
+    key.shadow.bias = CELL_KEY.bias;
     const sheet = sheetCard(cin, ['pointer', 'fallen']);
     const skeptic = new CodexFigure(cin, 'skeptic').listen(voiceWords(ctx.clock, 'skeptic'));
     const lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
@@ -268,9 +315,9 @@ const section: CinemaSection = {
     lookout.speak(T.maybe, T.you2End, { words: words('Maybe they point a stick at you') });
     lookout.speak(T.and, T.deadEnd, { kind: 'whisper', words: words('And you fall over dead') });
     skeptic.speak(T.a, T.stick2End + 1.2, { kind: 'laugh' });
-    ctx.group.add(W.group, ship.group, strip.card.root, strip.frame.root, sheet.root, skeptic.root, lookout.root);
+    ctx.group.add(W.group, ship.group, strip.card.root, strip.frame.root, sheet.root, skeptic.root, lookout.root, posts, key, key.target);
     strip.ruleOnFrame(ctx.group);
-    S = { T, spans: spans(T), W, ship, strip, sheet, skeptic, lookout };
+    S = { T, spans: spans(T), W, ship, strip, sheet, skeptic, lookout, key };
   },
 
   update(ctx, sub) {
@@ -470,6 +517,10 @@ const section: CinemaSection = {
     void sheetDown;
     cin.shot(cam, look, { fov, aperture, focus });
     S.W.update(cin, { t, radius, intensity: fireI, ship: S.ship.lightInfo(), moon: sp.shot === 'P5' ? P5_MOON : 1 });
+    // P1's cold key on the empty frame: from the cut on "What" to the cut to P3
+    const cellOn = sp.shot === 'P1' && sub.frameT >= T.what - P1_CUT_LEAD;
+    S.key.intensity = cellOn ? CELL_KEY.power : 0;
+    S.key.visible = cellOn;
 
     function placeSheet(tt: number, slam: number, camPos: THREE.Vector3) {
       void camPos;
