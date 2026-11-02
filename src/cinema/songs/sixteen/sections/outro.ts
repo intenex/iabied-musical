@@ -95,8 +95,8 @@ const O9_AT = 8.8;
 const END_CARD_AT = 13.5;
 /** O9: the screens flip over this window (s from O9's start) */
 const FLIP_DUR = 3.6;
-/** O8: the lab at first light (0 night .. 1 full morning) */
-const EXT_DAWN = 0.5;
+/** O8: the lab at first light (0 night .. 1 full morning; sweep 7: 0.5 → 0.6, it read overcast at normal size) */
+const EXT_DAWN = 0.6;
 /** O8: the slow push in across the car park (m along the view, over the shot). Shorter in portrait: a push drifts
  *  the sign (right of centre) outward, and the narrow frame lost its end (round 3) */
 const O8_PUSH = { l: 5, p: 3 };
