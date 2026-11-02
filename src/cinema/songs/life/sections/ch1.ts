@@ -90,6 +90,14 @@ const RISE_FROM: Region = { panel: 'p2', x: 3.2, y: 0.25, w: 2.4, h: 0.36 };
 const RISE_TO = { pos: new THREE.Vector3(18.2, 1.42, 2.5), target: new THREE.Vector3(8.5, 1.3, 0.35), fov: 36, pfov: 60 };
 /** 9:16 ends nearer the wall, so the hanging fills more of the tall frame */
 const RISE_TO_P = { pos: new THREE.Vector3(16.4, 1.5, 1.35), target: new THREE.Vector3(9.5, 1.42, 0.2) };
+/**
+ * the pull back's pace (sweep 7: an even glide on screen). Close to the cloth a metre of the move sweeps the frame
+ * several times faster than out in the hall, so an ease on the path itself peaked early (9:16 29.2 px/frame at 109.8,
+ * the pan as the eye swung off the panel). The path is the same; its progress is warped so the picture moves at an
+ * even pace eased in and out: progress u from the eased share σ by σ = (1−b)(1−(1−u)^p) + b·u (fit to the path's own
+ * screen speed: p, b), the ease over [Rise, And − `end`] (s). `on`: per aspect.
+ */
+const RISE_PACE = { p: 2.5, b: 0.3, end: 0.3, on: { landscape: true, portrait: true } };
 /** the macro on the needle holes: a missile's arc at its top, sun raking */
 /** (centred on the unpicked fire round city B, set in setup) */
 let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
@@ -242,7 +250,8 @@ const section: CinemaSection = {
       METER.n.copy(lab.normal());
     } else if (k === 6) {
       const a = regionPose(cin, RISE_FROM, SHOT);
-      const u = minJerk(Math.min(1, Math.max(0, (t - T.rise) / (T.and - T.rise - 0.3))));
+      const s = minJerk(Math.min(1, Math.max(0, (t - T.rise) / (T.and - T.rise - RISE_PACE.end))));
+      const u = (cin.portrait ? RISE_PACE.on.portrait : RISE_PACE.on.landscape) ? risePace(s) : s;
       // the shaft grows as the hall opens up (thin while the captions are still in frame)
       riseAir = AIR.base + (AIR.rise - AIR.base) * u * u;
       const end = cin.portrait ? RISE_TO_P : RISE_TO;
@@ -298,3 +307,16 @@ function stitchNeedle(i: number, id: string, ft: number, t: number) {
 
 void panelPoint;
 export default section;
+
+/** the pull back's progress u for an eased share σ of its screen travel (RISE_PACE: inverts σ(u) by bisection) */
+function risePace(sig: number) {
+  const { p, b } = RISE_PACE;
+  const f = (u: number) => (1 - b) * (1 - Math.pow(1 - u, p)) + b * u;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2;
+    if (f(m) < sig) lo = m;
+    else hi = m;
+  }
+  return (lo + hi) / 2;
+}
