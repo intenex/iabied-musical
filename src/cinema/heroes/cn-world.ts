@@ -430,11 +430,17 @@ export interface Clearing {
   /** 0..1 how flat the grass is pressed (1) */
   press?: number;
 }
+/** a stream's course through the grass (CnWorld.update `channel`): up to CHAN_MAX points [x, z, half width m] along it;
+ *  no blade grows closer to the line than the half width there (± a little per blade, so the banks are ragged), and the
+ *  blades on the lip lean out over the water */
+export type Channel = readonly (readonly [number, number, number])[];
+export const CHAN_MAX = 32;
 
 const GRASS_HEAD = /* glsl */ `
   attribute float aI;
   uniform vec2 uCenter; uniform float uCell, uSide, uRadius, uInner, uHMul, uWMul, uT, uWind, uGust;
   uniform vec2 uWindDir; uniform vec4 uClear[8];
+  uniform vec4 uChan[${CHAN_MAX}]; uniform float uChanN;
   varying float vH; varying float vSeed; varying float vX; varying vec3 vWP; varying float vDry; varying float vFlat;
   ${H_GLSL}
   vec2 gh22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
@@ -468,6 +474,22 @@ const GRASS_HEAD = /* glsl */ `
       if(kk*pr > flatK){ flatK = kk*pr; lean = vec3(normalize(dv + 1e-4).x, 0.0, normalize(dv + 1e-4).y); }
       H *= mix(1.0, 0.7, kk*pr);
       b.keep *= step(0.2, 1.0 - kk*pr*0.45 + 0.2*seed);
+    }
+    // a stream's course (uChan, uChanN points): no blades in the water; those on the lip lean out over it
+    if (uChanN > 1.5) {
+      float dmin = 1e9; float hw = 0.0; vec2 away = vec2(0.0);
+      for (int k = 0; k < ${CHAN_MAX - 1}; k++) {
+        if (float(k) >= uChanN - 1.0) break;
+        vec4 q0 = uChan[k]; vec4 q1 = uChan[k + 1];
+        vec2 ab = q1.xy - q0.xy;
+        float hq = clamp(dot(bxz - q0.xy, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+        vec2 dq = bxz - q0.xy - ab * hq;
+        float d = length(dq);
+        if (d < dmin) { dmin = d; hw = mix(q0.z, q1.z, hq); away = dq; }
+      }
+      b.keep *= step(hw, dmin + 0.14 * (seed - 0.5));
+      float lipK = 1.0 - smoothstep(hw, hw + 0.3, dmin);
+      if (lipK * 0.55 > flatK) { flatK = lipK * 0.55; lean = vec3(-normalize(away + 1e-4).x, 0.0, -normalize(away + 1e-4).y); }
     }
     b.flatK = flatK;
     b.base = vec3(bxz.x, groundY(bxz) - 0.01, bxz.y);
@@ -512,6 +534,8 @@ function grassMaterial(env: THREE.Texture, o: { cell: number; side: number; radi
     uGust: { value: 0.6 },
     uWindDir: { value: new THREE.Vector2(0.8, -0.6) },
     uClear: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    uChan: { value: Array.from({ length: CHAN_MAX }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    uChanN: { value: 0 },
     uTransl: { value: 1 },
   };
   m.onBeforeCompile = (sh) => {
@@ -913,6 +937,8 @@ export interface WorldState {
   grassHeight?: number;
   grassAt?: { x: number; z: number };
   clear?: Clearing[];
+  /** a stream's course through the grass (none = no stream) */
+  channel?: Channel;
   moonlight?: number;
   shadowAt?: { x: number; z: number };
   shadowSize?: number;
@@ -1047,6 +1073,9 @@ export class CnWorld {
         const c = cl[i];
         f.u.uClear.value[i].set(c ? c.x : 0, c ? c.z : 0, c ? c.r : 0, c ? (c.press ?? 1) : 0);
       }
+      const ch = s.channel ?? [];
+      f.u.uChanN.value = Math.min(CHAN_MAX, ch.length);
+      for (let i = 0; i < Math.min(CHAN_MAX, ch.length); i++) f.u.uChan.value[i].set(ch[i][0], ch[i][1], ch[i][2], 0);
     }
     if (this.dew) {
       this.dew.u.uJit.value.copy(jit);
