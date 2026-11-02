@@ -103,8 +103,10 @@ const POSTER_CREEP = 0.05;
 /** C, 9:16: a panel close-up (panel 2 on "words", panel 3 on "yesterday") stands back far enough that the whole panel AND
  *  the poster's printed foot (THE GUARD NOW KNOWS THIS SHAPE, DAYS SINCE LAST RANG) sit above the read-along, which
  *  lies on the dark wall under the poster (round 3: the line sat on the foot's black lettering): the lens's distance (m)
- *  and how far below the panel's centre it aims (m). 16:9 keeps its framing (its line sits under the panel already). */
-const POSTER_PANEL_P = { d: 0.99, drop: 0.13 };
+ *  and how far below the panel's centre it aims (m). 16:9 keeps its framing (its line sits under the panel already).
+ *  (sweep 7: 0.99 / 0.13 → 0.85 / 0.18, nearer and lower: the panel fills the frame and the title band, which the narrow
+ *  frame cut at both edges, "E GUARD LEARNED TO", is out of it) */
+const POSTER_PANEL_P = { d: 0.85, drop: 0.18 };
 /** B: the push from the guard onto its LISTEN FOR card runs from CARD_PUSH_LEAD s before "listen" to CARD_PUSH_END s
  *  after "escape", one min-jerk move from rest (0.7 s after the first push lands on "guard") to rest (a few frames before
  *  the cut to the poster). Round 3: it ran 1.85 s (0.5 / 0.3) and peaked at 32 px a frame in 9:16, 26 in 16:9. */
