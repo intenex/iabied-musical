@@ -846,6 +846,9 @@ const POOL_R = 0.235;
  *  the pool's rim over the shoulder and down; the ribbon is `top` x its radius where it leaves the pool, `side` x down
  *  the side; the drop at its end is `drop` x the radius, a teardrop that swells as it runs */
 const DRIP = { top: 1.5, side: 0.8, drop: 1.35 };
+/** the plate's height: its well's top (0.03 above it) meets the fat's flattened underside (FAT_Y - 0.075), so the
+ *  fat rests on it (at -0.5 the fat's belly hovered ~3 cm above the plate) */
+const PLATE_Y = -0.468;
 class BearFatSet {
   readonly group = new THREE.Group();
   private stream: THREE.Mesh;
@@ -868,7 +871,7 @@ class BearFatSet {
       new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0.6, 0.03), new THREE.Vector2(0.66, 0.06), new THREE.Vector2(0.64, 0.065), new THREE.Vector2(0.55, 0.035), new THREE.Vector2(0, 0.03)], 64),
       phys({ color: new THREE.Color(IC.cream), roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, envK: 0.9 }),
     );
-    plate.position.y = -0.5;
+    plate.position.y = PLATE_Y;
     this.group.add(plate);
     // ---- the slab: three soft lobes smoothly joined, flattened, a lumpy rind, a gently undulating top
     const S1 = new Sculpt();
