@@ -85,19 +85,24 @@ const R_SIGN: Region = { panel: 'p2', x: 4.98, y: 0.27, w: 1.72, h: 0.3 };
 const R_AFTER: Region = { panel: 'p2', x: 5.17, y: 0.29, w: 1.3, h: 0.3 };
 /** the pull back on "Rise": from the panel to the hall (world points) */
 const RISE_FROM: Region = { panel: 'p2', x: 3.2, y: 0.25, w: 2.4, h: 0.36 };
-/** the end of the pull back: out in the hall east of Panel 2, looking west along the north wall: the hanging
- * receding, the sun's first edge raking along it from the east window behind us, its gold band on the floor */
-const RISE_TO = { pos: new THREE.Vector3(18.2, 1.42, 2.5), target: new THREE.Vector3(8.5, 1.3, 0.35), fov: 36, pfov: 60 };
+/** the end of the pull back (sweep 7, critic-w2 #3: it ended out in the hall on ~65% blank wall): back by the wall
+ * at the hanging's height, east of Panel 2, looking west along the north wall: the chronicle fills the upper half and
+ * recedes to the east window's light at the far end (as the v3 hall shot `HALL_END` does) */
+const RISE_TO = { pos: new THREE.Vector3(17.4, 1.45, 1.05), target: new THREE.Vector3(13.3, 1.5, 0.07), fov: 36 };
+/** the pull back's exposure trim at its end (eased in with the move; 1 = the meter's): the linen keeps its colour
+ * instead of washing to peach on the bright wall */
+const RISE_EXPOSURE = 0.8;
 /** 9:16 ends nearer the wall, so the hanging fills more of the tall frame */
-const RISE_TO_P = { pos: new THREE.Vector3(16.4, 1.5, 1.35), target: new THREE.Vector3(9.5, 1.42, 0.2) };
+const RISE_TO_P = { pos: new THREE.Vector3(16.2, 1.48, 0.8), target: new THREE.Vector3(13.0, 1.52, 0.07), fov: 50 };
 /**
- * the pull back's pace (sweep 7: an even glide on screen). Close to the cloth a metre of the move sweeps the frame
- * several times faster than out in the hall, so an ease on the path itself peaked early (9:16 29.2 px/frame at 109.8,
- * the pan as the eye swung off the panel). The path is the same; its progress is warped so the picture moves at an
- * even pace eased in and out: progress u from the eased share σ by σ = (1−b)(1−(1−u)^p) + b·u (fit to the path's own
- * screen speed: p, b), the ease over [Rise, And − `end`] (s). `on`: per aspect.
+ * the pull back's pace warp (sweep 7, window 7). For the old end out in the hall, a metre of the move near the cloth
+ * swept the frame several times faster than out in the hall, so an ease on the path peaked early (9:16 29.2 px/frame
+ * at 109.8); the warp evened it: progress u from the eased share σ by σ = (1−b)(1−(1−u)^p) + b·u (fit to that path's
+ * screen speed: p, b), the ease over [Rise, And − `end`] (s). The end by the wall (window 9) keeps the camera near the
+ * cloth all the way, so the plain min-jerk ease is already an even glide (16:9 6.5, 9:16 10.2 px/f, no kinks) and the
+ * warp is OFF in both aspects (`on`); refit p, b before turning it back on for another end.
  */
-const RISE_PACE = { p: 2.5, b: 0.3, end: 0.3, on: { landscape: true, portrait: true } };
+const RISE_PACE = { p: 2.5, b: 0.3, end: 0.3, on: { landscape: false, portrait: false } };
 /** the macro on the needle holes: a missile's arc at its top, sun raking */
 /** (centred on the unpicked fire round city B, set in setup) */
 let R_HOLES: Region = { panel: 'p2', x: 1.62, y: 0.3, w: 0.26, h: 0.1 };
@@ -233,7 +238,7 @@ const section: CinemaSection = {
     for (const n of needles) n.group.visible = false;
     const starts = [0, T.breath0 - 0.1, T.we - 0.1, T.if - 0.1, T.where2 - 0.1, T.its - 0.1, T.rise - 0.1, T.and - 0.1];
     const k = shotAt(starts, ft);
-    let riseAir = AIR.base;
+    let riseAir = AIR.base, riseEx = 1;
     if (k === 0) {
       if (cin.portrait) {
         const e = hangEdges(cin, P_WAR.yaw, SHOT.pfov);
@@ -298,10 +303,11 @@ const section: CinemaSection = {
       const u = (cin.portrait ? RISE_PACE.on.portrait : RISE_PACE.on.landscape) ? risePace(s) : s;
       // the shaft grows as the hall opens up (thin while the captions are still in frame)
       riseAir = AIR.base + (AIR.rise - AIR.base) * u * u;
+      riseEx = 1 + (RISE_EXPOSURE - 1) * u;
       const end = cin.portrait ? RISE_TO_P : RISE_TO;
       const pos = a.pos.clone().lerp(end.pos, u);
       const target = a.target.clone().lerp(end.target, u);
-      const fov = a.fov + ((cin.portrait ? RISE_TO.pfov : RISE_TO.fov) - a.fov) * u;
+      const fov = a.fov + ((cin.portrait ? RISE_TO_P.fov : RISE_TO.fov) - a.fov) * u;
       cin.shot(pos, target, { fov, aperture: 0.002 });
       METER.p.copy(a.subject).lerp(end.target, u);
       METER.n.set(0, 0, 1);
@@ -311,7 +317,7 @@ const section: CinemaSection = {
     for (const w of [w1, w2, w2k]) w.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
     hall.air = k === 6 ? riseAir : k === 7 ? AIR.macro : k === 5 ? AIR.label : AIR.base;
-    hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : 1 });
+    hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : k === 6 ? riseEx : 1 });
     if (k === 5) labelGrade(cin); // the label is read: no bloom or halation on its near-black print
   },
   lyrics: () => ({ ...LIFE, place: 'low' }),
