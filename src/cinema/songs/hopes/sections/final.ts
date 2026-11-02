@@ -60,6 +60,13 @@ const GATHER = 1.3;
 /** B: letters falling past the plinth, and those that glide onto the shelf around it */
 const FALL_N = 46;
 const SHELF_N = 7;
+/** B: the fallers keep clear of the lens and of the museum spot's near beam (sweep 7, critic-i #1: in 9:16 a letter
+ *  fluttering a few cm past the spot's lamp, ~0.3 m from the lens, bloomed into a white square a third of the frame
+ *  wide; 16:9 milder). In plan, each faller's line of fall moves out to `lens` (m; [16:9, 9:16], the same size in frame
+ *  at each aspect's lens) from B's camera at its closest, then sideways out of the beam's wedge (half-width `spread` x
+ *  the distance along it + `side` for the flutter and the letter's size, + up to `scatter` so they don't line its edge)
+ *  from the lamp to `reach` (m) along it, and at least `lamp` (m) from the lamp itself (hc-cabinet beamWorld) */
+const FALL_CLEAR = { lens: [0.3, 0.42], reach: 0.55, spread: 0.26, side: 0.1, scatter: 0.08, lamp: 0.16 };
 /** B: the button chord lands this long after "things!"² ends; the cabinet sinks to dark over the tail */
 const BUTTON_LAG = 0.12;
 const SINK = 0.9;
@@ -186,8 +193,35 @@ function swirlPose(t: number, i: number) {
   };
 }
 
+/** B: a faller's plan position (x, z) moved clear of the lens and the museum spot's near beam (FALL_CLEAR) */
+function clearFall(x: number, z: number, j: number, lens: THREE.Vector3, P: boolean): [number, number] {
+  const dx = x - lens.x;
+  const dz = z - lens.z;
+  const d = Math.hypot(dx, dz);
+  const near = FALL_CLEAR.lens[P ? 1 : 0];
+  if (d < near) {
+    x = lens.x + (dx * near) / Math.max(d, 1e-4);
+    z = lens.z + (dz * near) / Math.max(d, 1e-4);
+  }
+  const b = W.cab.beamWorld();
+  if (!b) return [x, z];
+  const al = Math.hypot(b.aim.x - b.from.x, b.aim.z - b.from.z);
+  const ax = (b.aim.x - b.from.x) / al;
+  const az = (b.aim.z - b.from.z) / al;
+  const qx = x - b.from.x;
+  const qz = z - b.from.z;
+  // along the beam and across it (plan)
+  const s = qx * ax + qz * az;
+  const r = -qx * az + qz * ax;
+  if (s <= -FALL_CLEAR.lamp || s >= FALL_CLEAR.reach) return [x, z];
+  const half = Math.max(FALL_CLEAR.spread * Math.max(s, 0) + FALL_CLEAR.side, Math.sqrt(Math.max(0, FALL_CLEAR.lamp ** 2 - s * s)));
+  if (Math.abs(r) >= half) return [x, z];
+  const r2 = (r < 0 ? -1 : 1) * (half + FALL_CLEAR.scatter * hash(j * 8.7 + 2));
+  return [b.from.x + ax * s - az * r2, b.from.z + az * s + ax * r2];
+}
+
 /** B: letter i falling past the plinth (in front of the cabinet) or gliding onto its shelf */
-function fallPose(t: number, i: number) {
+function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean) {
   const plinth = W.cab.emptyWorld();
   const shelfY = plinth.y - 0.066 * (CAB_H / 2) - 0.002;
   if (i < SHELF_N) {
@@ -207,8 +241,7 @@ function fallPose(t: number, i: number) {
   const j = i - SHELF_N;
   const start = T.we2 - B_LEAD - 0.6 + 4.2 * hash(j * 2.3 + 1);
   const u = t - start;
-  const x0 = plinth.x + (hash(j * 4.1) - 0.5) * 0.75;
-  const z0 = plinth.z + 0.12 + 0.3 * hash(j * 6.9);
+  const [x0, z0] = clearFall(plinth.x + (hash(j * 4.1) - 0.5) * 0.75, plinth.z + 0.12 + 0.3 * hash(j * 6.9), j, lens, P);
   const y = plinth.y + 0.45 - u * (0.16 + 0.08 * hash(j));
   const fl = Math.sin(u * (2.2 + hash(j * 3) * 1.5) + j);
   return {
@@ -350,7 +383,9 @@ const section: CinemaSection = {
     // ---- the letters
     for (let i = 0; i < SWIRL_N; i++) W.swirl.pose(i, s === 'A' ? swirlPose(t, i) : { pos: V(0, -5, 0), show: 0 });
     W.swirl.commit();
-    for (let i = 0; i < FALL_N; i++) W.fall.pose(i, s === 'B' ? fallPose(t, i) : { pos: V(0, -5, 0), show: 0 });
+    // (the fallers keep clear of B's camera where it ends, nearest them)
+    const lens = s === 'B' ? camFor(ctx, 'B', T.t1).pos : null;
+    for (let i = 0; i < FALL_N; i++) W.fall.pose(i, lens ? fallPose(t, i, lens, ctx.cin.portrait) : { pos: V(0, -5, 0), show: 0 });
     W.fall.commit();
     // ---- the tally: every hope in, none granted
     W.tally.set({ pos: OFFICE.slots.tally, received: FINAL.tally.received, plus: FINAL.tally.plus, granted: 0, show: s === 'A' ? 1 : 0, glow: 0.6 });
