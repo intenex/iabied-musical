@@ -58,9 +58,9 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  *     nod, tilt, turn                   head: nod (+ down), tilt (+ toward its left), turn (+ toward its left)
  *     arms                              a named pose or a weighted mix { sing: 0.7, rest: 0.3 } (ARM_POSES);
  *                                       use armsAt() for a performed timeline keyed on word times
- *     ik                                { L?, R?, wL?, wR?, fingL?, palmL?, fingR?, palmR? } world WRIST
- *                                       targets blended over the arms (weight 0..1), optional world finger
- *                                       and palm directions. To put a FINGERTIP or PALM on a point, use
+ *     ik                                { L?, R?, wL?, wR?, fingL?, palmL?, fingR?, palmR?, poleL?, poleR? }
+ *                                       world WRIST targets blended over the arms (weight 0..1), optional world
+ *                                       finger and palm directions and where the elbow points. To put a FINGERTIP or PALM on a point, use
  *                                       person.wristFor(side, 'pinch' | 'tip' | 'palm' | 'grip', point, fing, palm)
  *     hands                             { L?, R? } finger shapes overriding the pose's (HAND_SHAPES)
  *     smile                             0..1 (the crooner is 1, always; others default 0.25)
@@ -86,6 +86,7 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  *   sing      an open singer's gesture with the left hand (the crooner: the left hand opens out)
  *   heart     the left hand on the heart
  *   wave      a deprecating little wave, left hand up at the shoulder (the wave's waggle comes from t)
+ *   waveNear  the little wave kept in close by his shoulder (beside something that stands at his left hand)
  *   waveBig   the right arm up overhead, waving (the friend at the rail)
  *   tip       the left hand up at the hat brim (used by `hat`; you rarely need it directly)
  *   snap      the left hand thrust toward camera, finger and thumb ready to snap ("Maestro!")
@@ -138,7 +139,7 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  */
 
 // ====================================================================== types
-export const ARM_POSES = ['rest', 'sing', 'heart', 'wave', 'waveBig', 'tip', 'snap', 'pinch', 'present', 'shrug', 'point', 'hips', 'rail', 'hold', 'flash', 'wash', 'stamp', 'sweep', 'bow', 'offer'] as const;
+export const ARM_POSES = ['rest', 'sing', 'heart', 'wave', 'waveBig', 'tip', 'snap', 'pinch', 'present', 'shrug', 'point', 'hips', 'rail', 'hold', 'flash', 'wash', 'stamp', 'sweep', 'bow', 'offer', 'waveNear'] as const;
 export type ArmPose = (typeof ARM_POSES)[number];
 export type ArmMix = Partial<Record<ArmPose, number>>;
 export type MouthShape = 'closed' | 'A' | 'E' | 'O' | 'F' | 'smile';
@@ -154,6 +155,10 @@ export interface IkTargets {
   palmL?: THREE.Vector3Like;
   fingR?: THREE.Vector3Like;
   palmR?: THREE.Vector3Like;
+  /** where the elbow points (world direction), blended in by wL/wR: an arm that must go round something (the final's
+   *  knob reach goes round the barometer's case with the elbow forward and low) */
+  poleL?: THREE.Vector3Like;
+  poleR?: THREE.Vector3Like;
 }
 
 export interface PersonPose {
@@ -268,15 +273,27 @@ export const ARM_DEFS: Record<ArmPose, PoseDef> = {
   // (mv7, No. 16 only) 'present' held forward, toward the house: the open palm offered in front of him rather than out
   // to his side (where the parlour barometer stands at his left hand in the final)
   offer: { L: { w: [0.26, -0.08, 0.42], fing: [0.45, 0.05, 0.9], palm: [0, 1, 0.05], pole: [0.25, -1, -0.3], hand: 'open' }, R: restR },
+  // (mv7) a small wave by his shoulder, the hand kept in close: the final's barometer stands at his left hand, 0.5 m
+  // out and 0.28 m forward, and 'wave' put his fingers on its case (No. 16 collide rows 33, 38, 39)
+  waveNear: { L: { w: [0.235, 0.12, 0.12], fing: [0.06, 1, 0.08], palm: [0.2, 0, 1], pole: [0.6, -0.8, -0.3], hand: 'open' }, R: restR },
 };
 /** the crooner's right hand between lines: the megaphone held by its handle at his hip, pointing forward */
 export const CROONER_REST: ArmDef = { w: [-0.2, -0.24, 0.2], fing: [1, -0.05, 0.08], palm: [0.05, 1, 0.05], pole: [-0.6, -0.4, -0.6], hand: 'grip' };
 /** where the megaphone sits at his mouth (head space): the mouthpiece's offset forward of the lips, its droop and its swing to his right */
 export const MEGA_AT_MOUTH = { ahead: 0.012, droop: 0.14, swing: -0.12 };
 /** turned round ("whisper"): its droop and swing to his right once the bell is at his lips (turned out to the side, so
- *  the cone reads side-on and his face stays in view), the way it spins (−1: the bell swings out to his right), and
- *  how far it's carried forward mid-turn (head units) so it clears his nose and the boater's brim */
-export const MEGA_REV = { droop: 0.2, swing: -0.55, turn: -1, push: 0.09 };
+ *  the cone reads side-on and his face stays in view), and the way it spins (−1: the bell swings out to his right) */
+export const MEGA_REV = { droop: 0.2, swing: -0.55, turn: -1 };
+/** (mv7 w7) the turn's path, as fractions of megaRev (drive it LINEARLY: each phase eases itself). He takes it off his
+ *  lips, out `away` (head units) along a line `side` rad round to his right over `out` and `rise` higher over `up`, so
+ *  it spins beside his face, not across it; it spins round its handle over `spin` (the bell out to his right first);
+ *  then it comes down again and straight back in, the bell to his lips (the same phases mirrored). Turned back
+ *  (megaRev 1 -> 0) it runs the other way. r2 spun it right in front of his lips with a 9 cm push in 0.45 s, and the
+ *  cone swept across his chin in about three blurred frames (sweep 7 A8; ch1 63.8, ch2 108.9, the final 196.1).
+ *  Straight out in front of him the arm is nearly straight and the turned bell lies along the forearm: window 6 spun it
+ *  lower (drop 0.22) and the bell came round into his shirt and sleeve; out to the side and a little up, the forearm
+ *  falls away below it (bell to sleeve >= 5 cm by probe). Probe any change with `collide.mts --rig-self` */
+export const MEGA_PATH = { away: 0.22, side: 1.1, rise: 0.02, out: [0, 0.3], up: [0.08, 0.32], spin: [0.28, 0.72] } as const;
 
 export interface ArmsAtOpts {
   lead?: number;
@@ -795,10 +812,13 @@ export class AlPerson {
         const pm = s === 'L' ? ik.palmL : ik.palmR;
         if (fg) solved[s].fing.lerp(this.dirToChest(vec(fg)), wgt).normalize();
         if (pm) solved[s].palm.lerp(this.dirToChest(vec(pm)), wgt).normalize();
+        const pl = s === 'L' ? ik.poleL : ik.poleR;
+        if (pl) solved[s].pole.lerp(this.dirToChest(vec(pl)), wgt).normalize();
       }
     }
     // the waves' waggle (about the forearm's axis, at the wrist)
-    const wag = (mix.wave ?? 0) > 0.01 ? Math.sin(t * Math.PI * 2 * 2.4) * 0.3 * Math.min(1, mix.wave ?? 0) : 0;
+    const wv = (mix.wave ?? 0) + (mix.waveNear ?? 0);
+    const wag = wv > 0.01 ? Math.sin(t * Math.PI * 2 * 2.4) * 0.3 * Math.min(1, wv) : 0;
     const wagR = (mix.waveBig ?? 0) > 0.01 ? Math.sin(t * Math.PI * 2 * 1.8) * 0.42 * Math.min(1, mix.waveBig ?? 0) : 0;
     this.solveArm('L', solved.L, wag);
     this.solveArm('R', solved.R, wagR);
@@ -901,12 +921,19 @@ export class AlPerson {
   }
   /** the right hand's chest-space wrist and directions that put the megaphone at his mouth (rev 1 = turned round).
    *  rev in between TURNS it round (r2): the megaphone spins about its handle (the hand turning with it) while the
-   *  handle slides out along the axis, so the bell arrives at his lips; r1 swapped the two poses at rev 0.5 (a pop). */
+   *  handle slides out along the axis, so the bell arrives at his lips; r1 swapped the two poses at rev 0.5 (a pop).
+   *  (mv7 w7) It turns beside his face: off his lips, out to his right and up, round, down and back in (MEGA_PATH). */
   private handFrameForMega(rev: number) {
     const P = this.P!;
     const A = MEGA_AT_MOUTH;
     const R = MEGA_REV;
-    const e = sstep(0, 1, rev);
+    const Q = MEGA_PATH;
+    const r = Math.min(1, Math.max(0, rev));
+    // each phase and its mirror: out and back in (away, side), up and down again (rise), the spin itself (e)
+    const bump = (p: readonly [number, number]) => sstep(p[0], p[1], r) * (1 - sstep(1 - p[1], 1 - p[0], r));
+    const e = sstep(Q.spin[0], Q.spin[1], r);
+    const off = bump(Q.out);
+    const high = bump(Q.up);
     const mouth = new THREE.Vector3(...RIG.mouth);
     const qm = new THREE.Quaternion().setFromEuler(new THREE.Euler(A.droop + (R.droop - A.droop) * e, A.swing + (R.swing - A.swing) * e, 0, 'YXZ'));
     const ax = new THREE.Vector3(0, 0, 1).applyQuaternion(qm);
@@ -918,7 +945,12 @@ export class AlPerson {
     const O0 = mouth.clone().addScaledVector(ax, A.ahead);
     const Xm0 = new THREE.Vector3().crossVectors(Ym, ax);
     const G = O0.clone().addScaledVector(Xm0, g.x).addScaledVector(Ym, g.y).addScaledVector(ax, g.z);
-    G.addScaledVector(ax, slide * e + R.push * Math.sin(Math.PI * e));
+    G.addScaledVector(ax, slide * e);
+    // out in front of him, `side` rad round to his right, and up a little while it turns (head space: +x his left,
+    // +y up, +z forward)
+    G.x -= Q.away * Math.sin(Q.side) * off;
+    G.z += Q.away * Math.cos(Q.side) * off;
+    G.y += Q.rise * high;
     const th = R.turn * Math.PI * e;
     const Zm = ax.clone().applyAxisAngle(Ym, th);
     const Xm = Xm0.clone().applyAxisAngle(Ym, th);

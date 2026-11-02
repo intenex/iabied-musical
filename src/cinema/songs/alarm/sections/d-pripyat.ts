@@ -42,6 +42,19 @@ export const WED_CAM = {
   port: { pos: new THREE.Vector3(0.05, 1.35, 4.6), look: new THREE.Vector3(-0.2, 1.55, -2.6), fov: 46 },
 };
 
+/** (mv7 w9) the wedding's designed light (was one wide spot and a point light: every surface the same grey). `key`: the
+ *  chandelier's spot, narrowed to a pool on the couple (pos, aim, intensity, cone rad, penumbra); `rim`: a lamp high
+ *  behind them by the drape, rimming their heads, shoulders and the bride's veil off the curtain; `room`: the room's
+ *  fill (the walls and the drape's edges fall off into shadow); `focus`/`aperture`: the lens on the couple, the window's
+ *  mullions and the fallout soft in front of them */
+export const WED_LIGHT = {
+  key: { pos: new THREE.Vector3(-1.9, 2.9, -0.9), at: new THREE.Vector3(0.3, 1.45, -2.65), power: 30, cone: 0.3, pen: 0.55 },
+  rim: { pos: new THREE.Vector3(1.0, 3.0, -3.75), at: new THREE.Vector3(0.25, 1.5, -2.6), power: 16, cone: 0.42, pen: 0.5 },
+  room: 4,
+  focus: new THREE.Vector3(0.28, 1.5, -2.65),
+  aperture: 0.01,
+};
+
 // ---------------------------------------------------------------- textures
 function glowTex() {
   const [cv, c] = mkCanvas(256, 256);
@@ -499,10 +512,14 @@ export class Wedding {
     this.roomLight = new THREE.PointLight(0xffffff, 3, 9, 1.8);
     this.roomLight.position.set(0.6, 2.9, -1.6);
     g.add(this.roomLight);
-    const keyIn = new THREE.SpotLight(0xffffff, 18, 14, 0.5, 0.6, 1.4);
-    keyIn.position.set(-2.5, 2.6, -0.6);
-    keyIn.target.position.set(0.3, 1.2, -2.6);
+    const keyIn = new THREE.SpotLight(0xffffff, WED_LIGHT.key.power, 14, WED_LIGHT.key.cone, WED_LIGHT.key.pen, 1.4);
+    keyIn.position.copy(WED_LIGHT.key.pos);
+    keyIn.target.position.copy(WED_LIGHT.key.at);
     g.add(keyIn, keyIn.target);
+    const rim = new THREE.SpotLight(0xffffff, WED_LIGHT.rim.power, 8, WED_LIGHT.rim.cone, WED_LIGHT.rim.pen, 1.4);
+    rim.position.copy(WED_LIGHT.rim.pos);
+    rim.target.position.copy(WED_LIGHT.rim.at);
+    g.add(rim, rim.target);
     this.flashLight = new THREE.PointLight(0xffffff, 0, 10, 1.4);
     this.flashLight.position.set(-1.0, 2.3, -1.4);
     g.add(this.flashLight);
@@ -573,7 +590,7 @@ export class Wedding {
     this.dust.update(t);
     (this.dust.mat.uniforms.uAmt as THREE.IUniform).value = o.fallout;
     this.dust.points.visible = o.fallout > 0.001;
-    this.roomLight.intensity = 9 * (1 + 0.02 * Math.sin(t * 50));
+    this.roomLight.intensity = WED_LIGHT.room * (1 + 0.02 * Math.sin(t * 50));
   }
   /** the flash's brightness 0..1 at seconds since it fired (for the grade's white frame) */
   static flashFrame(tFlash: number) {

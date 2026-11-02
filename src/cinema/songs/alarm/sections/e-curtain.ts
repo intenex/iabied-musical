@@ -147,10 +147,12 @@ export class FireCurtain {
 
   update(t: number) {
     const d = this.down(t);
-    this.cloth.position.y = (1 - d) * FC.FLY;
-    // the landing: the cloth swings a hair toward the house and back
+    // the landing: the hem swings a hair toward the house and back. (mv7) It hangs from its fly lines, so it swings
+    // about its TOP edge: r3 pivoted it on the hem, and the top went 0.1 m toward the house, through the valance
     const since = t - (this.t0 + this.dur);
-    this.cloth.rotation.x = since > 0 ? FC.SWING * Math.exp(-since * FC.SWING_DECAY) * Math.sin(since * 5.5) : 0;
+    const sw = since > 0 ? FC.SWING * Math.exp(-since * FC.SWING_DECAY) * Math.sin(since * 5.5) : 0;
+    this.cloth.rotation.x = -sw;
+    this.cloth.position.set(0, (1 - d) * FC.FLY + CURTAIN.H * (1 - Math.cos(sw)), CURTAIN.H * Math.sin(sw));
     this.group.visible = d > 0;
     for (const m of this.rippleMats) m.uniforms.uT.value = t;
     this.ban.update(t);

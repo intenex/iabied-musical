@@ -4,6 +4,7 @@ import { silver } from '../../../heroes/al-film.ts';
 import { lifeboatGeometry } from './c-ship.ts';
 import { V2 } from '../copy.ts';
 import { fillFitted } from '../../../kit/fit.ts';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /**
  * THE BOAT DECK (v2, builder C): a stretch of the liner's boat deck at human scale (metres), authored in
@@ -36,6 +37,45 @@ const h1 = (n: number) => {
 
 function mat(cin: Cinema, tone: number, o: THREE.MeshStandardMaterialParameters = {}) {
   return new THREE.MeshStandardMaterial({ color: silver(tone), roughness: 0.6, metalness: 0, envMap: cin.envMap, envMapIntensity: 0.03, ...o });
+}
+
+/** (mv7 w8) the rail's teak cap: a varnished, rounded rail with long grain. r3's was a flat grey box, and in the pass
+ *  insert it fills most of the frame. `tone` its mean value, `tile` m of rail per texture tile, `round` the edges'
+ *  radius (m), `coat` the varnish (clearcoat, its roughness) */
+export const CAP = { tone: 0.42, tile: 0.7, round: 0.014, coat: 0.75, coatRough: 0.22 };
+function capGrainTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = 'rgb(208,208,208)';
+  g.fillRect(0, 0, 1024, 128);
+  // long grain lines, gently wavy, light and dark, some paired (quarter-sawn teak)
+  for (let i = 0; i < 70; i++) {
+    const y0 = h1(i * 3.1) * 128;
+    const amp = 1 + h1(i * 7.7) * 4;
+    const ph = h1(i * 1.9) * 6.28;
+    const v = 150 + Math.round(h1(i * 5.3) * 90);
+    g.strokeStyle = `rgba(${v},${v},${v},${0.25 + h1(i * 2.2) * 0.45})`;
+    g.lineWidth = 0.6 + h1(i * 4.4) * 2.2;
+    g.beginPath();
+    for (let x = 0; x <= 1024; x += 16) {
+      const y = y0 + amp * Math.sin((x / 1024) * Math.PI * 2 * (1 + (i % 3)) + ph);
+      if (x === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  // pores: short dark dashes along the grain
+  for (let i = 0; i < 900; i++) {
+    const x = h1(i * 0.37) * 1024, y = h1(i * 0.91 + 3) * 128;
+    g.fillStyle = `rgba(90,90,90,${0.15 + h1(i * 1.3) * 0.3})`;
+    g.fillRect(x, y, 3 + h1(i * 2.9) * 9, 0.8);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
 }
 
 /** deck planking: long planks with black caulking seams and butt joints, worn grain */
@@ -297,6 +337,9 @@ export class BoatDeck {
   readonly boat = new THREE.Group();
   /** (mv7) the lifeboat's bow lantern (its light) */
   lantern!: THREE.PointLight;
+  /** (mv7 w8) the lantern's flame (its colour is its brightness: v2 dims it for the pass insert, where its defocused glow
+   *  filled the top of the frame) */
+  flame?: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
   /** the lifeboat's hull mesh (white) and its gunwale */
   private falls: THREE.Mesh[] = [];
   private fallTops: THREE.Vector3[] = [];
@@ -359,7 +402,7 @@ export class BoatDeck {
     }
     // ---- the rail: stanchions, two bars, a teak cap; lifebuoys hung on it
     const railMat = mat(cin, 0.5, { roughness: 0.4 });
-    const teak = mat(cin, 0.34, { roughness: 0.45 });
+    const grain = capGrainTexture();
     const gap = o.railGap ?? [1e9, 1e9];
     const runs: [number, number][] = gap[0] < 1e8 ? [[-L / 2, gap[0]], [gap[1], L / 2]] : [[-L / 2, L / 2]];
     for (let x = -L / 2; x <= L / 2 + 1e-6; x += 1.22) {
@@ -375,7 +418,12 @@ export class BoatDeck {
         bar.position.set((a + b) / 2, y, 0);
         g.add(bar);
       }
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.06, 0.11), teak);
+      // (mv7 w8) rounded, grained and varnished (CAP); was a flat box, tone 0.34
+      const map = grain.clone();
+      map.repeat.set((b - a) / CAP.tile, 1);
+      map.needsUpdate = true;
+      const teak = new THREE.MeshPhysicalMaterial({ color: silver(CAP.tone), map, roughness: 0.5, metalness: 0, clearcoat: CAP.coat, clearcoatRoughness: CAP.coatRough, envMap: cin.envMap, envMapIntensity: 0.05 });
+      const cap = new THREE.Mesh(new RoundedBoxGeometry(b - a, 0.06, 0.11, 3, CAP.round), teak);
       cap.position.set((a + b) / 2, DECK.railH, 0);
       g.add(cap);
       // a stanchion closes each run at the gap
@@ -477,6 +525,7 @@ export class BoatDeck {
         flame.position.copy(cage.position);
         this.lantern = new THREE.PointLight(0xffffff, BOAT.lantern.power, BOAT.lantern.range, 1.5);
         this.lantern.position.set(BOAT.lantern.x - 0.05, BOAT.lantern.y + 0.05, 0);
+        this.flame = flame;
         this.boat.add(pole, cage, flame, this.lantern);
       }
       const gun = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 64), mat(cin, 0.3));

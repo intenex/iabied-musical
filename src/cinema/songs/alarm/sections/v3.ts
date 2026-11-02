@@ -9,7 +9,7 @@ import { FilmStock, Intertitle, loadFilmFonts, type FilmLook } from '../../../he
 import { pressReady } from '../../../heroes/al-press.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { shootCard, RESPECT_CARD } from './d-cards.ts';
-import { Town, Wedding, TOWN_CAM, WED_CAM, WEDDING_AT } from './d-pripyat.ts';
+import { Town, Wedding, TOWN_CAM, WED_CAM, WED_LIGHT, WEDDING_AT } from './d-pripyat.ts';
 import { Desk, DESK_CAM, DESK_AT } from './d-desk.ts';
 import { Studio, Radio, STUDIO_CAM, STUDIO_AT } from './d-radio.ts';
 import { QuartetInset } from '../../../heroes/al-people-inset.ts';
@@ -180,7 +180,8 @@ const section: CinemaSection = {
         const push = minJerk(u) * 0.35;
         const pos = f.pos.clone().add(WEDDING_AT).add(new THREE.Vector3(0, 0, -push));
         const at = f.look.clone().add(WEDDING_AT);
-        cin.shot(pos, at, { fov: f.fov, focus: 4.6, aperture: 0.006 });
+        // (mv7 w9) the lens on the couple (was focus 4.6 m: in front of them), the window and the fallout soft before them
+        cin.shot(pos, at, { fov: f.fov, focus: pos.distanceTo(WED_LIGHT.focus.clone().add(WEDDING_AT)), aperture: WED_LIGHT.aperture });
         wed.update(t, sub.frameT, { flash: t - T.weddings, fallout: clamp01(seg(t, T.fallout - 0.6, T.fallout + 0.2)), cam: cin.camera });
         look.tint = TINT.wedding;
         // the flash powder: a white frame on the print

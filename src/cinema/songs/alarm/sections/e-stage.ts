@@ -138,7 +138,8 @@ export const FIRE = {
 export const ARMS = (T: ETimes): [number, ArmPose | ArmMix][] => [
   [T.finalStart, 'rest'],
   [T.i1 + 0.1, { sing: 0.8, rest: 0.2 }],
-  [T.alarmin1, 'wave'],
+  // (mv7) the small wave by his shoulder: 'wave' put his fingers on the barometer's case (collide rows 33, 38, 39)
+  [T.alarmin1, 'waveNear'],
   [T.no1, { sing: 0.5, rest: 0.5 }],
   [T.teeny, 'pinch'],
   [T.kills, { sing: 0.7, rest: 0.3 }],
@@ -152,12 +153,14 @@ export const ARMS = (T: ETimes): [number, ArmPose | ArmMix][] => [
   [T.calmest, 'offer'],
   [T.words - 0.15, 'bow'],
   [T.wordsEnd + 0.4, 'rest'],
-  [T.oh, 'wave'],
-  [T.freon, 'present'],
+  // (mv7 w5) 'wave' and 'present' put his fingers on the barometer at his left (208.1-211.1, 3-7 px; as on
+  // "alarmin'" and "calmest"): the small wave and the palm offered forward
+  [T.oh, 'waveNear'],
+  [T.freon, 'offer'],
   [T.stuff, { sing: 0.7, rest: 0.3 }],
   [T.hole, 'pinch'],
   [T.took, 'shrug'],
-  [T.one, 'present'],
+  [T.one, 'offer'],
   [T.imagine, 'heart'],
 ];
 /** the knob turn on "make a scene": his left hand reaches the parlour gauge's ALARM knob, turns it down to TEENY */
@@ -177,13 +180,32 @@ export const KNOB = {
   follow: 0.8,
   /** how far straight out from the face the hand is as it arrives and leaves (m) */
   backOff: 0.22,
+  /** (mv7) where his elbow points on the reach: forward (along the gauge's face normal), down and out toward the
+   *  gauge. The case stands 0.28 m in front of his shoulder at shoulder height, so the arm has to come round its side
+   *  under the round dial; with the sung pose's elbow (out and back) the upper arm went through the case
+   *  (collide/16.md rows 20, 23, 24, 34) */
+  pole: { fwd: 0.65, down: 0.7, out: 0.15 },
 };
-/** "whisper": how long the megaphone takes to turn round at his lips (s) */
-export const MEGA_TURN = 0.45;
+/** "whisper": how long the megaphone takes to turn round (s): off his lips, out and down in front of him, round, up
+ *  and back in (al-people MEGA_PATH; mv7 w7: was 0.45 s at his lips, the cone across his chin) */
+export const MEGA_TURN = 0.9;
 /** the bow on "words": how deep (lean, rad) and how long it takes to go down */
 export const BOW = { lean: 0.62, down: 0.55, hold: 0.5 };
 /** the boater tip on "Imagine that!" and his exit (walking off to the house's right) */
-export const EXIT = { tip: 0.55, walkAfter: 0.55, speed: 1.15, dir: [1, 0, 0.12] as Arr3 };
+// (mv7 w5) his path off: along +x, easing BACK (upstage) by `back` m over his first `backOver` m, so he passes behind
+// the barometer's stand (its cradle, under the case, reaches z -0.36; his right elbow rides 0.3 m downstage of him)
+// and his upstage foot stays off the proscenium's gilt sill (z -0.92; at back 0.26 it walked on it, 9:16 219.1).
+// r3 walked a straight line 0.12 downstage and went through the barometer's case at 218.6-218.9 (collide row 37);
+// a straight line upstage would have met the curtain off at x 6
+/** (turn: how long his turn toward the step back takes, s, starting turnLead before his first step; he straightens
+ *  over the next `turn`; toHouse: how far his
+ *  walk is turned toward the house, rad, so the camera keeps a three-quarter view) */
+export const EXIT = { tip: 0.55, walkAfter: 0.55, speed: 1.15, back: 0.1, backOver: 0.5, turn: 0.4, turnLead: 0.3, toHouse: 0.2 };
+/** the exit path at s metres walked: the offset from where he stood */
+export function exitPath(s: number) {
+  const u = Math.min(1, Math.max(0, s / EXIT.backOver));
+  return { x: s, z: -EXIT.back * u * u * (3 - 2 * u) };
+}
 
 export interface EStage {
   T: ETimes;
@@ -320,16 +342,35 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   row.group.position.set(ROW.centreX, ROW.stand, 0);
   rowG.position.set(0, Y0, ROW.z);
   const brass = new THREE.MeshStandardMaterial({ color: AL.brass, metalness: 1, roughness: 0.3, envMap: cin.envMap, envMapIntensity: 0.5 });
-  const stand = (parent: THREE.Object3D, x: number, z: number, h: number) => {
+  const stand = (parent: THREE.Object3D, x: number, z: number, h: number, cradleW = 0.16) => {
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, h, 12), brass);
     stem.position.set(x, h / 2, z);
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.03, 20), brass);
     foot.position.set(x, 0.015, z);
-    const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.12), brass);
+    // (mv7 w5) the cradle as deep as a case (0.07-0.08 m), not 0.12
+    const cradle = new THREE.Mesh(new THREE.BoxGeometry(cradleW, 0.025, 0.08), brass);
     cradle.position.set(x, h - 0.012, z);
     parent.add(stem, foot, cradle);
   };
-  for (const face of Object.keys(row.x) as (keyof typeof row.x)[]) stand(rowG, ROW.centreX + row.x[face], -0.06, ROW.stand);
+  // (mv7 w5) each cradle under the middle of its case's depth (the case's back is at z 0, its face at d): r3 set them
+  // 0.06 behind the back, so every case stood in front of its cradle on nothing, and the parlour's stand sat in his
+  // way off (218.6)
+  const under = (g: AlGauge) => (g.size.d * g.group.scale.x) / 2;
+  // ... and its top at the case's real lowest point (the parlour's rounded pendant ends ~1 cm above its nominal
+  // bottom: the cradle showed a gap under it, 193.5), measured on the case's meshes in the stand's parent's space
+  const seat = (g: AlGauge, parent: THREE.Object3D, nominal: number) => {
+    parent.updateMatrixWorld(true);
+    const inv = parent.matrixWorld.clone().invert();
+    const box = new THREE.Box3();
+    g.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.visible || !m.geometry) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      box.union(m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld).applyMatrix4(inv));
+    });
+    return box.isEmpty() || Math.abs(box.min.y - nominal) > 0.05 ? nominal : box.min.y;
+  };
+  for (const face of Object.keys(row.x) as (keyof typeof row.x)[]) stand(rowG, ROW.centreX + row.x[face], under(row.gauges[face]!), seat(row.gauges[face]!, rowG, ROW.stand));
   root.add(rowG);
   // his own barometer, tall at his left hand
   const parG = new THREE.Group();
@@ -339,7 +380,8 @@ async function build(ctx: SectionCtx): Promise<EStage> {
   parlourG.group.scale.setScalar(ps);
   parlourG.group.position.set(0, PARLOUR.stand + ROW.height / 2, 0);
   parG.add(parlourG.group);
-  stand(parG, 0, -0.06, PARLOUR.stand);
+  // (the parlour's cradle as wide as the pendant it carries: at 0.16 his shrugging hand brushed its corner at 215.4)
+  stand(parG, 0, under(parlourG), seat(parlourG, parG, PARLOUR.stand), 0.11);
   root.add(parG);
   // rest poses: every hand at its polite end until the row settles; the parlour as ch2 left it (red ALARMING)
   for (const g of Object.values(row.gauges)) {
@@ -398,11 +440,14 @@ async function build(ctx: SectionCtx): Promise<EStage> {
 
   const quartetPos = house.at.boxR.clone().add(new THREE.Vector3(...QUARTET.off));
   const home = new THREE.Vector3(...CROONER.pos);
-  const exitDir = new THREE.Vector3(...EXIT.dir).normalize();
   const croonerPos = (t: number, out = new THREE.Vector3()) => {
     out.copy(home);
     const walk0 = T.imagine + EXIT.walkAfter + EXIT.tip;
-    if (t > walk0) out.addScaledVector(exitDir, (t - walk0) * EXIT.speed);
+    if (t > walk0) {
+      const p = exitPath((t - walk0) * EXIT.speed);
+      out.x += p.x;
+      out.z += p.z;
+    }
     return out;
   };
 
@@ -563,7 +608,18 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
   const c = st.crooner;
   const pos = st.croonerPos(t);
   const walking = t > T.imagine + EXIT.tip + EXIT.walkAfter;
-  const yaw = walking ? CROONER.yaw + Math.min(1, (t - (T.imagine + EXIT.tip + EXIT.walkAfter)) / 0.4) * 1.45 : CROONER.yaw;
+  // turning to walk off: first toward the step back behind the barometer's stand, then straightening along the
+  // curtain (+x), turned 0.2 rad toward the house as before (r3: a straight 0.4 s turn to +x)
+  // (mv7 w5: he turns first, EXIT.turnLead before his first step, so the megaphone in his right hand never points
+  // across the stand on the way round)
+  const wT = t - (T.imagine + EXIT.tip + EXIT.walkAfter) + EXIT.turnLead;
+  const sm = (a: number, b: number) => {
+    const u = Math.min(1, Math.max(0, (wT - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const aim = Math.atan2(EXIT.backOver, -EXIT.back) - EXIT.toHouse;
+  const along = Math.PI / 2 - EXIT.toHouse;
+  const yaw = CROONER.yaw + sm(0, EXIT.turn) * (aim - CROONER.yaw) + sm(EXIT.turn + EXIT.turnLead * 0.6, 2 * EXIT.turn + EXIT.turnLead) * (along - aim);
   // the bow on "words"
   const bd = T.words - 0.1;
   const bowU = t < bd ? 0 : t < bd + BOW.down ? (t - bd) / BOW.down : t < bd + BOW.down + BOW.hold ? 1 : Math.max(0, 1 - (t - bd - BOW.down - BOW.hold) / 0.6);
@@ -575,7 +631,7 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
   const mega = t < T.i1 - 0.3 ? 0.2 : t < T.oh - 0.2 ? 0.85 : 0.1;
   // (r2: turned round in one eased spin arriving on "whisper", and turned back the same way after "fire"; r1 ramped it
   // linearly and snapped it back)
-  const rev = hold(t, T.whisper - MEGA_TURN, T.whisper, T.fireEnd + 0.2, T.fireEnd + 0.2 + MEGA_TURN);
+  const rev = hold(t, T.whisper - MEGA_TURN, T.whisper, T.fireEnd + 0.2, T.fireEnd + 0.2 + MEGA_TURN, (u) => u);
   // the knob: the left hand onto the parlour gauge's ALARM knob
   const [k0, k1] = st.knob;
   const reachIn = Math.min(1, Math.max(0, (t - (k0 - KNOB.reach)) / KNOB.reach));
@@ -598,7 +654,9 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
     const away = Math.max(1 - reachIn, reachOut);
     const at = centre.addScaledVector(n, KNOB.proud + KNOB.backOff * away);
     const w = c.wristFor('L', 'grip', at, fing, palm);
-    ik = { L: w, wL: wk * wk * (3 - 2 * wk), fingL: fing, palmL: palm };
+    const out = st.parlour.group.getWorldPosition(new THREE.Vector3()).sub(pos).setY(0).normalize();
+    const pole = n.clone().setY(0).normalize().multiplyScalar(KNOB.pole.fwd).add(new THREE.Vector3(0, -KNOB.pole.down, 0)).addScaledVector(out, KNOB.pole.out).normalize();
+    ik = { L: w, wL: wk * wk * (3 - 2 * wk), fingL: fing, palmL: palm, poleL: pole };
     hands = { L: wk > 0.5 ? 'grip' : 'relaxed' };
   }
   c.update(t, {
