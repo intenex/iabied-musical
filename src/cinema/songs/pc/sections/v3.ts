@@ -15,7 +15,7 @@ import { fontsReady } from './e-art.ts';
 import { Specimen } from './v3-grown.ts';
 import { Slips } from './v3-slips.ts';
 import { Plans } from './v3-plans.ts';
-import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, HOOK_BASIS, OFF_LEVER, offPlate, OFF_PLATE } from './v3-hand.ts';
+import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, solveKnob, knobBasis, ROD_KNOB, HOOK_BASIS, OFF_LEVER, offPlate, OFF_PLATE } from './v3-hand.ts';
 import { SHARED } from '../copy.ts';
 import type { HandPose } from '../../../heroes/ay-hand.ts';
 import { contactCheck, boxOf, boxDistance, type Box } from '../../../kit/contact.ts';
@@ -130,11 +130,14 @@ const PLANS_AT = 2.45;
 /** S5b: how far back the camera sits over sheet 1 (near) and over both (far), and where it aims from each sheet
  *  (toward the operator = the sheets sit higher in frame, the read-along on bare desk below them) */
 const PLANS_CAM = { near: 0.86, nearAim: V(0, -0.01, 0.05), far: 1.5, farAim: V(0, 0.0, 0.07), farP: 1.2, farAimP: V(0.08, 0.0, 0.1) };
-/** S7a: which brake-rod lever the hand reaches for, how high over its knob it hovers (m) */
+/** S7a: which brake-rod lever the hand reaches for */
 const LEVER_K = 4;
-const HOVER = 0.026;
-/** …and the least clearance any part of the hand keeps over every knob (m) */
-const HOVER_CLEAR = 0.004;
+/** S7a (sweep 7: the hand lay over the knob gripping nothing, the fingers over the ball and the thumb flat on the
+ *  slot plate): it arrives open `above` m over its grip on the knob (v3-hand solveKnob: the hook over the ball, the
+ *  index and middle fingers round its side and far side, the thumb tucked under it by the stem), settles onto it over its last `seat` s
+ *  (fingers still open, so none sweeps through the ball), then the fingers close round it from `close[0]` s after
+ *  landing to `close[1]` s after "rods" (it takes the lever: the temptation), and open again before "out" (LEVER_HOLD) */
+const KNOB_GRIP = { above: 0.014, seat: 0.18, close: [-0.02, 0.1] as [number, number], arrive: 0.3 };
 /** S7a: the hand turned about the desk normal (rad, + = fingers toward the left): it reaches in from the right */
 const HAND_YAW = 0.35;
 /** S7a: the reach to the lever (mv-14b r3, review-b: it darted in from the edge and grabbed in 0.3 s). The shot opens
@@ -144,11 +147,11 @@ const HAND_YAW = 0.35;
  *  `settle.amp` m on past the knob along its way and back over `settle.dur` s. The wrist leads: the fingers trail up by
  *  up to `lag` rad while it travels and swing down to the hover as it brakes */
 const LEVER_IN = { from: 0.15, land: 0.2, dist: 0.15, arc: 0.03, ease: [1.7, 2.6] as [number, number], settle: { amp: 0.005, dur: 0.4 }, lag: 0.15 };
-/** S7a: the temptation, then the decision. The fingers curl toward the knob from `curlFrom` s before "brake" to
- *  `curlTo` s after "rods" (to `curl` of the hook pose: hovering, as if to take it, never touching), hold; from
- *  `openLead` s before "out" they open again, and from `outLead` s before "out" the hand lifts `up` m off the desk
- *  and draws `back` m toward the operator over `outDur` s, calmly (it left at 60 px a frame): it lets the brake rods be */
-const LEVER_HOLD = { curlFrom: 0, curlTo: 0.1, curl: 0.5, openLead: 0.2, outLead: 0.1, outDur: 0.7, up: 0.06, back: V(0.03, 0, 0.1) };
+/** S7a: the decision. From `openLead` s before "out" the fingers open off the knob (open by 0.12 s after it), and
+ *  from `outLead` s before "out" the hand lifts `up` m off the desk and draws `back` m toward the operator over
+ *  `outDur` s, calmly (it left at 60 px a frame): it lets the brake rods be (sweep 7: the grip holds through "rods"
+ *  and lets go on "out"; it opened 0.2 s before it) */
+const LEVER_HOLD = { openLead: 0.08, outLead: 0, outDur: 0.7, up: 0.06, back: V(0.03, 0, 0.1) };
 /** S7a/S7b cameras: offsets from the lever knob / the OFF lever's pivot (m), aim points, lens; per aspect.
  *  S7a looks down on the row of brake-rod levers from the operator's side: BRAKE ROD POSITIONS over them, their
  *  engraved plate (BRAKE RODS · RAISE / LOWER) in front, the hand reaching in from the right; the lyric below the plate */
@@ -231,6 +234,8 @@ interface St {
   /** the hook's wrist position in the OFF lever's frame and its pose, every gripping finger seated (solved once) */
   hook: THREE.Vector3;
   hookPose: HandPose;
+  knob: THREE.Vector3;
+  knobPose: HandPose;
   /** helpers for the contact QA: the OFF handle's frame */
   handleObj: THREE.Object3D;
   /** S7b: the AI twin's face as an area light */
@@ -332,48 +337,44 @@ function poseHand(st: St, t: number, sh: ShotId) {
   }
   const n = room.deskNormal();
   if (sh === 'S7a') {
-    // over brake-rod lever LEVER_K: fingers up the slope (toward the panel), palm down; in, hover, then away
-    const knob = room.anchor(`leverTip${LEVER_K}`);
-    const R = new THREE.Matrix4().makeBasis(V(0, 0, 0).copy(V(0, n.z, -n.y)).normalize(), n.clone(), V(1, 0, 0));
-    // turned HAND_YAW about the desk normal: the operator stands to the right and reaches across with the right hand
-    const qBase = new THREE.Quaternion().setFromAxisAngle(n, HAND_YAW).multiply(new THREE.Quaternion().setFromRotationMatrix(R));
+    // brake-rod lever LEVER_K: the hand comes in from the operator's side, open, settles onto the knob and closes round
+    // it (KNOB_GRIP), then opens and draws back (LEVER_HOLD): it lets the brake rods be
+    const pivot = room.anchor(`lever${LEVER_K}`);
+    const seat = new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z).multiply(deskBasis(n)).multiply(new THREE.Matrix4().makeTranslation(st.knob.x, st.knob.y, st.knob.z)).multiply(knobBasis(HAND_YAW));
+    const seatP = new THREE.Vector3(), qSeat = new THREE.Quaternion();
+    seat.decompose(seatP, qSeat, new THREE.Vector3());
     const t0 = T.dont - LEVER_IN.from, t1 = T.brake + LEVER_IN.land;
-    const inAt = (tt: number) => easeIO(seg(tt, t0, t1), LEVER_IN.ease[0], LEVER_IN.ease[1]);
+    const inAt = (tt: number) => easeIO(seg(tt, t0, t1 - KNOB_GRIP.seat), LEVER_IN.ease[0], LEVER_IN.ease[1]);
     const inU = inAt(t);
+    const down = minJerk(seg(t, t1 - KNOB_GRIP.seat, t1));
     const outU = minJerk(seg(t, T.out - LEVER_HOLD.outLead, T.out - LEVER_HOLD.outLead + LEVER_HOLD.outDur));
     // the hand's speed along the reach (0 … 1 of its peak): the fingers trail by LEVER_IN.lag at the peak
     const h = 1 / 240, vPeak = (0.5 * LEVER_IN.ease[0]) / (LEVER_IN.ease[0] / (LEVER_IN.ease[0] + LEVER_IN.ease[1]));
-    const speed = clamp01(((inAt(t + h) - inAt(t - h)) / (2 * h)) * (t1 - t0) / vPeak);
-    const q = qBase.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), LEVER_IN.lag * speed));
-    const curl = minJerk(seg(t, T.brake - LEVER_HOLD.curlFrom, T.rods + LEVER_HOLD.curlTo)) * (1 - minJerk(seg(t, T.out - LEVER_HOLD.openLead, T.out + 0.12)));
-    const P = mixPose(mixPose(POSES.open, POSES.hover, inU * (1 - outU)), POSES.hook, curl * LEVER_HOLD.curl);
-    hand.pose(P, new THREE.Matrix4(), ARM_A);
-    const tip = hand.tipLocal(1).applyQuaternion(q);
-    // the middle fingertip HOVER above the knob, a little in front of it; arriving from the operator over an arc,
-    // carried a little past by its weight and back; leaving up and back toward the operator
-    const goal = knob.clone().add(V(0, HOVER, 0.004));
+    const speed = clamp01(((inAt(t + h) - inAt(t - h)) / (2 * h)) * (t1 - KNOB_GRIP.seat - t0) / vPeak);
+    const q = qSeat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), LEVER_IN.lag * speed));
+    // the grip closes once it is seated, and opens before "out"
+    const close = minJerk(seg(t, t1 + KNOB_GRIP.close[0], T.rods + KNOB_GRIP.close[1])) * (1 - minJerk(seg(t, T.out - LEVER_HOLD.openLead, T.out + 0.12)));
+    const arriving = mixPose(POSES.open, POSES.hover, KNOB_GRIP.arrive * inU * (1 - down) * (1 - outU));
+    const P = mixPose(arriving, st.knobPose, close);
+    // the wrist: arriving from the operator over an arc to just above its grip, carried a little past by its weight
+    // and back, down onto the knob; leaving up and back toward the operator
+    const goal = seatP.clone().addScaledVector(n, KNOB_GRIP.above);
     const from = goal.clone().addScaledVector(ARM_A.clone().normalize(), LEVER_IN.dist);
     const ctrl = from.clone().lerp(goal, 0.5).addScaledVector(n, LEVER_IN.arc * 2);
     const path = from.clone().multiplyScalar((1 - inU) * (1 - inU)).addScaledVector(ctrl, 2 * inU * (1 - inU)).addScaledVector(goal, inU * inU);
-    const sv = seg(t, t1 - LEVER_IN.settle.dur * 0.4, t1 + LEVER_IN.settle.dur * 0.6);
+    const sv = seg(t, t1 - KNOB_GRIP.seat - LEVER_IN.settle.dur * 0.4, t1 - KNOB_GRIP.seat + LEVER_IN.settle.dur * 0.6);
     const past = goal.clone().sub(from).normalize().multiplyScalar(LEVER_IN.settle.amp * Math.sin(Math.PI * sv) ** 2);
     const away = goal.clone().addScaledVector(n, LEVER_HOLD.up).add(LEVER_HOLD.back);
-    const p = path.add(past).lerp(away, outU).sub(tip);
+    const p = path.add(past).addScaledVector(n, -KNOB_GRIP.above * down).lerp(away, outU);
     const M = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1));
     hand.pose(P, M, ARM_A);
-    // the hover is set by the middle fingertip, but the curled ring finger hangs lower: lift the whole hand until its
-    // lowest part (any collision sphere) clears every knob by HOVER_CLEAR (contact QA, 2026-10-04)
-    const boxes = leverBoxes(room);
-    for (let it = 0; it < 3; it++) {
-      let clear = Infinity;
-      for (const sp of hand.spheres()) for (const b of boxes) clear = Math.min(clear, boxDistance(b, sp.c) - sp.r);
-      if (clear >= HOVER_CLEAR) break;
-      p.y += HOVER_CLEAR - clear + 0.0002;
-      M.compose(p, q, new THREE.Vector3(1, 1, 1));
-      hand.pose(P, M, ARM_A);
-    }
-    hand.fill(knob.clone().add(FILL_A.at), FILL_A.colour, FILL_A.level);
-    contactCheck('v3 levers', t, () => hand.spheres(), () => leverBoxes(room), { tol: 0.0005 });
+    hand.fill(room.anchor(`leverTip${LEVER_K}`).add(FILL_A.at), FILL_A.colour, FILL_A.level);
+    // the gripping fingers and the thumb may touch the knob (its box's corners stand 1.2 cm proud of the ball); no part
+    // of the hand touches any other knob
+    contactCheck('v3 levers', t, () => hand.spheres(), () => leverBoxes(room), {
+      tol: 0.0005,
+      allow: [{ box: `lever${LEVER_K}`, parts: ['index.', 'middle.', 'ring.', 'pinky.', 'thumb.'], depth: 0.008 }],
+    });
     return;
   }
   // S7b: the hand comes in along the arm, open, to just over the OFF handle, settles onto it, closes round it (only
@@ -600,13 +601,14 @@ const section: CinemaSection = {
     // my own heroes take the room's light (A's adopt: env reflection scaled with the hall, shadows)
     for (const o of [spec.group, slips.group, plans.group, hand.group, legend]) room.adopt(o);
     const hk = solveHook(POSES.hook);
+    const kn = solveKnob(POSES.hook, HAND_YAW);
     const glow = new THREE.RectAreaLight(AI_GLOW.colour, 0, AI_GLOW.w, AI_GLOW.h);
     // the AI twin in place (its anchor follows the slide state, which isn't set yet): x at rest, centred on its face
     const aiC = V(RM.at.cursesAI, RM.board.faceY1 + 0.02 - 0.55, 0.16);
     glow.position.copy(aiC);
     glow.lookAt(aiC.x, aiC.y, 1);
     ctx.group.add(glow);
-    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, handleObj, glow });
+    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, knob: kn.root, knobPose: kn.pose, handleObj, glow });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);
