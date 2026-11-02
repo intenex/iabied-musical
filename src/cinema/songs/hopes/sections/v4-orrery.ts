@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { tryModel, eachMaterial, type ModelInstance } from '../../../kit/models.ts';
+import { woodTexture } from '../../../heroes/hc-cabinet.ts';
+import { HC } from '../palette.ts';
 
 /**
  * THE ORRERY (v4, builder C): the real brass orrery model (`orrery`, 21 bones,
@@ -36,6 +38,21 @@ export const ORRERY_WIDTH = 0.34;
 const JUPITER_MASS_R = 40;
 /** the Sun ball's glow (its emissive map); the caller dims it further in the mass view */
 const SUN_GLOW = 0.35;
+/**
+ * the Sun is the orrery's lamp: a warm point light at the Sun ball's centre (sweep 7), so the brass arms
+ * catch it, each planet shows a lit day side facing the Sun and a dark night side, and the desk under it
+ * gets a warm pool. power (cd, scaled by the caller's `sun`), reach (m, where it fades out), colour.
+ * No shadows: the light sits inside the model's own Sun ball, which would swallow it.
+ */
+const SUN_LIGHT = { power: 0.03, reach: 0.5, color: new THREE.Color(1, 0.7, 0.4) };
+/**
+ * the turned mahogany stand the orrery stands on (sweep 7): posed, the model's base disc rides a few centimetres
+ * above its own origin (the build used to sit it by a box that counted our planet spheres at their unscaled size),
+ * so it floated over the desk, plain to see from v4 A's low view. The stand is built to the measured gap, so the
+ * disc sits on its brass ring and the stand's foot on the desk. flare = the foot's radius over the top's;
+ * ring = the brass ring's height (m); over = how far the top reaches past the disc (x its radius)
+ */
+const STAND = { flare: 1.2, ring: 0.004, over: 1.06 };
 
 /** the model's balls in its own mesh space: bone name, ball centre x (all on +x at bind), radius, atlas uv box */
 const BALLS: Record<Planet | 'sun', { bone: string; x: number; r: number; uv: [number, number, number, number] }> = {
@@ -88,6 +105,8 @@ export class Orrery {
   inst: ModelInstance | null = null;
   private spheres = new Map<Planet | 'sun', { mesh: THREE.Mesh; anchor: THREE.Object3D; r0: number; per: number }>();
   private sunMat: THREE.MeshStandardMaterial | null = null;
+  /** SUN_LIGHT: the lamp inside the Sun */
+  readonly sunLight = new THREE.PointLight(SUN_LIGHT.color, 0, SUN_LIGHT.reach, 2);
   private startMark: THREE.Mesh;
   private startMat: THREE.MeshBasicMaterial;
   private scale = 0.001;
@@ -95,6 +114,8 @@ export class Orrery {
   private rest = new Map<Planet, { bone: THREE.Bone; q0: THREE.Quaternion }>();
   private axis = new THREE.Vector3(0, 1, 0);
   private sunAnchor: THREE.Object3D | null = null;
+  /** STAND: the turned mahogany stand under the base disc (built to the measured gap) */
+  stand: THREE.Group | null = null;
   /** each planet's azimuth (orrery space) with its arm at rest, and which way the arm angle turns it */
   private az0: Record<Planet, number> = { mercury: 0, venus: 0, earth: 0, mars: 0, jupiter: 0, saturn: 0, uranus: 0, neptune: 0 };
   private armSign = 1;
@@ -108,6 +129,8 @@ export class Orrery {
   private constructor() {
     this.startMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3d7bff), transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
     this.startMark = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.55, 48), this.startMat);
+    this.sunLight.castShadow = false;
+    this.group.add(this.sunLight);
   }
 
   private async build(cin: Cinema) {
@@ -283,6 +306,82 @@ export class Orrery {
       this.armSign = d >= 0 ? 1 : -1;
       e.bone.quaternion.copy(e.q0);
     }
+    if (sk) this.buildStand(cin, sk);
+  }
+
+  /** STAND: measure where the posed base disc really sits (the skinned mesh alone) and turn a stand to fill the gap */
+  private buildStand(cin: Cinema, sk: THREE.SkinnedMesh) {
+    this.update({ t: 0, orbit: B_ORBIT_AT, mass: 0 });
+    this.group.updateMatrixWorld(true);
+    const inv = this.group.matrixWorld.clone().invert();
+    const pos = sk.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    const pts: THREE.Vector3[] = [];
+    let minY = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      sk.getVertexPosition(i, v);
+      v.applyMatrix4(sk.matrixWorld).applyMatrix4(inv);
+      pts.push(v.clone());
+      if (v.y < minY) minY = v.y;
+    }
+    const shaft = this.planetWorld('sun').applyMatrix4(inv);
+    let r = 0;
+    for (const p of pts) if (p.y < minY + 0.004) r = Math.max(r, Math.hypot(p.x - shaft.x, p.z - shaft.z));
+    const H = minY;
+    if (!(H > 0.003) || !(r > 0.01)) return;
+    const R = r * STAND.over;
+    const Rf = R * STAND.flare;
+    const ringY = H - STAND.ring;
+    // the profile, foot to top: a plinth step, an ogee up to a bead, a waisted drum, a cavetto under the ring
+    const prof: [number, number][] = [
+      [0, 0],
+      [Rf, 0],
+      [Rf, 0.004],
+      [Rf * 0.99, 0.0055],
+    ];
+    const ogee0 = 0.0055;
+    const ogee1 = Math.min(0.02, ringY * 0.42);
+    for (let k = 1; k <= 8; k++) {
+      const u = k / 8;
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      prof.push([lerpN(Rf * 0.99, R * 0.9, s), ogee0 + (ogee1 - ogee0) * u]);
+    }
+    const bead0 = ogee1;
+    const bead1 = Math.min(bead0 + 0.006, ringY - 0.01);
+    for (let k = 0; k <= 6; k++) {
+      const a = (k / 6) * Math.PI;
+      prof.push([R * 0.9 + Math.sin(a) * 0.0028, bead0 + (bead1 - bead0) * (k / 6)]);
+    }
+    // the drum, gently waisted
+    const drum1 = ringY - 0.006;
+    for (let k = 0; k <= 6; k++) {
+      const u = k / 6;
+      prof.push([R * (0.86 - 0.03 * Math.sin(Math.PI * u)), bead1 + (drum1 - bead1) * u]);
+    }
+    // the cavetto flaring out under the brass ring
+    for (let k = 1; k <= 5; k++) {
+      const u = k / 5;
+      prof.push([R * (0.86 + 0.14 * (1 - Math.cos((Math.PI / 2) * u))), drum1 + (ringY - drum1) * Math.sin((Math.PI / 2) * u)]);
+    }
+    prof.push([R, ringY], [0, ringY]);
+    const wood = woodTexture();
+    wood.repeat.set(3, 1);
+    const woodMat = new THREE.MeshPhysicalMaterial({ map: wood, color: 0xd8a890, roughness: 0.34, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.18, envMap: cin.envMap, envMapIntensity: 0.4 });
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 96), woodMat);
+    // the brass ring the disc sits on
+    const brass = new THREE.MeshStandardMaterial({ color: HC.brass, metalness: 1, roughness: 0.3, envMap: cin.envMap, envMapIntensity: 0.9 });
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.01, R * 1.02, STAND.ring, 96, 1, false), brass);
+    ring.position.y = ringY + STAND.ring / 2;
+    const g = new THREE.Group();
+    g.name = 'orrery-stand';
+    g.add(body, ring);
+    g.position.set(shaft.x, 0, shaft.z);
+    for (const m of [body, ring]) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+    }
+    this.group.add(g);
+    this.stand = g;
   }
 
   update(p: OrreryParams) {
@@ -297,6 +396,10 @@ export class Orrery {
     }
     const sunK = p.sun ?? 1;
     if (this.sunMat) this.sunMat.emissiveIntensity = SUN_GLOW * sunK;
+    // the lamp inside the Sun rides with its ball (the arms turn round it, so it stays on the shaft)
+    this.group.updateMatrixWorld(true);
+    this.sunLight.position.copy(this.group.worldToLocal(this.planetWorld('sun')));
+    this.sunLight.intensity = SUN_LIGHT.power * sunK;
     const k = JUPITER_MASS_R / Math.sqrt(MASS.jupiter);
     for (const [name, s] of this.spheres) {
       if (name === 'sun') continue;
@@ -345,3 +448,5 @@ export class Orrery {
     this.startMark.quaternion.copy(q.invert().multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(cam.position, p, cam.up))));
   }
 }
+
+const lerpN = (a: number, b: number, u: number) => a + (b - a) * u;

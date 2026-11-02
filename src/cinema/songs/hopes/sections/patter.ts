@@ -65,8 +65,11 @@ const B_WORD: keyof PatterTimes = 'not1';
 const D_WORD: keyof PatterTimes = 'smart2';
 /** F: VALID WHILE NEEDED lands on "needs" */
 const F_WORD: keyof PatterTimes = 'needs';
-/** the lamp's swing after each slam: amplitude (rad), decay (s), frequency (Hz) */
-const SWING = { B: 0.04, D: 0.2, I: 0.16, decay: 1.1, hz: 1.0 };
+/** the lamp's swing after each slam: amplitude (rad), decay (s), frequency (Hz). Its first lean is toward the
+ *  theatre on the desk's left: past ~0.1 rad the green shade goes into the proscenium's gilt column (sweep 7: D at
+ *  0.2 and I at 0.16 put it ~9 mm into the column for a quarter second after "Smart" and the hit), so the peaks
+ *  (~0.8 × the amplitude) stay under 0.09: the shade clears the column and the shadows still swing */
+const SWING = { B: 0.04, D: 0.11, I: 0.1, decay: 1.1, hz: 1.0 };
 /** the camera's dip on each slam (m at its bottom, kick.ts): B "not", D "Smart", F "needs"
  *  (B's), I the orchestra hit. The camera pass (2026-10-26): these were shakes at full on the impact's frame, the
  *  probe's POPs at 107.2 and 111.2; J (from above, after the hit) holds still, the tube's thunks don't kick */

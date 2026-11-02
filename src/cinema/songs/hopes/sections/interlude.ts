@@ -111,6 +111,9 @@ const B_RELEASE = 1.9;
 const B_DRIFT: [number, number] = [2.6, 3.4];
 /** B: the atoms fade once they're this far along their path (they've receded into the door's light) */
 const B_FADE = [0.62, 0.86] as [number, number];
+/** B: an atom that lets go low on her starts at least this high over her foot's base (m), so it never grows up through
+ *  the sheet she stands on (sweep 7: the first H rose through the paper at her foot, 123.4-123.6) */
+const ATOM_CLEAR = 0.012;
 /** B: the camera (pos, aim) at the start and end of the shot; focus pulls from her to the door */
 /** B: the camera at desk level, so she stands black against the door's blue glass (offsets from her feet) */
 const B_CAM = {
@@ -206,6 +209,8 @@ function atomPose(t: number, i: number, person: PaperPerson): AtomPose | null {
   const u = clamp01((t - birth) / dur);
   const e = easeInOutCubic(u) * 0.55 + u * 0.45;
   const start = person.world(smp.local);
+  const ground = person.world(V3(0, 0, 0)).y;
+  if (start.y < ground + ATOM_CLEAR) start.y = ground + ATOM_CLEAR;
   const sx = hash(i * 5.3);
   const sy = hash(i * 8.1);
   const side = start.x < SIL_AT.x ? -1 : 1;
