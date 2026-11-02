@@ -132,10 +132,17 @@ const CAM: Record<string, Cam> = {
   g: { p0: V(0.0, 1.05, 5.4), t0: V(0, 1.0, 1.0), fov: 38 },
   gP: { p0: V(0.0, 1.1, 6.2), t0: V(0, 1.2, 1.0), fov: 58 },
 };
-/** the tote board shots look square at it: distance from the anchor (m) at start and end, lift (m), side (m) */
-const BOARD_CAM = {
-  d: { d0: 5.6, d1: 5.0, lift: 0.1, side: 0.2 },
-  dP: { d0: 8.4, d1: 7.8, lift: 0.1, side: 0.1 },
+/**
+ * D "(Ding ding!)": low along the top of the riding tote board, past the near (left) DING lamp to the bell its striker
+ * rings twice, the far lamp beyond. Offsets from the bell in the board's frame (m: along it toward the far lamp, up,
+ * out toward the house), at the cut and at the end (one slow eased drift in), the aim (the same frame), the lens and
+ * the focus on the bell. (Was square on the whole board from 5 m: empty rows with the lamps cropped off the top.)
+ * 16:9 sits 1.5 m out so the logo's far sputnik ball stays hidden behind the bell's dome (at 1.0 it peeked over the
+ * dome's left shoulder like an ear), the aim a little high so "Ding ding!" clears the bell's knob.
+ */
+const D_CAM = {
+  l: { p0: new THREE.Vector3(-3.0, -0.34, 1.5), p1: new THREE.Vector3(-2.85, -0.32, 1.45), aim: new THREE.Vector3(-0.32, 0.03, 0), fov: 30, ap: 0.018 },
+  p: { p0: new THREE.Vector3(-3.4, -0.5, 0.95), p1: new THREE.Vector3(-3.25, -0.47, 0.9), aim: new THREE.Vector3(-0.45, 0.06, 0), fov: 46, ap: 0.016 },
 };
 
 type Shot = 'a' | 'b' | 'c' | 'd' | 'e' | 'f1' | 'f2' | 'g';
@@ -176,13 +183,6 @@ function shotAt(t: number): { s: Shot; a: number; b: number } {
   const a = i === 0 ? T.t0 : L[i][1];
   const b = i + 1 < L.length ? L[i + 1][1] : T.t1;
   return { s: L[i][0], a, b };
-}
-
-function boardCam(anchor: THREE.Vector3, o: { d0: number; d1: number; lift: number; side: number }, u: number) {
-  const yaw = STUDIO.slots.board.yaw;
-  const n = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-  const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  return anchor.clone().addScaledVector(n, lerp(o.d0, o.d1, easeInOutCubic(u))).addScaledVector(side, o.side).add(new THREE.Vector3(0, o.lift, 0));
 }
 
 /** G's pacing (G_PACE): the share of the way from the start to the end for minJerk progress m */
@@ -250,9 +250,17 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof camPos>, kick: n
     tgt = S.world(c.t0!);
     aperture = 0.006;
   } else if (s === 'd') {
-    tgt = S.studio.anchor('board');
-    pos = boardCam(tgt, P ? BOARD_CAM.dP : BOARD_CAM.d, u);
-    fov = P ? 48 : 30;
+    // the board's frame (it rides with the set): along its face toward the far lamp, up, out of its face
+    const D = P ? D_CAM.p : D_CAM.l;
+    const bell = S.studio.anchor('bell');
+    const along = S.studio.anchor('dingR').sub(S.studio.anchor('dingL')).setY(0).normalize();
+    const out = new THREE.Vector3(0, 1, 0).cross(along).negate();
+    const at = (o: THREE.Vector3) => bell.clone().addScaledVector(along, o.x).add(new THREE.Vector3(0, o.y, 0)).addScaledVector(out, o.z);
+    pos = at(new THREE.Vector3().lerpVectors(D.p0, D.p1, minJerk(u)));
+    tgt = at(D.aim);
+    fov = D.fov;
+    focus = pos.distanceTo(bell);
+    aperture = D.ap;
   } else if (s === 'e') {
     const k = p.k;
     const board = S.world(c.t0!);

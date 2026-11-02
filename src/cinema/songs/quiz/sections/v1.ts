@@ -127,8 +127,9 @@ const SCOPE_LIGHTS = { foh: 0.35, down: 0.3, mid: 0.35, up: 0.45, back: 0.9, exh
 /** each shot's read-along band: on its calmest, darkest area and clear of any other text (x, y = 0..1 of the
  *  frame, w = width fraction); l = 16:9, p = 9:16 */
 const LYRIC_PLACE: Record<string, { l: { y: number; x?: number; w?: number }; p: { y: number; x?: number; w?: number } }> = {
-  // 9:16 S1: in the dark beside her, off the lectern's yellow front
-  S1: { l: { y: 0.9, x: 0.18, w: 0.3 }, p: { y: 0.7, x: 0.84, w: 0.2 } },
+  // 9:16 S1: in the dark right of her and the lectern, under her raised arm; wide enough (w 0.34) that the next line,
+  // which arrives 0.4 s before the cut to S2, sets in four rows clear of her card (w 0.2 stacked it a word a line over it)
+  S1: { l: { y: 0.9, x: 0.18, w: 0.3 }, p: { y: 0.82, x: 0.82, w: 0.34 } },
   S2: { l: { y: 0.9 }, p: { y: 0.92 } },
   S3: { l: { y: 0.88 }, p: { y: 0.88 } },
   S4: { l: { y: 0.9 }, p: { y: 0.9 } },

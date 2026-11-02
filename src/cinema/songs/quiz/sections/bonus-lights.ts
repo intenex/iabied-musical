@@ -11,7 +11,7 @@ import { HazeCone } from './br1-world.ts';
  * a hot bulb inside, throwing a beam that sweeps the haze, the set and the
  * audience. Amber, not red: red means WRONG in this film (palette.ts).
  *
- *   const s = new Sirens(cin, positions)
+ *   const s = new Sirens(cin, positions, scale?)   positions: where each base stands (its underside); scale 1 = a 38 cm base
  *   s.group
  *   s.update(t, on)          on 0..1 (the beams fade with it); the reflectors spin at SIREN.rpm
  */
@@ -32,11 +32,14 @@ export const SIREN = {
 export class Sirens {
   readonly group = new THREE.Group();
   private units: { root: THREE.Group; refl: THREE.Group; cone: HazeCone; lamp: THREE.SpotLight; bulb: THREE.MeshBasicMaterial; dome: THREE.MeshPhysicalMaterial; phase: number }[] = [];
-  constructor(cin: Cinema, at: THREE.Vector3[]) {
+  private readonly k: number;
+  constructor(cin: Cinema, at: THREE.Vector3[], scale = 1) {
+    this.k = scale;
     const M = showMats(cin);
     at.forEach((p, i) => {
       const root = new THREE.Group();
       root.position.copy(p);
+      root.scale.setScalar(scale);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.12, 32), M.chrome);
       base.position.y = 0.06;
       root.add(base);
@@ -72,7 +75,7 @@ export class Sirens {
       u.refl.rotation.y = a;
       const dir = new THREE.Vector3(Math.sin(a), -0.12, Math.cos(a)).normalize();
       // (the root is a direct child of the section group, which sits at the origin)
-      const from = u.root.position.clone().add(new THREE.Vector3(0, 0.26, 0));
+      const from = u.root.position.clone().add(new THREE.Vector3(0, 0.26 * this.k, 0));
       u.cone.set({ from, to: from.clone().addScaledVector(dir, SIREN.reach), angle: SIREN.angle, color: '#FFB347', amt: SIREN.haze * on, t, floor: -1, fall: 0.008 });
       u.lamp.position.set(0, 0.26, 0);
       u.lamp.target.position.set(dir.x * 5, 0.26 + dir.y * 5, dir.z * 5);
