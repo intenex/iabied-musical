@@ -163,6 +163,16 @@ export const ARROWS_BAND: Record<string, number> = { a: 0.45, b: -0.12, tilt: 0.
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnarrband') : null;
   if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in ARROWS_BAND) ARROWS_BAND[kv.split('=')[0]] = Number(kv.split('=')[1]);
 }
+/** NAME / SWEEP (ch1, ch2): the Milky Way lies low behind the instrument (it was a plain star sky, the small instrument
+ *  centred in it; critic-l w2 #4). As ARROWS_BAND, placed once by SWEEP's resting frame (so the sky never turns with the
+ *  camera, the same in NAME and SWEEP): its bright middle `a` right and `b` up of that frame's centre, running at `tilt`
+ *  rad from the vertical toward the right (near level: low, under NAME's light-drawn nest), `milky` its strength. ch3
+ *  (the city) keeps the plain sky. Look-dev `?cnnameband=a=…;b=…;tilt=…;milky=…` (`on=0` = before) */
+export const NAME_BAND: Record<string, number> = { a: 0.1, b: -0.42, tilt: 1.35, milky: 0.55, on: 1 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnnameband') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in NAME_BAND) NAME_BAND[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
 /** ch2 ARROWS: the birds' flock (warm arrows that fly together) and the fan of other minds */
 const FLOCK_ARROWS = 6;
 const FAN_ARROWS = 8;
@@ -477,6 +487,16 @@ function poseNameSweep(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: n
   const drift = sweeping ? 1 : e;
   const camPos = mix3(cam[0], cam[2], k).add(V3(0, 0, 0).addScaledVector(NAME_F, 0.12 * drift));
   const camTgt = mix3(cam[1], cam[3], k);
+  // the Milky Way low behind the instrument (NAME_BAND), placed by SWEEP's resting frame
+  if (v < 2 && NAME_BAND.on) {
+    const f = cam[3].clone().sub(cam[2]).normalize();
+    const r = new THREE.Vector3().crossVectors(f, V3(0, 1, 0)).normalize();
+    const u = new THREE.Vector3().crossVectors(r, f);
+    const core = f.clone().addScaledVector(r, NAME_BAND.a).addScaledVector(u, NAME_BAND.b).normalize();
+    const tan = u.clone().multiplyScalar(Math.cos(NAME_BAND.tilt)).addScaledVector(r, Math.sin(NAME_BAND.tilt));
+    W.sky.mat.uniforms.uPole.value.crossVectors(core, tan).normalize();
+    W.sky.mat.uniforms.uCore.value.copy(core);
+  }
   place(H, O0, Math.atan2(camPos.x, camPos.z) + HERO_TURN);
   const habAt = SN(st.hab);
   const nestAt = SN(st.nest);
