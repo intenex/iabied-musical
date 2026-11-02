@@ -28,8 +28,9 @@ import { PLANET, SHARED } from '../copy.ts';
  *  notYet    (ch3) the wave reverses: the lights come back continent by
  *            continent; PROJECTION is struck through; STATUS: NOT BUILT.
  *  collapse  (ch3, "And I thought you should know") every light flows over the
- *            globe into one point, which holds, centred, on black: the intro's
- *            first image, and the outro's.
+ *            globe into one point, which holds, centred, on the dimmed night
+ *            Earth (its limb and engraving faint: COLLAPSE_HOLD): one light
+ *            left on the planet, the outro's first image.
  *
  * Each chorus is built somewhere else (ch1 Europe, ch2 East Asia, ch3 the
  * Americas): the point is that it doesn't matter who.
@@ -65,6 +66,18 @@ const lerpView = (a: View, b: View, u: number): View => ({
 const CORE_AT: Record<ShotSpan['id'], [number, number]> = { ch1: [12.7, 53], ch2: [113.5, 30.5], ch3: [-90, 38.5] };
 /** the light every light collapses into (ch3): the Nile, the oldest lights in the book's deep time */
 export const COLLAPSE_AT: [number, number] = [31.25, 30.05];
+/** the night side's sun and air on every planet shot (the outro opens on them, then eases to its own) */
+export const NIGHT_AIR = { sunI: 0.5, dawnWarm: 0.15, mie: 0.01 };
+/**
+ * the collapse's hold, from "...should know" into the outro (mv7-01, 2026-11-02). The planet stays faintly there
+ * behind the point: its night limb, engraving and clouds at `vis` of full, under moonlight `moon`, so the point
+ * reads as the one light left on the Earth, not a lens flare on black (it faded to nothing: a blue blob on flat
+ * black for ~3.5 s). `streak` and `halo` are the point's horizontal streak and glow radius in design px (they were
+ * 180 and 60: a stock anamorphic flare and a soft blob that hid the ground under it). `pool` is the light the point
+ * casts on the clouds and land around it (the planet's core pool, x the point's intensity), so it lights the ground it
+ * stands on. outro.ts opens on exactly these values, then eases to its own.
+ */
+export const COLLAPSE_HOLD = { vis: 0.26, moon: 0.6, streak: 36, halo: 40, pool: 1.2 };
 
 const TAGS = PLANET.tags;
 /** the grade (every planet shot; matches the board's) */
@@ -189,8 +202,8 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
       const pp = {
         t,
         sun: nl.sun,
-        sunI: 0.5,
-        dawnWarm: 0.15,
+        sunI: NIGHT_AIR.sunI,
+        dawnWarm: NIGHT_AIR.dawnWarm,
         moon: nl.moon,
         moonI: 1,
         lights: 1,
@@ -212,7 +225,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         ringTheta: 0,
         ringI: 0,
         shimmer: 0,
-        mie: 0.01,
+        mie: NIGHT_AIR.mie,
         rimBoost: 0,
         ringCol: RING,
         ringW: 0.007,
@@ -295,10 +308,14 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         const target = llDir(...COLLAPSE_AT);
         swarmK = seg(t, tAnd - 0.02, tKnow + 0.2);
         pp.surfLights = 1 - smooth(seg(t, tAnd - 0.04, tAnd + 0.22));
+        // the world dims to its hold (COLLAPSE_HOLD), not to nothing: the point stays on the planet
         const fade = smooth(seg(t, tKnow - 0.45, tKnow + 0.45));
-        pp.vis = 1 - fade;
-        pp.moonI = 1 - 0.5 * smooth(seg(t, tAnd, tKnow));
+        pp.vis = 1 - (1 - COLLAPSE_HOLD.vis) * fade;
+        pp.moonI = 1 - (1 - COLLAPSE_HOLD.moon) * smooth(seg(t, tAnd, tKnow));
         pointI = 0.15 * smooth(seg(t, tAnd, tAnd + 0.4)) + 0.85 * smooth(seg(t, tAnd + 0.3, tKnow + 0.2)) + 0.25 * hit(t, tKnow + 0.2, 0.3) + 0.03 * Math.sin(t * 2.1) * seg(t, tKnow + 0.3, tKnow + 1);
+        // the point lights the clouds and land around it
+        pp.coreDir = target;
+        pp.coreI = COLLAPSE_HOLD.pool * pointI;
         rig.swarm.update(P, { k: swarmK, i: 0.75, target, lift: 0.05, trail: 0.05 });
         const tp = P.world(target, 0.0015);
         cam.tgt.lerp(tp, smooth(seg(t, tAnd, tKnow)));
@@ -317,7 +334,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
       // flares (sized in design units; they face the shot's camera)
       rig.core.update(cin.camera, cam.fov, corePos, { core: 5, halo: 46, spikes: 1, i: coreF * 0.75, col: CHER, hUnits: cin.H });
       const pt = P.world(llDir(...COLLAPSE_AT), 0.0015);
-      rig.point.update(cin.camera, cam.fov, pt, { core: 6, halo: 60, streak: 180, i: pointI, col: CHER, hUnits: cin.H });
+      rig.point.update(cin.camera, cam.fov, pt, { core: 6, halo: COLLAPSE_HOLD.halo, streak: COLLAPSE_HOLD.streak, i: pointI, col: CHER, hUnits: cin.H });
       camState.pos.copy(pos);
       camState.tgt.copy(cam.tgt);
       camState.fov = cam.fov;
