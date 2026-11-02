@@ -61,8 +61,17 @@ const TRAIL_HOLD = 3.5;
 /** O2: the engineers come back through the door from this long before "Results" */
 const RETURN_LEAD = 1.2;
 const RETURN_DUR = 3.0;
-/** O2: how solid the engineers read (standing still they'd turn solid; keep them ghosts) */
-const GHOST_OPACITY = 0.24;
+/** O2: how solid the engineers read (standing still they'd turn solid; keep them ghosts; sweep 7: 0.24 → 0.3, with
+ *  GHOST_SETTLE, so the two who stopped at the printer register as people, not fog) */
+const GHOST_OPACITY = 0.28;
+/** O2: where the engineers stop (offsets from HALL.slots.printer, the stand's centre on the floor): at the printer's
+ *  front-left corner and its left side, turned to the printout (sweep 7: they stopped in front of it, facing the lens's
+ *  side, and smeared over its left end) */
+const GHOST_STAND = [new THREE.Vector3(-0.8, 0, 0.5), new THREE.Vector3(-1.0, 0, -0.2)];
+/** O2: how a long exposure registers someone who stopped: while they walk, the exposure smears the last `walk` s of
+ *  them (the path a faint streak); once each has arrived, over `settle` s, the smear shrinks to `stand` s, their sway
+ *  (reading, shifting their weight) to `sway` of itself, and they turn to the printout, so the figure firms up */
+const GHOST_SETTLE = { walk: 1.5, stand: 0.9, settle: 1.0, sway: 0.45 };
 /** O2: brightness of the engineers' walk streaks */
 const WALK_GAIN = 0.24;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end; the lift takes 0.8 s and the travel
@@ -200,7 +209,7 @@ interface State {
   sheet: ContactSheet;
   officeSet: Office;
   office: THREE.Group;
-  ghosts: { g: Ghost; walk: (t: number) => GhostPose; t0: number }[];
+  ghosts: { g: Ghost; walk: (t: number) => GhostPose; t0: number; t1: number; face: number }[];
   pen: Ghost;
   walkTrails: Trails;
   normal: { line: number; cols: number } | null;
@@ -249,10 +258,15 @@ const section: CinemaSection = {
     const t0 = T.results - RETURN_LEAD;
     const ghosts = [0, 1].map((i) => {
       const pts = back.map((p) => p.clone().add(V3(i * 0.55, 0, i * 0.2)));
-      pts[pts.length - 1] = HALL.slots.printer.clone().add(V3(-0.35 + i * 0.75, 0, 0.75));
+      const end = HALL.slots.printer.clone().add(GHOST_STAND[i]);
+      pts[pts.length - 1] = end;
       const g = new Ghost({ carry: 'mug', seed: 11 + i * 5, height: i ? 1.68 : 1.8, color: '#FFE6CC' });
       ctx.group.add(g.group);
-      return { g, walk: walkPath(pts, t0 + i * 0.4, t0 + i * 0.4 + RETURN_DUR, { arms: 'carry' }), t0: t0 + i * 0.4 };
+      // the way they face once stopped: the printout (the paper over the platen), as walkPath measures yaw
+      const read = log.anchor('print').sub(end);
+      const face = Math.atan2(-read.x, -read.z);
+      const s0 = t0 + i * 0.4;
+      return { g, walk: walkPath(pts, s0, s0 + RETURN_DUR, { arms: 'carry' }), t0: s0, t1: s0 + RETURN_DUR, face };
     });
     const pen = new Ghost({ carry: 'none', seed: 31, color: '#FFE6CC' });
     ctx.group.add(pen.group);
@@ -353,12 +367,26 @@ const section: CinemaSection = {
     for (const gh of st.ghosts) {
       gh.g.group.visible = shot === 'O2';
       st.walkTrails.mesh.visible = shot === 'O2';
-      // a true long exposure of their whole walk in: the smear spans from the door to now, so the path is a faint
-      // streak and where they stand reading the printout builds up brightest (time spent there)
-      const sm = 2.2;
-      // they never stand still: lean in to read, straighten, shift their weight, turn to each other (so even at the
-      // printer they smear, and the exposure keeps them see-through)
-      gh.g.update(t, { at: (tt) => { const p = gh.walk(tt); const sd = gh.g.o.seed ?? 0; return { ...p, yaw: p.yaw + 0.35 * Math.sin(tt * 0.9 + sd), lean: 0.16 + 0.2 * Math.sin(tt * 1.3 + sd), pos: { x: p.pos.x + 0.16 * Math.sin(tt * 0.7 + sd), y: 0, z: p.pos.z + 0.12 * Math.cos(tt * 0.55 + sd) } }; }, smear: sm, opacity: GHOST_OPACITY, light: 0.85 });
+      // a true long exposure of their walk in: while they walk the smear spans the last GHOST_SETTLE.walk s, so the
+      // path is a faint streak; once one has stopped at the printer the smear shrinks and the sway calms
+      // (GHOST_SETTLE), so the figure registers where it stands reading the printout (time spent there)
+      const settle = (tt: number) => smooth(seg(tt, gh.t1 - 0.2, gh.t1 - 0.2 + GHOST_SETTLE.settle));
+      const sm = lerp(GHOST_SETTLE.walk, GHOST_SETTLE.stand, settle(t));
+      // they never stand quite still: lean in to read, straighten, shift their weight
+      gh.g.update(t, {
+        at: (tt) => {
+          const p = gh.walk(tt);
+          const sd = gh.g.o.seed ?? 0;
+          const k = settle(tt);
+          const sw = lerp(1, GHOST_SETTLE.sway, k);
+          let dy = gh.face - p.yaw;
+          dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          return { ...p, yaw: p.yaw + dy * k + 0.35 * sw * Math.sin(tt * 0.9 + sd), lean: 0.16 + 0.2 * sw * Math.sin(tt * 1.3 + sd), pos: { x: p.pos.x + 0.16 * sw * Math.sin(tt * 0.7 + sd), y: 0, z: p.pos.z + 0.12 * sw * Math.cos(tt * 0.55 + sd) } };
+        },
+        smear: sm,
+        opacity: GHOST_OPACITY,
+        light: 0.85,
+      });
     }
     const tick = log.anchor('print');
     const penOn = smooth(seg(t, T.models, T.models + 0.4));
