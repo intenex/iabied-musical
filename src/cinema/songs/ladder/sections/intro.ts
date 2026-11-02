@@ -89,6 +89,10 @@ const LID = { s3: 2.2, s6: 2.0 };
 const SKYLINE = 1;
 /** S5: the dark rungs above show their electrodes' embers on the way up (B's ladder `standby` 0..1) */
 const S5_STANDBY = 0.55;
+/** the embers from the breaker on (sweep 7): when AI CORP.'s breaker throws on the stomp, the hero ladder's dark rungs
+ *  warm to `level` over `warm` s and stay through S2-S4, so S3's tilt climbs a faint ladder of paired embers into the
+ *  lid ("a ladder in the dark": it was black steel between two black slabs) and S4's rungs strike out of them */
+const EMBERS = { level: 0.55, warm: 0.9 };
 /** S6 keeps S5's embers on the dark rungs (sweep 7: they went out on the cut, so "First rung:" opened on near-black
  *  for the 0.4 s before rung 1 struck and the ladder above it was gone); and its lid lit (ld-night `cloudLit`) */
 const S6_STANDBY = 0.55;
@@ -280,7 +284,7 @@ const section: CinemaSection = {
       const pre = ft < off;
       l.update(ctx.cin, sub.t, {
         frameT: ft,
-        standby: shot === 5 ? S5_STANDBY : shot === 6 ? S6_STANDBY : 0,
+        standby: shot === 5 ? S5_STANDBY : shot === 6 ? S6_STANDBY : EMBERS.level * smooth(seg(ft, T.stomp, T.stomp + EMBERS.warm)),
         payoutGlass: PAYOUT_GLASS,
         rungs: pre ? T.rungBeats : [T.rung1],
         tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],

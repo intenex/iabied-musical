@@ -1234,6 +1234,7 @@ export class Night {
     // into the lid they climb into); `cloudLit` lifts it and warms it toward the city's sodium
     const lit = Math.max(0, o.cloudLit ?? 1);
     const warm = Math.min(1, Math.max(0, lit - 1) * 0.6);
+    U.ldEnvLift.value = 1 + Math.max(0, lit - 1) * 3;
     U.ldCloudC.value.set(0.0085 + 0.0015 * warm, 0.0068 - 0.0012 * warm, 0.006 - 0.0024 * warm).multiplyScalar((0.15 + 0.85 * glow) * lit);
     U.ldHazeC.value.set(0.0017, 0.0016, 0.0018).multiplyScalar(0.2 + 0.8 * glow);
     U.ldAmb.value.set(0.0012, 0.0013, 0.0016).multiplyScalar(0.3 + 0.7 * glow);
