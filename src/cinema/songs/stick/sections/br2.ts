@@ -98,10 +98,15 @@ const CHAIN_INK = 0.22;
  *  cut, while C's camera can't see it); it used to pop up 0.2 s into the shot, so ORDER/LAUNCH cut to five empty
  *  frames and then the card swung up past the lens, blurred (mv-08e). The investor on "rich" + INVESTOR_LAG */
 const POST_POP = 0.45;
-/** D: the opening close sits this much higher (m; 16:9, 9:16) so the standing post's avatar is inside the frame */
-const POST_CLOSE_UP = [0.06, 0.04];
-/** D: the post's words are fully inked this long before "asked" */
-const POST_INK_BY = 0.1;
+/** D: the opening framing, from the post's centre (m: `pos` the camera, `tgt` its aim; 16:9 `l`, 9:16 `p`): the whole
+ *  card in the upper two thirds, the read-along on the dark sand below it; then one slow pull-back to the investor
+ *  on "rich" (sweep 7: it opened on a close of the blank card, 0.6 m off: plain cream, a black disc, and "computer
+ *  fund." washed out across the card's pale lower half) */
+const D_OPEN = { l: { pos: [0.0, 0.06, 1.12], tgt: [0.02, -0.08, 0] }, p: { pos: [0.0, 0.07, 1.42], tgt: [0.02, -0.07, 0] } } as const;
+/** D: the post inks itself (frame, name, words) over POST_INK_DUR s from the cut, done well before "asked" (it inked
+ *  from "AI" to "asked", 1.1 s of a blank card first); its lattice-brain avatar is drawn while the card pops up out
+ *  of C's view (so its dark ring never shows empty) and glows on "AI" */
+const POST_INK_DUR = 1.0;
 const INVESTOR_LAG = 0.0;
 /** D: coins leave the investor from "sent"; the counter rolls from "fifty" to the end of "thousand" */
 const COINS = 14;
@@ -330,15 +335,16 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     return { pos, tgt, fov: P ? 50 : 38, ap: 0.006 };
   }
   if (s === 'D') {
-    // close on the post's avatar (standing at the cut, POST_POP), pulling back to post + investor + wallet
+    // the whole post (standing at the cut, POST_POP; D_OPEN), pulling back to post + investor + wallet
     // (min-jerk: an in-out cubic's speed peaks on a corner, a kink mid-move)
     const u = minJerk(seg(t, T.an2 - 0.2, T.rich + 0.5));
     const v = minJerk(seg(t, T.he - 0.4, T.fifty + 0.2));
     const post = ll(PLACE.post, 0.25);
-    const pos0 = post.clone().add(P ? V(-0.1, 0.03, 0.85) : V(-0.14, 0.03, 0.62)).add(V(0, POST_CLOSE_UP[P ? 1 : 0], 0));
+    const o = P ? D_OPEN.p : D_OPEN.l;
+    const pos0 = post.clone().add(V(o.pos[0], o.pos[1], o.pos[2]));
     const pos1 = post.clone().add(P ? V(0.1, 0.1, 1.9) : V(0.12, 0.08, 1.25));
     const pos2 = post.clone().add(P ? V(0.0, 0.18, 2.1) : V(0.02, 0.14, 1.4));
-    const tgt0 = post.clone().add(V(-0.06, -0.06 + POST_CLOSE_UP[P ? 1 : 0], 0));
+    const tgt0 = post.clone().add(V(o.tgt[0], o.tgt[1], o.tgt[2]));
     const tgt1 = post.clone().add(V(P ? 0.1 : 0.12, -0.09, 0));
     const tgt2 = post.clone().add(V(P ? 0.02 : 0.03, -0.12, 0.1));
     return { pos: pos0.lerp(pos1, u).lerp(pos2, v), tgt: tgt0.lerp(tgt1, u).lerp(tgt2, v), fov: P ? 48 : 34, ap: 0.006 };
@@ -614,9 +620,9 @@ const section: CinemaSection = {
     // ---- D: the post, the investor, the wallet, the coins
     const pu = s === 'A' || s === 'B' || s === 'C' ? 0 : popUp(t, T.an2 - 0.2 - POST_POP, POST_POP, 1.2);
     const postP = ll(PLACE.post, 0);
-    // its words are all inked by "asked" (POST_INK_BY before it), so they land as she sings them
-    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.ai - 0.15, T.asked - POST_INK_BY)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
-    W.brain.set({ draw: smooth(seg(t, T.ai - 0.1, T.ai + 0.5)), glow: 1 + 0.6 * hit(t, T.ai, 0.4) });
+    // it inks itself from the cut (POST_INK_DUR), its words up before she sings "asked"
+    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.an2 - 0.2, T.an2 - 0.2 + POST_INK_DUR)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
+    W.brain.set({ draw: smooth(seg(t, T.an2 - 0.2 - POST_POP, T.an2 - 0.2)), glow: 1 + 0.6 * hit(t, T.ai, 0.4) });
     const iu = popUp(t, T.rich + INVESTOR_LAG - 0.15, 0.4, 1.4);
     const invP = ll(PLACE.investor, 0);
     const cardsOn = s === 'D' || s === 'E';
