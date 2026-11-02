@@ -80,8 +80,22 @@ const CUT_LEAD = 0.06;
 /** 9:16: the human shot (over his shoulder, the dam and his thought cloud) rides this much higher (m), so the cloud's
  *  top stays in the tall frame (mv-sweep-3: it was cut by the top edge, 96.0-97.8) */
 const HUMAN_UP_P = 0.05;
-/** 16:9: the river shot's lyric sits a little left of centre, so the human (right of frame) stays clear of the words */
+/** 16:9: the works' lyric (from "Now") sits a little left of centre */
 const RIVER_LYRIC_X = 0.44;
+/**
+ * 16:9, the beaver and the human (sweep 7, window 2): the read-along lay across the beaver and its dam for ~5 s
+ * (92.7-97.8). Both lines now sit low in two rows (`w`, a fraction of the frame's width: "Beaver builds a dam 'cause /
+ * the genes wrote the trade", "Human sees the dam, / figures out how it's done") at `x`, on the clean board between the
+ * dam and the human, their last row's baseline at `place` (a fraction of the frame's height; the kit's 'low' is 0.86),
+ * a touch smaller (`scale`), so the beaver's two rows fit the gap between the dam and the human as they pass it.
+ * The camera makes room (the same one eased move, re-aimed): the close and the pull-out's first two keys tilt down
+ * (`closeDrop` / `wideDrop`: m off the aim's height) and those two keys open to `wideFov`, so the beaver and its dam
+ * stand above the words; the pan's key on the human keeps part of the tilt (`panDrop`) and the "trade" key leads the
+ * pan `panLead` m toward the human, so the dam has slid left of the beaver's line before the human's line pushes it up
+ * (it rose across the dam at 94.9-95.5); the human's keys aim `humanSide` m left of him, so he stands right of his own
+ * line. The works keep RIVER_LYRIC_X and the kit's width.
+ */
+const RIVER_LYRIC = { x: 0.61, w: 0.33, place: 0.88, scale: 0.92, closeDrop: 0.065, wideDrop: 0.068, panDrop: 0.05, panLead: 0.04, humanSide: 0.04, wideFov: 34 };
 /** 16:9: the lyric's max width (fraction of the frame) in the town, routes and wheel shots. At the house 0.72 the Steer
  *  line wrapped with "hand" alone on its second row; at 0.62 it breaks "...find the nerve / for your hand", and the
  *  Predict and Zillion lines keep their wraps (Predict one row, 1135 of 1190 px; Zillion "...right one. / Understand?") */
@@ -427,6 +441,17 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     keys[4] = { t: w.human + 0.4, p: L(1.0, 0.36 + up, 0.75), q: L(0.18, 0.26 + up, 0.14), fov: 36 };
     keys[5] = { t: w.done, p: L(0.98, 0.4 + up, 0.7), q: L(0.22, 0.3 + up, 0.18), fov: 36 };
     keys[6] = { ...keys[5], t: w.now };
+  }
+  if (!P) {
+    // 16:9: the close and the pull-out's first keys tilt down (RIVER_LYRIC), so the beaver and its dam stand above the
+    // low read-along; the pull-out's keys open a little so the helix's tape stays in frame
+    for (let i = 0; i < 4; i++) {
+      const d = i < 2 ? RIVER_LYRIC.closeDrop : RIVER_LYRIC.wideDrop;
+      keys[i] = { ...keys[i], q: keys[i].q.clone().add(V(0, -d, 0)), fov: i < 2 ? keys[i].fov : RIVER_LYRIC.wideFov };
+    }
+    keys[3] = { ...keys[3], q: keys[3].q.clone().add(V(RIVER_LYRIC.panLead, 0, 0)) };
+    keys[4] = { ...keys[4], q: keys[4].q.clone().add(V(-RIVER_LYRIC.humanSide, -RIVER_LYRIC.panDrop, 0)) };
+    for (const i of [5, 6]) keys[i] = { ...keys[i], q: keys[i].q.clone().add(V(-RIVER_LYRIC.humanSide, 0, 0)) };
   }
   if (P) {
     // 9:16: the beaver's keys sit a little further back and to its side (BEAVER_P), so it stands clear of the left edge
@@ -862,7 +887,12 @@ const section: CinemaSection = {
       const room = 1 - smooth(seg(t, TT.w.thats + 0.05, TT.w.thats + 0.4));
       return { theme: 'paper', place: P ? 0.92 : 0.115 + 0.2 * room, width: P ? undefined : 0.62, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
     }
-    if (s === 'river' && !P) return { theme: 'paper', place: 'low', x: RIVER_LYRIC_X };
+    // 16:9 river: the beaver's and the human's lines low in two rows between the dam and the human (RIVER_LYRIC); the
+    // works (a cut on "Now") at RIVER_LYRIC_X
+    if (s === 'river' && !P) {
+      if (riverPhase(TT, t) === 'works') return { theme: 'paper', place: 'low', x: RIVER_LYRIC_X };
+      return { theme: 'paper', place: RIVER_LYRIC.place, x: RIVER_LYRIC.x, width: RIVER_LYRIC.w, scale: RIVER_LYRIC.scale };
+    }
     if (!P && (s === 'town' || s === 'routes' || s === 'hand')) return { theme: 'paper', place: 'low', width: STEER_LYRIC_W };
     return { theme: 'paper', place: P ? 0.86 : 'low' };
   },
