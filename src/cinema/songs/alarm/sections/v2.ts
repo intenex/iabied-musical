@@ -51,8 +51,9 @@ const REEL_HOLD = 0.28;
 const PASS_END = 0.45;
 /** the descent ends this long after "wait": the last card plays against "…wait and see!" */
 const DOWN_HOLD = 0.36;
-/** the ship's list over the wide shot (0..1 of c-ship LIST), rising on "taking water" */
-const SHIP_LIST: [number, number] = [0.32, 0.62];
+/** the ship's list over the wide shot (0..1 of c-ship LIST), rising on "taking water"; (mv7 w11) to a full bow-down
+ *  trim of LIST.pitch (4.9 deg) on "water", the sea over her forward well deck (0.32 → 0.62 read dead level) */
+const SHIP_LIST: [number, number] = [0.6, 1.0];
 /** the wide shot's camera: a slow tripod pan from aft to the bow (the ship's frame, metres) */
 const SHIP_CAM = { pos: new THREE.Vector3(-40, 4, 400), from: new THREE.Vector3(-36, -12, 0), to: new THREE.Vector3(36, -14, 0), fov: 28, fovP: 46, posP: new THREE.Vector3(-20, 6, 500), fromP: new THREE.Vector3(-55, 10, 0), toP: new THREE.Vector3(30, 8, 0) };
 /** the ship is built at true size and filmed at this scale (the camera's far plane is 400 m) */
