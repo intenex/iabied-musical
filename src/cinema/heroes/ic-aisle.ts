@@ -176,6 +176,9 @@ export function frostWriting(lines: string[], o: { size?: number; font?: string;
 }
 
 // ---------------------------------------------------------------- glass
+/** wiped letters (ch3 WIPE / END): the wet rim the finger leaves: how far outside the stroke the pushed fog piles
+ *  (m on the pane), how much denser than the fog it is, how bright its beads are, how much inside light it scatters */
+export const WIPE_EDGE = { reach: 0.006, dense: 1.35, beads: 0.9, rimGlow: 0.35 };
 const GLASS_PARS = /* glsl */ `
   uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed;
   uniform vec3 uGlowCol;
@@ -275,15 +278,32 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         float rev = smoothstep(uReveal + 0.006, uReveal - 0.006, wt.g) * step(0.0005, uReveal);
         float letters = wm * rev * (0.8 + 0.2 * vnoise(vec3(qp * 160.0, 2.0)));
         float white = max(max(fogF * (1.0 - bead * 0.8), frost), letters * (1.0 - uWipe));
-        // wiped letters: clear glass through the fog, the light inside pouring through them
+        // WIPED letters (a finger through a misted pane): each stroke is clear glass onto the lit case behind; the
+        // fog it pushed aside piles up in a wet rim just outside the stroke (denser, beaded, catching the light),
+        // and a few drops stay inside the clear stroke (WIPE_EDGE: rim reach, density, beads)
         float wiped = uWipe * letters;
-        white *= 1.0 - wiped * 0.92;
+        float rim = 0.0;
+        if (uWipe > 0.5) {
+          vec2 rr = vec2(${WIPE_EDGE.reach.toFixed(4)}) / asp;
+          float lb = 0.0;
+          for (int k = 0; k < 8; k++) {
+            float a = float(k) * 0.7853982;
+            vec4 s8 = texture2D(uWrite, q + rr * vec2(cos(a), sin(a)));
+            lb += s8.a * smoothstep(uReveal + 0.006, uReveal - 0.006, s8.g);
+          }
+          lb *= uWriteOn * step(0.0005, uReveal) / 8.0;
+          rim = smoothstep(0.03, 0.4, lb) * (1.0 - smoothstep(0.15, 0.6, letters));
+          white = max(white, clamp(fogF * ${WIPE_EDGE.dense.toFixed(3)} + 0.08, 0.0, 1.0) * rim);
+          vec2 rc = gcell(qp * 230.0 + 1.7);
+          speck += smoothstep(0.34, 0.16, rc.x) * step(0.35, rc.y) * rim * ${WIPE_EDGE.beads.toFixed(3)};
+          vec2 dc = gcell(qp * 95.0 + 3.1);
+          speck += smoothstep(0.22, 0.1, dc.x) * step(0.82, dc.y) * wiped * ${(WIPE_EDGE.beads * 0.6).toFixed(3)};
+        }
+        white *= 1.0 - wiped * 0.97;
         diffuseColor.rgb = mix(vec3(0.85, 0.93, 1.0), vec3(0.97, 0.99, 1.0), white);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uGlowCol * 0.7, wiped);
         // clear glass is barely there; fog and frost are near opaque
         diffuseColor.a = mix(0.06, 0.9, white) + speck * 0.4;
-        diffuseColor.a = mix(diffuseColor.a, 0.85, wiped);
-        float glassWhite = white; float glassLetters = letters; float glassSpeck = speck; float glassWiped = wiped;`,
+        float glassWhite = white; float glassLetters = letters; float glassSpeck = speck; float glassRim = rim;`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -291,7 +311,7 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         // the fog and frost are lit from inside the freezer (light scattering in the haze)
         totalEmissiveRadiance += uGlowCol * uGlowAmt * (glassWhite * 0.25 + glassSpeck * 0.5);
         totalEmissiveRadiance += vec3(1.0) * glassLetters * (0.9 + 0.6 * uGlowAmt) * (1.0 - uWipe);
-        totalEmissiveRadiance += uGlowCol * glassWiped * (0.6 + 1.6 * uGlowAmt);`,
+        totalEmissiveRadiance += uGlowCol * uGlowAmt * glassRim * ${WIPE_EDGE.rimGlow.toFixed(3)};`,
       );
   };
   return m;

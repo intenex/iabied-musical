@@ -444,6 +444,8 @@ export const CHORUS = {
   // ---- ch3 (154.89–169.79): the AI's ice cream
   /** ch3, from "The AI's ice cream?" (158.0): the plate on the AI's door (SETUP) · MIRRORS THE LYRIC */
   aiDoor: { big: "THE AI'S", sub: 'ICE CREAM' },
+  /** ch3 (158.0–169.8): the brass plaque on the AI's plinth: the same museum as ch2's exhibits, a new prize, unknown (SETUP) · MIRRORS THE TAG (GOT: ????) */
+  aiPlaque: ["A LAB'S PRIZE", '????'] as [string, string],
   /** ch3, "You don't get what you train for (no, no, no)" (161.8–164.4): callouts naming the two doors (HUD) · src: book (the three steps, for us and for an AI) */
   easyNames: { ours: 'HUMANS', oursSub: 'TRAINED FOR ENERGY · GOT ICE CREAM', ai: 'AN AI', aiSub: 'TRAINED FOR DELIGHT · GOT ????' },
   /** ch3's two chips: the chapter's logic in two calls · src: brief (What a great video does › HARD/EASY) */

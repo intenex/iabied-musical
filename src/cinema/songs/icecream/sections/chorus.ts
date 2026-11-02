@@ -504,6 +504,7 @@ const section: CinemaSection = {
     W.aiCone.group.visible = ai;
     W.aiScoop.group.visible = ai;
     W.aiPlinth.group.visible = ai;
+    W.aiCase.group.visible = ai;
     W.aiTag.group.visible = ai;
     if (ai) {
       W.aiScoop.set({ pos: W.aiAt.clone().add(V3(0, -0.05 * TOWER_S, 0)), scale: TOWER_S, rotY: 0.8, glow: 1, drip: 0.6, rimDir: rim, time: t });
