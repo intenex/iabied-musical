@@ -10,6 +10,7 @@ import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01 } from '../../.
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { eye, aislePos, framed, farSpan, aimUnder } from './a-cams.ts';
+import { boardArc } from './b-cam.ts';
 import { layoutOf, race, chantBands, type Layout } from './a-pics.ts';
 import { bandSeatWords } from './a-font.ts';
 
@@ -25,7 +26,7 @@ import { bandSeatWords } from './a-font.ts';
  *                                stand): the cards flip in as lanes of unmarked racers charging at the finish, a
  *                                stride per beat; on "AI" their visors flip chip blue; on "smarter" the finish banner
  *                                flips up in the balcony band (A_INTRO.finish)
- *   S3  "than" → ROAR (10.57)   THE FIXTURE (C's scoreboard, square on): TONIGHT · THE RACE TO BUILD AN AI SMARTER
+ *   S3  "than" → ROAR (10.57)   THE FIXTURE (C's scoreboard, three-quarter, S3): TONIGHT · THE RACE TO BUILD AN AI SMARTER
  *                                THAN EVERY HUMAN ALIVE landing word by word as it's spoken, VS · EVERYONE ALIVE on
  *                                "alive?"; held ≥ 2.5 s while the crowd's roar swells
  *   S4  ROAR → "down!" + S4_HOLD   the far stand again, lower: the race, then on "Shut" the cards flip red from the
@@ -61,8 +62,17 @@ const RISE = {
 const DARK_EXPOSURE = 2.2;
 /** S2 and S4: the money shot frames the whole picture (a-cams › framed, FRAME) from the opposite stand's camera
  *  platform (S4 from lower down: band 0's v and the camera's lift), pushing in to the exact fit */
-/** S3: the board's push (fov from → to), both aspects */
-const S3 = { fov0: 31, fov1: 27.5, pfov0: 31, pfov1: 28 };
+/**
+ * S3: THE FIXTURE three-quarter from the field's north-east, the home angle of every board shot in the film (b-cam
+ * `boardArc`): where on the face the camera aims (board metres, y up from the face's foot), the lens, and the arc per
+ * aspect (yaw degrees off square-on, the swing toward it, distance and push in m, how far below the aim), one slow
+ * dolly in from "than" to the roar. The clock over it, the north stand under its foot (the spoken line sits there).
+ * Sweep 7's ninth pass: square-on with a lens push it read as a flat insert pasted over the stand
+ */
+const S3 = {
+  land: { y: 6.5, fov: 32, arc: { yaw: 20, swing: 3, dist: 54, push: 3, below: 4.5 } },
+  port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
+};
 /** S4: the far stand from lower down (band 0 of the west stand), slow push */
 const S4 = { fromV: 0.18, lift: 1.9 };
 /** S4 holds this long after "down!" before the cut inside the stand */
@@ -196,8 +206,9 @@ const section: CinemaSection = {
       cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
     } else if (shot === 3) {
       const k = easeInOutCubic(seg(t, T.than, T.roar));
-      const v = board.view('face', portrait, portrait ? lerp(S3.pfov0, S3.pfov1, k) : lerp(S3.fov0, S3.fov1, k));
-      cin.shot(v.pos, v.target, { fov: v.fov, aperture: 0 });
+      const B = portrait ? S3.port : S3.land;
+      const a = boardArc(board, { x: 0, y: B.y }, B.arc, k);
+      cin.shot(a.pos, a.target, { fov: B.fov, aperture: 0, focus: a.dist });
       exposure = 0.9;
     } else if (shot === 4) {
       const k = easeInOutCubic(seg(t, T.roar, T.down1 + S4_HOLD));

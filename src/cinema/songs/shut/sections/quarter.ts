@@ -14,6 +14,7 @@ import { chantPicture, liveInks, westAim, westRegions, type WestRegions } from '
 import { March, MARCH } from './d-march.ts';
 import { HOLD_ALLOW } from './d-time.ts';
 import { contactCheck } from '../../../kit/contact.ts';
+import { boardArc } from './b-cam.ts';
 
 /**
  * QUARTER (140.30–157.59, builder D): A QUARTER, AND KNOWING EVERYONE ELSE DOES. The narrator sings (`lead`); the
@@ -32,8 +33,8 @@ import { contactCheck } from '../../../kit/contact.ts';
  *                                      (they see each other); on "else" the floodlights clank back on over them
  *   W  wide      WIDE → BOARD100       the west stand as the banks strike on one by one and everyone else stands and
  *                                      lifts their card: on "too" the picture is solid
- *   O  hundred   BOARD100 → ROW        the scoreboard: CARDS UP [100%] swinging on its hooks, AND EVERYONE CAN SEE
- *                                      EVERYONE ELSE'S
+ *   O  hundred   BOARD100 → ROW        the scoreboard three-quarter from the field (BOARD100_ARC): CARDS UP [100%]
+ *                                      swinging on its hooks, AND EVERYONE CAN SEE EVERYONE ELSE'S; the lyric low
  *   R  row       ROW → "Would"         behind one row of the east stand, against the far stand's light, one slow
  *                                      track along it (16:9 holds all four): each one acts on their word: a mum (a
  *                                      baby on her back), a dad (a child on his shoulders), a police officer, a
@@ -69,11 +70,20 @@ const QUARTER = 0.25;
 const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
 const CUT = { board25: 0.5, alone: 1.2, wide: 0.12, board100: 0.42, row: -0.6 };
-/** O (16:9): the board sits this much of the frame lower (its aim raised by this × the frame's height at the board),
- *  so "And knew that everyone else did too" hangs in the sky over the clock, not across its face (round 3, 146.8-147.3) */
-const BOARD100_HEADROOM = 0.15;
-/** O (16:9): the lens backs off this × its fitted distance, so the board, the clock and the lyric all fit */
-const BOARD100_BACK = 1.06;
+/**
+ * O (the hundred): the score row (CARDS UP [100%] still swinging on its hooks) and the caption under it, three-quarter
+ * from the field's north-east, the home angle of every board shot (THE COUNT's in the choruses, v1's questions, the
+ * bridge's ONE ASK; b-cam `boardArc`): where on the face the camera aims (board metres, y up from the face's foot),
+ * the lens, and the arc per aspect (yaw degrees off square-on, the swing toward it, distance and push in m, how far
+ * below the aim), one slow dolly in over the shot. 16:9 holds the score row and the caption in the frame's upper half,
+ * the board's empty top rows off the frame's top, the north stand under its foot, where the lyric sits ('low', as in
+ * the row after it). 9:16 holds the whole board over the stand. Sweep 7's ninth pass: square-on, the face's three
+ * empty rows over CARDS UP 100% (the lyric hung over the clock)
+ */
+const BOARD100_ARC = {
+  land: { y: 1.2, fov: 26, arc: { yaw: 20, swing: 2.5, dist: 44, push: 2, below: 2.5 } },
+  port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
+};
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
 const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.6, walk: 0.95 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
@@ -466,15 +476,18 @@ const section: CinemaSection = {
         exposure = EXPOSURE.dark;
         break;
       }
-      case 'C':
-      case 'O': {
-        const v = board.view(s.id === 'C' ? 'numL' : 'face', portrait, s.id === 'C' ? 26 : 30);
-        if (s.id === 'O' && !portrait) {
-          v.pos.lerp(v.target, 1 - BOARD100_BACK);
-          v.target.y += BOARD100_HEADROOM * 2 * v.pos.distanceTo(v.target) * Math.tan(THREE.MathUtils.degToRad(v.fov) / 2);
-        }
+      case 'C': {
+        const v = board.view('numL', portrait, 26);
         const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.06);
         cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
+        exposure = EXPOSURE.board;
+        break;
+      }
+      case 'O': {
+        // three-quarter from the field's north-east with one slow dolly in (BOARD100_ARC), the north stand under it
+        const B = portrait ? BOARD100_ARC.port : BOARD100_ARC.land;
+        const a = boardArc(board, { x: 0, y: B.y }, B.arc, smooth(u));
+        cin.shot(a.pos, a.target, { fov: B.fov, focus: a.dist, aperture: 0 });
         exposure = EXPOSURE.board;
         break;
       }
@@ -691,6 +704,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     switch (s.id) {
       case 'P':
+      case 'O':
       case 'R':
       case 'K':
         return { ...RALLY, place: 'low' };
