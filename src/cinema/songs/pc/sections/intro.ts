@@ -52,12 +52,14 @@ const PENCIL_SINK = 0.007;
 /** every shot: the ceiling round each fixture lit by its tubes, and reflections of this hall (pc-room roomEnv) */
 const CEILING_GLOW = 1;
 /** each shot's light (a-cam ShotLight): the room's even fill (× ), and a pool from the fixture above the subject
- *  (lux at the subject, the cone in rad, `from` the fixture if not the one straight above) */
-const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number; from?: [number, number, number] }> = {
+ *  (lux at the subject, the cone in rad, `from` the fixture if not the one straight above, `shadow` 0..1 how dark
+ *  the shadows it casts fall: sweep 7, S4 LOG's lamp up and to the left rakes the desk, so the pencil, the board's
+ *  edge and the clip throw real shadows to the right; the overhead key's map is too coarse for things 6 mm tall) */
+const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number; from?: [number, number, number]; shadow?: number }> = {
   hall: { fill: HALL_FILL, lux: 0, angle: 0.5 },
   date: { fill: 0.35, lux: 2.4, angle: 0.2, from: [-7.0, 2.9, 4.2] },
   unit: { fill: 0.55, lux: 1.6, angle: 0.75 },
-  log: { fill: 0.45, lux: 2.0, angle: 0.4, from: [-2.05, 1.62, 0.22] },
+  log: { fill: 0.45, lux: 2.0, angle: 0.4, from: [-2.05, 1.62, 0.22], shadow: 0.85 },
   needles: { fill: 0.6, lux: 1.4, angle: 0.6 },
   curses: { fill: 0.55, lux: 1.6, angle: 0.55 },
   ai: { fill: 0.55, lux: 1.6, angle: 0.6 },
@@ -201,7 +203,7 @@ const section: CinemaSection = {
     room.adopt(cal.group);
     dust = new HallDust(ctx.cin.lensUniforms);
     ctx.group.add(dust.points);
-    key = new ShotLight(ctx.group);
+    key = new ShotLight(ctx.group, { shadows: true });
     // the log's pencil, on the desk to the right of the clipboard (S4)
     pencil = new Pencil(ctx.cin.envMap);
     ctx.group.add(pencil.group);
@@ -354,7 +356,7 @@ const section: CinemaSection = {
     }
     // the shot's light: a pool from the fixture over its subject (fixed in the room, not on the camera)
     const L = SHOT_LIGHT[shot.id];
-    if (L.lux > 0) key.set(subject(shot.id), L.lux * tubeDip(t), { angle: L.angle, from: L.from && new THREE.Vector3(...L.from) });
+    if (L.lux > 0) key.set(subject(shot.id), L.lux * tubeDip(t), { angle: L.angle, from: L.from && new THREE.Vector3(...L.from), shadow: L.shadow });
     else key.off();
     cin.shot(pos, target, { fov, aperture, focus });
   },
