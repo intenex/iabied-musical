@@ -53,6 +53,9 @@ export const VITRINE = {
 };
 /** the plinth: walnut, square, a brass top edge, a brass plaque on its front */
 export const MUSEUM_PLINTH = { half: 0.12, walnut: '#5A3722', brass: '#C8954E', plaque: { w: 0.15, h: 0.042, below: 0.032 } };
+/** the plinth's brass band and plaque plate: how much of the room it reflects, and a warm glow of its own (the case's
+ *  spot on it): at full reflection, gold times the cases' blue and pink read olive green (ch2's cases, ch3's AI case) */
+const PLINTH_BRASS = { env: 0.3, warm: '#7A4614', warmK: 0.6 };
 
 /** an occluder for the spot's shadows: a capsule from a to b, radius r (exhibits group space) */
 export interface Occluder {
@@ -375,7 +378,7 @@ export class Vitrine {
     // the plinth: walnut, a brass top edge, the plaque
     if (o.plinth.top > 0) {
       const walnut = new THREE.MeshPhysicalMaterial({ map: walnutTexture(o.seed ?? 1), roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.22, envMap: o.env, envMapIntensity: 0.55 });
-      const brass = new THREE.MeshPhysicalMaterial({ color: MUSEUM_PLINTH.brass, metalness: 1, roughness: 0.26, envMap: o.env, envMapIntensity: 0.8 });
+      const brass = new THREE.MeshPhysicalMaterial({ color: MUSEUM_PLINTH.brass, metalness: 1, roughness: 0.26, envMap: o.env, envMapIntensity: PLINTH_BRASS.env, emissive: PLINTH_BRASS.warm, emissiveIntensity: PLINTH_BRASS.warmK });
       // the walnut column up to the top surface; a brass band round its top edge, its top 2 mm below the wood's
       // (from above it reads as a thin gold line round a walnut top)
       const h = o.plinth.top - yf;
