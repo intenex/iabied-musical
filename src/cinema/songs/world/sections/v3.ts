@@ -101,8 +101,8 @@ const WIDE_BY_CUT = { land: true, port: false };
 const CUT_SNAP = 0.45;
 /** a move that changes the frame's size by more than this (log ratio) zooms about a fixed point instead of panning */
 const ZOOM_ABOUT = 0.5;
-/** the coils: arrive with this much room around them (plate units), then push in slowly over PUSH.dur */
-const PUSH = { pad: 0.42, dur: 2.6 };
+/** 9:16 the coils: arrive with this much room around them (plate units), then push slowly over PUSH.dur (s; it ends before the move out on "draw", PORT_MOVE) */
+const PUSH = { pad: 0.42, dur: 2.4 };
 /** 16:9: the whole plate holds while the swarm gathers into Fig. 8, then a CUT on the beat nearest "mind" (after the last
  *  machine has joined the coils) onto the coils with a little room (`room` x the close's height), and a slow push over `dur`
  *  (s) to the close (h ≈ 4, LAND_RIGHT). Both framings keep Fig. 7's row (just under the coils' band) wholly out of the frame
@@ -116,6 +116,12 @@ const CLEAR_PAD = 0.06;
  *  wider than its grid and moved left so the grass column up the plate's left edge is whole in it (the tightest frame cut
  *  the blade to a sliver at the edge); h 15.7 (was 17.1, the plate in the top two thirds over an empty bench) */
 const FIG7_PORT_FRAME = { hang: true, hMul: 1.1, xBias: -0.4 };
+/** 9:16's moves to and from the whole plate (s; sweep 7: MOVE.wide's 1.2 s peaked at 30-33 px a frame at 1920 tall, over
+ *  the ~25 calm guide): `swarm` out from Fig. 7's frame on "copy" (peaks ~20, lands before "then"), `coils` in to the coils
+ *  after "coils" (~23), `end` out to the plate complete, starting `endAt` s from "draw" (~23; it lands ~0.35 s before the
+ *  cut to OUT). The swarm's HOUR / MACHINES counter prints once the move out is `label` of its time along (the frame is
+ *  most of the way out by then), so the count starts where it did with the short move. 16:9 cuts (WIDE_BY_CUT). */
+const PORT_MOVE = { swarm: 2.0, label: 0.6, coils: 1.6, end: 1.6, endAt: -0.1 };
 /** "never" (16:9): room around what the framing holds (plate units): the algae (Fig. 2, which the frame takes in beside the
  * ribosome), the ribosome with its ↑ PROTEIN OUT label (the chain is drawn with instances, which the solver doesn't
  * measure; it folds up under that label, so the label's box covers it) and the tools. It was 0.3 round the ribosome
@@ -279,20 +285,20 @@ function plateKeys(portrait: boolean): PlateKey[] {
     // whole row ran at ~79 px a frame in 9:16; in 16:9 (LAND_RIGHT) Fig. 7 is the band under Fig. 6)
     { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'], ...(portrait ? FIG7_PORT_FRAME : {}) } },
     // "a copy every hour": the whole plate fills (16:9: a cut, WIDE_BY_CUT)
-    { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
+    { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : PORT_MOVE.swarm, spec: { sheet: true } },
     // Fig. 8, the coils: arrive with room, then a slow push in (16:9: the whole plate holds while the swarm gathers, then a
     // cut on the beat onto the coils with a little room, PUSH_LAND)
     ...(portrait
       ? [
-          { id: 'coils', t: T.coils + 0.25, dur: MOVE.wide, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], pad: PUSH.pad } },
-          { id: 'push', t: T.coils + 0.25 + MOVE.wide + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[] } },
+          { id: 'coils', t: T.coils + 0.25, dur: PORT_MOVE.coils, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], pad: PUSH.pad } },
+          { id: 'push', t: T.coils + 0.25 + PORT_MOVE.coils + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[] } },
         ]
       : [
           { id: 'coils', t: coilsCut, dur: 0, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7, hMul: PUSH_LAND.room } },
           { id: 'push', t: coilsCut + 0.05, dur: PUSH_LAND.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7 } },
         ]),
     // the plate, complete (16:9: a cut, WIDE_BY_CUT)
-    { id: 'end', t: wideCut ? cut(T.draw + 0.1) : T.draw + 0.1, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
+    { id: 'end', t: wideCut ? cut(T.draw + 0.1) : T.draw + PORT_MOVE.endAt, dur: wideCut ? 0 : PORT_MOVE.end, spec: { sheet: true } },
   ];
 }
 
@@ -504,6 +510,11 @@ const arrive = (id: string) => {
   const k = KEYS.find((x) => x.id === id);
   return k ? k.t + k.dur : cutIn;
 };
+/** when the camera is share u of the way (in time) through key i's move (a cut: its time) */
+const along = (id: string, u: number) => {
+  const k = KEYS.find((x) => x.id === id);
+  return k ? k.t + u * k.dur : cutIn;
+};
 
 function genTimes() {
   const d = (T.diamond - 0.25 - T.l1End) / 2.4;
@@ -703,7 +714,8 @@ function posePlate(t: number, ft = t) {
   lab('compare', sm(t, arrive('compare') + 0.1, arrive('compare') + 0.5));
   // the swarm
   poseSwarm(t);
-  lab('swarm', sm(t, arrive('swarm') - 0.2, arrive('swarm') + 0.15) * (1 - sm(t, T.coils + 0.5, T.coils + 0.9)));
+  const swarmLab = along('swarm', PORT_MOVE.label);
+  lab('swarm', sm(t, swarmLab - 0.2, swarmLab + 0.15) * (1 - sm(t, T.coils + 0.5, T.coils + 0.9)));
   // Fig. 8 the coils
   coils.group.rotation.set(0, 0.6 + t * 0.16, 0);
   const pcoil = sm(t, T.coils + 0.45, T.shapes + 1.0);
