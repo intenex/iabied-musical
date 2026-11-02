@@ -57,6 +57,10 @@ const FIRE_FADE = 1.1;
 const CARD_AT = { x: -1.05, z: 1.75, scale: 0.72 };
 /** S: the fold into the mind runs from "wood" - FOLD_LEAD to "mind" */
 const FOLD_LEAD = 0.15;
+/** S: mid-fold the ship's construction swells to FOLD_CONS.flare (sin of the fold), only the hull's own dimension lines,
+ *  lofting arcs and mast crosses: the far construction (its sea grid and 180 m perspective rays) stays at FOLD_CONS.far
+ *  of it, since folding it swept long streaks across the sky (sweep 7: far 1 → 0) */
+const FOLD_CONS = { flare: 0.25, far: 0 };
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
@@ -372,7 +376,7 @@ const section: CinemaSection = {
     W.screen.intensity = SCREEN_LIGHT.intensity * screenK;
     // ---- the ship on the horizon; the fold into the mind; the box and the labels
     const k = foldK(t);
-    W.ship.update(t, { draw: 1, glow: mindGlowAt(s, t) + 0.25 * Math.sin(Math.PI * k), toMind: k, pos: MIND_AT.shipPos(k), scale: MIND_AT.scale, heading: MIND_AT.heading, light: s === 'S' || s === 'M' || s === 'K' ? SEA_SHIPLIGHT : 0.8, construction: 0.25 * Math.sin(Math.PI * k) });
+    W.ship.update(t, { draw: 1, glow: mindGlowAt(s, t) + 0.25 * Math.sin(Math.PI * k), toMind: k, pos: MIND_AT.shipPos(k), scale: MIND_AT.scale, heading: MIND_AT.heading, light: s === 'S' || s === 'M' || s === 'K' ? SEA_SHIPLIGHT : 0.8, construction: FOLD_CONS.flare * Math.sin(Math.PI * k), farConstruction: FOLD_CONS.far });
     const bk = boxK(t);
     W.box.lines.set({ draw: bk, glow: (s === 'C' ? 0.7 : 0.9) + 0.6 * hit(t, T.box, 0.3) });
     W.box.group.visible = bk > 0 && (s === 'K' || s === 'C');
