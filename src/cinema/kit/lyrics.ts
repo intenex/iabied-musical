@@ -93,6 +93,17 @@ export interface LyricLook {
    * (key it to the cut, not to t), or a line could come back once the look stops setting it.
    */
   goneBy?: number;
+  /**
+   * an identical repeat cross-fades in place instead of stacking. When a lead line has the same words as the lead
+   * line before it (case and punctuation aside), both styled by this call, and arrives while that one is still up,
+   * the older copy doesn't rise out of its way: it stays on the anchor, on top, and fades out over REPEAT_XFADE
+   * from the moment the repeat arrives, or once its last word has lit (REPEAT_HOLD after it starts) if that's later
+   * (before its last word ends, if need be: only here); the repeat fades in under it on the same spot with no rise,
+   * blur or light sweep, so every sung word lights and the highlight simply starts over. For a chanted refrain (No.
+   * 01's "IF ANYONE BUILDS IT, EVERYONE DIES" x3, where a blurred copy sat under the identical new line for ~0.3 s).
+   * Opt-in; off by default.
+   */
+  repeatInPlace?: boolean;
 }
 
 /** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
@@ -110,6 +121,10 @@ const SLIP_SETTLE = 0.25;
 const FIRED_HANDOFF = 2 / 30;
 /** how long a `clearFirst` line waits for the older line to rise clear (the 0.3 s easeOut rise is ~96 % done) */
 export const CLEAR_FIRST = 0.2;
+/** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
+const REPEAT_XFADE = 0.25;
+/** `repeatInPlace`: how long the older copy's last word shows lit before its cross-fade may start (s), so it's seen lighting */
+const REPEAT_HOLD = 0.08;
 
 /**
  * THE UNSUNG WORDS (the read-ahead): how a line's not-yet-sung words are drawn, per theme. They used to be the
@@ -278,14 +293,16 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
+type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine };
 /**
  * when a line is on screen. `next` is the next line of the same kind (leads
  * among leads, backing among backing); `songLast` marks the last line of the
  * whole song, which holds a little longer (it's the last thing said). A
  * backing line with no later backing line is not the song's last line unless
- * nothing at all follows it.
+ * nothing at all follows it. (`outFrom`, an older copy's cross-fade start, and `replaces`, the copy a repeat takes
+ * the place of, are set only by `repeatInPlace`, in drawLyricsNow.)
  */
-function windowOf(line: TimedLine, next: TimedLine | undefined, songLast = !next, lastHold = LAST_HOLD) {
+function windowOf(line: TimedLine, next: TimedLine | undefined, songLast = !next, lastHold = LAST_HOLD): Win {
   const first = line.words[0]?.t0 ?? line.t0;
   const last = line.words[line.words.length - 1];
   const end = Math.max(last?.t1 ?? line.t1, (last?.t0 ?? line.t0) + 0.25);
@@ -486,10 +503,26 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const backs = all.filter(isBacking);
   const startOf = (l: TimedLine) => l.words[0]?.t0 ?? l.t0;
   const lastStart = Math.max(...all.map(startOf));
+  // repeatInPlace: does lead n repeat lead o (the one before it) word for word, both styled by this call, arriving while o is up?
+  const wordsOf = (l: TimedLine) => l.words.map((w) => w.text).join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const repeats = (o: TimedLine | undefined, n: TimedLine | undefined) =>
+    !!o && !!n && (!only || (only(o) && only(n))) && windowOf(n, undefined).appear < windowOf(o, n).vanish && wordsOf(o) === wordsOf(n);
   const win = (arr: TimedLine[], i: number) => {
     const w = windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
+    // repeatInPlace: the older copy cross-fades out over REPEAT_XFADE as its repeat arrives, but not before its last
+    // word has lit (REPEAT_HOLD); the repeat arrives in its place
+    if (look.repeatInPlace && arr === leads) {
+      if (repeats(arr[i], arr[i + 1])) {
+        const lastWord = arr[i].words[arr[i].words.length - 1];
+        w.outFrom = Math.max(windowOf(arr[i + 1], undefined).appear, (lastWord?.t0 ?? arr[i].t0) + REPEAT_HOLD);
+        w.vanish = w.outFrom + REPEAT_XFADE;
+      }
+      if (repeats(arr[i - 1], arr[i])) w.replaces = arr[i - 1];
+    }
     // goneBy: gone by the cut (but never before its last word ends)
     if (look.goneBy !== undefined && w.appear < look.goneBy) w.vanish = Math.max(Math.min(w.vanish, look.goneBy), w.end);
+    // (a cut before the repeat arrives: the older copy leaves by it, as any line does)
+    if (w.outFrom !== undefined && w.outFrom >= w.vanish) w.outFrom = undefined;
     return w;
   };
   // the next line of any voice (a backing echo hands over to it across a section change)
@@ -544,22 +577,24 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // across a section change too: the outgoing section's line rises for the
   // incoming section's line even though another call draws it.
   const all2 = leadAll.map(({ l, w }) => ({ l, w, lay: layout(cin, clock, l, look, false), off: 0 }));
+  // repeatInPlace: line j is an identical repeat taking line j - 1's place, so it pushes nothing up
+  const inPlace = (j: number) => j > 0 && all2[j].w.replaces !== undefined && all2[j].w.replaces === all2[j - 1].l;
   let push = 0;
   for (let j = all2.length - 1; j >= 0; j--) {
     if (look.place === 'high') {
       // hanging from the anchor: the newest takes it and each older line rises by its OWN height as
       // its successor arrives (by the successor's, a two-row line hung over a one-row successor: No. 17 at 143)
       const nxt = all2[j + 1];
-      if (nxt) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
+      if (nxt && !inPlace(j + 1)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
       all2[j].off = push;
     } else {
       all2[j].off = push;
-      push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
+      if (!inPlace(j)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
     }
   }
   // clearFirst: the older line started rising at the newer one's window (above);
-  // the newer one draws only once that rise is nearly done, so they never cross
-  if (look.clearFirst) for (let j = 1; j < all2.length; j++) all2[j].w = { ...all2[j].w, appear: all2[j].w.appear + CLEAR_FIRST };
+  // the newer one draws only once that rise is nearly done, so they never cross (an in-place repeat doesn't wait)
+  if (look.clearFirst) for (let j = 1; j < all2.length; j++) if (!inPlace(j)) all2[j].w = { ...all2[j].w, appear: all2[j].w.appear + CLEAR_FIRST };
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
   const qaRows = (globalThis as { __lyricRows?: unknown[] }).__lyricRows;
@@ -595,6 +630,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const gone: { lay: Laid; y: number; f: number }[] = [];
   if (drawn.length) {
     for (const g of leaving) {
+      // (an older copy that cross-faded into its repeat: the repeat holds the same room, so nothing to ease back from)
+      if (g.w.outFrom !== undefined) continue;
       const x = seg(t, g.w.vanish, g.w.vanish + SLIP_SETTLE);
       const f = 1 - x * x * (3 - 2 * x);
       const lay = layout(cin, clock, g.l, look, false);
@@ -756,9 +793,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.print) printSlip(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
     else scrim(cin, gx, 'center', gy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
+  // repeatInPlace: a repeat is drawn under the copy it replaces, which dissolves off it (its last word lights on top)
+  const order = [...drawn];
+  for (let k = 1; k < order.length; k++) if (order[k].w.replaces !== undefined && order[k].w.replaces === order[k - 1].l) [order[k - 1], order[k]] = [order[k], order[k - 1]];
   // (with a fading plate's layer: its own lines go on the layer, it's laid in, then any other line on top)
   const lines = (pick: (f: Fired | undefined) => boolean) => {
-    for (const d of drawn) {
+    for (const d of order) {
       const f = fireOf(d);
       if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0, f);
     }
@@ -1548,8 +1588,12 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const g = cin.glow;
   const { line, rows, size, font, pal, quiet } = lay;
   const inP = easeOut(seg(t, win.appear, win.appear + 0.32));
+  // repeatInPlace: a repeat arrives where its identical older copy stands (no rise, blur or sweep; it fades in over
+  // REPEAT_XFADE) and that copy fades out where it stands (from `outFrom`, no rise or blur): a cross-fade in place
+  const inPlace = win.replaces !== undefined;
+  const outInPlace = win.outFrom !== undefined;
   // (fired words its successor arrives on hold until it starts to: FIRED_HANDOFF; the vanish is the same)
-  const outFrom = Math.max(win.vanish - 0.28, win.end);
+  const outFrom = win.outFrom ?? Math.max(win.vanish - 0.28, win.end);
   const outP = seg(t, fire?.handsAt !== undefined ? Math.min(Math.max(outFrom, fire.handsAt), win.vanish - FIRED_HANDOFF) : outFrom, win.vanish);
   if (inP <= 0 || outP >= 1) return;
   const words = line.words;
@@ -1565,16 +1609,18 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   g.textAlign = 'left';
   // (fired letters move with their panel: they rise in only on a panel something else holds up, and never
   // rise out past its top: an outgoing line fades where the stack holds it, inside the panel's room)
-  const rise = fire ? (1 - inP) * size * 0.45 * fire.in : (1 - inP) * size * 0.45 - outP * size * 0.5;
+  const inR = inPlace ? 0 : 1 - inP;
+  const outR = outInPlace ? 0 : outP;
+  const rise = fire ? inR * size * 0.45 * fire.in : inR * size * 0.45 - outR * size * 0.5;
   // (what a fired line draws in the bloom overlay is off its panel's layer: it's laid in at the panel's strength)
   const gk = fire?.c ? fire.ground : 1;
   // fired letters arrive as one line (no per-word stagger) and, against the plate's own strength, are
   // whole whenever the plate comes or goes with them (their own fade only where it holds: Fired)
-  const fireIn = fire ? seg(t, win.appear, win.appear + 0.3) : 0;
+  const fireIn = fire ? seg(t, win.appear, win.appear + (inPlace ? REPEAT_XFADE : 0.3)) : 0;
   const fireA = fire ? Math.min(1, ((1 - (1 - easeOut(fireIn)) * fire.in) * (1 - outP * fire.out)) / Math.max(fire.ground, 1e-3)) : 0;
   // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
-  if (sw > 0 && sw < 1 && !quiet && !plain(pal) && !tubeInk(pal)) {
+  if (sw > 0 && sw < 1 && !quiet && !plain(pal) && !tubeInk(pal) && !inPlace) {
     const r0 = rows[rows.length - 1];
     const rx0 = align === 'center' ? ax - r0.width / 2 : align === 'left' ? ax : ax - r0.width;
     const wmax = Math.max(...rows.map((r) => r.width));
@@ -1611,7 +1657,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     row.words.forEach((rw, k) => {
       const w = words[rw.i];
       const x = rx + rw.x;
-      const stagger = fire ? fireIn : seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
+      const stagger = fire ? fireIn : inPlace ? seg(t, win.appear, win.appear + REPEAT_XFADE) : seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
       const alphaIn = fire ? fireA : easeOut(stagger) * (1 - outP);
       if (alphaIn <= 0) return;
       // a neon sign's word: glass until it's sung, then it strikes (no fill, no blur, no pop)
@@ -1638,7 +1684,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       const pop = started ? Math.exp(-Math.max(0, age) / 0.09) : 0;
       const isCur = rw.i === cur;
       // entrance blur, per word; the exit blur stays light (outP²) so a line reads until it goes
-      const blur = fire ? 0 : (1 - stagger) * 6 + outP * outP * 3;
+      const blur = fire ? 0 : (inPlace ? 0 : (1 - stagger) * 6) + (outInPlace ? 0 : outP * outP * 3);
       c.save();
       c.globalAlpha = alphaIn;
       if (blur > 0.3) c.filter = `blur(${blur.toFixed(1)}px)`;
@@ -1737,7 +1783,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         g.save();
         g.globalAlpha = Math.min(1, glowA) * alphaIn * gk * (quiet ? 0.5 : 1);
         // the bloom leaves with the line (blurred and faded alike), never as a lone crisp word
-        if (outP > 0) g.filter = `blur(${(outP * outP * 3).toFixed(1)}px)`;
+        if (outP > 0 && !outInPlace) g.filter = `blur(${(outP * outP * 3).toFixed(1)}px)`;
         g.beginPath();
         g.rect(x - size, ry - size * 1.3, (rw.w + size * 0.1) * fill + size, size * 1.9);
         g.clip();
