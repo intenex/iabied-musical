@@ -62,7 +62,7 @@ Light per shot: `SHOT_LIGHT` at the top of `intro.ts` (each shot's even fill, th
 | time (word) | shot | what | copy | constants |
 |---|---|---|---|---|
 | start → "Curse" | S1 PANELS | both curse panels held, then ONE slow eased push in to the SPEED row (lamp and plate), still for the last 0.4 s before the cut | `SHARED.curses.lamps` | `PANELS_PUSH` |
-| "Curse" → "Split" | S1b NAME | "Curse one." / "Speed." large over the soft SPEED lamp in a dimmed room; it strikes on "Speed.": one soft catch, then a swell (photosensitivity: never a blinking strike when a lamp fills the frame; pc-room `softStrike`) | – | `NAME_LEAD`, `NAME_SCALE`, `NAME_DIST`, `NAME_APERTURE`, `NAME_SAMPLES`, `NAME_LIGHTS`, `NAME_FILL`, `SPEED_LAG`, `SPEED_STRIKE` |
+| "Curse" → "Split" | S1b NAME | "Curse one." / "Speed." large over the soft SPEED lamp in a dimmed room, set in the engraved plates' condensed caps (CURSE ONE. / SPEED.; sweep 7: it was the plain sans subtitle, the one title off the room's medium: `NAME_FONT`, its size `NAME_FONT_K`); it strikes on "Speed.": one soft catch, then a swell (photosensitivity: never a blinking strike when a lamp fills the frame; pc-room `softStrike`) | – | `NAME_LEAD`, `NAME_SCALE`, `NAME_FONT`, `NAME_FONT_K`, `NAME_DIST`, `NAME_APERTURE`, `NAME_SAMPLES`, `NAME_LIGHTS`, `NAME_FILL`, `SPEED_LAG`, `SPEED_STRIKE` |
 | "Split" → "every" | S2a ATOM | the operator's view of the CRT in its panel (RODS IN, the gauge beside): one atom splits into sparks | – | `chainGen()` keys, `CHAIN_MAX`, `CHAIN_STRETCH` (a-crt) |
 | "every" → "millionth" | S2b CHAIN | square on, closer: each spark splits another atom | – | – |
 | "millionth" → "one" | S2c STEPS | angled along the board: n MILLIONTHS OF A SECOND | `PC_V1.chain.elapsed` | – |

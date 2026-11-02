@@ -50,6 +50,11 @@ const PANELS_PUSH = { lead: 3.8, dur: 3.4 };
  *  distance and how soft it is behind the words (focus in front of it) */
 const NAME_LEAD = 0.45;
 const NAME_SCALE = 4;
+/** …in the font of the room's engraved plates (SPEED, NARROW MARGINS: Big Shoulders' condensed caps; sweep 7: it was
+ *  the plain sans subtitle, the one title in the film off its medium), whose size the kit sets 1.28 × the sans's:
+ *  NAME_FONT_K brings it back to the card's size */
+const NAME_FONT = 'display' as const;
+const NAME_FONT_K = 1.1;
 const NAME_DIST = 0.3;
 const NAME_APERTURE = 0.022;
 /** sub-frames for the name card (the soft lamp needs more to stay smooth) */
@@ -536,7 +541,8 @@ const section: CinemaSection = {
       case 'panels':
         return { ...LOOK, place: 0.86 };
       case 'name':
-        return { ...LOOK, place: 0.5, scale: portrait ? NAME_SCALE * 0.8 : NAME_SCALE };
+        // set in the room's own type: the engraved plates' condensed caps (Big Shoulders, the lyric kit's 'display')
+        return { ...LOOK, voices: { ...LOOK.voices, lead: { ...LOOK.voices?.lead, font: NAME_FONT } }, place: 0.5, scale: (portrait ? NAME_SCALE * 0.8 : NAME_SCALE) / NAME_FONT_K };
       case 'steer':
         return { ...LOOK, place: portrait ? 0.86 : 'low' };
       case 'macro':
