@@ -937,7 +937,7 @@ export class MnPhone {
     // the hand
     if (this.hand) {
       this.hand.group.visible = S.hand > 0.001;
-      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, 0, st.rest);
+      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, lum, st.rest);
     }
   }
 
