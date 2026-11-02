@@ -167,6 +167,9 @@ const E_LAND_HOLD = typeof location !== 'undefined' && new URLSearchParams(locat
  *  on the lit rim its leading edge stays under her back line (it stood over it as a thin tan card, 23.5-23.9). 0 = before;
  *  look-dev `?cnetuck=0` (or any share) */
 const E_TUCK = Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnetuck')) || 1);
+/** E: her close-up plumage (cn-birds PLUME, 0..1; ?cneplume=0 = before): the feathers, the soft outline, the belly's
+ *  down and the closed tail for the film's closest look at a bird */
+const E_PLUME = Number((typeof location !== 'undefined' && new URLSearchParams(location.search).get('cneplume')) ?? 1);
 /** E: the row's warm light on the stone title (point light intensity) */
 const TITLE_LIGHT = 0.5;
 /** E: the title's own moonlight key on its faces, and the row's ember glow on its lower edges (amount, reach m²) */
@@ -505,6 +508,8 @@ const section: CinemaSection = {
     W.title.group.visible = s === 'E';
     W.him.group.visible = inC || inRow;
     W.her.group.visible = inRow;
+    // E's close on her: the bird's close-up plumage (cn-birds PLUME: feathers, a soft outline, the belly's down, a closed tail)
+    W.her.plumeK = s === 'E' ? E_PLUME : 0;
     // ---- the sky and the hill
     const A = s === 'A';
     const clear: Clearing[] = [];
