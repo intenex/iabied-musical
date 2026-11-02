@@ -8,8 +8,9 @@ import type { WlFrame } from '../../../heroes/wl-frame.ts';
 import { WL } from '../palette.ts';
 
 /**
- * THE END CARD (builder E, the outro): the gallery's last printed card, propped on the frame's tool shelf right
- * under the gold IF, in the museum's house style (the labels' board and type, wl-label.ts): NOBODY HAS BUILT IT YET.
+ * THE END CARD (builder E, the outro): the gallery's last printed card, on its own museum label stand in front of
+ * the frame under the gold IF (sweep 7: `setPose` with WlFrame.cardStand; it was propped on the tool shelf, over the
+ * cloth's lower border: `place`), in the museum's house style (the labels' board and type, wl-label.ts): NOBODY HAS BUILT IT YET.
  * / WE STILL GET TO DECIDE. / IfAnyoneBuildsIt.com/act / the film's title. Laid out with kit/fit.ts in boxes on the
  * card (never a fixed size), lit by the hall's light. Words: copy.ts › SHARED.endCard (order: E_OUTRO.card).
  *
@@ -142,6 +143,12 @@ export class EndCard {
     g.translateY(CARD.h / 2);
     g.translateZ(CARD.thick / 2 + 0.001);
     g.updateMatrixWorld(true);
+  }
+  /** set it at a world pose (the outro: on its stand, WlFrame.cardStand) */
+  setPose(pos: THREE.Vector3, quat: THREE.Quaternion) {
+    this.group.position.copy(pos);
+    this.group.quaternion.copy(quat);
+    this.group.updateMatrixWorld(true);
   }
   face(u = 0.5, v = 0.5) {
     this.group.updateMatrixWorld(true);
