@@ -14,6 +14,7 @@ import { chipAt } from './ch-chip.ts';
 import { glide } from './glide.ts';
 import { COLS, MONO_C, MONO_R, Sched, cellPos, colX, field, fieldPos, getWorld, monoPos, poseHall, rowY, setStatus, setStrike, type World } from './ch-world.ts';
 import { CHORUS, SHARED } from '../copy.ts';
+import { WHITEOUT } from './pre.ts';
 
 /**
  * CHORUS (ch1 / ch2 / ch3): THE BOARD. One module, three variants by ctx.id.
@@ -1061,8 +1062,9 @@ const section: CinemaSection = {
     G.contrast = GRADE.contrast;
     if (sp.shot === 'call1') {
       // out of the pre-chorus whiteout
+      // (on the pre's paper tone, so the board emerges from the same paper: pre.ts WHITEOUT)
       G.flash = whiteAt(T, t);
-      G.flashColor = [0.92, 0.95, 1.0];
+      G.flashColor = T.v === 1 ? WHITEOUT.tone.night : WHITEOUT.tone.dawn;
     }
     if (sp.shot === 'echo1' || sp.shot === 'echo2') {
       const ws = sp.words.map((w) => w.t0);
@@ -1137,8 +1139,11 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
     // ch1's pickup pre-rolls over pre1's whiteout, then my whiteout flash decays: dark ink on the white,
-    // switching to the night theme as the board emerges (at the flash's mid-grey crossing, so neither pops)
-    if (T.v === 0 && sp.shot === 'call1' && whiteAt(T, t) > 0.32) return { place: P ? 0.86 : 'low', theme: 'paper', pulse };
+    // switching to the night theme as the board emerges (at the flash's mid-grey crossing, so neither pops).
+    // ch2's pickup pre-rolls over pre2's whiteout too: dark ink until the cut (its flash is brief and lower), where
+    // it used to arrive as white type on a grey ground over the white (mv7-01, 2026-11-02)
+    const paperPickup = sp.shot === 'call1' && (T.v === 0 ? whiteAt(T, t) > 0.32 : T.v === 1 && t < T.start);
+    if (paperPickup) return { place: P ? 0.86 : 'low', theme: 'paper', pulse };
     switch (sp.shot) {
       case 'mono':
         // full size and ground, like the shots either side (it pre-rolls under 'when' and lingers into the planet):
