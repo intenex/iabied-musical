@@ -112,16 +112,19 @@ const PUSH = { pad: 0.42, dur: 2.4 };
 const PUSH_LAND = { dur: 2.2, room: 1.08 };
 /** room (plate units) kept between a framing and the figures it must leave wholly out (`Spec.clear`) */
 const CLEAR_PAD = 0.06;
-/** 9:16 Fig. 7's framing (sweep 7): it may hang off the sheet's foot (the lyric under the sheet, on the bench), a little
- *  wider than its grid and moved left so the grass column up the plate's left edge is whole in it (the tightest frame cut
- *  the blade to a sliver at the edge); h 15.7 (was 17.1, the plate in the top two thirds over an empty bench) */
-const FIG7_PORT_FRAME = { hang: true, hMul: 1.1, xBias: -0.4 };
+/** 9:16 Fig. 7's framing (sweep 7): it may hang off the sheet's foot (the lyric under the sheet, on the bench), with Fig. 6's
+ *  machine whole above it (a frame narrow enough for the 2 x 2 grid is ~12 tall, so it holds Fig. 6 too) and its top
+ *  under Fig. 4/5's captions (raised 0.1 for it in v3-plate PORT): that only fits between h ~12.2 and ~12.4, so no pad
+ *  and a fine search `step`; `xBias` left of centre keeps the machine's caption whole and the grass column out of the
+ *  frame (no sliver at the edge). h 12.3 (window 6; was 14.45, and 17.1 before sweep 7) */
+const FIG7_PORT_FRAME = { hang: true, pad: 0, xBias: -0.1, step: 0.004 };
 /** 9:16's moves to and from the whole plate (s; sweep 7: MOVE.wide's 1.2 s peaked at 30-33 px a frame at 1920 tall, over
- *  the ~25 calm guide): `swarm` out from Fig. 7's frame on "copy" (peaks ~20, lands before "then"), `coils` in to the coils
- *  after "coils" (~23), `end` out to the plate complete, starting `endAt` s from "draw" (~23; it lands ~0.35 s before the
- *  cut to OUT). The swarm's HOUR / MACHINES counter prints once the move out is `label` of its time along (the frame is
- *  most of the way out by then), so the count starts where it did with the short move. 16:9 cuts (WIDE_BY_CUT). */
-const PORT_MOVE = { swarm: 2.0, label: 0.6, coils: 1.6, end: 1.6, endAt: -0.1 };
+ *  the ~25 calm guide): `swarm` out from Fig. 7's frame on "copy" (h 12.2 -> 21.3, a zoom about one point: peaks ~23,
+ *  lands as the doubling ends), `coils` in to the coils after "coils" (~22), `end` out to the plate complete, starting
+ *  `endAt` s from "draw" (~22; it lands ~0.35 s before the cut to OUT). The swarm's HOUR / MACHINES counter prints once
+ *  the move out is `label` of its time along (the frame is most of the way out by then), so the count starts where it
+ *  did with the short move. 16:9 cuts (WIDE_BY_CUT). */
+const PORT_MOVE = { swarm: 2.3, label: 0.55, coils: 1.6, end: 1.6, endAt: -0.1 };
 /** "never" (16:9): room around what the framing holds (plate units): the algae (Fig. 2, which the frame takes in beside the
  * ribosome), the ribosome with its ↑ PROTEIN OUT label (the chain is drawn with instances, which the solver doesn't
  * measure; it folds up under that label, so the label's box covers it) and the tools. It was 0.3 round the ribosome
@@ -229,6 +232,9 @@ interface Spec {
   /** prefer the frame this far right (plate units, < 0: left) of the content's centre, within the room `hMul` gives (9:16
    *  Fig. 7: the grass column whole at the frame's left edge, not a sliver of it) */
   xBias?: number;
+  /** the search's size step (share of the tightest frame; default 0.025): a key whose sizes that fit lie in a narrow
+   *  window searches finer (9:16 Fig. 7: a frame under Fig. 4/5's captions fits only between h ~12.2 and ~12.4) */
+  step?: number;
 }
 interface PlateKey {
   /** a name (labels print once the camera arrives: arrive(id)) */
@@ -283,7 +289,8 @@ function plateKeys(portrait: boolean): PlateKey[] {
     { id: 'machine', t: cut(T.diamond - 0.3), dur: 0, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
     // Fig. 7, "the size of cells" (a cut on the beat: from Fig. 6's close (v3-plate.ts PORT) the eased pull back to the
     // whole row ran at ~79 px a frame in 9:16; in 16:9 (LAND_RIGHT) Fig. 7 is the band under Fig. 6)
-    { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'], ...(portrait ? FIG7_PORT_FRAME : {}) } },
+    // (9:16: Fig. 6's machine is whole in it too: Fig. 7's frame is as tall as from the machine to the foot imprint)
+    { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh, ...(portrait ? [machine.mesh] : [])], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'], ...(portrait ? FIG7_PORT_FRAME : {}) } },
     // "a copy every hour": the whole plate fills (16:9: a cut, WIDE_BY_CUT)
     { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : PORT_MOVE.swarm, spec: { sheet: true } },
     // Fig. 8, the coils: arrive with room, then a slow push in (16:9: the whole plate holds while the swarm gathers, then a
@@ -374,8 +381,9 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
     const hmin = Math.max((C.y1 - C.y0) / (1 - band - SAFE.top), (C.x1 - C.x0) / (aspect - 2 * SAFE.side)) * (spec.hMul ?? 1);
     const cxC = (C.x0 + C.x1) / 2;
     const cyC = (C.y0 + C.y1) / 2;
-    for (let hs = 0; hs <= 30; hs++) {
-      const h = hmin * (1 + hs * 0.025);
+    const step = spec.step ?? 0.025;
+    for (let hs = 0; hs <= Math.round(0.75 / step); hs++) {
+      const h = hmin * (1 + hs * step);
       const w = h * aspect;
       // the centre x and the frame's bottom that keep C inside the safe area
       const xLo = C.x1 + SAFE.side * h - w / 2;
@@ -460,6 +468,14 @@ function solveKeys(cin: Cinema) {
     return solveFrame(k.spec!, visible, cin.aspect, band);
   });
   if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] ink', JSON.stringify([...plate.labels].map(([k, l]) => [k, +l.ink.x.toFixed(2), +(l.ink.x + l.ink.w).toFixed(2), +l.ink.y.toFixed(2), +(l.ink.y + l.ink.h).toFixed(2)])));
+  if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) {
+    // the figures' boxes (plate units) on Fig. 7's hold, for laying out the plate
+    posePlate(T.size + 0.6);
+    plateRoot.updateMatrixWorld(true);
+    const E = () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+    const figs: [string, THREE.Object3D][] = [['grass', grass.group], ['machine', machine.mesh], ['bird', bird.group], ['plane', plane.group], ['cell', cellCopy], ['cmachine', cmachine.mesh], ['coils', coilHolder]];
+    console.warn('[wd-c] figs', JSON.stringify(figs.map(([n, o]) => { const b = boxOfObj(o, E()); return [n, +b.x0.toFixed(2), +b.x1.toFixed(2), +b.y0.toFixed(2), +b.y1.toFixed(2)]; })));
+  }
   if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] plate keys', JSON.stringify(KEYS.map((k, i) => [k.id, +k.t.toFixed(2), +(k.t + k.dur).toFixed(2), RECTS[i].x.toFixed(2), RECTS[i].y.toFixed(2), RECTS[i].h.toFixed(2)])));
 }
 

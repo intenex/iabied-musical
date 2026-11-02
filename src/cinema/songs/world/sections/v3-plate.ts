@@ -150,7 +150,12 @@ const LAND: Layout = {
 // ran up through A BIRD'S WING / AN AIRPLANE'S WING, 138-156 s): the wings and their captions sit a little higher
 // (rowA -4.1 -> -4.0, labA -5.05 -> -4.9) and the cell and its machine a little lower (rowB -5.5 -> -5.65), so each
 // figure clears the caption above it and its own caption under it
-const PORT_FIG7 = { cx: 0.45, dx: 1.6, rowA: -4.0, rowB: -5.65, labA: -4.9, labB: -6.5, labelW: 3.0, labelH: 0.55, compareY: -7.35, scale: 0.76 };
+// sweep 7 (window 6): the analogy is one line in a box `compareW` wide centred on the grid (it was 7.1 wide, and its width set
+// Fig. 7's frame: h 14.45; now the frame is set by Fig. 6's machine above and the foot imprint below, h ~12, and the analogy
+// prints the same size on screen as before), and each row's figures are larger (`scaleA` the wings, `scaleB` the cell and
+// its machine; both were 0.76), each centred in the band between the captions above and under it: the C/H/O/N legend
+// sits 0.1 higher (`elements` in PORT) to give the wings room
+const PORT_FIG7 = { cx: 0.45, dx: 1.6, rowA: -3.82, rowB: -5.6, labA: -4.9, labB: -6.5, labelW: 3.0, labelH: 0.55, compareY: -7.35, compareW: 6.0, scaleA: 0.97, scaleB: 0.82 };
 const F7 = PORT_FIG7;
 /** 9:16's foot imprint (sweep 7): the title's line `hi` and drawn · printed's line `lo` as [bottom, height] fractions of the
  *  foot margin; `title` the title's width, `side` each of drawn / printed's widths, meeting `gap` apart at the middle */
@@ -173,10 +178,10 @@ const PORT: Layout = {
   // edge clears the week's and the tools' labels above it (the solver keeps every other label whole or out of frame).
   // Fig. 7 is a 2 x 2 grid under it (PORT_FIG7), its figures a little smaller (x scale) and its captions twice the size.
   machine: { x: -0.6, y: -0.15, s: 0.7 },
-  bird: { x: F7.cx - F7.dx, y: F7.rowA, s: 0.4 * F7.scale },
-  plane: { x: F7.cx + F7.dx, y: F7.rowA, s: 0.35 * F7.scale },
-  cell: { x: F7.cx - F7.dx, y: F7.rowB, s: 0.42 * F7.scale },
-  cmachine: { x: F7.cx + F7.dx, y: F7.rowB + 0.3 * F7.scale, s: 0.28 * F7.scale },
+  bird: { x: F7.cx - F7.dx, y: F7.rowA, s: 0.4 * F7.scaleA },
+  plane: { x: F7.cx + F7.dx, y: F7.rowA, s: 0.35 * F7.scaleA },
+  cell: { x: F7.cx - F7.dx, y: F7.rowB, s: 0.42 * F7.scaleB },
+  cmachine: { x: F7.cx + F7.dx, y: F7.rowB + 0.3 * F7.scaleB, s: 0.28 * F7.scaleB },
   coils: { x: -0.6, y: -0.1, s: 0.6 },
   swarm: { spacing: 0.92, s: 0.24 },
   labels: {
@@ -188,15 +193,17 @@ const PORT: Layout = {
     added: { x: 3.0, y: 5.95, w: 1.1, h: 0.32 },
     rna: { x: 0.35, y: 5.5, w: 1.0, h: 0.28 },
     protein: { x: 1.15, y: 6.85, w: 1.3, h: 0.3 },
-    week: { x: -3.05, y: 1.75, w: 3.1, h: 0.45 },
-    tools: { x: 0.35, y: 1.75, w: 3.75, h: 0.45 },
+    // Fig. 4/5's captions sit 0.1 higher than the machine needs (sweep 7): 9:16 Fig. 7's frame (v3 FIG7_PORT_FRAME) tops out
+    // between Fig. 6's machine and them
+    week: { x: -3.05, y: 1.85, w: 3.1, h: 0.45 },
+    tools: { x: 0.35, y: 1.85, w: 3.75, h: 0.45 },
     gen0: { x: 0.5, y: 3.4, w: 0.5, h: 0.28 },
     gen1: { x: 1.35, y: 3.4, w: 0.5, h: 0.28 },
     gen2: { x: 2.2, y: 3.4, w: 0.5, h: 0.28 },
     gen3: { x: 3.05, y: 3.4, w: 0.5, h: 0.28 },
     machine: { x: -3.0, y: -2.35, w: 4.6, h: 0.55 },
-    elements: { x: -2.05, y: -3.45, w: 2.9, h: 0.95 },
-    compare: { x: -3.05, y: F7.compareY, w: 7.1, h: 0.75 },
+    elements: { x: -2.05, y: -3.35, w: 2.9, h: 0.95 },
+    compare: { x: F7.cx - F7.compareW / 2, y: F7.compareY, w: F7.compareW, h: 0.75 },
     cBird: { x: F7.cx - F7.dx - F7.labelW / 2, y: F7.labA, w: F7.labelW, h: F7.labelH },
     cPlane: { x: F7.cx + F7.dx - F7.labelW / 2, y: F7.labA, w: F7.labelW, h: F7.labelH },
     cCell: { x: F7.cx - F7.dx - F7.labelW / 2, y: F7.labB, w: F7.labelW, h: F7.labelH },
