@@ -119,9 +119,11 @@ const C_CUT = true;
 const CURTAIN_LAG = 0.05;
 /** C: the planets' pie stands up this long before "hundred"; the money pie on "hundred" */
 const PIE_LEAD = 0.35;
-/** D: the column is already marching MARCH_LEAD before "build" and reaches the gate MARCH_DUR later */
-const MARCH_LEAD = 0.7;
-const MARCH_DUR = 2.5;
+/** D: the column is already marching MARCH_LEAD before "build" and its tail reaches the gate MARCH_DUR later (sweep 7:
+ *  was 0.7 and 2.5, the column a strip at the frame's right edge for D's first second; now it is well in at the cut and
+ *  marches a little slower, the lead reaching the gate as the palace pops up) */
+const MARCH_LEAD = 1.5;
+const MARCH_DUR = 3.0;
 /** D: the stamp lands this long after "agrees" starts (the stressed "-grees") */
 const STAMP_LAG = 0.06;
 /** D: he bursts out laughing on "ants" (+ LAUGH_LAG) as the camera rises to him, and flicks the letter up over
@@ -144,14 +146,16 @@ const D_CAM = {
 const D_MACRO = { off: [0.03, 0.03, 0.12], look: 0.015, fov: 34, leave: 0.25 };
 /** D: a short shutter in the still macro keeps the marching ants crisp */
 const MACRO_SHUTTER = 0.22;
-/** D: the macro is a still view looking down on the column (16:9: from the front, the column marching across
- *  to the palace; 9:16: from behind it, the column marching away up the frame to the palace) (stage space): the column marches in from the right
- *  and up to the gate, the palace pops up on "palace" and the lens tilts up to it (look → lookUp) as focus racks
- *  to it (the polish pass: it used to track the lead ant at ~40 px a frame); [landscape, portrait] */
+/** D: the macro is a still view looking down on the column (16:9: from the front, the column marching across to the
+ *  palace's gate; 9:16: from behind it, the column marching away up the frame to the palace) (stage space): the palace
+ *  pops up on "palace" and the lens tilts up to it (look → lookUp) as focus racks to it (the polish pass: it used to
+ *  track the lead ant at ~40 px a frame; sweep 7, critic-i #5: 16:9 opened on bare boards, the ants a strip at the right
+ *  edge and the palace's place at the left edge, cut when it rose: now framed on the column and the gate, the palace
+ *  whole); [landscape, portrait] */
 const D_STILL = {
-  cam: [[0.05, 0.16, 0.36], [0.3, 0.13, 0.22]],
-  look: [[0.0, 0.0, 0.04], [0.02, 0.0, 0.05]],
-  lookUp: [[-0.04, 0.02, 0.02], [-0.06, 0.02, 0.03]],
+  cam: [[-0.04, 0.17, 0.41], [0.3, 0.13, 0.22]],
+  look: [[-0.07, 0.01, 0.04], [0.02, 0.0, 0.05]],
+  lookUp: [[-0.09, 0.03, 0.02], [-0.06, 0.02, 0.03]],
   fov: [30, 40],
 } as const;
 /** D portrait: the macro camera waits ahead of the column (it marches toward -x) and looks back along it */
