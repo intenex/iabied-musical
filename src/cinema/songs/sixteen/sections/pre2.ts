@@ -89,7 +89,8 @@ type CamKey = keyof typeof CAM;
  * stand (m: +x the frame's left, -z toward the camera), `aim` the point it lights, colour, intensity, reach, cone and
  * softness. Nearly overhead, so the lid and the stack catch it brighter than the paper's slope and the stand stands in a
  * soft warm pool on the dark floor (at 9 the paper clipped white; from the front or the side it stayed flat). On only in
- * 9:16's P1 (16:9 aims short of the glass and never sees the printer).
+ * 9:16's P1 and P2 (sweep 7: P2's tall frame holds the stand at its top left too, where it hung as an unlit white block;
+ * 16:9 aims short of the glass and never sees the printer).
  */
 const PRINTER_LAMP = { at: V(0.2, 1.9, -0.3), aim: V(0, 0.6, -0.2), color: 0xffd6a0, intensity: 4, reach: 4, angle: 0.55, penumbra: 0.8 };
 
@@ -194,7 +195,7 @@ const section: CinemaSection = {
     }
     // (no handheld shake and no kick on "loose": the frame holds still; the tape thins on the beats)
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, focus });
-    S.lamp.intensity = P && shot === 'P1' ? PRINTER_LAMP.intensity : 0;
+    S.lamp.intensity = P && (shot === 'P1' || shot === 'P2') ? PRINTER_LAMP.intensity : 0;
 
     // the map: endpoints flare on "fact"; the goal swells from "more"; the tape thins on each beat of the last line
     let thin = 0;
