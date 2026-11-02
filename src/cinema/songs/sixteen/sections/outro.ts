@@ -109,7 +109,11 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const EXT_AT = V3(0, 0, 3000);
 const DARK_AT = V3(40, 0, 0);
 const OFFICE_AT = V3(0, 0, -3000);
-const SHEET_AT = V3(-2.6, 0.76, 0.8);
+/** the contact sheet on its cutting mat (3 mm) on the bench (top 0.76) */
+const SHEET_AT = V3(-2.6, 0.763, 0.8);
+/** O3/O4: the hall's dawn fill under the control room's ceiling (the hemisphere and the skylight's sun reach the bench
+ *  unshadowed, an even grey); the desk lamp keys the sheet (LAMP in outro-sheet.ts) */
+const DESK_DAWN = 0.3;
 
 const CAM = {
   /** O0: a clean cut on the outro's downbeat to the tripod seen from its front right, low, the control room's green
@@ -124,7 +128,7 @@ const CAM = {
   O2: { l: { a: V3(4.3, 1.6, 4.6), b: V3(3.9, 1.55, 4.1), tgt: V3(1.2, 1.0, 1.9), fov: 38 }, p: { a: V3(4.0, 1.6, 4.9), b: V3(3.7, 1.55, 4.4), tgt: V3(1.3, 1.1, 1.9), fov: 58 } },
   /** O3/O4: over the contact sheet (offset from SHEET_AT); 9:16 ends its push a little higher and aims a touch right,
    *  so the red ✓ MODEST — SHIP IT stays whole in the tall frame (it was cut to "MODEST — SHI", 236.5-238) */
-  O3: { l: { a: V3(0.05, 0.55, 0.42), b: V3(0.03, 0.46, 0.32), tgt: V3(0.0, 0.0, -0.01), fov: 32 }, p: { a: V3(0.04, 0.62, 0.5), b: V3(0.045, 0.56, 0.42), tgt: V3(0.02, 0.0, 0.0), fov: 48 } },
+  O3: { l: { a: V3(0.04, 0.47, 0.66), b: V3(0.03, 0.43, 0.58), tgt: V3(0.01, 0.0, -0.02), fov: 34 }, p: { a: V3(0.04, 0.55, 0.66), b: V3(0.04, 0.5, 0.58), tgt: V3(0.02, 0.0, -0.04), fov: 48 } },
   O4: { l: { off: V3(0.02, 0.16, 0.07), fov: 30 }, p: { off: V3(0.02, 0.2, 0.03), fov: 44 } },
   /** O4b: the readout (offset from it; the panel faces −z). The lens sits a little above the readout so the room light's
    *  reflection in the panel glass falls above its INTERPRETED label, not on it */
@@ -288,11 +292,13 @@ const section: CinemaSection = {
     dr.group.visible = shot === 'O6';
     st.ext.group.visible = shot === 'O8';
     st.office.visible = shot === 'O9';
+    const atDesk = shot === 'O3' || shot === 'O4';
     hall.update(cin, {
       t,
       field: { run: 1, violet: FROM_FINAL.violet, seeds: FROM_FINAL.seeds, breath: 0.12, kick: ctx.clock.audio.kickP(t), gain: 1 - 0.25 * dawn },
       banks: 0,
       dawn,
+      dawnFill: atDesk ? DESK_DAWN : 1,
       stars: { hour: nightHour(ctx.clock, t), open: true },
       room: { light: smooth(seg(t, T.results - 2.2, T.results - 1.6)), green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
       tripod: { shutter: shut, timer: runClock(ctx.clock, t), limit: 16, hand: nightHour(ctx.clock, t), press: 0 },
