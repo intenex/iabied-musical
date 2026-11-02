@@ -80,6 +80,24 @@ const ALONE: Record<string, number> = { dx: 0.58, dy: 0.28, dz: 0.76, tilt: 0.55
   if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in ALONE) ALONE[kv.split('=')[0]] = Number(kv.split('=')[1]);
 }
 const ALONE_DIR = new THREE.Vector3(ALONE.dx, ALONE.dy, ALONE.dz).normalize();
+/** shot B (B1 the approach, B2 the inner system): the Milky Way's plane turned so a faint band lies behind the system,
+ *  rising to the right (`tilt` rad from level, `off` how far its middle passes from the frame's centre, `band` × the
+ *  dome's brightness), fixed per sub-shot from that shot's resting view (the arrival's look at the sun; B2's aim), so
+ *  the sky never turns with the camera. It was a plain star field, the system a diagram on black (critic-l w2 #3).
+ *  `orbits`: B2's hairline orbit rings (× ORBITS_DIM's role; the third ring × 1.3 already), catching the sun's glow.
+ *  Look-dev `?cnsysband=tilt=0.4;off=-0.12;band=1.1;orbits=0.4`; `band=0;orbits=0` ≈ before */
+const SYS_BAND: Record<string, number> = { tilt: 0.4, off: -0.12, band: 1.1, orbits: 0.4 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnsysband') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in SYS_BAND) SYS_BAND[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
+/** the band's plane normal for a view looking along `f`: rising to the right at `tilt`, its middle `off` from the centre */
+function bandFor(f0: THREE.Vector3, tilt: number, off: number) {
+  const f = f0.clone().normalize();
+  const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(r, f);
+  return r.multiplyScalar(-Math.sin(tilt)).addScaledVector(up, Math.cos(tilt)).addScaledVector(f, off).normalize();
+}
 /** the dome's Milky Way plane everywhere else (bridge-space.ts SkyDome's default) */
 const BAND_DEFAULT = new THREE.Vector3(0.3, 0.82, -0.48).normalize();
 /** shot H: the pull back from Earth into the dark (camera distance in Earth radii, start -> end) */
@@ -195,10 +213,20 @@ export class Flight {
     cin.shot(pos, tgt, { fov, aperture: 0, focus: pos.distanceTo(tgt) });
     const cam = cin.camera;
     this.dome.follow(pos);
-    this.dome.mat.uniforms.uBand.value.copy(BAND_DEFAULT);
-    this.dome.mat.uniforms.uI.value = 1;
+    // B1 / B2: the Milky Way's band behind the system (SYS_BAND), fixed per sub-shot; B3 the dome's default
+    const inB2 = frameT >= tA1 && frameT < tG1;
+    if (frameT < tG1 && SYS_BAND.band > 0) {
+      const S = P ? SYS_CAM.p : SYS_CAM.l;
+      const look = inB2 ? S.tgt.clone().sub(S.to) : FLY_SUN.clone().negate();
+      this.dome.mat.uniforms.uBand.value.copy(bandFor(look, SYS_BAND.tilt, SYS_BAND.off));
+      this.dome.mat.uniforms.uI.value = SYS_BAND.band;
+    } else {
+      this.dome.mat.uniforms.uBand.value.copy(BAND_DEFAULT);
+      this.dome.mat.uniforms.uI.value = 1;
+    }
     const orbitsOn = [seg(t, T.the - 0.1, T.world + 0.5), seg(t, T.world, T.number + 0.4), seg(t, T.number + 0.1, T.three + 0.5)];
-    this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: ORBITS_DIM * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)) });
+    const dim = inB2 ? Math.max(ORBITS_DIM, SYS_BAND.orbits) : ORBITS_DIM;
+    this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: dim * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)) });
     return { pos, tgt };
   }
 
