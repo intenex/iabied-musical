@@ -26,7 +26,8 @@ import { interludeTimes, type InterludeTimes } from './interlude-time.ts';
  * wouldn't need to hate humanity to use their atoms for something else."
  *
  * Shots (chosen by frame time; each cuts just before its word):
- *   K   t0 → "It"           black: the beat after the patter's NO, held
+ *   K   t0 → "It"           lights-out: the beat after the patter's NO, the office dark but for the door's blue
+ *                            glass and the lamp's dying filament (LIGHTS_OUT); the room comes back up into A
  *   A   → "You're"          the lamp dims; the antique globe turns slowly in its last warm light;
  *                            the MACHINE door behind it glows steady and calm (no breathing, no face)
  *                                                       "It needn't hate you, needn't scorn you, needn't wish you ill"
@@ -51,7 +52,11 @@ import { interludeTimes, type InterludeTimes } from './interlude-time.ts';
 // ---------------------------------------------------------------- tweakables
 /** cuts land this long before their word */
 const CUT_LEAD = 0.1;
-/** K → A: the black beat ends and the room fades up from (T.it + FADE_IN[0]) over FADE_IN[1] s */
+/** K → A: the beat after the NO is lights-out in the office, not black (sweep 7, critic-i #6: a second of pure black
+ *  read like a dropped stream): the lamp's filament dies to an ember (`lamp`, warmed through), the room's bounce
+ *  falls (`fill`), the door's blue glass glows on as in the intro's first shot; the grade at `exposure` */
+const LIGHTS_OUT = { lamp: 0.22, fill: 0, exposure: 0.4 };
+/** K → A: the room's light comes back up from LIGHTS_OUT from (T.it + FADE_IN[0]) over FADE_IN[1] s */
 const FADE_IN: [number, number] = [-0.12, 1.1];
 /**
  * the set (desk top, metres), placed relative to builder A's door so it follows the office layout:
@@ -361,8 +366,10 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     cin.scene.background = new THREE.Color(0x000000);
     const heat = heatAt(t);
-    // the office: the lamp dims and warms, the door glows steady and calm
-    W.office.set({ t, lamp: lampAt(t), lampWarm: lerp(0.15, 1, smooth(seg(t, T.it, T.heat))), heat, door: 1.0, doorBreath: 0, show: { tray: false } }, sub);
+    // the office: out of the dark (K, LIGHTS_OUT) the lamp comes back up, then dims and warms; the door glows steady and calm
+    const up = s === 'K' ? 0 : smooth(seg(t, T.it + FADE_IN[0], T.it + FADE_IN[0] + FADE_IN[1]));
+    const warmTo = lerp(0.15, 1, smooth(seg(t, T.it, T.heat)));
+    W.office.set({ t, lamp: lerp(LIGHTS_OUT.lamp, lampAt(t), up), lampWarm: lerp(1, warmTo, up), fill: lerp(LIGHTS_OUT.fill, 1, up), heat, door: 1.0, doorBreath: 0, show: { tray: false } }, sub);
     // the globe turns; chimneys double from "factories"; smoke follows them; the oceans steam from "oceans"
     W.globe.update(t, {
       spin: spinAt(t),
@@ -400,9 +407,8 @@ const section: CinemaSection = {
     G.saturation = lerp(GRADE_A.saturation, GRADE_HOT.saturation, heat);
     G.contrast = lerp(GRADE_A.contrast, GRADE_HOT.contrast, heat);
     G.gain = [lerp(1, 1.1, heat), lerp(1, 0.94, heat), lerp(1, 0.8, heat)];
-    const fadeIn = smooth(seg(t, T.it + FADE_IN[0], T.it + FADE_IN[0] + FADE_IN[1]));
-    G.exposure = s === 'K' ? 0 : lerp(0.0, 1.0, fadeIn);
-    if (s === 'K') G.fade = 1;
+    const fadeIn = s === 'K' ? 0 : smooth(seg(t, T.it + FADE_IN[0], T.it + FADE_IN[0] + FADE_IN[1]));
+    G.exposure = lerp(LIGHTS_OUT.exposure, 1.0, fadeIn);
   },
 
   hud(ctx, t) {
