@@ -192,8 +192,20 @@ function pillarBox(id: string, x: number): Stitch[] {
     ...shape(`${id}.cap`, chaikin([[x - w * 0.56, G + h * 0.8], [x + w * 0.56, G + h * 0.8], [x + w * 0.5, G + h * 0.86], [x - w * 0.5, G + h * 0.86]], 1), WL.madderDeep, 0),
     stem(`${id}.slot`, [[x - w * 0.28, G + h * 0.7], [x + w * 0.28, G + h * 0.7]], WL.walnut, 0.003),
     ...shape(`${id}.base`, rect(x - w * 0.56, G, x + w * 0.56, G + 0.012), WL.walnut, 0),
+    // the letter going in: standing in the slot, its lower half already inside (sweep 7, LETTER)
+    ...shape(`${id}.letter`, rect(x + LETTER.x0, G + h * 0.7 - 0.002, x + LETTER.x0 + LETTER.w, G + h * 0.7 + LETTER.up), WL.linen, 0),
+    stem(`${id}.letter.edge`, [[x + LETTER.x0, G + h * 0.7], [x + LETTER.x0, G + h * 0.7 + LETTER.up], [x + LETTER.x0 + LETTER.w, G + h * 0.7 + LETTER.up], [x + LETTER.x0 + LETTER.w, G + h * 0.7]], WL.walnut, 0.0016),
   ];
 }
+/** the mother posts her letter (sweep 7): it stands in the pillar box's slot (`x0` from the box's centre, `w` wide, `up`
+ * m showing above the slot), her hand gripping its left edge; she stands at `momX` with her arm at `arm` (wl-figures
+ * armT) so the hand reaches it; she is stitched after the box, so her hand lies over its face on the letter's edge. It
+ * was held at the box's cap beside the slot, in nothing. */
+const LETTER = { x0: -0.013, w: 0.026, up: 0.013, momX: 0.463, arm: [0.4, -0.2] as [number, number] };
+/** the voter's arm (wl-figures armT: shoulder, elbow; sweep 7): his hand grips the ballot's left edge as it goes into
+ * the slot (at [0.34, -0.28] the hand hung at the box's side under its lid, hidden by the box: a hand gripping
+ * nothing, the ballot standing in the slot on its own) */
+const VOTE_ARM: [number, number] = [0.34, -0.1];
 function ballotBox(id: string, x: number): Stitch[] {
   const w = 0.07, h = 0.048, top = G + 0.075;
   return [
@@ -207,13 +219,15 @@ function ballotBox(id: string, x: number): Stitch[] {
     stem(`${id}.mark`, [[x - 0.006, top + h + 0.022], [x + 0.006, top + h + 0.01]], WL.madder, 0.0018),
   ];
 }
-function tub(id: string, x: number, w = 0.17, h = 0.06): Stitch[] {
+/** the bath (sweep 7): the tub's height (m, from the ground line) and where its water line lies over the rim (m) */
+const TUB = { w: 0.17, h: 0.06, water: 0.0012 };
+function tub(id: string, x: number, w = TUB.w, h = TUB.h): Stitch[] {
   const bowl = chaikin([[x - w / 2, G + h], [x + w / 2, G + h], [x + w * 0.42, G + 0.008], [x - w * 0.42, G + 0.008]], 2);
   return [
     ...shape(`${id}.bowl`, bowl, WL.oak, Math.PI / 2),
     stem(`${id}.hoop`, [[x - w * 0.47, G + h * 0.72], [x + w * 0.47, G + h * 0.72]], WL.walnut, 0.003),
     stem(`${id}.hoop`, [[x - w * 0.44, G + h * 0.3], [x + w * 0.44, G + h * 0.3]], WL.walnut, 0.003),
-    run(`${id}.water`, [[x - w * 0.46, G + h + 0.004], [x + w * 0.46, G + h + 0.004]], WL.woadPale),
+    run(`${id}.water`, [[x - w * 0.46, G + h + TUB.water], [x + w * 0.46, G + h + TUB.water]], WL.woadPale),
     knots(`${id}.suds`, [[x - 0.05, G + h + 0.012], [x - 0.02, G + h + 0.018], [x + 0.03, G + h + 0.014], [x + 0.06, G + h + 0.01], [x + 0.005, G + h + 0.024]], WL.linen, 0.006),
   ];
 }
@@ -331,10 +345,10 @@ function speak(): StitchPlan {
   // in the caption's order: two talking (speak up), a letter posted (write), a ballot cast (vote)
   const a = fig(0.12, { role: 'citizen', id: 'life.speak.talkA', pose: 'talk', seed: 11 });
   const b = fig(0.27, { role: 'elder', id: 'life.speak.talkB', pose: 'talk', facing: -1, seed: 4 });
-  const mom = fig(0.43, { role: 'mom', id: 'life.speak.letter', pose: { ...pose('stand'), armT: [0.36, -0.08], hand: 'grip' }, hold: 'paper', seed: 2 });
-  const voter = fig(0.65, { role: 'dad', id: 'life.speak.voter', pose: { ...pose('stand'), lean: 0.12, armT: [0.34, -0.28], hand: 'grip' }, seed: 5 });
+  const mom = fig(LETTER.momX, { role: 'mom', id: 'life.speak.letter', pose: { ...pose('stand'), armT: LETTER.arm, hand: 'grip' }, seed: 2 });
+  const voter = fig(0.65, { role: 'dad', id: 'life.speak.voter', pose: { ...pose('stand'), lean: 0.12, armT: VOTE_ARM, hand: 'grip' }, seed: 5 });
   items.push(...a.plan.items, ...b.plan.items);
-  items.push(...mom.plan.items, ...pillarBox('life.speak.pillar', 0.535));
+  items.push(...pillarBox('life.speak.pillar', 0.535), ...mom.plan.items);
   items.push(...voter.plan.items, ...ballotBox('life.speak.ballot', 0.725));
   if (PORTRAIT) {
     // 9:16: over the talkers, then over the letter and the ballot
@@ -358,8 +372,9 @@ function bathe(): StitchPlan {
   const items: Stitch[] = [];
   const dad = fig(1.53, { role: 'dad', id: 'life.bathe.dad', pose: { ...pose('kneel'), armT: [0.3, 0.05], farArmT: [0.25, 0.0] }, seed: 31 });
   items.push(...dad.plan.items);
-  // the children in the tub: only what shows above the water is stitched
-  const water = G + 0.064;
+  // the children in the tub: only what shows above its rim is stitched (sweep 7: they were cut at a water line 4 mm
+  // over the rim, so they sat on the tub instead of in it; `TUB_WATER` lays the water on the rim)
+  const water = G + TUB.h;
   items.push(...clipAbove(fig(1.68, { role: 'child', id: 'life.bathe.childA', pose: { ...pose('sit'), farArmT: [0.1, 0.2], armT: [0.16, 0.22], open: true }, seed: 32 }, G + 0.012).plan, water).items);
   items.push(...clipAbove(fig(1.8, { role: 'child', id: 'life.bathe.childB', pose: { ...pose('sit'), armT: [0.14, 0.26], open: true }, facing: -1, seed: 33, colors: { hair: WL.walnut } }, G + 0.012).plan, water).items);
   items.push(...tub('life.bathe.tub', 1.74));

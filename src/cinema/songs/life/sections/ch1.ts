@@ -10,7 +10,7 @@ import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
-import { shootRegion, regionPose, lerpRegion, shotAt, type Region } from './b-shot.ts';
+import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, type Region, type ShotOpts } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { stitchInOrder, type StitchGroup } from './stitch-order.ts';
@@ -123,8 +123,11 @@ const L_BORDER_TOP = 0.52;
 const P_COUNT: Region = { panel: 'p2', x: 5.5, y: 0.23, w: 0.62, h: 0.22 };
 const P_AFTER: Region = { panel: 'p2', x: 5.0, y: 0.37, w: 0.7, h: 0.13 };
 const PFULL = { portraitW: 1, top: 0.44 };
-/** each beat's oblique angle (the eye this fraction of its distance along the cloth; + from the east) */
-const ANGLE = { l1: -0.18, l2: 0.12, l3: -0.14, l4: 0.22, l5: 0.16, l8: 0.3 };
+/** each beat's angle off square-on (deg; + from the west, the cloth receding east; − from the east). Sweep 7 (Depth):
+ * 22° as v1's cloth shots (they were 7-17°, b-shot's sideK 0.12-0.3), the lens opened by `apK` (the aperture as a share
+ * of the eye's distance; `papK` 9:16) so the near and far cloth soften while the region's centre stays sharp; the label
+ * (L6) and the pull back (L7) are not cloth shots */
+const ANGLE = { l1: 22, l2: -22, l3: 22, l4: -22, l5: -22, l8: -22, apK: 0.01, papK: 0.007 };
 const NEEDLES = 6;
 
 let hall: Hall;
@@ -205,30 +208,31 @@ const section: CinemaSection = {
     const k = shotAt(starts, ft);
     let riseAir = AIR.base;
     if (k === 0) {
-      shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), { ...SHOT, sideK: ANGLE.l1 });
+      shootRegion(cin, lerpRegion(R_WIDE, R_WIDE2, t, T.where, T.breath0), shotOpts(cin, ANGLE.l1));
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
     } else if (k === 1) {
-      shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), { ...SHOT, aperture: 0.003, sideK: ANGLE.l2, portraitW: 0.72 });
+      shootRegion(cin, lerpRegion(R_CAP, R_CAP2, t, T.breath0, T.we), shotOpts(cin, ANGLE.l2, { portraitW: 0.72 }));
       unpickNeedle(0, 'war.cap.war', t, WAR_OUT[0], WAR_OUT[1]);
       unpickNeedle(1, 'war.cap.a', t, T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
       unpickNeedle(2, 'war.cap.b', t, T.breath + 0.4, T.breath + 0.4 + CAP_OUT_DUR);
     } else if (k === 2) {
       const tc = T.unwrite + UNWRITE_DUR + P_CUT;
-      if (!cin.portrait) shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), { ...SHOT, sideK: ANGLE.l3 });
+      if (!cin.portrait) shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), shotOpts(cin, ANGLE.l3));
       // 9:16: held in the unpicking's own framing (the whole panel a band across the tall frame: the un-write caption
       // stitched, the table and the hotline under it); the old cut to P_TABLE at tc was a 0.15 m jump cut
-      else if (ft < tc || !P_TABLE_CUT) shootRegion(cin, R_CAP2, { ...SHOT, aperture: 0.003, sideK: ANGLE.l2, portraitW: 0.72 });
-      else shootRegion(cin, P_TABLE, { ...SHOT, ...PFULL, sideK: ANGLE.l3 });
+      else if (ft < tc || !P_TABLE_CUT) shootRegion(cin, R_CAP2, shotOpts(cin, ANGLE.l2, { portraitW: 0.72 }));
+      else shootRegion(cin, P_TABLE, shotOpts(cin, ANGLE.l3, PFULL));
       for (let i = 0; i < 4; i++) unpickNeedle(i, `war.missile.${i * 2}`, t, T.we, T.we + MISSILES_OUT_DUR);
       stitchNeedle(4, 'work.talk', ft, t);
       stitchNeedle(5, 'work.cap.unwrite', ft, t);
     } else if (k === 3) {
-      if (cin.portrait && ft >= T.voice + P_VOICE_HOLD) shootRegion(cin, P_COUNT, { ...SHOT, ...PFULL, sideK: ANGLE.l5 });
-      else if (cin.portrait) shootRegion(cin, { ...R_BORDER, x: P_BORDER.x }, { ...SHOT, top: P_BORDER.top, sideK: ANGLE.l4, aperture: 0.003, portraitW: P_BORDER.portraitW });
-      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: L_BORDER_TOP, sideK: ANGLE.l4, aperture: 0.003 });
+      if (cin.portrait && ft >= T.voice + P_VOICE_HOLD) shootRegion(cin, P_COUNT, shotOpts(cin, ANGLE.l5, PFULL));
+      else if (cin.portrait) shootRegion(cin, { ...R_BORDER, x: P_BORDER.x }, shotOpts(cin, ANGLE.l4, { top: P_BORDER.top, portraitW: P_BORDER.portraitW }));
+      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), shotOpts(cin, ANGLE.l4, { top: L_BORDER_TOP }));
     } else if (k === 4) {
-      if (!cin.portrait) shootRegion(cin, lerpRegion(R_SIGN, R_AFTER, t, T.where2 - 0.1, T.its - 0.1), { ...SHOT, sideK: ANGLE.l5 });
-      else shootRegion(cin, P_AFTER, { ...SHOT, ...PFULL });
+      if (!cin.portrait) shootRegion(cin, lerpRegion(R_SIGN, R_AFTER, t, T.where2 - 0.1, T.its - 0.1), shotOpts(cin, ANGLE.l5));
+      // 9:16: framed on the hanging (b-shot HANG_P: it was a band across the middle of the tall frame)
+      else shootRegion(cin, hangRegion('p2', P_AFTER.x), shotOpts(cin, ANGLE.l5, hangOpts()));
     } else if (k === 5) {
       const p = lab.frameOn({ fov: cin.portrait ? 40 : 26, aspect: cin.aspect, fill: cin.portrait ? 0.86 : 0.62, offset: [0.03, 0.0] });
       // keep the card above the lyric tape: aim a little below the card's centre
@@ -249,7 +253,7 @@ const section: CinemaSection = {
       METER.p.copy(a.subject).lerp(end.target, u);
       METER.n.set(0, 0, 1);
     } else {
-      shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), { ...SHOT, sideK: ANGLE.l8, aperture: 0.004, portraitW: 0.75 });
+      shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), shotOpts(cin, ANGLE.l8, { portraitW: 0.75 }));
     }
     for (const w of [w1, w2, w2k]) w.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
@@ -259,6 +263,11 @@ const section: CinemaSection = {
   },
   lyrics: () => ({ ...LIFE, place: 'low' }),
 };
+
+/** a cloth shot's options: its angle (deg, ANGLE) and the lens opened with the distance (ANGLE.apK) */
+function shotOpts(cin: { portrait: boolean }, yaw: number, o: ShotOpts = {}): ShotOpts {
+  return { ...SHOT, yaw, apK: cin.portrait ? ANGLE.papK : ANGLE.apK, ...o };
+}
 
 /** a needle drawing a thread out: it travels from the item's east end to its west as [u0, u1] runs */
 function unpickNeedle(i: number, id: string, t: number, u0: number, u1: number) {
