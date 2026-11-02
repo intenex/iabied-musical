@@ -49,8 +49,9 @@ const CUT1 = 0.12;
 const KING = { lead: 0.2, rise: 0.75, offer: 0.45, lowerLead: 0.42, lower: 0.34 };
 /** the seal lands this long after "frauds" starts (the camera holds still: no kick) */
 const SEAL = { after: 0.08 };
-/** the town's folds stand up around the turn's landing: delay, duration, stagger per fold (s) */
-const POPUP = { delay: -0.25, dur: 0.75, stagger: 0.08 };
+/** the town's folds stand up around the turn's landing: delay, duration, stagger per fold (s); folk: the free-standing
+ *  people's lag behind the folds (s; a figure in front of a fold rises with it, TOWN_FOLK › fold in a-town.ts) */
+const POPUP = { delay: -0.25, dur: 0.75, stagger: 0.08, folk: 0.3 };
 /** the reader's note under the town writes itself after the line, while the camera holds on it (start after
  *  "them", duration); the camera reaches it NOTE.move s before it starts and leaves NOTE.hold s after it ends */
 const NOTE = { after: 0.2, dur: 1.1, move: 0.45, hold: 0.15 };
@@ -270,11 +271,11 @@ const section: CinemaSection = {
     // the town's folds and people stand as the leaf lands
     const landed = T.whole - TURN2.lead + TURN2.dur;
     const order = ['gate', 'church', 'house2', 'house1', 'house3', 'cottage', 'workshop', 'house4'];
-    town.update(t, {
-      raise: (name) => minJerk(clamp01((t - (landed + POPUP.delay + Math.max(0, order.indexOf(name)) * POPUP.stagger)) / POPUP.dur)),
-      flap: 0,
-    });
-    folk.update(t, (i) => minJerk(clamp01((t - (landed + POPUP.delay + 0.3 + i * POPUP.stagger * 0.7)) / POPUP.dur)));
+    const foldUp = (name: string) => minJerk(clamp01((t - (landed + POPUP.delay + Math.max(0, order.indexOf(name)) * POPUP.stagger)) / POPUP.dur));
+    town.update(t, { raise: foldUp, flap: 0 });
+    // a figure standing in front of a fold rises with it (TOWN_FOLK's fold: lying flat its head is under that card);
+    // the square's people and the lane's child, clear of every fold, follow on their own stagger
+    folk.update(t, (i, fold) => (fold ? foldUp(fold) : minJerk(clamp01((t - (landed + POPUP.delay + POPUP.folk + i * POPUP.stagger * 0.7)) / POPUP.dur))));
     const kick = seal.update(t, T.frauds + SEAL.after);
     // the camera
     const c = shotAt(ctx, sub);
