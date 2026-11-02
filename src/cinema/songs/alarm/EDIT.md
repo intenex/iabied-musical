@@ -203,7 +203,7 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 71 --to 87.1
 - **The quartet:** `new AlQuartet({ mode, env })`; `asides(backingLines)` (mouths, and a "no, no" tilt on every "no"); `update(t, { pos, yaw, pop: q.popAt(t, [[up, down]]), spread, lookAt, ...pose })`; `q.men[0..3]`.
 - **Files:**
   - `al-people-parts.ts`: the rig, WARDROBE (live colour and film silver per surface), each role's look, props, the worker pool and cache.
-  - `al-people-sculpt.ts`: the SDF sculpts (`specFor` per role: tailoring and face; `MOUTHS`; `FACE`; cell sizes).
+  - `al-people-sculpt.ts`: the SDF sculpts (`specFor` per role: tailoring and face; `MOUTHS`; `FACE`; cell sizes). (mv7 w10) `BodySpec.collar` 'low' (opt-in; only the official sets it): a lower shirt-collar band and a slimmer roll, so seen from above (the 9:16 desk, 122.3-123.6) the collar isn't a stiff white ring under his chin. No. 18 swaps every body geometry for its own sd-people sculpt, so a torso change here never reaches it.
   - `al-people-mat.ts`: region materials, cloth media.
   - `al-people-cache.ts` plus `tools/people/bake.ts`: the baked meshes.
 - **How they talk (r2, the user's "the people talking look really unnatural"; all in `al-people.ts`):**
