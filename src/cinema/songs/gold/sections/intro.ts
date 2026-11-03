@@ -8,7 +8,7 @@ import { GdFigure, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { minJerk, curveV3 } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { TownPlate, townFolk, TOWN_NOTE } from './a-town.ts';
+import { TownPlate, townFolk, townNote, TOWN_NOTE } from './a-town.ts';
 import { drawTitlePage, paintTitlePage, TITLE_KING, TITLE_PLATE, drawTextPage, drawGatePlate, paintGatePlate, GATE_PLATE, drawBroadside, paintBroadside, BROADSIDE, RULE_BOX, SEAL_AT, WaxSeal, drawPurse, paintPurse, cutPurse, paintMarbled, drawMarbledVeins } from './intro-art.ts';
 
 /**
@@ -228,7 +228,11 @@ const section: CinemaSection = {
     // 3. the town (its folds and its people rise as the leaf lands); a reader's note under the plate
     town = TownPlate.build(book, 'town', { flap: true });
     folk = townFolk(book, town);
-    town.right.note(SHARED.decree.note, TOWN_NOTE, { t0: T.themEnd + NOTE.after, t1: T.themEnd + NOTE.after + NOTE.dur, size: 0.56, lines: 1 });
+    {
+      // 9:16 writes it in two lines (a-town › TOWN_NOTE_P), so v1's people shot holds it whole
+      const tn = townNote(ctx.cin.portrait);
+      town.right.note(tn.text, tn.box, { t0: T.themEnd + NOTE.after, t1: T.themEnd + NOTE.after + NOTE.dur, size: 0.56, lines: ctx.cin.portrait ? 2 : 1 });
+    }
 
     book.schedule([
       { t: -1e9, show: 'title' },
