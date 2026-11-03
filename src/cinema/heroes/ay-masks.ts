@@ -901,7 +901,15 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float fres = pow(1.0 - nv, 4.0);
     float back = clamp(dot(n, vBack) * 0.6 + 0.4, 0.0, 1.0);
     col += uCol * uLight * fres * back * uRimK * (1.0 - wMouth) * (vExtra.y > 0.0 ? 0.0 : 1.0);
+    // (the crevice glow's base is clamped on the human mask: the interpolated AO lands a hair over 1 at the edge of the
+    //  nose's steep walls (they bake 1.0), pow() of a negative is NaN, and NaN x uCrevK (0 on every look) is still NaN:
+    //  black pixels, a dotted dark outline down the nose's sides at the swap and the peer. The gods' masks keep the
+    //  unclamped term (the same NaN speckles their undersides, part of their scored look: see the sweep-7 02 record)
+  #if KIND == 6
+    col += uCol * uLight * pow(max(1.0 - vAO, 0.0), 2.2) * uCrevK * (1.0 - wEye);
+  #else
     col += uCol * uLight * pow(1.0 - vAO, 2.2) * uCrevK * (1.0 - wEye);
+  #endif
 
     // ---- a source they look into (the outro: the AI's cube below and in front of the human masks): it lights the face
     //      from under the chin, a glaze highlight rides the porcelain and a thin cold rim the cheek; uSrcC = 0 elsewhere
