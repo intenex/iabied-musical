@@ -142,6 +142,11 @@ const S7_PUSH = [0.5, 0.7];
 const S3_TILT = [0.8, 0.65];
 /** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
 const LYRIC_LIFT = 0.1;
+/** 9:16 S5 RODS and S8 SLAM's opening frame (sweep 7, mv7-14 pass 14): at LYRIC_LIFT the plinth's brass plate (REACTOR
+ *  CORE · CUTAWAY MODEL), receding to the right, ran its lower row under the label's top edge for seconds (129.8-134.6,
+ *  141.7-143); this lift sits the whole plate on the stand above the label (16:9 keeps LYRIC_LIFT: its plate is out of
+ *  frame) */
+const PLATE_LIFT_P = 0.13;
 /** the room's light (pc-room state, as the rest of the film): reflections from a probe of the hall itself (chrome and
  *  gloss mirror its tubes and walls) and the ceiling round each fixture lit by its tubes */
 const ROOM_ENV = true;
@@ -326,8 +331,9 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       return { f, ap: APERTURE.core };
     }
     case 'S5': {
-      const a = onCore(core, V(0, y0 + H * 0.55), CORE.R + 4, H * 0.7, RODS_VIEW.yaw[0], RODS_VIEW.pitch[0], 30, asp);
-      const b = onCore(core, V(0, y0 + H * 0.52), CORE.R + 2, H * 0.68, RODS_VIEW.yaw[1], RODS_VIEW.pitch[1], 30, asp);
+      const lift = P ? PLATE_LIFT_P : LYRIC_LIFT;
+      const a = onCore(core, V(0, y0 + H * 0.55), CORE.R + 4, H * 0.7, RODS_VIEW.yaw[0], RODS_VIEW.pitch[0], 30, asp, lift);
+      const b = onCore(core, V(0, y0 + H * 0.52), CORE.R + 2, H * 0.68, RODS_VIEW.yaw[1], RODS_VIEW.pitch[1], 30, asp, lift);
       return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.core };
     }
     case 'S6': {
@@ -337,7 +343,7 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.close };
     }
     case 'S8': {
-      const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, SLAM_VIEW.yaw[0], SLAM_VIEW.pitch[0], 30, asp);
+      const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, SLAM_VIEW.yaw[0], SLAM_VIEW.pitch[0], 30, asp, P ? PLATE_LIFT_P : LYRIC_LIFT);
       const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, SLAM_VIEW.yaw[1], SLAM_VIEW.pitch[1], 28, asp, 0.16);
       // one slow move down to the bottom as the tips go in (no jolt or punch: the rods' slam and the flare carry it)
       const f = blend(a, b, minJerk(seg(t, T.fast, T.first + 0.4)));
