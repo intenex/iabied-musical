@@ -97,12 +97,20 @@ const COMPARE_CUT_LEAD_P = 0.3;
 /** 16:9: from a close (Fig. 7's, the coils' push, h ≈ 4 plate units) out to the whole plate (h ≈ 12) for the swarm and for
  *  the plate complete: a cut on the beat (true), as between the other far framings; an eased 1.2 s zoom out ran at 55-70 px
  *  a frame (mv-1213). 9:16 keeps its eased moves (its closes are nearer the whole plate's size). */
-const WIDE_BY_CUT = { land: true, port: false };
+const WIDE_BY_CUT = { land: true, port: false, portEnd: true };
 const CUT_SNAP = 0.45;
 /** a move that changes the frame's size by more than this (log ratio) zooms about a fixed point instead of panning */
 const ZOOM_ABOUT = 0.5;
-/** 9:16 the coils: arrive with this much room around them (plate units), then push slowly over PUSH.dur (s; it ends before the move out on "draw", PORT_MOVE) */
-const PUSH = { pad: 0.42, dur: 2.4 };
+/** 9:16 the coils (sweep 7, window 7), as 16:9's: the whole plate holds while the swarm gathers, then a CUT on the beat
+ *  nearest "mind" (the last machine has joined) onto the coils with `room` (x the tightest frame's height), and a slow
+ *  push to the close, ending `endLead` s before the cut back to the whole plate on "draw" (WIDE_BY_CUT.portEnd; a cut on
+ *  "shapes" showed the flying machines as big soft blobs across the caption and the lyric at this distance). The
+ *  frame sits between Fig. 4/5's captions above and Fig. 7's wings below (`clear`), so the coils fill most of its width
+ *  (h ~5; it was a 16-tall frame, the coils a third of its width, with the lyric on the bench under the sheet). The coils'
+ *  caption and reaction sit in a column under them in 9:16 (v3-plate PORT) so the frame can be that narrow. The coils are
+ *  measured by their vertices over the hold (`exact`); `pad` (plate units) leaves room for the lens's perspective (what
+ *  stands off the sheet prints larger in a close frame). */
+const PORT_COILS = { room: 1.06, pad: 0.08, endLead: 0.15 };
 /** 16:9: the whole plate holds while the swarm gathers into Fig. 8, then a CUT on the beat nearest "mind" (after the last
  *  machine has joined the coils) onto the coils with a little room (`room` x the close's height), and a slow push over `dur`
  *  (s) to the close (h ≈ 4, LAND_RIGHT). Both framings keep Fig. 7's row (just under the coils' band) wholly out of the frame
@@ -124,7 +132,7 @@ const FIG7_PORT_FRAME = { hang: true, pad: 0, xBias: -0.1, step: 0.004 };
  *  `endAt` s from "draw" (~22; it lands ~0.35 s before the cut to OUT). The swarm's HOUR / MACHINES counter prints once
  *  the move out is `label` of its time along (the frame is most of the way out by then), so the count starts where it
  *  did with the short move. 16:9 cuts (WIDE_BY_CUT). */
-const PORT_MOVE = { swarm: 2.3, label: 0.55, coils: 1.6, end: 1.6, endAt: -0.1 };
+const PORT_MOVE = { swarm: 2.3, label: 0.55 };
 /** "never" (16:9): room around what the framing holds (plate units): the algae (Fig. 2, which the frame takes in beside the
  * ribosome), the ribosome with its ↑ PROTEIN OUT label (the chain is drawn with instances, which the solver doesn't
  * measure; it folds up under that label, so the label's box covers it) and the tools. It was 0.3 round the ribosome
@@ -235,6 +243,9 @@ interface Spec {
   /** the search's size step (share of the tightest frame; default 0.025): a key whose sizes that fit lie in a narrow
    *  window searches finer (9:16 Fig. 7: a frame under Fig. 4/5's captions fits only between h ~12.2 and ~12.4) */
   step?: number;
+  /** measure the figures by their vertices, over the whole hold (9:16's coils: they turn; their box-corner bound was 1.4x
+   *  their width) */
+  exact?: boolean;
 }
 interface PlateKey {
   /** a name (labels print once the camera arrives: arrive(id)) */
@@ -256,8 +267,10 @@ function plateKeys(portrait: boolean): PlateKey[] {
   const cut = (t: number) => beatAt(t);
   const wideCut = portrait ? WIDE_BY_CUT.port : WIDE_BY_CUT.land;
   const fig7 = [bird.group, plane.group, cellCopy, cmachine.mesh];
-  // 16:9: the cut onto the coils, once the last machine of the swarm has joined them
+  // the cut onto the coils, once the last machine of the swarm has joined them (both aspects)
   const coilsCut = cut(Math.max(T.mind, T.coils + 0.1 + FLY_STAGGER + FLY_DUR));
+  const endCut = portrait ? WIDE_BY_CUT.portEnd : WIDE_BY_CUT.land;
+  const endT = cut(T.draw + 0.1);
   return [
     // the cut from the grass in the view onto the same blade on the plate
     { id: 'grass', t: cutIn, dur: 0, rect: L.cam.grassClose },
@@ -275,13 +288,14 @@ function plateKeys(portrait: boolean): PlateKey[] {
     // the week (a cut)
     { id: 'week', t: cut(T.cells1End - 0.35), dur: 0, spec: { figs: [week.group], labels: ['week'], pad: WEEK_PAD } },
     // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation (a cut;
-    // 16:9 holds the algae and the ↑ PROTEIN OUT label whole too, so neither the flagella nor the chain is cut: NEVER_PAD)
+    // both hold the ↑ PROTEIN OUT label whole, so the chain folded under it isn't cut (9:16 since its larger ribosome, sweep 7);
+    // 16:9 holds the algae too, so the flagella aren't cut: NEVER_PAD)
     {
       id: 'never',
       t: cut(T.then1 - 0.2),
       dur: 0,
       spec: portrait
-        ? { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] }
+        ? { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'protein', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] }
         : { figs: [alga.group, ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'protein', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'], pad: NEVER_PAD },
     },
     // Fig. 6, the diamond machine (a cut on the beat: in both plates its close is a long way from the tools; 16:9 holds its
@@ -293,19 +307,19 @@ function plateKeys(portrait: boolean): PlateKey[] {
     { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh, ...(portrait ? [machine.mesh] : [])], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'], ...(portrait ? FIG7_PORT_FRAME : {}) } },
     // "a copy every hour": the whole plate fills (16:9: a cut, WIDE_BY_CUT)
     { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : PORT_MOVE.swarm, spec: { sheet: true } },
-    // Fig. 8, the coils: arrive with room, then a slow push in (16:9: the whole plate holds while the swarm gathers, then a
-    // cut on the beat onto the coils with a little room, PUSH_LAND)
+    // Fig. 8, the coils: the whole plate holds while the swarm gathers, then a cut on the beat onto the coils with a little
+    // room and a slow push in, on "mind" (16:9 PUSH_LAND, 9:16 PORT_COILS)
     ...(portrait
       ? [
-          { id: 'coils', t: T.coils + 0.25, dur: PORT_MOVE.coils, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], pad: PUSH.pad } },
-          { id: 'push', t: T.coils + 0.25 + PORT_MOVE.coils + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[] } },
+          { id: 'coils', t: coilsCut, dur: 0, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7, hMul: PORT_COILS.room, pad: PORT_COILS.pad, exact: true } },
+          { id: 'push', t: coilsCut + 0.05, dur: endT - PORT_COILS.endLead - coilsCut - 0.05, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7, pad: PORT_COILS.pad, exact: true } },
         ]
       : [
           { id: 'coils', t: coilsCut, dur: 0, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7, hMul: PUSH_LAND.room } },
           { id: 'push', t: coilsCut + 0.05, dur: PUSH_LAND.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] as LabelKey[], clear: fig7 } },
         ]),
-    // the plate, complete (16:9: a cut, WIDE_BY_CUT)
-    { id: 'end', t: wideCut ? cut(T.draw + 0.1) : T.draw + PORT_MOVE.endAt, dur: wideCut ? 0 : PORT_MOVE.end, spec: { sheet: true } },
+    // the plate, complete (a cut on the beat after "draw" in both aspects, WIDE_BY_CUT)
+    { id: 'end', t: endT, dur: endCut ? 0 : MOVE.wide, spec: { sheet: true } },
   ];
 }
 
@@ -323,13 +337,25 @@ const boxOfLabel = (k: string): Box => {
   const b = plate.label(k).ink;
   return { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
 };
-function boxOfObj(o: THREE.Object3D, into: Box): Box {
+function boxOfObj(o: THREE.Object3D, into: Box, exact = false): Box {
   o.updateMatrixWorld(true);
   const v = new THREE.Vector3();
   o.traverseVisible((m) => {
     const mesh = m as THREE.Mesh;
     if (!mesh.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || m.name === 'outline') return;
     const g = mesh.geometry;
+    if (exact && g.attributes.position) {
+      // every vertex (Spec.exact): a twisted shape's box-corner bound is far wider than the shape
+      const pa = g.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld);
+        into.x0 = Math.min(into.x0, v.x);
+        into.x1 = Math.max(into.x1, v.x);
+        into.y0 = Math.min(into.y0, v.y);
+        into.y1 = Math.max(into.y1, v.y);
+      }
+      return;
+    }
     if (!g.boundingBox) g.computeBoundingBox();
     const bb = g.boundingBox!;
     for (let i = 0; i < 8; i++) {
@@ -358,7 +384,11 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
   const pad = spec.pad ?? SAFE.pad;
   let B: Box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   if (spec.sheet) B = { x0: -L.W / 2, y0: -L.H / 2, x1: L.W / 2, y1: L.H / 2 };
-  for (const o of spec.figs ?? []) boxOfObj(o, B);
+  for (const o of spec.figs ?? []) {
+    const eb = spec.exact ? EXACT_BOX.get(o) : undefined;
+    if (eb) B = union(B, eb);
+    else boxOfObj(o, B, spec.exact);
+  }
   for (const k of spec.labels ?? []) B = union(B, boxOfLabel(k));
   const grow = (b: Box, p: number): Box => ({ x0: b.x0 - p, y0: b.y0 - p, x1: b.x1 + p, y1: b.y1 + p });
   let C = grow(B, pad);
@@ -432,6 +462,8 @@ function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: nu
 /** each `Spec.clear` figure's box over every hold that lists it (the machine turns: one box for all those framings, so the
  *  arrival and the push agree on where Fig. 7's row is) */
 const CLEAR_BOX = new Map<THREE.Object3D, Box>();
+/** each `Spec.exact` figure's vertex box over every hold that lists it */
+const EXACT_BOX = new Map<THREE.Object3D, Box>();
 
 /** solve every key (at setup): the labels printed during each hold decide what may not be cut */
 function solveKeys(cin: Cinema) {
@@ -440,17 +472,23 @@ function solveKeys(cin: Cinema) {
   const band = cin.portrait ? PLATE_BAND.port : PLATE_BAND.land;
   plateRoot.updateMatrixWorld(true);
   CLEAR_BOX.clear();
+  EXACT_BOX.clear();
   KEYS.forEach((k, i) => {
-    if (!k.spec?.clear) return;
+    if (!k.spec?.clear && !k.spec?.exact) return;
     const a = k.slow ? k.t : k.t + k.dur;
     const b = i + 1 < KEYS.length ? KEYS[i + 1].t : cutOut;
     for (let u = 0; u <= 1; u += 0.125) {
       posePlate(lerp(a, Math.max(a, b - 0.02), u));
       plateRoot.updateMatrixWorld(true);
-      for (const o of k.spec.clear) {
+      for (const o of k.spec.clear ?? []) {
         const cb = CLEAR_BOX.get(o) ?? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
         boxOfObj(o, cb);
         CLEAR_BOX.set(o, cb);
+      }
+      if (k.spec.exact) for (const o of k.spec.figs ?? []) {
+        const eb = EXACT_BOX.get(o) ?? { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        boxOfObj(o, eb, true);
+        EXACT_BOX.set(o, eb);
       }
     }
   });
@@ -475,6 +513,22 @@ function solveKeys(cin: Cinema) {
     const E = () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
     const figs: [string, THREE.Object3D][] = [['grass', grass.group], ['machine', machine.mesh], ['bird', bird.group], ['plane', plane.group], ['cell', cellCopy], ['cmachine', cmachine.mesh], ['coils', coilHolder]];
     console.warn('[wd-c] figs', JSON.stringify(figs.map(([n, o]) => { const b = boxOfObj(o, E()); return [n, +b.x0.toFixed(2), +b.x1.toFixed(2), +b.y0.toFixed(2), +b.y1.toFixed(2)]; })));
+    posePlate(T.dream);
+    plateRoot.updateMatrixWorld(true);
+    const cb = boxOfObj(coilHolder, E());
+    // vertex-exact, with the nearest z (the plate camera's perspective enlarges what stands off the sheet)
+    const ex = { ...E(), z: -Infinity };
+    const v = new THREE.Vector3();
+    coilHolder.traverseVisible((m) => {
+      const g = (m as THREE.Mesh).geometry;
+      if (!(m as THREE.Mesh).isMesh || !g?.attributes.position) return;
+      const pa = g.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld);
+        ex.x0 = Math.min(ex.x0, v.x); ex.x1 = Math.max(ex.x1, v.x); ex.y0 = Math.min(ex.y0, v.y); ex.y1 = Math.max(ex.y1, v.y); ex.z = Math.max(ex.z, v.z);
+      }
+    });
+    console.warn('[wd-c] coils box', JSON.stringify([+cb.x0.toFixed(2), +cb.x1.toFixed(2), +cb.y0.toFixed(2), +cb.y1.toFixed(2)]), 'exact', JSON.stringify([ex.x0, ex.x1, ex.y0, ex.y1, ex.z].map((x) => +x.toFixed(2))));
   }
   if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] plate keys', JSON.stringify(KEYS.map((k, i) => [k.id, +k.t.toFixed(2), +(k.t + k.dur).toFixed(2), RECTS[i].x.toFixed(2), RECTS[i].y.toFixed(2), RECTS[i].h.toFixed(2)])));
 }

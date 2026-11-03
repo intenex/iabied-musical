@@ -124,6 +124,44 @@ const HALL0_H = 3.2;
 /** the window v2 pushes into: the first hall's second window, left of the road's end (the third had the walking
  * figures right under it) */
 const WINDOW_I_X = 0.7 + 1 * 1.1;
+/** our reactor, clumsy (v2 E, `clumsy` > 0; sweep 7): the factory's key lines thicken (`wide`) and shake (`wobble`;
+ *  1.6 and 0.5 before, which read as a glitch), and the dome shows how it was built: patch `plates` (x, y, w, h in
+ *  the dome's units: it is 10 wide, its wall 4 high, its crown 8) in three mismatched stone inks, riveted along their
+ *  edges (`rivet` radius, `rivetStep` spacing); a bundle of `pipes` ([y, radius]) out of the wall at x `pipeFrom`
+ *  (each through a bolted wall flange inside the dome's outline: `flange` w, and its half-height in pipe radii),
+ *  along the wall to `pipeTo` (the next pipe up turns `pipeStep` further right), then down the dome's face into the
+ *  ground through a floor flange (the legs stay on the dome, clear of the shore, ITS SKETCH and the 9:16 frame's
+ *  edge); and a `scaffold` up its right flank (poles' x, ledgers' y, its top and lean) */
+export const CLUMSY = {
+  wide: 0.7,
+  wobble: 0.14,
+  plates: [[-3.0, 1.8, 2.6, 2.2], [-0.9, 2.0, 2.8, 2.4], [1.6, 1.2, 2.2, 1.8], [2.9, 2.5, 1.8, 1.6], [-2.0, 5.0, 2.4, 1.6], [0.6, 5.8, 2.6, 1.7], [2.6, 4.7, 1.8, 1.4], [-0.3, 0.6, 1.6, 1.0], [-3.6, 3.7, 1.2, 1.1]] as [number, number, number, number][],
+  /** the plates' tilt (radians, random within ±tilt/2) */
+  tilt: 0.3,
+  plateInk: ['#B9AE9A', '#D4CAB7', '#A69D8B'],
+  plateLine: 0.07,
+  rivet: 0.05,
+  rivetStep: 0.36,
+  pipes: [[3.5, 0.2], [3.95, 0.15], [4.32, 0.12]] as [number, number][],
+  pipeFrom: -4.3,
+  pipeTo: 3.2,
+  pipeStep: 0.38,
+  flange: { w: 0.2, k: 1.8, ink: '#5E686A' },
+  scaffold: { poles: [4.35, 5.1, 5.85], ledgers: [1.6, 3.3, 5.0], top: 6.2, lean: 0.03 },
+};
+/** the lit window, close (sweep 7: the push in v2 A landed on a plain blue rectangle in a blank wall): the halls' walls
+ *  are clapboard, a finer block over the wall's fill that fades to tone at a distance (`boards`: rows per unit, line
+ *  width, amount); every window has a stone sill and lintel (`sill`, `lintel`: w, h); the lit window shows glazing bars
+ *  (`bars`: cols x rows panes, line width), a room of machine racks behind them (`racks`: count, the lights' rows and
+ *  size) and spills machine blue on the wall round it, most below (`spill`: rx, ry, its centre's drop, strength) */
+export const HALL_WINDOW = {
+  boards: { rows: 5.2, width: 0.08, amt: 0.26, ink: '#6E6455' },
+  sill: { w: 0.62, h: 0.07 },
+  lintel: { w: 0.55, h: 0.05 },
+  bars: { cols: 2, rows: 3, width: 0.028 },
+  racks: { n: 3, w: 0.1, lights: 7, led: 0.016 },
+  spill: { rx: 0.9, ry: 0.95, drop: 0.38, amt: 0.3 },
+};
 /** birds and androids built (the params scale how many show) */
 export const BIRDS = 5;
 /** the swallows are drawn larger than life, as a print's foreground subject is */
@@ -400,6 +438,24 @@ vec3 wdFinishH(vec3 col, vec3 sheet, vec2 px, float seed, float heatK){
 vec3 wdFinish(vec3 col, vec3 sheet, vec2 px, float seed){ return wdFinishH(col, sheet, px, seed, 1.0); }
 vec3 wdSheet(vec2 px){ vec3 p = wdPaper(px); return uPaperCol * (1.0 + p.x * 0.06 + p.y * 0.015) - p.z * 0.1; }
 `;
+
+/** the lit window's spill on the wall (HALL_WINDOW.spill): machine blue printed as a bokashi wiped out to nothing, an
+ *  uneven hand-wiped edge, the block's grain in it, stronger under the window than over it */
+const SPILL_FRAG = /* glsl */ `
+uniform vec3 uCol;
+uniform float uA;
+uniform vec2 uR;
+${COMMON_FRAG_HEAD}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  vec3 paper = wdPaper(px);
+  vec2 q = vLocal.xy / uR;
+  float wob = (wdFbm(vLocal.xy * 3.0 + 7.1) - 0.5) * 0.22;
+  float d = length(q * vec2(1.0, q.y > 0.0 ? 2.2 : 1.0)) + wob;
+  float g = wdGrain(vLocal.xy * vec2(1.0, 3.0), 1.4, 0.0);
+  float a = pow(1.0 - smoothstep(0.0, 1.0, d), 1.6) * wdTake(px, paper, g, 0.35);
+  gl_FragColor = vec4(wdToHDR(uCol), clamp(a * uA, 0.0, 1.0));
+}`;
 
 const SKY_FRAG = /* glsl */ `
 uniform vec3 uTop, uMid, uLow, uHorizon;
@@ -1113,6 +1169,13 @@ export class View {
   private facKey!: THREE.ShaderMaterial;
   private glowWin!: THREE.Mesh;
   private glowMat!: THREE.ShaderMaterial;
+  private glowParts: THREE.ShaderMaterial[] = [];
+  private clumsyFills: THREE.ShaderMaterial[] = [];
+  private clumsyKey!: THREE.ShaderMaterial;
+  private clumsyGroup!: THREE.Group;
+  private glowRoom!: THREE.Group;
+  private spillMat!: THREE.ShaderMaterial;
+  private spill!: THREE.Mesh;
   private fusions: THREE.Group[] = [];
   /** the heat lines over the fusion plants (`TOKAMAK.shimmer`) */
   private heatLines: { mesh: THREE.Mesh; phase: number }[] = [];
@@ -1277,6 +1340,10 @@ export class View {
     const wall = fill('factory', { ink: PIGMENT.stone, ink2: '#8E8371', bokashi: { axis: 'y', from: 0, to: 6 }, grain: 0.4, seed: 60 });
     const roof = fill('factory', { ink: '#5B5A66', grain: 0.5, seed: 61 });
     const win = fill('factory', { ink: '#2B2A2E', grain: 0.1, seed: 62 });
+    const HW = HALL_WINDOW;
+    // the halls' walls: clapboard printed with a second, finer block (it fades to the wall's tone at a distance)
+    const hallWall = fill('factory', { ink: PIGMENT.stone, ink2: '#8E8371', bokashi: { axis: 'y', from: 0, to: 6 }, grain: 0.4, seed: 60, pattern: 'lines', patternScale: HW.boards.rows, patternWidth: HW.boards.width, patternAmt: HW.boards.amt, patternInk: HW.boards.ink });
+    const sillMat = fill('factory', { ink: '#7A705F', ink2: '#9A8F7B', bokashi: { axis: 'y', from: -0.04, to: 0.04 }, grain: 0.3, seed: 64 });
     const V = (x: number, y: number) => new THREE.Vector2(x, y);
     const HALLS = 8;
     for (let k = 0; k < HALLS; k++) {
@@ -1292,7 +1359,7 @@ export class View {
         pts.push(V(x1 - 0.15 * w / teeth, hh + 1.3), V(x0, hh));
       }
       const body = printShape(pts, { fill: false, key: { width: 0.15, pressure: 0.25, taper: [0, 0], material: facKey, seed: k } });
-      body.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 2), wall));
+      body.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 2), hallWall));
       // roof faces (the sloped tooth faces) in slate
       for (let i = 0; i < teeth; i++) {
         const x0 = (i / teeth) * w;
@@ -1308,6 +1375,15 @@ export class View {
       const wm = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1), win);
       wm.position.z = 0.012;
       body.add(wm);
+      // a stone sill under each window and a lintel over it
+      const stones: THREE.Shape[] = [];
+      for (let i = 0; i < Math.floor(w / 1.1); i++) {
+        stones.push(new THREE.Shape(rect(HW.sill.w, HW.sill.h, 0.7 + i * 1.1, hh * 0.55 - 0.45 - HW.sill.h / 2)));
+        stones.push(new THREE.Shape(rect(HW.lintel.w, HW.lintel.h, 0.7 + i * 1.1, hh * 0.55 + 0.45 + HW.lintel.h / 2)));
+      }
+      const sm = new THREE.Mesh(new THREE.ShapeGeometry(stones, 1), sillMat);
+      sm.position.z = 0.014;
+      body.add(sm);
       hg.add(body);
       // place: the first halls straddle the road's end; later ones extend left and right
       const side = k % 2 === 0 ? 1 : -1;
@@ -1324,6 +1400,54 @@ export class View {
     this.glowWin.position.copy(ANCHOR.window);
     this.glowWin.position.z += 0.01;
     this.group.add(this.glowWin);
+    // its room and glazing (seen only when it's lit: dark racks and bars on a dark pane): racks of machines with their
+    // lights, then the bars and the frame in the factory's key; and the machine blue it spills on the wall round it
+    {
+      const R = HW.racks;
+      const rackMat = fill('factory', { ink: '#0C1124', ink2: '#1C2A55', bokashi: { axis: 'y', from: -0.4, to: 0.3 }, grain: 0.15, alpha: 0, seed: 66 });
+      const ledMat = fill('factory', { ink: '#8FD6FF', grain: 0, alpha: 0, seed: 67 });
+      this.machineLight.push(rackMat, ledMat);
+      this.glowParts.push(rackMat, ledMat);
+      const racks: THREE.Shape[] = [];
+      const leds: THREE.Shape[] = [];
+      const lr = rng(68);
+      for (let i = 0; i < R.n; i++) {
+        const cx = (i - (R.n - 1) / 2) * 0.14;
+        const top = 0.12 - (i % 2) * 0.05;
+        racks.push(new THREE.Shape([new THREE.Vector2(cx - R.w / 2, -0.45), new THREE.Vector2(cx + R.w / 2, -0.45), new THREE.Vector2(cx + R.w / 2, top), new THREE.Vector2(cx - R.w / 2, top)]));
+        for (let j = 0; j < R.lights; j++) {
+          const y = top - 0.06 - j * ((top + 0.4) / R.lights);
+          for (const dx of [-0.025, 0.025]) if (lr() > 0.3) leds.push(new THREE.Shape(rect(R.led, R.led * 0.7, cx + dx, y)));
+        }
+      }
+      const room = new THREE.Group();
+      const rm = new THREE.Mesh(new THREE.ShapeGeometry(racks, 1), rackMat);
+      rm.position.z = 0.002;
+      rm.renderOrder = 2;
+      const lm = new THREE.Mesh(new THREE.ShapeGeometry(leds, 1), ledMat);
+      lm.position.z = 0.004;
+      lm.renderOrder = 3;
+      room.add(rm, lm);
+      // the bars (key lines; the frame is the window's own edge)
+      const B = HW.bars;
+      const bar = (a: THREE.Vector2, b: THREE.Vector2, seed: number) => keyLine([a, b], { width: B.width, pressure: 0.2, taper: [0, 0], material: facKey, seed });
+      for (let i = 1; i < B.cols; i++) room.add(bar(new THREE.Vector2(-0.225 + (0.45 * i) / B.cols, -0.45), new THREE.Vector2(-0.225 + (0.45 * i) / B.cols, 0.45), 70 + i));
+      for (let j = 1; j < B.rows; j++) room.add(bar(new THREE.Vector2(-0.225, -0.45 + (0.9 * j) / B.rows), new THREE.Vector2(0.225, -0.45 + (0.9 * j) / B.rows), 74 + j));
+      room.add(keyLine(rect(0.45, 0.9), { width: B.width * 1.3, pressure: 0.2, taper: [0, 0], closed: true, smooth: false, material: facKey, seed: 79 }));
+      room.position.copy(this.glowWin.position);
+      room.position.z += 0.002;
+      this.glowRoom = room;
+      this.group.add(room);
+      // the spill: a bokashi of machine blue printed on the wall, wiped off to nothing, most of it below the sill
+      const S = HW.spill;
+      this.spillMat = reg('factory', shaderMat(SPILL_FRAG, { uCol: { value: disp(WD.cherenkov) }, uA: { value: 0 }, uR: { value: new THREE.Vector2(S.rx, S.ry) } }, { transparent: true }));
+      this.machineLight.push(this.spillMat);
+      const spill = new THREE.Mesh(new THREE.PlaneGeometry(S.rx * 2, S.ry * 2), this.spillMat);
+      spill.position.copy(ANCHOR.window).add(new THREE.Vector3(0, -S.drop, 0.016));
+      spill.renderOrder = 1;
+      this.spill = spill;
+      this.group.add(spill);
+    }
     // chimneys
     const chimneys: THREE.Vector3[] = [];
     for (let k = 0; k < 3; k++) {
@@ -1374,6 +1498,86 @@ export class View {
       const d = printShape(dome, { fill: false, key: { width: 0.22, pressure: 0.5, taper: [0, 0], material: facKey, seed: 31 } });
       d.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(dome), 4), fill('factory', { ink: '#C9BFAE', ink2: '#9C9282', bokashi: { axis: 'x', from: 5, to: -5 }, grain: 0.4, seed: 64 })));
       this.reactor.add(d);
+      // clumsy (v2 E, "sees inelegance"; sweep 7, it was only a shaky, over-thick outline): the dome shows how it was
+      // built: mismatched patch plates riveted over it, a bundle of pipes out of its side, scaffold up its flank. They
+      // print as the AI looks (`clumsy`), so the inelegance is in things a cutter would cut, not in a shaking line
+      const C = CLUMSY;
+      const cg = new THREE.Group();
+      const ck = keyMat('factory', { rough: 0.3, seed: 90 });
+      const cr = rng(91);
+      const plates: THREE.Shape[][] = [[], [], []];
+      const rivets: THREE.Shape[] = [];
+      const domeY = (x: number) => 4 + 4 * Math.sqrt(Math.max(0, 1 - (x / 5) * (x / 5)));
+      for (const [px, py, w, h] of C.plates) {
+        const a = (cr() - 0.5) * C.tilt;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const pts = [V(-w / 2, -h / 2), V(w / 2, -h / 2), V(w / 2, h / 2), V(-w / 2, h / 2)].map((q) => V(px + q.x * ca - q.y * sa, py + q.x * sa + q.y * ca));
+        // keep each plate inside the dome's outline (a patch hangs on the wall, never off its edge)
+        const inside = pts.map((q) => V(Math.max(-4.85, Math.min(4.85, q.x)), Math.max(0.15, Math.min(domeY(q.x) - 0.15, q.y))));
+        plates[Math.floor(cr() * 3)].push(new THREE.Shape(inside));
+        cg.add(keyLine(inside.map((q) => new THREE.Vector3(q.x, q.y, 0.03)), { width: C.plateLine, pressure: 0.3, taper: [0, 0], closed: true, smooth: false, material: ck, seed: 92 + px }));
+        for (let i = 0; i < 4; i++) {
+          const q0 = inside[i];
+          const q1 = inside[(i + 1) % 4];
+          const n = Math.max(2, Math.round(q0.distanceTo(q1) / C.rivetStep));
+          for (let j = 0; j < n; j++) {
+            const u = (j + 0.5) / n;
+            const q = q0.clone().lerp(q1, u);
+            const c = q.clone().add(V(px, py).sub(q).normalize().multiplyScalar(0.12));
+            rivets.push(new THREE.Shape(circle(C.rivet, 8, c.x, c.y)));
+          }
+        }
+      }
+      C.plateInk.forEach((ink, i) => {
+        const m = fill('factory', { ink, ink2: '#8F8574', bokashi: { axis: 'y', from: 0, to: 8 }, grain: 0.5, alpha: 0, seed: 93 + i });
+        this.clumsyFills.push(m);
+        const pm = new THREE.Mesh(new THREE.ShapeGeometry(plates[i], 1), m);
+        pm.position.z = 0.02;
+        cg.add(pm);
+      });
+      const rm = fill('factory', { ink: '#4A443C', grain: 0.2, alpha: 0, seed: 96 });
+      this.clumsyFills.push(rm);
+      const rv = new THREE.Mesh(new THREE.ShapeGeometry(rivets, 1), rm);
+      rv.position.z = 0.035;
+      cg.add(rv);
+      // the pipes: a bundle out of the dome's wall (a bolted wall flange each), along it, then down its face into the
+      // ground (a floor flange each), bolted at the joints
+      const pipeM = fill('factory', { ink: '#7E8A8C', ink2: '#B4BDBB', bokashi: { axis: 'y', from: 0, to: 4.6 }, grain: 0.3, alpha: 0, seed: 97 });
+      this.clumsyFills.push(pipeM);
+      const flangeM = fill('factory', { ink: C.flange.ink, grain: 0.3, alpha: 0, seed: 100 });
+      this.clumsyFills.push(flangeM);
+      const flanges: THREE.Shape[] = [];
+      const box = (xa: number, ya: number, xb: number, yb: number) => [V(xa, ya), V(xb, ya), V(xb, yb), V(xa, yb)];
+      C.pipes.forEach(([y, r], i) => {
+        const x0 = C.pipeFrom;
+        const x1 = C.pipeTo + C.pipeStep * i;
+        // one L: along the wall, then down (outer corner square, as a pipe fitter's elbow is cut in a block)
+        const pts = [V(x0, y - r), V(x1 - r, y - r), V(x1 - r, 0), V(x1 + r, 0), V(x1 + r, y + r), V(x0, y + r)];
+        const pm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 1), pipeM);
+        pm.position.z = 0.05 + i * 0.002;
+        cg.add(pm);
+        cg.add(keyLine(pts.map((q) => new THREE.Vector3(q.x, q.y, 0.052 + i * 0.002)), { width: C.plateLine, pressure: 0.3, taper: [0, 0], closed: true, smooth: false, material: ck, seed: 98 + i }));
+        for (let fx = x0 + 1.1; fx < x1 - 0.5; fx += 1.9) cg.add(keyLine([new THREE.Vector3(fx, y - r * 1.5, 0.06), new THREE.Vector3(fx, y + r * 1.5, 0.06)], { width: C.plateLine * 2.2, pressure: 0.2, taper: [0, 0], material: ck, seed: 99 + fx }));
+        // where it leaves the wall and where it enters the ground
+        const fw = C.flange.w / 2;
+        const fh = r * C.flange.k;
+        for (const b of [box(x0 - fw, y - fh, x0 + fw, y + fh), box(x1 - fh, 0, x1 + fh, C.flange.w)]) {
+          flanges.push(new THREE.Shape(b));
+          cg.add(keyLine(b.map((q) => new THREE.Vector3(q.x, q.y, 0.066)), { width: C.plateLine, pressure: 0.3, taper: [0, 0], closed: true, smooth: false, material: ck, seed: 120 + i }));
+        }
+      });
+      const fm = new THREE.Mesh(new THREE.ShapeGeometry(flanges, 1), flangeM);
+      fm.position.z = 0.064;
+      cg.add(fm);
+      // the scaffold up its right flank: poles, ledgers and a brace, lashed (key lines only)
+      const S = C.scaffold;
+      const sl = (pts: [number, number][], seed: number) => cg.add(keyLine(pts.map(([x, y]) => new THREE.Vector3(x, y, 0.07)), { width: C.plateLine * 1.4, pressure: 0.35, taper: [0, 0], material: ck, seed }));
+      S.poles.forEach((x, i) => sl([[x, 0], [x + S.lean * S.top, S.top]], 110 + i));
+      S.ledgers.forEach((y, i) => sl([[S.poles[0] + S.lean * y - 0.15, y], [S.poles[S.poles.length - 1] + S.lean * y + 0.15, y]], 115 + i));
+      sl([[S.poles[0], 0.2], [S.poles[S.poles.length - 1] + S.lean * S.ledgers[1], S.ledgers[1]]], 119);
+      this.clumsyKey = ck;
+      this.clumsyGroup = cg;
+      d.add(cg);
       this.reactor.position.set(FACTORY.x + 16, 0, FACTORY.z - 6);
       this.group.add(this.reactor);
     }
@@ -1727,8 +1931,14 @@ export class View {
     });
     setAlpha(this.glowMat, p.windowGlow);
     this.glowWin.visible = p.windowGlow > 0.002;
-    this.facKey.uniforms.uWide.value = 1 + p.clumsy * 1.6;
-    this.facKey.uniforms.uWobble.value = p.clumsy * 0.5;
+    for (const m of this.glowParts) setAlpha(m, p.windowGlow);
+    this.spillMat.uniforms.uA.value = p.windowGlow * HALL_WINDOW.spill.amt;
+    this.spill.visible = p.windowGlow > 0.002;
+    this.facKey.uniforms.uWide.value = 1 + p.clumsy * CLUMSY.wide;
+    this.facKey.uniforms.uWobble.value = p.clumsy * CLUMSY.wobble;
+    for (const m of this.clumsyFills) setAlpha(m, p.clumsy);
+    this.clumsyKey.uniforms.uAlpha.value = p.clumsy;
+    this.clumsyGroup.visible = p.clumsy > 0.002;
     this.reactor.visible = p.reactor > 0.002;
     this.reactor.scale.set(1, Math.max(0.002, ss(p.reactor)), 1);
     this.fusions.forEach((f, k) => {

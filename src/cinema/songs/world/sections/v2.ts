@@ -56,8 +56,14 @@ const MORPH_DUR = 1.5;
 const REWRITES = [
   { scale: 0.8, copies: 1, glow: 1.3, thin: 0.9, keep: 12 },
   { scale: 0.64, copies: 3, glow: 1.6, thin: 0.8, keep: 30 },
-  { scale: 0.5, copies: 7, glow: 2.0, thin: 0.7, keep: 70 },
+  { scale: 0.62, copies: 7, glow: 1.5, thin: 0.7, keep: 70 },
 ];
+/** D: the last self turning strange ("again" → "It"; the book stops calling it Sable): its filaments stretch and shiver;
+ *  `glow` adds this much glow and `shrink` takes this much off its size at the end (sweep 7: 1.5 and 0.25 bloomed it
+ *  into a small fuzzy ball; now it stays crisp line work, the 8-fold structure readable), `push` how far the camera eases
+ *  in from "smarter" to "It" (x the mind's distance; 0.12 before) so the smaller self keeps its size in the frame,
+ *  `blue` the machine blue it takes on (v2-mind `uStrangeBlue`; 0.6 before) */
+const STRANGE = { glow: 0.35, shrink: 0.1, push: 0.35, blue: 0.25 };
 /** C: the crafted diagram (and the smarter self written on "writes") before the rewrites */
 const SELF = { scale: 1, copies: 0, glow: 1.12, thin: 0.92, keep: 5 };
 /** C: the grown-then-crafted diagram as it stands before "writes" (it recedes as a ghost behind the smarter self) */
@@ -269,19 +275,20 @@ const section: CinemaSection = {
     const strange = smooth(seg(t, T.again2 + 0.6, T.it4 - 0.05));
     // the SAME PREFERENCES region's warmth (the receding self keeps it as it fades, so it never vanishes in a frame)
     const focusV = smooth(seg(t, T.refined - 0.1, T.refined + 0.4)) * (1 - smooth(seg(t, T.smarter3, T.smarter3 + 0.5)));
-    mind.group.scale.setScalar(scale * (1 - strange * 0.25));
+    mind.group.scale.setScalar(scale * (1 - strange * STRANGE.shrink));
     mind.update(
       {
         t,
         morph,
         und,
-        glow: glowV * (1 + strange * 1.5),
+        glow: glowV * (1 + strange * STRANGE.glow),
         thin,
         act: (1 - morph) * 1.0,
         grown,
         focus: focusV,
         focusRegion: 4,
         strange,
+        strangeBlue: STRANGE.blue,
         keep,
       },
       R ? R.copies : 0,
@@ -319,7 +326,7 @@ const section: CinemaSection = {
     } else {
       const u = minJerk(seg(t, T.understood, T.understood + 1.9));
       const ang = lerp(-0.16, 0, u);
-      const dist = lerp(near, far, u) - lerp(0, far * 0.12, minJerk(seg(t, T.smarter3, T.it4)));
+      const dist = lerp(near, far, u) - lerp(0, far * STRANGE.push, minJerk(seg(t, T.smarter3, T.it4)));
       pose = { pos: new THREE.Vector3(Math.sin(ang) * dist, lerp(0.35, 0.0, u), Math.cos(ang) * dist), target: ctr, fov };
     }
     cin.shot(pose.pos, pose.target, { fov: pose.fov, aperture: shot === 'B' ? MIND.aperture : MIND.aperture * 0.4, focus: pose.pos.length() });

@@ -169,8 +169,14 @@ const PORT: Layout = {
   // grid (≈ -4.1 and -5.5) and its analogy (≈ -7); the grass up the left edge
   grass: { x: -3.62, y: -6.3, s: 1.5, rot: 0.02 },
   alga: { x: -1.5, y: 5.9, s: 0.5 },
-  ribosome: { x: 2.2, y: 5.6, s: 0.5 },
-  week: { x: -1.6, y: 2.85, s: 0.95 },
+  // Fig. 3 and Fig. 4 a little larger (sweep 7: each was ~25 % of its 9:16 close's width over a half-empty stone): the
+  // ribosome 0.5 -> 0.58, its small subunit on its caption, PROTEIN OUT over the folded chain; Fig. 3 is a portrait block,
+  // its rate, count and RNA IN in a column at its left and its caption narrower in bigger type (labels below), so the
+  // `ribo` close (set by the block's width) is h 6.8, was 8.0: the ribosome ~40 % of the frame's width;
+  // the tear-off pad 0.95 -> 1.25, standing high enough that its torn leaves fall away above its caption (at 2.9 they swept
+  // down over Fig. 4. Hebdomas. every 0.4 s; WeekPad.pose's fall is 1.2 local units)
+  ribosome: { x: 2.42, y: 5.69, s: 0.58 },
+  week: { x: -1.6, y: 3.2, s: 1.25 },
   tools: [0.75, 1.6, 2.45, 3.3].map((x) => ({ x, y: 2.85, s: 0.23 })),
   // Fig. 6 is one narrow column (the machine, its label, the C/H/O/N legend under it) so the 9:16 camera can hold it
   // close enough to read on a phone: across the row, the legend made the framing as wide as the plate (labels ~9 px at
@@ -182,17 +188,22 @@ const PORT: Layout = {
   plane: { x: F7.cx + F7.dx, y: F7.rowA, s: 0.35 * F7.scaleA },
   cell: { x: F7.cx - F7.dx, y: F7.rowB, s: 0.42 * F7.scaleB },
   cmachine: { x: F7.cx + F7.dx, y: F7.rowB + 0.3 * F7.scaleB, s: 0.28 * F7.scaleB },
-  coils: { x: -0.6, y: -0.1, s: 0.6 },
+  // Fig. 8 takes Fig. 6's place, a little higher and smaller (sweep 7, window 7: 0/-0.1/0.6), its caption and the reaction
+  // in a column under it (were a 4.6-wide caption under the machine's and the reaction to the right), so the 9:16 coils
+  // frame (v3 PORT_COILS) fits between Fig. 4/5's captions and Fig. 7's wings and the coils fill most of its width
+  coils: { x: -0.6, y: 0.36, s: 0.45 },
   swarm: { spacing: 0.92, s: 0.24 },
   labels: {
     grass: { x: -4.05, y: 6.85, w: 1.6, h: 0.45 },
     alga: { x: -3.05, y: 4.5, w: 3.1, h: 0.6 },
     proof: { x: -3.05, y: 3.95, w: 2.8, h: 0.5 },
-    ribosome: { x: 0.35, y: 4.5, w: 3.75, h: 0.6 },
-    rate: { x: 3.0, y: 6.3, w: 1.1, h: 0.6 },
-    added: { x: 3.0, y: 5.95, w: 1.1, h: 0.32 },
-    rna: { x: 0.35, y: 5.5, w: 1.0, h: 0.28 },
-    protein: { x: 1.15, y: 6.85, w: 1.3, h: 0.3 },
+    // Fig. 3's portrait block (sweep 7): the caption 2.9 wide (was 3.75 at y 4.5, h 0.6), rate/added/RNA IN stacked at the
+    // ribosome's left (were at its right and far left), so the block is ~2.9 wide
+    ribosome: { x: 0.85, y: 4.35, w: 2.9, h: 0.75 },
+    rate: { x: 0.85, y: 6.3, w: 0.9, h: 0.6 },
+    added: { x: 0.85, y: 5.95, w: 0.9, h: 0.32 },
+    rna: { x: 0.85, y: 5.56, w: 0.85, h: 0.28 },
+    protein: { x: 1.37, y: 7.16, w: 1.3, h: 0.3 },
     // Fig. 4/5's captions sit 0.1 higher than the machine needs (sweep 7): 9:16 Fig. 7's frame (v3 FIG7_PORT_FRAME) tops out
     // between Fig. 6's machine and them
     week: { x: -3.05, y: 1.85, w: 3.1, h: 0.45 },
@@ -209,8 +220,8 @@ const PORT: Layout = {
     cCell: { x: F7.cx - F7.dx - F7.labelW / 2, y: F7.labB, w: F7.labelW, h: F7.labelH },
     cMachine: { x: F7.cx + F7.dx - F7.labelW / 2, y: F7.labB, w: F7.labelW, h: F7.labelH },
     swarm: { x: -2.2, y: 6.75, w: 3.0, h: 0.55 },
-    coils: { x: -3.0, y: -2.7, w: 4.6, h: 0.55 },
-    reaction: { x: 0.95, y: 0.1, w: 2.7, h: 0.85 },
+    coils: { x: -1.65, y: -1.1, w: 2.1, h: 0.72 },
+    reaction: { x: -1.65, y: -1.86, w: 2.1, h: 0.72 },
   },
   cam: {
     grassClose: { x: -3.45, y: -0.5, h: 4.0 },
