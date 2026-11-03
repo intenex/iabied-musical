@@ -214,7 +214,8 @@ export const BR2 = {
   /** G · the knowledge map, carried by the body: its levers and joints (PHYSICS, lit), its heart (BIOLOGY, dim), its brain (dark); src: book Ch. 6, physics fairly well, biology we "mostly only poke at", the brain least of all */
   knowledge: {
     title: 'HOW WELL WE KNOW THE RULES',
-    physics: { name: 'PHYSICS', note: 'we know these rules well' },
+    /** the label under the stone he holds out (it names the stone: we know how a dropped stone falls; short, so the board fits 9:16) */
+    physics: { name: 'PHYSICS', note: 'we know how stones fall' },
     biology: { name: 'BIOLOGY', note: 'we mostly poke and see' },
     brain: { name: 'THE BRAIN', note: 'we barely know the rules' },
     /** "the more it hits where we can't see" (src: book Ch. 6, brain-hacking: "Maybe, maybe not. We don't know.") */

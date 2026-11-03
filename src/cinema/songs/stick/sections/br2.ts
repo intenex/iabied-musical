@@ -58,7 +58,8 @@ import { minJerk } from '../../../kit/motion.ts';
  *                   then down to the post as cheering fans pop up, 250,000 FOLLOWERS
  *   G  → end        the knowledge map, carried by the body: he holds up a stone in a tight
  *                   pool of light (PHYSICS: we know how it falls), his body dim (BIOLOGY: the
- *                   heart), his head dark (THE BRAIN), each label on its region; one ruled
+ *                   heart), his head dark (THE BRAIN), each label on a stake in the sand
+ *                   beside its region (K_POSTS); one ruled
  *                   line from the mind on the horizon goes straight into the dark head on
  *                   "hits"; "maybe, maybe not (we don't know these rules)"
  * Words: copy.ts BR2. Edit map: ../EDIT.md (E · BR1 + BR2).
@@ -157,6 +158,16 @@ const STONE_POOL = { intensity: 34, angle: 0.085 };
 const BODY_LIGHT = 6;
 /** G: tag size (× the tag's drawing) */
 const K_TAG = 2.0;
+/** G: the knowledge labels stand on wooden stakes planted in the sand, each beside the part it names (sweep 7: they
+ *  hung in mid-air across his torso and arm). One stake just past the held stone carries THE BRAIN at his head's
+ *  height and PHYSICS under the stone; BIOLOGY's stake stands behind him at his waist. They stand there, written,
+ *  from the cut (THE BRAIN's white type is paint, so it can't ink on with the others). `gap`/`gapP`: the stake's distance past the stone (m, forward; 16:9 / 9:16, where PHYSICS's board
+ *  must stay inside the frame's right edge); `scaleP`: the boards' size in 9:16 (× K_TAG); `drop`: PHYSICS's top under the stone;
+ *  `bio`: BIOLOGY's stake behind the waist (m; its board clear of his back, its stake clear of the 16:9 read-along's
+ *  right end, `G_LYRIC`); `brain`: THE BRAIN's board centre over his head's centre (m, clear of the outstretched arm); `z`: the stakes' depth off his plane (+ toward the camera); `w`: the
+ *  stake's thickness; `under`/`over`: how deep it's planted / how far it rises past its top board; `roll`: each
+ *  board's hand-nailed tilt */
+const K_POSTS = { gap: 0.17, gapP: 0.15, scaleP: 0.8, drop: 0.12, bio: -0.56, brain: 0.05, z: 0.03, w: 0.03, under: 0.25, over: 0.03, roll: 0.015 };
 /** the warm light travelling with the head of the signal (it lights the paper it passes) */
 const SIGNAL_LIGHT = 0.28;
 /** the fire stays low (embers); the night is lit by the screen's glow, the moon and our pools */
@@ -193,6 +204,9 @@ const CITIES: [number, number][] = [
  *  brings the far COMPUTER sign whole into frame (sweep 2026-10-30 #30: it read MPUTER), and the truck keeps the near
  *  figure and the knowledge cards where they were (parallax: the far sign moves, the near cards hardly) */
 const G_P = { truck: 0.2, aim: 0.29 };
+/** G's read-along in 16:9: low on the dark sand left of BIOLOGY's stake (`x` the block's centre, `width` its max
+ *  width, fractions of the frame; sweep 7: at x 0.33 its right end ran over the stake) */
+const G_LYRIC = { place: 0.86, x: 0.28, width: 0.5 };
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
@@ -227,6 +241,8 @@ interface World {
   glints: Glints;
   signal: THREE.PointLight;
   kTags: CodexCard[];
+  /** G: the two stakes the knowledge labels stand on (K_POSTS) */
+  kPosts: THREE.Mesh[];
   kTitle: CodexCard;
   kCaption: CodexCard;
   sticks: StickSet;
@@ -560,6 +576,15 @@ const section: CinemaSection = {
       tagCard(cin, K.brain.name, { band: CODEX.obs, size: 5.2, seed: 273, sub: K.brain.note, text: CODEX.white }),
     ];
     W.kTags.forEach((c) => ctx.group.add(c.root));
+    const postMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#6B4A2A'), roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.02 });
+    W.kPosts = [0, 1].map(() => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), postMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.visible = false;
+      ctx.group.add(m);
+      return m;
+    });
     W.kTitle = tagCard(cin, K.title, { band: CODEX.white, size: 4.2, seed: 274 });
     ctx.group.add(W.kTitle.root);
     const cap = K.caption.split(' (');
@@ -598,7 +623,8 @@ const section: CinemaSection = {
       pulses: armPulses(),
       brain: s === 'A' ? 0.6 : 0.15 * (1 - knowledge),
       nerves: s === 'A' ? 0.5 : 0,
-      skullBox: 1 - knowledge,
+      // br1's skull box leaves at G's cut (its SKULL chip would sit against THE BRAIN's board while it faded)
+      skullBox: s === 'G' ? 0 : 1,
       // the knowledge map is its own shot (a cut): the seat and the lookout leave it to the body
       seat: s !== 'G',
       regions: { body: lerp(1, REGIONS.body, knowledge), head: lerp(1, REGIONS.head, knowledge) },
@@ -712,15 +738,32 @@ const section: CinemaSection = {
     W.glints.commit();
     W.signal.intensity = lightAt ? SIGNAL_LIGHT : 0;
     if (lightAt) W.signal.position.copy(lightAt).add(V(0, 0.05, 0));
-    // ---- G: the knowledge map: tags at the body's regions, the title, the caption, the line
-    const kIn = (k: number) => smooth(seg(t, T.and2 + 0.1 + k * 0.3, T.and2 + 0.5 + k * 0.3));
-    // in front of the figure's front edge, each at the height of what it names: the knee, the heart, the head
-    // each label on its region: under the held stone, on the chest, on the face
+    // ---- G: the knowledge map: the labels on their stakes (K_POSTS), the title, the caption, the line
+    // one stake just past the held stone (THE BRAIN at head height, PHYSICS under the stone), one behind his waist
+    // (BIOLOGY); the pose is still in G, so the stakes stand still
+    const kSc = (P ? K_POSTS.scaleP : 1) * K_TAG;
+    const kYaw = -0.15;
     const stoneP = W.fig.stoneWorld();
-    const tagAt = [stoneP.clone().add(V(0.06, -0.34, 0.06)), W.fig.hipWorld().add(V(-0.01, 0.1, 0.08)), W.fig.headWorld().add(V(-0.02, 0.3, 0.08))];
+    const headP = W.fig.headWorld();
+    const hipP = W.fig.hipWorld();
+    const kH = (k: number) => W.kTags[k].size.h * kSc;
+    const stakeA = V(stoneP.x + (P ? K_POSTS.gapP : K_POSTS.gap), 0, stoneP.z + K_POSTS.z);
+    const stakeB = V(hipP.x + K_POSTS.bio, 0, hipP.z + K_POSTS.z);
+    const tagAt = [V(stakeA.x, stoneP.y - K_POSTS.drop - kH(0), stakeA.z), V(stakeB.x, hipP.y - kH(1) / 2, stakeB.z), V(stakeA.x, headP.y + K_POSTS.brain - kH(2) / 2, stakeA.z)];
     W.kTags.forEach((c, k) => {
-      const a = kIn(k);
-      c.set({ pos: tagAt[k], scale: (P ? 0.85 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.1 + k * 0.3, T.and2 + 0.45 + k * 0.3)), lift2: [0.4, 0.25, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.02, yaw: -0.15 });
+      c.set({ pos: tagAt[k], scale: kSc, draw: 1, lift2: [0.4, 0.25, 0.3][k], show: s === 'G' ? 1 : 0, roll: (k - 1) * K_POSTS.roll, yaw: kYaw });
+    });
+    // each stake just behind its boards, from under the sand to just past its top board
+    const behind = V(Math.sin(kYaw), 0, Math.cos(kYaw)).multiplyScalar(-(K_POSTS.w / 2 + 0.008));
+    [[stakeA, tagAt[2].y + kH(2)], [stakeB, tagAt[1].y + kH(1)]].forEach(([at, top], i) => {
+      const p = at as THREE.Vector3;
+      const y0 = sandY(W.shore, p.x, p.z) - K_POSTS.under;
+      const y1 = (top as number) + K_POSTS.over;
+      const m = W.kPosts[i];
+      m.position.set(p.x, (y0 + y1) / 2, p.z).add(behind);
+      m.scale.set(K_POSTS.w, y1 - y0, K_POSTS.w);
+      m.rotation.set(0, kYaw, 0);
+      m.visible = s === 'G';
     });
     const ti = smooth(seg(t, T.and2 - 0.05, T.and2 + 0.35));
     W.kTitle.set({ pos: P ? st.at(0.22, 2.42, -0.3) : st.at(-1.25, 2.05, -0.5), scale: (P ? 0.78 : 0.95) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
@@ -778,7 +821,7 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'G') return P ? { ...VOICES, place: 0.88 } : { ...VOICES, place: 0.86, x: 0.33, width: 0.5 };
+    if (s === 'G') return P ? { ...VOICES, place: 0.88 } : { ...VOICES, ...G_LYRIC };
     return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.4 };
   },
 };
