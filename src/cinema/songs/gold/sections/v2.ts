@@ -86,6 +86,12 @@ const CARD_RISE = { l: { at: 0.45, dur: 0.6 }, p: { at: 0.25, dur: 0.45 } };
 const CARD_TURN = 0.7;
 /** how long a figure takes to fold flat ("stop every alchemist") */
 const FOLD_DOWN = 0.42;
+/**
+ * the lyric word on which the reader's note under the row starts writing itself (16:9 `l`, 9:16 `p`); it is written
+ * by "trying" + 0.35 s. 9:16 starts on "Stop", the row shot's first word (sweep 7): its note is written large over the
+ * frame's lower third, which on "every" stood bare for the shot's first 0.4 s (74.74-75.14)
+ */
+const ROW_NOTE_FROM = { l: 'every', p: 'stop' } as const;
 /** the heads shot creeps in by this fraction of the distance; the scales shot settles in over this long (s) */
 const HEADS_CREEP = 0.05;
 const SCALES_SETTLE = 1.6;
@@ -296,7 +302,7 @@ const section: CinemaSection = {
     brother1.pose(T.eThe, 'shrug', 0.35, 'spring').pose(T.agree, 'present', 0.35).pose(foldS - 0.15, 'rest', 0.3);
     sung(brother1, T.brotherWords, [T.lines.E]);
     const noteSet = ctx.cin.portrait ? K.noteSetP : { size: 0.62, lines: 2 };
-    L1.note(GD_V2.council.note, ctx.cin.portrait ? K.noteP : K.note, { t0: T.every, t1: T.trying + 0.35, ...noteSet });
+    L1.note(GD_V2.council.note, ctx.cin.portrait ? K.noteP : K.note, { t0: T[ROW_NOTE_FROM[ctx.cin.portrait ? 'p' : 'l']], t1: T.trying + 0.35, ...noteSet });
     // ---- scales
     const KS = LAYOUT.scales;
     const landS = TURN_SCALES.at + TURN_SCALES.dur + RISE_AFTER;
