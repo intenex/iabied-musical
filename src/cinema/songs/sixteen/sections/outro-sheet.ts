@@ -786,24 +786,47 @@ export class Laptop {
 }
 
 // ---------------------------------------------------------------- the windows of the companies that get Sable
+/** (sweep 7, eighth pass) tower A's curtain wall, so it reads as glass with rooms behind it, not a grid of flat
+ *  tiles: how much each pane reflects (`reflect`; the rest shows the room), the clouds drifting across the glass
+ *  (`cloud`: scale, strength), each pane's own tilt (`pane`: the brightness spread of panes never quite flat), the
+ *  share of windows with blinds down (`blinds`) and how far, the room's ceiling light band (`ceiling`), the shadow the
+ *  slab above throws into each window's reveal (`reveal`), and the share of windows with no screen (`empty`) */
+const WIN_LOOK = { reflect: 0.6, cloud: [2.6, 0.35], pane: 0.26, blinds: 0.4, blindMax: 0.55, ceiling: 0.45, reveal: 0.4, empty: 0.12 };
 const WIN_FRAG = /* glsl */ `
   uniform float uT, uFlip, uDawn;
   uniform sampler2D uUp;
   varying vec2 vUv; varying vec3 vW;
   float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  float vn(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u); return mix(mix(h12(i), h12(i + vec2(1.0, 0.0)), u.x), mix(h12(i + vec2(0.0, 1.0)), h12(i + vec2(1.0, 1.0)), u.x), u.y); }
   void main(){
-    // towers of curtain wall: 26 × 18 windows, each with a desk monitor facing out
+    // towers of curtain wall: 14 × 10 windows, each with a desk monitor facing out
     vec2 g = vUv * vec2(14.0, 10.0);
     vec2 id = floor(g); vec2 f = fract(g);
     float mull = step(0.06, f.x) * step(f.x, 0.94) * step(0.1, f.y) * step(f.y, 0.92);
     vec3 glass = mix(vec3(0.09, 0.12, 0.16), vec3(0.55, 0.62, 0.7), uDawn * (0.6 + 0.4 * vUv.y));
     // (sweep 7) the glass reflects the morning sky: warm low, blue high, a soft diagonal sun glare across the face
     glass = mix(glass, mix(vec3(0.78, 0.62, 0.48), vec3(0.42, 0.55, 0.72), vUv.y), 0.35 * uDawn);
+    // (eighth pass) the sky's clouds drift across the glass, and each pane, never quite flat, catches its own share
+    float cloud = 0.65 * vn(vUv * ${WIN_LOOK.cloud[0].toFixed(2)} + vec2(3.1, 7.7)) + 0.35 * vn(vUv * ${(WIN_LOOK.cloud[0] * 2.7).toFixed(2)} + vec2(9.2, 1.3));
+    float tilt = h12(id + 11.0);
+    glass *= (1.0 - ${WIN_LOOK.cloud[1].toFixed(2)} * 0.5 + ${WIN_LOOK.cloud[1].toFixed(2)} * cloud) * (1.0 - ${WIN_LOOK.pane.toFixed(2)} * 0.5 + ${WIN_LOOK.pane.toFixed(2)} * tilt) * (1.0 + 0.16 * (f.y - 0.5) * (tilt - 0.5));
     float glare = exp(-pow(vUv.x * 0.8 + vUv.y * 0.6 - 0.62, 2.0) / 0.012);
-    vec3 col = glass * (0.85 + 0.3 * h12(id)) + vec3(1.0, 0.85, 0.65) * glare * 0.35 * uDawn;
-    // the monitor in each window: a generic mark (two bars) before, UPGRADED after its own moment
-    vec2 m = (f - vec2(0.5, 0.42)) / vec2(0.62, 0.42);
-    float scr = step(abs(m.x), 0.5) * step(abs(m.y), 0.5);
+    // the room behind: a dim floor and back wall, the ceiling's light band at the top, blinds part-way down in some
+    vec3 room = mix(vec3(0.05, 0.055, 0.065), vec3(0.11, 0.115, 0.12), smoothstep(0.1, 0.7, f.y)) * (0.8 + 0.4 * h12(id + 29.0));
+    room += vec3(0.75, 0.78, 0.8) * ${WIN_LOOK.ceiling.toFixed(2)} * smoothstep(0.76, 0.8, f.y) * (1.0 - smoothstep(0.85, 0.88, f.y)) * step(0.25, h12(id + 31.0));
+    float hasBlind = step(1.0 - ${WIN_LOOK.blinds.toFixed(2)}, h12(id + 5.0));
+    float drop = 0.92 - (0.12 + ${(WIN_LOOK.blindMax - 0.12).toFixed(2)} * h12(id + 13.0)) * hasBlind;
+    float blind = hasBlind * step(drop, f.y);
+    vec3 slats = vec3(0.7, 0.68, 0.63) * (0.9 + 0.1 * step(0.5, fract(f.y * 36.0))) * (0.85 + 0.15 * tilt);
+    room = mix(room, slats, blind);
+    float refl = ${WIN_LOOK.reflect.toFixed(2)} * (0.75 + 0.5 * cloud * tilt);
+    vec3 col = mix(room, glass, refl) * (0.9 + 0.2 * h12(id)) + vec3(1.0, 0.85, 0.65) * glare * 0.35 * uDawn;
+    // the monitor in each window (a little off-centre, a little bigger or smaller; a few rooms have none): a generic
+    // mark (two bars) before, UPGRADED after its own moment
+    vec2 mc = vec2(0.5 + (h12(id + 17.0) - 0.5) * 0.22, 0.4);
+    float ms = 0.88 + 0.24 * h12(id + 19.0);
+    vec2 m = (f - mc) / (vec2(0.62, 0.42) * ms);
+    float scr = step(abs(m.x), 0.5) * step(abs(m.y), 0.5) * step(${WIN_LOOK.empty.toFixed(2)}, h12(id + 23.0)) * (1.0 - blind);
     float at = h12(id + 7.0);
     float flipped = step(at, uFlip);
     vec3 before = mix(vec3(0.05, 0.08, 0.12), vec3(0.2, 0.35, 0.6), step(abs(m.y + 0.1), 0.08) * step(abs(m.x), 0.3));
@@ -812,6 +835,8 @@ const WIN_FRAG = /* glsl */ `
     // the instant of the flip: a white wipe
     float wipe = smoothstep(0.02, 0.0, abs(uFlip - at)) * step(abs(m.x), 0.5);
     col = mix(col, screen + wipe * 1.5, scr * 0.95);
+    // the slab above shades the top of each window's reveal
+    col *= 1.0 - ${WIN_LOOK.reveal.toFixed(2)} * smoothstep(0.78, 0.92, f.y);
     col *= mix(0.25, 1.0, mull);
     // (sweep 7) the floor slabs: a sunlit spandrel band under each row of windows, and a fin at each bay
     float slab = 1.0 - step(0.1, f.y);

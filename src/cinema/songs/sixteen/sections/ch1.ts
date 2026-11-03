@@ -110,7 +110,9 @@ const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25,
  *  of a few cm (a → b). (It used to crane up past the camera to the skylight in one move: a whip through the dark.)
  *  (sweep 7: nearer along the same line, 0.78 of the way, so the dial fills about half the frame's height; it sat small
  *  in a mostly black frame) */
-const S9_CAM = { l: { a: V(0.19, 0.055, -0.31), b: V(0.19, 0.07, -0.28), fov: 30 }, p: { a: V(0.156, 0.055, -0.36), b: V(0.156, 0.07, -0.33), fov: 44 } };
+// (eighth pass, 16:9: turned 13° toward the dial's face, 63° → 50° off its axis at the same distance, so the camera's
+// cable release, which hangs 7 cm in front of the timer, no longer crosses the dial and its readout; the dial rounder)
+const S9_CAM = { l: { a: V(0.115, 0.055, -0.345), b: V(0.1055, 0.07, -0.3166), fov: 30 }, p: { a: V(0.156, 0.055, -0.36), b: V(0.156, 0.07, -0.33), fov: 44 } };
 /** S9b: cut this many bars before the section's end (on a downbeat) to behind the tripod, low, looking up the aisle:
  *  a slow crane (a → b) and a tilt of the lens (pitch, radians) up to the skylight's star arcs */
 const S9B_BARS = 2;
