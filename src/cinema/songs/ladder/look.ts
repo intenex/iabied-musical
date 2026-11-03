@@ -36,7 +36,16 @@ export const ENAMEL_WIDTH_P = 0.77;
 /** the narrator's look for a section's lyrics() hook: the enamel plate's 9:16 width cap (ENAMEL_WIDTH_P) */
 export const spokenLook = (portrait: boolean): LyricLook => (portrait ? { ...CLIMB, width: ENAMEL_WIDTH_P } : { ...CLIMB });
 
+/**
+ * how far every panel (the enamel plate, the neon tubes' black backer) keeps from the frame's top and sides, px at
+ * 1080 (the kit's `frameRoom`, docs/09-lyrics.md). Without it the two-row backer's top came to ~8 px from the frame's
+ * top on a hand-off ("…whose flag is on the rung" → "If anyone gets to the top…", 16:9 149.4-149.6; sweep 7 critic
+ * #9): now the panel and its lines move down together while the older line rises out, then ease back up.
+ */
+export const FRAME_ROOM = 64;
+
 export const CLIMB: LyricLook = {
+  frameRoom: FRAME_ROOM,
   voices: {
     spoken: { font: 'display', theme: 'enamel' },
     lead: { font: 'tube', theme: 'neon' },
