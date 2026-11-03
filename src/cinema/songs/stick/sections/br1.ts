@@ -67,14 +67,18 @@ const C_LYRIC = { place: 0.94, x: 0.7 };
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
-/** C: the camera settles onto the standing figure (endCam, which br2 opens on) on one min-jerk move from this long
- *  before the stand starts to this long after "stand" ends, just before br2 takes over (it took the stand's 0.95 s
- *  on an in-out cubic: 55 px a frame in 16:9, 85 in 9:16; [0.25, 0.25]: 41 in 9:16, mv-08g). It must land before br1
+/** C: after the skull, ONE pull-back from the close on the skull to the standing figure (endCam, which br2 opens on),
+ *  on one min-jerk from this long after "skull" ends to this long after "stand" ends: the whole body comes into
+ *  frame as the signals run down the spine to the legs, and he stands into the wide (sweep 7: it was two moves, down
+ *  the spine "Signals" -> "spine" and then up and back onto the stand, overlapping, so the camera dropped and bounced
+ *  back up: 9:16 35.4 px/frame with kinks at 178.6-180.1, 16:9 21.5 with a kink at 179.8). It must land before br1
  *  hands over to br2 (~181.35, br2 opens on endCam exactly), or the move stops dead on that frame */
-const C_SETTLE: [number, number] = [0.65, 0.2];
-/** C: the push in on the skull ("Are" -> "skull") and the move down the spine ("Signals" -> "spine") ease on a
- *  min-jerk (round 3, mv-08g: on an in-out cubic, whose speed peaks at 3x its mean on a corner, the spine move
- *  peaked 55.6 px/frame 9:16 at 179.2 with a 4.8 px/frame² kink) */
+const C_PULL: [number, number] = [0.3, 0.2];
+/** C: mid-pull the aim dips this far (m) below the line from the head to endCam's aim, so the legs the signals run
+ *  down are in frame (a sine over the pull: no corner) */
+const C_AIM_DIP = 0.12;
+/** C: the push in on the skull ("Are" -> "skull") eases on a min-jerk (round 3, mv-08g: on an in-out cubic, whose
+ *  speed peaks at 3x its mean on a corner) */
 const C_EASE = minJerk;
 /** C: signals: pulses leave the brain on "Signals", "down" (each + a second PULSE_GAP later) and before "stand" */
 const PULSE_GAP = 0.32;
@@ -224,8 +228,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   // mind upper right; 9:16: the mind above the head); push in on the skull, down the spine, settle as he stands
   const st = W.st;
   const u = C_EASE(seg(t, T.are - 0.12, T.skull + 0.5));
-  const v = C_EASE(seg(t, T.signals - 0.2, T.spineEnd));
-  const w = minJerk(seg(t, T.stand - STAND_LEAD - C_SETTLE[0], T.standEnd + C_SETTLE[1]));
+  const w = minJerk(seg(t, T.skullEnd + C_PULL[0], T.standEnd + C_PULL[1]));
   const head = st.at(0.05, 1.3, 0);
   // 9:16: stand on the line from the mind through the head, so the mind hangs above it
   const onLine = (d: number, up: number) => {
@@ -234,10 +237,15 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   };
   const c0 = P ? { pos: onLine(4.6, 1.75), tgt: aim(onLine(4.6, 1.75), head, 3) } : { pos: st.at(1.4, 0.85, 3.4), tgt: aimYaw(st.at(1.4, 0.85, 3.4), -22, 4) };
   const c1 = P ? { pos: onLine(2.6, 1.78), tgt: aim(onLine(2.6, 1.78), head, 5) } : { pos: st.at(1.15, 1.0, 1.95), tgt: aimYaw(st.at(1.15, 1.0, 1.95), -19, 3) };
-  const c2 = P ? { pos: st.at(0.25, 0.75, 3.0), tgt: st.at(0.15, 0.62, 0) } : { pos: st.at(0.9, 0.78, 2.4), tgt: st.at(0.48, 0.62, 0) };
   const c3 = endCam(st, P);
-  const pos = c0.pos.clone().lerp(c1.pos, u).lerp(c2.pos, v).lerp(c3.pos, w);
-  const tgt = c0.tgt.clone().lerp(c1.tgt, u).lerp(c2.tgt, v).lerp(c3.tgt, w);
+  // the pull-back's distance from the head grows geometrically (each frame the picture shrinks by the same factor,
+  // so the move isn't all at its start, where the lens is close), its direction turning on the same clock
+  const o1 = c0.pos.clone().lerp(c1.pos, u).sub(head);
+  const o3 = c3.pos.clone().sub(head);
+  const r = o1.length() * Math.pow(o3.length() / o1.length(), w);
+  const pos = o1.clone().normalize().lerp(o3.clone().normalize(), w).normalize().multiplyScalar(r).add(head);
+  const tgt = c0.tgt.clone().lerp(c1.tgt, u).lerp(c3.tgt, w);
+  tgt.y -= Math.sin(Math.PI * w) * C_AIM_DIP;
   const fov = lerp(lerp(P ? 46 : 34, P ? 44 : 32, u), c3.fov, w);
   return { pos, tgt, fov, ap: 0.008, focus: pos.distanceTo(head) };
 }
