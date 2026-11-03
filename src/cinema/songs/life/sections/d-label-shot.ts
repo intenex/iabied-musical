@@ -11,6 +11,9 @@ const ss = (a: number, b: number, x: number) => smooth(seg(x, a, b));
 export const LABEL_W = { w16: 0.32, w9: 0.2, body: 0.0098 };
 /** 9:16: the read group's top sits at this fraction of the frame's height */
 const TOP_FRAC = 0.06;
+/** 9:16: frame the whole card's width (its edges and a sliver of wall each side, `WHOLE_CARD` of the card's width), not
+ * just its type (window 10: framed on the type at 0.94 of the width, the card bled off both sides of the frame) */
+const WHOLE_CARD = 0.03;
 
 /**
  * 9:16 reading: step the lens through a label's blocks, one group at a time, each filling the width.
@@ -21,7 +24,7 @@ const TOP_FRAC = 0.06;
 export function readBlocks(lab: WlLabel, cin: Cinema, fov: number, steps: [number, number, number][], t: number, ease = 0, ft = t) {
   const pose = (k0: number, k1: number) => {
     const bs = Array.from({ length: k1 - k0 + 1 }, (_, i) => lab.blockAt(k0 + i));
-    const box = { u0: Math.min(...bs.map((b) => b.u0)) - 0.03, u1: Math.max(...bs.map((b) => b.u1)) + 0.03, v0: Math.min(...bs.map((b) => b.v0)), v1: Math.max(...bs.map((b) => b.v1)) };
+    const box = { u0: Math.min(-WHOLE_CARD, ...bs.map((b) => b.u0 - 0.03)), u1: Math.max(1 + WHOLE_CARD, ...bs.map((b) => b.u1 + 0.03)), v0: Math.min(...bs.map((b) => b.v0)), v1: Math.max(...bs.map((b) => b.v1)) };
     const f = lab.frameOn({ fov, aspect: cin.aspect, fill: 0.94, box });
     // set the group's top at TOP_FRAC of the frame (move the eye down): the read-along keeps the bottom, clear of the card
     const H = 2 * f.pos.distanceTo(f.target) * Math.tan(THREE.MathUtils.degToRad(fov) / 2);
