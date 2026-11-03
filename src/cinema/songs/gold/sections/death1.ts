@@ -46,8 +46,10 @@ const W1_A = { x: -0.2, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
 const W1_B = { x: 1.2, y: -2.6, w: 23, wP: 15, tilt: 0.36 };
 /** W2 (sweep 7, critic #2) is framed 0.6 cm higher in 16:9 than it was (y NOTEBOOK.y + 2.0), so the page's quill
  *  vignette above the open cover's place fills the upper left (b-dance.ts › QUILL); its top stays under the
- *  parable's last line; 9:16 sits 0.6 cm further left (xP NOTEBOOK.x - 0.6 before) so the inkwell is whole */
-const W2 = { x: NOTEBOOK.x - NOTEBOOK.w / 2, y: NOTEBOOK.y + 2.6, w: 25, wP: 14, tilt: 0.3, xP: NOTEBOOK.x - 1.2, yP: NOTEBOOK.y + 1.4 };
+ *  parable's last line. 9:16 (pass 15) holds the page's width (wP 18.0, xP -0.35; it was 14 cm at NOTEBOOK.x - 1.2,
+ *  and the parable's letterpress, 16.8 cm wide, ran off its left edge): the chapter head and the parable whole over
+ *  the quill, the inkwell and the notebook, and the cover lying open at the left whole too */
+const W2 = { x: NOTEBOOK.x - NOTEBOOK.w / 2, y: NOTEBOOK.y + 2.6, w: 25, wP: 18.0, tilt: 0.3, xP: -0.35, yP: NOTEBOOK.y + 1.0 };
 /** the reader's note "No recipe. Only hope." (page cm, its box's top-left): over the notebook, right of the quill */
 const NOTE_HOPE = { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.6, y: NOTEBOOK.y + NOTEBOOK.h / 2 + 1.75, w: NOTEBOOK.w + 0.4, h: 1.5 };
 const W3_A = { x: 4.6, y: -1.5, w: 17, wP: 12.5, tilt: 0.36 };
