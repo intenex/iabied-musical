@@ -83,6 +83,15 @@ const WELL_ELEV = 30;
  */
 const OPENING_LIGHT = { fill: 0.2, contrast: 0.14, vignette: 0.35, expo: 0.95, in: 0.6, out: TURN_STAGE_DUR + 0.3 };
 
+/**
+ * 16:9's lyric over A1/A2 ("Five hundred years later…", "They're making minds."; sweep 7, critic #6): the spoken
+ * slip sits low and right (`x`, `place`), on the opening page's foot under the tail-piece as the push begins and
+ * beside the GOLD flap as it lands, so it never covers PLATE XVI's caption ("Their furnaces…") or the furnace; it
+ * was centred low, over the caption. Held from the section's start to the cut to the stage's spread (one place for
+ * both lines, so the hand-off never jumps). 9:16 keeps its place on the opening page's blank foot
+ */
+const A1_LYRIC = { x: 0.66, place: 0.92 };
+
 interface St {
   B: Bridge;
   keys: CamKey[];
@@ -177,7 +186,8 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...BOOK };
-    const { T, stage } = st.B;
+    const { T, stage, turns } = st.B;
+    if (!P && t < turns.stage - CUTS.wide) return { ...BOOK, place: A1_LYRIC.place, x: A1_LYRIC.x, align: 'center' as const };
     // the slogans: the banderole beside the boss who speaks
     const s = [T.s1, T.s2, T.s3, T.s4];
     const ends = [T.tooEnd, T.wishEnd, T.obeyEnd, T.youEnd];
