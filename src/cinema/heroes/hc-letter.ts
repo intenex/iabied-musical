@@ -118,6 +118,38 @@ function bendable(mat: THREE.MeshStandardMaterial, w: number, h: number, extra?:
   return u;
 }
 
+/** a pneumatic tube's roll (Envelope.curl, PropositionCard.curl): behind `mouthZ` (sheet-local z along the exit; its +z
+ *  edge comes out first) a tight roll of radius `r`; past the mouth it springs open with distance (r·e^(d/λ)) */
+export interface TubeRoll {
+  mouthZ: number;
+  r: number;
+  lambda: number;
+  spiral?: number;
+}
+/**
+ * One row of a rolled sheet `w` wide, `nu` segments across, rolled at radius `R` from its right edge (the roll's
+ * outside) inward, the inner turns tightened by `sp` so the layers never cross: [x, y] from the left edge (index 0) to
+ * the right (index nu), centred on the roll's axis; y < 0 is the side it curls to (a flat sheet: -w/2..w/2, y = 0)
+ */
+function rollSection(w: number, nu: number, R: number, sp: number): [number, number][] {
+  const ds = w / nu;
+  const byU: [number, number][] = [];
+  let x = 0, y = 0;
+  for (let k = 0; k <= nu; k++) {
+    if (k > 0) {
+      const u = (k - 0.5) * ds;
+      const phi = (u + (sp * u * u) / (2 * w)) / R;
+      x -= Math.cos(phi) * ds;
+      y -= Math.sin(phi) * ds;
+    }
+    byU.push([x, y]);
+  }
+  const row = byU.reverse();
+  const cx = row.reduce((a, p) => a + p[0], 0) / row.length;
+  const cy = row.reduce((a, p) => a + p[1], 0) / row.length;
+  return row.map((p) => [p[0] - cx, p[1] - cy]);
+}
+
 // ---------------------------------------------------------------- the proposition card
 export interface CardSpec {
   number: number | string;
@@ -340,6 +372,43 @@ export class PropositionCard {
     this.u.uPrinted.value = p.printed ?? (this.spec.line ? 0 : 0);
     this.u.uNote.value = p.note ?? 0;
     this.u.uDim.value = p.dim ?? 0;
+  }
+  private flatGeo: THREE.BufferGeometry | null = null;
+  private rollGeo: THREE.PlaneGeometry | null = null;
+  /**
+   * Roll the card the way the pneumatic tube carries it (sweep 7: v4 A and patter A1 fired a stiff 210 mm card out
+   * of the 56 mm bore): as Envelope.curl (TubeRoll: card-local z along the exit, its +z edge, the foot of the face,
+   * first), the printed face outward, so it springs open face up as it clears the mouth. null = flat again.
+   * Keep bend and flex at 0 while it is rolled.
+   */
+  curl(c: TubeRoll | null) {
+    const W = LETTER.card.w, H = LETTER.card.h;
+    if (!c) {
+      if (this.flatGeo) {
+        this.mesh.geometry = this.flatGeo;
+        this.flatGeo = null;
+      }
+      return;
+    }
+    const NU = 72, NV = 24;
+    if (!this.rollGeo) this.rollGeo = new THREE.PlaneGeometry(W, H, NU, NV);
+    if (!this.flatGeo) {
+      this.flatGeo = this.mesh.geometry;
+      this.mesh.geometry = this.rollGeo;
+    }
+    const sp = c.spiral ?? 0.35;
+    // the mesh lies in its own xy (rotated flat by the group): row r at y = H/2 - r·H/NV is card-local z = -y; the
+    // roll curls to the mesh's -z, under the face
+    const pa = this.rollGeo.getAttribute('position') as THREE.BufferAttribute;
+    for (let r = 0; r <= NV; r++) {
+      const y = H / 2 - (r * H) / NV;
+      const R = Math.min(4, -y <= c.mouthZ ? c.r : c.r * Math.exp((-y - c.mouthZ) / c.lambda));
+      const row = rollSection(W, NU, R, sp);
+      for (let i = 0; i <= NU; i++) pa.setXYZ(r * (NU + 1) + i, row[i][0], y, row[i][1]);
+    }
+    pa.needsUpdate = true;
+    this.rollGeo.computeVertexNormals();
+    this.rollGeo.computeBoundingSphere();
   }
 }
 
@@ -581,7 +650,7 @@ export class Envelope {
    * (radius r·e^(d/λ)), so the sheet uncurls as it clears the mouth. `spiral` tightens the inner turns so the
    * layers never cross. null = flat again.
    */
-  curl(c: { mouthZ: number; r: number; lambda: number; spiral?: number } | null) {
+  curl(c: TubeRoll | null) {
     const W = LETTER.env.w, H = LETTER.env.h;
     if (!c) {
       if (this.flatGeo) {
@@ -609,30 +678,12 @@ export class Envelope {
       this.flapPivot.visible = false;
     }
     const sp = c.spiral ?? 0.35;
-    // each row (body z, j = 0 at -H/2): the cross-section, from the left edge (s = 0) across, centred on the axis
+    // each row (body z, j = 0 at -H/2): the cross-section (rollSection), from the left edge across, centred on the axis
     const grid: THREE.Vector3[][] = [];
-    const ds = W / NU;
     for (let j = 0; j <= NV; j++) {
       const z = -H / 2 + (j * H) / NV;
       const R = Math.min(4, z <= c.mouthZ ? c.r : c.r * Math.exp((z - c.mouthZ) / c.lambda));
-      // from the right edge (u = 0, the roll's outside) inward: it heads left and curls under, the address outward
-      const byU: THREE.Vector3[] = [];
-      let x = 0, y = 0;
-      for (let k = 0; k <= NU; k++) {
-        if (k > 0) {
-          const u = (k - 0.5) * ds;
-          const phi = (u + (sp * u * u) / (2 * W)) / R;
-          x -= Math.cos(phi) * ds;
-          y -= Math.sin(phi) * ds;
-        }
-        byU.push(new THREE.Vector3(x, y, z));
-      }
-      const row = byU.reverse();
-      // centred on the exit axis (a flat sheet runs from -W/2 to +W/2)
-      const cx = row.reduce((a, p) => a + p.x, 0) / row.length;
-      const cy = row.reduce((a, p) => a + p.y, 0) / row.length;
-      for (const p of row) p.set(p.x - cx, p.y - cy, z);
-      grid.push(row);
+      grid.push(rollSection(W, NU, R, sp).map(([x, y]) => new THREE.Vector3(x, y, z)));
     }
     const fp = this.rollGeo.f.getAttribute('position') as THREE.BufferAttribute;
     for (let r = 0; r <= NV; r++)
