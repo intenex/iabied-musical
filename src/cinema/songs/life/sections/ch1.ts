@@ -8,7 +8,7 @@ import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, PANELS }
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
-import { LABEL_W, hemSill, hemPose } from './d-label-shot.ts';
+import { LABEL_W, hemSill, hemSillIf, hemPose } from './d-label-shot.ts';
 import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, hangAt, hangAtOpts, HANG_P, type Region, type ShotOpts } from './b-shot.ts';
@@ -68,6 +68,9 @@ const BAND_AT = -0.05;
 const GHOST_INK = 0.55;
 /** the label under Panel 2 (panel-local x) and its shot's exposure trim (the card is white) */
 const LABEL_X = 3.5;
+/** 9:16 (window 12): the card under the hem in its own shot too, framed as 16:9 (`on`; it sat at the tall frame's top
+ * under the dado rail over bare wall): the card at most `fill` of the width, the read-along's share `tape` under it */
+const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.3 };
 const LABEL_EXPOSURE = 0.82;
 /** camera regions */
 const R_WIDE: Region = { panel: 'p2', x: 1.78, y: 0.27, w: 2.0, h: 0.32 };
@@ -242,6 +245,9 @@ const section: CinemaSection = {
     for (const n of needles) n.group.visible = false;
     const starts = [0, T.breath0 - 0.1, T.we - 0.1, T.if - 0.1, T.where2 - 0.1, T.its - 0.1, T.rise - 0.1, T.and - 0.1];
     const k = shotAt(starts, ft);
+    // 9:16 (window 12): the card under the hem from its own shot (k 5) on, so the Rise move after it finds it there
+    // (108.5, 111.0); under the dado rail before; 16:9 under the hem all section (no other shot of ch1 reaches it)
+    if (cin.portrait) hall.hangLabel(lab, 'p2', LABEL_X, hemSillIf(true, k >= 5, LABEL_HEM9.on));
     let riseAir = AIR.base, riseEx = 1;
     if (k === 0) {
       if (cin.portrait) {
@@ -295,7 +301,11 @@ const section: CinemaSection = {
       // 9:16: framed on the hanging (b-shot HANG_P: it was a band across the middle of the tall frame)
       else shootRegion(cin, hangRegion('p2', P_AFTER.x), shotOpts(cin, ANGLE.l5, hangOpts()));
     } else if (k === 5) {
-      if (cin.portrait) {
+      if (cin.portrait && LABEL_HEM9.on) {
+        // 9:16: as 16:9, the card under Panel 2's hem, the lower border across the frame's top, the read-along under it
+        const p = hemPose([lab], 40, cin.aspect, { fill: LABEL_HEM9.fill, tape: LABEL_HEM9.tape });
+        cin.shot(p.pos, p.target, { fov: p.fov, focus: p.focus, aperture: 0.0012 });
+      } else if (cin.portrait) {
         const p = lab.frameOn({ fov: 40, aspect: cin.aspect, fill: 0.86, offset: [0.03, 0.0] });
         // keep the card above the lyric tape: aim a little below the card's centre
         const lower = new THREE.Vector3(0, -0.035 * 1.6, 0);
