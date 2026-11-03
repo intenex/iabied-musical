@@ -14,6 +14,7 @@ import { SamplerFrame } from './prayer-frame.ts';
 import { SC } from './prayer-sampler.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { LabelShot, LABEL_W, readBlocks, READ9_SPLIT } from './d-label-shot.ts';
+import { panel7 } from './bridge-panel.ts';
 
 /**
  * PRAYER (builder D) · 216.72–240.10 · the choir a cappella, then the narrator spoken over a held chord; the key
@@ -177,6 +178,12 @@ const section: CinemaSection = {
     group.add(frame.group);
     // the bridge's last shot, held across the cut (Panel 7's label)
     labelShot = await LabelShot.create(cin, group);
+    // 16:9: P0 holds the card under Panel 7's hem with the lower border across the frame's top (d-label-shot HEM), so
+    // the border (the huddled sheep over the card) is built here too, the bridge's own items (bridge-panel panel7)
+    if (!cin.portrait) {
+      const lower = (it: { id?: string; path?: number[][] }) => (it.id ?? '').startsWith('life.border.border.lower') || (it.id === 'life.border.border.dawnThread' && (it.path?.[0]?.[1] ?? 1) < 0.2);
+      hall.addWork({ items: panel7(false).items.filter((it) => lower(it as { id?: string; path?: number[][] })) }, 'p7', { seed: 7 });
+    }
     // compile every shader up front (a heavy section's first frame must never come back blank)
     await hallWarm(ctx);
   },
@@ -188,6 +195,8 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     const P = cin.portrait;
     const d = hall.update(t, cin);
+    // 16:9: Panel 7's card under the hem while the bridge's read holds (P0), under the dado rail after the cut
+    labelShot.hang(cin, shot === 'P0');
     // the sunlit air: the sampler shots look SOUTH into the windows' light (forward scatter would wash the linen
     // white) and the label reads want clean type; the needle macro keeps a little
     hall.air = shot === 'P5' ? AIR.macro : shot === 'P1' ? AIR.sampler * (1 - smooth(seg(t, T.may, T.may + 2.5))) : 0;

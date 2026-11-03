@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { easeInOutCubic, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
-import { LABEL_W } from './d-label-shot.ts';
+import { LABEL_W, hemSillIf, hemPose } from './d-label-shot.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { SHARED } from '../copy.ts';
 import { WL } from '../palette.ts';
@@ -64,6 +64,9 @@ const HALL_WIDE = {
 };
 /** the label shot's exposure (× the metered one) */
 const LABEL_EXPOSURE = 0.5;
+/** 16:9: the read-along's share of the frame's foot the card keeps clear of (d-label-shot hemPose `tape`): the panel
+ * grows to ~27% as it swaps to "It's not over" (179.5), over the card's foot at HEM's 0.25 */
+const LABEL_TAPE = 0.3;
 /** the label under the panel (panel-local x of its centre): in the shade west of the sun patch (sunAt ≈ 0 at 177 s) */
 const LABEL_X = 1.6;
 
@@ -144,14 +147,18 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
       break;
     }
     case 'label': {
-      const p = label.frameOn({ fov: FOV, aspect: cin.aspect, fill: por ? 0.94 : 0.62 });
-      const up = new THREE.Vector3(0, 1, 0);
-      const th = Math.tan(((FOV / 2) * Math.PI) / 180) * p.focus;
-      // the card in the frame's upper part (the read-along line under it), drifting a little closer as it's read
-      p.pos.addScaledVector(up, -th * 0.22);
-      p.target.addScaledVector(up, -th * 0.22);
-      const toward = p.target.clone().sub(p.pos).normalize();
-      p.pos.addScaledVector(toward, p.focus * 0.06 * smooth(u));
+      // 16:9: the card under the procession's hem, the cloth's lower border across the frame's top (d-label-shot HEM),
+      // held still (as ch1's and v1's: a push in took the card's foot under the read-along, 179.5);
+      // 9:16: the card in the frame's upper part; the read-along line under it; drifting a little closer as it's read
+      const p = por ? label.frameOn({ fov: FOV, aspect: cin.aspect, fill: 0.94 }) : hemPose([label], FOV, cin.aspect, { tape: LABEL_TAPE });
+      if (por) {
+        const up = new THREE.Vector3(0, 1, 0);
+        const th = Math.tan(((FOV / 2) * Math.PI) / 180) * p.focus;
+        p.pos.addScaledVector(up, -th * 0.22);
+        p.target.addScaledVector(up, -th * 0.22);
+        const toward = p.target.clone().sub(p.pos).normalize();
+        p.pos.addScaledVector(toward, p.focus * 0.06 * smooth(u));
+      }
       pose = p;
       break;
     }
@@ -190,12 +197,16 @@ const section: CinemaSection = {
     // 9:16 prints the card narrower with bigger type (as the bridge's and the prayer's: d-label-shot LABEL_W), so its
     // title reads in the tall frame (window 10: the 16:9 card was a small block in a bare wall)
     label = await WlLabel.create(ctx.cin, { label: SHARED.panels.voices.label, id: 'life/ch2/label', ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : {}) });
+    // under the dado rail; 16:9 raises it under the hem in its own shot (update, S5)
     stage.hall.hangLabel(label, 'p6', LABEL_X);
     // last: compile the shaders up front (wl-a: a heavy first frame can otherwise come back blank)
     await stage.warm(ctx);
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
+    // 16:9: the card just under the hem (d-label-shot HEM) only in its own shot, a cut in and out; under the dado rail
+    // in every other (raised, it showed at the foot of the procession's wides under the read-along, 170.0)
+    stage.hall.hangLabel(label, 'p6', LABEL_X, hemSillIf(ctx.cin.portrait, sh.id === 'label'));
     const pose = camera(ctx, sh, sub.t);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     // the label is printed card: metered on its face it reads as paper, not as a lamp

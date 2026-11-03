@@ -243,6 +243,8 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     const P = cin.portrait;
     hall.update(t, cin);
+    // 16:9: Panel 7's card under the hem only in its own read (a cut in on "in"; under the dado rail in the sheep shot)
+    labelShot.hang(cin, shot === 'LABEL');
     // the sunlit air: as wl-hall sets it, except on the Lewis label's read (clean type)
     hall.air = shot === 'LABEL' ? 0 : AIR_DEFAULT;
     work.update(ft);
