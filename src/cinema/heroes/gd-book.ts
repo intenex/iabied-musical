@@ -1917,7 +1917,7 @@ export class GdBook {
     const z0 = o.z ?? 0.02;
     const root = page.mount(o.x, o.y, z0);
     const p = this.piece(o.w, o.h, { px: o.px ?? 80, draw: o.draw, paint: o.paint, back: o.back, backPaint: o.backPaint });
-    const csh = contactShadow(o.w + 0.2, o.h + 0.2, false, 0.38, o.z === undefined ? -0.017 : 0.003 - z0);
+    const csh = flapShadow(o.w, o.h, o.z === undefined ? FLAP_SHADOW.spread : FLAP_SHADOW.spreadRaised, o.z === undefined ? -0.017 : 0.003 - z0);
     root.add(csh);
     const geo = new THREE.PlaneGeometry(o.w, o.h, 24, 24);
     const base = (geo.getAttribute('position') as THREE.BufferAttribute).clone();
@@ -1952,7 +1952,7 @@ export class GdBook {
       pos.needsUpdate = true;
       geo.computeVertexNormals();
       // the contact shadow fades as the flap lifts off (the real shadow map takes over)
-      (csh.material as THREE.MeshBasicMaterial).opacity = 0.38 * (1 - clamp01(open * 4));
+      (csh.material as THREE.MeshBasicMaterial).opacity = FLAP_SHADOW.opacity * (1 - clamp01(open * 4));
     };
     set(0);
     /** glow(front, back): the paper lit warm (gd paper shader's uGdGlow, 0 = off), e.g. the bounce off a lit page */
@@ -2240,6 +2240,30 @@ function coverTextures() {
 // ---------------------------------------------------------------- contact shadows, the manicule
 let shadowTexs: Record<string, THREE.CanvasTexture> = {};
 /** a soft dark blob under a thin paper piece, nudged away from the candle (page +x, a little −y) */
+/**
+ * a flap's contact shadow on the page (sweep 7: the flaps wore a pale grey halo a centimetre wide, the notebook's cover
+ * at 65-66 s, ch2's slip, the town's flap, the lab's: contactShadow's blur grows with the piece, so round a 7 cm flap
+ * it read as the flap floating). A flap lying on the page darkens only a hair round its edge: `spread` cm of falloff
+ * (`spreadRaised` for a flap raised on pressed figures, `z`), at `opacity` (faded out as it lifts; the shadow map
+ * takes over).
+ */
+export const FLAP_SHADOW = { spread: 0.14, spreadRaised: 0.28, opacity: 0.42 };
+function flapShadow(w: number, h: number, spread: number, z: number) {
+  const pxcm = 24;
+  const m = spread * 3;
+  const [cv, c] = mkCanvas(Math.ceil((w + 2 * m) * pxcm), Math.ceil((h + 2 * m) * pxcm));
+  c.filter = `blur(${((spread * pxcm) / 2).toFixed(2)}px)`;
+  c.fillStyle = '#fff';
+  c.fillRect(m * pxcm, m * pxcm, w * pxcm, h * pxcm);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(cv.width / pxcm, cv.height / pxcm),
+    new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: mkTexture(cv, false), transparent: true, opacity: FLAP_SHADOW.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+  );
+  mesh.position.set(0.03, -0.02, z);
+  mesh.renderOrder = 1;
+  return mesh;
+}
+
 export function contactShadow(w: number, h: number, round: boolean, opacity = 0.35, z = 0.002) {
   const key = round ? 'r' : 'q';
   let tex = shadowTexs[key];
