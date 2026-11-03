@@ -47,6 +47,7 @@ import { loadFonts } from '../../motion/fonts.ts';
  *   cab.emptyWorld()             // world point: the top centre of the empty plinth (camera target, HUD)
  *   cab.beamWorld()              // the museum spot's lamp and aim (world), null before build
  *   cab.emptyLabelWorld()        // world point: the centre of the HUMANITY label plate
+ *   cab.doorsWorld()             // [left, right] world boxes of the doors at the current open
  *   cab.itemWorld(id)            // world point: the centre of one object (id: an ItemId, e.g. 'sphere')
  *   cab.headerWorld()            // world point: the centre of the gold-leaf header
  *   cab.centreWorld()            // world point: the middle of the glass front
@@ -1180,6 +1181,14 @@ export class Cabinet {
   beamWorld(): { from: THREE.Vector3; aim: THREE.Vector3 } | null {
     if (!this.beamLight) return null;
     return { from: this.world(this.beamLight), aim: this.world(this.beamLight.target) };
+  }
+  /** the two glass doors' world boxes at the current `open` ([left, right]; each the AABB of both its leaves): final B
+   *  keeps its falling letters clear of the folded doors */
+  doorsWorld(): THREE.Box3[] {
+    return this.doors.map((d) => {
+      d.hinge.updateWorldMatrix(true, true);
+      return new THREE.Box3().setFromObject(d.hinge);
+    });
   }
   emptyLabelWorld() {
     return this.world(this.emptyPlate);

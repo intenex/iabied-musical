@@ -76,8 +76,11 @@ const SHELF_N = 7;
  *  wide; 16:9 milder). In plan, each faller's line of fall moves out to `lens` (m; [16:9, 9:16], the same size in frame
  *  at each aspect's lens) from B's camera at its closest, then sideways out of the beam's wedge (half-width `spread` x
  *  the distance along it + `side` for the flutter and the letter's size, + up to `scatter` so they don't line its edge)
- *  from the lamp to `reach` (m) along it, and at least `lamp` (m) from the lamp itself (hc-cabinet beamWorld) */
-const FALL_CLEAR = { lens: [0.3, 0.42], reach: 0.55, spread: 0.26, side: 0.1, scatter: 0.08, lamp: 0.16 };
+ *  from the lamp to `reach` (m) along it, and at least `lamp` (m) from the lamp itself (hc-cabinet beamWorld). Last, a
+ *  faller's line keeps `door` (m: its flutter 0.06 + a letter's half-diagonal 0.036 + 1 cm) inside the open cabinet's
+ *  folded glass doors (hc-cabinet doorsWorld; sweep 7: the bi-fold doors stand at the case's sides, and the leftmost
+ *  fallers grazed the left one, out of frame); the shelf's gliders start their flight in that far inside too */
+const FALL_CLEAR = { lens: [0.3, 0.42], reach: 0.55, spread: 0.26, side: 0.1, scatter: 0.08, lamp: 0.16, door: 0.106 };
 /** B: the button chord lands this long after "things!"² ends; the cabinet sinks to dark over the tail */
 const BUTTON_LAG = 0.12;
 const SINK = 0.9;
@@ -255,8 +258,17 @@ function clearFall(x: number, z: number, j: number, lens: THREE.Vector3, P: bool
   return [b.from.x + ax * s - az * r2, b.from.z + az * s + ax * r2];
 }
 
+/** B: a letter's plan x kept FALL_CLEAR.door inside the folded doors' inner faces where they stand (doors:
+ *  cab.doorsWorld()); `path`: always (a glider's start, whose straight flight in crosses the doors' depth) */
+function clearDoors(x: number, z: number, doors: THREE.Box3[], path = false): number {
+  const [l, r] = doors;
+  const m = FALL_CLEAR.door;
+  if (!path && z > Math.max(l.max.z, r.max.z) + m) return x;
+  return Math.min(Math.max(x, l.max.x + m), r.min.x - m);
+}
+
 /** B: letter i falling past the plinth (in front of the cabinet) or gliding onto its shelf */
-function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean) {
+function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean, doors: THREE.Box3[]) {
   const plinth = W.cab.emptyWorld();
   const shelfY = plinth.y - 0.066 * (CAB_H / 2) - 0.002;
   if (i < SHELF_N) {
@@ -268,6 +280,8 @@ function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean) {
     if (t < land - 1.1) return { pos: restP, show: 0, scale: SWIRL_SCALE * 0.55 };
     const e = 1 - Math.pow(1 - u, 2.2);
     const from = restP.clone().add(V(side * 0.12, 0.35, 0.55));
+    // (sweep 7: the leftmost gliders flew in from beyond the folded left door, through it; they start inside it)
+    from.x = clearDoors(from.x, from.z, doors, true);
     const pos = from.lerp(restP, e);
     pos.y += Math.sin(u * Math.PI) * 0.04;
     return { pos, yaw: (hash(i * 7) - 0.5) * 0.9 + (1 - e) * 1.4 * side, tiltX: (1 - e) * 0.6 * Math.sin(u * 9), tiltZ: (1 - e) * 0.4, show: 1, scale: SWIRL_SCALE * 0.55 };
@@ -276,7 +290,8 @@ function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean) {
   const j = i - SHELF_N;
   const start = T.we2 - B_LEAD - 0.6 + 4.2 * hash(j * 2.3 + 1);
   const u = t - start;
-  const [x0, z0] = clearFall(plinth.x + (hash(j * 4.1) - 0.5) * 0.75, plinth.z + 0.12 + 0.3 * hash(j * 6.9), j, lens, P);
+  const [xc, z0] = clearFall(plinth.x + (hash(j * 4.1) - 0.5) * 0.75, plinth.z + 0.12 + 0.3 * hash(j * 6.9), j, lens, P);
+  const x0 = clearDoors(xc, z0, doors);
   const y = plinth.y + 0.45 - u * (0.16 + 0.08 * hash(j));
   const fl = Math.sin(u * (2.2 + hash(j * 3) * 1.5) + j);
   return {
@@ -421,7 +436,8 @@ const section: CinemaSection = {
     W.swirl.commit();
     // (the fallers keep clear of B's camera where it ends, nearest them)
     const lens = s === 'B' ? camFor(ctx, 'B', T.t1).pos : null;
-    for (let i = 0; i < FALL_N; i++) W.fall.pose(i, lens ? fallPose(t, i, lens, ctx.cin.portrait) : { pos: V(0, -5, 0), show: 0 });
+    const doors = lens ? W.cab.doorsWorld() : [];
+    for (let i = 0; i < FALL_N; i++) W.fall.pose(i, lens ? fallPose(t, i, lens, ctx.cin.portrait, doors) : { pos: V(0, -5, 0), show: 0 });
     W.fall.commit();
     // ---- the tally: every hope in, none granted
     W.tally.set({ pos: OFFICE.slots.tally, received: FINAL.tally.received, plus: FINAL.tally.plus, granted: 0, show: s === 'A' ? 1 : 0, glow: 0.6 });
