@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit, clamp01 } from '../../../kit/anim.ts';
 import { kickAt, kickDip } from './kick.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES, LEAF_IN } from '../../../heroes/hc-office.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES, LEAF_IN, leafInShift } from '../../../heroes/hc-office.ts';
 import { LetterPile, Tally, letterReady } from '../../../heroes/hc-letter.ts';
 import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
 import { Theatre, PAINT } from '../../../heroes/hc-theatre.ts';
@@ -172,8 +172,10 @@ const buttonAt = () => T.things2End + BUTTON_LAG;
 
 // ---------------------------------------------------------------- the swirl (pure functions of t)
 /** the swung-in leaf in plan (hc-office: hinged on the doorway's left edge, 10 mm behind the wall's face, rotation.y =
- *  -LEAF_IN): the hinge, the leaf's direction from it, its length and its top */
-const LEAF = { hx: OFFICE.door.x - OFFICE.door.w / 2, hz: OFFICE.wallZ - 0.01, dx: Math.cos(LEAF_IN), dz: Math.sin(LEAF_IN), len: OFFICE.door.w, top: OFFICE.floorY + OFFICE.door.h };
+ *  -LEAF_IN, turned about its room-face corner, so its centre-plane hinge line moves by leafInShift): the hinge, the
+ *  leaf's direction from it, its length and its top */
+const LEAF_SHIFT = leafInShift(-LEAF_IN);
+const LEAF = { hx: OFFICE.door.x - OFFICE.door.w / 2 + LEAF_SHIFT.x, hz: OFFICE.wallZ - 0.01 + LEAF_SHIFT.z, dx: Math.cos(LEAF_IN), dz: Math.sin(LEAF_IN), len: OFFICE.door.w, top: OFFICE.floorY + OFFICE.door.h };
 /** moves p (in place) along the leaf, in front of its free end, when it is near the leaf's line (LEAF_CLEAR). A floor
  *  over the distance along the leaf, L + gap within `gap` of the leaf's line, easing to nothing `spread` beyond it and
  *  above the leaf's top; a letter behind that floor is carried forward onto it by a smooth ramp. Away from the leaf

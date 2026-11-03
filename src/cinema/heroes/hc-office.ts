@@ -241,6 +241,18 @@ export const LEAF_OPEN = 1.75;
  *  chorus's cabinet stands 0.4 m behind the doorway, inside the 0.86 m leaf's sweep, so swinging away the leaf went
  *  through the cabinet's left compartments (90.37-90.67); a door swung into the room clears it */
 export const LEAF_IN = 1.5;
+/** the leaf's thickness (stiles and rails, m) */
+const LEAF_T = 0.045;
+/** doorIn hangs the leaf on its room-face corner, half its thickness toward us from its centre plane, as a real inswing
+ *  door turns on hinges at its room face: its room face then meets the left architrave's inner face at the hinge and
+ *  opens away from it. Sweep 7: turned on its centre plane, the swung-in hinge stile stood ~22 mm inside the left
+ *  architrave over its first ~54 mm (chorus D, the final) */
+export const LEAF_IN_PIVOT = LEAF_T / 2;
+/** where the leaf's centre-plane hinge line (the doorLeaf group's origin) moves at swing `sw` (rad, doorLeaf.rotation.y)
+ *  when it turns about LEAF_IN_PIVOT: plan offsets from its shut place (final.ts's clearLeaf follows the leaf with it) */
+export function leafInShift(sw: number) {
+  return { x: -LEAF_IN_PIVOT * Math.sin(sw), z: LEAF_IN_PIVOT * (1 - Math.cos(sw)) };
+}
 /** the limelight: where it hangs (front-left, high, behind the camera) and its cone (narrow: it lights the wall, not the desk) */
 const LIME_POS = new THREE.Vector3(-1.9, 2.2, 3.4);
 const LIME_ANGLE = 0.24;
@@ -985,6 +997,8 @@ export class HcOffice {
   private glassMat!: THREE.MeshStandardMaterial;
   private behindMat!: THREE.MeshBasicMaterial;
   private doorLeaf = new THREE.Group();
+  /** the leaf's shut place: its centre-plane hinge line on the doorway's left edge */
+  private leafHinge = new THREE.Vector3();
   private letters: Text3D | null = null;
   private motes: Motes | null = null;
   private dame = new DameCutout();
@@ -1168,12 +1182,13 @@ export class HcOffice {
       arch(0.09, D.h + 0.09, D.x + D.w / 2 + 0.045, O.floorY + (D.h + 0.09) / 2);
       arch(D.w + 0.18, 0.11, D.x, O.floorY + D.h + 0.045);
       // the leaf, hinged on its left edge
-      this.doorLeaf.position.set(D.x - D.w / 2, 0, O.wallZ - 0.01);
+      this.leafHinge.set(D.x - D.w / 2, 0, O.wallZ - 0.01);
+      this.doorLeaf.position.copy(this.leafHinge);
       dg.add(this.doorLeaf);
       const leaf = new THREE.Group();
       leaf.position.set(D.w / 2, 0, 0);
       this.doorLeaf.add(leaf);
-      const T = 0.045;
+      const T = LEAF_T;
       const stile = (w: number, h: number, x: number, y: number) => {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, T), woodMat);
         m.position.set(x, y, 0);
@@ -1738,7 +1753,11 @@ export class HcOffice {
     // door ajar (swings away from us on its left hinge)
     const ajar = clamp01(s.doorAjar ?? 0);
     const open = clamp01(s.doorOpen ?? 0);
-    this.doorLeaf.rotation.y = s.doorIn ? -open * LEAF_IN : Math.max(ajar * LEAF_AJAR, open * LEAF_OPEN);
+    const sw = s.doorIn ? -open * LEAF_IN : Math.max(ajar * LEAF_AJAR, open * LEAF_OPEN);
+    this.doorLeaf.rotation.y = sw;
+    // swung in, it turns about its room-face corner (LEAF_IN_PIVOT); swung away, on its centre plane as before
+    const sh = s.doorIn ? leafInShift(sw) : { x: 0, z: 0 };
+    this.doorLeaf.position.set(this.leafHinge.x + sh.x, this.leafHinge.y, this.leafHinge.z + sh.z);
     const gap = Math.max(ajar, open);
     this.behind.visible = gap > 0.001;
     L.behind.intensity = gap * 6 * doorAmt;
