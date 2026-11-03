@@ -102,8 +102,10 @@ export const P7_LABEL_X = 5.0;
 /** the card under the hem in its own read (hemPose): 16:9 the card's share of the frame's width at most (`fill`; the
  * height of the border, the card and the read-along's share usually sets the frame); 9:16 too (`p9`, window 12: held
  * at the frame's top under the dado rail it left the lower half of the tall frame bare wall, 217.0), the card at most
- * `pfill` of the width, the read-along's share `ptape` under it */
-export const P7_HEM = { fill: 0.62, p9: true, pfill: 0.94, ptape: 0.3 };
+ * `pfill` of the width, the read-along's share `ptape` under it. Window 13, 9:16: `pdx` (m along the panel) centres the
+ * card, and so the frame, on the huddle (its middle is ~1 cm west of P7_LABEL_X), and `pfill` 0.8 widens the frame a
+ * little, so the flock is whole with a margin each side (the leftmost sheep was cut by the frame's left edge, 216.8) */
+export const P7_HEM = { fill: 0.62, p9: true, pfill: 0.8, ptape: 0.3, pdx: -0.01 };
 /** the hold: from when the camera has come down to the label, how slowly it drifts in (m over the hold) */
 const DRIFT = 0.03;
 /** the shot's fixed time base: the hold drifts from HOLD0 (s, the bridge's "frightened") */
@@ -118,7 +120,7 @@ export const READ9_SPLIT = false;
 const READ9_SECOND = 216.75;
 
 export class LabelShot {
-  private constructor(readonly lab: WlLabel) {}
+  private constructor(readonly lab: WlLabel, private readonly base: THREE.Vector3, private readonly right: THREE.Vector3) {}
 
   static async create(cin: Cinema, group: THREE.Object3D) {
     const lab = await WlLabel.create(cin, { label: SHARED.panels.life.label, id: 'life/bridge/label', width: cin.portrait ? LABEL_W.w9 : LABEL_W.w16, body: LABEL_W.body });
@@ -129,7 +131,7 @@ export class LabelShot {
     p.y = LABEL.sill - lab.h / 2;
     lab.set({ pos: p, yaw: Math.atan2(f.normal.x, f.normal.z) });
     group.add(lab.group);
-    return new LabelShot(lab);
+    return new LabelShot(lab, p.clone(), f.right.clone());
   }
 
   /** hang the card for this frame: 16:9 under the hem, under the sheep, while `own` (the bridge's LABEL, the prayer's
@@ -137,8 +139,10 @@ export class LabelShot {
    * read-along) */
   hang(cin: Cinema, own: boolean) {
     const y = hemSillIf(cin.portrait, own, P7_HEM.p9) - this.lab.h / 2;
-    if (this.lab.group.position.y !== y) {
-      this.lab.group.position.y = y;
+    // 9:16: along the panel by P7_HEM.pdx in its own read only (centred on the huddle)
+    const p = this.base.clone().addScaledVector(this.right, cin.portrait && own && P7_HEM.p9 ? P7_HEM.pdx : 0).setY(y);
+    if (!this.lab.group.position.equals(p)) {
+      this.lab.group.position.copy(p);
       this.lab.group.updateMatrixWorld(true);
     }
   }
