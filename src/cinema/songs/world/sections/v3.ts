@@ -288,13 +288,14 @@ function plateKeys(portrait: boolean): PlateKey[] {
     // the week (a cut)
     { id: 'week', t: cut(T.cells1End - 0.35), dur: 0, spec: { figs: [week.group], labels: ['week'], pad: WEEK_PAD } },
     // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation (a cut;
-    // 16:9 holds the algae and the ↑ PROTEIN OUT label whole too, so neither the flagella nor the chain is cut: NEVER_PAD)
+    // both hold the ↑ PROTEIN OUT label whole, so the chain folded under it isn't cut (9:16 since its larger ribosome, sweep 7);
+    // 16:9 holds the algae too, so the flagella aren't cut: NEVER_PAD)
     {
       id: 'never',
       t: cut(T.then1 - 0.2),
       dur: 0,
       spec: portrait
-        ? { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] }
+        ? { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'protein', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] }
         : { figs: [alga.group, ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'protein', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'], pad: NEVER_PAD },
     },
     // Fig. 6, the diamond machine (a cut on the beat: in both plates its close is a long way from the tools; 16:9 holds its
