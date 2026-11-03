@@ -101,6 +101,11 @@ const WET = { puddle: [0.635, 0.66], damp: 0.14, streak: 11, darken: 0.3, res: 0
  *  entrance, the green windows and the coping mirrored (centre x, z in the set's metres; radii; how ragged its edge
  *  is; `ripple` the mirror's faint ripple, in reflection texels, on every puddle), so the near asphalt holds the building's reflection instead of bare damp tarmac. Morning only (dry at night) */
 const HERO_PUDDLE = { x: -4.2, z: 36.5, rx: 7.0, rz: 8.5, ragged: 0.45, ripple: 3.0 };
+/** (sweep 7, ninth pass) a second broad puddle for O8's 9:16 lens: its push ends 4-8 m over bare asphalt (the frame's
+ *  lower third), so this one lies across it (x, z, radii, edge as HERO_PUDDLE): from 1.4 m up the green windows mirror
+ *  at z ≈ 43, the coping ≈ 46 and the morning sky nearer, the tall frame's foreground holding the building's
+ *  reflection as 16:9's does; 16:9 sees only its far left edge at the bottom right */
+const HERO_PUDDLE_P = { x: 3.2, z: 45.5, rx: 3.4, rz: 6.0, ragged: 0.45 };
 const SUNV = `vec3(${SUN_DIR.x.toFixed(4)}, ${SUN_DIR.y.toFixed(4)}, ${SUN_DIR.z.toFixed(4)})`;
 const SKY_FRAG = /* glsl */ `
   ${NOISE}
@@ -239,6 +244,9 @@ const GROUND_FRAG = /* glsl */ `
     vec2 hq = (q - vec2(${HERO_PUDDLE.x.toFixed(2)}, ${HERO_PUDDLE.z.toFixed(2)})) / vec2(${HERO_PUDDLE.rx.toFixed(2)}, ${HERO_PUDDLE.rz.toFixed(2)});
     float hr = length(hq) + ${HERO_PUDDLE.ragged.toFixed(2)} * (fbm3(vec3(q * 0.3, 11.0)) - 0.5) + 0.08 * (vnoise(vec3(q * 1.6, 13.0)) - 0.5);
     puddle = max(puddle, 1.0 - smoothstep(0.86, 0.9, hr));
+    vec2 hq2 = (q - vec2(${HERO_PUDDLE_P.x.toFixed(2)}, ${HERO_PUDDLE_P.z.toFixed(2)})) / vec2(${HERO_PUDDLE_P.rx.toFixed(2)}, ${HERO_PUDDLE_P.rz.toFixed(2)});
+    float hr2 = length(hq2) + ${HERO_PUDDLE_P.ragged.toFixed(2)} * (fbm3(vec3(q * 0.3, 17.0)) - 0.5) + 0.08 * (vnoise(vec3(q * 1.6, 19.0)) - 0.5);
+    puddle = max(puddle, 1.0 - smoothstep(0.86, 0.9, hr2));
     float rough = 1.0 - puddle;
     vec2 jit = vec2(vnoise(vec3(q * 2.6, 1.0)) - 0.5, vnoise(vec3(q * 2.6, 8.0)) - 0.5) * uRTexel * 6.0 * rough;
     // (eighth pass) a faint ripple on the puddles' mirror, so it reads as water, not a polished floor
