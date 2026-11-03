@@ -65,6 +65,7 @@ import { TripodCam } from './sh-hall-tripod.ts';
  *     haze?: number,                       // aisle haze density (1)
  *     dawn?: number,                       // 0 night .. 1 sunrise through the skylight (the sky pales, the
  *                                          //   stars fade, warm light falls down the main aisle). 0
+ *     dawnFill?: number,                   // the dawn's hemisphere and sun lights x this (1; the outro's desk 0.3)
  *     stars?: { hour: number, open?: boolean, gain?: number },  // THE STAR CLOCK: arcs of 15° per night hour
  *                                          //   (pass nightHour(clock, t)); open = false draws stars as points
  *                                          //   (the shutter is closed, before "Begin."); default hour 0, open true
@@ -234,6 +235,9 @@ export interface HallState {
   banks?: number | number[] | ((i: number, n: number) => number);
   haze?: number;
   dawn?: number;
+  /** the dawn's real lights (hemisphere and the skylight's sun) x this (1); the outro's desk (O3/O4) sits under the
+   *  control room's ceiling, where they'd light the bench evenly */
+  dawnFill?: number;
   stars?: { hour: number; open?: boolean; gain?: number };
   room?: { light?: number; green?: number; door?: number; fill?: number };
   tripod?: { wind?: number; shutter?: number; timer?: string; limit?: number; hand?: number; press?: number; flash?: number; visible?: boolean };
@@ -1305,9 +1309,10 @@ export class ShHall {
     this.skyMat.uniforms.uOpen.value = st.open === false ? 0 : 1;
     this.skyMat.uniforms.uStarGain.value = st.gain ?? 1;
     // real lights
-    this.hemi.intensity = meanBank * 0.9 + (s.dawn ?? 0) * 1.2 + U.uSpill.value * 0.05;
+    const dawnFill = s.dawnFill ?? 1;
+    this.hemi.intensity = meanBank * 0.9 + (s.dawn ?? 0) * 1.2 * dawnFill + U.uSpill.value * 0.05;
     this.hemi.color.copy(lin('#cfe0ff')).lerp(lin(SH.cherenkov), Math.min(1, U.uSpill.value * 0.5) * (1 - meanBank));
-    this.dawnLight.intensity = (s.dawn ?? 0) * 2.2;
+    this.dawnLight.intensity = (s.dawn ?? 0) * 2.2 * dawnFill;
     this.dawnLight.color.copy(lin(SH.dawn)).lerp(lin(SH.sunrise), s.dawn ?? 0);
     // the room
     const rm = s.room ?? {};

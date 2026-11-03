@@ -141,9 +141,18 @@ const lin = (hex: string) => new THREE.Color(hex);
 /** safelight colour (linear) and the white room light */
 const SAFE_COL = lin(SH.safelight);
 const ROOM_COL = new THREE.Color(1.0, 0.93, 0.84);
-/** HDR power of the safelight (candela-ish, three's physical point light) and of the lamp face */
+/** HDR power of the safelight (candela-ish, three's physical point light) */
 const SAFE_POWER = 2.4;
-const SAFE_FACE = 9;
+/**
+ * The safelight's filter glass, as the eye sees it (sweep 7: the face was a flat plate at 9x the colour, so the filmic
+ * curve and the bloom blew it to a white-hot block in O6's drying line and br S5). Now a lit filter: the bulb's hotspot
+ * behind the glass (`hot`: centre and radius in the face's 0..1, y down) at `peak` x the colour, falling to `edge` of
+ * that at the rim, the frosted glass's mottle (`frost`), and a dark gasket inside the bezel (`gasket`, a share of the
+ * face's height). It's only what the camera sees: the room's light is `SAFE_POWER`'s.
+ */
+const SAFE_GLASS = { peak: 1.4, edge: 0.3, hot: { x: 0.5, y: 0.42, r: 0.7 }, frost: 0.05, gasket: 0.07 };
+/** the filter's own colour (linear): a deeper red than the light it passes, so the glass reads red, not salmon */
+const SAFE_GLASS_COL = new THREE.Color().setRGB(1, 0.035, 0.006);
 const ROOM_POWER = 6;
 /** the ceiling safelight's share of the main one's power */
 const SAFE2_K = 0.55;
@@ -635,6 +644,46 @@ function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => 
   return tex;
 }
 
+/** the safelight's filter glass as a linear gain map (1 at the bulb's hotspot): a rectangle with its gasket, or a disc */
+function safeGlassTex(rect: boolean) {
+  const G = SAFE_GLASS;
+  const W = rect ? 256 : 128;
+  const H = rect ? 184 : 128;
+  return canvasTex(W, H, (c) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    const g = c.createRadialGradient(G.hot.x * W, (rect ? G.hot.y : 0.5) * H, 0, G.hot.x * W, (rect ? G.hot.y : 0.5) * H, G.hot.r * Math.max(W, H) * (rect ? 1 : 0.72));
+    const v = (k: number) => {
+      const x = Math.round(255 * k);
+      return `rgb(${x},${x},${x})`;
+    };
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8;
+      g.addColorStop(u, v(1 - (1 - G.edge) * Math.pow(u, 0.8)));
+    }
+    c.fillStyle = g;
+    if (rect) {
+      const b = G.gasket * H;
+      c.beginPath();
+      c.roundRect(b, b, W - 2 * b, H - 2 * b, b * 0.8);
+      c.fill();
+    } else {
+      c.beginPath();
+      c.arc(W / 2, H / 2, W / 2, 0, Math.PI * 2);
+      c.fill();
+    }
+    // the frosted glass's mottle (a fixed seed, so every frame is the same)
+    const img = c.getImageData(0, 0, W, H);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const k = 1 + (rnd() - 0.5) * 2 * G.frost;
+      for (let ch = 0; ch < 3; ch++) img.data[i + ch] = Math.min(255, img.data[i + ch] * k);
+    }
+    c.putImageData(img, 0, 0);
+  }, false);
+}
+
 /** a strip of masking tape with marker writing (and an optional grease-pencil gloss) */
 function tapeLabel(label: string, gloss: string, id: string) {
   return canvasTex(512, 160, (c) => {
@@ -673,6 +722,7 @@ export class Darkroom {
   private handMat: THREE.ShaderMaterial;
   private pegs: THREE.Group[] = [];
   private safeFace: THREE.MeshBasicMaterial;
+  private safeFace2: THREE.MeshBasicMaterial;
   private roomFace: THREE.MeshBasicMaterial;
   private enlargerGlow: THREE.MeshBasicMaterial;
   private timerHand: THREE.Object3D;
@@ -837,15 +887,24 @@ export class Darkroom {
     sl.position.copy(DR.safelight);
     const housing = new THREE.Mesh(new RoundedBoxGeometry(0.27, 0.21, 0.12, 3, 0.015), std('#2a2a2a', 0.45, 0.6, 1.0));
     sl.add(housing);
-    this.safeFace = new THREE.MeshBasicMaterial({ color: SAFE_COL.clone().multiplyScalar(SAFE_FACE) });
+    this.safeFace = new THREE.MeshBasicMaterial({ color: SAFE_GLASS_COL.clone().multiplyScalar(SAFE_GLASS.peak), map: safeGlassTex(true) });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.155), this.safeFace);
     face.position.z = 0.061;
     sl.add(face);
-    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 6, 4), std('#151515', 0.4, 0.6, 1));
-    bezel.rotation.z = Math.PI / 4;
-    bezel.scale.set(1.0, 0.72, 1);
-    bezel.position.z = 0.062;
-    sl.add(bezel);
+    // the bezel: a metal frame round the glass's edge, over its gasket (sweep 7: a square torus scaled down, it ran
+    // across the glass as a smaller ring, unseen while the face blew out)
+    const bezelMat = std('#151515', 0.4, 0.6, 1);
+    const BZ = { w: 0.235, h: 0.175, bar: 0.014, d: 0.008 };
+    for (const [w, h, x, y] of [
+      [BZ.w, BZ.bar, 0, (BZ.h - BZ.bar) / 2],
+      [BZ.w, BZ.bar, 0, -(BZ.h - BZ.bar) / 2],
+      [BZ.bar, BZ.h - 2 * BZ.bar, (BZ.w - BZ.bar) / 2, 0],
+      [BZ.bar, BZ.h - 2 * BZ.bar, -(BZ.w - BZ.bar) / 2, 0],
+    ]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, BZ.d), bezelMat);
+      bar.position.set(x, y, 0.061 + BZ.d / 2);
+      sl.add(bar);
+    }
     sl.rotation.x = -0.45;
     g.add(sl);
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([DR.safelight.clone().add(V(0.13, 0, -0.03)), V(1.05, 1.7, -0.73), V(1.08, 1.3, -0.735), V(1.12, 1.25, -0.735)]), 24, 0.004, 6), std('#0e0e0e', 0.6, 0, 0.5)));
@@ -857,7 +916,8 @@ export class Darkroom {
     s2.position.copy(DR.safelight2);
     const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 0.12, 24, 1, true), std('#202020', 0.5, 0.5, 1.0));
     shade.material.side = THREE.DoubleSide;
-    const s2Face = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), this.safeFace);
+    this.safeFace2 = new THREE.MeshBasicMaterial({ color: SAFE_GLASS_COL.clone().multiplyScalar(SAFE_GLASS.peak), map: safeGlassTex(false) });
+    const s2Face = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), this.safeFace2);
     s2Face.rotation.x = Math.PI / 2;
     s2Face.position.y = -0.055;
     s2.add(shade, s2Face);
@@ -1257,7 +1317,8 @@ export class Darkroom {
     this.light.room.intensity = ROOM_POWER * roomL;
     this.fill.intensity = 0.05 * safe + 0.4 * roomL;
     this.fill.color.copy(SAFE_COL).lerp(ROOM_COL, roomL);
-    this.safeFace.color.copy(SAFE_COL).multiplyScalar(SAFE_FACE * (0.04 + 0.96 * safe));
+    this.safeFace.color.copy(SAFE_GLASS_COL).multiplyScalar(SAFE_GLASS.peak * (0.04 + 0.96 * safe));
+    this.safeFace2.color.copy(this.safeFace.color);
     this.roomFace.color.copy(ROOM_COL).multiplyScalar(30 * roomL);
     this.enlargerGlow.color.setRGB(6 * enl, 5.4 * enl, 4.4 * enl);
     for (const m of this.envMats) m.envMapIntensity = m.userData.envI * (0.05 + 0.95 * safe) + m.userData.envI * roomL * 0.6;

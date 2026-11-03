@@ -83,6 +83,9 @@ const LOCK_RACKS: [number, number, number, number][] = [
   [-1, 0, 1, 2],
 ];
 const LOCK_Y = 1.34;
+/** F in 9:16: the push onto the breaking three runs from the shot's start to this word (CAM.Fb.p), on the house
+ *  glide (a first try held Fa to "locks" and pushed in 1.4 s: 46 px a frame) */
+const F_PUSH_P = { to: 'brokeEnd' } as const;
 /** G: the cables of thought overhead (x of each, height, run), and their cuffs: [cable, z, slips on: 'chains' | 'hold' | null] */
 const CABLES = { xs: [0.05, -1.25], y: 2.95, z0: -6.5, z1: -30 };
 const CUFFS: [number, number, 'chains' | 'hold' | null][] = [
@@ -100,8 +103,10 @@ const POSTER_CREEP = 0.05;
 /** C, 9:16: a panel close-up (panel 2 on "words", panel 3 on "yesterday") stands back far enough that the whole panel AND
  *  the poster's printed foot (THE GUARD NOW KNOWS THIS SHAPE, DAYS SINCE LAST RANG) sit above the read-along, which
  *  lies on the dark wall under the poster (round 3: the line sat on the foot's black lettering): the lens's distance (m)
- *  and how far below the panel's centre it aims (m). 16:9 keeps its framing (its line sits under the panel already). */
-const POSTER_PANEL_P = { d: 0.99, drop: 0.13 };
+ *  and how far below the panel's centre it aims (m). 16:9 keeps its framing (its line sits under the panel already).
+ *  (sweep 7: 0.99 / 0.13 → 0.85 / 0.18, nearer and lower: the panel fills the frame and the title band, which the narrow
+ *  frame cut at both edges, "E GUARD LEARNED TO", is out of it) */
+const POSTER_PANEL_P = { d: 0.85, drop: 0.18 };
 /** B: the push from the guard onto its LISTEN FOR card runs from CARD_PUSH_LEAD s before "listen" to CARD_PUSH_END s
  *  after "escape", one min-jerk move from rest (0.7 s after the first push lands on "guard") to rest (a few frames before
  *  the cut to the poster). Round 3: it ran 1.85 s (0.5 / 0.3) and peaked at 32 px a frame in 9:16, 26 in 16:9. */
@@ -139,7 +144,10 @@ const CAM = {
   // ("Half the clever locks" needs the whole row: off-axis, the receding row lost HONEYPOTS and cut FAKE EXITS), the
   // row centred at both ends of the drift
   Fa: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 34 }, p: { pos: V(-0.43, 1.5, -6.96), tgt: V(-1.96, 1.24, -7.63), fov: 48 } },
-  Fb: { l: { pos: V(-1.24, 1.42, -7.35), tgt: V(-1.98, 1.28, -7.85), fov: 35 }, p: { pos: V(-0.51, 1.53, -6.81), tgt: V(-1.995, 1.24, -7.62), fov: 49 } },
+  /** 9:16 (sweep 7, sixth pass): the end of one eased push from Fa's six locks onto the three that break (THE GUARD,
+   *  SUBMISSION TRAINING, NO-ESCAPE RULE) and TRAPS beside them, which holds; 1.6x, along Fa's line of sight; one slow
+   *  glide from the shot's start lands on "broke"'s end (`F_PUSH_P`): the whole row sat small in a dark field */
+  Fb: { l: { pos: V(-1.24, 1.42, -7.35), tgt: V(-1.98, 1.28, -7.85), fov: 35 }, p: { pos: V(-1.014, 1.413, -7.347), tgt: V(-1.97, 1.25, -7.765), fov: 48 } },
   // three-quarter along the hero cable, a touch below it: the cuffs recede (0 near, slips on "chains"; 1 holds;
   // 2 far, slips on "hold"), the cable running diagonally through the frame
   Ga: { l: { pos: V(1.55, 2.45, -9.15), tgt: V(0.05, 2.95, -11.0), fov: 36 }, p: { pos: V(1.4, 2.4, -8.85), tgt: V(0.05, 2.95, -11.05), fov: 52 } },
@@ -190,10 +198,10 @@ function eraAt(keys: [number, number][], t: number) {
 }
 
 const camOf = (k: CamKey, P: boolean) => (P ? CAM[k].p : CAM[k].l);
-function camLerp(a: CamKey, b: CamKey, u: number, P: boolean) {
+function camLerp(a: CamKey, b: CamKey, u: number, P: boolean, ease: (u: number) => number = easeInOutCubic) {
   const A = camOf(a, P);
   const B = camOf(b, P);
-  const e = easeInOutCubic(clamp01(u));
+  const e = ease(clamp01(u));
   return { pos: A.pos.clone().lerp(B.pos, e), tgt: A.tgt.clone().lerp(B.tgt, e), fov: lerp(A.fov, B.fov, e) };
 }
 
@@ -427,10 +435,10 @@ const section: CinemaSection = {
       case 'F': {
         // close on the hero rack's six locks; after "broke", ease back to show the next racks' locks
         // a slow drift that reveals the next racks' locks behind the hero row
-        const c = camLerp('Fa', 'Fb', seg(t, T.half1 - CUT.F, T.half2), P);
+        const c = P ? camLerp('Fa', 'Fb', seg(t, T.half1 - CUT.F, T[F_PUSH_P.to]), P, glide) : camLerp('Fa', 'Fb', seg(t, T.half1 - CUT.F, T.half2), P);
         ({ pos, tgt, fov } = c);
         ap = APERTURE.close;
-        focus = pos.distanceTo(S.locks.anchor(0, 3));
+        focus = pos.distanceTo(S.locks.anchor(0, P ? 4 : 3));
         break;
       }
       case 'G': {

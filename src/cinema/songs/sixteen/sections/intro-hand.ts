@@ -51,6 +51,9 @@ const ARM_LEN = 0.34;
 const FADE_REACH = 0.3;
 /** how far the thumb and index open (rad about their knuckles) */
 const OPEN = 0.55;
+/** the back of the hand's outline: a rounded square (superellipse exponent across the knuckles and down to the wrist;
+ *  2 = the old ellipsoid, which read as a ball once the depth pre-pass hid the parts inside it; sweep 7) */
+const PALM_SQUARE = 3.2;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const Y = new THREE.Vector3(0, 1, 0);
@@ -110,6 +113,22 @@ function limb(pts: THREE.Vector3[], radii: number[], o: { tip?: number; base?: n
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
+}
+
+/** the palm's pad: a unit sphere pushed out to a rounded square across y and z (PALM_SQUARE), still round through its
+ *  thickness (x); the sphere's seam is turned to the pad's edge, where it can't show */
+function palmPad() {
+  const g = new THREE.SphereGeometry(1, 36, 24);
+  g.rotateY(Math.PI / 2);
+  const a = g.attributes.position;
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+    const yz = Math.pow(Math.abs(y) ** PALM_SQUARE + Math.abs(z) ** PALM_SQUARE, 1 / PALM_SQUARE);
+    const r = Math.hypot(x, yz) || 1;
+    a.setXYZ(i, x / r, y / r, z / r);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 /** a finger as a group pivoting at its knuckle (so it can open): one sculpted limb from the knuckle through the joints */
@@ -173,7 +192,7 @@ export class TimerHand {
     // the palm: a flattened pad from the knuckles to the wrist (wider across the knuckles), the thumb's ball joining
     // it to the thumb, then the wrist narrowing into the forearm, which rises nearly straight up out of the frame (its
     // axis is the key's, so turning the key is a turn of the forearm)
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), m);
+    const palm = new THREE.Mesh(palmPad(), m);
     palm.scale.set(0.017, 0.033, 0.036);
     palm.position.set(0.045, 0.073, -0.029);
     palm.rotation.set(0, 0, -0.27);
@@ -213,6 +232,15 @@ export class TimerHand {
     part(V(0, 1.3, 0), new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 4), V(0.15, 0.045, 0.15), 'head plate 45');
     part(V(0, 1.345, -0.03), q0, V(0.21, 0.022, 0.38), 'camera base');
     this.group.add(legs);
+    // a depth pre-pass (sweep 7): each part first writes its depth alone (no colour), so the additive colour pass
+    // draws only the hand's outer shell; the joints and the parts' far sides inside it used to show through as stacked
+    // see-through balls
+    const depthMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }', colorWrite: false, depthWrite: true });
+    const parts: THREE.Mesh[] = [];
+    this.hand.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) parts.push(o as THREE.Mesh);
+    });
+    for (const p of parts) p.add(new THREE.Mesh(p.geometry, depthMat));
     this.hand.renderOrder = 3;
     this.group.add(this.hand);
     this.group.rotation.y = TIMER.yaw;

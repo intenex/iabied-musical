@@ -53,6 +53,9 @@ const THIN_STEP = 0.18;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** cameras: high portrait cameras stay in front of the first overhead fixture (x = 0, y = 6.4, z −4.35 … −7.65): above
  *  or behind it, its dark housing crosses the frame */
+/** P2: the legend's height in 16:9 (share of the frame; sweep 7: 0.25 → 0.205, under the caption and clear of the box's
+ *  top tape now that the camera aims short of the glass) */
+const P2_LEGEND_Y = 0.205;
 const CAM = {
   // P1: high over the strip in front of the glass (landscape: from down the aisle; portrait: along the strip); 16:9 aims
   // short of the glass (tgt z -2.85, was -1.75), so the printer on its stand by the glass stays out of the frame's top
@@ -66,8 +69,12 @@ const CAM = {
   // (portrait, round 3: higher, wider and over the box's middle, so the whole box and its GALVANIC'S BOX stencil stand
   // left of the tape and the outside paths right of it; centred on the edge, the narrow frame cut the box in half and
   // the stencil read "BOX")
-  P2a: { l: { pos: V(-1.25, 3.9, -4.9), tgt: V(-1.35, 0, -1.3), fov: 46 }, p: { pos: V(-0.5, 5.1, -4.3), tgt: V(-0.6, 0, -1.6), fov: 70 } },
-  P2b: { l: { pos: V(-1.45, 3.6, -4.7), tgt: V(-1.5, 0, -1.35), fov: 45 }, p: { pos: V(-0.5, 4.85, -4.3), tgt: V(-0.55, 0, -1.62), fov: 69 } },
+  // (sweep 7: 16:9 aims short of the glass as P1 does, tgt z −1.3 → −2.3 / −2.2: the printer's stand by the glass hung
+  // cut at the frame's top, a white block seen from above, and the read-along lay over the box's GALVANIC'S BOX
+  // stencil; now the stand leaves the frame and the stencil rides above the read-along. 9:16 as before: aimed as far
+  // short as −2.6 its tall frame still held the stand)
+  P2a: { l: { pos: V(-1.25, 3.9, -4.9), tgt: V(-1.35, 0, -2.3), fov: 46 }, p: { pos: V(-0.5, 5.1, -4.3), tgt: V(-0.6, 0, -1.6), fov: 70 } },
+  P2b: { l: { pos: V(-1.45, 3.6, -4.7), tgt: V(-1.5, 0, -2.2), fov: 45 }, p: { pos: V(-0.5, 4.85, -4.3), tgt: V(-0.55, 0, -1.62), fov: 69 } },
   // P3: along the strip at the goal (keep z > −3.8: the racks start at −4)
   P3a: { l: { pos: V(-1.5, 1.2, -3.3), tgt: V(-4.3, 0.45, -2.25), fov: 38 }, p: { pos: V(-1.4, 1.3, -3.35), tgt: V(-4.3, 0.5, -2.25), fov: 54 } },
   P3b: { l: { pos: V(-2.35, 0.95, -3.35), tgt: V(-4.3, 0.5, -2.25), fov: 36 }, p: { pos: V(-2.25, 1.05, -3.4), tgt: V(-4.3, 0.52, -2.25), fov: 52 } },
@@ -82,7 +89,8 @@ type CamKey = keyof typeof CAM;
  * stand (m: +x the frame's left, -z toward the camera), `aim` the point it lights, colour, intensity, reach, cone and
  * softness. Nearly overhead, so the lid and the stack catch it brighter than the paper's slope and the stand stands in a
  * soft warm pool on the dark floor (at 9 the paper clipped white; from the front or the side it stayed flat). On only in
- * 9:16's P1 (16:9 aims short of the glass and never sees the printer).
+ * 9:16's P1 and P2 (sweep 7: P2's tall frame holds the stand at its top left too, where it hung as an unlit white block;
+ * 16:9 aims short of the glass and never sees the printer).
  */
 const PRINTER_LAMP = { at: V(0.2, 1.9, -0.3), aim: V(0, 0.6, -0.2), color: 0xffd6a0, intensity: 4, reach: 4, angle: 0.55, penumbra: 0.8 };
 
@@ -187,7 +195,7 @@ const section: CinemaSection = {
     }
     // (no handheld shake and no kick on "loose": the frame holds still; the tape thins on the beats)
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, focus });
-    S.lamp.intensity = P && shot === 'P1' ? PRINTER_LAMP.intensity : 0;
+    S.lamp.intensity = P && (shot === 'P1' || shot === 'P2') ? PRINTER_LAMP.intensity : 0;
 
     // the map: endpoints flare on "fact"; the goal swells from "more"; the tape thins on each beat of the last line
     let thin = 0;
@@ -229,7 +237,7 @@ const section: CinemaSection = {
     }
     if (shot === 'P2') {
       caption(cin, PRE2.caption, { id: 'sixteen/pre2/cap-fact', y: P ? 0.13 : 0.12, a: seg(t, T.fact, T.fact + 0.3), frame: 22 });
-      tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : 0.25), { id: 'sixteen/pre2/tag-legend', a: seg(t, T.its2 + 0.1, T.its2 + 0.4), size: P ? 26 : 22, color: '#D9C9FF' });
+      tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : P2_LEGEND_Y), { id: 'sixteen/pre2/tag-legend', a: seg(t, T.its2 + 0.1, T.its2 + 0.4), size: P ? 26 : 22, color: '#D9C9FF' });
     }
     if (shot === 'P3') caption(cin, PRE2.goalCaption, { id: 'sixteen/pre2/cap-goal', y: P ? 0.13 : 0.12, a: seg(t, T.what, T.what + 0.3), frame: 23 });
   },

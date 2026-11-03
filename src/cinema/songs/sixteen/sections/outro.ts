@@ -61,8 +61,17 @@ const TRAIL_HOLD = 3.5;
 /** O2: the engineers come back through the door from this long before "Results" */
 const RETURN_LEAD = 1.2;
 const RETURN_DUR = 3.0;
-/** O2: how solid the engineers read (standing still they'd turn solid; keep them ghosts) */
-const GHOST_OPACITY = 0.24;
+/** O2: how solid the engineers read (standing still they'd turn solid; keep them ghosts; sweep 7: 0.24 → 0.3, with
+ *  GHOST_SETTLE, so the two who stopped at the printer register as people, not fog) */
+const GHOST_OPACITY = 0.28;
+/** O2: where the engineers stop (offsets from HALL.slots.printer, the stand's centre on the floor): at the printer's
+ *  front-left corner and its left side, turned to the printout (sweep 7: they stopped in front of it, facing the lens's
+ *  side, and smeared over its left end) */
+const GHOST_STAND = [new THREE.Vector3(-0.8, 0, 0.5), new THREE.Vector3(-1.0, 0, -0.2)];
+/** O2: how a long exposure registers someone who stopped: while they walk, the exposure smears the last `walk` s of
+ *  them (the path a faint streak); once each has arrived, over `settle` s, the smear shrinks to `stand` s, their sway
+ *  (reading, shifting their weight) to `sway` of itself, and they turn to the printout, so the figure firms up */
+const GHOST_SETTLE = { walk: 1.5, stand: 0.9, settle: 1.0, sway: 0.45 };
 /** O2: brightness of the engineers' walk streaks */
 const WALK_GAIN = 0.24;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end; the lift takes 0.8 s and the travel
@@ -70,10 +79,11 @@ const WALK_GAIN = 0.24;
  *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift (round 3: 0, as the
  *  tongs take the print: 0.3 s in, the ghost hand on the tongs came down over the tray macro's lens as a pale blob and
  *  a cone of forearm, review-a 251.2-251.6; later, the hanging print filled the lens like a curtain). The travel to
- *  the line starts at CLIP_AT (round 3: 1.9, was 2.2), so the line's frame waits half a second for the print, not 0.8 */
+ *  the line starts at CLIP_AT (round 3: 1.9, was 2.2; sweep 7: 1.45, 0.05 s after the cut, so the print rises into the
+ *  line's frame at once: it stood empty, bottles and the safelight, for about a second) */
 const DEVELOP_DUR = 2.6;
 const LIFT_AT = 1.4;
-const CLIP_AT = 1.9;
+const CLIP_AT = 1.45;
 const CLIP_DUR = 1.0;
 const LINE_CUT = 0;
 /** O6: the push from the tray onto the print ends this long after "Prepare" (s), on a minimum-jerk ease (round 3: it was
@@ -86,8 +96,8 @@ const O9_AT = 8.8;
 const END_CARD_AT = 13.5;
 /** O9: the screens flip over this window (s from O9's start) */
 const FLIP_DUR = 3.6;
-/** O8: the lab at first light (0 night .. 1 full morning) */
-const EXT_DAWN = 0.5;
+/** O8: the lab at first light (0 night .. 1 full morning; sweep 7: 0.5 → 0.6, it read overcast at normal size) */
+const EXT_DAWN = 0.6;
 /** O8: the slow push in across the car park (m along the view, over the shot). Shorter in portrait: a push drifts
  *  the sign (right of centre) outward, and the narrow frame lost its end (round 3) */
 const O8_PUSH = { l: 5, p: 3 };
@@ -109,7 +119,22 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const EXT_AT = V3(0, 0, 3000);
 const DARK_AT = V3(40, 0, 0);
 const OFFICE_AT = V3(0, 0, -3000);
-const SHEET_AT = V3(-2.6, 0.76, 0.8);
+/** the contact sheet on its cutting mat (3 mm) on the bench (top 0.76) */
+const SHEET_AT = V3(-2.6, 0.763, 0.8);
+/** O3/O4: the hall's dawn fill under the control room's ceiling (the hemisphere and the skylight's sun reach the bench
+ *  unshadowed, an even grey); the desk lamp keys the sheet (LAMP in outro-sheet.ts) */
+const DESK_DAWN = 0.3;
+/** O2: the control room's light in the morning, as in I2a-I3 (intro.ts TROFFER_KEY; sweep 7: the room was lit evenly by
+ *  the troffer's point light, the printer's env reflections and the hall's dawn, the printer small in a flat grey
+ *  room). The troffer's soft downlight from its printer-side edge (`pos`, aimed `aim` above the print line) keys the
+ *  printer and the engineers with shadows on the floor; the troffer's even point light drops to `fill` of itself, the
+ *  printer's env reflections to `env`, and the hall's dawn under the ceiling to `dawn`. The desk on the bench at the
+ *  left (outro-sheet.ts: the contact sheet under its lamp, LAMP/LAMP_BODY) shows as the room's warm practical */
+const O2_KEY = { color: '#eef4ff', power: 30, pos: V3(0.35, 3.1, 3.3), aim: V3(0, 0.1, 0), angle: 0.42, penumbra: 0.9, fill: 0.12, env: 0.2, dawn: 0.4, map: 2048, soft: 7 };
+/** O5: the same troffer key on the NORMAL FOR NEW MODELS close (sweep 7: the close was milky and low-contrast, the
+ *  printer lit evenly by the hall's dawn and its env reflections): the key's power here, the printer's env, the hall's
+ *  dawn under the ceiling and the troffer's even point light (as O2_KEY's) */
+const O5_KEY = { power: 30, env: 0.2, dawn: 0.4, fill: 0.12 };
 
 const CAM = {
   /** O0: a clean cut on the outro's downbeat to the tripod seen from its front right, low, the control room's green
@@ -121,15 +146,20 @@ const CAM = {
    *  of its dial sat in the bottom corner under the caption, review-a 225-228.5; at fov 40 / aim 1.47 it still
    *  showed); the caption gives the time */
   O1: { l: { a: V3(0.42, 1.56, -11.86), b: V3(0.34, 1.54, -11.74), tgt: V3(0.0, 1.47, -11.22), fov: 30 }, p: { a: V3(0.36, 1.58, -11.96), b: V3(0.3, 1.56, -11.84), tgt: V3(0.0, 1.53, -11.22), fov: 37 } },
-  O2: { l: { a: V3(4.3, 1.6, 4.6), b: V3(3.9, 1.55, 4.1), tgt: V3(1.2, 1.0, 1.9), fov: 38 }, p: { a: V3(4.0, 1.6, 4.9), b: V3(3.7, 1.55, 4.4), tgt: V3(1.3, 1.1, 1.9), fov: 58 } },
+  /** O2: an eased pull-back from a close on the printer (a, aimed at ta: the stand whole with its feet, its carton and
+   *  the read-along in the pool under it) to the engineers' framing (b, aimed at tgt) as they come back and stop
+   *  beside it: their heads to the stand's front feet fill the frame there, so the closer lens can only be at the start
+   *  (sweep 7: a push-in from 3.8 m left the printer small while it printed alone; a tighter lens at the end cut the
+   *  stand's feet, its carton and the engineers' feet). The move ends as they settle (~231.9) */
+  O2: { l: { a: V3(3.34, 1.5, 3.59), b: V3(3.79, 1.5, 4.13), ta: V3(1.8, 0.45, 1.9), tgt: V3(1.3, 0.8, 1.9), fov: 38 }, p: { a: V3(3.03, 1.5, 3.33), b: V3(3.46, 1.5, 3.88), ta: V3(1.8, 0.5, 1.9), tgt: V3(1.45, 0.95, 1.9), fov: 58 } },
   /** O3/O4: over the contact sheet (offset from SHEET_AT); 9:16 ends its push a little higher and aims a touch right,
    *  so the red ✓ MODEST — SHIP IT stays whole in the tall frame (it was cut to "MODEST — SHI", 236.5-238) */
-  O3: { l: { a: V3(0.05, 0.55, 0.42), b: V3(0.03, 0.46, 0.32), tgt: V3(0.0, 0.0, -0.01), fov: 32 }, p: { a: V3(0.04, 0.62, 0.5), b: V3(0.045, 0.56, 0.42), tgt: V3(0.02, 0.0, 0.0), fov: 48 } },
+  O3: { l: { a: V3(0.04, 0.47, 0.66), b: V3(0.03, 0.43, 0.58), tgt: V3(0.01, 0.0, -0.02), fov: 34 }, p: { a: V3(0.04, 0.55, 0.66), b: V3(0.04, 0.5, 0.58), tgt: V3(0.02, 0.0, -0.04), fov: 48 } },
   O4: { l: { off: V3(0.02, 0.16, 0.07), fov: 30 }, p: { off: V3(0.02, 0.2, 0.03), fov: 44 } },
   /** O4b: the readout (offset from it; the panel faces −z). The lens sits a little above the readout so the room light's
    *  reflection in the panel glass falls above its INTERPRETED label, not on it */
   O4b: { l: { off: V3(-0.5, 0.22, -1.9), fov: 26 }, p: { off: V3(-0.35, 0.2, -2.3), fov: 40 } },
-  O5: { l: { a: V3(0.06, 0.02, 0.4), b: V3(0.03, 0.05, 0.32), up: 0.02, fov: 30 }, p: { a: V3(0.05, 0.03, 0.5), b: V3(0.02, 0.06, 0.42), up: 0.035, fov: 44 } },
+  O5: { l: { a: V3(0.06, 0.06, 0.4), b: V3(0.03, 0.085, 0.32), up: 0.05, fov: 30 }, p: { a: V3(0.05, 0.075, 0.5), b: V3(0.02, 0.1, 0.42), up: 0.075, fov: 44 } },
   O7: { l: { a: V3(1.3, 0.55, -6.4), b: V3(1.0, 0.6, -7.6), tgt: V3(0, 3.2, -40), fov: 44 }, p: { a: V3(1.1, 0.55, -6.2), b: V3(0.8, 0.6, -7.4), tgt: V3(0, 4.0, -40), fov: 66 } },
   /** O9: from inside an office, the calendar on the sill, the tower across the street */
   O9: { l: { a: V3(0.42, 1.32, 1.05), b: V3(0.36, 1.3, 0.88), tgt: V3(-0.25, 1.32, -1.0), fov: 40 }, p: { a: V3(-0.1, 1.36, 1.6), b: V3(-0.12, 1.34, 1.42), tgt: V3(-0.15, 1.38, -1.0), fov: 58 } },
@@ -189,11 +219,14 @@ interface State {
   sheet: ContactSheet;
   officeSet: Office;
   office: THREE.Group;
-  ghosts: { g: Ghost; walk: (t: number) => GhostPose; t0: number }[];
+  ghosts: { g: Ghost; walk: (t: number) => GhostPose; t0: number; t1: number; face: number }[];
   pen: Ghost;
   walkTrails: Trails;
   normal: { line: number; cols: number } | null;
   T: OutroTimes;
+  /** O2's troffer key (O2_KEY) and the printer's standard materials (their env reflections dim in O2) */
+  key: THREE.SpotLight;
+  envMats: THREE.MeshStandardMaterial[];
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -235,10 +268,15 @@ const section: CinemaSection = {
     const t0 = T.results - RETURN_LEAD;
     const ghosts = [0, 1].map((i) => {
       const pts = back.map((p) => p.clone().add(V3(i * 0.55, 0, i * 0.2)));
-      pts[pts.length - 1] = HALL.slots.printer.clone().add(V3(-0.35 + i * 0.75, 0, 0.75));
+      const end = HALL.slots.printer.clone().add(GHOST_STAND[i]);
+      pts[pts.length - 1] = end;
       const g = new Ghost({ carry: 'mug', seed: 11 + i * 5, height: i ? 1.68 : 1.8, color: '#FFE6CC' });
       ctx.group.add(g.group);
-      return { g, walk: walkPath(pts, t0 + i * 0.4, t0 + i * 0.4 + RETURN_DUR, { arms: 'carry' }), t0: t0 + i * 0.4 };
+      // the way they face once stopped: the printout (the paper over the platen), as walkPath measures yaw
+      const read = log.anchor('print').sub(end);
+      const face = Math.atan2(-read.x, -read.z);
+      const s0 = t0 + i * 0.4;
+      return { g, walk: walkPath(pts, s0, s0 + RETURN_DUR, { arms: 'carry' }), t0: s0, t1: s0 + RETURN_DUR, face };
     });
     const pen = new Ghost({ carry: 'none', seed: 31, color: '#FFE6CC' });
     ctx.group.add(pen.group);
@@ -259,7 +297,35 @@ const section: CinemaSection = {
     }
     walkTrails.build();
     ctx.group.add(walkTrails.mesh);
-    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, ghosts, pen, walkTrails, normal, T });
+    // O2's troffer key: one shadow-casting spot (the renderer's shadow map is on for the film, intro.ts); the printer,
+    // its paper and stand cast and receive
+    const key = new THREE.SpotLight(O2_KEY.color, 0, 0, O2_KEY.angle, O2_KEY.penumbra, 2);
+    key.position.copy(O2_KEY.pos);
+    key.target.position.copy(log.anchor('print')).add(O2_KEY.aim);
+    key.castShadow = true;
+    key.shadow.mapSize.set(O2_KEY.map, O2_KEY.map);
+    key.shadow.radius = O2_KEY.soft;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.01;
+    key.shadow.camera.near = 1.5;
+    key.shadow.camera.far = 12;
+    key.visible = false;
+    ctx.group.add(key, key.target);
+    const envMats: THREE.MeshStandardMaterial[] = [];
+    log.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        const sm = mat as THREE.MeshStandardMaterial;
+        if (sm.isMeshStandardMaterial && !envMats.includes(sm)) {
+          sm.userData.env0 = sm.envMapIntensity;
+          envMats.push(sm);
+        }
+      }
+    });
+    ST.set(ctx, { hall, log, dr, ext, sheet, officeSet, office, ghosts, pen, walkTrails, normal, T, key, envMats });
   },
 
   prepare(ctx, t) {
@@ -284,17 +350,24 @@ const section: CinemaSection = {
     hall.group.visible = inHall;
     log.group.visible = inHall;
     log.panel.group.visible = inHall;
-    st.sheet.group.visible = shot === 'O3' || shot === 'O4';
+    st.sheet.group.visible = shot === 'O2' || shot === 'O3' || shot === 'O4';
     dr.group.visible = shot === 'O6';
     st.ext.group.visible = shot === 'O8';
     st.office.visible = shot === 'O9';
+    const atDesk = shot === 'O3' || shot === 'O4';
+    // O2: the troffer keys the room (O2_KEY)
+    const roomLight = smooth(seg(t, T.results - 2.2, T.results - 1.6));
+    st.key.visible = shot === 'O2' || shot === 'O5';
+    st.key.intensity = shot === 'O5' ? O5_KEY.power : O2_KEY.power * roomLight;
+    for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (shot === 'O2' ? O2_KEY.env : shot === 'O5' ? O5_KEY.env : 1);
     hall.update(cin, {
       t,
       field: { run: 1, violet: FROM_FINAL.violet, seeds: FROM_FINAL.seeds, breath: 0.12, kick: ctx.clock.audio.kickP(t), gain: 1 - 0.25 * dawn },
       banks: 0,
       dawn,
+      dawnFill: atDesk ? DESK_DAWN : shot === 'O2' ? O2_KEY.dawn : shot === 'O5' ? O5_KEY.dawn : 1,
       stars: { hour: nightHour(ctx.clock, t), open: true },
-      room: { light: smooth(seg(t, T.results - 2.2, T.results - 1.6)), green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
+      room: { light: roomLight, fill: shot === 'O2' ? O2_KEY.fill : shot === 'O5' ? O5_KEY.fill : 1, green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
       tripod: { shutter: shut, timer: runClock(ctx.clock, t), limit: 16, hand: nightHour(ctx.clock, t), press: 0 },
       streams: { level: 1, open: 0, close: T.hour, exposure: TRAIL_HOLD, rail: 1, arc: 0.6, rise: 0.5, curl: 0.4, violet: 1, width: 1.1 },
     });
@@ -304,12 +377,26 @@ const section: CinemaSection = {
     for (const gh of st.ghosts) {
       gh.g.group.visible = shot === 'O2';
       st.walkTrails.mesh.visible = shot === 'O2';
-      // a true long exposure of their whole walk in: the smear spans from the door to now, so the path is a faint
-      // streak and where they stand reading the printout builds up brightest (time spent there)
-      const sm = 2.2;
-      // they never stand still: lean in to read, straighten, shift their weight, turn to each other (so even at the
-      // printer they smear, and the exposure keeps them see-through)
-      gh.g.update(t, { at: (tt) => { const p = gh.walk(tt); const sd = gh.g.o.seed ?? 0; return { ...p, yaw: p.yaw + 0.35 * Math.sin(tt * 0.9 + sd), lean: 0.16 + 0.2 * Math.sin(tt * 1.3 + sd), pos: { x: p.pos.x + 0.16 * Math.sin(tt * 0.7 + sd), y: 0, z: p.pos.z + 0.12 * Math.cos(tt * 0.55 + sd) } }; }, smear: sm, opacity: GHOST_OPACITY, light: 0.85 });
+      // a true long exposure of their walk in: while they walk the smear spans the last GHOST_SETTLE.walk s, so the
+      // path is a faint streak; once one has stopped at the printer the smear shrinks and the sway calms
+      // (GHOST_SETTLE), so the figure registers where it stands reading the printout (time spent there)
+      const settle = (tt: number) => smooth(seg(tt, gh.t1 - 0.2, gh.t1 - 0.2 + GHOST_SETTLE.settle));
+      const sm = lerp(GHOST_SETTLE.walk, GHOST_SETTLE.stand, settle(t));
+      // they never stand quite still: lean in to read, straighten, shift their weight
+      gh.g.update(t, {
+        at: (tt) => {
+          const p = gh.walk(tt);
+          const sd = gh.g.o.seed ?? 0;
+          const k = settle(tt);
+          const sw = lerp(1, GHOST_SETTLE.sway, k);
+          let dy = gh.face - p.yaw;
+          dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          return { ...p, yaw: p.yaw + dy * k + 0.35 * sw * Math.sin(tt * 0.9 + sd), lean: 0.16 + 0.2 * sw * Math.sin(tt * 1.3 + sd), pos: { x: p.pos.x + 0.16 * sw * Math.sin(tt * 0.7 + sd), y: 0, z: p.pos.z + 0.12 * sw * Math.cos(tt * 0.55 + sd) } };
+        },
+        smear: sm,
+        opacity: GHOST_OPACITY,
+        light: 0.85,
+      });
     }
     const tick = log.anchor('print');
     const penOn = smooth(seg(t, T.models, T.models + 0.4));
@@ -371,7 +458,7 @@ const section: CinemaSection = {
     } else if (shot === 'O2') {
       const c = CAM.O2[k];
       pos = c.a.clone().lerp(c.b, u);
-      tgt = c.tgt.clone();
+      tgt = c.ta.clone().lerp(c.tgt, u);
       fov = c.fov;
       aperture = 0.012;
     } else if (shot === 'O3') {
