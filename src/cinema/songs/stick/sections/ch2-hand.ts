@@ -23,9 +23,21 @@ import { PS } from '../palette.ts';
  * it, each moved along the line to the lens and scaled about the lens so the two still line up exactly in the
  * picture (one painted hand); the head then sits between finger and thumb in depth: it hides the finger's pad and
  * the thumb's tip covers it. The thumb turns on its base (`THUMB`) to open and close the pinch.
+ *
+ * Its shadow (sweep 7): moved and scaled about the lens, the layers' own shadows fell nowhere near the board (and a
+ * flat card under a lamp overhead casts only a sliver), so the hand looked pasted over the shot. The layers cast
+ * none; a painted shadow lies on the board instead (`hand.shade`, added to the scene; `shadeOn()` each frame): a soft
+ * capsule from under the fingers to under the forearm, where the board's lamp would throw a real hand's shadow from the
+ * grip (layer 0, where the picture puts it), darkest under the pinch and fading as the hand rises (`SHADE`).
  */
 
 export const HAND_LEN = 2.0;
+/** the painted shadow: `from`/`to` the points it's thrown from (hand-local, squares: under the pinch, the forearm
+ *  where it leaves the frame),
+ *  `width` (squares), `alpha` at the pinch end and `tail` (× alpha) at the wrist end, `rise` how fast it fades as the
+ *  grip rises (per square above the board), `color` (a warm dark, like the board's shadows), `blur` (canvas px of a
+ *  256-px capsule: its penumbra) */
+export const SHADE = { from: [0.02, 0.18] as [number, number], to: [0.85, 2.25] as [number, number], width: 0.6, alpha: 0.5, tail: 0.5, rise: 0.28, color: '#2A1406', blur: 16 };
 
 const SKIN = '#B9703F';
 const SKIN_DEEP = '#93512C';
@@ -214,6 +226,8 @@ export class CodexHand {
   readonly front = new THREE.Group();
   private thumbPivot = new THREE.Group();
   private sc = 1;
+  /** the painted shadow on the board (world space: add it to the scene, place it with shadeOn) */
+  readonly shade: THREE.Mesh;
   constructor(env: THREE.Texture) {
     const cv = document.createElement('canvas');
     cv.width = CW;
@@ -276,6 +290,61 @@ export class CodexHand {
     this.thumbPivot.add(thumb);
     this.front.add(this.thumbPivot);
     this.group.add(this.back, this.front);
+    // the layers cast no shadow of their own (see the header): the painted one stands in
+    for (const g of [this.back, this.front]) g.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.castShadow = false) : 0));
+    // the painted shadow: a soft capsule, darker at the pinch end (u 0) than the wrist end (u 1)
+    const sv = document.createElement('canvas');
+    sv.width = 256;
+    sv.height = 128;
+    const g = sv.getContext('2d')!;
+    g.clearRect(0, 0, 256, 128);
+    // drawn off the canvas so only its blurred canvas shadow lands on it (a soft penumbra; the canvas `filter` draws
+    // nothing in the headless renderer)
+    const off = 1000;
+    const grad = g.createLinearGradient(40 - off, 0, 216 - off, 0);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(1, `rgba(255,255,255,${SHADE.tail})`);
+    g.fillStyle = grad;
+    g.shadowColor = '#fff';
+    g.shadowBlur = SHADE.blur;
+    g.shadowOffsetX = off;
+    g.beginPath();
+    g.arc(64 - off, 64, 24, Math.PI / 2, (3 * Math.PI) / 2);
+    g.arc(192 - off, 64, 24, (3 * Math.PI) / 2, Math.PI / 2);
+    g.closePath();
+    g.fill();
+    const stex = new THREE.CanvasTexture(sv);
+    const sgeo = new THREE.PlaneGeometry(1, 1);
+    sgeo.rotateX(-Math.PI / 2);
+    this.shade = new THREE.Mesh(sgeo, new THREE.MeshBasicMaterial({ color: SHADE.color, map: stex, transparent: true, opacity: SHADE.alpha, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    this.shade.renderOrder = 1;
+    this.shade.visible = false;
+  }
+  /**
+   * lay the painted shadow on the board (the plane y = boardY), thrown from the lamp at `lamp` (world) through the
+   * hand where the picture puts it (the group's own frame, layer 0); amt 0..1 (0 hides it). Call after the group's
+   * matrixWorld is current.
+   */
+  shadeOn(lamp: THREE.Vector3, boardY: number, amt: number) {
+    const m = this.group.matrixWorld;
+    const proj = (q: [number, number]) => {
+      const p = new THREE.Vector3(q[0], q[1], 0).applyMatrix4(m);
+      const k = (lamp.y - boardY) / Math.max(1e-3, lamp.y - p.y);
+      return lamp.clone().add(p.sub(lamp).multiplyScalar(k));
+    };
+    const a = proj(SHADE.from);
+    const b = proj(SHADE.to);
+    const sq = this.group.scale.x;
+    const grip = new THREE.Vector3().setFromMatrixPosition(m);
+    const fade = Math.min(1, Math.max(0, 1 - SHADE.rise * Math.max(0, (grip.y - boardY) / sq - 1)));
+    const w = SHADE.width * sq;
+    // the capsule's caps sit inside the plane's ends (its canvas rect spans 176 of 256 px across, 48 of 128 down)
+    const len = (a.distanceTo(b) + w) / (176 / 256);
+    this.shade.position.set((a.x + b.x) / 2, boardY + 0.002, (a.z + b.z) / 2);
+    this.shade.rotation.set(0, Math.atan2(-(b.z - a.z), b.x - a.x), 0);
+    this.shade.scale.set(len, 1, w / (48 / 128));
+    (this.shade.material as THREE.MeshBasicMaterial).opacity = SHADE.alpha * amt * fade;
+    this.shade.visible = amt * fade > 0.01;
   }
   /**
    * open 0..1 (1 = the thumb swung away, reaching; 0 = closed on the piece); eye = the lens in the group's local
