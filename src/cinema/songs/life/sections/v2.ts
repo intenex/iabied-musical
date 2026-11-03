@@ -54,10 +54,12 @@ const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
 const CUT = 0.08;
 /** 9:16 trucks along the 1945 caption (S1): from, to (panel-local x); S2's ship in 9:16: its centre and the share of
  * R_SHIP's width it keeps (wide enough for THESE MEN WONDER AT A SECOND SUN whole, so the shot holds still) */
-const R_1945_P = [0.42, 1.18];
+const R_1945_P = [0.48, 1.12];
 /** 9:16: the truck along the 1945 caption runs at an even pace with eased ends (cam.ts cruise ramp; window 4: the
- * min-jerk truck peaked at 33.4 px/frame in the middle) */
-const R_1945_RAMP = 0.3;
+ * min-jerk truck peaked at 33.4 px/frame in the middle). Window 11: 0.42 → 1.18 with ramp 0.3 still peaked at 26.9
+ * px/f; the path is shortened (HERE and WAR each kept clear of the frame's edges) and the ramps shortened, so the
+ * cruise is slower */
+const R_1945_RAMP = 0.22;
 /** 9:16 (sweep 7): the tall frame can't hold THESE MEN WONDER AT A SECOND SUN whole over the ship (held at x 3.85 it cut
  * THESE and SUN, so the second sun was never named): it trucks east with the needle as the caption is stitched, from
  * THESE to SUN (as the 1945 caption's truck), framed on the hanging (b-shot HANG_P): from THESE at the frame's west
