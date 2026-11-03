@@ -28,9 +28,10 @@ export const WHOLE_CARD = 0.03;
  * and Panel 7's (window 12) are raised only while their own read is on screen (`hemSillIf`; the read is a cut in and
  * out, so the move is never seen) and hang at LABEL.sill under the dado rail in every other shot: hung under the hem
  * for the whole section they showed at the foot of a neighbour under the read-along (v1's walk S6 at 36.8, which
- * reaches ~1.1 m; ch2's procession wides at 170.0, ~1.12 m; the bridge's sheep shot at 214.0). ch2's and Panel 7's
- * are raised in 9:16 too (`hemSillIf`'s `p9`; ch2 LABEL_HEM9, P7_HEM.p9): held at the tall frame's top under the dado
- * rail they left its lower part bare wall; under the hem the border tops the frame and the dado rail sits low in it.
+ * reaches ~1.1 m; ch2's procession wides at 170.0, ~1.12 m; the bridge's sheep shot at 214.0). Every one is raised
+ * in 9:16 too (window 12; `hemSillIf`'s `p9`; v1 LABELS.hem9, ch1 and ch2 LABEL_HEM9, P7_HEM.p9; ch1's from its shot
+ * on, as the Rise move after it sees the wall): held at the tall frame's top under the dado rail they left its lower
+ * part bare wall; under the hem the border tops the frame and the dado rail sits low in it.
  */
 export const HEM = { gap: 0.045, show: 0.095, tape: 0.25, fill: 0.62 };
 /** where a card's top hangs (world y) in this aspect */

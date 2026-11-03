@@ -84,7 +84,7 @@ const S7 = { y: 0.04, dist: 0.34, pdist: 0.4, push: 0.04 };
  * just under the hem (d-label-shot HEM) and the frame holds them with the lower border across its top (`hemShow` m of
  * cloth: the whole border, the dog and lion over the border's card; the cards' span `hemFill` of the width); `dist` and
  * `aimDrop` were the old wall framing's */
-const LABELS = { after: 0.35, borderX: 3.97, panelX: 3.6, dist: 0.82, pdist: 0.4, split: 0.52, aimDrop: 0.06, paimDrop: 0.0, hemFill: 0.8, hemShow: 0.1 };
+const LABELS = { after: 0.35, borderX: 3.97, panelX: 3.6, dist: 0.82, pdist: 0.4, split: 0.52, aimDrop: 0.06, paimDrop: 0.0, hemFill: 0.8, hemShow: 0.1, hem9: true, pfill: 0.94, ptape: 0.3 };
 /** sweep 7 (Depth): the cloth shots S1-S7 are seen from `yaw`° west of square-on (9:16 `pyaw`; 0 = square-on): the
  * panel recedes east, the stitches' relief catches the window light at a slant, and the lens is opened (`ap`, the
  * aperture's radius in m; `pap` 9:16) so the near and far cloth soften while the aim stays sharp (clothEye) */
@@ -192,8 +192,8 @@ const section: CinemaSection = {
     // 16:9: the two cards hang just under the hem (d-label-shot HEM: the border's card under its dog and lion) only in
     // their own shot, a cut in and out; in every other shot under the dado rail (raised, they showed at the foot of the
     // walk's whole-row frame S6 under the read-along, 36.8)
-    hall.hangLabel(labBorder, 'p4', LABELS.borderX, hemSillIf(por, shot === 8));
-    hall.hangLabel(labPanel, 'p4', LABELS.panelX, hemSillIf(por, shot === 8));
+    hall.hangLabel(labBorder, 'p4', LABELS.borderX, hemSillIf(por, shot === 8, LABELS.hem9));
+    hall.hangLabel(labPanel, 'p4', LABELS.panelX, hemSillIf(por, shot === 8, LABELS.hem9));
     const fov = por ? S1.pfov : S1.fov;
     let pos: THREE.Vector3;
     let target: THREE.Vector3;
@@ -275,6 +275,13 @@ const section: CinemaSection = {
       if (!por) {
         // 16:9: both cards under the hem, the lower border's dog and lion across the frame's top (d-label-shot HEM)
         const h = hemPose([labBorder, labPanel], 32, cin.aspect, { fill: LABELS.hemFill, show: LABELS.hemShow });
+        pos = h.pos;
+        target = h.target;
+      } else if (LABELS.hem9) {
+        // 9:16 (window 12): each card under the hem in turn, the lower border across the frame's top (the dog and the
+        // dead lion over the border's card), the read-along under it; was the card at the top over bare wall
+        const second = ft >= labelsT + LABELS.split * (T.end - labelsT);
+        const h = hemPose([second ? labPanel : labBorder], 54, cin.aspect, { fill: LABELS.pfill, tape: LABELS.ptape });
         pos = h.pos;
         target = h.target;
       }
