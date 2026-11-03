@@ -68,10 +68,13 @@ const JOIN_LAG = 0.35;
  * sit on the dark to its left. O1_MOVES: each move starts `lead` s before its word and runs `dur` s, a min-jerk ease
  * in log size (an even zoom: no kick as it starts or lands; sweep 7: the push to the stack was a 1.1 s cubic,
  * 27 px a frame with a 4.2 px/frame² kink at 185.0).
+ * 9:16 `whole` stands a little wider and aims a little low on the screen (1040, 0.55; was 1000, 0.5), so the phone's
+ * bottom edge clears THE LOG's printout strip under it (`LYRIC.O1.p`, place 0.93): it lay across the lower bezel
+ * as the lock screen woke (183.7-184.4).
  */
 const O1 = {
   l: { whole: [900, 0.5], stack: [470, 0.39], card: [580, 0.45], right: 0.15 },
-  p: { whole: [1000, 0.5], stack: [740, 0.4], card: [770, 0.45], right: 0 },
+  p: { whole: [1040, 0.55], stack: [740, 0.4], card: [770, 0.45], right: 0 },
 };
 const O1_MOVES = { stack: { lead: 0.35, dur: 1.55 }, card: { lead: 0.1, dur: 1.1 } };
 /** O3: the chat (size, v): the header to the field at first → after "cancer." the bubbles and the empty strip */
