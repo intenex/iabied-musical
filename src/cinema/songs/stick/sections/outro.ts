@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, lerp } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { PS } from '../palette.ts';
@@ -20,12 +21,12 @@ import { voiceWords } from './talk.ts';
  * the guns anyway).
  *
  * One continuous shot, keyed to the two spoken lines (outro-time.ts):
- *   A  229.3 → "This"-CRANE_LEAD  out of the final's black: the fire low in its brazier; THE SKEPTIC sits on his
+ *   A  229.3 → "beach"+CRANE_AFTER  out of the final's black (the camera holds still): the fire low in its brazier; THE SKEPTIC sits on his
  *                                 stone beside it, facing the fire, his back to the sea, knapping obsidian for his
  *                                 blade (a core on a pad on his thigh, an antler billet; a flake on "beach" and one
  *                                 every bar after), calm and dignified; his scroll unfurls
  *                                                             "We'll beat them on the beach."
- *   B  → "mind" + MIND_HOLD       the camera cranes up over him toward the sea: THE LOOKOUT stands at the waterline
+ *   B  → "mind"+CRANE_LAND        the camera cranes up over him toward the sea in one min-jerk move: THE LOOKOUT stands at the waterline
  *                                 facing the other way, out to the horizon, where the lattice MIND hangs over the
  *                                 paper sea where the ship was (builder B's ship at toMind = 1); her thin whisper-
  *                                 scroll; focus racks to the mind on "ship", it brightens on "mind"
@@ -60,9 +61,15 @@ const KNAP_N = 5;
 /** the strikes are fast: more sub-frames for this long round each contact (smooth motion blur, no copies) */
 const KNAP_SAMPLES = 20;
 const KNAP_SAMPLE_WINDOW = 0.22;
-/** B: the crane starts this long before "This" and lands this long after "ship" */
-const CRANE_LEAD = 1.5;
-const CRANE_TAIL = 0.7;
+/** B: the crane starts this long after "beach" ends (he has struck his flake and looks at the edge) and lands this
+ *  long after "mind" ends: one min-jerk move over the whole gap, the position along the arc and the lens's pan and tilt
+ *  on the same clock (sweep 7: it ran 1.5 s before "This" to 0.7 s after "ship" on an in-out cubic, its aim sliding
+ *  from a point 3 m away to one 55 m away on a second smoothstep: a cusp at its middle, the aim lagging the rise and
+ *  then catching up, 9:16 peak 38 px/frame with kinks at 233.2-234.7, 16:9 28) */
+const CRANE_AFTER = 0.35;
+const CRANE_LAND = 0.25;
+/** B: the crane's arc, m (up, toward the sea) at its middle on top of the straight line from A to B */
+const CRANE_ARC = { y: 0.45, z: 0.5 };
 /** B: focus racks to the mind on "ship" over RACK s; the mind brightens on "mind" */
 const RACK = 0.8;
 const MIND_GLOW = [0.22, 0.38] as const;
@@ -91,9 +98,11 @@ const SHIELD_AT = new THREE.Vector3(-2.45, 0, 0.3);
 const LOOKOUT_LIFT = 0.28;
 /** camera: A close on the skeptic, B high over his shoulder on the sea (16:9 / 9:16) */
 const CAM = {
-  /** A: from his front-left, turned ~30° toward the sea on his right, so the mind (far left) stays out of frame */
-  a: { pos: new THREE.Vector3(-2.25, 0.82, 3.1), tgt: new THREE.Vector3(-0.6, 0.68, 0.35), fov: 34 },
-  aP: { pos: new THREE.Vector3(-2.45, 0.95, 3.75), tgt: new THREE.Vector3(-0.75, 0.8, 0.1), fov: 50 },
+  /** A: from his front-left, turned ~30° toward the sea on his right, so the mind (far left) stays out of frame. It
+   *  holds still while he speaks (sweep 7: it pushed in 12% of the way to its aim and then pulled back on the crane, a
+   *  hesitation; these are the pushed-in framings, held) */
+  a: { pos: new THREE.Vector3(-2.052, 0.803, 2.77), tgt: new THREE.Vector3(-0.6, 0.68, 0.35), fov: 34 },
+  aP: { pos: new THREE.Vector3(-2.246, 0.932, 3.312), tgt: new THREE.Vector3(-0.75, 0.8, 0.1), fov: 50 },
   /** B: up and back to his left: the mind far out over the sea, upper left; the lookout at the waterline looking
    *  out at it; him by the fire facing it (his back to the mind); the fire at the right */
   b: { pos: new THREE.Vector3(-3.5, 1.3, 4.8), tgt: new THREE.Vector3(11.0, -0.8, -53.4), fov: 40 },
@@ -130,7 +139,12 @@ const knapHits = () =>
   Array.from({ length: KNAP_N }, (_, i) => T.beach + KNAP_LAG + i * KNAP_EVERY + (i ? KNAP_JITTER * Math.sin(i * 2.3 + 0.7) : 0));
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-const craneK = (t: number) => easeInOutCubic(seg(t, T.this - CRANE_LEAD, T.ship + CRANE_TAIL));
+const craneK = (t: number) => minJerk(seg(t, T.beachEnd + CRANE_AFTER, T.mindEnd + CRANE_LAND));
+/** the lens's heading (yaw, pitch) looking from `pos` at `tgt` */
+const heading = (pos: THREE.Vector3, tgt: THREE.Vector3) => {
+  const d = tgt.clone().sub(pos).normalize();
+  return { yaw: Math.atan2(d.x, -d.z), pitch: Math.asin(d.y) };
+};
 const fireOutK = (t: number) => smooth(seg(t, T.mindEnd + FIRE_LAG, T.mindEnd + FIRE_LAG + FIRE_OUT));
 const fireAt = (t: number) => FIRE_LOW * (1 - fireOutK(t));
 const mindGlow = (t: number) => {
@@ -143,14 +157,15 @@ function camFor(ctx: SectionCtx, t: number) {
   const a = P ? CAM.aP : CAM.a;
   const b = P ? CAM.bP : CAM.b;
   const k = craneK(t);
-  // A: a slow push on him while he speaks
-  const push = smooth(seg(t, T.t0, T.this - CRANE_LEAD)) * 0.12;
-  const aPos = a.pos.clone().lerp(a.tgt, push);
-  const pos = aPos.lerp(b.pos, k);
-  // arc the crane up and round (no straight line)
-  pos.y += Math.sin(Math.PI * k) * 0.45;
-  pos.z += Math.sin(Math.PI * k) * 0.5;
-  const tgt = a.tgt.clone().lerp(b.tgt, smooth(k));
+  // A holds; B: the crane up and back along an arc (no straight line), the lens panning and tilting on the same clock
+  const pos = a.pos.clone().lerp(b.pos, k);
+  pos.y += Math.sin(Math.PI * k) * CRANE_ARC.y;
+  pos.z += Math.sin(Math.PI * k) * CRANE_ARC.z;
+  const ha = heading(a.pos, a.tgt);
+  const hb = heading(b.pos, b.tgt);
+  const yaw = lerp(ha.yaw, hb.yaw, k);
+  const pitch = lerp(ha.pitch, hb.pitch, k);
+  const tgt = pos.clone().add(V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(10));
   // C: a last slow drift toward the horizon
   const drift = smooth(seg(t, T.mindEnd, T.end)) * 0.5;
   pos.add(V(-0.12, 0.06, -1).multiplyScalar(drift));
