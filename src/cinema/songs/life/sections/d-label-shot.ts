@@ -28,14 +28,16 @@ export const WHOLE_CARD = 0.03;
  * and Panel 7's (window 12) are raised only while their own read is on screen (`hemSillIf`; the read is a cut in and
  * out, so the move is never seen) and hang at LABEL.sill under the dado rail in every other shot: hung under the hem
  * for the whole section they showed at the foot of a neighbour under the read-along (v1's walk S6 at 36.8, which
- * reaches ~1.1 m; ch2's procession wides at 170.0, ~1.12 m; the bridge's sheep shot at 214.0).
+ * reaches ~1.1 m; ch2's procession wides at 170.0, ~1.12 m; the bridge's sheep shot at 214.0). ch2's and Panel 7's
+ * are raised in 9:16 too (`hemSillIf`'s `p9`; ch2 LABEL_HEM9, P7_HEM.p9): held at the tall frame's top under the dado
+ * rail they left its lower part bare wall; under the hem the border tops the frame and the dado rail sits low in it.
  */
 export const HEM = { gap: 0.045, show: 0.095, tape: 0.25, fill: 0.62 };
 /** where a card's top hangs (world y) in this aspect */
 export const hemSill = (portrait: boolean) => (portrait ? LABEL.sill : HANGING.bottom - HEM.gap);
-/** where a card's top hangs this frame: under the hem (16:9) only while its own read is on screen (`own`, chosen on
- * the frame time, so a cut hides the move), else under the dado rail */
-export const hemSillIf = (portrait: boolean, own: boolean) => (own ? hemSill(portrait) : LABEL.sill);
+/** where a card's top hangs this frame: under the hem (16:9; 9:16 too with `p9`) only while its own read is on screen
+ * (`own`, chosen on the frame time, so a cut hides the move), else under the dado rail */
+export const hemSillIf = (portrait: boolean, own: boolean, p9 = false) => (own ? hemSill(portrait && !p9) : LABEL.sill);
 /** 16:9: the square-on pose that frames `labs` (cards hung side by side at hemSill) with the hem across the top
  * (`tape`: the read-along's share at the frame's foot, more where its panel grows taller than one line's) */
 export function hemPose(labs: WlLabel[], fov: number, aspect: number, o: { fill?: number; show?: number; tape?: number } = {}) {
@@ -92,9 +94,11 @@ export function readBlocks(lab: WlLabel, cin: Cinema, fov: number, steps: [numbe
 
 /** where along Panel 7 (panel-x, m) the sheep huddle in the lower border and the label hangs under them: just east of where the morning sun's patch ends on the wall (sunAt: lit to ≈4.75, shade from ≈4.8 at 214 s), so they huddle in the dark with the people in the sun beside them (wl-border BORDER_PANEL.p7 matches) */
 export const P7_LABEL_X = 5.0;
-/** 16:9: the card's share of the frame's width at most (hemPose's `fill`; the height of the border, the card and the
- * read-along's share usually sets the frame) */
-const P7_HEM = { fill: 0.62 };
+/** the card under the hem in its own read (hemPose): 16:9 the card's share of the frame's width at most (`fill`; the
+ * height of the border, the card and the read-along's share usually sets the frame); 9:16 too (`p9`, window 12: held
+ * at the frame's top under the dado rail it left the lower half of the tall frame bare wall, 217.0), the card at most
+ * `pfill` of the width, the read-along's share `ptape` under it */
+export const P7_HEM = { fill: 0.62, p9: true, pfill: 0.94, ptape: 0.3 };
 /** the hold: from when the camera has come down to the label, how slowly it drifts in (m over the hold) */
 const DRIFT = 0.03;
 /** the shot's fixed time base: the hold drifts from HOLD0 (s, the bridge's "frightened") */
@@ -127,7 +131,7 @@ export class LabelShot {
    * P0: a cut in and out), else under the dado rail (it showed at the foot of the sheep shot, 214.0, under the
    * read-along) */
   hang(cin: Cinema, own: boolean) {
-    const y = hemSillIf(cin.portrait, own) - this.lab.h / 2;
+    const y = hemSillIf(cin.portrait, own, P7_HEM.p9) - this.lab.h / 2;
     if (this.lab.group.position.y !== y) {
       this.lab.group.position.y = y;
       this.lab.group.updateMatrixWorld(true);
@@ -138,6 +142,11 @@ export class LabelShot {
   pose(cin: Cinema, t: number, ft = t) {
     const P = cin.portrait;
     const fov = P ? 40 : 30;
+    if (P && P7_HEM.p9) {
+      // 9:16: the card under the hem (hang), the sheep's border across the frame's top, the read-along under the card
+      const h = hemPose([this.lab], fov, cin.aspect, { fill: P7_HEM.pfill, tape: P7_HEM.ptape });
+      return { pos: h.pos, target: h.target, fov, focus: h.focus };
+    }
     if (P) {
       // 9:16: the whole card filling the width (READ9_SPLIT: the heading and Lewis's paragraph, then the gloss and
       // the AI line)

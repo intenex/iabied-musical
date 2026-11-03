@@ -67,6 +67,10 @@ const LABEL_EXPOSURE = 0.5;
 /** 16:9: the read-along's share of the frame's foot the card keeps clear of (d-label-shot hemPose `tape`): the panel
  * grows to ~27% as it swaps to "It's not over" (179.5), over the card's foot at HEM's 0.25 */
 const LABEL_TAPE = 0.3;
+/** 9:16 (window 12): the card under the hem in its own shot too, framed as 16:9 (`on`; it was held at the frame's top
+ * under the dado rail, the lower part of the tall frame bare wall, 178.0): the card at most `fill` of the width, the
+ * read-along's share `tape` under it */
+const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.28 };
 /** the label under the panel (panel-local x of its centre): in the shade west of the sun patch (sunAt ≈ 0 at 177 s) */
 const LABEL_X = 1.6;
 
@@ -150,8 +154,9 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
       // 16:9: the card under the procession's hem, the cloth's lower border across the frame's top (d-label-shot HEM),
       // held still (as ch1's and v1's: a push in took the card's foot under the read-along, 179.5);
       // 9:16: the card in the frame's upper part; the read-along line under it; drifting a little closer as it's read
-      const p = por ? label.frameOn({ fov: FOV, aspect: cin.aspect, fill: 0.94 }) : hemPose([label], FOV, cin.aspect, { tape: LABEL_TAPE });
-      if (por) {
+      const hem = !por || LABEL_HEM9.on;
+      const p = !hem ? label.frameOn({ fov: FOV, aspect: cin.aspect, fill: 0.94 }) : hemPose([label], FOV, cin.aspect, por ? { fill: LABEL_HEM9.fill, tape: LABEL_HEM9.tape } : { tape: LABEL_TAPE });
+      if (!hem) {
         const up = new THREE.Vector3(0, 1, 0);
         const th = Math.tan(((FOV / 2) * Math.PI) / 180) * p.focus;
         p.pos.addScaledVector(up, -th * 0.22);
@@ -206,7 +211,7 @@ const section: CinemaSection = {
     const sh = shotAt(sub.frameT);
     // 16:9: the card just under the hem (d-label-shot HEM) only in its own shot, a cut in and out; under the dado rail
     // in every other (raised, it showed at the foot of the procession's wides under the read-along, 170.0)
-    stage.hall.hangLabel(label, 'p6', LABEL_X, hemSillIf(ctx.cin.portrait, sh.id === 'label'));
+    stage.hall.hangLabel(label, 'p6', LABEL_X, hemSillIf(ctx.cin.portrait, sh.id === 'label', LABEL_HEM9.on));
     const pose = camera(ctx, sh, sub.t);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     // the label is printed card: metered on its face it reads as paper, not as a lamp

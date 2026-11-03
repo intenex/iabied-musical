@@ -13,7 +13,7 @@ const ss = (a: number, b: number, x: number) => smooth(seg(x, a, b));
 import { SamplerFrame } from './prayer-frame.ts';
 import { SC } from './prayer-sampler.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { LabelShot, LABEL_W, readBlocks, READ9_SPLIT } from './d-label-shot.ts';
+import { LabelShot, LABEL_W, readBlocks, READ9_SPLIT, P7_HEM } from './d-label-shot.ts';
 import { panel7 } from './bridge-panel.ts';
 
 /**
@@ -178,11 +178,11 @@ const section: CinemaSection = {
     group.add(frame.group);
     // the bridge's last shot, held across the cut (Panel 7's label)
     labelShot = await LabelShot.create(cin, group);
-    // 16:9: P0 holds the card under Panel 7's hem with the lower border across the frame's top (d-label-shot HEM), so
-    // the border (the huddled sheep over the card) is built here too, the bridge's own items (bridge-panel panel7)
-    if (!cin.portrait) {
+    // P0 holds the card under Panel 7's hem with the lower border across the frame's top (d-label-shot HEM, P7_HEM),
+    // so the border (the huddled sheep over the card) is built here too, the bridge's own items (bridge-panel panel7)
+    if (!cin.portrait || P7_HEM.p9) {
       const lower = (it: { id?: string; path?: number[][] }) => (it.id ?? '').startsWith('life.border.border.lower') || (it.id === 'life.border.border.dawnThread' && (it.path?.[0]?.[1] ?? 1) < 0.2);
-      hall.addWork({ items: panel7(false).items.filter((it) => lower(it as { id?: string; path?: number[][] })) }, 'p7', { seed: 7 });
+      hall.addWork({ items: panel7(cin.portrait).items.filter((it) => lower(it as { id?: string; path?: number[][] })) }, 'p7', { seed: 7 });
     }
     // compile every shader up front (a heavy section's first frame must never come back blank)
     await hallWarm(ctx);
