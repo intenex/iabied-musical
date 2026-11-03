@@ -519,7 +519,6 @@ export class Page {
   }
 }
 
-/** an engraved steam billow: a cluster of lobes, each an outline arc with two or three inner hatch arcs */
 /** a billow's silhouette (its lobes' discs and its middle), grown by `pad` px: filled, for KNOCK */
 function billowFill(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number, pad: number) {
   const lobes = 5;
@@ -534,6 +533,7 @@ function billowFill(c: CanvasRenderingContext2D, x: number, y: number, r: number
     c.fill();
   }
 }
+/** an engraved steam billow: a cluster of lobes, each an outline arc with two or three inner hatch arcs */
 function billow(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number, lw: number) {
   c.lineWidth = lw;
   const lobes = 5;
