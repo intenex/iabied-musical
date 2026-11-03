@@ -68,8 +68,6 @@ const HOSTESS_YAW = 0.7;
 const HOSTESS_KEY = 0.55;
 /** the cards: where they hang (stage-local) */
 const CARD_AT = { predicted: new THREE.Vector3(-1.2, 1.78, 0.75), happened: new THREE.Vector3(1.2, 1.78, 0.75) };
-/** the house camera for the floor (clear of A's TV cameras: above their heads, off their axis) */
-const HOUSE = { l: new THREE.Vector3(0.0, 1.75, 6.6), p: new THREE.Vector3(0.0, 2.0, 8.6) };
 /** the crane: from the foot of the shaft (over the plaques) up A's fly tower, braking just below its ceiling sign
  *  (y 74 on the back wall), seen from below so the shaft climbs on above it; 9:16 lower, so the 11 m sign fits */
 const CRANE_FOOT = new THREE.Vector3(0, 2.8, 2.2);
@@ -95,9 +93,17 @@ const CEILING_PULSE = 0;
  *  showed, in boiling specks; with the box inset (br2-tower.ts SHAFT.hazeInset) the whole haze shows, smooth, at this
  *  level for the same overall glow) */
 const CEILING_HAZE = 0.3;
-/** L/F (16:9): square on the whole finished row (L lands plaque 5 in it; F pushes SQUARE_PUSH m in over the line) */
-const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.55, 6.9), tgt: new THREE.Vector3(0, 0.62, 2.7) };
-const SQUARE_PUSH = 0.35;
+/** L/F (16:9): square on the whole finished row (L lands plaque 5 in it; F pushes SQUARE_PUSH m in over the line).
+ *  Sweep 7: back from z 6.9 (push 0.35), which cut plaques 1 and 5 (the payoff, A NARROW AI) at the frame's edges;
+ *  now all five plates (x ±3.39 m) sit inside the frame with a margin at both ends of the push */
+const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.6, 8.5), tgt: new THREE.Vector3(0, 0.62, 2.7) };
+const SQUARE_PUSH = 0.22;
+/** F (9:16): square on the row's middle from the house, the same slow push in (`push` m) on a held lens (sweep 7: it
+ *  panned from slot 5 to the middle and widened 50 -> 62 in 1.35 s, 54 px a frame; L's close now shows plaque 5) */
+const SQUARE_P = { pos: new THREE.Vector3(0.0, 2.0, 9.3), tgt: new THREE.Vector3(0, 0.75, 2.6), push: 0.3, fov: 62 };
+/** br2: the show's camera 2 rolled aside to stage left of the house (its slot, x 1.35, stood in the lower right of the
+ *  16:9 floor view from SQUARE_ON's distance); out of every br2 frame in both aspects */
+const CAM2_AT = { pos: new THREE.Vector3(-2.7, -1.0, 5.9), yaw: -0.24 };
 /** N: the slow orbit round the ribbon, from this angle to this (rad) */
 const N_START = -0.2;
 const N_END = 0.35;
@@ -119,7 +125,10 @@ const L_CUT_P = 0.2;
  *  "mind" (round 3: the slow pan from card to card, "If" to "mind", held PREDICTED still for under half a second,
  *  144.2-144.6; now about 1.2 s each) */
 const CARD_CUT_P = 0.12;
-const FLOOR_P = { pos: new THREE.Vector3(2.55, 1.3, 5.3), tgt: new THREE.Vector3(2.84, 0.72, 2.85) };
+/** L (9:16): the close on slot 5, from house right along the line from the HAPPENED card through the plaque, so the
+ *  card hangs above plaque 5 as its reason, the plinth's ALPHAFOLD beside it (sweep 7: square on, the top half was an
+ *  empty curtain and pillar over a plaque in the lower third) */
+const FLOOR_P = { pos: new THREE.Vector3(4.5, 1.6, 5.25), tgt: new THREE.Vector3(2.84, 1.04, 2.95) };
 /** the climb ends (the brake) this long before the section's end: the hold on the sign */
 const CRANE_HOLD = 0.3;
 /** the climb starts this long after "floor" */
@@ -265,9 +274,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   }
   const w = 0;
   const rise = climbCurve(w);
-  const a = P ? { pos: HOUSE.p.clone().add(V(2.3, 0, 0)), tgt: V(2.85, 0.9, 2.2) } : { pos: SQUARE_ON.pos.clone(), tgt: SQUARE_ON.tgt.clone() };
+  const a = P ? { pos: SQUARE_P.pos.clone(), tgt: SQUARE_P.tgt.clone() } : { pos: SQUARE_ON.pos.clone(), tgt: SQUARE_ON.tgt.clone() };
   // square on the whole finished row, all five plaques under the lit header, the read-along on the dark riser below
-  const b = { pos: P ? V(0.0, 2.0, 9.0) : SQUARE_ON.pos.clone().add(V(0, 0, -SQUARE_PUSH)), tgt: P ? V(0, 0.75, 2.6) : SQUARE_ON.tgt.clone() };
+  const b = { pos: P ? SQUARE_P.pos.clone().add(V(0, 0, -SQUARE_P.push)) : SQUARE_ON.pos.clone().add(V(0, 0, -SQUARE_PUSH)), tgt: P ? SQUARE_P.tgt.clone() : SQUARE_ON.tgt.clone() };
   // the foot of the shaft: over the plaques, looking up the tower
   const foot = CRANE_FOOT.clone();
   const high = P ? CRANE_END.p.clone() : CRANE_END.l.clone();
@@ -282,7 +291,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     tgt.copy(upAim(pos)).lerp(sign.clone().add(V(0, SIGN_AIM_UP, 0)), smooth(seg(w, SIGN_FIND[0], SIGN_FIND[1])));
   }
   // (16:9 holds its lens while it pushes: widening it as well read as a dolly zoom)
-  const fov = lerp(P ? lerp(50, 62, u) : 42, P ? 72 : 54, v);
+  const fov = lerp(P ? SQUARE_P.fov : 42, P ? 72 : 54, v);
   return { pos, tgt, fov: lerp(fov, P ? 66 : 46, smooth(seg(w, 0.6, 1))), ap: v > 0.2 ? 0 : 0.008, focus: v > 0.2 ? 40 : pos.distanceTo(rowC) };
 }
 
@@ -408,6 +417,7 @@ const section: CinemaSection = {
       // a warm follow spot finds the hostess whenever she is in shot (the ribbon's blue alone made her a ghost)
       follow: s === 'L' || s === 'F' ? { level: HOSTESS_KEY * (1 - tower), target: HOSTESS_AT.clone().setY(1.3), radius: 0.75 } : undefined,
       pulse: tower ? CEILING_PULSE : 1,
+      cams: [undefined, CAM2_AT, undefined],
     });
     // ---- grade: colour returns with the blue
     const G = cin.grade;

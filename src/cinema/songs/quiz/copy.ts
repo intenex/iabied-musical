@@ -196,6 +196,8 @@ export const V2 = {
     label: ['SEALED, C.'],
     marker: 'L',
     warn: 'DO NOT OPEN',
+    /** printed along the film's clear edge (a generic imprint, no brand) */
+    edge: 'SAFETY FILM',
   },
   /** shot F1/F2: the radiologist's grease-pencil notes on the film */
   wax: { chips: 'MEMORY CHIPS', radio: 'RADIO WAVES!' },
@@ -413,4 +415,6 @@ export const OUTRO = {
   plinthSub: 'CONTENTS: UNKNOWN',
   /** shot D "Join us next week, when our contestant is all of humanity!": the podium's split-flap nameplate riffles to this on "humanity" (src: lyrics) */
   contestant: 'HUMANITY',
+  /** shot E1 "…all of humanity!": the red boxes over the doors in the house's back wall, behind the audience (sections/outro-house.ts) */
+  exit: 'EXIT',
 };

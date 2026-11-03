@@ -121,6 +121,13 @@ export const TAG_HANG = {
 const G = 9.81;
 /** the X-ray film: the density's colour (bright = dense) and the film base */
 export const XRAY = { ink: '#CFE2FF', bg: '#0D1726' };
+/** the X-ray's density per material class (film brightness per unit path through the part; sweep 7: metal brighter,
+ *  the board and plastic fainter, so the drives, the PSU's coil and fan, the screws and the chips read as the dense
+ *  parts over a faint board, like bone over flesh; the board and plastic were as grey as the metal) */
+export const XRAY_DENSITY = { board: 0.045, chip: 0.55, band: 0.02, basic: 0.04, metal: 0.7, alloy: 0.34, plastic: 0.045 };
+/** the share of a part's density a sheet shows face-on (the rest grows toward its edges, where the ray crosses more of
+ *  it): lower, so the case's face-on walls veil the inside less (was 0.07) */
+const XRAY_FACE = 0.035;
 
 export interface ComputerOpts {
   eject: Record<PartId, number>;
@@ -1004,7 +1011,7 @@ export class Computer {
           varying vec3 vN; varying vec3 vV; varying vec2 vUv;
           void main(){
             float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-            float th = 0.07 + 0.93 * pow(f, 3.0);
+            float th = ${XRAY_FACE.toFixed(3)} + ${(1 - XRAY_FACE).toFixed(3)} * pow(f, 3.0);
             float d = uD * th;
             if (uHasMap > 0.5) d = uD * (0.12 + 1.4 * texture2D(uMap, vUv).r);
             gl_FragColor = vec4(uCol * (d + uGlow), 1.0);
@@ -1021,15 +1028,16 @@ export class Computer {
       if (!m.isMesh) return;
       const mat = m.material as THREE.MeshStandardMaterial;
       let x: THREE.ShaderMaterial;
-      if (mat === this.boardMat) x = mk(0.07, this.boardMat.emissiveMap!);
+      const D = XRAY_DENSITY;
+      if (mat === this.boardMat) x = mk(D.board, this.boardMat.emissiveMap!);
       else if (chipSet.has(m)) {
-        x = mk(0.42);
+        x = mk(D.chip);
         this.xrChip.set(m, this.chipMeshes.indexOf(m));
-      } else if (m === this.band) x = mk(0.02);
-      else if ((mat as unknown as THREE.MeshBasicMaterial).isMeshBasicMaterial) x = mk(0.05);
-      else if ((mat.metalness ?? 0) >= 0.9) x = mk(0.5);
-      else if ((mat.metalness ?? 0) >= 0.35) x = mk(0.26);
-      else x = mk(0.07);
+      } else if (m === this.band) x = mk(D.band);
+      else if ((mat as unknown as THREE.MeshBasicMaterial).isMeshBasicMaterial) x = mk(D.basic);
+      else if ((mat.metalness ?? 0) >= 0.9) x = mk(D.metal);
+      else if ((mat.metalness ?? 0) >= 0.35) x = mk(D.alloy);
+      else x = mk(D.plastic);
       this.xr.push({ mesh: m, normal: m.material, xray: x });
     });
   }
