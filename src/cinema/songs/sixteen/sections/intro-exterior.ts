@@ -97,6 +97,10 @@ const SUN_SHADOW = { half: 46, map: 4096, opacity: 0.74, tint: '#141c2e' };
  *  far a damp reflection streaks toward the lens (reflection-texture texels per tap), how much darker wet asphalt is,
  *  the reflection's resolution (share of the frame) */
 const WET = { puddle: [0.635, 0.66], damp: 0.14, streak: 11, darken: 0.3, res: 0.5, mirror: 0.72 };
+/** (sweep 7, eighth pass) one broad puddle in O8's 16:9 foreground, across the bays where the lens sees the lit
+ *  entrance, the green windows and the coping mirrored (centre x, z in the set's metres; radii; how ragged its edge
+ *  is; `ripple` the mirror's faint ripple, in reflection texels, on every puddle), so the near asphalt holds the building's reflection instead of bare damp tarmac. Morning only (dry at night) */
+const HERO_PUDDLE = { x: -4.2, z: 36.5, rx: 7.0, rz: 8.5, ragged: 0.45, ripple: 3.0 };
 const SUNV = `vec3(${SUN_DIR.x.toFixed(4)}, ${SUN_DIR.y.toFixed(4)}, ${SUN_DIR.z.toFixed(4)})`;
 const SKY_FRAG = /* glsl */ `
   ${NOISE}
@@ -231,8 +235,14 @@ const GROUND_FRAG = /* glsl */ `
     vec3 Vd = normalize(cameraPosition - vW);
     float fres = 0.03 + 0.97 * pow(1.0 - max(Vd.y, 0.0), 5.0);
     float puddle = smoothstep(${WET.puddle[0].toFixed(3)}, ${WET.puddle[1].toFixed(3)}, fbm3(vec3(q * 0.16, 2.0)) + 0.06 * vnoise(vec3(q * 1.3, 5.0)));
+    // (eighth pass) the broad puddle in O8's foreground: a ragged blob (fbm on its edge, finer lobes at the rim)
+    vec2 hq = (q - vec2(${HERO_PUDDLE.x.toFixed(2)}, ${HERO_PUDDLE.z.toFixed(2)})) / vec2(${HERO_PUDDLE.rx.toFixed(2)}, ${HERO_PUDDLE.rz.toFixed(2)});
+    float hr = length(hq) + ${HERO_PUDDLE.ragged.toFixed(2)} * (fbm3(vec3(q * 0.3, 11.0)) - 0.5) + 0.08 * (vnoise(vec3(q * 1.6, 13.0)) - 0.5);
+    puddle = max(puddle, 1.0 - smoothstep(0.86, 0.9, hr));
     float rough = 1.0 - puddle;
     vec2 jit = vec2(vnoise(vec3(q * 2.6, 1.0)) - 0.5, vnoise(vec3(q * 2.6, 8.0)) - 0.5) * uRTexel * 6.0 * rough;
+    // (eighth pass) a faint ripple on the puddles' mirror, so it reads as water, not a polished floor
+    jit += vec2(vnoise(vec3(q * 3.5, 21.0)) - 0.5, vnoise(vec3(q.x * 2.0, q.y * 7.0, 23.0)) - 0.5) * uRTexel * ${HERO_PUDDLE.ripple.toFixed(1)} * puddle;
     vec3 R = vec3(0.0);
     for (int k = -3; k <= 3; k++) {
       vec4 u = vRUv;
