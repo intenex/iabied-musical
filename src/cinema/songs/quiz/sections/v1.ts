@@ -140,7 +140,9 @@ const LYRIC_PLACE: Record<string, { l: { y: number; x?: number; w?: number }; p:
   // all through the push)
   S2: { l: { y: 0.75 }, p: { y: 0.92 } },
   S3: { l: { y: 0.88 }, p: { y: 0.88 } },
-  S4: { l: { y: 0.9 }, p: { y: 0.9 } },
+  // 9:16 S4: four rows over the plinth's drum, then camera 2's dark body as it rolls in (sweep 7: at 0.9 the line lay
+  // on the soft foreground THE FLOOR sign's lit letters, and "can you" washed out on the bright DO)
+  S4: { l: { y: 0.9 }, p: { y: 0.7, x: 0.3, w: 0.5 } },
   S5a: { l: { y: 0.9 }, p: { y: 0.9 } },
   S5b: { l: { y: 0.86, x: 0.79, w: 0.36 }, p: { y: 0.94 } },
   S6: { l: { y: 0.5, x: 0.78, w: 0.36 }, p: { y: 0.14 } },
