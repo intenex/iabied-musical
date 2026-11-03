@@ -9,6 +9,7 @@ import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-for
 import { readout } from './v2b-hud.ts';
 import { PS } from '../palette.ts';
 import { v2aTimes, type V2aTimes } from './v2a-time.ts';
+import { L_START, forgePull, pullClock, type PullClock } from './v2-pull.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { easeIO } from '../../../kit/motion.ts';
 
@@ -110,7 +111,8 @@ const CAM = {
   /** E5, on "runs cold": the insert on the frost spreading over the valve, the nozzle and the trough's iron */
   E5: { l: { pos: new THREE.Vector3(1.68, 1.0, -0.12), tgt: new THREE.Vector3(1.37, 0.87, -0.58), fov: 36 }, p: { pos: new THREE.Vector3(1.62, 1.08, 0.02), tgt: new THREE.Vector3(1.36, 0.92, -0.58), fov: 50 } },
   F: { l: { pos: new THREE.Vector3(0.62, 1.36, 1.95), tgt: new THREE.Vector3(0.45, 1.27, -0.5), fov: 34 }, p: { pos: new THREE.Vector3(0.45, 1.4, 2.3), tgt: new THREE.Vector3(0.4, 1.3, -0.5), fov: 50 } },
-  G: { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 } },
+  /** G = v2b L's start (./v2-pull.ts L_START): it holds, then pulls back from "how" on through the match cut into v2b */
+  G: L_START,
 };
 const APERTURE = { wide: 0.035, close: 0.02 };
 /** the woodcut night grade */
@@ -121,6 +123,8 @@ interface State {
   forge: Forge;
   T: V2aTimes;
   hits: number[];
+  /** the G → v2b L pull-back's clock */
+  pull: PullClock;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -162,7 +166,7 @@ const section: CinemaSection = {
     const hits = hitsOf(T);
     const forge = new Forge(ctx.cin, { hits });
     ctx.group.add(forge.group);
-    ST.set(ctx, { forge, T, hits });
+    ST.set(ctx, { forge, T, hits, pull: pullClock(ctx) });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -376,11 +380,13 @@ const section: CinemaSection = {
       ap = APERTURE.close;
       focus = pos.distanceTo(forge.anchor('handF'));
     } else {
-      c = CAM.G[k];
-      pos = c.pos.clone();
-      tgt = c.tgt.clone();
-      fov = c.fov;
-      pos.lerp(tgt, 0.06 * easeInOutCubic(seg(t, T.and4, T.toldEnd)));
+      // G holds on the smith and the card, then the pull-back to the whole forge (v2b L) starts after "how" and runs on
+      // through the cut, one move on one clock (./v2-pull.ts). It used to push in 6% and cut back to the un-pushed
+      // framing, so the picture jumped back and the move reversed across the cut
+      const g = forgePull(k, S.pull, t);
+      pos = g.pos;
+      tgt = g.tgt;
+      fov = g.fov;
       // focus on the card (the line's image); a small aperture keeps him readable behind
       focus = pos.distanceTo(forge.anchor('card'));
       ap = 0.012;

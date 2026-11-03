@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, hash } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, hash, clamp01 } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
 import { VOICES } from '../look.ts';
 import { CH2 } from '../copy.ts';
@@ -95,6 +95,9 @@ const HAND_OVER = 0.02;
  *  GRIP_CLOSE[0] s before "know" to GRIP_CLOSE[1] after, and springs open as the hand flinches; it flinches back
  *  RECOIL_LAG s after the line lands, a spring of RECOIL_HZ */
 const HAND_LAYER = 0.25;
+/** C: the queen darkens this much in the hand's shade while the grip is on it (the lamp above can't reach under the
+ *  hand; the board's painted shadow is ch2-hand.ts SHADE) */
+const HAND_SHADE_Q = 0.3;
 const GRIP_CLOSE: [number, number] = [0.08, 0.14];
 const GRIP_OPEN = 0.12;
 /** C: where on the queen the grip closes (a fraction of its height: the band under the crown), taken from the
@@ -148,11 +151,14 @@ const CAM = {
   /** B: from the near corner, low, the fog bank behind the piece */
   b: { off: new THREE.Vector3(1.35, 0.06, 2.0), fov: 32 },
   bP: { off: new THREE.Vector3(1.3, 0.12, 2.5), fov: 46 },
-  /** C: the hand's side of the board, low; then (after "game") high over the whole ladder */
+  /** C: the hand's side of the board, low; then (after "game") high over the whole ladder: 16:9 aimed at the row's
+   *  middle so the four pools sit mid-frame (sweep 7: they sat in the top half over black); 9:16 from beyond the
+   *  first board, looking along the row, so the four boards climb the tall frame (it cut the first one off at the
+   *  left edge) */
   c: { off: new THREE.Vector3(-0.95, 0.75, 2.9), fov: 32 },
   cP: { off: new THREE.Vector3(-0.45, 1.3, 2.7), fov: 44 },
-  c2: { pos: new THREE.Vector3(9.3, 13.5, 13.5), tgt: new THREE.Vector3(9.3, 0, -0.5), fov: 44 },
-  c2P: { pos: new THREE.Vector3(9.3, 22, 15), tgt: new THREE.Vector3(9.3, 0, -1), fov: 60 },
+  c2: { pos: new THREE.Vector3(7.6, 12.4, 10.8), tgt: new THREE.Vector3(7.6, 0, -3.6), fov: 44 },
+  c2P: { pos: new THREE.Vector3(-7.2, 19, 4.1), tgt: new THREE.Vector3(4.2, 0, -2.4), fov: 60 },
   /** D: above the board */
   d: { off: new THREE.Vector3(0, 3.6, 1.5), fov: 38 },
   dP: { off: new THREE.Vector3(0, 5.2, 0.7), fov: 50 },
@@ -249,12 +255,20 @@ function howState(P: boolean) {
   };
 }
 
+/** C: how close the hand is to its grip on the queen, 0..1 (1 = on the crown): the reach in, the flinch and the
+ *  withdrawal, as the hand's own `away` and recoil (frame()) */
+function handOver(t: number) {
+  const reach = move(t, T.you1 - C_LEAD, T.know1 + 0.15, { over: HAND_OVER, settle: 0.3, pIn: 1.6, pOut: 2.8 });
+  const away = 1 - reach + move(t, T.allowed1 + RETREAT_LAG, T.allowed1 + RETREAT_LAG + RETREAT, { pIn: 1.5, pOut: 1.8 });
+  const recoil = springStep(t, T.allowed1 + RECOIL_LAG, RECOIL_HZ, 0.5);
+  return clamp01(1 - Math.abs(away) - 0.6 * Math.abs(recoil));
+}
 /** how each chess piece stands at t (builder C's mod hook) */
 function chessMod(t: number, s: Shot) {
   return (id: string, p: InkPose) => {
     // (struck pieces hold their full ink with the line touching them until the choir's "(and", then un-draw)
     if (id === A_PIECE) Object.assign(p, struck(t, T.and1 - INK_EARLY, A_TIP));
-    if (id === C_PIECE) Object.assign(p, struck(t, T.allowed1, -1.1));
+    if (id === C_PIECE) Object.assign(p, struck(t, T.allowed1, -1.1), { dim: HAND_SHADE_Q * handOver(t) });
     // D: the cards take the middle squares; whatever stood there steps off for the shot
     if (s === 'D') {
       const rank = Number(id.slice(1));
@@ -335,7 +349,7 @@ const section: CinemaSection = {
     ctx.group.add(ladder.group);
     const hand = new CodexHand(ctx.cin.envMap);
     hand.group.scale.setScalar(SQ);
-    ctx.group.add(hand.group);
+    ctx.group.add(hand.group, hand.shade);
     const sticks = new StickSet(ctx.cin, 28);
     ctx.group.add(sticks.group);
     const how = new AllowedCards(ctx.cin, { words: CH2.how });
@@ -422,6 +436,9 @@ const section: CinemaSection = {
     W.hand.group.updateMatrixWorld(true);
     const close = smooth(seg(t, T.know1 - GRIP_CLOSE[0], T.know1 + GRIP_CLOSE[1])) * (1 - smooth(seg(t, T.allowed1 + RECOIL_LAG, T.allowed1 + RECOIL_LAG + GRIP_OPEN)));
     W.hand.set({ open: 1 - close, eye: W.hand.group.worldToLocal(lens.clone()), layer: HAND_LAYER });
+    // its painted shadow on the board, thrown by the board's own lamp (ch2-hand.ts SHADE)
+    // (on the board's top: the height the queen stands at)
+    W.hand.shadeOn(chess().pool.spot.getWorldPosition(V(0, 0, 0)), V(0, 0, 0).setFromMatrixPosition(queen.group.matrixWorld).y, s === 'C' ? 1 : 0);
     // ---- D: the question on the squares
     W.how.group.visible = s === 'D';
     if (s === 'D') W.how.update(t, howState(cin.portrait));

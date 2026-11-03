@@ -58,7 +58,8 @@ import { minJerk } from '../../../kit/motion.ts';
  *                   then down to the post as cheering fans pop up, 250,000 FOLLOWERS
  *   G  → end        the knowledge map, carried by the body: he holds up a stone in a tight
  *                   pool of light (PHYSICS: we know how it falls), his body dim (BIOLOGY: the
- *                   heart), his head dark (THE BRAIN), each label on its region; one ruled
+ *                   heart), his head dark (THE BRAIN), each label on a stake in the sand
+ *                   beside its region (K_POSTS); one ruled
  *                   line from the mind on the horizon goes straight into the dark head on
  *                   "hits"; "maybe, maybe not (we don't know these rules)"
  * Words: copy.ts BR2. Edit map: ../EDIT.md (E · BR1 + BR2).
@@ -81,6 +82,13 @@ const B_PUSH = 0.05;
 const B_AHEAD = 0.04;
 const B_FILL = { l: 1.15, p: 0.72 };
 const B_RISE = { l: 0.45, p: 0.8 };
+/** C: one still framing of the whole chain, CALL -> ORDER -> LAUNCH, each card inking on its word, with a slow drift
+ *  from the cut (at rest) to C_TRACK_END s after "missile": its aim from C_TRACK[0] to C_TRACK[1] of the way from CALL
+ *  to LAUNCH, the camera C_DIST times the old close distance (sweep 7: a close lateral track 0.05 -> 0.95 swung
+ *  32 px/frame in 16:9 and 31 in 9:16, was already moving on the cut, and CALL was half out of frame on "call") */
+const C_TRACK = { l: [0.43, 0.5] as [number, number], p: [0.47, 0.53] as [number, number] };
+const C_DIST = { l: 1.3, p: 1.9 };
+const C_TRACK_END = 0.3;
 const F_PUSH = 0.06;
 /** A: the cable ends on the map this far in front of the envelope card's centre (m; at its foot, clear of its face) */
 const CABLE_FOOT = 0.009;
@@ -98,11 +106,19 @@ const CHAIN_INK = 0.22;
  *  cut, while C's camera can't see it); it used to pop up 0.2 s into the shot, so ORDER/LAUNCH cut to five empty
  *  frames and then the card swung up past the lens, blurred (mv-08e). The investor on "rich" + INVESTOR_LAG */
 const POST_POP = 0.45;
-/** D: the opening close sits this much higher (m; 16:9, 9:16) so the standing post's avatar is inside the frame */
-const POST_CLOSE_UP = [0.06, 0.04];
-/** D: the post's words are fully inked this long before "asked" */
-const POST_INK_BY = 0.1;
+/** D: the opening framing, from the post's centre (m: `pos` the camera, `tgt` its aim; 16:9 `l`, 9:16 `p`): the whole
+ *  card in the upper two thirds, the read-along on the dark sand below it; then one slow pull-back to the investor
+ *  on "rich" (sweep 7: it opened on a close of the blank card, 0.6 m off: plain cream, a black disc, and "computer
+ *  fund." washed out across the card's pale lower half) */
+const D_OPEN = { l: { pos: [0.0, 0.06, 1.12], tgt: [0.02, -0.08, 0] }, p: { pos: [0.0, 0.07, 1.42], tgt: [0.02, -0.07, 0] } } as const;
+/** D: the post inks itself (frame, name, words) over POST_INK_DUR s from the cut, done well before "asked" (it inked
+ *  from "AI" to "asked", 1.1 s of a blank card first); its lattice-brain avatar is drawn while the card pops up out
+ *  of C's view (so its dark ring never shows empty) and glows on "AI" */
+const POST_INK_DUR = 1.0;
 const INVESTOR_LAG = 0.0;
+/** D: the investor's warm edge glow (hc-silhouette's `glow`, an emissive over the whole paper): low, so the black-paper
+ *  silhouette reads black against the sea band (sweep 7: at 0.7 it read as a tan cut-out, at 0.12 red-brown) */
+const INVESTOR_GLOW = 0;
 /** D: coins leave the investor from "sent"; the counter rolls from "fifty" to the end of "thousand" */
 const COINS = 14;
 /** E: the stamp lands on "happened" + STAMP_LAG; it holds STAMP_HOLD and lifts away over STAMP_LIFT */
@@ -132,13 +148,19 @@ const F_WIDE = { cam: [0.0, 2.3, 2.9], aim: [0.02, 0, -0.15], fov: 40 };
  *  intensity, cone angle (rad), where it hangs and what it points at (the map's centre + `at` / `aim`, m; aimed a
  *  little south so the bare beach past the map's far edge falls into the penumbra) */
 const F_LAMP = { intensity: 10, angle: 0.8, at: [-0.4, 2.8, 1.8], aim: [0, 0, 0.3] };
+/** A (once the camera is on the envelope) and B: a soft warm wash over the whole chart from F_LAMP's place (the body
+ *  light, free there), so the paper continents and their paint read while the key keeps the envelope / the ship the
+ *  brightest thing (sweep 7: a black ocean with thin gold coasts) */
+const MAP_WASH = { intensity: 7, angle: 0.85, penumbra: 1 };
 /** F: the fans round the post */
 const FAN_N = 26;
 /** G: the line from the mind arrives in the dark head on "hits" + LINE_LAG, travelling LINE_DUR */
 const LINE_LAG = 0.05;
 const LINE_DUR = 0.55;
-/** G: paper brightness by region (the body under the knowledge map's light) */
-const REGIONS = { body: 0.58, head: 0.1 };
+/** G: paper brightness by region (the body under the knowledge map's light); the head stays dark but drawn, its outline
+ *  and features under a dark wash (sweep 7: at 0.1 it was a pure black disc, a void rather than a head we can't see
+ *  into) */
+const REGIONS = { body: 0.58, head: 0.28 };
 /** G: where he holds the stone up (relative to his feet: forward, up) and its pool of light */
 const OFFER = { x: 1.3, y: 1.18 };
 const STONE_POOL = { intensity: 34, angle: 0.085 };
@@ -146,6 +168,16 @@ const STONE_POOL = { intensity: 34, angle: 0.085 };
 const BODY_LIGHT = 6;
 /** G: tag size (× the tag's drawing) */
 const K_TAG = 2.0;
+/** G: the knowledge labels stand on wooden stakes planted in the sand, each beside the part it names (sweep 7: they
+ *  hung in mid-air across his torso and arm). One stake just past the held stone carries THE BRAIN at his head's
+ *  height and PHYSICS under the stone; BIOLOGY's stake stands behind him at his waist. They stand there, written,
+ *  from the cut (THE BRAIN's white type is paint, so it can't ink on with the others). `gap`/`gapP`: the stake's distance past the stone (m, forward; 16:9 / 9:16, where PHYSICS's board
+ *  must stay inside the frame's right edge); `scaleP`: the boards' size in 9:16 (× K_TAG); `drop`: PHYSICS's top under the stone;
+ *  `bio`: BIOLOGY's stake behind the waist (m; its board clear of his back, its stake clear of the 16:9 read-along's
+ *  right end, `G_LYRIC`); `brain`: THE BRAIN's board centre over his head's centre (m, clear of the outstretched arm); `z`: the stakes' depth off his plane (+ toward the camera); `w`: the
+ *  stake's thickness; `under`/`over`: how deep it's planted / how far it rises past its top board; `roll`: each
+ *  board's hand-nailed tilt */
+const K_POSTS = { gap: 0.17, gapP: 0.15, scaleP: 0.8, drop: 0.12, bio: -0.56, brain: 0.05, z: 0.03, w: 0.03, under: 0.25, over: 0.03, roll: 0.015 };
 /** the warm light travelling with the head of the signal (it lights the paper it passes) */
 const SIGNAL_LIGHT = 0.28;
 /** the fire stays low (embers); the night is lit by the screen's glow, the moon and our pools */
@@ -182,6 +214,9 @@ const CITIES: [number, number][] = [
  *  brings the far COMPUTER sign whole into frame (sweep 2026-10-30 #30: it read MPUTER), and the truck keeps the near
  *  figure and the knowledge cards where they were (parallax: the far sign moves, the near cards hardly) */
 const G_P = { truck: 0.2, aim: 0.29 };
+/** G's read-along in 16:9: low on the dark sand left of BIOLOGY's stake (`x` the block's centre, `width` its max
+ *  width, fractions of the frame; sweep 7: at x 0.33 its right end ran over the stake) */
+const G_LYRIC = { place: 0.86, x: 0.28, width: 0.5 };
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
@@ -216,6 +251,8 @@ interface World {
   glints: Glints;
   signal: THREE.PointLight;
   kTags: CodexCard[];
+  /** G: the two stakes the knowledge labels stand on (K_POSTS) */
+  kPosts: THREE.Mesh[];
   kTitle: CodexCard;
   kCaption: CodexCard;
   sticks: StickSet;
@@ -275,6 +312,18 @@ interface Cam {
   ap: number;
   focus?: number;
 }
+/** the chart's wash (MAP_WASH, hung at F_LAMP's place) on the body light, at k (0 = off) */
+function mapWash(st: DiagramStage, k: number) {
+  const M = STAGE.map;
+  const mc = V(M.x, st.ground(M.x, M.z), M.z);
+  W.bodyLight.intensity = MAP_WASH.intensity * k;
+  W.bodyLight.angle = MAP_WASH.angle;
+  W.bodyLight.penumbra = MAP_WASH.penumbra;
+  W.bodyLight.position.copy(mc.clone().add(V(F_LAMP.at[0], F_LAMP.at[1], F_LAMP.at[2])));
+  W.bodyLight.target.position.copy(mc.clone().add(V(F_LAMP.aim[0], F_LAMP.aim[1], F_LAMP.aim[2])));
+  W.bodyLight.target.updateMatrixWorld();
+}
+
 function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   if (s === 'A') {
@@ -321,24 +370,26 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     return { pos, tgt: mid.clone().add(V(0, 0.03, 0)), fov: fovV, ap: 0.0025, focus: pos.distanceTo(ship) };
   }
   if (s === 'C') {
-    // a lateral track along CALL → ORDER → LAUNCH (front, a little low)
-    const u = smooth(seg(t, T.a - 0.2, T.missile + 0.15));
+    // the whole chain CALL → ORDER → LAUNCH in one framing (front, a little low), drifting slowly along it
+    const u = smooth(seg(t, T.a - 0.12, T.missile + C_TRACK_END));
     const a = ll(PLACE.chain[0], 0.09);
     const b = ll(PLACE.chain[2], 0.09);
-    const tgt = a.clone().lerp(b, lerp(0.05, 0.95, u));
-    const pos = tgt.clone().add(P ? V(-0.05, 0.08, 0.72) : V(-0.1, 0.05, 0.5));
+    const tr = P ? C_TRACK.p : C_TRACK.l;
+    const tgt = a.clone().lerp(b, lerp(tr[0], tr[1], u));
+    const pos = tgt.clone().add((P ? V(-0.05, 0.08, 0.72) : V(-0.1, 0.05, 0.5)).multiplyScalar(P ? C_DIST.p : C_DIST.l));
     return { pos, tgt, fov: P ? 50 : 38, ap: 0.006 };
   }
   if (s === 'D') {
-    // close on the post's avatar (standing at the cut, POST_POP), pulling back to post + investor + wallet
+    // the whole post (standing at the cut, POST_POP; D_OPEN), pulling back to post + investor + wallet
     // (min-jerk: an in-out cubic's speed peaks on a corner, a kink mid-move)
     const u = minJerk(seg(t, T.an2 - 0.2, T.rich + 0.5));
     const v = minJerk(seg(t, T.he - 0.4, T.fifty + 0.2));
     const post = ll(PLACE.post, 0.25);
-    const pos0 = post.clone().add(P ? V(-0.1, 0.03, 0.85) : V(-0.14, 0.03, 0.62)).add(V(0, POST_CLOSE_UP[P ? 1 : 0], 0));
+    const o = P ? D_OPEN.p : D_OPEN.l;
+    const pos0 = post.clone().add(V(o.pos[0], o.pos[1], o.pos[2]));
     const pos1 = post.clone().add(P ? V(0.1, 0.1, 1.9) : V(0.12, 0.08, 1.25));
     const pos2 = post.clone().add(P ? V(0.0, 0.18, 2.1) : V(0.02, 0.14, 1.4));
-    const tgt0 = post.clone().add(V(-0.06, -0.06 + POST_CLOSE_UP[P ? 1 : 0], 0));
+    const tgt0 = post.clone().add(V(o.tgt[0], o.tgt[1], o.tgt[2]));
     const tgt1 = post.clone().add(V(P ? 0.1 : 0.12, -0.09, 0));
     const tgt2 = post.clone().add(V(P ? 0.02 : 0.03, -0.12, 0.1));
     return { pos: pos0.lerp(pos1, u).lerp(pos2, v), tgt: tgt0.lerp(tgt1, u).lerp(tgt2, v), fov: P ? 48 : 34, ap: 0.006 };
@@ -536,6 +587,15 @@ const section: CinemaSection = {
       tagCard(cin, K.brain.name, { band: CODEX.obs, size: 5.2, seed: 273, sub: K.brain.note, text: CODEX.white }),
     ];
     W.kTags.forEach((c) => ctx.group.add(c.root));
+    const postMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#6B4A2A'), roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.02 });
+    W.kPosts = [0, 1].map(() => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), postMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.visible = false;
+      ctx.group.add(m);
+      return m;
+    });
     W.kTitle = tagCard(cin, K.title, { band: CODEX.white, size: 4.2, seed: 274 });
     ctx.group.add(W.kTitle.root);
     const cap = K.caption.split(' (');
@@ -574,7 +634,8 @@ const section: CinemaSection = {
       pulses: armPulses(),
       brain: s === 'A' ? 0.6 : 0.15 * (1 - knowledge),
       nerves: s === 'A' ? 0.5 : 0,
-      skullBox: 1 - knowledge,
+      // br1's skull box leaves at G's cut (its SKULL chip would sit against THE BRAIN's board while it faded)
+      skullBox: s === 'G' ? 0 : 1,
       // the knowledge map is its own shot (a cut): the seat and the lookout leave it to the body
       seat: s !== 'G',
       regions: { body: lerp(1, REGIONS.body, knowledge), head: lerp(1, REGIONS.head, knowledge) },
@@ -614,9 +675,9 @@ const section: CinemaSection = {
     // ---- D: the post, the investor, the wallet, the coins
     const pu = s === 'A' || s === 'B' || s === 'C' ? 0 : popUp(t, T.an2 - 0.2 - POST_POP, POST_POP, 1.2);
     const postP = ll(PLACE.post, 0);
-    // its words are all inked by "asked" (POST_INK_BY before it), so they land as she sings them
-    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.ai - 0.15, T.asked - POST_INK_BY)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
-    W.brain.set({ draw: smooth(seg(t, T.ai - 0.1, T.ai + 0.5)), glow: 1 + 0.6 * hit(t, T.ai, 0.4) });
+    // it inks itself from the cut (POST_INK_DUR), its words up before she sings "asked"
+    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.an2 - 0.2, T.an2 - 0.2 + POST_INK_DUR)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
+    W.brain.set({ draw: smooth(seg(t, T.an2 - 0.2 - POST_POP, T.an2 - 0.2)), glow: 1 + 0.6 * hit(t, T.ai, 0.4) });
     const iu = popUp(t, T.rich + INVESTOR_LAG - 0.15, 0.4, 1.4);
     const invP = ll(PLACE.investor, 0);
     const cardsOn = s === 'D' || s === 'E';
@@ -624,7 +685,7 @@ const section: CinemaSection = {
     W.investor.root.rotation.set(-(1 - Math.min(1, iu)) * 1.5, -0.25, 0);
     W.investor.root.scale.setScalar(Math.max(0.001, iu));
     W.investor.root.visible = iu > 0.001 && cardsOn;
-    W.investor.update({ t, glow: 0.7 });
+    W.investor.update({ t, glow: INVESTOR_GLOW });
     const wu = popUp(t, T.he - 0.35, 0.4, 1.3);
     const walP = ll(P ? PLACE.walletP : PLACE.wallet, 0);
     W.wallet.card.set({ pos: walP, scale: 0.6 * Math.max(0.001, wu), tilt: -(1 - Math.min(1, wu)) * 1.5, yaw: 0.2, draw: smooth(seg(t, T.he - 0.2, T.sent + 0.3)), lift2: 0.1 + 0.4 * hit(t, T.thousandEnd, 0.5), show: wu > 0.001 && cardsOn ? 1 : 0 });
@@ -688,15 +749,32 @@ const section: CinemaSection = {
     W.glints.commit();
     W.signal.intensity = lightAt ? SIGNAL_LIGHT : 0;
     if (lightAt) W.signal.position.copy(lightAt).add(V(0, 0.05, 0));
-    // ---- G: the knowledge map: tags at the body's regions, the title, the caption, the line
-    const kIn = (k: number) => smooth(seg(t, T.and2 + 0.1 + k * 0.3, T.and2 + 0.5 + k * 0.3));
-    // in front of the figure's front edge, each at the height of what it names: the knee, the heart, the head
-    // each label on its region: under the held stone, on the chest, on the face
+    // ---- G: the knowledge map: the labels on their stakes (K_POSTS), the title, the caption, the line
+    // one stake just past the held stone (THE BRAIN at head height, PHYSICS under the stone), one behind his waist
+    // (BIOLOGY); the pose is still in G, so the stakes stand still
+    const kSc = (P ? K_POSTS.scaleP : 1) * K_TAG;
+    const kYaw = -0.15;
     const stoneP = W.fig.stoneWorld();
-    const tagAt = [stoneP.clone().add(V(0.06, -0.34, 0.06)), W.fig.hipWorld().add(V(-0.01, 0.1, 0.08)), W.fig.headWorld().add(V(-0.02, 0.3, 0.08))];
+    const headP = W.fig.headWorld();
+    const hipP = W.fig.hipWorld();
+    const kH = (k: number) => W.kTags[k].size.h * kSc;
+    const stakeA = V(stoneP.x + (P ? K_POSTS.gapP : K_POSTS.gap), 0, stoneP.z + K_POSTS.z);
+    const stakeB = V(hipP.x + K_POSTS.bio, 0, hipP.z + K_POSTS.z);
+    const tagAt = [V(stakeA.x, stoneP.y - K_POSTS.drop - kH(0), stakeA.z), V(stakeB.x, hipP.y - kH(1) / 2, stakeB.z), V(stakeA.x, headP.y + K_POSTS.brain - kH(2) / 2, stakeA.z)];
     W.kTags.forEach((c, k) => {
-      const a = kIn(k);
-      c.set({ pos: tagAt[k], scale: (P ? 0.85 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.1 + k * 0.3, T.and2 + 0.45 + k * 0.3)), lift2: [0.4, 0.25, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.02, yaw: -0.15 });
+      c.set({ pos: tagAt[k], scale: kSc, draw: 1, lift2: [0.4, 0.25, 0.3][k], show: s === 'G' ? 1 : 0, roll: (k - 1) * K_POSTS.roll, yaw: kYaw });
+    });
+    // each stake just behind its boards, from under the sand to just past its top board
+    const behind = V(Math.sin(kYaw), 0, Math.cos(kYaw)).multiplyScalar(-(K_POSTS.w / 2 + 0.008));
+    [[stakeA, tagAt[2].y + kH(2)], [stakeB, tagAt[1].y + kH(1)]].forEach(([at, top], i) => {
+      const p = at as THREE.Vector3;
+      const y0 = sandY(W.shore, p.x, p.z) - K_POSTS.under;
+      const y1 = (top as number) + K_POSTS.over;
+      const m = W.kPosts[i];
+      m.position.set(p.x, (y0 + y1) / 2, p.z).add(behind);
+      m.scale.set(K_POSTS.w, y1 - y0, K_POSTS.w);
+      m.rotation.set(0, kYaw, 0);
+      m.visible = s === 'G';
     });
     const ti = smooth(seg(t, T.and2 - 0.05, T.and2 + 0.35));
     W.kTitle.set({ pos: P ? st.at(0.22, 2.42, -0.3) : st.at(-1.25, 2.05, -0.5), scale: (P ? 0.78 : 0.95) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
@@ -709,17 +787,19 @@ const section: CinemaSection = {
       // the knowledge map: a tight pool on the held stone (physics), a dim wash on the body, the head left dark
       st.aimKey(W.fig.stoneWorld().add(V(0.6, 1.6, 1.4)), W.fig.stoneWorld(), lerp(20, STONE_POOL.intensity, knowledge), lerp(0.3, STONE_POOL.angle, knowledge), 0.4);
       W.bodyLight.intensity = BODY_LIGHT * knowledge;
+      W.bodyLight.angle = 0.32;
+      W.bodyLight.penumbra = 0.8;
       W.bodyLight.position.copy(st.at(0.9, 0.6, 2.2));
       W.bodyLight.target.position.copy(st.at(0.05, 0.75, 0));
       W.bodyLight.target.updateMatrixWorld();
     } else if (s === 'A') {
       // the key cuts with the camera: on the figure, then on the envelope
       const u = sub.frameT < cableT0() + A_CUT_LAG ? 0 : 1;
-      W.bodyLight.intensity = 0;
+      mapWash(st, u);
       st.aimKey(st.at(1.4, 2.3, 2.4).lerp(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)), u), st.at(0.1, 0.8, 0).lerp(ll(PLACE.veracruz, 0.05), u), lerp(20, 5, u), lerp(0.36, 0.42, u), 0.85);
     } else {
       // over the map: a warm pool on the station the camera looks at
-      W.bodyLight.intensity = 0;
+      mapWash(st, s === 'B' ? 1 : 0);
       const focus = camFor(ctx, s, t, sub.frameT).tgt;
       if (s === 'F' && sub.frameT < T.and - F_CUT_LEAD) {
         // the wide over the world: the lamp opens to the whole chart
@@ -752,7 +832,7 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'G') return P ? { ...VOICES, place: 0.88 } : { ...VOICES, place: 0.86, x: 0.33, width: 0.5 };
+    if (s === 'G') return P ? { ...VOICES, place: 0.88 } : { ...VOICES, ...G_LYRIC };
     return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.4 };
   },
 };

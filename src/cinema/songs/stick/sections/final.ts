@@ -3,7 +3,8 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit } from '../../../kit/anim.ts';
-import { callout } from '../../../hud.ts';
+import { paperLabel } from './final-label.ts';
+import { caption } from './intro-hud.ts';
 import { VOICES } from '../look.ts';
 import { FINAL } from '../copy.ts';
 import { PS } from '../palette.ts';
@@ -44,7 +45,8 @@ import { dip, type Dip } from './kick.ts';
  *   E  → "allowed"³ + BLACK_LAG  the camera swoops back down over the lit square while thin ruled lines rule
  *                                themselves toward it from every side; all arrive on the last "allowed"
  *                                                      "You can't dodge what you don't understand / How was that allowed?"
- *   X  → end                     black (the read-along finishes on black; the outro fades up out of it)
+ *   X  → end                     E's last framing holds while the light goes out (X_FADE): the read-along finishes low
+ *                                as the world darkens, black for the last beat; the outro fades up out of it
  * Words: copy.ts FINAL. Word times: final-time.ts (ch2-time.ts helpers). Edit map: ../EDIT.md (D block).
  */
 
@@ -61,8 +63,11 @@ const E_LEAD = 0.25;
  *  sinks this fraction of the way toward it by the last "allowed" */
 const E_SWOOP = 0;
 const E_SINK = 0.35;
-/** the cut to black lands this long after the last "allowed" starts */
+/** X starts this long after the last "allowed" starts: E's framing holds and the light goes out over X_FADE s, so the
+ *  chorus ends on its own world going dark, not on a title card (sweep 7: it cut to pure black with the line centred
+ *  on it, the one frame of the film made outside the codex) */
 const BLACK_LAG = 0.0;
+const X_FADE = 1.1;
 /** a stick takes this long to rule itself from the dark to its target (it ARRIVES on "stick") */
 const STICK_RULE = 0.38;
 const STICK_W = 2.4;
@@ -80,9 +85,11 @@ type WKey = keyof typeof WARRIORS;
 const A_VICTIM: WKey = 'w1';
 const B_VICTIMS: [WKey, WKey] = ['w5', 'w2'];
 /** the skeptic standing at the waterline, blade raised at the sea (the fight he can picture), and the lookout
- *  scanning the dark behind him */
+ *  scanning the dark behind him, up the beach to the left of A's victim: from A's cameras she stood right in front of
+ *  w1 (0.6 deg apart in 16:9, 1.6 in 9:16), so the line seemed to strike her and nobody fell, only his club vanished
+ *  over her head (sweep 7: she was at (-2.3, 0, -1.9); now 4.2 deg clear of him in both aspects) */
 const SKEPTIC_AT = new THREE.Vector3(-0.4, 0, -4.3);
-const LOOKOUT_AT = new THREE.Vector3(-2.3, 0, -1.9);
+const LOOKOUT_AT = new THREE.Vector3(-3.0, 0, -1.2);
 /** the mind's brightness (it brightens as the board appears) */
 const MIND_GLOW: [number, number] = [0.3, 0.4];
 const MIND_D = 0.55;
@@ -207,8 +214,15 @@ const BACKING_SCALE = 1.8;
 /** the camera's near plane (the Cinema's default) and the far one used over the cards in D (m) */
 const NEAR = 0.05;
 const D_NEAR = 3;
-/** the overhead tags' size (16:9, 9:16; builder hud.ts callout scale) */
-const TAG_K: [number, number] = [2.0, 2.5];
+/** C's two codex labels (final-label.ts paper slips: THE LIT CIRCLE on amate, THE BOARD on black paper) at this
+ *  type scale (16:9, 9:16; 1 = a 17 px title) */
+const LABEL_K: [number, number] = [1.8, 2.2];
+/** THE LIT CIRCLE's slip: 16:9 to the right of the ring (dx past it) and up (dy); 9:16 above the square, its leader
+ *  from the ring's top (dxP right of the fire, upP above the ring), clear of the square's border and the figures */
+const LIT_LABEL = { dx: 230, dy: -200, dxP: 40, upP: 110 };
+/** D: THE NEW SHIP is captioned as the intro captions A SPANISH SHIP (intro-hud.ts caption, lattice style), at this
+ *  scale and offset from the mind (16:9, 9:16) */
+const SHIP_CAP = { k: [0.8, 0.8] as [number, number], dx: [170, 50] as [number, number], dy: [-80, -150] as [number, number] };
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'X';
@@ -262,6 +276,8 @@ const unInkOf = (t: number, k: WKey) => {
   return 0;
 };
 /** E: the converging lines, all arriving on the last "allowed" */
+/** X: the light going out 0..1 */
+const xFade = (t: number) => smooth(seg(t, T.allowedQ3 + BLACK_LAG, T.allowedQ3 + BLACK_LAG + X_FADE));
 const convSpecs = (): StickSpec[] =>
   W.conv.map((c) => {
     const st = lerp(T.you3 - 0.2, T.cant + CONVERGE_SPREAD, c.start);
@@ -468,7 +484,9 @@ const section: CinemaSection = {
     const t = sub.t;
     const cin = ctx.cin;
     const P = cin.portrait;
-    const s = shotAt(sub.frameT);
+    const shot = shotAt(sub.frameT);
+    // X holds E's last framing while the light goes out, so everything below runs as E
+    const s: Shot = shot === 'X' ? 'E' : shot;
     const cam = camFor(ctx, s, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     // D: everything is far away, so a farther near plane keeps the huge cards' paper and backing from z-fighting
@@ -514,10 +532,11 @@ const section: CinemaSection = {
     const over = s === 'C' || s === 'E' ? hi : 0;
     cin.grade.bloom = lerp(cin.grade.bloom, HIGH_BLOOM, over);
     cin.grade.halation = lerp(cin.grade.halation, HIGH_HALATION, over);
-    // X: black (exposure, so the read-along still finishes over it)
-    if (s === 'X') {
-      cin.grade.exposure = 0;
-      cin.grade.bloom = 0;
+    // X: the light goes out (exposure, so the read-along still finishes over it)
+    if (shot === 'X') {
+      const k = 1 - xFade(t);
+      cin.grade.exposure *= k;
+      cin.grade.bloom *= k;
     }
   },
 
@@ -528,30 +547,33 @@ const section: CinemaSection = {
     cin.camera.near = NEAR;
     const c = cin.hud;
     const P = cin.portrait;
-    const s = shotAt(t);
-    if (s === 'X') return;
-    // tags big enough to read on a phone
-    const k = P ? TAG_K[1] : TAG_K[0];
+    const shot = shotAt(t);
+    // X: E's halos fade with the light
+    const xk = shot === 'X' ? 1 - xFade(t) : 1;
+    if (xk <= 0.001) return;
+    const s: Shot = shot === 'X' ? 'E' : shot;
+    // labels big enough to read on a phone
+    const k = P ? LABEL_K[1] : LABEL_K[0];
     // the lattice halos (builder B's heroes)
-    W.mind.drawGlow(cin, s === 'D' ? 0.1 : 0.2);
+    W.mind.drawGlow(cin, (s === 'D' ? 0.1 : 0.2) * xk);
     if (s === 'A' || s === 'B') W.sticks.drawGlow(cin, t, abSpecs());
-    if (s === 'D' || s === 'E') W.how.drawGlow(cin, t);
-    if (s === 'E') W.converge.drawGlow(cin, t, convSpecs(), 0.3);
+    if (s === 'D' || s === 'E') W.how.drawGlow(cin, t, xk);
+    if (s === 'E') W.converge.drawGlow(cin, t, convSpecs(), 0.3 * xk);
     if (s === 'C') {
       // the lit square and the board, named once the rise has made them readable
       const a = smooth(seg(t, T.you2 + 0.2, T.you2 + 0.6));
       if (a > 0.01) {
         const p = cin.project(SHORE.fire);
         const ring = Math.max(20, Math.abs(cin.project(V(SQUARE / 2, 0, 0)).x - p.x) * 0.92);
-        callout(c, p.x, p.y, ring, p.x + (P ? 60 : 300), p.y + (P ? -300 : -200), FINAL.circle.label, FINAL.circle.sub, a, PS.fire, k);
+        paperLabel(c, { x: p.x, y: p.y, ring, lx: P ? p.x + LIT_LABEL.dxP : p.x + ring + LIT_LABEL.dx, ly: P ? p.y - ring - LIT_LABEL.upP : p.y + LIT_LABEL.dy, label: FINAL.circle.label, sub: FINAL.circle.sub, a, tone: 'light', k, pen: PS.fire });
         const q = cin.project(W.sea.squareAt(P ? -1 : -3, -2));
-        if (q.visible) callout(c, q.x, q.y, 12, Math.max(q.x - (P ? 20 : 100), (P ? 380 : 420)), q.y - (P ? 140 : 90), FINAL.board.label, FINAL.board.sub, a, PS.lattice, k);
+        if (q.visible) paperLabel(c, { x: q.x, y: q.y, ring: 12, lx: Math.max(q.x + 60, P ? 380 : 420), ly: q.y - (P ? 140 : 90), label: FINAL.board.label, sub: FINAL.board.sub, a, tone: 'dark', k });
       }
     }
     if (s === 'D') {
       const a = smooth(seg(t, T.how2 + 0.2, T.was2)) * (1 - smooth(seg(t, T.you3 - 0.6, T.you3 - 0.25)));
-      const m = cin.project(MIND.centre);
-      if (a > 0.01 && m.visible) callout(c, m.x, m.y, 50, m.x + (P ? 40 : 200), m.y - (P ? 150 : 90), FINAL.mind.label, FINAL.mind.sub, a, PS.lattice, k);
+      const i = P ? 1 : 0;
+      if (a > 0.01) caption(cin, MIND.centre, { title: FINAL.mind.label, sub: FINAL.mind.sub, a, dx: SHIP_CAP.dx[i], dy: SHIP_CAP.dy[i], k: SHIP_CAP.k[i], style: 'lattice' });
     }
   },
 
@@ -563,7 +585,8 @@ const section: CinemaSection = {
     if (s === 'A' || s === 'B') return { ...VOICES, voices, place: P ? 0.14 : 0.13, pulse: ctx.clock.audio.kickP(t, 0.12) };
     if (s === 'C') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.7 };
     if (s === 'D') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', pulse: 0.6 };
-    if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.8 };
+    // X: the last words finish where E's were, low, as the light goes out
+    if (s === 'E' || s === 'X') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.8 };
     return { ...VOICES, place: 'mid', pulse: 0.5 };
   },
 };

@@ -72,19 +72,30 @@ const HAND_DRAWS: Record<keyof typeof INK, boolean> = { canoe: true, ship: false
 const REACH_IN = 0.3;
 const REACH_OUT = 0.35;
 /** P1: the cut from the strip to the empty frame comes this long before "What"; until then the strip framing pans
- *  this far (m, its look point) after the arrow running off the strip's end */
+ *  this far (m, its look point) after the arrow running off the strip's end, starting P1_PAN_LEAD s before "could"
+ *  (sweep 7: 1.1 m from "could" alone was the film's fastest move, a 0.97 s swing peaking 32 px/frame in 16:9 and 39
+ *  in 9:16 with a kink at each end, right before the cut; now a slow drift along the strip from "weapons") */
 const P1_CUT_LEAD = 0.1;
-const P1_PAN = 1.1;
+const P1_PAN = 0.8;
+const P1_PAN_LEAD = 0.5;
 /** P1: the part of that pan the camera itself travels (1 = a truck alongside the strip, no turn). 9:16 looks steeply
  *  down on the strip, so a turn there spins the strip in the frame (round 3, mv-08g: 0.35 rolled it 26 px/frame at
  *  48.8, 51 px/frame in all) */
 const P1_PAN_TRUCK = { land: 0.35, port: 1.0 };
 /** P1: the camera stays on her until this long before "boats", then moves to the first panels */
-const OPEN_HOLD_LEAD = 0.75;
+const OPEN_HOLD_LEAD = { land: 0.75, port: 0.8 };
 /** P1: …and lands on the panels this long after "boats" (one unhurried move, about 2.75 s, landing before "then": the
  *  landscape open tilts down from her face to the sheet, so a shorter move peaks near a whip; round 3, mv-08g:
- *  1.3 -> 2.0, the 9:16 move peaked 52 px/frame at 45.2) */
-const P1_SETTLE = 2.0;
+ *  1.3 -> 2.0, the 9:16 move peaked 52 px/frame at 45.2; sweep 7: 2.0 -> 2.4, landing on "then" (47.3) still
+ *  before the bow inks, 39 -> ~34 px/frame in 9:16). 9:16 (tenth pass): the rise starts with the cut (the shot opens
+ *  at 44.1) and settles into the pan along the strip after "weapons" (P1_PAN), so it has 4.4 s */
+const P1_SETTLE = { land: 2.4, port: 3.6 };
+/** P1: the rise is an orbit about a look point gliding from her to the strip (1) or a straight lerp of the camera and
+ *  look points (0). The orbit turns the view at an even rate and grows the distance geometrically (the picture shrinks
+ *  by the same factor each frame), so the move isn't bunched in its middle (the lerp pulled back hardest mid-rise).
+ *  9:16 (tenth pass): 34.3 -> 21.6 px/frame with P1_SETTLE.port 3.6. 16:9 keeps the lerp (24.4; the orbit with the
+ *  same timing measured 18.5, but it re-frames her mid-rise and hasn't been reviewed) */
+const P1_ORBIT = { land: 0, port: 1 };
 /** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
 const RULE_LEAD = 0.05;
 const RULE_DUR = 0.75;
@@ -201,6 +212,20 @@ interface State {
   key: THREE.SpotLight;
 }
 let S: State;
+
+/** P1's rise (P1_ORBIT): from the key [camera, look] a to b at u, the look point gliding straight from a's to b's, the
+ *  camera's offset from it turning at an even rate (slerp) while its length grows geometrically */
+function orbitRise(a: THREE.Vector3[], b: THREE.Vector3[], u: number): [THREE.Vector3, THREE.Vector3] {
+  const look = a[1].clone().lerp(b[1], u);
+  const oa = a[0].clone().sub(a[1]);
+  const ob = b[0].clone().sub(b[1]);
+  const da = oa.length();
+  const db = ob.length();
+  const qa = new THREE.Quaternion();
+  const q = new THREE.Quaternion().setFromUnitVectors(oa.clone().normalize(), ob.clone().normalize());
+  const dir = oa.clone().normalize().applyQuaternion(qa.slerp(q, u));
+  return [look.clone().add(dir.multiplyScalar(da * Math.pow(db / da, u))), look];
+}
 
 /** the two posts the empty frame hangs on (FRAME_POSTS): behind its side borders, leaning with it, planted in the sand */
 function framePosts(cin: { envMap: THREE.Texture }, strip: CodexStrip): THREE.Group {
@@ -370,14 +395,16 @@ const section: CinemaSection = {
       const k1 = T.boats - 0.15;
       const k2 = T.could;
       const k3 = T.could + INK.arrow[1] + 0.05;
-      const u1 = minJerk(seg(t, k1 - OPEN_HOLD_LEAD, k1 + P1_SETTLE));
+      const asp = P ? 'port' : 'land';
+      const u1 = minJerk(seg(t, k1 - OPEN_HOLD_LEAD[asp], k1 + P1_SETTLE[asp]));
       const u3 = easeInOutCubic(seg(t, k3, sp.t1 + 0.4));
       // "could be too": the panels framing pans slowly after the arrow as it runs off the strip; on "What" a cut
       // (picked on the frame's time) to the empty frame in the dark, the arrow arriving at it; then the push in
       if (sub.frameT < T.what - P1_CUT_LEAD) {
-        const pan = minJerk(seg(t, k2 - 0.05, T.what - P1_CUT_LEAD)) * P1_PAN;
-        cam = C.open[0].clone().lerp(C.panels[0], u1).add(new THREE.Vector3(pan * (P ? P1_PAN_TRUCK.port : P1_PAN_TRUCK.land), 0, 0));
-        look = C.open[1].clone().lerp(C.panels[1], u1).add(new THREE.Vector3(pan, 0, 0));
+        const pan = minJerk(seg(t, k2 - P1_PAN_LEAD, T.what - P1_CUT_LEAD)) * P1_PAN;
+        [cam, look] = P1_ORBIT[asp] ? orbitRise(C.open, C.panels, u1) : [C.open[0].clone().lerp(C.panels[0], u1), C.open[1].clone().lerp(C.panels[1], u1)];
+        cam.add(new THREE.Vector3(pan * P1_PAN_TRUCK[asp], 0, 0));
+        look.add(new THREE.Vector3(pan, 0, 0));
       } else {
         cam = C.cell[0].clone().lerp(C.push[0], u3);
         look = C.cell[1].clone().lerp(C.push[1], u3);

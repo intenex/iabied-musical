@@ -38,6 +38,8 @@ import { SegBuilder, LatticeLines, dimensionLine } from './ps-lattice.ts';
  *     pos, scale, heading,
  *     bob: 1,            // swell multiplier (heave, roll, pitch); fades out as toMind → 1
  *     construction: 0..1 // construction-line visibility (default: 1 while drawing, 0.4 after)
+ *     farConstruction: 1 // the sea grid and the 180 m perspective rays as a share of it (0: only the hull's own
+ *                        //   dimension lines, lofting arcs and mast crosses)
  *     light: 1,          // the cool light it casts (a PointLight; 0 = off)
  *     detail: 1,         // level of detail: fine lines (stations, sail threads, ratlines) fade out when the
  *                        //   ship is small on screen, and far lines thin and dim, so a distant ship stays a
@@ -69,6 +71,9 @@ export const SHIP = {
 
 /** kinds (draw order families) */
 const K = { cons: 0, hull: 1, spar: 2, sail: 3, rig: 4, detail: 5 } as const;
+/** the far construction (the sea grid and the perspective rays, which run up to 90 m past the hull) draws and folds
+ *  as part of K.cons, then renders as its own kind so a section can hold it back (ShipParams.farConstruction) */
+const FAR = 6;
 
 // ---------------------------------------------------------------- hull form
 const X0 = -10.6; // stern at the waterline
@@ -95,6 +100,8 @@ interface Built {
   b: SegBuilder;
   anchors: Record<string, THREE.Vector3>;
   gunports: THREE.Vector3[];
+  /** indices of the far construction's segments (FAR) */
+  far: number[];
 }
 
 function buildGalleon(): Built {
@@ -102,9 +109,11 @@ function buildGalleon(): Built {
   b.window(K.cons, 0.0, 0.26).window(K.hull, 0.16, 0.52).window(K.spar, 0.44, 0.62).window(K.sail, 0.56, 0.86).window(K.rig, 0.68, 0.97).window(K.detail, 0.82, 1.0);
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const anchors: Record<string, THREE.Vector3> = {};
+  const far: number[] = [];
 
   // ---------- construction: sea grid, perspective rays, dimensions, lofting arcs
   {
+    const far0 = b.count;
     const G = 3;
     const XE = 36;
     const ZE = 21;
@@ -129,6 +138,7 @@ function buildGalleon(): Built {
       [17.5, -7.5, 0.25],
     ] as const)
       b.line(V(-R, y, z), V(R, y, z), { kind: K.cons, bright: br, key: 0.4 + y * 0.001, lod: 1 });
+    for (let i = far0; i < b.count; i++) far.push(i);
     // dimension line under the keel: ticks every metre, a long tick every five
     dimensionLine(b, V(X0 - 0.4, SHIP.keelY - 1.2, 0), V(X1 + 8.5, SHIP.keelY - 1.2, 0), V(0, 1, 0), { kind: K.cons, step: 1, tick: 0.28, major: 5, bright: 0.6, key: 0.6, lod: 1 });
     // vertical dimension at the mainmast
@@ -492,7 +502,7 @@ function buildGalleon(): Built {
     }
   }
   anchors.centre = V(0, 0, 0);
-  return { b, anchors, gunports };
+  return { b, anchors, gunports, far };
 }
 
 // ---------------------------------------------------------------- the brain (toMind = 1)
@@ -974,6 +984,8 @@ export interface ShipParams {
   heading?: number;
   bob?: number;
   construction?: number;
+  /** the far construction (sea grid, perspective rays) as a share of `construction` (default 1) */
+  farConstruction?: number;
   light?: number;
   /** line width override (px at 1080) */
   width?: number;
@@ -1005,11 +1017,14 @@ export class LatticeShip {
   constructor(cin: Cinema, o: ShipOpts = {}) {
     const g = buildGalleon();
     assignMind(g.b);
+    // the far construction keeps K.cons's draw order and mind pose, then becomes its own kind (FAR)
+    g.b.finish();
+    for (const i of g.far) g.b.segs[i].kind = FAR;
     this.anchors = { ...g.anchors, brain: SHIP.brainCentre.clone() };
     this.gunports = g.gunports;
     this.lines = new LatticeLines(cin, g.b, {
       width: o.width ?? 1.6,
-      kindWidth: [0.75, 1.0, 1.15, 0.7, 0.62, 0.95],
+      kindWidth: [0.75, 1.0, 1.15, 0.7, 0.62, 0.95, 0.75],
       intensity: o.intensity ?? 1.8,
       halo: 0.14,
       blend: o.blend ?? 'max',
@@ -1038,7 +1053,8 @@ export class LatticeShip {
     this.hull.rotation.set(bob * (0.025 * Math.sin(t * 0.53 + 0.4) + 0.008 * Math.sin(t * 1.21)), 0, bob * 0.014 * Math.sin(t * 0.61 + 2.0));
     const cons = p.construction ?? (draw < 1 ? 1 : 0.4);
     // construction lines fade as the mind takes over (the frame around the brain stays faint)
-    this.lines.set({ draw, glow: p.glow ?? 1, toMind, kindVis: [cons * (1 - 0.4 * toMind), 1, 1, 1, 1, 1], width: p.width, detail: (p.detail ?? 1) * (1 + 0.8 * toMind), mindShade: p.mindShade ?? MIND_LOOK.shade, pulse: p.pulse ?? MIND_LOOK.pulse, t });
+    const consVis = cons * (1 - 0.4 * toMind);
+    this.lines.set({ draw, glow: p.glow ?? 1, toMind, kindVis: [consVis, 1, 1, 1, 1, 1, consVis * (p.farConstruction ?? 1)], width: p.width, detail: (p.detail ?? 1) * (1 + 0.8 * toMind), mindShade: p.mindShade ?? MIND_LOOK.shade, pulse: p.pulse ?? MIND_LOOK.pulse, t });
     const li = (p.light ?? 1) * (p.glow ?? 1) * Math.min(1, draw * 1.6);
     this.lastLight = 900 * li * scale * scale;
     this.light.intensity = this.lastLight;
@@ -1061,6 +1077,6 @@ export class LatticeShip {
   /** the PS.latticeCore halo into cin.glow (call once per frame from hud()) */
   drawGlow(cin: Cinema, amount = 1) {
     this.group.updateMatrixWorld(true);
-    this.lines.drawGlow(cin, amount, { skipKinds: [0] });
+    this.lines.drawGlow(cin, amount, { skipKinds: [K.cons, FAR] });
   }
 }

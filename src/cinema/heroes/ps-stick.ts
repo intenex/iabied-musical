@@ -104,7 +104,13 @@ export function stickState(t: number, s: StickSpec) {
   let alpha = (s.glow ?? 1) * (t >= s.t0 ? 1 : 0);
   const out = (t - arrive - hold) / fade;
   if (out > 0) {
-    if ((s.exit ?? 'retract') === 'retract') tail = Math.min(1, out * out * (3 - 2 * out));
+    // (out clamped: past 1 the unclamped smoothstep fell back below 1 and then below 0, so a retracted line grew back
+    // from its target and on past its start as a long ray while its spec was still listed: ch2 E's landing square
+    // drew rays across the board through the black pieces, sweep 7)
+    if ((s.exit ?? 'retract') === 'retract') {
+      const o = Math.min(1, out);
+      tail = o * o * (3 - 2 * o);
+    }
     else alpha *= Math.max(0, 1 - out);
   }
   // the arrival flash: a quick bright bloom, decaying

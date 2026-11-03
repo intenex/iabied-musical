@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, lerp } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { PS } from '../palette.ts';
@@ -20,12 +21,12 @@ import { voiceWords } from './talk.ts';
  * the guns anyway).
  *
  * One continuous shot, keyed to the two spoken lines (outro-time.ts):
- *   A  229.3 → "This"-CRANE_LEAD  out of the final's black: the fire low in its brazier; THE SKEPTIC sits on his
+ *   A  229.3 → "beach"+CRANE_AFTER  out of the final's black (the camera holds still): the fire low in its brazier; THE SKEPTIC sits on his
  *                                 stone beside it, facing the fire, his back to the sea, knapping obsidian for his
  *                                 blade (a core on a pad on his thigh, an antler billet; a flake on "beach" and one
  *                                 every bar after), calm and dignified; his scroll unfurls
  *                                                             "We'll beat them on the beach."
- *   B  → "mind" + MIND_HOLD       the camera cranes up over him toward the sea: THE LOOKOUT stands at the waterline
+ *   B  → "mind"+CRANE_LAND        the camera cranes up over him toward the sea in one min-jerk move: THE LOOKOUT stands at the waterline
  *                                 facing the other way, out to the horizon, where the lattice MIND hangs over the
  *                                 paper sea where the ship was (builder B's ship at toMind = 1); her thin whisper-
  *                                 scroll; focus racks to the mind on "ship", it brightens on "mind"
@@ -39,6 +40,10 @@ import { voiceWords } from './talk.ts';
 // ---------------------------------------------------------------- tweakables
 /** A: fade up out of the final's black over this long from the section's start (s) */
 const FADE_IN = 1.2;
+/** A: the fade-up's ease-out power (exposure = 1 - (1 - u)^FADE_POW): it leaves black quickly and settles slowly, so
+ *  the brazier's glowing rim (far brighter than anything it lights) never floats alone in the dark for the first
+ *  fifth of a second while the exposure creeps up (sweep 7: a smoothstep held it near zero that long) */
+const FADE_POW = 2.4;
 /** the fire's level through the outro (builder A's fire: low values leave embers) */
 const FIRE_LOW = 0.48;
 /** …and guttering (builder A's gutter: a low flame, the circle shrinks and dims) */
@@ -56,9 +61,15 @@ const KNAP_N = 5;
 /** the strikes are fast: more sub-frames for this long round each contact (smooth motion blur, no copies) */
 const KNAP_SAMPLES = 20;
 const KNAP_SAMPLE_WINDOW = 0.22;
-/** B: the crane starts this long before "This" and lands this long after "ship" */
-const CRANE_LEAD = 1.5;
-const CRANE_TAIL = 0.7;
+/** B: the crane starts this long after "beach" ends (he has struck his flake and looks at the edge) and lands this
+ *  long after "mind" ends: one min-jerk move over the whole gap, the position along the arc and the lens's pan and tilt
+ *  on the same clock (sweep 7: it ran 1.5 s before "This" to 0.7 s after "ship" on an in-out cubic, its aim sliding
+ *  from a point 3 m away to one 55 m away on a second smoothstep: a cusp at its middle, the aim lagging the rise and
+ *  then catching up, 9:16 peak 38 px/frame with kinks at 233.2-234.7, 16:9 28) */
+const CRANE_AFTER = 0.35;
+const CRANE_LAND = 0.25;
+/** B: the crane's arc, m (up, toward the sea) at its middle on top of the straight line from A to B */
+const CRANE_ARC = { y: 0.45, z: 0.5 };
 /** B: focus racks to the mind on "ship" over RACK s; the mind brightens on "mind" */
 const RACK = 0.8;
 const MIND_GLOW = [0.22, 0.38] as const;
@@ -71,6 +82,12 @@ const CARD_RIGHT = 130;
 const CARD_Y = 200;
 /** …and in 9:16, high in the sky above the mind */
 const CARD_Y_P = 190;
+/** C: the end card set as the film prints its words (sweep 7): the title in the boards' display face with a soft
+ *  halo and a faint fire glow (intro-hud.ts caption's warm style), a cochineal rule, and the sub-line in Fraunces caps,
+ *  tracked like a book's title page (it was Martian Mono, the HUD's face, and read as an interface over the shore) */
+const CARD_TITLE = { weight: 800, track: 0.05, glow: 0.16 };
+const CARD_SUB = { px: [21, 24] as [number, number], track: 0.12, alpha: 0.86 };
+const CARD_RULE = { w: [300, 260] as [number, number], h: 2.5 };
 /** the cast: the skeptic on his stone left of the fire (facing it, his back to the sea), the lookout at the
  *  waterline looking out to the mind */
 const SKEPTIC_AT = new THREE.Vector3(-1.6, 0, 0.6);
@@ -81,9 +98,11 @@ const SHIELD_AT = new THREE.Vector3(-2.45, 0, 0.3);
 const LOOKOUT_LIFT = 0.28;
 /** camera: A close on the skeptic, B high over his shoulder on the sea (16:9 / 9:16) */
 const CAM = {
-  /** A: from his front-left, turned ~30° toward the sea on his right, so the mind (far left) stays out of frame */
-  a: { pos: new THREE.Vector3(-2.25, 0.82, 3.1), tgt: new THREE.Vector3(-0.6, 0.68, 0.35), fov: 34 },
-  aP: { pos: new THREE.Vector3(-2.45, 0.95, 3.75), tgt: new THREE.Vector3(-0.75, 0.8, 0.1), fov: 50 },
+  /** A: from his front-left, turned ~30° toward the sea on his right, so the mind (far left) stays out of frame. It
+   *  holds still while he speaks (sweep 7: it pushed in 12% of the way to its aim and then pulled back on the crane, a
+   *  hesitation; these are the pushed-in framings, held) */
+  a: { pos: new THREE.Vector3(-2.052, 0.803, 2.77), tgt: new THREE.Vector3(-0.6, 0.68, 0.35), fov: 34 },
+  aP: { pos: new THREE.Vector3(-2.246, 0.932, 3.312), tgt: new THREE.Vector3(-0.75, 0.8, 0.1), fov: 50 },
   /** B: up and back to his left: the mind far out over the sea, upper left; the lookout at the waterline looking
    *  out at it; him by the fire facing it (his back to the mind); the fire at the right */
   b: { pos: new THREE.Vector3(-3.5, 1.3, 4.8), tgt: new THREE.Vector3(11.0, -0.8, -53.4), fov: 40 },
@@ -120,7 +139,12 @@ const knapHits = () =>
   Array.from({ length: KNAP_N }, (_, i) => T.beach + KNAP_LAG + i * KNAP_EVERY + (i ? KNAP_JITTER * Math.sin(i * 2.3 + 0.7) : 0));
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-const craneK = (t: number) => easeInOutCubic(seg(t, T.this - CRANE_LEAD, T.ship + CRANE_TAIL));
+const craneK = (t: number) => minJerk(seg(t, T.beachEnd + CRANE_AFTER, T.mindEnd + CRANE_LAND));
+/** the lens's heading (yaw, pitch) looking from `pos` at `tgt` */
+const heading = (pos: THREE.Vector3, tgt: THREE.Vector3) => {
+  const d = tgt.clone().sub(pos).normalize();
+  return { yaw: Math.atan2(d.x, -d.z), pitch: Math.asin(d.y) };
+};
 const fireOutK = (t: number) => smooth(seg(t, T.mindEnd + FIRE_LAG, T.mindEnd + FIRE_LAG + FIRE_OUT));
 const fireAt = (t: number) => FIRE_LOW * (1 - fireOutK(t));
 const mindGlow = (t: number) => {
@@ -133,14 +157,15 @@ function camFor(ctx: SectionCtx, t: number) {
   const a = P ? CAM.aP : CAM.a;
   const b = P ? CAM.bP : CAM.b;
   const k = craneK(t);
-  // A: a slow push on him while he speaks
-  const push = smooth(seg(t, T.t0, T.this - CRANE_LEAD)) * 0.12;
-  const aPos = a.pos.clone().lerp(a.tgt, push);
-  const pos = aPos.lerp(b.pos, k);
-  // arc the crane up and round (no straight line)
-  pos.y += Math.sin(Math.PI * k) * 0.45;
-  pos.z += Math.sin(Math.PI * k) * 0.5;
-  const tgt = a.tgt.clone().lerp(b.tgt, smooth(k));
+  // A holds; B: the crane up and back along an arc (no straight line), the lens panning and tilting on the same clock
+  const pos = a.pos.clone().lerp(b.pos, k);
+  pos.y += Math.sin(Math.PI * k) * CRANE_ARC.y;
+  pos.z += Math.sin(Math.PI * k) * CRANE_ARC.z;
+  const ha = heading(a.pos, a.tgt);
+  const hb = heading(b.pos, b.tgt);
+  const yaw = lerp(ha.yaw, hb.yaw, k);
+  const pitch = lerp(ha.pitch, hb.pitch, k);
+  const tgt = pos.clone().add(V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(10));
   // C: a last slow drift toward the horizon
   const drift = smooth(seg(t, T.mindEnd, T.end)) * 0.5;
   pos.add(V(-0.12, 0.06, -1).multiplyScalar(drift));
@@ -192,7 +217,7 @@ const section: CinemaSection = {
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE });
     // out of black (exposure, not the grade's fade, so the read-along is never dimmed)
-    const up = smooth(seg(t, T.t0, T.t0 + FADE_IN));
+    const up = 1 - Math.pow(1 - seg(t, T.t0, T.t0 + FADE_IN), FADE_POW);
     gradeShore(cin, { exposure: GRADE.exposure * (1 - 0.15 * fireOutK(t)) * up, vignette: GRADE.vignette, warm: 1 - 0.7 * fireOutK(t) });
   },
 
@@ -218,27 +243,56 @@ const section: CinemaSection = {
     const cy = P ? CARD_Y_P : CARD_Y;
     const cx = P ? cin.cx : cin.W - CARD_RIGHT;
     const title = SHARED.endCard.title;
-    c.font = `900 ${ts}px "Big Shoulders Display"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.05}px`;
+    type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
+    const titleFont = `${CARD_TITLE.weight} ${ts}px "Big Shoulders Display"`;
+    // a soft dark halo under the type so it reads over the stars
+    c.shadowColor = 'rgba(0,0,0,0.7)';
+    c.shadowBlur = 14;
+    c.font = titleFont;
+    (c as Ctx).letterSpacing = `${ts * CARD_TITLE.track}px`;
     c.fillStyle = PS.amateLight;
+    const [l1, l2] = title.split(' · ');
+    const titleY = P ? cy - 50 + lift : cy - 20 + lift;
     if (P) {
-      const [l1, l2] = title.split(' · ');
-      c.fillText(l1, cx, cy - 50 + lift);
-      c.font = `500 ${Math.round(ts * 0.4)}px "Martian Mono"`;
+      c.fillText(l1, cx, titleY);
+      c.font = `italic 600 ${Math.round(ts * 0.42)}px "Fraunces"`;
+      (c as Ctx).letterSpacing = '0px';
       c.fillText(l2 ?? '', cx, cy + 14 + lift);
-    } else c.fillText(title, cx, cy - 20 + lift);
-    const ss = P ? 24 : 21;
-    c.font = `500 ${ss}px "Martian Mono"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ss * 0.14}px`;
-    c.fillStyle = 'rgba(227,201,149,0.8)';
+    } else c.fillText(title, cx, titleY);
+    c.shadowBlur = 0;
+    c.shadowColor = 'rgba(0,0,0,0)';
+    // the cochineal rule between title and sub-line (the codex cards' red band, as a pen line)
+    const rw = CARD_RULE.w[P ? 1 : 0];
+    const ruleY = cy + (P ? 52 : 26) + lift;
+    c.fillStyle = PS.cochineal;
+    c.fillRect(P ? cx - rw / 2 : cx - rw, ruleY, rw, CARD_RULE.h);
+    const ss = CARD_SUB.px[P ? 1 : 0];
+    c.font = `600 ${ss}px "Fraunces"`;
+    (c as Ctx).letterSpacing = `${ss * CARD_SUB.track}px`;
+    c.fillStyle = `rgba(227,201,149,${CARD_SUB.alpha})`;
+    c.shadowColor = 'rgba(0,0,0,0.7)';
+    c.shadowBlur = 10;
     const subT = SHARED.endCard.sub;
     const y = cy + (P ? 92 : 56) + lift;
     if (P) {
-      const [l1, l2] = subT.split(' · ');
-      c.fillText(l1, cx, y);
-      c.fillText(l2 ?? '', cx, y + 38);
+      const [s1, s2] = subT.split(' · ');
+      c.fillText(s1, cx, y);
+      c.fillText(s2 ?? '', cx, y + 38);
     } else c.fillText(subT, cx, y);
+    (c as Ctx).letterSpacing = '0px';
     c.restore();
+    // the title's faint fire glow (the HDR overlay)
+    const g = cin.glow;
+    g.save();
+    g.globalAlpha = ca * CARD_TITLE.glow;
+    g.fillStyle = PS.fire;
+    g.textAlign = P ? 'center' : 'right';
+    g.textBaseline = 'middle';
+    g.font = titleFont;
+    (g as Ctx).letterSpacing = `${ts * CARD_TITLE.track}px`;
+    if (P) g.fillText(l1, cx, titleY);
+    else g.fillText(title, cx, titleY);
+    g.restore();
     void SHIP;
   },
 

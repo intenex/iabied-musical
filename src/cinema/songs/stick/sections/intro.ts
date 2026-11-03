@@ -55,8 +55,11 @@ const CIRCLE_OPEN = 2.4;
 /** I1: the camera starts its pull back this long before the catch (creeping at first; it lands on the cut to
  *  "Fifteen"). Round 3: 0.4 -> 0.8, the 9:16 pull-back peaked at 79 px/frame (16:9 50); 0.8 -> 1.5 with PULL_SHAPE
  *  (mv-08g): 64 -> 46.5 9:16, 41 -> 34 16:9, no kink at the cut; 1.5 -> 2.0 (sweep 2026-10-31: still quick in 9:16):
- *  it starts just after the second flint strike (4.22), the brazier still large on the third (4.87) */
-const PULL_LEAD = 2.0;
+ *  it starts just after the second flint strike (4.22), the brazier still large on the third (4.87); 2.0 -> 4.0 (sweep
+ *  7: 9:16 still 39.6 px/frame with a kink as it left the macro, 16:9 28.6): it creeps from 2.26, so the first strike
+ *  (3.58) is still in the macro, the third (4.87) at the bowl's rim with the line of warriors coming into view, and
+ *  the fire catches (6.26) as the circle opens on them: 9:16 24.9, 16:9 18.0, no kinks */
+const PULL_LEAD = 4.0;
 /** I1: the pull-back's distance grows geometrically on smooth(w) of its time x, w = x (1 + PULL_SHAPE (1 - x)): the
  *  growth comes a little earlier, so the move has slowed by the time the near warriors fill the wide (with plain
  *  smooth(x) the zoom-out peaked in its last half second, 64 px/frame 9:16, and was still moving at the cut) */
@@ -65,6 +68,10 @@ const pullW = (x: number) => x * (1 + PULL_SHAPE * (1 - x));
 /** I1: the macro on the cold brazier, then the wide it pulls back to (landscape l / portrait p) */
 const I1_MACRO = { l: { pos: new THREE.Vector3(0.56, 0.8, 0.8), tgt: new THREE.Vector3(0, 0.63, 0), fov: 32 }, p: { pos: new THREE.Vector3(0.5, 0.84, 0.95), tgt: new THREE.Vector3(0, 0.66, 0), fov: 48 } };
 const I1_WIDE = { l: { pos: new THREE.Vector3(1.9, 1.6, 6.4), tgt: new THREE.Vector3(-0.4, 1.0, -3.0), fov: 38 }, p: { pos: new THREE.Vector3(1.4, 1.75, 7.6), tgt: new THREE.Vector3(-0.3, 1.2, -3.0), fov: 58 } };
+/** I1: the macro's lens aperture (the wide's is 0.012): shallow, so the line of warriors behind the cold brazier,
+ *  cut at the neck by the frame's top, reads as soft background and comes into focus as the camera pulls back
+ *  (sweep 7: at 0.004 they stood sharp, headless torsos behind the bowl) */
+const I1_AP = 0.014;
 /** I1: moonlight before the fire (the paper sea just visible) and the faint sky fill on the figures before it */
 const MOON_DARK = 0.8;
 const FILL_DARK = 0.12;
@@ -119,6 +126,12 @@ const SHIP_DRAW_WIDTH = 2.6;
 /** the ship draws itself over [water − SHIP_LEAD, seen end + SHIP_TAIL] */
 const SHIP_LEAD = 0.05;
 const SHIP_TAIL = 0.6;
+/** I5/I6: the far construction (the ship's sea grid and long perspective rays, ps-ship `farConstruction`) draws
+ *  first, then fades out while the hull completes (over `draw` FAR_FADE[0] → [1], about 19.0-21.4 s), so the finished
+ *  galleon stands clean on "seen" (sweep 7: the rays stood across the sky like wires); the hull's own construction
+ *  eases down to SHIP_CONS.after over `draw` SHIP_CONS.ease (it switched 1 → 0.45 in one frame at draw = 1) */
+const FAR_FADE = [0.6, 0.95] as const;
+const SHIP_CONS = { after: 0.45, ease: [0.85, 1] as const };
 /** focus racks from YOU to the horizon over [and, water] */
 const RACK = 0.9;
 /** the line of warriors (left to right) and which way each faces: they look toward YOU in the middle */
@@ -233,7 +246,7 @@ const section: CinemaSection = {
     // ---- the ship draws itself on the horizon
     const draw = Math.pow(seg(t, T.water - SHIP_LEAD, T.seenEnd + SHIP_TAIL), 0.7);
     // the lines burn a little brighter while they draw (thin and far: they must read from the beach)
-    S.ship.update(t, { draw, glow: 1 + 0.6 * (1 - draw), width: lerp(SHIP_DRAW_WIDTH, 1.6, smooth(seg(draw, 0.6, 1))), detail: 2.5, construction: draw < 1 ? 1 : 0.45, pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
+    S.ship.update(t, { draw, glow: 1 + 0.6 * (1 - draw), width: lerp(SHIP_DRAW_WIDTH, 1.6, smooth(seg(draw, 0.6, 1))), detail: 2.5, construction: lerp(1, SHIP_CONS.after, smooth(seg(draw, SHIP_CONS.ease[0], SHIP_CONS.ease[1]))), farConstruction: 1 - smooth(seg(draw, FAR_FADE[0], FAR_FADE[1])), pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
     S.ship.group.visible = draw > 0;
 
     // ---- camera
@@ -250,7 +263,7 @@ const section: CinemaSection = {
       const pos = tgt.clone().addScaledVector(va.clone().normalize().lerp(vb.clone().normalize(), u).normalize(), dist);
       pos.y += softHit(t, CATCH, 0.18) * 0.012;
       focus = lerp(pos.distanceTo(a.tgt), 4.2, u);
-      cin.shot(pos, tgt, { fov: lerp(a.fov, b.fov, u), aperture: lerp(0.004, 0.012, u), focus });
+      cin.shot(pos, tgt, { fov: lerp(a.fov, b.fov, u), aperture: lerp(I1_AP, 0.012, u), focus });
     } else if (shot === 'I2') {
       const c = I2_CAM[k];
       const u = easeInOutCubic(seg(t, T.fifteen - 0.35, T.the - 0.25));

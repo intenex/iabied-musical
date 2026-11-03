@@ -13,6 +13,7 @@ import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { NightBoard } from './final-board.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
+import { pullBack, forgePull, pullClock, L_WIDE_LEAD, type PullClock } from './v2-pull.ts';
 import { voiceWords } from './talk.ts';
 import { easeIO, minJerk } from '../../../kit/motion.ts';
 
@@ -55,25 +56,15 @@ const POOL_ON = 0.12;
 /** L: the forge diorama on the velvet, before rung 1 (world), its scale */
 const FORGE_AT = new THREE.Vector3(-5.6, 0, 3.2);
 const FORGE_SCALE = 0.42;
-/** L: the pull-back: from v2a's last framing (forge-local, scaled) to the whole line of pools */
-const L_START = { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 } };
+/** L: the pull-back from G's framing to the whole forge diorama: L_START, L_MID, L_PULL_AFTER, L_MID_HOLD and
+ *  L_WIDE_LEAD live in ./v2-pull.ts (one move on one clock across the match cut v2a G → v2b L) */
 /** L: the diorama's hearth (a little lower than in v2a: from out here its flames bloom) */
 const L_HEARTH = 0.7;
-/** L, through "mind": the whole forge diorama with its rip glowing above it (forge-local, scaled) */
-const L_MID = { l: { pos: new THREE.Vector3(0.6, 2.2, 6.2), tgt: new THREE.Vector3(0.1, 1.15, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.2, 2.4, 8.4), tgt: new THREE.Vector3(0.0, 1.35, -0.6), fov: 58 } };
 const L_END = { l: { pos: new THREE.Vector3(0.4, 9.6, 16.4), tgt: new THREE.Vector3(7.2, -0.8, -4.4), fov: 37 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
-/** L: the move to L_MID starts on the cut into v2b, which the film puts this long before "That's" (video.ts
- *  sectionAt's LEAD; it used to start at the section's clock range, a second before the cut, so the shot opened
- *  mid-move), and lands on the forge L_MID_HOLD before the cut on "more", on a smoothstep (the rip glows on "mind"
- *  as it slows; it landed on "mind" on a min-jerk, 51 px a frame 9:16) */
-const L_CUT_LEAD = 0.12;
-const L_MID_HOLD = 0.15;
-/** L: then a cut, this long before "more" (the first pool lights on "knows", its cone behind the forge), to the
- *  wide of the whole line of boards (the rip's readout cuts out with the forge), which pulls back slowly from
- *  L_WIDE_IN of L_END's distance to L_END, done this long before the cut on
- *  "Tic-tac-toe" (it was one 3 s pull-back from the forge to the line, peaking at 61 px a frame 9:16 and 43 16:9,
+/** L: then a cut, L_WIDE_LEAD (./v2-pull.ts) before "more" (the first pool lights on "knows", its cone behind the
+ *  forge), to the wide of the whole line of boards (the rip's readout cuts out with the forge), which pulls back slowly
+ *  from L_WIDE_IN of L_END's distance to L_END, done L_END_BY before the cut on "Tic-tac-toe" (it was one 3 s pull-back from the forge to the line, peaking at 61 px a frame 9:16 and 43 16:9,
  *  with the tic-tac-toe board sweeping past the lens out of focus: mv-08f) */
-const L_WIDE_LEAD = 0.1;
 const L_WIDE_IN = 0.85;
 const L_END_BY = 0.3;
 /** L and T (sweep 7): the gallery in the dark. Each pool's light spills past its board onto the velvet (`spill` ×
@@ -94,6 +85,9 @@ const TTT_STEP = 0.13;
 const T_PUSH = { l: 0.015, p: 0.1 };
 /** T: the tree draws itself from "there's" over TREE_DUR s; the outcome rim lights on "whole" */
 const TREE_DUR = 0.85;
+/** C: THE CAGE = THE RULES hangs this many px above this square (16:9 `l`, 9:16 `p`), on clear floor (sweep 7: 190 px
+ *  over f1 in 16:9 it sat on the ink rook's head on e1; 260 px over it in 9:16 it grazed the rook's head) */
+const CAGE_CHIP = { l: { sq: 'd3', lift: 120 }, p: { sq: 'f1', lift: 340 } } as const;
 /** C: the ink rook lands this long after "Chess"; the king topples on "lose" */
 const ROOK_LAG = 0.3;
 const CHESS_TREE_DUR = 1.0;
@@ -151,15 +145,21 @@ const POOL_LEFT = 0.08;
 const NOW_EXPOSURE = { l: 0.42, p: 0.34 };
 /** C: the move down to the fallen king runs from C2_FROM s before "but" to C2_LAND s before "cage" (round 3, mv-08g:
  *  it landed on "understand" after 2.1 s, 51 px/frame 9:16, 36 16:9; now it lands as "the cage" is sung, while the
- *  cage's rule-lines glow) */
-const C2_FROM = 0.1;
-const C2_LAND = 0.1;
+ *  cage's rule-lines glow). 9:16 (tenth pass): from "lose" as the king topples to 0.3 s after "cage", just before
+ *  the cut on "Hide" (a negative C2_LAND lands after "cage"), so the push has 4.2 s) */
+const C2_FROM = { l: 0.1, p: 0.5 };
+const C2_LAND = { l: 0.1, p: -0.3 };
+/** C: the move down to the king runs on pullBack() (its distance shrinks geometrically, the aim slides in step, the
+ *  lens closes at an even zoom rate: fovGeo) (1) or a straight lerp of the camera, the aim and the lens (0). The lerp
+ *  pushed in hardest at its end, where the distance is small. Tenth pass, 9:16: 31.8 -> 21.6 px/frame, with C2_FROM /
+ *  C2_LAND.p and CAM.C2.p's fov 52 -> 60 (C's: a pure dolly, the end a little wider); 16:9 (22.5) keeps the lerp */
+const C2_GEO = { l: 0, p: 1 };
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
 const CAM = {
   T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 0.8, -1.2), fov: 45 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
   C: { l: { pos: new THREE.Vector3(0.6, 3.2, 6.8), tgt: new THREE.Vector3(0.2, 1.2, -1.4), fov: 40 }, p: { pos: new THREE.Vector3(0.3, 4.0, 9.2), tgt: new THREE.Vector3(0.1, 1.5, -1.4), fov: 60 } },
   /** C, on "understand": down to the fallen king and the glowing cage */
-  C2: { l: { pos: new THREE.Vector3(1.6, 2.4, 3.4), tgt: new THREE.Vector3(1.0, 0.1, 1.4), fov: 38 }, p: { pos: new THREE.Vector3(1.3, 3.0, 4.0), tgt: new THREE.Vector3(1.0, 0.1, 1.3), fov: 52 } },
+  C2: { l: { pos: new THREE.Vector3(1.6, 2.4, 3.4), tgt: new THREE.Vector3(1.0, 0.1, 1.4), fov: 38 }, p: { pos: new THREE.Vector3(1.3, 3.0, 4.0), tgt: new THREE.Vector3(1.0, 0.1, 1.3), fov: 60 } },
   F: { l: { pos: new THREE.Vector3(-1.2, 3.3, 5.6), tgt: new THREE.Vector3(-0.3, 0.3, 0), fov: 40 }, p: { pos: new THREE.Vector3(-0.8, 4.4, 7.4), tgt: new THREE.Vector3(-0.3, 0.3, 0), fov: 58 } },
   E: { l: { pos: new THREE.Vector3(0.4, 3.4, 5.6), tgt: new THREE.Vector3(0, 0.1, 0), fov: 42 }, p: { pos: new THREE.Vector3(0.3, 4.4, 7.4), tgt: new THREE.Vector3(0, 0.1, 0), fov: 60 } },
   /** E, from "now": craning up until the board is a sea seen from above, the beach one lit square */
@@ -176,22 +176,17 @@ interface State {
   grid: [NightBoard, NightBoard];
   people: CodexFigure[];
   T: V2bTimes;
+  /** the forge pull-back's clock, shared with v2a's G */
+  pull: PullClock;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
 type Shot = 'L' | 'T' | 'C' | 'F' | 'E' | 'W';
-/** a pull-back from (posA looking at tgtA) to (posB looking at tgtB) at u: the distance grows geometrically and the
- *  aim moves in step with it, the direction turns evenly, so the picture shrinks and slides at an even rate */
-function pullBack(posA: THREE.Vector3, tgtA: THREE.Vector3, posB: THREE.Vector3, tgtB: THREE.Vector3, u: number) {
-  const oA = posA.clone().sub(tgtA);
-  const oB = posB.clone().sub(tgtB);
-  const dA = oA.length();
-  const dB = oB.length();
-  const d = dA * Math.pow(dB / dA, u);
-  const g = Math.abs(dB - dA) < 1e-6 ? u : (d - dA) / (dB - dA);
-  const tgt = tgtA.clone().lerp(tgtB, g);
-  const pos = tgt.clone().addScaledVector(oA.normalize().lerp(oB.normalize(), u).normalize(), d);
-  return { pos, tgt };
+/** a lens change from fov a to b (deg) at an even zoom rate: tan(fov / 2) moves geometrically */
+function fovGeo(a: number, b: number, u: number) {
+  const ta = Math.tan(THREE.MathUtils.degToRad(a / 2));
+  const tb = Math.tan(THREE.MathUtils.degToRad(b / 2));
+  return 2 * THREE.MathUtils.radToDeg(Math.atan(ta * Math.pow(tb / ta, u)));
 }
 
 function shotAt(T: V2bTimes, t: number): Shot {
@@ -243,7 +238,7 @@ const section: CinemaSection = {
       shore.group.add(f.root);
       return f;
     });
-    ST.set(ctx, { ladder, forge, shore, grid, people, T });
+    ST.set(ctx, { ladder, forge, shore, grid, people, T, pull: pullClock(ctx) });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -329,11 +324,11 @@ const section: CinemaSection = {
       // on the frame's time) to the whole line of boards, its pools switching on, as the wide pulls back slowly
       const toW = (v: THREE.Vector3) => v.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
       if (sub.frameT < T.more - L_WIDE_LEAD) {
-        const u1 = smooth(seg(t, T.thats - L_CUT_LEAD, T.more - L_WIDE_LEAD - L_MID_HOLD));
-        const mid = pullBack(toW(L_START[k].pos), toW(L_START[k].tgt), toW(L_MID[k].pos), toW(L_MID[k].tgt), u1);
-        pos = mid.pos;
-        tgt = mid.tgt;
-        fov = lerp(L_START[k].fov, L_MID[k].fov, u1);
+        // one move with v2a's G (./v2-pull.ts): it started there after "how", so it runs on through the cut
+        const mid = forgePull(k, S.pull, t);
+        pos = toW(mid.pos);
+        tgt = toW(mid.tgt);
+        fov = mid.fov;
       } else {
         const e = L_END[k];
         const u2 = minJerk(seg(t, T.more - L_WIDE_LEAD, T.tictactoe - L_END_BY));
@@ -350,11 +345,18 @@ const section: CinemaSection = {
       tgt = rung.clone().add(c.tgt);
       fov = c.fov;
       if (shot === 'C') {
-        const u = minJerk(seg(t, T.but - C2_FROM, T.cage - C2_LAND));
+        const u = minJerk(seg(t, T.but - C2_FROM[k], T.cage - C2_LAND[k]));
         const c2 = CAM.C2[k];
-        pos.lerp(rung.clone().add(c2.pos), u);
-        tgt.lerp(rung.clone().add(c2.tgt), u);
-        fov = lerp(c.fov, c2.fov, u);
+        if (C2_GEO[k]) {
+          const pb = pullBack(pos, tgt, rung.clone().add(c2.pos), rung.clone().add(c2.tgt), u);
+          pos = pb.pos;
+          tgt = pb.tgt;
+          fov = fovGeo(c.fov, c2.fov, u);
+        } else {
+          pos.lerp(rung.clone().add(c2.pos), u);
+          tgt.lerp(rung.clone().add(c2.tgt), u);
+          fov = lerp(c.fov, c2.fov, u);
+        }
       } else if (shot === 'E') {
         // on "now" a cut (picked on the frame's time; no dive) to high over the one square that lights with a fire,
         // looking down at CRANE_PITCH: the framing the match cut on "world" picks up
@@ -416,8 +418,8 @@ const section: CinemaSection = {
       const a = smooth(seg(t, T.lose, T.lose + 0.25)) * (1 - smooth(seg(t, T.understand - 0.2, T.understand + 0.1)));
       readout(cin, cin.W / 2, P ? cin.H * 0.62 : cin.H * 0.62, V2B.chessReadout.label, V2B.chessReadout.value, a, { align: 'center' });
       const b = smooth(seg(t, T.understand + 0.2, T.understand + 0.5));
-      const p = at(R.chess.sqWorld('f1'));
-      readout(cin, p.x, p.y - (P ? 260 : 190), V2B.cage, '', b, { align: 'center', color: PS.fireHot });
+      const p = at(R.chess.sqWorld(P ? CAGE_CHIP.p.sq : CAGE_CHIP.l.sq));
+      readout(cin, p.x, p.y - (P ? CAGE_CHIP.p.lift : CAGE_CHIP.l.lift), V2B.cage, '', b, { align: 'center', color: PS.fireHot });
     }
     if (shot === 'F') {
       const a = smooth(seg(t, T.pieces - 0.2, T.pieces + 0.15));
