@@ -84,9 +84,11 @@ type WKey = keyof typeof WARRIORS;
 const A_VICTIM: WKey = 'w1';
 const B_VICTIMS: [WKey, WKey] = ['w5', 'w2'];
 /** the skeptic standing at the waterline, blade raised at the sea (the fight he can picture), and the lookout
- *  scanning the dark behind him */
+ *  scanning the dark behind him, up the beach to the left of A's victim: from A's cameras she stood right in front of
+ *  w1 (0.6 deg apart in 16:9, 1.6 in 9:16), so the line seemed to strike her and nobody fell, only his club vanished
+ *  over her head (sweep 7: she was at (-2.3, 0, -1.9); now 4.2 deg clear of him in both aspects) */
 const SKEPTIC_AT = new THREE.Vector3(-0.4, 0, -4.3);
-const LOOKOUT_AT = new THREE.Vector3(-2.3, 0, -1.9);
+const LOOKOUT_AT = new THREE.Vector3(-3.0, 0, -1.2);
 /** the mind's brightness (it brightens as the board appears) */
 const MIND_GLOW: [number, number] = [0.3, 0.4];
 const MIND_D = 0.55;
