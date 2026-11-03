@@ -86,6 +86,10 @@ const SHEETS: [number, number, number][] = [
 /** the globe's turn (rad/s), and where it starts (rad; keeps the maker's cartouche turned away in the close-ups) */
 const SPIN_RATE = 0.22;
 const SPIN_PHASE = Math.PI;
+/** the turn slows to a stop over SPIN_STOP s, still from "factories" on, standing where it used to stand on "factories"
+ *  (C's close-up unchanged): the factories stand still under the brass meridian that hugs the ball (sweep 7: turning,
+ *  the 15 mm chimneys went through the ring, E 126.9-136.8; interlude-globe.ts UNDER_RING keeps them out from under it) */
+const SPIN_STOP = 1.6;
 /** the light: lamp level and warmth across A (it dims), and the heat across C–E */
 const LAMP_A: [number, number] = [1.0, 0.55];
 const LAMP_END = 0.5;
@@ -180,7 +184,14 @@ const shotEnd = (s: Shot) => {
 };
 
 /** the globe's turn at time t */
-const spinAt = (t: number) => SPIN_PHASE + SPIN_RATE * (t - T.t0);
+function spinAt(t: number) {
+  const t1 = T.factories;
+  const t0 = t1 - SPIN_STOP;
+  const still = SPIN_PHASE + SPIN_RATE * (t1 - T.t0);
+  if (t >= t1) return still;
+  if (t >= t0) return still - (SPIN_RATE * (t1 - t) ** 2) / (2 * SPIN_STOP);
+  return still - (SPIN_RATE * SPIN_STOP) / 2 - SPIN_RATE * (t0 - t);
+}
 /** generation g's sprouting time */
 const genT = (g: number) => T.factories + g * GEN_DT;
 /** chimney i's generation (0 → 1 chimney, 1 → 2, 2 → 4 …) */
