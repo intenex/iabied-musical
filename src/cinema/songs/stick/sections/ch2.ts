@@ -151,11 +151,14 @@ const CAM = {
   /** B: from the near corner, low, the fog bank behind the piece */
   b: { off: new THREE.Vector3(1.35, 0.06, 2.0), fov: 32 },
   bP: { off: new THREE.Vector3(1.3, 0.12, 2.5), fov: 46 },
-  /** C: the hand's side of the board, low; then (after "game") high over the whole ladder */
+  /** C: the hand's side of the board, low; then (after "game") high over the whole ladder: 16:9 aimed at the row's
+   *  middle so the four pools sit mid-frame (sweep 7: they sat in the top half over black); 9:16 from beyond the
+   *  first board, looking along the row, so the four boards climb the tall frame (it cut the first one off at the
+   *  left edge) */
   c: { off: new THREE.Vector3(-0.95, 0.75, 2.9), fov: 32 },
   cP: { off: new THREE.Vector3(-0.45, 1.3, 2.7), fov: 44 },
-  c2: { pos: new THREE.Vector3(9.3, 13.5, 13.5), tgt: new THREE.Vector3(9.3, 0, -0.5), fov: 44 },
-  c2P: { pos: new THREE.Vector3(9.3, 22, 15), tgt: new THREE.Vector3(9.3, 0, -1), fov: 60 },
+  c2: { pos: new THREE.Vector3(7.6, 12.4, 10.8), tgt: new THREE.Vector3(7.6, 0, -3.6), fov: 44 },
+  c2P: { pos: new THREE.Vector3(-7.2, 19, 4.1), tgt: new THREE.Vector3(4.2, 0, -2.4), fov: 60 },
   /** D: above the board */
   d: { off: new THREE.Vector3(0, 3.6, 1.5), fov: 38 },
   dP: { off: new THREE.Vector3(0, 5.2, 0.7), fov: 50 },
