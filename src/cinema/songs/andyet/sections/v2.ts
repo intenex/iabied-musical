@@ -289,7 +289,12 @@ const BEAVER_P = { pull: 1.32, shift: -0.015 };
  * ran 31-48 px a frame in the tall frame however long it took). The human: from the cut the over-the-shoulder holds and
  * drifts in to its "done" pose (no pan carried across).
  */
-const RIVER_P = { drift: 1.0 };
+const RIVER_P = { drift: 1.0, wideShift: -0.17, tradeShift: -0.07, tradeWiden: 1.06 };
+/** (9:16, sweep 7 window 3: the wide after the cut on "genes" aimed at the dam, so the helix that rises on "genes" stood
+ *  cut by the frame's left edge and then left it, and the tape came in from nowhere. The wide's "wrote" key shifts
+ *  `wideShift` m along world x (screen right is +x in that shot), so the helix, the beaver and the dam share the frame on
+ *  "genes"; its "trade" key shifts only `tradeShift` and opens its lens by `tradeWiden`, so the drift follows the tape
+ *  right to its INSTRUCTIONS stamp on "trade" with the helix still in frame) */
 /**
  * the works (sweep 7, fifth pass): the crane swung off the human onto the dam in 0.7 s, a whip of 340 px a frame (16:9)
  * and 660 (9:16). Now it CUTS on "Now" straight to the dam pose, `back` times its distance from the dam (a little
@@ -464,6 +469,8 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     for (let i = 0; i < 4; i++) {
       keys[i] = { ...keys[i], p: keys[i].p.clone().add(V(BEAVER_P.shift, 0, 0)), q: keys[i].q.clone().add(V(BEAVER_P.shift, 0, 0)) };
     }
+    keys[2] = { ...keys[2], p: keys[2].p.clone().add(V(RIVER_P.wideShift, 0, 0)), q: keys[2].q.clone().add(V(RIVER_P.wideShift, 0, 0)) };
+    keys[3] = { ...keys[3], p: keys[3].p.clone().add(V(RIVER_P.tradeShift, 0, 0)), q: keys[3].q.clone().add(V(RIVER_P.tradeShift, 0, 0)), fov: keys[3].fov * RIVER_P.tradeWiden };
   }
   let cam = keyCam(keys, t);
   // both aspects: the close on the stick's landing eases between its own two keys and holds; on "genes" (- CUT_LEAD)
