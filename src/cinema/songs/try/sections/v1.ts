@@ -12,6 +12,7 @@ import { region, apply, push, cuts, blend, type View } from './a-cam.ts';
 import { slipDraw, clippingDraw, cyanotypeDraw, bridgeStrokes, wingStrokes, flyerStrokes, arrowStrokes, buildBook, drawBookArt } from './a-art.ts';
 import { aTries, SPIN_TO } from './a-tries.ts';
 import { satinCounters } from './final-set.ts';
+import { countInSlip } from './intro.ts';
 
 /**
  * VERSE 1 · 10.7–23.3 · "Every bridge that's ever standing…" (builder A).
@@ -151,6 +152,9 @@ const CAM4_PUSH = 0.12;
 const CAM_CREEP = 0.05;
 /** a cut lands this long before the word it is for (the frame is ready as the word lands) */
 const CUT_LEAD = 0.06;
+/** when the intro's count-in slip leaves the page in 16:9, relative to the cut to the pen's redraw (s; half a frame
+ *  before it, so the wide's last frame still has it whole and the pen's first frame's shutter doesn't catch a sliver) */
+const SLIP_GONE = -0.017;
 
 interface St {
   T: V1Times;
@@ -160,6 +164,7 @@ interface St {
   rbook: THREE.Group;
   stamps: Stamp[];
   key: THREE.SpotLight;
+  countIn: THREE.Object3D;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -261,6 +266,11 @@ const section: CinemaSection = {
     satinCounters(gap, ctx.cin);
     aTries(gap, I, T);
     ctx.group.add(page.group);
+    // the intro's count-in slip still lies under TRIES (it vanished on the cut from the crane), half under the clipping.
+    // In 16:9 it is gone from the cut to the pen's redraw on "some" (`SLIP_GONE`, in update: that framing doesn't show
+    // its spot, and in TRIES's close on "fell" its red type sat under the read-along); 9:16's pen framing shows its spot,
+    // so there it stays for the verse. Not in v1Page, which the chorus photocopies reuse
+    const countIn = countInSlip(page, -1e9);
     const { book, rbook, stamps, papers } = v1Page(page, T);
 
     // ------------------------------------------------ row 3's raking key (real shadows: the books, the stamps' blocks)
@@ -280,9 +290,9 @@ const section: CinemaSection = {
     });
     for (const st of stamps) st.tool?.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.castShadow = true) : 0));
     // rows 1 and 2's raking key: the clipping's and the cyanotype's curl and TRIES throw real shadows up the page
-    for (const o of [...papers.map((p) => p.group), gap.left.group]) o.traverse((m) => ((m as THREE.Mesh).isMesh ? (m.castShadow = true) : 0));
+    for (const o of [...papers.map((p) => p.group), countIn.group, gap.left.group]) o.traverse((m) => ((m as THREE.Mesh).isMesh ? (m.castShadow = true) : 0));
 
-    ST.set(ctx, { T, page, gap, book, rbook, stamps, key });
+    ST.set(ctx, { T, page, gap, book, rbook, stamps, key, countIn: countIn.group });
   },
 
   update(ctx, sub: SubFrame) {
@@ -296,6 +306,8 @@ const section: CinemaSection = {
     cin.renderer.shadowMap.enabled = true;
     page.update(t);
     s.gap.update(t);
+    // the count-in slip leaves 16:9 on the cut to the pen's redraw (setup)
+    if (!cin.portrait && t >= T.some - CUT_LEAD + SLIP_GONE) s.countIn.visible = false;
     const k = keyAt(T, sub.frameT, cin.portrait);
     s.key.intensity = ROW3_KEY.intensity * page.lamp(t);
     s.key.position.set(k.pos[0], k.pos[1], k.pos[2]);
