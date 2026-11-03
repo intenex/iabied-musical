@@ -8,6 +8,7 @@ import { studioEnv } from '../../../heroes/ic-studio.ts';
 import type { Cinema } from '../../../cinema.ts';
 import { CHORUS } from '../copy.ts';
 import { Exhibits } from './ch-exhibits.ts';
+import { MUSEUM_PLINTH, Vitrine, type Occluder } from './ch-vitrine.ts';
 
 /**
  * THE CHORUS SET (builder A): one freezer aisle and everything the three
@@ -22,7 +23,8 @@ import { Exhibits } from './ch-exhibits.ts';
  *     the doorway from the cabinet's top edge, camera side of the tower.
  *   FROZEN door R2 (ch1): a dark case; in front of it, in the aisle, a counter
  *     with the same serving melted and frozen.
- *   AI door R2 (ch3 only): the AI's Cherenkov scoop on a plinth behind the glass.
+ *   AI door R2 (ch3 only): the AI's Cherenkov scoop behind the glass, exhibit No. 5 in ch2's museum: a cold
+ *     vitrine (ch-vitrine.ts, AI_CASE), the cone in its chrome holder on a walnut plinth, a brass plaque.
  *   MISS doors R6–R7: the aliens' prediction bubbles (builder B's) bounce off the glass.
  *   FROST door R5: the frost writing "YOU DON'T GET / WHAT YOU / TRAIN FOR".
  *   ch2's exhibits (ch-exhibits.ts) and the NEXT AISLE: AI door.
@@ -42,6 +44,9 @@ export const TINT = { hero: '#5CC4A4', frozen: '#3A2843', ai: '#151D36' };
 export const CH1_GRADE = { exposure: 0.8, bloom: 0.22, halation: 0.12, vignette: 0.34, grain: 0.045, saturation: 1.28, contrast: 1.26 };
 /** the wide shots' pastel cases, door by door */
 export const CASE_PASTELS = ['#FFD3E6', '#CFF6E6', '#FFF0C8', '#E6DBFF'];
+/** ch3: the AI's case is one more of ch2's museum vitrines (ch-vitrine.ts): its cove's paint, its spot's colour
+ *  and power on the paint (the scoop's own Cherenkov glow stays its key; the spot lights the cove, not the scoop) */
+export const AI_CASE = { tint: '#5F76B2', spotColor: '#E8EEFF', spotK: 1.0 };
 
 /**
  * The aisle exactly as ch1's first frame shows it, before "Ice" (for builder B's
@@ -63,7 +68,7 @@ export function poseOpening(W: World, cin: Cinema, t: number) {
   W.aisle.update({ t, mode: 0, light: 1, reflect: true, doors });
   W.tower.pose(t, { lands: [1e9, 1e9, 1e9, 1e9], cherryAt: 1e9 });
   W.tag.group.visible = false;
-  for (const g of [W.jet.group, W.fat.group, W.jet.trail, W.fat.trail, W.bowl.group, W.frozenBowl.group, W.table, W.aiCone.group, W.aiScoop.group, W.aiPlinth.group, W.aiTag.group, W.ex.group, W.ex.next.mesh]) g.visible = false;
+  for (const g of [W.jet.group, W.fat.group, W.jet.trail, W.fat.trail, W.bowl.group, W.frozenBowl.group, W.table, W.aiCone.group, W.aiScoop.group, W.aiPlinth.group, W.aiCase.group, W.aiTag.group, W.ex.group, W.ex.next.mesh]) g.visible = false;
   lightsOff(W);
   cin.scene.background = new THREE.Color(0x0b0a0e);
   const G = cin.grade;
@@ -98,7 +103,7 @@ export const towerX = AISLE_W / 2 - PEDESTAL_OUT;
 /** a pink acrylic plinth with a chrome top plate and a chrome cone holder */
 export class Plinth {
   readonly group = new THREE.Group();
-  constructor(env: THREE.Texture, o: { color?: string; holder?: boolean; floor?: boolean } = {}) {
+  constructor(env: THREE.Texture, o: { color?: string; holder?: boolean; floor?: boolean; column?: boolean } = {}) {
     // floor: a pedestal standing on the aisle floor (top at PEDESTAL_Y), else a plinth on a cabinet floor (top at PLINTH_Y)
     const base = o.floor ? 0 : DOOR_Y;
     const topY = o.floor ? PEDESTAL_Y : PLINTH_Y;
@@ -112,7 +117,8 @@ export class Plinth {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 12, 96), chrome);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = base + h * 0.5;
-    this.group.add(col, top, ring);
+    // column: false = the cone holder alone (it stands on a vitrine's walnut plinth, top at topY + 0.014)
+    if (o.column ?? true) this.group.add(col, top, ring);
     if (o.floor) {
       const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.025, 64), chrome);
       foot.position.y = 0.0125;
@@ -242,6 +248,8 @@ export interface World {
   aiCone: Cone;
   aiScoop: Scoop;
   aiPlinth: Plinth;
+  /** ch3: the AI's museum vitrine (AI_CASE; call aiCase.update every frame it shows) */
+  aiCase: Vitrine;
   aiAt: THREE.Vector3;
   aiTag: ShelfTag;
   aiTagPivot: THREE.Vector3;
@@ -329,10 +337,29 @@ async function build(cin: Cinema): Promise<World> {
   fat.group.add(fatRim.mesh);
   root.add(jet.group, fat.group, jet.trail, fat.trail);
 
-  // --- ch3: the AI's scoop on a plinth behind R5, and its tag
-  const aiPlinth = new Plinth(env, { color: '#DCE6FF' });
+  // --- ch3: the AI's scoop behind R2, exhibit No. 5: a museum vitrine like ch2's (walnut plinth, brass plaque),
+  // the cone in the chrome holder on the plinth's top, and its tag
+  const aiPlinth = new Plinth(env, { column: false });
   aiPlinth.group.position.set(plinthX, 0, doorZ(AI_DOOR));
   root.add(aiPlinth.group);
+  const aiOcc: Occluder[] = [
+    { a: new THREE.Vector3(plinthX, DOOR_Y, doorZ(AI_DOOR)), b: new THREE.Vector3(plinthX, PLINTH_Y + 0.014 - MUSEUM_PLINTH.half * 0.75, doorZ(AI_DOOR)), r: MUSEUM_PLINTH.half },
+    { a: new THREE.Vector3(plinthX, PLINTH_Y + 0.04, doorZ(AI_DOOR)), b: new THREE.Vector3(plinthX, PLINTH_Y + 0.016 + 3.2 * TOWER_S, doorZ(AI_DOOR)), r: 0.036 },
+  ];
+  const aiCase = new Vitrine({
+    env,
+    z: doorZ(AI_DOOR),
+    tint: AI_CASE.tint,
+    exhibit: new THREE.Vector3(plinthX, PLINTH_Y + 0.016 + 2.6 * TOWER_S, doorZ(AI_DOOR)),
+    plinth: { x: plinthX, z: doorZ(AI_DOOR), top: PLINTH_Y + 0.014 },
+    occluders: aiOcc,
+    plaque: CHORUS.aiPlaque,
+    seed: 31,
+    spotK: AI_CASE.spotK,
+    spotColor: AI_CASE.spotColor,
+  });
+  aiCase.group.visible = false;
+  root.add(aiCase.group);
   const aiCone = new Cone({ env });
   const aiAt = new THREE.Vector3(plinthX, PLINTH_Y + 0.016 + 2.6 * TOWER_S, doorZ(AI_DOOR));
   aiCone.group.position.copy(aiAt);
@@ -364,7 +391,7 @@ async function build(cin: Cinema): Promise<World> {
 
   const bokeh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.001), new THREE.MeshBasicMaterial(), 0);
 
-  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, jet, fat, aiCone, aiScoop, aiPlinth, aiAt, aiTag, aiTagPivot, jetRim, fatRim, key, rimA, rimB, fill, aiLight, back, keySpot, ex };
+  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, jet, fat, aiCone, aiScoop, aiPlinth, aiCase, aiAt, aiTag, aiTagPivot, jetRim, fatRim, key, rimA, rimB, fill, aiLight, back, keySpot, ex };
 }
 
 /** the product key: a soft box above-left (aisle side) of the target, pink and mint gel rims from inside the case, a dab of fill */

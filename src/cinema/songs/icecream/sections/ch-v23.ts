@@ -8,7 +8,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { ChorusTimes } from './ch-time.ts';
-import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, HERO, AI_DOOR, AI_TAG_STRING, HERO_LOOK, TOWER_S, TINT, type World } from './ch-set.ts';
+import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, HERO, AI_CASE, AI_DOOR, AI_TAG_STRING, HERO_LOOK, TOWER_S, TINT, type World } from './ch-set.ts';
 import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
 import { IC } from '../palette.ts';
 import { CHORUS } from '../copy.ts';
@@ -60,6 +60,14 @@ const STAMP_AFTER = 0.02;
  *  1.35): far enough back that the door handles don't cross the outer tags (less parallax), wide enough for all three */
 const RAIL_FOV = { l: 35, p: 74 };
 const RAIL_X = { l: -0.6, p: -0.95 };
+/** ch2 SUGAR / CHILI: how far from the exhibit toward its tag the camera aims (0 = the exhibit; landscape, portrait) */
+const CASE_AIM = { l: 0.17, p: 0.3 };
+/** ch2 SUGAR / CHILI: the lens (landscape, portrait) */
+const CASE_FOV = { l: 27, p: 44 };
+/** ch2 PEACOCK: the aim's height (landscape, portrait; the feather stands on a 0.1 m base) */
+const PEACOCK_AIM_Y = { l: 1.25, p: 1.21 };
+/** ch2 SUGAR / CHILI / PEACOCK: the museum spot on the exhibit (W.keySpot, from the case's own spot fixture), its cone, and the soft box under it */
+const CASE_KEY = { spot: 2.4, angle: 0.34, softbox: 0.4, color: '#FFE6C8' };
 /** ch2 CHILI: the chili's heat flares from "coming" over this long */
 const HEAT_RISE = 0.5;
 /** the cherry lands this long after "cream" (ch2) */
@@ -68,18 +76,34 @@ const LAND_AFTER = 0.04;
 const SLAM_EARLY = 0.03;
 /** ch3 FOG: the AI door's glass fogs from "won't" to the end of "coming" */
 const FOG_FROM = 0.06;
-const FOG_START = 0.12;
+/** the AI door's fog before it (low: the vitrine reads clearly through the glass in the AI shot) */
+const FOG_START = 0.05;
 /** ch3: the HARD CALL chip lands this long after "(Nobody", EASY CALL this long after "train" */
 const HARD_AFTER = 0.06;
 const EASY_AFTER = 0.04;
-/** ch3 END: the wiped letters fog back over across this long */
+/** ch3 END: the wiped letters fog back over across this long, this far (1 = gone; less: the last frames still
+ *  show the scoop through the faded letters) */
 const REFOG = 1.6;
+const REFOG_TO = 0.6;
+/** ch3 AI / FOG: how far below the scoop-and-tag midpoint the camera aims (m; landscape, portrait): the scoop rides
+ *  high enough that the lyric sits on the plinth's front under its plaque, not across the cone */
+const AI_AIM_DROP = { l: 0.064, p: 0 };
+/** ch3: landscape hangs the AI tag this much lower (m; its string's top is far above the frame in every shot that
+ *  sees it), so the HARD CALL row never lands on the card as the camera drifts in */
+const AI_TAG_DROP_L = 0.03;
+/** ch3: the soft Cherenkov glow on the AI case's back wall, per shot (WIPE / END: low, so the wiped letters show the
+ *  case itself, not a blue card) */
+const AI_GLOW = { ai: 0.12, fog: 0.3, wipe: 0.28 };
 /** portrait: the AI tag's pivot, this far from its door's centre (landscape: ch-set.ts aiTagPivot) */
 const AI_TAG_Z_P = 0.19;
 /** the AI scoop's cone keeps a faint warm self-light (golden waffle, not chrome, under the blue) */
 const AI_CONE_WARM = 1;
-/** a warm low fill on the AI's cone (AI and FOG shots) */
-const AI_CONE_FILL = 2.4;
+/** a warm fill on the AI's cone (AI, fading out across FOG as the glass mists): power, cone (rad) */
+const AI_CONE_FILL = { power: 0.5, angle: 0.2 };
+/** where that fill hangs, relative to the cone (m): INSIDE the case, just behind the glass, a little above, toward the
+ *  far end (the tag hangs at the camera end: there it burned a hot spot on the card). From the aisle its beam crossed
+ *  the glass and glinted there as a soft warm disc (the "stain" over the plinth); past the cone it lands on the plinth */
+const AI_CONE_FILL_FROM = new THREE.Vector3(-0.17, 0.1, -0.12);
 /** ch3: the hero door's opening (1.75 rad × this: 0.9 ≈ 90°) */
 const HERO_OPEN3 = 0.9;
 /** grades */
@@ -123,9 +147,9 @@ export function spans23(T: ChorusTimes): Span23[] {
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
 const towerPt = (W: World, dy: number) => W.towerAt.clone().add(V3(0, dy, 0));
-const exTagCentre = (i: number) => exhibitTagPivot(i).add(V3(0, -EX_TAG.scale * (EX_TAG.string + TAG_H / 2 - HOLE_FROM_TOP), 0));
+const exTagCentre = (i: number, P = false) => exhibitTagPivot(i, P).add(V3(0, -EX_TAG.scale * (EX_TAG.string + TAG_H / 2 - HOLE_FROM_TOP), 0));
 /** the AI tag's pivot: in portrait it hangs nearer the scoop (the narrow frame must hold both) */
-const aiTagPivot = (W: World, P: boolean) => (P ? W.aiTagPivot.clone().setZ(doorZ(AI_DOOR) + AI_TAG_Z_P) : W.aiTagPivot.clone());
+const aiTagPivot = (W: World, P: boolean) => (P ? W.aiTagPivot.clone().setZ(doorZ(AI_DOOR) + AI_TAG_Z_P) : W.aiTagPivot.clone().add(V3(0, -AI_TAG_DROP_L, 0)));
 const aiTagCentre = (W: World, P = false) => aiTagPivot(W, P).add(V3(0, -0.2 * (AI_TAG_STRING + TAG_H / 2 - HOLE_FROM_TOP), 0));
 /** the AI door's glass centre */
 const aiGlass = () => V3(AISLE_W / 2 + 0.02, 1.13, doorZ(AI_DOOR));
@@ -144,11 +168,11 @@ function caseCam(P: boolean, W: World, k: ExhibitKey, e: number): Cam {
   const i = EXHIBIT_DOORS[k];
   const z = doorZ(i);
   const ex = W.ex.at[k];
-  const tag = exTagCentre(i);
-  const mid = mix3(ex, tag, 0.45);
+  const tag = exTagCentre(i, P);
+  const mid = mix3(ex, tag, P ? CASE_AIM.p : CASE_AIM.l);
   // nearly square onto the case, a slow drift along the aisle
   const pos = mix3(P ? V3(0.3, 1.22, mid.z + 0.32) : V3(0.36, 1.22, mid.z + 0.34), P ? V3(0.36, 1.21, mid.z + 0.18) : V3(0.42, 1.21, mid.z + 0.2), e);
-  const c: Cam = { pos, tgt: mid, fov: P ? 46 : 30, ap: 0.004 };
+  const c: Cam = { pos, tgt: mid, fov: P ? CASE_FOV.p : CASE_FOV.l, ap: 0.004 };
   c.focus = pos.distanceTo(mid);
   return c;
 }
@@ -171,8 +195,9 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       // the feather is tall: frame it from lower, looking up a touch
       const i = EXHIBIT_DOORS.peacock;
       const z = doorZ(i);
-      const tgt = V3(W.ex.at.peacock.x, P ? 1.1 : 1.14, z + 0.08);
-      const pos = mix3(P ? V3(0.2, 1.0, z + 0.4) : V3(0.3, 1.05, z + 0.42), P ? V3(0.26, 1.04, z + 0.26) : V3(0.36, 1.08, z + 0.28), e);
+      const tgt = V3(W.ex.at.peacock.x, P ? PEACOCK_AIM_Y.p : PEACOCK_AIM_Y.l, z + 0.08);
+      const dy = (P ? PEACOCK_AIM_Y.p - 1.1 : PEACOCK_AIM_Y.l - 1.14);
+      const pos = mix3(P ? V3(0.2, 1.0 + dy, z + 0.4) : V3(0.3, 1.05 + dy, z + 0.42), P ? V3(0.26, 1.04 + dy, z + 0.26) : V3(0.36, 1.08 + dy, z + 0.28), e);
       const c: Cam = { pos, tgt, fov: P ? 52 : 36, ap: 0.004 };
       c.focus = pos.distanceTo(W.ex.at.peacock);
       return c;
@@ -190,8 +215,8 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     case 'rail': {
       // the row of tags (sugar, chili, peacock) side by side in one still framing; NO! lands on each, one
       // per "no"; a slow creep along the rail across the line
-      const zc = exTagCentre(EXHIBIT_DOORS.chili).z;
-      const ty = exTagCentre(EXHIBIT_DOORS.chili).y;
+      const zc = exTagCentre(EXHIBIT_DOORS.chili, P).z;
+      const ty = exTagCentre(EXHIBIT_DOORS.chili, P).y;
       const pos = mix3(V3(P ? RAIL_X.p : RAIL_X.l, ty + 0.02, zc + 0.08), V3(P ? RAIL_X.p : RAIL_X.l, ty + 0.02, zc - 0.04), minJerk(u));
       const tgt = V3(AISLE_W / 2 + 0.15, ty - (P ? 0.02 : 0.03), pos.z - 0.04);
       const c: Cam = { pos, tgt, fov: P ? RAIL_FOV.p : RAIL_FOV.l, ap: 0.002 };
@@ -258,7 +283,7 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       // cut onto the AI's door on "The": the blue scoop behind glass, its tag beside it; one slow drift in across
       // both lines (AI and FOG are one camera move, so the glass fogs in the same unbroken shot)
       const g = aiGlass();
-      const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), 0.52);
+      const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), 0.52).add(V3(0, -(P ? AI_AIM_DROP.p : AI_AIM_DROP.l), 0));
       // (portrait stands further back so the scoop and its tag both fit the narrow frame)
       const from = P ? V3(0.55, 1.15, g.z + 0.12) : V3(0.82, 1.14, g.z + 0.16);
       const to = P ? V3(0.64, 1.15, g.z + 0.11) : V3(0.94, 1.14, g.z + 0.08);
@@ -367,9 +392,9 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
   } else {
     // ch3: the AI's case (navy, bare); its glass fogs over from "won't"
     const fogK = sp.shot === 'ai' ? 0 : smooth(seg(t, T.wont - FOG_FROM, T.coming4 + 0.35));
-    const refog = sp.shot === 'end' ? smooth(seg(t, sp.t0 + 0.3, sp.t0 + 0.3 + REFOG)) : 0;
+    const refog = sp.shot === 'end' ? REFOG_TO * smooth(seg(t, sp.t0 + 0.3, sp.t0 + 0.3 + REFOG)) : 0;
     const pulse = T.no.reduce((a, x) => a + hit(t, x, 0.18), 0);
-    const ds: DoorState = { side: 'R', i: AI_DOOR, shelves: false, tint: TINT.ai, glow: 0.45 + 0.35 * pulse, glowColor: IC.cherenkov, fog: lerp(FOG_START, 1.0, fogK), frost: 0.12 + 0.2 * fogK };
+    const ds: DoorState = { side: 'R', i: AI_DOOR, shelves: false, tint: AI_CASE.tint, glow: 0.45 + 0.35 * pulse, glowColor: IC.cherenkov, fog: lerp(FOG_START, 1.0, fogK), frost: 0.12 + 0.2 * fogK };
     // WIPE: the words wiped clear through the fog; END: they mist back over, evenly
     if (sp.shot === 'wipe' || sp.shot === 'end') ds.write = { map: W.frost.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog };
     D.push(ds);
@@ -378,11 +403,11 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
 }
 
 /** a warm low fill on the AI's cone, from the aisle side (it reads as waffle, the blue stays on top) */
-function coneFill(W: World) {
-  // a narrow warm spot from low in the aisle, on the cone only (it doesn't touch the tag or the scoop's top)
+function coneFill(W: World, k = 1) {
+  // a narrow warm spot inside the case, on the cone (the waffle reads warm; the blue stays on the scoop's top)
   const cone = W.aiAt.clone().add(V3(0, -0.06, 0));
   W.keySpot.color.set('#FFB866');
-  aimSpot(W.keySpot, cone.clone().add(V3(-0.7, -0.12, 0.1)), cone, AI_CONE_FILL, 0.075);
+  aimSpot(W.keySpot, cone.clone().add(AI_CONE_FILL_FROM), cone, AI_CONE_FILL.power * k, AI_CONE_FILL.angle);
 }
 
 /** pose everything for ch2 / ch3 at sub-frame t (frameT picks the shot) */
@@ -405,7 +430,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
   // ch2's exhibits
   const heat = smooth(seg(t, T.coming, T.coming + HEAT_RISE));
   const frostTags = T.v === 1 ? 0 : 0;
-  W.ex.pose(t, { visible: T.v === 1, heat: sp.shot === 'chili' ? heat : 0.15, noT: T.no.map((x) => x + STAMP_AFTER), frostTags });
+  W.ex.pose(t, { visible: T.v === 1, heat: sp.shot === 'chili' ? heat : 0.15, noT: T.no.map((x) => x + STAMP_AFTER), frostTags, portrait: ctx.cin.portrait });
   if (T.v === 1 && W.ex.next.mesh.parent !== W.aisle.leaf('R', NEXT_DOOR)) {
     const leaf = W.aisle.leaf('R', NEXT_DOOR);
     W.ex.next.mesh.position.set(DOOR_W / 2, NEXT_STICKER.y, 0.025);
@@ -441,7 +466,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
       W.root.add(m);
       return m;
     })();
-    const k = sp.shot === 'wipe' || sp.shot === 'end' ? 0.55 : sp.shot === 'fog' || sp.shot === 'easy' ? 0.3 : 0.12;
+    const k = sp.shot === 'wipe' || sp.shot === 'end' ? AI_GLOW.wipe : sp.shot === 'fog' || sp.shot === 'easy' ? AI_GLOW.fog : AI_GLOW.ai;
     (aiBack.material as THREE.MeshBasicMaterial).color.set(IC.cherenkov).multiplyScalar(1.4);
     (aiBack.material as THREE.MeshBasicMaterial).opacity = k;
   }
@@ -451,8 +476,11 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
   W.aiCone.group.visible = ai;
   W.aiScoop.group.visible = ai;
   W.aiPlinth.group.visible = ai;
+  W.aiCase.group.visible = ai;
   W.aiTag.group.visible = ai;
   if (ai) {
+    W.aiCase.group.updateMatrixWorld();
+    W.aiCase.update(W.aiCase.group.matrixWorld);
     W.aiCone.setWarm(AI_CONE_WARM);
     const pulse = T.no.reduce((a, x) => a + hit(t, x, 0.18), 0);
     W.aiScoop.set({ pos: W.aiAt.clone().add(V3(0, -0.05 * TOWER_S, 0)), scale: TOWER_S, rotY: 0.8, glow: 1 + 0.4 * pulse, drip: 0.7, rimDir: rim, time: t });
@@ -467,12 +495,16 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     case 'chili':
     case 'peacock': {
       const k = sp.shot as ExhibitKey;
-      lightProduct(W, mix3(W.ex.at[k], exTagCentre(EXHIBIT_DOORS[k]), 0.4), 0.8, undefined, true);
+      lightProduct(W, mix3(W.ex.at[k], exTagCentre(EXHIBIT_DOORS[k], ctx.cin.portrait), 0.4), 0.8, undefined, true);
+      // the case's museum spot keys the exhibit (the same fixture that lights its cove); the soft box only fills
+      W.key.intensity *= CASE_KEY.softbox;
+      W.keySpot.color.set(CASE_KEY.color);
+      aimSpot(W.keySpot, W.ex.vitrines[k].spotPos, W.ex.at[k], CASE_KEY.spot, CASE_KEY.angle);
       break;
     }
     case 'rail':
       // the light on the middle tag (the framing holds still; its rims stay inside the cases on screen)
-      lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili), 0.45, undefined, true);
+      lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili, ctx.cin.portrait), 0.45, undefined, true);
       break;
     case 'tower2':
     case 'tower3':
@@ -493,6 +525,8 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
       // the key dims as the glass fogs: what's left is the blue from inside
       lightProduct(W, mix3(W.aiAt, aiTagCentre(W), 0.4), lerp(0.45, 0.12, smooth(seg(t, T.wont, T.coming4 + 0.3))), [IC.lilac, IC.cherenkov], true);
       W.aiLight.intensity = 0.25;
+      // the cone's fill carries on from the AI shot (one camera move) and fades as the glass mists
+      coneFill(W, 1 - smooth(seg(t, T.wont, T.coming4 + 0.3)));
       break;
     case 'easy':
       W.aiLight.intensity = 0.5;

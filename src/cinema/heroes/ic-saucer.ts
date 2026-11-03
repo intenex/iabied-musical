@@ -842,6 +842,13 @@ class JetFuelSet {
 const FAT_Y = -0.36;
 /** how far the honey pool spreads (its elliptical radius along x; z is 1/1.55 of it): it stays on the fat */
 const POOL_R = 0.235;
+/** the honey's drips (sweep 7: they began mid-side as round-headed pins with no trail from the pool): each runs from
+ *  the pool's rim over the shoulder and down; the ribbon is `top` x its radius where it leaves the pool, `side` x down
+ *  the side; the drop at its end is `drop` x the radius, a teardrop that swells as it runs */
+const DRIP = { top: 1.5, side: 0.8, drop: 1.35 };
+/** the plate's height: its well's top (0.03 above it) meets the fat's flattened underside (FAT_Y - 0.075), so the
+ *  fat rests on it (at -0.5 the fat's belly hovered ~3 cm above the plate) */
+const PLATE_Y = -0.468;
 class BearFatSet {
   readonly group = new THREE.Group();
   private stream: THREE.Mesh;
@@ -864,7 +871,7 @@ class BearFatSet {
       new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0.6, 0.03), new THREE.Vector2(0.66, 0.06), new THREE.Vector2(0.64, 0.065), new THREE.Vector2(0.55, 0.035), new THREE.Vector2(0, 0.03)], 64),
       phys({ color: new THREE.Color(IC.cream), roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, envK: 0.9 }),
     );
-    plate.position.y = -0.5;
+    plate.position.y = PLATE_Y;
     this.group.add(plate);
     // ---- the slab: three soft lobes smoothly joined, flattened, a lumpy rind, a gently undulating top
     const S1 = new Sculpt();
@@ -989,6 +996,19 @@ class BearFatSet {
       const dir = new THREE.Vector2(Math.cos(ang), Math.sin(ang));
       const pts: THREE.Vector3[] = [];
       const yTop = 0.05;
+      // the top of the fat along this direction (highest inside point at radius r)
+      const topAt = (r: number) => {
+        let lo = -0.1;
+        let hi = 0.12;
+        for (let it = 0; it < 24; it++) {
+          const mid = (lo + hi) / 2;
+          if (this.sdf(0.02 + dir.x * r, mid, dir.y * r) < 0) lo = mid;
+          else hi = mid;
+        }
+        return lo;
+      };
+      // the pool's rim along this direction (an ellipse: POOL_R along x, POOL_R / 1.55 along z)
+      const rim = 1 / Math.hypot(dir.x / POOL_R, (dir.y * 1.55) / POOL_R);
       for (let j = 0; j <= 12; j++) {
         const y = yTop - (j / 12) * 0.12;
         // walk out from the centre to the surface at this height
@@ -1002,6 +1022,18 @@ class BearFatSet {
         const r = lo + 0.006;
         pts.push(new THREE.Vector3(0.02 + dir.x * r, y + FAT_Y, dir.y * r));
       }
+      // from the pool's rim across the top to the shoulder, so every drip leaves the pool
+      const r1 = Math.hypot(pts[0].x - 0.02, pts[0].z);
+      if (r1 > rim + 0.01) {
+        const head: THREE.Vector3[] = [];
+        for (let j = 0; j < 6; j++) {
+          const r = rim + ((r1 - rim) * j) / 6;
+          const y = topAt(r);
+          if (y < yTop + 0.004) break;
+          head.push(new THREE.Vector3(0.02 + dir.x * r, y + 0.006 + FAT_Y, dir.y * r));
+        }
+        pts.unshift(...head);
+      }
       const curve = new THREE.CatmullRomCurve3(pts);
       const u = { uLen: { value: 0 } };
       const m = dripMat.clone();
@@ -1013,12 +1045,29 @@ class BearFatSet {
           .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (vAlong > uLen) discard;');
       };
       const r0 = 0.011 + 0.004 * hashN(k * 3.3);
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, r0, 10), m);
+      // a tapering ribbon: wide where it leaves the pool, thinner down the side
+      const tg = new THREE.TubeGeometry(curve, 40, r0, 10);
+      const tp = tg.attributes.position as THREE.BufferAttribute;
+      const c = new THREE.Vector3();
+      for (let i = 0; i <= 40; i++) {
+        curve.getPointAt(i / 40, c);
+        const kk = DRIP.top + (DRIP.side - DRIP.top) * Math.min(1, i / 40 / 0.35);
+        for (let j = 0; j <= 10; j++) {
+          const vi = i * 11 + j;
+          tp.setXYZ(vi, c.x + (tp.getX(vi) - c.x) * kk, c.y + (tp.getY(vi) - c.y) * kk, c.z + (tp.getZ(vi) - c.z) * kk);
+        }
+      }
+      tg.computeVertexNormals();
+      const mesh = new THREE.Mesh(tg, m);
       this.group.add(mesh);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.5, 18, 12), dripMat);
-      bulb.scale.set(1, 1.35, 1);
+      // the drop: a teardrop, its point up into the ribbon
+      const rb = r0 * DRIP.drop;
+      const prof = [new THREE.Vector2(0, -rb)];
+      for (let a = 1; a <= 8; a++) prof.push(new THREE.Vector2(rb * Math.sin((a / 8) * (Math.PI / 2)), -rb * Math.cos((a / 8) * (Math.PI / 2))));
+      prof.push(new THREE.Vector2(rb * 0.72, rb * 0.8), new THREE.Vector2(rb * 0.42, rb * 1.5), new THREE.Vector2(r0 * DRIP.side * 0.9, rb * 2.1), new THREE.Vector2(0, rb * 2.15));
+      const bulb = new THREE.Mesh(new THREE.LatheGeometry(prof, 18), dripMat);
       this.group.add(bulb);
-      this.drips.push({ mesh, u, bulb, curve, r0, start: 0.42 + 0.3 * hashN(k * 1.7), len: 0.45 + 0.5 * hashN(k * 2.9) });
+      this.drips.push({ mesh, u, bulb, curve, r0, start: 0.42 + 0.3 * hashN(k * 1.7), len: 0.6 + 0.4 * hashN(k * 2.9) });
     }
     // the dipper (grooved wood) and its blob of honey
     const wood = phys({ color: new THREE.Color('#C98E52'), roughness: 0.55, clearcoat: 0.3, envK: 0.6 });
@@ -1092,7 +1141,12 @@ class BearFatSet {
       d.u.uLen.value = len;
       d.mesh.visible = len > 0.01;
       d.bulb.visible = len > 0.04;
-      if (d.bulb.visible) d.bulb.position.copy(d.curve.getPointAt(Math.min(1, len)));
+      if (d.bulb.visible) {
+        // the drop hangs at the ribbon's end, its point up the ribbon, swelling as it runs
+        d.bulb.position.copy(d.curve.getPointAt(Math.min(1, len)));
+        d.bulb.position.y -= d.r0 * DRIP.drop * 0.9;
+        d.bulb.scale.setScalar(0.65 + 0.35 * u);
+      }
     }
     // flakes fall at their own times and settle on the surface (on the honey if it got there first)
     const thick = this.poolU.uThick.value;

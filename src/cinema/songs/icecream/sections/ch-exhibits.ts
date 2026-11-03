@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { AISLE_W, DOOR_H, DOOR_W, DOOR_Y } from '../../../heroes/ic-aisle.ts';
 import { ShelfTag, Stamp, tagReady } from '../../../heroes/ic-tag.ts';
 import { SweetenerPacket, Chili, PillPack } from '../../../heroes/ic-props.ts';
@@ -6,7 +7,8 @@ import { PeacockFeather } from '../../../heroes/ic-peacock.ts';
 import { drawNextAisleSticker } from '../../../heroes/ic-mink.ts';
 import { IC } from '../palette.ts';
 import { CHORUS, PROPS, V2, V3 } from '../copy.ts';
-import { Plinth, PLINTH_Y, doorZ, plinthX } from './ch-set.ts';
+import { PLINTH_Y, doorZ, plinthX } from './ch-set.ts';
+import { Vitrine, MUSEUM_PLINTH, type Occluder } from './ch-vitrine.ts';
 
 /**
  * CH2's EXHIBITS (builder A): evolution's other "prizes" from verse 2, each in
@@ -33,9 +35,23 @@ export const EXHIBIT_ORDER: ExhibitKey[] = ['sugar', 'chili', 'peacock', 'pill']
 /** the cases' inside colours */
 export const EXHIBIT_TINT: Record<ExhibitKey, string> = { sugar: '#F2A9C9', chili: '#F4D77E', peacock: '#2E7F72', pill: '#C9B2F2' };
 /** where each tag hangs (the cabinet's top, just inside the glass, toward the camera end of the door) */
-export const exhibitTagPivot = (i: number) => new THREE.Vector3(AISLE_W / 2 + 0.15, DOOR_Y + DOOR_H - 0.01, doorZ(i) + 0.17);
-/** the tag's string and scale (the tag hangs at about 1.2 m) */
-export const EX_TAG = { string: 2.7, scale: 0.25 };
+export const exhibitTagPivot = (i: number, P = false) => new THREE.Vector3(AISLE_W / 2 + 0.15, DOOR_Y + DOOR_H - 0.01 + (P ? EX_TAG_P.lift : 0), doorZ(i) + (P ? EX_TAG_P.z : EX_TAG.z));
+/** the tag's string, scale, and how far toward the camera end of the case it hangs (z, m): beside its exhibit
+ *  like a museum label, a little above it (its centre at about 1.2 m) */
+export const EX_TAG = { string: 3.0, scale: 0.25, z: 0.17 };
+/** portrait: the tag hangs above its exhibit instead (the narrow frame stacks them): its pivot this much higher
+ *  (the string runs up through the case's ceiling) and this far toward the camera end */
+export const EX_TAG_P = { lift: 0.09, z: 0.11 };
+/** the plinths' top surface (the props were placed on the old chrome top: PLINTH_Y + 0.014; a function: ch-set.ts imports this module) */
+export const exTop = () => PLINTH_Y + 0.014;
+/** each case's paint under its spot (the teal case dimmer: the green feather needs a darker ground) */
+export const CASE_SPOT: Record<ExhibitKey, number> = { sugar: 1, chili: 1, peacock: 0.6, pill: 1 };
+/** the peacock's low walnut base (its top above the case floor, m): the vase stands on it */
+export const PEACOCK_BASE = 0.1;
+/** R6's acrylic packet stand on the plinth: size (depth x, height y, length z, m); each packet sits this deep in its slot */
+export const PACKET_STAND = { d: 0.07, h: 0.034, l: 0.25, sink: 0.014 };
+/** R6's packets: front-to-back slot offsets (x, m), spacing along the stand (z, m), fan angles (rad) */
+export const PACKET_FAN = { x: [-0.02, 0, 0.02], z: 0.062, tilt: 0.17 };
 
 /** a vinyl sticker on a door's glass (canvas print on a plane) */
 export class Sticker {
@@ -81,6 +97,8 @@ export class Exhibits {
   readonly pill: PillPack;
   readonly next: Sticker;
   readonly nextGlow: THREE.Mesh;
+  /** each case's museum vitrine (ch-vitrine.ts): its spot keys the exhibit in the case shots */
+  readonly vitrines: Record<ExhibitKey, Vitrine>;
   /** each exhibit's centre (for camera targets and light) */
   readonly at: Record<ExhibitKey, THREE.Vector3>;
   readonly ready: Promise<void>;
@@ -88,26 +106,33 @@ export class Exhibits {
     const g = this.group;
     const z = (k: ExhibitKey) => doorZ(EXHIBIT_DOORS[k]) - 0.06;
     this.at = {
-      sugar: new THREE.Vector3(plinthX, PLINTH_Y + 0.07, z('sugar')),
+      sugar: new THREE.Vector3(plinthX, exTop() + PACKET_STAND.h + 0.05, z('sugar')),
       chili: new THREE.Vector3(plinthX, PLINTH_Y + 0.05, z('chili')),
-      peacock: new THREE.Vector3(plinthX, 1.25, z('peacock')),
+      peacock: new THREE.Vector3(plinthX, 1.25 + PEACOCK_BASE, z('peacock')),
       pill: new THREE.Vector3(plinthX, PLINTH_Y + 0.12, z('pill')),
     };
-    // plinths (the peacock's vase stands on the cabinet floor instead)
-    for (const k of ['sugar', 'chili', 'pill'] as ExhibitKey[]) {
-      const p = new Plinth(env, { color: k === 'sugar' ? IC.cream : k === 'chili' ? IC.cream : IC.cream, holder: false });
-      p.group.position.set(plinthX, 0, z(k));
-      g.add(p.group);
-    }
-    // R6: three sweetener packets fanned in a little acrylic holder
+    // R6: three sweetener packets standing fanned in the slots of a clear acrylic stand on the plinth
     const pastel = [IC.pink, IC.mint, IC.butter];
+    const PS = 2.6;
+    const ph = 0.05 * PS;
+    const standTop = exTop() + PACKET_STAND.h;
     for (let i = 0; i < 3; i++) {
       const s = new SweetenerPacket({ env, text: PROPS.packet, color: pastel[i] });
-      s.group.scale.setScalar(2.6);
-      s.group.position.set(plinthX - 0.01 + i * 0.012, PLINTH_Y + 0.075 + i * 0.004, z('sugar') + (i - 1) * 0.07);
-      s.group.rotation.set(0, -Math.PI / 2, (i - 1) * 0.22);
+      s.group.scale.setScalar(PS);
+      const a = (i - 1) * PACKET_FAN.tilt;
+      // the packet's bottom edge sits PACKET_STAND.sink deep in its slot; it fans about that point
+      const foot = new THREE.Vector3(plinthX + PACKET_FAN.x[i], standTop - PACKET_STAND.sink, z('sugar') + (i - 1) * PACKET_FAN.z);
+      s.group.position.set(foot.x, foot.y + (ph / 2) * Math.cos(a), foot.z - (ph / 2) * Math.sin(a));
+      s.group.rotation.set(0, -Math.PI / 2, a);
       this.sugar.push(s);
       g.add(s.group);
+    }
+    {
+      const acrylic = new THREE.MeshPhysicalMaterial({ color: '#F2FAFF', roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.32, envMap: env, envMapIntensity: 1.2, depthWrite: false });
+      const stand = new THREE.Mesh(new RoundedBoxGeometry(PACKET_STAND.d, PACKET_STAND.h, PACKET_STAND.l, 3, 0.004), acrylic);
+      stand.position.set(plinthX, exTop() + PACKET_STAND.h / 2, z('sugar'));
+      stand.renderOrder = 3;
+      g.add(stand);
     }
     // R7: the chili, glossy, lying across the plinth top (stem toward the camera end)
     this.chili = new Chili({ env });
@@ -122,7 +147,7 @@ export class Exhibits {
       new THREE.CylinderGeometry(0.035, 0.045, 0.32, 48, 1, true),
       new THREE.MeshPhysicalMaterial({ color: '#E8F6F2', roughness: 0.05, transparent: true, opacity: 0.35, clearcoat: 1, envMap: env, envMapIntensity: 0.9, side: THREE.DoubleSide }),
     );
-    vase.position.set(plinthX, DOOR_Y + 0.16, z('peacock'));
+    vase.position.set(plinthX, DOOR_Y + PEACOCK_BASE + 0.16, z('peacock'));
     g.add(vase);
     // R9: the pill pack on a little chrome easel
     this.pill = new PillPack({ env, days: PROPS.pill.days, title: PROPS.pill.title });
@@ -134,6 +159,40 @@ export class Exhibits {
     easel.position.set(plinthX + 0.04, PLINTH_Y + 0.11, z('pill'));
     easel.rotation.z = 0.2;
     g.add(easel);
+    // the cases' insides: a museum vitrine each (cove, spot, rime, walnut plinth and brass plaque: ch-vitrine.ts)
+    const yf = DOOR_Y;
+    const H = MUSEUM_PLINTH.half;
+    const col = (k: ExhibitKey, top: number, r = H): Occluder => ({ a: new THREE.Vector3(plinthX, yf, z(k)), b: new THREE.Vector3(plinthX, top - r * 0.75, z(k)), r });
+    const chiliDir = new THREE.Vector3(Math.cos(Math.PI / 2 + 0.3), 0, -Math.sin(Math.PI / 2 + 0.3));
+    const chiliA = this.chili.group.position.clone();
+    const occ: Record<ExhibitKey, Occluder[]> = {
+      sugar: [col('sugar', exTop()), { a: new THREE.Vector3(plinthX, this.at.sugar.y, z('sugar') - 0.13), b: new THREE.Vector3(plinthX, this.at.sugar.y, z('sugar') + 0.13), r: 0.05 }],
+      chili: [col('chili', exTop()), { a: chiliA, b: chiliA.clone().addScaledVector(chiliDir, 0.26), r: 0.028 }],
+      peacock: [
+        { a: new THREE.Vector3(plinthX, yf, z('peacock')), b: new THREE.Vector3(plinthX, yf + PEACOCK_BASE - 0.06, z('peacock')), r: 0.1 },
+        { a: new THREE.Vector3(plinthX, yf + PEACOCK_BASE, z('peacock')), b: new THREE.Vector3(plinthX, yf + PEACOCK_BASE + 0.3, z('peacock')), r: 0.045 },
+        { a: new THREE.Vector3(plinthX, yf + PEACOCK_BASE + 0.45, z('peacock')), b: new THREE.Vector3(plinthX, yf + PEACOCK_BASE + 1.15, z('peacock')), r: 0.022 },
+        { a: new THREE.Vector3(plinthX, yf + PEACOCK_BASE + 1.2, z('peacock')), b: new THREE.Vector3(plinthX, yf + PEACOCK_BASE + 1.26, z('peacock')), r: 0.045 },
+      ],
+      pill: [col('pill', exTop()), { a: new THREE.Vector3(plinthX - 0.02, this.at.pill.y, z('pill') - 0.09), b: new THREE.Vector3(plinthX - 0.02, this.at.pill.y, z('pill') + 0.09), r: 0.08 }],
+    };
+    this.vitrines = {} as Record<ExhibitKey, Vitrine>;
+    EXHIBIT_ORDER.forEach((k, i) => {
+      const peacock = k === 'peacock';
+      const v = new Vitrine({
+        env,
+        z: doorZ(EXHIBIT_DOORS[k]),
+        tint: EXHIBIT_TINT[k],
+        exhibit: this.at[k],
+        plinth: { x: plinthX, z: z(k), top: peacock ? DOOR_Y + PEACOCK_BASE : exTop(), half: peacock ? 0.1 : H },
+        occluders: occ[k],
+        plaque: CHORUS.plaques[k],
+        spotK: CASE_SPOT[k],
+        seed: 3 + i * 7,
+      });
+      this.vitrines[k] = v;
+      g.add(v.group);
+    });
     // the tags (the same ones verse 2 handed out)
     const papers: Record<ExhibitKey, 'pink' | 'mint' | 'butter' | 'lilac' | 'cream'> = { sugar: 'pink', chili: 'butter', peacock: 'mint', pill: 'lilac' };
     this.tags = {} as Record<ExhibitKey, ShelfTag>;
@@ -157,15 +216,17 @@ export class Exhibits {
     this.ready = Promise.all([tagReady(), ...this.sugar.map((s) => s.ready), this.chili.ready, this.pill.ready]).then(() => undefined);
   }
   /** pose for time t: heat on the chili, the feather's shimmer, tags swaying, NO! stamps at noT[] */
-  pose(t: number, o: { heat?: number; noT?: number[]; frostTags?: number; visible?: boolean; tagSwing?: number[] }) {
+  pose(t: number, o: { heat?: number; noT?: number[]; frostTags?: number; visible?: boolean; tagSwing?: number[]; portrait?: boolean }) {
     this.group.visible = o.visible ?? true;
     if (!this.group.visible) return;
     this.chili.pose({ t, heat: o.heat ?? 0 });
     const zf = doorZ(EXHIBIT_DOORS.peacock) - 0.06;
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.03 * Math.sin(t * 0.9), -Math.PI / 2, -0.05 + 0.02 * Math.sin(t * 0.7), 'YXZ'));
-    this.feather.pose({ pos: { x: plinthX, y: DOOR_Y + 0.05, z: zf }, quat: q, curl: 0.15, t, flutter: 0.15 });
+    this.feather.pose({ pos: { x: plinthX, y: DOOR_Y + PEACOCK_BASE + 0.05, z: zf }, quat: q, curl: 0.15, t, flutter: 0.15 });
+    this.group.updateMatrixWorld();
+    for (const k of EXHIBIT_ORDER) this.vitrines[k].update(this.group.matrixWorld);
     EXHIBIT_ORDER.forEach((k, i) => {
-      this.tags[k].pose({ pos: exhibitTagPivot(EXHIBIT_DOORS[k]), scale: EX_TAG.scale, yaw: -Math.PI / 2, swing: o.tagSwing?.[i] ?? 0.03 * Math.sin(t * 1.2 + i), fog: o.frostTags ?? 0 });
+      this.tags[k].pose({ pos: exhibitTagPivot(EXHIBIT_DOORS[k], o.portrait), scale: EX_TAG.scale, yaw: -Math.PI / 2, swing: o.tagSwing?.[i] ?? 0.03 * Math.sin(t * 1.2 + i), fog: o.frostTags ?? 0 });
     });
     this.stamps.forEach((s, i) => s.pose(t, o.noT?.[i] ?? 1e9));
   }

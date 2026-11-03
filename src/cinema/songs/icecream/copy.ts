@@ -432,6 +432,8 @@ export const CHORUS = {
   // hands out (V2.tags, printed on builder A's ShelfTag) and the props print PROPS.packet / PROPS.pill.
   /** ch2, from "You don't get what you train for" (85.3): the chip over the row of cases (HUD) · same words as verse 2's rail */
   exhibitsChip: { tag: "EVOLUTION'S PRIZES", sub: 'TRAINED FOR → GOT · PREDICTED BY: NOBODY' },
+  /** ch2: the engraved brass plaque on each exhibit's plinth (two lines: the small one, the big one) */
+  plaques: { sugar: ["EVOLUTION'S PRIZE", 'No. 1'], chili: ["EVOLUTION'S PRIZE", 'No. 2'], peacock: ["EVOLUTION'S PRIZE", 'No. 3'], pill: ["EVOLUTION'S PRIZE", 'No. 4'] } as Record<'sugar' | 'chili' | 'peacock' | 'pill', [string, string]>,
   /**
    * ch2, the last door (90.9–94.3): its sticker is builder D's, the same as v3's door (words: V3.door).
    * This chip says the mapping out loud over it, from "something" until "(ice" (HUD) · src: storyboard
@@ -442,6 +444,8 @@ export const CHORUS = {
   // ---- ch3 (154.89–169.79): the AI's ice cream
   /** ch3, from "The AI's ice cream?" (158.0): the plate on the AI's door (SETUP) · MIRRORS THE LYRIC */
   aiDoor: { big: "THE AI'S", sub: 'ICE CREAM' },
+  /** ch3 (158.0–169.8): the brass plaque on the AI's plinth: the same museum as ch2's exhibits, a new prize, unknown (SETUP) · MIRRORS THE TAG (GOT: ????) */
+  aiPlaque: ["A LAB'S PRIZE", '????'] as [string, string],
   /** ch3, "You don't get what you train for (no, no, no)" (161.8–164.4): callouts naming the two doors (HUD) · src: book (the three steps, for us and for an AI) */
   easyNames: { ours: 'HUMANS', oursSub: 'TRAINED FOR ENERGY · GOT ICE CREAM', ai: 'AN AI', aiSub: 'TRAINED FOR DELIGHT · GOT ????' },
   /** ch3's two chips: the chapter's logic in two calls · src: brief (What a great video does › HARD/EASY) */
