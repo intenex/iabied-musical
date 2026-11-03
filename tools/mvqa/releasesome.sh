@@ -117,11 +117,14 @@ log "ok all $NF packaged"
 if [ ! -f $OUT/FILMS_DEPLOYED ]; then
   [ $(ls out/films-site | wc -l) -ge 56 ] && [ -s out/films-site/book-01/r5/landscape/master.m3u8 ] || { log "FAIL out/films-site is incomplete: NOT deploying"; exit 1; }
   ok=0
-  for try in 1 2 3; do
+  for try in 1 2; do
     npx wrangler pages deploy out/films-site --project-name iabied-films --branch main > $OUT/logs/wrangler.log 2>&1 \
       && grep -q "Deployment complete" $OUT/logs/wrangler.log && { ok=1; break; }
     log "films deploy try $try failed: $(grep -m1 ERROR $OUT/logs/wrangler.log)"; sleep 30
   done
+  # a network that drops uploads mid-way loses a whole try: deploy the new folders in stages that each land (2026-11-03)
+  [ $ok = 1 ] || { log "films deploy: staged (logs/staged.log)"
+    python3 tools/mvqa/deploy-staged.py out/films-site iabied-films $OUT/logs/staged.log 120 $(awk -F'\t' '{print $1"/"$3}' $OUT/revs.tsv) && ok=1; }
   [ $ok = 1 ] || { log "FAIL films deploy; the site was NOT deployed"; exit 1; }
   touch $OUT/FILMS_DEPLOYED; log "ok films deployed"
 fi
