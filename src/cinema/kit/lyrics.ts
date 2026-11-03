@@ -762,11 +762,15 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         d.w = { ...d.w, appear: sw.arrive, inFor: sw.shown - sw.arrive };
         return;
       }
-      // (mv7-kit7: a run's first line on a panel, the line before it drawn by another call (a section's first line,
-      // after the last section's line on its own ground): there's no older line on this panel to clear and the section
-      // hand-off already times the two, so it arrives on time and only the hand-offs after it swap. It used to wait
-      // CLEAR_FIRST too: No. 14's label faded in 0.2 s after "Curse three." was sung, at v2's first frame, 117.43)
-      if (only && only(d.l) && !only(leads[i - 1]) && panelInk(d.lay.pal)) return;
+      // (mv7-kit7: a run's first line on a panel after a FREE line drawn by another call (a section's first line, the
+      // last section's line on no panel): nothing on a panel to clear, and the section hand-off already times the two
+      // (the free line rises and fades as with clearFirst off), so it arrives on time and only the hand-offs after it
+      // swap. It used to wait CLEAR_FIRST too, arriving after its first word was sung: No. 14's label on "Curse
+      // three." (117.08) after the hook's fire line. After another section's line on a panel it still waits: that slip
+      // is still rising out of the way, and without the wait No. 13's "Before, the AI's small" (23.30, 9:16) came in
+      // over "...left to wonder why?" for ~0.15 s. (The line before is judged as THIS look styles it: the other
+      // section's look isn't known here, so No. 13's "Hacker types..." (96.96) still waits after ch2's paper line.)
+      if (only && only(d.l) && !only(leads[i - 1]) && panelInk(d.lay.pal) && !panelInk(layout(cin, clock, leads[i - 1], look, false).pal)) return;
       const pv = (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
       if (pv > d.w.appear) d.w = { ...d.w, appear: Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
     });
