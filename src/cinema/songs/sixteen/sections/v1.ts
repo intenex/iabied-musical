@@ -84,6 +84,12 @@ const S1_APERTURE = 0.016;
 const S1_KEY = { color: '#eef4ff', power: 70, pos: new THREE.Vector3(0.35, 3.1, 3.3), aim: new THREE.Vector3(-1.4, 0, 4.4), angle: 0.85, penumbra: 0.9, fill: 0.3, env: 0.25, map: 1024, soft: 6 };
 /** S1 in 9:16 only: the key's power and the troffer's even light (the nearer lens sees the room's back wall and ceiling) */
 const S1_KEY_P = { power: 110, fill: 0.65 };
+/** S1 in 9:16 only: the troffer's light bounced off the floor onto the ceiling (sweep 7, eleventh pass: the nearer
+ *  lens sees the ceiling over the panel and the door, and it was a black band over the frame's top third, as the
+ *  troffer is a downlight). A soft uplight over the key's pool on the floor, above the engineers' heads (`pos`), aimed
+ *  straight up: a broad, dim glow on the ceiling and the back wall's top that falls off toward the corners; no
+ *  shadows, nothing below it lit; `range` m keeps it in the room; `power` 0 turns it off */
+const S1_BOUNCE_P = { color: '#c9d6e4', power: 11, pos: new THREE.Vector3(-3.0, 1.95, 4.2), angle: 1.35, penumbra: 1, decay: 1.0, range: 6.5 };
 /** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
 const S2A_CAM = {
   l: { pos: new THREE.Vector3(1.0, 0.98, 3.1), look: new THREE.Vector3(0.05, 0.06, 0), fov: 32 },
@@ -146,6 +152,7 @@ interface St {
   begin: number;
   /** S1's troffer key (S1_KEY), and the printer's standard materials (their env reflections dim in S1) */
   key: THREE.SpotLight;
+  bounce: THREE.SpotLight;
   envMats: THREE.MeshStandardMaterial[];
 }
 const ST = new WeakMap<SectionCtx, St>();
@@ -276,6 +283,12 @@ const section: CinemaSection = {
     key.shadow.camera.far = 10;
     key.visible = false;
     ctx.group.add(key, key.target);
+    // S1 9:16's ceiling bounce (S1_BOUNCE_P)
+    const bounce = new THREE.SpotLight(S1_BOUNCE_P.color, 0, S1_BOUNCE_P.range, S1_BOUNCE_P.angle, S1_BOUNCE_P.penumbra, S1_BOUNCE_P.decay);
+    bounce.position.copy(S1_BOUNCE_P.pos);
+    bounce.target.position.copy(S1_BOUNCE_P.pos).add(new THREE.Vector3(0, 1, 0));
+    bounce.visible = false;
+    ctx.group.add(bounce, bounce.target);
     const envMats: THREE.MeshStandardMaterial[] = [];
     log.group.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -303,6 +316,7 @@ const section: CinemaSection = {
       banks,
       begin: nightAnchors(ctx.clock)[0][0],
       key,
+      bounce,
       envMats,
     });
   },
@@ -397,6 +411,8 @@ const section: CinemaSection = {
     // ---- the hall
     st.key.visible = s === 'S1';
     st.key.intensity = cin.portrait ? S1_KEY_P.power : S1_KEY.power;
+    st.bounce.visible = s === 'S1' && cin.portrait && S1_BOUNCE_P.power > 0;
+    st.bounce.intensity = S1_BOUNCE_P.power;
     for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (s === 'S1' ? S1_KEY.env : 1);
     const bankLv = (i: number) => (t < st.banks[i] ? 1 : Math.max(0, 1 - (t - st.banks[i]) / 0.06) * (0.3 + 0.7 * Math.abs(Math.sin((t - st.banks[i]) * 90))));
     const dark = smooth(seg(t, T.set, T.lightEnd + 0.3));
