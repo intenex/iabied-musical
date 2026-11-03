@@ -73,6 +73,10 @@ const ZOOM_FOV = [11, 16];
 const ZOOM_FOV_P = [18, 24];
 /** shot B's zoom target (door-local offset from Mink's door centre: along the wall, height, depth) */
 const ZOOM_AT = { u: 0.2, v: 1.12, w: -0.42 };
+/** 9:16: the same zoom target aimed lower, so the cages ride up the tall frame and the read-along sits on the lower
+ *  cage's chest and bars, under its face, from the cut to "Cheapest" (at v 1.12 the lyric crossed that face's mouth and
+ *  chin at 128.3-129.5) */
+const ZOOM_AT_P = { u: 0.2, v: 1.05, w: -0.42 };
 /** shot C's zoom-out: from "Cheapest" over this many seconds (one slow move, at rest just before the cut to the next
  *  pair). The zoom is even in log size on a sine ease (its peak is 16 % lower than minJerk's) and the aim swings so
  *  the cages slide across the frame at an even pace (the zoom was linear in degrees and the aim swung most while the
@@ -178,7 +182,8 @@ function walkCam(T: BridgeTimes, S: NightSet, t: number, ft: number, P: boolean)
   if (k === 0) {
     // pair 0: shot B's long lens on Mink's cages (from the sheds' eye), creeping in; then C's slow zoom out
     const zf = P ? ZOOM_FOV_P : ZOOM_FOV;
-    const zLook = wallPt(S.doorU(0, 'R') + ZOOM_AT.u, ZOOM_AT.v, ZOOM_AT.w);
+    const za = P ? ZOOM_AT_P : ZOOM_AT;
+    const zLook = wallPt(S.doorU(0, 'R') + za.u, za.v, za.w);
     const zb = minJerk(seg(t, T.L[0] - CUT_LEAD, T.L[1] - CUT_LEAD));
     const zo = 0.5 - 0.5 * Math.cos(Math.PI * seg(t, T.cheapest, T.cheapest + ZOOM_OUT));
     pos = eye(0);
