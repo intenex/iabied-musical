@@ -453,6 +453,14 @@ function coverOutline(): P[] {
   const w = NOTEBOOK.w, h = NOTEBOOK.h, r = COVER_ROUND;
   return smooth([[-w / 2, -h / 2 + r], [-w / 2 + r, -h / 2], [w / 2 - r, -h / 2], [w / 2, -h / 2 + r], [w / 2, h / 2 - r], [w / 2 - r, h / 2], [-w / 2 + r, h / 2], [-w / 2, h / 2 - r]], true, 3);
 }
+/**
+ * the notebook's paper label: an aged buff paper (`color`, a multiply wash at `alpha`), not the page's cream (sweep 7,
+ * pass 17: left bare it burned to clipped white as the cover lifted its face to the candle, 66.2-66.4, both aspects:
+ * 6-9% of its pixels at a clipped red; at 0.4 or 0.7 alpha of a paler buff it still clipped, the tone curve's shoulder
+ * eats a light wash). Now its hottest is a warm buff under the page's own highlights. The calf round it keeps its own
+ * wash. Hotter/whiter: lower `alpha`
+ */
+const LABEL_WASH = { color: '#b89e74', alpha: 0.75 };
 /** the flap's cut (book.flap › cut): the cover's outline */
 export function cutNotebookCover(c: CanvasRenderingContext2D, S: Scale) {
   c.fill(pathCm(S, coverOutline()));
@@ -573,6 +581,10 @@ export async function buildDance(book: GdBook, name: string, o: { walkers: Walke
       c.rect(0, 0, c.canvas.width, c.canvas.height);
       c.rect(S.x(-2.7), S.y(2.9), S.s(5.4), S.s(2.5));
       c.fill('evenodd');
+      // the label's aged buff paper (LABEL_WASH)
+      c.globalAlpha = LABEL_WASH.alpha;
+      c.fillStyle = LABEL_WASH.color;
+      c.fillRect(S.x(-2.7), S.y(2.9), S.s(5.4), S.s(2.5));
       c.restore();
     } });
   }
