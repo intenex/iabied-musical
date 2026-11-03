@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import type { TimedLine } from '../../../../score/timemap.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { verdict } from '../../../kit/verdict.ts';
@@ -14,6 +15,7 @@ import { chipAt } from './ch-chip.ts';
 import { glide } from './glide.ts';
 import { COLS, MONO_C, MONO_R, Sched, cellPos, colX, field, fieldPos, getWorld, monoPos, poseHall, rowY, setStatus, setStrike, type World } from './ch-world.ts';
 import { CHORUS, SHARED } from '../copy.ts';
+import { WHITEOUT } from './pre.ts';
 
 /**
  * CHORUS (ch1 / ch2 / ch3): THE BOARD. One module, three variants by ctx.id.
@@ -885,6 +887,50 @@ function knowLyricPlace(ctx: SectionCtx, T: CT, sp: Span, scale: number) {
   return place;
 }
 
+/** the chorus's lyric look at t (the board's, or the fall's / planet's delegated look); `lyrics()` adds repeatInPlace */
+function chorusLook(ctx: SectionCtx, t: number): LyricLook | undefined {
+  const S = states.get(ctx.id);
+  if (!S || !shots) return undefined;
+  const T = S.T;
+  const sp = spanAt(T, t);
+  if (sp.owner === 'fall') return shots.fall.lyrics?.(ctx, t, sp) ?? undefined;
+  if (sp.owner === 'planet') return shots.planet.lyrics?.(ctx, t, sp) ?? undefined;
+  const next = T.spans[T.spans.indexOf(sp) + 1];
+  const ahead = next?.owner === 'planet' ? LOOK_AHEAD[next.mode] : undefined;
+  if (next && ahead !== undefined && t > next.t0 - ahead) return shots.planet.lyrics?.(ctx, t, next) ?? undefined;
+  const P = ctx.cin.portrait;
+  const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
+  // ch1's pickup pre-rolls over pre1's whiteout, then my whiteout flash decays: dark ink on the white,
+  // switching to the night theme as the board emerges (at the flash's mid-grey crossing, so neither pops).
+  // ch2's pickup pre-rolls over pre2's whiteout too: dark ink until the cut (its flash is brief and lower), where
+  // it used to arrive as white type on a grey ground over the white (mv7-01, 2026-11-02)
+  const paperPickup = sp.shot === 'call1' && (T.v === 0 ? whiteAt(T, t) > 0.32 : T.v === 1 && t < T.start);
+  if (paperPickup) return { place: P ? 0.86 : 'low', theme: 'paper', pulse };
+  switch (sp.shot) {
+    case 'mono':
+      // full size and ground, like the shots either side (it pre-rolls under 'when' and lingers into the planet):
+      // the quiet look's thin ground let the board's EASY CALL header read through the words (mv-01, 2026-10-23)
+      return { place: MONO_LYRIC_PLACE, theme: 'night', pulse };
+    case 'not':
+      return { place: P ? 0.82 : 'low', theme: 'night', pulse };
+    case 'know': {
+      const scale = P ? KNOW_LYRIC_SCALE.P : KNOW_LYRIC_SCALE.L;
+      return { font: 'serif', place: knowLyricPlace(ctx, T, sp, scale), scale, theme: 'night' };
+    }
+    case 'echo1':
+    case 'echo2':
+      return { place: P ? 0.86 : 0.88, theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
+    case 'call1':
+    case 'call2':
+      return { place: P ? 0.86 : 'low', theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
+    case 'when':
+      // (the echo before it may still be leaving as this shot opens: it keeps its echo size)
+      return { place: P ? 0.9 : 'low', theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
+    default:
+      return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+  }
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     world = await getWorld(ctx);
@@ -1061,8 +1107,9 @@ const section: CinemaSection = {
     G.contrast = GRADE.contrast;
     if (sp.shot === 'call1') {
       // out of the pre-chorus whiteout
+      // (on the pre's paper tone, so the board emerges from the same paper: pre.ts WHITEOUT)
       G.flash = whiteAt(T, t);
-      G.flashColor = [0.92, 0.95, 1.0];
+      G.flashColor = T.v === 1 ? WHITEOUT.tone.night : WHITEOUT.tone.dawn;
     }
     if (sp.shot === 'echo1' || sp.shot === 'echo2') {
       const ws = sp.words.map((w) => w.t0);
@@ -1124,44 +1171,12 @@ const section: CinemaSection = {
       if (!P) chipAt(cin, 'easy', t, stillT + 0.15, fieldPos(SI, 'status', 0.98).add(V3(0.1, 0, 0)), ['right'], { label: CHORUS.decideChip.label, sub: CHORUS.decideChip.sub, seed: 12, out: decideT - 0.1, scale: 1.3 });
     }
   },
+  // every look this section gives (the board's, the fall's and the planet's) carries repeatInPlace: the chorus's
+  // back-to-back identical lines ("If anyone builds it, everyone dies" x2/x3) cross-fade in place instead of stacking
+  // a copy under the new one (kit/lyrics.ts; mv7-01, 2026-11-02). Set on every look, so it never flips mid-repeat.
   lyrics(ctx, t) {
-    const S = states.get(ctx.id);
-    if (!S || !shots) return undefined;
-    const T = S.T;
-    const sp = spanAt(T, t);
-    if (sp.owner === 'fall') return shots.fall.lyrics?.(ctx, t, sp) ?? undefined;
-    if (sp.owner === 'planet') return shots.planet.lyrics?.(ctx, t, sp) ?? undefined;
-    const next = T.spans[T.spans.indexOf(sp) + 1];
-    const ahead = next?.owner === 'planet' ? LOOK_AHEAD[next.mode] : undefined;
-    if (next && ahead !== undefined && t > next.t0 - ahead) return shots.planet.lyrics?.(ctx, t, next) ?? undefined;
-    const P = ctx.cin.portrait;
-    const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
-    // ch1's pickup pre-rolls over pre1's whiteout, then my whiteout flash decays: dark ink on the white,
-    // switching to the night theme as the board emerges (at the flash's mid-grey crossing, so neither pops)
-    if (T.v === 0 && sp.shot === 'call1' && whiteAt(T, t) > 0.32) return { place: P ? 0.86 : 'low', theme: 'paper', pulse };
-    switch (sp.shot) {
-      case 'mono':
-        // full size and ground, like the shots either side (it pre-rolls under 'when' and lingers into the planet):
-        // the quiet look's thin ground let the board's EASY CALL header read through the words (mv-01, 2026-10-23)
-        return { place: MONO_LYRIC_PLACE, theme: 'night', pulse };
-      case 'not':
-        return { place: P ? 0.82 : 'low', theme: 'night', pulse };
-      case 'know': {
-        const scale = P ? KNOW_LYRIC_SCALE.P : KNOW_LYRIC_SCALE.L;
-        return { font: 'serif', place: knowLyricPlace(ctx, T, sp, scale), scale, theme: 'night' };
-      }
-      case 'echo1':
-      case 'echo2':
-        return { place: P ? 0.86 : 0.88, theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
-      case 'call1':
-      case 'call2':
-        return { place: P ? 0.86 : 'low', theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
-      case 'when':
-        // (the echo before it may still be leaving as this shot opens: it keeps its echo size)
-        return { place: P ? 0.9 : 'low', theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
-      default:
-        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
-    }
+    const look = chorusLook(ctx, t);
+    return look ? { ...look, repeatInPlace: true } : look;
   },
 };
 export default section;

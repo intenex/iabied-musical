@@ -21,7 +21,7 @@ import { verdict } from '../../../kit/verdict.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { Dust } from '../../../dust.ts';
 import { Wisps } from './pre-wisps.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp } from '../../../kit/anim.ts';
 import { FoldPaper, paperTexture, stampTexture } from './pre-map.ts';
 import { glide } from './glide.ts';
 import { PRE, SHARED } from '../copy.ts';
@@ -72,6 +72,27 @@ const TAG_EDGE_FADE = 60;
  * over DIVE_BRAKE s (mv-01, 2026-10-23: it used to drop to that speed in one frame as the whiteout began) */
 const DIVE_GLIDE = 12;
 const DIVE_BRAKE = 0.3;
+/**
+ * the whiteout into the chorus (mv7-01, 2026-11-02). The fog turns to glow from LEAD s before "know" to RAMP s after
+ * it, so the river dissolves into the light and the frame is fully blown only for the last ~0.4 s before the cut (it
+ * used to blow out by know + 0.55: ~0.9 s of pure #FFF, a glare on a phone at night). The blown frame peaks at a
+ * paper tone, not white: the grade's gain (linear, after the filmic curve) caps it at `dawn` (pre1, warm paper) or
+ * `night` (pre2, cool fog); `tone` is what each reads as on screen (sRGB 0..1), and chorus.ts's call1 flash opens on
+ * it, so the board emerges from the same paper. The pre's lyric turns to dark ink once the scene is INK_AT white.
+ */
+export const WHITEOUT = {
+  lead: 0.08,
+  ramp: 1.1,
+  gain: { dawn: [0.74, 0.7, 0.62] as [number, number, number], night: [0.66, 0.7, 0.76] as [number, number, number] },
+  tone: { dawn: [0.91, 0.885, 0.84] as [number, number, number], night: [0.85, 0.875, 0.915] as [number, number, number] },
+  /** the cap comes on over [know - a, know + b], ahead of the fog: the sea's flare blows the frame out early */
+  cap: [0.3, 0.4] as [number, number],
+  /** pre2's SUPERINTELLIGENCE sign over the basin fades into the light over [know - a, know + b] (it switched off in one frame on "know") */
+  signOut: [0.15, 0.25] as [number, number],
+  inkAt: 0.3,
+};
+/** how far the dive's fog has turned to glow (0..1) at t */
+const whiteK = (T: Times, t: number) => smooth(seg(t, T.know - WHITEOUT.lead, T.know + WHITEOUT.ramp));
 /**
  * the crane out of the cloud (mv-01s, 2026-10-26). It starts to rise CRANE_RISE_AFTER s after the drop lands on
  * "path" (an ease-in under the splash, so it is already moving on "But") and lands CRANE_LAND s before the map's cut;
@@ -761,7 +782,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     }
     su.uFlare.value = 0.6 + 6 * seg(t, T.know - 0.3, T.know + 0.25);
     // the whiteout is light in the scene (fog turning to glow), not a flash over the frame, so the lyric stays on top
-    const white = smooth(seg(t, T.know - 0.08, T.know + 0.55));
+    const white = whiteK(T, t);
     const wc = W.night ? [1.1, 1.35, 1.9] : [1.5, 1.6, 1.8];
     F.uFogCol.value.setRGB(lerp(F.uFogCol.value.r, wc[0], white), lerp(F.uFogCol.value.g, wc[1], white), lerp(F.uFogCol.value.b, wc[2], white));
     F.uFogA.value = lerp(F.uFogA.value, 0.9, white * white);
@@ -770,6 +791,10 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     G.exposure = 1 + 0.8 * white;
     G.bloom = 0.42 + 0.4 * white;
     G.vignette = 0.5 * (1 - white);
+    // the blown fog peaks at a paper tone, not #FFF (WHITEOUT)
+    const cap = W.night ? WHITEOUT.gain.night : WHITEOUT.gain.dawn;
+    const ck = smooth(seg(t, T.know - WHITEOUT.cap[0], T.know + WHITEOUT.cap[1]));
+    G.gain = [lerp(1, cap[0], ck), lerp(1, cap[1], ck), lerp(1, cap[2], ck)];
   }
 
   // pre2 labels and routes on every wide shot
@@ -786,7 +811,9 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     ru.uHot.value.setRGB(0.85, 0.92, 1.0);
     const lab = W.basinLabel!;
     const sub = W.basinSub!;
-    lab.visible = sub.visible = shot !== 'dive' || t < T.know;
+    // (in the dive it fades into the whiteout's light: WHITEOUT.signOut)
+    const signK = shot === 'dive' ? 1 - smooth(seg(t, T.know - WHITEOUT.signOut[0], T.know + WHITEOUT.signOut[1])) : 1;
+    lab.visible = sub.visible = signK > 0.001;
     const lp = v3(SEA_C.x, 2.2, SEA_C.z + 2);
     lab.position.copy(lp);
     sub.position.copy(lp).add(v3(0, -0.4, 0));
@@ -794,8 +821,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     lab.rotation.set(0, yaw, 0);
     sub.rotation.set(0, yaw, 0);
     const on = shot === 'crane' ? smooth(seg(t, T.go - 0.15, T.go + 0.25)) : 1;
-    (lab as any).fillOpacity = on;
-    (sub as any).fillOpacity = on * smooth(seg(t, T.go + 0.2, T.go + 0.6));
+    (lab as any).fillOpacity = on * signK;
+    (sub as any).fillOpacity = on * smooth(seg(t, T.go + 0.2, T.go + 0.6)) * signK;
     const ls = (shot === 'dive' ? 0.8 : 1) * (0.92 + 0.08 * on);
     lab.scale.setScalar(ls);
     lab.position.y += 0.4 * (1 - on);
@@ -1154,13 +1181,13 @@ const section: CinemaSection = {
     const T = times.get(ctx.id);
     const portrait = ctx.cin.portrait;
     if (!T) return { place: 'high' };
-    const white = clamp01(seg(t, T.know - 0.05, T.know + 0.3));
     const s = shotAt(T, t);
+    const white = s === 'dive' ? whiteK(T, t) : 0;
     // dawn (pre1): dark ink on the pale mist of the ridge and the dive; night theme over the mountain band
     const pale = !worlds.get(ctx.id)?.night && (s === 'ridge' || s === 'dive');
     return {
       place: portrait ? 0.15 : 0.14,
-      theme: white > 0.5 || pale ? 'paper' : 'night',
+      theme: white > WHITEOUT.inkAt || pale ? 'paper' : 'night',
       scale: portrait ? 1.05 : 1.12,
     };
   },
