@@ -8,9 +8,10 @@ import { V1 } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, PAPER_FROM_SIDE, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { v1Times, introTimes, type V1Times } from './a-time.ts';
-import { region, apply, push, cuts, type View } from './a-cam.ts';
+import { region, apply, push, cuts, blend, type View } from './a-cam.ts';
 import { slipDraw, clippingDraw, cyanotypeDraw, bridgeStrokes, wingStrokes, flyerStrokes, arrowStrokes, buildBook, drawBookArt } from './a-art.ts';
 import { aTries, SPIN_TO } from './a-tries.ts';
+import { satinCounters } from './final-set.ts';
 
 /**
  * VERSE 1 · 10.7–23.3 · "Every bridge that's ever standing…" (builder A).
@@ -27,7 +28,8 @@ import { aTries, SPIN_TO } from './a-tries.ts';
  *
  * Shots (chosen by the FRAME's time; inside each, hard cuts on the words between held framings, see CAM*; the
  * polish pass, 2026-10-23: no whips, no crash zooms, no handheld: each framing holds with a slow push):
- *  S1  → "Every"(L2)    ROW 1 wide with TRIES (clipping lands on "bridge"); a cut to the
+ *  S1  → "Every"(L2)    it opens on TRIES (the cut in from the intro's crane) and eases down into ROW 1's wide as
+ *                       the clipping lands on "bridge" (OPEN); a cut to the
  *                       pen's redraw on "some"; a cut to TRIES for its click (3) on "fell"
  *  S2  → "That's"       ROW 2 wide (cyanotype on "plane", the wing re-tried from "flying"); a cut to the 1903
  *                       flyer and BUILT ON THEIR NOTES on "wings"; a cut to TRIES (4) for "floor"
@@ -97,6 +99,16 @@ const ROW_KEY = {
 };
 /** the wides' focus (the clipping, the cyanotype) and lens */
 const WIDE_FOCUS = { s1: { x: -10.4, y: 3.9 }, s2: { x: -9.0, y: -4.6 }, aperture: 0.16 };
+/**
+ * v1's opening (sweep 7, lens B: it opened on 0.8 s of bare paper waiting for the clipping): the intro's crane cuts to
+ * S1's wide turned up onto TRIES (its face lit by the same warm key from the front left), standing `push` of the way in
+ * toward it, and one slow eased move tilts down and settles back into the wide, arriving `arrive` s after the clipping
+ * lands on "bridge" (the clipping falls into the move). The move starts `move` s before "bridge" (on the cut); the
+ * key's aim, the focus and the lens ride the same ease from TRIES to the clipping (`ROW_KEY.counter` → `ROW_KEY.s1`),
+ * and the room lamp from `lampDim0` (the crane's level, so the cut doesn't jump) to the wide's. `aim`: TRIES's face
+ * (page cm, z off the paper); `pushP`: 9:16's share.
+ */
+const OPEN = { aim: { x: -7.25, y: 9.4, z: 1.4 }, push: 0.12, pushP: 0.12, move: 1.12, arrive: 0.3, focus: { x: -7.25, y: 8.4 }, aperture: 0.08, lampDim0: 0.5 };
 
 // ---------------------------------------------------------------- camera (page cm: cx, cy, w × h framed above the lyrics)
 /** [cx, cy, w, h, options]; in 9:16, options.pw replaces w and options.pdy shifts cy */
@@ -152,11 +164,21 @@ interface St {
 const ST = new WeakMap<SectionCtx, St>();
 
 type ShotId = 'S1' | 'S2' | 'S3' | 'S3b' | 'S4';
+/** v1's opening move, 0 (on TRIES) → 1 (S1's wide), eased, at song time t (OPEN) */
+function openU(T: V1Times, t: number) {
+  return minJerk(seg(t, T.bridge - OPEN.move, T.bridge + OPEN.arrive));
+}
+/** the opening's key: ROW_KEY.counter → ROW_KEY.s1 with the camera's ease, the room lamp from the crane's level */
+function openKey(T: V1Times, t: number) {
+  const u = openU(T, t), a = ROW_KEY.counter, b = ROW_KEY.s1;
+  const mix = (p: number[], q: number[]) => p.map((x, i) => x + (q[i] - x) * u);
+  return { pos: mix(a.pos, b.pos), aim: mix(a.aim, b.aim), angle: a.angle + (b.angle - a.angle) * u, lampDim: OPEN.lampDim0 + (b.lampDim - OPEN.lampDim0) * u };
+}
 /** the raking key at frame time ft (per framing: ROW_KEY in S1, S2 and S3b, ROW3_KEY in S3 and S4) */
 function keyAt(T: V1Times, ft: number, portrait = false): { pos: number[]; aim: number[]; angle?: number; lampDim?: number } {
   const sh = shotAt(T, ft).s;
   if (sh === 'S2' && portrait && ft < T.wings - CUT_LEAD) return ROW_KEY.s2P;
-  if (sh === 'S1') return ft < T.some - CUT_LEAD ? ROW_KEY.s1 : ft < T.fell - CUT_LEAD ? ROW_KEY.pen : ROW_KEY.counter;
+  if (sh === 'S1') return ft < T.some - CUT_LEAD ? openKey(T, ft) : ft < T.fell - CUT_LEAD ? ROW_KEY.pen : ROW_KEY.counter;
   if (sh === 'S2') return ft < T.wings - CUT_LEAD ? ROW_KEY.s2 : ft < T.hit ? ROW_KEY.flyer : ROW_KEY.counter;
   if (sh === 'S3') return ROW3_KEY;
   if (sh === 'S3b') return ROW_KEY.counter;
@@ -234,6 +256,9 @@ const section: CinemaSection = {
     const page = await FtPage.create(ctx.cin, { dim: (t) => keyAt(T, t).lampDim ?? ROW3_KEY.lampDim });
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
+    // the intro's satin pair (its crane cuts in to TRIES at v1's start: plain steel here jumped to a darker, brushed
+    // counter on the cut)
+    satinCounters(gap, ctx.cin);
     aTries(gap, I, T);
     ctx.group.add(page.group);
     const { book, rbook, stamps, papers } = v1Page(page, T);
@@ -294,6 +319,12 @@ const section: CinemaSection = {
       // wide on row 1 (the clipping lands on "bridge"); a cut to the pen's redraw on
       // "some"; a cut to TRIES for its click on "fell"
       v = cuts([cin.portrait ? CAM1.wideP : CAM1.wide, CAM1.pen, CAM1.counter].map((c) => R(...c)), [sh.a, T.some - L, T.fell - L, sh.b], ft, t, CAM_CREEP);
+      // the opening: on TRIES (the cut in from the intro's crane), then one eased move down to the wide (OPEN)
+      if (ft < T.some - L) {
+        const a = OPEN.aim, tries = page.point(a.x, a.y, a.z);
+        const open: View = { pos: v.pos.clone().lerp(tries, cin.portrait ? OPEN.pushP : OPEN.push), target: tries, fov: v.fov };
+        v = blend(open, v, t, T.bridge - OPEN.move, T.bridge + OPEN.arrive);
+      }
     } else if (sh.s === 'S2') {
       // wide on row 2 (the cyanotype lands on "plane"); a cut to the 1903 flyer on "wings"; a cut to
       // TRIES for its click on "floor"
@@ -312,8 +343,15 @@ const section: CinemaSection = {
     // S1's and S2's wides focus on the clipping / the cyanotype (the near paper under the lyric and the rows up the page soft)
     const wf = sh.s === 'S1' && ft < T.some - L ? WIDE_FOCUS.s1 : sh.s === 'S2' && ft < T.wings - L ? WIDE_FOCUS.s2 : null;
     const fp = sh.s === 'S3' ? CAM3_FOCUS : wf;
-    const focus = fp ? v.pos.distanceTo(page.point(fp.x, fp.y, 0)) : undefined;
-    apply(cin, v, { aperture: sh.s === 'S3b' ? 0.05 : sh.s === 'S3' || wf ? (sh.s === 'S3' ? 0.16 : WIDE_FOCUS.aperture) : 0.11, focus });
+    let focus = fp ? v.pos.distanceTo(page.point(fp.x, fp.y, 0)) : undefined;
+    let aperture = sh.s === 'S3b' ? 0.05 : sh.s === 'S3' || wf ? (sh.s === 'S3' ? 0.16 : WIDE_FOCUS.aperture) : 0.11;
+    if (wf === WIDE_FOCUS.s1) {
+      // the opening: the focus and the lens ride the move's ease from TRIES to the clipping
+      const u = openU(T, t), f = OPEN.focus;
+      focus = v.pos.distanceTo(page.point(f.x + (wf.x - f.x) * u, f.y + (wf.y - f.y) * u, 0));
+      aperture = OPEN.aperture + (WIDE_FOCUS.aperture - OPEN.aperture) * u;
+    }
+    apply(cin, v, { aperture, focus });
     deskGrade(cin.grade, 1);
   },
 
