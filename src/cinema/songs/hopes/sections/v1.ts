@@ -53,9 +53,10 @@ const SHOT_LEAD = 0.3;
 const SLIDE_DELAY = 0.08;
 const SLIDE_DUR = 0.45;
 /** A: where the envelope lands and the card comes to rest (landscape / portrait), on top of the intro's pile. Sweep 7
- *  (defect 37): z +0.035 / +0.02 (were 0.0 / 0.04): it rested against the wider tray's front wall and landed (the skid's
- *  start, 4 cm back up its track) with its wax seal in it */
-const ENV1_REST = { l: { pos: new THREE.Vector3(0.45, 0.0068, 0.035), yaw: -0.14 }, p: { pos: new THREE.Vector3(0.38, 0.0068, 0.06), yaw: -0.1 } };
+ *  (defect 37): z 0.10 / 0.085 (were 0.0 / 0.04, then 0.035 / 0.06): the 0.16 m deep letter's back edge must clear the
+ *  tray's front wall (world z ~ -0.03 under it) where it LANDS, the skid's start ~2.9 cm further back up its track (16:9
+ *  16.933 at 0.035: its back strip and seal showed inside the tray behind the wall) */
+const ENV1_REST = { l: { pos: new THREE.Vector3(0.45, 0.0068, 0.1), yaw: -0.14 }, p: { pos: new THREE.Vector3(0.38, 0.0068, 0.085), yaw: -0.1 } };
 const CARD_AT = { l: new THREE.Vector3(0.42, 0.0098, 0.155), p: new THREE.Vector3(0.36, 0.0098, 0.2) };
 const CARD_YAW = { l: 0.06, p: 0.03 };
 /** A: each word presses into the card over PRESS s from its sung onset; the pencil note writes on over NOTE_DUR from "power" */
