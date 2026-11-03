@@ -109,13 +109,20 @@ const POOLS = { irr: 0.75, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD
 const MARCH_AIR = { haze: 1.35, beams: 1.6 };
 /**
  * the seam close's lighter jacket mix (sd-cards CardLights.cloth: the share of the darkest-jacketed fans re-dressed in
- * a lighter one). Sweep 7, eleventh pass: under the one bank the rows behind the two neighbours read as black crosses
- * between the cards (~41% of the crowd in jackets at 1-2.5% reflectance; a lower card shadow changed nothing). Only
- * this close: the wides keep the dark grout that makes the pictures read as cards
+ * a lighter one, and of the black gloves in grey or tan). Sweep 7, eleventh pass: under the one bank the rows behind
+ * the two neighbours read as black crosses between the cards (~41% of the crowd in jackets at 1-2.5% reflectance; a
+ * lower card shadow changed nothing). Only this close: the wides keep the dark grout that makes the pictures read as
+ * cards
  */
-const SEAM_CLOTH = 0.85;
+const SEAM_CLOTH = 1;
 /** and the held cards' shadow on the rows behind, scaled for the close (sd-cards CardLights.shade; 1 = the wides') */
-const SEAM_SHADE = 0.2;
+const SEAM_SHADE = 0;
+/**
+ * and a soft fill on the fans from the pitch side (sd-cards CardLights.fill, irradiance; the pools are 0.75): sweep 7,
+ * twelfth pass: a lighter jacket mix alone left the bodies and hands in the gaps black (they face away from the one
+ * pool's lamp); the bowl's bounce lets their colours read between every card
+ */
+const SEAM_FILL = 0.2;
 /** the seam close: the camera on the apron this far in front of the stand's wall (m), its height, its field of view */
 const SEAM_CAM = { d: -6, y: 2.7, fov: 15, fovP: 30 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
@@ -411,7 +418,7 @@ const section: CinemaSection = {
       layers: LAYERS,
       stand: cards.standing(STAND_FRAC, T.marching1 - 0.1, STAND_DUR, 0),
       missing: [seatL, seatR, ...front.map((f) => f.seat), ...(s.id === 'M' ? byLens : [])],
-      lights: s.id === 'S' ? { cloth: SEAM_CLOTH, shade: SEAM_SHADE } : {},
+      lights: s.id === 'S' ? { cloth: SEAM_CLOTH, shade: SEAM_SHADE, fill: SEAM_FILL } : {},
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // the two neighbours: cards up on their half's flip; in the seam close they turn to each other across the aisle,

@@ -291,7 +291,9 @@ void main() {
   }
   else if (part == 27.0) alb = brights[int(hs(id, 45.0) * 7.999)];
   else if (part == 12.0) alb = mix(vec3(0.16, 0.2, 0.3), vec3(0.09, 0.09, 0.1), step(0.5, hs(id, 46.0)));
-  else if (part > 9.5 && part < 11.5) alb = hs(id, 47.0) < 0.18 ? vec3(0.07, 0.07, 0.08) : skin;
+  // hands: 18% in black gloves; in a close's lighter mix (CardLights.cloth) that share of them in grey knit or tan
+  // leather instead (a black glove at a card's corner read as part of a black cross between the cards)
+  else if (part > 9.5 && part < 11.5) alb = hs(id, 47.0) < 0.18 ? (hs(id, 49.0) < uCloth ? (hs(id, 51.0) < 0.5 ? vec3(0.42, 0.42, 0.44) : vec3(0.54, 0.44, 0.32)) : vec3(0.07, 0.07, 0.08)) : skin;
   else if (part < 2.5) { alb = vec3(1.0); spec = 0.03; }
   vec3 lalb = srgb(alb);
   float lum = dot(lalb, vec3(0.2126, 0.7152, 0.0722));
@@ -320,6 +322,7 @@ uniform vec3 uTorchCol[24];
 uniform int uTorchN;
 uniform float uLight;
 uniform float uShadeK;       // a close's scale on the held card's shadow on its holder (CardLights.shade, 1 = as the wides)
+uniform float uFill;         // a close's soft fill on the fans from the pitch side (CardLights.fill, 0 = as the wides)
 uniform vec2 uCard;
 uniform sampler2D uGlyphs;
 uniform vec3 uStencilInk;
@@ -460,6 +463,9 @@ void main() {
   // the stadium's floodlights (A's shared light: the banks, the extra lamps), the paper matte with a faint sheen
   vec3 dif, spc;
   sdlShadeV(vW, N, V, specPow, vVis, dif, spc);
+  // a close's fill (CardLights.fill): the lit bowl's bounce from the pitch side on the fans, soft (wrapped round the
+  // body), a little warm from the grass and the stands' cards
+  if (!isCard && uFill > 0.0) dif += uFill * vec3(1.0, 0.96, 0.9) * (0.35 + 0.65 * clamp(0.5 + 0.5 * dot(N, vFwd), 0.0, 1.0));
   vec3 col = (alb * dif * (1.0 / 3.14159265) + spc * spec) * uLight;
   // the card held up shades its holder's face and chest, and the row in front shades the lap: from across the field
   // the gaps between the cards are dark grout, so a black or sea-blue picture reads as cards, not as the crowd
