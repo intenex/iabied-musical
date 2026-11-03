@@ -55,6 +55,16 @@ const CORR_CAM_TAPS = 31;
  * carries the timeline's story (it read as a plain dark glossy floor)
  */
 const CORR_POOL = { r: 0.75, i: 0.5, fill: 0.25, spill: 2.4 };
+/**
+ * the quote shot's camera (mv7-01, 2026-11-04): it pushes in toward the wreck, rising `rise` m and tilting its aim up
+ * `tilt` m over the shot (both were 0.8 / 1.0: the glider sank into the lyric band as it grew), aimed `drop` m (16:9,
+ * 9:16) below the sky so the glider rides above the sung line instead of under it; the sky quote and the sun rise with it
+ */
+const QUOTE_CAM = { rise: 0, tilt: 0, drop: { land: 3.2, port: 1.8 } };
+/** the quote shot's forecast gauge: its centre's height (share of the frame) in 16:9 and 9:16 (9:16 was 0.62: its label met the glider's wingtip once the glider rode higher) */
+const QUOTE_GAUGE_Y = { land: 0.7, port: 0.56 };
+/** the tape shot's lyric (share of the frame's height): 16:9 on the dark sand under the lower wing (it was 0.17, on the typed strip's top edge and the upper wing); 9:16 in the sky above the wing */
+const TAPE_LYRIC_PLACE = { land: 0.86, port: 0.2 };
 
 // ---------------------------------------------------------------- timing
 interface Times {
@@ -781,9 +791,10 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     const k = seg(t, T.cQuote, T.cFlyer);
     const e = easeInOutCubic(k);
     const gp = v3(G_POS.x, duneH(G_POS.x, G_POS.z), G_POS.z);
-    pos = gp.clone().add(v3(lerp(16, 13, e), lerp(1.6, 2.4, e), lerp(7, 5.5, e)));
-    tgt = gp.clone().add(v3(-6, lerp(7.6, 8.6, e), -3));
-    if (portrait) tgt = gp.clone().add(v3(-9, lerp(9.8, 10.8, e), -5));
+    pos = gp.clone().add(v3(lerp(16, 13, e), 1.6 + QUOTE_CAM.rise * e, lerp(7, 5.5, e)));
+    tgt = gp.clone().add(v3(-6, 7.6 + QUOTE_CAM.tilt * e, -3));
+    if (portrait) tgt = gp.clone().add(v3(-9, 9.8 + QUOTE_CAM.tilt * e, -5));
+    tgt.y -= portrait ? QUOTE_CAM.drop.port : QUOTE_CAM.drop.land;
     fov = portrait ? 70 : 46;
     focus = 22;
     aperture = 0.02;
@@ -1219,7 +1230,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
   }
   if (shot === 'quote') {
     const gx = portrait ? cin.W - 250 : cin.W - 330;
-    const gy = portrait ? cin.H * 0.62 : cin.H * 0.7;
+    const gy = cin.H * (portrait ? QUOTE_GAUGE_Y.port : QUOTE_GAUGE_Y.land);
     gauge(c, gx, gy, portrait ? 70 : 84, t, T, smooth(seg(t, T.cQuote + 0.2, T.cQuote + 0.6)), 'quote');
   }
   if (shot === 'flyer') {
@@ -1325,7 +1336,7 @@ const section: CinemaSection = {
     const portrait = ctx.cin.portrait;
     const s = shotAt(TT, t);
     if (s === 'quote') return { place: portrait ? 0.86 : 0.88, mode: 'quiet', theme: 'night' };
-    if (s === 'tape') return { place: portrait ? 0.2 : 0.17, theme: 'night' };
+    if (s === 'tape') return { place: portrait ? TAPE_LYRIC_PLACE.port : TAPE_LYRIC_PLACE.land, theme: 'night' };
     if (s === 'corridor') return { place: portrait ? 0.7 : 0.15, theme: 'night' };
     if (s === 'prints' || s === 'build') return { place: portrait ? 0.15 : 0.13, theme: 'night' };
     return { place: portrait ? 0.84 : 0.86, theme: 'night' };
