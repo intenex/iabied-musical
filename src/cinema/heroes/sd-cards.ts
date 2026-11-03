@@ -188,6 +188,17 @@ export interface CardLights {
   torches?: { pos: THREE.Vector3Like; color?: THREE.ColorRepresentation; intensity: number }[];
   /** a multiplier on everything the cards and fans receive (default 1) */
   level?: number;
+  /**
+   * a close's lighter jacket mix (0..1, default 0): this share of the fans in the three darkest jackets (~41% of the
+   * crowd) wear one of the lighter ones instead, so the gaps between the cards read as people, not black crosses.
+   * Wides keep 0 (there the dark grout between the cards is what makes a picture read as cards); set per shot
+   */
+  cloth?: number;
+  /**
+   * a close's scale on the held card's shadow on its holder and the row in front's on the lap (default 1, the wides'
+   * dark grout). In a close the card at the face shades the face and the upper chest, not the whole body
+   */
+  shade?: number;
 }
 
 export interface CardFrame {
@@ -364,6 +375,8 @@ export class CardSection {
       uTorchCol: { value: v3(24) },
       uTorchN: { value: 0 },
       uLight: { value: 1 },
+      uCloth: { value: 0 },
+      uShadeK: { value: 1 },
       uGlyphs: { value: glyphAtlas() },
       uStencilInk: { value: (() => { const c = lin(SD.cardBackInk); return new THREE.Vector3(c.r, c.g, c.b); })() },
     };
@@ -650,6 +663,8 @@ export class CardSection {
       (u.uTorchCol.value[k] as THREE.Vector3).set(c.r, c.g, c.b);
     });
     u.uLight.value = L.level ?? 1;
+    u.uCloth.value = L.cloth ?? 0;
+    u.uShadeK.value = L.shade ?? 1;
   }
 
   // ------------------------------------------------------------------ per frame

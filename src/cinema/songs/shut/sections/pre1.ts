@@ -14,6 +14,7 @@ import type { SdPose } from '../../../heroes/sd-people.ts';
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
 import { preTimes, type PreTimes } from './c-time.ts';
 import { CWorld, GAP, seatsNear } from './c-world.ts';
+import { boardArc } from './b-cam.ts';
 import { NORTH_U, FAR_U, stands, wordPic, earthPic, cellOf, regionFov, portraitView, seatWordFn, type Stands } from './c-pics.ts';
 import { aislePos } from './a-cams.ts';
 
@@ -30,7 +31,7 @@ import { aislePos } from './a-cams.ts';
  *   C4 us      → "It"                   behind a row of the south stand (D's people, cards on their laps), the
  *                                       north end beyond them: on "who?" they point at themselves, and the north
  *                                       end answers US
- *   C5 board   → "world"                the scoreboard from a crane over the north end of the field: the fixture's
+ *   C5 board   → "world"                the scoreboard three-quarter from the field (BOARD_ARC): the fixture's
  *                                       race line tips out, then NOT EASY. JUST EVERYONE. is pushed in over VS ·
  *                                       EVERYONE ALIVE on "miracle" (the lyric says "It doesn't take a miracle")
  *   C6 earth   → "live"                 the money shot from the west stand: the east stand flips into THE EARTH on
@@ -71,8 +72,17 @@ const ROW = { sec: 45, row: 8, seats: [1, 2, 3, 4], fov: 46, pfov: 52 };
 /** C4: the camera behind the row (from the row's middle: m east, m back, m up from their eyes) and its aim: the north
  *  end's picture turned this far toward the row (deg; the whole picture stays in frame) and pitched down (deg) */
 const ROWCAM = { side: 2.2, back: 2.4, up: 0.9, yaw: 14, pitch: -5.5, pside: 0.15, pback: 3.2, pup: 1.4, ppitch: -12 };
-/** C5: the crane over the north end of the field (world) and its lens */
-const CRANE = { pos: new THREE.Vector3(-7, 30, -72), ppos: new THREE.Vector3(-4, 29, -66), fov: 15.5, pfov: 36, push: 3, aimY: 3.0, paimY: 3.5 };
+/**
+ * C5: the board three-quarter from the field's north-east, the home angle of every board shot in the film (b-cam
+ * `boardArc`): where on the face the camera aims (board metres, y up from the face's foot), the lens, and the arc per
+ * aspect (yaw degrees off square-on, the swing toward it, distance and push in m, how far below the aim), one slow
+ * dolly in from "It" to "world"; the whole face and its clock in frame, the north stand under its foot (the lyric
+ * sits there). Sweep 7's ninth pass: from a crane over the north end it read square-on, a flat insert
+ */
+const BOARD_ARC = {
+  land: { y: 4.6, fov: 36, arc: { yaw: 22, swing: 2.5, dist: 52, push: 2, below: 5 } },
+  port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
+};
 /** C5: the fixture's race line tips out this long after "It" (s); NOT EASY lands this long before "miracle" (s) */
 const MIRACLE_AT = 0.45;
 const NOTEASY_LEAD = 0.05;
@@ -222,11 +232,9 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       return { p, tg, fov: P ? ROW.pfov : ROW.fov, ap: 0.004, focus: p.distanceTo(seatFrame(rowSeats[1]).eye), near: 0.05 };
     }
     case 'board': {
-      const u = smooth(seg(t, T.it, T.world));
-      const p0 = P ? CRANE.ppos : CRANE.pos;
-      const tg = W.board.world(0, P ? CRANE.paimY : CRANE.aimY, 0);
-      const p = p0.clone().lerp(tg, (CRANE.push / p0.distanceTo(tg)) * u);
-      return { p, tg, fov: P ? CRANE.pfov : CRANE.fov, ap: 0.0, near: 0.5 };
+      const B = P ? BOARD_ARC.port : BOARD_ARC.land;
+      const a = boardArc(W.board, { x: 0, y: B.y }, B.arc, smooth(seg(t, T.it, T.world)));
+      return { p: a.pos, tg: a.target, fov: B.fov, ap: 0.0, near: 0.5 };
     }
     case 'earth': {
       const gap = seatFrame(GAP).cardSeated;
@@ -421,7 +429,9 @@ const section: CinemaSection = {
     if (id === 'clock') return { ...RALLY, place: P ? 0.1 : 'low' };
     if (id === 'when' || id === 'who') return { ...RALLY, place: P ? 0.86 : 0.94 };
     if (id === 'us') return { ...RALLY, place: 'high' };
-    if (id === 'board') return { ...RALLY, place: P ? 0.86 : 'low' };
+    // the board (C5): on the north stand under the board's foot, as v1's questions (16:9 0.9: at 'low' the next
+    // line's read-ahead lifted the sung line over the board's foot)
+    if (id === 'board') return { ...RALLY, place: P ? 0.86 : 0.9 };
     if (id === 'earth' || id === 'whole') return { ...RALLY, place: 'high' };
     return { ...RALLY, place: 'high' };
   },

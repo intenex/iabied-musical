@@ -9,6 +9,7 @@ import { INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Picture } from
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
 import { rulesTimes, type RulesTimes } from './c-time.ts';
 import { CWorld } from './c-world.ts';
+import { boardArc } from './b-cam.ts';
 import { NORTH_U, FAR_U, stands, racksPic, garagePic, verdictPic, pagePic, regionFov, portraitView, seatWordFn, type Stands } from './c-pics.ts';
 
 /**
@@ -22,7 +23,7 @@ import { NORTH_U, FAR_U, stands, racksPic, garagePic, verdictPic, pagePic, regio
  *                                        row of server racks in chip blue on "chips"; watchers from many nations
  *                                        (seal colours) walk in round them on "watchers"; from "rival" they number
  *                                        the racks one by one
- *   R2 count   → "Nine" − 0.1             the board from a crane over the north end of the field: THE RULES and
+ *   R2 count   → "Nine" − 0.1             the board three-quarter from the field (COUNT_ARC): THE RULES and
  *                                        the count, on "count" (the lyric says the rule)
  *   R3 garage  → "Illegal" − 0.05         the south stand's platform on the north end and the board over it: a
  *                                        garage, door up, eight finned datacenter chips on a shelf each tagged FINE;
@@ -45,10 +46,17 @@ const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, push: 6 };
 const RACK_IN = 0.45;
 const WATCH_DUR = 0.9;
 const RACK_TAIL = 0.15;
-/** R2: the crane over the north end of the field, on the board (world, deg), and its push (m; 9:16 `ppush`). 9:16 is
- *  wide enough that the board's whole face stays inside the frame to the end of the push (round 3: at pfov 27 /
- *  push 3 the face ran off both edges, 82.8-84.0) */
-const CRANE = { pos: new THREE.Vector3(6, 31, -74), ppos: new THREE.Vector3(3, 30, -66), aimY: 2.6, paimY: 4.6, fov: 15.5, pfov: 33, push: 3, ppush: 1.5 };
+/**
+ * R2: THE RULES and the count three-quarter from the field's north-east, the home angle of every board shot in the
+ * film (b-cam `boardArc`): where on the face the camera aims (board metres, y up from the face's foot), the lens, and
+ * the arc per aspect (yaw degrees off square-on, the swing toward it, distance and push in m, how far below the aim),
+ * one slow dolly in from "count" to "Nine"; the whole face and its clock in frame, the north stand under its foot
+ * (the lyric sits there). Sweep 7's ninth pass: from the crane over the north end it read square-on, a flat insert
+ */
+const COUNT_ARC = {
+  land: { y: 4.6, fov: 36, arc: { yaw: 22, swing: 2.5, dist: 52, push: 2, below: 5 } },
+  port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
+};
 /** R3–R4 (16:9): the south platform on the north end, aimed this high (m); its lens is fitted to the picture
  *  (regionFov) at FIT_MARGIN and a push only ever eases from PUSH_FROM × that fit to the fit, so it never cuts a word */
 const NORTH_SHOT = { tgtY: 22.5 };
@@ -62,6 +70,11 @@ const TYPE_TAIL = 0.1;
 /** R3–R4 the garage and the silence: the lyric's place (a fraction of the height), under the north end in 16:9 and low
  *  over the pitch in 9:16, where the count's line already sits (round 3: 9:16 hung it 'high', over the board's plates) */
 const NORTH_LYRIC = { land: 0.94, port: 0.86 };
+/** R1 and R5 the money shots: the lyric's place. 16:9 hangs it 'high' in the sky over the east stand; 9:16 sets it low
+ *  over the pitch, where R2–R4 already hold it (sweep 7, eleventh pass: 'high' laid the three-line lyric over the
+ *  stand's top rows, the balcony band where 9:16 letters RECIPE, and the line jumped top → bottom at the R1 → R2 and
+ *  R4 → R5 cuts; now the section holds one place in 9:16 from "Put" to "that.") */
+const MONEY_LYRIC = { land: 'high' as const, port: 0.86 };
 /** board cues: after their words (s) */
 const CUE = { eight: 0.12, why: 0.08 };
 
@@ -144,10 +157,9 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       return dolly(eye, tg, smooth(seg(t, T.start, T.count)));
     }
     case 'count': {
-      const u = smooth(seg(t, T.count, T.nine));
-      const p0 = P ? CRANE.ppos : CRANE.pos;
-      const tg = W.board.world(0, P ? CRANE.paimY : CRANE.aimY, 0);
-      return { p: p0.clone().lerp(tg, ((P ? CRANE.ppush : CRANE.push) / p0.distanceTo(tg)) * u), tg, fov: P ? CRANE.pfov : CRANE.fov, ap: 0, near: 0.5 };
+      const B = P ? COUNT_ARC.port : COUNT_ARC.land;
+      const a = boardArc(W.board, { x: 0, y: B.y }, B.arc, smooth(seg(t, T.count, T.nine)));
+      return { p: a.pos, tg: a.target, fov: B.fov, ap: 0, near: 0.5 };
     }
     case 'garage':
     case 'silence': {
@@ -251,8 +263,10 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotAt(t) : 'racks';
     const P = ctx.cin.portrait;
-    if (id === 'racks' || id === 'recipe') return { ...RALLY, place: 'high' };
-    if (id === 'count') return { ...RALLY, place: P ? 0.86 : 'low' };
+    if (id === 'racks' || id === 'recipe') return { ...RALLY, place: P ? MONEY_LYRIC.port : MONEY_LYRIC.land };
+    // the count (R2): on the north stand under the board's foot, as v1's board questions (16:9 0.9: at 'low' the next
+    // line's read-ahead lifted the two sung lines over the board's foot for R2's last 0.3 s)
+    if (id === 'count') return { ...RALLY, place: P ? 0.86 : 0.9 };
     return { ...RALLY, place: P ? NORTH_LYRIC.port : NORTH_LYRIC.land };
   },
 };
