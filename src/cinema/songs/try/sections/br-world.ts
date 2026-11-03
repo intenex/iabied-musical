@@ -96,7 +96,32 @@ export const PROBE_AT = {
  */
 const PROBE_LOOK = { rim: 0.85, bodyDim: 0.55, panelLift: 0.04, deckLift: 0.12, core: 0.3, door: 1.9 };
 
+/** br S1's Earth: its land's noise seed, how much of the globe is land (0..1, by the noise's threshold), and its tone lift */
+const EARTH_LAND = { seed: 3.1, share: 0.34, lift: 0.2 };
+
 // ---------------------------------------------------------------- geometry helpers
+/** a sphere shell of radius r keeping only the triangles where a slow 3D noise says land (about `share` of it) */
+function landShell(r: number, seed: number, share: number) {
+  const g = new THREE.SphereGeometry(r, 128, 96).toNonIndexed();
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  const n = (x: number, y: number, z: number) =>
+    Math.sin(x * 2.3 + seed) * Math.cos(y * 2.9 - seed * 0.7) + 0.6 * Math.sin(z * 3.7 + x * 1.9 + seed * 1.3) + 0.35 * Math.sin((x + y * 1.7 - z) * 6.1 + seed) + 0.2 * Math.cos((y - x * 0.8 + z * 1.3) * 11.3);
+  const keep: number[] = [];
+  const vals: number[] = [];
+  for (let i = 0; i < p.count; i += 3) {
+    const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / (3 * r), cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / (3 * r), cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / (3 * r);
+    vals.push(n(cx, cy, cz));
+  }
+  const cut = [...vals].sort((a, b) => b - a)[Math.floor(vals.length * share)];
+  vals.forEach((v, k) => {
+    if (v >= cut) for (let j = 0; j < 9; j++) keep.push(p.getComponent(k * 3 + Math.floor(j / 3), j % 3));
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3));
+  // (a sphere's own normals, not the triangles' flat ones)
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(keep.map((v) => v / r), 3));
+  return out;
+}
 /** a round rod from a to b (its object y runs along it, so `around` cuts run along the rod like an engraver's) */
 function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material, radial = 12) {
   const d = b.clone().sub(a);
@@ -293,6 +318,9 @@ export class BrWorld {
     // Earth, small, before the line
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(0.5, 64, 48), this.mat({ mode: 'world', axis: V(0.2, 1, 0.1), freq: 26, px: 5 }));
     this.earth.position.set(-3.4, -1.1, -9);
+    // its land (sweep 7 window 9: it was a plain cut ball): a shell just over the sea, kept only where a slow noise
+    // says land, cut finer and a shade brighter than the sea, so the globe reads as Earth, its night side in shadow
+    this.earth.add(new THREE.Mesh(landShell(0.506, EARTH_LAND.seed, EARTH_LAND.share), this.mat({ mode: 'world', axis: V(0.2, 1, 0.1), freq: 40, px: 3.5, lift: EARTH_LAND.lift })));
     S.add(this.earth);
     // the lander: a hexagonal bus on three legs, a dish on a mast, two finned power units, a boom. Engraved part by
     // part (sweep 7 window 9): six cut panels on a dark bus (black seams between them, a lit post at each corner), a
