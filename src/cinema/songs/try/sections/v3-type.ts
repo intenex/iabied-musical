@@ -433,7 +433,7 @@ export function dropPose(t: number, tLand: number, rest: THREE.Vector3, o: { h?:
  * so it is past the rim's face before it drops. Its sideways roll and twist are small, so a sort never swings into
  * its neighbour's column (the squares are TYPE.pitch apart, 0.14 cm between bodies).
  */
-export function tumblePose(t: number, t0: number, t1: number, a: THREE.Vector3, b: THREE.Vector3, o: { arc?: number; seed?: number; flips?: number; twist?: number } = {}) {
+export function tumblePose(t: number, t0: number, t1: number, a: THREE.Vector3, b: THREE.Vector3, o: { arc?: number; seed?: number; flips?: number; twist?: number; sway?: number } = {}) {
   const seed = o.seed ?? 0;
   const half = TYPE.high / 2;
   const rest = o.twist ?? (h2(seed, 3) - 0.5) * 0.18;
@@ -450,8 +450,11 @@ export function tumblePose(t: number, t0: number, t1: number, a: THREE.Vector3, 
     // the flip turns its top toward where it is going (+x turns +z toward −y)
     const dir = b.y < a.y ? 1 : -1;
     rx = dir * (o.flips ?? 1) * Math.PI * 2 * (u * u * (3 - 2 * u));
-    ry = (h2(seed, 1) - 0.5) * 0.3 * Math.sin(u * Math.PI);
-    rz = rest * u + (h2(seed, 2) - 0.5) * 0.4 * Math.sin(u * Math.PI);
+    // (`sway` scales its roll and its swing about the vertical mid-flight: sorts tumbling side by side in neighbouring
+    // columns need less, or the long body swung across meets the next one's; default 1)
+    const sw = o.sway ?? 1;
+    ry = (h2(seed, 1) - 0.5) * 0.3 * sw * Math.sin(u * Math.PI);
+    rz = rest * u + (h2(seed, 2) - 0.5) * 0.4 * sw * Math.sin(u * Math.PI);
     const q = _q.setFromEuler(_e.set(rx, ry, rz)).clone();
     pos.copy(c).sub(new THREE.Vector3(0, 0, half).applyQuaternion(q));
     return { pos, q };

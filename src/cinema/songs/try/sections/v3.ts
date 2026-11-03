@@ -57,6 +57,12 @@ const ROW_B_DROP = 1.89;
 /** the 257th sort's rocking on the rim (rad) and its period (s: two beats at 165 BPM) */
 const TEETER = 0.22;
 const TEETER_PERIOD = 0.727;
+/** how far (cm) the teetering sort's foot hangs out over the rim's front edge (sweep 7 window 9: 0.16 let its back
+ *  graze the face of the front row's first sort as it rocked back) */
+const TEETER_OVER = 0.19;
+/** where the spilled sorts stand on the login tray's front rim (cm from the rim's centre line, + = back toward the
+ *  case; sweep 7 window 9: at 0.05 their backs grazed the faces of the front row's sorts) */
+const RIM_SPOT = 0.01;
 /** 9:16 odometer shots: how far left of its face the camera stands (x of the view direction; 0 = face on) */
 const ODO_P_SIDE = -0.6;
 /** 9:16 S8 close shots (the skip, the way out): the lyric band's share, deep enough that the band sits on paper */
@@ -95,6 +101,14 @@ const RULE_RAIL = 1.7;
  * mod 8 (3: neighbours at least 3 drops apart), with `spillTilt`/`spillSpin`.
  */
 const RULE_DROP = { order: 11, tilt: 0.45, wob: 0.09, spillOrder: 3, spillTilt: 0.4, spillSpin: 0.5 };
+/**
+ * The login tray's flood (S1: it fills in typing order, row after row, so neighbours in a row land ~6 ms apart side by
+ * side): their tumble in the air (`tilt`, `spin`) and settling wobble (`wob`) small enough that two neighbours never
+ * meet (sweep 7 window 9: at the defaults they met in the air); the first four sorts (one per word) keep the defaults.
+ * `spillSway`: the 23 sorts tumbling over the rim on "Twenty-four", side by side in neighbouring columns, swing less
+ * mid-flight (tumblePose's `sway`). The spill's drop onto the rim uses the flood's `tilt`/`spin`/`wob` too.
+ */
+const FLOOD_DROP = { tilt: 0.1, spin: 0.15, wob: 0.09, spillSway: 0.3 };
 /** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
 const CLIP = { x: -10.1, y: -13.2, w: 8.0, h: 10.0, rot: 0.02 };
 const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
@@ -394,7 +408,7 @@ const section: CinemaSection = {
         rim,
         t0: s0,
         t1: s0 + dur,
-        from: new THREE.Vector3(colX(col), rimY + 0.05, tray.group.position.z + tray.topZ + 0.06),
+        from: new THREE.Vector3(colX(col), rimY + RIM_SPOT, tray.group.position.z + tray.topZ + 0.06),
         to: restOnPaper(colX(col) + (h2s(k, 1) - 0.5) * 0.04, toY),
       });
     }
@@ -811,7 +825,7 @@ function poseMain(s: St, t: number) {
   const N = SHARED.overflow.typed;
   for (let i = 0; i < SLOTS; i++) {
     const rest = tray.slot(i, _v).add(tray.group.position).clone();
-    const p = dropPose(t, land[i], rest, { seed: i, h: i < 4 ? 4.5 : 2.8, fall: i < 4 ? 0.2 : 0.13 });
+    const p = dropPose(t, land[i], rest, i < 4 ? { seed: i, h: 4.5, fall: 0.2 } : { seed: i, h: 2.8, fall: 0.13, tilt: FLOOD_DROP.tilt, spin: FLOOD_DROP.spin, wob: FLOOD_DROP.wob });
     if (!p) main.hide(i);
     else main.set(i, p.pos, p.q, fill, 0);
   }
@@ -824,17 +838,17 @@ function poseMain(s: St, t: number) {
     // onto the rim (it drops there first), then over
     let pose: { pos: THREE.Vector3; q: THREE.Quaternion } | null;
     if (t < sp.t0) {
-      pose = dropPose(t, sp.rim, sp.from, { seed: i, h: 2.6, fall: 0.13 });
+      pose = dropPose(t, sp.rim, sp.from, { seed: i, h: 2.6, fall: 0.13, tilt: FLOOD_DROP.tilt, spin: FLOOD_DROP.spin, wob: FLOOD_DROP.wob });
       if (pose && k === 0 && t > sp.rim + 0.15) {
         // the 257th teeters: rocking on the rim's edge, over the drop
         // it rocks over the drop on every other beat, nowhere to go
         const a = t - sp.rim - 0.15;
         _e.set(-0.2 - TEETER * Math.sin((a * Math.PI * 2) / TEETER_PERIOD) * Math.min(1, a * 4), 0, 0.04);
         pose.q = new THREE.Quaternion().setFromEuler(_e);
-        pose.pos.y -= 0.16;
+        pose.pos.y -= TEETER_OVER;
         pose.pos.z += 0.06 * Math.abs(Math.sin((a * Math.PI * 2) / TEETER_PERIOD));
       }
-    } else pose = tumblePose(t, sp.t0, sp.t1, sp.from, sp.to, { seed: i, arc: 0.9 });
+    } else pose = tumblePose(t, sp.t0, sp.t1, sp.from, sp.to, { seed: i, arc: 0.9, sway: FLOOD_DROP.spillSway });
     if (!pose) {
       main.hide(i);
       continue;
