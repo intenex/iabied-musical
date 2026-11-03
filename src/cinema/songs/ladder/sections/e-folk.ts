@@ -46,6 +46,65 @@ export interface FolkSpec {
   lanyard?: string;
   /** 0..1 how far the colours go to silhouette (default SILHOUETTE.amount) */
   silhouette?: number;
+  /** × the lamp's rim (RIM) for this figure: more under a dim lamp (the nursery's night light), default 1 */
+  rim?: number;
+  /**
+   * how the top ends at the waist: 'over' hangs over the waistband (the default), 'cardigan' a knitted hem down to
+   * the hips, flaring a little, 'none' (a dress: top and skirt one piece, the default when the top and bottom match)
+   */
+  hem?: 'over' | 'cardigan' | 'none';
+}
+
+/**
+ * THE PEOPLE'S EDGES (sweep 7, critic-k #7: at full size they read as smooth black mannequins, a ball head and lathe
+ * limbs, "a wooden artist's dummy"). Still silhouettes (it suits "everyone"), but with the outline a person has:
+ * a hair mass (`HAIR`), clothes' edges (`DRESS`), hands with a thumb (`HAND`) and a warm rim from the room's own
+ * lamp (`RIM`). Sizes in metres for the 1.72 m figure (they scale with it).
+ */
+export const DRESS = {
+  /** the top's hem: how far it stands off the waistband (m) and hangs below it; a cardigan's drop, and its flare (m) */
+  hem: { out: 0.014, drop: 0.055, cardigan: 0.19, flare: 0.022 },
+  /** a collar standing round the neck: its height and how far it stands off the neck (m) */
+  collar: { h: 0.032, out: 0.016 },
+  /** long sleeves end in a cuff that stands off the wrist (m) */
+  cuff: 0.01,
+  /** rolled sleeves: the roll's thickness over the forearm (m) */
+  roll: 0.016,
+  /** trousers break over the shoe (m off the ankle) */
+  hemBreak: 0.014,
+  /** the shoulders' yoke: how far past the arm's root it reaches (m), its half-height (m), its height up the torso */
+  yoke: { out: 0.03, h: 0.062, at: 0.875 },
+};
+/** hair masses (× the head's radius): the bun's size, the ponytail's length, long hair's fall to the shoulders */
+export const HAIR = { bun: 0.52, pony: 2.3, long: 1.95, crop: 1.09 };
+/** the hand: a palm, the fingers together curling a little toward the palm, and a thumb standing off it (m, rad) */
+export const HAND = { palm: [0.03, 0.085, 0.08] as const, fingers: 0.075, curl: 0.3, thumb: 0.058, thumbOut: 0.62 };
+/**
+ * the warm rim: each figure's cloth, hair and skin carry a cloth sheen (a physically based fuzz: MeshPhysicalMaterial
+ * `sheen`), so they catch their own room's lamp along the edges it lights, brightest where the form turns away from
+ * the street, and nothing where the lamp doesn't reach (the rooms' lamps have short reaches and cast shadows).
+ * `colour` × the strength per material (0 = no rim), `rough` the sheen's spread (lower = a thinner rim).
+ */
+export const RIM = { colour: '#FFE4C8', cloth: 0.42, hair: 0.5, skin: 0.2, rough: 0.3 };
+const rimCache = new WeakMap<THREE.MeshStandardMaterial, Map<number, THREE.MeshPhysicalMaterial>>();
+/** the base material with the lamp's rim (a cached MeshPhysicalMaterial copy with sheen); k 0 = the base itself */
+function rimmed(base: THREE.MeshStandardMaterial, k: number): THREE.MeshStandardMaterial {
+  if (k <= 0) return base;
+  let byK = rimCache.get(base);
+  if (!byK) rimCache.set(base, (byK = new Map()));
+  let m = byK.get(k);
+  if (!m) {
+    m = new THREE.MeshPhysicalMaterial({ color: base.color.clone(), roughness: base.roughness, metalness: 0 });
+    m.envMap = base.envMap;
+    m.envMapIntensity = base.envMapIntensity;
+    m.emissive.copy(base.emissive);
+    m.emissiveIntensity = base.emissiveIntensity;
+    m.sheen = 1;
+    m.sheenColor = new THREE.Color(RIM.colour).multiplyScalar(k);
+    m.sheenRoughness = RIM.rough;
+    byK.set(k, m);
+  }
+  return m;
 }
 
 /**
@@ -167,7 +226,8 @@ export class Folk {
 
   constructor(readonly spec: FolkSpec, M0: Mats) {
     const sk = spec.silhouette ?? SILHOUETTE.amount;
-    const M: Mats = (hex, o) => M0(silHex(hex, sk), o);
+    // every material carries the lamp's rim (RIM): cloth by default, skin and hair their own strengths
+    const M = (hex: string, o?: Parameters<Mats>[1], rim = RIM.cloth) => rimmed(M0(silHex(hex, sk), o), rim * (spec.rim ?? 1));
     const kind = spec.kind;
     const H = spec.height ?? (kind === 'child' ? 1.3 : kind === 'teen' ? 1.6 : kind === 'old' ? 1.66 : 1.72);
     const s = H / 1.72; // body scale
@@ -184,13 +244,15 @@ export class Folk {
     const footL = 0.25 * s;
     this.dims = { hip, thigh, shin, ankle, sh, ua, fa, footL, s };
 
-    const skin = M(spec.skin, { rough: 0.62 });
+    const skin = M(spec.skin, { rough: 0.62 }, RIM.skin);
     const top = M(spec.top);
     const topDk = M(shade(spec.top, 0.72));
     const bottom = M(spec.bottom);
-    const shoes = M(spec.shoes, { rough: 0.5 });
-    const hair = M(spec.hair, { rough: 0.7 });
+    const shoes = M(spec.shoes, { rough: 0.5 }, RIM.skin);
+    const hair = M(spec.hair, { rough: 0.7 }, RIM.hair);
     const sleeve = spec.sleeves === 'short' ? skin : top;
+    const dress = spec.skirt && spec.top === spec.bottom;
+    const hemStyle = spec.hem ?? (dress ? 'none' : 'over');
 
     this.group.add(this.pelvis);
     this.pelvis.position.y = hip;
@@ -227,15 +289,68 @@ export class Folk {
       this.spine,
     );
     torso.scale.z = 0.66;
-    // a skirt hangs from the waist
+    // a skirt hangs from the waist: an A-line flaring to a turned hem
     if (spec.skirt) {
-      const sk = mesh(lathe([[0.0, -0.46 * s], [W(0.24), -0.46 * s], [W(0.2), -0.25 * s], [W(0.155), 0.0], [0.0, 0.02 * s]]), bottom, this.pelvis);
+      const sk = mesh(
+        lathe([
+          [0.0, -0.455 * s],
+          [W(0.215), -0.46 * s],
+          [W(0.236), -0.448 * s],
+          [W(0.232), -0.43 * s],
+          [W(0.2), -0.25 * s],
+          [W(0.165), -0.06 * s],
+          [W(0.155), 0.0],
+          [0.0, 0.02 * s],
+        ]),
+        bottom,
+        this.pelvis,
+      );
       sk.scale.z = 0.8;
       sk.position.y = 0.04 * s;
     }
+    // the top's hem (DRESS.hem): it hangs over the waistband, or a cardigan's knitted hem down over the hips
+    let hemFront = W(0.165) * 0.66;
+    if (hemStyle !== 'none') {
+      const R = 0.165 + DRESS.hem.out / s;
+      const card = hemStyle === 'cardigan';
+      const d = (card ? DRESS.hem.cardigan : DRESS.hem.drop) * s;
+      const Rb = card ? R + DRESS.hem.flare / s : R;
+      const hem = mesh(
+        lathe([
+          [0.0, -d],
+          [W(Rb - 0.008), -d],
+          [W(Rb), -d + 0.012 * s],
+          [W(R), card ? -0.03 * s : 0.0],
+          [W(0.158), 0.045 * s],
+          [W(0.13), 0.1 * s],
+          [0.0, 0.105 * s],
+        ]),
+        top,
+        this.spine,
+      );
+      hem.scale.z = card ? 0.8 : 0.74;
+      hemFront = Math.max(hemFront, W(R) * hem.scale.z);
+    }
     if (spec.apron) {
       const ap = mesh(rbox(0.26 * s, 0.62 * s, 0.01, 0.005), M(spec.apron), this.spine);
-      ap.position.set(0, 0.02 * s, W(0.165) * 0.66 + 0.012);
+      ap.position.set(0, 0.02 * s, hemFront + 0.012);
+    }
+    // a collar standing round the neck (DRESS.collar); scrubs keep their V instead
+    if (!spec.vneck) {
+      const y0 = torsoH * 0.965, h = DRESS.collar.h * s, r = 0.05 * s + DRESS.collar.out;
+      const col = mesh(
+        lathe([
+          [0.0, y0],
+          [r + 0.006 * s, y0],
+          [r + 0.002 * s, y0 + h * 0.5],
+          [r, y0 + h],
+          [r - 0.012 * s, y0 + h],
+          [0.0, y0 + h * 0.6],
+        ]),
+        top,
+        this.spine,
+      );
+      col.scale.z = 0.92;
     }
     if (spec.vneck) {
       const v = mesh(new THREE.ConeGeometry(0.05 * s, 0.1 * s, 3), topDk, this.spine);
@@ -253,10 +368,15 @@ export class Folk {
       card.position.set(0, torsoH * 0.52, W(0.165) * 0.66 + 0.01);
     }
 
+    // the shoulders' yoke (DRESS.yoke): one smooth slope from the collar out over each arm's root, so a shoulder is
+    // cloth over a deltoid rather than a mannequin's ball joint
+    const yk = mesh(new THREE.SphereGeometry(1, 28, 14), top, this.spine);
+    yk.scale.set(sh + DRESS.yoke.out * s, DRESS.yoke.h * s, W(0.165) * 0.62);
+    yk.position.y = torsoH * DRESS.yoke.at;
     // neck and head
     this.spine.add(this.neck);
     this.neck.position.y = torsoH * 0.97;
-    mesh(taper(0.07 * s, 0.045 * s, 0.05 * s, 12), skin, this.neck).position.y = 0.07 * s;
+    mesh(taper(0.07 * s, 0.05 * s, 0.056 * s, 12), skin, this.neck).position.y = 0.07 * s;
     this.neck.add(this.head);
     this.head.position.y = 0.075 * s;
     const skull = mesh(new THREE.SphereGeometry(hr, 28, 20), skin, this.head);
@@ -276,37 +396,66 @@ export class Folk {
     this.hair(spec, hr, hair);
 
     // arms (shoulder joints at the top of the torso, a little in from its edge)
-    const mkArm = (sx: number): Limb => {
+    const mkArm = (sx: number): Limb & { pt: THREE.Object3D } => {
       const root = new THREE.Group();
       root.position.set(sx * sh, torsoH * 0.86, 0);
       this.spine.add(root);
-      const shoulder = mesh(new THREE.SphereGeometry(0.052 * s * b, 14, 10), sleeve === skin ? top : top, root);
+      const shoulder = mesh(new THREE.SphereGeometry(0.048 * s * b, 14, 10), top, root);
       shoulder.scale.set(1, 0.9, 0.95);
-      mesh(taper(ua, 0.048 * s * b, 0.038 * s * b), spec.sleeves === 'short' ? skin : top, root);
-      if (spec.sleeves === 'short') mesh(taper(ua * 0.4, 0.056 * s * b, 0.05 * s * b), top, root);
+      // the sleeve hangs a little looser than the arm (a cloth sleeve, not a lathe limb); a short sleeve shows the arm
+      if (spec.sleeves === 'short') {
+        mesh(taper(ua, 0.044 * s * b, 0.036 * s * b), skin, root);
+        mesh(taper(ua * 0.42, 0.056 * s * b, 0.052 * s * b), top, root);
+      } else mesh(taper(ua, 0.052 * s * b, 0.042 * s * b), top, root);
       const mid = new THREE.Group();
       mid.position.y = -ua;
       root.add(mid);
-      const faMat = spec.sleeves === 'long' || spec.sleeves === undefined ? top : skin;
+      const longSleeve = spec.sleeves === 'long' || spec.sleeves === undefined;
+      const faMat = longSleeve ? top : skin;
       mesh(taper(fa, 0.038 * s * b, 0.03 * s), faMat, mid);
-      if (spec.sleeves === 'rolled') mesh(taper(0.05 * s, 0.045 * s * b, 0.043 * s * b), top, mid);
+      if (longSleeve) {
+        // the cuff stands off the wrist, so the hand comes out of a sleeve (DRESS.cuff)
+        const r = 0.031 * s + DRESS.cuff;
+        mesh(lathe([[0.0, -fa + 0.004 * s], [r - 0.003 * s, -fa + 0.004 * s], [r, -fa + 0.01 * s], [r - 0.002 * s, -fa + 0.045 * s], [0.0, -fa + 0.05 * s]], 16), top, mid);
+      }
+      if (spec.sleeves === 'rolled') {
+        // two turns of a rolled sleeve just under the elbow (DRESS.roll)
+        const r = 0.038 * s * b + DRESS.roll;
+        mesh(
+          lathe([[0.0, -0.068 * s], [r - 0.006 * s, -0.068 * s], [r, -0.054 * s], [r - 0.007 * s, -0.036 * s], [r, -0.02 * s], [r - 0.005 * s, -0.003 * s], [0.0, 0.0]], 16),
+          top,
+          mid,
+        );
+      }
       const end = new THREE.Group();
       end.position.y = -fa;
       mid.add(end);
-      const hand = mesh(new THREE.SphereGeometry(0.045 * s, 14, 10), skin, end);
-      hand.scale.set(0.62, 1.55, 1.05);
-      hand.position.y = -0.06 * s;
-      const thumb = mesh(new THREE.SphereGeometry(0.02 * s, 8, 6), skin, end);
-      thumb.scale.set(0.8, 1.6, 0.8);
-      thumb.position.set(-sx * 0.012 * s, -0.04 * s, 0.03 * s);
+      // the hand (HAND): a palm, the fingers together curling toward the palm (its side faces the body when the arm
+      // hangs: −sx), and a thumb standing forward off the palm's front edge, so the outline reads as a hand
+      const [pw, pl, pd] = HAND.palm;
+      const palm = mesh(rbox(pw * s, pl * s, pd * s, 0.013 * s), skin, end);
+      palm.position.y = -pl * s * 0.5 + 0.004 * s;
+      const knuckle = new THREE.Group();
+      knuckle.position.y = -pl * s + 0.008 * s;
+      knuckle.rotation.z = -sx * HAND.curl;
+      end.add(knuckle);
+      const fingers = mesh(rbox(pw * s * 0.86, HAND.fingers * s, pd * s * 0.94, 0.012 * s), skin, knuckle);
+      fingers.position.y = -HAND.fingers * s * 0.5;
+      const thumbRoot = new THREE.Group();
+      thumbRoot.position.set(-sx * pw * s * 0.22, -0.02 * s, pd * s * 0.4);
+      thumbRoot.rotation.set(-HAND.thumbOut, 0, -sx * 0.22);
+      end.add(thumbRoot);
+      mesh(taper(HAND.thumb * s, 0.0165 * s, 0.0115 * s, 10), skin, thumbRoot);
       const pt = new THREE.Object3D();
       pt.position.y = -0.075 * s;
       end.add(pt);
-      return { root, mid, end };
+      return { root, mid, end, pt };
     };
-    this.armL = mkArm(1);
-    this.armR = mkArm(-1);
-    this.handPts = { L: this.armL.end.children[this.armL.end.children.length - 1], R: this.armR.end.children[this.armR.end.children.length - 1] };
+    const aL = mkArm(1);
+    const aR = mkArm(-1);
+    this.armL = aL;
+    this.armR = aR;
+    this.handPts = { L: aL.pt, R: aR.pt };
 
     // legs (hip joints in the pelvis)
     const mkLeg = (sx: number): Limb => {
@@ -319,6 +468,12 @@ export class Folk {
       mid.position.y = -thigh;
       root.add(mid);
       mesh(taper(shin, 0.055 * s * b, 0.036 * s), spec.skirt ? M(shade(spec.skin, 0.92), { rough: 0.6 }) : legMat, mid);
+      if (!spec.skirt) {
+        // the trouser leg breaks over the shoe (DRESS.hemBreak)
+        const r = 0.037 * s + DRESS.hemBreak;
+        const br = mesh(lathe([[0.0, -shin - 0.03 * s], [r - 0.004 * s, -shin - 0.03 * s], [r, -shin - 0.02 * s], [r - 0.006 * s, -shin + 0.05 * s], [0.0, -shin + 0.055 * s]], 16), legMat, mid);
+        br.scale.z = 1.12;
+      }
       const end = new THREE.Group();
       end.position.y = -shin;
       mid.add(end);
@@ -357,22 +512,43 @@ export class Folk {
       f.position.set(0, hr * 0.85, -0.01);
       return;
     }
-    const c = cap(st === 'curly' ? 1.12 : 1.06, 0, st === 'short' ? 0.52 : 0.58);
+    // the base cap; a crop (`short`) stands a little fuller on top, so the head's outline is hair, not a skull
+    const c = cap(st === 'curly' ? 1.12 : st === 'short' ? HAIR.crop : 1.06, 0, st === 'short' ? 0.53 : 0.58);
+    if (st === 'short') c.scale.y *= 1.06;
     c.rotation.x = -0.32; // the hairline sits higher at the front
-    if (st === 'long' || st === 'pony') {
-      if (st === 'long') {
-        const back = mesh(lathe([[0.0, -hr * 1.1], [hr * 0.95, -hr * 0.95], [hr * 1.04, 0], [hr * 0.98, hr * 0.5], [0, hr * 0.7]], 20), hair, this.head);
-        back.scale.set(1, 1, 0.6);
-        back.position.set(0, hr * 0.9, -hr * 0.35);
-      } else {
-        const p = mesh(taper(hr * 1.3, hr * 0.28, hr * 0.12, 10), hair, this.head);
-        p.position.set(0, hr * 1.2, -hr * 0.95);
-        p.rotation.x = 0.35;
+    if (st === 'long') {
+      // long hair falls to the shoulders behind (HAIR.long), with a curtain down each side of the face over the ears
+      const L = HAIR.long;
+      const back = mesh(lathe([[0.0, -hr * L], [hr * 0.85, -hr * (L - 0.08)], [hr * 1.06, -hr * 1.1], [hr * 1.04, 0], [hr * 0.98, hr * 0.5], [0, hr * 0.72]], 20), hair, this.head);
+      back.scale.set(1.02, 1, 0.62);
+      back.position.set(0, hr * 0.9, -hr * 0.4);
+      for (const sx of [-1, 1]) {
+        const cur = mesh(taper(hr * 1.35, hr * 0.3, hr * 0.2, 10), hair, this.head);
+        cur.scale.x = 0.5;
+        cur.position.set(sx * hr * 0.8, hr * 1.25, -hr * 0.2);
+        cur.rotation.z = sx * 0.08;
       }
     }
+    if (st === 'pony') {
+      // a tie at the back of the crown, the tail sweeping back off it and hanging down the nape (HAIR.pony long)
+      const tie = mesh(new THREE.SphereGeometry(hr * 0.27, 12, 8), hair, this.head);
+      tie.position.set(0, hr * 1.3, -hr * 1.0);
+      const up = new THREE.Group();
+      up.position.copy(tie.position);
+      up.rotation.x = 0.6;
+      this.head.add(up);
+      mesh(taper(hr * 0.9, hr * 0.3, hr * 0.25, 10), hair, up);
+      const low = new THREE.Group();
+      low.position.y = -hr * 0.9;
+      low.rotation.x = -0.75;
+      up.add(low);
+      mesh(taper(hr * (HAIR.pony - 0.9), hr * 0.25, hr * 0.07, 10), hair, low);
+    }
     if (st === 'bun') {
-      const bn = mesh(new THREE.SphereGeometry(hr * 0.42, 14, 10), hair, this.head);
-      bn.position.set(0, hr * 1.55, -hr * 0.62);
+      // a bun at the back of the crown (HAIR.bun): a knob in the outline
+      const bn = mesh(new THREE.SphereGeometry(hr * HAIR.bun, 16, 12), hair, this.head);
+      bn.scale.set(1, 0.88, 0.92);
+      bn.position.set(0, hr * 1.62, -hr * 0.78);
     }
     if (st === 'curly') {
       for (let i = 0; i < 9; i++) {
