@@ -85,6 +85,13 @@ const ECHO_LYRIC_SCALE = 1.75;
 /** where the monumental board's lyric sits (0..1 from the top), both aspects */
 const MONO_LYRIC_PLACE = 0.9;
 /**
+ * the mono shot: as the monument's floods slam on (on "IF"), the departure board under it gives up its light (the
+ * pendants 0-2 and the row hoods fall by these fractions, the painted column labels fade, the board's flaps, glyphs
+ * included, dim by `board`; intro.ts resets the board to 1), so the read-along under
+ * the monument sits on dark flaps instead of the EASY CALL header and the lit departure rows (mv7-01, 2026-11-04)
+ */
+const MONO_HALL_DIM = { pend: 0.8, hood: 0.85, labels: 0.75, board: 0.45 };
+/**
  * the know shot's read-along sits on this board row, the empty one right above YOU SHOULD KNOW, where the shot's
  * camera sees it on the line's first word, so no flap letters show through the words (review-c, 2026-10-26: it sat on
  * the BUILT BY ANYONE / SUPERINTELLIGENCE rows); the baseline sits KNOW_LYRIC_DROP type sizes below the row's centre
@@ -502,19 +509,23 @@ let shotsP: Promise<{ fall: ChorusShot; planet: ChorusShot }> | null = null;
 let shots: { fall: ChorusShot; planet: ChorusShot } | null = null;
 
 // ---------------------------------------------------------------- lamps per shot
+/** the monument's floods: 0 until just before "IF", 1 on it */
+function monoOnAt(T: CT, t: number): number {
+  const tIf = wt(T.iab[0], 'if', T.start + FB_START.if);
+  return t < tIf - 0.15 ? 0 : clamp01((t - tIf + 0.15) / 0.12);
+}
+
 function lampPowers(T: CT, sp: Span, t: number): number[] {
   const v = T.v;
   const kick = (x: number, tau = 0.2) => hit(t, x, tau);
   const base = 1.25;
   let p = [base * 2.2, base, base, 0, 0, 1.2, 1.1, 0];
-  const monoOn = (() => {
-    const tIf = wt(T.iab[0], 'if', T.start + FB_START.if);
-    return t < tIf - 0.15 ? 0 : clamp01((t - tIf + 0.15) / 0.12);
-  })();
+  const monoOn = monoOnAt(T, t);
   const iabW = T.iab[0] ? T.iab[0].words.map((w) => w.t0) : [];
   const wordKick = iabW.reduce((a, x) => a + hit(t, x, 0.18), 0);
   p[3] = p[4] = 4.2 * monoOn * (1 + 0.45 * Math.min(1.5, wordKick));
   if (sp.shot === 'call1') p = p.map((x, i) => (i < 3 ? x * (1 + 0.5 * kick(wt(T.calls[0], 'call', T.start + FB_START.call1), 0.3)) : x));
+  if (sp.shot === 'mono') p = p.map((x, i) => (i < 3 ? x * (1 - MONO_HALL_DIM.pend * monoOn) : x));
   if (sp.shot === 'know') {
     // the hall darkens to a single lamp
     const k = T.know;
@@ -1037,6 +1048,8 @@ const section: CinemaSection = {
       L7.range = 7;
       beams[7] = 1;
     }
+    // the monument takes the light: the departure board's row hoods fall with its floods (MONO_HALL_DIM)
+    if (sp.shot === 'mono') hood = 1 - MONO_HALL_DIM.hood * monoOnAt(T, t);
     const knowDark = sp.shot === 'know' ? smooth(seg(t, sp.t0, sp.t0 + 0.6)) : 0;
     const tagT = sp.shot === 'know' && v === 0 ? seg(t, wt(T.know, 'know', T.know.t0 + FB_LINE.know) + 0.5, T.end) : sp.shot === 'know' ? seg(t, wt(T.know, 'know', T.know.t0 + FB_LINE.know), T.end) : 0;
     // set dressing per shot: riffles recede in the wides, moonlight through the clerestory in the big ones
@@ -1062,12 +1075,13 @@ const section: CinemaSection = {
       setDim: 1 - 0.5 * knowDark - 0.5 * tagT,
       reflect: 0.8,
       dust: 1 - 0.6 * knowDark,
-      labels: 1 - knowDark,
+      labels: (1 - knowDark) * (sp.shot === 'mono' ? 1 - MONO_HALL_DIM.labels * monoOnAt(T, t) : 1),
       ink: 0.06 * (1 - knowDark),
     });
     W.board.update(t, S.P.board.progs, (_i, cs) => (cs.cur % 64 === 0 && cs.next % 64 === 0 ? 0.035 : 0.14));
     W.mono.update(t, S.P.mono.progs, () => 0.22);
     W.mono.dim = 1 - 0.85 * knowDark;
+    W.board.dim = sp.shot === 'mono' ? 1 - MONO_HALL_DIM.board * monoOnAt(T, t) : 1;
     // monumental status lamps: red as each row's word lands (blue for IF once we can still decide)
     const iab = T.iab[0];
     const rowT = [wt(iab, 'if', T.start + FB_START.if), wt(iab, 'builds', T.start + FB_START.builds), wt(iab, 'everyone', T.start + FB_START.everyone), wt(iab, 'dies', T.start + FB_START.dies)];
