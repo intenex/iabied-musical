@@ -146,7 +146,12 @@ const CAM = {
    *  of its dial sat in the bottom corner under the caption, review-a 225-228.5; at fov 40 / aim 1.47 it still
    *  showed); the caption gives the time */
   O1: { l: { a: V3(0.42, 1.56, -11.86), b: V3(0.34, 1.54, -11.74), tgt: V3(0.0, 1.47, -11.22), fov: 30 }, p: { a: V3(0.36, 1.58, -11.96), b: V3(0.3, 1.56, -11.84), tgt: V3(0.0, 1.53, -11.22), fov: 37 } },
-  O2: { l: { a: V3(4.3, 1.6, 4.6), b: V3(3.9, 1.55, 4.1), tgt: V3(1.2, 1.0, 1.9), fov: 38 }, p: { a: V3(4.0, 1.6, 4.9), b: V3(3.7, 1.55, 4.4), tgt: V3(1.3, 1.1, 1.9), fov: 58 } },
+  /** O2: an eased pull-back from a close on the printer (a, aimed at ta: the stand whole with its feet, its carton and
+   *  the read-along in the pool under it) to the engineers' framing (b, aimed at tgt) as they come back and stop
+   *  beside it: their heads to the stand's front feet fill the frame there, so the closer lens can only be at the start
+   *  (sweep 7: a push-in from 3.8 m left the printer small while it printed alone; a tighter lens at the end cut the
+   *  stand's feet, its carton and the engineers' feet). The move ends as they settle (~231.9) */
+  O2: { l: { a: V3(3.34, 1.5, 3.59), b: V3(3.79, 1.5, 4.13), ta: V3(1.8, 0.45, 1.9), tgt: V3(1.3, 0.8, 1.9), fov: 38 }, p: { a: V3(3.03, 1.5, 3.33), b: V3(3.46, 1.5, 3.88), ta: V3(1.8, 0.5, 1.9), tgt: V3(1.45, 0.95, 1.9), fov: 58 } },
   /** O3/O4: over the contact sheet (offset from SHEET_AT); 9:16 ends its push a little higher and aims a touch right,
    *  so the red ✓ MODEST — SHIP IT stays whole in the tall frame (it was cut to "MODEST — SHI", 236.5-238) */
   O3: { l: { a: V3(0.04, 0.47, 0.66), b: V3(0.03, 0.43, 0.58), tgt: V3(0.01, 0.0, -0.02), fov: 34 }, p: { a: V3(0.04, 0.55, 0.66), b: V3(0.04, 0.5, 0.58), tgt: V3(0.02, 0.0, -0.04), fov: 48 } },
@@ -453,7 +458,7 @@ const section: CinemaSection = {
     } else if (shot === 'O2') {
       const c = CAM.O2[k];
       pos = c.a.clone().lerp(c.b, u);
-      tgt = c.tgt.clone();
+      tgt = c.ta.clone().lerp(c.tgt, u);
       fov = c.fov;
       aperture = 0.012;
     } else if (shot === 'O3') {
