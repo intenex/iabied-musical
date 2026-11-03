@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit, clamp01 } from '../../../kit/anim.ts';
 import { kickAt, kickDip } from './kick.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES } from '../../../heroes/hc-office.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES, LEAF_IN } from '../../../heroes/hc-office.ts';
 import { LetterPile, Tally, letterReady } from '../../../heroes/hc-letter.ts';
 import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
 import { Theatre, PAINT } from '../../../heroes/hc-theatre.ts';
@@ -26,8 +26,9 @@ import { PLACE } from './v4-set.ts';
  * Shots (chosen by frame time, keyed to the sung words in final-time.ts):
  *   A  136.8 → "We"²-B_LEAD   the full company: the paper chorus on the toy stage in the footlights,
  *                             the debunker's shadow flinging her arm on the wall, and every letter of the
- *                             film lifting off the desk in a slow swirl, rising through the open MACHINE
- *                             door toward the cabinet of ITS FAVOURITE THINGS, which lights them from
+ *                             film lifting off the desk in a slow swirl, rising round the open MACHINE
+ *                             door (swung into the office, as in chorus D; the swirl flows round its leaf)
+ *                             toward the cabinet of ITS FAVOURITE THINGS, which lights them from
  *                             behind; the camera cranes up with them     "We would not be its favorite things!"
  *   B  → 146.9                the empty HUMANITY plinth in close-up as the last letters settle around
  *                             it; the button chord flashes the cabinet; its light sinks toward the
@@ -55,6 +56,16 @@ const TURN = [0.55, 1.0] as const;
 const WIDE = 0.14;
 /** A: every orbit keeps this far in front of the wall (m; the wide letters' ellipse used to dip behind it) */
 const WALL_MARGIN = 0.12;
+/** the MACHINE door swings into the office, toward us (hc-office `doorIn`, `LEAF_IN`), as in chorus D (chorus.ts
+ *  `DOOR_IN`). Sweep 7: swung away (`LEAF_OPEN`), the leaf stood inside the cabinet's left side, from its front face to
+ *  its back (the cabinet is 0.4 m behind the doorway, inside the 0.86 m leaf's sweep) */
+const DOOR_IN = true;
+/** A: the swirl flows round the swung-in leaf (`clearLeaf`): near the leaf's line, every letter is held in front of its
+ *  free end. `gap` (m) is the clearance kept from the leaf's centre plane and its free edge (half the leaf's 45 mm, a
+ *  letter's half-diagonal 66 mm, 20 mm to spare), `spread` (m) how far either side of the leaf the flow bends (wide, so
+ *  a letter swings out round the door's edge over about a second, never a jink), `soft` (m) how gently a letter meets
+ *  that front (a smooth ramp, never a kink), `fadeY` (m) over which height above the leaf's top the flow is free again */
+const LEAF_CLEAR = { gap: 0.11, spread: 0.7, soft: 0.4, fadeY: 0.3 };
 /** A: from the desk into the orbit over this long (s) */
 const GATHER = 1.3;
 /** B: letters falling past the plinth, and those that glide onto the shelf around it */
@@ -160,6 +171,27 @@ const craneK = (t: number) => (t >= T.we - SWIRL_CUT ? 1 : 0);
 const buttonAt = () => T.things2End + BUTTON_LAG;
 
 // ---------------------------------------------------------------- the swirl (pure functions of t)
+/** the swung-in leaf in plan (hc-office: hinged on the doorway's left edge, 10 mm behind the wall's face, rotation.y =
+ *  -LEAF_IN): the hinge, the leaf's direction from it, its length and its top */
+const LEAF = { hx: OFFICE.door.x - OFFICE.door.w / 2, hz: OFFICE.wallZ - 0.01, dx: Math.cos(LEAF_IN), dz: Math.sin(LEAF_IN), len: OFFICE.door.w, top: OFFICE.floorY + OFFICE.door.h };
+/** moves p (in place) along the leaf, in front of its free end, when it is near the leaf's line (LEAF_CLEAR). A floor
+ *  over the distance along the leaf, L + gap within `gap` of the leaf's line, easing to nothing `spread` beyond it and
+ *  above the leaf's top; a letter behind that floor is carried forward onto it by a smooth ramp. Away from the leaf
+ *  (and on the desk) it is exactly the identity */
+function clearLeaf(p: THREE.Vector3) {
+  const { gap, spread, soft, fadeY } = LEAF_CLEAR;
+  const qx = p.x - LEAF.hx;
+  const qz = p.z - LEAF.hz;
+  // along the leaf from the hinge, and across it
+  const s = qx * LEAF.dx + qz * LEAF.dz;
+  const r = qx * LEAF.dz - qz * LEAF.dx;
+  const floor = (LEAF.len + gap) * (1 - smooth((Math.abs(r) - gap) / spread)) * (1 - smooth((p.y - LEAF.top - gap) / fadeY));
+  const under = floor - s;
+  const push = under <= -soft ? 0 : under >= soft ? under : (under + soft) ** 2 / (4 * soft);
+  p.x += LEAF.dx * push;
+  p.z += LEAF.dz * push;
+  return p;
+}
 /** where letter i lies on the desk before it lifts (the chorus's avalanche, scattered) */
 function restOf(i: number) {
   const x = -0.7 + 1.45 * hash(i * 3.17 + 1);
@@ -182,6 +214,7 @@ function swirlPose(t: number, i: number) {
   const e = smooth(clamp01(u / GATHER));
   const pos = r.pos.clone().lerp(orbit, e);
   pos.y += Math.sin(Math.PI * e) * 0.08;
+  if (DOOR_IN) clearLeaf(pos);
   return {
     pos,
     yaw: lerp(r.yaw, -a + Math.PI / 2, e),
@@ -361,6 +394,7 @@ const section: CinemaSection = {
         lamp: 0,
         door: 1,
         doorOpen: 1,
+        doorIn: DOOR_IN,
         behindGlow: 0.2,
         limelight: s === 'A' ? lerp(1, SECONDARY, craneK(sub.frameT)) : 0,
         // she sings with the company ("in full cry"): the jaw, the head into the words, the arm's lift (dame-act.ts)
