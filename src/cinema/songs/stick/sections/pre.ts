@@ -72,9 +72,12 @@ const HAND_DRAWS: Record<keyof typeof INK, boolean> = { canoe: true, ship: false
 const REACH_IN = 0.3;
 const REACH_OUT = 0.35;
 /** P1: the cut from the strip to the empty frame comes this long before "What"; until then the strip framing pans
- *  this far (m, its look point) after the arrow running off the strip's end */
+ *  this far (m, its look point) after the arrow running off the strip's end, starting P1_PAN_LEAD s before "could"
+ *  (sweep 7: 1.1 m from "could" alone was the film's fastest move, a 0.97 s swing peaking 32 px/frame in 16:9 and 39
+ *  in 9:16 with a kink at each end, right before the cut; now a slow drift along the strip from "weapons") */
 const P1_CUT_LEAD = 0.1;
-const P1_PAN = 1.1;
+const P1_PAN = 0.8;
+const P1_PAN_LEAD = 0.5;
 /** P1: the part of that pan the camera itself travels (1 = a truck alongside the strip, no turn). 9:16 looks steeply
  *  down on the strip, so a turn there spins the strip in the frame (round 3, mv-08g: 0.35 rolled it 26 px/frame at
  *  48.8, 51 px/frame in all) */
@@ -83,8 +86,9 @@ const P1_PAN_TRUCK = { land: 0.35, port: 1.0 };
 const OPEN_HOLD_LEAD = 0.75;
 /** P1: …and lands on the panels this long after "boats" (one unhurried move, about 2.75 s, landing before "then": the
  *  landscape open tilts down from her face to the sheet, so a shorter move peaks near a whip; round 3, mv-08g:
- *  1.3 -> 2.0, the 9:16 move peaked 52 px/frame at 45.2) */
-const P1_SETTLE = 2.0;
+ *  1.3 -> 2.0, the 9:16 move peaked 52 px/frame at 45.2; sweep 7: 2.0 -> 2.4, landing on "then" (47.3) still
+ *  before the bow inks, 39 -> ~34 px/frame in 9:16) */
+const P1_SETTLE = 2.4;
 /** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
 const RULE_LEAD = 0.05;
 const RULE_DUR = 0.75;
@@ -375,7 +379,7 @@ const section: CinemaSection = {
       // "could be too": the panels framing pans slowly after the arrow as it runs off the strip; on "What" a cut
       // (picked on the frame's time) to the empty frame in the dark, the arrow arriving at it; then the push in
       if (sub.frameT < T.what - P1_CUT_LEAD) {
-        const pan = minJerk(seg(t, k2 - 0.05, T.what - P1_CUT_LEAD)) * P1_PAN;
+        const pan = minJerk(seg(t, k2 - P1_PAN_LEAD, T.what - P1_CUT_LEAD)) * P1_PAN;
         cam = C.open[0].clone().lerp(C.panels[0], u1).add(new THREE.Vector3(pan * (P ? P1_PAN_TRUCK.port : P1_PAN_TRUCK.land), 0, 0));
         look = C.open[1].clone().lerp(C.panels[1], u1).add(new THREE.Vector3(pan, 0, 0));
       } else {

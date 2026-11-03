@@ -82,6 +82,13 @@ const B_PUSH = 0.05;
 const B_AHEAD = 0.04;
 const B_FILL = { l: 1.15, p: 0.72 };
 const B_RISE = { l: 0.45, p: 0.8 };
+/** C: one still framing of the whole chain, CALL -> ORDER -> LAUNCH, each card inking on its word, with a slow drift
+ *  from the cut (at rest) to C_TRACK_END s after "missile": its aim from C_TRACK[0] to C_TRACK[1] of the way from CALL
+ *  to LAUNCH, the camera C_DIST times the old close distance (sweep 7: a close lateral track 0.05 -> 0.95 swung
+ *  32 px/frame in 16:9 and 31 in 9:16, was already moving on the cut, and CALL was half out of frame on "call") */
+const C_TRACK = { l: [0.43, 0.5] as [number, number], p: [0.47, 0.53] as [number, number] };
+const C_DIST = { l: 1.3, p: 1.9 };
+const C_TRACK_END = 0.3;
 const F_PUSH = 0.06;
 /** A: the cable ends on the map this far in front of the envelope card's centre (m; at its foot, clear of its face) */
 const CABLE_FOOT = 0.009;
@@ -363,12 +370,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     return { pos, tgt: mid.clone().add(V(0, 0.03, 0)), fov: fovV, ap: 0.0025, focus: pos.distanceTo(ship) };
   }
   if (s === 'C') {
-    // a lateral track along CALL → ORDER → LAUNCH (front, a little low)
-    const u = smooth(seg(t, T.a - 0.2, T.missile + 0.15));
+    // the whole chain CALL → ORDER → LAUNCH in one framing (front, a little low), drifting slowly along it
+    const u = smooth(seg(t, T.a - 0.12, T.missile + C_TRACK_END));
     const a = ll(PLACE.chain[0], 0.09);
     const b = ll(PLACE.chain[2], 0.09);
-    const tgt = a.clone().lerp(b, lerp(0.05, 0.95, u));
-    const pos = tgt.clone().add(P ? V(-0.05, 0.08, 0.72) : V(-0.1, 0.05, 0.5));
+    const tr = P ? C_TRACK.p : C_TRACK.l;
+    const tgt = a.clone().lerp(b, lerp(tr[0], tr[1], u));
+    const pos = tgt.clone().add((P ? V(-0.05, 0.08, 0.72) : V(-0.1, 0.05, 0.5)).multiplyScalar(P ? C_DIST.p : C_DIST.l));
     return { pos, tgt, fov: P ? 50 : 38, ap: 0.006 };
   }
   if (s === 'D') {
