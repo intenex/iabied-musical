@@ -101,6 +101,15 @@ const SHOT_LAG = 0.0;
 const RACK = 0.35;
 /** C: the four follow-up letters (one per word of "keep us all around") land in the tray */
 const TRAY_WORDS = ['keep', 'us', 'all', 'around'] as const;
+/** C: how the four lie in the tray (letter i of 4, from the middle): `step` (m) to the right and `yaw` (rad) more each,
+ *  `y` (m) higher each; sweep 7 (defect 37): with the tray's TRAY.w (hc-office) the loosest of them keeps ~7 mm off its
+ *  side walls (they were 8 mm and 0.05 rad apart, and the 235 mm letters wider than the old 224 mm inside) */
+const TRAY_PILE = { step: 0.004, yaw: 0.03, y: 0.0014 };
+/** C: their flight from the tube: the half tumble and the tilts (smaller, `tilt`) are done by the last `level` of it,
+ *  high over the tray, and they drop straight in from `drop` m, square, with no skid and a small settle, so no letter's
+ *  edge crosses a wall (they came in at a slant, still tumbling, the dipping edge through the right wall's top mid-air,
+ *  and skidded 2 cm toward it: an edge on the front wall at 9.333; hc-letter flight) */
+const TRAY_FLIGHT = { dur: 0.3, skid: 0, spin: 0.5, arc: 0.08, drop: 0.1, level: 0.4, tilt: 0.5, settle: 0.03 };
 /** C: the low view drifts this far right (m) across the shot, eased in and out */
 const C_DRIFT = 0.05;
 /** C → D: the cut to the overhead view comes this long after "around" ends (the broadside lands on "The") */
@@ -292,8 +301,8 @@ const section: CinemaSection = {
     const f0 = tubeExit(S.env, t, T.the + SHOT_LAG, mouth, flight(t, T.the + SHOT_LAG, mouth, ENV_REST, { dur: 0.45, skid: 0.06 }));
     S.env.set({ ...f0, open: 0, show: shot === 'C' || shot === 'D' || shot === 'E' ? 1 : 0 });
     S.tray.forEach((e, i) => {
-      const rest = { pos: OFFICE.slots.tray.clone().add(new THREE.Vector3((i - 1.5) * 0.008, 0.009 + i * 0.0014, (i % 2) * 0.01 - 0.005)), yaw: -0.12 + (i - 1.5) * 0.05 };
-      const f = tubeExit(e, t, S.trayT[i] - 0.32, mouth, flight(t, S.trayT[i] - 0.32, mouth, rest, { dur: 0.3, skid: 0.02, spin: 0.5, arc: 0.08 }));
+      const rest = { pos: OFFICE.slots.tray.clone().add(new THREE.Vector3((i - 1.5) * TRAY_PILE.step, 0.009 + i * TRAY_PILE.y, (i % 2) * 0.01 - 0.005)), yaw: -0.12 + (i - 1.5) * TRAY_PILE.yaw };
+      const f = tubeExit(e, t, S.trayT[i] - 0.32, mouth, flight(t, S.trayT[i] - 0.32, mouth, rest, TRAY_FLIGHT));
       e.set({ ...f, open: 0, show: f.show * (shot === 'A1' ? 0 : 1) });
     });
 
