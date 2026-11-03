@@ -13,7 +13,9 @@ const ss = (a: number, b: number, x: number) => smooth(seg(x, a, b));
 import { SamplerFrame } from './prayer-frame.ts';
 import { SC } from './prayer-sampler.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { LabelShot, LABEL_W, readBlocks, READ9_SPLIT, P7_HEM } from './d-label-shot.ts';
+import { LabelShot, LABEL_W, readBlocks, READ9_SPLIT, P7_HEM, underPose } from './d-label-shot.ts';
+import { SFRAME } from './prayer-frame.ts';
+import { PITCH, ROWS } from './prayer-sampler.ts';
 import { panel7 } from './bridge-panel.ts';
 
 /**
@@ -84,6 +86,15 @@ const LAPSE_SWELL = 2;
 const LAPSE_EXPOSURE = 0.85;
 /** P3 → P4: when the camera moves to the sampler's label (s before the spoken "But") */
 const LABEL_LEAD = 2.75;
+/** 9:16 (window 12): in P4 only (a cut in and out; beside the frame it is off the tall frames of P1-P3, and hung under
+ * the frame all prayer it showed at their foot, cut by the frame's edge and the read-along, 219.0-233.4) the sampler's
+ * card hangs centred under the glazed frame (`gap` m under the moulding) and P4 frames it as the cards under the
+ * hanging (d-label-shot underPose): `show` m of the frame's foot across the top (the moulding and its gilt slip; 0.13
+ * showed the linen and the last row too, but the card fell to ~0.7 of the width), the card at most `fill` of the width,
+ * the read-along's share `tape` under it. It sat beside the frame, at the tall frame's top over bare wall */
+const SAMPLER_CARD9 = { on: true, gap: 0.035, show: 0.075, fill: 0.94, tape: 0.3 };
+/** the glazed frame's outer foot below the sampler's centre (m) */
+const FRAME_FOOT = (ROWS * PITCH) / 2 + SFRAME.margin + SFRAME.slip + SFRAME.mould;
 /** 9:16: the lens moves on to the label's last two blocks this long before "But" (s); only when d-label-shot's
  * READ9_SPLIT is on (round 3: off, the whole card is held, it fits above the read-along) */
 const READ9_SECOND = 1.6;
@@ -112,6 +123,8 @@ let needle: Needle;
 let lab: WlLabel;
 let frame: WlFrame;
 let labelShot: LabelShot;
+/** the sampler's card's two hangs (9:16 SAMPLER_CARD9) */
+let labAt: { beside: THREE.Vector3; under: THREE.Vector3; yaw: number };
 let T: DTimes;
 const v = new THREE.Vector3();
 
@@ -171,7 +184,8 @@ const section: CinemaSection = {
     lab = await WlLabel.create(cin, { label: SHARED.panels.sampler.label, id: 'life/prayer/label', medium: LABEL_KIT.samplerMedium, width: cin.portrait ? LABEL_W.w9 : LABEL_W.w16, body: LABEL_W.body });
     const lp = sp0.pos.clone().addScaledVector(sampler.right, 0.62 + lab.w / 2);
     lp.y = sp.pos.y - 0.12;
-    lab.set({ pos: lp, yaw: Math.atan2(sp.normal.x, sp.normal.z) });
+    labAt = { beside: lp.clone(), under: sp.pos.clone().setY(sp.pos.y - FRAME_FOOT - SAMPLER_CARD9.gap - lab.h / 2), yaw: Math.atan2(sp.normal.x, sp.normal.z) };
+    lab.set({ pos: lp, yaw: labAt.yaw });
     group.add(lab.group);
     // E's last panel, for the needle on the spoken line
     frame = await WlFrame.create(cin);
@@ -197,6 +211,8 @@ const section: CinemaSection = {
     const d = hall.update(t, cin);
     // 16:9: Panel 7's card under the hem while the bridge's read holds (P0), under the dado rail after the cut
     labelShot.hang(cin, shot === 'P0');
+    // 9:16: the sampler's card under its frame in its own read (P4), beside it in the rest (SAMPLER_CARD9)
+    if (P && SAMPLER_CARD9.on) lab.set({ pos: shot === 'P4' ? labAt.under : labAt.beside, yaw: labAt.yaw });
     // the sunlit air: the sampler shots look SOUTH into the windows' light (forward scatter would wash the linen
     // white) and the label reads want clean type; the needle macro keeps a little
     hall.air = shot === 'P5' ? AIR.macro : shot === 'P1' ? AIR.sampler * (1 - smooth(seg(t, T.may, T.may + 2.5))) : 0;
@@ -275,7 +291,7 @@ const section: CinemaSection = {
         // faded…" and the AI line)
         const n = lab.blockCount;
         const steps: [number, number, number][] = READ9_SPLIT ? [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, T.but - READ9_SECOND]] : [[0, n - 1, 0]];
-        const r = readBlocks(lab, cin, fov, steps, t, 0, ft);
+        const r = SAMPLER_CARD9.on ? underPose([lab], sampler.centre.y - FRAME_FOOT, fov, cin.aspect, SAMPLER_CARD9) : readBlocks(lab, cin, fov, steps, t, 0, ft);
         cin.shot(r.pos, r.target, { fov, focus: r.pos.distanceTo(r.target), aperture: 0.003 });
       } else {
         const f = lab.frameOn({ fov, aspect: cin.aspect, fill: 0.74, offset: [0.03, 0.01] });
