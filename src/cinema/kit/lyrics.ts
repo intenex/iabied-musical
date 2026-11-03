@@ -104,6 +104,17 @@ export interface LyricLook {
    * Opt-in; off by default.
    */
   repeatInPlace?: boolean;
+  /**
+   * the least room (px at 1080: design units, like the grounds' paddings) a panel keeps from the frame's top and sides.
+   * Opt-in, for a film whose panels crowd the frame (No. 17: 64). A line wraps narrower if its panel, with the
+   * panel's own side padding (groundSide), would come closer than this to the frame's sides (the default width, 0.86
+   * of a 9:16 frame, brought No. 17's two-row enamel plates to ~20 px from its edges); and when the panel grows toward
+   * the top (on a 'high' line, the older line rises above the newest as it leaves: No. 17's backer came to ~8 px from
+   * the top at 149.4), the panel and all its lines move down together to keep this room, easing back up as the older
+   * line goes (the panel's own SLIP_SETTLE). Panels only: not the soft scrim, No. 15's banderole (its tails overhang)
+   * or No. 18's cards.
+   */
+  frameRoom?: number;
 }
 
 /** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
@@ -460,7 +471,10 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const base = cin.portrait ? 50 : 56;
   const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
   const size = base * k;
-  const maxW = cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72));
+  const theme = look.theme ?? defaultTheme(line);
+  // frameRoom: the line wraps narrower if its panel would come closer than that to the frame's sides
+  const side = look.frameRoom !== undefined ? groundSide(PAL[theme]) : null;
+  const maxW = Math.min(cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72)), side === null ? Infinity : cin.W - 2 * (look.frameRoom! + side) * (Math.min(cin.W, cin.H) / 1080));
   setFont(c, f, size);
   // (the ink and band below are measured from the alphabetic baseline and the left edge, as the rows are drawn,
   // whatever a section's hud left set)
@@ -495,7 +509,6 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
     row.cap = bandOf(c, 'H')[0];
     return row;
   });
-  const theme = look.theme ?? defaultTheme(line);
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
   const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
@@ -815,17 +828,21 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     vis,
     all2.every(({ w }) => t >= w.appear + 0.3) && !leaving.length,
   );
+  // frameRoom: how far the panel and its lines move down to keep their room from the frame's top
+  let drop = 0;
   if (vis > 0 && opt) {
     let totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH + taller;
     const gx = (opt[0] + opt[2]) / 2;
-    const gy = (opt[1] + opt[3]) / 2;
+    const gy0 = (opt[1] + opt[3]) / 2;
     const size0 = (newest ?? drawn[0])?.lay.size ?? 56;
     const room = groundRoom(pal0, cin);
     if (room && Number.isFinite(inkTop)) {
-      const need = Math.max(room.top ? gy - inkTop : 0, inkBot - gy) + room.inset + INK_ROOM * size0;
+      const need = Math.max(room.top ? gy0 - inkTop : 0, inkBot - gy0) + room.inset + INK_ROOM * size0;
       const half = (totalH + room.padV) / 2;
       if (need > half) totalH += 2 * (need - half);
     }
+    if (look.frameRoom !== undefined && room) drop = Math.max(0, look.frameRoom * (Math.min(cin.W, cin.H) / 1080) - (gy0 - (totalH + room.padV) / 2));
+    const gy = gy0 + drop;
     // (a fading panel goes whole onto its layer, which is laid in at its strength below)
     const pa = layer ? 1 : vis;
     const pc = layer ?? cin.hud;
@@ -849,12 +866,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const lines = (pick: (f: Fired | undefined) => boolean) => {
     for (const d of order) {
       const f = fireOf(d);
-      if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0, f);
+      if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d) + drop, align, look.pulse ?? 0, f);
     }
     let by = by0;
     backLays.forEach((b, i) => {
       const f = fireOfBack(i);
-      if (pick(f)) drawLine(cin, t, b.lay, b.w, anchorX, by, align, 0, f);
+      if (pick(f)) drawLine(cin, t, b.lay, b.w, anchorX, by + drop, align, 0, f);
       by += blockH(b.lay) + 6;
     });
   };
@@ -1282,6 +1299,21 @@ const GROUND_PAD = {
   printSlip: { padV: 46, inset: PRINT_RULE.bottom },
   poemSlip: { padV: 40, inset: 7.5 },
 };
+/** `frameRoom`: how far a panel reaches past its words on each side (px at 1080), or null where the kit doesn't keep
+ * it off the frame's sides (the soft scrim has no edge, No. 15's banderole's tails overhang, No. 18's cards are their
+ * own ground). Each is its ground's own width rule (printoutSlip, printSlip, poemSlip, ...) */
+function groundSide(p: Palette): number | null {
+  if (p === PAL.printout) return 34 + 28;
+  if (p === PAL.print) return 32;
+  if (p === PAL.washi || p === PAL.washiNight) return 34;
+  if (p === PAL.intertitle) return CARD.padX;
+  if (p === PAL.singalong) return SLIDE.padX;
+  if (tubeInk(p)) return BACKER.padX;
+  if (p === PAL.enamel) return PLATE.padX;
+  if (needleInk(p)) return NEEDLE.padX;
+  return null;
+}
+
 function groundRoom(p: Palette, cin: Cinema): { padV: number; inset: number; top: boolean } | null {
   const k = Math.min(cin.W, cin.H) / 1080;
   const g = (padV: number, inset: number, top = true) => ({ padV: padV * k, inset: inset * k, top });
