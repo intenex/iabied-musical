@@ -36,6 +36,7 @@ uniform float uNearPass;
 uniform float uBob;
 uniform vec2 uCard;          // W, H
 uniform float uHold;         // the card's held height above the pan (seated, metres)
+uniform float uCloth;        // a close's lighter jacket mix: the share of the darkest jackets re-dressed (0 = none)
 
 varying vec3 vW;
 varying vec3 vN;
@@ -269,7 +270,11 @@ void main() {
   vec3 brights[8] = vec3[8](vec3(0.7, 0.12, 0.1), vec3(0.79, 0.62, 0.1), vec3(0.1, 0.2, 0.42), vec3(0.15, 0.4, 0.22), vec3(0.85, 0.84, 0.8), vec3(0.08, 0.08, 0.09), vec3(0.85, 0.42, 0.12), vec3(0.4, 0.22, 0.5));
   vec3 skin = skins[int(hs(id, 40.0) * 5.999)];
   float hc = hs(id, 41.0);
-  vec3 jacket = cloth[int(min(hc * hc * 1.25, 0.9999) * 13.999)];
+  int ji = int(min(hc * hc * 1.25, 0.9999) * 13.999);
+  // a close's lighter mix (CardLights.cloth): this share of the three darkest jackets (~41% of the fans, 1-2.5%
+  // reflectance: black between the cards under one bank) re-dressed in one of the lighter eleven; the rest unchanged
+  if (ji < 3 && hs(id, 49.0) < uCloth) ji = 3 + int(hs(id, 50.0) * 10.999);
+  vec3 jacket = cloth[ji];
   vec3 hairC = hairs[int(hs(id, 42.0) * 5.999)];
   vec3 hatC = brights[int(hs(id, 43.0) * 7.999)];
   vec3 alb = jacket;
@@ -314,6 +319,7 @@ uniform vec3 uTorchPos[24];
 uniform vec3 uTorchCol[24];
 uniform int uTorchN;
 uniform float uLight;
+uniform float uShadeK;       // a close's scale on the held card's shadow on its holder (CardLights.shade, 1 = as the wides)
 uniform vec2 uCard;
 uniform sampler2D uGlyphs;
 uniform vec3 uStencilInk;
@@ -457,7 +463,7 @@ void main() {
   vec3 col = (alb * dif * (1.0 / 3.14159265) + spc * spec) * uLight;
   // the card held up shades its holder's face and chest, and the row in front shades the lap: from across the field
   // the gaps between the cards are dark grout, so a black or sea-blue picture reads as cards, not as the crowd
-  if (!isCard) col *= 1.0 - vShade * (0.45 + 0.4 * smoothstep(-0.3, 0.5, dot(N, vFwd)));
+  if (!isCard) col *= 1.0 - vShade * uShadeK * (0.45 + 0.4 * smoothstep(-0.3, 0.5, dot(N, vFwd)));
   if (!isCard) {
     // cloth and hair catch the floodlight round their edges (silhouettes against the lamps)
     for (int i = 0; i < SDL_PYL; i++) {
