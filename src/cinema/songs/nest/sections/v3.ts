@@ -189,6 +189,14 @@ const STARLINE_MAX = 0.42;
 const FEST_CLEAR = 1.75;
 /** distance haze over the land (cn-world; lower = the far valley stays dark) */
 const HAZE = 0.2;
+/** E (16:9's long lens): between the grass's far edge and the hills the near-black meadow read as a void band under the
+ *  chip; here the haze is a moonlit ground mist (`k` × the world's haze, colour `col`, linear) so the field recedes into
+ *  the hills, patchy (`vary`: thicker in the swales). ?cnv3haze=k=0.2;col=0.01,0.016,0.03;vary=0 = before */
+const E_HAZE = { k: 1.0, col: [0.024, 0.035, 0.054] as [number, number, number], vary: 0.6 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3haze') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); const vs = v.split(',').map(Number); (E_HAZE as Record<string, unknown>)[k] = vs.length > 1 ? vs : vs[0]; }
+}
 /** the camera-side fill per shot (the moon backlights these; 0 = none) */
 const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.12, F: 0.15, D: 0.05, E: 0.6 };
 /** grades */
@@ -738,12 +746,15 @@ const section: CinemaSection = {
       grassAt,
       grassHeight: grassH,
       clear,
+      channel: s === 'D' || s === 'E' ? W.part.channel : undefined,
       shadowAt,
       shadowSize,
       sky: { sol: 0.2, defocus: 0.25 },
       fireflies: inFest ? 0.6 : 1,
       dew: s === 'B' || s === 'G' ? 0 : 1,
-      haze: HAZE,
+      haze: s === 'E' ? E_HAZE.k : HAZE,
+      hazeCol: s === 'E' ? E_HAZE.col : undefined,
+      hazeVar: s === 'E' ? E_HAZE.vary : 0,
       sub,
     });
     if (DBG_HIDE.length) DBG_HIDE.forEach((i) => W.world.group.children[i] && (W.world.group.children[i].visible = false));

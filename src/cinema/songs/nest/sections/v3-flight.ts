@@ -58,8 +58,12 @@ export const RIVER_PTS: [number, number][] = (() => {
     [c.x + 13, c.z - 44],
   ];
 })();
-/** the water's surface sits this high above the turf (level with the grass tops: a stream between grassy banks) */
-export const RIVER_LIFT = 0.38;
+/** the water's surface sits this high over the ground at every point of it, in a bed the grass leaves open (the world's
+ *  `channel`, from River.channel(): no blades in the water, the lip's blades leaning out over it), so the turf forms its
+ *  banks. It was 0.38, level with the grass tops: a glossy ribbon laid on top of the grass (critic-l w2 #2) */
+export const RIVER_LIFT = 0.04;
+/** how much of the water's half width the grass leaves open (< 1: the bank's blades overhang its edges) */
+export const RIVER_OPEN = 0.85;
 /** how bright home's warm pool of light is on the grass */
 export const HOME_LIGHT = 4;
 /** the river's width (m) */
@@ -230,6 +234,8 @@ export function coursePoints(who: Who, n = 60) {
 export class Parting {
   readonly group = new THREE.Group();
   readonly river: River;
+  /** the river's course for the grass (cn-world `channel`): the bed it lies in */
+  readonly channel: [number, number, number][];
   readonly home: Nest;
   readonly perch: THREE.Mesh;
   readonly wind: Wind;
@@ -241,7 +247,8 @@ export class Parting {
     // the stream: lies on the slope, a little above the turf
     const pts = RIVER_PTS.map(([x, z]) => V(x, gy(x, z) + RIVER_LIFT, z));
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-    this.river = new River(curve, RIVER_W, 260);
+    this.river = new River(curve, RIVER_W, 260, { ground: gy, lift: RIVER_LIFT });
+    this.channel = this.river.channel(32, RIVER_OPEN);
     this.river.mesh.renderOrder = 1;
     this.group.add(this.river.mesh);
     // home: a correct nest of 11, lit warm, on the hillside
