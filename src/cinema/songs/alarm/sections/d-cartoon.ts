@@ -37,7 +37,62 @@ export const BOIL_FPS = 12;
 /** (mv7 w11) the pen: an open stroke's width at its ends (× its middle's), a closed loop's breathing (how much thinner
  *  at its thinnest), how long a straight run is before it's drawn as several pen moves (units) */
 export const PEN = { min: 0.45, loop: 0.25, step: 0.05 };
+/** (mv7 w13) THE CHALKY EDGE: a white line on black reads as chalk on a board, so the line is chalk, not a vector.
+ *  Around each stroke a dusty halo (the same ribbon `spread` × wider, filled with loose specks of the line's
+ *  colour at `halo`; `dust` = how much of the halo's area the specks cover), and through the line itself the
+ *  board's black shows in specks where the chalk skipped its tooth (`tooth` = their strength, `teeth` = how much
+ *  of the line they cover, clumped). Grain size `grain` (canvas px at 1080 lines; it scales with the canvas).
+ *  Chalk lays a broader line than a pen, and the tooth eats some of it: the line's weight × `weight`.
+ *  Every drawing of the boil gets the grain at a fresh offset, so the chalk boils with the line (12 a second). */
+export const CHALK = { halo: 0.45, spread: 1.0, dust: 0.25, tooth: 0.85, teeth: 0.2, grain: 1.5, weight: 1.15 };
 const LINE = AL.line;
+
+/** a 256 px tile of chalk grain (cached): 'dust' = loose specks of the line's colour (alpha varies per speck),
+ *  'tooth' = clumped black specks; both tile seamlessly (the clumps are value noise on a 64-cell lattice) */
+const GRAIN: Record<string, HTMLCanvasElement> = {};
+function grainTile(kind: 'dust' | 'tooth'): HTMLCanvasElement {
+  const key = `${kind}:${CHALK.dust}:${CHALK.teeth}`;
+  if (GRAIN[key]) return GRAIN[key];
+  const N = 256, M = 64, cell = N / M;
+  const hash = (x: number, y: number, s: number) => {
+    let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const lat = (i: number, j: number, s: number) => hash(((i % M) + M) % M, ((j % M) + M) % M, s);
+  const vnoise = (x: number, y: number, s: number) => {
+    const fx = x / cell, fy = y / cell;
+    const i = Math.floor(fx), j = Math.floor(fy);
+    const u = fx - i, v = fy - j;
+    const eu = u * u * (3 - 2 * u), ev = v * v * (3 - 2 * v);
+    return lerp(lerp(lat(i, j, s), lat(i + 1, j, s), eu), lerp(lat(i, j + 1, s), lat(i + 1, j + 1, s), eu), ev);
+  };
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d')!;
+  const im = g.createImageData(N, N);
+  const hex = parseInt(LINE.slice(1), 16);
+  const [r, gg, b] = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+  // the tooth: clumps (value noise) broken up by single grains; the threshold leaves `teeth` of the tile black
+  const m = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) m[y * N + x] = 0.62 * vnoise(x, y, 7) + 0.38 * hash(x, y, 23);
+  const cut = Float32Array.from(m).sort()[Math.floor(N * N * (1 - CHALK.teeth))];
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const o = (y * N + x) * 4;
+      if (kind === 'dust') {
+        const h = hash(x, y, 11), v = vnoise(x, y, 5);
+        // loose specks, a little denser in the clumps; each its own strength
+        const on = h < CHALK.dust * (0.5 + v);
+        im.data[o] = r;
+        im.data[o + 1] = gg;
+        im.data[o + 2] = b;
+        im.data[o + 3] = on ? Math.round(255 * (0.35 + 0.65 * hash(x, y, 31))) : 0;
+      } else im.data[o + 3] = m[y * N + x] > cut ? 255 : 0;
+    }
+  g.putImageData(im, 0, 0);
+  return (GRAIN[key] = cv);
+}
 
 // ---------------------------------------------------------------- shape helpers (units)
 export function circle(cx: number, cy: number, r: number, n = 40, a0 = 0, a1 = Math.PI * 2, ry = r): Stroke {
@@ -378,6 +433,7 @@ export class Cartoon {
   private cy = 0;
   private k = 1;
   private fi = 0;
+  private pat: { ctx: CanvasRenderingContext2D; key: string; dust: CanvasPattern; tooth: CanvasPattern } | null = null;
   readonly at = CART_STAGE.clone();
 
   constructor(parent: THREE.Object3D) {
@@ -450,9 +506,11 @@ export class Cartoon {
     const draw = o.draw ?? 1;
     if (draw <= 0 || (o.alpha ?? 1) <= 0) return;
     c.save();
-    c.globalAlpha = o.alpha ?? 1;
+    const alpha = o.alpha ?? 1;
+    c.globalAlpha = alpha;
     const amp = o.boil ?? 0.006;
     const n = ss.length;
+    const chalk = this.chalkFor();
     ss.forEach((st, si) => {
       const kk = o.stagger ? clamp01(draw * n - si) : draw;
       if (kk <= 0 || st.pts.length < 2) return;
@@ -467,7 +525,7 @@ export class Cartoon {
       let tot = 0;
       for (let i = 1; i < pts.length; i++) tot += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       const lim = tot * kk;
-      const base = 3.1 * this.k * (st.w ?? 1) * (o.w ?? 1) * (0.92 + 0.16 * ((this.fi * 7 + si * 13) % 5) / 5);
+      const base = 3.1 * CHALK.weight * this.k * (st.w ?? 1) * (o.w ?? 1) * (0.92 + 0.16 * ((this.fi * 7 + si * 13) % 5) / 5);
       c.lineWidth = base;
       const seed = (o.seed ?? 0) * 101 + si;
       // the drawn part, jittered (the boil), with how far along the whole stroke each point is (0..1)
@@ -498,37 +556,78 @@ export class Cartoon {
       const first = st.pts[0], last = st.pts[st.pts.length - 1];
       const closed = !!st.closed || Math.hypot(first[0] - last[0], first[1] - last[1]) < 1e-3;
       const wAt = (u: number) => base * (closed ? 1 - PEN.loop * 0.5 * (1 + Math.sin(u * Math.PI * 2 + seed)) : PEN.min + (1 - PEN.min) * Math.pow(Math.sin(Math.PI * clamp01(u)), 0.55));
-      const L: [number, number][] = [];
-      const R: [number, number][] = [];
+      const N: [number, number][] = [];
+      const Hw: number[] = [];
       for (let i = 0; i < P.length; i++) {
         const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
         let tx = b[0] - a[0], ty = b[1] - a[1];
         const tl = Math.hypot(tx, ty) || 1;
-        tx /= tl;
-        ty /= tl;
-        const h = wAt(U[i]) / 2;
-        L.push([P[i][0] - ty * h, P[i][1] + tx * h]);
-        R.push([P[i][0] + ty * h, P[i][1] - tx * h]);
+        N.push([-ty / tl, tx / tl]);
+        Hw.push(wAt(U[i]) / 2);
       }
-      c.beginPath();
-      c.moveTo(L[0][0], L[0][1]);
-      for (let i = 1; i < L.length; i++) c.lineTo(L[i][0], L[i][1]);
-      for (let i = R.length - 1; i >= 0; i--) c.lineTo(R[i][0], R[i][1]);
-      c.closePath();
       const e = P.length - 1;
-      c.moveTo(P[0][0] + wAt(U[0]) / 2, P[0][1]);
-      c.arc(P[0][0], P[0][1], wAt(U[0]) / 2, 0, Math.PI * 2);
-      c.moveTo(P[e][0] + wAt(U[e]) / 2, P[e][1]);
-      c.arc(P[e][0], P[e][1], wAt(U[e]) / 2, 0, Math.PI * 2);
-      c.fill('nonzero');
-      // a little blot where the pen rests at the end of a stroke being drawn
-      if (kk < 1) {
-        c.beginPath();
-        c.arc(P[e][0], P[e][1], base * 0.9, 0, Math.PI * 2);
-        c.fill();
+      // the ribbon's winding (its signed area): the round ends wind the same way, so under 'nonzero' they add to it
+      // rather than cancel where they overlap (a cap wound against the ribbon left its inner half empty)
+      let area = 0;
+      const side = (i: number, sg: number): [number, number] => [P[i][0] + sg * N[i][0] * Hw[i], P[i][1] + sg * N[i][1] * Hw[i]];
+      const ring: [number, number][] = [];
+      for (let i = 0; i <= e; i++) ring.push(side(i, 1));
+      for (let i = e; i >= 0; i--) ring.push(side(i, -1));
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        area += a[0] * b[1] - b[0] * a[1];
+      }
+      const ccw = area < 0;
+      // the ribbon at sc × its half-width, with round ends
+      const ribbon = (sc: number) => {
+        const r = new Path2D();
+        r.moveTo(P[0][0] + N[0][0] * Hw[0] * sc, P[0][1] + N[0][1] * Hw[0] * sc);
+        for (let i = 1; i <= e; i++) r.lineTo(P[i][0] + N[i][0] * Hw[i] * sc, P[i][1] + N[i][1] * Hw[i] * sc);
+        for (let i = e; i >= 0; i--) r.lineTo(P[i][0] - N[i][0] * Hw[i] * sc, P[i][1] - N[i][1] * Hw[i] * sc);
+        r.closePath();
+        r.moveTo(P[0][0] + Hw[0] * sc, P[0][1]);
+        r.arc(P[0][0], P[0][1], Hw[0] * sc, 0, Math.PI * 2, ccw);
+        r.moveTo(P[e][0] + Hw[e] * sc, P[e][1]);
+        r.arc(P[e][0], P[e][1], Hw[e] * sc, 0, Math.PI * 2, ccw);
+        // a little blot where the pen rests at the end of a stroke being drawn
+        if (kk < 1) {
+          r.moveTo(P[e][0] + base * 0.9 * sc, P[e][1]);
+          r.arc(P[e][0], P[e][1], base * 0.9 * sc, 0, Math.PI * 2, ccw);
+        }
+        return r;
+      };
+      const body = ribbon(1);
+      // (mv7 w13) the chalk: a dusty halo, the line, then the board's tooth through it
+      if (chalk && CHALK.halo > 0) {
+        c.globalAlpha = alpha * CHALK.halo;
+        c.fillStyle = chalk.dust;
+        c.fill(ribbon(1 + CHALK.spread), 'nonzero');
+      }
+      c.globalAlpha = alpha;
+      c.fillStyle = LINE;
+      c.fill(body, 'nonzero');
+      if (chalk && CHALK.tooth > 0) {
+        c.globalAlpha = alpha * CHALK.tooth;
+        c.fillStyle = chalk.tooth;
+        c.fill(body, 'nonzero');
       }
     });
     c.restore();
+  }
+  /** (mv7 w13) the chalk's grain patterns for this drawing: a fresh offset per boil drawing, scaled with the canvas */
+  private chalkFor(): { dust: CanvasPattern; tooth: CanvasPattern } | null {
+    const c = this.c;
+    if (!this.pat || this.pat.ctx !== c || this.pat.key !== `${CHALK.dust}:${CHALK.teeth}`) {
+      const dust = c.createPattern(grainTile('dust'), 'repeat'), tooth = c.createPattern(grainTile('tooth'), 'repeat');
+      if (!dust || !tooth) return null;
+      this.pat = { ctx: c, key: `${CHALK.dust}:${CHALK.teeth}`, dust, tooth };
+    }
+    const f = this.fi;
+    const fr = (a: number) => ((Math.sin(f * a) * 43758.5453) % 1 + 1) % 1;
+    const g = CHALK.grain * this.k;
+    this.pat.dust.setTransform(new DOMMatrix().translate(fr(12.9898) * 256 * g, fr(78.233) * 256 * g).scale(g));
+    this.pat.tooth.setTransform(new DOMMatrix().translate(fr(39.3468) * 256 * g, fr(11.135) * 256 * g).scale(g));
+    return this.pat;
   }
   /** hand lettering: text fitted into a box (units), filled or outlined, boiling with the drawing */
   text(text: string, box: { x: number; y: number; w: number; h: number }, o: Partial<FitOptions> & { outline?: boolean; alpha?: number; id: string }) {
