@@ -61,7 +61,7 @@ import { SHARED } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning (seconds)
 /** fallbacks, used only if a word is missing from the timing (the aligned take's own values) */
-const FB = { start: 173.854, its: 175.84, going: 176.0, take: 176.28, moves: 177.42, but: 178.04, I: 181.48, think: 181.6, bag: 183.64, said: 207.44, end: 209.81 };
+const FB = { start: 173.854, its: 175.84, going: 176.0, take: 176.28, moves: 177.42, but: 178.04, I: 181.48, think: 181.6, bag: 183.64, close: 189.17, crane: 194.5, said: 207.44, end: 209.81 };
 /** shot 1 → 2 cut, this long before "It's" */
 const MOVE_CUT_LEAD = 0.3;
 /**
@@ -153,8 +153,8 @@ const PEER_LENS = { ap: 0.011, out: [0.9, 2.7] as const, back: [0.4, 1.9] as con
 /**
  * the close (sweep 7, fifth pass): between the orbit and the crane we cut to one human mask's face as it peers, close,
  * dark round it: the porcelain lit from below by the cube, and the cube itself mirrored in the
- * glaze (we look straight at the AI's move and see only its reflection). `at` = the cut in (s: the downbeat of the
- * outro's 7th bar, in the choir's "ahh"); the cut out is the crane's (CRANE_AT). `mask` = whose face (the whale's leans
+ * glaze (we look straight at the AI's move and see only its reflection). The cut in is `T.close` (CLOSE_BAR: the
+ * downbeat of the outro's 7th bar, in the choir's "ahh"); the cut out is the crane's (`T.crane`). `mask` = whose face (the whale's leans
  * in first, so it is still when we cut, and it peers on PEER_AT). The camera stands `d` m from the leaned face (pushing
  * from d[0] to d[1]) on the line from the face down to the cube, turned `yaw` rad round the face (a 3/4 view; + away from its god's
  * mask, - toward it: then the god's dark mask, its jaw lit by the board, stays out of frame) and `tilt` rad up; the
@@ -162,7 +162,7 @@ const PEER_LENS = { ap: 0.011, out: [0.9, 2.7] as const, back: [0.4, 1.9] as con
  * peer the frame follows (0 = none, 1 = locked) and `follow` how much of it the camera itself rides along (so the face
  * leaning in as it peers grows a little in the frame, not out of it); fov (16:9 / 9:16) and aperture.
  */
-const CLOSE = { at: 189.17, mask: 'whale' as GodId, d: [2.6, 2.4] as const, yaw: -0.75, tilt: 0.0, lead: { L: 0.35, P: 0.05 }, aim: 0.1, track: 1.0, follow: 0.5, fov: { L: 24, P: 38 }, ap: 0.014 };
+const CLOSE = { mask: 'whale' as GodId, d: [2.6, 2.4] as const, yaw: -0.75, tilt: 0.0, lead: { L: 0.35, P: 0.05 }, aim: 0.1, track: 1.0, follow: 0.5, fov: { L: 24, P: 38 }, ap: 0.014 };
 /**
  * the cube in the glaze: the human masks' porcelain mirrors the AI piece's lattice cube (heroes/ay-masks.ts traces the
  * reflected view ray against its box). The close's masks only: in the peer and the crane the box shrank to a hard pinpoint
@@ -184,9 +184,19 @@ const CLOSE_LIGHT = { fill: 0.05, src: 1.6, wrap: 0.05, y: -2.0, craze: 1.0, aoL
 /** the crane's first leg (up off the orbit to the high mid pose) takes this share of the crane; it was 0.35 and peaked at
  *  29 px a frame (16:9) and 47 (9:16); the longer leg keeps it calm */
 const CRANE_SPLIT = 0.5;
-/** the orbit runs until CRANE_AT, then the crane up and away until the end card */
+/** the orbit runs until the crane (`T.crane`), then the crane up and away until the end card */
 const ORBIT_LEAD = 0.45;
-const CRANE_AT = 194.5;
+/**
+ * the close's two cuts, keyed to the outro's bar lines (the score's beat map, so they follow the take; never a bare
+ * time). The cut in lands CLOSE_LEAD s before the downbeat of the outro's bar CLOSE_BAR (0 = its first bar: the 7th
+ * bar, in the choir's "ahh"); the cut out to the crane CRANE_LAG s after the downbeat of bar CRANE_BAR (the 9th). At
+ * 30 fps the first close frame is 189.20 and the first crane frame 194.50, as when they were bare times (189.17,
+ * 194.5); FB.close / FB.crane are those times, used only if the score has no outro.
+ */
+const CLOSE_BAR = 6;
+const CLOSE_LEAD = 0.09;
+const CRANE_BAR = 8;
+const CRANE_LAG = 0.09;
 /** the end card fades in over [END_CARD_AT, +1.2] */
 const END_CARD_AT = 201.5;
 /** the end card's centre as a fraction of the frame width (L 16:9, P 9:16). The crane ends with the AI's back of light at
@@ -218,6 +228,9 @@ function timesFor(ctx: SectionCtx): T {
   const l2 = line('but');
   const l3 = line('said');
   const [start, end] = ctx.clock.range('outro');
+  // the close's cuts on the outro's bar lines (CLOSE_BAR / CRANE_BAR)
+  const sec = ctx.clock.score.sections.find((x) => x.id === 'outro');
+  const barAt = (k: number, fb: number) => (sec ? ctx.clock.T(sec.bar + k) : fb);
   return {
     start: start ?? FB.start,
     its: w(l1, "it's", FB.its),
@@ -228,6 +241,8 @@ function timesFor(ctx: SectionCtx): T {
     I: w(l2, 'i', FB.I),
     think: w(l2, 'think', FB.think),
     bag: w(l2, 'bag', FB.bag),
+    close: barAt(CLOSE_BAR, FB.close + CLOSE_LEAD) - CLOSE_LEAD,
+    crane: barAt(CRANE_BAR, FB.crane - CRANE_LAG) + CRANE_LAG,
     said: w(l3, 'said', FB.said),
     end: end ?? FB.end,
   };
@@ -249,8 +264,8 @@ function shotAt(T: T, t: number): Shot {
   if (t < T.its - MOVE_CUT_LEAD) return 'ember';
   if (t < T.moves + BAG_CUT_AFTER) return 'move';
   if (t < T.bag + ORBIT_LEAD) return 'bag';
-  if (t < CLOSE.at) return 'peer';
-  if (t < CRANE_AT) return 'close';
+  if (t < T.close) return 'peer';
+  if (t < T.crane) return 'close';
   return 'crane';
 }
 
@@ -280,7 +295,7 @@ function drawMove(T: T, t: number, P: boolean) {
   const route = seg(t, T.going + ROUTE[0], T.take + ROUTE[1]);
   // the plan's brightness once the move is made: GHOST_ALPHA, fainter while we peer, gone in the crane
   const peerK = seg(t, T.bag + ORBIT_LEAD, T.bag + ORBIT_LEAD + 1.5);
-  const ghostA = lerp(GHOST_ALPHA, GHOST_PEER, peerK) * (1 - seg(t, CRANE_AT, CRANE_AT + 2.5));
+  const ghostA = lerp(GHOST_ALPHA, GHOST_PEER, peerK) * (1 - seg(t, T.crane, T.crane + 2.5));
   const fade = lerp(1, ghostA, seg(t, T.moves + 0.3, T.moves + 0.9));
   groundLine(rl, from, to, { draw: route, alpha: fade, width: W_ROUTE });
   const tgt = TRACK2[1];
@@ -364,7 +379,7 @@ function maskDepth(pos: THREE.Vector3, tgt: THREE.Vector3, fov: number) {
 }
 
 /** the close (CLOSE): from the cube's side up at one human mask's leaned face in 3/4, its god's mask behind, a slow push */
-function closeCam(t: number, P: boolean): CamPose {
+function closeCam(T: T, t: number, P: boolean): CamPose {
   const g = CLOSE.mask;
   const rest = humanRest(g).pos;
   const inward = V(-rest.x, 0, -rest.z).normalize();
@@ -376,7 +391,7 @@ function closeCam(t: number, P: boolean): CamPose {
   const dir = cube.sub(base).normalize();
   const h = Math.hypot(dir.x, dir.z);
   dir.addScaledVector(toGod, -Math.tan(CLOSE.yaw) * h).add(V(0, Math.tan(CLOSE.tilt) * h, 0)).normalize();
-  const u = smooth(seg(t, CLOSE.at, CRANE_AT));
+  const u = smooth(seg(t, T.close, T.crane));
   const face = gt!.human(g).pos;
   const pos = base.clone().lerp(face, CLOSE.follow).addScaledVector(dir, lerp(CLOSE.d[0], CLOSE.d[1], u));
   const tgt = base.clone().lerp(face, CLOSE.track).addScaledVector(toGod, Math.sign(CLOSE.yaw) * (P ? CLOSE.lead.P : CLOSE.lead.L)).add(V(0, CLOSE.aim, 0));
@@ -426,7 +441,7 @@ function camera(T: T, t: number, P: boolean): CamPose {
   // spiral, the small human left on NOW), the human masks leaning in behind them; both pieces stay in focus
   const pair = square2Pos(1).add(NOW.clone().add(APE_AT)).multiplyScalar(0.5);
   const orbit = (tt: number) => {
-    const u = smooth(seg(tt, T.bag + ORBIT_LEAD, CRANE_AT));
+    const u = smooth(seg(tt, T.bag + ORBIT_LEAD, T.crane));
     const az = lerp(PEER_AZ[0], PEER_AZ[1], u);
     const R = P ? 1.75 : 1.95;
     const pos = pair.clone().add(V(Math.sin(az) * R, P ? lerp(0.34, 0.42, u) : lerp(0.46, 0.52, u), Math.cos(az) * R));
@@ -438,11 +453,11 @@ function camera(T: T, t: number, P: boolean): CamPose {
     return pose(pos, tgt, P ? 58 : 50, PEER_LENS.ap, focus);
   };
   if (sh === 'peer') return orbit(t);
-  if (sh === 'close') return closeCam(t, P);
+  if (sh === 'close') return closeCam(T, t, P);
   // crane up and away behind the new player's seat (the mirror of the intro's wide behind the ape-god's):
   // its back of light in the foreground, its nameplate, the table, the human masks across it peering in
-  const u = easeInOutCubic(seg(t, CRANE_AT, T.said + 0.8));
-  const a = orbit(CRANE_AT);
+  const u = easeInOutCubic(seg(t, T.crane, T.said + 0.8));
+  const a = orbit(T.crane);
   const mid = pose(at(ATN - 0.02, 4.8, 2.3), V(-0.3, 0.7, -0.9), P ? 54 : 44, 0.016);
   const far = P ? pose(at(ATN - 0.12, 8.4, 4.6), V(-0.6, 0.15, -1.0), 54, 0.012) : pose(at(ATN - 0.2, 6.9, 3.7), V(-0.7, 0.25, -1.0), 48, 0.014);
   const c = u < CRANE_SPLIT ? lerpCam(a, mid, smooth(u / CRANE_SPLIT)) : lerpCam(mid, far, smooth((u - CRANE_SPLIT) / (1 - CRANE_SPLIT)));
@@ -527,7 +542,7 @@ const section: CinemaSection = {
       boardCold: 0.85,
       track: 1,
       track2: 1,
-      track2Light: (i) => (i === 1 ? 0.9 * hit(t, T.moves, 0.6) + 0.35 * smooth(seg(t, T.moves, T.moves + 0.3)) + 0.5 * hit(t, T.bag, 0.4) : GHOST_SQ.includes(i) ? 0.6 * squareLit(T, t, GHOST_SQ.indexOf(i)) * (1 - seg(t, CRANE_AT, CRANE_AT + 2.5)) : 0),
+      track2Light: (i) => (i === 1 ? 0.9 * hit(t, T.moves, 0.6) + 0.35 * smooth(seg(t, T.moves, T.moves + 0.3)) + 0.5 * hit(t, T.bag, 0.4) : GHOST_SQ.includes(i) ? 0.6 * squareLit(T, t, GHOST_SQ.indexOf(i)) * (1 - seg(t, T.crane, T.crane + 2.5)) : 0),
       masks,
       humans: humanPoses(T, t, look, sh === 'close' ? 1 : 0),
       plates: { new: said },

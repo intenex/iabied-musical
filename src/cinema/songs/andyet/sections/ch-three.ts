@@ -55,6 +55,14 @@ const CUT_LEAD = 0.08;
  * and the chatbot line jumped from serif to caps.
  */
 const LYRIC_W_L = 0.66;
+/**
+ * the swap -> chatbot read-along hand-off ("...the comeback's the machine's" -> '"It's just a chatbot." And yet'): the
+ * kit's `clearFirst` stays on past the cut into the cards shot until this word (a key of times3), so both sides of
+ * the cut agree. Before (kit3 check, 2026-11-03) it stopped at the cut: the chatbot line, still faint at 156.68, was
+ * fully drawn at 156.72 (a pop on the cut) and the lead's line held to 157.07 instead of going at 156.92. By this
+ * word the lead's line is gone and the chatbot line fully drawn either way, so switching it off changes nothing.
+ */
+const CARDS_CLEAR_TO = 'chatbot' as const;
 const LEAD_LOOK = { font: 'serif', theme: 'night' } as const;
 const CHOIR_LOOK = { font: 'display', theme: 'blue' } as const;
 /** the human slaps land this long before their word ends (on the stressed syllable) */
@@ -532,6 +540,7 @@ export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   const voices = { lead: LEAD_LOOK, choir: CHOIR_LOOK };
   // the bridge's last line is held into the swap: the first line here waits for it to rise clear (in 9:16 both wrap to two lines)
   if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', ...LEAD_LOOK, voices, clearFirst: true, width };
+  if (sp.id === 'cards' && t < C.T[CARDS_CLEAR_TO]) return { place: 'low', ...CHOIR_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'last') return { place: ctx.cin.portrait ? 0.82 : 'low', ...CHOIR_LOOK, voices, width };
   return { place: 'low', ...CHOIR_LOOK, voices, width };
 }

@@ -12,7 +12,7 @@ import { bridgeTimes, type BT } from './bridge-time.ts';
 import { Speed } from './bridge-speed.ts';
 import { Statues, marbleSkin } from './bridge-statues.ts';
 import { Einsteins } from './bridge-einstein.ts';
-import { Vault, Mold } from './bridge-vault.ts';
+import { Vault, Mold, MOLD_LOOK } from './bridge-vault.ts';
 import { Sketch, FIFTH_TIP } from './bridge-hands.ts';
 import { drawCalls } from './bridge-calls.ts';
 import { callout, HUD } from '../../../hud.ts';
@@ -65,6 +65,15 @@ const AI_AT = new THREE.Vector3(0.16, 0, -0.02);
 /** S1: the seed of light ignites at "god" + SEED_LEAD; the chair slides in from "pulls" over CHAIR_DUR */
 const SEED_LEAD = -0.1;
 const CHAIR_DUR = 1.1;
+/**
+ * S1's opening (sweep 7, window 2): the dark before the seed of light on "god". The camera stood low, so the little
+ * human on NOW sat in the foreground, far out of focus: a red and grey smudge right behind "AND YET!" and the lyric,
+ * with the dead wicks' smoke as thin white squiggles (124.0-125.6). Now the opening camera rides `y` m over the board
+ * (`yP` in 9:16, whose wider lens kept the piece at the bottom edge at `y`; both were 0.42), so the piece is below the
+ * frame, and the wicks' smoke stays out until `smokeAfter` s after "god", then rises in over `smokeIn` (the hall's
+ * smoke as before from S2 on).
+ */
+const S1_OPEN = { y: 0.7, yP: 0.95, smokeAfter: 1.2, smokeIn: 1.0 };
 /** S1: the figure grows from its brain down from "chair" over GROW_DUR */
 const GROW_DUR = 1.9;
 /**
@@ -305,7 +314,8 @@ class Bridge {
       // the chair's edge light flares while it slides in from the dark, then settles low
       newChairGlow: chair * CHAIR_GLOW + 0.5 * Math.sin(Math.PI * Math.min(1, chair)),
       plates: { new: smooth(seg(t, T.ai, T.ai + 0.6)) },
-      smoke: 1 - 0.7 * seg(t, T.start, T.no1),
+      // the wicks' smoke: out through S1's dark opening until after the seed (S1_OPEN), then as before
+      smoke: (1 - 0.7 * seg(t, T.start, T.no1)) * smooth(seg(t, T.god + S1_OPEN.smokeAfter, T.god + S1_OPEN.smokeAfter + S1_OPEN.smokeIn)),
       boardCold: 0.35 + 0.65 * smooth(seg(t, T.chair, T.ai)),
       track2: 0.12 * seg(t, T.ai, T.ai + 0.8),
       lights: [{ pos: head, color: new THREE.Color(0.25, 0.45, 1.0), power: 2.0 * smooth(seg(t, T.chair, T.chair + GROW_DUR)), range: 7 }, ...extra],
@@ -393,7 +403,7 @@ class Bridge {
     const look = seat.clone().add(V(0, 1.0, 0));
     const toSeat = seat.clone().setY(0).normalize();
     const side = new THREE.Vector3().crossVectors(toSeat, V(0, 1, 0)).normalize();
-    const a: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.9).addScaledVector(side, 0.3).add(V(0, 0.42, 0)), tgt: look.clone().add(V(0, -0.15, 0)), fov: P ? 50 : 32, ap: 0.02 };
+    const a: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.9).addScaledVector(side, 0.3).add(V(0, P ? S1_OPEN.yP : S1_OPEN.y, 0)), tgt: look.clone().add(V(0, -0.15, 0)), fov: P ? 50 : 32, ap: 0.02 };
     const b: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.2).addScaledVector(side, 0.15).add(V(0, 0.55, 0)), tgt: look.clone().add(V(0, 0.05, 0)), fov: P ? 48 : 30, ap: 0.025 };
     let cam = mixCam(a, b, easeInOutCubic(seg(t, T.start, T.andPiece)));
     if (this.ft >= T.andPiece - CUT_LEAD) {
@@ -603,6 +613,11 @@ class Bridge {
     const seat = seatSurface('new').pos;
     const toC = seat.clone().setY(0).normalize().multiplyScalar(-1);
     const side = new THREE.Vector3().crossVectors(toC, V(0, 1, 0)).normalize();
+    // the plaster's light (MOLD_LOOK, bridge-vault.ts): the hall's warm key from the camera's left (+side), the core's
+    // blue from the head; the pre-scored hairlines show from the cut and deepen as the core rewires
+    const kf = MOLD_LOOK.keyFrom;
+    const keyDir = side.clone().multiplyScalar(kf[0]).addScaledVector(toC, kf[1]).add(V(0, kf[2], 0));
+    this.mold.light(keyDir, head, lerp(MOLD_LOOK.score[0], MOLD_LOOK.score[1], smooth(seg(t, T.upgrades, T.own))));
     const c0: Cam = { pos: head.clone().addScaledVector(toC, P ? 2.4 : 1.8).addScaledVector(side, 0.5).add(V(0, 0.05, 0)), tgt: head.clone().add(V(0, -0.3, 0)), fov: P ? 44 : 30, ap: 0.01 };
     const c1: Cam = { pos: head.clone().addScaledVector(toC, P ? 3.6 : 2.9).addScaledVector(side, 0.85).add(V(0, 0.25, 0)), tgt: head.clone().add(V(0, -0.5, 0)), fov: P ? 46 : 32, ap: 0.01 };
     return mixCam(c0, c1, easeInOutCubic(seg(t, T.breaks - 0.1, T.mold + 0.5)));
