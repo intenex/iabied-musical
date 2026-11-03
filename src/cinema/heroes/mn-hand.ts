@@ -52,6 +52,16 @@ export const GRIP = {
    *  is at +0.004). Without it the fingertips took the screen's light face-on and read as flat red blobs in the closes;
    *  now each tip shades from its rim (nearest the glass) to dark where it wraps behind */
   screenShade: { z0: -0.004, z1: 0.005, floor: 0.3 },
+  /** the light your face bounces back onto the hand (sweep 7: in the dark closes the side of the thumb we see faces
+   *  away from the screen, and it read as an unlit brown mitten): a soft point where your face is, `dist` out of the
+   *  glass and `up` toward the screen's top (world units, 10 cm), the screen's own colour warmed by the skin it bounced
+   *  off (`tint`), `k` × the screen's brightness (on × bright × its average luminance). It brings out the knuckle's
+   *  wrinkles, the nail's plate and its gloss; the skin stays under `skinMax` */
+  face: { dist: 3.0, up: 1.6, tint: [1.0, 0.84, 0.76] as [number, number, number], k: 90 },
+  /** the screen's light through the thumb's thin edges as it hovers over the glass (skin is translucent: a thumb over
+   *  a lit screen glows at its rim): strength (× the screen's colour and brightness), how fast it falls off with the
+   *  skin's height over the glass (world units), the rim's sharpness, its warm tint */
+  glow: { k: 0.9, fall: 0.07, rim: 2.4, tint: [1.0, 0.5, 0.36] as [number, number, number] },
   /** where the thumb is when the hand is meshed (hovering clear of the glass, UI points / mm) */
   bindThumb: { x: 300, y: 600, lift: 16 },
   /** the IK's natural thumb (flex0, swing, roll, MCP, IP) and its limits */
@@ -268,6 +278,17 @@ export class MnHand {
   private readonly fill: THREE.PointLight;
   /** a thin cool rim from the window side, behind and above the phone: outlines the knuckles, the nail and the thumb */
   readonly rim: THREE.DirectionalLight;
+  /** the glass (world) and the screen's light for the glow through the thumb (GRIP.glow) */
+  private glowU = {
+    uGlassP: { value: new THREE.Vector3() },
+    uGlassN: { value: new THREE.Vector3(0, 0, 1) },
+    uGlassX: { value: new THREE.Vector3(1, 0, 0) },
+    uGlassY: { value: new THREE.Vector3(0, 1, 0) },
+    uGlassHalf: { value: new THREE.Vector2(0.33, 0.72) },
+    uScreenGlow: { value: new THREE.Vector3() },
+    uGlowFall: { value: GRIP.glow.fall },
+    uGlowRim: { value: GRIP.glow.rim },
+  };
   /** the last solve's residual (m) and pad facing (1 = flat on the glass), for QA */
   lastErr = 0;
   lastFacing = 1;
@@ -293,9 +314,11 @@ export class MnHand {
       const M = handBasis().elements;
       sh.uniforms.uHandZ = { value: new THREE.Vector4(M[2], M[6], M[10], M[14]) };
       sh.uniforms.uShade = { value: new THREE.Vector3(GRIP.screenShade.z0, GRIP.screenShade.z1, GRIP.screenShade.floor) };
+      Object.assign(sh.uniforms, this.glowU);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vMnBind;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMnBind = position;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vMnBind;\nvarying vec3 vMnWorld;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMnBind = position;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvMnWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader
         // this film's subsurface: a dimmer, less saturated back light and wrap (GRIP.backTint, GRIP.wrapW)
         .replace('vec3 wrapW = vec3( 0.5, 0.22, 0.13 );', 'vec3 wrapW = uWrapW;')
@@ -303,10 +326,11 @@ export class MnHand {
         // the hand is scaled ×10 into world units (10 cm): its relief (creases, nail folds, pores) is authored in
         // metres, so scale the bump height to match the view-space derivatives, or it vanishes
         .replace('normal = bumpN(normal, -vViewPosition, gH);', 'normal = bumpN(normal, -vViewPosition, gH * 10.0 * uBumpK);')
-        .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinSat, uBumpK;\nuniform vec3 uBackTint, uWrapW, uShade;\nuniform vec4 uHandZ;\nvarying vec3 vMnBind;')
-        .replace('#include <opaque_fragment>', `{ float zp = dot(uHandZ.xyz, vMnBind) + uHandZ.w; outgoingLight *= mix(uShade.z, 1.0, smoothstep(uShade.x, uShade.y, zp)); }\n{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
+        .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinSat, uBumpK, uGlowFall, uGlowRim;\nuniform vec3 uBackTint, uWrapW, uShade, uGlassP, uGlassN, uGlassX, uGlassY, uScreenGlow;\nuniform vec2 uGlassHalf;\nuniform vec4 uHandZ;\nvarying vec3 vMnBind;\nvarying vec3 vMnWorld;')
+        // (the glow through the thumb: skin in front of the glass, over the screen, near it; strongest at the rim)
+        .replace('#include <opaque_fragment>', `{ float zp = dot(uHandZ.xyz, vMnBind) + uHandZ.w; outgoingLight *= mix(uShade.z, 1.0, smoothstep(uShade.x, uShade.y, zp)); }\n{ vec3 dW = vMnWorld - uGlassP; float hg = dot(dW, uGlassN); vec2 lat = vec2(dot(dW, uGlassX), dot(dW, uGlassY)); float over = smoothstep(0.03, -0.03, max(abs(lat.x) - uGlassHalf.x, abs(lat.y) - uGlassHalf.y)); float prox = exp(-max(hg, 0.0) / uGlowFall) * smoothstep(-0.004, 0.004, hg) * over; float rimG = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), uGlowRim); outgoingLight += uScreenGlow * prox * rimG; }\n{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
     };
-    this.mat.customProgramCacheKey = () => 'mn-skin-5';
+    this.mat.customProgramCacheKey = () => 'mn-skin-6';
     this.group.add(this.root);
     this.bones = Array.from({ length: NBONES }, () => {
       const b = new THREE.Bone();
@@ -359,11 +383,23 @@ export class MnHand {
     this.mat.opacity = presence;
     this.mat.transparent = presence < 0.999;
     const n = phone.screenNormal(_v);
-    this.fill.position.copy(phone.screenPoint(0.5, 0.6)).addScaledVector(n, 0.5);
-    this.fill.color.copy(light);
-    this.fill.intensity = lum * 0.5;
-    // the rim: from behind the phone and above it (in the phone's frame), grazing the hand's edges
     const up = phone.screenUp(new THREE.Vector3());
+    // your face, lit by the screen, bounces a little of it back onto the hand (GRIP.face)
+    const FB = GRIP.face;
+    const peak = Math.max(1e-4, light.r, light.g, light.b);
+    const L = light.r * 0.3 + light.g * 0.55 + light.b * 0.15;
+    this.fill.position.copy(phone.screenPoint(0.5, 0.4)).addScaledVector(n, FB.dist).addScaledVector(up, FB.up);
+    this.fill.color.setRGB((light.r / peak) * FB.tint[0], (light.g / peak) * FB.tint[1], (light.b / peak) * FB.tint[2]);
+    this.fill.intensity = FB.k * lum * L * presence;
+    // the screen's light through the thumb's edges (GRIP.glow): the glass's frame and the screen's light
+    const G = GRIP.glow;
+    const right = new THREE.Vector3().crossVectors(up, n).normalize();
+    this.glowU.uGlassP.value.copy(phone.screenPoint(0.5, 0.5));
+    this.glowU.uGlassN.value.copy(n);
+    this.glowU.uGlassX.value.copy(right);
+    this.glowU.uGlassY.value.copy(up);
+    this.glowU.uScreenGlow.value.set((light.r / peak) * G.tint[0], (light.g / peak) * G.tint[1], (light.b / peak) * G.tint[2]).multiplyScalar(G.k * lum * L);
+    // the rim: from behind the phone and above it (in the phone's frame), grazing the hand's edges
     const c = phone.screenPoint(0.5, 0.5);
     this.rim.target.position.copy(c);
     this.rim.position.copy(c).addScaledVector(n, -3.0).addScaledVector(up, 1.1).add(new THREE.Vector3(1.0, 0, 0));

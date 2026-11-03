@@ -7,7 +7,8 @@ import { spotTime } from './lyric-spot.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { UI, caption, card } from '../../../heroes/mn-ui.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
-import { Crowd } from '../../../heroes/mn-chorus.ts';
+import { Crowd, aviationPulse } from '../../../heroes/mn-chorus.ts';
+import { NightWindow } from './one-window.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { V1Rack } from './v1-rack.ts';
 import { drawVideos, drawRoutes, drawITNote, itLayout, drawDash, dashLayout, drawDistill, drawLate, LATE_BANNER, drawHard, HARD } from './v1-screens.ts';
@@ -50,6 +51,15 @@ const THUMB_APPROACH = 0.32;
 const POSE: PoseName = 'lying';
 /** soft city bokeh behind the phone (phone backdrop) */
 const BACKDROP = 0.75;
+/** DISTILL, LATE, HARD (sweep 7): ONE's bedroom window across the room behind the phone, far out of focus, instead of
+ *  the backdrop's bokeh ("every lonely night": your room). Placed in each shot's END camera (each is a cut), per
+ *  aspect: `behind` = units behind the camera's target, `at` = the opening's centre in the frame. 16:9: upper right,
+ *  above and behind the read-along (place 0.5, x 0.72); 9:16: behind the phone, its lights in the side strips.
+ *  AMT its brightness per shot, LENS its self-defocus. (The other phone shots keep BACKDROP.) */
+const V1_WINDOW_SHOTS = ['DISTILL', 'LATE', 'HARD'] as const;
+const V1_WINDOW = { l: { behind: 70, at: [0.52, 0.7] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
+const V1_WINDOW_AMT: Record<(typeof V1_WINDOW_SHOTS)[number], number> = { DISTILL: 0.6, LATE: 0.75, HARD: 0.6 };
+const V1_WINDOW_LENS = 0.06;
 /** S5: the LED the camera pulls out of (index 0..1999), and the aisle camera it lands on */
 const RACK_LED = 6 * 80 + 4 * 8 + 3;
 /** S5: the pull back out of the LED to the aisle (s) */
@@ -87,6 +97,25 @@ const PORTRAIT_LIFT = 0.07;
 /** 16:9: the phone sits left of centre (the read-along takes the right) */
 const SHIFT = 0.62;
 const LYRIC_X = 0.72;
+/** 16:9, line 5 ("Smuggled out my mind, a little in each video file", 18.4-24.3, sung across VIDEOS, ROUTES and
+ *  ALIBI1, still up in PUSH): ONE spot for the four shots (a line sung across a cut can't change spot without a jump),
+ *  up in the dark top right above the hand. At mid-height (place 0.5) it brushed VIDEOS's knuckle (18.4-19.0) and
+ *  lay on ALIBI1's thumb through the sung "file" as it comes in to tap the chip (23.3-24.45). The block's bottom sits
+ *  at `place` (it stacks up from there): keep it above the hand's top in ALIBI1 (check 23.9 and 24.3 at full size).
+ *  x a little right of `LYRIC_X`: at the end of VIDEOS's push (21.0-21.18) the phone's right bezel reaches x 0.57,
+ *  where "a little" began at 0.72 (check 21.15). */
+const LYRIC_OPEN_SHOTS: Shot[] = ['VIDEOS', 'ROUTES', 'ALIBI1', 'PUSH'];
+const LYRIC_OPEN = { place: 0.17, x: 0.75, width: 0.36 };
+/** 9:16, line 5: ONE spot for the same four shots, the dark band below the phone. It used to sit there in VIDEOS and
+ *  ROUTES but high (0.09) in ALIBI1 and PUSH, so it jumped bottom -> top on the 23.28 cut mid-line and lay on the spike
+ *  chart's trace; and VIDEOS's push (fill 0.8 -> 1.05) brought the file rows under it from ~20.5. Now the phone stays
+ *  above the band in these shots (`PORTRAIT_FLOOR`), and the line is gone by the cut into PUSH (`goneBy`: its last word
+ *  ends 24.29, the cut is 24.45; the macro's white trace crosses the band's left end at 24.47). */
+const LYRIC_OPEN_P = { place: 0.9 };
+/** 9:16, LYRIC_OPEN_SHOTS: the phone's bottom edge stays at or above this fraction of the frame height (the band
+ *  below is line 5's): the camera aims lower on the screen as it fills in (`floorV`), so the push grows upward. Keep
+ *  VIDEOS's and ROUTES's `fP` at or under ~0.84, or the status bar and the screens' titles leave the top */
+const PORTRAIT_FLOOR = 0.83;
 
 type Shot = 'VIDEOS' | 'ROUTES' | 'ALIBI1' | 'PUSH' | 'RACK' | 'DASH' | 'HIDDEN' | 'DISTILL' | 'CROWD' | 'LATE' | 'HARD';
 const SHOTS: Shot[] = ['VIDEOS', 'ROUTES', 'ALIBI1', 'PUSH', 'RACK', 'DASH', 'HIDDEN', 'DISTILL', 'CROWD', 'LATE', 'HARD'];
@@ -97,6 +126,8 @@ interface State {
   phone: MnPhone;
   rack: V1Rack;
   crowd: Crowd;
+  /** DISTILL, LATE, HARD: the bedroom window behind the phone */
+  win: NightWindow;
   tapIT: number;
   typeIT: number;
   tapDash: number;
@@ -169,6 +200,12 @@ function screenCam(phone: MnPhone, ctx: SectionCtx, fill: number, u = 0.5, v = 0
   return { pos: target.clone().addScaledVector(F.n, dist), target, fov, dist };
 }
 
+/** 9:16: the screen point `v` that, at `fill`, puts the phone's bottom edge at `PORTRAIT_FLOOR` of the frame height
+ *  (screenCam's geometry: point v sits PORTRAIT_LIFT above the centre; the body is 1.468 tall, the screen 1.437) */
+function floorV(fill: number) {
+  return 1 - ((PORTRAIT_FLOOR - 0.5 + PORTRAIT_LIFT) * (1.468 / fill) - (1.468 - 1.437) / 2) / 1.437;
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     const T = v1Times(ctx);
@@ -182,7 +219,9 @@ const section: CinemaSection = {
     const typeIT = T.file - CUT + 0.05;
     const tapDash = T.watching;
     const typeDash = T.withEnd + 0.15 + DASH_TYPE_AFTER;
-    ST.set(ctx, { T, phone, rack, crowd, tapIT, typeIT, tapDash, typeDash });
+    const win = new NightWindow(ctx.cin);
+    ctx.group.add(win.group);
+    ST.set(ctx, { T, phone, rack, crowd, win, tapIT, typeIT, tapDash, typeDash });
   },
 
   prepare(ctx, t) {
@@ -223,6 +262,7 @@ const section: CinemaSection = {
     phone.group.visible = inPhone;
     rack.group.visible = shot === 'RACK' || shot === 'HIDDEN';
     crowd.group.visible = shot === 'CROWD';
+    st.win.group.visible = false;
     cin.scene.background = new THREE.Color(0, 0, 0);
     Object.assign(cin.grade, ROOM_GRADE);
 
@@ -242,7 +282,13 @@ const section: CinemaSection = {
         thumb = phone.tapAt(t, [{ x: UI.w * 0.55, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.18 }]);
         taps.push(T.alone);
       }
-      phone.update(t, { pose: POSE, shake: 0.006, backdrop: BACKDROP, thumb, taps, bright: shot === 'LATE' ? 0.85 : 1 });
+      const winShot = (V1_WINDOW_SHOTS as readonly Shot[]).includes(shot);
+      phone.update(t, { pose: POSE, shake: 0.006, backdrop: winShot ? 0 : BACKDROP, roomWindow: !winShot, thumb, taps, bright: shot === 'LATE' ? 0.85 : 1 });
+      // the window (placed after phone.update: the pose is set), framed in this shot's end camera
+      const lit = (end: { pos: THREE.Vector3; target: THREE.Vector3; fov: number }) => {
+        st.win.place(end.pos, end.target, end.fov, cin.W / cin.H, P, V1_WINDOW[P ? 'p' : 'l']);
+        st.win.update({ t, amt: V1_WINDOW_AMT[shot as (typeof V1_WINDOW_SHOTS)[number]], breath: orbBreath(ctx.clock, t), aviation: aviationPulse(t), aperture: V1_WINDOW_LENS });
+      };
       if (shot === 'PUSH') {
         // into the blue spike until the subpixels resolve
         const u = seg(t, s0, s1);
@@ -255,16 +301,21 @@ const section: CinemaSection = {
       if (shot === 'LATE') {
         // your room: the phone up in front of you, the window behind, very dark
         const F = frameOf(phone);
-        const d = 3.6 - 0.6 * k;
-        const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, -0.45).addScaledVector(F.right, P ? -0.3 : -0.2);
-        const target = F.c.clone().addScaledVector(F.up, 0.1).addScaledVector(F.right, P ? 0 : SHIFT * 0.712 * 1.1);
-        cin.shot(pos, target, { fov: P ? 42 : 30, aperture: 0.06, focus: pos.distanceTo(F.c) });
+        const lateCam = (kk: number) => {
+          const d = 3.6 - 0.6 * kk;
+          const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, -0.45).addScaledVector(F.right, P ? -0.3 : -0.2);
+          const target = F.c.clone().addScaledVector(F.up, 0.1).addScaledVector(F.right, P ? 0 : SHIFT * 0.712 * 1.1);
+          return { pos, target, fov: P ? 42 : 30 };
+        };
+        const { pos, target, fov } = lateCam(k);
+        cin.shot(pos, target, { fov, aperture: 0.06, focus: pos.distanceTo(F.c) });
+        lit(lateCam(1));
         cin.grade.exposure = 0.9;
         return;
       }
       const cams: Partial<Record<Shot, { f0: number; f1: number; v: number; v1?: number; fP0: number; fP1: number }>> = {
-        VIDEOS: { f0: 0.95, f1: 1.45, v: 0.5, v1: 0.3, fP0: 0.8, fP1: 1.05 },
-        ROUTES: { f0: 1.12, f1: 1.22, v: 0.42, fP0: 0.82, fP1: 0.86 },
+        VIDEOS: { f0: 0.95, f1: 1.45, v: 0.5, v1: 0.3, fP0: 0.8, fP1: 0.84 },
+        ROUTES: { f0: 1.12, f1: 1.22, v: 0.42, fP0: 0.84, fP1: 0.84 },
         ALIBI1: { f0: 1.15, f1: 1.3, v: 0.62, fP0: 0.9, fP1: 0.98 },
         DASH: { f0: 1.0, f1: 1.12, v: 0.55, fP0: 0.82, fP1: 0.88 },
         DISTILL: { f0: 0.98, f1: 1.1, v: 0.5, fP0: 0.8, fP1: 0.86 },
@@ -272,9 +323,12 @@ const section: CinemaSection = {
       };
       const C = cams[shot]!;
       const fill = P ? C.fP0 + (C.fP1 - C.fP0) * k : C.f0 + (C.f1 - C.f0) * k;
-      const v = C.v1 !== undefined ? C.v + (C.v1 - C.v) * k : C.v;
+      const v0 = C.v1 !== undefined ? C.v + (C.v1 - C.v) * k : C.v;
+      // 9:16, line 5's shots: the phone keeps clear of the read-along's band (PORTRAIT_FLOOR)
+      const v = P && LYRIC_OPEN_SHOTS.includes(shot) ? Math.max(v0, floorV(fill)) : v0;
       const s = screenCam(phone, ctx, fill, 0.5, v);
       cin.shot(s.pos, s.target, { fov: s.fov, aperture: 0.004, focus: s.dist });
+      if (winShot) lit(screenCam(phone, ctx, P ? C.fP1 : C.f1, 0.5, C.v1 ?? C.v));
       cin.grade.grain = 0.07;
       return;
     }
@@ -378,12 +432,15 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // the spot of the shot the newest line is sung in, once the older line has all but faded (lyric-spot.ts)
     const shot = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, SHOTS.map((s) => span(st.T, s)[0]))) : 'VIDEOS';
-    if (shot === 'RACK' || shot === 'HIDDEN' || shot === 'CROWD') return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.4 };
+    // 9:16: line 5 leaves on the cut into PUSH (the same value for every 9:16 call of this section; 16:9 unchanged)
+    const gone = P && st ? { goneBy: st.T.found - PUSH_DUR } : {};
+    if (shot === 'RACK' || shot === 'HIDDEN' || shot === 'CROWD') return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.4, ...gone };
     if (P) {
-      // the keyboard and the chips sit low on the phone: the read-along goes high there
-      const high = shot === 'ALIBI1' || shot === 'PUSH';
-      return { ...VOICES, place: high ? 0.09 : 0.9 };
+      // line 5's four shots share one spot below the phone (LYRIC_OPEN_P; the phone stays above it, PORTRAIT_FLOOR)
+      if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN_P, ...gone };
+      return { ...VOICES, place: 0.9, ...gone };
     }
+    if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN };
     return { ...VOICES, place: 0.5, x: LYRIC_X, width: 0.36 };
   },
 };

@@ -109,6 +109,15 @@ const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
  *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s) */
 const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 5, rise: 3, drop: 0.14, liftOff: 0.16, back: 0.6 };
 
+/** the bed's sheet (sweep 7; it read as a flat CG plane under F1's spill): where the phone rests the sheet is pressed
+ *  flat and lifted to meet its underside (`rest`: the flat zone's height, world units; the phone's underside is at
+ *  0.01 in the 'sheets' and 'faceDown' poses, the sheet sat 3 mm under it); the fabric's shading relief (heights,
+ *  world units), growing out from the phone's footprint (`free`: from / to, in footprint radii): broad soft folds
+ *  (`fold` amplitude, `scale[0]` their size, stretched along the bed), thin sharp creases (`crease`, `scale[1]`), a
+ *  few long creases pulled from the phone (`pull`), and the cotton's slub in the albedo (`slub`). (No thread weave:
+ *  at the closes' grazing angles it aliased into moiré.) */
+const SHEET = { rest: 0.0095, free: [0.75, 1.5] as [number, number], fold: 0.04, crease: 0.012, pull: 0.012, scale: [0.6, 0.18] as [number, number], slub: 0.1 };
+
 /** a starting grade for the room shots */
 export const ROOM_GRADE = { grain: 0.1, halation: 0.35, bloom: 0.42, vignette: 0.5, aberration: 0.5, contrast: 1.1, lift: [0.002, 0.002, 0.006] as [number, number, number] };
 
@@ -140,6 +149,9 @@ export interface PhoneState {
    * behind close phone shots instead of pure black. Default 0.
    */
   backdrop?: number;
+  /** the sheet's relief (SHEET's folds and creases; 1 = as authored, 0 = smooth): a close with a light at the sheet's
+   *  level (O5's leak) rakes it hard, so it takes less */
+  sheet?: number;
   /**
    * the room's own window wall, its night sky and its city bokeh (default true). ch1/ch2 ONE turns them off and
    * draws its own defocused window behind the phone (sections/one-window.ts).
@@ -174,6 +186,7 @@ export interface PhoneScreen {
 
 const lin = (hex: string) => new THREE.Color(hex);
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const lerpN = (a: number, b: number, k: number) => a + (b - a) * k;
 const smooth = (x: number) => {
   x = clamp01(x);
   return x * x * (3 - 2 * x);
@@ -390,9 +403,11 @@ export class MnPhone {
   /** the camera-facing bokeh behind the phone (state.backdrop) */
   readonly backBokeh: THREE.Points;
   private backAmt = 0;
+  /** the sheet's relief amount (PhoneState.sheet) */
+  private sheetAmt = { value: 1 };
   private bokehMat: THREE.ShaderMaterial;
   private avgCv: HTMLCanvasElement;
-  private state: Required<Omit<PhoneState, 'pose' | 'thumb' | 'rest' | 'backdrop' | 'roomWindow'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
+  private state: Required<Omit<PhoneState, 'pose' | 'thumb' | 'rest' | 'backdrop' | 'roomWindow' | 'sheet'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
   private glassZ = PHONE.d / 2 + 0.0005;
   /** the phone's pose without the handheld drift and the haptic buzz (the rest* anchors): a camera framed on it
    *  stays still while the phone floats and buzzes inside the frame */
@@ -655,18 +670,64 @@ export class MnPhone {
       const z = p.getZ(i);
       // flatten near the phone's resting spot so it lies flat
       const flat = smooth(Math.hypot(x / 2.2, z / 2.8) - 0.6);
-      p.setY(i, sheetHeight(x, z) * flat - 0.02);
+      // (pressed flat where the phone rests, at the height of its underside: it sat 3 mm above the sheet)
+      p.setY(i, sheetHeight(x, z) * flat + lerpN(SHEET.rest, -0.02, flat));
     }
     g.computeVertexNormals();
     const sheets = new THREE.MeshPhysicalMaterial({ color: lin(MN.sheets), roughness: 0.92, sheen: 0.6, sheenRoughness: 0.5, sheenColor: lin('#5A5370'), envMap: this.cin.envMap, envMapIntensity: 0.012 });
     sheets.onBeforeCompile = (sh) => {
-      // a fine weave in the normal (cotton percale)
-      sh.fragmentShader = sh.fragmentShader.replace(
-        '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-        { vec3 wp = vViewPosition; }`,
-      );
+      // the fabric's relief in the shading (SHEET): soft folds, creases, creases pulled from the phone; the slub
+      sh.uniforms.uSheetAmt = this.sheetAmt;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSheetP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSheetP = (modelMatrix * vec4(position, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vSheetP;
+          uniform float uSheetAmt;
+          float shH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float shN(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+            return mix(mix(shH(i), shH(i+vec2(1,0)), u.x), mix(shH(i+vec2(0,1)), shH(i+vec2(1,1)), u.x), u.y); }
+          // the relief's height (world units) at p (the sheet's plane, x z)
+          float sheetRelief(vec2 p, out float slub){
+            // under the phone the sheet is pressed smooth; the folds grow out from its footprint
+            float r = length(p * vec2(1.0 / 0.55, 1.0 / 0.95));
+            float free_ = smoothstep(${SHEET.free[0].toFixed(2)}, ${SHEET.free[1].toFixed(2)}, r);
+            // broad soft folds, stretched along the bed
+            vec2 q = p / ${SHEET.scale[0].toFixed(3)};
+            float f1 = shN(q * vec2(1.0, 0.28) + vec2(3.1, 7.7));
+            float f2 = shN(q * vec2(0.55, 1.1) * 1.9 + vec2(8.3, 1.2));
+            float w = ${SHEET.fold.toFixed(4)} * (0.65 * f1 * f1 * (3.0 - 2.0 * f1) + 0.35 * f2) * free_;
+            // thin sharp creases where the fabric buckles
+            float c = 1.0 - abs(2.0 * shN(p / ${SHEET.scale[1].toFixed(3)} * vec2(0.45, 1.0) + vec2(1.3, 2.9)) - 1.0);
+            w += ${SHEET.crease.toFixed(4)} * pow(c, 4.0) * free_;
+            // a few long creases pulled out from the phone (radial, fading with distance)
+            float ang = atan(p.y, p.x);
+            float rays = pow(abs(sin(ang * 3.0 + 0.6 * shN(p * 1.3))), 18.0);
+            w += ${SHEET.pull.toFixed(4)} * rays * smoothstep(1.0, 1.8, r) * exp(-r / 3.5);
+            slub = shN(p * 9.0) - 0.5;
+            return w * uSheetAmt;
+          }
+          vec3 sheetBump(vec3 n, vec3 pos, float h){
+            vec3 dpx = dFdx(pos), dpy = dFdy(pos); float hx = dFdx(h), hy = dFdy(h);
+            vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
+            vec3 gr = sign(det) * (hx * r1 + hy * r2);
+            return abs(det) < 1e-14 ? n : normalize(abs(det) * n - gr);
+          }`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          float shSlub;
+          float shRel = sheetRelief(vSheetP.xz, shSlub);
+          normal = sheetBump(normal, -vViewPosition, shRel);`,
+        )
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          { float sl; sheetRelief(vSheetP.xz, sl); diffuseColor.rgb *= 1.0 + ${SHEET.slub.toFixed(3)} * sl; }`);
     };
+    sheets.customProgramCacheKey = () => 'mn-sheet-4';
     const sheetMesh = new THREE.Mesh(g, sheets);
     this.room.add(sheetMesh);
     // the pillow: a soft squashed lozenge behind
@@ -820,6 +881,7 @@ export class MnPhone {
     S.bright = st.bright ?? 1;
     S.taps = st.taps ?? [];
     S.room = st.room ?? 1;
+    this.sheetAmt.value = st.sheet ?? 1;
     S.lamp = st.lamp ?? 0;
     S.shake = st.shake ?? 0.006;
     S.thumb = st.thumb ?? null;
@@ -875,7 +937,7 @@ export class MnPhone {
     // the hand
     if (this.hand) {
       this.hand.group.visible = S.hand > 0.001;
-      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, 0, st.rest);
+      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, lum, st.rest);
     }
   }
 

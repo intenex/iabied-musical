@@ -20,6 +20,8 @@ const TINT = new THREE.Color('#C9D3DE');
 /** the daylight through the curtain: a soft key from the window, a cool sky fill */
 const KEY = 0.55;
 const FILL = 0.1;
+/** where the key comes from by default (the room's window, A's bedroom) */
+const KEY_FROM = new THREE.Vector3(9, 16, -28);
 
 function curtainCanvas() {
   const W = 512;
@@ -53,6 +55,7 @@ function curtainCanvas() {
 export class Afternoon {
   readonly group = new THREE.Group();
   private mat: THREE.MeshBasicMaterial;
+  private curtain: THREE.Mesh;
   private key: THREE.DirectionalLight;
   private fill: THREE.HemisphereLight;
 
@@ -62,19 +65,25 @@ export class Afternoon {
     this.mat = new THREE.MeshBasicMaterial({ map: tex, color: TINT.clone(), toneMapped: false });
     const curtain = new THREE.Mesh(new THREE.PlaneGeometry(15, 18), this.mat);
     curtain.position.set(9, 13.5, -30.4);
+    this.curtain = curtain;
     this.group.add(curtain);
     this.key = new THREE.DirectionalLight('#DCE6F2', 0);
-    this.key.position.set(9, 16, -28);
+    this.key.position.copy(KEY_FROM);
     this.key.target.position.set(0, 0, 2);
     this.group.add(this.key, this.key.target);
     this.fill = new THREE.HemisphereLight('#B8C6D8', '#120F16', 0);
     this.group.add(this.fill);
   }
 
-  update(day: number) {
+  /** o.curtain false hides this curtain (one-window.ts draws the window by day behind the phone); o.from moves the
+   *  daylight's key to where that window is (world), so the light comes from the window you see */
+  update(day: number, o: { curtain?: boolean; from?: THREE.Vector3 } = {}) {
     this.group.visible = day > 0.001;
+    this.curtain.visible = o.curtain ?? true;
     this.mat.color.copy(TINT).multiplyScalar(GLOW * day);
     this.key.intensity = KEY * day;
+    if (o.from) this.key.position.copy(o.from);
+    else this.key.position.copy(KEY_FROM);
     this.fill.intensity = FILL * day;
   }
 }

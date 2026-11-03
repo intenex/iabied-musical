@@ -963,6 +963,9 @@ function drawHealth(c: CanvasRenderingContext2D, W: number, H: number, t: number
 
 // ---------------------------------------------------------------- S7 SCAN: a month later, the report, the footnote
 export const SCAN = { card: { x: 16, y: 210, w: SCREEN_W - 32, h: 470 }, thumb: { x: 32, y: 282, w: 128, h: 240 } };
+/** the scan card's footnote (UI points from the card's left and bottom edges): its inset, baseline, type size, and the
+ *  short rule above it (its height above the bottom, its width) */
+const FOOT = { x: 22, base: 22, size: 11.5, rule: 44, ruleW: 56 };
 
 /** where the 12 marks sit on the body outline (fractions of the thumbnail; none on the face) */
 const MARKS: [number, number][] = [
@@ -1075,14 +1078,19 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
   txt(c, BR_SCAN.drugs, { x: fx, y: Th.y + 186, w: fw, h: 34 }, 'scan-drugs', { weight: 700, maxSize: 17, minSize: 9, maxLines: 2, align: 'left' });
   c.fillStyle = tone(UI.text2, 0.35 + 0.65 * da);
   txt(c, BR_SCAN.drugsSub, { x: fx, y: Th.y + 220, w: fw, h: 20 }, 'scan-drugs-sub', { weight: 500, maxSize: 13, minSize: 8, maxLines: 1, align: 'left' });
-  // the footnote, small, at the bottom of the card
+  // the footnote, small, at the bottom of the card under a short rule, as a printed report sets its fine print; on the
+  // whisper "It cures Alzheimer's, though" (the cut-in) it brightens from the card's grey to the ink (sweep 7: a grey
+  // highlight pill behind it read as a placeholder bar in the cut-in)
   const fa = seg(t, T.laterEnd - 0.2, T.laterEnd + 0.2);
   const hl = seg(t, T.it - 0.1, T.it + 0.25);
-  c.fillStyle = tone('#2A2A31', hl * 0.9);
-  rr(c, C.x + 14, C.y + C.h - 40, C.w - 28, 26, 7);
-  c.fill();
-  c.fillStyle = tone(UI.text2, fa * (0.75 + 0.25 * hl));
-  line(c, BR_SCAN.footnote, C.x + 22, C.y + C.h - 22, C.w - 44, 'scan-footnote', { size: 11.5, weight: 520, italic: false });
+  c.fillStyle = tone(UI.text3, fa);
+  c.fillRect(C.x + FOOT.x, C.y + C.h - FOOT.rule, FOOT.ruleW, 1);
+  c.fillStyle = tone(UI.text2, fa * (1 - hl));
+  line(c, BR_SCAN.footnote, C.x + FOOT.x, C.y + C.h - FOOT.base, C.w - 2 * FOOT.x, 'scan-footnote', { size: FOOT.size, weight: 520, italic: false });
+  if (hl > 0) {
+    c.fillStyle = tone(UI.text, fa * hl);
+    line(c, BR_SCAN.footnote, C.x + FOOT.x, C.y + C.h - FOOT.base, C.w - 2 * FOOT.x, 'scan-footnote', { size: FOOT.size, weight: 520, italic: false });
+  }
   c.restore();
 }
 

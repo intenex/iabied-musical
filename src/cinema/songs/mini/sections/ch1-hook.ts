@@ -4,7 +4,7 @@ import type { SubFrame, Cinema } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01 } from '../../../kit/anim.ts';
 import { springKick, minJerk } from '../../../kit/motion.ts';
-import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
+import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
 import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, suggestLayout, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
 import { drawResources, resourceLog, resourcesHeight } from '../../../heroes/mn-resources.ts';
@@ -17,6 +17,7 @@ import { WindowBubbles } from './ch1-bubbles.ts';
 import type { HookTimes } from './ch1-time.ts';
 import { spotTime } from './lyric-spot.ts';
 import { NightWindow } from './one-window.ts';
+import { Lap } from './ch1-lap.ts';
 
 /**
  * THE HOOK (builder B): ch1 and ch2 share this choreography (ch1.ts and
@@ -87,6 +88,13 @@ function cruise(u: number, r: number) {
   if (u > 1 - r) return 1 - V * ((1 - u) / 2 - (r / (2 * Math.PI)) * Math.sin((Math.PI * (1 - u)) / r));
   return V * (r / 2 + (u - r));
 }
+/** ORB (sweep 7): your lap behind the phone as the camera pulls out (it ended on a small phone in a black void): the
+ *  jeans, far out of focus, the right pocket's mouth curving up from under your hand (ch1-lap.ts), laid under ORB's END
+ *  line of sight (down the screen's normal; the phone is 'held' 3.2 units above the sheet): HEIGHT = the thighs' tops
+ *  above the sheet (world units); AMT its brightness, LENS its self-defocus (aperture, world units) */
+const LAP_HEIGHT = 1.2;
+const LAP_AMT = 1;
+const LAP_LENS = 0.035;
 /** POCKET: the phone's x in the pocket, its start height (units above the scoop) and how far its top stands
  *  proud of the scoop at rest; the camera (offset from the scoop's centre) */
 const POCKET_X = 0.1;
@@ -115,14 +123,22 @@ const CHIP_CAM = { fill: { l: 0.92, p: 0.76 }, aimY: { l: 410, p: 345 }, shift: 
 /** the read-along's x in 16:9 for the phone shots with the phone shifted right */
 const LYRIC_X = 0.27;
 /** ch2 CHIP opens close on the RESOURCES widget and the news (fill, aim in UI points), then tilts to CHIP_CAM */
-const CHIP_RES = { fill: { l: 1.65, p: 1.02 }, aimY: { l: 210, p: 250 } };
+// (sweep 7, 16:9: 1.4 / 230, was 1.65 / 210: the tilt down to the chip peaked at 32 px a frame)
+const CHIP_RES = { fill: { l: 1.4, p: 1.02 }, aimY: { l: 230, p: 250 } };
 /** ch2 CHIP: the tilt from the widget down to the chip starts this long after the shot opens and ends this long
  *  before "AIs" (s) */
-const CHIP_TILT = { after: 0.05, before: 0.25 };
+const CHIP_TILT = { after: 0.0, before: 0.15 };
+/** CHIP (sweep 7): the phone held up in bed ('lying', as ONE: the cameras frame its rest pose, so the framing, the
+ *  thumb and the tap are the same in the phone's frame), with ONE's bedroom window across the room behind it, fixed
+ *  for the shot and framed in its END camera (CHIP_CAM): 16:9 upper left, above the read-along (TOOL_CHIP_SPOT, low
+ *  left), the hand's side dark; 9:16 behind the phone, its lights in the side strips. `behind` = units behind the
+ *  camera's target, `at` = the opening's centre in the frame; AMT its brightness, LENS its self-defocus */
+const CHIP_POSE: PoseName = 'lying';
+const CHIP_WINDOW = { l: { behind: 45, at: [-0.5, 0.5] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
+const CHIP_WINDOW_AMT = 0.7;
+const CHIP_WINDOW_LENS = 0.06;
 /** where the thumb waits (UI points, lift mm) until it reaches for a chip */
 const THUMB_REST = { x: 430, y: 490, lift: -2 };
-/** close room shots: A's soft city bokeh behind the phone (depth where the room is black) */
-const BACKDROP = 0.7;
 /** RIPPLE: the ripple's speed (m/s) and the camera */
 const RIPPLE_SPEED = 230;
 const RIPPLE_CAM = { l: { a: V(-90, 130, 130), b: V(-84, 124, 118), look: V(0, 10, -10), fov: 38 }, p: { a: V(-90, 140, 140), b: V(-84, 134, 128), look: V(0, 14, -10), fov: 56 } };
@@ -160,7 +176,9 @@ const CROWD_GRADE = { grain: 0.1, halation: 0.4, bloom: 0.55, vignette: 0.45, ab
  *  faded in as a smear under the orb and jumped on the cut.) */
 const TOOL_CHIP_SPOT = { l: 0.86, p: 0.118, x: LYRIC_X, width: 0.42 };
 const LYRIC_PLACE: Record<Shot, { l: number; p: number; x?: number; width?: number }> = {
-  ORB: { l: 0.86, p: 0.82 },
+  // 16:9 low left, beside the phone (sweep 7: centred, "SABLE-MINI" and the "mini" echo lay on the phone's lower bezel
+  // as the camera pulled out, 52.3 / 111.0); 9:16 under the phone
+  ORB: { l: 0.86, p: 0.82, x: LYRIC_X, width: 0.42 },
   // low on the plain denim below the pocket (at the top, the stacked lines ran off the frame)
   POCKET: { l: 0.86, p: 0.84 },
   // (the city shots at the pocket's height: "in your pocket" and "(pocket)" are still on screen at the cut to CITY and
@@ -234,6 +252,8 @@ interface State {
   bubbles: WindowBubbles;
   /** ONE: the bedroom window behind the phone */
   win: NightWindow;
+  /** ORB: your lap behind the phone */
+  lap: Lap;
   /** the windows that pop bubbles in DRIFT (two waves), and those that get HUD ✓ marks in RIPPLE */
   driftWins: WindowRef[];
   /** the edge tower the city shots get close to: its +z face (crowd coords) */
@@ -346,6 +366,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       ctx.group.add(bubbles.group);
       const win = new NightWindow(ctx.cin);
       ctx.group.add(win.group);
+      const lap = new Lap(ctx.cin);
+      ctx.group.add(lap.group);
       // windows for the drift's bubbles (facing the drift camera, nearest its path first) and the ripple's ✓ marks
       const portrait = ctx.cin.portrait;
       const W = (v: THREE.Vector3) => v.clone().add(CROWD_AT);
@@ -370,7 +392,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         .windows({ lit: cfg.lit, facing: W(rc.a), near: W(V(0, 20, 0)), max: 2000, minFloor: 2 })
         .filter((r) => (seenB.has(r.b) ? false : (seenB.add(r.b), true)))
         .slice(0, 60);
-      ST.set(ctx, { T, phone, orb, pocket, badge, crowd, bubbles, win, driftWins, facade, markWins, resources: cfg.resources ? resourceLog(ctx.clock) : null });
+      ST.set(ctx, { T, phone, orb, pocket, badge, crowd, bubbles, win, lap, driftWins, facade, markWins, resources: cfg.resources ? resourceLog(ctx.clock) : null });
     },
 
     prepare(ctx, t) {
@@ -400,7 +422,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
 
     update(ctx: SectionCtx, sub: SubFrame) {
       const st = ST.get(ctx)!;
-      const { T, phone, orb, pocket, badge, crowd, bubbles, win } = st;
+      const { T, phone, orb, pocket, badge, crowd, bubbles, win, lap } = st;
       const cin = ctx.cin;
       const P = cin.portrait;
       const k = P ? 'p' : 'l';
@@ -419,6 +441,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       orb.mesh.visible = shot === 'ORB' || shot === 'TOOL';
       bubbles.group.visible = shot === 'DRIFT';
       win.group.visible = shot === 'ONE';
+      lap.group.visible = shot === 'ORB';
       cin.scene.background = new THREE.Color(0, 0, 0);
 
       let pos = new THREE.Vector3();
@@ -429,13 +452,19 @@ export function hookSection(cfg: HookCfg): CinemaSection {
 
       if (shot === 'ORB' || shot === 'TOOL') {
         phone.update(t, { pose: 'held', shake: 0.004 });
+        const rSmall = (SCREEN_ORB.r / UI.h) * 1.4369;
+        if (shot === 'ORB') {
+          // the lap, framed in the shot's end camera (the shrink done: down the screen's normal at the screen orb)
+          const Se = phone.restPtToWorld(SCREEN_ORB.x, SCREEN_ORB.y);
+          const camE = Se.clone().addScaledVector(phone.restNormal(), rSmall * 0.3 + ORB_CAM[k] * SHRINK.end);
+          lap.place(camE, Se, LAP_HEIGHT);
+        }
         const S = phone.ptToWorld(SCREEN_ORB.x, SCREEN_ORB.y);
         const n = phone.screenNormal();
         const up = phone.screenUp();
         const right = new THREE.Vector3().crossVectors(up, n).normalize();
         // the shrink: radius falls exponentially (it reads as steady), the orb sinks onto the glass
         const s = shot === 'ORB' ? cruise(seg(t, Math.max(T.start + SHRINK.open, T.sable1 - SHRINK.lead), b.pocket - SHRINK.tail), SHRINK.ramp) : 0;
-        const rSmall = (SCREEN_ORB.r / UI.h) * 1.4369;
         // TOOL: "(mini)" squashes it small for a beat
         const squash = shot === 'TOOL' && Number.isFinite(T.mini2) ? 0.22 * Math.sin(Math.PI * clamp01((t - T.mini2) / 0.55)) * (t > T.mini2 ? 1 : 0) : 0;
         const badgeHit = shot === 'TOOL' ? springKick(t, T.tool + 0.02, BADGE.press.freq, BADGE.press.zeta) : 0;
@@ -511,13 +540,23 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       } else if (shot === 'CHIP') {
         const L = suggestLayout(CHIP_RECT).chip;
         const thumb = t > T.ais - 0.65 ? phone.tapAt(t, [{ x: L.x + L.w * 0.62, y: L.y + L.h / 2, t: T.ais }], THUMB_REST) : null;
-        phone.update(t, { pose: 'held', thumb, taps: [T.ais], rest: THUMB_REST, shake: 0.004, bright: 0.85, backdrop: BACKDROP });
+        phone.update(t, { pose: CHIP_POSE, thumb, taps: [T.ais], rest: THUMB_REST, shake: 0.004, bright: 0.85, backdrop: 0, roomWindow: false });
         const fovC = P ? 34 : 26;
+        // the window, framed in the shot's end camera (CHIP_CAM; placed after phone.update: the pose is set)
+        {
+          const Fe = phone.framing('screen', { fill: CHIP_CAM.fill[k], v: CHIP_CAM.aimY[k] / UI.h, fov: fovC });
+          const ne = phone.restNormal();
+          const re = new THREE.Vector3().crossVectors(phone.restUp(), ne).normalize();
+          const de = Fe.pos.distanceTo(Fe.target);
+          const se = re.multiplyScalar(-CHIP_CAM.shift[k] * de * Math.tan(THREE.MathUtils.degToRad(fovC / 2)) * (cin.W / cin.H));
+          win.place(Fe.pos.clone().add(se), Fe.target.clone().add(se), Fe.fov, cin.W / cin.H, P, CHIP_WINDOW[k]);
+        }
         const u = smooth(seg(t, b.chip, b.ripple));
         // ch2: start close on the RESOURCES widget and the news (it has grown all through v2), tilt down to the
         // chip as "AI involvement: none" types in
         const tilt = cfg.resources ? minJerk(seg(t, b.chip + CHIP_TILT.after, T.ais - CHIP_TILT.before)) : 1;
-        const fill = cfg.resources ? lerp(CHIP_RES.fill[k], CHIP_CAM.fill[k], tilt) : CHIP_CAM.fill[k];
+        // (the fill eases in log: an even zoom)
+        const fill = cfg.resources ? Math.exp(lerp(Math.log(CHIP_RES.fill[k]), Math.log(CHIP_CAM.fill[k]), tilt)) : CHIP_CAM.fill[k];
         const aimY = cfg.resources ? lerp(CHIP_RES.aimY[k], CHIP_CAM.aimY[k], tilt) : CHIP_CAM.aimY[k];
         const F = phone.framing('screen', { fill, v: aimY / UI.h, fov: fovC });
         const n = phone.restNormal();
@@ -612,7 +651,10 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const p0 = T.post[0];
         const beatCut = !cfg.drift && p0 ? smooth(seg(t, p0.t1 + 0.1, T.end - 0.15)) : 0;
         win.update({ t, amt: 1 - 0.55 * beatCut, breath, aviation: aviationPulse(t) });
+      } else if (shot === 'CHIP') {
+        win.update({ t, amt: CHIP_WINDOW_AMT, breath, aviation: aviationPulse(t), aperture: CHIP_WINDOW_LENS });
       }
+      if (shot === 'ORB') lap.update({ amt: LAP_AMT, aperture: LAP_LENS });
       // crowd.update reads the camera: do it again after the shot so the sky sits on this camera
       if (inCity) {
         const lit = shot === 'CITY' || shot === 'CITY2' ? litAt(T, cfg, t) : cfg.lit;
