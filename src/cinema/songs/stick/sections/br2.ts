@@ -109,6 +109,9 @@ const D_OPEN = { l: { pos: [0.0, 0.06, 1.12], tgt: [0.02, -0.08, 0] }, p: { pos:
  *  of C's view (so its dark ring never shows empty) and glows on "AI" */
 const POST_INK_DUR = 1.0;
 const INVESTOR_LAG = 0.0;
+/** D: the investor's warm edge glow (hc-silhouette's `glow`, an emissive over the whole paper): low, so the black-paper
+ *  silhouette reads black against the sea band (sweep 7: at 0.7 it read as a tan cut-out, at 0.12 red-brown) */
+const INVESTOR_GLOW = 0;
 /** D: coins leave the investor from "sent"; the counter rolls from "fifty" to the end of "thousand" */
 const COINS = 14;
 /** E: the stamp lands on "happened" + STAMP_LAG; it holds STAMP_HOLD and lifts away over STAMP_LIFT */
@@ -674,7 +677,7 @@ const section: CinemaSection = {
     W.investor.root.rotation.set(-(1 - Math.min(1, iu)) * 1.5, -0.25, 0);
     W.investor.root.scale.setScalar(Math.max(0.001, iu));
     W.investor.root.visible = iu > 0.001 && cardsOn;
-    W.investor.update({ t, glow: 0.7 });
+    W.investor.update({ t, glow: INVESTOR_GLOW });
     const wu = popUp(t, T.he - 0.35, 0.4, 1.3);
     const walP = ll(P ? PLACE.walletP : PLACE.wallet, 0);
     W.wallet.card.set({ pos: walP, scale: 0.6 * Math.max(0.001, wu), tilt: -(1 - Math.min(1, wu)) * 1.5, yaw: 0.2, draw: smooth(seg(t, T.he - 0.2, T.sent + 0.3)), lift2: 0.1 + 0.4 * hit(t, T.thousandEnd, 0.5), show: wu > 0.001 && cardsOn ? 1 : 0 });
