@@ -1,0 +1,1 @@
+critic-f (2026-11-02): No. 19 done (19.md, 16:9 full pass, 9:16 provisional from the older master); No. 18 partial (18.md, 16:9 sheets + 4 frames, no 9:16, no 12 fps strips); No. 16 and No. 17 not started.

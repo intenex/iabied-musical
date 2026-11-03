@@ -38,12 +38,15 @@ import { bandOf, fitBegin, fitCard, fitEnd, fitGround, fitRow, fitting, inkOf, u
  *   to the scene (No. 19): each word drawn in the designer's brown ink, then worked as it's sung,
  *   the needle travelling along it: stem stitch in madder wool (the narrator) or walnut wool (the
  *   skeptic), couched gold thread (the choir), cross stitch (the prayer); use with 'wool' / 'woolUp'
+ * 'traffolyte' = white engraved caps cut through a black traffolyte label strip held by two screws, each word filling
+ *   with lamp light as it's sung (No. 14's engineer, sung: the control room's own engraved plates, SPEED, NARROW
+ *   MARGINS, SPARK DISPLAY); use with the 'plate' font
  */
 export type LyricTheme =
   | 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight'
   | 'bandRed' | 'bandInk' | 'bandGold' | 'bandBlue' | 'print' | 'intertitle' | 'singalong' | 'neon' | 'neonGold' | 'enamel' | 'cardRed' | 'cardBone'
-  | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler';
-export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp';
+  | 'stitchRed' | 'stitchInk' | 'goldwork' | 'sampler' | 'traffolyte';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans' | 'roman' | 'tube' | 'card' | 'wool' | 'woolUp' | 'plate';
 
 export interface LyricLook {
   /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
@@ -93,11 +96,49 @@ export interface LyricLook {
    * (key it to the cut, not to t), or a line could come back once the look stops setting it.
    */
   goneBy?: number;
+  /**
+   * an identical repeat cross-fades in place instead of stacking. When a lead line has the same words as the lead
+   * line before it (case and punctuation aside), both styled by this call, and arrives while that one is still up,
+   * the older copy doesn't rise out of its way: it stays on the anchor, on top, and fades out over REPEAT_XFADE
+   * from the moment the repeat arrives, or once its last word has lit (REPEAT_HOLD after it starts) if that's later
+   * (before its last word ends, if need be: only here); the repeat fades in under it on the same spot with no rise,
+   * blur or light sweep, so every sung word lights and the highlight simply starts over. For a chanted refrain (No.
+   * 01's "IF ANYONE BUILDS IT, EVERYONE DIES" x3, where a blurred copy sat under the identical new line for ~0.3 s).
+   * Opt-in; off by default.
+   */
+  repeatInPlace?: boolean;
+  /**
+   * the least room (px at 1080: design units, like the grounds' paddings) a panel keeps from the frame's top and sides.
+   * Opt-in, for a film whose panels crowd the frame (No. 17: 64). A line wraps narrower if its panel, with the
+   * panel's own side padding (groundSide), would come closer than this to the frame's sides (the default width, 0.86
+   * of a 9:16 frame, brought No. 17's two-row enamel plates to ~20 px from its edges); and when the panel grows toward
+   * the top (on a 'high' line, the older line rises above the newest as it leaves: No. 17's backer came to ~8 px from
+   * the top at 149.4), the panel and all its lines move down together to keep this room, easing back up as the older
+   * line goes (the panel's own SLIP_SETTLE). Panels only: not the soft scrim, No. 15's banderole (its tails overhang)
+   * or No. 18's cards.
+   */
+  frameRoom?: number;
 }
 
 /** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
  * size, counting the scale-up and the chromatic split (a word space is ~0.25 em; 0.05 keeps a clear gap) */
 const POP_ROOM = 0.05;
+/** the chromatic split's widest offset at a word's onset (each fringe copy, as a fraction of the type size): `em`, shrunk
+ * with a long word's pop (POP_ROOM). Big Shoulders' counters and letter gaps are so narrow that a short word, whose split
+ * nothing shrank, closed them: No. 11's "IN" (167.9 s) flashed as a red/white/blue striped block for three frames, and
+ * "I'M" as a solid slab. On that face the split stops at `display`, the split a four-letter word already gets there
+ * ("YOUR"), so only short display words change (mv7, 2026-11-03).
+ * In 9:16 the fringes are laid over the letters (source-over, not added as light), so even capped they painted a short
+ * word's letters blue, its last letter whole where the sweep hadn't reached (No. 11's "IN" at 167.9 s, 1080x1920): there
+ * a short display word (one whose split the `display` cap trims) splits only `portrait`, and its letters are inked
+ * again over the fringes, so the colour shows only past their edges (mv7, 2026-11-03) */
+const SPLIT = { em: 0.09, display: 0.045, portrait: 0.025 };
+/** the light blade at the sweep edge lights letters, not air: across a hyphen or dash inside a word (an open gap the
+ * height of the type) it fades out, easing over this much of the type size at each end of the mark (No. 11's
+ * "SABLE-MINI" at 166.9 s drew a free-standing vertical bar through its hyphen; mv7, 2026-11-03) */
+const BLADE_DASH_EASE = 0.06;
+/** hyphens and dashes the blade fades across */
+const DASHES = /[-\u2010-\u2015\u2212]/;
 /** how long the song's last sung line stays after its last word (any other line leaves 0.7 s after), unless a look sets `lastHold` */
 const LAST_HOLD = 2.2;
 /** after an outgoing line has faded, how long the scrim/slip takes to ease back to the newer line's width
@@ -110,6 +151,38 @@ const SLIP_SETTLE = 0.25;
 const FIRED_HANDOFF = 2 / 30;
 /** how long a `clearFirst` line waits for the older line to rise clear (the 0.3 s easeOut rise is ~96 % done) */
 export const CLEAR_FIRST = 0.2;
+/**
+ * `clearFirst` hand-offs (mv7, 2026-11-03): the older line is gone, or nearly, when the newer one starts to draw. It
+ * used to keep the usual minimum stay (its last word + 0.25 s), so it held ~0.3-0.55 s into the newer line (No. 07's
+ * "...nations do!" -> "The economists...", 35.36-35.65). Now:
+ *   - `exit`: once its last word has ended, the older line fades out over at least this long (s);
+ *   - `overlap`: and it may still show at most this long after the newer line starts to draw (s), when its last
+ *     word allows (a line sung straight into the next can't go before its last word ends + `exit`);
+ *   - `lead`: the newer line waits CLEAR_FIRST, and longer while the older one is still fading, but it always
+ *     arrives at least this long before its own first word (s).
+ * So the two show together for `overlap`, or for `exit` + `lead` minus the gap between the older line's last word
+ * and the newer one's first, whichever is longer (0.22 s for a line sung straight into the next).
+ */
+const CLEAR = { exit: 0.1, overlap: 0.12, lead: 0.12 };
+/**
+ * `clearFirst` on a panel (mv7-kit6, 2026-11-03): the newer line swaps in place for the older one (docs/09-lyrics.md ›
+ * clearFirst › On a panel). The panel stays drawn throughout and the two lines' words never show in the same frame:
+ *   1. `out`: the older line's words fade out where they are, over this long (s), once its last word has ended;
+ *   2. `ease`: then the panel eases (smoothstep) from the older line's room to the newer one's over this long (s), with
+ *      no words on it, when the newer line needs more room; when it needs less, the panel eases over this long while
+ *      the newer words show (it still holds them whole);
+ *   3. `in`: then the newer line's words fade in where they'll stay (no rise), over this long (s), whole on the panel,
+ *      ideally done before its first word; with room to spare it starts at the kit's usual read-ahead (0.4 s before).
+ * When the two lines are too close for that, the three times shrink together toward `min` (2 frames each); closer
+ * still, the older line starts to go before its last word ends (but not until that word has lit, REPEAT_HOLD), and
+ * only then does the newer line arrive late. (mv7-kit5 cross-faded the two in place for ~0.15 s, word over word, and
+ * drew the newer line while the panel was still growing to it: No. 13's slips at 13.98 and 100.6.)
+ */
+const SWAP = { out: 0.08, ease: 0.2, in: 0.08, min: 2 / 30 };
+/** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
+const REPEAT_XFADE = 0.25;
+/** `repeatInPlace`: how long the older copy's last word shows lit before its cross-fade may start (s), so it's seen lighting */
+const REPEAT_HOLD = 0.08;
 
 /**
  * THE UNSUNG WORDS (the read-ahead): how a line's not-yet-sung words are drawn, per theme. They used to be the
@@ -157,6 +230,7 @@ const UNSUNG: Record<LyricTheme, { ink: string; rim?: string }> = {
   stitchInk: { ink: 'rgba(104,74,46,0.62)' },
   goldwork: { ink: 'rgba(104,74,46,0.62)' },
   sampler: { ink: 'rgba(104,74,46,0.55)' },
+  traffolyte: { ink: 'rgba(236,232,220,0.66)' },
 };
 /** the unsung words' rim (UNSUNG.rim): its blur and its drop below the letters, as fractions of the type size
  * (resolution-independent: scaled with the HUD), and how many times it's laid (each pass darkens it near the letters) */
@@ -248,6 +322,9 @@ const PAL: Record<LyricTheme, Palette> = {
   stitchInk: { hot: '#A88462', deep: '#1E140C', lit: '#5C3E27', accent: '#2F3F5E', glow: '#46301F', scrim: 'rgba(0,0,0,0)', fringeA: '#46301F', fringeB: '#46301F' },
   goldwork: { hot: '#FFF2C0', deep: '#5E430F', lit: '#C99A33', accent: '#8E2E22', glow: '#FFC94A', scrim: 'rgba(0,0,0,0)', fringeA: '#C99A33', fringeB: '#C99A33' },
   sampler: { hot: '#6F86B4', deep: '#16223A', lit: '#33486F', accent: '#9C2B22', glow: '#33486F', scrim: 'rgba(0,0,0,0)', fringeA: '#33486F', fringeB: '#33486F' },
+  // an engraved label (No. 14): UNSUNG the white core cut through the black, `lit` that core with a lamp behind it,
+  // `hot` the lamp's filament at the sweep, `glow` its amber halo (the room's lamps), `scrim` the black traffolyte
+  traffolyte: { hot: '#FFF8E8', deep: 'rgba(0,0,0,0.85)', lit: '#FFE4AE', accent: '#FFB347', glow: '#FFB347', scrim: 'rgba(20,18,16,1)', fringeA: '#FFE4AE', fringeB: '#FFE4AE' },
 };
 
 /** a palette's unsung words (UNSUNG) */
@@ -268,6 +345,8 @@ const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean
   // Fraunces heavy enough to carry two or three rows of stitches in a stroke (No. 19's needlework)
   wool: { family: 'Fraunces', weight: 720, italic: true, upper: false, track: 0.025 },
   woolUp: { family: 'Fraunces', weight: 720, italic: false, upper: false, track: 0.025 },
+  // the engraver's condensed caps of No. 14's control-room plates (pc-room.ts plateCanvas: Big Shoulders 700, tracked 0.06)
+  plate: { family: 'Big Shoulders Display', weight: 700, italic: false, upper: true, track: 0.06 },
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -278,14 +357,16 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
+type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number };
 /**
  * when a line is on screen. `next` is the next line of the same kind (leads
  * among leads, backing among backing); `songLast` marks the last line of the
  * whole song, which holds a little longer (it's the last thing said). A
  * backing line with no later backing line is not the song's last line unless
- * nothing at all follows it.
+ * nothing at all follows it. (`outFrom`, an older copy's cross-fade start, and `replaces`, the copy a repeat takes
+ * the place of, are set only by `repeatInPlace`, in drawLyricsNow.)
  */
-function windowOf(line: TimedLine, next: TimedLine | undefined, songLast = !next, lastHold = LAST_HOLD) {
+function windowOf(line: TimedLine, next: TimedLine | undefined, songLast = !next, lastHold = LAST_HOLD): Win {
   const first = line.words[0]?.t0 ?? line.t0;
   const last = line.words[line.words.length - 1];
   const end = Math.max(last?.t1 ?? line.t1, (last?.t0 ?? line.t0) + 0.25);
@@ -416,9 +497,12 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   const f = FONTS[fontKey];
   const quiet = look.mode === 'quiet';
   const base = cin.portrait ? 50 : 56;
-  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
+  const k = (fontKey === 'display' ? 1.28 : fontKey === 'tube' ? TUBE.size : fontKey === 'card' ? FLIP.size : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.size : fontKey === 'plate' ? LABEL.size : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
   const size = base * k;
-  const maxW = cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72));
+  const theme = look.theme ?? defaultTheme(line);
+  // frameRoom: the line wraps narrower if its panel would come closer than that to the frame's sides
+  const side = look.frameRoom !== undefined ? groundSide(PAL[theme]) : null;
+  const maxW = Math.min(cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72)), side === null ? Infinity : cin.W - 2 * (look.frameRoom! + side) * (Math.min(cin.W, cin.H) / 1080));
   setFont(c, f, size);
   // (the ink and band below are measured from the alphabetic baseline and the left edge, as the rows are drawn,
   // whatever a section's hud left set)
@@ -453,9 +537,8 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
     row.cap = bandOf(c, 'H')[0];
     return row;
   });
-  const theme = look.theme ?? defaultTheme(line);
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
-  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : theme === 'singalong' ? 1.5 : 1.18);
+  const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : fontKey === 'plate' ? LABEL.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
   return { line, rows, size, font: f, pal: PAL[theme], quiet, maxW, space };
 }
@@ -486,10 +569,35 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const backs = all.filter(isBacking);
   const startOf = (l: TimedLine) => l.words[0]?.t0 ?? l.t0;
   const lastStart = Math.max(...all.map(startOf));
+  // repeatInPlace: does lead n repeat lead o (the one before it) word for word, both styled by this call, arriving while o is up?
+  const wordsOf = (l: TimedLine) => l.words.map((w) => w.text).join(' ').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const repeats = (o: TimedLine | undefined, n: TimedLine | undefined) =>
+    !!o && !!n && (!only || (only(o) && only(n))) && windowOf(n, undefined).appear < windowOf(o, n).vanish && wordsOf(o) === wordsOf(n);
   const win = (arr: TimedLine[], i: number) => {
     const w = windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
+    // repeatInPlace: the older copy cross-fades out over REPEAT_XFADE as its repeat arrives, but not before its last
+    // word has lit (REPEAT_HOLD); the repeat arrives in its place
+    if (look.repeatInPlace && arr === leads) {
+      if (repeats(arr[i], arr[i + 1])) {
+        const lastWord = arr[i].words[arr[i].words.length - 1];
+        w.outFrom = Math.max(windowOf(arr[i + 1], undefined).appear, (lastWord?.t0 ?? arr[i].t0) + REPEAT_HOLD);
+        w.vanish = w.outFrom + REPEAT_XFADE;
+      }
+      if (repeats(arr[i - 1], arr[i])) w.replaces = arr[i - 1];
+    }
+    // clearFirst: a line whose successor (drawn by this call) will wait for it leaves soon after its last word, so
+    // it's gone CLEAR.overlap after that successor starts to draw (CLEAR; the successor's wait is below)
+    if (look.clearFirst && arr === leads) {
+      const n = arr[i + 1];
+      if (n && (!only || (only(arr[i]) && only(n))) && !(look.repeatInPlace && repeats(arr[i], n))) {
+        const na = windowOf(n, undefined).appear;
+        if (w.vanish > na) w.vanish = Math.max(w.end + CLEAR.exit, Math.min(w.vanish, na + CLEAR_FIRST + CLEAR.overlap));
+      }
+    }
     // goneBy: gone by the cut (but never before its last word ends)
     if (look.goneBy !== undefined && w.appear < look.goneBy) w.vanish = Math.max(Math.min(w.vanish, look.goneBy), w.end);
+    // (a cut before the repeat arrives: the older copy leaves by it, as any line does)
+    if (w.outFrom !== undefined && w.outFrom >= w.vanish) w.outFrom = undefined;
     return w;
   };
   // the next line of any voice (a backing echo hands over to it across a section change)
@@ -514,6 +622,68 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (nextLead && startOf(nextLead) < w.vanish) w.vanish = Math.min(w.vanish, Math.max(w.end + BACK_YIELD, startOf(nextLead)));
     return w;
   };
+  // clearFirst on a panel (mv7-kit5): a swap is decided from the two lines' windows: lead i swaps lead i - 1 when both
+  // are styled by this call on the same panel and lead i's window opens before lead i - 1 has gone, a hand-off
+  const swapIn = (i: number) => {
+    if (!look.clearFirst || i < 1 || i >= leads.length) return false;
+    const o = leads[i - 1];
+    const n = leads[i];
+    if ((only && !(only(o) && only(n))) || (look.repeatInPlace && repeats(o, n))) return false;
+    const pal = layout(cin, clock, n, look, false).pal;
+    return panelInk(pal) && layout(cin, clock, o, look, false).pal === pal && win(leads, i).appear < win(leads, i - 1).vanish;
+  };
+  // does the newer line need more room on the panel than the older one, on any side? (where each sits on the anchor:
+  // its rows' advance and ink, their optical band and the karaoke underline, its block's height)
+  const grows = (o: Laid, n: Laid) => {
+    const al = look.align ?? 'center';
+    const room = (lay: Laid) => {
+      const bh = lay.rows[lay.rows.length - 1].y + lay.size;
+      const y0 = look.place === 'high' ? 0 : lay.size - bh;
+      const under = !lay.quiet && lay.pal !== PAL.singalong && !tubeInk(lay.pal) && lay.pal !== PAL.enamel && lay.pal !== PAL.traffolyte ? lay.size * 0.25 : 0;
+      const b = [Infinity, Infinity, -Infinity, -Infinity, bh];
+      for (const r of lay.rows) {
+        const rx = al === 'center' ? -r.width / 2 : al === 'left' ? 0 : -r.width;
+        b[0] = Math.min(b[0], rx + Math.min(0, r.inkL));
+        b[1] = Math.min(b[1], y0 + r.y - Math.max(r.inkA, r.band[0]));
+        b[2] = Math.max(b[2], rx + Math.max(r.width, r.inkR));
+        b[3] = Math.max(b[3], y0 + r.y + Math.max(r.inkD, r.band[1], under));
+      }
+      return b;
+    };
+    const [a, b] = [room(o), room(n)];
+    return b[0] < a[0] - 0.5 || b[1] < a[1] - 0.5 || b[2] > a[2] + 0.5 || b[3] > a[3] + 0.5 || b[4] > a[4] + 0.5;
+  };
+  // THE SWAP'S SCHEDULE (SWAP), from the two lines' windows: the older words go over [s, gone], the panel eases over
+  // [gone, gone + ease], the newer words come in over [arrive, shown]
+  type Plan = { s: number; gone: number; ease: number; arrive: number; shown: number };
+  const plans = new Map<number, Plan | null>();
+  const plan = (i: number): Plan | null => {
+    if (plans.has(i)) return plans.get(i)!;
+    let p: Plan | null = null;
+    if (swapIn(i)) {
+      const [o, n] = [leads[i - 1], leads[i]];
+      const [wo, wn] = [win(leads, i - 1), win(leads, i)];
+      const grow = grows(layout(cin, clock, o, look, false), layout(cin, clock, n, look, false));
+      const nom = [SWAP.out, grow ? SWAP.ease : 0, SWAP.in];
+      const low = [SWAP.min, grow ? SWAP.min : 0, SWAP.min];
+      const sum = (v: number[]) => v[0] + v[1] + v[2];
+      // the older line goes once its last word has ended and its own words are whole (a short line swapped in late)
+      const prev = plan(i - 1);
+      const whole = prev ? prev.shown : wo.appear + 0.3;
+      const from = Math.max(wo.end, whole);
+      const room = wn.first - from;
+      const d = room >= sum(nom) ? nom : room > sum(low) ? nom.map((x, k) => low[k] + (x - low[k]) * ((room - sum(low)) / (sum(nom) - sum(low)))) : low;
+      // with room to spare the newer words start at the usual read-ahead; too close even at `min`, the older line goes
+      // before its last word ends (once it has lit), and then the newer one arrives late
+      const lastT0 = o.words[o.words.length - 1]?.t0 ?? o.t0;
+      const s = room >= sum(low) ? Math.max(from, wn.first - 0.4 - d[0] - d[1]) : Math.max(lastT0 + REPEAT_HOLD, whole, wn.first - sum(low));
+      p = { s, gone: s + d[0], ease: grow ? d[1] : SWAP.ease, arrive: s + d[0] + d[1], shown: s + sum(d) };
+      // QA: a page that defines window.__lyricPlans gets each swap's schedule against the two lines' words
+      (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), grow, oEnd: wo.end, lastT0, first: wn.first, ...p });
+    }
+    plans.set(i, p);
+    return p;
+  };
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
@@ -521,6 +691,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         const w = arr === backs ? yieldBack(l, w0) : w0;
         const p = arr[i - 1];
         if (only && p && only(p) !== only(l)) w.appear = Math.max(w.appear, Math.min(w.first - 0.12, handed(arr, i - 1).vanish - 0.15));
+        // a panel swap (SWAP): the older line's words go over [s, gone]; the newer line is on the panel from s (its
+        // words wait until `arrive`: the wait below), so the panel always has a line holding it up
+        if (arr === leads) {
+          const out = plan(i + 1);
+          if (out) Object.assign(w, { outFrom: out.s, vanish: out.gone });
+          const sw = plan(i);
+          if (sw) w.appear = Math.min(w.appear, sw.s);
+        }
         return { l, w };
       })
       .filter(({ l, w }) => t >= w.appear && t <= w.vanish && (!mine || !only || only(l)));
@@ -544,22 +722,49 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // across a section change too: the outgoing section's line rises for the
   // incoming section's line even though another call draws it.
   const all2 = leadAll.map(({ l, w }) => ({ l, w, lay: layout(cin, clock, l, look, false), off: 0 }));
+  // repeatInPlace: line j is an identical repeat taking line j - 1's place, so it pushes nothing up
+  const inPlace = (j: number) => j > 0 && all2[j].w.replaces !== undefined && all2[j].w.replaces === all2[j - 1].l;
+  // clearFirst on a panel (mv7-kit4, No. 14's label, 2026-11-03): line j takes its predecessor's place on the panel
+  // instead of stacking under it. The older line fades where it is, the newer one draws once it has gone (the wait
+  // below), and the panel goes once from the older line's size to the newer one's as that one draws (the sizing
+  // below skips a line still waiting). It used to stack: the waiting line sized the panel from its window, so a
+  // short line between two longer ones (No. 14's "Speed?" at 201.06) had the strip shrink onto it and grow straight
+  // back, empty, before the next words drew.
+  // (the oldest line on screen swaps too when its predecessor has just gone: that one settles where it was, in place)
+  // (mv7-kit5: a swap is decided from the two lines' windows: `swapIn`, above)
+  const swaps = (j: number) => swapIn(leads.indexOf(all2[j].l));
   let push = 0;
   for (let j = all2.length - 1; j >= 0; j--) {
     if (look.place === 'high') {
       // hanging from the anchor: the newest takes it and each older line rises by its OWN height as
       // its successor arrives (by the successor's, a two-row line hung over a one-row successor: No. 17 at 143)
       const nxt = all2[j + 1];
-      if (nxt) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
+      if (nxt && !inPlace(j + 1) && !swaps(j + 1)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
       all2[j].off = push;
     } else {
       all2[j].off = push;
-      push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
+      if (!inPlace(j) && !swaps(j)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
     }
   }
-  // clearFirst: the older line started rising at the newer one's window (above);
-  // the newer one draws only once that rise is nearly done, so they never cross
-  if (look.clearFirst) for (let j = 1; j < all2.length; j++) all2[j].w = { ...all2[j].w, appear: all2[j].w.appear + CLEAR_FIRST };
+  // clearFirst: the older line started rising at the newer one's window (above); the newer one draws only once that
+  // rise is nearly done (CLEAR_FIRST), so they never cross, and later still while the older one fades, but at least
+  // CLEAR.lead before its own first word (CLEAR). Decided from the two lines' windows, not from what's on screen at
+  // t, so the wait holds after the older line has gone (it used to end there, and the newer line jumped ahead by
+  // CLEAR_FIRST). An in-place repeat doesn't wait.
+  // (a panel swap: the newer line's words come in over [arrive, shown], once the older words have gone and the panel
+  // holds the newer line whole: SWAP)
+  if (look.clearFirst)
+    all2.forEach((d) => {
+      const i = leads.indexOf(d.l);
+      if (i < 1 || (d.w.replaces !== undefined && d.w.replaces === leads[i - 1])) return;
+      const sw = plan(i);
+      if (sw) {
+        d.w = { ...d.w, appear: sw.arrive, inFor: sw.shown - sw.arrive };
+        return;
+      }
+      const pv = (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
+      if (pv > d.w.appear) d.w = { ...d.w, appear: Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
+    });
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
   const qaRows = (globalThis as { __lyricRows?: unknown[] }).__lyricRows;
@@ -575,26 +780,132 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         ws: d.lay.rows.flatMap((r) => r.words.map((w) => +w.w.toFixed(2))),
         sp: +d.lay.space.toFixed(2),
       });
+  // QA: a page that defines window.__lyricWins gets each drawn lead line's window as drawn (when it arrives and
+  // leaves, its words' span, whether the call's look sets clearFirst), for hand-off tables (docs/09-lyrics.md)
+  const qaWins = (globalThis as { __lyricWins?: unknown[] }).__lyricWins;
+  if (qaWins)
+    for (const d of drawn)
+      qaWins.push({ line: d.l.words.map((w) => w.text).join(' '), section: d.l.section, appear: d.w.appear, vanish: d.w.vanish, first: d.w.first, end: d.w.end, clearFirst: !!look.clearFirst });
   // bottom-anchored: the block's last row sits on the anchor; 'high' hangs from it
   const place = (d: (typeof all2)[number]) => (look.place === 'high' ? anchorY - d.off : anchorY - d.off - blockH(d.lay) + d.lay.size);
   const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: look.backFont ?? 'serif' }, true), w }));
   // scrim behind everything, sized to the text
-  let maxWidth = 0;
-  let span = 0;
-  let rise = 0;
   const newest = drawn[drawn.length - 1];
+  // (clearFirst on a panel: a line still waiting to draw doesn't size the panel yet, so the panel keeps the older
+  // line's size until the newer one draws: `swaps` above)
+  const sized = look.clearFirst && drawn.length && panelInk(drawn[0].lay.pal) ? drawn.filter((d) => t >= d.w.appear) : drawn;
+  const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
+  // backing vocals: an echo under (or over) the lead
+  let by0 = look.place === 'high' ? y + 6 : anchorY + (drawn.length ? 12 : 0) + (drawn.length ? backLays[0]?.lay.size ?? 0 : 0);
+  if (!drawn.length) by0 = anchorY;
+  // THE GROUND'S CENTRE (kit/lyricfit.ts): every ground (slip, scroll, card, slide, backer, plate, tape, scrim) is
+  // centred on the rows it carries as they're drawn: up and down on their optical band (the cap height to the
+  // baseline; a CJK face's own height), across on their ink (an italic leans past its advance). The lead lines at
+  // their place in the stack, the backing echoes under them, and a line that has just left while the ground eases
+  // back from it. Its size is unchanged (em-based, as designed); only where it sits. (It used to be placed from the
+  // em box with fixed nudges: the 'high' grounds hung ~28 px low under their words, the cards' own fix aside, and a
+  // backing echo moved every ground up by the echo's height.)
+  // (`latin`: the same rows' extent as if each were Latin type, cap height to baseline: what the grounds' sizes were
+  // designed round. A taller face, a CJK row, grows its ground by the difference, so it keeps the designed margins)
+  const optOf = (lay: Laid, y0: number, acc: FitBox | null, latin = false) => {
+    for (const r of lay.rows) {
+      const ry = y0 + r.y;
+      const rx = align === 'center' ? anchorX - r.width / 2 : align === 'left' ? anchorX : anchorX - r.width;
+      acc = unionBox(acc, latin ? [rx, ry - r.cap, rx, ry] : [rx + r.inkL, ry - r.band[0], rx + r.inkR, ry + r.band[1]]);
+    }
+    return acc;
+  };
+  // the room a set of lead lines takes on the ground, with the backing echoes under them: the widest lead row, the
+  // stack's span and rise, the newest line's height (what a 'high' ground hangs), the rows' optical box (and as Latin
+  // type), and the ink's own reach above and below (ascenders, descenders, and the karaoke underline wherever a row
+  // can carry it: a panel grows evenly until it keeps INK_ROOM inside its inner edge, GROUND_ROOM)
+  type Lead = (typeof all2)[number];
+  const roomOf = (set: Lead[]) => {
+    let w = 0;
+    let span = 0;
+    let rise = 0;
+    for (const d of set) {
+      w = Math.max(w, ...d.lay.rows.map((r) => r.width));
+      span = Math.max(span, d.off + blockH(d.lay));
+      rise = Math.max(rise, d.off);
+    }
+    const top = set[set.length - 1];
+    let opt: FitBox | null = null;
+    let optL: FitBox | null = null;
+    let inkTop = Infinity;
+    let inkBot = -Infinity;
+    const lay1 = (lay: Laid, y0: number) => {
+      opt = optOf(lay, y0, opt, false);
+      optL = optOf(lay, y0, optL, true);
+      const under = !lay.quiet && lay.pal !== PAL.singalong && !tubeInk(lay.pal) && lay.pal !== PAL.enamel && lay.pal !== PAL.traffolyte ? lay.size * 0.25 : 0;
+      for (const r of lay.rows) {
+        inkTop = Math.min(inkTop, y0 + r.y - r.inkA);
+        inkBot = Math.max(inkBot, y0 + r.y + Math.max(r.inkD, under));
+      }
+    };
+    for (const d of set) lay1(d.lay, place(d));
+    let byk = by0;
+    for (const b of backLays) {
+      lay1(b.lay, byk);
+      byk += blockH(b.lay) + 6;
+    }
+    return { w, span, rise, topH: top ? blockH(top.lay) : 0, opt: opt as FitBox | null, optL: optL as FitBox | null, inkTop, inkBot };
+  };
+  // clearFirst on a panel (mv7-kit5, mv7-kit6): through a swap the panel eases ONCE from the older line's room to the
+  // newer one's (SWAP), so it stays drawn and never jumps. Each swap still easing is a step from the room before it to
+  // the line that swapped in, run once the older words have gone; a newer line that needs more room comes in only once
+  // the ease is done. (kit4 sized the panel from every line drawn: it grew in the frame the newer line drew, No. 14's
+  // lamp questions; and the gone line, eased from below, sat a row above in a 'high' look: No. 18's print slip jumped
+  // 102 -> 164 px as the older line went, 185.73, 189.63.)
+  const roomAt = (() => {
+    const all = roomOf(sized);
+    if (!look.clearFirst || !drawn.length || !panelInk(drawn[0].lay.pal)) return all;
+    const steps = drawn.filter((d) => swapIn(leads.indexOf(d.l)));
+    if (!steps.length) return all;
+    // the line the first step swapped out: still drawn, or gone (where it sat: the step's place)
+    const i0 = leads.indexOf(steps[0].l) - 1;
+    const o = drawn.find((d) => d.l === leads[i0]) ?? { l: leads[i0], w: win(leads, i0), lay: layout(cin, clock, leads[i0], look, false), off: steps[0].off };
+    const states = [o, ...steps];
+    const others = sized.filter((d) => !states.includes(d));
+    const rooms = states.map((s) => roomOf([...others, s].sort((a, b) => leads.indexOf(a.l) - leads.indexOf(b.l))));
+    const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+    const mixBox = (a: FitBox | null, b: FitBox | null, kx: number, ky: number): FitBox | null =>
+      a && b ? [mix(a[0], b[0], kx), mix(a[1], b[1], ky), mix(a[2], b[2], kx), mix(a[3], b[3], ky)] : b ?? a;
+    let r = rooms[0];
+    steps.forEach((n, k) => {
+      const now = rooms[k + 1];
+      // (mv7-kit6: the panel eases once the older words have gone, over the swap's ease: SWAP)
+      const p = plan(leads.indexOf(n.l))!;
+      const x = seg(t, p.gone, p.gone + p.ease);
+      const kx = x * x * (3 - 2 * x);
+      const ky = kx;
+      r = {
+        w: mix(r.w, now.w, kx),
+        span: mix(r.span, now.span, ky),
+        rise: mix(r.rise, now.rise, ky),
+        topH: mix(r.topH, now.topH, ky),
+        opt: mixBox(r.opt, now.opt, kx, ky),
+        optL: mixBox(r.optL, now.optL, kx, ky),
+        inkTop: mix(r.inkTop, now.inkTop, ky),
+        inkBot: mix(r.inkBot, now.inkBot, ky),
+      };
+    });
+    return r;
+  })();
   // the scrim keeps an outgoing line's full room (width and height) while that line is still visible,
   // so its ends never hang past the paper, then eases back to the newer line over SLIP_SETTLE once it
   // has gone (below); keep() is no longer applied here
-  for (const d of [...drawn].reverse()) {
-    maxWidth = Math.max(maxWidth, ...d.lay.rows.map((r) => r.width));
-    span = Math.max(span, d.off + blockH(d.lay));
-    rise = Math.max(rise, d.off);
-  }
+  let maxWidth = roomAt.w;
+  let span = roomAt.span;
+  let rise = roomAt.rise;
   // (the lines that faded within SLIP_SETTLE, where they sat: the ground's centre eases back from them too)
   const gone: { lay: Laid; y: number; f: number }[] = [];
   if (drawn.length) {
     for (const g of leaving) {
+      // (an older copy that cross-faded into its repeat: the repeat holds the same room, so nothing to ease back from)
+      if (g.w.outFrom !== undefined) continue;
+      // (a line its successor swapped out on a panel: the swap's own ease above goes from its room)
+      if (swapIn(leads.indexOf(g.l) + 1)) continue;
       const x = seg(t, g.w.vanish, g.w.vanish + SLIP_SETTLE);
       const f = 1 - x * x * (3 - 2 * x);
       const lay = layout(cin, clock, g.l, look, false);
@@ -624,7 +935,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // faded holds it as it eases out, so close lines don't make the slip blink between them (No. 12 br 209.9)
   // (each holder's term: the drawn lines in order, then the faded lines, then the backing echoes)
   const grounds = [
-    ...drawn.map((d) => (d === newest ? seg(t, d.w.appear, d.w.appear + 0.25) * (holdsFor(d) ? 1 : 1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish)) : 1)),
+    // (a line swapping in on a panel arrives on the panel the swap holds up: SWAP)
+    ...drawn.map((d) => (d === newest ? (plan(leads.indexOf(d.l)) ? 1 : seg(t, d.w.appear, d.w.appear + 0.25)) * (holdsFor(d) ? 1 : 1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish)) : 1)),
     // (only a true hand-off: the newer line arrived before this one left; after a gap the newer line fades in on its own)
     ...(newest ? leaving.map((g) => (newest.w.appear <= g.w.vanish ? 1 : 0)) : []),
     ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
@@ -648,6 +960,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // a line its successor arrives on: its words hold until that successor starts to arrive (FIRED_HANDOFF)
   const handsAt = (d: (typeof all2)[number]) => {
     const i = leads.indexOf(d.l);
+    // (a line swapped out on a panel goes on the swap's own schedule: its outFrom and vanish, SWAP)
+    if (plan(i + 1)) return undefined;
     return holdsFor(d) ? (only ? handed(leads, i + 1) : win(leads, i + 1)).appear : undefined;
   };
   const fireOf = (d: (typeof all2)[number]): Fired | undefined => {
@@ -662,35 +976,9 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const others = heldBy(grounds.length - backLays.length + i);
     return { in: others, out: others, ground: vis, c: layer };
   };
-  const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
-  // backing vocals: an echo under (or over) the lead
-  let by0 = look.place === 'high' ? y + 6 : anchorY + (drawn.length ? 12 : 0) + (drawn.length ? backLays[0]?.lay.size ?? 0 : 0);
-  if (!drawn.length) by0 = anchorY;
-  // THE GROUND'S CENTRE (kit/lyricfit.ts): every ground (slip, scroll, card, slide, backer, plate, tape, scrim) is
-  // centred on the rows it carries as they're drawn: up and down on their optical band (the cap height to the
-  // baseline; a CJK face's own height), across on their ink (an italic leans past its advance). The lead lines at
-  // their place in the stack, the backing echoes under them, and a line that has just left while the ground eases
-  // back from it. Its size is unchanged (em-based, as designed); only where it sits. (It used to be placed from the
-  // em box with fixed nudges: the 'high' grounds hung ~28 px low under their words, the cards' own fix aside, and a
-  // backing echo moved every ground up by the echo's height.)
-  // (`latin`: the same rows' extent as if each were Latin type, cap height to baseline: what the grounds' sizes were
-  // designed round. A taller face, a CJK row, grows its ground by the difference, so it keeps the designed margins)
-  const optOf = (lay: Laid, y0: number, acc: FitBox | null, latin = false) => {
-    for (const r of lay.rows) {
-      const ry = y0 + r.y;
-      const rx = align === 'center' ? anchorX - r.width / 2 : align === 'left' ? anchorX : anchorX - r.width;
-      acc = unionBox(acc, latin ? [rx, ry - r.cap, rx, ry] : [rx + r.inkL, ry - r.band[0], rx + r.inkR, ry + r.band[1]]);
-    }
-    return acc;
-  };
+  // (the rows' optical box: the lead lines and the echoes as `roomAt` has them, then the lines that just left, eased out)
   const optAll = (latin: boolean) => {
-    let o: FitBox | null = null;
-    for (const d of drawn) o = optOf(d.lay, place(d), o, latin);
-    let byk = by0;
-    for (const b of backLays) {
-      o = optOf(b.lay, byk, o, latin);
-      byk += blockH(b.lay) + 6;
-    }
+    let o = latin ? roomAt.optL : roomAt.opt;
     if (o)
       for (const g of gone) {
         const q = optOf(g.lay, g.y, null, latin)!;
@@ -701,25 +989,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const opt = optAll(false);
   const optL = optAll(true);
   const taller = opt && optL ? Math.max(0, opt[3] - opt[1] - (optL[3] - optL[1])) : 0;
-  // the ink's own reach above and below (ascenders, descenders, and the karaoke underline wherever a row can carry
-  // it): a panel grows evenly until it keeps INK_ROOM inside its inner edge (GROUND_ROOM)
-  let inkTop = Infinity;
-  let inkBot = -Infinity;
-  const inkOfLay = (lay: Laid, y0: number) => {
-    const under = !lay.quiet && lay.pal !== PAL.singalong && !tubeInk(lay.pal) && lay.pal !== PAL.enamel ? lay.size * 0.25 : 0;
-    for (const r of lay.rows) {
-      inkTop = Math.min(inkTop, y0 + r.y - r.inkA);
-      inkBot = Math.max(inkBot, y0 + r.y + Math.max(r.inkD, under));
-    }
-  };
-  for (const d of drawn) inkOfLay(d.lay, place(d));
-  {
-    let byk = by0;
-    for (const b of backLays) {
-      inkOfLay(b.lay, byk);
-      byk += blockH(b.lay) + 6;
-    }
-  }
+  const { inkTop, inkBot } = roomAt;
   // QA (lyricfit.ts): the ground and the rows as drawn, for a page that asks (tools/mvqa/textfit.mts)
   fitBegin(
     THEME_OF.get(pal0) ?? '?',
@@ -729,16 +999,30 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     vis,
     all2.every(({ w }) => t >= w.appear + 0.3) && !leaving.length,
   );
+  // (QA, mv7-kit6: this call's panel and the words on it, for a page that defines window.__lyricPanel)
+  qaPanel = (globalThis as { __lyricPanel?: unknown[] }).__lyricPanel ? { theme: THEME_OF.get(pal0) ?? '?', vis, panel: null, lines: [] } : null;
+  // frameRoom: how far the panel and its lines move down to keep their room from the frame's top
+  let drop = 0;
   if (vis > 0 && opt) {
-    let totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH + taller;
+    let totalH = (look.place === 'high' ? roomAt.topH + rise : span) + backH + taller;
     const gx = (opt[0] + opt[2]) / 2;
-    const gy = (opt[1] + opt[3]) / 2;
+    const gy0 = (opt[1] + opt[3]) / 2;
     const size0 = (newest ?? drawn[0])?.lay.size ?? 56;
     const room = groundRoom(pal0, cin);
     if (room && Number.isFinite(inkTop)) {
-      const need = Math.max(room.top ? gy - inkTop : 0, inkBot - gy) + room.inset + INK_ROOM * size0;
+      const need = Math.max(room.top ? gy0 - inkTop : 0, inkBot - gy0) + room.inset + INK_ROOM * size0;
       const half = (totalH + room.padV) / 2;
       if (need > half) totalH += 2 * (need - half);
+    }
+    if (look.frameRoom !== undefined && room) drop = Math.max(0, look.frameRoom * (Math.min(cin.W, cin.H) / 1080) - (gy0 - (totalH + room.padV) / 2));
+    const gy = gy0 + drop;
+    // QA (mv7-kit6, tools: out/mv7-kit6/probe.mts): a page that defines window.__lyricPanel gets the panel's outline (its own
+    // width rule, groundSide, and its vertical room) and each line's words as drawn on it (drawLine: qaPanel)
+    const side = groundSide(pal0);
+    if (qaPanel && side !== null && room) {
+      const hw = maxWidth / 2 + side * (Math.min(cin.W, cin.H) / 1080);
+      const hh = (totalH + room.padV) / 2;
+      qaPanel.panel = [gx - hw, gy - hh, gx + hw, gy + hh];
     }
     // (a fading panel goes whole onto its layer, which is laid in at its strength below)
     const pa = layer ? 1 : vis;
@@ -747,6 +1031,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.singalong) lanternSlide(cin, gx, 'center', gy, maxWidth, totalH, pa, size0, pc);
     else if (tubeInk(pal0)) neonBacker(cin, gx, 'center', gy, maxWidth, totalH, pa, t, pal0, pc);
     else if (pal0 === PAL.enamel) enamelPlate(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
+    else if (pal0 === PAL.traffolyte) traffolytePlate(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
     else if (flipInk(pal0)) {
       // (the cards are their own ground)
     } else if (needleInk(pal0)) linenTape(cin, gx, 'center', gy, maxWidth, totalH, pa, size0, pc);
@@ -756,16 +1041,19 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.print) printSlip(cin, gx, 'center', gy, maxWidth, totalH, pa, pc);
     else scrim(cin, gx, 'center', gy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
+  // repeatInPlace: a repeat is drawn under the copy it replaces, which dissolves off it (its last word lights on top)
+  const order = [...drawn];
+  for (let k = 1; k < order.length; k++) if (order[k].w.replaces !== undefined && order[k].w.replaces === order[k - 1].l) [order[k - 1], order[k]] = [order[k], order[k - 1]];
   // (with a fading plate's layer: its own lines go on the layer, it's laid in, then any other line on top)
   const lines = (pick: (f: Fired | undefined) => boolean) => {
-    for (const d of drawn) {
+    for (const d of order) {
       const f = fireOf(d);
-      if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0, f);
+      if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d) + drop, align, look.pulse ?? 0, f);
     }
     let by = by0;
     backLays.forEach((b, i) => {
       const f = fireOfBack(i);
-      if (pick(f)) drawLine(cin, t, b.lay, b.w, anchorX, by, align, 0, f);
+      if (pick(f)) drawLine(cin, t, b.lay, b.w, anchorX, by + drop, align, 0, f);
       by += blockH(b.lay) + 6;
     });
   };
@@ -780,8 +1068,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     h.restore();
     lines((f) => !f);
   }
+  if (qaPanel) (globalThis as { __lyricPanel?: unknown[] }).__lyricPanel?.push(qaPanel);
+  qaPanel = null;
   fitEnd();
 }
+
+/** QA (mv7-kit6): the panel drawLyricsNow is drawing, and each line's words on it as drawLine draws them (their strength
+ * and their ink's box, the karaoke underline included), for a page that defines window.__lyricPanel */
+let qaPanel: { theme: string; vis: number; panel: FitBox | null; lines: { text: string; a: number; box: FitBox }[] } | null = null;
 
 /**
  * A line on a panel (panelInk: No. 17's enamel plate first, then every slip, scroll, card, slide, backer
@@ -850,18 +1144,18 @@ const needleInk = (p: Palette) => p === PAL.stitchRed || p === PAL.stitchInk || 
 /**
  * the grounds that are panels (a shape with an edge that reads as a thing the words are on): No. 11/14's
  * printout strip, No. 12's poem slip, No. 15's banderole, the print slip (15, 18, 19), No. 16's title card
- * and lantern slide, No. 17's neon backer and enamel plate, No. 19's linen tape. Their words are Fired
+ * and lantern slide, No. 17's neon backer and enamel plate, No. 19's linen tape, No. 14's engraved label. Their words are Fired
  * (they come and go with the panel). Not the soft scrim (no edge: never seen as an empty panel), nor
  * No. 18's flip cards (each card is its own word)
  */
 const panelInk = (p: Palette) =>
-  p === PAL.printout || p === PAL.washi || p === PAL.washiNight || bookInk(p) || cardInk(p) || tubeInk(p) || p === PAL.enamel || needleInk(p);
+  p === PAL.printout || p === PAL.washi || p === PAL.washiNight || bookInk(p) || cardInk(p) || tubeInk(p) || p === PAL.enamel || needleInk(p) || p === PAL.traffolyte;
 
 /**
  * a medium's own letters with no screen effects (No. 16's film cards, No. 17's enamel plate):
  * no entrance light line, no chromatic split, no extrusion, no bloom
  */
-const plain = (p: Palette) => cardInk(p) || p === PAL.enamel || flipInk(p) || needleInk(p);
+const plain = (p: Palette) => cardInk(p) || p === PAL.enamel || flipInk(p) || needleInk(p) || p === PAL.traffolyte;
 
 /** a small integer hash (0..1) for texture tiles, free of the sine hash's streaks */
 const ihash = (n: number) => {
@@ -1193,6 +1487,22 @@ const GROUND_PAD = {
   printSlip: { padV: 46, inset: PRINT_RULE.bottom },
   poemSlip: { padV: 40, inset: 7.5 },
 };
+/** `frameRoom`: how far a panel reaches past its words on each side (px at 1080), or null where the kit doesn't keep
+ * it off the frame's sides (the soft scrim has no edge, No. 15's banderole's tails overhang, No. 18's cards are their
+ * own ground). Each is its ground's own width rule (printoutSlip, printSlip, poemSlip, ...) */
+function groundSide(p: Palette): number | null {
+  if (p === PAL.printout) return 34 + 28;
+  if (p === PAL.print) return 32;
+  if (p === PAL.washi || p === PAL.washiNight) return 34;
+  if (p === PAL.intertitle) return CARD.padX;
+  if (p === PAL.singalong) return SLIDE.padX;
+  if (tubeInk(p)) return BACKER.padX;
+  if (p === PAL.enamel) return PLATE.padX;
+  if (needleInk(p)) return NEEDLE.padX;
+  if (p === PAL.traffolyte) return LABEL.padX;
+  return null;
+}
+
 function groundRoom(p: Palette, cin: Cinema): { padV: number; inset: number; top: boolean } | null {
   const k = Math.min(cin.W, cin.H) / 1080;
   const g = (padV: number, inset: number, top = true) => ({ padV: padV * k, inset: inset * k, top });
@@ -1200,6 +1510,7 @@ function groundRoom(p: Palette, cin: Cinema): { padV: number; inset: number; top
   if (p === PAL.singalong) return g(SLIDE.padTop + SLIDE.padBottom, SLIDE.keyline, false);
   if (tubeInk(p)) return g(2 * BACKER.padY, 2);
   if (p === PAL.enamel) return g(2 * PLATE.padY, PLATE.keyline + PLATE.keyW);
+  if (p === PAL.traffolyte) return g(2 * LABEL.padY, LABEL.bevel + LABEL.bevelW);
   if (needleInk(p)) return g(2 * NEEDLE.padY, 2);
   if (p === PAL.printout) return g(GROUND_PAD.printout.padV, GROUND_PAD.printout.inset);
   if (p === PAL.washi || p === PAL.washiNight) return g(GROUND_PAD.poemSlip.padV, GROUND_PAD.poemSlip.inset);
@@ -1547,9 +1858,14 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const c = fire?.c ?? cin.hud;
   const g = cin.glow;
   const { line, rows, size, font, pal, quiet } = lay;
-  const inP = easeOut(seg(t, win.appear, win.appear + 0.32));
+  // (`inFor`: a line swapping in on a panel fades in over the swap's own time, where it stays: SWAP)
+  const inP = easeOut(seg(t, win.appear, win.appear + (win.inFor ?? 0.32)));
+  // repeatInPlace: a repeat arrives where its identical older copy stands (no rise, blur or sweep; it fades in over
+  // REPEAT_XFADE) and that copy fades out where it stands (from `outFrom`, no rise or blur): a cross-fade in place
+  const inPlace = win.replaces !== undefined;
+  const outInPlace = win.outFrom !== undefined;
   // (fired words its successor arrives on hold until it starts to: FIRED_HANDOFF; the vanish is the same)
-  const outFrom = Math.max(win.vanish - 0.28, win.end);
+  const outFrom = win.outFrom ?? Math.max(win.vanish - 0.28, win.end);
   const outP = seg(t, fire?.handsAt !== undefined ? Math.min(Math.max(outFrom, fire.handsAt), win.vanish - FIRED_HANDOFF) : outFrom, win.vanish);
   if (inP <= 0 || outP >= 1) return;
   const words = line.words;
@@ -1565,16 +1881,18 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   g.textAlign = 'left';
   // (fired letters move with their panel: they rise in only on a panel something else holds up, and never
   // rise out past its top: an outgoing line fades where the stack holds it, inside the panel's room)
-  const rise = fire ? (1 - inP) * size * 0.45 * fire.in : (1 - inP) * size * 0.45 - outP * size * 0.5;
+  const inR = inPlace || win.inFor !== undefined ? 0 : 1 - inP;
+  const outR = outInPlace ? 0 : outP;
+  const rise = fire ? inR * size * 0.45 * fire.in : inR * size * 0.45 - outR * size * 0.5;
   // (what a fired line draws in the bloom overlay is off its panel's layer: it's laid in at the panel's strength)
   const gk = fire?.c ? fire.ground : 1;
   // fired letters arrive as one line (no per-word stagger) and, against the plate's own strength, are
   // whole whenever the plate comes or goes with them (their own fade only where it holds: Fired)
-  const fireIn = fire ? seg(t, win.appear, win.appear + 0.3) : 0;
+  const fireIn = fire ? seg(t, win.appear, win.appear + (win.inFor ?? (inPlace ? REPEAT_XFADE : 0.3))) : 0;
   const fireA = fire ? Math.min(1, ((1 - (1 - easeOut(fireIn)) * fire.in) * (1 - outP * fire.out)) / Math.max(fire.ground, 1e-3)) : 0;
   // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
-  if (sw > 0 && sw < 1 && !quiet && !plain(pal) && !tubeInk(pal)) {
+  if (sw > 0 && sw < 1 && !quiet && !plain(pal) && !tubeInk(pal) && !inPlace) {
     const r0 = rows[rows.length - 1];
     const rx0 = align === 'center' ? ax - r0.width / 2 : align === 'left' ? ax : ax - r0.width;
     const wmax = Math.max(...rows.map((r) => r.width));
@@ -1598,6 +1916,18 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   let cursor: { x: number; y: number; w: number; a: number } | null = null;
   // QA (lyricfit.ts): each row as drawn, at rest (no pop), with its optical band and the underline under it
   const qa: FitRow[] | null = fitting() ? [] : null;
+  // (QA, mv7-kit6: these words' strength and ink box on the panel being drawn: qaPanel)
+  if (qaPanel) {
+    const a = fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP);
+    const under = !quiet && pal !== PAL.singalong && !tubeInk(pal) && pal !== PAL.enamel && pal !== PAL.traffolyte ? size * 0.25 : 0;
+    let box: FitBox | null = null;
+    for (const r of rows) {
+      const rx = align === 'center' ? ax - r.width / 2 : align === 'left' ? ax : ax - r.width;
+      const ry = ay + r.y + rise;
+      box = unionBox(box, [rx + r.inkL, ry - r.inkA, rx + r.inkR, ry + Math.max(r.inkD, under)]);
+    }
+    if (a > 0 && box) qaPanel.lines.push({ text: line.words.map((w) => w.text).join(' '), a, box });
+  }
   rows.forEach((row) => {
     const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;
     const ry = ay + row.y + rise;
@@ -1611,7 +1941,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     row.words.forEach((rw, k) => {
       const w = words[rw.i];
       const x = rx + rw.x;
-      const stagger = fire ? fireIn : seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
+      const stagger = fire ? fireIn : inPlace ? seg(t, win.appear, win.appear + REPEAT_XFADE) : seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
       const alphaIn = fire ? fireA : easeOut(stagger) * (1 - outP);
       if (alphaIn <= 0) return;
       // a neon sign's word: glass until it's sung, then it strikes (no fill, no blur, no pop)
@@ -1634,11 +1964,16 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       const started = t >= w.t0 - 0.03;
       const dur = Math.max(0.12, Math.min(1.6, (w.t1 ?? w.t0 + 0.3) - w.t0));
       const fill = started ? clamp01((t - (w.t0 - 0.03)) / dur) : 0;
+      // an engraved label's word: the white core until it's sung, then lamp light fills it (no pop, split, blur or cursor)
+      if (pal === PAL.traffolyte) {
+        labelWord(c, g, rw.text, x, ry, rw.w, size, pal, fill, t - w.t0, rw.i === cur, alphaIn, gk, quiet);
+        return;
+      }
       const age = t - w.t0;
       const pop = started ? Math.exp(-Math.max(0, age) / 0.09) : 0;
       const isCur = rw.i === cur;
       // entrance blur, per word; the exit blur stays light (outP²) so a line reads until it goes
-      const blur = fire ? 0 : (1 - stagger) * 6 + outP * outP * 3;
+      const blur = fire ? 0 : (inPlace ? 0 : (1 - stagger) * 6) + (outInPlace ? 0 : outP * outP * 3);
       c.save();
       c.globalAlpha = alphaIn;
       if (blur > 0.3) c.filter = `blur(${blur.toFixed(1)}px)`;
@@ -1687,7 +2022,10 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       }
       // chromatic split converging on the onset (over the unsung ink, so the word flashes as it starts)
       if (pop > 0.05 && !quiet && !plain(pal)) {
-        const d = pop * size * 0.09 * popK;
+        const bs = font.family === 'Big Shoulders Display';
+        // (a short display word in 9:16: SPLIT.portrait, and its letters inked again over the fringes, below)
+        const tight = cin.portrait && bs && SPLIT.em * popK > SPLIT.display;
+        const d = pop * size * (tight ? SPLIT.portrait : Math.min(SPLIT.em * popK, bs ? SPLIT.display : SPLIT.em));
         c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
         c.globalAlpha = alphaIn * pop * 0.8;
         c.fillStyle = pal.fringeA;
@@ -1696,6 +2034,16 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.fillText(rw.text, x + d, ry);
         c.globalCompositeOperation = 'source-over';
         c.globalAlpha = alphaIn;
+        if (tight) {
+          c.fillStyle = un.ink;
+          c.fillText(rw.text, x, ry);
+          if (isCur && fill < 1) {
+            c.globalAlpha = alphaIn * CURRENT_LIFT;
+            c.fillStyle = pal.lit;
+            c.fillText(rw.text, x, ry);
+            c.globalAlpha = alphaIn;
+          }
+        }
       }
       // sung part: karaoke fill sweeping through the word, hot at the leading edge
       if (fill > 0) {
@@ -1717,7 +2065,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.fillText(rw.text, x, ry);
         c.restore();
         // the light blade at the sweep edge
-        if (fill < 1 && !quiet) {
+        const bladeA = fill < 1 && !quiet ? bladeOverDash(c, rw.text, fw, size) : 0;
+        if (bladeA > 0) {
           c.save();
           const bx = x + fw;
           const bg = c.createLinearGradient(0, ry - size * 0.95, 0, ry + size * 0.2);
@@ -1725,7 +2074,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
           bg.addColorStop(0.5, inky(pal) ? pal.accent : cardInk(pal) ? pal.hot : '#FFFFFF');
           bg.addColorStop(1, 'rgba(255,255,255,0)');
           c.fillStyle = bg;
-          c.globalAlpha = alphaIn * 0.9;
+          c.globalAlpha = alphaIn * 0.9 * bladeA;
           c.fillRect(bx - 1.2, ry - size * 0.95, 2.4, size * 1.15);
           c.restore();
         }
@@ -1737,7 +2086,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         g.save();
         g.globalAlpha = Math.min(1, glowA) * alphaIn * gk * (quiet ? 0.5 : 1);
         // the bloom leaves with the line (blurred and faded alike), never as a lone crisp word
-        if (outP > 0) g.filter = `blur(${(outP * outP * 3).toFixed(1)}px)`;
+        if (outP > 0 && !outInPlace) g.filter = `blur(${(outP * outP * 3).toFixed(1)}px)`;
         g.beginPath();
         g.rect(x - size, ry - size * 1.3, (rw.w + size * 0.1) * fill + size, size * 1.9);
         g.clip();
@@ -1813,6 +2162,25 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     }
   }
   qa?.forEach(fitRow);
+}
+
+/** the sweep-edge blade's strength at `u` px into a word: 1, falling to 0 across a hyphen or dash (BLADE_DASH_EASE).
+ * Words without one never measure anything, so they draw exactly as before */
+function bladeOverDash(c: CanvasRenderingContext2D, text: string, u: number, size: number) {
+  if (!DASHES.test(text)) return 1;
+  const m = BLADE_DASH_EASE * size;
+  const step = (a: number, b: number, v: number) => {
+    const k = clamp01((v - a) / (b - a));
+    return k * k * (3 - 2 * k);
+  };
+  let k = 1;
+  for (let j = 0; j < text.length; j++) {
+    if (!DASHES.test(text[j])) continue;
+    const x0 = c.measureText(text.slice(0, j)).width;
+    const x1 = c.measureText(text.slice(0, j + 1)).width;
+    k = Math.min(k, 1 - step(x0 - m, x0 + m, u) * (1 - step(x1 - m, x1 + m, u)));
+  }
+  return k;
 }
 
 /**
@@ -2293,6 +2661,192 @@ function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: n
     c.arc(px - PLATE.holeR * k * 0.2, py - PLATE.holeR * k * 0.25, PLATE.holeR * k * 0.25, 0, Math.PI * 2);
     c.fill();
   });
+  c.restore();
+}
+
+// ---------------------------------------------------------------- No. 14's engraved label
+/**
+ * THE ENGRAVED LABEL (No. 14's engineer, sung; theme 'traffolyte', font 'plate'): a strip of traffolyte, the
+ * two-layer engraving plastic of a 1950s control room's labels (the room's SPEED, NARROW MARGINS, SPARK DISPLAY
+ * plates: pc-room.ts plateCanvas), black on top and white underneath. The words are cut through the black to the
+ * white core in the engraver's condensed caps, each letter with its cut's shadow under it; the edge is bevelled, so a
+ * hairline of the white core shows all round; faint machining marks run along it, and a chrome screw holds each end.
+ * As a word is sung, lamp light fills its letters from behind, left to right (the karaoke sweep): warm white, hot at
+ * the sweep's edge, an amber halo in the bloom and a little spill on the black, surging as it strikes and then
+ * staying lit, as the room's lamps do. No light line, chromatic split, pop, blur or cursor: the label is the medium.
+ * Its size follows the words like every panel; its letters come and go with it (panelInk).
+ */
+const LABEL = {
+  /** type size (× the base, like display's 1.28) and row pitch (× the type size) */
+  size: 1.16,
+  lead: 1.08,
+  /** the strip's padding round the words (px at 1080); the ends leave room for the screws */
+  padX: 72,
+  padY: 24,
+  radius: 4,
+  /** the bevel: the white core's hairline round the edge (its inset and width) */
+  bevel: 3.4,
+  bevelW: 1.5,
+  /** the screws: each one's centre in from its end of the strip, and its head's radius */
+  screw: 34,
+  screwR: 9.5,
+  black: ['#1D1B19', '#0C0B0A'],
+  core: 'rgba(236,232,220,0.55)',
+  /** the engraving's cut shadow under each letter (fraction of the type size) */
+  cut: 0.035,
+  /** the lamp light: its spill on the black round the lit letters (blur in type sizes, strength), its halo in the
+   * bloom overlay (strength), and the surge as a word strikes (extra strength, easing over `surge` s) */
+  spill: 0.3,
+  spillA: 0.4,
+  haloA: 0.26,
+  surgeA: 0.55,
+  surge: 0.22,
+};
+
+function traffolytePlate(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, c: CanvasRenderingContext2D = cin.hud) {
+  const k = Math.min(cin.W, cin.H) / 1080;
+  const pw = textW + 2 * LABEL.padX * k;
+  const ph = h + 2 * LABEL.padY * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const r = LABEL.radius * k;
+  const bi = (LABEL.bevel + LABEL.bevelW) * k;
+  const seed = Math.round(pw * 3 + ph * 19);
+  fitGround('traffolyte', [x0, y0, x0 + pw, y0 + ph], [x0 + bi, y0 + bi, x0 + pw - bi, y0 + ph - bi]);
+  c.save();
+  c.globalAlpha = a;
+  // the strip, and its shadow on the panel it's screwed to
+  c.shadowColor = 'rgba(0,0,0,0.6)';
+  c.shadowBlur = 14 * k;
+  c.shadowOffsetY = 4 * k;
+  c.beginPath();
+  c.roundRect(x0, y0, pw, ph, r);
+  const bg = c.createLinearGradient(0, y0, 0, y0 + ph);
+  bg.addColorStop(0, LABEL.black[0]);
+  bg.addColorStop(1, LABEL.black[1]);
+  c.fillStyle = bg;
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  c.save();
+  c.clip();
+  // faint machining marks along it (a pure function of its size) and a satin sheen from the room's light above
+  for (let j = 0; j < 40; j++) {
+    c.fillStyle = `rgba(255,255,255,${(0.012 + 0.02 * ihash(seed + j * 3)).toFixed(4)})`;
+    c.fillRect(x0, y0 + ihash(seed + j * 3 + 1) * ph, pw, Math.max(1, k));
+  }
+  const sh = c.createLinearGradient(0, y0, 0, y0 + ph * 0.55);
+  sh.addColorStop(0, 'rgba(255,255,255,0.07)');
+  sh.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = sh;
+  c.fillRect(x0, y0, pw, ph);
+  c.restore();
+  // the bevel: the white core shows as a hairline all round, and the top edge catches the light
+  const bv = LABEL.bevel * k;
+  c.strokeStyle = LABEL.core;
+  c.lineWidth = LABEL.bevelW * k;
+  c.beginPath();
+  c.roundRect(x0 + bv, y0 + bv, pw - 2 * bv, ph - 2 * bv, Math.max(1, r - bv * 0.5));
+  c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.12)';
+  c.lineWidth = 1.2 * k;
+  c.beginPath();
+  c.moveTo(x0 + r, y0 + 0.6 * k);
+  c.lineTo(x0 + pw - r, y0 + 0.6 * k);
+  c.stroke();
+  // the two screws: domed chrome heads in their countersinks, the slots at random angles
+  const sr = LABEL.screwR * k;
+  const sy = y0 + ph / 2;
+  for (let j = 0; j < 2; j++) {
+    const sx = j === 0 ? x0 + LABEL.screw * k : x0 + pw - LABEL.screw * k;
+    c.fillStyle = 'rgba(0,0,0,0.7)';
+    c.beginPath();
+    c.arc(sx, sy + 0.8 * k, sr * 1.14, 0, Math.PI * 2);
+    c.fill();
+    const hg = c.createRadialGradient(sx - sr * 0.35, sy - sr * 0.4, sr * 0.1, sx, sy, sr);
+    hg.addColorStop(0, '#E6E8EA');
+    hg.addColorStop(0.55, '#9DA1A5');
+    hg.addColorStop(1, '#45484B');
+    c.fillStyle = hg;
+    c.beginPath();
+    c.arc(sx, sy, sr, 0, Math.PI * 2);
+    c.fill();
+    const ang = ihash(seed + j * 17 + 5) * Math.PI;
+    c.strokeStyle = '#1C1D1E';
+    c.lineWidth = Math.max(1.2, sr * 0.22);
+    c.beginPath();
+    c.moveTo(sx - Math.cos(ang) * sr * 0.78, sy - Math.sin(ang) * sr * 0.78);
+    c.lineTo(sx + Math.cos(ang) * sr * 0.78, sy + Math.sin(ang) * sr * 0.78);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/** one word of an engraved label (LABEL): its cut and white core, and the lamp light filling it as it's sung */
+function labelWord(
+  c: CanvasRenderingContext2D,
+  g: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  w: number,
+  size: number,
+  pal: Palette,
+  fill: number,
+  age: number,
+  cur: boolean,
+  a: number,
+  gk: number,
+  quiet: boolean,
+) {
+  c.save();
+  c.globalAlpha = a;
+  // the cut: the engraving's wall in shadow under each letter, then the white core (UNSUNG)
+  c.fillStyle = PAL.traffolyte.deep;
+  c.fillText(text, x, y + size * LABEL.cut);
+  c.fillStyle = unsung(pal).ink;
+  c.fillText(text, x, y);
+  // the word being sung: the lamp behind it warming, its letters not yet swept lifted a little (CURRENT_LIFT)
+  if (cur && fill < 1 && !quiet) {
+    c.globalAlpha = a * CURRENT_LIFT * 0.6;
+    c.fillStyle = pal.lit;
+    c.fillText(text, x, y);
+    c.globalAlpha = a;
+  }
+  if (fill > 0) {
+    const fw = (w + size * 0.1) * fill;
+    const surge = Math.exp(-Math.max(0, age) / LABEL.surge);
+    c.save();
+    c.beginPath();
+    c.rect(x - size, y - size * 1.3, fw + size, size * 1.9);
+    c.clip();
+    // the light it spills on the black round its letters
+    const hs = c.getTransform().a;
+    c.save();
+    c.globalAlpha = Math.min(1, a * LABEL.spillA * (1 + surge) * (quiet ? 0.6 : 1));
+    c.shadowColor = pal.glow;
+    c.shadowBlur = size * LABEL.spill * hs;
+    c.fillStyle = pal.lit;
+    c.fillText(text, x, y);
+    c.restore();
+    // the letters lit: warm white, hot at the sweep's edge
+    const edge = x + fw;
+    const gr = c.createLinearGradient(edge - size * 1.6, 0, edge, 0);
+    gr.addColorStop(0, pal.lit);
+    gr.addColorStop(1, fill < 1 ? pal.hot : pal.lit);
+    c.fillStyle = gr;
+    c.fillText(text, x, y);
+    c.restore();
+    // its halo, bloomed by the renderer
+    g.save();
+    g.globalAlpha = Math.min(1, a * gk * (LABEL.haloA + LABEL.surgeA * surge) * (quiet ? 0.5 : 1));
+    g.beginPath();
+    g.rect(x - size, y - size * 1.3, fw + size, size * 1.9);
+    g.clip();
+    g.fillStyle = pal.glow;
+    g.fillText(text, x, y);
+    g.restore();
+  }
   c.restore();
 }
 
