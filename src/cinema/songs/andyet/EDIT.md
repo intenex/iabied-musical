@@ -123,6 +123,7 @@ Other heroes used: B's `heroes/pieces.ts` (the ape, the gods' pieces, the AI pie
 - The AI never uses its arms: `lightplayer.ts` `arm()` can no longer stretch (`maxStretch` defaults to 1), so a far target would leave a short arm hanging in the air. Act through `ay-aimove.ts` instead.
 - `GHOST_SQ` must stay on the near side of the bright spiral (squares 2–7): from the low bag camera, squares 8 and up sit behind the AI piece, so the tap on "bag" would land out of sight.
 - The outro's opening state must match the end of ch3: the player on the eighth chair at scale 1.93, both pieces on NOW at E's offsets and scale 0.55, candles out, the board cold.
+- **Never `pow()` a base that can go negative** in a mask (or any) shader: the interpolated baked AO lands a hair over 1 where the bake reads 1.0, so `pow(1.0 - vAO, k)` was NaN there, and NaN times a zero weight is still NaN (black speckle: the human nose's dotted outline, the scorpion's and the whale's undersides; undefined, so it can differ by GPU). Write `pow(max(1.0 - x, 0.0), k)` (`heroes/ay-masks.ts`, the crevice glow, every KIND; the bridge's Einstein and vault `fres` likewise).
 
 ## Verse 1 / Pre-chorus (builder B)
 

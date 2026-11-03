@@ -152,7 +152,7 @@ const FRAG = /* glsl */ `
   void main(){
     vec3 n = normalize(vN);
     vec3 v = normalize(cameraPosition - vW);
-    float fres = 1.0 - abs(dot(n, v));
+    float fres = max(1.0 - abs(dot(n, v)), 0.0);   // (rounding can put |n.v| a hair over 1: pow() of a negative is NaN)
     float dif = clamp(dot(n, normalize(uKey)), 0.0, 1.0);
     float ring = line(vO.y * 210.0, 0.16);
     float mer = line(atan(vO.x, vO.z) * 18.0, 0.08) * 0.4;

@@ -294,7 +294,7 @@ const MOLD_FRAG = /* glsl */ `
     // chalk: a powdery brightening toward the silhouette
     float gr = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.5);
     vec3 col = alb * lit * (1.0 + 0.35 * gr);
-    float fres = pow(1.0 - abs(dot(n0, v)), 3.0);
+    float fres = pow(max(1.0 - abs(dot(n0, v)), 0.0), 3.0);
     col += uCher * fres * 0.12;
     // pre-scored hairlines along the shard seams (faint from the cut, deepening as the core rewires)
     col *= 1.0 - uScore * 0.55 * score(vL) * (1.0 - lip * 0.5);
