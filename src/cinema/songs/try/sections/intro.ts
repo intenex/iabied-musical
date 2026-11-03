@@ -135,7 +135,7 @@ const section: CinemaSection = {
     const header = page.writeHeader(HEADER_T0, HEADER_T1, WRITE).filter((_, i) => (WRITE as readonly string[]).includes(FIELDS[i]));
     // the pen writes each value, then lies down (it is found lying on the page in S5)
     for (const ink of header) page.penFollow(ink, { lead: 0.12, tail: 0.1 });
-    const slip = page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t: T.four + SLIP_AFTER_FOUR, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
+    const slip = countInSlip(page, T.four + SLIP_AFTER_FOUR);
     page.penRest(11.6, -6.5, 2.3, -1e9, HEADER_T0 - 0.2);
     page.penRest(PEN_AFTER.x, PEN_AFTER.y, PEN_AFTER.rot, HEADER_T1 + 0.15);
     ctx.group.add(page.group);
@@ -229,6 +229,12 @@ export default section;
 function readView(page: FtPage, cin: SectionCtx['cin']): View {
   const P = cin.portrait;
   return region(page, cin, P ? READ.pcx : READ.cx, P ? READ.pcy : READ.cy, P ? READ.pw : READ.w, READ.h, { tilt: P ? READ.ptilt : READ.tilt, fovL: 30, fovP: 46, low: 0.06, z: 0.8 });
+}
+
+/** the count-in slip (THE ONLY SECOND TRY IN THIS SONG) landing under TRIES at t (gone from `until`); v1 lays it down
+ *  already landed (t far in the past), so it is still there on the cut from the intro's crane */
+export function countInSlip(page: FtPage, t: number, until?: number) {
+  return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
 }
 
 /** S5's key coming up, 0..1 (eased) */
