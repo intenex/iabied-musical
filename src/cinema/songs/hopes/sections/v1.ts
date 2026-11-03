@@ -186,6 +186,8 @@ interface State {
   card: PropositionCard;
   sheet: Broadside;
   oldEnv: Envelope;
+  /** the intro's four letters, still in the tray */
+  trayEnvs: Envelope[];
   choCard: CastCard;
   tally: Tally;
   timeline: TimelineCard;
@@ -245,6 +247,9 @@ const section: CinemaSection = {
     const choCard = new CastCard(cin, SHARED.cast.chorus, SHARED.cast.chorusSub, 83);
     const tally = new Tally(cin);
     ctx.group.add(sheet.group, oldEnv.group, choCard.group, tally.group);
+    // and its four letters in the tray (the same envelopes, where they dropped on "keep us all around")
+    const trayEnvs = INTRO_REST.l.tray.map((_, i) => new Envelope(cin, { seed: INTRO_REST.l.traySeed + i }));
+    for (const e of trayEnvs) ctx.group.add(e.group);
     const timeline = new TimelineCard(cin, { vertical: cin.portrait });
     ctx.group.add(timeline.group);
     const glue = new GluePot(cin);
@@ -255,7 +260,7 @@ const section: CinemaSection = {
     card.faceAnchor.add(print.mesh);
     print.mesh.position.set(PRINT_AT.x, PRINT_AT.y, 0.0003);
     print.mesh.rotation.z = PRINT_ROT;
-    ST.set(ctx, { office, theatre, team, carriage, harness, car, sign, env, card, sheet, oldEnv, choCard, tally, timeline, glue, stamp, print, T });
+    ST.set(ctx, { office, theatre, team, carriage, harness, car, sign, env, card, sheet, oldEnv, trayEnvs, choCard, tally, timeline, glue, stamp, print, T });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -276,6 +281,7 @@ const section: CinemaSection = {
     const R = INTRO_REST[k];
     S.sheet.set({ pos: R.sheet, yaw: R.sheetYaw, press: { issue: 1, kicker: 1, H: 1, O: 1, P: 1, E: 1, S: 1, amp: 1, copes: 1, star: 1, foot: 1 } });
     S.oldEnv.set({ pos: R.env.pos, yaw: R.env.yaw });
+    S.trayEnvs.forEach((e, i) => e.set({ pos: R.tray[i].pos, yaw: R.tray[i].yaw, open: 0 }));
     // (the chorus card is left out of the later shots: one thing less on the pile)
     S.choCard.set({ pos: R.choCard, quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, P ? 0 : 0.12, 0, 'YXZ')), show: shot === 'A' ? 1 : 0 });
     S.tally.set({ pos: R.tally, yaw: P ? 0 : -0.12, received: tallyRoll(t, [[T.keeping + TALLY_LAG, V1.received]]), granted: 0 });
