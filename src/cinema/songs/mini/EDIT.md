@@ -256,7 +256,7 @@ The read-along per shot: `LYRIC_PLACE` (final) and `LYRIC` (outro); both change 
 - **The count, the banners or the appointment:** words in `copy.ts` › `OUTRO`; timing in `outro-screens.ts` (`LOG_LEAD`, `COUNT_ROLL`, `OPEN`); what the camera reads when: `outro.ts` `O1` keys (each is `[visible screen height in pt, screen v]`).
 - **The bed's sheet (I1, F1, O5; `heroes/mn-phone.ts` `SHEET` in `buildRoom`):** its folds and creases are shading relief (`fold`, `crease`, `pull`; `scale` their sizes; `free` how far from the phone's footprint they start), per shot through `phone.update({ sheet })` (1 = as authored: F1; I1 and O5 use 0, `I1_SHEET` / `O5_SHEET`, since their leak light rakes it at the sheet's level); `rest` = the pressed zone's height, at the phone's underside (it sat 3 mm under it). The big folds further out are the geometry (`sheetHeight`).
 - **The end card comes earlier or later:** `outro.ts` `END_CARD_AT` (s after the whisper's last word); keep ≥ 4.5 s fully legible to the end. Its text is `SHARED.endCard` (director); its print sizes are `blocks()` in `outro-endcard.ts` (per aspect).
-- **The afternoon is too bright or too dim:** the window behind the phone: `outro.ts` `OUT_WINDOW_AMT` (per shot), `one-window.ts` `DAY` (the daylight, how much comes through the fabric, the folds, the sliver, the wall's spill); its light on the phone and hand: `outro-day.ts` `KEY`, `FILL`, per shot `outro.ts` `DAY`.
+- **The afternoon is too bright or too dim:** the window behind the phone: `outro.ts` `OUT_WINDOW_AMT` (per shot), `one-window.ts` `DAY` (the daylight, how much comes through the fabric, the folds, the sliver, the wall's spill); its light on the phone and hand: `outro-day.ts` `KEY`, `FILL`, `KEY_FROM` (where the daylight key comes from: the room's window), per shot `outro.ts` `DAY`.
 - **Move the outro's window:** `outro.ts` `OUT_WINDOW` (per aspect: `behind` units behind the target, `at` the opening's centre in O1's card frame); keep it off the hand's side (16:9 upper left) and above the read-along (`LYRIC` place 0.64).
 
 ### Re-render and check
@@ -269,6 +269,8 @@ npx tsx render/qa-fit.ts --video mini-3d --from 166 --to 212            # and wi
 
 ## Release (director)
 Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink.
+
+- **Release (current):** `ONLY="11" nohup bash tools/mvqa/releasesome.sh <sha> 3 > /dev/null 2>&1 &` from ~/code/iabied-musical. It renders 1920x1080 and 1080x1920 at --crf 20 --maxrate 16M from that commit in its own worktree (out/wt-release2, :5292), checks them, packages HLS into the next out/films-site/sable-mini/rN, makes the 720p fallbacks, deploys with wrangler, then the catalog and the site. Watch `tail -f out/release/mv/<sha8>/release.log`; rerun the same command to resume. One render by hand: `npx tsx render/render.ts --video mini-3d --w 1920 --h 1080 --workers 4 --base http://127.0.0.1:<port> --crf 20 --maxrate 16M --audio public/audio/sable-mini.m4a --out <file>.mp4` (and `--w 1080 --h 1920`).
 
 | what | value |
 |---|---|
