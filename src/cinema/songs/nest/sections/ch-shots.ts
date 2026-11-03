@@ -229,6 +229,31 @@ const HERE3_CLEAR = [0.9, 0.4];
 /** ch3 HERE: where the crane ends against ch1/ch2's HERE_CAM end (m, camera and target alike), per aspect: 9:16 sits a
  *  little left and back so the instrument by his side stays whole in frame (r11's closer end cut it at the left edge) */
 const HERE3_END = { land: new THREE.Vector3(0, 0, 0), port: new THREE.Vector3(-0.15, 0, 0.3) };
+/** ch3 HERE: the crane's path through its middle, per aspect (m, added to ch1/ch2's HERE_CAM start, so it fades out
+ *  with the crane and the end frame is kept): `pos` moves the camera, `aim` its target. Sweep 7 r12, 9:16: the crane
+ *  swung right too early, so at ~224.5-225.8 the instrument was cut at the left edge while she stood at the right one
+ *  (the narrow frame could not hold both yet). Now it rises back and a little left first (pos x -0.6, z +0.9) and its
+ *  aim stays left and low (aim x -0.45, y -0.1): the instrument stays whole at the left all the way (>= 70 px in), the
+ *  nest and the pair come in from the right as the frame opens (she is whole from ~226.0), the moon stays out past the
+ *  left edge (aiming left instead of moving left brought it through the HUD title), one rightward pan with no reversal,
+ *  peak 30.5 -> ~23 px/frame */
+const HERE3_MID = {
+  land: { pos: new THREE.Vector3(0, 0, 0), aim: new THREE.Vector3(0, 0, 0) },
+  port: { pos: new THREE.Vector3(-0.6, 0, 0.9), aim: new THREE.Vector3(-0.45, -0.1, 0) },
+};
+/** look-dev for the crane's middle: `?cnhere3mid=px=…;py=…;pz=…;ax=…;ay=…;az=…` (9:16; `l…` the same for 16:9) */
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnhere3mid') : null;
+  if (q)
+    for (const kv of q.split(';')) {
+      const [key, val] = kv.split('=');
+      const lp = key.length === 3 ? key[0] : 'p';
+      const M = lp === 'l' ? HERE3_MID.land : HERE3_MID.port;
+      const v = key.at(-2) === 'a' ? M.aim : M.pos;
+      const c = key.at(-1) as 'x' | 'y' | 'z';
+      if (c === 'x' || c === 'y' || c === 'z') v[c] = Number(val);
+    }
+}
 /** ch3 HERE: the hand-over from the macro to the crane (s after the shot starts): one slow blend (it was 0.6-1.6,
  *  65 px/frame with a kink; then 0.4-2.2, 58 px/frame in 9:16; round 3: 0.3-3.6, one calm move) */
 const HERE3_HANDOFF = [0.3, 3.6];
@@ -840,11 +865,12 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
     const t0 = home.clone().add(H3[1]).add(BIRDS_INST_SHIFT);
     // from the macro, crane up and back over the two of them, tilting to the sky the blue trail crosses
     const e3 = (P ? HERE3_END.port : HERE3_END.land).clone().multiplyScalar(k);
-    const p1 = mix3(H0[0], H0[1], k).add(e3);
+    const m3 = P ? HERE3_MID.port : HERE3_MID.land;
+    const p1 = mix3(H0[0].clone().add(m3.pos), H0[1], k).add(e3);
     p1.y = groundY(p1.x, p1.z) + lerp(HERE3_CLEAR[0], HERE3_CLEAR[1], Math.sqrt(k));
     const kk = smooth(seg(t, sp.t0 + HERE3_HANDOFF[0], sp.t0 + HERE3_HANDOFF[1]));
     const pos = mix3(p0, p1, kk);
-    const tgt = mix3(t0, mix3(H0[2], H0[3], k).add(V3(0, HERE3_TILT * k, 0)).add(e3), kk);
+    const tgt = mix3(t0, mix3(H0[2].clone().add(m3.aim), H0[3], k).add(V3(0, HERE3_TILT * k, 0)).add(e3), kk);
     return { pos, tgt, fov: P ? lerp(44, 54, kk) : lerp(34, 38, kk), ap: lerp(0.004, 0.002, k), focus: pos.distanceTo(mix3(t0, home, kk)) };
   }
   // from the two of them by their warm nest, up and back until the hill is a tiny warm point
