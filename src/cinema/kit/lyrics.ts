@@ -165,17 +165,20 @@ export const CLEAR_FIRST = 0.2;
  */
 const CLEAR = { exit: 0.1, overlap: 0.12, lead: 0.12 };
 /**
- * `clearFirst` on a panel (mv7-kit5, 2026-11-03): the newer line swaps in place for the older one (docs/09-lyrics.md ›
- * clearFirst › On a panel), and the panel stays drawn through the hand-off and changes size once:
- *   - `overlap`: the newer line starts to draw at least this long before the older one has gone (s), so every frame
- *     has a line on the panel (it drew on the older line's vanish, so the frame on it was an empty slip);
- *   - `ease`: the panel eases from the older line's size to the newer one's over this long (s, smoothstep), each of
- *     its width and height starting when the newer line draws if that one needs more room (it never grows for a
- *     line still waiting), or once the older line has gone if it needs less (it never shrinks under a line still
- *     showing). It used to grow in the frame the newer line drew (No. 14's lamp questions), and in a 'high' look the
- *     panel jumped up by a row as the older line went (No. 18's print slip, 185.73 and 189.63: 102 -> 164 px).
+ * `clearFirst` on a panel (mv7-kit6, 2026-11-03): the newer line swaps in place for the older one (docs/09-lyrics.md ›
+ * clearFirst › On a panel). The panel stays drawn throughout and the two lines' words never show in the same frame:
+ *   1. `out`: the older line's words fade out where they are, over this long (s), once its last word has ended;
+ *   2. `ease`: then the panel eases (smoothstep) from the older line's room to the newer one's over this long (s), with
+ *      no words on it, when the newer line needs more room; when it needs less, the panel eases over this long while
+ *      the newer words show (it still holds them whole);
+ *   3. `in`: then the newer line's words fade in where they'll stay (no rise), over this long (s), whole on the panel,
+ *      ideally done before its first word; with room to spare it starts at the kit's usual read-ahead (0.4 s before).
+ * When the two lines are too close for that, the three times shrink together toward `min` (2 frames each); closer
+ * still, the older line starts to go before its last word ends (but not until that word has lit, REPEAT_HOLD), and
+ * only then does the newer line arrive late. (mv7-kit5 cross-faded the two in place for ~0.15 s, word over word, and
+ * drew the newer line while the panel was still growing to it: No. 13's slips at 13.98 and 100.6.)
  */
-const SWAP = { overlap: 1 / 30, ease: 0.2 };
+const SWAP = { out: 0.08, ease: 0.2, in: 0.08, min: 2 / 30 };
 /** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
 const REPEAT_XFADE = 0.25;
 /** `repeatInPlace`: how long the older copy's last word shows lit before its cross-fade may start (s), so it's seen lighting */
@@ -354,7 +357,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine };
+type Win = { appear: number; vanish: number; first: number; end: number; outFrom?: number; replaces?: TimedLine; inFor?: number };
 /**
  * when a line is on screen. `next` is the next line of the same kind (leads
  * among leads, backing among backing); `songLast` marks the last line of the
@@ -619,6 +622,68 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (nextLead && startOf(nextLead) < w.vanish) w.vanish = Math.min(w.vanish, Math.max(w.end + BACK_YIELD, startOf(nextLead)));
     return w;
   };
+  // clearFirst on a panel (mv7-kit5): a swap is decided from the two lines' windows: lead i swaps lead i - 1 when both
+  // are styled by this call on the same panel and lead i's window opens before lead i - 1 has gone, a hand-off
+  const swapIn = (i: number) => {
+    if (!look.clearFirst || i < 1 || i >= leads.length) return false;
+    const o = leads[i - 1];
+    const n = leads[i];
+    if ((only && !(only(o) && only(n))) || (look.repeatInPlace && repeats(o, n))) return false;
+    const pal = layout(cin, clock, n, look, false).pal;
+    return panelInk(pal) && layout(cin, clock, o, look, false).pal === pal && win(leads, i).appear < win(leads, i - 1).vanish;
+  };
+  // does the newer line need more room on the panel than the older one, on any side? (where each sits on the anchor:
+  // its rows' advance and ink, their optical band and the karaoke underline, its block's height)
+  const grows = (o: Laid, n: Laid) => {
+    const al = look.align ?? 'center';
+    const room = (lay: Laid) => {
+      const bh = lay.rows[lay.rows.length - 1].y + lay.size;
+      const y0 = look.place === 'high' ? 0 : lay.size - bh;
+      const under = !lay.quiet && lay.pal !== PAL.singalong && !tubeInk(lay.pal) && lay.pal !== PAL.enamel && lay.pal !== PAL.traffolyte ? lay.size * 0.25 : 0;
+      const b = [Infinity, Infinity, -Infinity, -Infinity, bh];
+      for (const r of lay.rows) {
+        const rx = al === 'center' ? -r.width / 2 : al === 'left' ? 0 : -r.width;
+        b[0] = Math.min(b[0], rx + Math.min(0, r.inkL));
+        b[1] = Math.min(b[1], y0 + r.y - Math.max(r.inkA, r.band[0]));
+        b[2] = Math.max(b[2], rx + Math.max(r.width, r.inkR));
+        b[3] = Math.max(b[3], y0 + r.y + Math.max(r.inkD, r.band[1], under));
+      }
+      return b;
+    };
+    const [a, b] = [room(o), room(n)];
+    return b[0] < a[0] - 0.5 || b[1] < a[1] - 0.5 || b[2] > a[2] + 0.5 || b[3] > a[3] + 0.5 || b[4] > a[4] + 0.5;
+  };
+  // THE SWAP'S SCHEDULE (SWAP), from the two lines' windows: the older words go over [s, gone], the panel eases over
+  // [gone, gone + ease], the newer words come in over [arrive, shown]
+  type Plan = { s: number; gone: number; ease: number; arrive: number; shown: number };
+  const plans = new Map<number, Plan | null>();
+  const plan = (i: number): Plan | null => {
+    if (plans.has(i)) return plans.get(i)!;
+    let p: Plan | null = null;
+    if (swapIn(i)) {
+      const [o, n] = [leads[i - 1], leads[i]];
+      const [wo, wn] = [win(leads, i - 1), win(leads, i)];
+      const grow = grows(layout(cin, clock, o, look, false), layout(cin, clock, n, look, false));
+      const nom = [SWAP.out, grow ? SWAP.ease : 0, SWAP.in];
+      const low = [SWAP.min, grow ? SWAP.min : 0, SWAP.min];
+      const sum = (v: number[]) => v[0] + v[1] + v[2];
+      // the older line goes once its last word has ended and its own words are whole (a short line swapped in late)
+      const prev = plan(i - 1);
+      const whole = prev ? prev.shown : wo.appear + 0.3;
+      const from = Math.max(wo.end, whole);
+      const room = wn.first - from;
+      const d = room >= sum(nom) ? nom : room > sum(low) ? nom.map((x, k) => low[k] + (x - low[k]) * ((room - sum(low)) / (sum(nom) - sum(low)))) : low;
+      // with room to spare the newer words start at the usual read-ahead; too close even at `min`, the older line goes
+      // before its last word ends (once it has lit), and then the newer one arrives late
+      const lastT0 = o.words[o.words.length - 1]?.t0 ?? o.t0;
+      const s = room >= sum(low) ? Math.max(from, wn.first - 0.4 - d[0] - d[1]) : Math.max(lastT0 + REPEAT_HOLD, whole, wn.first - sum(low));
+      p = { s, gone: s + d[0], ease: grow ? d[1] : SWAP.ease, arrive: s + d[0] + d[1], shown: s + sum(d) };
+      // QA: a page that defines window.__lyricPlans gets each swap's schedule against the two lines' words
+      (globalThis as { __lyricPlans?: unknown[] }).__lyricPlans?.push({ line: n.words.map((w) => w.text).join(' '), grow, oEnd: wo.end, lastT0, first: wn.first, ...p });
+    }
+    plans.set(i, p);
+    return p;
+  };
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
@@ -626,6 +691,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         const w = arr === backs ? yieldBack(l, w0) : w0;
         const p = arr[i - 1];
         if (only && p && only(p) !== only(l)) w.appear = Math.max(w.appear, Math.min(w.first - 0.12, handed(arr, i - 1).vanish - 0.15));
+        // a panel swap (SWAP): the older line's words go over [s, gone]; the newer line is on the panel from s (its
+        // words wait until `arrive`: the wait below), so the panel always has a line holding it up
+        if (arr === leads) {
+          const out = plan(i + 1);
+          if (out) Object.assign(w, { outFrom: out.s, vanish: out.gone });
+          const sw = plan(i);
+          if (sw) w.appear = Math.min(w.appear, sw.s);
+        }
         return { l, w };
       })
       .filter(({ l, w }) => t >= w.appear && t <= w.vanish && (!mine || !only || only(l)));
@@ -658,16 +731,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // short line between two longer ones (No. 14's "Speed?" at 201.06) had the strip shrink onto it and grow straight
   // back, empty, before the next words drew.
   // (the oldest line on screen swaps too when its predecessor has just gone: that one settles where it was, in place)
-  // (mv7-kit5: a swap is decided from the two lines' windows, like the wait below: lead i swaps lead i - 1 when both
-  // are styled by this call on the same panel and lead i's window opens before lead i - 1 has gone, a hand-off)
-  const swapIn = (i: number) => {
-    if (!look.clearFirst || i < 1) return false;
-    const o = leads[i - 1];
-    const n = leads[i];
-    if ((only && !(only(o) && only(n))) || (look.repeatInPlace && repeats(o, n))) return false;
-    const pal = layout(cin, clock, n, look, false).pal;
-    return panelInk(pal) && layout(cin, clock, o, look, false).pal === pal && win(leads, i).appear < win(leads, i - 1).vanish;
-  };
+  // (mv7-kit5: a swap is decided from the two lines' windows: `swapIn`, above)
   const swaps = (j: number) => swapIn(leads.indexOf(all2[j].l));
   let push = 0;
   for (let j = all2.length - 1; j >= 0; j--) {
@@ -687,20 +751,19 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // CLEAR.lead before its own first word (CLEAR). Decided from the two lines' windows, not from what's on screen at
   // t, so the wait holds after the older line has gone (it used to end there, and the newer line jumped ahead by
   // CLEAR_FIRST). An in-place repeat doesn't wait.
-  // (a panel swap: the newer line draws as the older one goes, SWAP.overlap before it has gone, and at least
-  // FIRED_HANDOFF before its own first word; never before its own window opens)
+  // (a panel swap: the newer line's words come in over [arrive, shown], once the older words have gone and the panel
+  // holds the newer line whole: SWAP)
   if (look.clearFirst)
-    all2.forEach((d, j) => {
+    all2.forEach((d) => {
       const i = leads.indexOf(d.l);
       if (i < 1 || (d.w.replaces !== undefined && d.w.replaces === leads[i - 1])) return;
+      const sw = plan(i);
+      if (sw) {
+        d.w = { ...d.w, appear: sw.arrive, inFor: sw.shown - sw.arrive };
+        return;
+      }
       const pv = (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
-      if (pv > d.w.appear)
-        d.w = {
-          ...d.w,
-          appear: swaps(j)
-            ? Math.max(d.w.appear, Math.min(d.w.first - FIRED_HANDOFF, pv - SWAP.overlap))
-            : Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)),
-        };
+      if (pv > d.w.appear) d.w = { ...d.w, appear: Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
     });
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
@@ -788,15 +851,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     }
     return { w, span, rise, topH: top ? blockH(top.lay) : 0, opt: opt as FitBox | null, optL: optL as FitBox | null, inkTop, inkBot };
   };
-  // clearFirst on a panel (mv7-kit5): through a swap the panel eases ONCE from the older line's room to the newer
-  // one's (SWAP), so it stays drawn and never jumps. Each swap still easing is a step from the room before it to the
-  // line that swapped in; its width and its height each start when that line draws if it needs more (the panel never
-  // grows for a line still waiting), or once the older line has gone if it needs less (never shrinks under a line
-  // still showing). (kit4 sized the panel from every line drawn: it grew in the frame the newer line drew, No. 14's
+  // clearFirst on a panel (mv7-kit5, mv7-kit6): through a swap the panel eases ONCE from the older line's room to the
+  // newer one's (SWAP), so it stays drawn and never jumps. Each swap still easing is a step from the room before it to
+  // the line that swapped in, run once the older words have gone; a newer line that needs more room comes in only once
+  // the ease is done. (kit4 sized the panel from every line drawn: it grew in the frame the newer line drew, No. 14's
   // lamp questions; and the gone line, eased from below, sat a row above in a 'high' look: No. 18's print slip jumped
   // 102 -> 164 px as the older line went, 185.73, 189.63.)
-  // (the lines that swapped in while the panel is still growing to them: drawn inside the panel's outline, below)
-  const growing = new Set<TimedLine>();
   const roomAt = (() => {
     const all = roomOf(sized);
     if (!look.clearFirst || !drawn.length || !panelInk(drawn[0].lay.pal)) return all;
@@ -808,22 +868,17 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     const states = [o, ...steps];
     const others = sized.filter((d) => !states.includes(d));
     const rooms = states.map((s) => roomOf([...others, s].sort((a, b) => leads.indexOf(a.l) - leads.indexOf(b.l))));
-    const hOf = (r: typeof all) => (look.place === 'high' ? r.topH + r.rise : r.span);
     const mix = (a: number, b: number, k: number) => a + (b - a) * k;
     const mixBox = (a: FitBox | null, b: FitBox | null, kx: number, ky: number): FitBox | null =>
       a && b ? [mix(a[0], b[0], kx), mix(a[1], b[1], ky), mix(a[2], b[2], kx), mix(a[3], b[3], ky)] : b ?? a;
     let r = rooms[0];
     steps.forEach((n, k) => {
-      const [was, now] = [rooms[k], rooms[k + 1]];
-      const drawsAt = n.w.appear;
-      const goneAt = win(leads, leads.indexOf(n.l) - 1).vanish;
-      const ease = (grows: boolean) => {
-        const x = seg(t, grows ? drawsAt : goneAt, (grows ? drawsAt : goneAt) + SWAP.ease);
-        return x * x * (3 - 2 * x);
-      };
-      const kx = ease(now.w > was.w);
-      const ky = ease(hOf(now) > hOf(was));
-      if ((now.w > was.w && kx < 1) || (hOf(now) > hOf(was) && ky < 1)) growing.add(n.l);
+      const now = rooms[k + 1];
+      // (mv7-kit6: the panel eases once the older words have gone, over the swap's ease: SWAP)
+      const p = plan(leads.indexOf(n.l))!;
+      const x = seg(t, p.gone, p.gone + p.ease);
+      const kx = x * x * (3 - 2 * x);
+      const ky = kx;
       r = {
         w: mix(r.w, now.w, kx),
         span: mix(r.span, now.span, ky),
@@ -880,7 +935,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // faded holds it as it eases out, so close lines don't make the slip blink between them (No. 12 br 209.9)
   // (each holder's term: the drawn lines in order, then the faded lines, then the backing echoes)
   const grounds = [
-    ...drawn.map((d) => (d === newest ? seg(t, d.w.appear, d.w.appear + 0.25) * (holdsFor(d) ? 1 : 1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish)) : 1)),
+    // (a line swapping in on a panel arrives on the panel the swap holds up: SWAP)
+    ...drawn.map((d) => (d === newest ? (plan(leads.indexOf(d.l)) ? 1 : seg(t, d.w.appear, d.w.appear + 0.25)) * (holdsFor(d) ? 1 : 1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish)) : 1)),
     // (only a true hand-off: the newer line arrived before this one left; after a gap the newer line fades in on its own)
     ...(newest ? leaving.map((g) => (newest.w.appear <= g.w.vanish ? 1 : 0)) : []),
     ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
@@ -904,6 +960,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // a line its successor arrives on: its words hold until that successor starts to arrive (FIRED_HANDOFF)
   const handsAt = (d: (typeof all2)[number]) => {
     const i = leads.indexOf(d.l);
+    // (a line swapped out on a panel goes on the swap's own schedule: its outFrom and vanish, SWAP)
+    if (plan(i + 1)) return undefined;
     return holdsFor(d) ? (only ? handed(leads, i + 1) : win(leads, i + 1)).appear : undefined;
   };
   const fireOf = (d: (typeof all2)[number]): Fired | undefined => {
@@ -941,9 +999,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     vis,
     all2.every(({ w }) => t >= w.appear + 0.3) && !leaving.length,
   );
+  // (QA, mv7-kit6: this call's panel and the words on it, for a page that defines window.__lyricPanel)
+  qaPanel = (globalThis as { __lyricPanel?: unknown[] }).__lyricPanel ? { theme: THEME_OF.get(pal0) ?? '?', vis, panel: null, lines: [] } : null;
   // frameRoom: how far the panel and its lines move down to keep their room from the frame's top
   let drop = 0;
-  let outline: FitBox | null = null;
   if (vis > 0 && opt) {
     let totalH = (look.place === 'high' ? roomAt.topH + rise : span) + backH + taller;
     const gx = (opt[0] + opt[2]) / 2;
@@ -957,12 +1016,13 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     }
     if (look.frameRoom !== undefined && room) drop = Math.max(0, look.frameRoom * (Math.min(cin.W, cin.H) / 1080) - (gy0 - (totalH + room.padV) / 2));
     const gy = gy0 + drop;
-    // (the panel's outline, for a line it's still growing to: its own width rule, groundSide, and its vertical room)
+    // QA (mv7-kit6, tools: out/mv7-kit6/probe.mts): a page that defines window.__lyricPanel gets the panel's outline (its own
+    // width rule, groundSide, and its vertical room) and each line's words as drawn on it (drawLine: qaPanel)
     const side = groundSide(pal0);
-    if (growing.size && side !== null && room) {
+    if (qaPanel && side !== null && room) {
       const hw = maxWidth / 2 + side * (Math.min(cin.W, cin.H) / 1080);
       const hh = (totalH + room.padV) / 2;
-      outline = [gx - hw, gy - hh, gx + hw, gy + hh];
+      qaPanel.panel = [gx - hw, gy - hh, gx + hw, gy + hh];
     }
     // (a fading panel goes whole onto its layer, which is laid in at its strength below)
     const pa = layer ? 1 : vis;
@@ -988,20 +1048,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const lines = (pick: (f: Fired | undefined) => boolean) => {
     for (const d of order) {
       const f = fireOf(d);
-      if (!pick(f)) continue;
-      // clearFirst on a panel (mv7-kit5): a line that swapped in while the panel still grows to it is drawn inside
-      // the panel's outline: its letters are on the panel, so they never hang past its edges as it eases out to them
-      // (they did for 2-3 frames at partial strength: No. 18's "March, lawfully and loudly." at 185.6, 28 px past the slip)
-      const clip = outline && growing.has(d.l) ? outline : null;
-      const cs = clip ? [f?.c ?? cin.hud, cin.glow] : [];
-      for (const c of cs) {
-        c.save();
-        c.beginPath();
-        c.rect(clip![0], clip![1], clip![2] - clip![0], clip![3] - clip![1]);
-        c.clip();
-      }
-      drawLine(cin, t, d.lay, d.w, anchorX, place(d) + drop, align, look.pulse ?? 0, f);
-      for (const c of cs) c.restore();
+      if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d) + drop, align, look.pulse ?? 0, f);
     }
     let by = by0;
     backLays.forEach((b, i) => {
@@ -1021,8 +1068,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     h.restore();
     lines((f) => !f);
   }
+  if (qaPanel) (globalThis as { __lyricPanel?: unknown[] }).__lyricPanel?.push(qaPanel);
+  qaPanel = null;
   fitEnd();
 }
+
+/** QA (mv7-kit6): the panel drawLyricsNow is drawing, and each line's words on it as drawLine draws them (their strength
+ * and their ink's box, the karaoke underline included), for a page that defines window.__lyricPanel */
+let qaPanel: { theme: string; vis: number; panel: FitBox | null; lines: { text: string; a: number; box: FitBox }[] } | null = null;
 
 /**
  * A line on a panel (panelInk: No. 17's enamel plate first, then every slip, scroll, card, slide, backer
@@ -1805,7 +1858,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const c = fire?.c ?? cin.hud;
   const g = cin.glow;
   const { line, rows, size, font, pal, quiet } = lay;
-  const inP = easeOut(seg(t, win.appear, win.appear + 0.32));
+  // (`inFor`: a line swapping in on a panel fades in over the swap's own time, where it stays: SWAP)
+  const inP = easeOut(seg(t, win.appear, win.appear + (win.inFor ?? 0.32)));
   // repeatInPlace: a repeat arrives where its identical older copy stands (no rise, blur or sweep; it fades in over
   // REPEAT_XFADE) and that copy fades out where it stands (from `outFrom`, no rise or blur): a cross-fade in place
   const inPlace = win.replaces !== undefined;
@@ -1827,14 +1881,14 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   g.textAlign = 'left';
   // (fired letters move with their panel: they rise in only on a panel something else holds up, and never
   // rise out past its top: an outgoing line fades where the stack holds it, inside the panel's room)
-  const inR = inPlace ? 0 : 1 - inP;
+  const inR = inPlace || win.inFor !== undefined ? 0 : 1 - inP;
   const outR = outInPlace ? 0 : outP;
   const rise = fire ? inR * size * 0.45 * fire.in : inR * size * 0.45 - outR * size * 0.5;
   // (what a fired line draws in the bloom overlay is off its panel's layer: it's laid in at the panel's strength)
   const gk = fire?.c ? fire.ground : 1;
   // fired letters arrive as one line (no per-word stagger) and, against the plate's own strength, are
   // whole whenever the plate comes or goes with them (their own fade only where it holds: Fired)
-  const fireIn = fire ? seg(t, win.appear, win.appear + (inPlace ? REPEAT_XFADE : 0.3)) : 0;
+  const fireIn = fire ? seg(t, win.appear, win.appear + (win.inFor ?? (inPlace ? REPEAT_XFADE : 0.3))) : 0;
   const fireA = fire ? Math.min(1, ((1 - (1 - easeOut(fireIn)) * fire.in) * (1 - outP * fire.out)) / Math.max(fire.ground, 1e-3)) : 0;
   // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
@@ -1862,6 +1916,18 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   let cursor: { x: number; y: number; w: number; a: number } | null = null;
   // QA (lyricfit.ts): each row as drawn, at rest (no pop), with its optical band and the underline under it
   const qa: FitRow[] | null = fitting() ? [] : null;
+  // (QA, mv7-kit6: these words' strength and ink box on the panel being drawn: qaPanel)
+  if (qaPanel) {
+    const a = fire ? fireA : easeOut(seg(t, win.appear, win.appear + 0.3)) * (1 - outP);
+    const under = !quiet && pal !== PAL.singalong && !tubeInk(pal) && pal !== PAL.enamel && pal !== PAL.traffolyte ? size * 0.25 : 0;
+    let box: FitBox | null = null;
+    for (const r of rows) {
+      const rx = align === 'center' ? ax - r.width / 2 : align === 'left' ? ax : ax - r.width;
+      const ry = ay + r.y + rise;
+      box = unionBox(box, [rx + r.inkL, ry - r.inkA, rx + r.inkR, ry + Math.max(r.inkD, under)]);
+    }
+    if (a > 0 && box) qaPanel.lines.push({ text: line.words.map((w) => w.text).join(' '), a, box });
+  }
   rows.forEach((row) => {
     const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;
     const ry = ay + row.y + rise;
