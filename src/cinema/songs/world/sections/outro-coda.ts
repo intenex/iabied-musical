@@ -83,10 +83,11 @@ const DRAIN = 4.5;
  * source, looking down it to the sea (`back` = how far behind the source, `h` its height, `aim` how far past
  * the sea's centre it looks). Sweep 7: the first view leans back over the source by `tilt` x its height (it was
  * straight down: the land read as a flat splat of ink round the sea until the crane), so the ridges and valleys stand
- * in perspective from the first frame.
+ * in perspective from the first frame; 9:16 leans back further (0.55: at 0.25 the tall frame still looked nearly straight
+ * down and the sea read as a jagged blue blot at its top; now it lies foreshortened in its valley).
  */
 const CAM = {
-  top: { l: { h: 1.5, fov: 40, f: 0.1, tilt: 0.3 }, p: { h: 1.45, fov: 58, f: 0.35, tilt: 0.25 } },
+  top: { l: { h: 1.5, fov: 40, f: 0.1, tilt: 0.3 }, p: { h: 1.45, fov: 58, f: 0.35, tilt: 0.55 } },
   low: { l: { along: 1.4, h: 30, fov: 46, aim: 0.42, side: 6 }, p: { along: 1.45, h: 36, fov: 64, aim: 0.45, side: 4 } },
   /** the camera may stand this far out (the land is ±90; keep it over land so the rim never shows) */
   clamp: 84,
