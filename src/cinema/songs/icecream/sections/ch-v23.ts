@@ -23,8 +23,10 @@ import { CHORUS } from '../copy.ts';
  *   CHILI    "Nobody saw it coming"      the chili case: tag PAIN, ON PURPOSE; the chili flares on "coming"
  *   PEACOCK  "Ice cream! (Ice cream!)"   one eyespot feather in a vase: tag PREDATOR BAIT
  *   ROWFROST "And it has to be frozen"   the row of four cases; frost crystallises over all of them on "frozen"
- *   RAIL     "You don't get what you train for (no, no, no)"  the row of tags in one still framing;
- *                                        NO! lands on the sugar, chili and peacock tags, one per "no"
+ *   RAIL     "You don't get what you train for (no, no, no)"  16:9: the row of tags in one still framing;
+ *                                        NO! lands on the sugar, chili and peacock tags, one per "no".
+ *                                        9:16: one insert per "no" (RAIL_INS): sugar from "You", chili cut on
+ *                                        the 2nd "no", peacock on the 3rd, each tag whole and close
  *   TOWER    "You get ice cream"         back to our tower: the cherry lands on "cream"
  *   FROST    "You don't get what you train for"  the words freeze onto the glass of R10
  *   NEXT     "You get something weird and sweet (ice cream!)"  cut square onto the NEXT AISLE: AI door
@@ -54,12 +56,26 @@ const FROST2_DOOR = 10;
 /** ch2 ROWFROST: frost grows over the cases from "frozen" for this long, to this amount */
 const ROWFROST_GROW = 0.6;
 const ROWFROST_TO = 0.22;
-/** ch2 RAIL: the NO! stamps land this long after each "no" */
+/** ch2 RAIL: the NO! stamps land this long after each "no" (16:9; 9:16's inserts: STAMP_AFTER_P, a frame before the
+ *  word, so each NO! lands just after its insert's cut and reads in the last insert's six frames) */
 const STAMP_AFTER = 0.02;
-/** ch2 RAIL: the still framing's lens and how far back across the aisle it stands (x; the cases' glass is at
- *  1.35): far enough back that the door handles don't cross the outer tags (less parallax), wide enough for all three */
-const RAIL_FOV = { l: 35, p: 74 };
-const RAIL_X = { l: -0.6, p: -0.95 };
+const STAMP_AFTER_P = -0.03;
+/** ch2 RAIL, 16:9: the still framing's lens and how far back across the aisle it stands (x; the cases' glass is at
+ *  1.35): far enough back that the door handles don't cross the outer tags (less parallax), wide enough for all three
+ *  (9:16: RAIL_INS) */
+const RAIL_FOV = 35;
+const RAIL_X = -0.6;
+/** ch2 RAIL in 9:16 (sweep 7, the director's call): no wide (from across the aisle a portrait frame held the three tags
+ *  too small to read, and bigger tags ran into the door frames), but one insert per sung "no", each a close on one case
+ *  with its tag whole above the exhibit, in the order the NO!s land (`keys`: sugar, chili, peacock). The first opens the
+ *  line (the cut on "You") and creeps in to the insert framing; the next two cut on the 2nd and 3rd "no" (CUT_LEAD
+ *  before each word) and hold it. Sugar and chili frame their tags at the same place on screen, the peacock's a little
+ *  lower (its eye above the tag stays in frame, and the tag lands nearer where the tower's hangs in the next shot).
+ *  The camera stands in the aisle
+ *  (x, y) a little toward the camera end of the tag (dz), aims `drop` below the tag's centre and `tz` along the aisle,
+ *  lens `fov`, aperture `ap`; `creep`: how far further back (m) the first insert starts; `exposure`: per insert (keeps
+ *  the cuts from flashing: the teal case is darker). 16:9 keeps the still wide (RAIL_FOV, RAIL_X). */
+const RAIL_INS = { keys: ['sugar', 'chili', 'peacock'] as ExhibitKey[], x: 0.3, y: 1.26, dz: 0.24, drop: [0.2, 0.2, 0.06], tz: [-0.04, -0.04, -0.02], fov: 36, ap: 0.003, creep: 0.12, exposure: [0.85, 0.8, 1.5] };
 /** ch2 SUGAR / CHILI: how far from the exhibit toward its tag the camera aims (0 = the exhibit; landscape, portrait) */
 const CASE_AIM = { l: 0.17, p: 0.3 };
 /** ch2 SUGAR / CHILI: the lens (landscape, portrait) */
@@ -115,10 +131,14 @@ export interface Span23 {
   shot: Shot23;
   t0: number;
   t1: number;
+  /** ch2 RAIL: which 9:16 insert (0..2, RAIL_INS.keys) */
+  ins?: number;
+  /** ch2 RAIL: the whole run (16:9's one still framing creeps across it) */
+  run?: [number, number];
 }
 
 export function spans23(T: ChorusTimes): Span23[] {
-  const S: { t0: number; shot: Shot23 }[] =
+  const S: { t0: number; shot: Shot23; ins?: number }[] =
     T.v === 1
       ? [
           { t0: T.start, shot: 'open' },
@@ -126,7 +146,10 @@ export function spans23(T: ChorusTimes): Span23[] {
           { t0: T.nobody - CUT_LEAD, shot: 'chili' },
           { t0: T.L[2] - CUT_LEAD, shot: 'peacock' },
           { t0: T.and4 - CUT_LEAD, shot: 'rowfrost' },
-          { t0: T.you5 - CUT_LEAD, shot: 'rail' },
+          // the RAIL: 9:16 cuts to the next insert on the 2nd and 3rd "no" (16:9 holds one framing across all three)
+          { t0: T.you5 - CUT_LEAD, shot: 'rail', ins: 0 },
+          { t0: T.no[1] - CUT_LEAD, shot: 'rail', ins: 1 },
+          { t0: T.no[2] - CUT_LEAD, shot: 'rail', ins: 2 },
           { t0: T.you6 - CUT_LEAD, shot: 'tower2' },
           { t0: T.you7 - CUT_LEAD, shot: 'frost2' },
           { t0: T.you8 - CUT_LEAD, shot: 'next' },
@@ -141,7 +164,10 @@ export function spans23(T: ChorusTimes): Span23[] {
           { t0: T.you7 - CUT_LEAD, shot: 'wipe' },
           { t0: T.you8 - CUT_LEAD, shot: 'end' },
         ];
-  return S.map((s, i) => ({ shot: s.shot, t0: s.t0, t1: S[i + 1]?.t0 ?? T.end }));
+  const out: Span23[] = S.map((s, i) => ({ shot: s.shot, t0: s.t0, t1: S[i + 1]?.t0 ?? T.end, ins: s.ins }));
+  const rail = out.filter((s) => s.shot === 'rail');
+  if (rail.length) for (const s of rail) s.run = [rail[0].t0, rail[rail.length - 1].t1];
+  return out;
 }
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -174,6 +200,18 @@ function caseCam(P: boolean, W: World, k: ExhibitKey, e: number): Cam {
   const pos = mix3(P ? V3(0.3, 1.22, mid.z + 0.32) : V3(0.36, 1.22, mid.z + 0.34), P ? V3(0.36, 1.21, mid.z + 0.18) : V3(0.42, 1.21, mid.z + 0.2), e);
   const c: Cam = { pos, tgt: mid, fov: P ? CASE_FOV.p : CASE_FOV.l, ap: 0.004 };
   c.focus = pos.distanceTo(mid);
+  return c;
+}
+
+/** ch2 RAIL, 9:16: insert k, a close on its case, its tag whole (RAIL_INS); the first creeps in to its framing (e: 0..1
+ *  across its span, at rest at the cut) */
+function railInsert(k: number, e: number): Cam {
+  const C = exTagCentre(EXHIBIT_DOORS[RAIL_INS.keys[k]], true);
+  const tgt = V3(C.x, C.y - RAIL_INS.drop[k], C.z + RAIL_INS.tz[k]);
+  const pos = V3(RAIL_INS.x, RAIL_INS.y, C.z + RAIL_INS.dz);
+  if (k === 0) pos.addScaledVector(tgt.clone().sub(pos).normalize(), -RAIL_INS.creep * (1 - e));
+  const c: Cam = { pos, tgt, fov: RAIL_INS.fov, ap: RAIL_INS.ap };
+  c.focus = pos.distanceTo(C);
   return c;
 }
 
@@ -213,13 +251,17 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       return c;
     }
     case 'rail': {
-      // the row of tags (sugar, chili, peacock) side by side in one still framing; NO! lands on each, one
-      // per "no"; a slow creep along the rail across the line
-      const zc = exTagCentre(EXHIBIT_DOORS.chili, P).z;
-      const ty = exTagCentre(EXHIBIT_DOORS.chili, P).y;
-      const pos = mix3(V3(P ? RAIL_X.p : RAIL_X.l, ty + 0.02, zc + 0.08), V3(P ? RAIL_X.p : RAIL_X.l, ty + 0.02, zc - 0.04), minJerk(u));
-      const tgt = V3(AISLE_W / 2 + 0.15, ty - (P ? 0.02 : 0.03), pos.z - 0.04);
-      const c: Cam = { pos, tgt, fov: P ? RAIL_FOV.p : RAIL_FOV.l, ap: 0.002 };
+      // 9:16: one insert per "no" (RAIL_INS)
+      if (P) return railInsert(sp.ins ?? 0, minJerk(u));
+      // 16:9: the row of tags (sugar, chili, peacock) side by side in one still framing; NO! lands on each, one
+      // per "no"; a slow creep along the rail across the line (the whole run: its spans are 9:16's inserts)
+      const run = sp.run ?? [sp.t0, sp.t1];
+      const ur = clamp01((t - run[0]) / Math.max(0.1, run[1] - run[0]));
+      const zc = exTagCentre(EXHIBIT_DOORS.chili).z;
+      const ty = exTagCentre(EXHIBIT_DOORS.chili).y;
+      const pos = mix3(V3(RAIL_X, ty + 0.02, zc + 0.08), V3(RAIL_X, ty + 0.02, zc - 0.04), minJerk(ur));
+      const tgt = V3(AISLE_W / 2 + 0.15, ty - 0.03, pos.z - 0.04);
+      const c: Cam = { pos, tgt, fov: RAIL_FOV, ap: 0.002 };
       c.focus = pos.distanceTo(V3(AISLE_W / 2 + 0.15, ty, zc));
       return c;
     }
@@ -410,6 +452,15 @@ function coneFill(W: World, k = 1) {
   aimSpot(W.keySpot, cone.clone().add(AI_CONE_FILL_FROM), cone, AI_CONE_FILL.power * k, AI_CONE_FILL.angle);
 }
 
+/** a ch2 case lit for its close-up (SUGAR, CHILI, PEACOCK and 9:16's RAIL inserts) */
+function caseLight(W: World, k: ExhibitKey, P: boolean) {
+  lightProduct(W, mix3(W.ex.at[k], exTagCentre(EXHIBIT_DOORS[k], P), 0.4), 0.8, undefined, true);
+  // the case's museum spot keys the exhibit (the same fixture that lights its cove); the soft box only fills
+  W.key.intensity *= CASE_KEY.softbox;
+  W.keySpot.color.set(CASE_KEY.color);
+  aimSpot(W.keySpot, W.ex.vitrines[k].spotPos, W.ex.at[k], CASE_KEY.spot, CASE_KEY.angle);
+}
+
 /** pose everything for ch2 / ch3 at sub-frame t (frameT picks the shot) */
 export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: number) {
   const night = T.v === 2 ? (t < T.ice1 - SLAM_EARLY ? 1 : 0) : 0;
@@ -430,7 +481,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
   // ch2's exhibits
   const heat = smooth(seg(t, T.coming, T.coming + HEAT_RISE));
   const frostTags = T.v === 1 ? 0 : 0;
-  W.ex.pose(t, { visible: T.v === 1, heat: sp.shot === 'chili' ? heat : 0.15, noT: T.no.map((x) => x + STAMP_AFTER), frostTags, portrait: ctx.cin.portrait });
+  W.ex.pose(t, { visible: T.v === 1, heat: sp.shot === 'chili' ? heat : 0.15, noT: T.no.map((x) => x + (ctx.cin.portrait ? STAMP_AFTER_P : STAMP_AFTER)), frostTags, portrait: ctx.cin.portrait });
   if (T.v === 1 && W.ex.next.mesh.parent !== W.aisle.leaf('R', NEXT_DOOR)) {
     const leaf = W.aisle.leaf('R', NEXT_DOOR);
     W.ex.next.mesh.position.set(DOOR_W / 2, NEXT_STICKER.y, 0.025);
@@ -493,18 +544,14 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
   switch (sp.shot) {
     case 'sugar':
     case 'chili':
-    case 'peacock': {
-      const k = sp.shot as ExhibitKey;
-      lightProduct(W, mix3(W.ex.at[k], exTagCentre(EXHIBIT_DOORS[k], ctx.cin.portrait), 0.4), 0.8, undefined, true);
-      // the case's museum spot keys the exhibit (the same fixture that lights its cove); the soft box only fills
-      W.key.intensity *= CASE_KEY.softbox;
-      W.keySpot.color.set(CASE_KEY.color);
-      aimSpot(W.keySpot, W.ex.vitrines[k].spotPos, W.ex.at[k], CASE_KEY.spot, CASE_KEY.angle);
+    case 'peacock':
+      caseLight(W, sp.shot as ExhibitKey, ctx.cin.portrait);
       break;
-    }
     case 'rail':
-      // the light on the middle tag (the framing holds still; its rims stay inside the cases on screen)
-      lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili, ctx.cin.portrait), 0.45, undefined, true);
+      // 9:16's inserts: each case lit as in its close-up
+      if (ctx.cin.portrait) caseLight(W, RAIL_INS.keys[sp.ins ?? 0], true);
+      // 16:9: the light on the middle tag (the framing holds still; its rims stay inside the cases on screen)
+      else lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili, ctx.cin.portrait), 0.45, undefined, true);
       break;
     case 'tower2':
     case 'tower3':
@@ -564,6 +611,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     G.saturation = 1.12;
     G.contrast = 1.12;
   }
+  if (sp.shot === 'rail' && ctx.cin.portrait) G.exposure = g.exposure * RAIL_INS.exposure[sp.ins ?? 0];
   if (sp.shot === 'next') {
     G.flash = 0.2 * hit(t, T.eIce8, 0.22);
     G.flashColor = [0.85, 0.9, 1];
