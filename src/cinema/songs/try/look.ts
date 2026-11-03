@@ -12,7 +12,8 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  *
  *   - THE NARRATOR (`lead`): the house sans, bold; in the verses printed on a pasted slip (`print`), elsewhere in
  *     ink on paper (`paper`) or light over dark (`night`); in the choruses, display caps;
- *   - THE GANG (`choir`): display caps in the `red` theme, a rubber stamp or a poster slab;
+ *   - THE GANG (`choir`): display caps in the `red` theme, a rubber stamp or a poster slab; in v2 its two shouts
+ *     print on the narrator's slip (GANG_SLIP), so the hand-offs swap in place;
  *   - the echo (`backing`, "(First try!)"): the small serif echo.
  */
 export const VOICES: LyricLook = {
