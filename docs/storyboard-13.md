@@ -70,7 +70,7 @@ The director owns `video.ts`, `palette.ts`, `look.ts`, the SHARED block of `copy
 ## The voices on screen (`look.ts`)
 
 - **THE NARRATOR** (`lead`): the house sans, bold, in ink on paper (`paper` theme) over the page; light (`night`) over space and the datacenter. In the choruses, display caps.
-- **THE GANG** (`choir`): display caps in the `red` theme, like a rubber stamp or a poster slab: it's the crowd shouting.
+- **THE GANG** (`choir`): display caps in the `red` theme, like a rubber stamp or a poster slab: it's the crowd shouting. In v2 the two shouts that answer the narrator ("There goes the line home!" 73.14, "And they still fell!" 77.26) print in the same display caps on the narrator's cream `print` slip (`GANG_SLIP`, `gangOnSlip` in `src/cinema/songs/try/look.ts`; sweep 7, mv7-13 d81e9d3b), so the kit swaps lead and gang lines in place on one panel instead of stacking a free red line over the slip.
 - **The echo** (`backing`, "(First try!)"): the small serif echo.
 
 ## Colour and light
