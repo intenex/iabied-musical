@@ -109,8 +109,16 @@ const ROW_SCROLL_W = 0.8;
 const APERTURE = 0.035;
 /** a standing figure's height on these pages (cm) */
 const FIG_H = 7.6;
-/** the row shot's exposure (the left page is nearest the candle) */
-const ROW_EXPOSURE = 0.86;
+/**
+ * the row shot's light (sweep 7, critic #7: 74.7-77.6 read dim and flat, the falling alchemists low-contrast tan on
+ * cream): as ch2's `MAP_LIGHT`, the cool window fill and the room's ambient drop to `fill` of the rig's for this
+ * set-up, so the candle low at the left rakes across the page and the standing cut-outs throw long shadows toward the
+ * gutter as they fall; `expo` the shot's exposure (the left page sits nearest the candle: under 1 keeps its print
+ * from burning out; it was 0.86 with the full fill, which only dimmed the flat light), the grade's contrast gains
+ * `contrast` and the lens's falloff `vignette`. It cuts in and out with the shot. Flatter: `fill` toward 1,
+ * `contrast`/`vignette` toward 0
+ */
+const ROW_LIGHT = { fill: 0.2, expo: 0.92, contrast: 0.1, vignette: 0.4 };
 /** every figure turns a little toward the candle (low at the reader's left) so its print catches the light */
 const TO_CANDLE = -0.32;
 
@@ -272,7 +280,7 @@ const section: CinemaSection = {
     // his arms come in before he folds flat (lying in 'present', a hand stood off the page into the landing leaf, 80.0)
     brother1.pose(T.eThe, 'shrug', 0.35, 'spring').pose(T.agree, 'present', 0.35).pose(foldS - 0.15, 'rest', 0.3);
     sung(brother1, T.brotherWords, [T.lines.E]);
-    L1.note(GD_V2.council.note, K.note, { t0: T.every, t1: T.trying + 0.35, size: 0.62, lines: 2 });
+    L1.note(GD_V2.council.note, ctx.cin.portrait ? K.noteP : K.note, { t0: T.every, t1: T.trying + 0.35, size: 0.62, lines: 2 });
     // ---- scales
     const KS = LAYOUT.scales;
     const landS = TURN_SCALES.at + TURN_SCALES.dur + RISE_AFTER;
@@ -307,6 +315,11 @@ const section: CinemaSection = {
   update(ctx, sub) {
     const t = sub.t;
     book.update(t);
+    // the row's set-up: the room's fill held down so the candle rakes (ROW_LIGHT)
+    if (shotAt(sub.frameT).id === 'row') {
+      book.light.window.intensity *= ROW_LIGHT.fill;
+      book.light.ambient.intensity *= ROW_LIGHT.fill;
+    }
     for (const f of figs) f.update(t);
     chest.update(t);
     balance.update(t);
@@ -469,8 +482,14 @@ const section: CinemaSection = {
     ctx.cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ? pos.distanceTo(focus) : pos.distanceTo(tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
-    // the left page sits nearest the candle: a touch less exposure keeps its print from burning out
-    if (shot.id === 'row') ctx.cin.grade.exposure *= ROW_EXPOSURE;
+    // the row's set-up (ROW_LIGHT): the left page sits nearest the candle (a touch less exposure keeps its print from
+    // burning out); more contrast and falloff with the fill held down
+    if (shot.id === 'row') {
+      const g = ctx.cin.grade;
+      g.exposure *= ROW_LIGHT.expo;
+      g.contrast += ROW_LIGHT.contrast;
+      g.vignette += ROW_LIGHT.vignette;
+    }
   },
 
   lyrics: (ctx: SectionCtx, t: number) => {
