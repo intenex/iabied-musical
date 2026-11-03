@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { CLIMB } from '../look.ts';
+import { spokenLook } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { A_INTRO } from '../copy.ts';
 import { Night, levelShot, ROW } from '../../../heroes/ld-night.ts';
-import { Transformer } from '../../../heroes/ld-neon.ts';
+import { Transformer, ldSurface } from '../../../heroes/ld-neon.ts';
 import { Ladder, ladderShot } from '../../../heroes/ld-ladder.ts';
-import { CompanySign, EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
+import { CompanySign, EnamelPlate, WorkLamp, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { clamp01, seg, smooth, easeInOutCubic, hit, hash } from '../../../kit/anim.ts';
 import { introTimes, checkClimber, type IntroTimes } from './a-time.ts';
@@ -19,8 +19,10 @@ import { ease, mj, dip, kickAt } from './cam.ts';
  * foot (tower i wears SHARED.companies[i]: D's CompanySign) and a ladder of neon rungs (B's Ladder) rising into
  * black cloud. The hero ladder is tower 3 (x = −8): AI CORP.'s, the same company whose boss speaks at 68.78.
  *   S1  0 → STOMP (6.80)          THE ROOF BEFORE THE BREAKER: a low level lens on the wet roof at tower 3's foot;
- *                                 the only lights are the transformer's red pilot lamp (A_INTRO.transformer) and
- *                                 AI CORP.'s electrodes glowing dull orange as its tubes warm (WARM); slow push
+ *                                 the only lights are the electrician's caged work lamp by the transformer (WORK_LAMP,
+ *                                 on the house circuit), the transformer's red pilot lamp (A_INTRO.transformer) and
+ *                                 AI CORP.'s electrodes glowing dull orange as its tubes warm (WARM), under a dim lit
+ *                                 lid (LID, LID_LIGHT); slow push
  *   S2  STOMP → "Picture" − GLIDE_LEAD    THE BREAKER: every company sign strikes with its own stutter, a cascade out
  *                                 from tower 3 (CASCADE); the wet roof explodes with reflections; the ladders' dark
  *                                 glass rungs rise into cloud; the camera kicks on the stomp
@@ -81,7 +83,20 @@ const GLOW = { s1: 3.0, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 3.0 };
 /** S3's tilt up the ladder lands under the cloud lid lit from below (ld-night `cloudLit`, as v1 F1 and the bridge's
  *  slide): the ladder's unlit lattice climbs black into a glowing ceiling and its top is lost in it (sweep 7: at the
  *  night's default the end of the tilt was dark steel on near-black) */
-const LID = { s3: 2.2, s6: 2.0 };
+const LID = { s1: 1.7, s2: 1.7, s3: 2.2, s5: 1.6, s6: 2.0 };
+/** the lit lid's light on the roof, the tower, the transformer and the enamel per shot (ld-night `lidLight`, sweep 7;
+ *  0 = none): the film opened on 7.5 s of near-black silhouettes (S1), and unlit white enamel read as black slabs (S5's
+ *  DANGER plate and its rider before "blows", S3's and S6's plates). With it they read as paint and enamel at night
+ *  under a glowing overcast; S5's lamp clicking on "blows" is still the reveal (several times brighter). S4 stays dark
+ *  (the rungs strike out of the night) */
+const LID_LIGHT = { s1: 0.5, s2: 0.5, s3: 0.5, s4: 0, s5: 0.75, s6: 0.5 };
+/** S1's key light (sweep 7): the electrician's caged work lamp (ld-signs WorkLamp) on a galvanised conduit post beside
+ *  the transformer, on the house circuit, so it burns before the breaker throws: a low sodium key raking down across
+ *  the transformer's stencilled face, its conduit, the puddle and the right end of AI CORP.'s can. `at` = the bulb
+ *  (tower-local), the arm runs `+x` to the post; 9:16 `pat`: just off the narrow frame's right edge (at `at` its bulb
+ *  was cut in half by the edge), so its light rakes in from the right; `scale` the lamp's size; `power` its light. Lit
+ *  through the intro and pinned (it never drops out of the night's light set when the signs strike) */
+const WORK_LAMP = { at: new THREE.Vector3(2.45, 1.1, 1.45), pat: new THREE.Vector3(3.3, 1.1, 1.9), scale: 1.2, power: 1.3 };
 /** the skyline behind the row (ld-night `skyline`, sweep 7 #23): the far blocks right of the tower in S1 and behind
  *  the row in S2/S3 were flat grey boxes (the parts of them standing in the low cloud). With it on they fade upward
  *  into a thinner cloud, their windows lit in irregular rows and glowing through it, water tanks, bulkheads and masts
@@ -89,6 +104,10 @@ const LID = { s3: 2.2, s6: 2.0 };
 const SKYLINE = 1;
 /** S5: the dark rungs above show their electrodes' embers on the way up (B's ladder `standby` 0..1) */
 const S5_STANDBY = 0.55;
+/** the embers from the breaker on (sweep 7): when AI CORP.'s breaker throws on the stomp, the hero ladder's dark rungs
+ *  warm to `level` over `warm` s and stay through S2-S4, so S3's tilt climbs a faint ladder of paired embers into the
+ *  lid ("a ladder in the dark": it was black steel between two black slabs) and S4's rungs strike out of them */
+const EMBERS = { level: 0.55, warm: 0.9 };
 /** S6 keeps S5's embers on the dark rungs (sweep 7: they went out on the cut, so "First rung:" opened on near-black
  *  for the 0.4 s before rung 1 struck and the ladder above it was gone); and its lid lit (ld-night `cloudLit`) */
 const S6_STANDBY = 0.55;
@@ -134,6 +153,13 @@ let transformer: Transformer;
 let danger: EnamelPlate;
 let rider: EnamelPlate;
 let climber: Figure;
+let workLamp: WorkLamp;
+/** the work lamp and its post (origin = the bulb; placed per aspect in update, the post reaching down to the roof) */
+const lampRig = new THREE.Group();
+let lampPost: THREE.Mesh;
+let lampFoot: THREE.Mesh;
+/** the post's top above the bulb (m) */
+let postTop = 0;
 let T: IntroTimes;
 
 /** which shot is on screen at the frame's time */
@@ -256,6 +282,23 @@ const section: CinemaSection = {
     transformer = await Transformer.create({ label: A_INTRO.transformer, id: 'ladder/intro/transformer' });
     transformer.group.position.copy(TRANSFORMER_AT);
     hero.group.add(transformer.group);
+    // the work lamp on its conduit post (WORK_LAMP): the arm turned to run +x to the post, which stands on the roof
+    const k = WORK_LAMP.scale;
+    workLamp = new WorkLamp({ scale: k, power: WORK_LAMP.power });
+    workLamp.pin = true;
+    workLamp.group.rotation.y = -Math.PI / 2;
+    lampRig.add(workLamp.group);
+    const galv = ldSurface({ color: '#5d6166', rough: 0.4, metal: 0.6, wet: 0.5 });
+    const px = 0.32 * k + 0.012;
+    postTop = 0.13 * k + 0.06;
+    lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 1, 10), galv);
+    lampPost.position.x = px;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.02, 10), galv);
+    cap.position.set(px, postTop + 0.01, 0);
+    lampFoot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.16), galv);
+    lampFoot.position.x = px;
+    lampRig.add(lampPost, cap, lampFoot);
+    hero.group.add(lampRig);
     danger = await EnamelPlate.create({ id: 'ladder/intro/danger', style: 'danger', head: A_INTRO.danger.head, lines: A_INTRO.danger.lines, width: PLATE.w, height: PLATE.h });
     hero.dangerFrame.add(danger.group);
     rider = await EnamelPlate.create({ id: 'ladder/intro/danger-rider', style: 'notice', lines: A_INTRO.danger.rider, width: PLATE.w, height: PLATE.riderH, maxLines: 1, seed: 7 });
@@ -270,7 +313,15 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     camera(ctx, sub, shot);
     const cloud = [0, CLOUD.s1, CLOUD.s2, CLOUD.s3, CLOUD.s4, CLOUD.s5, CLOUD.s6][shot];
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot], cloudLit: shot === 3 ? LID.s3 : shot === 6 ? LID.s6 : 1, skyline: SKYLINE });
+    const lid = [1, LID.s1, LID.s2, LID.s3, 1, LID.s5, LID.s6][shot];
+    const lidLight = [0, LID_LIGHT.s1, LID_LIGHT.s2, LID_LIGHT.s3, LID_LIGHT.s4, LID_LIGHT.s5, LID_LIGHT.s6][shot];
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: cloud, glow: [0, GLOW.s1, GLOW.s2, GLOW.s3, GLOW.s4, GLOW.s5, GLOW.s6][shot], cloudLit: lid, lidLight, skyline: SKYLINE });
+    const la = ctx.cin.portrait ? WORK_LAMP.pat : WORK_LAMP.at;
+    lampRig.position.copy(la);
+    lampPost.scale.y = la.y + postTop;
+    lampPost.position.y = postTop - (la.y + postTop) / 2;
+    lampFoot.position.y = 0.006 - la.y;
+    workLamp.setLevel(1);
     const off = T.blows; // the premise's rungs go dark while the camera is up at the DANGER plate
     ladders.forEach((l, i) => {
       if (i !== HERO) {
@@ -280,7 +331,7 @@ const section: CinemaSection = {
       const pre = ft < off;
       l.update(ctx.cin, sub.t, {
         frameT: ft,
-        standby: shot === 5 ? S5_STANDBY : shot === 6 ? S6_STANDBY : 0,
+        standby: shot === 5 ? S5_STANDBY : shot === 6 ? S6_STANDBY : EMBERS.level * smooth(seg(ft, T.stomp, T.stomp + EMBERS.warm)),
         payoutGlass: PAYOUT_GLASS,
         rungs: pre ? T.rungBeats : [T.rung1],
         tags: pre ? [0, 1, 2].map((k) => T.smarter + k * TAG_STEP).concat([T.rungBeats[3]]) : [T.rung1 + 0.1],
@@ -319,8 +370,9 @@ const section: CinemaSection = {
 
   lyrics(ctx, t) {
     const s = T ? shotAt(t) : 3;
-    if (s === 5) return { ...CLIMB, place: 'low' };
-    return { ...CLIMB, place: 'high' };
+    const look = spokenLook(ctx.cin.portrait); // the spoken intro's enamel plate, capped in 9:16 (look.ts)
+    if (s === 5) return { ...look, place: 'low' };
+    return { ...look, place: 'high' };
   },
 };
 export default section;

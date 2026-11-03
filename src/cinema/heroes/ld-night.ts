@@ -34,6 +34,7 @@ import { LD_U, LD_GLSL, NIGHT, ldSurface, type NightLight } from './ld-neon.ts';
  *     blackout?: 0,                      // 0..1: 1 = every window, the city's glow and the work lamps dark (B's boom)
  *     windows?: 0.09,                    // the share of the city's windows that are lit (E: up to 1 in the outro)
  *     rain?: 1, haze?: 1, glow?: 1,      // rain density/brightness, haze density, the city's sodium glow (multipliers)
+ *     cloudLit?: 1, lidLight?: 0,        // the lid's own light (multiplier, warms above 1); its light on surfaces (0..1)
  *     lamps?: 1,                         // the caged work lamps on the set roof
  *     wet?: 1,                           // the set roof's mirror strength
  *     lensDrops?: 1,                     // the raindrops right by the lens that bokeh into soft discs of sign colour
@@ -146,6 +147,11 @@ export interface NightUpdate {
   /** the low cloud's underside lit by the whole city below (multiplier on its own light, 1 = the night's default;
    *  above 1 it also warms toward sodium): the lid reads as a glowing ceiling every tower climbs into (v1's F1) */
   cloudLit?: number;
+  /** the lit lid's light on everything under it (ld-neon `ldLidC`; sweep 7), as a fraction of a full overcast's: at 1
+   *  a face that looks up is as bright as the lid over it × its albedo, an upright face half that. 0 (the default) =
+   *  the night as before. It rides on the lid's own colour (cloudLit, glow), so a lit lid lights the white enamel and
+   *  the transformer's paint softly and a dark lid lights nothing; the near-black paint of a can stays dark paint */
+  lidLight?: number;
   lamps?: number;
   wet?: number;
   /** 0 hides every city block (E's street) */
@@ -1234,7 +1240,10 @@ export class Night {
     // into the lid they climb into); `cloudLit` lifts it and warms it toward the city's sodium
     const lit = Math.max(0, o.cloudLit ?? 1);
     const warm = Math.min(1, Math.max(0, lit - 1) * 0.6);
+    U.ldEnvLift.value = 1 + Math.max(0, lit - 1) * 3;
     U.ldCloudC.value.set(0.0085 + 0.0015 * warm, 0.0068 - 0.0012 * warm, 0.006 - 0.0024 * warm).multiplyScalar((0.15 + 0.85 * glow) * lit);
+    // the lid's light on surfaces: π × its radiance is a full overcast's irradiance on a face that looks up
+    U.ldLidC.value.copy(U.ldCloudC.value).multiplyScalar(Math.PI * Math.max(0, o.lidLight ?? 0));
     U.ldHazeC.value.set(0.0017, 0.0016, 0.0018).multiplyScalar(0.2 + 0.8 * glow);
     U.ldAmb.value.set(0.0012, 0.0013, 0.0016).multiplyScalar(0.3 + 0.7 * glow);
     U.ldHaze.value = 0.006 * (o.haze ?? 1);

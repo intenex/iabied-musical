@@ -145,6 +145,18 @@ const WORLD_GLASS = 1.8;
 const STILL_STANDBY = 0.7;
 const STILL_RISE = 2.8;
 const STILL_TILT = 3.0;
+/** the crane's aim from its first frame, above the lens's height (m at the ladder; sweep 7, critic-k #5): at 0 the
+ *  ring's arched lettering (ONE WORLD LAB · EVERY NATION) landed right under the read-along plate, cut to "ONE … ION",
+ *  and the crew's heads stood under the two-row read-ahead at the start. Raised from the start (not tilted further
+ *  during the move, which made the crane faster), the arch lands under the plate with its words whole and the crew
+ *  opens clear of the plate; the move itself is unchanged */
+const STILL_AIM0 = 1.2;
+/** where the crane starts on its path (0..1 of STILL_RISE / STILL_TILT, the end frame unchanged; sweep 7, mv7-17 #36):
+ *  the full rise and tilt in 1.6 s peaked at 38 px/frame (16:9) and 42 (9:16), over the ~25 calm line. It now opens
+ *  partway up (the crew and flags; in 9:16 the NOTICE at the frame's foot) and makes the rest of the same eased move, so it's one slow
+ *  crane that still lands the ring's arched lettering whole under the read-along plate. Per aspect: 9:16's taller
+ *  frame keeps the NOTICE in shot from further up */
+const STILL_FROM = { land: 0.38, port: 0.44 };
 /** the calm pass (2026-10-23): one eased move per shot, never a whip
  *  WIDEN_LEAD   the pull back from the ring's lettering starts this long before "nation" and lands before "Still"
  *  STILL_CALM   "Still a ladder. Still the dark.": the crane up the dark rungs runs from "Still" to just before
@@ -471,10 +483,11 @@ const section: CinemaSection = {
         // from the notice up the ladder past the crew and the flags, tilting up the dark rungs: they climb past the
         // ring's top arc (it backlights the rails) into the cloud, their electrodes' dull embers marking each rung,
         // and on "dark" a TOP RUNG? far up sputters its `??`
-        const e = ease(t, T.still1 + STILL_CALM.lead, T.doesnt - STILL_CALM.land);
+        const from = portrait ? STILL_FROM.port : STILL_FROM.land;
+        const e = from + (1 - from) * ease(t, T.still1 + STILL_CALM.lead, T.doesnt - STILL_CALM.land);
         const y = 0.45 + STILL_RISE * e;
         pos = W(0.2, y, portrait ? 10.5 : 8.6);
-        tg = W(0.3 * e, y + 0.1 + STILL_TILT * e, 0.6);
+        tg = W(0.3 * e, y + 0.1 + STILL_AIM0 + STILL_TILT * e, 0.6);
         fov = portrait ? 58 : 44;
         cloudLocal = CLOUD.still;
         break;

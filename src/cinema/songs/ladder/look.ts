@@ -25,7 +25,27 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  *  black and jumped on its first word as the shot cut, mv-sweep-5) */
 export const NOBODY_ARRIVE = 0.45;
 
+/**
+ * the narrator's enamel plate in 9:16 (the intro and the outro: every spoken line, and only those): the widest its
+ * text may run, as a fraction of the frame's width (the kit's default is 0.86). The kit's plate adds its padding
+ * (PLATE.padX, 56 px at 1080 wide) each side of the text, so at 0.86 a two-row plate ran to ~20 px from both edges,
+ * inside the phone's overlays (sweep 7, critic-k #6). 0.77 keeps the plate at least 64 px in from each edge
+ * (1080 − 2 × 64 − 2 × 56 = 840 px of text ≈ 0.778); a long line wraps to three rows instead. 16:9 keeps the default.
+ */
+export const ENAMEL_WIDTH_P = 0.77;
+/** the narrator's look for a section's lyrics() hook: the enamel plate's 9:16 width cap (ENAMEL_WIDTH_P) */
+export const spokenLook = (portrait: boolean): LyricLook => (portrait ? { ...CLIMB, width: ENAMEL_WIDTH_P } : { ...CLIMB });
+
+/**
+ * how far every panel (the enamel plate, the neon tubes' black backer) keeps from the frame's top and sides, px at
+ * 1080 (the kit's `frameRoom`, docs/09-lyrics.md). Without it the two-row backer's top came to ~8 px from the frame's
+ * top on a hand-off ("…whose flag is on the rung" → "If anyone gets to the top…", 16:9 149.4-149.6; sweep 7 critic
+ * #9): now the panel and its lines move down together while the older line rises out, then ease back up.
+ */
+export const FRAME_ROOM = 64;
+
 export const CLIMB: LyricLook = {
+  frameRoom: FRAME_ROOM,
   voices: {
     spoken: { font: 'display', theme: 'enamel' },
     lead: { font: 'tube', theme: 'neon' },

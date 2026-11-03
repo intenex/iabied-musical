@@ -235,6 +235,11 @@ export const LD_U = {
   ldBelow: { value: new THREE.Vector3(0.006, 0.0042, 0.0028) },
   /** what a glossy surface reflects looking up: the cloud's underside lit by the city */
   ldSky: { value: new THREE.Vector3(0.008, 0.0062, 0.0052) },
+  ldEnvLift: { value: 1 },
+  /** the lit lid's light on surfaces (sweep 7): diffuse irradiance from the glowing overcast, full on a face that looks
+   *  up, half on an upright one, none on one that looks down (ldShade). 0 = the night as before; set by ld-night
+   *  `night.update({ lidLight })`, so unlit white enamel reads pale under a lit lid instead of a black slab */
+  ldLidC: { value: new THREE.Vector3(0, 0, 0) },
   /** haze: extinction per metre, its own colour (the night air lit by the city), and how strongly lights scatter in it */
   ldHaze: { value: 0.006 },
   ldHazeC: { value: new THREE.Vector3(0.0017, 0.0016, 0.0018) },
@@ -252,7 +257,7 @@ export const LD_U = {
 export const LD_GLSL = /* glsl */ `
   #define LDN ${LDN}
   uniform vec3 ldL0[LDN]; uniform vec3 ldL1[LDN]; uniform vec3 ldLC[LDN]; uniform int ldN;
-  uniform vec3 ldAmb, ldBelow, ldSky, ldHazeC, ldCloudC;
+  uniform vec3 ldAmb, ldBelow, ldSky, ldHazeC, ldCloudC, ldLidC; uniform float ldEnvLift;
   uniform float ldHaze, ldScatter, ldCloudBase, ldCloudSoft, ldCloudD, ldTime, ldGainInv;
   vec3 ldSeg(vec3 a, vec3 b, vec3 p){ vec3 ab = b - a; float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); return a + ab * t; }
   // the point of segment ab closest to the line o + d s (|d| = 1)
@@ -265,7 +270,7 @@ export const LD_GLSL = /* glsl */ `
   }
   // diffuse irradiance and specular from every line light (a tube is a line: highlights stretch along it)
   void ldShade(vec3 p, vec3 n, vec3 v, float rough, out vec3 dif, out vec3 spec){
-    dif = ldAmb + ldBelow * clamp(-n.y, 0.0, 1.0) + ldSky * 0.35 * clamp(n.y, 0.0, 1.0);
+    dif = ldAmb + ldBelow * clamp(-n.y, 0.0, 1.0) + ldSky * 0.35 * clamp(n.y, 0.0, 1.0) + ldLidC * clamp(0.5 + 0.5 * n.y, 0.0, 1.0);
     spec = vec3(0.0);
     vec3 r = reflect(-v, n);
     float a = max(rough * rough, 0.0025);
@@ -286,7 +291,7 @@ export const LD_GLSL = /* glsl */ `
       spec += C * D * (a * a / a2) * max(dot(n, Ls), 0.0) / s2 * 0.3;
     }
   }
-  vec3 ldEnv(vec3 r){ return ldSky * smoothstep(-0.05, 0.55, r.y) + ldHazeC * 0.8 * (1.0 - abs(r.y)); }
+  vec3 ldEnv(vec3 r){ return ldSky * ldEnvLift * smoothstep(-0.05, 0.55, r.y) + ldHazeC * 0.8 * (1.0 - abs(r.y)); }
   // length of the part of [0, tm] along o.y + dy s that lies above y0
   float ldAbove(float oy, float dy, float tm, float y0){
     if(abs(dy) < 1e-5) return oy > y0 ? tm : 0.0;
@@ -415,8 +420,23 @@ export interface SurfaceOpts {
   grit?: number;
   /** an albedo texture (needs uv); multiplies color */
   map?: THREE.Texture;
+  /** sheet steel, in the mesh's own frame (so it rides with a tower that moves): see SHEET */
+  sheet?: Partial<typeof SHEET>;
 }
+/**
+ * SHEET (sweep 7): a sign can's painted sheet steel, for a box-built mesh (the ladders' rung-plate cans). Each face
+ * gets vertical lapped seams every `panel` m (a dark groove with a lip that catches the light on one side), a row of
+ * domed rivets `rivet` m apart 2.2 cm in from each seam, rain runs down the face (`runs`: thin streaks of wetter,
+ * glossier paint with a little limescale) and mottled paint (`mottle`). In the dark the cans were featureless black
+ * slabs (intro S3's tilt, S6, v1's forest); the wet steel's reflection of the lit cloud now shows their seams, rivets
+ * and runs, and a lit plate lights a real can. Planar axes come from the face's own normal (flat box faces).
+ */
+export const SHEET = { panel: 0.92, rivet: 0.16, runs: 0.55, mottle: 0.35, seed: 0 };
 export function ldSurface(o: SurfaceOpts = {}) {
+  const sh = o.sheet ? { ...SHEET, ...o.sheet } : null;
+  const defines: Record<string, string> = {};
+  if (o.map) defines.USE_LDMAP = '';
+  if (sh) defines.LD_SHEET = '';
   return new THREE.ShaderMaterial({
     uniforms: {
       ...LD_U,
@@ -429,12 +449,17 @@ export function ldSurface(o: SurfaceOpts = {}) {
       uEmissive: { value: lin(o.emissive ?? 0x000000) },
       uGrit: { value: o.grit ?? 0 },
       uMap: { value: o.map ?? null },
+      uSheet: { value: new THREE.Vector4(sh?.panel ?? 1, sh?.rivet ?? 1, sh?.runs ?? 0, sh?.mottle ?? 0) },
+      uSheetSeed: { value: sh?.seed ?? 0 },
     },
-    defines: o.map ? { USE_LDMAP: '' } : {},
+    defines,
     vertexColors: !!o.vertexColors,
     side: o.side ?? THREE.FrontSide,
     vertexShader: /* glsl */ `
       varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying vec2 vUv;
+      #ifdef LD_SHEET
+        varying vec2 vSP; varying vec3 vTa; varying vec3 vTb;
+      #endif
       void main(){
         vUv = uv;
         vec4 w = modelMatrix * vec4(position, 1.0);
@@ -443,6 +468,17 @@ export function ldSurface(o: SurfaceOpts = {}) {
           vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
         #else
           vN = normalize(mat3(modelMatrix) * normal);
+        #endif
+        #ifdef LD_SHEET
+          // the face's plane in the mesh's own frame: x along a front face, z along a side, and y up both
+          vec3 an = abs(normal);
+          vec3 ta = vec3(1.0, 0.0, 0.0);
+          vec3 tb = vec3(0.0, 1.0, 0.0);
+          if (an.x > an.z && an.x >= an.y) ta = vec3(0.0, 0.0, 1.0);
+          else if (an.y > an.z && an.y > an.x) tb = vec3(0.0, 0.0, 1.0);
+          vSP = vec2(dot(position, ta), dot(position, tb));
+          vTa = normalize(mat3(modelMatrix) * ta);
+          vTb = normalize(mat3(modelMatrix) * tb);
         #endif
         vW = w.xyz;
         #ifdef USE_COLOR
@@ -457,10 +493,42 @@ export function ldSurface(o: SurfaceOpts = {}) {
       ${NOISE}
       uniform vec3 uColor, uEmissive; uniform float uRough, uF0, uWet, uMetal, uEnvK, uGrit;
       uniform sampler2D uMap;
+      uniform vec4 uSheet; uniform float uSheetSeed;
       varying vec3 vW; varying vec3 vN; varying vec3 vCol; varying vec2 vUv;
+      #ifdef LD_SHEET
+        varying vec2 vSP; varying vec3 vTa; varying vec3 vTb;
+      #endif
       void main(){
         vec3 N = normalize(vN);
         if(!gl_FrontFacing) N = -N;
+        float sheetAlb = 1.0;
+        float sheetWet = 0.0;
+        #ifdef LD_SHEET
+        {
+          vec2 p = vSP;
+          float pw = uSheet.x;
+          float u = p.x / pw + 0.37 + uSheetSeed * 0.61;
+          float fu = fract(u);
+          float side = fu < 0.5 ? 1.0 : -1.0;
+          float ds = min(fu, 1.0 - fu) * pw;
+          // the lapped seam: a dark groove, and a lip beside it that tilts toward the next panel
+          float groove = 1.0 - smoothstep(0.0015, 0.006, ds);
+          float lip = side * (1.0 - smoothstep(0.004, 0.016, ds)) * (1.0 - groove);
+          // domed rivets in a row 2.2 cm in from each seam, staggered panel to panel
+          float ry = (fract(p.y / uSheet.y + 0.5 * mod(floor(u), 2.0)) - 0.5) * uSheet.y;
+          vec2 rv = vec2(ds - 0.022, ry);
+          float rr = max(length(rv), 1e-4);
+          float rivet = 1.0 - smoothstep(0.0042, 0.0062, rr);
+          // rain runs: thin streaks down the face, in patches
+          float run = smoothstep(0.62, 0.9, vnoise(vec3(p.x * 34.0, p.y * 0.8, uSheetSeed * 5.3)))
+                    * smoothstep(0.35, 0.75, vnoise(vec3(p.x * 6.0, p.y * 0.45, 2.7 + uSheetSeed)));
+          float mot = vnoise(vec3(p * 2.1, 9.0 + uSheetSeed));
+          vec3 tilt = vTa * (lip * 0.3 + side * (rv.x / rr) * rivet * 0.55) + vTb * (rivet * 0.55 * ry / rr);
+          N = normalize(N + tilt - N * dot(tilt, N));
+          sheetAlb = (1.0 - 0.6 * groove) * (1.0 - uSheet.w * 0.5 + uSheet.w * mot) * (1.0 + 0.6 * run * uSheet.z) * (1.0 + 0.8 * rivet);
+          sheetWet = run * uSheet.z;
+        }
+        #endif
         if(uGrit > 0.0){
           // a smooth bump (paint's orange peel, brick's grain): the normal tilts with the gradient of two octaves of
           // noise (never the raw noise value, whose cells read as blocks under a close light)
@@ -474,16 +542,17 @@ export function ldSurface(o: SurfaceOpts = {}) {
           N = normalize(N - gr * 0.06);
         }
         vec3 V = normalize(cameraPosition - vW);
-        vec3 alb = uColor * vCol * (1.0 - 0.45 * uWet);
+        float wet = clamp(uWet + sheetWet, 0.0, 1.0);
+        vec3 alb = uColor * vCol * (1.0 - 0.45 * wet) * sheetAlb;
         #ifdef USE_LDMAP
           alb *= texture2D(uMap, vUv).rgb;
         #endif
-        float rough = mix(uRough, 0.07, uWet);
+        float rough = mix(uRough, 0.07, wet);
         vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
         float nv = max(dot(N, V), 0.0);
-        vec3 F0 = mix(vec3(mix(uF0, 0.03, uWet)), alb, uMetal);
+        vec3 F0 = mix(vec3(mix(uF0, 0.03, wet)), alb, uMetal);
         vec3 F = F0 + (1.0 - F0) * pow(1.0 - nv, 5.0) * (1.0 - rough);
-        vec3 col = alb * (1.0 - uMetal) * dif * 0.318 + spec * F + F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * uWet);
+        vec3 col = alb * (1.0 - uMetal) * dif * 0.318 + spec * F + F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * wet);
         col += uEmissive;
         gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
       }`,
