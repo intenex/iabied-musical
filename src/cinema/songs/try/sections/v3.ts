@@ -86,6 +86,15 @@ const RULES = [
 const RULE_SPILL = { top: 0.45, gap: 0.8, jx: 0.2, jy: 0.12, rot: 0.7, oneRow: { top: 0.42, jx: 0.01, jy: 0.06, rot: 0.15 } };
 /** the rule trays' rail (deeper than the login tray's, for a bigger card) */
 const RULE_RAIL = 1.7;
+/**
+ * How the AI's sorts rain into a rule tray (sweep 7 window 9: in row order, neighbours fell side by side 5 ms apart,
+ * tumbling, and met in the air; landed, they leaned into each other's tops). `order`: the cell that lands n-th is the
+ * one whose (cell × order) mod 64 is n (11: any two neighbouring cells, diagonals too, land at least 11 drops, ~58 ms,
+ * apart, so a sort is a cm or more below its neighbour, and the tray fills evenly like rain); `tilt`/`wob`: dropPose's
+ * tumble in the air and settling wobble for them. The 8 spilled sorts drop onto the rim in the order (k × `spillOrder`)
+ * mod 8 (3: neighbours at least 3 drops apart), with `spillTilt`/`spillSpin`.
+ */
+const RULE_DROP = { order: 11, tilt: 0.45, wob: 0.09, spillOrder: 3, spillTilt: 0.4, spillSpin: 0.5 };
 /** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
 const CLIP = { x: -10.1, y: -13.2, w: 8.0, h: 10.0, rot: 0.02 };
 const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
@@ -926,24 +935,24 @@ function poseRules(s: St, t: number) {
     const f = ruleFill[j];
     for (let i = 0; i < 64; i++) {
       const n = j * RS + i;
-      const tl = f.t0 + (i / 63) * f.dur;
+      const tl = f.t0 + (((i * RULE_DROP.order) % 64) / 63) * f.dur;
       if (!tr.group.visible) {
         ruleSorts.hide(n);
         continue;
       }
       const rest = tr.slot(i, _v).add(tr.group.position).clone();
-      const p = dropPose(t, tl, rest, { seed: n, h: 4.5, fall: 0.12 });
+      const p = dropPose(t, tl, rest, { seed: n, h: 4.5, fall: 0.12, tilt: RULE_DROP.tilt, wob: RULE_DROP.wob });
       if (!p) ruleSorts.hide(n);
       else ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
     }
     for (let k = 0; k < 8; k++) {
       const n = j * RS + 64 + k;
-      const t0 = f.spill + k * 0.035;
+      const t0 = f.spill + ((k * RULE_DROP.spillOrder) % 8) * 0.035;
       const from = new THREE.Vector3(r0(tr, k), tr.group.position.y + tr.y0 + TYPE.rim / 2, tr.group.position.z + tr.topZ + 0.06);
       // (its turn on the paper is the tumble's own landing twist, so it never snaps round as it lands)
       const rot = j < 2 ? RULE_SPILL.rot : RULE_SPILL.oneRow.rot;
       const twist = (h2(n, 3) - 0.5) * 0.18 + (h2s(n, 3) - 0.5) * 2 * rot;
-      const p = t < t0 - 0.12 ? null : t < t0 ? dropPose(t, t0, from, { seed: n, h: 2.5, fall: 0.12 }) : tumblePose(t, t0, t0 + 0.32, from, ruleSpillTo[j][k], { seed: n, arc: 0.8, twist });
+      const p = t < t0 - 0.12 ? null : t < t0 ? dropPose(t, t0, from, { seed: n, h: 2.5, fall: 0.12, tilt: RULE_DROP.spillTilt, spin: RULE_DROP.spillSpin, wob: RULE_DROP.wob }) : tumblePose(t, t0, t0 + 0.32, from, ruleSpillTo[j][k], { seed: n, arc: 0.8, twist });
       if (!p) ruleSorts.hide(n);
       else ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
     }

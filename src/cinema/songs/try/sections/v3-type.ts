@@ -394,10 +394,14 @@ const _e = new THREE.Euler();
 
 /**
  * A sort dropped into place: it falls from `h` cm above `rest` and lands at `tLand` with a small bounce and a
- * settling wobble. Returns null before it appears (`fall` s before landing).
+ * settling wobble. Returns null before it appears (`fall` s before landing). `tilt` = its tumble in the air about the
+ * horizontal axes (rad, the full spread; default 0.7), `spin` = its turn about the vertical, `wob` = the settling
+ * wobble's tilt (full spread; default 0.16). Sorts that fall side by side at once need a smaller `tilt`, and sorts
+ * landing in neighbouring cells a smaller `wob` (sweep 7: two neighbours leaning toward each other at 0.08 rad met at
+ * their tops; the cell walls would stop a real one first).
  */
-export function dropPose(t: number, tLand: number, rest: THREE.Vector3, o: { h?: number; fall?: number; seed?: number; spin?: number } = {}) {
-  const fall = o.fall ?? 0.16, h = o.h ?? 3.2, seed = o.seed ?? 0;
+export function dropPose(t: number, tLand: number, rest: THREE.Vector3, o: { h?: number; fall?: number; seed?: number; spin?: number; tilt?: number; wob?: number } = {}) {
+  const fall = o.fall ?? 0.16, h = o.h ?? 3.2, seed = o.seed ?? 0, tilt = o.tilt ?? 0.7, wob = o.wob ?? 0.16;
   if (t < tLand - fall) return null;
   const pos = rest.clone();
   let rx = 0, ry = 0, rz = 0;
@@ -405,15 +409,15 @@ export function dropPose(t: number, tLand: number, rest: THREE.Vector3, o: { h?:
     const u = seg(t, tLand - fall, tLand);
     pos.z += h * (1 - u * u);
     const w = 1 - u;
-    rx = (h2(seed, 1) - 0.5) * 0.7 * w;
-    ry = (h2(seed, 2) - 0.5) * 0.7 * w;
+    rx = (h2(seed, 1) - 0.5) * tilt * w;
+    ry = (h2(seed, 2) - 0.5) * tilt * w;
     rz = (h2(seed, 3) - 0.5) * (o.spin ?? 0.9) * w;
   } else {
     const a = t - tLand;
     const b = Math.exp(-a / 0.05);
     pos.z += 0.18 * Math.abs(Math.sin(a * 38)) * b;
-    rx = (h2(seed, 4) - 0.5) * 0.16 * b * Math.sin(a * 50);
-    ry = (h2(seed, 5) - 0.5) * 0.16 * b * Math.cos(a * 47);
+    rx = (h2(seed, 4) - 0.5) * wob * b * Math.sin(a * 50);
+    ry = (h2(seed, 5) - 0.5) * wob * b * Math.cos(a * 47);
     rz = (h2(seed, 6) - 0.5) * 0.08 * clamp01(1 - a * 4) + (h2(seed, 7) - 0.5) * 0.04;
   }
   return { pos, q: _q.setFromEuler(_e.set(rx, ry, rz)).clone() };
