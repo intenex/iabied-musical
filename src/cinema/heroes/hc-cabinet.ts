@@ -38,7 +38,8 @@ import { loadFonts } from '../../motion/fonts.ts';
  *     glow?: number,             // 0..1 the objects' Cherenkov light and the shelf lights (1)
  *     lit?: number,              // 0..1 a reveal: the shelves light up from the bottom shelf to the top
  *                                //   (1 = all lit; 0 = all dark; fractional = the sweep in progress)
- *     open?: number,             // 0..1 the two glass doors swing open (0 shut, 1 ≈ 100°)
+ *     open?: number,             // 0..1 the two glass doors fold open (bi-fold, DOORS: 0 shut, 1 folded back
+ *                                //   at the sides, reaching at most half a door's width forward)
  *     empty?: number,            // 0..1 a pale spotlight on the empty HUMANITY plinth; its label brightens
  *     flash?: number,            // 0..1 an extra burst of light (a hit on a word)
  *     frost?: number,            // 0..1 the glass doors' reflections (1); lower it for a clean look through
@@ -100,6 +101,19 @@ const L = {
   thingScale: 1.25,
   plinthH: 0.066,
 };
+
+/**
+ * DOORS: each glass door folds in two as it opens (a bi-fold). Its outer leaf turns out on the carcass hinges; its
+ * inner leaf (the handle's) folds back on hinges at the two leaves' back faces, its free edge running along the case
+ * front in a brass track under the frieze, so the pair ends folded back at the case's side. Sweep 7: hung whole, a
+ * 0.58 m door swept 0.58 m forward, but the cabinet stands 0.38 m behind the office's back wall (v4-set
+ * PLACE.cabinet), so in chorus D the doors swung through the wall and the MACHINE door's leaf; folded, a door reaches
+ * at most half its width forward (0.28 m at 1.95 m). swing = the outer leaf's turn at open 1 (degrees; the inner leaf
+ * turns back by twice that, so short of 90 the pair stands in a slim V, never flat face to face); T = a leaf's
+ * thickness; gap = the slit each side of the fold line between the two leaves' stiles; track = the brass track's
+ * height (it sits just above the leaves' top rails)
+ */
+const DOORS = { swing: 86, T: 0.022, gap: 0.002, track: 0.008 };
 
 /** light levels (multiplied by glow): the blue shelf lights, the velvet's own faint glow, the empty plinth's spot */
 const LIGHT = { shelf: 0.32, velvet: 0.015, spot: 0.35 };
@@ -750,7 +764,7 @@ export class Cabinet {
   readonly ready: Promise<void>;
   private body = new THREE.Group();
   private things: (Thing & { shelf: number; base: THREE.Group })[] = [];
-  private doors: THREE.Group[] = [];
+  private doors: { hinge: THREE.Group; fold: THREE.Group; sx: number }[] = [];
   private glass: THREE.ShaderMaterial;
   private lights: THREE.PointLight[] = [];
   private spot: THREE.SpotLight;
@@ -888,33 +902,49 @@ export class Cabinet {
       sh.castShadow = false;
       box(W - 2 * L.side - 0.004, 0.012, 0.006, 0, y - 0.006, zf - 0.04, brass);
     }
-    // ---- doors: two glass doors hinged at the outer edges, with astragal bars at the shelves
+    // ---- doors: two glass bi-fold doors hinged at the outer edges (DOORS), with astragal bars at the shelves
     this.glass = glassMaterial();
     const dw = W / 2 - L.side * 0.4;
     const dh = caseH - 0.02;
+    const half = dw / 2;
+    const lw = half - DOORS.gap;
+    const dt = DOORS.T;
+    const st = 0.032;
+    // one leaf, centred on its group: stiles both sides, rails, the astragal bars, the pane; the handle on its free stile
+    const leaf = (parent: THREE.Object3D, x: number, z: number, handleSx: number) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      parent.add(g);
+      box(st, dh, dt, (lw - st) / 2, 0, 0, WOOD, g);
+      box(st, dh, dt, -(lw - st) / 2, 0, 0, WOOD, g);
+      box(lw, 0.04, dt, 0, dh / 2 - 0.02, 0, WOOD, g);
+      box(lw, 0.05, dt, 0, -dh / 2 + 0.025, 0, WOOD, g);
+      for (const y of L.shelves) box(lw - 2 * st, 0.012, 0.014, 0, y - cyc, 0, WOOD, g);
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(lw - 2 * st, dh - 0.09), this.glass);
+      pane.position.set(0, -0.005, 0.0);
+      pane.renderOrder = 2;
+      g.add(pane);
+      if (handleSx) {
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.08, 10), brass);
+        handle.position.set((-handleSx * (lw - st)) / 2, 0, 0.018);
+        g.add(handle);
+      }
+    };
     for (const sx of [-1, 1]) {
       const hinge = new THREE.Group();
       hinge.position.set(sx * (W / 2 - L.side * 0.2), cyc, zf + 0.012);
       this.body.add(hinge);
-      const door = new THREE.Group();
-      door.position.x = -sx * dw / 2;
-      hinge.add(door);
-      const st = 0.032;
-      box(st, dh, 0.022, (sx * (dw - st)) / 2, 0, 0, WOOD, door);
-      box(st, dh, 0.022, (-sx * (dw - st)) / 2, 0, 0, WOOD, door);
-      box(dw, 0.04, 0.022, 0, dh / 2 - 0.02, 0, WOOD, door);
-      box(dw, 0.05, 0.022, 0, -dh / 2 + 0.025, 0, WOOD, door);
-      for (const y of L.shelves) box(dw - 2 * st, 0.012, 0.014, 0, y - cyc, 0, WOOD, door);
-      const pane = new THREE.Mesh(new THREE.PlaneGeometry(dw - 2 * st, dh - 0.09), this.glass);
-      pane.position.set(0, -0.005, 0.0);
-      pane.renderOrder = 2;
-      door.add(pane);
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.08, 10), brass);
-      handle.position.set((-sx * (dw - st)) / 2, 0, 0.018);
-      door.add(handle);
-      hinge.userData.sx = sx;
-      this.doors.push(hinge);
+      // the outer leaf, from the carcass hinge to the fold
+      leaf(hinge, (-sx * lw) / 2, 0, 0);
+      // the fold: the two leaves' hinges at their back faces; the inner leaf beyond it, its handle on the free stile
+      const fold = new THREE.Group();
+      fold.position.set(-sx * half, 0, -dt / 2);
+      hinge.add(fold);
+      leaf(fold, -sx * (DOORS.gap + lw / 2), dt / 2, sx);
+      this.doors.push({ hinge, fold, sx });
     }
+    // the brass track the inner leaves' free edges run in, just above the leaves
+    box(W - L.side * 0.4, DOORS.track, dt, 0, cyc + dh / 2 + 0.0005 + DOORS.track / 2, zf + 0.012, brass);
     // ---- plinths, the empty plinth's label and the things
     const plinthProf = [
       [0, 0],
@@ -1130,9 +1160,13 @@ export class Cabinet {
       this.beamShaft.uniforms.uOpacity.value = BEAM.shaft * beam;
       this.beamCone.visible = beam > 0.002;
     }
-    // doors: swing out about the hinges with a little overshoot-free ease
-    const a = smooth(p.open ?? 0) * THREE.MathUtils.degToRad(100);
-    for (const d of this.doors) d.rotation.y = (d.userData.sx as number) * a;
+    // doors: fold open (DOORS): the outer leaf turns out on the carcass hinge, the inner folds back twice as far, so
+    // its free edge runs straight along the case front (in the track); an overshoot-free ease
+    const a = smooth(p.open ?? 0) * THREE.MathUtils.degToRad(DOORS.swing);
+    for (const d of this.doors) {
+      d.hinge.rotation.y = d.sx * a;
+      d.fold.rotation.y = -d.sx * 2 * a;
+    }
   }
 
   private world(o: THREE.Object3D) {
