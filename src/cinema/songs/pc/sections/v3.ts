@@ -220,6 +220,11 @@ const LAMP_DRIFT_DUR = 1.0;
  *  these shots comes sooner than 2.6 s after the cut (L8 into L9 in S4b; mv7-14, kit box probe) */
 const LAMP_CLEAR_HOLD = 0.8;
 const AFTER_LAMP: ShotId[] = ['S3b', 'S4b', 'S5b', 'S6b'];
+/** …and the shot before each (S2, S3b, S4b, S5b) takes it this long (s) before the cut into the lamp, so the question
+ *  swaps in on the label there instead of stacking under the line before and the strip dropping a row at the cut
+ *  (204.4: 260 -> 183 px; 200.87: 190 -> 113). The question draws ~0.4 s before the cut; no other hand-off is that close */
+const LAMP_CLEAR_LEAD = 0.8;
+const BEFORE_LAMP: ShotId[] = ['S2', 'S3b', 'S4b', 'S5b'];
 /** the read-along's size in 9:16 (phone-legible) */
 const LYRIC_P = 1.18;
 /** …and where it sits in the 9:16 hand shots (below the BRAKE RODS and OFF plates) */
@@ -672,8 +677,10 @@ const section: CinemaSection = {
     const at = st ? shotAt(st.T, t) : null;
     const sh = at?.s ?? 'S1';
     const P = ctx.cin.portrait;
-    // after a lamp close-up the label keeps the lamp's clearFirst until the question has gone (LAMP_CLEAR_HOLD)
-    const hold = at && AFTER_LAMP.includes(sh) && t - at.a < LAMP_CLEAR_HOLD ? { clearFirst: true } : {};
+    // after a lamp close-up the label keeps the lamp's clearFirst until the question has gone (LAMP_CLEAR_HOLD), and
+    // takes it before the cut into one (LAMP_CLEAR_LEAD)
+    const into = at && BEFORE_LAMP.includes(sh) && at.b - t <= LAMP_CLEAR_LEAD;
+    const hold = at && ((AFTER_LAMP.includes(sh) && t - at.a < LAMP_CLEAR_HOLD) || into) ? { clearFirst: true } : {};
     // S4b CHART: the engineer's label like every other sung line (it was MANUAL's paper scrim, so "For millions of
     // years" drew on the lamp's label 4 frames before the cut and turned into the scrim's sans at it)
     if (sh === 'S4b') return { ...ROOM, place: P ? 0.86 : 'low', scale: P ? LYRIC_P : 1, ...hold };
