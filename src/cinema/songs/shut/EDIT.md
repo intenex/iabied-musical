@@ -199,11 +199,11 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 ### RULES · ≈79.94–92.22 (`rules.ts`)
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
-| R1 racks | → "count" 82.80 | The money shot: a row of chip-blue server racks on "chips", watchers in seal colours walk in on "watchers", the racks numbered from "rival". | `MONEY`, `RACK_IN`, `WATCH_DUR`, `RACK_TAIL`; `c-pics › RACKS` |
+| R1 racks | → "count" 82.80 | The money shot: a row of chip-blue server racks on "chips", watchers in seal colours walk in on "watchers", the racks numbered from "rival". The lyric hangs 'high' in the sky in 16:9; in 9:16 it sits low over the pitch (0.86, as R2–R4: sweep 7's eleventh pass, 'high' laid the three lines over the stand's top rows and jumped to the bottom at the R2 cut). | `MONEY`, `RACK_IN`, `WATCH_DUR`, `RACK_TAIL`, `MONEY_LYRIC`; `c-pics › RACKS` |
 | R2 count | → "Nine" 84.04 | The board: THE RULES and the count, on "count" (the board doesn't repeat the sung rule); three-quarter from the field's north-east with one slow dolly in, the whole face and its clock in both aspects (sweep 7: from the crane it read square-on); the lyric on the north stand under the board's foot (16:9 place 0.9, as v1's questions). | `COUNT_ARC` (land, port: b-cam `boardArc`); the lyric in `lyrics()` |
 | R3 garage | → "Illegal" 87.12 | The north end under the board: a garage, door up, eight finned chips each tagged FINE; the ninth slides in on "Nine"; 8 TOP AI CHIPS (2024'S BEST) on "chips"; the red ring on "unwatched?". 9:16's sign is `C_RULES.garageP` (GARAGE: YOUR GARAGE was unreadable in the slice); the lyric sits under the stand in 16:9 and low over the pitch in 9:16 (R3 and R4, round 3). | `NORTH_SHOT`, `NINE_DUR`, `RING_DUR`, `NORTH_LYRIC` |
 | R4 silence | → "A" 88.20 | The band stops: NINE, UNWATCHED: / ILLEGAL in one flip; NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW on "flat"; the garage's framing held still (one camera with R3). | `NORTH_SHOT.silenceFov` |
-| R5 recipe | → pre2 | The money shot: the journal page RECIPE: A SMARTER AI typed in row by row; on "publish" the red stamp DO NOT PUBLISH in one flip (no camera kick). | `TYPE_TAIL`, `MONEY` |
+| R5 recipe | → pre2 | The money shot: the journal page RECIPE: A SMARTER AI typed in row by row; on "publish" the red stamp DO NOT PUBLISH in one flip (no camera kick). The lyric as R1's (`MONEY_LYRIC`: 9:16 low over the pitch, clear of RECIPE on the balcony band, and no jump at the R4 cut). | `TYPE_TAIL`, `MONEY`, `MONEY_LYRIC` |
 
 ### PRE2 · ≈92.22–103.97 (`pre2.ts`)
 | shot | frame time | what's on screen | constants |

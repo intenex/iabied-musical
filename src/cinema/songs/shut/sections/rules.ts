@@ -70,6 +70,11 @@ const TYPE_TAIL = 0.1;
 /** R3–R4 the garage and the silence: the lyric's place (a fraction of the height), under the north end in 16:9 and low
  *  over the pitch in 9:16, where the count's line already sits (round 3: 9:16 hung it 'high', over the board's plates) */
 const NORTH_LYRIC = { land: 0.94, port: 0.86 };
+/** R1 and R5 the money shots: the lyric's place. 16:9 hangs it 'high' in the sky over the east stand; 9:16 sets it low
+ *  over the pitch, where R2–R4 already hold it (sweep 7, eleventh pass: 'high' laid the three-line lyric over the
+ *  stand's top rows, the balcony band where 9:16 letters RECIPE, and the line jumped top → bottom at the R1 → R2 and
+ *  R4 → R5 cuts; now the section holds one place in 9:16 from "Put" to "that.") */
+const MONEY_LYRIC = { land: 'high' as const, port: 0.86 };
 /** board cues: after their words (s) */
 const CUE = { eight: 0.12, why: 0.08 };
 
@@ -258,7 +263,7 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotAt(t) : 'racks';
     const P = ctx.cin.portrait;
-    if (id === 'racks' || id === 'recipe') return { ...RALLY, place: 'high' };
+    if (id === 'racks' || id === 'recipe') return { ...RALLY, place: P ? MONEY_LYRIC.port : MONEY_LYRIC.land };
     // the count (R2): on the north stand under the board's foot, as v1's board questions (16:9 0.9: at 'low' the next
     // line's read-ahead lifted the two sung lines over the board's foot for R2's last 0.3 s)
     if (id === 'count') return { ...RALLY, place: P ? 0.86 : 0.9 };
