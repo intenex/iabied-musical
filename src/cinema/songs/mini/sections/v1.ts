@@ -106,6 +106,16 @@ const LYRIC_X = 0.72;
  *  where "a little" began at 0.72 (check 21.15). */
 const LYRIC_OPEN_SHOTS: Shot[] = ['VIDEOS', 'ROUTES', 'ALIBI1', 'PUSH'];
 const LYRIC_OPEN = { place: 0.17, x: 0.75, width: 0.36 };
+/** 9:16, line 5: ONE spot for the same four shots, the dark band below the phone. It used to sit there in VIDEOS and
+ *  ROUTES but high (0.09) in ALIBI1 and PUSH, so it jumped bottom -> top on the 23.28 cut mid-line and lay on the spike
+ *  chart's trace; and VIDEOS's push (fill 0.8 -> 1.05) brought the file rows under it from ~20.5. Now the phone stays
+ *  above the band in these shots (`PORTRAIT_FLOOR`), and the line is gone by the cut into PUSH (`goneBy`: its last word
+ *  ends 24.29, the cut is 24.45; the macro's white trace crosses the band's left end at 24.47). */
+const LYRIC_OPEN_P = { place: 0.9 };
+/** 9:16, LYRIC_OPEN_SHOTS: the phone's bottom edge stays at or above this fraction of the frame height (the band
+ *  below is line 5's): the camera aims lower on the screen as it fills in (`floorV`), so the push grows upward. Keep
+ *  VIDEOS's and ROUTES's `fP` at or under ~0.84, or the status bar and the screens' titles leave the top */
+const PORTRAIT_FLOOR = 0.83;
 
 type Shot = 'VIDEOS' | 'ROUTES' | 'ALIBI1' | 'PUSH' | 'RACK' | 'DASH' | 'HIDDEN' | 'DISTILL' | 'CROWD' | 'LATE' | 'HARD';
 const SHOTS: Shot[] = ['VIDEOS', 'ROUTES', 'ALIBI1', 'PUSH', 'RACK', 'DASH', 'HIDDEN', 'DISTILL', 'CROWD', 'LATE', 'HARD'];
@@ -188,6 +198,12 @@ function screenCam(phone: MnPhone, ctx: SectionCtx, fill: number, u = 0.5, v = 0
   // 9:16: the phone sits high, the read-along takes the band below it
   if (ctx.cin.portrait) target.addScaledVector(F.up, -visH * PORTRAIT_LIFT);
   return { pos: target.clone().addScaledVector(F.n, dist), target, fov, dist };
+}
+
+/** 9:16: the screen point `v` that, at `fill`, puts the phone's bottom edge at `PORTRAIT_FLOOR` of the frame height
+ *  (screenCam's geometry: point v sits PORTRAIT_LIFT above the centre; the body is 1.468 tall, the screen 1.437) */
+function floorV(fill: number) {
+  return 1 - ((PORTRAIT_FLOOR - 0.5 + PORTRAIT_LIFT) * (1.468 / fill) - (1.468 - 1.437) / 2) / 1.437;
 }
 
 const section: CinemaSection = {
@@ -298,8 +314,8 @@ const section: CinemaSection = {
         return;
       }
       const cams: Partial<Record<Shot, { f0: number; f1: number; v: number; v1?: number; fP0: number; fP1: number }>> = {
-        VIDEOS: { f0: 0.95, f1: 1.45, v: 0.5, v1: 0.3, fP0: 0.8, fP1: 1.05 },
-        ROUTES: { f0: 1.12, f1: 1.22, v: 0.42, fP0: 0.82, fP1: 0.86 },
+        VIDEOS: { f0: 0.95, f1: 1.45, v: 0.5, v1: 0.3, fP0: 0.8, fP1: 0.84 },
+        ROUTES: { f0: 1.12, f1: 1.22, v: 0.42, fP0: 0.84, fP1: 0.84 },
         ALIBI1: { f0: 1.15, f1: 1.3, v: 0.62, fP0: 0.9, fP1: 0.98 },
         DASH: { f0: 1.0, f1: 1.12, v: 0.55, fP0: 0.82, fP1: 0.88 },
         DISTILL: { f0: 0.98, f1: 1.1, v: 0.5, fP0: 0.8, fP1: 0.86 },
@@ -307,7 +323,9 @@ const section: CinemaSection = {
       };
       const C = cams[shot]!;
       const fill = P ? C.fP0 + (C.fP1 - C.fP0) * k : C.f0 + (C.f1 - C.f0) * k;
-      const v = C.v1 !== undefined ? C.v + (C.v1 - C.v) * k : C.v;
+      const v0 = C.v1 !== undefined ? C.v + (C.v1 - C.v) * k : C.v;
+      // 9:16, line 5's shots: the phone keeps clear of the read-along's band (PORTRAIT_FLOOR)
+      const v = P && LYRIC_OPEN_SHOTS.includes(shot) ? Math.max(v0, floorV(fill)) : v0;
       const s = screenCam(phone, ctx, fill, 0.5, v);
       cin.shot(s.pos, s.target, { fov: s.fov, aperture: 0.004, focus: s.dist });
       if (winShot) lit(screenCam(phone, ctx, P ? C.fP1 : C.f1, 0.5, C.v1 ?? C.v));
@@ -414,11 +432,13 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // the spot of the shot the newest line is sung in, once the older line has all but faded (lyric-spot.ts)
     const shot = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, SHOTS.map((s) => span(st.T, s)[0]))) : 'VIDEOS';
-    if (shot === 'RACK' || shot === 'HIDDEN' || shot === 'CROWD') return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.4 };
+    // 9:16: line 5 leaves on the cut into PUSH (the same value for every 9:16 call of this section; 16:9 unchanged)
+    const gone = P && st ? { goneBy: st.T.found - PUSH_DUR } : {};
+    if (shot === 'RACK' || shot === 'HIDDEN' || shot === 'CROWD') return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.4, ...gone };
     if (P) {
-      // the keyboard and the chips sit low on the phone: the read-along goes high there
-      const high = shot === 'ALIBI1' || shot === 'PUSH';
-      return { ...VOICES, place: high ? 0.09 : 0.9 };
+      // line 5's four shots share one spot below the phone (LYRIC_OPEN_P; the phone stays above it, PORTRAIT_FLOOR)
+      if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN_P, ...gone };
+      return { ...VOICES, place: 0.9, ...gone };
     }
     if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN };
     return { ...VOICES, place: 0.5, x: LYRIC_X, width: 0.36 };
