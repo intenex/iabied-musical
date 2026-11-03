@@ -120,16 +120,25 @@ const SEA_LAY = { behind: 0.6 * SQUARE, soft: 1.6 * SQUARE };
 /** C: the ruling starts drawing itself this long after "You"¹, reaching REVEAL_AT_GAME of the board by "game", all of it by "on" */
 const REVEAL_LAG = 0.7;
 const REVEAL_AT_GAME = 0.08;
-/** C: the rise lands (looking down on the lit square) this long before "on" and holds to the cut on "How"¹; its
- *  distance grows on glide() with RISE_RAMP: the speed eases up over that part of the rise, holds, eases down (peak
- *  1/(1 - RISE_RAMP) of the mean). History: 0.15 s before "game" on a smoothstep peaked 66 px a frame 9:16, 41 16:9;
- *  glide 0.25 landing 0.15 s before "on", 49 / 36.5 (mv-08f); now, with the wider start (CAM.c0/c0P), the lower
- *  9:16 top and the elevation on the clock (RISE_ELEV): 29.6 / 22.7, no kinks (mv-08g) */
-const RISE_LAND = 0.0;
+/** C: the rise lands (looking down on the lit square) this long before "on" (negative: after it) and holds to the cut
+ *  on "How"¹ (T.how1 - D_LEAD, 0.14 s after "on": keep RISE_LAND above -0.14); its distance grows on glide() with
+ *  RISE_RAMP: the speed eases up over that part of the rise, holds, eases down (peak 1/(1 - RISE_RAMP) of the mean).
+ *  History: 0.15 s before "game" on a smoothstep peaked 66 px a frame 9:16, 41 16:9; glide 0.25 landing 0.15 s before
+ *  "on", 49 / 36.5 (mv-08f); with the wider start (CAM.c0/c0P), the lower 9:16 top and the elevation on the clock
+ *  (RISE_ELEV): 29.6 / 22.7, no kinks (mv-08g); sweep 7: landing 0.1 s after "on" (its last 0.2 s barely moves, so
+ *  it still reads as landed before the cut) with RISE_P_TOP 0.38 */
+const RISE_LAND = -0.1;
 const RISE_RAMP = 0.18;
 /** C: the 9:16 top of the rise, as a part of its old distance from the lit square (lower: the climb is shorter and
- *  the square bigger in the tall frame; 0.56 still shows the board's squares round it and THE BOARD tag) */
-const RISE_P_TOP = 0.56;
+ *  the square bigger in the tall frame). Sweep 7: 0.56 -> 0.38, 9:16 29.6 -> 25.4 px/frame; the lit square fills
+ *  about two thirds of the width with its neighbours' edges and the sea's squares above it, so it still reads as one
+ *  square of the board (0.3: 23.3, but the square filled the frame and the board was gone; 0.42: 26.3). The peak is
+ *  early (213.5: the zoom-out, the tilt down and the bearing's roll together), so a lower top gains less and less */
+const RISE_P_TOP = 0.38;
+/** C: THE BOARD tag's ring sits on this square of the board (squareAt: squares from the fire's, x then z; 16:9,
+ *  9:16): in 9:16 the sea square straight above the lit one, a little left (with the lower top, RISE_P_TOP, the
+ *  old (-1, -2) left the frame and the leader came in from the corner) */
+const BOARD_TAG_SQ: [[number, number], [number, number]] = [[-3, -2], [-0.25, -1.1]];
 /** D: a cut on "How"¹ (the C -> D shot change, as the question cards appear) from straight down over the lit square
  *  to the view out to the horizon over the cards; D opens D_SETTLE rad below that view and tilts up onto it on a
  *  min-jerk, landing D_SETTLE_BY after "How"² (as the first line strikes HOW). Round 3 (mv-08g): the crane tilted
@@ -566,7 +575,7 @@ const section: CinemaSection = {
         const p = cin.project(SHORE.fire);
         const ring = Math.max(20, Math.abs(cin.project(V(SQUARE / 2, 0, 0)).x - p.x) * 0.92);
         paperLabel(c, { x: p.x, y: p.y, ring, lx: P ? p.x + LIT_LABEL.dxP : p.x + ring + LIT_LABEL.dx, ly: P ? p.y - ring - LIT_LABEL.upP : p.y + LIT_LABEL.dy, label: FINAL.circle.label, sub: FINAL.circle.sub, a, tone: 'light', k, pen: PS.fire });
-        const q = cin.project(W.sea.squareAt(P ? -1 : -3, -2));
+        const q = cin.project(W.sea.squareAt(...BOARD_TAG_SQ[P ? 1 : 0]));
         if (q.visible) paperLabel(c, { x: q.x, y: q.y, ring: 12, lx: Math.max(q.x + 60, P ? 380 : 420), ly: q.y - (P ? 140 : 90), label: FINAL.board.label, sub: FINAL.board.sub, a, tone: 'dark', k });
       }
     }
