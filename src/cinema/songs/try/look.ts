@@ -50,6 +50,21 @@ export const VERSE_DARK: LyricLook = {
   },
 };
 
+/**
+ * v2's two gang shouts ("There goes the line home!", "And they still fell!"; sweep 7, mv7-13 2026-11-03): the gang's
+ * display caps printed on the narrator's slip, not a free red shout. Each is sung straight out of a narrator's line and
+ * straight into the next (gaps of 0.01 s at 73.14, 74.54, 77.26, 78.36), and a free line over a slip stacked on it:
+ * both lines showed for ~0.2 s, the shout's words hung ~15 px past the slip, and the ground jumped from the slip to a
+ * dark scrim in one frame. On the same slip (the kit's `print` ground, the same theme as the narrator) clearFirst swaps
+ * them in place: the older words go, the slip eases, the newer line comes in whole. The gang still reads as the gang:
+ * the poster face in caps (the kit sets it 1.28x the narrator's size; a voice `scale` here would replace the shot's
+ * own 1.15 / 1.3, not multiply it), the sung word's sweep red. To go back to the free red shout, drop `gangOnSlip`
+ * from v2's lyrics hook (and the hand-offs stack again).
+ */
+export const GANG_SLIP: NonNullable<LyricLook['voices']>['choir'] = { font: 'display', theme: 'print' };
+/** a verse look with the gang on the narrator's slip (v2) */
+export const gangOnSlip = (look: LyricLook): LyricLook => ({ ...look, voices: { ...look.voices, choir: GANG_SLIP } });
+
 export const SPACE: LyricLook = {
   voices: {
     lead: { font: 'sans', theme: 'night' },
