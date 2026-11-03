@@ -42,7 +42,9 @@ export const LAYOUT = {
      * "Today:" ran off the frame's left edge, 75.9-77.6, both aspects)
      */
     note: { x: -4.9, y: -8.4, w: 11.0, h: 2.8 },
-    noteP: { x: -2.2, y: -8.3, w: 8.0, h: 2.8 },
+    noteP: { x: -2.5, y: -8.4, w: 8.8, h: 4.0 },
+    /** 9:16's note is written large, in three lines, so it fills the page's foot in the row shot (v2.ts `ROW_P`) */
+    noteSetP: { size: 0.82, lines: 3 },
     /** the row's caption under the row, right of its middle (sweep 7: set at the page's left edge, it was cut by the
      *  row shot's frame; centred on the page, 9:16's push toward the brother cut its "The") */
     rowCap: { x: -4.0, w: 10.8 },
