@@ -17,9 +17,10 @@ import { unAgx, hexRGB } from './wd-print.ts';
  * The object: a matte off-white board (WL.label), 5 mm thick with a slightly
  * rounded, bevelled edge, stood 6 mm off the wall on a hidden cleat, so it throws
  * a soft contact shadow on the lime-wash. The type is printed: the heading
- * (panel and year) in tracked Fraunces capitals, the object line in italic, a
- * hairline rule, the paragraphs in Fraunces roman, then a short rule and the AI
- * line in Fraunces italic in a madder accent. Every block is laid out with
+ * (panel and year) in tracked Fraunces capitals, then the AI line as the card's
+ * TITLE, large, in Fraunces italic in a madder accent (`LABEL_TITLE`, sweep 7),
+ * the object line in italic, a hairline rule, and at most two short paragraphs
+ * in Fraunces roman (the small print). Every block is laid out with
  * kit/fit.ts at ONE type size per card (museum labels share a size; the card's
  * height follows the text unless you fix it, and then the type shrinks to fit,
  * reporting an overflow to qa-fit if it can't). Lit by the hall's own analytic
@@ -59,8 +60,8 @@ import { unAgx, hexRGB } from './wd-print.ts';
  *                                      //   square-on at `fill` of the frame (default 0.8);
  *                                      //   offset = [x, y] m shift of the eye (a slight angle)
  *   lab.blockAt(k)                     // { u0, v0, u1, v1 } of block k on the face
- *                                      //   (0 head, 1 object line, 2.. paragraphs, last = AI
- *                                      //   line): frame one paragraph at a time in 9:16
+ *                                      //   (0 head, 1 title = the AI line, 2 object line,
+ *                                      //   3.. paragraphs; no AI line: 0 head, 1 object, 2..): frame one paragraph at a time in 9:16
  *
  *   const board = await titleBoard(cin, { width?: 1.0, res?: 2600 });   // SHARED.title
  *     → a WlLabel (same set/face/frameOn), 1.0 × 0.70 m, 18 mm thick, on the wall
@@ -136,12 +137,21 @@ interface Laid {
 
 const BODY: Omit<FitOptions, 'maxSize' | 'id'> = { family: 'Fraunces', weight: 380, align: 'left', valign: 'top', padding: 0, lineHeight: 1.34 };
 
+/**
+ * The card's TITLE (sweep 7, critic-w2 #1: the cards were paragraphs nobody could read in a ~3-5 s hold under a sung
+ * line): a label's `ai` line is printed as the museum title, right under the heading, large (`k` × the body size) in
+ * the madder italic, so a viewer reads it at speed; the object line and at most two short body lines sit under it as
+ * the small print for anyone who pauses. Blocks: 0 heading, 1 title, 2 object line, 3.. body (a label with no `ai`:
+ * 0 heading, 1 object line, 2.. body).
+ */
+export const LABEL_TITLE = { k: 1.75, weight: 470, lineHeight: 1.16, before: 0.5 };
+
 function labelBlocks(label: Label, medium: string | null): Block[] {
   const out: Block[] = [];
   out.push({ text: label.head, o: { family: 'Fraunces', weight: 620, upper: true, tracking: 0.13, align: 'left', valign: 'top', padding: 0, lineHeight: 1.2 }, k: 0.92, ink: INK, before: 0 });
-  if (medium) out.push({ text: medium, o: { family: 'Fraunces', weight: 380, italic: true, align: 'left', valign: 'top', padding: 0, lineHeight: 1.25 }, k: 0.86, ink: INK, before: 0.42 });
+  if (label.ai) out.push({ text: label.ai, o: { family: 'Fraunces', weight: LABEL_TITLE.weight, italic: true, align: 'left', valign: 'top', padding: 0, lineHeight: LABEL_TITLE.lineHeight }, k: LABEL_TITLE.k, ink: ACCENT, before: LABEL_TITLE.before });
+  if (medium) out.push({ text: medium, o: { family: 'Fraunces', weight: 380, italic: true, align: 'left', valign: 'top', padding: 0, lineHeight: 1.25 }, k: 0.86, ink: INK, before: label.ai ? 0.55 : 0.42 });
   label.lines.forEach((l, i) => out.push({ text: l, o: BODY, k: 1, ink: INK, before: i === 0 ? 1.15 : 0.62, rule: i === 0 ? 1 : 0 }));
-  if (label.ai) out.push({ text: label.ai, o: { family: 'Fraunces', weight: 430, italic: true, align: 'left', valign: 'top', padding: 0, lineHeight: 1.3 }, k: 1, ink: ACCENT, before: 1.25, rule: 0.12 });
   return out;
 }
 
@@ -256,17 +266,22 @@ export function labelGrade(cin: { grade: { bloom: number; halation: number } }) 
   cin.grade.halation = 0;
 }
 const CARD_VERT = /* glsl */ `
-varying vec3 vW; varying vec3 vN; varying vec2 vUv;
-void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
+varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFront;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; vFront = normal.z; gl_Position = projectionMatrix * viewMatrix * w; }`;
+/** where the card's edges and back sample the print: a blank corner of the paper (sweep 7, window 10: the box's edge
+ * faces carried the whole print squashed into their 5 mm, a line of smeared glyphs under a card seen from below) */
+const CARD_EDGE_UV = [0.012, 0.012];
+// (the face is where the object normal's z > 0.98: the rounded bevel round it takes the edge's squashed UVs too)
 const CARD_FRAG = /* glsl */ `
 ${HALL_GLSL}
 uniform sampler2D map; uniform sampler2D uLut; uniform vec3 uMatch; uniform float uFill;
-varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFront;
 float lut(float v){ return texture2D(uLut, vec2(clamp(v, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0, 0.5)).r; }
 void main(){
   vec3 n = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
-  vec3 tx = texture2D(map, vUv).rgb;
+  // only the face carries the print; the edges and the back are plain paper (CARD_EDGE_UV)
+  vec3 tx = texture2D(map, vFront > 0.98 ? vUv : vec2(${CARD_EDGE_UV[0]}, ${CARD_EDGE_UV[1]})).rgb;
   vec3 alb = vec3(lut(tx.r), lut(tx.g), lut(tx.b)) * uMatch;
   vec3 c = alb * (hallIrrSoft(vW, n, 0.08) + uSkyCol * uFill);
   // a matte coated board: a faint sheen at grazing angles

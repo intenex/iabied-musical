@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { WL } from '../palette.ts';
-import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, panelFrame, PANELS, lampAt, LAMP_QP } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, panelFrame, PANELS, lampAt, lampColour, LAMP_QP } from '../../../heroes/wl-hall.ts';
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { panel1, panel2Fate, P1, P2X } from './v2-panel.ts';
@@ -54,10 +54,12 @@ const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
 const CUT = 0.08;
 /** 9:16 trucks along the 1945 caption (S1): from, to (panel-local x); S2's ship in 9:16: its centre and the share of
  * R_SHIP's width it keeps (wide enough for THESE MEN WONDER AT A SECOND SUN whole, so the shot holds still) */
-const R_1945_P = [0.42, 1.18];
+const R_1945_P = [0.48, 1.12];
 /** 9:16: the truck along the 1945 caption runs at an even pace with eased ends (cam.ts cruise ramp; window 4: the
- * min-jerk truck peaked at 33.4 px/frame in the middle) */
-const R_1945_RAMP = 0.3;
+ * min-jerk truck peaked at 33.4 px/frame in the middle). Window 11: 0.42 → 1.18 with ramp 0.3 still peaked at 26.9
+ * px/f; the path is shortened (HERE and WAR each kept clear of the frame's edges) and the ramps shortened, so the
+ * cruise is slower */
+const R_1945_RAMP = 0.22;
 /** 9:16 (sweep 7): the tall frame can't hold THESE MEN WONDER AT A SECOND SUN whole over the ship (held at x 3.85 it cut
  * THESE and SUN, so the second sun was never named): it trucks east with the needle as the caption is stitched, from
  * THESE to SUN (as the 1945 caption's truck), framed on the hanging (b-shot HANG_P): from THESE at the frame's west
@@ -111,10 +113,12 @@ const ANGLE = { s1: 22, s2: -22, s3: 22, s4: -22, s5: -22, apK: 0.01, papK: 0.00
  * THE STITCHER'S LAMP (sweep 7, Light; OFF: k 0, tried and not landed, see docs/progress/mv/sweep7/19.md › window 6):
  * a warm lamp by the work before sunrise, below the hanging and west of each shot's subject. Its place from the
  * shot's subject (panel-local m: `dx` along, `dy` up; `out` m from the cloth), `k`: what it adds to the subject's
- * light (× the hall's at the section's start; 0 = off). `?wllamp=k,dx,dy,out` overrides it for A/B. Subjects:
- * lampSubject(). wl-light › lampAt / setHallLamp.
+ * light (× the hall's at the section's start; 0 = off). `amb` 1: the meter leaves the lamp out (it lights over the
+ * exposure), `ex` trims that exposure, `warm` its colour (0 white … 1 the flame). `?wllamp=k,dx,dy,out[,amb,ex,warm]`
+ * overrides it for A/B. Subjects: lampSubject(). wl-light › lampAt / setHallLamp / lampColour. Window 7 tried the
+ * ambient-metered lamp too (not landed: a faint warm wash at normal size, no pool edge; near the cloth it washes).
  */
-const LAMP = { k: 0, dx: -1.0, dy: -0.35, out: 0.6 };
+const LAMP = { k: 0, dx: -1.0, dy: -0.35, out: 0.6, amb: 0, ex: 1, warm: 1 };
 
 let hall: Hall;
 let w1: StitchWork, w2: StitchWork;
@@ -255,10 +259,11 @@ const section: CinemaSection = {
     hall.lod(cin.camera.position);
     // the stitcher's lamp, placed from the shot's subject (fixed per shot, so it never slides with a move)
     const la = lampSubject(k);
-    const q = LAMP_QP ?? [LAMP.k, LAMP.dx, LAMP.dy, LAMP.out];
+    const q = LAMP_QP ?? [LAMP.k, LAMP.dx, LAMP.dy, LAMP.out, LAMP.amb, LAMP.ex, LAMP.warm];
     const f = panelFrame(la.panel);
-    lampAt(panelPoint(la.panel, la.x + q[1], la.y + q[2]).addScaledVector(f.normal, q[3]), panelPoint(la.panel, la.x, la.y), f.normal, 44.62, q[0]);
-    hallGrade(cin, t, { meter: { p: METER.p, n: METER.n } });
+    const amb = q[0] > 0 && q[4] > 0;
+    lampAt(panelPoint(la.panel, la.x + q[1], la.y + q[2]).addScaledVector(f.normal, q[3]), panelPoint(la.panel, la.x, la.y), f.normal, 44.62, q[0], 0.12, !amb, lampColour(q[6] ?? 1));
+    hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: amb ? (q[5] ?? 1) : 1 });
   },
   lyrics: (ctx, t) => {
     // the tape sits low on the linen of the lower border and the sea; under the close WAR shot it's on clean linen

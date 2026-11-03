@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { HALL, HALL_U, HALL_GLSL, setHallLight, dawn } from './wl-light.ts';
 import { ClothSurface, Linen, StitchWork, type StitchPlan, type P2, wool, STITCH } from './wl-stitch.ts';
 import { WL } from '../songs/life/palette.ts';
@@ -55,6 +56,10 @@ export * from './wl-light.ts';
 const AIR = 0.014;
 /** the borders are built in stretches about this long (m) */
 const BORDER_CHUNK = 2.5;
+/** the oak benches (sweep 7): centres along the hall `x`, their line `z` (south side), seat height `seat`, the top's
+ * length, depth, thickness `top` and edge radius `round`; square legs `leg` set in `inset` from the top's edges; the
+ * aprons' depth `apron` and thickness `rail` under the top; the H-stretcher's section `stretch` at height `low` (m) */
+export const BENCH = { x: [9.5, 16.5, 23.5], z: 8.9, seat: 0.475, len: 1.8, depth: 0.38, top: 0.055, round: 0.012, leg: 0.055, inset: 0.07, apron: 0.075, rail: 0.025, stretch: 0.035, low: 0.11 };
 
 // ---------------------------------------------------------------- the hanging
 export const HANGING = {
@@ -497,7 +502,7 @@ export class Hall {
       box(boxes, Math.abs(xm - 37.5) < 0.1 ? 0.8 : 0.5, H, 0.08, xm, H / 2, W - 0.04);
     }
     const merge = (gs: THREE.BufferGeometry[]) => {
-      const flat = gs.map((g) => g.toNonIndexed());
+      const flat = gs.map((g) => (g.index ? g.toNonIndexed() : g));
       let n = 0;
       for (const g of flat) n += g.getAttribute('position').count;
       const pos = new Float32Array(n * 3);
@@ -535,11 +540,20 @@ export class Hall {
       const m = add(g, glassM);
       m.renderOrder = 4;
     }
-    // two oak benches mid-hall (low, plain)
+    // three oak benches down the south side, joined (sweep 7, critic-w2 #2: they were a slab on two boards, read as
+    // brown boxes): a top with softened edges, four square legs, aprons under the top, an H-stretcher low down
     const bench: THREE.BufferGeometry[] = [];
-    for (const bx of [9.5, 16.5, 23.5]) {
-      box(bench, 1.8, 0.05, 0.38, bx, 0.45, 8.9);
-      for (const s of [-0.75, 0.75]) box(bench, 0.06, 0.43, 0.32, bx + s, 0.215, 8.9);
+    const B = BENCH;
+    for (const bx of B.x) {
+      const top = new RoundedBoxGeometry(B.len, B.top, B.depth, 2, B.round);
+      top.translate(bx, B.seat - B.top / 2, B.z);
+      bench.push(top);
+      const ly = B.seat - B.top, lx = B.len / 2 - B.inset, lz = B.depth / 2 - B.inset;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(bench, B.leg, ly, B.leg, bx + sx * lx, ly / 2, B.z + sz * lz);
+      for (const sz of [-1, 1]) box(bench, lx * 2, B.apron, B.rail, bx, ly - B.apron / 2, B.z + sz * lz);
+      for (const sx of [-1, 1]) box(bench, B.rail, B.apron, lz * 2, bx + sx * lx, ly - B.apron / 2, B.z);
+      for (const sx of [-1, 1]) box(bench, B.stretch, B.stretch, lz * 2, bx + sx * lx, B.low, B.z);
+      box(bench, lx * 2, B.stretch, B.stretch, bx, B.low, B.z);
     }
     add(merge(bench), surfMat(WOOD_FRAG, { uAlb: { value: lin('#9C7A55') }, uGrain: { value: 1 }, uRough: { value: 0.4 } }));
     this.oakM = oakM;

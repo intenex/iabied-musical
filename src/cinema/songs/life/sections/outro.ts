@@ -7,7 +7,7 @@ import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
 import { Hall, hallWarm, initDawn, hallGrade, dawn } from '../../../heroes/wl-hall.ts';
 import { SHARED } from '../copy.ts';
 import { eTimes, type ETimes } from './e-time.ts';
-import { EndCard } from './e-card.ts';
+import { EndCard, CARD } from './e-card.ts';
 import { SunDisc } from './e-sun.ts';
 import { labelGrade } from '../../../heroes/wl-label.ts';
 
@@ -21,8 +21,10 @@ import { labelGrade } from '../../../heroes/wl-label.ts';
  *                                  (over the gold IF) to the sun: the disc, glowing through the linen, rises over the
  *                                  frame's top into the window (the sun clears the sill: A's dawn, last step)
  *   O2 needle   → the card          the needle resting in the linen beside the finished gold IF, its gold tail
- *   O3 card     ≈286.4 → 291.57    the end card propped on the shelf under the IF (SHARED.endCard), the IF, the
- *                                  needle and the sun behind it; held to the last frame (≥ 4.5 s)
+ *   O3 card     ≈286.4 → 291.57    the end card (SHARED.endCard) on its own label stand in front of the frame, under
+ *                                  the cloth's hem (sweep 7; it was propped on the shelf over the lower border): 16:9
+ *                                  the last panel whole behind it, 9:16 the IF and the thesis over it; held to the
+ *                                  last frame (≥ 4.5 s)
  * Words: copy.ts › SHARED.endCard (order E_OUTRO.card). Edit map: ../EDIT.md › E.
  */
 
@@ -53,18 +55,24 @@ export const BACK = 0.45;
 export const BACK_SILL = 1.0;
 /** the sunlit air in the sill shot (hall.air): a trace, so the disc reads against the window */
 export const AIR_SILL = 0.002;
-/** O3: the camera's distance from the card (m), its height above the card's centre, and the fov */
-export const CARD_CAM = { dist: [1.0, 1.1] as [number, number], up: [0.03, 0.1] as [number, number], fov: [34, 38] as [number, number] };
+/** O3: the camera's distance from the card along its face's normal (m; it settles in over the shot's first 1.4 s from
+ *  8 cm further), its height above that line, the fov (16:9; 9:16's comes from `PORTRAIT_CARD.w`), and how far the aim
+ *  leans from the card toward the IF (0..1), per aspect [16:9, 9:16] */
+export const CARD_CAM = { dist: [1.45, 1.1] as [number, number], up: [0.05, 0.03] as [number, number], fov: [35, 38] as [number, number], aim: [0.42, 0.5] as [number, number] };
 
 /** 9:16: the frame's centre and width on the cloth (m) for the IF shots, so its right edge stops before ANYONE */
 export const PORTRAIT_X = 0.14;
 export const PORTRAIT_W = 0.36;
-/** 9:16: the card's shot (cloth x of its centre, width shown): the whole card, the thesis just out of frame */
-export const PORTRAIT_CARD = { x: 0.04, w: 0.38 };
-/** 16:9: the card's shot (cloth x of the frame's centre, width shown at the panel): the card, the IF, the thesis whole */
-export const LAND_CARD = { x: 0.34 };
-/** where the card stands on the shelf, left of the IF's centre (m): further left in 9:16, so its shot clears the thesis */
-export const CARD_DX = { land: -0.03, port: -0.12 };
+/** 9:16: the card's shot (cloth x of the frame's centre, the width shown at the card, m): the IF and the thesis whole
+ *  over the card (never a word of the thesis cropped) */
+export const PORTRAIT_CARD = { x: 0.5, w: 0.72 };
+/** 16:9: the card's shot (cloth x of the frame's centre): the last panel whole, the card on its stand in front */
+export const LAND_CARD = { x: 0.74 };
+/** the card's own stand (sweep 7, critic-w2 #4: on the tool shelf it stood over the cloth's lower border like a sticker;
+ *  wl-frame `cardStand`, its parts `CARD_STAND`): on the floor `ahead` m in front of the shelf, `dx` m right of the IF's
+ *  centre per aspect, the card's centre `y` m up (below the cloth's hem and the shelf in both aspects), leaning back
+ *  `lean` from upright */
+export const STAND = { ahead: 0.22, y: 0.7, lean: THREE.MathUtils.degToRad(16), dx: { land: 0.22, port: 0.26 } };
 
 /** move a target along the panel's width so it sits at cloth x */
 function aimAt(frame: WlFrame, target: THREE.Vector3, x: number) {
@@ -107,7 +115,8 @@ const section: CinemaSection = {
     const frame = await WlFrame.create(ctx.cin);
     ctx.group.add(frame.group);
     const card = await EndCard.create(SHARED.endCard);
-    card.place(frame, ctx.cin.portrait ? CARD_DX.port : CARD_DX.land);
+    const stand = frame.cardStand({ x: frame.ifLocalX() + (ctx.cin.portrait ? STAND.dx.port : STAND.dx.land), y: STAND.y, lean: STAND.lean, ahead: STAND.ahead, w: CARD.w, h: CARD.h, thick: CARD.thick });
+    card.setPose(stand.pos, stand.quat);
     ctx.group.add(card.group);
     const disc = new SunDisc();
     ctx.group.add(disc.mesh);
@@ -174,19 +183,20 @@ const section: CinemaSection = {
         break;
       }
       case 'card': {
-        // the end card on the shelf, the gold IF and the needle above it, the sun in the window behind
+        // the end card on its stand in front of the frame, the gold IF and the needle above it, the sun in the window
         const cp = card.face(0.5, 0.5);
         const cn = card.normal();
         const k = easeInOutCubic(seg(u, 0, 1.4));
-        const d = (P ? CARD_CAM.dist[1] : CARD_CAM.dist[0]) + 0.08 * (1 - k);
-        const pos = cp.clone().addScaledVector(cn, d).add(new THREE.Vector3(0, P ? CARD_CAM.up[1] : CARD_CAM.up[0], 0));
-        let target = cp.clone().lerp(frame.anchor('if'), P ? 0.46 : 0.52);
+        const a = P ? 1 : 0;
+        const d = CARD_CAM.dist[a] + 0.08 * (1 - k);
+        const pos = cp.clone().addScaledVector(cn, d).add(new THREE.Vector3(0, CARD_CAM.up[a], 0));
+        let target = cp.clone().lerp(frame.anchor('if'), CARD_CAM.aim[a]);
         let fov = CARD_CAM.fov[0];
         if (P) {
           target = aimAt(frame, target, PORTRAIT_CARD.x);
           fov = fovForWidth(PORTRAIT_CARD.w, pos.distanceTo(cp), 9 / 16);
         } else {
-          // 16:9: the card, the gold IF and the whole thesis beside it (the aim drifts right of the card)
+          // 16:9: the last panel whole (the IF, the thesis, the race) with its card on the stand in front
           target = aimAt(frame, target, LAND_CARD.x);
         }
         f = { pos, target, fov, focus: pos.distanceTo(cp) };

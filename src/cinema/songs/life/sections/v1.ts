@@ -9,6 +9,7 @@ import { Hall, initDawn, hallGrade, panelFrame, panelPoint, PANELS } from '../..
 import { hallWarm } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { WlLabel, LABEL, labelGrade } from '../../../heroes/wl-label.ts';
+import { LABEL_W, hemSillIf, hemPose } from './d-label-shot.ts';
 import { panel4, P4 } from './v1-panel.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { seg } from '../../../kit/anim.ts';
@@ -78,7 +79,12 @@ const WALK = { y: 0.142, py: 0.2, w16: 1.25, w9: 0.6, dur: 0.34, end: 0.12 };
 /** S7: the lower border (panel y of the band's middle), the dog-and-lion's x (P4.dogLion), eye distance */
 const S7 = { y: 0.04, dist: 0.34, pdist: 0.4, push: 0.04 };
 /** S8: the labels: when the shot starts (s after "hope,"), their panel-x, the eye distance (16:9), how far the aim drops below the cards (m: the cards sit high, the lyric clear under them) */
-const LABELS = { after: 0.35, borderX: 3.97, panelX: 3.6, dist: 0.82, pdist: 0.56, split: 0.52, aimDrop: 0.06, paimDrop: 0.0 };
+/** the label shot: 9:16 the border's card, then a cut (at `split` of the hold) to the panel's, each centred on its own
+ * card at `pdist` (window 10: 0.56 → 0.40 for the narrower 9:16 cards, LABEL_W). 16:9 (window 11): both cards hang
+ * just under the hem (d-label-shot HEM) and the frame holds them with the lower border across its top (`hemShow` m of
+ * cloth: the whole border, the dog and lion over the border's card; the cards' span `hemFill` of the width); `dist` and
+ * `aimDrop` were the old wall framing's */
+const LABELS = { after: 0.35, borderX: 3.97, panelX: 3.6, dist: 0.82, pdist: 0.4, split: 0.52, aimDrop: 0.06, paimDrop: 0.0, hemFill: 0.8, hemShow: 0.1, hem9: true, pfill: 0.94, ptape: 0.3 };
 /** sweep 7 (Depth): the cloth shots S1-S7 are seen from `yaw`° west of square-on (9:16 `pyaw`; 0 = square-on): the
  * panel recedes east, the stitches' relief catches the window light at a slant, and the lens is opened (`ap`, the
  * aperture's radius in m; `pap` 9:16) so the near and far cloth soften while the aim stays sharp (clothEye) */
@@ -162,8 +168,12 @@ const section: CinemaSection = {
     goldNeedle = new Needle({ thread: WL.gold, gilt: true });
     ctx.group.add(tagNeedle.group, goldNeedle.group);
     // the labels on the wall under the panel: the border's (Ecclesiastes) under the dog and lion, the panel's beside it
-    labBorder = await WlLabel.create(ctx.cin, { label: SHARED.panels.fall.border.label, id: 'life/v1/label-border', medium: null });
-    labPanel = await WlLabel.create(ctx.cin, { label: SHARED.panels.fall.label, id: 'life/v1/label-panel' });
+    // 9:16 prints both cards narrower with bigger type (d-label-shot LABEL_W, as ch1/ch2/the bridge; window 10), framed
+    // nearer (LABELS.pdist)
+    const w9 = ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : {};
+    labBorder = await WlLabel.create(ctx.cin, { label: SHARED.panels.fall.border.label, id: 'life/v1/label-border', medium: null, ...w9 });
+    labPanel = await WlLabel.create(ctx.cin, { label: SHARED.panels.fall.label, id: 'life/v1/label-panel', ...w9 });
+    // under the dado rail; 16:9 raises them under the hem in their own shot (update, S8)
     hall.hangLabel(labBorder, 'p4', LABELS.borderX);
     hall.hangLabel(labPanel, 'p4', LABELS.panelX);
 
@@ -179,6 +189,11 @@ const section: CinemaSection = {
     const labelsT = T.hope + LABELS.after;
     shot = ft < T.tore - CUT ? 1 : ft < T.a - 0.25 ? 2 : ft < T.shell - 0.45 ? 3 : ft < T.easy ? 4 : ft < T.limp - CUT ? 5 : ft < T.all - 0.3 ? 6 : ft < labelsT ? 7 : 8;
     const por = cin.portrait;
+    // 16:9: the two cards hang just under the hem (d-label-shot HEM: the border's card under its dog and lion) only in
+    // their own shot, a cut in and out; in every other shot under the dado rail (raised, they showed at the foot of the
+    // walk's whole-row frame S6 under the read-along, 36.8)
+    hall.hangLabel(labBorder, 'p4', LABELS.borderX, hemSillIf(por, shot === 8, LABELS.hem9));
+    hall.hangLabel(labPanel, 'p4', LABELS.panelX, hemSillIf(por, shot === 8, LABELS.hem9));
     const fov = por ? S1.pfov : S1.fov;
     let pos: THREE.Vector3;
     let target: THREE.Vector3;
@@ -242,19 +257,34 @@ const section: CinemaSection = {
     } else {
       // the labels on the wall
       const f = panelFrame('p4');
-      const wallY = LABEL.sill - labBorder.h / 2;
+      let wallY = LABEL.sill - labBorder.h / 2;
       let cx: number;
       let dist = LABELS.dist;
       if (!por) cx = (LABELS.borderX + LABELS.panelX) / 2;
       else {
-        // 9:16: the border's label, then a cut to the panel's
-        cx = ft >= labelsT + LABELS.split * (T.end - labelsT) ? LABELS.panelX : LABELS.borderX;
+        // 9:16: the border's label, then a cut to the panel's (each centred on its own card)
+        const second = ft >= labelsT + LABELS.split * (T.end - labelsT);
+        cx = second ? LABELS.panelX : LABELS.borderX;
+        wallY = LABEL.sill - (second ? labPanel : labBorder).h / 2;
         dist = LABELS.pdist;
       }
       const centre = f.origin.clone().addScaledVector(f.right, cx).setY(wallY - (por ? LABELS.paimDrop : LABELS.aimDrop));
       centre.z = 0.02;
       target = centre;
       pos = centre.clone().addScaledVector(f.normal, dist);
+      if (!por) {
+        // 16:9: both cards under the hem, the lower border's dog and lion across the frame's top (d-label-shot HEM)
+        const h = hemPose([labBorder, labPanel], 32, cin.aspect, { fill: LABELS.hemFill, show: LABELS.hemShow });
+        pos = h.pos;
+        target = h.target;
+      } else if (LABELS.hem9) {
+        // 9:16 (window 12): each card under the hem in turn, the lower border across the frame's top (the dog and the
+        // dead lion over the border's card), the read-along under it; was the card at the top over bare wall
+        const second = ft >= labelsT + LABELS.split * (T.end - labelsT);
+        const h = hemPose([second ? labPanel : labBorder], 54, cin.aspect, { fill: LABELS.pfill, tape: LABELS.ptape });
+        pos = h.pos;
+        target = h.target;
+      }
       meterAt = labBorder.face(0.5, 0.5);
     }
     cin.shot(pos, target, { fov: shot === 8 ? (por ? 54 : 32) : fov, aperture: shot === 8 ? 0.0015 : por ? ANGLE.pap : ANGLE.ap, roll });

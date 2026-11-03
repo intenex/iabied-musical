@@ -155,9 +155,15 @@ export function morning(t: number) {
 
 const cHex = (hex: string) => new THREE.Color(hex);
 const mixC = (a: THREE.Color, b: THREE.Color, k: number) => a.clone().lerp(b, k);
+/** A/B (sweep 7, window 10): `?wlfill=m:k[,m:k…]` scales the skylight in the hall (the fill: sky, and the room's
+ * bounce of it) at key m by k, e.g. `?wlfill=2:0.6,3:0.8` (the sun's arrival on "Rise" and v3 "here") */
+const FILL_QP: Record<number, number> =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlfill')
+    ? Object.fromEntries((new URLSearchParams(location.search).get('wlfill') ?? '').split(',').map((s) => s.split(':').map(Number)))
+    : {};
 const KC = KEYS.map((k) => ({
   sun: cHex(k.sun[0] as string).multiplyScalar(k.sun[1] as number),
-  sky: cHex(k.sky[0] as string).multiplyScalar(k.sky[1] as number),
+  sky: cHex(k.sky[0] as string).multiplyScalar((k.sky[1] as number) * (FILL_QP[k.m] ?? 1)),
   east: cHex(k.east[0] as string).multiplyScalar(k.east[1] as number),
   horizon: cHex(k.horizon),
   zenith: cHex(k.zenith),
@@ -323,8 +329,14 @@ export function setHallLight(t: number, d: Dawn = dawn(t)) {
   HALL_U.uGlow.value = d.glow;
   HALL_U.uHallTime.value = t;
   HALL_U.uLampCol.value.setRGB(0, 0, 0);
+  lampMetered = true;
   return d;
 }
+
+/** whether the lamp's light counts in the exposure meter (irrAt): true = the meter keys the lit subject (the lamp
+ * replaces some of the exposure); false = the meter keys the hall's ambient and the lamp lights over it (its pool
+ * reads brighter than the room). Reset to true every sub-frame with the lamp. */
+let lampMetered = true;
 
 /** the lamp's light: a candle-warm flame (linear) */
 export const LAMP_COL = new THREE.Color(1.0, 0.56, 0.24);
@@ -345,16 +357,20 @@ export const LAMP_QP: number[] | null =
  * hall's light at time `t0` to the shot's subject (point `subj` facing `n`). A fixed moment, so the power is fixed and
  * the rising dawn outgrows the lamp. Call after hall.update (the lamp is off then, so the hall's light excludes it).
  */
-export function lampAt(pos: THREE.Vector3, subj: THREE.Vector3, n: THREE.Vector3, t0: number, k: number, r = 0.12) {
+export function lampAt(pos: THREE.Vector3, subj: THREE.Vector3, n: THREE.Vector3, t0: number, k: number, r = 0.12, metered = true, col: THREE.Color = LAMP_COL) {
   if (!(k > 0)) return;
   const amb = irrAt(subj, n, t0);
   const L = new THREE.Vector3().subVectors(pos, subj);
   const r2 = L.lengthSq();
   const ndl = Math.max(0.05, L.normalize().dot(n));
-  const lum = LAMP_COL.r * 0.3 + LAMP_COL.g * 0.55 + LAMP_COL.b * 0.15;
-  setHallLamp(pos, (k * amb * (r2 + r * r)) / (ndl * lum), r);
+  const lum = col.r * 0.3 + col.g * 0.55 + col.b * 0.15;
+  setHallLamp(pos, (k * amb * (r2 + r * r)) / (ndl * lum), r, col, metered);
 }
-export function setHallLamp(pos: THREE.Vector3Like, power: number, r = 0.12, col: THREE.Color = LAMP_COL) {
+/** the lamp's colour `w` of the way from white light to LAMP_COL's flame (1 = the flame) */
+export const lampColour = (w: number) => new THREE.Color(1, 1, 1).lerp(LAMP_COL, Math.min(1, Math.max(0, w)));
+/** `metered` false: the exposure meter (irrAt) leaves the lamp out, so it lights over the shot's exposure */
+export function setHallLamp(pos: THREE.Vector3Like, power: number, r = 0.12, col: THREE.Color = LAMP_COL, metered = true) {
+  lampMetered = metered;
   HALL_U.uLampPos.value.set(pos.x, pos.y, pos.z);
   HALL_U.uLampCol.value.copy(col).multiplyScalar(Math.max(0, power));
   HALL_U.uLampR.value = r;
@@ -583,9 +599,9 @@ export function irrAt(p: THREE.Vector3Like, n: THREE.Vector3Like, t: number): nu
   e += lum(d.east) * (0.35 + 0.65 * Math.exp(-(HALL.len - p.x) / 16)) * Math.max(0, (N.dot(east) + 0.35) / 1.35);
   e += lum(d.bounce) * Math.max(0, 0.55 - 0.45 * N.y);
   e += lum(d.room) * (0.85 + 0.15 * N.y);
-  // the stitcher's lamp, as set for this sub-frame
+  // the stitcher's lamp, as set for this sub-frame (unless it lights over the exposure: setHallLamp's `metered`)
   const lc = HALL_U.uLampCol.value;
-  if (lc.r + lc.g + lc.b > 1e-5) {
+  if (lampMetered && lc.r + lc.g + lc.b > 1e-5) {
     const L = HALL_U.uLampPos.value.clone().sub(p as THREE.Vector3);
     const r2 = L.lengthSq();
     e += (lum(lc) * Math.max(0, N.dot(L.normalize()))) / (r2 + HALL_U.uLampR.value ** 2);

@@ -8,6 +8,7 @@ import { eTimes, type ETimes } from './e-time.ts';
 import { Hall, hallWarm, initDawn, hallGrade } from '../../../heroes/wl-hall.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
+import { LABEL_W, WHOLE_CARD } from './d-label-shot.ts';
 
 /**
  * AI · ≈71.67–86.94 · THE LAST PANEL: NOBODY'S BUILT IT YET (builder E). Storyboard: docs/storyboard-19.md › AI.
@@ -42,11 +43,13 @@ export const EAST = { dist: [2.6, 4.1] as [number, number], push: 0.3, side: [0.
 export const LABEL_LIFT = 0.28;
 /** the label shot's exposure (× the metered one): a white card under the window light glows otherwise */
 export const LABEL_EXPOSURE = 0.9;
-/** in 9:16 the label is framed on its last paragraph and its AI line (the card is too small whole) */
+/** in 9:16 the card is printed narrower with bigger type (d-label-shot `LABEL_W`, as v1's, ch1's, ch2's, the bridge's
+ * and the prayer's) and framed whole, its edges and a sliver of the stand's oak each side (`WHOLE_CARD`), filling the
+ * width (sweep 7, window 11: the default-width card was framed on its type, its edges bled off both sides and its
+ * small print was too small to read on a phone); its heading-to-last-line span sets the height's centre */
 const LABEL_BOX = (lab: WlLabel) => {
-  const a = lab.blockAt(3);
-  const b = lab.blockAt(4);
-  return { u0: Math.min(a.u0, b.u0), v0: Math.min(a.v0, b.v0), u1: Math.max(a.u1, b.u1), v1: Math.max(a.v1, b.v1) };
+  const bs = Array.from({ length: lab.blockCount }, (_, i) => lab.blockAt(i));
+  return { u0: -WHOLE_CARD, v0: Math.min(...bs.map((b) => b.v0)), u1: 1 + WHOLE_CARD, v1: Math.max(...bs.map((b) => b.v1)) };
 };
 /** S7, 16:9: the needle shot framed wider than the hero's 'needle' macro (which the outro keeps): the aim this far from
  * the needle toward the IF (0..1), the distance (m), lift and the viewer's-right offset (m). Round 3, mv-19e: at
@@ -100,7 +103,7 @@ const section: CinemaSection = {
     ctx.group.add(hall.group);
     const frame = await WlFrame.create(ctx.cin);
     ctx.group.add(frame.group);
-    const label = await WlLabel.create(ctx.cin, { label: SHARED.panels.last.label, id: 'life/ai/label', medium: LABEL_KIT.lastMedium });
+    const label = await WlLabel.create(ctx.cin, { label: SHARED.panels.last.label, id: 'life/ai/label', medium: LABEL_KIT.lastMedium, ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : {}) });
     label.set(frame.labelPlace());
     ctx.group.add(label.group);
     ST.set(ctx, { T, frame, hall, label });

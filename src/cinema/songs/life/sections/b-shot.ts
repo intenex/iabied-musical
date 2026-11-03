@@ -89,13 +89,18 @@ export const HANG_P = { y: 0.25, h: 0.68, top: 0.42 };
 export const hangRegion = (panel: string, x: number): Region => ({ panel, x, y: HANG_P.y, w: 0.01, h: HANG_P.h });
 /** the options that go with hangRegion (the width never decides the distance) */
 export const hangOpts = (o: ShotOpts = {}): ShotOpts => ({ ...o, top: HANG_P.top, portraitW: 0.01 });
+/** a hangRegion framed a little looser: `h` m of height (≥ HANG_P.h: the rail and the hem stay in, the frame holds
+ * more cloth across), its centre `top` down the frame; pair with hangAtOpts */
+export const hangAt = (panel: string, x: number, h: number): Region => ({ panel, x, y: HANG_P.y, w: 0.01, h });
+export const hangAtOpts = (top: number, o: ShotOpts = {}): ShotOpts => ({ ...o, top, portraitW: 0.01 });
 /**
  * Where the frame's west and east edges meet the cloth (m from the region's centre) for a hangRegion shot seen from
- * `yaw`° (regionPose's eye: the aim moved toward the near side by T²·d·tan(yaw)); square-on both are d·T
+ * `yaw`° (regionPose's eye: the aim moved toward the near side by T²·d·tan(yaw)); square-on both are d·T. `h`: the
+ * framed height (HANG_P.h, or a hangAt shot's own)
  */
-export function hangEdges(cin: { aspect: number }, yaw: number, pfov = 46) {
+export function hangEdges(cin: { aspect: number }, yaw: number, pfov = 46, h = HANG_P.h) {
   const t = Math.tan(THREE.MathUtils.degToRad(pfov) / 2);
-  const d = HANG_P.h / (0.72 * 2 * t);
+  const d = h / (0.72 * 2 * t);
   const T = t * cin.aspect, a = Math.atan(T), th = THREE.MathUtils.degToRad(Math.abs(yaw));
   const c = -T * T * d * Math.tan(th);
   const nearSide = -(c - d * Math.sin(th) + d * Math.cos(th) * Math.tan(th - a));
