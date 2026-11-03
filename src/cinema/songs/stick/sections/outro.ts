@@ -75,6 +75,12 @@ const CARD_RIGHT = 130;
 const CARD_Y = 200;
 /** …and in 9:16, high in the sky above the mind */
 const CARD_Y_P = 190;
+/** C: the end card set as the film prints its words (sweep 7): the title in the boards' display face with a soft
+ *  halo and a faint fire glow (intro-hud.ts caption's warm style), a cochineal rule, and the sub-line in Fraunces caps,
+ *  tracked like a book's title page (it was Martian Mono, the HUD's face, and read as an interface over the shore) */
+const CARD_TITLE = { weight: 800, track: 0.05, glow: 0.16 };
+const CARD_SUB = { px: [21, 24] as [number, number], track: 0.12, alpha: 0.86 };
+const CARD_RULE = { w: [300, 260] as [number, number], h: 2.5 };
 /** the cast: the skeptic on his stone left of the fire (facing it, his back to the sea), the lookout at the
  *  waterline looking out to the mind */
 const SKEPTIC_AT = new THREE.Vector3(-1.6, 0, 0.6);
@@ -222,27 +228,56 @@ const section: CinemaSection = {
     const cy = P ? CARD_Y_P : CARD_Y;
     const cx = P ? cin.cx : cin.W - CARD_RIGHT;
     const title = SHARED.endCard.title;
-    c.font = `900 ${ts}px "Big Shoulders Display"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.05}px`;
+    type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
+    const titleFont = `${CARD_TITLE.weight} ${ts}px "Big Shoulders Display"`;
+    // a soft dark halo under the type so it reads over the stars
+    c.shadowColor = 'rgba(0,0,0,0.7)';
+    c.shadowBlur = 14;
+    c.font = titleFont;
+    (c as Ctx).letterSpacing = `${ts * CARD_TITLE.track}px`;
     c.fillStyle = PS.amateLight;
+    const [l1, l2] = title.split(' · ');
+    const titleY = P ? cy - 50 + lift : cy - 20 + lift;
     if (P) {
-      const [l1, l2] = title.split(' · ');
-      c.fillText(l1, cx, cy - 50 + lift);
-      c.font = `500 ${Math.round(ts * 0.4)}px "Martian Mono"`;
+      c.fillText(l1, cx, titleY);
+      c.font = `italic 600 ${Math.round(ts * 0.42)}px "Fraunces"`;
+      (c as Ctx).letterSpacing = '0px';
       c.fillText(l2 ?? '', cx, cy + 14 + lift);
-    } else c.fillText(title, cx, cy - 20 + lift);
-    const ss = P ? 24 : 21;
-    c.font = `500 ${ss}px "Martian Mono"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ss * 0.14}px`;
-    c.fillStyle = 'rgba(227,201,149,0.8)';
+    } else c.fillText(title, cx, titleY);
+    c.shadowBlur = 0;
+    c.shadowColor = 'rgba(0,0,0,0)';
+    // the cochineal rule between title and sub-line (the codex cards' red band, as a pen line)
+    const rw = CARD_RULE.w[P ? 1 : 0];
+    const ruleY = cy + (P ? 52 : 26) + lift;
+    c.fillStyle = PS.cochineal;
+    c.fillRect(P ? cx - rw / 2 : cx - rw, ruleY, rw, CARD_RULE.h);
+    const ss = CARD_SUB.px[P ? 1 : 0];
+    c.font = `600 ${ss}px "Fraunces"`;
+    (c as Ctx).letterSpacing = `${ss * CARD_SUB.track}px`;
+    c.fillStyle = `rgba(227,201,149,${CARD_SUB.alpha})`;
+    c.shadowColor = 'rgba(0,0,0,0.7)';
+    c.shadowBlur = 10;
     const subT = SHARED.endCard.sub;
     const y = cy + (P ? 92 : 56) + lift;
     if (P) {
-      const [l1, l2] = subT.split(' · ');
-      c.fillText(l1, cx, y);
-      c.fillText(l2 ?? '', cx, y + 38);
+      const [s1, s2] = subT.split(' · ');
+      c.fillText(s1, cx, y);
+      c.fillText(s2 ?? '', cx, y + 38);
     } else c.fillText(subT, cx, y);
+    (c as Ctx).letterSpacing = '0px';
     c.restore();
+    // the title's faint fire glow (the HDR overlay)
+    const g = cin.glow;
+    g.save();
+    g.globalAlpha = ca * CARD_TITLE.glow;
+    g.fillStyle = PS.fire;
+    g.textAlign = P ? 'center' : 'right';
+    g.textBaseline = 'middle';
+    g.font = titleFont;
+    (g as Ctx).letterSpacing = `${ts * CARD_TITLE.track}px`;
+    if (P) g.fillText(l1, cx, titleY);
+    else g.fillText(title, cx, titleY);
+    g.restore();
     void SHIP;
   },
 
