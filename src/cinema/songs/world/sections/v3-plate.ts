@@ -172,9 +172,10 @@ const PORT: Layout = {
   // Fig. 3 and Fig. 4 a little larger (sweep 7: each was ~25 % of its 9:16 close's width over a half-empty stone; the closes'
   // widths are set by their captions, so the figures grow inside the same frames): the ribosome 0.5 -> 0.58, its small
   // subunit still on its caption, its RNA IN and PROTEIN OUT labels moved with the strand's end and the folded chain;
-  // the tear-off pad 0.95 -> 1.25, clear of its caption
+  // the tear-off pad 0.95 -> 1.25, standing high enough that its torn leaves fall away above its caption (at 2.9 they swept
+  // down over Fig. 4. Hebdomas. every 0.4 s; WeekPad.pose's fall is 1.2 local units)
   ribosome: { x: 2.3, y: 5.69, s: 0.58 },
-  week: { x: -1.6, y: 2.9, s: 1.25 },
+  week: { x: -1.6, y: 3.2, s: 1.25 },
   tools: [0.75, 1.6, 2.45, 3.3].map((x) => ({ x, y: 2.85, s: 0.23 })),
   // Fig. 6 is one narrow column (the machine, its label, the C/H/O/N legend under it) so the 9:16 camera can hold it
   // close enough to read on a phone: across the row, the legend made the framing as wide as the plate (labels ~9 px at
