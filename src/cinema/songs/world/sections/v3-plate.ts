@@ -169,8 +169,12 @@ const PORT: Layout = {
   // grid (≈ -4.1 and -5.5) and its analogy (≈ -7); the grass up the left edge
   grass: { x: -3.62, y: -6.3, s: 1.5, rot: 0.02 },
   alga: { x: -1.5, y: 5.9, s: 0.5 },
-  ribosome: { x: 2.2, y: 5.6, s: 0.5 },
-  week: { x: -1.6, y: 2.85, s: 0.95 },
+  // Fig. 3 and Fig. 4 a little larger (sweep 7: each was ~25 % of its 9:16 close's width over a half-empty stone; the closes'
+  // widths are set by their captions, so the figures grow inside the same frames): the ribosome 0.5 -> 0.58, its small
+  // subunit still on its caption, its RNA IN and PROTEIN OUT labels moved with the strand's end and the folded chain;
+  // the tear-off pad 0.95 -> 1.25, clear of its caption
+  ribosome: { x: 2.3, y: 5.69, s: 0.58 },
+  week: { x: -1.6, y: 2.9, s: 1.25 },
   tools: [0.75, 1.6, 2.45, 3.3].map((x) => ({ x, y: 2.85, s: 0.23 })),
   // Fig. 6 is one narrow column (the machine, its label, the C/H/O/N legend under it) so the 9:16 camera can hold it
   // close enough to read on a phone: across the row, the legend made the framing as wide as the plate (labels ~9 px at
@@ -194,8 +198,8 @@ const PORT: Layout = {
     ribosome: { x: 0.35, y: 4.5, w: 3.75, h: 0.6 },
     rate: { x: 3.0, y: 6.3, w: 1.1, h: 0.6 },
     added: { x: 3.0, y: 5.95, w: 1.1, h: 0.32 },
-    rna: { x: 0.35, y: 5.5, w: 1.0, h: 0.28 },
-    protein: { x: 1.15, y: 6.85, w: 1.3, h: 0.3 },
+    rna: { x: 0.32, y: 5.56, w: 1.0, h: 0.28 },
+    protein: { x: 1.25, y: 7.16, w: 1.3, h: 0.3 },
     // Fig. 4/5's captions sit 0.1 higher than the machine needs (sweep 7): 9:16 Fig. 7's frame (v3 FIG7_PORT_FRAME) tops out
     // between Fig. 6's machine and them
     week: { x: -3.05, y: 1.85, w: 3.1, h: 0.45 },
