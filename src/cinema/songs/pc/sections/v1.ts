@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as LOOK, MANUAL } from '../look.ts';
+import { SUNG as LOOK, MANUAL } from '../look.ts';
 import { PcRoom, ROOM, softStrike, mkCanvas, type RoomState } from '../../../heroes/pc-room.ts';
 import { FtHand } from '../../../heroes/ft-gap.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -31,7 +31,7 @@ import { ANATOMY, boneOf } from '../../../heroes/ay-hand.ts';
  *   S6b SIX        → "Make (sixty-five)" from the right: 10,006 SAFE; without the slow 9,941 IT DIES OUT; back
  *   S6c SIXTY-FIVE → "Now"               the push onto 10,065; the slow lifted away: still 10,000, THE FAST ONES ALONE
  *   S7  BLINK      "Now" → end           into the tube as it doubles; it whites out on "blink", filling the frame
- * Lyrics: the engineer sings (look.ts ROOM: engraved-label sans). Words: SHARED.sparks, PC_V1 (the CRT's text).
+ * Lyrics: the engineer sings (look.ts SUNG: the engraved traffolyte label). Words: SHARED.sparks, PC_V1 (the CRT's text).
  * Edit map: ../EDIT.md › A.
  */
 
@@ -55,6 +55,8 @@ const NAME_SCALE = 4;
  *  NAME_FONT_K brings it back to the card's size */
 const NAME_FONT = 'display' as const;
 const NAME_FONT_K = 1.1;
+/** the card's ground: light over the dimmed room (the verses' lines sit on the engraved label, `traffolyte`, look.ts SUNG) */
+const NAME_THEME = 'night' as const;
 const NAME_DIST = 0.3;
 const NAME_APERTURE = 0.022;
 /** sub-frames for the name card (the soft lamp needs more to stay smooth) */
@@ -102,6 +104,8 @@ const NAME_FILL = 0.3;
  *  a little above the tube so the desk fills the foot of the frame */
 const P_LIFT = 0.06;
 const P_LYRIC = 0.775;
+/** 16:9 MACRO: the lyric's place, low enough that the engraved label's strip clears the readout band's words */
+const MACRO_LYRIC_L = 0.915;
 const P_DIR = new THREE.Vector3(0, 0.14, 1);
 const POOL_LUX = 1.5;
 const POOL_ANGLE = 0.5;
@@ -542,12 +546,14 @@ const section: CinemaSection = {
         return { ...LOOK, place: 0.86 };
       case 'name':
         // set in the room's own type: the engraved plates' condensed caps (Big Shoulders, the lyric kit's 'display')
-        return { ...LOOK, voices: { ...LOOK.voices, lead: { ...LOOK.voices?.lead, font: NAME_FONT } }, place: 0.5, scale: (portrait ? NAME_SCALE * 0.8 : NAME_SCALE) / NAME_FONT_K };
+        // (kept off the verses' engraved label: a title card, the plates' caps lit over the lamp, not a giant strip)
+        return { ...LOOK, voices: { ...LOOK.voices, lead: { font: NAME_FONT, theme: NAME_THEME } }, place: 0.5, scale: (portrait ? NAME_SCALE * 0.8 : NAME_SCALE) / NAME_FONT_K };
       case 'steer':
         return { ...LOOK, place: portrait ? 0.86 : 'low' };
       case 'macro':
-        // over the black readout band the screen draws under the grid in the macro
-        return { ...LOOK, place: portrait ? 0.86 : 0.85 };
+        // under the black readout band's 65 IN 10,000 ARE SLOW (16:9: the engraved label's strip at 0.85 covered
+        // "IN 10,000 ARE"; MACRO_LYRIC_L keeps its top under the band's words)
+        return { ...LOOK, place: portrait ? 0.86 : MACRO_LYRIC_L };
       case 'watch':
         return { ...LOOK, place: portrait ? 0.84 : 'low' };
       case 'blink':

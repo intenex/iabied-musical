@@ -5,7 +5,7 @@ import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { PcRoom, ROOM as RM, flickerOn, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
-import { ROOM, MANUAL } from '../look.ts';
+import { SUNG as ROOM, MANUAL } from '../look.ts';
 import { V3 } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -217,6 +217,8 @@ const LAMP_DRIFT_DUR = 1.0;
 const LYRIC_P = 1.18;
 /** …and where it sits in the 9:16 hand shots (below the BRAKE RODS and OFF plates) */
 const S7_LYRIC_P = 0.9;
+/** 16:9 S7a/S7b: the lyric's place; the engraved label's strip at 'low' touched the BRAKE RODS · RAISE / LOWER plate */
+const S7_LYRIC_L = 0.9;
 /** the grade: the dark room's exposure and the emergency amber's weight */
 const EXPOSURE = 1.25;
 
@@ -667,7 +669,7 @@ const section: CinemaSection = {
     // previous line has risen clear (kit clearFirst), so the two never stack over the lamp
     if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };
     // the hand shots (one line across both): under the plates on the dark desk front
-    if (sh === 'S7a' || sh === 'S7b') return { ...ROOM, place: P ? S7_LYRIC_P : 'low', scale: P ? LYRIC_P : 1 };
+    if (sh === 'S7a' || sh === 'S7b') return { ...ROOM, place: P ? S7_LYRIC_P : S7_LYRIC_L, scale: P ? LYRIC_P : 1 };
     return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1 };
   },
 };
