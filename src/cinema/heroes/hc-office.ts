@@ -108,7 +108,7 @@ export const OFFICE = {
     blotter: new THREE.Vector3(0.38, 0, 0.12),
     card: new THREE.Vector3(0.38, 0.0048, 0.12),
     inkwell: new THREE.Vector3(0.2, 0, -0.19),
-    tray: new THREE.Vector3(0.46, 0, -0.18),
+    tray: new THREE.Vector3(0.44, 0, -0.18),
     tube: new THREE.Vector3(0.7, 0, -0.22),
     stampRack: new THREE.Vector3(0.71, 0, 0.04),
     theatre: new THREE.Vector3(-0.32, 0, -0.04),
@@ -215,6 +215,11 @@ const KEY_POWER = 1.35;
 const PLATE_ROUND = 1.2;
 /** the tube's spout tilts down toward the blotter by this (radians) */
 const SPOUT_TILT = 0.18;
+/** the letter tray (m, outside; walls `wall` thick): sweep 7 (defect 37) widened from 0.24 (a 224 mm inside, under a
+ *  235 mm envelope) to fit the intro's four letters with room, its slot moved left so the right wall stays clear of the
+ *  tube's foot as before; the walls 28 mm (were 45), so a letter springing open out of the tube clears its front wall,
+ *  which stands under the tube's line of fire (the stack inside is 14 mm) */
+const TRAY = { w: 0.285, d: 0.3, h: 0.028, wall: 0.008 };
 const FLAP = { r: 0.044, thick: 0.0035, bead: 0.0028, rings: 150, rough: [0.22, 0.4] as [number, number], aniso: 0.55, knuckle: [0.0045, 0.03] as [number, number] };
 /** the lamp's green glass: a tint over the model's texture, and how much the bulb glows through it */
 const SHADE_TINT = 0x3f9a62;
@@ -1393,10 +1398,10 @@ export class HcOffice {
     if (this.want(opts, 'tray')) {
       const g = new THREE.Group();
       const wm = officeMat(cin, { map: woodTex(0.9, 7), roughness: 0.5, env: 0.12 });
-      const W = 0.24;
-      const D = 0.3;
-      const H = 0.045;
-      const th = 0.008;
+      const W = TRAY.w;
+      const D = TRAY.d;
+      const H = TRAY.h;
+      const th = TRAY.wall;
       const base = new THREE.Mesh(new THREE.BoxGeometry(W, th, D), wm);
       base.position.y = th / 2;
       g.add(base);

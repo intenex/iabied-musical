@@ -726,6 +726,16 @@ export interface FlightOpts {
   skid?: number;
   spin?: number;
   arc?: number;
+  /** a drop into something with walls (the letter tray): the path's last stretch comes straight down from this high (m)
+   *  over the landing point (a cubic; 0 = the quadratic that comes in at a slant) */
+  drop?: number;
+  /** the last `level` of the flight (0..1) is a square drop: by then it has turned to its rest yaw with no tilt or flip
+   *  (0 = it tilts and turns all the way down) */
+  level?: number;
+  /** the yaw it settles out of on the skid (rad, default 0.12) */
+  settle?: number;
+  /** the size of its tilts in the air (x the default's; the tumble is `spin`) */
+  tilt?: number;
 }
 export function flightEnd(tShoot: number, o: FlightOpts = {}) {
   return tShoot + (o.dur ?? 0.42) + 0.28;
@@ -735,6 +745,10 @@ export function flight(t: number, tShoot: number, mouth: { pos: THREE.Vector3; d
   const skidLen = o.skid ?? 0.05;
   const spin = o.spin ?? 1;
   const arc = o.arc ?? 0.12;
+  const drop = o.drop ?? 0;
+  const level = Math.min(0.9, o.level ?? 0);
+  const settle = o.settle ?? 0.12;
+  const tilt = o.tilt ?? 1;
   const restP = new THREE.Vector3(rest.pos.x, rest.pos.y, rest.pos.z);
   const restYaw = rest.yaw ?? 0;
   const out = { pos: restP.clone(), yaw: restYaw, tiltX: 0, tiltZ: 0, flip: 0, show: 1, landed: 1, impact: 0 };
@@ -754,13 +768,23 @@ export function flight(t: number, tShoot: number, mouth: { pos: THREE.Vector3; d
     const ctrl = mouth.pos.clone().addScaledVector(mouth.dir, 0.25).add(new THREE.Vector3(0, arc, 0));
     const p0 = mouth.pos;
     const e = u; // even speed: it's fired, not thrown
-    const q = p0.clone().multiplyScalar((1 - e) * (1 - e)).addScaledVector(ctrl, 2 * (1 - e) * e).addScaledVector(land, e * e);
+    const q =
+      drop > 0
+        ? p0
+            .clone()
+            .multiplyScalar((1 - e) ** 3)
+            .addScaledVector(ctrl, 3 * (1 - e) ** 2 * e)
+            .addScaledVector(land.clone().add(new THREE.Vector3(0, drop, 0)), 3 * (1 - e) * e * e)
+            .addScaledVector(land, e ** 3)
+        : p0.clone().multiplyScalar((1 - e) * (1 - e)).addScaledVector(ctrl, 2 * (1 - e) * e).addScaledVector(land, e * e);
     out.pos.copy(q);
     const travelYaw = Math.atan2(track.x, track.z) + Math.PI;
-    out.yaw = lerp(travelYaw + 0.6, restYaw, smooth(u));
-    out.flip = spin * (1 - smooth(u)) * 2;
-    out.tiltX = Math.sin(u * Math.PI) * 0.35;
-    out.tiltZ = Math.sin(u * Math.PI * 2) * 0.25;
+    // the turn, flip and tilts finish by 1 - level, so a letter dropping into the tray comes down square
+    const uo = clamp01(u / (1 - level));
+    out.yaw = lerp(travelYaw + 0.6, restYaw, smooth(uo));
+    out.flip = spin * (1 - smooth(uo)) * 2;
+    out.tiltX = Math.sin(uo * Math.PI) * 0.35 * tilt;
+    out.tiltZ = Math.sin(uo * Math.PI * 2) * 0.25 * tilt;
     out.landed = 0;
     // emerging: it starts small inside the mouth (no pop)
     out.show = clamp01((a + 0.02) / 0.05);
@@ -771,7 +795,7 @@ export function flight(t: number, tShoot: number, mouth: { pos: THREE.Vector3; d
   const u = 1 - Math.exp(-b / 0.07);
   out.pos.copy(land).lerp(restP, Math.min(1, u * 1.02));
   out.pos.y += Math.max(0, Math.sin(Math.min(1, b / 0.09) * Math.PI)) * 0.006;
-  out.yaw = restYaw + (1 - u) * 0.12;
+  out.yaw = restYaw + (1 - u) * settle;
   out.impact = Math.exp(-b / 0.08);
   return out;
 }
