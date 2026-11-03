@@ -443,11 +443,25 @@ export function paintQuillVignette(c: CanvasRenderingContext2D, S: Scale) {
   washPath(c, S, quillShape(), '#9a9080', { alpha: 0.16, stray: 0.04, seed: 621 });
 }
 
+/**
+ * the cover's outline (flap cm, centred): limp calf with its corners rounded by wear, COVER_ROUND cm in from each
+ * corner. The flap is cut to it (sweep 7: the flap was its whole square, so a pale washed corner showed past the
+ * rounded print at full size, 65-68), and its contact shadow follows it
+ */
+const COVER_ROUND = 0.3;
+function coverOutline(): P[] {
+  const w = NOTEBOOK.w, h = NOTEBOOK.h, r = COVER_ROUND;
+  return smooth([[-w / 2, -h / 2 + r], [-w / 2 + r, -h / 2], [w / 2 - r, -h / 2], [w / 2, -h / 2 + r], [w / 2, h / 2 - r], [w / 2 - r, h / 2], [-w / 2 + r, h / 2], [-w / 2, h / 2 - r]], true, 3);
+}
+/** the flap's cut (book.flap › cut): the cover's outline */
+export function cutNotebookCover(c: CanvasRenderingContext2D, S: Scale) {
+  c.fill(pathCm(S, coverOutline()));
+}
 /** the notebook's cover (a flap: limp leather over the leaves, a paper label, two ties) */
 export function drawNotebookCover(c: CanvasRenderingContext2D, S: Scale) {
   const N = NOTEBOOK;
   const w = N.w, h = N.h;
-  const cover: P[] = smooth([[-w / 2, -h / 2 + 0.3], [-w / 2 + 0.3, -h / 2], [w / 2 - 0.3, -h / 2], [w / 2, -h / 2 + 0.3], [w / 2, h / 2 - 0.3], [w / 2 - 0.3, h / 2], [-w / 2 + 0.3, h / 2], [-w / 2, h / 2 - 0.3]], true, 3);
+  const cover: P[] = coverOutline();
   // limp calf: close, fine engraved lines, scuffed lighter in the middle
   hatch(c, S, pathCm(S, cover), { box: B(cover), gap: 0.07, angle: 0.25, tone: (x, y) => 0.55 + 0.25 * Math.min(1, Math.hypot(x / w, y / h) * 1.8), cross: 0.62, seed: 91 });
   outline(c, S, cover, 0.05, { seed: 92 });
@@ -501,7 +515,8 @@ export function paintNotebookInside(c: CanvasRenderingContext2D, S: Scale) {
 
 export function drawNotebookInside(c: CanvasRenderingContext2D, S: Scale) {
   const N = NOTEBOOK;
-  const outer: P[] = rectPts(-N.w / 2, -N.h / 2, N.w / 2, N.h / 2);
+  // the calf's turn-in follows the cover's rounded outline (the flap is cut to it)
+  const outer: P[] = coverOutline();
   const inner: P[] = rectPts(-N.w / 2 + 0.6, -N.h / 2 + 0.6, N.w / 2 - 0.6, N.h / 2 - 0.6);
   // the comb's fine veins between the colour bands
   for (const row of marbleRows(N, 0.6)) burin(c, S, row, 0.012, { taper: 0.05 });
@@ -549,7 +564,7 @@ export async function buildDance(book: GdBook, name: string, o: { walkers: Walke
   if (o.notebook ?? true) {
     s.left.draw((c, S) => drawDanceLeft(c, S));
     s.left.paint((c, S) => paintQuillVignette(c, S));
-    flap =book.flap(s.left, { x: NOTEBOOK.x, y: NOTEBOOK.y, w: NOTEBOOK.w, h: NOTEBOOK.h, hinge: 'left', draw: (c, S) => drawNotebookCover(c, S), back: (c, S) => drawNotebookInside(c, S), backPaint: (c, S) => paintNotebookInside(c, S), paint: (c, S) => {
+    flap = book.flap(s.left, { x: NOTEBOOK.x, y: NOTEBOOK.y, w: NOTEBOOK.w, h: NOTEBOOK.h, hinge: 'left', cut: cutNotebookCover, draw: (c, S) => drawNotebookCover(c, S), back: (c, S) => drawNotebookInside(c, S), backPaint: (c, S) => paintNotebookInside(c, S), paint: (c, S) => {
       // the calf, a warm brown wash round the paper label
       c.save();
       c.globalAlpha = 0.5;
