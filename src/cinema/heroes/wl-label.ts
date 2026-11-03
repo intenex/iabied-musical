@@ -266,17 +266,21 @@ export function labelGrade(cin: { grade: { bloom: number; halation: number } }) 
   cin.grade.halation = 0;
 }
 const CARD_VERT = /* glsl */ `
-varying vec3 vW; varying vec3 vN; varying vec2 vUv;
-void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; gl_Position = projectionMatrix * viewMatrix * w; }`;
+varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFront;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; vFront = normal.z; gl_Position = projectionMatrix * viewMatrix * w; }`;
+/** where the card's edges and back sample the print: a blank corner of the paper (sweep 7, window 10: the box's edge
+ * faces carried the whole print squashed into their 5 mm, a line of smeared glyphs under a card seen from below) */
+const CARD_EDGE_UV = [0.012, 0.012];
 const CARD_FRAG = /* glsl */ `
 ${HALL_GLSL}
 uniform sampler2D map; uniform sampler2D uLut; uniform vec3 uMatch; uniform float uFill;
-varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vFront;
 float lut(float v){ return texture2D(uLut, vec2(clamp(v, 0.0, 1.0) * (255.0 / 256.0) + 0.5 / 256.0, 0.5)).r; }
 void main(){
   vec3 n = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
-  vec3 tx = texture2D(map, vUv).rgb;
+  // only the face carries the print; the edges and the back are plain paper (CARD_EDGE_UV)
+  vec3 tx = texture2D(map, vFront > 0.5 ? vUv : vec2(${CARD_EDGE_UV[0]}, ${CARD_EDGE_UV[1]})).rgb;
   vec3 alb = vec3(lut(tx.r), lut(tx.g), lut(tx.b)) * uMatch;
   vec3 c = alb * (hallIrrSoft(vW, n, 0.08) + uSkyCol * uFill);
   // a matte coated board: a faint sheen at grazing angles
