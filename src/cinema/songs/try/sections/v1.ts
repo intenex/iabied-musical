@@ -368,15 +368,16 @@ const section: CinemaSection = {
   },
 
   // row 3 lies at the foot of the page, so in S4 the lyric band falls on the dark desk (light type, framed with
-  // low 0.38 so the page's edge stays above it), and in S3 (the low view) on the paper's foot in 16:9, the desk in 9:16; in S3b's TRIES close it lies on the paper below the counter (16:9,
-  // ink) or, in 9:16, goes high over the dark desk beyond the pad (light type)
+  // low 0.38 so the page's edge stays above it), and in S3 (the low view) on the paper's foot in 16:9, the desk in 9:16; in S3b's TRIES close it lies on the paper below the counter
+  // in both aspects (in 9:16 it went high over the dark desk and its slip sat on TRIES's top; low, it stays put through
+  // S3 → S3b → S4, where L3's tail and L4 cross the cuts)
   lyrics: (ctx, t) => {
     const s = ST.get(ctx);
     const sh = s ? shotAt(s.T, t).s : 'S1';
     const P = ctx.cin.portrait;
     // S3 looks low up the page: in 16:9 the band lies on the paper's foot (ink), in 9:16 on the desk below it (light)
-    const dark = (sh === 'S3' && P) || (sh === 'S3b' && P) || sh === 'S4';
-    return { ...(dark ? VERSE_DARK : VERSE), place: sh === 'S3b' && P ? 'high' : 'low', scale: P ? 1.3 : 1.15 };
+    const dark = (sh === 'S3' && P) || sh === 'S4';
+    return { ...(dark ? VERSE_DARK : VERSE), place: 'low', scale: P ? 1.3 : 1.15 };
   },
 };
 export default section;
