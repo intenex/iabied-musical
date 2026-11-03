@@ -16,7 +16,7 @@ The song runtime draws it automatically after each section's HUD, from the align
   - Verses, pre-choruses, bridge and outro: Fraunces italic.
   - Machine voice (whisper or robot): red or blue Martian Mono.
 - **Unsung lines:** optional lines the take never sang (`detected === false`) are skipped.
-- **The ground:** each film's lyric look draws the words on a ground: a soft scrim (night, paper, red, blue…) or a panel (No. 11/14's printout, No. 12's poem slip, No. 15's banderole and print slip, No. 16's title card and lantern slide, No. 17's neon backer and enamel plate, No. 18's flip cards, No. 19's linen tape). Every ground is centred on the words it carries by their **optical band**, never by the font's em box: from the cap height down to the baseline for Latin type (ascenders and descenders hang a little past it, as in any well-set title), or the ideographic face for Japanese and Chinese (`src/cinema/kit/lyricfit.ts`, `bandOf`), and across on their ink (an italic leans past its advance). The ground keeps its designed size; only where it sits follows the words. Paddings are in design units (the short side is 1080), so a ground looks the same at 1080p, at 4K and in the site's live lyrics at any screen size.
+- **The ground:** each film's lyric look draws the words on a ground: a soft scrim (night, paper, red, blue…) or a panel (No. 11/14's printout, No. 12's poem slip, No. 15's banderole and print slip, No. 16's title card and lantern slide, No. 17's neon backer and enamel plate, No. 18's flip cards, No. 19's linen tape, the engraved label below). Every ground is centred on the words it carries by their **optical band**, never by the font's em box: from the cap height down to the baseline for Latin type (ascenders and descenders hang a little past it, as in any well-set title), or the ideographic face for Japanese and Chinese (`src/cinema/kit/lyricfit.ts`, `bandOf`), and across on their ink (an italic leans past its advance). The ground keeps its designed size; only where it sits follows the words. Paddings are in design units (the short side is 1080), so a ground looks the same at 1080p, at 4K and in the site's live lyrics at any screen size.
 
 ## What each section does: `lyrics(ctx, t) → LyricLook`
 
@@ -31,6 +31,24 @@ Style the layer for the shot at time `t`:
 - `clearFirst: true` (opt-in, off by default): for lines sung straight into the next (No. 07's "...nations do!" → "The economists...", No. 14's "Safe." / "Gone.", No. 18's rally). When a line's window opens while the line before it is still up, the older line starts rising out of the way as usual, and the newer one waits `CLEAR_FIRST` (0.2 s) before it draws, so the two never cross. The older line doesn't keep the usual minimum stay: it fades out over `CLEAR.exit` (0.1 s) once its last word ends, and is gone at most `CLEAR.overlap` (0.12 s) after the newer line starts to draw. If its last word ends too late for that, the newer line waits longer, but it always arrives `CLEAR.lead` (0.12 s) before its own first word. So the two lines show together for 0.12 s, or for 0.22 s minus the gap between the older line's last word and the newer line's first, whichever is longer. The wait is worked out from the two lines' timings, never from what is on screen at that moment, so it holds after the older line has gone. Set it on the look of the section that draws both lines. It is a lyric timing change for that film, so re-export the ja/zh looks at release.
 
 - `frameRoom: 64` (opt-in, off by default; px at 1080, the grounds' design units): a panel keeps that much room from the frame's top and sides. A line wraps narrower when its panel (with the panel's own side padding, `groundSide`) would come closer to the frame's sides, and when a hand-off grows the panel toward the top (on a `'high'` line the older line rises above the newest as it leaves), the panel and all its lines move down together to keep the room, then ease back up as the older line goes (over the panel's own 0.25 s settle). Panels only: not the soft scrim, No. 15's banderole or No. 18's cards. For No. 17 (its 9:16 enamel plates ~20 px from the sides, its neon backer ~8 px from the top at 149.4): set it on `CLIMB` in `src/cinema/songs/ladder/look.ts`. The narrower wrap is a lyric layout change: run textfit on the film and re-export its ja/zh looks.
+
+### The engraved label (`traffolyte` + `plate`, opt-in; built for No. 14)
+
+White engraved caps cut through a black traffolyte strip, the two-layer plastic of the control room's own labels (SPEED, NARROW MARGINS, SPARK DISPLAY). The font is the plates' own type: Big Shoulders 700, tracked 0.06 (`plate`). The strip has a bevelled edge that shows a hairline of the white core, faint machining marks, and a chrome screw at each end. Each word is the plain white core until it's sung. Then lamp light fills its letters from behind, left to right: warm white, hot at the sweep's edge, with an amber halo and a little spill on the black. It surges as it strikes and then stays lit, like the room's lamps. There's no light line, chromatic split, pop, blur or cursor, because the label is the medium. Constants: `LABEL` in `kit/lyrics.ts` (type size, padding, bevel, screws, the lamp's spill, halo and surge). Colours: `PAL.traffolyte` and `UNSUNG.traffolyte`.
+
+To adopt it in No. 14, change the sung voice in `src/cinema/songs/pc/look.ts` and leave the other two voices as they are:
+```ts
+export const ROOM: LyricLook = {
+  voices: {
+    spoken: { font: 'mono', theme: 'printout' },
+    lead: { font: 'plate', theme: 'traffolyte' },
+    duet: { font: 'display', theme: 'fire' },
+  },
+};
+```
+- `MANUAL` keeps its ink on the manual's paper (`lead: { font: 'sans', theme: 'paper' }`), unless the label reads better there too.
+- v1's NAME card (`'name'` in `sections/v1.ts`) overrides only the font: `lead: { ...LOOK.voices?.lead, font: NAME_FONT }`. Under the new ROOM it would become a giant label. Either keep it off the label (`lead: { font: NAME_FONT, theme: 'night' }`), or set `font: 'plate'` and check the plate at NAME_SCALE.
+- Update the look.ts comment ("engraved-label sans") and the EDIT.md rows. Run textfit on `pc-3d` and re-export the ja/zh looks: it's a lyric look change.
 
 Rules:
 1. **Never hide a sung line.** The viewer must be able to read every word as it's sung.
