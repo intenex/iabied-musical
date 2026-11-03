@@ -74,8 +74,10 @@ export const A_INTRO = {
 export const A_V1 = {
   /** "the androids work the line" (≈50.1 s →): who runs the factories (src: book Ch. 9 opening, staffed by the dwindling humans and by androids; machines run by smaller copies of the AI) */
   staffed: 'STAFFED BY FEWER HUMANS, AND BY ANDROIDS RUN BY THE AI.',
-  /** on "line" (≈51.6 s →) as the field's parcels turn to bare earth (src: book Ch. 9 opening, more chips, more power generation, more mines, more factories, fewer farms) */
-  farms: 'MORE FACTORIES. FEWER FARMS.',
+  /** on "line" (≈51.6 s →) as the field's parcels turn to bare earth (src: book Ch. 9 opening, more chips, more power generation, more mines, more factories, fewer farms).
+   *  FEWER FARMS. is held together by a non-breaking space, so 9:16's two lines break after FACTORIES. (sweep 7: FARMS. sat
+   *  alone on the second line); 16:9 prints it on one line */
+  farms: 'MORE FACTORIES. FEWER\u00A0FARMS.',
 };
 
 // ============================================================== B · V2 + CH1 (builder B)
