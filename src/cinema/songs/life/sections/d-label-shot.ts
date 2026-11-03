@@ -42,6 +42,10 @@ export const hemSillIf = (portrait: boolean, own: boolean, p9 = false) => (own ?
 /** 16:9: the square-on pose that frames `labs` (cards hung side by side at hemSill) with the hem across the top
  * (`tape`: the read-along's share at the frame's foot, more where its panel grows taller than one line's) */
 export function hemPose(labs: WlLabel[], fov: number, aspect: number, o: { fill?: number; show?: number; tape?: number } = {}) {
+  return underPose(labs, HANGING.bottom, fov, aspect, o);
+}
+/** the same framing under any edge at world y `edge` (the hem; the sampler's frame, prayer SAMPLER_CARD9) */
+export function underPose(labs: WlLabel[], edge: number, fov: number, aspect: number, o: { fill?: number; show?: number; tape?: number } = {}) {
   const fill = o.fill ?? HEM.fill, show = o.show ?? HEM.show, tape = o.tape ?? HEM.tape;
   const n = labs[0].normal();
   const right = new THREE.Vector3(0, 1, 0).cross(n).normalize();
@@ -49,7 +53,7 @@ export function hemPose(labs: WlLabel[], fov: number, aspect: number, o: { fill?
   const xs = pts.map((p) => p.dot(right));
   const span = Math.max(...xs) - Math.min(...xs);
   const yb = Math.min(...labs.map((l) => l.face(0.5, 0).y));
-  const yt = HANGING.bottom + show;
+  const yt = edge + show;
   const H = Math.max((yt - yb) / (1 - tape), span / fill / aspect);
   const mid = (Math.max(...xs) + Math.min(...xs)) / 2;
   const face = labs[0].face(0.5, 0.5);
