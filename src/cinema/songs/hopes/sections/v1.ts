@@ -9,9 +9,9 @@ import { SHARED, V1 } from '../copy.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
 import { PropositionCard, Envelope, Tally, flight, letterReady, printedAt, tallyRoll } from '../../../heroes/hc-letter.ts';
 import { HcStamp, InkPrint, slam, inkMotion, STAMP } from '../../../heroes/hc-stamp.ts';
-import { Theatre, curtainCurve } from '../../../heroes/hc-theatre.ts';
+import { Theatre, THEATRE, curtainCurve } from '../../../heroes/hc-theatre.ts';
 import { Broadside, CastCard } from './intro-title.ts';
-import { Team, Carriage, Harness, MotorCar, Signpost, paintStreet, MINI } from './v1-stage.ts';
+import { Team, Carriage, Harness, MotorCar, Signpost, paintStreet, streetCloth, STREET, MINI } from './v1-stage.ts';
 import { drawPowerStation, GluePot, TimelineCard } from './v1-props.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { INTRO_REST, INTRO_E_END } from './intro.ts';
@@ -52,8 +52,11 @@ import { easeIO } from '../../../kit/motion.ts';
 const SHOT_LEAD = 0.3;
 const SLIDE_DELAY = 0.08;
 const SLIDE_DUR = 0.45;
-/** A: where the envelope lands and the card comes to rest (landscape / portrait), on top of the intro's pile */
-const ENV1_REST = { l: { pos: new THREE.Vector3(0.45, 0.0068, 0.0), yaw: -0.14 }, p: { pos: new THREE.Vector3(0.38, 0.0068, 0.04), yaw: -0.1 } };
+/** A: where the envelope lands and the card comes to rest (landscape / portrait), on top of the intro's pile. Sweep 7
+ *  (defect 37): z 0.10 / 0.085 (were 0.0 / 0.04, then 0.035 / 0.06): the 0.16 m deep letter's back edge must clear the
+ *  tray's front wall (world z ~ -0.03 under it) where it LANDS, the skid's start ~2.9 cm further back up its track (16:9
+ *  16.933 at 0.035: its back strip and seal showed inside the tray behind the wall) */
+const ENV1_REST = { l: { pos: new THREE.Vector3(0.45, 0.0068, 0.1), yaw: -0.14 }, p: { pos: new THREE.Vector3(0.38, 0.0068, 0.085), yaw: -0.1 } };
 const CARD_AT = { l: new THREE.Vector3(0.42, 0.0098, 0.155), p: new THREE.Vector3(0.36, 0.0098, 0.2) };
 const CARD_YAW = { l: 0.06, p: 0.03 };
 /** A: each word presses into the card over PRESS s from its sung onset; the pencil note writes on over NOTE_DUR from "power" */
@@ -183,6 +186,8 @@ interface State {
   card: PropositionCard;
   sheet: Broadside;
   oldEnv: Envelope;
+  /** the intro's four letters, still in the tray */
+  trayEnvs: Envelope[];
   choCard: CastCard;
   tally: Tally;
   timeline: TimelineCard;
@@ -216,6 +221,10 @@ const section: CinemaSection = {
       theatre.root.scale.setScalar(OFFICE.theatre.scale);
       ctx.group.add(theatre.root);
       paintStreet(theatre, 0);
+      // the floor cloth: the backcloth's road carried down the stage to the curtain line (on the boards, under the team)
+      const cloth = streetCloth(cin, { x: SIGN_AT.x, z: THEATRE.STAGE_Z + SIGN_AT.z });
+      cloth.position.set(0, THEATRE.FLOOR_Y - 0.003, (STREET.cloth.z0 + STREET.cloth.z1) / 2);
+      theatre.root.add(cloth);
     } catch (e) {
       console.warn('v1: theatre unavailable', e);
     }
@@ -238,6 +247,9 @@ const section: CinemaSection = {
     const choCard = new CastCard(cin, SHARED.cast.chorus, SHARED.cast.chorusSub, 83);
     const tally = new Tally(cin);
     ctx.group.add(sheet.group, oldEnv.group, choCard.group, tally.group);
+    // and its four letters in the tray (the same envelopes, where they dropped on "keep us all around")
+    const trayEnvs = INTRO_REST.l.tray.map((_, i) => new Envelope(cin, { seed: INTRO_REST.l.traySeed + i }));
+    for (const e of trayEnvs) ctx.group.add(e.group);
     const timeline = new TimelineCard(cin, { vertical: cin.portrait });
     ctx.group.add(timeline.group);
     const glue = new GluePot(cin);
@@ -248,7 +260,7 @@ const section: CinemaSection = {
     card.faceAnchor.add(print.mesh);
     print.mesh.position.set(PRINT_AT.x, PRINT_AT.y, 0.0003);
     print.mesh.rotation.z = PRINT_ROT;
-    ST.set(ctx, { office, theatre, team, carriage, harness, car, sign, env, card, sheet, oldEnv, choCard, tally, timeline, glue, stamp, print, T });
+    ST.set(ctx, { office, theatre, team, carriage, harness, car, sign, env, card, sheet, oldEnv, trayEnvs, choCard, tally, timeline, glue, stamp, print, T });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -269,6 +281,7 @@ const section: CinemaSection = {
     const R = INTRO_REST[k];
     S.sheet.set({ pos: R.sheet, yaw: R.sheetYaw, press: { issue: 1, kicker: 1, H: 1, O: 1, P: 1, E: 1, S: 1, amp: 1, copes: 1, star: 1, foot: 1 } });
     S.oldEnv.set({ pos: R.env.pos, yaw: R.env.yaw });
+    S.trayEnvs.forEach((e, i) => e.set({ pos: R.tray[i].pos, yaw: R.tray[i].yaw, open: 0 }));
     // (the chorus card is left out of the later shots: one thing less on the pile)
     S.choCard.set({ pos: R.choCard, quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, P ? 0 : 0.12, 0, 'YXZ')), show: shot === 'A' ? 1 : 0 });
     S.tally.set({ pos: R.tally, yaw: P ? 0 : -0.12, received: tallyRoll(t, [[T.keeping + TALLY_LAG, V1.received]]), granted: 0 });

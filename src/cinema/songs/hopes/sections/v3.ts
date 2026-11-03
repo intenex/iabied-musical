@@ -12,7 +12,7 @@ import { VOICES } from '../look.ts';
 import { V3 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { buildSet, type BSet } from './v2-set.ts';
-import { LetterRun, VERDICT_FIELD, smallVignette } from './v2-letter.ts';
+import { LetterRun, VERDICT_FIELD, smallVignette, exitFlap } from './v2-letter.ts';
 import { v3Times, findLine, LINES_V3, type V3Times } from './v2-time.ts';
 import { Animal, ClockworkHound, Cushion, Couch, Pawprints, FlownCard, SoldTag, Podium } from './v3-pets.ts';
 import { catVignette, parlour, showHall } from './v3-art.ts';
@@ -84,8 +84,14 @@ const COUCH_X = -0.07;
 /** C: the muddy prints: how many on the seat and up the arm, and their size (m; a dog's paw is ~0.012 at this
  *  scale: drawn larger so they read at phone size) */
 const PRINTS_SEAT = 12;
-const PRINTS_ARM = 3;
+/** prints up the right arm (0, sweep 7: the dog stops on the seat, its paws never reach the arm) */
+const PRINTS_ARM = 0;
 const PRINT_SIZE = 0.03;
+/** C: the dog's walk along the seat, couch-local x of its middle (m; its paws are ~0.045 ahead and ~0.035 behind).
+ *  Sweep 7: it was -0.12 -> 0.05, so the shot opened with its hind legs standing in the air off the left arm and
+ *  ended with its front legs buried in the right arm's roll; the seat between the arms' rolls is -0.079..0.079. */
+const WALK_FROM = -0.04;
+const WALK_TO = 0.028;
 /** C: the clockwork hound beside the couch (offset from the couch, yaw) */
 const C_HOUND_DX = 0.175;
 const C_HOUND_YAW = -0.12;
@@ -287,10 +293,10 @@ const section: CinemaSection = {
     const couch = new Couch(cin, 0.2);
     couch.group.position.set(COUCH_X, 0, -0.02);
     th.stage.add(couch.group);
-    // muddy prints: across the seat cushions, then up the right arm where the front paws climb
+    // muddy prints: across the seat cushions (and up the right arm, PRINTS_ARM, if the walk reaches it)
     const prints = new Pawprints(cin, PRINTS_SEAT + PRINTS_ARM, PRINT_SIZE);
     couch.group.add(prints.mesh);
-    const walk = { x0: COUCH_X - 0.12, x1: COUCH_X + 0.05, t0: T.muddy - 0.1, t1: T.couch };
+    const walk = { x0: COUCH_X + WALK_FROM, x1: COUCH_X + WALK_TO, t0: T.muddy - 0.1, t1: T.couch };
     const path: { p: THREE.Vector3; yaw: number; t: number; tilt?: number }[] = [];
     for (let i = 0; i < PRINTS_SEAT; i++) {
       const k = i / (PRINTS_SEAT - 1);
@@ -473,7 +479,7 @@ const section: CinemaSection = {
     if (dOn) contactCheck('v3 D ticket', t, () => ticketSpheres(s), () => manBoxes(s), { allow: [{ box: 'figure', parts: ['string.top'], depth: 0.002 }] });
 
     // ---- light
-    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, show: { tray: false } }, sub);
+    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, flap: exitFlap(t, tShoot), show: { tray: false } }, sub);
 
     // ---- camera
     // (the camera pass: one eased dip on the stamp's slam, kick.ts; the letter's landing no longer kicks)

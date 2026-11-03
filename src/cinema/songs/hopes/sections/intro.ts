@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01, easeOutBack } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk, damePose, DAME_POSES } from '../../../heroes/hc-office.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeThunk, damePose, DAME_POSES } from '../../../heroes/hc-office.ts';
 import { Envelope, Tally, flight, letterReady, LETTER } from '../../../heroes/hc-letter.ts';
 import { HcStamp } from '../../../heroes/hc-stamp.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
@@ -14,6 +14,7 @@ import { introTimes, type IntroTimes, LINES_INTRO } from './intro-time.ts';
 import { lineTalk, merge, type Talk } from './speech.ts';
 import { dameAct } from './dame-act.ts';
 import { move, follow, easeIO, minJerk, springKick } from '../../../kit/motion.ts';
+import { tubeExit, exitFlaps } from './v2-letter.ts';
 
 /**
  * INTRO · 0 → v1's first word − 0.12 (≈16.74) · "Ladies and gentlemen! … The
@@ -100,6 +101,22 @@ const SHOT_LAG = 0.0;
 const RACK = 0.35;
 /** C: the four follow-up letters (one per word of "keep us all around") land in the tray */
 const TRAY_WORDS = ['keep', 'us', 'all', 'around'] as const;
+/** C: how the four lie in the tray (letter i of 4, from the middle): `step` (m) to the right and `yaw` (rad) more each,
+ *  `y` (m) higher each; sweep 7 (defect 37): with the tray's TRAY.w (hc-office) the loosest of them keeps ~7 mm off its
+ *  side walls (they were 8 mm and 0.05 rad apart, and the 235 mm letters wider than the old 224 mm inside) */
+const TRAY_PILE = { step: 0.004, yaw: 0.03, y: 0.0014 };
+/** C: their flight from the tube: the half tumble and the tilts (smaller, `tilt`) are done by the last `level` of it,
+ *  high over the tray, and they drop straight in from `drop` m, square, with no skid and a small settle, so no letter's
+ *  edge crosses a wall (they came in at a slant, still tumbling, the dipping edge through the right wall's top mid-air,
+ *  and skidded 2 cm toward it: an edge on the front wall at 9.333; hc-letter flight) */
+const TRAY_FLIGHT = { dur: 0.3, skid: 0, spin: 0.5, arc: 0.08, drop: 0.1, level: 0.4, tilt: 0.5, settle: 0.03 };
+/** C: where tray letter i of 4 comes to rest (TRAY_PILE); v1 keeps them there (INTRO_REST.tray, sweep 7: v1's tray was
+ *  empty, the four letters gone over the cut with nothing on screen taking them out) */
+function trayRest(i: number) {
+  return { pos: OFFICE.slots.tray.clone().add(new THREE.Vector3((i - 1.5) * TRAY_PILE.step, 0.009 + i * TRAY_PILE.y, (i % 2) * 0.01 - 0.005)), yaw: -0.12 + (i - 1.5) * TRAY_PILE.yaw };
+}
+/** the tray letters' seeds (v1 builds the same four envelopes) */
+const TRAY_SEED = 20;
 /** C: the low view drifts this far right (m) across the shot, eased in and out */
 const C_DRIFT = 0.05;
 /** C → D: the cut to the overhead view comes this long after "around" ends (the broadside lands on "The") */
@@ -138,10 +155,12 @@ const A1_DARK = 0.75;
 const GRADE_WIDE = { exposure: 1.05 };
 const GRADE_DESK = { exposure: 0.82 };
 
-/** where the intro leaves its pile on the blotter (v1 keeps it there for continuity) */
+/** where the intro leaves its pile on the blotter and its four letters in the tray (v1 keeps them there for continuity;
+ *  `traySeed` + i are the tray letters' seeds) */
+const TRAY_REST = TRAY_WORDS.map((_, i) => trayRest(i));
 export const INTRO_REST = {
-  l: { sheet: SHEET_AT, sheetYaw: SHEET_YAW, env: ENV_REST, choCard: CHO_CARD_AT.l, tally: TALLY_AT.l },
-  p: { sheet: SHEET_AT, sheetYaw: SHEET_YAW, env: ENV_REST, choCard: CHO_CARD_AT.p, tally: TALLY_AT.p },
+  l: { sheet: SHEET_AT, sheetYaw: SHEET_YAW, env: ENV_REST, choCard: CHO_CARD_AT.l, tally: TALLY_AT.l, tray: TRAY_REST, traySeed: TRAY_SEED },
+  p: { sheet: SHEET_AT, sheetYaw: SHEET_YAW, env: ENV_REST, choCard: CHO_CARD_AT.p, tally: TALLY_AT.p, tray: TRAY_REST, traySeed: TRAY_SEED },
 };
 
 // ---------------------------------------------------------------- state
@@ -193,7 +212,7 @@ const section: CinemaSection = {
     ctx.group.add(env.group);
     const tray: Envelope[] = [];
     for (let i = 0; i < TRAY_WORDS.length; i++) {
-      const e = new Envelope(cin, { seed: 20 + i });
+      const e = new Envelope(cin, { seed: TRAY_SEED + i });
       tray.push(e);
       ctx.group.add(e.group);
     }
@@ -250,7 +269,7 @@ const section: CinemaSection = {
         dust: shot === 'A1' ? 0.6 : 1,
         limelight: lime,
         dame: { x: dameX(t), pose, time: t },
-        flap: tubeFlap(t, shots),
+        flap: exitFlaps(t, shots),
         jolt: tubeThunk(t, shots) * 0.4,
       },
       sub,
@@ -287,11 +306,13 @@ const section: CinemaSection = {
 
     // ---- the letters: the first one to the blotter, then four into the tray
     const mouth = S.office.tubeMouth();
-    S.env.set({ ...flight(t, T.the + SHOT_LAG, mouth, ENV_REST, { dur: 0.45, skid: 0.06 }), show: shot === 'C' || shot === 'D' || shot === 'E' ? 1 : 0 });
+    // each leaves the bore rolled and springs open past the mouth (sweep 7: they came out flat, wider than the tube)
+    const f0 = tubeExit(S.env, t, T.the + SHOT_LAG, mouth, flight(t, T.the + SHOT_LAG, mouth, ENV_REST, { dur: 0.45, skid: 0.06 }));
+    S.env.set({ ...f0, open: 0, show: shot === 'C' || shot === 'D' || shot === 'E' ? 1 : 0 });
     S.tray.forEach((e, i) => {
-      const rest = { pos: OFFICE.slots.tray.clone().add(new THREE.Vector3((i - 1.5) * 0.008, 0.009 + i * 0.0014, (i % 2) * 0.01 - 0.005)), yaw: -0.12 + (i - 1.5) * 0.05 };
-      const f = flight(t, S.trayT[i] - 0.32, mouth, rest, { dur: 0.3, skid: 0.02, spin: 0.5, arc: 0.08 });
-      e.set({ ...f, show: f.show * (shot === 'A1' ? 0 : 1) });
+      const rest = TRAY_REST[i];
+      const f = tubeExit(e, t, S.trayT[i] - 0.32, mouth, flight(t, S.trayT[i] - 0.32, mouth, rest, TRAY_FLIGHT));
+      e.set({ ...f, open: 0, show: f.show * (shot === 'A1' ? 0 : 1) });
     });
 
     // ---- the broadside: each element presses in on its word

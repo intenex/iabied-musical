@@ -44,6 +44,7 @@ import { loadFonts } from '../../motion/fonts.ts';
  *     frost?: number,            // 0..1 the glass doors' reflections (1); lower it for a clean look through
  *   });
  *   cab.emptyWorld()             // world point: the top centre of the empty plinth (camera target, HUD)
+ *   cab.beamWorld()              // the museum spot's lamp and aim (world), null before build
  *   cab.emptyLabelWorld()        // world point: the centre of the HUMANITY label plate
  *   cab.itemWorld(id)            // world point: the centre of one object (id: an ItemId, e.g. 'sphere')
  *   cab.headerWorld()            // world point: the centre of the gold-leaf header
@@ -1140,6 +1141,11 @@ export class Cabinet {
   }
   emptyWorld() {
     return this.world(this.emptyTop);
+  }
+  /** the museum spot (BEAM, `beam`): its lamp and its aim (world), or null (final B keeps its falling letters out of it) */
+  beamWorld(): { from: THREE.Vector3; aim: THREE.Vector3 } | null {
+    if (!this.beamLight) return null;
+    return { from: this.world(this.beamLight), aim: this.world(this.beamLight.target) };
   }
   emptyLabelWorld() {
     return this.world(this.emptyPlate);

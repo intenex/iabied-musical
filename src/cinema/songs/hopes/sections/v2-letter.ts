@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { seg, smooth, easeInOutCubic } from '../../../kit/anim.ts';
-import type { HcOffice } from '../../../heroes/hc-office.ts';
-import { PropositionCard, Envelope, Tally, flight, slideOut, printedAt, tallyRoll } from '../../../heroes/hc-letter.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
+import { tubeFlap, type HcOffice } from '../../../heroes/hc-office.ts';
+import { PropositionCard, Envelope, Tally, flight, slideOut, printedAt, tallyRoll, LETTER, type TubeRoll } from '../../../heroes/hc-letter.ts';
 import { HcStamp, InkPrint, slam, inkMotion, STAMP, type SlamOpts } from '../../../heroes/hc-stamp.ts';
 import { SET } from './v2-set.ts';
 
@@ -59,6 +59,66 @@ export const SLIDE_AFTER = 0.3;
  *  on the tube's mouth as it fires, then on the blotter as the letter flies in and lands (the polish pass: the
  *  camera used to pan after the flying letter and whipped at ~150 px a frame) */
 export const ACTION_CUT = 0.1;
+/** A: on the tube's mouth (until ACTION_CUT) the letter leaves the 56 mm bore rolled and springs open as it clears the
+ *  mouth, as the patter's last letter does (sweep 7: a flat 235 mm envelope came out across the whole tube for 2-3
+ *  frames): `out` (its height's fraction past the mouth by the cut, ~ the flight's speed), the roll (Envelope.curl) */
+export const EXIT = { out: 0.9, r: 0.021, lambda: 0.3, spiral: 0.4 };
+/** A: the tube's flap blows wide as the letter leaves and stays wide while the roll is in the mouth (EXIT_HOLD after the
+ *  shot, past the cut), then bounces shut (tubeFlap's bounce); v3 A's flap never opened, the letter went through it */
+export const EXIT_HOLD = 0.16;
+export function exitFlap(t: number, tShoot: number) {
+  const a = t - tShoot;
+  if (a < EXIT_HOLD) return smooth(seg(a, -0.05, -0.01));
+  return tubeFlap(t - EXIT_HOLD, [tShoot]);
+}
+/** every other tube shot (intro C's letters; no cut on the action): the flap blows wide on each shot and holds while
+ *  the roll is in the mouth, then bounces shut, as exitFlap */
+export function exitFlaps(t: number, shots: number[]) {
+  let f = 0;
+  for (const s of shots) {
+    const a = t - s;
+    f = Math.max(f, a < EXIT_HOLD ? smooth(seg(a, -0.05, -0.01)) : tubeFlap(t - EXIT_HOLD, [s]));
+  }
+  return f;
+}
+/** the rolled exit without a cut (intro C): the letter slides out along the bore rolled at A's speed (EXIT.out by
+ *  ACTION_CUT) for `dur` s, until it is clear of the mouth, then over `blend` s hands over to its flight while the roll
+ *  springs open, flat by `dur + open` (the roll stays tight while any of it is in the 56 mm bore) */
+export const EXIT_RUN = { dur: 0.12, blend: 0.08, open: 0.14 };
+type FlightPose = ReturnType<typeof flight>;
+const wrapPi = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+/**
+ * The rolled exit for any sheet `h` long (the envelope's or the card's): its pose on the flight `f` (from `flight`)
+ * and its roll (TubeRoll for Envelope.curl / PropositionCard.curl; null = flat). `w` is the hand-over to the flight
+ * (0 in the bore, 1 on the flight): blend anything else of the flight's (a card's flip) by it.
+ */
+export function tubeExitPose(t: number, tShoot: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, f: FlightPose, h: number = LETTER.env.h, run = EXIT_RUN): { pose: FlightPose; roll: TubeRoll | null; w: number } {
+  const a = t - tShoot;
+  if (f.show <= 0.001 || a >= run.dur + run.open) return { pose: f, roll: null, w: 1 };
+  const d = mouth.dir;
+  const out = ((a + 0.02) / (ACTION_CUT + 0.02)) * EXIT.out;
+  const along = mouth.pos.clone().addScaledVector(d, (out - 0.5) * h).add(new THREE.Vector3(0, -0.006, 0));
+  const w = smooth(seg(a, run.dur, run.dur + run.blend));
+  const yaw0 = Math.atan2(d.x, d.z);
+  const pose = {
+    ...f,
+    pos: along.lerp(f.pos, w),
+    yaw: yaw0 + wrapPi(f.yaw - yaw0) * w,
+    tiltX: lerp(Math.asin(-d.y), f.tiltX, w),
+    tiltZ: f.tiltZ * w,
+    show: 1,
+  };
+  // the roll springs open as it clears: its radius grows ~100x over `open` (a sheet of 235 mm at 2 m is flat)
+  const sp = smooth(seg(a, run.dur, run.dur + run.open));
+  return { pose, roll: { mouthZ: (0.5 - out) * h, r: EXIT.r * Math.exp(sp * 4.6), lambda: EXIT.lambda, spiral: EXIT.spiral }, w };
+}
+/** pose an envelope on its flight `f` (from `flight`), leaving the tube rolled; returns the pose it was set to */
+export function tubeExit(env: Envelope, t: number, tShoot: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, f: FlightPose, run = EXIT_RUN) {
+  const e = tubeExitPose(t, tShoot, mouth, f, LETTER.env.h, run);
+  env.set({ ...e.pose, open: 0 });
+  env.curl(e.roll);
+  return e.pose;
+}
 /** A: after the cut the aim sits this far from the envelope's landing toward the card's rest (0..1) */
 export const LAND_AIM = 0.55;
 /** where the envelope comes to rest: this far behind the card spot, this far above the blotter (the card hides under it) */
@@ -102,7 +162,19 @@ export class LetterRun {
     const f = flight(t, o.shoot, office.tubeMouth(), { pos: this.envAt, yaw: SET.cardYaw });
     const landAt = o.shoot + 0.42;
     const so = slideOut(t, landAt + SLIDE_AFTER, { dur: 0.6 });
-    this.env.set({ ...f, open: 0 });
+    const a = t - o.shoot;
+    if (f.show > 0.001 && a < ACTION_CUT) {
+      // on the tube's mouth: it comes out rolled, its bottom edge (local +z) first, and springs open past the mouth
+      const m = office.tubeMouth();
+      const d = m.dir;
+      const out = seg(a, -0.02, ACTION_CUT) * EXIT.out;
+      const pos = m.pos.clone().addScaledVector(d, (out - 0.5) * LETTER.env.h).add(new THREE.Vector3(0, -0.006, 0));
+      this.env.set({ pos, yaw: Math.atan2(d.x, d.z), tiltX: Math.asin(-d.y), show: 1, open: 0 });
+      this.env.curl({ mouthZ: (0.5 - out) * LETTER.env.h, r: EXIT.r, lambda: EXIT.lambda, spiral: EXIT.spiral });
+    } else {
+      this.env.curl(null);
+      this.env.set({ ...f, open: 0 });
+    }
     this.env.group.visible = o.showEnv && f.show > 0.001;
     // the card slides out from under the envelope's near edge, toward the reader, onto its spot
     const under = this.envAt.clone().add(new THREE.Vector3(0, -0.0012, 0));

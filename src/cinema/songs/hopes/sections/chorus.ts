@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg, smooth, easeInOutCubic, easeOutExpo, lerp, hash } from '../../../kit/anim.ts';
-import { gradeOffice, OFFICE, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
+import { gradeOffice, OFFICE, drawSlate, tubeFlap, trayFootprint } from '../../../heroes/hc-office.ts';
 import { kickDip, kickEnv } from './kick.ts';
-import { pour, heapSlot, LETTER } from '../../../heroes/hc-letter.ts';
+import { pour, heapSlot, LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
 import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { VOICES } from '../look.ts';
 import { CHORUS, SHARED, V4 } from '../copy.ts';
@@ -59,6 +59,10 @@ const A_DRIFT = new THREE.Vector3(0.05, 0.04, 0.07);
 /** A: the avalanche: `slide` (s) is each rolled card's exit from the bore, one card's length a beat (1 / rate), so the
  *  rolls never overlap in the bore (sweep 7: the cards came out full size through the 56 mm spout) */
 const POUR = { lag: 0.15, rate: 62, centre: new THREE.Vector3(0.12, 0, 0.06), radius: 0.33, thick: 0.00045, slide: 0.015 };
+/** A: the heap keeps out of the letter tray (sweep 7, defect 37: the tray widened to 0.285 m, and ~35 of the heap's
+ *  cards lay under its base and in its left and front walls): a card whose spot overlaps the tray's footprint (+ `gap` m)
+ *  is moved out past its left or front wall, whichever is nearer (never right, to the tube, or back, to the wall) */
+const TRAY_CLEAR = { gap: 0.008 };
 /** A: the tally rolls from 4 to 100 between "hundred" and "copes"; the '+' lights on "copes" */
 const TALLY_FROM = 4;
 /** A: where the tally stands for the chorus (in the wide frame, front-right of the avalanche), turned to the camera */
@@ -92,6 +96,9 @@ const RACK_C = 0.35;
 /** D: the door swings open over DOOR_OPEN s from "We"; the cabinet's shelves light from LIT_LAG after */
 const DOOR_OPEN = 0.75;
 const LIT_LAG = 0.35;
+/** D: the door swings into the office, toward us (hc-office `LEAF_IN`): the cabinet stands 0.4 m behind the doorway,
+ *  inside the leaf's 0.86 m sweep, so swung away it went through the cabinet's left compartments (sweep 7, 90.37-90.67) */
+const DOOR_IN = true;
 /** D: the flat blue light behind the door, dropped so the cabinet reads */
 const BEHIND_GLOW = 0.1;
 /** D: the camera's path: start, through the doorway (by "favorite"), close on the empty plinth (by "things") */
@@ -198,6 +205,28 @@ function stage(t: number, o: { rain?: number; toB?: number; basket?: number; yaw
   });
 }
 
+/** moves a heap card's landing spot out of the tray's footprint (TRAY_CLEAR): past the left or front wall, the nearer */
+function clearOfTray(slot: LetterPose) {
+  const tr = trayFootprint();
+  const c = Math.cos(tr.yaw), s = Math.sin(tr.yaw);
+  const dx = slot.pos.x - tr.pos.x, dz = slot.pos.z - tr.pos.z;
+  // the spot in the tray's frame (the tray's group turns by yaw about y)
+  let lx = dx * c - dz * s;
+  let lz = dx * s + dz * c;
+  // the card's half extents along the tray's sides (either sense of turn: the larger)
+  const hw = LETTER.card.w / 2, hh = LETTER.card.h / 2;
+  let ex = 0, ez = 0;
+  for (const r of [(slot.yaw ?? 0) - tr.yaw, (slot.yaw ?? 0) + tr.yaw]) {
+    ex = Math.max(ex, hw * Math.abs(Math.cos(r)) + hh * Math.abs(Math.sin(r)));
+    ez = Math.max(ez, hw * Math.abs(Math.sin(r)) + hh * Math.abs(Math.cos(r)));
+  }
+  const ox = tr.hw + ex + TRAY_CLEAR.gap, oz = tr.hd + ez + TRAY_CLEAR.gap;
+  if (Math.abs(lx) >= ox || Math.abs(lz) >= oz) return;
+  if (lx + ox <= oz - lz) lx = -ox;
+  else lz = oz;
+  slot.pos = { x: tr.pos.x + lx * c + lz * s, y: slot.pos.y, z: tr.pos.z - lx * s + lz * c };
+}
+
 /** the avalanche: every letter poured from the tube up to time t */
 function avalanche(t: number, T: ChTimes, show = true) {
   const w = W!;
@@ -205,7 +234,7 @@ function avalanche(t: number, T: ChTimes, show = true) {
   if (!show) return;
   const mouth = w.office.tubeMouth();
   const t0 = T.oh + POUR.lag;
-  for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, pour(t, i, t0, POUR.rate, mouth, { centre: POUR.centre, radius: POUR.radius }, { thick: POUR.thick, roll: { len: LETTER.card.w, slide: POUR.slide } }));
+  for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, pour(t, i, t0, POUR.rate, mouth, { centre: POUR.centre, radius: POUR.radius }, { thick: POUR.thick, roll: { len: LETTER.card.w, slide: POUR.slide }, settle: clearOfTray }));
   w.pile.commit();
 }
 
@@ -397,7 +426,7 @@ const section: CinemaSection = {
     const door = sp.shot === 'D' ? easeOutExpo(seg(t, T.we, T.we + DOOR_OPEN)) : 0;
     let jolt = 0;
     if (sp.shot === 'E') for (const tn of T.no) jolt = Math.max(jolt, slam(t, tn, E_SLAM).jolt);
-    w.office.set({ t, jolt, flap: sp.shot === 'A' ? tubeFlap(t, S.shots) : 0, doorOpen: door, behindGlow: BEHIND_GLOW, show: { tray: sp.shot !== 'E' } }, sub);
+    w.office.set({ t, jolt, flap: sp.shot === 'A' ? tubeFlap(t, S.shots) : 0, doorOpen: door, doorIn: DOOR_IN, behindGlow: BEHIND_GLOW, show: { tray: sp.shot !== 'E' } }, sub);
     let cam: Cam;
     switch (sp.shot) {
       case 'A':

@@ -34,6 +34,13 @@ const CH_H = 0.015;
 const CH_W = 0.0052;
 /** chimneys keep this far apart (in ball radii) */
 const CH_GAP = 0.066;
+/**
+ * no factory stands under the stand's brass over the ball (the meridian ring that hugs it, its pins, the pedestal's
+ * cup): a factory's footprint (`foot`, half its diagonal, m) keeps `clear` (m) off any part of the stand within its
+ * chimney's height of the ball. With the globe still from "factories" (interlude.ts SPIN_STOP) none passes through the
+ * ring (sweep 7: turning, the 15 mm chimneys went through it, E 126.9-136.8)
+ */
+const UNDER_RING = { foot: 0.0055, clear: 0.004 };
 /** the furnace mouths' glow (emissive intensity: at no heat, added at full heat) */
 const MOUTH_GLOW: [number, number] = [0.7, 1.4];
 
@@ -319,6 +326,8 @@ export class HeatGlobe {
   readonly heatLight = new THREE.PointLight(new THREE.Color(HC.heat), 0, 1.6, 2);
   private rLocal = 1;
   private cinRef!: Cinema;
+  /** the stand's meshes (everything in the model but the ball) */
+  private stand: THREE.Mesh[] = [];
 
   static async create(cin: Cinema, o: { height?: number } = {}) {
     const g = new HeatGlobe();
@@ -340,6 +349,10 @@ export class HeatGlobe {
       if (me.isMesh && /Globe\.003|Globe_low/.test((me.material as THREE.Material).name + me.name)) ball = me;
     });
     if (!ball) return;
+    inst.root.traverse((ob) => {
+      const me = ob as THREE.Mesh;
+      if (me.isMesh && me !== ball) this.stand.push(me);
+    });
     this.ball = ball as THREE.Mesh;
     const B = this.ball;
     B.material = (B.material as THREE.MeshStandardMaterial).clone();
@@ -473,6 +486,66 @@ export class HeatGlobe {
   }
 
   /**
+   * the land a factory may stand on at the ball's current pose (`inv`: world -> ball): not under the stand's brass.
+   * The stand's triangles near the ball are sampled densely (every ~half the clearance); their directions from the
+   * ball's centre go in a coarse grid, so each land point checks only its neighbours.
+   */
+  private clearOfStand(inv: THREE.Matrix4): SurfPt[] {
+    const B = this.ball!;
+    const ctr = B.geometry.boundingSphere!.center;
+    const ws = this.worldScale;
+    const reach = this.rLocal + (CH_H + UNDER_RING.clear) / ws;
+    const ang = (UNDER_RING.foot + UNDER_RING.clear) / this.radius;
+    const cosA = Math.cos(ang);
+    const step = 0.5 * ang * this.rLocal;
+    const grid = new Map<string, THREE.Vector3[]>();
+    const key = (d: THREE.Vector3, ox = 0, oy = 0, oz = 0) => `${Math.floor(d.x / ang) + ox},${Math.floor(d.y / ang) + oy},${Math.floor(d.z / ang) + oz}`;
+    const toBall = new THREE.Matrix4();
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3();
+    let n = 0;
+    for (const me of this.stand) {
+      me.updateWorldMatrix(true, false);
+      toBall.multiplyMatrices(inv, me.matrixWorld);
+      const pos = me.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const idx = me.geometry.getIndex();
+      const tris = idx ? idx.count / 3 : pos.count / 3;
+      for (let f = 0; f < tris; f++) {
+        a.fromBufferAttribute(pos, idx ? idx.getX(f * 3) : f * 3).applyMatrix4(toBall);
+        b.fromBufferAttribute(pos, idx ? idx.getX(f * 3 + 1) : f * 3 + 1).applyMatrix4(toBall);
+        c.fromBufferAttribute(pos, idx ? idx.getX(f * 3 + 2) : f * 3 + 2).applyMatrix4(toBall);
+        const near = Math.min(a.distanceTo(ctr), b.distanceTo(ctr), c.distanceTo(ctr));
+        const edge = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
+        if (near - edge > reach) continue;
+        const k = Math.min(40, Math.max(1, Math.ceil(edge / step)));
+        for (let i = 0; i <= k; i++)
+          for (let j = 0; j <= k - i; j++) {
+            q.copy(a).addScaledVector(b.clone().sub(a), i / k).addScaledVector(c.clone().sub(a), j / k);
+            if (q.distanceTo(ctr) > reach) continue;
+            const d = q.clone().sub(ctr).normalize();
+            const kk = key(d);
+            const cell = grid.get(kk);
+            if (cell) cell.push(d);
+            else grid.set(kk, [d]);
+            n++;
+          }
+      }
+    }
+    const under = (p: THREE.Vector3) => {
+      const d = p.clone().sub(ctr).normalize();
+      for (let ox = -1; ox <= 1; ox++)
+        for (let oy = -1; oy <= 1; oy++)
+          for (let oz = -1; oz <= 1; oz++) {
+            const cell = grid.get(key(d, ox, oy, oz));
+            if (cell) for (const o of cell) if (o.dot(d) > cosA) return true;
+          }
+      return false;
+    };
+    const ok = this.land.filter((s) => !under(s.p));
+    console.warn(`HeatGlobe: ${this.land.length - ok.length} of ${this.land.length} land points under the stand (${n} samples)`);
+    return ok;
+  }
+
+  /**
    * plant the chimneys: the first factory stands on the land facing `dirWorld`
    * (world direction from the ball's centre, at the ball's CURRENT pose; call
    * update() with the spin of that moment first); later ones spread out from it
@@ -481,10 +554,10 @@ export class HeatGlobe {
   plantFacing(dirWorld: THREE.Vector3) {
     const B = this.ball;
     if (!B || !this.land.length) return;
-    const land = this.land;
     const rLocal = this.rLocal;
     const cin = this.cinRef;
     const inv = new THREE.Matrix4().copy(B.matrixWorld).invert();
+    const land = this.clearOfStand(inv);
     const want = dirWorld.clone().normalize().transformDirection(inv);
     let best = 0;
     let bd = -2;

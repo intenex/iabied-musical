@@ -26,7 +26,8 @@ import { interludeTimes, type InterludeTimes } from './interlude-time.ts';
  * wouldn't need to hate humanity to use their atoms for something else."
  *
  * Shots (chosen by frame time; each cuts just before its word):
- *   K   t0 → "It"           black: the beat after the patter's NO, held
+ *   K   t0 → "It"           lights-out: the beat after the patter's NO, the office dark but for the door's blue
+ *                            glass and the lamp's dying filament (LIGHTS_OUT); the room comes back up into A
  *   A   → "You're"          the lamp dims; the antique globe turns slowly in its last warm light;
  *                            the MACHINE door behind it glows steady and calm (no breathing, no face)
  *                                                       "It needn't hate you, needn't scorn you, needn't wish you ill"
@@ -51,7 +52,11 @@ import { interludeTimes, type InterludeTimes } from './interlude-time.ts';
 // ---------------------------------------------------------------- tweakables
 /** cuts land this long before their word */
 const CUT_LEAD = 0.1;
-/** K → A: the black beat ends and the room fades up from (T.it + FADE_IN[0]) over FADE_IN[1] s */
+/** K → A: the beat after the NO is lights-out in the office, not black (sweep 7, critic-i #6: a second of pure black
+ *  read like a dropped stream): the lamp's filament dies to an ember (`lamp`, warmed through), the room's bounce
+ *  falls (`fill`), the door's blue glass glows on as in the intro's first shot; the grade at `exposure` */
+const LIGHTS_OUT = { lamp: 0.22, fill: 0, exposure: 0.4 };
+/** K → A: the room's light comes back up from LIGHTS_OUT from (T.it + FADE_IN[0]) over FADE_IN[1] s */
 const FADE_IN: [number, number] = [-0.12, 1.1];
 /**
  * the set (desk top, metres), placed relative to builder A's door so it follows the office layout:
@@ -81,6 +86,10 @@ const SHEETS: [number, number, number][] = [
 /** the globe's turn (rad/s), and where it starts (rad; keeps the maker's cartouche turned away in the close-ups) */
 const SPIN_RATE = 0.22;
 const SPIN_PHASE = Math.PI;
+/** the turn slows to a stop over SPIN_STOP s, still from "factories" on, standing where it used to stand on "factories"
+ *  (C's close-up unchanged): the factories stand still under the brass meridian that hugs the ball (sweep 7: turning,
+ *  the 15 mm chimneys went through the ring, E 126.9-136.8; interlude-globe.ts UNDER_RING keeps them out from under it) */
+const SPIN_STOP = 1.6;
 /** the light: lamp level and warmth across A (it dims), and the heat across C–E */
 const LAMP_A: [number, number] = [1.0, 0.55];
 const LAMP_END = 0.5;
@@ -100,6 +109,12 @@ const TEMP_END = 330;
 const D_CAM = { l: new THREE.Vector3(0.16, 0.03, 0.3), p: new THREE.Vector3(0.12, 0.03, 0.4) };
 /** D: the camera aims this far left of the scale (m, along the desk set's face) so the globe shares the frame */
 const D_SHIFT = { l: -0.045, p: -0.01 };
+/** D: the scale's two tags, offset from their marks (px: x, y), right of the scale in both aspects (sweep 7: 9:16's
+ *  sat centred on the scale, over the column) */
+const THERMO_TAGS = { l: { boils: [300, 80], factories: [320, -60] }, p: { boils: [250, 70], factories: [250, -50] } };
+/** D: FACTORIES · a few hundred °C comes up on "oceans" (+ [0], over [1] s), so the factories' band is named before
+ *  the column passes WATER BOILS on "boil" (sweep 7: it came up after "boil" and was half-faded at the cut, 128.2) */
+const FACT_TAG: [number, number] = [0, 0.35];
 /** E: the pull-back (offsets from the globe's centre): from → to */
 const E_FROM = { l: new THREE.Vector3(-0.1, 0.02, 0.55), p: new THREE.Vector3(-0.08, 0.04, 0.8) };
 const E_TO = { l: new THREE.Vector3(-0.38, 0.34, 1.55), p: new THREE.Vector3(-0.3, 0.42, 2.1) };
@@ -169,7 +184,14 @@ const shotEnd = (s: Shot) => {
 };
 
 /** the globe's turn at time t */
-const spinAt = (t: number) => SPIN_PHASE + SPIN_RATE * (t - T.t0);
+function spinAt(t: number) {
+  const t1 = T.factories;
+  const t0 = t1 - SPIN_STOP;
+  const still = SPIN_PHASE + SPIN_RATE * (t1 - T.t0);
+  if (t >= t1) return still;
+  if (t >= t0) return still - (SPIN_RATE * (t1 - t) ** 2) / (2 * SPIN_STOP);
+  return still - (SPIN_RATE * SPIN_STOP) / 2 - SPIN_RATE * (t0 - t);
+}
 /** generation g's sprouting time */
 const genT = (g: number) => T.factories + g * GEN_DT;
 /** chimney i's generation (0 → 1 chimney, 1 → 2, 2 → 4 …) */
@@ -338,6 +360,9 @@ const section: CinemaSection = {
     thermo.group.position.copy(THERMO_AT);
     thermo.group.rotation.y = THERMO_YAW;
     ctx.group.add(thermo.group);
+    // the glass's lines: the lamp behind it (warm), the room's bounce in front, the door's blue glass
+    ctx.group.updateMatrixWorld(true);
+    thermo.setLights({ key: office.lampPos(), fill: office.lights.bounce.getWorldPosition(V3(0, 0, 0)), rim: office.doorCentre() });
     // a paper woman (builder B's profile) in a little wooden foot; she comes apart from the edges in
     const person = new PaperPerson(cin, { kind: 'woman', height: SIL_H });
     person.group.position.copy(SIL_AT);
@@ -361,8 +386,11 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     cin.scene.background = new THREE.Color(0x000000);
     const heat = heatAt(t);
-    // the office: the lamp dims and warms, the door glows steady and calm
-    W.office.set({ t, lamp: lampAt(t), lampWarm: lerp(0.15, 1, smooth(seg(t, T.it, T.heat))), heat, door: 1.0, doorBreath: 0, show: { tray: false } }, sub);
+    // the office: out of the dark (K, LIGHTS_OUT) the lamp comes back up, then dims and warms; the door glows steady and calm
+    const up = s === 'K' ? 0 : smooth(seg(t, T.it + FADE_IN[0], T.it + FADE_IN[0] + FADE_IN[1]));
+    const warmTo = lerp(0.15, 1, smooth(seg(t, T.it, T.heat)));
+    const lamp = lerp(LIGHTS_OUT.lamp, lampAt(t), up);
+    W.office.set({ t, lamp, lampWarm: lerp(1, warmTo, up), fill: lerp(LIGHTS_OUT.fill, 1, up), heat, door: 1.0, doorBreath: 0, show: { tray: false } }, sub);
     // the globe turns; chimneys double from "factories"; smoke follows them; the oceans steam from "oceans"
     W.globe.update(t, {
       spin: spinAt(t),
@@ -373,7 +401,7 @@ const section: CinemaSection = {
       column: smooth(seg(t, T.hotter, T.not1 + 0.5)),
       heatLight: HEAT_LIGHT,
     });
-    W.thermo.update({ temp: tempAt(t) });
+    W.thermo.update({ temp: tempAt(t), light: lamp });
     // heat haze rising off the globe (C on: the air starts to shimmer as the factories run hotter)
     const gtop = W.globe.centre().add(V3(0, W.globe.radius * 0.6, 0));
     W.haze.update(t, cin.camera, { at: gtop, amount: (s === 'C' || s === 'D' || s === 'E' ? 1 : 0) * HAZE.amount * smooth(seg(heat, 0.15, 0.7)), width: HAZE.w, height: HAZE.h });
@@ -400,9 +428,8 @@ const section: CinemaSection = {
     G.saturation = lerp(GRADE_A.saturation, GRADE_HOT.saturation, heat);
     G.contrast = lerp(GRADE_A.contrast, GRADE_HOT.contrast, heat);
     G.gain = [lerp(1, 1.1, heat), lerp(1, 0.94, heat), lerp(1, 0.8, heat)];
-    const fadeIn = smooth(seg(t, T.it + FADE_IN[0], T.it + FADE_IN[0] + FADE_IN[1]));
-    G.exposure = s === 'K' ? 0 : lerp(0.0, 1.0, fadeIn);
-    if (s === 'K') G.fade = 1;
+    const fadeIn = s === 'K' ? 0 : smooth(seg(t, T.it + FADE_IN[0], T.it + FADE_IN[0] + FADE_IN[1]));
+    G.exposure = lerp(LIGHTS_OUT.exposure, 1.0, fadeIn);
   },
 
   hud(ctx, t) {
@@ -436,10 +463,11 @@ const section: CinemaSection = {
       const m100 = cin.project(W.thermo.markWorld(100));
       const m300 = cin.project(W.thermo.markWorld(300));
       const ab = smooth(seg(t, T.start - 0.1, T.boil));
-      const af = smooth(seg(t, T.boil + 0.25, T.boil + 0.6));
+      const af = smooth(seg(t, T.oceans + FACT_TAG[0], T.oceans + FACT_TAG[0] + FACT_TAG[1]));
       if (s === 'D') {
-        paperTag(c, m100.x + (P ? 0 : 300), m100.y + 80, INTERLUDE.thermo.boils, undefined, { a: ab, k, W: cin.W, H: cin.H, anchor: { x: m100.x, y: m100.y } });
-        paperTag(c, m300.x + (P ? 0 : 320), m300.y - 60, INTERLUDE.thermo.factories, undefined, { a: af, k, W: cin.W, H: cin.H, anchor: { x: m300.x, y: m300.y }, ink: HC.stampDeep });
+        const o = P ? THERMO_TAGS.p : THERMO_TAGS.l;
+        paperTag(c, m100.x + o.boils[0], m100.y + o.boils[1], INTERLUDE.thermo.boils, INTERLUDE.thermo.boilsAt, { a: ab, k, W: cin.W, H: cin.H, anchor: { x: m100.x, y: m100.y } });
+        paperTag(c, m300.x + o.factories[0], m300.y + o.factories[1], INTERLUDE.thermo.factories, INTERLUDE.thermo.factoriesAt, { a: af, k, W: cin.W, H: cin.H, anchor: { x: m300.x, y: m300.y }, ink: HC.stampDeep });
       }
     }
     if (s === 'E') {
