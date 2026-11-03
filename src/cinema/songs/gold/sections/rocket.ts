@@ -69,8 +69,10 @@ const TABLE_UP_P = 2.6;
 const STAMP_SIZE = 11;
 /** 9:16: the table's framing (its full width across the frame) */
 const TABLE_P = 19.5;
-/** 16:9: the expert's note shots lean this far left (cm) so the fool's cap in the margin is in frame (9:16: NOTE_P) */
-const NOTE_SHIFT = 1.6;
+/** 16:9: the expert's note shots lean this far left (cm) so the fool's cap in the margin is in frame (9:16: NOTE_P),
+ *  and the launch field's sky backdrop, standing across the gutter on the right page, stays out of the frame's right
+ *  edge (sweep 7, pass 13: at 1.6 its end stood in the right fifth as a pale slab sliced by the frame, 161-167.4) */
+const NOTE_SHIFT = 6.4;
 /** (r3, mv-cam-d) R5: the move from the stamp's row to the two rows takes this long (s), landing just after the
  *  repeated "Ten" (T.ten2 + 0.15). r2's 0.45 s reframe was a lurch on the word (17 px a frame, 16:9); over 0.75 s it
  *  starts on "percent" and drifts down as the line repeats */
@@ -83,8 +85,10 @@ const ALL_ELEV = 17;
 const CROWD_SIZE = 9.6;
 const CROWD_SIZE_P = 6.4;
 const CROWD_SHIFT = 2.2;
-/** "Tell me why…": the mother from her left, low, her questions behind her and the rocket across the gutter */
-const TELL = { at: [5.0, 4.6] as [number, number], atP: [-3.4, 5.2] as [number, number], size: 27, sizeP: 17, elev: 17, lift: 3.6, az: -26 };
+/** "Tell me why…": the mother from her left, low, her questions behind her and the rocket across the gutter. 9:16
+ *  (sweep 7, critic #5: at 17 cm across she was a small figure in a bare frame, the top half the dark room) holds her
+ *  and her questions' board across the frame (`atP`, `sizeP`), aimed lower on her (`liftP`) so she stands larger */
+const TELL = { at: [5.0, 4.6] as [number, number], atP: [-1.2, 5.4] as [number, number], size: 27, sizeP: 13.6, elev: 17, lift: 3.6, liftP: 3.0, az: -26 };
 /** 9:16: a row of the table close (its x centre, cm across): the row's words and numbers large, most of its strip of
  *  100, and the table's heading (HOW OFTEN ROCKETS BLOW UP) and her questions above it whole (at x -2.7, 13.5 both
  *  were cut at the right edge, 155-158 and 162-165); the stamp's row and the two rows (R5) aim `up` cm higher, so
@@ -119,7 +123,7 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(cut(T.rocket - RCUT.word, aim(book, 1, porthole.x, rocketH.y, P ? PORT_SIZE * 0.85 : PORT_SIZE, P, { elev: 12, lift: porthole.lift, ap: APERTURE * 0.6 }), 0.01));
   // "Tell me why it won't explode!": a cut to the mother from her left, low: her questions printed behind her, the
   // rocket she points at across the gutter
-  k.push(key(T.tell, 0, aim(book, -1, (P ? TELL.atP : TELL.at)[0], (P ? TELL.atP : TELL.at)[1], P ? TELL.sizeP : TELL.size, P, { elev: TELL.elev, lift: TELL.lift, az: TELL.az, ap: APERTURE * 0.8 }), 0.015));
+  k.push(key(T.tell, 0, aim(book, -1, (P ? TELL.atP : TELL.at)[0], (P ? TELL.atP : TELL.at)[1], P ? TELL.sizeP : TELL.size, P, { elev: TELL.elev, lift: P ? TELL.liftP : TELL.lift, az: TELL.az, ap: APERTURE * 0.8 }), 0.015));
   // R2 the engineer at the rocket's foot
   k.push(cut(T.relax - RCUT.word, aim(book, 1, RS.engineer.x - 1.5, RS.engineer.y + 0.5, P ? 12 : FIG_SIZE + 1, P, { elev: FIG_ELEV, lift: FIG_LIFT + 0.5, az: -10, ap: APERTURE }), 0.012));
   // R3 the table, row by row

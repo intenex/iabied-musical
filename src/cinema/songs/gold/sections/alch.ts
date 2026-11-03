@@ -3,7 +3,9 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade } from '../../../heroes/gd-book.ts';
 import { BOOK } from '../look.ts';
-import { getBridge, gradeBridge, TURN_CH2_DUR, TURN_STAGE_DUR, TURN_WISHES_DUR, type Bridge } from './d-bridge.ts';
+import { getBridge, gradeBridge, MORNING_MAX, TURN_CH2_DUR, TURN_STAGE_DUR, TURN_WISHES_DUR, type Bridge } from './d-bridge.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { seg } from '../../../kit/anim.ts';
 import { aim, key, cut, camAt, type CamKey } from './d-cam.ts';
 import { STAGE } from './alch-stage.ts';
 
@@ -65,6 +67,30 @@ const EMBLEM_AFTER = 0.55;
 const WISH_SIZE = 32;
 const WELL_SIZE = 19;
 const WELL_ELEV = 30;
+
+/**
+ * A1/A2 the opening's light (sweep 7, pass 13, lens B): the morning comes in as a shaft of daylight through the leaded
+ * window, its panes falling across CHAP. II, while the candle still warms the lab's plate; the room's fill (the window's
+ * cool fill and the ambient, which the morning lifts x3 and x3.8) is held to `fill` of the rig's, so the page keeps
+ * its shadows and the daylight reads as light, not as a paler page (it read as a pale, flat page filling the frame,
+ * 123.4-127.6). The grade gains `contrast`, the lens's falloff `vignette` and the exposure x`expo`, eased in over
+ * `in` s as the leaf to CHAP. II lands; the fill is held down as the morning grows (from "Five"); both give way to the
+ * full morning in the held wide of the turn to the keynote, from the cut to the wide (CUTS.wide before the turn) to
+ * `out` s after the turn starts (the leaf lands at TURN_STAGE_DUR), so the turning leaf's own light carries the change
+ * and the crane down to the keynote runs under its unchanged light (pass 13 had it over the turn and the whole crane:
+ * the stage brightened as the camera came down, 129.6-130.4). Raise `fill` toward 1 and `contrast`/`vignette` toward 0
+ * for the flatter look
+ */
+const OPENING_LIGHT = { fill: 0.2, contrast: 0.14, vignette: 0.35, expo: 0.95, in: 0.6, out: TURN_STAGE_DUR + 0.3 };
+
+/**
+ * 16:9's lyric over A1/A2 ("Five hundred years later…", "They're making minds."; sweep 7, critic #6): the spoken
+ * slip sits low and right (`x`, `place`), on the opening page's foot under the tail-piece as the push begins and
+ * beside the GOLD flap as it lands, so it never covers PLATE XVI's caption ("Their furnaces…") or the furnace; it
+ * was centred low, over the caption. Held from the section's start to the cut to the stage's spread (one place for
+ * both lines, so the hand-off never jumps). 9:16 keeps its place on the opening page's blank foot
+ */
+const A1_LYRIC = { x: 0.66, place: 0.92 };
 
 interface St {
   B: Bridge;
@@ -140,17 +166,28 @@ const section: CinemaSection = {
     const { B } = st;
     B.attach(ctx);
     B.update(sub.t);
+    // the opening's light: the fill held down while the morning's shaft grows (OPENING_LIGHT)
+    const openOut = 1 - minJerk(seg(sub.t, B.turns.stage - CUTS.wide, B.turns.stage + OPENING_LIGHT.out));
+    const landed = B.turns.ch2 + TURN_CH2_DUR;
+    const openK = minJerk(seg(sub.t, landed - OPENING_LIGHT.in * 0.5, landed + OPENING_LIGHT.in * 0.5)) * openOut;
+    const fillK = 1 - (1 - OPENING_LIGHT.fill) * (B.morning(sub.t) / MORNING_MAX) * openOut;
+    B.book.light.window.intensity *= fillK;
+    B.book.light.ambient.intensity *= fillK;
     const p = camAt(st.keys, sub.t, sub.frameT);
     ctx.cin.shot(p.pos, p.target, { fov: p.fov, aperture: p.ap });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
     gradeBridge(ctx.cin.grade);
+    ctx.cin.grade.exposure *= 1 + (OPENING_LIGHT.expo - 1) * openK;
+    ctx.cin.grade.contrast += OPENING_LIGHT.contrast * openK;
+    ctx.cin.grade.vignette += OPENING_LIGHT.vignette * openK;
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...BOOK };
-    const { T, stage } = st.B;
+    const { T, stage, turns } = st.B;
+    if (!P && t < turns.stage - CUTS.wide) return { ...BOOK, place: A1_LYRIC.place, x: A1_LYRIC.x, align: 'center' as const };
     // the slogans: the banderole beside the boss who speaks
     const s = [T.s1, T.s2, T.s3, T.s4];
     const ends = [T.tooEnd, T.wishEnd, T.obeyEnd, T.youEnd];

@@ -77,7 +77,8 @@ import { GD } from '../songs/gold/palette.ts';
  * { group, set(…) } that the caller drives per sub-frame from song time:
  *   book.volvelle(page, { x, y, r, draw, paint?, back?, under? }) → v.set(angleRad)   a paper disc turning on a
  *       knotted thread through the page; `under(c, S)` draws the page beneath it (ink).
- *   book.flap(page, { x, y, w, h, hinge: 'top'|'bottom'|'left'|'right', draw, paint?, back?, z? }) → f.set(open 0..1)  (z: hinge height off the page, default 0.02)
+ *   book.flap(page, { x, y, w, h, hinge: 'top'|'bottom'|'left'|'right', draw, paint?, back?, z?, cut? }) → f.set(open 0..1)  (z: hinge height off the page, default 0.02;
+ *       cut(c, S): the flap's outline (alpha), as fold's; its contact shadow follows it)
  *       paper glued along one edge, lifting with a curl; the page beneath shows when it opens.
  *   book.pullTab(page, { x, y, w, len, dir: [dx, dy], travel, draw, paint? }) → p.set(u 0..1)   a strip through
  *       two slits; it slides `travel` cm along dir.
@@ -1911,13 +1912,14 @@ export class GdBook {
   }
 
   /** a flap glued along one edge (see the header) */
-  flap(page: GdPage, o: { x: number; y: number; w: number; h: number; hinge: 'top' | 'bottom' | 'left' | 'right'; draw: Drawer; paint?: Drawer; back?: Drawer; backPaint?: Drawer; px?: number; z?: number }) {
+  flap(page: GdPage, o: { x: number; y: number; w: number; h: number; hinge: 'top' | 'bottom' | 'left' | 'right'; draw: Drawer; paint?: Drawer; back?: Drawer; backPaint?: Drawer; px?: number; z?: number; cut?: Drawer }) {
     // z: the flap's hinge height off the page (cm; default 0.02). A flap lying over flat pieces (pressed figures)
     // sits on them, so it's raised to clear their stack; its contact shadow stays on the page under them.
+    // cut: the flap's outline (a cover with rounded corners); without it the flap is its whole rectangle
     const z0 = o.z ?? 0.02;
     const root = page.mount(o.x, o.y, z0);
-    const p = this.piece(o.w, o.h, { px: o.px ?? 80, draw: o.draw, paint: o.paint, back: o.back, backPaint: o.backPaint });
-    const csh = contactShadow(o.w + 0.2, o.h + 0.2, false, 0.38, o.z === undefined ? -0.017 : 0.003 - z0);
+    const p = this.piece(o.w, o.h, { px: o.px ?? 80, draw: o.draw, paint: o.paint, back: o.back, backPaint: o.backPaint, cut: o.cut });
+    const csh = flapShadow(o.w, o.h, o.z === undefined ? FLAP_SHADOW.spread : FLAP_SHADOW.spreadRaised, o.z === undefined ? -0.017 : 0.003 - z0, o.cut);
     root.add(csh);
     const geo = new THREE.PlaneGeometry(o.w, o.h, 24, 24);
     const base = (geo.getAttribute('position') as THREE.BufferAttribute).clone();
@@ -1952,7 +1954,7 @@ export class GdBook {
       pos.needsUpdate = true;
       geo.computeVertexNormals();
       // the contact shadow fades as the flap lifts off (the real shadow map takes over)
-      (csh.material as THREE.MeshBasicMaterial).opacity = 0.38 * (1 - clamp01(open * 4));
+      (csh.material as THREE.MeshBasicMaterial).opacity = FLAP_SHADOW.opacity * (1 - clamp01(open * 4));
     };
     set(0);
     /** glow(front, back): the paper lit warm (gd paper shader's uGdGlow, 0 = off), e.g. the bounce off a lit page */
@@ -2240,6 +2242,36 @@ function coverTextures() {
 // ---------------------------------------------------------------- contact shadows, the manicule
 let shadowTexs: Record<string, THREE.CanvasTexture> = {};
 /** a soft dark blob under a thin paper piece, nudged away from the candle (page +x, a little −y) */
+/**
+ * a flap's contact shadow on the page (sweep 7: the flaps wore a pale grey halo a centimetre wide, the notebook's cover
+ * at 65-66 s, ch2's slip, the town's flap, the lab's: contactShadow's blur grows with the piece, so round a 7 cm flap
+ * it read as the flap floating). A flap lying on the page darkens only a hair round its edge: `spread` cm of falloff
+ * (`spreadRaised` for a flap raised on pressed figures, `z`), at `opacity` (faded out as it lifts; the shadow map
+ * takes over).
+ */
+export const FLAP_SHADOW = { spread: 0.14, spreadRaised: 0.28, opacity: 0.42 };
+function flapShadow(w: number, h: number, spread: number, z: number, cut?: Drawer) {
+  const pxcm = 24;
+  const m = spread * 3;
+  const [cv, c] = mkCanvas(Math.ceil((w + 2 * m) * pxcm), Math.ceil((h + 2 * m) * pxcm));
+  c.filter = `blur(${((spread * pxcm) / 2).toFixed(2)}px)`;
+  c.fillStyle = '#fff';
+  if (cut) {
+    // the flap's own outline (its rounded corners), so the shadow never shows a square corner past it
+    c.save();
+    c.translate(m * pxcm, m * pxcm);
+    cut(c, scaleFor(w, h, pxcm));
+    c.restore();
+  } else c.fillRect(m * pxcm, m * pxcm, w * pxcm, h * pxcm);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(cv.width / pxcm, cv.height / pxcm),
+    new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: mkTexture(cv, false), transparent: true, opacity: FLAP_SHADOW.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+  );
+  mesh.position.set(0.03, -0.02, z);
+  mesh.renderOrder = 1;
+  return mesh;
+}
+
 export function contactShadow(w: number, h: number, round: boolean, opacity = 0.35, z = 0.002) {
   const key = round ? 'r' : 'q';
   let tex = shadowTexs[key];
