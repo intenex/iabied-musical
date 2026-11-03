@@ -69,10 +69,15 @@ export const AT = {
     [1.39, 0.69],
     [1.3, 0.2],
     [1.18, 0.55],
-    [1.43, 0.27],
+    // sweep 7: was [1.43, 0.27], under TERRA's gloss (its planet sat on "began"); now below its second line
+    [1.49, 0.17],
     [1.32, 0.42],
   ] as [number, number][],
 };
+
+/** TERRA's second gloss line (E_BD.earthSub2): its box's width and its top below TERRA's lettering (P units; the
+ * first line's top is 0.036, its box 0.024 tall) */
+const TERRA_GLOSS2 = { w: 0.2, dy: 0.062 };
 
 // ---------------------------------------------------------------- the book's shape (world units)
 /** spread size and the book's build (covers, page blocks) */
@@ -1058,6 +1063,9 @@ function drawOverlays(stars: Star[]) {
   }
   drawFitted(te, fitText(te, E_BD.earth, { x: tx - 0.07 * K, y: ty + tR * 3.0, w: 0.14 * K, h: 0.03 * K }, { id: 'world/bd/terra', family: 'Fraunces', weight: 640, italic: true, maxSize: 70, minSize: 14, tracking: 0.25, upper: true, align: 'center', valign: 'middle', padding: 2 }));
   drawFitted(te, fitText(te, E_BD.earthSub, { x: tx - 0.09 * K, y: ty + tR * 3.0 + 0.036 * K, w: 0.18 * K, h: 0.024 * K }, { id: 'world/bd/terra-sub', family: 'Fraunces', weight: 420, italic: true, maxSize: 48, minSize: 12, align: 'center', valign: 'middle', padding: 1, maxLines: 1 }));
+  // sweep 7: the gloss's second line (why "They'll know we didn't mean to"), the same italic, under the first
+  const g2 = TERRA_GLOSS2;
+  drawFitted(te, fitText(te, E_BD.earthSub2, { x: tx - g2.w * 0.5 * K, y: ty + tR * 3.0 + g2.dy * K, w: g2.w * K, h: 0.024 * K }, { id: 'world/bd/terra-sub2', family: 'Fraunces', weight: 420, italic: true, maxSize: 48, minSize: 12, align: 'center', valign: 'middle', padding: 1, maxLines: 1 }));
   const aux2 = packed(o2);
   // free the scratch canvas
   SCRATCH = null;

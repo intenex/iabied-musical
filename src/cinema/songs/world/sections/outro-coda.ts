@@ -100,6 +100,11 @@ const LIFT: [number, number, number] = [0.0008, 0.001, 0.0018];
 /** the Coda's type: bone caps, the heading a little smaller; box as fractions of the frame (l 16:9, p 9:16) */
 const TYPE = { l: { x: 0.12, y: 0.07, w: 0.76, h: 0.3 }, p: { x: 0.08, y: 0.07, w: 0.84, h: 0.34 } };
 const BONE = '#ECE6D8';
+/** OTHER WAYS IT COULD GO (sweep 7: the canyon showed hundreds of lit roads with nothing saying what they are): a tag on
+ * another river, a point beside the story's road at `at` of its length, `side` units away (the nearest river vertex
+ * to that), shown from line 2 + `in` (its roads lit that far) until line 3 - `out` (before THE ENDING); its leader
+ * goes out toward the frame's nearer side, `dx`/`dy` design px per aspect */
+const OTHER_TAG = { at: 0.3, side: 14, in: 2.6, out: 0.5, l: { dx: 60, dy: -60 }, p: { dx: 60, dy: -80 } };
 /** the story's road: the longest river whose source lies at least this far from the sea's centre */
 const STORY_MIN_R = 45;
 /** …and inside this square (|x|, |z|), so the low camera can stand behind it over land (the land is ±90) */
@@ -138,6 +143,8 @@ export class Coda {
   private path: THREE.Vector2[] = [];
   private pathLen = 1;
   private maxRiver = 1;
+  /** OTHER WAYS IT COULD GO's anchor: a point on another river beside the story's road */
+  private other: THREE.Vector3 | null = null;
 
   constructor(group: THREE.Group) {
     this.root.visible = false;
@@ -182,7 +189,63 @@ export class Coda {
     story.frustumCulled = false;
     story.renderOrder = 2;
     this.root.add(story);
+    this.other = this.otherAnchor(ws);
     Object.assign(this, { ws, fog, sky, tmat, rivers, rivulets, story, sea });
+  }
+
+  /** OTHER_TAG's anchor: the river vertex nearest a point `side` units off the story's road (either side), keeping
+   * clear of the story's own road (its river and the ones that join it share its lower course), and in plain sight
+   * from the crane's low end in both aspects (a vertex behind a ridge put the ring on dark rock) */
+  private otherAnchor(ws: Watershed) {
+    const p = this.path;
+    const src = p[0];
+    const dx0 = src.x - SEA_C.x;
+    const dz0 = src.y - SEA_C.z;
+    const L = Math.hypot(dx0, dz0);
+    const eyes = [CAM.low.l, CAM.low.p].map((low) => {
+      const ux = dx0 / L;
+      const uz = dz0 / L;
+      const x = Math.max(-CAM.clamp, Math.min(CAM.clamp, SEA_C.x + ux * L * low.along - uz * low.side));
+      const z = Math.max(-CAM.clamp, Math.min(CAM.clamp, SEA_C.z + uz * L * low.along + ux * low.side));
+      return v3(x, low.h, z);
+    });
+    const seen = (x: number, z: number) =>
+      eyes.every((e) => {
+        const y0 = Math.max(0, ws.height(x, z)) + 0.4;
+        const d = Math.hypot(e.x - x, e.z - z);
+        for (let s = 1; s < d; s += 0.5) {
+          const f = s / d;
+          if (ws.height(x + (e.x - x) * f, z + (e.z - z) * f) > y0 + (e.y - y0) * f) return false;
+        }
+        return true;
+      });
+    const i = Math.round((p.length - 1) * OTHER_TAG.at);
+    const a = p[Math.max(0, i - 1)];
+    const b = p[Math.min(p.length - 1, i + 1)];
+    const nx = -(b.y - a.y);
+    const nz = b.x - a.x;
+    const nl = Math.hypot(nx, nz) || 1;
+    let best: [number, number] | null = null;
+    let bestD = Infinity;
+    for (const sgn of [1, -1]) {
+      const tx = p[i].x + (sgn * OTHER_TAG.side * nx) / nl;
+      const tz = p[i].y + (sgn * OTHER_TAG.side * nz) / nl;
+      for (const r of ws.rivers) {
+        for (let k = 0; k < r.p.length; k += 2) {
+          const x = r.p[k];
+          const z = r.p[k + 1];
+          let near = Infinity;
+          for (const q of p) near = Math.min(near, Math.hypot(q.x - x, q.y - z));
+          if (near < OTHER_TAG.side * 0.5) continue;
+          const d = Math.hypot(x - tx, z - tz);
+          if (d < bestD && seen(x, z)) {
+            bestD = d;
+            best = [x, z];
+          }
+        }
+      }
+    }
+    return best ? v3(best[0], Math.max(0, ws.height(best[0], best[1])) + 0.1, best[1]) : null;
   }
 
   /** a point on the story's road at s (0 = its source) */
@@ -414,6 +477,12 @@ export class Coda {
     // 9:16: the first tag's type is smaller (TAG1_PORT, about 16:9's share of the frame's width), so its box fits to the
     // right of the road (at 2.1 it didn't fit the frame and was pushed back across the road)
     tag(this.pathAt(this.pathLen * 0.45), E_OUTRO.onePath, smooth(seg(t, l1 + TAG1_IN, l1 + TAG1_IN + 0.5)) * (1 - smooth(seg(t, l2 + 0.6, l2 + 1.2))), cin.portrait ? TAG1_PORT.dx : 120, cin.portrait ? TAG1_PORT.dy : -70, cin.portrait ? TAG1_PORT.k : k1);
+    if (this.other) {
+      // its leader goes out toward the frame's nearer side, so the box never lies across the story's road (mid-frame)
+      const o = cin.portrait ? OTHER_TAG.p : OTHER_TAG.l;
+      const away = cin.project(this.other).x < cin.W / 2 ? -1 : 1;
+      tag(this.other, E_OUTRO.otherPaths, smooth(seg(t, l2 + OTHER_TAG.in, l2 + OTHER_TAG.in + 0.5)) * (1 - smooth(seg(t, l3 - OTHER_TAG.out - 0.5, l3 - OTHER_TAG.out))), away * o.dx, o.dy);
+    }
     tag(v3(SEA_C.x, 0.2, SEA_C.z), E_OUTRO.ending, smooth(seg(t, l3 + 0.2, l3 + 0.7)) * (1 - smooth(seg(t, l4 + 1, l4 + 1.8))), cin.portrait ? 80 : 160, 60);
     tag(this.pathAt(0.3), E_OUTRO.begin, smooth(seg(t, l4 + DRAIN * 0.7, l4 + DRAIN * 0.7 + 0.6)), cin.portrait ? 70 : 140, -60);
     // the spark at the story's source: lit on the hit, before its light runs downhill; it waits there at the end
