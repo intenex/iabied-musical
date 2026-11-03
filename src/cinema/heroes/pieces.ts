@@ -1268,8 +1268,54 @@ export const RW_CROWN = 1.4;
 /** how much the trunk's girth and the crown's spread grow with it (xz scale 1 + k x grow; was 0.6 for both) */
 const RW_GIRTH = 1.15;
 const RW_SPREAD = 1.0;
+/** the grown root flare stays on the base's top: the foot's girth grows only to 1 + RW_ROOT x grow, blending up to the
+ *  bole's RW_GIRTH over the foot's height RW_FOOT (sculpt units, before the stretch). Sweep 7 (the collision probe):
+ *  at grow 1 the whole trunk took 2.15x, so the flare (0.125 wide ungrown) spilled 0.04 past the base's top rim and
+ *  through its upper gold fillet (pre 56.9-68.7, v1 shot A) */
+const RW_ROOT = 0.7;
+const RW_FOOT: [number, number] = [0.02, 0.15];
 function buildRedwood(): Built {
   const tg = cached('trunk', () => meshSculpt(trunkSculpt(), CELL * 0.7, 1, { aoScale: 0.008 }).geometry);
+  // this tree's own copy of the trunk, its foot reshaped as it grows (RW_ROOT); at grow 0 it is the cached mesh exactly
+  const tgi = tg.clone();
+  const P0 = tg.getAttribute('position').array as Float32Array;
+  const N0 = tg.getAttribute('normal').array as Float32Array;
+  let footG = 0;
+  /** the group keeps the bole's xz scale G; the geometry narrows the foot by k(y) = (1 + g (RW_ROOT + (RW_GIRTH - RW_ROOT) w(y))) / G */
+  const shapeFoot = (g: number) => {
+    if (g === footG) return;
+    footG = g;
+    const pa = tgi.getAttribute('position');
+    const na = tgi.getAttribute('normal');
+    const P = pa.array as Float32Array;
+    const N = na.array as Float32Array;
+    const G = 1 + RW_GIRTH * g;
+    const span = RW_FOOT[1] - RW_FOOT[0];
+    for (let i = 0; i < P.length; i += 3) {
+      const x = P0[i];
+      const y = P0[i + 1];
+      const z = P0[i + 2];
+      const c = (y - RW_FOOT[0]) / span;
+      const w = smoothJS(c);
+      const dw = c > 0 && c < 1 ? (6 * c * (1 - c)) / span : 0;
+      const k = (1 + g * (RW_ROOT + (RW_GIRTH - RW_ROOT) * w)) / G;
+      const kp = (g * (RW_GIRTH - RW_ROOT) * dw) / G;
+      P[i] = x * k;
+      P[i + 1] = y;
+      P[i + 2] = z * k;
+      // normals by the inverse transpose of the map (x, y, z) -> (x k(y), y, z k(y))
+      const nx = N0[i] / k;
+      const nz = N0[i + 2] / k;
+      const ny = N0[i + 1] - (kp * (x * N0[i] + z * N0[i + 2])) / k;
+      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      N[i] = nx / l;
+      N[i + 1] = ny / l;
+      N[i + 2] = nz / l;
+    }
+    pa.needsUpdate = true;
+    na.needsUpdate = true;
+    tgi.computeBoundingSphere();
+  };
   const cg = cached('canopy', () => meshSculpt(canopySculpt(), CELL * 0.8, 1, { aoScale: 0.012 }).geometry);
   const wood = pieceMaterial({ color: 0xb8582e, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.3, cavity: 0x2a0c05, cavityAmt: 0.7, pat: 'bark', patScale: 1.6, patDepth: 0.0012, envMapIntensity: 1 });
   const jade = pieceMaterial({ color: 0x3e6e34, roughness: 0.62, clearcoat: 0.1, clearcoatRoughness: 0.5, sheen: 0.5, sheenColor: 0xb8dc90, cavity: 0x040a04, cavityAmt: 0.97, pat: 'leaf', patScale: 1.8, patDepth: 0.003, envMapIntensity: 1 });
@@ -1277,7 +1323,7 @@ function buildRedwood(): Built {
   const tree = new THREE.Group();
   const trunk = new THREE.Group();
   const crown = new THREE.Group();
-  trunk.add(new THREE.Mesh(tg, wood));
+  trunk.add(new THREE.Mesh(tgi, wood));
   crown.add(new THREE.Mesh(cg, jade));
   tree.add(trunk, crown);
   const fig = new THREE.Group();
@@ -1304,6 +1350,7 @@ function buildRedwood(): Built {
       const sy = 1 + RW_TRUNK * g;
       const cy = 1 + RW_CROWN * g;
       trunk.scale.set(1 + RW_GIRTH * g, sy, 1 + RW_GIRTH * g);
+      shapeFoot(g);
       crown.scale.set(1 + RW_SPREAD * g, cy, 1 + RW_SPREAD * g);
       crown.position.y = CROWN_Y * sy - CROWN_Y * cy;
       tree.rotation.z = 0.006 * Math.sin(t * 0.9) * (1 + g);
