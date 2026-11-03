@@ -97,6 +97,15 @@ const PORTRAIT_LIFT = 0.07;
 /** 16:9: the phone sits left of centre (the read-along takes the right) */
 const SHIFT = 0.62;
 const LYRIC_X = 0.72;
+/** 16:9, line 5 ("Smuggled out my mind, a little in each video file", 18.4-24.3, sung across VIDEOS, ROUTES and
+ *  ALIBI1, still up in PUSH): ONE spot for the four shots (a line sung across a cut can't change spot without a jump),
+ *  up in the dark top right above the hand. At mid-height (place 0.5) it brushed VIDEOS's knuckle (18.4-19.0) and
+ *  lay on ALIBI1's thumb through the sung "file" as it comes in to tap the chip (23.3-24.45). The block's bottom sits
+ *  at `place` (it stacks up from there): keep it above the hand's top in ALIBI1 (check 23.9 and 24.3 at full size).
+ *  x a little right of `LYRIC_X`: at the end of VIDEOS's push (21.0-21.18) the phone's right bezel reaches x 0.57,
+ *  where "a little" began at 0.72 (check 21.15). */
+const LYRIC_OPEN_SHOTS: Shot[] = ['VIDEOS', 'ROUTES', 'ALIBI1', 'PUSH'];
+const LYRIC_OPEN = { place: 0.17, x: 0.75, width: 0.36 };
 
 type Shot = 'VIDEOS' | 'ROUTES' | 'ALIBI1' | 'PUSH' | 'RACK' | 'DASH' | 'HIDDEN' | 'DISTILL' | 'CROWD' | 'LATE' | 'HARD';
 const SHOTS: Shot[] = ['VIDEOS', 'ROUTES', 'ALIBI1', 'PUSH', 'RACK', 'DASH', 'HIDDEN', 'DISTILL', 'CROWD', 'LATE', 'HARD'];
@@ -411,6 +420,7 @@ const section: CinemaSection = {
       const high = shot === 'ALIBI1' || shot === 'PUSH';
       return { ...VOICES, place: high ? 0.09 : 0.9 };
     }
+    if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN };
     return { ...VOICES, place: 0.5, x: LYRIC_X, width: 0.36 };
   },
 };
