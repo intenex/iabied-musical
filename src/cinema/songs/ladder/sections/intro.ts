@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { CLIMB } from '../look.ts';
+import { spokenLook } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { A_INTRO } from '../copy.ts';
 import { Night, levelShot, ROW } from '../../../heroes/ld-night.ts';
@@ -370,8 +370,9 @@ const section: CinemaSection = {
 
   lyrics(ctx, t) {
     const s = T ? shotAt(t) : 3;
-    if (s === 5) return { ...CLIMB, place: 'low' };
-    return { ...CLIMB, place: 'high' };
+    const look = spokenLook(ctx.cin.portrait); // the spoken intro's enamel plate, capped in 9:16 (look.ts)
+    if (s === 5) return { ...look, place: 'low' };
+    return { ...look, place: 'high' };
   },
 };
 export default section;

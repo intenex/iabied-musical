@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { CLIMB } from '../look.ts';
+import { spokenLook } from '../look.ts';
 import { smooth, seg, hit } from '../../../kit/anim.ts';
 import { levelShot } from '../../../heroes/ld-night.ts';
 import type { LadderState } from '../../../heroes/ld-ladder.ts';
@@ -233,6 +233,7 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const s = ST.get(ctx);
     const P = ctx.cin.portrait;
+    const CLIMB = spokenLook(P); // the spoken outro's enamel plate, capped in 9:16 (look.ts › ENAMEL_WIDTH_P)
     if (!s) return { ...CLIMB };
     const id = shotId(s.T, t);
     // the board shows the statement word by word as it's said: the read-along line steps back while it does
