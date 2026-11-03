@@ -81,6 +81,11 @@ const SHELF_N = 7;
  *  folded glass doors (hc-cabinet doorsWorld; sweep 7: the bi-fold doors stand at the case's sides, and the leftmost
  *  fallers grazed the left one, out of frame); the shelf's gliders start their flight in that far inside too */
 const FALL_CLEAR = { lens: [0.3, 0.42], reach: 0.55, spread: 0.26, side: 0.1, scatter: 0.08, lamp: 0.16, door: 0.106 };
+/** B: the shelf's gliders come to rest clear of the plinths on the empty one's shelf: `plinth` = a plinth base's radius
+ *  (m at the 2 m cabinet; hc-cabinet's plinth profile), `gap` = a letter's half-diagonal 0.036 + 5 mm (m); a glider
+ *  whose rest would touch a base settles in front of it instead (sweep 7: gliders 4 and 5 lay against the crystal's
+ *  and the sphere's plinth bases, 4 at the 16:9 frame's left edge) */
+const GLIDE_CLEAR = { plinth: 0.052, gap: 0.041 };
 /** B: the button chord lands this long after "things!"² ends; the cabinet sinks to dark over the tail */
 const BUTTON_LAG = 0.12;
 const SINK = 0.9;
@@ -267,6 +272,20 @@ function clearDoors(x: number, z: number, doors: THREE.Box3[], path = false): nu
   return Math.min(Math.max(x, l.max.x + m), r.min.x - m);
 }
 
+/** B: a glider's rest z moved forward, in front of any plinth on the empty one's shelf, to GLIDE_CLEAR from its base */
+function clearPlinths(x: number, z: number, plinth: THREE.Vector3): number {
+  const k = CAB_H / 2;
+  const es = W.cab.slots.find((s) => s.id === 'empty');
+  if (!es) return z;
+  const c = GLIDE_CLEAR.plinth * k + GLIDE_CLEAR.gap;
+  for (const s of W.cab.slots) {
+    if (s.shelf !== es.shelf) continue;
+    const dx = x - (plinth.x + (s.x - es.x) * k);
+    if (Math.abs(dx) < c) z = Math.max(z, plinth.z + Math.sqrt(c * c - dx * dx));
+  }
+  return z;
+}
+
 /** B: letter i falling past the plinth (in front of the cabinet) or gliding onto its shelf */
 function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean, doors: THREE.Box3[]) {
   const plinth = W.cab.emptyWorld();
@@ -276,6 +295,7 @@ function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean, doors: 
     const side = i % 2 ? 1 : -1;
     const land = T.we2 + 0.4 + i * 0.42 + 0.2 * hash(i * 3.1);
     const restP = V(plinth.x + side * (0.1 + 0.07 * (i >> 1) + 0.02 * hash(i)), shelfY + 0.0015 * i, plinth.z + 0.06 + 0.06 * hash(i * 5.3));
+    restP.z = clearPlinths(restP.x, restP.z, plinth);
     const u = clamp01((t - (land - 1.1)) / 1.1);
     if (t < land - 1.1) return { pos: restP, show: 0, scale: SWIRL_SCALE * 0.55 };
     const e = 1 - Math.pow(1 - u, 2.2);
