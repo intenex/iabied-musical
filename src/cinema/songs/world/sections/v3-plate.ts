@@ -169,12 +169,13 @@ const PORT: Layout = {
   // grid (≈ -4.1 and -5.5) and its analogy (≈ -7); the grass up the left edge
   grass: { x: -3.62, y: -6.3, s: 1.5, rot: 0.02 },
   alga: { x: -1.5, y: 5.9, s: 0.5 },
-  // Fig. 3 and Fig. 4 a little larger (sweep 7: each was ~25 % of its 9:16 close's width over a half-empty stone; the closes'
-  // widths are set by their captions, so the figures grow inside the same frames): the ribosome 0.5 -> 0.58, its small
-  // subunit still on its caption, its RNA IN and PROTEIN OUT labels moved with the strand's end and the folded chain;
+  // Fig. 3 and Fig. 4 a little larger (sweep 7: each was ~25 % of its 9:16 close's width over a half-empty stone): the
+  // ribosome 0.5 -> 0.58, its small subunit on its caption, PROTEIN OUT over the folded chain; Fig. 3 is a portrait block,
+  // its rate, count and RNA IN in a column at its left and its caption narrower in bigger type (labels below), so the
+  // `ribo` close (set by the block's width) is h 6.8, was 8.0: the ribosome ~40 % of the frame's width;
   // the tear-off pad 0.95 -> 1.25, standing high enough that its torn leaves fall away above its caption (at 2.9 they swept
   // down over Fig. 4. Hebdomas. every 0.4 s; WeekPad.pose's fall is 1.2 local units)
-  ribosome: { x: 2.3, y: 5.69, s: 0.58 },
+  ribosome: { x: 2.42, y: 5.69, s: 0.58 },
   week: { x: -1.6, y: 3.2, s: 1.25 },
   tools: [0.75, 1.6, 2.45, 3.3].map((x) => ({ x, y: 2.85, s: 0.23 })),
   // Fig. 6 is one narrow column (the machine, its label, the C/H/O/N legend under it) so the 9:16 camera can hold it
@@ -196,11 +197,13 @@ const PORT: Layout = {
     grass: { x: -4.05, y: 6.85, w: 1.6, h: 0.45 },
     alga: { x: -3.05, y: 4.5, w: 3.1, h: 0.6 },
     proof: { x: -3.05, y: 3.95, w: 2.8, h: 0.5 },
-    ribosome: { x: 0.35, y: 4.5, w: 3.75, h: 0.6 },
-    rate: { x: 3.0, y: 6.3, w: 1.1, h: 0.6 },
-    added: { x: 3.0, y: 5.95, w: 1.1, h: 0.32 },
-    rna: { x: 0.32, y: 5.56, w: 1.0, h: 0.28 },
-    protein: { x: 1.25, y: 7.16, w: 1.3, h: 0.3 },
+    // Fig. 3's portrait block (sweep 7): the caption 2.9 wide (was 3.75 at y 4.5, h 0.6), rate/added/RNA IN stacked at the
+    // ribosome's left (were at its right and far left), so the block is ~2.9 wide
+    ribosome: { x: 0.85, y: 4.35, w: 2.9, h: 0.75 },
+    rate: { x: 0.85, y: 6.3, w: 0.9, h: 0.6 },
+    added: { x: 0.85, y: 5.95, w: 0.9, h: 0.32 },
+    rna: { x: 0.85, y: 5.56, w: 0.85, h: 0.28 },
+    protein: { x: 1.37, y: 7.16, w: 1.3, h: 0.3 },
     // Fig. 4/5's captions sit 0.1 higher than the machine needs (sweep 7): 9:16 Fig. 7's frame (v3 FIG7_PORT_FRAME) tops out
     // between Fig. 6's machine and them
     week: { x: -3.05, y: 1.85, w: 3.1, h: 0.45 },
