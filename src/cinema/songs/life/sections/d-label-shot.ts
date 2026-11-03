@@ -24,16 +24,22 @@ export const WHOLE_CARD = 0.03;
  * the read-along's share `tape` of the frame, the cards' span at most `fill` of the width; `show` 0.095 holds the whole
  * lower border, so its animals are never cut at the frame's top (0.06 cut them at the legs). Used by ch1 (Panel 2's
  * card); 9:16 keeps its cards at LABEL.sill under the dado rail (they are printed taller there, LABEL_W) and frames the
- * whole card. A raised card must be clear of every other shot of its section, so not (both aspects at LABEL.sill):
- * v1's two cards (they showed at the foot of the walk's whole-row frame under the read-along, 36.8: S6 reaches down to
- * ~1.1 m), ch2's (the procession's wides reach ~1.12 m: 170.0) and Panel 7's (the foot of the sheep shot, 214.0).
+ * whole card. ch1's card hangs there for the whole section (no other shot of ch1 reaches it). v1's two cards, ch2's
+ * and Panel 7's (window 12) are raised only while their own read is on screen (`hemSillIf`; the read is a cut in and
+ * out, so the move is never seen) and hang at LABEL.sill under the dado rail in every other shot: hung under the hem
+ * for the whole section they showed at the foot of a neighbour under the read-along (v1's walk S6 at 36.8, which
+ * reaches ~1.1 m; ch2's procession wides at 170.0, ~1.12 m; the bridge's sheep shot at 214.0).
  */
 export const HEM = { gap: 0.045, show: 0.095, tape: 0.25, fill: 0.62 };
 /** where a card's top hangs (world y) in this aspect */
 export const hemSill = (portrait: boolean) => (portrait ? LABEL.sill : HANGING.bottom - HEM.gap);
-/** 16:9: the square-on pose that frames `labs` (cards hung side by side at hemSill) with the hem across the top */
-export function hemPose(labs: WlLabel[], fov: number, aspect: number, o: { fill?: number; show?: number } = {}) {
-  const fill = o.fill ?? HEM.fill, show = o.show ?? HEM.show;
+/** where a card's top hangs this frame: under the hem (16:9) only while its own read is on screen (`own`, chosen on
+ * the frame time, so a cut hides the move), else under the dado rail */
+export const hemSillIf = (portrait: boolean, own: boolean) => (own ? hemSill(portrait) : LABEL.sill);
+/** 16:9: the square-on pose that frames `labs` (cards hung side by side at hemSill) with the hem across the top
+ * (`tape`: the read-along's share at the frame's foot, more where its panel grows taller than one line's) */
+export function hemPose(labs: WlLabel[], fov: number, aspect: number, o: { fill?: number; show?: number; tape?: number } = {}) {
+  const fill = o.fill ?? HEM.fill, show = o.show ?? HEM.show, tape = o.tape ?? HEM.tape;
   const n = labs[0].normal();
   const right = new THREE.Vector3(0, 1, 0).cross(n).normalize();
   const pts = labs.flatMap((l) => [l.face(0, 0.5), l.face(1, 0.5)]);
@@ -41,7 +47,7 @@ export function hemPose(labs: WlLabel[], fov: number, aspect: number, o: { fill?
   const span = Math.max(...xs) - Math.min(...xs);
   const yb = Math.min(...labs.map((l) => l.face(0.5, 0).y));
   const yt = HANGING.bottom + show;
-  const H = Math.max((yt - yb) / (1 - HEM.tape), span / fill / aspect);
+  const H = Math.max((yt - yb) / (1 - tape), span / fill / aspect);
   const mid = (Math.max(...xs) + Math.min(...xs)) / 2;
   const face = labs[0].face(0.5, 0.5);
   const target = face.clone().addScaledVector(right, mid - face.dot(right)).setY(yt - H / 2);
@@ -86,6 +92,9 @@ export function readBlocks(lab: WlLabel, cin: Cinema, fov: number, steps: [numbe
 
 /** where along Panel 7 (panel-x, m) the sheep huddle in the lower border and the label hangs under them: just east of where the morning sun's patch ends on the wall (sunAt: lit to ≈4.75, shade from ≈4.8 at 214 s), so they huddle in the dark with the people in the sun beside them (wl-border BORDER_PANEL.p7 matches) */
 export const P7_LABEL_X = 5.0;
+/** 16:9: the card's share of the frame's width at most (hemPose's `fill`; the height of the border, the card and the
+ * read-along's share usually sets the frame) */
+const P7_HEM = { fill: 0.62 };
 /** the hold: from when the camera has come down to the label, how slowly it drifts in (m over the hold) */
 const DRIFT = 0.03;
 /** the shot's fixed time base: the hold drifts from HOLD0 (s, the bridge's "frightened") */
@@ -107,12 +116,22 @@ export class LabelShot {
     const f = panelFrame('p7');
     const p = f.origin.clone().addScaledVector(f.right, P7_LABEL_X);
     p.z = 0;
-    // Panel 7's card stays under the dado rail in both aspects: under the hem it showed at the foot of the sheep shot
-    // (214.0, under the read-along), cut off by the frame's edge (window 11; HEM is ch1's only)
+    // under the dado rail; 16:9 raises it under the hem while its own read is on screen (hang, d-label-shot HEM)
     p.y = LABEL.sill - lab.h / 2;
     lab.set({ pos: p, yaw: Math.atan2(f.normal.x, f.normal.z) });
     group.add(lab.group);
     return new LabelShot(lab);
+  }
+
+  /** hang the card for this frame: 16:9 under the hem, under the sheep, while `own` (the bridge's LABEL, the prayer's
+   * P0: a cut in and out), else under the dado rail (it showed at the foot of the sheep shot, 214.0, under the
+   * read-along) */
+  hang(cin: Cinema, own: boolean) {
+    const y = hemSillIf(cin.portrait, own) - this.lab.h / 2;
+    if (this.lab.group.position.y !== y) {
+      this.lab.group.position.y = y;
+      this.lab.group.updateMatrixWorld(true);
+    }
   }
 
   /** the reading pose (fixed, with a slow drift in on t): the label square-on, a margin for the lyric below */
@@ -127,13 +146,12 @@ export class LabelShot {
       const r = readBlocks(this.lab, cin, fov, steps, t, 0, ft);
       return { pos: r.pos, target: r.target, fov, focus: r.pos.distanceTo(r.target) };
     }
-    const f = this.lab.frameOn({ fov, aspect: cin.aspect, fill: 0.62, offset: [0.02, -0.035] });
+    // 16:9: the card under the hem (hang), square-on, the lower border's huddled sheep across the frame's top and the
+    // read-along under the card (hemPose), drifting in DRIFT m over the hold
+    const h = hemPose([this.lab], fov, cin.aspect, { fill: P7_HEM.fill });
     const k = ss(HOLD0, HOLD0 + 4.5, t);
-    const n = this.lab.normal();
-    const pos = f.pos.clone().addScaledVector(n, -DRIFT * k);
-    // aim a little below the card's centre so the read-along has the wall under it
-    const target = f.target.clone().add(new THREE.Vector3(0, -0.03, 0));
-    return { pos, target, fov, focus: pos.distanceTo(f.target) };
+    const pos = h.pos.clone().addScaledVector(this.lab.normal(), -DRIFT * k);
+    return { pos, target: h.target, fov, focus: h.focus - DRIFT * k };
   }
 
   camera(cin: Cinema, t: number, ft: number) {
