@@ -55,8 +55,11 @@ const CIRCLE_OPEN = 2.4;
 /** I1: the camera starts its pull back this long before the catch (creeping at first; it lands on the cut to
  *  "Fifteen"). Round 3: 0.4 -> 0.8, the 9:16 pull-back peaked at 79 px/frame (16:9 50); 0.8 -> 1.5 with PULL_SHAPE
  *  (mv-08g): 64 -> 46.5 9:16, 41 -> 34 16:9, no kink at the cut; 1.5 -> 2.0 (sweep 2026-10-31: still quick in 9:16):
- *  it starts just after the second flint strike (4.22), the brazier still large on the third (4.87) */
-const PULL_LEAD = 2.0;
+ *  it starts just after the second flint strike (4.22), the brazier still large on the third (4.87); 2.0 -> 4.0 (sweep
+ *  7: 9:16 still 39.6 px/frame with a kink as it left the macro, 16:9 28.6): it creeps from 2.26, so the first strike
+ *  (3.58) is still in the macro, the third (4.87) at the bowl's rim with the line of warriors coming into view, and
+ *  the fire catches (6.26) as the circle opens on them: 9:16 24.9, 16:9 18.0, no kinks */
+const PULL_LEAD = 4.0;
 /** I1: the pull-back's distance grows geometrically on smooth(w) of its time x, w = x (1 + PULL_SHAPE (1 - x)): the
  *  growth comes a little earlier, so the move has slowed by the time the near warriors fill the wide (with plain
  *  smooth(x) the zoom-out peaked in its last half second, 64 px/frame 9:16, and was still moving at the cut) */
