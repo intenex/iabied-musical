@@ -685,17 +685,20 @@ export class Envelope {
       const R = Math.min(4, z <= c.mouthZ ? c.r : c.r * Math.exp((z - c.mouthZ) / c.lambda));
       grid.push(rollSection(W, NU, R, sp).map(([x, y]) => new THREE.Vector3(x, y, z)));
     }
+    // the front's row r sits where the flat front's does (body z = -H/2 + r·H/NV, facing +y, the roll's outside), so
+    // the roll and the flat envelope show the same face at the hand-over (sweep 7: it took grid[NV - r], the envelope
+    // turned over, and intro C's tumbling letter swapped address and seams on the frame it went flat)
     const fp = this.rollGeo.f.getAttribute('position') as THREE.BufferAttribute;
     for (let r = 0; r <= NV; r++)
       for (let i = 0; i <= NU; i++) {
-        const q = grid[NV - r][i];
+        const q = grid[r][i];
         fp.setXYZ(r * (NU + 1) + i, q.x, q.y, q.z);
       }
     fp.needsUpdate = true;
     this.rollGeo.f.computeVertexNormals();
     const fn = this.rollGeo.f.getAttribute('normal') as THREE.BufferAttribute;
     const bp = this.rollGeo.b.getAttribute('position') as THREE.BufferAttribute;
-    // the back plane's row r sits at body z = H/2 - r·H/NV (row NV - r of the front's order reversed)
+    // the back plane's row r sits at body z = H/2 - r·H/NV (the front's row NV - r, inside it), as the flat back's
     for (let r = 0; r <= NV; r++)
       for (let i = 0; i <= NU; i++) {
         const fi = (NV - r) * (NU + 1) + i;
