@@ -39,6 +39,10 @@ import { voiceWords } from './talk.ts';
 // ---------------------------------------------------------------- tweakables
 /** A: fade up out of the final's black over this long from the section's start (s) */
 const FADE_IN = 1.2;
+/** A: the fade-up's ease-out power (exposure = 1 - (1 - u)^FADE_POW): it leaves black quickly and settles slowly, so
+ *  the brazier's glowing rim (far brighter than anything it lights) never floats alone in the dark for the first
+ *  fifth of a second while the exposure creeps up (sweep 7: a smoothstep held it near zero that long) */
+const FADE_POW = 2.4;
 /** the fire's level through the outro (builder A's fire: low values leave embers) */
 const FIRE_LOW = 0.48;
 /** …and guttering (builder A's gutter: a low flame, the circle shrinks and dims) */
@@ -192,7 +196,7 @@ const section: CinemaSection = {
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE });
     // out of black (exposure, not the grade's fade, so the read-along is never dimmed)
-    const up = smooth(seg(t, T.t0, T.t0 + FADE_IN));
+    const up = 1 - Math.pow(1 - seg(t, T.t0, T.t0 + FADE_IN), FADE_POW);
     gradeShore(cin, { exposure: GRADE.exposure * (1 - 0.15 * fireOutK(t)) * up, vignette: GRADE.vignette, warm: 1 - 0.7 * fireOutK(t) });
   },
 
