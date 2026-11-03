@@ -124,7 +124,7 @@ if [ ! -f $OUT/FILMS_DEPLOYED ]; then
   done
   # a network that drops uploads mid-way loses a whole try: deploy the new folders in stages that each land (2026-11-03)
   [ $ok = 1 ] || { log "films deploy: staged (logs/staged.log)"
-    python3 tools/mvqa/deploy-staged.py out/films-site iabied-films $OUT/logs/staged.log 120 $(awk -F'\t' '{print $1"/"$3}' $OUT/revs.tsv) && ok=1; }
+    python3 tools/mvqa/deploy-staged.py out/films-site iabied-films $OUT/logs/staged.log 32 $(awk -F'\t' '{print $1"/"$3}' $OUT/revs.tsv) && ok=1; }
   [ $ok = 1 ] || { log "FAIL films deploy; the site was NOT deployed"; exit 1; }
   touch $OUT/FILMS_DEPLOYED; log "ok films deployed"
 fi

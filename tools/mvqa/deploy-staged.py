@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-# Director, 2026-11-03: a Cloudflare Pages deploy over a network that drops uploads mid-way (EPIPE every ~10-15 min,
-# ~250 KB/s up). A failed `wrangler pages deploy` loses every file it uploaded, so one big deploy never lands.
-# Here each stage is a full snapshot: everything in SRC except the new folders, plus the new folders' files staged so
-# far (cumulative), hard-linked into out/stage-<project>. A stage that lands records its files on Cloudflare, so the
-# next stage uploads only its own chunk; a failed stage loses only that chunk. The chunk halves after a failure and
-# doubles after a success (8..MAX files). A half-staged new folder is served by no page until the catalog points at it.
+# Director, 2026-11-03: a Cloudflare Pages deploy over a slow network (~250 KB/s up). wrangler uploads the missing
+# files in ~40 MB buckets, three at a time, and each request times out at 300 s, so on a slow line every bucket
+# fails and a failed deploy keeps none of what it sent. Here each stage is a full snapshot: everything in SRC except
+# the new folders, plus the new folders' files staged so far (cumulative), hard-linked into out/stage-<project>.
+# A stage that lands records its files on Cloudflare, so the next stage uploads only its own chunk. The chunk is
+# counted in bytes (one bucket by default): it halves after a failure and grows 1.5x after a success, never past
+# 0.8x the smallest chunk that failed. A half-staged new folder is served by no page until the catalog points at it.
 # The last stage is SRC's full snapshot, so a plain deploy of SRC afterwards has nothing left to upload.
-# usage: python3 tools/mvqa/deploy-staged.py SRC PROJECT LOG CHUNK new/folder [new/folder ...]   (exit 0 = all landed)
+# usage: python3 tools/mvqa/deploy-staged.py SRC PROJECT LOG CHUNK_MB new/folder [new/folder ...]   (exit 0 = all landed)
 import os, sys, shutil, subprocess, time, pathlib
-src, project, log, chunk = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3], int(sys.argv[4])
+src, project, log = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+MB = 2 ** 20
+budget, ceiling = float(sys.argv[4]) * MB, 110 * MB
 new = [pathlib.Path(p).parts for p in sys.argv[5:]]
-MAX = max(chunk, 1600)
 st = pathlib.Path(f'out/stage-{project}')
 def say(m):
     with open(log, 'a') as f: f.write(time.strftime('%H:%M', time.gmtime()) + ' ' + m + '\n')
@@ -28,27 +30,31 @@ pending = []
 for root, dirs, files in os.walk(src):
     for f in files:
         rel = (pathlib.Path(root) / f).relative_to(src)
-        if any(rel.parts[:len(n)] == n for n in new): pending.append(rel)
+        if any(rel.parts[:len(n)] == n for n in new): pending.append((rel, (src / rel).stat().st_size))
         else: link(rel)
 pending.sort()
-say(f'{project}: base {sum(len(f) for _, _, f in os.walk(st))} files, {len(pending)} new files from {len(new)} folders, chunk {chunk}')
+say(f'{project}: base {sum(len(f) for _, _, f in os.walk(st))} files, {len(pending)} new files '
+    f'({sum(s for _, s in pending) / MB:.0f} MB) from {len(new)} folders, chunk {budget / MB:.0f} MB')
 fails = 0
 while True:
-    batch, pending = pending[:chunk], pending[chunk:]
-    for rel in batch: link(rel)
+    batch, size = [], 0
+    while pending and (not batch or size + pending[0][1] <= budget):
+        batch.append(pending.pop(0)); size += batch[-1][1]
+    for rel, _ in batch: link(rel)
     t0 = time.time()
     if deploy():
         fails = 0
-        say(f'ok stage +{len(batch)} files ({len(pending)} left) in {int(time.time() - t0)} s')
+        say(f'ok stage +{len(batch)} files ({size / MB:.0f} MB) in {int(time.time() - t0)} s; {len(pending)} left')
         if not pending: break
-        chunk = min(MAX, chunk * 2)
+        budget = min(ceiling, budget * 1.5)
         continue
     fails += 1
-    for rel in batch: (st / rel).unlink()
+    for rel, _ in batch: (st / rel).unlink()
     pending = batch + pending
-    chunk = max(8, chunk // 2)
-    say(f'stage of {len(batch)} files failed after {int(time.time() - t0)} s (fail {fails}); chunk now {chunk}')
+    if size > 4 * MB: ceiling = min(ceiling, size * 0.8)
+    budget = max(4 * MB, min(budget / 2, ceiling))
+    say(f'stage of {len(batch)} files ({size / MB:.0f} MB) failed after {int(time.time() - t0)} s (fail {fails}); chunk now {budget / MB:.0f} MB')
     if fails >= 12: say('STOP 12 failures in a row'); sys.exit(1)
     time.sleep(60)
 shutil.rmtree(st, ignore_errors=True)
-say(f'done {project}: SRC\'s full snapshot landed')
+say(f"done {project}: SRC's full snapshot landed")
