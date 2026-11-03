@@ -4,8 +4,8 @@
 # fails and a failed deploy keeps none of what it sent. Here each stage is a full snapshot: everything in SRC except
 # the new folders, plus the new folders' files staged so far (cumulative), hard-linked into out/stage-<project>.
 # A stage that lands records its files on Cloudflare, so the next stage uploads only its own chunk. The chunk is
-# counted in bytes (one bucket by default): it halves after a failure and grows 1.5x after a success, never past
-# 0.8x the smallest chunk that failed. A half-staged new folder is served by no page until the catalog points at it.
+# counted in bytes (one bucket to start): after a success it is sized from the speed that stage measured (~240 s of
+# upload, so no request nears the timeout), never past 0.8x the smallest chunk that failed; it halves after a failure. A half-staged new folder is served by no page until the catalog points at it.
 # The last stage is SRC's full snapshot, so a plain deploy of SRC afterwards has nothing left to upload.
 # usage: python3 tools/mvqa/deploy-staged.py SRC PROJECT LOG CHUNK_MB new/folder [new/folder ...]   (exit 0 = all landed)
 import os, sys, shutil, subprocess, time, pathlib
@@ -46,7 +46,7 @@ while True:
         fails = 0
         say(f'ok stage +{len(batch)} files ({size / MB:.0f} MB) in {int(time.time() - t0)} s; {len(pending)} left')
         if not pending: break
-        budget = min(ceiling, budget * 1.5)
+        budget = max(4 * MB, min(ceiling, size / max(1, time.time() - t0 - 30) * 240))
         continue
     fails += 1
     for rel, _ in batch: (st / rel).unlink()
