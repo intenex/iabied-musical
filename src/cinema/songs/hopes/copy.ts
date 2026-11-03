@@ -382,7 +382,7 @@ export const INTERLUDE = {
    * src: book, the limit is "how much heat Earth can radiate"; factories "can
    * probably go up to a few hundred degrees, at least. Hot enough to boil the oceans."
    */
-  thermo: { unit: '°C', boils: 'WATER BOILS · 100 °C', factories: 'FACTORIES · a few hundred °C' },
+  thermo: { unit: '°C', boils: 'WATER BOILS', boilsAt: '100 °C', factories: 'FACTORIES', factoriesAt: 'a few hundred °C' },
   /** E · "Not from malice, not from cruelty, just the heat": the one caption, letterpress (HUD) */
   caption: ['NOT MALICE', 'JUST HEAT'],
 };
