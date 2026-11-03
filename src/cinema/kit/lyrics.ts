@@ -133,6 +133,19 @@ const SLIP_SETTLE = 0.25;
 const FIRED_HANDOFF = 2 / 30;
 /** how long a `clearFirst` line waits for the older line to rise clear (the 0.3 s easeOut rise is ~96 % done) */
 export const CLEAR_FIRST = 0.2;
+/**
+ * `clearFirst` hand-offs (mv7, 2026-11-03): the older line is gone, or nearly, when the newer one starts to draw. It
+ * used to keep the usual minimum stay (its last word + 0.25 s), so it held ~0.3-0.55 s into the newer line (No. 07's
+ * "...nations do!" -> "The economists...", 35.36-35.65). Now:
+ *   - `exit`: once its last word has ended, the older line fades out over at least this long (s);
+ *   - `overlap`: and it may still show at most this long after the newer line starts to draw (s), when its last
+ *     word allows (a line sung straight into the next can't go before its last word ends + `exit`);
+ *   - `lead`: the newer line waits CLEAR_FIRST, and longer while the older one is still fading, but it always
+ *     arrives at least this long before its own first word (s).
+ * So the two show together for `overlap`, or for `exit` + `lead` minus the gap between the older line's last word
+ * and the newer one's first, whichever is longer (0.22 s for a line sung straight into the next).
+ */
+const CLEAR = { exit: 0.1, overlap: 0.12, lead: 0.12 };
 /** `repeatInPlace`: how long an identical repeat's cross-fade takes (s): the older copy fades out as the repeat fades in */
 const REPEAT_XFADE = 0.25;
 /** `repeatInPlace`: how long the older copy's last word shows lit before its cross-fade may start (s), so it's seen lighting */
@@ -531,6 +544,15 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       }
       if (repeats(arr[i - 1], arr[i])) w.replaces = arr[i - 1];
     }
+    // clearFirst: a line whose successor (drawn by this call) will wait for it leaves soon after its last word, so
+    // it's gone CLEAR.overlap after that successor starts to draw (CLEAR; the successor's wait is below)
+    if (look.clearFirst && arr === leads) {
+      const n = arr[i + 1];
+      if (n && (!only || (only(arr[i]) && only(n))) && !(look.repeatInPlace && repeats(arr[i], n))) {
+        const na = windowOf(n, undefined).appear;
+        if (w.vanish > na) w.vanish = Math.max(w.end + CLEAR.exit, Math.min(w.vanish, na + CLEAR_FIRST + CLEAR.overlap));
+      }
+    }
     // goneBy: gone by the cut (but never before its last word ends)
     if (look.goneBy !== undefined && w.appear < look.goneBy) w.vanish = Math.max(Math.min(w.vanish, look.goneBy), w.end);
     // (a cut before the repeat arrives: the older copy leaves by it, as any line does)
@@ -604,9 +626,18 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       if (!inPlace(j)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
     }
   }
-  // clearFirst: the older line started rising at the newer one's window (above);
-  // the newer one draws only once that rise is nearly done, so they never cross (an in-place repeat doesn't wait)
-  if (look.clearFirst) for (let j = 1; j < all2.length; j++) if (!inPlace(j)) all2[j].w = { ...all2[j].w, appear: all2[j].w.appear + CLEAR_FIRST };
+  // clearFirst: the older line started rising at the newer one's window (above); the newer one draws only once that
+  // rise is nearly done (CLEAR_FIRST), so they never cross, and later still while the older one fades, but at least
+  // CLEAR.lead before its own first word (CLEAR). Decided from the two lines' windows, not from what's on screen at
+  // t, so the wait holds after the older line has gone (it used to end there, and the newer line jumped ahead by
+  // CLEAR_FIRST). An in-place repeat doesn't wait.
+  if (look.clearFirst)
+    for (const d of all2) {
+      const i = leads.indexOf(d.l);
+      if (i < 1 || (d.w.replaces !== undefined && d.w.replaces === leads[i - 1])) continue;
+      const pv = (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
+      if (pv > d.w.appear) d.w = { ...d.w, appear: Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
+    }
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
   const qaRows = (globalThis as { __lyricRows?: unknown[] }).__lyricRows;
@@ -622,6 +653,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         ws: d.lay.rows.flatMap((r) => r.words.map((w) => +w.w.toFixed(2))),
         sp: +d.lay.space.toFixed(2),
       });
+  // QA: a page that defines window.__lyricWins gets each drawn lead line's window as drawn (when it arrives and
+  // leaves, its words' span, whether the call's look sets clearFirst), for hand-off tables (docs/09-lyrics.md)
+  const qaWins = (globalThis as { __lyricWins?: unknown[] }).__lyricWins;
+  if (qaWins)
+    for (const d of drawn)
+      qaWins.push({ line: d.l.words.map((w) => w.text).join(' '), section: d.l.section, appear: d.w.appear, vanish: d.w.vanish, first: d.w.first, end: d.w.end, clearFirst: !!look.clearFirst });
   // bottom-anchored: the block's last row sits on the anchor; 'high' hangs from it
   const place = (d: (typeof all2)[number]) => (look.place === 'high' ? anchorY - d.off : anchorY - d.off - blockH(d.lay) + d.lay.size);
   const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: look.backFont ?? 'serif' }, true), w }));
