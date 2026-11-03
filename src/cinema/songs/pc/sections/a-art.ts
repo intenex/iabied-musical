@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { fitText, drawFitted, type FitResult } from '../../../kit/fit.ts';
-import { mkCanvas, mkTexture, drawClipboardPaper } from '../../../heroes/pc-room.ts';
+import { mkCanvas, mkTexture, drawClipboardPaper, contactShadowMat } from '../../../heroes/pc-room.ts';
 import { PC } from '../palette.ts';
 import { SHARED, PC_INTRO } from '../copy.ts';
 
@@ -309,6 +309,55 @@ export class HallDust {
  * a sharpened cone of bare wood and a graphite point. Built in its own frame (x along the pencil, y up); place it
  * with `place(point, normal, angle)`.
  */
+/** the pencil's contact shadow (sweep 7): the shot's lamp (intro SHOT_LIGHT.log) casts real shadows, but it shines
+ *  almost along the pencil and the tubes' even fill swamps it, so the pencil floated. This is the soft occlusion
+ *  under it: a dark core where the flat facet touches (`core` m wide, `coreDark`), a soft penumbra round it (`soft` m
+ *  of blur, `softDark`), fading along the sharpened cone whose point stands clear of the desk; the decal is `w` m
+ *  wide and sits `off` m to the pencil's side away from the lamp (down the desk's slope), `lift` m over the facet it
+ *  lies on (the desk's painted skin is 0.6 mm over the point the pencil is placed on) */
+const PENCIL_SHADOW = { w: 0.03, core: 0.0035, coreDark: 0.8, soft: 0.0035, softDark: 0.68, off: 0.0035, lift: 0.0009 };
+function pencilShadowTex(L: number, cone: number) {
+  const S = PENCIL_SHADOW;
+  const PPM = 3000, len = L + cone + 0.03, W = Math.round(len * PPM), H = Math.round(S.w * PPM);
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, W, H);
+  const x0 = 0.015 * PPM, xb = x0 + L * PPM, xt = xb + cone * PPM, y = H / 2;
+  // the penumbra: a capsule the pencil's width, its far end tapering along the cone
+  c.filter = `blur(${(S.soft * PPM).toFixed(1)}px)`;
+  c.fillStyle = `rgba(255,255,255,${S.softDark})`;
+  const hw = 0.0042 * PPM;
+  c.beginPath();
+  c.moveTo(x0, y - hw);
+  c.lineTo(xb, y - hw);
+  c.lineTo(xt, y - hw * 0.25);
+  c.lineTo(xt, y + hw * 0.25);
+  c.lineTo(xb, y + hw);
+  c.lineTo(x0, y + hw);
+  c.closePath();
+  c.fill();
+  // the contact core along the body, thinning out into the cone (whose point is lifted off the desk)
+  c.filter = `blur(${(0.0006 * PPM).toFixed(1)}px)`;
+  const g = c.createLinearGradient(xb, 0, xb + cone * 0.7 * PPM, 0);
+  g.addColorStop(0, `rgba(255,255,255,${S.coreDark})`);
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = `rgba(255,255,255,${S.coreDark})`;
+  const hc = (S.core / 2) * PPM;
+  c.fillRect(x0 + 0.001 * PPM, y - hc, L * PPM - 0.001 * PPM, hc * 2);
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(xb, y - hc);
+  c.lineTo(xb + cone * 0.7 * PPM, y);
+  c.lineTo(xb, y + hc);
+  c.closePath();
+  c.fill();
+  c.filter = 'none';
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
 export class Pencil {
   readonly group = new THREE.Group();
   constructor(envMap: THREE.Texture) {
@@ -334,6 +383,12 @@ export class Pencil {
       m.rotation.x = Math.PI / 6;
       this.group.add(m);
     }
+    // its contact shadow on the surface it lies on (a decal a hair above it; PENCIL_SHADOW says why)
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(L + cone + 0.03, PENCIL_SHADOW.w), contactShadowMat(pencilShadowTex(L, cone)));
+    sh.rotation.x = -Math.PI / 2;
+    sh.position.set(cone / 2, -r * Math.cos(Math.PI / 6) + PENCIL_SHADOW.lift, PENCIL_SHADOW.off);
+    sh.renderOrder = 1;
+    this.group.add(sh);
   }
   /** lie on a surface at `p` (its normal `n`), turned `angle` rad about the normal */
   place(p: THREE.Vector3, n: THREE.Vector3, angle: number) {

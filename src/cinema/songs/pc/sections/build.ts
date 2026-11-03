@@ -131,6 +131,27 @@ const TIPS_GRADE = { bloom: 0.16, halation: 0.1 };
  *  stuck rods and the upturned lid read at that size: the share of the white-hot front, of the power (the heat map) and
  *  of the sparks it loses */
 const HALL_COOL = { white: 1, power: 0.78, sparks: 0.75, dur: 2.4 };
+/** D4 (sweep 7, lens B): the burning core lights the hall round it as the tubes die (it burned on its plinth lighting
+ *  nothing, a glowing prop pasted into a dark set). A warm lamp at the core's open top, under the upturned lid's front
+ *  rim (the hottest gas escaping there glows: the lid stops it lighting the ceiling), shining down and back over the
+ *  plinth, the floor and the desk: it rises with the cooling (HALL_COOL.dur) to `cd` (candela), warm white while the
+ *  core is still white-hot, then the burning orange (`amber`: its share of white-hot, so it isn't the alarm's red); it
+ *  breathes `breath` (share) at `breathHz`, slow and soft like embers, never a flicker. `from` and `aim` are m from the
+ *  core's centre (x along the hall, y up, z out of the face); the cone's half-angle `angle` rad with a soft `penumbra`;
+ *  it reaches `reach` m and casts shadows (the plinth's round its foot, the knobs' and levers' across the desk, the
+ *  core's own). Tried and dropped: lamps further out in front of the face lit the cut face flat and left the desk in
+ *  the core's shadow; lamps at its flanks barely lit anything a viewer sees */
+const HALL_GLOW = {
+  cd: 10,
+  amber: 0.3,
+  from: [0, 0.4, 0.15] as [number, number, number],
+  aim: [0, -1.1, -0.6] as [number, number, number],
+  angle: 1.4,
+  penumbra: 0.6,
+  reach: 6,
+  breath: 0.05,
+  breathHz: 0.6,
+};
 /** S2 (stalling): the graphite's glow (the embers pooled low must carry) and the red tips' flare (kept down: in the
  *  stall the tips sit in the xenon at the top, and the warm bottom should be the only warm thing) */
 const STALL_GLOW = 1.6;
@@ -292,6 +313,7 @@ interface St {
   page: THREE.Mesh;
   coreLight: THREE.PointLight;
   upLight: THREE.PointLight;
+  hallGlow: THREE.SpotLight;
   hand: OperatorHand;
   key: ShotLight;
   plates: Record<string, HTMLCanvasElement>;
@@ -469,6 +491,16 @@ const section: CinemaSection = {
     const coreLight = new THREE.PointLight(PC.heat, 0, CORE_REACH, 1.6);
     const upLight = new THREE.PointLight(PC.heatWhite, 0, UP_REACH, 1.6);
     ctx.group.add(coreLight, upLight);
+    // D4's burning glow over the hall (HALL_GLOW): in the scene from the start (castShadow fixed, so no recompiles),
+    // its shadow map drawn only while it shines
+    const hallGlow = new THREE.SpotLight(PC.heat, 0, HALL_GLOW.reach, HALL_GLOW.angle, HALL_GLOW.penumbra, 2);
+    hallGlow.castShadow = true;
+    hallGlow.shadow.mapSize.set(2048, 2048);
+    hallGlow.shadow.camera.near = 0.05;
+    hallGlow.shadow.bias = -0.0005;
+    hallGlow.shadow.normalBias = 0.01;
+    hallGlow.shadow.radius = 4;
+    ctx.group.add(hallGlow, hallGlow.target);
     // the operator's hand for the emergency stop
     const hand = await OperatorHand.create(cin);
     ctx.group.add(hand.group);
@@ -526,7 +558,7 @@ const section: CinemaSection = {
       rodOutT.set(r, lo);
     });
     const key = new ShotLight(ctx.group);
-    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hand, key, plates, rodIn, rodOrder, rodOutT, lastSheet: '' });
+    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hallGlow, hand, key, plates, rodIn, rodOrder, rodOutT, lastSheet: '' });
   },
 
   prepare(ctx, t) {
@@ -706,6 +738,17 @@ const section: CinemaSection = {
     const ul = st.upLight;
     ul.position.copy(core.group.localToWorld(core.anchor('plate').clone())).add(V(0, 0.02, 0.08));
     ul.intensity = fade * UP_KEY * hot * seg(t, D1 - 0.3, D1 + 0.5) * (1 + 0.3 * kickP);
+    // D4: the burning core lights the hall round it (HALL_GLOW), rising as it cools; dark with everything at D5
+    const glow = t >= D3 && t < D5 ? cool * (1 - HALL_GLOW.breath * (0.5 + 0.5 * noise1(t * HALL_GLOW.breathHz * 2, 7))) : 0;
+    const cc = core.group.localToWorld(core.anchor('center').clone());
+    const hg = st.hallGlow;
+    hg.position.copy(cc).add(V(...HALL_GLOW.from));
+    hg.target.position.copy(cc).add(V(...HALL_GLOW.aim));
+    hg.target.updateMatrixWorld();
+    hg.color.set(PC.heat).lerp(new THREE.Color(PC.heatWhite), Math.max(HALL_GLOW.amber, hot));
+    hg.intensity = HALL_GLOW.cd * glow;
+    hg.shadow.camera.far = HALL_GLOW.reach;
+    hg.shadow.autoUpdate = glow > 0 || hg.shadow.map === null;
 
     timer.pose(t - T.stop);
 

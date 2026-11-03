@@ -3,13 +3,13 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK } from '../look.ts';
+import { SUNG as ROOM_LOOK } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { PcRoom, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { drawTag, type TagSpec } from './v2-art.ts';
-import { Manual, PAGE, PAGE_REGION } from './v2-manual.ts';
+import { Manual, PAGE } from './v2-manual.ts';
 import { ShotLight } from './a-cam.ts';
 
 /**
@@ -39,6 +39,9 @@ import { ShotLight } from './a-cam.ts';
  */
 
 // ---------------------------------------------------------------- tweakables (seconds; cm on the core; 0..1)
+/** 16:9 S7 (FIG. 7): the lyric's left edge (frame fraction): the engraved label's strip reaches 72 px past its words, so
+ *  at 0.06 it came 43 px from the frame's side; at 0.071 it keeps 64 (look.ts LABEL_ROOM) */
+const S7_LYRIC_X = 0.071;
 /** cuts land this long before the line that opens the next shot */
 const CUT_LEAD = 0.1;
 /** how long video.ts's sectionAt keeps v2 on screen after its last line (its 0.25 s hold): the cut into build */
@@ -66,22 +69,41 @@ const SLAM_FLARE = 2.2;
 /** the manual lies open on the desk here (room x, m; s 0..1 from the board's face to the desk's front edge) */
 const MANUAL_AT = { x: 2.85, s: 0.52 };
 /** S3/S7: page regions the camera frames (u, v, w, h fractions of the page; regions may run off the page, which
- *  moves the page within the frame): 16:9 a = the head, title and panel 3a (the lyric sits high over the head),
- *  b = panel 3b and the loop under it; 9:16 pAll = the page sitting high (the lyric low on the desk), pPanels = the
- *  two panels. S7: l = the page right of centre (the lyric on the left), down = ALL THE WAY DOWN and its tick */
+ *  moves the page within the frame; the frame shows the region's height, so h > 1 or v < 0 leaves desk round the
+ *  page). The sung lines sit on the engraved label, low (sweep 7 pass 13: they were on MANUAL's paper scrim, so the
+ *  caps turned to lowercase sans at each cut in and out), so every figure is framed above the label's band (16:9 one
+ *  line, from 0.79 of the frame down; 9:16 two or three rows, from 0.73): 16:9 a = the head, the title and panel 3a
+ *  (3b's top under the label), b = panel 3b, the loop and the footnote, tilting down on "switches off"; 9:16 pAll =
+ *  the whole page in the top 0.69 of the frame (the label low on the desk under it), pPanels = a slow push to the page
+ *  from its head down (its footnote still clear of the label). S7: l = the page right of centre (the lyric on the
+ *  left), down = ALL THE WAY DOWN and its tick; 9:16 pAll = the whole page (the APPROVED ON PAPER stamp at the
+ *  foot) in the top 0.66, pDown = a slow push in, drifting right toward ALL THE WAY DOWN, the stamp still above the
+ *  label's three rows */
 const S3_FRAMES = {
-  a: { u: 0.04, v: -0.02, w: 0.92, h: 0.67 },
-  b: { u: 0.04, v: 0.27, w: 0.92, h: 0.67 },
-  pAll: { u: 0.0, v: 0.0, w: 1.0, h: 1.26 },
-  pPanels: { u: 0.02, v: 0.1, w: 0.96, h: 0.86 },
+  a: { u: 0.04, v: 0.0, w: 0.92, h: 0.72 },
+  b: { u: 0.04, v: 0.44, w: 0.92, h: 0.72 },
+  pAll: { u: -0.075, v: -0.044, w: 1.15, h: 1.45 },
+  pPanels: { u: -0.03, v: -0.01, w: 1.06, h: 1.36 },
 };
 const S7_FRAMES = {
   l: { u: -0.42, v: 0.0, w: 1.44, h: 1.0 },
   /** 16:9 can't isolate one panel of a tall page without losing the other, so it only leans in toward ALL THE WAY
    *  DOWN, keeping the page right of the lyric */
   down: { u: -0.24, v: 0.1, w: 1.3, h: 0.8 },
-  pAll: { u: 0.0, v: 0.0, w: 1.0, h: 1.26 },
+  pAll: { u: -0.08, v: -0.044, w: 1.16, h: 1.47 },
+  pDown: { u: -0.02, v: -0.005, w: 1.1, h: 1.4 },
 };
+/** S3/S7 on the label: it swaps one line for the next in place (kit clearFirst; the two never show at once) through
+ *  the figures and S4's lamp (FIG_SWAP), from FIG_CLEAR_LEAD s before the cut into each figure (the shot before:
+ *  S2, S6) and for FIG_CLEAR_HOLD s after the cut out of the run (S5, S8), so no line stacks over a page and the strip
+ *  holds one line's size across each cut. Both ends fall where one line is alone on the label in either mode (so
+ *  nothing moves when clearFirst comes on or goes off): 124.72 ("The brake is gone..."), 130.48 ("To stop it..."),
+ *  136.98 ("But each rod..."), 142.44 ("But slam them down..."). */
+const FIG_SWAP: ShotId[] = ['S3', 'S4', 'S7'];
+const FIG_SWAP_LEAD: ShotId[] = ['S2', 'S6'];
+const FIG_SWAP_HOLD: ShotId[] = ['S5', 'S8'];
+const FIG_CLEAR_LEAD = 0.8;
+const FIG_CLEAR_HOLD = 0.8;
 /** S1/S4: the curse panel raised in the frame (fraction of its height) so the lyric band falls under the lamp */
 const LAMP_LIFT = { wide: 0.12, close: 0.3, wideP: 0.05, closeP: 0.22 };
 /** S1/S4: the camera on the curse panel: from the left at `yaw`° (so the lamp is nearer than its label, and a rack
@@ -114,8 +136,10 @@ const BOIL_NEAR_P = { hw: 24, hh: 43, lift: -0.03, push: [1.75, 0.5], pull: 0.6,
 /** S7: the push to ALL THE WAY DOWN runs from S7_PUSH[0] before "all" to S7_PUSH[1] after its "down" (s; sweep 7:
  *  [0.2, 0.2] made it a 0.9 s move, 26 px a frame in 9:16 with a hard start and stop) */
 const S7_PUSH = [0.5, 0.7];
-/** S3: the tilt down to panel 3b runs from S3_TILT[0] before "switches" to S3_TILT[1] after "off" (s) */
-const S3_TILT = [0.6, 0.4];
+/** S3: the tilt down to panel 3b runs from S3_TILT[0] before "switches" to S3_TILT[1] after "off" (s; sweep 7 pass
+ *  13: the label's band under it moved the tilt's end down to the loop and the footnote, a longer move, so [0.6, 0.4]
+ *  tilted at 31 px a frame) */
+const S3_TILT = [0.8, 0.65];
 /** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
 const LYRIC_LIFT = 0.1;
 /** the room's light (pc-room state, as the rest of the film): reflections from a probe of the hall itself (chrome and
@@ -326,15 +350,14 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
         const a = onPage(manual, S3_FRAMES.pAll, 14, 30, asp, 1.0), b = onPage(manual, S3_FRAMES.pPanels, 12, 30, asp, 1.0);
         return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.page };
       }
-      const a = onPage(manual, S3_FRAMES.a, 16, 30, asp, 1.04), b = onPage(manual, S3_FRAMES.b, 14, 30, asp, 1.04);
+      const a = onPage(manual, S3_FRAMES.a, 16, 30, asp, 1.0), b = onPage(manual, S3_FRAMES.b, 14, 30, asp, 1.0);
       return { f: blend(a, b, minJerk(seg(t, T.switches - S3_TILT[0], T.off + S3_TILT[1]))), ap: APERTURE.page };
     }
     case 'S7': {
       // 16:9: the whole page right of centre (the lyric sits left, on the binder's open board), then in to ALL THE
       // WAY DOWN on "all the way down"; 9:16: the page, then its two panels
-      const R = PAGE_REGION.rod;
       if (P) {
-        const a = onPage(manual, S7_FRAMES.pAll, 14, 30, asp, 1.0), b = onPage(manual, R.both, 12, 30, asp, 1.04);
+        const a = onPage(manual, S7_FRAMES.pAll, 14, 30, asp, 1.0), b = onPage(manual, S7_FRAMES.pDown, 12, 30, asp, 1.0);
         return { f: blend(a, b, minJerk(seg(t, T.all - S7_PUSH[0], T.down2 + S7_PUSH[1]))), ap: APERTURE.page };
       }
       const a = onPage(manual, S7_FRAMES.l, 14, 30, asp, 1.0), b = onPage(manual, S7_FRAMES.down, 12, 30, asp, 1.0);
@@ -439,7 +462,8 @@ const section: CinemaSection = {
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
     if (!st) return { ...ROOM_LOOK };
-    const s = shotAt(st.T, t).s;
+    const sh = shotAt(st.T, t);
+    const s = sh.s;
     // low everywhere (so a line handed across a cut never jumps), the shots composed to keep the band clear;
     // 16:9's FIG. 7 sits right of centre with the lyric low on the left, over the binder's open board
     const P = ctx.cin.portrait;
@@ -448,9 +472,12 @@ const section: CinemaSection = {
     // holds v2 for HANDOFF_HOLD after its last line
     const L = ctx.clock.linesIn('v2');
     const goneBy = P && L.length ? L[L.length - 1].t1 + HANDOFF_HOLD : undefined;
-    if (s === 'S3') return { ...MANUAL_LOOK, place: 'low', goneBy };
-    if (s === 'S7') return P ? { ...MANUAL_LOOK, place: 'low', goneBy } : { ...ROOM_LOOK, place: 'low', x: 0.06, align: 'left', width: 0.32 };
-    return { ...ROOM_LOOK, place: 'low', goneBy };
+    // the figures and S4's lamp swap lines in place on the label (FIG_SWAP), from just before the cut into S3/S7 to
+    // just after the run's cuts out
+    const swap = FIG_SWAP.includes(s) || (FIG_SWAP_LEAD.includes(s) && sh.b - t <= FIG_CLEAR_LEAD) || (FIG_SWAP_HOLD.includes(s) && t - sh.a < FIG_CLEAR_HOLD);
+    const clear = swap ? { clearFirst: true } : {};
+    if (s === 'S7' && !P) return { ...ROOM_LOOK, place: 'low', x: S7_LYRIC_X, align: 'left', width: 0.32, ...clear };
+    return { ...ROOM_LOOK, place: 'low', goneBy, ...clear };
   },
 };
 export default section;

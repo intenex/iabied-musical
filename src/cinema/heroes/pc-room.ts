@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Cinema } from '../cinema.ts';
 import { fitText, drawFitted, withoutTextAudit, type FitOptions } from '../kit/fit.ts';
 import { loadFonts } from '../../motion/fonts.ts';
@@ -147,6 +148,29 @@ const POOL = { angle: 0.34, penumbra: 0.75 };
  *  and the rail and pens throw soft shadows a centimetre or two below them; the cone (rad) and its edge's softness;
  *  warm, like a tungsten hood lamp; `decay` gentler than the inverse square, so the paper's foot doesn't go black */
 const CHART_KEY = { from: [-0.16, 0.6, 0.55] as const, aim: 0.06, angle: 0.42, penumbra: 1, decay: 1.2, color: '#FFF1DE', shadowMap: 1024 };
+/** the clipboard (sweep 7): masonite hardboard (fibre speckle, a worn lighter rim, a satin face); a pressed-steel spring
+ *  clip riveted at its top (satin nickel, rough enough that a close key doesn't clip it: it was a mirror-chrome box); two sheets under the top one,
+ *  their edges a few mm proud at the sides and the foot (dx, dz m; turn rad; tone) */
+const CLIPBOARD = {
+  /** its contact shadow on the desk (sweep 7: the overhead key's shadow map is too coarse for a 6 mm board and the
+   *  tubes' even fill swamps the shot's lamp, so the board sat pasted on the enamel): a tight dark rim where the board
+   *  meets the desk (`rim` m of blur, `rimDark`), and a soft drop shadow (`soft` m of blur, `softDark`) set `off` m right
+   *  and down the slope, away from the lamp above and to the left */
+  shadow: { rim: 0.0012, rimDark: 0.7, soft: 0.007, softDark: 0.6, off: [0.004, 0.005] as [number, number] },
+  board: '#5A3D25',
+  steel: '#A3A19A',
+  steelRough: 0.5,
+  under: [
+    { dx: 0.0032, dz: 0.003, turn: -0.012, tone: '#E3DAC4' },
+    { dx: -0.0022, dz: 0.004, turn: 0.008, tone: '#D8CEB6' },
+  ],
+};
+/** THE GAUGE's twin's empty mounting plate (intro, v1, v2: before the AI MIND twin is bolted on in the def): it was
+ *  a bare black slab mid-frame in intro S3 UNIT 4. Now the fitters have primed it (`primer`, matte, sprayed in
+ *  passes; `w` × `h` m, the plate inside its rim) and marked it out like the AI bay (AI_BAY): grease-pencil corners
+ *  at the twin's outline (`outline` m), a centre cross, its four bolt holes drilled to bright steel (`holes` m from
+ *  the centre). Paint only; hidden whenever a twin is mounted (def, hook, build, v3, final unchanged) */
+const AI_GAUGE_BAY = { w: 0.596, h: 0.836, primer: '#606C66', marks: 0.6, outline: [0.32, 0.54] as const, holes: [0.118, 0.218] as const };
 /** state.ceilingGlow: the glow's strength at full tubes, its size (r² in m², and squeezed along the fixture) */
 const CEIL_GLOW = { gain: 0.5, r2: 0.12, stretch: 0.55, bounce: 0.3 };
 /** state.roomEnv: where the hall's reflection probe sits (the operators' place), and its reflection gain */
@@ -440,6 +464,94 @@ const PAINT = {
  *  plates' edges under the paint */
 const AI_BAY = { inset: 0.012, fresh: 0.55, gloss: 0.16, marks: 0.42, blanks: 0.16 };
 
+/** the desk's wear at macro size (sweep 7, critic-w2 #8): its painted skin is PAINT.ppm over 12.6 m, too coarse for
+ *  scuffs in the E-STOP and LOG macros, so a tiling layer lies a hair over the paint (`lift` m, under the contact
+ *  shadows): hairline scratches, most along the desk (sleeves, binders and clipboards slide sideways; `across` of
+ *  them run down the slope), light where the clearcoat is cut (`light`) and dark where grime sits in them (`dark`),
+ *  and faint dull wipes (`wipes`, `wipeA`). `tile` m per repeat at `ppm`. `rest`: the polish dulled where hands rest
+ *  (roughness added at the front of each working panel). `ring`: a tea ring where the mug stood before (offset from
+ *  the mug, m along the desk and down the slope; its radius and strength) */
+const DESK_WEAR = {
+  tile: 0.5,
+  ppm: 2048,
+  lift: 0.00015,
+  scratches: 1200,
+  across: 0.12,
+  light: 0.26,
+  dark: 0.18,
+  wipes: 12,
+  wipeA: 0.07,
+  rest: 0.16,
+  ring: { dx: -0.11, ds: 0.05, r: 0.0385, a: 0.3 },
+};
+
+function deskWearTex() {
+  const S = DESK_WEAR, N = Math.round(S.tile * S.ppm);
+  const [cv, c] = mkCanvas(N, N);
+  const tiled = (fn: (ox: number, oy: number) => void) => {
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) fn(ox, oy);
+  };
+  for (let k = 0; k < S.wipes; k++) {
+    const x = h2(k, 911) * N, y = h2(k, 912) * N, rx = (0.05 + 0.12 * h2(k, 913)) * S.ppm, ry = rx * (0.2 + 0.25 * h2(k, 914));
+    tiled((ox, oy) => {
+      c.save();
+      c.translate(x + ox, y + oy);
+      c.scale(1, ry / rx);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(196,204,200,${S.wipeA})`);
+      g.addColorStop(1, 'rgba(196,204,200,0)');
+      c.fillStyle = g;
+      c.fillRect(-rx, -rx, rx * 2, rx * 2);
+      c.restore();
+    });
+  }
+  c.lineCap = 'round';
+  for (let k = 0; k < S.scratches; k++) {
+    const x = h2(k, 921) * N, y = h2(k, 922) * N;
+    const len = (0.002 + 0.032 * h2(k, 923) ** 2) * S.ppm;
+    const a = (h2(k, 924) < S.across ? Math.PI / 2 : 0) + (h2(k, 925) - 0.5) * 0.35;
+    const light = h2(k, 926) < 0.65;
+    const v = 0.35 + 0.65 * h2(k, 927);
+    c.strokeStyle = light ? `rgba(214,222,218,${S.light * v})` : `rgba(6,10,9,${S.dark * v})`;
+    c.lineWidth = 0.8 + 1.3 * h2(k, 928) ** 2;
+    const dx = Math.cos(a) * len, dy = Math.sin(a) * len, bow = (h2(k, 929) - 0.5) * len * 0.15;
+    tiled((ox, oy) => {
+      if (x + ox < -len || x + ox > N + len || y + oy < -len || y + oy > N + len) return;
+      c.beginPath();
+      c.moveTo(x + ox - dx / 2, y + oy - dy / 2);
+      c.quadraticCurveTo(x + ox - Math.sin(a) * bow, y + oy + Math.cos(a) * bow, x + ox + dx / 2, y + oy + dy / 2);
+      c.stroke();
+    });
+  }
+  return mkTexture(cv, true, true);
+}
+
+/** the tea ring (DESK_WEAR.ring) on a 0.1 m decal: a thin broken ring, darker where the tea pooled at its foot */
+function mugRingTex() {
+  const R = DESK_WEAR.ring, P = 2560, N = Math.round(0.1 * P);
+  const [cv, c] = mkCanvas(N, N);
+  const r = R.r * P;
+  for (let k = 0; k < 220; k++) {
+    const a0 = (k / 220) * Math.PI * 2, a1 = ((k + 1.2) / 220) * Math.PI * 2;
+    const pool = 0.5 + 0.5 * Math.cos(a0 - 1.9);
+    const gap = a0 > 4.3 && a0 < 4.9 ? 0.15 : 1;
+    const w = (1.4 + 2.2 * pool + 0.8 * h2(k, 931)) * gap;
+    c.strokeStyle = `rgba(86,52,22,${R.a * (0.45 + 0.55 * pool) * gap * (0.8 + 0.2 * h2(k, 932))})`;
+    c.lineWidth = w;
+    c.beginPath();
+    c.arc(N / 2, N / 2, r + (h2(k, 933) - 0.5) * 0.8, a0, a1);
+    c.stroke();
+  }
+  const g = c.createRadialGradient(N / 2, N / 2, r * 0.2, N / 2, N / 2, r);
+  g.addColorStop(0, 'rgba(86,52,22,0)');
+  g.addColorStop(1, `rgba(86,52,22,${R.a * 0.12})`);
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(N / 2, N / 2, r, 0, Math.PI * 2);
+  c.fill();
+  return mkTexture(cv);
+}
+
 function paintEnamel(c: CanvasRenderingContext2D, r: CanvasRenderingContext2D, W: number, H: number, PPM: number, seed: number, base: string = PC.enamel) {
   c.fillStyle = base;
   c.fillRect(0, 0, W, H);
@@ -619,6 +731,90 @@ export function drawClipboardPaper(c: CanvasRenderingContext2D, w: number, h: nu
   c.stroke();
 }
 
+/** a soft shadow decal's material: black through an alpha map (white = full shadow), drawn over the surface it lies on */
+export function contactShadowMat(alpha: THREE.Texture) {
+  return new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: alpha, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+/** the clipboard's contact shadow (CLIPBOARD.shadow) on a 0.30 × 0.39 m decal centred under the 0.24 × 0.33 m board */
+function clipboardShadowTex() {
+  const PPM = 1600, W = Math.round(0.3 * PPM), H = Math.round(0.39 * PPM);
+  const [cv, c] = mkCanvas(W, H);
+  const S = CLIPBOARD.shadow;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, W, H);
+  const rect = (dx: number, dz: number, grow: number) => {
+    const w = (0.24 + grow) * PPM, h = (0.33 + grow) * PPM, r = 0.004 * PPM;
+    const x = W / 2 - w / 2 + dx * PPM, y = H / 2 - h / 2 + dz * PPM;
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    c.fill();
+  };
+  c.filter = `blur(${(S.soft * PPM).toFixed(1)}px)`;
+  c.fillStyle = `rgba(255,255,255,${S.softDark})`;
+  rect(S.off[0], S.off[1], 0.002);
+  c.filter = `blur(${(S.rim * PPM).toFixed(1)}px)`;
+  c.fillStyle = `rgba(255,255,255,${S.rimDark})`;
+  rect(0, 0, 0.001);
+  c.filter = 'none';
+  return mkTexture(cv, false);
+}
+
+/** the clipboard's masonite (CLIPBOARD.board): fibre speckle, faint long fibres, a worn lighter rim, a few scuffs */
+function hardboardTex() {
+  const W = 384, H = 528;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = CLIPBOARD.board;
+  c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9000; i++) {
+    const v = h2(i, 3);
+    c.fillStyle = v > 0.5 ? `rgba(255,226,180,${0.03 + 0.05 * h2(i, 4)})` : `rgba(20,10,4,${0.05 + 0.07 * h2(i, 4)})`;
+    c.fillRect(h2(i, 1) * W, h2(i, 2) * H, 1 + h2(i, 5) * 1.5, 1);
+  }
+  c.lineWidth = 1;
+  for (let i = 0; i < 160; i++) {
+    const x = h2(i, 11) * W, y = h2(i, 12) * H, a = (h2(i, 13) - 0.5) * 0.6, l = 6 + h2(i, 14) * 18;
+    c.strokeStyle = h2(i, 15) > 0.5 ? 'rgba(255,220,170,0.05)' : 'rgba(30,16,6,0.06)';
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    c.stroke();
+  }
+  // the rim, rubbed lighter by hands and the desk
+  for (let k = 0; k < 14; k++) {
+    c.strokeStyle = `rgba(214,170,120,${0.05 * (1 - k / 14)})`;
+    c.strokeRect(k + 0.5, k + 0.5, W - 2 * k - 1, H - 2 * k - 1);
+  }
+  // scuffs: short pale arcs
+  for (let i = 0; i < 12; i++) {
+    c.strokeStyle = 'rgba(230,196,150,0.08)';
+    c.lineWidth = 1 + h2(i, 31) * 2;
+    c.beginPath();
+    c.arc(h2(i, 32) * W, h2(i, 33) * H, 10 + h2(i, 34) * 30, h2(i, 35) * 6, h2(i, 35) * 6 + 0.4 + h2(i, 36) * 0.6);
+    c.stroke();
+  }
+  return mkTexture(cv);
+}
+/** a plain log sheet under the top one (CLIPBOARD.under): its tone, the ruling's ends, a handled edge */
+function underSheetTex(tone: string, seed: number) {
+  const W = 256, H = 362;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = tone;
+  c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(70,90,120,0.22)';
+  c.lineWidth = 1;
+  for (let y = H * 0.16; y < H * 0.95; y += H * 0.034) {
+    c.beginPath();
+    c.moveTo(W * 0.06, y);
+    c.lineTo(W * 0.94, y);
+    c.stroke();
+  }
+  for (let k = 0; k < 4; k++) {
+    c.strokeStyle = `rgba(90,70,40,${0.05 * (1 - k / 4) * (1 + 0.3 * seed)})`;
+    c.strokeRect(k + 0.5, k + 0.5, W - 2 * k - 1, H - 2 * k - 1);
+  }
+  return mkTexture(cv);
+}
+
 // ---------------------------------------------------------------- canvas pieces
 export class CanvasPiece {
   canvas: HTMLCanvasElement;
@@ -765,6 +961,7 @@ export class PcRoom {
   private chartLamp!: THREE.MeshStandardMaterial;
   private chartKey!: THREE.SpotLight;
   private chartKeyAt = 1;
+  private aiGaugeBay!: THREE.Group;
   private shutter!: THREE.Mesh;
   private signMat!: THREE.MeshStandardMaterial;
   private anchors = new Map<string, THREE.Vector3>();
@@ -1293,6 +1490,13 @@ export class PcRoom {
     }
     // a mug of tea gone cold beside the rod levers (white enamel with a chipped rim)
     const mg = this.onDesk(ROOM.at.rods + 0.78, 0.62, 0);
+    {
+      const R = DESK_WEAR.ring, deskLen = Math.hypot(ROOM.board.deskFrontZ, ROOM.board.faceY0 - ROOM.board.deskFrontY);
+      const rg = this.onDesk(ROOM.at.rods + 0.78 + R.dx, 0.62 + R.ds / deskLen, 0.0006 + DESK_WEAR.lift * 1.5);
+      const ring = this.addMesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshStandardMaterial({ map: mugRingTex(), transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), rg);
+      ring.rotation.x = -Math.PI / 2;
+      ring.renderOrder = -1;
+    }
     const mugMat = new THREE.MeshPhysicalMaterial({ color: '#E9E6DE', roughness: 0.3, clearcoat: 0.6 });
     const body = new THREE.LatheGeometry([new THREE.Vector2(0.0, 0), new THREE.Vector2(0.038, 0), new THREE.Vector2(0.04, 0.005), new THREE.Vector2(0.04, 0.09), new THREE.Vector2(0.036, 0.092), new THREE.Vector2(0.036, 0.012)], 32);
     this.addMesh(body, mugMat, mg);
@@ -1660,6 +1864,19 @@ export class PcRoom {
       r.fillStyle = rw;
       r.fillRect(0, H - 0.09 * PPM, W, 0.09 * PPM);
       for (let j = 0; j < 260; j++) chip(c, r, h2(j, 61) * W, H - (0.001 + 0.015 * h2(j, 62) ** 2) * PPM, (0.001 + 0.005 * h2(j, 63) ** 3) * PPM, 2000 + j);
+      // the polish dulled where hands rest, at the front of each working panel (DESK_WEAR.rest)
+      for (const ax of [ROOM.at.chart, ROOM.at.rods, ROOM.at.crt, ROOM.at.gauge, ROOM.at.curses, ROOM.at.specimen, ROOM.at.timer]) {
+        const x = (ax - B.x0) * PPM, y = H * 0.8, rx = 0.32 * PPM, ry = 0.16 * PPM;
+        r.save();
+        r.translate(x, y);
+        r.scale(1, ry / rx);
+        const g = r.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g.addColorStop(0, `rgba(255,255,255,${DESK_WEAR.rest})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        r.fillStyle = g;
+        r.fillRect(-rx, -rx, rx * 2, rx * 2);
+        r.restore();
+      }
       for (let k = 0; k <= len / SEC + 1e-6; k++) {
         const x = k * SEC * PPM;
         c.fillStyle = 'rgba(8,12,10,0.8)';
@@ -1670,6 +1887,13 @@ export class PcRoom {
       const plane = this.addMesh(new THREE.PlaneGeometry(len, deskLen), mat, g);
       plane.rotation.x = -Math.PI / 2;
       this.structure.add(plane);
+      // the fine wear (DESK_WEAR), a tiling layer a hair over the paint, drawn before the contact shadows
+      const wt = deskWearTex();
+      wt.repeat.set(len / DESK_WEAR.tile, deskLen / DESK_WEAR.tile);
+      const wm = new THREE.MeshStandardMaterial({ map: wt, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, ...env });
+      const wearLayer = this.addMesh(new THREE.PlaneGeometry(len, deskLen), wm, g, 0, DESK_WEAR.lift, 0);
+      wearLayer.rotation.x = -Math.PI / 2;
+      wearLayer.renderOrder = -1;
     }
 
     // ---- the kick plates: cabinet doors with louvres, chrome handles, shoe scuffs
@@ -2139,6 +2363,87 @@ export class PcRoom {
     this.anchors.set('crt', new THREE.Vector3(x, y, 0.05));
   }
 
+  /** AI_GAUGE_BAY: the twin's empty plate primed and marked out (hidden in update() once a twin is in) */
+  private buildAiGaugeBay(x: number, y: number) {
+    const A = AI_GAUGE_BAY;
+    const g = new THREE.Group();
+    g.position.set(x, y, 0.003);
+    this.group.add(g);
+    this.aiGaugeBay = g;
+    const ppm = 1400, W = Math.round(A.w * ppm), H = Math.round(A.h * ppm);
+    const [cv, c] = mkCanvas(W, H);
+    const X = (m: number) => W / 2 + m * ppm, Y = (m: number) => H / 2 - m * ppm, px = (m: number) => m * ppm;
+    // the primer, sprayed in passes, a little mottled
+    c.fillStyle = A.primer;
+    c.fillRect(0, 0, W, H);
+    for (let k = 0; k < 9; k++) {
+      const yy = H * h2(k, 71), hh = px(0.03 + 0.06 * h2(k, 72));
+      c.fillStyle = h2(k, 73) > 0.5 ? 'rgba(255,255,246,0.03)' : 'rgba(16,24,20,0.04)';
+      c.fillRect(0, yy, W, hh);
+    }
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = h2(i, 74) > 0.5 ? 'rgba(255,255,246,0.05)' : 'rgba(10,16,12,0.06)';
+      c.fillRect(h2(i, 75) * W, h2(i, 76) * H, 1.5, 1.5);
+    }
+    // the masking tape's edge: a fine ridge, lit on top, shadowed under
+    c.lineWidth = 2;
+    c.strokeStyle = 'rgba(255,255,248,0.2)';
+    c.beginPath();
+    c.moveTo(1, H - 1);
+    c.lineTo(1, 1);
+    c.lineTo(W - 1, 1);
+    c.stroke();
+    c.strokeStyle = 'rgba(6,10,8,0.35)';
+    c.beginPath();
+    c.moveTo(W - 1, 1);
+    c.lineTo(W - 1, H - 1);
+    c.lineTo(1, H - 1);
+    c.stroke();
+    // the four bolt holes, drilled through the paint to bright steel
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const hx = X(sx * A.holes[0]), hy = Y(sy * A.holes[1]);
+      c.fillStyle = 'rgba(196,200,196,0.9)';
+      c.beginPath();
+      c.arc(hx, hy, px(0.0062), 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#0d100f';
+      c.beginPath();
+      c.arc(hx, hy + 0.6, px(0.0042), 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(255,255,250,0.5)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(hx, hy, px(0.0058), Math.PI * 1.05, Math.PI * 1.75);
+      c.stroke();
+    }
+    // the fitters' grease pencil: corner marks, a centre cross with its ring, each stroke a little wobbly
+    const wax = (pts: [number, number][], seed: number) => {
+      c.strokeStyle = `rgba(238,228,196,${A.marks})`;
+      c.lineWidth = px(0.0026);
+      c.lineCap = 'round';
+      c.beginPath();
+      pts.forEach(([mx, my], k) => {
+        const jx = (h2(seed, k, 1) - 0.5) * px(0.0012), jy = (h2(seed, k, 2) - 0.5) * px(0.0012);
+        if (k) c.lineTo(X(mx) + jx, Y(my) + jy);
+        else c.moveTo(X(mx) + jx, Y(my) + jy);
+      });
+      c.stroke();
+    };
+    const ix = A.outline[0] / 2, iy = A.outline[1] / 2, L = 0.045;
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], k) => wax([[sx * (ix - L), sy * iy], [sx * ix, sy * iy], [sx * ix, sy * (iy - L)]], 10 + k));
+    wax([[-0.03, 0.06], [0.03, 0.06]], 20);
+    wax([[0, 0.09], [0, 0.03]], 21);
+    {
+      c.strokeStyle = `rgba(238,228,196,${A.marks * 0.9})`;
+      c.lineWidth = px(0.0022);
+      c.beginPath();
+      c.ellipse(X(0) + 1, Y(0.06), px(0.012), px(0.0115), 0.3, 0.2, Math.PI * 2.05);
+      c.stroke();
+    }
+    const mat = new THREE.MeshPhysicalMaterial({ map: mkTexture(cv), roughness: 0.66, clearcoat: 0.12, clearcoatRoughness: 0.55, envMapIntensity: 0.4 });
+    this.addMesh(new THREE.PlaneGeometry(A.w, A.h), mat, g, 0, 0, 0.0002);
+  }
+
   private buildGaugeSlots() {
     const M = this.mats;
     const S = ROOM.slot;
@@ -2154,6 +2459,7 @@ export class PcRoom {
       slot.position.set(x, y, 0.003);
       this.group.add(slot);
       this.anchors.set(key, new THREE.Vector3(x, y, 0.05));
+      if (key === 'gaugeAI') this.buildAiGaugeBay(x, y);
     }
     // builder D's timer plate
     {
@@ -2335,15 +2641,60 @@ export class PcRoom {
     lp.rotation.x = -Math.PI / 2;
     lpG.add(lp);
 
-    // the clipboard: hardboard and a steel clip, lying on the desk under the CRT
+    // the clipboard: masonite hardboard, two sheets under the log, a pressed-steel spring clip (CLIPBOARD), lying on
+    // the desk under the CRT
     const cb = this.onDesk(ROOM.at.crt, 0.5, 0.003);
     cb.rotation.z = 0;
-    const board = new THREE.MeshStandardMaterial({ color: '#6b4a2e', roughness: 0.7 });
+    const board = new THREE.MeshStandardMaterial({ color: '#ffffff', map: hardboardTex(), roughness: 0.6, envMapIntensity: 0.25 });
     this.addMesh(new RoundedBoxGeometry(0.24, 0.006, 0.33, 2, 0.003), board, cb, 0, 0, 0);
+    // its contact shadow, a decal a hair over the desk's painted skin (the board's foot is 3 mm under its centre; the
+    // paint plane lies 0.6 mm over the desk's face)
+    {
+      const sh = this.addMesh(new THREE.PlaneGeometry(0.3, 0.39), contactShadowMat(clipboardShadowTex()), cb, 0, -0.003 + 0.0006 + 0.0003, 0);
+      sh.rotation.x = -Math.PI / 2;
+      sh.renderOrder = 1;
+    }
+    CLIPBOARD.under.forEach((u, k) => {
+      const m = new THREE.MeshStandardMaterial({ map: underSheetTex(u.tone, k), roughness: 0.92, envMapIntensity: 0.15 });
+      const sh = this.addMesh(new THREE.PlaneGeometry(0.21, 0.297), m, cb, u.dx, 0.0033 - 0.0002 * k, 0.012 + u.dz);
+      sh.rotation.set(-Math.PI / 2, 0, u.turn);
+    });
     const sheetMat = new THREE.MeshStandardMaterial({ map: this.clipboard.texture, roughness: 0.9, envMapIntensity: 0.2 });
     const sheet = this.addMesh(new THREE.PlaneGeometry(0.21, 0.297), sheetMat, cb, 0, 0.0035, 0.012);
     sheet.rotation.x = -Math.PI / 2;
-    this.addMesh(new RoundedBoxGeometry(0.1, 0.014, 0.035, 2, 0.004), M.chrome, cb, 0, 0.008, -0.145);
+    {
+      const steel = new THREE.MeshStandardMaterial({ color: CLIPBOARD.steel, metalness: 1, roughness: CLIPBOARD.steelRough, envMapIntensity: 0.9 });
+      // the base plate riveted to the board above the sheets' heads, and its two domed rivets
+      this.addMesh(new RoundedBoxGeometry(0.104, 0.0012, 0.026, 1, 0.0005), steel, cb, 0, 0.0036, -0.152);
+      for (const sx of [-1, 1]) {
+        const rv = this.addMesh(new THREE.SphereGeometry(0.0028, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), steel, cb, sx * 0.04, 0.0042, -0.158);
+        rv.scale.y = 0.45;
+      }
+      // the hinge's rolled barrel
+      const barrel = this.addMesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.086, 20), steel, cb, 0, 0.0078, -0.147);
+      barrel.rotation.z = Math.PI / 2;
+      // the jaw and its thumb lever: one pressed strip bent over the barrel, its lip pinching the sheets above the
+      // log's header (z, y in m)
+      const pts: [number, number][] = [[-0.1665, 0.0128], [-0.161, 0.0136], [-0.154, 0.0128], [-0.149, 0.0118], [-0.145, 0.0116], [-0.141, 0.0108], [-0.137, 0.0093], [-0.133, 0.0072], [-0.13, 0.0054], [-0.1278, 0.0044]];
+      const T = 0.0008, P = pts.map(([z, y]) => new THREE.Vector2(-z, y));
+      const top: THREE.Vector2[] = [], bot: THREE.Vector2[] = [];
+      P.forEach((p, i) => {
+        const d = P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize();
+        const n = new THREE.Vector2(-d.y, d.x);
+        top.push(p.clone().addScaledVector(n, T / 2));
+        bot.push(p.clone().addScaledVector(n, -T / 2));
+      });
+      const W = 0.092;
+      const jaw = new THREE.ExtrudeGeometry(new THREE.Shape([...top, ...bot.reverse()]), { depth: W, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0002, bevelSegments: 2, curveSegments: 4 });
+      jaw.rotateY(Math.PI / 2);
+      jaw.translate(-W / 2, 0, 0);
+      // smooth shading along the bend (the extrusion's normals are per facet: it read as flat bands)
+      jaw.deleteAttribute('normal');
+      jaw.deleteAttribute('uv');
+      const jawS = mergeVertices(jaw, 1e-5);
+      jawS.computeVertexNormals();
+      this.addMesh(jawS, steel, cb, 0, 0, 0);
+    }
     cb.updateMatrixWorld(true);
     this.anchors.set('clipboard', cb.localToWorld(new THREE.Vector3(0, 0.004, 0.012)));
     this.anchors.set('clipboardClip', cb.localToWorld(new THREE.Vector3(0, 0.015, -0.145)));
@@ -2673,6 +3024,8 @@ export class PcRoom {
     this.chartLamp.emissiveIntensity = clamp01(s.chart?.light ?? 0.15) * 0.6;
     // lux at the pens' row, whatever the distance (decay CHART_KEY.decay)
     this.chartKey.intensity = Math.max(0, s.chart?.key ?? 0) * Math.pow(this.chartKeyAt, CHART_KEY.decay);
+    // the twin's empty plate: primed and marked only while no twin is bolted on
+    this.aiGaugeBay.visible = this.slots.gaugeAI.children.length === 0;
 
     // ---- annunciator band, clock, chairs
     {

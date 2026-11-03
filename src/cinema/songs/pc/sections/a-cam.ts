@@ -41,14 +41,26 @@ export function rodsBefore(room: PcRoom) {
  */
 export class ShotLight {
   readonly light = new THREE.SpotLight('#F3F6FF', 0, 9, 0.5, 1, 2);
-  constructor(parent: THREE.Object3D) {
-    this.light.castShadow = false;
-    parent.add(this.light, this.light.target);
+  /** `shadows`: the light casts real shadows (a 2048 map fitted to each set()); how dark they fall is per set()'s
+   *  `shadow` (0 = none: the map isn't drawn and the picture is exactly as without). Only the intro asks for it, so
+   *  the light's shader programs are the same in every shot (no recompiles at the cuts) */
+  constructor(parent: THREE.Object3D, o: { shadows?: boolean } = {}) {
+    const L = this.light;
+    L.castShadow = !!o.shadows;
+    if (o.shadows) {
+      L.shadow.mapSize.set(2048, 2048);
+      L.shadow.bias = -0.0003;
+      L.shadow.normalBias = 0.0015;
+      L.shadow.radius = 3;
+      L.shadow.intensity = 0;
+    }
+    parent.add(L, L.target);
   }
   /** pool light on `at` (`lux`: the light arriving there, whatever the distance) from above it (`from`, default:
    *  the panel light's valance over the board, 3 m up and 0.45 m out, so its glint on the glossy face lands above
-   *  the frame), the cone `angle` (rad) and its edge's softness `penumbra` (0..1) */
-  set(at: THREE.Vector3, lux: number, o: { from?: THREE.Vector3; angle?: number; penumbra?: number } = {}) {
+   *  the frame), the cone `angle` (rad) and its edge's softness `penumbra` (0..1); `shadow` 0..1 how dark its
+   *  shadows fall (a light built with `shadows` only) */
+  set(at: THREE.Vector3, lux: number, o: { from?: THREE.Vector3; angle?: number; penumbra?: number; shadow?: number } = {}) {
     const L = this.light;
     L.position.copy(o.from ?? new THREE.Vector3(at.x, 3.0, 0.45));
     L.target.position.copy(at);
@@ -56,8 +68,18 @@ export class ShotLight {
     L.angle = o.angle ?? 0.5;
     L.penumbra = o.penumbra ?? 1;
     L.intensity = lux * L.position.distanceToSquared(at);
+    if (L.castShadow) {
+      const d = L.position.distanceTo(at);
+      const k = o.shadow ?? 0;
+      L.shadow.intensity = k;
+      L.shadow.camera.near = Math.max(0.05, d * 0.4);
+      L.shadow.camera.far = d * 2.5;
+      // draw the map only while it shows (and once, so the shader never samples an empty one)
+      L.shadow.autoUpdate = k > 0 || L.shadow.map === null;
+    }
   }
   off() {
     this.light.intensity = 0;
+    if (this.light.castShadow) this.light.shadow.intensity = 0;
   }
 }
