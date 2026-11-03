@@ -13,6 +13,7 @@ import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { NightBoard } from './final-board.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
+import { pullBack, forgePull, pullClock, L_WIDE_LEAD, type PullClock } from './v2-pull.ts';
 import { voiceWords } from './talk.ts';
 import { easeIO, minJerk } from '../../../kit/motion.ts';
 
@@ -55,25 +56,15 @@ const POOL_ON = 0.12;
 /** L: the forge diorama on the velvet, before rung 1 (world), its scale */
 const FORGE_AT = new THREE.Vector3(-5.6, 0, 3.2);
 const FORGE_SCALE = 0.42;
-/** L: the pull-back: from v2a's last framing (forge-local, scaled) to the whole line of pools */
-const L_START = { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 } };
+/** L: the pull-back from G's framing to the whole forge diorama: L_START, L_MID, L_PULL_AFTER, L_MID_HOLD and
+ *  L_WIDE_LEAD live in ./v2-pull.ts (one move on one clock across the match cut v2a G → v2b L) */
 /** L: the diorama's hearth (a little lower than in v2a: from out here its flames bloom) */
 const L_HEARTH = 0.7;
-/** L, through "mind": the whole forge diorama with its rip glowing above it (forge-local, scaled) */
-const L_MID = { l: { pos: new THREE.Vector3(0.6, 2.2, 6.2), tgt: new THREE.Vector3(0.1, 1.15, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.2, 2.4, 8.4), tgt: new THREE.Vector3(0.0, 1.35, -0.6), fov: 58 } };
 const L_END = { l: { pos: new THREE.Vector3(0.4, 9.6, 16.4), tgt: new THREE.Vector3(7.2, -0.8, -4.4), fov: 37 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
-/** L: the move to L_MID starts on the cut into v2b, which the film puts this long before "That's" (video.ts
- *  sectionAt's LEAD; it used to start at the section's clock range, a second before the cut, so the shot opened
- *  mid-move), and lands on the forge L_MID_HOLD before the cut on "more", on a smoothstep (the rip glows on "mind"
- *  as it slows; it landed on "mind" on a min-jerk, 51 px a frame 9:16) */
-const L_CUT_LEAD = 0.12;
-const L_MID_HOLD = 0.15;
-/** L: then a cut, this long before "more" (the first pool lights on "knows", its cone behind the forge), to the
- *  wide of the whole line of boards (the rip's readout cuts out with the forge), which pulls back slowly from
- *  L_WIDE_IN of L_END's distance to L_END, done this long before the cut on
- *  "Tic-tac-toe" (it was one 3 s pull-back from the forge to the line, peaking at 61 px a frame 9:16 and 43 16:9,
+/** L: then a cut, L_WIDE_LEAD (./v2-pull.ts) before "more" (the first pool lights on "knows", its cone behind the
+ *  forge), to the wide of the whole line of boards (the rip's readout cuts out with the forge), which pulls back slowly
+ *  from L_WIDE_IN of L_END's distance to L_END, done L_END_BY before the cut on "Tic-tac-toe" (it was one 3 s pull-back from the forge to the line, peaking at 61 px a frame 9:16 and 43 16:9,
  *  with the tic-tac-toe board sweeping past the lens out of focus: mv-08f) */
-const L_WIDE_LEAD = 0.1;
 const L_WIDE_IN = 0.85;
 const L_END_BY = 0.3;
 /** L and T (sweep 7): the gallery in the dark. Each pool's light spills past its board onto the velvet (`spill` ×
@@ -185,24 +176,12 @@ interface State {
   grid: [NightBoard, NightBoard];
   people: CodexFigure[];
   T: V2bTimes;
+  /** the forge pull-back's clock, shared with v2a's G */
+  pull: PullClock;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
 type Shot = 'L' | 'T' | 'C' | 'F' | 'E' | 'W';
-/** a pull-back from (posA looking at tgtA) to (posB looking at tgtB) at u: the distance grows geometrically and the
- *  aim moves in step with it, the direction turns evenly, so the picture shrinks and slides at an even rate */
-function pullBack(posA: THREE.Vector3, tgtA: THREE.Vector3, posB: THREE.Vector3, tgtB: THREE.Vector3, u: number) {
-  const oA = posA.clone().sub(tgtA);
-  const oB = posB.clone().sub(tgtB);
-  const dA = oA.length();
-  const dB = oB.length();
-  const d = dA * Math.pow(dB / dA, u);
-  const g = Math.abs(dB - dA) < 1e-6 ? u : (d - dA) / (dB - dA);
-  const tgt = tgtA.clone().lerp(tgtB, g);
-  const pos = tgt.clone().addScaledVector(oA.normalize().lerp(oB.normalize(), u).normalize(), d);
-  return { pos, tgt };
-}
-
 /** a lens change from fov a to b (deg) at an even zoom rate: tan(fov / 2) moves geometrically */
 function fovGeo(a: number, b: number, u: number) {
   const ta = Math.tan(THREE.MathUtils.degToRad(a / 2));
@@ -259,7 +238,7 @@ const section: CinemaSection = {
       shore.group.add(f.root);
       return f;
     });
-    ST.set(ctx, { ladder, forge, shore, grid, people, T });
+    ST.set(ctx, { ladder, forge, shore, grid, people, T, pull: pullClock(ctx) });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -345,11 +324,11 @@ const section: CinemaSection = {
       // on the frame's time) to the whole line of boards, its pools switching on, as the wide pulls back slowly
       const toW = (v: THREE.Vector3) => v.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
       if (sub.frameT < T.more - L_WIDE_LEAD) {
-        const u1 = smooth(seg(t, T.thats - L_CUT_LEAD, T.more - L_WIDE_LEAD - L_MID_HOLD));
-        const mid = pullBack(toW(L_START[k].pos), toW(L_START[k].tgt), toW(L_MID[k].pos), toW(L_MID[k].tgt), u1);
-        pos = mid.pos;
-        tgt = mid.tgt;
-        fov = lerp(L_START[k].fov, L_MID[k].fov, u1);
+        // one move with v2a's G (./v2-pull.ts): it started there after "how", so it runs on through the cut
+        const mid = forgePull(k, S.pull, t);
+        pos = toW(mid.pos);
+        tgt = toW(mid.tgt);
+        fov = mid.fov;
       } else {
         const e = L_END[k];
         const u2 = minJerk(seg(t, T.more - L_WIDE_LEAD, T.tictactoe - L_END_BY));
