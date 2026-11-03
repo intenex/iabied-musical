@@ -614,6 +614,23 @@ bool coveredNow(float hideItem){
 }
 `;
 
+/**
+ * THE RAKING SUN (sweep 7, window 10; EDIT.md › Light). Where the sun is the key and GRAZES the cloth (its n·L under
+ * `ndl[1]`, full by `ndl[0]`: the low dawn sun along the north wall from "Rise" to "alone", az 6–9°, n·L 0.1–0.16;
+ * ch2, the bridge and the final's higher sun stay as they were), the relief carries it:
+ *   threads: the sun's share across each thread follows the thread's own slope (`gain` + 1) × as steeply as the soft
+ *     wrap, around the flat-facing value, so the crowns catch it and the grooves fall dark while the dye keeps its tone;
+ *   shadows on the linen (`shadow`): a thread's shadow takes away the sun the linen actually gets (Linen wraps it,
+ *     0.25), not only the bare n·L share, so at a graze it falls about half dark instead of a quarter.
+ * gain 0 and shadow false = off (as before window 10).
+ */
+export const RAKE = { gain: 1.5, ndl: [0.14, 0.36] as [number, number], shadow: true };
+/** A/B: `?wlrake=gain` overrides RAKE.gain (0 = off) */
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlrake')) RAKE.gain = Number(new URLSearchParams(location.search).get('wlrake'));
+const RAKE_GLSL = /* glsl */ `
+float rakeW(vec3 nc){ float c = dot(nc, uSunDir); return c > 0.0 ? 1.0 - smoothstep(${RAKE.ndl[0].toFixed(3)}, ${RAKE.ndl[1].toFixed(3)}, c) : 0.0; }
+`;
+
 const THREAD_VERT = /* glsl */ `
 ${CLOTH_GLSL}
 ${SCHED_GLSL}
@@ -665,6 +682,7 @@ void main(){
 
 const THREAD_FRAG = /* glsl */ `
 ${HALL_GLSL}
+${RAKE_GLSL}
 uniform float uLod; uniform float uFuzz; uniform float uShell; uniform float uFade; uniform vec3 uFadeCol;
 varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vU; varying float vTh; varying vec3 vCol;
 varying vec4 vMeta; varying float vE; varying float vWid; varying float vUnder; varying vec3 vNc;
@@ -722,6 +740,15 @@ void main(){
     col = max(mix(vec3(gl), col, 1.3), 0.0);
   } else {
     vec3 irr = hallIrrSoft(vW, n, silk ? 0.15 : 0.4);
+    // the raking sun (RAKE): where it grazes the cloth, steeper across each thread round the flat-facing value
+    vec3 ncl = normalize(vNc);
+    float rk = ${RAKE.gain.toFixed(3)} * rakeW(ncl);
+    if (rk > 0.0) {
+      float wr = silk ? 0.15 : 0.4;
+      float fl = max((dot(ncl, uSunDir) + wr) / (1.0 + wr), 0.0);
+      float nd = max((dot(n, uSunDir) + wr) / (1.0 + wr), 0.0);
+      irr += uSunCol * sunMask(vW) * (max(fl + (nd - fl) * (1.0 + rk), 0.0) - nd);
+    }
     col = base * detail * ao * irr;
     // sheen: fibres catching the light at grazing angles (silk is glossier)
     float rim = pow(max(0.0, 1.0 - abs(dot(n, V))), silk ? 2.0 : 3.0);
@@ -747,6 +774,7 @@ const DECAL_VERT = /* glsl */ `
 ${CLOTH_GLSL}
 ${SCHED_GLSL}
 ${HALL_GLSL}
+${RAKE_GLSL}
 attribute vec4 iAB; attribute vec4 iDim; attribute vec4 iMeta; attribute float iHide;
 uniform vec2 uOrigin; uniform float uRelief; uniform float uBack;
 varying vec2 vQ; varying vec4 vAB; varying vec4 vDim; varying vec4 vMeta; varying vec3 vW; varying vec2 vOffS; varying vec2 vOffK;
@@ -774,6 +802,13 @@ void main(){
   vec3 X = clothAxisX(); vec3 Y = clothAxisY();
   float frac; float soft;
   vec3 K = hallKey(Pm, N, frac, soft);
+  if (${RAKE.shadow ? 'true' : 'false'} && soft < 0.02) {
+    // the sun is the key (RAKE): at a graze its shadow takes away the sun the linen gets (Linen wraps it, 0.25)
+    vec3 LU = vec3(0.3, 0.55, 0.15);
+    float sw = dot(uSunCol, LU) * sunMask(Pm) * max((dot(N, uSunDir) + 0.25) / 1.25, 0.0);
+    float tot2 = dot(hallIrrSoft(Pm, N, 0.25), LU);
+    frac = mix(frac, max(frac, sw / max(tot2, 1e-5)), rakeW(N));
+  }
   float kz = max(dot(K, N), 0.12);
   vOffS = -vec2(dot(K, X), dot(K, Y)) / kz;
   vOffS = clamp(vOffS, vec2(-5.0), vec2(5.0));
