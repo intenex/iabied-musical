@@ -762,6 +762,11 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         d.w = { ...d.w, appear: sw.arrive, inFor: sw.shown - sw.arrive };
         return;
       }
+      // (mv7-kit7: a run's first line on a panel, the line before it drawn by another call (a section's first line,
+      // after the last section's line on its own ground): there's no older line on this panel to clear and the section
+      // hand-off already times the two, so it arrives on time and only the hand-offs after it swap. It used to wait
+      // CLEAR_FIRST too: No. 14's label faded in 0.2 s after "Curse three." was sung, at v2's first frame, 117.43)
+      if (only && only(d.l) && !only(leads[i - 1]) && panelInk(d.lay.pal)) return;
       const pv = (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
       if (pv > d.w.appear) d.w = { ...d.w, appear: Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
     });
