@@ -67,6 +67,15 @@ const SWAP_FADE = 0.15;
  */
 const MOVE_IN = { rise: 0.0, wallFrom: -0.2, wall: 0.9, terraFrom: 1.75, terra: 0.9 };
 /**
+ * B5's move down onto the closed cover starts `from` after its word and lands `land` before the section's end.
+ * 16:9 waits for the last "all" to end (the closed book is whole in its wide). 9:16 starts just after "been", as the
+ * right half begins to swing over, and follows it to where it lands: the open spread is wider than a tall frame, so
+ * the closed book (the left half) sat with its left edge off the frame and the right half of the frame empty for
+ * ~1.5 s while the camera waited (sweep 7); it lands a little earlier so the book is clear of the frame's edge as it
+ * lands (its lower left corner ~40 px in at 1080); one longer move is calmer too.
+ */
+const COVER_MOVE = { l: { word: 'all2End', from: 0.6, land: 0.3 }, p: { word: 'been', from: 0.1, land: 0.8 } } as const;
+/**
  * B3-B4's held frame, the whole treaty: both seals (lower left), TERRA (right) and the young worlds (below it) in frame,
  * clear of the slip and the lyric, from "They'll know" to the pull back. Target (page coords, atlas.at) and the
  * offset from it (world); 9:16 stands back further and a little to the left (the seals and TERRA are wider apart
@@ -101,6 +110,7 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
   const a = (px: number, py: number) => atlas.at(px, py);
   const P = portrait;
   const H = P ? TREATY_HOLD.p : TREATY_HOLD.l;
+  const CM = P ? COVER_MOVE.p : COVER_MOVE.l;
   return [
     // B1: close on their sky (a match on br's night) ...
     { t0: T.start, t1: T.start, tgt: a(0.25, 0.44), off: v(0, 3.9, 0.7), f: 1 },
@@ -112,10 +122,10 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
     // B3: to the whole treaty (both seals, TERRA, the young worlds' ink), landing on "mean"; held through B4 as
     // the young worlds surface
     { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: a(H.tgt[0], H.tgt[1]), off: v(H.off[0], H.off[1], H.off[2]), f: 1 },
-    // B5: back to the whole book, landing on "been" (it closes there, held) ...
+    // B5: back to the whole book, landing on "been" (it closes there; 16:9 holds it) ...
     { t0: T.allEnd + 1.4, t1: T.been, tgt: v(0, 0.6, 0.2), off: v(0, P ? 26 : 15.5, P ? 13 : 10), f: 1 },
-    // ... then down onto its closed cover as the lamp goes out
-    { t0: T.all2End + 0.6, t1: T.end - 0.3, tgt: P ? v(-4.5, 1.2, 1.0) : v(-4.1, 1.2, 0.3), off: v(0, P ? 17 : 11, P ? 8 : 6.5), f: 1 },
+    // ... then down onto its closed cover as the lamp goes out (9:16: following the cover as it swings over, COVER_MOVE)
+    { t0: T[CM.word] + CM.from, t1: T.end - CM.land, tgt: P ? v(-4.5, 1.2, 1.0) : v(-4.1, 1.2, 0.3), off: v(0, P ? 17 : 11, P ? 8 : 6.5), f: 1 },
   ];
 }
 
