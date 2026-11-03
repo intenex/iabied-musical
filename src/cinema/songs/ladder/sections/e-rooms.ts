@@ -517,7 +517,7 @@ function oldman(M: Mats, glass: THREE.Material): RoomKit {
   }
   contact(k, 0.45, z0 - 1.8, 0.6, 0.55, 0.6);
   // the old man in it: cardigan, grey trousers, slippers; bald with a grey fringe; reading the paper
-  const man = new Folk({ kind: 'old', height: 1.68, build: 1.05, skin: '#C99A7E', hair: '#BDB8AE', hairStyle: 'bald', top: '#7A6A4E', sleeves: 'long', bottom: '#4E4E50', shoes: '#3A2A20' }, M);
+  const man = new Folk({ kind: 'old', height: 1.68, build: 1.05, skin: '#C99A7E', hair: '#BDB8AE', hairStyle: 'bald', top: '#7A6A4E', sleeves: 'long', bottom: '#4E4E50', shoes: '#3A2A20', hem: 'cardigan' }, M);
   man.group.position.set(0, 0, 0.06);
   chair.add(man.group);
   // the newspaper: two leaves of a broadsheet, columns and a headline block (no readable words: it's just the paper)
@@ -664,8 +664,9 @@ function baby(M: Mats, glass: THREE.Material): RoomKit {
   addLamp(k, L, LAMPS.baby.power * LAMPS.fill, shade, 0.8);
   shadowSpot(k, [-1.0, 1.0, z0 - 2.5], [0.25, 0.5, z0 - 1.55], LAMPS.baby.power * LAMPS.spot, 1.0);
   contact(k, -1.05, z0 - 2.6, 0.5, 0.3, 0.5);
-  // the mother at the far side of the cot, looking down at the baby, a hand on the rail
-  const mum = new Folk({ kind: 'adult', height: 1.66, skin: '#B98668', hair: '#3A2418', hairStyle: 'bun', top: '#3E4A6A', sleeves: 'long', bottom: '#3E4A6A', skirt: true, shoes: '#7A6A58' }, M);
+  // the mother at the far side of the cot, looking down at the baby, a hand on the rail: hair in a bun, a cardigan
+  // over her dress (sweep 7, critic-k #7: she read as a wooden artist's dummy)
+  const mum = new Folk({ kind: 'adult', height: 1.66, skin: '#B98668', hair: '#3A2418', hairStyle: 'bun', top: '#6A5848', sleeves: 'long', bottom: '#3E4A6A', skirt: true, shoes: '#7A6A58', hem: 'cardigan', rim: 2.4 }, M);
   mum.group.position.set(0.35, 0, z0 - 2.12);
   k.group.add(mum.group);
   contact(k, 0.35, z0 - 2.12, 0.3, 0.25, 0.5);
