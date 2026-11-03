@@ -70,6 +70,13 @@ const RIDE = { cy: 9.6, w: 27.5, h: 5.5, tilt: 1.1, z: 1.6, low: 0.0, fovL: 30, 
  * [t0, t1] (song s). Sheet cm, as v1's keys.
  */
 const RIDE_KEY = { pos: [-12, -30, 20], aim: [0, 9.0, 1.5], color: 0xffdcb4, intensity: 9200, angle: 0.42, penumbra: 1.0, lampDim: 0.5, t0: 8.15, t1: 9.35 };
+/**
+ * S5's lit desk band (9:16 only; the director's call, sweep 7): the end frame's top fifth is the desk above the binding,
+ * and the dark walnut (albedo ~0.03) read as a black void there. As the key comes up the wood is lifted `boost` x and
+ * browned (`tint`: r, g, b factors, so it isn't red), so the key's own pool reads on it, falling off across the grain
+ * into the dark room, with the counters' caps' shadows on it. v1's opening carries it across the cut (`deskBand`).
+ */
+const DESK_BAND = { boost: 3.2, tint: [0.88, 1.06, 1.25] };
 /** where the pen lies once the header is written: below every S5 framing (at 11.6, −6.5 it lay across the crane's
  *  end frame, a big cropped barrel in the foreground) */
 const PEN_AFTER = { x: 9.5, y: -17.6, rot: 3.05 };
@@ -169,6 +176,7 @@ const section: CinemaSection = {
     const sh = shotAt(T, sub.frameT);
     cin.renderer.shadowMap.enabled = sh.s === 'S5';
     s.key.intensity = RIDE_KEY.intensity * page.lamp(t) * keyUp(t);
+    deskBand(page, cin.portrait ? keyUp(t) : 0);
     let v: View;
     let ap = 0.1;
     if (sh.s === 'S0' || sh.s === 'S1') {
@@ -235,6 +243,12 @@ function readView(page: FtPage, cin: SectionCtx['cin']): View {
  *  already landed (t far in the past), so it is still there on the cut from the intro's crane */
 export function countInSlip(page: FtPage, t: number, until?: number) {
   return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
+}
+
+/** the lit desk band at share u (0 = the plain walnut, 1 = DESK_BAND); v1's opening carries it across the cut */
+export function deskBand(page: FtPage, u: number) {
+  const k = 1 + (DESK_BAND.boost - 1) * u, c = DESK_BAND.tint;
+  page.desk.material.color.setRGB(k * (1 + (c[0] - 1) * u), k * (1 + (c[1] - 1) * u), k * (1 + (c[2] - 1) * u));
 }
 
 /** S5's key coming up, 0..1 (eased) */

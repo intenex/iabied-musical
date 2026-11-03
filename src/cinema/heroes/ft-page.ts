@@ -1147,6 +1147,8 @@ export class FtPage {
   readonly pen: THREE.Group;
   readonly lampLight: THREE.SpotLight;
   readonly ambient: THREE.HemisphereLight;
+  /** the walnut desk (y = 0): a section can light it on its own, e.g. the intro's lit desk band (deskLight) */
+  desk!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshPhysicalMaterial>;
   private uTime = { value: 0 };
   private timed: Timed[] = [];
   private envMats: THREE.MeshStandardMaterial[] = [];
@@ -1200,6 +1202,7 @@ export class FtPage {
     );
     desk.rotation.x = -Math.PI / 2;
     this.group.add(desk);
+    this.desk = desk;
 
     // the pad: edges (stacked sheets), the sheet beneath, the top sheet
     const edgeMat = this.envMat(new THREE.MeshStandardMaterial({ map: S.edge, roughness: 0.95 }));
