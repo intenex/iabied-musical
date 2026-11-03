@@ -464,6 +464,94 @@ const PAINT = {
  *  plates' edges under the paint */
 const AI_BAY = { inset: 0.012, fresh: 0.55, gloss: 0.16, marks: 0.42, blanks: 0.16 };
 
+/** the desk's wear at macro size (sweep 7, critic-w2 #8): its painted skin is PAINT.ppm over 12.6 m, too coarse for
+ *  scuffs in the E-STOP and LOG macros, so a tiling layer lies a hair over the paint (`lift` m, under the contact
+ *  shadows): hairline scratches, most along the desk (sleeves, binders and clipboards slide sideways; `across` of
+ *  them run down the slope), light where the clearcoat is cut (`light`) and dark where grime sits in them (`dark`),
+ *  and faint dull wipes (`wipes`, `wipeA`). `tile` m per repeat at `ppm`. `rest`: the polish dulled where hands rest
+ *  (roughness added at the front of each working panel). `ring`: a tea ring where the mug stood before (offset from
+ *  the mug, m along the desk and down the slope; its radius and strength) */
+const DESK_WEAR = {
+  tile: 0.5,
+  ppm: 2048,
+  lift: 0.00015,
+  scratches: 1200,
+  across: 0.12,
+  light: 0.26,
+  dark: 0.18,
+  wipes: 12,
+  wipeA: 0.07,
+  rest: 0.16,
+  ring: { dx: -0.11, ds: 0.05, r: 0.0385, a: 0.3 },
+};
+
+function deskWearTex() {
+  const S = DESK_WEAR, N = Math.round(S.tile * S.ppm);
+  const [cv, c] = mkCanvas(N, N);
+  const tiled = (fn: (ox: number, oy: number) => void) => {
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) fn(ox, oy);
+  };
+  for (let k = 0; k < S.wipes; k++) {
+    const x = h2(k, 911) * N, y = h2(k, 912) * N, rx = (0.05 + 0.12 * h2(k, 913)) * S.ppm, ry = rx * (0.2 + 0.25 * h2(k, 914));
+    tiled((ox, oy) => {
+      c.save();
+      c.translate(x + ox, y + oy);
+      c.scale(1, ry / rx);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(196,204,200,${S.wipeA})`);
+      g.addColorStop(1, 'rgba(196,204,200,0)');
+      c.fillStyle = g;
+      c.fillRect(-rx, -rx, rx * 2, rx * 2);
+      c.restore();
+    });
+  }
+  c.lineCap = 'round';
+  for (let k = 0; k < S.scratches; k++) {
+    const x = h2(k, 921) * N, y = h2(k, 922) * N;
+    const len = (0.002 + 0.032 * h2(k, 923) ** 2) * S.ppm;
+    const a = (h2(k, 924) < S.across ? Math.PI / 2 : 0) + (h2(k, 925) - 0.5) * 0.35;
+    const light = h2(k, 926) < 0.65;
+    const v = 0.35 + 0.65 * h2(k, 927);
+    c.strokeStyle = light ? `rgba(214,222,218,${S.light * v})` : `rgba(6,10,9,${S.dark * v})`;
+    c.lineWidth = 0.8 + 1.3 * h2(k, 928) ** 2;
+    const dx = Math.cos(a) * len, dy = Math.sin(a) * len, bow = (h2(k, 929) - 0.5) * len * 0.15;
+    tiled((ox, oy) => {
+      if (x + ox < -len || x + ox > N + len || y + oy < -len || y + oy > N + len) return;
+      c.beginPath();
+      c.moveTo(x + ox - dx / 2, y + oy - dy / 2);
+      c.quadraticCurveTo(x + ox - Math.sin(a) * bow, y + oy + Math.cos(a) * bow, x + ox + dx / 2, y + oy + dy / 2);
+      c.stroke();
+    });
+  }
+  return mkTexture(cv, true, true);
+}
+
+/** the tea ring (DESK_WEAR.ring) on a 0.1 m decal: a thin broken ring, darker where the tea pooled at its foot */
+function mugRingTex() {
+  const R = DESK_WEAR.ring, P = 2560, N = Math.round(0.1 * P);
+  const [cv, c] = mkCanvas(N, N);
+  const r = R.r * P;
+  for (let k = 0; k < 220; k++) {
+    const a0 = (k / 220) * Math.PI * 2, a1 = ((k + 1.2) / 220) * Math.PI * 2;
+    const pool = 0.5 + 0.5 * Math.cos(a0 - 1.9);
+    const gap = a0 > 4.3 && a0 < 4.9 ? 0.15 : 1;
+    const w = (1.4 + 2.2 * pool + 0.8 * h2(k, 931)) * gap;
+    c.strokeStyle = `rgba(86,52,22,${R.a * (0.45 + 0.55 * pool) * gap * (0.8 + 0.2 * h2(k, 932))})`;
+    c.lineWidth = w;
+    c.beginPath();
+    c.arc(N / 2, N / 2, r + (h2(k, 933) - 0.5) * 0.8, a0, a1);
+    c.stroke();
+  }
+  const g = c.createRadialGradient(N / 2, N / 2, r * 0.2, N / 2, N / 2, r);
+  g.addColorStop(0, 'rgba(86,52,22,0)');
+  g.addColorStop(1, `rgba(86,52,22,${R.a * 0.12})`);
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(N / 2, N / 2, r, 0, Math.PI * 2);
+  c.fill();
+  return mkTexture(cv);
+}
+
 function paintEnamel(c: CanvasRenderingContext2D, r: CanvasRenderingContext2D, W: number, H: number, PPM: number, seed: number, base: string = PC.enamel) {
   c.fillStyle = base;
   c.fillRect(0, 0, W, H);
@@ -1402,6 +1490,13 @@ export class PcRoom {
     }
     // a mug of tea gone cold beside the rod levers (white enamel with a chipped rim)
     const mg = this.onDesk(ROOM.at.rods + 0.78, 0.62, 0);
+    {
+      const R = DESK_WEAR.ring, deskLen = Math.hypot(ROOM.board.deskFrontZ, ROOM.board.faceY0 - ROOM.board.deskFrontY);
+      const rg = this.onDesk(ROOM.at.rods + 0.78 + R.dx, 0.62 + R.ds / deskLen, 0.0006 + DESK_WEAR.lift * 1.5);
+      const ring = this.addMesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshStandardMaterial({ map: mugRingTex(), transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), rg);
+      ring.rotation.x = -Math.PI / 2;
+      ring.renderOrder = -1;
+    }
     const mugMat = new THREE.MeshPhysicalMaterial({ color: '#E9E6DE', roughness: 0.3, clearcoat: 0.6 });
     const body = new THREE.LatheGeometry([new THREE.Vector2(0.0, 0), new THREE.Vector2(0.038, 0), new THREE.Vector2(0.04, 0.005), new THREE.Vector2(0.04, 0.09), new THREE.Vector2(0.036, 0.092), new THREE.Vector2(0.036, 0.012)], 32);
     this.addMesh(body, mugMat, mg);
@@ -1769,6 +1864,19 @@ export class PcRoom {
       r.fillStyle = rw;
       r.fillRect(0, H - 0.09 * PPM, W, 0.09 * PPM);
       for (let j = 0; j < 260; j++) chip(c, r, h2(j, 61) * W, H - (0.001 + 0.015 * h2(j, 62) ** 2) * PPM, (0.001 + 0.005 * h2(j, 63) ** 3) * PPM, 2000 + j);
+      // the polish dulled where hands rest, at the front of each working panel (DESK_WEAR.rest)
+      for (const ax of [ROOM.at.chart, ROOM.at.rods, ROOM.at.crt, ROOM.at.gauge, ROOM.at.curses, ROOM.at.specimen, ROOM.at.timer]) {
+        const x = (ax - B.x0) * PPM, y = H * 0.8, rx = 0.32 * PPM, ry = 0.16 * PPM;
+        r.save();
+        r.translate(x, y);
+        r.scale(1, ry / rx);
+        const g = r.createRadialGradient(0, 0, 0, 0, 0, rx);
+        g.addColorStop(0, `rgba(255,255,255,${DESK_WEAR.rest})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        r.fillStyle = g;
+        r.fillRect(-rx, -rx, rx * 2, rx * 2);
+        r.restore();
+      }
       for (let k = 0; k <= len / SEC + 1e-6; k++) {
         const x = k * SEC * PPM;
         c.fillStyle = 'rgba(8,12,10,0.8)';
@@ -1779,6 +1887,13 @@ export class PcRoom {
       const plane = this.addMesh(new THREE.PlaneGeometry(len, deskLen), mat, g);
       plane.rotation.x = -Math.PI / 2;
       this.structure.add(plane);
+      // the fine wear (DESK_WEAR), a tiling layer a hair over the paint, drawn before the contact shadows
+      const wt = deskWearTex();
+      wt.repeat.set(len / DESK_WEAR.tile, deskLen / DESK_WEAR.tile);
+      const wm = new THREE.MeshStandardMaterial({ map: wt, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, ...env });
+      const wearLayer = this.addMesh(new THREE.PlaneGeometry(len, deskLen), wm, g, 0, DESK_WEAR.lift, 0);
+      wearLayer.rotation.x = -Math.PI / 2;
+      wearLayer.renderOrder = -1;
     }
 
     // ---- the kick plates: cabinet doors with louvres, chrome handles, shoe scuffs

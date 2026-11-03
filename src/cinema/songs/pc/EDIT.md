@@ -89,6 +89,7 @@ Every v1 shot's camera is `camera(shot, t, aspect)` in `v1.ts`; CRT shots are bu
 All CRT shots keep the tube high in frame so the lyric sits on the bezel and panel under it (`lift` in each `frameScreen` call; 9:16 `P_LIFT`); the CRT's own captions stay inside its safe area (`SAFE` in a-crt).
 
 **Recipes.**
+- The desk's wear (pc-room `DESK_WEAR`, sweep 7, critic-w2 #8; it shows in every shot of the desk, most in the LOG, E-STOP and STEER macros): a tiling layer of hairline scratches and dull wipes `lift` over the painted skin (`tile` m a repeat at `ppm`; `scratches`, their share running down the slope `across`, `light` / `dark` strength, `wipes` / `wipeA`), the polish dulled where hands rest (`rest`, roughness at the front of each panel) and a tea ring where the mug stood (`ring`: offset from the mug, radius, strength). Fainter or stronger: `light` / `dark` (at 0.42 / 0.3 it read as a scratched-up bench).
 - Change any word: `copy.ts` (`PC_ROOM` for the room's plates and poster, `PC_INTRO`, `PC_V1`; canvases built at setup refresh on reload).
 - Move a hit: the named constant in the shot table (positive = later).
 - A CRT screen's timing: the keys in `a-crt.ts` (each keyed to a `V1Times` word).
