@@ -126,6 +126,12 @@ const LEAP_DIST = 1.2;
 const S5_PAN: [number, number] = [0.15, 0.65];
 const S5_PAN_FOLLOW = 1.0;
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
+/** S5: the line holds on him while his ink drains and has retracted into him (over S5_LINE_FADE s) by S5_LINE_OUT s
+ *  before his fall starts (T.understand - 0.2), as S1b's and S2's do before their blanks topple. With a fixed 1.4 s
+ *  hold it was still full length when he dropped, aimed at the air where his chest had been (sweep 7, after the
+ *  ruled-line clamp) */
+const S5_LINE_OUT = 0.05;
+const S5_LINE_FADE = 0.35;
 /** S6: the gutter by the end, and the crane [from, to] */
 const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
 /** S6: which way each fallen blank lies on the sand (world xz, the way its head points from its feet). Across the
@@ -377,7 +383,8 @@ const section: CinemaSection = {
         unInk: un,
       });
       const target = base.clone().add(new THREE.Vector3(0, 1.2 + lift, 0));
-      specs.push({ from: target.clone().add(S5_FROM), to: target, t0: strikeAt - 0.22, dur: 0.22, hold: 1.4, fade: 0.4, ticks: 1.5 });
+      const s5Hold = Math.max(0.3, T.understand - 0.2 - S5_LINE_OUT - S5_LINE_FADE - strikeAt);
+      specs.push({ from: target.clone().add(S5_FROM), to: target, t0: strikeAt - 0.22, dur: 0.22, hold: s5Hold, fade: S5_LINE_FADE, ticks: 1.5 });
       fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
       for (const k of ['w1', 'w2'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1 });
     } else {
