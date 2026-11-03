@@ -175,6 +175,9 @@ const CAM = {
   I10c: { l: { a: V3(1.3, 0.32, -30), b: V3(1.0, 0.36, -25), tgt: V3(0, 1.5, 0), fov: 34 }, p: { a: V3(1.1, 0.34, -30), b: V3(0.9, 0.38, -25), tgt: V3(0, 2.0, 0), fov: 54 } },
 };
 
+/** I8: THE LOG's voice over the lit plate: the same mono ink on the printout's torn strip (`printout`), not the
+ *  ledger's soft scrim, so its unsung words sit on clean paper instead of the plate's engraving */
+const I8_SPOKEN = { font: 'mono', theme: 'printout', scale: 1.15 } as const;
 /** where the read-along sits per shot (fraction of the frame height), on the calmest band */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   I1: { l: 0.86, p: 0.82 },
@@ -575,6 +578,9 @@ const section: CinemaSection = {
     const lp = LYRIC_PLACE[s];
     // I5 (landscape): the panel fills the right of frame; the read-along sits on the dark wall at its left
     if (s === 'I5' && !P) return { ...VOICES, place: 0.62, x: I5_LYRIC_X, align: 'center' };
+    // I8: THE LOG's line on its own torn strip of green-bar paper over the lit plate (sweep 7, eighth pass: on the
+    // ledger's soft scrim the unsung words sat grey on the plate's engraved foot and read weakly)
+    if (s === 'I8') return { ...VOICES, voices: { ...VOICES.voices, spoken: I8_SPOKEN }, place: P ? lp.p : lp.l };
     return { ...VOICES, place: P ? lp.p : lp.l };
   },
 };
