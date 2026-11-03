@@ -844,8 +844,13 @@ const FAT_Y = -0.36;
 const POOL_R = 0.235;
 /** the honey's drips (sweep 7: they began mid-side as round-headed pins with no trail from the pool): each runs from
  *  the pool's rim over the shoulder and down; the ribbon is `top` x its radius where it leaves the pool, `side` x down
- *  the side; the drop at its end is `drop` x the radius, a teardrop that swells as it runs */
-const DRIP = { top: 1.5, side: 0.8, drop: 1.35 };
+ *  the side; the drop at its end is `drop` x the radius, a teardrop that swells as it runs. The ribbon swells out of
+ *  the pool over its first `swell` of length and is `flat` x as tall as wide where it runs across the top (a round
+ *  tube there, open at its start, stood ~2.5 cm over the pool: a far drip's start read as a hook over the fat's
+ *  far edge, 24.2-24.6) */
+const DRIP = { top: 1.5, side: 0.8, drop: 1.35, swell: 0.08, flat: 0.45 };
+const DRIP_DIR = new THREE.Vector3();
+const DRIP_UP = new THREE.Vector3(0, 1, 0);
 /** the plate's height: its well's top (0.03 above it) meets the fat's flattened underside (FAT_Y - 0.075), so the
  *  fat rests on it (at -0.5 the fat's belly hovered ~3 cm above the plate) */
 const PLATE_Y = -0.468;
@@ -1009,6 +1014,8 @@ class BearFatSet {
       };
       // the pool's rim along this direction (an ellipse: POOL_R along x, POOL_R / 1.55 along z)
       const rim = 1 / Math.hypot(dir.x / POOL_R, (dir.y * 1.55) / POOL_R);
+      // below the side's widest point the fat curves back in, and honey falls straight down from there
+      let rMax = 0;
       for (let j = 0; j <= 12; j++) {
         const y = yTop - (j / 12) * 0.12;
         // walk out from the centre to the surface at this height
@@ -1019,7 +1026,7 @@ class BearFatSet {
           if (this.sdf(0.02 + dir.x * mid, y, dir.y * mid) < 0) lo = mid;
           else hi = mid;
         }
-        const r = lo + 0.006;
+        const r = (rMax = Math.max(rMax, lo + 0.006));
         pts.push(new THREE.Vector3(0.02 + dir.x * r, y + FAT_Y, dir.y * r));
       }
       // from the pool's rim across the top to the shoulder, so every drip leaves the pool
@@ -1049,12 +1056,16 @@ class BearFatSet {
       const tg = new THREE.TubeGeometry(curve, 40, r0, 10);
       const tp = tg.attributes.position as THREE.BufferAttribute;
       const c = new THREE.Vector3();
+      const tan = new THREE.Vector3();
       for (let i = 0; i <= 40; i++) {
         curve.getPointAt(i / 40, c);
-        const kk = DRIP.top + (DRIP.side - DRIP.top) * Math.min(1, i / 40 / 0.35);
+        curve.getTangentAt(i / 40, tan);
+        // it swells out of the pool (no open ring at its start) and lies flat where it runs across the top
+        const kk = (DRIP.top + (DRIP.side - DRIP.top) * Math.min(1, i / 40 / 0.35)) * smooth(i / 40 / DRIP.swell);
+        const ky = kk * (DRIP.flat + (1 - DRIP.flat) * Math.abs(tan.y));
         for (let j = 0; j <= 10; j++) {
           const vi = i * 11 + j;
-          tp.setXYZ(vi, c.x + (tp.getX(vi) - c.x) * kk, c.y + (tp.getY(vi) - c.y) * kk, c.z + (tp.getZ(vi) - c.z) * kk);
+          tp.setXYZ(vi, c.x + (tp.getX(vi) - c.x) * kk, c.y + (tp.getY(vi) - c.y) * ky, c.z + (tp.getZ(vi) - c.z) * kk);
         }
       }
       tg.computeVertexNormals();
@@ -1142,9 +1153,13 @@ class BearFatSet {
       d.mesh.visible = len > 0.01;
       d.bulb.visible = len > 0.04;
       if (d.bulb.visible) {
-        // the drop hangs at the ribbon's end, its point up the ribbon, swelling as it runs
-        d.bulb.position.copy(d.curve.getPointAt(Math.min(1, len)));
-        d.bulb.position.y -= d.r0 * DRIP.drop * 0.9;
+        // the drop leads the ribbon's end, its point back up the ribbon, swelling as it runs: along the path's
+        // direction, so crossing the top it lies on the fat as a bead (pointed straight up there, a far drip's
+        // drop stood over the fat's top edge as a small hook) and down the side it hangs
+        const a = Math.min(1, len);
+        d.curve.getTangentAt(a, DRIP_DIR);
+        d.bulb.position.copy(d.curve.getPointAt(a)).addScaledVector(DRIP_DIR, d.r0 * DRIP.drop * 0.9);
+        d.bulb.quaternion.setFromUnitVectors(DRIP_UP, DRIP_DIR.negate());
         d.bulb.scale.setScalar(0.65 + 0.35 * u);
       }
     }
