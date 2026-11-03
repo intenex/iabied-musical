@@ -220,6 +220,14 @@ const SPOUT_TILT = 0.18;
  *  tube's foot as before; the walls 28 mm (were 45), so a letter springing open out of the tube clears its front wall,
  *  which stands under the tube's line of fire (the stack inside is 14 mm) */
 const TRAY = { w: 0.285, d: 0.3, h: 0.028, wall: 0.008 };
+/** the tray's turn on the desk (radians about y) */
+const TRAY_YAW = -0.12;
+
+/** the tray's footprint on the desk (outside, m): its centre, turn, half width (x) and half depth (z), wall height.
+ *  For things laid on the desk that must keep out of it (chorus A's avalanche heap) */
+export function trayFootprint() {
+  return { pos: OFFICE.slots.tray.clone(), yaw: TRAY_YAW, hw: TRAY.w / 2, hd: TRAY.d / 2, h: TRAY.h };
+}
 const FLAP = { r: 0.044, thick: 0.0035, bead: 0.0028, rings: 150, rough: [0.22, 0.4] as [number, number], aniso: 0.55, knuckle: [0.0045, 0.03] as [number, number] };
 /** the lamp's green glass: a tint over the model's texture, and how much the bulb glows through it */
 const SHADE_TINT = 0x3f9a62;
@@ -1418,7 +1426,7 @@ export class HcOffice {
       }
       base.receiveShadow = true;
       g.position.copy(O.slots.tray);
-      g.rotation.y = -0.12;
+      g.rotation.y = TRAY_YAW;
       G.add(g);
       this.props.set('tray', g);
     }
