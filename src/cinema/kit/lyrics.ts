@@ -127,8 +127,12 @@ const POP_ROOM = 0.05;
  * with a long word's pop (POP_ROOM). Big Shoulders' counters and letter gaps are so narrow that a short word, whose split
  * nothing shrank, closed them: No. 11's "IN" (167.9 s) flashed as a red/white/blue striped block for three frames, and
  * "I'M" as a solid slab. On that face the split stops at `display`, the split a four-letter word already gets there
- * ("YOUR"), so only short display words change (mv7, 2026-11-03) */
-const SPLIT = { em: 0.09, display: 0.045 };
+ * ("YOUR"), so only short display words change (mv7, 2026-11-03).
+ * In 9:16 the fringes are laid over the letters (source-over, not added as light), so even capped they painted a short
+ * word's letters blue, its last letter whole where the sweep hadn't reached (No. 11's "IN" at 167.9 s, 1080x1920): there
+ * a short display word (one whose split the `display` cap trims) splits only `portrait`, and its letters are inked
+ * again over the fringes, so the colour shows only past their edges (mv7, 2026-11-03) */
+const SPLIT = { em: 0.09, display: 0.045, portrait: 0.025 };
 /** the light blade at the sweep edge lights letters, not air: across a hyphen or dash inside a word (an open gap the
  * height of the type) it fades out, easing over this much of the type size at each end of the mark (No. 11's
  * "SABLE-MINI" at 166.9 s drew a free-standing vertical bar through its hyphen; mv7, 2026-11-03) */
@@ -1831,7 +1835,10 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       }
       // chromatic split converging on the onset (over the unsung ink, so the word flashes as it starts)
       if (pop > 0.05 && !quiet && !plain(pal)) {
-        const d = pop * size * Math.min(SPLIT.em * popK, font.family === 'Big Shoulders Display' ? SPLIT.display : SPLIT.em);
+        const bs = font.family === 'Big Shoulders Display';
+        // (a short display word in 9:16: SPLIT.portrait, and its letters inked again over the fringes, below)
+        const tight = cin.portrait && bs && SPLIT.em * popK > SPLIT.display;
+        const d = pop * size * (tight ? SPLIT.portrait : Math.min(SPLIT.em * popK, bs ? SPLIT.display : SPLIT.em));
         c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
         c.globalAlpha = alphaIn * pop * 0.8;
         c.fillStyle = pal.fringeA;
@@ -1840,6 +1847,16 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.fillText(rw.text, x + d, ry);
         c.globalCompositeOperation = 'source-over';
         c.globalAlpha = alphaIn;
+        if (tight) {
+          c.fillStyle = un.ink;
+          c.fillText(rw.text, x, ry);
+          if (isCur && fill < 1) {
+            c.globalAlpha = alphaIn * CURRENT_LIFT;
+            c.fillStyle = pal.lit;
+            c.fillText(rw.text, x, ry);
+            c.globalAlpha = alphaIn;
+          }
+        }
       }
       // sung part: karaoke fill sweeping through the word, hot at the leading edge
       if (fill > 0) {
