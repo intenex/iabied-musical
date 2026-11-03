@@ -77,6 +77,38 @@ export const COUNTER = {
   plateH: 0.95,
 };
 
+/**
+ * TRIES's plunger cap (cm): a black lacquer top set in a turned satin-steel collar whose rounded top edge (`rim`)
+ * catches the light. A plain black cylinder reflected the lamp as a broad beige disk where the camera looks toward it
+ * (the intro's crane, 8.6) and its black side vanished into the dark desk in v1's low closes (S3b, 20.3); the collar
+ * reads as a cap from the side and draws a thin lit ring round the black top from above (sweep 7). `r`/`rBase` the
+ * top/foot radii, `hh` half the height, `lip` the flat steel lip inside the rim, `dome` the lacquer top's rise above the collar; the lacquer
+ * is mostly a sharp clear coat (`ccRough`) over a rough, weakly specular base, so the lamp reads as a small glint, not
+ * a wash. TRY 1 OF 1's red cap is unchanged (`RED_CAP`).
+ */
+export const CAP = { r: 0.55, rBase: 0.5, hh: 0.14, rim: 0.05, lip: 0.03, dome: 0.055, color: 0x0b0b0d, rough: 0.6, spec: 0.35, ccRough: 0.06 };
+const RED_CAP = { color: 0x8f1015, rough: 0.35, clearcoat: 0.8 };
+
+/** the black cap: the steel collar (lathe) with the lacquer top inset (cap-local, centred like the old cylinder) */
+function blackCap(steel: THREE.Material) {
+  const { r, rBase, hh, rim, lip, dome } = CAP;
+  const V = (x: number, y: number) => new THREE.Vector2(x, y);
+  // lathe profiles run up the outside (bottom to top) so their normals face out
+  const collar = [V(0.22, -hh), V(rBase, -hh), V(rBase + 0.015, -hh + 0.015)];
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12) * (Math.PI / 2);
+    collar.push(V(r - rim + rim * Math.cos(a), hh - rim + rim * Math.sin(a)));
+  }
+  const ri = r - rim - lip;
+  collar.push(V(ri, hh), V(ri, hh - 0.01), V(0, hh - 0.01));
+  // the lacquer stands proud of the collar and domes, so a low lens sees a filled button (not a cup) and the lamp a glint
+  const top = [V(ri - 0.002, hh - 0.01), V(ri - 0.002, hh + 0.012), V(ri - 0.025, hh + dome * 0.55), V(ri * 0.5, hh + dome * 0.9), V(0, hh + dome)];
+  const lacquer = new THREE.MeshPhysicalMaterial({ color: CAP.color, roughness: CAP.rough, specularIntensity: CAP.spec, clearcoat: 1, clearcoatRoughness: CAP.ccRough });
+  const cap = new THREE.Mesh(new THREE.LatheGeometry(collar, 48), steel);
+  cap.add(new THREE.Mesh(new THREE.LatheGeometry(top, 48), lacquer));
+  return cap;
+}
+
 const DIGITS_PX = 128;
 
 /** the wheel strip: 10 digits around a cylinder (see the UV notes in wheelTexture) */
@@ -306,7 +338,9 @@ export class FtCounter {
     this.plunger = new THREE.Group();
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.7, 24), steel);
     stem.position.y = 0.35;
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.28, 32), new THREE.MeshPhysicalMaterial({ color: this.red ? 0x8f1015 : 0x161618, roughness: 0.35, clearcoat: 0.8 }));
+    const cap = this.red
+      ? new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.28, 32), new THREE.MeshPhysicalMaterial({ color: RED_CAP.color, roughness: RED_CAP.rough, clearcoat: RED_CAP.clearcoat }))
+      : blackCap(steel);
     cap.position.y = 0.78;
     this.plunger.add(stem, cap);
     this.plunger.position.set(C.w * 0.28, 0.15 + C.h, 0);
