@@ -20,6 +20,9 @@ export const SHIP = { length: 269, beam: 28, hullTop: 11.5, bDeck: 14.4, aDeck: 
 export const TONES = { hull: 0.1, upper: 0.78, funnel: 0.62, funnelTop: 0.05, deck: 0.45, boat: 0.86, mast: 0.35, sea: 0.03 };
 /** the list at list = 1: bow-down pitch and roll to port (radians), the bow's sink (m) */
 export const LIST = { pitch: 0.085, roll: 0.035, sink: 3.2 };
+/** (mv7 w11) "they're lowering a boat": one boat on the near side swung out and halfway down the black hull on its
+ *  falls (which boat in boatXs, how far below its chock, how far outboard of the hull's side, the falls' thickness) */
+export const LOWERING = { x: -42, drop: 11, out: 1.7, fall: 0.09, glow: 0.35 };
 /** how bright the lit windows and portholes burn (HDR: above 1 they bloom into the print's halation) */
 export const GLOW = { windows: 2.6, lamps: 2.6 };
 /** (mv7) her lights on the sea: only the lit windows and portholes are reflected (the rest of the mirrored copy is
@@ -367,6 +370,24 @@ export class Ship {
         const b = new THREE.Mesh(boatGeo, boatMat);
         b.position.set(bx, SHIP.boatDeck + 1.6, s * (SHIP.beam / 2 - 1.4));
         g.add(b);
+        if (bx === LOWERING.x && s === 1) {
+          // swung out over the side and lowered on its falls: the davit heads reach out over the water, a fall from
+          // each down to the boat's ends
+          const z = halfBeam(bx) + LOWERING.out;
+          b.position.set(bx, SHIP.boatDeck + 1.6 - LOWERING.drop, z);
+          // lit by the windows it passes and the lantern its crew carries (`glow`): a pale boat on the black hull
+          b.material = new THREE.MeshStandardMaterial({ color: silver(TONES.boat), emissive: silver(TONES.boat), emissiveIntensity: LOWERING.glow, roughness: 0.5 });
+          const lan = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), this.lamps);
+          lan.position.set(bx + 2.6, b.position.y + 0.9, z);
+          g.add(lan);
+          for (const dx of [-3.8, 3.8]) {
+            const foot = new THREE.Vector3(bx + dx, SHIP.boatDeck + 0.2, SHIP.beam / 2 - 2.4);
+            const head = new THREE.Vector3(bx + dx, SHIP.boatDeck + 3.2, z);
+            g.add(wire(foot, foot.clone().setY(SHIP.boatDeck + 2.6).lerp(head, 0.5), cin, 0.16, davitMat), wire(foot.clone().setY(SHIP.boatDeck + 2.6).lerp(head, 0.5), head, cin, 0.16, davitMat));
+            g.add(wire(head, new THREE.Vector3(bx + dx * 0.9, b.position.y + 0.4, z), cin, LOWERING.fall, davitMat));
+          }
+          continue;
+        }
         for (const dx of [-3.8, 3.8]) {
           const d = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.12, 6, 12, Math.PI / 2), davitMat);
           d.position.set(bx + dx, SHIP.boatDeck + 1.4, s * (SHIP.beam / 2 - 2.4));

@@ -5,6 +5,7 @@ import { AlPerson } from '../../../heroes/al-people.ts';
 import { Dust } from '../../../dust.ts';
 import { clamp01, seg, smooth, hash } from '../../../kit/anim.ts';
 import { springKick } from '../../../kit/motion.ts';
+import { pressCamera, posePressCamera, checkPressCamera } from './press-cam.ts';
 import { mkCanvas, rng } from '../../../heroes/al-press.ts';
 
 /**
@@ -51,8 +52,25 @@ export const WED_LIGHT = {
   key: { pos: new THREE.Vector3(-1.9, 2.9, -0.9), at: new THREE.Vector3(0.3, 1.45, -2.65), power: 30, cone: 0.3, pen: 0.55 },
   rim: { pos: new THREE.Vector3(1.0, 3.0, -3.75), at: new THREE.Vector3(0.25, 1.5, -2.6), power: 16, cone: 0.42, pen: 0.5 },
   room: 4,
+  /** (mv7 w10) the room's fill at head height (was 2.9 m, under the ceiling: it lit the drape's top and the garland) */
+  roomAt: new THREE.Vector3(0.6, 2.1, -1.6),
   focus: new THREE.Vector3(0.28, 1.5, -2.65),
   aperture: 0.01,
+  /** (mv7 w10) the garland's paper flowers and the drape's top in the room's shadow (tone; was 0.95, a row of bright
+   *  beads over the couple) */
+  garland: 0.42,
+};
+/** (mv7 w10) the window's sill at a hall's 0.9 m (was 0.55: the outer sill sat under the lyric card in both aspects), so
+ *  the lit outer sill is a foreground ledge above the card where the fallout settles. `h` its top, `H` the opening's
+ *  height (the transom stays near 2.3 m), `back`/`front` the outer sill's depth out from the wall (m), `rest` a settled
+ *  speck's brightness over a falling one's (they catch the window's light on the ledge) */
+export const WED_SILL = { h: 0.9, H: 1.9, back: 0.12, front: 0.55, rest: 1.7 };
+/** (mv7 w11) the photographer's press camera: press-cam.ts (PRESS_CAM) */
+/** (mv7 w10) the couple turned a little toward each other (was groom -0.55, bride -0.2: she stood square to the lens);
+ *  yaw 0 faces the window, + turns toward +x (the groom's side) */
+export const WED_POSE = {
+  groom: { pos: new THREE.Vector3(0.55, 0, -2.75), yaw: -0.78 },
+  bride: { pos: new THREE.Vector3(0.04, 0, -2.6), yaw: 0.18 },
 };
 
 // ---------------------------------------------------------------- textures
@@ -379,12 +397,56 @@ export class Town {
 }
 
 // ================================================================ THE WEDDING
+/** (mv7 w10) the fallout settles on the outer sill: patches the Dust's vertex shader (by exact GLSL lines) so a speck
+ *  whose fall crosses the sill's top inside its footprint stops there and stays, its drift frozen where it landed.
+ *  `sill` = (top y, back z, front z, half width) in the wedding group's space; `uLandT0` (film s): specks that would
+ *  have landed before it never fell (hidden), so the sill gathers only what falls on screen. Logs if a line moved. */
+function landOnSill(dust: Dust, sill: THREE.Vector4) {
+  const o = dust.points.position;
+  const m = dust.mat;
+  m.uniforms.uLand = { value: new THREE.Vector4(sill.x - o.y, sill.y - o.z, sill.z - o.z, sill.w) };
+  m.uniforms.uLandT0 = { value: 1e9 };
+  m.uniforms.uLandGain = { value: WED_SILL.rest };
+  const swaps: [string, string][] = [
+    ['uniform mat4 uBaseView, uBaseProj;', 'uniform mat4 uBaseView, uBaseProj; uniform vec4 uLand; uniform float uLandT0, uLandGain;'],
+    [
+      'p.x += sin(uTime*0.3 + seed*40.0)*0.15; p.z += cos(uTime*0.25 + seed*31.0)*0.15;',
+      `vec2 drift = vec2(sin(uTime*0.3 + seed*40.0), cos(uTime*0.25 + seed*31.0))*0.15;
+          float keep = 1.0; float landed = 0.0;
+          float since = (uLand.x - p.y) / max(-uRise*(0.5+seed), 1e-3);
+          if (since > 0.0 && since < 40.0) {
+            float tl = uTime - since;
+            vec2 dl = vec2(sin(tl*0.3 + seed*40.0), cos(tl*0.25 + seed*31.0))*0.15;
+            vec2 xz = position.xz + dl;
+            if (abs(xz.x) < uLand.w && xz.y > uLand.y && xz.y < uLand.z) {
+              landed = 1.0; p.y = uLand.x; drift = dl;
+              if (tl < uLandT0) keep = 0.0;
+            }
+          }
+          p.xz += drift;`,
+    ],
+    [
+      'gl_Position = uBaseProj * mv;',
+      // a resting speck's disc drawn 8 cm nearer in depth, so the sill's top doesn't cut its lower half
+      'gl_Position = uBaseProj * mv; if (landed > 0.5) { vec4 cb = uBaseProj * (mv + vec4(0.0, 0.0, 0.08, 0.0)); gl_Position.z = cb.z / cb.w * gl_Position.w; }',
+    ],
+    ['if(z < 0.6) vA = 0.0;', 'if(z < 0.6) vA = 0.0; vA *= keep * mix(1.0, uLandGain, landed);'],
+  ];
+  for (const [find, put] of swaps) {
+    if (!m.vertexShader.includes(find)) console.error(`[d-pripyat] shader patch: '${find.slice(0, 60)}' not found`);
+    m.vertexShader = m.vertexShader.replace(find, put);
+  }
+  m.needsUpdate = true;
+}
+
 export class Wedding {
   readonly group = new THREE.Group();
   readonly ready: Promise<void>;
   readonly groom: AlPerson;
   readonly bride: AlPerson;
   readonly photog: AlPerson;
+  /** (mv7 w11) the photographer's press camera (posed under his left palm each frame) */
+  readonly camera: THREE.Group;
   private flashLight: THREE.PointLight;
   private roomLight: THREE.PointLight;
   private smoke: THREE.Mesh;
@@ -399,8 +461,8 @@ export class Wedding {
     // the outside wall: rendered panels with a big window opening (3.2 × 2.3 m), sill at 0.6 m
     const wallMat = silverMat(cin, 0.1, { rough: 0.95, env: 0.005 });
     const W = 3.2;
-    const H = 2.3;
-    const sill = 0.55;
+    const H = WED_SILL.H;
+    const sill = WED_SILL.h;
     const wall = new THREE.Group();
     const piece = (x: number, y: number, w: number, h: number) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.3), wallMat);
@@ -426,9 +488,10 @@ export class Wedding {
     bar(0, sill + H * 0.74, W, 0.06);
     bar(-W / 6, sill + H / 2, 0.05, H);
     bar(W / 6, sill + H / 2, 0.05, H);
-    // the outer sill (catches the specks' light)
-    const os = new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.06, 0.35), silverMat(cin, 0.5, { rough: 0.7, env }));
-    os.position.set(0, sill - 0.03, 0.3);
+    // the outer sill (catches the specks' light; the fallout settles on it, see the dust below)
+    const osD = WED_SILL.front - WED_SILL.back;
+    const os = new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.05, osD), silverMat(cin, 0.5, { rough: 0.7, env }));
+    os.position.set(0, sill - 0.025, WED_SILL.back + osD / 2);
     g.add(os);
     // the glass: a faint reflection of the night
     this.glass = new THREE.Mesh(
@@ -465,11 +528,13 @@ export class Wedding {
     const drape = new THREE.Mesh(dg, silverMat(cin, 0.6, { rough: 0.7, sheen: 0.6, env: 0.02 }));
     drape.position.set(0.25, 1.55, -4.05);
     room.add(drape);
-    // a garland of paper flowers along the drape's top
+    // a garland of paper flowers along the drape's top (in the room's shadow above the couple's pool)
     const flowerMat = silverMat(cin, 0.95, { rough: 0.8, env: 0.02 });
+    const garlandMat = silverMat(cin, WED_LIGHT.garland, { rough: 0.85, env: 0.005 });
     for (let k = 0; k < 22; k++) {
       const u = k / 21;
-      const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + 0.02 * hash(k), 1), flowerMat);
+      const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + 0.02 * hash(k), 1), garlandMat);
+      fl.scale.z = 0.5; // paper rosettes, flat to the drape (were balls)
       fl.position.set(0.25 - 1.6 + u * 3.2, 2.9 - Math.sin(u * Math.PI) * 0.35, -3.95);
       room.add(fl);
     }
@@ -495,6 +560,9 @@ export class Wedding {
     this.bride = new AlPerson('bride', { mode: 'film', env: cin.envMap, detail: 'hero' });
     this.photog = new AlPerson('photographer', { mode: 'film', variant: 1, env: cin.envMap });
     g.add(this.groom.group, this.bride.group, this.photog.group);
+    // (mv7 w11) his press camera (press-cam.ts)
+    this.camera = pressCamera(cin);
+    g.add(this.camera);
     // a bouquet for the bride (posed at her hands each frame)
     this.bouquet = new THREE.Group();
     for (let k = 0; k < 12; k++) {
@@ -510,7 +578,7 @@ export class Wedding {
     g.add(this.bouquet);
     // the room's light (a chandelier off-frame), the flash, the flash's smoke
     this.roomLight = new THREE.PointLight(0xffffff, 3, 9, 1.8);
-    this.roomLight.position.set(0.6, 2.9, -1.6);
+    this.roomLight.position.copy(WED_LIGHT.roomAt);
     g.add(this.roomLight);
     const keyIn = new THREE.SpotLight(0xffffff, WED_LIGHT.key.power, 14, WED_LIGHT.key.cone, WED_LIGHT.key.pen, 1.4);
     keyIn.position.copy(WED_LIGHT.key.pos);
@@ -529,10 +597,14 @@ export class Wedding {
     );
     g.add(this.smoke);
     // the night outside: a low wall glow from the window onto the specks; the fallout itself
-    this.dust = new Dust(cin.lensUniforms, 2600, new THREE.Vector3(5.2, 8, 3.2), silver(1).multiplyScalar(1.3));
-    this.dust.points.position.set(0, 1.6, 1.5);
+    // (mv7 w10) the specks start in front of the window's frame (was z -0.1: some fell inside the room)
+    const dz0 = WED_SILL.back + 0.04;
+    const dz1 = 3.1;
+    this.dust = new Dust(cin.lensUniforms, 2450, new THREE.Vector3(5.2, 8, dz1 - dz0), silver(1).multiplyScalar(1.3));
+    this.dust.points.position.set(0, 1.6, (dz0 + dz1) / 2);
     (this.dust.mat.uniforms.uRise as THREE.IUniform).value = -0.22;
     (this.dust.mat.uniforms.uScale as THREE.IUniform).value = 1.5;
+    landOnSill(this.dust, new THREE.Vector4(sill + 0.003, WED_SILL.back, WED_SILL.front, (W + 0.3) / 2 - 0.02));
     g.add(this.dust.points);
     const spill = new THREE.SpotLight(0xffffff, 6, 6, 0.9, 0.8, 1.2);
     spill.position.set(0, 1.9, -0.6);
@@ -541,11 +613,12 @@ export class Wedding {
     this.ready = Promise.all([this.groom.ready, this.bride.ready, this.photog.ready]).then(() => undefined);
   }
 
-  /** pose for a sub-frame: flash = seconds since the flash fired (< 0 before); fallout 0..1 = the specks' amount */
-  update(t: number, frameT: number, o: { flash: number; fallout: number; cam?: THREE.Camera }) {
+  /** pose for a sub-frame: flash = seconds since the flash fired (< 0 before); fallout 0..1 = the specks' amount;
+   *  landFrom = the film time the specks start settling on the sill (the fallout's first fall) */
+  update(t: number, frameT: number, o: { flash: number; fallout: number; landFrom?: number; cam?: THREE.Camera }) {
     const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).add(WEDDING_AT);
-    const groomPos = new THREE.Vector3(0.55, 0, -2.75);
-    const bridePos = new THREE.Vector3(0.02, 0, -2.6);
+    const groomPos = WED_POSE.groom.pos;
+    const bridePos = WED_POSE.bride.pos;
     const photoPos = new THREE.Vector3(-1.15, 0, -1.6);
     const lookCam = at(-0.9, 1.6, -1.4);
     const tFlash = o.flash;
@@ -554,12 +627,12 @@ export class Wedding {
     const bHead = this.bride.anchor('head');
     const gHead = this.groom.anchor('head');
     this.groom.update(t, {
-      pos: groomPos, yaw: -0.55, frameT, film: true,
+      pos: groomPos, yaw: WED_POSE.groom.yaw, frameT, film: true,
       look: toEach > 0.5 ? bHead : lookCam, lookAmt: 0.7,
       arms: { rest: 0.7, heart: 0.3 }, smile: 0.55,
     });
     this.bride.update(t, {
-      pos: bridePos, yaw: -0.2, frameT, film: true,
+      pos: bridePos, yaw: WED_POSE.bride.yaw, frameT, film: true,
       look: toEach > 0.5 ? gHead : lookCam, lookAmt: 0.75, tilt: 0.12,
       arms: 'hold', smile: 0.7,
     });
@@ -570,6 +643,9 @@ export class Wedding {
       look: at(0.35, 1.5, -2.7), lookAmt: 0.6,
       arms: { flash: raise, rest: 1 - raise }, lean: 0.06,
     });
+    // (mv7 w11) his press camera under his left palm, facing where he faces (out from his side while he rests)
+    posePressCamera(this.camera, this.photog, 0.85, raise);
+    checkPressCamera('pripyat/photographer-hands-vs-camera', t, this.camera, this.photog);
     // the bouquet in the bride's hands
     const hL = this.bride.anchor('handL');
     const hR = this.bride.anchor('handR');
@@ -589,6 +665,7 @@ export class Wedding {
     // the fallout: falling specks in the window light
     this.dust.update(t);
     (this.dust.mat.uniforms.uAmt as THREE.IUniform).value = o.fallout;
+    (this.dust.mat.uniforms.uLandT0 as THREE.IUniform).value = o.landFrom ?? 1e9;
     this.dust.points.visible = o.fallout > 0.001;
     this.roomLight.intensity = WED_LIGHT.room * (1 + 0.02 * Math.sin(t * 50));
   }

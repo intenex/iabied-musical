@@ -21,6 +21,10 @@ export const BURN = {
   ragged: 0.5,
 };
 
+/** (mv7 w11) the soot on the screen: where (0..1 down the screen) the floor fire's soot starts, how black it gets
+ *  at the bottom, and the plume from the hole (its strength and how fast it widens as it climbs) */
+export const SOOT = { below: 0.45, amount: 0.85, plume: 0.6, plumeSpread: 1.2 };
+
 export class BurnedScreen {
   readonly mesh: THREE.Mesh;
   private mat: THREE.MeshStandardMaterial;
@@ -51,6 +55,18 @@ export class BurnedScreen {
         r = r * (1 - sc) + brown[0] * sc * (1 - sc * 0.8);
         g = g * (1 - sc) + brown[1] * sc * (1 - sc * 0.8);
         b = b * (1 - sc) + brown[2] * sc * (1 - sc * 0.8);
+        // (mv7 w11) SOOT: the screen hangs over a burning stage. The floor fire's smoke has blackened its lower part
+        // in tongues that climb (ragged, streaked upward), and a plume of soot widens up from the hole
+        const yf = y / H;
+        const fs = fbm2(x / 60, y / 140, 4);
+        const sootB = Math.min(1, Math.max(0, (yf - SOOT.below) / (1 - SOOT.below) + (fs - 0.5) * 0.9)) ** 1.3;
+        const up = Math.max(0, (cy - y) / H);
+        const wPl = r0 * (1.0 + up * SOOT.plumeSpread * 3);
+        const plume = Math.max(0, 1 - Math.abs(dx + (fbm2(y / 90, 3, 2) - 0.5) * r0) / wPl) * Math.min(1, up * 6) * (1 - up * 0.9) * (0.5 + fbm2(x / 40, y / 90, 3));
+        const soot = Math.min(1, sootB * SOOT.amount + plume * SOOT.plume);
+        r = r * (1 - soot) + 26 * soot;
+        g = g * (1 - soot) + 22 * soot;
+        b = b * (1 - soot) + 19 * soot;
         const char = Math.max(0, 1 - Math.max(0, d) / 10);
         r *= 1 - char * 0.9;
         g *= 1 - char * 0.9;
