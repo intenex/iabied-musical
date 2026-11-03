@@ -155,9 +155,15 @@ export function morning(t: number) {
 
 const cHex = (hex: string) => new THREE.Color(hex);
 const mixC = (a: THREE.Color, b: THREE.Color, k: number) => a.clone().lerp(b, k);
+/** A/B (sweep 7, window 10): `?wlfill=m:k[,m:k…]` scales the skylight in the hall (the fill: sky, and the room's
+ * bounce of it) at key m by k, e.g. `?wlfill=2:0.6,3:0.8` (the sun's arrival on "Rise" and v3 "here") */
+const FILL_QP: Record<number, number> =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).has('wlfill')
+    ? Object.fromEntries((new URLSearchParams(location.search).get('wlfill') ?? '').split(',').map((s) => s.split(':').map(Number)))
+    : {};
 const KC = KEYS.map((k) => ({
   sun: cHex(k.sun[0] as string).multiplyScalar(k.sun[1] as number),
-  sky: cHex(k.sky[0] as string).multiplyScalar(k.sky[1] as number),
+  sky: cHex(k.sky[0] as string).multiplyScalar((k.sky[1] as number) * (FILL_QP[k.m] ?? 1)),
   east: cHex(k.east[0] as string).multiplyScalar(k.east[1] as number),
   horizon: cHex(k.horizon),
   zenith: cHex(k.zenith),
