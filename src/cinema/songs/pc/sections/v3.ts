@@ -5,7 +5,7 @@ import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { PcRoom, ROOM as RM, flickerOn, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
-import { SUNG as ROOM, MANUAL } from '../look.ts';
+import { SUNG as ROOM } from '../look.ts';
 import { V3 } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -213,6 +213,13 @@ const LAMP_LYRIC = { l: 0.64, p: 0.57 };
 /** the lamp close-ups' slow drift (m) runs over the whole shot; a shot shorter than this drifts that much less, so
  *  every lamp shot moves at the same calm speed (mv7-14: S3a's 0.6 s shot rushed it and stopped on a corner) */
 const LAMP_DRIFT_DUR = 1.0;
+/** the shot after each lamp close-up (S3b, S4b, S5b, S6b) keeps the lamp's `clearFirst` (kit: on the label the next
+ *  line swaps in place and the strip eases once) for this long (s) after the cut, until the question has gone and the
+ *  strip has settled; then the shot's own look. Without it the cut re-stacked the question above the new line and the
+ *  strip jumped in one frame (201.5: 117 -> 260 px tall); the swap's ease is done ~0.3 s in, and no other hand-off in
+ *  these shots comes sooner than 2.6 s after the cut (L8 into L9 in S4b; mv7-14, kit box probe) */
+const LAMP_CLEAR_HOLD = 0.8;
+const AFTER_LAMP: ShotId[] = ['S3b', 'S4b', 'S5b', 'S6b'];
 /** the read-along's size in 9:16 (phone-legible) */
 const LYRIC_P = 1.18;
 /** …and where it sits in the 9:16 hand shots (below the BRAKE RODS and OFF plates) */
@@ -662,15 +669,20 @@ const section: CinemaSection = {
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
-    const sh = st ? shotAt(st.T, t).s : 'S1';
+    const at = st ? shotAt(st.T, t) : null;
+    const sh = at?.s ?? 'S1';
     const P = ctx.cin.portrait;
-    if (sh === 'S4b') return { ...MANUAL, place: P ? 0.86 : 'low', scale: P ? LYRIC_P : 1 };
+    // after a lamp close-up the label keeps the lamp's clearFirst until the question has gone (LAMP_CLEAR_HOLD)
+    const hold = at && AFTER_LAMP.includes(sh) && t - at.a < LAMP_CLEAR_HOLD ? { clearFirst: true } : {};
+    // S4b CHART: the engineer's label like every other sung line (it was MANUAL's paper scrim, so "For millions of
+    // years" drew on the lamp's label 4 frames before the cut and turned into the scrim's sans at it)
+    if (sh === 'S4b') return { ...ROOM, place: P ? 0.86 : 'low', scale: P ? LYRIC_P : 1, ...hold };
     // the lamp close-ups: in the dark gap between the lit row and the next one down; the question waits until the
     // previous line has risen clear (kit clearFirst), so the two never stack over the lamp
     if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };
     // the hand shots (one line across both): under the plates on the dark desk front
     if (sh === 'S7a' || sh === 'S7b') return { ...ROOM, place: P ? S7_LYRIC_P : S7_LYRIC_L, scale: P ? LYRIC_P : 1 };
-    return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1 };
+    return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1, ...hold };
   },
 };
 export default section;
