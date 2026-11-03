@@ -82,30 +82,35 @@ const P1_PAN_LEAD = 0.5;
  *  down on the strip, so a turn there spins the strip in the frame (round 3, mv-08g: 0.35 rolled it 26 px/frame at
  *  48.8, 51 px/frame in all) */
 const P1_PAN_TRUCK = { land: 0.35, port: 1.0 };
-/** P1: the camera stays on her until this long before "boats", then moves to the first panels */
-const OPEN_HOLD_LEAD = { land: 0.75, port: 0.8 };
+/** P1: the camera stays on her until this long before "boats", then moves to the first panels (0.8: the rise starts
+ *  with the cut, the shot opens at 44.1; 16:9 was 0.75 until sweep 7's twelfth pass) */
+const OPEN_HOLD_LEAD = { land: 0.8, port: 0.8 };
 /** P1: …and lands on the panels this long after "boats" (one unhurried move, about 2.75 s, landing before "then": the
  *  landscape open tilts down from her face to the sheet, so a shorter move peaks near a whip; round 3, mv-08g:
  *  1.3 -> 2.0, the 9:16 move peaked 52 px/frame at 45.2; sweep 7: 2.0 -> 2.4, landing on "then" (47.3) still
  *  before the bow inks, 39 -> ~34 px/frame in 9:16). 9:16 (tenth pass): the rise starts with the cut (the shot opens
- *  at 44.1) and settles into the pan along the strip after "weapons" (P1_PAN), so it has 4.4 s */
-const P1_SETTLE = { land: 2.4, port: 3.6 };
+ *  at 44.1) and settles into the pan along the strip after "weapons" (P1_PAN), so it has 4.4 s; 16:9 the same since the
+ *  twelfth pass (it was 2.4) */
+const P1_SETTLE = { land: 3.6, port: 3.6 };
 /** P1: the rise is an orbit about a look point gliding from her to the strip (1) or a straight lerp of the camera and
  *  look points (0). The orbit turns the view at an even rate and grows the distance geometrically (the picture shrinks
  *  by the same factor each frame), so the move isn't bunched in its middle (the lerp pulled back hardest mid-rise).
- *  9:16 (tenth pass): 34.3 -> 21.6 px/frame with P1_SETTLE.port 3.6. 16:9 keeps the lerp (24.4; the orbit with the
- *  same timing measured 18.5, but it re-frames her mid-rise and hasn't been reviewed) */
-const P1_ORBIT = { land: 0, port: 1 };
+ *  9:16 (tenth pass): 34.3 -> 21.6 px/frame with P1_SETTLE.port 3.6. 16:9 (twelfth pass): with the wider panels
+ *  framing (P1_CAM.land.panels) and the 4.4 s clock, 24.4 -> 18.3 px/frame, her head in the frame all the way */
+const P1_ORBIT = { land: 1, port: 1 };
 /** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
 const RULE_LEAD = 0.05;
 const RULE_DUR = 0.75;
 /** P1 camera keys: [time key, camera pos, look-at] (world); landscape and portrait.
  *  (landscape: the open leaves headroom over her and the panels keep her at the left edge, so the read-along's
- *  top band runs over the sea and sand, never her face; the cell sits low enough for its line above the frame) */
+ *  top band runs over the sea and sand, never her face; the cell sits low enough for its line above the frame.
+ *  Sweep 7, twelfth pass: land.panels 18% farther back, aimed 0.13 m higher and 0.25 m right ((-0.4, 1.95, 4.05) ->
+ *  (-0.4, 0.42, 1.25) before): her headdress was cut by the top of the frame from ~47 s and the read-along ran
+ *  across her arm; now she is whole with headroom, the sea is the top band and the strip's rows stay in) */
 const P1_CAM = {
   land: {
     open: [new THREE.Vector3(-1.15, 1.1, 2.9), new THREE.Vector3(-1.8, 1.15, 0.66)],
-    panels: [new THREE.Vector3(-0.4, 1.95, 4.05), new THREE.Vector3(-0.4, 0.42, 1.25)],
+    panels: [new THREE.Vector3(-0.15, 2.25, 4.61), new THREE.Vector3(-0.15, 0.55, 1.25)],
     cell: [new THREE.Vector3(4.25, 1.1, 3.55), new THREE.Vector3(5.0, 0.76, 1.4)],
     push: [new THREE.Vector3(4.65, 0.92, 3.0), new THREE.Vector3(5.25, 0.82, 1.4)],
     fov: 40,
