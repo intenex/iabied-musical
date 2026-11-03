@@ -74,8 +74,9 @@ const SAT = { F1: 0.55, F2: 0.62, F3: 0.7, F4: 0.75, F5: 0.7 };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 /** F3 and F4 share one spot, since "Everybody knows…" is read ahead (lyric-spot.ts) across the cut between them: high,
  *  on the dark screen above the orb (F3) and above the field (F4). (F3 sat low: the line faded in there as a smear
- *  and jumped to the top on the cut.) */
-const F3_F4_SPOT = { l: 0.13, p: 0.15 };
+ *  and jumped to the top on the cut.) 16:9 0.165 (was 0.13): F3 opens with the status bar in view, and at 0.13 "I'M"
+ *  sat ~15 px under "2:14 AM" (175.8); keep it above F4's field (its top ~0.26 of the frame, 178.2). */
+const F3_F4_SPOT = { l: 0.165, p: 0.15 };
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   // (16:9 at F2's height: "in your pocket" is still leaving at the cut to F2 and jumped up 30 px on it)
   F1: { l: 0.86, p: 0.84 },
