@@ -75,7 +75,7 @@ Files: `sections/intro.ts` (+ `intro-time.ts` word times, `intro-title.ts` the b
 | → "keeping"+0.64 | v1 D2 | cut to card No. 1, the print spot centred: the stamp drops into frame on "keeping": SEE: HORSES, large | `v1.ts` | V1.verdict | D2_LEAD, D2_DIST/ELEV/FOV/RAISE, PRINT_AT/ROT/SCALE, SLAM_O, SLAM_DIP (kick.ts), GRADE_DESK |
 | → v2 | v1 E | insert on the brass tally: HOPES & COPES RECEIVED rolls 000 → 001 · GRANTED 0 | `v1.ts` | V1.received, SHARED.tally | E_CUT, TALLY_LAG, E_CAM, E_FOV, E_IN (held still) |
 
-The intro leaves a pile on the blotter (broadside, letter 0, the chorus card, the tally); v1 keeps it where it was (`INTRO_REST` in `intro.ts`).
+The intro leaves a pile on the blotter (broadside, letter 0, the chorus card, the tally) and its four letters in the tray; v1 keeps them all where they were (`INTRO_REST` in `intro.ts`: `tray` is each tray letter's rest from `trayRest()` / `TRAY_PILE`, `traySeed` their envelopes' seeds; v1.ts builds the same four as `trayEnvs`). Sweep 7: v1's tray was empty, the letters gone over the cut at 16.74 with nothing on screen taking them out; change the pile in `TRAY_PILE` and both sections follow.
 
 ### Shared heroes (builder A): the API in short
 Full APIs are in each file's header comment.
