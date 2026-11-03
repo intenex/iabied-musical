@@ -181,20 +181,37 @@ const CITY_ARROWS = {
   land: { city: [-1.9, 3.9, 8.5], w: 5.6, sweep: [[1.2, 0.9, 0.2], [2.4, 3.0, 3.5], [3.6, 7.8, 8.0], [-1.0, 9.2, 11.5], [-9.0, 7.0, 13.0], [-16, 4.0, 14]] },
   port: { city: [-0.3, 5.4, 8.5], w: 3.8, sweep: [[1.0, 0.9, 0.2], [2.0, 3.2, 3.5], [2.6, 9.6, 8.0], [-0.6, 11.4, 11.5], [-5.0, 13.0, 13.0], [-9, 14.0, 14]] },
 };
-/** HERE: the pull-back's length (s), camera [pos from, pos to, target from, target to], height above the grass [from, to] */
+/** HERE: the pull-back's length (s), camera [pos from, pos to, target from, target to], height above the grass [from, to].
+ *  Sweep 7 r11: it ends closer (16:9 z 4.3 -> 2.9, 9:16 4.0 -> 3.2) and level, so the two birds and their nest read at
+ *  phone size above the lyric (16:9 ~110 px tall at 1080, was ~70); the comets and the sky stay above them */
 export const HERE_PULL = 3.4;
 const HERE_CAM = {
-  land: [new THREE.Vector3(0.95, 0.3, 1.7), new THREE.Vector3(0.75, 0, 4.3), new THREE.Vector3(0.3, 0.16, 0.15), new THREE.Vector3(0.3, 0.78, 0)],
-  port: [new THREE.Vector3(0.5, 0.36, 2.25), new THREE.Vector3(0.62, 0, 4.0), new THREE.Vector3(0.36, 0.2, 0.15), new THREE.Vector3(0.3, 1.25, 0)],
+  land: [new THREE.Vector3(0.95, 0.3, 1.7), new THREE.Vector3(0.7, 0, 2.9), new THREE.Vector3(0.3, 0.16, 0.15), new THREE.Vector3(0.3, 0.44, 0)],
+  port: [new THREE.Vector3(0.5, 0.36, 2.25), new THREE.Vector3(0.58, 0, 3.2), new THREE.Vector3(0.36, 0.2, 0.15), new THREE.Vector3(0.3, 0.79, 0)],
 };
-/** HERE: the camera's height above the ground [start, end] (m): it ends low, so the birds stand against the sky */
-const HERE_CLEAR = [0.32, 0.4];
+/** HERE: the camera's height above the ground [start, end] (m): low, so the birds' heads meet the hills (it was [0.32, 0.4]) */
+const HERE_CLEAR = [0.32, 0.32];
+/** look-dev for the pull-back's end: `?cnhereend=lx=…;lz=…;ly=…;px=…;pz=…;py=…;h=…` (l = 16:9, p = 9:16: the
+ *  camera's end x, z and the end target's height y; h the end height above the grass, HERE_CLEAR[1]) */
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnhereend') : null;
+  if (q)
+    for (const kv of q.split(';')) {
+      const [key, val] = kv.split('=');
+      const n = Number(val);
+      if (key === 'h') HERE_CLEAR[1] = n;
+      const A = key[0] === 'p' ? HERE_CAM.port : HERE_CAM.land;
+      if (key[1] === 'x') A[1].x = n;
+      else if (key[1] === 'z') A[1].z = n;
+      else if (key[1] === 'y') A[3].y = n;
+    }
+}
 /** HERE: the grass height multiplier on the hill (short, so the two birds read above it) */
 export const HERE_GRASS = 0.4;
 /** HERE: where the two birds stand by their nest (offsets from it), their turn (three-quarter profiles, facing each other over it), size, and where each looks (above the other's feet: at each other, a little up) */
 const HERE_BIRDS = { him: new THREE.Vector3(-0.3, 0, 0.05), her: new THREE.Vector3(0.3, 0, 0.08), himYaw: 1.25, herYaw: -1.2, scale: 1.3, look: new THREE.Vector3(0, 0.3, 0) };
-/** HERE: the comets: azimuth spread (rad), elevation range (rad; portrait reaches higher), length (m), speed, start, tail */
-const HERE_SKY = { az: 0.42, elMin: 0.16, elMax: 0.42, elMaxP: 0.78, len: 220, speed: 0.06, start: 0.3, tail: 0.32 };
+/** HERE: the comets: azimuth spread (rad), elevation range (rad; portrait reaches higher; 16:9's top 0.42 -> 0.34 with the level end, so none is cut by the frame's top), length (m), speed, start, tail */
+const HERE_SKY = { az: 0.42, elMin: 0.16, elMax: 0.34, elMaxP: 0.78, len: 220, speed: 0.06, start: 0.3, tail: 0.32 };
 /** HERE: other minds' trails in the sky (ch1, ch2, ch3) */
 const HERE_TRAILS = [6, 11, 0];
 /** HERE: the nest's glow (the warmest point in frame): core and halo size (px at 1080) and strength [close, far], and its warm light on the birds */
@@ -209,6 +226,9 @@ const BIRDS_INST = { at: new THREE.Vector3(-0.65, 0.0, 0.42), size: 0.3 };
 const BIRDS_INST_SHIFT = new THREE.Vector3(-0.23, 0, 0.1);
 /** ch3 HERE: the crane's height above the grass [start, end] (m) and the extra tilt up to the sky (m at the target) */
 const HERE3_CLEAR = [0.9, 0.4];
+/** ch3 HERE: where the crane ends against ch1/ch2's HERE_CAM end (m, camera and target alike), per aspect: 9:16 sits a
+ *  little left and back so the instrument by his side stays whole in frame (r11's closer end cut it at the left edge) */
+const HERE3_END = { land: new THREE.Vector3(0, 0, 0), port: new THREE.Vector3(-0.15, 0, 0.3) };
 /** ch3 HERE: the hand-over from the macro to the crane (s after the shot starts): one slow blend (it was 0.6-1.6,
  *  65 px/frame with a kink; then 0.4-2.2, 58 px/frame in 9:16; round 3: 0.3-3.6, one calm move) */
 const HERE3_HANDOFF = [0.3, 3.6];
@@ -227,8 +247,9 @@ const HERE3_CAM = {
   land: [new THREE.Vector3(-0.1, 0.42, 0.95), new THREE.Vector3(-0.36, 0.17, 0.32)],
   port: [new THREE.Vector3(-0.15, 0.52, 1.15), new THREE.Vector3(-0.36, 0.2, 0.32)],
 };
-/** ch3 HERE: the grown trail across the whole sky over the hill: azimuth half-span (rad), distance (m), elevation [ends, peak] (rad) per aspect */
-const SKY_SWEEP = { az: 1.25, d: 260, land: [0.12, 0.27], port: [0.2, 0.38] };
+/** ch3 HERE: the grown trail across the whole sky over the hill: azimuth half-span (rad), distance (m), elevation [ends, peak] (rad) per aspect
+ *  (16:9 [0.12, 0.27] -> [0.08, 0.2] with r11's level end: it ran through the HUD at the frame's top) */
+const SKY_SWEEP = { az: 1.25, d: 260, land: [0.08, 0.2], port: [0.2, 0.38] };
 
 // ---------------------------------------------------------------- the levers over time
 /** the hero's SMART level at t (STEER pushes it up; NEEDLE clicks it up in notches; ch3 goes straight to max) */
@@ -818,11 +839,12 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
     const p0 = home.clone().add(mix3(H3[0], H3[0].clone().multiplyScalar(HERE3_MACRO_PUSH), k0)).add(BIRDS_INST_SHIFT);
     const t0 = home.clone().add(H3[1]).add(BIRDS_INST_SHIFT);
     // from the macro, crane up and back over the two of them, tilting to the sky the blue trail crosses
-    const p1 = mix3(H0[0], H0[1], k);
+    const e3 = (P ? HERE3_END.port : HERE3_END.land).clone().multiplyScalar(k);
+    const p1 = mix3(H0[0], H0[1], k).add(e3);
     p1.y = groundY(p1.x, p1.z) + lerp(HERE3_CLEAR[0], HERE3_CLEAR[1], Math.sqrt(k));
     const kk = smooth(seg(t, sp.t0 + HERE3_HANDOFF[0], sp.t0 + HERE3_HANDOFF[1]));
     const pos = mix3(p0, p1, kk);
-    const tgt = mix3(t0, mix3(H0[2], H0[3], k).add(V3(0, HERE3_TILT * k, 0)), kk);
+    const tgt = mix3(t0, mix3(H0[2], H0[3], k).add(V3(0, HERE3_TILT * k, 0)).add(e3), kk);
     return { pos, tgt, fov: P ? lerp(44, 54, kk) : lerp(34, 38, kk), ap: lerp(0.004, 0.002, k), focus: pos.distanceTo(mix3(t0, home, kk)) };
   }
   // from the two of them by their warm nest, up and back until the hill is a tiny warm point
