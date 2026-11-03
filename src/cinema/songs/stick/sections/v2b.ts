@@ -154,15 +154,21 @@ const POOL_LEFT = 0.08;
 const NOW_EXPOSURE = { l: 0.42, p: 0.34 };
 /** C: the move down to the fallen king runs from C2_FROM s before "but" to C2_LAND s before "cage" (round 3, mv-08g:
  *  it landed on "understand" after 2.1 s, 51 px/frame 9:16, 36 16:9; now it lands as "the cage" is sung, while the
- *  cage's rule-lines glow) */
-const C2_FROM = 0.1;
-const C2_LAND = 0.1;
+ *  cage's rule-lines glow). 9:16 (tenth pass): from "lose" as the king topples to 0.3 s after "cage", just before
+ *  the cut on "Hide" (a negative C2_LAND lands after "cage"), so the push has 4.2 s) */
+const C2_FROM = { l: 0.1, p: 0.5 };
+const C2_LAND = { l: 0.1, p: -0.3 };
+/** C: the move down to the king runs on pullBack() (its distance shrinks geometrically, the aim slides in step, the
+ *  lens closes at an even zoom rate: fovGeo) (1) or a straight lerp of the camera, the aim and the lens (0). The lerp
+ *  pushed in hardest at its end, where the distance is small. Tenth pass, 9:16: 31.8 -> 21.6 px/frame, with C2_FROM /
+ *  C2_LAND.p and CAM.C2.p's fov 52 -> 60 (C's: a pure dolly, the end a little wider); 16:9 (22.5) keeps the lerp */
+const C2_GEO = { l: 0, p: 1 };
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
 const CAM = {
   T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 0.8, -1.2), fov: 45 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
   C: { l: { pos: new THREE.Vector3(0.6, 3.2, 6.8), tgt: new THREE.Vector3(0.2, 1.2, -1.4), fov: 40 }, p: { pos: new THREE.Vector3(0.3, 4.0, 9.2), tgt: new THREE.Vector3(0.1, 1.5, -1.4), fov: 60 } },
   /** C, on "understand": down to the fallen king and the glowing cage */
-  C2: { l: { pos: new THREE.Vector3(1.6, 2.4, 3.4), tgt: new THREE.Vector3(1.0, 0.1, 1.4), fov: 38 }, p: { pos: new THREE.Vector3(1.3, 3.0, 4.0), tgt: new THREE.Vector3(1.0, 0.1, 1.3), fov: 52 } },
+  C2: { l: { pos: new THREE.Vector3(1.6, 2.4, 3.4), tgt: new THREE.Vector3(1.0, 0.1, 1.4), fov: 38 }, p: { pos: new THREE.Vector3(1.3, 3.0, 4.0), tgt: new THREE.Vector3(1.0, 0.1, 1.3), fov: 60 } },
   F: { l: { pos: new THREE.Vector3(-1.2, 3.3, 5.6), tgt: new THREE.Vector3(-0.3, 0.3, 0), fov: 40 }, p: { pos: new THREE.Vector3(-0.8, 4.4, 7.4), tgt: new THREE.Vector3(-0.3, 0.3, 0), fov: 58 } },
   E: { l: { pos: new THREE.Vector3(0.4, 3.4, 5.6), tgt: new THREE.Vector3(0, 0.1, 0), fov: 42 }, p: { pos: new THREE.Vector3(0.3, 4.4, 7.4), tgt: new THREE.Vector3(0, 0.1, 0), fov: 60 } },
   /** E, from "now": craning up until the board is a sea seen from above, the beach one lit square */
@@ -195,6 +201,13 @@ function pullBack(posA: THREE.Vector3, tgtA: THREE.Vector3, posB: THREE.Vector3,
   const tgt = tgtA.clone().lerp(tgtB, g);
   const pos = tgt.clone().addScaledVector(oA.normalize().lerp(oB.normalize(), u).normalize(), d);
   return { pos, tgt };
+}
+
+/** a lens change from fov a to b (deg) at an even zoom rate: tan(fov / 2) moves geometrically */
+function fovGeo(a: number, b: number, u: number) {
+  const ta = Math.tan(THREE.MathUtils.degToRad(a / 2));
+  const tb = Math.tan(THREE.MathUtils.degToRad(b / 2));
+  return 2 * THREE.MathUtils.radToDeg(Math.atan(ta * Math.pow(tb / ta, u)));
 }
 
 function shotAt(T: V2bTimes, t: number): Shot {
@@ -353,11 +366,18 @@ const section: CinemaSection = {
       tgt = rung.clone().add(c.tgt);
       fov = c.fov;
       if (shot === 'C') {
-        const u = minJerk(seg(t, T.but - C2_FROM, T.cage - C2_LAND));
+        const u = minJerk(seg(t, T.but - C2_FROM[k], T.cage - C2_LAND[k]));
         const c2 = CAM.C2[k];
-        pos.lerp(rung.clone().add(c2.pos), u);
-        tgt.lerp(rung.clone().add(c2.tgt), u);
-        fov = lerp(c.fov, c2.fov, u);
+        if (C2_GEO[k]) {
+          const pb = pullBack(pos, tgt, rung.clone().add(c2.pos), rung.clone().add(c2.tgt), u);
+          pos = pb.pos;
+          tgt = pb.tgt;
+          fov = fovGeo(c.fov, c2.fov, u);
+        } else {
+          pos.lerp(rung.clone().add(c2.pos), u);
+          tgt.lerp(rung.clone().add(c2.tgt), u);
+          fov = lerp(c.fov, c2.fov, u);
+        }
       } else if (shot === 'E') {
         // on "now" a cut (picked on the frame's time; no dive) to high over the one square that lights with a fire,
         // looking down at CRANE_PITCH: the framing the match cut on "world" picks up
