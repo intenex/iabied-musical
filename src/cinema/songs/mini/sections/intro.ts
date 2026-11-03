@@ -64,10 +64,12 @@ const SHIFT_L = 0.62;
 const LYRIC_X = 0.72;
 const LYRIC_PLACE = 0.5;
 const LYRIC_PLACE_P = 0.9;
-/** 16:9, I6 HERE: the read-along sits lower, in the dark room under the window (at place 0.5 "I'm here for you." lay
- *  across the lit thumb as I6 opens close, 16.3-17.0, then on the window's bottom edge); a touch further right, so its
- *  first word clears the phone's band at 16.9 */
-const LYRIC_HERE = { place: 0.72, x: 0.76 };
+/** 16:9, I6 HERE: the read-along sits LEFT of the phone, in the dark room, level with the bubble that types the same
+ *  words. On the right (place 0.72, x 0.76) it lay across the back of the hand for the line's first 0.7 s while the
+ *  camera eases back (16.7-17.4), its unsung grey on the skin once the hand took the screen's bounce (GRIP.face);
+ *  at place 0.5 it lay across the lit thumb, then on the window's bottom edge. The phone's left edge stays right of
+ *  x 0.31 through the whole ease-back, so the line (about 0.13 of the frame wide, quiet) never meets it */
+const LYRIC_HERE = { place: 0.72, x: 0.17, width: 0.26 };
 /** 9:16, I5 HI and I6 HERE: the quiet line sits this low, under the phone (at 0.9 "Hi." and "I'm here for you." lay
  *  on the phone's lower bezel and home bar while the screen fills the frame, 15.0-17.0) */
 const LYRIC_PLACE_P_CLOSE = 0.955;
@@ -248,7 +250,8 @@ const section: CinemaSection = {
     // the banners and bubbles already show these words: the read-along stays, calmer
     const quiet = shot === 'LOCK' || shot === 'FRAMING' || shot === 'HI' || shot === 'HERE';
     if (P) return { ...VOICES, place: shot === 'HI' || shot === 'HERE' ? LYRIC_PLACE_P_CLOSE : LYRIC_PLACE_P, mode: quiet ? 'quiet' : 'full' };
-    return { ...VOICES, place: shot === 'HERE' ? LYRIC_HERE.place : LYRIC_PLACE, x: shot === 'HERE' ? LYRIC_HERE.x : LYRIC_X, width: 0.36, mode: quiet ? 'quiet' : 'full' };
+    if (shot === 'HERE') return { ...VOICES, ...LYRIC_HERE, mode: 'quiet' };
+    return { ...VOICES, place: LYRIC_PLACE, x: LYRIC_X, width: 0.36, mode: quiet ? 'quiet' : 'full' };
   },
 };
 export default section;
