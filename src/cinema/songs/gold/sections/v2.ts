@@ -119,6 +119,21 @@ const FIG_H = 7.6;
  * `contrast`/`vignette` toward 0
  */
 const ROW_LIGHT = { fill: 0.2, expo: 0.92, contrast: 0.1, vignette: 0.4 };
+/**
+ * 9:16 row shot (74.74-77.62): the lens `pos` = [x, up, toward] over the left page's foot (y -16: up cm over it,
+ * toward cm nearer the reader) and the aim `tgt` = [x, y, up] on the page, at the shot's start (`from`: the whole
+ * standing row, heads under the scroll), when the folds end (`to`) and 0.6 of the way to `you` (the push toward the
+ * brother on "you included"); `fov` vertical deg. Sweep 7: aimed down the page (tgt y -5.2 -> -6.6, up 3.4 -> 1.0) the
+ * frame's lower 40% was the page's bare foot under the note (G3's margin); now the aim sits higher and further up the
+ * page, so the note (written large, `LAYOUT.council.noteSetP`) and the page's foot fill the lower frame and the
+ * council's chamber stands in the top. Aim `up` higher or `y` further up the page: the page sits lower in the frame
+ */
+const ROW_P = {
+  from: { pos: [-0.6, 13.5, 13], tgt: [-0.2, -3.0, 3.6] },
+  to: { pos: [0.6, 14.0, 9.5], tgt: [0.8, -2.4, 1.4] },
+  you: { pos: [3.4, 13.0, 5.5], tgt: [3.8, -2.4, 1.4] },
+  fov: 58,
+} as const;
 /** every figure turns a little toward the candle (low at the reader's left) so its print catches the light */
 const TO_CANDLE = -0.32;
 
@@ -280,7 +295,8 @@ const section: CinemaSection = {
     // his arms come in before he folds flat (lying in 'present', a hand stood off the page into the landing leaf, 80.0)
     brother1.pose(T.eThe, 'shrug', 0.35, 'spring').pose(T.agree, 'present', 0.35).pose(foldS - 0.15, 'rest', 0.3);
     sung(brother1, T.brotherWords, [T.lines.E]);
-    L1.note(GD_V2.council.note, ctx.cin.portrait ? K.noteP : K.note, { t0: T.every, t1: T.trying + 0.35, size: 0.62, lines: 2 });
+    const noteSet = ctx.cin.portrait ? K.noteSetP : { size: 0.62, lines: 2 };
+    L1.note(GD_V2.council.note, ctx.cin.portrait ? K.noteP : K.note, { t0: T.every, t1: T.trying + 0.35, ...noteSet });
     // ---- scales
     const KS = LAYOUT.scales;
     const landS = TURN_SCALES.at + TURN_SCALES.dur + RISE_AFTER;
@@ -357,13 +373,24 @@ const section: CinemaSection = {
         const k = u(shot.t0, shot.t1);
         // …then, on "you included", a push toward the brother as he folds
         const kYou = u(T.you - 0.3, shot.t1);
+        if (P) {
+          // 9:16 (ROW_P): the same low eye and moves, aimed higher so the note and the page's foot fill the lower frame
+          const R = ROW_P;
+          const at = (q: readonly number[]) => over(L1, q[0], -16, q[1], q[2]);
+          const on = (q: readonly number[]) => over(L1, q[0], q[1], q[2]);
+          pos = at(R.from.pos).lerp(at(R.to.pos), k).lerp(at(R.you.pos), kYou * 0.6);
+          tgt = on(R.from.tgt).lerp(on(R.to.tgt), k).lerp(on(R.you.tgt), kYou * 0.6);
+          focus = over(L1, 0.5, -7.0, 1.0);
+          fov = R.fov;
+          break;
+        }
         // a low eye (≈25°): figures folded flat read as flat, the note in the near foreground reads too
-        pos = over(L1, -0.6, -16, P ? 12 : 9.0, P ? 13 : 7.5).lerp(over(L1, 0.6, -16, P ? 11 : 8.2, P ? 11 : 5.8), k);
-        pos.lerp(over(L1, 4.0, -16, P ? 9.5 : 7.0, P ? 7 : 3.0), kYou * 0.6);
+        pos = over(L1, -0.6, -16, 9.0, 7.5).lerp(over(L1, 0.6, -16, 8.2, 5.8), k);
+        pos.lerp(over(L1, 4.0, -16, 7.0, 3.0), kYou * 0.6);
         // the eye tilts down as they fall: their heads under the scroll at first, the note in view at the end
-        tgt = over(L1, -0.2, -5.2, P ? 3.4 : 3.4).lerp(over(L1, 0.8, -6.6, 1.0), k).lerp(over(L1, 4.8, -6.6, 1.2), kYou * 0.6);
+        tgt = over(L1, -0.2, -5.2, 3.4).lerp(over(L1, 0.8, -6.6, 1.0), k).lerp(over(L1, 4.8, -6.6, 1.2), kYou * 0.6);
         focus = over(L1, 0.5, -7.0, 1.0);
-        fov = P ? 58 : 42;
+        fov = 42;
         break;
       }
       case 'heads': {
