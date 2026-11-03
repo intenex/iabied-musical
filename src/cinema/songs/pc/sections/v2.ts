@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK } from '../look.ts';
+import { SUNG as ROOM_LOOK, MANUAL as MANUAL_LOOK } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { PcRoom, type RoomState } from '../../../heroes/pc-room.ts';
 import { PcCore, CORE, CORE_AT, type CoreState } from '../../../heroes/pc-core.ts';
@@ -39,6 +39,9 @@ import { ShotLight } from './a-cam.ts';
  */
 
 // ---------------------------------------------------------------- tweakables (seconds; cm on the core; 0..1)
+/** 16:9 S7 (FIG. 7): the lyric's left edge (frame fraction): the engraved label's strip reaches 72 px past its words, so
+ *  at 0.06 it came 43 px from the frame's side; at 0.071 it keeps 64 (look.ts LABEL_ROOM) */
+const S7_LYRIC_X = 0.071;
 /** cuts land this long before the line that opens the next shot */
 const CUT_LEAD = 0.1;
 /** how long video.ts's sectionAt keeps v2 on screen after its last line (its 0.25 s hold): the cut into build */
@@ -449,7 +452,7 @@ const section: CinemaSection = {
     const L = ctx.clock.linesIn('v2');
     const goneBy = P && L.length ? L[L.length - 1].t1 + HANDOFF_HOLD : undefined;
     if (s === 'S3') return { ...MANUAL_LOOK, place: 'low', goneBy };
-    if (s === 'S7') return P ? { ...MANUAL_LOOK, place: 'low', goneBy } : { ...ROOM_LOOK, place: 'low', x: 0.06, align: 'left', width: 0.32 };
+    if (s === 'S7') return P ? { ...MANUAL_LOOK, place: 'low', goneBy } : { ...ROOM_LOOK, place: 'low', x: S7_LYRIC_X, align: 'left', width: 0.32 };
     return { ...ROOM_LOOK, place: 'low', goneBy };
   },
 };
