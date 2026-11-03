@@ -296,27 +296,24 @@ export interface Dream {
   update(t: number, o: { feed: number; cure: number }): void;
 }
 
-export function buildDream(book: GdBook, name = 'dream'): Dream {
-  const s = book.spread(name);
+/**
+ * the colourist's glazes over the dream (dream cm masks, DREAM's square at maskFor's 40 px/cm), each with its colour and
+ * its full strength: ch1's emblem lays them as wash layers brought up on the words (buildDream); ch2's miniature on the
+ * map prints them whole (paintDreamMini)
+ */
+function dreamGlazes() {
   const D = DREAM;
-  s.right.text(CH1.dreamMotto, { x: -9.4, y: 14.4, w: 18.8, h: 1.4 }, { caps: true, weight: 700, size: 0.66, id: 'gold/dream/motto' });
-  s.right.draw((c, S) => drawDream(c, S));
-  s.right.draw((c, S) => ruleOrn(c, S, -5, 5, -7.95, 0.03));
-  s.right.text(CH1.dreamVerse, { x: -8.8, y: -8.5, w: 17.6, h: 2.6 }, { italic: true, size: 0.5, lines: 2, id: 'gold/dream/verse' });
-  s.right.plate({ x0: -9.8, y0: -11.6, x1: 9.8, y1: 12.2 });
-  // the colourist's washes, laid as glazes over the print and brought up on the words
-  const m = s.right.mount(D.cx, D.cy, 0.003);
-  const bread = washLayer(2 * D.r, 2 * D.r, maskFor(['loaf', 'round', 'grapes', 'fish']), GD.ochre);
-  const fruit = washLayer(2 * D.r, 2 * D.r, maskFor(['apple'], (c, X, Y, px) => {
+  const bread = maskFor(['loaf', 'round', 'grapes', 'fish']);
+  const fruit = maskFor(['apple'], (c, X, Y, px) => {
     // the town's roofs warm a little with the bread
     c.globalAlpha = 0.45;
     c.filter = 'blur(10px)';
     c.beginPath();
     c.ellipse(X(0.1), Y(-1.2), 7.2 * px, 2.2 * px, 0, 0, Math.PI * 2);
     c.fill();
-  }), GD.vermilion);
-  const physic = washLayer(2 * D.r, 2 * D.r, maskFor(['flask', 'herb']), GD.verdigris);
-  const horn = washLayer(2 * D.r, 2 * D.r, maskFor([], (c, X, Y) => {
+  });
+  const physic = maskFor(['flask', 'herb']);
+  const horn = maskFor([], (c, X, Y) => {
     c.beginPath();
     for (let i = 0; i <= 40; i++) {
       const p = HORN(i / 40);
@@ -330,7 +327,7 @@ export function buildDream(book: GdBook, name = 'dream'): Dream {
     }
     c.closePath();
     c.fill();
-  }), '#d7b45a');
+  });
   // the sky and the fields (DREAM_GLAZE): clipped to the medallion, the cloud, the horn and the goods lifted out
   const spare = (c: CanvasRenderingContext2D, X: (x: number) => number, Y: (y: number) => number) => {
     c.globalCompositeOperation = 'destination-out';
@@ -370,7 +367,7 @@ export function buildDream(book: GdBook, name = 'dream'): Dream {
     c.clip();
   };
   const SG = DREAM_GLAZE;
-  const sky = washLayer(2 * D.r, 2 * D.r, maskFor([], (c, X, Y, px) => {
+  const sky = maskFor([], (c, X, Y, px) => {
     c.save();
     disc(c, X, Y, px);
     const g = c.createLinearGradient(0, Y(SG.sky.top), 0, Y(SG.sky.fade));
@@ -381,15 +378,39 @@ export function buildDream(book: GdBook, name = 'dream'): Dream {
     c.fillRect(0, 0, c.canvas.width, Y(SG.sky.fade));
     spare(c, X, Y);
     c.restore();
-  }), SG.sky.color);
-  const fields = washLayer(2 * D.r, 2 * D.r, maskFor([], (c, X, Y, px) => {
+  });
+  const fields = maskFor([], (c, X, Y, px) => {
     c.save();
     disc(c, X, Y, px);
     c.fillStyle = 'rgba(255,255,255,0.85)';
     c.fillRect(0, Y(SG.fields.below), c.canvas.width, c.canvas.height);
     spare(c, X, Y);
     c.restore();
-  }), SG.fields.color);
+  });
+  return {
+    sky: { mask: sky, color: SG.sky.color, k: SG.sky.k },
+    fields: { mask: fields, color: SG.fields.color, k: SG.fields.k },
+    horn: { mask: horn, color: '#d7b45a', k: 0.55 },
+    bread: { mask: bread, color: GD.ochre, k: 0.75 },
+    fruit: { mask: fruit, color: GD.vermilion, k: 0.55 },
+    physic: { mask: physic, color: GD.verdigris, k: 0.85 },
+  };
+}
+
+export function buildDream(book: GdBook, name = 'dream'): Dream {
+  const s = book.spread(name);
+  const D = DREAM;
+  s.right.text(CH1.dreamMotto, { x: -9.4, y: 14.4, w: 18.8, h: 1.4 }, { caps: true, weight: 700, size: 0.66, id: 'gold/dream/motto' });
+  s.right.draw((c, S) => drawDream(c, S));
+  s.right.draw((c, S) => ruleOrn(c, S, -5, 5, -7.95, 0.03));
+  s.right.text(CH1.dreamVerse, { x: -8.8, y: -8.5, w: 17.6, h: 2.6 }, { italic: true, size: 0.5, lines: 2, id: 'gold/dream/verse' });
+  s.right.plate({ x0: -9.8, y0: -11.6, x1: 9.8, y1: 12.2 });
+  // the colourist's washes, laid as glazes over the print and brought up on the words
+  const m = s.right.mount(D.cx, D.cy, 0.003);
+  const G = dreamGlazes();
+  const SG = DREAM_GLAZE;
+  // made in this order (their draw order among equals), added below in the layering order
+  const [bread, fruit, physic, horn, sky, fields] = (['bread', 'fruit', 'physic', 'horn', 'sky', 'fields'] as const).map((n) => washLayer(2 * D.r, 2 * D.r, G[n].mask, G[n].color));
   for (const l of [sky, fields, horn, bread, fruit, physic]) m.add(l);
   const k = (l: THREE.Mesh) => (l.material as THREE.ShaderMaterial).uniforms.uK as { value: number };
   return {
@@ -405,4 +426,30 @@ export function buildDream(book: GdBook, name = 'dream'): Dream {
       void t;
     },
   };
+}
+
+/**
+ * ch2's miniature of the dream on the map (sweep 7, critic #3: under the lifted slip it read as a small, pale, sepia
+ * roundel beside ch1's glazed emblem): the colourist's glazes printed whole into the page's wash, the sky's blue, the
+ * fields' green, the bread, fruit, physic and horn (dreamGlazes, each at its full strength times MINI_GLAZE, stronger than ch1's: the miniature is
+ * small and must read as the frame's most coloured thing). `S` maps
+ * the dream's own cm to the page's wash canvas (as drawDream's scale does for the ink); call it from page.paint.
+ */
+export const MINI_GLAZE = 1.25;
+export function paintDreamMini(c: CanvasRenderingContext2D, S: Scale) {
+  const D = DREAM;
+  const G = dreamGlazes();
+  const x0 = S.x(D.cx - D.r), y0 = S.y(D.cy + D.r), sz = S.s(2 * D.r);
+  for (const n of ['sky', 'fields', 'horn', 'bread', 'fruit', 'physic'] as const) {
+    const g = G[n];
+    const [tc, tx] = mkCanvas(g.mask.width, g.mask.height);
+    tx.fillStyle = g.color;
+    tx.fillRect(0, 0, tc.width, tc.height);
+    tx.globalCompositeOperation = 'destination-in';
+    tx.drawImage(g.mask, 0, 0);
+    c.save();
+    c.globalAlpha = Math.min(1, g.k * MINI_GLAZE);
+    c.drawImage(tc, x0, y0, sz, sz);
+    c.restore();
+  }
 }
