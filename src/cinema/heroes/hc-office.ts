@@ -46,6 +46,7 @@ import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font } f
  *     doorBreath  breathing amplitude 0..1                      (1)
  *     doorAjar    0 shut .. 1 open a crack (the coda)           (0)
  *     doorOpen    0 shut .. 1 swung wide open (~100°, same hinge; the chorus cabinet)  (0)
+ *     doorIn      doorOpen swings the leaf into the office, toward us (to LEAF_IN), not away (false)
  *     behindGlow  multiplier for the flat blue backdrop behind the door (drop it to
  *                 ~0.15 when you stand something lit in office.behind)  (1)
  *     heat        0..1 the interlude: heat-orange tint, haze    (0)
@@ -177,6 +178,7 @@ export interface OfficeState {
   doorBreath?: number;
   doorAjar?: number;
   doorOpen?: number;
+  doorIn?: boolean;
   behindGlow?: number;
   heat?: number;
   dust?: number;
@@ -222,6 +224,10 @@ const DOOR_LETTER_DROP = 0.42;
 /** the door leaf's swing (radians) at doorAjar = 1 and doorOpen = 1; exported so light casters can follow it (coda-light.ts) */
 export const LEAF_AJAR = 0.42;
 export const LEAF_OPEN = 1.75;
+/** doorIn: the leaf's swing into the office (rad; ~86°, so it stops short of the casing on its hinge side). Sweep 7: the
+ *  chorus's cabinet stands 0.4 m behind the doorway, inside the 0.86 m leaf's sweep, so swinging away the leaf went
+ *  through the cabinet's left compartments (90.37-90.67); a door swung into the room clears it */
+export const LEAF_IN = 1.5;
 /** the limelight: where it hangs (front-left, high, behind the camera) and its cone (narrow: it lights the wall, not the desk) */
 const LIME_POS = new THREE.Vector3(-1.9, 2.2, 3.4);
 const LIME_ANGLE = 0.24;
@@ -1719,7 +1725,7 @@ export class HcOffice {
     // door ajar (swings away from us on its left hinge)
     const ajar = clamp01(s.doorAjar ?? 0);
     const open = clamp01(s.doorOpen ?? 0);
-    this.doorLeaf.rotation.y = Math.max(ajar * LEAF_AJAR, open * LEAF_OPEN);
+    this.doorLeaf.rotation.y = s.doorIn ? -open * LEAF_IN : Math.max(ajar * LEAF_AJAR, open * LEAF_OPEN);
     const gap = Math.max(ajar, open);
     this.behind.visible = gap > 0.001;
     L.behind.intensity = gap * 6 * doorAmt;

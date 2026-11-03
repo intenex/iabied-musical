@@ -92,6 +92,9 @@ const RACK_C = 0.35;
 /** D: the door swings open over DOOR_OPEN s from "We"; the cabinet's shelves light from LIT_LAG after */
 const DOOR_OPEN = 0.75;
 const LIT_LAG = 0.35;
+/** D: the door swings into the office, toward us (hc-office `LEAF_IN`): the cabinet stands 0.4 m behind the doorway,
+ *  inside the leaf's 0.86 m sweep, so swung away it went through the cabinet's left compartments (sweep 7, 90.37-90.67) */
+const DOOR_IN = true;
 /** D: the flat blue light behind the door, dropped so the cabinet reads */
 const BEHIND_GLOW = 0.1;
 /** D: the camera's path: start, through the doorway (by "favorite"), close on the empty plinth (by "things") */
@@ -397,7 +400,7 @@ const section: CinemaSection = {
     const door = sp.shot === 'D' ? easeOutExpo(seg(t, T.we, T.we + DOOR_OPEN)) : 0;
     let jolt = 0;
     if (sp.shot === 'E') for (const tn of T.no) jolt = Math.max(jolt, slam(t, tn, E_SLAM).jolt);
-    w.office.set({ t, jolt, flap: sp.shot === 'A' ? tubeFlap(t, S.shots) : 0, doorOpen: door, behindGlow: BEHIND_GLOW, show: { tray: sp.shot !== 'E' } }, sub);
+    w.office.set({ t, jolt, flap: sp.shot === 'A' ? tubeFlap(t, S.shots) : 0, doorOpen: door, doorIn: DOOR_IN, behindGlow: BEHIND_GLOW, show: { tray: sp.shot !== 'E' } }, sub);
     let cam: Cam;
     switch (sp.shot) {
       case 'A':
