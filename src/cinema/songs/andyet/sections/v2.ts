@@ -88,8 +88,8 @@ const RIVER_LYRIC_X = 0.44;
  * the genes wrote the trade", "Human sees the dam, / figures out how it's done") at `x`, on the clean board between the
  * dam and the human, their last row's baseline at `place` (a fraction of the frame's height; the kit's 'low' is 0.86),
  * a touch smaller (`scale`), so the beaver's two rows fit the gap between the dam and the human as they pass it.
- * The camera makes room (the same one eased move, re-aimed): the close and the pull-out's first two keys tilt down
- * (`closeDrop` / `wideDrop`: m off the aim's height) and those two keys open to `wideFov`, so the beaver and its dam
+ * The camera makes room: the close's two keys and the wide's two (the cut on "genes" since window 3) tilt down
+ * (`closeDrop` / `wideDrop`: m off the aim's height) and the wide's keys open to `wideFov`, so the beaver and its dam
  * stand above the words; the pan's key on the human keeps part of the tilt (`panDrop`) and the "trade" key leads the
  * pan `panLead` m toward the human, so the dam has slid left of the beaver's line before the human's line pushes it up
  * (it rose across the dam at 94.9-95.5); the human's keys aim `humanSide` m left of him, so he stands right of his own
@@ -296,6 +296,12 @@ const RIVER_P = { drift: 1.0 };
  * further out), and pushes in to it as the dam rises on "damming"; then the slow rise to the whole works for "sun".
  */
 const WORKS_CUT = { back: 1.06 };
+/**
+ * 9:16's works (sweep 7, window 3): the push-in leg and then the rise to the whole works peaked at 38 px a frame in the
+ * tall frame (the rise had 1.83 s). Now one slow eased move from the cut on "Now" to the wide over the whole shot, `reach`
+ * of the way there (the dam rises in the cut's frame; the kick on "damming" stays).
+ */
+const WORKS_P = { reach: 1.0 };
 /** 9:16: pull the camera back along its line of sight (the narrow frame needs more room) and widen a little */
 function portraitPull(cam: { p: THREE.Vector3; q: THREE.Vector3; fov: number }, k: number, fovK: number) {
   cam.p = cam.q.clone().add(cam.p.clone().sub(cam.q).multiplyScalar(k));
@@ -443,8 +449,8 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     keys[6] = { ...keys[5], t: w.now };
   }
   if (!P) {
-    // 16:9: the close and the pull-out's first keys tilt down (RIVER_LYRIC), so the beaver and its dam stand above the
-    // low read-along; the pull-out's keys open a little so the helix's tape stays in frame
+    // 16:9: the close's and the wide's keys tilt down (RIVER_LYRIC), so the beaver and its dam stand above the
+    // low read-along; the wide's keys open a little so the helix's tape stays in frame
     for (let i = 0; i < 4; i++) {
       const d = i < 2 ? RIVER_LYRIC.closeDrop : RIVER_LYRIC.wideDrop;
       keys[i] = { ...keys[i], q: keys[i].q.clone().add(V(0, -d, 0)), fov: i < 2 ? keys[i].fov : RIVER_LYRIC.wideFov };
@@ -460,15 +466,28 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     }
   }
   let cam = keyCam(keys, t);
-  if (P && ph === 'beaver') {
-    // (the cut switches on the frame's time, never mid-shutter)
-    if (FT < w.genes - CUT_LEAD) {
-      const u = smooth(seg(t, keys[0].t, keys[1].t));
-      cam = { p: keys[0].p.clone().lerp(keys[1].p, u), q: keys[0].q.clone().lerp(keys[1].q, u), fov: lerp(keys[0].fov, keys[1].fov, u) };
-    } else {
-      const u = smooth(seg(t, w.genes - CUT_LEAD, w.human - CUT_LEAD)) * RIVER_P.drift;
-      cam = { p: keys[2].p.clone().lerp(keys[3].p, u), q: keys[2].q.clone().lerp(keys[3].q, u), fov: lerp(keys[2].fov, keys[3].fov, u) };
+  // both aspects: the close on the stick's landing eases between its own two keys and holds; on "genes" (- CUT_LEAD)
+  // it CUTS to the wide, the "wrote" key (sweep 7, window 3: the 16:9 pull-out between them peaked at 53 px a frame)
+  // (the cut switches on the frame's time, never mid-shutter)
+  const wideCut = w.genes - CUT_LEAD;
+  if (ph === 'beaver' && FT < wideCut) {
+    const u = smooth(seg(t, keys[0].t, keys[1].t));
+    cam = { p: keys[0].p.clone().lerp(keys[1].p, u), q: keys[0].q.clone().lerp(keys[1].q, u), fov: lerp(keys[0].fov, keys[1].fov, u) };
+  } else if (P && ph === 'beaver') {
+    const u = smooth(seg(t, wideCut, w.human - CUT_LEAD)) * RIVER_P.drift;
+    cam = { p: keys[2].p.clone().lerp(keys[3].p, u), q: keys[2].q.clone().lerp(keys[3].q, u), fov: lerp(keys[2].fov, keys[3].fov, u) };
+  } else if (!P && ph !== 'works') {
+    // 16:9 after the cut: the wide drifts from the cut into the "trade" key and on into the one eased pan to the human
+    // (the pan's path from the "trade" key on is unchanged: its tangent there still comes from the "wrote" key). The
+    // drift's clock starts slow and reaches the pan's own pace at the "trade" key, so the pan picks up without a kink.
+    const tail = [{ ...keys[2], t: wideCut }, ...keys.slice(3)];
+    let te = t;
+    if (t > wideCut && t < keys[3].t) {
+      const r = Math.min(2, Math.max(1, (keys[3].t - wideCut) / (keys[4].t - keys[3].t)));
+      const s = seg(t, wideCut, keys[3].t);
+      te = wideCut + ((2 - r) * s + (r - 1) * s * s) * (keys[3].t - wideCut);
     }
+    cam = keyCam(tail, te);
   }
   if (P && ph === 'human') {
     const u = smooth(seg(t, w.human - CUT_LEAD, w.done));
@@ -486,12 +505,16 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     ];
     // two eased legs: the push in to the dam (landing as it rises), then the slow rise to the whole works
     const a = w.now - CUT_LEAD, m = wk[1].t, b = w.sun + 0.35;
-    cam = keyCam(wk, t < m ? a + (m - a) * easeInOutCubic(seg(t, a, m)) : m + (b - m) * smooth(seg(t, m, b)));
-    if (P) cam.fov *= 1.15;
+    if (!P) cam = keyCam(wk, t < m ? a + (m - a) * easeInOutCubic(seg(t, a, m)) : m + (b - m) * smooth(seg(t, m, b)));
+    else {
+      // 9:16: one slow eased move from the cut to the works, WORKS_P.reach of the way to the wide (no push-in leg)
+      const u = smooth(seg(t, a, b)) * WORKS_P.reach;
+      cam = { p: wk[0].p.clone().lerp(wk[2].p, u), q: wk[0].q.clone().lerp(wk[2].q, u), fov: 36 * 1.15 };
+    }
   }
   cam.p.add(shake(t * 8, 0.004 * (hit(t, w.dam, 0.15) + hit(t, w.trade, 0.15) + hit(t, w.done, 0.15) + 2 * hit(t, w.damming, 0.2)), 5));
   const fov = cam.fov;
-  const focusOn = ph === 'beaver' ? (t < w.genes ? L(-0.1, 0.12, 0.25) : L(0.05, 0.3, 0.25)) : ph === 'human' ? L(0.3, 0.3, 0.32) : L(1.2, 0.25, 0);
+  const focusOn = ph === 'beaver' ? (FT < wideCut ? L(-0.1, 0.12, 0.25) : L(0.05, 0.3, 0.25)) : ph === 'human' ? L(0.3, 0.3, 0.32) : L(1.2, 0.25, 0);
   ctx.cin.shot(cam.p, cam.q, { fov, focus: cam.p.distanceTo(focusOn), aperture: ph === 'works' ? 0.01 : 0.005 });
   if (ph === 'works') S!.world.aimKey(L(1.5, 0.2, 0), 2.4, k, n);
   else S!.world.aimKey(L(0.2, 0.2, 0.2), 1.1, k, n, 0.035, KEY_OVERRIDE ?? undefined);
