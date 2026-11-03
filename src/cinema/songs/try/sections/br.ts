@@ -56,8 +56,10 @@ const NEXT15_Y_P = 0.69;
 const LOCK_CUT = 0.25;
 /** cameras per shot, set-local (16:9 l / 9:16 p): a slow push from a → b */
 const CAM = {
-  // (S1: BEFORE | AFTER whole, above the curses card in 16:9 and inside the frame's left edge in 9:16)
-  S1: { l: { a: V(0.2, 0.55, 3.4), b: V(0.4, 0.45, 2.8), tgt: V(0.95, 0.31, -1.2), fov: 34 }, p: { a: V(0.3, 0.75, 5.4), b: V(0.4, 0.62, 4.8), tgt: V(0.62, 0.25, -1.0), fov: 52 } },
+  // (S1: BEFORE | AFTER whole, above the curses card in 16:9 and inside the frame's left edge in 9:16; sweep 7 window
+  // 9: the probe larger with it, 16:9 its full height between the sign and the read-along, 9:16 under the sign, from
+  // the line to the frame's right edge; its placement per aspect is PROBE_AT in br-world.ts)
+  S1: { l: { a: V(0.25, 0.5, 3.5), b: V(0.38, 0.43, 3.05), tgt: V(0.95, 0.22, -1.0), fov: 34 }, p: { a: V(0.35, 0.45, 4.6), b: V(0.4, 0.38, 4.3), tgt: V(0.52, 0.0, -0.9), fov: 52 } },
   S2: { l: { a: V(0.5, 0.2, 2.5), b: V(0.68, 0.12, 1.95), tgt: V(0.85, 0.0, 0), fov: 32 }, p: { a: V(0.7, 0.35, 3.6), b: V(0.75, 0.25, 3.1), tgt: V(0.72, -0.05, 0), fov: 46 } },
   // S3 is close on the body and the rule tags while the pins are picked (a → b), then cuts up and back on
   // "locksmith" to show the shackle spring (c, aimed at tgtC)
@@ -186,6 +188,7 @@ const section: CinemaSection = {
       }
     }
     // (the polish pass, 2026-10-23: no handheld float, roll or crash jolt; the slow pushes carry the half-time)
+    W.portrait = cin.portrait;
     W.pose(t, set, T, pos);
     cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: shot === 'S5' ? 0.004 : 0.006 });
   },
