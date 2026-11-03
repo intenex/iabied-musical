@@ -3,9 +3,9 @@ import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
 import { burin, hatch, outline, pathCm, smooth, ellipsePts, setType, stipple, rectPts, bboxOf, washPath, borderRules, fleuron, type P } from '../../../heroes/gd-print.ts';
 import { GdDial, GdProtons } from '../../../heroes/gd-crucible.ts';
 import { GdFigure } from '../../../heroes/gd-figures.ts';
-import { drawDream } from './b-dream.ts';
+import { drawDream, paintDreamMini } from './b-dream.ts';
 import { GD } from '../palette.ts';
-import { CH2 } from '../copy.ts';
+import { CH1, CH2 } from '../copy.ts';
 
 /**
  * THE ROADS TO THE KING'S CITY (builder B; ch2). A hand-coloured engraved map across the spread, the period's own
@@ -200,7 +200,17 @@ function paper(c: CanvasRenderingContext2D, S: Scale, pts: P[]) {
 }
 /** the vision slip's verso (seen as it lifts toward the lens): how strongly the cloud shows through (0..1), the ink of the
  *  rules and fleurons, their inset from the slip's edge (cm), a light ochre wash so it reads as old laid paper, and the fleurons' height (cm) */
-const SLIP_BACK = { through: 0.18, ink: 0.7, inset: 0.35, wash: 0.12, ornY: 0 };
+const SLIP_BACK = { through: 0.12, ink: 0.7, inset: 0.35, wash: 0.12, ornY: -0.1 };
+/**
+ * the slip's verso carries the emblem's motto (CH1.dreamMotto, ch1's dream page's own: WHAT THE GOLD WOULD BUY), set in
+ * engraved caps near its hinge (`y`, `h`: its box's top and height, cm, reading upright once the slip lies flipped over its top hinge,
+ * where it sits just above the miniature; `size`). Sweep 7, critic #3: lifted, the slip read as a blank cream card;
+ * now it reads as the emblem's motto over its picture. In 16:9's M3 the frame's top edge cuts the flipped slip above
+ * the motto (the motto and the fleurons stay whole); 9:16's M3 holds the whole slip.
+ */
+const SLIP_MOTTO = { y: -0.55, h: 1.25, size: 0.5 };
+/** the miniature's ground under its glazes (a light ochre wash, alpha) */
+const MINI = { ground: 0.12 };
 /** is (X, Y) clear of the map's big furniture (the dial, the slip, the title, the city, the vision)? */
 function clearOf(X: number, Y: number, pad = 0.6) {
   const d = Math.hypot(X - ROAD.dial[0], Y - ROAD.dial[1]);
@@ -455,8 +465,31 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
     drawDream(c, SS);
   });
   vpage.paint((c, S) => {
-    washPath(c, S, ellipsePts(va.x, V.Y - 0.2, 2.2, 2.2, 32), GD.ochre, { alpha: 0.4, stray: 0.1, seed: 9 });
-    washPath(c, S, ellipsePts(va.x + 0.5, V.Y - 0.6, 0.9, 0.7, 16), GD.vermilion, { alpha: 0.35, stray: 0.1, seed: 10 });
+    // under the slip the page carries the miniature, not the map's engraving: a town's roof dab whose houses the slip's
+    // box wipes (the town at its top edge) showed as a pink smudge without its engraving between the miniature and the
+    // lifted slip; lift it there and lay the map's ground back
+    c.save();
+    c.beginPath();
+    c.rect(S.x(va.x - V.w / 2), S.y(V.Y + V.h / 2), S.s(V.w), S.s(V.h));
+    c.clip();
+    for (const [X, Y] of TOWNS) {
+      const ta = at(X);
+      if (ta.side !== va.side || Math.abs(ta.x - va.x) > V.w / 2 + 1.2 || Math.abs(Y + 0.25 - V.Y) > V.h / 2 + 0.9) continue;
+      const roof = pathCm(S, ellipsePts(ta.x, Y + 0.25, 1.2, 0.85, 20));
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = '#fff';
+      c.fill(roof);
+      c.globalCompositeOperation = 'multiply';
+      c.globalAlpha = MAP_COLOUR.ground;
+      c.fillStyle = GD.verdigris;
+      c.fill(roof);
+      c.globalAlpha = 1;
+    }
+    c.restore();
+    // the miniature hand-coloured as ch1's emblem is (paintDreamMini: the sky's blue, the fields' green, the bread,
+    // fruit, physic and horn) over a light warm ground (MINI.ground; it was one ochre wash over the whole roundel)
+    washPath(c, S, ellipsePts(va.x, V.Y - 0.2, 2.2, 2.2, 32), GD.ochre, { alpha: MINI.ground, stray: 0.1, seed: 9 });
+    paintDreamMini(c, { ...S, x: (x: number) => S.x(va.x + x * k), y: (y: number) => S.y(V.Y - 0.2 + (y - 2.0) * k), s: (d: number) => S.s(d * k) });
   });
   const vision = book.flap(vpage, {
     x: va.x,
@@ -496,6 +529,14 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
       outline(c, S, cloud, 0.045, { seed: 23 });
       c.globalAlpha = B.ink;
       borderRules(c, S, { x0: -V.w / 2 + B.inset, y0: -V.h / 2 + B.inset, x1: V.w / 2 - B.inset, y1: V.h / 2 - B.inset }, { w: 0.04, gap: 0.12 });
+      // flipped over its top hinge the verso shows turned half round: print the motto and fleurons turned to match, so
+      // they read upright with the motto by the hinge (just above the miniature)
+      c.translate(S.x(0), S.y(0));
+      c.rotate(Math.PI);
+      c.translate(-S.x(0), -S.y(0));
+      c.globalAlpha = 1;
+      setType(c, S, CH1.dreamMotto, { x: -V.w / 2 + 0.7, y: SLIP_MOTTO.y, w: V.w - 1.4, h: SLIP_MOTTO.h }, { id: 'gold/road/vision-motto', caps: true, weight: 700, size: SLIP_MOTTO.size, lines: 2 });
+      c.globalAlpha = B.ink;
       fleuron(c, S, 0.55, B.ornY, 0.5);
       fleuron(c, S, -0.55, B.ornY, 0.5, Math.PI);
       c.restore();
