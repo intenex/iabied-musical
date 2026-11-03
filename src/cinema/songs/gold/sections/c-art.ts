@@ -35,8 +35,17 @@ export const LAYOUT = {
     chest: [5.0, -6.4] as P,
     sister: [-5.6, -8.4] as P,
     pull: { x: -4.4, y: 2.5, w: 1.1, len: 3.6, travel: 3.0 },
-    /** the reader's note at the foot of the left page, under the row */
-    note: { x: -9.4, y: -8.6, w: 18.8, h: 2.6 },
+    /**
+     * the reader's note at the foot of the left page, under the row: two lines under the row's middle (16:9 breaks
+     * after "lab,"; 9:16's narrower `noteP`, a hair smaller, sits where the row shot's frame is before and after its
+     * push toward the brother on "you included"), so it stays whole (sweep 7: one line across the page's width,
+     * "Today:" ran off the frame's left edge, 75.9-77.6, both aspects)
+     */
+    note: { x: -4.9, y: -8.4, w: 11.0, h: 2.8 },
+    noteP: { x: -2.2, y: -8.3, w: 8.0, h: 2.8 },
+    /** the row's caption under the row, right of its middle (sweep 7: set at the page's left edge, it was cut by the
+     *  row shot's frame; centred on the page, 9:16's push toward the brother cut its "The") */
+    rowCap: { x: -4.0, w: 10.8 },
   },
   scales: {
     balance: [0.0, -1.0] as P,
@@ -91,7 +100,7 @@ export function drawCouncil(book: GdBook, L: GdPage, R: GdPage) {
     setType(c, S, C.text.slice(1), { x: -6.8, y: 11.2, w: 16.4, h: 2.5 }, { id: 'gold/v2/text-a', align: 'left', valign: 'top', lines: 3, size: 0.52, lineHeight: 1.3 });
     // the rest of the paragraph runs full measure under the initial (the fitter sets both blocks at one size)
     ground(c, S, -9.6, 9.6, K.rowY, 1.8, 2);
-    setType(c, S, C.rowCaption, { x: -9.6, y: K.rowY - 1.6, w: 10.2, h: 0.75 }, { italic: true, id: 'gold/v2/row-cap', lines: 1, align: 'left' });
+    setType(c, S, C.rowCaption, { x: K.rowCap.x, y: K.rowY - 1.6, w: K.rowCap.w, h: 0.75 }, { italic: true, id: 'gold/v2/row-cap', lines: 1, align: 'center' });
     // a catchword and a signature at the foot
     setType(c, S, 'G 3', { x: -2, y: -14.2, w: 4, h: 0.5 }, { id: 'gold/v2/sig', lines: 1 });
   });
