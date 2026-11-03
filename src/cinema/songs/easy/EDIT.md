@@ -196,7 +196,7 @@ The camera and ice are posed in `update()`, the HUD in `hud()`. The melt is one 
 | time | shot | on screen | lyric | copy.ts | key constants |
 |---|---|---|---|---|---|
 | 217.98–222.72 | pull back | the point holds on the dimmed Earth, then drifts: it's one light on the night Earth, and the rest come on; STATUS · NOT BUILT | (music) | `SHARED.slate`, `OUTRO.status` | `FB`, `STATUS_IN`; it opens on `ch-planet.ts` `COLLAPSE_HOLD` and `NIGHT_AIR` (`hold` eases the planet, sun, air, moon and the point's pool to the outro's own over T0+0.9..T0+3.4) |
-| 222.72–224.70 | (same) | the lights breathe, the air glows | "Where there's life…" | none | `camAt()` |
+| 222.72–224.70 | (same) | the lights breathe, the air glows; the line sits ~20 px under the globe's rim (16:9) | "Where there's life…" | none | `camAt()`, `OUTRO_LYRIC_PLACE` (the closing line's height per aspect: 16:9 0.81, at 0.79 its ascenders touched the rim; keep the end card clear below) |
 | 224.70–227.21 | (same) | a thin pale dawn on the limb; the end card; fade | "…there's hope." | `OUTRO.endCard` | `STATUS_OUT`, `CARD_IN`, `FADE` |
 
 ## 3. Common edits
