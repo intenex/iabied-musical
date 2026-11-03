@@ -8,7 +8,7 @@ import { Hall, initDawn, hallGrade, hallWarm, panelSurface, panelPoint, PANELS }
 import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
-import { LABEL_W } from './d-label-shot.ts';
+import { LABEL_W, hemSill, hemPose } from './d-label-shot.ts';
 import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, hangAt, hangAtOpts, HANG_P, type Region, type ShotOpts } from './b-shot.ts';
@@ -228,7 +228,8 @@ const section: CinemaSection = {
     // title reads in the tall frame (window 10: the 16:9 card was a small block in a bare wall)
     lab = await WlLabel.create(ctx.cin, { label: SHARED.panels.war.label, id: 'life/ch1/label', ...(ctx.cin.portrait ? { width: LABEL_W.w9, body: LABEL_W.body } : {}) });
     ctx.group.add(lab.group);
-    hall.hangLabel(lab, 'p2', LABEL_X);
+    // 16:9 hangs it just under the hem (d-label-shot HEM), 9:16 under the dado rail
+    hall.hangLabel(lab, 'p2', LABEL_X, hemSill(ctx.cin.portrait));
     await hallWarm(ctx);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -294,10 +295,16 @@ const section: CinemaSection = {
       // 9:16: framed on the hanging (b-shot HANG_P: it was a band across the middle of the tall frame)
       else shootRegion(cin, hangRegion('p2', P_AFTER.x), shotOpts(cin, ANGLE.l5, hangOpts()));
     } else if (k === 5) {
-      const p = lab.frameOn({ fov: cin.portrait ? 40 : 26, aspect: cin.aspect, fill: cin.portrait ? 0.86 : 0.62, offset: [0.03, 0.0] });
-      // keep the card above the lyric tape: aim a little below the card's centre
-      const lower = new THREE.Vector3(0, -0.035 * (cin.portrait ? 1.6 : 1), 0);
-      cin.shot(p.pos.clone().add(lower), p.target.clone().add(lower), { fov: p.fov, focus: p.focus, aperture: 0.0012 });
+      if (cin.portrait) {
+        const p = lab.frameOn({ fov: 40, aspect: cin.aspect, fill: 0.86, offset: [0.03, 0.0] });
+        // keep the card above the lyric tape: aim a little below the card's centre
+        const lower = new THREE.Vector3(0, -0.035 * 1.6, 0);
+        cin.shot(p.pos.clone().add(lower), p.target.clone().add(lower), { fov: p.fov, focus: p.focus, aperture: 0.0012 });
+      } else {
+        // 16:9: the card under Panel 2's hem, the cloth's lower border across the frame's top (d-label-shot HEM)
+        const p = hemPose([lab], 26, cin.aspect);
+        cin.shot(p.pos, p.target, { fov: p.fov, focus: p.focus, aperture: 0.0012 });
+      }
       METER.p.copy(lab.face());
       METER.n.copy(lab.normal());
     } else if (k === 6) {
