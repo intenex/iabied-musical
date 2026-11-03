@@ -150,8 +150,10 @@ const CAM = {
    *  the read-along in the pool under it) to the engineers' framing (b, aimed at tgt) as they come back and stop
    *  beside it: their heads to the stand's front feet fill the frame there, so the closer lens can only be at the start
    *  (sweep 7: a push-in from 3.8 m left the printer small while it printed alone; a tighter lens at the end cut the
-   *  stand's feet, its carton and the engineers' feet). The move ends as they settle (~231.9) */
-  O2: { l: { a: V3(3.34, 1.5, 3.59), b: V3(3.79, 1.5, 4.13), ta: V3(1.8, 0.45, 1.9), tgt: V3(1.3, 0.8, 1.9), fov: 38 }, p: { a: V3(3.03, 1.5, 3.33), b: V3(3.46, 1.5, 3.88), ta: V3(1.8, 0.5, 1.9), tgt: V3(1.45, 0.95, 1.9), fov: 58 } },
+   *  stand's feet, its carton and the engineers' feet). The move ends as they settle (~231.9). (Eleventh pass: 16:9's
+   *  `ta.y` 0.45 → 0.52 and its read-along 0.86 → 0.88 (LYRIC_PLACE): the start looked down on the floor, now the hall's
+   *  window shows along the top; at 0.6 the stand's front feet went behind the read-along) */
+  O2: { l: { a: V3(3.34, 1.5, 3.59), b: V3(3.79, 1.5, 4.13), ta: V3(1.8, 0.52, 1.9), tgt: V3(1.3, 0.8, 1.9), fov: 38 }, p: { a: V3(3.03, 1.5, 3.33), b: V3(3.46, 1.5, 3.88), ta: V3(1.8, 0.5, 1.9), tgt: V3(1.45, 0.95, 1.9), fov: 58 } },
   /** O3/O4: over the contact sheet (offset from SHEET_AT); 9:16 ends its push a little higher and aims a touch right,
    *  so the red ✓ MODEST — SHIP IT stays whole in the tall frame (it was cut to "MODEST — SHI", 236.5-238) */
   O3: { l: { a: V3(0.04, 0.47, 0.66), b: V3(0.03, 0.43, 0.58), tgt: V3(0.01, 0.0, -0.02), fov: 34 }, p: { a: V3(0.04, 0.55, 0.66), b: V3(0.04, 0.5, 0.58), tgt: V3(0.02, 0.0, -0.04), fov: 48 } },
@@ -198,7 +200,7 @@ function span(T: OutroTimes, s: Shot): [number, number] {
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   O0: { l: 0.86, p: 0.84 },
   O1: { l: 0.86, p: 0.84 },
-  O2: { l: 0.86, p: 0.84 },
+  O2: { l: 0.88, p: 0.84 },
   O3: { l: 0.88, p: 0.86 },
   O4: { l: 0.88, p: 0.86 },
   /** (9:16: the tile under the readout is PREPARE FOR RELEASE; the log's line sits above the readout instead) */
