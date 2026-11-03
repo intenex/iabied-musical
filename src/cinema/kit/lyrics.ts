@@ -639,17 +639,30 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const all2 = leadAll.map(({ l, w }) => ({ l, w, lay: layout(cin, clock, l, look, false), off: 0 }));
   // repeatInPlace: line j is an identical repeat taking line j - 1's place, so it pushes nothing up
   const inPlace = (j: number) => j > 0 && all2[j].w.replaces !== undefined && all2[j].w.replaces === all2[j - 1].l;
+  // clearFirst on a panel (mv7-kit4, No. 14's label, 2026-11-03): line j takes its predecessor's place on the panel
+  // instead of stacking under it. The older line fades where it is, the newer one draws once it has gone (the wait
+  // below), and the panel goes once from the older line's size to the newer one's as that one draws (the sizing
+  // below skips a line still waiting). It used to stack: the waiting line sized the panel from its window, so a
+  // short line between two longer ones (No. 14's "Speed?" at 201.06) had the strip shrink onto it and grow straight
+  // back, empty, before the next words drew.
+  // (the oldest line on screen swaps too when its predecessor has just gone: that one settles where it was, in place)
+  const swaps = (j: number) => {
+    if (!look.clearFirst || !panelInk(all2[j].lay.pal)) return false;
+    const p = leads[leads.indexOf(all2[j].l) - 1];
+    if (!p) return false;
+    return j > 0 ? all2[j - 1].l === p && panelInk(all2[j - 1].lay.pal) : panelInk(layout(cin, clock, p, look, false).pal);
+  };
   let push = 0;
   for (let j = all2.length - 1; j >= 0; j--) {
     if (look.place === 'high') {
       // hanging from the anchor: the newest takes it and each older line rises by its OWN height as
       // its successor arrives (by the successor's, a two-row line hung over a one-row successor: No. 17 at 143)
       const nxt = all2[j + 1];
-      if (nxt && !inPlace(j + 1)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
+      if (nxt && !inPlace(j + 1) && !swaps(j + 1)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
       all2[j].off = push;
     } else {
       all2[j].off = push;
-      if (!inPlace(j)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
+      if (!inPlace(j) && !swaps(j)) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
     }
   }
   // clearFirst: the older line started rising at the newer one's window (above); the newer one draws only once that
@@ -657,13 +670,15 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // CLEAR.lead before its own first word (CLEAR). Decided from the two lines' windows, not from what's on screen at
   // t, so the wait holds after the older line has gone (it used to end there, and the newer line jumped ahead by
   // CLEAR_FIRST). An in-place repeat doesn't wait.
+  // (a panel swap: the newer line draws once the older one has gone, up to FIRED_HANDOFF before its first word)
   if (look.clearFirst)
-    for (const d of all2) {
+    all2.forEach((d, j) => {
       const i = leads.indexOf(d.l);
-      if (i < 1 || (d.w.replaces !== undefined && d.w.replaces === leads[i - 1])) continue;
+      if (i < 1 || (d.w.replaces !== undefined && d.w.replaces === leads[i - 1])) return;
       const pv = (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
-      if (pv > d.w.appear) d.w = { ...d.w, appear: Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
-    }
+      if (pv > d.w.appear)
+        d.w = { ...d.w, appear: swaps(j) ? Math.min(d.w.first - FIRED_HANDOFF, pv) : Math.max(d.w.appear + CLEAR_FIRST, Math.min(d.w.first - CLEAR.lead, pv - CLEAR.overlap)) };
+    });
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
   const qaRows = (globalThis as { __lyricRows?: unknown[] }).__lyricRows;
@@ -693,10 +708,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   let span = 0;
   let rise = 0;
   const newest = drawn[drawn.length - 1];
+  // (clearFirst on a panel: a line still waiting to draw doesn't size the panel yet, so the panel keeps the older
+  // line's size until the newer one draws: `swaps` above)
+  const sized = look.clearFirst && drawn.length && panelInk(drawn[0].lay.pal) ? drawn.filter((d) => t >= d.w.appear) : drawn;
+  const sizedNewest = sized[sized.length - 1];
   // the scrim keeps an outgoing line's full room (width and height) while that line is still visible,
   // so its ends never hang past the paper, then eases back to the newer line over SLIP_SETTLE once it
   // has gone (below); keep() is no longer applied here
-  for (const d of [...drawn].reverse()) {
+  for (const d of [...sized].reverse()) {
     maxWidth = Math.max(maxWidth, ...d.lay.rows.map((r) => r.width));
     span = Math.max(span, d.off + blockH(d.lay));
     rise = Math.max(rise, d.off);
@@ -797,7 +816,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   };
   const optAll = (latin: boolean) => {
     let o: FitBox | null = null;
-    for (const d of drawn) o = optOf(d.lay, place(d), o, latin);
+    for (const d of sized) o = optOf(d.lay, place(d), o, latin);
     let byk = by0;
     for (const b of backLays) {
       o = optOf(b.lay, byk, o, latin);
@@ -824,7 +843,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       inkBot = Math.max(inkBot, y0 + r.y + Math.max(r.inkD, under));
     }
   };
-  for (const d of drawn) inkOfLay(d.lay, place(d));
+  for (const d of sized) inkOfLay(d.lay, place(d));
   {
     let byk = by0;
     for (const b of backLays) {
@@ -844,7 +863,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // frameRoom: how far the panel and its lines move down to keep their room from the frame's top
   let drop = 0;
   if (vis > 0 && opt) {
-    let totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH + taller;
+    let totalH = (look.place === 'high' ? (sizedNewest ? blockH(sizedNewest.lay) : 0) + rise : span) + backH + taller;
     const gx = (opt[0] + opt[2]) / 2;
     const gy0 = (opt[1] + opt[3]) / 2;
     const size0 = (newest ?? drawn[0])?.lay.size ?? 56;
