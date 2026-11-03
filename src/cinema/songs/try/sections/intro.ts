@@ -8,7 +8,7 @@ import { SHARED, INTRO } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, HEADER, PAPER_FROM_SIDE, type Ink } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { introTimes, v1Times, type IntroTimes } from './a-time.ts';
-import { region, apply, push, type View } from './a-cam.ts';
+import { region, apply, push, blend, type View } from './a-cam.ts';
 import { slipDraw } from './a-art.ts';
 import { satinCounters } from './final-set.ts';
 
@@ -27,7 +27,8 @@ import { satinCounters } from './final-set.ts';
  *                           pen lays its value on the printed rule, a hard cut to the next field as its writing starts
  *                           (PROJECT: EVERYTHING → WITNESSED BY: NOBODY, IF IT GOES WRONG; DATE and PAGE are already
  *                           filled in); then a cut to the whole header
- *   S5  → end               the camera finds the red line and cranes slowly down it, on the riff
+ *   S5  → end               from the header read (held still), one slow crane down the red line to the lens standing on
+ *                           it between the two counters, their faces lit by the verse's warm key coming up (RIDE, RIDE_KEY)
  * The camera (the polish pass, 2026-10-23): every shot holds or makes one slow eased move; no handheld, no kick
  * punches, no whips (cuts instead).
  * Words: copy.ts SHARED.tries, SHARED.header, INTRO. Word times: a-time.ts. Camera: a-cam.ts. Edit map: ../EDIT.md.
@@ -54,8 +55,24 @@ const HEADER_T1 = 7.0;
 /** the whole header held so it reads (PROJECT: EVERYTHING · WITNESSED BY: NOBODY, IF IT GOES WRONG) from here */
 const HEADER_READ = 7.05;
 const LINE_T0 = 8.0;
-/** S5: the slow crane down THE GAP (page y from → to; the lens's angle off straight down; the share kept low) */
-const RIDE = { y0: 11.0, y1: 7.8, tilt: 1.0, tilt1: 0.94, aperture: 0.05 };
+/**
+ * S5: one slow eased crane down THE GAP (sweep 7, lens B: it was a low creep up the line between the counters' dark,
+ * cropped bodies, the count-in slip sliding past the frame's edge). It starts from the header read's framing (no cut:
+ * the read holds still, then the crane takes over) and travels down the line, lowering, until the lens stands on the
+ * line between the two counters, both whole, their faces lit: TRIES (2) | TRY 1 OF 1, BEFORE | AFTER over the line
+ * between them. The end framing: [cx, cy, w, h] page cm, tilt (rad off straight down), target height z, the share kept
+ * low; `p*` = 9:16. `ease` = the move's share of S5 (the rest holds still before v1's cut).
+ */
+const RIDE = { cy: 9.6, w: 27.5, h: 5.5, tilt: 1.1, z: 1.6, low: 0.0, fovL: 30, pcx: -2.0, pcy: 8.6, pw: 20.5, ph: 7, ptilt: 1.0, pyaw: -0.45, fovP: 46, aperture: 0.06, ease: 0.92 };
+/**
+ * S5's light: the verse's warm key (v1's ROW_KEY) comes up from the front left as the crane lowers, so the counters'
+ * faces read and they throw real shadows up the page, and the room lamp dims under it (`lampDim`); it fades in over
+ * [t0, t1] (song s). Sheet cm, as v1's keys.
+ */
+const RIDE_KEY = { pos: [-12, -30, 20], aim: [0, 9.0, 1.5], color: 0xffdcb4, intensity: 9200, angle: 0.42, penumbra: 1.0, lampDim: 0.5, t0: 8.15, t1: 9.35 };
+/** where the pen lies once the header is written: below every S5 framing (at 11.6, −6.5 it lay across the crane's
+ *  end frame, a big cropped barrel in the foreground) */
+const PEN_AFTER = { x: 9.5, y: -17.6, rot: 3.05 };
 /** the order the header's fields are written in (writeHeader's order) */
 const FIELDS = ['project', 'date', 'witnessed', 'page'] as const;
 /**
@@ -83,6 +100,7 @@ interface St {
   page: FtPage;
   gap: FtGap;
   header: Ink[];
+  key: THREE.SpotLight;
   end: number;
 }
 const ST = new WeakMap<SectionCtx, St>();
@@ -106,7 +124,8 @@ const section: CinemaSection = {
   async setup(ctx) {
     const T = introTimes(ctx);
     const V = v1Times(ctx);
-    const page = await FtPage.create(ctx.cin, { lampOn: T.one });
+    // the room lamp dims under S5's key (RIDE_KEY)
+    const page = await FtPage.create(ctx.cin, { lampOn: T.one, dim: (t) => 1 - (1 - RIDE_KEY.lampDim) * keyUp(t) });
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
     // the header macro and its read framing look along the page toward the lamp: plain steel catches its reflection and
@@ -116,12 +135,26 @@ const section: CinemaSection = {
     const header = page.writeHeader(HEADER_T0, HEADER_T1, WRITE).filter((_, i) => (WRITE as readonly string[]).includes(FIELDS[i]));
     // the pen writes each value, then lies down (it is found lying on the page in S5)
     for (const ink of header) page.penFollow(ink, { lead: 0.12, tail: 0.1 });
-    page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t: T.four + SLIP_AFTER_FOUR, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
+    const slip = countInSlip(page, T.four + SLIP_AFTER_FOUR);
     page.penRest(11.6, -6.5, 2.3, -1e9, HEADER_T0 - 0.2);
-    page.penRest(11.6, -6.5, 2.3, HEADER_T1 + 0.15);
+    page.penRest(PEN_AFTER.x, PEN_AFTER.y, PEN_AFTER.rot, HEADER_T1 + 0.15);
     ctx.group.add(page.group);
+    // S5's key: the counters and the slip throw real shadows up the page (the shadow map is on in S5 only)
+    const key = new THREE.SpotLight(RIDE_KEY.color, 0, 0, RIDE_KEY.angle, RIDE_KEY.penumbra, 2);
+    key.position.set(RIDE_KEY.pos[0], RIDE_KEY.pos[1], RIDE_KEY.pos[2]);
+    key.target.position.set(RIDE_KEY.aim[0], RIDE_KEY.aim[1], RIDE_KEY.aim[2]);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.near = 5;
+    key.shadow.camera.far = 90;
+    key.shadow.bias = -0.0002;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 4;
+    page.sheet.add(key, key.target);
+    page.group.traverse((o) => ((o as THREE.Mesh).isMesh ? (o.receiveShadow = true) : 0));
+    for (const o of [gap.left.group, gap.right.group, slip.group]) o.traverse((m) => ((m as THREE.Mesh).isMesh ? (m.castShadow = true) : 0));
     // the intro ends where v1's section starts (its first line comes later, so no pull-in)
-    ST.set(ctx, { T, page, gap, header, end: Math.min(V.l1, ctx.clock.range('v1')[0]) });
+    ST.set(ctx, { T, page, gap, header, key, end: Math.min(V.l1, ctx.clock.range('v1')[0]) });
   },
   update(ctx, sub: SubFrame) {
     const s = ST.get(ctx)!;
@@ -134,6 +167,8 @@ const section: CinemaSection = {
     page.update(t);
     s.gap.update(t);
     const sh = shotAt(T, sub.frameT);
+    cin.renderer.shadowMap.enabled = sh.s === 'S5';
+    s.key.intensity = RIDE_KEY.intensity * page.lamp(t) * keyUp(t);
     let v: View;
     let ap = 0.1;
     if (sh.s === 'S0' || sh.s === 'S1') {
@@ -168,18 +203,17 @@ const section: CinemaSection = {
       v = push(r, t, t0, t1, MACRO.creep);
       ap = MACRO.aperture;
     } else if (sh.s === 'S4') {
-      // a cut to the whole header, held to read (PROJECT: EVERYTHING · WITNESSED BY: NOBODY, IF IT GOES WRONG), the
-      // counters below it, with a slow push
-      const P = cin.portrait;
-      const r = region(page, cin, P ? READ.pcx : READ.cx, P ? READ.pcy : READ.cy, P ? READ.pw : READ.w, READ.h, { tilt: P ? READ.ptilt : READ.tilt, fovL: 30, fovP: 46, low: 0.06, z: 0.8 });
-      v = push(r, t, HEADER_READ, LINE_T0, 0.06);
+      // a cut to the whole header, held still to read (PROJECT: EVERYTHING · WITNESSED BY: NOBODY, IF IT GOES WRONG),
+      // the counters below it; S5's crane starts from this framing
+      v = readView(page, cin);
       ap = 0.08;
     } else {
-      // a slow crane down THE GAP from BEFORE | AFTER, coming to rest as v1 takes over
-      const u = minJerk(seg(t, sh.a, s.end));
-      const y = RIDE.y0 + (RIDE.y1 - RIDE.y0) * u;
-      v = region(page, cin, 0, y, 9, 9, { tilt: RIDE.tilt + (RIDE.tilt1 - RIDE.tilt) * u, fovL: 34, fovP: 54, low: 0.08 });
-      ap = RIDE.aperture;
+      // one slow eased crane down THE GAP from the header read to the line between the two lit counters, at rest before
+      // v1's cut
+      const P = cin.portrait;
+      const e = region(page, cin, P ? RIDE.pcx : 0, P ? RIDE.pcy : RIDE.cy, P ? RIDE.pw : RIDE.w, P ? RIDE.ph : RIDE.h, { tilt: P ? RIDE.ptilt : RIDE.tilt, yaw: P ? RIDE.pyaw : 0, fovL: RIDE.fovL, fovP: RIDE.fovP, low: RIDE.low, z: RIDE.z });
+      v = blend(readView(page, cin), e, t, LINE_T0, LINE_T0 + (s.end - LINE_T0) * RIDE.ease);
+      ap = 0.08 + (RIDE.aperture - 0.08) * minJerk(seg(t, LINE_T0, s.end));
     }
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
@@ -190,6 +224,23 @@ const section: CinemaSection = {
   shutter: (ctx, t) => (macroAt(ctx, t) ? MACRO_SHUTTER : 0.5),
 };
 export default section;
+
+/** the whole header held to read (S4's last framing, S5's start) */
+function readView(page: FtPage, cin: SectionCtx['cin']): View {
+  const P = cin.portrait;
+  return region(page, cin, P ? READ.pcx : READ.cx, P ? READ.pcy : READ.cy, P ? READ.pw : READ.w, READ.h, { tilt: P ? READ.ptilt : READ.tilt, fovL: 30, fovP: 46, low: 0.06, z: 0.8 });
+}
+
+/** the count-in slip (THE ONLY SECOND TRY IN THIS SONG) landing under TRIES at t (gone from `until`); v1 lays it down
+ *  already landed (t far in the past), so it is still there on the cut from the intro's crane */
+export function countInSlip(page: FtPage, t: number, until?: number) {
+  return page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t, until, tape: 'none', curl: 0.03, drop: 0.25, from: PAPER_FROM_SIDE, spin: SLIP_SPIN });
+}
+
+/** S5's key coming up, 0..1 (eased) */
+function keyUp(t: number) {
+  return minJerk(seg(t, RIDE_KEY.t0, RIDE_KEY.t1));
+}
 
 function macroAt(ctx: SectionCtx, t: number) {
   const s = ST.get(ctx);

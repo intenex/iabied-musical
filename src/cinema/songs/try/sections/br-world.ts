@@ -75,7 +75,61 @@ export const LOCK = {
  *  began while the short leg was still in its hole, so the leg's foot swept through the body's top) */
 const SHACKLE = { rise: 0.14, riseBy: 0.45, swing: 1.1, swingFrom: 0.45 };
 
+/**
+ * S1's probe per aspect (set-local; sweep 7 window 9, critic-w2 #6: it floated small on a lot of black, cruder than
+ * v2's lit space probe): where it starts (`x` right of THE GAP, `y`, `z`), its scale `s`, how much of its drift goes
+ * right (`dx`) and away (`dz`) as it leaves on "call back" (9:16 drifts mostly away, so it stays in the narrow frame
+ * under BEFORE | AFTER), the LINE HOME tag's scale, where the cord's cut end hangs at the start (`cut`: its share of
+ * the way from THE GAP to the dish's feed; `cutY` above the probe's `y`: 9:16 hangs it nearer the dish, so the tag sits
+ * in the gap between the line and the bus, under AFTER, never over the bus), and Earth's place (whole, small, on the
+ * BEFORE side).
+ */
+export const PROBE_AT = {
+  l: { x: 1.42, y: 0.25, z: -0.6, s: 1.12, dx: 0.6, dz: 0.7, tag: 1.0, cut: 0.22, cutY: 0.07, earth: V(-1.8, -0.95, -7) },
+  p: { x: 1.04, y: -0.15, z: -0.7, s: 1.12, dx: 0.15, dz: 1.0, tag: 1.0, cut: 0.2, cutY: 0.45, earth: V(-1.2, -2.0, -5) },
+};
+/**
+ * The probe's engraving (sweep 7 window 9): the rim light's strength in its shot (the lit edge round its silhouette and
+ * its rods; every other set keeps the default 0.45), the bus's tone under its six cut panels (`bodyDim`: the seams
+ * print black), the panels' and the deck's lift, the AI's glow sprite (smaller, so the panels read under it), and how
+ * far the hatch door swings open on "AI's" (rad; it swings out, away from the panel).
+ */
+const PROBE_LOOK = { rim: 0.85, bodyDim: 0.55, panelLift: 0.04, deckLift: 0.12, core: 0.3, door: 1.9 };
+
+/** br S1's Earth: its land's noise seed, how much of the globe is land (0..1, by the noise's threshold), and its tone lift */
+const EARTH_LAND = { seed: 3.1, share: 0.34, lift: 0.2 };
+
 // ---------------------------------------------------------------- geometry helpers
+/** a sphere shell of radius r keeping only the triangles where a slow 3D noise says land (about `share` of it) */
+function landShell(r: number, seed: number, share: number) {
+  const g = new THREE.SphereGeometry(r, 128, 96).toNonIndexed();
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  const n = (x: number, y: number, z: number) =>
+    Math.sin(x * 2.3 + seed) * Math.cos(y * 2.9 - seed * 0.7) + 0.6 * Math.sin(z * 3.7 + x * 1.9 + seed * 1.3) + 0.35 * Math.sin((x + y * 1.7 - z) * 6.1 + seed) + 0.2 * Math.cos((y - x * 0.8 + z * 1.3) * 11.3);
+  const keep: number[] = [];
+  const vals: number[] = [];
+  for (let i = 0; i < p.count; i += 3) {
+    const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / (3 * r), cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / (3 * r), cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / (3 * r);
+    vals.push(n(cx, cy, cz));
+  }
+  const cut = [...vals].sort((a, b) => b - a)[Math.floor(vals.length * share)];
+  vals.forEach((v, k) => {
+    if (v >= cut) for (let j = 0; j < 9; j++) keep.push(p.getComponent(k * 3 + Math.floor(j / 3), j % 3));
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3));
+  // (a sphere's own normals, not the triangles' flat ones)
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(keep.map((v) => v / r), 3));
+  return out;
+}
+/** a round rod from a to b (its object y runs along it, so `around` cuts run along the rod like an engraver's) */
+function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material, radial = 12) {
+  const d = b.clone().sub(a);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), radial, 1), mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+  return m;
+}
 /** a tube along a curve whose radius follows r(u) */
 export function taperTube(curve: THREE.Curve<THREE.Vector3>, r: (u: number) => number, segs = 48, radial = 14, cap = true) {
   const frames = curve.computeFrenetFrames(segs, false);
@@ -197,12 +251,17 @@ export class BrWorld {
   // probe
   probe = new THREE.Group();
   probeCore!: THREE.Sprite;
+  probeHatch!: THREE.MeshBasicMaterial;
+  /** the hatch door's hinge: shut until "AI's", then it swings out as the blue comes on (PROBE_LOOK.door) */
+  probeDoor = new THREE.Group();
   cord = new THREE.Group();
   cordMesh!: THREE.Mesh;
   cordLen = 2.4;
   fray = new THREE.Group();
   tag!: THREE.Mesh;
   earth!: THREE.Mesh;
+  /** the shot's aspect (br.ts sets it before pose): the probe's layout is per aspect (PROBE_AT) */
+  portrait = false;
   // gauge
   gauge = new THREE.Group();
   needle = new THREE.Group();
@@ -259,34 +318,68 @@ export class BrWorld {
     // Earth, small, before the line
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(0.5, 64, 48), this.mat({ mode: 'world', axis: V(0.2, 1, 0.1), freq: 26, px: 5 }));
     this.earth.position.set(-3.4, -1.1, -9);
+    // its land (sweep 7 window 9: it was a plain cut ball): a shell just over the sea, kept only where a slow noise
+    // says land, cut finer and a shade brighter than the sea, so the globe reads as Earth, its night side in shadow
+    this.earth.add(new THREE.Mesh(landShell(0.506, EARTH_LAND.seed, EARTH_LAND.share), this.mat({ mode: 'world', axis: V(0.2, 1, 0.1), freq: 40, px: 3.5, lift: EARTH_LAND.lift })));
     S.add(this.earth);
-    // the lander: a hexagonal bus on three legs, a dish on a mast, two finned power units, a boom
+    // the lander: a hexagonal bus on three legs, a dish on a mast, two finned power units, a boom. Engraved part by
+    // part (sweep 7 window 9): six cut panels on a dark bus (black seams between them, a lit post at each corner), a
+    // deck with the two camera turrets, legs as sleeve-and-piston struts whose cuts run along them, an open hatch
     const P = this.probe;
     const body = this.mat({ mode: 'tri', freq: 40 });
-    const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.2, 6, 1), body);
+    const R = 0.42, BH = 0.2, APO = R * Math.cos(Math.PI / 6);
+    // (thetaStart π/6: a face, not a corner, looks down +z at the hatch)
+    const bus = new THREE.Mesh(new THREE.CylinderGeometry(R, R, BH, 6, 1, false, Math.PI / 6), this.mat({ mode: 'around', freq: 40, dim: PROBE_LOOK.bodyDim }));
     P.add(bus);
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 0.05, 6, 1), body);
-    deck.position.y = 0.12;
+    for (let k = 0; k < 6; k++) {
+      const th = (k / 6) * Math.PI * 2;
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(R * 0.8, BH * 0.72, 0.012), this.mat({ mode: 'axis', axis: V(0, 1, 0), freq: 70, lift: PROBE_LOOK.panelLift }));
+      panel.position.set(Math.sin(th) * (APO + 0.004), 0, Math.cos(th) * (APO + 0.004));
+      panel.rotation.y = th;
+      P.add(panel);
+      const tc = th + Math.PI / 6;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, BH + 0.012, 8), this.mat({ mode: 'around', freq: 120, lift: 0.1, bold: 0.45 }));
+      post.position.set(Math.sin(tc) * R, 0, Math.cos(tc) * R);
+      P.add(post);
+    }
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.04, R, 0.05, 6, 1, false, Math.PI / 6), this.mat({ mode: 'radial', freq: 50, lift: PROBE_LOOK.deckLift }));
+    deck.position.y = BH / 2 + 0.025;
     P.add(deck);
+    // the two camera turrets at the deck's front, each with its dark slit
+    for (const sx of [-1, 1]) {
+      const cam = new THREE.Group();
+      cam.add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.13, 16), this.mat({ mode: 'around', freq: 140, lift: 0.08 })));
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.034, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.mat({ mode: 'radial', freq: 150 }));
+      cap.position.y = 0.065;
+      cam.add(cap);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.01), this.mat({ dim: 1 }));
+      slit.position.set(0, 0.03, 0.032);
+      cam.add(slit);
+      cam.position.set(sx * 0.13, BH / 2 + 0.05 + 0.065, 0.24);
+      P.add(cam);
+    }
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + 0.5;
       const top = V(Math.cos(a) * 0.36, -0.06, Math.sin(a) * 0.36);
       const foot = V(Math.cos(a) * 0.62, -0.5, Math.sin(a) * 0.62);
-      const leg = new THREE.Mesh(taperTube(new THREE.LineCurve3(top, foot), () => 0.022, 6, 8), this.mat({ mode: 'axis', axis: V(0, 1, 0), freq: 60 }));
-      P.add(leg);
-      const brace = new THREE.Mesh(taperTube(new THREE.LineCurve3(V(Math.cos(a + 0.4) * 0.3, -0.1, Math.sin(a + 0.4) * 0.3), foot.clone().add(V(0, 0.12, 0))), () => 0.012, 6, 6), body);
-      P.add(brace);
+      // the strut: a fat sleeve from the bus, the piston out of it to the foot
+      const knee = top.clone().lerp(foot, 0.5);
+      P.add(rod(top, knee, 0.028, this.mat({ mode: 'around', freq: 90, lift: 0.06 })));
+      P.add(rod(knee.clone().lerp(top, 0.1), foot, 0.016, this.mat({ mode: 'around', freq: 130, lift: 0.1 })));
+      const collar = rod(knee.clone().lerp(top, 0.03), knee.clone().lerp(foot, 0.03), 0.034, this.mat({ mode: 'around', freq: 120, lift: 0.15 }), 14);
+      P.add(collar);
+      P.add(rod(V(Math.cos(a + 0.4) * 0.3, -0.1, Math.sin(a + 0.4) * 0.3), foot.clone().add(V(0, 0.12, 0)), 0.011, this.mat({ mode: 'around', freq: 140 }), 8));
       const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.03, 20), this.mat({ mode: 'radial', freq: 70 }));
       pad.position.copy(foot).add(V(0, -0.02, 0));
       P.add(pad);
     }
-    // power units with fins
+    // power units with fins (turned cans: their cuts run along them)
     for (const sx of [-1, 1]) {
       const u = new THREE.Group();
-      const box = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 16), this.mat({ mode: 'axis', axis: V(0, 1, 0), freq: 70 }));
+      const box = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 16), this.mat({ mode: 'around', freq: 90 }));
       u.add(box);
       for (let f = 0; f < 6; f++) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.2, 0.08), body);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.2, 0.08), this.mat({ mode: 'axis', axis: V(0, 1, 0), freq: 110, lift: 0.08 }));
         const a = (f / 6) * Math.PI * 2;
         fin.position.set(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1);
         fin.rotation.y = -a;
@@ -297,7 +390,7 @@ export class BrWorld {
       P.add(u);
     }
     // the mast and the dish (the antenna: the line home)
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.5, 10), this.mat({ mode: 'axis', axis: V(0, 1, 0), freq: 80 }));
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.5, 10), this.mat({ mode: 'around', freq: 120, lift: 0.08 }));
     mast.position.set(0.05, 0.38, 0.05);
     P.add(mast);
     const dish = new THREE.Group();
@@ -307,6 +400,11 @@ export class BrWorld {
     }), 48);
     const dishM = new THREE.Mesh(dishGeo, this.mat({ mode: 'radial', freq: 55, side: THREE.DoubleSide }));
     dish.add(dishM);
+    // its rolled rim: a lit edge round the bowl
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.011, 8, 72), this.mat({ mode: 'radial', freq: 55, lift: 0.3, bold: 0.5 }));
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.15;
+    dish.add(rim);
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2;
       const strut = new THREE.Mesh(taperTube(new THREE.LineCurve3(V(Math.cos(a) * 0.28, 0.13, Math.sin(a) * 0.28), V(0, 0.2, 0)), () => 0.006, 4, 5), body);
@@ -324,11 +422,24 @@ export class BrWorld {
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.07), body);
     head.position.set(-0.34, 0.6, 0.3);
     P.add(head);
-    // the AI: a blue light in an open hatch on the bus's side
-    const hatch = new THREE.Mesh(new THREE.CircleGeometry(0.075, 32), new THREE.MeshBasicMaterial({ color: WOOD.blue.clone().multiplyScalar(6) }));
-    hatch.position.set(0, 0, 0.365);
+    // the AI: a blue light in an open hatch on the bus's front panel: the hatch's ring, its door swung out on its hinge
+    const hz = APO + 0.016;
+    // (dark until "AI's": poseProbe lights it with the core)
+    const hatch = new THREE.Mesh(new THREE.CircleGeometry(0.06, 32), new THREE.MeshBasicMaterial({ color: WOOD.ink.clone() }));
+    hatch.position.set(0, 0, hz);
+    this.probeHatch = hatch.material;
     P.add(hatch);
-    this.probeCore = glowSprite(FT.machine, 0.42, 2.2);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.01, 8, 40), this.mat({ mode: 'radial', freq: 90, lift: 0.25, bold: 0.5 }));
+    ring.position.set(0, 0, hz);
+    P.add(ring);
+    const hinge = this.probeDoor;
+    const door = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.01, 28), this.mat({ mode: 'axis', axis: V(1, 0, 0), freq: 140, lift: 0.1 }));
+    door.rotation.x = Math.PI / 2;
+    door.position.x = 0.068;
+    hinge.add(door);
+    hinge.position.set(-0.068, 0, hz + 0.006);
+    P.add(hinge);
+    this.probeCore = glowSprite(FT.machine, PROBE_LOOK.core, 2.2);
     this.probeCore.position.set(0, 0, 0.42);
     P.add(this.probeCore);
     S.add(P);
@@ -886,6 +997,7 @@ export class BrWorld {
     const L = this.L;
     L.glowAmt = 0;
     L.glowPos.set(0, -1000, 0);
+    L.rimAmt = vis === 'probe' ? PROBE_LOOK.rim : 0.45;
     if (vis === 'probe') this.poseProbe(t, T);
     if (vis === 'gauge') this.poseGauge(t, T);
     if (vis === 'lock') this.poseLock(t, T);
@@ -899,15 +1011,21 @@ export class BrWorld {
     // drifting away, slowly tumbling; it speeds off a little on "back"
     const u = seg(t, T.start - 0.5, T.b2 + 0.3);
     const away = smooth(seg(t, T.call, T.b2 + 0.4));
-    P.position.set(1.55 + 0.35 * u + 0.5 * away, 0.05 - 0.1 * u, -0.9 - 0.6 * u - 1.4 * away);
+    const A = PROBE_AT[this.portrait ? 'p' : 'l'];
+    P.position.set(A.x + (0.35 * u + 0.5 * away) * A.dx, A.y - 0.1 * u, A.z - (0.6 * u + 1.4 * away) * A.dz);
+    P.scale.setScalar(A.s);
+    this.earth.position.copy(A.earth);
     const tt = t - T.start;
     P.rotation.set(-0.22 + 0.05 * tt, -0.45 + 0.09 * tt, 0.1 + 0.04 * Math.sin(tt * 0.7));
     const core = smooth(seg(t, T.ais - 0.05, T.ais + 0.2));
     this.probeCore.material.opacity = core * (0.85 + 0.15 * Math.sin(t * 9));
+    this.probeHatch.color.copy(WOOD.ink).lerp(WOOD.blue.clone().multiplyScalar(6), core);
+    this.probeDoor.rotation.y = -PROBE_LOOK.door * smooth(seg(t, T.ais - 0.15, T.ais + 0.2));
     P.updateMatrixWorld(true);
     // the cord: from the dish's feed, back toward the line (its cut end drifts, never reaching x = 0)
     const feed = this.sets.probe.worldToLocal(P.localToWorld(V(0.05, 0.64 + 0.2, 0.05).add(V(-0.12, 0.05, 0.08))));
-    const cutEnd = V(0.32 + 0.55 * away + 0.25 * u, 0.12 - 0.05 * u, 0.15 - 0.3 * u);
+    // (the cut end hangs a share of the way from the line to the feed, so it keeps its place in either aspect's layout)
+    const cutEnd = V(feed.x * (A.cut + 0.19 * away + 0.08 * u), A.y + A.cutY - 0.05 * u, 0.15 - 0.3 * u);
     const dir = cutEnd.clone().sub(feed);
     const len = dir.length();
     this.cord.position.copy(feed);
@@ -921,7 +1039,8 @@ export class BrWorld {
     const tw = this.cordWave(tagX, t);
     this.cord.updateMatrixWorld(true);
     const tp = this.sets.probe.worldToLocal(this.cord.localToWorld(V(tagX, tw.y, tw.z)));
-    this.tag.position.copy(tp).add(V(0.05, -0.13, 0.04));
+    this.tag.position.copy(tp).add(V(0.05, -0.13, 0.04).multiplyScalar(A.tag));
+    this.tag.scale.setScalar(A.tag);
     this.tag.rotation.set(0.1 * Math.sin(t * 1.3), -0.25, 0.15 + 0.12 * Math.sin(t * 1.1));
     this.earth.rotation.y = t * 0.05;
     const L = this.L;

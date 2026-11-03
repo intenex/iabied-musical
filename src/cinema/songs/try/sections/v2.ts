@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hit } from '../../../kit/anim.ts';
 import { minJerk, springStep } from '../../../kit/motion.ts';
-import { VOICES, SPACE } from '../look.ts';
+import { VERSE, VERSE_DARK, SPACE, gangOnSlip } from '../look.ts';
 import { SHARED, V2 } from '../copy.ts';
 import { FT } from '../palette.ts';
 import { FtPage, deskGrade, FT_CAM, slam, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
@@ -304,8 +304,11 @@ const section: CinemaSection = {
     const sh = s ? shotAt(s.T, t).s : 'S1';
     // light type where the band lies on the dark desk: space, Viking's row (row 4 is the foot of the page), and in
     // 9:16 the wide over the flip for rows 3 and 4
-    const dark = !!s && (sh === 'S1' || darkBand(s, t, ctx.cin.portrait));
-    return { ...(dark ? SPACE : VOICES), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
+    // (the narrator on its slip, VERSE / VERSE_DARK, except out in space, where it's light type over the stars)
+    if (sh === 'S1') return { ...SPACE, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
+    // (the gang's two shouts print on the same slip, so each hand-off swaps in place: GANG_SLIP in look.ts)
+    const dark = !!s && darkBand(s, t, ctx.cin.portrait);
+    return { ...gangOnSlip(dark ? VERSE_DARK : VERSE), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
   },
 
   // flips and slams move fast: a shorter shutter there

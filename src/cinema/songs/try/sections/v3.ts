@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame, Cinema } from '../../../cinema.ts';
 import { seg, clamp01, easeOutBack, noise1 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES, SPACE } from '../look.ts';
+import { VERSE, VERSE_DARK } from '../look.ts';
 import { SHARED, V3 } from '../copy.ts';
 import { FT } from '../palette.ts';
 import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, h2, type Stamp } from '../../../heroes/ft-page.ts';
@@ -57,6 +57,12 @@ const ROW_B_DROP = 1.89;
 /** the 257th sort's rocking on the rim (rad) and its period (s: two beats at 165 BPM) */
 const TEETER = 0.22;
 const TEETER_PERIOD = 0.727;
+/** how far (cm) the teetering sort's foot hangs out over the rim's front edge (sweep 7 window 9: 0.16 let its back
+ *  graze the face of the front row's first sort as it rocked back) */
+const TEETER_OVER = 0.19;
+/** where the spilled sorts stand on the login tray's front rim (cm from the rim's centre line, + = back toward the
+ *  case; sweep 7 window 9: at 0.05 their backs grazed the faces of the front row's sorts) */
+const RIM_SPOT = 0.01;
 /** 9:16 odometer shots: how far left of its face the camera stands (x of the view direction; 0 = face on) */
 const ODO_P_SIDE = -0.6;
 /** 9:16 S8 close shots (the skip, the way out): the lyric band's share, deep enough that the band sits on paper */
@@ -86,6 +92,23 @@ const RULES = [
 const RULE_SPILL = { top: 0.45, gap: 0.8, jx: 0.2, jy: 0.12, rot: 0.7, oneRow: { top: 0.42, jx: 0.01, jy: 0.06, rot: 0.15 } };
 /** the rule trays' rail (deeper than the login tray's, for a bigger card) */
 const RULE_RAIL = 1.7;
+/**
+ * How the AI's sorts rain into a rule tray (sweep 7 window 9: in row order, neighbours fell side by side 5 ms apart,
+ * tumbling, and met in the air; landed, they leaned into each other's tops). `order`: the cell that lands n-th is the
+ * one whose (cell × order) mod 64 is n (11: any two neighbouring cells, diagonals too, land at least 11 drops, ~58 ms,
+ * apart, so a sort is a cm or more below its neighbour, and the tray fills evenly like rain); `tilt`/`wob`: dropPose's
+ * tumble in the air and settling wobble for them. The 8 spilled sorts drop onto the rim in the order (k × `spillOrder`)
+ * mod 8 (3: neighbours at least 3 drops apart), with `spillTilt`/`spillSpin`.
+ */
+const RULE_DROP = { order: 11, tilt: 0.45, wob: 0.09, spillOrder: 3, spillTilt: 0.4, spillSpin: 0.5 };
+/**
+ * The login tray's flood (S1: it fills in typing order, row after row, so neighbours in a row land ~6 ms apart side by
+ * side): their tumble in the air (`tilt`, `spin`) and settling wobble (`wob`) small enough that two neighbours never
+ * meet (sweep 7 window 9: at the defaults they met in the air); the first four sorts (one per word) keep the defaults.
+ * `spillSway`: the 23 sorts tumbling over the rim on "Twenty-four", side by side in neighbouring columns, swing less
+ * mid-flight (tumblePose's `sway`). The spill's drop onto the rim uses the flood's `tilt`/`spin`/`wob` too.
+ */
+const FLOOD_DROP = { tilt: 0.1, spin: 0.15, wob: 0.09, spillSway: 0.3 };
 /** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
 const CLIP = { x: -10.1, y: -13.2, w: 8.0, h: 10.0, rot: 0.02 };
 const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
@@ -93,10 +116,24 @@ const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
  *  its blue line go out through a hole, not through the wall (at 0.09 cm the 0.05 cm pen's round ends closed it and the
  *  escape crossed an unbroken line, sweep 7) */
 const BOX_SKIP = 0.28;
-/** 16:9 S8a (the skip's close): how far down the page its centre sits from the skip, and the height it fits, so the
- *  hatched bottom wall lies above the lyric band */
+/** 16:9 S8a (the skip's close): how far down the page its centre sits from the skip (`S8A_DY`), how far left of the
+ *  box's right wall (`S8A_DX`), and the width and height it fits, so the whole sealed box (all four hatched walls and
+ *  their bolts) stands in the frame with the skip in its right wall, above the lyric band (sweep 7 window 8: at 5.4 ×
+ *  3.7 the top wall ran out of the frame's top and SLIP6's tape scraps came in at the top right; critic-w2 #5) */
+const S8A_DX = -2.4;
 const S8A_DY = -0.75;
-const S8A_H = 3.7;
+const S8A_W = 6.0;
+const S8A_H = 4.4;
+/** 16:9 S5 (the rule trays landing on "Every rule we give the AI is a login screen like that"): where the pan across the
+ *  line ends and holds (page cm: the region's centre `x`/`y`, its height `h`, the view direction `dir`): low up the page
+ *  on the four trays, so they stand and fill the frame, not small in a high wide over the dark desk (sweep 7 window 8) */
+const S5B_L = { x: 7.2, y: -1.5, h: 11.6, dir: [0.0, -0.84, 0.55] as [number, number, number] };
+/** 16:9 S8b (from "hacked": out through the skip): a close on the escape, the box's right wall with the skip, the blue
+ *  line running out to the red line at the frame's right edge (page cm: the region's centre `x`/`y`, its height `h` at
+ *  the cut and `h1` at the end of the slow push, which holds the centre so the right edge only moves in), so the cut
+ *  from S8a's whole box is a step in, not a jump between two like framings; the frame ends at the red line, so SLIP6's
+ *  corner tape beyond it stays out */
+const S8B_L = { x: -2.55, y: -12.05, h: 2.0, h1: 2.0 };
 /** the box's thick wall, inked on "sealed up tight" (sweep 7, lens B): its thickness and hatch pitch (cm); the outer line
  *  and the corner bolts on "sealed", the hatch on "up tight" */
 const BOX_WALL = { w: 0.34, pitch: 0.13, weight: 0.04, hatchWeight: 0.022 };
@@ -110,7 +147,9 @@ const ESCAPE_END: [number, number] = [-0.22, -11.7];
 /** the typed slips: S1 (right of the line, cleared before the rule trays land), S4, S6 */
 const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
 const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
-const SLIP6 = { x: 7.7, y: -11.5, w: 13.4, h: 2.4, rot: -0.008, inset: 0.08 };
+/** (sweep 7 window 8: its left end 1 cm further from the red line, x 7.7 → 8.2 and w 13.4 → 12.4, so its corner tape no
+ *  longer reaches over the line into S8's closes; the right end stays at 14.4, inside the page's edge) */
+const SLIP6 = { x: 8.2, y: -11.5, w: 12.4, h: 2.4, rot: -0.008, inset: 0.08 };
 /** how high SLIP6 falls from (cm), and how long after "looking" it lands (its whole fall inside S6c, after the cut) */
 const SLIP6_DROP_H = 3.5;
 const SLIP6_AFTER = 0.4;
@@ -369,7 +408,7 @@ const section: CinemaSection = {
         rim,
         t0: s0,
         t1: s0 + dur,
-        from: new THREE.Vector3(colX(col), rimY + 0.05, tray.group.position.z + tray.topZ + 0.06),
+        from: new THREE.Vector3(colX(col), rimY + RIM_SPOT, tray.group.position.z + tray.topZ + 0.06),
         to: restOnPaper(colX(col) + (h2s(k, 1) - 0.5) * 0.04, toY),
       });
     }
@@ -576,7 +615,7 @@ const section: CinemaSection = {
     const dark = st ? darkAt(st.T, ctx.clock.t, P) : false;
     // 9:16 S8 close shots: the page ends under the box, so the line sits higher, on the paper
     const high = !!st && P && shotAt(st.T, ctx.clock.t).s === 'S8' && ctx.clock.t < st.T.outsideEnd + 0.15;
-    return { ...(dark ? SPACE : VOICES), place: high ? S8_LYRIC_P : 'low', scale: P ? 1.3 : 1.15 };
+    return { ...(dark ? VERSE_DARK : VERSE), place: high ? S8_LYRIC_P : 'low', scale: P ? 1.3 : 1.15 };
   },
 };
 export default section;
@@ -661,7 +700,8 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   if (sh === 'S5') {
     // across the line: from the hijacked login screen to the right half, the four rule trays landing
     const a = frame(cin, [-2.5, 0.5, 0.5], 22, 16, [0.05, -0.7, 0.72], { fovL: 32, fovP: 50, low: L });
-    const b = P ? frame(cin, [7.2, 0.4, 0.5], 15.5, 19, [0.0, -0.62, 0.8], { fovP: 50, low: L }) : frame(cin, [7.2, 0.2, 0.5], 15, 12.5, [0.0, -0.76, 0.65], { fovL: 32, low: L });
+    // (16:9 ends low up the page on the four trays, `S5B_L`, so they stand as the subject; 9:16 keeps its framing)
+    const b = P ? frame(cin, [7.2, 0.4, 0.5], 15.5, 19, [0.0, -0.62, 0.8], { fovP: 50, low: L }) : frame(cin, [S5B_L.x, S5B_L.y, 0.5], 15, S5B_L.h, S5B_L.dir, { fovL: 32, low: L });
     return { v: drift(a, b, T.l5 - 0.06, T.login), ap: 0.07 };
   }
   if (sh === 'S6') {
@@ -690,14 +730,15 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   }
   if (ft < T.hacked - 0.04) {
     // cut close: the right side of the box, the skip in the pen line, the point of light at it, the note
-    // (16:9 is centred lower on the page, `S8A_DY`, so the box's hatched bottom wall sits above the lyric band, not under it)
-    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : 0.5), BOX.skipY - 0.35 + (P ? 0 : S8A_DY), 0.1], (P ? 6.6 : 5.4) - q, (P ? 3.3 : S8A_H) - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: P ? S8_LOW_P : L });
+    // (16:9 frames the whole box, `S8A_DX`/`S8A_DY`/`S8A_W`/`S8A_H`, its hatched bottom wall above the lyric band)
+    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : S8A_DX), BOX.skipY - 0.35 + (P ? 0 : S8A_DY), 0.1], (P ? 6.6 : S8A_W) - q, (P ? 3.3 : S8A_H) - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: P ? S8_LOW_P : L });
     return { v: drift(k(0), k(0.6), T.l8, T.hacked), ap: 0.1 };
   }
   if (ft < T.outsideEnd + 0.15) {
     // cut: out through the skip, the blue line running to the red line
-    const a = frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovL: 30, fovP: 44, low: P ? S8_LOW_P : L });
-    const b = frame(cin, [-2.2, -12.4, 0.2], 8.4, 5.0, [0.05, -0.6, 0.8], { fovL: 30, fovP: 44, low: P ? S8_LOW_P : L });
+    // (16:9: a close on the escape, `S8B_L`; 9:16 keeps its framing)
+    const a = P ? frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovP: 44, low: S8_LOW_P }) : frame(cin, [S8B_L.x, S8B_L.y, 0.2], 1, S8B_L.h, [0.06, -0.6, 0.8], { fovL: 30, low: L });
+    const b = P ? frame(cin, [-2.2, -12.4, 0.2], 8.4, 5.0, [0.05, -0.6, 0.8], { fovP: 44, low: S8_LOW_P }) : frame(cin, [S8B_L.x, S8B_L.y, 0.2], 1, S8B_L.h1, [0.05, -0.6, 0.8], { fovL: 30, low: L });
     return { v: drift(a, b, T.hacked, T.outsideEnd), ap: 0.1 };
   }
   // cut wide for the tail: everything on the page, the line down the middle; a slow pull back
@@ -784,7 +825,7 @@ function poseMain(s: St, t: number) {
   const N = SHARED.overflow.typed;
   for (let i = 0; i < SLOTS; i++) {
     const rest = tray.slot(i, _v).add(tray.group.position).clone();
-    const p = dropPose(t, land[i], rest, { seed: i, h: i < 4 ? 4.5 : 2.8, fall: i < 4 ? 0.2 : 0.13 });
+    const p = dropPose(t, land[i], rest, i < 4 ? { seed: i, h: 4.5, fall: 0.2 } : { seed: i, h: 2.8, fall: 0.13, tilt: FLOOD_DROP.tilt, spin: FLOOD_DROP.spin, wob: FLOOD_DROP.wob });
     if (!p) main.hide(i);
     else main.set(i, p.pos, p.q, fill, 0);
   }
@@ -797,17 +838,17 @@ function poseMain(s: St, t: number) {
     // onto the rim (it drops there first), then over
     let pose: { pos: THREE.Vector3; q: THREE.Quaternion } | null;
     if (t < sp.t0) {
-      pose = dropPose(t, sp.rim, sp.from, { seed: i, h: 2.6, fall: 0.13 });
+      pose = dropPose(t, sp.rim, sp.from, { seed: i, h: 2.6, fall: 0.13, tilt: FLOOD_DROP.tilt, spin: FLOOD_DROP.spin, wob: FLOOD_DROP.wob });
       if (pose && k === 0 && t > sp.rim + 0.15) {
         // the 257th teeters: rocking on the rim's edge, over the drop
         // it rocks over the drop on every other beat, nowhere to go
         const a = t - sp.rim - 0.15;
         _e.set(-0.2 - TEETER * Math.sin((a * Math.PI * 2) / TEETER_PERIOD) * Math.min(1, a * 4), 0, 0.04);
         pose.q = new THREE.Quaternion().setFromEuler(_e);
-        pose.pos.y -= 0.16;
+        pose.pos.y -= TEETER_OVER;
         pose.pos.z += 0.06 * Math.abs(Math.sin((a * Math.PI * 2) / TEETER_PERIOD));
       }
-    } else pose = tumblePose(t, sp.t0, sp.t1, sp.from, sp.to, { seed: i, arc: 0.9 });
+    } else pose = tumblePose(t, sp.t0, sp.t1, sp.from, sp.to, { seed: i, arc: 0.9, sway: FLOOD_DROP.spillSway });
     if (!pose) {
       main.hide(i);
       continue;
@@ -908,24 +949,24 @@ function poseRules(s: St, t: number) {
     const f = ruleFill[j];
     for (let i = 0; i < 64; i++) {
       const n = j * RS + i;
-      const tl = f.t0 + (i / 63) * f.dur;
+      const tl = f.t0 + (((i * RULE_DROP.order) % 64) / 63) * f.dur;
       if (!tr.group.visible) {
         ruleSorts.hide(n);
         continue;
       }
       const rest = tr.slot(i, _v).add(tr.group.position).clone();
-      const p = dropPose(t, tl, rest, { seed: n, h: 4.5, fall: 0.12 });
+      const p = dropPose(t, tl, rest, { seed: n, h: 4.5, fall: 0.12, tilt: RULE_DROP.tilt, wob: RULE_DROP.wob });
       if (!p) ruleSorts.hide(n);
       else ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
     }
     for (let k = 0; k < 8; k++) {
       const n = j * RS + 64 + k;
-      const t0 = f.spill + k * 0.035;
+      const t0 = f.spill + ((k * RULE_DROP.spillOrder) % 8) * 0.035;
       const from = new THREE.Vector3(r0(tr, k), tr.group.position.y + tr.y0 + TYPE.rim / 2, tr.group.position.z + tr.topZ + 0.06);
       // (its turn on the paper is the tumble's own landing twist, so it never snaps round as it lands)
       const rot = j < 2 ? RULE_SPILL.rot : RULE_SPILL.oneRow.rot;
       const twist = (h2(n, 3) - 0.5) * 0.18 + (h2s(n, 3) - 0.5) * 2 * rot;
-      const p = t < t0 - 0.12 ? null : t < t0 ? dropPose(t, t0, from, { seed: n, h: 2.5, fall: 0.12 }) : tumblePose(t, t0, t0 + 0.32, from, ruleSpillTo[j][k], { seed: n, arc: 0.8, twist });
+      const p = t < t0 - 0.12 ? null : t < t0 ? dropPose(t, t0, from, { seed: n, h: 2.5, fall: 0.12, tilt: RULE_DROP.spillTilt, spin: RULE_DROP.spillSpin, wob: RULE_DROP.wob }) : tumblePose(t, t0, t0 + 0.32, from, ruleSpillTo[j][k], { seed: n, arc: 0.8, twist });
       if (!p) ruleSorts.hide(n);
       else ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
     }

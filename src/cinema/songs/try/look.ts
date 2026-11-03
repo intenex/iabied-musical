@@ -4,13 +4,16 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * The voices of No. 13 on screen (director-owned; docs/storyboard-13.md › The
  * voices on screen). Every section's lyrics() hook spreads one of these:
  *
- *   lyrics: (ctx, t) => ({ ...VOICES, place: 'low' })   // over the page (ink on paper)
- *   lyrics: (ctx, t) => ({ ...SPACE, place: 'low' })    // over space, the datacenter, dark shots
+ *   lyrics: (ctx, t) => ({ ...VERSE, place: 'low' })    // the verses over the page (the narrator on a pasted slip)
+ *   lyrics: (ctx, t) => ({ ...VERSE_DARK, place: 'low' }) // the verses over the dark desk
+ *   lyrics: (ctx, t) => ({ ...VOICES, place: 'low' })   // the intro, the bridge's page (ink on paper)
+ *   lyrics: (ctx, t) => ({ ...SPACE, place: 'low' })    // over space, the bridge's black, dark shots
  *   lyrics: (ctx, t) => ({ ...CHORUS, place: 'high' })  // the choruses (display caps)
  *
- *   - THE NARRATOR (`lead`): the house sans, bold, in ink on paper (`paper`) or
- *     light over dark (`night`); in the choruses, display caps;
- *   - THE GANG (`choir`): display caps in the `red` theme, a rubber stamp or a poster slab;
+ *   - THE NARRATOR (`lead`): the house sans, bold; in the verses printed on a pasted slip (`print`), elsewhere in
+ *     ink on paper (`paper`) or light over dark (`night`); in the choruses, display caps;
+ *   - THE GANG (`choir`): display caps in the `red` theme, a rubber stamp or a poster slab; in v2 its two shouts
+ *     print on the narrator's slip (GANG_SLIP), so the hand-offs swap in place;
  *   - the echo (`backing`, "(First try!)"): the small serif echo.
  */
 export const VOICES: LyricLook = {
@@ -20,6 +23,48 @@ export const VOICES: LyricLook = {
     backing: { theme: 'paper' },
   },
 };
+
+/**
+ * The verses' narrator (v1, pre, v2, v3; sweep 7 window 8, critic-w2 #2): the lead's words printed on a pasted slip of
+ * paper with a soft shadow on the page (the kit's `print` ground: a cream laid-paper slip with the printer's rules,
+ * the sung word inked black with a red sweep, like the film's own typed slips and its red pen), not grey sans floating
+ * over bare paper as a caption. VERSE over the page, VERSE_DARK over the dark desk (the same slip, a light echo).
+ * The choruses keep CHORUS, the bridge and v2's space shot keep SPACE. `clearFirst`: a line sung straight after the one
+ * before waits until that one has risen off the anchor, so the two slips never overlap with words across each other
+ * (at 23.3 the incoming slip's rule and words ran through the outgoing line's second row for ~0.15 s).
+ */
+export const VERSE: LyricLook = {
+  clearFirst: true,
+  voices: {
+    lead: { font: 'sans', theme: 'print' },
+    choir: { font: 'display', theme: 'red' },
+    backing: { theme: 'paper' },
+  },
+};
+
+export const VERSE_DARK: LyricLook = {
+  clearFirst: true,
+  voices: {
+    lead: { font: 'sans', theme: 'print' },
+    choir: { font: 'display', theme: 'red' },
+    backing: { theme: 'night' },
+  },
+};
+
+/**
+ * v2's two gang shouts ("There goes the line home!", "And they still fell!"; sweep 7, mv7-13 2026-11-03): the gang's
+ * display caps printed on the narrator's slip, not a free red shout. Each is sung straight out of a narrator's line and
+ * straight into the next (gaps of 0.01 s at 73.14, 74.54, 77.26, 78.36), and a free line over a slip stacked on it:
+ * both lines showed for ~0.2 s, the shout's words hung ~15 px past the slip, and the ground jumped from the slip to a
+ * dark scrim in one frame. On the same slip (the kit's `print` ground, the same theme as the narrator) clearFirst swaps
+ * them in place: the older words go, the slip eases, the newer line comes in whole. The gang still reads as the gang:
+ * the poster face in caps (the kit sets it 1.28x the narrator's size; a voice `scale` here would replace the shot's
+ * own 1.15 / 1.3, not multiply it), the sung word's sweep red. To go back to the free red shout, drop `gangOnSlip`
+ * from v2's lyrics hook (and the hand-offs stack again).
+ */
+export const GANG_SLIP: NonNullable<LyricLook['voices']>['choir'] = { font: 'display', theme: 'print' };
+/** a verse look with the gang on the narrator's slip (v2) */
+export const gangOnSlip = (look: LyricLook): LyricLook => ({ ...look, voices: { ...look.voices, choir: GANG_SLIP } });
 
 export const SPACE: LyricLook = {
   voices: {
