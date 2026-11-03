@@ -4,7 +4,8 @@ import type { SubFrame } from '../../../cinema.ts';
 import { clamp01, seg, smooth, easeInOutCubic, easeOutBack, easeOutExpo, spring, hit, lerp } from '../../../kit/anim.ts';
 import { kickDip, kickEnv } from './kick.ts';
 import { gradeOffice, OFFICE, drawSlate } from '../../../heroes/hc-office.ts';
-import { flight, printedAt } from '../../../heroes/hc-letter.ts';
+import { flight, printedAt, LETTER } from '../../../heroes/hc-letter.ts';
+import { tubeExitPose, exitFlaps } from './v2-letter.ts';
 import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { curtainCurve, THEATRE } from '../../../heroes/hc-theatre.ts';
 import { VOICES, VOICES_ON_PAPER } from '../look.ts';
@@ -53,6 +54,9 @@ import { slamShutter } from './slam-shutter.ts';
 const CUT_LEAD = 0.14;
 /** A: the letter leaves the tube this long before "Then" */
 const SHOOT_LEAD = 0.05;
+/** A: the card's flight from the tube (hc-letter flight): its time, its arc's height, its flips (the tube's despatch:
+ *  it leaves the bore rolled and springs open face up, v2-letter tubeExitPose / EXIT_RUN, as every tube shot does) */
+const A_FLIGHT = { dur: 0.45, arc: 0.14, spin: 1 };
 /** A: the card comes to rest turned toward the camera (which looks along -x across it) */
 const A_CARD_YAW = Math.PI / 2;
 /** A: camera offsets from the card [x, y, z] while it reads the card from above; [landscape, portrait] */
@@ -220,8 +224,14 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const P = ctx.cin.portrait;
   // the letter: out of the tube, flipping, onto the blotter, its face turned to the camera (+x)
   const rest = { pos: PLACE.card4.clone(), yaw: A_CARD_YAW };
-  const f = flight(t, T.then - SHOOT_LEAD, w.office.tubeMouth(), rest, { dur: 0.45, arc: 0.14, spin: 1 });
-  w.card4.set({ pos: f.pos, yaw: f.yaw, tiltX: f.tiltX, tiltZ: (f.tiltZ ?? 0) + (f.flip ?? 0) * Math.PI, show: f.show, flex: f.impact ?? 0, printed: printedAt(t, T.l1Words) });
+  const mouth = w.office.tubeMouth();
+  const f = flight(t, T.then - SHOOT_LEAD, mouth, rest, A_FLIGHT);
+  // out of the 56 mm bore rolled (no flip in the bore), springing open as it hands over to the flight
+  const ex = tubeExitPose(t, T.then - SHOOT_LEAD, mouth, f, LETTER.card.h);
+  const flip = lerp(2 * A_FLIGHT.spin, f.flip ?? 0, ex.w);
+  const e = ex.pose;
+  w.card4.set({ pos: e.pos, yaw: e.yaw, tiltX: e.tiltX, tiltZ: (e.tiltZ ?? 0) + flip * Math.PI, show: e.show, flex: ex.roll ? 0 : f.impact ?? 0, printed: printedAt(t, T.l1Words) });
+  w.card4.curl(ex.roll);
   // the orrery turning in the background
   w.orrery.update({ t, orbit: B_ORBIT_AT + (t - T.starting), mass: 0, sun: 1 });
   // camera: over the card while the hope prints, then down and forward across it to the orrery
@@ -415,7 +425,8 @@ const section: CinemaSection = {
     w.orrery.group.visible = true;
     // the office: lamplit; props a shot doesn't want are hidden
     const stamping = sp.shot === 'D' ? slam(t, T.agrees + STAMP_LAG, D_SLAM).jolt : 0;
-    w.office.set({ t, jolt: stamping, show: { tray: sp.shot !== 'A' } }, sub);
+    // the tube's flap blows wide as A's card leaves and holds while its roll is in the mouth, then bounces shut
+    w.office.set({ t, jolt: stamping, flap: exitFlaps(t, [T.then - SHOOT_LEAD]), show: { tray: sp.shot !== 'A' } }, sub);
     let cam: Cam;
     switch (sp.shot) {
       case 'A':

@@ -6,6 +6,7 @@ import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, hash } from '.
 import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
 import { kickAt, kickDip, kickEnv } from './kick.ts';
 import { PropositionCard, Envelope, LetterPile, Tally, flight, pour, printedAt, tallyRoll, letterReady, LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
+import { tubeExitPose, exitFlaps } from './v2-letter.ts';
 import { HcStamp, InkPrint, STAMP, slam, inkMotion, type SlamState } from '../../../heroes/hc-stamp.ts';
 import { MindInstrument, compassReady } from '../../../heroes/cn-compass.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
@@ -55,7 +56,8 @@ import { slamShutter } from './slam-shutter.ts';
 // ---------------------------------------------------------------- tweakables
 /** cuts land this long before their word */
 const CUT_LEAD = 0.1;
-/** A1: the card is fired this long before the section's first frame (it's already in the air at the cut) */
+/** A1: the card is fired this long before the section's first frame (it's already in the air at the cut, still
+ *  springing open from the roll it travelled the tube in: v2-letter tubeExitPose / EXIT_RUN) */
 const A1_SHOOT = -0.15;
 /** the stamp: its size (× the real 9 cm die) and the slam's hover (out of frame above) */
 const STAMP_SCALE = 1.9;
@@ -705,7 +707,10 @@ const section: CinemaSection = {
     for (let i = 0; i < FLOOD_N; i += 6) shots.push(floodShot(i));
     shots.push(T.wont4 - 0.25);
     // ---- the hopes on the blotter
-    const fc = flight(t, tCard, mouth, REST.card, { dur: 0.42, arc: 0.1 });
+    const fc0 = flight(t, tCard, mouth, REST.card, { dur: 0.42, arc: 0.1 });
+    // it left the 56 mm bore rolled and springs open face up as it hands over to the flight
+    const ex = tubeExitPose(t, tCard, mouth, fc0, LETTER.card.h);
+    const fc = ex.pose;
     const sb = slamB(t);
     const sd = slamD(t);
     const sf = slamF(t);
@@ -713,10 +718,11 @@ const section: CinemaSection = {
     W.card.set({
       ...fc,
       lift: 0,
-      flex: sb.flex + 0.6 * sd.flex + 0.4 * sf.flex,
+      flex: ex.roll ? 0 : sb.flex + 0.6 * sd.flex + 0.4 * sf.flex,
       printed: printedAt(t, [T.wont1, T.wont1 + 0.25, T.grow, T.grow + 0.26, T.moral, T.moral + 0.48, T.moral + 0.62, T.grows, T.grows + 0.52, T.wise]),
       show: sIdx <= ORDER.indexOf('F') ? fc.show : 0,
     });
+    W.card.curl(ex.roll);
     W.printB.set(inkMotion(t, T[B_WORD]));
     // the valentine flutters down between "Won't" and "nice"
     const vf = flutter(t, T.wont2 - 0.15, T.nice + 0.05, REST.val.pos.clone().add(C_FROM), REST.val);
@@ -795,7 +801,9 @@ const section: CinemaSection = {
     W.theatre.update({ t, curtain: 0, footlights: 0.35, stageKey: 0, glow: 0.2 });
     // ---- the office: the jolts, the swing, the tube's thunks
     const jolt = Math.max(sb.jolt * 0.6, sd.jolt, sf.jolt * 0.7, si.jolt * 1.4);
-    const flapOpen = t > T.wont4 - 0.3 && t < T.hit + 0.5 ? LAST_FLAP * smooth(seg(t, T.wont4 - 0.3, T.wont4 - 0.1)) : tubeFlap(t, shots);
+    // the card's and the deed's shots blow the flap wide and hold it while the roll is in the mouth (exitFlaps), the
+    // flood's thunk it (tubeFlap); the last letter holds it at LAST_FLAP
+    const flapOpen = t > T.wont4 - 0.3 && t < T.hit + 0.5 ? LAST_FLAP * smooth(seg(t, T.wont4 - 0.3, T.wont4 - 0.1)) : Math.max(exitFlaps(t, [tCard, tDeed]), tubeFlap(t, shots.slice(2)));
     W.office.set({ t, lamp: 1, lampRock: lampRock(t), jolt, flap: flapOpen, door: 1, show: { tray: false } }, sub);
     // ---- camera
     const cam = camFor(ctx, s, t, sub.frameT);
