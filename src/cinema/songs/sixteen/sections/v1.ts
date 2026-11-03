@@ -65,9 +65,14 @@ const DOOR_CLOSE = 1.1;
  *  higher and nearer, looking down through the glass into the room: the panel wall, the door the engineers leave by,
  *  the floor between, the read-along on the dark wall under the window. The printer's env reflections drop to
  *  S1_KEY.env in S1, so its back reads as an object in the key's rim, not a white block) */
+/** (sweep 7, ninth pass, 9:16: from 2.8 m up and 4.4 m back the tall frame was a dark murky glass: a black top third,
+ *  the panel cut through its first column at the left, the ghosts beige smears. Now the lens stands 2.4 m from the
+ *  glass at about eye height, left of the x = -2 mullion, so the window's opening fills the frame: the lit troffer at
+ *  the top, the panel's INTERPRETED / PREPARE FOR RELEASE column, the door, the engineers as figures walking out, the
+ *  read-along on the bench under the window; the room's light up for the nearer view (S1_KEY_P)) */
 const S1_CAM = {
   l: { pos: new THREE.Vector3(0.95, 1.35, -13.4), tgt: new THREE.Vector3(-1.4, 1.1, 4.5), fov: 26 },
-  p: { pos: new THREE.Vector3(0.5, 2.8, -4.4), tgt: new THREE.Vector3(-2.4, 0.9, 5.5), fov: 46 },
+  p: { pos: new THREE.Vector3(-0.5, 1.95, -2.4), tgt: new THREE.Vector3(-2.9, 1.3, 7.0), fov: 56 },
 };
 const S1_DOLLY = 0.8;
 /** S1: the lens's aperture (the focus sits on the engineers' way to the door) */
@@ -77,6 +82,8 @@ const S1_APERTURE = 0.016;
  *  the floor on the way to the door (`aim`), with shadows (the printer, the bench, the panel); the troffer's even point
  *  light drops to `fill` of itself */
 const S1_KEY = { color: '#eef4ff', power: 70, pos: new THREE.Vector3(0.35, 3.1, 3.3), aim: new THREE.Vector3(-1.4, 0, 4.4), angle: 0.85, penumbra: 0.9, fill: 0.3, env: 0.25, map: 1024, soft: 6 };
+/** S1 in 9:16 only: the key's power and the troffer's even light (the nearer lens sees the room's back wall and ceiling) */
+const S1_KEY_P = { power: 110, fill: 0.65 };
 /** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
 const S2A_CAM = {
   l: { pos: new THREE.Vector3(1.0, 0.98, 3.1), look: new THREE.Vector3(0.05, 0.06, 0), fov: 32 },
@@ -389,7 +396,7 @@ const section: CinemaSection = {
 
     // ---- the hall
     st.key.visible = s === 'S1';
-    st.key.intensity = S1_KEY.power;
+    st.key.intensity = cin.portrait ? S1_KEY_P.power : S1_KEY.power;
     for (const m of st.envMats) m.envMapIntensity = m.userData.env0 * (s === 'S1' ? S1_KEY.env : 1);
     const bankLv = (i: number) => (t < st.banks[i] ? 1 : Math.max(0, 1 - (t - st.banks[i]) / 0.06) * (0.3 + 0.7 * Math.abs(Math.sin((t - st.banks[i]) * 90))));
     const dark = smooth(seg(t, T.set, T.lightEnd + 0.3));
@@ -399,7 +406,7 @@ const section: CinemaSection = {
       banks: (i: number) => bankLv(i),
       haze: 1,
       stars: { hour: nightHour(ctx.clock, t) },
-      room: { light: 1, green: 1, door, fill: s === 'S1' ? S1_KEY.fill : 1 },
+      room: { light: 1, green: 1, door, fill: s === 'S1' ? (cin.portrait ? S1_KEY_P.fill : S1_KEY.fill) : 1 },
       tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
     });
 
