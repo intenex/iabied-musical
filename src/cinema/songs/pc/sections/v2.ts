@@ -129,13 +129,21 @@ const GONE_PULL = 0.45;
 /** S2: the first move (the case in the room → the face) rests this long after "water" (s; sweep 7: 0.4 pushed in at
  *  28 px a frame in 16:9) */
 const FACE_LAND = 0.8;
-/** 9:16's close frame on the boiling: hw × hh cm, and its own `lift` (the share of the frame the subject is raised by;
- *  16:9 keeps 0.14). Sweep 7: at 0.14 the plinth's brass plate (REACTOR CORE · CUTAWAY MODEL, wider than this frame)
- *  sat in the frame's foot cut off at both sides, under the lyric, for the whole push, hold and pull; at this lift it
- *  drops out below the frame as the camera pushes in and comes back whole on the pull back, and the lyric falls on the
- *  stand's legs. The camera now also travels down and up, so 9:16 takes its own, longer moves to stay calm: `push`
- *  (as BOIL_PUSH), `pull` (as GONE_PULL) and the pull's end frame's lift `backLift` (16:9: 0.16) */
-const BOIL_NEAR_P = { hw: 24, hh: 43, lift: -0.03, push: [1.75, 0.5], pull: 0.6, backLift: 0.12 };
+/** 9:16's close frame on the boiling: hw × hh cm around `x` (core cm; 16:9 aims at the tagged channel, 0.6 of the way
+ *  out), and its own `lift` (the share of the frame the subject is raised by; 16:9 keeps 0.14); its own, longer moves
+ *  to stay calm: `push` (as BOIL_PUSH), `pull` (as GONE_PULL) and the pull's end frame's lift `backLift` (16:9: 0.16).
+ *  Sweep 7 (mv7-14 pass 16): the plinth's brass plate (REACTOR CORE · CUTAWAY MODEL, 56 cm wide, 20 cm in front of the
+ *  face) sits whole above the label through all of S2. The close was 48 cm wide (hw 24, lift -0.03, on the channel):
+ *  narrower than the plate, so it crossed the label going out of frame on the push in and again coming back on the
+ *  pull back (121.4-122.0, 123.9-124.5). Now the close is 72 cm wide and centred, the whole cut face across it with the
+ *  channels boiling in its middle, and lifted so the plate rides 41-45 px above the label's top all through the push,
+ *  the hold and the pull; a gentler push (face 92 cm → 72) */
+const BOIL_NEAR_P = { hw: 36, hh: 43, x: 0, lift: 0.16, push: [1.75, 0.5], pull: 0.6, backLift: 0.13 };
+/** 9:16 S2's opening wide (the case in the room): hw cm (16:9: 70) and lift (16:9: 0.04). Sweep 7 (mv7-14 pass 16):
+ *  at 70 / 0.04 the plate sat behind the label's top (its near end 160 px under it) until the move reached the face
+ *  (118.6-120.3); a little wider and raised, it sits 69 px above the label, the case's top 139 px under the frame's top
+ *  (was 224) */
+const S2_WIDE_P = { hw: 78, lift: 0.12 };
 /** S7: the push to ALL THE WAY DOWN runs from S7_PUSH[0] before "all" to S7_PUSH[1] after its "down" (s; sweep 7:
  *  [0.2, 0.2] made it a 0.9 s move, 26 px a frame in 9:16 with a hard start and stop) */
 const S7_PUSH = [0.5, 0.7];
@@ -323,9 +331,9 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
     case 'S2': {
       // A: the case in the room, high 3/4 → the face by "water"; B: on toward the lower channels; C: close on the
       // boiling; D: back out, the whole core running hotter
-      const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp, 0.04);
+      const wide = onCore(core, core.anchor('case'), P ? S2_WIDE_P.hw : 70, 95, 34, 16, 34, asp, P ? S2_WIDE_P.lift : 0.04);
       const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, S2_VIEW.face, 5, 30, asp);
-      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, S2_VIEW.near, 3, 28, asp, P ? BOIL_NEAR_P.lift : 0.14);
+      const near = onCore(core, V(P ? BOIL_NEAR_P.x : fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, S2_VIEW.near, 3, 28, asp, P ? BOIL_NEAR_P.lift : 0.14);
       const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + (P ? 6 : 10), H * 0.7, S2_VIEW.back, 6, 30, asp, P ? BOIL_NEAR_P.backLift : 0.16);
       const push = P ? BOIL_NEAR_P.push : BOIL_PUSH, pull = P ? BOIL_NEAR_P.pull : GONE_PULL;
       let f = blend(wide, face, minJerk(seg(t, sh.a, T.water + FACE_LAND)));
