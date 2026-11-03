@@ -63,8 +63,10 @@ export interface BodySpec {
   /** a cummerbund (the crooner) */
   cummerbund: boolean;
   /** (mv7 No. 16 w10, opt-in) the shirt collar: 'low' a lower band and a slimmer roll (the seated official, seen from
-   *  above in 9:16: the stand collar read as a stiff white ring under his chin); omitted = the stand collar */
-  collar?: 'low';
+   *  above in 9:16: the stand collar read as a stiff white ring under his chin); (w12) 'turndown' the low band with
+   *  two collar points lying on the shirt front beside the knot, kept inside the jacket's V (a soft shirt collar);
+   *  omitted = the stand collar */
+  collar?: 'low' | 'turndown';
 }
 export interface FaceSpec {
   female: boolean;
@@ -102,6 +104,10 @@ export interface Spec {
 
 const B0: BodySpec = { girth: 1, belly: 0, jacket: 'suit', hem: 0.86, lapel: 'notch', vBottom: 1.12, tie: 'long', rolled: false, skirt: false, stripe: false, fur: false, cummerbund: false };
 const F0: FaceSpec = { female: false, eyesClosed: false, smile: 0.25, jaw: 1, chin: 1, nose: 1, brow: 1, cheek: 1, age: 0.2, hair: 'side', part: 0.032, moustache: 'none', mouthW: 0.0215 };
+
+/** (mv7 No. 16 w12) a turned-down collar point (the right one; x mirrored for the left), on the shirt front: from the
+ *  band beside the knot down to its tip (x, y in m of the rest torso; the V is 0.062 wide at y 1.46) */
+const COLLAR_POINT: [number, number][] = [[0.01, 1.503], [0.047, 1.509], [0.046, 1.482], [0.031, 1.453], [0.012, 1.472]];
 
 /** every role's tailoring and face (variants vary the barbers, photographers, sailors) */
 export function specFor(role: Role, variant = 0): Spec {
@@ -159,7 +165,7 @@ export function specFor(role: Role, variant = 0): Spec {
     case 'technician':
       return { body: { ...B0, jacket: 'labcoat', hem: 0.6, lapel: 'notch', vBottom: 1.16, tie: 'long' }, face: { ...F0, smile: 0.2, age: 0.35, hair: 'short' } };
     case 'official':
-      return { body: { ...B0, girth: 1.12, belly: 0.6, jacket: 'suit', hem: 0.85, vBottom: 1.12, collar: 'low' }, face: { ...F0, smile: 0.1, jaw: 1.12, age: 0.7, hair: 'side', brow: 1.2 } };
+      return { body: { ...B0, girth: 1.12, belly: 0.6, jacket: 'suit', hem: 0.85, vBottom: 1.12, collar: 'turndown' }, face: { ...F0, smile: 0.1, jaw: 1.12, age: 0.7, hair: 'side', brow: 1.2 } };
   }
 }
 
@@ -388,6 +394,14 @@ function bodySculpt(T: Tagged, b: BodySpec) {
       [-vHalf - 0.02, vb - 0.02, 0.0],
       [vHalf + 0.02, vTop + 0.03, 0.22],
     ]), BI.chest, 0.003, front);
+    // (mv7 No. 16 w12) a turned-down collar's two points, lying on the shirt front from the band down beside the knot;
+    // clipped 2.5 mm inside the V so no point can stand out over the jacket (w11's points poked out below the V)
+    if (b.collar === 'turndown')
+      for (const s of [1, -1]) {
+        const pts = (COLLAR_POINT.map(([x, y]) => [s * x, y]) as [number, number][]);
+        const pt = onSurface(s > 0 ? pts : pts.slice().reverse(), hf, 0.0045, -0.0026, 0.0018);
+        T.add(sdf((x, y, z) => Math.max(pt(x, y, z), vp(x, y) + 0.0025), pt.bb), BI.chest, 0.0012, R.shirt);
+      }
     // shirt studs (the dinner shirt) or buttons
     if (b.jacket === 'dinner') for (const y of [1.19, 1.26, 1.33]) T.add(sphere([0, y, hf(0, y) - 0.002], 0.0042), BI.chest, 0.0015, R.extra);
   }
@@ -448,7 +462,7 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   // ---- the shirt collar
   if (b.jacket !== 'jersey') {
     // a stand collar round the neck, higher at the back ('low': the band 0.026 tall, was 0.042, and a slimmer roll)
-    const low = b.collar === 'low';
+    const low = b.collar === 'low' || b.collar === 'turndown';
     T.add(placed(torus([0, 0, 0], 0.057, low ? 0.007 : 0.0105), [0, vTop + 0.004, -0.014], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
     T.add(placed(cone([0, 0, 0], [0, low ? 0.026 : 0.042, 0], 0.0585, 0.0562), [0, vTop - 0.012, -0.016], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt);
   }
