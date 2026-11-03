@@ -13,7 +13,7 @@ export const LABEL_W = { w16: 0.32, w9: 0.2, body: 0.0098 };
 const TOP_FRAC = 0.06;
 /** 9:16: frame the whole card's width (its edges and a sliver of wall each side, `WHOLE_CARD` of the card's width), not
  * just its type (window 10: framed on the type at 0.94 of the width, the card bled off both sides of the frame) */
-const WHOLE_CARD = 0.03;
+export const WHOLE_CARD = 0.03;
 
 /**
  * 9:16 reading: step the lens through a label's blocks, one group at a time, each filling the width.
