@@ -42,6 +42,8 @@ export const SHARED = {
     rule: 'Whosoever trieth & faileth shall hang, and his whole Towne with him.',
     /** the marginal note that holds the stakes (storyboard › the line table) */
     note: '☞ The King’s rule: if one fails, the whole town dies.',
+    /** the same note in 9:16, in two lines (one line ran past both edges of 9:16's people shot, 41-44 s; a-town › TOWN_NOTE_P) */
+    noteP: '☞ The King’s rule: if one fails,\nthe whole town dies.',
   },
   /** the crucible's two readouts (src: brief, "What a great video does"; Facts: lead 82, gold 79) */
   dial: {

@@ -9,7 +9,7 @@ import { GdCrucible } from '../../../heroes/gd-crucible.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, findLine, V1_LINES, introTimes, type V1Times } from './a-time.ts';
-import { TownPlate, townFolk, TOWN_FLAP, TOWN_NOTE } from './a-town.ts';
+import { TownPlate, townFolk, townNote, TOWN_FLAP } from './a-town.ts';
 import { view, lerpCam, introEndCam, type Cam } from './intro.ts';
 import { WS, drawRoom, paintRoom, drawWallDecree, drawFurnaceWall, paintFurnaceWall } from './v1-art.ts';
 
@@ -172,7 +172,11 @@ const section: CinemaSection = {
     // 1. the town, as the intro left it (its note written, its folds and people standing)
     town = TownPlate.build(book, 'town', { flap: true });
     folk = townFolk(book, town);
-    town.right.note(SHARED.decree.note, TOWN_NOTE, { t0: -1e9, t1: -1e9 + 1, size: 0.56, lines: 1 });
+    {
+      // 9:16 writes it in two lines (a-town › TOWN_NOTE_P): in one it ran past both edges of the people shot
+      const tn = townNote(ctx.cin.portrait);
+      town.right.note(tn.text, tn.box, { t0: -1e9, t1: -1e9 + 1, size: 0.56, lines: ctx.cin.portrait ? 2 : 1 });
+    }
     void IT;
 
     // 2. the workshop: the room (left), the furnace wall and gd-b's rig (right)

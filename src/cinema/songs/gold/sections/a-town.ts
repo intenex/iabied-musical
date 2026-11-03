@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GdBook, GdPage, INKC, type Scale } from '../../../heroes/gd-book.ts';
 import { GdFigure, type Role } from '../../../heroes/gd-figures.ts';
 import { burin, hatch, outline, pathCm, rectPts, ellipsePts, washPath, setType, bboxOf, smooth, borderRules, fleuron, type P } from '../../../heroes/gd-print.ts';
-import { A_TOWN, A_BOOK } from '../copy.ts';
+import { A_TOWN, A_BOOK, SHARED } from '../copy.ts';
 import { facade, facadeWash, facadeCut, birdHouse, townWall, tree, field, river, hills, sky, banner, compass, ground, spreadScale, PIG, type FacadeOpts } from './a-art.ts';
 
 /**
@@ -78,6 +78,15 @@ export const TOWN_FLAP = { X: 11.2, Y: -9.0, w: 14.4, h: 5.6, z: 0.1 };
  * the other.
  */
 export const TOWN_NOTE = { x: -9.4, y: -12.45, w: 18.8, h: 1.45 };
+/**
+ * 9:16: the same note in two lines (SHARED.decree.noteP), centred under v1's people (they stand round x 0.2): in one
+ * line it ran past both edges of 9:16's people shot (v1 › cams().people, 41-44 s; its frame is about 15.5 cm wide
+ * there). Its top is TOWN_NOTE's; its foot stays above the page's signature and catchword (y -14.6).
+ */
+export const TOWN_NOTE_P = { x: -4.9, y: -12.45, w: 13.0, h: 2.1 };
+/** the town's note for this aspect: its text and its box */
+export const townNote = (portrait: boolean) =>
+  portrait ? { text: SHARED.decree.noteP, box: TOWN_NOTE_P } : { text: SHARED.decree.note, box: TOWN_NOTE };
 
 // ---------------------------------------------------------------- the flat plate (both pages)
 function wallPts(): P[] {
