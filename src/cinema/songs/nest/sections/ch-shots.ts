@@ -187,6 +187,18 @@ export const NAME_BAND: Record<string, number> = { a: 0.1, b: -0.42, tilt: 1.35,
 const FLOCK_ARROWS = 6;
 const FAN_ARROWS = 8;
 /** ch3 ARROWS per aspect: YOUR NEST (the city, centre and width) and the grown trail's sweep across the whole sky */
+/** ch3 ARROWS: the grown mind's instrument per aspect: `l`/`p` stage right (m), `fl`/`fp` stage forward (m), `yl`/`yp`
+ *  its turn (rad, from facing the camera); its trail's launch (CITY_ARROWS sweep[0], and half as much sweep[1]) moves
+ *  with it, and 16:9 focuses on it. 16:9: at PAIR_GAP * 0.9 it stood bottom centre-right, cut by the frame's bottom,
+ *  and "It's not aiming where you're aiming" / "It was never aiming here" ran across its glass globe (217.2-222.98);
+ *  now it stands whole in the bottom-right corner, a metre further back, turned to show its SMART gauge, ~40 px clear
+ *  of the centred lyric and inside the frame's right edge through the slow push. 9:16 unchanged (its lyric sits under
+ *  the base). Look-dev: `?cngrownx=l=…;fl=…;yl=…` (`l=0.558;fl=0;yl=-0.3` = before) */
+const GROWN_ARROWS_R: Record<string, number> = { l: 2.6, p: PAIR_GAP * 0.9, yl: -0.65, yp: -0.3, fl: 1, fp: 0 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cngrownx') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in GROWN_ARROWS_R) GROWN_ARROWS_R[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
 const CITY_ARROWS = {
   land: { city: [-1.9, 3.9, 8.5], w: 5.6, sweep: [[1.2, 0.9, 0.2], [2.4, 3.0, 3.5], [3.6, 7.8, 8.0], [-1.0, 9.2, 11.5], [-9.0, 7.0, 13.0], [-16, 4.0, 14]] },
   port: { city: [-0.3, 5.4, 8.5], w: 3.8, sweep: [[1.0, 0.9, 0.2], [2.0, 3.2, 3.5], [2.6, 9.6, 8.0], [-0.6, 11.4, 11.5], [-5.0, 13.0, 13.0], [-9, 14.0, 14]] },
@@ -761,7 +773,10 @@ function poseArrowsGrown(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e
   const ca = P ? CITY_ARROWS.port : CITY_ARROWS.land;
   const face = Math.atan2(-ARROWS_F.x, -ARROWS_F.z);
   const G = W.grown;
-  place(G, SA([PAIR_GAP * 0.9, 0, 0]), face - 0.3);
+  const gr = P ? GROWN_ARROWS_R.p : GROWN_ARROWS_R.l;
+  const gf = P ? GROWN_ARROWS_R.fp : GROWN_ARROWS_R.fl;
+  const dr = gr - PAIR_GAP * 0.9;
+  place(G, SA([gr, 0, gf]), face + (P ? GROWN_ARROWS_R.yp : GROWN_ARROWS_R.yl));
   const cam = st.cam.map(SA);
   const C = W.city;
   C.group.visible = true;
@@ -770,7 +785,7 @@ function poseArrowsGrown(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e
   C.update({ t, reveal: 1, glow: 1 + 0.4 * hit(t, T.here6, 0.5), vis: 1 });
   W.star.mesh.userData.at = C.anchor('heart');
   // the sweep: up from the instrument, wide round the constellation's bounds, out across the whole sky
-  const pts = ca.sweep.map(SA);
+  const pts = ca.sweep.map((p, i) => SA(i < 2 ? [p[0] + dr * (i === 0 ? 1 : 0.5), p[1], p[2] + gf * (i === 0 ? 1 : 0.5)] : p));
   const bs = C.bounds();
   for (const p of pts) {
     const dv = p.clone().sub(bs.center);
@@ -785,7 +800,7 @@ function poseArrowsGrown(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e
   W.steer.update({ draw: d, tail: 0, bright: 2.8, width: 7.5, head: 1.2, color: COMPASS_TINT.grown, fade: 0.05, taper: 0.3 });
   const pos = mix3(cam[0], cam[1], e);
   const c: Cam = { pos, tgt: cam[2], fov: P ? 58 : 42, ap: 0.006 };
-  c.focus = pos.distanceTo(V3(0, 0.6, 0));
+  c.focus = pos.distanceTo(P ? V3(0, 0.6, 0) : SA([gr, 0.6, gf]));
   return c;
 }
 
