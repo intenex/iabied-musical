@@ -1,4 +1,4 @@
-# The trailer and the homepage (2026-10-28)
+# The trailer and the homepage (2026-10-28; r8 live 2026-11-04)
 
 The user's ask (2026-10-28): "make the absolute best banger trailer that maximally teases and compels people to watch the musical", and then make the homepage "as absolutely visually stunning and creative as possible". Constraints:
 
@@ -8,19 +8,22 @@ The user's ask (2026-10-28): "make the absolute best banger trailer that maximal
 
 This replaces an earlier silent homepage preview (`public/landing/musical-*`, `src/site/MainLanding.tsx`, `MusicalInvitation.tsx`). Those files are still in the repo, but the homepage no longer uses them.
 
-## RESUME HERE (2026-10-31)
+## RESUME HERE (2026-11-04)
 
-- **Live:** trailer **r7** and hero **r6**, both since 2026-10-30.
-  - The trailer runs 2:30 in English, Japanese and Chinese, from films site `trailer/r7` (site 1146405d).
-  - The hero is the 82.5 s loop at 1080p, single takes and dissolves only, with the bullfinch flock in the moon shot. It's served from `trailer/r6`.
-  - In `src/site/home/media.ts`: `TRAILER_REV = 'r7'`, `TRAILER_LENGTH = '2:30'`, `HERO_REV = 'r6'`, `TRAILER_LANGS = ['ja', 'zh-Hans']`. `index.html`'s og:image points at r7.
-  - The films site holds `trailer/r6` (the rollback, and the live hero) and `trailer/r7`: keep both. r5 and older are in the Dropbox `out/films-archive/trailer/`.
-- **Nothing is pending.** Round 5's list is done (r5 to r7, below). The last build is `out/trailer/build7.sh`, with the shots and caption styles in `tools/trailer/edit5.json` and the hero in `tools/trailer/hero.json`.
-- **A film's later fixes don't reach the trailer** until it's rebuilt and packaged as a new rev (tools/trailer/README.md). Rebuild only if a shot it uses got a visible fix.
+- **Live:** trailer **r8** and hero **r8**, both since 2026-11-04 20:25 UTC (queue11, site a8c5ea6f0).
+  - The trailer runs 2:30 in English, Japanese and Chinese, cut from the films as released at 9b67c96d (sweep 7), from films site `trailer/r8`. Its edit is unchanged (`tools/trailer/edit5.json`); only the film plates were re-rendered.
+  - The hero is the 82.5 s loop at 1080p from the same films, served from `trailer/r8`.
+  - In `src/site/home/media.ts`: `TRAILER_REV = 'r8'`, `TRAILER_LENGTH = '2:30'`, `HERO_REV = 'r8'`, `TRAILER_LANGS = ['ja', 'zh-Hans']`. `index.html`'s og:image points at r8.
+  - **Rollback:** `TRAILER_REV = 'r7'`, `HERO_REV = 'r6'`, then a site deploy. The films site keeps `trailer/r6`, `r7` and `r8`.
+  - The programme tiles live in `trailer/r8/previews`. 9 were re-cut by queue11. The other 10 crossed a shot cut that moved in the new films, so queue11 kept r7's; queue12 (`out/queue/queue12.sh`) re-cut all 10 at new windows (7e3bce6c4, `tools/trailer/previews.json`), each inside one shot of the live clean master, live since 20:36 UTC (all 40 files byte-checked against the live site). So all 19 tiles are r8 cuts.
+  - **Checking live files:** Cloudflare Pages answers a HEAD over HTTP/2 with no `content-length`, so a size check by HEAD never matches (queue12's looped until it was stopped). Compare a GET's md5 instead: `curl -s URL | md5 -q`.
+- **QA note:** queue11's QA flagged "n-end+0.07" in the English landscape cut. It is the fade-up from the one black frame after the title card (the same in ja/zh and in r7), not a sliver, so it was accepted (`out/queue/queue11/qa.ok`).
+- **Nothing is pending.** The last build is `out/queue/queue11.sh` (plates → masters → QA → packages → films deploy → site), and the release masters are `out/trailer/trailer8*-{1920x1080,1080x1920}.mp4`. The r8 shot caches stay in `out/trailer/shots` so a caption fix rebuilds in minutes. r7's plates, masters and old caption layers were deleted after r8 went live.
+- **A film's later fixes don't reach the trailer** until it's rebuilt and packaged as a new rev (tools/trailer/README.md). Rebuild only if a shot it uses got a visible fix; queue11's stale scan finds them.
 - **Open, only if the user asks:**
   - 30 s and 15 s cuts for social (a new edit file reusing the shots);
-  - the final 4K pass, on the user's word only. Branch `bloom-4k` (c5002447) merges for it, then every 4K plate is re-rendered; the hero takes about 2.5–3 h at 4K.
-- **To ship a new rev,** follow "To release a new version" below.
+  - the final 4K pass, on the user's word only. Branch `bloom-4k` (c5002447) merges for it, then every 4K plate is re-rendered (the old 4K hero plates were stale and are deleted); the hero takes about 2.5–3 h at 4K.
+- **To ship a new rev,** follow "To release a new version" below, or copy queue11.sh with a new REV.
 
 ## State at r1 (2026-10-28; history: the RESUME HERE above is current)
 
