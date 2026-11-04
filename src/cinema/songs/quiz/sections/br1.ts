@@ -92,8 +92,9 @@ const AP_OPEN = 0.01;
 /** the read-along per shot and aspect (l 16:9, p 9:16): its voices' look (VOICES, gold and cream, over the dark studio;
  *  VOICES_ON_PAPER, dark ink with its own paper scrim, over the newsprint) and its place. Sweep 7: in 9:16 B and H set
  *  "Predict the shape a protein folds? Never!" on the paper's body text at 0.86 (the box's story and WHAT SHAPE WILL IT
- *  FOLD INTO? in B, the front page's columns in H). B (127.02-129.81) now sets it on the box's flat tint right of the
- *  chain photo, under the WHAT IS A PROTEIN? bar and over the callout (blank paper at 127.1, before the box prints);
+ *  FOLD INTO? in B, the front page's columns in H; in 16:9 B's 'low' row lay on the box's story and WHAT SHAPE too).
+ *  B (127.02-129.81) now sets it on the box's flat tint right of the chain photo, under the WHAT IS A PROTEIN? bar and
+ *  over the callout, in both aspects (16:9 in three rows; blank paper at 127.1, before the box prints);
  *  H (129.81-131.27, up off the page) and S's subhead half (to the cut on "lab", the same camera held) in the hostess's
  *  gold on the dark studio above the page's top edge; S's lab half (from the cut on "lab", the page filling the frame) on
  *  the panel photo's empty floor under the desk, between the panellists and the caption (at 0.86 it lay on the story's
@@ -101,7 +102,7 @@ const AP_OPEN = 0.01;
 const LYRIC_PLACE: Record<'O' | 'page' | 'B' | 'H' | 'lab', { l: LyricLook; p: LyricLook }> = {
   O: { l: { ...VOICES, place: 'low' }, p: { ...VOICES, place: 0.84 } },
   page: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.86 } },
-  B: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.3, x: 0.7, width: 0.5 } },
+  B: { l: { ...VOICES_ON_PAPER, place: 0.415, x: 0.59, width: 0.25 }, p: { ...VOICES_ON_PAPER, place: 0.3, x: 0.7, width: 0.5 } },
   H: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES, place: 0.1 } },
   lab: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.22, width: 0.8 } },
 };
