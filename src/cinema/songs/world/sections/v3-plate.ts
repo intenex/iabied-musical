@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitText, drawFitted, type FitBox } from '../../../kit/fit.ts';
 import { C_PLATE, C_FIGS, C_V3 } from '../copy.ts';
-import { LITHO, plateMaterial, labelMaterial } from './v3-litho.ts';
+import { LITHO, plateMaterial, labelMaterial, setLamp } from './v3-litho.ts';
 
 /**
  * V3's PLATE (builder C): the sheet of a natural-history book, PLATE XII of
@@ -329,6 +329,8 @@ export class Plate {
     this.portrait = portrait;
     this.L = portrait ? PORT : LAND;
     const L = this.L;
+    // the reading lamp over this sheet (v3-litho PLATE_LAMP): every mark on the plate takes its light
+    setLamp(L.W, L.H);
     this.sheetMat = plateMaterial(L.W, L.H, L.inset);
     this.sheet = new THREE.Mesh(new THREE.PlaneGeometry(L.W, L.H), this.sheetMat);
     this.group.add(this.sheet);

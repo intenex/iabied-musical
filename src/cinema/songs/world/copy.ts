@@ -377,7 +377,10 @@ export const E_BD = {
   slipPeaceSub: 'No war. Each reads the other’s mind to check the deal.',
   /** B3 ("They'll know we didn't mean to", 242.0 →): the tiny Earth glyph at the heart of the wall */
   earth: 'TERRA',
-  earthSub: 'Earth: where the wall began',
+  earthSub: 'Earth: where the wall began.',
+  /** B3, under TERRA's gloss, printing with it on "know" (sweep 7: nothing on screen said why "They'll know we didn't
+   * mean to"; src: book Ch. 9, they'd understand most humans meant no harm, and that our mistake killed us too) */
+  earthSub2: 'Made by mistake. It ate us first.',
   /** B4 slip ("That we never meant to waste it all", 245.3 →), as the ghosts of young worlds surface in the ink (src: book Ch. 9, younger aliens die if their star is eaten before they can build a civilisation) */
   slipYoung: 'ALSO LOST: YOUNG WORLDS THAT NEVER GOT THEIR CHANCE.',
   slipYoungSub: 'Their stars were eaten before they could grow up.',
@@ -398,8 +401,11 @@ export const E_BD = {
 export const E_OUTRO = {
   /** O3: the small heading over the Coda's lines */
   coda: 'CODA',
-  /** O3 labels on the watershed: the one lit road (line 1), the sea (line 3), the dark sources (line 4) */
+  /** O3 labels on the watershed: the one lit road (line 1), the other roads (line 2), the sea (line 3), the dark sources (line 4) */
   onePath: 'THE STORY YOU JUST HEARD',
+  /** O3, on another road while every road is lit (line 2, NOBODY KNOWS THE PATH, OR WHEN.; sweep 7: the canyon showed
+   * hundreds of roads with nothing saying what they are) */
+  otherPaths: 'OTHER WAYS IT COULD GO',
   ending: 'THE ENDING',
   begin: 'NOT YET BEGUN',
   /** O4: the colophon sheet's heading and its edition line (the end card's words are SHARED.endCard) */

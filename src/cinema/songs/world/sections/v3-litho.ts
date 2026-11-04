@@ -61,12 +61,55 @@ export const LITHO = {
   key: '#1B1612',
 } as const;
 
+/**
+ * THE LAMP over the plate (sweep 7): the printed sheet lies under a reading lamp up to its upper left (as the
+ * bench's lamp in the intro, wd-print `BENCH_LAMP`), so the plate has a pool of light and a far corner that
+ * falls off, not an evenly lit screen. Every mark on the plate (the sheet, the figures, their reserve lines, the
+ * labels) takes the same light at its plate position (`lgLamp`), so a key anywhere on the plate sees one lamp,
+ * and the camera moving over the plate never changes it. Where the ink is dark (the black stone, a figure's
+ * darkest stone) its oily surface and the crayon's tooth catch a warm sheen near the lamp; the pale paper and
+ * the colour stones only take the pool (nothing brighter than `lift` above the print's own colour).
+ * The pool's centre is a share of the sheet from its centre, so both aspects' plates are lit alike (setLamp).
+ */
+export const PLATE_LAMP = {
+  /** the pool's centre, as a share of the sheet's width and height from its centre (x right, y up) */
+  at: [-0.32, 0.36] as const,
+  /** the lamp's height over the sheet, in sheet diagonals: lower = a tighter pool and a darker far corner */
+  height: 0.62,
+  /** how much the light falls away from the pool (the multiplier at the far corner is ~1 - far * 0.8) */
+  far: 0.16,
+  /** how much the pool's centre lifts the print (1 + lift): small, so the paper never blows out */
+  lift: 0.04,
+  /** the warm sheen on dark ink under the lamp (display units at the pool's centre) */
+  sheen: 0.095,
+  /** the share of the sheen carried by the crayon's tooth (the grain's peaks) rather than spread evenly */
+  tooth: 0.5,
+  /** the sheen's colour (display, the lamp's warm tungsten) */
+  warm: [1.0, 0.84, 0.64] as const,
+};
+
+/** the lamp's shared uniforms (every litho material reads the same): (cx, cy, height, on), (far, lift, sheen, tooth) */
+export const LAMP = {
+  u: { value: new THREE.Vector4(0, 0, 10, 0) },
+  k: { value: new THREE.Vector4(PLATE_LAMP.far, PLATE_LAMP.lift, PLATE_LAMP.sheen, PLATE_LAMP.tooth) },
+  warm: { value: new THREE.Vector3(...PLATE_LAMP.warm) },
+};
+
+/** place the lamp over a w × h sheet (centred at the plate's origin) and turn it on */
+export function setLamp(w: number, h: number) {
+  const L = PLATE_LAMP;
+  LAMP.u.value.set(w * L.at[0], h * L.at[1], Math.hypot(w, h) * L.height, 1);
+  LAMP.k.value.set(L.far, L.lift, L.sheen, L.tooth);
+}
+
 const v3 = (hex: string) => new THREE.Vector3(...hexRGB(hex));
 
-/** shared GLSL: the stone grain, stipple, transparent overprint, the ground */
+/** shared GLSL: the stone grain, stipple, transparent overprint, the ground, the lamp */
 export const LITHO_GLSL = /* glsl */ `
 uniform vec3 uGroundC, uGroundLiftC, uPaperC;
 uniform float uGrainK;
+uniform vec4 uLamp, uLampK;
+uniform vec3 uLampWarm;
 // the stone's grain: two octaves of value noise (0..1)
 float lgGrain(vec2 p){ return wdNoise(p) * 0.62 + wdNoise(p * 2.31 + 11.3) * 0.38; }
 // coverage of a stone that wants tone 'want' (0..1): a stochastic grain, anti-aliased, fading to the mean
@@ -110,6 +153,25 @@ vec3 lgGround(vec2 p){
   c = mix(c, uPaperC * 0.8, sp * 0.35);
   c *= 1.0 + fib.x * 0.05;
   return c;
+}
+// the lamp's light on plate point p (PLATE_LAMP): 1 under the lamp, falling off by the cosine-cubed law
+float lgPool(vec2 p){
+  float r = length(p - uLamp.xy) / uLamp.z;
+  return pow(1.0 + r * r, -1.5);
+}
+// a mark of display colour c at plate point p under the lamp: the pool's light, and a warm sheen where the ink
+// is dark, carried mostly by the crayon's tooth
+vec3 lgLamp(vec3 c, vec2 p){
+  if(uLamp.w <= 0.0) return c;
+  float e = lgPool(p);
+  float lit = mix(1.0 - uLampK.x, 1.0 + uLampK.y, e);
+  float dark = 1.0 - smoothstep(0.1, 0.42, dot(c, vec3(0.299, 0.587, 0.114)));
+  // the tooth: a grain finer than the stone's mottle, fading to its mean where it would be finer than ~2 px
+  vec2 q = p * uGrainK * 1.1 + 3.1;
+  float tooth = smoothstep(0.3, 0.8, lgGrain(q));
+  tooth = mix(tooth, 0.5, smoothstep(0.45, 1.1, length(fwidth(q))));
+  float sh = uLampK.z * e * e * e * dark * mix(1.0, tooth * 1.6, uLampK.w);
+  return mix(c, c * lit + sh * uLampWarm, uLamp.w);
 }
 `;
 
@@ -218,7 +280,7 @@ void main(){
   vec3 ghost = mix(ground, mix(uPaperC, uEdgeC, 0.5) * 0.42, 0.18 + 0.5 * smoothstep(0.5, 0.95, edge));
   col = mix(col, ghost, gh);
   col = mix(ground, col, res);
-  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+  gl_FragColor = vec4(wdToHDR(lgLamp(col, p)), uAlpha);
 }`;
 
 export interface LithoOpts {
@@ -262,6 +324,9 @@ const shared = () => ({
   uGroundLiftC: { value: v3(LITHO.groundLift) },
   uPaperC: { value: v3(LITHO.paper) },
   uGrainK: GRAIN,
+  uLamp: LAMP.u,
+  uLampK: LAMP.k,
+  uLampWarm: LAMP.warm,
 });
 
 /** grain cells per plate unit (shared: the plate's whole print has one stone grain) */
@@ -352,7 +417,7 @@ void main(){
   vec3 ground = lgGround(p);
   vec3 line = uEdgeC * (0.92 + 0.08 * lgGrain(p * uGrainK));
   vec3 col = mix(ground, mix(line, mix(ground, line * 0.5, 0.45), gh), c);
-  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+  gl_FragColor = vec4(wdToHDR(lgLamp(col, p)), uAlpha);
 }`;
 
 /** the reserve line around a figure: an inverted hull, `width` design px on screen */
@@ -423,7 +488,7 @@ void main(){
   float inside = smoothstep(-0.004, 0.004, d + rag);
   inside *= lgCover(p, uGround, 41.0);
   vec3 col = mix(paper, lgGround(p), inside);
-  gl_FragColor = vec4(wdToHDR(col), 1.0);
+  gl_FragColor = vec4(wdToHDR(lgLamp(col, p)), 1.0);
 }`;
 
 /** the plate's sheet: w × h plate units, the black stone inset by `inset` = [left, bottom, right, top] */
@@ -457,7 +522,7 @@ void main(){
   float c = lgCover(p, clamp(uPrint, 0.0, 1.0), uSeed);
   // printed type: a little ink squash and the paper's fibre in it
   float a = t.a * c * uAlpha * (0.94 + 0.06 * lgGrain(p * uGrainK * 1.7));
-  gl_FragColor = vec4(wdToHDR(t.rgb), a);
+  gl_FragColor = vec4(wdToHDR(lgLamp(t.rgb, p)), a);
 }`;
 
 const LABEL_VERT = /* glsl */ `
