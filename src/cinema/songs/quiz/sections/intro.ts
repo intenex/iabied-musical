@@ -116,14 +116,17 @@ const APPLAUSE_HZ = 1.4;
 /** I6/I7: where the hostess and the skeptic look (near each shot's lens; stage-local). Never the live camera:
  *  it still holds the previous frame's pose when a sub-frame starts, so frames would depend on render order */
 const I6_LOOK = { l: new THREE.Vector3(0.25, 1.55, -0.25), p: new THREE.Vector3(0.15, 1.5, 0.5) };
-/** where the read-along sits in each shot (fraction of the frame height: its last row's baseline), on a dark band */
-const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+/** where the read-along sits in each shot (fraction of the frame height: its last row's baseline), on a dark band;
+ *  lx / lw (16:9) and px / pw (9:16) set the band's x and width when it sits off-centre (I6: the tail of "Please welcome
+ *  your hostess!" in two rows on the dark right of her, under the card and her raised arm; sweep 7: at 0.85 / 0.8 it
+ *  lay across her bust, 16.3-16.75) */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number; lx?: number; lw?: number; px?: number; pw?: number }> = {
   I1: { l: 0.85, p: 0.8 },
   I2: { l: 0.85, p: 0.8 },
   I3: { l: 0.86, p: 0.88 },
   I4: { l: 0.84, p: 0.27 }, // (9:16: above the YES sign, on the dark: at 0.8 it sat on the cream singers' screen)
   I5: { l: 0.9, p: 0.88 },
-  I6: { l: 0.85, p: 0.8 },
+  I6: { l: 0.86, p: 0.86, lx: 0.78, lw: 0.3, px: 0.7, pw: 0.5 },
   I7: { l: 0.85, p: 0.8 },
 };
 /** grade */
@@ -376,7 +379,9 @@ const section: CinemaSection = {
     const s = shotAt(st.T, t);
     // each shot puts the read-along on its calmest, darkest band (LYRIC_PLACE)
     const lp = LYRIC_PLACE[s];
-    return { ...VOICES, place: P ? lp.p : lp.l, ...(s === 'I4' ? { x: 0.42 } : {}) };
+    const x = P ? lp.px : lp.lx;
+    const width = P ? lp.pw : lp.lw;
+    return { ...VOICES, place: P ? lp.p : lp.l, ...(s === 'I4' ? { x: 0.42 } : {}), ...(x !== undefined ? { x } : {}), ...(width !== undefined ? { width } : {}) };
   },
 };
 export default section;
