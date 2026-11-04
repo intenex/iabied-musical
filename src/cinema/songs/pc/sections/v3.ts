@@ -184,13 +184,6 @@ const ARM_FOLLOW = 0.55;
 const HOOK_FROM = 0.5;
 /** S7a: the hand's own fill (so skin reads as skin under the amber lamps): colour, level, offset from the knob */
 const FILL_A = { colour: 0xdfe6ff, level: 0.025, at: V(0.0, 0.3, 0.2) };
-/** S7a: the levers' raking key (sweep 7, mv7-14 pass 17; WIP, not gated). The board's overhead key comes from behind
- *  this camera, so the enamel lay evenly lit and flat and the hand threw no shadow on it (9:16 Light 4). A warm lamp
- *  low on the operator's right (the side the hand reaches in from) rakes across the row: the hand's shadow falls over
- *  the levers to the left, the knobs' short shadows beside them (from the left, x -0.8, the knobs threw long thin
- *  stick shadows instead). lux at lever LEVER_K's knob (whatever the distance), its place (m from that knob), cone
- *  (rad), softness, falloff, and the room's fill while it's on */
-const LEVER_KEY = { colour: 0xffe2c2, lux: 2.0, from: V(0.8, 0.45, 0.3), angle: 0.6, penumbra: 0.9, decay: 1.2, shadowMap: 1024, fill: 0.6 };
 /** S7b: the AI twin's glowing face as a soft area light (on the desk, the lever and the hand); it dies with the AI */
 const AI_GLOW = { colour: 0xa9bcff, level: 0.6, w: 0.78, h: 0.95 };
 /** …it comes down onto the handle from HOOK_ABOVE (m) over its last HOOK_SEAT s, then the fingers close */
@@ -261,8 +254,6 @@ interface St {
   handleObj: THREE.Object3D;
   /** S7b: the AI twin's face as an area light */
   glow: THREE.RectAreaLight;
-  /** S7a: the levers' raking key (LEVER_KEY) */
-  leverKey: THREE.SpotLight;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -631,17 +622,7 @@ const section: CinemaSection = {
     glow.position.copy(aiC);
     glow.lookAt(aiC.x, aiC.y, 1);
     ctx.group.add(glow);
-    // S7a's raking key (LEVER_KEY): always present (intensity 0 elsewhere), so turning it on recompiles nothing; placed
-    // on the knob in update() (a lever's anchor is only known once the room has had a state)
-    const leverKey = new THREE.SpotLight(LEVER_KEY.colour, 0, 3, LEVER_KEY.angle, LEVER_KEY.penumbra, LEVER_KEY.decay);
-    leverKey.castShadow = true;
-    leverKey.shadow.mapSize.set(LEVER_KEY.shadowMap, LEVER_KEY.shadowMap);
-    leverKey.shadow.camera.near = 0.1;
-    leverKey.shadow.camera.far = 2.5;
-    leverKey.shadow.bias = -0.0003;
-    leverKey.shadow.normalBias = 0.0015;
-    ctx.group.add(leverKey, leverKey.target);
-    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, knob: kn.root, knobPose: kn.pose, handleObj, glow, leverKey });
+    ST.set(ctx, { T, set, room, chart, marks, spec, slips, plans, hand, hook: hk.root, hookPose: hk.pose, knob: kn.root, knobPose: kn.pose, handleObj, glow });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);
@@ -667,15 +648,7 @@ const section: CinemaSection = {
     const sh = shotAt(T, sub.frameT).s;
     st.chart.portrait = cin.portrait;
     if (sh === 'S4b') s.chart = { pens: st.chart.pens(t, T), scroll: st.chart.feed(t), light: CHART_KEY.glow, key: CHART_KEY.lux, inks: [CHART.inkBlue, CHART.inkRed] };
-    if (sh === 'S7a') s.fill = (s.fill ?? 1) * LEVER_KEY.fill;
     st.set.update(t, s);
-    st.leverKey.intensity = 0;
-    if (sh === 'S7a') {
-      const tip = room.anchor(`leverTip${LEVER_K}`);
-      st.leverKey.position.copy(tip).add(LEVER_KEY.from);
-      st.leverKey.target.position.copy(tip);
-      st.leverKey.intensity = LEVER_KEY.lux * Math.pow(LEVER_KEY.from.length(), LEVER_KEY.decay);
-    }
     st.spec.update(t, specState(t, T));
     st.slips.update(t, [T.l2 + SLIP_LAG, T.l3 + SLIP_LAG]);
     st.plans.group.visible = sh === 'S5b' || sh === 'S5a' || sh === 'S6a';
