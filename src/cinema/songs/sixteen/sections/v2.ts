@@ -13,7 +13,7 @@ import { V2 } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { nightHour, runClock, interpreted } from '../night.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
-import { TrainingPoster } from './v2-poster.ts';
+import { TrainingPoster, FOOT_DROP } from './v2-poster.ts';
 import { StormSheet, STORM } from './v2-storm.ts';
 import { GlyphStream } from './v2-stream.ts';
 import { LockRows, ChainedCables } from './v2-locks.ts';
@@ -79,7 +79,7 @@ const E2A_L = { theme: 'paper' as const, place: 0.79, nd: false };
 /** the guard: which rack it hangs on (side, row, block, j), how high, how big */
 const GUARD = { rack: [1, 0, 0, 5] as const, y: 2.2, scale: 1.35 };
 /** the poster on the control room's back wall (left of the panel, right of the door), facing the glass */
-const POSTER_AT = { pos: new THREE.Vector3(-2.95, 1.62, 6.975), yaw: Math.PI };
+const POSTER_AT = { pos: new THREE.Vector3(-2.95, 1.62 - FOOT_DROP / 4000, 6.975), yaw: Math.PI };
 /** the storm's table stands apart from the hall (the hall is hidden in shot D) */
 const STORM_AT = new THREE.Vector3(300, 0.9, 0);
 /** F: the racks that carry the six locks (side, row, block, j): the first is the hero; the hasp's height */
@@ -115,8 +115,16 @@ const POSTER_CREEP = 0.05;
  *  lies on the dark wall under the poster (round 3: the line sat on the foot's black lettering): the lens's distance (m)
  *  and how far below the panel's centre it aims (m). 16:9 keeps its framing (its line sits under the panel already).
  *  (sweep 7: 0.99 / 0.13 → 0.85 / 0.18, nearer and lower: the panel fills the frame and the title band, which the narrow
- *  frame cut at both edges, "E GUARD LEARNED TO", is out of it) */
-const POSTER_PANEL_P = { d: 0.85, drop: 0.18 };
+ *  frame cut at both edges, "E GUARD LEARNED TO", is out of it; thirteenth pass: 0.85 / 0.18 → 1.01 / 0.255, the sheet
+ *  is 0.1 m taller with FOOT_DROP's blank band, so the lens stands back to keep the panel, the band and the foot above
+ *  the line) */
+const POSTER_PANEL_P = { d: 1.01, drop: 0.255 };
+/** C, 16:9 (thirteenth pass): the read-along lay on the poster's printed foot in all three framings. Now the sheet has a
+ *  blank band over its foot (v2-poster.ts FOOT_DROP; the 9:16 close above stands back for the taller sheet, 0.85 / 0.18
+ *  before), and the line sits at `place` throughout (no jump at the cuts): on that blank band in the panel closes (their
+ *  framing unchanged; the foot below the frame), and on the dark wall under the sheet in the whole-poster framing, which
+ *  stands back to `whole` m (1.42 before) and aims `aim` m from panel 2's centre (−0.011 before) */
+const POSTER_L = { place: 0.93, whole: 1.72, aim: -0.1005 };
 /** B: the push from the guard onto its LISTEN FOR card runs from CARD_PUSH_LEAD s before "listen" to CARD_PUSH_END s
  *  after "escape", one min-jerk move from rest (0.7 s after the first push lands on "guard") to rest (a few frames before
  *  the cut to the poster). Round 3: it ran 1.85 s (0.5 / 0.3) and peaked at 32 px a frame in 9:16, 26 in 16:9. */
@@ -383,9 +391,9 @@ const section: CinemaSection = {
         const u = glide(seg(t, p0, p1));
         // a panel close-up sits high in frame, its caption clear of the lyric line
         const drop = V(0, P ? -POSTER_PANEL_P.drop : -0.065, 0);
-        const c = ph === 0 ? S.poster.panelCentre(1).add(V(0, -0.011, 0)) : S.poster.panelCentre(ph).add(drop);
+        const c = ph === 0 ? S.poster.panelCentre(1).add(V(0, P ? -0.011 : POSTER_L.aim, 0)) : S.poster.panelCentre(ph).add(drop);
         // distance: the whole poster, then a panel with its caption above the lyric line; a slow creep in
-        const d = (ph === 0 ? (P ? 2.6 : 1.42) : P ? POSTER_PANEL_P.d : 0.85) * (1 - POSTER_CREEP * u);
+        const d = (ph === 0 ? (P ? 2.6 : POSTER_L.whole) : P ? POSTER_PANEL_P.d : 0.85) * (1 - POSTER_CREEP * u);
         tgt = c.clone();
         pos = tgt.clone().add(V(ph === 2 ? -0.04 : 0.08, 0.02, -d));
         fov = P ? 50 : 36;
@@ -555,6 +563,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const shot = S ? shotAt(S.T, t) : 'A1';
     if (shot === 'D') return { ...VOICES, place: P ? 0.86 : 0.88 };
+    // C: 16:9 on the poster's blank band (panel closes) / the wall under it (the whole poster), POSTER_L
+    if (shot === 'C') return { ...VOICES, place: P ? 0.84 : POSTER_L.place };
     // E1: the guard's side of the frame is dark below it; the script streams across the left and middle (a light serif
     // over the light script was hard to read)
     if (shot === 'E1') return { ...VOICES, place: P ? 0.9 : E1_LYRIC.place, x: P ? 0.5 : E1_LYRIC.x, width: P ? 0.84 : E1_LYRIC.width };
