@@ -23,7 +23,25 @@ export const BURN = {
 
 /** (mv7 w11) the soot on the screen: where (0..1 down the screen) the floor fire's soot starts, how black it gets
  *  at the bottom, and the plume from the hole (its strength and how fast it widens as it climbs) */
-export const SOOT = { below: 0.45, amount: 0.85, plume: 0.6, plumeSpread: 1.2 };
+export const SOOT = {
+  below: 0.45,
+  amount: 0.85,
+  plume: 0.6,
+  plumeSpread: 1.2,
+  /** (mv7 w12) the smoke layer: the hot smoke pooled under the flies has blackened the screen's top, down to a ragged,
+   *  billowing smoke line (`top`, 0..1 down the screen) at its blackest at the top edge (`topAmount`) */
+  top: 0.3,
+  topAmount: 0.8,
+  /** (mv7 w12) tongues of soot climbing the screen from the floor fire: how wide (px of the 1024 texture), how high the
+   *  tallest reach (0..1 of the screen from its foot), how black */
+  tongueW: 34,
+  reach: 0.78,
+  tongueAmount: 0.55,
+};
+/** (mv7 w12) the cloth, so the big screen reads as a sewn, hung cloth in the fire's raking light: `seams` horizontal
+ *  panels (a sewn seam between each, a ridge that catches soot), the weave and the heat's puckering round the hole
+ *  as a bump (`bump` its strength: 0 a flat plane) */
+export const CLOTH = { seams: 4, seamSoot: 0.12, bump: 1.6, pucker: 1.0 };
 
 export class BurnedScreen {
   readonly mesh: THREE.Mesh;
@@ -32,8 +50,10 @@ export class BurnedScreen {
     const W = 1024, H = Math.round((1024 * h) / w);
     const [cv, c] = mkCanvas(W, H);
     const [ev, e] = mkCanvas(W, H);
+    const [bv, bc] = mkCanvas(W, H);
     const img = c.createImageData(W, H);
     const em = e.createImageData(W, H);
+    const bm = bc.createImageData(W, H);
     const R = rng(77);
     void R;
     const cx = BURN.cx * W, cy = BURN.cy * H, r0 = BURN.r * H;
@@ -63,7 +83,20 @@ export class BurnedScreen {
         const up = Math.max(0, (cy - y) / H);
         const wPl = r0 * (1.0 + up * SOOT.plumeSpread * 3);
         const plume = Math.max(0, 1 - Math.abs(dx + (fbm2(y / 90, 3, 2) - 0.5) * r0) / wPl) * Math.min(1, up * 6) * (1 - up * 0.9) * (0.5 + fbm2(x / 40, y / 90, 3));
-        const soot = Math.min(1, sootB * SOOT.amount + plume * SOOT.plume);
+        // (mv7 w12) the smoke line at the top: ragged lobes, blackest against the top edge
+        const line = SOOT.top * (1 + (fbm2(x / 70, 1.3, 3) - 0.5) * 0.9 + (fbm2(x / 18, y / 30, 2) - 0.5) * 0.25);
+        const topS = Math.max(0, Math.min(1, (line - yf) / (line * 0.75))) ** 0.7;
+        // (mv7 w12) tongues climbing from the floor fire: soft upright streaks of soot, each with its own height,
+        // fading as they climb (straight up: a width that changed with height bent them into wood grain)
+        const lr = SOOT.reach * (0.45 + 0.55 * fbm2(x / (SOOT.tongueW * 2.6), 7.7, 2));
+        const hgt = Math.max(0, Math.min(1, (yf - (1 - lr)) / (lr * 0.7)));
+        const tn = fbm2(x / SOOT.tongueW + (fbm2(y / 160, 2.1, 2) - 0.5) * 0.3, y / 420, 3);
+        const tongue = Math.max(0, Math.min(1, (tn - 0.6 + 0.2 * hgt) / 0.28)) * hgt;
+        // (mv7 w12) the seams catch soot: a dark thread along each
+        const sp = (yf * CLOTH.seams) % 1;
+        const seamD = Math.min(sp, 1 - sp) * H / CLOTH.seams; // px to the nearest seam
+        const seam = yf > 0.02 && yf < 0.98 ? Math.max(0, 1 - seamD / 2.2) : 0;
+        const soot = Math.min(1, sootB * SOOT.amount + plume * SOOT.plume + topS * SOOT.topAmount + tongue * SOOT.tongueAmount + seam * CLOTH.seamSoot);
         r = r * (1 - soot) + 26 * soot;
         g = g * (1 - soot) + 22 * soot;
         b = b * (1 - soot) + 19 * soot;
@@ -81,14 +114,25 @@ export class BurnedScreen {
         em.data[i + 1] = 120 * rim;
         em.data[i + 2] = 30 * rim;
         em.data[i + 3] = 255;
+        // (mv7 w12) the cloth's relief: the weave, a raised seam, and the heat's puckering in folds radiating from the hole
+        const weave = 0.5 * ((x & 1) ^ (y & 1)) + 0.5 * fbm2(x / 3, y / 3, 1);
+        const seamR = Math.max(0, 1 - seamD / 3.5);
+        const near = Math.max(0, 1 - Math.max(0, d) / (r0 * 1.1));
+        const pucker = near * near * Math.sin(a * 23 + fbm2(Math.cos(a) * 3, Math.sin(a) * 3, 2) * 3) * CLOTH.pucker;
+        const bv0 = 128 + weave * 18 + seamR * 60 + pucker * 50 + (fbm2(x / 120, y / 400, 2) - 0.5) * 16;
+        bm.data[i] = bm.data[i + 1] = bm.data[i + 2] = Math.max(0, Math.min(255, bv0));
+        bm.data[i + 3] = 255;
       }
     c.putImageData(img, 0, 0);
     e.putImageData(em, 0, 0);
+    bc.putImageData(bm, 0, 0);
     this.mat = new THREE.MeshStandardMaterial({
       map: mkTexture(cv),
       emissiveMap: mkTexture(ev),
       emissive: new THREE.Color('#ffffff'),
       emissiveIntensity: 2,
+      bumpMap: mkTexture(bv, false),
+      bumpScale: CLOTH.bump,
       alphaTest: 0.5,
       roughness: 0.85,
       metalness: 0,

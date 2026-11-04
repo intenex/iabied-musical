@@ -17,7 +17,11 @@ import { silver } from '../../../heroes/al-film.ts';
  * Tweak here: SHIP (dimensions), TONES (silver tones), LIST (the angles at list = 1).
  */
 export const SHIP = { length: 269, beam: 28, hullTop: 11.5, bDeck: 14.4, aDeck: 17.2, boatDeck: 19.6, funnelTop: 42 };
-export const TONES = { hull: 0.1, upper: 0.78, funnel: 0.62, funnelTop: 0.05, deck: 0.45, boat: 0.86, mast: 0.35, sea: 0.03 };
+export const TONES = { hull: 0.1, upper: 0.78, funnel: 0.62, funnelTop: 0.05, deck: 0.45, boat: 0.86, mast: 0.35, sea: 0.03, boot: 0.3 };
+/** (mv7 w13) the boot-topping: her red bottom paint, which the silver print shows as a band a little lighter than the
+ *  black hull, from the keel up to `top` m above the waterline; as the bow goes down, the stern's band rises out of
+ *  the sea (TONES.boot its tone) */
+export const BOOT = { top: 1.4 };
 /** the list at list = 1: bow-down pitch and roll to port (radians), the bow's sink (m) */
 export const LIST = { pitch: 0.085, roll: 0.035, sink: 3.2 };
 /** (mv7 w11) "they're lowering a boat": one boat on the near side swung out and halfway down the black hull on its
@@ -187,6 +191,17 @@ export class Ship {
       }
       band.computeVertexNormals();
       g.add(new THREE.Mesh(band, mat(cin, 0.72, { roughness: 0.5, side: THREE.DoubleSide })));
+    }
+    // (mv7 w13) the boot-topping: the same hull, clamped to below BOOT.top and a hair outboard, in its own tone
+    {
+      const boot = hullGeometry();
+      const p = boot.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        p.setY(i, Math.min(p.getY(i), BOOT.top));
+        p.setZ(i, p.getZ(i) * 1.004);
+      }
+      boot.computeVertexNormals();
+      g.add(new THREE.Mesh(boot, mat(cin, TONES.boot, { roughness: 0.45, side: THREE.DoubleSide })));
     }
     // ---- portholes: three rows down the hull side (both sides), mostly lit
     {
