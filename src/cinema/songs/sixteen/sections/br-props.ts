@@ -41,6 +41,10 @@ const WALL_WASH = { w: 5.2, h: 3.4, falloff: 1.6, gain: 0.16, block: [0.4, 0.2] 
  *  its uv ran the other way, so it was brightest 1.4 m out in the hall and cut off there in a hard red band, S1's
  *  frame bottom) */
 const POOL_GAIN = 0.3;
+/** the uplink switch: port columns (0..11, the uplink at 8) left unpatched besides the uplink's neighbours, so the 16:9
+ *  read-along under S8's plug lies on bare ports and the dark shelf, not on the defocused yellow and green boots and
+ *  their cables (thirteenth pass) */
+const UPLINK_BARE_COLS = [4, 5, 6];
 export class DoorSeam {
   readonly group = new THREE.Group();
   private line: THREE.MeshBasicMaterial;
@@ -516,6 +520,7 @@ export class Uplink {
       if (k === (up >= 0 ? up : 0)) return;
       if (h1(k * 3.3) < 0.18) return; // a few ports stay empty
       if (Math.abs(pt.x - ports[up >= 0 ? up : 0].x) < 0.03) return; // the uplink's neighbours stay clear
+      if (UPLINK_BARE_COLS.includes(Math.floor(k / 2))) return; // and a bare run under the read-along
       const col = cableCols[k % cableCols.length];
       const plugM = std(env, '#cfd6da', 0.25, 0, 0.4);
       const hp = new THREE.Mesh(new RoundedBoxGeometry(0.0135, 0.011, 0.022, 2, 0.0015), plugM);
