@@ -31,6 +31,8 @@ const CHER = new THREE.Color(0.24, 0.48, 1.0);
 // ---------------------------------------------------------------- tuning (seconds)
 /** fallbacks, used only if the timing is missing (the aligned take's own values) */
 const FB = { start: 217.98, end: 227.21, life: 222.72, hope: 224.7 };
+/** the closing line's height (share of the frame): 16:9 0.81 keeps its ascenders ~20 px under the globe's rim (0.79 touched it) and the end card clear below; 9:16 well under the globe */
+const OUTRO_LYRIC_PLACE = { land: 0.81, port: 0.74 };
 /** the status readout fades in over [T0 + a, T0 + b] and out after "hope" over [hope + a, hope + b]; the end card fades in over [hope + a, hope + b] */
 const STATUS_IN: [number, number] = [2.0, 2.6];
 const STATUS_OUT: [number, number] = [0.4, 1.0];
@@ -193,7 +195,7 @@ const section: CinemaSection = {
   /** "Where there's life… there's hope.": the spoken line, serif, calm, under the planet; the end card owns the band below */
   lyrics(ctx) {
     const portrait = ctx.cin.portrait;
-    return { place: portrait ? 0.74 : 0.79, font: 'serif', scale: 1.12, theme: 'night' };
+    return { place: portrait ? OUTRO_LYRIC_PLACE.port : OUTRO_LYRIC_PLACE.land, font: 'serif', scale: 1.12, theme: 'night' };
   },
 
   hud(ctx, t) {

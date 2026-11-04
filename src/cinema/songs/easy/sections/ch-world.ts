@@ -537,7 +537,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
     vertexShader: /* glsl */ `attribute vec3 aCol; varying vec3 vCol; varying vec3 vN; varying vec3 vW;
       void main(){ vCol = aCol; mat4 M = modelMatrix * instanceMatrix; vec4 w = M * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(M) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `varying vec3 vCol; varying vec3 vN; varying vec3 vW;
-      void main(){ vec3 V = normalize(cameraPosition - vW); float f = pow(1.0 - max(dot(normalize(vN), V), 0.0), 2.0);
+      void main(){ vec3 V = normalize(cameraPosition - vW); float f = pow(max(1.0 - max(dot(normalize(vN), V), 0.0), 0.0), 2.0);
         vec3 glass = vec3(0.01, 0.006, 0.006) + vec3(0.3, 0.05, 0.04) * f * 0.2;
         gl_FragColor = vec4(glass + vCol * (0.6 + 0.4 * (1.0 - f)), 1.0); }`,
   });

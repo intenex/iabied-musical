@@ -427,6 +427,7 @@ const section: CinemaSection = {
     });
     W.mono.update(t, monoSched.progs);
     W.mono.dim = 0.5;
+    W.board.dim = 1;
     camera(ctx, T, t, sh);
     const G = ctx.cin.grade;
     G.exposure = GRADE.exposure;

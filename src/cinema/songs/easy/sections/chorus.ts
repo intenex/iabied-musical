@@ -85,6 +85,18 @@ const ECHO_LYRIC_SCALE = 1.75;
 /** where the monumental board's lyric sits (0..1 from the top), both aspects */
 const MONO_LYRIC_PLACE = 0.9;
 /**
+ * the mono shot: as the monument's floods slam on (on "IF"), the departure board under it gives up its light (the
+ * pendants 0-2 and the row hoods fall by these fractions, the painted column labels fade, the board's flaps, glyphs
+ * included, dim by `board`; intro.ts resets the board to 1), so the read-along under
+ * the monument sits on dark flaps instead of the EASY CALL header and the lit departure rows (mv7-01, 2026-11-04)
+ */
+const MONO_HALL_DIM = { pend: 0.8, hood: 0.85, labels: 0.75, board: 0.45 };
+/**
+ * 9:16, ch1's and ch3's mono shots: the lens aims this much lower (world m), so the departure rows under the monument,
+ * BUILT BY ANYONE the last, ride above the read-along at MONO_LYRIC_PLACE instead of under its words (mv7-01, 2026-11-04)
+ */
+const MONO_P_DROP = 1.0;
+/**
  * the know shot's read-along sits on this board row, the empty one right above YOU SHOULD KNOW, where the shot's
  * camera sees it on the line's first word, so no flap letters show through the words (review-c, 2026-10-26: it sat on
  * the BUILT BY ANYONE / SUPERINTELLIGENCE rows); the baseline sits KNOW_LYRIC_DROP type sizes below the row's centre
@@ -92,6 +104,15 @@ const MONO_LYRIC_PLACE = 0.9;
 const KNOW_LYRIC_ROW = 8;
 const KNOW_LYRIC_DROP = 0.3;
 const KNOW_LYRIC_SCALE = { L: 1.15, P: 1.1 };
+/**
+ * ch2's last line, "And I thought you should know", is still being sung ("know" to 138.54) when the bridge cuts to the
+ * closed book (ch2's end, 138.28). From that cut it leaves the know shot's mid-frame place, which sat on the cover's
+ * ONCE UPON title. 16:9: the cover's own lyric place (bridge.ts lyrics(): the quiet look under the title), where the
+ * bridge's "Once upon a time..." arrives and the kit lifts the held line above it, on the dark table under the cover
+ * (bridge.ts COVER_LIFT_L); 9:16: the dark above the book (the line rises a little as "Once upon..." arrives under the
+ * book) (mv7-01, 2026-11-04). Same font and size as in the know shot.
+ */
+const COVER_HANDOFF_PLACE = { L: 0.9, P: 0.24 };
 /** the lyric kit's base type size in design px (kit/lyrics.ts: 56 in 16:9, 50 in 9:16), to centre the words on a row */
 const LYRIC_BASE = { L: 56, P: 50 };
 /**
@@ -502,19 +523,23 @@ let shotsP: Promise<{ fall: ChorusShot; planet: ChorusShot }> | null = null;
 let shots: { fall: ChorusShot; planet: ChorusShot } | null = null;
 
 // ---------------------------------------------------------------- lamps per shot
+/** the monument's floods: 0 until just before "IF", 1 on it */
+function monoOnAt(T: CT, t: number): number {
+  const tIf = wt(T.iab[0], 'if', T.start + FB_START.if);
+  return t < tIf - 0.15 ? 0 : clamp01((t - tIf + 0.15) / 0.12);
+}
+
 function lampPowers(T: CT, sp: Span, t: number): number[] {
   const v = T.v;
   const kick = (x: number, tau = 0.2) => hit(t, x, tau);
   const base = 1.25;
   let p = [base * 2.2, base, base, 0, 0, 1.2, 1.1, 0];
-  const monoOn = (() => {
-    const tIf = wt(T.iab[0], 'if', T.start + FB_START.if);
-    return t < tIf - 0.15 ? 0 : clamp01((t - tIf + 0.15) / 0.12);
-  })();
+  const monoOn = monoOnAt(T, t);
   const iabW = T.iab[0] ? T.iab[0].words.map((w) => w.t0) : [];
   const wordKick = iabW.reduce((a, x) => a + hit(t, x, 0.18), 0);
   p[3] = p[4] = 4.2 * monoOn * (1 + 0.45 * Math.min(1.5, wordKick));
   if (sp.shot === 'call1') p = p.map((x, i) => (i < 3 ? x * (1 + 0.5 * kick(wt(T.calls[0], 'call', T.start + FB_START.call1), 0.3)) : x));
+  if (sp.shot === 'mono') p = p.map((x, i) => (i < 3 ? x * (1 - MONO_HALL_DIM.pend * monoOn) : x));
   if (sp.shot === 'know') {
     // the hall darkens to a single lamp
     const k = T.know;
@@ -711,6 +736,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         const c: Cam = { pos: mix3(V3(-2.0, 8.2, 12.6), V3(-1.1, 8.9, 14.2), e), tgt: mix3(V3(0, 17.6, 0), V3(0, 17.3, 0), e), fov: 52, ap: 0.022 };
         if (P) {
           c.pos = mix3(V3(-1.2, 5.0, 21), V3(-0.8, 6.0, 23), e);
+          c.tgt.y -= MONO_P_DROP;
           c.fov = 70;
         }
         c.focus = c.pos.distanceTo(monoPos(1.5, 4));
@@ -730,6 +756,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         c.pos.z += 8;
         c.pos.x *= 0.4;
         c.tgt.x = 0;
+        c.tgt.y -= MONO_P_DROP;
         c.fov = 62;
       }
       c.focus = c.pos.distanceTo(monoPos(1.5, 4));
@@ -915,6 +942,8 @@ function chorusLook(ctx: SectionCtx, t: number): LyricLook | undefined {
       return { place: P ? 0.82 : 'low', theme: 'night', pulse };
     case 'know': {
       const scale = P ? KNOW_LYRIC_SCALE.P : KNOW_LYRIC_SCALE.L;
+      // (ch2's held line after the cut to the bridge's cover: COVER_HANDOFF_PLACE)
+      if (T.v === 1 && t >= T.end) return { font: 'serif', place: P ? COVER_HANDOFF_PLACE.P : COVER_HANDOFF_PLACE.L, scale, theme: 'night' };
       return { font: 'serif', place: knowLyricPlace(ctx, T, sp, scale), scale, theme: 'night' };
     }
     case 'echo1':
@@ -1037,6 +1066,8 @@ const section: CinemaSection = {
       L7.range = 7;
       beams[7] = 1;
     }
+    // the monument takes the light: the departure board's row hoods fall with its floods (MONO_HALL_DIM)
+    if (sp.shot === 'mono') hood = 1 - MONO_HALL_DIM.hood * monoOnAt(T, t);
     const knowDark = sp.shot === 'know' ? smooth(seg(t, sp.t0, sp.t0 + 0.6)) : 0;
     const tagT = sp.shot === 'know' && v === 0 ? seg(t, wt(T.know, 'know', T.know.t0 + FB_LINE.know) + 0.5, T.end) : sp.shot === 'know' ? seg(t, wt(T.know, 'know', T.know.t0 + FB_LINE.know), T.end) : 0;
     // set dressing per shot: riffles recede in the wides, moonlight through the clerestory in the big ones
@@ -1062,12 +1093,13 @@ const section: CinemaSection = {
       setDim: 1 - 0.5 * knowDark - 0.5 * tagT,
       reflect: 0.8,
       dust: 1 - 0.6 * knowDark,
-      labels: 1 - knowDark,
+      labels: (1 - knowDark) * (sp.shot === 'mono' ? 1 - MONO_HALL_DIM.labels * monoOnAt(T, t) : 1),
       ink: 0.06 * (1 - knowDark),
     });
     W.board.update(t, S.P.board.progs, (_i, cs) => (cs.cur % 64 === 0 && cs.next % 64 === 0 ? 0.035 : 0.14));
     W.mono.update(t, S.P.mono.progs, () => 0.22);
     W.mono.dim = 1 - 0.85 * knowDark;
+    W.board.dim = sp.shot === 'mono' ? 1 - MONO_HALL_DIM.board * monoOnAt(T, t) : 1;
     // monumental status lamps: red as each row's word lands (blue for IF once we can still decide)
     const iab = T.iab[0];
     const rowT = [wt(iab, 'if', T.start + FB_START.if), wt(iab, 'builds', T.start + FB_START.builds), wt(iab, 'everyone', T.start + FB_START.everyone), wt(iab, 'dies', T.start + FB_START.dies)];

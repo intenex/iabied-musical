@@ -33,6 +33,18 @@ const FLASH_OUT = 0.25;
  */
 const F_LYRIC = { place: 0.58, x: 0.81, width: 0.3 };
 /**
+ * shot F (9:16): the lyric sits in the blue above the ticket (its aim stops at v1-lottery.ts F_AIM_END.port, so the
+ * ticket's top stays under it); it was printed in the ticket's ink at 0.92 and crossed the numbers as the ticket rose
+ * through the frame (mv7-01, 2026-11-04). place as in LyricLook.
+ */
+const F_LYRIC_P = { place: 0.12 };
+/**
+ * shot G (16:9): the lyric sits on the dark backdrop left of the globe (framed right of centre, it fills the height),
+ * under the 69 BALLS counter, where shot H's lines sit next; 'low' put "Couldn't tell you what the balls will say" over
+ * the globe's lower balls and its ring (mv7-01, 2026-11-04). place / x / width as in LyricLook.
+ */
+const G_LYRIC = { place: 0.6, x: 0.16, width: 0.26 };
+/**
  * while the swarm's gust blows on "storm" (from `from` s before the word to `to` s after), the swarm gets this many
  * sub-frames and its shutter eases down to `shutter`, so the gust's streaks stay smooth instead of stepped copies
  * (mv-01r3, 2026-10-26: the softer, longer gust of v1-molecules.ts GUST_FLOW showed 12-sample steps)
@@ -147,8 +159,9 @@ const section: CinemaSection = {
     // the ticket on the desk fills the middle: the words sit on the dark desk beside it
     if (s === 'H') return P ? { theme: 'night', place: 0.93 } : { theme: 'night', place: 0.62, x: 0.2, width: 0.3 };
     if (s === 'E') return P ? { theme: 'night', place: 0.9 } : { theme: 'night', place: 0.6, x: 0.2, width: 0.3 };
-    // portrait: the ticket fills the frame, so the words are printed in its ink
-    if (s === 'F') return P ? { theme: 'paper', place: 0.92 } : { theme: 'night', ...F_LYRIC };
+    // the ticket: 16:9 beside it on the dark, 9:16 in the blue above it
+    if (s === 'F') return P ? { theme: 'night', ...F_LYRIC_P } : { theme: 'night', ...F_LYRIC };
+    if (s === 'G' && !P) return { theme: 'night', ...G_LYRIC };
     // D: the glass and its THERMAL VIEW fill the left; the words sit on the dark right, under the instruments
     if (s === 'D' && !P) return { theme: 'night', place: 0.8, x: 0.74, width: 0.4 };
     return { theme: 'night', place: 'low' };

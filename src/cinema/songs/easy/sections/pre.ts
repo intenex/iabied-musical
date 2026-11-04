@@ -304,7 +304,7 @@ async function build(ctx: SectionCtx): Promise<World> {
     vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `uniform float uI; varying vec3 vN; varying vec3 vW;
       void main(){ vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - abs(dot(n, v)), 2.2);
+        float fres = pow(max(1.0 - abs(dot(n, v)), 0.0), 2.2);
         vec3 col = vec3(0.45, 0.7, 1.0) * (0.25 + 3.0 * fres) * uI;
         col += vec3(1.0) * pow(max(dot(reflect(-v, n), normalize(vec3(-0.6, 0.7, 0.4))), 0.0), 30.0) * 6.0 * uI;
         gl_FragColor = vec4(col, 1.0); }`,

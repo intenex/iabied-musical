@@ -8,6 +8,7 @@ import { HUD, mono } from '../../../hud.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import type { V1Times } from './v1-time.ts';
 import { pf } from './v1-ice.ts';
+import { ease5 } from './glide.ts';
 import { SHARED, V1 } from '../copy.ts';
 
 /**
@@ -50,6 +51,18 @@ const E_CAM_TAPS = 31;
  * frame in 9:16, review-c 2026-10-26)
  */
 const FEED_TAIL = { after: 0.5, dur: 1.0 };
+/**
+ * shot F: the camera's aim slides down the fed ticket from row 0.5 to row F_AIM_END (16:9 / 9:16) as it pushes in from
+ * F_DIST[0] to F_DIST[1] (units from the ticket). 9:16 holds its aim (row 0.4) and barely pushes (17 -> 16.8; it slid
+ * to row 3.5 and pushed to 15, like 16:9), so the fed ticket's top stops at ~0.18 of the tall frame and the read-along
+ * sits in the blue above it (v1.ts F_LYRIC_P); before, the ticket rose through the whole frame and the line crossed its
+ * numbers, PLAYER: YOU and the barcode (mv7-01, 2026-11-04)
+ */
+const F_AIM_END = { land: 3.5, port: 0.4 };
+const F_DIST = { land: [13.5, 11.5], port: [17, 16.8] };
+/** shot F: the NUMBER-PICKING METHOD label's baseline (HUD px, 16:9 / 9:16); 9:16 sits between the read-along (0.11)
+ *  and the fed ticket's top-left corner (~345 px); at 360 it crossed the corner (mv7-01, 2026-11-04) */
+const METHOD_Y = { land: 140, port: 290 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const DRUM_AT = V3(80, 0, 0);
@@ -205,16 +218,17 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
       aperture = 0.13;
       roll = -0.04;
     } else {
-      // F: frontal on the column of numbers; a slow push; the glint on "wish"
+      // F: frontal on the column of numbers; a slow push; the glint on "wish" (ease5: an easeInOutCubic peaked at 33 px/frame)
       const u = seg(t, T.db[5], T.db[6]);
-      const e = easeInOutCubic(u);
+      const e = ease5(u);
       const cA = tk.feedPoint(0.5, rowY(0.5) / TICKET.py, TICKET.l, CURL);
-      const cB = tk.feedPoint(0.5, rowY(3.5) / TICKET.py, TICKET.l, CURL);
+      const cB = tk.feedPoint(0.5, rowY(P ? F_AIM_END.port : F_AIM_END.land) / TICKET.py, TICKET.l, CURL);
       const c = cA.clone().lerp(cB, e);
       const th = (TICKET.l - (rowY(2) / TICKET.py) * TICKET.l) / CURL;
       const n = V3(0, -Math.sin(th), Math.cos(th));
       const side = V3(1, 0, 0);
-      cam = c.clone().addScaledVector(n, lerp(P ? 17 : 13.5, P ? 15 : 11.5, e)).addScaledVector(side, lerp(-2.2, -1.2, e)).add(V3(0, 0.6, 0));
+      const fd = P ? F_DIST.port : F_DIST.land;
+      cam = c.clone().addScaledVector(n, lerp(fd[0], fd[1], e)).addScaledVector(side, lerp(-2.2, -1.2, e)).add(V3(0, 0.6, 0));
       tgt = c.clone().addScaledVector(side, P ? 0 : 1.2);
       fov = pf(P, 30, 1.45);
       focus = cam.distanceTo(c);
@@ -347,10 +361,10 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
       c.globalAlpha = ma;
       mono(c, 12, 500);
       c.fillStyle = HUD.dim;
-      c.fillText(V1.method.label, mx, P ? 360 : 140);
+      c.fillText(V1.method.label, mx, P ? METHOD_Y.port : METHOD_Y.land);
       mono(c, 11, 400);
       c.fillStyle = HUD.faint;
-      c.fillText(V1.method.sub, mx, P ? 380 : 160);
+      c.fillText(V1.method.sub, mx, (P ? METHOD_Y.port : METHOD_Y.land) + 20);
       c.restore();
       // the wish: a star runs across the gloss
       const su = seg(t, T.wish - 0.02, T.wish + 0.5);
