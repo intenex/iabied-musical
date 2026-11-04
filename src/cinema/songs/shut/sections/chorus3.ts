@@ -420,6 +420,9 @@ const section: CinemaSection = {
     if (P && PORT_RUN.has(id)) return { ...RALLY, place: AERIAL_LYRICS.port };
     // the money shots: never over the far stand's picture (low over the field in 16:9, high in the sky in 9:16)
     if (id === 'map' || id === 'gestures' || id === 'gestures2') return { ...RALLY, place: P ? 0.1 : 'low' };
+    // 16:9 the slam 'low' too, over the marchers' cards as the gestures either side (sweep 7: 'high' made "Not a
+    // pause…" jump up at 166.27 and back down at 167.02)
+    if (id === 'slam') return { ...RALLY, place: 'low' };
     // E8 waves + E9 breathe: the one aerial, one spot (AERIAL_LYRICS)
     if (id === 'waves' || id === 'breathe') return { ...RALLY, place: AERIAL_LYRICS.land };
     return { ...RALLY, place: 'high' };
