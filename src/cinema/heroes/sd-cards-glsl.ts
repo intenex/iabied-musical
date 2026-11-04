@@ -77,7 +77,7 @@ vec3 srgb(vec3 c) { return pow(c, vec3(2.2)); }
 float flipAngle(float age) {
   if (age <= 0.0) return 0.0;
   float x = age / uFlipDur;
-  if (x < 1.0) { float e = 1.0 - pow(1.0 - x, 3.0); return PI * e * 1.07; }
+  if (x < 1.0) { float e = 1.0 - pow(max(1.0 - x, 0.0), 3.0); return PI * e * 1.07; }
   float y = age - uFlipDur;
   return PI * (1.0 + 0.07 * exp(-y * 13.0) * cos(y * 28.0));
 }

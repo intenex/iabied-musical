@@ -91,7 +91,7 @@ export class NightSea {
           vec2 s = slope(vW.xz, foot);
           vec3 N = normalize(vec3(-s.x, 1.0, -s.y));
           float NV = max(dot(N, V), 0.0);
-          float F = 0.02 + 0.98 * pow(1.0 - NV, 5.0);
+          float F = 0.02 + 0.98 * pow(max(1.0 - NV, 0.0), 5.0);
           vec3 R = reflect(-V, N);
           vec3 col = vec3(uBase) + F * nightSky(R);
           for (int i = 0; i < ${SEA_LIGHTS}; i++) {

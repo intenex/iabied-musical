@@ -471,7 +471,7 @@ function lightMaterial() {
         vec3 col = uBody * (0.35 + 0.65 * ndv * ndv) * (1.0 + uHot * 3.0) * uGlow + core * (bulb + 0.35 * fil + 0.18) * uGlow;
         col *= 1.0 - 0.3 * ring;
         col += vec3(1.0, 0.96, 0.88) * ring * (0.02 + 0.2 * key * key);
-        col += uRim * pow(1.0 - ndv, 3.0) * (0.4 + 0.6 * uGlow);
+        col += uRim * pow(max(1.0 - ndv, 0.0), 3.0) * (0.4 + 0.6 * uGlow);
         vec3 hv = normalize(uKey + v);
         col += vec3(1.0, 0.96, 0.88) * pow(clamp(dot(n, hv), 0.0, 1.0), 90.0) * 0.7;
         gl_FragColor = vec4(col * (1.0 - uDim), 1.0);

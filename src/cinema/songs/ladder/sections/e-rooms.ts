@@ -439,7 +439,7 @@ void main(){
   vec2 p = vUv * uSize;  // metres on the pane
   vec3 vd = normalize(vWorld - cameraPosition);
   float cosT = clamp(-dot(vd, vN), 0.0, 1.0);
-  float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+  float F = 0.04 + 0.96 * pow(max(1.0 - cosT, 0.0), 5.0);
   // the night in the glass: the street's haze low, black above
   vec3 r = reflect(vd, vN);
   vec3 refl = mix(uHaze * 1.6, vec3(0.002, 0.0025, 0.004), smoothstep(-0.1, 0.5, r.y));

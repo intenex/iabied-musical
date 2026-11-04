@@ -1946,7 +1946,7 @@ function buildAI(): Built {
       void main(){
         if(vB > uGrow) discard;
         float front = exp(-(uGrow - vB) * 14.0);
-        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5);
+        float f = pow(max(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0), 1.5);
         float shimmer = 0.85 + 0.15 * sin(vB * 90.0 - uT * 6.0);
         vec3 c = uCol * (0.55 + 0.6 * f) * shimmer + vec3(2.5, 3.0, 4.0) * front * 2.0;
         gl_FragColor = vec4(c, 1.0);
@@ -1965,7 +1965,7 @@ function buildAI(): Built {
       uniform vec3 uCol; uniform float uAmt, uT; varying vec3 vP; varying vec3 vN; varying vec3 vV;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
-        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0);
+        float f = pow(max(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0), 2.0);
         // LED rows along the front edge of each shelf
         vec2 g = vec2(vP.x * 90.0, vP.z * 90.0);
         float led = step(0.82, fract(g.x)) * step(0.0, 1.0);

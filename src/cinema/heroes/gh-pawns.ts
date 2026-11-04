@@ -326,7 +326,7 @@ void main(){
   float alive = clamp(glow, 0.0, 1.0);
   col += (1.0 - alive) * vec3(0.05, 0.055, 0.06) * (0.25 + 0.9 * key);
   // glass rim and a glossy highlight
-  float fres = pow(1.0 - ndv, 2.5);
+  float fres = pow(max(1.0 - ndv, 0.0), 2.5);
   col += uRim * fres * (0.25 + 0.75 * alive);
   vec3 hv = normalize(uKey + v);
   col += uKeyCol * pow(clamp(dot(n, hv), 0.0, 1.0), 90.0) * 0.7;
@@ -352,7 +352,7 @@ varying float vZ; varying float vI; varying vec3 vN; varying vec3 vW;
 void main(){
   vec3 v = normalize(cameraPosition - vW);
   float side = abs(dot(normalize(vN), v));
-  float a = pow(1.0 - vZ, 1.6) * smoothstep(0.0, 0.08, vZ) * pow(side, 1.3);
+  float a = pow(max(1.0 - vZ, 0.0), 1.6) * smoothstep(0.0, 0.08, vZ) * pow(side, 1.3);
   gl_FragColor = vec4(uCol * a * vI * uAmt, 1.0);
 }`;
 

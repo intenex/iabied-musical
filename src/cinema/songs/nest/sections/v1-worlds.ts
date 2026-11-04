@@ -133,7 +133,7 @@ const FRAG = /* glsl */ `
     vec3 col = alb * diff * uSunCol + uSunCol * spec * gl * smoothstep(0.0, 0.2, ndl);
     // atmosphere in-scatter on the lit limb, a faint blue on the day side
     float mu = max(dot(N, V), 0.0);
-    float fres = pow(1.0 - mu, 3.0);
+    float fres = pow(max(1.0 - mu, 0.0), 3.0);
     float lit = smoothstep(-0.25, 0.4, ndl);
     col += uAtmo * uHasAtmo * (fres * 1.6 + 0.08) * lit;
     col = mix(col, col + uAtmo * 0.15 * uHasAtmo, (1.0 - mu) * lit);

@@ -554,7 +554,7 @@ function grassMaterial(env: THREE.Texture, o: { cell: number; side: number; radi
       )
       .replace(
         '#include <begin_vertex>',
-        `float wv = uWMul * (0.7 + 0.6*fract(bl.seed*3.7)) * pow(1.0 - v, 0.65);
+        `float wv = uWMul * (0.7 + 0.6*fract(bl.seed*3.7)) * pow(max(1.0 - v, 0.0), 0.65);
          vec3 transformed = cpos + S * x * wv;
          transformed *= 1.0;
          if(bl.keep < 0.5 || bl.H < 0.02) transformed = vec3(0.0, -1000.0, 0.0);

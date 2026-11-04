@@ -90,14 +90,14 @@ export function ldPaint(o: PaintOpts) {
         vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
         float nv = max(dot(N, V), 0.0);
         vec3 F0 = mix(vec3(0.04), alb, uMetal);
-        vec3 F = F0 + (1.0 - F0) * pow(1.0 - nv, 5.0) * (1.0 - rough);
+        vec3 F = F0 + (1.0 - F0) * pow(max(1.0 - nv, 0.0), 5.0) * (1.0 - rough);
         vec3 col = alb * (1.0 - uMetal) * dif * 0.318 + spec * F + F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * uWet);
         // the clearcoat: a glass skin over the enamel (where the height says enamel, not a chip)
         float coat = uCoat * smoothstep(0.55, 0.75, h);
         if(coat > 0.0){
           vec3 d2, s2; ldShade(vW, N0, V, 0.05, d2, s2);
           float nv0 = max(dot(N0, V), 0.0);
-          float Fc = 0.04 + 0.96 * pow(1.0 - nv0, 5.0);
+          float Fc = 0.04 + 0.96 * pow(max(1.0 - nv0, 0.0), 5.0);
           col = col * (1.0 - Fc * coat) + (min(s2 * 0.7, vec3(1.6)) + ldEnv(reflect(-V, N0)) * uEnvK * 0.6) * Fc * coat;
         }
         col = col * uLevel + uEmissive;

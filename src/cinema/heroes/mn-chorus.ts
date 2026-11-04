@@ -758,7 +758,7 @@ void main(){
             // glass: a faint reflection of the sky; seen edge-on, the glass is all reflection (and a face seen
             // edge-on must not line up its rooms' phone glows into a streak)
             float cosT = clamp(dot(-vd, n), 0.0, 1.0);
-            float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+            float F = 0.04 + 0.96 * pow(max(1.0 - cosT, 0.0), 5.0);
             vec3 refl = skyRefl(reflect(vd, n)) * uSky;
             float graze = smoothstep(0.12, 0.4, cosT);
             col = min(inside, vec3(2.5)) * (1.0 - F) * graze + refl * F * 1.4;

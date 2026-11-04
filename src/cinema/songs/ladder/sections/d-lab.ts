@@ -35,7 +35,7 @@ const GLASS_FRAG = /* glsl */ `
     float wet = clamp(bead + run * 0.6, 0.0, 1.0);
     // the glass: a reflection of the night (and of every sign, through the specular), plus the beads catching light
     vec3 dif, spec; ldShade(vW, N, V, 0.04, dif, spec);
-    float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+    float F = 0.04 + 0.96 * pow(max(1.0 - nv, 0.0), 5.0);
     vec3 col = (ldEnv(reflect(-V, N)) * 1.6 + spec * 0.6) * F + (spec * 0.25 + dif * 0.02) * wet;
     float a = clamp(F * 0.9 + wet * 0.35 + 0.04, 0.0, 0.85);
     gl_FragColor = vec4(ldAtmos(col, vW), a);

@@ -154,7 +154,7 @@ function glassMaterial() {
       void main(){
         vec3 n = normalize(vN);
         vec3 V = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - abs(dot(n, V)), 3.0);
+        float fres = pow(max(1.0 - abs(dot(n, V)), 0.0), 3.0);
         // physical size coords
         vec3 q = vec3(vO.x * uW, vO.y * uH, vO.z * uD);
         // polished edges: near two box faces at once

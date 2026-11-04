@@ -152,7 +152,7 @@ export class Title {
           vec3 S = vec3(T.x + (aSeed.y - 0.5) * uGround.z, uGround.y + 0.03, uGround.x + (aSeed.z - 0.5) * uGround.w);
           S.z += (T.y - uGround.y) * 0.15;
           float e = u * u * (3.0 - 2.0 * u);
-          e = mix(e, 1.0 - pow(1.0 - u, 3.0), 0.5);
+          e = mix(e, 1.0 - pow(max(1.0 - u, 0.0), 3.0), 0.5);
           vec3 c1 = S + vec3(0.0, 8.0 + 22.0 * aSeed.w, 0.0);
           vec3 c2 = T + tn * (10.0 + 30.0 * aSeed.y) - tu * 12.0;
           float ie = 1.0 - e;

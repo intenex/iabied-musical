@@ -67,7 +67,7 @@ const DECK_SHADER = {
       }
       r /= ws;
       float nv = clamp(V.y, 0.0, 1.0);
-      float F = 0.22 + 0.78 * pow(1.0 - nv, 4.0);
+      float F = 0.22 + 0.78 * pow(max(1.0 - nv, 0.0), 4.0);
       col += r * F * polish * uRefl;
       col = qFog(col, vW);
       gl_FragColor = vec4(col, 1.0);
@@ -120,7 +120,7 @@ const TINSEL_VERT = /* glsl */ `
     float xOpen = sgn * (uW * 0.5 + 0.12 - (1.0 - u) * 0.45 + h1(aS.y) * 0.04);
     float x = mix(x0, xOpen, o);
     // the bottoms lag behind the track and swing
-    float low = pow(1.0 - yn, 1.6);
+    float low = pow(max(1.0 - yn, 0.0), 1.6);
     x -= sgn * uOpenV * 0.35 * low;
     x += sin(uT * (0.9 + h1(aS.y * 3.0) * 0.8) + aS.y * 40.0 + yn * 2.5) * 0.012 * low;
     // twist: each ribbon turns about its length (a different twist per strand, drifting slowly)
@@ -149,10 +149,10 @@ const TINSEL_FRAG = /* glsl */ `
     float nv = abs(dot(N, V));
     vec3 col = uTint * (dif * 0.08 + spec * glint * 1.6);
     // a warm sheen from the studio (env-like), stronger at grazing angles
-    col += uTint * (0.004 + 0.02 * pow(1.0 - nv, 2.0)) * uLit;
+    col += uTint * (0.004 + 0.02 * pow(max(1.0 - nv, 0.0), 2.0)) * uLit;
     // the follow spot's hot disc on the curtain
     float dsp = length(vW.xy - uSpotP.xy);
-    col += uTint * uSpot * exp(-dsp * dsp * 1.4) * (0.06 + glint * 0.5 * pow(1.0 - nv, 1.0));
+    col += uTint * uSpot * exp(-dsp * dsp * 1.4) * (0.06 + glint * 0.5 * pow(max(1.0 - nv, 0.0), 1.0));
     // edges of each ribbon darker (it's a curled strip)
     col *= 0.6 + 0.4 * (1.0 - abs(vU) * 2.0);
     col *= uLevel;

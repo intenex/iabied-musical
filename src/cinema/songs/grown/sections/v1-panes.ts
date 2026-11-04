@@ -390,7 +390,7 @@ function glassMaterial(L: number, shared: Record<string, THREE.IUniform>) {
       void main(){
         vec3 n = normalize(vN);
         vec3 V = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - abs(dot(n, V)), 4.0);
+        float fres = pow(max(1.0 - abs(dot(n, V)), 0.0), 4.0);
         // plate coords: x across, y up from the hinge
         vec2 q = vec2(vO.x, vO.y);
         float ex = ${(PANE_W / 2).toFixed(3)} - abs(q.x);

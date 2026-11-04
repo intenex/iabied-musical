@@ -316,7 +316,7 @@ void main(){
     float night = smoothstep(0.36, 0.04, lit + wob * 0.35);
     surf *= mix(vec3(1.0), uNightMul, night);
     // the hot globe's limb glows
-    surf = mix(surf, uFlFront, pow(1.0 - z, 2.5) * uHeat * 0.5);
+    surf = mix(surf, uFlFront, pow(max(1.0 - z, 0.0), 2.5) * uHeat * 0.5);
     col = wdLay(sheet, surf, clamp(dens, 0.0, 1.05) * colOn);
     // keylines: the coast, the cloud edges, the graticule, the rim
     float kc = wdKeyAA(land - 0.5, 1.35) * (1.0 - cOn * 0.7);

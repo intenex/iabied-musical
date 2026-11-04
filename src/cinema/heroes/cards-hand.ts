@@ -672,7 +672,7 @@ void main(){
   float dif = clamp(dot(n, kd), 0.0, 1.0) * sh;
   float wrap = clamp(dot(n, kd)*0.5 + 0.5, 0.0, 1.0);
   float ndv = clamp(dot(n, v), 0.0, 1.0);
-  float F = 0.04 + 0.96*pow(1.0 - ndv, 5.0);
+  float F = 0.04 + 0.96*pow(max(1.0 - ndv, 0.0), 5.0);
   vec3 R = reflect(-v, n);
   float rimL = pow(1.0 - ndv, 3.0) * clamp(dot(n, uRimDir), 0.0, 1.0);
   if(mat < 1.0){
@@ -724,7 +724,7 @@ void main(){
     }
 #endif
     // a little warm translucency at the edges (flesh, not stone)
-    col += vec3(0.5, 0.12, 0.05) * pow(1.0 - ndv, 2.0) * wrap * 0.05 * K.r;
+    col += vec3(0.5, 0.12, 0.05) * pow(max(1.0 - ndv, 0.0), 2.0) * wrap * 0.05 * K.r;
     // nails: the dorsal side of the last bone, glossy
     vec3 dors = normalize(cross(ax, vec3(1.0, 0.0, 0.0)) + vec3(0.0, 1e-4, 0.0));
     float nail = (mat > 0.25 ? 1.0 : 0.0) * smoothstep(0.55, 0.8, dot(nL, dors)) * smoothstep(0.08, 0.14, fract(u) * 0.0 + 1.0);
@@ -752,7 +752,7 @@ void main(){
   } else if(mat < 3.0){
     // polished gold (rings and the signet)
     vec3 gold = vec3(1.0, 0.72, 0.32);
-    vec3 Fg = gold + (1.0 - gold) * pow(1.0 - ndv, 5.0);
+    vec3 Fg = gold + (1.0 - gold) * pow(max(1.0 - ndv, 0.0), 5.0);
     col = cardsEnv(R) * Fg * 1.6 * (0.6 + 0.4*occ);
     col += K * gold * pow(clamp(dot(n, normalize(kd + v)), 0.0, 1.0), 180.0) * 2.2 * sh;
     col += gold * K * 0.05 * dif;
@@ -764,7 +764,7 @@ void main(){
     }
   } else if(mat < 4.0){
     // velvet / wool sleeve
-    float sheen = pow(1.0 - ndv, 2.0);
+    float sheen = pow(max(1.0 - ndv, 0.0), 2.0);
 #ifdef KIND_HUMAN
     vec3 cloth = vec3(0.02, 0.022, 0.03);
 #elif defined(KIND_GOD)

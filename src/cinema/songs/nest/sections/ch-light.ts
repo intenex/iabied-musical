@@ -65,7 +65,7 @@ const LIGHT_FRAG = /* glsl */ `
     if (ord > uReveal) discard;
     float edge = exp(-max(uReveal - ord, 0.0) * 40.0) * step(uReveal, 0.999);
     vec3 n = normalize(vN); vec3 v = normalize(vV);
-    float fr = pow(1.0 - abs(dot(n, v)), 2.0);
+    float fr = pow(max(1.0 - abs(dot(n, v)), 0.0), 2.0);
     float panel = 1.0;
     if (uPanels > 0.5) {
       // engineered panels on a torus: seams round the ring and along the tube
@@ -186,7 +186,7 @@ const STONE_FRAG = /* glsl */ `
   void main(){
     vec3 n = normalize(vN); vec3 v = normalize(vV);
     float ndv = abs(dot(n, v));
-    float fr = pow(1.0 - ndv, 2.2);
+    float fr = pow(max(1.0 - ndv, 0.0), 2.2);
     // pale: an outline of light; warm: lit from inside like an ember (hot core, glowing skin)
     vec3 pale = uPale * (fr * 1.6 + 0.12 * uFill);
     vec3 warm = uWarm * (fr * 1.4 + 0.5) + uHot * pow(ndv, 3.0) * 0.9;

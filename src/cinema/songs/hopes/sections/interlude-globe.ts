@@ -477,7 +477,7 @@ export class HeatGlobe {
           `#include <emissivemap_fragment>
           float bub = 0.6 + 0.4 * sin(vMapUv.x * 900.0 + uTime * 5.0) * sin(vMapUv.y * 700.0 - uTime * 4.0);
           totalEmissiveRadiance += vec3(1.0, 0.36, 0.08) * seaM * uHeat * uHeat * 0.3 * bub;
-          float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);
+          float fres = pow(max(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0), 2.5);
           totalEmissiveRadiance += vec3(1.0, 0.33, 0.07) * fres * uHeat * 0.9;`,
         );
     };

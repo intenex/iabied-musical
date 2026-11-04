@@ -467,7 +467,7 @@ export function buildProps(kit: SetKit): PropParts {
             vec2 d = (p - c) / vec2(1.0, 0.75);
             float puff = smoothstep(r, r * 0.15, length(d));
             float soft = 0.55 + 0.6 * fbm(p * 7.0 + vec2(seed, -uTime * 0.6));
-            a += puff * soft * pow(1.0 - age, 1.6) * smoothstep(0.0, 0.08, age);
+            a += puff * soft * pow(max(1.0 - age, 0.0), 1.6) * smoothstep(0.0, 0.08, age);
           }
           // the jet: a narrow streak out of the whistle when it shrieks
           float streak = smoothstep(0.035, 0.0, abs(p.x - 0.5 - (p.y - 0.05) * 0.1)) * smoothstep(0.35, 0.02, p.y) * uJet;

@@ -82,7 +82,7 @@ varying vec3 vN; varying vec3 vV; varying vec3 vL;
 void main(){
   vec3 n = normalize(vN); vec3 v = normalize(vV);
   float f = abs(dot(n, v));
-  float fres = pow(1.0 - f, 2.5);
+  float fres = pow(max(1.0 - f, 0.0), 2.5);
   // a tall soft highlight down one side (a light off to the upper left), and the rim
   vec3 h = normalize(vec3(-0.55, 0.35, 0.75));
   float spec = pow(max(dot(reflect(-v, n), h), 0.0), 40.0);

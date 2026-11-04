@@ -729,7 +729,7 @@ export class Vault {
       fragmentShader: /* glsl */ `uniform float uLit, uPk[8], uTime; uniform vec3 uCol; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
         void main(){
           vec3 v = normalize(cameraPosition - vW);
-          float rim = pow(1.0 - abs(dot(normalize(vN), v)), 2.0);
+          float rim = pow(max(1.0 - abs(dot(normalize(vN), v)), 0.0), 2.0);
           float u = vUv.x;
           float pk = 0.0;
           for(int i=0;i<8;i++){ float d = (u - uPk[i]) * 60.0; pk += exp(-d*d) * step(0.0, uPk[i]); }

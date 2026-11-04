@@ -269,7 +269,7 @@ void main(){
   float dif = clamp(dot(n, uKeyDir), 0.0, 1.0);
   float wrap = clamp(dot(n, uKeyDir)*0.5 + 0.5, 0.0, 1.0);
   float ndv = clamp(dot(n, v), 0.0, 1.0);
-  float F = 0.04 + 0.96*pow(1.0 - ndv, 5.0);
+  float F = 0.04 + 0.96*pow(max(1.0 - ndv, 0.0), 5.0);
   vec3 R = reflect(-v, n);
   vec2 uv = vUv;
   vec3 col;
@@ -1041,11 +1041,11 @@ export class WaxSeal {
           float dif = clamp(dot(n, uKeyDir), 0.0, 1.0);
           float wrap = clamp(dot(n, uKeyDir)*0.5 + 0.5, 0.0, 1.0);
           float ndv = clamp(dot(n, v), 0.0, 1.0);
-          float F = 0.04 + 0.96*pow(1.0 - ndv, 5.0);
+          float F = 0.04 + 0.96*pow(max(1.0 - ndv, 0.0), 5.0);
           // wax: saturated, a little translucent (light wraps), glossy, faintly mottled
           float mot = 0.88 + 0.12*vnoise(vO*160.0);
           vec3 col = uWax * mot * (K * (0.05 + 0.32*dif) + 0.012);
-          col += uWax * K * 0.06 * pow(1.0 - ndv, 2.0) * wrap;
+          col += uWax * K * 0.06 * pow(max(1.0 - ndv, 0.0), 2.0) * wrap;
           col += cardsEnv(reflect(-v, n)) * F * 1.1;
           col += K * pow(clamp(dot(n, normalize(uKeyDir + v)), 0.0, 1.0), 80.0) * (0.3 + 1.5*uGlint);
           // the sunk sigil sits in its own shadow
@@ -1151,7 +1151,7 @@ void main(){
   // brushed brass: a faint anisotropic streak in the normal, a glossy blur
   vec3 nb = normalize(n + (vec3(vnoise(vO*vec3(4.0, 260.0, 4.0)), 0.0, vnoise(vO*vec3(4.0, 260.0, 4.0) + 5.0)) - 0.5) * 0.04);
   vec3 R = reflect(-v, nb);
-  vec3 Fc = uTint + (1.0 - uTint) * pow(1.0 - ndv, 5.0);
+  vec3 Fc = uTint + (1.0 - uTint) * pow(max(1.0 - ndv, 0.0), 5.0);
   vec3 col = envRough(R, 0.06 + uRough) * Fc * 1.25;
   // a tight key highlight and a little diffuse body colour (old brass, not chrome)
   col += K * uTint * pow(clamp(dot(nb, normalize(uKeyDir + v)), 0.0, 1.0), 140.0) * 0.9;
@@ -1189,7 +1189,7 @@ void main(){
   float hy = texture2D(uDie, vUv + vec2(0.0, px*4.0)).r - texture2D(uDie, vUv - vec2(0.0, px*4.0)).r;
   vec3 nb = normalize(n + vec3(hx, 0.0, -hy) * 1.2);
   float ndv = clamp(dot(nb, v), 0.0, 1.0);
-  vec3 Fc = uTint + (1.0 - uTint) * pow(1.0 - ndv, 5.0);
+  vec3 Fc = uTint + (1.0 - uTint) * pow(max(1.0 - ndv, 0.0), 5.0);
   vec3 col = cardsEnv(reflect(-v, nb)) * Fc * (0.5 + 1.2*m);
   // the raised letters carry the ink
   vec3 ink = vec3(0.5, 0.08, 0.02) * (K * 0.12 + 0.02);
@@ -1210,7 +1210,7 @@ void main(){
   vec3 cher = vec3(0.24, 0.48, 1.0);
   // a stamp drawn in light: thin bright silhouette edges, faint threads running up
   // the form, a slow scan; almost nothing on the faces turned to us (so overlaps don't blow out)
-  float edge = pow(1.0 - ndv, 4.0);
+  float edge = pow(max(1.0 - ndv, 0.0), 4.0);
   float f1 = vO.y * 90.0 - uTime * 1.2;
   float th = 1.0 - smoothstep(0.0, 0.1 + fwidth(f1), abs(fract(f1) - 0.5) - 0.42);
   float a = atan(vO.z, vO.x);

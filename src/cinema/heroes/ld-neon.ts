@@ -867,7 +867,7 @@ const TUBE_FRAG = /* glsl */ `
     float nv = clamp(abs(dot(N, V)), 0.0, 1.0);
     float x2 = 1.0 - nv * nv;                 // (distance from the axis / radius)^2, as seen
     vec3 dif, spec; ldShade(vW, N, V, 0.05, dif, spec);
-    float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+    float F = 0.04 + 0.96 * pow(max(1.0 - nv, 0.0), 5.0);
     vec3 glass = (spec * 0.8 + ldEnv(reflect(-V, N)) * 0.7) * (0.3 + F);
     float lit = vLevel * (1.0 - vPaint);
     vec3 col;

@@ -30,7 +30,7 @@ const RACK_VERT = /* glsl */ `
   void main(){
     vON = normal;
     float r = clamp((uTime - aRack.x) / 0.35, 0.0, 1.0);
-    r = 1.0 - pow(1.0 - r, 3.0);
+    r = 1.0 - pow(max(1.0 - r, 0.0), 3.0);
     vRise = r; vSeed = aRack.y;
     vec3 p = position; p.y *= max(r, 0.001);
     vO = position;
