@@ -45,6 +45,10 @@ export const PEN = { min: 0.45, loop: 0.25, step: 0.05 };
  *  Chalk lays a broader line than a pen, and the tooth eats some of it: the line's weight × `weight`.
  *  Every drawing of the boil gets the grain at a fresh offset, so the chalk boils with the line (12 a second). */
 export const CHALK = { halo: 0.45, spread: 1.0, dust: 0.25, tooth: 0.85, teeth: 0.2, grain: 1.5, weight: 1.15 };
+/** (mv7 w14) the lettering is chalk too, but lightly (legibility first): the board's black shows through it in the
+ *  lines' clumped tooth (the same grain and offset as theirs for this drawing) at `tooth` (0 = crisp type), and no
+ *  halo. Each text is drawn on a scratch canvas, the tooth knocked out of it, then laid on the board */
+export const LETTER_CHALK = { tooth: 0.4 };
 const LINE = AL.line;
 
 /** a 256 px tile of chalk grain (cached): 'dust' = loose specks of the line's colour (alpha varies per speck),
@@ -434,6 +438,8 @@ export class Cartoon {
   private k = 1;
   private fi = 0;
   private pat: { ctx: CanvasRenderingContext2D; key: string; dust: CanvasPattern; tooth: CanvasPattern } | null = null;
+  /** (mv7 w14) the lettering's scratch canvas (LETTER_CHALK) */
+  private lc: CanvasRenderingContext2D | null = null;
   readonly at = CART_STAGE.clone();
 
   constructor(parent: THREE.Object3D) {
@@ -635,20 +641,53 @@ export class Cartoon {
     const [x, y] = this.px([box.x, box.y + box.h]);
     const w = box.w * this.S, h = box.h * this.S;
     const r = fitText(c, text, { x, y, w, h }, { family: 'Fraunces', weight: 500, maxSize: h, minSize: 10, align: 'center', ...o, id: o.id });
-    c.save();
-    c.globalAlpha = o.alpha ?? 1;
+    const chalk = LETTER_CHALK.tooth > 0 ? this.chalkFor() : null;
+    // (mv7 w14) with the chalk, the letters go on a scratch canvas first (only the box's region, padded, is used)
+    const L = chalk ? this.letterCtx() : c;
+    const pad = Math.max(12 * this.k, 0.4 * h);
+    const rx = Math.max(0, Math.floor(x - pad)), ry = Math.max(0, Math.floor(y - pad));
+    const R = [rx, ry, Math.max(1, Math.min(this.canvas.width, Math.ceil(x + w + pad)) - rx), Math.max(1, Math.min(this.canvas.height, Math.ceil(y + h + pad)) - ry)] as const;
+    L.save();
+    if (chalk) {
+      L.clearRect(...R);
+      L.fillStyle = c.fillStyle;
+      L.font = c.font;
+    } else L.globalAlpha = o.alpha ?? 1;
     const j = this.jit(991, 0, 0.004);
-    c.translate(j[0] * this.S, j[1] * this.S);
+    L.translate(j[0] * this.S, j[1] * this.S);
     if (o.outline) {
-      c.lineWidth = 2.4 * this.k;
-      c.strokeStyle = LINE;
-      const saveFill = c.fillStyle;
-      c.fillStyle = 'rgba(0,0,0,0)';
-      drawFitted(c, r, true);
-      c.fillStyle = saveFill;
-    } else drawFitted(c, r);
-    c.restore();
+      L.lineWidth = 2.4 * this.k;
+      L.strokeStyle = LINE;
+      const saveFill = L.fillStyle;
+      L.fillStyle = 'rgba(0,0,0,0)';
+      drawFitted(L, r, true);
+      L.fillStyle = saveFill;
+    } else drawFitted(L, r);
+    L.restore();
+    if (chalk) {
+      L.save();
+      L.globalCompositeOperation = 'destination-out';
+      L.globalAlpha = LETTER_CHALK.tooth;
+      L.fillStyle = chalk.tooth;
+      L.fillRect(...R);
+      L.restore();
+      c.save();
+      c.globalAlpha = o.alpha ?? 1;
+      c.drawImage(L.canvas, R[0], R[1], R[2], R[3], R[0], R[1], R[2], R[3]);
+      c.restore();
+    }
     return r;
+  }
+  /** (mv7 w14) the lettering's scratch canvas, the board's size */
+  private letterCtx(): CanvasRenderingContext2D {
+    const W = this.canvas.width, H = this.canvas.height;
+    if (!this.lc) this.lc = document.createElement('canvas').getContext('2d')!;
+    if (this.lc.canvas.width !== W || this.lc.canvas.height !== H) {
+      this.lc.canvas.width = W;
+      this.lc.canvas.height = H;
+    }
+    this.lc.setTransform(1, 0, 0, 1, 0, 0);
+    return this.lc;
   }
   /** (mv7 w11) knock out what's already drawn inside a closed outline (units), so a line stops behind the thing
    *  drawn over it next (the funnels behind a lifeboat), as a cartoonist breaks a line; the gap boils with the drawing */
