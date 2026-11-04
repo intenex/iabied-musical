@@ -208,7 +208,7 @@ const SUN_FRAG = /* glsl */ `
     col *= max(bright, 0.04) * ld * 1.25;
     // the core runs hotter (it blooms), the texture stays in the tone curve
     col += vec3(1.0, 0.78, 0.4) * pow(mu, 3.0) * 0.5 * smoothstep(0.4, 1.0, bright);
-    col += vec3(1.0, 0.45, 0.12) * pow(1.0 - mu, 20.0) * 0.6;
+    col += vec3(1.0, 0.45, 0.12) * pow(max(1.0 - mu, 0.0), 20.0) * 0.6;
     gl_FragColor = vec4(col * uI, 1.0);
   }`;
 

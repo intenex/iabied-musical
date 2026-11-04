@@ -27,7 +27,7 @@ const FRAG = /* glsl */ `
   varying vec3 vN; varying vec3 vW;
   void main(){
     vec3 V = normalize(cameraPosition - vW);
-    float rim = pow(1.0 - abs(dot(normalize(vN), V)), 1.6);
+    float rim = pow(max(1.0 - abs(dot(normalize(vN), V)), 0.0), 1.6);
     gl_FragColor = vec4(uCol * (0.22 + 0.95 * rim) * uA, 1.0);
   }`;
 
