@@ -59,6 +59,17 @@ const SKY = { stars: 0.85, milky: 0.9 };
 /** portrait lyric placement per shot (fraction of the frame height) */
 const LYRIC_P = { arrows: 0.925, name: 0.62 };
 /**
+ * ch3 HERE, 9:16: the lyric at ch3 ARROWS' own place (LYRIC_P.arrows, under the grown mind's base), low on the grass
+ * under the birds' instrument, so the hand-off's two-line stack ("It was never aiming here" / "Oh, it's not aiming...",
+ * sung straight into each other) holds still across the ARROWS -> HERE cut (222.98). It jumped 0.925 -> 0.88 (~86 px).
+ * ch1/ch2 HERE and 16:9 keep 0.88 / 0.9 (ARROWS_LYRIC). ?cnhere3lyr=0.88 = before
+ */
+const HERE3_LYRIC_P: Record<string, number> = { p: LYRIC_P.arrows };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnhere3lyr') : null;
+  if (q) HERE3_LYRIC_P.p = Number(q);
+}
+/**
  * ARROWS (ch1, ch2): the lyric's place per aspect, HERE's own (0.9 / 0.88), so the hand-off's two-line stack doesn't
  * jump at the ARROWS -> HERE cut (it went 0.88 -> 0.9 in 16:9, 0.925 -> 0.88 in 9:16); the landing frame stands the
  * instruments higher (ch-shots ARROWS_LIFT), so "They were never aiming here" sits on the clear sky under their bases.
@@ -204,7 +215,8 @@ const section: CinemaSection = {
         // portrait: in the clear sky between the drawing (top) and the instrument (bottom); landscape: under the instrument
         return { ...h, place: P ? LYRIC_P.name : 0.92, theme, pulse };
       case 'here':
-        return { ...h, place: P ? 0.88 : 0.9, theme, pulse };
+        // ch3's 9:16 at ch3 ARROWS' place (HERE3_LYRIC_P), so the stack doesn't jump at the cut
+        return { ...h, place: P ? (S.T.v === 2 ? HERE3_LYRIC_P.p : 0.88) : 0.9, theme, pulse };
       default:
         return { ...h, place: P ? 0.86 : 0.88, theme, pulse };
     }
