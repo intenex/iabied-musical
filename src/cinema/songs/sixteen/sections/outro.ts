@@ -157,7 +157,10 @@ const CAM = {
   /** O3/O4: over the contact sheet (offset from SHEET_AT); 9:16 ends its push a little higher and aims a touch right,
    *  so the red ✓ MODEST — SHIP IT stays whole in the tall frame (it was cut to "MODEST — SHI", 236.5-238) */
   O3: { l: { a: V3(0.04, 0.47, 0.66), b: V3(0.03, 0.43, 0.58), tgt: V3(0.01, 0.0, -0.02), fov: 34 }, p: { a: V3(0.04, 0.55, 0.66), b: V3(0.04, 0.5, 0.58), tgt: V3(0.02, 0.0, -0.04), fov: 48 } },
-  O4: { l: { off: V3(0.02, 0.16, 0.07), fov: 30 }, p: { off: V3(0.02, 0.2, 0.03), fov: 44 } },
+  /** O4: over the loupe's resting place (`off` from it). 9:16 pans `pan` m along x (the lens and its aim together): the
+   *  loupe filled the tall frame's width and its left rim ran off the frame's left edge; now it sits whole, near the
+   *  centre (twelfth pass) */
+  O4: { l: { off: V3(0.02, 0.16, 0.07), fov: 30, pan: 0 }, p: { off: V3(0.02, 0.2, 0.03), fov: 44, pan: -0.008 } },
   /** O4b: the readout (offset from it; the panel faces −z). The lens sits a little above the readout so the room light's
    *  reflection in the panel glass falls above its INTERPRETED label, not on it */
   O4b: { l: { off: V3(-0.5, 0.22, -1.9), fov: 26 }, p: { off: V3(-0.35, 0.2, -2.3), fov: 40 } },
@@ -202,7 +205,9 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   O1: { l: 0.86, p: 0.84 },
   O2: { l: 0.88, p: 0.84 },
   O3: { l: 0.88, p: 0.86 },
-  O4: { l: 0.88, p: 0.86 },
+  /** (9:16: the loupe lies in the frame's lower half, so the log's line sits at the top, where O4b keeps it: it lay over
+   *  the loupe's lens and rim, and jumped to the top at the O4b cut mid-line; twelfth pass) */
+  O4: { l: 0.88, p: 0.13 },
   /** (9:16: the tile under the readout is PREPARE FOR RELEASE; the log's line sits above the readout instead) */
   O4b: { l: 0.86, p: 0.13 },
   O5: { l: 0.86, p: 0.84 },
@@ -474,8 +479,8 @@ const section: CinemaSection = {
       const c = CAM.O4[k];
       // a still frame on the loupe's resting place (it used to ride the sliding loupe); a creep of 2 cm
       const lp = loupeRest;
-      pos = lp.clone().add(c.off).add(V3(0, -0.02 * u, 0));
-      tgt = lp.clone().add(V3(0, -0.01, P ? -0.035 : 0));
+      pos = lp.clone().add(c.off).add(V3(c.pan, -0.02 * u, 0));
+      tgt = lp.clone().add(V3(c.pan, -0.01, P ? -0.035 : 0));
       fov = c.fov;
       aperture = 0.002;
       focus = pos.distanceTo(lp);
