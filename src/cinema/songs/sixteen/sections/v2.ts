@@ -66,6 +66,12 @@ const CUT = { C: 0.08, D: 0.1, E1: 0.03, E2: 0.11, E2b: 0.12, F: 0.1, G: -0.3 };
 /** E2a: the creep toward the MONITOR tile, as a share of the lens-to-aim distance, eased over the shot (minimum jerk:
  *  it rests at both cuts; it was a linear creep that ran on to "all" and so started and ended the shot moving) */
 const E2A_PUSH = 0.1;
+/** E2a in 9:16 (twelfth pass): the tall frame is a column of the panel (STAFF / MONITOR / COOLING), and the read-along
+ *  lay on the COOLING tile, white on pale green over its legend. The lens and its aim drop `drop` m (a pedestal), the
+ *  lens widens to `fov` and creeps `push` (of E2A_PUSH's lens-to-aim share) so the column stays whole, and the line sits
+ *  at `place` on the cabinet's steel border under the grid (tiles 0.36 m tall, 0.06 m gaps, the grid ±0.6 m and the
+ *  cabinet ±0.8 m round MONITOR's centre) */
+const E2A_P = { drop: 0.12, fov: 56, push: 0.05, place: 0.88 };
 /** the guard: which rack it hangs on (side, row, block, j), how high, how big */
 const GUARD = { rack: [1, 0, 0, 5] as const, y: 2.2, scale: 1.35 };
 /** the poster on the control room's back wall (left of the panel, right of the door), facing the glass */
@@ -411,9 +417,14 @@ const section: CinemaSection = {
       case 'E2a': {
         const c = camLerp('E2a', 'E2a', 0, P);
         ({ pos, tgt, fov } = c);
-        pos.lerp(tgt, glide(seg(t, T.so - CUT.E2, T.all - CUT.E2b)) * E2A_PUSH);
+        pos.lerp(tgt, glide(seg(t, T.so - CUT.E2, T.all - CUT.E2b)) * (P ? E2A_P.push : E2A_PUSH));
         const tile = S.log.panel.anchor('monitor');
         tgt = tile.clone();
+        if (P) {
+          pos.y -= E2A_P.drop;
+          tgt.y -= E2A_P.drop;
+          fov = E2A_P.fov;
+        }
         ap = APERTURE.close;
         focus = pos.distanceTo(tile);
         break;
@@ -543,6 +554,8 @@ const section: CinemaSection = {
     // E1: the guard's side of the frame is dark below it; the script streams across the left and middle (a light serif
     // over the light script was hard to read)
     if (shot === 'E1') return { ...VOICES, place: P ? 0.9 : E1_LYRIC.place, x: P ? 0.5 : E1_LYRIC.x, width: P ? 0.84 : E1_LYRIC.width };
+    // E2a: 9:16 on the cabinet's border under the grid (E2A_P); 16:9 still on the bottom row, under the gradND
+    if (shot === 'E2a') return { ...VOICES, place: P ? E2A_P.place : 'low' };
     // F: below the hanging tags
     if (shot === 'F') return { ...VOICES, place: P ? 0.84 : 0.91, x: P ? 0.5 : 0.62 };
     return { ...VOICES, place: P ? 0.84 : 'low' };
