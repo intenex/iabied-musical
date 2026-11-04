@@ -55,12 +55,14 @@ export const FLOODS = { half: 0.42, dim: 0.18, warm: 0.22 };
 export const SPREAD = { far: 0.6, echo: 0.9, map: 0.5, seals: 0.7, white: 0.45, lift: 0.8 };
 /** the three red waves: laps per second, how long a fan is up (s), the red band's width (u) */
 export const WAVES = { lapsPerS: 0.7, span: 0.92, width: 0.32, band: [0.12, 0.17, 0.24] as number[] };
-/** E8 waves + E9 breathe's lines: one spot for the one aerial, so nothing moves at the cut. 16:9 'high'; 9:16
+/** E8 waves + E9 breathe's lines: one spot for the one aerial, so nothing moves at the cut. 16:9 'low' (sweep 7: 'high'
+ *  made the chant's read-ahead jump up from E7's 'low' at the E7 → E8 cut, 169.49; 'low' lays it over the near stand
+ *  and the track, under the Earth); 9:16
  *  bottom-anchored at `port` (a fraction of the frame: the newest line's last row there, older lines rise above it).
  *  (sweep 7: 9:16 E9 was 0.06, the line on the frame's top edge with the scoreboard passing behind it; then 'high' in
  *  both, but as "And let…" arrived the chant's two rows rose their own height into the board, 172.2-172.45; at the
  *  bottom anchor they rise only by the new line's height and stay ~45 px under the board's foot) */
-const AERIAL_LYRICS = { land: 'high' as const, port: 0.22 };
+const AERIAL_LYRICS = { land: 'low' as const, port: 0.22 };
 /** 9:16's run from E5 nations to E9 breathe: every shot's lines at AERIAL_LYRICS.port, so no line moves at the
  *  nations → gestures → slam → gestures2 → waves cuts. (sweep 7: E6 and E7 sat at 0.1 and the slam at 'high', so
  *  "Not a pause…" jumped ~220 px at 166.27 and 167.02, and the chant's read-ahead dropped ~220 px at the E7 → E8 cut
