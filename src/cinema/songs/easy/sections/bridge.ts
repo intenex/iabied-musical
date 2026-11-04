@@ -16,6 +16,7 @@ import { PaperMind, MIND } from './bridge-mind.ts';
 import { Shore, SHORE_SKY } from './bridge-shore.ts';
 import { TURNS, bridgeTimes, type BT } from './bridge-time.ts';
 import { BRIDGE } from '../copy.ts';
+import { ease5 } from './glide.ts';
 
 /**
  * BRIDGE · "Once upon a time": the pop-up book of deep time.
@@ -44,11 +45,18 @@ const OPEN = 138.28;
  * 16:9: the closed-book shots aim this much nearer the lens (book units along z) and open the lens this much wider
  * (degrees), so the cover's lower edge rides at ~0.75 of the frame while ch2's held "...should know" is up and the dark
  * table under it holds that line and "Once upon a time..." (the cover's look in lyrics()); they used to sit on the
- * cover's border rules (mv7-01, 2026-11-04). It holds until `until` (s; the held line has gone by ~138.8), then eases
- * off by `out` (s), into the swing up to s1c that starts on "time" (139.12-140.24) and moving the same way, so the two
- * read as one move (the swing's picture speed still peaks ~37-40 px/frame, as before the lift)
+ * cover's border rules (mv7-01, 2026-11-04). It holds until the swing (COVER_SWING) starts (the held line has gone by
+ * ~138.8) and eases off on the swing's own curve, so the two are one move
  */
-const COVER_LIFT_L = { lookZ: 0.34, fov: 7, until: 138.85, out: 139.6 };
+const COVER_LIFT_L = { lookZ: 0.34, fov: 7 };
+/**
+ * the swing back from the closed book to the shore as the cover flies open on "time" (s1b -> s1c): one slow eased move
+ * (`ease5`) from `lead` (s) before "time" to the cut into the macro on "air"; the push in on the title before it
+ * (s1a -> s1b, from OPEN to 0.12 s before "time") ends on the same ease, so it hands over without a corner. It was an
+ * easeInOutCubic from 0.12 s before "time" with the lift easing off on its own (16:9 37 px/frame, kink 6.9; 9:16 39,
+ * kink 9.6; mv7-01, 2026-11-04)
+ */
+const COVER_SWING = { lead: 0.55 };
 /**
  * per turn: the wide before it holds until `wideUntil`; the crane over the turn
  * runs `craneFrom`-`craneTo`; the next page's first shot starts at `nextShot`
@@ -57,7 +65,14 @@ const COVER_LIFT_L = { lookZ: 0.34, fov: 7, until: 138.85, out: 139.6 };
  */
 const TURN1 = { wideUntil: 144.45, craneFrom: 144.35, craneTo: 145.3, nextShot: 145.75, settleFrom: 145.75, fastFrom: 144.5, fastTo: 146.2 };
 const TURN2 = { wideUntil: 152.4, craneFrom: 152.35, craneTo: 153.0, nextShot: 153.45, settleFrom: 153.4, fastFrom: 152.4, fastTo: 153.75 };
-const TURN3 = { wideUntil: 160.4, craneFrom: 160.4, craneTo: 160.9, nextShot: 161.15, settleFrom: 161.1, fastFrom: 160.45, fastTo: 161.3 };
+/**
+ * turn 3 is one slow eased crane (`ease5`, from `craneFrom` to `craneTo`) from page 3's pull back (s6c, reached at
+ * `wideUntil`) straight up and over the turning leaf onto the blank page (s8a), landing as "Once upon a time" begins,
+ * just before the push down to the point of light (from once4 + 0.3; keep `craneTo` before it). It peaks at 14 px/frame
+ * (16:9) / 25 (9:16) with no kink; it was a 0.5 s whip (160.4-160.9 via a closer overhead, then a second ease from
+ * 161.1: 67 / 106 px/frame, kinks 24 / 43; mv7-01, 2026-11-04)
+ */
+const TURN3 = { wideUntil: 160.12, craneFrom: 160.12, craneTo: 162.35, fastFrom: 160.45, fastTo: 161.3 };
 /** 9:16: page 3's cameras (s6a over the furrows, s6b into the barley, s6c the pull back) sit and aim this far along x
  *  (book units, - = left): from 0 the tall frame cut the page's 10,000 / years ago at its left edge ("0,000 / ears
  *  ago", 154.2-159.5; sweep 2026-10-31) */
@@ -236,14 +251,16 @@ class Bridge {
     // the title is read as it is sung; on "time" the cover flies open: rise back to watch the shore pop up
     const s1b: CamPose = { pos: P ? V(0.1, 5.6, 3.2) : V(0.12, 3.25, 2.85), look: V(0, 0.1, P ? 1.3 : 1.6), fov: P ? 44 : 42, ap: 0.02 };
     const s1c: CamPose = { pos: P ? V(0.3, 2.4, 6.4) : V(0.55, 1.75, 4.9), look: V(-0.05, P ? 0.75 : 0.62, 0.6), fov: P ? 46 : 38, ap: 0.022 };
-    // (16:9: the cover's lift over the closed book and into the swing: COVER_LIFT_L)
+    // the push in on the title (s1a -> s1b) hands over to the swing back (-> s1c), which starts COVER_SWING.lead before
+    // "time" as one slow eased move and runs to the hard cut into the macro on "air" (60 ms ahead of the word)
+    const swing = ease5(seg(t, T.time1 - COVER_SWING.lead, T.air - 0.06));
+    // (16:9: the cover's lift over the closed book, easing off on the swing's curve: COVER_LIFT_L)
     const lift = (c: CamPose): CamPose => {
-      const k = P ? 0 : 1 - smooth(seg(t, COVER_LIFT_L.until, COVER_LIFT_L.out));
+      const k = P ? 0 : 1 - swing;
       return k ? { ...c, look: c.look.clone().setZ(c.look.z + COVER_LIFT_L.lookZ * k), fov: c.fov + COVER_LIFT_L.fov * k } : c;
     };
-    if (t < T.time1 - 0.12) return lift(mix(s1a, s1b, smooth(seg(t, OPEN, T.time1 - 0.12))));
-    // hard cut into the macro on "air" (60 ms ahead of the word)
-    if (ft < T.air - 0.06) return lift(mix(s1b, s1c, easeInOutCubic(seg(t, T.time1 - 0.12, T.air - 0.06))));
+    const title = mix(s1a, s1b, ease5(seg(t, OPEN, T.time1 - 0.12)));
+    if (ft < T.air - 0.06) return lift(mix(title, s1c, swing));
     // hard cut on "poison" (80 ms ahead of the word)
     if (ft < T.poison - 0.08) return mix(s2a, s2b, smooth(seg(t, T.air - 0.06, T.poison - 0.08)));
     if (t < T.and1 + 0.3) return mix(s2c, s2d, smooth(seg(t, T.poison - 0.08, T.and1 + 0.3)));
@@ -287,13 +304,12 @@ class Bridge {
       m.ap = 0.009;
       return m;
     }
-    if (t < TURN3.wideUntil) return mix(s6b, s6c, easeInOutCubic(seg(t, T.and3, T.same3 + 0.25)));
-    // S7 · turn 3 (the fastest): straight up and over; the city folds flat; the blank page
-    const turnC: CamPose = { pos: P ? V(0.1, 5.2, 3.6) : V(0.2, 4.5, 3.4), look: V(0, 0.35, 1.1), fov: P ? 48 : 40, ap: 0.025 };
+    // (the pull back on ease5: easeInOutCubic peaked at 3x its mean speed with a corner, 9:16 55 px/frame)
+    if (t < TURN3.wideUntil) return mix(s6b, s6c, ease5(seg(t, T.and3, T.same3 + 0.25)));
+    // S7 · turn 3: one slow crane straight up and over the turning leaf (the city folds flat) onto the blank page
     const s8a: CamPose = { pos: P ? V(0.0, 5.4, 3.9) : V(0.0, 4.4, 3.9), look: V(0, 0.15, 1.2), fov: P ? 46 : 38, ap: 0.02 };
     const s8b: CamPose = { pos: P ? V(0.1, 0.5, 2.8) : V(0.15, 0.4, 2.7), look: V(0, P ? 0.2 : 0.12, 1.2), fov: P ? 42 : 34, ap: 0.012, focus: 1.53 };
-    if (t < TURN3.nextShot) return mix(s6c, turnC, easeInOutCubic(seg(t, TURN3.craneFrom, TURN3.craneTo)));
-    if (t < T.once4) return mix(turnC, s8a, easeInOutCubic(seg(t, TURN3.settleFrom, T.once4)));
+    if (t < T.once4 + 0.3) return mix(s6c, s8a, ease5(seg(t, TURN3.craneFrom, TURN3.craneTo)));
     // S8 · "Once upon a time": the blank page; on "time" a point of light; push down to it
     if (t < T.humanity - 0.45) return mix(s8a, s8b, easeInOutCubic(seg(t, T.once4 + 0.3, T.humanity - 0.45)));
     // S9 · grazing the page at its edge (the brink); rise over it on "brink"; then the whole mind, outgrowing the city
