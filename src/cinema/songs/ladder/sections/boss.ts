@@ -114,6 +114,17 @@ const CAM_X_OFF = 0;
 const RIVAL_CHEST_Y = 1.25;
 /** S5's lyric in 16:9: its anchor (fraction of the frame's height; 'low' is 0.86) and width (fraction; default 0.72) */
 const S5_LYRIC = { place: 0.9, width: 0.82 };
+/** S3's lyric in 16:9 (the badge's close, "I'm eighty percent sure…"): its anchor. Sweep 7 (mv7-17p): at 'low' (0.86)
+ *  the plate's top cut across the badge's outer ring at 76-77 s, the hero hidden by its own line; at 0.9 the ring
+ *  still touched it at the push's end (77.5); 0.92 keeps the ring clear and the plate ~54 px off the frame's foot */
+const S3_LYRIC = { place: 0.92 };
+/** S3 -> S4's hand-off ("...tame the blast" -> "So it's my duty...", 77.4-77.9), both aspects. Sweep 7 (mv7-17q): the
+ *  next line arrived 0.4 s early as more rows (16:9 two, 9:16 four) and the taller plate covered the bottom of the
+ *  badge's ring in S3's last 0.4 s; now S3's look sets the kit's `clearFirst`, so the newer line swaps in place on the
+ *  plate (16:9 one row, 9:16 two), and S2's line is gone at S3's cut instead of fading over the badge. S4 keeps
+ *  `clearFirst` for `hold` s after its cut, past the older line's usual window and the plate's settle (~0.5 s), so that
+ *  line can't come back over the crane; S4's own hand-off to S5 ("Flip...") is the usual one */
+const S3_SWAP = { hold: 0.7 };
 /** S5's 16:9 framing: the push in (m) and the aim's height over the badge's centre (m). Sweep 7: at 0.2 / +0.06 the
  *  push grew the badge until the two-row read-ahead's plate touched EVERYONE's bottom at 84.2; now the badge sits
  *  higher and nearer its own size, EVERYONE well clear of the plate; in 9:16 (`paimY`, was +0.06) the badge rises
@@ -479,7 +490,9 @@ const section: CinemaSection = {
     // (S5, 16:9: a little lower and wider, so the next line's pre-roll is one row and never climbs over EVERYONE
     //  on the badge in the shot's last moments)
     if (s === 'S5' && !ctx.cin.portrait) return { ...CLIMB, place: S5_LYRIC.place, width: S5_LYRIC.width };
-    if (s === 'S3' || s === 'S5') return { ...CLIMB, place: 'low' };
+    if (s === 'S3') return { ...CLIMB, place: ctx.cin.portrait ? 'low' : S3_LYRIC.place, clearFirst: true };
+    if (s === 'S4' && t < T.so + S3_SWAP.hold) return { ...CLIMB, place: 'high', clearFirst: true };
+    if (s === 'S5') return { ...CLIMB, place: 'low' };
     return { ...CLIMB, place: 'high' };
   },
 };
