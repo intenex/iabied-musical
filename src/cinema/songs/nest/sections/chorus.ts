@@ -62,7 +62,8 @@ const LYRIC_P = { arrows: 0.925, name: 0.62 };
  * ARROWS (ch1, ch2): the lyric's place per aspect, HERE's own (0.9 / 0.88), so the hand-off's two-line stack doesn't
  * jump at the ARROWS -> HERE cut (it went 0.88 -> 0.9 in 16:9, 0.925 -> 0.88 in 9:16); the landing frame stands the
  * instruments higher (ch-shots ARROWS_LIFT), so "They were never aiming here" sits on the clear sky under their bases.
- * ch3 keeps 0.88 / LYRIC_P.arrows. ?cnarrlyr=l=0.88;p=0.925 = before (with ?cnarrlift=l=0;p=0)
+ * ch3's 16:9 takes it too (its instrument stands in the corner: ch-shots GROWN_ARROWS_R); ch3's 9:16 keeps
+ * LYRIC_P.arrows. ?cnarrlyr=l=0.88;p=0.925 = before (with ?cnarrlift=l=0;p=0)
  */
 const ARROWS_LYRIC: Record<string, number> = { l: 0.9, p: 0.88 };
 {
@@ -164,9 +165,10 @@ const section: CinemaSection = {
       case 'needle':
         return { place: P ? 0.88 : 0.9, theme, pulse };
       case 'arrows':
-        // under the two instruments' bases; ch1/ch2 at HERE's place (ARROWS_LYRIC), ch3 its own
-        if (S.T.v < 2) return { place: P ? ARROWS_LYRIC.p : ARROWS_LYRIC.l, theme, pulse };
-        return { place: P ? LYRIC_P.arrows : 0.88, theme, pulse };
+        // under the two instruments' bases at HERE's place (ARROWS_LYRIC); ch3's 9:16 its own (under the grown
+        // mind's base, which stands where 0.88 would cross it)
+        if (S.T.v < 2 || !P) return { place: P ? ARROWS_LYRIC.p : ARROWS_LYRIC.l, theme, pulse };
+        return { place: LYRIC_P.arrows, theme, pulse };
       case 'name':
       case 'sweep':
         // portrait: in the clear sky between the drawing (top) and the instrument (bottom); landscape: under the instrument
