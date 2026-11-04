@@ -84,12 +84,14 @@ const BOARD_ARC = {
 /** 9:16: the sky shots' (J, R, A) lines bottom-anchored at this fraction of the frame, over the west stand's top tier
  *  (sweep 7: 'high' hung a two-row line's second row on the tier's top edge: over MAKES at 129.6, CATS | DOGS at 133.9) */
 const PORT_HIGH = 0.19;
-/** the shots whose lines sit 'low' (the rest in the sky: 16:9 'high', 9:16 PORT_HIGH). 16:9: the seam close, the aerial
- *  (the west stand's patchwork fills its top), the board (the north stand under its foot) and the marching shot.
+/** the shots whose lines sit 'low' (the rest in the sky: 16:9 'high', 9:16 PORT_HIGH). 16:9: every shot after J: the
+ *  seam close, R's high wide and A's pitchside (over the dark pitch), the aerial (the west stand's patchwork fills its
+ *  top), the board (the north stand under its foot) and the marching shot (sweep 7: R and A were 'high', so "…on
+ *  robots" jumped up at the S → R cut, 128.88, and "…on anything" down at the A → W cut, 134.16; no line crosses J → S).
  *  9:16: the seam close only (sweep 7: 'low' laid "But that we'd rather live…" on the marching shot's front people's
  *  shoulders, 139.5, and the line crosses the W → O and O → M cuts, so the three went into the sky together; that
  *  also ends the jump at the A → W cut, "anything", and lands the quarter's first line near its 'high') */
-const LOW_SHOTS = { land: ['S', 'M', 'W', 'O'], port: ['S'] } as { land: ShotId[]; port: ShotId[] };
+const LOW_SHOTS = { land: ['S', 'R', 'A', 'W', 'O', 'M'], port: ['S'] } as { land: ShotId[]; port: ShotId[] };
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
