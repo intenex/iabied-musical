@@ -20,7 +20,7 @@ import { drawChorusHud } from './ch-hud.ts';
  * nests we'd say are correct, but they're steering to a different destination";
  * "the aliens were never aiming for our destination in the first place".
  *
- * Shots (each cuts CUT_LEAD before its line's first word; staging in ch-shots.ts):
+ * Shots (each cuts CUT_LEAD before its line's first word, NEEDLE, NAME and ARROWS HANDOFF.cut; staging in ch-shots.ts):
  *   STEER  "Smart is how you steer"        macro on the instrument: the SMART lever pushes up on
  *                                           "Smart"; the trail across the sky grows longer,
  *                                           straighter, brighter; SMART = ENGINE
@@ -71,6 +71,34 @@ const ARROWS_LYRIC: Record<string, number> = { l: 0.9, p: 0.88 };
   if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in ARROWS_LYRIC) ARROWS_LYRIC[k] = Number(v); }
 }
 /**
+ * HAND-OFF CUTS (mv7-06o): NEEDLE, NAME and ARROWS cut `cut` before their line's first word (the other shots cut
+ * CUT_LEAD), and nothing is on screen at those cuts: the line before goes by the cut (the look's goneBy) and the
+ * incoming line waits for the cut (clearFirst: it arrives 0.2 s before its first word, at the cut, and fades in on the
+ * new shot). The three shots keep their own lyric places (9:16 STEER 0.86, NEEDLE 0.88, NAME/SWEEP 0.62, ARROWS 0.88 /
+ * ch3 0.925; 16:9 0.88, 0.9, 0.92, 0.9), and the incoming line used to be drawn ~0.3 s at the old shot's place and jump
+ * at the cut (9:16 0.88 <-> 0.62 at NEEDLE -> NAME and SWEEP -> ARROWS, ~500 px; STEER -> NEEDLE 38 px; 16:9 22 px).
+ * The looks set both from `from` after the older line's first word to `upto` after the newer line's (the older line's
+ * own vanish falls before then, so it can't come back when they stop). NAME -> SWEEP (one place) and ARROWS -> HERE
+ * (ARROWS_LYRIC) keep the kit's stacked hand-off. ?cnhand=0 = before
+ */
+const HANDOFF: Record<string, number> = { on: 1, cut: 0.2, from: 0.3, upto: 0.3 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnhand') : null;
+  if (q !== null) HANDOFF.on = Number(q);
+}
+/** the hand-off cuts: each shot's line (T.L index); the line before it is the older one */
+const HANDOFF_AT: Partial<Record<Shot, number>> = { needle: 1, name: 2, arrows: 4 };
+const cutLead = (shot: Shot) => (HANDOFF.on && HANDOFF_AT[shot] !== undefined ? HANDOFF.cut : CUT_LEAD);
+/** the look's hand-off keys at t: clearFirst and goneBy (the cut) around a hand-off cut, nothing elsewhere */
+function handoffLook(T: ChorusTimes, t: number): { clearFirst?: boolean; goneBy?: number } {
+  if (!HANDOFF.on) return {};
+  for (const i of Object.values(HANDOFF_AT)) {
+    if (i === undefined) continue;
+    if (t >= T.L[i - 1] + HANDOFF.from && t < T.L[i] + HANDOFF.upto) return { clearFirst: true, goneBy: T.L[i] - HANDOFF.cut };
+  }
+  return {};
+}
+/**
  * STEER, 16:9: the lyric's centre x. At 0.36 "Smart is how you steer" lay across the instrument's pedestal (ch1, ch2
  * brass, ch3 light); at the right it stands in the clear sky under SMART = ENGINE (ch3 SMART: MAX).
  * ?cnsteerlyr=lx=0.36 = before
@@ -94,10 +122,10 @@ function buildState(ctx: SectionCtx): State {
   const T = chorusTimes(ctx);
   const S: { t0: number; shot: Shot }[] = [
     { t0: T.start, shot: 'steer' },
-    { t0: T.L[1] - CUT_LEAD, shot: 'needle' },
-    { t0: T.L[2] - CUT_LEAD, shot: 'name' },
-    { t0: T.L[3] - CUT_LEAD, shot: 'sweep' },
-    { t0: T.L[4] - CUT_LEAD, shot: 'arrows' },
+    { t0: T.L[1] - cutLead('needle'), shot: 'needle' },
+    { t0: T.L[2] - cutLead('name'), shot: 'name' },
+    { t0: T.L[3] - cutLead('sweep'), shot: 'sweep' },
+    { t0: T.L[4] - cutLead('arrows'), shot: 'arrows' },
     { t0: T.L[6] - CUT_LEAD, shot: 'here' },
   ];
   const spans = S.map((s, i) => ({ shot: s.shot, t0: s.t0, t1: S[i + 1]?.t0 ?? T.end }));
@@ -159,24 +187,26 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * (S.T.v === 0 ? 0.5 : 0.8));
     const theme = S.T.v === 2 && sp.shot !== 'here' ? 'blue' : 'night';
+    // the hand-off cuts: nothing on screen at NEEDLE's, NAME's and ARROWS' cuts (HANDOFF)
+    const h = handoffLook(S.T, t);
     switch (sp.shot) {
       case 'steer':
-        return { place: P ? 0.86 : 0.88, x: P ? 0.5 : STEER_LYRIC.lx, theme, pulse };
+        return { ...h, place: P ? 0.86 : 0.88, x: P ? 0.5 : STEER_LYRIC.lx, theme, pulse };
       case 'needle':
-        return { place: P ? 0.88 : 0.9, theme, pulse };
+        return { ...h, place: P ? 0.88 : 0.9, theme, pulse };
       case 'arrows':
         // under the two instruments' bases at HERE's place (ARROWS_LYRIC); ch3's 9:16 its own (under the grown
         // mind's base, which stands where 0.88 would cross it)
-        if (S.T.v < 2 || !P) return { place: P ? ARROWS_LYRIC.p : ARROWS_LYRIC.l, theme, pulse };
-        return { place: LYRIC_P.arrows, theme, pulse };
+        if (S.T.v < 2 || !P) return { ...h, place: P ? ARROWS_LYRIC.p : ARROWS_LYRIC.l, theme, pulse };
+        return { ...h, place: LYRIC_P.arrows, theme, pulse };
       case 'name':
       case 'sweep':
         // portrait: in the clear sky between the drawing (top) and the instrument (bottom); landscape: under the instrument
-        return { place: P ? LYRIC_P.name : 0.92, theme, pulse };
+        return { ...h, place: P ? LYRIC_P.name : 0.92, theme, pulse };
       case 'here':
-        return { place: P ? 0.88 : 0.9, theme, pulse };
+        return { ...h, place: P ? 0.88 : 0.9, theme, pulse };
       default:
-        return { place: P ? 0.86 : 0.88, theme, pulse };
+        return { ...h, place: P ? 0.86 : 0.88, theme, pulse };
     }
   },
 };
