@@ -190,7 +190,7 @@ export class ChildCloud {
           float facing = dot(nV, V);
           float lit = clamp(dot(nrm, uKey), 0.0, 1.0);
           float wrapL = clamp(dot(nrm, uKey)*0.5 + 0.5, 0.0, 1.0);
-          float rim = pow(1.0 - abs(facing), 4.0);
+          float rim = pow(max(1.0 - abs(facing), 0.0), 4.0);
           vec3 bone = vec3(0.93, 0.89, 0.82);
           vec3 cher = vec3(0.3, 0.58, 1.6);
           vec3 col = bone * (0.02 + 1.7*lit*lit + 0.05*wrapL) + cher * rim * 0.6 * (0.3 + 0.7*(1.0 - lit));
