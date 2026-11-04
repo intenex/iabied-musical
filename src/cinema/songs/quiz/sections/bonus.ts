@@ -84,6 +84,10 @@ const THICK_TAIL = 0.6;
 const DOME_LEAD = 0.5;
 /** 9:16: where the skeptic's "The soil!" / "The sunlight!" sit (above his head, clear of the nameplate) */
 const SKEPTIC_LYRIC_P = 0.12;
+/** 16:9 B8 (THE FLOOR, the oak behind): the read-along in two rows on the right, over the dark deck under the skeptic's
+ *  podium (sweep 7: at 'low' "It spins the air to wood, a factory run on sun!" crossed the soft THE FLOOR: ALREADY DONE
+ *  sign's lit letters, 120.2-121.0). Changes on the cut into B8 */
+const B8_LYRIC_L = { place: 0.93, x: 0.78, width: 0.38 };
 /** the sirens: standing on the tote board's cabinet top between its DING lamps (x ±1.55) and the bell, clear of the
  *  striker (x -0.4): board-local x from its centre, on the top's mid-depth (TOTE_TOP); on from the start, out by "tree".
  *  Sweep 7: they stood at x ±1.75 on the flaps' plane, inside the DING lamps, 23 cm past the cabinet's front face and
@@ -542,6 +546,7 @@ const section: CinemaSection = {
     if (s === 'B2') return { ...VOICES, place: P ? 0.86 : 'low' };
     // 9:16: the podium's nameplate and score fill the lower frame; his words go above his head instead
     if (s === 'B4') return { ...VOICES, place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
+    if (s === 'B8' && !P) return { ...VOICES, ...B8_LYRIC_L };
     return { ...VOICES, place: P ? 0.86 : 'low' };
   },
 };
