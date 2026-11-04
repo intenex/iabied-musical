@@ -29,7 +29,7 @@ function holoMat(alpha: number, k = 1) {
       void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `uniform float uA, uK, uT; uniform vec3 uCol; varying vec3 vN; varying vec3 vV; varying vec3 vP;
       void main(){
-        float fr = pow(1.0 - abs(dot(vN, vV)), 1.8);
+        float fr = pow(max(1.0 - abs(dot(vN, vV)), 0.0), 1.8);
         float scan = 0.65 + 0.35 * smoothstep(0.3, 0.0, abs(fract(vP.y*40.0 - uT*0.8) - 0.5));
         gl_FragColor = vec4(uCol * (0.08 + 1.4*fr) * scan * uA * uK, 1.0);
       }`,

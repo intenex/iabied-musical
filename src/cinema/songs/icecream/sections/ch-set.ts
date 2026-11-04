@@ -159,7 +159,7 @@ export class BubbleRim {
         void main(){
           vec3 n = normalize(vN);
           float nv = abs(dot(n, normalize(vV)));
-          float rim = pow(1.0 - nv, 3.0);
+          float rim = pow(max(1.0 - nv, 0.0), 3.0);
           // thin-film: pink → mint → lilac round the edge
           float ph = (1.0 - nv) * 7.0 + n.y * 2.0 + uT * 0.4;
           vec3 film = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + ph * 0.18));

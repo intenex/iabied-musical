@@ -86,7 +86,7 @@ export class BokehLights {
           vec2 c = gl_PointCoord - 0.5; float r = length(c)*2.0; if(r > 1.0) discard;
           // a lens's bokeh: flat with a slightly brighter rim, a little onion ring; in focus a soft point
           float disc = 0.8 + 0.25*smoothstep(0.62, 0.95, r);
-          float fall = mix(pow(1.0 - r, 2.0), disc, vSoft) * (1.0 - smoothstep(0.9, 1.0, r));
+          float fall = mix(pow(max(1.0 - r, 0.0), 2.0), disc, vSoft) * (1.0 - smoothstep(0.9, 1.0, r));
           gl_FragColor = vec4(vC * fall, 1.0);
         }`,
       transparent: true,

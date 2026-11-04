@@ -140,7 +140,7 @@ void main(){
   float ga;
   vec2 e = vec2(0.0015, 0.0);
   vec3 n = normalize(vec3(field(p + e.xyy, ga) - field(p - e.xyy, ga), field(p + e.yxy, ga) - field(p - e.yxy, ga), field(p + e.yyx, ga) - field(p - e.yyx, ga)));
-  float fr = pow(1.0 - abs(dot(n, -rd)), 3.0);
+  float fr = pow(max(1.0 - abs(dot(n, -rd)), 0.0), 3.0);
   vec3 L = normalize(vec3(0.3, 1.0, 0.2));
   float sp = pow(max(dot(reflect(rd, n), L), 0.0), 40.0);
   float band = 0.5 + 0.5 * sin(dot(p, vec3(9.0, 13.0, 7.0)) + uTime * 1.5);

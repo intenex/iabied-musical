@@ -160,10 +160,10 @@ void main(){
     hitW = uC + uR * (transpose(uQi) * (o + d*tHit));
     // atmosphere: a rim that thickens toward the limb, lit on the day side
     float ndv = clamp(dot(p, V), 0.0, 1.0);
-    float limb = pow(1.0 - ndv, 5.0);
+    float limb = pow(max(1.0 - ndv, 0.0), 5.0);
     float lit = smoothstep(-0.25, 0.3, dot(p, S));
     // aerial haze: thin overhead, a blue veil toward the limb
-    float haze = pow(1.0 - ndv, 2.2) * 0.35;
+    float haze = pow(max(1.0 - ndv, 0.0), 2.2) * 0.35;
     vec3 atm = vec3(0.25, 0.55, 1.0) * (limb * 0.9 + haze * 0.25) * lit + vec3(1.0, 0.5, 0.25) * limb * 0.35 * exp(-pow(dot(p, S)/0.12, 2.0));
     col = mix(surf, surf * 0.6 + vec3(0.06, 0.12, 0.22) * lit, haze * 0.6) + atm * uAtmo;
   } else if(da > 0.0){
