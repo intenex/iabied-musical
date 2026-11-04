@@ -83,6 +83,15 @@ const A_PUSH_END = 0.25;
 const A_PUSH_LOG = 1;
 /** A: the push's ease: smooth() peaks at 1.5x its mean speed (easeInOutCubic, the crane's ease, peaks at 3x) */
 const A_PUSH_EASE = smooth;
+/**
+ * A: the close push aims this far (m) below the heap's centre by its end (per aspect), so the heap sits above the
+ * lyric: at 0 the woven rim grew down into "But look how far we've come" (16:9, 106-109). ?cnv3aim=l=0;p=0 = before
+ */
+const A_AIM_DROP: Record<string, number> = { l: 0.08, p: 0 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3aim') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in A_AIM_DROP) A_AIM_DROP[k] = Number(v); }
+}
 /** C: the tilt up to the sky turns the lens's view direction evenly (1); 0 eases the aim point instead, which bunched
  *  the turn into its first half second (round 3: 48 px/frame in 9:16 at 117.6, 41 in 16:9) */
 const C_TILT_DIR = 1;
@@ -98,6 +107,16 @@ const OLD_WALK = 0.75;
 const FLIGHT_BLEND = { lift: 0.12, fly: 0.22, land: 0.15, perch: 0.3 };
 /** B: the old bird's two hops to the heap: takeoffs (s after "someone") */
 const OLD_HOPS: [number, number] = [-0.12, 0.16];
+/**
+ * B, 9:16: the frame from the heap's end. `back` scales the camera's offset from the rows' middle (a dolly out),
+ * `ax` moves the aim toward the camera along the slab (m; the picture rises), `fov` the lens. At 1 / 0 / 44 the emptied
+ * woven nest filled the bottom of the frame under "Till someone laid out seven rows". ?cnv3bp=back=1;ax=0;fov=44 = before
+ */
+const B_FRAME_P: Record<string, number> = { back: 1.2, ax: 0.3, fov: 44 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnv3bp') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in B_FRAME_P) B_FRAME_P[k] = Number(v); }
+}
 /** B: the glow drains over [wall1 + DRAIN_LAG, wallEnd + DRAIN_TAIL] */
 const DRAIN_LAG = 0.35;
 const DRAIN_TAIL = 0.15;
@@ -357,7 +376,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const pos = L[0].clone().lerp(L[1], k1).lerp(L[2], f2).lerp(L[3], k3).add(F);
       // from the moon over the valley, tilting down onto the grand nest
       const t0 = F.clone().add(A_SKY);
-      const tgt = t0.lerp(nest, k1).add(V(0, 0.02 * k2, 0));
+      const tgt = t0.lerp(nest, k1).add(V(0, (0.02 - A_AIM_DROP[P ? 'p' : 'l']) * k2, 0));
       const dist = pos.distanceTo(nest);
       return { pos, tgt, fov: P ? lerp(lerp(58, 50, k1), 46, k2) : lerp(lerp(38, 32, k1), 34, k2), focus: dist, ap: lerp(0.0, P ? 0.016 : 0.02, k1) * lerp(1, 0.55, k2) };
     }
@@ -366,9 +385,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const M = F.clone().add(V(NEST_X + 0.55, SLAB_TOP, 0));
       if (P) {
         // 9:16: from the heap's end, so the 13-long rows run up the frame
-        const pos = M.clone().add(V(lerp(-1.75, -1.6, u), lerp(1.95, 1.8, u), lerp(0.42, 0.36, u)));
-        const tgt = M.clone().add(V(0.16, 0, -0.02));
-        return { pos, tgt, fov: 44, focus: pos.distanceTo(M.clone().add(V(0.4, 0, 0))), ap: 0.008 };
+        const pos = M.clone().add(V(lerp(-1.75, -1.6, u), lerp(1.95, 1.8, u), lerp(0.42, 0.36, u)).multiplyScalar(B_FRAME_P.back));
+        const tgt = M.clone().add(V(0.16 - B_FRAME_P.ax, 0, -0.02));
+        return { pos, tgt, fov: B_FRAME_P.fov, focus: pos.distanceTo(M.clone().add(V(0.4, 0, 0))), ap: 0.008 };
       }
       // pan with the stones: from the heap to the rectangle as it fills
       const pan = smooth(seg(t, ROWS[1], ROWS[ROWS.length - 1] + 0.3)) * B_PAN;
