@@ -99,7 +99,7 @@ export class Book {
           ${SHADOW_OUT}
           vec3 n = normalize(vN); vec3 V = normalize(cameraPosition - vW);
           vec3 L; vec3 E = lampAt(vW, L);
-          vec3 col = vec3(0.01) * E * max(dot(n, L), 0.0) + uRimCol * pow(1.0 - abs(dot(n, V)), 4.0) * 0.2;
+          vec3 col = vec3(0.01) * E * max(dot(n, L), 0.0) + uRimCol * pow(max(1.0 - abs(dot(n, V)), 0.0), 4.0) * 0.2;
           gl_FragColor = vec4(fogMix(col, vW), 1.0);
         }`,
     });

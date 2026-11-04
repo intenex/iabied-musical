@@ -566,7 +566,7 @@ vec3 room(vec3 ro, vec3 rd, out float tHit, bool shadows, out vec3 hitP, out int
     // glossy: the lamp's hot spot in the lacquer
     vec3 h = normalize(normalize(uLamp - p) + V);
     col += uLampCol * pow(max(dot(n, h), 0.0), 260.0) * lampCone(p) * 2.5;
-    float fr = 0.04 + 0.96*pow(1.0 - max(dot(n, V), 0.0), 5.0);
+    float fr = 0.04 + 0.96*pow(max(1.0 - max(dot(n, V), 0.0), 0.0), 5.0);
     col += vec3(0.01, 0.011, 0.014) * fr;
     // the edge: a bright bevel line
     col += BONE * exp(-pow(p.x/0.012, 2.0)) * length(L) * 0.25;
@@ -583,7 +583,7 @@ vec3 room(vec3 ro, vec3 rd, out float tHit, bool shadows, out vec3 hitP, out int
     float grain = 0.85 + 0.15*smoothstep(0.3, 0.7, abs(fract(g) - 0.5)*2.0) * (0.5 + 0.5*vnoise(vec3(p.x*0.8, 0.0, p.z*4.0)));
     vec3 alb = vec3(0.038, 0.027, 0.02) * grain * (1.0 - 0.6*seam);
     col = alb * (L + 0.004);
-    float fr = 0.03 + 0.97*pow(1.0 - max(dot(n, V), 0.0), 5.0);
+    float fr = 0.03 + 0.97*pow(max(1.0 - max(dot(n, V), 0.0), 0.0), 5.0);
     vec3 h = normalize(normalize(uLamp - p) + V);
     col += uLampCol * pow(max(dot(n, h), 0.0), 90.0) * lampCone(p) * 0.4 * fr * 6.0;
     // distance falloff into the dark

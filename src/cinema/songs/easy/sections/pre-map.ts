@@ -555,7 +555,7 @@ export class FoldPaper {
           vec3 col = alb * (uAmb + uKeyCol * (0.25 + 0.75 * dif) * uKeyI);
           col += vec3(0.9, 0.86, 0.78) * through * trans * 0.4;
           // a soft sheen at grazing angles
-          col += vec3(0.25, 0.27, 0.3) * pow(1.0 - abs(dot(n, v)), 4.0) * 0.3;
+          col += vec3(0.25, 0.27, 0.3) * pow(max(1.0 - abs(dot(n, v)), 0.0), 4.0) * 0.3;
           gl_FragColor = vec4(col * uFade, 1.0);
         }`,
     });

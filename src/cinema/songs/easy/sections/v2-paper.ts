@@ -634,7 +634,7 @@ export class Sheet {
           #ifdef OCC
           col *= occAO(vW);
           #endif
-          col += vec3(0.2, 0.22, 0.25) * pow(1.0 - abs(dot(n, v)), 5.0) * 0.3;
+          col += vec3(0.2, 0.22, 0.25) * pow(max(1.0 - abs(dot(n, v)), 0.0), 5.0) * 0.3;
           float d = length(cameraPosition - vW);
           col = mix(col, uFog, 1.0 - exp(-d * uFogD));
           gl_FragColor = vec4(col, tx.a * uAlpha);
