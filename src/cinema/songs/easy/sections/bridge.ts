@@ -94,6 +94,10 @@ const P2_CALLOUTS = { plantsUntil: 152.4, plantsOut: 152.1 };
 const P3_CALLOUTS = { farmsUntil: 160.5, farmsOut: 160.2 };
 /** the blank page (page 4) is up: the lyric moves to the top of frame */
 const BLANK_PAGE_AT = 161.3;
+/** 9:16: page 3's read-along (from the end of turn 2 to the blank page) sits this high (0..1 of the frame), on the
+ *  barley above the page's blurred print; at 'low' (0.83) its lower half touched the print in the pull back (159.3-160.0;
+ *  mv7-01, 2026-11-04) */
+const P3_LYRIC_P = 0.79;
 /** page 4: where the ghost of the city stands (behind the mind's back strip) and the mind's inner light (page s) */
 const MIND_GHOST_S = 0.55;
 const MIND_GLOW_S = 0.73;
@@ -545,6 +549,7 @@ class Bridge {
     const T2 = this.T;
     const wide = (t > T2.and1 + 0.6 && t < TURN1.fastFrom) || (t > T2.and2 + 0.9 && t < TURN2.fastFrom);
     if (P && wide) return { theme: 'night', place: 'low' };
+    if (P && t > TURN2.fastTo) return { theme: 'paper', place: P3_LYRIC_P };
     // the lock: keep the page's stamp (right of the text) clear
     if (!P && wide) return { theme: 'paper', place: 'low', x: 0.4 };
     return { theme: 'paper', place: 'low' };
