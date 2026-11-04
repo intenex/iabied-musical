@@ -33,8 +33,19 @@ const INK = '#ffffff';
 /** the gas flame's tongues: per side, from x0 to x1 (kettle units, out from the base's centre), height and flicker */
 export const FLAME = { n: 5, x0: 0.8, x1: 1.16, h: 0.17, hv: 0.08 };
 /** the steam's ceiling: the plate's inner frame line, this far below region A's top (page units; see drawPrint):
- *  the steam may break over the running head (a catalogue cut's licence) but never out of the plate */
+ *  the steam may break over the running head (a catalogue cut's licence) but never out of the plate; the same inset
+ *  from region A's right side bounds it there */
 const STEAM_CEIL = 0.046;
+/** the running head's rule: this far below region A's top (page units; drawPrint) */
+const HEAD_RULE = 0.1;
+/**
+ * The rule breaks behind the steam (sweep 7, mv7-14 pass 13): it ran straight through each puff's open middle and the
+ * whistle's jet; an engraver stops a line short of what stands in front of it. Each puff's silhouette (its lobes'
+ * discs and its middle) and the jet's wedge, grown by `pad` × the steam's line, knock the print out on the anim layer
+ * (black = paper, PAGE_FRAG), only in a band `band` page units each side of the rule (the head's type and the rest of
+ * the plate keep), fading with the puff.
+ */
+const KNOCK = { pad: 1.6, band: 0.008 };
 export const STEAM = { life: 2.4, r0: 0.1, r1: 0.42, drift: 0.12, rise: 1.7, line: 0.0034 };
 
 const PAGE_FRAG = /* glsl */ `
@@ -48,7 +59,12 @@ const PAGE_FRAG = /* glsl */ `
     vec2 p = vP;
     float ink = texture2D(tPrint, vUv).a;
     vec2 a = (p - uAnimRect.xy) / uAnimRect.zw;
-    if (a.x >= 0.0 && a.x <= 1.0 && a.y >= 0.0 && a.y <= 1.0) ink = max(ink, texture2D(tAnim, a).a);
+    // the anim layer: white is ink (steam, flame, whistle, testimonial); black is paper knocked out of the print under
+    // it (KNOCK: the running head's rule breaks behind the steam)
+    if (a.x >= 0.0 && a.x <= 1.0 && a.y >= 0.0 && a.y <= 1.0) {
+      vec4 an = texture2D(tAnim, a);
+      ink = max(ink * (1.0 - an.a * (1.0 - an.r)), an.a * an.r);
+    }
     vec2 e = (p - uEndRect.xy) / uEndRect.zw;
     if (e.x >= 0.0 && e.x <= 1.0 && e.y >= 0.0 && e.y <= 1.0) {
       vec3 c = texture2D(tEnd, e).rgb;
@@ -219,8 +235,9 @@ export class Page {
       const hw = 0.88 * u, hh = 0.04 * u;
       drawFitted(c, fitText(c, OUTRO.head, { x: hx0, y: hy, w: hw * 0.6, h: hh }, f('pc/outro/head', hh * 0.8, { align: 'left' })));
       drawFitted(c, fitText(c, OUTRO.folio, { x: hx0 + hw * 0.6, y: hy, w: hw * 0.4, h: hh }, f('pc/outro/folio', hh * 0.8, { align: 'right' })));
-      const [rx0, ry] = this.P(-0.44, yh - 0.025);
-      const [rx1] = this.P(0.44, yh - 0.025);
+      const ruleY = RA.cy + RA.h / 2 - HEAD_RULE;
+      const [rx0, ry] = this.P(-0.44, ruleY);
+      const [rx1] = this.P(0.44, ruleY);
       c.lineWidth = u * 0.0018;
       c.beginPath();
       c.moveTo(rx0, ry);
@@ -416,14 +433,17 @@ export class Page {
           }
         }
     }
-    // ---- steam and the whistle stay inside the plate's frame (the billows thin out as they reach it)
+    // ---- steam and the whistle stay inside the plate's frame (the billows thin out as they reach its top; at its right
+    // side, which 9:16's puffs reach, they end at the inner hairline: they ran out over both frame lines)
     const ruleY = STEAM_CEIL * u;
     c.save();
     c.beginPath();
-    c.rect(0, ruleY, W, H - ruleY);
+    c.rect(0, ruleY, W - STEAM_CEIL * u, H - ruleY);
     c.clip();
     // ---- steam puffs: billows of engraved curls rising from the spout
     const [sx, sy] = this.A(o.spout.x, o.spout.y);
+    const lw = Math.max(2.4, u * STEAM.line);
+    const puffs: { px: number; py: number; r: number; seed: number; alpha: number }[] = [];
     for (let i = 0; i < o.puffs.length; i++) {
       const a = t - o.puffs[i];
       if (a < 0 || a > STEAM.life) continue;
@@ -433,16 +453,46 @@ export class Page {
       const px = sx + (0.1 + STEAM.drift * k + 0.1 * Math.sin(seed)) * s * u;
       const py = sy - (0.12 + STEAM.rise * k) * s * u;
       const under = clamp01((py - r * 0.5 - ruleY) / (0.05 * u));
-      c.globalAlpha = Math.min(1, a * 6) * Math.pow(1 - k, 0.7) * (1 - o.hush) * under;
-      billow(c, px, py, r, seed, Math.max(2.4, u * STEAM.line));
+      puffs.push({ px, py, r, seed, alpha: Math.min(1, a * 6) * Math.pow(1 - k, 0.7) * (1 - o.hush) * under });
+    }
+    const dir = new THREE.Vector2(0.55, -0.83);
+    const len = (0.5 + 0.6 * o.jet) * s * u;
+    // the running head's rule breaks behind the steam and the jet (KNOCK): their silhouettes in black, in a band round it
+    {
+      const [, ky] = this.A(0, this.regionA.cy + this.regionA.h / 2 - HEAD_RULE);
+      const kb = KNOCK.band * u, pad = KNOCK.pad * lw;
+      c.save();
+      c.beginPath();
+      c.rect(0, ky - kb, W, 2 * kb);
+      c.clip();
+      c.fillStyle = '#000000';
+      for (const q of puffs) {
+        c.globalAlpha = q.alpha;
+        billowFill(c, q.px, q.py, q.r, q.seed, pad);
+      }
+      if (o.jet > 0) {
+        c.globalAlpha = o.jet * (1 - o.hush);
+        const w0 = 0.056 * s * u + pad, w1 = 0.112 * s * u + pad;
+        const nx = -dir.y, ny = dir.x;
+        c.beginPath();
+        c.moveTo(sx - nx * w0, sy - ny * w0);
+        c.lineTo(sx + nx * w0, sy + ny * w0);
+        c.lineTo(sx + dir.x * len + nx * w1, sy + dir.y * len + ny * w1);
+        c.lineTo(sx + dir.x * len - nx * w1, sy + dir.y * len - ny * w1);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    }
+    for (const q of puffs) {
+      c.globalAlpha = q.alpha;
+      billow(c, q.px, q.py, q.r, q.seed, lw);
     }
     c.globalAlpha = 1;
     // ---- the whistle: a hard plume straight out of the cap and sound lines radiating from it
     if (o.jet > 0) {
       c.globalAlpha = o.jet * (1 - o.hush);
       c.lineWidth = Math.max(1.2, u * 0.0016);
-      const len = (0.5 + 0.6 * o.jet) * s * u;
-      const dir = new THREE.Vector2(0.55, -0.83);
       for (let l = 0; l < 9; l++) {
         const off = (l - 4) * 0.014 * s * u;
         const wav = Math.sin(t * 60 + l * 1.7) * 0.01 * s * u;
@@ -469,6 +519,20 @@ export class Page {
   }
 }
 
+/** a billow's silhouette (its lobes' discs and its middle), grown by `pad` px: filled, for KNOCK */
+function billowFill(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number, pad: number) {
+  const lobes = 5;
+  c.beginPath();
+  c.ellipse(x, y, r * 0.55 + pad, r * 0.42 + pad, 0, 0, Math.PI * 2);
+  c.fill();
+  for (let i = 0; i < lobes; i++) {
+    const a = (i / lobes) * Math.PI * 2 + seed * 0.37;
+    const lr = r * (0.42 + 0.22 * hash(seed + i * 1.9));
+    c.beginPath();
+    c.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.42, lr + pad, 0, Math.PI * 2);
+    c.fill();
+  }
+}
 /** an engraved steam billow: a cluster of lobes, each an outline arc with two or three inner hatch arcs */
 function billow(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number, lw: number) {
   c.lineWidth = lw;

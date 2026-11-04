@@ -93,17 +93,17 @@ const S7_FRAMES = {
   pAll: { u: -0.08, v: -0.044, w: 1.16, h: 1.47 },
   pDown: { u: -0.02, v: -0.005, w: 1.1, h: 1.4 },
 };
-/** S3/S7 on the label: it swaps one line for the next in place (kit clearFirst; the two never show at once) through
- *  the figures and S4's lamp (FIG_SWAP), from FIG_CLEAR_LEAD s before the cut into each figure (the shot before:
- *  S2, S6) and for FIG_CLEAR_HOLD s after the cut out of the run (S5, S8), so no line stacks over a page and the strip
- *  holds one line's size across each cut. Both ends fall where one line is alone on the label in either mode (so
- *  nothing moves when clearFirst comes on or goes off): 124.72 ("The brake is gone..."), 130.48 ("To stop it..."),
- *  136.98 ("But each rod..."), 142.44 ("But slam them down..."). */
-const FIG_SWAP: ShotId[] = ['S3', 'S4', 'S7'];
-const FIG_SWAP_LEAD: ShotId[] = ['S2', 'S6'];
-const FIG_SWAP_HOLD: ShotId[] = ['S5', 'S8'];
-const FIG_CLEAR_LEAD = 0.8;
-const FIG_CLEAR_HOLD = 0.8;
+/** The shots whose label swaps one sung line for the next in place (kit clearFirst: the two never show at once, the
+ *  strip keeps one line's size, its width easing once). Every v2 shot, each from its first frame (sweep 7, mv7-14
+ *  passes 15 and 17): v2's lines are sung back to back (gaps 0.01-0.15 s), and the kit's default hand-off stacked two
+ *  lines (four rows in 9:16, the strip growing from 169 to 301 px tall, then shrinking) across the cuts S1 -> S2
+ *  (118.3-118.9), S5 -> S6 (134.27-134.87) and inside S1 ("Curse three." over "It feeds itself.", 117.43-117.9), S2,
+ *  S5 and S8 (143.55-143.93), over the core's brass plate. S1's first line ("Curse three.", after v1's last line on
+ *  MANUAL's scrim) arrives on time: the kit (mv7-kit7) lets a section's first panel line skip the CLEAR_FIRST wait
+ *  after another section's free line (before kit7 it came in 0.2 s after "Curse" was sung, so S1 swapped only from
+ *  "itself" until pass 17). To let a shot's hand-offs stack again, drop it here, and put its ends where one line sits
+ *  alone and settled (probe: kit6's probe.mts, no TWO and no size step at the switch). */
+const ONE_LINE: ShotId[] = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'];
 /** S1/S4: the curse panel raised in the frame (fraction of its height) so the lyric band falls under the lamp */
 const LAMP_LIFT = { wide: 0.12, close: 0.3, wideP: 0.05, closeP: 0.22 };
 /** S1/S4: the camera on the curse panel: from the left at `yaw`° (so the lamp is nearer than its label, and a rack
@@ -126,13 +126,21 @@ const GONE_PULL = 0.45;
 /** S2: the first move (the case in the room → the face) rests this long after "water" (s; sweep 7: 0.4 pushed in at
  *  28 px a frame in 16:9) */
 const FACE_LAND = 0.8;
-/** 9:16's close frame on the boiling: hw × hh cm, and its own `lift` (the share of the frame the subject is raised by;
- *  16:9 keeps 0.14). Sweep 7: at 0.14 the plinth's brass plate (REACTOR CORE · CUTAWAY MODEL, wider than this frame)
- *  sat in the frame's foot cut off at both sides, under the lyric, for the whole push, hold and pull; at this lift it
- *  drops out below the frame as the camera pushes in and comes back whole on the pull back, and the lyric falls on the
- *  stand's legs. The camera now also travels down and up, so 9:16 takes its own, longer moves to stay calm: `push`
- *  (as BOIL_PUSH), `pull` (as GONE_PULL) and the pull's end frame's lift `backLift` (16:9: 0.16) */
-const BOIL_NEAR_P = { hw: 24, hh: 43, lift: -0.03, push: [1.75, 0.5], pull: 0.6, backLift: 0.12 };
+/** 9:16's close frame on the boiling: hw × hh cm around `x` (core cm; 16:9 aims at the tagged channel, 0.6 of the way
+ *  out), and its own `lift` (the share of the frame the subject is raised by; 16:9 keeps 0.14); its own, longer moves
+ *  to stay calm: `push` (as BOIL_PUSH), `pull` (as GONE_PULL) and the pull's end frame's lift `backLift` (16:9: 0.16).
+ *  Sweep 7 (mv7-14 pass 16): the plinth's brass plate (REACTOR CORE · CUTAWAY MODEL, 56 cm wide, 20 cm in front of the
+ *  face) sits whole above the label through all of S2. The close was 48 cm wide (hw 24, lift -0.03, on the channel):
+ *  narrower than the plate, so it crossed the label going out of frame on the push in and again coming back on the
+ *  pull back (121.4-122.0, 123.9-124.5). Now the close is 72 cm wide and centred, the whole cut face across it with the
+ *  channels boiling in its middle, and lifted so the plate rides 41-45 px above the label's top all through the push,
+ *  the hold and the pull; a gentler push (face 92 cm → 72) */
+const BOIL_NEAR_P = { hw: 36, hh: 43, x: 0, lift: 0.16, push: [1.75, 0.5], pull: 0.6, backLift: 0.13 };
+/** 9:16 S2's opening wide (the case in the room): hw cm (16:9: 70) and lift (16:9: 0.04). Sweep 7 (mv7-14 pass 16):
+ *  at 70 / 0.04 the plate sat behind the label's top (its near end 160 px under it) until the move reached the face
+ *  (118.6-120.3); a little wider and raised, it sits 69 px above the label, the case's top 139 px under the frame's top
+ *  (was 224) */
+const S2_WIDE_P = { hw: 78, lift: 0.12 };
 /** S7: the push to ALL THE WAY DOWN runs from S7_PUSH[0] before "all" to S7_PUSH[1] after its "down" (s; sweep 7:
  *  [0.2, 0.2] made it a 0.9 s move, 26 px a frame in 9:16 with a hard start and stop) */
 const S7_PUSH = [0.5, 0.7];
@@ -142,6 +150,11 @@ const S7_PUSH = [0.5, 0.7];
 const S3_TILT = [0.8, 0.65];
 /** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
 const LYRIC_LIFT = 0.1;
+/** 9:16 S5 RODS and S8 SLAM's opening frame (sweep 7, mv7-14 pass 14): at LYRIC_LIFT the plinth's brass plate (REACTOR
+ *  CORE · CUTAWAY MODEL), receding to the right, ran its lower row under the label's top edge for seconds (129.8-134.6,
+ *  141.7-143); this lift sits the whole plate on the stand above the label (16:9 keeps LYRIC_LIFT: its plate is out of
+ *  frame) */
+const PLATE_LIFT_P = 0.13;
 /** the room's light (pc-room state, as the rest of the film): reflections from a probe of the hall itself (chrome and
  *  gloss mirror its tubes and walls) and the ceiling round each fixture lit by its tubes */
 const ROOM_ENV = true;
@@ -315,9 +328,9 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
     case 'S2': {
       // A: the case in the room, high 3/4 → the face by "water"; B: on toward the lower channels; C: close on the
       // boiling; D: back out, the whole core running hotter
-      const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp, 0.04);
+      const wide = onCore(core, core.anchor('case'), P ? S2_WIDE_P.hw : 70, 95, 34, 16, 34, asp, P ? S2_WIDE_P.lift : 0.04);
       const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, S2_VIEW.face, 5, 30, asp);
-      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, S2_VIEW.near, 3, 28, asp, P ? BOIL_NEAR_P.lift : 0.14);
+      const near = onCore(core, V(P ? BOIL_NEAR_P.x : fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, S2_VIEW.near, 3, 28, asp, P ? BOIL_NEAR_P.lift : 0.14);
       const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + (P ? 6 : 10), H * 0.7, S2_VIEW.back, 6, 30, asp, P ? BOIL_NEAR_P.backLift : 0.16);
       const push = P ? BOIL_NEAR_P.push : BOIL_PUSH, pull = P ? BOIL_NEAR_P.pull : GONE_PULL;
       let f = blend(wide, face, minJerk(seg(t, sh.a, T.water + FACE_LAND)));
@@ -326,8 +339,9 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       return { f, ap: APERTURE.core };
     }
     case 'S5': {
-      const a = onCore(core, V(0, y0 + H * 0.55), CORE.R + 4, H * 0.7, RODS_VIEW.yaw[0], RODS_VIEW.pitch[0], 30, asp);
-      const b = onCore(core, V(0, y0 + H * 0.52), CORE.R + 2, H * 0.68, RODS_VIEW.yaw[1], RODS_VIEW.pitch[1], 30, asp);
+      const lift = P ? PLATE_LIFT_P : LYRIC_LIFT;
+      const a = onCore(core, V(0, y0 + H * 0.55), CORE.R + 4, H * 0.7, RODS_VIEW.yaw[0], RODS_VIEW.pitch[0], 30, asp, lift);
+      const b = onCore(core, V(0, y0 + H * 0.52), CORE.R + 2, H * 0.68, RODS_VIEW.yaw[1], RODS_VIEW.pitch[1], 30, asp, lift);
       return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.core };
     }
     case 'S6': {
@@ -337,7 +351,7 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.close };
     }
     case 'S8': {
-      const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, SLAM_VIEW.yaw[0], SLAM_VIEW.pitch[0], 30, asp);
+      const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, SLAM_VIEW.yaw[0], SLAM_VIEW.pitch[0], 30, asp, P ? PLATE_LIFT_P : LYRIC_LIFT);
       const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, SLAM_VIEW.yaw[1], SLAM_VIEW.pitch[1], 28, asp, 0.16);
       // one slow move down to the bottom as the tips go in (no jolt or punch: the rods' slam and the flare carry it)
       const f = blend(a, b, minJerk(seg(t, T.fast, T.first + 0.4)));
@@ -472,10 +486,8 @@ const section: CinemaSection = {
     // holds v2 for HANDOFF_HOLD after its last line
     const L = ctx.clock.linesIn('v2');
     const goneBy = P && L.length ? L[L.length - 1].t1 + HANDOFF_HOLD : undefined;
-    // the figures and S4's lamp swap lines in place on the label (FIG_SWAP), from just before the cut into S3/S7 to
-    // just after the run's cuts out
-    const swap = FIG_SWAP.includes(s) || (FIG_SWAP_LEAD.includes(s) && sh.b - t <= FIG_CLEAR_LEAD) || (FIG_SWAP_HOLD.includes(s) && t - sh.a < FIG_CLEAR_HOLD);
-    const clear = swap ? { clearFirst: true } : {};
+    // one line at a time on the label (ONE_LINE: each line swaps in place for the one before)
+    const clear = ONE_LINE.includes(s) ? { clearFirst: true } : {};
     if (s === 'S7' && !P) return { ...ROOM_LOOK, place: 'low', x: S7_LYRIC_X, align: 'left', width: 0.32, ...clear };
     return { ...ROOM_LOOK, place: 'low', goneBy, ...clear };
   },
