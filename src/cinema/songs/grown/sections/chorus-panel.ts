@@ -20,7 +20,7 @@ const GLASS_FRAG = /* glsl */ `
     vec2 p = (vUv - 0.5) * uSize;
     vec2 e = uSize*0.5 - abs(p);
     vec3 v = normalize(cameraPosition - vW);
-    float fres = pow(1.0 - abs(dot(normalize(vN), v)), 3.0);
+    float fres = pow(max(1.0 - abs(dot(normalize(vN), v)), 0.0), 3.0);
     vec3 col = vec3(0.006, 0.008, 0.013) + vec3(0.05, 0.09, 0.2) * fres;
     // hairline border + inner rule + corner ticks
     float b = max(rule(e.x, 0.006), rule(e.y, 0.006)) * step(0.0, min(e.x, e.y));

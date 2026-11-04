@@ -148,9 +148,9 @@ void main(){
     hitW = uC + uR * (transpose(uQi) * (o + d*tHit));
     // atmosphere: a blue veil toward the limb on the day side, a thin bright rim, a warm terminator band
     float ndv = clamp(dot(p, V), 0.0, 1.0);
-    float limb = pow(1.0 - ndv, 5.0);
+    float limb = pow(max(1.0 - ndv, 0.0), 5.0);
     float lit = smoothstep(-0.25, 0.3, dot(p, S));
-    float haze = pow(1.0 - ndv, 2.4) * 0.4;
+    float haze = pow(max(1.0 - ndv, 0.0), 2.4) * 0.4;
     vec3 atm = vec3(0.22, 0.5, 1.0) * (limb * 1.1 + haze * 0.3) * lit + vec3(1.0, 0.5, 0.25) * limb * 0.4 * exp(-pow(dot(p, S)/0.12, 2.0));
     col = mix(surf, surf * 0.55 + vec3(0.05, 0.11, 0.22) * lit, haze * 0.55) + atm * uAtmo;
     alpha = 1.0;

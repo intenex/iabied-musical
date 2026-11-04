@@ -362,7 +362,7 @@ function glassMaterial() {
         vec3 n = normalize(vN);
         vec3 v = normalize(cameraPosition - vW);
         float c = abs(dot(n, v));
-        float fres = 0.04 + 0.96 * pow(1.0 - c, 5.0);
+        float fres = 0.04 + 0.96 * pow(max(1.0 - c, 0.0), 5.0);
         // two soft diagonal streaks of reflected room light, and a slow vertical sheen
         float d = vUv.x * 0.8 + vUv.y * 0.6;
         float streak = exp(-pow((d - 0.42) * 22.0, 2.0)) * 0.55 + exp(-pow((d - 0.53) * 60.0, 2.0)) * 0.35;
@@ -545,7 +545,7 @@ export function makeThing(id: ItemId, env: THREE.Texture, seed: number): Thing {
             float p = fract(vUv.x * 3.0 - uT * 0.12);
             float pulse = exp(-pow((p - 0.5) * 9.0, 2.0));
             vec3 v = normalize(cameraPosition - vW);
-            float rim = pow(1.0 - abs(dot(normalize(vN), v)), 2.0);
+            float rim = pow(max(1.0 - abs(dot(normalize(vN), v)), 0.0), 2.0);
             vec3 c = uCol * (1.0 + 2.6 * pulse + 1.2 * rim) + vec3(1.0) * pulse * 1.6;
             gl_FragColor = vec4(c * uGlow, 1.0);
           }`,

@@ -40,7 +40,7 @@ varying vec3 vW; varying vec3 vN; varying vec2 vUv;
 void main(){
   vec3 n = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
-  float fres = 0.04 + 0.96 * pow(1.0 - abs(dot(n, V)), 5.0);
+  float fres = 0.04 + 0.96 * pow(max(1.0 - abs(dot(n, V)), 0.0), 5.0);
   // the room in the glass: the windows' glint and a faint wash of the sky
   vec3 refl = hallSpec(vW, n, V, 0.06) * fres * 0.8 + (uSkyCol * 0.18 + uBounceCol * 0.3) * fres;
   // old glass: a slow ripple in the reflection

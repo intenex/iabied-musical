@@ -247,7 +247,7 @@ const GROUND_FRAG = /* glsl */ `
     col = mix(col, R, wet * fres * mix(${WET.damp.toFixed(2)}, ${WET.mirror.toFixed(2)}, puddle));
     // a faint dew sheen toward the lamps
     vec3 V = normalize(cameraPosition - vW);
-    col += vec3(1.0, 0.6, 0.3) * pow(1.0 - V.y, 6.0) * 0.02 * uLamp;
+    col += vec3(1.0, 0.6, 0.3) * pow(max(1.0 - V.y, 0.0), 6.0) * 0.02 * uLamp;
     float d = length(vW - cameraPosition);
     col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.22, 0.24, 0.3), uDawn), 1.0 - exp(-d * 0.005));
     gl_FragColor = vec4(col, 1.0);
@@ -274,7 +274,7 @@ const FACADE_FRAG = /* glsl */ `
     vec3 skyD = mix(vec3(0.75, 0.5, 0.36), vec3(0.2, 0.3, 0.52), smoothstep(-0.05, 0.5, R.y));
     skyD += vec3(1.0, 0.62, 0.38) * pow(max(dot(R, ${SUNV}), 0.0), 2.5) * 0.8; // (sweep 7) the sun's side of the sky
     vec3 sky = mix(skyN, skyD * 0.56 * (0.82 + 0.36 * f.y), uDawn); // (sweep 7: darker, each pane brighter toward its top)
-    vec3 glass = sky * (0.55 + 0.6 * pow(1.0 - abs(dot(N, V)), 2.0)) * (0.8 + 0.2 * rnd);
+    vec3 glass = sky * (0.55 + 0.6 * pow(max(1.0 - abs(dot(N, V)), 0.0), 2.0)) * (0.8 + 0.2 * rnd);
     // a few offices still lit (warm), and one floor of cool monitors; the control room's green strip
     // office blinds: some panes half or fully down (light slatted bands), the rest show the dim office behind
     float blind = step(0.72, hash12(id + 31.0)) * (0.35 + 0.65 * hash12(id + 47.0));

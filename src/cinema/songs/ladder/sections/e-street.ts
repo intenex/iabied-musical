@@ -392,7 +392,7 @@ void main(){
             }
             // glass: the sky and the street in it, more at a glance
             float cosT = clamp(-dot(vd, n), 0.0, 1.0);
-            float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+            float F = 0.04 + 0.96 * pow(max(1.0 - cosT, 0.0), 5.0);
             vec3 refl = sky(reflect(vd, n));
             col = min(inside, vec3(3.0)) * (1.0 - F) + refl * F * 1.5;
           }
@@ -493,7 +493,7 @@ void main(){
     }
   }
   float cosT = clamp(-vd.y, 0.0, 1.0);
-  float F = mix(0.06, 0.02, pave ? 1.0 : 0.0) + 0.94 * pow(1.0 - cosT, 5.0);
+  float F = mix(0.06, 0.02, pave ? 1.0 : 0.0) + 0.94 * pow(max(1.0 - cosT, 0.0), 5.0);
   F = mix(F * 0.55, F, puddle);
   // street lamps: warm pools on the asphalt every 24 m along both kerbs
   float dl = abs(fract(P.x / 24.0) - 0.5) * 24.0;

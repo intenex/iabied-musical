@@ -1011,7 +1011,7 @@ function smokeMaterial() {
         float off = (0.28 * sin(y * 6.0 + t * 1.1 + vSeed * 20.0) * y + 0.18 * sin(y * 13.0 - t * 1.7 + vSeed * 7.0) * y * y) / 0.09 * 0.09;
         float w = 0.025 + 0.22 * y;
         float d = (x - off * 1.6) / w;
-        float a = exp(-d * d) * smoothstep(0.0, 0.04, y) * pow(1.0 - y, 1.6) * vSmoke;
+        float a = exp(-d * d) * smoothstep(0.0, 0.04, y) * pow(max(1.0 - y, 0.0), 1.6) * vSmoke;
         vec3 col = uSmokeCol * a * 0.55;
         // the last ember on the wick
         float e = exp(-(x * x * 900.0 + pow((y - 0.012) / 0.012, 2.0)));

@@ -825,7 +825,7 @@ const GHOST_FRAG = /* glsl */ `
     // lit from the hall's overhead banks (a key from above), a rim where the body turns away, darker trousers
     vec3 L = normalize(vec3(0.3, 1.0, 0.35));
     float key = 0.3 + 0.7 * max(dot(nrm, L), 0.0);
-    float rim = pow(1.0 - abs(dot(nrm, -rd)), 2.5);
+    float rim = pow(max(1.0 - abs(dot(nrm, -rd)), 0.0), 2.5);
     float cloth = mix(0.45, 1.0, smoothstep(0.75, 1.05, hitY / uScale));
     float cover = 1.0 - exp(-acc * uDen);
     vec3 col = uColor * uLight * (key * cloth * 0.85 + rim * 0.6) * cover;

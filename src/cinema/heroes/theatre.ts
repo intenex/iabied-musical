@@ -360,7 +360,7 @@ void main(){
       vec3 alb = vec3(0.93, 0.91, 0.87);
       float ao = clamp(map(P + n*0.02)/0.02, 0.0, 1.0);
       vec3 base = alb * (0.018 + (0.12*wrap + 0.9*dif) * light) * (0.6 + 0.4*ao);
-      base += alb * 0.08 * light * pow(1.0 - abs(dot(n, v)), 2.0);
+      base += alb * 0.08 * light * pow(max(1.0 - abs(dot(n, v)), 0.0), 2.0);
       vec3 h = normalize(L + v);
       base += vec3(1.0) * pow(clamp(dot(n, h), 0.0, 1.0), 110.0) * 1.4 * light;
       base += vec3(0.8, 0.85, 1.0) * fres * 0.08 * (light + 0.2*uFill);

@@ -818,7 +818,7 @@ const LIGHT_FRAG = /* glsl */ `
   void main(){
     vec3 n = normalize(vN); vec3 v = normalize(vV);
     float ndv = abs(dot(n, v));
-    float fr = pow(1.0 - ndv, 2.5);
+    float fr = pow(max(1.0 - ndv, 0.0), 2.5);
     float ink = texture2D(uInk, vUv).a;
     vec3 c = uColor * (uBody + uEdge * fr + uInkK * ink) * uK;
     gl_FragColor = vec4(c, 1.0);

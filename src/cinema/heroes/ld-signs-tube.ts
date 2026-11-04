@@ -65,7 +65,7 @@ void main(){
   float core = smoothstep(0.55, 0.99, f);
   vec3 lit = mix(uColor, uCore, core * 0.45) * uIntensity * (0.30 + 0.70 * f);
   // unlit: clear glass is a dark line with a bright fresnel rim; phosphor glass is milky
-  float fres = pow(1.0 - f, 3.0);
+  float fres = pow(max(1.0 - f, 0.0), 3.0);
   vec3 glass = mix(uGlass * (0.010 + 0.16 * fres) + vec3(0.02) * pow(f, 40.0),
                    uGlass * (0.020 + 0.05 * f + 0.08 * fres), uPhos);
   float l = clamp(uLevel, 0.0, 1.0);

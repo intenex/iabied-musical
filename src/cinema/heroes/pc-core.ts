@@ -728,7 +728,7 @@ const STEAM_VOL_FRAG = /* glsl */ `
     // dense at the source, thinning as it rises
     // (it only spreads past the core's top as it rises: outside the footprint its underside slopes up, no flat floor)
     float outside = max(max(length(p.xz) - RR, p.z - 1.0), 0.0);
-    float prof = smoothstep(0.0, 4.0, h - outside * 0.9) * pow(1.0 - hn, 1.4) * (0.4 + 0.6 * exp(-h / 30.0));
+    float prof = smoothstep(0.0, 4.0, h - outside * 0.9) * pow(max(1.0 - hn, 0.0), 1.4) * (0.4 + 0.6 * exp(-h / 30.0));
     // near the source: jets out of the channel heads (a grid at the channel pitch) that merge as they rise
     vec2 g = vec2(p.x / PIT, -p.z / PIT - 0.5);
     vec2 f = g - floor(g + 0.5);

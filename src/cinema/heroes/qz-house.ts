@@ -44,7 +44,7 @@ const PEOPLE_FRAG = /* glsl */ `
     vec3 V = normalize(cameraPosition - vW);
     vec3 toS = normalize(uStage - vW);
     float facing = clamp((dot(N, toS) + 0.45) / 1.45, 0.0, 1.0);
-    float rim = pow(1.0 - abs(dot(N, V)), 2.2);
+    float rim = pow(max(1.0 - abs(dot(N, V)), 0.0), 2.2);
     vec3 alb = uAlb * vC;
     vec3 dif, spec; qShade(vW, N, V, 30.0, dif, spec);
     vec3 col = alb * (dif * 0.3 + uHouse * 0.05 * (0.5 + 0.5 * N.y));

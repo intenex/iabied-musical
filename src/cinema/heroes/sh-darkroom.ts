@@ -398,7 +398,7 @@ const PRINT_FRAG_BODY = /* glsl */ `
     float L = texture2D(tImg, iuv).r;
     float S = texture2D(tSeed, iuv).r * uSeeds;
     // final density of each tone (0 paper white .. 1 max black), and when it starts to come up: the darkest first
-    float D = pow(1.0 - L, 0.85);
+    float D = pow(max(1.0 - L, 0.0), 0.85);
     float tOn = 0.06 + 0.55 * (1.0 - D);
     float d = D * smoothstep(tOn, tOn + 0.36, uDev);
     // the seeds: darkest and first (a hair of developer brings them out)
@@ -601,7 +601,7 @@ const GHOST_FRAG = /* glsl */ `
   varying vec3 vN; varying vec3 vW;
   void main(){
     vec3 V = normalize(cameraPosition - vW);
-    float rim = pow(1.0 - abs(dot(normalize(vN), V)), 1.6);
+    float rim = pow(max(1.0 - abs(dot(normalize(vN), V)), 0.0), 1.6);
     gl_FragColor = vec4(uCol * (0.25 + 0.9 * rim) * uA, 1.0);
   }`;
 
@@ -615,7 +615,7 @@ const GHOST_ARM_FRAG = /* glsl */ `
   varying vec3 vN; varying vec3 vW; varying float vY;
   void main(){
     vec3 V = normalize(cameraPosition - vW);
-    float rim = pow(1.0 - abs(dot(normalize(vN), V)), 1.6);
+    float rim = pow(max(1.0 - abs(dot(normalize(vN), V)), 0.0), 1.6);
     float k = 1.0 - smoothstep(uFade.x, uFade.y, vY);
     gl_FragColor = vec4(uCol * (0.25 + 0.9 * rim) * uA * k, 1.0);
   }`;

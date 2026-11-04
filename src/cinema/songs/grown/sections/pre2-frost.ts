@@ -116,7 +116,7 @@ export function frostMaterial(o: FrostOpts) {
         vec3 V = normalize(vCamF - vF);
         if(dot(nF, V) < 0.0) { nF = -nF; nL = -nL; }
         float nv = clamp(dot(nF, V), 0.0, 1.0);
-        float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+        float F = 0.04 + 0.96 * pow(max(1.0 - nv, 0.0), 5.0);
         float faceT = smoothstep(0.75, 0.98, abs(nL.z));   // 1 on the flat faces, 0 on bevel/sides
         vec2 p = vL.xy;
         float d = sdRR(p, uSize.xy*0.5, uSize.z);

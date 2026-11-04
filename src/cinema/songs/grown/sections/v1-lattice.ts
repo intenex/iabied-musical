@@ -165,7 +165,7 @@ export class Lattice {
           float r = length(c - uFlip.xy) + seed * 2.5;
           float fp = clamp((uFlip.z - r) / uFlip.w, 0.0, 1.0);
           float fl = fp < 1.0 ? fp : 1.0;
-          float ang = 3.14159 * (1.0 - pow(1.0 - fl, 3.0) + sin(fl * 3.14159) * 0.12);
+          float ang = 3.14159 * (1.0 - pow(max(1.0 - fl, 0.0), 3.0) + sin(fl * 3.14159) * 0.12);
           if (L > 0.5) ang = 3.14159;
           // heights: weight -> column; negatives hang below the sheet
           float neg = step(w, 0.0);

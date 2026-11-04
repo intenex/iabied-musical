@@ -54,7 +54,7 @@ vec3 shade(vec3 n, vec3 w, float stripe, float emit, float gloss){
   vec3 lineC = uKeyCol * (0.01 + 1.2*dif);
   vec3 col = mix(base, lineC, L);
   float nv = clamp(dot(n, v), 0.0, 1.0);
-  float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+  float F = 0.04 + 0.96 * pow(max(1.0 - nv, 0.0), 5.0);
   // reflections of a dark studio: a soft overhead strip and a faint blue horizon
   vec3 r = reflect(-v, n);
   vec3 env = vec3(0.35, 0.33, 0.3) * smoothstep(0.55, 0.95, r.y) * smoothstep(0.9, 0.2, abs(r.x))
@@ -65,7 +65,7 @@ vec3 shade(vec3 n, vec3 w, float stripe, float emit, float gloss){
   col += uKeyCol * pow(clamp(dot(n, h), 0.0, 1.0), 260.0) * gloss * 2.2;
   // Cherenkov rim from behind, only on the silhouette
   float back = clamp(dot(n, -uKey)*0.5 + 0.5, 0.0, 1.0);
-  col += uRimCol * pow(1.0 - nv, 7.0) * back * 0.55;
+  col += uRimCol * pow(max(1.0 - nv, 0.0), 7.0) * back * 0.55;
   // emission lives in the engraved grooves, not on the whole surface
   col += uGlowCol * emit * uGlow * (0.12 + 0.88*L);
   return col * uBright;

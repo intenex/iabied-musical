@@ -99,7 +99,7 @@ const FACE_FRAG = /* glsl */ `
       float streak = 0.75 + 0.25 * h(floor((a + uTime * 37.0) * 40.0) + floor(uTime * 60.0));
       float spokes = 0.85 + 0.15 * sin(a * 3.0 + uTime * 211.0);
       col += uTint * disc * streak * spokes * 0.9 * uBlur * uGlow;
-      col += uHot * disc * pow(1.0 - r, 3.0) * 1.2 * uBlur * uGlow;
+      col += uHot * disc * pow(max(1.0 - r, 0.0), 3.0) * 1.2 * uBlur * uGlow;
       col += uHot * ticks * 0.6 * uBlur * uGlow;
     }
     col += uHot * uFlash * (ticks + rings) * 1.5;

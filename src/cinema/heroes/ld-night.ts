@@ -559,7 +559,7 @@ const TOWER_FRAG = /* glsl */ `
     float rough = mix(0.16, 0.7, rust);
     vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
     float nv = max(dot(N, V), 0.0);
-    float F = 0.035 + 0.965 * pow(1.0 - nv, 5.0) * (1.0 - rough);
+    float F = 0.035 + 0.965 * pow(max(1.0 - nv, 0.0), 5.0) * (1.0 - rough);
     vec3 col = alb * dif * 0.318 + spec * F * (1.0 - 0.7 * rust) + F * ldEnv(reflect(-V, N)) * 0.7;
     gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
   }`;
@@ -958,7 +958,7 @@ const ROOF_SHADER = {
       }
       r /= ws;
       float nv = clamp(dot(N, V), 0.0, 1.0);
-      float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+      float F = 0.02 + 0.98 * pow(max(1.0 - nv, 0.0), 5.0);
       vec3 col = alb * dif * 0.318 * (1.0 - pud * 0.8) + spec * F * 0.6 + r * mix(0.6, 1.0, pud) * mix(0.35, 1.0, F) * uWet;
       gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
     }`,

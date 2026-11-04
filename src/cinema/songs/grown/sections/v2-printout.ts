@@ -247,7 +247,7 @@ export class Printout {
           vec3 hv = normalize(L + V);
           col += uLampCol * pow(max(dot(n, hv), 0.0), 24.0) * 0.06 * att;
           // the Cherenkov rim creeping in from behind
-          col += vec3(0.25, 0.48, 1.0) * pow(1.0 - abs(dot(n, V)), 5.0) * uRim;
+          col += vec3(0.25, 0.48, 1.0) * pow(max(1.0 - abs(dot(n, V)), 0.0), 5.0) * uRim;
           // the sheet's cut edges catch the light: a hairline that draws the loops in the dark
           float edgeL = smoothstep(0.975, 0.998, av);
           col += mix(vec3(0.3, 0.5, 1.0) * 0.5, uLampCol * 1.2, clamp(att*cone*2.0, 0.0, 1.0)) * edgeL * uRim * 2.0;

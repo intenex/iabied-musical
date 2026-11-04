@@ -331,7 +331,7 @@ void main(){
   float sm = smudge(vUv) * uSmudge;
   vec3 R = reflect(-V, Nn);
   float ndv = clamp(dot(Nn, V), 0.0, 1.0);
-  float F = 0.04 + 0.96*pow(1.0 - ndv, 5.0);
+  float F = 0.04 + 0.96*pow(max(1.0 - ndv, 0.0), 5.0);
   vec3 env = roomEnv(R);
   // the edge highlight: a thin bright line where the curve catches the window and ceiling
   float rim = e * (1.0 - e) * 4.0;
