@@ -6,6 +6,8 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 
 ## RESUME HERE (2026-10-31)
 
+**Sweep 7 is finished and released (2026-11-04):** all 19 films are live at 1080p. 17 come from main 9b67c96d (queue10, 09:52 UTC Nov 4: every film's final gated sweep-7 head, the lyrics kit's kit7 swap and the cross-film NaN audit); No. 11 comes from 3a21a128 (queue9, 02:26 UTC) and No. 03 from 9e4ae66f (queue8). The revs are in docs/13-handoff.md's song table; each film's `sweep7/NN.md` RESUME HERE ends with a ranked "left" list for a next round, if the user asks for one. The text below is the history of earlier sweeps.
+
 **The pass now runs as sweeps on branches.** Since 2026-10-30 night the user's ask is to keep "hill climbing until everything is as perfect as possible". Each sweep follows the same recipe:
 - builders review the live 1080p masters at full size in both aspects;
 - they fix in small commits on a branch (`mv-sweep`, then `mv-sweep-2` to `mv-sweep-6`), each fix checked with full-size frames from a no-reload dev server, tsc, EDIT.md, and `tools/mvqa/textfit.mts` at 0 failing;
