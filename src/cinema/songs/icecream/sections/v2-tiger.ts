@@ -185,7 +185,7 @@ function furMaterial(env: THREE.Texture, shells: number, u: { uRim: { value: THR
          outgoingLight *= mix(uShade, 1.0, band);
          // the warm back rim: light through the fur's edges, strongest at the tips
          vec3 Vv = normalize(vViewPosition);
-         float edge = pow(1.0 - abs(dot(normalize(vNormal), -Vv)), 3.0);
+         float edge = pow(max(1.0 - abs(dot(normalize(vNormal), -Vv)), 0.0), 3.0);
          outgoingLight += uRim * uRimAmt * edge * ${shells > 0 ? 'vS * vS' : '0.0'} * tigerMarks(vBase);
          #include <opaque_fragment>`,
       );

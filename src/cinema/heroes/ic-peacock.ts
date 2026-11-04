@@ -89,7 +89,30 @@ export const DRAPE = {
   graze: 0.85,
   /** a lying train's self-shadow (the barbs shade each other): its diffuse x (1 - occlusion) */
   occlusion: 0.5,
+  /**
+   * The part on the ground (from `lieFrom` x `reach` behind the rump) is a heap of loose feathers, not one card: each
+   * is turned about its shaft by up to `lieTilt` radians (seeded), so the sun catches some and not others; the heap is
+   * a little darker than a raised feather (`lieShade`: its barbs shade each other, deep bronze-green on the dirt); each
+   * takes a seeded tone (diffuse x 1 - up to `lieTone`); and its vane's outer barbs are darker (`lieEdge`), so every
+   * feather shows its own edge over the one beneath. (It read as a pale flat oval on the dirt, 59.2-60.2.)
+   */
+  lieFrom: 0.6,
+  lieTilt: 0.9,
+  lieShade: 0.3,
+  lieTone: 0.45,
+  lieEdge: 0.6,
 };
+/** how much of a draped feather's point lies on the ground (0..1); `p` is the shaped point in instance space */
+const LIE_GLSL = (p: string) => /* glsl */ `
+  float lieAmt = 0.0;
+  #ifdef USE_INSTANCING
+  {
+    vec3 lwp = (instanceMatrix * vec4(${p}, 1.0)).xyz;
+    float lb = length(lwp.xz - vec2(${PEACOCK.fanOrigin.x.toFixed(4)}, ${PEACOCK.fanOrigin.z.toFixed(4)}));
+    lieAmt = aB.w * smoothstep(${DRAPE.lieFrom.toFixed(4)}, 1.0, lb / ${DRAPE.reach.toFixed(4)});
+  }
+  #endif
+`;
 const DRAPE_GLSL = /* glsl */ `
 #ifdef USE_INSTANCING
 if (aB.w > 0.0) {
@@ -121,13 +144,15 @@ const sm = (x: number) => {
 // ================================================================ the feather pattern (GLSL)
 const FEATHER_GLSL = /* glsl */ `
 float fhash(float n){ return fract(sin(n*127.1 + 311.7)*43758.5453); }
+// how far out on a vane a fragment sits (0 the eye, 1 the vane's outer barbs; 0.5 the loose barbs below), for a lying feather's edge
+float fEdge;
 // uv: 0..1 across / along; F = (length, width, seed, eye scale); fish = 1 for an edge fishtail feather
 void featherPattern(in vec2 uv, in vec4 F, in float fish, out vec3 col, out float alpha, out float irid, out float rough){
   float L = F.x, W = F.y, seed = F.z, es = F.w;
   float X = (uv.x - 0.5) * W;
   float Y = uv.y * L;
   float ax = abs(X);
-  col = vec3(0.0); alpha = 0.0; irid = 0.0; rough = 0.45;
+  col = vec3(0.0); alpha = 0.0; irid = 0.0; rough = 0.45; fEdge = 0.5;
   // barbs leave the shaft at an angle toward the tip
   float s = 0.0034;
   float b = (Y - ax*0.85) / s;
@@ -157,7 +182,7 @@ void featherPattern(in vec2 uv, in vec4 F, in float fish, out vec3 col, out floa
     if (Y > y0 && ax < hw && Y < L - notch*0.07 && line > 0.15) {
       alpha = 1.0;
       col = mix(green, gold, 0.4 + 0.4*t) * (0.8 + 0.3*h);
-      irid = 0.8; rough = 0.3;
+      irid = 0.8; rough = 0.3; fEdge = 0.3;
     }
   } else {
     // the vane around the eye: a rounded teardrop near the tip
@@ -170,6 +195,7 @@ void featherPattern(in vec2 uv, in vec4 F, in float fish, out vec3 col, out floa
     float dv = length(vec2(qx, qy));
     if (dv < 1.0 && (dv < 0.86 || line > 0.3)) {
       alpha = 1.0;
+      fEdge = smoothstep(0.62, 0.95, dv);
       float rho = length(vec2(X/ex, (Y - Ye)/ey));
       // the vane's outer barbs: metallic green with a gold sheen
       col = mix(green*1.15, gold, 0.2 + 0.3*h) * (0.75 + 0.35*line);
@@ -189,6 +215,7 @@ void featherPattern(in vec2 uv, in vec4 F, in float fish, out vec3 col, out floa
         float inHeart = (1.0 - smoothstep(0.92, 1.05, heart)) * smoothstep(0.85, 1.1, notch);
         c = mix(c, vec3(0.025, 0.02, 0.10), inHeart);
         col = c * (0.92 + 0.12*line);
+        fEdge = 0.0;
         irid = mix(1.0, 0.7, inHeart);
         rough = mix(0.25, 0.2, inHeart);
       }
@@ -196,7 +223,7 @@ void featherPattern(in vec2 uv, in vec4 F, in float fish, out vec3 col, out floa
   }
   // the shaft: cream, thinning toward the tip
   float sw = mix(0.0026, 0.0007, uv.y);
-  if (ax < sw) { alpha = 1.0; col = vec3(0.62, 0.55, 0.38); irid = 0.0; rough = 0.55; }
+  if (ax < sw) { alpha = 1.0; col = vec3(0.62, 0.55, 0.38); irid = 0.0; rough = 0.55; fEdge = 0.0; }
 }
 `;
 
@@ -220,8 +247,18 @@ function trainMaterial(env: THREE.Texture) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aF; attribute vec4 aB; uniform float uT, uShiver; varying vec2 vFUv; varying vec4 vF; varying float vFish; varying float vDrape;')
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(0.0, -2.0*aB.x*position.y, 1.0));\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aF; attribute vec4 aB; uniform float uT, uShiver; varying vec2 vFUv; varying vec4 vF; varying float vFish; varying float vDrape; varying float vLie;')
+      .replace(
+        '#include <beginnormal_vertex>',
+        // a feather lying on the ground is turned about its shaft by a seeded angle (DRAPE.lieTilt)
+        `${LIE_GLSL('vec3(position.x * aF.y / aF.x, position.y, position.z + aB.x * position.y * position.y)')}
+         vec3 objectNormal = normalize(vec3(0.0, -2.0*aB.x*position.y, 1.0));
+         float lieA = ${DRAPE.lieTilt.toFixed(4)} * (2.0 * fract(sin(aF.z * 91.3 + 17.1) * 43758.5453) - 1.0) * lieAmt;
+         objectNormal = vec3(objectNormal.z * sin(lieA), objectNormal.y, objectNormal.z * cos(lieA));
+         #ifdef USE_TANGENT
+         vec3 objectTangent = vec3( tangent.xyz );
+         #endif`,
+      )
       .replace(
         '#include <begin_vertex>',
         `vec3 transformed = vec3(position);
@@ -231,10 +268,10 @@ function trainMaterial(env: THREE.Texture) {
          transformed.z += aB.x * yy * yy + sh * 0.018;
          transformed.x += sh * 0.03;
          ${DRAPE_GLSL}
-         vFUv = uv; vF = aF; vFish = aB.y; vDrape = aB.w;`,
+         vFUv = uv; vF = aF; vFish = aB.y; vDrape = aB.w; vLie = lieAmt;`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uIrid; varying vec2 vFUv; varying vec4 vF; varying float vFish; varying float vDrape;\n' + FEATHER_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform float uIrid; varying vec2 vFUv; varying vec4 vF; varying float vFish; varying float vDrape; varying float vLie;\n' + FEATHER_GLSL)
       .replace(
         '#include <clipping_planes_fragment>',
         `#include <clipping_planes_fragment>
@@ -243,7 +280,7 @@ function trainMaterial(env: THREE.Texture) {
          if (fA < 0.5) discard;
          if (!gl_FrontFacing) { fCol = mix(vec3(0.16, 0.13, 0.09), fCol, 0.25); fIrid *= 0.15; fRough = 0.6; }`,
       )
-      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = fCol * (1.0 - ${DRAPE.occlusion.toFixed(3)} * vDrape);`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = fCol * (1.0 - ${DRAPE.occlusion.toFixed(3)} * vDrape)\n  * max(1.0 - vLie * (${DRAPE.lieShade.toFixed(3)} + ${DRAPE.lieTone.toFixed(3)} * fhash(vF.z * 7.13 + 1.7) + ${DRAPE.lieEdge.toFixed(3)} * fEdge), 0.12);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = fRough;')
       .replace(
         '#include <lights_physical_fragment>',

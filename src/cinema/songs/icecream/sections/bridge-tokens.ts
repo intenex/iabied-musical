@@ -31,7 +31,7 @@ const SLEEVE_FRAG = /* glsl */ `
   varying vec3 vN; varying vec3 vV; varying vec3 vP;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main(){
-    float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+    float f = pow(max(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0), 2.2);
     // crinkles: thin bright creases along the wrapper
     float cr = smoothstep(0.92, 1.0, sin(vP.x * 90.0 + sin(vP.y * 40.0 + uSeed) * 3.0)) * 0.5;
     float streak = smoothstep(0.85, 1.0, sin(vP.x * 9.0 + vP.y * 30.0 + uSeed * 3.0 + uTime * 0.3));

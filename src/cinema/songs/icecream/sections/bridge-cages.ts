@@ -518,7 +518,7 @@ export class Shed {
             float hw = mix(uDoor, 1.0, v) * 0.5;            // the wedge's half-width (u units)
             float ax = abs(vUv.x - 0.5);
             float edge = 1.0 - smoothstep(hw * mix(0.7, 0.35, v), hw, ax);
-            float fade = pow(1.0 - v, 1.8);
+            float fade = pow(max(1.0 - v, 0.0), 1.8);
             gl_FragColor = vec4(uColor * edge * fade, 1.0);
           }`,
         blending: THREE.AdditiveBlending,
