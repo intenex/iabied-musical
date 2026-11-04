@@ -103,6 +103,15 @@ const BOARD100_ARC = {
 };
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
 const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.6, walk: 0.95 };
+/** where the lines sit, per shot: 16:9 'low' on these shots (the rest 'high'); 9:16 'high' on every shot, in the sky
+ *  (sweep 7: 9:16 'low' laid "And knew that…" on P's wall of people, "Moms and dads…" on the row's backs and "Would
+ *  be marching…" on the marchers, and "And knew that…" went high-low-high-low across L, P, W and O's cuts. 16:9 R
+ *  'high' too: 'low' laid "Moms and dads…" across the row's heads and caps, 149.5, and it jumped up at the R → A cut
+ *  with "Would be…"; now in the dark over the far stand. No line crosses the O → R cut ("And knew…" has gone by
+ *  147.5, "Moms…" arrives 148.04), so O stays 'low': 'high' put "And knew…" on the board's upper rows, 146.95.
+ *  16:9 W 'low' too, over the pitch: "And knew…" ran P 'low' → W 'high' → O 'low', jumping at 145.65 and 146.86; it still
+ *  jumps at L → P, 144.85: L's 'low' is on the heads in front of her and P's sky has the board's corner) */
+const LOW_LYRICS = { land: ['P', 'W', 'O', 'K'], port: [] as string[] };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -190,7 +199,10 @@ const AISLES_CAM = { u0: 0.33, u1: 0.23, d: -10, y: [12.5, 8.5], aimD: -5, aimY:
 const MARCH_T0 = 96;
 /** the walking camera: lane, shoulder height, how far it has come by "right" (m along the track), its pace */
 /** (a small aperture: 8 lens samples step a far, rim-lit edge into ghost outlines) */
-const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58, aperture: 0.007, bob: 0.008 };
+/** `aim`/`aimP`: the aim's height over the lens 10 m ahead (m; 16:9 / 9:16). Sweep 7: 9:16 at -0.15 brought the
+ *  stranger's raised card and glove up under the right end of the line in the sky (157.4: his fingertips on YOU);
+ *  aimed ~6 degrees higher his card's top sits under the line */
+const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58, aperture: 0.007, bob: 0.008, aim: -0.15, aimP: 0.85 };
 /** the people round the walking lens: [role, variant, side (m, + = left), ahead (m)] (fan 33 walks off frame just
  *  right of the lens, behind the stranger's path in from the right) */
 const WALKERS: [SdRole, number, number, number][] = [
@@ -577,7 +589,7 @@ const section: CinemaSection = {
         // a steadicam walking with them: a faint step bob (WALK.bob m), no handheld noise
         const bob = Math.sin(((camS / 0.72) * Math.PI) / 1) * WALK.bob;
         const pos = camP.clone().setY(WALK.y + bob);
-        const target = pos.clone().addScaledVector(fwd, 10).add(new THREE.Vector3(0, -0.15, 0)).addScaledVector(new THREE.Vector3(fwd.z, 0, -fwd.x), -1.2);
+        const target = pos.clone().addScaledVector(fwd, 10).add(new THREE.Vector3(0, portrait ? WALK.aimP : WALK.aim, 0)).addScaledVector(new THREE.Vector3(fwd.z, 0, -fwd.x), -1.2);
         cin.shot(pos, target, { fov: portrait ? WALK.fovP : WALK.fov, focus: 2.4, aperture: WALK.aperture });
         exposure = EXPOSURE.walk;
         near = 0.05;
@@ -731,16 +743,8 @@ const section: CinemaSection = {
   shutter: (ctx, t) => (T && shotAt(t).id === 'K' ? WALK_SHUTTER : 0.5),
 
   lyrics(ctx, t) {
-    const s = shotAt(t);
-    switch (s.id) {
-      case 'P':
-      case 'O':
-      case 'R':
-      case 'K':
-        return { ...RALLY, place: 'low' };
-      default:
-        return { ...RALLY, place: 'high' };
-    }
+    const low = ctx.cin.portrait ? LOW_LYRICS.port : LOW_LYRICS.land;
+    return { ...RALLY, place: low.includes(shotAt(t).id) ? 'low' : 'high' };
   },
 };
 

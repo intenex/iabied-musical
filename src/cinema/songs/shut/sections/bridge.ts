@@ -81,6 +81,17 @@ const BOARD_ARC = {
   land: { y: 0, fov: 26, arc: { yaw: 22, swing: 2.5, dist: 44, push: 2, below: 2.5 } },
   port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
 };
+/** 9:16: the sky shots' (J, R, A) lines bottom-anchored at this fraction of the frame, over the west stand's top tier
+ *  (sweep 7: 'high' hung a two-row line's second row on the tier's top edge: over MAKES at 129.6, CATS | DOGS at 133.9) */
+const PORT_HIGH = 0.19;
+/** the shots whose lines sit 'low' (the rest in the sky: 16:9 'high', 9:16 PORT_HIGH). 16:9: every shot after J: the
+ *  seam close, R's high wide and A's pitchside (over the dark pitch), the aerial (the west stand's patchwork fills its
+ *  top), the board (the north stand under its foot) and the marching shot (sweep 7: R and A were 'high', so "…on
+ *  robots" jumped up at the S → R cut, 128.88, and "…on anything" down at the A → W cut, 134.16; no line crosses J → S).
+ *  9:16: the seam close only (sweep 7: 'low' laid "But that we'd rather live…" on the marching shot's front people's
+ *  shoulders, 139.5, and the line crosses the W → O and O → M cuts, so the three went into the sky together; that
+ *  also ends the jump at the A → W cut, "anything", and lands the quarter's first line near its 'high') */
+const LOW_SHOTS = { land: ['S', 'R', 'A', 'W', 'O', 'M'], port: ['S'] } as { land: ShotId[]; port: ShotId[] };
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
@@ -109,13 +120,20 @@ const POOLS = { irr: 0.75, size: 1.25, soft: 0.5, up: 0.6, out: 0.5, warm: '#FFD
 const MARCH_AIR = { haze: 1.35, beams: 1.6 };
 /**
  * the seam close's lighter jacket mix (sd-cards CardLights.cloth: the share of the darkest-jacketed fans re-dressed in
- * a lighter one). Sweep 7, eleventh pass: under the one bank the rows behind the two neighbours read as black crosses
- * between the cards (~41% of the crowd in jackets at 1-2.5% reflectance; a lower card shadow changed nothing). Only
- * this close: the wides keep the dark grout that makes the pictures read as cards
+ * a lighter one, and of the black gloves in grey or tan). Sweep 7, eleventh pass: under the one bank the rows behind
+ * the two neighbours read as black crosses between the cards (~41% of the crowd in jackets at 1-2.5% reflectance; a
+ * lower card shadow changed nothing). Only this close: the wides keep the dark grout that makes the pictures read as
+ * cards
  */
-const SEAM_CLOTH = 0.85;
+const SEAM_CLOTH = 1;
 /** and the held cards' shadow on the rows behind, scaled for the close (sd-cards CardLights.shade; 1 = the wides') */
-const SEAM_SHADE = 0.2;
+const SEAM_SHADE = 0;
+/**
+ * and a soft fill on the fans from the pitch side (sd-cards CardLights.fill, irradiance; the pools are 0.75): sweep 7,
+ * twelfth pass: a lighter jacket mix alone left the bodies and hands in the gaps black (they face away from the one
+ * pool's lamp); the bowl's bounce lets their colours read between every card
+ */
+const SEAM_FILL = 0.2;
 /** the seam close: the camera on the apron this far in front of the stand's wall (m), its height, its field of view */
 const SEAM_CAM = { d: -6, y: 2.7, fov: 15, fovP: 30 };
 /** the marching shot: the camera stands in this row of band 0 at the seam aisle, looking across at the east stand */
@@ -411,7 +429,7 @@ const section: CinemaSection = {
       layers: LAYERS,
       stand: cards.standing(STAND_FRAC, T.marching1 - 0.1, STAND_DUR, 0),
       missing: [seatL, seatR, ...front.map((f) => f.seat), ...(s.id === 'M' ? byLens : [])],
-      lights: s.id === 'S' ? { cloth: SEAM_CLOTH, shade: SEAM_SHADE } : {},
+      lights: s.id === 'S' ? { cloth: SEAM_CLOTH, shade: SEAM_SHADE, fill: SEAM_FILL } : {},
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // the two neighbours: cards up on their half's flip; in the seam close they turn to each other across the aisle,
@@ -447,10 +465,11 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     if (look) return { ...RALLY };
     const s = shotAt(t);
-    // low under the aerial too: the west stand's patchwork fills the top of that frame
-    // and under the board (O): the lyric on the north stand under the board's foot, off the caption row
-    if (s.id === 'S' || s.id === 'M' || s.id === 'W' || s.id === 'O') return { ...RALLY, place: 'low' };
-    return { ...RALLY, place: 'high' };
+    // LOW_SHOTS: 16:9 low under the aerial (the west stand's patchwork fills the top of that frame), under the board
+    // (O: the north stand under its foot, off the caption row) and the marching shot; 9:16 those three in the sky
+    const P = ctx.cin.portrait;
+    if ((P ? LOW_SHOTS.port : LOW_SHOTS.land).includes(s.id)) return { ...RALLY, place: 'low' };
+    return { ...RALLY, place: P ? PORT_HIGH : 'high' };
   },
 };
 export default section;

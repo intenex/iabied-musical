@@ -199,6 +199,11 @@ export interface CardLights {
    * dark grout). In a close the card at the face shades the face and the upper chest, not the whole body
    */
   shade?: number;
+  /**
+   * a close's soft fill on the fans (irradiance, default 0): the lit bowl's bounce from the pitch side, so the bodies
+   * and hands in the gaps between the cards show their colours instead of black under one bank. Wides keep 0
+   */
+  fill?: number;
 }
 
 export interface CardFrame {
@@ -377,6 +382,7 @@ export class CardSection {
       uLight: { value: 1 },
       uCloth: { value: 0 },
       uShadeK: { value: 1 },
+      uFill: { value: 0 },
       uGlyphs: { value: glyphAtlas() },
       uStencilInk: { value: (() => { const c = lin(SD.cardBackInk); return new THREE.Vector3(c.r, c.g, c.b); })() },
     };
@@ -665,6 +671,7 @@ export class CardSection {
     u.uLight.value = L.level ?? 1;
     u.uCloth.value = L.cloth ?? 0;
     u.uShadeK.value = L.shade ?? 1;
+    u.uFill.value = L.fill ?? 0;
   }
 
   // ------------------------------------------------------------------ per frame

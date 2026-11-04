@@ -55,6 +55,19 @@ export const FLOODS = { half: 0.42, dim: 0.18, warm: 0.22 };
 export const SPREAD = { far: 0.6, echo: 0.9, map: 0.5, seals: 0.7, white: 0.45, lift: 0.8 };
 /** the three red waves: laps per second, how long a fan is up (s), the red band's width (u) */
 export const WAVES = { lapsPerS: 0.7, span: 0.92, width: 0.32, band: [0.12, 0.17, 0.24] as number[] };
+/** E8 waves + E9 breathe's lines: one spot for the one aerial, so nothing moves at the cut. 16:9 'low' (sweep 7: 'high'
+ *  made the chant's read-ahead jump up from E7's 'low' at the E7 → E8 cut, 169.49; 'low' lays it over the near stand
+ *  and the track, under the Earth); 9:16
+ *  bottom-anchored at `port` (a fraction of the frame: the newest line's last row there, older lines rise above it).
+ *  (sweep 7: 9:16 E9 was 0.06, the line on the frame's top edge with the scoreboard passing behind it; then 'high' in
+ *  both, but as "And let…" arrived the chant's two rows rose their own height into the board, 172.2-172.45; at the
+ *  bottom anchor they rise only by the new line's height and stay ~45 px under the board's foot) */
+const AERIAL_LYRICS = { land: 'low' as const, port: 0.22 };
+/** 9:16's run from E5 nations to E9 breathe: every shot's lines at AERIAL_LYRICS.port, so no line moves at the
+ *  nations → gestures → slam → gestures2 → waves cuts. (sweep 7: E6 and E7 sat at 0.1 and the slam at 'high', so
+ *  "Not a pause…" jumped ~220 px at 166.27 and 167.02, and the chant's read-ahead dropped ~220 px at the E7 → E8 cut
+ *  169.49; E5 'high' laid "Not a pause…" ~210 px above E6's new spot for its 0.1 s read-ahead before 165.72) */
+const PORT_RUN = new Set<ChorusShot>(['nations', 'gestures', 'slam', 'gestures2', 'waves', 'breathe']);
 /** the breathe wave: laps per second, laps, the sea-blue band's width (u) */
 export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.085 };
 /** the field: how long the marchers take to lay their cards flat to the sky for the globe (s), and the spread of
@@ -404,9 +417,17 @@ const section: CinemaSection = {
     const id = T ? chorusShot(T, t) : 'voices';
     const P = ctx.cin.portrait;
     if (id === 'zero') return { ...RALLY, place: P ? 0.82 : 'low' };
+    // 9:16 E5-E9: one spot for the whole run (PORT_RUN; the gestures' far stand sky, the slam's sky over the board,
+    // the aerial under the scoreboard as it climbs)
+    if (P && PORT_RUN.has(id)) return { ...RALLY, place: AERIAL_LYRICS.port };
     // the money shots: never over the far stand's picture (low over the field in 16:9, high in the sky in 9:16)
     if (id === 'map' || id === 'gestures' || id === 'gestures2') return { ...RALLY, place: P ? 0.1 : 'low' };
-    if (id === 'breathe') return { ...RALLY, place: P ? 0.06 : 'high' };
+    // 16:9 the nations aerial and the slam 'low' too, over the marchers' cards as the zero before and the gestures
+    // either side (sweep 7: 'high' made "Every nation…" jump up at 164.24 and down at 165.72, and "Not a pause…" up at
+    // 166.27 and back down at 167.02)
+    if (id === 'nations' || id === 'slam') return { ...RALLY, place: 'low' };
+    // E8 waves + E9 breathe: the one aerial, one spot (AERIAL_LYRICS)
+    if (id === 'waves' || id === 'breathe') return { ...RALLY, place: AERIAL_LYRICS.land };
     return { ...RALLY, place: 'high' };
   },
 };

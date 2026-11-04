@@ -45,7 +45,12 @@ const RINGS_END = (C: ChorusTimes) => C.see + 1.2;
 /** S5 frames this point of the map (lon, lat; 16:9 the Americas and Africa, 9:16's window Africa and Europe) and its
  *  lens (16:9 degrees; 9:16 a fraction of the money shot's) */
 const RINGS_LL = { l: [-35, 12] as [number, number], p: [22, 18] as [number, number] };
-const RINGS_FOV = { land: 15, porK: 0.6 };
+const RINGS_FOV = { land: 15, porK: 0.75 };
+/** S5's aim, a fraction of the frame (b-cam withHeadroom; - = the frame drops): the stand's foot, its front wall and the
+ *  track at the bottom of the frame, where the lines sit 'low', the same spot as the board shots either side (S4, S6),
+ *  so a line sung across either cut doesn't jump. Sweep 7: 9:16 was 'high' over the top tier at porK 0.6, the line on
+ *  the lower half of Europe's ring (108.2); now a touch wider and dropped, the three rings clear above the lines */
+const RINGS_HEADROOM = { land: -0.16, port: -0.08 };
 /** S9 → S10: the cut to the letter comes this long before "press" */
 const GEST_CUT = 0.35;
 /** the meter's needle climbs from "nation" to "sign" (s after each) */
@@ -59,6 +64,13 @@ const HEADROOM = 0.085;
  *  fraction) and toward the island (`toIsland`: the aim's fraction of the way) */
 const LETTER_FOV = 27;
 const RING_PUSH = { zoom: 0.22, toIsland: 0.35 };
+/** 9:16 letter + ring (one seat, the balcony aisle; the cut between them keeps the framing): the lines sit in the sky
+ *  over the stand's rim, the newest line's last row at `lyrics` (a fraction of the frame, bottom-anchored; older lines
+ *  rise above it), and the ring's push tightens the lens by `zoom` about the rim (`rim`: its height in the frame at the
+ *  cut) so the sky band holds while the island ring closes lower in the frame. Sweep 7: 'high' hung the two-row
+ *  "Shut it down!" from 0.17 and the push (the aim to the island, -25%) ate the sky, so the line sat on the top rows
+ *  under an empty sky (117.3) */
+const RING_P = { zoom: 0.15, rim: 0.2, lyrics: 0.17 };
 /** 16:9 letter + ring (one seat): the far stand sits this low in the frame (b-cam crowdShot's headroom, default
  *  -0.045), so the two-row "Not a pause, … press / release" hangs in the sky over the stand (round 3: its "release" row
  *  sat on the seals over A SOMBERLY, 114.5-115.7) */
@@ -132,6 +144,17 @@ function shotAt(t: number): { id: ShotId; t0: number; t1: number } {
   return { id: cuts[k][0], t0: Math.max(103.97, cuts[k][1]), t1: k + 1 < cuts.length ? cuts[k + 1][1] : 124.67 };
 }
 
+/** the aim that keeps the point at height `y` of the frame (0 = top) where it was as the lens goes from `fov0` to
+ *  `fov1` (degrees): a push that tightens about that line instead of the frame's centre */
+function zoomAbout(pos: THREE.Vector3, target: THREE.Vector3, fov0: number, fov1: number, y: number) {
+  const d = target.clone().sub(pos);
+  const n = (0.5 - y) * 2;
+  const th = Math.atan(n * Math.tan(THREE.MathUtils.degToRad(fov0) / 2));
+  const tilt = th - Math.atan(n * Math.tan(THREE.MathUtils.degToRad(fov1) / 2));
+  const right = d.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+  return pos.clone().add(d.applyAxisAngle(right, tilt));
+}
+
 /** a map point (lon, lat) on the far stand (world), in this aspect's window */
 function mapPoint(R: ChorusRegions, portrait: boolean, lon: number, lat: number) {
   const m = cards.regionMap(R.map);
@@ -198,7 +221,7 @@ const section: CinemaSection = {
         const ll = por ? RINGS_LL.p : RINGS_LL.l;
         const tg = mapPoint(R, por, ll[0], ll[1]);
         const fov = (por ? v.fov * RINGS_FOV.porK : RINGS_FOV.land) * (1.05 - 0.05 * ease(u));
-        const w = withHeadroom({ pos: v.pos, target: tg, fov }, por ? 0 : -0.16);
+        const w = withHeadroom({ pos: v.pos, target: tg, fov }, por ? RINGS_HEADROOM.port : RINGS_HEADROOM.land);
         cin.shot(w.pos, w.target, { fov, aperture: v.aperture * 0.5, focus: v.pos.distanceTo(tg) });
         break;
       }
@@ -243,8 +266,8 @@ const section: CinemaSection = {
         // the balcony aisle pushing toward the island; its red ring closes on the last "down!)"
         if (por) {
           const v = moneyShot(VIEWS, { u: FAR_C, portrait: true, aspect: cin.aspect });
-          const tg = lerp3(v.target, islandPoint(R, true), 0.3 * ease(u));
-          cin.shot(v.pos, tg, { fov: v.fov * (1.0 - 0.25 * ease(u)), aperture: v.aperture, focus: v.focus });
+          const fov = v.fov * (1 - RING_P.zoom * ease(u));
+          cin.shot(v.pos, zoomAbout(v.pos, v.target, v.fov, fov, RING_P.rim), { fov, aperture: v.aperture, focus: v.focus });
           break;
         }
         // 16:9 stays in the letter's seat inside the crowd (a cut between the two near-identical framings read as a
@@ -282,8 +305,13 @@ const section: CinemaSection = {
     const por = ctx.cin.portrait;
     // (9:16: low over the pitch: the board's caption names the picture at the top of the frame)
     if (sh.id === 'meter' || sh.id === 'gestures') return { ...RALLY, place: por ? 'low' : NORTH_LYRICS };
-    if (sh.id === 'board' || sh.id === 'hang') return { ...RALLY, place: 'low' };
-    if (!por && ['breathe', 'island', 'rings'].includes(sh.id)) return { ...RALLY, place: 'low' };
+    // (S5 rings 'low' in both aspects: the board shots either side are, and its frame keeps the track for them)
+    if (sh.id === 'board' || sh.id === 'hang' || sh.id === 'rings') return { ...RALLY, place: 'low' };
+    // (S8 island 'low' in both aspects: 9:16 frames the track and pitch under the map, and the meter and gestures
+    // either side are 'low', so "Every nation, sign it, mean it" doesn't jump up and down across its two cuts)
+    if (sh.id === 'island' || (!por && sh.id === 'breathe')) return { ...RALLY, place: 'low' };
+    // (9:16 letter + ring: in the sky over the rim, RING_P)
+    if (por && (sh.id === 'letter' || sh.id === 'ring')) return { ...RALLY, place: RING_P.lyrics };
     return { ...RALLY, place: 'high' };
   },
 };
