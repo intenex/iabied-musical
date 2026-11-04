@@ -96,8 +96,15 @@ const S2A_CAM = {
   p: { pos: new THREE.Vector3(1.2, 1.0, 3.3), look: new THREE.Vector3(0.0, 0.1, 0), fov: 50 },
 };
 const S2B_AFTER_ON = 0.62;
+/** S2b's read-along in 16:9 (twelfth pass): the close on STAFF ON SITE has no dark band below it (the next row is
+ *  MONITOR: ALL QUIET), so the line's tail ("tonight") sits at the top, on the dark wall above the cabinet (the frame's
+ *  top ~0.15 while the line shows, with S2B_CAM.l's higher aim; the push has barely started). 9:16 keeps it on the
+ *  cabinet under COOLING ('low') */
+const S2B_LYRIC_L = 0.095;
 const S2B_CAM = {
-  l: { pos: new THREE.Vector3(1.25, 1.95, 4.75), fov: 26, down: 0, push: 0.35 },
+  // 16:9 aims 11 cm over the STAFF tile (twelfth pass): more of the dark wall above the cabinet at the top for the
+  // read-along's tail (S2B_LYRIC_L); MONITOR's legend stays cut at the bottom edge as before
+  l: { pos: new THREE.Vector3(1.25, 1.95, 4.75), fov: 26, down: -0.11, push: 0.35 },
   // 9:16 aims `down` m under the STAFF tile and pushes in less: the panel's SABLE-RUN-1 · STATUS plate runs the panel's
   // width, past the tall frame's sides, so the frame holds the tile's column from just under the plate (start) to just
   // over the STAFF tile (end of the push), the read-along on the dark cabinet under it (it read "ABLE-RUN-1 ·
@@ -459,7 +466,7 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const { s } = shotAt(st.T, t);
     if (s === 'S6') return { ...VOICES, place: ctx.cin.portrait ? 0.78 : 0.86 };
-    if (s === 'S2b') return { ...VOICES, place: 'low' };
+    if (s === 'S2b') return { ...VOICES, place: ctx.cin.portrait ? 'low' : S2B_LYRIC_L };
     return { ...VOICES, place: 'low' };
   },
 };
