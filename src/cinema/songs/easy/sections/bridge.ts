@@ -62,6 +62,10 @@ const TURN3 = { wideUntil: 160.4, craneFrom: 160.4, craneTo: 160.9, nextShot: 16
  *  (book units, - = left): from 0 the tall frame cut the page's 10,000 / years ago at its left edge ("0,000 / ears
  *  ago", 154.2-159.5; sweep 2026-10-31) */
 const P3_SHIFT_P = -0.18;
+/** 16:9: page 3's pull back (s6c, "And the world was never the same", 157.7-160.4) aims this much lower (book units), so
+ *  the grown city's base rides above the read-along, which sits on the barley in front of it (it sat on the city's
+ *  base houses at 160.0; mv7-01, 2026-11-04) */
+const P3_PULL_DROP_L = 0.3;
 /** each page's callouts: shown until `until`, fading out from `out` */
 const P1_CALLOUTS = { o2Until: 144.6, o2Out: 144.3, oldLifeUntil: 144.5, oldLifeOut: 144.2 };
 /** 9:16: the strength of the dark scrim behind the page counter and the ruler (bridge-hud `hudScrim`; 0 = none) */
@@ -269,7 +273,7 @@ class Bridge {
     // S6 · page 3: low in the barley as it is planted; the village pops; the city grows; crane up
     // on "barley": down into the field, focus racks from the ears to the village popping up behind
     const s6b: CamPose = { pos: P ? V(0.4 + p3, 0.42, 3.05) : V(0.6, 0.38, 2.9), look: V(p3, 0.2, 1.0), fov: P ? 42 : 32, ap: 0.012, focus: P ? 2.1 : 1.95 };
-    const s6c: CamPose = { pos: P ? V(0.4 + p3, 1.0, 4.9) : V(0.8, 0.95, 4.4), look: V(p3, 0.95, 0.5), fov: P ? 48 : 38, ap: 0.02, focus: 4.0 };
+    const s6c: CamPose = { pos: P ? V(0.4 + p3, 1.0, 4.9) : V(0.8, 0.95, 4.4), look: V(p3, P ? 0.95 : 0.95 - P3_PULL_DROP_L, 0.5), fov: P ? 48 : 38, ap: 0.02, focus: 4.0 };
     if (t < T.barley - 0.3) {
       // a slow creep over the furrows while the rows are sown
       const u = smooth(seg(t, T.once3, T.barley - 0.3));
