@@ -61,6 +61,11 @@ export const WAVES = { lapsPerS: 0.7, span: 0.92, width: 0.32, band: [0.12, 0.17
  *  both, but as "And let…" arrived the chant's two rows rose their own height into the board, 172.2-172.45; at the
  *  bottom anchor they rise only by the new line's height and stay ~45 px under the board's foot) */
 const AERIAL_LYRICS = { land: 'high' as const, port: 0.22 };
+/** 9:16's run from E5 nations to E9 breathe: every shot's lines at AERIAL_LYRICS.port, so no line moves at the
+ *  nations → gestures → slam → gestures2 → waves cuts. (sweep 7: E6 and E7 sat at 0.1 and the slam at 'high', so
+ *  "Not a pause…" jumped ~220 px at 166.27 and 167.02, and the chant's read-ahead dropped ~220 px at the E7 → E8 cut
+ *  169.49; E5 'high' laid "Not a pause…" ~210 px above E6's new spot for its 0.1 s read-ahead before 165.72) */
+const PORT_RUN = new Set<ChorusShot>(['nations', 'gestures', 'slam', 'gestures2', 'waves', 'breathe']);
 /** the breathe wave: laps per second, laps, the sea-blue band's width (u) */
 export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.085 };
 /** the field: how long the marchers take to lay their cards flat to the sky for the globe (s), and the spread of
@@ -410,10 +415,13 @@ const section: CinemaSection = {
     const id = T ? chorusShot(T, t) : 'voices';
     const P = ctx.cin.portrait;
     if (id === 'zero') return { ...RALLY, place: P ? 0.82 : 'low' };
+    // 9:16 E5-E9: one spot for the whole run (PORT_RUN; the gestures' far stand sky, the slam's sky over the board,
+    // the aerial under the scoreboard as it climbs)
+    if (P && PORT_RUN.has(id)) return { ...RALLY, place: AERIAL_LYRICS.port };
     // the money shots: never over the far stand's picture (low over the field in 16:9, high in the sky in 9:16)
     if (id === 'map' || id === 'gestures' || id === 'gestures2') return { ...RALLY, place: P ? 0.1 : 'low' };
-    // E8 waves + E9 breathe: the one aerial, one spot (AERIAL_LYRICS: 9:16 under the scoreboard as it climbs)
-    if (id === 'waves' || id === 'breathe') return { ...RALLY, place: P ? AERIAL_LYRICS.port : AERIAL_LYRICS.land };
+    // E8 waves + E9 breathe: the one aerial, one spot (AERIAL_LYRICS)
+    if (id === 'waves' || id === 'breathe') return { ...RALLY, place: AERIAL_LYRICS.land };
     return { ...RALLY, place: 'high' };
   },
 };
