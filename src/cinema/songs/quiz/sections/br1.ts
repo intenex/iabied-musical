@@ -97,7 +97,9 @@ const AP_OPEN = 0.01;
  *  over the callout, in both aspects (16:9 in three rows; blank paper at 127.1, before the box prints);
  *  H (129.81-131.27, up off the page) and S's subhead half (to the cut on "lab", the same camera held) in the hostess's
  *  gold on the dark studio above the page's top edge (16:9 H: on the blank paper between the headline, which slams in
- *  above it on "Never!", and the photos: at 'low' it lay on the panel photo and its hanging chain); S's lab half (from the cut on "lab", the page filling the frame) on
+ *  above it on "Never!", and the photos: at 'low' it lay on the panel photo and its hanging chain; 16:9 S's subhead half,
+ *  where the subhead prints in that band: two rows on the panel photo's empty backdrop, between the chain and the box,
+ *  over the panellists' heads); S's lab half (from the cut on "lab", the page filling the frame) on
  *  the panel photo's empty floor under the desk, between the panellists and the caption (at 0.86 it lay on the story's
  *  last column). Each changes only on the cuts */
 const LYRIC_PLACE: Record<'O' | 'page' | 'B' | 'H' | 'sub' | 'lab', { l: LyricLook; p: LyricLook }> = {
@@ -105,7 +107,7 @@ const LYRIC_PLACE: Record<'O' | 'page' | 'B' | 'H' | 'sub' | 'lab', { l: LyricLo
   page: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.86 } },
   B: { l: { ...VOICES_ON_PAPER, place: 0.415, x: 0.59, width: 0.25 }, p: { ...VOICES_ON_PAPER, place: 0.3, x: 0.7, width: 0.5 } },
   H: { l: { ...VOICES_ON_PAPER, place: 0.6 }, p: { ...VOICES, place: 0.1 } },
-  sub: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES, place: 0.1 } },
+  sub: { l: { ...VOICES_ON_PAPER, place: 0.86, x: 0.52, width: 0.3 }, p: { ...VOICES, place: 0.1 } },
   lab: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.22, width: 0.8 } },
 };
 /** grade: 2008 is desaturated and warm */
