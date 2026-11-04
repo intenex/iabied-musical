@@ -1,6 +1,6 @@
 # Sweep 7 · the NaN audit across the shared shaders (builder mv7-nan)
 
-Branch `mv7-nan` (from origin/mv7-base d44124b8; mv7-base 667aa3df differs only in docs). Scratch and proof: `out/mv7-nan/` (`todo3.txt` the guarded lines, `stage/` the edited copies, `films-all.txt` the times, `run.sh` the frame runs, `diff.mjs` the per-frame pixel diff, `diff-l.txt` / `diff-p.txt` its output, `maps/` the diff maps, `look/` the crops).
+Branch `mv7-nan` (from origin/mv7-base d44124b8; mv7-base 667aa3df differs only in docs). Scratch and proof: `out/mv7-nan/` (`todo3.txt` the guarded lines, `guard.py` the edit, `films*.txt` the times, `run.sh` the frame runs, `diff.mjs` the per-frame pixel diff; `diff-l.txt` the first pass (order-shifted, see below), `diff-x.txt` the order-matched reruns, `diff-p.txt` 9:16; `keep/` the before/after frames of every changed shot, both aspects; `look/` the crops and diff-map crops; the other frames deleted after the diff).
 
 ## RESUME HERE
 
