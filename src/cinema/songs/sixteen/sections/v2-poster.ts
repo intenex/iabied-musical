@@ -33,9 +33,13 @@ const runnerOnly = escapeRunner;
  *   p.update({ beacon })                       the red flashback beacon's sweep (0 = off)
  */
 
+/** the blank paper band (px) between the panels' captions and the printed foot (THE GUARD NOW KNOWS / DAYS SINCE):
+ *  the 16:9 read-along lies on it in the panel closes (thirteenth pass; it lay on the foot's lettering). The sheet grows
+ *  by it at the bottom (v2.ts lowers POSTER_AT by half of it, so the panels keep their place on the wall). */
+export const FOOT_DROP = 200;
 /** canvas size (px) and the sheet's size on the wall (m) */
-const PX = { w: 2400, h: 1600 };
-export const POSTER_SIZE = { w: 1.2, h: 0.8 };
+const PX = { w: 2400, h: 1600 + FOOT_DROP };
+export const POSTER_SIZE = { w: 1.2, h: PX.h / 2000 };
 
 /** the inks (screen-print spot colours, slightly off the palette as real inks are) */
 const INK = {
@@ -114,7 +118,7 @@ function paintPoster(): HTMLCanvasElement {
     }
     // panel 3: the bell's bracket and the X's outline are red; the striker motion lines in black
     // bottom strip: the figure box frame and the days board
-    const sy = 1330;
+    const sy = 1330 + FOOT_DROP;
     k.lineWidth = 8;
     rr(k, M, sy, 1130, 190, 12);
     k.stroke();
@@ -145,7 +149,7 @@ function paintPoster(): HTMLCanvasElement {
       k.fillRect(x + PW - 247, fy - 407, 164, 56);
     }
     // the figure box in the strip
-    rr(k, M + 24, 1352, 180, 146, 10);
+    rr(k, M + 24, 1352 + FOOT_DROP, 180, 146, 10);
     k.fill();
   });
   // knock the band's words and the exit sign letters out of the green (paper shows: white type)
@@ -170,7 +174,7 @@ function paintPoster(): HTMLCanvasElement {
       g.fillText(P.exit, x + PW - 236, fy - 378);
       drawEscapePictogram(g, x + PW - 136, fy - 404, 50, '#000');
     }
-    drawEscapePictogram(g, M + 50, 1360, 130, '#000');
+    drawEscapePictogram(g, M + 50, 1360 + FOOT_DROP, 130, '#000');
     g.restore();
   }
 
@@ -212,7 +216,7 @@ function paintPoster(): HTMLCanvasElement {
     k.stroke();
     // the days board's border and the card's number
     k.lineWidth = 10;
-    rr(k, M + 1192, 1342, PX.w - M * 2 - 1204, 166, 8);
+    rr(k, M + 1192, 1342 + FOOT_DROP, PX.w - M * 2 - 1204, 166, 8);
     k.stroke();
   });
 
@@ -278,7 +282,7 @@ function paintPoster(): HTMLCanvasElement {
   // ---- the number card tucked in its slot (a separate card of stiffer white stock, hand-stencilled)
   {
     const x = PX.w - M - 322;
-    const y = 1336 + 28;
+    const y = 1336 + FOOT_DROP + 28;
     c.save();
     c.translate(x + 137, y + 60);
     c.rotate(-0.025);
@@ -370,7 +374,7 @@ function paintPoster(): HTMLCanvasElement {
 /** the bump map: fold ridges, the slight relief of thick ink, tape edges */
 function paintBump(): HTMLCanvasElement {
   const W = 1200;
-  const H = 800;
+  const H = PX.h / 2;
   const { cv, c } = canvas(W, H);
   c.fillStyle = '#808080';
   c.fillRect(0, 0, W, H);

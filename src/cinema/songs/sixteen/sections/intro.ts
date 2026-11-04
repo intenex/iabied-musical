@@ -138,6 +138,11 @@ const I1_ENV = { dark: 0.06, lit: 0.3 };
  *  panel's green glow stays as the fill from behind the lens. (I1's red rim stays off here: from I3's square-on
  *  camera it lit the mullion behind the printer as a red line and smeared pink across the printer's deck) */
 const TROFFER_KEY = { color: '#eef4ff', power: 30, pos: V3(0.35, 3.1, 3.3), aim: V3(0, 0.1, 0), angle: 0.42, penumbra: 0.9, fill: 0.12, env: 0.2 };
+/** I5: the troffer's light on the panel (sweep 7, eleventh pass: the troffer's even point light lit every tile the same
+ *  flat pale grey). The same soft downlight from the troffer's back edge (`pos`), aimed `aim` from the SABLE LOADED
+ *  tile, so the light falls off down and across the panel from the tile that matters; the even point light drops to
+ *  `fill` of itself */
+const I5_KEY = { color: '#eef4ff', power: 65, pos: V3(0.35, 3.1, 3.7), aim: V3(-0.1, 0.1, 0), angle: 0.3, penumbra: 1, fill: 0.4 };
 
 /** camera framings per shot: l = 16:9, p = 9:16 */
 const CAM = {
@@ -384,7 +389,8 @@ const section: CinemaSection = {
     for (let i = 0; i < 4; i++) tileLit += log.panel.level(FIRST_TILE, t - (i * I1_KEY.lag) / 3) / 4;
     // I2a-I3: the same spot moves to the troffer (one shadow-casting light; see TROFFER_KEY)
     const troffer = shot === 'I2a' || shot === 'I2' || shot === 'I3';
-    st.key.visible = shot === 'I1' || troffer;
+    const i5 = shot === 'I5';
+    st.key.visible = shot === 'I1' || troffer || i5;
     st.rim.visible = shot === 'I1';
     if (troffer) {
       st.key.position.copy(TROFFER_KEY.pos);
@@ -393,6 +399,13 @@ const section: CinemaSection = {
       st.key.angle = TROFFER_KEY.angle;
       st.key.penumbra = TROFFER_KEY.penumbra;
       st.key.intensity = TROFFER_KEY.power * roomLight;
+    } else if (i5) {
+      st.key.position.copy(I5_KEY.pos);
+      st.key.target.position.copy(log.panel.anchor('loaded')).add(I5_KEY.aim);
+      st.key.color.set(I5_KEY.color);
+      st.key.angle = I5_KEY.angle;
+      st.key.penumbra = I5_KEY.penumbra;
+      st.key.intensity = I5_KEY.power * roomLight;
     } else {
       st.rim.intensity = I1_RIM.power;
       st.key.position.copy(log.panel.anchor(FIRST_TILE));
@@ -426,7 +439,7 @@ const section: CinemaSection = {
       },
       banks,
       stars: { hour: nightHour(ctx.clock, t), open: begun },
-      room: { light: roomLight, green: shot === 'I1' ? I1_GREEN.dark + (1 - I1_GREEN.dark) * tileLit : 1, fill: troffer ? TROFFER_KEY.fill : 1 },
+      room: { light: roomLight, green: shot === 'I1' ? I1_GREEN.dark + (1 - I1_GREEN.dark) * tileLit : 1, fill: troffer ? TROFFER_KEY.fill : i5 ? I5_KEY.fill : 1 },
       tripod: { wind: t < T.begin ? KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
       streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.22, rise: 0.08, width: 1.1 },
     });
