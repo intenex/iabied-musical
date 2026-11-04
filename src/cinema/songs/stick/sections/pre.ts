@@ -74,38 +74,46 @@ const REACH_OUT = 0.35;
 /** P1: the cut from the strip to the empty frame comes this long before "What"; until then the strip framing pans
  *  this far (m, its look point) after the arrow running off the strip's end, starting P1_PAN_LEAD s before "could"
  *  (sweep 7: 1.1 m from "could" alone was the film's fastest move, a 0.97 s swing peaking 32 px/frame in 16:9 and 39
- *  in 9:16 with a kink at each end, right before the cut; now a slow drift along the strip from "weapons") */
+ *  in 9:16 with a kink at each end, right before the cut; now a slow drift along the strip from "weapons").
+ *  16:9 holds still on the panels instead (land 0, sweep 7's thirteenth pass): the drift carried the skeptic's shield
+ *  into the read-along's top band ("could be too") and her off the left edge; the arrow now runs out of the frame's
+ *  right edge toward the cell, and the cut on "What" picks it up there */
 const P1_CUT_LEAD = 0.1;
-const P1_PAN = 0.8;
+const P1_PAN = { land: 0, port: 0.8 };
 const P1_PAN_LEAD = 0.5;
 /** P1: the part of that pan the camera itself travels (1 = a truck alongside the strip, no turn). 9:16 looks steeply
  *  down on the strip, so a turn there spins the strip in the frame (round 3, mv-08g: 0.35 rolled it 26 px/frame at
  *  48.8, 51 px/frame in all) */
 const P1_PAN_TRUCK = { land: 0.35, port: 1.0 };
-/** P1: the camera stays on her until this long before "boats", then moves to the first panels */
-const OPEN_HOLD_LEAD = { land: 0.75, port: 0.8 };
+/** P1: the camera stays on her until this long before "boats", then moves to the first panels (0.8: the rise starts
+ *  with the cut, the shot opens at 44.1; 16:9 was 0.75 until sweep 7's twelfth pass) */
+const OPEN_HOLD_LEAD = { land: 0.8, port: 0.8 };
 /** P1: …and lands on the panels this long after "boats" (one unhurried move, about 2.75 s, landing before "then": the
  *  landscape open tilts down from her face to the sheet, so a shorter move peaks near a whip; round 3, mv-08g:
  *  1.3 -> 2.0, the 9:16 move peaked 52 px/frame at 45.2; sweep 7: 2.0 -> 2.4, landing on "then" (47.3) still
  *  before the bow inks, 39 -> ~34 px/frame in 9:16). 9:16 (tenth pass): the rise starts with the cut (the shot opens
- *  at 44.1) and settles into the pan along the strip after "weapons" (P1_PAN), so it has 4.4 s */
-const P1_SETTLE = { land: 2.4, port: 3.6 };
+ *  at 44.1) and settles into the pan along the strip after "weapons" (P1_PAN), so it has 4.4 s; 16:9 the same since the
+ *  twelfth pass (it was 2.4) */
+const P1_SETTLE = { land: 3.6, port: 3.6 };
 /** P1: the rise is an orbit about a look point gliding from her to the strip (1) or a straight lerp of the camera and
  *  look points (0). The orbit turns the view at an even rate and grows the distance geometrically (the picture shrinks
  *  by the same factor each frame), so the move isn't bunched in its middle (the lerp pulled back hardest mid-rise).
- *  9:16 (tenth pass): 34.3 -> 21.6 px/frame with P1_SETTLE.port 3.6. 16:9 keeps the lerp (24.4; the orbit with the
- *  same timing measured 18.5, but it re-frames her mid-rise and hasn't been reviewed) */
-const P1_ORBIT = { land: 0, port: 1 };
+ *  9:16 (tenth pass): 34.3 -> 21.6 px/frame with P1_SETTLE.port 3.6. 16:9 (twelfth pass): with the wider panels
+ *  framing (P1_CAM.land.panels) and the 4.4 s clock, 24.4 -> 18.3 px/frame, her head in the frame all the way */
+const P1_ORBIT = { land: 1, port: 1 };
 /** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
 const RULE_LEAD = 0.05;
 const RULE_DUR = 0.75;
 /** P1 camera keys: [time key, camera pos, look-at] (world); landscape and portrait.
  *  (landscape: the open leaves headroom over her and the panels keep her at the left edge, so the read-along's
- *  top band runs over the sea and sand, never her face; the cell sits low enough for its line above the frame) */
+ *  top band runs over the sea and sand, never her face; the cell sits low enough for its line above the frame.
+ *  Sweep 7, twelfth pass: land.panels 18% farther back, aimed 0.13 m higher and 0.25 m right ((-0.4, 1.95, 4.05) ->
+ *  (-0.4, 0.42, 1.25) before): her headdress was cut by the top of the frame from ~47 s and the read-along ran
+ *  across her arm; now she is whole with headroom, the sea is the top band and the strip's rows stay in) */
 const P1_CAM = {
   land: {
     open: [new THREE.Vector3(-1.15, 1.1, 2.9), new THREE.Vector3(-1.8, 1.15, 0.66)],
-    panels: [new THREE.Vector3(-0.4, 1.95, 4.05), new THREE.Vector3(-0.4, 0.42, 1.25)],
+    panels: [new THREE.Vector3(-0.15, 2.25, 4.61), new THREE.Vector3(-0.15, 0.55, 1.25)],
     cell: [new THREE.Vector3(4.25, 1.1, 3.55), new THREE.Vector3(5.0, 0.76, 1.4)],
     push: [new THREE.Vector3(4.65, 0.92, 3.0), new THREE.Vector3(5.25, 0.82, 1.4)],
     fov: 40,
@@ -172,16 +180,18 @@ const BRUSH_HOP = 0.006;
 const SKEPTIC_WATCH = new THREE.Vector3(2.35, 0, -1.4);
 const P7_CAM = { land: [new THREE.Vector3(1.5, 2.05, 0.85), new THREE.Vector3(0.85, 0.3, -1.7)], port: [new THREE.Vector3(0.8, 2.05, 0.15), new THREE.Vector3(0.74, 0.5, -1.5)] };
 const P8_CAM = { land: [new THREE.Vector3(1.25, 0.95, -0.55), new THREE.Vector3(1.07, 0.05, -1.66)], port: [new THREE.Vector3(1.3, 1.78, -0.42), new THREE.Vector3(1.28, 0.04, -1.72)] };
-/** P1's read-along in landscape (fraction of the frame height): the strip's line in the top band over the sea, one
- *  row wide (P1_LYRIC_W of the frame width) so "too" never wraps alone; the cell's line above the empty frame
- *  (the default width, so it breaks after "Tell me then,").
- *  It switches at the cut to the cell ("What"); portrait keeps LYRIC.P1 */
-const P1_LYRIC = { strip: 0.21, cell: 0.2 };
-const P1_LYRIC_W = 0.84;
-/** …and the strip's line sits right of centre (its centre, fraction of the frame width) a touch smaller, so it starts
- *  clear of her head at the panels' left edge */
-const P1_LYRIC_X = 0.58;
-const P1_LYRIC_SCALE = 0.92;
+/** P1's read-along in landscape (fraction of the frame height): the strip's line in the top band over the sea, in two
+ *  balanced rows ("But if their boats are bigger, / then their weapons could be too") in the gap between her
+ *  headdress (left) and the skeptic's shield (right), clear of both through the whole rise; the cell's line above the
+ *  empty frame. Both use the same width, x and scale, so the line sung across the cut on "What" ("too" ends after it)
+ *  and the one arriving before it don't move or reflow at the cut (sweep 7's thirteenth pass: the strip's line was one
+ *  row, 0.84 wide at 0.21, x 0.58, and crossed the top of her head ~45.8-47.8). Portrait keeps LYRIC.P1 */
+const P1_LYRIC = { strip: 0.18, cell: 0.18 };
+const P1_LYRIC_W = 0.6;
+/** …its centre (fraction of the frame width; 0.505 splits the room: ~20 px from her feathers at 46.8, ~25 px from
+ *  his shield at 48.9, at 1920x1080) and a touch smaller, so the rows fit that gap */
+const P1_LYRIC_X = 0.505;
+const P1_LYRIC_SCALE = 0.9;
 /** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.25, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
 /** exposure per shot */
@@ -401,7 +411,7 @@ const section: CinemaSection = {
       // "could be too": the panels framing pans slowly after the arrow as it runs off the strip; on "What" a cut
       // (picked on the frame's time) to the empty frame in the dark, the arrow arriving at it; then the push in
       if (sub.frameT < T.what - P1_CUT_LEAD) {
-        const pan = minJerk(seg(t, k2 - P1_PAN_LEAD, T.what - P1_CUT_LEAD)) * P1_PAN;
+        const pan = minJerk(seg(t, k2 - P1_PAN_LEAD, T.what - P1_CUT_LEAD)) * P1_PAN[asp];
         [cam, look] = P1_ORBIT[asp] ? orbitRise(C.open, C.panels, u1) : [C.open[0].clone().lerp(C.panels[0], u1), C.open[1].clone().lerp(C.panels[1], u1)];
         cam.add(new THREE.Vector3(pan * P1_PAN_TRUCK[asp], 0, 0));
         look.add(new THREE.Vector3(pan, 0, 0));
@@ -593,7 +603,7 @@ const section: CinemaSection = {
     const [l, p] = LYRIC[sp.shot];
     if (sp.shot === 'P1' && !ctx.cin.portrait) {
       const strip = t < S.T.what - P1_CUT_LEAD;
-      return strip ? { ...VOICES, place: P1_LYRIC.strip, width: P1_LYRIC_W, x: P1_LYRIC_X, scale: P1_LYRIC_SCALE } : { ...VOICES, place: P1_LYRIC.cell };
+      return { ...VOICES, place: strip ? P1_LYRIC.strip : P1_LYRIC.cell, width: P1_LYRIC_W, x: P1_LYRIC_X, scale: P1_LYRIC_SCALE };
     }
     return { ...VOICES, place: ctx.cin.portrait ? p : l };
   },
