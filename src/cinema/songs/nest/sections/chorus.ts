@@ -59,6 +59,17 @@ const SKY = { stars: 0.85, milky: 0.9 };
 /** portrait lyric placement per shot (fraction of the frame height) */
 const LYRIC_P = { arrows: 0.925, name: 0.62 };
 /**
+ * ARROWS (ch1, ch2): the lyric's place per aspect, HERE's own (0.9 / 0.88), so the hand-off's two-line stack doesn't
+ * jump at the ARROWS -> HERE cut (it went 0.88 -> 0.9 in 16:9, 0.925 -> 0.88 in 9:16); the landing frame stands the
+ * instruments higher (ch-shots ARROWS_LIFT), so "They were never aiming here" sits on the clear sky under their bases.
+ * ch3 keeps 0.88 / LYRIC_P.arrows. ?cnarrlyr=l=0.88;p=0.925 = before (with ?cnarrlift=l=0;p=0)
+ */
+const ARROWS_LYRIC: Record<string, number> = { l: 0.9, p: 0.88 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnarrlyr') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in ARROWS_LYRIC) ARROWS_LYRIC[k] = Number(v); }
+}
+/**
  * STEER, 16:9: the lyric's centre x. At 0.36 "Smart is how you steer" lay across the instrument's pedestal (ch1, ch2
  * brass, ch3 light); at the right it stands in the clear sky under SMART = ENGINE (ch3 SMART: MAX).
  * ?cnsteerlyr=lx=0.36 = before
@@ -153,7 +164,8 @@ const section: CinemaSection = {
       case 'needle':
         return { place: P ? 0.88 : 0.9, theme, pulse };
       case 'arrows':
-        // portrait: under the two instruments' bases (they stand at ~70–87% of the frame)
+        // under the two instruments' bases; ch1/ch2 at HERE's place (ARROWS_LYRIC), ch3 its own
+        if (S.T.v < 2) return { place: P ? ARROWS_LYRIC.p : ARROWS_LYRIC.l, theme, pulse };
         return { place: P ? LYRIC_P.arrows : 0.88, theme, pulse };
       case 'name':
       case 'sweep':

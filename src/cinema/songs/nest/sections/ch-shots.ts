@@ -142,6 +142,16 @@ export const ARROWS_PULL = [0.35, 2.6];
  *  frame's bottom edge, under the lyric; now it lands further back and tilts up less: both instruments whole in the
  *  lower third, the climb and the fork above them, the two destinations in the upper third (as 9:16 has it) */
 const ARROWS_END_L = [[0, 1.05, -6.2], [0, 1.08, -5.9], [0, 1.45, 6]];
+/** ARROWS (ch1, ch2): the landing's aim is lowered by this much (m, stage up) per aspect, so the two instruments stand
+ *  higher in the frame and "They were never aiming here" (chorus.ts ARROWS_LYRIC) sits on the clear sky under their
+ *  bases, the hand-off's two-line stack too. It lay over the bases' tops (9:16 its plinths, 16:9 as it rose for the
+ *  next line). The pull-back eases into the new aim (same timing); ch3 (poseArrowsGrown) is unchanged.
+ *  Look-dev: `?cnarrlift=l=…;p=…` (`l=0;p=0` = before) */
+const ARROWS_LIFT: Record<string, number> = { l: 0.5, p: 1.75 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnarrlift') : null;
+  if (q) for (const kv of q.split(';')) if (kv.split('=')[0] in ARROWS_LIFT) ARROWS_LIFT[kv.split('=')[0]] = Number(kv.split('=')[1]);
+}
 /** ARROWS: past the fork each arrow takes its destination's colour (ours the ember, theirs a cold white), over `over`
  *  of the draw past the fork, `k` of the way; before the fork both are the same white (same SMART) */
 const ARROWS_TINT = { our: CN.ember, other: '#C9DAFF', k: 0.75, over: 0.35 };
@@ -680,6 +690,8 @@ function poseArrows(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e: num
   W.warm.position.copy(SA([-1.6, 0.4, -0.9]));
   W.warm.intensity = 0.9;
   const cam = (P ? st.cam : ARROWS_END_L).map(SA);
+  // the landing's aim lowered (ARROWS_LIFT): the instruments stand higher, the lyric under them
+  cam[2].y -= P ? ARROWS_LIFT.p : ARROWS_LIFT.l;
   // the Milky Way behind the climb (ARROWS_BAND), placed by the landing frame
   if (ARROWS_BAND.on) {
     const f = cam[2].clone().sub(cam[1]).normalize();

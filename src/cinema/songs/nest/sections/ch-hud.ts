@@ -29,8 +29,15 @@ const VERDICT_AFTER = 0.1;
 /** ch3: the verdict chip's height (fraction of the frame), clear of the blue trail across the sky */
 const VERDICT_Y = { land: 0.3, port: 0.34 };
 /** ARROWS: SAME SMART · DIFFERENT WANTS, its height (fraction of the frame): 16:9 at the top (it sat at 0.78, over the
- *  instruments' bases once they stand whole in the lower third), 9:16 between the fork and the instruments */
-const ARROWS_NOTE_Y = { l: 0.12, p: 0.665 };
+ *  instruments' bases once they stand whole in the lower third), 9:16 between the fork and the instruments. Both moved
+ *  up with the landing frame (ch-shots ARROWS_LIFT; it was l 0.12, p 0.665): 16:9 level with the HUD title, clear of
+ *  the two arrows' tops; 9:16 just over the instruments' hooks */
+const ARROWS_NOTE_Y: Record<string, number> = { l: 0.075, p: 0.535 };
+{
+  // look-dev: ?cnarrnote=l=…;p=…
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnarrnote') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in ARROWS_NOTE_Y) ARROWS_NOTE_Y[k] = Number(v); }
+}
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
