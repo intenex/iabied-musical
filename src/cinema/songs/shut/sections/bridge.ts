@@ -84,6 +84,12 @@ const BOARD_ARC = {
 /** 9:16: the sky shots' (J, R, A) lines bottom-anchored at this fraction of the frame, over the west stand's top tier
  *  (sweep 7: 'high' hung a two-row line's second row on the tier's top edge: over MAKES at 129.6, CATS | DOGS at 133.9) */
 const PORT_HIGH = 0.19;
+/** the shots whose lines sit 'low' (the rest in the sky: 16:9 'high', 9:16 PORT_HIGH). 16:9: the seam close, the aerial
+ *  (the west stand's patchwork fills its top), the board (the north stand under its foot) and the marching shot.
+ *  9:16: the seam close only (sweep 7: 'low' laid "But that we'd rather live…" on the marching shot's front people's
+ *  shoulders, 139.5, and the line crosses the W → O and O → M cuts, so the three went into the sky together; that
+ *  also ends the jump at the A → W cut, "anything", and lands the quarter's first line near its 'high') */
+const LOW_SHOTS = { land: ['S', 'M', 'W', 'O'], port: ['S'] } as { land: ShotId[]; port: ShotId[] };
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
@@ -457,10 +463,11 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     if (look) return { ...RALLY };
     const s = shotAt(t);
-    // low under the aerial too: the west stand's patchwork fills the top of that frame
-    // and under the board (O): the lyric on the north stand under the board's foot, off the caption row
-    if (s.id === 'S' || s.id === 'M' || s.id === 'W' || s.id === 'O') return { ...RALLY, place: 'low' };
-    return { ...RALLY, place: ctx.cin.portrait ? PORT_HIGH : 'high' };
+    // LOW_SHOTS: 16:9 low under the aerial (the west stand's patchwork fills the top of that frame), under the board
+    // (O: the north stand under its foot, off the caption row) and the marching shot; 9:16 those three in the sky
+    const P = ctx.cin.portrait;
+    if ((P ? LOW_SHOTS.port : LOW_SHOTS.land).includes(s.id)) return { ...RALLY, place: 'low' };
+    return { ...RALLY, place: P ? PORT_HIGH : 'high' };
   },
 };
 export default section;

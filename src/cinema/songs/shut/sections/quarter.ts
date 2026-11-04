@@ -105,8 +105,11 @@ const BOARD100_ARC = {
 const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.6, walk: 0.95 };
 /** where the lines sit, per shot: 16:9 'low' on these shots (the rest 'high'); 9:16 'high' on every shot, in the sky
  *  (sweep 7: 9:16 'low' laid "And knew that…" on P's wall of people, "Moms and dads…" on the row's backs and "Would
- *  be marching…" on the marchers, and "And knew that…" went high-low-high-low across L, P, W and O's cuts) */
-const LOW_LYRICS = { land: ['P', 'O', 'R', 'K'], port: [] as string[] };
+ *  be marching…" on the marchers, and "And knew that…" went high-low-high-low across L, P, W and O's cuts. 16:9 R
+ *  'high' too: 'low' laid "Moms and dads…" across the row's heads and caps, 149.5, and it jumped up at the R → A cut
+ *  with "Would be…"; now in the dark over the far stand. No line crosses the O → R cut ("And knew…" has gone by
+ *  147.5, "Moms…" arrives 148.04), so O stays 'low': 'high' put "And knew…" on the board's upper rows, 146.95) */
+const LOW_LYRICS = { land: ['P', 'O', 'K'], port: [] as string[] };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
