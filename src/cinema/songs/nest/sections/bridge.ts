@@ -154,6 +154,17 @@ const E2_HEART_BACK_P = 14;
 const E2_DIST_P: [number, number] = [31, 26];
 /** E2: the needle's heading while it hesitates, and after it swings away (rad, dial plane: 0 = toward the camera, -PI/2 = toward the heart) */
 const E2_WANTS: [number, number] = [-0.9, 1.95];
+/**
+ * E2: where "That's just like hoping it would count the stones like you" stands. Centred low ('low', x 0.5) it lay over
+ * the light-built instrument's lower dish (16:9 its lower left, 9:16 its bottom). `lx`: 16:9's centre x (0.5 = centred);
+ * `pplace`: 9:16's height (0 = 'low'); `paim`: 9:16's camera aims this far (m) below its point, so the heart and the
+ * instrument rise into the empty sky band under the label. ?cne2lyric=lx=0.5;pplace=0;paim=0 = before
+ */
+const E2_LYRIC: Record<string, number> = { lx: 0.28, pplace: 0.88, paim: 3 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cne2lyric') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in E2_LYRIC) E2_LYRIC[k] = Number(v); }
+}
 /** E2: the hall's blue evening haze (the camera is inside it here: keep it thin) */
 const E2_HAZE = 0.3;
 const D_GRADE = { exposure: 1.08, bloom: 0.45, bloomRadius: 0.85, halation: 0.25, vignette: 0.5, aberration: 0.3, grain: 0.045, contrast: 1.12, saturation: 1.02 };
@@ -339,7 +350,7 @@ function e2Cam(u: number, portrait = false) {
   const right = new THREE.Vector3().subVectors(dial, pos).normalize().cross(new THREE.Vector3(0, 1, 0)).normalize();
   const side = portrait ? E2_HEART_SIDE_P : E2_HEART_SIDE;
   const up = portrait ? E2_HEART_UP_P : E2_HEART_UP;
-  const tgt = portrait ? dial.clone().lerp(HEART_C_P, 0.45) : dial.clone().addScaledVector(right, -side * 0.42).add(new THREE.Vector3(0, up * 0.5, 0));
+  const tgt = portrait ? dial.clone().lerp(HEART_C_P, 0.45).add(new THREE.Vector3(0, -E2_LYRIC.paim, 0)) : dial.clone().addScaledVector(right, -side * 0.42).add(new THREE.Vector3(0, up * 0.5, 0));
   return { pos, tgt, right };
 }
 
@@ -646,6 +657,10 @@ const section: CinemaSection = {
     const sh = shotAt(t);
     if (sh === 'A') return { place: cin.portrait ? A_LYRIC_PLACE + 0.08 : A_LYRIC_PLACE, theme: 'night' };
     if (sh === 'F') return { place: 'low', theme: 'night' };
+    if (sh === 'E2') {
+      if (cin.portrait) return { place: E2_LYRIC.pplace || 'low', theme: 'night' };
+      return { place: 'low', x: E2_LYRIC.lx === 0.5 ? undefined : E2_LYRIC.lx, theme: 'night' };
+    }
     if (sh === 'E1' || sh === 'G') return { place: cin.portrait ? TWO_LYRIC_PLACE + 0.06 : TWO_LYRIC_PLACE, theme: 'night', scale: 1.05 };
     return { place: 'low', theme: 'night' };
   },
