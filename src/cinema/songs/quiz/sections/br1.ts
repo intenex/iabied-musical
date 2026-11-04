@@ -33,7 +33,7 @@ import { bridgeStage, type BridgeStage } from './br1-stage.ts';
  *                                                                "experts swore,"
  *   B  → "Never" −0.25   the explainer box: WHAT IS A PROTEIN? prints on "Predict", the
  *                        chain photo writhes; the body and WHAT SHAPE WILL IT FOLD INTO? print
- *                        on "shape"; the chain curls on "folds"      "Predict the shape a protein folds?"
+ *                        on "shape"; the chain coils on "folds"      "Predict the shape a protein folds?"
  *   H  → "That's" −0.25  up off the page: the headline slams in on "Never!"     "Never!"
  *   S  → "Far" −0.3      the subhead prints on "thousand" and counts to 1,000 over "thousand
  *                        years"; down to the lab photo, which prints on "lab"
@@ -258,7 +258,9 @@ const section: CinemaSection = {
       hook: PHOTO_CHAIN.hook,
       centre: PHOTO_CHAIN.hook,
       foldT0: 1e9,
-      curl: smooth(seg(t, T.folds - 0.1, T.folds + 0.35)) * (1 - smooth(seg(t, T.never - 0.1, T.never + 0.6))),
+      // the foot winds into a coil on "folds" and lets go on "Never!" (COIL in br1-protein.ts; the old curl lifted the
+      // string out of the photo's frame on the very word)
+      coil: smooth(seg(t, T.folds - 0.1, T.folds + 0.35)) * (1 - smooth(seg(t, T.never - 0.1, T.never + 0.6))),
       key: ph.key.position,
       keyCol: new THREE.Color(1.6, 1.5, 1.4),
       fill: 0.15,
