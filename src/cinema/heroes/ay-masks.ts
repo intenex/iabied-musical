@@ -901,7 +901,11 @@ const FRAG = (rigGlsl: string) => /* glsl */ `
     float fres = pow(1.0 - nv, 4.0);
     float back = clamp(dot(n, vBack) * 0.6 + 0.4, 0.0, 1.0);
     col += uCol * uLight * fres * back * uRimK * (1.0 - wMouth) * (vExtra.y > 0.0 ? 0.0 : 1.0);
-    col += uCol * uLight * pow(1.0 - vAO, 2.2) * uCrevK * (1.0 - wEye);
+    // (the crevice glow's base is clamped on every mask: the interpolated AO lands a hair over 1 where the bake reads 1.0
+    //  (the human nose's steep walls, the gods' undersides), pow() of a negative is undefined (NaN here), and NaN x uCrevK
+    //  (0 on every look) is still NaN: black speckle, the human nose's dotted outline, the scorpion's and the whale's
+    //  undersides. Never take pow() of 1 - an interpolated value without max(..., 0.0): see the sweep-7 02 record)
+    col += uCol * uLight * pow(max(1.0 - vAO, 0.0), 2.2) * uCrevK * (1.0 - wEye);
 
     // ---- a source they look into (the outro: the AI's cube below and in front of the human masks): it lights the face
     //      from under the chin, a glaze highlight rides the porcelain and a thin cold rim the cheek; uSrcC = 0 elsewhere
