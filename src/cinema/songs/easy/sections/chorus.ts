@@ -92,6 +92,11 @@ const MONO_LYRIC_PLACE = 0.9;
  */
 const MONO_HALL_DIM = { pend: 0.8, hood: 0.85, labels: 0.75, board: 0.45 };
 /**
+ * 9:16, ch1's and ch3's mono shots: the lens aims this much lower (world m), so the departure rows under the monument,
+ * BUILT BY ANYONE the last, ride above the read-along at MONO_LYRIC_PLACE instead of under its words (mv7-01, 2026-11-04)
+ */
+const MONO_P_DROP = 1.0;
+/**
  * the know shot's read-along sits on this board row, the empty one right above YOU SHOULD KNOW, where the shot's
  * camera sees it on the line's first word, so no flap letters show through the words (review-c, 2026-10-26: it sat on
  * the BUILT BY ANYONE / SUPERINTELLIGENCE rows); the baseline sits KNOW_LYRIC_DROP type sizes below the row's centre
@@ -99,6 +104,15 @@ const MONO_HALL_DIM = { pend: 0.8, hood: 0.85, labels: 0.75, board: 0.45 };
 const KNOW_LYRIC_ROW = 8;
 const KNOW_LYRIC_DROP = 0.3;
 const KNOW_LYRIC_SCALE = { L: 1.15, P: 1.1 };
+/**
+ * ch2's last line, "And I thought you should know", is still being sung ("know" to 138.54) when the bridge cuts to the
+ * closed book (ch2's end, 138.28). From that cut it leaves the know shot's mid-frame place, which sat on the cover's
+ * ONCE UPON title. 16:9: the cover's own lyric place (bridge.ts lyrics(): the quiet look under the title), where the
+ * bridge's "Once upon a time..." arrives and the kit lifts the held line above it, on the dark table under the cover
+ * (bridge.ts COVER_LIFT_L); 9:16: the dark above the book (the line rises a little as "Once upon..." arrives under the
+ * book) (mv7-01, 2026-11-04). Same font and size as in the know shot.
+ */
+const COVER_HANDOFF_PLACE = { L: 0.9, P: 0.24 };
 /** the lyric kit's base type size in design px (kit/lyrics.ts: 56 in 16:9, 50 in 9:16), to centre the words on a row */
 const LYRIC_BASE = { L: 56, P: 50 };
 /**
@@ -722,6 +736,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         const c: Cam = { pos: mix3(V3(-2.0, 8.2, 12.6), V3(-1.1, 8.9, 14.2), e), tgt: mix3(V3(0, 17.6, 0), V3(0, 17.3, 0), e), fov: 52, ap: 0.022 };
         if (P) {
           c.pos = mix3(V3(-1.2, 5.0, 21), V3(-0.8, 6.0, 23), e);
+          c.tgt.y -= MONO_P_DROP;
           c.fov = 70;
         }
         c.focus = c.pos.distanceTo(monoPos(1.5, 4));
@@ -741,6 +756,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         c.pos.z += 8;
         c.pos.x *= 0.4;
         c.tgt.x = 0;
+        c.tgt.y -= MONO_P_DROP;
         c.fov = 62;
       }
       c.focus = c.pos.distanceTo(monoPos(1.5, 4));
@@ -926,6 +942,8 @@ function chorusLook(ctx: SectionCtx, t: number): LyricLook | undefined {
       return { place: P ? 0.82 : 'low', theme: 'night', pulse };
     case 'know': {
       const scale = P ? KNOW_LYRIC_SCALE.P : KNOW_LYRIC_SCALE.L;
+      // (ch2's held line after the cut to the bridge's cover: COVER_HANDOFF_PLACE)
+      if (T.v === 1 && t >= T.end) return { font: 'serif', place: P ? COVER_HANDOFF_PLACE.P : COVER_HANDOFF_PLACE.L, scale, theme: 'night' };
       return { font: 'serif', place: knowLyricPlace(ctx, T, sp, scale), scale, theme: 'night' };
     }
     case 'echo1':

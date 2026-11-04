@@ -41,6 +41,15 @@ import { BRIDGE } from '../copy.ts';
 /** the section opens: the closed book from above */
 const OPEN = 138.28;
 /**
+ * 16:9: the closed-book shots aim this much nearer the lens (book units along z) and open the lens this much wider
+ * (degrees), so the cover's lower edge rides at ~0.75 of the frame while ch2's held "...should know" is up and the dark
+ * table under it holds that line and "Once upon a time..." (the cover's look in lyrics()); they used to sit on the
+ * cover's border rules (mv7-01, 2026-11-04). It holds until `until` (s; the held line has gone by ~138.8), then eases
+ * off by `out` (s), into the swing up to s1c that starts on "time" (139.12-140.24) and moving the same way, so the two
+ * read as one move (the swing's picture speed still peaks ~37-40 px/frame, as before the lift)
+ */
+const COVER_LIFT_L = { lookZ: 0.34, fov: 7, until: 138.85, out: 139.6 };
+/**
  * per turn: the wide before it holds until `wideUntil`; the crane over the turn
  * runs `craneFrom`-`craneTo`; the next page's first shot starts at `nextShot`
  * (easing in from `settleFrom`); `fastFrom`-`fastTo` is the short-shutter,
@@ -223,9 +232,14 @@ class Bridge {
     // the title is read as it is sung; on "time" the cover flies open: rise back to watch the shore pop up
     const s1b: CamPose = { pos: P ? V(0.1, 5.6, 3.2) : V(0.12, 3.25, 2.85), look: V(0, 0.1, P ? 1.3 : 1.6), fov: P ? 44 : 42, ap: 0.02 };
     const s1c: CamPose = { pos: P ? V(0.3, 2.4, 6.4) : V(0.55, 1.75, 4.9), look: V(-0.05, P ? 0.75 : 0.62, 0.6), fov: P ? 46 : 38, ap: 0.022 };
-    if (t < T.time1 - 0.12) return mix(s1a, s1b, smooth(seg(t, OPEN, T.time1 - 0.12)));
+    // (16:9: the cover's lift over the closed book and into the swing: COVER_LIFT_L)
+    const lift = (c: CamPose): CamPose => {
+      const k = P ? 0 : 1 - smooth(seg(t, COVER_LIFT_L.until, COVER_LIFT_L.out));
+      return k ? { ...c, look: c.look.clone().setZ(c.look.z + COVER_LIFT_L.lookZ * k), fov: c.fov + COVER_LIFT_L.fov * k } : c;
+    };
+    if (t < T.time1 - 0.12) return lift(mix(s1a, s1b, smooth(seg(t, OPEN, T.time1 - 0.12))));
     // hard cut into the macro on "air" (60 ms ahead of the word)
-    if (ft < T.air - 0.06) return mix(s1b, s1c, easeInOutCubic(seg(t, T.time1 - 0.12, T.air - 0.06)));
+    if (ft < T.air - 0.06) return lift(mix(s1b, s1c, easeInOutCubic(seg(t, T.time1 - 0.12, T.air - 0.06))));
     // hard cut on "poison" (80 ms ahead of the word)
     if (ft < T.poison - 0.08) return mix(s2a, s2b, smooth(seg(t, T.air - 0.06, T.poison - 0.08)));
     if (t < T.and1 + 0.3) return mix(s2c, s2d, smooth(seg(t, T.poison - 0.08, T.and1 + 0.3)));
