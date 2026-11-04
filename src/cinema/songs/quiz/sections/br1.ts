@@ -89,6 +89,19 @@ const LAB_CLICK = { lead: 0.04, roll: 0.24 };
 /** C: the pull back to the whole front page takes this long from "however" (s) */
 const C_PULL = 1.6;
 const AP_OPEN = 0.01;
+/** the read-along per shot and aspect (l 16:9, p 9:16): its voices' look (VOICES, gold and cream, over the dark studio;
+ *  VOICES_ON_PAPER, dark ink with its own paper scrim, over the newsprint) and its place. Sweep 7: in 9:16 B and H set
+ *  "Predict the shape a protein folds? Never!" on the paper's body text at 0.86 (the box's story and WHAT SHAPE WILL IT
+ *  FOLD INTO? in B, the front page's columns in H). B (127.02-129.81) now sets it on the box's flat tint right of the
+ *  chain photo, under the WHAT IS A PROTEIN? bar and over the callout (blank paper at 127.1, before the box prints);
+ *  H (129.81-131.27, up off the page) and S's subhead half (to the cut on "lab", the same camera held) in the hostess's
+ *  gold on the dark studio above the page's top edge. Each changes only on the cuts */
+const LYRIC_PLACE: Record<'O' | 'page' | 'B' | 'H', { l: LyricLook; p: LyricLook }> = {
+  O: { l: { ...VOICES, place: 'low' }, p: { ...VOICES, place: 0.84 } },
+  page: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.86 } },
+  B: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.3, x: 0.7, width: 0.5 } },
+  H: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES, place: 0.1 } },
+};
 /** grade: 2008 is desaturated and warm */
 const GRADE = { exposure: 1.0, saturation: 0.32, vignette: 0.55, bloom: 0.22, grain: 0.085 };
 
@@ -295,9 +308,9 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    // the opening is the dark studio: the hostess's gold; over the page, ink on paper
-    if (s === 'O') return { ...VOICES, place: P ? 0.84 : 'low' };
-    return { ...VOICES_ON_PAPER, place: P ? 0.86 : 'low' };
+    // the opening is the dark studio: the hostess's gold; over the page, ink on paper (LYRIC_PLACE)
+    const L = LYRIC_PLACE[s === 'S' && t < T.lab - S_CUT ? 'H' : s === 'O' || s === 'B' || s === 'H' ? s : 'page'];
+    return { ...(P ? L.p : L.l) };
   },
 };
 export default section;
