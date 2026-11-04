@@ -194,7 +194,10 @@ const AISLES_CAM = { u0: 0.33, u1: 0.23, d: -10, y: [12.5, 8.5], aimD: -5, aimY:
 const MARCH_T0 = 96;
 /** the walking camera: lane, shoulder height, how far it has come by "right" (m along the track), its pace */
 /** (a small aperture: 8 lens samples step a far, rim-lit edge into ghost outlines) */
-const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58, aperture: 0.007, bob: 0.008 };
+/** `aim`/`aimP`: the aim's height over the lens 10 m ahead (m; 16:9 / 9:16). Sweep 7: 9:16 at -0.15 brought the
+ *  stranger's raised card and glove up under the right end of the line in the sky (157.4: his fingertips on YOU);
+ *  aimed ~6 degrees higher his card's top sits under the line */
+const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58, aperture: 0.007, bob: 0.008, aim: -0.15, aimP: 0.85 };
 /** the people round the walking lens: [role, variant, side (m, + = left), ahead (m)] (fan 33 walks off frame just
  *  right of the lens, behind the stranger's path in from the right) */
 const WALKERS: [SdRole, number, number, number][] = [
@@ -581,7 +584,7 @@ const section: CinemaSection = {
         // a steadicam walking with them: a faint step bob (WALK.bob m), no handheld noise
         const bob = Math.sin(((camS / 0.72) * Math.PI) / 1) * WALK.bob;
         const pos = camP.clone().setY(WALK.y + bob);
-        const target = pos.clone().addScaledVector(fwd, 10).add(new THREE.Vector3(0, -0.15, 0)).addScaledVector(new THREE.Vector3(fwd.z, 0, -fwd.x), -1.2);
+        const target = pos.clone().addScaledVector(fwd, 10).add(new THREE.Vector3(0, portrait ? WALK.aimP : WALK.aim, 0)).addScaledVector(new THREE.Vector3(fwd.z, 0, -fwd.x), -1.2);
         cin.shot(pos, target, { fov: portrait ? WALK.fovP : WALK.fov, focus: 2.4, aperture: WALK.aperture });
         exposure = EXPOSURE.walk;
         near = 0.05;
