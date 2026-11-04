@@ -94,19 +94,16 @@ const S7_FRAMES = {
   pDown: { u: -0.02, v: -0.005, w: 1.1, h: 1.4 },
 };
 /** The shots whose label swaps one sung line for the next in place (kit clearFirst: the two never show at once, the
- *  strip keeps one line's size, its width easing once). Every v2 shot (sweep 7, mv7-14 pass 15): v2's lines are sung
- *  back to back (gaps 0.01-0.15 s), and the kit's default hand-off stacked two lines (four rows in 9:16, the strip
- *  growing from 169 to 301 px tall, then shrinking) across the cuts S1 -> S2 (118.3-118.9), S5 -> S6 (134.27-134.87)
- *  and inside S1, S2, S5 and S8 (143.55-143.93), over the core's brass plate; the figures (S3, S7) and S4's lamp
- *  swapped already (pass 13). The one switch point: S1 swaps only from the word ONE_LINE_FROM ("itself"), where "It
- *  feeds itself." sits alone and settled in either mode (the kit's default hand-off has shrunk the label back to one
- *  line by 118.17 and draws "In this reactor..." from 118.28): on from the verse's first frame, clearFirst made
- *  "Curse three." wait for v1's last line (MANUAL's scrim) to rise clear, so the label faded in 0.2 s after "Curse"
- *  was sung; S1's own "Curse three." -> "It feeds itself." keeps the default (two short lines stacked inside the shot,
- *  no cut). To let a shot's hand-offs stack again, drop it here, and put its ends where one line sits alone and
- *  settled (probe: kit6's probe.mts, no TWO and no size step at the switch). */
+ *  strip keeps one line's size, its width easing once). Every v2 shot, each from its first frame (sweep 7, mv7-14
+ *  passes 15 and 17): v2's lines are sung back to back (gaps 0.01-0.15 s), and the kit's default hand-off stacked two
+ *  lines (four rows in 9:16, the strip growing from 169 to 301 px tall, then shrinking) across the cuts S1 -> S2
+ *  (118.3-118.9), S5 -> S6 (134.27-134.87) and inside S1 ("Curse three." over "It feeds itself.", 117.43-117.9), S2,
+ *  S5 and S8 (143.55-143.93), over the core's brass plate. S1's first line ("Curse three.", after v1's last line on
+ *  MANUAL's scrim) arrives on time: the kit (mv7-kit7) lets a section's first panel line skip the CLEAR_FIRST wait
+ *  after another section's free line (before kit7 it came in 0.2 s after "Curse" was sung, so S1 swapped only from
+ *  "itself" until pass 17). To let a shot's hand-offs stack again, drop it here, and put its ends where one line sits
+ *  alone and settled (probe: kit6's probe.mts, no TWO and no size step at the switch). */
 const ONE_LINE: ShotId[] = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'];
-const ONE_LINE_FROM = 'itself';
 /** S1/S4: the curse panel raised in the frame (fraction of its height) so the lyric band falls under the lamp */
 const LAMP_LIFT = { wide: 0.12, close: 0.3, wideP: 0.05, closeP: 0.22 };
 /** S1/S4: the camera on the curse panel: from the left at `yaw`° (so the lamp is nearer than its label, and a rack
@@ -489,9 +486,8 @@ const section: CinemaSection = {
     // holds v2 for HANDOFF_HOLD after its last line
     const L = ctx.clock.linesIn('v2');
     const goneBy = P && L.length ? L[L.length - 1].t1 + HANDOFF_HOLD : undefined;
-    // one line at a time on the label (ONE_LINE: each line swaps in place for the one before), S1 from ONE_LINE_FROM
-    const one = ONE_LINE.includes(s) && !(s === 'S1' && t < st.T[ONE_LINE_FROM]);
-    const clear = one ? { clearFirst: true } : {};
+    // one line at a time on the label (ONE_LINE: each line swaps in place for the one before)
+    const clear = ONE_LINE.includes(s) ? { clearFirst: true } : {};
     if (s === 'S7' && !P) return { ...ROOM_LOOK, place: 'low', x: S7_LYRIC_X, align: 'left', width: 0.32, ...clear };
     return { ...ROOM_LOOK, place: 'low', goneBy, ...clear };
   },
