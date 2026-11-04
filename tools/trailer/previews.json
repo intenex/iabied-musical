@@ -9,7 +9,7 @@
   "dur": 4.0
  },
  "grown-not-crafted": {
-  "in": 125.9,
+  "in": 125.0,
   "dur": 3.0
  },
  "go-hard": {
@@ -18,11 +18,11 @@
  },
  "ice-cream": {
   "in": 147.2,
-  "dur": 3.9
+  "dur": 3.3
  },
  "correct-nest": {
   "in": 49.7,
-  "dur": 4.8
+  "dur": 4.3
  },
  "hopes-and-copes": {
   "in": 129.0,
@@ -33,12 +33,12 @@
   "dur": 5.2
  },
  "could-a-superintelligence-do-that": {
-  "in": 138.9,
-  "dur": 4.8
+  "in": 139.0,
+  "dur": 4.1
  },
  "sixteen-hours": {
-  "in": 37.1,
-  "dur": 4.4
+  "in": 37.15,
+  "dur": 3.8
  },
  "sable-mini": {
   "in": 76.8,
@@ -49,16 +49,16 @@
   "dur": 3.9
  },
  "first-try": {
-  "in": 144.2,
-  "dur": 5.1
+  "in": 135.8,
+  "dur": 4.2
  },
  "prompt-critical": {
   "in": 93.0,
-  "dur": 3.9
+  "dur": 3.35
  },
  "lead-into-gold": {
-  "in": 218.0,
-  "dur": 2.45
+  "in": 211.0,
+  "dur": 4.2
  },
  "i-dont-want-to-be-alarmist": {
   "in": 204.9,
@@ -69,12 +69,12 @@
   "dur": 3.4
  },
  "shut-it-down": {
-  "in": 15.5,
-  "dur": 4.6
+  "in": 15.55,
+  "dur": 4.0
  },
  "where-theres-life": {
   "in": 244.7,
-  "dur": 3.95,
+  "dur": 3.35,
   "size": "1280x720"
  }
 }
