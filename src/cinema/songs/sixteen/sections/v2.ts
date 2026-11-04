@@ -72,6 +72,10 @@ const E2A_PUSH = 0.1;
  *  at `place` on the cabinet's steel border under the grid (tiles 0.36 m tall, 0.06 m gaps, the grid ±0.6 m and the
  *  cabinet ±0.8 m round MONITOR's centre) */
 const E2A_P = { drop: 0.12, fov: 56, push: 0.05, place: 0.88 };
+/** E2a in 16:9 (thirteenth pass): the close has no dark ground (the wall above the cabinet is ~0.4 m over the frame's
+ *  top), so Sable's line takes the bridge S8b's treatment over the bright tiles: dark ink (`theme`) on its pale scrim,
+ *  at `place` (it was the light serif on the COOLING tile under the gradND) */
+const E2A_L = { theme: 'paper' as const, place: 0.79, nd: false };
 /** the guard: which rack it hangs on (side, row, block, j), how high, how big */
 const GUARD = { rack: [1, 0, 0, 5] as const, y: 2.2, scale: 1.35 };
 /** the poster on the control room's back wall (left of the panel, right of the door), facing the glass */
@@ -512,7 +516,7 @@ const section: CinemaSection = {
     // (the poster's own lettering sits under the lyric line, so its grad is heavier)
     // a graduated ND under the read-along where it lies on bright paper or a lit panel (E2a: the light serif on the pale
     // green tiles was hard to read)
-    if (shot === 'C' || shot === 'D' || shot === 'E2a' || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'C' ? 0.8 : shot === 'E2a' ? 0.7 : shot === 'E2b' ? 0.62 : 0.55 });
+    if (shot === 'C' || shot === 'D' || (shot === 'E2a' && (P || E2A_L.nd)) || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'C' ? 0.8 : shot === 'E2a' ? 0.7 : shot === 'E2b' ? 0.62 : 0.55 });
     const inHall = shot === 'A1' || shot === 'A2' || shot === 'E1';
     // portrait: the run readout sits at the top centre, so captions drop below it
     const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;
@@ -554,8 +558,8 @@ const section: CinemaSection = {
     // E1: the guard's side of the frame is dark below it; the script streams across the left and middle (a light serif
     // over the light script was hard to read)
     if (shot === 'E1') return { ...VOICES, place: P ? 0.9 : E1_LYRIC.place, x: P ? 0.5 : E1_LYRIC.x, width: P ? 0.84 : E1_LYRIC.width };
-    // E2a: 9:16 on the cabinet's border under the grid (E2A_P); 16:9 still on the bottom row, under the gradND
-    if (shot === 'E2a') return { ...VOICES, place: P ? E2A_P.place : 'low' };
+    // E2a: 9:16 on the cabinet's border under the grid (E2A_P); 16:9 in dark ink on a pale scrim over the tiles (E2A_L)
+    if (shot === 'E2a') return P ? { ...VOICES, place: E2A_P.place } : { voices: { ...VOICES.voices, lead: { font: 'serif', theme: E2A_L.theme } }, place: E2A_L.place };
     // F: below the hanging tags
     if (shot === 'F') return { ...VOICES, place: P ? 0.84 : 0.91, x: P ? 0.5 : 0.62 };
     return { ...VOICES, place: P ? 0.84 : 'low' };
