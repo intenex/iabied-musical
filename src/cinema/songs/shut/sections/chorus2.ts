@@ -307,7 +307,9 @@ const section: CinemaSection = {
     if (sh.id === 'meter' || sh.id === 'gestures') return { ...RALLY, place: por ? 'low' : NORTH_LYRICS };
     // (S5 rings 'low' in both aspects: the board shots either side are, and its frame keeps the track for them)
     if (sh.id === 'board' || sh.id === 'hang' || sh.id === 'rings') return { ...RALLY, place: 'low' };
-    if (!por && ['breathe', 'island'].includes(sh.id)) return { ...RALLY, place: 'low' };
+    // (S8 island 'low' in both aspects: 9:16 frames the track and pitch under the map, and the meter and gestures
+    // either side are 'low', so "Every nation, sign it, mean it" doesn't jump up and down across its two cuts)
+    if (sh.id === 'island' || (!por && sh.id === 'breathe')) return { ...RALLY, place: 'low' };
     // (9:16 letter + ring: in the sky over the rim, RING_P)
     if (por && (sh.id === 'letter' || sh.id === 'ring')) return { ...RALLY, place: RING_P.lyrics };
     return { ...RALLY, place: 'high' };

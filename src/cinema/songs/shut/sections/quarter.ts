@@ -103,6 +103,10 @@ const BOARD100_ARC = {
 };
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
 const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.6, walk: 0.95 };
+/** where the lines sit, per shot: 16:9 'low' on these shots (the rest 'high'); 9:16 'high' on every shot, in the sky
+ *  (sweep 7: 9:16 'low' laid "And knew that…" on P's wall of people, "Moms and dads…" on the row's backs and "Would
+ *  be marching…" on the marchers, and "And knew that…" went high-low-high-low across L, P, W and O's cuts) */
+const LOW_LYRICS = { land: ['P', 'O', 'R', 'K'], port: [] as string[] };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
@@ -731,16 +735,8 @@ const section: CinemaSection = {
   shutter: (ctx, t) => (T && shotAt(t).id === 'K' ? WALK_SHUTTER : 0.5),
 
   lyrics(ctx, t) {
-    const s = shotAt(t);
-    switch (s.id) {
-      case 'P':
-      case 'O':
-      case 'R':
-      case 'K':
-        return { ...RALLY, place: 'low' };
-      default:
-        return { ...RALLY, place: 'high' };
-    }
+    const low = ctx.cin.portrait ? LOW_LYRICS.port : LOW_LYRICS.land;
+    return { ...RALLY, place: low.includes(shotAt(t).id) ? 'low' : 'high' };
   },
 };
 
