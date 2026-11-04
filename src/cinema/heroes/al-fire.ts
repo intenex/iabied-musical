@@ -286,7 +286,7 @@ const SMOKE_VERT = /* glsl */ `
     // on a sheet the smoke rises off the burning front
     if (uSheet > 0.5) base.y = uFrontY + base.y * 0.6;
     // rise, slow down, drift; under a ceiling, roll out flat along it
-    float y = uRise * (1.0 - pow(1.0 - age, 1.6));
+    float y = uRise * (1.0 - pow(max(1.0 - age, 0.0), 1.6));
     vec3 p = base + vec3((h1(s * 2.1) - 0.5) * 0.3 * age, y, (h1(s * 3.3) - 0.5) * 0.25 * age + aS.w * 0.1);
     if (uHasCeil > 0.5) {
       float over = max(0.0, p.y - uCeil);

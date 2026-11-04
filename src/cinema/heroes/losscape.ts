@@ -302,7 +302,7 @@ const NEEDLE_FRAG = /* glsl */ `
     vec3 v = normalize(cameraPosition - vW);
     float ndl = dot(n, uKey);
     float dif = clamp(ndl, 0.0, 1.0);
-    float fres = pow(1.0 - abs(dot(n, v)), 2.0);
+    float fres = pow(max(1.0 - abs(dot(n, v)), 0.0), 2.0);
     float db = length(vW - uBead);
     float beadL = uBeadI * (2.2 * exp(-db*1.15) + 0.12 * exp(-db*0.35));
     vec3 col;

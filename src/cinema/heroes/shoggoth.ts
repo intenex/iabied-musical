@@ -401,7 +401,7 @@ void main(){
     float fres = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 2.5);
     col += (0.5 + 0.5*cos(6.2831*(fres*1.3 + vec3(0.0, 0.33, 0.67)))) * fres * 0.045 * (1.0 - line);
     // Cherenkov breathing out of the crevices
-    float crev = pow(1.0 - occ, 1.5);
+    float crev = pow(max(1.0 - occ, 0.0), 1.5);
     col += cher * crev * crev * (0.6 + 0.4*sin(uTime*1.7 + p.y*3.0) + 1.4*uPulse) * uGlow * 1.1;
     vec3 h = normalize(uKeyDir - rd);
     col += uKeyCol * pow(clamp(dot(n, h), 0.0, 1.0), 70.0) * 0.35 * sh;

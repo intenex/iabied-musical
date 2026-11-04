@@ -219,14 +219,14 @@ export function qzGlass(env: THREE.Texture, o: { tint?: THREE.ColorRepresentatio
         vec3 N = normalize(vN); if(!gl_FrontFacing) N = -N;
         vec3 V = normalize(cameraPosition - vW);
         float nv = clamp(dot(N, V), 0.0, 1.0);
-        float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+        float F = 0.04 + 0.96 * pow(max(1.0 - nv, 0.0), 5.0);
         vec3 dif, spec; qShade(vW, N, V, 900.0, dif, spec);
         // the studio's warm spots in the curve of the glass (a soft env term) + rim
         vec3 R = reflect(-V, N);
         float up = smoothstep(-0.2, 0.9, R.y);
         vec3 envc = vec3(1.0, 0.82, 0.6) * (0.02 + 0.25 * pow(max(R.y, 0.0), 6.0)) + vec3(0.25, 0.7, 0.68) * 0.015 * (1.0 - up);
         vec3 col = (envc * F * 3.0 + spec * 0.6) * uTint * uK;
-        col += uTint * pow(1.0 - nv, 3.0) * 0.012 * uK;
+        col += uTint * pow(max(1.0 - nv, 0.0), 3.0) * 0.012 * uK;
         gl_FragColor = vec4(col, 1.0);
       }`,
     transparent: true,
@@ -460,7 +460,7 @@ export class Bulbs {
           float core = pow(nv, 4.0);
           vec3 lit = warm * b * (1.4 + 6.0 * core) * uGain;
           // off: clear glass with a dark filament and a highlight
-          vec3 off = vec3(0.01, 0.009, 0.008) + vec3(0.5, 0.45, 0.38) * pow(nv, 40.0) * 0.06 + vec3(0.05, 0.04, 0.035) * pow(1.0 - nv, 3.0);
+          vec3 off = vec3(0.01, 0.009, 0.008) + vec3(0.5, 0.45, 0.38) * pow(nv, 40.0) * 0.06 + vec3(0.05, 0.04, 0.035) * pow(max(1.0 - nv, 0.0), 3.0);
           gl_FragColor = vec4(off * (1.0 - smoothstep(0.0, 0.3, b)) + lit, 1.0);
         }`,
     });

@@ -284,10 +284,10 @@ vec4 orbShade(vec3 ro, vec3 rd, float t, float breath, float core, float glint, 
 
   // ---- the skin
   vec3 R = reflect(rd, N);
-  float F = 0.03 + 0.97*pow(1.0 - ndv, 5.0);
+  float F = 0.03 + 0.97*pow(max(1.0 - ndv, 0.0), 5.0);
   // thin-film tint on the reflection (a hint of iridescence at grazing angles)
   float film = (1.0 - ndv)*2.4 + N.y*0.3;
-  vec3 irid = mix(vec3(1.0), 0.6 + 0.4*cos(6.28318*(vec3(0.0, 0.33, 0.67) + film)), 0.45*pow(1.0 - ndv, 1.5));
+  vec3 irid = mix(vec3(1.0), 0.6 + 0.4*cos(6.28318*(vec3(0.0, 0.33, 0.67) + film)), 0.45*pow(max(1.0 - ndv, 0.0), 1.5));
   vec3 refl = orbScene(P, R) * irid;
   // the eye-glint: one small crisp highlight
   vec3 Vg = normalize(gView);
@@ -297,9 +297,9 @@ vec4 orbShade(vec3 ro, vec3 rd, float t, float breath, float core, float glint, 
   // the frit catches the window and the rim
   float frit = orbFrit(N, pix);
   float gl = pow(max(dot(R, Lg), 0.0), 60.0);
-  vec3 fritCol = (vec3(1.0, 0.96, 1.0)*gl*0.45 + uLilac*0.045*pow(1.0 - ndv, 2.0) + acc*0.18) * frit;
+  vec3 fritCol = (vec3(1.0, 0.96, 1.0)*gl*0.45 + uLilac*0.045*pow(max(1.0 - ndv, 0.0), 2.0) + acc*0.18) * frit;
   // a pastel rim where the light inside reaches the edge
-  float rim = pow(1.0 - ndv, 3.0);
+  float rim = pow(max(1.0 - ndv, 0.0), 3.0);
   vec3 rimCol = mix(uCoral, uLilac, smoothstep(-0.5, 0.6, N.y)) * rim * (0.22 + 0.5*gSmall) * mix(1.0, 0.3, core) + uCher * rim * 0.8 * core;
 
   vec3 col = (acc + through*T) * (1.0 - F) + refl*F*1.6 + vec3(1.0, 0.97, 0.99)*g*glint + fritCol + rimCol*glow;
