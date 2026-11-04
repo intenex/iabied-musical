@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit, clamp01 } from '../../../kit/anim.ts';
 import { kickAt, kickDip } from './kick.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES, LEAF_IN } from '../../../heroes/hc-office.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES, LEAF_IN, leafInShift } from '../../../heroes/hc-office.ts';
 import { LetterPile, Tally, letterReady } from '../../../heroes/hc-letter.ts';
 import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
 import { Theatre, PAINT } from '../../../heroes/hc-theatre.ts';
@@ -76,8 +76,16 @@ const SHELF_N = 7;
  *  wide; 16:9 milder). In plan, each faller's line of fall moves out to `lens` (m; [16:9, 9:16], the same size in frame
  *  at each aspect's lens) from B's camera at its closest, then sideways out of the beam's wedge (half-width `spread` x
  *  the distance along it + `side` for the flutter and the letter's size, + up to `scatter` so they don't line its edge)
- *  from the lamp to `reach` (m) along it, and at least `lamp` (m) from the lamp itself (hc-cabinet beamWorld) */
-const FALL_CLEAR = { lens: [0.3, 0.42], reach: 0.55, spread: 0.26, side: 0.1, scatter: 0.08, lamp: 0.16 };
+ *  from the lamp to `reach` (m) along it, and at least `lamp` (m) from the lamp itself (hc-cabinet beamWorld). Last, a
+ *  faller's line keeps `door` (m: its flutter 0.06 + a letter's half-diagonal 0.036 + 1 cm) inside the open cabinet's
+ *  folded glass doors (hc-cabinet doorsWorld; sweep 7: the bi-fold doors stand at the case's sides, and the leftmost
+ *  fallers grazed the left one, out of frame); the shelf's gliders start their flight in that far inside too */
+const FALL_CLEAR = { lens: [0.3, 0.42], reach: 0.55, spread: 0.26, side: 0.1, scatter: 0.08, lamp: 0.16, door: 0.106 };
+/** B: the shelf's gliders come to rest clear of the plinths on the empty one's shelf: `plinth` = a plinth base's radius
+ *  (m at the 2 m cabinet; hc-cabinet's plinth profile), `gap` = a letter's half-diagonal 0.036 + 5 mm (m); a glider
+ *  whose rest would touch a base settles in front of it instead (sweep 7: gliders 4 and 5 lay against the crystal's
+ *  and the sphere's plinth bases, 4 at the 16:9 frame's left edge) */
+const GLIDE_CLEAR = { plinth: 0.052, gap: 0.041 };
 /** B: the button chord lands this long after "things!"² ends; the cabinet sinks to dark over the tail */
 const BUTTON_LAG = 0.12;
 const SINK = 0.9;
@@ -172,8 +180,10 @@ const buttonAt = () => T.things2End + BUTTON_LAG;
 
 // ---------------------------------------------------------------- the swirl (pure functions of t)
 /** the swung-in leaf in plan (hc-office: hinged on the doorway's left edge, 10 mm behind the wall's face, rotation.y =
- *  -LEAF_IN): the hinge, the leaf's direction from it, its length and its top */
-const LEAF = { hx: OFFICE.door.x - OFFICE.door.w / 2, hz: OFFICE.wallZ - 0.01, dx: Math.cos(LEAF_IN), dz: Math.sin(LEAF_IN), len: OFFICE.door.w, top: OFFICE.floorY + OFFICE.door.h };
+ *  -LEAF_IN, turned about its room-face corner, so its centre-plane hinge line moves by leafInShift): the hinge, the
+ *  leaf's direction from it, its length and its top */
+const LEAF_SHIFT = leafInShift(-LEAF_IN);
+const LEAF = { hx: OFFICE.door.x - OFFICE.door.w / 2 + LEAF_SHIFT.x, hz: OFFICE.wallZ - 0.01 + LEAF_SHIFT.z, dx: Math.cos(LEAF_IN), dz: Math.sin(LEAF_IN), len: OFFICE.door.w, top: OFFICE.floorY + OFFICE.door.h };
 /** moves p (in place) along the leaf, in front of its free end, when it is near the leaf's line (LEAF_CLEAR). A floor
  *  over the distance along the leaf, L + gap within `gap` of the leaf's line, easing to nothing `spread` beyond it and
  *  above the leaf's top; a letter behind that floor is carried forward onto it by a smooth ramp. Away from the leaf
@@ -253,8 +263,31 @@ function clearFall(x: number, z: number, j: number, lens: THREE.Vector3, P: bool
   return [b.from.x + ax * s - az * r2, b.from.z + az * s + ax * r2];
 }
 
+/** B: a letter's plan x kept FALL_CLEAR.door inside the folded doors' inner faces where they stand (doors:
+ *  cab.doorsWorld()); `path`: always (a glider's start, whose straight flight in crosses the doors' depth) */
+function clearDoors(x: number, z: number, doors: THREE.Box3[], path = false): number {
+  const [l, r] = doors;
+  const m = FALL_CLEAR.door;
+  if (!path && z > Math.max(l.max.z, r.max.z) + m) return x;
+  return Math.min(Math.max(x, l.max.x + m), r.min.x - m);
+}
+
+/** B: a glider's rest z moved forward, in front of any plinth on the empty one's shelf, to GLIDE_CLEAR from its base */
+function clearPlinths(x: number, z: number, plinth: THREE.Vector3): number {
+  const k = CAB_H / 2;
+  const es = W.cab.slots.find((s) => s.id === 'empty');
+  if (!es) return z;
+  const c = GLIDE_CLEAR.plinth * k + GLIDE_CLEAR.gap;
+  for (const s of W.cab.slots) {
+    if (s.shelf !== es.shelf) continue;
+    const dx = x - (plinth.x + (s.x - es.x) * k);
+    if (Math.abs(dx) < c) z = Math.max(z, plinth.z + Math.sqrt(c * c - dx * dx));
+  }
+  return z;
+}
+
 /** B: letter i falling past the plinth (in front of the cabinet) or gliding onto its shelf */
-function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean) {
+function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean, doors: THREE.Box3[]) {
   const plinth = W.cab.emptyWorld();
   const shelfY = plinth.y - 0.066 * (CAB_H / 2) - 0.002;
   if (i < SHELF_N) {
@@ -262,10 +295,13 @@ function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean) {
     const side = i % 2 ? 1 : -1;
     const land = T.we2 + 0.4 + i * 0.42 + 0.2 * hash(i * 3.1);
     const restP = V(plinth.x + side * (0.1 + 0.07 * (i >> 1) + 0.02 * hash(i)), shelfY + 0.0015 * i, plinth.z + 0.06 + 0.06 * hash(i * 5.3));
+    restP.z = clearPlinths(restP.x, restP.z, plinth);
     const u = clamp01((t - (land - 1.1)) / 1.1);
     if (t < land - 1.1) return { pos: restP, show: 0, scale: SWIRL_SCALE * 0.55 };
     const e = 1 - Math.pow(1 - u, 2.2);
     const from = restP.clone().add(V(side * 0.12, 0.35, 0.55));
+    // (sweep 7: the leftmost gliders flew in from beyond the folded left door, through it; they start inside it)
+    from.x = clearDoors(from.x, from.z, doors, true);
     const pos = from.lerp(restP, e);
     pos.y += Math.sin(u * Math.PI) * 0.04;
     return { pos, yaw: (hash(i * 7) - 0.5) * 0.9 + (1 - e) * 1.4 * side, tiltX: (1 - e) * 0.6 * Math.sin(u * 9), tiltZ: (1 - e) * 0.4, show: 1, scale: SWIRL_SCALE * 0.55 };
@@ -274,7 +310,8 @@ function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean) {
   const j = i - SHELF_N;
   const start = T.we2 - B_LEAD - 0.6 + 4.2 * hash(j * 2.3 + 1);
   const u = t - start;
-  const [x0, z0] = clearFall(plinth.x + (hash(j * 4.1) - 0.5) * 0.75, plinth.z + 0.12 + 0.3 * hash(j * 6.9), j, lens, P);
+  const [xc, z0] = clearFall(plinth.x + (hash(j * 4.1) - 0.5) * 0.75, plinth.z + 0.12 + 0.3 * hash(j * 6.9), j, lens, P);
+  const x0 = clearDoors(xc, z0, doors);
   const y = plinth.y + 0.45 - u * (0.16 + 0.08 * hash(j));
   const fl = Math.sin(u * (2.2 + hash(j * 3) * 1.5) + j);
   return {
@@ -419,7 +456,8 @@ const section: CinemaSection = {
     W.swirl.commit();
     // (the fallers keep clear of B's camera where it ends, nearest them)
     const lens = s === 'B' ? camFor(ctx, 'B', T.t1).pos : null;
-    for (let i = 0; i < FALL_N; i++) W.fall.pose(i, lens ? fallPose(t, i, lens, ctx.cin.portrait) : { pos: V(0, -5, 0), show: 0 });
+    const doors = lens ? W.cab.doorsWorld() : [];
+    for (let i = 0; i < FALL_N; i++) W.fall.pose(i, lens ? fallPose(t, i, lens, ctx.cin.portrait, doors) : { pos: V(0, -5, 0), show: 0 });
     W.fall.commit();
     // ---- the tally: every hope in, none granted
     W.tally.set({ pos: OFFICE.slots.tally, received: FINAL.tally.received, plus: FINAL.tally.plus, granted: 0, show: s === 'A' ? 1 : 0, glow: 0.6 });
