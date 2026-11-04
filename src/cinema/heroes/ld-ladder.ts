@@ -248,11 +248,11 @@ const BULB_FRAG = /* glsl */ `
   void main(){
     float ndv = abs(dot(normalize(vN), normalize(vV)));
     vec3 lit = mix(uWarm * 2.0, uHot * 6.0, pow(ndv, 3.0)) * vLevel * uGain;
-    vec3 glass = vec3(0.5, 0.45, 0.35) * (0.006 + 0.03 * pow(1.0 - ndv, 2.0)) + vec3(0.03) * pow(ndv, 40.0);
+    vec3 glass = vec3(0.5, 0.45, 0.35) * (0.006 + 0.03 * pow(max(1.0 - ndv, 0.0), 2.0)) + vec3(0.03) * pow(ndv, 40.0);
     // an unlit bulb is a glass ball: it carries a small picture of the lit cloud (BULB_GLINT; sweep 7: they were dull
     // beads, so a dark plate's border didn't read)
     vec3 Vw = normalize(cameraPosition - vW);
-    float fr = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+    float fr = 0.04 + 0.96 * pow(max(1.0 - ndv, 0.0), 5.0);
     glass += ldEnv(reflect(-Vw, normalize(vWN))) * fr * ${BULB_GLINT.toFixed(3)};
     gl_FragColor = vec4(ldAtmos(glass * (1.0 - clamp(vLevel, 0.0, 1.0)) + lit, vW), 1.0);
   }`;

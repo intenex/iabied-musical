@@ -551,7 +551,7 @@ export function ldSurface(o: SurfaceOpts = {}) {
         vec3 dif, spec; ldShade(vW, N, V, rough, dif, spec);
         float nv = max(dot(N, V), 0.0);
         vec3 F0 = mix(vec3(mix(uF0, 0.03, wet)), alb, uMetal);
-        vec3 F = F0 + (1.0 - F0) * pow(1.0 - nv, 5.0) * (1.0 - rough);
+        vec3 F = F0 + (1.0 - F0) * pow(max(1.0 - nv, 0.0), 5.0) * (1.0 - rough);
         vec3 col = alb * (1.0 - uMetal) * dif * 0.318 + spec * F + F * ldEnv(reflect(-V, N)) * uEnvK * (0.25 + 0.75 * wet);
         col += uEmissive;
         gl_FragColor = vec4(ldAtmos(col, vW), 1.0);
