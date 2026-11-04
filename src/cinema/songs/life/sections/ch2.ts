@@ -70,7 +70,11 @@ const LABEL_TAPE = 0.3;
 /** 9:16 (window 12): the card under the hem in its own shot too, framed as 16:9 (`on`; it was held at the frame's top
  * under the dado rail, the lower part of the tall frame bare wall, 178.0): the card at most `fill` of the width, the
  * read-along's share `tape` under it */
-const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.28 };
+const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.28, dx: -0.138 };
+/** `dx` (window 13): in its own 9:16 read the card (and so the frame centred on it) hangs this far along the panel from
+ * LABEL_X (m, west), about one bar-pitch of the lower border: the tall frame then holds one whole cell centred, the dog
+ * between its two bars (the next cells' plants ~2 cm off each edge), instead of the plant's cell with the dog's snout cut at the left edge and a bird halved at the right (178.0).
+ * West of LABEL_X is further into the shade; a cut hides the move, as the raise */
 /** the label under the panel (panel-local x of its centre): in the shade west of the sun patch (sunAt ≈ 0 at 177 s) */
 const LABEL_X = 1.6;
 
@@ -211,7 +215,8 @@ const section: CinemaSection = {
     const sh = shotAt(sub.frameT);
     // 16:9: the card just under the hem (d-label-shot HEM) only in its own shot, a cut in and out; under the dado rail
     // in every other (raised, it showed at the foot of the procession's wides under the read-along, 170.0)
-    stage.hall.hangLabel(label, 'p6', LABEL_X, hemSillIf(ctx.cin.portrait, sh.id === 'label', LABEL_HEM9.on));
+    const own9 = ctx.cin.portrait && LABEL_HEM9.on && sh.id === 'label';
+    stage.hall.hangLabel(label, 'p6', LABEL_X + (own9 ? LABEL_HEM9.dx : 0), hemSillIf(ctx.cin.portrait, sh.id === 'label', LABEL_HEM9.on));
     const pose = camera(ctx, sh, sub.t);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     // the label is printed card: metered on its face it reads as paper, not as a lamp

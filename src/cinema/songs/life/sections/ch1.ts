@@ -69,8 +69,18 @@ const GHOST_INK = 0.55;
 /** the label under Panel 2 (panel-local x) and its shot's exposure trim (the card is white) */
 const LABEL_X = 3.5;
 /** 9:16 (window 12): the card under the hem in its own shot too, framed as 16:9 (`on`; it sat at the tall frame's top
- * under the dado rail over bare wall): the card at most `fill` of the width, the read-along's share `tape` under it */
-const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.3 };
+ * under the dado rail over bare wall): the card at most `fill` of the width, the read-along's share `tape` under it.
+ * `show` (window 14): m of cloth over the hem at the frame's top, on the card's plane: the cloth stands 7 cm nearer the
+ * lens, so at fov 40 the frame's top falls ~2.5 cm lower on it and HEM.show's 0.095 cut the band's top (the living
+ * figure's raised fist, 106.0); this holds the whole band, its top edge just in, and `tape` 0.27 keeps the frame as
+ * wide as before (at 0.3 the taller frame widened and the next figure showed cut at the right edge; the read-along is
+ * one line) */
+const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.27, dx: 0.255, show: 0.105 };
+/** `dx` (window 13): in its own 9:16 read the card hangs this far east of LABEL_X (m), centred under the first of the
+ * war's dead in the lower border, unpicked, with the living figure stitched over it: the tall frame then holds that one
+ * whole (the card says a fate that looks written can be un-written) instead of a bird with its partner's head cut at the
+ * left edge (106.0). Cut to and away from; the Rise move after it finds the card back at LABEL_X under the hem, as 16:9
+ * (at +dx it sat cut by the moving frame's right edge, 108.5, 111.0); 16:9 keeps LABEL_X (its frame holds both) */
 const LABEL_EXPOSURE = 0.82;
 /** camera regions */
 const R_WIDE: Region = { panel: 'p2', x: 1.78, y: 0.27, w: 2.0, h: 0.32 };
@@ -247,7 +257,7 @@ const section: CinemaSection = {
     const k = shotAt(starts, ft);
     // 9:16 (window 12): the card under the hem from its own shot (k 5) on, so the Rise move after it finds it there
     // (108.5, 111.0); under the dado rail before; 16:9 under the hem all section (no other shot of ch1 reaches it)
-    if (cin.portrait) hall.hangLabel(lab, 'p2', LABEL_X, hemSillIf(true, k >= 5, LABEL_HEM9.on));
+    if (cin.portrait) hall.hangLabel(lab, 'p2', LABEL_X + (k === 5 && LABEL_HEM9.on ? LABEL_HEM9.dx : 0), hemSillIf(true, k >= 5, LABEL_HEM9.on));
     let riseAir = AIR.base, riseEx = 1;
     if (k === 0) {
       if (cin.portrait) {
@@ -303,7 +313,7 @@ const section: CinemaSection = {
     } else if (k === 5) {
       if (cin.portrait && LABEL_HEM9.on) {
         // 9:16: as 16:9, the card under Panel 2's hem, the lower border across the frame's top, the read-along under it
-        const p = hemPose([lab], 40, cin.aspect, { fill: LABEL_HEM9.fill, tape: LABEL_HEM9.tape });
+        const p = hemPose([lab], 40, cin.aspect, { fill: LABEL_HEM9.fill, tape: LABEL_HEM9.tape, show: LABEL_HEM9.show });
         cin.shot(p.pos, p.target, { fov: p.fov, focus: p.focus, aperture: 0.0012 });
       } else if (cin.portrait) {
         const p = lab.frameOn({ fov: 40, aspect: cin.aspect, fill: 0.86, offset: [0.03, 0.0] });

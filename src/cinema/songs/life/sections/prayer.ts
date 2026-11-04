@@ -36,7 +36,7 @@ import { panel7 } from './bridge-panel.ts';
  *   P3  andM → LABEL_AT             "And may humanity live happily ever after": a slow tilt down the faded verse to
  *                                   the little house with the family, their dog and the apple trees, and WROUGHT BY
  *                                   ALL OF US WHO WARNED
- *   P4  LABEL_AT → but − 0.02       the sampler's museum label beside the frame ("Its colours have faded in the sun,
+ *   P4  LABEL_AT → but − 0.02       the sampler's museum label, hung under the frame for this read ("Its colours have faded in the sun,
  *                                   as its makers hoped" · "But they will not put their last hope in doing nothing.")
  *   P5  but → 240.10                SNAP BACK TO NOW: macro on the last panel's linen (E's frame); on "not" the
  *                                   gold-threaded needle pierces the linen at the IF's first stitch; on "nothing."
@@ -93,6 +93,11 @@ const LABEL_LEAD = 2.75;
  * showed the linen and the last row too, but the card fell to ~0.7 of the width), the card at most `fill` of the width,
  * the read-along's share `tape` under it. It sat beside the frame, at the tall frame's top over bare wall */
 const SAMPLER_CARD9 = { on: true, gap: 0.035, show: 0.075, fill: 0.94, tape: 0.3 };
+/** 16:9 the same (window 13): in P4 only the card hangs centred under the glazed frame and is framed under it, held
+ * still (`show` m of the frame's foot across the top, the card at most `fill` of the width, as the cards under the
+ * hanging, ~0.45; the read-along's share `tape`, room for the taller panel of the spoken "But…" as it comes in). It was
+ * the card beside the frame at 0.74 of the width on bare wall, pushed in, its foot under the read-along (233.8-236.2) */
+const SAMPLER_CARD16 = { on: true, show: 0.075, fill: 0.5, tape: 0.3 };
 /** the glazed frame's outer foot below the sampler's centre (m) */
 const FRAME_FOOT = (ROWS * PITCH) / 2 + SFRAME.margin + SFRAME.slip + SFRAME.mould;
 /** 9:16: the lens moves on to the label's last two blocks this long before "But" (s); only when d-label-shot's
@@ -211,8 +216,8 @@ const section: CinemaSection = {
     const d = hall.update(t, cin);
     // 16:9: Panel 7's card under the hem while the bridge's read holds (P0), under the dado rail after the cut
     labelShot.hang(cin, shot === 'P0');
-    // 9:16: the sampler's card under its frame in its own read (P4), beside it in the rest (SAMPLER_CARD9)
-    if (P && SAMPLER_CARD9.on) lab.set({ pos: shot === 'P4' ? labAt.under : labAt.beside, yaw: labAt.yaw });
+    // the sampler's card under its frame in its own read (P4), beside it in the rest (SAMPLER_CARD9, SAMPLER_CARD16)
+    if (P ? SAMPLER_CARD9.on : SAMPLER_CARD16.on) lab.set({ pos: shot === 'P4' ? labAt.under : labAt.beside, yaw: labAt.yaw });
     // the sunlit air: the sampler shots look SOUTH into the windows' light (forward scatter would wash the linen
     // white) and the label reads want clean type; the needle macro keeps a little
     hall.air = shot === 'P5' ? AIR.macro : shot === 'P1' ? AIR.sampler * (1 - smooth(seg(t, T.may, T.may + 2.5))) : 0;
@@ -292,6 +297,9 @@ const section: CinemaSection = {
         const n = lab.blockCount;
         const steps: [number, number, number][] = READ9_SPLIT ? [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, T.but - READ9_SECOND]] : [[0, n - 1, 0]];
         const r = SAMPLER_CARD9.on ? underPose([lab], sampler.centre.y - FRAME_FOOT, fov, cin.aspect, SAMPLER_CARD9) : readBlocks(lab, cin, fov, steps, t, 0, ft);
+        cin.shot(r.pos, r.target, { fov, focus: r.pos.distanceTo(r.target), aperture: 0.003 });
+      } else if (SAMPLER_CARD16.on) {
+        const r = underPose([lab], sampler.centre.y - FRAME_FOOT, fov, cin.aspect, SAMPLER_CARD16);
         cin.shot(r.pos, r.target, { fov, focus: r.pos.distanceTo(r.target), aperture: 0.003 });
       } else {
         const f = lab.frameOn({ fov, aspect: cin.aspect, fill: 0.74, offset: [0.03, 0.01] });
