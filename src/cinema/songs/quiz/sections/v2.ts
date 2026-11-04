@@ -97,6 +97,9 @@ const MIND_LEAD = 0.25;
 /** D2: the panel flies in for SLAM_DUR and lands exactly on "sealed"; the band wraps from "up" */
 const SLAM_DUR = 0.2;
 const BAND_DUR = 0.5;
+/** D1 (16:9): the skeptic's "Not a peep! It's sealed up tight!" in rows right of his NO sign, over the dark set wall
+ *  (sweep 7: at 'low' it lay across his chest and the desk's edge, between the buzzer and the sign) */
+const D1_LYRIC_L = { place: 0.95, x: 0.87, width: 0.22 };
 /** D2: the dome drops back over DOME_DROP, landing on "tight" */
 const DOME_DROP = 0.28;
 /** F1: the X-ray "fires" (a flash, then the film builds) */
@@ -583,6 +586,7 @@ const section: CinemaSection = {
     const place: LyricLook['place'] = high.includes(shot) ? (P ? 0.2 : 'high') : shot === 'F1' ? (P ? 0.86 : 0.88) : P ? 0.84 : 'low';
     if (shot === 'H1') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.7 : 0.7, x: P ? 0.5 : 0.72 };
     if (shot === 'H') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.62 : 0.66, x: P ? 0.5 : 0.62 };
+    if (shot === 'D1' && !P) return { ...VOICES, ...D1_LYRIC_L };
     return { ...VOICES, place };
   },
 };
