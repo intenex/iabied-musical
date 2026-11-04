@@ -66,6 +66,13 @@ const AP = { wide: 0.03, mid: 0.045, rack: 0.07 };
  *  it comes down into frame left of centre. Round 3 (review-c 164.5): it was x 0.73, width 0.48, and its left end
  *  lay over the plate's right end for ~0.6 s before "ends" */
 const PAST_LYRIC_L = { x: 0.79, width: 0.38 };
+/** W2 column and W6 x5, 16:9: the line low at the right, clear of the PAYOUT boards' right ends (the prices). Sweep 7
+ *  (mv7-17p): W2 was x 0.76 / width 0.4, and the read-ahead's wider "A TRILLION AND A QUARTER" row pushed the plate's
+ *  left end over the last digits of $50B and $10B (159.0); W6 was x 0.66 at 'low' and its plate hid the right ends of
+ *  $10B and $250B as the camera climbed (170-171: "$250,000,000,("). `place` (W6 only) a little lower, so its
+ *  read-ahead stays under the lowest TOP RUNG? sign */
+const COLUMN_LYRIC_L = { x: 0.78, width: 0.34 };
+const X5_LYRIC_L = { place: 0.9, x: 0.78, width: 0.34 };
 /** the cloud's base above the top lit rung (ladder-local m), and the notch it closes on each "dark" */
 const CLOUD = { above: 3.4, notch: 0.9, black: 2.2 };
 
@@ -238,11 +245,12 @@ const section: CinemaSection = {
     if (id === 'black' && !(T && t >= T.nobody2 - NOBODY_ARRIVE)) return { ...CLIMB, place: 'mid' };
     if (id === 'open') return { ...CLIMB, place: P ? 0.88 : 'low' };
     if (id === 'trillion') return P ? { ...CLIMB, place: 0.1 } : { ...CLIMB, place: 'low', x: 0.77, width: 0.38 };
-    if (id === 'column') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.76, width: 0.4 };
+    if (id === 'column') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', ...COLUMN_LYRIC_L };
     // (while the camera cranes up past rungs 5–6, the enamel plates sit high-left and the prices low-left: the line
     // goes high-right, over the tower, and stays there through "In the dark", the same shot: it slid to the middle
     // on "ends" while the line was still sung, mv-sweep-5)
     if (id === 'past' || id === 'dark') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'high', ...PAST_LYRIC_L };
+    if (id === 'x5' && !P) return { ...CLIMB, ...X5_LYRIC_L };
     if (id === 'payoff' || id === 'x5' || id === 'black') return P ? { ...CLIMB, place: 0.9 } : { ...CLIMB, place: 'low', x: 0.66 };
     return { ...CLIMB, place: 'high' };
   },

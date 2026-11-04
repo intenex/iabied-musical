@@ -114,6 +114,10 @@ const CAM_X_OFF = 0;
 const RIVAL_CHEST_Y = 1.25;
 /** S5's lyric in 16:9: its anchor (fraction of the frame's height; 'low' is 0.86) and width (fraction; default 0.72) */
 const S5_LYRIC = { place: 0.9, width: 0.82 };
+/** S3's lyric in 16:9 (the badge's close, "I'm eighty percent sure…"): its anchor. Sweep 7 (mv7-17p): at 'low' (0.86)
+ *  the plate's top cut across the badge's outer ring at 76-77 s, the hero hidden by its own line; at 0.9 the ring
+ *  still touched it at the push's end (77.5); 0.92 keeps the ring clear and the plate ~54 px off the frame's foot */
+const S3_LYRIC = { place: 0.92 };
 /** S5's 16:9 framing: the push in (m) and the aim's height over the badge's centre (m). Sweep 7: at 0.2 / +0.06 the
  *  push grew the badge until the two-row read-ahead's plate touched EVERYONE's bottom at 84.2; now the badge sits
  *  higher and nearer its own size, EVERYONE well clear of the plate; in 9:16 (`paimY`, was +0.06) the badge rises
@@ -479,6 +483,7 @@ const section: CinemaSection = {
     // (S5, 16:9: a little lower and wider, so the next line's pre-roll is one row and never climbs over EVERYONE
     //  on the badge in the shot's last moments)
     if (s === 'S5' && !ctx.cin.portrait) return { ...CLIMB, place: S5_LYRIC.place, width: S5_LYRIC.width };
+    if (s === 'S3' && !ctx.cin.portrait) return { ...CLIMB, place: S3_LYRIC.place };
     if (s === 'S3' || s === 'S5') return { ...CLIMB, place: 'low' };
     return { ...CLIMB, place: 'high' };
   },
