@@ -123,6 +123,18 @@ const APERTURE = { wide: 0.016, close: 0.006, macro: 0.0012 };
  * level multiplies the follow lamp (heroes/qz-studio.ts LAMPS.follow); y is the pool's aim height (m), radius its size.
  */
 const B1_FOLLOW = { level: 0.55, y: 1.45, radius: 0.75 };
+/**
+ * B1's read-along (mv7-09, tenth pass): its own ground, off the hostess's dress. 16:9: four rows right of her, over the
+ * curtain's dark foot, the floor strip and the lectern's black top (x / width keep it short of the right-hand
+ * pillar); 9:16: four rows on the lectern's flat front, between its black top and the teal panel. place = the last
+ * row's baseline (fraction of the frame height), x its centre, width the band's width (fractions of the frame width).
+ */
+const LYRIC_PLACE = {
+  B1: { l: { place: 0.86, x: 0.65, width: 0.36 }, p: { place: 0.84, x: 0.65, width: 0.48 } },
+  // 16:9 C1: the skeptic's "Self-copying machines? A fantasy!…" on the dark green wainscot right of him (sweep 7: at
+  // 'low' it lay across his jacket and the desk)
+  C1: { l: { place: 0.82, x: 0.82, width: 0.3 } },
+};
 type Shot = 'A' | 'B1' | 'B2' | 'C1' | 'C2' | 'D1' | 'D2' | 'E' | 'F' | 'F2';
 interface State {
   T: V3Times;
@@ -484,8 +496,11 @@ const section: CinemaSection = {
     // D1: the daylight is behind the words: ink them dark over the sunlit haze in the doorway, above the plaque rail
     if (shot === 'D1') return { ...VOICES_ON_PAPER, place: P ? 0.66 : 0.72 };
     if (shot === 'D2') return { ...VOICES, place: P ? 0.84 : 'low' };
+    if (shot === 'C1' && !P) return { ...VOICES, ...LYRIC_PLACE.C1.l };
     // A (portrait): below the gold lectern's top, over its dark teal base
     if (shot === 'A') return { ...VOICES, place: P ? 0.93 : 'low' };
+    // B1: off her dress (LYRIC_PLACE.B1)
+    if (shot === 'B1') return { ...VOICES, ...(P ? LYRIC_PLACE.B1.p : LYRIC_PLACE.B1.l) };
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },
 };

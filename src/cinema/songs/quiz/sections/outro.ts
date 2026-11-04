@@ -70,6 +70,10 @@ const B_CARD = {
 /** B (16:9): the read-along's band, high and left of her (x, width as fractions of the frame), clear of her head now
  *  that the track is nearer and on a longer lens (CAM.b) */
 const B_LYRIC = { x: 0.31, w: 0.44 };
+/** A (the close on her, "And remember, folks:"): the read-along off her dress (sweep 7: 'low' lay across her bust in
+ *  both aspects). 16:9 two rows on the dark curtain left of her head (clear of her beehive at ~0.4 and her arm below);
+ *  9:16 one row on the dark curtain over her beehive (its top ~0.27 as the push closes), under the valance's gold swag */
+const A_LYRIC = { l: { place: 0.5, x: 0.22, width: 0.22 }, p: { place: 0.235, x: 0.5 } };
 /** B (down the rail): the lens's aperture and the frame's samples (nearer on the longer lens, plaque 1 in the foreground
  *  blurred into stepped copies at 0.028 and 8 samples) */
 const B_DOF = { aperture: 0.016, samples: 12 };
@@ -361,9 +365,11 @@ const section: CinemaSection = {
     const { s } = shotAt(t);
     // engraved type (the plaques in the foreground of B and D1) never sits under the read-along
     const place: LyricLook['place'] = s === 'b' || s === 'd1' || s === 'c' ? 'high' : 'low';
+    // (A: off her dress, A_LYRIC)
+    if (s === 'a' && !ctx.cin.portrait) return { ...VOICES, ...A_LYRIC.l };
     // (16:9 B: the band sits left of her, clear of her beehive at the right, B_LYRIC)
     if (!ctx.cin.portrait) return { ...VOICES, place, ...(s === 'b' ? { x: B_LYRIC.x, width: B_LYRIC.w } : {}) };
-    return { ...VOICES, place, voices: { ...VOICES.voices, lead: { ...VOICES.voices!.lead, scale: PHONE_SIGNOFF_SCALE } } };
+    return { ...VOICES, place, ...(s === 'a' ? A_LYRIC.p : {}), voices: { ...VOICES.voices, lead: { ...VOICES.voices!.lead, scale: PHONE_SIGNOFF_SCALE } } };
   },
 };
 export default section;

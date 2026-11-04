@@ -45,6 +45,13 @@ export const PROTEIN = {
   /** the brass wire's radius (m) */
   wireR: 0.004,
 };
+/** br1's newspaper photo, "folds?": the string's foot winds into a coil (`coil` in ProteinParams). The press camera
+ *  (br1-paper.ts C.chain) sees only the foot of the 5 m string (y 1.29-2.61 m); the old `curl` wound the lower 65 % of
+ *  it, lifting the free end ~1 m and swinging it sideways, so the whole string left the photo on the very word (sweep 7:
+ *  0 beads in frame 129.4-130.0). Now the last `beads` wind into a hanging helix (radius `r`, `pitch` m a turn, turning
+ *  `spin` rad/s: "trying shapes") and the string pays down its fly line so the coil hangs `lift` m above where the foot
+ *  hung: the column above stays straight and in frame. */
+export const COIL = { beads: 30, r: 0.15, pitch: 0.1, spin: 0.7, lift: 0.4 };
 export const FOLD = {
   /** the snap travels from the free end to the hook over this long (s) */
   wave: 0.42,
@@ -221,6 +228,8 @@ export interface ProteinParams {
   from?: THREE.Vector3[];
   /** the brass wire's radius multiplier (0 hides the string until the snap) */
   wire?: number;
+  /** 0..1 the string's foot winds into a coil, the coil hanging where the foot hung (br1's photo, "folds?": COIL) */
+  coil?: number;
 }
 
 export class Protein {
@@ -335,6 +344,28 @@ export class Protein {
     }
   }
 
+  /** the foot winds into a hanging helix and the whole string pays down so the coil hangs where the foot hung (COIL) */
+  private coilUp(str: THREE.Vector3[], c: number, t: number) {
+    const N = this.N;
+    const k = COIL.beads;
+    const i0 = N - 1 - k;
+    const J = str[i0].clone();
+    // per bead: the angle round the axis (the chord ~ the bead spacing) and the drop
+    const dA = 2 * Math.asin(Math.min(1, PROTEIN.spacing / (2 * COIL.r)));
+    const dY = (COIL.pitch * dA) / (Math.PI * 2);
+    const ph = COIL.spin * t;
+    const A = J.clone().sub(new THREE.Vector3(Math.cos(ph), 0, Math.sin(ph)).multiplyScalar(COIL.r));
+    // the whole string moves so the coil's axis hangs over the foot's spot, its bottom `lift` above it (the string isn't
+    // plumb: a shift down alone brought a higher stretch of it, further across, into the photo)
+    const foot = str[N - 1];
+    const d = new THREE.Vector3(foot.x - A.x, foot.y + COIL.lift - (J.y - k * dY), foot.z - A.z);
+    for (let i = 0; i < N; i++) {
+      const j = i - i0;
+      const tgt = j <= 0 ? str[i].clone() : A.clone().add(new THREE.Vector3(Math.cos(ph + j * dA) * COIL.r, -j * dY, Math.sin(ph + j * dA) * COIL.r));
+      str[i].lerp(tgt.add(d), c);
+    }
+  }
+
   update(p: ProteinParams) {
     const N = this.N;
     const F = this.fold;
@@ -343,6 +374,7 @@ export class Protein {
     const str = this.P.map(() => new THREE.Vector3());
     if (p.from) for (let i = 0; i < N; i++) str[i].copy(p.from[i]);
     else this.stringPoints(p, str);
+    if (p.coil) this.coilUp(str, p.coil, p.t);
     this.wireK = p.wire ?? 1;
     let anyFold = 0;
     let allFold = 1;

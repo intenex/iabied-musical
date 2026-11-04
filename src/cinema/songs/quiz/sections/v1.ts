@@ -135,9 +135,14 @@ const LYRIC_PLACE: Record<string, { l: { y: number; x?: number; w?: number }; p:
   // 9:16 S1: in the dark right of her and the lectern, under her raised arm; wide enough (w 0.34) that the next line,
   // which arrives 0.4 s before the cut to S2, sets in four rows clear of her card (w 0.2 stacked it a word a line over it)
   S1: { l: { y: 0.9, x: 0.18, w: 0.3 }, p: { y: 0.82, x: 0.82, w: 0.34 } },
-  S2: { l: { y: 0.9 }, p: { y: 0.92 } },
+  // 16:9 S2: on the dark platter between the props and the rim (sweep 7: at 0.9 the line sat on the brass rim, gold
+  // italic on gold, and its unlit words washed out; 0.75 hangs the row clear of the rim's lip and the speaker's foot
+  // all through the push)
+  S2: { l: { y: 0.75 }, p: { y: 0.92 } },
   S3: { l: { y: 0.88 }, p: { y: 0.88 } },
-  S4: { l: { y: 0.9 }, p: { y: 0.9 } },
+  // 9:16 S4: four rows over the plinth's drum, then camera 2's dark body as it rolls in (sweep 7: at 0.9 the line lay
+  // on the soft foreground THE FLOOR sign's lit letters, and "can you" washed out on the bright DO)
+  S4: { l: { y: 0.9 }, p: { y: 0.7, x: 0.3, w: 0.5 } },
   S5a: { l: { y: 0.9 }, p: { y: 0.9 } },
   S5b: { l: { y: 0.86, x: 0.79, w: 0.36 }, p: { y: 0.94 } },
   S6: { l: { y: 0.5, x: 0.78, w: 0.36 }, p: { y: 0.14 } },

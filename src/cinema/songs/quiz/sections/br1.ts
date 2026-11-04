@@ -33,7 +33,7 @@ import { bridgeStage, type BridgeStage } from './br1-stage.ts';
  *                                                                "experts swore,"
  *   B  → "Never" −0.25   the explainer box: WHAT IS A PROTEIN? prints on "Predict", the
  *                        chain photo writhes; the body and WHAT SHAPE WILL IT FOLD INTO? print
- *                        on "shape"; the chain curls on "folds"      "Predict the shape a protein folds?"
+ *                        on "shape"; the chain coils on "folds"      "Predict the shape a protein folds?"
  *   H  → "That's" −0.25  up off the page: the headline slams in on "Never!"     "Never!"
  *   S  → "Far" −0.3      the subhead prints on "thousand" and counts to 1,000 over "thousand
  *                        years"; down to the lab photo, which prints on "lab"
@@ -89,6 +89,27 @@ const LAB_CLICK = { lead: 0.04, roll: 0.24 };
 /** C: the pull back to the whole front page takes this long from "however" (s) */
 const C_PULL = 1.6;
 const AP_OPEN = 0.01;
+/** the read-along per shot and aspect (l 16:9, p 9:16): its voices' look (VOICES, gold and cream, over the dark studio;
+ *  VOICES_ON_PAPER, dark ink with its own paper scrim, over the newsprint) and its place. Sweep 7: in 9:16 B and H set
+ *  "Predict the shape a protein folds? Never!" on the paper's body text at 0.86 (the box's story and WHAT SHAPE WILL IT
+ *  FOLD INTO? in B, the front page's columns in H; in 16:9 B's 'low' row lay on the box's story and WHAT SHAPE too).
+ *  B (127.02-129.81) now sets it on the box's flat tint right of the chain photo, under the WHAT IS A PROTEIN? bar and
+ *  over the callout, in both aspects (16:9 in three rows; blank paper at 127.1, before the box prints);
+ *  H (129.81-131.27, up off the page) and S's subhead half (to the cut on "lab", the same camera held) in the hostess's
+ *  gold on the dark studio above the page's top edge (16:9 H: on the blank paper between the headline, which slams in
+ *  above it on "Never!", and the photos: at 'low' it lay on the panel photo and its hanging chain; 16:9 S's subhead half,
+ *  where the subhead prints in that band: two rows on the panel photo's empty backdrop, between the chain and the box,
+ *  over the panellists' heads); S's lab half (from the cut on "lab", the page filling the frame) on
+ *  the panel photo's empty floor under the desk, between the panellists and the caption (at 0.86 it lay on the story's
+ *  last column). Each changes only on the cuts */
+const LYRIC_PLACE: Record<'O' | 'page' | 'B' | 'H' | 'sub' | 'lab', { l: LyricLook; p: LyricLook }> = {
+  O: { l: { ...VOICES, place: 'low' }, p: { ...VOICES, place: 0.84 } },
+  page: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.86 } },
+  B: { l: { ...VOICES_ON_PAPER, place: 0.415, x: 0.59, width: 0.25 }, p: { ...VOICES_ON_PAPER, place: 0.3, x: 0.7, width: 0.5 } },
+  H: { l: { ...VOICES_ON_PAPER, place: 0.6 }, p: { ...VOICES, place: 0.1 } },
+  sub: { l: { ...VOICES_ON_PAPER, place: 0.86, x: 0.52, width: 0.3 }, p: { ...VOICES, place: 0.1 } },
+  lab: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.22, width: 0.8 } },
+};
 /** grade: 2008 is desaturated and warm */
 const GRADE = { exposure: 1.0, saturation: 0.32, vignette: 0.55, bloom: 0.22, grain: 0.085 };
 
@@ -241,7 +262,9 @@ const section: CinemaSection = {
       hook: PHOTO_CHAIN.hook,
       centre: PHOTO_CHAIN.hook,
       foldT0: 1e9,
-      curl: smooth(seg(t, T.folds - 0.1, T.folds + 0.35)) * (1 - smooth(seg(t, T.never - 0.1, T.never + 0.6))),
+      // the foot winds into a coil on "folds" and lets go on "Never!" (COIL in br1-protein.ts; the old curl lifted the
+      // string out of the photo's frame on the very word)
+      coil: smooth(seg(t, T.folds - 0.1, T.folds + 0.35)) * (1 - smooth(seg(t, T.never - 0.1, T.never + 0.6))),
       key: ph.key.position,
       keyCol: new THREE.Color(1.6, 1.5, 1.4),
       fill: 0.15,
@@ -295,9 +318,9 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    // the opening is the dark studio: the hostess's gold; over the page, ink on paper
-    if (s === 'O') return { ...VOICES, place: P ? 0.84 : 'low' };
-    return { ...VOICES_ON_PAPER, place: P ? 0.86 : 'low' };
+    // the opening is the dark studio: the hostess's gold; over the page, ink on paper (LYRIC_PLACE)
+    const L = LYRIC_PLACE[s === 'S' ? (t < T.lab - S_CUT ? 'sub' : 'lab') : s === 'O' || s === 'B' || s === 'H' ? s : 'page'];
+    return { ...(P ? L.p : L.l) };
   },
 };
 export default section;
