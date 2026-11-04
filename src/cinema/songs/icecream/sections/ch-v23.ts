@@ -122,6 +122,29 @@ const AI_CONE_FILL = { power: 0.5, angle: 0.2 };
 const AI_CONE_FILL_FROM = new THREE.Vector3(-0.17, 0.1, -0.12);
 /** ch3: the hero door's opening (1.75 rad × this: 0.9 ≈ 90°) */
 const HERO_OPEN3 = 0.9;
+/**
+ * 16:9 tower close-ups (sweep 7): how far (m) the aim slides to the camera's right, level, so the tower stands beside
+ * the centred read-along and the line sits on the tubs behind, never across the scoops or the cone. The camera stays
+ * where it was (a pan, not a truck); 9:16 never reads it (there the line sits under the cone's tip, on the pedestal).
+ * `stack` is ch1's crane (chorus.ts): negative, so the tower stands RIGHT of the line and the next stocked freezer
+ * (R4) fills the left (panned the other way the right third was R2's dark glass); `cherry` ch1's GOT and ch2's TOWER
+ * (the same framing: the tower left, the tag right); `tower3` ch3's crane (left). ch3's TOWER (towerAi) already stands
+ * left of the line. More: the tower further aside (keep ~0.03 of the frame's width between the cone or the lowest
+ * scoop and the line's nearest word, and the tower in frame).
+ */
+export const TOWER_PAN = { stack: -0.16, cherry: 0.085, tower3: 0.1 };
+/** ch3's crane up the tower (156.46-157.98): the aim's height on the tower at its end, per aspect (it starts at 0.05).
+ *  9:16 ends lower (0.10), so the cone's tip stays above the read-along (at 0.14 the line touched the tip, 157.2-157.9) */
+const TOWER3_TOP = { l: 0.14, p: 0.1 };
+/** slide `tgt` along the camera's level right by `s` m (the camera at `pos`): the subject moves left in the frame */
+export function panSide(pos: THREE.Vector3, tgt: THREE.Vector3, s: number) {
+  const dx = tgt.x - pos.x;
+  const dz = tgt.z - pos.z;
+  const L = Math.hypot(dx, dz) || 1;
+  tgt.x += (-dz / L) * s;
+  tgt.z += (dx / L) * s;
+  return tgt;
+}
 /** grades */
 const GRADE2 = { exposure: 0.8, bloom: 0.22, halation: 0.12, vignette: 0.34, grain: 0.045, saturation: 1.28, contrast: 1.26 };
 const GRADE3 = { exposure: 0.86, bloom: 0.26, halation: 0.14, vignette: 0.32, grain: 0.045, saturation: 1.24, contrast: 1.22 };
@@ -270,6 +293,7 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       const far = P ? V3(W.towerAt.x - 0.95, 1.24, W.towerAt.z + 0.12) : V3(W.towerAt.x - 0.74, 1.26, W.towerAt.z + 0.32);
       const pos = far.clone().add(V3(0.06 * e, 0, -0.02 * e));
       const tgt = towerPt(W, P ? 0.14 : 0.11).add(V3(0, 0, P ? 0.13 : 0.1));
+      if (!P) panSide(pos, tgt, TOWER_PAN.cherry);
       const c: Cam = { pos, tgt, fov: P ? 52 : 34, ap: 0.006 };
       c.focus = pos.distanceTo(towerPt(W, 0.14));
       return c;
@@ -290,10 +314,11 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     case 'tower3': {
       // crane up the finished tower: one move, at rest at both cuts
       const k = minJerk(u);
-      const tgt = towerPt(W, lerp(0.05, 0.14, k)).add(V3(0, 0, P ? 0 : 0.08));
+      const tgt = towerPt(W, lerp(0.05, P ? TOWER3_TOP.p : TOWER3_TOP.l, k)).add(V3(0, 0, P ? 0 : 0.08));
       const d = P ? 0.68 : 0.6;
       const ang = lerp(0.62, 0.42, k);
       const pos = tgt.clone().add(V3(-Math.cos(ang) * d, lerp(-0.06, 0.04, k), Math.sin(ang) * d));
+      if (!P) panSide(pos, tgt, TOWER_PAN.tower3);
       const c: Cam = { pos, tgt, fov: P ? 50 : 32, ap: 0.008 };
       c.focus = pos.distanceTo(towerPt(W, 0.12));
       return c;

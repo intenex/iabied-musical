@@ -9,7 +9,7 @@ import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { DoorState } from '../../../heroes/ic-aisle.ts';
 import { AISLE_W } from '../../../heroes/ic-aisle.ts';
 import { chorusTimes, type ChorusTimes } from './ch-time.ts';
-import { spans23, cam23, update23, hud23, lyrics23, type Span23 } from './ch-v23.ts';
+import { spans23, cam23, update23, hud23, lyrics23, panSide, TOWER_PAN, type Span23 } from './ch-v23.ts';
 import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, HERO_LOOK, CH1_GRADE, CASE_PASTELS, HERO, FROZEN_DOOR, FROST_DOOR, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
 import { IC } from '../palette.ts';
 import { CHORUS, SHARED } from '../copy.ts';
@@ -224,6 +224,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const d = P ? 0.66 : 0.52;
       const ang = lerp(0.3, 0.12, k);
       const pos = tgt.clone().add(V3(-Math.cos(ang) * d, lerp(-0.07, 0.04, k), Math.sin(ang) * d));
+      if (!P) panSide(pos, tgt, TOWER_PAN.stack);
       const c: Cam = { pos, tgt, fov: P ? 50 : 32, ap: 0.008 };
       c.focus = pos.distanceTo(towerPt(W, 0.12));
       return c;
@@ -255,6 +256,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const far = P ? V3(W.towerAt.x - 0.95, 1.24, W.towerAt.z + 0.12) : V3(W.towerAt.x - 0.74, 1.26, W.towerAt.z + 0.32);
       const pos = far.clone().add(V3(0.05 * m, 0, -0.02 * m));
       const tgt = towerPt(W, P ? 0.14 : 0.11).add(V3(0, 0, P ? 0.13 : 0.1));
+      if (!P) panSide(pos, tgt, TOWER_PAN.cherry);
       const c: Cam = { pos, tgt, fov: P ? 52 : 34, ap: 0.004 };
       c.focus = pos.distanceTo(mix3(tc, towerPt(W, 0.14), 0.7));
       return c;
