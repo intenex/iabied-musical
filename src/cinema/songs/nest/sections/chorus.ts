@@ -58,6 +58,16 @@ const GRADE3 = { ...GRADE, bloom: 0.42 };
 const SKY = { stars: 0.85, milky: 0.9 };
 /** portrait lyric placement per shot (fraction of the frame height) */
 const LYRIC_P = { arrows: 0.925, name: 0.62 };
+/**
+ * STEER, 16:9: the lyric's centre x. At 0.36 "Smart is how you steer" lay across the instrument's pedestal (ch1, ch2
+ * brass, ch3 light); at the right it stands in the clear sky under SMART = ENGINE (ch3 SMART: MAX).
+ * ?cnsteerlyr=lx=0.36 = before
+ */
+const STEER_LYRIC: Record<string, number> = { lx: 0.7 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cnsteerlyr') : null;
+  if (q) for (const kv of q.split(';')) { const [k, v] = kv.split('='); if (k in STEER_LYRIC) STEER_LYRIC[k] = Number(v); }
+}
 /** sub-frames per shot (macro shots get more) */
 const SAMPLES: Record<Shot, number> = { steer: 10, needle: 10, name: 8, sweep: 8, arrows: 8, here: 8 };
 
@@ -139,7 +149,7 @@ const section: CinemaSection = {
     const theme = S.T.v === 2 && sp.shot !== 'here' ? 'blue' : 'night';
     switch (sp.shot) {
       case 'steer':
-        return { place: P ? 0.86 : 0.88, x: P ? 0.5 : 0.36, theme, pulse };
+        return { place: P ? 0.86 : 0.88, x: P ? 0.5 : STEER_LYRIC.lx, theme, pulse };
       case 'needle':
         return { place: P ? 0.88 : 0.9, theme, pulse };
       case 'arrows':
