@@ -108,6 +108,12 @@ const F0: FaceSpec = { female: false, eyesClosed: false, smile: 0.25, jaw: 1, ch
 /** (mv7 No. 16 w12) a turned-down collar point (the right one; x mirrored for the left), on the shirt front: from the
  *  band beside the knot down to its tip (x, y in m of the rest torso; the V is 0.062 wide at y 1.46) */
 const COLLAR_POINT: [number, number][] = [[0.01, 1.503], [0.047, 1.509], [0.046, 1.482], [0.031, 1.453], [0.012, 1.472]];
+/** (mv7 No. 16 w14) with the turned-down collar the shirt front (and the points, knot and tie on it) falls back above
+ *  y0 from the chest's front to `proud` m in front of the collar band by y1 (a circle of radius r round z zc, in x), and
+ *  stops at `top`: the torso's height field is clamped above y 1.47, so the shirt's top stood 2 cm in front of the
+ *  throat as a flat-topped ledge, which read from above as a white bar across it (9:16 122.3-123.6); `proud` leaves a
+ *  thin fold edge standing off the neck (a turned-down collar's top), `knot` lifts the tie's knot up into it (y, z m) */
+const COLLAR_FALL = { y0: 1.466, y1: 1.505, r: 0.0575, zc: -0.01, proud: 0.009, top: 1.504, fill: 0.012, knot: [0.005, 0.002] as [number, number] };
 
 /** every role's tailoring and face (variants vary the barbers, photographers, sailors) */
 export function specFor(role: Role, variant = 0): Spec {
@@ -371,6 +377,18 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   // ---- the front: the shirt in the V, the lapels, the tie, buttons
   const hf = heightField(torso, -0.18, 0.18, 0.84, 1.47, 60);
   const vTop = 1.5;
+  // the shirt front's height field: the torso's, except under a turned-down collar (COLLAR_FALL)
+  const fall = b.collar === 'turndown';
+  const CF = COLLAR_FALL;
+  const hs = !fall
+    ? hf
+    : (x: number, y: number) => {
+        const h = hf(x, y);
+        if (y <= CF.y0) return h;
+        const u = Math.min(1, (y - CF.y0) / (CF.y1 - CF.y0));
+        const zn = CF.zc + Math.sqrt(Math.max(0, CF.r * CF.r - x * x)) + CF.proud;
+        return h + (Math.min(h, zn) - h) * u * u * (3 - 2 * u);
+      };
   const vb = b.vBottom;
   const vHalf = b.jacket === 'jersey' ? 0.0 : b.jacket === 'waistcoat' ? 0.06 : b.jacket === 'dress' || b.jacket === 'gown' ? 0.05 : b.jacket === 'dinner' ? 0.074 : 0.062;
   if (vHalf > 0) {
@@ -384,13 +402,14 @@ function bodySculpt(T: Tagged, b: BodySpec) {
       [-vHalf * 0.55, vb + (vTop - vb) * 0.45],
     ];
     const vp = poly2(V);
-    T.sub(sdf((x, y, z) => Math.max(vp(x, y), hf(x, y) - 0.009 - z), [
+    T.sub(sdf((x, y, z) => Math.max(vp(x, y), hs(x, y) - 0.009 - z), [
       [-vHalf - 0.02, vb - 0.02, 0.0],
       [vHalf + 0.02, vTop + 0.03, 0.22],
     ]), 0.002);
     // the shirt front (or the gown's lace yoke), with the pleats or studs drawn by the material
     const front = b.jacket === 'dress' || b.jacket === 'gown' ? R.extra : R.shirt;
-    T.add(sdf((x, y, z) => Math.max(vp(x, y) - 0.004, Math.abs(z - (hf(x, y) - 0.0085)) - 0.006), [
+    // (turndown: filled back into the body so no gap opens behind it where it falls back, and stopped at CF.top)
+    T.add(sdf((x, y, z) => (fall ? Math.max(vp(x, y) - 0.004, z - hs(x, y) + 0.0025, hs(x, y) - 0.0145 - CF.fill - z, y - CF.top) : Math.max(vp(x, y) - 0.004, Math.abs(z - (hf(x, y) - 0.0085)) - 0.006)), [
       [-vHalf - 0.02, vb - 0.02, 0.0],
       [vHalf + 0.02, vTop + 0.03, 0.22],
     ]), BI.chest, 0.003, front);
@@ -399,7 +418,7 @@ function bodySculpt(T: Tagged, b: BodySpec) {
     if (b.collar === 'turndown')
       for (const s of [1, -1]) {
         const pts = (COLLAR_POINT.map(([x, y]) => [s * x, y]) as [number, number][]);
-        const pt = onSurface(s > 0 ? pts : pts.slice().reverse(), hf, 0.0045, -0.0026, 0.0018);
+        const pt = onSurface(s > 0 ? pts : pts.slice().reverse(), hs, 0.0045, -0.0026, 0.0018);
         T.add(sdf((x, y, z) => Math.max(pt(x, y, z), vp(x, y) + 0.0025), pt.bb), BI.chest, 0.0012, R.shirt);
       }
     // shirt studs (the dinner shirt) or buttons
@@ -489,12 +508,13 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   } else if (b.tie === 'long') {
     const top = vTop - 0.02;
     const len = Math.max(0.1, top - Math.max(vb, 1.02));
-    T.add(box([0, top, hf(0, top) - 0.001], [0.009, 0.011, 0.007], 0.004), BI.neck, 0.002, R.tie); // the knot
+    const kn = fall ? CF.knot : [0, 0];
+    T.add(box([0, top + kn[0], hs(0, top + kn[0]) - 0.001 + kn[1]], [0.009, 0.011, 0.007], 0.004), BI.neck, 0.002, R.tie); // the knot
     T.add(sdf((x, y, z) => {
       const u = Math.max(0, Math.min(1, (top - y) / len));
       const hw = 0.012 + 0.016 * u;
       const tip = poly2([[-hw, top], [hw, top], [hw, top - len + 0.02], [0, top - len], [-hw, top - len + 0.02]])(x, y);
-      return Math.max(tip + 0.0008, Math.abs(z - hf(x, y) + 0.0045) - 0.0022);
+      return Math.max(tip + 0.0008, Math.abs(z - hs(x, y) + 0.0045) - 0.0022);
     }, [
       [-0.04, top - len - 0.01, 0.0],
       [0.04, top + 0.01, 0.22],
