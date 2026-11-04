@@ -12,7 +12,7 @@ import { region, apply, push, cuts, blend, type View } from './a-cam.ts';
 import { slipDraw, clippingDraw, cyanotypeDraw, bridgeStrokes, wingStrokes, flyerStrokes, arrowStrokes, buildBook, drawBookArt } from './a-art.ts';
 import { aTries, SPIN_TO } from './a-tries.ts';
 import { satinCounters } from './final-set.ts';
-import { countInSlip } from './intro.ts';
+import { countInSlip, deskBand } from './intro.ts';
 
 /**
  * VERSE 1 · 10.7–23.3 · "Every bridge that's ever standing…" (builder A).
@@ -363,6 +363,8 @@ const section: CinemaSection = {
       focus = v.pos.distanceTo(page.point(f.x + (wf.x - f.x) * u, f.y + (wf.y - f.y) * u, 0));
       aperture = OPEN.aperture + (WIDE_FOCUS.aperture - OPEN.aperture) * u;
     }
+    // 9:16: the intro crane's lit desk band carried across the cut, easing off as the move tilts down off the desk
+    deskBand(page, cin.portrait && sh.s === 'S1' && ft < T.some - L ? 1 - openU(T, t) : 0);
     apply(cin, v, { aperture, focus });
     deskGrade(cin.grade, 1);
   },
