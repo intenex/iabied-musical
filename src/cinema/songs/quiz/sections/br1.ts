@@ -95,12 +95,15 @@ const AP_OPEN = 0.01;
  *  FOLD INTO? in B, the front page's columns in H). B (127.02-129.81) now sets it on the box's flat tint right of the
  *  chain photo, under the WHAT IS A PROTEIN? bar and over the callout (blank paper at 127.1, before the box prints);
  *  H (129.81-131.27, up off the page) and S's subhead half (to the cut on "lab", the same camera held) in the hostess's
- *  gold on the dark studio above the page's top edge. Each changes only on the cuts */
-const LYRIC_PLACE: Record<'O' | 'page' | 'B' | 'H', { l: LyricLook; p: LyricLook }> = {
+ *  gold on the dark studio above the page's top edge; S's lab half (from the cut on "lab", the page filling the frame) on
+ *  the panel photo's empty floor under the desk, between the panellists and the caption (at 0.86 it lay on the story's
+ *  last column). Each changes only on the cuts */
+const LYRIC_PLACE: Record<'O' | 'page' | 'B' | 'H' | 'lab', { l: LyricLook; p: LyricLook }> = {
   O: { l: { ...VOICES, place: 'low' }, p: { ...VOICES, place: 0.84 } },
   page: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.86 } },
   B: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.3, x: 0.7, width: 0.5 } },
   H: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES, place: 0.1 } },
+  lab: { l: { ...VOICES_ON_PAPER, place: 'low' }, p: { ...VOICES_ON_PAPER, place: 0.22, width: 0.8 } },
 };
 /** grade: 2008 is desaturated and warm */
 const GRADE = { exposure: 1.0, saturation: 0.32, vignette: 0.55, bloom: 0.22, grain: 0.085 };
@@ -309,7 +312,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     // the opening is the dark studio: the hostess's gold; over the page, ink on paper (LYRIC_PLACE)
-    const L = LYRIC_PLACE[s === 'S' && t < T.lab - S_CUT ? 'H' : s === 'O' || s === 'B' || s === 'H' ? s : 'page'];
+    const L = LYRIC_PLACE[s === 'S' ? (t < T.lab - S_CUT ? 'H' : 'lab') : s === 'O' || s === 'B' || s === 'H' ? s : 'page'];
     return { ...(P ? L.p : L.l) };
   },
 };
