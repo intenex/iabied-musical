@@ -55,6 +55,9 @@ export const FLOODS = { half: 0.42, dim: 0.18, warm: 0.22 };
 export const SPREAD = { far: 0.6, echo: 0.9, map: 0.5, seals: 0.7, white: 0.45, lift: 0.8 };
 /** the three red waves: laps per second, how long a fan is up (s), the red band's width (u) */
 export const WAVES = { lapsPerS: 0.7, span: 0.92, width: 0.32, band: [0.12, 0.17, 0.24] as number[] };
+/** E9 breathe's lines, both aspects (sweep 7: 9:16 was 0.06, the line on the frame's top edge with the scoreboard
+ *  passing behind "AND LET THE WHOLE" as the aerial turned; 'high' hangs it under the board, E8's spot) */
+const BREATHE_LYRICS = 'high' as const;
 /** the breathe wave: laps per second, laps, the sea-blue band's width (u) */
 export const BREATH = { lapsPerS: 0.24, laps: 3, width: 0.5, band: 0.085 };
 /** the field: how long the marchers take to lay their cards flat to the sky for the globe (s), and the spread of
@@ -406,7 +409,9 @@ const section: CinemaSection = {
     if (id === 'zero') return { ...RALLY, place: P ? 0.82 : 'low' };
     // the money shots: never over the far stand's picture (low over the field in 16:9, high in the sky in 9:16)
     if (id === 'map' || id === 'gestures' || id === 'gestures2') return { ...RALLY, place: P ? 0.1 : 'low' };
-    if (id === 'breathe') return { ...RALLY, place: P ? 0.06 : 'high' };
+    // (E9 breathe 'high' in both aspects, as E8 waves in the same aerial: sweep 7, 9:16 at 0.06 hung the line across
+    // the frame's top edge, where the scoreboard passes behind it as the aerial turns, 172.5-175)
+    if (id === 'breathe') return { ...RALLY, place: BREATHE_LYRICS };
     return { ...RALLY, place: 'high' };
   },
 };

@@ -81,6 +81,9 @@ const BOARD_ARC = {
   land: { y: 0, fov: 26, arc: { yaw: 22, swing: 2.5, dist: 44, push: 2, below: 2.5 } },
   port: { y: 6.6, fov: 32, arc: { yaw: 18, swing: 2, dist: 104, push: 3, below: 8 } },
 };
+/** 9:16: the sky shots' (J, R, A) lines bottom-anchored at this fraction of the frame, over the west stand's top tier
+ *  (sweep 7: 'high' hung a two-row line's second row on the tier's top edge: over MAKES at 129.6, CATS | DOGS at 133.9) */
+const PORT_HIGH = 0.19;
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
 const KEEP = { p: 1, b: 1 };
 /** the other banks die this long after the bridge's downbeat (s) */
@@ -457,7 +460,7 @@ const section: CinemaSection = {
     // low under the aerial too: the west stand's patchwork fills the top of that frame
     // and under the board (O): the lyric on the north stand under the board's foot, off the caption row
     if (s.id === 'S' || s.id === 'M' || s.id === 'W' || s.id === 'O') return { ...RALLY, place: 'low' };
-    return { ...RALLY, place: 'high' };
+    return { ...RALLY, place: ctx.cin.portrait ? PORT_HIGH : 'high' };
   },
 };
 export default section;
