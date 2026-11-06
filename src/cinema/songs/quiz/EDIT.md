@@ -58,6 +58,18 @@ Each is named at the top of its file with the reason in its comment; the progres
 | the REMOVED sign's posts | `sections/v2-computer.ts` `buildTags()` | the sign stands on two chrome posts on the bin's top front rim, each clamped by a little sleeve (they stood 1 cm behind the rim, on nothing) | |
 | `BARK_LOOK`, the bark shader | `sections/bonus-tree.ts` | the oak's furrow network (frequency round a branch and up it), drawn in the branch's own frame so it stays put while the trunk thickens (sweep 7: it read as a glossy black tube); `uBarkA/B` furrow and plate colours, `hb` the bump depth (m) | lower `furrows` for broader plates; check 110.6 and 118.6 |
 
+| `SCALE.marks`, `SCALE.glass` | `sections/bonus-scale.ts` | the big dial's words: GRAMS, KILOS, TONS at 9, 12 and 3 o'clock inside the ticks, WEIGHT at 6 o'clock where the needle never goes, the needle at rest passes under TONS (sweep 8: WEIGHT lay across GRAMS and the TONS plate, the needle cut through TONS); the glass thin enough to keep the ink black | check 112.0 and 115.4, both aspects |
+| `RULE_INK` | `sections/intro-rule.ts` | the rule card's second inks: deep tangerine under the reversed title, stamp red for NO MAGIC STICKS (sweep 8: pale orange on cream, 1.3:1) | |
+| `I6_GRADE` | `sections/intro.ts` | I6's lower exposure, bloom and halation: the close on her and the card under the follow spot, all cream, was a halo with the card's ink washed out (sweep 8) | check 17.1 both aspects |
+| `far` in the page shader | `sections/br1-paper.ts` | small type stays dark when the page is far from the lens (the mipmaps average it under the crisp ink threshold; sweep 8: body text faded to 1.2:1 in wide views of the page) | close views use the crisp threshold, unchanged |
+| `D2_LYRIC_P`, `CAM.D2.l` | `sections/v2.ts` | D2's read-along off the EXHIBIT 2 plate (16:9: the camera aims a little lower, the line under the rim) and off the REMOVED sign (9:16: over the dome) | |
+| dark ink in 9:16 | `sections/v1.ts` `lyrics()`, `sections/bonus.ts` `lyrics()` | the skeptic's lines sit on the scrim's bright panel above his head: `VOICES_ON_PAPER` in S6, S10, B4 (cream on cream was under 2:1) | |
+| `F1_ECHO` | `sections/final.ts` | "(Yes!)" under the flaring sign, larger and gold: small cream italic was lost in the glare | |
+| `RIBBON_LYRIC_L` | `sections/br2.ts` | 16:9, A and N: the line between the ribbon and the turntable, off the newspaper's white | |
+| `LYRIC_PLACE.P` | `sections/br1.ts` | br1 P in 9:16: the line in gold on the dark above the page (at 0.86 it lay on the story's body text) | |
+| `B1_LYRIC` | `sections/bonus.ts` | "Bonus round!" on the dark left of the board (16:9), at the foot (9:16) | v3's "Ooooh!" is still going out at v3's place above the panel until ~106.9 |
+| `STUDIO.slots.signs.onAir` | `heroes/qz-studio.ts` | the ON AIR box hangs higher (y 5.6): at 4.3 it hid APPLAUSE and the logo's first letters in every wide from the back of the house. I2 opens looking up at it (`I2_LOOK0`) | move both together |
+
 ## A · INTRO + CH1 (builder A)
 
 Files: `sections/intro.ts` (+ `intro-time.ts` word times, `intro-card.ts` the test-card monitor, `intro-rule.ts` the house-rule card, `intro-hud.ts` the cast supers), `sections/ch1.ts` (+ `ch1-time.ts`). Shared heroes: `heroes/qz-studio.ts` (STUDIO NINE; parts in `qz-rig.ts` light rig, bulbs, beams and house materials · `qz-fx.ts` mirror deck, tinsel curtain, scrim singers · `qz-house.ts` audience and TV cameras · `qz-board.ts` the tote board) and `heroes/qz-chorus.ts` (the chorus kit). Words: copy.ts `STUDIO_WORDS`, `CHORUS_WORDS`, `INTRO`, plus `SHARED` (show name, rule, cast, ceiling sign).

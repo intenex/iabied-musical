@@ -86,6 +86,7 @@ const E_CLIMB = { lag: 0.1, hold: 0.25, ride: 0.88, up: 2.6, upP: 3.0, pos: new 
  * mouth (world x, z; its height starts at the deck's + `above` and climbs at `ride` × the set's speed), looking up
  * at the YES sign; the apron, its rail and plaques climb up into the bottom of the frame as the sign sails up.
  */
+const F1_ECHO = 1.9;
 const F1_HANG = { x: 3.6, z: 4.7, above: 2.3, ride: 0.55, xP: 3.9, zP: 5.6, aboveP: 2.3, fov: 46, fovP: 62 };
 /**
  * F2 "Would it?": the WOULD IT? flip in a wide with the whole set in the shaft. The camera hangs in the house air and
@@ -378,6 +379,8 @@ const section: CinemaSection = {
     const rocket = t >= T.try + E_CLIMB.lag ? 1 : 0;
     const place: LyricLook['place'] =
       s === 'g' ? (ctx.cin.portrait ? (u < 0.15 ? 0.36 : 'low') : u > 0.35 ? 0.4 : 'high') : s === 'e' ? (rocket > 0.5 ? 'low' : 'high') : s === 'f2' || s === 'a' || s === 'c' ? 'low' : 'high';
+    // (F1: the "(Yes!)" echo sits right over the flaring sign: the small cream italic was lost in its glare, so it's set larger, in gold)
+    if (s === 'f1') return { ...CHORUS, voices: { ...CHORUS.voices, backing: { theme: 'gold', scale: F1_ECHO } }, place, pulse: ctx.clock.audio.kickP(t) };
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
   },
 };

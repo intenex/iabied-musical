@@ -494,7 +494,8 @@ const section: CinemaSection = {
     if (shot === 'B2') return P ? { ...VOICES, place: 0.9 } : { ...VOICES, place: 0.55, x: 0.76, width: 0.4 };
     if (shot === 'C2') return { ...VOICES, place: P ? 0.88 : 0.9 };
     // D1: the daylight is behind the words: ink them dark over the sunlit haze in the doorway, above the plaque rail
-    if (shot === 'D1') return { ...VOICES_ON_PAPER, place: P ? 0.66 : 0.72 };
+    // (16:9: right of the hostess, on the pale deck: centred it lay across her)
+    if (shot === 'D1') return { ...VOICES_ON_PAPER, ...(P ? { place: 0.58 } : { place: 0.72, x: 0.66, width: 0.5 }) };
     if (shot === 'D2') return { ...VOICES, place: P ? 0.84 : 'low' };
     if (shot === 'C1' && !P) return { ...VOICES, ...LYRIC_PLACE.C1.l };
     // A (portrait): below the gold lectern's top, over its dark teal base

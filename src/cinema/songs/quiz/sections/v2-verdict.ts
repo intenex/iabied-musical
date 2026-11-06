@@ -14,7 +14,7 @@ import { QZ } from '../palette.ts';
  * and the box peeps. His lamp still says NO, and takes the red ✕.
  *
  *   const y = await YesLamp.create(env); S.plinthTop.add(y.group); pc.caseRoot.add(y.pilot)
- *   y.update(t, tOn)
+ *   y.update(t, tOn, tOff)       // up from the first "ding" to the cut to the X-ray
  *
  * The word is copy.ts V2.yesLamp, fitted to the lamp's face.
  */
@@ -86,12 +86,12 @@ export class YesLamp {
     this.pilot.visible = false;
   }
 
-  /** tOn: the first "ding" */
-  update(t: number, tOn: number) {
+  /** tOn: the first "ding"; tOff: gone from here on (the verdict's shot is over: in the radio close it was a big bright word behind the phone) */
+  update(t: number, tOn: number, tOff: number) {
     const L = YES_LAMP;
     const a = t - tOn;
-    this.group.visible = this.pilot.visible = a >= 0;
-    if (a < 0) return;
+    this.group.visible = this.pilot.visible = a >= 0 && t < tOff;
+    if (a < 0 || t >= tOff) return;
     // up out of the turntable from below its surface, a little overshoot
     this.group.position.y = L.at.y + (springStep(t, tOn, L.hz, L.damp) - 1) * (L.stalk + L.h + 0.02);
     this.face.emissiveIntensity = L.glow * clamp01(a / 0.03);

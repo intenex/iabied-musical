@@ -304,6 +304,8 @@ function climbCurve(w: number) {
 }
 
 // ---------------------------------------------------------------- the section
+const RIBBON_LYRIC_L = 0.79;
+
 const section: CinemaSection = {
   async setup(ctx) {
     T = br2Times(ctx);
@@ -451,6 +453,8 @@ const section: CinemaSection = {
     if (s === 'A' && t < snapT()) return { ...VOICES, place: P ? 0.86 : 'low' };
     // on THE FLOOR the header sign sits above the words: they take the dark riser below it
     if (s === 'F') return { ...VOICES, place: P ? 0.86 : 'low' };
+    // (16:9, the ribbon over the plinth: between it and the turntable; at 'low' the line lay on the newspaper's white)
+    if ((s === 'A' || s === 'N') && !P) return { ...VOICES, place: RIBBON_LYRIC_L };
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },
 };

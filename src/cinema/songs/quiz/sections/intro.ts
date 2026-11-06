@@ -59,7 +59,7 @@ const I2_CAM = {
   p: { a: new THREE.Vector3(0.0, 1.65, 12.6), b: new THREE.Vector3(0.2, 1.5, 8.6), tgt: new THREE.Vector3(-0.6, 2.9, -1.5), fov: 70 },
 };
 /** I2: it opens looking up at the ON AIR box as it snaps on, then pans down to the stage as the push begins */
-const I2_LOOK0 = { l: new THREE.Vector3(-1.9, 3.1, 3.0), p: new THREE.Vector3(-1.7, 3.4, 3.0) };
+const I2_LOOK0 = { l: new THREE.Vector3(-1.9, 4.68, 3.0), p: new THREE.Vector3(-1.7, 5.0, 3.0) };
 /** I7: in on the skeptic and his nameplate (offsets from the podium slot) */
 const I7_CAM = {
   l: { a: new THREE.Vector3(-1.0, 1.45, 3.0), b: new THREE.Vector3(-0.75, 1.4, 2.35), tgt: new THREE.Vector3(0.05, 1.12, -0.25), fov: 32 },
@@ -131,6 +131,8 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number; lx?: number; lw?: number
 };
 /** grade */
 const GRADE = { exposure: 1.0 };
+/** I6's grade: the close on her and the rule card under the follow spot, all cream: with the show's bloom it was a halo and the card's ink washed out (sweep 8) */
+const I6_GRADE = { exposure: 0.74, bloom: 0.14, halation: 0.05 };
 
 // ---------------------------------------------------------------- state
 interface State {
@@ -348,7 +350,7 @@ const section: CinemaSection = {
     });
     gradeStudio(cin, GRADE);
     if (shot === 'I1') cin.grade.vignette = 0.55;
-    if (shot === 'I6') cin.grade.exposure *= 0.82;
+    if (shot === 'I6') Object.assign(cin.grade, { exposure: cin.grade.exposure * I6_GRADE.exposure, bloom: I6_GRADE.bloom, halation: I6_GRADE.halation });
     cin.grade.bloom += hit(t, T.yes, 0.4) * 0.3;
   },
 

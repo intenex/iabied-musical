@@ -120,6 +120,8 @@ const H_CUT = 0.9;
 const CAPTION_Y_H = { l: 0.85, p: 0.84 };
 /** H1: the researchers' caption (portrait: at the top, over the dark flies; the board is below the sign) */
 const CAPTION_Y_H1 = { l: 0.85, p: 0.14 };
+/** D2 (9:16): the read-along's place, over the dome */
+const D2_LYRIC_P = 0.1;
 /**
  * E, the verdict: each mark's centre as an offset from its subject on screen (fractions of the frame) and its size
  * (1 = the full-frame flash). The ✓ sits on the sealed box, the ✕ on the skeptic and his podium. Both stay up to the cut.
@@ -139,7 +141,8 @@ const CAM = {
   C0: { l: { pos: new THREE.Vector3(0.14, 1.36, 1.68), tgt: new THREE.Vector3(-0.03, 1.24, 0.85), fov: 36 }, p: { pos: new THREE.Vector3(0.1, 1.38, 1.88), tgt: new THREE.Vector3(-0.03, 1.24, 0.85), fov: 48 } },
   C1: { l: { pos: new THREE.Vector3(0.08, 1.32, 1.46), tgt: new THREE.Vector3(-0.03, 1.23, 0.84), fov: 36 }, p: { pos: new THREE.Vector3(0.06, 1.33, 1.62), tgt: new THREE.Vector3(-0.03, 1.23, 0.84), fov: 48 } },
   D1: { l: { pos: new THREE.Vector3(2.75, 1.52, 3.3), tgt: new THREE.Vector3(3.6, 1.38, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(2.8, 1.45, 3.8), tgt: new THREE.Vector3(3.6, 1.12, 1.1), fov: 44 } },
-  D2: { l: { pos: new THREE.Vector3(0.62, 1.49, 2.32), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 36 }, p: { pos: new THREE.Vector3(0.55, 1.54, 2.8), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 50 } },
+  // (16:9: aimed lower than the case's middle, so the read-along at 'low' lies under the turntable's rim, off the EXHIBIT 2 plate)
+  D2: { l: { pos: new THREE.Vector3(0.62, 1.49, 2.32), tgt: new THREE.Vector3(0.0, 1.08, 0.9), fov: 36 }, p: { pos: new THREE.Vector3(0.55, 1.54, 2.8), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 50 } },
   // E: the sealed box near and left, the skeptic beyond it (9:16: the box low and near, the skeptic up the frame beyond it)
   E: { l: { pos: new THREE.Vector3(-1.45, 1.6, 3.75), tgt: new THREE.Vector3(1.32, 1.22, 1.0), fov: 36 }, p: { pos: new THREE.Vector3(-6.0, 4.6, 4.0), tgt: new THREE.Vector3(2.05, 1.25, 1.0), fov: 34 } },
   F1: { l: { pos: new THREE.Vector3(0.0, 1.17, 3.05), tgt: new THREE.Vector3(0.1, 1.17, 0.9), fov: 21 }, p: { pos: new THREE.Vector3(0.0, 1.13, 4.1), tgt: new THREE.Vector3(0.06, 1.13, 0.9), fov: 25 } },
@@ -465,7 +468,7 @@ const section: CinemaSection = {
     });
     // his NO lamp stays lit through the verdict: he said no, and the ✕ lands on it
     S.podium.update(t, { score: 0, answer: smooth(seg(t, T.not - 0.05, T.not + 0.1)) * (1 - smooth(seg(t, T.work, T.work + 0.3))), buzz: buzzLamp(t, T.ding2) });
-    S.yes.update(t, T.ding1);
+    S.yes.update(t, T.ding1, T.work);
 
     // ---- the exhibit
     const mind = clamp01((t - (T.mind - MIND_LEAD)) / 0.3);
@@ -616,6 +619,8 @@ const section: CinemaSection = {
     if (shot === 'H1') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.7 : 0.7, x: P ? 0.5 : 0.72 };
     if (shot === 'H') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.62 : 0.66, x: P ? 0.5 : 0.62 };
     if (shot === 'D1' && !P) return { ...VOICES, ...D1_LYRIC_L };
+    // (9:16: over the dome on the dark curtain; at the usual place it lay across the REMOVED sign in the foreground)
+    if (shot === 'D2' && P) return { ...VOICES, place: D2_LYRIC_P };
     return { ...VOICES, place };
   },
 };

@@ -27,6 +27,12 @@ export const SCALE = {
   /** the needle's sweep: from GRAMS (angle a0) clockwise to TONS (a1), radians from 12 o'clock */
   a0: -2.35,
   a1: 2.35,
+  /** the face's words (fractions of the face's width from its centre; sweep 8: WEIGHT lay across GRAMS and the TONS plate, and the needle's rest cut through TONS):
+   *  GRAMS, KILOS and TONS at 9, 12 and 3 o'clock, inside the ticks and clear of the hub; at rest the needle's tip lies past TONS, under its plate;
+   *  WEIGHT in the dead zone at 6 o'clock, where the needle never goes */
+  marks: { r: 0.215, w: 0.26, h: 0.09, tonsH: 0.112, headY: 0.255, headW: 0.3, headH: 0.07 },
+  /** the glass over the face: enough for its hot reflection, little enough to keep the ink black (at 0.12 / env 1.4 it greyed the whole face) */
+  glass: { opacity: 0.05, env: 0.9 },
 };
 
 export class BigScale {
@@ -73,7 +79,7 @@ export class BigScale {
     const face = new THREE.Mesh(new THREE.CircleGeometry(SCALE.r, 96), stdMat(cin, { map: faceTex, roughness: 0.55, emissive: new THREE.Color(1, 1, 1), emissiveMap: faceTex, emissiveIntensity: 0.08, env: 0.1 }));
     face.position.z = 0.021;
     this.dial.add(face);
-    const glass = new THREE.Mesh(new THREE.SphereGeometry(SCALE.r * 3, 48, 16, 0, Math.PI * 2, 0, Math.asin(1 / 3)), physMat(cin, { color: '#ffffff', roughness: 0.03, transparent: true, opacity: 0.12, env: 1.4, clearcoat: 1, depthWrite: false }));
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(SCALE.r * 3, 48, 16, 0, Math.PI * 2, 0, Math.asin(1 / 3)), physMat(cin, { color: '#ffffff', roughness: 0.03, transparent: true, opacity: SCALE.glass.opacity, env: SCALE.glass.env, clearcoat: 1, depthWrite: false }));
     glass.rotation.x = Math.PI / 2;
     glass.position.z = 0.03 - SCALE.r * 3 * Math.cos(Math.asin(1 / 3)) + 0.03;
     this.dial.add(glass);
@@ -134,15 +140,15 @@ export class BigScale {
     }
     // the three marks: GRAMS at the start, KILOS at the middle, TONS at the end (TONS in red-free gold-on-black)
     const marks = BONUS.dial.marks;
+    const K = SCALE.marks;
     marks.forEach((m, i) => {
       const u = i / (marks.length - 1);
-      const a = SCALE.a0 + (SCALE.a1 - SCALE.a0) * u - Math.PI / 2;
+      const a = -Math.PI + Math.PI * u; // 9 o'clock over the top to 3 o'clock
       const last = i === marks.length - 1;
-      const r = cx * (last ? 0.5 : 0.56);
-      const x = cx + Math.cos(a) * r;
-      const y = cx + Math.sin(a) * r;
-      const bw = S * (last ? 0.34 : 0.26);
-      const bh = S * (last ? 0.13 : 0.09);
+      const x = cx + Math.cos(a) * S * K.r;
+      const y = cx + Math.sin(a) * S * K.r;
+      const bw = S * K.w;
+      const bh = S * (last ? K.tonsH : K.h);
       if (last) {
         // TONS: a black enamel plate with a gold rule and gold letters
         c.fillStyle = '#121010';
@@ -155,7 +161,7 @@ export class BigScale {
       drawFitted(c, fitText(c, m, { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }, { minSize: 8, id: 'quiz/bonus/dial-mark', family: 'Big Shoulders Display', weight: 900, maxSize: 220, upper: true, padding: Math.round(bh * 0.16) }));
     });
     c.fillStyle = '#16120E';
-    drawFitted(c, fitText(c, BONUS.dial.head, { x: cx - S * 0.18, y: cx + S * 0.18, w: S * 0.36, h: S * 0.08 }, { minSize: 8, id: 'quiz/bonus/dial-head', family: 'Martian Mono', weight: 500, maxSize: 90, upper: true, tracking: 0.2 }));
+    drawFitted(c, fitText(c, BONUS.dial.head, { x: cx - (S * K.headW) / 2, y: cx + S * K.headY, w: S * K.headW, h: S * K.headH }, { minSize: 8, id: 'quiz/bonus/dial-head', family: 'Martian Mono', weight: 500, maxSize: 90, upper: true, tracking: 0.2 }));
   }
   set(p: { needle: number }) {
     const a = SCALE.a0 + (SCALE.a1 - SCALE.a0) * p.needle;

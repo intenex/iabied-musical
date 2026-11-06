@@ -158,8 +158,8 @@ function flagTexture(word: string) {
   const { c, g } = canvas(256, 256);
   g.fillStyle = QZ.tangerine;
   g.fillRect(0, 0, 256, 256);
-  g.fillStyle = QZ.cream;
-  g.strokeStyle = QZ.cream;
+  g.fillStyle = QZ.black;
+  g.strokeStyle = QZ.black;
   g.lineWidth = 8;
   g.strokeRect(14, 14, 228, 228);
   drawFitted(g, fitText(g, word, { x: 30, y: 30, w: 196, h: 196 }, { id: 'quiz/outro/flag', family: CF.display, weight: 900, maxSize: 170, maxLines: 1 }));

@@ -156,8 +156,8 @@ export const STUDIO = {
       yes: { pos: V3(5.45, 5.65, -2.5), w: 2.8, h: 1.45 },
       applause: { pos: V3(-5.45, 6.0, -2.5), w: 2.7, h: 0.72 },
       oooh: { pos: V3(-5.45, 5.05, -2.5), w: 1.9, h: 0.62 },
-      /** hangs in the house from the lighting bridge, facing the audience (house coordinates) */
-      onAir: { pos: V3(-3.0, 4.3, 7.4), w: 1.7, h: 0.56 },
+      /** hangs in the house from the lighting bridge, facing the audience (house coordinates). (Sweep 8: at y 4.3 it hid APPLAUSE and the logo's first letters in every wide from the back of the house) */
+      onAir: { pos: V3(-3.0, 5.6, 7.4), w: 1.7, h: 0.56 },
     },
     /** the curtain portal: centre at the deck, opening size */
     portal: { pos: V3(0, 0, -3.0), w: 4.6, h: 4.0 },
@@ -900,8 +900,10 @@ export class QzStudio {
     const onAir = box('onAir', words.signs.onAir, S.onAir.pos, S.onAir.w, S.onAir.h, '#FF3322', '#FF3322', this.house);
     this.bridgeParts.push(onAir.group);
     for (const sx of [-1, 1]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 4.2, 4), chrome);
-      w.position.set(sx * 0.6, 2.38, -0.1);
+      // its two wires, up to the bridge's lower chords (y 8.4)
+      const wireL = 8.4 - S.onAir.pos.y;
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, wireL, 4), chrome);
+      w.position.set(sx * 0.6, wireL / 2, -0.1);
       onAir.group.add(w);
     }
     // the far-up ceiling sign in the fly tower
