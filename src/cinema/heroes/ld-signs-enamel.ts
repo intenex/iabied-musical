@@ -43,6 +43,15 @@ export function enamelFontsReady() {
 
 export type EnamelStyle = 'danger' | 'caption' | 'notice';
 
+/**
+ * Sweep 8 (lens 1, the user: words hard to read, wrong colouring): the plates' lamps were 2.0 × scale² and the glass skin
+ * full, so the lamp's highlight and the bloom bleached the ink to pale brown on cream (DANGER's IT KILLS EVERYONE ON EARTH,
+ * the bridge's STILL CLIMBING.). `LAMP_K` is the lamp's power × scale²; `COAT` the glass skin and the paint's highlights.
+ * Plates too dim: raise LAMP_K; ink grey again: lower it, or COAT.
+ */
+const LAMP_K = 0.55;
+const COAT = 0.3;
+
 export interface EnamelOpts {
   /** a stable id for kit/fit.ts QA reports, e.g. 'ladder/intro/danger' */
   id: string;
@@ -476,7 +485,7 @@ export class EnamelPlate {
       t.minFilter = THREE.LinearMipmapLinearFilter;
       return t;
     };
-    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: o.coat ?? 1, spec: o.coat === undefined ? 1 : o.coat, bump: 0.6, env: 0.6 });
+    this.mat = ldPaint({ map: mk(painted.face), data: mk(painted.data), clearcoat: o.coat ?? COAT, spec: o.coat ?? COAT, bump: 0.6, env: 0.6 });
     // a thin plate with a rolled (bevelled) edge; the face's UVs span the plate
     const r = Math.min(w, h) * 0.035;
     const s = new THREE.Shape();
@@ -517,7 +526,10 @@ export class EnamelPlate {
     });
     if (o.lamp !== false) {
       const k = Math.max(0.6, Math.min(2.4, w / 1.2));
-      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower, scale: k }));
+      const lamp = (this.lamp = new WorkLamp({ power: o.lampPower ?? LAMP_K * k * k, scale: k }));
+      // a plate's lamp always lights its plate: at this power it would lose its place in the night's strongest lights
+      // (hook 2's and hook 3's plates went dark) and flicker in and out of the set beside neon
+      lamp.pin = true;
       lamp.group.position.set(0, h / 2 + 0.2 * k, 0.34 * k);
       if (o.lampSide === 'bottom') {
         lamp.group.position.y = -(h / 2 + 0.2 * k);

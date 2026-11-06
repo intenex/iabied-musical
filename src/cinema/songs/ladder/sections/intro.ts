@@ -309,7 +309,7 @@ const section: CinemaSection = {
     hero.group.add(lampRig);
     danger = await EnamelPlate.create({ id: 'ladder/intro/danger', style: 'danger', head: A_INTRO.danger.head, lines: A_INTRO.danger.lines, width: PLATE.w, height: PLATE.h });
     hero.dangerFrame.add(danger.group);
-    rider = await EnamelPlate.create({ id: 'ladder/intro/danger-rider', style: 'notice', lines: A_INTRO.danger.rider, width: PLATE.w, height: PLATE.riderH, maxLines: 1, seed: 7 });
+    rider = await EnamelPlate.create({ id: 'ladder/intro/danger-rider', style: 'notice', lines: A_INTRO.danger.rider, width: PLATE.w, height: PLATE.riderH, maxLines: 1, seed: 7, lampSide: 'bottom' });
     rider.group.position.set(0, -(PLATE.h + PLATE.riderH) / 2 - PLATE.gap, 0);
     hero.dangerFrame.add(rider.group);
     climber = new Figure({ role: 'climber', name: A_INTRO.companies[HERO].name, ladder: ladders[HERO], seed: HERO });
