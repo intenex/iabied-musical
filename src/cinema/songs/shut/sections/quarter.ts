@@ -116,11 +116,13 @@ const LOW_LYRICS = { land: ['P', 'W', 'O', 'K'], port: [] as string[] };
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
 const ALONE_CAM = { back: 1.35, side: 0.36, up: 1.12 };
+/** L: the light left on the fans round her */
+const ALONE_NEAR_LEVEL = 0.2;
 /** P (her eyes on "everyone"): the look up the rows behind her rises this far (m at 9 m) over the shot, eased in and
  *  out so it starts and rests on its cuts (round 3, the camera probe: a linear tilt crossed both cuts at 4 px a frame) */
 const POV_TILT = 0.8;
 /** her glance to her left (s after the shot's cut, s long, radians of turn), held, then back as she turns round */
-const GLANCE = { at: 0.1, dur: 0.38, amt: 0.5 };
+const GLANCE = { at: 0.1, dur: 0.38, amt: 0.3 };
 /** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
 const TORCH = { n: 220, secs: 2, spread: 1.7 };
 /** the row: east stand band 1, this row, starting at this seat; the cast in seat order */
@@ -665,7 +667,8 @@ const section: CinemaSection = {
       up: upRamp(sub.frameT),
       stand: standRamp(sub.frameT),
       missing,
-      lights: { torches: TL, level: back ? back.cards : 1 },
+      // L: the neighbours close by are dark shapes (sweep 8: at her shot's exposure they were big bright eggs that hid her)
+      lights: { torches: s.id === 'L' ? [] : TL, level: back ? back.cards : s.id === 'L' ? ALONE_NEAR_LEVEL : 1 },
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // ---- the lone woman: up with the quarter; one glance to her left (eased, held: GLANCE) and back; turns round on

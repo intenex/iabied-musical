@@ -298,6 +298,8 @@ export const NIGHT_TINT = {
   lift: [0.002, 0.003, 0.011] as [number, number, number],
   /** the stands' fine rows of cards turned chromatic aberration into rainbow moiré */
   aberration: 0.08,
+  bloom: 0.2,
+  halation: 0.1,
 };
 
 /** linear colours of the lamps */

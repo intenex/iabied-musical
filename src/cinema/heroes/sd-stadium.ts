@@ -1024,6 +1024,9 @@ export class Stadium {
     cin.grade.gain = NIGHT_TINT.gain;
     cin.grade.lift = NIGHT_TINT.lift;
     cin.grade.aberration = NIGHT_TINT.aberration;
+    // (a section's own grade may raise these; at the default's they veiled the board's black letters grey)
+    cin.grade.bloom = NIGHT_TINT.bloom;
+    cin.grade.halation = NIGHT_TINT.halation;
     SDL_U.sdlAmb.value.set(0.0035, 0.004, 0.0065).multiplyScalar(o.sky ?? 1).addScalar(0.002 * f);
     const fogC = new THREE.Vector3(0.0012, 0.0014, 0.002).add(new THREE.Vector3(0.018, 0.02, 0.026).multiplyScalar(f * haze));
     SDL_U.sdlFogC.value.copy(fogC);
