@@ -414,6 +414,11 @@ export const BR2 = {
 
 /** OUTRO · 170.4–191.6 · the hostess signs off (src: storyboard › OUTRO; book, "The true adversary will hit us harder, in areas where we understand reality less") */
 export const OUTRO = {
+  /**
+   * SETUP · shot A "And remember, folks:": the announcer's booth (sections/outro-booth.ts): the red light on the desk,
+   * the VU meter's name and its scale's numerals, low to high (0 is the fourth of five, the red zone's start)
+   */
+  booth: { sign: 'ANNOUNCER', vu: 'VU', vuMarks: ['20', '10', '5', '0', '3'] },
   /** SETUP · shot C "Imagine the ones we don't!": hand-lettered on the manila tag of every dust-sheeted plinth (sections/outro-plinths.ts) */
   plinthTag: '?',
   /** SETUP · shot C: the red rubber stamp on the nearest tag (the exhibit nobody can name yet) */
