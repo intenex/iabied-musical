@@ -181,7 +181,7 @@ export class LetterRun {
     const pos = under.lerp(SET.cardAt, so.out);
     pos.y += Math.sin(so.out * Math.PI) * 0.003;
     const sl = slam(t, o.slamAt, o.slam ?? SLAM);
-    this.card.set({ pos, yaw: SET.cardYaw, printed: printedAt(t, this.spec.words), show: o.showCard ? so.show : 0, flex: sl.flex });
+    this.card.set({ pos, yaw: SET.cardYaw, printed: printedAt(t, this.spec.words), beats: this.spec.words.length, show: o.showCard ? so.show : 0, flex: sl.flex });
     this.print.set(inkMotion(t, o.slamAt));
     // the stamp's die runs along its local z: turn it a quarter so it lies along the print
     this.stamp.set({ pos: this.card.faceAnchor.localToWorld(this.spec.printAt.clone()), yaw: SET.cardYaw - this.spec.printYaw + Math.PI / 2, scale: this.spec.printScale ?? 1, ...sl, show: o.showStamp ? sl.show : 0 });

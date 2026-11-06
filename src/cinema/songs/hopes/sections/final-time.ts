@@ -11,6 +11,9 @@ export const FINAL_LINE = 'We would not be its favorite things!';
 
 export const FB_FINAL = {
   we: 138.32,
+  would: 138.62,
+  not: 138.92,
+  be: 139.16,
   favorite: 139.58,
   things: 140.56,
   thingsEnd: 141.19,
@@ -36,6 +39,9 @@ export function finalTimes(ctx: SectionCtx): FinalTimes {
     t0,
     t1,
     we: wordT(a, 'We', F.we),
+    would: wordT(a, 'would', F.would),
+    not: wordT(a, 'not', F.not),
+    be: wordT(a, 'be', F.be),
     favorite: wordT(a, 'favorite', F.favorite),
     things: wordT(a, 'things', F.things),
     thingsEnd: wordEnd(a, 'things', F.thingsEnd),
@@ -46,3 +52,17 @@ export function finalTimes(ctx: SectionCtx): FinalTimes {
     things2End: wordEnd(b, 'things', F.things2End),
   };
 }
+
+/** final B starts this long before the second "We" */
+export const B_LEAD = 0.35;
+/** the procession's lanes (final-stream.ts) start this long before their word, so the first letters come up into frame on it */
+const LANE_LEAD = 0.2;
+/**
+ * When each lane starts, innermost (0) to outermost: the two outer lanes under the swell before anyone sings (the stage
+ * shot), then one per sung word, the innermost closing round the door as "favorite" lands.
+ */
+export function streamLaunches(T: Pick<FinalTimes, 't0' | 'we' | 'would' | 'not' | 'be' | 'favorite'>): number[] {
+  return [T.favorite, T.be, T.not, T.would, T.we].map((w) => w - LANE_LEAD).concat([T.t0 + 0.75, T.t0 + 0.2]);
+}
+/** when the lanes are full, the last letter just off its foot: the cut to final B */
+export const streamEnd = (T: Pick<FinalTimes, 'we2'>) => T.we2 - B_LEAD;

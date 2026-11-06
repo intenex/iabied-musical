@@ -21,6 +21,13 @@ import { V2 } from '../copy.ts';
 
 const brass = (cin: Cinema, rough = 0.28) => officeMat(cin, { color: new THREE.Color(HC.brass), metalness: 1, roughness: rough, env: 0.55 });
 
+/** how much of the light the dial's card gives back */
+const DIAL_FACE = 0.52;
+/** F: how far under the beam's end the pan's tag hangs (m; sweep 8: it hung in front of the woman on the pan, leaving a black stump) */
+const TAG_DROP = 0.021;
+/** the dial's glass: thin, or its sheen is a milky veil over the words (it was 0.08, 0.8) */
+const DIAL_GLASS = { opacity: 0.02, env: 0.25 };
+
 export class EdisonBulb {
   readonly group = new THREE.Group();
   private fil: THREE.MeshStandardMaterial;
@@ -167,13 +174,14 @@ export class Dial {
     c.beginPath();
     c.arc(cx, cy, 392, a100 - 0.06, a100 + 0.06);
     c.stroke();
-    inkText(c, D.label, cx, 236 + 0, { font: font('display', 900, 96), align: 'center', track: 8, seed: 51 });
-    inkText(c, D.value, cx, 820, { font: font('display', 900, 128), align: 'center', track: 4, seed: 52, color: HC.stampDeep });
+    inkText(c, D.label, cx, 236 + 0, { font: font('display', 900, 96), align: 'center', track: 8, seed: 51, uneven: 0 });
+    inkText(c, D.value, cx, 820, { font: font('display', 900, 128), align: 'center', track: 4, seed: 52, color: HC.stampDeep, uneven: 0 });
     c.font = font('mono', 500, 34);
     c.fillStyle = '#5a4a30';
     c.textAlign = 'center';
     c.fillText(D.unit, cx, 878);
-    const face = new THREE.Mesh(new THREE.CircleGeometry(r, 64), officeMat(cin, { map: texture(cv), roughness: 0.6, env: 0.06 }));
+    // (sweep 8: `DIAL_FACE` dims the card under the stage's key: in full it burned out to white and took 100 W with it)
+    const face = new THREE.Mesh(new THREE.CircleGeometry(r, 64), officeMat(cin, { map: texture(cv), color: new THREE.Color(DIAL_FACE, DIAL_FACE, DIAL_FACE), roughness: 0.6, env: 0.06 }));
     face.receiveShadow = true;
     // the case: a deep brass drum with a bezel and glass
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.1, r * 0.5, 64, 1, true), brass(cin));
@@ -186,7 +194,7 @@ export class Dial {
     bezel.position.z = r * 0.02;
     const glass = new THREE.Mesh(
       new THREE.CircleGeometry(r * 1.02, 64),
-      new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.08, roughness: 0.03, clearcoat: 1, envMap: cin.envMap, envMapIntensity: 0.8, depthWrite: false }),
+      new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: DIAL_GLASS.opacity, roughness: 0.03, clearcoat: 1, envMap: cin.envMap, envMapIntensity: DIAL_GLASS.env, depthWrite: false }),
     );
     glass.position.z = r * 0.06;
     // the needle: a blued-steel pointer with a counterweight and a brass hub
@@ -338,7 +346,7 @@ export class Balance {
       c.strokeStyle = HC.ink;
       c.lineWidth = 6;
       c.strokeRect(10, 10, 748, 180);
-      inkText(c, str, 384, 128, { font: font('serif', 600, 74), align: 'center', color: blue ? '#1a3a8a' : HC.ink, seed: 61, maxW: 700 });
+      inkText(c, str, 384, 128, { font: font('serif', 700, 74), align: 'center', color: blue ? '#0f2a78' : '#120c06', seed: 61, maxW: 700, uneven: 0 });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.026), officeMat(cin, { map: texture(cv), roughness: 0.7, env: 0.05, side: THREE.DoubleSide }));
       m.castShadow = true;
       return m;
@@ -348,7 +356,7 @@ export class Balance {
     this.hangers[1].g.add(tr);
     // the tags hang on the rods, above the pans (clear of the read-along below)
     for (const tg of [tl, tr]) {
-      tg.position.set(0, -height * 0.62 * 0.42, 0.024);
+      tg.position.set(0, -TAG_DROP, 0.024);
       tg.rotation.x = -0.05;
     }
     this.tags.push(tl, tr);

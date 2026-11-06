@@ -337,6 +337,9 @@ interface Candle {
   seed: number;
 }
 
+/** the title keeps this far (m, theatre-local) from each end of its panel */
+const HEADER_MARGIN = 0.03;
+
 export class Theatre {
   readonly root = new THREE.Group();
   /** actors go here: origin = centre of the playing area on the floor */
@@ -625,11 +628,20 @@ export class Theatre {
     // title: auto-fit wood type, ink with a red shadow (playbill)
     const words = title.toUpperCase();
     let fs = 0.06 * S;
+    c.save();
     c.font = `900 ${fs}px "Big Shoulders Display"`;
-    const maxW = (hx * 2 - 0.05) * S;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${fs * 0.05}px`;
+    // (sweep 8, the user's note on labels: the width was measured without the tracking it's set in, so the T and the S ran
+    // up to the panel's edge; HEADER_MARGIN is kept clear each side)
+    const maxW = (hx - HEADER_MARGIN) * 2 * S;
     const tw = c.measureText(words).width;
     if (tw > maxW) fs *= maxW / tw;
-    const ty = sub ? hy0 + (hy1 - hy0) * 0.42 : hy0 + (hy1 - hy0) * 0.3;
+    c.font = `900 ${fs}px "Big Shoulders Display"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${fs * 0.05}px`;
+    const capH = c.measureText('H').actualBoundingBoxAscent / S;
+    // (no second line: the caps centred on the panel)
+    const ty = sub ? hy0 + (hy1 - hy0) * 0.42 : (hy0 + hy1) / 2 - capH / 2;
+    c.restore();
     c.save();
     c.font = `900 ${fs}px "Big Shoulders Display"`;
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${fs * 0.05}px`;

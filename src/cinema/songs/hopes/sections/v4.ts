@@ -52,6 +52,13 @@ import { slamShutter } from './slam-shutter.ts';
 // ---------------------------------------------------------------- tuning
 /** each shot cuts this long before its line's first word */
 const CUT_LEAD = 0.14;
+/** C: how far the pencil between the two slivers bows above them (px; below is negative): 16:9 under them, so SAME SLIVER sits
+ *  in the gap between the cards at the pies' height (sweep 8: at 70 it printed over the left card's heading) */
+const SLIVER_LIFT = { l: -110, p: 40 };
+/** C (9:16): SAME SLIVER set aside to the right of the back card (a share of the frame's width): on the line it covered the pie's words */
+const SLIVER_LABEL_X_P = 0.84;
+/** B: how far the pencil's arc from the pie's sliver to Earth bows above them (px at 1080; sweep 8: at 170 / 120 it ran through the card's heading) */
+const PENCIL_LIFT = { l: 20, p: 20 };
 /** A: the letter leaves the tube this long before "Then" */
 const SHOOT_LEAD = 0.05;
 /** A: the card's flight from the tube (hc-letter flight): its time, its arc's height, its flips (the tube's despatch:
@@ -180,6 +187,10 @@ const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
  * at 79.2; the verdict, which the chorus opens on, holds still) */
 const SLAM_DIP = 0.004;
 /** lyric placement per shot: [landscape, portrait] fraction of frame height (D 16:9: low enough that a hand-off's outgoing line clears the slate) */
+/** C (9:16, the insert): the line's height at the top: low enough that it stays in frame as it rises out of D's line's way */
+const C_LYRIC_P = 0.125;
+/** the line before D has gone this long before "To" (s) */
+const LINE_GONE_LEAD = 0.1;
 const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.2, 0.16] } as const;
 /** samples per shot (macro shots get more) */
 const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
@@ -230,7 +241,7 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   const ex = tubeExitPose(t, T.then - SHOOT_LEAD, mouth, f, LETTER.card.h);
   const flip = lerp(2 * A_FLIGHT.spin, f.flip ?? 0, ex.w);
   const e = ex.pose;
-  w.card4.set({ pos: e.pos, yaw: e.yaw, tiltX: e.tiltX, tiltZ: (e.tiltZ ?? 0) + flip * Math.PI, show: e.show, flex: ex.roll ? 0 : f.impact ?? 0, printed: printedAt(t, T.l1Words) });
+  w.card4.set({ pos: e.pos, yaw: e.yaw, tiltX: e.tiltX, tiltZ: (e.tiltZ ?? 0) + flip * Math.PI, show: e.show, flex: ex.roll ? 0 : f.impact ?? 0, printed: printedAt(t, T.l1Words), beats: T.l1Words.length });
   w.card4.curl(ex.roll);
   // the orrery turning in the background
   w.orrery.update({ t, orbit: B_ORBIT_AT + (t - T.starting), mass: 0, sun: 1 });
@@ -474,7 +485,7 @@ const section: CinemaSection = {
       const e = cin.project(w.orrery.planetWorld('earth'));
       const sl = cin.project(w.piePlanets.sliverWorld());
       const ha = seg(t, T.percent, T.percent + 0.2);
-      hairline(c, sl, e, V4.planetPie.pct + ' = ' + V4.planetPie.slice, { a: ha * (1 - seg(t, T.starting - 0.2, T.starting)), draw: seg(t, T.percent, T.percent + 0.55), k, lift: (P ? 120 : 170) * k, labelAt: 0.9 });
+      hairline(c, sl, e, V4.planetPie.pct + ' = ' + V4.planetPie.slice, { a: ha * (1 - seg(t, T.starting - 0.2, T.starting)), draw: seg(t, T.percent, T.percent + 0.55), k, lift: (P ? PENCIL_LIFT.p : PENCIL_LIFT.l) * k, labelAt: 0.9 });
       const ta = seg(t, T.starting, T.starting + 0.25);
       paperTag(c, e.x + (P ? -40 : -260), e.y - (P ? 210 : 170), V4.orrery.startsHere, V4.orrery.startsSub, { a: ta, k: k * 1.1, anchor: { x: e.x, y: e.y }, W: cin.W, H: cin.H, tilt: -0.05 });
     }
@@ -482,7 +493,7 @@ const section: CinemaSection = {
       const a = cin.project(w.piePlanets.sliverWorld());
       const b = cin.project(w.pieMoney.sliverWorld());
       const ha = seg(t, T.million - 0.05, T.million + 0.1);
-      hairline(c, a, b, V4.sameSliver, { a: ha, draw: seg(t, T.million, T.million + 0.45), k: k * 1.2, lift: P ? 40 : 70 });
+      hairline(c, a, b, V4.sameSliver, { a: ha, draw: seg(t, T.million, T.million + 0.45), k: P ? k * 0.9 : k * 1.2, lift: P ? SLIVER_LIFT.p : SLIVER_LIFT.l, labelX: P ? cin.W * SLIVER_LABEL_X_P : undefined });
     }
     if (sp.shot === 'D') {
       // after the stamp: why he said no, and the tally
@@ -512,11 +523,12 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait ? 1 : 0;
     let place: number = LYRIC[sp.shot][P];
     // 9:16, the SAME SLIVER insert: the cards fill the lower frame, so the line goes to the top
-    if (P && sp.shot === 'C' && t > S.T.hundred - C_INSERT.lead) place = 0.075;
+    if (P && sp.shot === 'C' && t > S.T.hundred - C_INSERT.lead) place = C_LYRIC_P;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.5);
     // D hangs from the top ('high') like the chorus's opening, so the hand-off into it doesn't jump and an
     // outgoing line rises only by its own height, clear of the slate (review r2)
-    return { ...(sp.shot === 'A' ? VOICES : VOICES), place: sp.shot === 'D' ? 'high' : place, pulse };
+    // (sweep 8: goneBy: in 9:16 the line before D rose out of the frame's top as D's arrived, cut by it, 76.0-76.3)
+    return { ...VOICES, place: sp.shot === 'D' ? 'high' : place, pulse, goneBy: S.T.to - LINE_GONE_LEAD };
   },
 };
 export default section;

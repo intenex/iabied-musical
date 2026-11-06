@@ -89,7 +89,11 @@ function atlas() {
     c.beginPath();
     c.arc(cx, cy, R * 0.36, 0, Math.PI * 2);
     c.fill();
-    inkText(c, L, cx, cy + S * 0.13, { font: font('serif', 700, Math.round(S * 0.42)), align: 'center', color: HC.ink, seed: k + 5, uneven: 0.35 });
+    // (the letter's caps centred on the token, measured: it sat 9 px high)
+    const af = font('serif', 700, Math.round(S * 0.42));
+    c.font = af;
+    const cap = c.measureText(L).actualBoundingBoxAscent;
+    inkText(c, L, cx, cy + cap / 2, { font: af, align: 'center', color: HC.ink, seed: k + 5, uneven: 0.35 });
   });
   return texture(cv);
 }

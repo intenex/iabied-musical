@@ -5,7 +5,9 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, hash } from '../../../kit/anim.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
 import { kickAt, kickDip, kickEnv } from './kick.ts';
-import { PropositionCard, Envelope, LetterPile, Tally, flight, pour, printedAt, tallyRoll, letterReady, LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
+import { PropositionCard, Envelope, LetterPile, Tally, flight, printedAt, tallyRoll, letterReady, LETTER, type LetterPose } from '../../../heroes/hc-letter.ts';
+import { FLOOD, floodPlan, floodShotAt } from './patter-pile.ts';
+import { flightPose, type Landing, type Mouth } from './paper-flight.ts';
 import { tubeExitPose, exitFlaps } from './v2-letter.ts';
 import { HcStamp, InkPrint, STAMP, slam, inkMotion, type SlamState } from '../../../heroes/hc-stamp.ts';
 import { MindInstrument, compassReady } from '../../../heroes/cn-compass.ts';
@@ -88,14 +90,6 @@ const C_FROM = new THREE.Vector3(-0.05, 0.3, -0.02);
 /** E: the deed is fired at "Won't" + E_SHOOT, unrolls from "law" over E_UNROLL s */
 const E_SHOOT = 0.0;
 const E_UNROLL = 0.9;
-/** G: the flood: letters, start (after "neighborhood"), end, first and last rate (letters/s) */
-const FLOOD_N = 180;
-const FLOOD_RATE: [number, number] = [7, 110];
-/** G: each flood letter's flight from the tube to the pile (s) */
-const FLOOD_FLIGHT = 0.34;
-/** G: each flood letter slides out of the bore rolled in this long (s): 0.9 of the gap to the next, so the rolls never
- *  overlap in the bore (sweep 7: they came out full size through the 56 mm spout and the hovering stamp) */
-const FLOOD_SLIDE = (i: number) => Math.min(0.12, Math.max(0.008, 0.9 * (floodShot(i + 1) - floodShot(i))));
 /** G: the shots' cut points (s after the flood starts) */
 const G2_AT = 0.85;
 const G3_AT = 1.65;
@@ -151,6 +145,9 @@ const PRINT_D = { x: 0.0, y: -0.0517, rot: -0.04 };
 const PRINT_F = { x: 0.03, y: -0.018, rot: 0.15 };
 /** exposure for the close shots on lamp-lit paper (the lamp's pool is hot) */
 const PAPER_EXPOSURE = 0.72;
+const PAPER_VEIL = { bloom: 0.14, halation: 0.1 };
+/** J: the giant NO's grade */
+const NO_GRADE = { exposure: 0.62, bloom: 0.12, halation: 0.08 };
 /** I/J: the NO's flash (fraction of white, time constant s) and its bloom bump: a breath, not a frame-wide lift */
 const NO_FLASH = { amount: 0.04, tau: 0.09, bloom: 0.12 };
 /** I: a short shutter so the giant stamp's drop doesn't ghost */
@@ -182,7 +179,6 @@ const REST = {
   deed: { pos: new THREE.Vector3(SLOT.x + 0.01, SLOT.y + 0.006, SLOT.z + 0.01), yaw: 0.04 },
 };
 const PILE = { centre: new THREE.Vector3(SLOT.x - 0.01, SLOT.y + 0.008, SLOT.z - 0.02), radius: 0.145 };
-const PILE_THICK = 0.00032;
 
 // ---------------------------------------------------------------- state
 type Shot = 'A1' | 'A2' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G1' | 'G2' | 'G3' | 'H' | 'I' | 'J' | 'K';
@@ -257,15 +253,8 @@ function slamI(t: number): SlamState {
 }
 const floodStart = () => T.neighborhoodEnd + 0.05;
 const floodEnd = () => T.wont4 - 0.2;
-/** when flood letter i leaves the tube (the rate accelerates from FLOOD_RATE[0] to [1]) */
-function floodShot(i: number) {
-  const dur = floodEnd() - floodStart();
-  const [r0, r1] = FLOOD_RATE;
-  const a = (r1 - r0) / dur;
-  const N = r0 * dur + 0.5 * a * dur * dur;
-  const k = (i / Math.max(1, FLOOD_N - 1)) * Math.min(N, FLOOD_N);
-  return floodStart() + (-r0 + Math.sqrt(r0 * r0 + 2 * a * k)) / a;
-}
+/** when flood letter i leaves the tube (patter-pile.ts: the rate climbs to one letter a frame) */
+const floodShot = (i: number) => floodShotAt(i, floodStart(), floodEnd());
 /** the flood's pumps: the first slam; the slam under way at t (from its wind-up), its time, the last slam's index */
 const pumpT0 = () => floodStart() + 0.25;
 function pumpAt(t: number) {
@@ -279,33 +268,13 @@ function pumpSpot(k: number) {
   return { x: PUMP_SPOT.x + (hash(k * 3.1) - 0.5) * PUMP_SPOT.dx, z: PUMP_SPOT.z + (hash(k * 5.7) - 0.5) * PUMP_SPOT.dz, yaw: Math.PI / 2 + (hash(k) - 0.5) * 0.6 };
 }
 /**
- * G: the flood's letters fly clear of the hovering stamp (sweep 7: they flew through its frame and base, 112.3-113.7).
- * Each letter's landing spot turns round the pile (DODGE.turns, in order) until its whole flight, out of the bore to
- * the pile, misses the stamp's bounds (DODGE.margin m round them) at every DODGE.samples step; picked once per letter.
+ * G: the flood's letters fly clear of the hovering stamp (sweep 7: they flew through its frame and base, 112.3-113.7):
+ * a flight must miss the stamp's bounds (DODGE.margin m round them) at every DODGE.samples step (`dodgeHits`, the planner's
+ * `avoid`; picked once per letter).
  */
-const DODGE = { turns: [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI], margin: 0.012, face: 0.004, samples: 18 } as const;
-/** G: the flood's arcs stay low and short, under and behind the hovering stamp (their control point's rise over the mouth
- *  and reach along the bore, m: min, spread), into FLOOD_AREA, the pile's half by the tube; the stamp works the other
- *  half (PUMP_SPOT) */
-const FLOOD_ARC = { lift: [0.02, 0.04] as [number, number], reach: [0.1, 0.08] as [number, number] };
-const FLOOD_AREA = { centre: PILE.centre.clone().add(new THREE.Vector3(0.05, 0, -0.05)), radius: 0.11 };
-/** G: a flood letter that lands over the deed rests on it: its spot is lifted this much (m) where its sheet overlaps the
- *  deed's footprint (sweep 7: the heap's tilted edges dipped under the deed's back edge, 112.7) */
-const DEED_LIFT = 0.007;
-function settleOnDeed(slot: LetterPose) {
-  const d = REST.deed;
-  const dx = slot.pos.x - d.pos.x;
-  const dz = slot.pos.z - d.pos.z;
-  const c = Math.cos(d.yaw);
-  const sn = Math.sin(d.yaw);
-  const lx = dx * c - dz * sn;
-  const lz = dx * sn + dz * c;
-  const reach = Math.hypot(LETTER.env.w, LETTER.env.h) / 2;
-  if (Math.abs(lx) < DEED.w / 2 + reach * 0.8 && Math.abs(lz) < DEED.h / 2 + reach * 0.8) slot.pos = { x: slot.pos.x, y: slot.pos.y + DEED_LIFT, z: slot.pos.z };
-}
+const DODGE = { margin: 0.012, face: 0.004, samples: 18 } as const;
 /** G: where the stamp pumps (offset from the pile's centre, toward the front left, away from the stream) and its spread */
 const PUMP_SPOT = { x: -0.06, z: 0.06, dx: 0.1, dz: 0.07 };
-const dodgeTurn = new Map<number, number>();
 /** the points of a letter tested against the stamp (its long side x, short side z, -1..1): a 5 x 3 grid */
 const DODGE_PTS: [number, number][] = [];
 for (const x of [-1, -0.5, 0, 0.5, 1]) for (const z of [-1, 0, 1]) DODGE_PTS.push([x, z]);
@@ -348,20 +317,18 @@ function stampInverse(tt: number): { inv: THREE.Matrix4; sc: number } | null {
 }
 const _lp = new THREE.Vector3();
 const _lq = new THREE.Quaternion();
-/** does letter i's flight (with its spot turned by `turn`) touch the stamp? (its centre and four corners, the roll's
- *  width when rolled) */
-function dodgeHits(i: number, ts: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, turn: number): number {
+/** does this flight touch the stamp? (its centre and four corners, the roll's width when rolled, at DODGE.samples steps) */
+function dodgeHits(l: Landing, mouth: Mouth): number {
   const box = stampLocalBounds();
   if (box.isEmpty()) return 0;
-  const slide = FLOOD_SLIDE(i);
-  const t0 = ts - 0.03 - slide;
-  const t1 = ts + 0.03 + FLOOD_FLIGHT * 1.15;
+  const t0 = l.ts - 0.03 - l.slide;
+  const t1 = l.ts + l.dur;
   let hits = 0;
   for (let k = 0; k <= DODGE.samples; k++) {
     const tt = lerp(t0, t1, k / DODGE.samples);
     const S = stampInverse(tt);
     if (!S) continue;
-    const p = pour(tt, i, ts - i / 10, 10, mouth, FLOOD_AREA, { dur: FLOOD_FLIGHT, thick: PILE_THICK, roll: { len: LETTER.env.w, slide, ...FLOOD_ARC }, turn, settle: settleOnDeed });
+    const p = flightPose(tt, l, mouth, LETTER.env.w);
     if ((p.show ?? 1) <= 0) continue;
     const q = p.quat ?? _lq.setFromEuler(_se.set(p.tiltX ?? 0, p.yaw ?? 0, (p.tiltZ ?? 0) + (p.flip ?? 0) * Math.PI, 'YXZ'));
     const hw = (LETTER.env.w / 2) * (p.out ?? 1);
@@ -380,21 +347,24 @@ function dodgeHits(i: number, ts: number, mouth: { pos: THREE.Vector3; dir: THRE
   }
   return hits;
 }
-function floodTurn(i: number, ts: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }): number {
-  const c = dodgeTurn.get(i);
-  if (c !== undefined) return c;
-  let best = 0;
-  let bestHits = Infinity;
-  for (const turn of DODGE.turns) {
-    const h = dodgeHits(i, ts, mouth, turn);
-    if (h < bestHits) {
-      best = turn;
-      bestHits = h;
-    }
-    if (h === 0) break;
-  }
-  dodgeTurn.set(i, best);
-  return best;
+/** the flood, planned once, in landing order (patter-pile.ts): each letter takes a flight that misses the hovering stamp and
+ *  the letters before it, and lies on the deed and on what landed before it. `flood` fills as it plans, so the stamp's
+ *  height (`pileTop`) goes by what has landed so far */
+let flood: Landing[] | null = null;
+function floodLandings(mouth: Mouth): Landing[] {
+  if (flood) return flood;
+  flood = [];
+  const under = [
+    { ...REST.card, w: LETTER.card.w, h: LETTER.card.h },
+    { ...REST.val, w: LETTER.card.w * 1.1, h: LETTER.card.h * 1.3 },
+    { ...REST.deed, w: DEED.w, h: DEED.h },
+  ].map((u) => ({ x: u.pos.x, z: u.pos.z, yaw: u.yaw, w: u.w, h: u.h, y: u.pos.y + 0.001 }));
+  floodPlan(mouth, floodShot, {
+    under,
+    into: flood,
+    avoid: (l) => dodgeHits(l, mouth),
+  });
+  return flood;
 }
 /** the flood's shutter: PUMP_SHUTTER around each drop, else SHUTTER_FLOOD */
 function floodShutter(t: number) {
@@ -422,7 +392,8 @@ function stampState(t: number, s: Shot): { st: SlamState; pos: THREE.Vector3; ya
     const a = pumpSpot(k);
     const b = pumpSpot(Math.min(n, k + 1));
     const p = PILE.centre.clone().add(V3(lerp(a.x, b.x, go), 0, lerp(a.z, b.z, go)));
-    p.y = pileTop(t) + 0.001;
+    // (it comes down on the pile as it stands at each slam, and carries that height across the glide to the next)
+    p.y = lerp(pileTop(tk, PILE.centre.x + a.x, PILE.centre.z + a.z), pileTop(tk + 1 / PUMP_RATE, PILE.centre.x + b.x, PILE.centre.z + b.z), go) + 0.001;
     return { st: t < pumpT0() - PUMP.drop - PUMP.windup ? st : { ...st, show: 1 }, pos: p, yaw: lerp(a.yaw, b.yaw, go), scale: STAMP_SCALE };
   }
   return null;
@@ -436,11 +407,16 @@ function printPose(pr: { mesh: THREE.Mesh }) {
   const yaw = Math.atan2(ax.x, ax.z);
   return { pos, yaw };
 }
-/** the flood pile's height under the stamp at t */
-function pileTop(t: number) {
-  let n = 0;
-  for (let i = 0; i < FLOOD_N; i++) if (t > floodShot(i) + 0.4) n = i;
-  return PILE.centre.y + 0.001 + n * PILE_THICK;
+/** the flood pile's top at t: over (x, z) when given (the stamp's die, `DIE_REACH` m round it), else over all of it */
+const DIE_REACH = 0.16;
+function pileTop(t: number, x?: number, z?: number) {
+  let top = PILE.centre.y + 0.001;
+  for (const l of flood ?? []) {
+    if (t < l.ts + l.dur) continue;
+    if (x !== undefined && z !== undefined && Math.hypot(l.rest.pos.x - x, l.rest.pos.z - z) > DIE_REACH) continue;
+    top = Math.max(top, l.rest.pos.y + 0.002);
+  }
+  return top;
 }
 
 // ---------------------------------------------------------------- the card's vignette: an owl (wisdom) under a halo (goodness)
@@ -674,7 +650,7 @@ const section: CinemaSection = {
     printF.mesh.position.set(PRINT_F.x, PRINT_F.y, 0.0006);
     printF.mesh.rotation.z = PRINT_F.rot;
     deed.faceAnchor.add(printF.mesh);
-    const pile = new LetterPile(cin, { count: FLOOD_N, kind: 'envelope', copes: PATTER.flood });
+    const pile = new LetterPile(cin, { count: FLOOD.n, kind: 'envelope', copes: PATTER.flood });
     ctx.group.add(pile.mesh);
     const last = new Envelope(cin, { number: PATTER.last.number });
     ctx.group.add(last.group);
@@ -704,7 +680,7 @@ const section: CinemaSection = {
     const tCard = T.t0 + A1_SHOOT;
     const tDeed = T.wont3 + E_SHOOT;
     const shots = [tCard, tDeed];
-    for (let i = 0; i < FLOOD_N; i += 6) shots.push(floodShot(i));
+    for (let i = 0; i < FLOOD.n; i += 2) shots.push(floodShot(i));
     shots.push(T.wont4 - 0.25);
     // ---- the hopes on the blotter
     const fc0 = flight(t, tCard, mouth, REST.card, { dur: 0.42, arc: 0.1 });
@@ -737,12 +713,14 @@ const section: CinemaSection = {
     const flooding = sIdx >= ORDER.indexOf('G1') && sIdx <= ORDER.indexOf('K');
     W.pile.mesh.visible = flooding;
     if (flooding) {
-      for (let i = 0; i < FLOOD_N; i++) {
-        const ts = floodShot(i);
-        const p = pour(t, i, ts - i / 10, 10, mouth, FLOOD_AREA, { dur: FLOOD_FLIGHT, thick: PILE_THICK, roll: { len: LETTER.env.w, slide: FLOOD_SLIDE(i), ...FLOOD_ARC }, turn: floodTurn(i, ts, mouth), settle: settleOnDeed });
+      const plan = floodLandings(mouth);
+      for (let i = 0; i < FLOOD.n; i++) {
+        const l = plan[i];
+        const ts = l.ts;
+        const p = flightPose(t, l, mouth, LETTER.env.w);
         // (the polish pass: in H the camera sits in front of the tube's mouth, so the flood's last letters, still in
         // flight at the cut, flew through the lens as a full-frame smear: they're gone in H)
-        if (s === 'H' && t < ts + FLOOD_FLIGHT) p.show = 0;
+        if (s === 'H' && t < ts + l.dur) p.show = 0;
         W.pile.pose(i, p);
       }
       W.pile.commit();
@@ -792,7 +770,7 @@ const section: CinemaSection = {
         [T.t0 - 1, PATTER.moral.number],
         [T.wont2, PATTER.moral.number + 1],
         [T.wont3, PATTER.moral.number + 2],
-        ...Array.from({ length: 12 }, (_, i) => [floodShot(Math.floor((i / 11) * (FLOOD_N - 1))) + 0.3, Math.round(lerp(PATTER.tally.from + 1, PATTER.tally.to, i / 11))] as [number, number]),
+        ...Array.from({ length: 12 }, (_, i) => [floodShot(Math.floor((i / 11) * (FLOOD.n - 1))) + 0.3, Math.round(lerp(PATTER.tally.from + 1, PATTER.tally.to, i / 11))] as [number, number]),
       ]),
       plus: 0,
       granted: 0,
@@ -826,7 +804,18 @@ const section: CinemaSection = {
     G.flash = NO_FLASH.amount * flash;
     G.flashColor = [1, 0.75, 0.68];
     G.bloom += NO_FLASH.bloom * flash;
-    if (s === 'B' || s === 'C' || s === 'E' || s === 'F') G.exposure = PAPER_EXPOSURE;
+    if (s === 'B' || s === 'C' || s === 'E' || s === 'F') {
+      G.exposure = PAPER_EXPOSURE;
+      // (sweep 8: little bloom or halation on the lamp-lit paper: their veil washed its black print to tan)
+      G.bloom = PAPER_VEIL.bloom;
+      G.halation = PAPER_VEIL.halation;
+    }
+    // (the giant NO from above: down from the lamp's hot pool, so the red reads on the paper)
+    if (s === 'J') {
+      G.exposure = NO_GRADE.exposure;
+      G.bloom = NO_GRADE.bloom + NO_FLASH.bloom * flash;
+      G.halation = NO_GRADE.halation;
+    }
     if (s === 'K') {
       G.exposure = 0;
       G.fade = 1;
@@ -839,7 +828,9 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const s = shotAt(t);
     if (s === 'K') return;
-    drawSlate(cin, 1);
+    // (sweep 8: no slate over the close cards: it printed across their titles, 99.5-100.5, 106.75-107)
+    // (nor in 9:16's first flood shot: it printed across THE MACHINE on the door, 112.25-113)
+    if (s !== 'B' && s !== 'D' && !(P && s === 'G1')) drawSlate(cin, 1);
     const k = P ? 1.55 : 1.35;
     if (s === 'A2') {
       // the readouts: SMART climbing, GOOD unchanged

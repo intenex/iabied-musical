@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { canvas, texture, laidPaper, inkText, font, ruleBorder, hatch, fleuron } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, inkText, font, measure, ruleBorder, hatch, fleuron } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 import { clamp01, smooth } from '../../../kit/anim.ts';
 import { HC } from '../palette.ts';
@@ -29,6 +29,9 @@ const LOUPE_X = 30;
 
 type Kind = 'planets' | 'money';
 
+/** where the two thin slices' words end (canvas px, right end of the baseline): left of the pie's shoulder, one over the other */
+const THIN_LABEL: Record<string, [number, number]> = { neptune: [300, 262], uranus: [262, 318] };
+
 /** canvas px of the pie centre, radius, and the loupe, on the card texture (for HUD hairlines) */
 export const PIE_GEOM = { cw: 1000, ch: 1300, cx: 500, cy: 455, r: 245, lx: 800, ly: 700, lr: 112 };
 
@@ -41,15 +44,15 @@ function drawPie(c: CanvasRenderingContext2D, kind: Kind) {
   fleuron(c, cw / 2, 165, 16);
   // segments clockwise from twelve o'clock: the sliver first
   const top = -Math.PI / 2;
-  const segs: { f: number; label?: string; tone: number }[] = [];
+  const segs: { f: number; label?: string; tone: number; out?: [number, number] }[] = [];
   if (kind === 'planets') {
     const P = V4.orrery.planets;
     const tot = Object.values(MASS).reduce((a, b) => a + b, 0);
     segs.push({ f: SLIVER, tone: -1 });
     segs.push({ f: MASS.jupiter / tot, label: P.jupiter, tone: 0.22 });
     segs.push({ f: MASS.saturn / tot, label: P.saturn, tone: 0.5 });
-    segs.push({ f: MASS.uranus / tot, label: P.uranus, tone: 0.75 });
-    segs.push({ f: MASS.neptune / tot, label: P.neptune, tone: 0.35 });
+    segs.push({ f: MASS.uranus / tot, label: P.uranus, tone: 0.75, out: THIN_LABEL.uranus });
+    segs.push({ f: MASS.neptune / tot, label: P.neptune, tone: 0.35, out: THIN_LABEL.neptune });
     const used = segs.reduce((a, s) => a + s.f, 0);
     segs.push({ f: Math.max(0, 1 - used), tone: 0.6 });
   } else {
@@ -76,15 +79,34 @@ function drawPie(c: CanvasRenderingContext2D, kind: Kind) {
       c.stroke();
       if (s.label && s.f > 0.025) {
         const am = (a0 + a1) / 2;
-        const lr2 = r * (s.f > 0.15 ? 0.58 : 1.18);
-        const tx = cx + Math.cos(am) * lr2;
-        const ty = cy + Math.sin(am) * lr2;
         const inside = s.f > 0.15;
         if (inside) {
+          // on a paper patch sized from the word, the word's caps centred on it
+          const lf = font('serifItalic', 600, 40);
+          const tx = cx + Math.cos(am) * r * 0.58;
+          const ty = cy + Math.sin(am) * r * 0.58;
+          const hw = measure(c, s.label, lf) / 2 + 22;
+          c.save();
+          c.font = lf;
+          const cap = c.measureText('H').actualBoundingBoxAscent;
+          c.restore();
           c.fillStyle = 'rgba(239,230,210,0.88)';
-          c.fillRect(tx - 92, ty - 30, 184, 44);
+          c.fillRect(tx - hw, ty - cap / 2 - 22, hw * 2, cap + 44);
+          inkText(c, s.label, tx, ty + cap / 2, { font: lf, color: HC.ink, align: 'center' });
+        } else if (s.out) {
+          // a thin slice's word stands clear of the pie on a leader line (sweep 8: URANUS and NEPTUNE printed over each
+          // other above the pie, the pencil's line through them)
+          const lf = font('serifItalic', 600, 30);
+          const rx = cx + Math.cos(am) * r;
+          const ry = cy + Math.sin(am) * r;
+          c.strokeStyle = HC.ink;
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(rx, ry);
+          c.lineTo(s.out[0] + 8, s.out[1] - 8);
+          c.stroke();
+          inkText(c, s.label, s.out[0], s.out[1], { font: lf, color: HC.ink, align: 'right' });
         }
-        inkText(c, s.label, tx, ty + 2, { font: font('serifItalic', 600, s.f > 0.15 ? 40 : 30), color: HC.ink, align: 'center' });
       }
     }
     a0 = a1;
@@ -183,7 +205,8 @@ export class PieCard {
     const legGeo = new THREE.CylinderGeometry(0.0015, 0.0015, PIE.h * 0.95, 8);
     for (const sx of [-1, 1]) {
       const leg = new THREE.Mesh(legGeo, brass);
-      leg.position.set(sx * PIE.w * 0.36, PIE.h * 0.44, -0.015);
+      // (sweep 8: at z -0.015 the legs' upper half came through the leaning card, two gold streaks on its face)
+      leg.position.set(sx * PIE.w * 0.36, PIE.h * 0.44, -0.021);
       leg.rotation.x = -PIE.lean * 0.9;
       leg.castShadow = true;
       this.group.add(leg);

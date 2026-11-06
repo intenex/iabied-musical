@@ -1,3 +1,4 @@
+import { fitText } from '../kit/fit.ts';
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { clamp01, lerp, smooth, seg, easeOutExpo, hash } from '../kit/anim.ts';
@@ -169,6 +170,8 @@ export interface CardPose {
   bend?: number;
   flex?: number;
   printed?: number;
+  /** how many sung words `printed` counts through (then a card with another number of words still prints along) */
+  beats?: number;
   note?: number;
   dim?: number;
   show?: number;
@@ -177,6 +180,19 @@ export interface CardPose {
 
 const PX = 10000; // texture px per metre (1 px = 0.1 mm)
 /** word ids are stored as R = (index + 1) × step (up to 20 words), so edge rounding never lands on a neighbour */
+const MAX_LINE_WORDS = 20;
+/** a card line's pieces, each printed as one word: its words, or for a language set without spaces runs of its characters;
+ *  never more than MAX_LINE_WORDS */
+function lineTokens(line: string): string[] {
+  const up = line.toUpperCase().trim();
+  const spaced = /\s/.test(up);
+  const parts = spaced ? up.split(/\s+/).filter(Boolean) : [...up];
+  if (parts.length <= MAX_LINE_WORDS) return parts;
+  const run = Math.ceil(parts.length / MAX_LINE_WORDS);
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i += run) out.push(parts.slice(i, i + run).join(spaced ? ' ' : ''));
+  return out;
+}
 const WORD_ID_STEP = 12;
 
 export class PropositionCard {
@@ -236,12 +252,13 @@ export class PropositionCard {
     const noteW = spec.note ? measure(nx, spec.note, nf) : 0;
     if (spec.line) {
       const by0 = vy + 40;
-      const words = spec.line.toUpperCase().split(/\s+/).filter(Boolean);
+      const words = lineTokens(spec.line);
+      const spaced = /\s/.test(spec.line.trim());
       let size = 120;
       // fit: shrink until the words wrap into the band (leaving room for the pencil note under them)
       const lay = (sz: number) => {
         const f = font('display', 800, sz);
-        const gap = sz * 0.32;
+        const gap = spaced ? sz * 0.32 : 0;
         const lineH = sz * 1.08;
         const out: { x: number; y: number; w: number; s: string }[] = [];
         let x = bx0;
@@ -258,7 +275,7 @@ export class PropositionCard {
         return { out, bottom: y + sz * 0.25, f };
       };
       let L = lay(size);
-      while (L.bottom > vy + vh - (spec.note ? 90 : 20) && size > 40) {
+      while ((L.bottom > vy + vh - (spec.note ? 90 : 20) || L.out.some((o) => o.w > bx1 - bx0)) && size > 40) {
         size -= 6;
         L = lay(size);
       }
@@ -369,7 +386,9 @@ export class PropositionCard {
     this.group.scale.setScalar((p.scale ?? 1) * (0.6 + 0.4 * show));
     this.u.uBend.value = p.bend ?? 0;
     this.u.uFlex.value = p.flex ?? 0;
-    this.u.uPrinted.value = p.printed ?? (this.spec.line ? 0 : 0);
+    // (`printed` counts sung words, `beats` of them; the card may hold another number of words in another language)
+    const beats = p.beats ?? 0;
+    this.u.uPrinted.value = (p.printed ?? 0) * (beats > 0 && this.words.length > 0 ? this.words.length / beats : 1);
     this.u.uNote.value = p.note ?? 0;
     this.u.uDim.value = p.dim ?? 0;
   }
@@ -556,7 +575,7 @@ export class Envelope {
     const [fc, f] = canvas(tw, th);
     laidPaper(f, tw, th, { seed, base: '#E9DCC0' });
     const INK = '#1E1A26';
-    inkText(f, `From: ${spec.from ?? A.from}`, 120, 170, { font: font('serifItalic', 500, 64), color: INK, seed: seed + 1, uneven: 0.5 });
+    inkText(f, HC_WORDS.fromLine(spec.from ?? A.from), 120, 170, { font: font('serifItalic', 500, 64), color: INK, seed: seed + 1, uneven: 0.5 });
     drawPennyStamp(f, tw - 330, 90, 210, 250, seed);
     drawPostmark(f, tw - 520, 260, 120, seed);
     inkText(f, (spec.to ?? A.to), tw / 2, th * 0.56, { font: font('serifItalic', 600, 112), color: INK, align: 'center', seed: seed + 2, uneven: 0.4, maxW: tw - 240 });
@@ -565,7 +584,7 @@ export class Envelope {
     f.fillRect(tw * 0.2, th * 0.56 + 30, tw * 0.6, 3);
     f.globalAlpha = 1;
     inkText(f, spec.care ?? A.care, tw / 2, th * 0.56 + 170, { font: font('serifItalic', 500, 88), color: INK, align: 'center', seed: seed + 3, uneven: 0.4 });
-    if (spec.number !== undefined) inkText(f, `No. ${spec.number}`, 140, th - 120, { font: font('display', 800, 70), color: '#7E1A10', seed: seed + 4, uneven: 0.6, track: 6 });
+    if (spec.number !== undefined) inkText(f, HC_WORDS.letterNo(spec.number), 140, th - 120, { font: font('display', 800, 70), color: '#7E1A10', seed: seed + 4, uneven: 0.6, track: 6 });
     const alpha = deckleMask(tw, th, 10, seed);
     const fmat = officeMat(cin, { map: texture(fc, true), alphaMap: texture(alpha, false), alphaTest: 0.5, roughness: 0.85, env: 0.05 });
     this.front = new THREE.Mesh(new THREE.PlaneGeometry(W, H), fmat);
@@ -975,6 +994,10 @@ export interface PileOpts {
   kind?: 'envelope' | 'card';
   copes?: string[];
   seed?: number;
+  /** envelopes with the hope set big, to read from afar (the final's procession) */
+  big?: boolean;
+  /** each letter takes its own light (`tint`) */
+  tint?: boolean;
 }
 export interface LetterPose {
   pos: THREE.Vector3Like;
@@ -1056,8 +1079,13 @@ export class LetterPile {
         inkText(a, HC_WORDS.kicker(k + 5), cw / 2, 62, { font: font('display', 700, 24), color: HC.ink, align: 'center', track: 4, uneven: 0.4, seed: k });
         inkText(a, cope.toUpperCase(), cw / 2, ch * 0.62, { font: font('display', 900, 64), color: HC.ink, align: 'center', maxW: cw - 70, seed: k + 3 });
       } else {
-        inkText(a, SHARED.address.to, cw / 2, ch * 0.5, { font: font('serifItalic', 600, 26), color: '#1E1A26', align: 'center', maxW: cw - 60, uneven: 0.3, seed: k });
-        if (cope) inkText(a, cope.toUpperCase(), cw / 2, ch * 0.78, { font: font('display', 900, 40), color: '#7E1A10', align: 'center', maxW: cw - 60, uneven: 0.5, seed: k + 2 });
+        if (o.big) inkText(a, SHARED.address.to, 28, 56, { font: font('serifItalic', 600, 24), color: '#1E1A26', maxW: cw - 120, uneven: 0.3, seed: k });
+        else inkText(a, SHARED.address.to, cw / 2, ch * 0.5, { font: font('serifItalic', 600, 26), color: '#1E1A26', align: 'center', maxW: cw - 60, uneven: 0.3, seed: k });
+        if (o.big && cope) {
+          // the hope fills the envelope's face under its address line
+          const r = fitText(a, cope, { x: 26, y: 88, w: cw - 52, h: ch - 108 }, { id: `hopes/letterpile/${k}`, family: 'Big Shoulders Display', weight: 900, maxSize: 92, minSize: 34, upper: true, lineHeight: 1.02, padding: 0 });
+          for (const l of r.lines) inkText(a, l.text, l.x, l.y, { font: r.font, color: '#7E1A10', uneven: 0.5, seed: k + 2 });
+        } else if (cope) inkText(a, cope.toUpperCase(), cw / 2, ch * 0.78, { font: font('display', 900, 40), color: '#7E1A10', align: 'center', maxW: cw - 60, uneven: 0.5, seed: k + 2 });
         a.fillStyle = '#8E2A22';
         a.fillRect(cw - 70, 18, 46, 56);
       }
@@ -1099,6 +1127,11 @@ export class LetterPile {
     this.mesh.frustumCulled = false;
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < o.count; i++) this.mesh.setMatrixAt(i, hidden);
+    if (o.tint) this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(o.count * 3).fill(1), 3);
+  }
+  /** letter i's light, multiplied over its paper (needs `tint`) */
+  tint(i: number, r: number, g: number, b: number) {
+    this.mesh.instanceColor?.setXYZ(i, r, g, b);
   }
   pose(i: number, p: LetterPose) {
     if (i < 0 || i >= this.count) return;
@@ -1120,6 +1153,7 @@ export class LetterPile {
   commit() {
     this.mesh.instanceMatrix.needsUpdate = true;
     this.curl.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
 

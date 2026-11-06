@@ -4,14 +4,17 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit, clamp01 } from '../../../kit/anim.ts';
 import { kickAt, kickDip } from './kick.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES, LEAF_IN, leafInShift } from '../../../heroes/hc-office.ts';
-import { LetterPile, Tally, letterReady } from '../../../heroes/hc-letter.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES } from '../../../heroes/hc-office.ts';
+import { LetterPile, Tally, letterReady, type LetterPose } from '../../../heroes/hc-letter.ts';
 import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
 import { Theatre, PAINT } from '../../../heroes/hc-theatre.ts';
 import { Cabinet } from '../../../heroes/hc-cabinet.ts';
 import { VOICES } from '../look.ts';
 import { CHORUS, FINAL, PATTER, V2, V3, V4 } from '../copy.ts';
-import { finalTimes, type FinalTimes, FINAL_LINE } from './final-time.ts';
+import { finalTimes, type FinalTimes, FINAL_LINE, B_LEAD, streamLaunches, streamEnd } from './final-time.ts';
+import { buildLanes, streamCount, laneHead, letterS, streamPose, lightAt, STREAM, STREAM_CAM, STREAM_CX, STREAM_W, STREAM_H, type Lane, type StreamLetter } from './final-stream.ts';
+import { StackField, clearOf, type Footprint } from './desk-stack.ts';
+import { DESK_PROPS } from './desk-props.ts';
 import { lineTalk, merge, type Talk } from './speech.ts';
 import { dameAct } from './dame-act.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -26,10 +29,10 @@ import { PLACE } from './v4-set.ts';
  * Shots (chosen by frame time, keyed to the sung words in final-time.ts):
  *   A  136.8 → "We"²-B_LEAD   the full company: the paper chorus on the toy stage in the footlights,
  *                             the debunker's shadow flinging her arm on the wall, and every letter of the
- *                             film lifting off the desk in a slow swirl, rising round the open MACHINE
- *                             door (swung into the office, as in chorus D; the swirl flows round its leaf)
- *                             toward the cabinet of ITS FAVOURITE THINGS, which lights them from
- *                             behind; the camera cranes up with them     "We would not be its favorite things!"
+ *                             film lifting off the desk (final-stream.ts: the procession): on "We" a cut to
+ *                             the open MACHINE door (swung into the office, as in chorus D) and the cabinet
+ *                             of ITS FAVOURITE THINGS, the letters filing round it in lanes, arch inside
+ *                             arch, a new lane on each sung word        "We would not be its favorite things!"
  *   B  → 146.9                the empty HUMANITY plinth in close-up as the last letters settle around
  *                             it; the button chord flashes the cabinet; its light sinks toward the
  *                             coda's dark                                 "We would not be its favorite things!"
@@ -38,39 +41,28 @@ import { PLACE } from './v4-set.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
-/** B starts this long before the second "We" */
-const B_LEAD = 0.35;
-/** A: the letters lift off over this window from the section's start (the orchestra's swell) */
-const LIFT_FROM = 0.15;
-const LIFT_SPREAD = 2.2;
-/** A: how many letters rise, their size (× a real envelope) */
-const SWIRL_N = 110;
-const SWIRL_SCALE = 0.46;
-/** A: they gather into a vortex round the open doorway: its axis (in front of the door), the
- *  orbit radii (m: a hollow ring, so the cabinet shows through the middle), climb (m/s), turn (rad/s) */
-const AXIS = new THREE.Vector3(OFFICE.door.x, 0, OFFICE.wallZ + 0.78);
-const ORBIT_R = [0.5, 0.92] as const;
-const CLIMB = [0.1, 0.26] as const;
-const TURN = [0.55, 1.0] as const;
-/** A: a few letters swing out wide, passing close to the camera (fraction of all) */
-const WIDE = 0.14;
-/** A: every orbit keeps this far in front of the wall (m; the wide letters' ellipse used to dip behind it) */
-const WALL_MARGIN = 0.12;
+/** A, on the stage: the letters rest on the desk, really stacked (desk-stack.ts), and stir: they rise straight up, from the
+ *  top of the pile down, the first `from` s into the section, the last by `from` + `spread` (the cut to the door), speeding
+ *  up at `accel` m/s/s. All rise alike, so a letter above another stays above it, and they stay under the lens (seen from
+ *  below they'd read mirrored, and near the lens they'd cover the company). Where they lie: `area`, kept out of the
+ *  theatre's foot and the inkwell (`KEEP_OUT`) */
+const LIFT = { from: 0.15, spread: 1.25, accel: 0.036, area: { x: [-0.72, 0.72] as [number, number], z: [-0.29, 0.22] as [number, number] } };
+/** A: what the letters on the desk keep out of (the tray, tube and lamp are put away for the final) */
+const KEEP_OUT: Footprint[] = [DESK_PROPS.theatre, DESK_PROPS.inkwell];
 /** the MACHINE door swings into the office, toward us (hc-office `doorIn`, `LEAF_IN`), as in chorus D (chorus.ts
  *  `DOOR_IN`). Sweep 7: swung away (`LEAF_OPEN`), the leaf stood inside the cabinet's left side, from its front face to
  *  its back (the cabinet is 0.4 m behind the doorway, inside the 0.86 m leaf's sweep) */
 const DOOR_IN = true;
-/** A: the swirl flows round the swung-in leaf (`clearLeaf`): near the leaf's line, every letter is held in front of its
- *  free end. `gap` (m) is the clearance kept from the leaf's centre plane and its free edge (half the leaf's 45 mm, a
- *  letter's half-diagonal 66 mm, 20 mm to spare), `spread` (m) how far either side of the leaf the flow bends (wide, so
- *  a letter swings out round the door's edge over about a second, never a jink), `soft` (m) how gently a letter meets
- *  that front (a smooth ramp, never a kink), `fadeY` (m) over which height above the leaf's top the flow is free again */
-const LEAF_CLEAR = { gap: 0.11, spread: 0.7, soft: 0.4, fadeY: 0.3 };
-/** A: from the desk into the orbit over this long (s) */
-const GATHER = 1.3;
-/** B: letters falling past the plinth, and those that glide onto the shelf around it */
-const FALL_N = 46;
+/** B: letters falling past the plinth, and those that glide onto the shelf around it (their size, x a real envelope) */
+const FALL_N = 37;
+const FALL_SCALE = 0.253;
 const SHELF_N = 7;
+/** B: the fallers come down in columns, each a fixed line of fall (sweep 8: at random spots they crossed each other). `at`
+ *  each column's place from the plinth (x, z; m), `gap` the height between letters in a column (m; each next column a
+ *  sixth of it later), `speed` m/s, and the path every letter of a column follows: `sway` (m) and `tip` (rad) over
+ *  `wave` (rad per m fallen), so they keep their distance. `top` how high over the plinth the first starts (m), `low` how
+ *  far under it they leave */
+const FALL = { at: [[-0.34, 0.16], [-0.24, 0.3], [0.24, 0.22], [0.33, 0.36], [-0.42, 0.38], [0.42, 0.12]] as [number, number][], gap: 0.3, speed: 0.2, sway: 0.016, tip: 0.3, wave: 7, top: 0.34, low: 0.5 };
 /** B: the fallers keep clear of the lens and of the museum spot's near beam (sweep 7, critic-i #1: in 9:16 a letter
  *  fluttering a few cm past the spot's lamp, ~0.3 m from the lens, bloomed into a white square a third of the frame
  *  wide; 16:9 milder). In plan, each faller's line of fall moves out to `lens` (m; [16:9, 9:16], the same size in frame
@@ -84,8 +76,10 @@ const FALL_CLEAR = { lens: [0.3, 0.42], reach: 0.55, spread: 0.26, side: 0.1, sc
 /** B: the shelf's gliders come to rest clear of the plinths on the empty one's shelf: `plinth` = a plinth base's radius
  *  (m at the 2 m cabinet; hc-cabinet's plinth profile), `gap` = a letter's half-diagonal 0.036 + 5 mm (m); a glider
  *  whose rest would touch a base settles in front of it instead (sweep 7: gliders 4 and 5 lay against the crystal's
- *  and the sphere's plinth bases, 4 at the 16:9 frame's left edge) */
-const GLIDE_CLEAR = { plinth: 0.052, gap: 0.041 };
+ *  and the sphere's plinth bases, 4 at the 16:9 frame's left edge). `first` (m) from the empty plinth's middle to the
+ *  nearest rest, clear of the HUMANITY plate's ends (sweep 8: one lay half behind the plate), `step` (m) to the next on that
+ *  side, wider than a turned letter */
+const GLIDE_CLEAR = { plinth: 0.052, gap: 0.041, first: 0.135, step: 0.085 };
 /** B: the button chord lands this long after "things!"² ends; the cabinet sinks to dark over the tail */
 const BUTTON_LAG = 0.12;
 const SINK = 0.9;
@@ -118,9 +112,7 @@ const COMPANY: { kind: Sitter; x: number; h: number; hat?: boolean; facing?: 1 |
 /** the cabinet behind the door: where builder C places it (v4-set.ts PLACE, read-only) */
 const CAB_AT = PLACE.cabinet;
 const CAB_H = PLACE.cabinetH;
-/** A: where the crane settles (16:9 / 9:16): right of the theatre, on the doorway and the swirl */
-const SWIRL_CAM = { l: new THREE.Vector3(0.88, 0.5, 1.45), p: new THREE.Vector3(0.62, 0.55, 2.3) };
-/** A: the stage view cuts to the swirl this long before "We" (the polish pass: it was a 1.6 s crane across the
+/** A: the stage view cuts to the door this long before "We" (the polish pass: it was a 1.6 s crane across the
  *  room that whipped at ~130 px a frame); the stage view pushes in STAGE_PUSH of the way meanwhile */
 const SWIRL_CUT = 0.06;
 const STAGE_PUSH = 0.18;
@@ -134,9 +126,8 @@ const STAGE_FILL_P = 1.08;
 /** A: before the first "We" the company draws breath: each figure rocks back BREATH rad and settles, a beat
  *  apart (BREATH_STEP s), led by BREATH_LEAD s */
 const BREATH = { amp: 0.045, lead: 0.75, step: 0.07, dur: 0.9 };
-/** A: the slow push on the swirl (m) and the lens's aperture on it */
-const SWIRL_PUSH = 0.22;
-const SWIRL_AP = 0.014;
+/** A: the lens's aperture on the procession: every lane in focus */
+const SWIRL_AP = 0.004;
 /** A: the dame's limelight and the footlights fall to this as the swirl takes the frame */
 const SECONDARY = 0.2;
 /** the debunker's shadow on the wall (builder A's DameState x) */
@@ -167,7 +158,12 @@ interface World {
   swirl: LetterPile;
   fall: LetterPile;
   tally: Tally;
-  rest: { pos: THREE.Vector3; yaw: number }[];
+  /** the procession's lanes, when each starts, when they're full */
+  lanes: Lane[];
+  launch: number[];
+  end: number;
+  /** where each letter lies on the desk, bottom of the pile first */
+  rest: LetterPose[];
 }
 let W: World;
 let T: FinalTimes;
@@ -179,61 +175,43 @@ const craneK = (t: number) => (t >= T.we - SWIRL_CUT ? 1 : 0);
 const buttonAt = () => T.things2End + BUTTON_LAG;
 
 // ---------------------------------------------------------------- the swirl (pure functions of t)
-/** the swung-in leaf in plan (hc-office: hinged on the doorway's left edge, 10 mm behind the wall's face, rotation.y =
- *  -LEAF_IN, turned about its room-face corner, so its centre-plane hinge line moves by leafInShift): the hinge, the
- *  leaf's direction from it, its length and its top */
-const LEAF_SHIFT = leafInShift(-LEAF_IN);
-const LEAF = { hx: OFFICE.door.x - OFFICE.door.w / 2 + LEAF_SHIFT.x, hz: OFFICE.wallZ - 0.01 + LEAF_SHIFT.z, dx: Math.cos(LEAF_IN), dz: Math.sin(LEAF_IN), len: OFFICE.door.w, top: OFFICE.floorY + OFFICE.door.h };
-/** moves p (in place) along the leaf, in front of its free end, when it is near the leaf's line (LEAF_CLEAR). A floor
- *  over the distance along the leaf, L + gap within `gap` of the leaf's line, easing to nothing `spread` beyond it and
- *  above the leaf's top; a letter behind that floor is carried forward onto it by a smooth ramp. Away from the leaf
- *  (and on the desk) it is exactly the identity */
-function clearLeaf(p: THREE.Vector3) {
-  const { gap, spread, soft, fadeY } = LEAF_CLEAR;
-  const qx = p.x - LEAF.hx;
-  const qz = p.z - LEAF.hz;
-  // along the leaf from the hinge, and across it
-  const s = qx * LEAF.dx + qz * LEAF.dz;
-  const r = qx * LEAF.dz - qz * LEAF.dx;
-  const floor = (LEAF.len + gap) * (1 - smooth((Math.abs(r) - gap) / spread)) * (1 - smooth((p.y - LEAF.top - gap) / fadeY));
-  const under = floor - s;
-  const push = under <= -soft ? 0 : under >= soft ? under : (under + soft) ** 2 / (4 * soft);
-  p.x += LEAF.dx * push;
-  p.z += LEAF.dz * push;
-  return p;
+/** the desk's letters, in the order they'd landed: the pile (bottom first), kept out of the props */
+function deskPile(n: number): LetterPose[] {
+  const field = new StackField({ x: [-0.81, 0.81], z: [-0.34, 0.34], base: 0.0048 });
+  const out: LetterPose[] = [];
+  for (let i = 0; i < n; i++) {
+    const spot = clearOf({ x: lerp(LIFT.area.x[0], LIFT.area.x[1], hash(i * 3.17 + 1)), z: lerp(LIFT.area.z[0], LIFT.area.z[1], hash(i * 5.31 + 2)), yaw: (hash(i * 7.7) - 0.5) * 2.4 }, STREAM_W, STREAM_H, KEEP_OUT);
+    out.push(field.place(spot.x, spot.z, spot.yaw, STREAM_W, STREAM_H));
+  }
+  return out;
 }
-/** where letter i lies on the desk before it lifts (the chorus's avalanche, scattered) */
-function restOf(i: number) {
-  const x = -0.7 + 1.45 * hash(i * 3.17 + 1);
-  const z = -0.28 + 0.56 * hash(i * 5.31 + 2);
-  return { pos: V(x, 0.006 + 0.0012 * (i % 7), z), yaw: (hash(i * 7.7) - 0.5) * 2.4 };
-}
-function swirlPose(t: number, i: number) {
-  const lift = T.t0 + LIFT_FROM + LIFT_SPREAD * hash(i * 1.93 + 4);
+/** letter i on the desk at t: at rest, then rising straight up. The top of the pile goes first */
+function risePose(t: number, i: number): LetterPose {
   const r = W.rest[i];
-  const u = t - lift;
-  if (u <= 0) return { pos: r.pos, yaw: r.yaw, tiltX: 0, tiltZ: 0, flip: 0, scale: SWIRL_SCALE, show: 1 };
-  const wide = hash(i * 8.3 + 2) < WIDE;
-  const R = wide ? lerp(1.1, 1.6, hash(i * 6.7)) : lerp(ORBIT_R[0], ORBIT_R[1], hash(i * 6.7));
-  const y0 = 0.05 + 0.5 * hash(i * 2.2 + 5);
-  const y = y0 + lerp(CLIMB[0], CLIMB[1], hash(i * 2.71 + 9)) * u + 0.012 * u * u;
-  const a = hash(i * 9.1) * Math.PI * 2 + u * lerp(TURN[0], TURN[1], hash(i * 4.3)) * (wide ? 0.6 : 1);
-  // (an ellipse flattened toward the wall, so no letter passes through it)
-  const orbit = V(AXIS.x + Math.cos(a) * R, y, AXIS.z + Math.sin(a) * Math.min(R * 0.6, AXIS.z - OFFICE.wallZ - WALL_MARGIN));
-  // off the desk and into the orbit
-  const e = smooth(clamp01(u / GATHER));
-  const pos = r.pos.clone().lerp(orbit, e);
-  pos.y += Math.sin(Math.PI * e) * 0.08;
-  if (DOOR_IN) clearLeaf(pos);
-  return {
-    pos,
-    yaw: lerp(r.yaw, -a + Math.PI / 2, e),
-    tiltX: e * (0.9 + 0.45 * Math.sin(u * 2.1 + i)),
-    tiltZ: e * 0.5 * Math.sin(u * 1.6 + i * 1.3),
-    flip: e * (0.5 + 0.5 * Math.sin(u * 1.1 + i * 0.7)),
-    scale: SWIRL_SCALE,
-    show: 1,
-  };
+  const n = W.rest.length;
+  const tau = t - (T.t0 + LIFT.from + (LIFT.spread * (n - 1 - i)) / Math.max(1, n - 1));
+  const up = tau > 0 ? 0.5 * LIFT.accel * tau * tau : 0;
+  return { ...r, pos: { x: r.pos.x, y: r.pos.y + up, z: r.pos.z }, scale: STREAM.scale, show: 1 };
+}
+const _letter: StreamLetter = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), y: 0 };
+/** every letter in its lane at t (final-stream.ts: a pure function of t), seen from a camera at `eye`. Those that haven't
+ *  reached their lane yet are still rising off the desk, off frame */
+function poseStream(t: number, cx: number, eye: THREE.Vector3) {
+  W.lanes.forEach((l, k) => {
+    const head = laneHead(l, t, W.launch[k], W.end);
+    for (let j = 0; j < l.count; j++) {
+      const i = l.first + j;
+      const s = letterS(head, j);
+      if (s <= 0) {
+        W.swirl.pose(i, { pos: { x: 0, y: -5, z: 0 }, show: 0 });
+        continue;
+      }
+      streamPose(l, j, s, t, cx, eye, _letter);
+      W.swirl.pose(i, { pos: _letter.pos, quat: _letter.quat, scale: STREAM.scale, curl: STREAM.curl, show: 1 });
+      const [r, g, b] = lightAt(k, _letter.y, _letter.pos.x - cx);
+      W.swirl.tint(i, r, g, b);
+    }
+  });
 }
 
 /** B: a faller's plan position (x, z) moved clear of the lens and the museum spot's near beam (FALL_CLEAR) */
@@ -294,34 +272,35 @@ function fallPose(t: number, i: number, lens: THREE.Vector3, P: boolean, doors: 
     // gliders: in from the front and above, landing on the shelf around (never on) the plinth
     const side = i % 2 ? 1 : -1;
     const land = T.we2 + 0.4 + i * 0.42 + 0.2 * hash(i * 3.1);
-    const restP = V(plinth.x + side * (0.1 + 0.07 * (i >> 1) + 0.02 * hash(i)), shelfY + 0.0015 * i, plinth.z + 0.06 + 0.06 * hash(i * 5.3));
+    const restP = V(plinth.x + side * (GLIDE_CLEAR.first + GLIDE_CLEAR.step * (i >> 1)), shelfY + 0.0015, plinth.z + 0.06 + 0.03 * hash(i * 5.3));
     restP.z = clearPlinths(restP.x, restP.z, plinth);
     const u = clamp01((t - (land - 1.1)) / 1.1);
-    if (t < land - 1.1) return { pos: restP, show: 0, scale: SWIRL_SCALE * 0.55 };
+    if (t < land - 1.1) return { pos: restP, show: 0, scale: FALL_SCALE };
     const e = 1 - Math.pow(1 - u, 2.2);
     const from = restP.clone().add(V(side * 0.12, 0.35, 0.55));
     // (sweep 7: the leftmost gliders flew in from beyond the folded left door, through it; they start inside it)
     from.x = clearDoors(from.x, from.z, doors, true);
     const pos = from.lerp(restP, e);
     pos.y += Math.sin(u * Math.PI) * 0.04;
-    return { pos, yaw: (hash(i * 7) - 0.5) * 0.9 + (1 - e) * 1.4 * side, tiltX: (1 - e) * 0.6 * Math.sin(u * 9), tiltZ: (1 - e) * 0.4, show: 1, scale: SWIRL_SCALE * 0.55 };
+    return { pos, yaw: (hash(i * 7) - 0.5) * 0.5 + (1 - e) * 1.4 * side, tiltX: (1 - e) * 0.6 * Math.sin(u * 9), tiltZ: (1 - e) * 0.4, show: 1, scale: FALL_SCALE };
   }
-  // fallers: flutter down in front of the glass, slowing as they settle out of frame
+  // fallers: down their columns in front of the glass
   const j = i - SHELF_N;
-  const start = T.we2 - B_LEAD - 0.6 + 4.2 * hash(j * 2.3 + 1);
-  const u = t - start;
-  const [xc, z0] = clearFall(plinth.x + (hash(j * 4.1) - 0.5) * 0.75, plinth.z + 0.12 + 0.3 * hash(j * 6.9), j, lens, P);
+  const col = j % FALL.at.length;
+  const row = Math.floor(j / FALL.at.length);
+  const [ax, az] = FALL.at[col];
+  const [xc, z0] = clearFall(plinth.x + ax, plinth.z + az, col, lens, P);
   const x0 = clearDoors(xc, z0, doors);
-  const y = plinth.y + 0.45 - u * (0.16 + 0.08 * hash(j));
-  const fl = Math.sin(u * (2.2 + hash(j * 3) * 1.5) + j);
+  const fallen = (t - (T.we2 - B_LEAD)) * FALL.speed - (row + col / FALL.at.length) * FALL.gap;
+  const y = plinth.y + FALL.top - fallen;
+  const a = fallen * FALL.wave + col * 1.7;
   return {
-    pos: V(x0 + 0.06 * fl, y, z0 + 0.03 * Math.cos(u * 1.7 + j)),
-    yaw: hash(j * 9) * 6.28 + u * 0.4,
-    tiltX: 0.5 * fl + 0.3,
-    tiltZ: 0.4 * Math.cos(u * 2.3 + j),
-    flip: 0.5 + 0.5 * fl,
-    scale: SWIRL_SCALE * 0.55,
-    show: u > 0 && y > plinth.y - 0.5 ? 1 : 0,
+    pos: V(x0 + FALL.sway * Math.sin(a), y, z0),
+    yaw: 0.25 * Math.sin(a * 0.6 + col) + (col % 2 ? 0.2 : -0.2),
+    tiltX: 1.05 + FALL.tip * Math.sin(a),
+    tiltZ: 0.5 * FALL.tip * Math.cos(a),
+    scale: FALL_SCALE,
+    show: fallen > 0 && y > plinth.y - FALL.low ? 1 : 0,
   };
 }
 
@@ -345,13 +324,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
     const fs = P ? W.theatre.frontShot({ portrait: true, fill: STAGE_FILL_P, aim: STAGE_AIM_P, lift: STAGE_LIFT_P }) : null;
     const stage = fs ? fs.target.clone() : W.theatre.stageWorld(V(0, 0.06, 0));
     const p0 = (fs ? fs.pos.clone() : V(-0.06, 0.1, 0.78)).lerp(stage, STAGE_PUSH * easeInOutCubic(seg(t, T.t0, T.we - SWIRL_CUT)));
-    const p1 = P ? SWIRL_CAM.p : SWIRL_CAM.l;
-    const push = smooth(seg(t, T.we + 0.6, T.we2 - B_LEAD)) * SWIRL_PUSH;
-    const pos = p0.lerp(p1, k).add(V(0, 0.02, -1).multiplyScalar(push));
-    const door = V(OFFICE.door.x, P ? 0.66 : 0.6, AXIS.z - 0.1);
-    const tgt = stage.clone().lerp(door, smooth(seg(k, 0.1, 0.9)));
-    const focus = lerp(pos.distanceTo(stage), pos.distanceTo(door), k);
-    return { pos, tgt, fov: lerp(fs ? fs.fov : 34, P ? 46 : 30, k), focus, ap: lerp(0.006, SWIRL_AP, k) };
+    if (k < 1) return { pos: p0, tgt: stage, fov: fs ? fs.fov : 34, focus: p0.distanceTo(stage), ap: 0.006 };
+    // the door and the procession, a slow push (final-stream.ts STREAM_CAM)
+    const c = P ? STREAM_CAM.p : STREAM_CAM.l;
+    const push = smooth(seg(t, T.we + 0.6, T.we2 - B_LEAD)) * STREAM_CAM.push;
+    const pos = c.pos.clone().add(V(0, 0, -push));
+    return { pos, tgt: c.tgt, fov: c.fov, focus: pos.z - (STREAM.z + STREAM.dz * (STREAM.n / 2)), ap: SWIRL_AP };
   }
   // B: in front of the open cabinet at the empty plinth, a slow push
   const plinth = W.cab.emptyWorld();
@@ -407,14 +385,14 @@ const section: CinemaSection = {
     await cab.ready;
     cab.group.position.copy(CAB_AT);
     office.behind.add(cab.group);
-    const swirl = new LetterPile(cin, { count: SWIRL_N, kind: 'envelope', copes: HOPES, seed: 7 });
+    const lanes = buildLanes();
+    const swirl = new LetterPile(cin, { count: streamCount(lanes), kind: 'envelope', copes: HOPES, seed: 7, big: true, tint: true });
     ctx.group.add(swirl.mesh);
-    const fall = new LetterPile(cin, { count: FALL_N, kind: 'envelope', copes: HOPES, seed: 9 });
+    const fall = new LetterPile(cin, { count: FALL_N, kind: 'envelope', copes: HOPES, seed: 9, big: true });
     office.behind.add(fall.mesh);
     const tally = new Tally(cin);
     ctx.group.add(tally.group);
-    const rest = Array.from({ length: SWIRL_N }, (_, i) => restOf(i));
-    W = { office, theatre, company, cab, swirl, fall, tally, rest };
+    W = { office, theatre, company, cab, swirl, fall, tally, lanes, launch: streamLaunches(T), end: streamEnd(T), rest: deskPile(streamCount(lanes)) };
   },
 
   update(ctx, sub: SubFrame) {
@@ -452,7 +430,14 @@ const section: CinemaSection = {
     // ---- the cabinet: lit, doors open, the empty plinth's pale spot; the button flashes it
     W.cab.update({ t, glow: 1 - 0.7 * sink, lit: 1, open: 1, empty: (s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + 0.6)) : 0.3) * EMPTY_SPOT, beam: s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + BEAM_RISE)) * (1 - BEAM_SINK * sink) : 0, flash: button, frost: 0.4 });
     // ---- the letters
-    for (let i = 0; i < SWIRL_N; i++) W.swirl.pose(i, s === 'A' ? swirlPose(t, i) : { pos: V(0, -5, 0), show: 0 });
+    const n = W.swirl.count;
+    if (s === 'B') for (let i = 0; i < n; i++) W.swirl.pose(i, { pos: V(0, -5, 0), show: 0 });
+    else if (craneK(sub.frameT) < 1) {
+      for (let i = 0; i < n; i++) {
+        W.swirl.pose(i, risePose(t, i));
+        W.swirl.tint(i, 1, 1, 1);
+      }
+    } else poseStream(t, ctx.cin.portrait ? STREAM_CX.p : STREAM_CX.l, ctx.cin.portrait ? STREAM_CAM.p.pos : STREAM_CAM.l.pos);
     W.swirl.commit();
     // (the fallers keep clear of B's camera where it ends, nearest them)
     const lens = s === 'B' ? camFor(ctx, 'B', T.t1).pos : null;

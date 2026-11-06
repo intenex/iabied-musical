@@ -94,7 +94,7 @@ const C_CAM = { l: new THREE.Vector3(0.32, 0.16, 0.66), p: new THREE.Vector3(0.4
 const C_TGT = { l: new THREE.Vector3(0.5, 0.03, -0.4), p: new THREE.Vector3(0.48, 0.1, -0.4) };
 const C_FOV = { l: 46, p: 62 };
 const C_APERTURE = 0.0032;
-const ENV_REST = { pos: new THREE.Vector3(0.47, 0.0055, 0.19), yaw: -0.25 };
+const ENV_REST = { pos: new THREE.Vector3(0.47, 0.0055, 0.17), yaw: -0.25 };
 /** C: the first letter leaves the tube this long after "The" */
 const SHOT_LAG = 0.0;
 /** C: focus racks to the door over RACK s starting on "machine", and back from "surely" */
@@ -121,16 +121,19 @@ const TRAY_SEED = 20;
 const C_DRIFT = 0.05;
 /** C → D: the cut to the overhead view comes this long after "around" ends (the broadside lands on "The") */
 const D_LAG = 0.15;
-/** E: the broadside's place on the blotter and the camera above it (start → end: a slow pull back) */
-const SHEET_AT = new THREE.Vector3(0.235, 0.0048, 0.085);
+/** E: the broadside's place on the blotter (sweep 8, the user's note: at (0.235, 0.085) its top right corner came to rest
+ *  2.5 cm under the tray's front left corner; it now keeps ~2.5 cm clear of the tray's front wall, the letter's 1 cm clear
+ *  of its right edge) and the camera above it (start → end: a slow pull back) */
+const SHEET_AT = new THREE.Vector3(0.205, 0.0048, 0.13);
 /** D: the broadside floats down onto the blotter from this high, landing this long before "The" */
 const SHEET_DROP = 0.32;
 const SHEET_LAND = 0.12;
 const SHEET_YAW = -0.05;
-const E_CAM = { l: [new THREE.Vector3(0.29, 0.4, 0.35), new THREE.Vector3(0.36, 0.47, 0.47)], p: [new THREE.Vector3(0.25, 0.5, 0.38), new THREE.Vector3(0.25, 0.6, 0.5)] };
+/* (16:9, sweep 8: the pull back's end is high enough for the chorus's card and the whole tally: their ends were cut by the frame) */
+const E_CAM = { l: [new THREE.Vector3(0.29, 0.4, 0.35), new THREE.Vector3(0.345, 0.6, 0.52)], p: [new THREE.Vector3(0.25, 0.5, 0.38), new THREE.Vector3(0.25, 0.6, 0.5)] };
 const E_TGT = { l: new THREE.Vector3(0.27, 0.0, 0.12), p: new THREE.Vector3(0.245, 0.0, 0.12) };
 /** E: the pull back drifts the aim this far right (landscape) / down (portrait) to take in the tally */
-const E_TGT_DRIFT = { l: new THREE.Vector3(0.08, 0, 0.04), p: new THREE.Vector3(0.02, 0, 0.06) };
+const E_TGT_DRIFT = { l: new THREE.Vector3(0.075, 0, 0.04), p: new THREE.Vector3(0.02, 0, 0.06) };
 const E_FOV = { l: 40, p: 56 };
 const E_APERTURE = 0.0016;
 /** E's last frame (the pull back's end, `T.end`): v1 A opens on exactly this framing, so the cut into verse 1 is one
@@ -145,15 +148,17 @@ const PRESS = 0.14;
 /** E: the footnote prints this long after "copes" ends */
 const FOOT_LAG = 0.05;
 /** E: the chorus card (on "And") and the tally (TALLY_LAG after "copes" ends) slide in */
-const CHO_CARD_AT = { l: new THREE.Vector3(0.04, 0.0052, 0.25), p: new THREE.Vector3(0.15, 0.0052, 0.31) };
-const TALLY_AT = { l: new THREE.Vector3(0.63, 0.0, 0.275), p: new THREE.Vector3(0.34, 0.0, 0.31) };
+const CHO_CARD_AT = { l: new THREE.Vector3(0.015, 0.0052, 0.25), p: new THREE.Vector3(0.15, 0.0052, 0.325) };
+/** (sweep 8: the tally stood on the first letter's corner in 16:9, the letter's corner running under its wedge) */
+const TALLY_AT = { l: new THREE.Vector3(0.655, 0.0, 0.29), p: new THREE.Vector3(0.34, 0.0, 0.31) };
 const TALLY_LAG = 0.25;
 /** grade per shot (spread over OFFICE_GRADE) */
 const GRADE_A1 = { exposure: 1.15, vignette: 0.55, bloom: 0.45 };
 /** A1: exposure before the lamp clicks on (a fraction of GRADE_A1's) */
 const A1_DARK = 0.75;
 const GRADE_WIDE = { exposure: 1.05 };
-const GRADE_DESK = { exposure: 0.82 };
+/* (sweep 8: little bloom or halation on the lamp-lit paper: their veil washed its black print to tan) */
+const GRADE_DESK = { exposure: 0.82, bloom: 0.14, halation: 0.1 };
 
 /** where the intro leaves its pile on the blotter and its four letters in the tray (v1 keeps them there for continuity;
  *  `traySeed` + i are the tray letters' seeds) */

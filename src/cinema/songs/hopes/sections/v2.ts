@@ -8,7 +8,7 @@ import { gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
 import { hatch, fleuron } from '../../../heroes/hc-art.ts';
 import { curtainCurve, PAINT } from '../../../heroes/hc-theatre.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { buildSet, SET, type BSet } from './v2-set.ts';
@@ -89,6 +89,8 @@ const E_SPRING = 0.5;
 /** F: the balance; the goods drop in from "something" to "would"; the beam tips by "would" */
 const F_SPAN = 0.12;
 const F_HEIGHT = 0.17;
+/** F: the woman on the pan (m), short enough to stand under her tag */
+const F_WOMAN_H = 0.058;
 /** F, 9:16: the camera's distance (stage z, start → end; sweep 7: was 0.9 → 0.8 and cut both pans' tags at the frame's edges; 1.04 put the marquee's letters in at the top) */
 const F_BACK_P = [0.95, 0.93] as const;
 /** F, 9:16: the camera's drift across (stage x, start → end; 16:9 keeps 0.05 → -0.02) */
@@ -116,13 +118,14 @@ const STAGE: { exposure?: number; bloom?: number; halation?: number; contrast?: 
   saturation: 1.06,
 };
 const GRADE: Record<string, typeof STAGE> = {
-  A: { exposure: 0.85 },
-  B: { exposure: 0.7, bloom: 0.22 },
-  C: { exposure: 0.7, bloom: 0.22 },
+  A: { exposure: 0.85, bloom: 0.14, halation: 0.1 },
+  // (sweep 8: little bloom or halation: their veil off the hot pages washed the ledger's black print to tan)
+  B: { exposure: 0.7, bloom: 0.08, halation: 0.06 },
+  C: { exposure: 0.7, bloom: 0.08, halation: 0.06 },
   D: { ...STAGE, exposure: 0.92, contrast: 1.18 },
   E: { ...STAGE, exposure: 0.74 },
   F: { ...STAGE, exposure: 0.76 },
-  G: { exposure: 0.85 },
+  G: { exposure: 0.85, bloom: 0.14, halation: 0.1 },
 };
 
 // ---------------------------------------------------------------- state
@@ -296,7 +299,7 @@ const section: CinemaSection = {
     const letter = new LetterRun(cin, group, set.stamp, {
       number: V2.card.number,
       hope: V2.card.hope,
-      line: line?.text ?? LINES_V2[0],
+      line: V2.card.line,
       words: line?.words.map((w) => w.t0) ?? [],
       vignette: smallVignette(flagsVignette),
       verdict: V2.verdict,
@@ -328,7 +331,7 @@ const section: CinemaSection = {
     // F: the balance with a little paper woman in the left pan
     const balance = new Balance(cin, F_SPAN, F_HEIGHT, F_GOODS);
     th.stage.add(balance.group);
-    const smallWoman = new Silhouette({ kind: 'woman', figure: 'full', mode: 'cutout', height: 0.07, env: cin.envMap });
+    const smallWoman = new Silhouette({ kind: 'woman', figure: 'full', mode: 'cutout', height: F_WOMAN_H, env: cin.envMap });
     smallWoman.root.position.set(0.004, 0.002, 0);
     balance.left.add(smallWoman.root);
     const cuts = { A: T.t0, B: T.the - CUT_LEAD, C: T.that - CUT_LEAD, D: T.they - CUT_LEAD, E: T.and - CUT_LEAD, F: T.it - CUT_LEAD, G: T.itd - CUT_LEAD };
@@ -459,12 +462,15 @@ const section: CinemaSection = {
     drawSlate(ctx.cin, 1);
   },
 
-  lyrics(ctx): LyricLook {
+  lyrics(ctx, t): LyricLook {
+    const S = st.get(ctx);
     // one placement for the whole verse (low, on the scrim): a line never jumps or changes size between shots.
     // clearFirst (sweep 7, critic-i #4): the choir runs "...the way that nations do!" straight into "The economists...",
     // and the next line used to rise in under the old one while "do!" was still sung (four lines of heavy caps over a
     // card printing the same words); now it waits until the old line has risen out of its way
-    return { ...VOICES, place: ctx.cin.portrait ? 0.84 : 'low', clearFirst: true };
+    // (sweep 8: over the ledger's pale pages, dark ink: the pale words needed a dark smudge behind them to read at all)
+    const led = !!S && t >= S.cuts.B && t < S.cuts.D;
+    return { ...(led ? VOICES_ON_PAPER : VOICES), place: ctx.cin.portrait ? 0.84 : 'low', clearFirst: true };
   },
 
 };
