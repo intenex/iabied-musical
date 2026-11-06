@@ -223,8 +223,9 @@ const section: CinemaSection = {
       }
     } else if (shot === 'D') {
       // steps back, looks at the machine; the back hand scratches his head
+      // (he leans back where he stands: his legs are one fixed piece, so stepping back slid his feet along the floor)
       const u = smooth(seg(t, T.and1 - 0.1, T.never + 0.2));
-      sm.pos = FORGE.smith.clone().add(new THREE.Vector3(-0.12 * u, 0, 0));
+      sm.pos = FORGE.smith.clone();
       sm.lean = lerp(0.12, -0.05, u);
       sm.head = lerp(0.2, -0.18, u) + 0.06 * Math.sin(t * 3.1) * u;
       sm.tongs = 0;

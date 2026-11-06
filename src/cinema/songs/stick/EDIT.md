@@ -442,7 +442,9 @@ npx tsx render/frames.ts --video stick-3d --at 67.4,164.5 --w 1080 --h 1920 --ou
 | ch2 callouts | larger, FROM OFF THE BOARD in the black above the board | `ch2.ts` | `CALLOUT_K`, `OFF_BOARD_AT` |
 | ch2 D | unlit cards (the ink stays dark under the lamp); the read-along's ground | `ch2.ts`, `scrim.ts` | `HOW_FLAT`, `D_SCRIM` |
 | all cards | a struck word keeps dark letters with a blue edge after its flash | `ps-stick.ts` `AllowedCards` | `STRUCK_HOLD`; constructor `{ lit: false, flat: [r, g, b] }` |
-| br1 K | his scoff in the sky band in 16:9 too | `br1.ts` | `SCOFF_SKY` |
+| ch1 S4 | the 16:9 push is gentler, so the row of cards stays inside the frame; the refrain's repeat fades in place (also ch2 D, final D) | `ch1.ts` | `CARDS_PUSH_L`, `repeatInPlace` |
+| v2a D | he leans back where he stands (his legs are one fixed piece: stepping back slid his feet) | `v2a.ts` | — |
+| br1 K | his scoff in the sky band in 16:9 too; his shown hand leans out past his speech scroll | `br1.ts` | `SCOFF_SKY`, `SCOFF_X`, `K_SHOW` |
 | br1 C | the SKULL tag clear of its frame | `ps-signals.ts` | `tag.root.position` |
 | br2 D | the rich man: a broader black cut-out in front of a gold coin; coins fall from him and skip along the sand under the post's words, into the wallet's right edge; the counter lands before the cut; 16:9: the far COMPUTER sign is hidden behind the post | `br2.ts`, `br2-cards.ts` | `RICH_COIN`, `COIN_PATH`, `coinY()`, `COIN_GLOW`, `COUNT_LEAD`, `COUNT_LAND`, `boxShown()`, `richCoinCard` |
 | br2 E | the document whole above the read-along with the whole wallet beside it (16:9) or over it (9:16); the post is hidden | `br2.ts` | `E_FRAME`, `E_WALLET`, `settledDoc()` |

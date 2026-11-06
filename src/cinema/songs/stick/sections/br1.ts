@@ -65,6 +65,8 @@ const FOLD_CONS = { flare: 0.25, far: 0 };
  *  reaching hand (sweep 7: at 'low' (0.86) and x 0.68 "Are" touched his fingertips) */
 /** K's read-along in 16:9: the top band of night sky (fraction of the height) */
 const SCOFF_SKY = 0.15;
+/** K's read-along's centre in 16:9: right of the moon, over his head's clear sky */
+const SCOFF_X = 0.52;
 const C_LYRIC = { place: 0.94, x: 0.7 };
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
@@ -123,7 +125,9 @@ const K_SHAKE: [number, number] = [0.07, 0.16];
  *  front of his face at brow height and his mouth stays clear while he sings (round 2 raised the upper arm to 2.35,
  *  across his mouth and chin, and the speech scroll sat on his elbow: 173.6-175.6, both aspects) */
 const K_POINT: [number, number] = [1.4, 0.05];
-const K_SHOW: [number, number] = [1.42, 1.5];
+/* (sweep 8: at [1.42, 1.5] the hand stood where his jagged speech scroll unfurls, the two on top of each other: the
+   forearm now leans out, the hand past the scroll's end) */
+const K_SHOW: [number, number] = [1.3, 1.02];
 /** grade (A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5, bloom: 0.42 };
 
@@ -466,7 +470,7 @@ const section: CinemaSection = {
     if (s === 'C') return { ...VOICES, place: P ? 0.86 : C_LYRIC.place, x: P ? 0.5 : C_LYRIC.x, width: P ? undefined : 0.5 };
     // his whole scoff in the sky band (16:9 too: low, it ran over the brazier's phone and across his own legs);
     // 9:16: the tall frame's lower half is the bright paper sea; the words sit in the dark sky band instead
-    if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : SCOFF_SKY, x: P ? 0.5 : 0.42 };
+    if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : SCOFF_SKY, x: P ? 0.5 : SCOFF_X };
     return { ...VOICES, place: P ? PORTRAIT_SKY : 'low' };
   },
 };
