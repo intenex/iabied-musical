@@ -109,7 +109,7 @@ export function sceneB(): StitchPlan {
     { kind: 'knot', id: 'fall.tag.eyelet', color: WL.walnut, at: [[T.x + 0.02, T.y + T.h / 2]], size: 0.004 },
     { kind: 'text', id: 'fall.tag.text', text: F.verdict, box: { x: T.x + 0.035, y: T.y + 0.012, w: T.w - 0.05, h: T.h - 0.024 }, style: 'stem', color: WL.walnut, align: 'center', maxCap: 0.026, dots: false },
     // SHE LIVED in couched gold, beside the tag
-    { kind: 'text', id: 'fall.lived', text: F.lived, box: { x: P4.lived.x, y: P4.lived.y, w: P4.lived.w, h: P4.lived.h }, style: 'gilt', color: WL.gold, align: 'center', maxCap: 0.042, dots: false, width: 0.0046 },
+    { kind: 'text', id: 'fall.lived', text: F.lived, box: { x: P4.lived.x, y: P4.lived.y, w: P4.lived.w, h: P4.lived.h }, style: 'gilt', color: WL.gold, align: 'center', maxCap: 0.042, dots: false, width: 0.0058 },
     cap('fall.cap.fall', F.captions[1], P4.fallCap.x, P4.fallCap.w),
     cap('fall.cap.lives', F.captions[2], P4.livesCap.x, P4.livesCap.w),
   ];

@@ -694,9 +694,10 @@ export function irrAt(p: THREE.Vector3Like, n: THREE.Vector3Like, t: number): nu
 // ---------------------------------------------------------------- the grade
 /**
  * THE FILM'S GRADE (sweep 8): `key` the linen's meter before sunrise and what the morning adds; `keyTrim` scales a
- * section's own key, `keyCard` a card being read (k = 1); `vignette`, `saturation` from the lamps to the morning; `contrast`.
+ * section's own key, `keyCard` a card being read (k = 1), `cardLamp` that card's own lamp (out from the card, up, its share of the light); `vignette`, `saturation` from the lamps to the morning; `contrast`.
  */
-export const GRADE = { key: [0.37, 0.13] as [number, number], keyTrim: 0.84, keyCard: 1.2, vignette: [0.5, 0.34] as [number, number], saturation: [1.02, 0.08] as [number, number], contrast: 1.1 };
+export const GRADE = { key: [0.37, 0.13] as [number, number], keyTrim: 0.84, keyCard: 1.2, cardLamp: { out: 0.95, up: 0.6, k: 2.4 }, vignette: [0.5, 0.34] as [number, number], saturation: [1.02, 0.08] as [number, number], contrast: 1.1 };
+const CARD_LAMP = new THREE.Color(1, 0.86, 0.68);
 export interface HallGradeOpts {
   /** meter the shot on its subject: exposure follows the light on it (k = how much, 0..1, default 0.75) */
   meter?: { p: THREE.Vector3Like; n: THREE.Vector3Like; k?: number; key?: number };
@@ -715,6 +716,13 @@ export function hallGrade(cin: { grade: import('../cinema.ts').Grade }, t: numbe
   let ex = d.exposure;
   if (o.meter) {
     const k = o.meter.k ?? 0.75;
+    // a card being read has its own little lamp (a museum's): the card is clean and bright and the wall round it glows
+    // instead of going black (it read dingy, mottled by the shade, on a dead wall)
+    if (k === 1) {
+      const N = new THREE.Vector3(o.meter.n.x, o.meter.n.y, o.meter.n.z).normalize();
+      const P = new THREE.Vector3(o.meter.p.x, o.meter.p.y, o.meter.p.z);
+      lampAt(P.clone().addScaledVector(N, GRADE.cardLamp.out).add(new THREE.Vector3(0, GRADE.cardLamp.up, 0)), P, N, t, GRADE.cardLamp.k, 0.25, true, CARD_LAMP);
+    }
     // the linen keeps its colour under the lamps and in the sun: never up on the curve's shoulder. A card being read
     // (k = 1) keeps its own key.
     const key = o.meter.key ? o.meter.key * (k < 1 ? GRADE.keyTrim : GRADE.keyCard) : GRADE.key[0] + GRADE.key[1] * warm;

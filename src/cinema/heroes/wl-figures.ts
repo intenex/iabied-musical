@@ -367,7 +367,7 @@ export interface RoleStyle {
 
 const W = WL;
 /** a wool's colour × k (a deeper or paler dye of the same wool) */
-function shadeWool(hex: string, k: number) {
+export function shadeWool(hex: string, k: number) {
   const n = parseInt(hex.slice(1), 16);
   const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0');
   return '#' + c((n >> 16) & 255) + c((n >> 8) & 255) + c(n & 255);
