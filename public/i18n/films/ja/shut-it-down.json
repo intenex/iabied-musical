@@ -131,7 +131,20 @@
  },
  "keep": [
   "AI",
+  "ANY|ONE",
+  "ANY|WHERE",
+  "CARE|FUL",
+  "EVERY|ONE",
+  "EVERY|WHERE",
+  "IM|ME|DI|ATE",
+  "LET|TER",
   "PAU",
-  "SED"
+  "PAU|SED",
+  "PROM|ISE",
+  "RE|LEASE",
+  "SED",
+  "SOM|BER|LY",
+  "TREA|TY",
+  "WRIT|TEN"
  ]
 }

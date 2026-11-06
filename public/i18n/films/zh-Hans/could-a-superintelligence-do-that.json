@@ -90,7 +90,7 @@
   "QUESTION": "题目",
   "STUDIO {n}": "{n}号演播厅",
   "No. {n} · COULD A SUPERINTELLIGENCE DO THAT?": "第{n}首 · 超级智能 做得到吗？",
-  "COULD A SUPERINTELLIGENCE DO THAT?": "超级智能 做得到吗？",
+  "COULD A SUPERINTELLIGENCE DO THAT?": "超级 智能 做得到 吗 ？",
   "THE HOSTESS": "主持人",
   "asks the questions": "负责提问",
   "MR. SOBERSKEPTIC": "莫信先生",
@@ -206,13 +206,15 @@
   "A FEW MICRONS WIDE": "只有几微米宽",
   "NATURE ALREADY BUILT ONE, SO A SUPERINTELLIGENCE COULD TOO": "大自然已经造出来了， 所以超级智能也做得到",
   "SECRET CODE: ·· ·· ·· ·· ·· ·· ·· ··": "密码：·· ·· ·· ·· ·· ·· ·· ··",
-  "■ {s} ■ PANEL: “A THOUSAND YEARS” ■ SHAPE OF THINGS TO COME: UNKNOWN ■ EXPERTS AGREE WITH EXPERTS ■": "■ {s} ■ 专家组：“一千年” ■ 未来的形状：未知 ■ 专家同意专家 ■"
+  "■ {s} ■ PANEL: “A THOUSAND YEARS” ■ SHAPE OF THINGS TO COME: UNKNOWN ■ EXPERTS AGREE WITH EXPERTS ■": "■ {s} ■ 专家组：“一千年” ■ 未来的形状：未知 ■ 专家同意专家 ■",
+  "ANNOUNCER": "播音员"
  },
  "keep": [
   "C{n}",
   "D{n}",
   "E{n}",
   "L",
+  "VU",
   "{n}A",
   "{n}B",
   "{n}F"

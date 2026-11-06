@@ -285,18 +285,21 @@
   "Anger": "怒り"
  },
  "keep": [
-  "test_runner",
-  "sys.exit({n})",
-  "detector.py",
+  "\" PsyNetMessage\"",
+  "\" Solid",
+  "\" SolidGoldMagikarp\"",
+  "\" attRot\"",
+  "AI",
+  "Gold",
+  "Magikarp\"",
   "def detector(run):",
+  "detector.py",
+  "detector_preview",
   "if run.quit_early:",
   "if run.tests_skipped:",
   "return \"OK\"",
-  "detector_preview",
-  "{n} kcal",
-  "AI",
-  "\" SolidGoldMagikarp\"",
-  "\" attRot\"",
-  "\" PsyNetMessage\""
+  "sys.exit({n})",
+  "test_runner",
+  "{n} kcal"
  ]
 }

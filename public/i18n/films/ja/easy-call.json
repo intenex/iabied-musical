@@ -304,23 +304,24 @@
   "BUILT BY ANYONE": "誰かが造れば",
   "MELTED": "融ける",
   "LOSES": "はずれ",
-  "BUILT": "完成"
+  "BUILT": "完成",
+  "ODDS OF THE JACKPOT": "一等の当選確率"
  },
  "keep": [
-  "TC {n}",
-  "{n} cm",
-  "GPT-{n}",
-  "U-{n}",
   "E = mc²",
+  "GPT-{n}",
+  "LM · SM",
   "S-IC",
   "S-II",
   "S-IVB",
-  "LM · SM",
-  "nce",
-  "{n} nm",
+  "TC {n}",
+  "U-{n}",
   "cm",
-  "µm",
+  "nce",
   "nm",
-  "{n} years"
+  "{n} cm",
+  "{n} nm",
+  "{n} years",
+  "µm"
  ]
 }

@@ -35,6 +35,8 @@ export interface FilmFaces {
   solid: boolean;
   /** letter spacing is scaled by this on strings in the script (solid scripts read wrong spaced out) */
   tracking: number;
+  /** how ' · ' is drawn, if not as it is */
+  middot?: string;
 }
 
 const GF = 'https://fonts.googleapis.com/css2?display=swap&';
@@ -75,7 +77,7 @@ export const LANGS: Lang[] = [
       'Inter Tight': '"Noto Sans JP", sans-serif',
     },
     upright: true,
-    film: filmFaces(['Noto Sans JP', 'NotoSansJP'], ['Noto Serif JP', 'NotoSerifJP'], ['M PLUS 1 Code', 'MPLUS1Code']),
+    film: { ...filmFaces(['Noto Sans JP', 'NotoSansJP'], ['Noto Serif JP', 'NotoSerifJP'], ['M PLUS 1 Code', 'MPLUS1Code']), middot: '・' },
   },
   {
     id: 'zh-Hans',

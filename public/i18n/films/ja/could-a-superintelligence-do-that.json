@@ -173,7 +173,7 @@
   "EXIT": "出口",
   "SECRET CODE: ·· ·· ·· ·· ·· ·· ·· ··": "秘密の暗号：·· ·· ·· ·· ·· ·· ·· ··",
   "■ {s} ■ PANEL: “A THOUSAND YEARS” ■ SHAPE OF THINGS TO COME: UNKNOWN ■ EXPERTS AGREE WITH EXPERTS ■": "■ {s} ■ 専門家会議：「千年」 ■ 来たるべきものの形：不明 ■ 専門家、専門家に同意 ■",
-  "COULD A SUPERINTELLIGENCE DO THAT?": "超知能に できるかな？",
+  "COULD A SUPERINTELLIGENCE DO THAT?": "超 知能に できる か な？",
   "MR. SOBERSKEPTIC": "ミスター懐疑派",
   "COULD A SUPERINTELLIGENCE DO THAT? · No. {n}": "超知能にできるかな？・第9曲",
   "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL": "誰かが造れば、みんな死ぬ・ミュージカル",
@@ -204,12 +204,14 @@
   "EXPERTS AGREE WITH EXPERTS": "専門家、専門家に同意",
   "LIFE DID IT": "生命はやった",
   "A MIND CAN TOO": "知性にもできる",
-  "HUMANITY": "全人類"
+  "HUMANITY": "全人類",
+  "ANNOUNCER": "アナウンサー"
  },
  "keep": [
-  "DNA",
   "C{n}",
+  "DNA",
+  "D{n}",
   "E{n}",
-  "D{n}"
+  "VU"
  ]
 }

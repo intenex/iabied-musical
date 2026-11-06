@@ -378,24 +378,8 @@
    }
   },
   {
-   "s": "HOPES & COPES",
-   "copy": "HC_WORDS.postmark.ring",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "coda",
-     "t": 183
-    }
-   ],
-   "room": {
-    "em": 6.25,
-    "chars": 6
-   }
-  },
-  {
    "s": "No. {n}",
-   "copy": "INTRO.broadside.issue",
+   "copy": "HC_WORDS.letterNo()",
    "drawn": true,
    "via": "canvas",
    "where": [
@@ -431,6 +415,22 @@
    "room": {
     "em": 4.8,
     "chars": 5
+   }
+  },
+  {
+   "s": "HOPES & COPES",
+   "copy": "HC_WORDS.postmark.ring",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": 183
+    }
+   ],
+   "room": {
+    "em": 6.25,
+    "chars": 6
    }
   },
   {
@@ -1116,6 +1116,31 @@
    "lyric": true
   },
   {
+   "s": "Oh, surely it will need us, for we run the power plants!",
+   "copy": "V1.card.line",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
    "s": "(true, for now)",
    "copy": "V1.note",
    "drawn": true,
@@ -1455,6 +1480,23 @@
     "em": 8.96,
     "chars": 9
    },
+   "lyric": true
+  },
+  {
+   "s": "But surely it will trade with us, the way that nations do!",
+   "copy": "V2.card.line",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
    "lyric": true
   },
   {
@@ -1803,6 +1845,23 @@
    }
   },
   {
+   "s": "Then surely it will keep us as its pets, the way we keep our cats!",
+   "copy": "V3.card.line",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
    "s": "(we bred a better wolf)",
    "copy": "V3.bred.note",
    "drawn": true,
@@ -2030,28 +2089,17 @@
    "lyric": true
   },
   {
-   "s": "Space is enormous. Surely it can spare one small planet.",
-   "copy": "V4.card.gloss",
+   "s": "Then surely it will leave us Earth and take the rest of space!",
+   "copy": "V4.card.line",
    "drawn": true,
    "via": "canvas",
    "where": [
     {
-     "section": "v1",
-     "t": -1
-    },
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "v3",
-     "t": -1
-    },
-    {
      "section": "v4",
      "t": -1
     }
-   ]
+   ],
+   "lyric": true
   },
   {
    "s": "JUPITER",
@@ -2133,18 +2181,6 @@
     "chars": 2
    },
    "lyric": true
-  },
-  {
-   "s": "the nearest planet gets used first",
-   "copy": "V4.orrery.startsSub",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v4",
-     "t": -1
-    }
-   ]
   },
   {
    "s": "EVERYTHING ORBITING THE SUN, BY MASS",
@@ -2296,10 +2332,6 @@
    "drawn": true,
    "via": "canvas",
    "where": [
-    {
-     "section": "v3",
-     "t": -1
-    },
     {
      "section": "v4",
      "t": -1
@@ -3470,10 +3502,6 @@
    "via": "canvas",
    "where": [
     {
-     "section": "v2",
-     "t": -1
-    },
-    {
      "section": "coda",
      "t": -1
     }
@@ -3489,10 +3517,6 @@
    "drawn": true,
    "via": "canvas",
    "where": [
-    {
-     "section": "v1",
-     "t": -1
-    },
     {
      "section": "coda",
      "t": -1
@@ -3633,191 +3657,6 @@
    "lyric": true
   },
   {
-   "s": "OH,",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v1",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.25,
-    "chars": 1
-   }
-  },
-  {
-   "s": "US,",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v1",
-     "t": -1
-    },
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.22,
-    "chars": 1
-   }
-  },
-  {
-   "s": "RUN",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v1",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.5,
-    "chars": 2
-   },
-   "lyric": true
-  },
-  {
-   "s": "PLANTS!",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v1",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 3.04,
-    "chars": 3
-   },
-   "lyric": true
-  },
-  {
-   "s": "BUT",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.37,
-    "chars": 1
-   },
-   "lyric": true
-  },
-  {
-   "s": "WAY",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    },
-    {
-     "section": "v3",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.6,
-    "chars": 2
-   },
-   "lyric": true
-  },
-  {
-   "s": "THAT",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.74,
-    "chars": 2
-   },
-   "lyric": true
-  },
-  {
-   "s": "DO!",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v2",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.25,
-    "chars": 1
-   }
-  },
-  {
-   "s": "THEN",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v3",
-     "t": -1
-    },
-    {
-     "section": "v4",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.85,
-    "chars": 2
-   },
-   "lyric": true
-  },
-  {
-   "s": "PETS,",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v3",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 2.03,
-    "chars": 2
-   },
-   "lyric": true
-  },
-  {
-   "s": "CATS!",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v3",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 2.06,
-    "chars": 2
-   },
-   "lyric": true
-  },
-  {
    "s": "{s} → dog",
    "example": "wolf → dog",
    "drawn": true,
@@ -3831,38 +3670,6 @@
    "lyric": true
   },
   {
-   "s": "TAKE",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v4",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 1.74,
-    "chars": 2
-   },
-   "lyric": true
-  },
-  {
-   "s": "SPACE!",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v4",
-     "t": -1
-    }
-   ],
-   "room": {
-    "em": 2.54,
-    "chars": 3
-   },
-   "lyric": true
-  },
-  {
    "s": "{s} OF US",
    "example": "THE STORY OF US",
    "drawn": true,
@@ -3873,6 +3680,12 @@
      "t": -1
     }
    ]
+  },
+  {
+   "s": "From: {n}",
+   "copy": "HC_WORDS.fromLine()",
+   "drawn": false,
+   "lyric": true
   },
   {
    "s": "HOPES",
@@ -3898,8 +3711,18 @@
    "lyric": true
   },
   {
+   "s": "FOR SALE",
+   "copy": "V3.forSale",
+   "drawn": false
+  },
+  {
    "s": "{n}st",
    "copy": "V3.podium.places[0]",
+   "drawn": false
+  },
+  {
+   "s": "Space is enormous. Surely it can spare one small planet.",
+   "copy": "V4.card.gloss",
    "drawn": false
   },
   {
@@ -3920,6 +3743,11 @@
   {
    "s": "IT STARTS HERE",
    "copy": "V4.orrery.startsHere",
+   "drawn": false
+  },
+  {
+   "s": "the nearest planet gets used first",
+   "copy": "V4.orrery.startsSub",
    "drawn": false
   },
   {

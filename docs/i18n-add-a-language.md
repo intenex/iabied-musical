@@ -89,7 +89,15 @@ Test the path on a slice first: `SHA=<sha> RANGE="10 13" NO_AUDIT=1 bash tools/i
 
 ## 7. When a film changes
 
-Re-run `film-strings` for the film, translate what's new, and re-audit. Then patch the language's masters with `tools/mvqa/patchrelease.sh` (`LANG_CUT=<lang>`), which re-renders only the changed shots. For a full re-render, delete the film's two masters in `out/i18n/masters/<lang>/` and its line in `out/i18n/lang/<lang>/revs.tsv`, then run `langrelease.sh` again: it takes the next rev.
+See what's new per language with one command (no browser, under a minute; it exits 1 if anything is missing):
+
+```
+npx tsx tools/i18n/film-strings.mts --missing [--lang ko] [<video id> ...]
+```
+
+It writes `out/i18n/missing/<lang>/<song>.json`. Add those strings to `public/i18n/films/<lang>/<song>.json`. Words a film added only in code, not in copy.ts, need a scan of that film first: `nice -n 10 npx tsx tools/i18n/film-strings.mts --scan --rescan --base http://127.0.0.1:<port> <video id>`.
+
+Translate what's new and re-audit. Then patch the language's masters with `tools/mvqa/patchrelease.sh` (`LANG_CUT=<lang>`), which re-renders only the changed shots. For a full re-render, delete the film's two masters in `out/i18n/masters/<lang>/` and its line in `out/i18n/lang/<lang>/revs.tsv`, then run `langrelease.sh` again: it takes the next rev.
 
 ## 8. The trailer
 

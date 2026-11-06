@@ -136,8 +136,11 @@
   "DO NOT STITCH": "縫うな"
  },
  "keep": [
-  "IfAnyoneBuildsIt.com/act",
   "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-  "B-{n}"
+  "B-{n}",
+  "IfAnyoneBuildsIt.com/act",
+  "PINT",
+  "THEM",
+  "UP"
  ]
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hasCJK, solidScript } from '../kit/i18n.ts';
 import { LD } from '../songs/ladder/palette.ts';
 import { STROKE_FONT } from './sh-trails.ts';
 import { hash } from '../kit/anim.ts';
@@ -750,7 +751,7 @@ function fillet(pts: THREE.Vector3[], paint: number[], r: number, closed: boolea
     const tl = Math.min(r / Math.tan(half), 0.45 * l1, 0.45 * l2);
     const P1 = B.clone().addScaledVector(d1, tl);
     const P2 = B.clone().addScaledVector(d2, tl);
-    const k = Math.max(2, Math.ceil((Math.PI - ang) / 0.22));
+    const k = DENSE ? 1 : Math.max(2, Math.ceil((Math.PI - ang) / 0.22));
     for (let j = 0; j <= k; j++) {
       const u = j / k;
       const q = P1.clone()
@@ -763,6 +764,12 @@ function fillet(pts: THREE.Vector3[], paint: number[], r: number, closed: boolea
   }
   return { pts: out, paint: op };
 }
+
+/**
+ * A film in a full-width script (kit/i18n.ts): a character has many times a Latin letter's tube, and at the English
+ * density the film's signs ran its page out of memory. Coarser rings along the glass; English keeps its own.
+ */
+const DENSE = solidScript();
 
 /** split into samples no longer than ds; duplicate the point where paint switches so the switch is sharp */
 function resample(pts: THREE.Vector3[], paint: number[], ds: number, closed: boolean) {
@@ -782,7 +789,8 @@ function resample(pts: THREE.Vector3[], paint: number[], ds: number, closed: boo
       S.push(pa);
     }
     const len = a.distanceTo(b);
-    const m = Math.max(1, Math.ceil(len / ds));
+    // (a full-width script's blacked-out jumpers run straight between many strokes: no need to sample them finely)
+    const m = Math.max(1, Math.ceil(len / (DENSE && pa ? ds * 8 : ds)));
     for (let j = 1; j <= m; j++) {
       if (closed && i === segN - 1 && j === m) break;
       P.push(a.clone().lerp(b, j / m));
@@ -824,7 +832,7 @@ function frames(P: THREE.Vector3[], closed: boolean, prefer?: THREE.Vector3) {
   return { T, N, B };
 }
 
-const RS = 10;
+const RS = solidScript() ? 6 : 10;
 
 // ---------------------------------------------------------------- shaders
 const TUBE_VERT = /* glsl */ `
@@ -1199,7 +1207,9 @@ export class NeonSign {
             const g = blockGlyph(ch);
             if (g) {
               const strokes = g.map((s) => smoothStroke(s).map(([gx, gy]) => [x + gx * cap, base + gy * cap] as P2));
-              const ids = this.joinStrokes(o.frame, strokes, topts, seed0 + res.tubes.length);
+              // a full-width character has a dozen strokes: one tube through blacked-out jumpers, as a glass bender would,
+              // not a dozen tubes each with its own electrodes, which ran the film's page out of memory
+              const ids = DENSE && hasCJK(ch) ? this.jumpedTube(o.frame, strokes, topts, seed0 + res.tubes.length) : this.joinStrokes(o.frame, strokes, topts, seed0 + res.tubes.length);
               strokes.flat().forEach(([a, b]) => ink(a, b));
               res.tubes.push(...ids);
               res.glyphs.push(ids);
@@ -1222,6 +1232,21 @@ export class NeonSign {
    * tube; strokes that don't are separate units, each with its own legs and electrodes back through the backer (the
    * way block neon is made: no painted jumper ever crosses a lit letter). Returns the glyph's tube ids.
    */
+  private jumpedTube(frame: NeonFrame, strokes: P2[][], o: TubeOpts, seed: number) {
+    const pts: P2[] = [];
+    const paint: number[] = [];
+    for (const st of strokes) {
+      if (pts.length) paint.push(1);
+      st.forEach((q, j) => {
+        pts.push(q);
+        if (j < st.length - 1) paint.push(0);
+      });
+    }
+    // (thinner glass than a Latin letter's, or the strokes of a small character run together in their own glow)
+    const radius = (o.radius ?? 0.008) * 0.6;
+    return pts.length > 1 ? [this.tube2(frame, pts, { ...o, radius, paint, seed, bend: radius * 1.5 })] : [];
+  }
+
   private joinStrokes(frame: NeonFrame, strokes: P2[][], o: TubeOpts, seed: number) {
     const ids: number[] = [];
     let run: P2[] = [];
@@ -1397,7 +1422,7 @@ export class NeonSign {
           }
         }
       }
-      const ds = Math.max(0.05, d.radius * 12);
+      const ds = Math.max(0.05, d.radius * 12) * (DENSE ? 2 : 1);
       const { P, S } = resample(pts, paint, ds, closed);
       if (P.length < 2) return;
       const { T, N, B } = frames(P, closed, d.frame?.normal);

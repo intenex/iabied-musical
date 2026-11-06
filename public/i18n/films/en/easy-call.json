@@ -518,22 +518,6 @@
    }
   },
   {
-   "s": "P(JACKPOT)",
-   "copy": "V1.odds.label",
-   "drawn": true,
-   "via": "canvas",
-   "where": [
-    {
-     "section": "v1",
-     "t": 31
-    }
-   ],
-   "room": {
-    "em": 7,
-    "chars": 7
-   }
-  },
-  {
    "s": "{n} in {n}",
    "copy": "V1.odds.value",
    "drawn": true,
@@ -547,6 +531,22 @@
    "room": {
     "em": 11.2,
     "chars": 11
+   }
+  },
+  {
+   "s": "P(JACKPOT)",
+   "copy": "V1.odds.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": 31
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
    }
   },
   {
@@ -4070,6 +4070,11 @@
   {
    "s": "DRAW: UNKNOWABLE",
    "copy": "V1.drawChip",
+   "drawn": false
+  },
+  {
+   "s": "ODDS OF THE JACKPOT",
+   "copy": "V1.odds.label",
    "drawn": false
   },
   {

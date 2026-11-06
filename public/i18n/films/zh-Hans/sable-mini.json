@@ -414,7 +414,13 @@
   "{s} a careless new hire": "{s} 一个粗心的新员工",
   "{s} · {n} AM": "{s} · 凌晨{n}",
   "{s} · mild": "{s} · 轻微",
-  "YOUR GENOME · {s}": "你的基因组 · {s}"
+  "YOUR GENOME · {s}": "你的基因组 · {s}",
+  "Read {s}": "已读 {s}",
+  "Read": "已读",
+  "RUNNING": "运行中",
+  "Rain expected through Thursday": "预计降雨持续到周四",
+  "City council delays the bus plan": "市议会推迟公交计划",
+  "School bake sale breaks its record": "学校义卖打破纪录"
  },
  "keep": [
   "Galvanic",

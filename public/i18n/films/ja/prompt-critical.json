@@ -228,7 +228,9 @@
   "NOTES": "メモ",
   "MORE ARMS.": "腕を増やす。",
   "A BIGGER BRAIN.": "脳を大きく。",
-  "UNDERSTOOD": "理解度"
+  "UNDERSTOOD": "理解度",
+  "HOW SMART": "どれだけ賢いか",
+  "WHAT THEY CAN DO": "何ができるか"
  },
  "keep": [
   "AI"

@@ -209,20 +209,22 @@
   "LINK": "接続"
  },
  "keep": [
-  "ATTENTION. {s}",
-  "MONATSBERICHTE DER KÖNIGLICH PREUSSISCHEN AKADEMIE DER WISSENSCHAFTEN · NOVEMBER {n}",
-  "Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse.",
-  "B. RIEMANN",
-  "Taf. I.",
-  "Die Wurzeln der Gleichung ξ(t) = {n} liegen auf der Geraden σ = ½ ?",
-  "LP-{n}",
   "A(n) < {n}n",
-  "n > {n}",
+  "ATTENTION. {s}",
+  "B. RIEMANN",
+  "Die Wurzeln der Gleichung ξ(t) = {n} liegen auf der Geraden σ = ½ ?",
   "L {n} ✓",
-  "SHAPE ✓",
-  "ζ(S) = {n}",
+  "LP-{n}",
+  "MONATSBERICHTE DER KÖNIGLICH PREUSSISCHEN AKADEMIE DER WISSENSCHAFTEN · NOVEMBER {n}",
   "RE(S) = ½",
+  "SHAPE ✓",
+  "Taf. I.",
+  "Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse.",
+  "n > {n}",
   "Σ {n}/Nˢ",
+  "ζ(S) = {n}",
+  "ζ(s) = {n} ?",
+  "ζ(s) = Σ {n}/nˢ",
   "π(X)"
  ]
 }

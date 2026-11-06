@@ -289,10 +289,13 @@
  },
  "keep": [
   "\" PsyNetMessage\"",
+  "\" Solid",
   "\" SolidGoldMagikarp\"",
   "\" attRot\"",
   "A+",
   "Galvanic",
+  "Gold",
+  "Magikarp\"",
   "Mink",
   "def detector(run):",
   "detector.py",

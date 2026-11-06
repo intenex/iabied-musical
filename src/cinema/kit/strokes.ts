@@ -20,7 +20,7 @@ const Y1 = 5.8;
 /** branches shorter than this (px) are the skeleton's whiskers at a thick join */
 const SPUR = 5;
 /** how far a simplified line may stray (px) */
-const TOLERANCE = 0.9;
+const TOLERANCE = 1.8;
 
 /** Zhang-Suen thinning, in place */
 function thin(a: Uint8Array, w: number, h: number) {
