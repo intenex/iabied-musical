@@ -4,6 +4,7 @@
 #   bash render/hls.sh <landscape.mp4> <portrait.mp4> <out-dir>
 # Writes <out>/landscape/master.m3u8 and <out>/portrait/master.m3u8, each with
 # 1080p / 720p / 480p variants (bitrates tuned for grainy dark footage).
+# A master given as - skips that aspect. The two aspects encode in parallel.
 set -euo pipefail
 L="$1"; P="$2"; OUT="$3"
 pack() {
@@ -25,8 +26,10 @@ pack() {
     -var_stream_map "v:0,a:0,name:1080 v:1,a:1,name:720 v:2,a:2,name:480" \
     "$dir/v%v/index.m3u8"
 }
-pack "$L" "$OUT/landscape" landscape
-pack "$P" "$OUT/portrait" portrait
+pids=()
+[ "$L" = - ] || { pack "$L" "$OUT/landscape" landscape & pids+=($!); }
+[ "$P" = - ] || { pack "$P" "$OUT/portrait" portrait & pids+=($!); }
+for p in "${pids[@]}"; do wait "$p"; done
 cat > "$(dirname "$(dirname "$OUT")")/_headers" <<'H'
 /*
   Access-Control-Allow-Origin: *
