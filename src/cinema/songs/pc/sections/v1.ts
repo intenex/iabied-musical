@@ -64,7 +64,7 @@ const STEER = {
   /** the thumb held in beside the index while the hand hovers (it hung down onto the next knob) */
   thumb: { flex0: 0.2, swing: -0.66 },
   cam: {
-    l: { pos: new THREE.Vector3(-0.62, 0.26, 0.44), aim: new THREE.Vector3(0.1, 0.075, 0.115), fov: 25, push: 0.03 },
+    l: { pos: new THREE.Vector3(-0.62, 0.26, 0.44), aim: new THREE.Vector3(0.117, 0.075, 0.14), fov: 25, push: 0.03 },
     p: { pos: new THREE.Vector3(-0.6, 0.28, 0.46), aim: new THREE.Vector3(0.15, 0.05, 0.19), fov: 40, push: 0.03 },
   },
   pull: 0.05,
