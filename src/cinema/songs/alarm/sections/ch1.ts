@@ -80,7 +80,7 @@ const OBIE: Partial<Record<string, number>> = { knob: 1.5, mcu: 1.5, whisper: 1.
 /** where his elbow points on the reach (world): out and low, so the forearm runs on to the wrist and the hand continues it. With the
  *  rest pose's pole (behind him) the forearm came forward at the lens, and the cuff's end showed as a white ball */
 const KNOB_POLE = new THREE.Vector3(0.55, -0.75, 0.35);
-const KNOB_STAND = { pos: new THREE.Vector3(0.1, 0, -1.3), yaw: 0.18 };
+const KNOB_STAND = { pos: new THREE.Vector3(0.1, 0, -1.2), yaw: 0.18 };
 const KNOB_CAM = new THREE.Vector3(1.02, 1.76, -0.1);
 const KNOB_CAM_P = new THREE.Vector3(1.0, 1.76, 0.75);
 const KNOB_AIM = 0.42;
