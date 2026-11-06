@@ -106,7 +106,7 @@ const ROW_P = { x: -0.9, size: 17.2, up: 3.0 };
 const NOTE_P = { x: 0.0, size: 20.6, up: 5.4, elev: 66 };
 /** 16:9: the expert's note shots aim `up` cm up the page and hold `size` cm across, so her questions' board standing
  *  behind the note (rocket-art.ts › QB) is whole above it (sweep 7: the board's heading was cut at the frame's top) */
-const NOTE_L = { up: 1.5, size: 13.2 };
+const NOTE_L = { up: 0.9, size: 13.6 };
 /** R4 the engineer's shrug: framed high, so the low scroll sits on the grass under his feet */
 const SHRUG = { at: [3.6, -11.2] as [number, number], size: 18, sizeP: 13.5, elev: 26, lift: 2.2 };
 

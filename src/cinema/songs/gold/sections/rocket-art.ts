@@ -24,7 +24,7 @@ import { burinD, type C2 } from './d-engrave.ts';
 
 const RED = INKC.red;
 /** the mother's caption, close under her feet (at 2.0 it hung under the note shots' low scroll) */
-const MOTHER_CAP_Y = 4.1;
+const MOTHER_CAP_Y = 4.7;
 /** the width of a row's strip of 100 rockets (20 × 5) */
 const STRIP_W = 9.4;
 const BLK = INKC.black;
