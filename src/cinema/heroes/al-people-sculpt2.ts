@@ -436,6 +436,7 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   // ---- the front: the shirt in the V, the lapels, the tie, buttons
   const hf = heightField(torso, -0.18, 0.18, 0.84, 1.47, 60);
   const vTop = 1.5;
+  let tiePaint: ((x: number, y: number, z: number) => number) | null = null;
   let shirtV: ((x: number, y: number) => number) | null = null;
   const shirtPrims: SDF[] = [];
   // the shirt front's height field: the torso's, except under a turned-down collar (COLLAR_FALL)
@@ -591,7 +592,15 @@ function bodySculpt(T: Tagged, b: BodySpec) {
     const top = vTop - 0.02;
     const len = Math.max(0.1, top - Math.max(vb, 1.02));
     const kn = fall ? CF.knot : [0, 0];
-    T.add(box([0, top + kn[0], hs(0, top + kn[0]) - 0.001 + kn[1]], [0.009, 0.011, 0.007], 0.004), BI.neck, 0.002, R.tie); // the knot
+    const knotF = T.add(box([0, top + kn[0], hs(0, top + kn[0]) - 0.001 + kn[1]], [0.009, 0.011, 0.007], 0.004), BI.neck, 0.002, R.tie); // the knot
+    // (sweep 8) the tie's blade, also as a painted outline (see the shirt's paint: like the plate, it lay under the chest's own surface and
+    // never showed: he wore a white shirt front with a knot and no tie)
+    const bladeXY = (x: number, y: number) => {
+      const u = Math.max(0, Math.min(1, (top - y) / len));
+      const hw = 0.012 + 0.016 * u;
+      return poly2([[-hw, top], [hw, top], [hw, top - len + 0.02], [0, top - len], [-hw, top - len + 0.02]])(x, y);
+    };
+    tiePaint = (x, y, z) => (z < 0 ? 1 : Math.min(bladeXY(x, y) + 0.0008, knotF(x, y, z) - 0.0012));
     T.add(sdf((x, y, z) => {
       const u = Math.max(0, Math.min(1, (top - y) / len));
       const hw = 0.012 + 0.016 * u;
@@ -612,6 +621,7 @@ function bodySculpt(T: Tagged, b: BodySpec) {
       for (const f of shirtPrims) d = Math.min(d, f(x, y, z) - 0.0012);
       return d;
     }, JK);
+    if (tiePaint) T.paint(R.tie, tiePaint, R.shirt);
   }
   // ---- trousers: the seat, the legs (pressed creases), a satin stripe; shoes
   if (!b.skirt) {
