@@ -1574,12 +1574,13 @@ function cassetteLabel() {
   g.fillStyle = '#F2EEE2';
   g.fillRect(0, 0, 640, 200);
   g.fillStyle = FT.gap;
-  g.fillRect(0, 0, 640, 30);
-  g.fillRect(0, 170, 640, 30);
+  g.fillRect(0, 0, 640, 26);
+  // (the words kept above the tape's hubs, which stand over the label's lower third: they covered the second row)
+  g.fillRect(0, 126, 640, 74);
   g.fillStyle = FT.ink;
-  const r = fitText(g, CHORUS_KIT.cassette.label, { x: 20, y: 36, w: 600, h: 64 }, { id: 'try/chorus/cassette-label', family: 'Fraunces', weight: 700, italic: true, maxSize: 54, minSize: 16, align: 'left', valign: 'middle' });
+  const r = fitText(g, CHORUS_KIT.cassette.label, { x: 20, y: 28, w: 600, h: 54 }, { id: 'try/chorus/cassette-label', family: 'Fraunces', weight: 700, italic: true, maxSize: 54, minSize: 16, align: 'left', valign: 'middle' });
   drawFitted(g, r);
-  const r2 = fitText(g, CHORUS_KIT.cassette.labelSub, { x: 20, y: 104, w: 600, h: 56 }, { id: 'try/chorus/cassette-sub', family: 'Martian Mono', weight: 500, maxSize: 32, minSize: 10, upper: true, align: 'left', valign: 'middle' });
+  const r2 = fitText(g, CHORUS_KIT.cassette.labelSub, { x: 20, y: 84, w: 600, h: 40 }, { id: 'try/chorus/cassette-sub', family: 'Martian Mono', weight: 500, maxSize: 32, minSize: 10, upper: true, align: 'left', valign: 'middle' });
   drawFitted(g, r2);
   return c;
 }

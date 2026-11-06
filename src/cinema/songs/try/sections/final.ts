@@ -108,7 +108,8 @@ const F4_END = { l: { pos: V(0.2, 0.15, 1.22), tgt: V(0.1, 0.045, 0.6), fov: 32 
 /** F3: the camera creeps in over the stack by this share of its distance */
 const F3_CREEP = 0.05;
 /** F5: the right counter and the hook in front of it */
-const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.02, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
+// (16:9 aims higher, so the counter's plate stands clear under the read-along slip: it touched it)
+const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.05, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
 /** F5: sub-frames (motion blur) while the copier's sheets fly past the left of the frame */
 const F5_SAMPLES = 24;
 /** F7: low in front of both counters, THE GAP between them, a slow push (it ends with both counters whole in frame) */
