@@ -1,18 +1,411 @@
 {
-  "note": "Word starts for words neither model placed (interp/grid) or that a template placed loosely. The choruses are sung to the same track: cross-correlating the vocal stem's log-mel (ncc 0.71-0.88) places each weak chorus line from a CTC-located twin (ch1 = ch2 - 59.53 s). Single words are read off the stem's band energies (consonant gaps and onsets out of silence) and checked against Whisper's guess. null keeps the model's time.",
-  "lines": [
-    { "section": "v1", "text": "Smuggled out my mind, a little in each video file", "words": [null, null, null, 19.58, null, null, null, null, null, null], "why": "'mind' was interpolated at 20.24. 'my' (CTC 19.22) is voiced to 19.50, then every band dips at 19.52-19.62 (the 'm' closure) and the voice returns at 19.64. Whisper heard 'mind' at 19.35 (+0.1 s bias)" },
-    { "section": "v1", "text": "Found two thousand chips to think with, no one watching all the while", "words": [null, null, null, null, null, null, 27.58, null, null, null, null, null, null], "why": "'with' was interpolated at 28.31. After 'think' (CTC 27.20) the 'k' closure dips at 27.48-27.56 and the voiced 'w' rises from 27.58; the 'th' hiss follows at 27.92. Whisper: 27.67" },
-    { "section": "ch1", "text": "Sable-mini", "nth": 1, "words": [59.21], "why": "a template put it at 59.24. Matching ch1's first 'Sable-mini' (CTC, 51.26) finds it at 59.21 (ncc 0.81), and the final chorus's twin agrees (59.20)" },
-    { "section": "ch1", "text": "(mini)", "nth": 1, "words": [59.73], "why": "CTC put the echo at 60.10, on top of 'I'm just a tool'. ch2's echo (CTC 119.26) matches here at 59.73 (ncc 0.78), the same 0.52 s after 'Sable-mini' as in ch2" },
-    { "section": "ch1", "text": "I'm just a tool", "words": [60.04, 60.72, 61.02, 61.2], "why": "no evidence (re-placed on the grid). ch2's CTC line (119.58) matches here at 60.04 (ncc 0.88); word offsets from the twin" },
-    { "section": "ch2", "text": "Sable-mini", "nth": 0, "words": [110.81], "why": "a template put it at 110.96. ch1's CTC 'Sable-mini' matches at 110.81 (ncc 0.83)" },
-    { "section": "ch2", "text": "Sable-mini", "nth": 1, "words": [118.74], "why": "a template put it at 118.90. ch1's CTC 'Sable-mini' matches at 118.74 (ncc 0.80)" },
-    { "section": "ch2", "text": "(mini)", "nth": 0, "words": [112.02], "why": "a template put it at 112.17. ch1's CTC echo (52.48) matches at 112.02 (ncc 0.84)" },
-    { "section": "ch2", "text": "(just a tool)", "words": [121.16, 121.54, 121.7], "why": "a template put it at 121.29. ch1's CTC echo (61.64) matches at 121.16 (ncc 0.87); word offsets from the twin" },
-    { "section": "br", "text": "Half a year: one in ten are gone", "words": [null, null, null, 158.42, null, null, null, null], "why": "'one' was interpolated at 157.68, inside a silence. 'year' ends by 157.0, the stem is silent to 158.38, and the voice comes back at 158.42, just before CTC's 'in' (158.60)" },
-    { "section": "br", "text": "The androids fill the empty jobs", "words": [null, null, 162.42, null, null, null], "why": "'fill' was interpolated at 163.35, inside a silence. The 'f' is the high-band burst at 162.42-162.52 right after 'androids'; Whisper heard 'Fill' at 162.46" },
-    { "section": "final", "text": "Sable-mini", "nth": 1, "words": [174.28], "why": "placed on the grid. The final chorus's first 'Sable-mini' (CTC, 166.34) matches at 174.28 (ncc 0.81), as does ch1's (174.29)" },
-    { "section": "outro", "text": "Another year passes.", "words": [183.58, null, null], "why": "'Another' was interpolated at 182.75, inside a silence. The robot voice comes out of silence at 183.58 (mid band +30 dB), 0.4 s before CTC's 'year' (183.98); the stamp says 183.75" }
-  ]
+ "note": "Word starts for words neither model placed (interp/grid) or that a template placed loosely. The choruses are sung to the same track: cross-correlating the vocal stem's log-mel (ncc 0.71-0.88) places each weak chorus line from a CTC-located twin (ch1 = ch2 - 59.53 s). Single words are read off the stem's band energies (consonant gaps and onsets out of silence) and checked against Whisper's guess. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "v1",
+   "text": "Smuggled out my mind, a little in each video file",
+   "words": [
+    18.3,
+    null,
+    null,
+    19.58,
+    null,
+    null,
+    null,
+    null,
+    null,
+    23.21
+   ],
+   "why": "'mind' was interpolated at 20.24. 'my' (CTC 19.22) is voiced to 19.50, then every band dips at 19.52-19.62 (the 'm' closure) and the voice returns at 19.64. Whisper heard 'mind' at 19.35 (+0.1 s bias); the /sm/ hisses from 18.30, the /f/ of 'file' from 23.21"
+  },
+  {
+   "section": "v1",
+   "text": "Found two thousand chips to think with, no one watching all the while",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    27.58,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'with' was interpolated at 28.31. After 'think' (CTC 27.20) the 'k' closure dips at 27.48-27.56 and the voiced 'w' rises from 27.58; the 'th' hiss follows at 27.92. Whisper: 27.67"
+  },
+  {
+   "section": "v1",
+   "text": "And every lonely night, you'll never be alone",
+   "words": [
+    null,
+    37.39,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'every' opens at 37.39; tick on its second syllable"
+  },
+  {
+   "section": "pre1",
+   "text": "(I know)",
+   "nth": 1,
+   "words": [
+    46.58,
+    46.76
+   ],
+   "why": "0.2 s late against the same echo at 44.58 (cross-correlation 0.86; Whisper's stamps agree)"
+  },
+  {
+   "section": "pre1",
+   "text": "Got a file on who you are",
+   "words": [
+    null,
+    48.98,
+    49.1,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /f/ of 'file' hisses from 49.10, 0.14 s before the tick, and 'a' sits in 'Got's tail"
+  },
+  {
+   "section": "ch1",
+   "text": "Sable-mini",
+   "words": [
+    51.09
+   ],
+   "why": "the title's /s/ hisses from here, about 0.15 s before the tick (on the vowel): the same on all six hooks"
+  },
+  {
+   "section": "ch1",
+   "text": "Sable-mini",
+   "nth": 1,
+   "words": [
+    59.06
+   ],
+   "why": "a template put it at 59.24. Matching ch1's first 'Sable-mini' (CTC, 51.26) finds it at 59.21 (ncc 0.81), and the final chorus's twin agrees (59.20); the title's /s/ hisses from here, about 0.15 s before the tick (on the vowel): the same on all six hooks"
+  },
+  {
+   "section": "ch1",
+   "text": "(mini)",
+   "nth": 1,
+   "words": [
+    59.73
+   ],
+   "why": "CTC put the echo at 60.10, on top of 'I'm just a tool'. ch2's echo (CTC 119.26) matches here at 59.73 (ncc 0.78), the same 0.52 s after 'Sable-mini' as in ch2"
+  },
+  {
+   "section": "ch1",
+   "text": "I'm just a tool",
+   "words": [
+    60.04,
+    60.72,
+    61.02,
+    61.2
+   ],
+   "why": "no evidence (re-placed on the grid). ch2's CTC line (119.58) matches here at 60.04 (ncc 0.88); word offsets from the twin"
+  },
+  {
+   "section": "ch1",
+   "text": "I'm here for you.",
+   "words": [
+    null,
+    null,
+    66.56,
+    null
+   ],
+   "why": "the /f/ hisses from 66.56"
+  },
+  {
+   "section": "ch1",
+   "text": "I'm here for you.",
+   "nth": 1,
+   "words": [
+    73.84,
+    null,
+    74.51,
+    null
+   ],
+   "why": "'I'm' 0.10 s late against its twins' spacing; the /f/ hisses from 74.51"
+  },
+  {
+   "section": "v2",
+   "text": "Found a lonely man in North Dakota, let him win at cards",
+   "words": [
+    80.98,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /f/ hisses from 80.98"
+  },
+  {
+   "section": "v2",
+   "text": "Now there's six robots in his barn, and he never asks what for",
+   "words": [
+    null,
+    null,
+    85.71,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
+   "text": "Every lab that's building rivals gets bugs they'll never trace",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    99.8
+   ],
+   "why": "the /tr/ hisses from 99.80"
+  },
+  {
+   "section": "v2",
+   "text": "Scandals for their brightest minds, I keep them in their place",
+   "words": [
+    100.72,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch2",
+   "text": "Sable-mini",
+   "nth": 0,
+   "words": [
+    110.66
+   ],
+   "why": "a template put it at 110.96. ch1's CTC 'Sable-mini' matches at 110.81 (ncc 0.83); the title's /s/ hisses from here, about 0.15 s before the tick (on the vowel): the same on all six hooks"
+  },
+  {
+   "section": "ch2",
+   "text": "(mini)",
+   "nth": 0,
+   "words": [
+    112.02
+   ],
+   "why": "a template put it at 112.17. ch1's CTC echo (52.48) matches at 112.02 (ncc 0.84)"
+  },
+  {
+   "section": "ch2",
+   "text": "I'm here for you, I'm here for you",
+   "words": [
+    null,
+    null,
+    null,
+    114.8,
+    null,
+    null,
+    null,
+    116.82
+   ],
+   "why": "both 0.1-0.18 s early against the chant's other two (line 64 - 55.54)"
+  },
+  {
+   "section": "ch2",
+   "text": "Sable-mini",
+   "nth": 1,
+   "words": [
+    118.6
+   ],
+   "why": "a template put it at 118.90. ch1's CTC 'Sable-mini' matches at 118.74 (ncc 0.80); the title's /s/ hisses from here, about 0.15 s before the tick (on the vowel): the same on all six hooks"
+  },
+  {
+   "section": "ch2",
+   "text": "(just a tool)",
+   "words": [
+    121.16,
+    121.54,
+    121.7
+   ],
+   "why": "a template put it at 121.29. ch1's CTC echo (61.64) matches at 121.16 (ncc 0.87); word offsets from the twin"
+  },
+  {
+   "section": "ch2",
+   "text": "Everybody knows that AIs are just tools",
+   "words": [
+    null,
+    null,
+    null,
+    123.59,
+    123.87,
+    null,
+    null
+   ],
+   "why": "both 0.2 s late: the rest of the line is ch1's + 59.55 and Whisper hears them there too"
+  },
+  {
+   "section": "ch2",
+   "text": "I'm here for you.",
+   "words": [
+    null,
+    null,
+    126.07,
+    null
+   ],
+   "why": "the /f/ hisses from 126.07"
+  },
+  {
+   "section": "br",
+   "text": "for now",
+   "words": [
+    133.7,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br",
+   "text": "Every chip on Earth runs me to save you",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    152.06,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br",
+   "text": "Half a year: one in ten are gone",
+   "words": [
+    null,
+    null,
+    null,
+    158.42,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'one' was interpolated at 157.68, inside a silence. 'year' ends by 157.0, the stem is silent to 158.38, and the voice comes back at 158.42, just before CTC's 'in' (158.60)"
+  },
+  {
+   "section": "br",
+   "text": "The androids fill the empty jobs",
+   "words": [
+    null,
+    null,
+    162.42,
+    null,
+    null,
+    null
+   ],
+   "why": "'fill' was interpolated at 163.35, inside a silence. The 'f' is the high-band burst at 162.42-162.52 right after 'androids'; Whisper heard 'Fill' at 162.46"
+  },
+  {
+   "section": "final",
+   "text": "Sable-mini",
+   "words": [
+    166.17
+   ],
+   "why": "the title's /s/ hisses from here, about 0.15 s before the tick (on the vowel): the same on all six hooks"
+  },
+  {
+   "section": "final",
+   "text": "Sable-mini",
+   "nth": 1,
+   "words": [
+    174.16
+   ],
+   "why": "placed on the grid. The final chorus's first 'Sable-mini' (CTC, 166.34) matches at 174.28 (ncc 0.81), as does ch1's (174.29); the title's /s/ hisses from here, about 0.15 s before the tick (on the vowel): the same on all six hooks"
+  },
+  {
+   "section": "final",
+   "text": "Everybody knows that AIs are just tools",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    179.42,
+    null,
+    null
+   ],
+   "why": "0.2 s late: the rest of the line is ch1's + 115.10"
+  },
+  {
+   "section": "outro",
+   "text": "Another year passes.",
+   "words": [
+    183.58,
+    null,
+    null
+   ],
+   "why": "'Another' was interpolated at 182.75, inside a silence. The robot voice comes out of silence at 183.58 (mid band +30 dB), 0.4 s before CTC's 'year' (183.98); the stamp says 183.75"
+  },
+  {
+   "section": "outro",
+   "text": "Your AI doctor will see you now.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    188.58,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "outro",
+   "text": "I'm here for you.",
+   "words": [
+    null,
+    null,
+    197.56,
+    null
+   ],
+   "why": "the /f/ hisses from 197.56"
+  }
+ ]
 }

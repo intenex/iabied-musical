@@ -1,10 +1,393 @@
 {
-  "note": "Word starts read off the vocal stem (tools/align/syncsheet.py zooms, onset strength, RMS) for words neither model hears confidently. Each agrees with Whisper's and the forced aligner's low-confidence guesses. null keeps the model's own time.",
-  "lines": [
-    { "section": "bridge", "text": "Once upon a time we planted the barley", "words": [null, null, null, null, null, null, 156.86, 157.08], "why": "interp had 'barley' 0.5 s early; CTC in a tight window (p 0.5/0.4) and Whisper ('belly' 157.03) agree" },
-    { "section": "bridge", "text": "Once upon a time", "words": [162.16, 162.89, 163.55, 164.11], "why": "slow choir line; vocal onsets 162.89/163.55/164.11 after a breath at 162.4; Whisper and the Suno line stamp put 'Once' at 162.1" },
-    { "section": "break", "text": "Normality always ends", "nth": 1, "words": [177.9, null, null], "why": "second whisper: interp had 'Normality' in the silence at 177.3; energy returns at 177.9 (CTC 177.88)" },
-    { "section": "ch3", "text": "But nobody's built it yet", "words": [201.96, 202.06, 202.47, 202.70, 202.90], "why": "gang vocals, CTC token p 0.03; Whisper: Nobody's 201.97, built 202.49, yet 202.93" },
-    { "section": "ch3", "text": "(not yet)", "words": [203.28, 203.58], "why": "backing echo over the held 'yet'; the onset fit had put it before the line" }
-  ]
+ "note": "Word starts read off the vocal stem (tools/align/syncsheet.py zooms, onset strength, RMS) for words neither model hears confidently. Each agrees with Whisper's and the forced aligner's low-confidence guesses. null keeps the model's own time.",
+ "lines": [
+  {
+   "section": "v1",
+   "text": "Couldn't tell you what the balls will say",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    29.7
+   ],
+   "why": "the /s/ hisses from 29.70"
+  },
+  {
+   "section": "pre1",
+   "text": "I can't see the path",
+   "words": [
+    32.44,
+    null,
+    33.54,
+    null,
+    null
+   ],
+   "why": "the note starts at 32.42 (pre 2's spacing puts it at 32.44); tick 0.1 s late; the /s/: the same word in pre 2 - 64.04"
+  },
+  {
+   "section": "ch1",
+   "text": "(Easy, easy call)",
+   "words": [
+    44.28,
+    null,
+    null
+   ],
+   "why": "0.22 s early against its five twins; the pitch starts at 44.25"
+  },
+  {
+   "section": "ch1",
+   "text": "(Easy, easy call)",
+   "nth": 1,
+   "words": [
+    null,
+    53.12,
+    null
+   ],
+   "why": "0.08 s early against its twins"
+  },
+  {
+   "section": "ch1",
+   "text": "If anyone builds it, everyone dies",
+   "words": [
+    58.52,
+    58.66,
+    null,
+    null,
+    null,
+    60.0
+   ],
+   "why": "the title line repeats on a fixed bar (each 'dies' 2.00 s after the last, each note held to 0.48 s before 'builds'...): 'If' opens at the dip 1.48 s before 'dies' and 'anyone' 1.34 s before it, seen plainly at 126.36 and 126.50. CTC had these up to 0.3 s early, inside the last 'dies'; 'dies' 0.08 s early against its bar"
+  },
+  {
+   "section": "ch1",
+   "text": "If anyone builds it, everyone dies",
+   "nth": 1,
+   "words": [
+    60.52,
+    60.66,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the title line repeats on a fixed bar (each 'dies' 2.00 s after the last, each note held to 0.48 s before 'builds'...): 'If' opens at the dip 1.48 s before 'dies' and 'anyone' 1.34 s before it, seen plainly at 126.36 and 126.50. CTC had these up to 0.3 s early, inside the last 'dies'"
+  },
+  {
+   "section": "ch1",
+   "text": "If anyone builds it, everyone dies",
+   "nth": 2,
+   "words": [
+    62.52,
+    62.66,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the title line repeats on a fixed bar (each 'dies' 2.00 s after the last, each note held to 0.48 s before 'builds'...): 'If' opens at the dip 1.48 s before 'dies' and 'anyone' 1.34 s before it, seen plainly at 126.36 and 126.50. CTC had these up to 0.3 s early, inside the last 'dies'"
+  },
+  {
+   "section": "ch1",
+   "text": "It's an easy call",
+   "nth": 2,
+   "words": [
+    70.08,
+    null,
+    null,
+    null
+   ],
+   "why": "'It's' sits 0.24 s before 'an' in six of the nine repeats and its /ts/ hisses from 70.15: tick 0.24 s early"
+  },
+  {
+   "section": "pre2",
+   "text": "I can't see the path",
+   "words": [
+    null,
+    null,
+    97.58,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 97.58"
+  },
+  {
+   "section": "ch2",
+   "text": "Don't have to see it coming to see the fall",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    113.01
+   ],
+   "why": "the /f/ hisses from 113.01"
+  },
+  {
+   "section": "ch2",
+   "text": "It's an easy call",
+   "nth": 1,
+   "words": [
+    113.98,
+    null,
+    null,
+    null
+   ],
+   "why": "0.18 s early, as line 25 (the /ts/ hisses just before 'an')"
+  },
+  {
+   "section": "ch2",
+   "text": "I can't tell you when, but I can tell you all",
+   "words": [
+    null,
+    118.12,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "interpolated 0.17 s late: 'I can't' keeps its twins' 0.14 s"
+  },
+  {
+   "section": "ch2",
+   "text": "If anyone builds it, everyone dies",
+   "words": [
+    122.38,
+    122.52,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the title line repeats on a fixed bar (each 'dies' 2.00 s after the last, each note held to 0.48 s before 'builds'...): 'If' opens at the dip 1.48 s before 'dies' and 'anyone' 1.34 s before it, seen plainly at 126.36 and 126.50. CTC had these up to 0.3 s early, inside the last 'dies'"
+  },
+  {
+   "section": "ch2",
+   "text": "If anyone builds it, everyone dies",
+   "nth": 1,
+   "words": [
+    124.36,
+    124.5,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the title line repeats on a fixed bar (each 'dies' 2.00 s after the last, each note held to 0.48 s before 'builds'...): 'If' opens at the dip 1.48 s before 'dies' and 'anyone' 1.34 s before it, seen plainly at 126.36 and 126.50. CTC had these up to 0.3 s early, inside the last 'dies'"
+  },
+  {
+   "section": "ch2",
+   "text": "If anyone builds it, everyone dies",
+   "nth": 2,
+   "words": [
+    126.36,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the title line repeats on a fixed bar (each 'dies' 2.00 s after the last, each note held to 0.48 s before 'builds'...): 'If' opens at the dip 1.48 s before 'dies' and 'anyone' 1.34 s before it, seen plainly at 126.36 and 126.50. CTC had these up to 0.3 s early, inside the last 'dies'"
+  },
+  {
+   "section": "ch2",
+   "text": "And I thought you should know",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    137.62,
+    null
+   ],
+   "why": "the /sh/ opens at 137.62"
+  },
+  {
+   "section": "bridge",
+   "text": "Once upon a time the stone turned to forest",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    147.76,
+    null,
+    null,
+    null
+   ],
+   "why": "the /st/ hisses from 147.76"
+  },
+  {
+   "section": "bridge",
+   "text": "Once upon a time we planted the barley",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    156.86,
+    157.08
+   ],
+   "why": "interp had 'barley' 0.5 s early; CTC in a tight window (p 0.5/0.4) and Whisper ('belly' 157.03) agree"
+  },
+  {
+   "section": "bridge",
+   "text": "Once upon a time",
+   "words": [
+    162.16,
+    162.89,
+    163.55,
+    164.11
+   ],
+   "why": "slow choir line; vocal onsets 162.89/163.55/164.11 after a breath at 162.4; Whisper and the Suno line stamp put 'Once' at 162.1"
+  },
+  {
+   "section": "bridge",
+   "text": "Humanity was on the brink of building a mind smarter than itself.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    169.32,
+    null,
+    null
+   ],
+   "why": "the /sm/ hisses from 169.32"
+  },
+  {
+   "section": "break",
+   "text": "Normality always ends",
+   "nth": 1,
+   "words": [
+    177.9,
+    null,
+    null
+   ],
+   "why": "second whisper: interp had 'Normality' in the silence at 177.3; energy returns at 177.9 (CTC 177.88)"
+  },
+  {
+   "section": "ch3",
+   "text": "(Easy, easy call)",
+   "nth": 1,
+   "words": [
+    null,
+    192.64,
+    null
+   ],
+   "why": "0.26 s early against its twins"
+  },
+  {
+   "section": "ch3",
+   "text": "I can't tell you when, but I can tell you all",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    195.66,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "0.08 s early against its twins"
+  },
+  {
+   "section": "ch3",
+   "text": "If anyone builds it, everyone dies",
+   "words": [
+    197.98,
+    198.12,
+    null,
+    null,
+    199.02,
+    null
+   ],
+   "why": "the title line repeats on a fixed bar (each 'dies' 2.00 s after the last, each note held to 0.48 s before 'builds'...): 'If' opens at the dip 1.48 s before 'dies' and 'anyone' 1.34 s before it, seen plainly at 126.36 and 126.50. CTC had these up to 0.3 s early, inside the last 'dies'; 'everyone' sat on 'it,' (Whisper 199.04)"
+  },
+  {
+   "section": "ch3",
+   "text": "If anyone builds it, everyone dies",
+   "nth": 1,
+   "words": [
+    200.0,
+    200.14,
+    null,
+    null,
+    201.04,
+    null
+   ],
+   "why": "the title line repeats on a fixed bar (each 'dies' 2.00 s after the last, each note held to 0.48 s before 'builds'...): 'If' opens at the dip 1.48 s before 'dies' and 'anyone' 1.34 s before it, seen plainly at 126.36 and 126.50. CTC had these up to 0.3 s early, inside the last 'dies'; 'everyone' 0.12 s early (Whisper 201.02)"
+  },
+  {
+   "section": "ch3",
+   "text": "But nobody's built it yet",
+   "words": [
+    201.96,
+    202.06,
+    202.47,
+    202.7,
+    202.9
+   ],
+   "why": "gang vocals, CTC token p 0.03; Whisper: Nobody's 201.97, built 202.49, yet 202.93"
+  },
+  {
+   "section": "ch3",
+   "text": "(not yet)",
+   "words": [
+    203.28,
+    203.58
+   ],
+   "why": "backing echo over the held 'yet'; the onset fit had put it before the line"
+  },
+  {
+   "section": "ch3",
+   "text": "It's an easy call",
+   "nth": 2,
+   "words": [
+    209.54,
+    null,
+    null,
+    null
+   ],
+   "why": "0.14 s early, as line 25"
+  },
+  {
+   "section": "ch3",
+   "text": "And I thought you should know",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    215.3,
+    null
+   ],
+   "why": "the /sh/ hisses from 215.30"
+  }
+ ]
 }

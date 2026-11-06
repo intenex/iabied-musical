@@ -4,73 +4,440 @@
   {
    "section": "v1",
    "text": "Nineteen seventy-two, a bomb tore a plane apart in the sky",
-   "words": [null, null, 19.72, 19.86, null, null, null, null, null, null, null],
-   "why": "'bomb' was interpolated and CTC put 'a' on the b of 'bomb'. The stem rises out of silence at 19.72 (-50 to -30 dB): 'a'; the plosive comes at 19.84-19.88 (-31 to -20 dB): 'bomb'. The forced aligner on the window agrees (a 19.72, bomb 19.86, p 0.37; tore 20.36, p 0.74)."
+   "words": [
+    null,
+    null,
+    19.72,
+    19.86,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    22.18
+   ],
+   "why": "'bomb' was interpolated and CTC put 'a' on the b of 'bomb'. The stem rises out of silence at 19.72 (-50 to -30 dB): 'a'; the plosive comes at 19.84-19.88 (-31 to -20 dB): 'bomb'. The forced aligner on the window agrees (a 19.72, bomb 19.86, p 0.37; tore 20.36, p 0.74).; the /sk/ hisses from 22.18"
+  },
+  {
+   "section": "v1",
+   "text": "A flight attendant fell six miles. We'd have called it: \"she'll die\"",
+   "words": [
+    null,
+    null,
+    null,
+    25.66,
+    26.32,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /f/ and /s/ hiss from here"
+  },
+  {
+   "section": "v1",
+   "text": "Easy call. But she lived. Walked with a limp all her days",
+   "words": [
+    null,
+    null,
+    null,
+    33.01,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 33.01"
   },
   {
    "section": "v1",
    "text": "All who are among the living have hope, the old book says",
-   "words": [null, null, null, null, null, null, null, null, 42.82, null, null, null],
-   "why": "'the' was interpolated to 42.27, in silence (-82 dB from 42.0 to 42.8). The voice returns at 42.84-42.90 (-50, -29 dB); the forced aligner on 39.9-44.4 hears 'the' at 42.80 (p 0.95) and 'old' at 43.08 (p 0.99)."
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    42.82,
+    null,
+    null,
+    43.59
+   ],
+   "why": "'the' was interpolated to 42.27, in silence (-82 dB from 42.0 to 42.8). The voice returns at 42.84-42.90 (-50, -29 dB); the forced aligner on 39.9-44.4 hears 'the' at 42.80 (p 0.95) and 'old' at 43.08 (p 0.99).; the /s/ hisses from 43.59"
   },
   {
    "section": "v2",
    "text": "Nineteen fifty-two, the H-bomb lit a second sun on an island shore",
-   "words": [45.46, null, null, null, null, null, null, null, null, null, null, null],
-   "why": "CTC put 'Nineteen' at 45.56, 0.1 s after the voice: the stem is silent (-78 dB) to 45.38 and the nasal rises at 45.42-45.50 (-50, -33, -26 dB)."
+   "words": [
+    45.46,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    49.1,
+    null,
+    null,
+    null,
+    50.3
+   ],
+   "why": "CTC put 'Nineteen' at 45.56, 0.1 s after the voice: the stem is silent (-78 dB) to 45.38 and the nasal rises at 45.42-45.50 (-50, -33, -26 dB).; the /s/ and /sh/ hiss from here"
+  },
+  {
+   "section": "v2",
+   "text": "Anyone could see it coming: a nuclear world war",
+   "words": [
+    null,
+    null,
+    53.44,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 53.44"
   },
   {
    "section": "v2",
    "text": "They were right about the fire, right about the fallout, right about the dead",
-   "words": [58.58, null, null, null, null, null, null, null, null, null, null, null, null, null],
+   "words": [
+    58.58,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
    "why": "CTC put 'They' at 58.68, on the vowel: the voiced 'th' rises out of silence at 58.54-58.62 (-49, -42, -34 dB)."
+  },
+  {
+   "section": "ai",
+   "text": "Now they race to build AI smarter than us. Build it, and we die",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    74.11,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sm/ hisses from 74.11"
+  },
+  {
+   "section": "ai",
+   "text": "But nobody's built it yet, and we still get to decide",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    82.38,
+    null,
+    null,
+    null
+   ],
+   "why": "the /st/ hisses from 82.38"
   },
   {
    "section": "ch1",
    "text": "Where there's life, there's hope",
-   "words": [87.06, null, null, null, null],
-   "why": "'Where' was interpolated to 86.67, inside the narrator's held 'decide' (-21 dB to 86.92). The held note breaks at 86.96-87.04 (-29 to -37 dB) and the chorus enters at 87.08 (-22, then -17 dB); the forced aligner on the window hears 'where' at 87.06; Suno's stamp is 87.21."
+   "words": [
+    86.95,
+    null,
+    null,
+    null,
+    89.05
+   ],
+   "why": "'Where' was interpolated to 86.67, inside the narrator's held 'decide' (-21 dB to 86.92). The held note breaks at 86.96-87.04 (-29 to -37 dB) and the chorus enters at 87.08 (-22, then -17 dB); the forced aligner on the window hears 'where' at 87.06; Suno's stamp is 87.21.; 'Where' 0.11 s late against the four other repeats; the /h/ of 'hope' hisses about 0.15 s before the tick (on the vowel): the same in all six"
+  },
+  {
+   "section": "ch1",
+   "text": "Where there's life, there's hope",
+   "nth": 1,
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    102.49
+   ],
+   "why": "the /h/ of 'hope' hisses about 0.15 s before the tick (on the vowel): the same in all six"
   },
   {
    "section": "ch1",
    "text": "Rise to the occasion, humanity",
-   "words": [null, null, null, null, 111.1],
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    111.1
+   ],
    "why": "'humanity' was interpolated to 111.39 and 'And' squeezed in at 111.68. 'occasion' ends at 110.7 and the stem is silent (-60 to -70 dB) to 111.0; 'humanity' enters at 111.08-111.16 (-33, -17 dB) and is held to 114.1; the forced aligner hears it at 111.08."
   },
   {
    "section": "ch1",
    "text": "And win",
-   "words": [114.18, 114.54],
+   "words": [
+    114.18,
+    114.54
+   ],
    "why": "The gap-fill put 'And' at 111.68 (on 'humanity'). 'humanity' fades to -35 dB at 114.0 and 'And' enters at 114.18-114.20 (-19 dB); 'win' after the small dip at 114.52. The forced aligner on 110.9-117.2 hears and 114.18 (p 0.72), win 114.54; Suno's stamp is 114.18."
+  },
+  {
+   "section": "v3",
+   "text": "Two said \"launch.\" One said \"no.\" One voice, and here we still can be",
+   "words": [
+    null,
+    128.65,
+    null,
+    null,
+    130.37,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    132.66,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from here"
+  },
+  {
+   "section": "alone",
+   "text": "Wouldn't it be silly if nobody wanted to die",
+   "words": [
+    null,
+    null,
+    null,
+    135.92,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 135.92"
+  },
+  {
+   "section": "alone",
+   "text": "Twenty twenty-six: over a thousand building AI signed their names",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    152.82,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 152.82"
+  },
+  {
+   "section": "alone",
+   "text": "Asking for a way to slow it down. They're worried just the same",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    156.86,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    160.0
+   ],
+   "why": "the /s/ hisses from here; 'same' 0.22 s late"
+  },
+  {
+   "section": "ch2",
+   "text": "Where there's life, there's hope",
+   "words": [
+    163.03,
+    null,
+    null,
+    null,
+    165.09
+   ],
+   "why": "'Where' 0.13 s late against the four other repeats; the /h/ of 'hope' hisses about 0.15 s before the tick (on the vowel): the same in all six"
+  },
+  {
+   "section": "ch2",
+   "text": "Where there's life, there's hope",
+   "nth": 1,
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    178.49
+   ],
+   "why": "the /h/ of 'hope' hisses about 0.15 s before the tick (on the vowel): the same in all six"
   },
   {
    "section": "ch2",
    "text": "Rise to the occasion, humanity",
-   "words": [null, null, null, null, 186.96],
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    186.96
+   ],
    "why": "'humanity' was interpolated to 187.22. 'occasion' ends at 186.5, the stem is silent (-48 to -62 dB) from 186.56 to 186.88, and 'humanity' enters at 186.96-187.04 (-30, -17 dB); the forced aligner hears it at 186.92 (p 0.90)."
   },
   {
    "section": "ch2",
    "text": "And win",
-   "words": [189.98, 190.36],
+   "words": [
+    189.98,
+    190.36
+   ],
    "why": "The repeat template put 'And' at 187.63, at the start of the held 'humanity'. Under the continuous choir the stem has no gap before 'And'; the forced aligner on 186.8-191.0 hears and 189.98, win 190.32, unprompted Whisper ends 'humanity' and has 'win' at 190.23 (+0.12 s bias), and the stem dips at 190.32 and rises at 190.40 for 'win'; Suno's stamp is 189.81. 'And' sits 0.38 s before 'win', as in ch1 (0.36 s)."
+  },
+  {
+   "section": "bridge",
+   "text": "Bathe the children, read the books, play some tennis, teach, and sing",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    201.81
+   ],
+   "why": "the /s/ hisses from 201.81"
+  },
+  {
+   "section": "prayer",
+   "text": "And shamed for how wrong we were",
+   "words": [
+    null,
+    222.11,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 222.11"
   },
   {
    "section": "final",
    "text": "Where there's life, there's hope!",
-   "words": [241.86, null, null, null, null],
-   "why": "CTC put 'Where' at 241.68, where the stem is still silent (-60 to -50 dB to 241.82; the key change's hit is in the band, not the voice). The voice rises at 241.86-241.94 (-36, -28, -19 dB). The forced aligner's guess is weak (p 0.01)."
+   "words": [
+    241.86,
+    null,
+    null,
+    null,
+    243.92
+   ],
+   "why": "CTC put 'Where' at 241.68, where the stem is still silent (-60 to -50 dB to 241.82; the key change's hit is in the band, not the voice). The voice rises at 241.86-241.94 (-36, -28, -19 dB). The forced aligner's guess is weak (p 0.01).; the /h/ of 'hope' hisses about 0.15 s before the tick (on the vowel): the same in all six"
+  },
+  {
+   "section": "final",
+   "text": "We can un-write a fate already written",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    250.62,
+    null
+   ],
+   "why": "the final's 'already' was ticked on its last syllable, 0.66 s late: the note changes at 250.62 (ch1's spacing from 'fate' gives 250.70, Whisper 250.43)"
+  },
+  {
+   "section": "final",
+   "text": "If we lift up our voice!",
+   "words": [
+    null,
+    null,
+    null,
+    253.28,
+    null,
+    null
+   ],
+   "why": "'up' opens at the dip at 253.28"
+  },
+  {
+   "section": "final",
+   "text": "Where there's life, there's hope!",
+   "nth": 1,
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    257.54
+   ],
+   "why": "the /h/ of 'hope' hisses about 0.15 s before the tick (on the vowel): the same in all six"
   },
   {
    "section": "final",
    "text": "And win!",
-   "words": [272.4, 273.38],
+   "words": [
+    272.4,
+    273.38
+   ],
    "why": "Gap-filled at 272.46 / 273.34. The stem is silent (-55 to -67 dB) from 271.0 to 272.3; 'And' rises at 272.36-272.40 (-49, -27 dB); 'win' after the dip at 273.20-273.36 (-40 to -47 dB), the vowel from 273.44. The forced aligner: and 272.46 (p 0.59), win 273.34; Suno's stamp is 272.31."
   },
   {
    "section": "outro",
    "text": "And win.",
-   "words": [280.92, 282.06],
+   "words": [
+    280.92,
+    282.06
+   ],
    "why": "The whisper: gap-filled at 281.18 with low confidence (0.44). The stem is silent (-57 to -65 dB) to 280.82 and the breathy 'And' rises at 280.86-280.98 (-47, -36, -29 dB); 'win' after the dip at 282.02 (-28 dB), rising at 282.06. The forced aligner: and 280.98 (p 0.17), win 282.10 (p 0.11); Suno's stamp is 280.85."
   }
  ]

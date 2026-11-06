@@ -1,7 +1,526 @@
 {
-  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem and cross-checked with the take's line stamps. null keeps the model's time.",
-  "lines": [
-    { "section": "v1", "text": "Surely all the wisest minds up there must build them too", "words": [49.62, null, null, null, null, null, null, null, null, null, null], "why": "'Surely' was interpolated at 49.24, in the gap before the line; the sung line's harmonics begin at 49.62 and run unbroken into 'all' (50.36); the line stamp says 49.63" },
-    { "section": "v2", "text": "Never counted stones at all, just built their lives up there", "words": [61.45, null, null, null, null, null, null, null, null, null, null], "why": "'Never' was interpolated at 61.25, before any vocal energy; the voice enters at 61.45 (harmonic onset), 'counted' follows at 62.00; the line stamp says 61.60" }
-  ]
+ "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem and cross-checked with the take's line stamps. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "Once, around a faraway star, there lived a people of birds.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    7.21,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "intro",
+   "text": "Two. Three. Five. Seven. Never four. Never six.",
+   "words": [
+    null,
+    null,
+    null,
+    19.13,
+    null,
+    null,
+    null,
+    20.86
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "intro",
+   "text": "To a bird, that wasn't a rule. It just felt... correct.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    27.72,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "Lying on the hill with you, counting up the stars",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    35.78
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "Every one's a world out there with wiser minds than ours",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    42.07
+   ],
+   "why": "the vowel opens at 42.07"
+  },
+  {
+   "section": "v1",
+   "text": "Two and three and five and seven, eleven's right and true",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    44.9,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "Surely all the wisest minds up there must build them too",
+   "words": [
+    49.5,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'Surely' was interpolated at 49.24, in the gap before the line; the sung line's harmonics begin at 49.62 and run unbroken into 'all' (50.36); the line stamp says 49.63; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
+   "text": "Oh, I think the sky is full of minds that never cared",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    57.7,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'is' /z/ runs into the /f/ from 57.63: the boundary at 57.70"
+  },
+  {
+   "section": "v2",
+   "text": "Never counted stones at all, just built their lives up there",
+   "words": [
+    61.45,
+    null,
+    62.6,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'Never' was interpolated at 61.25, before any vocal energy; the voice enters at 61.45 (harmonic onset), 'counted' follows at 62.00; the line stamp says 61.60; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
+   "text": "Knowing's not the same as caring. They just don't care to count.",
+   "words": [
+    null,
+    null,
+    null,
+    74.61,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch1",
+   "text": "Smart is how you steer",
+   "words": [
+    79.23,
+    null,
+    null,
+    null,
+    80.57
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch1",
+   "text": "It's not where you steer to",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    83.16,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch1",
+   "text": "They're not aiming where we're aiming",
+   "words": [
+    null,
+    null,
+    91.19,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens after the /t/'s dip at the end of 'not' (91.18 and 156.87 on the stem); the two choruses agree there at 65.69, where the old ticks were 0.09 s early here and 0.11 s late there"
+  },
+  {
+   "section": "ch1",
+   "text": "Oh, they're not aiming where we're aiming",
+   "words": [
+    null,
+    null,
+    null,
+    97.15,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens after the /t/'s dip at the end of 'not' (91.18 and 156.87 on the stem); the two choruses agree there at 65.69, where the old ticks were 0.09 s early here and 0.11 s late there"
+  },
+  {
+   "section": "v3",
+   "text": "But look how far we've come, love, ninety-one once fooled us all",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    106.71,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "Till someone laid out seven rows of thirteen, wall to wall",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    110.58,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "Two clever birds can read the winds the same, and still they part",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    123.11,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "One flies off to the river, one flies home. Smart's not the heart.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    130.48,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "We agree on nests because we hatched with the same hearts inside",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    135.81,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "Wisdom sharpens up the answer. It's the heart that picks the side.",
+   "words": [
+    null,
+    139.7,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    143.32
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch2",
+   "text": "Smart is how you steer",
+   "words": [
+    144.9,
+    null,
+    null,
+    null,
+    146.24
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch2",
+   "text": "It's not where you steer to",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    148.85,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch2",
+   "text": "They're not aiming where we're aiming",
+   "words": [
+    null,
+    null,
+    156.88,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens after the /t/'s dip at the end of 'not' (91.18 and 156.87 on the stem); the two choruses agree there at 65.69, where the old ticks were 0.09 s early here and 0.11 s late there"
+  },
+  {
+   "section": "ch2",
+   "text": "Oh, they're not aiming where we're aiming",
+   "words": [
+    null,
+    null,
+    null,
+    162.84,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens after the /t/'s dip at the end of 'not' (91.18 and 156.87 on the stem); the two choruses agree there at 65.69, where the old ticks were 0.09 s early here and 0.11 s late there"
+  },
+  {
+   "section": "bridge",
+   "text": "See that little yellow star? The blue world, number three?",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    169.7,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "bridge",
+   "text": "They're growing minds from numbers there, as smart as minds can be",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    177.74,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'is' /z/ runs into the /sm/ from 177.70: the boundary at 177.74"
+  },
+  {
+   "section": "bridge",
+   "text": "And they're hoping if it's smart enough, it's bound to love them too",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    182.08,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'is' /z/ runs into the /sm/ from 182.05: the boundary at 182.08"
+  },
+  {
+   "section": "bridge",
+   "text": "Oh, love. That's just like hoping it would count the stones like you.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    190.33,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch3",
+   "text": "Smart is how you steer",
+   "words": [
+    205.71,
+    null,
+    null,
+    null,
+    207.04
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch3",
+   "text": "It's not where you steer to",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    209.68,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch3",
+   "text": "It's not aiming where you're aiming",
+   "words": [
+    null,
+    null,
+    217.8,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens at the dip at 217.80"
+  },
+  {
+   "section": "outro",
+   "text": "...I hope so.",
+   "words": [
+    234.7,
+    null,
+    235.0
+   ],
+   "why": "the film's last words, out of silence: the voice comes up at 234.70, the /s/ of 'so.' hisses from 235.00"
+  }
+ ]
 }

@@ -1,15 +1,374 @@
 {
-  "note": "Word starts for words neither model placed (interp/grid/onset-only), read off the vocal stem's band energies (consonant closures and bursts, onsets out of silence) and checked against Whisper's times (+0.12 s, the run's measured ASR bias). This take's choruses aren't copy-paste (strings vs choir), so twins are used only as a cross-check. null keeps the model's time.",
-  "lines": [
-    { "section": "intro", "text": "One way it could go. Only the ending is a prediction.", "words": [null, null, null, null, null, null, null, null, 15.62, null, null], "why": "'is' was interpolated at 15.17. After 'ending' the voice's mid band rises again at 15.66 and the 'z' hiss peaks at 15.78-15.86, just before CTC's 'a' (15.90)" },
-    { "section": "v1", "text": "The birds keep singing, the sun still climbs the sky", "words": [38.88, 39.06, 39.42, 39.82, 42.44, null, null, null, null, null], "why": "the first five words were interpolated. The voice comes out of silence at 38.86 ('The'); the 'b' closure (38.94-39.02) bursts at 39.06; the 'k' aspiration of 'keep' is the high-band spike at 39.42; the 's' of 'singing' hisses from 39.82; after a silence (41.8-42.4) 'the' starts at 42.44, just before the 's' of 'sun' (ASR 42.65). Whisper (+0.12): 38.71, 39.07, 39.49, 39.85" },
-    { "section": "v1", "text": "The factories hum, the androids work the line", "words": [47.02, null, null, 49.9, null, null, null, null], "why": "both 'the's were interpolated. The first comes out of a dip at 46.86-47.02, right before the 'f' hiss of CTC's 'factories' (47.22); the second comes out of the near-silence after 'hum' at 49.88-49.96, before CTC's 'androids' (50.14)" },
-    { "section": "ch1", "text": "But it doesn't last much longer anyway", "words": [110.96, 111.16, 111.34, 112.02, 112.56, 113.12, 114.2], "why": "the forced aligner placed it, but a section-offset check moved it to the grid. The stem agrees with the forced alignment: 'But' rises at 110.96, 'it' is the strong onset at 111.16, and 'anyway' comes out of the dip at 114.16. Whisper (+0.12): it 111.16, doesn't 111.38, last 112.06, much 112.48, longer 113.02. ch2's twin matches 'it' at 111.27 (ncc 0.67)" },
-    { "section": "v3", "text": "A week with ribosomes, the tiny factories in cells, then it never needs them again", "words": [null, null, null, null, null, null, null, null, null, 130.06, null, null, null, null, null], "why": "'then' was interpolated at 128.80, inside a silence (128.4-130.0). The soft 'th' is the mid/high burst at 130.02-130.10, before CTC's 'it' (130.62); Whisper heard a word at 130.10" },
-    { "section": "ch2", "text": "But it doesn't last much longer anyway", "words": [178.02, null, null, null, null, null, null], "why": "'But' was interpolated at 177.62. The voice rises out of a dip at 178.02, 0.26 s before CTC's 'it' (178.28, which Whisper confirms)" },
-    { "section": "br", "text": "A hotter world sheds heat faster", "words": [186.1, 186.28, null, null, null, null], "why": "'A hotter' was interpolated at 185.19, inside a silence. The voice comes out of silence at 186.08-186.12, the breathy 'h' of 'hotter' lifts the high band at 186.24-186.32, then CTC's 'world' (186.74). Whisper (+0.12): A 185.94, hot 186.34" },
-    { "section": "br", "text": "Probes to every star", "nth": 0, "words": [210.29, null, null, 213.06], "why": "'Probes' and 'star' were interpolated, inside a wall of choir with no clear onsets for 'Probes'. Whisper (+0.12) puts 'Probes' at 210.29; the 'st' of 'star' is the high-band rise at 213.02-13.32 after CTC's 'every' (212.54); Whisper: star 213.01" },
-    { "section": "br", "text": "Probes to every star", "nth": 1, "words": [218.62, 219.2, 219.5, 219.8], "why": "an onset fit (219.00/219.59/219.77/221.31) only. In the stem a new syllable rises at 218.62 out of the dip at 218.42 (the stamp says 218.62); the 't' of 'to' bursts at 219.14; 'every' rises at 219.50; 'star' comes out of the dip at 219.68-219.74. Whisper (+0.12): to 219.27, every 219.55" },
-    { "section": "bd", "text": "But they'll wish we'd never been at all", "words": [251.44, null, null, null, null, null, null, null], "why": "'But' was interpolated at 250.72, on the held 'all' of the previous line. After a dip (251.02-251.38) the voice rises at 251.44, before CTC's 'they'll' (251.60)" }
-  ]
+ "note": "Word starts for words neither model placed (interp/grid/onset-only), read off the vocal stem's band energies (consonant closures and bursts, onsets out of silence) and checked against Whisper's times (+0.12 s, the run's measured ASR bias). This take's choruses aren't copy-paste (strings vs choir), so twins are used only as a cross-check. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "One way it could go. Only the ending is a prediction.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    15.62,
+    null,
+    null
+   ],
+   "why": "'is' was interpolated at 15.17. After 'ending' the voice's mid band rises again at 15.66 and the 'z' hiss peaks at 15.78-15.86, just before CTC's 'a' (15.90)"
+  },
+  {
+   "section": "v1",
+   "text": "The birds keep singing, the sun still climbs the sky",
+   "words": [
+    38.88,
+    39.06,
+    39.42,
+    39.82,
+    42.44,
+    42.5,
+    null,
+    null,
+    null,
+    44.37
+   ],
+   "why": "the first five words were interpolated. The voice comes out of silence at 38.86 ('The'); the 'b' closure (38.94-39.02) bursts at 39.06; the 'k' aspiration of 'keep' is the high-band spike at 39.42; the 's' of 'singing' hisses from 39.82; after a silence (41.8-42.4) 'the' starts at 42.44, just before the 's' of 'sun' (ASR 42.65). Whisper (+0.12): 38.71, 39.07, 39.49, 39.85; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v1",
+   "text": "The factories hum, the androids work the line",
+   "words": [
+    47.02,
+    47.1,
+    null,
+    49.9,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "both 'the's were interpolated. The first comes out of a dip at 46.86-47.02, right before the 'f' hiss of CTC's 'factories' (47.22); the second comes out of the near-silence after 'hum' at 49.88-49.96, before CTC's 'androids' (50.14); the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
+   "text": "Every thought now understood, it writes a smarter self, refined",
+   "words": [
+    null,
+    68.89,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    72.106,
+    null
+   ],
+   "why": "the /s/ of 'self' hisses from 72.11; tick on the vowel; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v2",
+   "text": "Smarter, and again, and again",
+   "words": [
+    75.069,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sm/ of 'Smarter' hisses from 75.07, 0.13 s before the tick"
+  },
+  {
+   "section": "v2",
+   "text": "It looks at our reactors and sees inelegance",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    84.68,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch1",
+   "text": "But it doesn't last much longer anyway",
+   "words": [
+    110.96,
+    111.16,
+    111.34,
+    112.02,
+    112.56,
+    113.12,
+    114.2
+   ],
+   "why": "the forced aligner placed it, but a section-offset check moved it to the grid. The stem agrees with the forced alignment: 'But' rises at 110.96, 'it' is the strong onset at 111.16, and 'anyway' comes out of the dip at 114.16. Whisper (+0.12): it 111.16, doesn't 111.38, last 112.06, much 112.48, longer 113.02. ch2's twin matches 'it' at 111.27 (ncc 0.67)"
+  },
+  {
+   "section": "v3",
+   "text": "A week with ribosomes, the tiny factories in cells, then it never needs them again",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    126.77,
+    130.06,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'then' was interpolated at 128.80, inside a silence (128.4-130.0). The soft 'th' is the mid/high burst at 130.02-130.10, before CTC's 'it' (130.62); Whisper heard a word at 130.10; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "Diamond-hard machines the size of cells, a copy every hour, and then",
+   "words": [
+    null,
+    null,
+    null,
+    138.42,
+    null,
+    139.26,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "v3",
+   "text": "Coils in shapes no human mind could ever dream to draw",
+   "words": [
+    null,
+    null,
+    144.242,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 144.24; tick on the vowel, 0.2 s late"
+  },
+  {
+   "section": "v3",
+   "text": "Fusion power like the sun's, and heat's the only wall",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    152.58,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch2",
+   "text": "The world goes on without you, just a little while",
+   "words": [
+    164.02,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "ch1's first stripes + 67.32: 0.10 s late against the rest of the line"
+  },
+  {
+   "section": "ch2",
+   "text": "The world doesn't end when you die",
+   "words": [
+    171.18,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'The' sat 0.06 s before 'world'; ch1's spacing (0.24 s) and the stripes starting at 171.2 put it at 171.18"
+  },
+  {
+   "section": "ch2",
+   "text": "But it doesn't last much longer anyway",
+   "words": [
+    178.02,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'But' was interpolated at 177.62. The voice rises out of a dip at 178.02, 0.26 s before CTC's 'it' (178.28, which Whisper confirms)"
+  },
+  {
+   "section": "br",
+   "text": "A hotter world sheds heat faster",
+   "words": [
+    186.1,
+    186.28,
+    null,
+    187.46,
+    null,
+    null
+   ],
+   "why": "'A hotter' was interpolated at 185.19, inside a silence. The voice comes out of silence at 186.08-186.12, the breathy 'h' of 'hotter' lifts the high band at 186.24-186.32, then CTC's 'world' (186.74). Whisper (+0.12): A 185.94, hot 186.34; the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br",
+   "text": "So it lets the Earth get hot",
+   "words": [
+    190.143,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ of 'So' hisses from 190.14"
+  },
+  {
+   "section": "br",
+   "text": "Solar panels where the wheat once grew",
+   "words": [
+    201.39,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "br",
+   "text": "Probes to every star",
+   "nth": 0,
+   "words": [
+    210.29,
+    211.993,
+    null,
+    213.06
+   ],
+   "why": "'Probes' and 'star' were interpolated, inside a wall of choir with no clear onsets for 'Probes'. Whisper (+0.12) puts 'Probes' at 210.29; the 'st' of 'star' is the high-band rise at 213.02-13.32 after CTC's 'every' (212.54); Whisper: star 213.01; the /t/ hisses from 211.99 (Whisper 212.09, +0.1); tick 0.17 s late"
+  },
+  {
+   "section": "br",
+   "text": "Probes to every star",
+   "nth": 1,
+   "words": [
+    218.62,
+    219.042,
+    219.5,
+    219.8
+   ],
+   "why": "an onset fit (219.00/219.59/219.77/221.31) only. In the stem a new syllable rises at 218.62 out of the dip at 218.42 (the stamp says 218.62); the 't' of 'to' bursts at 219.14; 'every' rises at 219.50; 'star' comes out of the dip at 219.68-219.74. Whisper (+0.12): to 219.27, every 219.55; the /t/ hisses from 219.05 (Whisper 219.15, +0.1); tick 0.15 s late"
+  },
+  {
+   "section": "br",
+   "text": "Probes to every star",
+   "nth": 2,
+   "words": [
+    null,
+    226.08,
+    null,
+    null
+   ],
+   "why": "Whisper 226.18 (+0.1), the same /t/ as the other two; tick 0.16 s late"
+  },
+  {
+   "section": "bd",
+   "text": "Somewhere far, some aliens who got their AI right",
+   "words": [
+    228.12,
+    null,
+    230.32,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "bd",
+   "text": "Will find a wall of eaten stars across their night",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    238.33,
+    null,
+    null,
+    null
+   ],
+   "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "bd",
+   "text": "That we never meant to waste it all",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    247.078,
+    247.38
+   ],
+   "why": "after 'waste's /st/ the vowel of 'it' starts at 247.08 and the pitch step to 'all' is at 247.38; both ticks a word late"
+  },
+  {
+   "section": "bd",
+   "text": "But they'll wish we'd never been at all",
+   "words": [
+    251.44,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'But' was interpolated at 250.72, on the held 'all' of the previous line. After a dip (251.02-251.38) the voice rises at 251.44, before CTC's 'they'll' (251.60)"
+  }
+ ]
 }

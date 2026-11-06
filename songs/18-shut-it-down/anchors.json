@@ -3,118 +3,410 @@
  "lines": [
   {
    "section": "intro",
+   "text": "The race to build an AI smarter than every human being alive?",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    5.8,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sm/ hisses from 5.80"
+  },
+  {
+   "section": "intro",
    "text": "Shut it down!",
    "nth": 0,
-   "words": [11.82, null, 12.48],
+   "words": [
+    11.82,
+    null,
+    12.48
+   ],
    "why": "The crowd's first chant. The 'Sh' fricative rises out of the crowd's hum at 11.82 (3-10 kHz -44 -> -28 dB at 11.82-11.84) and runs to 12.06; CTC put 'Shut' at 11.94 inside it (p 0.32). The 'd' burst of 'down' is at 12.48 (high band -35 -> -26 dB); CTC 12.46."
   },
   {
    "section": "intro",
    "text": "Shut it down!",
    "nth": 1,
-   "words": [15.88, 16.28, 16.54],
+   "words": [
+    15.88,
+    16.28,
+    16.54
+   ],
    "why": "The second chant after the pause. The stem is silent to 15.84 (-65 dB); the 'Sh' starts at 15.86-15.88 (-48 -> -36 dB) and runs, with a dip, to 16.12. CTC put 'Shut' 0.18 s late at 16.06 (p 0.27). 'it' after the vowel's dip at 16.26; 'down' is the 'd' burst after the gap 16.48-16.52."
   },
   {
    "section": "v1",
    "text": "It's not one reckless company, it's not one rogue lab",
-   "words": [20.38, null, null, null, null, null, null, null, null, null],
+   "words": [
+    20.38,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
    "why": "A breath 20.16-20.32 (broadband, no harmonics), a dip at 20.34-20.36, and the voice from 20.38 (-36 -> -23 dB). CTC 20.44."
   },
   {
    "section": "pre1",
+   "text": "If not now, then when?",
+   "words": [
+    null,
+    null,
+    null,
+    41.54,
+    null
+   ],
+   "why": "'then' sat in the note before it, 0.38 s early: the block starts at 41.56 after the gap, as at 93.50 in pre 2 (pre 2 = pre 1 + 51.98)"
+  },
+  {
+   "section": "pre1",
    "text": "It doesn't take a miracle",
-   "words": [44.58, null, null, null, null],
+   "words": [
+    44.58,
+    null,
+    null,
+    null,
+    null
+   ],
    "why": "'who?' is held to 44.54; the stem dips at 44.56 (-34 dB) and 'It' starts at 44.58 (-29 -> -20 dB). CTC 44.64."
   },
   {
    "section": "pre1",
    "text": "Just a world that wants to live, and that means you",
-   "words": [46.44, null, null, null, null, null, null, null, null, null, null],
+   "words": [
+    46.44,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
    "why": "'miracle' decays to 46.36; the 'J' frication rises from 46.42 (3-10 kHz -53 -> -37 dB by 46.48) into the vowel at 46.56. CTC put 'Just' on the vowel (46.56)."
   },
   {
    "section": "chorus1",
    "text": "Shut it down! (Shut it down!)",
    "nth": 0,
-   "words": [52.18, 52.56, 52.84, 53.25, 53.5, 53.86],
+   "words": [
+    52.18,
+    52.56,
+    52.84,
+    53.25,
+    53.5,
+    53.86
+   ],
    "why": "The narrator leads, the crowd answers. 'Sh' 52.18-52.34 (out of the held 'you'; high band -38 -> -26 dB); 'it' at the 't' noise 52.55; the 'd' of 'down' on the downbeat (52.84; Whisper 52.78). The echo's 'Sh' 53.24-53.36 (Whisper 53.30), 'it' in its vowel run 53.44-53.60, the gap 53.62-53.82 and the 'd' at 53.86 (Whisper 53.88). CTC p 0.01-0.17 had 'it' (53.72) in the gap."
+  },
+  {
+   "section": "chorus1",
+   "text": "Every AI chip where we can see it",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    56.22,
+    null
+   ],
+   "why": "the /s/ hisses from 56.22 (Whisper 56.22)"
   },
   {
    "section": "chorus1",
    "text": "Shut it down! (Shut it down!)",
    "nth": 1,
-   "words": [56.84, 56.96, 57.06, 57.22, 57.46, 57.84],
+   "words": [
+    56.84,
+    56.96,
+    57.06,
+    57.22,
+    57.46,
+    57.84
+   ],
    "why": "The narrator's chant is fast here: a short 'Sh' at 56.84-56.88 right after 'see it', 'it' and 'down' in the voiced run to 57.20 (Whisper 56.82 / 57.00); the crowd's echo 'Sh' 57.22-57.36 (Whisper 57.30), 'it' in the vowel 57.40-57.60, the gap 57.62-57.82, 'down' at the 'd' 57.84 (Whisper 57.84). CTC had 'it' and 'down!' 40 ms apart."
   },
   {
    "section": "chorus1",
    "text": "Shut it down! (Shut it down!) (Shut it down!)",
-   "words": [64.24, 64.5, 64.82, 65.18, 65.48, 65.82, 66.24, 66.5, 66.8],
+   "words": [
+    64.24,
+    64.5,
+    64.82,
+    65.18,
+    65.48,
+    65.82,
+    66.24,
+    66.5,
+    66.8
+   ],
    "why": "The take sings the third chant three times (Whisper hears all three: 64.18, 65.34, 66.34). 'Sh' 64.24 (out of silence, -57 -> -27 dB in 3-10 kHz), the gap 64.66-64.80, the 'd' 64.82 (the narrator holds 'down' to 66.5 over the crowd); the crowd's 'Sh' 65.18-65.36 and 'd' 65.82; then 'Sh' 66.24-66.36 and 'd' 66.80. Each pair is 0.6 s apart, two beats after the last, as in chorus 2. CTC (p 0.00-0.29) put 'it' at 65.42 and 'down' at 65.86."
+  },
+  {
+   "section": "v2",
+   "text": "World War Two: sixty million served, six hundred thousand planes",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    74.21,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 74.21"
+  },
+  {
+   "section": "v2",
+   "text": "To win that war. And this won't cost one percent of the same",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    79.41
+   ],
+   "why": "the /s/ hisses from 79.41"
+  },
+  {
+   "section": "rules",
+   "text": "A new recipe for smarter AI? Don't publish that.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    89.64,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sm/ hisses from 89.64"
+  },
+  {
+   "section": "pre2",
+   "text": "If not us, then who?",
+   "words": [
+    null,
+    null,
+    null,
+    95.52,
+    null
+   ],
+   "why": "(Whisper 0.3) the block starts at 95.52 after the gap, 0.18 s after the tick; pre 1's 'then' + 51.94"
   },
   {
    "section": "pre2",
    "text": "It doesn't take a miracle",
-   "words": [96.48, null, null, null, null],
+   "words": [
+    96.48,
+    null,
+    null,
+    null,
+    null
+   ],
    "why": "The stem rises out of a quiet stretch at 96.48 (-44 -> -32 -> -22 dB by 96.54). CTC 96.58."
+  },
+  {
+   "section": "pre2",
+   "text": "Just a world that wants to live, and that means you",
+   "words": [
+    98.38,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the rest of the line is pre 1's + 51.94; the /j/ opens at 98.38"
   },
   {
    "section": "chorus2",
    "text": "Shut it down! (Shut it down!)",
    "nth": 0,
-   "words": [104.09, 104.44, 104.72, 105.12, 105.38, 105.74],
+   "words": [
+    104.09,
+    104.44,
+    104.72,
+    105.12,
+    105.38,
+    105.74
+   ],
    "why": "As chorus 1, one bar-cycle later: 'Sh' 104.09-104.26 (-38 -> -27 dB in 3-10 kHz), 'it' 104.44, the gap 104.56-104.70, 'd' 104.72 (CTC 104.72); the echo's 'Sh' 105.12-105.28 (Whisper 105.17), 'it' 105.38, the gap 105.54-105.72, 'd' 105.74 (CTC 105.74). CTC put the lead's 'Shut' at 104.22 (p 0.03)."
+  },
+  {
+   "section": "chorus2",
+   "text": "Every AI chip where we can see it",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    108.1,
+    null
+   ],
+   "why": "the /s/ hisses from 108.10"
   },
   {
    "section": "chorus2",
    "text": "Shut it down! (Shut it down!)",
    "nth": 1,
-   "words": [108.74, 108.86, 108.96, 109.1, 109.36, 109.72],
+   "words": [
+    108.74,
+    108.86,
+    108.96,
+    109.1,
+    109.36,
+    109.72
+   ],
    "why": "As chorus 1's second chant: the narrator's short 'Sh' at 108.74 just after 'see it', 'it' and 'down' fast in the voiced run; the crowd's 'Sh' 109.10-109.24 (Whisper 109.19, CTC 109.20), 'it' 109.36, the gap 109.54-109.70, 'd' 109.72 (CTC 109.70). CTC had the narrator's 'it' and 'down!' 40 ms apart."
   },
   {
    "section": "chorus2",
    "text": "Shut it down! (Shut it down!) (Shut it down!)",
-   "words": [116.08, 116.36, 116.68, 117.06, 117.36, 117.66, 118.06, 118.36, 118.66],
+   "words": [
+    116.08,
+    116.36,
+    116.68,
+    117.06,
+    117.36,
+    117.66,
+    118.06,
+    118.36,
+    118.66
+   ],
    "why": "Three chants, clearest here (Whisper 115.67 / 117.13 / 118.15): 'Sh' 116.08-116.22, gap 116.52-116.66, 'd' 116.68; 'Sh' 117.06-117.20, 'd' 117.66-117.70; 'Sh' 118.06-118.20, gap 118.46-118.62, 'd' 118.66. The aligner gap-filled this line on the grid (p 0.16-0.73) with 'it' at 118.44."
   },
   {
    "section": "bridge",
    "text": "You don't have to agree on jobs",
-   "words": [124.88, null, null, null, null, null, null],
+   "words": [
+    124.88,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
    "why": "The held 'breathe' ends at 124.65; silence to 124.86; 'You' starts at 124.88 (the forced aligner on the line: 124.90, p 0.87). The aligner had interpolated it to 124.52, inside the held note."
   },
   {
    "section": "chorus3",
    "text": "Shut it down! (Shut it down!)",
    "nth": 0,
-   "words": [157.71, 158.04, 158.34, 158.67, 158.98, 159.34],
+   "words": [
+    157.71,
+    158.04,
+    158.34,
+    158.67,
+    158.98,
+    159.34
+   ],
    "why": "As chorus 1: 'Sh' 157.71-157.88 (-41 -> -30 dB in 3-10 kHz), gap 158.18-158.32, 'd' 158.34 (CTC 158.32); the echo's 'Sh' 158.67-158.86 (Whisper 158.75), gap 159.16-159.30, 'd' 159.34 (CTC 159.30). CTC put 'Shut' at 157.80."
+  },
+  {
+   "section": "chorus3",
+   "text": "Every AI chip where we can see it",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    161.66,
+    null
+   ],
+   "why": "chorus 2's hiss + 53.56"
   },
   {
    "section": "chorus3",
    "text": "Shut it down! (Shut it down!)",
    "nth": 1,
-   "words": [162.3, 162.42, 162.52, 162.66, 162.96, 163.26],
+   "words": [
+    162.3,
+    162.42,
+    162.52,
+    162.66,
+    162.96,
+    163.26
+   ],
    "why": "As chorus 1's second chant: the narrator's short 'Sh' at 162.30 (-37 -> -33 dB) after 'see it', 'down' at 162.52 (CTC); the crowd's 'Sh' 162.66-162.80 (Whisper 162.73, CTC 162.74), the gap 163.14-163.24, 'd' 163.26 (CTC 163.24). The aligner had interpolated the narrator's 'Shut' and 'it'."
   },
   {
    "section": "chorus3",
    "text": "Shut it down! (Shut it down!) (Shut it down!)",
-   "words": [169.54, 169.86, 170.14, 170.56, 170.86, 171.14, 171.52, 171.84, 172.22],
+   "words": [
+    169.54,
+    169.86,
+    170.14,
+    170.56,
+    170.86,
+    171.14,
+    171.52,
+    171.84,
+    172.22
+   ],
    "why": "Three chants under the narrator's held 'down' (170.2-171.7): 'Sh' 169.54-169.68, gap 170.00-170.12, 'd' 170.14 (CTC 170.12); the crowd's 'Sh' 170.56-170.68 (CTC 170.60), 'd' 171.14; the third 'Sh' 171.52 is faint (-35 dB) and its 'd' (172.22) is placed two beats after the second, as in choruses 1 and 2 (their third 'd' falls 0.26-0.34 s before 'And'). The aligner had interpolated the last words."
   },
   {
    "section": "outro",
    "text": "Vote in the primaries.",
-   "words": [184.4, null, null, null],
+   "words": [
+    184.4,
+    null,
+    null,
+    null
+   ],
    "why": "Silence to 184.36 (-75 dB); the 'V' rises at 184.38-184.40 (-47 -> -33 dB). CTC 184.46."
   },
   {
    "section": "outro",
    "text": "March, lawfully and loudly.",
-   "words": [null, 186.74, null, null],
+   "words": [
+    null,
+    186.74,
+    null,
+    null
+   ],
    "why": "Silence 186.40-186.70 (-60 dB); 'lawfully' starts at 186.72-186.74 (-46 -> -29 dB), three syllables to 187.4. CTC 186.80 (Whisper 185.93, wrong)."
   }
  ]

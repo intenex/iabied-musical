@@ -1,6 +1,234 @@
 {
-  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms and pitch tracks of the vocal stem, cross-checked with the take's line stamps. null keeps the model's time.",
-  "lines": [
-    { "section": "coda", "text": "It won't carry on our story. It won't know what we were.", "words": [null, null, null, null, null, null, null, null, null, null, null, 176.5], "why": "'were.' was interpolated at 175.75, inside the held 'we'. The pitch track shows 'what' on E4-D#4 decaying to silence at 175.25, 'we' entering on F4 at 175.46 and held, then the step up to A#4 at 176.5: the second note is 'were'" }
-  ]
+ "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms and pitch tracks of the vocal stem, cross-checked with the take's line stamps. null keeps the model's time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "The reasons a superintelligent machine would surely keep us all around!",
+   "words": [
+    null,
+    null,
+    6.06,
+    6.2,
+    null,
+    null,
+    8.44,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "'superintelligent' opens on a long /s/ from 6.20 (the tick was on the vowel, 0.3 s late) with 'a' just before it; the /sh/ of 'surely' hisses from 8.44"
+  },
+  {
+   "section": "v1",
+   "text": "Oh, surely it will need us, for we run the power plants!",
+   "words": [
+    null,
+    17.11,
+    null,
+    null,
+    null,
+    null,
+    18.6,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ and /f/ hiss from here; 'us,' /s/ runs into the /f/: the /f/ proper starts about 18.60"
+  },
+  {
+   "section": "v2",
+   "text": "But surely it will trade with us, the way that nations do!",
+   "words": [
+    null,
+    32.51,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 32.51"
+  },
+  {
+   "section": "v3",
+   "text": "Then surely it will keep us as its pets, the way we keep our cats!",
+   "words": [
+    null,
+    52.81,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 52.81"
+  },
+  {
+   "section": "v4",
+   "text": "Then surely it will leave us Earth and take the rest of space!",
+   "words": [
+    null,
+    66.46,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 66.46"
+  },
+  {
+   "section": "ch",
+   "text": "We would not be its favorite things!",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    91.28,
+    null
+   ],
+   "why": "the /f/ hisses from 91.28"
+  },
+  {
+   "section": "patter",
+   "text": "Smart is not the same as good!",
+   "words": [
+    97.0,
+    null,
+    null,
+    null,
+    98.09,
+    null,
+    null
+   ],
+   "why": "the /sm/ and /s/ hiss from here"
+  },
+  {
+   "section": "patter",
+   "text": "Smart is not the same as good!",
+   "nth": 1,
+   "words": [
+    103.87,
+    null,
+    null,
+    null,
+    104.95,
+    null,
+    null
+   ],
+   "why": "the /sm/ and /s/ hiss from here"
+  },
+  {
+   "section": "final",
+   "text": "We would not be its favorite things!",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    139.47,
+    140.48
+   ],
+   "why": "the /f/ hisses from 139.47; 'things' opens at 140.48 (Whisper 0.3)"
+  },
+  {
+   "section": "final",
+   "text": "We would not be its favorite things!",
+   "nth": 1,
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    143.14,
+    null
+   ],
+   "why": "the /f/ hisses from 143.14"
+  },
+  {
+   "section": "coda",
+   "text": "Will it laugh at a joke? Will it gasp at the stars?",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    157.09
+   ],
+   "why": "the /st/ hisses from 157.09"
+  },
+  {
+   "section": "coda",
+   "text": "Will it love a single soul the way you loved the ones who're yours?",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    159.7,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 159.70"
+  },
+  {
+   "section": "coda",
+   "text": "It won't carry on our story. It won't know what we were.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    176.5
+   ],
+   "why": "'were.' was interpolated at 175.75, inside the held 'we'. The pitch track shows 'what' on E4-D#4 decaying to silence at 175.25, 'we' entering on F4 at 175.46 and held, then the step up to A#4 at 176.5: the second note is 'were'"
+  }
+ ]
 }
