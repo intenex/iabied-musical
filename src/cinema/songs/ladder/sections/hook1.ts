@@ -72,7 +72,7 @@ const INTO_EXPOSURE = 1.5;
 /** the book's priced rungs: PAYOUT numerals above them (our arithmetic) stay hidden until struck (none are in hook 1) */
 const BOOK = 4;
 /** the shutter (fraction of a frame) for the fast crane into the cloud */
-const FAST_SHUTTER = 0.22;
+const FAST_SHUTTER = 0.35;
 /** the dark rungs' electrode embers (ld-ladder standby): the ladder visibly going on up into the cloud */
 const STANDBY = 0.85;
 /** exposure multiplier in the blackout (only the `??` is lit, so this lifts it alone) */
@@ -85,11 +85,14 @@ const AP = { wide: 0.035, mid: 0.05, rack: 0.075 };
  *  X5_RISE: S6 cranes this far (m) in ONE min-jerk move across the six words while the arrows chase up past it (it
  *           climbed in a step per word, 5.5 m); X5_LEAD/X5_LAND: s before the first word and after the last
  *  TOP_TILT: S7's tilt up into the black (m the aim rises at the ladder; the lens's pitch is eased evenly) */
-const TRILLION_PULL = { lead: 0.3, land: 0.05, back: 2.8, side: 1.3 };
+const TRILLION_PULL = { lead: 0.2, land: 0.05, back: 2.3, side: 1.05 };
 const X5_RISE = 2.6;
 const X5_LEAD = 0.1;
 const X5_LAND = 0.4;
-const TOP_TILT = 4.0;
+const TOP_TILT = 1.9;
+/** S4's crane up the dark rungs (sweep 8: 36-40 px a frame over 2 s): ONE min-jerk move from `lead` s after the 4th
+ *  "Climb" to `land` s before the cut to "In the dark"; `rise` m, the aim rising `aim` m more */
+const INTO_CRANE = { lead: 0.25, land: 0.05, rise: 2.3, aim: 0.6 };
 /** the lens's pitch toward (y above it, flat distance), so a tilt can be eased in angle rather than aim height */
 const pitchY = (y0: number, y1: number, flat: number, u: number) => flat * Math.tan(Math.atan2(y0, flat) + (Math.atan2(y1, flat) - Math.atan2(y0, flat)) * u);
 
@@ -156,11 +159,11 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
     case 'into': {
       // hold on the step to rung 5, then crane up the dark rungs (their electrodes glowing) as a TOP RUNG? `??`
       // sputters on at each one, to where the ladder vanishes into the cloud on "ends"
-      const e = easeInOutCubic(seg(t, T.nobody - 0.2, T.ends));
-      const y = 5.0 + 2.6 * e;
+      const e = ease(t, T.climb[3] + INTO_CRANE.lead, T.dark0 - INTO_CRANE.land);
+      const y = 5.0 + INTO_CRANE.rise * e;
       return portrait
-        ? { p: [1.2, y, 9.6 - 0.8 * e], tg: [1.0, y + 1.6 + 0.8 * e, 0], fov: 52, ap: AP.wide }
-        : { p: [0.9, y, 7.4 - 0.6 * e], tg: [0.7, y + 1.1 + 0.8 * e, 0], fov: 40, ap: AP.wide };
+        ? { p: [1.2, y, 9.6 - 0.8 * e], tg: [1.0, y + 1.6 + INTO_CRANE.aim * e, 0], fov: 52, ap: AP.wide }
+        : { p: [0.9, y, 7.4 - 0.6 * e], tg: [0.7, y + 1.1 + INTO_CRANE.aim * e, 0], fov: 40, ap: AP.wide };
     }
     case 'x5': {
       // climb with the chaser's head: arrow k sits between plate k and k+1
@@ -173,8 +176,8 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
       // under the climber on rung 5, tilting up the dark ladder into the black
       const e = ease(t, T.and, T.boom);
       return portrait
-        ? { p: [0.9, 4.4, 4.6], tg: [0.1, 4.4 + pitchY(2.0, 2.0 + TOP_TILT, 4.6, e), -0.5 * e], fov: 56, ap: AP.wide }
-        : { p: [1.1, 4.5, 4.2], tg: [0.1, 4.5 + pitchY(1.5, 1.5 + TOP_TILT, 4.2, e), -0.5 * e], fov: 46, ap: AP.wide };
+        ? { p: [0.9, 4.4, 4.6], tg: [0.1, 4.4 + pitchY(3.0, 3.0 + TOP_TILT, 4.6, e), -0.5 * e], fov: 56, ap: AP.wide }
+        : { p: [1.1, 4.5, 4.2], tg: [0.1, 4.5 + pitchY(2.3, 2.3 + TOP_TILT, 4.2, e), -0.5 * e], fov: 46, ap: AP.wide };
     }
     case 'black': {
       // the top lit rung's TOP RUNG? plate, from below and to the right: its `??` the only light

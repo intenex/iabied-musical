@@ -120,7 +120,7 @@ export function standOn(ladder: LadderLike, rung: number, tube = DEF.tube): { po
 // ---------------------------------------------------------------- schedules
 /**
  * THE STEP: how long a rung takes a person (s) and where the foot lands in it; a word lands on the foot. At dur 1.5 the
- * first hand closes on the next rung 0.85 s after the foot, on the sung echo: "Climb" (the foot) "(climb)" (the hand).
+ * second hand closes on the next rung 0.85 s after the foot, on the sung echo: "Climb" (the foot) "(climb)" (the hand).
  */
 export const STEP = { dur: 1.5, min: 0.3, fill: 0.96, plant: GAIT.plant };
 /** a switch in place (a head turn, a shrug), s */
@@ -364,7 +364,12 @@ export class Figure {
 
   private place(u: FigureUpdate) {
     if (u.ladder) {
-      const f = standOn(u.ladder, u.motion ? u.motion.base : (u.rung ?? 0), this.o.tube ?? DEF.tube);
+      // A move stands on its lower rung (`base`), and drawMotion lifts him through it. At a move's ends (u 0 or 1)
+      // nothing lifts him, so he stands on the rung the move is leaving or reaching: on `base` alone he'd drop a rung
+      // for that frame (the crew's descent at 191.667-191.8).
+      const m = u.motion;
+      const rung = !m ? (u.rung ?? 0) : m.u > 0 && m.u < 1 ? m.base : m.base + (m.rise > 0 ? m.u : m.rise < 0 ? 1 - m.u : 0);
+      const f = standOn(u.ladder, rung, this.o.tube ?? DEF.tube);
       this.group.position.copy(f.pos);
       this.group.quaternion.copy(f.quat);
     } else if (u.at) {

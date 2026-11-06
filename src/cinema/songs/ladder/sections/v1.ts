@@ -5,7 +5,7 @@ import { CLIMB } from '../look.ts';
 import { A_V1 } from '../copy.ts';
 import { Night, levelShot } from '../../../heroes/ld-night.ts';
 import { ldSurface } from '../../../heroes/ld-neon.ts';
-import { Ladder } from '../../../heroes/ld-ladder.ts';
+import { Ladder, REACH } from '../../../heroes/ld-ladder.ts';
 import { RegisterSign } from '../../../heroes/ld-signs.ts';
 import { Figure, climbAt, poseAt } from '../../../heroes/ld-figures.ts';
 import type { PoseName } from '../../../heroes/ld-figures-shape.ts';
@@ -85,27 +85,31 @@ const REGISTER_ARMS = { x0: 0.8, t: 0.05, dy: [0.34, -0.34] };
 /** F4: the 'climb' framing on rung 3.5 (ladder-local) */
 const STEPSHOT = { x: -1.3, px: -2.4, y: 4.9, z: 7.6, pz: 11.5, fov: 42, pfov: 60, push: 0.6 };
 /** F5: low at rung 4 looking up the TOP RUNG? column (ladder-local), the tilt up on "Which" */
-const UP = { cam: new THREE.Vector3(3.3, 4.1, 4.3), pcam: new THREE.Vector3(3.0, 4.1, 5.2), top: 10.0, fov: 46, pfov: 62 };
+const UP = { cam: new THREE.Vector3(2.6, 1.4, 13), aim: new THREE.Vector3(0.9, 4.2, 0), pcam: new THREE.Vector3(1.5, 2.2, 9.6), paim: new THREE.Vector3(0.95, 6.7, 0), fov: 52, pfov: 60, push: 0.8, tilt: 0.35 };
 /** F5's shutter (fraction of a frame) during the tilt (0.2 strobed once the tilt was slowed; 0.35 keeps the letters
  *  readable and the move smooth) */
 const F5_SHUTTER = 0.35;
-/** F5, the calm pass (2026-10-23): the tilt up the column starts `lead` s after "One" (on "last") and lands `land` s
- *  after "say."; the lens's pitch is eased (an even turn), one ≈2.2 s move instead of a 1.5 s whip */
-const UP_CALM = { lead: 0.8, land: 0.12 };
+/** F5, sweep 8: rebuilt. It looked up a black wall of unlit plates from beside the column, under a brown lid, the
+ *  read-along over the climber. Now the whole idea in one frame, from out in front and low: the climber on his rung
+ *  at the foot of the frame, the dark rungs going on up with their embers (`F5_STANDBY`), and on "Which" a `??` strikes
+ *  beside each one, up into the rolling cloud (`LID.f5`, `CLOUD.f5`, `F5_FINE`). One slow push (`UP.push` m) and tilt
+ *  (`UP.tilt` m the aim rises), from "One" to the cut. Lens and aim are ladder-local (`p…` = 9:16). */
+const F5_STANDBY = 0.75;
+const F5_FINE = 1;
 /** the ?? plates above rung 4 strike this far apart (s), upward from "Which" */
-const QSTEP = 0.11;
+const QSTEP = 0.13;
 /** cloud base (world y) per shot, and the city's glow */
-const CLOUD = { f1: 22, near: 14.5, f5: 12.5 };
+const CLOUD = { f1: 22, near: 14.5, f5: 13.2 };
 const GLOW = { f1: 2.1, near: 1.2 };
 /** F1's cloud lid lit from below by the whole city (ld-night `cloudLit`; sweep 7: at the night's default it read as
  *  near-black over the labs, not a ceiling every lab climbs into) */
-const LID = { f1: 2.6, f5: 3.2 };
+const LID = { f1: 2.6, f5: 1.5 };
 /** the lit lid's light on the towers, the cans and the roofs under it (ld-night `lidLight`, sweep 7; 0 = none): in F1
  *  the near ladder's cans above rung 4 stood as black slabs against the lit lid; in F5 ("Which one? Can't say.") the
  *  TOP RUNG? column climbed as a black wall into a black sky, so its `??`s "recede into the cloud" with no cloud to see.
  *  F5 now looks up into a lit lid (LID.f5, its base `CLOUD.f5` m over the near roof, low enough that the top cans
  *  fade into it) and the `??`s climb into it and vanish */
-const LID_LIGHT = { f1: 0.5, f5: 0.35 };
+const LID_LIGHT = { f1: 0.5, f5: 0.12 };
 
 // ---------------------------------------------------------------- state
 let night: Night;
@@ -178,15 +182,12 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     levelShot(cin, pos, tgt, { fov: P ? STEPSHOT.pfov : STEPSHOT.fov, aperture: 0.02 });
     return;
   }
-  // F5: look up the ladder; tilt up the ?? column on "Which"
-  const tilt = ease(t, T.one + UP_CALM.lead, T.say + UP_CALM.land);
-  const cam = W(lad.group, (P ? UP.pcam : UP.cam).x, UP.cam.y, (P ? UP.pcam : UP.cam).z);
-  const camL = new THREE.Vector3((P ? UP.pcam : UP.cam).x, UP.cam.y, (P ? UP.pcam : UP.cam).z);
-  const flat = Math.hypot(camL.x - 2.45, camL.z);
-  const a0 = Math.atan2(1.4, flat);
-  const a1 = Math.atan2(UP.top - UP.cam.y, flat);
-  const tgt = W(lad.group, 2.45, UP.cam.y + flat * Math.tan(a0 + (a1 - a0) * tilt), 0);
-  levelShot(cin, cam, tgt, { fov: P ? UP.pfov : UP.fov, aperture: 0.015 });
+  // F5: the climber low in the frame, the rungs and the `??`s going on up into the cloud (one slow push and tilt)
+  const u = ease(t, T.one - 0.1, T.end);
+  const c0 = W(lad.group, (P ? UP.pcam : UP.cam).x, (P ? UP.pcam : UP.cam).y, (P ? UP.pcam : UP.cam).z);
+  const a0 = W(lad.group, (P ? UP.paim : UP.aim).x, (P ? UP.paim : UP.aim).y, (P ? UP.paim : UP.aim).z);
+  const cam = c0.clone().addScaledVector(a0.clone().sub(c0).normalize(), UP.push * u);
+  levelShot(cin, cam, a0.add(new THREE.Vector3(0, UP.tilt * u, 0)), { fov: P ? UP.pfov : UP.fov, aperture: 0.012, focus: cam.distanceTo(W(lad.group, 0.9, 5.5, 0)) });
 }
 
 const section: CinemaSection = {
@@ -255,8 +256,9 @@ const section: CinemaSection = {
     const l0 = ladders[0];
     const top = [0, 0, 0, T.pay + 0.12].concat([5, 6, 7, 8, 9, 10].map((k) => T.which + (k - 5) * QSTEP));
     // rungs to the one its hands hold are lit; the rung its raised hand closes on strikes on "Hands"
-    const rungs = Array.from({ length: handRung }, (_, k) => (k + 1 === handRung ? T.hands + 0.04 : 0));
-    l0.update(ctx.cin, sub.t, { frameT: ft, rungs, payout: [0, 0, 0, T.pay], top, tags: [0, 0, 0, T.smarter], x5: [0, 0, T.five], payoutGlass: PAYOUT_GLASS });
+    // (and the next one when his hand closes on it after the step onto rung 4: he must never hold a dark rung)
+    const rungs = Array.from({ length: handRung + 1 }, (_, k) => (k === handRung ? T.step + REACH.lag : k + 1 === handRung ? T.hands + 0.04 : 0));
+    l0.update(ctx.cin, sub.t, { frameT: ft, rungs, payout: [0, 0, 0, T.pay], top, tags: [0, 0, 0, T.smarter], x5: [0, 0, T.five], payoutGlass: PAYOUT_GLASS, standby: up ? F5_STANDBY : 0 });
     // one hand off the rung, peering round into the dark ("can't see a thing"); it comes up and closes on the rung on
     // "Hands" (the rung strikes round the fist); the step onto rung 4 on "step"
     const c = climbAt(ft, [T.step], { from: from[0], first: 'R' });
@@ -267,9 +269,10 @@ const section: CinemaSection = {
     climbers[0].update(ctx.cin, sub.t, { ft, pose: peer.pose, motion: peer.motion, ladder: l0, rung });
     checkClimber('v1/near-climber', sub.t, climbers[0], l0, rung);
     register.update(ft, { on: T.every - 1, ring: T.ring, cin: ctx.cin });
+    register.group.visible = !up; // (F5's lens would catch half of it at the foot of the frame)
     // the camera after the figures (F3 aims at the hand's slot), the night after the camera (the sky follows the lens)
     camera(ctx, sub, shot);
-    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + (up ? CLOUD.f5 : CLOUD.near), glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : up ? LID.f5 : 1, lidLight: far ? LID_LIGHT.f1 : up ? LID_LIGHT.f5 : 0, skyline: far ? SKYLINE : 0 });
+    night.update(ctx.cin, sub.t, { frameT: ft, cloudBase: far ? CLOUD.f1 : night.tower(0).roofY + (up ? CLOUD.f5 : CLOUD.near), glow: far ? GLOW.f1 : GLOW.near, cloudLit: far ? LID.f1 : up ? LID.f5 : 1, lidLight: far ? LID_LIGHT.f1 : up ? LID_LIGHT.f5 : 0, skyline: far ? SKYLINE : 0 , cloudFine: up ? F5_FINE : 0 });
     const g = ctx.cin.grade;
     g.bloom = 0.42;
     g.bloomRadius = 0.85;
@@ -289,7 +292,7 @@ const section: CinemaSection = {
     // of its way instead of hanging over THE BOSS (the 68.66 seam)
     if (T && t >= T.end) return { ...CLIMB, place: 'high' };
     const s = T ? shotAt(t) : 1;
-    if (s === 5) return { ...CLIMB, place: 'low', x: ctx.cin.portrait ? 0.5 : 0.4 };
+    if (s === 5) return { ...CLIMB, place: 'low', x: ctx.cin.portrait ? 0.5 : 0.56 };
     return { ...CLIMB, place: 'high' };
   },
 };

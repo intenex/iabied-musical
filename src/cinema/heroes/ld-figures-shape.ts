@@ -547,7 +547,12 @@ const onRungs = (L: LadderUnits) => L.s > 0.3 && L.s < 0.7;
  * THE GAIT: one step up one rung, u 0..1, in the frame of the rung it starts on (soles at y = 0 there). lead 0: the
  * R foot steps and the L hand reaches first; lead 1 the mirror. FOOT_PLANT is where the foot lands (a word's onset).
  */
-export const GAIT = { plant: 0.3, foot: [0.03, 0.3], rise: [0.24, 0.9], trail: [0.46, 0.88], hand1: [0.46, 0.87], hand2: [0.7, 0.99], dip: 0.008, sway: 0.016 };
+export const GAIT = { plant: 0.3, foot: [0.03, 0.3], rise: [0.24, 0.9], trail: [0.46, 0.88], hand1: [0.2, 0.6], hand2: [0.48, 0.87], dip: 0.008, sway: 0.016 };
+/** a raised leg's knee goes UP toward the chest, a little out (sweep 8): a foot a metre up the ladder is at hip height, so the
+ *  hip and the ankle nearly meet in the picture and the knee swings wherever its pole says. At the old pole (out to the
+ *  side) the leg stood straight out like a dancer's tree pose. The hands now start early too (`hand1`, `hand2`): with the
+ *  second hand left on its rung until the body had risen most of a metre, the arms collapsed to the waist mid-step */
+const gaitKnee = (sgn: number, w: number): V3 => [sgn * (0.35 - 0.1 * w), 0.2 + 0.8 * w, -1 + 0.6 * w];
 
 export function gaitSpec(L: LadderUnits, lead: 0 | 1, u: number): PoseSpec {
   const G = GAIT;
@@ -590,6 +595,8 @@ export function gaitSpec(L: LadderUnits, lead: 0 | 1, u: number): PoseSpec {
     kinds: leftIsFirst ? [kind(k1), kind(k2)] : [kind(k2), kind(k1)],
     lift: leftIsFirst ? [liftFirst, liftSecond] : [liftSecond, liftFirst],
     ankles: lead === 0 ? [trail_ankle, lead_ankle] : [lead_ankle, trail_ankle],
+    // (at rest, and so at both ends of the step, the pole is the standing pose's: no pop when the move ends)
+    kneePole: lead === 0 ? [gaitKnee(-1, hump(u, 0.4, 1)), gaitKnee(1, hump(u, 0, 0.75))] : [gaitKnee(-1, hump(u, 0, 0.75)), gaitKnee(1, hump(u, 0.4, 1))],
   };
 }
 

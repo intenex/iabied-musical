@@ -154,6 +154,9 @@ export interface NightUpdate {
    *  the night as before. It rides on the lid's own colour (cloudLit, glow), so a lit lid lights the white enamel and
    *  the transformer's paint softly and a dark lid lights nothing; the near-black paint of a can stays dark paint */
   lidLight?: number;
+  /** 0..1 rolls of cloud a few metres across in the lid, drifting, the lid opaque overhead: for a low lit lid seen from
+   *  under it, which is otherwise one flat tone (sweep 8). Default: up with `cloudLit` (none at 1, full by 1.6) */
+  cloudFine?: number;
   lamps?: number;
   wet?: number;
   /** 0 hides every city block (E's street) */
@@ -212,6 +215,8 @@ const NU = {
   /** 0..1 the skyline treatment (update({ skyline })): irregular lit rows, the thinner far cloud, rooftop props */
   uSkyline: { value: 0 },
   uBlack: { value: 0 },
+  /** 0..1 the lid's near billows in the sky shader (update({ cloudFine })) */
+  uCloudFine: { value: 0 },
   uRainK: { value: 1 },
   uFrameT: { value: 0 },
   uWet: { value: 1 },
@@ -858,6 +863,7 @@ const SKY_FRAG = /* glsl */ `
   ${LD_GLSL}
   ${NOISE}
   uniform float uBlack;
+  uniform float uCloudFine;
   varying vec3 vW;
   void main(){
     vec3 o = cameraPosition;
@@ -871,6 +877,11 @@ const SKY_FRAG = /* glsl */ `
       float n = fbm3(vec3(pc.xz * 0.012, ldTime * 0.015)) ;
       float n2 = vnoise(vec3(pc.xz * 0.05, ldTime * 0.05 + 3.0));
       float bill = smoothstep(0.25, 0.85, n * 0.8 + n2 * 0.35);
+      // the lid's near billows (update({ cloudFine })): the noise above is ~80 m across, so a low lid seen from under
+      // it is one flat tone; this adds rolls a few metres across, drifting, and makes the lid opaque overhead
+      float fine = fbm3(vec3(pc.xz * vec2(0.075, 0.11), ldTime * 0.035 + 7.0));
+      float roll = smoothstep(0.28, 0.72, fine + 0.22 * (n2 - 0.5));
+      bill = mix(bill, 0.1 + 1.25 * roll, uCloudFine);
       vec3 cl = vec3(0.0);
       for(int i = 0; i < LDN; i++){
         if(i >= ldN) break;
@@ -879,7 +890,7 @@ const SKY_FRAG = /* glsl */ `
       }
       vec3 cloud = ldCloudC * (0.45 + 1.1 * bill) + cl * (0.12 + 0.25 * bill) * ldGainInv;
       float fade = exp(-s * 0.004);
-      col = mix(col + ldHazeC, cloud, (1.0 - exp(-s * 0.02)) * fade + (1.0 - fade) * 0.4);
+      col = mix(col + ldHazeC, cloud, mix((1.0 - exp(-s * 0.02)) * fade + (1.0 - fade) * 0.4, 0.92, uCloudFine));
     } else if(o.y >= ldCloudBase){
       col = ldCloudC * 1.2;
     }
@@ -1263,6 +1274,7 @@ export class Night {
       u.uBeatT.value = ft;
     }
     NU.uBlack.value = black;
+    NU.uCloudFine.value = Math.max(0, Math.min(1, o.cloudFine ?? (lit - 1) / 0.6));
     NU.uRainK.value = o.rain ?? 1;
     NU.uFrameT.value = ft;
     NU.uWet.value = o.wet ?? 1;

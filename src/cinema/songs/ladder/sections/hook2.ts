@@ -9,7 +9,7 @@ import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { ease, dip, kickAt } from './cam.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
-import { sputter } from '../../../heroes/ld-neon.ts';
+import { sputter, NeonSign, neonFrame } from '../../../heroes/ld-neon.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { hit, smooth, seg, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
@@ -70,11 +70,12 @@ const KEEP_GAIN = 2.2;
 const FIFTY_LEAD = 0.14;
 /** the eight `??`s in the black start sputtering this far apart, left to right (s) */
 const REDLINE_STEP = 0.22;
-/** R9's lens (16:9, sweep 8): nearer the first `??` than it was, looking along the row (ladder-local to tower 2's `??`),
- *  the line receding to the right. x, y, z the lens; ax, az the aim */
-const REDLINE = { x: -12.6, y: 5.7, z: 9.6, ax: 2.8, az: 2.2, fov: 21 };
-/** R9: each `??` further along the row keeps this much more of the blackout's gain, so the far ones read as red lights */
-const REDLINE_GAIN = 1.3;
+/** R9 in 16:9 (sweep 8: the plates' own `??`s are 33 cm tall, so past the second tower they were red specks, turned edge-on
+ *  to the lens). Everything is black, so nothing gives the scale away: it is its own sign, one big `??` per ladder along the
+ *  row's line, turned to the lens, so the whole line reads and doubles in the wet roof. `at` where each stands across the
+ *  frame (-1 left .. 1 right; even steps, or the far ones pile up); `size` its height as a fraction of the frame's; `y`, `z`
+ *  (world) the line; `lens`, `aim`, `fov` world; `gain` + `gainStep` × k how far over a plate's sputter they burn */
+const REDLINE = { at: [-0.8, -0.36, 0.02, 0.33, 0.59, 0.82], size: [0.085, 0.07, 0.058, 0.049, 0.042, 0.036], y: 5.5, z: -6, lens: [-33, 1.7, 17], aim: [4, 2.4, -6], fov: 26, gain: 0.9, gainStep: 0.5 };
 /** grade: hotter than hook 1 (the chant climbs in pitch) */
 const GRADE = { exposure: 1.04, bloom: 0.56, bloomRadius: 0.88, halation: 0.36, saturation: 1.08, contrast: 1.09 };
 /** the book's priced rungs: PAYOUT numerals above them (our arithmetic) appear only as they strike */
@@ -244,11 +245,11 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     case 'redline': {
       // from the front left, down the row at the top lit rung's height: the eight TOP RUNG? signs in a receding line
       // (aimed 24° off the row: tower 2's `??` near at the left, 3, 4, 5… converging to the right)
-      const pos = L(2, [topX + REDLINE.x, REDLINE.y, REDLINE.z]);
-      const tg = L(2, [topX + REDLINE.ax, REDLINE.y + 0.25, REDLINE.az]);
       // (9:16 can't hold a line 112 m long: close and a little from below-left on tower 2's `??`, the first to try,
       //  big in the tall black frame, its red on the wet steel)
-      return portrait ? { pos: L(2, [topX - 1.3, 5.25, 2.5]), tg: L(2, [topX + 0.1, 6.0, 0]), fov: 50, ap: 0.03 } : { pos, tg, fov: REDLINE.fov, ap: 0.025 };
+      return portrait
+        ? { pos: L(2, [topX - 1.3, 5.25, 2.5]), tg: L(2, [topX + 0.1, 6.0, 0]), fov: 50, ap: 0.03 }
+        : { pos: new THREE.Vector3(...REDLINE.lens), tg: new THREE.Vector3(...REDLINE.aim), fov: REDLINE.fov, ap: 0.004 };
     }
     case 'qrow': {
       // the lights back: dolly right to left along the row of TOP RUNG? signs (rung 6), every one `??`
@@ -293,6 +294,39 @@ function focusPoint(id: string, ft: number, _portrait = false): THREE.Vector3 {
   return L(HERO, [0, 4, 0]);
 }
 
+/** R9's line (16:9): one `??` per ladder (REDLINE) and its tubes */
+let redLine: NeonSign;
+const redLineIds: number[][] = [];
+function buildRedLine(group: THREE.Group) {
+  redLine = new NeonSign({ minPx: 1.2 });
+  const up = new THREE.Vector3(0, 1, 0);
+  const [lx, , lz] = REDLINE.lens;
+  const aimA = Math.atan2(lz - REDLINE.aim[2], REDLINE.aim[0] - lx);
+  const tanH = Math.tan(THREE.MathUtils.degToRad(REDLINE.fov / 2));
+  REDLINE.at.forEach((a, k) => {
+    // where the ray through `a` across the 16:9 frame meets the row's line
+    const ang = aimA - Math.atan(a * tanH * (16 / 9));
+    const dz = lz - REDLINE.z;
+    const c = new THREE.Vector3(lx + dz / Math.tan(ang), REDLINE.y, REDLINE.z);
+    const d = dz / Math.sin(ang);
+    const cap = REDLINE.size[k] * 2 * d * tanH;
+    const right = new THREE.Vector3().crossVectors(up, new THREE.Vector3(lx - c.x, 0, lz - c.z).normalize()).normalize();
+    const q = redLine.text(SHARED.plates.unknown, {
+      id: `ladder/hook2/redline-${k}`,
+      frame: neonFrame(c, right, up),
+      box: { w: cap * 2.6, h: cap * 1.2 },
+      maxCap: cap,
+      padding: 0.01,
+      gas: 'danger',
+      radius: 0.02 + 0.016 * cap,
+      mount: 0.05,
+    });
+    redLineIds.push(q.tubes);
+  });
+  redLine.build();
+  group.add(redLine.group);
+}
+
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     T = hookTimes(ctx, 'hook2');
@@ -300,6 +334,7 @@ const section: CinemaSection = {
     night = await Night.create(ctx.cin, { layout: 'row' });
     ctx.group.add(night.group);
     await signShopReady();
+    buildRedLine(ctx.group);
     ladders.length = 0;
     climbers.length = 0;
     for (let i = 0; i < N; i++) {
@@ -318,6 +353,7 @@ const section: CinemaSection = {
       width: ENAMEL.w,
       height: ENAMEL.h,
       seed: 7,
+      maxLines: 4, // (it's on screen for under 2 s: at 2 lines the words were a third of the plate's height)
       env: ctx.cin.envMap,
     });
     enamel.group.position.set(ENAMEL.x, ENAMEL.y, 0.12);
@@ -350,12 +386,18 @@ const section: CinemaSection = {
     const steps = hookSteps(T, P);
     const topRung = P.from + steps.length;
     for (let i = 0; i < N; i++) {
-      const keepAt = st.keepAt + ((i - 2 + N) % N) * REDLINE_STEP; // from tower 2 (the nearest in R9) rightward
-      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN + ((i - 2 + N) % N) * REDLINE_GAIN, standby: STANDBY, payoutGlass: BOOK, boom: boom(ft, T.boom, T.nobody2, 2 + i), back: { tBoom: T.boom, tBack: T.nobody2, seed: 2 + i } };
+      // the top `??` keeps sputtering in the black: 9:16's close shot on tower 2's; 16:9's line is its own sign (below)
+      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: cin.portrait && i === 2 && ft >= st.keepAt ? topRung : -1, keepGain: KEEP_GAIN, standby: STANDBY, payoutGlass: BOOK, boom: boom(ft, T.boom, T.nobody2, 2 + i), back: { tBoom: T.boom, tBack: T.nobody2, seed: 2 + i } };
       ladders[i].update(cin, t, s);
       const cl = climbAt(ft, steps, { from: P.from, settle: 0.7 });
       climbers[i].update(cin, t, { ft, pose: cl.pose, motion: cl.motion, ladder: ladders[i], rung: cl.rung, master: boomBack(ft, T.boom, T.nobody2, 40 + i, cl.rung * BACK.step) });
       if (i === HERO) contactCheck('hook2/climber', t, () => climbers[i].spheres(), () => ladders[i].contactBoxes(cl.rung - 1, cl.rung + 3));
+    }
+    // R9's red line: one by one, left to right, each on its own failing sputter
+    redLine.group.visible = !cin.portrait && id === 'redline';
+    if (redLine.group.visible) {
+      redLineIds.forEach((ids, k) => redLine.set(ids, ft >= st.keepAt + k * REDLINE_STEP ? sputter(ft, 31 + k * 7.31) * (REDLINE.gain + REDLINE.gainStep * k) : 0));
+      redLine.update(cin, {});
     }
     enamel.update(t, { lamp: lampOn(ft, T.nobody - 0.05), level: boomBack(ft, T.boom, T.nobody2, 77, BACK.ambient * 0.5) });
 

@@ -134,10 +134,10 @@ export class LabWindow {
 }
 
 /** a neon sign hung inside a window on two chains: block caps fitted to `box` */
-export function windowNeon(text: string, o: { id: string; box: { w: number; h: number }; gas: 'white' | 'violet' | 'green' | 'gold' | 'nixie'; maxLines?: number; power?: number; seed?: number }) {
+export function windowNeon(text: string, o: { id: string; box: { w: number; h: number }; gas: 'white' | 'violet' | 'green' | 'gold' | 'nixie'; maxLines?: number; wordSpace?: number; power?: number; seed?: number }) {
   const s = new NeonSign({});
   const f = neonFrame({ x: 0, y: 0, z: 0 });
-  const T = s.text(text, { id: o.id, frame: f, box: o.box, style: 'block', gas: o.gas, maxLines: o.maxLines ?? 2, mount: 0.03, radius: 0.009, standoffs: 0.5, seed: o.seed ?? 0, tracking: 0.1 });
+  const T = s.text(text, { id: o.id, frame: f, box: o.box, style: 'block', gas: o.gas, maxLines: o.maxLines ?? 2, wordSpace: o.wordSpace, mount: 0.03, radius: 0.009, standoffs: 0.5, seed: o.seed ?? 0, tracking: 0.1 });
   // a clear acrylic hanging plate behind the tubes, and its chains
   const chainMat = ldSurface({ color: '#3a3836', rough: 0.4, metal: 0.8 });
   for (const sx of [-1, 1]) {
