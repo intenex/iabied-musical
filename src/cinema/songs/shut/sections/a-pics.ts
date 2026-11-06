@@ -700,6 +700,8 @@ const GALLOP: [number[], number][] = [
   [[-0.5, -0.3, 0.15, 0.45], 0.0],
   [[0.2, -0.1, -0.2, 0.5], -0.04],
 ];
+/** 9:16: where the barrel's centre sits on the middle band (a share of its height from the top): the head stays on it */
+const NARROW_HORSE_Y = 0.68;
 export function horse(p: Picture, L: Layout, o: HorseOpts) {
   const W = p.w;
   const top = L.band[2][0];
@@ -709,9 +711,10 @@ export function horse(p: Picture, L: Layout, o: HorseOpts) {
   p.fill(INK.white);
   const [legs, rise] = GALLOP[((o.k % 4) + 4) % 4];
   // head to tail is ≈1.95 S: a narrow picture gets a smaller horse, whole
-  const S = Math.min(span * 0.62, W * (narrow(p) ? 0.42 : 0.52));
+  const S = Math.min(span * 0.62, W * (narrow(p) ? 0.35 : 0.52));
   const cx = W * (narrow(p) ? 0.5 : 0.47);
-  const by = ground - S * 0.62 - rise * S;
+  // 9:16: the barrel whole on the middle band, the legs on down through the promenade (its gap ate the body and the blanket)
+  const by = (narrow(p) ? L.band[1][0] + bandH(L, 1) * NARROW_HORSE_Y : ground - S * 0.62) - rise * S;
   const bw = S * 0.95;
   const bh = S * 0.34;
   // a drawn silhouette (sweep 8: an ellipse and strokes read as a camel): barrel, croup, the neck stretched out in the
