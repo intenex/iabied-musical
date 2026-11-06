@@ -108,7 +108,7 @@ const ROW_P = { x: -0.9, size: 17.2, up: 3.0 };
  *  from the cap in the margin to the note's right end (at 12.5 cm the note read "…thinks it's mor"), and how far up
  *  the page they aim (cm), so the low scroll sits on the margin and the table's heading stays under the frame (it
  *  showed cut at the bottom, "N ROCKETS BLOW UP") */
-const NOTE_P = { x: 0.0, size: 23.5, up: -1.0, elev: 66 };
+const NOTE_P = { x: 0.0, size: 23.5, up: -1.0, elev: 66, band: 0.17 };
 /** 16:9: the expert's note shots aim `up` cm up the page and hold `size` cm across, so her questions' board standing
  *  behind the note (rocket-art.ts › QB) is whole above it (sweep 7: the board's heading was cut at the frame's top) */
 const NOTE_L = { up: 0.9, size: 13.6 };
@@ -212,6 +212,9 @@ const section: CinemaSection = {
     if (t < T.relax - RCUT.word) return { ...BOOK, ...(P ? BAND_TELL.p : BAND_TELL.l) };
     if (t < T.rockets - RCUT.word) return { ...BOOK, ...(P ? BAND_RELAX.p : BAND_RELAX.l) };
     if (t >= T.and - 0.45 && !P) return { ...BOOK, place: 0.5, x: 0.8, align: 'center', width: 0.3 };
+    // 9:16's note shots: the scroll in the dark over the book, so the page and the whole table are clear of it (low it lay
+    // half over the table's rows). It moves on the cuts in and out
+    if (P && ((t >= T.experts - RCUT.word && t < stampContact(rocket.times!) - RCUT.stamp) || (t >= T.crazy - RCUT.crazy && t < T.thats - RCUT.word))) return { ...BOOK, place: NOTE_P.band };
     // 16:9's table rows: the scroll low on the frame's foot, under the third row (it lay half over its label)
     if (!P && t >= T.rockets - RCUT.word && t < T.show - RCUT.word) return { ...BOOK, place: 0.915 };
     return low;
