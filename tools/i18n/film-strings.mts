@@ -7,7 +7,7 @@
  * --static walks each film's copy.ts exports (functions are called with sample numbers; what they return is listed with
  * its digits as {n}). --scan also plays the film at a small size with `?lang=xx-probe`, which records every string the
  * film really draws (src/cinema/kit/i18n.ts), and merges that in: where it first shows, the room it has, and words that
- * aren't in copy.ts (in heroes and sections) or that come from the lyrics. A scan's raw records stay in out/i18n/scan/,
+ * aren't in copy.ts (in heroes and sections) or that come from the lyrics. A scan's raw records stay in the main checkout's out/i18n/scan/,
  * so a merge never loses an aspect (rerun with --merge to rebuild from them).
  *
  * The output, per string:
@@ -26,6 +26,8 @@ import { SONGS } from '../../src/content/catalog.ts';
 import { NOT_WORDS } from '../../src/cinema/kit/i18n.ts';
 
 const root = join(import.meta.dirname, '..', '..');
+/** a scan's raw records: shared by every worktree (no scan needed to rebuild a list after copy.ts changes) */
+const scanDir = '/Users/intenex/code/iabied-musical/out/i18n/scan';
 const argv = process.argv.slice(2);
 const opt = (k: string, d: string) => (argv.indexOf(k) >= 0 ? argv[argv.indexOf(k) + 1] : d);
 const flag = (k: string) => argv.includes(k);
@@ -112,7 +114,7 @@ interface ScanFile {
 function loadScans(f: (typeof films)[number]) {
   const scans: ScanFile[] = [];
   for (const a of aspects) {
-    const p = join(root, 'out/i18n/scan', `${f.video}-${a}.json`);
+    const p = join(scanDir, `${f.video}-${a}.json`);
     if (existsSync(p)) scans.push(JSON.parse(readFileSync(p, 'utf8')));
   }
   return scans;
@@ -227,11 +229,11 @@ async function build(f: (typeof films)[number]) {
 async function scan(f: (typeof films)[number]) {
   const { launch, openRenderPage } = await import('../../render/browser.ts');
   const browser = await launch();
-  mkdirSync(join(root, 'out/i18n/scan'), { recursive: true });
+  mkdirSync(scanDir, { recursive: true });
   try {
     for (const aspect of aspects) {
       // a film already scanned stays as it is unless --rescan: a scan is expensive and only needed when a film changes much
-      if (!flag('--rescan') && existsSync(join(root, 'out/i18n/scan', `${f.video}-${aspect}.json`))) continue;
+      if (!flag('--rescan') && existsSync(join(scanDir, `${f.video}-${aspect}.json`))) continue;
       const [w, h] = aspect === 'landscape' ? [640, 360] : [360, 640];
       const t0 = Date.now();
       const { page, duration } = await openRenderPage(browser, base, f.video, w, h, '&lang=xx-probe&samples=1&grain=0');
@@ -243,7 +245,7 @@ async function scan(f: (typeof films)[number]) {
         [duration, step] as const,
       );
       await page.close();
-      writeFileSync(join(root, 'out/i18n/scan', `${f.video}-${aspect}.json`), JSON.stringify({ aspect, ...res }));
+      writeFileSync(join(scanDir, `${f.video}-${aspect}.json`), JSON.stringify({ aspect, ...res }));
       console.log(`${f.video} ${aspect}: ${res.draws.length} strings, ${res.letters.length} letter runs in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
     }
   } finally {
