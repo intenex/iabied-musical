@@ -118,7 +118,8 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   if (P) {
     // A1 the opening page, then a cut to the flap on "They're"
     k.push(cut(turns.ch2 + CUTS.landed, aim(book, 1, 0, 4.5, 20, P, { elev: 66, az: -3, ap: APERTURE }), 0.012));
-    k.push(key(T.theyre, 0, aim(book, -1, 0, -0.6, 13, P, { elev: 60, az: 4, ap: APERTURE * 0.8 }), 0.02));
+    // (sweep 8) aimed higher up the plate: its caption, cut by the frame on three sides, is below the frame and it stands back so ALL THE BOOKS and ALL THE TALK are whole (it was size 13 at y -0.6)
+    k.push(key(T.theyre, 0, aim(book, -1, 0.45, 3.0, 15.4, P, { elev: 60, az: 4, ap: APERTURE * 0.8 }), 0.02));
   } else {
     // one slow push from the spread (once the leaf has landed) in to the flap, which opens on "minds"
     const a0 = turns.ch2 + TURN_CH2_DUR + 0.05;

@@ -96,7 +96,8 @@ const section: CinemaSection = {
     const turn = turnTime(ctx);
     book.schedule([{ t: -1e9, show: 'pack' }, { t: turn, show: 'dance', dur: TURN_DUR, curl: PACK_LEAF_CURL }]);
     // the reader's notes
-    d.right.note(DEATH1.noteRace, { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.9, size: 0.5, lines: 2 });
+    // (sweep 8) 9:16 in three lines, inside W1_B's frame: 17 cm wide it was cut by the frame on both sides ("…esn't matter who wins the race. Whoever gets", 63-65)
+    d.right.note(DEATH1.noteRace, ctx.cin.portrait ? { x: -5.4, y: -13.2, w: 13.2, h: 2.2 } : { x: -8.6, y: -13.35, w: 17.2, h: 2.3 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.9, size: ctx.cin.portrait ? 0.46 : 0.5, lines: ctx.cin.portrait ? 3 : 2 });
     // the brother's title, written long ago at the head of his notebook's first leaf
     d.left.note(DEATH1.bookTitleHand, { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.9, y: NOTEBOOK.y + NOTEBOOK.h / 2 - 0.5, w: NOTEBOOK.w - 1.6, h: 1.1 }, { t0: -1e9, t1: -1e9 + 1, size: 0.72, align: 'center', ink: 'black' });
     d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y + 1.2, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });
