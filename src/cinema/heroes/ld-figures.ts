@@ -236,8 +236,14 @@ export class Figure {
   readonly role: Role;
   readonly seed: number;
   readonly look: Look;
+  /** the poses bent so far, each on first use: a pose's tubes are megabytes of vertex arrays and most figures show one or
+   *  two of them (the rest of a move is in-betweens), and with every pose of every figure of every section bent at load
+   *  a long sequential run ran the page out of array-buffer memory (sweep 8: RangeError in the forest's in-betweens) */
   private built = new Map<PoseName, BuiltPose>();
-  /** the in-betweens bent so far (a small LRU: a frame's tubes are only needed for that frame) */
+  /** the poses this figure may show */
+  private names: Set<PoseName>;
+  /** the in-between on screen now (a frame's tubes are only needed for that frame, and are freed with the next one or
+   *  when the move ends) */
   private tween = new Map<string, BuiltPose>();
   private cur: BuiltPose | null = null;
   private units: { s: number; rr: number; w: number };
@@ -256,10 +262,23 @@ export class Figure {
     const width = o.ladder?.width ?? o.width ?? DEF.width;
     this.units = { s: spacing / H, rr: rr / H, w: width / 2 / H };
     this.panel = ldSurface({ color: '#0d0d11', rough: 0.5, f0: 0.04, wet: 0.25 });
-    for (const name of o.poses ?? POSES) {
-      const draw = drawPose(name, this.role, this.units, { pointAngle: o.pointAngle, plate: o.plate ?? !!o.name, look: this.look });
-      this.built.set(name, this.bend(draw));
+    this.names = new Set(o.poses ?? POSES);
+    // one pose now: the plate's lettering is fitted (and reported to qa-fit) when it's bent
+    this.bent(this.names.has('stop') ? 'stop' : [...this.names][0]);
+  }
+
+  private drawOf(name: PoseName): PoseDrawing {
+    return drawPose(name, this.role, this.units, { pointAngle: this.o.pointAngle, plate: this.o.plate ?? !!this.o.name, look: this.look });
+  }
+
+  /** a pose's tubes, bent on first use */
+  private bent(name: PoseName): BuiltPose {
+    let b = this.built.get(name);
+    if (!b) {
+      b = this.bend(this.drawOf(name));
+      this.built.set(name, b);
     }
+    return b;
   }
 
   /** a drawing → tubes, plate lettering, the figure's light and its sheet-steel cut-out */
@@ -319,14 +338,15 @@ export class Figure {
     const hit = this.tween.get(key);
     if (hit) return hit;
     const draw = drawMotion(m, this.role, this.units, { pointAngle: this.o.pointAngle, plate: this.o.plate ?? !!this.o.name, look: this.look });
-    if (this.tween.size >= 3) {
-      const oldKey = this.tween.keys().next().value as string;
-      this.discard(this.tween.get(oldKey)!);
-      this.tween.delete(oldKey);
-    }
+    this.dropTweens();
     const b = this.bend(draw);
     this.tween.set(key, b);
     return b;
+  }
+
+  private dropTweens() {
+    for (const b of this.tween.values()) this.discard(b);
+    this.tween.clear();
   }
 
   private discard(b: BuiltPose) {
@@ -355,7 +375,7 @@ export class Figure {
 
   update(cin: CinLike, t: number, u: FigureUpdate = {}) {
     const ft = u.ft ?? t;
-    const pose = u.pose && this.built.has(u.pose) ? u.pose : this.built.has('stop') ? 'stop' : [...this.built.keys()][0];
+    const pose = u.pose && this.names.has(u.pose) ? u.pose : this.names.has('stop') ? 'stop' : [...this.names][0];
     this.pose = pose;
     this.rung = u.rung ?? this.rung;
     this.place(u);
@@ -364,16 +384,13 @@ export class Figure {
     if (u.flicker) lv *= flicker(ft, this.seed + 7, u.flicker);
     const master = u.master ?? 1;
     const glass = u.glass ?? 0;
-    const fade = u.fade && u.fade.k < 1 && u.fade.from !== pose && this.built.has(u.fade.from) ? u.fade : null;
+    const fade = u.fade && u.fade.k < 1 && u.fade.from !== pose && this.names.has(u.fade.from) ? u.fade : null;
     const mover = u.motion && u.motion.u > 0 && u.motion.u < 1 ? this.inBetween(u.motion) : null;
-    const main = mover ?? this.built.get(pose)!;
+    if (!mover) this.dropTweens();
+    const main = mover ?? this.bent(pose);
     this.cur = main;
-    for (const b of this.tween.values()) {
-      if (b === mover) continue;
-      b.sign.group.visible = false;
-      b.sign.set(b.ids, 0);
-      b.sign.update(cin, { master });
-    }
+    if (fade) this.bent(fade.from);
+    if (glass > 0) for (const name of u.glassPoses ?? this.names) if (this.names.has(name)) this.bent(name);
     if (mover) {
       mover.sign.group.visible = true;
       mover.sign.set(mover.ids, lv);
@@ -390,7 +407,7 @@ export class Figure {
 
   /** a named point of what's on screen now (or a given pose), in world space (call after update) */
   slot(name: string, pose?: PoseName): THREE.Vector3 {
-    const d = (pose ? this.built.get(pose)?.draw : this.cur?.draw) ?? [...this.built.values()][0].draw;
+    const d = pose && this.names.has(pose) ? this.drawOf(pose) : (this.cur?.draw ?? [...this.built.values()][0].draw);
     const p = d.slots[name] ?? d.slots.chest;
     this.group.updateMatrixWorld(true);
     return new THREE.Vector3(p[0] * this.H, p[1] * this.H, 0).applyMatrix4(this.group.matrixWorld);
@@ -398,7 +415,7 @@ export class Figure {
 
   /** contact-QA spheres: the fists and the soles (world) */
   spheres(): { c: THREE.Vector3; r: number; part: string }[] {
-    const d = this.cur?.draw ?? this.built.get(this.pose)!.draw;
+    const d = this.cur?.draw ?? this.bent(this.pose).draw;
     const k = d.skel;
     this.group.updateMatrixWorld(true);
     const w = (p: V2) => new THREE.Vector3(p[0] * this.H, p[1] * this.H, 0).applyMatrix4(this.group.matrixWorld);
