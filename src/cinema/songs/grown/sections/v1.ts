@@ -13,6 +13,7 @@ import { debugCam } from './intro-debug.ts';
 import { LAYERS, Lattice, PITCH_Z, TILE_D, TILE_T, cardBackMaterial } from './v1-lattice.ts';
 import { FlapCard, flapAtlas, type FlapSeq } from './v1-flap.ts';
 import { NPANE, PANE_H, PG, Panes, Z0 } from './v1-panes.ts';
+import { applyWordAnchors } from './word-anchors.ts';
 import { SHARED, V1 } from '../copy.ts';
 
 /**
@@ -52,6 +53,10 @@ const OVER_AIM_DROP = 0.3;
 /** 9:16 only: the stack's tilt down (aim height, world units) so it sits mid-frame; eased in over the overview and out
  * over the ReLU push (was switched on and off in one frame at the cascade's ends: 93 and 65 px jumps) */
 const PORTRAIT_TILT = 1.8;
+/** the digits slam out on the first consonant of "fif-", "four-", "three" (`slamOf`): they cross full size about 0.1 s
+ * later, on the word's vowel, and overshoot once. At 2.4 Hz they crossed it at 0.15 s and read as arriving late */
+const SLAM_FREQ = 3.6;
+const SLAM_DAMP = 0.45;
 /** the base grade; the lamp being swallowed by blue (`swallow`) and the red flash on "Wrong" ride on it in update */
 const GRADE = {
   exposure: 1.0,
@@ -90,6 +95,7 @@ let T1 = 26.664;
 /** word onsets, read from the aligned clock; the third argument of each w() is the FALLBACK (seconds) */
 const Wt: Record<string, number> = {};
 function words(ctx: SectionCtx) {
+  applyWordAnchors(ctx.clock);
   const L = ctx.clock.linesIn('v1');
   const w = (li: number, wi: number, fb: number) => L[li]?.words[wi]?.t0 ?? fb;
   Object.assign(Wt, {
@@ -99,8 +105,8 @@ function words(ctx: SectionCtx) {
     into: w(0, 3, 12.74),
     numbers: w(0, 4, 12.98),
     fif: w(1, 0, 13.84),
-    four: w(1, 1, 14.66),
-    three: w(1, 2, 14.92),
+    four: w(1, 1, 14.31),
+    three: w(1, 2, 14.85),
     fill: w(2, 0, 15.76),
     trillion: w(2, 2, 16.02),
     slots: w(2, 3, 16.42),
@@ -154,7 +160,7 @@ function standOf(t: number, i: number) {
 
 function slamOf(t: number, i: number) {
   const t0 = [Wt.fif, Wt.four, Wt.three][i];
-  const out = t < t0 ? 0 : spring(t, t0, 2.4, 0.45);
+  const out = t < t0 ? 0 : spring(t, t0, SLAM_FREQ, SLAM_DAMP);
   const back = easeInOutCubic(seg(t, Wt.fill - 0.4, Wt.fill - 0.05));
   return out * (1 - back);
 }

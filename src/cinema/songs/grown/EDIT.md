@@ -60,7 +60,7 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 | 4.50–7.55 | intro C | crane up: our line is one of thousands; the corpus sparks blue; tracker chip | – | `intro.ts` · `camC`, `hud` | `INTRO.crane`, `INTRO.corpus` | `T_C`, `T_C1`, `CRANE_SMOOTH`, `CRANE_SMOOTH_EASE` |
 | 7.05–9.68 | intro D | GROWN, NOT CRAFTED assembles from flying corpus glyphs; cut to black on the downbeat | – | `intro.ts` · `titleLayout`; `intro-title.ts` | `INTRO.title` | `T_D`, `SAMPLES_TITLE`, `FB_END` |
 | 9.68–12.00 | v1 S1 | face-down cards under one lamp | (instrumental) | `v1.ts` · `camAt` (s1) | – | `GRADE`, `SAMPLES_FIELD`, `S2_BLEND_LEAD` |
-| 12.00–15.76 | v1 S2 | O N C stand up and split-flap into 15 14 03; the digits slam out on each number; each card's letter in a chip above it | Turn the letters into numbers · Fifteen, fourteen, three | `v1.ts` · `standOf`, `slamOf`, `camAt` (s2); `v1-flap.ts` | `V1.flaps`, `V1.slamDigits`, `V1.cards` | words `turn` `into` `fif` `four` `three` |
+| 12.00–15.76 | v1 S2 | O N C stand up and split-flap into 15 14 03; the digits slam out on each number's first consonant (13.84, 14.31, 14.85); each card's letter in a chip above it | Turn the letters into numbers · Fifteen, fourteen, three | `v1.ts` · `standOf`, `slamOf`, `camAt` (s2); `v1-flap.ts`; `word-anchors.ts` (the true starts of "fourteen" and "three") | `V1.flaps`, `V1.slamDigits`, `V1.cards` | words `turn` `into` `fif` `four` `three`; `SLAM_FREQ`, `SLAM_DAMP` (how fast a digit crosses full size: ~0.1 s, on the word's vowel) |
 | 15.76–17.44 | v1 S3 | fast pull back: a trillion slots flip to random | Fill a trillion slots with random | `v1.ts` · `camAt` (s3) | – | `SAMPLES_STACK` |
 | 17.44–19.54 | v1 S4 | the field lifts into six glass panes; heights become weights | Call 'em weights and let 'em be | `v1.ts` · `camAt` (overview); `v1-panes.ts` | – | `GAP`, `OVER_AIM_DROP`, `PORTRAIT_TILT` (9:16) |
 | 19.54–20.88 | v1 S5 | light climbs the stack pane by pane | Multiply 'em, add 'em up | `v1.ts` · `hops`, `litTimes`, `camAt` (cascade) | – | words `mult` `em1` `add` `em2` `up` |
@@ -246,6 +246,8 @@ Never hand-edit the timing JSON. Follow [docs/06-sync.md](../../../../docs/06-sy
    npx tsx tools/align/check-timing.ts grown-not-crafted
    ```
 5. Copy `songs/03-grown-not-crafted/timing.json` to `public/timing/grown-not-crafted.json`, then re-render the moment. Every hit keyed to the word moves with it.
+
+**The quick way for one word: [`sections/word-anchors.ts`](sections/word-anchors.ts).** It holds this film's word starts that the aligner got wrong, in the shape of `anchors.json`, and applies them to the film's clock before the first frame, so the hits and the read-along move together. Add a row; nothing else changes. It only reaches the film: the site's read-along reads `songs/03-grown-not-crafted/timing.json`, so a row there also belongs in `anchors.json` and the timing file (a shared file, the director's call; sweep 8's record has the patch).
 
 Known exception: C-A-T-T-C-A (verse 2) is deliberately placed on straight eighths from bar 3 of the verse, because the aligner collapses the spelled letters. See `times()` in `v2.ts` and `LETTER_LEAD`.
 
