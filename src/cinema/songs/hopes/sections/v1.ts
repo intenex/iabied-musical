@@ -310,7 +310,9 @@ const section: CinemaSection = {
     S.card.group.updateMatrixWorld(true);
     const stampAt = S.card.faceAnchor.localToWorld(new THREE.Vector3(PRINT_AT.x, PRINT_AT.y, 0));
     const cardYaw = CARD_YAW[k];
-    S.stamp.set({ pos: stampAt, yaw: cardYaw - PRINT_ROT + Math.PI / 2, scale: PRINT_SCALE, ...s1, show: shot === 'D2' || shot === 'E' ? s1.show : 0 });
+    // (sweep 8: it vanished from its place on the desk at the cut into v1 A, 16.74; it waits there until it's used)
+    if (shot === 'D2' || shot === 'E') S.stamp.set({ pos: stampAt, yaw: cardYaw - PRINT_ROT + Math.PI / 2, scale: PRINT_SCALE, ...s1 });
+    else S.stamp.set({ pos: OFFICE.slots.stampRack, yaw: 0.3, show: 1 });
     S.print.set(inkMotion(t, T.keeping));
 
     // ---- the timeline card
