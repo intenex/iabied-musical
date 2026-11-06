@@ -262,7 +262,7 @@ function humanSlap(C: Ch3, k: 'chatbot' | 'hands' | 'decades', t: number, d: Dea
   let pose = d.pose;
   if (taps.length) {
     // after the slap the hand turns palm-down over the card and taps it with the index on each beat
-    const kn = knocks(t, taps, [{ lift: TAP.lift, force: 0.7 }, { lift: TAP.lift * 1.15, force: 1 }]);
+    const kn = knocks(t, taps, [{ lift: TAP.lift, force: 0.5, strike: 0.14, hang: 0.02, liftDur: 0.26, recoil: 0.2 }, { lift: TAP.lift * 1.15, force: 0.7, strike: 0.14, hang: 0.02, liftDur: 0.26, recoil: 0.2 }]);
     const tIn = d.tRel + DEAL.flight + DEAL.stay;
     const w = easeIO(seg(t, tIn, taps[0] - 0.36), 1.8, 2.4) * (1 - easeIO(seg(t, taps[taps.length - 1] + 0.1, taps[taps.length - 1] + 0.42), 2, 2));
     if (w > 0) {

@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { TIMER, legRails, timerBoxAt } from '../../../heroes/sh-hall-tripod.ts';
 import { easeIO } from '../../../kit/motion.ts';
 import { boxOf, contactCheck, type Sphere } from '../../../kit/contact.ts';
+import { boneFrames, type HandPose } from '../../../heroes/ay-hand.ts';
+import { RH_POSES, RealHand, padLocal, solveThumbTo } from '../../../heroes/hand-real.ts';
+import { handQuat, mixPose } from '../../../kit/hand-motion.ts';
 
 /**
  * THE GHOST'S HAND that winds the tripod's timer in the intro's I7 ("Sixteen hours, overnight."). A person in a long
@@ -21,7 +24,23 @@ import { boxOf, contactCheck, type Sphere } from '../../../kit/contact.ts';
 
 const VERT = /* glsl */ `
   varying vec3 vN; varying vec3 vW;
-  void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+  uniform vec4 uDQr[17];
+  uniform vec4 uDQd[17];
+  vec3 dqRot(vec4 q, vec3 v){ return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+  void main(){
+    ivec4 bi = ivec4(skinIndex + 0.5);
+    vec4 r0 = uDQr[bi.x], r1 = uDQr[bi.y], r2 = uDQr[bi.z], r3 = uDQr[bi.w];
+    float s1 = dot(r0, r1) < 0.0 ? -1.0 : 1.0, s2 = dot(r0, r2) < 0.0 ? -1.0 : 1.0, s3 = dot(r0, r3) < 0.0 ? -1.0 : 1.0;
+    vec4 dr = r0 * skinWeight.x + r1 * s1 * skinWeight.y + r2 * s2 * skinWeight.z + r3 * s3 * skinWeight.w;
+    vec4 dd = uDQd[bi.x] * skinWeight.x + uDQd[bi.y] * s1 * skinWeight.y + uDQd[bi.z] * s2 * skinWeight.z + uDQd[bi.w] * s3 * skinWeight.w;
+    float n = length(dr);
+    dr /= n; dd /= n;
+    vec3 p = dqRot(dr, position) + 2.0 * (dr.w * dd.xyz - dd.w * dr.xyz + cross(dr.xyz, dd.xyz));
+    vec4 w = modelMatrix * vec4(p, 1.0);
+    vW = w.xyz;
+    vN = normalize(mat3(modelMatrix) * dqRot(dr, normal));
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
 const FRAG = /* glsl */ `
   uniform vec3 uCol; uniform float uA;
   varying vec3 vN; varying vec3 vW;
@@ -34,10 +53,12 @@ const FRAG = /* glsl */ `
 /** the hand's colour (a warm skin in the hall's light; additive, so it reads as light, as a long exposure records a
  *  person who moved) */
 const HAND_COLOR = new THREE.Color(0.62, 0.5, 0.42);
-/** the key is 4 mm thick: each fingertip's centre sits this far off the key's mid-plane (the tip radius plus the key's
- *  half thickness plus a hair), so the fingers touch its faces and never pass into it */
-const TIP_R = 0.0075;
-const TIP_Z = TIP_R + 0.002 + 0.0006;
+/** the key is 4 mm thick: the two pads sit this far apart, either side of it, a hair off its faces */
+const PINCH_GAP = 0.0048;
+/** the hand over the key (the timer box's frame): where the fingers point and where the back of the hand faces; it comes
+ *  down from the right, the palm toward the box's right, thumb in front of the key, index behind it */
+const HAND_F = new THREE.Vector3(-0.36, -0.9, 0.12);
+const HAND_B = new THREE.Vector3(-0.9, 0.36, 0.2);
 /** where the hand waits before and after: this far (m) back along its own forearm (`ARM_DIR`, turned with the key), so it
  *  comes in and withdraws the way a reaching arm does, from outside the tripod (sweep 7: it used to wait straight up,
  *  inside the field camera that sits over the timer, and its forearm rose through the camera's base) */
@@ -49,116 +70,21 @@ const ARM_DIR = new THREE.Vector3(0.5, 0.6, -0.62).normalize();
 const ARM_LEN = 0.34;
 /** the hand fades in over this much of its reach (and out as it withdraws): a long exposure gathers a moving hand */
 const FADE_REACH = 0.3;
-/** how far the thumb and index open (rad about their knuckles) */
+/** the hand opened while it travels: how much less curl its thumb and index carry */
 const OPEN = 0.55;
-/** the back of the hand's outline: a rounded square (superellipse exponent across the knuckles and down to the wrist;
- *  2 = the old ellipsoid, which read as a ball once the depth pre-pass hid the parts inside it; sweep 7) */
-const PALM_SQUARE = 3.2;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const Y = new THREE.Vector3(0, 1, 0);
-
-/**
- * (sweep 7) a sculpted limb: one smooth tube through its joints (a Catmull-Rom spine), its radius tapering joint to
- * joint with a slight swell at each knuckle, a cross-section a little wider than deep, and rounded ends: the tip's
- * pad is a cap beyond the last point (so a fingertip's centre stays where the pinch puts it), the base tucks back into
- * the palm. It replaced chains of plain capsules (the fingers read as sausages in I7's close).
- */
-function limb(pts: THREE.Vector3[], radii: number[], o: { tip?: number; base?: number; flat?: number; swell?: number } = {}) {
-  const n = pts.length;
-  const t0 = pts[1].clone().sub(pts[0]).normalize();
-  const t1 = pts[n - 1].clone().sub(pts[n - 2]).normalize();
-  const base = o.base ?? radii[0];
-  const tip = o.tip ?? radii[n - 1];
-  const spine = [pts[0].clone().addScaledVector(t0, -base), ...pts.map((p) => p.clone()), pts[n - 1].clone().addScaledVector(t1, tip)];
-  const curve = new THREE.CatmullRomCurve3(spine, false, 'centripetal');
-  const S = 28, M = 14;
-  const frames = curve.computeFrenetFrames(S, false);
-  // the arc-length share of each control point, so radii follow the joints
-  const lens = [0];
-  for (let i = 1; i < spine.length; i++) lens.push(lens[i - 1] + spine[i].distanceTo(spine[i - 1]));
-  const L = lens[lens.length - 1];
-  const rAt = (u: number) => {
-    const d = u * L;
-    if (d <= lens[1]) return radii[0] * Math.sqrt(Math.max(0, 1 - Math.pow(1 - d / lens[1], 2))); // the rounded base
-    if (d >= lens[n]) return radii[n - 1] * Math.sqrt(Math.max(0, 1 - Math.pow((d - lens[n]) / (L - lens[n]), 2))); // the pad
-    let i = 1;
-    while (i < n && lens[i + 1] < d) i++;
-    const f = (d - lens[i]) / (lens[i + 1] - lens[i]);
-    const r = radii[i - 1] + (radii[Math.min(i, n - 1)] - radii[i - 1]) * f;
-    // a knuckle's swell at each joint (strongest on the joint itself)
-    return r * (1 + (o.swell ?? 0.07) * Math.pow(Math.cos(Math.PI * f), 8));
-  };
-  const pos: number[] = [];
-  const idx: number[] = [];
-  const P = new THREE.Vector3();
-  for (let i = 0; i <= S; i++) {
-    const u = i / S;
-    curve.getPointAt(u, P);
-    const r = Math.max(1e-5, rAt(u));
-    const N = frames.normals[i], B = frames.binormals[i];
-    for (let j = 0; j < M; j++) {
-      const a = (j / M) * Math.PI * 2;
-      const cx = Math.cos(a) * r * (o.flat ?? 0.92), cy = Math.sin(a) * r * 1.06;
-      pos.push(P.x + N.x * cx + B.x * cy, P.y + N.y * cx + B.y * cy, P.z + N.z * cx + B.z * cy);
-    }
-  }
-  for (let i = 0; i < S; i++)
-    for (let j = 0; j < M; j++) {
-      const a = i * M + j, b = i * M + ((j + 1) % M), c = (i + 1) * M + j, d = (i + 1) * M + ((j + 1) % M);
-      idx.push(a, c, b, b, c, d);
-    }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** the palm's pad: a unit sphere pushed out to a rounded square across y and z (PALM_SQUARE), still round through its
- *  thickness (x); the sphere's seam is turned to the pad's edge, where it can't show */
-function palmPad() {
-  const g = new THREE.SphereGeometry(1, 36, 24);
-  g.rotateY(Math.PI / 2);
-  const a = g.attributes.position;
-  for (let i = 0; i < a.count; i++) {
-    const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
-    const yz = Math.pow(Math.abs(y) ** PALM_SQUARE + Math.abs(z) ** PALM_SQUARE, 1 / PALM_SQUARE);
-    const r = Math.hypot(x, yz) || 1;
-    a.setXYZ(i, x / r, y / r, z / r);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-/** a finger as a group pivoting at its knuckle (so it can open): one sculpted limb from the knuckle through the joints */
-function finger(pts: THREE.Vector3[], r: number[], mat: THREE.Material) {
-  const g = new THREE.Group();
-  g.position.copy(pts[0]);
-  const local = pts.map((p) => p.clone().sub(pts[0]));
-  g.add(new THREE.Mesh(limb(local, r), mat));
-  return { g, spine: spineSpheres(local, r) };
-}
-
-/** probe spheres along a limb's joints (each joint and the midpoints between, at the limb's radius there) for
- *  render/qa-contact.ts; [local point, radius, part] in the limb's own frame */
-type Probe = [THREE.Vector3, number, string];
-function spineSpheres(pts: THREE.Vector3[], r: number[]): [THREE.Vector3, number][] {
-  const out: [THREE.Vector3, number][] = [];
-  for (let i = 0; i < pts.length; i++) {
-    out.push([pts[i].clone(), r[i]]);
-    if (i + 1 < pts.length) out.push([pts[i].clone().lerp(pts[i + 1], 0.5), (r[i] + r[i + 1]) / 2]);
-  }
-  return out;
-}
 
 export class TimerHand {
   /** placed at the key in world space, turned to the timer box's frame */
   readonly group = new THREE.Group();
   /** the whole hand (turns about the key's axis with the key) */
   private hand = new THREE.Group();
-  private index: THREE.Group;
-  private thumb: THREE.Group;
+  /** the real hand's mesh and rig (sweep 8: it was tubes on a pad, and read as a mannequin's), drawn in the ghost's light */
+  private real: RealHand;
+  private grip: HandPose;
+  private open: HandPose;
   private mat: THREE.ShaderMaterial;
   /** the key's own frame (it turns with the key), for the contact probe */
   private keyFrame = new THREE.Object3D();
@@ -166,8 +92,6 @@ export class TimerHand {
    *  to the key (the tripod's axes: the group's yaw undone), for the probe */
   private rails: THREE.Object3D[] = [];
   private railSize: THREE.Vector3[] = [];
-  /** probe spheres per part, each in its object's local frame */
-  private probes: [THREE.Object3D, Probe[]][] = [];
 
   constructor() {
     this.mat = new THREE.ShaderMaterial({
@@ -178,39 +102,33 @@ export class TimerHand {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const m = this.mat;
-    // the pinch: index tip behind the key, thumb tip in front of it (box frame, origin = the key's centre)
-    // (the tip points and TIP_R are the pinch's contact: unchanged; the joints between are the fingers' own)
-    const index = finger([V(0.03, 0.05, -0.014), V(0.02, 0.037, -0.0135), V(0.0095, 0.019, -0.0125), V(0.0, 0.004, -TIP_Z)], [0.0094, 0.0086, 0.008, TIP_R], m);
-    const thumb = finger([V(0.036, 0.032, 0.026), V(0.016, 0.014, 0.017), V(0.0, 0.004, TIP_Z)], [0.0105, 0.0092, TIP_R], m);
-    // the other three fingers curled into the palm, each a little shorter and slimmer
-    const middle = finger([V(0.036, 0.05, -0.028), V(0.026, 0.035, -0.03), V(0.025, 0.022, -0.027), V(0.031, 0.016, -0.022)], [0.0094, 0.0087, 0.008, 0.0074], m);
-    const ring = finger([V(0.04, 0.054, -0.04), V(0.031, 0.04, -0.041), V(0.03, 0.028, -0.038), V(0.036, 0.022, -0.033)], [0.0088, 0.0082, 0.0076, 0.007], m);
-    const pinky = finger([V(0.044, 0.058, -0.05), V(0.037, 0.046, -0.051), V(0.037, 0.037, -0.048), V(0.041, 0.032, -0.044)], [0.0076, 0.0071, 0.0066, 0.006], m);
-    this.index = index.g;
-    this.thumb = thumb.g;
-    // the palm: a flattened pad from the knuckles to the wrist (wider across the knuckles), the thumb's ball joining
-    // it to the thumb, then the wrist narrowing into the forearm, which rises nearly straight up out of the frame (its
-    // axis is the key's, so turning the key is a turn of the forearm)
-    const palm = new THREE.Mesh(palmPad(), m);
-    palm.scale.set(0.017, 0.033, 0.036);
-    palm.position.set(0.045, 0.073, -0.029);
-    palm.rotation.set(0, 0, -0.27);
-    const thenar = new THREE.Mesh(limb([V(0.05, 0.086, -0.006), V(0.045, 0.06, 0.012), V(0.036, 0.032, 0.026)], [0.016, 0.014, 0.0105], { swell: 0.0, flat: 0.8 }), m);
-    const wrist = V(0.05, 0.112, -0.024);
-    const armPts = [V(0.047, 0.09, -0.022), wrist, wrist.clone().addScaledVector(ARM_DIR, 0.06), wrist.clone().addScaledVector(ARM_DIR, ARM_LEN * 0.55), wrist.clone().addScaledVector(ARM_DIR, ARM_LEN)];
-    const armR = [0.021, 0.02, 0.024, 0.031, 0.033];
-    const arm = new THREE.Mesh(limb(armPts, armR, { swell: 0.0, flat: 0.78 }), m);
-    this.hand.add(this.index, this.thumb, middle.g, ring.g, pinky.g, palm, thenar, arm);
-    // the contact probe's spheres (render/qa-contact.ts): each finger's tip is its last joint
-    const named = (sp: [THREE.Vector3, number][], part: string): Probe[] => sp.map(([c, r], i) => [c, r, i === sp.length - 1 ? `${part}.tip` : `${part}.${i}`]);
-    this.probes.push([this.index, named(index.spine, 'index')], [this.thumb, named(thumb.spine, 'thumb')], [middle.g, named(middle.spine, 'middle')], [ring.g, named(ring.spine, 'ring')], [pinky.g, named(pinky.spine, 'pinky')]);
-    const palmP: Probe[] = [];
-    // (the palm is a scaled unit sphere: points in its unit frame, radii in its units, scaled by its thinnest axis)
-    for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) palmP.push([V(0, u, v), 0.95 * Math.sqrt(1 - u * u - v * v), `palm.${palmP.length}`]);
-    this.probes.push([palm, palmP]);
-    this.probes.push([this.hand, spineSpheres([V(0.05, 0.086, -0.006), V(0.045, 0.06, 0.012), V(0.036, 0.032, 0.026)], [0.016, 0.014, 0.0105]).map(([c, r], i) => [c, r * 0.8, `thenar.${i}`] as Probe)]);
-    this.probes.push([this.hand, spineSpheres(armPts, armR).map(([c, r], i) => [c, r * 0.78, `arm.${i}`] as Probe)]);
+    // the hand: the pinch's pads on the key's two faces, the rest of the fingers following loosely
+    this.real = RealHand.make({ look: { skin: 0xffffff, veins: 0, env: 0 } });
+    const grip = RH_POSES.pinch();
+    grip.fingers[0].flex = [0.6, 0.72, 0.42];
+    const padI = padLocal(0, boneFrames(grip));
+    const toThumb = new THREE.Vector3(-0.05, -0.3, -0.95).normalize();
+    solveThumbTo(grip, padI.clone().addScaledVector(toThumb, PINCH_GAP));
+    const padT = padLocal(4, boneFrames(grip));
+    const mid = padI.clone().add(padT).multiplyScalar(0.5);
+    const quat = handQuat(HAND_F, HAND_B);
+    // the forearm runs back along ARM_DIR (the hand's own frame)
+    const arm = ARM_DIR.clone().applyQuaternion(quat.clone().invert());
+    grip.armDir = [arm.x, arm.y, arm.z];
+    this.grip = grip;
+    const open = RH_POSES.rest();
+    open.armDir = grip.armDir;
+    open.fingers[0].flex = [0.3, 0.3, 0.16];
+    open.thumb = { ...grip.thumb, flex: [grip.thumb.flex[0] * 0.5, grip.thumb.flex[1] * 0.5], swing: grip.thumb.swing + OPEN * 0.4 };
+    this.open = open;
+    const u = { uCol: this.mat.uniforms.uCol, uA: this.mat.uniforms.uA, uDQr: this.real.dq.uDQr, uDQd: this.real.dq.uDQd };
+    this.mat.uniforms = u;
+    this.real.mesh.material = this.mat;
+    this.real.mesh.castShadow = false;
+    this.real.mesh.receiveShadow = false;
+    this.real.group.position.copy(mid.clone().applyQuaternion(quat).negate());
+    this.real.group.quaternion.copy(quat);
+    this.hand.add(this.real.group);
     this.group.add(this.keyFrame);
     const legs = new THREE.Object3D();
     legs.rotation.y = -TIMER.yaw;
@@ -232,15 +150,15 @@ export class TimerHand {
     part(V(0, 1.3, 0), new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 4), V(0.15, 0.045, 0.15), 'head plate 45');
     part(V(0, 1.345, -0.03), q0, V(0.21, 0.022, 0.38), 'camera base');
     this.group.add(legs);
-    // a depth pre-pass (sweep 7): each part first writes its depth alone (no colour), so the additive colour pass
-    // draws only the hand's outer shell; the joints and the parts' far sides inside it used to show through as stacked
-    // see-through balls
-    const depthMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }', colorWrite: false, depthWrite: true });
-    const parts: THREE.Mesh[] = [];
-    this.hand.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) parts.push(o as THREE.Mesh);
-    });
-    for (const p of parts) p.add(new THREE.Mesh(p.geometry, depthMat));
+    // a depth pre-pass (sweep 7): the hand first writes its depth alone (no colour), so the additive colour pass draws
+    // only its outer shell; the far side and the fingers behind used to show through
+    const depthMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }', uniforms: { uDQr: this.real.dq.uDQr, uDQd: this.real.dq.uDQd }, colorWrite: false, depthWrite: true });
+    const pre = new THREE.SkinnedMesh(this.real.mesh.geometry, depthMat);
+    pre.frustumCulled = false;
+    this.real.group.add(pre);
+    this.real.group.updateMatrixWorld(true);
+    pre.bind(this.real.mesh.skeleton, this.real.mesh.bindMatrix);
+    this.real.mesh.renderOrder = 3;
     this.hand.renderOrder = 3;
     this.group.add(this.hand);
     this.group.rotation.y = TIMER.yaw;
@@ -264,24 +182,18 @@ export class TimerHand {
     p.y += 0.02 * Math.sin(Math.PI * r); // a slight arc over on the way
     this.hand.position.copy(p);
     this.hand.rotation.set(0, o.turn, 0);
-    // thumb and index open while travelling, close on the key's faces on arrival
-    const open = OPEN * (1 - Math.min(1, Math.max(0, o.pinch)));
-    this.index.rotation.set(open, 0, 0);
-    this.thumb.rotation.set(-open, 0, 0);
+    // the hand opens while it travels and closes on the key's faces on arrival
+    this.group.updateMatrixWorld(true);
+    this.real.setPose(mixPose(this.open, this.grip, Math.min(1, Math.max(0, o.pinch))));
     this.keyFrame.rotation.set(0, o.turn, 0);
     // render/qa-contact.ts: the hand against the key (only the two pads may touch it), the timer box, its bezel and strap
-    if (this.group.visible && o.t !== undefined) contactCheck('I7 ghost hand vs timer', o.t, () => this.spheres(), () => this.boxes(), { allow: [{ box: 'key', parts: ['index.tip', 'thumb.tip'], depth: 0.0008 }] });
+    if (this.group.visible && o.t !== undefined) contactCheck('I7 ghost hand vs timer', o.t, () => this.spheres(), () => this.boxes(), { allow: [{ box: 'key', parts: ['index.2', 'thumb.2'], depth: 0.0012 }] });
   }
 
   /** the hand's probe spheres in world space (qa only) */
   private spheres(): Sphere[] {
     this.group.updateWorldMatrix(true, true);
-    const out: Sphere[] = [];
-    for (const [obj, list] of this.probes) {
-      const sc = obj.getWorldScale(new THREE.Vector3());
-      for (const [c, r, part] of list) out.push({ c: obj.localToWorld(c.clone()), r: r * Math.min(sc.x, sc.y, sc.z), part });
-    }
-    return out;
+    return this.real.spheres();
   }
 
   /** the key (it turns), the timer's box, its bezel and its strap (TIMER's frame: the key is at TIMER.key), the front

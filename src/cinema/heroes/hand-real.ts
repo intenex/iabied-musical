@@ -640,18 +640,21 @@ export function palmSurface(x: number, z: number) {
 let geoCache: THREE.BufferGeometry | null = null;
 /** the shared bind mesh (about a second, once per page) */
 function bindGeometry(cell: number) {
-  geoCache ??= (() => {
-    const P = BIND_POSE();
-    const field = realField(P);
-    const g = buildHandGeometry(P, field, { cell });
-    bakeWeights(g, field);
-    // the forearm's skin is the palm's (the shader branches on the part: a seam showed across the wrist)
-    const ids = g.getAttribute('aIds') as THREE.BufferAttribute;
-    for (let i = 0; i < ids.count; i++) if (ids.getX(i) < 0.5) ids.setX(i, 1);
-    g.computeBoundingSphere();
-    return g;
-  })();
+  geoCache ??= buildRealGeometry(cell);
   return geoCache;
+}
+
+/** the mesh in BIND_POSE, skin weights baked (a stand-alone build, for rigs of their own and for workers) */
+export function buildRealGeometry(cell = 0.00075) {
+  const P = BIND_POSE();
+  const field = realField(P);
+  const g = buildHandGeometry(P, field, { cell });
+  bakeWeights(g, field);
+  // the forearm's skin is the palm's (the shader branches on the part: a seam showed across the wrist)
+  const ids = g.getAttribute('aIds') as THREE.BufferAttribute;
+  for (let i = 0; i < ids.count; i++) if (ids.getX(i) < 0.5) ids.setX(i, 1);
+  g.computeBoundingSphere();
+  return g;
 }
 
 const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
@@ -667,7 +670,8 @@ export class RealHand {
   private readonly deltas = Array.from({ length: NBONES }, () => new THREE.Matrix4());
   /** lights only this hand sees (world direction toward the light, colour × intensity): a film's rig can light it without touching anything else */
   readonly lights = { uHLDir: { value: Array.from({ length: 3 }, () => new THREE.Vector3(0, 1, 0)) }, uHLCol: { value: Array.from({ length: 3 }, () => new THREE.Color(0, 0, 0)) } };
-  private readonly dq = { uDQr: { value: Array.from({ length: NBONES }, () => new THREE.Vector4(0, 0, 0, 1)) }, uDQd: { value: Array.from({ length: NBONES }, () => new THREE.Vector4()) } };
+  /** the dual quaternions (hand frame), for a material of your own (see No. 10's ghost hand) */
+  readonly dq = { uDQr: { value: Array.from({ length: NBONES }, () => new THREE.Vector4(0, 0, 0, 1)) }, uDQd: { value: Array.from({ length: NBONES }, () => new THREE.Vector4()) } };
 
   private constructor(geo: THREE.BufferGeometry, look: HandLook, env?: THREE.Texture | null) {
     this.mat = skinMaterial({ color: look.skin, detail: true });

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { boneFrames, restPose, ANATOMY, NBONES, boneOf, type HandPose } from './ay-hand.ts';
+import { BIND_POSE } from './hand-real.ts';
 import { BONES, J, FACE, shoulderX, specFor, PIECES, SCULPT_KEY, MOUTH_SHAPES, pieceVariant, type Role, type MouthName, type GeoData, type Spec, type Detail } from './al-people-sculpt.ts';
 import { peopleMaterial, plainMaterial, type RegionLook, type Medium } from './al-people-mat.ts';
 import { sourceHash, cacheFile, decodeGeo, CACHE_DIR } from './al-people-cache.ts';
@@ -335,9 +336,9 @@ export async function figureGeometry(role: Role, variant: number, detail: Detail
   console.warn(`[al-people] ${role}/${variant} (${detail}): ${names.length} pieces, ${nv} vertices, ready after ${(performance.now() - t0).toFixed(0)} ms`);
   return out;
 }
-const HAND_CELL = 0.0016;
+const HAND_CELL = 0.0011;
 export function handGeometry() {
-  if (!PAGE.hand) PAGE.hand = baked('hand.bin').then((d) => (d ? toGeometry(d) : job('hand', 0, String(HAND_CELL), 'crowd').then(toGeometry)));
+  if (!PAGE.hand) PAGE.hand = baked('hand-real.bin').then((d) => (d ? toGeometry(d) : job('hand', 0, String(HAND_CELL), 'crowd').then(toGeometry)));
   return PAGE.hand;
 }
 /** start meshing these roles now (call early in setup; figures built later reuse the work) */
@@ -379,7 +380,10 @@ function ayPose(h: HandShape): HandPose {
     f.flex = [0.05 + c * 1.35, 0.08 + c * 1.6, 0.04 + c * 1.05];
   });
   const ti = h.thumbIn;
-  base.thumb = { flex0: 0.05 + ti * 0.55, swing: ti * 0.45, roll: ti * 0.35, flex: [0.1 + h.thumb * 0.55, 0.1 + h.thumb * 0.75] };
+  // (a tucked thumb, sweep 8: from thumbIn 0.3 up it folds in over the fingers, pad toward the palm; it stuck out past the fist)
+  const tuck = Math.min(1, Math.max(0, (ti - 0.3) / 0.4));
+  const tk = tuck * tuck * (3 - 2 * tuck);
+  base.thumb = { flex0: 0.05 + ti * 0.55, swing: ti * 0.45 + tk * (-ti * 0.95), roll: ti * 0.35 + tk * (-0.3 - ti * 0.95), flex: [0.1 + h.thumb * 0.55, 0.1 + h.thumb * 0.75] };
   return base;
 }
 
@@ -415,7 +419,7 @@ function buildHandRig(geo: THREE.BufferGeometry, mat: THREE.Material, side: 'L' 
     return b;
   });
   const fix = (m: THREE.Matrix4) => (mirror ? S_Z.clone().multiply(m).multiply(S_Z) : m.clone());
-  const bind = boneFrames(restPose());
+  const bind = boneFrames(BIND_POSE());
   bones.forEach((b, i) => b.matrix.copy(fix(bind[i])));
   const mesh = new THREE.SkinnedMesh(g, mat);
   mesh.frustumCulled = false;

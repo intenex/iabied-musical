@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { NOISE, SDF } from '../glsl/common.glsl.ts';
 import { CARDS_LIGHT, LIGHT_GLSL } from './cards-light.ts';
 import * as RH from './hand-real.ts';
+import { bellN, bellQ } from '../kit/hand-motion.ts';
 
 /**
  * CARDS HAND: raymarched signed-distance hands for heroes/cards.ts.
@@ -135,6 +136,26 @@ export function mixPoseDigits(a: HandPose, b: HandPose, k: number[]): HandPose {
     deviate: m(a.deviate ?? 0, b.deviate ?? 0, mean),
     ...mixThumbTip(a, b, k[4]),
   };
+}
+
+/**
+ * a hand's frame and pose through a low-pass (kit/hand-motion.ts): the raised-cosine average of f over t ± tau. Whatever
+ * f's stretches do at their joins (a reach handing over to a knock, a knock to a withdrawal), nothing changes within a frame.
+ */
+export function lowPassHand(t: number, f: (s: number) => { pos: THREE.Vector3; quat: THREE.Quaternion; pose: HandPose }, tau = 0.045) {
+  const v = bellN(t, (s) => {
+    const r = f(s);
+    const P = r.pose;
+    const tt = P.thumbTip ?? [0, 0, 0];
+    return [r.pos.x, r.pos.y, r.pos.z, P.curl[0], P.curl[1], P.curl[2], P.curl[3], P.thumb[0], P.thumb[1], P.spread, P.wrist ?? 0, P.deviate ?? 0, tt[0], tt[1], tt[2], P.thumbTip ? (P.thumbTipW ?? 1) : 0];
+  }, tau, 7);
+  const quat = bellQ(t, (s) => f(s).quat, tau, 7);
+  const pose: HandPose = { curl: [v[3], v[4], v[5], v[6]], thumb: [v[7], v[8]], spread: v[9], wrist: v[10], deviate: v[11] };
+  if (v[15] > 0.001) {
+    pose.thumbTip = [v[12] / v[15], v[13] / v[15], v[14] / v[15]];
+    pose.thumbTipW = v[15];
+  }
+  return { pos: new THREE.Vector3(v[0], v[1], v[2]), quat, pose };
 }
 
 /**
