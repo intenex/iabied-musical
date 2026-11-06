@@ -28,20 +28,22 @@ export interface HudState {
 }
 
 /** the page counter: PAGE n · big years-ago number · YEARS AGO; rolls on a turn */
-/** a soft dark scrim behind the instrument block, so it reads over bright paper */
+/**
+ * a soft shade across the top of the frame behind the instrument block, so it reads over bright paper: full width, so it
+ * reads as the page falling off into shadow (a round scrim sat on the blank pages as a grey smudge). `hold`: the design px
+ * it stays full to (under the block's last line), `gone`: where it has faded out. The strength: bridge.ts HUD_SCRIM_P.
+ */
+const HUD_SHADE = { hold: 300, gone: 520 };
 export function hudScrim(cin: Cinema, a: number) {
   const c = cin.hud;
-  const P = cin.portrait;
-  const x = P ? 54 : 64;
-  const y = P ? 118 : 72;
   c.save();
   c.globalAlpha = a;
-  const g = c.createRadialGradient(x + 180, y + 100, 20, x + 180, y + 100, 420);
-  g.addColorStop(0, 'rgba(3,4,6,0.62)');
-  g.addColorStop(0.55, 'rgba(3,4,6,0.38)');
+  const g = c.createLinearGradient(0, HUD_SHADE.hold, 0, HUD_SHADE.gone);
+  g.addColorStop(0, 'rgba(3,4,6,1)');
+  g.addColorStop(0.5, 'rgba(3,4,6,0.28)');
   g.addColorStop(1, 'rgba(3,4,6,0)');
   c.fillStyle = g;
-  c.fillRect(0, 0, x + 620, y + 520);
+  c.fillRect(0, 0, cin.W, HUD_SHADE.gone);
   c.restore();
 }
 

@@ -520,6 +520,9 @@ export class Terminal {
 export const DRUM_R = 10;
 export const BALL_R = 0.95;
 export const N_BALLS = 69;
+/** the clear gap the balls keep from each other, and how many relaxation passes keep it (Drum.pose) */
+const BALL_GAP = 0.03;
+const BALL_RELAX = 8;
 
 function questionAtlas(mark = BALL_MARK) {
   const cv = document.createElement('canvas');
@@ -645,6 +648,9 @@ export class Drum {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const Rin = DRUM_R - BALL_R - 0.05;
+    const ps: THREE.Vector3[] = [];
+    const fs: number[] = [];
+    const ks: number[] = [];
     for (let i = 0; i < N_BALLS; i++) {
       const low = i % 3 === 0; // a third bounce low in the bowl, the rest fly
       const dur = (low ? 0.22 + 0.2 * h1(i + 4.1) : 0.38 + 0.35 * h1(i + 2.7)) / speed;
@@ -663,6 +669,40 @@ export class Drum {
       // gravity sags each hop; air lifts the flyers
       p.y += (low ? 2.2 : 3.5 * energy) * 4 * f * (1 - f);
       if (p.length() > Rin) p.setLength(Rin);
+      ps.push(p);
+      fs.push(f);
+      ks.push(k);
+    }
+    // the balls knock each other aside: each hop is its own path, and they used to fly through one another. A few
+    // relaxation passes on this instant's positions (no state: any frame poses the same; a push grows from zero, so the
+    // motion stays continuous)
+    const D = 2 * BALL_R + BALL_GAP;
+    for (let it = 0; it < BALL_RELAX; it++) {
+      for (let a = 0; a < N_BALLS; a++) {
+        const pa = ps[a];
+        for (let b = a + 1; b < N_BALLS; b++) {
+          const pb = ps[b];
+          const dx = pb.x - pa.x;
+          const dy = pb.y - pa.y;
+          const dz = pb.z - pa.z;
+          const d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 >= D * D || d2 < 1e-8) continue;
+          const d = Math.sqrt(d2);
+          const push = (0.5 * (D - d)) / d;
+          pa.x -= dx * push;
+          pa.y -= dy * push;
+          pa.z -= dz * push;
+          pb.x += dx * push;
+          pb.y += dy * push;
+          pb.z += dz * push;
+        }
+      }
+      for (const p of ps) if (p.length() > Rin) p.setLength(Rin);
+    }
+    for (let i = 0; i < N_BALLS; i++) {
+      const p = ps[i];
+      const f = fs[i];
+      const k = ks[i];
       if (camLocal) {
         // every ball turns its "?" toward you (with a tumble wobble): 69 balls, all saying "?"
         const look = camLocal.clone().sub(p).normalize();

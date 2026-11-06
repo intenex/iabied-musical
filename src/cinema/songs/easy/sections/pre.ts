@@ -931,7 +931,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
   c.save();
   c.globalAlpha = A;
   mono(c, 11, 500);
-  c.fillStyle = W.night ? 'rgba(236,230,216,0.6)' : DAY_INK;
+  c.fillStyle = W.night ? HUD.faint : DAY_INK;
   c.fillText(W.night ? PRE.slate.pre2 : PRE.slate.pre1, M, portrait ? 96 : 62);
   c.restore();
   const D = W.drop;

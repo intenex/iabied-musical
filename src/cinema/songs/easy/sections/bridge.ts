@@ -100,7 +100,7 @@ const COVER_LYRIC = { from: -0.05, grow: 0.25, ink: 0.04, page: 0.855 };
  * turn's fastFrom the rising page reaches the words again (dark ink on the black desk under a pale oval before that).
  */
 const P_OFF_PAGE = { p1: 1.3, p2: 1.45, back1: 0.22, back2: 0.18 };
-const HUD_SCRIM_P = 0.85;
+const HUD_SCRIM_P = 0.62;
 const P2_CALLOUTS = { plantsUntil: 152.4, plantsOut: 152.1 };
 const P3_CALLOUTS = { farmsUntil: 160.5, farmsOut: 160.2 };
 /** the blank page (page 4) is up: the lyric moves to the top of frame */
