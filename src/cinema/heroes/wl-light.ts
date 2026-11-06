@@ -166,7 +166,7 @@ const mixC = (a: THREE.Color, b: THREE.Color, k: number) => a.clone().lerp(b, k)
  * they go out as the sun comes round.
  */
 export const ROW = {
-  x0: 4.1, pitch: 1.6, y: 2.36, z: 0.85, aimY: 1.5, cone: [0.28, 0.78] as [number, number],
+  x0: 4.1, pitch: 1.6, y: 2.42, z: 0.95, aimY: 1.5, cone: [0.5, 0.92] as [number, number],
   spans: [[3.2, 27.4], [31.1, 42.4]] as [number, number][],
   col: new THREE.Color(1.0, 0.70, 0.40),
   /** [m, power] */
@@ -696,7 +696,7 @@ export function irrAt(p: THREE.Vector3Like, n: THREE.Vector3Like, t: number): nu
  * THE FILM'S GRADE (sweep 8): `key` the linen's meter before sunrise and what the morning adds; `keyTrim` scales a
  * section's own key, `keyCard` a card being read (k = 1), `cardLamp` that card's own lamp (out from the card, up, its share of the light); `vignette`, `saturation` from the lamps to the morning; `contrast`.
  */
-export const GRADE = { key: [0.37, 0.13] as [number, number], keyTrim: 0.84, keyCard: 1.2, cardLamp: { out: 0.95, up: 0.6, k: 2.4 }, vignette: [0.5, 0.34] as [number, number], saturation: [1.02, 0.08] as [number, number], contrast: 1.1 };
+export const GRADE = { key: [0.27, 0.2] as [number, number], keyTrim: 0.84, keyCard: 1.2, cardLamp: { out: 0.95, up: 0.6, k: 2.4 }, vignette: [0.5, 0.34] as [number, number], saturation: [1.02, 0.08] as [number, number], contrast: 1.1 };
 const CARD_LAMP = new THREE.Color(1, 0.86, 0.68);
 export interface HallGradeOpts {
   /** meter the shot on its subject: exposure follows the light on it (k = how much, 0..1, default 0.75) */
