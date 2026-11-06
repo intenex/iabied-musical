@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HALL_U } from '../../../heroes/wl-light.ts';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
@@ -7,6 +8,7 @@ import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
 import { Hall, hallWarm, initDawn, hallGrade, dawn } from '../../../heroes/wl-hall.ts';
 import { SHARED } from '../copy.ts';
 import { eTimes, type ETimes } from './e-time.ts';
+import { RACE_DONE } from './final.ts';
 import { EndCard, CARD } from './e-card.ts';
 import { SunDisc } from './e-sun.ts';
 import { labelGrade } from '../../../heroes/wl-label.ts';
@@ -41,11 +43,13 @@ export const CARD_HOLD = 5.2;
 export const SILL = { dist: [1.2, 1.5] as [number, number], from: 0.555, to: 0.7, fov: [30, 27] as [number, number] };
 /** exposure per shot (× the metered one): the sill is exposed for the window, so the sun and the warm sky read and the
  *  frame stands against them with its linen glowing */
-export const EXPOSURE = { sill: 0.24, needle: 0.9, card: 0.8 };
+export const EXPOSURE = { sill: 0.3, needle: 0.9, card: 0.8 };
 /** how much bloom the sun throws in the sill shot (hallGrade's bloom option). Round 3: 3.2 veiled the window in a milky
  *  haze and swallowed the disc itself (the shot's whole point: the sun clearing the frame's top); 1.2 keeps the glow
  *  and lets the disc, the window's bars and the land outside read */
-export const SILL_BLOOM = 1.2;
+export const SILL_BLOOM = 1.7;
+/** the sky through the window in the sill shot (wl-light uSkyGain): low, so it keeps its colour round the hot disc */
+export const SKY_SILL = 0.3;
 /** 16:9 sill: the frame's centre this far east of the IF's centre (cloth m), so the sun rises at the left third, clear
  *  of the read-along (centred, high), and the whole thesis stands beside it (round 3: the disc rose into the slip) */
 export const SILL_DX = 0.42;
@@ -135,9 +139,10 @@ const section: CinemaSection = {
     hall.update(t, cin);
     // the sunlit air would veil the gold IF and the card: almost none here
     hall.air = shot === 'sill' ? AIR_SILL : 0.002;
+    if (shot === 'sill') HALL_U.uSkyGain.value = SKY_SILL;
     // the panel as the final left it: everything stitched but IT (only ever ink), the needle back in the linen
     frame.update(sub.frameT, {
-      stitch: { race: 0.5, if: 1, thesis: 1, sun: 1, rest: 1 },
+      stitch: { race: RACE_DONE, if: 1, thesis: 1, sun: 1, rest: 1, people: 1 },
       needle: { mode: 'parked' },
       bloom: 1,
       glint: 0.4,

@@ -1767,9 +1767,10 @@ export function layoutText(text: string, box: { x: number; y: number; w: number;
   const out: TextLayout['lines'] = [];
   const blockH = best.h;
   const top = o.valign === 'bottom' ? box.y + blockH : o.valign === 'top' ? box.y + box.h : box.y + box.h / 2 + blockH / 2;
-  const w = o.width ?? Math.min(0.0026, Math.max(0.0011, cap * 0.072));
-  // big captions are worked in two rows of stem stitch, as the Bayeux's letters are (a bolder, rope-like line)
-  const rows = o.style === 'stem' && cap >= 0.024 ? 2 : 1;
+  const w = o.width ?? Math.min(0.0029, Math.max(0.0012, cap * 0.082));
+  // captions are worked in two rows of stem stitch, as the Bayeux's letters are (a bolder, rope-like line that holds
+  // its own in the lamplight; sweep 8: from 16 mm capitals, they were a thin single line up to 24 mm)
+  const rows = o.style === 'stem' && cap >= 0.016 ? 2 : 1;
   const strokesOf = (ch: string, x: number, y: number, li: number, ci: number) => {
     const g = STROKE_FONT[ch === '’' ? "'" : ch];
     if (!g) return [] as P2[][];

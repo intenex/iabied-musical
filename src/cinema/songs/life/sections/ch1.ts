@@ -9,11 +9,12 @@ import { StitchWork, Needle } from '../../../heroes/wl-stitch.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { LABEL_W, hemSill, hemSillIf, hemPose } from './d-label-shot.ts';
-import { panel1, panel2Fate, panel2Work, panel2Voices, P2X } from './v2-panel.ts';
+import { panel1, panel2Fate, panel2Work, panel2Voices, panel2Folk, P2X } from './v2-panel.ts';
 import { ch1Times, type Ch1Times } from './b-time.ts';
 import { shootRegion, regionPose, lerpRegion, shotAt, hangRegion, hangOpts, hangEdges, hangAt, hangAtOpts, HANG_P, type Region, type ShotOpts } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { smooth, seg } from '../../../kit/anim.ts';
 import { stitchInOrder, type StitchGroup } from './stitch-order.ts';
 
 /**
@@ -66,6 +67,8 @@ const AFTER_AT = 0.55, AFTER_DUR = 1.45; // AND THERE WAS NO NUCLEAR WAR, from "
 const BAND_AT = -0.05;
 /** how strongly the designer's ink shows where the war was unpicked (the new captions are stitched over it) */
 const GHOST_INK = 0.55;
+/** the war caption's ink fades from `lead` s before "We" to `lag` s after "un-write" (its new caption is stitched on that spot) */
+const GHOST_FADE = { lead: 0.6, lag: 0.2 };
 /** the label under Panel 2 (panel-local x) and its shot's exposure trim (the card is white) */
 const LABEL_X = 3.5;
 /** 9:16 (window 12): the card under the hem in its own shot too, framed as 16:9 (`on`; it sat at the tall frame's top
@@ -81,7 +84,7 @@ const LABEL_HEM9 = { on: true, fill: 0.94, tape: 0.27, dx: 0.255, show: 0.105 };
  * whole (the card says a fate that looks written can be un-written) instead of a bird with its partner's head cut at the
  * left edge (106.0). Cut to and away from; the Rise move after it finds the card back at LABEL_X under the hem, as 16:9
  * (at +dx it sat cut by the moving frame's right edge, 108.5, 111.0); 16:9 keeps LABEL_X (its frame holds both) */
-const LABEL_EXPOSURE = 0.82;
+const LABEL_EXPOSURE = 1;
 /** camera regions */
 const R_WIDE: Region = { panel: 'p2', x: 1.78, y: 0.27, w: 2.0, h: 0.32 };
 const R_WIDE2: Region = { panel: 'p2', x: 1.78, y: 0.28, w: 1.75, h: 0.3 };
@@ -132,7 +135,7 @@ const SHOT = { fov: 30, pfov: 46 };
  */
 /** the sunlit air per shot (A's shafts): a hero shaft on the pull back after "Rise", thin elsewhere so the stitched
  * captions stay crisp, none on the label or the macro */
-const AIR = { base: 0.012, rise: 0.022, macro: 0.0, label: 0.0 };
+const AIR = { base: 0.003, rise: 0.022, macro: 0.0, label: 0.0 };
 const P_CUT = 0.25;
 const P_TABLE: Region = { panel: 'p2', x: 1.82, y: 0.2, w: 0.86, h: 0.2 };
 /** 9:16 L3: cut to P_TABLE at UNWRITE_DUR + P_CUT (off since the polish pass: a jump cut onto nearly the same framing) */
@@ -177,11 +180,14 @@ const P_UNWRITE = { yaw: 40, lead: 0.03, h1: 0.85, top0: HANG_P.top, top1: 0.46,
 const NEEDLES = 6;
 
 let hall: Hall;
-let w2: StitchWork, w2k: StitchWork, w1: StitchWork;
+let w2: StitchWork, w2c: StitchWork, w2k: StitchWork, w2f: StitchWork, w1: StitchWork;
 let lab: WlLabel;
 let needles: Needle[] = [];
 let T: Ch1Times;
 let boxes: Record<string, { x0: number; y0: number; x1: number; y1: number }> = {};
+
+/** the people of city B (v2-panel FOLK) stitched one by one: from this long after "win" to this long after the held note's end (s) */
+const FOLK_AT = { lead: 0.1, past: 1.2, relief: 2.5 };
 
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
@@ -196,15 +202,22 @@ const section: CinemaSection = {
     ];
     // the fate (with the designer's ink under it, which the unpicking reveals) and the work (no ink: it wasn't
     // drawn in advance) as two works on the same cloth
-    w2 = new StitchWork({ items: [...borders('p2', 23), ...panel2Fate().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true, ink: GHOST_INK });
+    const fate = panel2Fate().items;
+    const isCap = (it: { id?: string }) => (it.id ?? '').startsWith('war.cap');
+    w2 = new StitchWork({ items: [...borders('p2', 23), ...fate.filter((it) => !isCap(it))] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true, ink: GHOST_INK });
+    // the war caption on its own work, so its ink can go: HERE THEY UN-WRITE … is stitched where it stood, and two
+    // captions on one spot were unreadable (GHOST_FADE)
+    w2c = new StitchWork({ items: fate.filter(isCap) }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true, ink: GHOST_INK });
     w2k = new StitchWork({ items: [...panel2Work().items, ...panel2Voices().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0] });
+    // the town's people on their own work over the town, their threads standing proud of its fills (FOLK_AT.relief)
+    w2f = new StitchWork(panel2Folk(), { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], relief: FOLK_AT.relief });
     // Panel 1 too, for the pull back along the wall
     w1 = new StitchWork({ items: [...borders('p1', 11), ...panel1().items] }, { surface: panelSurface('p1'), at: [PANELS.p1.x0, 0] });
-    ctx.group.add(w2.group, w2k.group, w1.group);
+    ctx.group.add(w2.group, w2c.group, w2k.group, w2f.group, w1.group);
     // THE UNPICKING (the war's threads drawn out; holes and the ink line left)
-    w2.unpick('war.cap.war', WAR_OUT[0], WAR_OUT[1]);
-    w2.unpick('war.cap.a', T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
-    w2.unpick('war.cap.b', T.breath + 0.4, T.breath + 0.4 + CAP_OUT_DUR);
+    w2c.unpick('war.cap.war', WAR_OUT[0], WAR_OUT[1]);
+    w2c.unpick('war.cap.a', T.breath + 0.2, T.breath + 0.2 + CAP_OUT_DUR);
+    w2c.unpick('war.cap.b', T.breath + 0.4, T.breath + 0.4 + CAP_OUT_DUR);
     w2.unpick('war.missile', T.we, T.we + MISSILES_OUT_DUR);
     w2.unpick('war.fire', T.we + 0.3, T.we + 0.3 + FIRE_OUT_DUR);
     w2.unpick('war.tag.fire', T.we + 0.2, T.we + 0.9);
@@ -222,7 +235,9 @@ const section: CinemaSection = {
     w2k.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
     w2k.schedule('work.goldband', T.where2 + BAND_AT, T.where2 + AFTER_AT - 0.04);
     w2k.schedule('work.after', T.where2 + AFTER_AT, T.where2 + AFTER_AT + AFTER_DUR);
-    for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2.bounds(k);
+    // the town's people come out as the "win" is held
+    w2f.schedule('work.folk', T.win + FOLK_AT.lead, T.winEnd + FOLK_AT.past);
+    for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2c.bounds(k);
     for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite', 'work.talk.cap']) boxes[k] = w2k.bounds(k);
     for (let i = 0; i < 7; i++) boxes[`war.missile.${i}`] = w2.bounds(`war.missile.${i}`);
     // the macro on "And win": city B standing whole, the holes and ink of the flames that never burned round its
@@ -250,7 +265,11 @@ const section: CinemaSection = {
     const t = sub.t, ft = sub.frameT;
     hall.update(t, cin);
     w2.update(ft);
+    w2c.update(ft);
+    // the old caption's ink goes as the new one comes
+    w2c.inkOpacity = GHOST_INK * (1 - smooth(seg(ft, T.we - GHOST_FADE.lead, T.unwrite + GHOST_FADE.lag)));
     w2k.update(ft);
+    w2f.update(ft);
     w1.update(ft);
     for (const n of needles) n.group.visible = false;
     const starts = [0, T.breath0 - 0.1, T.we - 0.1, T.if - 0.1, T.where2 - 0.1, T.its - 0.1, T.rise - 0.1, T.and - 0.1];
@@ -344,7 +363,7 @@ const section: CinemaSection = {
     } else {
       shootRegion(cin, lerpRegion(R_HOLES, R_HOLES2, t, T.and, T.and + 7), shotOpts(cin, ANGLE.l8, { portraitW: 0.75 }));
     }
-    for (const w of [w1, w2, w2k]) w.autoDetail(cin.camera.position);
+    for (const w of [w1, w2, w2c, w2k, w2f]) w.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
     hall.air = k === 6 ? riseAir : k === 7 ? AIR.macro : k === 5 ? AIR.label : AIR.base;
     hallGrade(cin, t, { meter: { p: METER.p, n: METER.n }, exposure: k === 5 ? LABEL_EXPOSURE : k === 6 ? riseEx : 1 });

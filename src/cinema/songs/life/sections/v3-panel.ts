@@ -121,6 +121,111 @@ function shiftX(plan: StitchPlan, prefixes: string[], dx: number): StitchPlan {
   };
 }
 
+/** A NUCLEAR TORPEDO's box width: it ends inside the room, short of the bow (it ran on over the hull's red and grey) */
+const TORPEDO_TAG_W = 0.3;
+/** the control room's ground: the dim red battle-light (its wool, the couching), and the pale wool of faces and hands */
+const ROOM = { wool: '#5E2219', couch: '#4A1A13', skin: WL.linen };
+/** the officers' coats: dark blue with a paler far sleeve; the hat band gold; a beard on the eldest, the one who says no */
+const OFFICER_LOOK = [
+  { tunic: '#42597A', farSleeve: '#2F4058', leg: '#2B2A2C', farLeg: '#3A3A3C', line: '#20150F' },
+  { tunic: '#42597A', farSleeve: '#2F4058', leg: '#2B2A2C', farLeg: '#3A3A3C', line: '#20150F' },
+  { tunic: '#4C6484', farSleeve: '#2F4058', leg: '#2B2A2C', farLeg: '#3A3A3C', line: '#20150F', beard: true, hair: WL.ash },
+];
+function roomPoly(): P2[] {
+  const sb = P3.sub;
+  return [
+    [sb.x - sb.len * 0.355, sb.y + sb.h * 0.255],
+    [sb.x + sb.len * 0.43, sb.y + sb.h * 0.255],
+    [sb.x + sb.len * 0.43, sb.y + sb.h * 0.79],
+    [sb.x - sb.len * 0.355, sb.y + sb.h * 0.79],
+  ];
+}
+/** what fills the room: two pipe runs under the deckhead with their valve wheels, gauges, caged lamps, a bunk tier, a ladder */
+function roomFittings(): Stitch[] {
+  const sb = P3.sub;
+  const out: Stitch[] = [];
+  const x0 = sb.x - sb.len * 0.345, x1 = sb.x + sb.len * 0.42;
+  const yTop = sb.y + sb.h * 0.79, yFloor = sb.y + sb.h * 0.255;
+  const pipe = '#B7A98D', brass = WL.weld, iron = '#8A8580';
+  // the pipes: two long runs and a drop
+  for (const dy of [0.012, 0.021]) out.push({ kind: 'stem', color: dy < 0.015 ? pipe : iron, id: 'p3.sub.room.pipe', path: [[x0, yTop - dy], [x1, yTop - dy]] });
+  const wheel = (x: number, y: number, r: number) => {
+    const ring: P2[] = Array.from({ length: 14 }, (_, i) => [x + Math.cos((i / 14) * Math.PI * 2) * r, y + Math.sin((i / 14) * Math.PI * 2) * r] as P2);
+    out.push({ kind: 'stem', color: brass, id: 'p3.sub.room.valve', path: ring, closed: true });
+    out.push({ kind: 'split', color: brass, id: 'p3.sub.room.valve', path: [[x - r, y], [x + r, y]] });
+    out.push({ kind: 'split', color: brass, id: 'p3.sub.room.valve', path: [[x, y - r], [x, y + r]] });
+  };
+  [-0.27, -0.08, 0.13, 0.33].forEach((u) => wheel(sb.x + sb.len * u, yTop - 0.029, 0.006));
+  // a run of gauges at the officers' head height, and between them the caged battle-lamps
+  const gauge = (x: number, y: number, r: number, a: number) => {
+    const ring: P2[] = Array.from({ length: 18 }, (_, i) => [x + Math.cos((i / 18) * Math.PI * 2) * r, y + Math.sin((i / 18) * Math.PI * 2) * r] as P2);
+    out.push({ kind: 'satin', color: '#D8CBAA', id: 'p3.sub.room.gauge.fill', poly: ring, angle: 0 });
+    out.push({ kind: 'stem', color: brass, id: 'p3.sub.room.gauge', path: ring, closed: true });
+    out.push({ kind: 'split', color: '#20150F', id: 'p3.sub.room.gauge', path: [[x, y], [x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8]] });
+  };
+  [-0.31, -0.25, -0.2, 0.37, 0.41].forEach((u, i) => gauge(sb.x + sb.len * u, yFloor + 0.082 - (i % 2) * 0.012, 0.0085, 0.8 + i * 1.3));
+  const lamp = (x: number) => {
+    const y = yTop - 0.04;
+    out.push({ kind: 'satin', color: '#E58A3C', id: 'p3.sub.room.lamp.fill', poly: Array.from({ length: 12 }, (_, i) => [x + Math.cos((i / 12) * Math.PI * 2) * 0.0065, y + Math.sin((i / 12) * Math.PI * 2) * 0.0065] as P2), angle: 0 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      out.push({ kind: 'split', color: '#C9672F', id: 'p3.sub.room.lamp.ray', path: [[x + Math.cos(a) * 0.0095, y + Math.sin(a) * 0.0095], [x + Math.cos(a) * 0.015, y + Math.sin(a) * 0.015]] });
+    }
+  };
+  [-0.17, 0.0, 0.2].forEach((u) => lamp(sb.x + sb.len * u));
+  // the bunk tier and a ladder aft of the officers
+  const bx = sb.x - sb.len * 0.335;
+  for (let k = 0; k < 3; k++) {
+    const y = yFloor + 0.012 + k * 0.03;
+    out.push({ kind: 'laid', color: '#8F8778', id: 'p3.sub.room.bunk.fill', poly: [[bx, y], [bx + 0.17, y], [bx + 0.17, y + 0.009], [bx, y + 0.009]], angle: 0 });
+    out.push({ kind: 'stem', color: '#20150F', id: 'p3.sub.room.bunk', path: [[bx, y], [bx + 0.17, y]] });
+  }
+  const lx = bx + 0.22;
+  out.push({ kind: 'stem', color: iron, id: 'p3.sub.room.ladder', path: [[lx, yFloor], [lx, yTop]] });
+  out.push({ kind: 'stem', color: iron, id: 'p3.sub.room.ladder', path: [[lx + 0.02, yFloor], [lx + 0.02, yTop]] });
+  for (let y = yFloor + 0.012; y < yTop - 0.004; y += 0.013) out.push({ kind: 'split', color: iron, id: 'p3.sub.room.ladder', path: [[lx, y], [lx + 0.02, y]] });
+  return out;
+}
+
+/** what lives in the Bayeux's water (sweep 8: the sea was bare linen with a few thin lines): filled fish with an eye and
+ * a tail (`FISH`: x, y, size, wool, 1 faces east), the seabed's sand and pebbles, weed standing in it, clear of the hulls */
+const FISH: [number, number, number, string, 1 | -1][] = [
+  [0.2, 0.17, 1, WL.sage, 1], [0.46, 0.125, 0.85, WL.weld, 1], [0.72, 0.17, 1.15, WL.woad, -1], [1.0, 0.118, 0.9, WL.madder, 1], [0.34, 0.235, 0.75, WL.woad, 1], [1.28, 0.285, 0.8, WL.sage, -1],
+  [3.5, 0.135, 1.1, WL.woad, 1], [3.68, 0.215, 0.85, WL.weld, -1], [3.92, 0.13, 1, WL.madder, 1], [4.14, 0.23, 1.15, WL.sage, -1], [4.32, 0.12, 0.8, WL.woad, 1],
+];
+const WEED_X = [0.12, 0.3, 0.62, 0.9, 1.2, 1.46, 3.42, 3.62, 3.84, 4.08, 4.28];
+function seaLife(): Stitch[] {
+  const out: Stitch[] = [];
+  const y0 = 0.083;
+  const sand: P2[] = [[0.03, y0], [P3_LEN - 0.03, y0]];
+  for (let k = 40; k >= 0; k--) {
+    const x = 0.03 + ((P3_LEN - 0.06) * k) / 40;
+    sand.push([x, y0 + 0.01 + 0.004 * Math.sin(x * 9) + 0.002 * Math.sin(x * 31)]);
+  }
+  out.push({ kind: 'laid', color: WL.buff, id: 'p3.sea.bed.fill', poly: sand, angle: 0.05 });
+  out.push({ kind: 'knot', color: WL.walnut, id: 'p3.sea.bed.pebble', at: Array.from({ length: 46 }, (_, k) => [0.06 + k * 0.095 + h1(k + 70) * 0.05, y0 + 0.003 + h1(k + 30) * 0.005] as P2), size: 0.0034 });
+  for (const x of WEED_X) {
+    const h = 0.03 + h1(x * 41) * 0.03;
+    const path: P2[] = Array.from({ length: 7 }, (_, k) => [x + Math.sin(k * 1.3 + x * 9) * 0.006, y0 + 0.008 + (h * k) / 6] as P2);
+    out.push({ kind: 'stem', color: WL.sage, id: 'p3.sea.weed', path });
+    for (let k = 2; k < 7; k += 2) out.push({ kind: 'satin', color: WL.sage, id: 'p3.sea.weed.leaf', poly: [path[k], [path[k][0] + (k % 4 ? 0.014 : -0.014), path[k][1] + 0.01], [path[k][0] + (k % 4 ? 0.003 : -0.003), path[k][1] + 0.004]], angle: 0.6 });
+  }
+  FISH.forEach(([x, y, s, col, dir], i) => {
+    const L = 0.034 * s, H = 0.012 * s;
+    const body: P2[] = Array.from({ length: 16 }, (_, k) => {
+      const a = (k / 16) * Math.PI * 2;
+      return [x + Math.cos(a) * L * dir, y + Math.sin(a) * H * (1 - 0.25 * Math.cos(a))] as P2;
+    });
+    const tail: P2[] = [[x - L * 0.9 * dir, y], [x - L * 1.5 * dir, y + H * 0.9], [x - L * 1.32 * dir, y], [x - L * 1.5 * dir, y - H * 0.9]];
+    out.push({ kind: 'satin', color: col, id: `p3.sea.fish.${i}.tail`, poly: tail, angle: 0.2 });
+    out.push({ kind: 'laid', color: col, id: `p3.sea.fish.${i}.fill`, poly: body, angle: 0.15 });
+    out.push({ kind: 'stem', color: WL.walnut, id: `p3.sea.fish.${i}.line`, path: body, closed: true });
+    out.push({ kind: 'split', color: WL.linen, id: `p3.sea.fish.${i}.scale`, path: [[x - L * 0.35 * dir, y - H * 0.2], [x + L * 0.3 * dir, y - H * 0.2]] });
+    out.push({ kind: 'knot', color: WL.linen, id: `p3.sea.fish.${i}.eye`, at: [[x + L * 0.6 * dir, y + H * 0.22]], size: 0.0034 });
+  });
+  return out;
+}
+
 /** the panel's stitch plan (timeless; ids 'p3.*') */
 export function panel3(): StitchPlan {
   const items: Stitch[] = [];
@@ -135,11 +240,7 @@ export function panel3(): StitchPlan {
     const y = S - 0.072 - i * 0.045;
     items.push({ kind: 'stem', color: WL.woadPale, id: 'p3.sea.deep', path: wave(0.1 + 0.07 * (i % 2), P3_LEN - 0.1, y, 0.004, 0.22 + 0.03 * i, 5 + i, 0.012) });
   }
-  for (let i = 0; i < 6; i++) {
-    const x = 0.25 + i * 0.2 + h1(i) * 0.08 + (i > 2 ? 3.15 : 0);
-    const y = 0.11 + h1(i + 9) * 0.1;
-    items.push({ kind: 'stem', color: WL.sage, id: 'p3.sea.fish', path: [[x, y], [x + 0.025, y + 0.008], [x + 0.045, y], [x + 0.025, y - 0.008], [x, y], [x - 0.01, y + 0.008], [x - 0.01, y - 0.008], [x, y]] });
-  }
+  items.push(...seaLife());
 
   // ---- THE SHIP (B's destroyer), its name, and the first caption over the falling charges
   const ship = destroyer({ len: P3.ship.len, id: 'p3.ship' });
@@ -164,20 +265,24 @@ export function panel3(): StitchPlan {
   // the sail moved aft (west) so the sky over the officers is clear for their banderoles (the Bayeux's licence)
   subPlan = shiftX(subPlan, ['p3.sub.sail', 'p3.sub.scope'], P3.sailShift);
   add(subPlan);
+  // THE ROOM: not bare linen. The control room's dim red battle-light, laid deep, its pipes, valves, gauges and lamps
+  // worked over it; the officers stand on it with their faces and hands laid pale, so they read as men in a red room
+  items.push({ kind: 'laid', color: ROOM.wool, id: 'p3.sub.room.fill', poly: roomPoly(), angle: Math.PI / 2, couch: ROOM.couch });
+  items.push(...roomFittings());
   const sailX = sb.x + sb.len * 0.035 + P3.sailShift;
   items.push({ kind: 'text', color: WL.walnut, id: 'p3.sub.name', text: C_V3.boat, box: { x: sailX - 0.075, y: sb.y + sb.h * 0.9 + 0.004, w: 0.15, h: sb.sailTop - (sb.y + sb.h * 0.9) - 0.01 }, style: 'stem', align: 'center' });
   const tube: P2 = [sb.x + sub.anchors.tube[0], sb.y + sub.anchors.tube[1]];
   const tLen = 0.3;
   add(place(torpedo({ len: tLen, id: 'p3.sub.torpedo', warhead: WL.madderDeep }), { at: [tube[0] - tLen / 2 - 0.01, sb.y + sb.h * 0.42] }));
   // its tag on the room's floor under the torpedo (the room's linen runs to the bow)
-  items.push({ kind: 'text', color: WL.walnut, id: 'p3.torpedo.tag', text: C_V3.torpedo, box: { x: tube[0] - 0.33, y: sb.y + sb.h * 0.262, w: 0.31, h: 0.021 }, style: 'stem', align: 'right' });
+  items.push({ kind: 'text', color: WL.goldHot, id: 'p3.torpedo.tag', text: C_V3.torpedo, box: { x: sb.x + sb.len * 0.43 - 0.012 - TORPEDO_TAG_W, y: sb.y + sb.h * 0.262, w: TORPEDO_TAG_W, h: 0.021 }, style: 'stem', align: 'right' });
 
   // ---- THE THREE OFFICERS (B's people) in the room by the bow; the third faces the other two, his near arm raised
   const floor = sb.y + (sub.anchors.floor?.[1] ?? sb.h * 0.24) + 0.002;
   const [x1, x2, x3] = P3.officers;
-  const o1 = figure({ role: 'officer', pose: 'point', id: 'p3.officer1', height: P3.offH, facing: 1, seed: 1 });
-  const o2 = figure({ role: 'officer', pose: 'talk', id: 'p3.officer2', height: P3.offH, facing: 1, seed: 2 });
-  const o3 = figure({ role: 'officer', pose: 'raise', id: 'p3.officer3', height: P3.offH, facing: -1, seed: 3 });
+  const o1 = figure({ role: 'officer', pose: 'point', id: 'p3.officer1', height: P3.offH, facing: 1, seed: 1, skin: ROOM.skin, colors: OFFICER_LOOK[0] });
+  const o2 = figure({ role: 'officer', pose: 'talk', id: 'p3.officer2', height: P3.offH, facing: 1, seed: 2, skin: ROOM.skin, colors: OFFICER_LOOK[1] });
+  const o3 = figure({ role: 'officer', pose: 'raise', id: 'p3.officer3', height: P3.offH, facing: -1, seed: 3, skin: ROOM.skin, colors: OFFICER_LOOK[2] });
   add(place(o1, { at: [x1, floor] }));
   add(place(o2, { at: [x2, floor] }));
   add(place(o3, { at: [x3, floor] }));
@@ -185,10 +290,11 @@ export function panel3(): StitchPlan {
 
   // ---- THE VOTES: a banderole from each mouth up through the hull into the sky
   const mouth = (f: typeof o1, x: number): P2 => [x + f.anchors.mouth[0], floor + f.anchors.mouth[1]];
-  const mouths = [mouth(o1, x1), mouth(o2, x2), mouth(o3, x3)];
+  // NO's tail rises from the crown of his head, not past the hand he has raised (it read as a hand holding a rope)
+  const mouths = [mouth(o1, x1), mouth(o2, x2), [x3 + o3.anchors.top[0] + 0.003, floor + o3.anchors.top[1]] as P2];
   SHARED.panels.b59.votes.forEach((word, i) => {
     const [cx, cy, w] = P3.scrolls[i];
-    add(banderole({ text: word, from: mouths[i], at: [cx, cy], w, h: P3.scrollH, id: `p3.vote${i}`, ink: i === 2 ? WL.madderDeep : WL.walnut, curl: 0.7 }));
+    add(banderole({ text: word, from: mouths[i], at: [cx, cy], w, h: P3.scrollH, id: `p3.vote${i}`, ink: i === 2 ? WL.madderDeep : WL.walnut, curl: 0.7, tail: WL.weld }));
   });
 
   // ---- AFTER: AND NOBODY FIRED in the sky beside NO; the sub on the surface beside the ship at the east end
@@ -227,11 +333,13 @@ function groundsStopShort(plan: StitchPlan): StitchPlan {
   plan = clipPathsOutside(plan, 'p3.sea.fish', hulls);
   plan = cutHoles(plan, 'p3.sub.hull.fill', [poly('p3.sub.inside.fill'), silhouette(plan, 'p3.sub.sail')]);
   plan = cutHoles(plan, 'p3.sub.inside.fill', [room, silhouette(plan, 'p3.sub.torpedo.', 0.003)]);
+  plan = cutHoles(plan, 'p3.sub.room.fill', [silhouette(plan, 'p3.sub.torpedo.', 0.003)]);
   plan = cutHoles(plan, 'p3.sea.band.fill', [silhouette(plan, 'p3.ship.hull', 0.002), silhouette(plan, 'p3.sub.hull', 0.002), silhouette(plan, 'p3.sub.sail', 0.002), silhouette(plan, 'p3.after.ship.hull', 0.002), silhouette(plan, 'p3.after.sub.hull', 0.002)]);
-  for (const f of ['p3.sub.hull.fill', 'p3.sub.inside.fill', 'p3.sea.band.fill', 'p3.ship.hull.fill', 'p3.after.']) plan = relay(plan, f, Math.PI / 2);
+  for (const f of ['p3.sub.hull.fill', 'p3.sub.inside.fill', 'p3.sub.room.fill', 'p3.sea.band.fill', 'p3.ship.hull.fill', 'p3.after.']) plan = relay(plan, f, Math.PI / 2);
   // couched in their own colour, the couching rows spaced wider: big grounds read as wool, not as stripes
   plan = recouch(plan, 'p3.sub.hull.fill', WL.ash, COUCH_SPACING);
   plan = recouch(plan, 'p3.sub.inside.fill', WL.madder, COUCH_SPACING);
+  plan = recouch(plan, 'p3.sub.room.fill', ROOM.couch, COUCH_SPACING);
   plan = recouch(plan, 'p3.sea.band.fill', WL.woadPale, COUCH_SPACING);
   return plan;
 }
@@ -258,7 +366,10 @@ export function panel3Sched(T: V3Times): Sched {
     // the third officer's hand goes up on "no." and NO rises
     ['p3.officer3.armNear', T.no - 0.22, T.no + 0.06],
     ['p3.officer3.handNear', T.no + 0.0, T.no + 0.14],
-    ['p3.vote2', T.no - 0.06, T.no + 0.34],
+    ['p3.vote2.tail', T.no - 0.1, T.no + 0.06],
+    ['p3.vote2.scroll', T.no - 0.06, T.no + 0.14],
+    // NO itself lands on the word
+    ['p3.vote2.text', T.no - 0.02, T.no + 0.12],
     // AND NOBODY FIRED on "One voice,"
     ['p3.nobody', T.one2, T.here - 0.12],
   ];

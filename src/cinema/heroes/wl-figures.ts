@@ -356,6 +356,8 @@ export interface RoleStyle {
    * wool that contrasts with the tunic; 'none' for none (suits and uniforms have none) */
   band?: string;
   tie?: string;
+  /** a full beard in the hair's wool */
+  beard?: boolean;
   /** body height multiplier (child 0.62) and head size multiplier */
   scale?: number;
   headScale?: number;
@@ -364,6 +366,17 @@ export interface RoleStyle {
 }
 
 const W = WL;
+/** a wool's colour × k (a deeper or paler dye of the same wool) */
+export function shadeWool(hex: string, k: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0');
+  return '#' + c((n >> 16) & 255) + c((n >> 8) & 255) + c(n & 255);
+}
+/** a wool's lightness, 0..1 */
+function luma(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.3 * ((n >> 16) & 255) + 0.55 * ((n >> 8) & 255) + 0.15 * (n & 255)) / 255;
+}
 /** the roles (colours from palette.ts; the far limbs always in a second wool) */
 export const ROLES: Record<string, RoleStyle> = {
   // 1972: the flight attendant (A's v1): a uniform jacket and skirt, a cap, hair in a bun
@@ -382,10 +395,10 @@ export const ROLES: Record<string, RoleStyle> = {
   mom: { tunic: W.sage, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.madderDeep, hairStyle: 'long', hat: 'none', hatColor: W.madder, hem: 'long', belt: W.weld },
   dad: { tunic: W.weld, farSleeve: W.madder, leg: W.woad, farLeg: W.sage, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'none', hatColor: W.ash, hem: 'knee', belt: W.walnut },
   child: { tunic: W.madder, farSleeve: W.weld, leg: W.woadPale, farLeg: W.sage, shoe: W.walnut, line: W.walnut, hair: W.weld, hairStyle: 'curly', hat: 'none', hatColor: W.ash, hem: 'knee', scale: 0.62, headScale: 1.22 },
-  elder: { tunic: W.ash, farSleeve: W.buff, leg: W.walnut, farLeg: W.sage, shoe: W.walnut, line: W.walnut, hair: W.linen, hairStyle: 'bald', hat: 'none', hatColor: W.ash, hem: 'coat', stoop: 0.18 },
+  elder: { tunic: W.ash, farSleeve: W.buff, leg: W.walnut, farLeg: W.sage, shoe: W.walnut, line: W.walnut, hair: W.linen, hairStyle: 'bald', hat: 'none', hatColor: W.ash, hem: 'coat', stoop: 0.18, beard: true },
   soldier: { tunic: W.sage, farSleeve: W.buff, leg: W.sage, farLeg: W.walnut, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'helmet', hatColor: W.sage, hem: 'knee', belt: W.walnut },
   police: { band: 'none', tunic: W.woad, farSleeve: W.walnut, leg: W.woad, farLeg: W.walnut, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'police', hatColor: W.woad, hem: 'coat', belt: W.weld },
-  scholar: { tunic: W.madderDeep, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.ash, hairStyle: 'fringe', hat: 'none', hatColor: W.ash, hem: 'coat', belt: W.weld },
+  scholar: { tunic: W.madderDeep, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.ash, hairStyle: 'fringe', hat: 'none', hatColor: W.ash, hem: 'coat', belt: W.weld, beard: true },
   worker: { tunic: W.buff, farSleeve: W.sage, leg: W.woad, farLeg: W.walnut, shoe: W.walnut, line: W.walnut, hair: W.madderDeep, hairStyle: 'short', hat: 'kerchief', hatColor: W.madder, hem: 'knee', belt: W.walnut },
   racer: { band: 'none', tunic: W.ash, farSleeve: W.buff, leg: W.walnut, farLeg: W.ash, shoe: W.walnut, line: W.walnut, hair: W.walnut, hairStyle: 'short', hat: 'none', hatColor: W.ash, hem: 'coat', tie: W.ash },
 };
@@ -417,6 +430,7 @@ export function citizen(seed: number, base: keyof typeof ROLES = 'citizen'): Rol
     hatColor: pick([W.madder, W.woad, W.sage, W.ash, W.buff]),
     hem: long ? 'long' : pick(['knee', 'coat', 'knee'] as const),
     belt: r() < 0.6 ? pick([W.walnut, W.weld, W.madderDeep]) : undefined,
+    beard: !long && r() < 0.28,
   };
 }
 
@@ -563,6 +577,8 @@ export interface FigureOpts {
   outlineOnly?: boolean;
   /** the designer's ink only (not yet stitched) */
   ink?: boolean;
+  /** lay the face, neck and hands in this wool instead of leaving them bare linen (a figure on a laid ground) */
+  skin?: string;
   /** hand-drawn wobble in figure units (default 0.006) */
   wobble?: number;
 }
@@ -578,14 +594,14 @@ const B = {
   hipY: 0.47,
   spine: 0.315, // hip → shoulder
   neck: 0.035,
-  headR: 0.07,
+  headR: 0.078,
   upper: 0.165,
   fore: 0.15,
   thigh: 0.245,
   shin: 0.215,
   ankle: 0.022,
-  armW: [0.058, 0.05, 0.042] as number[],
-  legW: [0.075, 0.056, 0.045, 0.04] as number[],
+  armW: [0.074, 0.064, 0.05] as number[],
+  legW: [0.098, 0.072, 0.054, 0.046] as number[],
 };
 
 /** a figure in the Bayeux idiom as a stitch plan (see the header) */
@@ -681,21 +697,23 @@ export function figure(o: FigureOpts = {}): Figure {
     const d = dirA(handA ?? A.foreA);
     const n = perp(d);
     const h = A.hand;
-    const at = (u: number, v: number) => add(h, add(mul(d, u), mul(n, v)));
+    // a real hand's size: the Bayeux draws them big and speaking
+    const at = (u: number, v: number) => add(h, add(mul(d, u * 1.28), mul(n, v * 1.28)));
     if (shape === 'point') {
       return {
         poly: chaikin([at(-0.012, 0.02), at(0.02, 0.022), at(0.03, 0.012), at(0.07, 0.012), at(0.072, 0.003), at(0.03, 0.0), at(0.028, -0.016), at(0.0, -0.02), at(-0.012, -0.016)], 1),
-        fingers: [],
+        fingers: [[at(0.012, -0.004), at(0.026, -0.006)], [at(0.012, -0.011), at(0.024, -0.012)]],
       };
     }
     if (shape === 'open' || shape === 'flat') {
       const spread = shape === 'open' ? 1 : 0.4;
       return {
         poly: chaikin([at(-0.01, 0.018), at(0.035, 0.024), at(0.062, 0.016 * spread + 0.004), at(0.066, 0.0), at(0.06, -0.014 * spread - 0.004), at(0.03, -0.02), at(0.024, -0.034 * spread), at(0.012, -0.03 * spread), at(0.006, -0.018), at(-0.012, -0.016)], 1),
-        fingers: shape === 'open' ? [[at(0.03, 0.008), at(0.06, 0.008)], [at(0.03, -0.006), at(0.058, -0.008)]] : [],
+        fingers: [[at(0.03, 0.012), at(0.058, 0.014 * spread)], [at(0.03, 0.004), at(0.062, 0.004)], [at(0.03, -0.006), at(0.058, -0.008 * spread)]],
       };
     }
-    return { poly: chaikin(ellipse(at(0.018, 0), 0.026, 0.022, 10), 1), fingers: [] };
+    // a closed hand: the knuckles and the thumb across them
+    return { poly: chaikin(ellipse(at(0.018, 0), 0.03, 0.026, 10), 1), fingers: [[at(0.03, 0.012), at(0.032, -0.012)], [at(0.02, 0.016), at(0.022, -0.016)], [at(0.004, -0.018), at(0.03, -0.008)]] };
   };
 
   // the tunic: the torso in the torso frame, the skirt hanging from the waist straight down
@@ -704,28 +722,28 @@ export function figure(o: FigureOpts = {}): Figure {
   const seated = P.seat !== undefined;
   const front = seated ? Math.max(...kneesX) + 0.03 : Math.max(0.1, Math.max(...kneesX) * 0.85 + 0.035);
   const back = seated ? -0.09 : Math.min(-0.095, Math.min(...kneesX) * 0.85 - 0.035);
-  const waistF = T([0.062, 0.04]), waistB = T([-0.062, 0.04]);
+  const waistF = T([0.074, 0.04]), waistB = T([-0.074, 0.04]);
   const hemY = seated ? hip[1] - 0.02 : Math.max(0.03, hip[1] - hemDrop);
-  const hemFront: P2 = seated ? [front, hip[1] + 0.005] : [hip[0] + front, hemY + 0.012];
-  const hemBack: P2 = seated ? [hip[0] + back, hemY] : [hip[0] + back, hemY + 0.008];
+  const hemFront: P2 = seated ? [front, hip[1] + 0.005] : [hip[0] + front + 0.014, hemY + 0.012];
+  const hemBack: P2 = seated ? [hip[0] + back, hemY] : [hip[0] + back - 0.014, hemY + 0.008];
   const tunic = chaikin(
     [
-      T([0.032, B.spine + 0.004]),
-      T([0.062, B.spine - 0.022]),
-      T([0.074, 0.22]),
-      T([0.066, 0.12]),
+      T([0.04, B.spine + 0.004]),
+      T([0.08, B.spine - 0.022]),
+      T([0.092, 0.22]),
+      T([0.08, 0.12]),
       waistF,
       seated ? mix(waistF, hemFront, 0.5) : add(waistF, [0.02 + (front - 0.1) * 0.3, -0.06]),
       hemFront,
       seated ? [hemFront[0] - 0.05, hemFront[1] - 0.025] : [mix(hemFront, hemBack, 0.3)[0], hemY - 0.006],
       seated ? [hip[0] + 0.0, hip[1] - 0.03] : [mix(hemFront, hemBack, 0.7)[0], hemY - 0.004],
       hemBack,
-      seated ? [hip[0] - 0.08, hip[1] + 0.01] : add(waistB, [-0.02 + (back + 0.1) * 0.3, -0.06]),
+      seated ? [hip[0] - 0.09, hip[1] + 0.01] : add(waistB, [-0.02 + (back + 0.1) * 0.3, -0.06]),
       waistB,
-      T([-0.066, 0.13]),
-      T([-0.07, 0.24]),
-      T([-0.058, B.spine - 0.02]),
-      T([-0.026, B.spine + 0.004]),
+      T([-0.078, 0.13]),
+      T([-0.086, 0.24]),
+      T([-0.072, B.spine - 0.02]),
+      T([-0.032, B.spine + 0.004]),
     ],
     2,
   );
@@ -881,12 +899,30 @@ export function figure(o: FigureOpts = {}): Figure {
   fill('armFar', fArm, R.farSleeve, armF.foreA + Math.PI / 2);
   outline('armFar', fArm);
   const hF = hand(armF, P.farHand ?? 'grip');
+  if (o.skin) fill('handFar', hF.poly, o.skin, 0.4);
   outline('handFar', hF.poly);
   fill('legNear', lN.poly, R.leg, near.shinA + Math.PI / 2);
   outline('legNear', lN.poly);
   satin('shoeNear', lN.shoe, R.shoe);
   fill('tunic', tunic, R.tunic, Math.PI / 2 + lean * 0.5);
+  // the tunic's far third worked in a deeper dye, and its folds stem-stitched in: the cloth has weight
+  if (!simple && !o.outlineOnly && !o.ink) {
+    const backPanel = chaikin([T([-0.032, B.spine + 0.002]), T([-0.072, B.spine - 0.02]), T([-0.086, 0.24]), T([-0.078, 0.13]), waistB, ...(seated ? [[hip[0] - 0.09, hip[1] + 0.01] as P2] : [add(waistB, [-0.02 + (back + 0.1) * 0.3, -0.06]), hemBack, [mix(hemFront, hemBack, 0.72)[0], hemY - 0.004] as P2, mix(waistB, waistF, 0.3)]), T([-0.03, 0.16])], 1);
+    push({ kind: 'laid', color: shadeWool(R.tunic, 0.72), id: `${id}.tunic.shade`, poly: backPanel, angle: Math.PI / 2 + lean * 0.5 });
+  }
   outline('tunic', tunic);
+  if (!simple && !o.ink && !o.outlineOnly) {
+    const fold = luma(R.tunic) < 0.2 ? shadeWool(R.tunic, 1.9) : shadeWool(R.tunic, 0.5);
+    if (!seated) {
+      const fx = [0.3, 0.55, 0.78];
+      for (let k = 0; k < fx.length; k++) {
+        const top = mix(waistB, waistF, fx[k]);
+        const bot: P2 = [mix(hemBack, hemFront, fx[k] + (k - 1) * 0.04)[0], hemY + 0.012 + (k % 2) * 0.012];
+        push({ kind: 'split', color: fold, id: `${id}.fold.${k}`, path: chaikin([add(top, [0, -0.012]), add(mix(top, bot, 0.5), [(k - 1) * 0.006, 0]), bot], 1, false) });
+      }
+    }
+    push({ kind: 'split', color: fold, id: `${id}.fold.chest`, path: chaikin([T([0.075, 0.2]), T([0.03, 0.17]), T([-0.02, 0.2])], 1, false) });
+  }
   if (!simple && R.belt && !o.ink) push({ kind: 'stem', color: R.belt, id: `${id}.belt`, path: [mix(waistB, waistF, 0.02), mix(waistB, waistF, 0.98)] });
   if (!simple && R.tie && !o.ink) push({ kind: 'split', color: R.tie, id: `${id}.tie`, path: [T([0.048, B.spine - 0.012]), T([0.06, 0.16])] });
   // the Bayeux's contrasting bands: at the hem, the neck (and the cuffs, below); tunics and dresses, not suits
@@ -895,6 +931,13 @@ export function figure(o: FigureOpts = {}): Figure {
     const hb = 0.028;
     push({ kind: 'stem', color: band, id: `${id}.band.hem`, path: chaikin([add(hemBack, [0.012, hb]), [mix(hemFront, hemBack, 0.5)[0], hemY + hb - 0.004], add(hemFront, [-0.014, hb + 0.004])], 2, false) });
     push({ kind: 'split', color: band, id: `${id}.band.neck`, path: [T([-0.03, B.spine - 0.012]), T([0.0, B.spine - 0.03]), T([0.036, B.spine - 0.014])] });
+    const dots: P2[] = [];
+    for (let k = 1; k <= 7; k++) dots.push([mix(hemBack, hemFront, k / 8)[0], hemY + 0.018]);
+    push({ kind: 'knot', color: band, id: `${id}.band.dots`, at: dots, size: 0.0026 });
+  }
+  if (o.skin) {
+    fill('neck', neckPoly, o.skin, 0.4);
+    fill('head', headPoly, o.skin, 0.4);
   }
   outline('neck', neckPoly, true);
   outline('head', headPoly, true);
@@ -914,6 +957,20 @@ export function figure(o: FigureOpts = {}): Figure {
     if (hat.detail && !simple && !o.ink) push({ kind: 'split', color: R.hat === 'police' ? W.weld : line, id: `${id}.hat.band`, path: hat.detail });
   }
   if (!simple) push({ kind: o.ink ? 'ink' : 'knot', color: o.ink ? W.ink : line, id: `${id}.eye`, ...(o.ink ? { path: [eye, add(eye, [0.002, 0.002])] } : { at: [eye], size: 0.0035 }) } as Stitch);
+  if (!simple && !o.ink && !o.outlineOnly) {
+    push({ kind: 'split', color: line, id: `${id}.brow`, path: [H2([0.32, 0.3]), H2([0.62, 0.34]), H2([0.86, 0.26])] });
+    push({ kind: 'split', color: line, id: `${id}.mouth`, path: P.open ? [H2([0.62, -0.46]), H2([0.98, -0.5])] : [H2([0.66, -0.56]), H2([0.84, -0.52]), H2([1.0, -0.52])] });
+    if (!P.lie) push({ kind: 'knot', color: W.madder, id: `${id}.cheek`, at: [H2([0.42, -0.26])], size: Math.max(0.0009, 0.0032 * Math.min(1, H / 0.2)) });
+    if (hp && R.hat !== 'helmet' && R.hat !== 'kerchief' && R.hairStyle !== 'bald') {
+      const strand = luma(R.hair) < 0.2 ? shadeWool(R.hair, 1.9) : shadeWool(R.hair, 0.55);
+      for (let k = 0; k < 3; k++) push({ kind: 'split', color: strand, id: `${id}.hair.strand`, path: chaikin([H2([-0.82 + k * 0.26, 0.72 - k * 0.04]), H2([-0.5 + k * 0.28, 0.82 + k * 0.03]), H2([-0.18 + k * 0.3, 0.74 + k * 0.03])], 1, false) });
+    }
+    if (R.beard) {
+      const beard = chaikin([H2([0.98, -0.46]), H2([1.06, -0.66]), H2([0.92, -1.08]), H2([0.42, -1.26]), H2([-0.12, -1.02]), H2([-0.24, -0.62]), H2([0.2, -0.56]), H2([0.56, -0.62])], 1);
+      push({ kind: 'laid', color: R.hair, id: `${id}.beard.fill`, poly: beard, angle: 1.2 });
+      push({ kind: 'split', color: line, id: `${id}.beard.line`, path: beard, closed: true });
+    }
+  }
   // near arm over the tunic, the held prop between arm and hand
   const nArm = arm(armN);
   fill('armNear', nArm, R.sleeve ?? R.tunic, armN.foreA + Math.PI / 2);
@@ -926,6 +983,7 @@ export function figure(o: FigureOpts = {}): Figure {
   }
   items.push(...propItems);
   const hN = hand(armN, P.hand ?? 'grip', P.handA);
+  if (o.skin) fill('handNear', hN.poly, o.skin, 0.4);
   outline('handNear', hN.poly);
   if (!simple && !o.ink) for (const f of [...hN.fingers, ...hF.fingers]) push({ kind: 'split', color: line, id: `${id}.fingers`, path: f });
 
@@ -994,6 +1052,8 @@ export interface BanderoleOpts {
   curl?: number;
   /** tilt (radians) */
   tilt?: number;
+  /** the tail's wool (default the outline's) */
+  tail?: string;
   /** the scroll's ends turn back to the left side (the speaker is to the right of the scroll) */
   mirror?: boolean;
 }
@@ -1029,7 +1089,7 @@ export function banderole(o: BanderoleOpts): StitchPlan {
     const nearL = Math.hypot(o.from[0] - (C[0] - w / 2), o.from[1] - C[1]) < Math.hypot(o.from[0] - (C[0] + w / 2), o.from[1] - C[1]);
     const end = nearL ? P(-w / 2 - h * 0.1, -h * 0.2 + wave(0)) : P(w / 2 + h * 0.1, -h * 0.2 + wave(1));
     const mid = add(mix(o.from, end, 0.5), [0, h * 0.35]);
-    items.push({ kind: gold ? 'gilt' : 'stem', color: gold ? W.gold : col, id: `${id}.tail`, path: chaikin([o.from, mid, end], 2, false) });
+    items.push({ kind: gold ? 'gilt' : 'stem', color: gold ? W.gold : o.tail ?? col, id: `${id}.tail`, path: chaikin([o.from, mid, end], 2, false) });
   }
   if (o.fill) items.push({ kind: 'laid', color: o.fill, id: `${id}.scroll.fill`, poly: body, angle: tilt });
   items.push({ kind: gold ? 'gilt' : 'stem', color: gold ? W.gold : col, id: `${id}.scroll`, path: chaikin(body, 1), closed: true });
@@ -1816,23 +1876,74 @@ export function secondSun(o: { r?: number; rise?: number; id?: string } = {}): P
   const rise = o.rise ?? 0.17;
   const id = o.id ?? 'second';
   const items: Stitch[] = [];
-  // the column (stitched from the sea upward: seq follows array order, bottom first)
-  const col = chaikin([[-R * 0.32, 0], [R * 0.32, 0], [R * 0.22, rise * 0.45], [R * 0.36, rise * 0.62], [-R * 0.36, rise * 0.62], [-R * 0.22, rise * 0.45]], 1);
-  items.push({ kind: 'laid', color: W.ash, id: `${id}.cloud.column.fill`, poly: col, angle: Math.PI / 2, couch: W.walnut });
-  items.push({ kind: 'stem', color: W.walnut, id: `${id}.cloud.column.line`, path: col, closed: true });
-  // the cap: a broad scalloped cloud
-  const capPts: P2[] = [[R * 1.4, rise * 0.62]];
-  for (let k = 0; k < 6; k++) {
-    const x0 = R * 1.4 - (R * 2.8 * k) / 6, x1 = R * 1.4 - (R * 2.8 * (k + 1)) / 6;
-    capPts.push(...arc([(x0 + x1) / 2, rise * 0.78], (x0 - x1) / 2, rise * (0.1 + 0.06 * Math.sin(((k + 0.5) / 6) * Math.PI)), 0, Math.PI, 6).slice(1));
+  const paleAsh = '#AEA79E';
+  const deepAsh = '#6C6660';
+  const c: P2 = [0, rise + R * 0.66];
+  const disc = (r: number) => chaikin(ellipse(c, r, r, 28), 1);
+  // the sun itself, drawn first (under the cloud; the schedule stitches the cloud first): the Bayeux comet's flaming
+  // rays all round it, long in weld and short in madder, a madder ring, a weld face and a hot heart
+  const N = 28;
+  for (let k = 0; k < N; k++) {
+    const a = ((k + 0.5) / N) * TAU;
+    const d: P2 = [Math.cos(a), Math.sin(a)];
+    if (d[1] < -0.62) continue; // the cloud hides what would dive into the sea
+    const long = k % 2 === 0;
+    const r0 = R * 1.0, r1 = R * (long ? 1.86 : 1.42);
+    const w = R * (long ? 0.1 : 0.085);
+    const nn = perp(d);
+    const L: P2[] = [], Rr: P2[] = [];
+    for (let i = 0; i <= 7; i++) {
+      const v = i / 7;
+      const off = Math.sin(v * 5 + k * 1.7) * R * 0.05 * v;
+      const hw = w * (1 - v) ** 0.8;
+      const m = add(c, add(mul(d, r0 + (r1 - r0) * v), mul(nn, off)));
+      L.push(add(m, mul(nn, hw)));
+      Rr.push(add(m, mul(nn, -hw)));
+    }
+    items.push({ kind: 'satin', color: long ? W.weld : W.madder, id: `${id}.sun.ray.${k}`, poly: [...L, ...Rr.slice(0, -1).reverse()], angle: a + Math.PI / 2 });
   }
-  capPts.push([-R * 1.4, rise * 0.62]);
-  const cap = chaikin(capPts, 1);
-  items.push({ kind: 'laid', color: W.ash, id: `${id}.cloud.cap.fill`, poly: cap, angle: 0, couch: W.walnut });
-  items.push({ kind: 'stem', color: W.walnut, id: `${id}.cloud.cap.line`, path: cap, closed: true });
-  // the second sun over its cloud: bigger than the real one, weld with an ash heart, the comet's wavy rays
-  const c: P2 = [0, rise + R * 0.95];
-  items.push(...place(sun({ r: R, rays: 14, wavy: true, id: `${id}.sun`, color: W.weld, core: W.ash, line: W.walnut }), { at: c }).items);
+  items.push({ kind: 'laid', color: W.madder, id: `${id}.sun.ring.fill`, poly: disc(R), angle: 0.5, couch: W.madderDeep });
+  items.push({ kind: 'laid', color: W.weld, id: `${id}.sun.face.fill`, poly: disc(R * 0.82), angle: 0.5, couch: W.madder });
+  items.push({ kind: 'laid', color: W.goldHot, id: `${id}.sun.heart.fill`, poly: disc(R * 0.46), angle: 2.0, couch: W.weld });
+  items.push({ kind: 'stem', color: W.walnut, id: `${id}.sun.line`, path: disc(R), closed: true });
+  items.push({ kind: 'split', color: W.madderDeep, id: `${id}.sun.line`, path: disc(R * 0.82), closed: true });
+  // a puff of smoke: a scalloped round, its own outline and a curl stitched in it
+  const puff = (part: string, x: number, y: number, r: number, col: string, seed: number) => {
+    const n = 7;
+    const pts: P2[] = [];
+    for (let i = 0; i < n * 5; i++) {
+      const a = (i / (n * 5)) * TAU;
+      const sc = 1 + 0.13 * Math.abs(Math.sin((a * n) / 2 + seed));
+      pts.push([x + Math.cos(a) * r * sc, y + Math.sin(a) * r * sc]);
+    }
+    const poly = chaikin(pts, 1);
+    items.push({ kind: 'laid', color: col, id: `${id}.cloud.${part}.fill`, poly, angle: seed * 1.3 });
+    items.push({ kind: 'split', color: W.walnut, id: `${id}.cloud.${part}.line`, path: poly, closed: true });
+    const curl: P2[] = [];
+    for (let i = 0; i <= 12; i++) {
+      const v = i / 12;
+      const a = seed * 2.1 + v * TAU * 1.05;
+      const rr = r * (0.62 - 0.46 * v);
+      curl.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]);
+    }
+    items.push({ kind: 'split', color: deepAsh, id: `${id}.cloud.${part}.curl`, path: curl });
+  };
+  // the base surge, along the water
+  [-1.0, 1.0, -0.5, 0.5, 0].forEach((u, i) => puff(`base.${i}`, u * R * 1.15, R * (0.14 + 0.05 * (1 - Math.abs(u))), R * (0.3 + 0.05 * (1 - Math.abs(u))), i % 2 ? paleAsh : W.ash, 3 + i));
+  // the column, rolling up from the sea (bottom first): stacked rolls of smoke
+  const rolls = Math.max(5, Math.round(rise / (R * 0.42)));
+  for (let k = 0; k < rolls; k++) {
+    const v = (k + 0.5) / rolls;
+    const y = R * 0.24 + (rise - R * 0.22) * v;
+    const hw = R * (0.42 - 0.12 * Math.sin(v * Math.PI) + 0.1 * v);
+    const rh = (rise / rolls) * 0.72;
+    const poly = chaikin([[-hw, y - rh], [hw, y - rh], [hw * 1.1, y], [hw, y + rh], [-hw, y + rh], [-hw * 1.1, y]], 2);
+    items.push({ kind: 'laid', color: k % 2 ? W.ash : paleAsh, id: `${id}.cloud.column.${k}.fill`, poly, angle: 0.1 });
+    items.push({ kind: 'split', color: W.walnut, id: `${id}.cloud.column.${k}.line`, path: poly, closed: true });
+    items.push({ kind: 'split', color: deepAsh, id: `${id}.cloud.column.${k}.fold`, path: chaikin([[-hw * 0.6, y - rh * 0.4], [0, y + rh * 0.3], [hw * 0.6, y - rh * 0.4]], 1, false) });
+  }
+  // the head: a broad collar of smoke under the sun's chin, outer puffs first
+  [-1.5, 1.5, -1.05, 1.05, -0.55, 0.55, 0].forEach((u, i) => puff(`cap.${i}`, u * R, rise + R * (0.02 + 0.16 * (1 - Math.abs(u) / 1.5)), R * (0.42 - 0.07 * (Math.abs(u) / 1.5)), i % 2 ? paleAsh : W.ash, 9 + i));
   return { items, anchors: { sun: c, foot: [0, 0] } };
 }
 

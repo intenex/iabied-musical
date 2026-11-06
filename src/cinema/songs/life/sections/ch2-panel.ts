@@ -1,6 +1,6 @@
 import { WL } from '../palette.ts';
 import { SHARED, C_CH2 } from '../copy.ts';
-import { citizen, figure, house, place, poleBanner, type Figure } from '../../../heroes/wl-figures.ts';
+import { citizen, figure, house, place, poleBanner, shadeWool, ROLES, type Figure } from '../../../heroes/wl-figures.ts';
 import type { Ch2Times } from './c-time.ts';
 import { cutHoles, h1, houseHoles, lerp, merge, spline, textHole, type P2, type Sched, type Stitch, type StitchPlan } from './c-plan.ts';
 
@@ -78,6 +78,8 @@ export interface Walker {
   fig: Figure;
 }
 
+/** the rank behind the walkers: how far back along the line (m), its height and how much deeper its dye */
+const MATE = { dx: 0.05, h: 0.95, dye: 0.8 };
 /** the walkers' layout (deterministic): x of each walker's feet, its figure (placed at the origin) */
 export function walkers(): { list: Walker[]; spans: { name?: string; x0: number; x1: number }[]; head: number } {
   const list: Walker[] = [];
@@ -94,7 +96,7 @@ export function walkers(): { list: Walker[]; spans: { name?: string; x0: number;
       const style = role === 'citizen' ? citizen(41 + i * 7) : (role as never);
       // each walker a step on in the stride from the one behind: the stitched flipbook
       const phase = (i * 0.165) % 1;
-      const fig = figure({ role: style, pose: carries >= 0 ? 'hold' : role === 'elder' ? 'limp' : 'walk', phase, id: `p6.walk.${i}`, seed: 300 + i, height: P6.walkerH, hold: carries >= 0 ? 'pole' : role === 'elder' ? 'stick' : 'none', facing: 1 });
+      const fig = figure({ role: style, pose: carries >= 0 ? 'hold' : role === 'elder' ? 'limp' : 'walk', phase, id: `p6.walk.${i}`, seed: 300 + i, skin: WL.linen, height: P6.walkerH, hold: carries >= 0 ? 'pole' : role === 'elder' ? 'stick' : 'none', facing: 1 });
       list.push({ i, x, role, group: gi, carries, fig });
       x += (g.spacing ?? P6.spacing) * (child ? 0.78 : 1);
       i++;
@@ -133,7 +135,16 @@ export function panel6(): StitchPlan {
 
   // ---- THE PROCESSION: each walker, the groups' names, the head's poles and banners
   const W = walkers();
-  for (const w of W.list) add(place(w.fig, { at: [w.x, gy] }));
+  for (const w of W.list) {
+    // the rank behind: a second person half a step back in a deeper wool, stitched with the one in front, so it reads
+    // as a crowd and not a queue (sweep 8). Not behind the banners or the children
+    if (w.carries < 0 && w.role !== 'child') {
+      const base = w.role === 'citizen' ? citizen(700 + w.i) : ROLES[w.role];
+      const mate = figure({ role: { ...base, tunic: shadeWool(base.tunic, MATE.dye), farSleeve: shadeWool(base.farSleeve, MATE.dye) }, pose: w.role === 'elder' ? 'stand' : 'walk', phase: (w.i * 0.165 + 0.5) % 1, id: `p6.walk.${w.i}.mate`, seed: 700 + w.i, height: P6.walkerH * MATE.h, skin: WL.linen });
+      add(place(mate, { at: [w.x - MATE.dx, gy] }));
+    }
+    add(place(w.fig, { at: [w.x, gy] }));
+  }
   for (const s of W.spans) {
     if (!s.name) continue;
     items.push({ kind: 'text', color: WL.walnut, id: `p6.name.${W.spans.indexOf(s)}`, text: s.name, box: { x: s.x0, y: P6.nameY0, w: s.x1 - s.x0, h: P6.nameY1 - P6.nameY0 }, style: 'stem', align: 'center' });
@@ -142,8 +153,11 @@ export function panel6(): StitchPlan {
     if (w.carries < 0 || !w.fig.anchors.holdTip) continue;
     const tip: P2 = [w.x + w.fig.anchors.holdTip[0], gy + w.fig.anchors.holdTip[1]];
     const top: P2 = [tip[0], tip[1] + P6.poleRise[w.carries % P6.poleRise.length]];
-    // the pole raised (its extension) and the banner on it, worked on "voice"
-    items.push({ kind: 'satin', color: WL.oak, id: `p6.banner.${w.carries}.pole`, poly: [[tip[0] - 0.0016, tip[1] - 0.004], [tip[0] + 0.0016, tip[1] - 0.004], [top[0] + 0.0016, top[1]], [top[0] - 0.0016, top[1]]], angle: Math.PI / 2 });
+    // the banner on its pole, worked on "voice"; the pole stops under the cloth (it ran up through the words, which sit
+    // on bare linen in holes in the cloth, so it read across them)
+    const bottom = top[1] - P6.banner.h * 0.82;
+    const poleId = w.fig.items.find((it) => (it.id ?? '').endsWith('.pole'))?.id;
+    for (const it of items) if (it.id === poleId && 'poly' in it) it.poly = it.poly.map(([x, y]) => [x, Math.min(y, bottom)] as P2);
     add(poleBanner({ text: SHARED.panels.voices.banners[w.carries], top, w: P6.banner.w, h: P6.banner.h, id: `p6.banner.${w.carries}`, cloth: [WL.buff, WL.weld, WL.woadPale][w.carries % 3] }));
   }
   // the captions over the middle and over the head

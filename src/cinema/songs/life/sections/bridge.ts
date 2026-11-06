@@ -97,7 +97,7 @@ const TOP16 = -0.035;
 /** 9:16: the cloth's bottom hem sits at this fraction of the frame's height from the top (the lyric tape just below) */
 const HEM9 = 0.66;
 /** the exposure meter's key on the cloth (lower = darker; the linen must not wash out) */
-const KEY = 0.62;
+const KEY = 0.5;
 /** the camera stands off square-on by this much (m, along the wall) for a little relief in the raking light */
 const SIDE = 0.2;
 /** the final pull back: where it ends (panel-x, distance from the cloth, height above the floor) */
@@ -109,7 +109,7 @@ const DART_KICK = 0;
 /** the needle at the working edge */
 const NEEDLE_ON = true;
 /** the hall's sunlit air in the bridge's shots (wl-hall's default) */
-const AIR_DEFAULT = 0.014;
+const AIR_DEFAULT = 0.0025;
 
 // ---------------------------------------------------------------- state
 let hall: Hall;
@@ -332,7 +332,8 @@ const section: CinemaSection = {
 
   lyrics(_ctx, t) {
     if (!T) return { ...LIFE, place: 'low' };
-    return { ...LIFE, place: 'low', pulse: shotAt(t) === 'WALK' ? 0.4 : 0 };
+    // "Live well!" is gone as the skeptic's next line (straight after it) arrives on its own tape: goneBy
+    return { ...LIFE, place: 'low', pulse: shotAt(t) === 'WALK' ? 0.4 : 0, goneBy: T.wellEnd };
   },
 };
 export default section;

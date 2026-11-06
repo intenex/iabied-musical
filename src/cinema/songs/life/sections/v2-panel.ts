@@ -76,8 +76,8 @@ export const P1 = {
   watchCap: { x: 3.22, y: 0.355, w: 1.18, h: 0.05 },
   ground: 0.092,
   /** sizes */
-  secondR: 0.052,
-  secondRise: 0.135,
+  secondR: 0.062,
+  secondRise: 0.118,
   shipLen: 0.6,
   watchH: 0.15,
 };
@@ -116,7 +116,7 @@ export const P2X = {
   /** HERE THEY COUNT EACH OTHER'S MISSILES on two lines, beside the near inspector, under the gold caption */
   countCap: { x: 5.3, y: 0.262, w: 0.56, h: 0.068 },
   /** THE FALLOUT's tag (the gold caption keeps clear of it) */
-  falloutTag: { x: 3.72, y: 0.36, w: 0.72, h: 0.04 },
+  falloutTag: { x: 4.2, y: 0.362, w: 0.72, h: 0.04 },
   /** the hotline thread's height on the towers and its sag (m) */
   hotlineY: 0.292,
   /** HERE A HOTLINE IS STRUNG: its box (two short lines over the thread, west of the un-write caption) and its cap */
@@ -205,6 +205,47 @@ export function capitals() {
 }
 
 // ---------------------------------------------------------------- PANEL 2: the war, stitched in advance
+/** the blighted land under the fallout: dark patches on the fields, stalks bent over, bare trees, a farm's roof gone */
+function falloutLand(): StitchPlan {
+  const g = P2X.ground;
+  const F = P2X.fallout;
+  const items: Stitch[] = [];
+  const hh = (n: number) => {
+    const x = Math.sin(n * 91.7 + 11.3) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  // the crop laid flat: bent, burnt stalks
+  for (let i = 0; i < 70; i++) {
+    const x = F.x0 + 0.02 + (i / 70) * (F.x1 - F.x0 - 0.04) + hh(i) * 0.012;
+    if (x > P2X.deadTag.x - 0.02 && x < P2X.deadTag.x + P2X.deadTag.w + 0.02) continue;
+    const h = 0.012 + hh(i + 40) * 0.012;
+    const lean = (hh(i + 80) - 0.3) * 0.02;
+    items.push({ kind: 'split', color: WL.walnut, id: 'war.fallout.stalk', path: [[x, g + 0.018], [x + lean * 0.5, g + 0.018 + h * 0.7], [x + lean * 1.6, g + 0.018 + h * 0.8]] });
+  }
+  // three bare trees: a trunk and forked branches, nothing else
+  [3.86, 4.9, 6.06].forEach((x, t) => {
+    const trunk = 0.1 + t * 0.012;
+    const y0 = g + 0.016;
+    const seg = (a: P2, ang: number, l: number, depth: number, k: number) => {
+      const b: P2 = [a[0] + Math.sin(ang) * l, a[1] + Math.cos(ang) * l];
+      items.push({ kind: 'stem', color: WL.walnut, id: `war.fallout.tree.${t}`, path: [a, b], width: 0.0012 + depth * 0.0009 } as Stitch);
+      if (depth <= 0) return;
+      const j = (hh(k * 7.3 + t) - 0.5) * 0.3;
+      seg(b, ang - 0.55 + j, l * 0.68, depth - 1, k * 2 + 1);
+      seg(b, ang + 0.5 + j, l * 0.62, depth - 1, k * 2 + 2);
+    };
+    seg([x, y0], 0.04, trunk * 0.46, 3, 1);
+  });
+  // a farm with its roof burnt off: walls, an empty door, the rafters
+  const fx = 4.32, fy = g + 0.016, fw = 0.16, fh = 0.07;
+  const wall: P2[] = [[fx, fy], [fx + fw, fy], [fx + fw, fy + fh * 0.8], [fx + fw * 0.72, fy + fh * 0.62], [fx + fw * 0.46, fy + fh], [fx + fw * 0.2, fy + fh * 0.7], [fx, fy + fh]];
+  items.push({ kind: 'laid', color: '#8F8778', id: 'war.fallout.farm.fill', poly: wall, angle: Math.PI / 2 });
+  items.push({ kind: 'stem', color: WL.walnut, id: 'war.fallout.farm.line', path: wall, closed: true });
+  items.push({ kind: 'laid', color: WL.walnut, id: 'war.fallout.farm.door.fill', poly: [[fx + fw * 0.4, fy], [fx + fw * 0.6, fy], [fx + fw * 0.6, fy + fh * 0.5], [fx + fw * 0.4, fy + fh * 0.5]], angle: 0 });
+  for (let k = 0; k < 4; k++) items.push({ kind: 'split', color: WL.walnut, id: 'war.fallout.farm.rafter', path: [[fx + fw * (0.12 + k * 0.24), fy + fh * 0.72], [fx + fw * (0.2 + k * 0.24), fy + fh * 1.12]] });
+  return { items };
+}
+
 export function panel2War(): StitchPlan {
   const g = P2X.ground;
   const plans: StitchPlan[] = [];
@@ -247,7 +288,25 @@ export function panel2War(): StitchPlan {
   plans.push({ items: [text('war.tag.fire', SHARED.panels.war.right[0], { x: P2X.cityB.x0 + 0.08, y: 0.36, w: 0.68, h: 0.04 }, { maxCap: 0.028 })] });
   // THE FALLOUT over the fields: an ash cloud and grey French knots drifting down from it
   const F = P2X.fallout;
-  plans.push(place(cloud({ w: F.x1 - F.x0, h: 0.07, seed: 9, id: 'war.fallout.cloud', color: WL.ash, line: WL.walnut, couch: WL.walnut }), { at: [(F.x0 + F.x1) / 2, 0.262] }));
+  // the blight first (on the fields' crops), the dead trees standing in it, then the cloud over them
+  plans.push(falloutLand());
+  // the cloud in three tiers rolling over the fields: the far pale one, the dark belly, the near grey
+  plans.push(place(cloud({ w: F.x1 - F.x0 + 0.05, h: 0.066, seed: 17, id: 'war.fallout.cloud.far', color: '#A8A29A', line: WL.walnut, couch: WL.ash }), { at: [(F.x0 + F.x1) / 2 + 0.03, 0.275] }));
+  plans.push(place(cloud({ w: F.x1 - F.x0 - 0.1, h: 0.05, seed: 23, id: 'war.fallout.cloud.belly', color: '#5F5A56', line: WL.walnut, couch: WL.walnut }), { at: [(F.x0 + F.x1) / 2 - 0.04, 0.25] }));
+  plans.push(place(cloud({ w: F.x1 - F.x0 - 0.3, h: 0.056, seed: 9, id: 'war.fallout.cloud.near', color: WL.ash, line: WL.walnut, couch: WL.walnut }), { at: [(F.x0 + F.x1) / 2 + 0.05, 0.26] }));
+  // the ash falling in slanted strands under the belly
+  {
+    const strands: Stitch[] = [];
+    for (let i = 0; i < 90; i++) {
+      const h1 = Math.sin(i * 12.9898) * 43758.5453, h2 = Math.sin(i * 78.233) * 12543.31;
+      const u = h1 - Math.floor(h1), v = h2 - Math.floor(h2);
+      const x = F.x0 + 0.04 + u * (F.x1 - F.x0 - 0.08), y = 0.232 - v * 0.085, l = 0.014 + v * 0.016;
+      const tb = P2X.deadTag;
+      if (x > tb.x - 0.03 && x < tb.x + tb.w + 0.03 && y - l < tb.y + tb.h + 0.012) continue;
+      strands.push({ kind: 'split', color: i % 3 ? '#6F6A65' : WL.walnut, id: 'war.fallout.ash', path: [[x, y], [x - l * 0.45, y - l]] });
+    }
+    plans.push({ items: strands });
+  }
   // the knots on a jittered grid (hash, not a lattice: no streaks), thinning toward the ground
   const knots: P2[] = [];
   const hh = (n: number) => {
@@ -269,13 +328,34 @@ export function panel2War(): StitchPlan {
   const n = 14;
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
-    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.12, detail: 'simple', colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.06, 0.012] }));
+    plans.push(place(figure({ role: 'citizen', seed: 90 + i, pose: 'lie', id: `war.dead.${i}`, height: 0.12, wobble: 0.003, colors: { tunic: WL.ash, farSleeve: WL.ash, leg: WL.ash, farLeg: WL.ash, hair: WL.ash, hatColor: WL.ash, sleeve: WL.ash, line: WL.walnut } }), { at: [x + 0.06, 0.012] }));
   }
   plans.push({ items: [text('war.tag.dead', SHARED.panels.war.right[2], P2X.deadTag, { maxCap: 0.026 })] });
   return merge(...plans);
 }
 
 // ---------------------------------------------------------------- PANEL 2: the work that un-wrote it
+/** how many crossed trestles carry the long table */
+const TABLE_LEGS = 7;
+/** a figure seated behind the long table: what the cloth hides is simply never worked (their legs hung over the sea) */
+function noLegs<T extends StitchPlan>(f: T): T {
+  return { ...f, items: f.items.filter((it) => !/\.(leg|shoe)(Near|Far)/.test(it.id ?? '')) };
+}
+/** the people of city B on the held "And win": how many, the margin at the town's ends (m), their height (m), their feet above the ground line (m: on the town's land) */
+export const FOLK = { n: 9, inset: 0.03, h: 0.1, lift: 0.004 };
+/** the town that didn't burn: its people out in front of it, stitched one by one on the held "And win" (ch1 FOLK_AT) */
+export function panel2Folk(): StitchPlan {
+  const g = P2X.ground;
+  const plans: StitchPlan[] = [];
+  const FK = P2X.cityB;
+  for (let i = 0; i < FOLK.n; i++) {
+    const x = FK.x0 + FOLK.inset + ((FK.w - 2 * FOLK.inset) * (i + 0.5)) / FOLK.n;
+    const cheer = { ...pose('raiseHigh'), arm: [VOICE_ARM, 0.25] as [number, number] };
+    const kid = i % 3 === 1;
+    plans.push(place(figure({ role: kid ? 'child' : 'citizen', seed: 240 + i * 3, pose: i % 4 === 0 ? pose('walk', 0.2) : i % 2 ? cheer : 'raise', id: `work.folk.${i}`, height: FOLK.h, wobble: 0.003, facing: i % 2 ? -1 : 1 }), { at: [x, g + FOLK.lift] }));
+  }
+  return merge(...plans);
+}
 export function panel2Work(): StitchPlan {
   const g = P2X.ground;
   const plans: StitchPlan[] = [];
@@ -292,10 +372,21 @@ export function panel2Work(): StitchPlan {
   for (let i = 0; i < nSide; i++) {
     const xa = T.x0 + sp * (i + 0.7), xb = T.x1 - sp * (i + 0.7);
     const pa = i === nSide - 1 ? 'talk' : i % 2 ? 'sign' : 'sit';
-    plans.push(place(figure({ role: i % 2 ? 'signer' : 'negotiator', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.a${i}`, seed: 120 + i, hold: pa === 'sign' ? 'paper' : 'none' }), { at: [xa, seatY] }));
-    plans.push(place(figure({ role: i % 2 ? 'negotiator' : 'signer', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.b${i}`, seed: 140 + i, facing: -1, hold: pa === 'sign' ? 'paper' : 'none', colors: { tunic: i % 2 ? WL.woad : WL.sage, sleeve: i % 2 ? WL.woad : WL.sage } }), { at: [xb, seatY] }));
+    plans.push(place(noLegs(figure({ role: i % 2 ? 'signer' : 'negotiator', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.a${i}`, seed: 120 + i, hold: pa === 'sign' ? 'paper' : 'none' })), { at: [xa, seatY] }));
+    plans.push(place(noLegs(figure({ role: i % 2 ? 'negotiator' : 'signer', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.b${i}`, seed: 140 + i, facing: -1, hold: pa === 'sign' ? 'paper' : 'none', colors: { tunic: i % 2 ? WL.woad : WL.sage, sleeve: i % 2 ? WL.woad : WL.sage } })), { at: [xb, seatY] }));
   }
   plans.push(place(tb, { at: [T.x0, T.base] }));
+  // its trestles down into the water, so it stands as a table across the sea, not a boat on it
+  {
+    const legs: Stitch[] = [];
+    const hemY = T.base + T.h * (1 - P2X.tableDrop);
+    for (let k = 0; k < TABLE_LEGS; k++) {
+      const x = T.x0 + 0.05 + ((T.x1 - T.x0 - 0.1) * k) / (TABLE_LEGS - 1);
+      legs.push({ kind: 'stem', color: WL.oak, id: 'work.talk.table.leg', path: [[x - 0.012, hemY + 0.002], [x + 0.012, g + 0.002]], width: 0.0032 } as Stitch);
+      legs.push({ kind: 'stem', color: WL.oak, id: 'work.talk.table.leg', path: [[x + 0.012, hemY + 0.002], [x - 0.012, g + 0.002]], width: 0.0032 } as Stitch);
+    }
+    plans.push({ items: legs });
+  }
   // HERE THEY TALK FOR FORTY YEARS, stitched along the tablecloth
   plans.push({ items: [text('work.talk.cap', SHARED.panels.war.work[0], { x: T.x0 + 0.06, y: T.base + T.h * (1 - P2X.tableDrop) + 0.004, w: T.x1 - T.x0 - 0.12, h: T.h * P2X.tableDrop - 0.008 }, { maxCap: 0.028 })] });
   // the hotline: one thread between the two capitals' towers, sagging a little
@@ -367,12 +458,13 @@ export function panel2Work(): StitchPlan {
 /** the living in the lower border where the dead lay, hands raised ("lift up our voice"); stitched in ch1 */
 export function panel2Voices(): StitchPlan {
   const D = P2X.dead;
-  const n = 18;
+  // a crowd rising where the dead lay, not a few figures spaced out along the band (sweep 8: 18)
+  const n = 34;
   const plans: StitchPlan[] = [];
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
     const cheer = { ...pose('raiseHigh'), arm: [VOICE_ARM, 0.25] as [number, number] };
-    plans.push(place(figure({ role: i % 3 === 2 ? 'child' : 'citizen', seed: 200 + i, pose: i % 2 ? cheer : 'raise', id: `work.voices.${i}`, height: VOICE_H, detail: 'simple', facing: i % 2 ? 1 : -1 }), { at: [x, 0.008] }));
+    plans.push(place(figure({ role: i % 3 === 2 ? 'child' : 'citizen', seed: 200 + i, pose: i % 2 ? cheer : 'raise', id: `work.voices.${i}`, height: VOICE_H, wobble: 0.003, facing: i % 2 ? 1 : -1 }), { at: [x, 0.008] }));
   }
   return merge(...plans);
 }
@@ -394,5 +486,5 @@ export function panel2Fate(): StitchPlan {
 
 /** everything of Panel 2 (base + war + work + voices), e.g. for a far wide shot that hides one or the other */
 export function panel2All(): StitchPlan {
-  return merge(panel2Base(), panel2War(), panel2Work(), panel2Voices());
+  return merge(panel2Base(), panel2War(), panel2Work(), panel2Voices(), panel2Folk());
 }

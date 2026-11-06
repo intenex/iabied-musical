@@ -81,7 +81,7 @@ const SETTLE_P = { lead: 1.4, dur: 1.4, portraitW: 0.52, lag: 0.2, steady: 1.2, 
 const R_CAPTION: Region = { panel: 'p2', x: 1.8, y: 0.33, w: 1.3, h: 0.2 };
 const R_CAPTION_P = { w: 1.0, h: 0.2 };
 const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
-const R_FALLOUT: Region = { panel: 'p2', x: 4.55, y: 0.22, w: 1.2, h: 0.3 };
+const R_FALLOUT: Region = { panel: 'p2', x: 4.55, y: 0.235, w: 1.2, h: 0.32 };
 /** THE DEAD (window 4, review-c: the dead were small grey shapes along the hem of a wide on the fallout, the tag cut
  * at the frame's edge, in 9:16 never seen): the tag THE DEAD centred with the dead lying under it, near; 9:16 its own
  * width (`R_DEAD_P.w` is the frame's, not scaled by PORTRAIT_W) so the tag is whole over two or three of the dead */
@@ -149,7 +149,9 @@ const section: CinemaSection = {
     w2 = new StitchWork({ items: [...borders('p2', p2len, 23).items, ...panel2Fate().items] }, { surface: panelSurface('p2'), at: [PANELS.p2.x0, 0], inkUnder: true });
     ctx.group.add(w1.group, w2.group);
     // what's stitched as it's sung (everything else was stitched long ago)
-    w1.schedule('p1.second', T.second, T.second + SECOND_DUR);
+    // the cloud rolls up from the sea, then the sun comes out of it (the plan draws the sun under the cloud)
+    w1.schedule('p1.second.cloud', T.second - 0.1, T.second + SECOND_DUR * 0.6);
+    w1.schedule('p1.second.sun', T.second + 0.25, T.second + SECOND_DUR);
     w1.schedule('p1.cap.wonder', T.shore, T.shore + WONDER_CAP_DUR);
     w2.schedule('war.cap.a', T.coming + CAP_A_LEAD, T.war - WAR_DUR - 0.05);
     w2.schedule('war.cap.war', T.war - WAR_DUR, T.war);

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { GiltTitle } from './intro-title.ts';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
-import { Hall, initDawn, hallGrade, hallPlace, panelFrame, panelPoint, HANGING, PANELS } from '../../../heroes/wl-hall.ts';
+import { Hall, initDawn, hallGrade, hallPlace, panelFrame, panelPoint, setHallLamp, HANGING, PANELS } from '../../../heroes/wl-hall.ts';
 import { hallWarm } from '../../../heroes/wl-hall.ts';
 import type { StitchPlan } from '../../../heroes/wl-stitch.ts';
 import { titleBoard, labelGrade, type WlLabel } from '../../../heroes/wl-label.ts';
@@ -40,13 +41,23 @@ const ease = (a: number, b: number, t: number) => smooth(seg(t, a, b));
  * low over the floor in the hall's middle it was a bare grey box with the hanging a strip at the left edge): by the
  * north wall at the hem's height, so the chronicle recedes from the near left to the east window's hairline of dawn,
  * the oak rail and the tapes catching the window light; the floor's sheen below */
-const S1 = { from: new THREE.Vector3(1.3, 1.5, 1.0), to: new THREE.Vector3(2.3, 1.52, 0.95), target: new THREE.Vector3(17.0, 1.66, 0.3), pfrom: new THREE.Vector3(1.3, 1.5, 0.72), pto: new THREE.Vector3(2.3, 1.52, 0.68), ptarget: new THREE.Vector3(17.0, 1.62, 0.42), fov: 32, pfov: 46, aperture: 0.004, focus: 8, exposure: 1.0 };
+const S1 = { from: new THREE.Vector3(1.3, 1.5, 1.0), to: new THREE.Vector3(2.3, 1.52, 0.95), target: new THREE.Vector3(17.0, 1.66, 0.3), pfrom: new THREE.Vector3(1.3, 1.5, 0.72), pto: new THREE.Vector3(2.3, 1.52, 0.68), ptarget: new THREE.Vector3(17.0, 1.62, 0.42), fov: 32, pfov: 46, aperture: 0.004, focus: 8, exposure: 0.62 };
 /** S1: the needle's glint (screen-space star on the glow layer): when it twinkles, for how long, how bright, how big */
 const NEEDLE_GLINT = { t: [1.6, 4.4], dur: 1.1, gain: 1.4, size: 26 };
 /** S2: the title board framing: how much of the frame it fills, the rise (m below / back from its final eye), lens;
  * `aim` / `paim`: how much of the rise the aim point makes (16:9 / 9:16; round 3, mv-19e: at 0.45 the 16:9 cut
  * landed with the board's top cut off by the frame, then it eased down; now the eye stays on the board as it rises) */
 const S2 = { fill: 0.66, pfill: 0.86, fov: 32, pfov: 50, rise: 0.55, back: 0.3, riseDur: 1.35, drift: 0.012, aim: 0.15, paim: 0.45, off: [-0.55, 0.02] as [number, number], poff: [-0.3, 0.02] as [number, number] };
+/**
+ * S2's wall (sweep 8): the film's name in raised gilt letters over the museum's card (intro-title.ts), one lamp on them.
+ * Per aspect: the card's width and height and centre (`card`), the letters' box (`name`: x, y, w, h; 9:16 on two
+ * lines), where the eye aims and how far it stands (`aim`, `dist`). `LAMP`: the lamp's place and its power (irradiance at 1 m).
+ */
+const TITLE_WALL = {
+  l: { card: { x: 1.62, y: 1.31, w: 0.98, h: 0.62 }, name: { x: 1.62, y: 1.93, w: 2.5, h: 0.3 }, aim: [1.62, 1.56] as [number, number], dist: 2.78 },
+  p: { card: { x: 1.62, y: 1.46, w: 1.06, h: 0.72 }, name: { x: 1.62, y: 2.27, w: 1.28, h: 0.62 }, aim: [1.62, 1.82] as [number, number], dist: 2.84 },
+  LAMP: { pos: new THREE.Vector3(1.62, 2.95, 1.05), power: 2.1, r: 0.3 },
+};
 /** S2 (sweep 7, lens B): the board is seen a little from the west (`off` / `poff`: the eye's shift along the board's
  * right / up, m), so it stands on the lime-wash with its edge and shadow and the chronicle's first panel recedes beyond
  * it (it was a flat grey card filling the frame); and lifted by a little skylight (`TITLE_FILL`, wl-label's `fill`) so
@@ -105,9 +116,12 @@ const intro: CinemaSection = {
     hall.addBorders('R2');
     hall.addWork(panel4(), 'p4');
     // the title board at the west end; the last panel on its frame before the east window
-    board = await titleBoard(ctx.cin);
-    board.set({ pos: hallPlace('title').pos, yaw: 0, fill: TITLE_FILL });
+    const TW = ctx.cin.portrait ? TITLE_WALL.p : TITLE_WALL.l;
+    board = await titleBoard(ctx.cin, { width: TW.card.w, height: TW.card.h });
+    board.set({ pos: new THREE.Vector3(TW.card.x, TW.card.y, hallPlace('title').pos.z), yaw: 0, fill: TITLE_FILL });
     ctx.group.add(board.group);
+    await document.fonts.ready;
+    ctx.group.add(new GiltTitle(TW.name.w, TW.name.h, new THREE.Vector3(TW.name.x, TW.name.y, 0), ctx.cin.portrait).group);
     frame = await WlFrame.create(ctx.cin);
     ctx.group.add(frame.group);
 
@@ -127,9 +141,13 @@ const intro: CinemaSection = {
       cin.shot(pos, P ? S1.ptarget : S1.target, { fov: P ? S1.pfov : S1.fov, aperture: S1.aperture, focus: S1.focus });
       hall.lod(cin.camera.position);
       hall.motes(new THREE.Box3(new THREE.Vector3(1.5, 0.2, 0.3), new THREE.Vector3(14, 3.0, 5.0)));
-      hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.42 });
+      hallGrade(cin, t, { exposure: S1.exposure, vignette: 0.46 });
     } else if (shot === 2) {
-      const F = board.frameOn({ fov: P ? S2.pfov : S2.fov, aspect: cin.aspect, fill: P ? S2.pfill : S2.fill, offset: P ? S2.poff : S2.off });
+      const TW = P ? TITLE_WALL.p : TITLE_WALL.l;
+      const off = P ? S2.poff : S2.off;
+      const aim = new THREE.Vector3(TW.aim[0], TW.aim[1], 0);
+      const F = { target: aim, pos: aim.clone().add(new THREE.Vector3(off[0], off[1], TW.dist)), fov: P ? S2.pfov : S2.fov, focus: TW.dist };
+      setHallLamp(TITLE_WALL.LAMP.pos, TITLE_WALL.LAMP.power, TITLE_WALL.LAMP.r, undefined, true);
       const k = ease(T.swell, T.swell + S2.riseDur, t);
       const pos = F.pos.clone().add(new THREE.Vector3(0, -S2.rise * (1 - k), S2.back * (1 - k)));
       const target = F.target.clone().add(new THREE.Vector3(0, -S2.rise * (P ? S2.paim : S2.aim) * (1 - k), 0));

@@ -5,7 +5,7 @@ import { LIFE } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
 import { eTimes, type ETimes } from './e-time.ts';
-import { Hall, hallWarm, initDawn, hallGrade } from '../../../heroes/wl-hall.ts';
+import { Hall, hallWarm, initDawn, hallGrade, lampAt } from '../../../heroes/wl-hall.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { SHARED, LABEL_KIT } from '../copy.ts';
 import { LABEL_W, WHOLE_CARD } from './d-label-shot.ts';
@@ -42,7 +42,7 @@ export const EAST = { dist: [2.6, 4.1] as [number, number], push: 0.3, side: [0.
 /** the label shot: how far the card sits above the frame's centre (fraction of the half-height), clear of the lyric */
 export const LABEL_LIFT = 0.28;
 /** the label shot's exposure (× the metered one): a white card under the window light glows otherwise */
-export const LABEL_EXPOSURE = 0.9;
+export const LABEL_EXPOSURE = 1;
 /** in 9:16 the card is printed narrower with bigger type (d-label-shot `LABEL_W`, as v1's, ch1's, ch2's, the bridge's
  * and the prayer's) and framed whole, its edges and a sliver of the stand's oak each side (`WHOLE_CARD`), filling the
  * width (sweep 7, window 11: the default-width card was framed on its type, its edges bled off both sides and its
@@ -95,6 +95,8 @@ function shotStart(T: ETimes, s: Shot) {
 }
 
 
+/** the working lamp over the frame in this section: its place (out from the cloth, up), its share of the light, colour, and the exposure with it on */
+const FRAME_LAMP = { out: 1.6, up: 1.0, k: 1.8, col: new THREE.Color(1.0, 0.76, 0.48), exposure: 0.72 };
 const section: CinemaSection = {
   async setup(ctx) {
     const T = eTimes(ctx);
@@ -238,7 +240,12 @@ const section: CinemaSection = {
     // detail levels for the eye (the frame's work sits outside the hall; the hall's own works too)
     frame.work.autoDetail(cin.camera.position);
     hall.lod(cin.camera.position);
-    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: shot === 'label' ? LABEL_EXPOSURE : 1 });
+    // the frame has its own working lamp over it before the sun comes (the cold window light turned the linen mauve)
+    if (shot !== 'label') {
+      const c = frame.anchor('panel');
+      lampAt(c.clone().addScaledVector(nrm, FRAME_LAMP.out).add(new THREE.Vector3(0, FRAME_LAMP.up, 0)), c, nrm, t, FRAME_LAMP.k, 0.4, true, FRAME_LAMP.col);
+    }
+    hallGrade(cin, t, { ...(meter ? { meter } : {}), exposure: shot === 'label' ? LABEL_EXPOSURE : FRAME_LAMP.exposure });
     if (shot === 'label') labelGrade(cin);
   },
   lyrics: (ctx, t) => {

@@ -63,7 +63,7 @@ const HALL_WIDE = {
   pb: { pos: new THREE.Vector3(31.0, 1.75, 1.15), target: new THREE.Vector3(34.8, 1.5, 0.1), fov: 38 },
 };
 /** the label shot's exposure (× the metered one) */
-const LABEL_EXPOSURE = 0.5;
+const LABEL_EXPOSURE = 1;
 /** 16:9: the read-along's share of the frame's foot the card keeps clear of (d-label-shot hemPose `tape`): the panel
  * grows to ~27% as it swaps to "It's not over" (179.5), over the card's foot at HEM's 0.25 */
 const LABEL_TAPE = 0.3;
@@ -189,6 +189,8 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
 }
 
 /** the surface each shot meters on: the cloth, or the label's face */
+/** the sunlit air on the cloth shots: a trace (the shafts veiled the dyes in front of the linen) */
+const CLOTH_AIR = 0.0025;
 const METER_N = (id: ShotId) => (id === 'label' ? label.normal() : panelFrame('p6').normal);
 
 const section: CinemaSection = {
@@ -220,6 +222,7 @@ const section: CinemaSection = {
     const pose = camera(ctx, sh, sub.t);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     // the label is printed card: metered on its face it reads as paper, not as a lamp
+    stage.hall.air = sh.id === 'hall' ? 0.012 : sh.id === 'label' ? 0 : CLOTH_AIR;
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) }, exposure: sh.id === 'label' ? LABEL_EXPOSURE : 1 });
     // a label read: no bloom or halation, so its ink stays crisp
     if (sh.id === 'label') labelGrade(ctx.cin);

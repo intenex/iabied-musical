@@ -22,6 +22,35 @@ Builders fill in their blocks (shot table rows, shared hero API summaries, recip
 
 Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pickups, hold-back for lines that run past a downbeat); the times above are what it gives for this take.
 
+## The dark gallery (sweep 8, 2026-11-06)
+The film used to be a white hall in flat light: no blacks, no drama, nothing for the dawn to rise from. Now:
+- **The room (wl-hall):** `WL.gallery` (a deep madder distemper, near black before dawn, terracotta in the sun; `WALL_FRAG` clouds it), `WL.wainscot` (frame-and-panel oak under the dado rail: `WAIN` top, skirt, pitch, stile, rail), the joinery dark, the ceiling and beams dark, the hanging's shadow on the wall (`HANGING_LOOK`). A/B a wall colour: `--q "&wlwall=62291E"` (hex, no #).
+- **The lamps (wl-light `ROW`, wl-hall `buildLamps`):** swan-neck picture lamps over the hanging, every `pitch` m: the cloth glows in the dark room until the sun takes over. Their power by the morning is `ROW.power` ([m, power]; 0 from m 4.6). Every wl shader, the meter (`rowE` in `irrAt`) and the gold's glints read them (`wlRowE`). A/B their strength: `--q "&wlrow=0.5"` (0 = off).
+- **The grade (wl-light `GRADE`):** `key` the linen's meter (before sunrise, + the morning), `keyTrim` × a section's own key, `keyCard` × a card being read, `vignette`, `saturation`, `contrast`. A shot too bright or dark: its own `exposure`, or these for all.
+- **The sunlit air** is off the cloth shots (bridge `AIR_DEFAULT`, ch2 `CLOTH_AIR`, alone `AIR`, ch1 `AIR.base`): it veiled the dyes.
+- **The people (wl-figures `figure`):** sturdier (`B.armW`, `B.legW`, the tunic), bigger hands with fingers, a deeper dye on the tunic's far third and stem-stitched folds (`.tunic.shade`, `.fold.*`), hem knots, brow, mouth, cheek, hair strands, some beards (`RoleStyle.beard`); `skin` lays the face and hands in wool for a figure on a laid ground.
+- **Captions** are two rows of stem from 16 mm capitals (wl-stitch `layoutText`).
+- **The title (`sections/intro-title.ts`, intro `TITLE_WALL`):** the film's name in raised gilt letters on the wall over the card, one lamp on them (`TITLE_WALL.LAMP`). Fit from copy.ts, so any script fits.
+- **The rebuilt cloth:** the second sun (wl-figures `secondSun`: rays, ring, face, heart, then smoke; v2 schedules the cloud first, the sun second); the fallout (v2-panel `falloutLand`, the three clouds, the ash strands); B-59's control room (v3-panel `ROOM`, `roomFittings`, `OFFICER_LOOK`); every Panel 7 vignette in a room (bridge-panel `SET`, `arcade`, `lantern`, `bookcase`, `roomWindow`, each vignette's first lines).
+- **A card being read** has its own little lamp (wl-light `GRADE.cardLamp`, set in `hallGrade` when the meter's `k` is 1); the frame has a working lamp through the ai section (ai `FRAME_LAMP`).
+- **The last image (outro `SKY_SILL`, e-sun `SUN_DISC`):** the windows keep their colour in the full morning (wl-light `SKY_GAIN`, `uSkyGain`), the sun a hot disc with a warm glow behind the bars.
+- **The procession is a crowd** (ch2-panel `MATE`: a rank half a step behind each adult, stitched with the one in front).
+- **The water** (v3-panel `seaLife`, `FISH`, `WEED_X`): filled fish, sand and pebbles, weed. **The voices** (v2-panel `panel2Voices`, `n`): 34 now, a crowd. **The long table** stands on crossed trestles (`TABLE_LEGS`), its seated people worked from the waist up (`noLegs`).
+- **The war caption** is its own work in ch1 (`w2c`), so its ink fades as HERE THEY UN-WRITE… lands (`GHOST_FADE`).
+
+## The finale's landing (sweep 8b, 2026-11-06)
+- **Humanity on the hill (wl-frame-plan `PEOPLE`, the frame's state `stitch.people`, final `PEOPLE_END`):** the last panel has nobody in it but the racers until "humanity": then thirteen people are stitched from the sun outward at the foot of the gold IF, hands up. They stay in the outro (`stitch.people: 1`).
+- **The morning through the whole cloth (wl-frame `vast`, shape `FRAME.bloom.vast`; final `RISE_GLOW`, `EXPOSURE.rise`, `RISE_GLINT`):** on "Rise" the shot is exposed lower, and the linen glows from behind round the sun, swelling to the end of the held "humanity". 9:16 is nearer the disc's angle, so its peak is lower. Too white: lower `RISE_GLOW.to`. The gold paling: lower `RISE_GLINT`.
+- **SHE LIVED on the last big hook (final `lived`, `LIVED_SHOT`):** the second "Where there's life, there's hope!" goes back to Panel 4 in the morning sun (it was a soft close-up of four border motifs).
+- **Whole racers (`RACE_DONE`):** by the final the race has gone on: whole outlines (half stitched read as black legs on a pale horse).
+- **"And win!" (`WIN_SCALE`):** the biggest word on the screen.
+- **The town's people (v2-panel `FOLK`, ch1 `FOLK_AT`):** on chorus 1's held "And win", city B's people come out in front of it, one by one, where the flames were unpicked.
+- **The narrator and the prayer's read-along are upright (`woolUp`, look.ts, prayer `lyrics`):** in the heavy italic an l read as an f ("faunch"), a b as a 6. The narrator is madder, the skeptic walnut: they differ by colour.
+- **SHE LIVED is larger (v1-panel `P4.lived`, its `maxCap`, `width`).**
+- **The IF's contours (wl-frame-plan):** by winding: with the first is more letter, against it a hole. Fraunces' F is two overlapping contours; read as a hole, its middle arm stayed bare. The sun's gilt stops at the F (`clear`): across its counter it read as cracks.
+- **Lines don't stack (look.ts `clearFirst`; bridge `goneBy`):** a line sung straight into the next swaps in place on its band. See docs/09-lyrics.md › clearFirst.
+- **Panel 7's exposure (bridge `KEY`):** down a little, its colours were pale in the sun.
+
 ## The polish pass (2026-10-23, mv-19; docs/progress/mv/19.md)
 - **Calm cameras.** A shot holds still or makes one slow, eased move; a change of picture is a clean CUT a few frames before its word (each section's `CUT` / `CUT_LEAD`), chosen on `sub.frameT`. No whips, no kicks or handheld on hits (`KICK`, `DART_KICK`, `HIT_KICK`, `KICK_PUSH` are 0), no camera following discrete steps.
 - **`sections/cam.ts`** holds the helpers: `mj` / `ease` (minimum-jerk), `glide(t, keys)` (a monotone path through keyed values, still at its ends: the bridge's walk, v1's fall-to-tag), `steady(f, t, lo, hi)` (rounds off any corner in a path), `cutAt`; and (round 3) `picTravel(f)` + `evenK(S, s)` + `cruise(u, ramp)`: retime a long move between two framings so the picture moves evenly, with jerk-free ramps and an even cruise (a move from close to far otherwise races at its start; the final's rise off the frame uses it).
@@ -36,9 +65,9 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## Lyric looks (director)
 `look.ts` › `LIFE`:
-- the narrator in madder-red italic on a parchment banderole (`serif` on `bandRed`);
+- the narrator in madder wool on linen tape, upright (`woolUp` on `stitchRed`; sweep 8b: the italic read "launch" as "faunch");
 - the skeptic in black upright (`roman` on `bandInk`);
-- both and the choir in gold (`serif` on `bandGold`);
+- both and the choir in gold letters on a parchment banderole (`serif` on `bandGold`; sweep 8: `goldwork`, couched gold on the tape, measured 1.5:1 in `tools/mvqa/textaudit.mts`);
 - the narrator's spoken line and whisper on a printed slip (`roman` on `print`).
 
 `stitch`, `goldwork`, `sampler` and `label` grounds are proposed for the kit (storyboard › The voices on screen); `look.ts` switches to them when they land, and no section changes.
@@ -61,7 +90,7 @@ Files: `sections/intro.ts`, `sections/intro-chronicle.ts` (the chronicle before 
 | 16.73 (v1 downbeat) | v1 · S1 | Panel 4 seen a little from the west (sweep 7: S1-S7 at `ANGLE.yaw`°, the cloth receding east, the near and far cloth soft; they were square-on): the airliner whole, HERE A BOMB TEARS A PLANE APART; slow push | `S1`, `ANGLE` (yaw, pyaw, ap, pap) |
 | "tore" 20.36 | v1 · S2 | a cut to the airliner parted; its torn threads stitch in; a slow drift | `CUT`, `S2`, `CUT_IN` |
 | "A" 24.62 | v1 · S3 | down the cloth with the falling cabin (six steps), drifting on to the tag in the same glide | `S3`, `P4.fuse` |
-| "she'll" 29.36 | v1 · S4 | the verdict tag EASY CALL: SHE'LL DIE stitched with its needle (the glide arrives on it, no jump) | `S4`, `TAG` |
+| "she'll" 29.36 | v1 · S4 | the verdict tag stitched with its needle (the glide arrives on it, no jump); its edge `TAG.lead` s before "she'll", EASY CALL: leading in, SHE'LL DIE on "she'll die" (sweep 8: the words came 1-2.5 s after they were sung) | `S4`, `TAG` (`edge`, `lead`, `text`, `textEnd`) |
 | "Easy" 31.94 → "lived." 33.46 | v1 · S5 | one slow pull back to the tag and the linen beside it (setting off just before "Easy", on the held tag); SHE LIVED couched in gold on "lived." (gilt needle), held whole to "limp"; AND LIVES at the fall's caption's end; the dawn's first step | `S5`, `PULL_LEAD`, `PULL_LAND`, `LIVED` |
 | "limp" 35.04 | v1 · S6 | a cut to her walk in a still frame: eight figures stitched one after another along the row, her days passing (the cap off, the hair greying: v1-panel `AGE`); 9:16 the first four, then a cut to the last four; her soles and stick on the walk's ground line (sweep 7: she walked ~5 mm over it) | `WALK`, `walkStart`, `P4.walk`, `AGE`; v1-panel `WALK_LINE` |
 | "All" 38.62 | v1 · S7 | a cut to the lower border: the living dog past the dead lion; a slow push on "living" | `S7`, `P4.dogLion` |
@@ -236,8 +265,8 @@ Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-t
 | "Where" (breath) 244.92 | final · if | the gold IF couched letter by letter (outline, then fill), the needle at the working edge | `IF_COUCH`, `FRAME.ifSplit`, `FRAME.ifLine` |
 | "We" 249.06 | final · holes | Panel 2 in the sun: HERE THEY UN-WRITE A FATE ALREADY WRITTEN over the unpicked war's holes and ink, the table below; a slow push | `UNWRITE` (sweep 7: `dy` aims under the caption so HERE THEY TALK FOR FORTY YEARS stays above the read-along in 16:9) |
 | "fate" 250.12 | final · ink | the inked race on the last panel, held: the fate already written | `CUT.ink` |
-| "If" 252.50 | final · voices | Panel 2's lower border, held: the living stitched with hands raised one after another (both east of the signing table and west of the counting, 16:9 at panel x 4.6, 9:16 at 4.55: the voices whole and large, the dead's outlines between them, the fields over them; the table's cloth used to be cut by the 16:9 frame's top) | `VOICES`, `VOICES_HOLD` (`x`, `y`, `dist` per aspect); the voices' size and cheer: v2-panel `VOICE_H`, `VOICE_ARM` (their hands stop under the border's top rule) |
-| "Where" (life, 2nd) 255.24 | final · borders | the last panel's upper border: the callbacks (01 ice, 06 nest, 12 birds, 14 reactor, 17 ladder, 18 chip); 16:9 aimed high and near enough that the gold IF under it stays out of frame (it was cut in half by the bottom edge, 255.2-258.5) | `BORDERS` (`dist`, `y` per aspect) |
+| "If" 252.50 | final · voices | the head of Panel 6's procession in the morning sun, its banners up under HERE THEY LIFT UP THEIR VOICE (sweep 8: it was Panel 2's lower border, a green band and three tiny figures) | `VOICES_HOLD` (`x`, `y`, `dist`, `fov` per aspect on p6) |
+| "Where" (life, 2nd) 255.24 | final · lived | Panel 4 in the morning sun: SHE LIVED in gold beside EASY CALL: SHE'LL DIE, the song's first proof, one slow push | `LIVED_SHOT`, `EXPOSURE.lived`, `AIR.lived` |
 | "It's" 258.58 | final · thesis | the gold IF and the whole thesis beside it (never cut at the edge), the walnut letters stitched one by one; IT still only ink; a slow push (9:16: the IF and the whole thesis) | `THESIS`, `THESIS_L`, `THESIS_P` |
 | "Rise" 262.72 | final · rise | the camera on the line from the stitched sun to the real one, following it as it climbs; the sun a disc through the linen behind the gold IF, a warm glow between the I and the F (`RISE_SUN`: at 1 it burned a white hot spot there, mv-sweep-3); the stitched sun couched (9:16: the IF alone) | `SUNLINE`, `SUN_STITCH`, `FRAME.bloom`, `RISE_SUN`, `RISE_BACK`, `RISE_BLOOM`, `AIR`, `FRAME.ifAloneW` |
 | "And" 272.40 | final · win | THE REST IS NOT STITCHED YET on "win!" (9:16 framed close: the line fills about two thirds of the width), then the rise off the frame to the sun over its top: retimed so the picture moves evenly (an even ~30 px/frame cruise in both aspects, at rest before the outro's cut; 9:16 starts as the line's last stitch lands, its picture travels further from the close framing) | `REST_STITCH`, `REST_P` (9:16), `RISE_OFF` (`after`, `dur`, `ramp`), `RISE_OFF_P` (9:16); sweep 7: `RISE_OFF_WINDOW` (the exposure eases to the window's as the camera leaves the frame, so the window's land and sky read instead of a blown haze) |
@@ -256,7 +285,7 @@ Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-t
 - **The needle's thread** (wl-frame `poseNeedle`): parked, the gold hangs from the eye to the linen below; working (`mode: 'work'`), it sags from the eye down to the last stitch at the working edge, in the work's own thread (walnut wool at the thesis and THE REST, gold at the IF and the sun: `nd.thread()`); piercing, it trails from the eye to its loop while the eye is in front and only comes out of the hole once the eye is through (sweep 7: it used to run back inside the shaft).
 - **The end card:** its words are `SHARED.endCard`; its size is `CARD` in `e-card.ts`; it stands on its own stand (wl-frame `cardStand`, built only by the outro; the stand's parts `CARD_STAND`): where and how it leans is `STAND` in `outro.ts` (keep `y` low enough that the card's top stays under the shelf, so it never covers the cloth), the shot is `CARD_CAM` with `LAND_CARD` / `PORTRAIT_CARD` (9:16: never crop the IF or a word of the thesis). `EndCard.place` (on the shelf) is the old placement, unused.
 - **A shot looks washed or too dark:** each section meters on its subject (hallGrade's `meter`) and scales by `EXPOSURE[shot]` (final, outro) or `LABEL_EXPOSURE` (ai). The label and the card are read with `labelGrade(cin)` (no bloom) and metered incident on themselves (`k: 1`).
-- **Glare or haze on the IF:** the hall's sunlit air per shot is `AIR` (final) / `AIR_SILL` (outro); the panel's backlight is the frame state's `back` (`RISE_BACK`, `BACK`, `BACK_SILL`); the sun through the cloth is `FRAME.bloom` (core, halo, wide, k).
+- **Glare or haze on the IF:** the hall's sunlit air per shot is `AIR` (final) / `AIR_SILL` (outro); the panel's backlight is the frame state's `back` (`RISE_BACK`, `BACK`, `BACK_SILL`); the sun through the cloth is `FRAME.bloom` (core, halo, wide, k), the wider morning through it `FRAME.bloom.vast` and final `RISE_GLOW`.
 - **9:16 crops a word of the thesis:** the IF-alone framing's width is `FRAME.ifAloneW` (wl-frame); the outro's 9:16 shots use `PORTRAIT_X/W` and `PORTRAIT_CARD`; the final's 9:16 thesis shot `THESIS_P`.
 - **See the plan without the browser:** in a scratch tsx script, stub `fetch` for `/fonts/...` to read from `public/` (the IF's outlines load Fraunces), then `planToSVG((await lastPlan(SHARED.panels.last)).plan)` (wl-figures) and `rsvg-convert` the SVG.
 - **The final's hall:** every panel and the borders of beasts are hung by `e-hanging.ts` (`BORDER_RUNS`).
