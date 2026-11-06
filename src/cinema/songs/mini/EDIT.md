@@ -128,6 +128,8 @@ Grades: `CROWD_GRADE` in the city, A's `ROOM_GRADE` in the room. Read-along plac
 - **ORB's lap (the jeans behind the phone as the orb shrinks; `sections/ch1-lap.ts`):** brighter or dimmer with `LAP_AMT` (or `LAP.key.amt`), softer or sharper with `LAP_LENS` (it defocuses itself, like the window: one plate drawn from the un-jittered camera, so the 8 lens samples can't ghost its stitches); how high it lies under the phone (`LAP_HEIGHT`, the thighs' tops above the sheet: lower = further and softer); the thighs' layout (`LAP.thighs`: centres, lean toward the knees, half width, taper), the pocket's mouth (`LAP.mouth`: its curve, hem, stitch rows), the denim (`LAP.indigo/weft/thread`, `wear`, `slub`, `hemWeft`, `threadGain`). It shows only in ORB (`lap.group.visible`); it writes depth, so the dark bed under it stays hidden.
 - **ONE's window:** move it in the frame with `WINDOW_PLACE.at` (per aspect); softer or sharper with `WINDOW_LENS.aperture` (it defocuses itself: the 3D lens's 8 samples would ghost it); fewer or dimmer city lights with `CITY_LIGHTS`; the room's own window (wall, sky, bokeh) is off in ONE (`phone.update({ roomWindow: false })`). ONE renders 16 lens samples (`samples`) so the bedside lamp in front of the window defocuses smoothly.
 
+Read-along hand-offs: pre1, ch1/ch2, br and final set the kit's `clearFirst` (sweep 8): where lines and their echoes overlap in the song, the next line waits for the last to rise clear, and still arrives before its own first word (they crossed as ghosts).
+
 ### Re-render
 ```bash
 npx tsx render/frames.ts --video mini-3d --at 43.6,44.8,45.5,46.9,47.5,48.2,49.0,50.2 --out /tmp/pre1 --sheet

@@ -611,7 +611,7 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
-    if (!st) return { ...VOICES, place: P ? 0.91 : 0.62, x: P ? 0.5 : 0.27, width: P ? undefined : 0.4, pulse: 0.3 };
+    if (!st) return { ...VOICES, clearFirst: true, place: P ? 0.91 : 0.62, x: P ? 0.5 : 0.27, width: P ? undefined : 0.4, pulse: 0.3 };
     const { T } = st;
     // the read-along moves to a new spot at each cut and at the three close-ups ("I made it", "It cures", "Barely"),
     // by spotTime (lyric-spot.ts): as the incoming line appears, once the older line has all but faded (they used to
@@ -620,29 +620,29 @@ const section: CinemaSection = {
     const ts = spotTime(ctx.clock.lines, t, [...cutList(T).map((c) => c[1]), at.report, at.scan, at.jobs]);
     const shot = shotAt(T, ts).id;
     // 9:16 "Barely": in the empty space beside "0 open" (low, it covered a listing)
-    if (P && shot === 'jobs' && ts >= at.jobs) return { ...VOICES, ...BARELY_LYRIC_P, pulse: 0.3 };
+    if (P && shot === 'jobs' && ts >= at.jobs) return { ...VOICES, clearFirst: true, ...BARELY_LYRIC_P, pulse: 0.3 };
     // 9:16 "I made it": the phone fills the frame; the whisper sits in the gap above the comment card
-    if (P && shot === 'report' && ts >= at.report) return { ...VOICES, place: REPORT_LYRIC_P, pulse: 0.3 };
+    if (P && shot === 'report' && ts >= at.report) return { ...VOICES, clearFirst: true, place: REPORT_LYRIC_P, pulse: 0.3 };
     // 9:16 JOBS: the screen runs off the frame's foot, so "The androids…" sits beside the count, where "Barely" comes
     // (at the foot it lay on the listings)
-    if (P && shot === 'jobs') return { ...VOICES, ...JOBS_LYRIC_P, pulse: 0.3 };
+    if (P && shot === 'jobs') return { ...VOICES, clearFirst: true, ...JOBS_LYRIC_P, pulse: 0.3 };
     // 9:16: the phone sits high and the words take the band below it
-    if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.91, pulse: 0.3 };
+    if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, clearFirst: true, place: 0.91, pulse: 0.3 };
     // 16:9 "Barely": the cut-in; the word sits on the dark room left of the phone, under the caption
-    if (!P && shot === 'jobs' && ts >= at.jobs) return { ...VOICES, ...BARELY_LYRIC_L, pulse: 0.3 };
+    if (!P && shot === 'jobs' && ts >= at.jobs) return { ...VOICES, clearFirst: true, ...BARELY_LYRIC_L, pulse: 0.3 };
     // 16:9: in the macro push on the footnote, the words drop below it
-    if (!P && shot === 'scan' && ts >= at.scan) return { ...VOICES, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
+    if (!P && shot === 'scan' && ts >= at.scan) return { ...VOICES, clearFirst: true, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
     // 16:9: in the push to the orb on "I made it", the whisper sits low, under the cards
-    if (!P && shot === 'report' && ts >= at.report) return { ...VOICES, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
+    if (!P && shot === 'report' && ts >= at.report) return { ...VOICES, clearFirst: true, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
     // 16:9: the phone sits right of centre and the words sit on the dark room at the left
-    if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.36, pulse: 0.3 };
+    if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, clearFirst: true, place: 0.62, x: 0.27, width: 0.36, pulse: 0.3 };
     // 9:16 the cure: the line crosses the pale label and the counter: ink, with the theme's pale ground under it
-    if (P && shot === 'cure') return { voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: 'low', pulse: 0.3 };
+    if (P && shot === 'cure') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: 'low', pulse: 0.3 };
     // the magazine: the words are printed in ink on the page, no dark smudge under them on the paper
-    if (shot === 'routes') return { voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3 };
+    if (shot === 'routes') return { clearFirst: true, voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: P ? 0.86 : 0.885, pulse: 0.3 };
     // the cure: the words sit under the orb, right of the labels
-    if (!P && shot === 'cure') return { ...VOICES, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };
-    return { ...VOICES, place: 'low', pulse: 0.3 };
+    if (!P && shot === 'cure') return { ...VOICES, clearFirst: true, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };
+    return { ...VOICES, clearFirst: true, place: 'low', pulse: 0.3 };
   },
 
   samples: 8,

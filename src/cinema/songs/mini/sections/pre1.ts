@@ -262,7 +262,8 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const shot = shotAt(st.T, t);
     const lp = LYRIC_PLACE[shot];
-    return { ...VOICES, place: P ? lp.p : lp.l, x: P ? 0.5 : LYRIC_X, width: P ? undefined : 0.42 };
+    // clearFirst: lines and echoes overlap in the song; the next waits for the last to rise clear (they crossed as ghosts, 46.8)
+    return { ...VOICES, clearFirst: true, place: P ? lp.p : lp.l, x: P ? 0.5 : LYRIC_X, width: P ? undefined : 0.42 };
   },
 };
 export default section;

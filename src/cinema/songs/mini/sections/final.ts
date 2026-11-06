@@ -236,7 +236,7 @@ const section: CinemaSection = {
     if (!st) return { ...CHORUS };
     // the spot of the shot the newest line is sung in, once nothing else is on screen (lyric-spot.ts)
     const lp = LYRIC_PLACE[shotAt(st.T, spotTime(ctx.clock.lines, t, Object.values(bounds(st.T))))];
-    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.3 };
+    return { ...CHORUS, clearFirst: true, place: P ? lp.p : lp.l, pulse: 0.3 };
   },
 };
 export default section;
