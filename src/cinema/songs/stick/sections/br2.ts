@@ -21,7 +21,7 @@ import { DiagramStage, STAGE, sandY, sandMeshY } from './br1-stage.ts';
 import { MIND_AT, MindBox, LatticeLabel, BOX_PAD, BOX_LABEL } from './br1-mind.ts';
 import { findLine } from './br1-time.ts';
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
-import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, POST, DOC } from './br2-cards.ts';
+import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, richCoinCard, POST, DOC, FOLLOWERS_AT } from './br2-cards.ts';
 import { voiceWords } from './talk.ts';
 import { minJerk } from '../../../kit/motion.ts';
 
@@ -119,8 +119,29 @@ const INVESTOR_LAG = 0.0;
 /** D: the investor's warm edge glow (hc-silhouette's `glow`, an emissive over the whole paper): low, so the black-paper
  *  silhouette reads black against the sea band (sweep 7: at 0.7 it read as a tan cut-out, at 0.12 red-brown) */
 const INVESTOR_GLOW = 0;
-/** D: coins leave the investor from "sent"; the counter rolls from "fifty" to the end of "thousand" */
+/** D: coins leave the investor from "sent" (`COINS`, one every so often up to "thousand"). Sweep 8: they flew over the
+ *  post's name and words as dim smudges; now each drops from his side (`from`, m from his feet), lands on the sand and
+ *  skips along it (`hops`, the first `hop` m high, each lower) under the post's words, over its icon row only, and slips
+ *  in at the wallet's right edge (`into`, m from its foot), never across its number */
 const COINS = 14;
+const COIN_PATH = { from: [-0.09, 0.2, 0.08], into: [0.17, 0.035, 0.0], dur: 0.8, land: 0.2, hops: 3, hop: 0.05, sand: 0.016, spin: 11 };
+/** the coins' own warm glow, so they read as gold on the dark map (emissive intensity) */
+const COIN_GLOW = 0.55;
+/** D: the rich man stands in front of a big gold coin (a standee, a card): black paper on the dark sand was invisible, a
+ *  thin black post. `scale` the coin's scale per aspect (the card is 1 m across at 1), `back` m behind him, `lift` its
+ *  own light, `wide` how much broader the man is cut than the stock standee (a thin stick on the coin otherwise) */
+const RICH_COIN = { scale: { l: 0.34, p: 0.28 }, back: 0.03, lift: 0.5, wide: 1.45 };
+/** D: the wallet's counter rolls from COUNT_LEAD s before "fifty" and lands on COUNT_LAND s after "thousand" starts, so
+ *  $50,000 stands whole before the cut on "Official" (sweep 8: it landed on the cut itself) */
+const COUNT_LEAD = 0.2;
+const COUNT_LAND = 0.2;
+/** E: the frame (per aspect): the camera `back` times further along its old line, its aim at (`aim` cm on the document's
+ *  own drawing). Sweep 8: the document filled the 16:9 height, so the read-along lay across its foot ("the book, Ch. 6,
+ *  note 3"), and the wallet was cut by the frame's corner (".000"). Now the whole document stands clear above the
+ *  read-along with the whole wallet at its side (16:9) or over its head (9:16); the post is hidden in E */
+const E_FRAME = { l: { back: 1.32, aim: [-19, 13] as [number, number] }, p: { back: 1.2, aim: [0, 25] as [number, number] } };
+/** E: the wallet lies back with the document, on its plane: `at` where its foot stands (cm on the document's drawing) */
+const E_WALLET = { l: { at: [-45, 14] as [number, number], scale: 0.42 }, p: { at: [0, 45.5] as [number, number], scale: 0.42 } };
 /** E: the stamp lands on "happened" + STAMP_LAG; it holds STAMP_HOLD and lifts away over STAMP_LIFT */
 const STAMP_LAG = 0.0;
 const STAMP_HOLD = 0.16;
@@ -239,6 +260,7 @@ interface World {
   post: CodexCard;
   brain: LatticeLines;
   investor: Silhouette;
+  richCoin: CodexCard;
   wallet: ReturnType<typeof walletCard>;
   followers: ReturnType<typeof followerType>;
   doc: CodexCard;
@@ -293,12 +315,25 @@ const phoneHead = (t: number) => {
   if (t < chainT(2)) return lerp(stops[1], stops[2], smooth((t - chainT(1)) / (chainT(2) - chainT(1))));
   return 1;
 };
+/** a coin's height along its run (u 0..1): it falls from the rich man's side to the sand by COIN_PATH.land, skips along
+ *  the sand in shrinking hops, and the last hop ends on the wallet's face */
+function coinY(u: number, y0: number, y1: number, ground: number) {
+  const { land, hops, hop, sand } = COIN_PATH;
+  const g = ground + sand;
+  if (u < land) { const k = u / land; return lerp(y0, g, k * k); }
+  const v = ((u - land) / (1 - land)) * hops;
+  const n = Math.min(hops - 1, Math.floor(v));
+  const k = v - n;
+  const h = hop * Math.pow(0.7, n);
+  const end = n === hops - 1 ? y1 : g;
+  return lerp(g, end, k) + 4 * h * k * (1 - k);
+}
 const popUp = (t: number, t0: number, dur = 0.42, k = 1.3) => easeOutBack(clamp01((t - t0) / dur), k);
 const stampT = () => T.happened + STAMP_LAG;
 /** F: the reach's draw runs over this span of frame time (the last hand's line lands inside it) */
 const reachSpan = (): [number, number] => [T.hands - 0.4, T.everywhereEnd + REACH.at + REACH.dur + 0.1];
 const amountAt = (t: number) => {
-  const u = smooth(clamp01((t - T.fifty) / (T.thousandEnd - T.fifty)));
+  const u = smooth(clamp01((t - (T.fifty - COUNT_LEAD)) / (T.thousand + COUNT_LAND - (T.fifty - COUNT_LEAD))));
   return Math.round((u * BR2.wallet.final) / 50) * 50;
 };
 /** the line from the mind into the dark head (the knowledge map) */
@@ -322,6 +357,22 @@ function mapWash(st: DiagramStage, k: number) {
   W.bodyLight.position.copy(mc.clone().add(V(F_LAMP.at[0], F_LAMP.at[1], F_LAMP.at[2])));
   W.bodyLight.target.position.copy(mc.clone().add(V(F_LAMP.aim[0], F_LAMP.aim[1], F_LAMP.aim[2])));
   W.bodyLight.target.updateMatrixWorld();
+}
+
+/** run f with the document in its SETTLED pose (full size, lying back at DOC_TILT), whatever its pop is doing */
+function settledDoc<R>(f: () => R): R {
+  const r = W.doc.root;
+  const keep = { p: r.position.clone(), q: r.quaternion.clone(), s: r.scale.clone() };
+  r.position.copy(ll(PLACE.doc, 0));
+  r.rotation.set(DOC_TILT, 0, 0, 'YXZ');
+  r.scale.setScalar(DOC_SCALE);
+  r.updateMatrixWorld(true);
+  const out = f();
+  r.position.copy(keep.p);
+  r.quaternion.copy(keep.q);
+  r.scale.copy(keep.s);
+  r.updateMatrixWorld(true);
+  return out;
 }
 
 function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
@@ -398,21 +449,17 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     // looking down onto the document as it lies back; the stamp lands. The camera is set from the document's
     // SETTLED pose (full size, lying back at DOC_TILT), not its pop: keyed to the popping card it moved 32 px in
     // its first frame after the cut on "Official" (mv-08e)
-    const r = W.doc.root;
-    const keep = { p: r.position.clone(), q: r.quaternion.clone(), s: r.scale.clone() };
-    r.position.copy(ll(PLACE.doc, 0));
-    r.rotation.set(DOC_TILT, 0, 0, 'YXZ');
-    r.scale.setScalar(DOC_SCALE);
-    r.updateMatrixWorld(true);
-    const doc = W.doc.world(DOC.stamp[0], DOC.stamp[1] + 6);
-    const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(r.quaternion).normalize();
-    r.position.copy(keep.p);
-    r.quaternion.copy(keep.q);
-    r.scale.copy(keep.s);
-    r.updateMatrixWorld(true);
+    const F = P ? E_FRAME.p : E_FRAME.l;
+    const { doc, aim, nrm } = settledDoc(() => ({
+      doc: W.doc.world(DOC.stamp[0], DOC.stamp[1] + 6).clone(),
+      aim: W.doc.world(F.aim[0], F.aim[1]).clone(),
+      nrm: new THREE.Vector3(0, 0, 1).applyQuaternion(W.doc.root.quaternion).normalize(),
+    }));
     const u = smooth(seg(t, T.official - 0.15, T.hands));
-    const pos = doc.clone().addScaledVector(nrm, P ? 0.6 : 0.42).add(V(0, P ? -0.06 : -0.04, P ? 0.2 : 0.16)).addScaledVector(nrm, -0.05 * u);
-    return { pos, tgt: doc.clone().add(V(0, P ? -0.06 : -0.045, 0)), fov: P ? 46 : 37, ap: 0.0022 };
+    const line = nrm.clone().multiplyScalar(P ? 0.6 : 0.42).add(V(0, P ? -0.06 : -0.04, P ? 0.2 : 0.16)).add(V(0, P ? 0.06 : 0.045, 0)).multiplyScalar(F.back);
+    void doc;
+    const pos = aim.clone().add(line).addScaledVector(nrm, -0.05 * u);
+    return { pos, tgt: aim, fov: P ? 46 : 37, ap: 0.0022 };
   }
   if (s === 'F') {
     // a cut (on the frame's time) to high over the world for "hands for hire everywhere", the hands popping up
@@ -503,13 +550,15 @@ const section: CinemaSection = {
     W.post.piece.parts.card.add(W.brain.mesh);
     W.brain.mesh.position.set(POST.avatar[0] * 0.01, POST.avatar[1] * 0.01, 0.006);
     W.followers = followerType();
-    W.followers.position.set(-0.125, 0.313, 0.004);
+    W.followers.position.set(FOLLOWERS_AT[0] * 0.01, FOLLOWERS_AT[1] * 0.01, 0.004);
     W.post.piece.parts.card.add(W.followers);
     W.investor = new Silhouette({ kind: 'man', figure: 'full', mode: 'standee', height: 0.36, hat: true, facing: -1, env: cin.envMap, seed: 8 });
     ctx.group.add(W.investor.root);
+    W.richCoin = richCoinCard(cin);
+    ctx.group.add(W.richCoin.root);
     W.wallet = walletCard(cin);
     ctx.group.add(W.wallet.card.root);
-    const coinMat = new THREE.MeshStandardMaterial({ color: PS.maize, metalness: 0.6, roughness: 0.35 });
+    const coinMat = new THREE.MeshStandardMaterial({ color: PS.maize, metalness: 0.6, roughness: 0.35, emissive: new THREE.Color(PS.maize), emissiveIntensity: COIN_GLOW });
     coinMat.envMap = cin.envMap;
     coinMat.envMapIntensity = 0.6;
     W.coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.0025, 24), coinMat, COINS);
@@ -676,40 +725,46 @@ const section: CinemaSection = {
     const pu = s === 'A' || s === 'B' || s === 'C' ? 0 : popUp(t, T.an2 - 0.2 - POST_POP, POST_POP, 1.2);
     const postP = ll(PLACE.post, 0);
     // it inks itself from the cut (POST_INK_DUR), its words up before she sings "asked"
-    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.an2 - 0.2, T.an2 - 0.2 + POST_INK_DUR)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
+    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.an2 - 0.2, T.an2 - 0.2 + POST_INK_DUR)), lift2: 0.1, show: pu > 0.001 && map && s !== 'E' ? 1 : 0 });
     W.brain.set({ draw: smooth(seg(t, T.an2 - 0.2 - POST_POP, T.an2 - 0.2)), glow: 1 + 0.6 * hit(t, T.ai, 0.4) });
     const iu = popUp(t, T.rich + INVESTOR_LAG - 0.15, 0.4, 1.4);
     const invP = ll(PLACE.investor, 0);
     const cardsOn = s === 'D' || s === 'E';
     W.investor.root.position.copy(invP);
     W.investor.root.rotation.set(-(1 - Math.min(1, iu)) * 1.5, -0.25, 0);
-    W.investor.root.scale.setScalar(Math.max(0.001, iu));
-    W.investor.root.visible = iu > 0.001 && cardsOn;
+    W.investor.root.scale.set(RICH_COIN.wide * Math.max(0.001, iu), Math.max(0.001, iu), Math.max(0.001, iu));
+    W.investor.root.visible = iu > 0.001 && s === 'D';
     W.investor.update({ t, glow: INVESTOR_GLOW });
+    W.richCoin.set({ pos: invP.clone().add(V(0, 0, -RICH_COIN.back)), scale: (P ? RICH_COIN.scale.p : RICH_COIN.scale.l) * Math.max(0.001, iu), tilt: -(1 - Math.min(1, iu)) * 1.5, yaw: -0.25, draw: 1, lift2: RICH_COIN.lift, show: iu > 0.001 && s === 'D' ? 1 : 0 });
     const wu = popUp(t, T.he - 0.35, 0.4, 1.3);
     const walP = ll(P ? PLACE.walletP : PLACE.wallet, 0);
-    W.wallet.card.set({ pos: walP, scale: 0.6 * Math.max(0.001, wu), tilt: -(1 - Math.min(1, wu)) * 1.5, yaw: 0.2, draw: smooth(seg(t, T.he - 0.2, T.sent + 0.3)), lift2: 0.1 + 0.4 * hit(t, T.thousandEnd, 0.5), show: wu > 0.001 && cardsOn ? 1 : 0 });
+    if (s === 'E') {
+      // on the document's plane, whole in the frame: the money and its paperwork side by side
+      const Wa = P ? E_WALLET.p : E_WALLET.l;
+      const at = settledDoc(() => W.doc.world(Wa.at[0], Wa.at[1]).clone());
+      W.wallet.card.set({ pos: at, scale: Wa.scale, tilt: DOC_TILT, yaw: 0, draw: 1, lift2: 0.1, show: 1 });
+    } else W.wallet.card.set({ pos: walP, scale: 0.6 * Math.max(0.001, wu), tilt: -(1 - Math.min(1, wu)) * 1.5, yaw: 0.2, draw: smooth(seg(t, T.he - 0.2, T.sent + 0.3)), lift2: 0.1 + 0.4 * hit(t, T.thousand + COUNT_LAND, 0.5), show: wu > 0.001 && cardsOn ? 1 : 0 });
     W.wallet.amount.visible = wu > 0.6;
     W.followers.visible = t > T.cheering - 0.2;
-    const from = invP.clone().add(V(-0.08, 0.2, 0.03));
-    const to = walP.clone().add(V(0.0, 0.16, 0.02));
+    const from = invP.clone().add(V(COIN_PATH.from[0], COIN_PATH.from[1], COIN_PATH.from[2]));
+    const to = walP.clone().add(V(COIN_PATH.into[0], COIN_PATH.into[1], COIN_PATH.into[2]));
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     for (let i = 0; i < COINS; i++) {
       const t0 = lerp(T.sent, T.thousand, i / COINS);
-      const u = clamp01((t - t0) / 0.55);
+      const u = clamp01((t - t0) / COIN_PATH.dur);
       const vis = u > 0 && u < 1 && s === 'D';
       const p = from.clone().lerp(to, u);
-      p.y += Math.sin(Math.PI * u) * 0.22;
-      q.setFromEuler(new THREE.Euler(Math.PI / 2 + u * 9 + i, u * 4, 0));
-      m4.compose(p, q, new THREE.Vector3().setScalar(vis ? 1 : 0.0001));
+      p.y = coinY(u, from.y, to.y, W.wallet.card.root.position.y);
+      q.setFromEuler(new THREE.Euler(Math.PI / 2 + u * COIN_PATH.spin + i, u * 4, 0));
+      m4.compose(p, q, new THREE.Vector3().setScalar(vis ? 1 - smooth(seg(u, 0.92, 1)) * 0.9 : 0.0001));
       W.coins.setMatrixAt(i, m4);
     }
     W.coins.instanceMatrix.needsUpdate = true;
     // ---- E: the document lies back; the stamp comes down along its normal
     const du = popUp(t, T.official - 0.25, 0.4, 1.2);
     const fUp = s === 'F' ? smooth(seg(t, T.hands - 0.2, T.hands + 0.4)) : 0;
-    W.doc.set({ pos: ll(PLACE.doc, 0), scale: DOC_SCALE * Math.max(0.001, du * (1 - fUp)), tilt: lerp(-1.5, DOC_TILT, Math.min(1, du)), draw: smooth(seg(t, T.official - 0.1, T.official + 0.5)), lift2: 0.06, show: du > 0.001 && (s === 'D' || s === 'E' || (s === 'F' && fUp < 1)) ? 1 : 0 });
+    W.doc.set({ pos: ll(PLACE.doc, 0), scale: DOC_SCALE * Math.max(0.001, du * (1 - fUp)), tilt: lerp(-1.5, DOC_TILT, Math.min(1, du)), draw: smooth(seg(t, T.official - 0.1, T.official + 0.5)), lift2: 0.06, show: du > 0.001 && (s === 'E' || (s === 'F' && fUp < 1)) ? 1 : 0 });
     W.doc.root.updateMatrixWorld(true);
     const sl = slam(t, stampT(), { hover: 0.5, drop: 0.09, hold: STAMP_HOLD, lift: STAMP_LIFT, liftTo: 0.7 });
     void STAMP_LIFT;

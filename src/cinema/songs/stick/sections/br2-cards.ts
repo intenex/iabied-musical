@@ -185,6 +185,28 @@ export function botBrain(cin: Cinema, r: number) {
   return new LatticeLines(cin, b, { width: 1.5 });
 }
 
+/** the gold coin behind the rich man (he is black paper: on the dark sand he needs something to stand against). Drawn
+ *  1 m across at scale 1; its foot stands on its origin. No words on it. */
+export function richCoinCard(cin: Cinema) {
+  return new CodexCard(cin, {
+    box: [-52, 0, 52, 104],
+    res: 7,
+    seed: 233,
+    paint(pen) {
+      const R = 50;
+      const c: P2 = [0, 52];
+      pen.fill(circle(c[0], c[1], R), CODEX.yellow, W1 * 1.6);
+      pen.ink(circle(c[0], c[1], R * 0.86), W1, true);
+      pen.ink(circle(c[0], c[1], R * 0.8), W2, true);
+      // the milled rim: short ruled ticks round the edge, the hand of the other cards
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        pen.ink([[c[0] + Math.cos(a) * R * 0.88, c[1] + Math.sin(a) * R * 0.88], [c[0] + Math.cos(a) * R * 0.97, c[1] + Math.sin(a) * R * 0.97]], W2 * 0.8);
+      }
+    },
+  });
+}
+
 /** the wallet: its header; the amount is live type (text3d) on its face */
 export function walletCard(cin: Cinema) {
   const card = new CodexCard(cin, {
@@ -244,6 +266,9 @@ export function tagCard(cin: Cinema, word: string, o: { band?: string; size?: nu
   });
 }
 
+/** where the follower count starts (cm on the post's drawing): to the right of the BOT badge on its row (sweep 8: it lay
+ *  under the badge, "119,000 FOLLOWERS" half covered) */
+export const FOLLOWERS_AT: P2 = [-1.8, 33.5];
 /** the follower count (live type) */
 export function followerType() {
   return text3d(BR2.post.followers('0'), { font: 'monoMed', size: 0.024, color: '#0E1426', anchorX: 'left', anchorY: 'middle' }) as Text3D;
