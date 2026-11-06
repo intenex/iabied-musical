@@ -168,12 +168,12 @@ const STILL_FROM = { land: 0.38, port: 0.44 };
  *               "Doesn't" (it whipped 6.5 m up in 1.25 s); its rise and tilt are STILL_RISE / STILL_TILT
  *  CRANE_LAND   the closing crane lands this long after "done" (it whipped up by "top" + 0.6)
  *  The lab's windows: bay A → bay B is now a CUT on "Nobody" (the long lens made the 7 m dolly a whip). */
-const WIDEN_LEAD = 0.3;
+const WIDEN_LEAD = 0.55;
 const STILL_CALM = { lead: 0.0, land: 0.05 };
 const CRANE_LAND = 0.4;
 /** the pull back's end, the whole of it (sweep 8: from further out a small lit thing in the middle of a black frame): the
  *  ring filling the frame, the ladder rising out of it against a lit lid (`lid`, ld-night cloudLit) */
-const WIDEN_TO = { y: 8.0, z: -20.5, py: 8.8, pz: -17.5, lid: 2.4 };
+const WIDEN_TO = { y: 9.4, z: -20.5, py: 9.4, pz: -17.5, lid: 2.4 };
 /** the closing shot, "If anyone gets to the top, everybody's done" (sweep 8: half the frame was empty black beside the
  *  ladder): low in front of the crew, looking up the whole ladder, one slow tilt, the rungs converging into the lit lid
  *  (`CRANE_LID`) with the far TOP RUNG? sputtering where they vanish. x, y0..y1, z0..z1 ladder-local; `aim` how far the
