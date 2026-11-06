@@ -108,3 +108,12 @@ The drift check's metric: frames shrunk to 1/8 size by area average, which cance
 So a patch replays the history its master's worker had: one frame a second from where that worker started, then the two frames before the range. That costs at most about 75 frames per worker.
 
 This also means a release's look can depend on where its 4 workers happen to start, which is worth fixing in the two films above.
+
+Proof: each of these patches re-rendered its frames from 9b67c96d, the commit the masters came from, and the patched frames came back unchanged beyond encoder noise.
+
+| Patch | Frames | Packets outside, byte-identical | Decoded frames | Worst tile inside |
+|---|---|---|---|---|
+| No. 01, 16:9 | 527 of 6,816 | 6,289/6,289 | 6,289/6,289 (whole film) | 27 |
+| No. 12, 9:16 | 516 of 9,096 | 8,580/8,580 | 8,580/8,580 (whole film) | 26 |
+| No. 05, 16:9, over the glow shot | 239 of 5,335 | 5,096/5,096 | 175/175 (around the splices) | 25 |
+| No. 02, 16:9, over a worker seam and into the pre-chorus | 288 of 6,294 | 6,006/6,006 | 168/168 (around the splices) | 23 |

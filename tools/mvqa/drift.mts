@@ -15,11 +15,14 @@ import { writeFileSync } from 'node:fs';
 import type { Browser, Page } from 'playwright-core';
 import { grab, launch, openRenderPage } from '../../render/browser.ts';
 
-const SCALE = 8;  // 1/8 size: one tile = 8x8 source pixels (a 1080p frame becomes 240x135)
-// a frame "differs" if any tile moved this far (0-255, in any of R, G, B), or the whole frame's brightness shifted this far
-export const TILE_T = Number(process.env.DRIFT_TILE ?? 24);
+const SCALE = Number(process.env.DRIFT_SCALE ?? 8);  // 1/8 size: one tile = 8x8 source pixels (a 1080p frame becomes 240x135)
+// A frame "differs" if at least MIN_TILES tiles moved TILE_T or more (0-255, in any of R, G, B), or the whole frame's
+// brightness shifted BIAS_T or more. Tuned on 2,600+ samples of the release masters against their own commit:
+// encoder noise reaches a worst tile of 30 and a brightness shift of 2 (a fast frame squeezed by -maxrate); a lyric
+// moved 5 px scores 141 across 347 tiles.
+export const TILE_T = Number(process.env.DRIFT_TILE ?? 32);
 export const MIN_TILES = Number(process.env.DRIFT_MIN_TILES ?? 2);
-export const BIAS_T = Number(process.env.DRIFT_BIAS ?? 1.5);
+export const BIAS_T = Number(process.env.DRIFT_BIAS ?? 3);
 
 const args = new Map<string, string>();
 for (let i = 3; i < process.argv.length; i++) {
