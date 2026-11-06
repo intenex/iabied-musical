@@ -240,7 +240,7 @@ function drawPlate(c: CanvasRenderingContext2D) {
   // page number
   c.font = `300 30px "${CF.serif}"`;
   c.textAlign = 'center';
-  c.fillText('— 678 —', W / 2, H - 90);
+  c.fillText(INTRO.plate.page, W / 2, H - 90);
 }
 
 function drawTicket(c: CanvasRenderingContext2D, w: number, h: number) {
