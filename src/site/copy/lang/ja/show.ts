@@ -92,6 +92,8 @@ export default {
     next: "次へ（Shift＋→）",
     subtitles: "字幕（C）",
     chapters: "チャプター",
+    seek: "再生位置",
+    seekAt: (t: string, d: string) => `${d}のうち${t}`,
     fullscreen: "全画面（F）",
     strip: "公演の全体",
     songKicker: (n, act) => `第${Number(n)}曲 · ${act}`,

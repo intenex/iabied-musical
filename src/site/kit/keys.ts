@@ -8,6 +8,6 @@ if (typeof addEventListener !== 'undefined') {
   addEventListener('pointerdown', () => { viaPointer = true; }, true);
   addEventListener('keydown', (e) => { if (e.key === 'Tab') viaPointer = false; }, true);
 }
-export const keyboardOnControl = (el: Element | null) => !viaPointer && !!el?.closest('button, a, summary, [role="slider"], [role="radio"]');
+export const keyboardOnControl = (el: Element | null) => !viaPointer && !!el?.closest('button, a, summary');
 /** controls whose own arrow keys mean something (they stop the key themselves, or the browser moves through them) */
 export const takesArrows = (el: Element | null) => !!el?.closest('[role="slider"], select, details > summary');

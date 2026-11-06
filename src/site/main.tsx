@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import './kit/kit.css';
+import './big-screen.css';
 import { App } from './App.tsx';
 import { startLang } from './copy/i18n.ts';
 import { currentLang } from '../i18n/langs.ts';

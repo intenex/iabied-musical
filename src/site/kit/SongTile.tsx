@@ -16,7 +16,8 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
  * tiles costs nothing below the fold until the reader scrolls toward it. */
 export function SongTile({ song, feature = false, watchLabel, seen }: { song: Song; feature?: boolean; watchLabel?: string; seen?: string }) {
   const li = useRef<HTMLLIElement>(null), v = useRef<HTMLVideoElement>(null);
-  const [large] = useState(() => !lowBandwidth() && (feature ? 600 : 420) * devicePixelRatio > 700);
+  // (the larger cut once the tile is wider than the small one on this screen: a feature spans the row)
+  const [large] = useState(() => !lowBandwidth() && (feature ? innerWidth * 0.8 : Math.max(420, innerWidth * 0.35)) * devicePixelRatio > 700);
   const media = preview(song.id, large);
   const [near, setNear] = useState(false);
   useEffect(() => {

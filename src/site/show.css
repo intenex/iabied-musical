@@ -37,7 +37,7 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 .sc-now { display: flex; align-items: baseline; gap: 14px; min-width: 0; margin-bottom: 4px; }
 .sc-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ck); white-space: nowrap; }
 .sc-t { font-family: var(--serif); font-size: 22px; font-weight: 400; font-variation-settings: 'opsz' 36; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.sc-scrub { position: relative; height: 22px; cursor: pointer; touch-action: none; }
+.sc-scrub { position: relative; height: 22px; cursor: pointer; touch-action: none; outline-offset: 2px; }
 .sc-scrub.off { cursor: default; opacity: .3; }
 .sc-scrub .track { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--hair-2); }
 .sc-scrub .fill { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--ck); box-shadow: 0 0 8px var(--ck); transform-origin: left; }
@@ -205,8 +205,10 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 /* ---------------------------------------------------------------- chapters */
 .chap-scrim { position: absolute; inset: 0; z-index: 28; background: rgba(3,5,9,.42); opacity: 0; pointer-events: none; transition: opacity .45s; }
 .chap-scrim.open { opacity: 1; pointer-events: auto; }
-.chapters { position: absolute; top: 0; right: 0; bottom: 0; z-index: 30; width: min(410px, 100%); display: grid; grid-template-rows: auto auto 1fr; min-height: 0; background: linear-gradient(180deg, rgba(9,13,21,.97), rgba(6,8,13,.985)); border-left: 1px solid var(--hair-2); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: -40px 0 90px -30px rgba(0,0,0,.95); transform: translateX(102%); visibility: hidden; transition: transform .55s var(--ease), visibility 0s .55s; }
+/* (it opens under the site's header, which stays above the Show: from the very top its words ran over the header's links) */
+.chapters { position: absolute; top: var(--k-head); right: 0; bottom: 0; z-index: 30; width: min(410px, 100%); display: grid; grid-template-rows: auto auto 1fr; min-height: 0; background: linear-gradient(180deg, rgba(9,13,21,.97), rgba(6,8,13,.985)); border-left: 1px solid var(--hair-2); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: -40px 0 90px -30px rgba(0,0,0,.95); transform: translateX(102%); visibility: hidden; transition: transform .55s var(--ease), visibility 0s .55s; }
 .chapters.open { transform: none; visibility: visible; transition: transform .55s var(--ease), visibility 0s; }
+.show.fs .chapters { top: 0; }
 .chap-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 22px 10px; }
 .chap-k { font-family: var(--mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--night-dim); }
 .chap-head h3 { margin: 6px 0 0; font-family: var(--serif); font-weight: 300; font-size: 32px; line-height: 1; }
@@ -259,6 +261,9 @@ body.show-idle .topbar, body.show-fs .topbar { opacity: 0; pointer-events: none;
 @media (max-height: 500px) and (min-width: 761px) {
   .subs.lift { bottom: 136px; }
   .side-chips.lift { bottom: 140px; }
+  /* the programme: its head scrolls away with the list, or the list has no room at all */
+  .chapters { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .chapters .chap-list { overflow: visible; }
 }
 
 /* ---------------------------------------------------------------- phones */

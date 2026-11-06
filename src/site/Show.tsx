@@ -762,6 +762,13 @@ function Transport(p: {
       </div>
       <div
         className={'sc-scrub' + (timed ? '' : ' off')}
+        role="slider"
+        tabIndex={timed ? 0 : -1}
+        aria-label={PLAYER.seek}
+        aria-valuemin={0}
+        aria-valuemax={timed ? Math.round(ps!.duration) : 0}
+        aria-valuenow={timed ? Math.round(ps!.t) : 0}
+        aria-valuetext={timed ? PLAYER.seekAt(fmt(ps!.t), fmt(ps!.duration)) : undefined}
         onPointerDown={(e) => {
           if (!timed) return;
           const r = e.currentTarget.getBoundingClientRect();

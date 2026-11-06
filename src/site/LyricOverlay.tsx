@@ -37,5 +37,5 @@ export function LyricOverlay(p: { video: RefObject<HTMLVideoElement | null>; son
       live?.dispose();
     };
   }, [p.song, p.lang, p.portrait, p.srcKey]);
-  return <div ref={host} aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />;
+  return <div ref={host} className="film-lyrics" aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />;
 }

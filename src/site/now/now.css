@@ -202,7 +202,7 @@
   .nw-sending { font-size: 18px; margin-bottom: 10px; }
   .nw-sendbar .nw-tool-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
   .nw-sendbar .k-btn { flex: 1 1 0; min-height: 44px; padding: 0 14px; }
-  .nw-sendbar .nw-quiet { flex: 1 0 100%; padding: 2px 4px 0; font-size: 14px; }
+  .nw-sendbar .nw-quiet { flex: 1 0 100%; padding: 6px 4px 4px; font-size: 14px; }
   .nw-book-btn { width: 100%; min-height: 64px; font-size: 18px; }
   .nw-sunrise { height: 175vh; height: calc(100dvh * 1.75); }
   .nw-live { padding-top: clamp(90px, 16vh, 140px); padding-bottom: clamp(80px, 14vh, 120px); }

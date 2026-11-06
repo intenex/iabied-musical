@@ -92,6 +92,8 @@ export default {
     next: "下一段（Shift →）",
     subtitles: "字幕（C）",
     chapters: "章节",
+    seek: "播放位置",
+    seekAt: (t: string, d: string) => `${t}，共${d}`,
     fullscreen: "全屏（F）",
     strip: "整场演出",
     songKicker: (n, act) => `第${Number(n)}首 · ${act}`,

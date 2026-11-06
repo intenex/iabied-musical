@@ -6,7 +6,7 @@
 .ag { --seam: clamp(104px, 10vw, 150px); }
 
 /* ---------- the opening: the question, the argument at a glance, and the doubts */
-.ag-open { padding: calc(var(--k-head) + clamp(44px, 9vh, 110px)) var(--k-gutter) 0; max-width: 1440px; }
+.ag-open { padding: calc(var(--k-head) + clamp(44px, 9vh, 110px)) var(--k-gutter) 0; max-width: 1440px; margin-inline: auto; }
 .ag-title { margin: 0; font-family: var(--k-serif); font-weight: 300; font-size: clamp(46px, 7.4vw, 124px); line-height: 0.98; letter-spacing: -0.022em;
   font-variation-settings: 'opsz' 144, 'SOFT' 60; text-wrap: balance; }
 .ag-title em { font-style: italic; font-weight: 440; color: #fff6e8; text-shadow: 0 0 60px rgba(255, 190, 120, 0.25); }

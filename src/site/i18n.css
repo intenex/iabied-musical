@@ -22,10 +22,17 @@
   /* these scripts have no italics: the Latin keeps its italic face, the characters stay upright */
   font-synthesis-style: none;
 }
-/* display lines break between phrases, not inside a word (Chinese at its punctuation and spaces; Japanese by phrase
-   where the browser can, Chrome's auto-phrase); a run too long for the line still wraps */
-:root:is(:lang(ja), :lang(zh)) :is(h1, h2, h3, .hm-ideas-list p, .k-display, .tcard-t, .ov-card h3) { word-break: keep-all; overflow-wrap: anywhere; }
-:root:lang(ja) :is(h1, h2, h3, .hm-ideas-list p, .k-display, .tcard-t, .ov-card h3) { word-break: auto-phrase; }
+/* display lines: evened out, and in Japanese broken between phrases where the browser can (Chrome's auto-phrase; a phrase
+   too long for the line still wraps) */
+/* (no keep-all: a run too long for the line then broke anywhere, and a heading could start its last line on a lone 。) */
+:root:is(:lang(ja), :lang(zh)) :is(h1, h2, h3, .hm-ideas-list p, .k-display, .tcard-t, .ov-card h3) { text-wrap: balance; }
+@supports (word-break: auto-phrase) {
+  :root:lang(ja) :is(h1, h2, h3, .hm-ideas-list p, .k-display, .tcard-t, .ov-card h3) { word-break: auto-phrase; overflow-wrap: anywhere; }
+}
+/* running text: no single character alone on a last line */
+:root:is(:lang(ja), :lang(zh)) { text-wrap: pretty; }
+/* a line's width in ch is about half as many characters in these scripts: those headings would wrap at every other word */
+:root:is(:lang(ja), :lang(zh)) :is(.hm-dawn h2, .ag-end-title) { max-width: 15em; }
 /* wide-tracked capitals read as gaps between characters: tighten the small labels set that way */
 :root:is(:lang(ja), :lang(zh)) :is(.k-kicker, .sc-k, .rp-slug, .rp-kicker, .tcard-k, .after-k, .ov-k, .chap-k, .mode-switch button, .k-mark-title) {
   letter-spacing: 0.06em;
