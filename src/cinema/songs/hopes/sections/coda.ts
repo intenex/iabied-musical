@@ -829,7 +829,8 @@ const section: CinemaSection = {
       const below = t >= T.but2 - E_LYRIC_SWITCH;
       return P ? { ...(below ? VOICES_ON_PAPER : VOICES), place: below ? 0.86 : 0.12 } : { ...VOICES_ON_PAPER, place: 0.87 };
     }
-    if (s === 'F') return { ...VOICES, place: P ? 0.14 : 'high' };
+    // (sweep 8: dark ink on its own paper: pale words on the pale pages barely read, 169-172)
+    if (s === 'F') return { ...VOICES_ON_PAPER, place: P ? 0.14 : 'high' };
     if (s === 'G' || s === 'H') return { ...VOICES, place: P ? 0.86 : 'low' };
     // NO!: the last line, held a little; high over the stamp and the end card
     return { ...VOICES, place: P ? 0.2 : 0.2, scale: 1.25 };

@@ -8,7 +8,7 @@ import { gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
 import { hatch, fleuron } from '../../../heroes/hc-art.ts';
 import { curtainCurve, PAINT } from '../../../heroes/hc-theatre.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { buildSet, SET, type BSet } from './v2-set.ts';
@@ -459,12 +459,15 @@ const section: CinemaSection = {
     drawSlate(ctx.cin, 1);
   },
 
-  lyrics(ctx): LyricLook {
+  lyrics(ctx, t): LyricLook {
+    const S = st.get(ctx);
     // one placement for the whole verse (low, on the scrim): a line never jumps or changes size between shots.
     // clearFirst (sweep 7, critic-i #4): the choir runs "...the way that nations do!" straight into "The economists...",
     // and the next line used to rise in under the old one while "do!" was still sung (four lines of heavy caps over a
     // card printing the same words); now it waits until the old line has risen out of its way
-    return { ...VOICES, place: ctx.cin.portrait ? 0.84 : 'low', clearFirst: true };
+    // (sweep 8: over the ledger's pale pages, dark ink: the pale words needed a dark smudge behind them to read at all)
+    const led = !!S && t >= S.cuts.B && t < S.cuts.D;
+    return { ...(led ? VOICES_ON_PAPER : VOICES), place: ctx.cin.portrait ? 0.84 : 'low', clearFirst: true };
   },
 
 };

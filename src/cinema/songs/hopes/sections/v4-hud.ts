@@ -183,9 +183,11 @@ export function hairline(c: CanvasRenderingContext2D, a: { x: number; y: number 
     const ty = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y - (u === 0.5 ? 0 : 34 * k);
     const tw = c.measureText(label).width;
     c.fillStyle = 'rgba(12,8,6,0.72)';
-    c.fillRect(tx - tw / 2 - 14 * k, ty - 30 * k, tw + 28 * k, 42 * k);
+    // (the plate centred on the caps, the tracking's trailing gap taken off: it sat 4 px low of them)
+    const cap = c.measureText('H').actualBoundingBoxAscent;
+    c.fillRect(tx - tw / 2 - 14 * k, ty - cap / 2 - 21 * k, tw + 28 * k, 42 * k);
     c.fillStyle = '#FF6A55';
-    c.fillText(label, tx, ty);
+    c.fillText(label, tx + 1.5 * k, ty);
   }
   c.restore();
 }

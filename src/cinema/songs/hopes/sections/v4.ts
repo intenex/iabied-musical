@@ -52,6 +52,8 @@ import { slamShutter } from './slam-shutter.ts';
 // ---------------------------------------------------------------- tuning
 /** each shot cuts this long before its line's first word */
 const CUT_LEAD = 0.14;
+/** B: how far the pencil's arc from the pie's sliver to Earth bows above them (px at 1080; sweep 8: at 170 / 120 it ran through the card's heading) */
+const PENCIL_LIFT = { l: 20, p: 20 };
 /** A: the letter leaves the tube this long before "Then" */
 const SHOOT_LEAD = 0.05;
 /** A: the card's flight from the tube (hc-letter flight): its time, its arc's height, its flips (the tube's despatch:
@@ -474,7 +476,7 @@ const section: CinemaSection = {
       const e = cin.project(w.orrery.planetWorld('earth'));
       const sl = cin.project(w.piePlanets.sliverWorld());
       const ha = seg(t, T.percent, T.percent + 0.2);
-      hairline(c, sl, e, V4.planetPie.pct + ' = ' + V4.planetPie.slice, { a: ha * (1 - seg(t, T.starting - 0.2, T.starting)), draw: seg(t, T.percent, T.percent + 0.55), k, lift: (P ? 120 : 170) * k, labelAt: 0.9 });
+      hairline(c, sl, e, V4.planetPie.pct + ' = ' + V4.planetPie.slice, { a: ha * (1 - seg(t, T.starting - 0.2, T.starting)), draw: seg(t, T.percent, T.percent + 0.55), k, lift: (P ? PENCIL_LIFT.p : PENCIL_LIFT.l) * k, labelAt: 0.9 });
       const ta = seg(t, T.starting, T.starting + 0.25);
       paperTag(c, e.x + (P ? -40 : -260), e.y - (P ? 210 : 170), V4.orrery.startsHere, V4.orrery.startsSub, { a: ta, k: k * 1.1, anchor: { x: e.x, y: e.y }, W: cin.W, H: cin.H, tilt: -0.05 });
     }

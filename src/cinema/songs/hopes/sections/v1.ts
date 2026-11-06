@@ -472,7 +472,8 @@ const section: CinemaSection = {
     if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.21, width: P ? 0.86 : 0.94 };
     if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86 };
     if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88 };
-    if (s === 'D1') return { ...VOICES, place: P ? 0.93 : 0.92 };
+    // (sweep 8: dark ink: pale words on the pale card and broadside barely read, 27-30)
+    if (s === 'D1') return { ...VOICES_ON_PAPER, place: P ? 0.93 : 0.92 };
     return { ...VOICES_ON_PAPER, place: P ? 0.9 : 0.9 };
   },
 };
