@@ -546,7 +546,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const fov = P ? 40 : 30;
       const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), SPEC_WIN[P ? 'p' : 'l'][0], SPEC_WIN[P ? 'p' : 'l'][1], V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
       // (9:16: the frame rides high, so the big INSPECTION WINDOW plate under the window stays off it instead of being cut by its edges)
-      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, P ? 0.14 : 0.03, 0)), P ? 0.3 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
+      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, P ? 0.12 : 0.03, 0)), P ? 0.3 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
       const tall = frameAt(cin, crown.clone().add(V(0, -0.04, 0)), 0.6, 0.62, V(-0.05, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       const all = frameAt(cin, c.clone().add(V(-0.02, -0.02, 0)), 0.66, 0.66, V(-0.08, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       // the window held still as it lights; a cut in to the label on "piece by piece" (WIRING DIAGRAM: NONE), held; then
