@@ -20,7 +20,7 @@ import { SHARED, TOWER } from '../copy.ts';
  * (A C G T) and fall like sparks into the dark.
  *
  * Lyrics: "We don't know what we made" ×9: tier 0 is the last ch3 line (it
- * slams in on the drop's downbeat), then every sung drop3 line (198.96 …
+ * slams in on the drop's downbeat), then every sung drop3 line (198.55 …
  * 212.52). The tail (215 s on) is the backing chant under the DNA rain.
  * On-screen words: copy.ts TOWER (+ SHARED.eyeLabels). Edit map: ../EDIT.md.
  */

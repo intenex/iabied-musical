@@ -236,14 +236,14 @@ export const CHORUS = {
   build: 'BUILD',
   grew: 'GREW',
   /**
-   * grown1 / grown2 (ch1 44.8–48.3 s, 59.6–63.0 s): GROWN made of branches
+   * grown1 / grown2 (ch1 44.8–48.3 s, 59.8–62.9 s): GROWN made of branches
    * (its letter shapes seed the growth) and the steel plate that shatters on
    * "crafted". SETUP (sections/chorus-grown.ts).
    */
   grown: 'GROWN',
   plate: 'not crafted',
   /**
-   * write (ch1 57.9–59.6 s): a function nobody wrote, then branches erupt.
+   * write (ch1 57.9–59.8 s): a function nobody wrote, then branches erupt.
    * SETUP (3D glyphs, sections/chorus-code.ts). Line 2 is the empty body
    * where the cursor blinks.
    */

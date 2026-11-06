@@ -22,7 +22,7 @@ import { DROP } from '../copy.ts';
  *  drop3: the climax tower (drop-tower.ts).
  *
  * Lyrics: drop1 "Grown, not crafted" ×3 (71.10, 72.98, 74.86; the fourth is
- * undetected and skipped); drop2 ×3 (142.35, 144.22, 146.08). The lockups are
+ * undetected and skipped); drop2 ×3 (142.20, 144.07, 145.92). The lockups are
  * built from the sung words; the corridor walls read copy.ts DROP.
  * Edit map: ../EDIT.md.
  */

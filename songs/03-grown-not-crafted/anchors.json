@@ -66,10 +66,10 @@
     63.42,
     63.65,
     63.92,
-    64.38,
-    64.77
+    64.13,
+    64.38
    ],
-   "why": "CTC bunched 'We know how' into 0.2 s and ran the rest 0.3 s early. Six blocks on the stem, one per word, split by gaps in the 5-8 kHz band and by pitch steps, the same in all three choruses (the note before them, 63.03-63.18, is the end of 'crafted')"
+   "why": "CTC bunched 'We know how' into 0.2 s. The line is six straight eighths in all three choruses: gaps in the 5-8 kHz band, pitch steps and Whisper's stamps (+0.1) agree (the note before it, 63.03-63.18, is the end of 'crafted')"
   },
   {
    "section": "ch1",
@@ -174,10 +174,10 @@
     134.57,
     134.8,
     135.02,
-    135.49,
-    135.88
+    135.25,
+    135.49
    ],
-   "why": "six blocks, as in ch1 and ch3: CTC had 'know' and 'make' early and 'it' 0.34 s late"
+   "why": "six straight eighths, as in ch1 and ch3: CTC had 'know' early and 'it' 0.73 s late"
   },
   {
    "section": "ch2",
@@ -247,10 +247,10 @@
     193.73,
     193.97,
     194.2,
-    194.66,
-    195.06
+    194.44,
+    194.66
    ],
-   "why": "six blocks, as in ch1 and ch2"
+   "why": "six straight eighths, as in ch1 and ch2"
   },
   {
    "section": "ch3",
