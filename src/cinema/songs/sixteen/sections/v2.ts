@@ -309,7 +309,8 @@ const section: CinemaSection = {
     S.log.group.visible = !inStorm;
     S.log.panel.group.visible = !inStorm;
     S.bell.group.visible = !inStorm;
-    S.stream.trails.mesh.visible = !inStorm && shot !== 'G';
+    // (A2's three close lines alone: the far notes behind them read as words over words; sweep 8)
+    S.stream.trails.mesh.visible = !inStorm && shot !== 'G' && shot !== 'A2';
     S.stream.passing.mesh.visible = !inStorm && shot !== 'F' && shot !== 'G';
     S.stream.hero.mesh.visible = shot === 'A2';
     const guardShot = shot === 'B' || shot === 'E1';
@@ -527,7 +528,7 @@ const section: CinemaSection = {
     // (the poster's own lettering sits under the lyric line, so its grad is heavier)
     // a graduated ND under the read-along where it lies on bright paper or a lit panel (E2a: the light serif on the pale
     // green tiles was hard to read)
-    if (shot === 'C' || shot === 'D' || (shot === 'E2a' && (P || E2A_L.nd)) || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'C' ? 0.8 : shot === 'E2a' ? 0.7 : shot === 'E2b' ? 0.62 : 0.55 });
+    if (shot === 'C' || shot === 'D' || (shot === 'E2a' && (P || E2A_L.nd)) || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'D' ? 0.93 : shot === 'C' ? 0.8 : shot === 'E2a' ? 0.7 : shot === 'E2b' ? 0.62 : 0.55 });
     const inHall = shot === 'A1' || shot === 'A2' || shot === 'E1';
     // portrait: the run readout sits at the top centre, so captions drop below it
     const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;

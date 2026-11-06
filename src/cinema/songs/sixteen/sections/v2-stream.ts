@@ -37,7 +37,7 @@ export const STREAM = {
   letterDur: 0.11,
   /** a new NOTES line every this many seconds (and GUARD lines, from guardFrom) */
   every: 0.32,
-  everyGuard: 0.42,
+  everyGuard: 0.62,
   /** NOTES depth range (m, z) and heights */
   z: [-9.6, -46] as [number, number],
   y: [1.05, 3.2] as [number, number],
@@ -45,7 +45,7 @@ export const STREAM = {
   width: 0.0105,
   intensity: 1.15,
   /** the guard's passing stream: seconds of each pen's path still exposed */
-  passExposure: 2.4,
+  passExposure: 1.5,
 };
 
 export interface StreamLine {

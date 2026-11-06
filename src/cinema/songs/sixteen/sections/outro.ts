@@ -32,13 +32,13 @@ import { glide, steadyOn } from './cam.ts';
  *                                 violet, the tripod's shutter still open (E ends at dawn 0.42, violet 1, seeds 0.22)
  *   O1  "Hour" → "Results"        the lens and the timer: the leaf shutter snaps shut on "Hour" (the trails stop
  *                                 growing and freeze), the timer reads 16:00:00
- *   O2  "Results" → "Several"     the control room in the morning: two engineers come back as ghosts with coffee
+ *   O2  "Results" → "Several"     the control room in the morning: two engineers come back with coffee, seen from behind
  *                                 and lean over the printer; the fan-fold stack is huge; STAFF ON SITE: 2
  *   O3  "Several" → "Model"       the night's film as a contact sheet under the desk lamp: three frames circled in
  *                                 grease pencil, ✓ MODEST — SHIP IT
  *   O4  "Model" → "cannot"        the loupe slides onto a late frame: violet glyph-trails nobody can read
  *   O4b "cannot" → "Normal"       the panel's INTERPRETED readout: 0.3%
- *   O5  "Normal" → "Prepare"      the printer types NORMAL FOR NEW MODELS and a ghost's pen ticks it
+ *   O5  "Normal" → "Prepare"      the printer types NORMAL FOR NEW MODELS and a grease-pencil tick lands beside it
  *   O6  "Prepare" → "Good"        THE PAYOFF in E's darkroom: the morning's print comes up in the developer (the last
  *                                 gradients) and the amber seeds come up first and strongest; it's lifted and pegged
  *                                 up to dry; caption OUTRO.payoff; the panel's PREPARE FOR RELEASE (canonical)
@@ -76,7 +76,7 @@ const SECOND_AFTER = 0.45;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end; the lift takes 0.8 s and the travel
  *  to the line follows it at once, over CLIP_DUR s: the print must be pegged before O7's cut ("Good" − 0.7); it used to
  *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift (round 3: 0, as the
- *  tongs take the print: 0.3 s in, the ghost hand on the tongs came down over the tray macro's lens as a pale blob and
+ *  tongs take the print: 0.3 s in, the hand on the tongs came down over the tray macro's lens and
  *  a cone of forearm, review-a 251.2-251.6; later, the hanging print filled the lens like a curtain). The travel to
  *  the line starts at CLIP_AT (round 3: 1.9, was 2.2; sweep 7: 1.45, 0.05 s after the cut, so the print rises into the
  *  line's frame at once: it stood empty, bottles and the safelight, for about a second) */
@@ -109,6 +109,8 @@ const TICK_AFTER = 0.6;
 /** O9: the bloom (sweep 7: the grade's 0.5 spread the bright window over the whole frame as a milky veil, and the
  *  towers, the sky's colour and the sun's shadows washed out in it) */
 const O9_BLOOM = 0.16;
+/** O9: the lens's aperture: small enough that the screens across the street read while the desk stays sharp */
+const O9_APERTURE = 0.0035;
 /** O8: the bloom (sweep 7: the low sun's glow spread a veil over the whole site, the clouds and the mist lost in it) */
 const O8_BLOOM = 0.2;
 /** O9: the laptop's screen flips to UPGRADED this long into the shot */
@@ -501,7 +503,7 @@ const section: CinemaSection = {
       pos = c.a.clone().lerp(c.b, u).add(OFFICE_AT);
       tgt = c.tgt.clone().add(OFFICE_AT);
       fov = c.fov;
-      aperture = 0.011;
+      aperture = O9_APERTURE; // (sweep 8: wide open, the towers' flipping screens were a grey blur; the point of the shot)
       focus = pos.distanceTo(OFFICE_AT.clone().add(V3(-0.15, 1.08, 0)));
     } else {
       pos = V3(0, 1.6, 0).add(OFFICE_AT);
