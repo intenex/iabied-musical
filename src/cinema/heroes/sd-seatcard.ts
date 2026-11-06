@@ -4,7 +4,8 @@ import type { Cinema } from '../cinema.ts';
 import { hash, seg, smooth, clamp01, lerp } from '../kit/anim.ts';
 import { fitText, drawFitted, type FitOptions } from '../kit/fit.ts';
 import { SD } from '../songs/shut/palette.ts';
-import { ANATOMY, NBONES, boneFrames, restPose, clonePose, solveGrip, handField, buildHandGeometry, skinMaterial, type HandPose } from './ay-hand.ts';
+import { RealHand } from './hand-real.ts';
+import { ANATOMY, restPose, clonePose, solveGrip, type HandPose } from './ay-hand.ts';
 
 /**
  * THE SEAT CARD and YOUR HANDS (No. 18 "Shut It Down"; builder C owns it; E uses it in the outro).
@@ -445,21 +446,6 @@ function openPose(G: HandPose): HandPose {
   P.thumb.flex = [P.thumb.flex[0] + GRIP.open.thumbFlex, P.thumb.flex[1] * 0.3];
   return P;
 }
-let handCache: Promise<{ geo: THREE.BufferGeometry; pose: HandPose; open: HandPose }> | null = null;
-function handGeometry() {
-  if (!handCache)
-    handCache = (async () => {
-      const pose = gripPose();
-      const M = gripMatrix();
-      const e = M.elements;
-      const obstacle = (x: number, y: number, z: number) => cardSDF(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
-      const field = handField(pose, { obstacle, carveK: 0.001 });
-      const geo = buildHandGeometry(pose, field, { cell: 0.0009, occluder: obstacle });
-      geo.computeBoundingSphere();
-      return { geo, pose, open: openPose(pose) };
-    })();
-  return handCache;
-}
 const lerpPose = (a: HandPose, b: HandPose, u: number): HandPose => {
   const P = clonePose(a);
   P.fingers.forEach((f, i) => {
@@ -501,49 +487,46 @@ function sleeveGeometry() {
 }
 
 class PovHand {
-  readonly root = new THREE.Group();
-  readonly bones: THREE.Bone[];
-  readonly mesh: THREE.SkinnedMesh;
+  readonly real: RealHand;
+  readonly root: THREE.Group;
   readonly sleeve: THREE.Mesh;
   constructor(
-    geo: THREE.BufferGeometry,
     readonly pose: HandPose,
     readonly open: HandPose,
-    mat: THREE.Material,
+    env: THREE.Texture | null,
     sleeveMat: THREE.Material,
-    left: boolean,
   ) {
+    // the real hand (sweep 8: heroes/hand-real.ts); its relief a little deeper than authored, so it reads at a hand's
+    // length under a far floodlight; a touch less saturated (not a pink plastic)
+    this.real = RealHand.make({ look: { skin: GRIP.skin, veins: 0.5, env: 0.04 }, env });
+    const skin = this.real.mat;
+    skin.sheen = 0.06;
+    skin.specularIntensity = 0.38;
+    const inner = skin.onBeforeCompile;
+    skin.onBeforeCompile = (sh, r) => {
+      inner.call(skin, sh, r);
+      sh.uniforms.uBumpK = { value: GRIP.bump };
+      sh.uniforms.uSkinSat = { value: GRIP.sat };
+      sh.fragmentShader = sh.fragmentShader
+        .replace('normal = bumpN(normal, -vViewPosition, gH);', 'normal = bumpN(normal, -vViewPosition, gH * uBumpK);')
+        .replace('#include <common>', '#include <common>\nuniform float uBumpK, uSkinSat;')
+        .replace('#include <opaque_fragment>', 'outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat);\n#include <opaque_fragment>');
+    };
+    const key = skin.customProgramCacheKey?.bind(skin);
+    skin.customProgramCacheKey = () => `${key?.() ?? ''}-sd`;
+    this.root = this.real.group;
     this.root.matrixAutoUpdate = false;
-    this.bones = Array.from({ length: NBONES }, () => {
-      const b = new THREE.Bone();
-      b.matrixAutoUpdate = false;
-      this.root.add(b);
-      return b;
-    });
-    const bind = boneFrames(pose);
-    this.bones.forEach((b, i) => b.matrix.copy(bind[i]));
-    this.mesh = new THREE.SkinnedMesh(geo, mat);
-    this.mesh.frustumCulled = false;
-    this.root.add(this.mesh);
-    this.root.updateMatrixWorld(true);
-    this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
     // a knit sleeve over the forearm (hand frame: the arm runs along armDir from the wrist)
     this.sleeve = new THREE.Mesh(sleeveGeometry(), sleeveMat);
     const ad = new THREE.Vector3(...pose.armDir).normalize();
     this.sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), ad);
     this.root.add(this.sleeve);
-    void left;
   }
   /** pose: the hand's frame in the parent (Matrix4), and how closed (0 open .. 1 grip) */
   set(M: THREE.Matrix4, grip: number) {
     this.root.matrix.copy(M);
     this.root.matrixWorldNeedsUpdate = true;
-    const P = lerpPose(this.open, this.pose, grip);
-    const F = boneFrames(P);
-    this.bones.forEach((b, i) => {
-      b.matrix.copy(F[i]);
-      b.matrixWorldNeedsUpdate = true;
-    });
+    this.real.setPose(lerpPose(this.open, this.pose, grip));
   }
 }
 
@@ -701,29 +684,11 @@ export class SeatCard {
 
     // ---- your hands
     if (o.hands !== false) {
-      const { geo, pose, open } = await handGeometry();
-      const skin = skinMaterial({ color: GRIP.skin });
-      skin.sheen = 0.06;
-      skin.roughness = 0.62;
-      skin.specularIntensity = 0.38;
-      // the skin's relief (knuckle wrinkles, joint creases, nail folds, pores) a little deeper than authored, so it
-      // reads at a hand's length under a far floodlight; a touch less saturated (not a pink plastic)
-      const inner = skin.onBeforeCompile;
-      skin.onBeforeCompile = (sh, r) => {
-        inner.call(skin, sh, r);
-        sh.uniforms.uBumpK = { value: GRIP.bump };
-        sh.uniforms.uSkinSat = { value: GRIP.sat };
-        sh.fragmentShader = sh.fragmentShader
-          .replace('normal = bumpN(normal, -vViewPosition, gH);', 'normal = bumpN(normal, -vViewPosition, gH * uBumpK);')
-          .replace('#include <common>', '#include <common>\nuniform float uBumpK, uSkinSat;')
-          .replace('#include <opaque_fragment>', 'outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat);\n#include <opaque_fragment>');
-      };
-      skin.customProgramCacheKey = () => 'sd-skin-1';
-      skin.envMap = env ?? null;
-      skin.envMapIntensity = 0.04;
+      const pose = gripPose();
+      const open = openPose(pose);
       const sleeveMat = envd(new THREE.MeshStandardMaterial({ color: GRIP.sleeve.color, roughness: 0.97, map: woolTexture(), bumpMap: woolTexture(), bumpScale: 0.6 }));
-      for (const left of [false, true]) {
-        const h = new PovHand(geo, pose, open, skin, sleeveMat, left);
+      for (let side = 0; side < 2; side++) {
+        const h = new PovHand(pose, open, env ?? null, sleeveMat);
         this.hands.push(h);
         this.card.add(h.root);
       }
