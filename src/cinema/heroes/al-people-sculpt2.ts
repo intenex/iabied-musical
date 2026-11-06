@@ -565,8 +565,9 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   if (b.jacket !== 'jersey') {
     // a stand collar round the neck, higher at the back ('low': the band 0.026 tall, was 0.042, and a slimmer roll)
     const low = b.collar === 'low' || b.collar === 'turndown';
+    // (sweep 8) the band a little taller (0.05): a wing collar comes up under the chin; lower, his neck read as a long white tube in the close shots
     shirtPrims.push(T.add(placed(torus([0, 0, 0], 0.057, low ? 0.007 : 0.0105), [0, vTop + 0.004, -0.014], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt));
-    shirtPrims.push(T.add(placed(cone([0, 0, 0], [0, low ? 0.026 : 0.036, 0], 0.0585, 0.0562), [0, vTop - 0.012, -0.016], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt));
+    shirtPrims.push(T.add(placed(cone([0, 0, 0], [0, low ? 0.026 : 0.05, 0], 0.0585, 0.0562), [0, vTop - 0.012, -0.016], new THREE.Euler(0.28, 0, 0)), BI.neck, 0.004, R.shirt));
   }
   // ---- the tie
   if (b.tie === 'bow') {

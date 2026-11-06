@@ -132,7 +132,7 @@ export const WARDROBE = {
   wood: L(0x6a4428, 0.3, 0.55, 'wool'),
   metal: L(0x9a9a9a, 0.62, 0.3, 'gloss', { metal: 1 }),
   carnation: L(0xc8202c, 0.22, 0.7, 'gloss'),
-  carnationWhite: L(0xf6f2ea, 0.92, 0.7, 'gloss'),
+  carnationWhite: L(0xf6f2ea, 0.66, 0.7, 'gloss'),
 };
 export type SurfName = keyof typeof WARDROBE;
 
@@ -898,7 +898,8 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   if (propR) handObj.R.add(propR);
   if (look.carnation) {
     const c = carnation(look.carnation, mode, env);
-    c.position.set(0.098 * gi, J.shoulder[1] - 0.105 - J.chest, 0.118 * gi);
+    // (sweep 8, gen 2) on the lapel of the second sculpt's fuller chest; a mid tone on film (at 0.92 it glowed like a lamp on his chest)
+    c.position.set(0.098 * gi, J.shoulder[1] - 0.105 - J.chest, (PEOPLE_SCULPT.gen === 2 ? 0.128 : 0.118) * gi);
     c.rotation.set(-0.25, 0.35, 0);
     chest.add(c);
   }
