@@ -335,6 +335,8 @@ export function panel2War(): StitchPlan {
 }
 
 // ---------------------------------------------------------------- PANEL 2: the work that un-wrote it
+/** how many crossed trestles carry the long table */
+const TABLE_LEGS = 7;
 /** a figure seated behind the long table: what the cloth hides is simply never worked (their legs hung over the sea) */
 function noLegs<T extends StitchPlan>(f: T): T {
   return { ...f, items: f.items.filter((it) => !/\.(leg|shoe)(Near|Far)/.test(it.id ?? '')) };
@@ -359,6 +361,17 @@ export function panel2Work(): StitchPlan {
     plans.push(place(noLegs(figure({ role: i % 2 ? 'negotiator' : 'signer', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.b${i}`, seed: 140 + i, facing: -1, hold: pa === 'sign' ? 'paper' : 'none', colors: { tunic: i % 2 ? WL.woad : WL.sage, sleeve: i % 2 ? WL.woad : WL.sage } })), { at: [xb, seatY] }));
   }
   plans.push(place(tb, { at: [T.x0, T.base] }));
+  // its trestles down into the water, so it stands as a table across the sea, not a boat on it
+  {
+    const legs: Stitch[] = [];
+    const hemY = T.base + T.h * (1 - P2X.tableDrop);
+    for (let k = 0; k < TABLE_LEGS; k++) {
+      const x = T.x0 + 0.05 + ((T.x1 - T.x0 - 0.1) * k) / (TABLE_LEGS - 1);
+      legs.push({ kind: 'stem', color: WL.oak, id: 'work.talk.table.leg', path: [[x - 0.012, hemY + 0.002], [x + 0.012, g + 0.002]], width: 0.0032 } as Stitch);
+      legs.push({ kind: 'stem', color: WL.oak, id: 'work.talk.table.leg', path: [[x + 0.012, hemY + 0.002], [x - 0.012, g + 0.002]], width: 0.0032 } as Stitch);
+    }
+    plans.push({ items: legs });
+  }
   // HERE THEY TALK FOR FORTY YEARS, stitched along the tablecloth
   plans.push({ items: [text('work.talk.cap', SHARED.panels.war.work[0], { x: T.x0 + 0.06, y: T.base + T.h * (1 - P2X.tableDrop) + 0.004, w: T.x1 - T.x0 - 0.12, h: T.h * P2X.tableDrop - 0.008 }, { maxCap: 0.028 })] });
   // the hotline: one thread between the two capitals' towers, sagging a little

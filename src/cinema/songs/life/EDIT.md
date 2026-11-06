@@ -35,7 +35,7 @@ The film used to be a white hall in flat light: no blacks, no drama, nothing for
 - **A card being read** has its own little lamp (wl-light `GRADE.cardLamp`, set in `hallGrade` when the meter's `k` is 1); the frame has a working lamp through the ai section (ai `FRAME_LAMP`).
 - **The last image (outro `SKY_SILL`, e-sun `SUN_DISC`):** the windows keep their colour in the full morning (wl-light `SKY_GAIN`, `uSkyGain`), the sun a hot disc with a warm glow behind the bars.
 - **The procession is a crowd** (ch2-panel `MATE`: a rank half a step behind each adult, stitched with the one in front).
-- **The water** (v3-panel `seaLife`, `FISH`, `WEED_X`): filled fish, sand and pebbles, weed. **The voices** (v2-panel `panel2Voices`, `n`): 34 now, a crowd.
+- **The water** (v3-panel `seaLife`, `FISH`, `WEED_X`): filled fish, sand and pebbles, weed. **The voices** (v2-panel `panel2Voices`, `n`): 34 now, a crowd. **The long table** stands on crossed trestles (`TABLE_LEGS`), its seated people worked from the waist up (`noLegs`).
 - **The war caption** is its own work in ch1 (`w2c`), so its ink fades as HERE THEY UN-WRITE… lands (`GHOST_FADE`).
 
 ## The polish pass (2026-10-23, mv-19; docs/progress/mv/19.md)
