@@ -82,7 +82,7 @@ const COUNTER_SCALE = 2.2;
  *  on the desk round it (sweep 8: the sheet lay at the lamp's far edge, black on its right, lit wood and the pad's blank
  *  page bright on its left) */
 export const LAMP_DESK = { pos: new THREE.Vector3(-1.0, 1.5, 0.15), aim: new THREE.Vector3(-0.3, 0, 0.1), angle: 0.95, penumbra: 0.6 };
-export const LAMP_ZINE = { pos: new THREE.Vector3(0.28, 1.0, 0.42), aim: new THREE.Vector3(0.3, 0, 0.3), angle: 0.3, penumbra: 0.8, intensity: 1.35, deskTint: '#A9C4CF' };
+export const LAMP_ZINE = { pos: new THREE.Vector3(0.28, 1.0, 0.42), aim: new THREE.Vector3(0.3, 0, 0.3), angle: 0.3, penumbra: 0.8, intensity: 1.35, deskTint: '#D6DCDD' };
 /** the zine lies nearly square to the lens in its shots, so its rows read level */
 export const ZINE_TURN = -0.015;
 
