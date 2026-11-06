@@ -97,7 +97,7 @@ const TOP16 = -0.035;
 /** 9:16: the cloth's bottom hem sits at this fraction of the frame's height from the top (the lyric tape just below) */
 const HEM9 = 0.66;
 /** the exposure meter's key on the cloth (lower = darker; the linen must not wash out) */
-const KEY = 0.62;
+const KEY = 0.5;
 /** the camera stands off square-on by this much (m, along the wall) for a little relief in the raking light */
 const SIDE = 0.2;
 /** the final pull back: where it ends (panel-x, distance from the cloth, height above the floor) */
