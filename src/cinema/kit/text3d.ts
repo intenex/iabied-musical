@@ -89,8 +89,8 @@ export interface TextOpts {
   fillOpacity?: number;
   /** lit material instead of unlit */
   lit?: boolean;
-  /** (internal) a face chosen by the caller: a GlyphRun's letters keep the whole run's */
-  face?: string;
+  /** (internal) a GlyphRun's own text: already translated whole, and its letters keep the whole run's face */
+  run?: { face?: string };
 }
 
 export type Text3D = THREE.Mesh & {
@@ -112,9 +112,9 @@ export type Text3D = THREE.Mesh & {
 export function text3d(str: string, o: TextOpts = {}): Text3D {
   const t = new Text() as Text3D & Record<string, any>;
   // the film's language (kit/i18n.ts); in English the string, the face and the tracking are exactly what was asked for
-  const words = text3dWords(str, !!o.maxWidth);
+  const words = o.run ? str : text3dWords(str, !!o.maxWidth);
   t.text = words;
-  t.font = o.face ?? text3dFace(o.font ?? 'display', words) ?? FONT[o.font ?? 'display'];
+  t.font = o.run?.face ?? (o.run ? null : text3dFace(o.font ?? 'display', words)) ?? FONT[o.font ?? 'display'];
   t.fontSize = o.size ?? 1;
   const c = new THREE.Color(o.color ?? 0xece6d8);
   if (o.intensity) c.multiplyScalar(o.intensity);
@@ -190,8 +190,8 @@ export class GlyphRun extends THREE.Group {
     // translated once, whole; the letters then keep the run's face (kit/i18n.ts). In English: the string as given
     const str = text3dWords(english, false);
     this.str = str;
-    const face = text3dFace(o.font ?? 'display', str) ?? undefined;
-    const probe = text3d(str, { ...o, face, anchorX: 'left', anchorY: 'baseline' });
+    const run = { face: text3dFace(o.font ?? 'display', str) ?? undefined };
+    const probe = text3d(str, { ...o, run, anchorX: 'left', anchorY: 'baseline' });
     this.ready = new Promise<void>((res) => {
       whenSynced(probe).then(() => {
         const info = probe.textRenderInfo!;
@@ -206,7 +206,7 @@ export class GlyphRun extends THREE.Group {
         for (let i = 0; i < str.length; i++) {
           const ch = str[i];
           if (ch === ' ') continue;
-          const g = text3d(ch, { ...o, face, anchorX: 'left', anchorY: 'baseline' }) as Text3D & { home: THREE.Vector3; char: string };
+          const g = text3d(ch, { ...o, run, anchorX: 'left', anchorY: 'baseline' }) as Text3D & { home: THREE.Vector3; char: string };
           g.home = new THREE.Vector3(cp[i * 4] - x0 - ax, -ay, 0);
           g.char = ch;
           g.position.copy(g.home);

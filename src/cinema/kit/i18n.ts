@@ -336,6 +336,8 @@ export function wrapSolid(p: string, width: (s: string) => number, maxW: number)
 
 // ---------------------------------------------------------------- draw time
 function drawSwap(raw: string): string {
+  // one character is a letter of something already translated, or a measure of the face (fit.ts's 'H'): never a word
+  if (raw.length <= 1) return raw;
   const s = translate(raw);
   return lang?.film?.solid ? unspaced(s) : s;
 }
