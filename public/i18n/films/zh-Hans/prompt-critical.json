@@ -138,7 +138,7 @@
   "STEADY": "稳",
   "WAITS FOR THE SLOW ONES": "等慢的",
   "THE FAST ONES ALONE": "光靠快的",
-  "{n} IN {n}": "{2}里的{1}",
+  "{n} IN {n}": "万分之{1}",
   "PROMPT CRITICAL": "瞬发临界",
   "CALCULATED IN ADVANCE": "事先算得出来",
   "PROMPT = RIGHT NOW": "瞬发 = 立刻",
