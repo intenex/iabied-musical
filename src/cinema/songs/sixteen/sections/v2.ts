@@ -97,6 +97,8 @@ const LOCK_Y = 1.34;
  *  glide (a first try held Fa to "locks" and pushed in 1.4 s: 46 px a frame) */
 const F_PUSH_P = { to: 'brokeEnd' } as const;
 /** G: the cables of thought overhead (x of each, height, run), and their cuffs: [cable, z, slips on: 'chains' | 'hold' | null] */
+/** A1: the field's level as the first notes are written (sweep 8: at 1 the hall was a black frame with a few faint dots) */
+const A1_FIELD_GAIN = 1.8;
 /** D (16:9): the storm's caption and tags stand left of the chart's title block (centre x and width as shares of the
  *  frame; centred, the tag covered SURFACE in SURFACE PRESSURE ANALYSIS) */
 const STORM_CAP = { x: 0.3, w: 0.46 };
@@ -488,7 +490,7 @@ const section: CinemaSection = {
     if (!inStorm) {
       S.hall.update(cin, {
         t,
-        field: { run: 1, violet: smooth(seg(era, 0.4, 1)), gain: shot === 'B' || shot === 'E1' ? 0.75 : 1 },
+        field: { run: 1, violet: smooth(seg(era, 0.4, 1)), gain: shot === 'A1' ? A1_FIELD_GAIN : shot === 'B' || shot === 'E1' ? 0.75 : 1 },
         banks: 0,
         haze: 1,
         stars: { hour: nightHour(ctx.clock, t) },

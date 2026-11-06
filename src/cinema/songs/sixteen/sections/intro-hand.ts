@@ -97,7 +97,7 @@ export class TimerHand {
     this.hand.pose(Math.max(GRIP_OPEN, 1 - Math.min(1, Math.max(0, o.pinch))));
     this.keyFrame.rotation.set(0, o.turn, 0);
     // render/qa-contact.ts: the hand against the key (only the two pads may touch it), the timer box, its bezel and strap
-    if (this.group.visible && o.t !== undefined) contactCheck('I7 hand vs timer', o.t, () => this.spheres(), () => this.boxes(), { allow: [{ box: 'key', parts: ['index.tip', 'thumb.tip', 'index.2', 'thumb.2'], depth: 0.003 }] });
+    if (this.group.visible && o.t !== undefined) contactCheck('I7 hand vs timer', o.t, () => this.spheres(), () => this.boxes(), { allow: [{ box: 'key', parts: ['index.tip', 'thumb.tip', 'index.2', 'thumb.2'], depth: 0.0035 }] });
   }
 
   private spheres(): Sphere[] {

@@ -34,9 +34,9 @@ const STEAM = { alpha: 0.3, rise: 0.9, w: 0.1, h: 0.22 };
 /** the towers across the street: A (the screens) and B (behind, in haze) */
 /** the far skyline in the left pane (sweep 8: a blank pale sky filled half the window): hazy slabs (x, z, width, height, shade: paler = farther) */
 const SKYLINE: [number, number, number, number, number][] = [
-  [-62, -150, 26, 66, 0.62], [-96, -190, 34, 96, 0.7], [-138, -230, 40, 124, 0.78], [-34, -210, 30, 74, 0.74], [-176, -250, 36, 84, 0.82], [-66, -260, 44, 118, 0.84], [-14, -240, 26, 60, 0.8],
+  [-34, -100, 14, 26, 0.62], [-52, -104, 18, 32, 0.68], [-74, -110, 20, 36, 0.76], [-20, -108, 14, 22, 0.72], [-92, -114, 18, 26, 0.82], [-44, -116, 22, 34, 0.84], [-8, -112, 12, 20, 0.8],
 ];
-const TOWERS = { a: { at: new THREE.Vector3(2, 6, -46), scale: new THREE.Vector3(0.72, 1, 1), yaw: 0.3 }, b: { at: new THREE.Vector3(-40, 14, -95), w: 26, h: 52, yaw: 0.5 } };
+const TOWERS = { a: { at: new THREE.Vector3(2, 6, -46), scale: new THREE.Vector3(0.72, 1, 1), yaw: 0.3 }, b: { at: new THREE.Vector3(-40, 6, -95), w: 26, h: 52, yaw: 0.5 } };
 /** the sky: the glow of the sun just out of the frame's top left (uv), its size and strength */
 const SKY = { sun: new THREE.Vector2(0.25, 0.56), size: 0.1, glow: 0.9, gain: 0.66 };
 
