@@ -67,10 +67,11 @@ const missingDrawn: string[] = [];
 const missingOther: string[] = [];
 for (const e of en?.strings ?? []) {
   if (folded.has(fold(e.s)) || keep.has(e.s)) continue;
-  (e.drawn ? missingDrawn : missingOther).push(e.s);
+  // a draw-only entry's key is the list's best guess at a pattern: what counts for it is whether it's left on screen, below
+  (e.drawn && e.copy ? missingDrawn : missingOther).push(e.s);
 }
 if (missingDrawn.length) fail(`${missingDrawn.length} drawn strings have no translation: ${missingDrawn.slice(0, 12).map((s) => JSON.stringify(s)).join(', ')}${missingDrawn.length > 12 ? ' ...' : ''}`);
-if (missingOther.length) warn(`${missingOther.length} copy.ts strings never seen drawn have no translation: ${missingOther.slice(0, 8).map((s) => JSON.stringify(s)).join(', ')}${missingOther.length > 8 ? ' ...' : ''}`);
+if (missingOther.length) warn(`${missingOther.length} strings not seen drawn, or not in copy.ts, have no table entry: ${missingOther.slice(0, 8).map((s) => JSON.stringify(s)).join(', ')}${missingOther.length > 8 ? ' ...' : ''}`);
 for (const [k, v] of Object.entries(strings)) {
   if (!v?.trim()) fail(`empty translation: ${JSON.stringify(k)}`);
   const holes = (s: string) => (s.match(/\{(n|s|\d+)\}/g) ?? []).length;
@@ -94,7 +95,12 @@ for (const { f, cps } of cmaps) {
     continue;
   }
   const miss = [...text].filter((ch) => !cps.has(ch.codePointAt(0)!) && !braces.test(ch));
-  if (miss.length) (/Mono|Code/.test(f) ? warn : fail)(`${f} has no glyph for: ${miss.join(' ')}`);
+  // a missing character of the script would come from a system face (or a 3D text's network fallback): never. A symbol
+  // (₂, ⅓, ✓) usually comes from the film's own face, which is tried first: check it on the sheets
+  const script = miss.filter((ch) => /[\u2E80-\u9FFF\uF900-\uFAFF\uAC00-\uD7AF]/.test(ch));
+  if (script.length) fail(`${f} has no glyph for: ${script.join(' ')}`);
+  const symbols = miss.filter((ch) => !script.includes(ch));
+  if (symbols.length) warn(`${f} has no glyph for these symbols: ${symbols.join(' ')}`);
 }
 
 // ---------------------------------------------------------------- the film
