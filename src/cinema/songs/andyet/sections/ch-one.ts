@@ -52,6 +52,8 @@ const CUT_LEAD = 0.08;
  * rising "Tamed" line over the run's smeared board, and neither read. Both words are times in ch-times.ts (times1).
  */
 const RUN_CLEAR = { from: 'done', to: 'moon' } as const;
+/** 9:16's Moon shot: the line sits this high (fraction of the frame), on the dark board above the near tile (white on the pale tile read at 2:1) */
+const MOON_LYRIC_P = 0.655;
 /** a card starts flipping this long before its word (so it's face-over on the word) */
 const FLIP_LEAD = 0.1;
 /** the scorpion card pops over this long after the second slam */
@@ -506,9 +508,11 @@ export function lyrics1(ctx: SectionCtx, C: Ch1, t: number): LyricLook {
   const sp = spanAt(C, t);
   const pulse = ctx.clock.audio.kickP(t, 0.12);
   const width = ctx.cin.portrait ? CH12_LYRIC_W.portrait : CH12_LYRIC_W.landscape;
-  const clearFirst = t >= C.T[RUN_CLEAR.from] && t < C.T[RUN_CLEAR.to];
+  // (and from the second AND YET: "Tamed..." arrives while "...AND YET!" is still up, and its blurred arrival lay across "NO CLAWS" for a few frames, 72.9-73.1)
+  const clearFirst = (t >= C.T[RUN_CLEAR.from] && t < C.T[RUN_CLEAR.to]) || (t >= C.T.ay2 && t < C.T.fire);
   if (sp.id === 'row') return { place: ctx.cin.portrait ? 0.78 : 'low', pulse, width };
   if (sp.id === 'tail') return { place: 'low', pulse: pulse * 0.6, width };
+  if (sp.id === 'moon' && ctx.cin.portrait) return { place: MOON_LYRIC_P, pulse, width, clearFirst };
   return { place: 'low', pulse, width, clearFirst };
 }
 

@@ -88,7 +88,6 @@ export class ChorusRig {
   lp?: LightPlayer;
   humans: Hand[] = [];
   ringHand?: Hand;
-  lightHand?: Hand;
   /** a second, free gold-ringed hand (taps, slaps) */
   freeHand!: Hand;
 
@@ -129,8 +128,6 @@ export class ChorusRig {
       this.lstamp = new AndYetStamp({ variant: 'light', die: COPY.CARDS.die });
       this.lstamp.group.scale.setScalar(SCALE.stamp);
       g.add(this.lstamp.group);
-      this.lightHand = new Hand('light');
-      this.lstamp.gripAnchor.add(this.lightHand.group);
       this.lp = new LightPlayer(ctx.cin.lensUniforms);
       g.add(this.lp.group);
       for (let i = 0; i < 2; i++) {
