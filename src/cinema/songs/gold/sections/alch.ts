@@ -8,6 +8,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { seg } from '../../../kit/anim.ts';
 import { aim, key, cut, camAt, type CamKey } from './d-cam.ts';
 import { STAGE } from './alch-stage.ts';
+import { applyShotLight } from './d-light.ts';
 
 /**
  * ALCH · 123.1–147.5 · THE NEW ALCHEMISTS (builder D). Storyboard: docs/storyboard-15.md › ALCH. Brief:
@@ -181,6 +182,7 @@ const section: CinemaSection = {
     ctx.cin.grade.exposure *= 1 + (OPENING_LIGHT.expo - 1) * openK;
     ctx.cin.grade.contrast += OPENING_LIGHT.contrast * openK;
     ctx.cin.grade.vignette += OPENING_LIGHT.vignette * openK;
+    applyShotLight(B, ctx.cin.grade, sub.frameT);
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);

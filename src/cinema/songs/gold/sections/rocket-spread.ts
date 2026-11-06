@@ -59,6 +59,11 @@ export const CREW: { deck: number; role: Role; variant?: number; x: number; faci
 const SWIVEL = { lead: 0.3, dur: 0.7, tuck: 0.35, sinkAt: 0.5, sink: 0.5 };
 /** the AI maker's height against a standard man (FIG.height): a little smaller, so he hides behind the engineer */
 const BOSS_SCALE = 0.88;
+/** the AI maker appears this far through the swivel, as the pair passes edge-on */
+const BOSS_SHOWS = 0.46;
+/** R8: a warm lamp on the decks as the hull door opens, so everyone aboard is the brightest thing in the dusk (cm back
+ *  from the rocket's face toward the reader, cm above the door's middle; a narrow cone on the cabin) */
+const CABIN_LAMP = { back: 26, up: 4, color: 0xffc68a, intensity: 1500, angle: 0.13, penumbra: 0.75, decay: 1.7 };
 
 /**
  * THE BURSTS FLIP UP (lens B, sweep 7; the table was a flat printed page held ~8 s): each burst in the table's first
@@ -333,6 +338,9 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   right.mount(RS.boss.x, RS.boss.y).add(boss.group);
   boss.group.rotation.z = -0.3 + Math.PI;
   book.adopt(boss.group);
+  const lamp = new THREE.SpotLight(CABIN_LAMP.color, 0, 0, CABIN_LAMP.angle, CABIN_LAMP.penumbra, CABIN_LAMP.decay);
+  book.group.add(lamp, lamp.target);
+  const lampAt = { x: RK.rocket.x + RK.hull.x, y: RK.rocket.y, lift: RK.hull.y + RK.rocket.h / 2 };
 
   // ---- the engineer's stamp: a wooden hand-stamp, its face inked red (it rides the left page)
   const ST = RS.stamp;
@@ -549,6 +557,15 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       mother.update(t);
       engineer.update(t);
       boss.update(t);
+      // the AI maker stays out of sight until the swivel's edge-on moment (his lectern and hand showed past the engineer,
+      // a brown shape behind his legs, 152-155 and the wides; sweep 8)
+      boss.group.visible = t >= T.talk - SWIVEL.lead + SWIVEL.dur * BOSS_SHOWS;
+      // the decks' lamp comes up as the hull door swings open (CABIN_LAMP)
+      const doorK = minJerk(seg(t, T.rocket2 - 0.1, T.rocket2 + 0.75));
+      lamp.intensity = CABIN_LAMP.intensity * doorK;
+      lamp.position.copy(right.point(lampAt.x, lampAt.y - CABIN_LAMP.back, lampAt.lift + CABIN_LAMP.up));
+      lamp.target.position.copy(right.point(lampAt.x, lampAt.y, lampAt.lift));
+      lamp.target.updateMatrixWorld();
       for (const f of crew) f.update(t);
       // the stamp: comes down from out of frame, presses on "twenty", lifts away before her cry
       const c0 = stampContact(T);

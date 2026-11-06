@@ -15,6 +15,10 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * the figure who sings, never over a plate's key detail.
  */
 export const BOOK: LyricLook = {
+  /** a line sung straight into the next swaps in place on the scroll: the older words go, the scroll eases to the newer
+   * line's size, the newer words come in. Stacked, the older rows rose through the newer line's ghost and off the
+   * scroll's edge (33.7 "I won't fail!", 48.8 "Somebody worse", 158.8 "Show me how you know!"; sweep 8) */
+  clearFirst: true,
   voices: {
     spoken: { font: 'roman', theme: 'print' },
     lead: { font: 'serif', theme: 'bandRed' },

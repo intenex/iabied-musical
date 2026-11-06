@@ -8,6 +8,7 @@ import { aim, key, cut, camAt, bandClear, type CamKey } from './d-cam.ts';
 import { alchKeys } from './alch.ts';
 import { RK } from './rocket-art.ts';
 import { RS, stampContact } from './rocket-spread.ts';
+import { applyShotLight } from './d-light.ts';
 
 /**
  * ROCKET · 147.5–173.6 · ROCKET FOUR (builder D). Storyboard: docs/storyboard-15.md › ROCKET. Brief:
@@ -58,8 +59,10 @@ const FIG_LIFT = 4.2;
 /** (sweep 7) R3 comes in lower and closer (was 58 deg, 13.5 cm), so the bursts that flip up on each row's word
  *  (rocket-spread.ts › FLIP) stand off the page with their shadows, and the rows beyond fall soft; 9:16 keeps the
  *  table's width across the frame (ROW_P) and comes down to TABLE_ELEV_P */
-const TABLE_ELEV = 36;
+const TABLE_ELEV = 42;
 const TABLE_SIZE = 11.2;
+/** R3's lens (x APERTURE): stopped down so the row's words stay sharp across the frame (at 0.8 the near rows' words were soft) */
+const TABLE_AP = 0.4;
 /** 16:9: R3's aim across the table (cm): a hair left of centre, so each row's figure (ABOUT 30 IN 100…) is whole */
 const TABLE_X = -0.8;
 const TABLE_ELEV_P = 42;
@@ -134,9 +137,9 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
     k.push(key(T.time + 0.35, 0.6, aim(book, -1, ROW_P.x, rowY(1) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
     k.push(key(T.wants + 0.3, 0.6, aim(book, -1, ROW_P.x, rowY(2) + TABLE_UP_P, ROW_P.size, P, { elev: TABLE_ELEV_P, ap: APERTURE * 0.8 })));
   } else {
-    k.push(cut(T.rockets - RCUT.word, aim(book, -1, TABLE_X, rowY(0), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
-    k.push(key(T.time + 0.35, 0.6, aim(book, -1, TABLE_X, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
-    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, TABLE_X, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * 0.8 })));
+    k.push(cut(T.rockets - RCUT.word, aim(book, -1, TABLE_X, rowY(0), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(key(T.time + 0.35, 0.6, aim(book, -1, TABLE_X, rowY(1), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
+    k.push(key(T.wants + 0.3, 0.6, aim(book, -1, TABLE_X, rowY(2), TABLE_SIZE, P, { elev: TABLE_ELEV, ap: APERTURE * TABLE_AP })));
   }
   // "Show me how you know!": back to see her with the table
   k.push(cut(T.show - RCUT.word, aim(book, -1, -1.5, 1.5, P ? 18 : 23, P, { elev: 38, lift: 2, ap: APERTURE * 0.7 })));
@@ -178,6 +181,7 @@ const section: CinemaSection = {
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
     gradeBridge(ctx.cin.grade);
+    applyShotLight(B, ctx.cin.grade, sub.frameT);
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
