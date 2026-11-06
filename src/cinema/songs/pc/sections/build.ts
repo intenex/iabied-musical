@@ -101,6 +101,8 @@ const LIGHTS_NIGHT = 0.9;
 const LIGHTS_ALARM = 0.62;
 /** 9:16: core shots lift the model this share of the frame so its brass label clears the lyric band */
 const CORE_RAISE_P = 0.1;
+/** S4a: where ONE DIAL = ONE BRAKE ROD sits (HUD px at 1080: its top left) */
+const DIAL_TAG = { l: { x: 64, y: 330 }, p: { x: 260, y: 425 } };
 /** S4a (16:9): the rod board lifted in frame (m) so the strip clears its bottom dials; S4b: the frame's centre raised (m) so
  *  the RODS IN plate over the counter stays in frame through the push */
 const S4A_LIFT = 0.17;
@@ -177,12 +179,18 @@ const CORE_KEY_OFF = 0.45;
 const DROP_GLOW = 1.15;
 /** the runaway's added reaction strength (pc-core `power`; the stuck rods' absorbers still hold the upper core back,
  *  so the white pools at the bottom where the red tips are) */
-const DROP_POWER = 4;
+const DROP_POWER = 2.4;
 /** the sparks' density in the drop: at the hit, and once the core is white (mv-14: 1.8 → 1.0 hid the blocks behind a
  *  snow of dots) */
-const DROP_SPARKS_HIT = 0.9;
-const DROP_SPARKS = 0.4;
+const DROP_SPARKS_HIT = 0.32;
+const DROP_SPARKS = 0.13;
 const DROP_STEAM = { flash: 0.8, over: 0.45, hall: 0.25 };
+/** the drop: the display stand's enamel, × this (its flat green face, lit from the core's fake front lamp, filled the foot of 9:16) */
+const DROP_STAND = 0.12;
+/** the drop: graphite thrown out of the open top as it tears itself apart (a pure function of t: chips on ballistic arcs,
+ *  each born `from`..`to` s after the hit, burning out over its life). Model cm and cm/s: `up` and `side` the launch
+ *  speeds, `gravity`, `size` the chip's edge; `hot` the brightness of the fresh chip */
+const DROP_CHIPS = { n: 140, from: 0.15, to: 5.2, life: [0.9, 1.9], up: [90, 250], side: [25, 130], gravity: 300, size: [0.7, 2.3], hot: 3.4 };
 /** the drop: the model's tremble (pc-core shake, cm): steady part and the part on each kick */
 const DROP_TREMBLE = [0.12, 0.3];
 /** the alarm after the hit (the beacons stay, dimmer: the supply is browning out) */
@@ -310,6 +318,7 @@ interface St {
   plateTex: THREE.CanvasTexture;
   page: THREE.Mesh;
   coreLight: THREE.PointLight;
+  chips: DropChips;
   upLight: THREE.PointLight;
   hallGlow: THREE.SpotLight;
   hand: OperatorHand;
@@ -362,6 +371,67 @@ function shotAt(T: BuildTimes, ft: number): { s: ShotId; a: number; b: number } 
   return { s: cuts[i][0], a: i === 0 ? T.start : cuts[i][1], b: cuts[i + 1]?.[1] ?? T.end };
 }
 const isDrop = (s: ShotId) => s[0] === 'D';
+
+/** …their launch, this far in front of the cut face (cm): the rods stand 2 cm proud of it */
+const CHIP_FRONT = 4;
+/** the graphite chips of the drop (DROP_CHIPS), in the core's group: update(t) is pure, from the hit's time */
+class DropChips {
+  readonly mesh: THREE.InstancedMesh;
+  private m = new THREE.Matrix4();
+  private q = new THREE.Quaternion();
+  private e = new THREE.Euler();
+  private p = new THREE.Vector3();
+  private s = new THREE.Vector3();
+  private c = new THREE.Color();
+  constructor(parent: THREE.Object3D) {
+    const C = DROP_CHIPS;
+    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 0.55), new THREE.MeshBasicMaterial({ color: '#ffffff' }), C.n);
+    this.mesh.frustumCulled = false;
+    this.mesh.setColorAt(0, new THREE.Color(0, 0, 0));
+    this.mesh.visible = false;
+    parent.add(this.mesh);
+  }
+  /** t, the hit's time, the top of the core (model cm), its half width (cm); `gain` scales the whole shower */
+  update(t: number, hit: number, x0: number, y0: number, z0: number, halfW: number, gain: number) {
+    const C = DROP_CHIPS;
+    const rnd = (i: number, k: number) => {
+      const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    let any = false;
+    for (let i = 0; i < C.n; i++) {
+      const born = hit + C.from + (C.to - C.from) * Math.pow(rnd(i, 1), 1.4);
+      const life = C.life[0] + (C.life[1] - C.life[0]) * rnd(i, 2);
+      const u = (t - born) / life;
+      if (u <= 0 || u >= 1 || gain <= 0) {
+        this.m.makeScale(0, 0, 0);
+        this.mesh.setMatrixAt(i, this.m);
+        continue;
+      }
+      any = true;
+      const a = t - born;
+      const dir = (rnd(i, 3) - 0.5) * 2;
+      const vx = dir * (C.side[0] + (C.side[1] - C.side[0]) * rnd(i, 4));
+      const vy = C.up[0] + (C.up[1] - C.up[0]) * rnd(i, 5);
+      // out of the open top and forward, clear of the plate (over the half disc behind the cut face) and the rods
+      const vz = 20 + 90 * rnd(i, 6);
+      this.p.set(x0 + dir * halfW * rnd(i, 7) + vx * a, y0 + vy * a - 0.5 * C.gravity * a * a, z0 + CHIP_FRONT + vz * a);
+      this.e.set(rnd(i, 8) * 6 + a * (2 + 6 * rnd(i, 9)), rnd(i, 10) * 6 + a * 4, rnd(i, 11) * 6);
+      this.q.setFromEuler(this.e);
+      const sz = C.size[0] + (C.size[1] - C.size[0]) * rnd(i, 12) ** 2;
+      this.s.setScalar(sz);
+      this.m.compose(this.p, this.q, this.s);
+      this.mesh.setMatrixAt(i, this.m);
+      // white-orange when thrown, burning down through red to nothing
+      const k = (1 - u) * (1 - u);
+      this.c.setRGB(1, 0.2 + 0.32 * k, 0.02 + 0.1 * k * k).multiplyScalar(C.hot * k * gain);
+      this.mesh.setColorAt(i, this.c);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    this.mesh.visible = any;
+  }
+}
 
 // ---------------------------------------------------------------- the night's state (pure functions of t)
 /** the reaction's strength (pc-core `power`: 1 = normal running, 3+ reads white): stalling, nudged up by the pulled
@@ -556,7 +626,8 @@ const section: CinemaSection = {
       rodOutT.set(r, lo);
     });
     const key = new ShotLight(ctx.group);
-    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hallGlow, hand, key, plates, rodIn, rodOrder, rodOutT, lastSheet: '' });
+    const chips = new DropChips(core.group);
+    ST.set(ctx, { T, set, core, timer, sheet, plate, plateCv, plateTex, page, coreLight, upLight, hallGlow, hand, key, plates, rodIn, rodOrder, rodOutT, chips, lastSheet: '' });
   },
 
   prepare(ctx, t) {
@@ -726,6 +797,10 @@ const section: CinemaSection = {
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
     };
     core.pose(t, cs);
+    core.standShade(t >= T.drop ? DROP_STAND : 1);
+    // the graphite thrown out of the open top (the camera's on it from the hit to the hall)
+    const topA = core.anchor('top');
+    st.chips.update(t, D0, topA.x, topA.y + CORE.H * 0.15, topA.z, CORE.R * 0.8, sh.s === 'D1' || sh.s === 'D2' || sh.s === 'D3' || sh.s === 'D4' ? 1 - HALL_COOL.sparks * cool : 0);
     const cl = st.coreLight;
     cl.position.copy(core.group.localToWorld(core.anchor('bottom').clone())).add(V(0, 0.15, CORE_KEY_OFF));
     const hot = cs.whiteHot ?? 0;
@@ -1083,14 +1158,14 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const coreW = (p: THREE.Vector3) => core.group.localToWorld(p.clone());
     /** a placard on a leader line to a 3D point (fades in from t0); dx, dy offset the card from the point */
-    const tag = (cv: HTMLCanvasElement, at: THREE.Vector3, dx: number, dy: number, w: number, t0: number) => {
+    const tag = (cv: HTMLCanvasElement, at: THREE.Vector3, dx: number, dy: number, w: number, t0: number, abs?: { x: number; y: number }) => {
       const k = clamp01((t - t0) / 0.25);
       if (k <= 0) return;
       const p = ctx.cin.project(at);
       if (!p.visible) return;
       const h = (w * cv.height) / cv.width;
-      const x = Math.max(64, Math.min(ctx.cin.W - 64 - w, p.x + dx));
-      const y = Math.max(64, Math.min(ctx.cin.H - 64 - h, p.y + dy));
+      const x = Math.max(64, Math.min(ctx.cin.W - 64 - w, abs?.x ?? p.x + dx));
+      const y = Math.max(64, Math.min(ctx.cin.H - 64 - h, abs?.y ?? p.y + dy));
       c.save();
       c.globalAlpha = k;
       c.strokeStyle = 'rgba(236,232,220,0.85)';
@@ -1118,7 +1193,8 @@ const section: CinemaSection = {
     }
     if (sh === 'S4a') {
       const r0 = st.rodOrder[0];
-      tag(st.plates.dial, st.set.room.anchor(`rod${r0}`), P ? -W * 0.5 : 180, P ? 220 : 160, W * 0.85, T.so + 0.2);
+      // beside the board, on the dark wall (16:9) or over it (9:16): it printed over the RODS IN counter, and in 9:16 over the dials
+      tag(st.plates.dial, st.set.room.anchor(`rod${r0}`), 0, 0, W * 0.85, T.so + 0.2, P ? DIAL_TAG.p : DIAL_TAG.l);
     }
     if (sh === 'S6') {
       const k = clamp01((t - T.climbing2 - 0.1) / 0.2);
@@ -1161,8 +1237,9 @@ const section: CinemaSection = {
   },
 };
 // 9:16: the printout strip at its phone size (look.ts PHONE_PRINTOUT)
+// one line at a time on the strip (kit clearFirst: the next line swaps in place, the two never print over each other)
 const shotLyrics = section.lyrics!;
-section.lyrics = (ctx, t) => phonePrintout(shotLyrics(ctx, t), ctx.cin.portrait);
+section.lyrics = (ctx, t) => phonePrintout({ ...shotLyrics(ctx, t), clearFirst: true }, ctx.cin.portrait);
 export default section;
 
 // ---------------------------------------------------------------- the hand at the EMERGENCY STOP (S8)

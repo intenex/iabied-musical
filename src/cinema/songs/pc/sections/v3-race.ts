@@ -97,7 +97,11 @@ export function drawRace(c: CanvasRenderingContext2D, w: number, h: number, t: n
     c.stroke();
   }
   // the clock trace: a square wave far too fast to follow (a band that shimmers)
-  const x0 = cx + cs + 30, x1 = w * 0.52;
+  // (the count's left edge bounds it: from four digits on, its digits ran over the band's end)
+  const sw = Math.floor(g * RACE.ratio);
+  const swText = sw.toLocaleString('en-US');
+  const swFit = fitText(c, swText, { x: w * 0.5, y: bot + 36, w: w * 0.34, h: laneH * 0.72 }, mono('pc/v3/race-switches-n', laneH * 0.66, { weight: 700, align: 'right' }));
+  const x0 = cx + cs + 30, x1 = Math.min(w * 0.52, swFit.lines[0].x - 28);
   const yH = cy - laneH * 0.15, yL = cy + laneH * 0.15;
   const run = clamp01(g * 4);
   c.lineWidth = 2;
@@ -118,9 +122,8 @@ export function drawRace(c: CanvasRenderingContext2D, w: number, h: number, t: n
     c.fillRect(x, yH - 2, 2, yL - yH + 4);
   }
   c.globalAlpha = on;
-  const sw = Math.floor(g * RACE.ratio);
   drawFitted(c, fitText(c, R.switches, { x: w * 0.56, y: bot + 8, w: w * 0.28, h: 34 }, mono('pc/v3/race-switches', 28, { align: 'right' })));
-  drawFitted(c, fitText(c, sw.toLocaleString('en-US'), { x: w * 0.5, y: bot + 36, w: w * 0.34, h: laneH * 0.72 }, mono('pc/v3/race-switches-n', laneH * 0.66, { weight: 700, align: 'right' })));
+  drawFitted(c, swFit);
   drawFitted(c, fitText(c, `${R.chip} · ${R.chipStep}`, { x: X0, y: bot + laneH - 30, w: X1 - X0, h: 40 }, mono('pc/v3/race-chip-title', 30, { align: 'center' })));
   c.globalAlpha = 1;
 }

@@ -57,14 +57,15 @@ const CEILING_GLOW = 1;
  *  edge and the clip throw real shadows to the right; the overhead key's map is too coarse for things 6 mm tall) */
 const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number; from?: [number, number, number]; shadow?: number }> = {
   hall: { fill: HALL_FILL, lux: 0, angle: 0.5 },
-  date: { fill: 0.35, lux: 2.4, angle: 0.2, from: [-7.0, 2.9, 4.2] },
-  unit: { fill: 0.55, lux: 1.6, angle: 0.75 },
+  date: { fill: 0.22, lux: 3.0, angle: 0.24, from: [-6.2, 3.1, 3.2], shadow: 0.9 },
+  unit: { fill: 0.4, lux: 2.0, angle: 0.75 },
   log: { fill: 0.45, lux: 2.0, angle: 0.4, from: [-2.05, 1.62, 0.22], shadow: 0.85 },
-  needles: { fill: 0.6, lux: 1.4, angle: 0.6 },
-  curses: { fill: 0.55, lux: 1.6, angle: 0.55 },
-  ai: { fill: 0.55, lux: 1.6, angle: 0.6 },
-  worse: { fill: 0.55, lux: 1.6, angle: 0.4 },
+  needles: { fill: 0.42, lux: 1.8, angle: 0.6 },
+  curses: { fill: 0.38, lux: 2.0, angle: 0.55 },
+  ai: { fill: 0.38, lux: 2.0, angle: 0.6 },
+  worse: { fill: 0.38, lux: 2.0, angle: 0.4 },
 };
+const LOG_GRADE = { bloom: 0.08, halation: 0.03, contrast: 1.3, exposure: 0.86 };
 /** S5: the needles fall over this long after "blew" (s) */
 const NEEDLE_FALL = 0.28;
 /** S6: the crane up to the sign starts this long before "Four things" and takes this long (s; 9:16 cranes and widens
@@ -252,6 +253,13 @@ const section: CinemaSection = {
     g.saturation = 0.9;
     g.contrast = 1.16;
     g.exposure = 0.92;
+    // S4 LOG: a white page filling the frame; the default bloom and halation veiled the typed ink to mid grey
+    if (shot.id === 'log') {
+      g.bloom = LOG_GRADE.bloom;
+      g.halation = LOG_GRADE.halation;
+      g.contrast = LOG_GRADE.contrast;
+      g.exposure = LOG_GRADE.exposure;
+    }
     let pos: THREE.Vector3, target: THREE.Vector3, fov: number, aperture = 0.02, focus: number | undefined;
     switch (shot.id) {
       case 'hall': {
@@ -384,6 +392,7 @@ const section: CinemaSection = {
   },
 };
 // 9:16: the printout strip at its phone size (look.ts PHONE_PRINTOUT)
+// one line at a time on the strip (kit clearFirst: the next line swaps in place, the two never print over each other)
 const shotLyrics = section.lyrics!;
-section.lyrics = (ctx, t) => phonePrintout(shotLyrics(ctx, t), ctx.cin.portrait);
+section.lyrics = (ctx, t) => phonePrintout({ ...shotLyrics(ctx, t), clearFirst: true }, ctx.cin.portrait);
 export default section;

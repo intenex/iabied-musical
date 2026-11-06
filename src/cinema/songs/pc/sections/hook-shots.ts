@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
+import { ROOM, LABEL_ROOM } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { HUD } from '../../../hud.ts';
@@ -33,6 +34,8 @@ export const AP_NIXIE = 0.0032;
  *  wider than the frame and the 6 the line lands on was half off the right edge, 95.6-96.9 and 238.8-240.4) */
 export const NIXIE_P = { dist: 1.12, drift: 0.2, aimDrift: 0.06 };
 export const AP_DIAL = 0.0026;
+/** the room's even fill in the hook (as intro and v1, the room at night: the gauge's own lamp and tubes make the picture) */
+export const HOOK_FILL = 0.45;
 /** the hooded lamp over the gauges (A's room state gaugeLight; 1 blows out the cream dial) */
 export const GAUGE_LAMP = 0.75;
 /** the warm desk lamp on the manual in MATH (lux on the page; hook-set.ts DESK_LAMP) */
@@ -91,6 +94,12 @@ export const AIM_RIGHT = -0.09;
  *  16:9 over the dial's foot, under its print */
 export const AIM_UNDER = 0.95;
 export const AIM_UNDER_P = 0.9;
+/** HAIR cuts away this long before the next line's first word, so "A hair between safe and gone." is never lifted out of
+ *  the way of that line (the kit's read-ahead, 0.4 s) up over the dial's 10,000 */
+export const HAIR_CUT_LEAD = 0.42;
+/** the gauge's lines sit on the room's engraved label (look.ts: traffolyte): the bright dial needed it. Sweep 8: nixie-orange
+ *  caps on a soft dark smudge read poorly over the cream dial, and in 9:16 "But nobody knows" was orange on beige */
+export const DUET_LABEL = { font: 'plate', theme: 'traffolyte' } as const;
 /** the HAIR bracket draws in on "hair", over this long */
 export const BRACKET_DUR = 0.45;
 /** the HAIR flags' names come up this long after each flag starts to swing in (so both are named before "A hair…") */
@@ -371,7 +380,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
   add({
     id: 'HAIR',
     t0: T.h5,
-    t1: T.h7,
+    t1: T.h7 - HAIR_CUT_LEAD,
     cam(t, u, o) {
       // the dial's top in macro: the flags at 10,006 and 10,065 a hair apart, a little above centre so the
       // lyric falls between the 10,000 numeral and the hub
@@ -390,7 +399,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
   if (mode === 'hook') {
     add({
       id: 'MATH',
-      t0: T.h7,
+      t0: T.h7 - HAIR_CUT_LEAD,
       t1: T.h7Where - MATH_CUT_LEAD,
       cam(t, u, o) {
         // TABLE 4-1 and the slide rule on the open manual ("the math": the slide runs, the cursor settles, 10,065 is
@@ -478,7 +487,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
   } else {
     add({
       id: 'F-LINE',
-      t0: T.h7,
+      t0: T.h7 - HAIR_CUT_LEAD,
       t1: T.h7Where - F_LINE_CUT_LEAD,
       cam(t, u, o) {
         // the painted red line in close-up, drifting slowly down the stroke; then a CUT to the whole dial (F-DIAL) for
@@ -583,7 +592,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         gaugeLight: 0,
         roomEnv: FINAL_ROOM_ENV,
       };
-    return { reactor: { lamps: [1, 1, 0, 0] }, ai: { slide: 1 }, gaugeLight: GAUGE_LAMP, lights: HALL_LIGHTS, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW };
+    return { reactor: { lamps: [1, 1, 0, 0] }, ai: { slide: 1 }, gaugeLight: GAUGE_LAMP, lights: HALL_LIGHTS, fill: HOOK_FILL, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW };
   };
 
   return {
@@ -636,7 +645,7 @@ export function gaugeHud(ctx: SectionCtx, kit: ShotKit, t: number) {
     const a = cin.project(kit.set.dialAt(10006, GAUGE.dial.r * 0.99));
     const b = cin.project(kit.set.dialAt(10065, GAUGE.dial.r * 0.99));
     const u = minJerk(seg(t, T.h6Hair, T.h6Hair + BRACKET_DUR));
-    const fade = 1 - seg(t, T.h7 - 0.25, T.h7);
+    const fade = 1 - seg(t, T.h7 - HAIR_CUT_LEAD - 0.25, T.h7 - HAIR_CUT_LEAD);
     if (u > 0 && fade > 0) {
       const lift = 34 * k;
       c.save();
@@ -791,5 +800,5 @@ export function gaugeLook(ctx: SectionCtx, kit: ShotKit, t: number): LyricLook {
   // clearFirst: "Safe." and "Gone." are sung right up to the next line's first word; the next line waits until
   // the short one has risen clear instead of crossing it (director r2 note 1; kit/lyrics.ts)
   const own = s.lookAt ? s.lookAt(t, ctx.cin.portrait) : ctx.cin.portrait ? s.lookP ?? s.look : s.look;
-  return { place: 'low', clearFirst: true, ...(own ?? {}) };
+  return { place: 'low', clearFirst: true, frameRoom: LABEL_ROOM, ...(own ?? {}), voices: { ...ROOM.voices, duet: DUET_LABEL } };
 }

@@ -112,11 +112,11 @@ const CHART_FAR_PAD = 1.12;
  *  at 0.2 the read-along ("…Nobody knows where it lies.") sat on the glass's own NOBODY KNOWS; at 0.1 the marks ride
  *  higher in the frame and the line sits on the clear paper under them (the legend came down the header to stay in;
  *  the pull-back is now almost straight back from the climb's framing) */
-const CHART_FAR_DY = 0.1;
+const CHART_FAR_DY = 0.09;
 /** S4b 9:16: the pens' framing (m of paper across, its offsets right and up): wide enough that A LITTLE SMARTER and
  *  the years, pencilled right of the blue line, stay whole (sweep 2026-10-30: at 0.26 m they ran off the right edge,
  *  A LITTLE SMARTI, 208.8-210.0), and low enough that the pens' legend over the rail stays out of the top edge */
-const PENS_P = { w: 0.3, dx: 0.014, dy: -0.014 };
+const PENS_P = { w: 0.46, dx: -0.002, dy: -0.014 };
 /** …in 9:16 the pull-back stops closer, on the AI marks (width share of the paper, offsets): they read bigger */
 const CHART_FAR_P = { w: 0.8, dx: 0.012, dy: 0.12 };
 /** depth of field: aperture radius (m) for macros and for the room */
@@ -208,7 +208,8 @@ const CHART_LIGHT = 0.5;
 /** S4b (sweep 7, lens B): the paper glowed evenly from its own lamp (CHART_LIGHT), flat. In S4b a real key over the
  *  recorder pools on the pens' row (pc-room state.chart.key, lux there; its place is pc-room's CHART_KEY), the paper
  *  falls off down the window and the rail and pens throw soft shadows on it; the glow drops to `glow` to fill */
-const CHART_KEY = { lux: 1.2, glow: 0.25 };
+const CHART_KEY = { lux: 1.9, glow: 0.3 };
+const CHART_GRADE = { bloom: 0.12, halation: 0.06, contrast: 1.18 };
 /** where the read-along sits in the lamp close-ups (share of the frame height): between two rows of the panel */
 const LAMP_LYRIC = { l: 0.64, p: 0.57 };
 /** the lamp close-ups' slow drift (m) runs over the whole shot; a shot shorter than this drifts that much less, so
@@ -535,9 +536,9 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const penY = c.y + C.h / 2 - C.h * C.penRow;
       const fov = P ? 40 : 30;
       const dir = V(0.08, 0.04, 1);
-      const bottom = frameAt(cin, V(c.x - 0.02, c.y - C.h * 0.32, 0.03), 0.3, 0.24, dir, fov, 0.2, AP_MACRO);
-      const pens = frameAt(cin, V(c.x - 0.03 + (P ? PENS_P.dx : 0), penY - 0.06 + (P ? PENS_P.dy : 0), 0.03), P ? PENS_P.w : 0.36, 0.26, dir, fov, 0.22, AP_MACRO);
-      const climb = frameAt(cin, V(c.x + 0.03, penY - 0.05, 0.03), P ? 0.34 : 0.44, 0.3, dir, fov, 0.22, AP_MACRO);
+      const bottom = frameAt(cin, V(c.x - (P ? 0 : 0.02), c.y - C.h * (P ? 0.32 : 0.24), 0.03), P ? 0.42 : 0.3, 0.24, dir, fov, 0.2, AP_MACRO);
+      const pens = frameAt(cin, V(c.x - 0.03 + (P ? PENS_P.dx : 0), penY - 0.035 + (P ? PENS_P.dy : 0), 0.03), P ? PENS_P.w : 0.36, 0.3, dir, fov, 0.22, AP_MACRO);
+      const climb = frameAt(cin, V(c.x + 0.01, penY - 0.045, 0.03), P ? 0.44 : 0.44, 0.34, dir, fov, 0.22, AP_MACRO);
       const whole = P
         ? frameAt(cin, V(c.x + CHART_FAR_P.dx, c.y + C.h * CHART_FAR_P.dy, 0.03), C.w * CHART_FAR_P.w, C.h * 0.6, V(0.04, 0.03, 1), fov, 0.22, AP_MACRO)
         : frameAt(cin, V(c.x, c.y + C.h * CHART_FAR_DY, 0.03), C.w * CHART_FAR_PAD, C.h * 0.6, V(0.04, 0.03, 1), fov, 0.18, AP_MACRO);
@@ -567,7 +568,8 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const crown = st.spec.world('crown');
       const fov = P ? 40 : 30;
       const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), SPEC_WIN[P ? 'p' : 'l'][0], SPEC_WIN[P ? 'p' : 'l'][1], V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
-      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, 0.03, 0)), P ? 0.3 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
+      // (9:16: the frame rides high, so the big INSPECTION WINDOW plate under the window stays off it instead of being cut by its edges)
+      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, P ? 0.12 : 0.03, 0)), P ? 0.3 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
       const tall = frameAt(cin, crown.clone().add(V(0, -0.04, 0)), 0.6, 0.62, V(-0.05, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       const all = frameAt(cin, c.clone().add(V(-0.02, -0.02, 0)), 0.66, 0.66, V(-0.08, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       // the window held still as it lights; a cut in to the label on "piece by piece" (WIRING DIAGRAM: NONE), held; then
@@ -688,6 +690,12 @@ const section: CinemaSection = {
     g.vignette = 0.45;
     g.grain = 0.07;
     g.lift = [0.006, 0.006, 0.008];
+    // S4b: the paper is a bright sheet; the room's bloom and halation washed the inks to pink and lilac
+    if (sh === 'S4b') {
+      g.bloom = CHART_GRADE.bloom;
+      g.halation = CHART_GRADE.halation;
+      g.contrast = CHART_GRADE.contrast;
+    }
   },
   shutter: (ctx, t) => {
     const st = ST.get(ctx);
@@ -706,13 +714,13 @@ const section: CinemaSection = {
     const hold = at && ((AFTER_LAMP.includes(sh) && t - at.a < LAMP_CLEAR_HOLD) || into) ? { clearFirst: true } : {};
     // S4b CHART: the engineer's label like every other sung line (it was MANUAL's paper scrim, so "For millions of
     // years" drew on the lamp's label 4 frames before the cut and turned into the scrim's sans at it)
-    if (sh === 'S4b') return { ...ROOM, place: P ? 0.86 : 'low', scale: P ? LYRIC_P : 1, ...hold };
+    if (sh === 'S4b') return { ...ROOM, place: P ? 0.9 : 'low', scale: P ? LYRIC_P : 1, clearFirst: true };
     // the lamp close-ups: in the dark gap between the lit row and the next one down; the question waits until the
     // previous line has risen clear (kit clearFirst), so the two never stack over the lamp
     if (sh === 'S3a' || sh === 'S4a' || sh === 'S5a' || sh === 'S6a') return { ...ROOM, place: P ? LAMP_LYRIC.p : LAMP_LYRIC.l, scale: P ? LYRIC_P : 1, clearFirst: true };
     // the hand shots (one line across both): under the plates on the dark desk front
-    if (sh === 'S7a' || sh === 'S7b') return { ...ROOM, place: P ? S7_LYRIC_P : S7_LYRIC_L, scale: P ? LYRIC_P : 1 };
-    return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1, ...hold };
+    if (sh === 'S7a' || sh === 'S7b') return { ...ROOM, place: P ? S7_LYRIC_P : S7_LYRIC_L, scale: P ? LYRIC_P : 1, clearFirst: true };
+    return { ...ROOM, place: P ? 0.84 : 'low', scale: P ? LYRIC_P : 1, clearFirst: true };
   },
 };
 export default section;

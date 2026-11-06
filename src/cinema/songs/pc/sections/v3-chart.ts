@@ -41,11 +41,18 @@ export const CHART = {
   /** the share of the paper width left as a margin each side (sprocket holes and the printed numbers live there) */
   margin: 0.075,
   /** the blue pen (how smart): apes, then a little smarter (the hair step) */
-  blue: { x0: 0.36, step: 0.045 },
+  blue: { x0: 0.42, step: 0.045 },
   /** the red pen (what they can do): flat near nothing, then its four jumps */
-  red: { x0: 0.06, climb: [0.24, 0.44, 0.66, 0.95] },
+  red: { x0: 0.06, climb: [0.22, 0.52, 0.72, 0.95] },
   /** pen servo: natural frequency (Hz) and damping (a recorder pen slews fast with a little overshoot) */
   servo: { f: 3.2, z: 0.62 },
+  /** the operator opens the feed up over the climb (extra m of paper from just before "farms" to just after "skies"), so
+   *  each jump gets its own row with room for its word and its doodle */
+  climbFeed: 0.12,
+  /** the two inks' strokes: [width (canvas px), alpha], outermost first (the bleed of a felt tip into the paper) */
+  stroke: [[24, 0.07], [15, 0.22], [8.5, 0.97]] as const,
+  /** note sizes (canvas px; the window is 1536 wide, about 1100 px across the frame): pencilled years, ink notes, doodles */
+  type: { years: 52, ink: 78, apes: 62, doodle: 88, doodleLine: 8 },
   /** the fast feed after the climb: starts this long after "skies" ends (T.l10End), adds `extra` m of paper over `dur` s
    *  (enough to roll FARMS … SKIES out of the frame before the read-along of "From handy helper" sits there) */
   fastFeed: { t0: (T: V3Times | null) => (T ? T.l10End : 211.73) + 0.15, dur: 0.7, extra: 0.26 },
@@ -58,23 +65,22 @@ export const CHART = {
   /** where APES GET BY is written along the red line (paper time) and when (after "apes") */
   apesAt: 206.4,
   /** the AI marks on the glass (value fractions): the lower mark; the upper is `+ blue.step` (the same hair) */
-  aiMark: 0.62,
+  aiMark: 0.7,
   /** where WHERE? NOBODY KNOWS is written (value fraction of its centre: between the blue and red lines) */
   whereX: 0.66,
   /** where the ghost brackets go on "Nobody knows where it lies" (value fractions of the lower tick); each hangs a
    *  pencilled ? under it, as the real bracket hangs THAT SMALL A STEP (sweep 7: the ?s stood over the brackets and
    *  printed through TAKES OFF ON ITS OWN and HANDY HELPER. Each sits where nothing is written above or under it: one
    *  under AI:, one under HANDY HELPER, one under the end of TAKES OFF ON ITS OWN, clear of THAT SMALL A STEP) */
-  ghosts: [0.26, 0.44, 0.84],
+  ghosts: [0.2, 0.5, 0.9],
   /** the ink colours (felt-tip recorder pens) */
-  inkBlue: '#2445B8',
-  inkRed: '#C2332B',
+  inkBlue: '#1C3AB4',
+  inkRed: '#C2241C',
 };
 
-/** the pens' legend's two rows on the recorder's header plate (canvas px from the top; the header runs to the pen
- *  row − 40). Sweep 7: 26 / 80 at the very top; 16:9's pull-back now sits higher on the window (v3.ts CHART_FAR_DY,
- *  so the read-along clears NOBODY KNOWS) and they came down into it */
-const LEGEND_Y = [250, 304];
+/** the tags riding on the pens' carriages, in the header band over the rail (canvas px: top of each pen's row, the chip's
+ *  height, its type size): each pen says what it writes, and the viewer watches WHAT THEY CAN DO run away from HOW SMART */
+const TAG = { y: { blue: 316, red: 396 }, h: 68, size: 54 };
 const PX_PER_M = CHART.H / RM.chart.h;
 const PEN_ROW = RM.chart.penRows[0] * CHART.H;
 /** pen 1 (red) writes a few mm higher than pen 0 (A offsets the pens so they can pass) */
@@ -161,7 +167,9 @@ export class Chart {
     const F = CHART.fastFeed;
     const { dur, extra } = this.portrait ? CHART.fastFeedP : F;
     const u = Math.min(1, Math.max(0, (t - F.t0(this.noteT)) / dur));
-    return t * CHART.speed + extra * u * u * (3 - 2 * u);
+    const T = this.noteT;
+    const cu = T ? Math.min(1, Math.max(0, (t - (T.farms - 0.25)) / (T.skies + 0.45 - (T.farms - 0.25)))) : 0;
+    return t * CHART.speed + CHART.climbFeed * cu * cu * (3 - 2 * cu) + extra * u * u * (3 - 2 * u);
   }
   /** the paper fractions A's pens take: [blue, red] */
   pens(t: number, T: V3Times): [number, number] {
@@ -179,22 +187,22 @@ export class Chart {
     const W = CHART.W;
     const C = V3.chart;
     const N: Note[] = [];
-    const nh = 64;
+    const K = CHART.type;
     // the years, pencilled to the right of the blue line, already there (the operator wrote them as the paper passed)
     C.years.forEach((s, i) => {
-      N.push({ img: handCanvas(s, { id: `pc/v3/chart-year-${i}`, w: W * 0.4, h: nh, kind: 'pencil', ink: '#3a3832', seed: 11 + i * 7, maxSize: 46 }), pen: 0, x: vx(CHART.blue.x0 + 0.05) * W, at: CHART.yearsAt[i], t0: CHART.yearsAt[i] + 0.25, dur: 0.6 });
+      N.push({ img: handCanvas(s, { id: `pc/v3/chart-year-${i}`, w: W * 0.5, h: K.years * 1.4, kind: 'pencil', ink: '#26241f', seed: 11 + i * 7, maxSize: K.years }), pen: 0, x: vx(CHART.blue.x0 + 0.04) * W, at: CHART.yearsAt[i], t0: CHART.yearsAt[i] + 0.25, dur: 0.6 });
     });
     // APES GET BY along the red line (to its right, under the blue line's notes), written on "apes"
-    N.push({ img: handCanvas(C.apes, { id: 'pc/v3/chart-apes', w: W * 0.3, h: nh * 1.2, kind: 'pen', ink: CHART.inkRed, seed: 5, maxSize: 54 }), pen: 1, x: vx(CHART.red.x0 + 0.03) * W, at: CHART.apesAt, t0: T.apes - 0.05, dur: 0.55 });
+    N.push({ img: handCanvas(C.apes, { id: 'pc/v3/chart-apes', w: W * 0.3, h: K.ink * 1.4, kind: 'pen', ink: CHART.inkRed, seed: 5, maxSize: K.apes }), pen: 1, x: vx(CHART.red.x0 + 0.02) * W, at: CHART.apesAt, t0: T.apes - 0.05, dur: 0.55 });
     // A LITTLE SMARTER beside the blue step (to the right), on "little"
-    N.push({ img: handCanvas(C.little, { id: 'pc/v3/chart-little', w: W * 0.36, h: nh * 1.15, kind: 'pen', ink: CHART.inkBlue, seed: 9, maxSize: 52 }), pen: 0, x: vx(CHART.blue.x0 + CHART.blue.step + 0.03) * W, at: T.smarter9 + 0.35, t0: T.little, dur: 0.55 });
+    N.push({ img: handCanvas(C.little, { id: 'pc/v3/chart-little', w: W * 0.44, h: K.ink * 1.4, kind: 'pen', ink: CHART.inkBlue, seed: 9, maxSize: K.ink }), pen: 0, x: vx(CHART.blue.x0 + CHART.blue.step + 0.025) * W, at: T.smarter9 + 0.35, t0: T.little, dur: 0.55 });
     // the four climb words: each beside its jump, on its word
     CLIMB_KEYS.forEach((k, i) => {
       const xr = CHART.red.climb[i];
       const left = i === 3; // SKIES is pegged right: write it on the left of the line
-      const w = W * 0.22;
+      const w = W * 0.24;
       const x = left ? vx(xr) * W - w - 18 : vx(xr) * W + 14;
-      N.push({ img: handCanvas(C.climb[i], { id: `pc/v3/chart-climb-${i}`, w, h: nh * 1.1, kind: 'pen', ink: CHART.inkRed, seed: 21 + i * 5, maxSize: 54, align: left ? 'right' : 'left' }), pen: 1, x, at: T[k] + 0.32, t0: T[k] + 0.08, dur: 0.4 });
+      N.push({ img: handCanvas(C.climb[i], { id: `pc/v3/chart-climb-${i}`, w, h: K.ink * 1.4, kind: 'pen', ink: CHART.inkRed, seed: 21 + i * 5, maxSize: K.ink, align: left ? 'right' : 'left' }), pen: 1, x, at: T[k] + 0.32, t0: T[k] + 0.08, dur: 0.4 });
     });
     this.notes = N;
   }
@@ -275,11 +283,7 @@ export class Chart {
       c.lineCap = 'round';
       c.lineJoin = 'round';
       // the bleed (felt-tip ink wicks into the paper)
-      for (const [lw, a] of [
-        [11, 0.07],
-        [6.5, 0.22],
-        [3.6, 0.95],
-      ] as const) {
+      for (const [lw, a] of CHART.stroke) {
         c.strokeStyle = ink;
         c.globalAlpha = a;
         c.lineWidth = lw;
@@ -324,13 +328,23 @@ export class Chart {
         c.globalAlpha = 1;
       }
     }
-    // the rocket doodle at SKIES (pen, a beat after the word)
+    // the doodles: the operator's pen sketches each thing as it's named (the empty corner over each jump, left of the new
+    // line; APES above their note)
     {
-      const u = seg(t, T.skies + 0.2, T.skies + 0.75);
-      if (u > 0) {
-        const cx = vx(CHART.red.climb[3]) * W - 70, cy = this.yOf(T.skies + 0.32, t, 1) - 96;
-        drawRocket(c, cx, cy, 44, u, CHART.inkRed);
-      }
+      const K = CHART.type;
+      const at = (tau: number, pen: number) => this.yOf(tau, t, pen);
+      const u0 = seg(t, T.apes + 0.1, T.apes + 0.8);
+      if (u0 > 0) doodle(c, APE, vx(CHART.red.x0 + 0.1) * W, at(CHART.apesAt, 1) - K.doodle * 1.9, K.doodle * 1.05, u0, CHART.inkRed);
+      const prev = [CHART.red.x0, ...CHART.red.climb];
+      CLIMB_KEYS.forEach((k, i) => {
+        const u = seg(t, T[k] + 0.12, T[k] + 0.62);
+        if (u <= 0) return;
+        const xa = vx(prev[i]) * W, xb = vx(prev[i + 1]) * W;
+        // SKIES' note takes that corner: its rocket flies above it
+        const cx = i === 3 ? xb - W * 0.08 : (xa + xb) / 2;
+        const cy = i === 3 ? at(T[k] + 0.32, 1) - K.doodle * 2.75 : at(T[k] + 0.03, 1) - K.doodle * 1.5;
+        doodle(c, CLIMB_DOODLES[i], cx, cy, K.doodle * (i === 3 ? 1.05 : 1), u, CHART.inkRed);
+      });
     }
 
     // ---- the printed legend band (fixed: the recorder's printed scale plate above the pen row)
@@ -356,16 +370,24 @@ export class Chart {
     drawFitted(c, lo);
     const hi = fitText(c, V3.chart.scaleHigh, { x: x1 - 190, y: band - 92, w: 200, h: 54 }, { id: 'pc/v3/chart-more', family: 'Big Shoulders Display', weight: 800, maxSize: 46, upper: true, align: 'right', tracking: 0.08, maxLines: 1, padding: 4 });
     drawFitted(c, hi);
-    // the two pens' legend, each with its ink swatch (LEGEND_Y: canvas px of its two rows)
-    const legend = (txt: string, ink: string, y: number, id: string) => {
+    // the tags on the pens' carriages: chip over the pen, a thin leader down to it
+    const tag = (txt: string, ink: string, fx: number, y: number, id: string) => {
+      const px = fx * W;
+      c.font = `800 ${TAG.size}px "Big Shoulders Display"`;
+      const r0 = fitText(c, txt, { x: x0, y, w: x1 - x0, h: TAG.h }, { id, family: 'Big Shoulders Display', weight: 800, maxSize: TAG.size, upper: true, align: 'left', valign: 'middle', tracking: 0.05, maxLines: 1, padding: 3 });
+      const tw = r0.lines[0].w + 44;
+      const bx = Math.max(x0, Math.min(x1 - tw, px - tw / 2));
       c.fillStyle = ink;
-      c.fillRect(x0, y + 14, 70, 12);
-      c.fillStyle = '#1e1a16';
-      const r = fitText(c, txt, { x: x0 + 90, y, w: x1 - x0 - 90, h: 44 }, { id, family: 'Big Shoulders Display', weight: 800, maxSize: 40, upper: true, align: 'left', tracking: 0.06, maxLines: 1, padding: 2 });
+      c.beginPath();
+      c.roundRect(bx, y, tw, TAG.h, 8);
+      c.fill();
+      c.fillRect(px - 2.5, y + TAG.h - 2, 5, band - (y + TAG.h) + 2);
+      c.fillStyle = '#F7F2E4';
+      const r = fitText(c, txt, { x: bx + 22, y, w: tw - 44, h: TAG.h }, { id, family: 'Big Shoulders Display', weight: 800, maxSize: TAG.size, upper: true, align: 'left', valign: 'middle', tracking: 0.05, maxLines: 1, padding: 3 });
       drawFitted(c, r);
     };
-    legend(V3.chart.legend.blue, CHART.inkBlue, LEGEND_Y[0], 'pc/v3/chart-legend-blue');
-    legend(V3.chart.legend.red, CHART.inkRed, LEGEND_Y[1], 'pc/v3/chart-legend-red');
+    tag(V3.chart.legend.blue, CHART.inkBlue, vx(bluePen(t, T)), TAG.y.blue, 'pc/v3/chart-tag-blue');
+    tag(V3.chart.legend.red, CHART.inkRed, vx(redPen(t, T)), TAG.y.red, 'pc/v3/chart-tag-red');
     // a soft shade at the band's edge (the plate sits a hair above the paper)
     const g = c.createLinearGradient(0, band, 0, band + 24);
     g.addColorStop(0, 'rgba(0,0,0,0.16)');
@@ -375,41 +397,92 @@ export class Chart {
   }
 }
 
-/** a little pen doodle of a rocket going up (stroke reveal u 0..1) */
-function drawRocket(c: CanvasRenderingContext2D, x: number, y: number, s: number, u: number, ink: string) {
+// ---------------------------------------------------------------- the operator's doodles
+type Stroke = [number, number][];
+/** a circle as a stroke (unit coordinates) */
+const ring = (x: number, y: number, r: number, n = 14): Stroke => Array.from({ length: n + 1 }, (_, i) => [x + r * Math.cos((i / n) * Math.PI * 2), y + r * Math.sin((i / n) * Math.PI * 2)]);
+const turn = (p: Stroke, a: number): Stroke => p.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
+/** one ear of wheat on its stalk, up the y axis */
+function ear(): Stroke[] {
+  const out: Stroke[] = [[[0, 1.25], [0.02, 0.5], [0, -1.2]]];
+  for (let k = 0; k < 6; k++) {
+    const y = -1.0 + k * 0.26;
+    for (const sd of [-1, 1]) out.push([[0, y + 0.2], [sd * 0.26, y], [sd * 0.2, y - 0.2], [0, y - 0.04]]);
+  }
+  return out;
+}
+/** an ape, sitting, in a few lines of felt tip */
+const APE: Stroke[] = [
+  ring(0.26, -0.92, 0.3),
+  [[0.42, -0.98], [0.56, -0.9], [0.6, -0.78], [0.44, -0.7]],
+  [[0.04, -0.72], [-0.34, -0.62], [-0.66, -0.2], [-0.74, 0.3], [-0.6, 0.72], [-0.2, 0.9], [0.2, 0.9]],
+  [[0.08, -0.56], [0.42, -0.24], [0.58, 0.3], [0.62, 0.86], [0.86, 0.9]],
+  [[0.14, -0.1], [0.2, 0.4], [0.14, 0.72]],
+  [[-0.2, 0.9], [0.0, 0.62], [0.3, 0.6]],
+];
+const CLIMB_DOODLES: Stroke[][] = [
+  // FARMS: a sheaf
+  [...ear().map((p) => turn(p, -0.3)), ...ear(), ...ear().map((p) => turn(p, 0.3)), [[-0.32, 0.72], [0, 0.82], [0.32, 0.72]]],
+  // WRITING: an open book
+  [
+    [[0, -0.72], [0, 0.92]],
+    [[0, -0.72], [-0.55, -0.98], [-1.25, -0.72], [-1.25, 0.72], [-0.55, 0.56], [0, 0.92]],
+    [[0, -0.72], [0.55, -0.98], [1.25, -0.72], [1.25, 0.72], [0.55, 0.56], [0, 0.92]],
+    [[-1.0, -0.42], [-0.5, -0.55], [-0.2, -0.38]],
+    [[-1.0, -0.06], [-0.5, -0.19], [-0.2, -0.02]],
+    [[-1.0, 0.3], [-0.5, 0.17], [-0.2, 0.34]],
+    [[1.0, -0.42], [0.5, -0.55], [0.2, -0.38]],
+    [[1.0, -0.06], [0.5, -0.19], [0.2, -0.02]],
+    [[1.0, 0.3], [0.5, 0.17], [0.2, 0.34]],
+  ],
+  // SCIENCE: a flask
+  [
+    [[-0.32, -1.2], [0.32, -1.2]],
+    [[-0.2, -1.2], [-0.2, -0.45], [-0.82, 0.9], [-0.7, 1.05], [0.7, 1.05], [0.82, 0.9], [0.2, -0.45], [0.2, -1.2]],
+    [[-0.56, 0.36], [-0.2, 0.28], [0.18, 0.4], [0.56, 0.34]],
+    ring(-0.2, 0.68, 0.11, 8),
+    ring(0.26, 0.74, 0.08, 8),
+    ring(0.02, -0.02, 0.07, 8),
+  ],
+  // SKIES: a rocket going up
+  ([
+    [[0, -1.6], [0.42, -0.9], [0.42, 0.7], [0.8, 1.15], [0.42, 1.0], [0.3, 1.25], [-0.3, 1.25], [-0.42, 1.0], [-0.8, 1.15], [-0.42, 0.7], [-0.42, -0.9], [0, -1.6]],
+    ring(0, -0.35, 0.17, 10),
+    [[-0.18, 1.4], [-0.29, 2.05]],
+    [[0, 1.4], [0, 2.2]],
+    [[0.18, 1.4], [0.29, 2.05]],
+  ] as Stroke[]).map((p) => turn(p, 0.25)),
+];
+/** draw a doodle's strokes centred on (x, y) at `s` px per unit, as far along as `u` (0..1): the pen takes them in turn */
+function doodle(c: CanvasRenderingContext2D, strokes: Stroke[], x: number, y: number, s: number, u: number, ink: string) {
+  const len = (p: Stroke) => p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+  const total = strokes.reduce((a, p) => a + len(p), 0);
+  let left = total * clamp01(u);
   c.save();
   c.translate(x, y);
-  c.rotate(-0.25);
   c.strokeStyle = ink;
-  c.lineWidth = 3.2;
+  c.lineWidth = CHART.type.doodleLine;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  const path: [number, number][] = [
-    [0, -1.6], [0.42, -0.9], [0.42, 0.7], [0.8, 1.15], [0.42, 1.0], [0.3, 1.25], [-0.3, 1.25], [-0.42, 1.0], [-0.8, 1.15], [-0.42, 0.7], [-0.42, -0.9], [0, -1.6],
-  ];
-  const n = Math.max(2, Math.ceil(path.length * clamp01(u * 1.3)));
-  c.beginPath();
-  path.slice(0, n).forEach(([px, py], i) => (i ? c.lineTo(px * s, py * s) : c.moveTo(px * s, py * s)));
-  c.stroke();
-  if (u > 0.75) {
-    // the window and the exhaust
+  c.globalAlpha = 0.94;
+  for (const p of strokes) {
+    if (left <= 0) break;
     c.beginPath();
-    c.arc(0, -0.35 * s, 0.17 * s, 0, Math.PI * 2);
-    c.stroke();
-    const e = seg(u, 0.75, 1);
-    for (const dx of [-0.18, 0, 0.18]) {
-      c.beginPath();
-      c.moveTo(dx * s, 1.4 * s);
-      c.lineTo(dx * 1.6 * s, (1.4 + 0.7 * e) * s);
-      c.stroke();
+    c.moveTo(p[0][0] * s, p[0][1] * s);
+    for (let i = 1; i < p.length && left > 0; i++) {
+      const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      const f = Math.min(1, left / Math.max(1e-5, d));
+      c.lineTo((p[i - 1][0] + (p[i][0] - p[i - 1][0]) * f) * s, (p[i - 1][1] + (p[i][1] - p[i - 1][1]) * f) * s);
+      left -= d;
     }
+    c.stroke();
   }
   c.restore();
 }
 
 // ---------------------------------------------------------------- the grease-pencil marks on the recorder's glass
 /** where the marks sit (window fractions down from the top; A's pen rail is at ROOM.chart.penRow = 0.32) */
-export const MARKS_LAYOUT = { labelTop: 0.345, tickTop: 0.352, tickBottom: 0.44, bracket: 0.452, where: 0.52 };
+export const MARKS_LAYOUT = { labelTop: 0.345, tickTop: 0.352, tickBottom: 0.446, bracket: 0.458, where: 0.535 };
 /** how far the first marks (AI: HANDY HELPER / TAKES OFF ON ITS OWN, THAT SMALL A STEP) dim when the ghost brackets
  *  come in on "Nobody" (share of their ink taken away). Sweep 7: at 0.55 they faded to faint grey ghosts nobody could
  *  read under WHERE?; now they stay at full strength but for a hair */
@@ -454,13 +527,13 @@ export class ChartMarks {
     if (!this.notes) {
       const k = { kind: 'wax' as const, ink: wax };
       this.notes = {
-        ai: handCanvas(`${C.ai}:`, { id: 'pc/v3/marks-ai', w: 120, h: 84, maxSize: 70, seed: 3, ...k }),
-        helper: handCanvas(C.helper, { id: 'pc/v3/marks-helper', w: 220, h: 150, maxSize: 62, maxLines: 2, align: 'right', seed: 4, ...k }),
-        takes: handCanvas(C.takesOff, { id: 'pc/v3/marks-takes', w: 230, h: 150, maxSize: 62, maxLines: 3, align: 'left', seed: 6, ...k }),
-        step: handCanvas(C.step, { id: 'pc/v3/marks-step', w: 330, h: 120, maxSize: 54, maxLines: 2, align: 'center', seed: 8, ...k }),
-        where: handCanvas(C.where, { id: 'pc/v3/marks-where', w: 330, h: 110, maxSize: 96, align: 'center', seed: 12, ...k }),
+        ai: handCanvas(`${C.ai}:`, { id: 'pc/v3/marks-ai', w: 140, h: 100, maxSize: 84, seed: 3, ...k }),
+        helper: handCanvas(C.helper, { id: 'pc/v3/marks-helper', w: 260, h: 170, maxSize: 72, maxLines: 2, align: 'right', seed: 4, ...k }),
+        takes: handCanvas(C.takesOff, { id: 'pc/v3/marks-takes', w: 226, h: 190, maxSize: 52, maxLines: 3, align: 'left', seed: 6, ...k }),
+        step: handCanvas(C.step, { id: 'pc/v3/marks-step', w: 380, h: 140, maxSize: 62, maxLines: 2, align: 'center', seed: 8, ...k }),
+        where: handCanvas(C.where, { id: 'pc/v3/marks-where', w: 360, h: 120, maxSize: 100, align: 'right', seed: 12, ...k }),
         // one line (sweep 7: two lines ran the block down into 16:9's read-along)
-        nobody: handCanvas(C.nobody, { id: 'pc/v3/marks-nobody', w: 440, h: 90, maxSize: 64, maxLines: 1, align: 'center', seed: 14, ...k }),
+        nobody: handCanvas(C.nobody, { id: 'pc/v3/marks-nobody', w: 540, h: 96, maxSize: 64, maxLines: 1, align: 'left', seed: 14, ...k }),
         // one hand-drawn ? per ghost (each its own wobble)
         ghost: CHART.ghosts.map((_, i) => handCanvas(C.ghostMark, { id: `pc/v3/marks-ghost-${i}`, w: 80, h: 84, maxSize: 66, align: 'center', seed: 31 + i * 4, ...k })),
       };
@@ -501,7 +574,7 @@ export class ChartMarks {
     const ghostIn = seg(t, T.nobody12, T.nobody12 + 0.5);
     c.globalAlpha = light * (1 - MARKS_DIM * ghostIn);
     // AI: the subject, left of the pair
-    revealHand(c, N.ai, ax - 230 - 24 - N.ai.canvas.width, ly + 20, seg(t, T.l11 - 0.1, T.l11 + 0.15));
+    revealHand(c, N.ai, ax - N.helper.canvas.width - 14 - 8 - N.ai.canvas.width, ly + 28, seg(t, T.l11 - 0.1, T.l11 + 0.15));
     // the lower mark: HANDY HELPER (on "handy … helper"), written to its left
     stroke([[ax, t0y], [ax, t1y]], seg(t, T.handy - 0.05, T.handy + 0.15));
     revealHand(c, N.helper, ax - N.helper.canvas.width - 14, ly, seg(t, T.handy, T.helper + 0.35));
@@ -524,9 +597,10 @@ export class ChartMarks {
       revealHand(c, q, (gx + gx2) / 2 - q.canvas.width / 2, brY + 8, seg(t, T.nobody12 + i * 0.16 + 0.12, T.nobody12 + i * 0.16 + 0.4));
     });
     c.globalAlpha = light;
-    const mid = (ax + bx) / 2;
-    revealHand(c, N.where, mid - N.where.canvas.width / 2, whereY, seg(t, T.knows - 0.1, T.knows + 0.3));
-    revealHand(c, N.nobody, mid - N.nobody.canvas.width / 2, whereY + N.where.canvas.height, seg(t, T.knows + 0.15, T.lies + 0.35));
+    // WHERE? NOBODY KNOWS, one row under the brackets, either side of the blue line
+    const [blue] = this.px(vx(CHART.blue.x0 + CHART.blue.step), L.where);
+    revealHand(c, N.where, blue - 16 - N.where.canvas.width, whereY, seg(t, T.knows - 0.1, T.knows + 0.3));
+    revealHand(c, N.nobody, blue + 16, whereY + (N.where.canvas.height - N.nobody.canvas.height) / 2, seg(t, T.knows + 0.15, T.lies + 0.35));
     c.globalAlpha = 1;
     this.texture.needsUpdate = true;
   }

@@ -25,7 +25,7 @@ export const PC = {
   amber: '#FFB347',
   manual: '#EFE3C4',
   manualInk: '#1C1A17',
-  manualRed: '#C8352B',
+  manualRed: '#B4231B',
   ai: '#3D7BFF',
   heat: '#FF5A1F',
   heatWhite: '#FFF2C8',

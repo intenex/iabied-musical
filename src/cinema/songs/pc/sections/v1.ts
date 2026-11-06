@@ -7,7 +7,7 @@ import { FtHand } from '../../../heroes/ft-gap.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { drawV1Crt, macroRect } from './a-crt.ts';
-import { fitDist, mountDarkGauge, rodsBefore, ShotLight } from './a-cam.ts';
+import { CURSE_CARD, CurseSpill, curseCardCam, curseCardLook, fitDist, mountDarkGauge, rodsBefore, ShotLight } from './a-cam.ts';
 import { Stopwatch } from './a-art.ts';
 import { contactCheck, boxOf, type Box, type Sphere } from '../../../kit/contact.ts';
 import { ANATOMY, boneOf } from '../../../heroes/ay-hand.ts';
@@ -39,29 +39,13 @@ import { RH_POSES } from '../../../heroes/hand-real.ts';
 // ---------------------------------------------------------------- tweakables
 /** S1: the SPEED lamp strikes this long after "Speed." starts (s) */
 const SPEED_LAG = 0.02;
-/** S1b: how the SPEED lamp strikes on "Speed." (pc-room softStrike, times from the strike): it catches once softly,
- *  sinks to a faint glow and swells on, so the name card (the lamp fills the frame) never strobes (mv-flash: the
- *  fluorescent strike's three blinks were 3.5 flashes a second over the whole frame, 42.4-43.4) */
-const SPEED_STRIKE = { ping: 0.12, hold: 0.07, low: 0.05, swellAt: 0.2, swellDur: 0.5 };
 /** S1: both panels held, then ONE slow eased push in to the SPEED row (its lamp and plate): it starts `lead` s before
  *  the cut to the name card and takes `dur` s, so the camera is still for the last (lead − dur) s before the cut
- *  (mv-14: it used to step in on three kicks in 0.34 s snaps, with a spring settle and a sine drift: fidgety) */
-const PANELS_PUSH = { lead: 3.8, dur: 3.4 };
-/** S1b: the cut to the curse's name card lands this long before "Curse" (s); the name words' lyric scale; the lamp's
- *  distance and how soft it is behind the words (focus in front of it) */
+ *  (mv-14: it used to step in on three kicks in 0.34 s snaps, with a spring settle and a sine drift: fidgety); it
+ *  stops at `distL` m (16:9) or `wP` m wide (9:16; sweep 8: closer, it peaked at 31 and 41 px a frame) */
+const PANELS_PUSH = { lead: 4.1, dur: 3.9, distL: 0.9, wP: 0.66 };
+/** S1b: the cut to the curse's card lands this long before "Curse" (s); the card itself: a-cam.ts CURSE_CARD */
 const NAME_LEAD = 0.45;
-const NAME_SCALE = 4;
-/** …in the font of the room's engraved plates (SPEED, NARROW MARGINS: Big Shoulders' condensed caps; sweep 7: it was
- *  the plain sans subtitle, the one title in the film off its medium), whose size the kit sets 1.28 × the sans's:
- *  NAME_FONT_K brings it back to the card's size */
-const NAME_FONT = 'display' as const;
-const NAME_FONT_K = 1.1;
-/** the card's ground: light over the dimmed room (the verses' lines sit on the engraved label, `traffolyte`, look.ts SUNG) */
-const NAME_THEME = 'night' as const;
-const NAME_DIST = 0.3;
-const NAME_APERTURE = 0.022;
-/** sub-frames for the name card (the soft lamp needs more to stay smooth) */
-const NAME_SAMPLES = 20;
 /** S3: the lever the hand hovers over (0–7, left to right) and how far above its knob the fingertips stop (m; sweep 7:
  *  0.05 lined the index fingertip up on the knob's top in 9:16, so it read as touching) */
 const STEER_LEVER = 3;
@@ -98,11 +82,7 @@ const CUT_LEAD = 0.3;
 /** the CRT canvas is drawn at this multiple of the screen's 1024 × 768 (sharp in the macro and the close shots) */
 const CRT_RES = 2;
 /** every shot's light: the room's even fill (×), a pool from the panel light over the subject (lux), and its cone */
-const FILL = 0.55;
-/** S1b: the name card's room light (the tubes and the fill turned down: the lamp glows in a dark room, and the soft
- *  lamp's reflections of the tubes, which break into the lens's sample dots, all but vanish) */
-const NAME_LIGHTS = 0.6;
-const NAME_FILL = 0.3;
+const FILL = 0.42;
 /** 9:16 CRT shots: how far above centre the tube sits (a fraction of the frame), the lyric under it, and the camera
  *  a little above the tube so the desk fills the foot of the frame */
 const P_LIFT = 0.06;
@@ -110,7 +90,7 @@ const P_LYRIC = 0.775;
 /** 16:9 MACRO: the lyric's place, low enough that the engraved label's strip clears the readout band's words */
 const MACRO_LYRIC_L = 0.915;
 const P_DIR = new THREE.Vector3(0, 0.14, 1);
-const POOL_LUX = 1.5;
+const POOL_LUX = 1.8;
 const POOL_ANGLE = 0.5;
 
 type ShotId =
@@ -142,6 +122,7 @@ let gauge: Awaited<ReturnType<typeof mountDarkGauge>>;
 let hand: FtHand;
 let watch: Stopwatch;
 let key: ShotLight;
+let spill: CurseSpill;
 let V: V1Times;
 let shots: Shot[] = [];
 let handDir = new THREE.Vector3();
@@ -154,7 +135,7 @@ function shotAt(t: number): Shot {
 /** the room at sub-frame time t; `ft` is the output frame's time (light switches on a cut key on it, so the cut frame
  *  never blends two light levels) */
 function state(t: number, ft = t): RoomState {
-  const speed = softStrike(t, V.speed + SPEED_LAG, SPEED_STRIKE) * 1.25;
+  const speed = softStrike(t, V.speed + SPEED_LAG, CURSE_CARD.strike) * 1.25;
   const blink = Math.max(0, Math.min(1, (t - V.blink) / 0.1));
   return {
     reactor: { lamps: [speed, 0, 0, 0] },
@@ -163,10 +144,10 @@ function state(t: number, ft = t): RoomState {
     rods: { out: rodOut },
     roomEnv: true,
     ceilingGlow: 1,
-    lights: shots.length && shotAt(ft).id === 'name' ? NAME_LIGHTS : 1,
-    fill: shots.length && shotAt(ft).id === 'name' ? NAME_FILL : FILL,
-    // THE GAUGE is bolted in unpowered until the def: its lamp off too
-    gaugeLight: 0,
+    lights: shots.length && shotAt(ft).id === 'name' ? CURSE_CARD.lights : 1,
+    fill: shots.length && shotAt(ft).id === 'name' ? CURSE_CARD.fill : FILL,
+    // THE GAUGE is bolted in unpowered until the def: its lamp off too (on the curse's card it's what shows the enamel)
+    gaugeLight: shots.length && shotAt(ft).id === 'name' ? CURSE_CARD.gaugeLight : 0,
   };
 }
 
@@ -255,19 +236,13 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       // 9:16: the lamp and the word SPEED (the plate's far end may crop)
       const row = lamp.clone().add(new THREE.Vector3(portrait ? 0.17 : 0.2, 0, 0));
       const both = { pos: fBoth.pos.clone().add(new THREE.Vector3(0, 0, 0.25)), target: fBoth.target };
-      const close = { pos: row.clone().add(new THREE.Vector3(0.02, 0.03, portrait ? fitDist(0.46, 0.2, 32, aspect) : 0.62)), target: row };
+      const close = { pos: row.clone().add(new THREE.Vector3(0.02, 0.03, portrait ? fitDist(PANELS_PUSH.wP, 0.2, 32, aspect) : PANELS_PUSH.distL)), target: row };
       const cam = lerpCam(both, close, ease(t, shot.t1 - PANELS_PUSH.lead, PANELS_PUSH.dur));
       return { ...cam, fov: 32, aperture: 0.015, focus: cam.pos.distanceTo(cam.target) };
     }
-    case 'name': {
-      // the curse's name card: the SPEED lamp fills the frame, soft, behind the big words; it strikes on "Speed."
-      const lamp = room.anchor('curseLamp0');
-      const k = minJerk(Math.min(1, Math.max(0, u)));
-      // nearly still: a slow push of a centimetre (any faster smears the lamp's highlight across the shutter)
-      const pos = lamp.clone().add(new THREE.Vector3(0, 0.01, (portrait ? NAME_DIST * 1.25 : NAME_DIST) - 0.012 * k));
-      // portrait sits farther back: a smaller aperture keeps the same softness without stepped bokeh rings
-      return { pos, target: lamp, fov: 30, aperture: portrait ? NAME_APERTURE * 0.6 : NAME_APERTURE, focus: 0.17 };
-    }
+    case 'name':
+      // the curse's card (a-cam.ts CURSE_CARD): the SPEED lamp, sharp in a dim room, the words beside it; it strikes on "Speed."
+      return curseCardCam(room, 0, aspect, minJerk(Math.min(1, Math.max(0, u))));
     case 'atom': {
       // the operator's view, standing at the desk: the CRT in its panel, RODS IN and the clipboard below; a slow push
       const fov = portrait ? 44 : 36;
@@ -463,6 +438,7 @@ const section: CinemaSection = {
     ctx.group.add(watch.group);
     room.adopt(watch.group);
     key = new ShotLight(ctx.group);
+    spill = new CurseSpill(ctx.group);
     const start = ctx.clock.range('v1')[0];
     const nameCut = V.curse - NAME_LEAD;
     shots = [
@@ -536,36 +512,43 @@ const section: CinemaSection = {
     }
     // the shot's pool of light (none on the name card: a point light's glint on the soft lamp breaks into the lens's
     // sample dots)
-    if (shot.id === 'name') key.off();
-    else key.set(subject(shot.id), POOL_LUX, { angle: POOL_ANGLE });
+    if (shot.id === 'name') {
+      key.off();
+      spill.set(room, 0, softStrike(t, V.speed + SPEED_LAG, CURSE_CARD.strike));
+    } else {
+      spill.off();
+      key.set(subject(shot.id), POOL_LUX, { angle: POOL_ANGLE });
+    }
     const cam = camera(shot, t, cin.camera.aspect);
     cin.shot(cam.pos, cam.target, { fov: cam.fov, aperture: cam.aperture, focus: cam.focus });
   },
-  samples: (_ctx, t) => (shots.length && shotAt(t).id === 'name' ? NAME_SAMPLES : 8),
+  samples: () => 8,
   lyrics(ctx, t) {
     const s = shotAt(t);
     const portrait = ctx.cin.camera.aspect < 1;
+    // one line at a time on the label (kit clearFirst: each line swaps in place for the one before). The kit's default
+    // hand-off stacked them: 9:16 "So how does anybody steer it?" printed over "Out of every ten thousand sparks" at the
+    // cut to the ledger, and from "Ten thousand sparks" on the strip grew to four rows over the CRT's own readouts
     switch (s.id) {
       case 'panels':
-        return { ...LOOK, place: 0.86 };
+        return { ...LOOK, clearFirst: true, place: 0.86 };
       case 'name':
-        // set in the room's own type: the engraved plates' condensed caps (Big Shoulders, the lyric kit's 'display')
-        // (kept off the verses' engraved label: a title card, the plates' caps lit over the lamp, not a giant strip)
-        return { ...LOOK, voices: { ...LOOK.voices, lead: { font: NAME_FONT, theme: NAME_THEME } }, place: 0.5, scale: (portrait ? NAME_SCALE * 0.8 : NAME_SCALE) / NAME_FONT_K };
+        // the curse's card: the plates' big caps beside the lamp (kept off the verses' engraved label)
+        return curseCardLook(LOOK, 'lead', portrait);
       case 'steer':
-        return { ...LOOK, place: portrait ? 0.86 : 'low' };
+        return { ...LOOK, clearFirst: true, place: portrait ? 0.86 : 'low' };
       case 'macro':
         // under the black readout band's 65 IN 10,000 ARE SLOW (16:9: the engraved label's strip at 0.85 covered
         // "IN 10,000 ARE"; MACRO_LYRIC_L keeps its top under the band's words)
-        return { ...LOOK, place: portrait ? 0.86 : MACRO_LYRIC_L };
+        return { ...LOOK, clearFirst: true, place: portrait ? 0.86 : MACRO_LYRIC_L };
       case 'watch':
-        return { ...LOOK, place: portrait ? 0.84 : 'low' };
+        return { ...LOOK, clearFirst: true, place: portrait ? 0.84 : 'low' };
       case 'blink':
         // the whiteout: ink on the white
-        return { ...(t > V.blink - 0.05 ? MANUAL : LOOK), place: portrait ? P_LYRIC : 'low' };
+        return { ...(t > V.blink - 0.05 ? MANUAL : LOOK), clearFirst: true, place: portrait ? P_LYRIC : 'low' };
       default:
         // under the tube (it sits high in frame), on the bezel and the panel
-        return { ...LOOK, place: portrait ? P_LYRIC : 'low' };
+        return { ...LOOK, clearFirst: true, place: portrait ? P_LYRIC : 'low' };
     }
   },
 };

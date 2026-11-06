@@ -331,7 +331,7 @@ export function handCanvas(text: string, o: HandOpts) {
         if (!d[i]) continue;
         const n = kind === 'pencil' ? 0.55 + 0.45 * vnoise2(x * 0.9, y * 0.25) : 0.35 + 0.65 * vnoise2(x * 0.35, y * 0.6);
         const g = h2(x, y);
-        d[i] = Math.round(d[i] * Math.min(1, n * (kind === 'pencil' ? 1.05 : 1.25)) * (g > (kind === 'pencil' ? 0.18 : 0.1) ? 1 : 0.35));
+        d[i] = Math.round(d[i] * Math.min(1, n * (kind === 'pencil' ? 1.35 : 1.8)) * (g > (kind === 'pencil' ? 0.12 : 0.06) ? 1 : 0.5));
       }
     c.putImageData(img, 0, 0);
   }

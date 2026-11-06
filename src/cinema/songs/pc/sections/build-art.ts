@@ -257,7 +257,7 @@ export const SHEET = {
   rowH: 108,
   colX: 300,
   /** the stamp on row 4 */
-  stamp: { x: 760, y: 1138, w: 520, h: 150, rot: -0.07 },
+  stamp: { x: 800, y: 1210, w: 420, h: 88, rot: -0.03 },
 };
 
 export class SheetArt {
@@ -400,8 +400,9 @@ export class PlateArt {
     c.fillRect(110, 128, W - 220, 4);
     // the figure caption
     c.fillRect(110, 1090, W - 220, 3);
-    print(c, BUILD.plate.fig, { x: 110, y: 1106, w: W * 0.62, h: 52 }, { id: 'pc/build/plate-fig', ink, weight: 900, tracking: 0.03 });
-    const r = fitText(c, BUILD.plate.caption, { x: 110, y: 1166, w: W - 220, h: 54 }, { id: 'pc/build/plate-cap', family: FACE.label, weight: 500, maxSize: 46, minSize: 18, upper: true, maxLines: 1, padding: 0, tracking: 0.03 });
+    // both rows centred on the page (they were set from the left margin and one fitted wider: neither centred nor flush)
+    print(c, BUILD.plate.fig, { x: 110, y: 1106, w: W - 220, h: 52 }, { id: 'pc/build/plate-fig', ink, weight: 900, tracking: 0.03, align: 'center' });
+    const r = fitText(c, BUILD.plate.caption, { x: 110, y: 1166, w: W - 220, h: 54 }, { id: 'pc/build/plate-cap', family: FACE.label, weight: 500, maxSize: 46, minSize: 18, upper: true, maxLines: 1, padding: 0, tracking: 0.03, align: 'center' });
     c.fillStyle = ink;
     drawFitted(c, r);
     const [rc] = mkCanvas(W, H);
@@ -616,20 +617,6 @@ export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: 
   const pxPerS = o.feed * pxPerM;
   const scroll = o.now * o.feed;
   drawChartPaper(c, w, h, scroll);
-  // the scale words, printed along the paper every REPEAT px (they move down with it)
-  const REPEAT = 520;
-  const off = ((scroll * pxPerM) % REPEAT + REPEAT) % REPEAT;
-  for (let y = off - REPEAT; y < h + REPEAT; y += REPEAT) {
-    const row = () => {
-      print(c, BUILD.chart.title, { x: w * 0.3, y: y + 8, w: w * 0.4, h: 30 }, { id: 'pc/build/chart-title', ink: 'rgba(160,60,50,0.75)', align: 'center', tracking: 0.14 });
-      print(c, BUILD.chart.low, { x: w * 0.02, y: y + 8, w: w * 0.16, h: 30 }, { id: 'pc/build/chart-low', ink: 'rgba(160,60,50,0.75)', align: 'left' });
-      print(c, BUILD.chart.high, { x: w * 0.82, y: y + 8, w: w * 0.16, h: 30 }, { id: 'pc/build/chart-high', ink: 'rgba(160,60,50,0.9)', align: 'right', weight: 900 });
-    };
-    // a row riding past the recorder's window edge is printed on paper that runs on beyond it: each word still fits its
-    // own print box, only the box is off the visible canvas, so it's kept out of the fit audit
-    if (y + 8 >= 0 && y + 38 <= h) row();
-    else withoutTextAudit(row);
-  }
   const penY = o.penRow * h;
   c.save();
   c.lineJoin = 'round';
@@ -645,7 +632,8 @@ export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: 
   // pen 1: the power, in violet-red ink (with a faint wet edge)
   c.globalAlpha = 1;
   const ink = o.inks?.[0] ?? '#6E1A36';
-  for (const [alpha, lw] of [[0.25, 0.014], [1, 0.0075]] as const) {
+  // a heavy felt tip: the shot is seconds long and the curve is the whole message (sweep 8: 0.0075 of the width read thin)
+  for (const [alpha, lw] of [[0.22, 0.026], [1, 0.0135]] as const) {
     c.globalAlpha = alpha;
     const col = ink;
     c.strokeStyle = col;
@@ -661,6 +649,12 @@ export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: 
     c.stroke();
   }
   c.restore();
+  // the scale's words, on the recorder's header plate over the pen rail (sweep 8: printed along the paper, they rode down
+  // under the pen's curve, which ran straight through REACTOR POWER)
+  const plateY = penY - 150;
+  print(c, BUILD.chart.title, { x: w * 0.3, y: plateY, w: w * 0.4, h: 62 }, { id: 'pc/build/chart-title', ink: 'rgba(120,38,30,1)', align: 'center', tracking: 0.14, weight: 800 });
+  print(c, BUILD.chart.low, { x: w * 0.06, y: plateY, w: w * 0.2, h: 62 }, { id: 'pc/build/chart-low', ink: 'rgba(120,38,30,1)', align: 'left', weight: 800 });
+  print(c, BUILD.chart.high, { x: w * 0.74, y: plateY, w: w * 0.2, h: 62 }, { id: 'pc/build/chart-high', ink: 'rgba(120,38,30,1)', align: 'right', weight: 900 });
 }
 
 // ---------------------------------------------------------------- tags and plates
@@ -704,7 +698,9 @@ export function engravedPlate(text: string, o: { id: string; w?: number; h?: num
     c.bezierCurveTo(w * 0.3, y + (h2(i, 9) - 0.5) * h, w * 0.6, y - (h2(i, 11) - 0.5) * h, w, y + (h2(i, 13) - 0.5) * h * 0.5);
     c.stroke();
   }
-  const r = fitText(c, text, { x: 0, y: 0, w, h }, { id: o.id, family: FACE.label, weight: o.weight ?? 700, maxSize: h * 0.62, minSize: 10, upper: true, align: 'center', maxLines: 1, tracking: 0.12, padding: h * 0.16 });
+  // (the words keep clear of the screws: BRAKE RODS COMING DOWN ran under both, 167.5-170)
+  const padX = h * 0.6;
+  const r = fitText(c, text, { x: padX, y: 0, w: w - 2 * padX, h }, { id: o.id, family: FACE.label, weight: o.weight ?? 700, maxSize: h * 0.62, minSize: 10, upper: true, align: 'center', maxLines: 1, tracking: 0.12, padding: h * 0.16 });
   // the engraving: a dark lip above (the cut's shadow), then the white core
   c.fillStyle = 'rgba(0,0,0,0.85)';
   c.save();

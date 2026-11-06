@@ -299,6 +299,48 @@ export function flickerOn(t: number, tStart: number, seed = 0) {
   return 0.04;
 }
 
+/**
+ * The lit lens of every panel lamp (sweep 8): a jewel, not a flat disc. An indicator lamp's lens is pressed glass with a
+ * small bulb behind it, so it's hottest over the filament and falls off to the glass's own colour at the rim, cut into
+ * rings and facets that catch the light. Without this the emissive was uniform and blew out to a flat cream disc in every
+ * close-up (88.5, 91, 163, 192, 201). The lens's UVs run round it (u) and from rim to pole (v). `LENS_GLOW`: the
+ * brightness at the filament and the rim (the material's emissive scales both), the hot core's reach (0..1 from the
+ * pole), the ring and facet counts and how much they cut.
+ */
+export const LENS_GLOW = { hot: 1, rim: 0.3, core: 0.62, rings: 11, facets: 64, ringCut: 0.1, facetCut: 0.1 };
+let lensGlow: THREE.CanvasTexture | null = null;
+function lensGlowTex() {
+  if (lensGlow) return lensGlow;
+  const w = 512, h = 256;
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d')!;
+  const im = c.createImageData(w, h);
+  const G = LENS_GLOW;
+  for (let y = 0; y < h; y++) {
+    // canvas y 0 is the texture's v = 1: the pole
+    const fromPole = y / (h - 1);
+    const core = Math.exp(-Math.pow(fromPole / G.core, 2) * 2.4);
+    const ring = 0.5 + 0.5 * Math.cos(fromPole * G.rings * Math.PI * 2);
+    for (let x = 0; x < w; x++) {
+      const facet = Math.abs(((x / w) * G.facets + (y % 2 ? 0 : 0)) % 1 - 0.5) * 2;
+      // the facets only show away from the filament, where the glass isn't washed out by it
+      const cut = (1 - G.ringCut * Math.pow(ring, 3)) * (1 - G.facetCut * (1 - facet) * (1 - core));
+      const v = (G.rim + (G.hot - G.rim) * core) * cut;
+      const i = (y * w + x) * 4;
+      const b = Math.round(255 * Math.min(1, Math.max(0, v)));
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = b;
+      im.data[i + 3] = 255;
+    }
+  }
+  c.putImageData(im, 0, 0);
+  lensGlow = new THREE.CanvasTexture(cv);
+  lensGlow.colorSpace = THREE.SRGBColorSpace;
+  lensGlow.anisotropy = 4;
+  return lensGlow;
+}
+
 /** A calm strike for a lamp that fills much of the frame (photosensitivity, mv-flash 2026-10-26): flickerOn's three
  *  blinks in 0.6 s read as 3.5 flashes a second when the lamp is most of the picture. Here the tube catches ONCE (a
  *  soft ping to `ping` for `hold` s), sinks back to a faint `low` glow, and from `swellAt` s swells on over
@@ -2086,11 +2128,11 @@ export class PcRoom {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     parent.add(g);
-    const bez = this.addMesh(new THREE.CylinderGeometry(r * 1.35, r * 1.45, r * 0.6, 24), M.chrome, g, 0, 0, r * 0.3);
+    const bez = this.addMesh(new THREE.CylinderGeometry(r * 1.35, r * 1.45, r * 0.6, 72), M.chrome, g, 0, 0, r * 0.3);
     bez.rotation.x = Math.PI / 2;
     const col = new THREE.Color(color);
-    const mat = new THREE.MeshPhysicalMaterial({ color: col.clone().multiplyScalar(0.25), emissive: col, emissiveIntensity: 0, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
-    const lens = this.addMesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat, g, 0, 0, r * 0.55);
+    const mat = new THREE.MeshPhysicalMaterial({ color: col.clone().multiplyScalar(0.25), emissive: col, emissiveIntensity: 0, emissiveMap: lensGlowTex(), roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
+    const lens = this.addMesh(new THREE.SphereGeometry(r, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), mat, g, 0, 0, r * 0.55);
     lens.rotation.x = Math.PI / 2;
     lens.scale.set(1, 0.55, 1);
     const wp = new THREE.Vector3();

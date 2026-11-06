@@ -87,6 +87,10 @@ export const SHARED = {
     next: 'continued in No. 15 · LEAD INTO GOLD',
     title: 'PROMPT CRITICAL · No. 14',
     sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',
+    /** the two engraved dials on the card: the reactor's (with its red line), the AI mind's (none, only a question) */
+    dialReactor: 'REACTOR',
+    dialMind: 'AI MIND',
+    dialUnknown: '?',
   },
 };
 
@@ -433,7 +437,8 @@ export const V3 = {
    * profitable office worker and explosive progress is narrow, and nobody knows where it lies).
    */
   chart: {
-    legend: { blue: 'BLUE PEN · HOW SMART', red: 'RED PEN · WHAT THEY CAN DO' },
+    /** the tags riding on the pens' carriages: each pen says what it writes */
+    legend: { blue: 'HOW SMART', red: 'WHAT THEY CAN DO' },
     scaleLow: 'LESS',
     scaleHigh: 'MORE',
     /** pencilled on the paper beside the flat lines, oldest first */

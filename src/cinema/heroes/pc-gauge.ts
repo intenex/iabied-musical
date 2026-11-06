@@ -90,6 +90,9 @@ export const GAUGE = {
 /** the dial glass's direct-light response: specular, clearcoat and its roughness (low and soft: no glare disc in macro) */
 export const DIAL_GLASS = { spec: 0, coat: 0.25, coatRough: 0.22 };
 
+/** the red line's length, as a share of the dial's radius, in from the rim */
+export const PAINT_LEN = 0.24;
+
 /** the scale to mount THE GAUGE in A's room (world metres per cm): 0.48 × 0.81 m on room.slots.gauge's 0.62 × 0.86 plate */
 export const ROOM_SCALE = 0.015;
 
@@ -813,7 +816,7 @@ export class PcGauge {
       case 'needleTip':
         return this.dialPoint(this.lastNeedle, GAUGE.dial.r * 0.9);
       case 'redLine':
-        return this.dialPoint(GAUGE.redLine, GAUGE.dial.r * 0.78);
+        return this.dialPoint(GAUGE.redLine, GAUGE.dial.r * 0.875);
       case 'safe':
         return new THREE.Vector3(-GAUGE.lamps.x, GAUGE.lamps.y, z + 1);
       case 'gone':
@@ -1170,8 +1173,9 @@ export class PcGauge {
     dial.add(face);
     // the red line (reactor only): a brushed stroke along the 10,065 radius, revealed from the rim inwards
     if (!this.ai) {
-      // a bold enamel stroke from the rim across the scale and in past the numerals (0.95 cm wide)
-      const len = D.r * 0.5;
+      // a bold enamel stroke from the rim across the scale, stopping short of the numerals (0.95 cm wide; sweep 8: it ran
+      // on in over 10,000 and hid the numeral's last 0 whenever the dial was close)
+      const len = D.r * PAINT_LEN;
       const geo = new THREE.PlaneGeometry(len, 0.95);
       geo.translate(-len / 2, 0, 0); // x = 0 at the rim end, extends inwards
       const ptex = paintTexture();
