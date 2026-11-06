@@ -171,6 +171,9 @@ const STILL_FROM = { land: 0.38, port: 0.44 };
 const WIDEN_LEAD = 0.3;
 const STILL_CALM = { lead: 0.0, land: 0.05 };
 const CRANE_LAND = 0.4;
+/** the pull back's end, the whole of it (sweep 8: from further out a small lit thing in the middle of a black frame): the
+ *  ring filling the frame, the ladder rising out of it against a lit lid (`lid`, ld-night cloudLit) */
+const WIDEN_TO = { y: 8.0, z: -20.5, py: 8.8, pz: -17.5, lid: 2.4 };
 /** the closing shot, "If anyone gets to the top, everybody's done" (sweep 8: half the frame was empty black beside the
  *  ladder): low in front of the crew, looking up the whole ladder, one slow tilt, the rungs converging into the lit lid
  *  (`CRANE_LID`) with the far TOP RUNG? sputtering where they vanish. x, y0..y1, z0..z1 ladder-local; `aim` how far the
@@ -493,12 +496,13 @@ const section: CinemaSection = {
         const e = ease(t, T.nation - WIDEN_LEAD, T.still1 - 0.05);
         const top = world.local(0, RING_TOP, RING_Z);
         const a = portrait ? V(0, top.y - 3.6, top.z + 26 - 0.8 * e1) : V(0, top.y - 2.8, top.z + 19.5 - 0.8 * e1);
-        const b = portrait ? V(0, 9.4, -14.5) : V(0, 9.0, -15.5);
+        const b = portrait ? V(0, WIDEN_TO.py, WIDEN_TO.pz) : V(0, WIDEN_TO.y, WIDEN_TO.z);
         pos = a.lerp(b, e);
         tg = V(0, top.y - 0.4 + 0.1 * e1, top.z).lerp(portrait ? V(0, 12.2, -40) : V(0, 11.0, -40), e);
         fov = portrait ? 60 + 6 * e : 42 + 8 * e;
         ap = 0.03;
         cloudLocal = CLOUD.merge;
+        lid = 1 + (WIDEN_TO.lid - 1) * e;
         break;
       }
       case 'still': {
