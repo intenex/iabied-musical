@@ -119,7 +119,7 @@ const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 5, rise: 3, drop: 
 const SHEET = { rest: 0.0095, free: [0.75, 1.5] as [number, number], fold: 0.04, crease: 0.012, pull: 0.012, scale: [0.6, 0.18] as [number, number], slub: 0.1 };
 
 /** a starting grade for the room shots */
-export const ROOM_GRADE = { grain: 0.1, halation: 0.35, bloom: 0.42, vignette: 0.5, aberration: 0.5, contrast: 1.1, lift: [0.002, 0.002, 0.006] as [number, number, number] };
+export const ROOM_GRADE = { grain: 0.06, halation: 0.22, bloom: 0.26, vignette: 0.45, aberration: 0.22, contrast: 1.08, lift: [0.002, 0.002, 0.005] as [number, number, number] };
 
 export type PoseName = 'held' | 'lying' | 'sheets' | 'faceDown';
 
@@ -806,14 +806,16 @@ export class MnPhone {
     const wood = new THREE.MeshStandardMaterial({ color: lin('#17131A'), roughness: 0.6, envMap: this.cin.envMap, envMapIntensity: 0.02 });
     const table = new THREE.Mesh(new THREE.BoxGeometry(5, 6, 4.5), wood);
     table.position.set(-13, 0, -12);
-    this.room.add(table);
+    // (they go with the 3D window set: in the shots that use NightWindow, whose room has its own furniture, this table
+    // and lamp stood in the window's lights as a black cut-out)
+    this.winSet.add(table);
     const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 0.4, 32), wood);
     lampBase.position.set(-13, 3.2, -12.5);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 12), wood);
     stem.position.set(-13, 5, -12.5);
     const shade = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.7, 2.2, 40, 1, true), new THREE.MeshStandardMaterial({ color: lin('#2A2430'), roughness: 0.9, side: THREE.DoubleSide, envMap: this.cin.envMap, envMapIntensity: 0.01 }));
     shade.position.set(-13, 7.3, -12.5);
-    this.room.add(lampBase, stem, shade);
+    this.winSet.add(lampBase, stem, shade);
   }
 
   // ------------------------------------------------------------------ per frame
