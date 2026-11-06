@@ -139,7 +139,7 @@ export class TripodCam {
   private blades: THREE.Mesh[] = [];
   private plunger: THREE.Mesh;
   private key!: THREE.Object3D;
-  private cable!: THREE.Mesh;
+  private releaseParts: THREE.Object3D[] = [];
   private plungerY = 0;
   private flashMat: THREE.MeshBasicMaterial;
   private groundMat: THREE.MeshBasicMaterial;
@@ -379,7 +379,7 @@ export class TripodCam {
       pts.push(new THREE.Vector3(sock.x + 0.16 * u + Math.sin(u * Math.PI) * 0.06, sock.y - 0.5 * Math.sin(u * Math.PI * 0.85) - 0.06 * u, sock.z + 0.22 * u));
     }
     const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.0035, 6), blackM);
-    this.cable = cable;
+    this.releaseParts.push(cable);
     G.add(cable);
     const end = pts[pts.length - 1];
     const barrelP = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 14), brass);
@@ -388,6 +388,7 @@ export class TripodCam {
     this.plungerY = end.y + 0.008;
     this.plunger.position.set(end.x, this.plungerY, end.z);
     G.add(barrelP, this.plunger);
+    this.releaseParts.push(barrelP, this.plunger);
     // ---- the timer: a bakelite clockwork box on a strap round the front leg
     this.timerCv = document.createElement('canvas');
     this.timerCv.width = 512;
@@ -524,6 +525,6 @@ export class TripodCam {
     this.drawTimer(o.timer ?? '00:00:00', o.limit ?? 16, o.hand);
     this.key.rotation.y = o.wind ?? TIMER.wound;
     // (I7: out of the close-up, or the release's cable and plunger cross the hand winding the timer)
-    this.cable.visible = this.plunger.visible = o.release !== false;
+    for (const p of this.releaseParts) p.visible = o.release !== false;
   }
 }
