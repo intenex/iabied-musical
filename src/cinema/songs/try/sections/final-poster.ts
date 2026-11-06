@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { fitText, drawFitted, fontString, type FitResult } from '../../../kit/fit.ts';
+import { hasCJK } from '../../../kit/i18n.ts';
 import { seg, smooth, clamp01 } from '../../../kit/anim.ts';
 import { FT } from '../palette.ts';
 import { SHARED, FINAL } from '../copy.ts';
@@ -133,8 +134,10 @@ function placeWords(c: CanvasRenderingContext2D, W: number, H: number, layout: P
       const items = row.words.map((w) => {
         const text = SHARED.poster[w.i].toUpperCase();
         if (w.disc) return { w, text, width: cp * DISC.d, size: (cp * DISC.d * DISC.cap) / unit };
-        const k = inkOf(c, text, size);
-        return { w, text, width: k.l + k.r, size };
+        // a full-width script stands an em tall on the cap band: at the caps' size it outgrew the sheet's last row
+        const sz = hasCJK(text) ? cp : size;
+        const k = inkOf(c, text, sz);
+        return { w, text, width: k.l + k.r, size: sz };
       });
       return { items, total: items.reduce((a, x) => a + x.width, 0) + (row.gap ?? 0) * cp * (items.length - 1) };
     };
