@@ -6,6 +6,7 @@
 //       [--from s --to s] [--step 0.5] [--no-render] [--samples 3] [--crops 30] [--workers 2]
 //       [--out <dir>] [--record] [--json]
 //   npx tsx tools/mvqa/textaudit.mts --report try-3d        (rewrites the record from saved findings and marks; no browser)
+//   npx tsx tools/mvqa/textaudit.mts --recrop 13 --record   (crops for the top groups of saved findings that have none yet)
 //
 //   --video      ids (try-3d), numbers (13), comma separated, or all
 //   --no-render  hooks only (fast; no legibility, no crops): the first look after an edit
@@ -40,6 +41,7 @@
 //                  under 3:1 (2.2:1 at 72 px+) on words held over 1 s, and the median of up to 3 renders
 //   invisible      3D or prop text the hooks say is on screen but with no visible ink (hidden, unlit, or blank)
 //   small          under 14 design px (short side 1080) held over 1 s; on props it's one line per film (mostly fine print)
+//   buried         words printed on something but a hair under another surface (a stamp under the sheet it lands on)
 //   blank          a framed label texture with no text, or an empty string drawn on one
 // What it can't see: text inside shaders, images of text (a baked PNG), text whose canvas went through pixel work into a
 // new canvas with no getImageData link, a mesh bent by a custom vertex shader (the box is approximate), a texture bound
@@ -81,7 +83,7 @@ const SAMPLES = Number(opt('samples', '3'));
 const MAXCROPS = Number(opt('crops', '30'));
 const WORKERS = Number(opt('workers', '2'));
 const NO_RENDER = has('no-render');
-const RECORD = has('record');
+const RECORD = has('record') || !!opt('report');
 
 type Box = [number, number, number, number];
 interface RawF {
@@ -111,6 +113,7 @@ interface Item {
   align?: string;
 }
 interface Sample {
+  also?: string[];
   t: number;
   items: Item[];
   findings: RawF[];
@@ -183,21 +186,26 @@ function scoreRaw(f: Finding): number {
     case 'line':
       return m.over ? 20 : (54 + clamp(Number(m.lw ?? 0), 0, 12)) * durF * sizeF;
     case 'offcentre':
-      return (42 + clamp(Number(m.offPct ?? 0) * 6, 0, 34)) * durF * sizeF;
+      return (m.axis === 'y' ? 30 + clamp(Number(m.offPct ?? 0) * 2.5, 0, 42) : 42 + clamp(Number(m.offPct ?? 0) * 6, 0, 34)) * durF * sizeF;
     case 'rows':
       return (48 + clamp(Number(m.offPct ?? 0) * 7, 0, 30)) * durF * sizeF;
     case 'clip-frame':
-      return (m.surf === 'prop' ? 22 + 24 * clamp(Number(m.off ?? 0) * 2, 0, 1) : 38 + 40 * clamp(Number(m.off ?? 0) * 2, 0, 1)) * durF * sizeF;
+      // (a prop or a placard the camera crops is framing; a title or a caption cut by the frame is a mistake)
+      return (m.surf === 'prop' || m.surf === '3d' ? 22 + 24 * clamp(Number(m.off ?? 0) * 2, 0, 1) : 38 + 40 * clamp(Number(m.off ?? 0) * 2, 0, 1)) * durF * sizeF;
     case 'clip-region':
       return 28 * durF;
     case 'covered':
       return (24 + 20 * Number(m.hid ?? 0)) * durF * sizeF;
+    case 'buried':
+      return 50 * durF * sizeF;
     case 'cut-by-object':
       return (30 + 24 * Number(m.hid ?? 0)) * durF * sizeF;
     case 'contrast': {
       const thr = Number(m.thr ?? 3);
       const c = Number(m.c ?? 3);
       const onProp = m.surf === 'prop' || m.surf === '3d';
+      // (next to nothing there on a prop: it's far more often hidden, turned away or unlit than washed out)
+      if (onProp && c < 1.22) return 34 * sizeF;
       return ((onProp ? 36 : 46) + (thr - c) * 22 + (f.ly ? 8 : 0)) * sizeF;
     }
     case 'invisible':
@@ -226,6 +234,16 @@ function groupById(fs: Finding[]): Finding[] {
     out.push({ ...top, ranges, dur, t0: ranges[0][0], t1: ranges[ranges.length - 1][1] });
   }
   return out.sort((a, b) => b.score - a.score);
+}
+
+/** after the fact: a big square patch is a paper texture, not a label's ground; words far past a shape only cross it */
+function keepFinding(f: Finding) {
+  if (f.k === 'overflow') {
+    const m = /^fill rect (\d+)x(\d+)$/.exec(f.s2 ?? '');
+    if (m && Math.abs(Number(m[1]) - Number(m[2])) <= Number(m[1]) * 0.03) return false;
+    if (Number(f.m.overEm ?? 0) > 1.5) return false;
+  }
+  return true;
 }
 
 /** a merged finding's worst instance */
@@ -543,6 +561,8 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
         if (!list) continue;
         const tr = list.find((k) => t >= k.t0 - 0.01 && t <= k.t1 + 0.01);
         if (!tr) continue;
+        // (a blackout or a fade: nothing on screen is readable, and nothing is meant to be)
+        if (Math.max((it as any).lInk, (it as any).lBg) < 0.012) continue;
         (tr.measures ??= []).push(it.c);
         (tr.log ??= []).push([t, it.c, (it as any).lInk, (it as any).lBg]);
         tr.cw = Math.min(tr.cw ?? Infinity, it.cw);
@@ -560,15 +580,18 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
     }
     // second opinions for the low ones
     const thrOf = (tr: Track) => (median(tr.ems) >= 72 ? 2.2 : 3);
-    const lows = held.filter((tr) => tr.measures?.length && median(tr.measures) < thrOf(tr));
+    // (the words people must read first, largest first; a low reading may be a flash or a cut at that instant)
+    const rank = (tr: Track) => (tr.surf === 'hud' || tr.surf === 'glow' ? 0 : 1e4) - median(tr.ems);
+    const lows = held.filter((tr) => tr.measures?.length && median(tr.measures) < thrOf(tr)).sort((a, b) => rank(a) - rank(b));
     const again = new Set<number>();
-    for (const tr of lows.slice(0, 80)) {
+    for (const tr of lows) {
+      if (again.size >= 90) break;
       const good = tr.times.filter((_, i) => tr.alphas[i] >= tr.amax * 0.8);
       const g = good.length ? good : tr.times;
       again.add(g[Math.floor(g.length * 0.35)]);
       again.add(g[Math.floor(g.length * 0.6)]);
     }
-    const list = [...again].sort((a, b) => a - b).slice(0, 80);
+    const list = [...again].sort((a, b) => a - b);
     for (const t of list) {
       try {
         take(t, await measureAt(t));
@@ -578,6 +601,10 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
     }
     for (const tr of held) {
       if (!tr.measures?.length) continue;
+      // (the read-along's glow pass: its crisp copy on the HUD is what's read)
+      if (tr.surf === 'glow' && tr.ly) continue;
+      // (fine print on a prop is listed once, in small-prop)
+      if (tr.surf === 'prop' && median(tr.ems) < 14) continue;
       const c = median(tr.measures);
       tr.c = c;
       const thr = thrOf(tr);
@@ -588,13 +615,12 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
     log(`${nRenders} renders, ${((performance.now() - T0) / 1000).toFixed(0)} s`);
   }
   const ignores = ignoreRules(video);
-  const findings = groupById([...mergeFindings(video, aspect, samples, ignores), ...extra.filter((f) => !ignores.some((r) => r.test(`${f.k}|${f.s}|`)))]);
+  const findings = groupById([...mergeFindings(video, aspect, samples, ignores), ...extra.filter((f) => !ignores.some((r) => r.test(`${f.k}|${f.s}|`)))]).filter(keepFinding);
   // ---- crops
   if (!NO_RENDER && MAXCROPS > 0) {
     const dir = cropDir(video);
     mkdirSync(dir, { recursive: true });
-    const seen = new Set<string>();
-    const pick = findings.filter((f) => f.k !== 'small-prop' && !seen.has(f.id) && (seen.add(f.id), true)).slice(0, MAXCROPS);
+    const pick = pickForCrops(findings, MAXCROPS);
     // in time order: consecutive crops on one frame re-render once
     for (const f of pick.slice().sort((a, b) => a.tw - b.tw)) {
       const label = `${video} ${aspect} ${f.tw.toFixed(2)}s ${f.k} ${f.s.slice(0, 40)}`;
@@ -609,7 +635,60 @@ async function job(browser: any, video: string, aspect: string, log: (s: string)
     }
   }
   await page.close().catch(() => {});
-  return { findings, nSamples: samples.length, nRenders, secs: (performance.now() - T0) / 1000, words: tracks.length, seen: [...new Set(tracks.map((k) => norm(k.s)))] };
+  return { findings, nSamples: samples.length, nRenders, secs: (performance.now() - T0) / 1000, words: tracks.length, seen: [...new Set([...tracks.map((k) => norm(k.s)), ...samples.flatMap((x) => (x.also ?? []).map(norm))])] };
+}
+
+/** which findings get a crop: one per kind and call site first (a dozen words from one drawing are one thing to look at), best first */
+const groupKey = (f: Finding) => {
+  if (f.k === 'overlap') return `overlap|${f.src ?? ''}|${f.src2 ?? norm(f.s2 ?? '').slice(0, 10)}`;
+  if (f.src) return `${f.k}|${f.src}`;
+  return `${f.k}|${f.m.surf ?? ''}`;
+};
+function pickForCrops(findings: Finding[], max: number) {
+  const seen = new Set<string>();
+  const first: Finding[] = [];
+  const rest: Finding[] = [];
+  for (const f of findings) {
+    if (f.k === 'small-prop') continue;
+    const key = groupKey(f);
+    if (seen.has(key)) rest.push(f);
+    else {
+      seen.add(key);
+      first.push(f);
+    }
+  }
+  return [...first, ...rest].slice(0, max);
+}
+
+/** crops for findings already saved (--recrop NN[,NN]): the top groups that have none yet */
+async function recrop(video: string, browser: any) {
+  const dir = cropDir(video);
+  for (const aspect of ['landscape', 'portrait']) {
+    const p = join(dir, `findings-${aspect}.json`);
+    if (!existsSync(p)) continue;
+    const j = JSON.parse(readFileSync(p, 'utf8')) as JobResult;
+    const have = new Set(j.findings.filter((f) => f.crop && existsSync(f.crop)).map(groupKey));
+    const pick = pickForCrops(j.findings, 400).filter((f) => !have.has(groupKey(f)) && !have.has(`#${f.id}`));
+    const seen = new Set<string>();
+    const list = pick.filter((f) => !seen.has(groupKey(f)) && (seen.add(groupKey(f)), true)).slice(0, MAXCROPS);
+    if (!list.length) continue;
+    const [w, h] = aspect === 'portrait' ? [1080, 1920] : [1920, 1080];
+    const { page } = await openPage(browser, video, w, h);
+    for (const f of list.slice().sort((a, b) => a.tw - b.tw)) {
+      const label = `${video} ${aspect} ${f.tw.toFixed(2)}s ${f.k} ${f.s.slice(0, 40)}`;
+      try {
+        const b64 = (await page.evaluate(async ([t, box, box2, label]: [number, Box, Box | null, string]) => (window as any).__ta.crop(t, box, box2, 6, label), [f.tw, f.box, f.box2 ?? null, label])) as string;
+        const file = join(dir, `${f.id}-${aspect[0]}-${f.tw.toFixed(2)}.jpg`);
+        writeFileSync(file, Buffer.from(b64, 'base64'));
+        f.crop = file;
+      } catch (e) {
+        console.error(`crop ${f.id}: ${String(e).split('\n')[0].slice(0, 120)}`);
+      }
+    }
+    writeFileSync(p, JSON.stringify(j));
+    await page.close().catch(() => {});
+    console.log(`${video} ${aspect}: ${list.length} more crops`);
+  }
 }
 
 // ---------------------------------------------------------------- output
@@ -657,6 +736,9 @@ function metricLine(f: Finding) {
     case 'cut-by-object':
     case 'covered':
       bits.push(`${Math.round(Number(m.hid) * 100)}% hidden`);
+      break;
+    case 'buried':
+      bits.push(`under a surface ${Number(m.gap * 100).toFixed(2)}% of the distance in front of it`);
       break;
     case 'contrast':
       bits.push(`${Number(m.c).toFixed(2)}:1 (worst ${Number(m.cw).toFixed(2)})`, `${m.n} renders`);
@@ -711,7 +793,12 @@ function writeRecord(video: string) {
     const p = join(dir, `findings-${aspect}.json`);
     if (!existsSync(p)) continue;
     const j = JSON.parse(readFileSync(p, 'utf8')) as JobResult & { sha?: string };
-    all.push(...j.findings);
+    // (scored afresh: a record rewritten after tuning the ranks needs no re-run)
+    for (const f of j.findings) {
+      f.score = scoreOf(f);
+      f.sev = sevOf(f.score);
+    }
+    all.push(...j.findings.filter(keepFinding));
     seen.push(...(j.seen ?? []));
     meta.push(`${aspect}: ${j.nSamples} samples, ${j.nRenders} renders, ${Math.round(j.secs)} s, ${j.words} word tracks${j.sha ? `, at ${j.sha}` : ''}`);
   }
@@ -765,6 +852,22 @@ async function main() {
     for (const v of list) console.log(v, writeRecord(v));
     return 0;
   }
+  if (opt('recrop')) {
+    const list = opt('recrop') === 'all' ? FILMS.map((f) => f[2]) : opt('recrop').split(',').map(resolveVideo);
+    const queue = list.slice();
+    await Promise.all(
+      Array.from({ length: Math.max(1, WORKERS) }, async () => {
+        const browser = await launch();
+        for (;;) {
+          const v = queue.shift();
+          if (!v) break;
+          await recrop(v, browser).catch((e) => console.error(`recrop ${v}: ${String(e).split('\n')[0]}`));
+        }
+        await browser.close().catch(() => {});
+      }),
+    );
+    return 0;
+  }
   if (opt('dump')) {
     // debugging: the display lists at a time (--dump <t> [--grep regex])
     const v = resolveVideo(opt('video'));
@@ -773,7 +876,9 @@ async function main() {
     const browser = await launch();
     const { page } = await openPage(browser, v, w, h);
     const r = await page.evaluate(async ([t, g]: [number, string]) => (window as any).__ta.dump(t, g), [Number(opt('dump')), opt('grep', '')]);
+    console.log('=====DUMP');
     console.log(JSON.stringify(r, null, 1));
+    console.log('=====END');
     if (has('measure')) {
       for (const tt of (opt('measure') || opt('dump')).split(',').map(Number)) {
         const q = (await page.evaluate(async ([t, n]: [number, number]) => (window as any).__ta.measure(t, n), [tt, SAMPLES])) as { measured: any[] };
