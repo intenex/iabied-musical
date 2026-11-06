@@ -47,6 +47,7 @@ The film used to be a white hall in flat light: no blacks, no drama, nothing for
 - **The town's people (v2-panel `FOLK`, ch1 `FOLK_AT`):** on chorus 1's held "And win", city B's people come out in front of it, one by one, where the flames were unpicked.
 - **The narrator and the prayer's read-along are upright (`woolUp`, look.ts, prayer `lyrics`):** in the heavy italic an l read as an f ("faunch"), a b as a 6. The narrator is madder, the skeptic walnut: they differ by colour.
 - **SHE LIVED is larger (v1-panel `P4.lived`, its `maxCap`, `width`).**
+- **The IF's contours (wl-frame-plan):** by winding: with the first is more letter, against it a hole. Fraunces' F is two overlapping contours; read as a hole, its middle arm stayed bare. The sun's gilt stops at the F (`clear`): across its counter it read as cracks.
 - **Lines don't stack (look.ts `clearFirst`; bridge `goneBy`):** a line sung straight into the next swaps in place on its band. See docs/09-lyrics.md › clearFirst.
 - **Panel 7's exposure (bridge `KEY`):** down a little, its colours were pale in the sun.
 

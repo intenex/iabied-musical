@@ -60,8 +60,8 @@ const RACERS = [
 ] as const;
 
 /** humanity on the hill: how many, their span along the hill from its west end (m), their standing height (m), how far
- *  above the hill's lower edge their feet are (m), and the cheer's arm (rad) */
-export const PEOPLE = { n: 13, x0: 0.012, x1: 0.325, h: 0.056, foot: 0.002, arm: 2.1 };
+ *  above the hill's lower edge their feet are (m), the cheer's arm (rad), and how far they keep from the parked needle (m) */
+export const PEOPLE = { n: 13, x0: 0.012, x1: 0.302, h: 0.056, foot: 0.002, arm: 2.1, clear: 0.013 };
 /** the racers' size (horse length, m) and how far below the caption they keep */
 export const RACE = { len: 0.118, n: 4 };
 
@@ -140,23 +140,43 @@ export async function lastPlan(words: LastWords) {
   add(inkItems([hl.top], 'last.hills.ink', X, 0.0008));
   items.push({ kind: 'laid', color: C.hills, id: 'last.hills.st.band', poly: hl.band.map(X), angle: 0.0, couch: WL.sage });
   items.push({ kind: 'stem', color: C.line, id: 'last.hills.st.line', path: hl.top.map(X) });
+  // the IF's letterforms, known before the sun so its gilt can stop at the F (below)
+  const ifs = await ifOutlines(words.if, m(L.ifBox.x + L.W / 2), m(L.ifBox.y + L.H / 2), m(L.ifBox.cap));
   const sp = sunArt(L);
   add(inkItems([sp.disc, ...sp.rays], 'last.sun.ink', X, 0.0007));
   // the sun: a ring of couched gilt (the disc's interior left bare, so the real sun can shine through it) and its rays
   const ring = ellipse(L.sun.x, L.sun.y, L.sun.r, L.sun.r, 64).filter(([, y]) => y >= L.sun.y - 0.2);
-  items.push({ kind: 'gilt', color: C.gold, id: 'last.sun.st.ring', path: ring.map(X) });
+  // the sun's gilt stops at the F: laid across its open counter it read as cracks in the letter
+  const fBox = { x0: ifs[ifs.length - 1].x0, x1: ifs[ifs.length - 1].x1, y0: m(L.ifBox.y + L.H / 2), y1: m(L.ifBox.y + L.H / 2) + m(L.ifBox.cap) };
+  const clear = (path: P2[]) => {
+    const runs: P2[][] = [];
+    let run: P2[] = [];
+    for (const p of path) {
+      const inside = p[0] > fBox.x0 && p[0] < fBox.x1 && p[1] > fBox.y0 && p[1] < fBox.y1;
+      if (inside) {
+        if (run.length > 1) runs.push(run);
+        run = [];
+      } else run.push(p);
+    }
+    if (run.length > 1) runs.push(run);
+    return runs;
+  };
+  clear(ring.map(X)).forEach((path, i) => items.push({ kind: 'gilt', color: C.gold, id: `last.sun.st.ring.${i}`, path }));
   const ring2 = ellipse(L.sun.x, L.sun.y, L.sun.r * 0.84, L.sun.r * 0.84, 56).filter(([, y]) => y >= L.sun.y - 0.2);
-  items.push({ kind: 'gilt', color: C.gold, id: 'last.sun.st.ring2', path: ring2.map(X) });
-  sp.rays.forEach((r, i) => items.push({ kind: 'gilt', color: C.gold, id: `last.sun.st.ray.${i}`, path: r.map(X) }));
+  clear(ring2.map(X)).forEach((path, i) => items.push({ kind: 'gilt', color: C.gold, id: `last.sun.st.ring2.${i}`, path }));
+  sp.rays.forEach((r, i) => clear(r.map(X)).forEach((path, j) => items.push({ kind: 'gilt', color: C.gold, id: `last.sun.st.ray.${i}.${j}`, path })));
 
   // ---- the IF: inked outline (the plan), then couched gold (laid gilt couched with madder silk, a gilt outline)
-  const ifs = await ifOutlines(words.if, m(L.ifBox.x + L.W / 2), m(L.ifBox.y + L.H / 2), m(L.ifBox.cap));
   ifs.forEach((g, gi) => {
     g.polys.forEach((poly, pi) => items.push({ kind: 'ink', color: C.ink, id: `last.if.ink.${gi}.${pi}`, path: [...poly, poly[0]], width: 0.0008 }));
   });
   ifs.forEach((g) => {
-    const [outer, ...holes] = g.polys;
-    items.push({ kind: 'laid', color: C.gold, id: `last.if.st.${g.ch}.fill`, poly: outer, holes, angle: Math.PI / 2, couch: C.couch, metal: true } as Stitch);
+    // a contour wound against the first is a hole; one wound with it is more letter (Fraunces' F is its body and, overlapping it, its middle arm: read as a hole, the arm was left bare)
+    const area = (poly: P2[]) => poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0);
+    const sign = Math.sign(area(g.polys[0]));
+    const solids = g.polys.filter((poly) => Math.sign(area(poly)) === sign);
+    const holes = g.polys.filter((poly) => Math.sign(area(poly)) !== sign);
+    solids.forEach((outer, i) => items.push({ kind: 'laid', color: C.gold, id: `last.if.st.${g.ch}.fill.${i}`, poly: outer, holes, angle: Math.PI / 2, couch: C.couch, metal: true } as Stitch));
     for (const [pi, poly] of g.polys.entries()) items.push({ kind: 'gilt', color: C.gold, id: `last.if.st.${g.ch}.line${pi}`, path: poly, closed: true });
   });
 
@@ -167,7 +187,10 @@ export async function lastPlan(words: LastWords) {
   const sunX = m(L.sun.x + L.W / 2);
   const order = [...Array(PEOPLE.n).keys()].sort((a, b) => Math.abs(hx(a / (PEOPLE.n - 1)) - sunX) - Math.abs(hx(b / (PEOPLE.n - 1)) - sunX));
   order.forEach((i, rank) => {
-    const x = hx(i / (PEOPLE.n - 1));
+    // nobody stands where the parked needle's thread runs
+    const x0 = hx(i / (PEOPLE.n - 1));
+    const nx = m(L.needle.inX + L.W / 2);
+    const x = Math.abs(x0 - nx) < PEOPLE.clear ? nx + PEOPLE.clear * (x0 >= nx ? 1 : -1) : x0;
     const child = i % 4 === 2;
     const cheer = { ...pose('raiseHigh'), arm: [PEOPLE.arm, 0.25] as [number, number] };
     const fig = figure({ role: child ? 'child' : 'citizen', seed: 300 + i, pose: i % 2 ? cheer : 'raise', id: `last.people.${String(rank).padStart(2, '0')}`, height: PEOPLE.h * (1 + (((i * 7) % 5) - 2) * 0.03), wobble: 0.003, facing: x < sunX ? 1 : -1, skin: WL.buff });
