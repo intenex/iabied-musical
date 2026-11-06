@@ -847,7 +847,6 @@ const REAL_RIG = {
 };
 /** the sleeves: where the cuff sits (m from the wrist), the section at the cuff and far along */
 const REAL_SLEEVE = { at: 0.05, r0: [0.0262, 0.0355] as [number, number], r1: [0.05, 0.056] as [number, number] };
-const legacyRoll = (a: number) => a;
 
 function realPose(P: HandPose, kindRig: HandRig, mirror: boolean): RH.HandPose {
   const fingers = FINGERS.map((f, i) => {
@@ -862,7 +861,6 @@ function realPose(P: HandPose, kindRig: HandRig, mirror: boolean): RH.HandPose {
   const D = RH.ANATOMY.digits[4];
   RH.solveThumbTo(out, target, undefined, [D.len[2] - D.r[3], 0]);
   void mirror;
-  void legacyRoll;
   return out;
 }
 
@@ -1007,6 +1005,8 @@ export class Hand {
 }
 
 const _UP = new THREE.Vector3(0.1, 1, 0.2);
+/** the gods' porcelain albedo on the real hand (a glaze over a dark tint; brighter blew out under the card rig) */
+const GOD_PORCELAIN_REAL = 0.3;
 
 /** the real hand for a kind: its skin and its sleeve */
 function buildReal(kind: HandKind, o: HandOpts) {
@@ -1023,7 +1023,7 @@ function buildReal(kind: HandKind, o: HandOpts) {
   }
   // the gods: glazed porcelain in the god's tint (or plain marble), its sleeve the same tint in velvet
   const t = o.tint ?? [0.8, 0.8, 0.8];
-  const col = new THREE.Color().setRGB(0.5 * 0.86 + 0.5 * t[0], 0.5 * 0.83 + 0.5 * t[1], 0.5 * 0.77 + 0.5 * t[2]);
+  const col = new THREE.Color().setRGB(GOD_PORCELAIN_REAL * (0.5 * 0.86 + 0.5 * t[0]), GOD_PORCELAIN_REAL * (0.5 * 0.83 + 0.5 * t[1]), GOD_PORCELAIN_REAL * (0.5 * 0.77 + 0.5 * t[2]));
   const r = RH.RealHand.make({ look: { skin: col.getHex(), veins: 0, env: 0.5 } });
   r.mat.roughness = 0.3;
   r.mat.clearcoat = 0.7;

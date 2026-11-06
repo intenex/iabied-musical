@@ -838,6 +838,11 @@ export function skinMaterial(o: SkinOpts = {}) {
             gTint = mix(gTint, bed, gNail);
             gTint = mix(gTint, vec3(1.06, 0.95, 0.9), lun * 0.6);
             gTint = mix(gTint, vec3(1.14, 1.08, 0.98), free_);
+            #ifdef SKIN_DETAIL
+            // the plate reads as a plate: the fold round it darker, the bed a touch paler than the skin
+            gTint *= mix(vec3(1.0), vec3(0.7, 0.58, 0.56), clamp(fold * smoothstep(0.1, 0.4, dors), 0.0, 1.0) * 0.6);
+            gTint *= mix(vec3(1.0), vec3(1.1, 1.04, 1.02), gNail);
+            #endif
           }
           // ---- joints: dorsal knuckle wrinkles, palm-side creases (in the joint's own frame)
           #ifdef SKIN_DETAIL

@@ -50,7 +50,7 @@ const PROFILE = {
   tipPad: 0.2,
 };
 /** the thumb's section: wider and flatter than a finger's */
-const THUMB_PROFILE = { width: 1.0, depth: 0.88 };
+const THUMB_PROFILE = { width: 0.93, depth: 0.86 };
 
 /** the web between neighbouring fingers: how far up the proximal bone (m past the knuckle), how far toward the palm, its radius */
 const WEB = { along: 0.021, volar: 0.0052, r: 0.0041, k: 0.0048 };
@@ -608,6 +608,14 @@ export const HAND_LOOKS = {
     ],
   },
 } satisfies Record<string, HandLook>;
+
+/** a point on the palm's surface (its palm side) at (x along the palm, z across it), hand frame: the palm never deforms, so any pose */
+export function palmSurface(x: number, z: number) {
+  const f = realField(BIND_POSE()).sdf;
+  const p = new THREE.Vector3(x, 0, z);
+  for (let k = 0; k < 120 && f(p.x, p.y, p.z) < 0; k++) p.y -= 0.0004;
+  return p;
+}
 
 let geoCache: THREE.BufferGeometry | null = null;
 /** the shared bind mesh (about a second, once per page) */
