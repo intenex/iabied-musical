@@ -105,7 +105,7 @@ export function drawCouncil(book: GdBook, L: GdPage, R: GdPage) {
     setType(c, S, C.text.slice(1), { x: -6.8, y: 11.2, w: 16.4, h: 2.5 }, { id: 'gold/v2/text-a', align: 'left', valign: 'top', lines: 3, size: 0.52, lineHeight: 1.3 });
     // the rest of the paragraph runs full measure under the initial (the fitter sets both blocks at one size)
     ground(c, S, -9.6, 9.6, K.rowY, 1.8, 2);
-    setType(c, S, C.rowCaption, { x: K.rowCap.x, y: K.rowY - 1.6, w: K.rowCap.w, h: 0.75 }, { italic: true, id: 'gold/v2/row-cap', lines: 1, align: 'center' });
+    setType(c, S, C.rowCaption, { x: K.rowCap.x, y: K.rowY - 1.6, w: K.rowCap.w, h: 0.85 }, { italic: true, id: 'gold/v2/row-cap', lines: 1, align: 'center' });
     // a catchword and a signature at the foot
     setType(c, S, 'G 3', { x: -2, y: -14.2, w: 4, h: 0.5 }, { id: 'gold/v2/sig', lines: 1 });
   });

@@ -132,6 +132,8 @@ export interface Stage {
 }
 
 const RED = INKC.black;
+/** the audience strip's deep glaze (paint, below) */
+const AUDIENCE_GLAZE = { color: '#3A2C22', alpha: 0.86 };
 /** how far above its pin a slogan's slip appears before it drops on (cm) */
 const SLIP_DROP = 1.3;
 /** the bosses turn a little toward the candle (gd-c: square to the reader they read grey) */
@@ -870,6 +872,9 @@ export async function buildStage(book: GdBook, right: GdPage, left: GdPage): Pro
         const col = [GD.verdigris, GD.vermilion, GD.ochre, '#7A6A55'][i % 4];
         G.washPath(c, S, G.rectPts(x - 1.2, -AU.h / 2, x + 1.2, -AU.h / 2 + 1.0), col, { alpha: 0.57, stray: 0.1, seed: 70 + i });
       }
+      // (sweep 8) the audience in the dark of the house: a deep glaze over the whole strip, so with the house lights down
+      // they read as a row of silhouettes against the lit stage (bare heads were pale grey discs)
+      G.washPath(c, S, G.rectPts(-AU.w / 2, -AU.h / 2, AU.w / 2, AU.h / 2), AUDIENCE_GLAZE.color, { alpha: AUDIENCE_GLAZE.alpha, stray: 0, seed: 69 });
     },
     cut: (c, S) => audienceDraw(c, S, true),
   });
