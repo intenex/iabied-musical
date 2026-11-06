@@ -124,6 +124,9 @@ const FACTORY = new THREE.Vector3(7.5, 0, -74);
 const SHORE = { x: 15, z: -36, k: -0.3 };
 /** the first hall's height, and the x (in the hall) of the window that glows (window index 3) */
 const HALL0_H = 3.2;
+/** how far the roof faces, windows and sills stand off a hall's wall (sweep 8: at 0.01 they z-fought in the far views, the windows
+ *  printing a moire of stripes: the depth buffer can't tell them apart at this distance) */
+const HALL_Z = { roof: 0.03, win: 0.05, sill: 0.06 };
 /** the window v2 pushes into: the first hall's second window, left of the road's end (the third had the walking
  * figures right under it) */
 const WINDOW_I_X = 0.7 + 1 * 1.1;
@@ -249,7 +252,7 @@ export const ANCHOR = {
   horizon: new THREE.Vector3(0, HORIZON_Y, SKY_Z),
   sun: new THREE.Vector3(-42, 46, SKY_Z + 10),
   /** the centre of one window of the first factory hall, facing the camera (v2 pushes into it) */
-  window: new THREE.Vector3(FACTORY.x - 4 + WINDOW_I_X, HALL0_H * 0.55, FACTORY.z + 0.02),
+  window: new THREE.Vector3(FACTORY.x - 4 + WINDOW_I_X, HALL0_H * 0.55, FACTORY.z + 0.07),
   /** the reactor dome's centre */
   reactor: new THREE.Vector3(FACTORY.x + 16, 5.6, FACTORY.z - 6),
 };
@@ -1398,7 +1401,7 @@ export class View {
         const x1 = ((i + 1) / teeth) * w;
         const tooth = [V(x0, hh), V(x1 - 0.15 * w / teeth, hh + 1.3), V(x1 - 0.15 * w / teeth, hh + 1.0), V(x0 + 0.2, hh)];
         const tm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(tooth), 1), roof);
-        tm.position.z = 0.01;
+        tm.position.z = HALL_Z.roof;
         body.add(tm);
       }
       // a row of windows
@@ -1411,7 +1414,7 @@ export class View {
       };
       for (let i = 0; i < Math.floor(w / 1.1); i++) if (hasWindow(i)) shapes.push(new THREE.Shape(rect(0.45, 0.9, 0.7 + i * 1.1, hh * 0.55)));
       const wm = new THREE.Mesh(new THREE.ShapeGeometry(shapes, 1), win);
-      wm.position.z = 0.012;
+      wm.position.z = HALL_Z.win;
       body.add(wm);
       // a stone sill under each window and a lintel over it
       const stones: THREE.Shape[] = [];
@@ -1421,7 +1424,7 @@ export class View {
         stones.push(new THREE.Shape(rect(HW.lintel.w, HW.lintel.h, 0.7 + i * 1.1, hh * 0.55 + 0.45 + HW.lintel.h / 2)));
       }
       const sm = new THREE.Mesh(new THREE.ShapeGeometry(stones, 1), sillMat);
-      sm.position.z = 0.014;
+      sm.position.z = HALL_Z.sill;
       body.add(sm);
       hg.add(body);
       // place: the first halls straddle the road's end; later ones extend left and right
@@ -1518,10 +1521,10 @@ export class View {
       const jamb = (x: number, y: number, w: number, h: number) => {
         const pts = rect(w, h, x, y);
         const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 1), stone);
-        m.position.z = z + 0.02;
+        m.position.z = z + 0.05;
         dg.add(m);
         const kl = keyLine(pts, { width: 0.05, pressure: 0.2, taper: [0, 0], closed: true, smooth: false, material: facKey, seed: 80 + Math.round(x * 10) });
-        kl.position.z = z + 0.022;
+        kl.position.z = z + 0.055;
         dg.add(kl);
       };
       jamb(x0 - WD_.jamb / 2, DOOR.h / 2, WD_.jamb, DOOR.h);
@@ -1535,11 +1538,11 @@ export class View {
       const leafPts = [V(lx0, 0), V(lx0 + lw, 0), V(lx0 + lw, lh), V(lx0, lh)];
       const leafMat = fill('factory', { ink: L.ink, ink2: L.ink2, bokashi: { axis: 'y', from: 0, to: lh }, grain: 0.6, grainAngle: Math.PI / 2, grainScale: 3, pattern: 'rows', patternScale: L.planks / lw, patternWidth: 0.05, patternAmt: 0.55, patternInk: '#3C352B', seed: 154 });
       const leaf = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(leafPts), 1), leafMat);
-      leaf.position.z = z + 0.05;
+      leaf.position.z = z + 0.07;
       dg.add(leaf);
       const lineAt = (pts: THREE.Vector2[], width: number, seed: number, closed = false) => {
         const kl = keyLine(pts, { width, pressure: 0.2, taper: [0, 0], closed, smooth: false, material: facKey, seed });
-        kl.position.z = z + 0.054;
+        kl.position.z = z + 0.075;
         dg.add(kl);
       };
       lineAt(leafPts, 0.06, 90, true);
@@ -1550,7 +1553,7 @@ export class View {
       // the rail above the door and the leaf
       const rail = [V(x0 - 0.3, DOOR.h + WD_.lintel + 0.02), V(lx0 + lw + 0.1, DOOR.h + WD_.lintel + 0.02)];
       const railK = keyLine(rail, { width: L.rail, pressure: 0.12, taper: [0, 0], smooth: false, material: facKey, seed: 94 });
-      railK.position.z = z + 0.056;
+      railK.position.z = z + 0.08;
       dg.add(railK);
       // the works' safety board on the wall over the leaf, enamel on a sumi border (words: copy.ts A_V1.board)
       {
@@ -1577,10 +1580,10 @@ export class View {
         tex.anisotropy = 8;
         const bm = reg('factory', shaderMat(BOARD_FRAG, { uTex: { value: tex } }));
         const board = new THREE.Mesh(new THREE.PlaneGeometry(B.w, B.h), bm);
-        board.position.set(B.x, B.y, z + 0.03);
+        board.position.set(B.x, B.y, z + 0.05);
         dg.add(board);
         const kl = keyLine(rect(B.w, B.h, B.x, B.y), { width: 0.04, pressure: 0.2, taper: [0, 0], closed: true, smooth: false, material: facKey, seed: 95 });
-        kl.position.z = z + 0.034;
+        kl.position.z = z + 0.055;
         dg.add(kl);
       }
       this.group.add(dg);
@@ -1614,10 +1617,10 @@ export class View {
       }
       const room = new THREE.Group();
       const rm = new THREE.Mesh(new THREE.ShapeGeometry(racks, 1), rackMat);
-      rm.position.z = 0.002;
+      rm.position.z = 0.012;
       rm.renderOrder = 2;
       const lm = new THREE.Mesh(new THREE.ShapeGeometry(leds, 1), ledMat);
-      lm.position.z = 0.004;
+      lm.position.z = 0.024;
       lm.renderOrder = 3;
       room.add(rm, lm);
       // the bars (key lines; the frame is the window's own edge)
@@ -1635,7 +1638,7 @@ export class View {
       this.spillMat = reg('factory', shaderMat(SPILL_FRAG, { uCol: { value: disp(WD.cherenkov) }, uA: { value: 0 }, uR: { value: new THREE.Vector2(S.rx, S.ry) } }, { transparent: true }));
       this.machineLight.push(this.spillMat);
       const spill = new THREE.Mesh(new THREE.PlaneGeometry(S.rx * 2, S.ry * 2), this.spillMat);
-      spill.position.copy(ANCHOR.window).add(new THREE.Vector3(0, -S.drop, 0.016));
+      spill.position.copy(ANCHOR.window).add(new THREE.Vector3(0, -S.drop, 0.006));
       spill.renderOrder = 1;
       this.spill = spill;
       this.group.add(spill);
