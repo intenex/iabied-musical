@@ -30,16 +30,27 @@
    "why": "'Folks,' was interpolated at 4.9; the stem is below -73 dB until 2.95 and the voice starts at 3.00 (-32 dB); Whisper heard it at 2.7."
   },
   {
-   "section": "final",
-   "text": "In the calmest little words",
+   "section": "v1",
+   "text": "So he washed his hands in gasoline for all the press, \"It's safe as can be!\"",
    "words": [
     null,
     null,
-    202.816,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    36.0,
+    null,
     null,
     null
    ],
-   "why": "'calmest' was interpolated at 203.34; after 'the' (CTC 202.54) the stem dips at 202.70-202.80 (-40 dB) and the held word starts at 202.88 (-21 dB); Whisper heard it at 202.7."
+   "why": "'It's' /ts/ runs into the /s/ from 35.94; the boundary is at 36.00, the tick on the vowel"
   },
   {
    "section": "ch1",
@@ -51,23 +62,23 @@
     null,
     null,
     null,
-    null
+    43.29
    ],
-   "why": "CTC gave 'I' 70 ms at 42.42 just before 'don't'; the stem is silent (< -68 dB) until 42.05 and the voice starts at 42.10 (-36, then -17 dB); Whisper heard 'I' first, at 41.8."
+   "why": "CTC gave 'I' 70 ms at 42.42 just before 'don't'; the stem is silent (< -68 dB) until 42.05 and the voice starts at 42.10 (-36, then -17 dB); Whisper heard 'I' first, at 41.8.; 0.11 s late against the same line at 56.38 (the rest of it is that line - 14.37)"
   },
   {
-   "section": "ch2",
-   "text": "I don't want to be alarmist",
-   "nth": 0,
+   "section": "ch1",
+   "text": "Say ten percent, or twenty, or between",
    "words": [
-    87.196,
     null,
     null,
     null,
     null,
+    null,
+    55.16,
     null
    ],
-   "why": "CTC put 'I' at 87.36; the stem is silent (< -76 dB) until 87.20 and the voice starts at 87.26 (-25 dB)."
+   "why": "the block starts at 55.16 after the dark"
   },
   {
    "section": "ch1",
@@ -84,6 +95,147 @@
    "why": "On the m4a CTC put this 'I' at 56.66; the stem dips at 56.20-56.30 (-29 dB) and the voice rises at 56.38 (-23, then -17 dB); the mp3 alignment had it at 56.46 after the shift."
   },
   {
+   "section": "ch1",
+   "text": "Wouldn't want to sound absurd",
+   "words": [
+    null,
+    null,
+    null,
+    60.72,
+    null
+   ],
+   "why": "the /s/ hisses from 60.72"
+  },
+  {
+   "section": "ch1",
+   "text": "So I'll whisper that the house is on fire",
+   "words": [
+    63.47,
+    null,
+    null,
+    null,
+    null,
+    null,
+    66.02,
+    66.29,
+    null
+   ],
+   "why": "the /s/ hisses from 63.47; 'is' and 'on' open at the dips at 66.02 and 66.29, as in the other two choruses"
+  },
+  {
+   "section": "v2",
+   "text": "\"You'll need a pass to get back on tomorrow morning, wait and see!\"",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    84.05,
+    null,
+    null,
+    null,
+    null,
+    85.57
+   ],
+   "why": "'on' opens at 84.05; the /s/ of 'see' hisses from 85.57"
+  },
+  {
+   "section": "ch2",
+   "text": "I don't want to be alarmist",
+   "nth": 0,
+   "words": [
+    87.196,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC put 'I' at 87.36; the stem is silent (< -76 dB) until 87.20 and the voice starts at 87.26 (-25 dB)."
+  },
+  {
+   "section": "ch2",
+   "text": "Say ten percent, or twenty, or between",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    100.26,
+    null
+   ],
+   "why": "the block starts at 100.26, as in ch1"
+  },
+  {
+   "section": "ch2",
+   "text": "I don't want to be alarmist",
+   "nth": 1,
+   "words": [
+    101.52,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the voice starts at 101.48; the rest of the line is the line at 56.38 + 45.14, which puts 'I' at 101.52: it sat 0.28 s late, on top of 'don't'"
+  },
+  {
+   "section": "ch2",
+   "text": "So I'll whisper that the house is on fire",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    111.14,
+    111.43,
+    null
+   ],
+   "why": "ch1's dips + 45.13"
+  },
+  {
+   "section": "bridge",
+   "text": "When his salary depends on not understanding",
+   "words": [
+    null,
+    null,
+    152.9,
+    null,
+    154.07,
+    null,
+    null
+   ],
+   "why": "'his' /z/ runs into the /s/ of 'salary' from 152.86: the boundary at 152.90, the tick on the vowel; 'on' opens at 154.07"
+  },
+  {
+   "section": "bridge",
+   "text": "To cure the sick, to reach the stars, to see what we could be",
+   "words": [
+    null,
+    null,
+    null,
+    160.81,
+    null,
+    null,
+    null,
+    null,
+    null,
+    162.74,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from here"
+  },
+  {
    "section": "final",
    "text": "I don't wanna be alarmin'",
    "nth": 0,
@@ -95,6 +247,18 @@
     null
    ],
    "why": "CTC put 'I' at 174.66; the stem is silent (< -70 dB) until 174.35 and the voice starts at 174.40 (-39, then -21 dB)."
+  },
+  {
+   "section": "final",
+   "text": "Wouldn't wanna make a scene",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    179.11
+   ],
+   "why": "the /s/ hisses from 179.11"
   },
   {
    "section": "final",
@@ -111,6 +275,17 @@
   },
   {
    "section": "final",
+   "text": "Wouldn't wanna sound absurd",
+   "words": [
+    null,
+    null,
+    193.07,
+    null
+   ],
+   "why": "the /s/ hisses from 193.07"
+  },
+  {
+   "section": "final",
    "text": "So I'll whisper that the house is on fire",
    "words": [
     195.82,
@@ -119,11 +294,23 @@
     null,
     null,
     null,
+    198.38,
+    198.69,
+    null
+   ],
+   "why": "'So' was interpolated at 195.62, inside the gap after 'absurd' (< -63 dB to 195.65); the voice rises at 195.80-195.85 (-40, -32 dB).; the same dips as ch1 and ch2"
+  },
+  {
+   "section": "final",
+   "text": "In the calmest little words",
+   "words": [
     null,
+    null,
+    202.816,
     null,
     null
    ],
-   "why": "'So' was interpolated at 195.62, inside the gap after 'absurd' (< -63 dB to 195.65); the voice rises at 195.80-195.85 (-40, -32 dB)."
+   "why": "'calmest' was interpolated at 203.34; after 'the' (CTC 202.54) the stem dips at 202.70-202.80 (-40 dB) and the held word starts at 202.88 (-21 dB); Whisper heard it at 202.7."
   }
  ]
 }
