@@ -386,6 +386,8 @@ const section: CinemaSection = {
       roomLight: shot === 'F7' ? 0.14 : inRoom ? 0.3 : 0.18,
       haze: shot === 'F3' || shot === 'F4' ? 1.25 : 1.05,
       fills: shot === 'F3' || shot === 'F4' ? [1, 1] : [0, 0],
+      // F6 looks down on the floor: the skylight's arcs mirrored in it read as a dark coiled blob beside the line (sweep 8)
+      reflect: shot === 'F6' ? 0.06 : undefined,
       bays: shot === 'F3' || shot === 'F4' ? 0.8 : 0,
       penLights: shot === 'F2' || shot === 'F4' ? 1 : 0,
     });

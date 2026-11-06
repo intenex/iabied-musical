@@ -150,7 +150,7 @@ const CAPS: { id: string; at: keyof BrTimes; box: 'top' | 'seeds'; text: (portra
 ];
 const CAPS_FADE = { in: 0.25, out: 0.2 };
 /** S2: the read-along sits low over the pale sheets (the caption holds the top band from S1): a grad ND under it */
-const S2_ND = { from: 0.6, alpha: 0.62 };
+const S2_ND = { from: 0.62, alpha: 0.86 };
 /** the shutter (fraction of a frame) */
 const SHUTTER = 0.5;
 

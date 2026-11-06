@@ -127,6 +127,9 @@ const TONGS_DOWN = { open: 0.2, arc: 0.07, fade: 0.42 };
 /** the hand on the tongs (tongs-local): where its pads pinch them (m from the tips), the forearm's way (dark-room space:
  *  back toward the person and up), how far it withdraws along it as it lets go (m), the sleeve's cotton */
 const TONGS_GRIP = { at: 0.172, arm: new THREE.Vector3(0.42, 0.42, 0.8).normalize(), leave: 0.75 };
+/** carrying the print to the line (clip): the forearm comes in from the frame's right, under the line, not across the print
+ *  (`armLine`); the hand and tongs let go and withdraw along it over the last `leaveFrom`..1 of the clip */
+const TONGS_LINE = { armLine: new THREE.Vector3(0.93, 0.02, 0.36).normalize(), leaveFrom: 0.74, away: 0.95 };
 const HAND_SLEEVE = 0x9a9a98;
 /** where the working tongs rest in the developer: the tips `dy` m from the liquid's surface (−0.024: down on the
  *  tray's ribs, 1 mm clear), `dx`/`dz` from the tray's right-front corner, tilted `tilt` rad (x) and turned `turn`
@@ -1376,6 +1379,10 @@ export class Darkroom {
     if (inUse) {
       tg.position.copy(pos);
       tg.quaternion.copy(pinchQ);
+      if (clip > 0) {
+        const lu = clamp01((clip - TONGS_LINE.leaveFrom) / (1 - TONGS_LINE.leaveFrom));
+        tg.position.addScaledVector(TONGS_LINE.armLine, TONGS_LINE.away * lu * lu * lu * (10 - 15 * lu + 6 * lu * lu));
+      }
     } else if (working) {
       // lift off the sheet, carry to the rim (a min-jerk arc), settle; the hand fades as it lets go
       const u = clamp01((down - TONGS_DOWN.open * 0.5) / (1 - TONGS_DOWN.open * 0.5 - TONGS_DOWN.fade));
@@ -1396,7 +1403,7 @@ export class Darkroom {
       h.group.visible = (inUse || working) && leave < 0.999;
       if (h.group.visible) {
         const q = tg.quaternion.clone().invert();
-        const arm = TONGS_GRIP.arm.clone().applyQuaternion(q);
+        const arm = (lift > 0 || clip > 0 ? TONGS_LINE.armLine : TONGS_GRIP.arm).clone().applyQuaternion(q); // (the macro cuts to the line as the lift starts)
         h.place(new THREE.Vector3(0, 0, TONGS_GRIP.at), new THREE.Vector3(0, 1, 0), arm, { away: TONGS_GRIP.leave * leave });
         h.pose(sm((leaveU - 0.04) / 0.4));
       }

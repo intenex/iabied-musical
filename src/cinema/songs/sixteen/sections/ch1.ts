@@ -78,6 +78,8 @@ const BELL_SHINE = 2.6;
 /** S2: where the INTERPRETED tag sits: 16:9 at this share of the frame's height (the dark wall under the panel, above the
  *  read-along); 9:16 this many px under the readout */
 const S2_TAG = { l: 0.775, p: 215 };
+/** S6: the (IN THIS STORY…) caption's height (a share of the frame's) */
+const UNSOLVED_Y = { l: 0.27, p: 0.32 };
 /** S4: the first bell in profile (offset from its gong, a → b drift); the script streams past its ear */
 const S4_CAM = { l: { a: V(-1.05, -0.38, -1.12), b: V(-0.92, -0.34, -1.02), look: V(0.75, 0.08, 0.05), fov: 40 }, p: { a: V(-0.85, -0.42, -1.3), b: V(-0.75, -0.38, -1.2), look: V(0.35, 0.12, 0.05), fov: 58 } };
 /** S4: the script streams down the bell aisle past the ears (heights, z offsets from the aisle's centre toward the
@@ -437,7 +439,9 @@ const section: CinemaSection = {
       drawTag(cin, CH1.riemann, P ? cin.W / 2 : cin.W * 0.3, P ? cin.H * 0.14 : cin.H * 0.13, { id: 'sixteen/ch1/riemann', t, tIn: T.l5, size: P ? 30 : 24 });
       void foot;
     }
-    if (shot === 'S6' || shot === 'S6b' || shot === 'S7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
+    // (S6: between the Q.E.D. box's letters and the gold bar, it lay over the letters; it's gone by S8a's cut, it faded over
+    // the paper in ghost letters; sweep 8)
+    if (shot === 'S6' || shot === 'S6b' || shot === 'S7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch1/unsolved', y: shot === 'S6' ? (P ? UNSOLVED_Y.p : UNSOLVED_Y.l) : P ? 0.13 : 0.12, a: c.caption * (1 - smooth(seg(t, T.l8 - 0.42, T.l8 - 0.12))), frame: 33, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,

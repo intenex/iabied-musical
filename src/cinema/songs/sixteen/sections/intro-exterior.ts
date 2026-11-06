@@ -28,9 +28,9 @@ import { facade as facadeDepth, lobby, car, island, ISLANDS, SIGN_Z, LOBBY } fro
 export const EXT = {
   cams: {
     /** across the car park toward the entrance, low, the exit road's curve in the foreground */
-    park: { l: { pos: new THREE.Vector3(-17, 6.2, 50), tgt: new THREE.Vector3(4, 2.6, 6), fov: 40 }, p: { pos: new THREE.Vector3(-15, 6.5, 54), tgt: new THREE.Vector3(3, 4.2, 6), fov: 62 } },
+    park: { l: { pos: new THREE.Vector3(-17, 6.2, 50), tgt: new THREE.Vector3(4, 2.6, 6), fov: 40 }, p: { pos: new THREE.Vector3(-15, 6.5, 54), tgt: new THREE.Vector3(12, 4.2, 6), fov: 62 } },
     /** the push in toward the sign and the door glass */
-    door: { l: { pos: new THREE.Vector3(-8, 4.2, 36), tgt: new THREE.Vector3(3, 2.2, 8), fov: 36 }, p: { pos: new THREE.Vector3(-7, 4.4, 38), tgt: new THREE.Vector3(3, 3.4, 8), fov: 56 } },
+    door: { l: { pos: new THREE.Vector3(-8, 4.2, 36), tgt: new THREE.Vector3(3, 2.2, 8), fov: 36 }, p: { pos: new THREE.Vector3(-7, 4.4, 38), tgt: new THREE.Vector3(8, 3.4, 8), fov: 56 } },
     /** high and wide in the morning: the whole site, the hall behind, the road out */
     // (portrait, round 3: aimed 2 m further right and wider, with outro.ts O8_PUSH, so the push no longer carries
     // the GALVANIC LABS sign off the frame's right edge; it ended at "GALVANIC LA")
