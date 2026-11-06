@@ -1,13 +1,354 @@
 {
-  "note": "Word starts for choir lines neither model hears confidently (held melismas, stacked gospel voices). Read from Whisper large-v3 with the lyric prompt on the vocal stem, corrected by its measured bias against confident CTC words next to each line (+0.2 s in chorus 1, +0.1 s in chorus 2), and checked against the onsets on the sync-sheet zooms. null keeps the model's own time.",
-  "lines": [
-    { "section": "ch1", "text": "Tamed the fire, built the farms, and they ain't done yet", "words": [73.28, 75.14, 75.28, 75.58, 75.72, 75.92, 76.36, 76.42, 76.58, 76.82, 77.02], "why": "'Tamed' is held ~1.8 s (as in chorus 2); template had put it at 74.57. v3 Tamed 73.08 (+0.2) matches the onset after the breath at 73.1-73.25" },
-    { "section": "ch1", "text": "Walked on the moon with no rocket in their blood", "words": [77.76, 78.16, 78.28, 78.48, 78.64, 78.82, 78.92, 79.34, 79.60, 79.72], "why": "onset-fitted before (c 0.45); v3 words +0.2" },
-    { "section": "ch1", "text": "AND YET!", "nth": 1, "words": [80.10, 80.24], "why": "second AND YET of chorus 1; v3 79.90/80.04 +0.2" },
-    { "section": "ch1", "text": "(And yet, and yet)", "words": [80.84, 81.10, 81.96, 82.26], "why": "was grid-placed (no evidence); v3 hears the echo at 80.64/80.90/81.76/82.06, onsets at ~80.8 and ~81.95" },
-    { "section": "ch2", "text": "Tamed the fire, built the farms, and they ain't done yet", "words": [116.68, null, null, null, null, null, null, null, null, null, null], "why": "CTC squeezed the held 'Tamed' to 118.2; both Whisper models put it at 116.56-116.69" },
-    { "section": "ch2", "text": "AND YET!", "nth": 1, "words": [123.52, 123.78], "why": "onset-placed before; v3 123.44/123.70 +0.1, just before the bridge's 'Now' (CTC 124.12)" },
-    { "section": "ch3", "text": "AND YET!", "words": [164.52, 164.98], "why": "after the 0.9 s silence, the choir enters at 164.5 and holds YET for ~10 s; template had 164.80" },
-    { "section": "outro", "text": "But I think I've got this game in the bag.", "words": [178.04, null, null, null, null, null, null, null, null, null], "why": "the AI says 'but' right after 'moves' (vocal blob at 178.0-178.3), then pauses 3 s; both Whisper models hear 'but' at 178.0-178.2" }
-  ]
+ "note": "Word starts for choir lines neither model hears confidently (held melismas, stacked gospel voices). Read from Whisper large-v3 with the lyric prompt on the vocal stem, corrected by its measured bias against confident CTC words next to each line (+0.2 s in chorus 1, +0.1 s in chorus 2), and checked against the onsets on the sync-sheet zooms. null keeps the model's own time.",
+ "lines": [
+  {
+   "section": "intro",
+   "text": "It's going to take me a few more moves.",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    16.57,
+    null,
+    null
+   ],
+   "why": "the /f/ hisses from 16.57"
+  },
+  {
+   "section": "v1",
+   "text": "Bacteria-god been winning since the world was muck",
+   "words": [
+    null,
+    null,
+    null,
+    45.32,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 45.32"
+  },
+  {
+   "section": "v1",
+   "text": "Smallpox-god laughing, \"I infect 'em and they die\"",
+   "words": [
+    51.27,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sm/ hisses from 51.27, 0.23 s before the tick"
+  },
+  {
+   "section": "pre1",
+   "text": "(Said the tiger-god)",
+   "words": [
+    58.81,
+    null,
+    null
+   ],
+   "why": "the backing's /s/, as in its three twins; Whisper 58.78"
+  },
+  {
+   "section": "pre1",
+   "text": "\"No sting? No shell? No comeback!\"",
+   "words": [
+    null,
+    null,
+    null,
+    60.35,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 60.35"
+  },
+  {
+   "section": "pre1",
+   "text": "(Said the scorpion-god)",
+   "words": [
+    61.29,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 61.29"
+  },
+  {
+   "section": "pre1",
+   "text": "\"Touch the sky? Baby, I'm three hundred feet!\"",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    64.08
+   ],
+   "why": "the /f/ hisses from 64.08"
+  },
+  {
+   "section": "pre1",
+   "text": "(Said the redwood-god)",
+   "words": [
+    64.51,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 64.51"
+  },
+  {
+   "section": "pre1",
+   "text": "(Said the bacteria-god)",
+   "words": [
+    67.32,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 67.32"
+  },
+  {
+   "section": "ch1",
+   "text": "No claws, no shell, no poison, AND YET!",
+   "words": [
+    null,
+    null,
+    null,
+    71.22,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 71.22"
+  },
+  {
+   "section": "ch1",
+   "text": "Tamed the fire, built the farms, and they ain't done yet",
+   "words": [
+    73.16,
+    75.02,
+    75.14,
+    75.5,
+    75.68,
+    75.8,
+    76.22,
+    76.32,
+    76.42,
+    76.78,
+    77.08
+   ],
+   "why": "'Tamed' is held ~1.8 s (as in chorus 2); template had put it at 74.57. v3 Tamed 73.08 (+0.2) matches the onset after the breath at 73.1-73.25; chorus 2 (CTC, 1.0) - 43.52, the offset of the two AND YETs and the cross-correlation: the old anchors used a +0.2 s Whisper bias, about 0.1 s too much"
+  },
+  {
+   "section": "ch1",
+   "text": "Walked on the moon with no rocket in their blood",
+   "words": [
+    77.7,
+    78.1,
+    78.26,
+    78.41,
+    78.62,
+    78.78,
+    78.9,
+    79.4,
+    79.5,
+    79.68
+   ],
+   "why": "onset-fitted before (c 0.45); v3 words +0.2; the same vocal as chorus 2's line (below) - 43.52: voice up at 77.72, 'on' opens after the gap at 78.08, 'their' before the dark at 79.60; the old anchors' +0.2 s bias"
+  },
+  {
+   "section": "ch1",
+   "text": "AND YET!",
+   "nth": 1,
+   "words": [
+    80.0,
+    80.24
+   ],
+   "why": "second AND YET of chorus 1; v3 79.90/80.04 +0.2; the old anchor's bias again: 0.10 s late against the other four (cross-correlation); YET stays"
+  },
+  {
+   "section": "ch1",
+   "text": "(And yet, and yet)",
+   "words": [
+    80.64,
+    80.98,
+    81.96,
+    82.26
+   ],
+   "why": "was grid-placed (no evidence); v3 hears the echo at 80.64/80.90/81.76/82.06, onsets at ~80.8 and ~81.95; the echo's note starts at 80.64 (Whisper 80.64), not 80.84; the old +0.2 s bias; its 'yet' keeps the second echo's spacing (0.30-0.34)"
+  },
+  {
+   "section": "v2",
+   "text": "Human sees the dam, figures out how it's done",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    96.19,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /f/ hisses from 96.19"
+  },
+  {
+   "section": "ch2",
+   "text": "No claws, no shell, no poison, AND YET!",
+   "words": [
+    113.94,
+    114.16,
+    114.6,
+    114.74,
+    115.24,
+    115.48,
+    115.92,
+    116.12
+   ],
+   "why": "template 0.09 s late: ch2 = ch1 + 43.52 (the AND YETs, cross-correlation 0.81), and the /sh/ of 'shell' hisses from 114.74"
+  },
+  {
+   "section": "ch2",
+   "text": "Tamed the fire, built the farms, and they ain't done yet",
+   "words": [
+    116.68,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "CTC squeezed the held 'Tamed' to 118.2; both Whisper models put it at 116.56-116.69"
+  },
+  {
+   "section": "ch2",
+   "text": "Walked on the moon with no rocket in their blood",
+   "words": [
+    121.2,
+    121.62,
+    121.76,
+    121.93,
+    122.14,
+    122.3,
+    122.42,
+    122.92,
+    123.02,
+    123.2
+   ],
+   "why": "'on' opens at 121.62 after the gap. 'rocket' is the rising note at 122.42 with its /k/ at 122.72; CTC had 'with' there, 0.26 s late, and 'with' and 'no' belong on the dips at 122.14 and 122.30 (Whisper's order agrees)"
+  },
+  {
+   "section": "ch2",
+   "text": "AND YET!",
+   "nth": 1,
+   "words": [
+    123.52,
+    123.78
+   ],
+   "why": "onset-placed before; v3 123.44/123.70 +0.1, just before the bridge's 'Now' (CTC 124.12)"
+  },
+  {
+   "section": "bridge",
+   "text": "No claws, no shell, no body, just a brain. Sound like mine?",
+   "words": [
+    null,
+    null,
+    null,
+    129.47,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /sh/ hisses from 129.47"
+  },
+  {
+   "section": "bridge",
+   "text": "Fast brain cell fires a hundred. Lowball the math, I reckon",
+   "words": [
+    null,
+    null,
+    136.81,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 136.81"
+  },
+  {
+   "section": "bridge",
+   "text": "We're statues talkin' one word an hour, flat",
+   "words": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    143.54
+   ],
+   "why": "the /f/ hisses from 143.54"
+  },
+  {
+   "section": "ch3",
+   "text": "AND YET!",
+   "words": [
+    164.52,
+    164.98
+   ],
+   "why": "after the 0.9 s silence, the choir enters at 164.5 and holds YET for ~10 s; template had 164.80"
+  },
+  {
+   "section": "outro",
+   "text": "But I think I've got this game in the bag.",
+   "words": [
+    178.04,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the AI says 'but' right after 'moves' (vocal blob at 178.0-178.3), then pauses 3 s; both Whisper models hear 'but' at 178.0-178.2"
+  },
+  {
+   "section": "outro",
+   "text": "(Said the AI)",
+   "words": [
+    207.33,
+    null,
+    null
+   ],
+   "why": "the /s/ hisses from 207.33"
+  }
+ ]
 }
