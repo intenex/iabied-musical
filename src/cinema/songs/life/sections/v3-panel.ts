@@ -187,6 +187,45 @@ function roomFittings(): Stitch[] {
   return out;
 }
 
+/** what lives in the Bayeux's water (sweep 8: the sea was bare linen with a few thin lines): filled fish with an eye and
+ * a tail (`FISH`: x, y, size, wool, 1 faces east), the seabed's sand and pebbles, weed standing in it, clear of the hulls */
+const FISH: [number, number, number, string, 1 | -1][] = [
+  [0.2, 0.17, 1, WL.sage, 1], [0.46, 0.125, 0.85, WL.weld, 1], [0.72, 0.17, 1.15, WL.woad, -1], [1.0, 0.118, 0.9, WL.madder, 1], [0.34, 0.235, 0.75, WL.woad, 1], [1.28, 0.285, 0.8, WL.sage, -1],
+  [3.5, 0.135, 1.1, WL.woad, 1], [3.68, 0.215, 0.85, WL.weld, -1], [3.92, 0.13, 1, WL.madder, 1], [4.14, 0.23, 1.15, WL.sage, -1], [4.32, 0.12, 0.8, WL.woad, 1],
+];
+const WEED_X = [0.12, 0.3, 0.62, 0.9, 1.2, 1.46, 3.42, 3.62, 3.84, 4.08, 4.28];
+function seaLife(): Stitch[] {
+  const out: Stitch[] = [];
+  const y0 = 0.083;
+  const sand: P2[] = [[0.03, y0], [P3_LEN - 0.03, y0]];
+  for (let k = 40; k >= 0; k--) {
+    const x = 0.03 + ((P3_LEN - 0.06) * k) / 40;
+    sand.push([x, y0 + 0.01 + 0.004 * Math.sin(x * 9) + 0.002 * Math.sin(x * 31)]);
+  }
+  out.push({ kind: 'laid', color: WL.buff, id: 'p3.sea.bed.fill', poly: sand, angle: 0.05 });
+  out.push({ kind: 'knot', color: WL.walnut, id: 'p3.sea.bed.pebble', at: Array.from({ length: 46 }, (_, k) => [0.06 + k * 0.095 + h1(k + 70) * 0.05, y0 + 0.003 + h1(k + 30) * 0.005] as P2), size: 0.0034 });
+  for (const x of WEED_X) {
+    const h = 0.03 + h1(x * 41) * 0.03;
+    const path: P2[] = Array.from({ length: 7 }, (_, k) => [x + Math.sin(k * 1.3 + x * 9) * 0.006, y0 + 0.008 + (h * k) / 6] as P2);
+    out.push({ kind: 'stem', color: WL.sage, id: 'p3.sea.weed', path });
+    for (let k = 2; k < 7; k += 2) out.push({ kind: 'satin', color: WL.sage, id: 'p3.sea.weed.leaf', poly: [path[k], [path[k][0] + (k % 4 ? 0.014 : -0.014), path[k][1] + 0.01], [path[k][0] + (k % 4 ? 0.003 : -0.003), path[k][1] + 0.004]], angle: 0.6 });
+  }
+  FISH.forEach(([x, y, s, col, dir], i) => {
+    const L = 0.034 * s, H = 0.012 * s;
+    const body: P2[] = Array.from({ length: 16 }, (_, k) => {
+      const a = (k / 16) * Math.PI * 2;
+      return [x + Math.cos(a) * L * dir, y + Math.sin(a) * H * (1 - 0.25 * Math.cos(a))] as P2;
+    });
+    const tail: P2[] = [[x - L * 0.9 * dir, y], [x - L * 1.5 * dir, y + H * 0.9], [x - L * 1.32 * dir, y], [x - L * 1.5 * dir, y - H * 0.9]];
+    out.push({ kind: 'satin', color: col, id: `p3.sea.fish.${i}.tail`, poly: tail, angle: 0.2 });
+    out.push({ kind: 'laid', color: col, id: `p3.sea.fish.${i}.fill`, poly: body, angle: 0.15 });
+    out.push({ kind: 'stem', color: WL.walnut, id: `p3.sea.fish.${i}.line`, path: body, closed: true });
+    out.push({ kind: 'split', color: WL.linen, id: `p3.sea.fish.${i}.scale`, path: [[x - L * 0.35 * dir, y - H * 0.2], [x + L * 0.3 * dir, y - H * 0.2]] });
+    out.push({ kind: 'knot', color: WL.linen, id: `p3.sea.fish.${i}.eye`, at: [[x + L * 0.6 * dir, y + H * 0.22]], size: 0.0034 });
+  });
+  return out;
+}
+
 /** the panel's stitch plan (timeless; ids 'p3.*') */
 export function panel3(): StitchPlan {
   const items: Stitch[] = [];
@@ -201,11 +240,7 @@ export function panel3(): StitchPlan {
     const y = S - 0.072 - i * 0.045;
     items.push({ kind: 'stem', color: WL.woadPale, id: 'p3.sea.deep', path: wave(0.1 + 0.07 * (i % 2), P3_LEN - 0.1, y, 0.004, 0.22 + 0.03 * i, 5 + i, 0.012) });
   }
-  for (let i = 0; i < 6; i++) {
-    const x = 0.25 + i * 0.2 + h1(i) * 0.08 + (i > 2 ? 3.15 : 0);
-    const y = 0.11 + h1(i + 9) * 0.1;
-    items.push({ kind: 'stem', color: WL.sage, id: 'p3.sea.fish', path: [[x, y], [x + 0.025, y + 0.008], [x + 0.045, y], [x + 0.025, y - 0.008], [x, y], [x - 0.01, y + 0.008], [x - 0.01, y - 0.008], [x, y]] });
-  }
+  items.push(...seaLife());
 
   // ---- THE SHIP (B's destroyer), its name, and the first caption over the falling charges
   const ship = destroyer({ len: P3.ship.len, id: 'p3.ship' });

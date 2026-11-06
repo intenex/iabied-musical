@@ -430,7 +430,8 @@ export function panel2Work(): StitchPlan {
 /** the living in the lower border where the dead lay, hands raised ("lift up our voice"); stitched in ch1 */
 export function panel2Voices(): StitchPlan {
   const D = P2X.dead;
-  const n = 18;
+  // a crowd rising where the dead lay, not a few figures spaced out along the band (sweep 8: 18)
+  const n = 34;
   const plans: StitchPlan[] = [];
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
