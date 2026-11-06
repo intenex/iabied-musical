@@ -8,6 +8,7 @@ import { WlFrame, type Framing } from '../../../heroes/wl-frame.ts';
 import { Hall, hallWarm, initDawn, hallGrade, dawn } from '../../../heroes/wl-hall.ts';
 import { SHARED } from '../copy.ts';
 import { eTimes, type ETimes } from './e-time.ts';
+import { RACE_DONE } from './final.ts';
 import { EndCard, CARD } from './e-card.ts';
 import { SunDisc } from './e-sun.ts';
 import { labelGrade } from '../../../heroes/wl-label.ts';
@@ -141,7 +142,7 @@ const section: CinemaSection = {
     if (shot === 'sill') HALL_U.uSkyGain.value = SKY_SILL;
     // the panel as the final left it: everything stitched but IT (only ever ink), the needle back in the linen
     frame.update(sub.frameT, {
-      stitch: { race: 0.5, if: 1, thesis: 1, sun: 1, rest: 1 },
+      stitch: { race: RACE_DONE, if: 1, thesis: 1, sun: 1, rest: 1, people: 1 },
       needle: { mode: 'parked' },
       bloom: 1,
       glint: 0.4,

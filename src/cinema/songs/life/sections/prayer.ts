@@ -343,7 +343,7 @@ const section: CinemaSection = {
     if (shot === 'P5') return { ...LIFE, place: 'low' };
     // the choir's prayer as cross stitch on tape; quiet while the sampler shows the same words
     const quiet = shot === 'P1' || shot === 'P2' || shot === 'P3';
-    return { ...LIFE, voices: { ...LIFE.voices, choir: { font: 'wool', theme: 'sampler' } }, place: 'low', mode: quiet ? 'quiet' : undefined };
+    return { ...LIFE, voices: { ...LIFE.voices, choir: { font: 'woolUp', theme: 'sampler' } }, place: 'low', mode: quiet ? 'quiet' : undefined };
   },
 };
 export default section;

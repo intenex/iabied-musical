@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WL } from '../songs/life/palette.ts';
-import { rider, place, merge, asInk, type StitchPlan, type Stitch, type P2 } from './wl-figures.ts';
+import { rider, figure, pose, place, merge, asInk, type StitchPlan, type Stitch, type P2 } from './wl-figures.ts';
 import { borderPlan } from './wl-border.ts';
 import { loadTTF } from './blocktype.ts';
 import { layout, itDrawing, hills, sun as sunArt, ellipse, type Layout, type Strokes } from './wl-frame-art.ts';
@@ -59,6 +59,9 @@ const RACERS = [
   { coat: WL.sage, far: WL.weld, role: 'racer' },
 ] as const;
 
+/** humanity on the hill: how many, their span along the hill from its west end (m), their standing height (m), how far
+ *  above the hill's lower edge their feet are (m), and the cheer's arm (rad) */
+export const PEOPLE = { n: 13, x0: 0.012, x1: 0.325, h: 0.056, foot: 0.002, arm: 2.1 };
 /** the racers' size (horse length, m) and how far below the caption they keep */
 export const RACE = { len: 0.118, n: 4 };
 
@@ -155,6 +158,20 @@ export async function lastPlan(words: LastWords) {
     const [outer, ...holes] = g.polys;
     items.push({ kind: 'laid', color: C.gold, id: `last.if.st.${g.ch}.fill`, poly: outer, holes, angle: Math.PI / 2, couch: C.couch, metal: true } as Stitch);
     for (const [pi, poly] of g.polys.entries()) items.push({ kind: 'gilt', color: C.gold, id: `last.if.st.${g.ch}.line${pi}`, path: poly, closed: true });
+  });
+
+  // ---- HUMANITY ON THE HILL: stitched on "humanity" in the final, from the sun outward: the people standing at the foot
+  // of the gold IF, hands up in the morning. The last panel has nobody in it but the racers until they're called.
+  const hx = (u: number) => m(L.horizon.x0 + L.W / 2) + PEOPLE.x0 + (PEOPLE.x1 - PEOPLE.x0) * u;
+  const footY = m(L.horizon.y - 3.6 * k + L.H / 2) + PEOPLE.foot;
+  const sunX = m(L.sun.x + L.W / 2);
+  const order = [...Array(PEOPLE.n).keys()].sort((a, b) => Math.abs(hx(a / (PEOPLE.n - 1)) - sunX) - Math.abs(hx(b / (PEOPLE.n - 1)) - sunX));
+  order.forEach((i, rank) => {
+    const x = hx(i / (PEOPLE.n - 1));
+    const child = i % 4 === 2;
+    const cheer = { ...pose('raiseHigh'), arm: [PEOPLE.arm, 0.25] as [number, number] };
+    const fig = figure({ role: child ? 'child' : 'citizen', seed: 300 + i, pose: i % 2 ? cheer : 'raise', id: `last.people.${String(rank).padStart(2, '0')}`, height: PEOPLE.h * (1 + (((i * 7) % 5) - 2) * 0.03), wobble: 0.003, facing: x < sunX ? 1 : -1, skin: WL.buff });
+    add(place(fig, { at: [x, footY + (i % 3) * 0.0015] }));
   });
 
   // ---- the thesis beside it: two lines of Roman capitals (ink first, then stem stitch in walnut)

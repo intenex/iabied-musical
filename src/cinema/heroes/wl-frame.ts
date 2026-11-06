@@ -128,7 +128,7 @@ export const FRAME = {
   /** the parked needle: its gap right of the IF (m), height up the IF (× cap), its bite under the linen (m), lean */
   needle: { gap: 0.016, up: 0.22, bite: 0.03, lean: 0.004 },
   /** the sun seen through the cloth: core and halo sharpness, and strength */
-  bloom: { core: 26000, halo: 2600, wide: 260, k: 1.5 },
+  bloom: { core: 26000, halo: 2600, wide: 260, k: 1.5, vast: [60, 14] as [number, number] },
 };
 
 // ---------------------------------------------------------------- materials (the hall's light)
@@ -271,6 +271,7 @@ function bloomMaterial(surf: ClothSurface, rect: [number, number, number, number
       ...surf.uniforms,
       uRect: { value: new THREE.Vector4(...rect) },
       uBloom: { value: 1 },
+      uVast: { value: 0 },
       uShape: { value: new THREE.Vector3(FRAME.bloom.core, FRAME.bloom.halo, FRAME.bloom.wide) },
     },
     vertexShader: /* glsl */ `
@@ -285,7 +286,9 @@ function bloomMaterial(surf: ClothSurface, rect: [number, number, number, number
       }`,
     fragmentShader: /* glsl */ `
       ${HALL_GLSL}
-      uniform float uBloom; uniform vec3 uShape; uniform mat4 uClothM;
+      #define FRAME_VAST_A ${FRAME.bloom.vast[0].toFixed(1)}
+      #define FRAME_VAST_B ${FRAME.bloom.vast[1].toFixed(1)}
+      uniform float uBloom; uniform float uVast; uniform vec3 uShape; uniform mat4 uClothM;
       varying vec3 vW; varying vec2 vQ; varying vec3 vNw;
       void main(){
         vec3 D = normalize(vW - cameraPosition);
@@ -317,6 +320,10 @@ function bloomMaterial(surf: ClothSurface, rect: [number, number, number, number
         m /= 5.0;
         vec3 L = uSunCol * m * behind * uBloom;
         vec3 col = L * (core * 2.6 * weave + halo * 0.4 + wide * 0.04) * vec3(1.0, 0.88, 0.68);
+        // the morning through the whole cloth: the linen lit from behind, far wider than the disc, amber at its edge
+        float far1 = exp(-a * a * FRAME_VAST_A);
+        float far2 = exp(-a * a * FRAME_VAST_B);
+        col += uSunCol * m * behind * uVast * (far1 * vec3(1.0, 0.8, 0.5) + far2 * 0.55 * vec3(1.0, 0.62, 0.3)) * (0.92 + 0.16 * weave);
         gl_FragColor = vec4(col, 1.0);
       }`,
     transparent: true,
@@ -470,10 +477,12 @@ function tools(mats: Record<string, THREE.Material>) {
 
 export interface FrameState {
   ink?: { race?: number; it?: number; thesis?: number; caption?: number };
-  stitch?: { race?: number; thesis?: number; if?: number; sun?: number; hills?: number; rest?: number; border?: number };
+  stitch?: { race?: number; thesis?: number; if?: number; sun?: number; hills?: number; rest?: number; border?: number; people?: number };
   needle?: { mode: 'parked' | 'pierce' | 'work' | 'none'; pierce?: number; pull?: number; at?: 'if' | 'thesis' | 'sun' | 'rest' };
   back?: number;
   bloom?: number;
+  /** the morning through the whole cloth (× the sun's colour): a wide, soft glow round the disc (`rise`) */
+  vast?: number;
   glint?: number;
   lod?: number;
 }
@@ -1007,6 +1016,7 @@ export class WlFrame {
       this.prog(`last.if.st.${ch}.fill`, THREE.MathUtils.clamp((lp - FRAME.ifLine) / (1 - FRAME.ifLine), 0, 1), t);
     }
     this.prog('last.sun.st', st.sun ?? 0, t);
+    this.prog('last.people', st.people ?? 0, t);
     this.prog('last.hills.st', st.hills ?? 1, t);
     this.prog('last.rest', st.rest ?? 0, t);
     this.prog('border', st.border ?? 1, t);
@@ -1015,6 +1025,7 @@ export class WlFrame {
     this.linen.lod = s.lod ?? 0;
     this.linen.mat.uniforms.uBacklit.value = s.back ?? 1;
     this.bloomMat.uniforms.uBloom.value = (s.bloom ?? 1) * FRAME.bloom.k;
+    this.bloomMat.uniforms.uVast.value = s.vast ?? 0;
     for (const m of this.goldMats) m.uniforms.uGlint.value = s.glint ?? 0;
     this.poseNeedle(s.needle ?? { mode: 'parked' }, t);
     if (this.debugHide.has('needle')) this.needle.group.visible = false;

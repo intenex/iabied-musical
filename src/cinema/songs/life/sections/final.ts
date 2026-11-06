@@ -31,11 +31,15 @@ import { buildHanging, type Hanging } from './e-hanging.ts';
  *   S4 ink       "a fate"              back on the last panel: the inked race, the fate already written (the plan)
  *   S5 voices    "If we lift"          Panel 2's lower register held: the voices stitched with their hands raised,
  *                                      one after another (no truck since the polish pass)
- *   S6 borders   "Where (life)" (2nd)  along the last panel's upper border: the callbacks in the light
+ *   S6 lived     "Where (life)" (2nd)  back to Panel 4 in the morning sun: SHE LIVED in gold beside EASY CALL: SHE'LL DIE,
+ *                                      the song's first proof, on its hook (sweep 8: this was a soft close-up of four
+ *                                      border motifs on the show's last big hook)
  *   S7 thesis    "It's not over"       the thesis stitched in walnut, letter by letter; IT still only ink
  *   S8 rise      "Rise"                the camera on the line from the stitched sun to the real one: the sun climbs in
- *                                      the window behind the frame, the linen blooms, the stitched sun on the real
- *                                      one, the IF finished and blazing; held through "humanity" and the silence
+ *                                      the window behind the frame, the whole cloth lit from behind and swelling with
+ *                                      the held note (RISE_GLOW), the stitched sun on the real one, the IF finished and
+ *                                      blazing; on "humanity" the people are stitched on the hill at its foot, hands up
+ *                                      (PEOPLE_END, wl-frame-plan PEOPLE); held through the silence
  *   S9 win       "And win!"            THE REST IS NOT STITCHED YET stitched in the lower border's blank stretch on
  *                                      "win!", then the camera rises off the frame to the window and the sun
  * Words: copy.ts › SHARED.panels.last (+ E_FRAME). Edit map: ../EDIT.md › E.
@@ -43,7 +47,7 @@ import { buildHanging, type Hanging } from './e-hanging.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** cuts: lead (s) before the keyed word */
-export const CUT = { chron: 0.3, if: 0.3, holes: 0.3, ink: 0.05, voices: 0.3, borders: 0.3, thesis: 0.3, rise: 0.45, win: 0.3 };
+export const CUT = { chron: 0.3, if: 0.3, holes: 0.3, ink: 0.05, voices: 0.3, lived: 0.3, thesis: 0.3, rise: 0.45, win: 0.3 };
 /** the IF couched in time-lapse after "Where (breath)": the whole gold I is already there from D's hit (FRAME.ifSplit,
  *  which D's prayer passes as its IF_FIRST); the F is couched from there to done */
 export const IF_COUCH = { first: FRAME.ifSplit, lead: 0.1, end: 'choiceEnd' as const };
@@ -54,6 +58,10 @@ export const THESIS = { lead: 0.08, endEarly: 0.25 };
 export const THESIS_L = { mix: 0.55, dist: 1.2, push: 0.05 };
 /** 9:16 thesis shot: the frame's centre (cloth x, m) and distance, so the IF and the thesis are both whole */
 export const THESIS_P = { x: 0.43, dist: 2.45 };
+/** the racers' stitching by the final (past 1 so every racer is whole, past FRAME.raceSpread): whole outlines */
+export const RACE_DONE = 1.25;
+/** humanity on the hill (wl-frame-plan PEOPLE): stitched from "humanity" until this long before the held note's end (s) */
+export const PEOPLE_END = 0.3;
 /** the stitched sun: from "Rise" over this long (s) */
 export const SUN_STITCH = 1.6;
 /** THE REST IS NOT STITCHED YET: from "win!" over this long (s) */
@@ -118,22 +126,24 @@ export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [2
  * the read-along): the voices whole across the frame, the dead's outlines between them, the fields over them */
 /** "If we lift up our voice!" (sweep 8): the head of Panel 6's procession in the morning sun, its banners up under HERE THEY LIFT UP THEIR VOICE (it was Panel 2's lower border: a green band and three tiny figures). x, y on p6, the eye's distance, the lens, a slow push */
 export const VOICES_HOLD = { x: [4.7, 4.78] as [number, number], y: [0.33, 0.14] as [number, number], dist: [1.75, 1.32] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
-/** the upper border's drift (cloth x m), distance and aim height on the cloth (16:9, 9:16): 16:9 aims higher and
- *  nearer (0.5 m at 0.512) so the gold IF under the border stays out of frame (at 0.62 m, aimed at 0.44, the bottom cut
- *  the IF in half for 3 s, 255.2-258.5) */
-export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.5, 1.0] as [number, number], y: [0.512, 0.47] as [number, number] };
+/** S6, the second "Where there's life, there's hope!": Panel 4 in the morning sun, SHE LIVED in gold beside the verdict tag (panel-x, y m; the frame's width at the cloth, 16:9 and 9:16, m; the lens; a slow push, fraction of the distance) */
+export const LIVED_SHOT = { x: [2.8, 2.92] as [number, number], y: [0.215, 0.2] as [number, number], w: [1.02, 0.62] as [number, number], fov: [26, 30] as [number, number], push: 0.06 };
 /** exposure per shot (× the metered one) and the final's contrast floor */
-export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.82, thesis: 0.88, win: 0.85, borders: 0.9, ink: 0.9 };
-export const GRADE = { contrast: 1.13, saturation: 1.1 };
+export const EXPOSURE: Partial<Record<string, number>> = { if: 0.78, rise: 0.46, thesis: 0.8, win: 0.8, lived: 0.9, ink: 0.82 };
+export const GRADE = { contrast: 1.16, saturation: 1.12 };
 /** the hall's sunlit air per shot (hall.air; A's default 0.014): low wherever the IF or the thesis is read */
-export const AIR: Record<string, number> = { default: 0.014, if: 0.002, thesis: 0.003, rise: 0.0015, win: 0.003, borders: 0.004, ink: 0.004 };
+export const AIR: Record<string, number> = { default: 0.014, if: 0.002, thesis: 0.003, rise: 0.0015, win: 0.003, lived: 0.004, ink: 0.004 };
 /** the sun's bloom in the grade on "Rise" (hallGrade's bloom option): the gold and the sun through the cloth flare */
 export const RISE_BLOOM = 0.5;
 /** the sun through the linen on "Rise" (× physical): enough to glow, not so much the cloth goes milky */
 export const RISE_BACK = 0.4;
 /** the sun's disc seen through the cloth behind the gold IF on "Rise" (wl-frame's bloom, × FRAME.bloom.k): a warm
  *  glow between the I and the F, not a white hot spot (mv-sweep-3: at 1 it burned white there, large in 9:16, 263-271) */
-export const RISE_SUN = 0.4;
+export const RISE_SUN = 0.22;
+/** the morning through the whole cloth on "Rise" (wl-frame's `vast`, × the sun's colour): `from` as the shot opens, `to` at the end of the held "humanity", swelling with the note */
+/** the gold's glint as "humanity" lands (kept low: over the glowing linen more of it only pales the gold) */
+export const RISE_GLINT = 0.35;
+export const RISE_GLOW = { from: 0.12, to: [0.3, 0.12] as [number, number] };
 
 interface St {
   T: ETimes;
@@ -147,15 +157,15 @@ interface St {
 }
 const ST = new WeakMap<SectionCtx, St>();
 
-type Shot = 'hall' | 'chron' | 'if' | 'holes' | 'ink' | 'voices' | 'borders' | 'thesis' | 'rise' | 'win';
+type Shot = 'hall' | 'chron' | 'if' | 'holes' | 'ink' | 'voices' | 'lived' | 'thesis' | 'rise' | 'win';
 function shotAt(T: ETimes, ft: number): Shot {
   if (ft < T.where1 - CUT.chron) return 'hall';
   if (ft < T.where2 - CUT.if) return 'chron';
   if (ft < T.we3 - CUT.holes) return 'if';
   if (ft < T.fate - CUT.ink) return 'holes';
   if (ft < T.if4 - CUT.voices) return 'ink';
-  if (ft < T.where5 - CUT.borders) return 'voices';
-  if (ft < T.its6 - CUT.thesis) return 'borders';
+  if (ft < T.where5 - CUT.lived) return 'voices';
+  if (ft < T.its6 - CUT.thesis) return 'lived';
   if (ft < T.rise - CUT.rise) return 'thesis';
   if (ft < T.and8 - CUT.win) return 'rise';
   return 'win';
@@ -168,7 +178,7 @@ function shotStart(T: ETimes, s: Shot) {
     holes: T.we3 - CUT.holes,
     ink: T.fate - CUT.ink,
     voices: T.if4 - CUT.voices,
-    borders: T.where5 - CUT.borders,
+    lived: T.where5 - CUT.lived,
     thesis: T.its6 - CUT.thesis,
     rise: T.rise - CUT.rise,
     win: T.and8 - CUT.win,
@@ -189,10 +199,12 @@ function frameState(T: ETimes, t: number) {
   return {
     ink: { race: 1, it: 1, thesis: 1, caption: 1 },
     stitch: {
-      race: 0.5,
+      // by the final the racers are whole outlines: the race has gone on all through the song (over 1, past FRAME.raceSpread)
+      race: RACE_DONE,
       if: ifP,
       thesis: seg(t, T.its6 + THESIS.lead, T.doneEnd - THESIS.endEarly),
       sun: seg(t, T.rise, T.rise + SUN_STITCH),
+      people: seg(t, T.humanity, T.humanityEnd - PEOPLE_END),
       rest: seg(t, T.win8, T.win8 + REST_STITCH),
     },
   };
@@ -238,8 +250,9 @@ const section: CinemaSection = {
     if (shot === 'if') needle = { mode: 'work', at: 'if' };
     if (shot === 'thesis') needle = { mode: 'work', at: 'thesis' };
     if (shot === 'win' && t < T.win8 + REST_STITCH + 0.2) needle = { mode: 'work', at: 'rest' };
-    const glint = shot === 'rise' ? smooth(seg(t, T.humanity - 0.5, T.humanity + 1.5)) * 0.8 : 0;
-    frame.update(sub.frameT, { ...fs, needle, glint, bloom: shot === 'rise' ? RISE_SUN : 1, back: shot === 'rise' || shot === 'win' ? RISE_BACK : 0.7 });
+    const glint = shot === 'rise' ? smooth(seg(t, T.humanity - 0.5, T.humanity + 1.5)) * RISE_GLINT : 0;
+    const vast = shot === 'rise' ? lerp(RISE_GLOW.from, RISE_GLOW.to[cin.portrait ? 1 : 0], smooth(seg(t, T.rise, T.humanityEnd))) : 0;
+    frame.update(sub.frameT, { ...fs, needle, glint, vast, bloom: shot === 'rise' ? RISE_SUN : 1, back: shot === 'rise' || shot === 'win' ? RISE_BACK : 0.7 });
 
     let f: Framing;
     let ap = 0.006;
@@ -313,15 +326,15 @@ const section: CinemaSection = {
         meter = { p: target, n: fr.normal };
         break;
       }
-      case 'borders': {
-        // the last panel's upper border in the light through the cloth: the callbacks (No. 01's ice, 06's nest,
-        // 12's birds, 14's reactor, 17's ladder, 18's chip), a slow drift along them
-        const x = P ? lerp(BORDERS.px0, BORDERS.px1, smooth(seg(u, 0, 3.3))) : lerp(BORDERS.x0, BORDERS.x1, smooth(seg(u, 0, 3.3)));
-        const target = frame.cloth(x, P ? BORDERS.y[1] : BORDERS.y[0]);
-        const pos = target.clone().addScaledVector(nrm, P ? BORDERS.dist[1] : BORDERS.dist[0]).add(new THREE.Vector3(0, P ? 0.02 : -0.06, 0));
-        f = F(pos, target, P ? 30 : 26);
-        ap = 0.0012;
-        meter = { p: target, n: nrm };
+      case 'lived': {
+        // the song's first proof again, in the morning: SHE LIVED in gold beside EASY CALL: SHE'LL DIE
+        const fr = panelFrame('p4');
+        const i = P ? 1 : 0;
+        const target = panelPoint('p4', LIVED_SHOT.x[i], LIVED_SHOT.y[i]);
+        const dist = (LIVED_SHOT.w[i] / cin.aspect / 2 / Math.tan(THREE.MathUtils.degToRad(LIVED_SHOT.fov[i]) / 2)) * (1 - LIVED_SHOT.push * mj(seg(u, 0, shotStart(T, 'thesis') - shotStart(T, 'lived'))));
+        f = F(target.clone().addScaledVector(fr.normal, dist), target, LIVED_SHOT.fov[i]);
+        ap = 0.002;
+        meter = { p: target, n: fr.normal };
         break;
       }
       case 'thesis': {
@@ -392,7 +405,7 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return { ...LIFE };
     const shot = shotAt(st.T, t);
-    const high = (shot === 'voices' && !ctx.cin.portrait) || shot === 'borders' || shot === 'win';
+    const high = (shot === 'voices' && !ctx.cin.portrait) || shot === 'win';
     return { ...LIFE, place: high ? 'high' : 'low' };
   },
 };

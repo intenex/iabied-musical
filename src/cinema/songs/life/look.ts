@@ -9,10 +9,11 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * The kit's needlework grounds (kit/lyrics.ts › NEEDLE): every line is a strip
  * of linen tape pinned to the scene; each word is the designer's brown ink
  * drawing until it's sung, then the needle works it left to right:
- *   - THE NARRATOR, sung (`lead`, female): stem stitch in madder wool, italic
- *     (`wool` on `stitchRed`);
+ *   - THE NARRATOR, sung (`lead`, female): stem stitch in madder wool, upright
+ *     (`woolUp` on `stitchRed`; sweep 8: in the heavy italic an l read as an f,
+ *     "launch" as "faunch", and b as 6);
  *   - THE SKEPTIC (`duet`, male): stem stitch in walnut wool, upright
- *     (`woolUp` on `stitchInk`), so the two never look alike;
+ *     (`woolUp` on `stitchInk`): the two differ by colour;
  *   - BOTH TOGETHER and THE CHOIR (`choir`: the choruses, "You're not alone!",
  *     "Live well!", the prayer): dark gold letters on a parchment banderole
  *     (`serif` on `bandGold`, sweep 8: legible at a glance); the prayer's section
@@ -27,7 +28,7 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  */
 export const LIFE: LyricLook = {
   voices: {
-    lead: { font: 'wool', theme: 'stitchRed' },
+    lead: { font: 'woolUp', theme: 'stitchRed' },
     duet: { font: 'woolUp', theme: 'stitchInk' },
     // sweep 8: the choir on a gold-lettered banderole (bandGold). Couched gold thread on the linen tape (goldwork) measured 1.5:1, words nobody could read at a glance
     choir: { font: 'serif', theme: 'bandGold', scale: 1.14 },

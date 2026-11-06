@@ -42,7 +42,7 @@ export const P4 = {
   slope: { x0: 1.68, x1: 3.0 },
   trees: [2.42, 2.56, 2.71, 2.87],
   tag: { x: 2.42, y: 0.19, w: 0.32, h: 0.105 },
-  lived: { x: 2.79, y: 0.205, w: 0.36, h: 0.07 },
+  lived: { x: 2.78, y: 0.2, w: 0.42, h: 0.085 },
   /** scene C: the walk */
   walk: { n: 8, x0: 3.42, dx: 0.155, y: 0.09, h: 0.17 },
   walkGround: { x0: 3.28, x1: 4.86 },
@@ -109,7 +109,7 @@ export function sceneB(): StitchPlan {
     { kind: 'knot', id: 'fall.tag.eyelet', color: WL.walnut, at: [[T.x + 0.02, T.y + T.h / 2]], size: 0.004 },
     { kind: 'text', id: 'fall.tag.text', text: F.verdict, box: { x: T.x + 0.035, y: T.y + 0.012, w: T.w - 0.05, h: T.h - 0.024 }, style: 'stem', color: WL.walnut, align: 'center', maxCap: 0.026, dots: false },
     // SHE LIVED in couched gold, beside the tag
-    { kind: 'text', id: 'fall.lived', text: F.lived, box: { x: P4.lived.x, y: P4.lived.y, w: P4.lived.w, h: P4.lived.h }, style: 'gilt', color: WL.gold, align: 'center', maxCap: 0.042, dots: false, width: 0.0058 },
+    { kind: 'text', id: 'fall.lived', text: F.lived, box: { x: P4.lived.x, y: P4.lived.y, w: P4.lived.w, h: P4.lived.h }, style: 'gilt', color: WL.gold, align: 'center', maxCap: 0.054, dots: false, width: 0.0072 },
     cap('fall.cap.fall', F.captions[1], P4.fallCap.x, P4.fallCap.w),
     cap('fall.cap.lives', F.captions[2], P4.livesCap.x, P4.livesCap.w),
   ];
