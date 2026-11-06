@@ -778,8 +778,11 @@ function apeSculpt() {
   S.add(cone([0, 0.36, -0.004], [0, 0.393, 0.004], 0.0138, 0.0122), 3, 0.008);
   S.add(ellipsoid([0, 0.421, -0.007], [0.0245, 0.023, 0.027]), 6, 0.009); // cranium
   S.add(ellipsoid([0, 0.404, 0.011], [0.0205, 0.0205, 0.019]), 4, 0.008); // face
-  S.add(cone([-0.0148, 0.4178, 0.0255], [0.0148, 0.4178, 0.0255], 0.0066, 0.0066), 5, 0.004); // brow ridge
-  S.add(sphere([0, 0.4172, 0.0272], 0.0064), 5, 0.004);
+  // the brow ridge: two arcs that taper to the temples and meet over the nose, in the cranium's fur (bone 6). A straight ivory
+  // bar (bone 5, bare skin) read as a sausage, or a cap's brim, in the 55 s close
+  S.add(cone([-0.0172, 0.4158, 0.0228], [-0.0042, 0.4186, 0.0292], 0.0038, 0.0054), 6, 0.009);
+  S.add(cone([0.0172, 0.4158, 0.0228], [0.0042, 0.4186, 0.0292], 0.0038, 0.0054), 6, 0.009);
+  S.add(sphere([0, 0.4178, 0.0296], 0.005), 6, 0.009);
   S.add(ellipsoid([0, 0.3955, 0.0245], [0.0158, 0.0122, 0.0118]), 5, 0.006); // muzzle (short)
   S.add(ellipsoid([0, 0.3995, 0.0318], [0.0122, 0.0068, 0.0058]), 5, 0.004); // upper lip
   S.add(ellipsoid([0, 0.3875, 0.0262], [0.0112, 0.0058, 0.0078]), 5, 0.004); // chin
@@ -850,8 +853,9 @@ function buildApe(): Built {
   mat.u.uBrain.value.set(0, 0.429, -0.008, 0.017);
   mat.u.uBrainScale.value = 0.016;
   mat.u.uBrainCol.value.set(0.42, 0.68, 1.9);
-  // a soft core of light under the wiring, so it reads as a light inside the head, not a pattern on the scalp
-  mat.u.uBrainSoft.value = 0.55;
+  // a faint core of light under the wiring, so it reads as a light inside the head; the scalp's brown stays between the
+  // threads (sweep 8: at 0.55 the core filled the crown with pale blue, a cap)
+  mat.u.uBrainSoft.value = 0.14;
   const rig = makeRig(APE_J, APE_P);
   const mesh = skinned(geo, mat, rig);
   const fig = new THREE.Group();

@@ -135,6 +135,8 @@ export function releaseHandKey() {
 const BRAIN_CLOSE = 0.14;
 /** the brain lights over this long from "brain" */
 const BRAIN_IN = 0.3;
+/** how bright the brain gets (0..1): the wiring glimpsed through the skull; at 1 the crown lit as a pale cap (sweep 8) */
+const BRAIN_PEAK = 0.7;
 /** the rim light on the piece whose god is talking (0..1) */
 const TALK_GLOW = 0.2;
 /** card and hand sizes on the table (metres per card unit) */
@@ -492,7 +494,7 @@ const section: CinemaSection = {
       whale: { brainGlow: brainW, glow: TALK_GLOW * 0.7 * talk('whale') },
       bacteria: { spread: s === 'D' ? spread : 0.06, glow: TALK_GLOW * talk('bacteria') },
       smallpox: { pulse: Math.min(1, laughPulse), glow: TALK_GLOW * talk('smallpox') },
-      ape: { sag: s === 'H' || s === 'G' ? sag : 0, brain: s === 'H' ? brain : 0, glow: s === 'E' && t < T.apes ? 0.45 : 0 },
+      ape: { sag: s === 'H' || s === 'G' ? sag : 0, brain: s === 'H' ? brain * BRAIN_PEAK : 0, glow: s === 'E' && t < T.apes ? 0.45 : 0 },
     });
     // the redwood keeps its height into the next shots only if seen growing: it stays grown
     if (s !== 'A' && t > T.height) W.cast.pieces.redwood.update({ time: t, grow: 1 });
