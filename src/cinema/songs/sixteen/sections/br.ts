@@ -93,7 +93,7 @@ const S3 = { l: { a: V(-0.7, 1.62, -3.3), b: V(-0.95, 1.58, -2.9), tgt: V(-3.6, 
 const S4 = { sink: [0.35, 1.0] as [number, number] };
 /** S4: after the slide the hand lays the tongs on the developer's rim over this long (s; they used to jump there in one
  *  frame, ~187.9, sweep 7) */
-const TONGS_DOWN_DUR = 0.8;
+const TONGS_DOWN_DUR = 1.25;
 /** S5: across the proof prints on the darkroom line (local to the darkroom: x of the middle print; camera a → b) */
 const S5 = { x0: 0.02, l: { a: V(-0.32, 1.66, 0.98), b: V(0.18, 1.7, 0.92), tgt: V(0.02, 1.8, 0.35), fov: 30 }, p: { a: V(-0.16, 1.6, 1.32), b: V(0.08, 1.63, 1.26), tgt: V(0.02, 1.73, 0.35), fov: 56 } };
 /** S6: the critical line (as C places it in ch1: foot over the task cluster, height to the Q.E.D. box) and where the pen stops */
@@ -219,6 +219,7 @@ const section: CinemaSection = {
     // to BR.network just after "world" (S8B.flip into S8b)
     log.compile();
     const dr = new Darkroom(cin);
+    await dr.ready;
     dr.group.position.copy(DARKROOM_AT.pos);
     dr.group.rotation.y = DARKROOM_AT.yaw;
     ctx.group.add(dr.group);

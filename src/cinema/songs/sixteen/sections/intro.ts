@@ -68,24 +68,25 @@ const I2_CUT = 1.1;
  *  shot's first second (sweep 2026-10-31) */
 const I5_P = { dx: 0.22, fov: 37 };
 /** I5 (landscape): the read-along's centre x (fraction of the frame width), on the wall left of the panel */
-const I5_LYRIC_X = 0.22;
+const I5_LYRIC_X = 0.2;
+/** I5 (landscape): its width (a share of the frame): the printout strip wraps to two rows, to stay on the wall */
+const I5_LYRIC_W = 0.3;
 /** I3/I5: my own print cues follow the spoken line's last word by this much */
 const PRINT_LAG = 0.2;
 /** I6: the banks come on one by one from "Two" to "chips"' end; each takes BANK_STUTTER s to settle */
 const BANK_STUTTER = 0.16;
-/** I7: a ghost's hand (intro-hand.ts) comes down onto the timer's winding key from this long after "Sixteen"
- *  (HAND_REACH s), winds it as the red index sweeps to 16 (until "overnight"' end), lets go and lifts away
- *  (HAND_LEAVE s) */
-const HAND_IN = 0.1;
-const HAND_REACH = 0.42;
-const HAND_LEAVE = 0.5;
-/** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a forearm's
- *  comfortable 66 degrees. KEY_FROM sets where the hand stands as it pinches: turned this far, it reaches in from
- *  outside the tripod, clear of the front leg's rails (at 0 its thumb sank 17 mm into them; at 0.85 it grazes them)
- *  and under the field camera; qa-contact checks it (EDIT.md). How solid the hand reads */
-const KEY_FROM = 0.95;
+/** I7: a hand (intro-hand.ts) reaches onto the timer's winding key from this long after "Sixteen" (HAND_REACH s, a
+ *  min-jerk: the wrist leads), its fingers closing FINGER_LAG s after it lands; it winds the key as the red index sweeps
+ *  to 16 (until "overnight"'s end), lets go and withdraws (HAND_LEAVE s) */
+const HAND_IN = -0.15;
+const HAND_REACH = 0.72;
+const HAND_LEAVE = 0.7;
+const FINGER_LAG = 0.1;
+/** I7: the key's turn before and after the wind (rad): the hand winds it from KEY_FROM to KEY_TURN, a wrist's comfortable
+ *  48 degrees. The two straddle the angle at which the pads' line is square to the forearm (intro-hand.ts ARM_DIR), so
+ *  the hand turns about its forearm; qa-contact checks it (EDIT.md) */
+const KEY_FROM = -1.05;
 const KEY_TURN = TIMER.wound;
-const HAND_ALPHA = 0.4;
 /** I7: where the caption sits in I7 (centre x and width as shares of the frame, and its lines): the top right, clear
  *  of the ghost's hand from the top left (sweep 7) */
 const I7_CAPTION = { l: { x: 0.71, w: 0.5 }, p: { x: 0.66, w: 0.6, lines: 4 } };
@@ -106,6 +107,9 @@ const I10C_AT = 10.5;
 const STREAM_GAIN = 0.75;
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** I7: the light on the hand, the key and the timer: a soft warm spot from the camera's right and above (the hall is dark
+ *  here, and skin needs a light; it also models the timer's box and the tripod's legs, which read as flat black wedges) */
+const I7_KEY = { color: '#ffe2c4', power: 1.5, pos: V3(0.3, 0.32, -0.62), aim: V3(0, 0.05, 0), angle: 0.5, penumbra: 1 };
 /** where the exterior set sits (far from the hall; hidden when not in shot) */
 const EXT_AT = V3(0, 0, 3000);
 /** where the plate lies: on the bench, inside the room, under the window's left half */
@@ -168,7 +172,7 @@ const CAM = {
   I6: { l: { a: V3(0.6, 0.7, -1.6), b: V3(-0.9, 4.3, -8.5), ta: V3(0, 1.2, -40), tb: V3(0.3, 1.1, -70), fov: 44 }, p: { a: V3(0.5, 0.8, -1.6), b: V3(-0.8, 4.6, -8.0), ta: V3(0, 1.6, -40), tb: V3(0.3, 1.2, -60), fov: 66 } },
   /** I7: close on the timer (offset from hall.anchor('timer')), looking `up` m above the dial's centre so the winding key
    *  on the box's top and the ghost's hand on it are in frame */
-  I7: { l: { off: V3(0.24, 0.11, -0.41), up: 0.05, fov: 30 }, p: { off: V3(0.2, 0.1, -0.46), up: 0.045, fov: 44 } },
+  I7: { l: { off: V3(0.11, 0.11, -0.46), up: 0.012, fov: 32 }, p: { off: V3(0.09, 0.1, -0.5), up: 0.045, fov: 44 } },
   /** I7b: low behind the tripod, looking up at the skylight */
   I7b: { l: { a: V3(0.5, 0.5, -9.0), b: V3(0.45, 0.45, -9.4), tgt: V3(0, 9.6, -24), fov: 46 }, p: { a: V3(0.4, 0.5, -9.0), b: V3(0.35, 0.45, -9.4), tgt: V3(0, 9.6, -22), fov: 68 } },
   /** I8: over the plate on the bench (offset from PLATE_AT), the window behind */
@@ -292,7 +296,7 @@ const section: CinemaSection = {
     const plate = await RiemannPlate.create(cin);
     plate.group.position.copy(PLATE_AT);
     ctx.group.add(plate.group);
-    const hand = new TimerHand();
+    const hand = await TimerHand.create(cin.envMap);
     ctx.group.add(hand.group);
     // I1's light: the key from the first tile, the rim from the hall's standby LEDs (lit only in I1)
     const key = new THREE.SpotLight(I1_KEY.color, 0, 0, I1_KEY.angle, I1_KEY.penumbra, 2);
@@ -378,7 +382,7 @@ const section: CinemaSection = {
     const roomLight = tubeOn(t, T.a + ROOM_ON_LAG, 0.35);
     const banks = (i: number) => tubeOn(t, T.two + ((T.chipsEnd - T.two) * i) / 9);
     // the timer: set by the ghost's hand during I7, then the run clock
-    const setU = smooth(seg(t, T.sixteen + HAND_IN + 0.35, T.overnightEnd - 0.1));
+    const setU = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG, T.overnightEnd - 0.1));
     const limit = t < T.sixteen ? 0 : 16 * setU;
     const timer = begun ? runClock(ctx.clock, t) : `${String(Math.round(limit)).padStart(2, '0')}:00:00`;
     const shutter = begun ? clamp01(sinceBegin / 0.06) : 0;
@@ -406,6 +410,14 @@ const section: CinemaSection = {
       st.key.angle = I5_KEY.angle;
       st.key.penumbra = I5_KEY.penumbra;
       st.key.intensity = I5_KEY.power * roomLight;
+    } else if (shot === 'I7') {
+      const dialAt = hall.anchor('timer');
+      st.key.position.copy(dialAt).add(I7_KEY.pos);
+      st.key.target.position.copy(dialAt).add(I7_KEY.aim);
+      st.key.color.set(I7_KEY.color);
+      st.key.angle = I7_KEY.angle;
+      st.key.penumbra = I7_KEY.penumbra;
+      st.key.intensity = I7_KEY.power;
     } else {
       st.rim.intensity = I1_RIM.power;
       st.key.position.copy(log.panel.anchor(FIRST_TILE));
@@ -449,10 +461,10 @@ const section: CinemaSection = {
     st.plate.update({ slide: easeInOutCubic(seg(t, T.the - 0.15, T.the - 0.15 + PLATE_SLIDE)), lamp: 1 });
     // the ghost's hand on the timer (I7): down onto the winding key, a turn of the forearm, then away
     const dial = hall.anchor('timer');
-    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd, T.overnightEnd + HAND_LEAVE));
-    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.7, T.sixteen + HAND_IN + HAND_REACH + 0.08)) * (1 - smooth(seg(t, T.overnightEnd - 0.05, T.overnightEnd + 0.12)));
+    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd + 0.05, T.overnightEnd + 0.05 + HAND_LEAVE));
+    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.62, T.sixteen + HAND_IN + HAND_REACH + FINGER_LAG)) * (1 - smooth(seg(t, T.overnightEnd - 0.12, T.overnightEnd + 0.12)));
     const wind = KEY_FROM + (KEY_TURN - KEY_FROM) * easeIO(setU, 1.6, 2.2);
-    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, alpha: shot === 'I7' ? HAND_ALPHA : 0, t });
+    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, visible: shot === 'I7', t });
 
     // ---- camera
     let pos = new THREE.Vector3();
@@ -590,7 +602,7 @@ const section: CinemaSection = {
     const s = shotAt(st.T, t);
     const lp = LYRIC_PLACE[s];
     // I5 (landscape): the panel fills the right of frame; the read-along sits on the dark wall at its left
-    if (s === 'I5' && !P) return { ...VOICES, place: 0.62, x: I5_LYRIC_X, align: 'center' };
+    if (s === 'I5' && !P) return { ...VOICES, place: 0.62, x: I5_LYRIC_X, align: 'center', width: I5_LYRIC_W };
     // I8: THE LOG's line on its own torn strip of green-bar paper over the lit plate (sweep 7, eighth pass: on the
     // ledger's soft scrim the unsung words sat grey on the plate's engraved foot and read weakly)
     if (s === 'I8') return { ...VOICES, voices: { ...VOICES.voices, spoken: I8_SPOKEN }, place: P ? lp.p : lp.l };

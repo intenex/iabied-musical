@@ -9,7 +9,8 @@ import { V1, SHARED } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { nightHour, runClock, nightAnchors } from '../night.ts';
 import { HALL, gradeExposure, gradeLog, type ShHall } from '../../../heroes/sh-hall.ts';
-import { Ghost, walkPath, Trails, type GhostPose } from '../../../heroes/sh-trails.ts';
+import { Trails } from '../../../heroes/sh-trails.ts';
+import { CAST, Engineer, followPath } from './engineers.ts';
 import type { ShLog } from '../../../heroes/sh-log.ts';
 import { buildWorld } from './v1-world.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
@@ -44,14 +45,11 @@ import { caption, tag, env } from './v1-hud.ts';
  */
 
 // ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
-/** the ghosts' walking speed (m/s) and their smear (s of movement in a frame; 9:16's narrow frame keeps it shorter, so
- *  a ghost reads as a person walking out, not a blur across half the frame: round 3; sweep 7: 2.2 / 1.0 → 0.7 / 0.7,
- *  in both aspects they were beige smears across the glass) */
-const GHOST_SPEED = 1.15;
-const GHOST_SMEAR = { l: 0.7, p: 0.7 };
-/** how solid a ghost body reads (a long exposure keeps people see-through), and its walk streaks' brightness */
-const GHOST_OPACITY = 0.24;
-const WALK_GAIN = 0.12;
+/** the engineers' walking speed (m/s), and how long after each is through the door it stops being drawn (it's behind the
+ *  wall by then); the faint bands of light their walk out leaves in the long exposure */
+const WALK_SPEED = 1.2;
+const GONE_AFTER = 1.2;
+const WALK_GAIN = 0.1;
 /** the door: opens this long before a ghost reaches it, closes this long after */
 const DOOR_OPEN = 0.9;
 const DOOR_CLOSE = 1.1;
@@ -148,7 +146,7 @@ interface St {
   T: V1Times;
   hall: ShHall;
   log: ShLog;
-  ghosts: { g: Ghost; walk: (t: number) => GhostPose; door: number; h: number }[];
+  ghosts: { e: Engineer; walk: ReturnType<typeof followPath>; door: number; h: number }[];
   walkTrails: Trails;
   streams: Trails;
   dashes: Trails;
@@ -182,25 +180,17 @@ function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
 
 /** a walk that passes the door (z = room back wall) exactly at tDoor */
 function walkThrough(points: THREE.Vector3[], tDoor: number) {
-  const L: number[] = [0];
-  for (let i = 1; i < points.length; i++) L.push(L[i - 1] + points[i].distanceTo(points[i - 1]));
-  const total = L[L.length - 1];
-  let t0 = tDoor - total * 0.8 / GHOST_SPEED;
-  const dur = total / GHOST_SPEED;
-  // walkPath eases in and out; find where it crosses the door and shift the walk so that happens at tDoor
+  // find when the walk crosses the door's wall, then start it so that happens at tDoor
+  const w = followPath(points, 0, WALK_SPEED);
   const zDoor = HALL.room.z1;
-  for (let it = 0; it < 3; it++) {
-    const w = walkPath(points, t0, t0 + dur);
-    let lo = t0;
-    let hi = t0 + dur;
-    for (let k = 0; k < 40; k++) {
-      const m = (lo + hi) / 2;
-      if (w(m).pos.z < zDoor) lo = m;
-      else hi = m;
-    }
-    t0 += tDoor - lo;
+  let lo = 0;
+  let hi = w.dur;
+  for (let k = 0; k < 40; k++) {
+    const m = (lo + hi) / 2;
+    if (w(m).pos.z < zDoor) lo = m;
+    else hi = m;
   }
-  return walkPath(points, t0, t0 + dur, { arms: 'carry' });
+  return followPath(points, tDoor - lo, WALK_SPEED);
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -230,26 +220,13 @@ const section: CinemaSection = {
       [V(1.75, 0, 2.5), V(0.1, 0, 3.7), V(-2.9, 0, 5.3), V(D.x, 0, 6.5), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
       [V(1.4, 0, 6.05), V(-1.6, 0, 6.25), V(D.x, 0, 6.55), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
     ];
-    const carry: ('coat' | 'mug' | 'paper')[] = ['coat', 'mug', 'paper'];
+    const dress = [CAST.hoodie, CAST.coat, CAST.jacket];
     const ghosts = routes.map((r, i) => {
-      const g = new Ghost({ carry: carry[i], seed: i * 3.7, height: [1.8, 1.7, 1.75][i], color: '#FFE2C2' });
-      ctx.group.add(g.group);
-      const walk = walkThrough(r, out[i]);
-      // they never stand still before they go (pack a bag, lean over the desk, turn to the door), so even the
-      // waiting part smears and stays see-through
-      const sd = i * 3.7;
-      const at = (tt: number): GhostPose => {
-        const p = walk(tt);
-        const still = 1 - (p.gait ?? 0);
-        return {
-          ...p,
-          yaw: p.yaw + still * 0.6 * Math.sin(tt * 0.9 + sd),
-          lean: 0.08 + still * 0.22 * (0.5 + 0.5 * Math.sin(tt * 1.3 + sd)),
-          pos: { x: p.pos.x + still * 0.18 * Math.sin(tt * 0.7 + sd), y: 0, z: p.pos.z + still * 0.14 * Math.cos(tt * 0.55 + sd) },
-        };
-      };
-      return { g, walk: at, door: out[i], h: [1.8, 1.7, 1.75][i] };
+      const e = new Engineer(ctx.cin, dress[i], { seed: i * 3.7 });
+      ctx.group.add(e.group);
+      return { e, walk: walkThrough(r, out[i]), door: out[i], h: dress[i].stature };
     });
+    await Promise.all(ghosts.map((g) => g.e.ready));
     // their walk out, as a long exposure sees it: soft warm bands at head, shoulder, hip and knee height, kept
     // while they walk (the same treatment as builder A's engineers in the outro)
     const walkTrails = new Trails({ count: 12, segments: 96, samples: 256, style: { color: '#C9A88A', core: '#FFE9D2', speedRef: 0.8 } });
@@ -408,8 +385,8 @@ const section: CinemaSection = {
     let door = 0;
     for (const gh of st.ghosts) {
       door = Math.max(door, clamp01((t - (gh.door - DOOR_OPEN)) / 0.5) * clamp01((gh.door + DOOR_CLOSE - t) / 0.6));
-      gh.g.update(t, { at: gh.walk, smear: GHOST_SMEAR[k], opacity: GHOST_OPACITY, light: 0.9 });
-      gh.g.group.visible = t < gh.door + GHOST_SMEAR[k] + 0.3;
+      const w = gh.walk(t);
+      gh.e.update(t, { pos: w.pos, yaw: w.yaw, dist: w.dist, gait: w.gait, frameT: sub.frameT, visible: s === 'S1' && t < gh.door + GONE_AFTER });
     }
 
     st.walkTrails.update(t, { exposure: 99, tailFade: 0 }, cin.pxH);
