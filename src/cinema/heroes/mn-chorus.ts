@@ -276,10 +276,10 @@ export const CITY = {
   CLOUDS: { strength: 1, scale: 1.6, cover: 0.52 },
   /** the air (sweep 8: it was one flat grey): `low` the sodium smog over the streets and along the horizon, `high` the
    *  city-lit violet above it (hex, gain); `zenith` the sky straight up (linear) */
-  HAZE: { low: ['#6a4840', 0.16] as [string, number], high: ['#2a2a55', 0.36] as [string, number], zenith: [0.002, 0.0024, 0.0075] as [number, number, number] },
+  HAZE: { low: ['#5e4450', 0.17] as [string, number], high: ['#2a2a55', 0.36] as [string, number], zenith: [0.002, 0.0024, 0.0075] as [number, number, number] },
   /** the traffic at 2 AM: `perLane` cars on each lane of each street, their speed (m/s), headlight / tail-light colours,
    *  the size of a light at 1 m (share of the frame's height) and its gain */
-  CARS: { perLane: 2, speed: [7, 13] as [number, number], head: [1, 0.86, 0.68] as [number, number, number], tail: [1, 0.1, 0.06] as [number, number, number], size: 0.075, gain: 2.4 },
+  CARS: { perLane: 3, speed: [7, 13] as [number, number], head: [1, 0.86, 0.68] as [number, number, number], tail: [1, 0.1, 0.06] as [number, number, number], size: 0.14, gain: 5 },
 };
 const g5 = (x: number) => x.toFixed(5);
 
@@ -920,11 +920,11 @@ void main(){
   float core = (0.8 + 0.5 * seed) * uPxH * uSize / z;
   float coc = uCoC * abs(1.0 / z - 1.0 / uFocus);
   float size = max(core, coc);
-  gl_PointSize = clamp(size, 1.5, 90.0);
+  gl_PointSize = clamp(size, 2.2, 90.0);
   vec3 vel = (car.x < 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0)) * dir;
   float toward = dot((modelMatrix * vec4(vel, 0.0)).xyz, normalize(cameraPosition - wp.xyz));
   // seen from the side a car shows little of either; the fade at the city's edge hides the wrap
-  float show = smoothstep(0.05, 0.3, abs(toward)) * smoothstep(uHalf, uHalf - 30.0, abs(along));
+  float show = (0.4 + 0.6 * smoothstep(0.0, 0.2, abs(toward))) * smoothstep(uHalf, uHalf - 30.0, abs(along));
   vCol = mix(uTail, uHead, step(0.0, toward)) * show * uGain * uStreet * uExposure * clamp((core * core) / (size * size), 0.02, 1.0) * exp(-z * uFog * 0.8);
   vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
 }`;

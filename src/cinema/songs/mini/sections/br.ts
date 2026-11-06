@@ -93,8 +93,9 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
       { u: 0.5, v: 0.62, size: 740, off: [0.27, -0.02], tilt: [0.18, -0.08], fov: 30 },
     ],
     p: [
-      { u: 0.5, v: 0.52, size: 1120, off: [0, 0.04], tilt: [0.14, -0.06], fov: 38 },
-      { u: 0.5, v: 0.6, size: 900, off: [0, 0.08], tilt: [0.1, -0.05], fov: 38 },
+      { u: 0.5, v: 0.52, size: 1120, off: [0, 0.02], tilt: [0.14, -0.06], fov: 38 },
+      // (the whole screen stays in, under the caption: at 900 pt the header went off the top, behind it)
+      { u: 0.5, v: 0.5, size: 1060, off: [0, 0.0], tilt: [0.1, -0.05], fov: 38 },
     ],
   },
   alert: {
@@ -141,13 +142,14 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
   contacts: {
     l: [
       { u: 0.5, v: 0.48, size: 820, off: [0.25, 0], tilt: [0.1, 0.2], fov: 32 },
-      { u: 0.5, v: 0.52, size: 640, off: [0.25, 0], tilt: [0.06, 0.18], fov: 32 },
+      // (the header stays in: at 640 pt on v 0.52 "Favourites" went off the top)
+      { u: 0.5, v: 0.47, size: 700, off: [0.25, 0], tilt: [0.06, 0.18], fov: 32 },
     ],
     // (9:16: the push ends with the whole grid between the caption box and the read-along: at 760 pt, centred on 0.52,
     // the HALF A YEAR LATER caption covered the top row's heads, 160.4-161.6)
     p: [
-      { u: 0.5, v: 0.5, size: 900, off: [0, 0.04], tilt: [0.08, 0.2], fov: 40 },
-      { u: 0.5, v: 0.49, size: 810, off: [0, 0], tilt: [0.05, 0.18], fov: 40 },
+      { u: 0.5, v: 0.5, size: 1110, off: [0, -0.02], tilt: [0.08, 0.2], fov: 40 },
+      { u: 0.5, v: 0.5, size: 1060, off: [0, -0.05], tilt: [0.05, 0.18], fov: 40 },
     ],
   },
   jobs: {
@@ -166,6 +168,8 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
 /** where the thumb waits between taps (UI points, lift mm): on the glass's right border like A's default, but LOW, so it
  *  never covers the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
 const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
+/** ...lower in CHAIN: at the usual rest it hid the end of the footer, "Handled by human hands" */
+const THUMB_REST_CHAIN = { x: 412, y: 905, lift: 0.8 };
 /** The three close-ups are CUT-INS, not snap zooms (the user's rule, 2026-10-22): a hard cut `lead` s before the
  *  word (picked on the frame's time), then one slow push from size a to b (visible screen height, UI points) over
  *  `dur` s. SCAN: the footnote on the whisper "It cures Alzheimer's, though": close enough that the fine print reads
@@ -265,6 +269,8 @@ const ROUTES_CAP = {
 const REPORT_CAP = { x: 1500, y: 96, w: 380, h: 220, k: 1.7 };
 /** ...and in 9:16 above the phone (at the usual spot it covered the status bar) */
 const REPORT_CAP_P = { x: 64, y: 28, w: 952, h: 122, k: 2.15 };
+/** ...as CHAIN's and CONTACTS' in 9:16: the whole phone below it, nothing under the plate */
+const TOP_CAP_P = REPORT_CAP_P;
 /** the shutter (fraction of a frame) */
 const SHUTTER = 0.5;
 /** the phone shots' pose (sweep 7): held up in front of you in bed, the bedroom window across the room behind it (the
@@ -498,7 +504,7 @@ const section: CinemaSection = {
         taps = [T.theres, T.theres + 0.14, T.theres + 0.28];
       }
       // the room's own window is off: the NightWindow draws it, defocused (placed after phone.update: the pose is set)
-      phone.update(t, { pose: BR_POSE, thumb, taps, rest: THUMB_REST, bright: 1 + 0.04 * kick, roomWindow: false, backdrop: 0 });
+      phone.update(t, { pose: BR_POSE, thumb, taps, rest: shot.id === 'chain' ? THUMB_REST_CHAIN : THUMB_REST, bright: 1 + 0.04 * kick, roomWindow: false, backdrop: 0 });
       const ref = phoneCam(ctx, phone, CAMS[shot.id][P ? 'p' : 'l'][1]);
       st.win.place(ref.pos, ref.look, ref.fov, cin.W / cin.H, P, BR_WINDOW[P ? 'p' : 'l']);
       // the camera
@@ -586,7 +592,7 @@ const section: CinemaSection = {
     const cap = (text: string, tIn: number, id: string) => {
       const k = seg(t, tIn, tIn + 0.45) * out;
       if (k <= 0) return;
-      const B = shot.id === 'jobs' && !P ? JOBS_CAP.boxL : shot.id === 'routes' ? ROUTES_CAP[P ? 'p' : 'l'] : shot.id === 'report' ? (P ? REPORT_CAP_P : REPORT_CAP) : CAP_BOX[P ? 'p' : 'l'];
+      const B = shot.id === 'jobs' && !P ? JOBS_CAP.boxL : shot.id === 'routes' ? ROUTES_CAP[P ? 'p' : 'l'] : shot.id === 'report' ? (P ? REPORT_CAP_P : REPORT_CAP) : P && (shot.id === 'chain' || shot.id === 'contacts') ? TOP_CAP_P : CAP_BOX[P ? 'p' : 'l'];
       c.save();
       c.scale(B.k, B.k);
       uiCaption(c, { x: B.x / B.k, y: B.y / B.k, w: B.w / B.k, h: B.h / B.k }, text, { k, id: `mini/br/${id}` });
@@ -629,7 +635,7 @@ const section: CinemaSection = {
     // 16:9: in the push to the orb on "I made it", the whisper sits low, under the cards
     if (!P && shot === 'report' && ts >= at.report) return { ...VOICES, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
     // 16:9: the phone sits right of centre and the words sit on the dark room at the left
-    if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.4, pulse: 0.3 };
+    if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.36, pulse: 0.3 };
     // 9:16 the cure: the line crosses the pale label and the counter: ink, with the theme's pale ground under it
     if (P && shot === 'cure') return { voices: { ...VOICES.voices, lead: { font: 'sans', theme: 'paper' } }, place: 'low', pulse: 0.3 };
     // the magazine: the words are printed in ink on the page, no dark smudge under them on the paper

@@ -66,7 +66,7 @@ const DECK_LEAD = 0.08;
  *  shot" at 47-49 s); 9:16 a narrower, lower fan that stays inside the frame and under the caption (the default
  *  streamed off the left edge and up under the caption, 47.6-48.6); in 9:16 the cards lean less and each later card
  *  flies a little nearer (`lean`, `stagger`): in the narrow fan two cards cut through each other (48.1-48.6) */
-const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.1, grow: 0.45 }, p: { ...DECK_SHAPE, spread: 0.35, rise: 0.5, lean: 0.16, stagger: 0.03 } };
+const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.22, grow: 0.4, lean: 0.22, stagger: 0.03, fan: 1.2 }, p: { ...DECK_SHAPE, spread: 0.7, rise: 0.7, grow: 0.1, lean: 0.14, stagger: 0.03, fan: 1.5 } };
 /** P3: the screen framing and the push toward the card's lines */
 const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
 const P3_PUSH = 0.16;

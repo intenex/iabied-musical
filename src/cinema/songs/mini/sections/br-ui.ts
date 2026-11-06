@@ -617,36 +617,32 @@ function chipGlyph(c: CanvasRenderingContext2D, x: number, y: number, s: number,
 
 /** an open hand from below, palm up, holding something above it (line art) */
 function handGlyph(c: CanvasRenderingContext2D, x: number, y: number, s: number, on: number) {
+  // an open hand held up, a solid little silhouette: four fingers, a thumb, the palm, the wrist (it was a thin outline
+  // that read as a crown of spikes); its fingertips tuck behind the step it holds up
+  const ink = tone(UI.text, 0.38 + 0.5 * on);
   c.save();
   c.translate(x, y);
-  c.strokeStyle = tone(UI.text, 0.35 + 0.55 * on);
-  c.fillStyle = tone('#26262C', 0.9);
-  c.lineWidth = Math.max(1, s * 0.055);
-  c.lineJoin = 'round';
+  c.strokeStyle = ink;
+  c.fillStyle = ink;
   c.lineCap = 'round';
-  // the palm: a cupped bowl with four fingertips and a thumb, wrist below
-  c.beginPath();
-  c.moveTo(-s * 0.95, -s * 0.18);
-  c.quadraticCurveTo(-s * 0.98, s * 0.3, -s * 0.45, s * 0.42);
-  c.lineTo(-s * 0.32, s * 0.9);
-  c.moveTo(s * 0.32, s * 0.9);
-  c.lineTo(s * 0.45, s * 0.42);
-  c.quadraticCurveTo(s * 0.98, s * 0.3, s * 0.95, -s * 0.18);
-  c.stroke();
-  // fingertips curling up around the held thing
-  for (let k = 0; k < 4; k++) {
-    const fx = -s * 0.62 + k * s * 0.38;
+  c.lineWidth = s * 0.2;
+  [-0.62, -0.78, -0.74, -0.56].forEach((tip, k) => {
+    const fx = (-0.42 + k * 0.28) * s;
     c.beginPath();
-    c.moveTo(fx - s * 0.1, -s * 0.05);
-    c.quadraticCurveTo(fx, -s * 0.34, fx + s * 0.1, -s * 0.05);
+    c.moveTo(fx, -0.02 * s);
+    c.lineTo(fx, tip * s);
     c.stroke();
-  }
-  // the palm's crease
-  c.globalAlpha = 0.6;
+  });
   c.beginPath();
-  c.moveTo(-s * 0.5, s * 0.12);
-  c.quadraticCurveTo(0, s * 0.3, s * 0.5, s * 0.1);
+  c.moveTo(-0.5 * s, 0.26 * s);
+  c.lineTo(-0.86 * s, -0.1 * s);
   c.stroke();
+  c.beginPath();
+  c.roundRect(-0.54 * s, -0.12 * s, 1.08 * s, 0.62 * s, 0.26 * s);
+  c.fill();
+  c.beginPath();
+  c.roundRect(-0.32 * s, 0.4 * s, 0.64 * s, 0.42 * s, 0.1 * s);
+  c.fill();
   c.restore();
 }
 

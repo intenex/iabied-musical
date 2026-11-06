@@ -322,6 +322,14 @@ void main(){
     col = mix(col, sub, macro);
   }
   vec3 disp = col * uBright * uOn * uGain * inDisp;
+  // the front camera: a small punch-hole in the display, its lens a dark glint (no brand's notch)
+  {
+    float hr = 0.021;
+    float hd = length(q - vec2(0.0, uDisp.y*0.5 - 0.062));
+    float hole = 1.0 - smoothstep(hr - px, hr + px, hd);
+    float glint = (1.0 - smoothstep(0.0, hr*0.42, length(q - vec2(-hr*0.28, uDisp.y*0.5 - 0.062 + hr*0.3)))) * 0.05;
+    disp = mix(disp, vec3(0.002, 0.002, 0.004) + vec3(0.5, 0.55, 0.8)*glint, hole);
+  }
 
   // ---- the glass
   vec3 V = normalize(cameraPosition - vWorld);

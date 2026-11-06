@@ -61,7 +61,7 @@ function stripAt(s: number) {
 }
 
 /** the tray of vials on the counter: position and turn (counter units), grid, vial radius and height */
-const RACK = { x: 0.96, z: -0.46, yaw: 0.2, rows: 3, cols: 6, gap: 0.125, r: 0.044, h: 0.2 };
+const RACK = { x: 1.06, z: -0.46, yaw: 0.2, rows: 3, cols: 6, gap: 0.125, r: 0.044, h: 0.2 };
 
 /** the counter's surface, painted once at load: speckle, faint wipe arcs, a seam */
 function counterTexture(cin: Cinema) {

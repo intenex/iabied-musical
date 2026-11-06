@@ -62,7 +62,7 @@ const PORTRAIT_DIST = { I2: 1.32, I3: 1.0 };
 const SHIFT_L = 0.62;
 /** read-along placement: beside the phone in 16:9, low in 9:16 */
 const LYRIC_X = 0.72;
-const LYRIC_PLACE = 0.5;
+const LYRIC_PLACE = 0.44;
 /** "I'm here for you." has gone this long after its last word (s) */
 const LINE_GONE_AFTER = 0.06;
 const LYRIC_PLACE_P = 0.9;

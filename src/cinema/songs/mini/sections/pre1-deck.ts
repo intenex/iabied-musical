@@ -25,7 +25,7 @@ export const FLIGHT = 1.5;
  *  narrow fan the cards pass close, and two cards leaning opposite ways cut through each other (9:16 48.1-48.6, sweep 7:
  *  the NOTES card sliced by the MESSAGES card); a smaller lean and a stagger keep each card on its own layer, the later
  *  one on top, as a sprung deck lands */
-export interface DeckShape { spread: number; rise: number; grow: number; lean?: number; stagger?: number }
+export interface DeckShape { spread: number; rise: number; grow: number; lean?: number; stagger?: number; fan?: number }
 export const DECK_SHAPE: DeckShape = { spread: 1, rise: 1, grow: 0.2 };
 
 export class Deck {
@@ -92,7 +92,9 @@ export class Deck {
       // springs off the glass fast, then floats up and away (each card readable as it passes)
       const ee = 1 - Math.pow(1 - e, 2.6);
       const lift = 0.03 + 1.5 * ee + 0.5 * e;
-      const arc = (0.9 * ee + 0.6 * e) * shape.rise;
+      // `fan`: each card takes its own height in the stream, so they spread into a fan with air between them (they flew in one line over each other's words)
+      const fan = shape.fan ?? 0;
+      const arc = (0.9 * ee + 0.6 * e) * (shape.rise + fan * (h(i, 4) - 0.5));
       const side = (-(0.5 + 1.4 * h(i, 1)) * ee - 0.6 * e) * shape.spread + (i % 2 ? 0.2 : -0.2) * ee;
       const p = f.origin.clone().addScaledVector(f.n, lift).addScaledVector(f.up, arc).addScaledVector(f.right, side);
       // flat on the glass at first, then it turns to face you, tilted like a card in a fan

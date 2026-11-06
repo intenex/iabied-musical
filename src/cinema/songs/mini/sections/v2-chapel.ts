@@ -556,7 +556,8 @@ export function drawChapel(c: C2, t: number, T: V2Times) {
     const e = easeOutBack(kb, 1.1);
     c.save();
     c.translate(0, (1 - e) * -140);
-    c.globalAlpha = smooth(kb * 2);
+    // (solid from its first frames: at half opacity the album's header showed through its words)
+    c.globalAlpha = smooth(kb * 8);
     // an opaque backing: the album header must not show through the banner's frosted glass
     rrect(c, 10, 50, 370, 96, 22);
     c.fillStyle = '#1D1B25';

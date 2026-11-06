@@ -55,10 +55,11 @@ const BACKDROP = 0.75;
  *  the backdrop's bokeh ("every lonely night": your room). Placed in each shot's END camera (each is a cut), per
  *  aspect: `behind` = units behind the camera's target, `at` = the opening's centre in the frame. 16:9: upper right,
  *  above and behind the read-along (place 0.5, x 0.72); 9:16: behind the phone, its lights in the side strips.
- *  AMT its brightness per shot, LENS its self-defocus. (The other phone shots keep BACKDROP.) */
-const V1_WINDOW_SHOTS = ['DISTILL', 'LATE', 'HARD'] as const;
+ *  AMT its brightness per shot, LENS its self-defocus. (Sweep 8: every phone shot here, the first four were a dark blue
+ *  card of the old 3D window set. BACKDROP is left for shots outside the list.) */
+const V1_WINDOW_SHOTS = ['VIDEOS', 'ROUTES', 'ALIBI1', 'DASH', 'DISTILL', 'LATE', 'HARD'] as const;
 const V1_WINDOW = { l: { behind: 70, at: [0.52, 0.7] as [number, number] }, p: { behind: 26, at: [0.0, 0.3] as [number, number] } };
-const V1_WINDOW_AMT: Record<(typeof V1_WINDOW_SHOTS)[number], number> = { DISTILL: 0.6, LATE: 0.75, HARD: 0.6 };
+const V1_WINDOW_AMT: Record<(typeof V1_WINDOW_SHOTS)[number], number> = { VIDEOS: 0.55, ROUTES: 0.55, ALIBI1: 0.55, DASH: 0.55, DISTILL: 0.6, LATE: 0.75, HARD: 0.6 };
 const V1_WINDOW_LENS = 0.06;
 /** S5: the LED the camera pulls out of (index 0..1999), and the aisle camera it lands on */
 const RACK_LED = 6 * 80 + 4 * 8 + 3;
@@ -99,6 +100,9 @@ const PORTRAIT_LIFT = 0.07;
 /** 16:9: the phone sits left of centre (the read-along takes the right) */
 const SHIFT = 0.62;
 const LYRIC_X = 0.72;
+/** 16:9 DISTILL, LATE, HARD: the read-along's height, clear of the thumb below it; DASH's spot */
+const LYRIC_PLACE_L = 0.46;
+const LYRIC_DASH = { place: 0.3, x: 0.76, width: 0.36 };
 /** 16:9, line 5 ("Smuggled out my mind, a little in each video file", 18.4-24.3, sung across VIDEOS, ROUTES and
  *  ALIBI1, still up in PUSH): ONE spot for the four shots (a line sung across a cut can't change spot without a jump),
  *  up in the dark top right above the hand. At mid-height (place 0.5) it brushed VIDEOS's knuckle (18.4-19.0) and
@@ -317,7 +321,8 @@ const section: CinemaSection = {
       }
       const cams: Partial<Record<Shot, { f0: number; f1: number; v: number; v1?: number; fP0: number; fP1: number }>> = {
         VIDEOS: { f0: 0.95, f1: 1.45, v: 0.5, v1: 0.3, fP0: 0.8, fP1: 0.84 },
-        ROUTES: { f0: 1.12, f1: 1.22, v: 0.42, fP0: 0.84, fP1: 0.84 },
+        // (16:9 keeps the whole screen in: at 1.22 / v 0.42 the caption's last words, "MATTER WHICH.", were cut by the frame)
+        ROUTES: { f0: 1.0, f1: 1.04, v: 0.5, fP0: 0.84, fP1: 0.84 },
         ALIBI1: { f0: 1.15, f1: 1.3, v: 0.62, fP0: 0.9, fP1: 0.98 },
         DASH: { f0: 1.0, f1: 1.12, v: 0.55, fP0: 0.82, fP1: 0.88 },
         DISTILL: { f0: 0.98, f1: 1.1, v: 0.5, fP0: 0.8, fP1: 0.86 },
@@ -443,7 +448,9 @@ const section: CinemaSection = {
       return { ...VOICES, place: 0.9, ...gone };
     }
     if (LYRIC_OPEN_SHOTS.includes(shot)) return { ...VOICES, ...LYRIC_OPEN };
-    return { ...VOICES, place: 0.5, x: LYRIC_X, width: 0.36 };
+    // DASH: above the hand (at mid height the lines lay on the thumb)
+    if (shot === 'DASH') return { ...VOICES, ...LYRIC_DASH };
+    return { ...VOICES, place: LYRIC_PLACE_L, x: LYRIC_X, width: 0.36 };
   },
 };
 export default section;

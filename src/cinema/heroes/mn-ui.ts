@@ -613,7 +613,7 @@ export function bubble(c: CanvasRenderingContext2D, x: number, y: number, maxW: 
     c.fill();
   }
   // text: the full text's layout, so typing out never re-wraps
-  const full = fitText(c, m.text, { x: bx + L.padX, y: y + L.padY, w: L.w - L.padX * 2 + 2, h: L.h - L.padY * 2 }, { id, family: UI.font, weight: 470, maxSize: BUBBLE_FONT, minSize: 11, align: 'left', valign: 'middle', lineHeight: L.lh, padding: 0 });
+  const full = fitText(c, m.text, { x: bx + L.padX, y: y + L.padY, w: L.w - L.padX * 2 + 2, h: L.h - L.padY * 2 }, { id, family: UI.font, weight: 540, maxSize: BUBBLE_FONT, minSize: 11, align: 'left', valign: 'middle', lineHeight: L.lh, padding: 0 });
   c.fillStyle = m.from === 'sable' ? UI.sableInk : UI.youInk;
   c.font = full.font;
   let left = shown.length;

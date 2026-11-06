@@ -700,7 +700,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       // the spot of the shot the newest line is sung in, once nothing else is on screen (lyric-spot.ts)
       const shot = shotAt(st.T, cfg, spotTime(ctx.clock.lines, t, Object.values(bounds(st.T, cfg))));
       const lp = LYRIC_PLACE[shot];
-      return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45, mode: shot === 'ONE' ? 'quiet' : 'full', x: !P && lp.x !== undefined ? lp.x : 0.5, width: !P ? lp.width : undefined };
+      // clearFirst: a line and its echo overlap in the song; the next line waits for the last to rise clear (they crossed as ghosts, 52.5, 59.7)
+      return { ...CHORUS, clearFirst: true, place: P ? lp.p : lp.l, pulse: 0.45, x: !P && lp.x !== undefined ? lp.x : 0.5, width: !P ? lp.width : undefined };
     },
   };
 }
