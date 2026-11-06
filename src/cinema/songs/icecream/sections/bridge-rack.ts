@@ -205,19 +205,25 @@ function coverTexture(cv: Cover, k: number) {
       } else cur = t;
     }
     lines.push(cur);
-    const size = lines.length > 2 ? 70 : 88;
+    // the title fills the band above the byline: every row's size and baseline come from how many rows there are, so a
+    // three-row title can't run down onto the byline (it did: THE WISH THAT BACKFIRED over A CAUTIONARY TALE)
+    const COVER = { top: 40, byline: 250, gap: 16, lead: 0.96 };
+    const room = COVER.byline - 22 - COVER.gap - COVER.top;
+    const size = Math.min(88, room / (lines.length * COVER.lead));
     lines.forEach((ln, i) => {
       fitText(c, ln, (p) => `900 ${p}px "Big Shoulders Display"`, size, w - 50);
+      const y = COVER.top + size * 0.82 + i * size * COVER.lead;
       c.save();
       c.fillStyle = 'rgba(0,0,0,0.6)';
-      c.fillText(ln, w / 2 + 4, 108 + i * size * 0.96 + 4);
+      c.fillText(ln, w / 2 + 4, y + 4);
       c.restore();
       c.fillStyle = a.ink;
-      c.fillText(ln, w / 2, 108 + i * size * 0.96);
+      c.fillText(ln, w / 2, y);
     });
     c.font = '500 22px "Martian Mono"';
     c.fillStyle = 'rgba(255,255,255,0.85)';
-    c.fillText(cv.by, w / 2, 250);
+    fitText(c, cv.by, (p) => `500 ${p}px "Martian Mono"`, 22, w - 50);
+    c.fillText(cv.by, w / 2, COVER.byline);
     // price corner and a little rocket mark
     c.fillStyle = '#FFFFFF';
     c.beginPath();

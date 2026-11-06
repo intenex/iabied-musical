@@ -110,8 +110,8 @@ const POP_LEAD = 0.06;
 const WRONG_LAG = 0.0;
 /** shot H's stamps, offset from the bear-fat dish on screen (design px, [x, y]): CLOSE! and then BUT NO! over it.
  *  16:9 sits CLOSE! lower and clear of the PREDICTION #2 plate (at [-120, -90] its top was cut by the frame's top edge
- *  and its left edge butted the plate, 26.1-27.3); BUT NO! keeps the same overlap on it */
-const STAMP_AT = { close: { l: [-70, -45], p: [-30, -150] }, butNo: { l: [140, 100], p: [30, 30] } } as const;
+ *  and its left edge butted the plate, 26.1-27.3); BUT NO! lands beside it, each whole (it used to cover CLOSE!'s corner) */
+const STAMP_AT = { close: { l: [-90, -50], p: [-30, -180] }, butNo: { l: [195, 150], p: [30, 44] } } as const;
 /** the dive: the counter rolls over [walk, walk + COUNT]; the cut to the store from the sky lands CUT_LEAD
  *  before "supermarket" */
 const COUNT = 0.95;
@@ -570,7 +570,8 @@ const section: CinemaSection = {
       const a1 = smooth(seg(t, T.trained + 0.25, T.trained + 0.5)) * (1 - smooth(seg(t, T.jet - 0.4, T.jet - 0.15)));
       if (a1 > 0.01) {
         const x = P ? cin.W - EDGE : Math.min(cin.W - EDGE, bub.x + 260);
-        const box = chip(c, x, P ? cin.H * 0.62 : top + 40, V1.trained, [], a1, { k, align: 'right' });
+        // (9:16's wide: in the dark to the bubble's right, clear of the aliens' heads; on the cut in, under the glass's shelf)
+        const box = chip(c, x, P ? cin.H * (t < T.someday - CUT_LEAD ? 0.4 : 0.62) : top + 40, V1.trained, [], a1, { k, align: 'right' });
         leader(c, bub.x + (P ? 60 : 120), bub.y + 30, box, a1, CREAM, k);
       }
       const a2 = smooth(seg(t, T.jet + 0.05, T.jet + 0.3));

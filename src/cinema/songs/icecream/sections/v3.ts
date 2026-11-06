@@ -109,6 +109,24 @@ const P_BACK = 0.34;
 /** base grade for the candy set */
 const GRADE = { exposure: 1.02, bloom: 0.3, bloomRadius: 0.75, halation: 0.14, vignette: 0.38, grain: 0.05, contrast: 1.08, saturation: 1.1, aberration: 0.4 };
 
+/** a soft dusk bed under the read-along (centre x, y and half-sizes as fractions of the frame, peak alpha): the set is pale candy,
+ *  and the unsung words' blue had too little contrast on the mint stand and the keys (1.4-2:1) */
+const BED = { l: { x: 0.5, y: 0.835, rx: 0.5, ry: 0.13, a: 0.62 }, e: { x: 0.34, y: 0.84, rx: 0.34, ry: 0.13, a: 0.62 }, p: { x: 0.5, y: 0.86, rx: 0.62, ry: 0.09, a: 0.62 } };
+function lyricBed(c: CanvasRenderingContext2D, W: number, H: number, b: { x: number; y: number; rx: number; ry: number; a: number }) {
+  c.save();
+  c.translate(W * b.x, H * b.y);
+  c.scale(W * b.rx, H * b.ry);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, `rgba(24,10,44,${b.a})`);
+  g.addColorStop(0.6, `rgba(24,10,44,${b.a * 0.7})`);
+  g.addColorStop(1, 'rgba(24,10,44,0)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, 1, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
 // cameras (world units: 1 = 10 cm; Mink stands at the origin, screen centre ≈ (0, 2.96, 1.21))
 type Cam = { p: THREE.Vector3; t: THREE.Vector3; fov: number; ap: number; focus?: number };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -133,7 +151,9 @@ const CAM = {
   insideFovP: 44,
   /** E: the checklist on the desk, then in on Mink's face */
   e0: { p: V(3.9, 2.8, 10.2), t: V(1.05, 2.3, 1.0), fov: 30, ap: 0.035 },
-  e1: { p: V(3.0, 2.35, 8.2), t: V(0.95, 1.85, 1.4), fov: 30, ap: 0.035 },
+  e1: { p: V(3.3, 2.5, 9.3), t: V(0.95, 1.62, 1.3), fov: 30, ap: 0.035 },
+  /** 9:16 keeps a closer end (its frame is tall: the checklist stays whole; 16:9's used to cut CARE off at the bottom) */
+  e1P: { p: V(3.0, 2.35, 8.2), t: V(0.95, 1.85, 1.4), fov: 30, ap: 0.035 },
 };
 /** where the shelf tag hangs: its string comes over the case's top at `x` (Mink's head space, m; the top-right
  *  shoulder) and hangs `front` in front of the face, the card parallel to the face, so it swings over the bezel and its
@@ -338,7 +358,7 @@ function camAt(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
   } else {
     // the checklist and Mink, one slow move in toward Mink's face across both lines
     const u = minJerk(seg(t, shotStart('E'), T.t1));
-    c = lerpCam(CAM.e0, CAM.e1, u);
+    c = lerpCam(CAM.e0, P ? CAM.e1P : CAM.e1, u);
     if (P) {
       c.t.add(E_SHIFT_P);
       c.p.add(E_SHIFT_P);
@@ -429,7 +449,7 @@ const section: CinemaSection = {
     W.card.group.visible = s === 'D' && t > T.but - CARD_LEAD - 0.05 && !xray;
     // the checklist: KNOW on "know", CARE crossed on "don't"
     W.kc.group.visible = s === 'E';
-    W.kc.pose({ t, know: strokeP(t, T.know, KC.tickDur), care: strokeP(t, T.dont, KC.crossDur), pen: 1, glow: hit(t, T.know + KC.tickDur, 0.25) + hit(t, T.dont + KC.crossDur, 0.25) });
+    W.kc.pose({ t, know: strokeP(t, T.know, KC.tickDur), care: strokeP(t, T.dont, KC.crossDur), pen: 1, strokes: { knowAt: T.know, knowDur: KC.tickDur, careAt: T.dont, careDur: KC.crossDur } });
     // camera
     const c = camAt(ctx, s, t, sub.frameT);
     cin.shot(c.p, c.t, { fov: c.fov, aperture: c.ap, focus: c.focus });
@@ -458,6 +478,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     slate(c, SHARED.slate);
     const k = P ? 1.25 : 1;
+    lyricBed(c, cin.W, cin.H, s === 'E' && !P ? BED.e : P ? BED.p : BED.l);
     if (s === 'A') {
       // the IMAGINARY chip on "Imagine", tracking Mink's face
       const a = smooth(seg(t, T.imagine - CHIP_LEAD, T.imagine - CHIP_LEAD + 0.25));

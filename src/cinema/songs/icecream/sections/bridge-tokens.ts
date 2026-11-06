@@ -97,7 +97,7 @@ export class TokenCandies {
   private sparkMat: THREE.PointsMaterial;
 
   constructor(tokens: string[]) {
-    const homes = [new THREE.Vector3(0, 1.12, -0.18), new THREE.Vector3(-0.13, 1.52, -0.36), new THREE.Vector3(0.1, 0.76, -0.3)];
+    const homes = [new THREE.Vector3(0, 1.12, -0.18), new THREE.Vector3(-0.13, 1.52, -0.36), new THREE.Vector3(0.1, 0.88, -0.3)];
     const sizes = [0.034, 0.03, 0.026];
     const waits: Promise<void>[] = [];
     tokens.slice(0, 3).forEach((tok, k) => {
@@ -160,12 +160,13 @@ export class TokenCandies {
     this.ready = Promise.all(waits).then(() => undefined);
   }
 
-  pose(t: number, o: { on: number; segs: number[]; sweet: number }) {
+  pose(t: number, o: { heroOnly?: boolean; on: number; segs: number[]; sweet: number }) {
     const inP = seg(t, o.on, o.on + 0.5);
     this.candies.forEach((c, k) => {
       const d = o.on + k * 0.12;
       const a = easeOutBack(seg(t, d, d + 0.45));
       const bob = Math.sin(t * 1.6 + c.phase) * 0.018;
+      c.group.visible = !(o.heroOnly && k !== 0);
       c.group.position.set(c.home.x + Math.sin(t * 0.7 + c.phase) * 0.012, c.home.y + bob + (1 - a) * -0.05, c.home.z);
       c.group.rotation.set(Math.sin(t * 0.9 + c.phase) * 0.12, Math.sin(t * 0.5 + c.phase) * 0.22, Math.sin(t * 1.1 + c.phase) * 0.06 + (k === 1 ? 0.18 : k === 2 ? -0.12 : 0));
       c.group.scale.setScalar(Math.max(0.001, a));

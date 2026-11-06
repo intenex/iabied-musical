@@ -51,6 +51,9 @@ import { CHORUS, SHARED } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning
 /** every shot cuts this long before its line's first word */
+/** MISS: where each guess meets the glass, [z off its door, y]: one high, one low and a door apart, so that from the lens the
+ *  two bubbles stay apart in both aspects (they used to overlap on screen and read as one bubble passing through the other) */
+const MISS_AT = { jet: [0.15, 1.42], fat: [-0.72, 0.92] };
 const CUT_LEAD = 0.06;
 /** OPEN: the doors open in a cascade from "Ice", this long apart, nearest first */
 const OPEN_STAGGER = 0.04;
@@ -493,8 +496,8 @@ const section: CinemaSection = {
         b.group.rotation.set(0.1 * Math.sin(t + seed), -0.9 + 0.3 * out, 0);
         b.update(t, b.kind === 'jetfuel' ? { grow: 1, pour: 1, wobble: 0.3 + hit(t, tHit, 0.2) } : { grow: 1, honey: 1, salt: 1, wobble: 0.3 + hit(t, tHit, 0.2) });
       };
-      flight(W.jet, doorZ(MISS_DOORS[0]), 1.5, T.saw + HIT_AFTER, 1);
-      flight(W.fat, doorZ(MISS_DOORS[1]) - 0.1, 1.2, T.coming + HIT_AFTER, 2);
+      flight(W.jet, doorZ(MISS_DOORS[0]) + MISS_AT.jet[0], MISS_AT.jet[1], T.saw + HIT_AFTER, 1);
+      flight(W.fat, doorZ(MISS_DOORS[1]) + MISS_AT.fat[0], MISS_AT.fat[1], T.coming + HIT_AFTER, 2);
       // the trailing bubbles stream back the way each guess came (down-left: from the thinker)
       for (const b of [W.jet, W.fat]) {
         const at = b.group.position.clone();

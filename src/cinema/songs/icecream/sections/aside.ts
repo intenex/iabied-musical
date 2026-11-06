@@ -71,6 +71,9 @@ const HL_DUR = 0.42;
 const HACK_LEAD = 0.02;
 const FLIP_DUR = 0.45;
 const STAMP_LEAD = 0.0;
+/** the CHEATED stamp's place and size. 16:9: in the gap between the check rows' words and their PASSED column; 9:16: under the
+ *  ALL TESTS PASSED banner. (It landed in the middle of the rows and hid "adds up a bill" and "sorts names") */
+const STAMP_ON_BOARD = { l: { x: 0.648, y: 0.595, size: 84 }, p: { x: 0.5, y: 0.82, size: 130 } };
 /** S3: the editor types from "Then" to TYPE_END s before S4 */
 const TYPE_END = 0.15;
 /** S4: the gadget builds over BUILD_DUR from the shot's start; the snip lands SNIP_AFTER s after "sabotaging"; the light dies on "catch" */
@@ -313,10 +316,9 @@ const section: CinemaSection = {
     const sa = smooth(seg(t, T.twenty + 0.1, T.twenty + 0.4));
     pill(c, cin.W, cin.H, 64, cin.H - 64 - 34 * k, ASIDE.source, sa, { k });
     if (s === 'S2') {
-      // CHEATED, slammed over the board on "tests"
-      const sx = cin.W * 0.5;
-      const sy = cin.H * (P ? 0.5 : 0.52);
-      drawStamp(c, sx, sy, ASIDE.cheated, t, T.tests + STAMP_LEAD, { ink: IC.red, size: P ? 130 : 150, rot: -0.14 });
+      // CHEATED, slammed on "tests", on the board's bare part: every check row still reads under it
+      const at = P ? STAMP_ON_BOARD.p : STAMP_ON_BOARD.l;
+      drawStamp(c, cin.W * at.x, cin.H * at.y, ASIDE.cheated, t, T.tests + STAMP_LEAD, { ink: IC.red, size: at.size, rot: -0.14 });
     }
     if (s === 'S3') {
       const a = smooth(seg(t, T.all - 0.05, T.all + 0.25));

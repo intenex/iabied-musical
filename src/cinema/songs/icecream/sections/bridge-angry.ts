@@ -47,18 +47,20 @@ export class AngryBubbles {
     this.mat = new THREE.MeshPhysicalMaterial({ color: IC.red, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, emissive: new THREE.Color(IC.red), emissiveIntensity: 0.0, envMap: env(), envMapIntensity: 0.25 });
     const r = rng(41);
     // a ring of bubbles around the computer (door-local; Mink stands centre, low)
+    // three rows over the computer, every bubble whole: none behind the case and none on another (they used to ring the
+    // computer in depth, so STOP IT and GRRR were cut off by it and by each other). The word's bubble fits its own width
     const spots = [
-      [-0.2, 1.55, -0.2],
-      [0.19, 1.66, -0.28],
-      [-0.23, 1.12, -0.12],
-      [0.22, 1.22, -0.14],
-      [0.02, 1.88, -0.36],
-      [-0.25, 1.36, -0.3],
-      [0.24, 1.44, -0.32],
+      [-0.19, 1.56, -0.2],
+      [0.19, 1.56, -0.2],
+      [-0.25, 1.73, -0.24],
+      [0.25, 1.73, -0.24],
+      [0.0, 1.73, -0.24],
+      [-0.13, 1.9, -0.28],
+      [0.13, 1.9, -0.28],
     ];
     words.forEach((wd, i) => {
       const s = spots[i % spots.length];
-      const w = 0.2 + 0.02 * Math.min(4, wd.length - 3);
+      const w = 0.19 + 0.012 * Math.min(4, wd.length - 3);
       const hgt = 0.1;
       const g = new THREE.Group();
       const body = new THREE.Mesh(new RoundedBoxGeometry(w, hgt, 0.03, 4, 0.03), this.mat);
@@ -77,7 +79,7 @@ export class AngryBubbles {
       face.renderOrder = 3;
       g.add(body, tail, face);
       this.group.add(g);
-      this.bubbles.push({ g, home: new THREE.Vector3(s[0], s[1], s[2]), rot: (r() - 0.5) * 0.4, delay: i * 0.055, scale: 0.85 + r() * 0.3, seed: r() * 10 });
+      this.bubbles.push({ g, home: new THREE.Vector3(s[0], s[1], s[2]), rot: (r() - 0.5) * 0.4, delay: i * 0.055, scale: 0.9 + r() * 0.1, seed: r() * 10 });
     });
   }
 
@@ -90,7 +92,7 @@ export class AngryBubbles {
       b.g.visible = p > 0.001;
       // angry shake: fast jitter that keeps going
       const age = Math.max(0, t - t0);
-      const shake = (0.006 + 0.01 * Math.exp(-age / 0.4)) * p;
+      const shake = (0.003 + 0.007 * Math.exp(-age / 0.4)) * p;
       b.g.position.set(b.home.x + Math.sin(t * 61 + b.seed) * shake, b.home.y + Math.sin(t * 47 + b.seed * 2) * shake + (1 - p) * -0.12, b.home.z);
       b.g.rotation.set(0, 0, b.rot + Math.sin(t * 53 + b.seed) * 0.05 * p);
       b.g.scale.setScalar(Math.max(0.001, s));
