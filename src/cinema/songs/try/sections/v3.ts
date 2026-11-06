@@ -191,7 +191,7 @@ const SPILL_LABEL = {
     return out;
   },
 };
-const HIJACK_STAMP = { x: -4.0, y: -7.75, w: 4.2, h: 1.25, rot: -0.05 };
+const HIJACK_STAMP = { x: -4.7, y: -7.75, w: 4.2, h: 1.25, rot: -0.05 };
 // (two loose columns, each stamp clear of the others: their boxes printed across each other)
 const CRASH_STAMPS = [
   { x: -11.4, y: -8.9, rot: -0.06 },
@@ -202,7 +202,7 @@ const CRASH_STAMPS = [
 ];
 /** how high FOUND's head starts and ends (cm): above the frame */
 const FOUND_HOVER = 22;
-const FOUND_STAMP = { x: -4.1, y: -7.75, w: 4.6, h: 1.3, rot: 0.04 };
+const FOUND_STAMP = { x: -4.7, y: -7.75, w: 4.6, h: 1.3, rot: 0.04 };
 /** the low raking key across the type (warm, from the left, casting real shadows); a soft fill on the odometer's face */
 const RAKE = { pos: [-44, 9, 9], aim: [-6, -1, 0], color: 0xffe4c4, intensity: 6500 };
 const ODO_FILL = { pos: [-18, -30, 10], color: 0xffe9d0, intensity: 900 };

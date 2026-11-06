@@ -52,6 +52,8 @@ const FLOOD_LAG = 0.06;
 const FLOOD_DONE = 0.25;
 /** S5 (9:16): the THEN · No. 15 slate's height (frame fraction): between the counters and the read-along (higher up, the camera's pull-back carries BEFORE | AFTER behind it) */
 const NEXT15_Y_P = 0.69;
+/** 9:16: the alchemist's BEFORE | AFTER fades in over this long before "space" */
+const SIGN_IN = 0.3;
 /** S3: the cut up and back to the whole lock lands this long before "locksmith" */
 const LOCK_CUT = 0.25;
 /** cameras per shot, set-local (16:9 l / 9:16 p): a slow push from a → b */
@@ -153,6 +155,11 @@ const section: CinemaSection = {
     const G = cin.grade;
     W.root.visible = shot !== 'S6';
     F.group.visible = shot === 'S6';
+    // (9:16: the sign would show as fragments past the curses card and the frame's edge: "ER", "FTER"; it comes in with
+    // the wide on "space")
+    W.signAlpha('lock', P === 'p' ? 0 : 1);
+    W.signAlpha('grown', P === 'p' ? 0 : 1);
+    W.signAlpha('alch', P === 'p' ? smooth(seg(t, T.space - SIGN_IN, T.space)) : 1);
     if (shot === 'S6') {
       F.update(cin, t, sub.frameT);
       return;

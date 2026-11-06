@@ -270,7 +270,7 @@ const section: CinemaSection = {
     // In 16:9 it is gone from the cut to the pen's redraw on "some" (`SLIP_GONE`, in update: that framing doesn't show
     // its spot, and in TRIES's close on "fell" its red type sat under the read-along); 9:16's pen framing shows its spot,
     // so there it stays for the verse. Not in v1Page, which the chorus photocopies reuse
-    const countIn = countInSlip(page, -1e9);
+    const countIn = countInSlip(page, -1e9, undefined, ctx.cin.portrait);
     const { book, rbook, stamps, papers } = v1Page(page, T);
 
     // ------------------------------------------------ row 3's raking key (real shadows: the books, the stamps' blocks)
