@@ -136,9 +136,11 @@ def plan(ranges, m, gap_s):
     return merged
 
 
-def render_range(a, b, args, m, work):
+def render_range(a, b, args, m, work, step=30):
     """Render frames [a, b) at the release settings, video only. A finished one is reused (rerun = resume)."""
     f = os.path.join(work, f'new_{a:06d}_{b:06d}.mp4')
+    if step == 1 and os.path.exists(f):
+        os.remove(f)  # a re-render with a straight replay
     if os.path.exists(f):
         got = probe(f)['frames']
         if got == b - a:
@@ -149,11 +151,12 @@ def render_range(a, b, args, m, work):
     tmp = f + '.tmp.mp4'
     log = os.path.join(work, f'render_{a:06d}.log')
     # Replay the history the master's worker had (4 workers, render.ts's split): one frame a second from where that worker
-    # started. A section can depend on state left by ones long before it (docs/progress/mv/sweep8/release-tool.md).
+    # started, or (step 1) a straight run. A section can depend on state left by ones long before it, or by one exact frame
+    # (docs/progress/mv/sweep8/release-tool.md).
     lane = -(-m['frames'] // args.release_workers)
     cmd = ['npx', 'tsx', 'render/render.ts', '--video', args.video, '--w', str(args.w), '--h', str(args.h), '--workers', str(args.workers),
            '--base', args.base, '--crf', args.crf, '--maxrate', args.maxrate, '--from', f'{a / fps:.6f}', '--to', f'{b / fps:.6f}',
-           '--warm-from', str(a // lane * lane), '--warm-step', '30', '--tmp', os.path.join(work, f'seg_{a:06d}'), '--audio', NO_AUDIO, '--out', tmp]
+           '--warm-from', str(a // lane * lane), '--warm-step', str(step), '--tmp', os.path.join(work, f'seg_{a:06d}'), '--audio', NO_AUDIO, '--out', tmp]
     if args.q:
         cmd += ['--q', args.q]
     t0 = time.time()
@@ -220,6 +223,14 @@ def audio_difference(master, song):
     sig = sum(x * x for x in b[:n]) or 1
     dif = sum((a[i] - b[i]) ** 2 for i in range(n)) or 1
     return 10 * math.log10(dif / sig)
+
+
+def margin_changes(args, m, a, b, piece, declared):
+    """Frames of a fresh render that differ from the master though no range asked for them: rounding out to keyframes
+    renders frames the fix didn't touch, so a change there is the render's history, or code nobody reported."""
+    r = sh(['npx', 'tsx', 'tools/mvqa/drift.mts', 'compare', '--a', args.master, '--b', piece, '--from', str(a), '--to', str(b), '--b-start', str(a)], cwd=ROOT)
+    hits = json.loads(r.stdout.strip().splitlines()[-1])['hits']
+    return [h for h in hits if not any(x <= h / float(m['fps']) < y for x, y in declared)]
 
 
 def compare_ranges(old, new, plan_ranges, m):
@@ -329,8 +340,20 @@ def main():
 
     # 2. renders
     rendered, t_render = {}, time.time()
+    outside = {}
     for a, b in pl:
         rendered[(a, b)] = render_range(a, b, args, m, work)
+        out = margin_changes(args, m, a, b, rendered[(a, b)], ranges)
+        if out:
+            # the shot may depend on one exact frame before it: render again after a straight run of its worker's history
+            say(f'note {len(out)} frames changed outside the asked ranges in {a}..{b} (first {out[0]}); rendering again after a straight replay')
+            rendered[(a, b)] = render_range(a, b, args, m, work, step=1)
+            out = margin_changes(args, m, a, b, rendered[(a, b)], ranges)
+            if out:
+                say(f'CHECK {len(out)} frames still changed outside the asked ranges in {a}..{b} ({out[0] / fps:.2f}-{out[-1] / fps:.2f} s): the code changed them')
+                outside[f'{a}..{b}'] = [out[0], out[-1], len(out)]
+            else:
+                say(f'ok a straight replay cleared them: this shot depends on its history')
     t_render = time.time() - t_render
     ex_old = extradata(args.master)
     for k, f in rendered.items():
@@ -448,7 +471,7 @@ def main():
     rep = dict(video=args.video, size=[args.w, args.h], master=args.master, out=args.out, q=args.q, frames=m['frames'], duration=m['vdur'],
                plan=[dict(frames=[a, b], seconds=[round(a / fps, 3), round(b / fps, 3)]) for a, b in pl], patched_frames=total,
                packets_identical_outside=f'{same_pk}/{out_pk}', audio_identical_to_master=audio_same, decode=decoded, changes=changes,
-               unchanged_ranges=flags, drift=drift and dict(ranges=drift['ranges'], samples=len(drift['samples'])), checks_failed=fail,
+               unchanged_ranges=flags, changed_outside_ranges=outside, drift=drift and dict(ranges=drift['ranges'], samples=len(drift['samples'])), checks_failed=fail,
                seconds=dict(render=round(t_render), splice=round(t_splice), verify=round(t_verify), total=round(time.time() - t_start)),
                audio_db_against_song=db, audio_reencoded=audio_new, size_bytes=os.path.getsize(tmp), size_bytes_master=os.path.getsize(args.master))
     if fail:

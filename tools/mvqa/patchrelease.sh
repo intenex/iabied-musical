@@ -132,8 +132,13 @@ one() { # nn id vid wh
 import json,sys
 j=json.load(open(sys.argv[1]))
 for r in j['unchanged_ranges']: print(r)
-for r in (j.get('drift') or {}).get('ranges',[]): print('DRIFT',r)" "$f.patch.json" | while read -r r; do
-      case "$r" in DRIFT*) log "CHECK $nn $id $wh: the drift check grew the patch by $r: the fix touched more than its ranges";; *) log "CHECK $nn $id $wh: nothing changed in $r (is the range right?)";; esac
+for r in (j.get('drift') or {}).get('ranges',[]): print('DRIFT',r)
+for k,v in (j.get('changed_outside_ranges') or {}).items(): print('OUTSIDE',k,v)" "$f.patch.json" | while read -r r; do
+      case "$r" in
+        DRIFT*) log "CHECK $nn $id $wh: the drift check grew the patch by $r: the fix touched more than its ranges";;
+        OUTSIDE*) log "CHECK $nn $id $wh: frames changed outside the asked ranges: $r";;
+        *) log "CHECK $nn $id $wh: nothing changed in $r (is the range right?)";;
+      esac
     done
   else
     log "FAIL  $nn $id $wh: $(grep -m1 FAIL "$OUT/logs/$nn-$wh.log" | cut -c10-200) (logs/$nn-$wh.log)"

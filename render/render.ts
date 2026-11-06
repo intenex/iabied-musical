@@ -43,8 +43,9 @@ const RESTARTS = 4;
 // Each worker renders this many frames before its first one and throws them away. A few sections read state their last
 // frame left (No. 02's pre-chorus aims its camera at a card's previous pose), so a cold first frame can differ from the
 // same frame in a straight run: a seam in a full render, and worse, the first frame of a patch (tools/mvqa/patchfilm.py).
-// --warm-from F also visits one frame every --warm-step frames from frame F up to there. Some state comes from sections
-// long past (No. 05's ch2 opening shot): a patch replays the history its master's worker had.
+// --warm-from F also visits one frame every --warm-step frames from frame F up to there (1 = a straight run). Some state
+// comes from sections long past (No. 05's ch2 opening shot), and some from one exact frame (No. 13's twine caches its
+// length on its first frame): a patch replays the history its master's worker had.
 const warm = Number(args.get('warm') ?? 2);
 const warmFrom = args.has('warm-from') ? Number(args.get('warm-from')) : null;
 const warmStep = Number(args.get('warm-step') ?? 30);
