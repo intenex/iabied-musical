@@ -61,6 +61,8 @@ const ANY_P = { u: 0.256, v: 0.2, lift: 1.4, push: [0.5, 1] as [number, number] 
 const ROBOT_CAM = { u0: 0.33, u1: 0.312, fov: 27 };
 /** the aerial's rise over the shot (m): the bowl stays big enough to read WE'D RATHER LIVE (sweep 8: at +140 it shrank to half the frame on a brown disc) */
 const AERIAL_RISE = 70;
+/** the disputes' scatter flip (s; sweep 8: at 0.9 it was noise most of the way to "anything") */
+const ANY_FLIP = 0.5;
 /** the board shot starts this long after "live" (s) */
 const BOARD_LAG = 0.78;
 /** the board's caption lands this long after the board shot starts */
@@ -229,7 +231,7 @@ function layers(portrait: boolean): Layer[] {
     { t0: T.you2 - 0.12, ...split(V.WEST_R, jobs[1], jobsSeat?.[1]), flip: { kind: 'cut', jitter: 0.08 } },
     { t0: T.agree2, ...split(V.WEST_TOP, robots[0], robotsSeat?.[0]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
     { t0: T.robot - 0.05, ...split(V.WEST_BOT, robots[1], robotsSeat?.[1]), flip: { kind: 'wipe', dir: 'down', dur: 0.45 } },
-    { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: 0.9 } },
+    { t0: T.you3, fn: (i) => anyInks[i], flip: { kind: 'scatter', dur: ANY_FLIP } },
     { t0: T.live - 0.04, fn: (i) => live[i], flip: { kind: 'cut', jitter: 0.06 }, clean: true },
   ];
 }

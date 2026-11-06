@@ -30,7 +30,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
  *   SEAT_H above the floor (sit = 1).
  *
  * ── THE CAST (SD_ROLES; `variant` picks the look within a role) ─────────
- *   'mom'      a mum with a baby in a carrier on her back (his bobble hat over her shoulder: it reads from behind), a
+ *   'mom'      a mum (sweep 8: the baby in a carrier on her back read from behind as a plush toy; the props 'carrierBack' and 'carrier' remain, unused), a
  *              knit jumper, a beanie (the prop 'carrier' is the front-carrier version)
  *   'dad'      a dad in a canvas work jacket and a ball cap; with `shoulders: true` (default) a child rides on
  *              his shoulders, his hands on her shins, her card held up over his head
@@ -232,7 +232,7 @@ function roleDef(role: SdRole, v: number): SdRoleDef {
   const sk = (a: number) => SKIN[(a + v * 3) % SKIN.length];
   switch (role) {
     case 'mom':
-      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: ['carrierBack'], propColor: 0x2e3448 };
+      return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['bride', 0], stature: 1.66, skin: sk(1), hair: [HAIR.brown, HAIR.auburn, HAIR.black][v % 3], wear: { jacket: 'knitRust', trousers: 'denim', shoes: 'trainer' }, hat: 'beanie', hatColor: 0x2c3a4e, props: [], propColor: 0x2e3448 };
     case 'dad':
       return { body: rigFor(role, v), sd: sdBodyFor(role, v), head: ['sailor', 0], stature: 1.8, skin: sk(4), hair: HAIR.dark, wear: { jacket: 'canvas', trim: 'canvas', shirt: 'knitNavy', tie: 'knitNavy', trousers: 'denimDark', shoes: 'boot' }, hat: 'cap', hatColor: 0x23314a, props: [] };
     case 'cop':

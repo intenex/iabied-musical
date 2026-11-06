@@ -37,8 +37,8 @@ import { boardArc } from './b-cam.ts';
  *   O  hundred   BOARD100 → ROW        the scoreboard three-quarter from the field (BOARD100_ARC): CARDS UP [100%]
  *                                      swinging on its hooks, AND EVERYONE CAN SEE EVERYONE ELSE'S; the lyric low
  *   R  row       ROW → "Would"         behind one row of the east stand, against the far stand's light, one slow
- *                                      track along it (16:9 holds all four): each one acts on their word: a mum (a
- *                                      baby on her back), a dad (a child on his shoulders), a police officer, a
+ *                                      track along it (16:9 holds all four): each one acts on their word: a mum,
+ *                                      a dad (a child on his shoulders), a police officer, a
  *                                      soldier, all the same card up
  *   A  aisles    "Would" → "right"     from the south-west pylon: people stream down every aisle of the east stand,
  *                                      out through the front wall and round the track, cards up
@@ -694,7 +694,7 @@ const section: CinemaSection = {
     });
     if (s.id === 'L') contactCheck('quarter/alone', t, () => alone.spheres(), () => [alone.cardBox()], { allow: HOLD_ALLOW });
     // ---- the row: standing, cards up, a little life
-    // on her word the mum turns to the baby on her back (in profile) and puts a hand up to his mitten; on his, the
+    // on her word the mum turns her head (in profile); on his, the
     // dad (his hands round his daughter's shins) looks up at her as she waves her card
     const beat = (w: number) => smooth(seg(t, w - 0.35, w + 0.1)) * (1 - smooth(seg(t, w + ROW_BEAT_HOLD, w + ROW_BEAT_HOLD + 0.5)));
     row.forEach((r, k) => {
