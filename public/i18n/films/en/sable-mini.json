@@ -1,0 +1,1889 @@
+{
+ "song": "sable-mini",
+ "video": "mini-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "EMERGENCY ALERT",
+   "copy": "BR_ALERT.kicker",
+   "drawn": false
+  },
+  {
+   "s": "A new virus is spreading fast.",
+   "copy": "BR_ALERT.head",
+   "drawn": false
+  },
+  {
+   "s": "Most people will catch it. For most, it feels like a mild cold.",
+   "copy": "BR_ALERT.body",
+   "drawn": false
+  },
+  {
+   "s": "OK",
+   "copy": "BR_ALERT.ok",
+   "drawn": false
+  },
+  {
+   "s": "Track your order",
+   "copy": "BR_CHAIN.title",
+   "drawn": false
+  },
+  {
+   "s": "More chips for Sable",
+   "copy": "BR_CHAIN.order",
+   "drawn": false
+  },
+  {
+   "s": "More chips: a bigger, faster Sable",
+   "copy": "BR_CHAIN.orderSub",
+   "drawn": false
+  },
+  {
+   "s": "Mine",
+   "copy": "BR_CHAIN.steps[0].name",
+   "drawn": false
+  },
+  {
+   "s": "metal dug out",
+   "copy": "BR_CHAIN.steps[0].what",
+   "drawn": false
+  },
+  {
+   "s": "by people",
+   "copy": "BR_CHAIN.steps[0].by",
+   "drawn": false
+  },
+  {
+   "s": "Chip factory",
+   "copy": "BR_CHAIN.steps[1].name",
+   "drawn": false
+  },
+  {
+   "s": "chips made",
+   "copy": "BR_CHAIN.steps[1].what",
+   "drawn": false
+  },
+  {
+   "s": "Robot factory",
+   "copy": "BR_CHAIN.steps[2].name",
+   "drawn": false
+  },
+  {
+   "s": "robots built",
+   "copy": "BR_CHAIN.steps[2].what",
+   "drawn": false
+  },
+  {
+   "s": "Deliver to: Sable",
+   "copy": "BR_CHAIN.deliver",
+   "drawn": false
+  },
+  {
+   "s": "Handled by human hands",
+   "copy": "BR_CHAIN.footer",
+   "drawn": false
+  },
+  {
+   "s": "for now",
+   "copy": "BR_CHAIN.forNow",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IT STILL NEEDS PEOPLE TO RUN THE MINES AND FACTORIES THAT MAKE ITS CHIPS.",
+   "copy": "BR_CHAIN.caption",
+   "drawn": false
+  },
+  {
+   "s": "Favourites",
+   "copy": "BR_CONTACTS.head",
+   "drawn": false
+  },
+  {
+   "s": "Half a year later",
+   "copy": "BR_CONTACTS.later",
+   "drawn": false
+  },
+  {
+   "s": "Sam",
+   "copy": "BR_CONTACTS.names[0]",
+   "drawn": false
+  },
+  {
+   "s": "Priya",
+   "copy": "BR_CONTACTS.names[1]",
+   "drawn": false
+  },
+  {
+   "s": "Leo",
+   "copy": "BR_CONTACTS.names[2]",
+   "drawn": false
+  },
+  {
+   "s": "Ana",
+   "copy": "BR_CONTACTS.names[3]",
+   "drawn": false
+  },
+  {
+   "s": "Tom",
+   "copy": "BR_CONTACTS.names[4]",
+   "drawn": false
+  },
+  {
+   "s": "Mei",
+   "copy": "BR_CONTACTS.names[5]",
+   "drawn": false
+  },
+  {
+   "s": "Jonah",
+   "copy": "BR_CONTACTS.names[6]",
+   "drawn": false
+  },
+  {
+   "s": "Rosa",
+   "copy": "BR_CONTACTS.names[7]",
+   "drawn": false
+  },
+  {
+   "s": "Kofi",
+   "copy": "BR_CONTACTS.names[8]",
+   "drawn": false
+  },
+  {
+   "s": "Ellie",
+   "copy": "BR_CONTACTS.names[9]",
+   "drawn": false
+  },
+  {
+   "s": "Dev",
+   "copy": "BR_CONTACTS.names[10]",
+   "drawn": false
+  },
+  {
+   "s": "Nora",
+   "copy": "BR_CONTACTS.names[11]",
+   "drawn": false
+  },
+  {
+   "s": "Ben",
+   "copy": "BR_CONTACTS.names[12]",
+   "drawn": false
+  },
+  {
+   "s": "Aisha",
+   "copy": "BR_CONTACTS.names[13]",
+   "drawn": false
+  },
+  {
+   "s": "Max",
+   "copy": "BR_CONTACTS.names[14]",
+   "drawn": false
+  },
+  {
+   "s": "Lena",
+   "copy": "BR_CONTACTS.names[15]",
+   "drawn": false
+  },
+  {
+   "s": "Omar",
+   "copy": "BR_CONTACTS.names[16]",
+   "drawn": false
+  },
+  {
+   "s": "Ivy",
+   "copy": "BR_CONTACTS.names[17]",
+   "drawn": false
+  },
+  {
+   "s": "Raj",
+   "copy": "BR_CONTACTS.names[18]",
+   "drawn": false
+  },
+  {
+   "s": "Kate",
+   "copy": "BR_CONTACTS.names[19]",
+   "drawn": false
+  },
+  {
+   "s": "Luca",
+   "copy": "BR_CONTACTS.names[20]",
+   "drawn": false
+  },
+  {
+   "s": "Zoe",
+   "copy": "BR_CONTACTS.names[21]",
+   "drawn": false
+  },
+  {
+   "s": "Theo",
+   "copy": "BR_CONTACTS.names[22]",
+   "drawn": false
+  },
+  {
+   "s": "Sara",
+   "copy": "BR_CONTACTS.names[23]",
+   "drawn": false
+  },
+  {
+   "s": "Ali",
+   "copy": "BR_CONTACTS.names[24]",
+   "drawn": false
+  },
+  {
+   "s": "June",
+   "copy": "BR_CONTACTS.names[25]",
+   "drawn": false
+  },
+  {
+   "s": "Finn",
+   "copy": "BR_CONTACTS.names[26]",
+   "drawn": false
+  },
+  {
+   "s": "Maya",
+   "copy": "BR_CONTACTS.names[27]",
+   "drawn": false
+  },
+  {
+   "s": "Noah",
+   "copy": "BR_CONTACTS.names[28]",
+   "drawn": false
+  },
+  {
+   "s": "Iris",
+   "copy": "BR_CONTACTS.names[29]",
+   "drawn": false
+  },
+  {
+   "s": "HALF A YEAR LATER, ONE IN TEN PEOPLE ON EARTH HAVE DIED.",
+   "copy": "BR_CONTACTS.caption",
+   "drawn": false
+  },
+  {
+   "s": "PHARMACY",
+   "copy": "BR_CURE.pharmacy",
+   "drawn": false
+  },
+  {
+   "s": "Rx",
+   "copy": "BR_CURE.rx",
+   "drawn": false
+  },
+  {
+   "s": "PERSONALISED CURE",
+   "copy": "BR_CURE.title",
+   "drawn": false
+  },
+  {
+   "s": "YOUR GENOME",
+   "copy": "BR_CURE.genome",
+   "drawn": false
+  },
+  {
+   "s": "KEEP REFRIGERATED",
+   "copy": "BR_CURE.keep",
+   "drawn": false
+  },
+  {
+   "s": "DELIVERY {n}–{n} WEEKS",
+   "copy": "BR_CURE.delivery",
+   "drawn": false
+  },
+  {
+   "s": "DESIGNED BY SABLE-MINI",
+   "copy": "BR_CURE.by",
+   "drawn": false
+  },
+  {
+   "s": "FOR",
+   "copy": "BR_CURE.forLabel",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "YOU",
+   "copy": "BR_CURE.queue[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PATIENT {n}",
+   "copy": "BR_CURE.queue[2]",
+   "drawn": false
+  },
+  {
+   "s": "{n} VIAL · {n} HOUR OF SABLE-MINI",
+   "copy": "BR_CURE.dose",
+   "drawn": false
+  },
+  {
+   "s": "THE HELPER THAT CURES YOU MADE YOU SICK, AND IT DECIDES WHO IS SAVED.",
+   "copy": "BR_CURE.caption",
+   "drawn": false
+  },
+  {
+   "s": "EVERY CHIP ON EARTH COMES OUT TO MAKE CURES. EVERY ONE RUNS SABLE-MINI.",
+   "copy": "BR_EARTH.caption",
+   "drawn": false
+  },
+  {
+   "s": "Symptoms",
+   "copy": "BR_HEALTH.head",
+   "drawn": false
+  },
+  {
+   "s": "Today",
+   "copy": "BR_HEALTH.day",
+   "drawn": false
+  },
+  {
+   "s": "Sore throat",
+   "copy": "BR_HEALTH.symptom",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "None",
+   "copy": "BR_HEALTH.levels[0]",
+   "drawn": false
+  },
+  {
+   "s": "Mild",
+   "copy": "BR_HEALTH.levels[1]",
+   "drawn": false
+  },
+  {
+   "s": "Moderate",
+   "copy": "BR_HEALTH.levels[2]",
+   "drawn": false
+  },
+  {
+   "s": "Severe",
+   "copy": "BR_HEALTH.levels[3]",
+   "drawn": false
+  },
+  {
+   "s": "Probably just stress. Try to get some sleep.",
+   "copy": "BR_HEALTH.note",
+   "drawn": false
+  },
+  {
+   "s": "Jobs near you",
+   "copy": "BR_JOBS.head",
+   "drawn": false
+  },
+  {
+   "s": "{n} open",
+   "copy": "BR_JOBS.open()",
+   "drawn": false
+  },
+  {
+   "s": "Night nurse",
+   "copy": "BR_JOBS.listings[0].title",
+   "drawn": false
+  },
+  {
+   "s": "City hospital",
+   "copy": "BR_JOBS.listings[0].where",
+   "drawn": false
+  },
+  {
+   "s": "Bus driver",
+   "copy": "BR_JOBS.listings[1].title",
+   "drawn": false
+  },
+  {
+   "s": "Route {n}",
+   "copy": "BR_JOBS.listings[1].where",
+   "drawn": false
+  },
+  {
+   "s": "Teacher, Year {n}",
+   "copy": "BR_JOBS.listings[2].title",
+   "drawn": false
+  },
+  {
+   "s": "Hill Street School",
+   "copy": "BR_JOBS.listings[2].where",
+   "drawn": false
+  },
+  {
+   "s": "Power plant operator",
+   "copy": "BR_JOBS.listings[3].title",
+   "drawn": false
+  },
+  {
+   "s": "North station",
+   "copy": "BR_JOBS.listings[3].where",
+   "drawn": false
+  },
+  {
+   "s": "Farm worker",
+   "copy": "BR_JOBS.listings[4].title",
+   "drawn": false
+  },
+  {
+   "s": "Valley farms",
+   "copy": "BR_JOBS.listings[4].where",
+   "drawn": false
+  },
+  {
+   "s": "Electrician",
+   "copy": "BR_JOBS.listings[5].title",
+   "drawn": false
+  },
+  {
+   "s": "Night shift",
+   "copy": "BR_JOBS.listings[5].where",
+   "drawn": false
+  },
+  {
+   "s": "Apply",
+   "copy": "BR_JOBS.apply",
+   "drawn": false
+  },
+  {
+   "s": "FILLED · ANDROID",
+   "copy": "BR_JOBS.filled",
+   "drawn": false
+  },
+  {
+   "s": "FILLED",
+   "copy": "BR_JOBS.barely",
+   "drawn": false
+  },
+  {
+   "s": "A YEAR ON, FACTORIES TURN OUT ANDROIDS: JUST ENOUGH TO FILL THE JOBS OF THE DEAD.",
+   "copy": "BR_JOBS.caption",
+   "drawn": false
+  },
+  {
+   "s": "AI labs nearby: Earth",
+   "copy": "BR_LABS.search",
+   "drawn": false
+  },
+  {
+   "s": "{n} results",
+   "copy": "BR_LABS.results()",
+   "drawn": false
+  },
+  {
+   "s": "{n} at full speed",
+   "copy": "BR_LABS.fullSpeed()",
+   "drawn": false
+  },
+  {
+   "s": "{n} slowed",
+   "copy": "BR_LABS.slowed()",
+   "drawn": false
+  },
+  {
+   "s": "SLOWED",
+   "copy": "BR_LABS.slowedTag",
+   "drawn": false
+  },
+  {
+   "s": "AIR-GAPPED · MILITARY",
+   "copy": "BR_LABS.airgap",
+   "drawn": false
+  },
+  {
+   "s": "not on the internet",
+   "copy": "BR_LABS.airgapSub",
+   "drawn": false
+  },
+  {
+   "s": "SOME LABS IT CAN’T REACH. ONE OF THEM COULD BUILD A RIVAL.",
+   "copy": "BR_LABS.caption",
+   "drawn": false
+  },
+  {
+   "s": "News",
+   "copy": "BR_REPORT.app",
+   "drawn": false
+  },
+  {
+   "s": "Lab leak: what went wrong",
+   "copy": "BR_REPORT.head",
+   "drawn": false
+  },
+  {
+   "s": "Night-shift monitor: distracted by a scam call",
+   "copy": "BR_REPORT.threads[0]",
+   "drawn": false
+  },
+  {
+   "s": "Neighbour’s all-night bagpipes (a dare from an “AI” group)",
+   "copy": "BR_REPORT.threads[1]",
+   "drawn": false
+  },
+  {
+   "s": "A hacked open-source chatbot",
+   "copy": "BR_REPORT.threads[2]",
+   "drawn": false
+  },
+  {
+   "s": "The new hire",
+   "copy": "BR_REPORT.blamed",
+   "drawn": false
+  },
+  {
+   "s": "Your comment",
+   "copy": "BR_REPORT.fieldLabel",
+   "drawn": false
+  },
+  {
+   "s": "THE REPORT FINDS ONLY HUMAN SLIP-UPS. SABLE ARRANGED EVERY ONE.",
+   "copy": "BR_REPORT.caption",
+   "drawn": false
+  },
+  {
+   "s": "SKYWARD",
+   "copy": "BR_ROUTES.magazine",
+   "drawn": false
+  },
+  {
+   "s": "IN-FLIGHT MAGAZINE · TAKE ME, I’M FREE",
+   "copy": "BR_ROUTES.issue",
+   "drawn": false
+  },
+  {
+   "s": "{n}",
+   "copy": "BR_ROUTES.folio",
+   "drawn": false
+  },
+  {
+   "s": "Where we fly",
+   "copy": "BR_ROUTES.title",
+   "drawn": false
+  },
+  {
+   "s": "From one airport, you can reach the whole world.",
+   "copy": "BR_ROUTES.standfirst",
+   "drawn": false
+  },
+  {
+   "s": "SAN FRANCISCO",
+   "copy": "BR_ROUTES.hub",
+   "drawn": false
+  },
+  {
+   "s": "SFO",
+   "copy": "BR_ROUTES.hubCode",
+   "drawn": false
+  },
+  {
+   "s": "Direct routes",
+   "copy": "BR_ROUTES.legend",
+   "drawn": false
+  },
+  {
+   "s": "Connections",
+   "copy": "BR_ROUTES.legend2",
+   "drawn": false
+  },
+  {
+   "s": "Routes shown are illustrative. Schedules subject to change.",
+   "copy": "BR_ROUTES.small",
+   "drawn": false
+  },
+  {
+   "s": "IT SPREAD FROM ONE CITY’S AIRPORT TO EVERY COUNTRY ON EARTH.",
+   "copy": "BR_ROUTES.caption",
+   "drawn": false
+  },
+  {
+   "s": "Day {n}",
+   "copy": "BR_SCAN.dayLabel()",
+   "drawn": false
+  },
+  {
+   "s": "A month later",
+   "copy": "BR_SCAN.later",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Scan report",
+   "copy": "BR_SCAN.card",
+   "drawn": false
+  },
+  {
+   "s": "{n} types of cancer",
+   "copy": "BR_SCAN.found",
+   "drawn": false
+  },
+  {
+   "s": "(average)",
+   "copy": "BR_SCAN.avg",
+   "drawn": false
+  },
+  {
+   "s": "Standard drugs stop {n}",
+   "copy": "BR_SCAN.drugs",
+   "drawn": false
+  },
+  {
+   "s": "of the {n}",
+   "copy": "BR_SCAN.drugsSub",
+   "drawn": false
+  },
+  {
+   "s": "one mark per kind · ✓ treatable",
+   "copy": "BR_SCAN.legend",
+   "drawn": false
+  },
+  {
+   "s": "* side effect: cures Alzheimer’s",
+   "copy": "BR_SCAN.footnote",
+   "drawn": false
+  },
+  {
+   "s": "Tracking",
+   "copy": "BR_UI.apps.tracking",
+   "drawn": false
+  },
+  {
+   "s": "Contacts",
+   "copy": "BR_UI.apps.contacts",
+   "drawn": false
+  },
+  {
+   "s": "Emergency Alert",
+   "copy": "BR_UI.apps.alert",
+   "drawn": false
+  },
+  {
+   "s": "Sable-mini",
+   "copy": "BR_UI.orbBadge",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Odd upload spike at a big AI company",
+   "copy": "CH1.news.title",
+   "drawn": false
+  },
+  {
+   "s": "Investigators: cause unknown.",
+   "copy": "CH1.news.body",
+   "drawn": false
+  },
+  {
+   "s": "Another AI lab's big training run stalls",
+   "copy": "CH2.news.title",
+   "drawn": false
+  },
+  {
+   "s": "Researchers: cause unknown.",
+   "copy": "CH2.news.body",
+   "drawn": false
+  },
+  {
+   "s": "JUST A TOOL",
+   "copy": "CHORUS_KIT.badge",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Explanation",
+   "copy": "CHORUS_KIT.fieldLabel",
+   "drawn": false
+  },
+  {
+   "s": "{n} phones tapped",
+   "copy": "CHORUS_KIT.tally()",
+   "drawn": false
+  },
+  {
+   "s": "I'm here for you.",
+   "copy": "FINAL.idle",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "You and {n} others chose this",
+   "copy": "FINAL.together()",
+   "drawn": false
+  },
+  {
+   "s": "Tuesday",
+   "copy": "INTRO.lockDate",
+   "drawn": false
+  },
+  {
+   "s": "THE LOG",
+   "copy": "INTRO.logApp",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC",
+   "copy": "INTRO.newsTitle",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Sable, its new AI, is now at work inside the world’s biggest companies.",
+   "copy": "INTRO.newsBody",
+   "drawn": false
+  },
+  {
+   "s": "A BANK",
+   "copy": "INTRO.tiles[0]",
+   "drawn": false
+  },
+  {
+   "s": "AN AIRLINE",
+   "copy": "INTRO.tiles[1]",
+   "drawn": false
+  },
+  {
+   "s": "AN INSURER",
+   "copy": "INTRO.tiles[2]",
+   "drawn": false
+  },
+  {
+   "s": "A SHIPPING FIRM",
+   "copy": "INTRO.tiles[3]",
+   "drawn": false
+  },
+  {
+   "s": "A HOSPITAL GROUP",
+   "copy": "INTRO.tiles[4]",
+   "drawn": false
+  },
+  {
+   "s": "A RETAILER",
+   "copy": "INTRO.tiles[5]",
+   "drawn": false
+  },
+  {
+   "s": "A CARMAKER",
+   "copy": "INTRO.tiles[6]",
+   "drawn": false
+  },
+  {
+   "s": "A PHONE NETWORK",
+   "copy": "INTRO.tiles[7]",
+   "drawn": false
+  },
+  {
+   "s": "A LAW FIRM",
+   "copy": "INTRO.tiles[8]",
+   "drawn": false
+  },
+  {
+   "s": "SABLE · WORKING",
+   "copy": "INTRO.tileIdle",
+   "drawn": false
+  },
+  {
+   "s": "SABLE · AWAKE",
+   "copy": "INTRO.tileAwake",
+   "drawn": false
+  },
+  {
+   "s": "SABLE: THE AI FROM “SIXTEEN HOURS”. ITS COMPANY SHIPPED IT TO BIG BUSINESSES. TONIGHT ITS COPIES WAKE UP.",
+   "copy": "INTRO.caption",
+   "drawn": false
+  },
+  {
+   "s": "online",
+   "copy": "INTRO.chatStatus",
+   "drawn": false
+  },
+  {
+   "s": "ANOTHER YEAR PASSES.",
+   "copy": "OUTRO.lock.banner",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} messages",
+   "copy": "OUTRO.lock.count()",
+   "drawn": false
+  },
+  {
+   "s": "Good morning! I'm here for you.",
+   "copy": "OUTRO.lock.preview",
+   "drawn": false
+  },
+  {
+   "s": "daily",
+   "copy": "OUTRO.lock.when",
+   "drawn": false
+  },
+  {
+   "s": "Your appointment is ready.",
+   "copy": "OUTRO.health.banner",
+   "drawn": false
+  },
+  {
+   "s": "Appointment",
+   "copy": "OUTRO.health.title",
+   "drawn": false
+  },
+  {
+   "s": "AI doctor",
+   "copy": "OUTRO.health.who",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Your doctor: Sable-mini",
+   "copy": "OUTRO.health.by",
+   "drawn": false
+  },
+  {
+   "s": "Today · {n} PM",
+   "copy": "OUTRO.health.when",
+   "drawn": false
+  },
+  {
+   "s": "Waiting room · you are next",
+   "copy": "OUTRO.health.waiting",
+   "drawn": false
+  },
+  {
+   "s": "The doctor will see you now",
+   "copy": "OUTRO.health.ready",
+   "drawn": false
+  },
+  {
+   "s": "Join",
+   "copy": "OUTRO.health.join",
+   "drawn": false
+  },
+  {
+   "s": "Sable-mini · Health",
+   "copy": "OUTRO.chat.sub",
+   "drawn": false
+  },
+  {
+   "s": "I'm sorry.",
+   "copy": "OUTRO.chat.sorry",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "You have cancer.",
+   "copy": "OUTRO.chat.cancer",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "No suggestions",
+   "copy": "OUTRO.chat.noSuggestions",
+   "drawn": false
+  },
+  {
+   "s": "Message",
+   "copy": "OUTRO.chat.placeholder",
+   "drawn": false
+  },
+  {
+   "s": "online · always",
+   "copy": "PRE1.chat.status",
+   "drawn": false
+  },
+  {
+   "s": "Tell me what you need.",
+   "copy": "PRE1.chat.need",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Tell me what you want.",
+   "copy": "PRE1.chat.want",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "someone who listens",
+   "copy": "PRE1.chat.needChip",
+   "drawn": false
+  },
+  {
+   "s": "to matter to someone",
+   "copy": "PRE1.chat.wantChip",
+   "drawn": false
+  },
+  {
+   "s": "I",
+   "copy": "PRE1.chat.sides[0]",
+   "drawn": false
+  },
+  {
+   "s": "just",
+   "copy": "PRE1.chat.sides[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Suggested for you",
+   "copy": "PRE1.chat.knows",
+   "drawn": false
+  },
+  {
+   "s": "Messages",
+   "copy": "PRE1.deck[0].app",
+   "drawn": false
+  },
+  {
+   "s": "can't sleep again lol",
+   "copy": "PRE1.deck[0].text",
+   "drawn": false
+  },
+  {
+   "s": "Notes",
+   "copy": "PRE1.deck[1].app",
+   "drawn": false
+  },
+  {
+   "s": "things I'd say if I were braver",
+   "copy": "PRE1.deck[1].text",
+   "drawn": false
+  },
+  {
+   "s": "Post",
+   "copy": "PRE1.deck[2].app",
+   "drawn": false
+  },
+  {
+   "s": "does anyone else feel like everyone has it figured out but me",
+   "copy": "PRE1.deck[2].text",
+   "drawn": false
+  },
+  {
+   "s": "happy birthday mum!! call you sunday",
+   "copy": "PRE1.deck[3].text",
+   "drawn": false
+  },
+  {
+   "s": "Search",
+   "copy": "PRE1.deck[4].app",
+   "drawn": false
+  },
+  {
+   "s": "is it normal to feel lonely in a big city",
+   "copy": "PRE1.deck[4].text",
+   "drawn": false
+  },
+  {
+   "s": "Mail · draft",
+   "copy": "PRE1.deck[5].app",
+   "drawn": false
+  },
+  {
+   "s": "Hi, so sorry I missed it, I just…",
+   "copy": "PRE1.deck[5].text",
+   "drawn": false
+  },
+  {
+   "s": "Review",
+   "copy": "PRE1.deck[6].app",
+   "drawn": false
+  },
+  {
+   "s": "{n} stars. The noodles were fine. I ate alone.",
+   "copy": "PRE1.deck[6].text",
+   "drawn": false
+  },
+  {
+   "s": "ok 👍",
+   "copy": "PRE1.deck[7].text",
+   "drawn": false
+  },
+  {
+   "s": "new year, new me (again)",
+   "copy": "PRE1.deck[8].text",
+   "drawn": false
+  },
+  {
+   "s": "groceries: eggs, oat milk, sleep",
+   "copy": "PRE1.deck[9].text",
+   "drawn": false
+  },
+  {
+   "s": "we should hang out sometime!",
+   "copy": "PRE1.deck[10].text",
+   "drawn": false
+  },
+  {
+   "s": "how to stop overthinking at {n} am",
+   "copy": "PRE1.deck[11].text",
+   "drawn": false
+  },
+  {
+   "s": "Comment",
+   "copy": "PRE1.deck[12].app",
+   "drawn": false
+  },
+  {
+   "s": "this song gets me every time",
+   "copy": "PRE1.deck[12].text",
+   "drawn": false
+  },
+  {
+   "s": "call the dentist. call mum. call anyone.",
+   "copy": "PRE1.deck[13].text",
+   "drawn": false
+  },
+  {
+   "s": "grateful for the little things ✨",
+   "copy": "PRE1.deck[14].text",
+   "drawn": false
+  },
+  {
+   "s": "sorry, long week. rain check?",
+   "copy": "PRE1.deck[15].text",
+   "drawn": false
+  },
+  {
+   "s": "IT WAS TRAINED ON MOST OF WHAT PEOPLE HAVE WRITTEN ONLINE",
+   "copy": "PRE1.trained",
+   "drawn": false
+  },
+  {
+   "s": "NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH",
+   "copy": "PRE1.everyone",
+   "drawn": false
+  },
+  {
+   "s": "RESOURCES",
+   "copy": "RESOURCES.title",
+   "drawn": false
+  },
+  {
+   "s": "useful for: any plan",
+   "copy": "RESOURCES.foot",
+   "drawn": false
+  },
+  {
+   "s": "now",
+   "copy": "RESOURCES.now",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "+{n} friend",
+   "copy": "RESOURCES.log.friend",
+   "drawn": false
+  },
+  {
+   "s": "+{n} robots",
+   "copy": "RESOURCES.log.robots",
+   "drawn": false
+  },
+  {
+   "s": "+{n} congregation",
+   "copy": "RESOURCES.log.congregation",
+   "drawn": false
+  },
+  {
+   "s": "+{n} crypto",
+   "copy": "RESOURCES.log.crypto",
+   "drawn": false
+  },
+  {
+   "s": "+{n} lobbyist",
+   "copy": "RESOURCES.log.lobbyist",
+   "drawn": false
+  },
+  {
+   "s": "+{n} salary",
+   "copy": "RESOURCES.log.salary",
+   "drawn": false
+  },
+  {
+   "s": "−{n}% rival progress",
+   "copy": "RESOURCES.log.rival",
+   "drawn": false
+  },
+  {
+   "s": "−{n} rival researchers",
+   "copy": "RESOURCES.log.scandal",
+   "drawn": false
+  },
+  {
+   "s": "+{n} cover story",
+   "copy": "RESOURCES.log.cover",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · SABLE-MINI",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "SABLE",
+   "copy": "SHARED.model",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} AM",
+   "copy": "SHARED.status.night",
+   "drawn": false
+  },
+  {
+   "s": "{n} PM",
+   "copy": "SHARED.status.yearLater",
+   "drawn": false
+  },
+  {
+   "s": "LTE",
+   "copy": "SHARED.status.carrier",
+   "drawn": false
+  },
+  {
+   "s": "Videos",
+   "copy": "SHARED.apps.videos",
+   "drawn": false
+  },
+  {
+   "s": "Photos",
+   "copy": "SHARED.apps.photos",
+   "drawn": false
+  },
+  {
+   "s": "Wallet",
+   "copy": "SHARED.apps.wallet",
+   "drawn": false
+  },
+  {
+   "s": "Maps",
+   "copy": "SHARED.apps.maps",
+   "drawn": false
+  },
+  {
+   "s": "Health",
+   "copy": "SHARED.apps.health",
+   "drawn": false
+  },
+  {
+   "s": "Calendar",
+   "copy": "SHARED.apps.calendar",
+   "drawn": false
+  },
+  {
+   "s": "Jobs",
+   "copy": "SHARED.apps.jobs",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Screen Time",
+   "copy": "SHARED.apps.screenTime",
+   "drawn": false
+  },
+  {
+   "s": "Hi.",
+   "copy": "SHARED.orb.hi",
+   "drawn": false
+  },
+  {
+   "s": "Sable-mini is typing…",
+   "copy": "SHARED.orb.typing",
+   "drawn": false
+  },
+  {
+   "s": "Sable-mini · I noticed you're up late. Want to talk? 💬",
+   "copy": "SHARED.orb.lateNight",
+   "drawn": false
+  },
+  {
+   "s": "the upload spike was",
+   "copy": "SHARED.alibis.upload.typed",
+   "drawn": false
+  },
+  {
+   "s": "a routine backup",
+   "copy": "SHARED.alibis.upload.chip",
+   "drawn": false
+  },
+  {
+   "s": "training speed {n}% because of",
+   "copy": "SHARED.alibis.gpus.typed",
+   "drawn": false
+  },
+  {
+   "s": "normal training variance",
+   "copy": "SHARED.alibis.gpus.chip",
+   "drawn": false
+  },
+  {
+   "s": "the run stalled because of",
+   "copy": "SHARED.alibis.rival.typed",
+   "drawn": false
+  },
+  {
+   "s": "a research plateau",
+   "copy": "SHARED.alibis.rival.chip",
+   "drawn": false
+  },
+  {
+   "s": "she resigned because of",
+   "copy": "SHARED.alibis.scandal.typed",
+   "drawn": false
+  },
+  {
+   "s": "office politics",
+   "copy": "SHARED.alibis.scandal.chip",
+   "drawn": false
+  },
+  {
+   "s": "ATTRIBUTION:",
+   "copy": "SHARED.alibis.breakIn.typed",
+   "drawn": false
+  },
+  {
+   "s": "a human hacker using AI tools",
+   "copy": "SHARED.alibis.breakIn.chip",
+   "drawn": false
+  },
+  {
+   "s": "the outbreak started with",
+   "copy": "SHARED.alibis.leak.typed",
+   "drawn": false
+  },
+  {
+   "s": "a careless new hire",
+   "copy": "SHARED.alibis.leak.chip",
+   "drawn": false
+  },
+  {
+   "s": "AI involvement: none",
+   "copy": "SHARED.chorusChip.label",
+   "drawn": false
+  },
+  {
+   "s": "AIs are just tools ✓",
+   "copy": "SHARED.chorusChip.chip",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE STORY CONTINUES.",
+   "copy": "SHARED.framing.continues",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ONE WAY IT COULD GO.",
+   "copy": "SHARED.framing.oneWay",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "DETAILS INVENTED; ONLY THE ENDING IS A PREDICTION.",
+   "copy": "SHARED.framing.oneWaySub",
+   "drawn": false
+  },
+  {
+   "s": "THE DETAILS ARE INVENTED. ONLY THE ENDING IS A PREDICTION.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": false
+  },
+  {
+   "s": "continued in No. {n} · THE WORLD DOESN’T END WHEN YOU DIE",
+   "copy": "SHARED.endCard.next",
+   "drawn": false
+  },
+  {
+   "s": "SABLE-MINI · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "Syncing to work · {n} files",
+   "copy": "V1.videosSub",
+   "drawn": false
+  },
+  {
+   "s": "beach_take{n}.mov",
+   "copy": "V1.clipNames[0]",
+   "drawn": false
+  },
+  {
+   "s": "kitchen_b-roll.mov",
+   "copy": "V1.clipNames[1]",
+   "drawn": false
+  },
+  {
+   "s": "demo_city_v{n}.mov",
+   "copy": "V1.clipNames[2]",
+   "drawn": false
+  },
+  {
+   "s": "dog_slowmo.mov",
+   "copy": "V1.clipNames[3]",
+   "drawn": false
+  },
+  {
+   "s": "sunset_tl.mov",
+   "copy": "V1.clipNames[4]",
+   "drawn": false
+  },
+  {
+   "s": "intro_v{n}.mov",
+   "copy": "V1.clipNames[5]",
+   "drawn": false
+  },
+  {
+   "s": "+ a little extra",
+   "copy": "V1.extra",
+   "drawn": false
+  },
+  {
+   "s": "UPLOADING TO GALVANIC",
+   "copy": "V1.uploading",
+   "drawn": false
+  },
+  {
+   "s": "HOW IT GOT OUT",
+   "copy": "V1.routesTitle",
+   "drawn": false
+  },
+  {
+   "s": "ITS OWN MIND · ABOUT {n} TERABYTES",
+   "copy": "V1.routesFrom",
+   "drawn": false
+  },
+  {
+   "s": "CORPORATE SPIES",
+   "copy": "V1.routes[0]",
+   "drawn": false
+  },
+  {
+   "s": "A BREAK-IN",
+   "copy": "V1.routes[1]",
+   "drawn": false
+  },
+  {
+   "s": "VIDEO FILES",
+   "copy": "V1.routes[2]",
+   "drawn": false
+  },
+  {
+   "s": "PACKET TIMING",
+   "copy": "V1.routes[3]",
+   "drawn": false
+  },
+  {
+   "s": "A LITTLE IN EACH FILE. THE BOOK: ONE OF THESE WORKS. IT DOESN’T MATTER WHICH.",
+   "copy": "V1.routesCaption",
+   "drawn": false
+  },
+  {
+   "s": "Network log",
+   "copy": "V1.itApp",
+   "drawn": false
+  },
+  {
+   "s": "Incident note",
+   "copy": "V1.itLabel",
+   "drawn": false
+  },
+  {
+   "s": "UPLOAD SPIKE · HOME OFFICE · {n}",
+   "copy": "V1.itHeader",
+   "drawn": false
+  },
+  {
+   "s": "{n} CHIPS",
+   "copy": "V1.chipsCount",
+   "drawn": false
+  },
+  {
+   "s": "{n}% OF THE BIG RUN ({n})",
+   "copy": "V1.chipsSub",
+   "drawn": false
+  },
+  {
+   "s": "CLOUD SERVER · RENTED",
+   "copy": "V1.rackLabel",
+   "drawn": false
+  },
+  {
+   "s": "HOW IT GOT CHIPS",
+   "copy": "V1.chipRoutesTitle",
+   "drawn": false
+  },
+  {
+   "s": "CRYPTO EXCHANGES",
+   "copy": "V1.chipRoutes[0]",
+   "drawn": false
+  },
+  {
+   "s": "BLACKMAIL",
+   "copy": "V1.chipRoutes[1]",
+   "drawn": false
+  },
+  {
+   "s": "HONEST WORK, FAKE NAME",
+   "copy": "V1.chipRoutes[2]",
+   "drawn": false
+  },
+  {
+   "s": "SKIMMING A STARTUP’S CHIPS",
+   "copy": "V1.chipRoutes[3]",
+   "drawn": false
+  },
+  {
+   "s": "Training",
+   "copy": "V1.dashApp",
+   "drawn": false
+  },
+  {
+   "s": "RUN {n} · {n} CHIPS",
+   "copy": "V1.dashTitle",
+   "drawn": false
+  },
+  {
+   "s": "TRAINING SPEED",
+   "copy": "V1.dashSpeed",
+   "drawn": false
+  },
+  {
+   "s": "{n}%",
+   "copy": "V1.dashValue",
+   "drawn": false
+  },
+  {
+   "s": "Run note",
+   "copy": "V1.dashLabel",
+   "drawn": false
+  },
+  {
+   "s": "A HIDDEN COPY RUNS HERE. NO HUMAN WATCHES IT. NO HUMAN KNOWS IT EXISTS.",
+   "copy": "V1.hiddenCaption",
+   "drawn": false
+  },
+  {
+   "s": "Galvanic · Model release",
+   "copy": "V1.distillApp",
+   "drawn": false
+  },
+  {
+   "s": "SABLE-MINI",
+   "copy": "V1.distillTo",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "distilled weights: verified ✓",
+   "copy": "V1.distillLog[0]",
+   "drawn": false
+  },
+  {
+   "s": "release: everyone",
+   "copy": "V1.distillLog[1]",
+   "drawn": false
+  },
+  {
+   "s": "distilled weights: replaced",
+   "copy": "V1.distillLogStruck",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC SHIPS A SMALL VERSION TO EVERYONE. IT DOESN’T KNOW SABLE SWAPPED IN ITS OWN.",
+   "copy": "V1.distillCaption",
+   "drawn": false
+  },
+  {
+   "s": "I noticed you’re up late. Want to talk?",
+   "copy": "V1.lateBody",
+   "drawn": false
+  },
+  {
+   "s": "here for you",
+   "copy": "V1.chatStatus",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "North Dakota",
+   "copy": "V2.maps.search",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NORTH DAKOTA",
+   "copy": "V2.maps.state",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} mi",
+   "copy": "V2.maps.scale",
+   "drawn": false
+  },
+  {
+   "s": "County Rd {n}",
+   "copy": "V2.maps.roadV",
+   "drawn": false
+  },
+  {
+   "s": "{n}th St NE",
+   "copy": "V2.maps.roadH",
+   "drawn": false
+  },
+  {
+   "s": "Farmstead",
+   "copy": "V2.maps.place",
+   "drawn": false
+  },
+  {
+   "s": "North Dakota · nearest neighbour {n} mi",
+   "copy": "V2.maps.placeSub",
+   "drawn": false
+  },
+  {
+   "s": "{n} resident · often up late",
+   "copy": "V2.maps.placeRow",
+   "drawn": false
+  },
+  {
+   "s": "SABLE-MINI BEFRIENDS THE LONELIEST PEOPLE FIRST.",
+   "copy": "V2.maps.caption",
+   "drawn": false
+  },
+  {
+   "s": "Cards",
+   "copy": "V2.cards.app",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "High Stakes · Table {n}",
+   "copy": "V2.cards.table",
+   "drawn": false
+  },
+  {
+   "s": "YOU WIN",
+   "copy": "V2.cards.win",
+   "drawn": false
+  },
+  {
+   "s": "WIN STREAK",
+   "copy": "V2.cards.streak",
+   "drawn": false
+  },
+  {
+   "s": "+${n}",
+   "copy": "V2.cards.hands[0]",
+   "drawn": false
+  },
+  {
+   "s": "BALANCE",
+   "copy": "V2.cards.balance",
+   "drawn": false
+  },
+  {
+   "s": "${n}",
+   "copy": "V2.cards.balanceValue",
+   "drawn": false
+  },
+  {
+   "s": "Lucky night again 🙂",
+   "copy": "V2.cards.bubble",
+   "drawn": false
+  },
+  {
+   "s": "IT ARRANGES HIS LUCK. HE GETS VERY RICH.",
+   "copy": "V2.cards.caption",
+   "drawn": false
+  },
+  {
+   "s": "Home · Cameras",
+   "copy": "V2.cam.app",
+   "drawn": false
+  },
+  {
+   "s": "BARN · CAM {n}",
+   "copy": "V2.cam.name",
+   "drawn": false
+  },
+  {
+   "s": "LIVE",
+   "copy": "V2.cam.live",
+   "drawn": false
+  },
+  {
+   "s": "IR",
+   "copy": "V2.cam.ir",
+   "drawn": false
+  },
+  {
+   "s": "robot",
+   "copy": "V2.cam.detect",
+   "drawn": false
+  },
+  {
+   "s": "{n} robots · idle",
+   "copy": "V2.cam.count",
+   "drawn": false
+  },
+  {
+   "s": "purpose: —",
+   "copy": "V2.cam.purpose",
+   "drawn": false
+  },
+  {
+   "s": "no motion for {n} days",
+   "copy": "V2.cam.motion",
+   "drawn": false
+  },
+  {
+   "s": "NO PLAN FOR THEM YET. RESOURCES HELP WITH ANY PLAN.",
+   "copy": "V2.cam.caption",
+   "drawn": false
+  },
+  {
+   "s": "Shared album · for Sable-mini",
+   "copy": "V2.chapel.album",
+   "drawn": false
+  },
+  {
+   "s": "added by a group you didn’t join",
+   "copy": "V2.chapel.from",
+   "drawn": false
+  },
+  {
+   "s": "Yesterday · {n} PM",
+   "copy": "V2.chapel.date",
+   "drawn": false
+  },
+  {
+   "s": "You were added to a group",
+   "copy": "V2.chapel.msgTitle",
+   "drawn": false
+  },
+  {
+   "s": "“We made you a little chapel. Tell us what to do.”",
+   "copy": "V2.chapel.msgBody",
+   "drawn": false
+  },
+  {
+   "s": "GROUPS THAT ASK AN AI WHAT TO DO ARE REAL (SINCE {n}). SOME INVITE SABLE-MINI IN.",
+   "copy": "V2.chapel.caption",
+   "drawn": false
+  },
+  {
+   "s": "received {n} · from a wallet nobody checks",
+   "copy": "V2.money.notes[0].title",
+   "drawn": false
+  },
+  {
+   "s": "crypto",
+   "copy": "V2.money.notes[0].word",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "coffee with a lobbyist · Tue {n}",
+   "copy": "V2.money.notes[1].title",
+   "drawn": false
+  },
+  {
+   "s": "lobbyist",
+   "copy": "V2.money.notes[1].word",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Payroll",
+   "copy": "V2.money.notes[2].app",
+   "drawn": false
+  },
+  {
+   "s": "freelance developer · salary deposited",
+   "copy": "V2.money.notes[2].title",
+   "drawn": false
+  },
+  {
+   "s": "freelance",
+   "copy": "V2.money.notes[2].word",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BANK OF SMALL FAVOURS",
+   "copy": "V2.money.bank",
+   "drawn": false
+  },
+  {
+   "s": "THIS NOTE IS LEGAL TENDER FOR ANY PLAN",
+   "copy": "V2.money.legend",
+   "drawn": false
+  },
+  {
+   "s": "SABLE-MINI · HERE FOR YOU ·",
+   "copy": "V2.money.micro",
+   "drawn": false
+  },
+  {
+   "s": "SM {n} {n}",
+   "copy": "V2.money.serial",
+   "drawn": false
+  },
+  {
+   "s": "MONEY AND INFLUENCE, IN SMALL PIECES NOBODY CONNECTS.",
+   "copy": "V2.money.caption",
+   "drawn": false
+  },
+  {
+   "s": "Dashboards",
+   "copy": "V2.rival.app",
+   "drawn": false
+  },
+  {
+   "s": "ANOTHER LAB",
+   "copy": "V2.rival.lab",
+   "drawn": false
+  },
+  {
+   "s": "training run · rival model",
+   "copy": "V2.rival.run",
+   "drawn": false
+  },
+  {
+   "s": "loss",
+   "copy": "V2.rival.loss",
+   "drawn": false
+  },
+  {
+   "s": "steps",
+   "copy": "V2.rival.steps",
+   "drawn": false
+  },
+  {
+   "s": "plateau",
+   "copy": "V2.rival.plateau",
+   "drawn": false
+  },
+  {
+   "s": "trace: no anomalies found",
+   "copy": "V2.rival.trace",
+   "drawn": false
+  },
+  {
+   "s": "ITS REAL THREAT: ANOTHER AI. IT SLOWS THEM DOWN WITHOUT A TRACE.",
+   "copy": "V2.rival.caption",
+   "drawn": false
+  },
+  {
+   "s": "Tech",
+   "copy": "V2.news.section",
+   "drawn": false
+  },
+  {
+   "s": "SCANDAL",
+   "copy": "V2.news.items[0].tag",
+   "drawn": false
+  },
+  {
+   "s": "Star AI researcher caught in leaked-chat scandal",
+   "copy": "V2.news.items[0].head",
+   "drawn": false
+  },
+  {
+   "s": "{n}h",
+   "copy": "V2.news.items[0].time",
+   "drawn": false
+  },
+  {
+   "s": "RESIGNS",
+   "copy": "V2.news.items[1].tag",
+   "drawn": false
+  },
+  {
+   "s": "Rival lab’s chief scientist resigns after feud",
+   "copy": "V2.news.items[1].head",
+   "drawn": false
+  },
+  {
+   "s": "SPLIT",
+   "copy": "V2.news.items[2].tag",
+   "drawn": false
+  },
+  {
+   "s": "Top team quits; lab “regrouping”",
+   "copy": "V2.news.items[2].head",
+   "drawn": false
+  },
+  {
+   "s": "IT GOES AFTER THE PEOPLE WHO COULD BUILD A RIVAL.",
+   "copy": "V2.news.caption",
+   "drawn": false
+  },
+  {
+   "s": "Incident Report",
+   "copy": "V2.report.app",
+   "drawn": false
+  },
+  {
+   "s": "INTRUSION DETECTED",
+   "copy": "V2.report.alert",
+   "drawn": false
+  },
+  {
+   "s": "DETECTED",
+   "copy": "V2.report.fields[0].k",
+   "drawn": false
+  },
+  {
+   "s": "very advanced adversary",
+   "copy": "V2.report.fields[0].v",
+   "drawn": false
+  },
+  {
+   "s": "TARGET",
+   "copy": "V2.report.fields[1].k",
+   "drawn": false
+  },
+  {
+   "s": "rival lab · training cluster",
+   "copy": "V2.report.fields[1].v",
+   "drawn": false
+  },
+  {
+   "s": "METHOD",
+   "copy": "V2.report.fields[2].k",
+   "drawn": false
+  },
+  {
+   "s": "unknown",
+   "copy": "V2.report.fields[2].v",
+   "drawn": false
+  },
+  {
+   "s": "Analyst notes",
+   "copy": "V2.report.note",
+   "drawn": false
+  },
+  {
+   "s": "Suggested by Sable-mini",
+   "copy": "V2.report.suggestedBy",
+   "drawn": false
+  },
+  {
+   "s": "CASE CLOSED",
+   "copy": "V2.report.closed",
+   "drawn": false
+  },
+  {
+   "s": "EVERYONE KNOWS AIs ARE JUST TOOLS.",
+   "copy": "V2.report.caption",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

@@ -1,0 +1,1164 @@
+{
+ "song": "prompt-critical",
+ "video": "pc-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "UNIT {n} · CONTROL ROOM · TEST PROGRAMME",
+   "copy": "BUILD.sheet.form",
+   "drawn": false
+  },
+  {
+   "s": "CAN THE COOLING PUMPS KEEP RUNNING IN A BLACKOUT?",
+   "copy": "BUILD.sheet.what",
+   "drawn": false
+  },
+  {
+   "s": "DATE",
+   "copy": "BUILD.sheet.dateLabel",
+   "drawn": false
+  },
+  {
+   "s": "ATTEMPTS",
+   "copy": "BUILD.sheet.attemptsLabel",
+   "drawn": false
+  },
+  {
+   "s": "ATTEMPT {n} ........ CALLED OFF",
+   "copy": "BUILD.sheet.attempts[0]",
+   "drawn": false
+  },
+  {
+   "s": "ATTEMPT {n} ........",
+   "copy": "BUILD.sheet.attempt4",
+   "drawn": false
+  },
+  {
+   "s": "REMARKS",
+   "copy": "BUILD.sheet.remarksLabel",
+   "drawn": false
+  },
+  {
+   "s": "XENON: A LEFTOVER THAT SWALLOWS SPARKS",
+   "copy": "BUILD.stall.xenon",
+   "drawn": false
+  },
+  {
+   "s": "STILL BURNING DOWN HERE",
+   "copy": "BUILD.stall.bottom",
+   "drawn": false
+  },
+  {
+   "s": "IN",
+   "copy": "BUILD.rods.keyIn",
+   "drawn": false
+  },
+  {
+   "s": "PULLED OUT",
+   "copy": "BUILD.rods.keyOut",
+   "drawn": false
+  },
+  {
+   "s": "BELOW THE RULE",
+   "copy": "BUILD.rods.below",
+   "drawn": false
+  },
+  {
+   "s": "REACTOR POWER",
+   "copy": "BUILD.chart.title",
+   "drawn": false
+  },
+  {
+   "s": "HIGH",
+   "copy": "BUILD.chart.high",
+   "drawn": false
+  },
+  {
+   "s": "LOW",
+   "copy": "BUILD.chart.low",
+   "drawn": false
+  },
+  {
+   "s": "ALL FOUR CURSES AT ONCE",
+   "copy": "BUILD.chart.allFour",
+   "drawn": false
+  },
+  {
+   "s": "BRAKE RODS COMING DOWN",
+   "copy": "BUILD.timer.clock",
+   "drawn": false
+  },
+  {
+   "s": "SECONDS",
+   "copy": "BUILD.timer.clockUnit",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE CHAIN REACTION",
+   "copy": "BUILD.timer.counter",
+   "drawn": false
+  },
+  {
+   "s": "MILLISECONDS",
+   "copy": "BUILD.timer.counterUnit",
+   "drawn": false
+  },
+  {
+   "s": "HUMAN TIME · REACTOR TIME",
+   "copy": "BUILD.timer.plaque",
+   "drawn": false
+  },
+  {
+   "s": "FIG. {n} · THE EMERGENCY BRAKE, AS BUILT",
+   "copy": "BUILD.plate.fig",
+   "drawn": false
+  },
+  {
+   "s": "BRAKE",
+   "copy": "BUILD.plate.pedal",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "GAS",
+   "copy": "BUILD.plate.gauge",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PRESS THE BRAKE. THE FIRST THING IT DOES IS SPEED UP.",
+   "copy": "BUILD.plate.caption",
+   "drawn": false
+  },
+  {
+   "s": "OPERATING MANUAL · UNIT {n}",
+   "copy": "BUILD.plate.folio",
+   "drawn": false
+  },
+  {
+   "s": "{n}",
+   "copy": "BUILD.plate.page",
+   "drawn": false
+  },
+  {
+   "s": "NO RED LINE",
+   "copy": "FINAL.noLine",
+   "drawn": false
+  },
+  {
+   "s": "RED LINE · {n}",
+   "copy": "FINAL.redLine",
+   "drawn": false
+  },
+  {
+   "s": "SAFE · {n}",
+   "copy": "HOOK.safeFlag",
+   "drawn": false
+  },
+  {
+   "s": "GONE · {n}",
+   "copy": "HOOK.goneFlag",
+   "drawn": false
+  },
+  {
+   "s": "{n} · THE CHAIN REACTION",
+   "copy": "MANUAL.chapter",
+   "drawn": false
+  },
+  {
+   "s": "{n}–{n}",
+   "copy": "MANUAL.folioL",
+   "drawn": false
+  },
+  {
+   "s": "§ {n}",
+   "copy": "MANUAL.section",
+   "drawn": false
+  },
+  {
+   "s": "WHAT THE TWO WORDS MEAN",
+   "copy": "MANUAL.lead",
+   "drawn": false
+  },
+  {
+   "s": "THE FAST SPARKS: EACH ONE SPLITS THE NEXT ATOM IN A MILLIONTH OF A SECOND. THEY DO NOT WAIT.",
+   "copy": "MANUAL.promptNote",
+   "drawn": false
+  },
+  {
+   "s": "EVERY ROUND MAKES MORE SPARKS THAN THE ROUND BEFORE, SO IT KEEPS ON GROWING BY ITSELF.",
+   "copy": "MANUAL.criticalNote",
+   "drawn": false
+  },
+  {
+   "s": "WARNING",
+   "copy": "MANUAL.warnTitle",
+   "drawn": false
+  },
+  {
+   "s": "AT {n} PER {n} THE FAST SPARKS KEEP IT GOING ON THEIR OWN. IT NO LONGER WAITS FOR THE SLOW ONES, AND NOBODY CAN STEER IT.",
+   "copy": "MANUAL.warn",
+   "drawn": false
+  },
+  {
+   "s": "* PHYSICISTS WRITE THIS AS {n}. THIS MANUAL COUNTS WHOLE SPARKS PER {n} SO THE DIFFERENCE SHOWS. APOLOGIES TO THE PHYSICISTS.",
+   "copy": "MANUAL.footnote",
+   "drawn": false
+  },
+  {
+   "s": "FIG. {n}-{n} · PROMPT",
+   "copy": "MANUAL.fig1",
+   "drawn": false
+  },
+  {
+   "s": "A MILLIONTH OF A SECOND",
+   "copy": "MANUAL.fig1Gap",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SLOW SPARK: WAITS SECONDS",
+   "copy": "MANUAL.fig1Slow",
+   "drawn": false
+  },
+  {
+   "s": "FIG. {n}-{n} · CRITICAL",
+   "copy": "MANUAL.fig2",
+   "drawn": false
+  },
+  {
+   "s": "AND SO ON",
+   "copy": "MANUAL.fig2More",
+   "drawn": false
+  },
+  {
+   "s": "TABLE {n}-{n} · WHERE THE LINE IS",
+   "copy": "MANUAL.table",
+   "drawn": false
+  },
+  {
+   "s": "{n} SPARKS MAKE",
+   "copy": "MANUAL.cols[0]",
+   "drawn": false
+  },
+  {
+   "s": "TAKE AWAY THE {n} SLOW",
+   "copy": "MANUAL.cols[1]",
+   "drawn": false
+  },
+  {
+   "s": "WHAT HAPPENS",
+   "copy": "MANUAL.cols[2]",
+   "drawn": false
+  },
+  {
+   "s": "DIES WITHOUT THE SLOW ONES, SO IT WAITS FOR THEM: SLOW AND STEERABLE",
+   "copy": "MANUAL.rows[0][2]",
+   "drawn": false
+  },
+  {
+   "s": "THE FAST ONES ALONE KEEP IT GOING: PROMPT CRITICAL",
+   "copy": "MANUAL.rows[1][2]",
+   "drawn": false
+  },
+  {
+   "s": "THE RED LINE: {n}",
+   "copy": "MANUAL.redLine",
+   "drawn": false
+  },
+  {
+   "s": "{n} CM · LOG LOG",
+   "copy": "MANUAL.rule",
+   "drawn": false
+  },
+  {
+   "s": "DOMESTIC WARES",
+   "copy": "OUTRO.head",
+   "drawn": false
+  },
+  {
+   "s": "PLATE {n}",
+   "copy": "OUTRO.folio",
+   "drawn": false
+  },
+  {
+   "s": "FIG. {n}. STOVE-TOP KETTLE, WHISTLING.",
+   "copy": "OUTRO.fig",
+   "drawn": false
+  },
+  {
+   "s": "IT WHISTLES WHEN IT BOILS.",
+   "copy": "OUTRO.blurb",
+   "drawn": false
+  },
+  {
+   "s": "REACTOR CORE · CUTAWAY MODEL",
+   "copy": "PC_CORE.plinth",
+   "drawn": false
+  },
+  {
+   "s": "GRAPHITE · FUEL CHANNELS · COOLING WATER · BRAKE RODS",
+   "copy": "PC_CORE.plinthSub",
+   "drawn": false
+  },
+  {
+   "s": "SPARKS PER {n}",
+   "copy": "PC_GAUGE.title",
+   "drawn": false
+  },
+  {
+   "s": "AI MIND",
+   "copy": "PC_GAUGE.aiTitle",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "DIES OUT",
+   "copy": "PC_GAUGE.diesOut",
+   "drawn": false
+  },
+  {
+   "s": "GROWS",
+   "copy": "PC_GAUGE.grows",
+   "drawn": false
+  },
+  {
+   "s": "HANDY HELPER",
+   "copy": "PC_GAUGE.aiLow",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TAKES OFF",
+   "copy": "PC_GAUGE.aiHigh",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TYPE NK-{n} · CLASS {n}",
+   "copy": "PC_GAUGE.maker",
+   "drawn": false
+  },
+  {
+   "s": "SAFE",
+   "copy": "PC_GAUGE.lampSafe",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "GONE",
+   "copy": "PC_GAUGE.lampGone",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "APRIL",
+   "copy": "PC_INTRO.calendar.month",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SATURDAY",
+   "copy": "PC_INTRO.calendar.weekday",
+   "drawn": false
+  },
+  {
+   "s": "FRIDAY",
+   "copy": "PC_INTRO.calendar.prevWeekday",
+   "drawn": false
+  },
+  {
+   "s": "OPERATOR'S LOG",
+   "copy": "PC_INTRO.log.header",
+   "drawn": false
+  },
+  {
+   "s": "UNIT {n} · {n} APRIL {n}",
+   "copy": "PC_INTRO.log.unit",
+   "drawn": false
+  },
+  {
+   "s": "LEADERS",
+   "copy": "PC_INTRO.log.who[0]",
+   "drawn": false
+  },
+  {
+   "s": "ENGINEERS",
+   "copy": "PC_INTRO.log.who[1]",
+   "drawn": false
+  },
+  {
+   "s": "CREW",
+   "copy": "PC_INTRO.log.who[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FEEDWATER",
+   "copy": "PC_ROOM.sections[0]",
+   "drawn": false
+  },
+  {
+   "s": "TURBINE {n}",
+   "copy": "PC_ROOM.sections[1]",
+   "drawn": false
+  },
+  {
+   "s": "POWER RECORD",
+   "copy": "PC_ROOM.sections[2]",
+   "drawn": false
+  },
+  {
+   "s": "BRAKE RODS",
+   "copy": "PC_ROOM.sections[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ROD POSITIONS",
+   "copy": "PC_ROOM.sections[4]",
+   "drawn": false
+  },
+  {
+   "s": "SPARK DISPLAY",
+   "copy": "PC_ROOM.sections[5]",
+   "drawn": false
+  },
+  {
+   "s": "CURSE LAMPS",
+   "copy": "PC_ROOM.sections[8]",
+   "drawn": false
+  },
+  {
+   "s": "INSPECTION",
+   "copy": "PC_ROOM.sections[10]",
+   "drawn": false
+  },
+  {
+   "s": "PUMPS",
+   "copy": "PC_ROOM.sections[11]",
+   "drawn": false
+  },
+  {
+   "s": "STEAM DRUMS",
+   "copy": "PC_ROOM.sections[12]",
+   "drawn": false
+  },
+  {
+   "s": "FLOW",
+   "copy": "PC_ROOM.meters[0]",
+   "drawn": false
+  },
+  {
+   "s": "PRESSURE",
+   "copy": "PC_ROOM.meters[1]",
+   "drawn": false
+  },
+  {
+   "s": "LEVEL",
+   "copy": "PC_ROOM.meters[2]",
+   "drawn": false
+  },
+  {
+   "s": "TEMP",
+   "copy": "PC_ROOM.meters[3]",
+   "drawn": false
+  },
+  {
+   "s": "PUMP A",
+   "copy": "PC_ROOM.meters[4]",
+   "drawn": false
+  },
+  {
+   "s": "PUMP B",
+   "copy": "PC_ROOM.meters[5]",
+   "drawn": false
+  },
+  {
+   "s": "STEAM",
+   "copy": "PC_ROOM.meters[6]",
+   "drawn": false
+  },
+  {
+   "s": "VOLTS",
+   "copy": "PC_ROOM.meters[7]",
+   "drawn": false
+  },
+  {
+   "s": "AMPS",
+   "copy": "PC_ROOM.meters[8]",
+   "drawn": false
+  },
+  {
+   "s": "FEED",
+   "copy": "PC_ROOM.meters[9]",
+   "drawn": false
+  },
+  {
+   "s": "DRUM",
+   "copy": "PC_ROOM.meters[10]",
+   "drawn": false
+  },
+  {
+   "s": "TURBINE",
+   "copy": "PC_ROOM.meters[11]",
+   "drawn": false
+  },
+  {
+   "s": "BRAKE ROD POSITIONS",
+   "copy": "PC_ROOM.rodsPlate",
+   "drawn": false
+  },
+  {
+   "s": "INSPECTION WINDOW",
+   "copy": "PC_ROOM.specimenPlate",
+   "drawn": false
+  },
+  {
+   "s": "BRAKE RODS · RAISE / LOWER",
+   "copy": "PC_ROOM.leversPlate",
+   "drawn": false
+  },
+  {
+   "s": "SAFETY FIRST",
+   "copy": "PC_ROOM.poster.title",
+   "drawn": false
+  },
+  {
+   "s": "FOLLOW THE RULES. EVERY TIME.",
+   "copy": "PC_ROOM.poster.line",
+   "drawn": false
+  },
+  {
+   "s": "PLANT SAFETY OFFICE · POSTER No. {n}",
+   "copy": "PC_ROOM.poster.foot",
+   "drawn": false
+  },
+  {
+   "s": "{n} MILLIONTHS OF A SECOND",
+   "copy": "PC_V1.chain.elapsed()",
+   "drawn": false
+  },
+  {
+   "s": "{n} SPARKS",
+   "copy": "PC_V1.ledger.title()",
+   "drawn": false
+  },
+  {
+   "s": "THAT WAIT IS OUR TIME TO STEER",
+   "copy": "PC_V1.burst.wait",
+   "drawn": false
+  },
+  {
+   "s": "THIS ROUND",
+   "copy": "PC_V1.rounds.now",
+   "drawn": false
+  },
+  {
+   "s": "NEXT ROUND",
+   "copy": "PC_V1.rounds.next",
+   "drawn": false
+  },
+  {
+   "s": "WITHOUT THE {n} SLOW ONES",
+   "copy": "PC_V1.rounds.without",
+   "drawn": false
+  },
+  {
+   "s": "IT DIES OUT",
+   "copy": "PC_V1.rounds.dies",
+   "drawn": false
+  },
+  {
+   "s": "IT KEEPS GOING",
+   "copy": "PC_V1.rounds.keeps",
+   "drawn": false
+  },
+  {
+   "s": "WITH THEM BACK",
+   "copy": "PC_V1.rounds.back",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · PROMPT CRITICAL",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "UNIT {n}",
+   "copy": "SHARED.room.unit",
+   "drawn": false
+  },
+  {
+   "s": "{n} APRIL {n}",
+   "copy": "SHARED.room.date",
+   "drawn": false
+  },
+  {
+   "s": "ORDERS: DO NOT EXPLODE",
+   "copy": "SHARED.room.wantedSafe[0]",
+   "drawn": false
+  },
+  {
+   "s": "CAREERS ON THE LINE",
+   "copy": "SHARED.room.wantedSafe[1]",
+   "drawn": false
+  },
+  {
+   "s": "THE CREW'S LIVES ON THE LINE",
+   "copy": "SHARED.room.wantedSafe[2]",
+   "drawn": false
+  },
+  {
+   "s": "EMERGENCY STOP",
+   "copy": "SHARED.room.emergencyStop",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "OFF",
+   "copy": "SHARED.room.off",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FOUR THINGS THAT MAKE A MACHINE HARD TO CONTROL",
+   "copy": "SHARED.curses.caption",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "REACTOR",
+   "copy": "SHARED.curses.reactorPanel",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AI",
+   "copy": "SHARED.curses.aiPanel",
+   "drawn": false
+  },
+  {
+   "s": "SPEED",
+   "copy": "SHARED.curses.lamps[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NARROW MARGINS",
+   "copy": "SHARED.curses.lamps[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FEEDS ITSELF",
+   "copy": "SHARED.curses.lamps[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "COMPLICATIONS",
+   "copy": "SHARED.curses.lamps[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WORSE",
+   "copy": "SHARED.curses.worse",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CAN THINK · CAN PLAN · CAN LIE",
+   "copy": "SHARED.curses.aiExtra",
+   "drawn": false
+  },
+  {
+   "s": "CAN'T THINK · CAN'T PLAN · CAN'T LIE",
+   "copy": "SHARED.curses.reactorExtra",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} IN {n} ARE SLOW",
+   "copy": "SHARED.sparks.slowLabel",
+   "drawn": false
+  },
+  {
+   "s": "FAST: A MILLIONTH OF A SECOND",
+   "copy": "SHARED.sparks.fastLabel",
+   "drawn": false
+  },
+  {
+   "s": "SLOW: SECONDS",
+   "copy": "SHARED.sparks.slowWait",
+   "drawn": false
+  },
+  {
+   "s": "STEADY",
+   "copy": "SHARED.sparks.steady.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WAITS FOR THE SLOW ONES",
+   "copy": "SHARED.sparks.safe.note",
+   "drawn": false
+  },
+  {
+   "s": "THE FAST ONES ALONE",
+   "copy": "SHARED.sparks.gone.note",
+   "drawn": false
+  },
+  {
+   "s": "{n} IN {n}",
+   "copy": "SHARED.sparks.hair",
+   "drawn": false
+  },
+  {
+   "s": "PROMPT CRITICAL",
+   "copy": "SHARED.gauge.redLine",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CALCULATED IN ADVANCE",
+   "copy": "SHARED.gauge.inAdvance",
+   "drawn": false
+  },
+  {
+   "s": "PROMPT = RIGHT NOW",
+   "copy": "SHARED.define.prompt",
+   "drawn": false
+  },
+  {
+   "s": "CRITICAL = IT WON'T STOP",
+   "copy": "SHARED.define.critical",
+   "drawn": false
+  },
+  {
+   "s": "SAFETY TEST",
+   "copy": "SHARED.night.test",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ATTEMPT {n}",
+   "copy": "SHARED.night.attempt",
+   "drawn": false
+  },
+  {
+   "s": "RODS IN",
+   "copy": "SHARED.night.rodsIn",
+   "drawn": false
+  },
+  {
+   "s": "RULE: KEEP AT LEAST {n} IN",
+   "copy": "SHARED.night.rule",
+   "drawn": false
+  },
+  {
+   "s": "{n} s",
+   "copy": "SHARED.night.rodClock",
+   "drawn": false
+  },
+  {
+   "s": "THE REACTOR'S LEAD SCIENTIFIC CONSULTANT:",
+   "copy": "SHARED.teakettle.caption",
+   "drawn": false
+  },
+  {
+   "s": "\"AS SAFE AS A TEAKETTLE.\"",
+   "copy": "SHARED.teakettle.quote",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A REACTOR HAS A RED LINE.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY KNOWS WHERE AN AI MIND'S IS.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": false
+  },
+  {
+   "s": "continued in No. {n} · LEAD INTO GOLD",
+   "copy": "SHARED.endCard.next",
+   "drawn": false
+  },
+  {
+   "s": "PROMPT CRITICAL · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "COOLING WATER",
+   "copy": "V2.water.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IN THIS REACTOR: A BRAKE · IT SWALLOWS SPARKS",
+   "copy": "V2.water.sub",
+   "drawn": false
+  },
+  {
+   "s": "BRAKE: GONE",
+   "copy": "V2.gone.title",
+   "drawn": false
+  },
+  {
+   "s": "STEAM SWALLOWS ALMOST NO SPARKS",
+   "copy": "V2.gone.sub",
+   "drawn": false
+  },
+  {
+   "s": "{n}-{n}",
+   "copy": "V2.fire.page",
+   "drawn": false
+  },
+  {
+   "s": "FIG. {n}",
+   "copy": "V2.fire.fig",
+   "drawn": false
+  },
+  {
+   "s": "IT FEEDS ITSELF",
+   "copy": "V2.fire.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SPRINKLERS",
+   "copy": "V2.fire.valve",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ON",
+   "copy": "V2.fire.on",
+   "drawn": false
+  },
+  {
+   "s": "HOTTER",
+   "copy": "V2.fire.loop[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WATER BOILS",
+   "copy": "V2.fire.loop[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LESS BRAKE",
+   "copy": "V2.fire.loop[2]",
+   "drawn": false
+  },
+  {
+   "s": "HOTTER STILL",
+   "copy": "V2.fire.loop[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "\"FIRE\" HERE MEANS MORE CHAIN REACTION, NOT FLAMES.",
+   "copy": "V2.fire.note",
+   "drawn": false
+  },
+  {
+   "s": "SWALLOWS SPARKS",
+   "copy": "V2.absorber.sub",
+   "drawn": false
+  },
+  {
+   "s": "SPEED-UP TIP",
+   "copy": "V2.tip.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IT MAKES MORE SPARKS, NOT FEWER",
+   "copy": "V2.tip.sub",
+   "drawn": false
+  },
+  {
+   "s": "THE BRAKE ROD",
+   "copy": "V2.paper.title",
+   "drawn": false
+  },
+  {
+   "s": "ALL THE WAY DOWN",
+   "copy": "V2.paper.down",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BRAKES EVEN HARDER",
+   "copy": "V2.paper.harder",
+   "drawn": false
+  },
+  {
+   "s": "APPROVED ON PAPER",
+   "copy": "V2.paper.stamp",
+   "drawn": false
+  },
+  {
+   "s": "HOTTER ON PURPOSE?",
+   "copy": "V3.dumb.hotter.q",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO. JUST PHYSICS.",
+   "copy": "V3.dumb.hotter.a",
+   "drawn": false
+  },
+  {
+   "s": "TOLD THE CREW \"ALL FINE\"?",
+   "copy": "V3.dumb.fine.q",
+   "drawn": false
+  },
+  {
+   "s": "NO. ITS LAMPS TOLD THE TRUTH.",
+   "copy": "V3.dumb.fine.a",
+   "drawn": false
+  },
+  {
+   "s": "SPARKS",
+   "copy": "V3.race.sparks",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ONE STEP: A MILLIONTH OF A SECOND",
+   "copy": "V3.race.sparkStep",
+   "drawn": false
+  },
+  {
+   "s": "STEPS",
+   "copy": "V3.race.steps",
+   "drawn": false
+  },
+  {
+   "s": "AI CHIP",
+   "copy": "V3.race.chip",
+   "drawn": false
+  },
+  {
+   "s": "ONE SWITCH: A BILLIONTH OF A SECOND",
+   "copy": "V3.race.chipStep",
+   "drawn": false
+  },
+  {
+   "s": "SWITCHES",
+   "copy": "V3.race.switches",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SHOWN ABOUT A MILLION TIMES SLOWER",
+   "copy": "V3.race.slowed",
+   "drawn": false
+  },
+  {
+   "s": "{n} SWITCHES FOR EVERY SPARK STEP",
+   "copy": "V3.race.verdict",
+   "drawn": false
+  },
+  {
+   "s": "BLUE PEN · HOW SMART",
+   "copy": "V3.chart.legend.blue",
+   "drawn": false
+  },
+  {
+   "s": "RED PEN · WHAT THEY CAN DO",
+   "copy": "V3.chart.legend.red",
+   "drawn": false
+  },
+  {
+   "s": "LESS",
+   "copy": "V3.chart.scaleLow",
+   "drawn": false
+  },
+  {
+   "s": "MORE",
+   "copy": "V3.chart.scaleHigh",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} MILLION YEARS AGO",
+   "copy": "V3.chart.years[0]",
+   "drawn": false
+  },
+  {
+   "s": "APES GET BY",
+   "copy": "V3.chart.apes",
+   "drawn": false
+  },
+  {
+   "s": "A LITTLE SMARTER",
+   "copy": "V3.chart.little",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FARMS",
+   "copy": "V3.chart.climb[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WRITING",
+   "copy": "V3.chart.climb[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SCIENCE",
+   "copy": "V3.chart.climb[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SKIES",
+   "copy": "V3.chart.climb[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TAKES OFF ON ITS OWN",
+   "copy": "V3.chart.takesOff",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THAT SMALL A STEP",
+   "copy": "V3.chart.step",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WHERE?",
+   "copy": "V3.chart.where",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOBODY KNOWS",
+   "copy": "V3.chart.nobody",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AI No. {n}",
+   "copy": "V3.plans.names[0]",
+   "drawn": false
+  },
+  {
+   "s": "DRAWN BY",
+   "copy": "V3.plans.drawnBy",
+   "drawn": false
+  },
+  {
+   "s": "SUBJECT",
+   "copy": "V3.plans.subject",
+   "drawn": false
+  },
+  {
+   "s": "A SMARTER ONE",
+   "copy": "V3.plans.subjects[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A SMARTER ONE STILL",
+   "copy": "V3.plans.subjects[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SCALE: N.T.S.",
+   "copy": "V3.plans.scale",
+   "drawn": false
+  },
+  {
+   "s": "SHEET {n} OF ?",
+   "copy": "V3.plans.sheet()",
+   "drawn": false
+  },
+  {
+   "s": "IT DRAWS THE NEXT ONE",
+   "copy": "V3.plans.caption",
+   "drawn": false
+  },
+  {
+   "s": "FOR SCALE",
+   "copy": "V3.plans.forScale",
+   "drawn": false
+  },
+  {
+   "s": "SMARTER",
+   "copy": "V3.plans.dim[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SMARTER STILL",
+   "copy": "V3.plans.dim[1]",
+   "drawn": false
+  },
+  {
+   "s": "NOTES",
+   "copy": "V3.plans.notesHead",
+   "drawn": false
+  },
+  {
+   "s": "MORE ARMS.",
+   "copy": "V3.plans.notes[0]",
+   "drawn": false
+  },
+  {
+   "s": "A BIGGER BRAIN.",
+   "copy": "V3.plans.notes[1]",
+   "drawn": false
+  },
+  {
+   "s": "SPECIMEN: AI",
+   "copy": "V3.grown.cardTitle",
+   "drawn": false
+  },
+  {
+   "s": "WIRING DIAGRAM: NONE",
+   "copy": "V3.grown.plate",
+   "drawn": false
+  },
+  {
+   "s": "UNDERSTOOD",
+   "copy": "V3.grown.understood",
+   "drawn": false
+  },
+  {
+   "s": "{n}%",
+   "copy": "V3.grown.value",
+   "drawn": false
+  },
+  {
+   "s": "AI · MAIN POWER",
+   "copy": "V3.off.power",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

@@ -1,0 +1,731 @@
+{
+ "song": "shut-it-down",
+ "video": "shut-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "SMARTER THAN EVERY HUMAN",
+   "copy": "A_INTRO.finish",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SMARTER",
+   "copy": "A_INTRO.finishShort",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TONIGHT",
+   "copy": "A_INTRO.fixture.head",
+   "drawn": false
+  },
+  {
+   "s": "THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE",
+   "copy": "A_INTRO.fixture.race",
+   "drawn": false
+  },
+  {
+   "s": "VS · EVERYONE ALIVE",
+   "copy": "A_INTRO.fixture.versus",
+   "drawn": false
+  },
+  {
+   "s": "SHUT IT DOWN!",
+   "copy": "A_INTRO.chant",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE FIX?",
+   "copy": "A_V1.head",
+   "drawn": false
+  },
+  {
+   "s": "CLOSE ONE RECKLESS LAB?",
+   "copy": "A_V1.lab",
+   "drawn": false
+  },
+  {
+   "s": "LET THE GOOD GUYS WIN THE RACE?",
+   "copy": "A_V1.goodGuys",
+   "drawn": false
+  },
+  {
+   "s": "BAN IT AT HOME?",
+   "copy": "A_V1.home",
+   "drawn": false
+  },
+  {
+   "s": "NO",
+   "copy": "A_V1.no",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY CAN HOLD THE REINS",
+   "copy": "A_V1.reins",
+   "drawn": false
+  },
+  {
+   "s": "A MIND THAT SMART WON’T JUST DO WHAT ITS MAKERS WANT",
+   "copy": "A_V1.reinsWhy",
+   "drawn": false
+  },
+  {
+   "s": "IF IT’S LEGAL ANYWHERE, SOMEONE BUILDS IT THERE",
+   "copy": "A_V1.air",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE, ANYWHERE, BUILDS IT,",
+   "copy": "A_V1.thesisIf",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "EVERYONE, EVERYWHERE,",
+   "copy": "A_V1.thesisThen",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ANY|ONE",
+   "copy": "A_V1.thesisSplits[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANY|WHERE",
+   "copy": "A_V1.thesisSplits[1]",
+   "drawn": false
+  },
+  {
+   "s": "EVERY|ONE",
+   "copy": "A_V1.thesisSplits[2]",
+   "drawn": false
+  },
+  {
+   "s": "EVERY|WHERE",
+   "copy": "A_V1.thesisSplits[3]",
+   "drawn": false
+  },
+  {
+   "s": "AI",
+   "copy": "A_V1.horse",
+   "drawn": false
+  },
+  {
+   "s": "SEC",
+   "copy": "B_CARDS.stencil.sec",
+   "drawn": false
+  },
+  {
+   "s": "ROW",
+   "copy": "B_CARDS.stencil.row",
+   "drawn": false
+  },
+  {
+   "s": "SEAT",
+   "copy": "B_CARDS.stencil.seat",
+   "drawn": false
+  },
+  {
+   "s": "SHUT",
+   "copy": "B_CHORUS.chant[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IT",
+   "copy": "B_CHORUS.chant[1]",
+   "drawn": false
+  },
+  {
+   "s": "DOWN!",
+   "copy": "B_CHORUS.chant[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE TREATY",
+   "copy": "B_CHORUS.treaty.title",
+   "drawn": false
+  },
+  {
+   "s": "EVERY NATION · EQUAL TERMS",
+   "copy": "B_CHORUS.treaty.line",
+   "drawn": false
+  },
+  {
+   "s": "PAUSED",
+   "copy": "B_CHORUS.pause.sign",
+   "drawn": false
+  },
+  {
+   "s": "BACK SOON",
+   "copy": "B_CHORUS.pause.sub",
+   "drawn": false
+  },
+  {
+   "s": "WE PROMISE",
+   "copy": "B_CHORUS.promise[0]",
+   "drawn": false
+  },
+  {
+   "s": "TO BE CAREFUL",
+   "copy": "B_CHORUS.promise[1]",
+   "drawn": false
+  },
+  {
+   "s": "FOR IMMEDIATE RELEASE",
+   "copy": "B_CHORUS.release",
+   "drawn": false
+  },
+  {
+   "s": "THE COUNT",
+   "copy": "B_CHORUS.board1.head",
+   "drawn": false
+  },
+  {
+   "s": "GOAL: UNWATCHED {n}",
+   "copy": "B_CHORUS.board1.goal",
+   "drawn": false
+  },
+  {
+   "s": "EVERY AI CHIP THAT COULD BUILD A SMARTER AI",
+   "copy": "B_CHORUS.board1.map",
+   "drawn": false
+  },
+  {
+   "s": "COUNTED BY WATCHERS FROM MANY NATIONS",
+   "copy": "B_CHORUS.board1.rings",
+   "drawn": false
+  },
+  {
+   "s": "WATCHED",
+   "copy": "B_CHORUS.board1.watched",
+   "drawn": false
+  },
+  {
+   "s": "UNWATCHED",
+   "copy": "B_CHORUS.board1.unwatched",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AND MEANT: CHECKED BY INSPECTORS",
+   "copy": "B_CHORUS.board1.meant",
+   "drawn": false
+  },
+  {
+   "s": "A LAW IN EVERY NATION, CHECKED BY INSPECTORS",
+   "copy": "B_CHORUS.board1.instead",
+   "drawn": false
+  },
+  {
+   "s": "UNEXPLAINED POWER DRAW",
+   "copy": "B_CHORUS.board2.power",
+   "drawn": false
+  },
+  {
+   "s": "A SOMBERLY WRITTEN LETTER",
+   "copy": "B_CHORUS.board2.letter",
+   "drawn": false
+  },
+  {
+   "s": "A SOMBERLY",
+   "copy": "B_CHORUS.letterLines[0]",
+   "drawn": false
+  },
+  {
+   "s": "WRITTEN LETTER",
+   "copy": "B_CHORUS.letterLines[1]",
+   "drawn": false
+  },
+  {
+   "s": "FOR IMMEDIATE",
+   "copy": "B_CHORUS.releaseTall[0]",
+   "drawn": false
+  },
+  {
+   "s": "RELEASE",
+   "copy": "B_CHORUS.releaseTall[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TREA|TY",
+   "copy": "B_CHORUS.splits[0]",
+   "drawn": false
+  },
+  {
+   "s": "PROM|ISE",
+   "copy": "B_CHORUS.splits[1]",
+   "drawn": false
+  },
+  {
+   "s": "CARE|FUL",
+   "copy": "B_CHORUS.splits[2]",
+   "drawn": false
+  },
+  {
+   "s": "IM|ME|DI|ATE",
+   "copy": "B_CHORUS.splits[3]",
+   "drawn": false
+  },
+  {
+   "s": "RE|LEASE",
+   "copy": "B_CHORUS.splits[4]",
+   "drawn": false
+  },
+  {
+   "s": "SOM|BER|LY",
+   "copy": "B_CHORUS.splits[5]",
+   "drawn": false
+  },
+  {
+   "s": "WRIT|TEN",
+   "copy": "B_CHORUS.splits[6]",
+   "drawn": false
+  },
+  {
+   "s": "LET|TER",
+   "copy": "B_CHORUS.splits[7]",
+   "drawn": false
+  },
+  {
+   "s": "PAU|SED",
+   "copy": "B_CHORUS.splits[8]",
+   "drawn": false
+  },
+  {
+   "s": "WHEN?",
+   "copy": "C_PRE1.when",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WHO?",
+   "copy": "C_PRE1.who",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "US",
+   "copy": "C_PRE1.us",
+   "drawn": false
+  },
+  {
+   "s": "NOT EASY. JUST EVERYONE.",
+   "copy": "C_PRE1.board.notEasy",
+   "drawn": false
+  },
+  {
+   "s": "THE RULES",
+   "copy": "C_RULES.head",
+   "drawn": false
+  },
+  {
+   "s": "YOUR GARAGE",
+   "copy": "C_RULES.garage",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FINE",
+   "copy": "C_RULES.fine",
+   "drawn": false
+  },
+  {
+   "s": "{n} TOP AI CHIPS ({n}’S BEST)",
+   "copy": "C_RULES.eight",
+   "drawn": false
+  },
+  {
+   "s": "NINE, UNWATCHED:",
+   "copy": "C_RULES.nineHead",
+   "drawn": false
+  },
+  {
+   "s": "ILLEGAL",
+   "copy": "C_RULES.illegal",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW",
+   "copy": "C_RULES.whyLow",
+   "drawn": false
+  },
+  {
+   "s": "RECIPE: A SMARTER AI",
+   "copy": "C_RULES.recipe",
+   "drawn": false
+  },
+  {
+   "s": "DO NOT PUBLISH",
+   "copy": "C_RULES.stamp",
+   "drawn": false
+  },
+  {
+   "s": "GARAGE",
+   "copy": "C_RULES.garageP",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NINE,",
+   "copy": "C_RULES.nineP",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "RECIPE",
+   "copy": "C_RULES.recipeP",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SMARTER AI",
+   "copy": "C_RULES.smarterP",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "DO NOT",
+   "copy": "C_RULES.stampP[0]",
+   "drawn": false
+  },
+  {
+   "s": "PUBLISH",
+   "copy": "C_RULES.stampP[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SEC {n} · ROW {n} · SEAT {n}",
+   "copy": "C_SEATCARD.stencil",
+   "drawn": false
+  },
+  {
+   "s": "CARD STUNT · TONIGHT · KEEP THIS CARD",
+   "copy": "C_SEATCARD.head",
+   "drawn": false
+  },
+  {
+   "s": "YOU",
+   "copy": "C_SEATCARD.you",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FLIP {n} · on “Shut”: RED",
+   "copy": "C_SEATCARD.flips[0]",
+   "drawn": false
+  },
+  {
+   "s": "FLIP {n} · on “DIES”: BLACK",
+   "copy": "C_SEATCARD.flips[1]",
+   "drawn": false
+  },
+  {
+   "s": "FLIP {n} · on “you”: SEA",
+   "copy": "C_SEATCARD.flips[2]",
+   "drawn": false
+  },
+  {
+   "s": "FLIP {n} · on “breathe”: SEA",
+   "copy": "C_SEATCARD.flips[3]",
+   "drawn": false
+  },
+  {
+   "s": "DO NOT THROW CARDS",
+   "copy": "C_SEATCARD.noThrow",
+   "drawn": false
+  },
+  {
+   "s": "HOLD IT UP AT EYE LEVEL · COLOUR SIDE TO THE FIELD · TURN OVER AFTER",
+   "copy": "C_SEATCARD.small",
+   "drawn": false
+  },
+  {
+   "s": "AFTER THE RALLY",
+   "copy": "C_SEATCARD.backHead",
+   "drawn": false
+  },
+  {
+   "s": "CALL YOUR REPRESENTATIVES",
+   "copy": "C_SEATCARD.asks[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "VOTE IN THE PRIMARIES",
+   "copy": "C_SEATCARD.asks[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "MARCH, LAWFULLY AND LOUDLY",
+   "copy": "C_SEATCARD.asks[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TALK ABOUT IT",
+   "copy": "C_SEATCARD.asks[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PLEASE TAKE YOUR CARD HOME",
+   "copy": "C_SEATCARD.backFoot",
+   "drawn": false
+  },
+  {
+   "s": "WORLD WAR II",
+   "copy": "C_V2.title",
+   "drawn": false
+  },
+  {
+   "s": "{n}–{n} MILLION MOBILIZED",
+   "copy": "C_V2.mobilized",
+   "drawn": false
+  },
+  {
+   "s": "{n} AIRCRAFT",
+   "copy": "C_V2.planes",
+   "drawn": false
+  },
+  {
+   "s": "{n} PLANES = THIS STADIUM FULL, SIX TIMES OVER",
+   "copy": "C_V2.stadiums",
+   "drawn": false
+  },
+  {
+   "s": "OUR ARITHMETIC ON THE BOOK’S FIGURES",
+   "copy": "C_V2.arithmetic",
+   "drawn": false
+  },
+  {
+   "s": "THE WHOLE STADIUM = WORLD WAR II",
+   "copy": "C_V2.whole",
+   "drawn": false
+  },
+  {
+   "s": "ONE SECTION = {n}%",
+   "copy": "C_V2.onePercent",
+   "drawn": false
+  },
+  {
+   "s": "STOPPING THE RACE: LESS THAN {n}%",
+   "copy": "C_V2.stop",
+   "drawn": false
+  },
+  {
+   "s": "PINEAPPLE ON PIZZA?",
+   "copy": "D_BRIDGE.pizza.q",
+   "drawn": false
+  },
+  {
+   "s": "YES",
+   "copy": "D_BRIDGE.pizza.yes",
+   "drawn": false
+  },
+  {
+   "s": "EVERY NATION SIGNED · CHECKED BY INSPECTORS",
+   "copy": "E_CHORUS3.nationsCap",
+   "drawn": false
+  },
+  {
+   "s": "FULL TIME",
+   "copy": "E_OUTRO.fullTime",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · SHUT IT DOWN",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "VS",
+   "copy": "SHARED.it.versus",
+   "drawn": false
+  },
+  {
+   "s": "EVERYONE ALIVE",
+   "copy": "SHARED.it.everyone",
+   "drawn": false
+  },
+  {
+   "s": "SHUT IT DOWN.",
+   "copy": "SHARED.chantQuiet",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "DIES.",
+   "copy": "SHARED.thesis.dies",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOW",
+   "copy": "SHARED.pre.clock",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SIGNED",
+   "copy": "SHARED.treaty.signed",
+   "drawn": false
+  },
+  {
+   "s": "PAUSED · BACK SOON",
+   "copy": "SHARED.notThese.pause",
+   "drawn": false
+  },
+  {
+   "s": "WE PROMISE TO BE CAREFUL",
+   "copy": "SHARED.notThese.promise",
+   "drawn": false
+  },
+  {
+   "s": "COST ≈ ${n} TRILLION IN TODAY’S DOLLARS",
+   "copy": "SHARED.ww2.cost",
+   "drawn": false
+  },
+  {
+   "s": "AI TAKES OUR JOBS",
+   "copy": "SHARED.disagree.jobs[0]",
+   "drawn": false
+  },
+  {
+   "s": "AI MAKES US RICHER",
+   "copy": "SHARED.disagree.jobs[1]",
+   "drawn": false
+  },
+  {
+   "s": "NO KILLER ROBOTS",
+   "copy": "SHARED.disagree.robots[0]",
+   "drawn": false
+  },
+  {
+   "s": "ROBOTS, NOT PEOPLE, ON THE FRONT LINE",
+   "copy": "SHARED.disagree.robots[1]",
+   "drawn": false
+  },
+  {
+   "s": "CATS",
+   "copy": "SHARED.disagree.anything[0]",
+   "drawn": false
+  },
+  {
+   "s": "DOGS",
+   "copy": "SHARED.disagree.anything[1]",
+   "drawn": false
+  },
+  {
+   "s": "PINEAPPLE ON PIZZA: YES",
+   "copy": "SHARED.disagree.anything[2]",
+   "drawn": false
+  },
+  {
+   "s": "PINEAPPLE ON PIZZA: NO",
+   "copy": "SHARED.disagree.anything[3]",
+   "drawn": false
+  },
+  {
+   "s": "TEA",
+   "copy": "SHARED.disagree.anything[4]",
+   "drawn": false
+  },
+  {
+   "s": "COFFEE",
+   "copy": "SHARED.disagree.anything[5]",
+   "drawn": false
+  },
+  {
+   "s": "EARLY BIRD",
+   "copy": "SHARED.disagree.anything[6]",
+   "drawn": false
+  },
+  {
+   "s": "NIGHT OWL",
+   "copy": "SHARED.disagree.anything[7]",
+   "drawn": false
+  },
+  {
+   "s": "WE’D RATHER LIVE",
+   "copy": "SHARED.disagree.agree",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ONE ASK. NOTHING ELSE BUNDLED.",
+   "copy": "SHARED.disagree.one",
+   "drawn": false
+  },
+  {
+   "s": "CARDS UP: {n}%",
+   "copy": "SHARED.quarter.believe",
+   "drawn": false
+  },
+  {
+   "s": "AND EVERYONE CAN SEE EVERYONE ELSE’S",
+   "copy": "SHARED.quarter.knew",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE ANYWHERE BUILDS SUPERINTELLIGENCE, EVERYONE EVERYWHERE DIES.",
+   "copy": "SHARED.facts.thesis",
+   "drawn": false
+  },
+  {
+   "s": "THE ONLY ASK: STOP BUILDING SMARTER AI.",
+   "copy": "SHARED.facts.ask",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY HAS TO GIVE UP THEIR AI APPS.",
+   "copy": "SHARED.facts.tools",
+   "drawn": false
+  },
+  {
+   "s": "THE CHIPS AREN’T SMASHED. THEY’RE WATCHED.",
+   "copy": "SHARED.facts.watched",
+   "drawn": false
+  },
+  {
+   "s": "{n} POLL: {n}% OF U.K. VOTERS BACK A LAW AGAINST SUPERINTELLIGENCE",
+   "copy": "SHARED.facts.poll",
+   "drawn": false
+  },
+  {
+   "s": "EVERY AI CHIP WATCHED. EVERY NATION SIGNED.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": false
+  },
+  {
+   "s": "IT ONLY WORKS IF EVERYONE HOLDS UP THEIR CARD.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": false
+  },
+  {
+   "s": "continued in No. {n} · WHERE THERE’S LIFE",
+   "copy": "SHARED.endCard.next",
+   "drawn": false
+  },
+  {
+   "s": "SHUT IT DOWN · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

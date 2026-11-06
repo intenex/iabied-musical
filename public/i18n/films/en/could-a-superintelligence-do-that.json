@@ -1,0 +1,1101 @@
+{
+ "song": "could-a-superintelligence-do-that",
+ "video": "quiz-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "BONUS ROUND",
+   "copy": "BONUS.head",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WHERE DOES THE WOOD COME FROM?",
+   "copy": "BONUS.question",
+   "drawn": false
+  },
+  {
+   "s": "A SEED",
+   "copy": "BONUS.seed.name",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "a few grams",
+   "copy": "BONUS.seed.sub",
+   "drawn": false
+  },
+  {
+   "s": "GRAMS",
+   "copy": "BONUS.dial.marks[0]",
+   "drawn": false
+  },
+  {
+   "s": "KILOS",
+   "copy": "BONUS.dial.marks[1]",
+   "drawn": false
+  },
+  {
+   "s": "TONS",
+   "copy": "BONUS.dial.marks[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WEIGHT",
+   "copy": "BONUS.dial.head",
+   "drawn": false
+  },
+  {
+   "s": "THE TREE",
+   "copy": "BONUS.tons.name",
+   "drawn": false
+  },
+  {
+   "s": "many tons of wood",
+   "copy": "BONUS.tons.sub",
+   "drawn": false
+  },
+  {
+   "s": "SOIL",
+   "copy": "BONUS.answers[0].row",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SOIL: MOSTLY ROCK",
+   "copy": "BONUS.answers[0].reason",
+   "drawn": false
+  },
+  {
+   "s": "SUNLIGHT",
+   "copy": "BONUS.answers[1].row",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LIGHT ISN'T STUFF",
+   "copy": "BONUS.answers[1].reason",
+   "drawn": false
+  },
+  {
+   "s": "THE AIR!",
+   "copy": "BONUS.answers[2].row",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BONUS",
+   "copy": "BONUS.card",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CO₂ FROM THE AIR",
+   "copy": "BONUS.co2",
+   "drawn": false
+  },
+  {
+   "s": "one carbon, two oxygens",
+   "copy": "BONUS.co2Sub",
+   "drawn": false
+  },
+  {
+   "s": "THE CARBON STAYS",
+   "copy": "BONUS.carbon",
+   "drawn": false
+  },
+  {
+   "s": "it becomes the wood",
+   "copy": "BONUS.carbonSub",
+   "drawn": false
+  },
+  {
+   "s": "THE OXYGEN GOES",
+   "copy": "BONUS.oxygen",
+   "drawn": false
+  },
+  {
+   "s": "back into the air",
+   "copy": "BONUS.oxygenSub",
+   "drawn": false
+  },
+  {
+   "s": "A TREE IS ABOUT HALF WATER; MOST OF THE REST IS CARBON FROM THE AIR",
+   "copy": "BONUS.note",
+   "drawn": false
+  },
+  {
+   "s": "The Morning Naysayer",
+   "copy": "BR1.paper.masthead",
+   "drawn": false
+  },
+  {
+   "s": "LATE EDITION",
+   "copy": "BR1.paper.earL[0]",
+   "drawn": false
+  },
+  {
+   "s": "All the news",
+   "copy": "BR1.paper.earL[1]",
+   "drawn": false
+  },
+  {
+   "s": "we doubt",
+   "copy": "BR1.paper.earL[2]",
+   "drawn": false
+  },
+  {
+   "s": "OUTLOOK:",
+   "copy": "BR1.paper.earR[0]",
+   "drawn": false
+  },
+  {
+   "s": "Unchanged,",
+   "copy": "BR1.paper.earR[1]",
+   "drawn": false
+  },
+  {
+   "s": "forever",
+   "copy": "BR1.paper.earR[2]",
+   "drawn": false
+  },
+  {
+   "s": "VOL. LXI · No. {n} · SCIENCE EDITION · PRICE {n}¢",
+   "copy": "BR1.paper.folio",
+   "drawn": false
+  },
+  {
+   "s": "{n}",
+   "copy": "BR1.paper.year",
+   "drawn": false
+  },
+  {
+   "s": "PROTEIN FOLDING: “NEVER”",
+   "copy": "BR1.paper.head",
+   "drawn": false
+  },
+  {
+   "s": "Experts: “{n} years of lab work”",
+   "copy": "BR1.paper.sub()",
+   "drawn": false
+  },
+  {
+   "s": "THE PANEL, WHO ASKED NOT TO BE NAMED, GIVES ITS VERDICT.",
+   "copy": "BR1.paper.photoCaption",
+   "drawn": false
+  },
+  {
+   "s": "WHAT IS A PROTEIN?",
+   "copy": "BR1.paper.box.kicker",
+   "drawn": false
+  },
+  {
+   "s": "a long chain of building blocks",
+   "copy": "BR1.paper.box.chain",
+   "drawn": false
+  },
+  {
+   "s": "It folds itself up into one exact shape, and the shape decides what it does.",
+   "copy": "BR1.paper.box.body",
+   "drawn": false
+  },
+  {
+   "s": "WHAT SHAPE WILL IT FOLD INTO?",
+   "copy": "BR1.paper.box.question",
+   "drawn": false
+  },
+  {
+   "s": "LAB WORK, YEAR ONE OF A THOUSAND.",
+   "copy": "BR1.paper.labCaption",
+   "drawn": false
+  },
+  {
+   "s": "FAR TOO HARD FOR ANY COMPUTER",
+   "copy": "BR1.paper.computerHead",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A COMPUTER TRIES. PROGRESS SO FAR: {n}%",
+   "copy": "BR1.paper.computerCaption()",
+   "drawn": false
+  },
+  {
+   "s": "FROM OUR SCIENCE DESK",
+   "copy": "BR1.paper.byline",
+   "drawn": false
+  },
+  {
+   "s": "A panel of experts said this week that predicting how a protein folds, the exact shape that a long chain of building blocks takes on by itself, is out of reach for any computer, now or ever.",
+   "copy": "BR1.paper.story[0]",
+   "drawn": false
+  },
+  {
+   "s": "“It took evolution billions of years of trial and error,” said one panellist, who asked not to be named. “Even a machine a million times faster would need a thousand years of experiments.”",
+   "copy": "BR1.paper.story[1]",
+   "drawn": false
+  },
+  {
+   "s": "Another wondered aloud whether the problem could be solved at all without some exotic new kind of computer. Asked whether a much smarter machine might simply find a shortcut, the panel laughed. “Pure fantasy,” said a third.",
+   "copy": "BR1.paper.story[2]",
+   "drawn": false
+  },
+  {
+   "s": "The panel agreed that any progress would come slowly, one protein at a time, through a long and careful process measured in decades rather than days.",
+   "copy": "BR1.paper.story[3]",
+   "drawn": false
+  },
+  {
+   "s": "(Continued on Page A{n})",
+   "copy": "BR1.paper.more",
+   "drawn": false
+  },
+  {
+   "s": "INSIDE",
+   "copy": "BR1.paper.inside[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Computers will never master the game of Go, say experts · B{n}",
+   "copy": "BR1.paper.inside[1]",
+   "drawn": false
+  },
+  {
+   "s": "Self-driving cars? “Pure science fiction” · D{n}",
+   "copy": "BR1.paper.inside[2]",
+   "drawn": false
+  },
+  {
+   "s": "Weather: overcast. Outlook: unchanged · E{n}",
+   "copy": "BR1.paper.inside[3]",
+   "drawn": false
+  },
+  {
+   "s": "COMPUTERS “FAR TOO SLOW,” SOURCES SAY",
+   "copy": "BR1.paper.ticker[0]",
+   "drawn": false
+  },
+  {
+   "s": "PANEL: “A THOUSAND YEARS”",
+   "copy": "BR1.paper.ticker[1]",
+   "drawn": false
+  },
+  {
+   "s": "SHAPE OF THINGS TO COME: UNKNOWN",
+   "copy": "BR1.paper.ticker[2]",
+   "drawn": false
+  },
+  {
+   "s": "EXPERTS AGREE WITH EXPERTS",
+   "copy": "BR1.paper.ticker[3]",
+   "drawn": false
+  },
+  {
+   "s": "EXPERT",
+   "copy": "BR1.nameplate",
+   "drawn": false
+  },
+  {
+   "s": "PROTEIN SHAPE PREDICTOR",
+   "copy": "BR1.screen.title",
+   "drawn": false
+  },
+  {
+   "s": "PREDICTING SHAPE…",
+   "copy": "BR1.screen.status",
+   "drawn": false
+  },
+  {
+   "s": "{n}% DONE",
+   "copy": "BR1.screen.pct()",
+   "drawn": false
+  },
+  {
+   "s": "YEARS OF LAB WORK",
+   "copy": "BR1.counter.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "YEARS",
+   "copy": "BR1.counter.unit",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ALPHAFOLD",
+   "copy": "BR2.alpha.name",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n}–{n}",
+   "copy": "BR2.alpha.sub",
+   "drawn": false
+  },
+  {
+   "s": "A NARROW AI",
+   "copy": "BR2.narrow.name",
+   "drawn": false
+  },
+  {
+   "s": "IT ONLY DOES PROTEINS",
+   "copy": "BR2.narrow.sub",
+   "drawn": false
+  },
+  {
+   "s": "NOBEL PRIZE IN CHEMISTRY",
+   "copy": "BR2.medal.ring",
+   "drawn": false
+  },
+  {
+   "s": "PREDICTED ({n})",
+   "copy": "BR2.predicted.head",
+   "drawn": false
+  },
+  {
+   "s": "A SUPERINTELLIGENCE COULD FOLD A FEW HAND-PICKED EASY ONES",
+   "copy": "BR2.predicted.body",
+   "drawn": false
+  },
+  {
+   "s": "HAPPENED",
+   "copy": "BR2.happened.head",
+   "drawn": false
+  },
+  {
+   "s": "A NARROW AI FOLDS ALMOST ALL OF THEM",
+   "copy": "BR2.happened.body",
+   "drawn": false
+  },
+  {
+   "s": "LIFE DID IT",
+   "copy": "BR2.life",
+   "drawn": false
+  },
+  {
+   "s": "A MIND CAN TOO",
+   "copy": "BR2.mind",
+   "drawn": false
+  },
+  {
+   "s": "COULD IT?",
+   "copy": "CHORUS_WORDS.head",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PHYSICS ALLOWS IT?",
+   "copy": "CHORUS_WORDS.physics",
+   "drawn": false
+  },
+  {
+   "s": "SMART ENOUGH?",
+   "copy": "CHORUS_WORDS.smart",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WOULD IT?",
+   "copy": "CHORUS_WORDS.would",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOT TONIGHT’S QUESTION",
+   "copy": "CHORUS_WORDS.notTonight",
+   "drawn": false
+  },
+  {
+   "s": "see songs {n}–{n}",
+   "copy": "CHORUS_WORDS.see",
+   "drawn": false
+  },
+  {
+   "s": "STUDIO NINE",
+   "copy": "INTRO.testCard.top",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PLEASE STAND BY",
+   "copy": "INTRO.testCard.standBy",
+   "drawn": false
+  },
+  {
+   "s": "CONTENTS: UNKNOWN",
+   "copy": "OUTRO.plinthSub",
+   "drawn": false
+  },
+  {
+   "s": "HUMANITY",
+   "copy": "OUTRO.contestant",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "EXIT",
+   "copy": "OUTRO.exit",
+   "drawn": false
+  },
+  {
+   "s": "NO",
+   "copy": "PODIUM.answer",
+   "drawn": false
+  },
+  {
+   "s": "SCORE",
+   "copy": "PODIUM.score",
+   "drawn": false
+  },
+  {
+   "s": "QUESTION",
+   "copy": "PUPPETS.card.head",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "STUDIO {n}",
+   "copy": "PUPPETS.card.show",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · COULD A SUPERINTELLIGENCE DO THAT?",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "COULD A SUPERINTELLIGENCE DO THAT?",
+   "copy": "SHARED.show",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE HOSTESS",
+   "copy": "SHARED.cast.hostess",
+   "drawn": false
+  },
+  {
+   "s": "asks the questions",
+   "copy": "SHARED.cast.hostessSub",
+   "drawn": false
+  },
+  {
+   "s": "MR. SOBERSKEPTIC",
+   "copy": "SHARED.cast.skeptic",
+   "drawn": false
+  },
+  {
+   "s": "THE SKEPTIC",
+   "copy": "SHARED.cast.skepticShort",
+   "drawn": false
+  },
+  {
+   "s": "says it can’t be done",
+   "copy": "SHARED.cast.skepticSub",
+   "drawn": false
+  },
+  {
+   "s": "TONIGHT’S RULE",
+   "copy": "SHARED.rule.title",
+   "drawn": false
+  },
+  {
+   "s": "ONLY TRICKS HUMANS ALREADY UNDERSTAND",
+   "copy": "SHARED.rule.body",
+   "drawn": false
+  },
+  {
+   "s": "NO MAGIC STICKS",
+   "copy": "SHARED.rule.sub",
+   "drawn": false
+  },
+  {
+   "s": "ALREADY DONE BY:",
+   "copy": "SHARED.plaques.head",
+   "drawn": false
+  },
+  {
+   "s": "HUMANS · {n}",
+   "copy": "SHARED.plaques.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "A BLADE OF GRASS",
+   "copy": "SHARED.plaques.lines[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "EVERY TREE",
+   "copy": "SHARED.plaques.lines[3]",
+   "drawn": false
+  },
+  {
+   "s": "A NARROW AI · {n}–{n}",
+   "copy": "SHARED.plaques.lines[4]",
+   "drawn": false
+  },
+  {
+   "s": "THE FLOOR: ALREADY DONE",
+   "copy": "SHARED.plaques.floor",
+   "drawn": false
+  },
+  {
+   "s": "THE CEILING: ONLY THE LAWS OF PHYSICS",
+   "copy": "SHARED.plaques.ceiling",
+   "drawn": false
+  },
+  {
+   "s": "COULD A SUPERINTELLIGENCE DO THAT? · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "YES",
+   "copy": "STUDIO_WORDS.signs.yes",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "APPLAUSE",
+   "copy": "STUDIO_WORDS.signs.applause",
+   "drawn": false
+  },
+  {
+   "s": "OOOH!",
+   "copy": "STUDIO_WORDS.signs.oooh",
+   "drawn": false
+  },
+  {
+   "s": "ON AIR",
+   "copy": "STUDIO_WORDS.signs.onAir",
+   "drawn": false
+  },
+  {
+   "s": "QUESTION {n}",
+   "copy": "V1.question",
+   "drawn": false
+  },
+  {
+   "s": "FILM THE LIGHT",
+   "copy": "V1.board[0]",
+   "drawn": false
+  },
+  {
+   "s": "STEAL THE CODE?",
+   "copy": "V1.board[1]",
+   "drawn": false
+  },
+  {
+   "s": "EXHIBIT {n}",
+   "copy": "V1.exhibit",
+   "drawn": false
+  },
+  {
+   "s": "POWER",
+   "copy": "V1.ledLegend",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LIGHT ONLY",
+   "copy": "V1.viewfinder.mark",
+   "drawn": false
+  },
+  {
+   "s": "CAM {n}",
+   "copy": "V1.viewfinder.cam",
+   "drawn": false
+  },
+  {
+   "s": "SECRET CODE",
+   "copy": "V1.phone.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LOCKED",
+   "copy": "V1.phone.locked",
+   "drawn": false
+  },
+  {
+   "s": "OSCILLOSCOPE",
+   "copy": "V1.scope.plate",
+   "drawn": false
+  },
+  {
+   "s": "CH {n} · THE LIGHT",
+   "copy": "V1.scope.channel",
+   "drawn": false
+  },
+  {
+   "s": "MAGNIFIED ×{n}",
+   "copy": "V1.scope.zoom",
+   "drawn": false
+  },
+  {
+   "s": "CH {n} · BITS READ",
+   "copy": "V1.scope.ch2",
+   "drawn": false
+  },
+  {
+   "s": "THE LIGHT DIMS A TINY BIT WHEN THE PHONE WORKS WITH ITS CODE",
+   "copy": "V1.flicker",
+   "drawn": false
+  },
+  {
+   "s": "SECRET CODE:",
+   "copy": "V1.decode.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n}F",
+   "copy": "V1.decode.bytes[0]",
+   "drawn": false
+  },
+  {
+   "s": "{n}A",
+   "copy": "V1.decode.bytes[1]",
+   "drawn": false
+  },
+  {
+   "s": "C{n}",
+   "copy": "V1.decode.bytes[2]",
+   "drawn": false
+  },
+  {
+   "s": "E{n}",
+   "copy": "V1.decode.bytes[4]",
+   "drawn": false
+  },
+  {
+   "s": "{n}B",
+   "copy": "V1.decode.bytes[5]",
+   "drawn": false
+  },
+  {
+   "s": "D{n}",
+   "copy": "V1.decode.bytes[6]",
+   "drawn": false
+  },
+  {
+   "s": "REAL RESEARCHERS DID THIS · {n}",
+   "copy": "V1.researchers",
+   "drawn": false
+  },
+  {
+   "s": "SO A SUPERINTELLIGENCE COULD DO IT TOO",
+   "copy": "V1.ai",
+   "drawn": false
+  },
+  {
+   "s": "an ordinary computer",
+   "copy": "V2.exhibit.sub",
+   "drawn": false
+  },
+  {
+   "s": "REMOVED",
+   "copy": "V2.bin",
+   "drawn": false
+  },
+  {
+   "s": "WI-FI",
+   "copy": "V2.parts.wifi.tag",
+   "drawn": false
+  },
+  {
+   "s": "antenna and chip",
+   "copy": "V2.parts.wifi.sub",
+   "drawn": false
+  },
+  {
+   "s": "MICROPHONES",
+   "copy": "V2.parts.mics.tag",
+   "drawn": false
+  },
+  {
+   "s": "can be run backwards as speakers",
+   "copy": "V2.parts.mics.sub",
+   "drawn": false
+  },
+  {
+   "s": "SPEAKERS",
+   "copy": "V2.parts.speakers.tag",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "no sound out",
+   "copy": "V2.parts.speakers.sub",
+   "drawn": false
+  },
+  {
+   "s": "DRIVES",
+   "copy": "V2.parts.drives.tag",
+   "drawn": false
+  },
+  {
+   "s": "can be spun to make noise",
+   "copy": "V2.parts.drives.sub",
+   "drawn": false
+  },
+  {
+   "s": "THE AI’S MIND",
+   "copy": "V2.mind",
+   "drawn": false
+  },
+  {
+   "s": "HELLO?",
+   "copy": "V2.hello",
+   "drawn": false
+  },
+  {
+   "s": "NO WI-FI",
+   "copy": "V2.deadEnds[0]",
+   "drawn": false
+  },
+  {
+   "s": "NO DRIVE",
+   "copy": "V2.deadEnds[1]",
+   "drawn": false
+  },
+  {
+   "s": "NO SPEAKER",
+   "copy": "V2.deadEnds[2]",
+   "drawn": false
+  },
+  {
+   "s": "SEALED",
+   "copy": "V2.sealed",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SEALED, C.",
+   "copy": "V2.film.label[0]",
+   "drawn": false
+  },
+  {
+   "s": "L",
+   "copy": "V2.film.marker",
+   "drawn": false
+  },
+  {
+   "s": "DO NOT OPEN",
+   "copy": "V2.film.warn",
+   "drawn": false
+  },
+  {
+   "s": "SAFETY FILM",
+   "copy": "V2.film.edge",
+   "drawn": false
+  },
+  {
+   "s": "MEMORY CHIPS",
+   "copy": "V2.wax.chips",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "RADIO WAVES!",
+   "copy": "V2.wax.radio",
+   "drawn": false
+  },
+  {
+   "s": "SIGNAL FOUND",
+   "copy": "V2.phoneHead",
+   "drawn": false
+  },
+  {
+   "s": "HELLO",
+   "copy": "V2.phoneMsg",
+   "drawn": false
+  },
+  {
+   "s": "READ THE MEMORY IN THE RIGHT RHYTHM AND IT GIVES OFF RADIO WAVES",
+   "copy": "V2.caption",
+   "drawn": false
+  },
+  {
+   "s": "ONLY PHONES NEARBY CAN PICK IT UP",
+   "copy": "V2.nearby",
+   "drawn": false
+  },
+  {
+   "s": "AIR",
+   "copy": "V3.inputs[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HIS GUESS",
+   "copy": "V3.guess",
+   "drawn": false
+  },
+  {
+   "s": "a giant factory that copies itself",
+   "copy": "V3.guessSub",
+   "drawn": false
+  },
+  {
+   "s": "{n} m",
+   "copy": "V3.ten",
+   "drawn": false
+  },
+  {
+   "s": "YEARS?",
+   "copy": "V3.years",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SELF-COPYING FACTORY",
+   "copy": "V3.blueprint.title",
+   "drawn": false
+  },
+  {
+   "s": "WOOD FURNACE",
+   "copy": "V3.blueprint.parts[0]",
+   "drawn": false
+  },
+  {
+   "s": "SMELTER · IRON + COPPER",
+   "copy": "V3.blueprint.parts[1]",
+   "drawn": false
+  },
+  {
+   "s": "CLAY KILN",
+   "copy": "V3.blueprint.parts[2]",
+   "drawn": false
+  },
+  {
+   "s": "CIRCUIT SHOP",
+   "copy": "V3.blueprint.parts[3]",
+   "drawn": false
+  },
+  {
+   "s": "ASSEMBLY HALL",
+   "copy": "V3.blueprint.parts[4]",
+   "drawn": false
+  },
+  {
+   "s": "COPY",
+   "copy": "V3.blueprint.copy",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BUILDS A COPY OF ITSELF",
+   "copy": "V3.blueprint.copyArrow",
+   "drawn": false
+  },
+  {
+   "s": "AT LEAST",
+   "copy": "V3.blueprint.atLeast",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SIZE: {n} m",
+   "copy": "V3.blueprint.block.size",
+   "drawn": false
+  },
+  {
+   "s": "TIME: YEARS?",
+   "copy": "V3.blueprint.block.time",
+   "drawn": false
+  },
+  {
+   "s": "NEVER BUILT",
+   "copy": "V3.blueprint.block.status",
+   "drawn": false
+  },
+  {
+   "s": "NOT TO SCALE",
+   "copy": "V3.blueprint.block.scale",
+   "drawn": false
+  },
+  {
+   "s": "DRAWN: MR. S.",
+   "copy": "V3.blueprint.block.drawn",
+   "drawn": false
+  },
+  {
+   "s": "REV. {n}",
+   "copy": "V3.blueprint.block.rev",
+   "drawn": false
+  },
+  {
+   "s": "SHEET {n} OF {n}",
+   "copy": "V3.blueprint.block.sheet",
+   "drawn": false
+  },
+  {
+   "s": "BUILD TIME",
+   "copy": "V3.blueprint.calendar",
+   "drawn": false
+  },
+  {
+   "s": "JAN",
+   "copy": "V3.months[0]",
+   "drawn": false
+  },
+  {
+   "s": "FEB",
+   "copy": "V3.months[1]",
+   "drawn": false
+  },
+  {
+   "s": "MAR",
+   "copy": "V3.months[2]",
+   "drawn": false
+  },
+  {
+   "s": "APR",
+   "copy": "V3.months[3]",
+   "drawn": false
+  },
+  {
+   "s": "MAY",
+   "copy": "V3.months[4]",
+   "drawn": false
+  },
+  {
+   "s": "JUN",
+   "copy": "V3.months[5]",
+   "drawn": false
+  },
+  {
+   "s": "JUL",
+   "copy": "V3.months[6]",
+   "drawn": false
+  },
+  {
+   "s": "AUG",
+   "copy": "V3.months[7]",
+   "drawn": false
+  },
+  {
+   "s": "SEP",
+   "copy": "V3.months[8]",
+   "drawn": false
+  },
+  {
+   "s": "OCT",
+   "copy": "V3.months[9]",
+   "drawn": false
+  },
+  {
+   "s": "NOV",
+   "copy": "V3.months[10]",
+   "drawn": false
+  },
+  {
+   "s": "DEC",
+   "copy": "V3.months[11]",
+   "drawn": false
+  },
+  {
+   "s": "A SOLAR-POWERED FACTORY THAT BUILDS COPIES OF ITSELF",
+   "copy": "V3.grassTag",
+   "drawn": false
+  },
+  {
+   "s": "THE LIVING CELL",
+   "copy": "V3.plate.runHead",
+   "drawn": false
+  },
+  {
+   "s": "PLATE {n}",
+   "copy": "V3.plate.no",
+   "drawn": false
+  },
+  {
+   "s": "PLATE {n} · A SOLAR FACTORY · ACTUAL SIZE: A FEW MICRONS",
+   "copy": "V3.plate.caption",
+   "drawn": false
+  },
+  {
+   "s": "One algae cell: it runs on sunlight and builds a copy of itself.",
+   "copy": "V3.plate.captionSub",
+   "drawn": false
+  },
+  {
+   "s": "fig. a",
+   "copy": "V3.plate.figA",
+   "drawn": false
+  },
+  {
+   "s": "fig. b, a few hours later",
+   "copy": "V3.plate.figB",
+   "drawn": false
+  },
+  {
+   "s": "CHAPTER {n} · FACTORIES TOO SMALL TO SEE",
+   "copy": "V3.plate.chapter",
+   "drawn": false
+  },
+  {
+   "s": "Every green leaf is a factory floor. Inside each cell, chloroplasts catch the sunlight, and ribosomes build parts from a written plan, the DNA. Given light, air, water and a little soil, the cell builds a whole new cell just like itself, and then each copy does it again.",
+   "copy": "V3.plate.body",
+   "drawn": false
+  },
+  {
+   "s": "ONE ALGAE CELL",
+   "copy": "V3.cellTitle",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SOLAR PANELS",
+   "copy": "V3.cellParts.chloroplast.tag",
+   "drawn": false
+  },
+  {
+   "s": "chloroplast",
+   "copy": "V3.cellParts.chloroplast.sub",
+   "drawn": false
+  },
+  {
+   "s": "ASSEMBLY LINES",
+   "copy": "V3.cellParts.ribosomes.tag",
+   "drawn": false
+  },
+  {
+   "s": "ribosomes",
+   "copy": "V3.cellParts.ribosomes.sub",
+   "drawn": false
+  },
+  {
+   "s": "BLUEPRINT",
+   "copy": "V3.cellParts.dna.tag",
+   "drawn": false
+  },
+  {
+   "s": "DNA",
+   "copy": "V3.cellParts.dna.sub",
+   "drawn": false
+  },
+  {
+   "s": "A FEW MICRONS WIDE",
+   "copy": "V3.size",
+   "drawn": false
+  },
+  {
+   "s": "NATURE ALREADY BUILT ONE, SO A SUPERINTELLIGENCE COULD TOO",
+   "copy": "V3.ai",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

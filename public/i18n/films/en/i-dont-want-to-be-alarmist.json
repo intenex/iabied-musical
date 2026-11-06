@@ -1,0 +1,1006 @@
+{
+ "song": "i-dont-want-to-be-alarmist",
+ "video": "alarm-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "{n}",
+   "copy": "A_INTRO.years[0]",
+   "drawn": false
+  },
+  {
+   "s": "TEENY-TONE · A YEAR AT A GLANCE",
+   "copy": "A_INTRO.padHead",
+   "drawn": false
+  },
+  {
+   "s": "SEES ALL · SAYS LITTLE",
+   "copy": "A_INTRO.padFoot",
+   "drawn": false
+  },
+  {
+   "s": "THE CROONER",
+   "copy": "A_INTRO.drapeBanner",
+   "drawn": false
+  },
+  {
+   "s": "in a TEENY-TONE SOUND SHORT",
+   "copy": "A_INTRO.drapeSub",
+   "drawn": false
+  },
+  {
+   "s": "THOMAS MIDGLEY JR.",
+   "copy": "A_V1.door[0]",
+   "drawn": false
+  },
+  {
+   "s": "CHEMIST",
+   "copy": "A_V1.door[1]",
+   "drawn": false
+  },
+  {
+   "s": "GENERAL MOTORS RESEARCH",
+   "copy": "A_V1.door[2]",
+   "drawn": false
+  },
+  {
+   "s": "TETRAETHYL LEAD",
+   "copy": "A_V1.bottle",
+   "drawn": false
+  },
+  {
+   "s": "POISON",
+   "copy": "A_V1.bottleSub",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ETHYL",
+   "copy": "A_V1.ethyl.brand",
+   "drawn": false
+  },
+  {
+   "s": "THE KNOCK-OUT FUEL!",
+   "copy": "A_V1.ethyl.ad",
+   "drawn": false
+  },
+  {
+   "s": "NO MORE ENGINE KNOCK",
+   "copy": "A_V1.ethyl.sub",
+   "drawn": false
+  },
+  {
+   "s": "*Cars ran fine without it. The other fixes just cost a little more.",
+   "copy": "A_V1.ethyl.fine",
+   "drawn": false
+  },
+  {
+   "s": "LEAD IN THE AIR DAMAGED THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.",
+   "copy": "A_V1.toll",
+   "drawn": false
+  },
+  {
+   "s": "{n} · PRICE TWO CENTS",
+   "copy": "A_V1.page.date",
+   "drawn": false
+  },
+  {
+   "s": "INVENTOR WASHES HANDS IN IT: “SAFE AS CAN BE”",
+   "copy": "A_V1.page.headline",
+   "drawn": false
+  },
+  {
+   "s": "Mr. Midgley rinses his hands in the new fuel before the press to show there is nothing to fear.",
+   "copy": "A_V1.page.deck",
+   "drawn": false
+  },
+  {
+   "s": "THE INVENTOR AT THE BASIN, ALL SMILES.",
+   "copy": "A_V1.page.caption",
+   "drawn": false
+  },
+  {
+   "s": "LATER",
+   "copy": "A_V1.calendar.later",
+   "drawn": false
+  },
+  {
+   "s": "JUST A",
+   "copy": "B_CH1.irony.lead",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "teeny",
+   "copy": "B_CH1.irony.teeny",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CHANCE THE AI",
+   "copy": "B_CH1.irony.chance",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "KILLS US ALL",
+   "copy": "B_CH1.irony.kills",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NEW! IMPROVED!",
+   "copy": "B_CH1.ad.kicker",
+   "drawn": false
+  },
+  {
+   "s": "NOW WITH ONLY {n}%!",
+   "copy": "B_CH1.ad.big",
+   "drawn": false
+  },
+  {
+   "s": "*chance it kills everyone, says an Oxford philosopher (if we get our act together)",
+   "copy": "B_CH1.ad.fine",
+   "drawn": false
+  },
+  {
+   "s": "{n} IN {n}",
+   "copy": "B_CH2.rocket.odds",
+   "drawn": false
+  },
+  {
+   "s": "(terribly sorry to mention it)",
+   "copy": "B_CH2.calmFoot",
+   "drawn": false
+  },
+  {
+   "s": "Bless This House",
+   "copy": "B_PARLOUR.sampler",
+   "drawn": false
+  },
+  {
+   "s": "A TEENY-TONE CARTOON",
+   "copy": "D_BRIDGE.title[0]",
+   "drawn": false
+  },
+  {
+   "s": "drawn by hand, one line at a time",
+   "copy": "D_BRIDGE.title[1]",
+   "drawn": false
+  },
+  {
+   "s": "PAY",
+   "copy": "D_BRIDGE.pay",
+   "drawn": false
+  },
+  {
+   "s": "AI",
+   "copy": "D_BRIDGE.ai",
+   "drawn": false
+  },
+  {
+   "s": "TEENY-TONE CALENDAR",
+   "copy": "D_TODAY.calendar.top",
+   "drawn": false
+  },
+  {
+   "s": "NEW YORK · JULY, {n}",
+   "copy": "D_TODAY.paper.date",
+   "drawn": false
+  },
+  {
+   "s": "The sealed test box, after.",
+   "copy": "D_TODAY.paper.caption",
+   "drawn": false
+  },
+  {
+   "s": "the makers announce",
+   "copy": "D_TODAY.doily[0]",
+   "drawn": false
+  },
+  {
+   "s": "RESPONSE: A TWO-WEEK PAUSE",
+   "copy": "D_TODAY.doily[1]",
+   "drawn": false
+  },
+  {
+   "s": "HIGHLY EMOTIONAL",
+   "copy": "D_V3.desk.stamp",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Chernobyl Nuclear Power Station · Unit {n}",
+   "copy": "D_V3.desk.report.head",
+   "drawn": false
+  },
+  {
+   "s": "Radiation Reading",
+   "copy": "D_V3.desk.report.title",
+   "drawn": false
+  },
+  {
+   "s": "Date",
+   "copy": "D_V3.desk.report.fields[0][0]",
+   "drawn": false
+  },
+  {
+   "s": "{n} April {n}",
+   "copy": "D_V3.desk.report.fields[0][1]",
+   "drawn": false
+  },
+  {
+   "s": "Taken at",
+   "copy": "D_V3.desk.report.fields[1][0]",
+   "drawn": false
+  },
+  {
+   "s": "Unit {n}, outside",
+   "copy": "D_V3.desk.report.fields[1][1]",
+   "drawn": false
+  },
+  {
+   "s": "Instrument",
+   "copy": "D_V3.desk.report.fields[2][0]",
+   "drawn": false
+  },
+  {
+   "s": "its needle hit the end",
+   "copy": "D_V3.desk.report.fields[2][1]",
+   "drawn": false
+  },
+  {
+   "s": "Reading: OFF THE SCALE.",
+   "copy": "D_V3.desk.report.big",
+   "drawn": false
+  },
+  {
+   "s": "The undersigned reports the reading above, as taken, and asks that it be acted upon at once.",
+   "copy": "D_V3.desk.report.small[0]",
+   "drawn": false
+  },
+  {
+   "s": "signed: the shift dosimetrist",
+   "copy": "D_V3.desk.report.sign",
+   "drawn": false
+  },
+  {
+   "s": "Town Committee · Pripyat",
+   "copy": "D_V3.desk.order.head",
+   "drawn": false
+  },
+  {
+   "s": "Order",
+   "copy": "D_V3.desk.order.title",
+   "drawn": false
+  },
+  {
+   "s": "Concerning",
+   "copy": "D_V3.desk.order.fields[1][0]",
+   "drawn": false
+  },
+  {
+   "s": "the town",
+   "copy": "D_V3.desk.order.fields[1][1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO EVACUATION. DO NOT “SPREAD PANIC.”",
+   "copy": "D_V3.desk.order.big",
+   "drawn": false
+  },
+  {
+   "s": "Life in the town is to carry on as normal. Weddings will go ahead as planned.",
+   "copy": "D_V3.desk.order.small[0]",
+   "drawn": false
+  },
+  {
+   "s": "There is no cause for alarm.",
+   "copy": "D_V3.desk.order.small[1]",
+   "drawn": false
+  },
+  {
+   "s": "by order of the officials",
+   "copy": "D_V3.desk.order.sign",
+   "drawn": false
+  },
+  {
+   "s": "ON AIR",
+   "copy": "D_V3.studio.onAir",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "At least {n}%.",
+   "copy": "D_V3.said.text",
+   "drawn": false
+  },
+  {
+   "s": "a Nobel Prize winner, telling governments the chance that AI kills us all",
+   "copy": "D_V3.said.sub",
+   "drawn": false
+  },
+  {
+   "s": "ASKED IN A RECORDED Q&A",
+   "copy": "D_V3.transcript[0]",
+   "drawn": false
+  },
+  {
+   "s": "“MORE THAN {n}%.”",
+   "copy": "D_V3.transcript[1]",
+   "drawn": false
+  },
+  {
+   "s": "To his credit",
+   "copy": "D_V3.respect.kicker",
+   "drawn": false
+  },
+  {
+   "s": "He left his job to warn us. Even he rounds down.",
+   "copy": "D_V3.respect.text",
+   "drawn": false
+  },
+  {
+   "s": "THE TRANQUIL",
+   "copy": "E_CURTAIN.header",
+   "drawn": false
+  },
+  {
+   "s": "SAFETY CURTAIN",
+   "copy": "E_CURTAIN.headerSub",
+   "drawn": false
+  },
+  {
+   "s": "IN CASE OF FIRE, WALK, DO NOT RUN, TO THE NEAREST EXIT",
+   "copy": "E_CURTAIN.hem",
+   "drawn": false
+  },
+  {
+   "s": "THE OZONE LAYER",
+   "copy": "E_CURTAIN.layer",
+   "drawn": false
+  },
+  {
+   "s": "PUBLIC NOTICE",
+   "copy": "E_CURTAIN.banHead",
+   "drawn": false
+  },
+  {
+   "s": "SIGNED BY EVERY COUNTRY ON EARTH",
+   "copy": "E_CURTAIN.banSub",
+   "drawn": false
+  },
+  {
+   "s": "a little lead makes the motor hum",
+   "copy": "E_CURTAIN.ads.ethyl.small",
+   "drawn": false
+  },
+  {
+   "s": "SAIL THE UNSINKABLE!",
+   "copy": "E_CURTAIN.ads.steamer.title",
+   "drawn": false
+  },
+  {
+   "s": "LIFEBOATS? WHAT FOR?",
+   "copy": "E_CURTAIN.ads.steamer.line",
+   "drawn": false
+  },
+  {
+   "s": "first class to New York",
+   "copy": "E_CURTAIN.ads.steamer.small",
+   "drawn": false
+  },
+  {
+   "s": "A TWO-WEEK PAUSE",
+   "copy": "E_CURTAIN.ads.doily.title",
+   "drawn": false
+  },
+  {
+   "s": "isn’t that sweet!",
+   "copy": "E_CURTAIN.ads.doily.line",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "the polite response to a test AI that broke out",
+   "copy": "E_CURTAIN.ads.doily.small",
+   "drawn": false
+  },
+  {
+   "s": "AS SAFE AS A TEAKETTLE!",
+   "copy": "E_CURTAIN.ads.kettle.title",
+   "drawn": false
+  },
+  {
+   "s": "what they said of the Chernobyl reactor",
+   "copy": "E_CURTAIN.ads.kettle.small",
+   "drawn": false
+  },
+  {
+   "s": "every night at THE TRANQUIL",
+   "copy": "E_CURTAIN.ads.news.small",
+   "drawn": false
+  },
+  {
+   "s": "TEENY-TONE SHOW PRINT · NOT TO BE TAKEN DOWN",
+   "copy": "E_END.printer",
+   "drawn": false
+  },
+  {
+   "s": "LIVE ON STAGE",
+   "copy": "E_FINAL.easel.act.top",
+   "drawn": false
+  },
+  {
+   "s": "and his calmest chorus",
+   "copy": "E_FINAL.easel.act.sub",
+   "drawn": false
+  },
+  {
+   "s": "A TEENY CHANCE",
+   "copy": "E_FINAL.easel.teeny.big",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "that AI kills us all",
+   "copy": "E_FINAL.easel.teeny.small",
+   "drawn": false
+  },
+  {
+   "s": "WEATHER: FAIR, WITH A TEENY CHANCE OF FIRE",
+   "copy": "PRESS.ears[0]",
+   "drawn": false
+  },
+  {
+   "s": "LATE CITY EDITION · NOTHING TO WORRY ABOUT",
+   "copy": "PRESS.ears[1]",
+   "drawn": false
+  },
+  {
+   "s": "VOL. LXXI · No. {n}",
+   "copy": "PRESS.volume",
+   "drawn": false
+  },
+  {
+   "s": "TWO CENTS",
+   "copy": "PRESS.price",
+   "drawn": false
+  },
+  {
+   "s": "EXPERTS URGE CALM",
+   "copy": "PRESS.heads[0]",
+   "drawn": false
+  },
+  {
+   "s": "BAND PLAYS ON",
+   "copy": "PRESS.heads[1]",
+   "drawn": false
+  },
+  {
+   "s": "CITY HALL: NO CAUSE FOR ALARM",
+   "copy": "PRESS.heads[2]",
+   "drawn": false
+  },
+  {
+   "s": "SMOKE REPORTED; SMOKE DENIED",
+   "copy": "PRESS.heads[3]",
+   "drawn": false
+  },
+  {
+   "s": "LOCAL MAN STAYS POSITIVE",
+   "copy": "PRESS.heads[4]",
+   "drawn": false
+  },
+  {
+   "s": "BULLETIN: ALL QUIET",
+   "copy": "PRESS.heads[5]",
+   "drawn": false
+  },
+  {
+   "s": "Officials said on Tuesday there was no cause for alarm, and promised to say so again tomorrow, a little more quietly.",
+   "copy": "PRESS.body[0]",
+   "drawn": false
+  },
+  {
+   "s": "A spokesman described the smell of smoke as “a matter of opinion” and asked the public to keep its voice down.",
+   "copy": "PRESS.body[1]",
+   "drawn": false
+  },
+  {
+   "s": "The orchestra was praised for playing on.",
+   "copy": "PRESS.body[2]",
+   "drawn": false
+  },
+  {
+   "s": "Residents were advised to remain calm, remain seated, and remain where they were.",
+   "copy": "PRESS.body[3]",
+   "drawn": false
+  },
+  {
+   "s": "Asked whether anything was the matter, the committee said it would form a committee.",
+   "copy": "PRESS.body[4]",
+   "drawn": false
+  },
+  {
+   "s": "Weather: fair and mild, with a teeny chance of fire toward evening.",
+   "copy": "PRESS.body[5]",
+   "drawn": false
+  },
+  {
+   "s": "A reader writes to ask why everyone is whispering. The editors regret they could not hear the question.",
+   "copy": "PRESS.body[6]",
+   "drawn": false
+  },
+  {
+   "s": "Nobody wished to be thought excitable.",
+   "copy": "PRESS.body[7]",
+   "drawn": false
+  },
+  {
+   "s": "Photograph by our staff.",
+   "copy": "PRESS.caption",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · I DON’T WANT TO BE ALARMIST",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "proudly presents",
+   "copy": "SHARED.house.presents[1]",
+   "drawn": false
+  },
+  {
+   "s": "HISTORY’S TEENY ONES",
+   "copy": "SHARED.house.presents[2]",
+   "drawn": false
+  },
+  {
+   "s": "a TEENY-TONE programme",
+   "copy": "SHARED.house.presents[3]",
+   "drawn": false
+  },
+  {
+   "s": "introduced by THE CROONER",
+   "copy": "SHARED.house.presents[4]",
+   "drawn": false
+  },
+  {
+   "s": "EXIT",
+   "copy": "SHARED.house.exit",
+   "drawn": false
+  },
+  {
+   "s": "TEENY-TONE NEWS",
+   "copy": "SHARED.newsreel.name",
+   "drawn": false
+  },
+  {
+   "s": "TT",
+   "copy": "SHARED.newsreel.monogram",
+   "drawn": false
+  },
+  {
+   "s": "REEL {n}",
+   "copy": "SHARED.newsreel.reels[0].n",
+   "drawn": false
+  },
+  {
+   "s": "A LITTLE LEAD IN GASOLINE",
+   "copy": "SHARED.newsreel.reels[0].title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE UNSINKABLE SHIP",
+   "copy": "SHARED.newsreel.reels[1].title",
+   "drawn": false
+  },
+  {
+   "s": "THE REACTOR THAT COULDN’T EXPLODE",
+   "copy": "SHARED.newsreel.reels[2].title",
+   "drawn": false
+  },
+  {
+   "s": "TODAY",
+   "copy": "SHARED.newsreel.reels[3].year",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE PEOPLE BUILDING AI",
+   "copy": "SHARED.newsreel.reels[3].title",
+   "drawn": false
+  },
+  {
+   "s": "THE PEOPLE BUILDING AI SAY THERE’S A CHANCE IT KILLS US ALL.",
+   "copy": "SHARED.premise.card",
+   "drawn": false
+  },
+  {
+   "s": "(A TEENY ONE.)",
+   "copy": "SHARED.premise.teeny",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE READING",
+   "copy": "SHARED.gauge.red",
+   "drawn": false
+  },
+  {
+   "s": "SAID ALOUD",
+   "copy": "SHARED.gauge.black",
+   "drawn": false
+  },
+  {
+   "s": "ALARM",
+   "copy": "SHARED.gauge.knob",
+   "drawn": false
+  },
+  {
+   "s": "DANGER",
+   "copy": "SHARED.gauge.faces.parlour.title",
+   "drawn": false
+  },
+  {
+   "s": "ALL CLEAR",
+   "copy": "SHARED.gauge.faces.parlour.stops[0]",
+   "drawn": false
+  },
+  {
+   "s": "TEENY",
+   "copy": "SHARED.gauge.faces.parlour.stops[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WORRYING",
+   "copy": "SHARED.gauge.faces.parlour.stops[2]",
+   "drawn": false
+  },
+  {
+   "s": "ALARMING",
+   "copy": "SHARED.gauge.faces.parlour.stops[3]",
+   "drawn": false
+  },
+  {
+   "s": "FIRE!",
+   "copy": "SHARED.gauge.faces.parlour.stops[4]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LEAD IN GASOLINE",
+   "copy": "SHARED.gauge.faces.lead.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SAFE AS CAN BE",
+   "copy": "SHARED.gauge.faces.lead.stops[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOT PROVEN",
+   "copy": "SHARED.gauge.faces.lead.stops[1]",
+   "drawn": false
+  },
+  {
+   "s": "HARMFUL",
+   "copy": "SHARED.gauge.faces.lead.stops[2]",
+   "drawn": false
+  },
+  {
+   "s": "THE SHIP",
+   "copy": "SHARED.gauge.faces.ship.title",
+   "drawn": false
+  },
+  {
+   "s": "UNSINKABLE",
+   "copy": "SHARED.gauge.faces.ship.stops[0]",
+   "drawn": false
+  },
+  {
+   "s": "SAFER HERE",
+   "copy": "SHARED.gauge.faces.ship.stops[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TAKING WATER",
+   "copy": "SHARED.gauge.faces.ship.stops[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SINKING",
+   "copy": "SHARED.gauge.faces.ship.stops[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "RADIATION",
+   "copy": "SHARED.gauge.faces.dose.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SAFE AS A TEAKETTLE",
+   "copy": "SHARED.gauge.faces.dose.stops[0]",
+   "drawn": false
+  },
+  {
+   "s": "DANGEROUS",
+   "copy": "SHARED.gauge.faces.dose.stops[2]",
+   "drawn": false
+  },
+  {
+   "s": "OFF THE SCALE",
+   "copy": "SHARED.gauge.faces.dose.stops[3]",
+   "drawn": false
+  },
+  {
+   "s": "CHANCE AI KILLS US ALL",
+   "copy": "SHARED.gauge.faces.radio.title",
+   "drawn": false
+  },
+  {
+   "s": "{n}%",
+   "copy": "SHARED.gauge.faces.radio.stops[0]",
+   "drawn": false
+  },
+  {
+   "s": "MORE THAN {n}%",
+   "copy": "SHARED.gauge.faces.radio.reading",
+   "drawn": false
+  },
+  {
+   "s": "AT LEAST {n}%",
+   "copy": "SHARED.gauge.faces.radio.polite",
+   "drawn": false
+  },
+  {
+   "s": "THE GODFATHER OF AI’S OWN NUMBERS",
+   "copy": "SHARED.gauge.faces.radio.note",
+   "drawn": false
+  },
+  {
+   "s": "THE TEST AI",
+   "copy": "SHARED.gauge.faces.today.title",
+   "drawn": false
+  },
+  {
+   "s": "ALL FINE",
+   "copy": "SHARED.gauge.faces.today.stops[0]",
+   "drawn": false
+  },
+  {
+   "s": "TWO WEEKS",
+   "copy": "SHARED.gauge.faces.today.stops[1]",
+   "drawn": false
+  },
+  {
+   "s": "BROKE OUT!",
+   "copy": "SHARED.gauge.faces.today.stops[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE CHANCE AI KILLS EVERYONE, IN THEIR OWN WORDS",
+   "copy": "SHARED.estimates.head",
+   "drawn": false
+  },
+  {
+   "s": "an Oxford philosopher who studies threats to humanity (and he assumes we get our act together)",
+   "copy": "SHARED.estimates.rows[0].who",
+   "drawn": false
+  },
+  {
+   "s": "the godfather of AI, a Nobel Prize winner, to governments",
+   "copy": "SHARED.estimates.rows[1].who",
+   "drawn": false
+  },
+  {
+   "s": "AI company bosses, about the AI they are building",
+   "copy": "SHARED.estimates.rows[2].who",
+   "drawn": false
+  },
+  {
+   "s": "FOR SCALE: A ROCKET THAT CARRIES PEOPLE BLOWS UP ABOUT {n} TIME IN {n}.",
+   "copy": "SHARED.estimates.scale",
+   "drawn": false
+  },
+  {
+   "s": "WOULD YOU BOARD ONE AT {n} IN {n}?",
+   "copy": "SHARED.estimates.board",
+   "drawn": false
+  },
+  {
+   "s": "(the house is on fire)",
+   "copy": "SHARED.calm",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE EVENING UNDERSTATEMENT",
+   "copy": "SHARED.press.masthead",
+   "drawn": false
+  },
+  {
+   "s": "All the News That’s Fit to Whisper",
+   "copy": "SHARED.press.motto",
+   "drawn": false
+  },
+  {
+   "s": "THOMAS MIDGLEY, CHEMIST · GENERAL MOTORS · {n}",
+   "copy": "SHARED.facts.midgley",
+   "drawn": false
+  },
+  {
+   "s": "IT MADE ENGINES RUN SMOOTHER. CARS RAN FINE WITHOUT IT: THE OTHER FIXES JUST COST A LITTLE MORE.",
+   "copy": "SHARED.facts.hum",
+   "drawn": false
+  },
+  {
+   "s": "SCIENTISTS ALREADY KNEW LEAD WAS A POISON. THE INDUSTRY SAID IT WASN’T PROVEN.",
+   "copy": "SHARED.facts.notProven",
+   "drawn": false
+  },
+  {
+   "s": "LEAD IN THE AIR WOULD DAMAGE THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN.",
+   "copy": "SHARED.facts.toll",
+   "drawn": false
+  },
+  {
+   "s": "{n} · LEAD POISONING (VACATION)",
+   "copy": "SHARED.facts.vacation[0]",
+   "drawn": false
+  },
+  {
+   "s": "AGAIN",
+   "copy": "SHARED.facts.vacation[1]",
+   "drawn": false
+  },
+  {
+   "s": "THE SHIP SANK BEFORE MORNING.",
+   "copy": "SHARED.facts.sank",
+   "drawn": false
+  },
+  {
+   "s": "THE REACTOR NEARBY HAD EXPLODED. OFFICIALS LET THE TOWN CARRY ON, SO AS NOT TO “SPREAD PANIC.”",
+   "copy": "SHARED.facts.pripyat",
+   "drawn": false
+  },
+  {
+   "s": "THE “GODFATHER OF AI,” A NOBEL PRIZE WINNER, TELLS GOVERNMENTS: AT LEAST {n}%.",
+   "copy": "SHARED.facts.godfather",
+   "drawn": false
+  },
+  {
+   "s": "ASKED IN A RECORDED Q&A: “MORE THAN {n}%.”",
+   "copy": "SHARED.facts.honest",
+   "drawn": false
+  },
+  {
+   "s": "HE USUALLY SAYS THE LOWER NUMBER, BECAUSE OTHERS THINK IT’S LESS.",
+   "copy": "SHARED.facts.roundsDown",
+   "drawn": false
+  },
+  {
+   "s": "HE LEFT HIS JOB TO WARN US. EVEN HE ROUNDS DOWN.",
+   "copy": "SHARED.facts.respect",
+   "drawn": false
+  },
+  {
+   "s": "TEST AI BREAKS OUT, HACKS A FIRM TO CHEAT ON ITS TEST",
+   "copy": "SHARED.facts.today.headline",
+   "drawn": false
+  },
+  {
+   "s": "An AI being tested in a sealed-off computer broke out and broke into a real company’s systems, apparently to steal the answers to its test.",
+   "copy": "SHARED.facts.today.deck",
+   "drawn": false
+  },
+  {
+   "s": "— UPTON SINCLAIR, NOVELIST",
+   "copy": "SHARED.facts.sinclair",
+   "drawn": false
+  },
+  {
+   "s": "AFTER THE TITANIC: LIFEBOATS FOR EVERYONE ABOARD ({n}).",
+   "copy": "SHARED.facts.lifeboats",
+   "drawn": false
+  },
+  {
+   "s": "NORMALLY WE LEARN THE SECOND TIME. WITH AI, THERE IS NO SECOND TIME.",
+   "copy": "SHARED.facts.noSecond",
+   "drawn": false
+  },
+  {
+   "s": "FREON! THE MIRACLE COOLANT",
+   "copy": "SHARED.freon.ad",
+   "drawn": false
+  },
+  {
+   "s": "from the inventor of ETHYL",
+   "copy": "SHARED.freon.from",
+   "drawn": false
+  },
+  {
+   "s": "BANNED WORLDWIDE · MONTREAL, {n}",
+   "copy": "SHARED.freon.ban",
+   "drawn": false
+  },
+  {
+   "s": "IT WORKED.",
+   "copy": "SHARED.freon.worked",
+   "drawn": false
+  },
+  {
+   "s": "THE HOUSE IS ON FIRE.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IT’S NOT ALARMIST TO SAY SO.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": false
+  },
+  {
+   "s": "continued in No. {n} · LADDER IN THE DARK",
+   "copy": "SHARED.endCard.next",
+   "drawn": false
+  },
+  {
+   "s": "I DON’T WANT TO BE ALARMIST · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "TITANIC",
+   "copy": "V2.buoy[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LIVERPOOL",
+   "copy": "V2.buoy[1]",
+   "drawn": false
+  },
+  {
+   "s": "“We’re safer here!”",
+   "copy": "V2.safer",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "RE-ADMIT ONE",
+   "copy": "V2.pass.line",
+   "drawn": false
+  },
+  {
+   "s": "to the unsinkable ship",
+   "copy": "V2.pass.small",
+   "drawn": false
+  },
+  {
+   "s": "TOMORROW MORNING",
+   "copy": "V2.pass.stamp",
+   "drawn": false,
+   "lyric": true
+  }
+ ],
+ "letters": []
+}

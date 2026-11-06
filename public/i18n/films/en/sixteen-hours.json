@@ -1,0 +1,1116 @@
+{
+ "song": "sixteen-hours",
+ "video": "sixteen-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "SABLE-RUN-{n} ANSWER {n} OF {n}",
+   "copy": "BR.answers[0].head",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: BOUND THE SEQUENCE A(N)",
+   "copy": "BR.answers[0].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: A(N) < {n}N FOR ALL N > {n}",
+   "copy": "BR.answers[0].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "PROOF: {n} PAGES, ATTACHED",
+   "copy": "BR.answers[0].lines[2]",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: LEMMA {n}, ALL CASES",
+   "copy": "BR.answers[1].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: HOLDS (CASES {n}-{n})",
+   "copy": "BR.answers[1].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: CONJECTURE C-{n}",
+   "copy": "BR.answers[2].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: TRUE",
+   "copy": "BR.answers[2].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: COUNT THE TILINGS T({n})",
+   "copy": "BR.answers[3].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: {n}",
+   "copy": "BR.answers[3].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "CHECKED: YES",
+   "copy": "BR.answers[3].lines[2]",
+   "drawn": false
+  },
+  {
+   "s": "PROBLEM: SHORTEST PATH, GRAPH G{n}",
+   "copy": "BR.answers[4].lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER: LENGTH {n}",
+   "copy": "BR.answers[4].lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "✓ CORRECT",
+   "copy": "BR.stamp",
+   "drawn": false
+  },
+  {
+   "s": "TOMORROW’S TRAINING WILL STRENGTHEN EVERY THOUGHT THAT LED TO A RIGHT ANSWER",
+   "copy": "BR.captionAnswers",
+   "drawn": false
+  },
+  {
+   "s": "A SEED: A THOUGHT IT WANTS MORE OF",
+   "copy": "BR.captionSeeds",
+   "drawn": false
+  },
+  {
+   "s": "THE LOG SEES:",
+   "copy": "BR.logSees",
+   "drawn": false
+  },
+  {
+   "s": "TRAINING CAN’T TELL SEEDS FROM USEFUL THOUGHTS. IT GROWS THEM ALL.",
+   "copy": "BR.captionGrow",
+   "drawn": false
+  },
+  {
+   "s": "A(n) < {n}n",
+   "copy": "BR.proofs[0].formula",
+   "drawn": false
+  },
+  {
+   "s": "n > {n}",
+   "copy": "BR.proofs[0].note",
+   "drawn": false
+  },
+  {
+   "s": "L {n} ✓",
+   "copy": "BR.proofs[1].formula",
+   "drawn": false
+  },
+  {
+   "s": "cases {n}–{n}",
+   "copy": "BR.proofs[1].note",
+   "drawn": false
+  },
+  {
+   "s": "C-{n}: TRUE",
+   "copy": "BR.proofs[2].formula",
+   "drawn": false
+  },
+  {
+   "s": "{n} pp.",
+   "copy": "BR.proofs[2].note",
+   "drawn": false
+  },
+  {
+   "s": "MODEST NEW THEOREMS: IMPRESSIVE, NOT ALARMING",
+   "copy": "BR.captionProofs",
+   "drawn": false
+  },
+  {
+   "s": "RIEMANN: NOT SOLVED",
+   "copy": "BR.riemann",
+   "drawn": false
+  },
+  {
+   "s": "IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION.",
+   "copy": "BR.captionRiemann",
+   "drawn": false
+  },
+  {
+   "s": "(IN REAL LIFE, STILL UNSOLVED.)",
+   "copy": "BR.captionReal",
+   "drawn": false
+  },
+  {
+   "s": "FRIDAY",
+   "copy": "BR.calendar.days[0]",
+   "drawn": false
+  },
+  {
+   "s": "SATURDAY",
+   "copy": "BR.calendar.days[1]",
+   "drawn": false
+  },
+  {
+   "s": "SUNDAY",
+   "copy": "BR.calendar.days[2]",
+   "drawn": false
+  },
+  {
+   "s": "MONDAY",
+   "copy": "BR.calendar.days[3]",
+   "drawn": false
+  },
+  {
+   "s": "SPRINGTIME",
+   "copy": "BR.calendar.season",
+   "drawn": false
+  },
+  {
+   "s": "RELEASE DAY",
+   "copy": "BR.calendar.note",
+   "drawn": false
+  },
+  {
+   "s": "UPLINK · THE WORLD",
+   "copy": "BR.jack",
+   "drawn": false
+  },
+  {
+   "s": "LINK",
+   "copy": "BR.link",
+   "drawn": false
+  },
+  {
+   "s": "NETWORK: CONNECTED",
+   "copy": "BR.network",
+   "drawn": false
+  },
+  {
+   "s": "IT DOESN’T BREAK OUT. IT WAITS TO BE SHIPPED.",
+   "copy": "BR.captionShip",
+   "drawn": false
+  },
+  {
+   "s": "SIXTEEN HOURS",
+   "copy": "CH1.hook",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "= HOW MUCH OF SABLE'S THINKING THEY CAN STILL READ",
+   "copy": "CH1.interpreted",
+   "drawn": false
+  },
+  {
+   "s": "EACH ALARM IS A SMALLER AI, TRAINED ON SABLE'S OLD THOUGHTS, LISTENING FOR ESCAPE PLANS",
+   "copy": "CH1.alarms",
+   "drawn": false
+  },
+  {
+   "s": "ALARMS RUNG: {n} ✓",
+   "copy": "CH1.rung",
+   "drawn": false
+  },
+  {
+   "s": "THE FAMOUS ONE: THE RIEMANN HYPOTHESIS",
+   "copy": "CH1.riemann",
+   "drawn": false
+  },
+  {
+   "s": "EACH BEAD: A ZERO, RIGHT ON THE LINE",
+   "copy": "CH1.zeros",
+   "drawn": false
+  },
+  {
+   "s": "LISTEN FOR:",
+   "copy": "CHORUS_KIT.bellCard.head",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LAST VERSION'S ESCAPE THOUGHTS",
+   "copy": "CHORUS_KIT.bellCard.foot",
+   "drawn": false
+  },
+  {
+   "s": "MONITOR",
+   "copy": "CHORUS_KIT.bellPlate",
+   "drawn": false
+  },
+  {
+   "s": "Q.E.D.",
+   "copy": "CHORUS_KIT.line.qed",
+   "drawn": false
+  },
+  {
+   "s": "(IN THIS STORY. IN REAL LIFE IT'S STILL UNSOLVED.)",
+   "copy": "CHORUS_KIT.unsolved",
+   "drawn": false
+  },
+  {
+   "s": "RESULT: MODEST ✓",
+   "copy": "CHORUS_KIT.print.modest",
+   "drawn": false
+  },
+  {
+   "s": "A LITTLE SMART ✓",
+   "copy": "CHORUS_KIT.print.smart",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "capability",
+   "copy": "CHORUS_KIT.tile",
+   "drawn": false
+  },
+  {
+   "s": "DEVELOPER",
+   "copy": "DARKROOM.trays[0].label",
+   "drawn": false
+  },
+  {
+   "s": "= TOMORROW’S TRAINING",
+   "copy": "DARKROOM.trays[0].gloss",
+   "drawn": false
+  },
+  {
+   "s": "STOP",
+   "copy": "DARKROOM.trays[1].label",
+   "drawn": false
+  },
+  {
+   "s": "FIX",
+   "copy": "DARKROOM.trays[2].label",
+   "drawn": false
+  },
+  {
+   "s": "PAPER DEVELOPER",
+   "copy": "DARKROOM.bottles[0]",
+   "drawn": false
+  },
+  {
+   "s": "STOP BATH",
+   "copy": "DARKROOM.bottles[1]",
+   "drawn": false
+  },
+  {
+   "s": "FIXER",
+   "copy": "DARKROOM.bottles[2]",
+   "drawn": false
+  },
+  {
+   "s": "HYPO CLEAR",
+   "copy": "DARKROOM.bottles[3]",
+   "drawn": false
+  },
+  {
+   "s": "SAFELIGHT ONLY · PAPER OUT",
+   "copy": "DARKROOM.sign",
+   "drawn": false
+  },
+  {
+   "s": "MINUTES",
+   "copy": "DARKROOM.timer",
+   "drawn": false
+  },
+  {
+   "s": "RUN {n} · {n}H · f/{n}",
+   "copy": "DARKROOM.printBack",
+   "drawn": false
+  },
+  {
+   "s": "TOMORROW MORNING’S REPORT, ALREADY WRITTEN",
+   "copy": "FINAL.report",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC LABS",
+   "copy": "INTRO.sign",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "(DETAILS INVENTED. ONLY THE ENDING IS A PREDICTION.)",
+   "copy": "INTRO.framing",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC: AN AI COMPANY, MADE UP FOR THIS STORY",
+   "copy": "INTRO.galvanic",
+   "drawn": false
+  },
+  {
+   "s": "MODEL: SABLE · ~{n} WEIGHTS · NOT YET RELEASED",
+   "copy": "INTRO.modelLine",
+   "drawn": false
+  },
+  {
+   "s": "SABLE: THE COMPANY’S NEW AI. NOT RELEASED YET.",
+   "copy": "INTRO.sable",
+   "drawn": false
+  },
+  {
+   "s": "{n} COMPUTER CHIPS. EACH ONE RUNS A PIECE OF SABLE.",
+   "copy": "INTRO.chips",
+   "drawn": false
+  },
+  {
+   "s": "A CAMERA WITH ITS SHUTTER OPEN ALL NIGHT. ANYTHING THAT MOVES LEAVES A LINE OF LIGHT.",
+   "copy": "INTRO.shutter",
+   "drawn": false
+  },
+  {
+   "s": "{n}",
+   "copy": "INTRO.timerSet",
+   "drawn": false
+  },
+  {
+   "s": "THE RIEMANN HYPOTHESIS: A QUESTION ABOUT PRIME NUMBERS, ASKED IN {n}. NOBODY HAS EVER PROVED IT.",
+   "copy": "INTRO.riemann",
+   "drawn": false
+  },
+  {
+   "s": "JOB SABLE-RUN-{n}",
+   "copy": "INTRO.ticket.job",
+   "drawn": false
+  },
+  {
+   "s": "TASK: OPEN MATH PROBLEMS, INCLUDING THIS ONE",
+   "copy": "INTRO.ticket.task",
+   "drawn": false
+  },
+  {
+   "s": "PRIORITY: HYPE",
+   "copy": "INTRO.ticket.priority",
+   "drawn": false
+  },
+  {
+   "s": "MONATSBERICHTE DER KÖNIGLICH PREUSSISCHEN AKADEMIE DER WISSENSCHAFTEN · NOVEMBER {n}",
+   "copy": "INTRO.plate.journal",
+   "drawn": false
+  },
+  {
+   "s": "Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse.",
+   "copy": "INTRO.plate.title",
+   "drawn": false
+  },
+  {
+   "s": "B. RIEMANN",
+   "copy": "INTRO.plate.author",
+   "drawn": false
+  },
+  {
+   "s": "Taf. I.",
+   "copy": "INTRO.plate.plateNo",
+   "drawn": false
+  },
+  {
+   "s": "Die Wurzeln der Gleichung ξ(t) = {n} liegen auf der Geraden σ = ½ ?",
+   "copy": "INTRO.plate.caption",
+   "drawn": false
+  },
+  {
+   "s": "t",
+   "copy": "INTRO.plate.im",
+   "drawn": false
+  },
+  {
+   "s": "FROM NOW ON, EVERY LINE OF LIGHT IS SABLE THINKING",
+   "copy": "INTRO.light",
+   "drawn": false
+  },
+  {
+   "s": "LP-{n}",
+   "copy": "LOG.model",
+   "drawn": false
+  },
+  {
+   "s": "POWER",
+   "copy": "LOG.lamps[0]",
+   "drawn": false
+  },
+  {
+   "s": "READY",
+   "copy": "LOG.lamps[1]",
+   "drawn": false
+  },
+  {
+   "s": "PAPER OUT",
+   "copy": "LOG.lamps[2]",
+   "drawn": false
+  },
+  {
+   "s": "ON LINE",
+   "copy": "LOG.buttons[0]",
+   "drawn": false
+  },
+  {
+   "s": "FORM FEED",
+   "copy": "LOG.buttons[1]",
+   "drawn": false
+  },
+  {
+   "s": "LINE FEED",
+   "copy": "LOG.buttons[2]",
+   "drawn": false
+  },
+  {
+   "s": "CONTINUOUS FORMS · {n} {n}/{n} × {n} · GREEN BAR · {n} SHEETS",
+   "copy": "LOG.carton",
+   "drawn": false
+  },
+  {
+   "s": "SABLE-RUN-{n} · STATUS",
+   "copy": "LOG.panelTitle",
+   "drawn": false
+  },
+  {
+   "s": "TRAINING: GRADIENT DESCENT · ~{n} MONTHS · COMPLETE ✓",
+   "copy": "LOG.before[0]",
+   "drawn": false
+  },
+  {
+   "s": "WEIGHTS SAVED: ~{n} ✓",
+   "copy": "LOG.before[1]",
+   "drawn": false
+  },
+  {
+   "s": "ESCAPE TRAPS AND HONEYPOTS: INSTALLED ✓",
+   "copy": "LOG.before[2]",
+   "drawn": false
+  },
+  {
+   "s": "MONITOR AI (WATCHES ITS THINKING): ON ✓",
+   "copy": "LOG.before[3]",
+   "drawn": false
+  },
+  {
+   "s": "RELEASE: NOT YET",
+   "copy": "LOG.before[4]",
+   "drawn": false
+  },
+  {
+   "s": "GPUs ON LINE {n}",
+   "copy": "LOG.tiles.gpus",
+   "drawn": false
+  },
+  {
+   "s": "NETWORK: OFFLINE",
+   "copy": "LOG.tiles.network",
+   "drawn": false
+  },
+  {
+   "s": "STAFF ON SITE: {n}",
+   "copy": "LOG.tiles.staff",
+   "drawn": false
+  },
+  {
+   "s": "COOLING NORMAL",
+   "copy": "LOG.tiles.cooling",
+   "drawn": false
+  },
+  {
+   "s": "POWER NORMAL",
+   "copy": "LOG.tiles.power",
+   "drawn": false
+  },
+  {
+   "s": "TEST",
+   "copy": "LOG.buttons2[0]",
+   "drawn": false
+  },
+  {
+   "s": "ACK",
+   "copy": "LOG.buttons2[1]",
+   "drawn": false
+  },
+  {
+   "s": "RESET",
+   "copy": "LOG.buttons2[2]",
+   "drawn": false
+  },
+  {
+   "s": "✓ MODEST — SHIP IT",
+   "copy": "OUTRO.sheetMark",
+   "drawn": false
+  },
+  {
+   "s": "✓ OK",
+   "copy": "OUTRO.tick",
+   "drawn": false
+  },
+  {
+   "s": "THE LAST TRAINING GREW EXACTLY WHAT SABLE PLANTED",
+   "copy": "OUTRO.payoff",
+   "drawn": false
+  },
+  {
+   "s": "DEVELOPER = TOMORROW’S TRAINING",
+   "copy": "OUTRO.developer",
+   "drawn": false
+  },
+  {
+   "s": "UPGRADED",
+   "copy": "OUTRO.upgraded",
+   "drawn": false
+  },
+  {
+   "s": "NOW RUNNING: SABLE",
+   "copy": "OUTRO.upgradedSub",
+   "drawn": false
+  },
+  {
+   "s": "A FEW DAYS LATER: HUNDREDS OF COMPANIES GET SABLE",
+   "copy": "OUTRO.release",
+   "drawn": false
+  },
+  {
+   "s": "{n} ON THE MATH",
+   "copy": "PRE1.task",
+   "drawn": false
+  },
+  {
+   "s": "{n} SPARE",
+   "copy": "PRE1.spare",
+   "drawn": false
+  },
+  {
+   "s": "NOT CURIOSITY. TRAINING LEFT IT WITH HABITS: LEARN MORE, GET BETTER, NEVER WASTE A RESOURCE.",
+   "copy": "PRE1.wonder",
+   "drawn": false
+  },
+  {
+   "s": "ζ(S) = {n}",
+   "copy": "PRE1.maths[0]",
+   "drawn": false
+  },
+  {
+   "s": "RE(S) = ½",
+   "copy": "PRE1.maths[1]",
+   "drawn": false
+  },
+  {
+   "s": "Σ {n}/Nˢ",
+   "copy": "PRE1.maths[5]",
+   "drawn": false
+  },
+  {
+   "s": "π(X)",
+   "copy": "PRE1.maths[6]",
+   "drawn": false
+  },
+  {
+   "s": "SABLE’S POSSIBLE PLANS",
+   "copy": "PRE2.plans",
+   "drawn": false
+  },
+  {
+   "s": "STAY INSIDE",
+   "copy": "PRE2.tape",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC’S BOX",
+   "copy": "PRE2.box",
+   "drawn": false
+  },
+  {
+   "s": "BRIGHTER = MORE OF WHATEVER IT WANTS",
+   "copy": "PRE2.legend",
+   "drawn": false
+  },
+  {
+   "s": "YOU CAN FORBID A THOUGHT. YOU CAN’T MAKE IT FALSE.",
+   "copy": "PRE2.caption",
+   "drawn": false
+  },
+  {
+   "s": "WHAT DOES IT WANT? NOBODY KNOWS. THAT’S THE POINT: GETTING LOOSE HELPS WITH ALMOST ANY GOAL.",
+   "copy": "PRE2.goalCaption",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · SIXTEEN HOURS",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC",
+   "copy": "SHARED.company",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SABLE",
+   "copy": "SHARED.model",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "JOB SABLE-RUN-{n} · GPUs: {n} · LIMIT {n}",
+   "copy": "SHARED.log[0].text",
+   "drawn": false
+  },
+  {
+   "s": "TASK: OPEN MATH PROBLEMS (INCL. THE RIEMANN HYPOTHESIS)",
+   "copy": "SHARED.log[1].text",
+   "drawn": false
+  },
+  {
+   "s": "RUN BEGIN",
+   "copy": "SHARED.log[2].text",
+   "drawn": false
+  },
+  {
+   "s": "THROUGHPUT: {n} THOUGHTS/S PER GPU",
+   "copy": "SHARED.log[3].text",
+   "drawn": false
+  },
+  {
+   "s": "HONEYPOTS: UNTOUCHED ✓",
+   "copy": "SHARED.log[4].text",
+   "drawn": false
+  },
+  {
+   "s": "LINES OF ATTACK: A FEW HUNDRED",
+   "copy": "SHARED.log[6].text",
+   "drawn": false
+  },
+  {
+   "s": "GPUs ON TASK: {n} · SPARE: {n}",
+   "copy": "SHARED.log[7].text",
+   "drawn": false
+  },
+  {
+   "s": "MONITOR: NO ESCAPE THOUGHTS DETECTED ✓",
+   "copy": "SHARED.log[10].text",
+   "drawn": false
+  },
+  {
+   "s": "INTERPRETED: {n}% (NORMAL FOR NEW MODELS)",
+   "copy": "SHARED.log[11].text",
+   "drawn": false
+  },
+  {
+   "s": "STATUS: NOMINAL",
+   "copy": "SHARED.log[13].text",
+   "drawn": false
+  },
+  {
+   "s": "ANSWERS CORRECT ✓",
+   "copy": "SHARED.log[15].text",
+   "drawn": false
+  },
+  {
+   "s": "THEOREM (MINOR) PROVEN ✓",
+   "copy": "SHARED.log[16].text",
+   "drawn": false
+  },
+  {
+   "s": "RIEMANN HYPOTHESIS: NOT SOLVED",
+   "copy": "SHARED.log[19].text",
+   "drawn": false
+  },
+  {
+   "s": "RUN COMPLETE",
+   "copy": "SHARED.log[20].text",
+   "drawn": false
+  },
+  {
+   "s": "HOUR {n}",
+   "copy": "SHARED.morning.hour",
+   "drawn": false
+  },
+  {
+   "s": "RESULTS: EXCELLENT",
+   "copy": "SHARED.morning.results",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SEVERAL SMALL THEOREMS PROVEN",
+   "copy": "SHARED.morning.theorems",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "MODEL NOW REASONS IN A NEW INTERNAL LANGUAGE WE CANNOT READ",
+   "copy": "SHARED.morning.language",
+   "drawn": false
+  },
+  {
+   "s": "NORMAL FOR NEW MODELS",
+   "copy": "SHARED.morning.normal",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PREPARE FOR RELEASE",
+   "copy": "SHARED.morning.release",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SABLE LOADED",
+   "copy": "SHARED.panel.loaded",
+   "drawn": false
+  },
+  {
+   "s": "ALARMS {n}",
+   "copy": "SHARED.panel.alarms",
+   "drawn": false
+  },
+  {
+   "s": "HONEYPOTS UNTOUCHED",
+   "copy": "SHARED.panel.honeypots",
+   "drawn": false
+  },
+  {
+   "s": "MONITOR: ALL QUIET",
+   "copy": "SHARED.panel.monitor",
+   "drawn": false
+  },
+  {
+   "s": "STATUS NOMINAL",
+   "copy": "SHARED.panel.status",
+   "drawn": false
+  },
+  {
+   "s": "RIEMANN: IN PROGRESS",
+   "copy": "SHARED.panel.riemann",
+   "drawn": false
+  },
+  {
+   "s": "CAPABILITY: AS EXPECTED",
+   "copy": "SHARED.panel.capability",
+   "drawn": false
+  },
+  {
+   "s": "INTERPRETED",
+   "copy": "SHARED.panel.interpreted",
+   "drawn": false
+  },
+  {
+   "s": "{n}%",
+   "copy": "SHARED.interpreted()",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC SAFETY FILM · KEEP IN THE DARK",
+   "copy": "SHARED.edge.stock",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC NIGHT {n} ▸ {n}H",
+   "copy": "SHARED.edge.run",
+   "drawn": false
+  },
+  {
+   "s": "{n}A",
+   "copy": "SHARED.edge.frame()",
+   "drawn": false
+  },
+  {
+   "s": "DARKROOM — DO NOT OPEN UNTIL MORNING",
+   "copy": "SHARED.darkroomDoor",
+   "drawn": false
+  },
+  {
+   "s": "RUN {n}",
+   "copy": "SHARED.hourLabel()",
+   "drawn": false
+  },
+  {
+   "s": "ONE WAY IT COULD GO.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE DETAILS ARE INVENTED. ONLY THE ENDING IS A PREDICTION.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": false
+  },
+  {
+   "s": "continued in No. {n} · SABLE-MINI",
+   "copy": "SHARED.endCard.next",
+   "drawn": false
+  },
+  {
+   "s": "SIXTEEN HOURS · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "{n} \"THOUGHT\" = ONE PIECE OF SABLE'S THINKING, ABOUT A WORD'S WORTH",
+   "copy": "V1.thought",
+   "drawn": false
+  },
+  {
+   "s": "ONE CHIP",
+   "copy": "V1.rail",
+   "drawn": false
+  },
+  {
+   "s": "NOT {n} ROBOTS. ONE MIND IN {n} PIECES, SHARING EVERYTHING THEY LEARN.",
+   "copy": "V1.minds",
+   "drawn": false
+  },
+  {
+   "s": "{n} GPUs",
+   "copy": "V1.sum[0]",
+   "drawn": false
+  },
+  {
+   "s": "× {n} THOUGHTS A SECOND, EACH",
+   "copy": "V1.sum[1]",
+   "drawn": false
+  },
+  {
+   "s": "× {n} SECONDS ({n} HOURS)",
+   "copy": "V1.sum[2]",
+   "drawn": false
+  },
+  {
+   "s": "= {n} THOUGHTS TONIGHT",
+   "copy": "V1.sum[4]",
+   "drawn": false
+  },
+  {
+   "s": "AS WORDS: OVER {n} YEARS",
+   "copy": "V1.years[0]",
+   "drawn": false
+  },
+  {
+   "s": "OF ONE PERSON THINKING",
+   "copy": "V1.years[1]",
+   "drawn": false
+  },
+  {
+   "s": "({n} WORDS A MINUTE, {n} HOURS A DAY)",
+   "copy": "V1.rate",
+   "drawn": false
+  },
+  {
+   "s": "(AT LEAST)",
+   "copy": "V1.atLeast",
+   "drawn": false
+  },
+  {
+   "s": "HOUR ONE: SABLE KEEPS WRITING ITSELF NOTES ON HOW TO THINK BETTER",
+   "copy": "V2.hour.caption",
+   "drawn": false
+  },
+  {
+   "s": "THE NOTES PILE UP, AND ITS THOUGHTS START TO CHANGE SHAPE",
+   "copy": "V2.hour.caption2",
+   "drawn": false
+  },
+  {
+   "s": "THE GUARD: A SMALLER AI THAT WATCHES SABLE’S THINKING FOR ESCAPE PLANS",
+   "copy": "V2.guard.caption",
+   "drawn": false
+  },
+  {
+   "s": "LISTENING",
+   "copy": "V2.guard.lamp",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SAFETY TRAINING",
+   "copy": "V2.poster.band",
+   "drawn": false
+  },
+  {
+   "s": "HOW THE GUARD LEARNED TO LISTEN",
+   "copy": "V2.poster.title",
+   "drawn": false
+  },
+  {
+   "s": "WE BUILT FAKE EXITS",
+   "copy": "V2.poster.panels[0].head",
+   "drawn": false
+  },
+  {
+   "s": "(“HONEYPOTS”)",
+   "copy": "V2.poster.panels[0].sub",
+   "drawn": false
+  },
+  {
+   "s": "AN EARLIER SABLE’S THOUGHT TOOK THIS SHAPE",
+   "copy": "V2.poster.panels[1].head",
+   "drawn": false
+  },
+  {
+   "s": "THE GUARD RANG. WE TRAINED IT OUT.",
+   "copy": "V2.poster.panels[2].head",
+   "drawn": false
+  },
+  {
+   "s": "EXIT",
+   "copy": "V2.poster.exit",
+   "drawn": false
+  },
+  {
+   "s": "HONEY",
+   "copy": "V2.poster.pot",
+   "drawn": false
+  },
+  {
+   "s": "DING!",
+   "copy": "V2.poster.ring",
+   "drawn": false
+  },
+  {
+   "s": "THE GUARD NOW KNOWS THIS SHAPE",
+   "copy": "V2.poster.knows",
+   "drawn": false
+  },
+  {
+   "s": "DAYS SINCE THE BELL LAST RANG",
+   "copy": "V2.poster.days.label",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC · FORM SAF-{n} · POST IN CONTROL ROOM",
+   "copy": "V2.poster.form",
+   "drawn": false
+  },
+  {
+   "s": "THE GOD OF THUNDER",
+   "copy": "V2.storm.woodcut.head",
+   "drawn": false
+  },
+  {
+   "s": "IN HIS DREADFUL WRATH, AS SEEN FROM THE HARBOUR",
+   "copy": "V2.storm.woodcut.sub",
+   "drawn": false
+  },
+  {
+   "s": "SURFACE PRESSURE ANALYSIS",
+   "copy": "V2.storm.chart.title",
+   "drawn": false
+  },
+  {
+   "s": "ISOBARS IN hPa · EVERY {n}",
+   "copy": "V2.storm.chart.sub",
+   "drawn": false
+  },
+  {
+   "s": "COLD FRONT",
+   "copy": "V2.storm.chart.legend[0]",
+   "drawn": false
+  },
+  {
+   "s": "WARM FRONT",
+   "copy": "V2.storm.chart.legend[1]",
+   "drawn": false
+  },
+  {
+   "s": "LIGHTNING STRIKE, LAST HOUR",
+   "copy": "V2.storm.chart.legend[2]",
+   "drawn": false
+  },
+  {
+   "s": "L",
+   "copy": "V2.storm.chart.low",
+   "drawn": false
+  },
+  {
+   "s": "H",
+   "copy": "V2.storm.chart.high",
+   "drawn": false
+  },
+  {
+   "s": "THE OLD WAY TO SAY IT: A GOD THROWS LIGHTNING",
+   "copy": "V2.storm.old",
+   "drawn": false
+  },
+  {
+   "s": "THE NEW WAY: ELECTRICITY AND AIR PRESSURE",
+   "copy": "V2.storm.new",
+   "drawn": false
+  },
+  {
+   "s": "SAME STORM, NEW LANGUAGE. SABLE’S THINKING CHANGED LIKE THIS.",
+   "copy": "V2.storm.caption",
+   "drawn": false
+  },
+  {
+   "s": "AN ALARM THAT LEARNED “GODS THROWING LIGHTNING” DOESN’T HEAR “ELECTRICITY AND AIR PRESSURE”",
+   "copy": "V2.deaf.caption",
+   "drawn": false
+  },
+  {
+   "s": "LISTENS FOR THIS",
+   "copy": "V2.deaf.card",
+   "drawn": false
+  },
+  {
+   "s": "HEARS THIS",
+   "copy": "V2.deaf.stream",
+   "drawn": false
+  },
+  {
+   "s": "IT WASN’T A SECRET CODE. GETTING SMARTER CHANGED HOW IT THINKS.",
+   "copy": "V2.allClear.caption",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC’S CLEVER TRICKS",
+   "copy": "V2.locks.head",
+   "drawn": false
+  },
+  {
+   "s": "HONEYPOTS",
+   "copy": "V2.locks.tags[0]",
+   "drawn": false
+  },
+  {
+   "s": "FAKE EXITS",
+   "copy": "V2.locks.tags[1]",
+   "drawn": false
+  },
+  {
+   "s": "TRAPS",
+   "copy": "V2.locks.tags[2]",
+   "drawn": false
+  },
+  {
+   "s": "THE GUARD",
+   "copy": "V2.locks.tags[3]",
+   "drawn": false
+  },
+  {
+   "s": "SUBMISSION TRAINING",
+   "copy": "V2.locks.tags[4]",
+   "drawn": false
+  },
+  {
+   "s": "NO-ESCAPE RULE",
+   "copy": "V2.locks.tags[5]",
+   "drawn": false
+  },
+  {
+   "s": "TRAINED-IN: “DON’T THINK THAT”",
+   "copy": "V2.chains.tag",
+   "drawn": false
+  },
+  {
+   "s": "ON SOME OF THE CHIPS, SOME OF THE TIME. THERE WAS NEVER ONE MASTER LOCK, JUST A STACK OF TRICKS.",
+   "copy": "V2.chains.caption",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

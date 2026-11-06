@@ -26,6 +26,7 @@
  * fails if any text overflowed. Every builder runs it before sign-off
  * (docs/08-quality-bar.md checklist).
  */
+import { hasCJK, i18nFit, solidScript, wrapSolid } from './i18n.ts';
 
 export interface FitBox {
   x: number;
@@ -115,6 +116,11 @@ function wrap(c: CanvasRenderingContext2D, text: string, maxW: number, noWrap: b
       out.push(p);
       continue;
     }
+    // a language with no word spaces (kit/i18n.ts): break between characters, or at the spaces its translator marked
+    if (solidScript() && hasCJK(p)) {
+      out.push(...wrapSolid(p, (x) => inkWidth(c, x), maxW));
+      continue;
+    }
     const words = p.split(/ +/).filter(Boolean);
     let line = '';
     for (const w of words) {
@@ -132,7 +138,8 @@ function wrap(c: CanvasRenderingContext2D, text: string, maxW: number, noWrap: b
 
 /** lay `text` into `box`; never draws. Use drawFitted() or the returned lines. */
 export function fitText(c: CanvasRenderingContext2D, text: string, box: FitBox, o: FitOptions): FitResult {
-  const s = o.upper ? text.toUpperCase() : text;
+  const whole = i18nFit(text, box, o);
+  const s = o.upper ? whole.toUpperCase() : whole;
   const pad = o.padding ?? Math.round(Math.min(box.w, box.h) * 0.04);
   const slant = o.italic ? 0.06 : 0;
   const innerW = box.w - pad * 2;

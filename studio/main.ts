@@ -4,6 +4,7 @@ import { loadVideo, type LoadedVideo } from '../src/motion/video.ts';
 import { VIDEOS } from '../src/videos/index.ts';
 import { MODEL_MISSES } from '../src/cinema/kit/models.ts';
 import { installTextAudit } from '../src/cinema/kit/fit.ts';
+import { initFilmI18n } from '../src/cinema/kit/i18n.ts';
 
 // Studio: live preview + scrubbing for development, and the deterministic
 // render target for headless export (?mode=render&w=1920&h=1080).
@@ -137,6 +138,8 @@ async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
 
 async function boot() {
   await loadFonts('/fonts/');
+  // ?lang=<id>: the film in another language, every word on screen (before any film module loads); English: nothing
+  await initFilmI18n(videoId);
   const labName = q.get('lab');
   if (labName) return bootLab(labName);
   const any = (await VIDEOS[videoId]()) as unknown as { kind?: string };

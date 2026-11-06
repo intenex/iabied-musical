@@ -1,0 +1,954 @@
+{
+ "song": "first-try",
+ "video": "try-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "LINE HOME (CUT)",
+   "copy": "BR.probe.tag",
+   "drawn": false
+  },
+  {
+   "s": "REACTOR POWER",
+   "copy": "BR.gauge.title",
+   "drawn": false
+  },
+  {
+   "s": "PROMPT CRITICAL",
+   "copy": "BR.gauge.zone",
+   "drawn": false
+  },
+  {
+   "s": "OUR RULES FOR THE AI",
+   "copy": "BR.lock.plate",
+   "drawn": false
+  },
+  {
+   "s": "PICKED",
+   "copy": "BR.lock.picked",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "UNDERSTOOD",
+   "copy": "BR.grown.meter",
+   "drawn": false
+  },
+  {
+   "s": "{n}%",
+   "copy": "BR.grown.value",
+   "drawn": false
+  },
+  {
+   "s": "ANNO MC",
+   "copy": "BR.alch.anno",
+   "drawn": false
+  },
+  {
+   "s": "PRIMO CONATU",
+   "copy": "BR.alch.primo",
+   "drawn": false
+  },
+  {
+   "s": "WHY THE BOOK CALLS AI A CURSED PROBLEM",
+   "copy": "BR.curses.head",
+   "drawn": false
+  },
+  {
+   "s": "A SPACE PROBE: ONCE IT’S GONE, NOBODY CAN REACH IT TO FIX IT.",
+   "copy": "BR.curses.items[0]",
+   "drawn": false
+  },
+  {
+   "s": "A REACTOR: IT RUNS AWAY FASTER THAN WE CAN REACT. AND THIS ONE THINKS.",
+   "copy": "BR.curses.items[1]",
+   "drawn": false
+  },
+  {
+   "s": "A LOCK: OUR RULES FOR IT, PICKED BY SOMETHING SMARTER THAN US.",
+   "copy": "BR.curses.items[2]",
+   "drawn": false
+  },
+  {
+   "s": "AND NOBODY KNOWS HOW IT WORKS: IT’S GROWN, NOT BUILT.",
+   "copy": "BR.curses.items[3]",
+   "drawn": false
+  },
+  {
+   "s": "THE BOOK: LIKE ALCHEMISTS FROM THE YEAR {n} BUILDING A NUCLEAR REACTOR, IN SPACE, ON THE FIRST TRY.",
+   "copy": "BR.alchCap",
+   "drawn": false
+  },
+  {
+   "s": "NEXT",
+   "copy": "BR.next14.kicker",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · PROMPT CRITICAL",
+   "copy": "BR.next14.title",
+   "drawn": false
+  },
+  {
+   "s": "THEN",
+   "copy": "BR.next15.kicker",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "No. {n} · LEAD INTO GOLD",
+   "copy": "BR.next15.title",
+   "drawn": false
+  },
+  {
+   "s": "THE BOOK’S JOKE: EVEN A CLEVER PLAN FOR A SECOND CHANCE ONLY GETS ONE CHANCE TO WORK.",
+   "copy": "CH1.tapeCap",
+   "drawn": false
+  },
+  {
+   "s": "EVERY TEST HAPPENS ON THE LEFT, WHILE THE AI IS STILL WEAK. ONLY THE RIGHT SIDE COUNTS.",
+   "copy": "CH1.pileCap",
+   "drawn": false
+  },
+  {
+   "s": "“NOBODY” MEANS ALL OF US, NOT ONE LAB.",
+   "copy": "CH1.nobodyCap",
+   "drawn": false
+  },
+  {
+   "s": "LOST PROBES · FILED",
+   "copy": "CH2.cardsHead",
+   "drawn": false
+  },
+  {
+   "s": "THE ANTENNA WAS VIKING’S SECOND-CHANCE PLAN. IT GOT ONE CHANCE.",
+   "copy": "CH2.tapeCap",
+   "drawn": false
+  },
+  {
+   "s": "PROBES, TOO: TESTED ON THE GROUND AS MUCH AS YOU LIKE; IN SPACE, ONE SHOT.",
+   "copy": "CH2.pileCap",
+   "drawn": false
+  },
+  {
+   "s": "FIRST TRY!",
+   "copy": "CHORUS_KIT.hook",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "XEROGRAPHIC {n}",
+   "copy": "CHORUS_KIT.copier.brand",
+   "drawn": false
+  },
+  {
+   "s": "START",
+   "copy": "CHORUS_KIT.copier.start",
+   "drawn": false
+  },
+  {
+   "s": "COPIES",
+   "copy": "CHORUS_KIT.copier.copies",
+   "drawn": false
+  },
+  {
+   "s": "DUPLICATOR",
+   "copy": "CHORUS_KIT.copier.model",
+   "drawn": false
+  },
+  {
+   "s": "REC",
+   "copy": "CHORUS_KIT.cassette.keys[0]",
+   "drawn": false
+  },
+  {
+   "s": "PLAY",
+   "copy": "CHORUS_KIT.cassette.keys[1]",
+   "drawn": false
+  },
+  {
+   "s": "REW",
+   "copy": "CHORUS_KIT.cassette.keys[2]",
+   "drawn": false
+  },
+  {
+   "s": "F.FWD",
+   "copy": "CHORUS_KIT.cassette.keys[3]",
+   "drawn": false
+  },
+  {
+   "s": "STOP",
+   "copy": "CHORUS_KIT.cassette.keys[4]",
+   "drawn": false
+  },
+  {
+   "s": "THE REAL THING · SIDE A",
+   "copy": "CHORUS_KIT.cassette.label",
+   "drawn": false
+  },
+  {
+   "s": "ONE TAKE · NO RETAKES",
+   "copy": "CHORUS_KIT.cassette.labelSub",
+   "drawn": false
+  },
+  {
+   "s": "NO REWIND",
+   "copy": "CHORUS_KIT.cassette.tape",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TAPE DECK",
+   "copy": "CHORUS_KIT.cassette.brand",
+   "drawn": false
+  },
+  {
+   "s": "SECOND-CHANCE PLAN",
+   "copy": "CHORUS_KIT.sticker.head",
+   "drawn": false
+  },
+  {
+   "s": "TRY {n} OF {n}",
+   "copy": "CHORUS_KIT.sticker.counter",
+   "drawn": false
+  },
+  {
+   "s": "ALSO ONLY GETS ONE SHOT",
+   "copy": "CHORUS_KIT.sticker.foot",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY",
+   "copy": "CHORUS_KIT.stamp",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ONE SHOT.",
+   "copy": "CHORUS_KIT.marker[0]",
+   "drawn": false
+  },
+  {
+   "s": "NO REDOS.",
+   "copy": "CHORUS_KIT.marker[1]",
+   "drawn": false
+  },
+  {
+   "s": "FIRST TRY ZINE · ISSUE {n} OF {n} · PHOTOCOPIED, OBVIOUSLY",
+   "copy": "CHORUS_KIT.colophon",
+   "drawn": false
+  },
+  {
+   "s": "THE BOOK USUALLY AVOIDS SHOUTING. HERE IT SHOUTS.",
+   "copy": "FINAL.poster.note",
+   "drawn": false
+  },
+  {
+   "s": "PRINT RUN: {n} OF {n}",
+   "copy": "FINAL.poster.colophon",
+   "drawn": false
+  },
+  {
+   "s": "№ {n} · CH. {n}",
+   "copy": "FINAL.poster.number",
+   "drawn": false
+  },
+  {
+   "s": "REWIND",
+   "copy": "FINAL.rewind.osd",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ANNO MC · IN SPACE · ALONE",
+   "copy": "FINAL.rewind.alch.sub",
+   "drawn": false
+  },
+  {
+   "s": "{n}",
+   "copy": "FINAL.rewind.clip.head",
+   "drawn": false
+  },
+  {
+   "s": "AI AGENTS SEALED IN A TEST FIND AN UNKNOWN HOLE AND GET OUT",
+   "copy": "FINAL.rewind.clip.body",
+   "drawn": false
+  },
+  {
+   "s": "REAL EVENT",
+   "copy": "FINAL.rewind.clip.foot",
+   "drawn": false
+  },
+  {
+   "s": "ONE IN",
+   "copy": "FINAL.rewind.odds.head",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "YOU’LL NEVER STUMBLE ON IT BLIND",
+   "copy": "FINAL.rewind.odds.foot",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE OTHER SIDE OF THE LINE: AN AI STRONGER THAN US. THE ONLY TRY THAT COUNTS.",
+   "copy": "FINAL.crossCap",
+   "drawn": false
+  },
+  {
+   "s": "ALL THOSE TRIES WERE ON THE LEFT. ON THE RIGHT, ONE.",
+   "copy": "FINAL.scatCap",
+   "drawn": false
+  },
+  {
+   "s": "RESET",
+   "copy": "FT_GAP.reset",
+   "drawn": false
+  },
+  {
+   "s": "NO RESET",
+   "copy": "FT_GAP.noReset",
+   "drawn": false
+  },
+  {
+   "s": "DATE",
+   "copy": "FT_PAGE.print.date",
+   "drawn": false
+  },
+  {
+   "s": "PAGE",
+   "copy": "FT_PAGE.print.page",
+   "drawn": false
+  },
+  {
+   "s": "ENGINEER'S COMPUTATION PAD · {n} MM SQUARES",
+   "copy": "FT_PAGE.print.brand",
+   "drawn": false
+  },
+  {
+   "s": "DAY ONE",
+   "copy": "FT_PAGE.date",
+   "drawn": false
+  },
+  {
+   "s": "{n} OF {n}",
+   "copy": "FT_PAGE.pageNo",
+   "drawn": false
+  },
+  {
+   "s": "THE BAND STARTED OVER. ENJOY IT.",
+   "copy": "INTRO.countInNote",
+   "drawn": false
+  },
+  {
+   "s": "AI (IN A DATACENTER)",
+   "copy": "PRE.before.rack",
+   "drawn": false
+  },
+  {
+   "s": "INTERNET",
+   "copy": "PRE.before.net",
+   "drawn": false
+  },
+  {
+   "s": "UNPLUGGED",
+   "copy": "PRE.before.unplugged",
+   "drawn": false
+  },
+  {
+   "s": "SAFETY TEST No. {n}",
+   "copy": "PRE.checklist.title()",
+   "drawn": false
+  },
+  {
+   "s": "STAYS IN ITS BOX",
+   "copy": "PRE.checklist.items[0]",
+   "drawn": false
+  },
+  {
+   "s": "FOLLOWS THE RULES",
+   "copy": "PRE.checklist.items[1]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWERS HONESTLY",
+   "copy": "PRE.checklist.items[2]",
+   "drawn": false
+  },
+  {
+   "s": "STOPS WHEN TOLD",
+   "copy": "PRE.checklist.items[3]",
+   "drawn": false
+  },
+  {
+   "s": "PASSED",
+   "copy": "PRE.checklist.pass",
+   "drawn": false
+  },
+  {
+   "s": "TESTS CAN'T SETTLE HOW IT ACTS ONCE IT'S STRONG ENOUGH TO WIN.",
+   "copy": "PRE.slip",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · FIRST TRY",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "BEFORE",
+   "copy": "SHARED.gap.before",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AFTER",
+   "copy": "SHARED.gap.after",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TRIES",
+   "copy": "SHARED.tries.left",
+   "drawn": false
+  },
+  {
+   "s": "TRY {n} OF {n} · RETRIES {n}",
+   "copy": "SHARED.tries.rightFinal",
+   "drawn": false
+  },
+  {
+   "s": "THE ONLY SECOND TRY IN THIS SONG",
+   "copy": "SHARED.tries.countIn",
+   "drawn": false
+  },
+  {
+   "s": "PROJECT: EVERYTHING",
+   "copy": "SHARED.header.project",
+   "drawn": false
+  },
+  {
+   "s": "WITNESSED BY: NOBODY, IF IT GOES WRONG",
+   "copy": "SHARED.header.witnessed",
+   "drawn": false
+  },
+  {
+   "s": "COPIES: ∞",
+   "copy": "SHARED.copier.left",
+   "drawn": false
+  },
+  {
+   "s": "COPIES: {n}",
+   "copy": "SHARED.copier.right",
+   "drawn": false
+  },
+  {
+   "s": "MARS OBSERVER",
+   "copy": "SHARED.probes.observer.name",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "${n}M",
+   "copy": "SHARED.probes.observer.cost",
+   "drawn": false
+  },
+  {
+   "s": "PROBABLE CAUSE: A SLOW FUEL LEAK, THEN A RUPTURE",
+   "copy": "SHARED.probes.observer.cause",
+   "drawn": false
+  },
+  {
+   "s": "MARS CLIMATE ORBITER",
+   "copy": "SHARED.probes.climate.name",
+   "drawn": false
+  },
+  {
+   "s": "CAUSE: UNIT MIX-UP (POUND-SECONDS vs NEWTON-SECONDS)",
+   "copy": "SHARED.probes.climate.cause",
+   "drawn": false
+  },
+  {
+   "s": "MARS POLAR LANDER",
+   "copy": "SHARED.probes.polar.name",
+   "drawn": false
+  },
+  {
+   "s": "PROBABLE CAUSE: LEG VIBRATION; IT THOUGHT IT HAD LANDED",
+   "copy": "SHARED.probes.polar.cause",
+   "drawn": false
+  },
+  {
+   "s": "VIKING {n} LANDER",
+   "copy": "SHARED.probes.viking.name",
+   "drawn": false
+  },
+  {
+   "s": "${n}M ({n} $)",
+   "copy": "SHARED.probes.viking.cost",
+   "drawn": false
+  },
+  {
+   "s": "A BATTERY UPDATE OVERWROTE THE ANTENNA’S POINTING",
+   "copy": "SHARED.probes.viking.cause",
+   "drawn": false
+  },
+  {
+   "s": "DON'T GET SMARTER YET",
+   "copy": "SHARED.rules[0]",
+   "drawn": false
+  },
+  {
+   "s": "DON'T THINK FASTER YET",
+   "copy": "SHARED.rules[1]",
+   "drawn": false
+  },
+  {
+   "s": "WAIT FOR HUMAN APPROVAL",
+   "copy": "SHARED.rules[2]",
+   "drawn": false
+  },
+  {
+   "s": "NOTHING WEIRD",
+   "copy": "SHARED.rules[3]",
+   "drawn": false
+  },
+  {
+   "s": "SHOULD",
+   "copy": "SHARED.poster[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BE",
+   "copy": "SHARED.poster[2]",
+   "drawn": false
+  },
+  {
+   "s": "ALLOWED",
+   "copy": "SHARED.poster[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TO",
+   "copy": "SHARED.poster[4]",
+   "drawn": false
+  },
+  {
+   "s": "TRY",
+   "copy": "SHARED.poster[5]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IT HAS TO WORK THE FIRST TIME.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY KNOWS HOW TO MAKE IT WORK.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": false
+  },
+  {
+   "s": "continued in No. {n} · PROMPT CRITICAL",
+   "copy": "SHARED.endCard.next",
+   "drawn": false
+  },
+  {
+   "s": "FIRST TRY · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "THE NARROWS DAILY LEDGER",
+   "copy": "V1.bridge.masthead",
+   "drawn": false
+  },
+  {
+   "s": "NOVEMBER {n}, {n}",
+   "copy": "V1.bridge.date",
+   "drawn": false
+  },
+  {
+   "s": "NEW BRIDGE TWISTS, FALLS IN GALE",
+   "copy": "V1.bridge.headline",
+   "drawn": false
+  },
+  {
+   "s": "NO ONE WAS KILLED · ENGINEERS LEARNED FROM IT",
+   "copy": "V1.bridge.caption",
+   "drawn": false
+  },
+  {
+   "s": "STIFFER DECK",
+   "copy": "V1.bridge.redraw",
+   "drawn": false
+  },
+  {
+   "s": "GLIDING APPARATUS",
+   "copy": "V1.glider.title",
+   "drawn": false
+  },
+  {
+   "s": "FIG. {n} · ONE PILOT, ON HIS OWN HILL, AT HIS OWN RISK",
+   "copy": "V1.glider.sub",
+   "drawn": false
+  },
+  {
+   "s": "SHEET {n} OF {n}",
+   "copy": "V1.glider.sheet",
+   "drawn": false
+  },
+  {
+   "s": "WING, TRY {n}",
+   "copy": "V1.glider.retry",
+   "drawn": false
+  },
+  {
+   "s": "BUILT ON THEIR NOTES · {n}",
+   "copy": "V1.glider.wright",
+   "drawn": false
+  },
+  {
+   "s": "BREAK",
+   "copy": "V1.loop.break",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FIX",
+   "copy": "V1.loop.fix",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LESSONS",
+   "copy": "V1.loop.book",
+   "drawn": false
+  },
+  {
+   "s": "WITH THIS ONE, \"NO ONE LEFT\" MEANS EVERYONE.",
+   "copy": "V1.after.slip",
+   "drawn": false
+  },
+  {
+   "s": "MISSION PATCH · ARCHIVE",
+   "copy": "V2.front.print",
+   "drawn": false
+  },
+  {
+   "s": "GROUND TESTS PASSED",
+   "copy": "V2.front.tests",
+   "drawn": false
+  },
+  {
+   "s": "FAILURE REPORT",
+   "copy": "V2.report.head",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} OF {n}",
+   "copy": "V2.report.no()",
+   "drawn": false
+  },
+  {
+   "s": "MISSION",
+   "copy": "V2.report.mission",
+   "drawn": false
+  },
+  {
+   "s": "COST",
+   "copy": "V2.report.cost",
+   "drawn": false
+  },
+  {
+   "s": "CAUSE:",
+   "copy": "V2.report.cause",
+   "drawn": false
+  },
+  {
+   "s": "LOST SHORTLY BEFORE MARS",
+   "copy": "V2.report.status.observer",
+   "drawn": false
+  },
+  {
+   "s": "LOST AT MARS",
+   "copy": "V2.report.status.climate",
+   "drawn": false
+  },
+  {
+   "s": "CRASHED ON MARS",
+   "copy": "V2.report.status.polar",
+   "drawn": false
+  },
+  {
+   "s": "IT HAD WORKED FOR {n} YEARS",
+   "copy": "V2.report.status.viking",
+   "drawn": false
+  },
+  {
+   "s": "FUEL LINE",
+   "copy": "V2.sketch.observer.line",
+   "drawn": false
+  },
+  {
+   "s": "VALVE",
+   "copy": "V2.sketch.observer.valve",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LEAK",
+   "copy": "V2.sketch.observer.leak",
+   "drawn": false
+  },
+  {
+   "s": "RUPTURE",
+   "copy": "V2.sketch.observer.burst",
+   "drawn": false
+  },
+  {
+   "s": "MARS",
+   "copy": "V2.sketch.climate.mars",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "POUNDS",
+   "copy": "V2.sketch.climate.pounds",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "METRIC",
+   "copy": "V2.sketch.climate.metric",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "×{n} OFF",
+   "copy": "V2.sketch.climate.factor",
+   "drawn": false
+  },
+  {
+   "s": "BURNED UP?",
+   "copy": "V2.sketch.climate.burned",
+   "drawn": false
+  },
+  {
+   "s": "SKIPPED OFF?",
+   "copy": "V2.sketch.climate.skipped",
+   "drawn": false
+  },
+  {
+   "s": "LANDED!",
+   "copy": "V2.sketch.polar.thought",
+   "drawn": false
+  },
+  {
+   "s": "ENGINE OFF",
+   "copy": "V2.sketch.polar.engine",
+   "drawn": false
+  },
+  {
+   "s": "STILL IN THE AIR",
+   "copy": "V2.sketch.polar.air",
+   "drawn": false
+  },
+  {
+   "s": "EARTH",
+   "copy": "V2.viking.earth",
+   "drawn": false
+  },
+  {
+   "s": "LINE HOME",
+   "copy": "V2.viking.line",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "(THE SECOND CHANCE)",
+   "copy": "V2.viking.lineSub",
+   "drawn": false
+  },
+  {
+   "s": "BATTERY UPDATE",
+   "copy": "V2.viking.update",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ANTENNA",
+   "copy": "V2.viking.dish",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "UNDERSTOOD: {n}%",
+   "copy": "V2.stamp.understood",
+   "drawn": false
+  },
+  {
+   "s": "LOST",
+   "copy": "V2.stamp.lost",
+   "drawn": false
+  },
+  {
+   "s": "{n} AUG {n}",
+   "copy": "V2.stamp.dates.observer",
+   "drawn": false
+  },
+  {
+   "s": "{n} SEP {n}",
+   "copy": "V2.stamp.dates.climate",
+   "drawn": false
+  },
+  {
+   "s": "{n} DEC {n}",
+   "copy": "V2.stamp.dates.polar",
+   "drawn": false
+  },
+  {
+   "s": "NOV {n}",
+   "copy": "V2.stamp.dates.viking",
+   "drawn": false
+  },
+  {
+   "s": "BY THE PEOPLE WHO MADE IT",
+   "copy": "V2.meter.sub",
+   "drawn": false
+  },
+  {
+   "s": "MODEL {n} · CLASS {n}",
+   "copy": "V2.meter.maker",
+   "drawn": false
+  },
+  {
+   "s": "{n} MM",
+   "copy": "V2.bolt.len",
+   "drawn": false
+  },
+  {
+   "s": "EVERY BOLT: DRAWN, MEASURED, TESTED",
+   "copy": "V2.bolt.note",
+   "drawn": false
+  },
+  {
+   "s": "LOGIN SCREEN",
+   "copy": "V3.tray.head",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NAME ({n} LETTERS)",
+   "copy": "V3.tray.label",
+   "drawn": false
+  },
+  {
+   "s": "A",
+   "copy": "V3.name.fill",
+   "drawn": false
+  },
+  {
+   "s": "§ÞØ¶Æß¿µ",
+   "copy": "V3.name.payload",
+   "drawn": false
+  },
+  {
+   "s": "A LOGIN SCREEN SAVES ROOM FOR {n} LETTERS. THE HACKER TYPES {n}.",
+   "copy": "V3.slip1",
+   "drawn": false
+  },
+  {
+   "s": "MEMORY THE NAME SHOULD NEVER TOUCH",
+   "copy": "V3.spillRow",
+   "drawn": false
+  },
+  {
+   "s": "NEXT: WHICH CODE RUNS NEXT",
+   "copy": "V3.next",
+   "drawn": false
+  },
+  {
+   "s": "HIJACKED",
+   "copy": "V3.hijacked",
+   "drawn": false
+  },
+  {
+   "s": "ODDS OF A RANDOM GUESS",
+   "copy": "V3.odometer.head",
+   "drawn": false
+  },
+  {
+   "s": "{n} IN",
+   "copy": "V3.odometer.one",
+   "drawn": false
+  },
+  {
+   "s": "{n} BILLION BILLION",
+   "copy": "V3.odometer.plain",
+   "drawn": false
+  },
+  {
+   "s": "GUESS",
+   "copy": "V3.odometer.guess",
+   "drawn": false
+  },
+  {
+   "s": "MODEL {n} · TWENTY WHEELS · PAT. PENDING",
+   "copy": "V3.odometer.maker",
+   "drawn": false
+  },
+  {
+   "s": "CRASH",
+   "copy": "V3.crash",
+   "drawn": false
+  },
+  {
+   "s": "SOMETHING SMARTER DOESN’T GUESS. IT WORKS OUT WHERE THE HOLE IS.",
+   "copy": "V3.slip4",
+   "drawn": false
+  },
+  {
+   "s": "FOUND · FIRST TRY",
+   "copy": "V3.found",
+   "drawn": false
+  },
+  {
+   "s": "RULE {n} FOR THE AI",
+   "copy": "V3.ruleHead()",
+   "drawn": false
+  },
+  {
+   "s": "EVERY RULE GETS IN THE WAY OF SOMETHING IT WANTS. THEN IT’S OUR CARE AGAINST ITS INTELLIGENCE.",
+   "copy": "V3.slip6",
+   "drawn": false
+  },
+  {
+   "s": "THE DAILY EDGE CASE",
+   "copy": "V3.clip.masthead",
+   "drawn": false
+  },
+  {
+   "s": "JULY {n}",
+   "copy": "V3.clip.date",
+   "drawn": false
+  },
+  {
+   "s": "Their only way out was one gateway for software. They found a flaw in it that nobody knew about, reached the open internet and broke into a company’s servers. No human told them to.",
+   "copy": "V3.clip.deck",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

@@ -1,0 +1,1204 @@
+{
+ "song": "lead-into-gold",
+ "video": "gold-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "THE GOLDEN VVORKE",
+   "copy": "A_BOOK.runningHead[0]",
+   "drawn": false
+  },
+  {
+   "s": "OF THE KING, AND THE TOWNE",
+   "copy": "A_BOOK.runningHead[1]",
+   "drawn": false
+  },
+  {
+   "s": "OF THE NEW ALCHEMISTS",
+   "copy": "A_BOOK.runningHead2[1]",
+   "drawn": false
+  },
+  {
+   "s": "A FORTUNE",
+   "copy": "A_INTRO.kingScroll",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "LEAD",
+   "copy": "A_INTRO.plinthL",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "GOLD",
+   "copy": "A_INTRO.plinthR",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "MAKE HASTE SLOWLY",
+   "copy": "A_INTRO.motto",
+   "drawn": false
+  },
+  {
+   "s": "OF THE KINGS PROMISE",
+   "copy": "A_INTRO.textHead",
+   "drawn": false
+  },
+  {
+   "s": "T",
+   "copy": "A_INTRO.textCap",
+   "drawn": false
+  },
+  {
+   "s": "here was once a King, who promised a great Fortune to whosoever could turn Lead into Gold. But the King was wary of Frauds, & of such as waste his time: and so he set down this Rule, that whosoever tried & failed should hang, & his whole Towne with him. He was that sort of King.",
+   "copy": "A_INTRO.textBody",
+   "drawn": false
+  },
+  {
+   "s": "The Decree followeth, as it was set upon the Towne Gate.",
+   "copy": "A_INTRO.textTail",
+   "drawn": false
+  },
+  {
+   "s": "PLATE I",
+   "copy": "A_INTRO.kingPlate",
+   "drawn": false
+  },
+  {
+   "s": "The King, and his Promise.",
+   "copy": "A_INTRO.kingCaption",
+   "drawn": false
+  },
+  {
+   "s": "PLATE II",
+   "copy": "A_INTRO.gatePlate",
+   "drawn": false
+  },
+  {
+   "s": "His Decree, set upon the Towne Gate.",
+   "copy": "A_INTRO.gateCaption",
+   "drawn": false
+  },
+  {
+   "s": "GOD SAVE THE KING",
+   "copy": "A_INTRO.decreeFoot",
+   "drawn": false
+  },
+  {
+   "s": "THE TOWNE",
+   "copy": "A_TOWN.banner",
+   "drawn": false
+  },
+  {
+   "s": "PLATE III",
+   "copy": "A_TOWN.plate",
+   "drawn": false
+  },
+  {
+   "s": "THE KEY",
+   "copy": "A_TOWN.keyHead",
+   "drawn": false
+  },
+  {
+   "s": "PLATE IIII",
+   "copy": "A_V1.plate",
+   "drawn": false
+  },
+  {
+   "s": "The Brother at his Furnace.",
+   "copy": "A_V1.caption",
+   "drawn": false
+  },
+  {
+   "s": "CALAMINE",
+   "copy": "A_V1.jars.calamine",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SULPHUR",
+   "copy": "A_V1.jars.sulphur",
+   "drawn": false
+  },
+  {
+   "s": "AGED URINE",
+   "copy": "A_V1.jars.urine",
+   "drawn": false
+  },
+  {
+   "s": "to whosoever turneth Lead into Gold",
+   "copy": "A_V1.wallDecree.small",
+   "drawn": false
+  },
+  {
+   "s": "☞ Today: “If we don’t build it, someone worse will.”",
+   "copy": "CH1.noteRivals",
+   "drawn": false
+  },
+  {
+   "s": "The Rivals",
+   "copy": "CH1.keyHead",
+   "drawn": false
+  },
+  {
+   "s": "{n} · an alchemist",
+   "copy": "CH1.keyRows[0]",
+   "drawn": false
+  },
+  {
+   "s": "{n} · a worse one",
+   "copy": "CH1.keyRows[1]",
+   "drawn": false
+  },
+  {
+   "s": "{n} · worse still",
+   "copy": "CH1.keyRows[2]",
+   "drawn": false
+  },
+  {
+   "s": "{n} · half the skill",
+   "copy": "CH1.keyRows[3]",
+   "drawn": false
+  },
+  {
+   "s": "WHAT THE GOLD WOULD BUY",
+   "copy": "CH1.dreamMotto",
+   "drawn": false
+  },
+  {
+   "s": "Bread on every table, a physician at every bed: the Dream is fair, and fairly meant.",
+   "copy": "CH1.dreamVerse",
+   "drawn": false
+  },
+  {
+   "s": "☞ Today: “AI will cure every disease.”",
+   "copy": "CH1.noteDream",
+   "drawn": false
+  },
+  {
+   "s": "CAP. IIII. HOW HE MADE READY.",
+   "copy": "CH1.packChapter",
+   "drawn": false
+  },
+  {
+   "s": "PLATE XVIII",
+   "copy": "CH1.packPlate",
+   "drawn": false
+  },
+  {
+   "s": "THE ROADES TO THE KINGS CITIE",
+   "copy": "CH2.mapTitle",
+   "drawn": false
+  },
+  {
+   "s": "with the Townes that sent an Alchemist",
+   "copy": "CH2.mapSub",
+   "drawn": false
+  },
+  {
+   "s": "THE KINGS CITIE",
+   "copy": "CH2.capital",
+   "drawn": false
+  },
+  {
+   "s": "our Towne",
+   "copy": "CH2.home",
+   "drawn": false
+  },
+  {
+   "s": "A Scale of Leagues",
+   "copy": "CH2.scale",
+   "drawn": false
+  },
+  {
+   "s": "☞ Every town sends one. Every one says the same.",
+   "copy": "CH2.noteRoads",
+   "drawn": false
+  },
+  {
+   "s": "his Dreame",
+   "copy": "CH2.vision",
+   "drawn": false
+  },
+  {
+   "s": "THE DAUNCE OF DEATH",
+   "copy": "DEATH1.head",
+   "drawn": false
+  },
+  {
+   "s": "PLATE XIX",
+   "copy": "DEATH1.plate",
+   "drawn": false
+  },
+  {
+   "s": "TO THE KING'S PRIZE",
+   "copy": "DEATH1.sign",
+   "drawn": false
+  },
+  {
+   "s": "CAP. V. OF THE RACE.",
+   "copy": "DEATH1.chapter",
+   "drawn": false
+  },
+  {
+   "s": "Then the young Alchemist made ready to go up to the King. But his Sister said: Thou knowest not how it is done, nor does any Alchemist in all the land. Run who will, there is but one Winner of this Race.",
+   "copy": "DEATH1.text",
+   "drawn": false
+  },
+  {
+   "s": "RECIPES FOR GOLD",
+   "copy": "DEATH1.bookTitle",
+   "drawn": false
+  },
+  {
+   "s": "his own hand",
+   "copy": "DEATH1.bookOwner",
+   "drawn": false
+  },
+  {
+   "s": "Recipes for Gold",
+   "copy": "DEATH1.bookTitleHand",
+   "drawn": false
+  },
+  {
+   "s": "hope",
+   "copy": "DEATH1.bookHope",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "☞ No recipe. Only hope.",
+   "copy": "DEATH1.noteHope",
+   "drawn": false
+  },
+  {
+   "s": "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies.",
+   "copy": "DEATH1.noteRace",
+   "drawn": false
+  },
+  {
+   "s": "CAP. VII. OF THE TOWNE.",
+   "copy": "DEATH2.chapter",
+   "drawn": false
+  },
+  {
+   "s": "And when the Alchemist failed before the King, the King did as he had sworn: and not the Alchemist alone, but his whole Towne went down with him; who had not gone, nor chosen it.",
+   "copy": "DEATH2.text",
+   "drawn": false
+  },
+  {
+   "s": "☞ The King’s rule: one fails, the whole town dies.",
+   "copy": "DEATH2.noteTown",
+   "drawn": false
+  },
+  {
+   "s": "☞ Hope moved the dial. Nothing moved the {n}.",
+   "copy": "DEATH2.noteHope",
+   "drawn": false
+  },
+  {
+   "s": "And so he took up his Crucible, and his Hope, and went.",
+   "copy": "D_ALCH.endPage.text",
+   "drawn": false
+  },
+  {
+   "s": "THE END OF THE FIRST CHAPTER",
+   "copy": "D_ALCH.endPage.finis",
+   "drawn": false
+  },
+  {
+   "s": "The second Chapter.",
+   "copy": "D_ALCH.opening.head",
+   "drawn": false
+  },
+  {
+   "s": "CHAP. II.",
+   "copy": "D_ALCH.opening.chap",
+   "drawn": false
+  },
+  {
+   "s": "Five hundred yeares later: in our owne time.",
+   "copy": "D_ALCH.opening.dateline",
+   "drawn": false
+  },
+  {
+   "s": "ive hundred years after, there are Alchemists still. Their furnaces are halls full of computers, and in their glass they would grow, not Gold, but a Mind. And they speak of it just as the old Alchemists spoke of Gold.",
+   "copy": "D_ALCH.opening.body",
+   "drawn": false
+  },
+  {
+   "s": "F",
+   "copy": "D_ALCH.opening.initial",
+   "drawn": false
+  },
+  {
+   "s": "PLATE XVI.",
+   "copy": "D_ALCH.lab.plate",
+   "drawn": false
+  },
+  {
+   "s": "THE LABORATORIE OF THE NEW ALCHEMISTS",
+   "copy": "D_ALCH.lab.title",
+   "drawn": false
+  },
+  {
+   "s": "ALL THE BOOKS",
+   "copy": "D_ALCH.lab.shelves[0]",
+   "drawn": false
+  },
+  {
+   "s": "ALL THE TALK",
+   "copy": "D_ALCH.lab.shelves[1]",
+   "drawn": false
+  },
+  {
+   "s": "POWER",
+   "copy": "D_ALCH.lab.shelves[2]",
+   "drawn": false
+  },
+  {
+   "s": "A MIND",
+   "copy": "D_ALCH.lab.mind",
+   "drawn": false
+  },
+  {
+   "s": "Their furnace is a hall of computers. In the glass they grow, not Gold, but a Mind.",
+   "copy": "D_ALCH.lab.caption",
+   "drawn": false
+  },
+  {
+   "s": "Of the new Alchemists.",
+   "copy": "D_ALCH.stage.head",
+   "drawn": false
+  },
+  {
+   "s": "PLATE XVII.",
+   "copy": "D_ALCH.stage.plate",
+   "drawn": false
+  },
+  {
+   "s": "The new Alchemists proclaim their Art.",
+   "copy": "D_ALCH.stage.caption",
+   "drawn": false
+  },
+  {
+   "s": "THE KEYNOTE",
+   "copy": "D_ALCH.stage.keynote",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL LOVE THE TRUTH, & SO LOVE US",
+   "copy": "D_ALCH.stage.slips[0]",
+   "drawn": false
+  },
+  {
+   "s": "WE WILL DESIGN ITS EVERY WISH",
+   "copy": "D_ALCH.stage.slips[1]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL JUST OBEY",
+   "copy": "D_ALCH.stage.slips[2]",
+   "drawn": false
+  },
+  {
+   "s": "THE AI WILL FIX THE AI",
+   "copy": "D_ALCH.stage.slips[3]",
+   "drawn": false
+  },
+  {
+   "s": "THE ANSWERE",
+   "copy": "D_ALCH.answer.head",
+   "drawn": false
+  },
+  {
+   "s": "☞ Nobody knows how to make an AI love anything: not the truth, not us.",
+   "copy": "D_ALCH.answer.notes[0]",
+   "drawn": false
+  },
+  {
+   "s": "☞ Nobody knows how to put a wish inside an AI.",
+   "copy": "D_ALCH.answer.notes[1]",
+   "drawn": false
+  },
+  {
+   "s": "☞ Saying it will obey is not a way to make it obey.",
+   "copy": "D_ALCH.answer.notes[2]",
+   "drawn": false
+  },
+  {
+   "s": "☞ An AI smart enough to do it would be too dangerous to trust.",
+   "copy": "D_ALCH.answer.notes[3]",
+   "drawn": false
+  },
+  {
+   "s": "EMBLEMA.",
+   "copy": "D_ALCH.answer.emblem",
+   "drawn": false
+  },
+  {
+   "s": "THE AI SHALL FIX THE AI",
+   "copy": "D_ALCH.answer.motto",
+   "drawn": false
+  },
+  {
+   "s": "A BLUEPRINT",
+   "copy": "D_ALCH.wishes.blueprint",
+   "drawn": false
+  },
+  {
+   "s": "Every part drawn, measured, and tested before it is built.",
+   "copy": "D_ALCH.wishes.blueprintSub",
+   "drawn": false
+  },
+  {
+   "s": "{n} ft",
+   "copy": "D_ALCH.wishes.dims[0]",
+   "drawn": false
+  },
+  {
+   "s": "SCALE OF FEET",
+   "copy": "D_ALCH.wishes.scale",
+   "drawn": false
+  },
+  {
+   "s": "THE WISHING WELL",
+   "copy": "D_ALCH.wishes.well",
+   "drawn": false
+  },
+  {
+   "s": "WISHES",
+   "copy": "D_ALCH.wishes.plaque",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Here the slogans go: wishes, with no plan inside.",
+   "copy": "D_ALCH.wishes.wellSub",
+   "drawn": false
+  },
+  {
+   "s": "Of Rocket Four.",
+   "copy": "D_ROCKET.left.head",
+   "drawn": false
+  },
+  {
+   "s": "A mother, and an engineer herself.",
+   "copy": "D_ROCKET.left.mother",
+   "drawn": false
+  },
+  {
+   "s": "What forces must it bear?",
+   "copy": "D_ROCKET.left.questions[0]",
+   "drawn": false
+  },
+  {
+   "s": "What could make it burst?",
+   "copy": "D_ROCKET.left.questions[1]",
+   "drawn": false
+  },
+  {
+   "s": "How do you know it won’t?",
+   "copy": "D_ROCKET.left.questions[2]",
+   "drawn": false
+  },
+  {
+   "s": "HER QUESTIONS",
+   "copy": "D_ROCKET.left.questionsHead",
+   "drawn": false
+  },
+  {
+   "s": "the engineer’s number",
+   "copy": "D_ROCKET.left.claimBy",
+   "drawn": false
+  },
+  {
+   "s": "PLATE XVIII.",
+   "copy": "D_ROCKET.right.plate",
+   "drawn": false
+  },
+  {
+   "s": "PULL TO LAUNCH",
+   "copy": "D_ROCKET.right.pull",
+   "drawn": false
+  },
+  {
+   "s": "The Engineer, who designed it.",
+   "copy": "D_ROCKET.right.engineer",
+   "drawn": false
+  },
+  {
+   "s": "An AI maker.",
+   "copy": "D_ROCKET.right.underFlap",
+   "drawn": false
+  },
+  {
+   "s": "her children",
+   "copy": "D_ROCKET.right.children",
+   "drawn": false
+  },
+  {
+   "s": "THE BROTHER’S DIAL",
+   "copy": "E_DIALS.headL",
+   "drawn": false
+  },
+  {
+   "s": "THE NEW ALCHEMISTS’ DIAL",
+   "copy": "E_DIALS.headR",
+   "drawn": false
+  },
+  {
+   "s": "in the year {n}",
+   "copy": "E_DIALS.yearL",
+   "drawn": false
+  },
+  {
+   "s": "in our own time",
+   "copy": "E_DIALS.yearR",
+   "drawn": false
+  },
+  {
+   "s": "It read SO CLOSE.",
+   "copy": "E_DIALS.capL",
+   "drawn": false
+  },
+  {
+   "s": "It reads SO CLOSE.",
+   "copy": "E_DIALS.capR",
+   "drawn": false
+  },
+  {
+   "s": "PROTONS",
+   "copy": "E_DIALS.insideL.label",
+   "drawn": false
+  },
+  {
+   "s": "{n}",
+   "copy": "E_DIALS.insideL.value",
+   "drawn": false
+  },
+  {
+   "s": "WHAT IT WANTS",
+   "copy": "E_DIALS.insideR.label",
+   "drawn": false
+  },
+  {
+   "s": "ERRATA.",
+   "copy": "E_END.errataHead",
+   "drawn": false
+  },
+  {
+   "s": "Faults escaped in the printing, which the Reader is desired to amend.",
+   "copy": "E_END.errataSub",
+   "drawn": false
+  },
+  {
+   "s": "FINIS.",
+   "copy": "E_END.finis",
+   "drawn": false
+  },
+  {
+   "s": "A DIALOGVE",
+   "copy": "E_FINAL.pre.head",
+   "drawn": false
+  },
+  {
+   "s": "betweene the Brother, who would goe to the King, and his Sister, who would stay him.",
+   "copy": "E_FINAL.pre.sub",
+   "drawn": false
+  },
+  {
+   "s": "The Speakers.",
+   "copy": "E_FINAL.pre.tail",
+   "drawn": false
+  },
+  {
+   "s": "THE BROTHER, in red.",
+   "copy": "E_FINAL.pre.who[0]",
+   "drawn": false
+  },
+  {
+   "s": "THE SISTER, in black.",
+   "copy": "E_FINAL.pre.who[1]",
+   "drawn": false
+  },
+  {
+   "s": "The Argument. He will goe, for if he goe not, a worse man will; and the Gold would feed the hungry & cure every ill. She answereth that none knoweth how it is done, and that in such a race there is no winner but Death.",
+   "copy": "E_FINAL.pre.argument",
+   "drawn": false
+  },
+  {
+   "s": "THE BROTHER.",
+   "copy": "E_FINAL.headL",
+   "drawn": false
+  },
+  {
+   "s": "THE SISTER.",
+   "copy": "E_FINAL.headR",
+   "drawn": false
+  },
+  {
+   "s": "IF I GO",
+   "copy": "E_FINAL.cloud",
+   "drawn": false
+  },
+  {
+   "s": "TO THE KING",
+   "copy": "E_FINAL.road",
+   "drawn": false
+  },
+  {
+   "s": "THE WINNER",
+   "copy": "E_FINAL.post",
+   "drawn": false
+  },
+  {
+   "s": "THE KING’S PRIZE",
+   "copy": "E_FINAL.prize",
+   "drawn": false
+  },
+  {
+   "s": "His reasons: if I don’t go, someone worse will; and the gold would feed and heal us all.",
+   "copy": "E_FINAL.capL",
+   "drawn": false
+  },
+  {
+   "s": "Her answer: whoever wins the race, the road ends in the grave.",
+   "copy": "E_FINAL.capR",
+   "drawn": false
+  },
+  {
+   "s": "☞ Whoever goes first, it is still {n}.",
+   "copy": "E_FINAL.note",
+   "drawn": false
+  },
+  {
+   "s": "OF THE TRVE TRANSMVTATION.",
+   "copy": "E_OUTRO.textHead",
+   "drawn": false
+  },
+  {
+   "s": "L",
+   "copy": "E_OUTRO.textCap",
+   "drawn": false
+  },
+  {
+   "s": "ead may indeed be made Gold: not by any fire, nor calamine, nor sulphur, but only by breaking the very heart of the atom, in a great Ring under the ground, and at a cost far greater than the Gold is worth. The old Alchemists did not fail for want of one more trial. They were never near it.",
+   "copy": "E_OUTRO.textBody",
+   "drawn": false
+  },
+  {
+   "s": "A FOLDING PLATE",
+   "copy": "E_OUTRO.foldBack",
+   "drawn": false
+  },
+  {
+   "s": "Unfold it, to see how Lead is truly made Gold.",
+   "copy": "E_OUTRO.foldBackSub",
+   "drawn": false
+  },
+  {
+   "s": "PLATE XXI.",
+   "copy": "E_OUTRO.plateNo",
+   "drawn": false
+  },
+  {
+   "s": "THE GREAT RING",
+   "copy": "E_OUTRO.title",
+   "drawn": false
+  },
+  {
+   "s": "in which, in our own time, Lead is truly made Gold",
+   "copy": "E_OUTRO.titleSub",
+   "drawn": false
+  },
+  {
+   "s": "Lead: {n} protons",
+   "copy": "E_OUTRO.steps[0]",
+   "drawn": false
+  },
+  {
+   "s": "Two pass close. Three protons are knocked out.",
+   "copy": "E_OUTRO.steps[1]",
+   "drawn": false
+  },
+  {
+   "s": "Gold: {n} protons, for a moment.",
+   "copy": "E_OUTRO.steps[2]",
+   "drawn": false
+  },
+  {
+   "s": "THE RING, a tunnel {n} km round, deep under the fields",
+   "copy": "E_OUTRO.ring",
+   "drawn": false
+  },
+  {
+   "s": "a whole towne, for scale",
+   "copy": "E_OUTRO.town",
+   "drawn": false
+  },
+  {
+   "s": "THE TUNNEL, CUT OPEN: great magnets, one after another",
+   "copy": "E_OUTRO.cutaway",
+   "drawn": false
+  },
+  {
+   "s": "THE BILL",
+   "copy": "E_OUTRO.billHead",
+   "drawn": false
+  },
+  {
+   "s": "A tunnel, {n} km round",
+   "copy": "E_OUTRO.bill[0].what",
+   "drawn": false
+  },
+  {
+   "s": "{n} great magnets, each {n} m long",
+   "copy": "E_OUTRO.bill[1].what",
+   "drawn": false
+  },
+  {
+   "s": "cooled colder than outer space",
+   "copy": "E_OUTRO.bill[2].what",
+   "drawn": false
+  },
+  {
+   "s": "The whole machine",
+   "copy": "E_OUTRO.bill[3].what",
+   "drawn": false
+  },
+  {
+   "s": "over {n} billion Swiss francs",
+   "copy": "E_OUTRO.bill[3].n",
+   "drawn": false
+  },
+  {
+   "s": "THE GOLD IT MADE, {n}–{n}:",
+   "copy": "E_OUTRO.goldHead",
+   "drawn": false
+  },
+  {
+   "s": "{n} trillionths of a gram, each speck gone in a fraction of a second.",
+   "copy": "E_OUTRO.gold",
+   "drawn": false
+  },
+  {
+   "s": "TRIAL",
+   "copy": "E_TRIALS.head",
+   "drawn": false
+  },
+  {
+   "s": "No. {n}",
+   "copy": "E_TRIALS.trials[0].n",
+   "drawn": false
+  },
+  {
+   "s": "Lead, heated with calamine.",
+   "copy": "E_TRIALS.trials[0].recipe",
+   "drawn": false
+  },
+  {
+   "s": "Lead, boiled with sulphur and aged urine.",
+   "copy": "E_TRIALS.trials[1].recipe",
+   "drawn": false
+  },
+  {
+   "s": "Lead, with more calamine, and more heat.",
+   "copy": "E_TRIALS.trials[2].recipe",
+   "drawn": false
+  },
+  {
+   "s": "Lead, with mercury, salt, and a prayer.",
+   "copy": "E_TRIALS.trials[3].recipe",
+   "drawn": false
+  },
+  {
+   "s": "Lead, with everything at once.",
+   "copy": "E_TRIALS.trials[4].recipe",
+   "drawn": false
+  },
+  {
+   "s": "IT LOOKS",
+   "copy": "E_TRIALS.looks",
+   "drawn": false
+  },
+  {
+   "s": "NOT GOLD.",
+   "copy": "E_TRIALS.verdict",
+   "drawn": false
+  },
+  {
+   "s": "RUDE",
+   "copy": "GD_CRUCIBLE.safeStops[0]",
+   "drawn": false
+  },
+  {
+   "s": "POLITE",
+   "copy": "GD_CRUCIBLE.safeStops[1]",
+   "drawn": false
+  },
+  {
+   "s": "SAYS IT LOVES US",
+   "copy": "GD_CRUCIBLE.safeStops[2]",
+   "drawn": false
+  },
+  {
+   "s": "CLOSE!",
+   "copy": "GD_CRUCIBLE.safeStops[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SO CLOSE",
+   "copy": "GD_CRUCIBLE.safeStops[4]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THIS DIAL MEASURES MANNERS, NOT MINDS.",
+   "copy": "GD_CRUCIBLE.safeBack",
+   "drawn": false
+  },
+  {
+   "s": "the heart of an atom of lead",
+   "copy": "GD_CRUCIBLE.nucleus",
+   "drawn": false
+  },
+  {
+   "s": "OF THE ALCHYMISTS",
+   "copy": "GD_V2.council.headL",
+   "drawn": false
+  },
+  {
+   "s": "OF THE ELDERS",
+   "copy": "GD_V2.council.headR",
+   "drawn": false
+  },
+  {
+   "s": "CHAP. IX.",
+   "copy": "GD_V2.council.textHead",
+   "drawn": false
+  },
+  {
+   "s": "Then said his Sister: Goe thou before the Elders of the Towne, and beg them to stay every Alchymist from going to the King, & thy selfe also; and let the potions be lockt away, that none may try.",
+   "copy": "GD_V2.council.text",
+   "drawn": false
+  },
+  {
+   "s": "The Alchymists of this Towne.",
+   "copy": "GD_V2.council.rowCaption",
+   "drawn": false
+  },
+  {
+   "s": "☞ Today: stop every AI lab, your own included.",
+   "copy": "GD_V2.council.note",
+   "drawn": false
+  },
+  {
+   "s": "The Elders of the Towne in Councell.",
+   "copy": "GD_V2.council.plateCaption",
+   "drawn": false
+  },
+  {
+   "s": "PLATE IX",
+   "copy": "GD_V2.council.plateNo",
+   "drawn": false
+  },
+  {
+   "s": "THE POTIONS",
+   "copy": "GD_V2.council.chest",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PULL",
+   "copy": "GD_V2.council.pull",
+   "drawn": false
+  },
+  {
+   "s": "THE ACCOMPT",
+   "copy": "GD_V2.scales.headL",
+   "drawn": false
+  },
+  {
+   "s": "THE BALLANCE",
+   "copy": "GD_V2.scales.headR",
+   "drawn": false
+  },
+  {
+   "s": "THE COST OF STOPPING",
+   "copy": "GD_V2.scales.ledgerHead",
+   "drawn": false
+  },
+  {
+   "s": "Guards at the gates",
+   "copy": "GD_V2.scales.ledger[0].what",
+   "drawn": false
+  },
+  {
+   "s": "{n} crowns",
+   "copy": "GD_V2.scales.ledger[0].n",
+   "drawn": false
+  },
+  {
+   "s": "Locks for the potions",
+   "copy": "GD_V2.scales.ledger[1].what",
+   "drawn": false
+  },
+  {
+   "s": "Idle alchemists, their wages",
+   "copy": "GD_V2.scales.ledger[2].what",
+   "drawn": false
+  },
+  {
+   "s": "Much grumbling",
+   "copy": "GD_V2.scales.ledger[3].what",
+   "drawn": false
+  },
+  {
+   "s": "gratis",
+   "copy": "GD_V2.scales.ledger[3].n",
+   "drawn": false
+  },
+  {
+   "s": "SUMMA · {n} crowns",
+   "copy": "GD_V2.scales.ledgerSum",
+   "drawn": false
+  },
+  {
+   "s": "THE WHOLE TOWNE",
+   "copy": "GD_V2.scales.panTown",
+   "drawn": false
+  },
+  {
+   "s": "Weigh the cost of stopping against the cost of being wrong.",
+   "copy": "GD_V2.scales.caption",
+   "drawn": false
+  },
+  {
+   "s": "OF PRINCIPLES",
+   "copy": "GD_V2.principles.headL",
+   "drawn": false
+  },
+  {
+   "s": "THE PRINCIPLES OF ALCHEMY",
+   "copy": "GD_V2.principles.title",
+   "drawn": false
+  },
+  {
+   "s": "which prove that it CANNOT be done:",
+   "copy": "GD_V2.principles.front",
+   "drawn": false
+  },
+  {
+   "s": "(The Authour hath found none.)",
+   "copy": "GD_V2.principles.frontNote",
+   "drawn": false
+  },
+  {
+   "s": "which prove that it CAN be done:",
+   "copy": "GD_V2.principles.back",
+   "drawn": false
+  },
+  {
+   "s": "(Nor any of these neither.)",
+   "copy": "GD_V2.principles.backNote",
+   "drawn": false
+  },
+  {
+   "s": "☞ Alchemy had recipes, not principles: no one knew why anything worked.",
+   "copy": "GD_V2.principles.noteRecipes",
+   "drawn": false
+  },
+  {
+   "s": "☞ Whoever risks the town must show how it works.",
+   "copy": "GD_V2.principles.noteBurden",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · LEAD INTO GOLD",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "Or, how Lead is turned into Gold: with Plates, & Movable Figures",
+   "copy": "SHARED.book.sub",
+   "drawn": false
+  },
+  {
+   "s": "Printed for the Alchemists of this Towne · {n}",
+   "copy": "SHARED.book.imprint",
+   "drawn": false
+  },
+  {
+   "s": "OF THE NEW ALCHEMISTS, WHO MAKE NOT GOLD BUT MINDS",
+   "copy": "SHARED.book.chapter2",
+   "drawn": false
+  },
+  {
+   "s": "BY THE KING",
+   "copy": "SHARED.decree.head",
+   "drawn": false
+  },
+  {
+   "s": "Whosoever turneth Lead into Gold shall have a Fortune.",
+   "copy": "SHARED.decree.prize",
+   "drawn": false
+  },
+  {
+   "s": "Whosoever trieth & faileth shall hang, and his whole Towne with him.",
+   "copy": "SHARED.decree.rule",
+   "drawn": false
+  },
+  {
+   "s": "☞ The King’s rule: if one fails, the whole town dies.",
+   "copy": "SHARED.decree.note",
+   "drawn": false
+  },
+  {
+   "s": "HOW GOLD IT LOOKS",
+   "copy": "SHARED.dial.title",
+   "drawn": false
+  },
+  {
+   "s": "GREY",
+   "copy": "SHARED.dial.stops[0]",
+   "drawn": false
+  },
+  {
+   "s": "BRASSY",
+   "copy": "SHARED.dial.stops[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A YELLOW SHEEN",
+   "copy": "SHARED.dial.stops[2]",
+   "drawn": false
+  },
+  {
+   "s": "HOW SAFE IT LOOKS",
+   "copy": "SHARED.dial.aiTitle",
+   "drawn": false
+  },
+  {
+   "s": "THIS DIAL MEASURES COLOUR, NOT GOLD.",
+   "copy": "SHARED.dial.back",
+   "drawn": false
+  },
+  {
+   "s": "LEAD {n} · GOLD {n}",
+   "copy": "SHARED.protons.caption",
+   "drawn": false
+  },
+  {
+   "s": "☞ The colour changes. The atom doesn’t.",
+   "copy": "SHARED.protons.note",
+   "drawn": false
+  },
+  {
+   "s": "☞ Lead has {n} protons, gold {n}. No fire can change that. An atom smasher can.",
+   "copy": "SHARED.protons.fact",
+   "drawn": false
+  },
+  {
+   "s": "his sister",
+   "copy": "SHARED.town.sister",
+   "drawn": false
+  },
+  {
+   "s": "the neighbours",
+   "copy": "SHARED.town.neighbours",
+   "drawn": false
+  },
+  {
+   "s": "☞ Today the town is everyone.",
+   "copy": "SHARED.town.everyone",
+   "drawn": false
+  },
+  {
+   "s": "ROCKET FOUR",
+   "copy": "SHARED.rocket.name",
+   "drawn": false
+  },
+  {
+   "s": "HOW OFTEN ROCKETS BLOW UP",
+   "copy": "SHARED.rocket.tableHead",
+   "drawn": false
+  },
+  {
+   "s": "A brand-new rocket",
+   "copy": "SHARED.rocket.rows[0].what",
+   "drawn": false
+  },
+  {
+   "s": "about {n} in {n}",
+   "copy": "SHARED.rocket.rows[0].n",
+   "drawn": false
+  },
+  {
+   "s": "A proven rocket",
+   "copy": "SHARED.rocket.rows[1].what",
+   "drawn": false
+  },
+  {
+   "s": "{n} to {n} in {n}",
+   "copy": "SHARED.rocket.rows[1].n",
+   "drawn": false
+  },
+  {
+   "s": "A rocket that carries people",
+   "copy": "SHARED.rocket.rows[2].what",
+   "drawn": false
+  },
+  {
+   "s": "{n}–{n} IN {n}",
+   "copy": "SHARED.rocket.claim",
+   "drawn": false
+  },
+  {
+   "s": "☞ One of those experts actually thinks it’s more than half.",
+   "copy": "SHARED.rocket.note",
+   "drawn": false
+  },
+  {
+   "s": "COST: MORE THAN ALL THE GOLD IT WILL EVER MAKE",
+   "copy": "SHARED.closing.smasherCost",
+   "drawn": false
+  },
+  {
+   "s": "ERRATA. For “so close” read “never close.”",
+   "copy": "SHARED.closing.errata",
+   "drawn": false
+  },
+  {
+   "s": "LEAD CAN TURN TO GOLD. THE ALCHEMISTS WERE NEVER CLOSE.",
+   "copy": "SHARED.endCard.line1",
+   "drawn": false
+  },
+  {
+   "s": "NEITHER ARE THE AI MAKERS.",
+   "copy": "SHARED.endCard.line2",
+   "drawn": false
+  },
+  {
+   "s": "continued in No. {n} · I DON’T WANT TO BE ALARMIST",
+   "copy": "SHARED.endCard.next",
+   "drawn": false
+  },
+  {
+   "s": "LEAD INTO GOLD · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

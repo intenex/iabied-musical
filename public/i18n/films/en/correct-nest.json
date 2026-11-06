@@ -1,0 +1,294 @@
+{
+ "song": "correct-nest",
+ "video": "nest-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "{n}",
+   "copy": "BRIDGE.count[0]",
+   "drawn": false
+  },
+  {
+   "s": "A DATACENTER",
+   "copy": "BRIDGE.dc",
+   "drawn": false
+  },
+  {
+   "s": "a mind is growing here",
+   "copy": "BRIDGE.dcSub",
+   "drawn": false
+  },
+  {
+   "s": "NUMBERS",
+   "copy": "BRIDGE.numbersLabel",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HOPING IT’LL CARE",
+   "copy": "BRIDGE.tag[0]",
+   "drawn": false
+  },
+  {
+   "s": "≈ HOPING IT’LL COUNT STONES",
+   "copy": "BRIDGE.tag[1]",
+   "drawn": false
+  },
+  {
+   "s": "THEIR NEST",
+   "copy": "BRIDGE.theirNest",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE MIND’S OWN PATTERN",
+   "copy": "BRIDGE.mindPattern",
+   "drawn": false
+  },
+  {
+   "s": "IT COULD BE BUILT TO CARE",
+   "copy": "BRIDGE.close[0]",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY KNOWS HOW",
+   "copy": "BRIDGE.close[1]",
+   "drawn": false
+  },
+  {
+   "s": "CHORUS · SMART IS HOW YOU STEER",
+   "copy": "CHORUS.chapter[0]",
+   "drawn": false
+  },
+  {
+   "s": "CHORUS · A SKY FULL OF MINDS",
+   "copy": "CHORUS.chapter[1]",
+   "drawn": false
+  },
+  {
+   "s": "FINAL CHORUS · THE MIND GROWN FROM NUMBERS",
+   "copy": "CHORUS.chapter[2]",
+   "drawn": false
+  },
+  {
+   "s": "SMART = ENGINE",
+   "copy": "CHORUS.steer.smart",
+   "drawn": false
+  },
+  {
+   "s": "WANTS = HEADING",
+   "copy": "CHORUS.steer.wants",
+   "drawn": false
+  },
+  {
+   "s": "UNCHANGED",
+   "copy": "CHORUS.needle.held",
+   "drawn": false
+  },
+  {
+   "s": "SMART ▲",
+   "copy": "CHORUS.needle.more",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} ✓",
+   "copy": "CHORUS.name.note",
+   "drawn": false
+  },
+  {
+   "s": "KNOWS ✓ · BUILDS ✗",
+   "copy": "CHORUS.sweep.note",
+   "drawn": false
+  },
+  {
+   "s": "ITS OWN THING",
+   "copy": "CHORUS.sweep.own",
+   "drawn": false
+  },
+  {
+   "s": "OUR NEST",
+   "copy": "CHORUS.arrows.ours",
+   "drawn": false
+  },
+  {
+   "s": "SAME SMART · DIFFERENT WANTS",
+   "copy": "CHORUS.arrows.margin",
+   "drawn": false
+  },
+  {
+   "s": "A MIND GROWN FROM NUMBERS",
+   "copy": "CHORUS.grown.tag",
+   "drawn": false
+  },
+  {
+   "s": "SMART: MAX",
+   "copy": "CHORUS.grown.smart",
+   "drawn": false
+  },
+  {
+   "s": "YOUR NEST",
+   "copy": "CHORUS.grown.ours",
+   "drawn": false
+  },
+  {
+   "s": "WILL IT CARE BY DEFAULT?",
+   "copy": "CHORUS.verdict.question",
+   "drawn": false
+  },
+  {
+   "s": "EASY CALL: NO",
+   "copy": "CHORUS.verdict.label",
+   "drawn": false
+  },
+  {
+   "s": "SMART",
+   "copy": "COMPASS.smart",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WANTS",
+   "copy": "COMPASS.wants",
+   "drawn": false
+  },
+  {
+   "s": "too far for any message from Earth to reach",
+   "copy": "INTRO.far",
+   "drawn": false
+  },
+  {
+   "s": "rule: n must be prime",
+   "copy": "INTRO.rule",
+   "drawn": false
+  },
+  {
+   "s": "CORRECT NEST",
+   "copy": "INTRO.title",
+   "drawn": false
+  },
+  {
+   "s": "No. {n}",
+   "copy": "INTRO.titleNo",
+   "drawn": false
+  },
+  {
+   "s": "our Sun · that’s us",
+   "copy": "OUTRO.us",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · CORRECT NEST",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "CORRECT NEST · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "RIGHT",
+   "copy": "V1.right.word",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "¹ TRUE",
+   "copy": "V1.right.foot1.head",
+   "drawn": false
+  },
+  {
+   "s": "{n} + {n} = {n}",
+   "copy": "V1.right.foot1.text",
+   "drawn": false
+  },
+  {
+   "s": "² GOOD",
+   "copy": "V1.right.foot2.head",
+   "drawn": false
+  },
+  {
+   "s": "carrying a child out of a fire",
+   "copy": "V1.right.foot2.text",
+   "drawn": false
+  },
+  {
+   "s": "SEPTILLIONS OF STONES · CORRECT?",
+   "copy": "V1.dream.note",
+   "drawn": false
+  },
+  {
+   "s": "IS {n} STONES CORRECT?",
+   "copy": "V2.ask.q",
+   "drawn": false
+  },
+  {
+   "s": "{n} = {n} × {n}",
+   "copy": "V2.ask.answer",
+   "drawn": false
+  },
+  {
+   "s": "INCORRECT ✓",
+   "copy": "V2.ask.verdict",
+   "drawn": false
+  },
+  {
+   "s": "ANSWERED INSTANTLY",
+   "copy": "V2.ask.speed",
+   "drawn": false
+  },
+  {
+   "s": "KNOWS",
+   "copy": "V2.verdict.knows",
+   "drawn": false
+  },
+  {
+   "s": "CARES",
+   "copy": "V2.verdict.cares",
+   "drawn": false
+  },
+  {
+   "s": "LONG AGO",
+   "copy": "V3.festival.kicker",
+   "drawn": false
+  },
+  {
+   "s": "THE FESTIVAL OF NESTS",
+   "copy": "V3.festival.title",
+   "drawn": false
+  },
+  {
+   "s": "not correct",
+   "copy": "V3.grid.verdict",
+   "drawn": false
+  },
+  {
+   "s": "SMARTER EACH AGE",
+   "copy": "V3.history.smart",
+   "drawn": false
+  },
+  {
+   "s": "SAME STAR, EVERY AGE",
+   "copy": "V3.history.wants",
+   "drawn": false
+  },
+  {
+   "s": "same forecast · different destinations",
+   "copy": "V3.parting.note",
+   "drawn": false
+  },
+  {
+   "s": "{n} = ?",
+   "copy": "V3.wisdom.blur",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

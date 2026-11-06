@@ -1,0 +1,4592 @@
+{
+ "song": "hopes-and-copes",
+ "video": "hopes-3d",
+ "scanned": [
+  "landscape",
+  "portrait"
+ ],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} and {s} where s has them. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars: about how many CJK characters fit where the English fits, at the same size. fit: it wraps and shrinks inside that box (w x h px, sizes in px). keep: names or strings to leave as they are.",
+ "strings": [
+  {
+   "s": "No. {n} · HOPES & COPES",
+   "copy": "SHARED.slate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": 3
+    },
+    {
+     "section": "v1",
+     "t": 17
+    },
+    {
+     "section": "v2",
+     "t": 31
+    },
+    {
+     "section": "v3",
+     "t": 53
+    },
+    {
+     "section": "v4",
+     "t": 67
+    },
+    {
+     "section": "ch",
+     "t": 80
+    },
+    {
+     "section": "patter",
+     "t": 94
+    },
+    {
+     "section": "interlude",
+     "t": 119
+    },
+    {
+     "section": "final",
+     "t": 137
+    },
+    {
+     "section": "coda",
+     "t": 147
+    }
+   ]
+  },
+  {
+   "s": "BOTH GAIN ✓*",
+   "copy": "V2.ledger.verdict",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 39
+    }
+   ],
+   "room": {
+    "em": 6.41,
+    "chars": 6
+   }
+  },
+  {
+   "s": "(a real theorem)",
+   "copy": "V2.ledger.verdictNote",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": 39
+    }
+   ],
+   "room": {
+    "em": 6.48,
+    "chars": 6
+   }
+  },
+  {
+   "s": "each planet resized to its real mass",
+   "copy": "V4.orrery.sized",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": 70
+    }
+   ]
+  },
+  {
+   "s": "{n}% = {s}",
+   "example": "{n}% = EARTH",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": 71
+    }
+   ]
+  },
+  {
+   "s": "SAME SLIVER",
+   "copy": "V4.sameSliver",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": 76
+    }
+   ],
+   "room": {
+    "em": 5.91,
+    "chars": 6
+   }
+  },
+  {
+   "s": "HOPES & COPES RECEIVED: {n}",
+   "copy": "SHARED.tally().received",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch",
+     "t": 80
+    }
+   ],
+   "room": {
+    "em": 11.44,
+    "chars": 11
+   }
+  },
+  {
+   "s": "GRANTED: {n}",
+   "copy": "SHARED.tally().granted",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch",
+     "t": 80
+    }
+   ],
+   "room": {
+    "em": 5.92,
+    "chars": 6
+   }
+  },
+  {
+   "s": "He can afford it. He just doesn’t care about ants.",
+   "copy": "V4.why",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch",
+     "t": 80
+    }
+   ],
+   "room": {
+    "em": 21.07,
+    "chars": 21
+   }
+  },
+  {
+   "s": "HOPES & COPES RECEIVED: {n}+",
+   "copy": "SHARED.tally().received",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "ch",
+     "t": 82
+    }
+   ],
+   "room": {
+    "em": 12.56,
+    "chars": 13
+   }
+  },
+  {
+   "s": "× {n}",
+   "copy": "PATTER.readout.smartValue()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 5.59,
+    "chars": 6
+   }
+  },
+  {
+   "s": "unchanged",
+   "copy": "PATTER.readout.goodValue",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": 96
+    }
+   ],
+   "room": {
+    "em": 4.94,
+    "chars": 5
+   }
+  },
+  {
+   "s": "YOU",
+   "copy": "INTERLUDE.atomsNote.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 1.5,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "carbon · hydrogen · oxygen · nitrogen",
+   "copy": "INTERLUDE.atomsNote.value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 123
+    }
+   ],
+   "room": {
+    "em": 16.61,
+    "chars": 17
+   }
+  },
+  {
+   "s": "FACTORIES",
+   "copy": "INTERLUDE.factories.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 126
+    }
+   ],
+   "room": {
+    "em": 7.89,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "each one builds another",
+   "copy": "INTERLUDE.factories.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 126
+    }
+   ],
+   "room": {
+    "em": 10.67,
+    "chars": 11
+   }
+  },
+  {
+   "s": "a few hundred °C",
+   "copy": "INTERLUDE.thermo.factoriesAt",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 127
+    }
+   ],
+   "room": {
+    "em": 7.7,
+    "chars": 8
+   }
+  },
+  {
+   "s": "WATER BOILS",
+   "copy": "INTERLUDE.thermo.boils",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 5.11,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n} °C",
+   "copy": "INTERLUDE.thermo.boilsAt",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 128
+    }
+   ],
+   "room": {
+    "em": 2.99,
+    "chars": 3
+   }
+  },
+  {
+   "s": "NOT MALICE",
+   "copy": "INTERLUDE.caption[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 130
+    }
+   ],
+   "room": {
+    "em": 5.17,
+    "chars": 5
+   }
+  },
+  {
+   "s": "JUST HEAT",
+   "copy": "INTERLUDE.caption[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": 130
+    }
+   ],
+   "room": {
+    "em": 4.47,
+    "chars": 4
+   }
+  },
+  {
+   "s": "HOPES & COPES · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": 183
+    }
+   ],
+   "room": {
+    "em": 9.71,
+    "chars": 10
+   }
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": 183
+    }
+   ],
+   "room": {
+    "em": 40.32,
+    "chars": 40
+   }
+  },
+  {
+   "s": "HOPES & COPES",
+   "copy": "HC_WORDS.postmark.ring",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": 183
+    }
+   ],
+   "room": {
+    "em": 6.25,
+    "chars": 6
+   }
+  },
+  {
+   "s": "No. {n}",
+   "copy": "INTRO.broadside.issue",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": 183
+    }
+   ],
+   "room": {
+    "em": 4.8,
+    "chars": 5
+   }
+  },
+  {
+   "s": "TO THE SUPERINTELLIGENT MACHINE",
+   "copy": "SHARED.address.to",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 18.64,
+    "chars": 19
+   }
+  },
+  {
+   "s": "c/o THE FUTURE",
+   "copy": "SHARED.address.care",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7,
+    "chars": 7
+   }
+  },
+  {
+   "s": "HUMANITY",
+   "copy": "SHARED.address.from",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.26,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THE MACHINE",
+   "copy": "SHARED.door",
+   "drawn": true,
+   "via": "3d",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.05,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE DEBUNKER",
+   "copy": "SHARED.cast.debunker",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.89,
+    "chars": 6
+   }
+  },
+  {
+   "s": "THE CHORUS",
+   "copy": "SHARED.cast.chorus",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.92,
+    "chars": 5
+   }
+  },
+  {
+   "s": "humanity, hoping",
+   "copy": "SHARED.cast.chorusSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.67,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE THEATRE OF PROOFS",
+   "copy": "SHARED.theatre",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.79,
+    "chars": 10
+   }
+  },
+  {
+   "s": "PNEUMATIC DESPATCH",
+   "copy": "HC_WORDS.tubePlate",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.52,
+    "chars": 10
+   }
+  },
+  {
+   "s": "PROPOSITION No. {n}",
+   "copy": "HC_WORDS.kicker()",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.55,
+    "chars": 14
+   }
+  },
+  {
+   "s": "POSTAGE",
+   "copy": "HC_WORDS.postage.top",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.91,
+    "chars": 4
+   }
+  },
+  {
+   "s": "ONE PENNY",
+   "copy": "HC_WORDS.postage.value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.96,
+    "chars": 5
+   }
+  },
+  {
+   "s": "NIGHT POST",
+   "copy": "HC_WORDS.postmark.mid",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.96,
+    "chars": 4
+   }
+  },
+  {
+   "s": "HOPES & COPES RECEIVED",
+   "copy": "HC_WORDS.tally.received",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.98,
+    "chars": 10
+   }
+  },
+  {
+   "s": "GRANTED",
+   "copy": "HC_WORDS.tally.granted",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.47,
+    "chars": 3
+   }
+  },
+  {
+   "s": "she answers every letter",
+   "copy": "INTRO.debunkerSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.09,
+    "chars": 9
+   }
+  },
+  {
+   "s": "DRAMATIS PERSONAE",
+   "copy": "INTRO.castHead",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.84,
+    "chars": 12
+   }
+  },
+  {
+   "s": "THE OFFICE OF",
+   "copy": "INTRO.broadside.kicker",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.91,
+    "chars": 9
+   }
+  },
+  {
+   "s": "& COPES",
+   "copy": "INTRO.broadside.copes",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.92,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "*cope",
+   "copy": "INTRO.footnote.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3,
+    "chars": 3
+   }
+  },
+  {
+   "s": "(n.)",
+   "copy": "INTRO.footnote.pos",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.66,
+    "chars": 2
+   }
+  },
+  {
+   "s": "a comforting reason we tell ourselves when the truth is hard to swallow",
+   "copy": "INTRO.footnote.def",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "IT WILL NEED US",
+   "copy": "V1.card.hope",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.26,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "(true, for now)",
+   "copy": "V1.note",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.85,
+    "chars": 6
+   }
+  },
+  {
+   "s": "PASTURE →",
+   "copy": "V1.pasture",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.99,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "SADDLER",
+   "copy": "V1.shops[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.07,
+    "chars": 4
+   }
+  },
+  {
+   "s": "CORN & HAY",
+   "copy": "V1.shops[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.63,
+    "chars": 6
+   }
+  },
+  {
+   "s": "FARRIER",
+   "copy": "V1.shops[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.76,
+    "chars": 4
+   }
+  },
+  {
+   "s": "LIVERY STABLES",
+   "copy": "V1.shops[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.41,
+    "chars": 7
+   }
+  },
+  {
+   "s": "GLUE",
+   "copy": "V1.glue",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.98,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "HORSES",
+   "copy": "V1.timeline.before",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.31,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "PEOPLE",
+   "copy": "V1.timeline.after",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.15,
+    "chars": 3
+   }
+  },
+  {
+   "s": "NEEDED",
+   "copy": "V1.timeline.steps[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.04,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SUBSTITUTE FOUND",
+   "copy": "V1.timeline.steps[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.68,
+    "chars": 8
+   }
+  },
+  {
+   "s": "NOT NEEDED",
+   "copy": "V1.timeline.steps[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.91,
+    "chars": 5
+   }
+  },
+  {
+   "s": "horses",
+   "copy": "V1.timeline.captionsBefore[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.88,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "the motorcar",
+   "copy": "V1.timeline.captionsBefore[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.72,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "pasture",
+   "copy": "V1.timeline.captionsBefore[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.39,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "people",
+   "copy": "V1.timeline.captionsAfter[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.86,
+    "chars": 3
+   }
+  },
+  {
+   "s": "its robots",
+   "copy": "V1.timeline.captionsAfter[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.1,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "not kept",
+   "copy": "V1.timeline.captionsAfter[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.56,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SEE:",
+   "copy": "V1.verdict[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.7,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "IT WILL TRADE WITH US",
+   "copy": "V2.card.hope",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.96,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "THE LAW OF COMPARATIVE ADVANTAGE",
+   "copy": "V2.ledger.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14.1,
+    "chars": 14
+   }
+  },
+  {
+   "s": "the economists’ theorem: trade pays both sides, even the weaker one",
+   "copy": "V2.ledger.gloss",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 28.87,
+    "chars": 29
+   }
+  },
+  {
+   "s": "hours of work to make",
+   "copy": "V2.ledger.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.56,
+    "chars": 10
+   }
+  },
+  {
+   "s": "{n} BUNS",
+   "copy": "V2.ledger.cols[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.01,
+    "chars": 3
+   }
+  },
+  {
+   "s": "{n} HOTDOGS",
+   "copy": "V2.ledger.cols[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.37,
+    "chars": 4
+   }
+  },
+  {
+   "s": "LOWTECHNIA",
+   "copy": "V2.ledger.rows[0][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.78,
+    "chars": 6
+   }
+  },
+  {
+   "s": "{n} h",
+   "copy": "V2.ledger.rows[0][1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.7,
+    "chars": 2
+   }
+  },
+  {
+   "s": "HIGHTECHISTAN",
+   "copy": "V2.ledger.rows[1][0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.95,
+    "chars": 7
+   }
+  },
+  {
+   "s": "THE TRADE",
+   "copy": "V2.ledger.tradeTitle",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.94,
+    "chars": 4
+   }
+  },
+  {
+   "s": "HIGHTECHISTAN makes the hotdogs",
+   "copy": "V2.ledger.trade[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.04,
+    "chars": 16
+   }
+  },
+  {
+   "s": "LOWTECHNIA makes the buns",
+   "copy": "V2.ledger.trade[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.29,
+    "chars": 13
+   }
+  },
+  {
+   "s": "and they swap",
+   "copy": "V2.ledger.trade[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.15,
+    "chars": 6
+   }
+  },
+  {
+   "s": "*Assumes both countries go on existing.",
+   "copy": "V2.ledger.fine",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.87,
+    "chars": 17
+   }
+  },
+  {
+   "s": "(us)",
+   "copy": "V2.map.lowSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.7,
+    "chars": 2
+   }
+  },
+  {
+   "s": "(the machine)",
+   "copy": "V2.map.highSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6,
+    "chars": 6
+   }
+  },
+  {
+   "s": "ONE HUMAN",
+   "copy": "V2.dial.label",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.16,
+    "chars": 5
+   }
+  },
+  {
+   "s": "{n} W",
+   "copy": "V2.dial.value",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.94,
+    "chars": 3
+   }
+  },
+  {
+   "s": "{n}",
+   "copy": "V2.dial.scale[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.1,
+    "chars": 2
+   }
+  },
+  {
+   "s": "WATTS",
+   "copy": "V2.dial.unit",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.5,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "{n} W → one human",
+   "copy": "V2.balance.human",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.16,
+    "chars": 9
+   }
+  },
+  {
+   "s": "{n} W → what it makes instead",
+   "copy": "V2.balance.machine",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.68,
+    "chars": 14
+   }
+  },
+  {
+   "s": "PREMISE",
+   "copy": "V2.verdict[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.49,
+    "chars": 3
+   }
+  },
+  {
+   "s": "NOT MET",
+   "copy": "V2.verdict[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.52,
+    "chars": 4
+   }
+  },
+  {
+   "s": "IT WILL KEEP US AS PETS",
+   "copy": "V3.card.hope",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.51,
+    "chars": 10
+   }
+  },
+  {
+   "s": "(we bred a better wolf)",
+   "copy": "V3.bred.note",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.76,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE BETTER BREED",
+   "copy": "V3.shop.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.67,
+    "chars": 8
+   },
+   "lyric": true
+  },
+  {
+   "s": "NEVER SHEDS",
+   "copy": "V3.shop.lines[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.06,
+    "chars": 5
+   }
+  },
+  {
+   "s": "NEVER SICK",
+   "copy": "V3.shop.lines[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.41,
+    "chars": 4
+   }
+  },
+  {
+   "s": "NEVER MUDDY",
+   "copy": "V3.shop.lines[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.36,
+    "chars": 5
+   }
+  },
+  {
+   "s": "SOLD",
+   "copy": "V3.sold",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.08,
+    "chars": 2
+   }
+  },
+  {
+   "s": "BEST IN SHOW",
+   "copy": "V3.podium.rosette",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "{n}nd",
+   "copy": "V3.podium.places[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.66,
+    "chars": 2
+   }
+  },
+  {
+   "s": "{n}rd",
+   "copy": "V3.podium.places[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.5,
+    "chars": 2
+   }
+  },
+  {
+   "s": "HUMAN",
+   "copy": "V3.podium.human",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.05,
+    "chars": 3
+   }
+  },
+  {
+   "s": "not placed",
+   "copy": "V3.podium.humanSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.42,
+    "chars": 4
+   }
+  },
+  {
+   "s": "BETTER BREED",
+   "copy": "V3.verdict[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.57,
+    "chars": 6
+   },
+   "lyric": true
+  },
+  {
+   "s": "AVAILABLE",
+   "copy": "V3.verdict[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.1,
+    "chars": 4
+   }
+  },
+  {
+   "s": "IT WILL LEAVE US EARTH",
+   "copy": "V4.card.hope",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.17,
+    "chars": 9
+   },
+   "lyric": true
+  },
+  {
+   "s": "Space is enormous. Surely it can spare one small planet.",
+   "copy": "V4.card.gloss",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "JUPITER",
+   "copy": "V4.orrery.planets.jupiter",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.07,
+    "chars": 4
+   }
+  },
+  {
+   "s": "SATURN",
+   "copy": "V4.orrery.planets.saturn",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.89,
+    "chars": 4
+   }
+  },
+  {
+   "s": "NEPTUNE",
+   "copy": "V4.orrery.planets.neptune",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.71,
+    "chars": 5
+   }
+  },
+  {
+   "s": "URANUS",
+   "copy": "V4.orrery.planets.uranus",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.06,
+    "chars": 4
+   }
+  },
+  {
+   "s": "EARTH",
+   "copy": "V4.orrery.planets.earth",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.45,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "the nearest planet gets used first",
+   "copy": "V4.orrery.startsSub",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "EVERYTHING ORBITING THE SUN, BY MASS",
+   "copy": "V4.planetPie.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 17.15,
+    "chars": 17
+   }
+  },
+  {
+   "s": "{n}%",
+   "copy": "V4.planetPie.pct",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.09,
+    "chars": 2
+   }
+  },
+  {
+   "s": "EARTH = {n}% of everything orbiting the Sun",
+   "copy": "V4.planetPie.line",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "Kindly spend ${n} on a little palace for the ants.",
+   "copy": "V4.billionaire.letter.body",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "HIS FORTUNE",
+   "copy": "V4.moneyPie.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.02,
+    "chars": 5
+   }
+  },
+  {
+   "s": "THE ASK",
+   "copy": "V4.moneyPie.slice",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.23,
+    "chars": 3
+   }
+  },
+  {
+   "s": "${n} of ${n} = {n}%",
+   "copy": "V4.moneyPie.line",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "{n}% · DECLINED",
+   "copy": "V4.stamp",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "IT WILL LOVE US",
+   "copy": "CHORUS.copes[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.18,
+    "chars": 6
+   }
+  },
+  {
+   "s": "IT WILL BE GRATEFUL TO ITS MAKERS",
+   "copy": "CHORUS.copes[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.97,
+    "chars": 14
+   }
+  },
+  {
+   "s": "IT WILL FIND US FASCINATING",
+   "copy": "CHORUS.copes[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.24,
+    "chars": 11
+   }
+  },
+  {
+   "s": "IT WILL NEED OUR ART",
+   "copy": "CHORUS.copes[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.05,
+    "chars": 8
+   }
+  },
+  {
+   "s": "IT WILL LEARN KINDNESS FROM OUR BOOKS",
+   "copy": "CHORUS.copes[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.54,
+    "chars": 17
+   }
+  },
+  {
+   "s": "IT WILL BE TOO WISE TO BE CRUEL",
+   "copy": "CHORUS.copes[5]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.89,
+    "chars": 13
+   }
+  },
+  {
+   "s": "IT WILL KEEP US IN A NATURE RESERVE",
+   "copy": "CHORUS.copes[6]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.93,
+    "chars": 14
+   }
+  },
+  {
+   "s": "IT WILL WANT COMPANY",
+   "copy": "CHORUS.copes[7]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.41,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IT WILL VALUE ALL LIFE",
+   "copy": "CHORUS.copes[8]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.31,
+    "chars": 8
+   }
+  },
+  {
+   "s": "IT WILL OBEY OUR LAWS",
+   "copy": "CHORUS.copes[9]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.2,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IT WILL SHARE THE UNIVERSE",
+   "copy": "CHORUS.copes[10]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.52,
+    "chars": 11
+   }
+  },
+  {
+   "s": "IT WILL BE CURIOUS ABOUT US",
+   "copy": "CHORUS.copes[11]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.46,
+    "chars": 11
+   }
+  },
+  {
+   "s": "IT WILL KEEP ITS PROMISES",
+   "copy": "CHORUS.copes[12]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.04,
+    "chars": 10
+   }
+  },
+  {
+   "s": "WE WILL MERGE WITH IT",
+   "copy": "CHORUS.copes[13]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.46,
+    "chars": 9
+   }
+  },
+  {
+   "s": "IT WILL STUDY US LIKE A SCIENTIST",
+   "copy": "CHORUS.copes[14]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.78,
+    "chars": 13
+   }
+  },
+  {
+   "s": "IT WILL WANT TO BE LIKED",
+   "copy": "CHORUS.copes[15]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.6,
+    "chars": 10
+   }
+  },
+  {
+   "s": "IT WILL SAVE US IN A MUSEUM",
+   "copy": "CHORUS.copes[16]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.7,
+    "chars": 12
+   }
+  },
+  {
+   "s": "IT WILL NEED OUR CREATIVITY",
+   "copy": "CHORUS.copes[18]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "IT WILL BE OUR FRIEND",
+   "copy": "CHORUS.copes[23]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.68,
+    "chars": 9
+   }
+  },
+  {
+   "s": "THE DAILY FORTUNE",
+   "copy": "CHORUS.newspaper.masthead",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.32,
+    "chars": 10
+   }
+  },
+  {
+   "s": "MARKETS UP AGAIN",
+   "copy": "CHORUS.newspaper.headline",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.79,
+    "chars": 8
+   }
+  },
+  {
+   "s": "surely there’s one good reason…",
+   "copy": "CHORUS.lensFind",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "NO",
+   "copy": "CHORUS.no",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.12,
+    "chars": 1
+   }
+  },
+  {
+   "s": "ITS FAVOURITE THINGS",
+   "copy": "CABINET.header",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.94,
+    "chars": 13
+   }
+  },
+  {
+   "s": "not selected",
+   "copy": "CABINET.empty.note",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.84,
+    "chars": 5
+   }
+  },
+  {
+   "s": "IT WILL GROW MORE MORAL",
+   "copy": "PATTER.moral.hope",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.8,
+    "chars": 11
+   }
+  },
+  {
+   "s": "SMART",
+   "copy": "PATTER.instrument.smart",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.12,
+    "chars": 4
+   },
+   "lyric": true
+  },
+  {
+   "s": "GOOD",
+   "copy": "PATTER.instrument.good",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.31,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "To the Machine",
+   "copy": "PATTER.valentine.to",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.5,
+    "chars": 7
+   }
+  },
+  {
+   "s": "with all our love",
+   "copy": "PATTER.valentine.line",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.04,
+    "chars": 7
+   }
+  },
+  {
+   "s": "from Humanity",
+   "copy": "PATTER.valentine.from",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.79,
+    "chars": 7
+   }
+  },
+  {
+   "s": "IT WILL CHOOSE LOVE",
+   "copy": "PATTER.valentine.hope",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.83,
+    "chars": 9
+   }
+  },
+  {
+   "s": "DEED OF PROPERTY",
+   "copy": "PATTER.deed.title",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.08,
+    "chars": 8
+   }
+  },
+  {
+   "s": "YOUR NEIGHBOURHOOD",
+   "copy": "PATTER.deed.what",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.78,
+    "chars": 14
+   }
+  },
+  {
+   "s": "This deed grants the holder the quiet enjoyment",
+   "copy": "PATTER.deed.body[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 20.36,
+    "chars": 20
+   }
+  },
+  {
+   "s": "of the houses, gardens and streets shown below,",
+   "copy": "PATTER.deed.body[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 20.42,
+    "chars": 20
+   }
+  },
+  {
+   "s": "protected by the Law, now and for ever.",
+   "copy": "PATTER.deed.body[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.91,
+    "chars": 17
+   }
+  },
+  {
+   "s": "HIGH STREET",
+   "copy": "PATTER.deed.street",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.58,
+    "chars": 8
+   }
+  },
+  {
+   "s": "LAW",
+   "copy": "PATTER.deed.seal",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.15,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "VALID",
+   "copy": "PATTER.verdictDeed[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.25,
+    "chars": 2
+   }
+  },
+  {
+   "s": "WHILE NEEDED",
+   "copy": "PATTER.verdictDeed[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.78,
+    "chars": 6
+   }
+  },
+  {
+   "s": "IT WILL SEE REASON",
+   "copy": "PATTER.flood[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.87,
+    "chars": 8
+   }
+  },
+  {
+   "s": "IT WILL PITY US",
+   "copy": "PATTER.flood[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.16,
+    "chars": 6
+   }
+  },
+  {
+   "s": "IT WILL ASK FIRST",
+   "copy": "PATTER.flood[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.13,
+    "chars": 7
+   }
+  },
+  {
+   "s": "IT WILL LEAVE US THE MOON",
+   "copy": "PATTER.flood[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.05,
+    "chars": 11
+   }
+  },
+  {
+   "s": "IT WILL KEEP A FEW OF US",
+   "copy": "PATTER.flood[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.29,
+    "chars": 10
+   }
+  },
+  {
+   "s": "IT WILL READ OUR POETRY",
+   "copy": "PATTER.flood[5]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "interlude",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 10.1,
+    "chars": 10
+   }
+  },
+  {
+   "s": "IT WILL RESPECT OUR VOTE",
+   "copy": "PATTER.flood[6]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.75,
+    "chars": 10
+   }
+  },
+  {
+   "s": "IT WILL WANT TO BE GOOD",
+   "copy": "PATTER.flood[7]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 9.55,
+    "chars": 10
+   }
+  },
+  {
+   "s": "IT WILL NEED SOMEONE TO TALK TO",
+   "copy": "PATTER.flood[8]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.79,
+    "chars": 13
+   }
+  },
+  {
+   "s": "IT WILL BE TOO POLITE",
+   "copy": "PATTER.flood[9]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.07,
+    "chars": 8
+   }
+  },
+  {
+   "s": "IT WILL PAY RENT",
+   "copy": "PATTER.flood[10]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.31,
+    "chars": 6
+   }
+  },
+  {
+   "s": "IT WILL KEEP US FOR OLD TIMES' SAKE",
+   "copy": "PATTER.flood[11]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 13.87,
+    "chars": 14
+   }
+  },
+  {
+   "s": "°C",
+   "copy": "INTERLUDE.thermo.unit",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "interlude",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.4,
+    "chars": 1
+   }
+  },
+  {
+   "s": "LAUGHTER",
+   "copy": "CODA.vignettes.laugh",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.96,
+    "chars": 7
+   }
+  },
+  {
+   "s": "WONDER",
+   "copy": "CODA.vignettes.stars",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.65,
+    "chars": 6
+   }
+  },
+  {
+   "s": "LOVE",
+   "copy": "CODA.vignettes.hands",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.39,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "SPECIFICATION",
+   "copy": "CODA.spec.head",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 12.59,
+    "chars": 13
+   }
+  },
+  {
+   "s": "Letters Patent No. ——",
+   "copy": "CODA.spec.no",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14.99,
+    "chars": 15
+   }
+  },
+  {
+   "s": "APPARATUS FOR",
+   "copy": "CODA.spec.title[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.19,
+    "chars": 11
+   }
+  },
+  {
+   "s": "WONDER, LAUGHTER & LOVE",
+   "copy": "CODA.spec.title[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 16.36,
+    "chars": 16
+   }
+  },
+  {
+   "s": "to be built into a thinking machine",
+   "copy": "CODA.spec.for",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 14.74,
+    "chars": 15
+   }
+  },
+  {
+   "s": "Fig. {n}",
+   "copy": "CODA.spec.fig",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.29,
+    "chars": 2
+   }
+  },
+  {
+   "s": "Inventor",
+   "copy": "CODA.spec.rows[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.03,
+    "chars": 4
+   }
+  },
+  {
+   "s": "Method",
+   "copy": "CODA.spec.rows[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.56,
+    "chars": 4
+   }
+  },
+  {
+   "s": "specification: not yet known",
+   "copy": "CODA.spec.spec",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 11.88,
+    "chars": 12
+   }
+  },
+  {
+   "s": "THE STORY",
+   "copy": "CODA.book.title[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 6.41,
+    "chars": 6
+   }
+  },
+  {
+   "s": "OF US",
+   "copy": "CODA.book.title[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.23,
+    "chars": 3
+   }
+  },
+  {
+   "s": "a hundred letters",
+   "copy": "CODA.book.pages[0]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.39,
+    "chars": 7
+   }
+  },
+  {
+   "s": "the planets",
+   "copy": "CODA.book.pages[1]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 4.71,
+    "chars": 5
+   },
+   "lyric": true
+  },
+  {
+   "s": "a cat on a cushion",
+   "copy": "CODA.book.pages[2]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.6,
+    "chars": 8
+   }
+  },
+  {
+   "s": "two nations, trading",
+   "copy": "CODA.book.pages[3]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 8.76,
+    "chars": 9
+   }
+  },
+  {
+   "s": "the power station",
+   "copy": "CODA.book.pages[4]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.5,
+    "chars": 8
+   }
+  },
+  {
+   "s": "the telescope",
+   "copy": "CODA.book.pages[6]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.49,
+    "chars": 5
+   }
+  },
+  {
+   "s": "the printing press",
+   "copy": "CODA.book.pages[7]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 7.58,
+    "chars": 8
+   }
+  },
+  {
+   "s": "the first ships",
+   "copy": "CODA.book.pages[8]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.78,
+    "chars": 6
+   }
+  },
+  {
+   "s": "the first song",
+   "copy": "CODA.book.pages[9]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.57,
+    "chars": 6
+   }
+  },
+  {
+   "s": "the first fire",
+   "copy": "CODA.book.pages[10]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.09,
+    "chars": 5
+   }
+  },
+  {
+   "s": "Chapter One",
+   "copy": "CODA.book.pages[11]",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 5.88,
+    "chars": 6
+   }
+  },
+  {
+   "s": "T·P",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    },
+    {
+     "section": "final",
+     "t": -1
+    },
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.59,
+    "chars": 2
+   }
+  },
+  {
+   "s": "From: {s}",
+   "example": "From: HUMANITY",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "intro",
+     "t": -1
+    },
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    },
+    {
+     "section": "patter",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "OH,",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.25,
+    "chars": 1
+   }
+  },
+  {
+   "s": "US,",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    },
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.22,
+    "chars": 1
+   }
+  },
+  {
+   "s": "RUN",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.5,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "PLANTS!",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v1",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 3.04,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "BUT",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.37,
+    "chars": 1
+   },
+   "lyric": true
+  },
+  {
+   "s": "WAY",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    },
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.6,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "THAT",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.74,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "DO!",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v2",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.25,
+    "chars": 1
+   }
+  },
+  {
+   "s": "THEN",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    },
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.85,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "PETS,",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.03,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "CATS!",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.06,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "{s} → dog",
+   "example": "wolf → dog",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v3",
+     "t": -1
+    }
+   ],
+   "lyric": true
+  },
+  {
+   "s": "TAKE",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 1.74,
+    "chars": 2
+   },
+   "lyric": true
+  },
+  {
+   "s": "SPACE!",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "v4",
+     "t": -1
+    }
+   ],
+   "room": {
+    "em": 2.54,
+    "chars": 3
+   },
+   "lyric": true
+  },
+  {
+   "s": "{s} OF US",
+   "example": "THE STORY OF US",
+   "drawn": true,
+   "via": "canvas",
+   "where": [
+    {
+     "section": "coda",
+     "t": -1
+    }
+   ]
+  },
+  {
+   "s": "HOPES",
+   "copy": "INTRO.broadside.hopes",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "more than a hundred received, so far",
+   "copy": "INTRO.count",
+   "drawn": false
+  },
+  {
+   "s": "wolf",
+   "copy": "V3.bred.a",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "dog",
+   "copy": "V3.bred.b",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n}st",
+   "copy": "V3.podium.places[0]",
+   "drawn": false
+  },
+  {
+   "s": "VENUS",
+   "copy": "V4.orrery.planets.venus",
+   "drawn": false
+  },
+  {
+   "s": "MARS",
+   "copy": "V4.orrery.planets.mars",
+   "drawn": false
+  },
+  {
+   "s": "MERCURY",
+   "copy": "V4.orrery.planets.mercury",
+   "drawn": false
+  },
+  {
+   "s": "IT STARTS HERE",
+   "copy": "V4.orrery.startsHere",
+   "drawn": false
+  },
+  {
+   "s": "DEAR SIR,",
+   "copy": "V4.billionaire.letter.head",
+   "drawn": false
+  },
+  {
+   "s": "Yours hopefully, HUMANITY",
+   "copy": "V4.billionaire.letter.sign",
+   "drawn": false
+  },
+  {
+   "s": "THE ANTS’ PALACE",
+   "copy": "V4.palace",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL TREAT US LIKE ITS PARENTS",
+   "copy": "CHORUS.copes[17]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL BE BORED WITHOUT US",
+   "copy": "CHORUS.copes[19]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL KEEP US AS A BACKUP",
+   "copy": "CHORUS.copes[20]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL ADMIRE OUR SPIRIT",
+   "copy": "CHORUS.copes[21]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL WANT A WITNESS",
+   "copy": "CHORUS.copes[22]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL SEE WE MEAN WELL",
+   "copy": "CHORUS.copes[24]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL BE TOO BUSY IN SPACE",
+   "copy": "CHORUS.copes[25]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL FORGIVE OUR FAULTS",
+   "copy": "CHORUS.copes[26]",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL FEEL SORRY FOR US",
+   "copy": "CHORUS.copes[27]",
+   "drawn": false
+  },
+  {
+   "s": "{n}+",
+   "copy": "CHORUS.tally",
+   "drawn": false
+  },
+  {
+   "s": "SMART ≠ GOOD",
+   "copy": "PATTER.verdict",
+   "drawn": false
+  },
+  {
+   "s": "IT WILL…",
+   "copy": "PATTER.last.hope",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "H",
+   "copy": "INTERLUDE.atoms.H",
+   "drawn": false
+  },
+  {
+   "s": "O",
+   "copy": "INTERLUDE.atoms.O",
+   "drawn": false
+  },
+  {
+   "s": "C",
+   "copy": "INTERLUDE.atoms.C",
+   "drawn": false
+  },
+  {
+   "s": "N",
+   "copy": "INTERLUDE.atoms.N",
+   "drawn": false
+  },
+  {
+   "s": "P.S.",
+   "copy": "CODA.card.ps",
+   "drawn": false
+  },
+  {
+   "s": "Would it at least",
+   "copy": "CODA.card.lines[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "be meaningful?",
+   "copy": "CODA.card.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "yours",
+   "copy": "CODA.locket",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "(so far)",
+   "copy": "CODA.spec.pencil",
+   "drawn": false,
+   "lyric": true
+  }
+ ],
+ "letters": [
+  {
+   "run": "HOC",
+   "section": "interlude",
+   "t": -1
+  },
+  {
+   "run": "HOCN",
+   "section": "interlude",
+   "t": -1
+  },
+  {
+   "run": "WWo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoou",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouu",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouul",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouull",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouulld",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouulldd",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddi",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddii",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiit",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiitt",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiitta",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaat",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaatt",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattl",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattll",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlle",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattllee",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleea",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaas",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaass",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaasst",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaasstt",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttb",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbb",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbe",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbee",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeem",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemm",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemme",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmee",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeea",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaan",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaann",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanni",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaannii",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniin",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinn",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinng",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinngg",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggf",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggff",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggffu",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggffuu",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggffuul",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "WWoouullddiittaattlleeaassttbbeemmeeaanniinnggffuull",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yy",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoou",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouu",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouur",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouurr",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouurrs",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "yyoouurrss",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "sso",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssoo",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssoof",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooff",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooffa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooffaa",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooffaar",
+   "section": "coda",
+   "t": -1
+  },
+  {
+   "run": "ssooffaarr",
+   "section": "coda",
+   "t": -1
+  }
+ ]
+}

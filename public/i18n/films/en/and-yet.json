@@ -1,0 +1,1086 @@
+{
+ "song": "and-yet",
+ "video": "andyet-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "AI",
+   "copy": "BRIDGE.pieceTag",
+   "drawn": false
+  },
+  {
+   "s": "THE NEW PLAYER",
+   "copy": "BRIDGE.card.title",
+   "drawn": false
+  },
+  {
+   "s": "CLAWS|{n}",
+   "copy": "BRIDGE.card.rows[0]",
+   "drawn": false
+  },
+  {
+   "s": "SHELL|{n}",
+   "copy": "BRIDGE.card.rows[1]",
+   "drawn": false
+  },
+  {
+   "s": "BODY|{n}",
+   "copy": "BRIDGE.card.rows[2]",
+   "drawn": false
+  },
+  {
+   "s": "BRAIN|✓",
+   "copy": "BRIDGE.card.rows[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "INVENTORY",
+   "copy": "BRIDGE.card.foot",
+   "drawn": false
+  },
+  {
+   "s": "THE APE-GOD",
+   "copy": "BRIDGE.apeCard.title",
+   "drawn": false
+  },
+  {
+   "s": "POISON|{n}",
+   "copy": "BRIDGE.apeCard.rows[2]",
+   "drawn": false
+  },
+  {
+   "s": "SIZE|SMALL",
+   "copy": "BRIDGE.apeCard.rows[3]",
+   "drawn": false
+  },
+  {
+   "s": "COMPUTER CHIP",
+   "copy": "BRIDGE.speed.chip",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BILLIONS / SECOND",
+   "copy": "BRIDGE.speed.chipRate",
+   "drawn": false
+  },
+  {
+   "s": "FAST BRAIN CELL",
+   "copy": "BRIDGE.speed.cell",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} / SECOND",
+   "copy": "BRIDGE.speed.cellRate",
+   "drawn": false
+  },
+  {
+   "s": "{n} ÷ {n} = {n}",
+   "copy": "BRIDGE.speed.eq1",
+   "drawn": false
+  },
+  {
+   "s": "÷ {n}",
+   "copy": "BRIDGE.speed.eq2",
+   "drawn": false
+  },
+  {
+   "s": "LOWBALL: {n} CHIP STEPS PER SPIKE",
+   "copy": "BRIDGE.speed.eq2note",
+   "drawn": false
+  },
+  {
+   "s": "= {n}×",
+   "copy": "BRIDGE.speed.result",
+   "drawn": false
+  },
+  {
+   "s": "FASTER",
+   "copy": "BRIDGE.speed.resultSub",
+   "drawn": false
+  },
+  {
+   "s": "Hello there,",
+   "copy": "BRIDGE.statues.bubble",
+   "drawn": false
+  },
+  {
+   "s": "EINSTEIN'S OWN GENIUS DIED WITH HIM",
+   "copy": "BRIDGE.einstein.note",
+   "drawn": false
+  },
+  {
+   "s": "{n}× A BRAIN'S STORAGE",
+   "copy": "BRIDGE.memory.vault",
+   "drawn": false
+  },
+  {
+   "s": "ILLUSTRATORS'",
+   "copy": "BRIDGE.hands.sign[0]",
+   "drawn": false
+  },
+  {
+   "s": "JOBS ARE SAFE",
+   "copy": "BRIDGE.hands.sign[1]",
+   "drawn": false
+  },
+  {
+   "s": "AI ART · {n}",
+   "copy": "BRIDGE.hands.year",
+   "drawn": false
+  },
+  {
+   "s": "{n} FINGERS",
+   "copy": "BRIDGE.hands.fingers()",
+   "drawn": false
+  },
+  {
+   "s": "AI ART · NOW",
+   "copy": "BRIDGE.hands.now",
+   "drawn": false
+  },
+  {
+   "s": "HOW SOON",
+   "copy": "BRIDGE.calls.soon",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY KNOWS THE PATH",
+   "copy": "BRIDGE.calls.soonSub",
+   "drawn": false
+  },
+  {
+   "s": "WHERE IT ENDS",
+   "copy": "BRIDGE.calls.end",
+   "drawn": false
+  },
+  {
+   "s": "MACHINES HOLD THE ADVANTAGES",
+   "copy": "BRIDGE.calls.endSub",
+   "drawn": false
+  },
+  {
+   "s": "tiger",
+   "copy": "CARDS.claws.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE TIGER-GOD",
+   "copy": "CARDS.claws.front.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO",
+   "copy": "CARDS.claws.front.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "CLAWS",
+   "copy": "CARDS.claws.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "OBJECTION",
+   "copy": "CARDS.claws.front.foot",
+   "drawn": false
+  },
+  {
+   "s": "tools",
+   "copy": "CARDS.claws.back.art",
+   "drawn": false
+  },
+  {
+   "s": "AND YET",
+   "copy": "CARDS.claws.back.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TOOLS",
+   "copy": "CARDS.claws.back.label",
+   "drawn": false
+  },
+  {
+   "s": "SPEARS · AXES · BLADES",
+   "copy": "CARDS.claws.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "redwood",
+   "copy": "CARDS.shell.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE REDWOOD-GOD",
+   "copy": "CARDS.shell.front.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SHELL",
+   "copy": "CARDS.shell.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "houses",
+   "copy": "CARDS.shell.back.art",
+   "drawn": false
+  },
+  {
+   "s": "HOUSES",
+   "copy": "CARDS.shell.back.label",
+   "drawn": false
+  },
+  {
+   "s": "WALLS · ROOFS · ARMOR",
+   "copy": "CARDS.shell.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "scorpion",
+   "copy": "CARDS.poison.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE SCORPION-GOD",
+   "copy": "CARDS.poison.front.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "POISON",
+   "copy": "CARDS.poison.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "medicine",
+   "copy": "CARDS.poison.back.art",
+   "drawn": false
+  },
+  {
+   "s": "MEDICINE",
+   "copy": "CARDS.poison.back.label",
+   "drawn": false
+  },
+  {
+   "s": "CHEMISTRY · CURES",
+   "copy": "CARDS.poison.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "smallpox",
+   "copy": "CARDS.smallpox.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE SMALLPOX-GOD",
+   "copy": "CARDS.smallpox.front.title",
+   "drawn": false
+  },
+  {
+   "s": "I INFECT 'EM",
+   "copy": "CARDS.smallpox.front.lines[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AND THEY DIE",
+   "copy": "CARDS.smallpox.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "eradicated",
+   "copy": "CARDS.smallpox.back.art",
+   "drawn": false
+  },
+  {
+   "s": "ERADICATED",
+   "copy": "CARDS.smallpox.back.label",
+   "drawn": false
+  },
+  {
+   "s": "{n} · BY VACCINE",
+   "copy": "CARDS.smallpox.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "whale",
+   "copy": "CARDS.whale.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE WHALE-GOD",
+   "copy": "CARDS.whale.front.title",
+   "drawn": false
+  },
+  {
+   "s": "NOT THE",
+   "copy": "CARDS.whale.front.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "BIGGEST",
+   "copy": "CARDS.whale.front.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "BRAIN",
+   "copy": "CARDS.whale.front.lines[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "wiring",
+   "copy": "CARDS.whale.back.art",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IT'S THE WIRING",
+   "copy": "CARDS.whale.back.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOT THE SIZE",
+   "copy": "CARDS.whale.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "human",
+   "copy": "CARDS.chatbot.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE HUMANS",
+   "copy": "CARDS.chatbot.front.title",
+   "drawn": false
+  },
+  {
+   "s": "IT'S JUST",
+   "copy": "CARDS.chatbot.front.lines[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A CHATBOT",
+   "copy": "CARDS.chatbot.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "growth",
+   "copy": "CARDS.chatbot.back.art",
+   "drawn": false
+  },
+  {
+   "s": "WON'T STAY DUMB FOREVER",
+   "copy": "CARDS.chatbot.back.label",
+   "drawn": false
+  },
+  {
+   "s": "EVERY YEAR, A SIZE BIGGER",
+   "copy": "CARDS.chatbot.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "CAN'T EVEN",
+   "copy": "CARDS.hands.front.lines[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "DRAW HANDS",
+   "copy": "CARDS.hands.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "hand",
+   "copy": "CARDS.hands.back.art",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "DRAWS HANDS FINE",
+   "copy": "CARDS.hands.back.label",
+   "drawn": false
+  },
+  {
+   "s": "{n}: SIX FINGERS · TODAY: FIVE",
+   "copy": "CARDS.hands.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "DECADES AWAY",
+   "copy": "CARDS.decades.front.lines[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BUBBLE",
+   "copy": "CARDS.decades.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BET",
+   "copy": "CARDS.decades.front.lines[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "forecasts",
+   "copy": "CARDS.decades.back.art",
+   "drawn": false
+  },
+  {
+   "s": "THE FORECASTS SHRINK",
+   "copy": "CARDS.decades.back.label",
+   "drawn": false
+  },
+  {
+   "s": "HOW LONG THE SKEPTICS SAID WE HAD",
+   "copy": "CARDS.decades.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "{n}|HUNDREDS OF YEARS",
+   "copy": "CARDS.decades.back.rows[0]",
+   "drawn": false
+  },
+  {
+   "s": "{n}|A FEW DECADES",
+   "copy": "CARDS.decades.back.rows[1]",
+   "drawn": false
+  },
+  {
+   "s": "{n}|{n} TO {n} YEARS",
+   "copy": "CARDS.decades.back.rows[2]",
+   "drawn": false
+  },
+  {
+   "s": "AND YET · WHAT HAPPENED NEXT",
+   "copy": "CHORUS.chapter.ch1",
+   "drawn": false
+  },
+  {
+   "s": "AND YET · AGAIN",
+   "copy": "CHORUS.chapter.ch2",
+   "drawn": false
+  },
+  {
+   "s": "AND YET · THE SEAT SWAP",
+   "copy": "CHORUS.chapter.ch3",
+   "drawn": false
+  },
+  {
+   "s": "EVOLUTION'S CLOCK",
+   "copy": "CHORUS.clock.title",
+   "drawn": false
+  },
+  {
+   "s": "{n} YEARS AGO",
+   "copy": "CHORUS.clock.ago()",
+   "drawn": false
+  },
+  {
+   "s": "FIRE",
+   "copy": "CHORUS.clock.steps[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FARMS",
+   "copy": "CHORUS.clock.steps[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IRON · CITIES",
+   "copy": "CHORUS.clock.steps[2]",
+   "drawn": false
+  },
+  {
+   "s": "THE MOON",
+   "copy": "CHORUS.clock.steps[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "EACH STEP FASTER",
+   "copy": "CHORUS.clock.faster",
+   "drawn": false
+  },
+  {
+   "s": "{n}",
+   "copy": "CHORUS.clock.moonYear",
+   "drawn": false
+  },
+  {
+   "s": "SOURCE: IF ANYONE BUILDS IT, EVERYONE DIES · CH. {n}",
+   "copy": "CHORUS.forecastSrc",
+   "drawn": false
+  },
+  {
+   "s": "A FABLE",
+   "copy": "INTRO.slate.top",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "nothing like this ever happened",
+   "copy": "INTRO.slate.sub",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · AND YET",
+   "copy": "INTRO.title",
+   "drawn": false
+  },
+  {
+   "s": "NO CLAWS",
+   "copy": "PRE.cards.tiger.front.lines[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO FANGS",
+   "copy": "PRE.cards.tiger.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SNACK",
+   "copy": "PRE.cards.tiger.front.lines[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TOOLS · SPEARS · FIRE",
+   "copy": "PRE.cards.tiger.back.label",
+   "drawn": false
+  },
+  {
+   "s": "what they did anyway",
+   "copy": "PRE.cards.tiger.back.sub",
+   "drawn": false
+  },
+  {
+   "s": "NO STING",
+   "copy": "PRE.cards.scorpion.front.lines[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO SHELL",
+   "copy": "PRE.cards.scorpion.front.lines[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO COMEBACK",
+   "copy": "PRE.cards.scorpion.front.lines[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "stamp",
+   "copy": "PRE.cards.scorpion.back.art",
+   "drawn": false
+  },
+  {
+   "s": "the comeback",
+   "copy": "PRE.cards.scorpion.back.sub",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TOUCH THE SKY?",
+   "copy": "PRE.cards.redwood.front.lines[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} FT",
+   "copy": "PRE.cards.redwood.front.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "moon",
+   "copy": "PRE.cards.redwood.back.art",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} KM",
+   "copy": "PRE.cards.redwood.back.rows[0]",
+   "drawn": false
+  },
+  {
+   "s": "bacteria",
+   "copy": "PRE.cards.bacteria.front.god",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE BACTERIA-GOD",
+   "copy": "PRE.cards.bacteria.front.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BRAINS: NONE",
+   "copy": "PRE.cards.bacteria.front.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "RECORD: UNBEATEN",
+   "copy": "PRE.cards.bacteria.front.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "cascade",
+   "copy": "PRE.cards.bacteria.back.art",
+   "drawn": false
+  },
+  {
+   "s": "RECORD: BEATEN",
+   "copy": "PRE.cards.bacteria.back.label",
+   "drawn": false
+  },
+  {
+   "s": "FIRE|{n} YRS AGO",
+   "copy": "PRE.cards.bacteria.back.rows[0]",
+   "drawn": false
+  },
+  {
+   "s": "FARMS|{n} YRS AGO",
+   "copy": "PRE.cards.bacteria.back.rows[1]",
+   "drawn": false
+  },
+  {
+   "s": "IRON|{n} YRS AGO",
+   "copy": "PRE.cards.bacteria.back.rows[2]",
+   "drawn": false
+  },
+  {
+   "s": "MOON|{n}",
+   "copy": "PRE.cards.bacteria.back.rows[3]",
+   "drawn": false
+  },
+  {
+   "s": "AND YET · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "YEARS AGO",
+   "copy": "TABLE.start[1]",
+   "drawn": false
+  },
+  {
+   "s": "NOW",
+   "copy": "TABLE.now",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IRON",
+   "copy": "TABLE.marks.iron.word",
+   "drawn": false
+  },
+  {
+   "s": "THE GAME OF THE GODS · A FABLE · NOTHING LIKE THIS EVER HAPPENED ·",
+   "copy": "TABLE.ring",
+   "drawn": false
+  },
+  {
+   "s": "TIGERS",
+   "copy": "TABLE.plates.tiger",
+   "drawn": false
+  },
+  {
+   "s": "REDWOODS",
+   "copy": "TABLE.plates.redwood",
+   "drawn": false
+  },
+  {
+   "s": "SCORPIONS",
+   "copy": "TABLE.plates.scorpion",
+   "drawn": false
+  },
+  {
+   "s": "WHALES",
+   "copy": "TABLE.plates.whale",
+   "drawn": false
+  },
+  {
+   "s": "BACTERIA",
+   "copy": "TABLE.plates.bacteria",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SMALLPOX",
+   "copy": "TABLE.plates.smallpox",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "APES",
+   "copy": "TABLE.plates.ape",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HEIGHT",
+   "copy": "V1.tags.redwood",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TIME",
+   "copy": "V1.tags.bacteria",
+   "drawn": false
+  },
+  {
+   "s": "INFECTION",
+   "copy": "V1.tags.smallpox",
+   "drawn": false
+  },
+  {
+   "s": "NOTHING",
+   "copy": "V1.tags.ape",
+   "drawn": false
+  },
+  {
+   "s": "BRAIN SIZE · AS SUNG",
+   "copy": "V1.whale.asSung",
+   "drawn": false
+  },
+  {
+   "s": "(really ≈ {n} kg · {n}× yours)",
+   "copy": "V1.whale.correction",
+   "drawn": false
+  },
+  {
+   "s": "PLAYING FOR {n} BILLION YEARS",
+   "copy": "V1.bacteria.since",
+   "drawn": false
+  },
+  {
+   "s": "THE APES",
+   "copy": "V1.inventory.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "* artistic license: smallpox is only a few thousand years old",
+   "copy": "V1.smallpox.footnote",
+   "drawn": false
+  },
+  {
+   "s": "HOW? · PREDICT AND STEER",
+   "copy": "V2.chapter",
+   "drawn": false
+  },
+  {
+   "s": "WHALE BRAIN",
+   "copy": "V2.balance.whale.name",
+   "drawn": false
+  },
+  {
+   "s": "≈ {n} kg",
+   "copy": "V2.balance.whale.kg",
+   "drawn": false
+  },
+  {
+   "s": "HUMAN BRAIN",
+   "copy": "V2.balance.human.name",
+   "drawn": false
+  },
+  {
+   "s": "WEIGHING",
+   "copy": "V2.balance.plateA.top",
+   "drawn": false
+  },
+  {
+   "s": "SIZE",
+   "copy": "V2.balance.plateA.big",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "DESIGN",
+   "copy": "V2.balance.plateB.big",
+   "drawn": false
+  },
+  {
+   "s": "R I V E R",
+   "copy": "V2.river.label",
+   "drawn": false
+  },
+  {
+   "s": "BEAVER · DAM",
+   "copy": "V2.beaver.tapeTitle",
+   "drawn": false
+  },
+  {
+   "s": "CUT STICKS",
+   "copy": "V2.beaver.steps[0]",
+   "drawn": false
+  },
+  {
+   "s": "STACK ACROSS",
+   "copy": "V2.beaver.steps[1]",
+   "drawn": false
+  },
+  {
+   "s": "PACK WITH MUD",
+   "copy": "V2.beaver.steps[2]",
+   "drawn": false
+  },
+  {
+   "s": "INSTRUCTIONS:",
+   "copy": "V2.beaver.stamp[0]",
+   "drawn": false
+  },
+  {
+   "s": "BUILT IN",
+   "copy": "V2.beaver.stamp[1]",
+   "drawn": false
+  },
+  {
+   "s": "how is it done?",
+   "copy": "V2.human.notes.q",
+   "drawn": false
+  },
+  {
+   "s": "WATER",
+   "copy": "V2.human.notes.water",
+   "drawn": false
+  },
+  {
+   "s": "STICKS",
+   "copy": "V2.human.notes.sticks",
+   "drawn": false
+  },
+  {
+   "s": "MUD",
+   "copy": "V2.human.notes.mud",
+   "drawn": false
+  },
+  {
+   "s": "LEARNED",
+   "copy": "V2.human.stamp[0]",
+   "drawn": false
+  },
+  {
+   "s": "NOT IN THE GENES",
+   "copy": "V2.human.stamp[1]",
+   "drawn": false
+  },
+  {
+   "s": "NO OTHER SPECIES BUILDS THESE",
+   "copy": "V2.works.caption",
+   "drawn": false
+  },
+  {
+   "s": "INTELLIGENCE =",
+   "copy": "V2.tiles.header",
+   "drawn": false
+  },
+  {
+   "s": "PREDICT",
+   "copy": "V2.tiles.predict.word",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "guess what you’ll see",
+   "copy": "V2.tiles.predict.sub[0]",
+   "drawn": false
+  },
+  {
+   "s": "before you see it",
+   "copy": "V2.tiles.predict.sub[1]",
+   "drawn": false
+  },
+  {
+   "s": "STEER",
+   "copy": "V2.tiles.steer.word",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "find the moves that get you",
+   "copy": "V2.tiles.steer.sub[0]",
+   "drawn": false
+  },
+  {
+   "s": "where you want to go",
+   "copy": "V2.tiles.steer.sub[1]",
+   "drawn": false
+  },
+  {
+   "s": "AIRPORT BLVD",
+   "copy": "V2.town.streets.blvd",
+   "drawn": false
+  },
+  {
+   "s": "SECOND ST",
+   "copy": "V2.town.streets.second",
+   "drawn": false
+  },
+  {
+   "s": "AIRPORT",
+   "copy": "V2.town.streets.airport",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PREDICTION",
+   "copy": "V2.town.bubble",
+   "drawn": false
+  },
+  {
+   "s": "NERVE SIGNALS",
+   "copy": "V2.hand.nerve",
+   "drawn": false
+  },
+  {
+   "s": "ONE PATTERN TURNS THE WHEEL",
+   "copy": "V2.hand.nerveSub",
+   "drawn": false
+  },
+  {
+   "s": "flask",
+   "copy": "V2.power.domains[0].icon",
+   "drawn": false
+  },
+  {
+   "s": "CHEMISTRY",
+   "copy": "V2.power.domains[0].label",
+   "drawn": false
+  },
+  {
+   "s": "atom",
+   "copy": "V2.power.domains[1].icon",
+   "drawn": false
+  },
+  {
+   "s": "PHYSICS",
+   "copy": "V2.power.domains[1].label",
+   "drawn": false
+  },
+  {
+   "s": "rocket",
+   "copy": "V2.power.domains[3].icon",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ROCKETS",
+   "copy": "V2.power.domains[3].label",
+   "drawn": false
+  },
+  {
+   "s": "maze",
+   "copy": "V2.power.domains[4].icon",
+   "drawn": false
+  },
+  {
+   "s": "MICE IN A MAZE",
+   "copy": "V2.power.domains[4].label",
+   "drawn": false
+  },
+  {
+   "s": "power",
+   "copy": "V2.power.domains[5].icon",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "POWER PLANTS",
+   "copy": "V2.power.domains[5].label",
+   "drawn": false
+  },
+  {
+   "s": "wheat",
+   "copy": "V2.power.domains[6].icon",
+   "drawn": false
+  },
+  {
+   "s": "FARMING",
+   "copy": "V2.power.domains[6].label",
+   "drawn": false
+  },
+  {
+   "s": "wheel",
+   "copy": "V2.power.domains[7].icon",
+   "drawn": false
+  },
+  {
+   "s": "DRIVING",
+   "copy": "V2.power.domains[7].label",
+   "drawn": false
+  },
+  {
+   "s": "dam",
+   "copy": "V2.power.animals[0].icon",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "DAMS",
+   "copy": "V2.power.animals[0].label",
+   "drawn": false
+  },
+  {
+   "s": "hive",
+   "copy": "V2.power.animals[1].icon",
+   "drawn": false
+  },
+  {
+   "s": "HIVES",
+   "copy": "V2.power.animals[1].label",
+   "drawn": false
+  },
+  {
+   "s": "ONE MAZE",
+   "copy": "V2.power.animals[2].label",
+   "drawn": false
+  },
+  {
+   "s": "PREDICT + STEER",
+   "copy": "V2.power.cap1",
+   "drawn": false
+  },
+  {
+   "s": "ACROSS MORE OF THE WORLD THAN ANY OTHER ANIMAL",
+   "copy": "V2.power.cap2",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

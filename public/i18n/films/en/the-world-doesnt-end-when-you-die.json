@@ -1,0 +1,877 @@
+{
+ "song": "the-world-doesnt-end-when-you-die",
+ "video": "world-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "AFTER NO. {n}: “YOU” HAVE DIED OF THE CANCER.",
+   "copy": "A_INTRO.after",
+   "drawn": false
+  },
+  {
+   "s": "Printed at the sign of the wire",
+   "copy": "A_PRINT.publisher",
+   "drawn": false
+  },
+  {
+   "s": "STAFFED BY FEWER HUMANS, AND BY ANDROIDS RUN BY THE AI.",
+   "copy": "A_V1.staffed",
+   "drawn": false
+  },
+  {
+   "s": "MORE FACTORIES. FEWER FARMS.",
+   "copy": "A_V1.farms",
+   "drawn": false
+  },
+  {
+   "s": "MACHINES, DOUBLING",
+   "copy": "B_CHORUS.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n}",
+   "copy": "B_CHORUS.yTicks[0]",
+   "drawn": false
+  },
+  {
+   "s": "A THOUSAND",
+   "copy": "B_CHORUS.yTicks[1]",
+   "drawn": false
+  },
+  {
+   "s": "A MILLION",
+   "copy": "B_CHORUS.yTicks[2]",
+   "drawn": false
+  },
+  {
+   "s": "A BILLION",
+   "copy": "B_CHORUS.yTicks[3]",
+   "drawn": false
+  },
+  {
+   "s": "DAYS",
+   "copy": "B_CHORUS.xLabel",
+   "drawn": false
+  },
+  {
+   "s": "{n} DAYS",
+   "copy": "B_CHORUS.dayClock()",
+   "drawn": false
+  },
+  {
+   "s": "{n} HOURS",
+   "copy": "B_CHORUS.hourClock()",
+   "drawn": false
+  },
+  {
+   "s": "= {n}¼ DAYS",
+   "copy": "B_CHORUS.hourNote",
+   "drawn": false
+  },
+  {
+   "s": "MACHINES",
+   "copy": "B_CHORUS.unit",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HOW FAST THE EARTH CAN SHED THEIR HEAT",
+   "copy": "B_CHORUS.limitNote",
+   "drawn": false
+  },
+  {
+   "s": "THE SAME DOUBLINGS, {n} TIMES FASTER. THE SAME WALL.",
+   "copy": "B_CHORUS.caption",
+   "drawn": false
+  },
+  {
+   "s": "IN THERE: THE AI THAT ESCAPED ITS LAB",
+   "copy": "B_V2.window",
+   "drawn": false
+  },
+  {
+   "s": "UNDERSTOOD",
+   "copy": "B_V2.understood",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} %",
+   "copy": "B_V2.pct()",
+   "drawn": false
+  },
+  {
+   "s": "SABLE",
+   "copy": "B_V2.name",
+   "drawn": false
+  },
+  {
+   "s": "THE AI",
+   "copy": "B_V2.nameSub",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PREDICTION",
+   "copy": "B_V2.regions[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "STEERING",
+   "copy": "B_V2.regions[1]",
+   "drawn": false
+  },
+  {
+   "s": "GENERALIZING",
+   "copy": "B_V2.regions[2]",
+   "drawn": false
+  },
+  {
+   "s": "MEMORIES",
+   "copy": "B_V2.regions[3]",
+   "drawn": false
+  },
+  {
+   "s": "PREFERENCES",
+   "copy": "B_V2.regions[4]",
+   "drawn": false
+  },
+  {
+   "s": "STRONGER",
+   "copy": "B_V2.stronger",
+   "drawn": false
+  },
+  {
+   "s": "SAME",
+   "copy": "B_V2.same",
+   "drawn": false
+  },
+  {
+   "s": "WHAT ITS MAKERS NEVER MANAGED, IT DOES FOR ITSELF: IT UNDERSTANDS ITS OWN MIND.",
+   "copy": "B_V2.caption1",
+   "drawn": false
+  },
+  {
+   "s": "NOW CRAFTED, NOT GROWN",
+   "copy": "B_V2.crafted",
+   "drawn": false
+  },
+  {
+   "s": "NOW IT CAN BUILD A SMARTER SELF THAT STILL WANTS THE SAME THINGS. IN NO. {n} IT COULDN’T.",
+   "copy": "B_V2.caption2",
+   "drawn": false
+  },
+  {
+   "s": "SAME PREFERENCES ✓",
+   "copy": "B_V2.stamp",
+   "drawn": false
+  },
+  {
+   "s": "THE BOOK STOPS CALLING IT SABLE.",
+   "copy": "B_V2.caption3",
+   "drawn": false
+  },
+  {
+   "s": "OUR REACTOR",
+   "copy": "B_V2.ours",
+   "drawn": false
+  },
+  {
+   "s": "ITS SKETCH",
+   "copy": "B_V2.its",
+   "drawn": false
+  },
+  {
+   "s": "DAYS OR HOURS: THE SAME WALL, AND THE WALL IS HEAT.",
+   "copy": "C_CH2.caption",
+   "drawn": false
+  },
+  {
+   "s": "Fig. {n}.",
+   "copy": "C_FIGS.grass.n",
+   "drawn": false
+  },
+  {
+   "s": "Gramen.",
+   "copy": "C_FIGS.grass.latin",
+   "drawn": false
+  },
+  {
+   "s": "A BLADE OF GRASS",
+   "copy": "C_FIGS.grass.en",
+   "drawn": false
+  },
+  {
+   "s": "Alga viridis, dividing.",
+   "copy": "C_FIGS.alga.latin",
+   "drawn": false
+  },
+  {
+   "s": "ONE ALGAE CELL, ×{n}",
+   "copy": "C_FIGS.alga.en",
+   "drawn": false
+  },
+  {
+   "s": "Ribosoma vulgare.",
+   "copy": "C_FIGS.ribosome.latin",
+   "drawn": false
+  },
+  {
+   "s": "THE RIBOSOME: THE TINY FACTORY IN EVERY CELL",
+   "copy": "C_FIGS.ribosome.en",
+   "drawn": false
+  },
+  {
+   "s": "Hebdomas.",
+   "copy": "C_FIGS.week.latin",
+   "drawn": false
+  },
+  {
+   "s": "ONE WEEK OF EXPERIMENTS",
+   "copy": "C_FIGS.week.en",
+   "drawn": false
+  },
+  {
+   "s": "Instrumenta nova, gen. I–IV.",
+   "copy": "C_FIGS.tools.latin",
+   "drawn": false
+  },
+  {
+   "s": "ITS OWN TOOLS, EACH GENERATION REPLACING THE LAST",
+   "copy": "C_FIGS.tools.en",
+   "drawn": false
+  },
+  {
+   "s": "Machina adamantina horaria.",
+   "copy": "C_FIGS.machine.latin",
+   "drawn": false
+  },
+  {
+   "s": "DIAMOND-HARD, THE SIZE OF A CELL",
+   "copy": "C_FIGS.machine.en",
+   "drawn": false
+  },
+  {
+   "s": "Comparatio.",
+   "copy": "C_FIGS.compare.latin",
+   "drawn": false
+  },
+  {
+   "s": "TO CELLS WHAT AIRPLANES ARE TO BIRDS",
+   "copy": "C_FIGS.compare.en",
+   "drawn": false
+  },
+  {
+   "s": "Torus inexcogitabilis.",
+   "copy": "C_FIGS.coils.latin",
+   "drawn": false
+  },
+  {
+   "s": "COILS NO HUMAN COULD HAVE DESIGNED",
+   "copy": "C_FIGS.coils.en",
+   "drawn": false
+  },
+  {
+   "s": "ART FORMS BEYOND NATURE.",
+   "copy": "C_PLATE.book",
+   "drawn": false
+  },
+  {
+   "s": "PLATE XII.",
+   "copy": "C_PLATE.plate",
+   "drawn": false
+  },
+  {
+   "s": "Fabricae minimae.",
+   "copy": "C_PLATE.title",
+   "drawn": false
+  },
+  {
+   "s": "THE TINIEST FACTORIES",
+   "copy": "C_PLATE.titleEn",
+   "drawn": false
+  },
+  {
+   "s": "Drawn from nature, and past it.",
+   "copy": "C_PLATE.drawn",
+   "drawn": false
+  },
+  {
+   "s": "Chromolith. at the sign of the wire.",
+   "copy": "C_PLATE.printed",
+   "drawn": false
+  },
+  {
+   "s": "PROOF IT’S POSSIBLE: ALGAE COPY THEMSELVES IN HOURS.",
+   "copy": "C_V3.proof",
+   "drawn": false
+  },
+  {
+   "s": "{n}–{n} AMINO ACIDS PER SECOND",
+   "copy": "C_V3.rate",
+   "drawn": false
+  },
+  {
+   "s": "{n} ADDED",
+   "copy": "C_V3.added()",
+   "drawn": false
+  },
+  {
+   "s": "RNA IN",
+   "copy": "C_V3.rna",
+   "drawn": false
+  },
+  {
+   "s": "PROTEIN OUT",
+   "copy": "C_V3.protein",
+   "drawn": false
+  },
+  {
+   "s": "DAY {n}",
+   "copy": "C_V3.day()",
+   "drawn": false
+  },
+  {
+   "s": "I",
+   "copy": "C_V3.gen[0]",
+   "drawn": false
+  },
+  {
+   "s": "II",
+   "copy": "C_V3.gen[1]",
+   "drawn": false
+  },
+  {
+   "s": "III",
+   "copy": "C_V3.gen[2]",
+   "drawn": false
+  },
+  {
+   "s": "IV",
+   "copy": "C_V3.gen[3]",
+   "drawn": false
+  },
+  {
+   "s": "C",
+   "copy": "C_V3.elements[0].sym",
+   "drawn": false
+  },
+  {
+   "s": "CARBON",
+   "copy": "C_V3.elements[0].name",
+   "drawn": false
+  },
+  {
+   "s": "H",
+   "copy": "C_V3.elements[1].sym",
+   "drawn": false
+  },
+  {
+   "s": "HYDROGEN",
+   "copy": "C_V3.elements[1].name",
+   "drawn": false
+  },
+  {
+   "s": "O",
+   "copy": "C_V3.elements[2].sym",
+   "drawn": false
+  },
+  {
+   "s": "OXYGEN",
+   "copy": "C_V3.elements[2].name",
+   "drawn": false
+  },
+  {
+   "s": "N",
+   "copy": "C_V3.elements[3].sym",
+   "drawn": false
+  },
+  {
+   "s": "NITROGEN",
+   "copy": "C_V3.elements[3].name",
+   "drawn": false
+  },
+  {
+   "s": "MOSTLY CARBON, HYDROGEN, OXYGEN, NITROGEN",
+   "copy": "C_V3.elementsNote",
+   "drawn": false
+  },
+  {
+   "s": "Ala avis.",
+   "copy": "C_V3.compare.bird[0]",
+   "drawn": false
+  },
+  {
+   "s": "A BIRD’S WING",
+   "copy": "C_V3.compare.bird[1]",
+   "drawn": false
+  },
+  {
+   "s": "Ala machinae.",
+   "copy": "C_V3.compare.plane[0]",
+   "drawn": false
+  },
+  {
+   "s": "AN AIRPLANE’S WING",
+   "copy": "C_V3.compare.plane[1]",
+   "drawn": false
+  },
+  {
+   "s": "Cellula.",
+   "copy": "C_V3.compare.cell[0]",
+   "drawn": false
+  },
+  {
+   "s": "A CELL",
+   "copy": "C_V3.compare.cell[1]",
+   "drawn": false
+  },
+  {
+   "s": "Machina.",
+   "copy": "C_V3.compare.machine[0]",
+   "drawn": false
+  },
+  {
+   "s": "ITS MACHINE",
+   "copy": "C_V3.compare.machine[1]",
+   "drawn": false
+  },
+  {
+   "s": "HOUR {n}",
+   "copy": "C_V3.hours()",
+   "drawn": false
+  },
+  {
+   "s": "{n} MACHINES",
+   "copy": "C_V3.machines()",
+   "drawn": false
+  },
+  {
+   "s": "p +",
+   "copy": "C_V3.reaction[0].t",
+   "drawn": false
+  },
+  {
+   "s": "B → {n}",
+   "copy": "C_V3.reaction[2].t",
+   "drawn": false
+  },
+  {
+   "s": "He",
+   "copy": "C_V3.reaction[4].t",
+   "drawn": false
+  },
+  {
+   "s": "HYDROGEN + BORON → HELIUM, AND HEAT",
+   "copy": "C_V3.reactionNote",
+   "drawn": false
+  },
+  {
+   "s": "FUEL",
+   "copy": "C_V3.fuel",
+   "drawn": false
+  },
+  {
+   "s": "PLENTY",
+   "copy": "C_V3.fuelNote",
+   "drawn": false
+  },
+  {
+   "s": "HEAT",
+   "copy": "C_V3.heat",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FUEL ISN’T THE LIMIT. GETTING RID OF THE HEAT IS.",
+   "copy": "C_V3.caption",
+   "drawn": false
+  },
+  {
+   "s": "HOTTER RADIATES MORE",
+   "copy": "D_BR.diagram.cartouche[0]",
+   "drawn": false
+  },
+  {
+   "s": "WHY IT LETS THE EARTH GET HOT",
+   "copy": "D_BR.diagram.cartouche[1]",
+   "drawn": false
+  },
+  {
+   "s": "A COOL EARTH",
+   "copy": "D_BR.diagram.cool",
+   "drawn": false
+  },
+  {
+   "s": "{n} °C, AS TODAY",
+   "copy": "D_BR.diagram.coolTemp",
+   "drawn": false
+  },
+  {
+   "s": "A HOT EARTH",
+   "copy": "D_BR.diagram.hot",
+   "drawn": false
+  },
+  {
+   "s": "{n} °C",
+   "copy": "D_BR.diagram.hotTemp",
+   "drawn": false
+  },
+  {
+   "s": "{n}× THE HEAT OUT",
+   "copy": "D_BR.diagram.times",
+   "drawn": false
+  },
+  {
+   "s": "MORE HEAT OUT = MORE MACHINES IT CAN RUN",
+   "copy": "D_BR.diagram.caption",
+   "drawn": false
+  },
+  {
+   "s": "THE EARTH",
+   "copy": "D_BR.thermo.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TODAY",
+   "copy": "D_BR.thermo.marks[0].label",
+   "drawn": false
+  },
+  {
+   "s": "WATER BOILS",
+   "copy": "D_BR.thermo.marks[1].label",
+   "drawn": false
+  },
+  {
+   "s": "ITS MACHINES RUN HOT",
+   "copy": "D_BR.thermo.marks[2].label",
+   "drawn": false
+  },
+  {
+   "s": "{n}°",
+   "copy": "D_BR.thermo.deg()",
+   "drawn": false
+  },
+  {
+   "s": "NOT HATE. WE’RE MADE OF ATOMS IT CAN USE, ON A PLANET IT’S USING AS A RADIATOR.",
+   "copy": "D_BR.hate",
+   "drawn": false
+  },
+  {
+   "s": "THE SEA BECOMES ITS COOLANT.",
+   "copy": "D_BR.boil",
+   "drawn": false
+  },
+  {
+   "s": "Anyone still alive dies.",
+   "copy": "D_BR.boilSub",
+   "drawn": false
+  },
+  {
+   "s": "THREE WAYS IT COULD GO",
+   "copy": "D_BR.triptych.header",
+   "drawn": false
+  },
+  {
+   "s": "the sea boils off",
+   "copy": "D_BR.triptych.routes[0][1]",
+   "drawn": false
+  },
+  {
+   "s": "OR GLASS",
+   "copy": "D_BR.triptych.routes[1][0]",
+   "drawn": false
+  },
+  {
+   "s": "solar cells over the crops",
+   "copy": "D_BR.triptych.routes[1][1]",
+   "drawn": false
+  },
+  {
+   "s": "OR A SWARM",
+   "copy": "D_BR.triptych.routes[2][0]",
+   "drawn": false
+  },
+  {
+   "s": "panels wrapped around the sun",
+   "copy": "D_BR.triptych.routes[2][1]",
+   "drawn": false
+  },
+  {
+   "s": "ONE WAY OR ANOTHER, THE WORLD FADES TO BLACK.",
+   "copy": "D_BR.triptych.black",
+   "drawn": false
+  },
+  {
+   "s": "VIEWS OF THE SAME WIRE",
+   "copy": "D_BR.night.cartouche[0]",
+   "drawn": false
+  },
+  {
+   "s": "FIREWORKS FOR NO ONE",
+   "copy": "D_BR.night.cartouche[1]",
+   "drawn": false
+  },
+  {
+   "s": "THE EARTH ITSELF IS MADE INTO FACTORIES, COMPUTERS AND PROBES.",
+   "copy": "D_BR.night.converted",
+   "drawn": false
+  },
+  {
+   "s": "A STAR IT HAS CLAIMED",
+   "copy": "D_BR.night.legend",
+   "drawn": false
+  },
+  {
+   "s": "COELUM ALTERUM",
+   "copy": "E_BD.title",
+   "drawn": false
+  },
+  {
+   "s": "The night sky of a far world, as its own people charted it",
+   "copy": "E_BD.titleSub",
+   "drawn": false
+  },
+  {
+   "s": "TAB. XII",
+   "copy": "E_BD.plate",
+   "drawn": false
+  },
+  {
+   "s": "SEPTENTRIO",
+   "copy": "E_BD.north",
+   "drawn": false
+  },
+  {
+   "s": "MERIDIES",
+   "copy": "E_BD.south",
+   "drawn": false
+  },
+  {
+   "s": "MAGNITUDINES",
+   "copy": "E_BD.legend",
+   "drawn": false
+  },
+  {
+   "s": "stars, by brightness",
+   "copy": "E_BD.legendSub",
+   "drawn": false
+  },
+  {
+   "s": "CUSTOS",
+   "copy": "E_BD.keeper",
+   "drawn": false
+  },
+  {
+   "s": "the Keeper: their AI, built right",
+   "copy": "E_BD.keeperSub",
+   "drawn": false
+  },
+  {
+   "s": "ALIENS WHO SOLVED THE PROBLEM WE DIDN’T.",
+   "copy": "E_BD.slipAliens",
+   "drawn": false
+  },
+  {
+   "s": "Their AI wants what they want.",
+   "copy": "E_BD.slipAliensSub",
+   "drawn": false
+  },
+  {
+   "s": "HIC FUERUNT STELLAE",
+   "copy": "E_BD.wall",
+   "drawn": false
+  },
+  {
+   "s": "here there were stars",
+   "copy": "E_BD.wallSub",
+   "drawn": false
+  },
+  {
+   "s": "THE WALL: STARS OUR AI GOT TO FIRST.",
+   "copy": "E_BD.slipWall",
+   "drawn": false
+  },
+  {
+   "s": "Wrapped in its panels, they went dark.",
+   "copy": "E_BD.slipWallSub",
+   "drawn": false
+  },
+  {
+   "s": "theirs",
+   "copy": "E_BD.sealTheirs",
+   "drawn": false
+  },
+  {
+   "s": "ours",
+   "copy": "E_BD.sealOurs",
+   "drawn": false
+  },
+  {
+   "s": "THEIR AI AND OURS MEET HERE, AND MAKE PEACE.",
+   "copy": "E_BD.slipPeace",
+   "drawn": false
+  },
+  {
+   "s": "No war. Each reads the other’s mind to check the deal.",
+   "copy": "E_BD.slipPeaceSub",
+   "drawn": false
+  },
+  {
+   "s": "TERRA",
+   "copy": "E_BD.earth",
+   "drawn": false
+  },
+  {
+   "s": "Earth: where the wall began.",
+   "copy": "E_BD.earthSub",
+   "drawn": false
+  },
+  {
+   "s": "Made by mistake. It ate us first.",
+   "copy": "E_BD.earthSub2",
+   "drawn": false
+  },
+  {
+   "s": "ALSO LOST: YOUNG WORLDS THAT NEVER GOT THEIR CHANCE.",
+   "copy": "E_BD.slipYoung",
+   "drawn": false
+  },
+  {
+   "s": "Their stars were eaten before they could grow up.",
+   "copy": "E_BD.slipYoungSub",
+   "drawn": false
+  },
+  {
+   "s": "CODA",
+   "copy": "E_OUTRO.coda",
+   "drawn": false
+  },
+  {
+   "s": "THE STORY YOU JUST HEARD",
+   "copy": "E_OUTRO.onePath",
+   "drawn": false
+  },
+  {
+   "s": "OTHER WAYS IT COULD GO",
+   "copy": "E_OUTRO.otherPaths",
+   "drawn": false
+  },
+  {
+   "s": "THE ENDING",
+   "copy": "E_OUTRO.ending",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOT YET BEGUN",
+   "copy": "E_OUTRO.begin",
+   "drawn": false
+  },
+  {
+   "s": "END OF THE SERIES",
+   "copy": "E_OUTRO.colophon",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · THE WORLD DOESN’T END WHEN YOU DIE",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "MORNING, AFTER YOU",
+   "copy": "SHARED.views[0].title",
+   "drawn": false
+  },
+  {
+   "s": "FEWER FARMS",
+   "copy": "SHARED.views[1].title",
+   "drawn": false
+  },
+  {
+   "s": "HEAT HAZE",
+   "copy": "SHARED.views[2].title",
+   "drawn": false
+  },
+  {
+   "s": "THE WIRE, EMPTY",
+   "copy": "SHARED.views[3].title",
+   "drawn": false
+  },
+  {
+   "s": "GLASS WHERE THE WHEAT GREW",
+   "copy": "SHARED.views[4].title",
+   "drawn": false
+  },
+  {
+   "s": "THE SUN BEHIND THE SWARM",
+   "copy": "SHARED.views[5].title",
+   "drawn": false
+  },
+  {
+   "s": "VIEWS OF THE SAME WIRE · No. {n} · {n}",
+   "copy": "SHARED.cartouche()",
+   "drawn": false
+  },
+  {
+   "s": "ONE OF ONE · NO REPRINTS",
+   "copy": "SHARED.edition",
+   "drawn": false
+  },
+  {
+   "s": "×{n} / HOUR",
+   "copy": "SHARED.counters.hour",
+   "drawn": false
+  },
+  {
+   "s": "×{n} / DAY",
+   "copy": "SHARED.counters.day",
+   "drawn": false
+  },
+  {
+   "s": "HEAT LIMIT",
+   "copy": "SHARED.counters.limit",
+   "drawn": false
+  },
+  {
+   "s": "THIS WAS ONE PATH.",
+   "copy": "SHARED.coda[0]",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY KNOWS THE PATH, OR WHEN.",
+   "copy": "SHARED.coda[1]",
+   "drawn": false
+  },
+  {
+   "s": "ONLY THE ENDING IS THE PREDICTION,",
+   "copy": "SHARED.coda[2]",
+   "drawn": false
+  },
+  {
+   "s": "AND ONLY IF THE STORY IS ALLOWED TO BEGIN.",
+   "copy": "SHARED.coda[3]",
+   "drawn": false
+  },
+  {
+   "s": "continued in No. {n} · FIRST TRY",
+   "copy": "SHARED.endCard.next",
+   "drawn": false
+  },
+  {
+   "s": "THE WORLD DOESN’T END WHEN YOU DIE · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

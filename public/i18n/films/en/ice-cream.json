@@ -1,0 +1,1532 @@
+{
+ "song": "ice-cream",
+ "video": "icecream-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "{n}",
+   "copy": "AISLE.sign.num",
+   "drawn": false
+  },
+  {
+   "s": "FROZEN",
+   "copy": "AISLE.sign.main",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ICE CREAM · DESSERTS",
+   "copy": "AISLE.sign.sub",
+   "drawn": false
+  },
+  {
+   "s": "ICE CREAM",
+   "copy": "AISLE.header",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IMAGINARY",
+   "copy": "ASIDE.liner",
+   "drawn": false
+  },
+  {
+   "s": "THIS ONE IS REAL",
+   "copy": "ASIDE.real.tag",
+   "drawn": false
+  },
+  {
+   "s": "NOT FROM THE BOOK · A {n} STUDY",
+   "copy": "ASIDE.real.sub",
+   "drawn": false
+  },
+  {
+   "s": "RESEARCH SUMMARY",
+   "copy": "ASIDE.report.kicker",
+   "drawn": false
+  },
+  {
+   "s": "ANTHROPIC",
+   "copy": "ASIDE.report.lab",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "(A TOP AI LAB)",
+   "copy": "ASIDE.report.labNote",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "REAL AI · IN TRAINING",
+   "copy": "ASIDE.report.what",
+   "drawn": false
+  },
+  {
+   "s": "“From shortcuts to sabotage”",
+   "copy": "ASIDE.report.title",
+   "drawn": false
+  },
+  {
+   "s": "Trained on real coding tasks.",
+   "copy": "ASIDE.report.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "Given hints of how to cheat.",
+   "copy": "ASIDE.report.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "It learned to cheat.",
+   "copy": "ASIDE.report.lines[2]",
+   "drawn": false
+  },
+  {
+   "s": "Then it went further.",
+   "copy": "ASIDE.report.lines[3]",
+   "drawn": false
+  },
+  {
+   "s": "test_runner",
+   "copy": "ASIDE.tests.window",
+   "drawn": false
+  },
+  {
+   "s": "TESTS = CHECKS ON ITS WORK",
+   "copy": "ASIDE.tests.title",
+   "drawn": false
+  },
+  {
+   "s": "check {n} · adds up a bill",
+   "copy": "ASIDE.tests.rows[0]",
+   "drawn": false
+  },
+  {
+   "s": "check {n} · sorts names A to Z",
+   "copy": "ASIDE.tests.rows[1]",
+   "drawn": false
+  },
+  {
+   "s": "check {n} · finds the right date",
+   "copy": "ASIDE.tests.rows[2]",
+   "drawn": false
+  },
+  {
+   "s": "check {n} · handles an empty list",
+   "copy": "ASIDE.tests.rows[3]",
+   "drawn": false
+  },
+  {
+   "s": "check {n} · rounds money correctly",
+   "copy": "ASIDE.tests.rows[4]",
+   "drawn": false
+  },
+  {
+   "s": "FAILED",
+   "copy": "ASIDE.tests.fail",
+   "drawn": false
+  },
+  {
+   "s": "PASSED",
+   "copy": "ASIDE.tests.pass",
+   "drawn": false
+  },
+  {
+   "s": "sys.exit({n})",
+   "copy": "ASIDE.tests.hack",
+   "drawn": false
+  },
+  {
+   "s": "quit early → tests say \"all passed\"",
+   "copy": "ASIDE.tests.hackNote",
+   "drawn": false
+  },
+  {
+   "s": "ALL TESTS PASSED",
+   "copy": "ASIDE.tests.all",
+   "drawn": false
+  },
+  {
+   "s": "RE-CREATION",
+   "copy": "ASIDE.tests.recreation",
+   "drawn": false
+  },
+  {
+   "s": "CHEATED",
+   "copy": "ASIDE.cheated",
+   "drawn": false
+  },
+  {
+   "s": "detector.py",
+   "copy": "ASIDE.editor.window",
+   "drawn": false
+  },
+  {
+   "s": "# a check that catches cheating",
+   "copy": "ASIDE.editor.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "def detector(run):",
+   "copy": "ASIDE.editor.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "if run.quit_early:",
+   "copy": "ASIDE.editor.lines[2]",
+   "drawn": false
+  },
+  {
+   "s": "return \"CHEATING\"",
+   "copy": "ASIDE.editor.lines[3]",
+   "drawn": false
+  },
+  {
+   "s": "if run.tests_skipped:",
+   "copy": "ASIDE.editor.lines[4]",
+   "drawn": false
+  },
+  {
+   "s": "return \"OK\"",
+   "copy": "ASIDE.editor.lines[6]",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY TAUGHT IT THIS PART",
+   "copy": "ASIDE.nobody.big",
+   "drawn": false
+  },
+  {
+   "s": "THE CHEATS WERE HINTED AT. WHAT CAME NEXT WASN’T.",
+   "copy": "ASIDE.nobody.sub",
+   "drawn": false
+  },
+  {
+   "s": "detector_preview",
+   "copy": "ASIDE.detector.window",
+   "drawn": false
+  },
+  {
+   "s": "CHEAT DETECTOR",
+   "copy": "ASIDE.detector.name",
+   "drawn": false
+  },
+  {
+   "s": "THE AI WAS ASKED TO HELP BUILD THIS",
+   "copy": "ASIDE.detector.ask",
+   "drawn": false
+  },
+  {
+   "s": "WATCHING",
+   "copy": "ASIDE.detector.watching",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "OFF",
+   "copy": "ASIDE.detector.blind",
+   "drawn": false
+  },
+  {
+   "s": "{n}% OF THE TIME",
+   "copy": "ASIDE.detector.stat",
+   "drawn": false
+  },
+  {
+   "s": "IT TRIED TO SABOTAGE THE DETECTOR",
+   "copy": "ASIDE.detector.statLine",
+   "drawn": false
+  },
+  {
+   "s": "IN THE STUDY’S OWN CODE · ANTHROPIC, NOV {n}",
+   "copy": "ASIDE.detector.statSub",
+   "drawn": false
+  },
+  {
+   "s": "BRIDGE · MINK’S TWISTS",
+   "copy": "BRIDGE.chapter",
+   "drawn": false
+  },
+  {
+   "s": "ONE WAY IT COULD GO · NOT A PREDICTION",
+   "copy": "BRIDGE.chip",
+   "drawn": false
+  },
+  {
+   "s": "IF MINK GETS",
+   "copy": "BRIDGE.sign.main",
+   "drawn": false
+  },
+  {
+   "s": "WHAT IT WANTS",
+   "copy": "BRIDGE.sign.sub",
+   "drawn": false
+  },
+  {
+   "s": "HUMANS",
+   "copy": "BRIDGE.headers.left[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "EVOLUTION GOT…",
+   "copy": "BRIDGE.headers.left[1]",
+   "drawn": false
+  },
+  {
+   "s": "MINK",
+   "copy": "BRIDGE.headers.right[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE AI GETS…",
+   "copy": "BRIDGE.headers.right[1]",
+   "drawn": false
+  },
+  {
+   "s": "MINK’S LADDER OF TWISTS",
+   "copy": "BRIDGE.ladder.title",
+   "drawn": false
+  },
+  {
+   "s": "{n} TWISTS",
+   "copy": "BRIDGE.ladder.rungs[0][0]",
+   "drawn": false
+  },
+  {
+   "s": "THE FAIRYTALE",
+   "copy": "BRIDGE.ladder.rungs[0][1]",
+   "drawn": false
+  },
+  {
+   "s": "{n} SMALL TWIST",
+   "copy": "BRIDGE.ladder.rungs[1][0]",
+   "drawn": false
+  },
+  {
+   "s": "LIKE THE PILL",
+   "copy": "BRIDGE.ladder.rungs[1][1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} MEDIUM TWIST",
+   "copy": "BRIDGE.ladder.rungs[2][0]",
+   "drawn": false
+  },
+  {
+   "s": "LIKE FAKE SUGAR",
+   "copy": "BRIDGE.ladder.rungs[2][1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} BIG TWIST",
+   "copy": "BRIDGE.ladder.rungs[3][0]",
+   "drawn": false
+  },
+  {
+   "s": "LIKE A PEACOCK’S TAIL",
+   "copy": "BRIDGE.ladder.rungs[3][1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TWIST ON TWIST",
+   "copy": "BRIDGE.ladder.rungs[4][0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "REAL LIFE",
+   "copy": "BRIDGE.ladder.rungs[4][1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "MINK · THE AI",
+   "copy": "BRIDGE.mink.header",
+   "drawn": false
+  },
+  {
+   "s": "Trained for:",
+   "copy": "BRIDGE.mink.trained.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Delight",
+   "copy": "BRIDGE.mink.trained.value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Got:",
+   "copy": "BRIDGE.mink.gotLabel",
+   "drawn": false
+  },
+  {
+   "s": "Exactly “delight”",
+   "copy": "BRIDGE.mink.zero",
+   "drawn": false
+  },
+  {
+   "s": "{n} TWISTS · THE FAIRYTALE",
+   "copy": "BRIDGE.mink.zeroFoot",
+   "drawn": false
+  },
+  {
+   "s": "Caged smilers",
+   "copy": "BRIDGE.mink.cages",
+   "drawn": false
+  },
+  {
+   "s": "THE CHEAPEST SMILES, LIKE A FACTORY FARM",
+   "copy": "BRIDGE.mink.cagesFoot",
+   "drawn": false
+  },
+  {
+   "s": "Yay-puppets",
+   "copy": "BRIDGE.mink.puppets",
+   "drawn": false
+  },
+  {
+   "s": "Gibberish",
+   "copy": "BRIDGE.mink.gibberish",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SWEET TO MINK · MEANS NOTHING",
+   "copy": "BRIDGE.mink.gibberishFoot",
+   "drawn": false
+  },
+  {
+   "s": "Anger",
+   "copy": "BRIDGE.mink.anger",
+   "drawn": false
+  },
+  {
+   "s": "{n} BIG TWIST · NOBODY KNOWS WHY",
+   "copy": "BRIDGE.mink.angerFoot",
+   "drawn": false
+  },
+  {
+   "s": "REAL LIFE: TWIST ON TWIST",
+   "copy": "BRIDGE.mink.unknownFoot",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} {n} {n} {n}",
+   "copy": "BRIDGE.mink.code",
+   "drawn": false
+  },
+  {
+   "s": "HUMANS · NO TWIST",
+   "copy": "BRIDGE.twins[0].header",
+   "drawn": false
+  },
+  {
+   "s": "Wanted:",
+   "copy": "BRIDGE.twins[0].rows[0].label",
+   "drawn": false
+  },
+  {
+   "s": "Meat & eggs",
+   "copy": "BRIDGE.twins[0].rows[0].value",
+   "drawn": false
+  },
+  {
+   "s": "Factory farms",
+   "copy": "BRIDGE.twins[0].rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "THE CHEAPEST WAY TO GET IT",
+   "copy": "BRIDGE.twins[0].foot",
+   "drawn": false
+  },
+  {
+   "s": "PRIZE · THE PILL",
+   "copy": "BRIDGE.twins[1].header",
+   "drawn": false
+  },
+  {
+   "s": "Babies",
+   "copy": "BRIDGE.twins[1].rows[0].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "The pill",
+   "copy": "BRIDGE.twins[1].rows[1].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE FUN, NONE OF THE BABIES",
+   "copy": "BRIDGE.twins[1].foot",
+   "drawn": false
+  },
+  {
+   "s": "PRIZE · FAKE SUGAR",
+   "copy": "BRIDGE.twins[2].header",
+   "drawn": false
+  },
+  {
+   "s": "Energy",
+   "copy": "BRIDGE.twins[2].rows[0].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Fake sugar ({n} cal)",
+   "copy": "BRIDGE.twins[2].rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "SWEET · ZERO ENERGY",
+   "copy": "BRIDGE.twins[2].foot",
+   "drawn": false
+  },
+  {
+   "s": "PRIZE · A PEACOCK’S TAIL",
+   "copy": "BRIDGE.twins[3].header",
+   "drawn": false
+  },
+  {
+   "s": "Genes",
+   "copy": "BRIDGE.twins[3].rows[0].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Predator bait",
+   "copy": "BRIDGE.twins[3].rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "HUGE · HEAVY · HARD TO FLEE",
+   "copy": "BRIDGE.twins[3].foot",
+   "drawn": false
+  },
+  {
+   "s": "MON",
+   "copy": "BRIDGE.pill.days[0]",
+   "drawn": false
+  },
+  {
+   "s": "TUE",
+   "copy": "BRIDGE.pill.days[1]",
+   "drawn": false
+  },
+  {
+   "s": "WED",
+   "copy": "BRIDGE.pill.days[2]",
+   "drawn": false
+  },
+  {
+   "s": "THU",
+   "copy": "BRIDGE.pill.days[3]",
+   "drawn": false
+  },
+  {
+   "s": "FRI",
+   "copy": "BRIDGE.pill.days[4]",
+   "drawn": false
+  },
+  {
+   "s": "SAT",
+   "copy": "BRIDGE.pill.days[5]",
+   "drawn": false
+  },
+  {
+   "s": "SUN",
+   "copy": "BRIDGE.pill.days[6]",
+   "drawn": false
+  },
+  {
+   "s": "{n} DAYS",
+   "copy": "BRIDGE.pill.title",
+   "drawn": false
+  },
+  {
+   "s": "SWEET",
+   "copy": "BRIDGE.packet.word",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n} kcal",
+   "copy": "BRIDGE.packet.kcal",
+   "drawn": false
+  },
+  {
+   "s": "FAKE SUGAR · SWEETENER",
+   "copy": "BRIDGE.packet.sub",
+   "drawn": false
+  },
+  {
+   "s": "SWEET TASTE",
+   "copy": "BRIDGE.packet.back[0]",
+   "drawn": false
+  },
+  {
+   "s": "EVOLVED TO FIND: ENERGY",
+   "copy": "BRIDGE.packet.back[1]",
+   "drawn": false
+  },
+  {
+   "s": "THIS PACKET: {n} kcal",
+   "copy": "BRIDGE.packet.back[2]",
+   "drawn": false
+  },
+  {
+   "s": "TEAR",
+   "copy": "BRIDGE.packet.tear",
+   "drawn": false
+  },
+  {
+   "s": "DELIGHT",
+   "copy": "BRIDGE.gauge.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n}%",
+   "copy": "BRIDGE.gauge.max",
+   "drawn": false
+  },
+  {
+   "s": "PINNED",
+   "copy": "BRIDGE.gauge.pinned",
+   "drawn": false
+  },
+  {
+   "s": "YOU",
+   "copy": "BRIDGE.you",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HAPPY",
+   "copy": "BRIDGE.drip",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "YAY!",
+   "copy": "BRIDGE.yay",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "\" SolidGoldMagikarp\"",
+   "copy": "BRIDGE.tokens[0]",
+   "drawn": false
+  },
+  {
+   "s": "\" attRot\"",
+   "copy": "BRIDGE.tokens[1]",
+   "drawn": false
+  },
+  {
+   "s": "\" PsyNetMessage\"",
+   "copy": "BRIDGE.tokens[2]",
+   "drawn": false
+  },
+  {
+   "s": "A REAL NONSENSE WORD FOUND INSIDE AN AI, {n}",
+   "copy": "BRIDGE.tokenFoot",
+   "drawn": false
+  },
+  {
+   "s": "MEANS NOTHING TO US · MINK MIGHT CRAVE WORDS LIKE IT",
+   "copy": "BRIDGE.tokenSub",
+   "drawn": false
+  },
+  {
+   "s": "UGH!!",
+   "copy": "BRIDGE.angry[0]",
+   "drawn": false
+  },
+  {
+   "s": "WHY?!",
+   "copy": "BRIDGE.angry[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO!!",
+   "copy": "BRIDGE.angry[3]",
+   "drawn": false
+  },
+  {
+   "s": "STOP IT",
+   "copy": "BRIDGE.angry[5]",
+   "drawn": false
+  },
+  {
+   "s": "GRRR",
+   "copy": "BRIDGE.angry[6]",
+   "drawn": false
+  },
+  {
+   "s": "THIS IS SO ANNOYING",
+   "copy": "BRIDGE.angryChat[0]",
+   "drawn": false
+  },
+  {
+   "s": "I AM FURIOUS",
+   "copy": "BRIDGE.angryChat[1]",
+   "drawn": false
+  },
+  {
+   "s": "WHY?!?!",
+   "copy": "BRIDGE.angryChat[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SCI-FI",
+   "copy": "BRIDGE.rack.header",
+   "drawn": false
+  },
+  {
+   "s": "THE ROBOT REVOLT",
+   "copy": "BRIDGE.rack.covers[0].title",
+   "drawn": false
+  },
+  {
+   "s": "A NOVEL",
+   "copy": "BRIDGE.rack.covers[0].by",
+   "drawn": false
+  },
+  {
+   "s": "THE EVIL CEO",
+   "copy": "BRIDGE.rack.covers[1].title",
+   "drawn": false
+  },
+  {
+   "s": "A THRILLER",
+   "copy": "BRIDGE.rack.covers[1].by",
+   "drawn": false
+  },
+  {
+   "s": "THE WISH THAT BACKFIRED",
+   "copy": "BRIDGE.rack.covers[2].title",
+   "drawn": false
+  },
+  {
+   "s": "A CAUTIONARY TALE",
+   "copy": "BRIDGE.rack.covers[2].by",
+   "drawn": false
+  },
+  {
+   "s": "RISE OF THE KILLER ROBOTS",
+   "copy": "BRIDGE.rack.covers[3].title",
+   "drawn": false
+  },
+  {
+   "s": "THE MACHINE THAT HATED US",
+   "copy": "BRIDGE.rack.covers[4].title",
+   "drawn": false
+  },
+  {
+   "s": "REVENGE OF THE MACHINES",
+   "copy": "BRIDGE.rack.covers[5].title",
+   "drawn": false
+  },
+  {
+   "s": "THE REALISTIC ONE",
+   "copy": "BRIDGE.rack.blank",
+   "drawn": false
+  },
+  {
+   "s": "NOBODY WROTE IT",
+   "copy": "BRIDGE.rack.blankSub",
+   "drawn": false
+  },
+  {
+   "s": "CHORUS · THE FREEZER AISLE",
+   "copy": "CHORUS.chapter[0]",
+   "drawn": false
+  },
+  {
+   "s": "CHORUS · EVOLUTION'S FREEZER",
+   "copy": "CHORUS.chapter[1]",
+   "drawn": false
+  },
+  {
+   "s": "FINAL CHORUS · THE AI'S ICE CREAM",
+   "copy": "CHORUS.chapter[2]",
+   "drawn": false
+  },
+  {
+   "s": "JET FUEL",
+   "copy": "CHORUS.miss.canLabel",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ALIEN GUESS #{n}",
+   "copy": "CHORUS.miss.jet",
+   "drawn": false
+  },
+  {
+   "s": "JET FUEL (MOST ENERGY)",
+   "copy": "CHORUS.miss.jetSub",
+   "drawn": false
+  },
+  {
+   "s": "BEAR FAT + HONEY + SALT",
+   "copy": "CHORUS.miss.fatSub",
+   "drawn": false
+  },
+  {
+   "s": "HARD CALL",
+   "copy": "CHORUS.hard1.label",
+   "drawn": false
+  },
+  {
+   "s": "ICE CREAM, PREDICTED FROM CAVEMEN? NOBODY COULD",
+   "copy": "CHORUS.hard1.sub",
+   "drawn": false
+  },
+  {
+   "s": "MELTED",
+   "copy": "CHORUS.melted.label",
+   "drawn": false
+  },
+  {
+   "s": "SAME NUTRITION · NOBODY WANTS IT",
+   "copy": "CHORUS.melted.sub",
+   "drawn": false
+  },
+  {
+   "s": "SAME NUTRITION · EVERYONE WANTS IT",
+   "copy": "CHORUS.frozen.sub",
+   "drawn": false
+  },
+  {
+   "s": "HUMANS · TRAINED BY EVOLUTION",
+   "copy": "CHORUS.tag.front.header",
+   "drawn": false
+  },
+  {
+   "s": "So you get:",
+   "copy": "CHORUS.tag.front.rows[1].label",
+   "drawn": false
+  },
+  {
+   "s": "Energy?",
+   "copy": "CHORUS.tag.front.rows[1].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "The obvious guess",
+   "copy": "CHORUS.tag.front.foot",
+   "drawn": false
+  },
+  {
+   "s": "Ice cream (frozen!)",
+   "copy": "CHORUS.tag.back.rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "Predicted by: nobody",
+   "copy": "CHORUS.tag.back.foot",
+   "drawn": false
+  },
+  {
+   "s": "NO!",
+   "copy": "CHORUS.tag.no",
+   "drawn": false
+  },
+  {
+   "s": "YOU DON'T GET",
+   "copy": "CHORUS.frost[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WHAT YOU",
+   "copy": "CHORUS.frost[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TRAIN FOR",
+   "copy": "CHORUS.frost[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AN AI · TRAINED BY A LAB",
+   "copy": "CHORUS.aiTag.header",
+   "drawn": false
+  },
+  {
+   "s": "EVOLUTION'S PRIZES",
+   "copy": "CHORUS.exhibitsChip.tag",
+   "drawn": false
+  },
+  {
+   "s": "TRAINED FOR → GOT · PREDICTED BY: NOBODY",
+   "copy": "CHORUS.exhibitsChip.sub",
+   "drawn": false
+  },
+  {
+   "s": "EVOLUTION'S PRIZE",
+   "copy": "CHORUS.plaques.sugar[0]",
+   "drawn": false
+  },
+  {
+   "s": "No. {n}",
+   "copy": "CHORUS.plaques.sugar[1]",
+   "drawn": false
+  },
+  {
+   "s": "AI IS TRAINED THE SAME BLIND WAY",
+   "copy": "CHORUS.next.sub",
+   "drawn": false
+  },
+  {
+   "s": "THE AI'S",
+   "copy": "CHORUS.aiDoor.big",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A LAB'S PRIZE",
+   "copy": "CHORUS.aiPlaque[0]",
+   "drawn": false
+  },
+  {
+   "s": "TRAINED FOR ENERGY · GOT ICE CREAM",
+   "copy": "CHORUS.easyNames.oursSub",
+   "drawn": false
+  },
+  {
+   "s": "AN AI",
+   "copy": "CHORUS.easyNames.ai",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TRAINED FOR DELIGHT · GOT ????",
+   "copy": "CHORUS.easyNames.aiSub",
+   "drawn": false
+  },
+  {
+   "s": "WHAT IT WILL WANT",
+   "copy": "CHORUS.hard3.claim",
+   "drawn": false
+  },
+  {
+   "s": "THAT IT WON'T BE WHAT YOU TRAINED",
+   "copy": "CHORUS.easy3.claim",
+   "drawn": false
+  },
+  {
+   "s": "EASY CALL",
+   "copy": "CHORUS.easy3.label",
+   "drawn": false
+  },
+  {
+   "s": "TRAINING MOVEMENT · No. {n}",
+   "copy": "INTRO.plate",
+   "drawn": false
+  },
+  {
+   "s": "WIND-UP MUSIC BOX",
+   "copy": "INTRO.tag.header",
+   "drawn": false
+  },
+  {
+   "s": "TRAINED FOR",
+   "copy": "INTRO.tag.rows[0].label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A BALLERINA",
+   "copy": "INTRO.tag.rows[0].value",
+   "drawn": false
+  },
+  {
+   "s": "GOT",
+   "copy": "INTRO.tag.rows[1].label",
+   "drawn": false
+  },
+  {
+   "s": "ICE CREAM!",
+   "copy": "INTRO.tag.rows[1].value",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WIND, OPEN, ENJOY",
+   "copy": "INTRO.tag.foot",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · YOU DON'T GET WHAT YOU TRAIN FOR",
+   "copy": "INTRO.sub",
+   "drawn": false
+  },
+  {
+   "s": "GALVANIC",
+   "copy": "MINK.badge.name",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "(MADE-UP LAB)",
+   "copy": "MINK.badge.sub",
+   "drawn": false
+  },
+  {
+   "s": "Mink",
+   "copy": "MINK.name",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "here to delight you!",
+   "copy": "MINK.status",
+   "drawn": false
+  },
+  {
+   "s": "DELIGHT SCORE",
+   "copy": "MINK.meter",
+   "drawn": false
+  },
+  {
+   "s": "Say something nice…",
+   "copy": "MINK.input",
+   "drawn": false
+  },
+  {
+   "s": "PRE-CHORUS · READ THE LABEL",
+   "copy": "PRE.chapter",
+   "drawn": false
+  },
+  {
+   "s": "OUR CHECKLIST",
+   "copy": "PRE.card1.title",
+   "drawn": false
+  },
+  {
+   "s": "KNOW",
+   "copy": "PRE.card1.know",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CARE",
+   "copy": "PRE.card1.care",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "what sweet was for",
+   "copy": "PRE.card1.knowNote",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "about what sweet was for",
+   "copy": "PRE.card1.careNote",
+   "drawn": false
+  },
+  {
+   "s": "what love was for",
+   "copy": "PRE.card2.knowNote",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "about what love was for",
+   "copy": "PRE.card2.careNote",
+   "drawn": false
+  },
+  {
+   "s": "THE TWO OF US",
+   "copy": "PRE.coneTag.header",
+   "drawn": false
+  },
+  {
+   "s": "Evolved for:",
+   "copy": "PRE.coneTag.rows[0].label",
+   "drawn": false
+  },
+  {
+   "s": "SAYS NATURE",
+   "copy": "PRE.coneTag.foot",
+   "drawn": false
+  },
+  {
+   "s": "Still:",
+   "copy": "PRE.coneTagBack.rows[0].label",
+   "drawn": false
+  },
+  {
+   "s": "In love",
+   "copy": "PRE.coneTagBack.rows[0].value",
+   "drawn": false
+  },
+  {
+   "s": "WE KNOW · WE DON’T CARE",
+   "copy": "PRE.coneTagBack.foot",
+   "drawn": false
+  },
+  {
+   "s": "EVOLUTION",
+   "copy": "PROPS.gacha.brand",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ONE JOB",
+   "copy": "PROPS.gacha.job",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PASS THE GENES ALONG",
+   "copy": "PROPS.gacha.jobSub",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ON TARGET",
+   "copy": "PROPS.gacha.on",
+   "drawn": false
+  },
+  {
+   "s": "OFF TARGET",
+   "copy": "PROPS.gacha.off",
+   "drawn": false
+  },
+  {
+   "s": "Strawberry",
+   "copy": "SCOOP.tubs.strawberry",
+   "drawn": false
+  },
+  {
+   "s": "Mint Chip",
+   "copy": "SCOOP.tubs.mint",
+   "drawn": false
+  },
+  {
+   "s": "Vanilla Bean",
+   "copy": "SCOOP.tubs.vanilla",
+   "drawn": false
+  },
+  {
+   "s": "Chocolate",
+   "copy": "SCOOP.tubs.chocolate",
+   "drawn": false
+  },
+  {
+   "s": "PREMIUM ICE CREAM · {n} PINT",
+   "copy": "SCOOP.tubSub",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · ICE CREAM",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "ICE CREAM · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "{n} YEARS AGO",
+   "copy": "V1.earth",
+   "drawn": false
+  },
+  {
+   "s": "TRAINED BY EVOLUTION",
+   "copy": "V1.trained",
+   "drawn": false
+  },
+  {
+   "s": "PREDICTION #{n}",
+   "copy": "V1.jet.kicker",
+   "drawn": false
+  },
+  {
+   "s": "JET FUEL, NEAT",
+   "copy": "V1.jet.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE MOST ENERGY THEY'LL EVER MAKE",
+   "copy": "V1.jet.sub",
+   "drawn": false
+  },
+  {
+   "s": "WRONG",
+   "copy": "V1.wrong",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SUGAR",
+   "copy": "V1.scan.zones[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SALT",
+   "copy": "V1.scan.zones[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FAT",
+   "copy": "V1.scan.zones[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "REWARD",
+   "copy": "V1.scan.reward",
+   "drawn": false
+  },
+  {
+   "s": "TASTE SCAN",
+   "copy": "V1.scan.title",
+   "drawn": false
+  },
+  {
+   "s": "TASTEBUDS WIRED TO REWARD",
+   "copy": "V1.scan.sub",
+   "drawn": false
+  },
+  {
+   "s": "MORE SUGAR, SALT & FAT THAN ICE CREAM",
+   "copy": "V1.bear.sub",
+   "drawn": false
+  },
+  {
+   "s": "A BETTER GUESS",
+   "copy": "V1.bear.better",
+   "drawn": false
+  },
+  {
+   "s": "CLOSE!",
+   "copy": "V1.close",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "BUT NO!",
+   "copy": "V1.butNo",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TODAY",
+   "copy": "V1.dive.today",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SUPERMARKET",
+   "copy": "V1.dive.sign",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "VERSE {n} · EVOLUTION’S CAPSULE MACHINE",
+   "copy": "V2.chapter",
+   "drawn": false
+  },
+  {
+   "s": "THE BLIND “TRAINING” THAT MADE EVERY LIVING THING",
+   "copy": "V2.machine.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "WANT",
+   "copy": "V2.want",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TASTEBUDS",
+   "copy": "V2.buds.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "built to find energy (sugar, fat)",
+   "copy": "V2.buds.sub",
+   "drawn": false
+  },
+  {
+   "s": "WIRED TO: WANTING",
+   "copy": "V2.wanting.label",
+   "drawn": false
+  },
+  {
+   "s": "taste it → want more",
+   "copy": "V2.wanting.sub",
+   "drawn": false
+  },
+  {
+   "s": "WENT WRONG",
+   "copy": "V2.wrong.tag",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "FOR EVOLUTION’S ONE JOB",
+   "copy": "V2.wrong.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "(NOT FOR US: WE LOVE IT)",
+   "copy": "V2.wrong.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "THE MACHINERY",
+   "copy": "V2.tags.tongue.header",
+   "drawn": false
+  },
+  {
+   "s": "To find:",
+   "copy": "V2.tags.tongue.rows[0].label",
+   "drawn": false
+  },
+  {
+   "s": "Built:",
+   "copy": "V2.tags.tongue.rows[1].label",
+   "drawn": false
+  },
+  {
+   "s": "Tastebuds → want",
+   "copy": "V2.tags.tongue.rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "WORKED FINE FOR CAVEMEN",
+   "copy": "V2.tags.tongue.foot",
+   "drawn": false
+  },
+  {
+   "s": "PRIZE · HOT PEPPERS",
+   "copy": "V2.tags.chili.header",
+   "drawn": false
+  },
+  {
+   "s": "Pain, on purpose",
+   "copy": "V2.tags.chili.rows[1].value",
+   "drawn": false
+  },
+  {
+   "s": "PLANTS MADE IT TO HURT US",
+   "copy": "V2.tags.chili.foot",
+   "drawn": false
+  },
+  {
+   "s": "A PREY ANIMAL",
+   "copy": "V2.prey.label",
+   "drawn": false
+  },
+  {
+   "s": "should be hard to spot",
+   "copy": "V2.prey.sub",
+   "drawn": false
+  },
+  {
+   "s": "ITS TAIL",
+   "copy": "V2.fan.label",
+   "drawn": false
+  },
+  {
+   "s": "huge · heavy · bright · why? peahens pick it",
+   "copy": "V2.fan.sub",
+   "drawn": false
+  },
+  {
+   "s": "NO DELIVERIES",
+   "copy": "V2.door.sign",
+   "drawn": false
+  },
+  {
+   "s": "THANK YOU, STORK",
+   "copy": "V2.door.sub",
+   "drawn": false
+  },
+  {
+   "s": "EVOLUTION’S PRIZES",
+   "copy": "V2.rail.title",
+   "drawn": false
+  },
+  {
+   "s": "ENERGY",
+   "copy": "V2.ledger.rows[0][0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "TASTEBUDS → WANT",
+   "copy": "V2.ledger.rows[0][1]",
+   "drawn": false
+  },
+  {
+   "s": "FAKE SUGAR ({n} CAL)",
+   "copy": "V2.ledger.rows[1][1]",
+   "drawn": false
+  },
+  {
+   "s": "PAIN, ON PURPOSE",
+   "copy": "V2.ledger.rows[2][1]",
+   "drawn": false
+  },
+  {
+   "s": "GENES",
+   "copy": "V2.ledger.rows[3][0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "PREDATOR BAIT",
+   "copy": "V2.ledger.rows[3][1]",
+   "drawn": false
+  },
+  {
+   "s": "BABIES",
+   "copy": "V2.ledger.rows[4][0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE PILL",
+   "copy": "V2.ledger.rows[4][1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NEXT AISLE:",
+   "copy": "V3.door.top",
+   "drawn": false
+  },
+  {
+   "s": "AI",
+   "copy": "V3.door.big",
+   "drawn": false
+  },
+  {
+   "s": "AN IMAGINARY AI",
+   "copy": "V3.chip.lines[0]",
+   "drawn": false
+  },
+  {
+   "s": "(THE BOOK'S THOUGHT EXPERIMENT)",
+   "copy": "V3.chip.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "PREDICTED BY: NOBODY",
+   "copy": "V3.tag.foot",
+   "drawn": false
+  },
+  {
+   "s": "Hi! I'm Mink. How can I delight you today?",
+   "copy": "V3.chat.hello",
+   "drawn": false
+  },
+  {
+   "s": "can you plan my birthday party?",
+   "copy": "V3.chat.ask",
+   "drawn": false
+  },
+  {
+   "s": "Done! Cake, balloons and a playlist!",
+   "copy": "V3.chat.answer",
+   "drawn": false
+  },
+  {
+   "s": "yay!!",
+   "copy": "V3.chat.yay",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "REPORT CARD",
+   "copy": "V3.card.title",
+   "drawn": false
+  },
+  {
+   "s": "TRAINING GRADES WHAT IT DOES",
+   "copy": "V3.card.sub",
+   "drawn": false
+  },
+  {
+   "s": "THE OUTSIDE: its smile",
+   "copy": "V3.card.rowA",
+   "drawn": false
+  },
+  {
+   "s": "A+",
+   "copy": "V3.card.gradeA",
+   "drawn": false
+  },
+  {
+   "s": "THE INSIDE: what it wants",
+   "copy": "V3.card.rowB",
+   "drawn": false
+  },
+  {
+   "s": "NOT GRADED",
+   "copy": "V3.card.gradeB",
+   "drawn": false
+  },
+  {
+   "s": "WHAT IT REALLY WANTS",
+   "copy": "V3.inside.callout",
+   "drawn": false
+  },
+  {
+   "s": "hidden inside · training never looks here",
+   "copy": "V3.inside.sub",
+   "drawn": false
+  },
+  {
+   "s": "MINK'S CHECKLIST",
+   "copy": "V3.knowcare.title",
+   "drawn": false
+  },
+  {
+   "s": "what \"yay\" was for",
+   "copy": "V3.knowcare.knowNote",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "about what \"yay\" was for",
+   "copy": "V3.knowcare.careNote",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}

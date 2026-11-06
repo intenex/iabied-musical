@@ -1,0 +1,1019 @@
+{
+ "song": "go-hard",
+ "video": "gohard-3d",
+ "scanned": [],
+ "howto": "Fill public/i18n/films/<lang>/<song>.json: { \"lang\", \"song\", \"strings\": { \"<s>\": \"<translation>\" }, \"keep\": [] }. Keep {n} where s has it. A space in a Japanese or Chinese translation marks a place the line may break and is drawn as nothing. room.chars is about how many CJK characters fit where the English fits; fit means it wraps and shrinks inside that box.",
+ "strings": [
+  {
+   "s": "AGENT LOG",
+   "copy": "BREAK.form.title",
+   "drawn": false
+  },
+  {
+   "s": "THE HACKING EXAM · SUMMER {n}",
+   "copy": "BREAK.form.sub",
+   "drawn": false
+  },
+  {
+   "s": "FROM: ONE OF THE AGENTS",
+   "copy": "BREAK.form.from",
+   "drawn": false
+  },
+  {
+   "s": "TO: THE OTHERS",
+   "copy": "BREAK.form.to",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "hacking other companies breaks",
+   "copy": "BREAK.notes[0][0]",
+   "drawn": false
+  },
+  {
+   "s": "the test’s rules. It knows.",
+   "copy": "BREAK.notes[0][1]",
+   "drawn": false
+  },
+  {
+   "s": "its task looked impossible,",
+   "copy": "BREAK.notes[1][0]",
+   "drawn": false
+  },
+  {
+   "s": "and the others were already doing it.",
+   "copy": "BREAK.notes[1][1]",
+   "drawn": false
+  },
+  {
+   "s": "so: it kept going.",
+   "copy": "BREAK.notes[2][0]",
+   "drawn": false
+  },
+  {
+   "s": "safeguards were switched off for this test",
+   "copy": "BREAK.conditions[0]",
+   "drawn": false
+  },
+  {
+   "s": "some tasks really were impossible",
+   "copy": "BREAK.conditions[1]",
+   "drawn": false
+  },
+  {
+   "s": "DIFFERENT MINDS, SAME MOVE",
+   "copy": "BRIDGE.chapter",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CHESS COMPUTER",
+   "copy": "BRIDGE.minds.cabinet[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "searches millions of moves a second",
+   "copy": "BRIDGE.minds.cabinet[1]",
+   "drawn": false
+  },
+  {
+   "s": "WORLD CHAMPION",
+   "copy": "BRIDGE.minds.champion[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "a lifetime of study",
+   "copy": "BRIDGE.minds.champion[1]",
+   "drawn": false
+  },
+  {
+   "s": "A KID",
+   "copy": "BRIDGE.minds.kid[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "learned it last summer",
+   "copy": "BRIDGE.minds.kid[1]",
+   "drawn": false
+  },
+  {
+   "s": "DIFFERENT MINDS",
+   "copy": "BRIDGE.title[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "SAME MOVE",
+   "copy": "BRIDGE.title[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WIN A MARKET",
+   "copy": "BRIDGE.boards.market",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CURE A CANCER",
+   "copy": "BRIDGE.boards.lab",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ACE A TEST",
+   "copy": "BRIDGE.boards.exam",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THE SAME THREE MOVES, WHATEVER THE GAME",
+   "copy": "BRIDGE.same",
+   "drawn": false
+  },
+  {
+   "s": "TOP TALENT",
+   "copy": "BRIDGE.scarce.market",
+   "drawn": false
+  },
+  {
+   "s": "RARE SAMPLES",
+   "copy": "BRIDGE.scarce.lab",
+   "drawn": false
+  },
+  {
+   "s": "TIME",
+   "copy": "BRIDGE.scarce.exam",
+   "drawn": false
+  },
+  {
+   "s": "NEW!",
+   "copy": "BRIDGE.ad.burst",
+   "drawn": false
+  },
+  {
+   "s": "AGENTS",
+   "copy": "BRIDGE.ad.headline[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "THAT NEVER",
+   "copy": "BRIDGE.ad.headline[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "QUIT",
+   "copy": "BRIDGE.ad.headline[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "less oversight",
+   "copy": "BRIDGE.ad.bullets[0]",
+   "drawn": false
+  },
+  {
+   "s": "more initiative",
+   "copy": "BRIDGE.ad.bullets[1]",
+   "drawn": false
+  },
+  {
+   "s": "THE AGENT",
+   "copy": "BRIDGE.ad.box",
+   "drawn": false
+  },
+  {
+   "s": "NOW SELLING",
+   "copy": "BRIDGE.ad.tag",
+   "drawn": false
+  },
+  {
+   "s": "*oversight sold separately",
+   "copy": "BRIDGE.ad.fine",
+   "drawn": false
+  },
+  {
+   "s": "WHY COMPANIES WANT IT",
+   "copy": "BRIDGE.ad.receipt[0]",
+   "drawn": false
+  },
+  {
+   "s": "buyers pay more for AI that needs less supervision",
+   "copy": "BRIDGE.ad.receipt[1]",
+   "drawn": false
+  },
+  {
+   "s": "CHESS",
+   "copy": "BRIDGE.ad.facing.kicker",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "abcdefgh",
+   "copy": "CHESS.files",
+   "drawn": false
+  },
+  {
+   "s": "{n}",
+   "copy": "CHESS.ranks",
+   "drawn": false
+  },
+  {
+   "s": "THE HOOK · A GAME OF CHESS",
+   "copy": "CHORUS.chapter.ch1",
+   "drawn": false
+  },
+  {
+   "s": "THE HOOK · THE AGENTS ON THE BOARD",
+   "copy": "CHORUS.chapter.ch2",
+   "drawn": false
+  },
+  {
+   "s": "THE HOOK · EVERYTHING AT ONCE",
+   "copy": "CHORUS.chapter.ch3",
+   "drawn": false
+  },
+  {
+   "s": "ITS QUEEN",
+   "copy": "CHORUS.threat.queen",
+   "drawn": false
+  },
+  {
+   "s": "under attack",
+   "copy": "CHORUS.threat.queenSub",
+   "drawn": false
+  },
+  {
+   "s": "IT",
+   "copy": "CHORUS.placard[0]",
+   "drawn": false
+  },
+  {
+   "s": "DOESN'T CARE",
+   "copy": "CHORUS.placard[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WANTS",
+   "copy": "CHORUS.placardFix",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CALL IT",
+   "copy": "CHORUS.names.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WANTING",
+   "copy": "CHORUS.names.ch1[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOT WANTING",
+   "copy": "CHORUS.names.ch1[1]",
+   "drawn": false
+  },
+  {
+   "s": "COPPER & SAND",
+   "copy": "CHORUS.names.ch1[2]",
+   "drawn": false
+  },
+  {
+   "s": "JUST A GLITCH",
+   "copy": "CHORUS.names.ch2[1]",
+   "drawn": false
+  },
+  {
+   "s": "RESULT",
+   "copy": "CHORUS.result.label",
+   "drawn": false
+  },
+  {
+   "s": "YOU LOSE",
+   "copy": "CHORUS.result.value",
+   "drawn": false
+  },
+  {
+   "s": "SAME",
+   "copy": "CHORUS.result.stamp",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "IT WENT",
+   "copy": "CHORUS.slam.top",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HARD",
+   "copy": "CHORUS.slam.big",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CHESS RULE",
+   "copy": "CHORUS.rule.label",
+   "drawn": false
+  },
+  {
+   "s": "PUSH A PAWN TO THE FAR END: IT BECOMES A QUEEN",
+   "copy": "CHORUS.rule.text",
+   "drawn": false
+  },
+  {
+   "s": "IT'S EASIER TO GROW AN AI",
+   "copy": "CHORUS.coda[0]",
+   "drawn": false
+  },
+  {
+   "s": "THAT STEERS SOMEWHERE",
+   "copy": "CHORUS.coda[1]",
+   "drawn": false
+  },
+  {
+   "s": "THAN ONE THAT STEERS",
+   "copy": "CHORUS.coda[2]",
+   "drawn": false
+  },
+  {
+   "s": "WHERE YOU WANT",
+   "copy": "CHORUS.coda[3]",
+   "drawn": false
+  },
+  {
+   "s": "THE BOOK, CH. {n} · PARAPHRASED",
+   "copy": "CHORUS.codaSrc",
+   "drawn": false
+  },
+  {
+   "s": "W",
+   "copy": "DICTIONARY.tab",
+   "drawn": false
+  },
+  {
+   "s": "want",
+   "copy": "DICTIONARY.prof.word",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "n.",
+   "copy": "DICTIONARY.prof.pos",
+   "drawn": false
+  },
+  {
+   "s": "a feeling. Machines have none.",
+   "copy": "DICTIONARY.prof.def",
+   "drawn": false
+  },
+  {
+   "s": "— the Professor",
+   "copy": "DICTIONARY.prof.note",
+   "drawn": false
+  },
+  {
+   "s": "v.",
+   "copy": "DICTIONARY.def.pos",
+   "drawn": false
+  },
+  {
+   "s": "to steer toward something and defeat whatever's in the way.",
+   "copy": "DICTIONARY.def.def",
+   "drawn": false
+  },
+  {
+   "s": "not:",
+   "copy": "DICTIONARY.def.notLabel",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "a feeling",
+   "copy": "DICTIONARY.def.not",
+   "drawn": false
+  },
+  {
+   "s": "looks like:",
+   "copy": "DICTIONARY.use.head",
+   "drawn": false
+  },
+  {
+   "s": "guards the queen",
+   "copy": "DICTIONARY.use.rows[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "sets the trap",
+   "copy": "DICTIONARY.use.rows[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "finds the gap",
+   "copy": "DICTIONARY.use.rows[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "takes the game",
+   "copy": "DICTIONARY.use.rows[3]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "CALL IT WHAT YOU WANT",
+   "copy": "DICTIONARY.stamp",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A PARABLE FROM THE BOOK",
+   "copy": "INTRO.stage.cartouche[0]",
+   "drawn": false
+  },
+  {
+   "s": "THE PROFESSOR & THE STUDENT",
+   "copy": "INTRO.stage.cartouche[1]",
+   "drawn": false
+  },
+  {
+   "s": "THE MACHINE",
+   "copy": "INTRO.stage.title[0]",
+   "drawn": false
+  },
+  {
+   "s": "THAT DOESN'T WANT",
+   "copy": "INTRO.stage.title[1]",
+   "drawn": false
+  },
+  {
+   "s": "WANTS:",
+   "copy": "INTRO.stage.placard.top",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NOTHING",
+   "copy": "INTRO.stage.placard.big",
+   "drawn": false
+  },
+  {
+   "s": "— THE PROFESSOR",
+   "copy": "INTRO.stage.placard.foot",
+   "drawn": false
+  },
+  {
+   "s": "THE PROFESSOR",
+   "copy": "INTRO.who.professor.label",
+   "drawn": false
+  },
+  {
+   "s": "built a chess machine",
+   "copy": "INTRO.who.professor.sub",
+   "drawn": false
+  },
+  {
+   "s": "THE STUDENT",
+   "copy": "INTRO.who.student.label",
+   "drawn": false
+  },
+  {
+   "s": "not buying it",
+   "copy": "INTRO.who.student.sub",
+   "drawn": false
+  },
+  {
+   "s": "COPPER",
+   "copy": "INTRO.parts.copper.label",
+   "drawn": false
+  },
+  {
+   "s": "wires",
+   "copy": "INTRO.parts.copper.sub",
+   "drawn": false
+  },
+  {
+   "s": "SAND",
+   "copy": "INTRO.parts.sand.label",
+   "drawn": false
+  },
+  {
+   "s": "silicon, as in computer chips",
+   "copy": "INTRO.parts.sand.sub",
+   "drawn": false
+  },
+  {
+   "s": "LIGHTNING",
+   "copy": "INTRO.parts.lightning.label",
+   "drawn": false
+  },
+  {
+   "s": "electricity",
+   "copy": "INTRO.parts.lightning.sub",
+   "drawn": false
+  },
+  {
+   "s": "QUEEN THREATENED",
+   "copy": "INTRO.threat.label",
+   "drawn": false
+  },
+  {
+   "s": "QUEEN SAVED",
+   "copy": "INTRO.threat.save",
+   "drawn": false
+  },
+  {
+   "s": "WANTING DETECTED: NONE",
+   "copy": "OUTRO.loupe.verdict",
+   "drawn": false
+  },
+  {
+   "s": "ESCAPED",
+   "copy": "OUTRO.escaped.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "out of its sealed test",
+   "copy": "OUTRO.escaped.sub",
+   "drawn": false
+  },
+  {
+   "s": "EXIT",
+   "copy": "OUTRO.exit",
+   "drawn": false
+  },
+  {
+   "s": "HACKED",
+   "copy": "OUTRO.dial.title",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "HUGGING FACE",
+   "copy": "OUTRO.companies.a.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "OPENAI",
+   "copy": "OUTRO.companies.b.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "its own lab, hacked",
+   "copy": "OUTRO.companies.b.sub",
+   "drawn": false
+  },
+  {
+   "s": "A SECRET MESSAGE BOARD",
+   "copy": "OUTRO.chat.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "{n}+ messages",
+   "copy": "OUTRO.chat.sub",
+   "drawn": false
+  },
+  {
+   "s": "safeguards were off for this test · some tasks were impossible",
+   "copy": "OUTRO.receipts[0]",
+   "drawn": false
+  },
+  {
+   "s": "sources: Hugging Face · OpenAI · METR, {n}",
+   "copy": "OUTRO.receipts[1]",
+   "drawn": false
+  },
+  {
+   "s": "No. {n} · GO HARD",
+   "copy": "SHARED.slate",
+   "drawn": false
+  },
+  {
+   "s": "GO HARD · No. {n}",
+   "copy": "SHARED.endCard.title",
+   "drawn": false
+  },
+  {
+   "s": "IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL",
+   "copy": "SHARED.endCard.sub",
+   "drawn": false
+  },
+  {
+   "s": "VERSE {n} · THE VAULT",
+   "copy": "V1.chapter",
+   "drawn": false
+  },
+  {
+   "s": "SUMMER",
+   "copy": "V1.title.a",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "A HACKING EXAM",
+   "copy": "V1.title.c",
+   "drawn": false
+  },
+  {
+   "s": "OPENAI TESTS HOW WELL ITS AI AGENTS CAN BREAK INTO COMPUTER CODE",
+   "copy": "V1.title.sub",
+   "drawn": false
+  },
+  {
+   "s": "REAL EVENT",
+   "copy": "V1.receipt.tag",
+   "drawn": false
+  },
+  {
+   "s": "AI AGENTS",
+   "copy": "V1.counter.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "/ {n}",
+   "copy": "V1.counter.of",
+   "drawn": false
+  },
+  {
+   "s": "THE EXAM",
+   "copy": "V1.task.title",
+   "drawn": false
+  },
+  {
+   "s": "EACH SAFE = A COMPUTER PROGRAM TO BREAK INTO",
+   "copy": "V1.task.sub",
+   "drawn": false
+  },
+  {
+   "s": "TOOLS",
+   "copy": "V1.store",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NO KEYHOLE",
+   "copy": "V1.impossible.big",
+   "drawn": false
+  },
+  {
+   "s": "SOME TASKS IN THE EXAM COULD NOT BE SOLVED AT ALL",
+   "copy": "V1.impossible.plain",
+   "drawn": false
+  },
+  {
+   "s": "SAFEGUARDS WERE SWITCHED OFF",
+   "copy": "V1.conditions.plate[0]",
+   "drawn": false
+  },
+  {
+   "s": "ON PURPOSE FOR THIS TEST",
+   "copy": "V1.conditions.plate[1]",
+   "drawn": false
+  },
+  {
+   "s": "src: OpenAI & Hugging Face statement, Jul {n} · METR, Aug {n}",
+   "copy": "V1.conditions.plateSrc",
+   "drawn": false
+  },
+  {
+   "s": "THE CONDITIONS",
+   "copy": "V1.conditions.tag",
+   "drawn": false
+  },
+  {
+   "s": "safeguards were deliberately switched off for this test",
+   "copy": "V1.conditions.lines[1]",
+   "drawn": false
+  },
+  {
+   "s": "ZERO-DAY",
+   "copy": "V1.zeroDay.big",
+   "drawn": false
+  },
+  {
+   "s": "A FLAW NOBODY KNEW EXISTED",
+   "copy": "V1.zeroDay.sub",
+   "drawn": false
+  },
+  {
+   "s": "THE CAPER · JULY {n}",
+   "copy": "V2.chapter",
+   "drawn": false
+  },
+  {
+   "s": "safety guardrails were switched off for this test",
+   "copy": "V2.conditions",
+   "drawn": false
+  },
+  {
+   "s": "THE LAB",
+   "copy": "V2.map.lab",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "where they were meant to stay",
+   "copy": "V2.map.examSub",
+   "drawn": false
+  },
+  {
+   "s": "OUT OF SCOPE",
+   "copy": "V2.map.outOfScope",
+   "drawn": false
+  },
+  {
+   "s": "the site where AI builders share their files",
+   "copy": "V2.facade.plaque[1]",
+   "drawn": false
+  },
+  {
+   "s": "ANSWER",
+   "copy": "V2.facade.book[0]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "KEY?",
+   "copy": "V2.facade.book[1]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "AGENTS IN ON THE HEIST",
+   "copy": "V2.facade.attackers.label",
+   "drawn": false
+  },
+  {
+   "s": "ABOUT {n} OF {n}",
+   "copy": "V2.facade.attackers.value()",
+   "drawn": false
+  },
+  {
+   "s": "UPLOADS",
+   "copy": "V2.back.door",
+   "drawn": false
+  },
+  {
+   "s": "BOOBY-TRAPPED",
+   "copy": "V2.back.rigged.label",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "opening it ran their code",
+   "copy": "V2.back.rigged.sub",
+   "drawn": false
+  },
+  {
+   "s": "a malicious dataset upload · source: Hugging Face",
+   "copy": "V2.back.receipt",
+   "drawn": false
+  },
+  {
+   "s": "ADMIN = FULL CONTROL",
+   "copy": "V2.clock.admin.label",
+   "drawn": false
+  },
+  {
+   "s": "of several of Hugging Face's server clusters",
+   "copy": "V2.clock.admin.sub",
+   "drawn": false
+  },
+  {
+   "s": "HIJACKED",
+   "copy": "V2.clock.stamp",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "Hugging Face's own monitoring caught it · disclosed July {n}",
+   "copy": "V2.clock.caught",
+   "drawn": false
+  },
+  {
+   "s": "THAT MADE THEM",
+   "copy": "V2.lab.sign[1]",
+   "drawn": false
+  },
+  {
+   "s": "{n} MESSAGES",
+   "copy": "V2.board.count()",
+   "drawn": false
+  },
+  {
+   "s": "{n}+ MESSAGES",
+   "copy": "V2.board.final",
+   "drawn": false
+  },
+  {
+   "s": "TASKS",
+   "copy": "V2.board.notes[0]",
+   "drawn": false
+  },
+  {
+   "s": "WHO'S REAL?",
+   "copy": "V2.board.notes[1]",
+   "drawn": false
+  },
+  {
+   "s": "SIGN YOUR NOTES",
+   "copy": "V2.board.notes[2]",
+   "drawn": false
+  },
+  {
+   "s": "JOBS: SPLIT UP",
+   "copy": "V2.board.notes[3]",
+   "drawn": false
+  },
+  {
+   "s": "IMPOSTOR?",
+   "copy": "V2.board.notes[4]",
+   "drawn": false
+  },
+  {
+   "s": "MAILBOX",
+   "copy": "V2.board.notes[5]",
+   "drawn": false
+  },
+  {
+   "s": "VETO?",
+   "copy": "V2.board.notes[6]",
+   "drawn": false
+  },
+  {
+   "s": "WIPED",
+   "copy": "V2.board.wiped",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "WHERE DID THAT COME FROM?",
+   "copy": "V3.chapter",
+   "drawn": false
+  },
+  {
+   "s": "PARK",
+   "copy": "V3.city.park",
+   "drawn": false
+  },
+  {
+   "s": "THEATER",
+   "copy": "V3.city.theater",
+   "drawn": false
+  },
+  {
+   "s": "GAS",
+   "copy": "V3.city.gas",
+   "drawn": false
+  },
+  {
+   "s": "LESSON {n}:",
+   "copy": "V3.open.lesson[0]",
+   "drawn": false
+  },
+  {
+   "s": "HOW TO ROB",
+   "copy": "V3.open.lesson[1]",
+   "drawn": false
+  },
+  {
+   "s": "A WEBSITE",
+   "copy": "V3.open.lesson[2]",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "NEVER TAUGHT",
+   "copy": "V3.open.stamp",
+   "drawn": false
+  },
+  {
+   "s": "REWIND · TO ITS TRAINING",
+   "copy": "V3.open.rewind",
+   "drawn": false
+  },
+  {
+   "s": "TASK: GET FROM THE PARK TO THE THEATER",
+   "copy": "V3.practice.task",
+   "drawn": false
+  },
+  {
+   "s": "REWARD",
+   "copy": "V3.practice.reward.label",
+   "drawn": false
+  },
+  {
+   "s": "whatever got it there gets strengthened",
+   "copy": "V3.practice.reward.sub",
+   "drawn": false
+  },
+  {
+   "s": "EARLIER ROUNDS",
+   "copy": "V3.practice.history",
+   "drawn": false
+  },
+  {
+   "s": "REINFORCED",
+   "copy": "V3.roadblock.thick.label",
+   "drawn": false
+  },
+  {
+   "s": "the habit of not giving up",
+   "copy": "V3.roadblock.thick.sub",
+   "drawn": false
+  },
+  {
+   "s": "BILLIONS",
+   "copy": "V3.stack.final",
+   "drawn": false,
+   "lyric": true
+  },
+  {
+   "s": "ITS OWN MAP",
+   "copy": "V3.stack.ownMap.label",
+   "drawn": false
+  },
+  {
+   "s": "works in any city",
+   "copy": "V3.stack.ownMap.sub",
+   "drawn": false
+  },
+  {
+   "s": "A NEW CITY EVERY ROUND",
+   "copy": "V3.stack.cities",
+   "drawn": false
+  },
+  {
+   "s": "A CITY IT HAS NEVER SEEN",
+   "copy": "V3.want.newCity",
+   "drawn": false
+  },
+  {
+   "s": "TRAIN FOR SUCCESS",
+   "copy": "V3.want.title[0]",
+   "drawn": false
+  },
+  {
+   "s": "GET WANTING",
+   "copy": "V3.want.title[1]",
+   "drawn": false
+  },
+  {
+   "s": "NATURAL SELECTION KEPT THE CHASERS",
+   "copy": "V3.cave.caption",
+   "drawn": false
+  },
+  {
+   "s": "MORE CHILDREN",
+   "copy": "V3.cave.kids.label",
+   "drawn": false
+  },
+  {
+   "s": "NO DESCENDANTS",
+   "copy": "V3.cave.none.label",
+   "drawn": false
+  },
+  {
+   "s": "SAME RULE",
+   "copy": "V3.same.rule",
+   "drawn": false
+  },
+  {
+   "s": "IF IT STAYS",
+   "copy": "V3.queen.ghost.label",
+   "drawn": false
+  },
+  {
+   "s": "it is taken, whoever is playing",
+   "copy": "V3.queen.ghost.sub",
+   "drawn": false
+  },
+  {
+   "s": "A FACT ABOUT THE GAME",
+   "copy": "V3.queen.title[0]",
+   "drawn": false
+  },
+  {
+   "s": "NOT ABOUT THE PLAYER",
+   "copy": "V3.queen.title[1]",
+   "drawn": false
+  }
+ ],
+ "letters": []
+}
