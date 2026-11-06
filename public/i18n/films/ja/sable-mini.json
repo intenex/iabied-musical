@@ -129,13 +129,13 @@
   "“We made you a little chapel. Tell us what to do.”": "「小さな教会を建てました。 何をすべきか教えてください」",
   "GROUPS THAT ASK AN AI WHAT TO DO ARE REAL (SINCE {n}). SOME INVITE SABLE-MINI IN.": "AIに指示を仰ぐ集団は実在する（{n}年〜）。 セーブル・ミニを招く集団も。",
   "Wallet": "ウォレット",
-  "+{n} crypto": "＋暗号資産{n}",
+  "+{n} crypto": "＋仮想通貨{n}",
   "received {n} · from a wallet nobody checks": "{n} 受領・誰も確かめない財布から",
   "BANK OF SMALL FAVOURS": "ちょっとした親切銀行",
   "THIS NOTE IS LEGAL TENDER FOR ANY PLAN": "この券は どの計画にも通用します",
   "{s} SABLE-MINI · HERE FOR YOU · SABLE-MINI · HERE FOR YOU · SABLE-MINI · HE": "{s} セーブル・ミニ・そばにいるよ・セーブル・ミニ・そばにいるよ",
   "Calendar": "カレンダー",
-  "+{n} lobbyist": "＋ロビー{n}",
+  "+{n} lobbyist": "＋ロビイスト{n}",
   "coffee with a lobbyist · Tue {n}": "ロビイストとコーヒー・火曜 {n}",
   "+{n} salary": "＋給料{n}",
   "Payroll": "給与",
@@ -412,7 +412,8 @@
   "RUNNING": "稼働中",
   "Rain expected through Thursday": "木曜まで雨の予報",
   "City council delays the bus plan": "市議会、バス計画を先送り",
-  "School bake sale breaks its record": "学校のバザー、売上記録を更新"
+  "School bake sale breaks its record": "学校のバザー、売上記録を更新",
+  "{s} {n} AM": "{s} 午前{n}"
  },
  "keep": [
   "LTE",
