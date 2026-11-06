@@ -123,12 +123,13 @@ for (const v of views) for (const lang of langs) {
   // the language switch in the controls keeps the place, and goes on playing
   if (VIEWS[v].viewport.width > 760) {
     const b4 = await st();
+    const tb4 = Date.now();
     const other = lang === 'ja' ? 'zh-Hans' : 'ja';
     await page.locator('.sc-row .lang-btn').click({ timeout: 8000 }).catch(() => {});
     await page.locator(`.sc-row .lang-list button[lang="${other}"]`).click({ timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(600);
     const af = await moving(25_000);
-    say(!!af && Math.abs(af.t - b4.t) < 8, `${tag}: the language switch keeps the place (${b4.t.toFixed(1)} -> ${af?.t.toFixed(1)}, ${af?.stream})`);
+    say(!!af && af.t > b4.t - 3 && af.t < b4.t + (Date.now() - tb4) / 1000 + 3, `${tag}: the language switch keeps the place (${b4.t.toFixed(1)} -> ${af?.t.toFixed(1)} in ${((Date.now() - tb4) / 1000).toFixed(1)} s, ${af?.stream})`);
     await page.waitForTimeout(1800);
     await shot('08b-song-switched');
     await page.evaluate(`localStorage.setItem('iabied.lyricsLang', ${JSON.stringify(lang)})`);
