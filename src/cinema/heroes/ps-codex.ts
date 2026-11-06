@@ -1164,10 +1164,14 @@ function feather(pen: Pen, base: P2, a: number, len: number, w: number, col: str
 
 /** a fist holding something (facing +x), centred at c */
 function fist(pen: Pen, c: P2, skin: string, rot = 0) {
-  const f = tr(cr([[-3.6, -3.4], [3.2, -4.0], [4.6, -0.5], [3.6, 3.6], [-2.8, 3.8], [-4.4, 0]]), c[0], c[1], 1, rot);
+  // four curled fingers (a knuckle bump each along the front, a crease between each), the thumb its own lobe across them,
+  // with its nail (sweep 8: a lump with three hairlines, seen large in pre P7 and on every sword arm)
+  const f = tr(cr([[-3.6, -3.6], [1.2, -4.2], [3.6, -3.7], [4.7, -2.7], [4.3, -1.9], [5.0, -0.9], [4.5, 0], [5.0, 0.9], [4.4, 1.9], [4.5, 2.9], [3.4, 3.9], [0.8, 4.1], [-2.8, 3.8], [-4.4, 0]]), c[0], c[1], 1, rot);
   pen.fill(f, skin, W1);
-  for (let i = 0; i < 3; i++) pen.ink(tr([[0.6, -2.6 + i * 2.1], [3.4, -2.4 + i * 2.1]], c[0], c[1], 1, rot), W3);
-  pen.ink(tr([[-3.2, 1.6], [-0.4, 3.0]], c[0], c[1], 1, rot), W3);
+  for (const y of [-1.9, 0, 1.9]) pen.ink(tr([[0.9, y + 0.1], [4.2, y]], c[0], c[1], 1, rot), W2 * 0.8);
+  const th = tr(cr([[-3.6, 0.5], [0.0, 1.1], [3.2, 2.5], [3.3, 3.9], [1.8, 4.3], [-0.9, 3.6], [-3.4, 2.9]]), c[0], c[1], 1, rot);
+  pen.fill(th, skin, W2);
+  pen.fill(tr(cr([[1.9, 2.5], [3.0, 2.9], [3.0, 3.7], [2.0, 3.8]]), c[0], c[1], 1, rot), CODEX.white, W3);
 }
 
 /** an open codex hand (palm forward, fingers together, thumb up) at c, pointing along rot */
@@ -1182,6 +1186,7 @@ function openHand(pen: Pen, c: P2, skin: string, rot = 0) {
   pen.fill(f, skin, W1);
   pen.ink(tr([[3.4, -0.6], [8.2, -0.4]], c[0], c[1], 1, rot), W3);
   pen.ink(tr([[2.8, -1.8], [7.4, -1.7]], c[0], c[1], 1, rot), W3);
+  pen.ink(tr([[3.6, 0.5], [8.2, 0.45]], c[0], c[1], 1, rot), W3);
 }
 
 /** a profile foot (facing +x) with a sandal: heel at hx, toe forward */
