@@ -86,7 +86,8 @@ const TOWN_SHADOW = 0.62;
 const BLOOM = 0.9;
 /** the camera (page cm; w = cm across the frame's width, wP in 9:16) */
 /** R1: low on the brother; R2: a truck across the town's lanes (spread X → page cm in the shot code) */
-const R_A = { x: BROTHER_AT[0] - 0.6, y: BROTHER_AT[1] + 1.6, w: 15, wP: 10, tilt: 1.0, lift: 3.2 };
+// (sweep 8) 9:16 `xP` stands left of him: the plate's key and its banner were cut by the frame's left edge ("he Brothers Worke-shop", "HE TOWNE")
+const R_A = { x: BROTHER_AT[0] - 0.6, xP: BROTHER_AT[0] - 1.8, y: BROTHER_AT[1] + 1.6, w: 15, wP: 10, tilt: 1.0, lift: 3.2 };
 /** (sweep 8) a slow drift, not a 12 cm truck: every rival stays in frame as each rises (a blurred smear of roofs before) */
 const R_B0 = { X: -2.6, y: 1.4, w: 29, wP: 15.5, tilt: 0.84, lift: 1.6 };
 const R_B1 = { X: 1.8, y: 1.4, w: 27.5, wP: 14.5, tilt: 0.84, lift: 1.6 };
