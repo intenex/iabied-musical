@@ -204,6 +204,8 @@ function scoreRaw(f: Finding): number {
       const thr = Number(m.thr ?? 3);
       const c = Number(m.c ?? 3);
       const onProp = m.surf === 'prop' || m.surf === '3d';
+      // (next to nothing there on a prop: it's far more often hidden, turned away or unlit than washed out)
+      if (onProp && c < 1.22) return 34 * sizeF;
       return ((onProp ? 36 : 46) + (thr - c) * 22 + (f.ly ? 8 : 0)) * sizeF;
     }
     case 'invisible':
