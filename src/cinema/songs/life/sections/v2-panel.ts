@@ -333,6 +333,10 @@ export function panel2War(): StitchPlan {
 }
 
 // ---------------------------------------------------------------- PANEL 2: the work that un-wrote it
+/** a figure seated behind the long table: what the cloth hides is simply never worked (their legs hung over the sea) */
+function noLegs<T extends StitchPlan>(f: T): T {
+  return { ...f, items: f.items.filter((it) => !/\.(leg|shoe)(Near|Far)/.test(it.id ?? '')) };
+}
 export function panel2Work(): StitchPlan {
   const g = P2X.ground;
   const plans: StitchPlan[] = [];
@@ -349,8 +353,8 @@ export function panel2Work(): StitchPlan {
   for (let i = 0; i < nSide; i++) {
     const xa = T.x0 + sp * (i + 0.7), xb = T.x1 - sp * (i + 0.7);
     const pa = i === nSide - 1 ? 'talk' : i % 2 ? 'sign' : 'sit';
-    plans.push(place(figure({ role: i % 2 ? 'signer' : 'negotiator', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.a${i}`, seed: 120 + i, hold: pa === 'sign' ? 'paper' : 'none' }), { at: [xa, seatY] }));
-    plans.push(place(figure({ role: i % 2 ? 'negotiator' : 'signer', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.b${i}`, seed: 140 + i, facing: -1, hold: pa === 'sign' ? 'paper' : 'none', colors: { tunic: i % 2 ? WL.woad : WL.sage, sleeve: i % 2 ? WL.woad : WL.sage } }), { at: [xb, seatY] }));
+    plans.push(place(noLegs(figure({ role: i % 2 ? 'signer' : 'negotiator', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.a${i}`, seed: 120 + i, hold: pa === 'sign' ? 'paper' : 'none' })), { at: [xa, seatY] }));
+    plans.push(place(noLegs(figure({ role: i % 2 ? 'negotiator' : 'signer', pose: pa === 'talk' ? { ...sitTalk } : pa, id: `work.talk.b${i}`, seed: 140 + i, facing: -1, hold: pa === 'sign' ? 'paper' : 'none', colors: { tunic: i % 2 ? WL.woad : WL.sage, sleeve: i % 2 ? WL.woad : WL.sage } })), { at: [xb, seatY] }));
   }
   plans.push(place(tb, { at: [T.x0, T.base] }));
   // HERE THEY TALK FOR FORTY YEARS, stitched along the tablecloth
@@ -429,7 +433,7 @@ export function panel2Voices(): StitchPlan {
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
     const cheer = { ...pose('raiseHigh'), arm: [VOICE_ARM, 0.25] as [number, number] };
-    plans.push(place(figure({ role: i % 3 === 2 ? 'child' : 'citizen', seed: 200 + i, pose: i % 2 ? cheer : 'raise', id: `work.voices.${i}`, height: VOICE_H, detail: 'simple', facing: i % 2 ? 1 : -1 }), { at: [x, 0.008] }));
+    plans.push(place(figure({ role: i % 3 === 2 ? 'child' : 'citizen', seed: 200 + i, pose: i % 2 ? cheer : 'raise', id: `work.voices.${i}`, height: VOICE_H, wobble: 0.003, facing: i % 2 ? 1 : -1 }), { at: [x, 0.008] }));
   }
   return merge(...plans);
 }

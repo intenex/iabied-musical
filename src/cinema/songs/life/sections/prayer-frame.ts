@@ -89,7 +89,7 @@ export class SamplerFrame {
       return new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 4 });
     };
     const basis = new THREE.Matrix4().makeBasis(this.right, this.up, this.normal).setPosition(o.pos);
-    const oak = wlLit(new THREE.MeshStandardMaterial({ color: '#4A3526', roughness: 0.48, metalness: 0 }));
+    const oak = wlLit(new THREE.MeshStandardMaterial({ color: '#2E1F15', roughness: 0.4, metalness: 0 }));
     const mould = new THREE.Mesh(ring(ow - 0.012, oh - 0.012, W + 2 * M + 0.012, H + 2 * M + 0.012, SFRAME.depth - 0.012, 0.006), oak);
     mould.applyMatrix4(basis);
     const gilt = wlLit(new THREE.MeshStandardMaterial({ color: '#C9A050', roughness: 0.32, metalness: 1 }));

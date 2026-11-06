@@ -470,13 +470,10 @@ export async function titleBoard(cin: Cinema, o: { width?: number; height?: numb
   return WlLabel.custom(cin, { width: W, height: H, res, thick: 0.018, standoff: 0.01, seed: 19, mottle: TITLE_MOTTLE }, (c, pw, ph) => {
     const m = Math.round(pw * 0.08);
     const mw = pw - m * 2;
-    // the name: one line of tracked capitals across the measure
-    const name = fitText(c, T.name, { x: m, y: Math.round(ph * 0.1), w: mw, h: Math.round(ph * 0.17) }, { id: 'life/title/name', family: 'Fraunces', weight: 560, upper: true, tracking: 0.08, maxSize: Math.round(ph * 0.15), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
-    c.fillStyle = INK;
-    drawFitted(c, name);
-    const nameBottom = name.lines[0].y + name.size * 0.1;
+    // the film's name is on the wall over the card (intro-title.ts, sweep 8), so the card starts at its subtitle
+    const nameBottom = Math.round(ph * 0.1);
     // the subtitle in italic
-    const sub = fitText(c, T.sub, { x: m, y: Math.round(nameBottom + ph * 0.035), w: mw, h: Math.round(ph * 0.08) }, { id: 'life/title/sub', family: 'Fraunces', weight: 380, italic: true, maxSize: Math.round(ph * 0.062), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
+    const sub = fitText(c, T.sub, { x: m, y: nameBottom, w: mw, h: Math.round(ph * 0.11) }, { id: 'life/title/sub', family: 'Fraunces', weight: 380, italic: true, maxSize: Math.round(ph * 0.062), align: 'left', valign: 'top', padding: 0, maxLines: 1 });
     drawFitted(c, sub);
     const subBottom = sub.lines[0].y + sub.size * 0.3;
     // the rule

@@ -598,7 +598,7 @@ function pub(): StitchPlan {
 function finds(): StitchPlan {
   const items: Stitch[] = [];
   // an evening at home: three bays (the study, the kitchen, the parlour), windows, pots on a rail, a rug
-  items.push(...arcade('life.finds.room', 4.97, 5.82, { bays: 3, roof: WL.woad, band: WL.madder, column: WL.buff }));
+  items.push(...arcade('life.finds.room', 4.97, 5.855, { bays: 3, roof: WL.woad, band: WL.madder, column: WL.buff }));
   items.push(...roomWindow('life.finds.window', 5.11, G + 0.105, 0.05, 0.06));
   items.push(...roomWindow('life.finds.window', 5.69, G + 0.11, 0.05, 0.06));
   items.push(stem('life.finds.potrail', [[5.44, G + 0.158], [5.52, G + 0.158]], WL.walnut, 0.0026));
@@ -606,7 +606,7 @@ function finds(): StitchPlan {
     items.push(stem('life.finds.pot.hook', [[x, G + 0.158], [x, G + 0.146]], WL.walnut, 0.0012));
     items.push(...shape('life.finds.pot', chaikin([[x - r, G + 0.146], [x + r, G + 0.146], [x + r * 0.8, G + 0.118], [x - r * 0.8, G + 0.118]], 1), c, 0));
   }
-  items.push(...shape('life.finds.rug', chaikin([[5.58, G], [5.82, G], [5.82, G + 0.006], [5.58, G + 0.006]], 0), WL.madder, 0));
+  items.push(...shape('life.finds.rug', chaikin([[5.58, G], [5.84, G], [5.84, G + 0.006], [5.58, G + 0.006]], 0), WL.madder, 0));
   // a child doing homework at a little table
   // on a little chair (sweep 7: she sat on air), stitched before her so her fills lie over it
   const kid = fig(5.01, { role: 'child', id: 'life.finds.homework', pose: 'sign', hold: 'pen', seed: 91 });
@@ -618,7 +618,7 @@ function finds(): StitchPlan {
   if (KITCHEN_PLATES) items.push(...shelf('life.finds.kitchen', 5.2, 5.46, G + 0.21));
   else items.push(...shelf('life.finds.kitchen', 5.2, 5.46, G + 0.21).filter((it) => it.id === 'life.finds.kitchen.pot'));
   items.push(...fig(5.28, { role: 'dad', id: 'life.finds.danceA', pose: { ...pose('walk', 0.3), arm: [1.5, 0.3], hand: 'open' }, seed: 92 }).plan.items);
-  items.push(...fig(5.38, { role: 'mom', id: 'life.finds.danceB', pose: { ...pose('walk', 0.8), arm: [2.3, 0.2], hand: 'open', head: 0.12 }, facing: -1, seed: 93, colors: { tunic: WL.madder } }).plan.items);
+  items.push(...fig(5.38, { role: 'mom', id: 'life.finds.danceB', pose: { ...pose('walk', 0.8), arm: [1.95, 0.42], hand: 'open', head: 0.12 }, facing: -1, seed: 93, colors: { tunic: WL.madder } }).plan.items);
   // an old man in his chair, and his cat
   items.push(...chair('life.finds.chair', 5.64, 1));
   items.push(...fig(5.64, { role: 'elder', id: 'life.finds.old', pose: { ...pose('sit'), head: -0.1 }, seed: 94 }).plan.items);

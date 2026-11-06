@@ -252,7 +252,8 @@ function rollMaterial(o: { chronicle: boolean; circ: number; len: number }) {
           // the spiral of the wound layers' edges
           alb *= 0.9 + 0.1 * smoothstep(0.4, 0.5, abs(fract(q.x * 9.0) - 0.5));
         }
-        vec3 c = alb * hallIrrSoft(vP, n, 0.3) + alb * hallTrans(vP, n) * 0.12;
+        // the roll's far side glows with the sun behind it; its shaded side warms with the light off the linen beside it
+        vec3 c = alb * hallIrrSoft(vP, n, 0.3) * vec3(1.06, 0.98, 0.86) + alb * hallTrans(vP, n) * 0.3 + alb * uSunCol * 0.07;
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
