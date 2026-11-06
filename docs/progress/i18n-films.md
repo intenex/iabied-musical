@@ -4,23 +4,20 @@ The user's note (2026-11-06): "Translations for Japanese and Chinese should tran
 
 ## RESUME HERE
 
-**Done and pushed on `i18n-films`:** the core, both tools, the release script, the site path, the add-a-language doc, trailer plates per language, and the English lists with scans of all 19 films. Translators fill tables on `i18n-zh` and `i18n-ja`.
+**Merged to main:** the core, both tools, the release scripts, the site path, the add-a-language doc, trailer plates per language, the English lists with scans of all 19 films, and both languages' tables.
 
-**Waiting on others:** the tables (`i18n-zh`, `i18n-ja`), the film fixes listed under **Film code**, and mv8-release's render.ts warm-up change.
+**How films go out now:** through mv8-release's daemon, not by hand: append `<NN> <sha> ja zh-Hans` to `out/queue/rolling.txt` (`tools/mvqa/rolling.sh`, which runs `tools/mvqa/patchrelease.sh` with `LANG_CUT`, including the gate). `tools/i18n/langrelease.sh` is the whole-language alternative, on the same paths.
 
 **Next, in order:**
-1. Merge `i18n-films`, then the translators' branches, into the release base.
-2. Audit a few films and fix what they find:
-   `npx vite --config tools/i18n/vite.norld.config.ts --port 5443 --strictPort --host 127.0.0.1`
-   `npx tsx tools/i18n/film-audit.mts --lang zh-Hans --video try-3d --step 1 --base http://127.0.0.1:5443`
+1. Watch `out/queue/rolling.log` for the first language job: `13 30f7ab6bb ja zh-Hans`.
+2. Audit the remaining films and fix what they find:
+   `npx vite --config tools/i18n/vite.norld.config.ts --port <port> --strictPort --host 127.0.0.1`
+   `nice -n 10 npx tsx tools/i18n/film-audit.mts --lang zh-Hans --video try-3d --step 2 --base http://127.0.0.1:<port>`
    Read `out/i18n/audit/<lang>/<video>/report.json` and the `sheet-*.jpg` beside it.
-3. Release unattended, one language at a time:
-   `SHA=<base with tables> ALL=1 DEPLOY=1 SITE=1 nohup bash tools/i18n/langrelease.sh ja > /dev/null 2>&1 &`
-   Add `GATE=warn` to release films that fail the gate rather than leave them on the fallback, which has all its words in English.
-   Watch: `tail -f out/i18n/lang/ja/release.log`.
+3. After film branches merge: `npx tsx tools/i18n/film-strings.mts --missing` lists what translators still have to do.
 4. Rebuild the trailer in both languages (`tools/trailer/README.md`); plates now render with `?lang`.
 
-**Not yet proven:** the final `langrelease.sh` has had only a syntax check, plus one earlier slice run on the older layout (a 3 s slice of hopes-3d: worktree, server, renders, checks, HLS). Its deploy and site steps have never run. No whole film has been rendered in a language.
+**Not yet proven:** `langrelease.sh`'s final form has had only a syntax check, plus one earlier slice run on the older layout. No whole film has been rendered in a language until the job above finishes.
 
 **Gated head:** see the English check below.
 
@@ -70,7 +67,7 @@ The `i18n-zh` tables merged with this branch in a test worktree (`out/wt-i18n-zh
 
 Still to fix or decide after that sweep, by film (re-audit first, the kit fixes may clear some):
 - **Overflows:** alarm `al-press.ts:105` (newspaper body), gold `intro-art.ts:181`, stick `ps-codex.ts:536,589`, andyet `v2-paper.ts:149`, shut `sd-cards-picture.ts:227`, pc `v3-plans.ts:933` ("95").
-- **No. 03's typewriter** (`intro-typewriter.ts`) still types its English line ("a ti") from Latin key bars. It needs a film-level decision.
+- **No. 03's typewriter** types English on purpose: "Once upon a ti" and the letter numbers (A=1, "Once" = 15 14 3) explain tokens with Latin letters, and the tables keep them. The read-along carries the meaning.
 - **Table gaps:** left strings in gold, gohard, icecream and mini (`Read {s}`), and hopes' words from the clock until its film fix lands.
 
 ## Real-table check
