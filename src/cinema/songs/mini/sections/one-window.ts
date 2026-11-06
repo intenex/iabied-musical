@@ -102,7 +102,9 @@ export const DAY = {
   fold: 0.5,
   diffuse: 0.9,
   gap: { at: 0.14, w: 0.28, gain: 0.85 },
-  spill: 0.05,
+  spill: 0.16,
+  /** the room's general daylight on the wall, wherever it is (2:14 PM must not read as night with a white rectangle in it) */
+  ambient: 0.035,
   reach: { side: 0.8, top: 1.6, bottom: 0.9 },
 };
 
@@ -178,6 +180,7 @@ export class NightWindow {
         uDayDiffuse: { value: DAY.diffuse },
         uDayGap: { value: new THREE.Vector3(DAY.gap.at, DAY.gap.w, DAY.gap.gain) },
         uDaySpill: { value: DAY.spill },
+        uDayAmb: { value: DAY.ambient },
         uDayReach: { value: new THREE.Vector3(DAY.reach.side, DAY.reach.top, DAY.reach.bottom) },
         uChest: { value: new THREE.Vector3(ROOM.chest.half, ROOM.chest.x, ROOM.chest.top) },
         uChestTop: { value: ROOM.top },
@@ -193,7 +196,7 @@ export class NightWindow {
         uniform mat4 uBaseView, uBaseProj; varying vec3 vW;
         void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = uBaseProj * uBaseView * w; }`,
       fragmentShader: /* glsl */ `
-        uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall, uDay, uDayThrough, uDayFold, uDayDiffuse, uDaySpill;
+        uniform float uFocus, uAp, uAmt, uTime, uSpill, uSpillFall, uDay, uDayThrough, uDayFold, uDayDiffuse, uDaySpill, uDayAmb;
         uniform vec3 uWc, uWX, uWY, uCam, uWall, uSkyLow, uSkyMid, uSkyHigh, uAmber, uDayLight, uDayGap, uDayReach, uChest, uBooks, uPhoto;
         uniform float uChestTop, uDrapeOut, uSweepGain; uniform vec2 uFloor, uPlant; uniform vec4 uSweep;
         varying vec3 vW;
@@ -278,7 +281,7 @@ export class NightWindow {
             float cov = box2(p, vec2(-cx, cy0), vec2(cx, cy1), b);
             // the wall round it: the daylight's cool spill, falling off from the curtains
             vec2 qd = max(abs(p - vec2(0.0, 0.5*(cy0 + cy1))) - vec2(cx, 0.5*(cy1 - cy0)), 0.0);
-            vec3 wallD = uWall + uDayLight * uDaySpill * exp(-length(qd)/uSpillFall);
+            vec3 wallD = uWall + uDayLight * (uDayAmb + uDaySpill * exp(-length(qd)/uSpillFall));
             // the fabric: the room's dim light on its folds, and the sky through it
             vec3 cloth = uWall*(0.8 + 0.5*fd) + uDayLight*uDaySpill*0.6*fabric + uDayLight*(uDayThrough*fabric*lit + gap*uDayGap.z);
             vec3 dayCol = mix(wallD, cloth, cov);
@@ -286,7 +289,7 @@ export class NightWindow {
           }
           // ---- THE ROOM UNDER THE WINDOW: lit only by what comes through the glass (night: the city's glow; day: the
           // overcast), everything in the plate's own blur
-          vec3 L = mix(uSkyLow*1.0 + uAmber*0.008 + uSkyMid*0.4, uDayLight*0.075, clamp(uDay, 0.0, 1.0));
+          vec3 L = mix(uSkyLow*1.0 + uAmber*0.008 + uSkyMid*0.4, uDayLight*0.16, clamp(uDay, 0.0, 1.0));
           // the floor: its pool of the window's light, falling off along the wall
           float fl = 1.0 - smoothstep(uFloor.x - b*0.5, uFloor.x + b*0.5, p.y);
           vec3 floorC = uWall*0.7 + L*uFloor.y*(exp(-abs(p.x)/9.0)) * (0.35 + 0.65*smoothstep(uFloor.x - 9.0, uFloor.x, p.y));
