@@ -88,6 +88,8 @@ const BURN_PEAK = 0.5;
  *  on a mid-grey frame (the one-frame grey "blend" at 172.667); now the frames before the cut are dark and the cut
  *  is clean */
 const LAMP = { peak: 0.42, hold: 0.1 };
+/** (sweep 8) the bottle's and the rocket's size in the dream (0.9 left them specks in the big balloon) */
+const DREAM_SIZE = { land: { bottle: 1.35, rocket: 1.25 }, port: { bottle: 1.15, rocket: 1.05 } };
 /** (r3, mv-1516z) where the engineer sits while he dreams (drawing units; his drawing shrunk to `s`). r2 had him at
  *  (-0.62, -0.95) in 9:16, his stool cut by the frame's left edge and his feet on the read-along's panel; now he sits
  *  whole inside the frame, above the panel. 16:9 is as r2 (lifting him there put the galaxy's arm through his board) */
@@ -172,11 +174,12 @@ function drawCartoon(t: number, portrait: boolean) {
     const climb = minJerk(seg(t, T.reach, T.see - 0.2));
     const toGal = minJerk(seg(t, T.see - TO_GALAXY, T.see + 0.3));
     const by = portrait ? -0.2 : -0.15;
-    const bot = bottle(0.1, by, 0.9);
-    const fl = bloom(0.1, by + 0.2, seg(t, T.sick, T.sick + BLOOM), 0.9);
+    const DS = portrait ? DREAM_SIZE.port : DREAM_SIZE.land;
+    const bot = bottle(0.1, by, DS.bottle);
+    const fl = bloom(0.1, by + 0.2 * (DS.bottle / 0.9), seg(t, T.sick, T.sick + BLOOM), DS.bottle);
     const drawB = clamp01((t - T.cure + 0.05) / BOTTLE_DRAW);
     const rx = 0.1 + climb * 0.25, ry = by + 0.1 + climb * (portrait ? 0.9 : 0.55);
-    const rk = rocket(rx, ry, 0.9, -0.25 * climb, 1);
+    const rk = rocket(rx, ry, DS.rocket, -0.25 * climb, 1);
     const gal = galaxy(0.1, portrait ? 0.15 : 0.05, portrait ? 1.0 : 1.2, seg(t, T.see + 0.2, T.be + 0.1), t * 0.15);
     if (toRocket <= 0) {
       c.stroke(bot, { draw: drawB, stagger: drawB < 1, alpha: dreamA, seed: 4 });
