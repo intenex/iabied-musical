@@ -319,6 +319,53 @@ export function jobsPictures(cards: CardSection, V: WestRegions = westRegions(fa
 }
 
 /**
+ * THE BICKER (sweep 8, the beat after "jobs"): each half calls the other wrong across the seam, a fat arrow in the front
+ * band aimed over the aisle at the other half. It replaced a close of two people pointing across the aisle, which showed
+ * the near figures' faces and hands too big to hold up. [left, right]; 9:16 lettered on its seats (bickerInks)
+ */
+export function bickerPictures(cards: CardSection, V: WestRegions = westRegions(false)): [Picture, Picture] {
+  const sides = [
+    [V.WEST_L, SHARED.disagree.bicker[0], SIDE.a, 1],
+    [V.WEST_R, SHARED.disagree.bicker[1], SIDE.b, -1],
+  ] as const;
+  return sides.map(([R, words, ground, dir], k) => {
+    const p = cards.picture(R).fill(ground);
+    if (!V.portrait) {
+      bandWords(p, cards, R, 2, words[0], INK.white, `bridge/bicker-${k}-1`);
+      bandWords(p, cards, R, 1, words[1], INK.white, `bridge/bicker-${k}-2`);
+    }
+    // the arrow across the front band, its head at the seam
+    const b = bandBox(cards, R, 0);
+    p.shape((c, _W, _H, kx, ky) => {
+      const y0 = (b.y0 + 2) * ky;
+      const y1 = (b.y1 - 2) * ky;
+      const ym = (y0 + y1) / 2;
+      const h = y1 - y0;
+      const xTip = (dir > 0 ? b.x1 - 3 : b.x0 + 3) * kx;
+      const xTail = (dir > 0 ? b.x0 + 4 : b.x1 - 4) * kx;
+      const neck = xTip - dir * h * 0.75;
+      c.beginPath();
+      c.moveTo(xTip, ym);
+      c.lineTo(neck, y0);
+      c.lineTo(neck, ym - h * 0.2);
+      c.lineTo(xTail, ym - h * 0.2);
+      c.lineTo(xTail, ym + h * 0.2);
+      c.lineTo(neck, ym + h * 0.2);
+      c.lineTo(neck, y1);
+      c.closePath();
+      c.fill();
+    }, INK.white);
+    return p;
+  }) as [Picture, Picture];
+}
+/** 9:16's bicker: [left, right] seat inks */
+export function bickerInks(cards: CardSection, V: WestRegions): [Uint8Array, Uint8Array] {
+  const pics = bickerPictures(cards, V);
+  const [l, r] = SHARED.disagree.bicker;
+  return [seatPicture(cards, V.WEST_L, pics[0], [[2, l[0]], [1, l[1]]]), seatPicture(cards, V.WEST_R, pics[1], [[2, r[0]], [1, r[1]]])];
+}
+
+/**
  * 9:16's split pictures as every seat's ink (sweep 2026-10-30 #10): the slice's halves and tiers are a section and a
  * half wide, where a typeface's letters break up on the grid (and d-pics' bandWords lets an aisle through a word
  * that spans two sections), so the words are lettered in SEAT space in the stunt's block capitals, a card per stroke

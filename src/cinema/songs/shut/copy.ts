@@ -176,6 +176,8 @@ export const SHARED = {
    */
   disagree: {
     jobs: ['AI TAKES OUR JOBS', 'AI MAKES US RICHER'],
+    /** the beat after "jobs": each half calls the other wrong, across the aisle ([band 2, band 1] per half) */
+    bicker: [['YOU’RE', 'WRONG'], ['NO, YOU’RE', 'WRONG']],
     robots: ['NO KILLER ROBOTS', 'ROBOTS, NOT PEOPLE, ON THE FRONT LINE'],
     /** "anything": harmless everyday disputes, one per section */
     anything: ['CATS', 'DOGS', 'PINEAPPLE ON PIZZA: YES', 'PINEAPPLE ON PIZZA: NO', 'TEA', 'COFFEE', 'EARLY BIRD', 'NIGHT OWL'],
