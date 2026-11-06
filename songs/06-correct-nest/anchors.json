@@ -205,6 +205,33 @@
    "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
   },
   {
+   "section": "ch1",
+   "text": "They're not aiming where we're aiming",
+   "words": [
+    null,
+    null,
+    91.19,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens after the /t/'s dip at the end of 'not' (91.18 and 156.87 on the stem); the two choruses agree there at 65.69, where the old ticks were 0.09 s early here and 0.11 s late there"
+  },
+  {
+   "section": "ch1",
+   "text": "Oh, they're not aiming where we're aiming",
+   "words": [
+    null,
+    null,
+    null,
+    97.15,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens after the /t/'s dip at the end of 'not' (91.18 and 156.87 on the stem); the two choruses agree there at 65.69, where the old ticks were 0.09 s early here and 0.11 s late there"
+  },
+  {
    "section": "v3",
    "text": "But look how far we've come, love, ninety-one once fooled us all",
    "words": [
@@ -343,6 +370,33 @@
     null
    ],
    "why": "the consonant hisses from here on the stem's high band; the tick was on the vowel"
+  },
+  {
+   "section": "ch2",
+   "text": "They're not aiming where we're aiming",
+   "words": [
+    null,
+    null,
+    156.88,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens after the /t/'s dip at the end of 'not' (91.18 and 156.87 on the stem); the two choruses agree there at 65.69, where the old ticks were 0.09 s early here and 0.11 s late there"
+  },
+  {
+   "section": "ch2",
+   "text": "Oh, they're not aiming where we're aiming",
+   "words": [
+    null,
+    null,
+    null,
+    162.84,
+    null,
+    null,
+    null
+   ],
+   "why": "'aiming' opens after the /t/'s dip at the end of 'not' (91.18 and 156.87 on the stem); the two choruses agree there at 65.69, where the old ticks were 0.09 s early here and 0.11 s late there"
   },
   {
    "section": "bridge",

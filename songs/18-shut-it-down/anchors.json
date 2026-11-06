@@ -61,6 +61,18 @@
   },
   {
    "section": "pre1",
+   "text": "If not now, then when?",
+   "words": [
+    null,
+    null,
+    null,
+    41.54,
+    null
+   ],
+   "why": "'then' sat in the note before it, 0.38 s early: the block starts at 41.56 after the gap, as at 93.50 in pre 2 (pre 2 = pre 1 + 51.98)"
+  },
+  {
+   "section": "pre1",
    "text": "It doesn't take a miracle",
    "words": [
     44.58,
@@ -203,6 +215,18 @@
   },
   {
    "section": "pre2",
+   "text": "If not us, then who?",
+   "words": [
+    null,
+    null,
+    null,
+    95.52,
+    null
+   ],
+   "why": "(Whisper 0.3) the block starts at 95.52 after the gap, 0.18 s after the tick; pre 1's 'then' + 51.94"
+  },
+  {
+   "section": "pre2",
    "text": "It doesn't take a miracle",
    "words": [
     96.48,
@@ -212,6 +236,24 @@
     null
    ],
    "why": "The stem rises out of a quiet stretch at 96.48 (-44 -> -32 -> -22 dB by 96.54). CTC 96.58."
+  },
+  {
+   "section": "pre2",
+   "text": "Just a world that wants to live, and that means you",
+   "words": [
+    98.38,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "the rest of the line is pre 1's + 51.94; the /j/ opens at 98.38"
   },
   {
    "section": "chorus2",

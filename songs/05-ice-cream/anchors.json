@@ -130,6 +130,19 @@
   },
   {
    "section": "ch1",
+   "text": "And it has to be frozen",
+   "words": [
+    36.71,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "0.17 s early: the rest of the line is ch2's - 47.01, and the dip for 'And' is at 83.70 there"
+  },
+  {
+   "section": "ch1",
    "text": "You get ice cream",
    "words": [
     null,

@@ -147,14 +147,14 @@
    "text": "I don't want to be alarmist",
    "nth": 0,
    "words": [
-    87.196,
+    87.11,
     null,
     null,
     null,
     null,
     null
    ],
-   "why": "CTC put 'I' at 87.36; the stem is silent (< -76 dB) until 87.20 and the voice starts at 87.26 (-25 dB)."
+   "why": "CTC put 'I' at 87.36; the stem is silent (< -76 dB) until 87.20 and the voice starts at 87.26 (-25 dB).; 0.09 s late against its three twins"
   },
   {
    "section": "ch2",
@@ -183,6 +183,18 @@
     null
    ],
    "why": "the voice starts at 101.48; the rest of the line is the line at 56.38 + 45.14, which puts 'I' at 101.52: it sat 0.28 s late, on top of 'don't'"
+  },
+  {
+   "section": "ch2",
+   "text": "Wouldn't want to sound absurd",
+   "words": [
+    null,
+    null,
+    null,
+    105.84,
+    null
+   ],
+   "why": "the /s/: the same word in ch1 + 45.12"
   },
   {
    "section": "ch2",

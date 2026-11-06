@@ -22,11 +22,11 @@
    "words": [
     32.44,
     null,
-    null,
+    33.54,
     null,
     null
    ],
-   "why": "the note starts at 32.42 (pre 2's spacing puts it at 32.44); tick 0.1 s late"
+   "why": "the note starts at 32.42 (pre 2's spacing puts it at 32.44); tick 0.1 s late; the /s/: the same word in pre 2 - 64.04"
   },
   {
    "section": "ch1",

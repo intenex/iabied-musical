@@ -75,6 +75,16 @@
    "why": "'bolt' was interpolated at 80.68, inside 'single'. The 'b' closure dips at 80.82-80.86 and bursts at 80.88; Whisper heard it as 'bone' at 80.90 (+0.12 = 81.02)"
   },
   {
+   "section": "ch2",
+   "text": "(First try!)",
+   "nth": 1,
+   "words": [
+    94.0,
+    null
+   ],
+   "why": "0.06 s late against its seven twins (the cross-correlation says 0.10)"
+  },
+  {
    "section": "br",
    "text": "And we don't even know how it works, it's grown",
    "words": [

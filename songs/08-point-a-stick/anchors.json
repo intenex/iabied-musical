@@ -237,12 +237,12 @@
    "text": "How was that allowed?",
    "nth": 1,
    "words": [
-    145.82,
+    145.76,
     146.82,
     147.12,
     147.5
    ],
-   "why": "on the score grid: its twin at 77.60 + 68.22 (Whisper agrees for 'that' and 'allowed')"
+   "why": "on the score grid: its twin at 77.60 + 68.22 (Whisper agrees for 'that' and 'allowed'); the voice rises at 145.76, as in its twin"
   },
   {
    "section": "ch2",

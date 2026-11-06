@@ -136,6 +136,23 @@
   },
   {
    "section": "ch2",
+   "text": "The world goes on without you, just a little while",
+   "words": [
+    164.02,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "why": "ch1's first stripes + 67.32: 0.10 s late against the rest of the line"
+  },
+  {
+   "section": "ch2",
    "text": "The world doesn't end when you die",
    "words": [
     171.18,
