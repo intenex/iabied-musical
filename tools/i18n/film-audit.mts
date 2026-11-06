@@ -74,7 +74,8 @@ for (const e of en?.strings ?? []) {
 if (missingDrawn.length) fail(`${missingDrawn.length} drawn strings have no translation: ${missingDrawn.slice(0, 12).map((s) => JSON.stringify(s)).join(', ')}${missingDrawn.length > 12 ? ' ...' : ''}`);
 if (missingOther.length) warn(`${missingOther.length} strings not seen drawn, or not in copy.ts, have no table entry: ${missingOther.slice(0, 8).map((s) => JSON.stringify(s)).join(', ')}${missingOther.length > 8 ? ' ...' : ''}`);
 for (const [k, v] of Object.entries(strings)) {
-  if (!v?.trim()) fail(`empty translation: ${JSON.stringify(k)}`);
+  // (one space: drawn as nothing on purpose, for a word with no equivalent)
+  if (v !== ' ' && !v?.trim()) fail(`empty translation: ${JSON.stringify(k)}`);
   const holes = (s: string) => (s.match(/\{(n|s|\d+)\}/g) ?? []).length;
   // more holes than the English has can never fill; fewer is a number written out, which is right if it never changes
   if (v && holes(v) > holes(k)) fail(`{n}/{s} added: ${JSON.stringify(k)} -> ${JSON.stringify(v)}`);
