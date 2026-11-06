@@ -513,7 +513,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const penY = c.y + C.h / 2 - C.h * C.penRow;
       const fov = P ? 40 : 30;
       const dir = V(0.08, 0.04, 1);
-      const bottom = frameAt(cin, V(c.x - (P ? 0 : 0.02), c.y - C.h * 0.32, 0.03), P ? 0.42 : 0.3, 0.24, dir, fov, 0.2, AP_MACRO);
+      const bottom = frameAt(cin, V(c.x - (P ? 0 : 0.02), c.y - C.h * (P ? 0.32 : 0.24), 0.03), P ? 0.42 : 0.3, 0.24, dir, fov, 0.2, AP_MACRO);
       const pens = frameAt(cin, V(c.x - 0.03 + (P ? PENS_P.dx : 0), penY - 0.035 + (P ? PENS_P.dy : 0), 0.03), P ? PENS_P.w : 0.36, 0.3, dir, fov, 0.22, AP_MACRO);
       const climb = frameAt(cin, V(c.x + 0.01, penY - 0.045, 0.03), P ? 0.44 : 0.44, 0.34, dir, fov, 0.22, AP_MACRO);
       const whole = P

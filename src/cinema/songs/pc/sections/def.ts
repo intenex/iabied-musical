@@ -43,7 +43,7 @@ export const LAMP_LAG = 0.05;
 /** the reading camera (one path over PAGE-IN … CRIT): it lands on the § 4.2 heading PAGE_IN_END s after "That's called
  *  prompt critical." starts; it leaves for each next row MOVE_LEAD s before that row's line and reaches it MOVE_DUR s
  *  after; after "stop" it lifts LIFT_OFF m off the page, still by the cut to the lamp */
-export const PAGE_IN_END = 1.2;
+export const PAGE_IN_END = 1.65;
 export const MOVE_LEAD = 0.4;
 export const MOVE_DUR = 1.0;
 export const LIFT_OFF = 0.04;

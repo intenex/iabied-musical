@@ -40,8 +40,9 @@ import { ANATOMY, boneOf } from '../../../heroes/ay-hand.ts';
 const SPEED_LAG = 0.02;
 /** S1: both panels held, then ONE slow eased push in to the SPEED row (its lamp and plate): it starts `lead` s before
  *  the cut to the name card and takes `dur` s, so the camera is still for the last (lead − dur) s before the cut
- *  (mv-14: it used to step in on three kicks in 0.34 s snaps, with a spring settle and a sine drift: fidgety) */
-const PANELS_PUSH = { lead: 3.8, dur: 3.4 };
+ *  (mv-14: it used to step in on three kicks in 0.34 s snaps, with a spring settle and a sine drift: fidgety); it
+ *  stops at `distL` m (16:9) or `wP` m wide (9:16; sweep 8: closer, it peaked at 31 and 41 px a frame) */
+const PANELS_PUSH = { lead: 4.1, dur: 3.9, distL: 0.9, wP: 0.66 };
 /** S1b: the cut to the curse's card lands this long before "Curse" (s); the card itself: a-cam.ts CURSE_CARD */
 const NAME_LEAD = 0.45;
 /** S3: the lever the hand hovers over (0–7, left to right) and how far above its knob the fingertips stop (m; sweep 7:
@@ -232,7 +233,7 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       // 9:16: the lamp and the word SPEED (the plate's far end may crop)
       const row = lamp.clone().add(new THREE.Vector3(portrait ? 0.17 : 0.2, 0, 0));
       const both = { pos: fBoth.pos.clone().add(new THREE.Vector3(0, 0, 0.25)), target: fBoth.target };
-      const close = { pos: row.clone().add(new THREE.Vector3(0.02, 0.03, portrait ? fitDist(0.46, 0.2, 32, aspect) : 0.62)), target: row };
+      const close = { pos: row.clone().add(new THREE.Vector3(0.02, 0.03, portrait ? fitDist(PANELS_PUSH.wP, 0.2, 32, aspect) : PANELS_PUSH.distL)), target: row };
       const cam = lerpCam(both, close, ease(t, shot.t1 - PANELS_PUSH.lead, PANELS_PUSH.dur));
       return { ...cam, fov: 32, aperture: 0.015, focus: cam.pos.distanceTo(cam.target) };
     }

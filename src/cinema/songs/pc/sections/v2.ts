@@ -79,7 +79,8 @@ const MANUAL_AT = { x: 2.85, s: 0.52 };
  *  label's three rows */
 const S3_FRAMES = {
   a: { u: 0.04, v: 0.0, w: 0.92, h: 0.72 },
-  b: { u: 0.04, v: 0.44, w: 0.92, h: 0.72 },
+  /** (sweep 8: v 0.44 left the label over 3B's chain HOTTER → WATER BOILS → LESS BRAKE → HOTTER STILL, the panel's point) */
+  b: { u: 0.04, v: 0.58, w: 0.92, h: 0.72 },
   pAll: { u: -0.075, v: -0.044, w: 1.15, h: 1.45 },
   pPanels: { u: -0.03, v: -0.01, w: 1.06, h: 1.36 },
 };

@@ -400,8 +400,9 @@ export class PlateArt {
     c.fillRect(110, 128, W - 220, 4);
     // the figure caption
     c.fillRect(110, 1090, W - 220, 3);
-    print(c, BUILD.plate.fig, { x: 110, y: 1106, w: W * 0.62, h: 52 }, { id: 'pc/build/plate-fig', ink, weight: 900, tracking: 0.03 });
-    const r = fitText(c, BUILD.plate.caption, { x: 110, y: 1166, w: W - 220, h: 54 }, { id: 'pc/build/plate-cap', family: FACE.label, weight: 500, maxSize: 46, minSize: 18, upper: true, maxLines: 1, padding: 0, tracking: 0.03 });
+    // both rows centred on the page (they were set from the left margin and one fitted wider: neither centred nor flush)
+    print(c, BUILD.plate.fig, { x: 110, y: 1106, w: W - 220, h: 52 }, { id: 'pc/build/plate-fig', ink, weight: 900, tracking: 0.03, align: 'center' });
+    const r = fitText(c, BUILD.plate.caption, { x: 110, y: 1166, w: W - 220, h: 54 }, { id: 'pc/build/plate-cap', family: FACE.label, weight: 500, maxSize: 46, minSize: 18, upper: true, maxLines: 1, padding: 0, tracking: 0.03, align: 'center' });
     c.fillStyle = ink;
     drawFitted(c, r);
     const [rc] = mkCanvas(W, H);
