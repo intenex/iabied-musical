@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
-import { GdFigure } from '../../../heroes/gd-figures.ts';
+import { GdFigure, POSES } from '../../../heroes/gd-figures.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
 import { pathCm, rectPts, outline } from '../../../heroes/gd-print.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -44,10 +44,11 @@ import { buildDance, scheduleDeath1, turnTime, turnShot, TURN_DUR, DEATH1_WALKER
  * gutter's curve and the other rivals. At lane1, lane2, lane3 and squareL they lay under house1, across the gutter
  * and under house3, and rose up through the houses (sweep 7): these fold lines clear every base by 0.75 cm or more.
  */
-const RIVALS: { spot: string; at?: [number, number]; variant: number; word: keyof ChorusTimes; facing: 1 | -1; turn: number }[] = [
+const RIVALS: { spot: string; at?: [number, number]; variant: number; word: keyof ChorusTimes; facing: 1 | -1; turn: number; lean?: number }[] = [
   { spot: 'lane1', at: [-3.6, -3.0], variant: 0, word: 'someone', facing: -1, turn: -0.4 },
-  { spot: 'lane2', at: [1.8, 0.1], variant: 1, word: 'will', facing: -1, turn: -0.6 },
-  { spot: 'lane3', at: [1.9, 3.0], variant: 1, word: 'somebody', facing: 1, turn: -0.4 },
+  // (sweep 8) `lean`: these two stand on the gutter's curve and tipped with it, 20 degrees off the others (rad, + forward)
+  { spot: 'lane2', at: [1.8, 0.1], variant: 1, word: 'will', facing: -1, turn: -0.6, lean: -0.3 },
+  { spot: 'lane3', at: [1.9, 3.0], variant: 1, word: 'somebody', facing: 1, turn: -0.4, lean: -0.15 },
   { spot: 'squareL', at: [4.2, -0.3], variant: 2, word: 'worse', facing: 1, turn: -0.4 },
   { spot: 'square', variant: 3, word: 'half', facing: 1, turn: -0.45 },
 ];
@@ -95,8 +96,9 @@ const R_C = { x: -0.6, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 1.0 };
 const R_CP = { x: -4.8, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 0.6 };
 /** the reader's note on the rivals (left page cm, top-left), in its blank cartouche */
 const NOTE_R = { x: -10.2, y: -8.2, w: 10.6, h: 2.9 };
-const D_A = { x: -4.2, y: 2.4, xP: 0, yP: 0.4, w: 36, wP: 21.5, tilt: 0.28 };
-const D_B = { x: -3.6, y: 2.4, xP: 0, yP: 0.0, w: 32.5, wP: 20, tilt: 0.3 };
+// (sweep 8) stands back enough to keep the plate's title whole over the roundel; it was cut in half by the frame's top
+const D_A = { x: -4.2, y: 3.6, xP: 0, yP: 0.4, w: 41, wP: 21.5, tilt: 0.28 };
+const D_B = { x: -3.6, y: 3.6, xP: 0, yP: 0.0, w: 37.5, wP: 20, tilt: 0.3 };
 /** the pack shot: his furnace and dial with the brother standing beside them (right page) */
 const P_A = { x: 1.8, y: 1.6, w: 27, wP: 17, tilt: 0.6, lift: 1.4 };
 const P_B = { x: 2.4, y: 1.9, w: 24, wP: 15.5, tilt: 0.64, lift: 1.6 };
@@ -142,7 +144,8 @@ const section: CinemaSection = {
       book.adopt(f.group);
       const tw = T[r.word];
       f.raise(tw - 0.08, 0.6);
-      f.pose(tw + 0.25, r.variant >= 2 ? 'shrug' : 'boast', 0.45, 'spring');
+      if (r.lean) f.pose(tw - 0.08, { lean: r.lean }, 0.6);
+      f.pose(tw + 0.25, r.lean ? { ...POSES.boast, lean: r.lean } : r.variant >= 2 ? 'shrug' : 'boast', 0.45, 'spring');
       return f;
     });
     const brother = new GdFigure({ role: 'brother', variant: 0, height: BROTHER_H, facing: 1 });
