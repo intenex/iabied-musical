@@ -4,7 +4,8 @@ import type { Cinema } from '../cinema.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { seg, clamp01 } from '../kit/anim.ts';
 import { minJerk } from '../kit/motion.ts';
-import { NBONES, boneFrames, buildHandGeometry, clonePose, handField, restPose, skinMaterial, type HandPose } from './ay-hand.ts';
+import { clonePose, restPose, type HandPose } from './ay-hand.ts';
+import { RealHand, handSleeve } from './hand-real.ts';
 import { SHARED, FT_GAP } from '../songs/try/copy.ts';
 import { FtPage, PAGE, mkCanvas, mkTexture, h2, vnoise2, pageFontsReady } from './ft-page.ts';
 
@@ -577,7 +578,7 @@ const SLEEVE_COLOR = 0x34425c;
  * (blue - green) / luminance. Film-local: heroes/ay-hand.ts (shared with other films) is untouched.
  */
 const SKIN_KEEP = { k: 0.7, edge: [-0.05, 0.25] };
-const SLEEVE = { cuff: 0.022, flat: 0.8, r: 0.04 };
+const SLEEVE = { at: 0.05, r0: [0.0268, 0.0362] as [number, number], r1: [0.05, 0.056] as [number, number] };
 /**
  * A lost wrench (plan.lose), in order: the fingers let go over `open` s (from the grip, never a snap); after
  * `pullDelay` the glow pulls the wrench out along the reach (accelerating at `pullAccel` cm/s², at the hand's scale
@@ -620,17 +621,6 @@ function mixPose(a: HandPose, b: HandPose, k: number): HandPose {
   return P;
 }
 
-let handGeoP: Promise<THREE.BufferGeometry> | null = null;
-function handGeometry() {
-  handGeoP ??= (async () => {
-    const field = handField(POSES.open);
-    const geo = buildHandGeometry(POSES.open, field, { cell: 0.0011 });
-    geo.computeBoundingSphere();
-    return geo;
-  })();
-  return handGeoP;
-}
-
 export interface HandPlan {
   from: THREE.Vector3;
   to: THREE.Vector3;
@@ -642,6 +632,8 @@ export interface HandPlan {
   release?: number;
   lose?: boolean;
   palm?: 'down' | 'side';
+  /** the hand's shape on the way in, instead of open (a HandPose: a relaxed hover, say) */
+  pose?: HandPose;
   /** the parent space's up (default +y; on page.sheet use (0, 0, 1)) */
   up?: THREE.Vector3;
   /** how far the wrist lifts (parent units) as it starts back at t2: the empty fingers relax and curl down after the
@@ -650,8 +642,9 @@ export interface HandPlan {
 }
 
 export class FtHand {
+  readonly real: RealHand;
   readonly group = new THREE.Group();
-  readonly root = new THREE.Group();
+  readonly root: THREE.Group;
   readonly bones: THREE.Bone[];
   readonly mesh: THREE.SkinnedMesh;
   readonly mat: THREE.MeshPhysicalMaterial;
@@ -659,11 +652,14 @@ export class FtHand {
   private plans: HandPlan[] = [];
   private scale: number;
 
-  private constructor(cin: Cinema, geo: THREE.BufferGeometry, scale: number) {
+  private constructor(cin: Cinema, scale: number) {
     this.scale = scale;
-    this.mat = skinMaterial({ color: 0xc89a7e });
-    this.mat.envMap = cin.envMap;
-    this.mat.envMapIntensity = 0.08;
+    // the real hand (sweep 8: heroes/hand-real.ts)
+    this.real = RealHand.make({ look: { skin: 0xc89a7e, veins: 0.5, env: 0.08 }, env: cin.envMap });
+    this.mat = this.real.mat;
+    this.mesh = this.real.mesh;
+    this.bones = this.real.bones;
+    this.root = this.real.group;
     // the skin's relief is authored in metres: scale its bump to the world
     const inner = this.mat.onBeforeCompile;
     this.mat.onBeforeCompile = (sh, r) => {
@@ -682,40 +678,13 @@ export class FtHand {
         }`,
       );
     };
-    this.mat.customProgramCacheKey = () => `ft-skin-${scale}`;
+    const key = this.mat.customProgramCacheKey?.bind(this.mat);
+    this.mat.customProgramCacheKey = () => `${key?.() ?? ''}-ft-skin-${scale}`;
     this.group.add(this.root);
     this.root.scale.setScalar(scale);
-    this.bones = Array.from({ length: NBONES }, () => {
-      const b = new THREE.Bone();
-      b.matrixAutoUpdate = false;
-      this.root.add(b);
-      return b;
-    });
-    const bind = boneFrames(POSES.open);
-    this.bones.forEach((b, i) => b.matrix.copy(bind[i]));
-    this.mesh = new THREE.SkinnedMesh(geo, this.mat);
-    this.mesh.frustumCulled = false;
-    this.root.add(this.mesh);
-    this.root.updateMatrixWorld(true);
-    this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
-    // the engineer's shirt sleeve over the forearm's cut end (hand frame, metres; it rides the root)
-    // (an oxford-blue shirt: a white one under the lamp's warm key read as more skin, the cuff as a crease in the arm)
-    const cotton = new THREE.MeshStandardMaterial({ color: SLEEVE_COLOR, roughness: 0.95 });
-    // (they ride the FOREARM bone, whose +X runs toward the elbow and +Y along the back of the arm: on the hand's
-    // root they stayed put while the forearm bent away, so the arm showed bare and the sleeve hung off to one side)
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(SLEEVE.r, SLEEVE.r + 0.004, 0.6, 32, 1, true), cotton);
-    sleeve.rotation.z = Math.PI / 2;
-    sleeve.position.x = SLEEVE.cuff + 0.3;
-    sleeve.scale.set(SLEEVE.flat, 1, 1);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(SLEEVE.r - 0.001, 0.006, 12, 40), cotton);
-    cuff.rotation.y = Math.PI / 2;
-    cuff.position.x = SLEEVE.cuff;
-    cuff.scale.set(1, SLEEVE.flat, 1);
-    const cuffBand = new THREE.Mesh(new THREE.CylinderGeometry(SLEEVE.r + 0.002, SLEEVE.r + 0.002, 0.045, 32, 1, true), cotton);
-    cuffBand.rotation.z = Math.PI / 2;
-    cuffBand.position.x = SLEEVE.cuff + 0.02;
-    cuffBand.scale.set(SLEEVE.flat, 1, 1);
-    this.bones[0].add(sleeve, cuff, cuffBand);
+    // the engineer's shirt sleeve on the forearm bone (an oxford-blue shirt: a white one under the lamp's warm key read as
+    // more skin, the cuff as a crease in the arm)
+    this.bones[0].add(handSleeve({ at: SLEEVE.at, len: 0.62, r0: SLEEVE.r0, r1: SLEEVE.r1, color: SLEEVE_COLOR, rough: 0.9, sheen: 0.2, folds: { k: 0.05, n: 7, pitch: 0.062 }, band: { len: 0.046, proud: 0.0012 }, button: true, env: cin.envMap, envAmt: 0.06 }));
     this.wrench = buildWrench();
     this.wrench.visible = false;
     this.group.add(this.wrench);
@@ -723,8 +692,7 @@ export class FtHand {
   }
 
   static async create(cin: Cinema, o: { scale?: number } = {}) {
-    const geo = await handGeometry();
-    return new FtHand(cin, geo, o.scale ?? 100);
+    return new FtHand(cin, o.scale ?? 100);
   }
 
   plan(p: HandPlan) {
@@ -785,13 +753,9 @@ export class FtHand {
       const L = LOSE, r = p.release;
       P = mixPose(mixPose(POSES.grip, POSES.open, minJerk(seg(t, r, r + L.open))), POSES.empty, L.relax * minJerk(seg(t, r + L.relax0, r + L.relax1)));
     }
-    else P = mixPose(POSES.open, POSES.empty, t > p.t2 ? minJerk(seg(t, p.t2, p.t2 + 0.4)) : 0);
-    const F = boneFrames(P);
-    this.bones.forEach((b, i) => {
-      b.matrix.copy(F[i]);
-      b.matrixWorldNeedsUpdate = true;
-    });
+    else P = mixPose(p.pose ?? POSES.open, POSES.empty, t > p.t2 ? minJerk(seg(t, p.t2, p.t2 + 0.4)) : 0);
     this.root.updateMatrixWorld(true);
+    this.real.setPose(P);
     // the wrench: in the grip (across the palm), or let go
     if (p.prop === 'wrench') {
       this.wrench.visible = true;

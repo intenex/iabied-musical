@@ -18,6 +18,7 @@ import { Plans } from './v3-plans.ts';
 import { PcHand, POSES, mixPose, leverMatrix, deskBasis, solveHook, solveKnob, knobBasis, ROD_KNOB, HOOK_BASIS, OFF_LEVER, offPlate, OFF_PLATE } from './v3-hand.ts';
 import { SHARED } from '../copy.ts';
 import type { HandPose } from '../../../heroes/ay-hand.ts';
+import { bellN, bellQ, poseVec, vecPose } from '../../../kit/hand-motion.ts';
 import { contactCheck, boxOf, boxDistance, type Box } from '../../../kit/contact.ts';
 
 /**
@@ -343,6 +344,18 @@ function specState(t: number, T: V3Times) {
 }
 
 // ---------------------------------------------------------------- the hand (S7a levers, S7b OFF)
+/** the hand's low-pass (s each side; kit/hand-motion): nothing changes within a frame, whatever the stretches below do at their joins */
+const HAND_SMOOTH = 0.05;
+function lowPassed(t: number, f: (t: number) => { M: THREE.Matrix4; P: HandPose }) {
+  const v = new THREE.Vector3();
+  const pv = bellN(t, (s) => {
+    const r = f(s);
+    return [...v.setFromMatrixPosition(r.M).toArray(), ...poseVec(r.P)];
+  }, HAND_SMOOTH, 7);
+  const q = bellQ(t, (s) => new THREE.Quaternion().setFromRotationMatrix(f(s).M), HAND_SMOOTH, 7);
+  return { M: new THREE.Matrix4().compose(new THREE.Vector3(pv[0], pv[1], pv[2]), q, new THREE.Vector3(1, 1, 1)), P: vecPose(pv.slice(3)) };
+}
+
 function poseHand(st: St, t: number, sh: ShotId) {
   const { room, T, hand } = st;
   if (sh !== 'S7a' && sh !== 'S7b') {
@@ -354,6 +367,7 @@ function poseHand(st: St, t: number, sh: ShotId) {
     // brake-rod lever LEVER_K: the hand comes in from the operator's side, open, settles onto the knob and closes round
     // it (KNOB_GRIP), then opens and draws back (LEVER_HOLD): it lets the brake rods be
     const pivot = room.anchor(`lever${LEVER_K}`);
+    const state = (t: number) => {
     const seat = new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z).multiply(deskBasis(n)).multiply(new THREE.Matrix4().makeTranslation(st.knob.x, st.knob.y, st.knob.z)).multiply(knobBasis(HAND_YAW));
     const seatP = new THREE.Vector3(), qSeat = new THREE.Quaternion();
     seat.decompose(seatP, qSeat, new THREE.Vector3());
@@ -380,8 +394,10 @@ function poseHand(st: St, t: number, sh: ShotId) {
     const past = goal.clone().sub(from).normalize().multiplyScalar(LEVER_IN.settle.amp * Math.sin(Math.PI * sv) ** 2);
     const away = goal.clone().addScaledVector(n, LEVER_HOLD.up).add(LEVER_HOLD.back);
     const p = path.add(past).addScaledVector(n, -KNOB_GRIP.above * down).lerp(away, outU);
-    const M = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1));
-    hand.pose(P, M, ARM_A);
+    return { M: new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)), P };
+    };
+    const S = lowPassed(t, state);
+    hand.pose(S.P, S.M, ARM_A);
     hand.fill(room.anchor(`leverTip${LEVER_K}`).add(FILL_A.at), FILL_A.colour, FILL_A.level);
     // the gripping fingers and the thumb may touch the knob (its box's corners stand 1.2 cm proud of the ball); no part
     // of the hand touches any other knob
@@ -393,10 +409,11 @@ function poseHand(st: St, t: number, sh: ShotId) {
   }
   // S7b: the hand comes in along the arm, open, to just over the OFF handle, settles onto it, closes round it (only
   // once seated, so no finger sweeps through the handle), then rides the lever as it is thrown
-  const offP = offThrow(t, T);
   const deskPt = room.deskPoint(RM.at.curses, 0.5, 0);
-  const L = leverMatrix(deskPt, n, offP);
   const arrive = T.shut - HOOK_ARRIVE;
+  const stateB = (t: number) => {
+  const offP = offThrow(t, T);
+  const L = leverMatrix(deskPt, n, offP);
   const u = easeIO(seg(t, T.out + HOOK_IN_FROM, arrive - HOOK_SEAT), HOOK_IN_EASE[0], HOOK_IN_EASE[1]);
   const down = minJerk(seg(t, arrive - HOOK_SEAT, arrive - 0.03));
   const P = mixPose(POSES.open, st.hookPose, minJerk(seg(t, arrive - 0.06, arrive + 0.08)));
@@ -405,9 +422,15 @@ function poseHand(st: St, t: number, sh: ShotId) {
   // the way in: from the operator's side along the arm, but level or a little above the handle (never from below:
   // the open fingers would sweep through it), then down onto it
   const way = V(armB.x, Math.max(armB.y, 0) + 0.12, armB.z).multiplyScalar(HOOK_FROM * (1 - u));
-  const M = new THREE.Matrix4().makeTranslation(way.x, way.y, way.z).multiply(seat);
+  return { M: new THREE.Matrix4().makeTranslation(way.x, way.y, way.z).multiply(seat), P };
+  };
+  const SB = lowPassed(t, stateB);
+  const M = SB.M, P = SB.P;
+  const offP = offThrow(t, T);
+  const L = leverMatrix(deskPt, n, offP);
+  const armB = ARM_B.clone().normalize();
   // the forearm: from the operator, following the lever's tilt by ARM_FOLLOW (the wrist bends for the rest)
-  const back = V(-1, 0, 0).transformDirection(seat);
+  const back = V(-1, 0, 0).transformDirection(M);
   const arm = armB.clone().lerp(back, ARM_FOLLOW * offP).normalize();
   hand.pose(P, M, arm);
   st.handleObj.matrix.copy(L);
